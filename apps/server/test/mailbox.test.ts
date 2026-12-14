@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardMailboxId, cardMailboxKey, decideBind, depositCode, dropRedeemed, emptyMailbox, makeRedeemCode, mayOpenMailbox, parseRedeemCode, type MailboxState } from '@brett-und-blatt/online';
+import { ackNotes, addNote, applyReport, cardMailboxId, cardMailboxKey, decideBind, depositCode, dropRedeemed, emptyMailbox, mailboxView, makeRedeemCode, mayOpenMailbox, noteMac, parseRedeemCode, type MailboxState } from '@brett-und-blatt/online';
 import { handleMailbox, type MailboxDeps, type MailboxStoreLike } from '../src/mailbox';
 
 // Nur ein Testschlüssel – kein echter Schlüssel gehört ins Repo.
@@ -43,9 +43,39 @@ function fakeDeps(key: string | null = TEST_KEY) {
       boxes.delete(id);
       return 'ok';
     },
+    async collectAll(id, keyHash, owner) {
+      const got = await this.collect(id, keyHash, owner);
+      return typeof got === 'string' ? got : { codes: got.codes, notes: boxes.get(id)?.notes ?? [] };
+    },
+    async report(id, keyHash, owner, report) {
+      const state = boxes.get(id);
+      if (!state) return 'none';
+      if (!mayOpenMailbox(state, keyHash, owner)) return 'key';
+      const next = applyReport(state, report, 3);
+      if (next) boxes.set(id, next);
+      return 'ok';
+    },
+    async view(id) {
+      const state = boxes.get(id);
+      return state ? mailboxView(clean(state)) : 'none';
+    },
+    async note(id, note) {
+      const { outcome, state } = addNote(boxes.get(id) ?? emptyMailbox(1), note, 4);
+      if (outcome === 'ok') boxes.set(id, state);
+      return outcome;
+    },
+    async ack(id, keyHash, owner, ids) {
+      const state = boxes.get(id);
+      if (!state) return 'none';
+      if (!mayOpenMailbox(state, keyHash, owner)) return 'key';
+      const next = ackNotes(state, ids);
+      if (next) boxes.set(id, next);
+      return 'ok';
+    },
   };
   const deps: MailboxDeps = {
     key: key ?? undefined,
+    passOn: true,
     store: () => store,
     limiter: () => ({ wait: async () => blocked, miss: async () => void misses++ }),
   };
@@ -130,5 +160,61 @@ describe('POST /briefkasten/<Kennung>/…', () => {
     const { deps: fresh, boxes } = fakeDeps();
     expect(await handleMailbox('abholen', await cardMailboxId(otherKey), keyBody(otherKey), fresh)).toMatchObject({ status: 404, reply: { error: 'none' } });
     expect(boxes.size).toBe(0);
+  });
+});
+
+describe('Passbild, Dorfstand und Lob (#1575, #1576, #1578)', () => {
+  it('ohne den Schalter briefkasten-pass gibt es melden, lesen und lob nicht', async () => {
+    const { deps } = fakeDeps();
+    const aus = { ...deps, passOn: false };
+    await handleMailbox('binden', BOX, keyBody(DEVICE), aus);
+    expect((await handleMailbox('lesen', BOX, '{}', aus)).reply).toEqual({ ok: false, error: 'aus' });
+    expect((await handleMailbox('melden', BOX, JSON.stringify({ schluessel: DEVICE, bild: '🦒' }), aus)).status).toBe(404);
+    expect((await handleMailbox('abholen', BOX, keyBody(DEVICE), aus)).status).toBe(200);
+  });
+
+  const lob = async (id: string, text: string, stempel = '', box = BOX) => ({ id, text, stempel, mac: await noteMac(TEST_KEY, box, id, stempel, text) });
+
+  it('die verbundene App meldet Passbild und Dorfstand, Home Assistant liest sie ohne Schlüssel', async () => {
+    const { deps } = fakeDeps();
+    expect((await handleMailbox('binden', BOX, keyBody(DEVICE), deps)).status).toBe(200);
+    const meldung = await handleMailbox('melden', BOX, JSON.stringify({ schluessel: DEVICE, bild: '🦒', dorf: { brezeln: 12930.7, proMinute: 37.54 } }), deps);
+    expect(meldung.status).toBe(200);
+    const gelesen = await handleMailbox('lesen', BOX, '{}', deps);
+    expect(gelesen.reply).toMatchObject({ ok: true, open: 0, bild: '🦒', dorf: { brezeln: 12930, proMinute: 37.5 } });
+    expect(gelesen.reply).not.toHaveProperty('codes');
+  });
+
+  it('melden geht nur mit dem passenden Schlüssel und nur mit Bildern aus dem Pass', async () => {
+    const { deps } = fakeDeps();
+    await handleMailbox('binden', BOX, keyBody(DEVICE), deps);
+    expect((await handleMailbox('melden', BOX, JSON.stringify({ schluessel: SIBLING, bild: '🦒' }), deps)).status).toBe(403);
+    expect((await handleMailbox('melden', BOX, JSON.stringify({ schluessel: DEVICE, bild: '💩' }), deps)).status).toBe(400);
+    expect((await handleMailbox('melden', BOX, JSON.stringify({ schluessel: DEVICE, dorf: { brezeln: -1, proMinute: 1 } }), deps)).status).toBe(400);
+    expect((await handleMailbox('melden', BOX, JSON.stringify({ schluessel: DEVICE }), deps)).status).toBe(400);
+    expect((await handleMailbox('lesen', 'cd'.repeat(16), '{}', deps)).status).toBe(404);
+  });
+
+  it('ein unterschriebenes Lob kommt beim Abholen an und ist nach dem Quittieren weg', async () => {
+    const { deps, boxes } = fakeDeps();
+    await handleMailbox('binden', BOX, keyBody(DEVICE), deps);
+    const eins = await lob('0123456789abcdef', 'Super aufgeräumt!', 'stern');
+    expect((await handleMailbox('lob', BOX, JSON.stringify({ lob: eins }), deps)).status).toBe(200);
+    expect((await handleMailbox('lob', BOX, JSON.stringify({ lob: eins }), deps)).reply).toMatchObject({ ok: true, again: true });
+    const geholt = await handleMailbox('abholen', BOX, keyBody(DEVICE), deps);
+    expect(geholt.reply).toMatchObject({ ok: true, lob: [{ id: '0123456789abcdef', text: 'Super aufgeräumt!', stempel: 'stern' }] });
+    expect((await handleMailbox('quittieren', BOX, JSON.stringify({ schluessel: DEVICE, lob: ['0123456789abcdef'] }), deps)).status).toBe(200);
+    expect(boxes.get(BOX)?.notes).toBeUndefined();
+  });
+
+  it('ohne gültige Unterschrift, mit fremdem Stempel oder für einen anderen Briefkasten gibt es kein Lob', async () => {
+    const { deps, misses } = fakeDeps();
+    const gut = await lob('0123456789abcdef', 'Danke!');
+    expect((await handleMailbox('lob', BOX, JSON.stringify({ lob: { ...gut, text: 'Gefälscht' } }), deps)).status).toBe(400);
+    expect((await handleMailbox('lob', 'cd'.repeat(16), JSON.stringify({ lob: gut }), deps)).status).toBe(400);
+    const stempel = { id: '0123456789abcdef', text: '', stempel: 'totenkopf', mac: await noteMac(TEST_KEY, BOX, '0123456789abcdef', 'totenkopf', '') };
+    expect((await handleMailbox('lob', BOX, JSON.stringify({ lob: stempel }), deps)).status).toBe(400);
+    expect((await handleMailbox('lob', BOX, JSON.stringify({ lob: await lob('0123456789abcdef', 'x'.repeat(141)) }), deps)).status).toBe(400);
+    expect(misses()).toBe(4);
   });
 });

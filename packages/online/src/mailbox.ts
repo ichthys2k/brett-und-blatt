@@ -1,4 +1,5 @@
-import { parseRedeemCode, type RedeemCode } from './redeem';
+import { AVATARS } from './avatars';
+import { parseRedeemCode, validRedeemKey, type RedeemCode } from './redeem';
 
 /*
  * Backzeit-Briefkasten (Plan `docs/spiele/hausauftraege-backzeit.md`, Abschnitt 9): Home Assistant wirft Backzeit-Gutscheine
@@ -99,6 +100,32 @@ export interface MailboxState {
   codes: string[];
   /** Letzter Zugriff (ms), grob (siehe `MAILBOX_TOUCH_MS`). */
   touched: number;
+  /** Passbild des verbundenen Passes (nur ein Emoji aus `AVATARS`), von der App gemeldet (#1575). */
+  avatar?: string;
+  /** Brezelbach-Dorfstand, von der App gemeldet (#1576); `at` setzt der Server. */
+  village?: MailboxVillage;
+  /** Offene Lobe aus dem Familienrat (#1578), bis die App sie quittiert. */
+  notes?: MailboxNote[];
+}
+
+export interface MailboxVillage {
+  /** Brezeln im Vorrat. */
+  pretzels: number;
+  /** Ertrag in Brezeln je Minute. */
+  perMinute: number;
+  /** Zeitpunkt der Meldung (ms, vom Server). */
+  at: number;
+}
+
+/** Ein Lob: kurzer Text und/oder ein Stempel, unterschrieben von Home Assistant. */
+export interface MailboxNote {
+  /** 16 Hex-Zeichen, von Home Assistant gewählt. */
+  id: string;
+  text: string;
+  /** Stempel aus `NOTE_STAMPS` oder leer. */
+  stamp: string;
+  /** Eingang beim Server (ms). */
+  at: number;
 }
 
 function sameHex(a: string, b: string): boolean {
@@ -150,6 +177,123 @@ export function dropRedeemed(state: MailboxState, redeemed: (id: string) => bool
   return codes.length === state.codes.length ? state : { ...state, codes };
 }
 
+// --- Passbild, Dorfstand und Lob (#1575, #1576, #1578) -----------------------------------------------------------
+
+const plainAvatar = (value: string): string => value.replace(/\uFE0F/g, '');
+const AVATAR_SET = new Set<string>(AVATARS.map(plainAvatar));
+
+/** Ein Passbild, wie es in `AVATARS` steht (Variantenzeichen egal), sonst `null`. */
+export function sanitizeAvatar(value: unknown): string | null {
+  if (typeof value !== 'string' || value.length > 16) return null;
+  const plain = plainAvatar(value);
+  return AVATAR_SET.has(plain) ? (AVATARS.find((a) => plainAvatar(a) === plain) ?? null) : null;
+}
+
+/** Obergrenzen für den gemeldeten Dorfstand (darüber ist es kein echter Stand). */
+export const VILLAGE_MAX_PRETZELS = 1e15;
+export const VILLAGE_MAX_PER_MINUTE = 1e12;
+
+/** Dorfstand aus einer Meldung; Zeitpunkt vom Server. `null`, wenn die Zahlen nicht passen. */
+export function sanitizeVillage(value: unknown, now: number): MailboxVillage | null {
+  if (!value || typeof value !== 'object') return null;
+  const v = value as { brezeln?: unknown; proMinute?: unknown };
+  const pretzels = typeof v.brezeln === 'number' && Number.isFinite(v.brezeln) ? Math.floor(v.brezeln) : NaN;
+  const perMinute = typeof v.proMinute === 'number' && Number.isFinite(v.proMinute) ? Math.round(v.proMinute * 10) / 10 : NaN;
+  if (!(pretzels >= 0 && pretzels <= VILLAGE_MAX_PRETZELS && perMinute >= 0 && perMinute <= VILLAGE_MAX_PER_MINUTE)) return null;
+  return { pretzels, perMinute, at: now };
+}
+
+/** Übernimmt eine Meldung der App (Passbild und/oder Dorfstand). `null`: es ändert sich nichts. Rein. */
+export function applyReport(state: MailboxState, report: { avatar?: string | null; village?: MailboxVillage | null }, now: number): MailboxState | null {
+  let next = state;
+  if (report.avatar && report.avatar !== state.avatar) next = { ...next, avatar: report.avatar };
+  if (report.village) next = { ...next, village: report.village };
+  if (next === state) return null;
+  return { ...next, touched: now };
+}
+
+/** Stempel, die ein Lob tragen kann (die App zeigt sie als Bild). */
+export const NOTE_STAMPS = ['stern', 'herz', 'daumen', 'krone', 'pokal', 'regenbogen', 'rakete', 'sonne'] as const;
+export type NoteStamp = (typeof NOTE_STAMPS)[number];
+/** So sieht ein Stempel aus (App und Familienrat zeigen dasselbe). */
+export const NOTE_STAMP_ICON: Record<NoteStamp, string> = { stern: '⭐', herz: '❤️', daumen: '👍', krone: '👑', pokal: '🏆', regenbogen: '🌈', rakete: '🚀', sonne: '☀️' };
+/** Höchstens so lang ist der Text eines Lobs (Zeichen). */
+export const NOTE_TEXT_MAX = 140;
+/** Höchstens so viele Lobe warten in einem Briefkasten. */
+export const NOTE_OPEN_MAX = 20;
+/** Unterschrift eines Lobs: HMAC-SHA256 mit dem Backzeit-Schlüssel über diesen Vorspann + Kennung, Lob-Kennung, Stempel, Text. */
+export const NOTE_DOMAIN = 'brett-und-blatt:lob:';
+
+/** Text eines Lobs: ohne Steuerzeichen, Leerraum zusammengefasst, höchstens `NOTE_TEXT_MAX` Zeichen; sonst `null`. */
+export function cleanNoteText(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(value.replace(/\n/g, ' '))) return null;
+  const text = value.replace(/\s+/g, ' ').trim();
+  return Array.from(text).length <= NOTE_TEXT_MAX ? text : null;
+}
+
+/** Was unterschrieben wird: an die Kennung des Briefkastens gebunden, damit ein Lob nicht in einen anderen passt. */
+export const noteSigned = (boxId: string, id: string, stamp: string, text: string): string => `${boxId}\n${id}\n${stamp}\n${text}`;
+
+const hexBytes = (hex: string): Uint8Array<ArrayBuffer> => {
+  const out = new Uint8Array(new ArrayBuffer(hex.length / 2));
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  return out;
+};
+
+/** Unterschrift eines Lobs (32 Hex-Zeichen), wie Home Assistant sie berechnet. */
+export async function noteMac(keyHex: string, boxId: string, id: string, stamp: string, text: string): Promise<string> {
+  if (!validRedeemKey(keyHex)) throw new Error('Ungültiger Schlüssel');
+  const key = await crypto.subtle.importKey('raw', hexBytes(keyHex.trim().toLowerCase()), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(NOTE_DOMAIN + noteSigned(boxId, id, stamp, text))));
+  return toHex(sig).slice(0, 32);
+}
+
+/**
+ * Prüft ein eingeworfenes Lob `{ id, text, stempel, mac }` für diesen Briefkasten. Gibt es ohne `at` zurück oder `null`
+ * (Form falsch, Unterschrift falsch, weder Text noch Stempel).
+ */
+export async function verifyNote(raw: unknown, boxId: string, keyHex: string): Promise<Omit<MailboxNote, 'at'> | null> {
+  if (!raw || typeof raw !== 'object') return null;
+  const n = raw as { id?: unknown; text?: unknown; stempel?: unknown; mac?: unknown };
+  if (typeof n.id !== 'string' || !/^[0-9a-f]{16}$/.test(n.id) || typeof n.mac !== 'string' || !/^[0-9a-f]{32}$/.test(n.mac)) return null;
+  const text = cleanNoteText(n.text ?? '');
+  const stamp = n.stempel === undefined || n.stempel === '' ? '' : (NOTE_STAMPS as readonly unknown[]).includes(n.stempel) ? (n.stempel as string) : null;
+  if (text === null || stamp === null || (!text && !stamp)) return null;
+  // Unterschrieben ist der Text so, wie Home Assistant ihn geschickt hat; gespeichert wird er bereinigt (meist gleich).
+  if (typeof n.text === 'string' && n.text !== text) return null;
+  return sameHex(await noteMac(keyHex, boxId, n.id, stamp, text), n.mac) ? { id: n.id, text, stamp } : null;
+}
+
+/** Legt ein geprüftes Lob in den Briefkasten: neu → `ok`, schon da → `again`, voll → `full`. Rein. */
+export function addNote(state: MailboxState, note: Omit<MailboxNote, 'at'>, now: number): { outcome: 'ok' | 'again' | 'full'; state: MailboxState } {
+  const notes = state.notes ?? [];
+  if (notes.some((n) => n.id === note.id)) return { outcome: 'again', state };
+  if (notes.length >= NOTE_OPEN_MAX) return { outcome: 'full', state };
+  return { outcome: 'ok', state: { ...state, notes: [...notes, { ...note, at: now }], touched: now } };
+}
+
+/** Entfernt quittierte Lobe. `null`: es ändert sich nichts. Rein. */
+export function ackNotes(state: MailboxState, ids: readonly string[]): MailboxState | null {
+  const notes = state.notes ?? [];
+  const rest = notes.filter((n) => !ids.includes(n.id));
+  if (rest.length === notes.length) return null;
+  const { notes: _drop, ...without } = state;
+  return rest.length ? { ...state, notes: rest } : without;
+}
+
+/** Was `lesen` verrät: Passbild, Zahl offener Gutscheine und Dorfstand – nichts zum Abholen. */
+export interface MailboxView {
+  open: number;
+  avatar?: string;
+  village?: MailboxVillage;
+}
+
+export function mailboxView(state: MailboxState): MailboxView {
+  return { open: state.codes.length, ...(state.avatar ? { avatar: state.avatar } : {}), ...(state.village ? { village: state.village } : {}) };
+}
+
 /** Fehler der Briefkasten-Endpunkte. */
 export type MailboxError = 'aus' | 'body' | 'invalid' | 'used' | 'full' | 'bound' | 'key' | 'none' | 'rate' | 'origin';
 
@@ -159,10 +303,25 @@ export type MailboxError = 'aus' | 'body' | 'invalid' | 'used' | 'full' | 'bound
  * - einwerfen: `{ ok, open, bound, again? }` (`bound`: ist schon ein Gerät verbunden?)
  * - abholen: `{ ok, codes }` oder `key`/`none`
  * - loesen: `{ ok }` oder `key`/`none`
+ * - melden (App, Schlüssel): `{ bild?, dorf?: { brezeln, proMinute } }` → `{ ok }` oder `key`/`none`
+ * - lesen (Home Assistant, ohne Schlüssel): `{ ok, open, bild?, dorf?: { brezeln, proMinute, stand } }` oder `none`
+ * - lob (Home Assistant, unterschrieben): `{ lob: { id, text, stempel, mac } }` → `{ ok, again? }` oder `invalid`/`full`
+ * - quittieren (App, Schlüssel): `{ lob: [id, …] }` → `{ ok }`; `abholen` liefert zusätzlich `lob: [{ id, text, stempel, at }]`
  */
-export type MailboxReply = { ok: true; again?: true; open?: number; bound?: boolean; codes?: string[] } | { ok: false; error: MailboxError };
+export type MailboxReply =
+  | {
+      ok: true;
+      again?: true;
+      open?: number;
+      bound?: boolean;
+      codes?: string[];
+      lob?: { id: string; text: string; stempel: string; at: number }[];
+      bild?: string;
+      dorf?: { brezeln: number; proMinute: number; stand: string };
+    }
+  | { ok: false; error: MailboxError };
 
-export const MAILBOX_ACTIONS = ['binden', 'einwerfen', 'abholen', 'loesen'] as const;
+export const MAILBOX_ACTIONS = ['binden', 'einwerfen', 'abholen', 'loesen', 'melden', 'lesen', 'lob', 'quittieren'] as const;
 export type MailboxAction = (typeof MAILBOX_ACTIONS)[number];
 
 /** Liest den Pfad `/briefkasten/<Kennung>/<Aktion>`; `null`, wenn er nicht passt. */

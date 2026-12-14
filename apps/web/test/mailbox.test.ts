@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeRedeemCode, parseRedeemCode } from '@brett-und-blatt/online';
-import { askMailbox, cardLink, CARD_SEARCH_MS, newMailboxKey, sanitizeCardSearch, sanitizeLink, shouldSearchCard } from '../src/lib/mailboxCore';
+import { askMailbox, cardLink, CARD_SEARCH_MS, mergeNotes, newMailboxKey, NOTES_KEEP_MAX, reportDue, REPORT_MAX_MS, REPORT_MIN_MS, sanitizeCardSearch, sanitizeLastReport, sanitizeLink, sanitizeNotes, shouldSearchCard } from '../src/lib/mailboxCore';
 import { addMissionReward, markMissionRewardsSeen, MISSION_REWARDS_MAX, sanitizeMissionRewards, unseenSummary, type MissionReward } from '../src/lib/missionRewards';
 import { addPending, sanitizePending } from '../src/lib/voucherCore';
 import { parseRoute, paths } from '../src/lib/router';
@@ -40,7 +40,7 @@ describe('Briefkasten: Verbindung und Server', () => {
     const code = await makeRedeemCode(TEST_KEY, 15, '0123456789abcdef');
     const seen: { url?: string; body?: unknown } = {};
     const answer = await askMailbox('https://server.invalid/', BOX, 'abholen', DEVICE, fakeFetch({ status: 200, json: { ok: true, codes: [code, 'Müll', 42] } }, seen));
-    expect(answer).toEqual({ kind: 'ok', again: false, codes: [code] });
+    expect(answer).toEqual({ kind: 'ok', again: false, codes: [code], notes: [] });
     expect(seen).toEqual({ url: `https://server.invalid/briefkasten/${BOX}/abholen`, body: { schluessel: DEVICE } });
   });
 
@@ -114,5 +114,38 @@ describe('Briefkasten aus der Rettungskarte', () => {
     expect(shouldSearchCard(search, 'b'.repeat(40), 1001)).toBe(true);
     expect(shouldSearchCard({ ...search, off: CARD }, CARD, 1e12)).toBe(false);
     expect(shouldSearchCard(sanitizeCardSearch(null), CARD, 5)).toBe(true);
+  });
+});
+
+describe('Lob, Passbild und Dorfstand in der App (#1575–#1578)', () => {
+  const note = (id: string, at: number, extra: Record<string, unknown> = {}) => ({ id: id.repeat(16).slice(0, 16), text: 'Toll!', stempel: 'stern', at, ...extra });
+
+  it('liest Lobe aus der Antwort und lässt Unbrauchbares weg', async () => {
+    const answer = await askMailbox('https://s.invalid', BOX, 'abholen', DEVICE, fakeFetch({ status: 200, json: { ok: true, codes: [], lob: [note('a', 5), note('b', 6, { stempel: 'totenkopf' }), { id: 'x' }, note('a', 7)] } }));
+    expect(answer).toEqual({ kind: 'ok', again: false, codes: [], notes: [{ id: 'a'.repeat(16), text: 'Toll!', stamp: 'stern', at: 5 }] });
+    expect(sanitizeNotes([note('c', 1, { text: '', stempel: '' })])).toEqual([]);
+  });
+
+  it('vereint Lobe nach Kennung, die neuesten zuerst, höchstens 200', () => {
+    const one = sanitizeNotes([note('a', 1)]);
+    const { list, fresh } = mergeNotes(one, sanitizeNotes([note('a', 1), note('b', 9)]));
+    expect(fresh.map((n) => n.id[0])).toEqual(['b']);
+    expect(list.map((n) => n.id[0])).toEqual(['b', 'a']);
+    const many = Array.from({ length: NOTES_KEEP_MAX + 5 }, (_, i) => ({ id: i.toString(16).padStart(16, '0'), text: 'x', stamp: '', at: i }));
+    expect(mergeNotes([], many).list).toHaveLength(NOTES_KEEP_MAX);
+  });
+
+  it('meldet ein neues Passbild sofort, einen geänderten Dorfstand höchstens alle 5 Minuten, sonst alle 30', () => {
+    const now = { avatar: '🦒', pretzels: 100.7, perMinute: 2.04 };
+    expect(reportDue(null, BOX, now, 1000)).toEqual({ bild: '🦒', dorf: { brezeln: 100, proMinute: 2 } });
+    const last = sanitizeLastReport({ box: BOX, avatar: '🦒', pretzels: 100, perMinute: 2, at: 1000 });
+    expect(reportDue(last, BOX, now, 2000)).toBeNull();
+    expect(reportDue(last, BOX, { ...now, avatar: '🦁' }, 2000)).not.toBeNull();
+    expect(reportDue(last, BOX, { ...now, pretzels: 500 }, 1000 + REPORT_MIN_MS - 1)).toBeNull();
+    expect(reportDue(last, BOX, { ...now, pretzels: 500 }, 1000 + REPORT_MIN_MS)).not.toBeNull();
+    expect(reportDue(last, BOX, now, 1000 + REPORT_MAX_MS)).not.toBeNull();
+    expect(reportDue(last, 'cd'.repeat(16), now, 2000)).not.toBeNull();
+    expect(reportDue(null, BOX, { avatar: null, pretzels: null, perMinute: null }, 1)).toBeNull();
+    expect(sanitizeLastReport({ box: BOX })).toBeNull();
   });
 });

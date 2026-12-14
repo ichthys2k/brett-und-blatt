@@ -3,7 +3,7 @@ import { CLIENT_PARAM, FRIEND_DATA_MAX, MessageBudget, PROTOCOL_VERSION, accessF
 import { exchangeCode } from './oidc';
 import { handleRedeem } from './redeem';
 import { handleMailbox, type DepositOutcome } from './mailbox';
-import { decideBind, decideRedeem, depositCode, dropRedeemed, emptyMailbox, mailboxExpired, mayOpenMailbox, parseMailboxPath, parseRedeemCode, touchMailbox, type MailboxState, type RedeemEntry, type RedeemOutcome } from '@brett-und-blatt/online';
+import { ackNotes, addNote, applyReport, decideBind, decideRedeem, depositCode, dropRedeemed, emptyMailbox, mailboxExpired, mailboxView, mayOpenMailbox, parseMailboxPath, parseRedeemCode, touchMailbox, type MailboxNote, type MailboxState, type MailboxView, type MailboxVillage, type RedeemEntry, type RedeemOutcome } from '@brett-und-blatt/online';
 import Anthropic from '@anthropic-ai/sdk';
 import { AI_MAX_CARDS, AI_TOPIC_MAX, isAiMode, learnJob, sanitizeMix } from '@brett-und-blatt/engine';
 import { FEATURE_OFF_MESSAGE, classFeatureBlocked, featureOnFor, featuresAnswer, featuresFromEnv, featuresMessage, testCodesFromEnv, type Feature } from '@brett-und-blatt/online';
@@ -988,9 +988,10 @@ export default {
     const mailbox = request.method === 'POST' ? parseMailboxPath(url.pathname) : null;
     if (mailbox) {
       const noStore = { ...cors, 'Cache-Control': 'no-store' };
-      // Einwerfen schützt die Unterschrift des Gutscheins; alles andere nur von den eigenen Seiten.
-      if (mailbox.action !== 'einwerfen' && !originAllowed(request, env)) return json({ ok: false, error: 'origin' }, 403, noStore);
-      const result = await handleMailbox(mailbox.action, mailbox.id, await request.text(), { key: env.BACKZEIT_KEY, store: () => redeemStub(env), limiter: () => attemptStub(env, request) });
+      // Einwerfen und Lob schützt die Unterschrift, Lesen verrät nur Passbild und Dorfstand (Home Assistant, ohne `Origin`);
+      // alles andere nur von den eigenen Seiten.
+      if (mailbox.action !== 'einwerfen' && mailbox.action !== 'lob' && mailbox.action !== 'lesen' && !originAllowed(request, env)) return json({ ok: false, error: 'origin' }, 403, noStore);
+      const result = await handleMailbox(mailbox.action, mailbox.id, await request.text(), { key: env.BACKZEIT_KEY, passOn: featureOn(env, 'briefkasten-pass'), store: () => redeemStub(env), limiter: () => attemptStub(env, request) });
       return json(result.reply, result.status, result.retryAfter ? { ...noStore, 'Retry-After': String(result.retryAfter) } : noStore);
     }
 
@@ -3250,6 +3251,47 @@ export class RedeemLedger extends DurableObject<Env> {
     const touched = touchMailbox(cleaned, Date.now());
     if (touched || cleaned !== state) await this.saveBox(id, touched ?? cleaned);
     return { codes: cleaned.codes };
+  }
+
+  /** Abholen mit offenen Loben (#1578). */
+  async collectAll(id: string, keyHash: string, owner = false): Promise<{ codes: string[]; notes: MailboxNote[] } | 'key' | 'none'> {
+    const got = await this.collect(id, keyHash, owner);
+    if (typeof got === 'string') return got;
+    return { codes: got.codes, notes: (await this.box(id))?.notes ?? [] };
+  }
+
+  /** Meldung der App: Passbild und/oder Dorfstand (#1575, #1576). */
+  async report(id: string, keyHash: string, owner: boolean, report: { avatar: string | null; village: MailboxVillage | null }): Promise<'ok' | 'key' | 'none'> {
+    const state = await this.box(id);
+    if (!state) return 'none';
+    if (!mayOpenMailbox(state, keyHash, owner)) return 'key';
+    const next = applyReport(state, report, Date.now());
+    if (next) await this.saveBox(id, next);
+    return 'ok';
+  }
+
+  /** Für Home Assistant: Passbild, offene Gutscheine, Dorfstand – ändert nichts. */
+  async view(id: string): Promise<MailboxView | 'none'> {
+    const state = await this.box(id);
+    return state ? mailboxView(await this.withoutRedeemed(state)) : 'none';
+  }
+
+  /** Ein geprüftes Lob einwerfen; den Briefkasten gibt es danach auch, wenn noch kein Gerät verbunden ist. */
+  async note(id: string, note: Omit<MailboxNote, 'at'>): Promise<'ok' | 'again' | 'full'> {
+    const now = Date.now();
+    const { outcome, state } = addNote((await this.box(id)) ?? emptyMailbox(now), note, now);
+    if (outcome === 'ok') await this.saveBox(id, state);
+    return outcome;
+  }
+
+  /** Quittierte Lobe löschen. */
+  async ack(id: string, keyHash: string, owner: boolean, ids: string[]): Promise<'ok' | 'key' | 'none'> {
+    const state = await this.box(id);
+    if (!state) return 'none';
+    if (!mayOpenMailbox(state, keyHash, owner)) return 'key';
+    const next = ackNotes(state, ids);
+    if (next) await this.saveBox(id, next);
+    return 'ok';
   }
 
   async release(id: string, keyHash: string, owner = false): Promise<'ok' | 'key' | 'none'> {

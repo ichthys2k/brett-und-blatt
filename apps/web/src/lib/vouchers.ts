@@ -9,6 +9,7 @@ import { passBook } from './passes';
 import { passSyncSoon } from './playerPass';
 import { announceReward } from './rewardFx';
 import { GAME_SERVER } from './server';
+import { storage } from './storage';
 import { addPending, newClaim, redeemVoucher, removePending, sanitizePending, type PendingVoucher, type VoucherOutcome } from './voucherCore';
 
 /*
@@ -93,9 +94,11 @@ export function keepVoucher(input: string, box = false): PendingVoucher | null {
 }
 
 /** Zeigt die Gutschrift groß an (wie nach einer Partie). */
-function announceVoucher(reward: Reward): void {
+function announceVoucher(reward: Reward, box = false): void {
   try {
-    announceReward({ kind: 'bake', pretzels: reward.pretzels, title: 'Gutschein eingelöst!', detail: `${formatDuration(reward.seconds)} Backzeit für deine Hausaufgaben zu Hause` });
+    // Aus dem Briefkasten bringt das Passtier die Karte als Bote (#1577).
+    const avatar = box ? storage.loadProfile()?.avatar : undefined;
+    announceReward({ kind: 'bake', pretzels: reward.pretzels, title: 'Gutschein eingelöst!', detail: `${formatDuration(reward.seconds)} Backzeit für deine Hausaufgaben zu Hause`, ...(avatar ? { messenger: avatar } : {}) });
   } catch {
     // Der Effekt ist Zugabe.
   }
@@ -116,7 +119,7 @@ export function redeemPending(entry: PendingVoucher, foreground = false): Promis
     if (!outcome.keep) savePending(removePending(loadPending(), entry.id));
     if (outcome.kind === 'booked') {
       recordMissionReward({ id: entry.id, minutes: entry.minutes, pretzels: outcome.reward.pretzels, at: Date.now(), ...(entry.box ? { box: true as const } : {}), seen: foreground });
-      if (foreground) announceVoucher(outcome.reward);
+      if (foreground) announceVoucher(outcome.reward, entry.box === true);
       passSyncSoon();
     }
     return outcome;

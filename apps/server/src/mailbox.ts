@@ -1,4 +1,4 @@
-import { isCardMailboxId, mailboxKeyHash, ownsCardMailbox, parseRedeemCode, validMailboxKey, validRedeemKey, verifyRedeemCode, type MailboxAction, type MailboxReply } from '@brett-und-blatt/online';
+import { isCardMailboxId, mailboxKeyHash, ownsCardMailbox, parseRedeemCode, sanitizeAvatar, sanitizeVillage, validMailboxKey, validRedeemKey, verifyNote, verifyRedeemCode, type MailboxAction, type MailboxNote, type MailboxReply, type MailboxView, type MailboxVillage } from '@brett-und-blatt/online';
 import type { RedeemLimiterLike } from './redeem';
 
 /*
@@ -8,6 +8,11 @@ import type { RedeemLimiterLike } from './redeem';
  * Geräte-Schlüssels, die offenen Codes und ein grober Zeitpunkt des letzten Zugriffs – kein Pass, kein Name, kein Gerät.
  * Die Briefkästen liegen im selben Durable Object wie die eingelösten Kennungen (`RedeemLedger`), damit „noch nicht
  * eingelöst“ ohne Wettlauf geprüft wird. Ohne Secret `BACKZEIT_KEY` gibt es die Endpunkte nicht (404 `aus`).
+ *
+ * Passbild, Dorfstand und Lob (#1575, #1576, #1578): Die verbundene App meldet (`melden`, mit Schlüssel) das Passbild
+ * (ein Emoji aus `AVATARS`) und den Dorfstand (zwei Zahlen); Home Assistant liest beides mit der Kennung (`lesen`, holt
+ * nichts ab). Ein Lob wirft Home Assistant unterschrieben ein (`lob`, HMAC mit `BACKZEIT_KEY`, Vorspann `brett-und-blatt:lob:`,
+ * an die Kennung gebunden); die App bekommt es beim Abholen und quittiert es (`quittieren`), danach ist es beim Server weg.
  */
 
 export type DepositOutcome = { outcome: 'ok' | 'again' | 'full' | 'used'; open: number; bound: boolean };
@@ -19,10 +24,18 @@ export interface MailboxStoreLike {
   /** `owner`: Der Schlüssel gehört nachweislich zur Kennung (Briefkasten aus der Rettungskarte). */
   collect(id: string, keyHash: string, owner: boolean): Promise<{ codes: string[] } | 'key' | 'none'>;
   release(id: string, keyHash: string, owner: boolean): Promise<'ok' | 'key' | 'none'>;
+  /** Abholen samt offener Lobe (#1578); ersetzt `collect`, wenn vorhanden. */
+  collectAll?(id: string, keyHash: string, owner: boolean): Promise<{ codes: string[]; notes: MailboxNote[] } | 'key' | 'none'>;
+  report(id: string, keyHash: string, owner: boolean, report: { avatar: string | null; village: MailboxVillage | null }): Promise<'ok' | 'key' | 'none'>;
+  view(id: string): Promise<MailboxView | 'none'>;
+  note(id: string, note: Omit<MailboxNote, 'at'>): Promise<'ok' | 'again' | 'full'>;
+  ack(id: string, keyHash: string, owner: boolean, ids: string[]): Promise<'ok' | 'key' | 'none'>;
 }
 
 export interface MailboxDeps {
   key: string | undefined;
+  /** Schalter `briefkasten-pass` (#1359): ohne ihn gibt es `melden`, `lesen` und `lob` nicht (404 `aus`). */
+  passOn?: boolean;
   store: () => MailboxStoreLike;
   limiter: () => RedeemLimiterLike;
 }
@@ -34,9 +47,10 @@ const fail = (status: number, error: Extract<MailboxReply, { ok: false }>['error
 /** Bearbeitet eine Briefkasten-Anfrage. Herkunft prüft der Aufrufer (Einwerfen geht auch ohne `Origin`, aus Home Assistant). */
 export async function handleMailbox(action: MailboxAction, id: string, bodyText: string, deps: MailboxDeps): Promise<Result> {
   if (!validRedeemKey(deps.key)) return fail(404, 'aus');
-  let body: { code?: unknown; schluessel?: unknown };
+  if ((action === 'melden' || action === 'lesen' || action === 'lob') && !deps.passOn) return fail(404, 'aus');
+  let body: { code?: unknown; schluessel?: unknown; bild?: unknown; dorf?: unknown; lob?: unknown };
   try {
-    if (bodyText.length > 400) throw new Error('size');
+    if (bodyText.length > (action === 'lob' || action === 'quittieren' ? 2000 : 400)) throw new Error('size');
     body = JSON.parse(bodyText) as typeof body;
     if (!body || typeof body !== 'object') throw new Error('form');
   } catch {
@@ -59,6 +73,23 @@ export async function handleMailbox(action: MailboxAction, id: string, bodyText:
     return { status: 200, reply: { ok: true, open: result.open, bound: result.bound, ...(result.outcome === 'again' ? { again: true as const } : {}) } };
   }
 
+  if (action === 'lesen') {
+    const view = await deps.store().view(id);
+    if (view === 'none') return fail(404, 'none');
+    return { status: 200, reply: { ok: true, open: view.open, ...(view.avatar ? { bild: view.avatar } : {}), ...(view.village ? { dorf: { brezeln: view.village.pretzels, proMinute: view.village.perMinute, stand: new Date(view.village.at).toISOString() } } : {}) } };
+  }
+
+  if (action === 'lob') {
+    const note = await verifyNote(body.lob, id, deps.key);
+    if (!note) {
+      await limiter.miss();
+      return fail(400, 'invalid');
+    }
+    const outcome = await deps.store().note(id, note);
+    if (outcome === 'full') return fail(409, 'full');
+    return { status: 200, reply: { ok: true, ...(outcome === 'again' ? { again: true as const } : {}) } };
+  }
+
   if (!validMailboxKey(body.schluessel)) return fail(400, 'body');
   const keyHash = await mailboxKeyHash(body.schluessel);
   const store = deps.store();
@@ -78,6 +109,36 @@ export async function handleMailbox(action: MailboxAction, id: string, bodyText:
       return fail(409, 'bound');
     }
     return { status: 200, reply: { ok: true, ...(outcome === 'again' ? { again: true as const } : {}) } };
+  }
+
+  if (action === 'melden' || action === 'quittieren') {
+    let outcome: 'ok' | 'key' | 'none';
+    if (action === 'melden') {
+      const avatar = body.bild === undefined ? null : sanitizeAvatar(body.bild);
+      const village = body.dorf === undefined ? null : sanitizeVillage(body.dorf, Date.now());
+      if ((body.bild !== undefined && !avatar) || (body.dorf !== undefined && !village) || (!avatar && !village)) return fail(400, 'body');
+      outcome = await store.report(id, keyHash, owner, { avatar, village });
+    } else {
+      const ids = Array.isArray(body.lob) ? body.lob.filter((v): v is string => typeof v === 'string' && /^[0-9a-f]{16}$/.test(v)).slice(0, 20) : [];
+      if (!ids.length) return fail(400, 'body');
+      outcome = await store.ack(id, keyHash, owner, ids);
+    }
+    if (outcome === 'key') {
+      await limiter.miss();
+      return fail(403, 'key');
+    }
+    if (outcome === 'none') return fail(404, 'none');
+    return { status: 200, reply: { ok: true } };
+  }
+
+  if (action === 'abholen' && store.collectAll) {
+    const got = await store.collectAll(id, keyHash, owner);
+    if (got === 'key') {
+      await limiter.miss();
+      return fail(403, 'key');
+    }
+    if (got === 'none') return fail(404, 'none');
+    return { status: 200, reply: { ok: true, codes: got.codes, ...(got.notes.length ? { lob: got.notes.map((n) => ({ id: n.id, text: n.text, stempel: n.stamp, at: n.at })) } : {}) } };
   }
 
   const outcome = action === 'abholen' ? await store.collect(id, keyHash, owner) : await store.release(id, keyHash, owner);

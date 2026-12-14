@@ -31,6 +31,13 @@ describe('Belohnungs-Effekt (Speicher)', () => {
     expect(heldPretzels()).toBe(0);
   });
 
+  it('Lob von zu Hause kommt ohne Brezeln, mit Boten und Stempel (#1577, #1578)', () => {
+    announceReward({ kind: 'praise', pretzels: 0, title: 'Lob von zu Hause!', detail: 'Danke!', stamp: '👑', messenger: '🦒' });
+    expect(queuedRewards()).toBe(1);
+    expect(heldPretzels()).toBe(0);
+    expect(takeReward()).toMatchObject({ kind: 'praise', messenger: '🦒', stamp: '👑' });
+  });
+
   it('meldet neue Karten und gibt im Notfall alles frei', () => {
     let calls = 0;
     const off = onRewardQueue(() => (calls += 1));

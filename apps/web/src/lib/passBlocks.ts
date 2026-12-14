@@ -25,6 +25,8 @@ import { compactBrezelbach, mergeBrezelbach, sameBrezelbach, sanitizeBrezelbach,
 import { loadBrezelbach, saveBrezelbach } from './brezelbachStore';
 import { mergeHof, sameHof, sanitizeHof, type HofState } from '@brett-und-blatt/hof';
 import { loadHof, saveHof } from './hofStore';
+import { loadHomeNotes, mergeHomeNoteLists, sameHomeNoteLists, sanitizeHomeNoteList, saveHomeNotes } from './homeNotes';
+import type { HomeNote } from './mailboxCore';
 import { AI_KEYS_KEY, aiBlockOf, applyAiBlock, loadAiSettings, mergeAiBlocks, onAiSettingsChange, saveAiSettings, sameAiBlocks, sanitizeAiBlock, type AiPassBlock } from './ai/aiKeys';
 
 
@@ -297,6 +299,15 @@ export function registerWebPassBlocks(): void {
     sanitize: sanitizeHof,
     merge: mergeHof,
     same: sameHof,
+  });
+  // Lob von zu Hause (#1578): alle Lobe aus dem Familienrat, vereint nach Kennung, die neuesten 200.
+  registerPassBlock<HomeNote[]>({
+    name: 'lob',
+    read: () => loadHomeNotes(),
+    write: (list) => saveHomeNotes(list, false),
+    sanitize: sanitizeHomeNoteList,
+    merge: mergeHomeNoteLists,
+    same: sameHomeNoteLists,
   });
   // Eigene KI-Schlüssel (#1053): nur mit „Im Spielerpass mitnehmen“; je Anbieter gewinnt die jüngere Änderung, Löschen wandert mit.
   registerPassBlock<AiPassBlock>({
