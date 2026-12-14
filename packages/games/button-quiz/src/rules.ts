@@ -242,6 +242,7 @@ function applyMove(state: ButtonState, actor: Actor, move: ButtonMove): MoveResu
   };
 
   if (move.type === 'close') {
+    events.push({ type: 'timeUp', phase: state.phase });
     if (state.phase === 'answer') return miss(state, null);
     // Niemand hat rechtzeitig gebuzzert.
     return { state: reveal(state, null, events), events };
