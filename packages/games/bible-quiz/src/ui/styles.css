@@ -94,6 +94,11 @@
   border-radius: 6px;
 }
 
+/* Echte System-Emoji statt der gezeichneten Bilder der Emoji-Schrift (Wunsch Cornelius, 14.12.2026). */
+.bq-sys-emoji {
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', 'Twemoji Mozilla', sans-serif;
+}
+
 /* Emoji Display */
 .bq-emoji-card {
   display: flex;

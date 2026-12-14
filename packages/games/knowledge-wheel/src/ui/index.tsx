@@ -9,7 +9,7 @@ import { WHEEL_LEARN_MIN, learningReport } from '../rules';
  */
 import type { SeatId } from '@brett-und-blatt/engine';
 import { type BoardProps, Die3D, FitBox, type GameUi, math, useInspect, useInspectProps, useRollCounter } from '@brett-und-blatt/ui';
-import { answerSpeechParts, isMathFigure, LearnFigure, LearnPicker, questionSpeechParts, SpeakButton, TypedAnswer, useAutoSpeak } from '@brett-und-blatt/ui';
+import { answerPartKind, answerSpeechParts, isMathFigure, LearnFigure, LearnPicker, optionOfPart, questionSpeechParts, SpeakButton, TypedAnswer, useSpokenParts } from '@brett-und-blatt/ui';
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { BOARD, HUB } from '../board';
 import { categoryName, describeMove, fieldLabel } from '../describe';
@@ -204,7 +204,9 @@ function QuestionCard({
   }, [question?.id, canAnswer]);
   // Vorlesen (#1508): die Frage mit Antworten (bei getippten Antworten nur die Frage), danach die Auflösung.
   const speechParts = !shown ? null : last ? answerSpeechParts(last.right, last.question.options[last.correct] ?? '', last.info) : questionSpeechParts(shown.text, view.typed ? [] : shown.options);
-  useAutoSpeak(speechParts, `${last ? 'a' : 'q'}:${shown?.id}:${view.round}`);
+  const speech = useSpokenParts(speechParts, `${last ? 'a' : 'q'}:${shown?.id}:${view.round}`);
+  const speakingOption = question ? optionOfPart(speech.part) : null;
+  const revealKind = last ? answerPartKind(speech.part, last.right, Boolean(last.info)) : null;
   if (!shown) return null;
   const color = CATEGORY_COLORS[shown.category];
 
@@ -231,8 +233,8 @@ function QuestionCard({
           )}
         </p>
       )}
-      <p className="wr-question">{math(shown.text)}</p>
-      {speechParts && <SpeakButton parts={speechParts} label={last ? 'Auflösung vorlesen' : 'Frage vorlesen'} />}
+      <p className="wr-question bub-speaking-target" data-speaking={(question && speech.part === 0) || undefined}>{math(shown.text)}</p>
+      {speechParts && <SpeakButton speak={speech.speak} label={last ? 'Auflösung vorlesen' : 'Frage vorlesen'} />}
       {shown.image &&
         (isMathFigure(shown.image) ? (
           <LearnFigure code={shown.image} className="wr-figure" />
@@ -254,7 +256,8 @@ function QuestionCard({
                 key={option}
                 ref={i === 0 ? firstAnswer : undefined}
                 type="button"
-                className={`bub-game-button wr-answer${sameMove(hint, move) ? ' wr-hint' : ''}`}
+                className={`bub-game-button bub-speaking-target wr-answer${sameMove(hint, move) ? ' wr-hint' : ''}`}
+                data-speaking={speakingOption === i || undefined}
                 disabled={!canAnswer}
                 onClick={() => onMove(move)}
               >
@@ -267,7 +270,7 @@ function QuestionCard({
       ) : (
         last && (
           <ul className="wr-solution">
-            <li className="wr-answer-correct">
+            <li className="wr-answer-correct bub-speaking-target" data-speaking={revealKind === 'correct' || undefined}>
               <span className="wr-mark" aria-hidden="true">✓</span> {math(last.question.options[last.correct])}
             </li>
             {last.typed && last.chosen < 0 && !last.right && (
@@ -285,7 +288,7 @@ function QuestionCard({
         )
       )}
       {last && (
-        <p className="wr-info">
+        <p className="wr-info bub-speaking-target" data-speaking={revealKind === 'info' || undefined}>
           {math(last.info)}
           {last.source && (
             <>

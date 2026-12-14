@@ -353,7 +353,7 @@ export async function speakTaskParts(
   parts: string[] | null,
   fallbackText: string,
   tail: string[] = [],
-  opts: { volume?: number; force?: boolean; lead?: string[]; onTail?: (index: number | null) => void } = {}
+  opts: { volume?: number; force?: boolean; lead?: string[]; onTail?: (index: number | null) => void; onHead?: (index: number | null) => void } = {}
 ): Promise<boolean> {
   // Erst wenn das Manifest da ist, lässt sich sagen, ob alle Bausteine vorgerendert sind.
   await manifestLoad;
@@ -361,8 +361,14 @@ export async function speakTaskParts(
   const audible = (parts ?? []).filter((part) => speechText(part) !== '');
   const complete = audible.length > 1 && audible.every((part) => vorleserAvailable(part));
   const head = [...(opts.lead ?? []), ...(complete ? audible : [fallbackText])];
-  const onTail = opts.onTail;
-  const onPart = onTail ? (index: number | null) => onTail(index === null || index < head.length ? null : index - head.length) : undefined;
+  const { onTail, onHead } = opts;
+  const onPart =
+    onTail || onHead
+      ? (index: number | null) => {
+          onHead?.(index === null || index >= head.length ? null : index);
+          onTail?.(index === null || index < head.length ? null : index - head.length);
+        }
+      : undefined;
   return speakMathSequence([...head, ...tail], { ...opts, ...(onPart ? { onPart } : {}) });
 }
 

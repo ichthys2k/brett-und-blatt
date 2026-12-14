@@ -43,6 +43,10 @@ Umsetzungsplan: https://claude.ai/artifact/3BzdyFqwPu1wtfxfxFX9Uz (Vorhaben #158
 - **Mischer (Phase 4):** `mixFigurePoses(unten, oben, schicht, gewicht)` legt eine Bewegung der Schicht `oben` (Kopf, Arme) oder `gesicht` über eine ganze (oben winken, unten gehen; `FIGURE_LAYER_BONES`), `blendFigurePoses` blendet beim Clipwechsel über. `FigureStage` blendet jeden Wechsel 220 ms über und nimmt `over`/`overPlay` für die obere Schicht; im Prüfstand „Mischer: unten weitergehen“.
 - **Anzeige:** `FigureStage` (React, eine Leinwand, Ziehen bzw. Pfeiltasten drehen, ruhig bei „Bewegung reduzieren“). Im Pass schaltet „🧊 In 3D“ um; der Prüfstand `#/figuren` hat „2D / 3D hart / 3D rund“, Figurwahl, Fabelköpfe und Aufziehschlüssel.
 
+## Figur im Spieleraum (#1587, Phase 5)
+
+Im Pass schaltet „Meine Spielfigur im Raum zeigen“ `raum:1` im Figurtext. Dann schickt die Web-App die Beschreibung mit `hello` und `setName` (`figureForRoom` in `apps/web/src/lib/figureStore.ts`); der Server nimmt sie nur geprüft in Normalform an (`figureField` in `packages/online/src/names.ts`) und zeigt sie allen als `MemberInfo.figure`. Die Lobby zeigt sie neben Wappen und Namen (`MemberFigure` in `apps/web/src/console/lobby/LobbyRows.tsx`). Protokoll: `docs/protokoll.md`.
+
 ## Ein Spiel nutzt die Figur
 
 ```tsx
@@ -57,6 +61,7 @@ Umsetzungsplan: https://claude.ai/artifact/3BzdyFqwPu1wtfxfxFX9Uz (Vorhaben #158
 2. ✅ Cooler und passender zur Welt (14.12.2026): Statur, Ohren (Elfenohren), Brauen, 3 lässige Blicke, 3 Münder, 5 Frisuren (Seitenscheitel, Undercut, hoher Zopf, Wuschelkopf, Stoppel); Narrenhof (Narrenkappe, Narrenwams, Narrenstrümpfe, Schnabelschuhe, Narrenzepter, Halskrause, Maske), Fantasy aus dem Drachenspiel (Drachenhörner, Drachenflügel, Zauberrobe, Zauberstab, Stirnreif, Amulett, Babydrache als Begleiter), Abenteuer (Kapuze, Waldläufermantel, Lederwams, Wappenrock, Barett, Kopftuch, Augenklappe, Monokel, Reithose, Pluderhose, Stulpenstiefel, Laute).
 3. ✅ Bewegungen für Spiele, Schritte 1 bis 3 (#1583): Clip-Format, Skelett mit Ellbogen und Knien, Kernsatz mit 25 Clips, Katalog mit 98 Bewegungen. Weiter laut #1583: Seitenansicht und Stufe 2 (Rübenhügel), Stufe 3 (Drachenspiel-Helden), Stufe 4 und 5, Sprite-Blatt-Export; Spielerchip im Sitzring braucht die Figur im Online-Protokoll.
 3a. ✅ Klötzchen-Figur in 3D, Phasen 1 und 3 (#1587): Baupläne, Pixelgesicht, three.js-Zeichner hart und rund, Vorschau im Pass und im Prüfstand. Seit dem zweiten PR auch Bewegungsformat v2 und Mischer. Weiter laut #1587: Einbau in die Spiele, Spielwiese, Export (JS-Paket, glTF, Sprites), Ausdruck online.
+3b. ✅ Begleiter = Passtier (14.12.2026): Der Tierbegleiter ist immer das Tier des Passbilds, alle 76 Passtiere in 2D und als Klötzchen (`player-figure-pets.ts`). Im 2D-Bild sind alle Begleiter gleich groß wie die Passbilder, im 3D zeigt sich die echte Größe (Maus bis Elefant).
 4. Familienbildschirm: Feld im Briefkasten (gleicher Weg wie Passbild und Dorfstand), Renderer in die Startseite kopieren.
 5. Seitenansicht je Teil (gespiegelt) für Laufspiele.
 6. Geschenk-Gutscheine vom Familienrat (Teil freischalten über den Briefkasten).

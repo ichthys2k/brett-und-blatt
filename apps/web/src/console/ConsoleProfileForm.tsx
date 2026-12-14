@@ -1,21 +1,26 @@
 import { AVATARS, MAX_NAME_LENGTH } from '@brett-und-blatt/online';
-import { KnsActionRow, KnsBanner, KnsButton, KnsSection, KnsTextRow } from '@brett-und-blatt/ui';
+import { withPassPet } from '@brett-und-blatt/engine';
+import { KnsActionRow, KnsBanner, KnsButton, KnsSection, KnsTextRow, PlayerFigure } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { Avatar } from '../components/Avatar';
 import { t } from '../i18n';
 import { guestOf } from '../lib/avatarGuests';
-import { ConsoleAvatarGallery } from './ConsoleAvatarGallery';
+import { useFigure } from '../lib/figureStore';
+import { ConsoleFigure } from './pass/ConsoleFigure';
 import type { Profile } from '../lib/storage';
 
 /**
  * Spitzname und Bild in der Konsole (#646): Ersatz für das klassische `ProfileForm`. Name als Zeile, Bild über die
- * Porträtgalerie (#801, `ConsoleAvatarGallery`), „Zufall“ als Knopf; „Speichern“ meldet einen leeren Namen.
+ * Baukasten, „Zufall“ als Knopf; „Speichern“ meldet einen leeren Namen.
+ * Seit 14.12.2026 (#1587, Wunsch Cornelius) sind Bild und Spielfigur eine Zeile „Ich und mein Begleiter“: Sie zeigt
+ * Passbild und Figur und öffnet den Baukasten im Reiter „Begleiter“; das Tier dort ist Passbild und Begleiter zugleich.
  */
 export function ConsoleProfileForm({ initial, onSave, submitLabel }: { initial: Profile | null; onSave: (profile: Profile) => void; submitLabel: string }) {
   const [name, setName] = useState(initial?.name ?? '');
   const [avatar, setAvatar] = useState(initial?.avatar ?? AVATARS[0]!);
   const [error, setError] = useState(false);
-  const [picking, setPicking] = useState(false);
+  const [building, setBuilding] = useState(false);
+  const figure = withPassPet(useFigure(), avatar);
   const submit = () => {
     const trimmed = name.trim();
     if (!trimmed) return setError(true);
@@ -41,30 +46,24 @@ export function ConsoleProfileForm({ initial, onSave, submitLabel }: { initial: 
               <span className="kns-profile-avatar" aria-hidden="true">
                 <Avatar value={avatar} />
               </span>
-              {t('online.avatar')}
+              <span className="kns-profile-figure" aria-hidden="true">
+                <PlayerFigure spec={figure} view="all" size="100%" clip="-" />
+              </span>
+              {t('figure.companion')}
               {guestOf(avatar) && <span className="kns-profile-avatar-name">{guestOf(avatar)!.name}</span>}
             </span>
           }
+          hint={t('figure.companionHint')}
           action={t('console.profile.pick')}
-          onAction={() => setPicking(true)}
+          onAction={() => setBuilding(true)}
         />
         <KnsActionRow label={t('online.avatarRandom')} action="🎲" onAction={() => setAvatar(AVATARS[Math.floor(Math.random() * AVATARS.length)]!)} />
       </KnsSection>
+      {building && <ConsoleFigure name={name.trim() || t('online.namePlaceholder')} avatar={avatar} start="tier" onAvatar={setAvatar} onClose={() => setBuilding(false)} />}
       {error && <KnsBanner tone="danger">{t('online.badName')}</KnsBanner>}
       <KnsButton variant="primary" size="l" className="kns-profile-submit" onClick={submit}>
         {submitLabel}
       </KnsButton>
-      {picking && (
-        <ConsoleAvatarGallery
-          value={avatar}
-          name={name}
-          onClose={() => setPicking(false)}
-          onPick={(next) => {
-            setAvatar(next);
-            setPicking(false);
-          }}
-        />
-      )}
     </div>
   );
 }

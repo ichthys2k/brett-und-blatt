@@ -31,6 +31,7 @@ export const AUSNAHMEN = new Set([
   'packages/ui/src/icons/glyphs.ts',
   'packages/online/src/pairing-crypto.ts',
   'packages/online/src/avatars.ts',
+  'packages/engine/src/player-figure-pets.ts',
   'apps/web/src/lib/avatarMap.json',
   'apps/web/src/lib/avatarGuests.ts',
   'apps/web/src/lib/seatIdentity.ts',
