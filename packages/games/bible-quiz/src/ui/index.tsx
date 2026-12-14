@@ -1,6 +1,6 @@
 import { QUIZ_LEARN_MIN, learningReport } from '../rules';
 import type { BoardProps, GameUi } from '@brett-und-blatt/ui';
-import { LearnPicker, math } from '@brett-und-blatt/ui';
+import { LearnPicker, SpeakButton, answerSpeechParts, math, questionSpeechParts, useAutoSpeak } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import {
   PRAISES,
@@ -57,6 +57,12 @@ function Board({
   useEffect(() => {
     setLocalChosen(null);
   }, [view.currentRound]);
+
+  // Vorlesen (#1508): erst die Frage mit den Antworten, nach dem Antworten die Auflösung.
+  const q = view.currentQuestion;
+  const askParts = questionSpeechParts(q.prompt ?? 'Was zeigen die Emojis?', q.shuffledOptions);
+  const revealParts = answerSpeechParts(myAnswer?.correct ?? false, q.shuffledOptions[q.correctOptionIndex] ?? '', q.info);
+  useAutoSpeak(view.phase === 'question' ? askParts : view.phase === 'reveal' ? revealParts : null, `${view.phase}:${view.currentRound}`);
 
   const canAnswer =
     view.phase === 'question' &&
@@ -168,6 +174,7 @@ function Board({
         {view.currentQuestion.emojis && <span className="bq-emoji-text">{view.currentQuestion.emojis}</span>}
         {/* Eigener Lernstoff (#793): die Frage als Satz. */}
         {view.currentQuestion.prompt && <span className="bq-prompt-text">{math(view.currentQuestion.prompt)}</span>}
+        <SpeakButton parts={view.phase === 'reveal' ? revealParts : askParts} label={view.phase === 'reveal' ? 'Auflösung vorlesen' : 'Frage vorlesen'} />
       </div>
 
       {/* Mehrspieler-Fortschrittsleiste (falls > 1 Mitspieler) */}

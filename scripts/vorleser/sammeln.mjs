@@ -20,7 +20,25 @@ const bundlePath = path.join(root, 'scripts/vorleser/_speech.mjs');
 
 export const VOICE = 'vorleser-kind';
 /** Standard: alle Mathe-Stufen. */
-export const ALL_STUFEN = ['gs1', 'gs2', 'gs3', 'gs4', 'sek5', 'sek6', 'sek7', 'gym5', 'gym6', 'gym7'];
+export const MATHE_STUFEN = ['gs1', 'gs2', 'gs3', 'gs4', 'sek5', 'sek6', 'sek7', 'gym5', 'gym6', 'gym7'];
+/**
+ * Weitere Lernstoffe über Mathe hinaus (#1508): Name der Gruppe → Dateien/Ordner unter `content/`.
+ * Nicht dabei: `paare/englisch.txt` (englische Wörter, die deutsche Stimme läse sie falsch) und
+ * Quartett-Sets (Kartenwerte, keine Fragen). Ordner werden rekursiv gelesen.
+ */
+export const EXTRA_GRUPPEN = {
+  kompendium: ['kompendium'],
+  bibelquiz: ['bibelquiz'],
+  paare: ['paare'],
+  wortspiele: ['wortspiele'],
+  klostergarten: ['klostergarten'],
+  klassenspiele: ['klassenspiele'],
+  'mathe-lose': ['mathe/begriffe.txt', 'mathe/fragen.txt', 'mathe/merkkaesten.txt', 'mathe/paare.txt', 'mathe/schaetzen.txt', 'mathe/aufgabenarten.txt'],
+};
+/** Dateien, die trotz Ordner nicht vorgelesen werden (andere Sprache). */
+export const NOT_SPOKEN = new Set(['content/paare/englisch.txt']);
+/** Standard: alle Mathe-Stufen und alle weiteren Lernstoffe. */
+export const ALL_STUFEN = [...MATHE_STUFEN, ...Object.keys(EXTRA_GRUPPEN)];
 
 // Spalten, die vorgelesen werden (Frage/Antwort/Inhalt), keine Metadaten.
 export const SPEAKABLE = new Set([
@@ -96,17 +114,15 @@ function parseAnkiTxt(file) {
 
 function collectFiles(stufen) {
   const files = [];
+  const walk = (p, stufe) => {
+    const rel = path.relative(root, p).split(path.sep).join('/');
+    if (fs.statSync(p).isDirectory()) {
+      for (const e of fs.readdirSync(p)) walk(path.join(p, e), stufe);
+    } else if (p.endsWith('.txt') && !NOT_SPOKEN.has(rel)) files.push({ file: p, stufe });
+  };
   for (const stufe of stufen) {
-    const dir = path.join(root, 'content/mathe', stufe);
-    if (!fs.existsSync(dir)) continue;
-    const walk = (d) => {
-      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-        const p = path.join(d, e.name);
-        if (e.isDirectory()) walk(p);
-        else if (e.name.endsWith('.txt')) files.push({ file: p, stufe });
-      }
-    };
-    walk(dir);
+    const targets = EXTRA_GRUPPEN[stufe]?.map((t) => path.join(root, 'content', t)) ?? [path.join(root, 'content/mathe', stufe)];
+    for (const t of targets) if (fs.existsSync(t)) walk(t, stufe);
   }
   return files.sort((a, b) => a.file.localeCompare(b.file));
 }
@@ -132,7 +148,8 @@ export async function collectEntries({ stufen = ALL_STUFEN } = {}) {
         const value = (row[col] ?? '').trim();
         if (!value) continue;
         const spoken = speechText(value);
-        if (!spoken) continue;
+        // Nur Emojis o. Ä. ohne Buchstaben (Paare, Wortspiele): nichts zu sprechen.
+        if (!spoken || !/\p{L}/u.test(spoken)) continue;
         const hash = fnv1a64(`${VOICE}\n${spoken}`);
         const entry = entries.get(hash) ?? { hash, text: spoken, stufen: new Set(), sources: [] };
         entry.stufen.add(stufe);
