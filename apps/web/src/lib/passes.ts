@@ -109,6 +109,9 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:briefkasten',
   'brett-und-blatt:briefkasten-karte',
   'brett-und-blatt:missionsbelohnungen',
+  // Lob von zu Hause (#1578, reist zusätzlich als Pass-Block `lob`) und was zuletzt an den Briefkasten gemeldet wurde (#1575, #1576).
+  'brett-und-blatt:lob',
+  'brett-und-blatt:briefkasten-meldung',
   'brett-und-blatt:brezelbach-erfolge',
   'brett-und-blatt:hof',
 ] as const;

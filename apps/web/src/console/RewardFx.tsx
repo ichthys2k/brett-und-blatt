@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import heraldUrl from '../../../../packages/games/marketplace/src/ui/figures/herald.webp';
 import pretzelUrl from '../assets/brezelbach/brezel.webp';
 import starUrl from '../assets/brezelbach/stern-bethlehem.webp';
+import { avatarClipUrls, avatarLargeUrl } from '../lib/avatarArt';
 import { announceReward, onRewardQueue, releaseAllPretzels, releasePretzels, takeReward, type RewardCard } from '../lib/rewardFx';
 import { sound } from '../lib/sound';
 
@@ -14,7 +15,9 @@ import { sound } from '../lib/sound';
  * danach auf einmal. Zeichnen: CSS-Bewegung und Web Animations; ein Notausgang gibt die Brezeln immer wieder frei.
  */
 
-const SHOW_MS = { bake: 1900, quest: 3000 } as const;
+const SHOW_MS = { bake: 1900, quest: 3000, praise: 3600 } as const;
+/** Mit Bote bleibt die Karte etwas länger, damit das Passtier ankommen kann. */
+const MESSENGER_EXTRA_MS = 700;
 const COUNT_MS = 900;
 /** Höchstens so viele fliegende Brezeln je Karte. */
 const SPRITES_MAX = 14;
@@ -78,11 +81,17 @@ export function RewardFx() {
         setOut(false);
         setCard(c);
         await wait(30);
-        sound.play(c.kind === 'quest' ? 'nh-herold' : 'nh-wappen-stempel');
+        sound.play(c.kind === 'bake' ? 'nh-wappen-stempel' : 'nh-herold');
         countUp(c.pretzels);
-        await wait(c.kind === 'quest' ? SHOW_MS.quest : SHOW_MS.bake);
+        await wait(SHOW_MS[c.kind] + (c.messenger ? MESSENGER_EXTRA_MS : 0));
         const target = targetOf();
-        if (calm() || !target || !cardEl.current || typeof cardEl.current.animate !== 'function' || document.hidden) {
+        if (c.pretzels <= 0) {
+          // Lob ohne Brezeln: Karte nur ausblenden.
+          if (!calm()) {
+            setOut(true);
+            await wait(420);
+          }
+        } else if (calm() || !target || !cardEl.current || typeof cardEl.current.animate !== 'function' || document.hidden) {
           release(c.pretzels);
           pulse(target, true);
         } else {
@@ -204,22 +213,55 @@ export function RewardFx() {
               ))}
             </span>
           )}
-          <img className={`kns-reward-icon${card.icon === 'gold' ? ' kns-reward-icon-gold' : ''}`} src={card.kind === 'quest' ? heraldUrl : card.icon === 'star' ? starUrl : pretzelUrl} alt="" draggable={false} />
+          {card.kind === 'praise' ? (
+            <span className="kns-reward-icon kns-reward-stamp" aria-hidden="true">
+              {card.stamp ?? '💌'}
+            </span>
+          ) : (
+            <img className={`kns-reward-icon${card.icon === 'gold' ? ' kns-reward-icon-gold' : ''}`} src={card.kind === 'quest' ? heraldUrl : card.icon === 'star' ? starUrl : pretzelUrl} alt="" draggable={false} />
+          )}
+          {card.messenger && <Messenger emoji={card.messenger} />}
           <p className="kns-reward-title">{card.title}</p>
           {card.quest && <p className="kns-reward-task">„{card.quest}“</p>}
-          <p className="kns-reward-count">
-            <span className="kns-reward-figure">
-              +<span ref={num}>0</span>
-            </span>{' '}
-            <span className="kns-reward-unit">{card.kind === 'quest' ? 'Festbrezeln' : 'Brezeln'}</span>
-          </p>
-          {card.detail && <p className="kns-reward-detail">{card.detail}</p>}
+          {card.pretzels > 0 && (
+            <p className="kns-reward-count">
+              <span className="kns-reward-figure">
+                +<span ref={num}>0</span>
+              </span>{' '}
+              <span className="kns-reward-unit">{card.kind === 'quest' ? 'Festbrezeln' : 'Brezeln'}</span>
+            </p>
+          )}
+          {card.detail && <p className={`kns-reward-detail${card.kind === 'praise' ? ' kns-reward-note' : ''}`}>{card.kind === 'praise' ? `„${card.detail}“` : card.detail}</p>}
           <span className="kns-reward-sr">
-            {card.title} {card.quest ?? ''} Plus {formatPretzels(card.pretzels)} {card.kind === 'quest' ? 'Festbrezeln' : 'Brezeln'}. {card.detail ?? ''}
+            {card.title} {card.quest ?? ''} {card.pretzels > 0 ? `Plus ${formatPretzels(card.pretzels)} ${card.kind === 'quest' ? 'Festbrezeln' : 'Brezeln'}.` : ''} {card.detail ?? ''}
           </span>
         </div>
       )}
       <div ref={sprites} className="kns-reward-sprites" aria-hidden="true" />
     </div>
+  );
+}
+
+/**
+ * Bote (#1577): Das Passtier des Kindes läuft von links herein und bringt die Karte – als bewegte Schleife, wenn es eine
+ * gibt und Bewegung erlaubt ist, sonst als gemaltes Porträt oder Emoji.
+ */
+function Messenger({ emoji }: { emoji: string }) {
+  const clips = calm() ? [] : avatarClipUrls(emoji);
+  const still = avatarLargeUrl(emoji);
+  return (
+    <span className="kns-reward-messenger" aria-hidden="true">
+      {clips.length > 0 ? (
+        <video autoPlay muted loop playsInline poster={still}>
+          {clips.map((c) => (
+            <source key={c.src} src={c.src} type={c.type} />
+          ))}
+        </video>
+      ) : still ? (
+        <img src={still} alt="" draggable={false} />
+      ) : (
+        <span className="kns-reward-messenger-emoji">{emoji}</span>
+      )}
+    </span>
   );
 }

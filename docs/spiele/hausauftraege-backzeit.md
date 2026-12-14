@@ -105,7 +105,7 @@ Also etwa **1 Stern ≈ 5–7 Minuten**, mit leichtem Mengenrabatt. Die Tagesrat
 - Server: `apps/server/src/redeem.ts` (`handleRedeem`), in `apps/server/src/index.ts` Route `POST /einloesen` und Durable Object `RedeemLedger`, `apps/server/wrangler.jsonc` (Bindung `REDEEMS`, Migration v17), Test `apps/server/test/redeem.test.ts`
 - Brezelbach: `choreRewardFor`, `applyChoreReward`, `choreFitsToday`, `rewardRoomSeconds` in `packages/brezelbach/src/reward.ts`, `bookChore` in `state.ts`, Test `packages/brezelbach/test/chore.test.ts`
 - Web: `apps/web/src/lib/voucherCore.ts` (rein), `apps/web/src/lib/vouchers.ts` (Speicher, Hintergrund-Einlösen, `usePendingVoucherWatch` in `App.tsx`), Seite `apps/web/src/console/brezelbach/ConsoleRedeem.tsx`, Route `redeem` (`#/einloesen[/<Code>]`, Reiter Start), Test `apps/web/test/vouchers.test.ts`
-- Referenz für Home Assistant: `scripts/hausauftraege/einloese_code.py` (auch `--briefkasten`, `--neue-briefkasten-kennung`)
+- Referenz für Home Assistant: `scripts/hausauftraege/einloese_code.py` (auch `--briefkasten`, `--neue-briefkasten-kennung`, `--lesen`, `--lob`)
 - Briefkasten: `packages/online/src/mailbox.ts` (Test `packages/online/test/mailbox.test.ts`), `apps/server/src/mailbox.ts` (`handleMailbox`, Test `apps/server/test/mailbox.test.ts`), Methoden `bind`/`deposit`/`collect`/`release`/`alarm` an `RedeemLedger` in `apps/server/src/index.ts`; App `apps/web/src/lib/mailbox.ts`, `lib/mailboxCore.ts`, Seite `console/brezelbach/ConsoleConnect.tsx` (Route `connect`, `#/verbinden/<Kennung>`), Abschnitt „Briefkasten von zu Hause“ in `ConsoleRedeem.tsx`, Test `apps/web/test/mailbox.test.ts`
 - Belohnungen in Brezelbach: `apps/web/src/lib/missionRewards.ts`, `console/brezelbach/MissionRewards.tsx` (Karte oben im Dorf, Liste unten), Meldung in `console/Notices.tsx`
 
@@ -179,3 +179,30 @@ Wunsch von Cornelius (13.12.2026): „Ich will, dass man auch verknüpfen kann, 
 > **Briefkasten über die Rettungskarte:** Deine Eltern können stattdessen deine Rettungskarte in ihrer Hausautomation scannen. Deren Browser rechnet aus dem Rettungscode eine Briefkasten-Kennung aus; gespeichert wird zu Hause und beim Spieleserver nur diese Kennung, nie der Rettungscode, und aus der Kennung lässt sich der Code nicht zurückrechnen. Hast du einen Rettungscode und Brezelbach schon benutzt, rechnet dein Browser dieselbe Kennung aus und fragt höchstens alle 30 Minuten beim Spieleserver nach, ob es diesen Briefkasten gibt. Gibt es ihn nicht, speichert der Server dabei nichts. Gibt es ihn, holt jedes Gerät mit deinem Pass die Gutscheine ab, und der Server merkt sich zusätzlich einen Hashwert des daraus abgeleiteten Schlüssels. „Auf diesem Gerät nicht mehr abholen“ schaltet das nur auf diesem Gerät ab; den Briefkasten selbst schalten deine Eltern ab.
 
 **Beim Ausliefern:** Datenschutztext freigeben, dann „deploy“ (keine Migration, kein neues Secret). Danach das Referenzskript erneut nach `/config/brezelbach/einloese_code.py` kopieren (nimmt jetzt 40 Zeichen an) und das Paket aus dem Repo `startseite` einspielen (Anleitung dort).
+
+### 9.8 Passbild, Dorfstand, Bote und Lob (Stand 14.12.2026, ausgeliefert, **Schalter `briefkasten-pass` an, Datenschutztext freigegeben am 14.12.2026**, Refs #1575–#1578)
+
+Entscheidungen des Eigentümers (14.12.2026, Projekt „Home Assist“): Die Passtiere sollen auf dem Familienbildschirm (Repo `startseite`) erscheinen („Baukasten für alle 76“), das Tier bringt die Backzeit, Lob und Stempel aus dem Familienrat landen im Pass, und der Dorfstand (Brezeln, Brezeln pro Minute) wird dort nur angezeigt.
+
+**Ablauf**
+1. Die verbundene App meldet bei jedem Abholen, falls fällig (`reportDue` in `apps/web/src/lib/mailboxCore.ts`), `POST /briefkasten/<Kennung>/melden` mit Schlüssel: `{ bild, dorf: { brezeln, proMinute } }`. Neues Passbild oder anderer Briefkasten sofort, geänderter Dorfstand höchstens alle 5 Minuten, unveränderter alle 30 Minuten. Zuletzt Gemeldetes in `brett-und-blatt:briefkasten-meldung` (je Pass).
+2. Home Assistant liest `POST /briefkasten/<Kennung>/lesen` ohne Schlüssel und ohne `Origin`: `{ ok, open, bild?, dorf?: { brezeln, proMinute, stand } }` – nie Codes. Im Skript: `einloese_code.py --lesen --briefkasten <Kennung>` (eine Zeile JSON).
+3. Lob: `einloese_code.py --lob --briefkasten <Kennung> --text-b64 <Base64> --stempel <Name>` unterschreibt mit `BACKZEIT_KEY` (HMAC-SHA256, Vorspann `brett-und-blatt:lob:`, über Kennung, Lob-Kennung, Stempel und Text, also an den Briefkasten gebunden) und wirft per `POST …/lob` ein. Stempel: `stern`, `herz`, `daumen`, `krone`, `pokal`, `regenbogen`, `rakete`, `sonne`; Text höchstens 140 Zeichen ohne Steuerzeichen; höchstens 20 offen.
+4. Die App bekommt offene Lobe beim Abholen (`lob: [...]`), legt sie im Pass ab (`apps/web/src/lib/homeNotes.ts`, Schlüssel `brett-und-blatt:lob`, Pass-Block `lob`), zeigt sie als Karte „Lob von zu Hause!“ mit dem Passtier als Boten und quittiert erst danach (`POST …/quittieren`); dann löscht der Server sie. Pass-Seite: Abschnitt „💌 Lob von zu Hause“ (`console/pass/PassRewards.tsx`).
+5. Bote (#1577): Gutscheine aus dem Briefkasten und Lob zeigen auf der goldenen Belohnungskarte das Passbild, das von links hereinläuft (bewegte Schleife, sonst Porträt, sonst Emoji; bei „weniger Bewegung“ ruhig) – `console/RewardFx.tsx`, `lib/rewardFx.ts` (`messenger`, Art `praise`).
+
+**Schalter:** `melden`, `lesen` und `lob` gibt es nur mit `briefkasten-pass` in `FREIGABEN` (`packages/online/src/features.ts`, Server 404 `aus`), die App meldet nur mit eingeschaltetem Schalter. Abholen und Quittieren gehen immer.
+
+**Gespeichert beim Server (zusätzlich zu 9.4):** letztes Passbild, letzter Dorfstand mit Uhrzeit, offene Lobe (Text, Stempel, Eingang). „Verbindung lösen“ löscht alles; nach 13 Monaten ohne Zugriff ebenso.
+
+#### 9.8.1 Datenschutztext – **freigegeben am 14.12.2026**
+
+In `apps/web/src/components/LegalTexts.tsx` nach „Briefkasten über die Rettungskarte“ eingebaut (freigegeben am 14.12.2026), mit diesem Wortlaut:
+
+> **Passbild, Dorfstand und Lob über den Briefkasten:** Ist dein Pass mit einem Briefkasten von zu Hause verbunden, schickt dein Browser auch dein Passbild dorthin (nur das Tier-Emoji, nie deinen Namen). Spielst du Brezelbach, kommen zwei Zahlen deines Dorfs dazu: Brezeln im Vorrat und Brezeln pro Minute. Das geschieht nur bei offener App: nach einer Änderung höchstens alle 5 Minuten, ohne Änderung alle 30 Minuten. Der Spieleserver in der EU speichert beim Briefkasten jeweils nur den letzten Stand und dessen Uhrzeit. Die Hausautomation deiner Familie kann ihn mit der Briefkasten-Kennung lesen und auf dem Familienbildschirm zeigen. Deine Eltern können dir aus ihrer Hausautomation ein Lob schicken: einen kurzen Text (höchstens 140 Zeichen) und/oder einen Stempel. Die Hausautomation unterschreibt es, damit niemand sonst etwas einwerfen kann. Das Lob liegt beim Spieleserver, bis deine App es abgeholt hat, und wird dann dort gelöscht. In deinem Pass bleibt es und reist verschlüsselt mit dem Pass auf deine anderen Geräte. Ohne Briefkasten wird nichts davon geschickt. Mit „Verbindung lösen“ löschst du beim Server auch Passbild, Dorfstand und noch nicht abgeholtes Lob; einen Briefkasten über die Rettungskarte schalten deine Eltern ab. Nach 13 Monaten ohne Zugriff löscht der Server alles von selbst.
+
+#### 9.8.2 Beim Ausliefern
+
+1. Cornelius gibt den Text frei; dann in `LegalTexts.tsx` den Kommentar auf „freigegeben“ ändern und in `apps/server/wrangler.jsonc` `FREIGABEN` um `briefkasten-pass` ergänzen.
+2. Deploy (Server und Seite).
+3. Home Assistant: neues `einloese_code.py` nach `/config/brezelbach/` kopieren; Paket `backzeit_pass` aus dem Repo `startseite` (`docs/ha-backzeit-pass.yaml`) einrichten.

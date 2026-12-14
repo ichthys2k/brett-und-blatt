@@ -26,6 +26,8 @@ import { CATEGORIES } from '../../lib/rubriken';
 import { ConsoleCrest } from './ConsoleCrest';
 import { ACHIEVEMENTS, CRIB_FIGURES, RESIDENTS, TREATS, stampOverview } from '@brett-und-blatt/brezelbach';
 import { loadBrezelbach } from '../../lib/brezelbachStore';
+import { useHomeNotes } from '../../lib/homeNotes';
+import { NOTE_STAMP_ICON, type NoteStamp } from '@brett-und-blatt/online';
 import { festAlbumItems } from '../../lib/brezelbachAlbum';
 import { stammtischAlbumItems } from '../../lib/stammtischAlbum';
 import { ALBUM_CHAPTER_STAMMTISCH } from '@brett-und-blatt/ui';
@@ -42,6 +44,37 @@ import { ConsoleLoading } from '../ConsoleState';
  */
 
 const day = (at: number | null) => (at ? new Date(at).toLocaleDateString('de-DE', { dateStyle: 'medium' }) : null);
+
+/** Lob von zu Hause (#1578): Stempel und Worte aus dem Familienrat, die der Briefkasten gebracht hat. Ohne Lob unsichtbar. */
+function HomeNotesSection({ onExplain }: { onExplain: (e: { title: string; text: string }) => void }) {
+  const notes = useHomeNotes();
+  if (notes.length === 0) return null;
+  const stamped = notes.filter((n) => n.stamp);
+  const words = notes.filter((n) => n.text);
+  return (
+    <KnsSection title="💌 Lob von zu Hause" hint={`${notes.length} ${notes.length === 1 ? 'Lob' : 'Lobe'} aus dem Familienrat`}>
+      {stamped.length > 0 && (
+        <div className="kns-stamp-row">
+          {stamped.map((n) => {
+            const text = `${n.text || 'Ein Stempel von zu Hause'} (${day(n.at) ?? 'ohne Datum'})`;
+            return (
+              <button key={n.id} type="button" className="kns-stamp kns-stamp-l" aria-pressed={true} aria-label={text} onClick={() => onExplain({ title: '💌 Lob von zu Hause', text })}>
+                <span aria-hidden="true">{NOTE_STAMP_ICON[n.stamp as NoteStamp] ?? '💌'}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {words.length > 0 && (
+        <KnsList>
+          {words.slice(0, 30).map((n) => (
+            <KnsListItem key={n.id} title={`„${n.text}“`} trailing={day(n.at) ?? ''} label={`Lob: ${n.text}, ${day(n.at) ?? ''}`} />
+          ))}
+        </KnsList>
+      )}
+    </KnsSection>
+  );
+}
 
 /** Deckblatt, Stufe, Lernstempel und Stempelseiten je Rubrik. */
 export function ConsoleStamps() {
@@ -103,6 +136,7 @@ export function ConsoleStamps() {
           </KnsSection>
         );
       })()}
+      <HomeNotesSection onExplain={setExplained} />
       {pages.map(({ category, list }) => {
         const banner = categoryStamp(book, list.map((game) => game.id));
         return (
