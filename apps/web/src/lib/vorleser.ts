@@ -3,6 +3,20 @@ import { registerSpeech, registerSpeechSequence, registerSpeechTask } from '@bre
 import { GAME_SERVER } from './server';
 import { music } from './music';
 import { getSoundSettings } from './sound';
+import { clearSpokenHighlight, markSpokenHighlight } from './speechHighlight';
+
+// Zählt jede Hervorhebung; ein Ende räumt nur auf, wenn es zur jüngsten Hervorhebung gehört.
+let highlightRun = 0;
+
+function showHighlight(texts: string[]): number {
+  highlightRun++;
+  markSpokenHighlight(texts);
+  return highlightRun;
+}
+
+function endHighlight(run: number): void {
+  if (run === highlightRun) clearSpokenHighlight();
+}
 
 /*
  * Vorleser für Lernstoff (#1444): spielt eine vorgerenderte Kinderstimme ab (MP3 aus dem Klang-Repo,
@@ -105,6 +119,8 @@ let abortPart: (() => void) | null = null;
 
 export function stopSpeech(): void {
   duckMusic(false);
+  highlightRun++;
+  clearSpokenHighlight();
   (speakMathSequence as any)._token = null;
   const abort = abortPart;
   abortPart = null;
@@ -124,10 +140,11 @@ export function stopSpeech(): void {
   currentUtterance = null;
 }
 
-function speakWithBrowser(spoken: string, volume: number): void {
+function speakWithBrowser(spoken: string, volume: number, done: () => void = () => {}): void {
   try {
     if (typeof speechSynthesis === 'undefined') {
       duckMusic(false);
+      done();
       return;
     }
     speechSynthesis.cancel();
@@ -138,15 +155,20 @@ function speakWithBrowser(spoken: string, volume: number): void {
     u.onend = () => {
       if (currentUtterance === u) currentUtterance = null;
       duckMusic(false);
+      done();
     };
-    u.onerror = () => duckMusic(false);
+    u.onerror = () => {
+      duckMusic(false);
+      done();
+    };
     speechSynthesis.speak(u);
   } catch {
     duckMusic(false);
+    done();
   }
 }
 
-function playSpoken(spoken: string, opts: { volume?: number; force?: boolean } = {}): boolean {
+function playSpoken(spoken: string, opts: { volume?: number; force?: boolean; highlight?: string } = {}): boolean {
   const settings = getSoundSettings();
   const mode = settings.speechMode ?? 'button';
   if (!opts.force && mode === 'off') return false;
@@ -154,21 +176,24 @@ function playSpoken(spoken: string, opts: { volume?: number; force?: boolean } =
   if (!spoken) return false;
   stopSpeech();
   duckMusic(true);
+  const run = opts.highlight ? showHighlight([opts.highlight]) : highlightRun;
+  const finish = () => endHighlight(run);
   const ids = recordingIds(spoken);
   if (ids && BASE) {
     // Ein Text, den es nur in Bausteinen gibt, läuft als kurze Folge; sonst spielt die eine Datei.
     void playFilesAsync(ids, volume).then((ok) => {
-      if (ok === 'error') speakWithBrowser(spoken, volume);
+      if (ok === 'error') speakWithBrowser(spoken, volume, finish);
+      else finish();
     });
     return true;
   }
-  speakWithBrowser(spoken, volume);
+  speakWithBrowser(spoken, volume, finish);
   return true;
 }
 
 /** Liest den (Roh-)Text vor (Kinderstimme-Datei oder Browser-Fallback). */
 export function speakMathText(text: string, opts: { volume?: number; force?: boolean } = {}): boolean {
-  return playSpoken(speechText(text), opts);
+  return playSpoken(speechText(text), { ...opts, highlight: text });
 }
 
 /** Liest mehrere Texte nacheinander vor (z. B. Frage + Antwortmöglichkeiten). */
@@ -186,12 +211,14 @@ export async function speakMathSequence(texts: string[], opts: { volume?: number
   (speakMathSequence as any)._token = token;
   for (const { spoken, index } of parts) {
     if ((speakMathSequence as any)._token !== token) return false;
+    showHighlight([texts[index]]);
     opts.onPart?.(index);
     const ok = await playSpokenAsync(spoken, volume);
     if ((speakMathSequence as any)._token !== token) return false;
     void ok;
   }
   // Nur das reguläre Ende meldet „fertig“; bei einem Abbruch spricht schon die nächste Folge.
+  clearSpokenHighlight();
   opts.onPart?.(null);
   return true;
 }
