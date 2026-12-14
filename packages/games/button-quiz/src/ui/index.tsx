@@ -147,7 +147,8 @@ export const gameUi: GameUi<ButtonState, ButtonMove> = {
   seatScore: (view, seat) => view.scores[seat] ?? 0,
   learning: { report: buttonLearningReport },
   sounds: {
-    buzzed: 'quiz-seite',
+    buzzed: 'los-pfiff',
+    timeUp: 'countdown-tick',
     picked: (event) => (event.ok ? 'quiz-richtig' : 'quiz-falsch'),
     gameOver: 'quiz-aufloesung',
   },
