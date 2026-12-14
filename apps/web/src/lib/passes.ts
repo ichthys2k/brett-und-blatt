@@ -78,6 +78,7 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:anwesenheit',
   'brett-und-blatt:partiebuch',
   'brett-und-blatt:wappen',
+  'brett-und-blatt:spielfigur',
   'brett-und-blatt:rettung',
   'brett-und-blatt:pass-teilweise',
   'brett-und-blatt:konto-angebot',
@@ -103,6 +104,15 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:klassenlernen',
   'brett-und-blatt:paketteilen',
   'brett-und-blatt:brezelbach',
+  // Wartende Backzeit-Gutscheine aus den Hausaufträgen (docs/spiele/hausauftraege-backzeit.md): gehören zum Pass, nur auf diesem Gerät.
+  'brett-und-blatt:gutscheine',
+  // Verbindung mit dem Backzeit-Briefkasten von zu Hause und Liste der Missions-Belohnungen (ebd., Abschnitt 9): je Pass, nur auf diesem Gerät.
+  'brett-und-blatt:briefkasten',
+  'brett-und-blatt:briefkasten-karte',
+  'brett-und-blatt:missionsbelohnungen',
+  // Lob von zu Hause (#1578, reist zusätzlich als Pass-Block `lob`) und was zuletzt an den Briefkasten gemeldet wurde (#1575, #1576).
+  'brett-und-blatt:lob',
+  'brett-und-blatt:briefkasten-meldung',
   'brett-und-blatt:brezelbach-erfolge',
   'brett-und-blatt:hof',
 ] as const;

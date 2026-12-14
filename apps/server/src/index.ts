@@ -1,6 +1,9 @@
 import { DurableObject } from 'cloudflare:workers';
 import { CLIENT_PARAM, FRIEND_DATA_MAX, MessageBudget, PROTOCOL_VERSION, accessFor, friendShard, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, type Access, type FriendEntry } from '@brett-und-blatt/online';
 import { exchangeCode } from './oidc';
+import { handleRedeem } from './redeem';
+import { handleMailbox, type DepositOutcome } from './mailbox';
+import { ackNotes, addNote, applyReport, decideBind, decideRedeem, depositCode, dropRedeemed, emptyMailbox, mailboxExpired, mailboxView, mayOpenMailbox, parseMailboxPath, parseRedeemCode, touchMailbox, type MailboxNote, type MailboxState, type MailboxView, type MailboxVillage, type RedeemEntry, type RedeemOutcome } from '@brett-und-blatt/online';
 import Anthropic from '@anthropic-ai/sdk';
 import { AI_MAX_CARDS, AI_TOPIC_MAX, isAiMode, learnJob, sanitizeMix } from '@brett-und-blatt/engine';
 import { FEATURE_OFF_MESSAGE, classFeatureBlocked, featureOnFor, featuresAnswer, featuresFromEnv, featuresMessage, testCodesFromEnv, type Feature } from '@brett-und-blatt/online';
@@ -301,6 +304,13 @@ interface Env {
   AI_BUDGET: DurableObjectNamespace<AiBudget>;
   /** Öffentliche Lernpakete-Bibliothek (#1144). */
   PUBLIC_LIBRARY: DurableObjectNamespace<PublicLibrary>;
+  /** Backzeit-Gutscheine aus den Hausaufträgen: eingelöste Kennungen (ein einziges Objekt). */
+  REDEEMS: DurableObjectNamespace<RedeemLedger>;
+  /**
+   * Schlüssel der Backzeit-Gutscheine (64 Hex-Zeichen, `wrangler secret put BACKZEIT_KEY`); dieselben Bytes liegen in
+   * Home Assistant. Fehlt er, gibt es `/einloesen` nicht (Plan `docs/spiele/hausauftraege-backzeit.md`).
+   */
+  BACKZEIT_KEY?: string;
   /** Plattform-Schlüssel für die KI-Erstellung (`wrangler secret put ANTHROPIC_API_KEY`). Fehlt er, gibt es die Plattform-KI nicht. */
   ANTHROPIC_API_KEY?: string;
   /** Monatsbudget in US-Cent (Vorgabe 1100 ≈ 10 €) und Anfragen je Lehrkraft im Monat (Vorgabe 20). */
@@ -423,6 +433,11 @@ async function orgRolesOf(env: Env, orgCode: string, token: string): Promise<Org
     console.error('Organisation nicht erreichbar:', err);
     return [];
   }
+}
+
+function redeemStub(env: Env): DurableObjectStub<RedeemLedger> {
+  const namespace = env.ROOM_JURISDICTION === 'none' ? env.REDEEMS : env.REDEEMS.jurisdiction('eu');
+  return namespace.get(namespace.idFromName('backzeit'));
 }
 
 function aiBudgetStub(env: Env): DurableObjectStub<AiBudget> {
@@ -960,6 +975,25 @@ export default {
 
     // Plattform-KI für Lernkarten (#1055, #1057).
     if (url.pathname === '/ki' && request.method === 'POST') return handleAi(request, env, cors);
+
+    // Backzeit-Gutscheine aus den Hausaufträgen: Unterschrift prüfen, Kennung einmal vergeben.
+    if (url.pathname === '/einloesen' && request.method === 'POST') {
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      if (!originAllowed(request, env)) return json({ ok: false, error: 'origin' }, 403, noStore);
+      const result = await handleRedeem(await request.text(), { key: env.BACKZEIT_KEY, ledger: () => redeemStub(env), limiter: () => attemptStub(env, request) });
+      return json(result.reply, result.status, result.retryAfter ? { ...noStore, 'Retry-After': String(result.retryAfter) } : noStore);
+    }
+
+    // Backzeit-Briefkasten: Home Assistant wirft Gutscheine ein (ohne `Origin`), die verbundene App holt sie ab.
+    const mailbox = request.method === 'POST' ? parseMailboxPath(url.pathname) : null;
+    if (mailbox) {
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      // Einwerfen und Lob schützt die Unterschrift, Lesen verrät nur Passbild und Dorfstand (Home Assistant, ohne `Origin`);
+      // alles andere nur von den eigenen Seiten.
+      if (mailbox.action !== 'einwerfen' && mailbox.action !== 'lob' && mailbox.action !== 'lesen' && !originAllowed(request, env)) return json({ ok: false, error: 'origin' }, 403, noStore);
+      const result = await handleMailbox(mailbox.action, mailbox.id, await request.text(), { key: env.BACKZEIT_KEY, passOn: featureOn(env, 'briefkasten-pass'), store: () => redeemStub(env), limiter: () => attemptStub(env, request) });
+      return json(result.reply, result.status, result.retryAfter ? { ...noStore, 'Retry-After': String(result.retryAfter) } : noStore);
+    }
 
     // Anträge auf Organisationen (#228): Antragsteller stellen und fragen ab, der Betreiber entscheidet und sperrt.
     if (url.pathname === '/org-antrag' && request.method === 'POST') {
@@ -3157,6 +3191,127 @@ export class AccountLockBox extends DurableObject<Env> {
  * `begin` prüft und zählt die Anfrage vorab (gegen gleichzeitige Anfragen), `finish` verbucht die Kosten, `refund` nimmt eine
  * gescheiterte Anfrage zurück. Gespeichert werden nur Zähler und Kosten, nie Inhalte.
  */
+/**
+ * Eingelöste Backzeit-Gutscheine: je Kennung Zeitpunkt und Hash des Quittungs-Werts, sonst nichts. Gutscheine verfallen
+ * nicht, deshalb bleiben die Einträge (je erledigter Aufgabe etwa 100 Bytes).
+ */
+export class RedeemLedger extends DurableObject<Env> {
+  async redeem(id: string, hashedClaim: string): Promise<RedeemOutcome> {
+    const key = `code:${id}`;
+    const outcome = decideRedeem(await this.ctx.storage.get<RedeemEntry>(key), hashedClaim);
+    if (outcome === 'ok') await this.ctx.storage.put(key, { at: Date.now(), claim: hashedClaim } satisfies RedeemEntry);
+    return outcome;
+  }
+
+  /*
+   * Backzeit-Briefkästen (`box:<Kennung>`, Plan Abschnitt 9): im selben Objekt wie die eingelösten Kennungen, damit
+   * „noch nicht eingelöst“ ohne Wettlauf gilt. Ein täglicher Wecker löscht Briefkästen nach 13 Monaten ohne Zugriff.
+   */
+  private async box(id: string): Promise<MailboxState | undefined> {
+    const state = await this.ctx.storage.get<MailboxState>(`box:${id}`);
+    return state && !mailboxExpired(state, Date.now()) ? state : undefined;
+  }
+
+  private async saveBox(id: string, state: MailboxState): Promise<void> {
+    await this.ctx.storage.put(`box:${id}`, state);
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
+  }
+
+  private async withoutRedeemed(state: MailboxState): Promise<MailboxState> {
+    const ids = state.codes.map((c) => parseRedeemCode(c)?.id).filter((id): id is string => !!id);
+    const found = ids.length ? await this.ctx.storage.get<RedeemEntry>(ids.map((id) => `code:${id}`)) : new Map<string, RedeemEntry>();
+    return dropRedeemed(state, (id) => found.has(`code:${id}`));
+  }
+
+  async bind(id: string, keyHash: string): Promise<'ok' | 'again' | 'bound'> {
+    const state = await this.box(id);
+    const outcome = decideBind(state, keyHash);
+    if (outcome === 'ok') await this.saveBox(id, { ...(state ?? emptyMailbox(Date.now())), keyHash, touched: Date.now() });
+    return outcome;
+  }
+
+  async deposit(id: string, code: string, codeId: string): Promise<DepositOutcome> {
+    const now = Date.now();
+    const before = await this.withoutRedeemed((await this.box(id)) ?? emptyMailbox(now));
+    if (await this.ctx.storage.get<RedeemEntry>(`code:${codeId}`)) return { outcome: 'used', open: before.codes.length, bound: !!before.keyHash };
+    const parsed = parseRedeemCode(code);
+    if (!parsed) return { outcome: 'used', open: before.codes.length, bound: !!before.keyHash };
+    const { outcome, state } = depositCode(before, parsed, now);
+    if (outcome === 'ok') await this.saveBox(id, state);
+    return { outcome, open: state.codes.length, bound: !!state.keyHash };
+  }
+
+  async collect(id: string, keyHash: string, owner = false): Promise<{ codes: string[] } | 'key' | 'none'> {
+    const state = await this.box(id);
+    if (!state) return 'none';
+    if (!mayOpenMailbox(state, keyHash, owner)) return 'key';
+    // Briefkasten aus der Rettungskarte: beim ersten Abholen den Schlüssel merken, damit `einwerfen` „verbunden“ meldet.
+    const base = owner && !state.keyHash ? { ...state, keyHash } : state;
+    const cleaned = await this.withoutRedeemed(base);
+    const touched = touchMailbox(cleaned, Date.now());
+    if (touched || cleaned !== state) await this.saveBox(id, touched ?? cleaned);
+    return { codes: cleaned.codes };
+  }
+
+  /** Abholen mit offenen Loben (#1578). */
+  async collectAll(id: string, keyHash: string, owner = false): Promise<{ codes: string[]; notes: MailboxNote[] } | 'key' | 'none'> {
+    const got = await this.collect(id, keyHash, owner);
+    if (typeof got === 'string') return got;
+    return { codes: got.codes, notes: (await this.box(id))?.notes ?? [] };
+  }
+
+  /** Meldung der App: Passbild und/oder Dorfstand (#1575, #1576). */
+  async report(id: string, keyHash: string, owner: boolean, report: { avatar: string | null; village: MailboxVillage | null }): Promise<'ok' | 'key' | 'none'> {
+    const state = await this.box(id);
+    if (!state) return 'none';
+    if (!mayOpenMailbox(state, keyHash, owner)) return 'key';
+    const next = applyReport(state, report, Date.now());
+    if (next) await this.saveBox(id, next);
+    return 'ok';
+  }
+
+  /** Für Home Assistant: Passbild, offene Gutscheine, Dorfstand – ändert nichts. */
+  async view(id: string): Promise<MailboxView | 'none'> {
+    const state = await this.box(id);
+    return state ? mailboxView(await this.withoutRedeemed(state)) : 'none';
+  }
+
+  /** Ein geprüftes Lob einwerfen; den Briefkasten gibt es danach auch, wenn noch kein Gerät verbunden ist. */
+  async note(id: string, note: Omit<MailboxNote, 'at'>): Promise<'ok' | 'again' | 'full'> {
+    const now = Date.now();
+    const { outcome, state } = addNote((await this.box(id)) ?? emptyMailbox(now), note, now);
+    if (outcome === 'ok') await this.saveBox(id, state);
+    return outcome;
+  }
+
+  /** Quittierte Lobe löschen. */
+  async ack(id: string, keyHash: string, owner: boolean, ids: string[]): Promise<'ok' | 'key' | 'none'> {
+    const state = await this.box(id);
+    if (!state) return 'none';
+    if (!mayOpenMailbox(state, keyHash, owner)) return 'key';
+    const next = ackNotes(state, ids);
+    if (next) await this.saveBox(id, next);
+    return 'ok';
+  }
+
+  async release(id: string, keyHash: string, owner = false): Promise<'ok' | 'key' | 'none'> {
+    const state = await this.box(id);
+    if (!state) return 'none';
+    if (!mayOpenMailbox(state, keyHash, owner)) return 'key';
+    await this.ctx.storage.delete(`box:${id}`);
+    return 'ok';
+  }
+
+  /** Täglich: verwaiste Briefkästen löschen; solange noch welche da sind, morgen wieder. */
+  override async alarm(): Promise<void> {
+    const now = Date.now();
+    const boxes = await this.ctx.storage.list<MailboxState>({ prefix: 'box:' });
+    const stale = [...boxes].filter(([, state]) => mailboxExpired(state, now)).map(([key]) => key);
+    if (stale.length) await this.ctx.storage.delete(stale);
+    if (boxes.size > stale.length) await this.ctx.storage.setAlarm(now + 24 * 60 * 60 * 1000);
+  }
+}
+
 export class AiBudget extends DurableObject<Env> {
   private async load(): Promise<AiQuotaState> {
     return rollAiQuota(await this.ctx.storage.get<AiQuotaState>('quota'), Date.now());

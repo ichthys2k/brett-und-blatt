@@ -123,6 +123,7 @@ import { BonusBar } from './BonusBar';
 import { BulkPicker } from './BulkPicker';
 import { GoldenPretzel, useGoldenPretzel } from './GoldenPretzel';
 import { VillageScene } from './VillageScene';
+import { MissionRewardBanner, MissionRewardList } from './MissionRewards';
 import { DiscoveryTree } from './DiscoveryTree';
 import { FestSection } from './FestSection';
 import { festAlbumFinds } from '../../lib/brezelbachAlbum';
@@ -1046,6 +1047,9 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
           className="bzb-page"
           title="Brezelbach blüht"
         >
+          {/* Backzeit für Missionen von zu Hause: groß, bis das Kind sie einsammelt (Plan hausauftraege-backzeit.md, Abschnitt 9). */}
+          <MissionRewardBanner state={state} device={device} />
+
           {away && (
             <KnsBanner className="bzb-away" tone="success" title={`Während du weg warst: +${formatPretzels(away.gained)} 🥨`} onClose={() => setAway(null)}>
               {away.capped
@@ -1186,6 +1190,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
           ) : (
             body
           )}
+          <MissionRewardList />
         </KnsPage>
         {settingsDialog}
       </div>

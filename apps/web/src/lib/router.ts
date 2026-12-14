@@ -46,6 +46,10 @@ export type Route =
   | { name: 'apps' }
   /** Brezelbach blüht, der Emoji-Clicker von Brett & Blatt (#823). */
   | { name: 'brezelbach' }
+  /** Backzeit-Gutschein aus den Hausaufträgen einlösen (`#/einloesen/<Code>`, Plan `docs/spiele/hausauftraege-backzeit.md`). */
+  | { name: 'redeem'; code?: string }
+  /** Pass mit dem Backzeit-Briefkasten von zu Hause verbinden (`#/verbinden/<Kennung>`, ebd. Abschnitt 9). */
+  | { name: 'connect'; id: string }
   | { name: 'hof' }
   /** Mein Pass; `tab` ist der Unterreiter der Konsole (`?reiter=…`, #644). */
   | { name: 'pass'; tab?: string }
@@ -67,6 +71,8 @@ export type Route =
   | { name: 'gallery' }
   /** Schauseite der 3D-Kulissen (#1498), nur für Entwicklung und Abnahme. */
   | { name: 'backdrops' }
+  /** Prüfstand der Spielfiguren (#1579), nur für Entwicklung und Abnahme. */
+  | { name: 'figures' }
   /** Plattenjahr-Scanner für gedruckte Karten (#1112, unverlinkt); `track` aus einem Kartenlink `#/plattenjahr/k/<Kennung>`. */
   | { name: 'recordScanner'; track?: string };
 
@@ -121,6 +127,8 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'ton') return params.bereich ? { name: 'sound', section: params.bereich } : { name: 'sound' };
   if (parts[0] === 'apps') return { name: 'apps' };
   if (parts[0] === 'brezelbach') return { name: 'brezelbach' };
+  if (parts[0] === 'verbinden') return { name: 'connect', id: (parts[1] ?? '').slice(0, 80) };
+  if (parts[0] === 'einloesen') return parts[1] ? { name: 'redeem', code: parts.slice(1).join('/').slice(0, 120) } : { name: 'redeem' };
   if (parts[0] === 'hof') return { name: 'hof' };
   if (parts[0] === 'helfer') {
     const tool = parts[1];
@@ -144,6 +152,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'datenschutz') return { name: 'privacy' };
   if (parts[0] === 'bausteine') return { name: 'gallery' };
   if (parts[0] === 'kulissen') return { name: 'backdrops' };
+  if (parts[0] === 'figuren') return { name: 'figures' };
   if (parts[0] === 'plattenjahr' && parts[1] === 'k' && trackIdFromPath(parts[2])) return { name: 'recordScanner', track: parts[2] };
   if (parts[0] === 'plattenjahr' && (parts[1] === 'scanner' || parts[1] === 'k')) return { name: 'recordScanner' };
   const players = Number(params.spieler);
@@ -201,6 +210,8 @@ export const paths = {
   apps: '#/apps',
   /** Brezelbach blüht (#823). */
   brezelbach: '#/brezelbach',
+  connect: (id: string) => `#/verbinden/${encodeURIComponent(id)}`,
+  redeem: (code?: string) => (code ? `#/einloesen/${encodeURIComponent(code)}` : '#/einloesen'),
   hof: '#/hof',
   helper: (tool: HelperTool) => `#/helfer/${tool}`,
   pass: '#/pass',
@@ -221,6 +232,8 @@ export const paths = {
   gallery: '#/bausteine',
   /** Schauseite der 3D-Kulissen (#1498). */
   backdrops: '#/kulissen',
+  /** Prüfstand der Spielfiguren (#1579). */
+  figures: '#/figuren',
 };
 
 /** Volle Adresse einer Seite der laufenden App (Ursprung + Pfad + Hash); für Anzeigen wie die Tafel (#578). */

@@ -25,7 +25,8 @@
       { "name": "PAIRINGS", "class_name": "PassPairing" },
       { "name": "AI_BUDGET", "class_name": "AiBudget" },
       { "name": "PUBLIC_LIBRARY", "class_name": "PublicLibrary" },
-      { "name": "FRIENDS", "class_name": "FriendBoard" }
+      { "name": "FRIENDS", "class_name": "FriendBoard" },
+      { "name": "REDEEMS", "class_name": "RedeemLedger" }
     ]
   },
   // Geteilte Anki-Pakete mit Medien (#101, L7): verschlüsselte Bytes, Rechtsraum EU (nachträglich nicht änderbar).
@@ -54,7 +55,9 @@
     // Öffentliche Lernpakete-Bibliothek (#1144): Verzeichnis und Prüfwarteschlange; die Dateien liegen in R2 unter `bibliothek/`.
     { "tag": "v15", "new_sqlite_classes": ["PublicLibrary"] },
     // Freunde und Anwesenheit (#1120): verschlüsselte Zettel in undurchsichtigen Fächern.
-    { "tag": "v16", "new_sqlite_classes": ["FriendBoard"] }
+    { "tag": "v16", "new_sqlite_classes": ["FriendBoard"] },
+    // Backzeit-Gutscheine aus den Hausaufträgen: eingelöste Kennungen (docs/spiele/hausauftraege-backzeit.md).
+    { "tag": "v17", "new_sqlite_classes": ["RedeemLedger"] }
   ],
   "vars": {
     // Von diesen Seiten aus dürfen Räume erstellt und betreten werden – nur die echten Adressen (#322).
@@ -66,7 +69,7 @@
     // Freigabepflichtige Schulfunktionen (#1359, Liste in packages/online/src/features.ts): leer = alle aus, bis die
     // Datenschutz-Freigabe für Schulen da ist. Einschalten nur hier (Namen durch Komma, z. B. "auswertung,fotos", oder "alle")
     // und per Deploy – Variablen aus dem Dashboard überschreibt jeder Deploy. Der lokale Server (`dev`) setzt "alle".
-    "FREIGABEN": ""
+    "FREIGABEN": "briefkasten-pass"
     // Web Push (#242): VAPID_PUBLIC_KEY und VAPID_SUBJECT setzt die CI aus den GitHub-Variablen gleichen Namens, der private
     // Schlüssel VAPID_PRIVATE_KEY ist ein Wrangler-Secret. Fehlt einer, ignoriert der Server Abos. Siehe docs/spiele/web-push.md.
   }

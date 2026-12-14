@@ -44,6 +44,11 @@ export const FEATURES = {
     detail: 'Lehrkräfte reichen eigene Pakete ein; der Betreiber gibt sie frei. Ansehen und Herunterladen bleibt immer möglich.',
     issues: [1144],
   },
+  'briefkasten-pass': {
+    label: 'Passbild, Dorfstand und Lob über den Backzeit-Briefkasten',
+    detail: 'Die App meldet Passbild und Brezelbach-Stand an den verbundenen Briefkasten, die Hausautomation liest beides; Eltern schicken unterschriebenes Lob. Datenschutztext: Freigabe ausstehend.',
+    issues: [1575, 1576, 1577, 1578],
+  },
 } as const satisfies Record<string, { label: string; detail: string; issues: readonly number[] }>;
 
 export type Feature = keyof typeof FEATURES;

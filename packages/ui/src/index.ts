@@ -224,3 +224,5 @@ export { MoveCarouselBar, type MoveCarouselBarProps } from './input/MoveCarousel
 export * from './konsole';
 export { withQuizUi } from './packs/withQuizUi';
 export * from './icons';
+export { PlayerFigure, clipKeyframes, playFigureClip, type PlayerFigureProps } from './figure/PlayerFigure';
+export { figureSvg, FIGURE_VIEWS, type FigureView, type FigureSvgOptions } from './figure/figureSvg';

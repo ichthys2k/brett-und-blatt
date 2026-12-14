@@ -1,0 +1,55 @@
+import { DEFAULT_FIGURE, parsePlayerFigure, serializePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
+import { useSyncExternalStore } from 'react';
+import { passSyncSoon, syncPassEntry } from './playerPass';
+
+/*
+ * Die Spielfigur dieses Passes (#1579): Kind und Tierbegleiter als kurzer Text unter `brett-und-blatt:spielfigur`.
+ * Der Schlüssel wandert beim Passwechsel mit (`SCOPED_KEYS`) und reist im verschlüsselten Pass-Abgleich mit
+ * (Einstellungsblock `spielfigur`). Bedeutung, Prüfung und Freischalten stehen rein in der Engine (`player-figure.ts`).
+ */
+
+export const FIGURE_KEY = 'brett-und-blatt:spielfigur';
+
+const listeners = new Set<() => void>();
+let version = 0;
+
+function readText(): string | null {
+  try {
+    return localStorage.getItem(FIGURE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Hat dieser Pass schon eine Figur gebaut? */
+export const hasFigure = (): boolean => parsePlayerFigure(readText()) !== null;
+
+/** Die gespeicherte Figur, sonst die Vorgabe. */
+export function currentFigure(): FigureSpec {
+  return parsePlayerFigure(readText()) ?? DEFAULT_FIGURE;
+}
+
+export function saveFigure(spec: FigureSpec): void {
+  try {
+    localStorage.setItem(FIGURE_KEY, serializePlayerFigure(spec));
+  } catch {
+    // Ohne Speicher bleibt die Figur nur bis zum Neuladen.
+  }
+  version++;
+  for (const listener of listeners) listener();
+  syncPassEntry();
+  passSyncSoon();
+}
+
+/** Die Figur für die Anzeige; zeichnet neu, sobald sie sich ändert. */
+export function useFigure(): FigureSpec {
+  useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => version,
+    () => version,
+  );
+  return currentFigure();
+}

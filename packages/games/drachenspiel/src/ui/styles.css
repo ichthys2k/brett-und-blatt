@@ -1197,6 +1197,21 @@
   animation: bub-shake 0.25s ease-in-out 0.16s both, ds-impact-flash 0.35s ease-out 0.16s both !important;
 }
 
+/* Treffer-Effekt (#1563): 12 Bilder in 4 × 3 über dem getroffenen Ziel; Abspieler .bub-sprite (ui.css). */
+.ds-hit-sprite {
+  top: 50%;
+  left: 50%;
+  width: clamp(6.5rem, 150%, 10rem);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  z-index: 40;
+  background-image: url('./effekte/treffer.webp');
+  --cols: 4;
+  --rows: 3;
+  --sprite-ms: 0.45s;
+  --sprite-delay: 0.16s;
+}
+
 .ds-damage-badge {
   color: #ff4757;
   font-size: 1.5rem;

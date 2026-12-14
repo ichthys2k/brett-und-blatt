@@ -9,7 +9,7 @@
  */
 import { drop, dropTargets, highlighted, select, selectionSets, spotKey, type SelectResult, type Spot, type TableSpec } from '@brett-und-blatt/engine';
 import type { GameMessage } from '@brett-und-blatt/online';
-import { ChipStack, cardTexture } from '@brett-und-blatt/tisch3d';
+import { ChipStack, cardBackMaps, cardTexture } from '@brett-und-blatt/tisch3d';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGrab } from './grab';
@@ -79,7 +79,12 @@ export function Card({ face, position, rotation, highlight, selected, onPress, s
         onPointerOut={() => setHover(false)}
       >
         <planeGeometry args={[W, H]} />
-        <meshBasicMaterial map={cardTexture(face)} transparent toneMapped={false} />
+        {face ? (
+          <meshBasicMaterial map={cardTexture(face)} transparent toneMapped={false} />
+        ) : (
+          // Rückseite mit Leinen und Prägung (#1559): leuchtet größtenteils selbst, das Licht zeichnet nur das Relief.
+          <meshLambertMaterial {...cardBackMaps()} map={cardTexture(null)} emissive="#ffffff" emissiveMap={cardTexture(null)} emissiveIntensity={0.9} color="#262626" transparent toneMapped={false} />
+        )}
       </mesh>
       {(highlight || selected) && (
         <mesh position={[0, 0, -0.0008]}>

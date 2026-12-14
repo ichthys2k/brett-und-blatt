@@ -723,6 +723,8 @@ Zum Aufbereiten der Modelle (nur Entwicklungswerkzeug, nicht ausgeliefert): [glT
 
 `packages/tisch3d/src/texturen/` (Eichenplatte `eiche-*.webp`, Spielfilz `filz-*.webp`) hat Brett & Blatt (Cornelius Lipponer) mit MaterialCraft selbst erzeugt. Lizenz: **CC0 1.0** (Entscheidung 13.12.2026, #1549, #1550). Die Originale und `.mcraft`-Projekte liegen im privaten Grafik-Repo.
 
+Ebenso **CC0 1.0** und selbst mit MaterialCraft erzeugt (#1557–#1559, #1562): `ahorn-farbe.webp`, `nussbaum-farbe.webp`, `holz-normal.webp`, `stein-*.webp`, `tuch-*.webp`, `dielen-*.webp`, `putz-*.webp`, `pflaster-*.webp` und `karte-normal.webp` im selben Ordner sowie `packages/dice3d/src/texturen/{filz,leder}-*.webp`.
+
 ## VR-Modelle (Fremdmodelle CC0, eigene auch CC BY-SA 4.0)
 
 3D-Modelle der VR-Taverne liegen unter `apps/xr/public/modelle/`, Kacheltexturen unter `apps/xr/public/texturen/`; sie stehen mit Titel, Urheber, Quelle und Lizenz in `apps/xr/modelle.json` bzw. `apps/xr/texturen.json`. Die meisten stammen von [Poly Haven](https://polyhaven.com) (alle Inhalte CC0; Dank an die dort genannten Urheber). Die Figuren der Avatare (`figur-*.glb`) und ihre Vorschaubilder (`apps/xr/public/figuren/*.webp`) stammen aus „Mini Characters“ 2.0 von [Kenney](https://kenney.nl/assets/mini-characters) (CC0). Für Fremdmodelle ist nur **CC0 1.0** (https://creativecommons.org/publicdomain/zero/1.0/) zugelassen; selbst erzeugte 3D-Modelle (`quelle: "eigen:…"`) dürfen auch unter **CC BY-SA 4.0** (https://creativecommons.org/licenses/by-sa/4.0/) stehen (Entscheidung 7.12.2026, #1457). Aufgenommen werden sie nur über `node scripts/xr/modell-uebernehmen.mjs`, `tests/xr-modelle.test.ts` prüft die Liste.
@@ -752,10 +754,10 @@ Zum Aufbereiten der Modelle (nur Entwicklungswerkzeug, nicht ausgeliefert): [glT
 - `eimer.glb` – Wooden Bucket 01, James Ray Cock (Poly Haven), https://polyhaven.com/a/wooden_bucket_01, CC0-1.0
 - `bilderrahmen.glb` – Hanging Picture Frame 01, James Ray Cock (Poly Haven), https://polyhaven.com/a/hanging_picture_frame_01, CC0-1.0
 - `schale.glb` – Wooden Bowl 02, Kuutti Siitonen (Poly Haven), https://polyhaven.com/a/wooden_bowl_02, CC0-1.0
-- `teller.glb` – Carved Wooden Plate, Jan Martens (Poly Haven), https://polyhaven.com/a/carved_wooden_plate, CC0-1.0
+- `teller.glb` – Carved Wooden Plate (mit TextureCraft bemalt), Jan Martens (Poly Haven), bemalt von Brett & Blatt, https://polyhaven.com/a/carved_wooden_plate, CC0-1.0
 - `laterne.glb` – Wooden Lantern 01, James Ray Cock (Poly Haven), https://polyhaven.com/a/wooden_lantern_01, CC0-1.0
 - `regal.glb` – Wooden Bookshelf Worn, Ulan Cabanilla (Poly Haven), https://polyhaven.com/a/wooden_bookshelf_worn, CC0-1.0
-- `sessel.glb` – Arm Chair 01, Kirill Sannikov (Poly Haven), https://polyhaven.com/a/ArmChair_01, CC0-1.0
+- `sessel.glb` – Arm Chair 01 (mit TextureCraft bemalt), Kirill Sannikov (Poly Haven), bemalt von Brett & Blatt, https://polyhaven.com/a/ArmChair_01, CC0-1.0
 - `hocker-holz.glb` – Painted Wooden Stool, Kirill Sannikov (Poly Haven), https://polyhaven.com/a/painted_wooden_stool, CC0-1.0
 - `tisch-rund.glb` – Round Wooden Table 02, Ulan Cabanilla (Poly Haven), https://polyhaven.com/a/round_wooden_table_02, CC0-1.0
 
@@ -809,8 +811,8 @@ Zum Aufbereiten der Modelle (nur Entwicklungswerkzeug, nicht ausgeliefert): [glT
 - `arena/rabe.glb` – Brezelbach-Rabe (Maskottchen), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
 - `arena/fass.glb` – Weinfass (Brezelbach), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
 - `arena/laterne.glb` – Tavernen-Laterne (Brezelbach), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
-- `checkers/dame.glb` – Dame-Stein (gekrönt), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
-- `checkers/stein.glb` – Dame-Stein (Holz), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
+- `checkers/dame.glb` – Dame-Stein (gekrönt), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, TextureCraft, CC BY-SA 4.0
+- `checkers/stein.glb` – Dame-Stein (Holz), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, TextureCraft, CC BY-SA 4.0
 - `dice/becher.glb` – Würfelbecher (Leder & Messing), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
 - `dragon-towers/turm.glb` – Drachentürme-Turm, Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0
 - `go/stein.glb` – Go-Stein (Linse), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, CC BY-SA 4.0

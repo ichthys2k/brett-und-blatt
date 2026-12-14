@@ -332,10 +332,10 @@
     "titel": "Dame-Stein (gekrönt)",
     "autor": "Brett & Blatt (Cornelius Lipponer)",
     "quelle": "eigen:originale/3d/checkers/dame",
-    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, TextureCraft",
     "lizenz": "CC BY-SA 4.0",
     "dreiecke": 2400,
-    "groesseKb": 70.9,
+    "groesseKb": 116.4,
     "hoeheMeter": 0.022,
     "kollision": {
       "form": "cylinder",
@@ -347,7 +347,7 @@
         "tiefe": 0.02057
       }
     },
-    "uebernommen": "2026-12-08"
+    "uebernommen": "2026-12-13"
   },
   {
     "schluessel": "checkers.stein",
@@ -357,10 +357,10 @@
     "titel": "Dame-Stein (Holz)",
     "autor": "Brett & Blatt (Cornelius Lipponer)",
     "quelle": "eigen:originale/3d/checkers/stein",
-    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform",
+    "werkzeuge": "FLUX.2 klein 4B Base + bub-stil, BiRefNet, TRELLIS.2, Blender, glTF Transform, TextureCraft",
     "lizenz": "CC BY-SA 4.0",
     "dreiecke": 2400,
-    "groesseKb": 52.7,
+    "groesseKb": 101.7,
     "hoeheMeter": 0.012,
     "kollision": {
       "form": "cylinder",
@@ -372,7 +372,7 @@
         "tiefe": 0.07419
       }
     },
-    "uebernommen": "2026-12-08"
+    "uebernommen": "2026-12-13"
   },
   {
     "schluessel": "dice.becher",

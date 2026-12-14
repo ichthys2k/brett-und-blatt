@@ -1,6 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import {
   AmbientLight,
+  BoxGeometry,
   CircleGeometry,
   Color,
   DirectionalLight,
@@ -28,7 +29,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { layoutDice, poseAt, THROW_MS, throwDone, type DieThrow } from './motion';
 import { diceSet, type DiceSet, type DiceSetId } from './sets';
 import { buildDieShape, restHeight, restingQuaternion, SHAPED_SIDES, type DieFaces, type DieShape } from './shapes';
-import { feltTexture, labelTexture, surfaceTexture } from './textures';
+import { labelTexture, surfaceTexture, tableSurface } from './textures';
 
 /*
  * Würfeltisch in 3D (#811): echte Körper für W2 bis W20 und Prozentwürfel auf einem Filztisch. Das Ergebnis kommt
@@ -302,10 +303,17 @@ export default function DiceTable({ dice, rollKey, setId, calm, simulateDice, fe
     sun.shadow.bias = -0.0008;
     scene.add(sun);
 
-    const table = new Mesh(new CircleGeometry(30, 64), new MeshStandardMaterial({ map: feltTexture(felt), roughness: 0.95 }));
+    // Filz und lederne Bande (#1558); Bilder kommen nach, dann wird neu gezeichnet.
+    let redraw = () => {};
+    const felted = tableSurface('filz', 12, () => redraw());
+    const leather = tableSurface('leder', 1, () => redraw());
+    const table = new Mesh(new CircleGeometry(30, 64), new MeshStandardMaterial({ ...felted, color: new Color(felt).multiplyScalar(1.3), normalScale: new Vector2(0.7, 0.7), roughness: 0.95 }));
     table.rotation.x = -Math.PI / 2;
     table.receiveShadow = true;
     scene.add(table);
+    const rimMaterial = new MeshStandardMaterial({ ...leather, color: '#6e422a', normalScale: new Vector2(0.9, 0.9), roughness: 0.55 });
+    const rim = new Group();
+    scene.add(rim);
 
     const camera = new PerspectiveCamera(32, 1, 0.1, 200);
     const w = {
@@ -321,6 +329,35 @@ export default function DiceTable({ dice, rollKey, setId, calm, simulateDice, fe
       fit: () => {},
     };
     const render = () => renderer.render(scene, camera);
+    redraw = render;
+    // Lederbande entlang des sichtbaren Tischausschnitts, also immer außerhalb der Würfelfläche.
+    const layRim = () => {
+      for (const bar of rim.children) (bar as Mesh).geometry.dispose();
+      rim.clear();
+      camera.updateMatrixWorld();
+      const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => {
+        const ray = new Vector3(x, y, 0.5).unproject(camera).sub(camera.position);
+        return camera.position.clone().addScaledVector(ray, -camera.position.y / ray.y);
+      });
+      const centre = corners.reduce((sum, c) => sum.add(c), new Vector3()).multiplyScalar(0.25);
+      corners.forEach((from, i) => {
+        const to = corners[(i + 1) % 4]!;
+        const along = to.clone().sub(from);
+        const length = along.length() + 0.6;
+        const geometry = new BoxGeometry(length, 0.5, 0.7);
+        const uv = geometry.getAttribute('uv');
+        for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * (length / 3), uv.getY(k) * 0.25);
+        const bar = new Mesh(geometry, rimMaterial);
+        const middle = from.clone().add(to).multiplyScalar(0.5);
+        const inward = new Vector3(-along.z, 0, along.x).normalize();
+        if (inward.dot(centre.clone().sub(middle)) < 0) inward.negate();
+        bar.position.copy(middle).addScaledVector(inward, 0.2);
+        bar.position.y = 0;
+        bar.rotation.y = Math.atan2(-along.z, along.x);
+        bar.receiveShadow = true;
+        rim.add(bar);
+      });
+    };
     w.fit = () => {
       const rect = host.getBoundingClientRect();
       const width = Math.max(1, rect.width);
@@ -336,6 +373,7 @@ export default function DiceTable({ dice, rollKey, setId, calm, simulateDice, fe
       camera.position.set(0, Math.sin(elev) * dist, Math.cos(elev) * dist);
       camera.lookAt(0, 0.3, 0);
       camera.updateProjectionMatrix();
+      layRim();
       render();
     };
     let settledSent = true;
@@ -426,6 +464,8 @@ export default function DiceTable({ dice, rollKey, setId, calm, simulateDice, fe
       for (const d of w.dice) disposeDie(d);
       table.geometry.dispose();
       (table.material as MeshStandardMaterial).dispose();
+      for (const bar of rim.children) (bar as Mesh).geometry.dispose();
+      rimMaterial.dispose();
       env.dispose();
       pmrem.dispose();
       renderer.dispose();

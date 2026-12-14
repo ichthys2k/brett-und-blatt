@@ -1,4 +1,4 @@
-import { bookReward, dayKey, feedSourdough, gamesOn, production, secondsOn, type BrezelbachState } from './state';
+import { bookChore, bookReward, dayKey, feedSourdough, gamesOn, production, secondsOn, type BrezelbachState } from './state';
 
 /*
  * Spielen bringt Backzeit (Plan, Abschnitt 5): Ein Partieende schreibt einige Minuten der eigenen Produktion gut,
@@ -73,4 +73,40 @@ export function applyReward(state: BrezelbachState, deviceId: string, input: Rew
   // Die erste gewertete Partie oder Lernrunde des Tages füttert den Sauerteig (#928).
   if (reward.seconds > 0) next = feedSourdough(next, deviceId, now);
   return { state: next, reward };
+}
+
+/*
+ * Backzeit-Gutscheine aus den Hausaufträgen (Plan `docs/spiele/hausauftraege-backzeit.md`): Der Spieleserver hat die
+ * Unterschrift geprüft und den Gutschein als eingelöst vermerkt; hier wird nur noch gebucht. Ein Gutschein bringt genau
+ * seine Minuten – ohne Faktoren für Ergebnis, Gegner oder Wiederholung –, aber nie mehr, als die Tagesration noch
+ * zulässt. Passt er heute nicht ganz hinein, löst die Seite ihn gar nicht erst ein: Er wartet, bis Platz ist.
+ */
+
+/** Kennung im Kassenbuch (`credited`) für einen Gutschein. */
+export const choreSessionId = (codeId: string): string => `hausauftrag:${codeId}`;
+
+/** Wie viel Backzeit (Sekunden) passt heute noch in die Tagesration? Rein. */
+export function rewardRoomSeconds(state: BrezelbachState, now: number): number {
+  return Math.max(0, DAILY_CAP_SECONDS - secondsOn(state, dayKey(now)));
+}
+
+/** Passt ein Gutschein mit so vielen Minuten heute vollständig in die Tagesration? Rein. */
+export function choreFitsToday(state: BrezelbachState, minutes: number, now: number): boolean {
+  return rewardRoomSeconds(state, now) >= minutes * 60;
+}
+
+/** Was ein Gutschein bringen würde – rein, ohne den Stand zu ändern. */
+export function choreRewardFor(state: BrezelbachState, codeId: string, minutes: number, now: number): Reward {
+  if (state.credited.includes(choreSessionId(codeId))) return { seconds: 0, pretzels: 0, uncapped: 0, capped: false, duplicate: true };
+  const uncapped = Math.max(0, Math.round(minutes * 60));
+  const seconds = Math.min(uncapped, rewardRoomSeconds(state, now));
+  const pretzels = seconds > 0 ? Math.max(production(state, now) * seconds, (MIN_PRETZELS_PER_MINUTE * seconds) / 60) : 0;
+  return { seconds, pretzels, uncapped, capped: seconds < uncapped, duplicate: false };
+}
+
+/** Bucht einen vom Server bestätigten Gutschein auf diesem Gerät. Doppelte Gutscheine ändern nichts. */
+export function applyChoreReward(state: BrezelbachState, deviceId: string, codeId: string, minutes: number, now: number): { state: BrezelbachState; reward: Reward } {
+  const reward = choreRewardFor(state, codeId, minutes, now);
+  if (reward.duplicate) return { state, reward };
+  return { state: bookChore(state, deviceId, { sessionId: choreSessionId(codeId), seconds: reward.seconds, pretzels: reward.pretzels, now }), reward };
 }
