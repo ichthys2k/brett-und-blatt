@@ -1,3 +1,4 @@
+import type { CompanionReaction } from '@brett-und-blatt/engine';
 import { type BoardProps, type GameUi, LearnPicker, math, RoundWall } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { BUTTON_LEARN_MIN, buttonLearningReport, type ButtonMove, type ButtonState } from '../rules';
@@ -139,8 +140,19 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, humanSeats, invite
   );
 }
 
+/** Was ein Platz zwischen zwei Sichten erlebt hat (Begleiter am Tisch, #1600): nur aus öffentlichen Angaben. */
+export function companionReaction(prev: ButtonState, view: ButtonState, seat: number): CompanionReaction | undefined {
+  if (view.phase === 'finished') return prev.phase === 'finished' ? undefined : view.scores[seat] === Math.max(...view.scores) ? 'win' : 'lose';
+  if (view.round !== prev.round && view.phase === 'ask') return 'look';
+  if (view.buzzer === seat && prev.buzzer !== seat) return 'buzz';
+  if (view.phase === 'reveal' && prev.phase !== 'reveal' && view.solver === seat) return 'right';
+  if (view.last && view.last.seat === seat && view.last.ok === false && JSON.stringify(view.last) !== JSON.stringify(prev.last)) return 'wrong';
+  return undefined;
+}
+
 export const gameUi: GameUi<ButtonState, ButtonMove> = {
   Board,
+  companionReaction,
   SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={BUTTON_LEARN_MIN} />,
   SeatSymbol: ({ className = '' }) => <span className={className}>🔔</span>,
   seatLabel: (seat) => `Platz ${seat + 1}`,

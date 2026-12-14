@@ -1,4 +1,4 @@
-import type { ClockReading, GameEvent, Options, Result, SeatId } from '@brett-und-blatt/engine';
+import type { ClockReading, CompanionReaction, GameEvent, Options, Result, SeatId } from '@brett-und-blatt/engine';
 import type { ComponentType, ReactNode } from 'react';
 import type { HapticMap, SoundMap } from './audio/sound';
 
@@ -141,6 +141,11 @@ export interface GameUi<V = unknown, M = unknown> {
   seatLabel: (seat: SeatId, seats?: number) => string;
   /** Zusatz in der Spielerleiste aus der öffentlichen Sicht, z. B. „12 Punkte“ oder „5 Karten“. */
   seatDetail?: (view: V, seat: SeatId) => string | null;
+  /**
+   * Begleiter am Tisch (#1600): Was ein Platz gerade erlebt hat, aus zwei aufeinanderfolgenden öffentlichen Sichten
+   * (nichts Verdecktes). `undefined` = nichts Besonderes. Das Begleittier neben dem Spielerchip spielt die Bewegung dazu.
+   */
+  companionReaction?: (prev: V, view: V, seat: SeatId) => CompanionReaction | undefined;
   /** Punktestand eines Platzes, der in der Spielerleiste immer sichtbar bleibt (auch bei laufender Uhr). */
   seatScore?: (view: V, seat: SeatId) => number | string | null;
   /**
