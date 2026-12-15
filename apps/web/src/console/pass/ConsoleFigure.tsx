@@ -29,6 +29,7 @@ import { Avatar } from '../../components/Avatar';
 import { t } from '../../i18n';
 import { GUEST_SHELVES, guestOf, guestsOnShelf } from '../../lib/avatarGuests';
 import { crestProgress } from '../../lib/crestStore';
+import { setCompanionsOn, useCompanionsOn } from '../../lib/companions';
 import { saveFigure, useFigure } from '../../lib/figureStore';
 import { saveOwnProfile } from '../../lib/playerPass';
 import { sound } from '../../lib/sound';
@@ -119,6 +120,7 @@ function saveOwnAvatar(avatar: string) {
  */
 export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, start }: { name: string; onClose: () => void; avatar?: string; onAvatar?: (avatar: string) => void; start?: string }) {
   const own = useFigure();
+  const atTable = useCompanionsOn();
   const [avatar, setAvatar] = useState<string | undefined>(() => initialAvatar ?? storage.loadProfile()?.avatar);
   const stored = avatar ? withPassPet(own, avatar) : own;
   const progress = useMemo(() => crestProgress(), []);
@@ -307,6 +309,9 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
         </KnsButton>
         <KnsButton aria-pressed={spec.inRoom} title={t('figure.inRoomHint')} onClick={() => change({ ...spec, inRoom: !spec.inRoom }, t('figure.inRoom'))}>
           {spec.inRoom ? '✓' : '○'} {t('figure.inRoomShort')}
+        </KnsButton>
+        <KnsButton aria-pressed={atTable} title={t('figure.atTableHint')} onClick={() => setCompanionsOn(!atTable)}>
+          {atTable ? '✓' : '○'} {t('figure.atTable')}
         </KnsButton>
         <KnsButton variant="primary" onClick={onClose}>
           ✓ {t('crest.close')}

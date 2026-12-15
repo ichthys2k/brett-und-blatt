@@ -1,8 +1,32 @@
-import type { Result, SeatId } from '@brett-und-blatt/engine';
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import type { FigureSpec, Result, SeatId } from '@brett-und-blatt/engine';
+import { canUseWebGL, figure3dQuality } from '@brett-und-blatt/figur3d/light';
+import { PlayerFigure } from '@brett-und-blatt/ui';
+import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { t } from '../i18n';
 import { Avatar } from './Avatar';
+import { motionAllowed } from '../lib/motionAllowed';
 import { seatMood } from '../lib/moodClips';
+
+const FigureStage = lazy(() => import('@brett-und-blatt/figur3d'));
+
+/**
+ * Begleittier auf dem Siegertreppchen (#1600): Platz 1 in 3D (nachgeladen, nur mit WebGL und erlaubter Bewegung), sonst
+ * das 2D-Tier. Sieger jubeln, die übrigen schauen zu; ohne Bewegung steht das Tier still.
+ */
+function PodiumCompanion({ spec, winner, first, name }: { spec: FigureSpec; winner: boolean; first: boolean; name: string }) {
+  const clip = winner ? 'jubeln' : 'schade';
+  const stage = useMemo(() => first && motionAllowed() && canUseWebGL(), [first]);
+  const label = t('figure.companionOf', { name });
+  const flat = <PlayerFigure spec={spec} view="pet" who="pet" person={false} size={72} clip={motionAllowed() ? clip : '-'} label={label} className="bub-podium-companion" />;
+  if (!stage) return flat;
+  return (
+    <Suspense fallback={flat}>
+      <span className="bub-podium-companion bub-podium-stage">
+        <FigureStage spec={spec} who="pet" quality={figure3dQuality()} clip={clip} label={label} />
+      </span>
+    </Suspense>
+  );
+}
 
 /** Gemalte Siegerehrungs-Bilder (#315); fehlt eines, bleibt das Emoji. */
 const ART_URLS = {
@@ -40,6 +64,8 @@ export interface CeremonySeat {
   score: number | string | null;
   /** Der Mensch an diesem Gerät (bzw. online: man selbst). */
   you: boolean;
+  /** Spielfigur des Platzes für die Siegerehrung (#1600), `null` = Begleiter am Tisch aus. */
+  figure?: FigureSpec | null;
 }
 
 interface CeremonyProps {
@@ -184,6 +210,7 @@ export function Ceremony({ result, title, reason, seats, actions, trophyNote, re
                 <div className="bub-podium-people">
                   {step.seats.map((s) => (
                     <div key={s.seat} className="bub-podium-person" data-you={s.you || undefined}>
+                      {s.figure && <PodiumCompanion spec={s.figure} winner={result.kind === 'win' && result.winners.includes(s.seat)} first={step.place === 1} name={s.name} />}
                       <span className="bub-podium-avatar">{s.avatar ? <Avatar value={s.avatar} mood={seatMood(result, s.seat)} /> : <span className="bub-ceremony-symbol">{s.symbol}</span>}</span>
                       <span className="bub-podium-name">{s.name}</span>
                       {s.score !== null && <span className="bub-podium-score">{s.score}</span>}

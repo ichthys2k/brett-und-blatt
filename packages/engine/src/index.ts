@@ -43,6 +43,7 @@ export * from './player-figure-pets';
 export * from './player-figure-clips';
 export * from './player-figure-blocks';
 export * from './player-figure-face';
+export * from './companion-reactions';
 export * from './packs';
 export * from './anki';
 export * from './quiz-hull';
