@@ -6,7 +6,8 @@
  */
 import { useId } from 'react';
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
-import { FitBox, useLatestEvent, type BoardProps, type GameUi, useInspectProps } from '@brett-und-blatt/ui';
+import type { FigureSpec } from '@brett-und-blatt/engine';
+import { FitBox, PlayerFigure, useLatestEvent, type BoardProps, type GameUi, useInspectProps } from '@brett-und-blatt/ui';
 import {
   BOARD_HEIGHT,
   BOARD_WIDTH,
@@ -188,8 +189,22 @@ function Mole() {
   );
 }
 
-function Hare({ seat }: { seat: SeatId }) {
+function Hare({ seat, pet }: { seat: SeatId; pet?: FigureSpec }) {
   const style = PLAYERS[seat % PLAYERS.length]!;
+  // Mit „Begleiter am Tisch“ ist das Passtier des Spielers der Stein; der Ring in der Spielerfarbe zeigt, wem es gehört.
+  if (pet) {
+    return (
+      <g>
+        <ellipse cx="0" cy="12" rx="26" ry="9" fill="none" stroke={style.fill} strokeWidth="5" opacity="0.9" />
+        <foreignObject x="-32" y="-52" width="64" height="64" style={{ overflow: 'visible' }}>
+          <PlayerFigure spec={pet} view="pet" who="pet" person={false} size={64} clip="-" />
+        </foreignObject>
+        <text y="38" className="rub-hare-mark" fill={style.fill}>
+          {style.mark}
+        </text>
+      </g>
+    );
+  }
   return (
     <g>
       <Art name={style.teil} x={-36} y={-48} size={72} />
@@ -274,7 +289,7 @@ function fallsOf(events: GameEvent[]): { seat: SeatId; hole: number }[] {
   return list;
 }
 
-function Board({ view, legalMoves, onMove, events, activeSeat, hint, seatNames }: BoardProps<TurnipState, TurnipMove>) {
+function Board({ view, legalMoves, onMove, events, activeSeat, hint, seatNames, seatFigures }: BoardProps<TurnipState, TurnipMove>) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const turnMode = view.variant === 'turn';
   const canDraw = legalMoves.some((m) => m.type === 'draw');
@@ -450,7 +465,7 @@ function Board({ view, legalMoves, onMove, events, activeSeat, hint, seatNames }
                     aria-label={`Hase ${PLAYERS[seat % PLAYERS.length]!.name}${field === MEADOW ? ' auf der Wiese' : field === TURNIP ? ' an der Rübe' : ` auf Feld ${field}`}${movable ? ', hüpfen lassen' : ''}`}
                     onKeyDown={movable ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onMove({ type: 'hop', hare })) : undefined}
                   >
-                    <Hare seat={seat} />
+                    <Hare seat={seat} pet={seatFigures?.[seat]} />
                   </g>
                 );
               }),
@@ -461,7 +476,7 @@ function Board({ view, legalMoves, onMove, events, activeSeat, hint, seatNames }
               return (
                 <g key={`f${drawnEvent.count}-${i}`} transform={`translate(${p.x} ${p.y - 6})`} aria-hidden="true">
                   <g className="rub-falling">
-                    <Hare seat={f.seat} />
+                    <Hare seat={f.seat} pet={seatFigures?.[f.seat]} />
                   </g>
                 </g>
               );
@@ -505,6 +520,7 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; seats?: number; cl
 
 export const gameUi: GameUi<TurnipState, TurnipMove> = {
   Board,
+  companionPieces: true,
   SeatSymbol,
   seatLabel: (seat) => PLAYERS[Number(seat) % PLAYERS.length]!.name,
   seatDetail: (view, seat) => {

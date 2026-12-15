@@ -68,3 +68,5 @@ Im Pass schaltet „Meine Spielfigur im Raum zeigen“ `raum:1` im Figurtext. Da
 6. Geschenk-Gutscheine vom Familienrat (Teil freischalten über den Briefkasten).
 7. Spielerchip und Sitzring, dann Rübenhügel als erstes Testgelände; danach Flüsterwald, Mensch ärgere dich nicht, Turmklettern (Sprite-Blatt).
 8. Mehr Teile: Kenney „Modular Characters“ (CC0, 425 Teile) als Grundstock prüfen (von der Cloud aus war kenney.nl nicht erreichbar); Tier-Grundformen aus dem Tierbaukasten der Startseite übernehmen.
+
+**Rübenacker mit Passtier (15.12.2026, #1587, Wunsch Cornelius):** Mit „Begleiter am Tisch“ an laufen statt der Hasen die Passtiere der Spieler den Hügel hinauf (Ring in der Spielerfarbe zeigt, wem sie gehören). Mechanik: `GameUi.companionPieces` füllt `BoardProps.seatFigures` (aus `companionSpec` in `Play.tsx`), das Spiel zeichnet `PlayerFigure` im Pass-Tier in einem `foreignObject`. Aus: die gemalten Hasen wie bisher. Weitere Spiele können denselben Weg nehmen.

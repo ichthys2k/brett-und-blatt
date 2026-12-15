@@ -1,4 +1,4 @@
-import type { ClockReading, CompanionReaction, GameEvent, Options, Result, SeatId } from '@brett-und-blatt/engine';
+import type { ClockReading, CompanionReaction, FigureSpec, GameEvent, Options, Result, SeatId } from '@brett-und-blatt/engine';
 import type { ComponentType, ReactNode } from 'react';
 import type { HapticMap, SoundMap } from './audio/sound';
 
@@ -19,6 +19,11 @@ export interface BoardProps<V, M> {
   viewer: SeatId | 'spectator';
   /** Namen der Plätze, z. B. für Spielfelder mit mehreren Mitspielern. */
   seatNames: string[];
+  /**
+   * Spielfiguren je Platz (nur das Passtier wird gebraucht), wenn das Spiel `GameUi.companionPieces` setzt und
+   * „Begleiter am Tisch“ an ist; sonst fehlt das Feld und das Spiel zeichnet seine eigenen Steine.
+   */
+  seatFigures?: FigureSpec[];
   /**
    * Nur lokal mit mehreren Menschen ohne Geheimnisse: alle Menschen am Gerät mit ihren Zügen.
    * Für Spiele, in denen alle gleichzeitig handeln (Bingo: mehrere Karten nebeneinander).
@@ -146,6 +151,8 @@ export interface GameUi<V = unknown, M = unknown> {
    * (nichts Verdecktes). `undefined` = nichts Besonderes. Das Begleittier neben dem Spielerchip spielt die Bewegung dazu.
    */
   companionReaction?: (prev: V, view: V, seat: SeatId) => CompanionReaction | undefined;
+  /** Das Passtier des Spielers ist der Spielstein (Rübenacker): `BoardProps.seatFigures` wird gefüllt. */
+  companionPieces?: boolean;
   /** Punktestand eines Platzes, der in der Spielerleiste immer sichtbar bleibt (auch bei laufender Uhr). */
   seatScore?: (view: V, seat: SeatId) => number | string | null;
   /**
