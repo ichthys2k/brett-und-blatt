@@ -4225,3 +4225,71 @@
   border-radius: calc(1.5 * var(--kns-u));
   object-fit: cover;
 }
+
+/* ---------- Laden der Spielfigur (#1603) ---------- */
+
+:root[data-shell='console'] .kns-fig-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-fig-mode {
+  display: inline-flex;
+  gap: 4px;
+}
+
+:root[data-shell='console'] .kns-fig-dialog .kns-fig-bar .kns-button {
+  min-height: 40px;
+  padding-inline: calc(1.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-fig-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-weight: 700;
+}
+
+/* Preisstufe als Punkte in der Ecke der Kachel: einer schlicht, zwei schön, drei selten. */
+:root[data-shell='console'] .kns-fig-tier {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  display: flex;
+  gap: 2px;
+}
+
+:root[data-shell='console'] .kns-fig-tier::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #c9a227;
+  box-shadow: 0 0 0 2px #3f2a18;
+}
+
+:root[data-shell='console'] .kns-fig-tier-schoen::before {
+  width: 22px;
+  background: radial-gradient(circle at 5px 5px, #c9a227 4px, transparent 5px) 0 0 / 12px 10px repeat-x #3f2a18;
+  border-radius: 6px;
+}
+
+:root[data-shell='console'] .kns-fig-tier-selten::before {
+  width: 34px;
+  background: radial-gradient(circle at 5px 5px, #c9a227 4px, transparent 5px) 0 0 / 12px 10px repeat-x #3f2a18;
+  border-radius: 6px;
+}
+
+@media (orientation: portrait), (max-width: 699px) {
+  :root[data-shell='console'] .kns-fig-dialog .kns-fig-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  :root[data-shell='console'] .kns-fig-dialog .kns-fig-bar .kns-button {
+    flex: none;
+    min-height: 40px;
+  }
+}
