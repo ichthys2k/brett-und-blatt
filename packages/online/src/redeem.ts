@@ -15,6 +15,9 @@
  */
 
 export const REDEEM_VERSION = 'b1';
+/** Wertmarken für den Figuren-Laden (#1603): `w1.<Stufe 1–3>.<Kennung>.<Unterschrift>`, eigene Domäne, kein Backzeit-Wert. */
+export const TOKEN_VERSION = 'w1';
+export const TOKEN_DOMAIN = 'brett-und-blatt:wertmarke:';
 /** Trennt diese Unterschriften von allen anderen, die derselbe Schlüssel je machen könnte. */
 export const REDEEM_DOMAIN = 'brett-und-blatt:backzeit:';
 /** Höchstens so viel Backzeit je Gutschein (Minuten); die Tagesration in Brezelbach beträgt 180 Minuten. */
@@ -22,8 +25,11 @@ export const REDEEM_MAX_MINUTES = 60;
 const MAC_HEX = 32;
 
 export interface RedeemCode {
-  version: typeof REDEEM_VERSION;
+  version: typeof REDEEM_VERSION | typeof TOKEN_VERSION;
+  /** Backzeit in Minuten; bei einer Wertmarke 0. */
   minutes: number;
+  /** Nur bei Wertmarken: Stufe 1 (schlicht), 2 (schön) oder 3 (selten). */
+  tier?: 1 | 2 | 3;
   /** Kennung des Gutscheins (16 Hex-Zeichen); der Server merkt sie sich nach dem Einlösen. */
   id: string;
   mac: string;
@@ -31,6 +37,7 @@ export interface RedeemCode {
   signed: string;
 }
 
+const TOKEN_PATTERN = /^w1\.([1-3])\.([0-9a-f]{16})\.([0-9a-f]{32})$/;
 const CODE_PATTERN = /^b1\.([1-9][0-9]{0,2})\.([0-9a-f]{16})\.([0-9a-f]{32})$/;
 
 /**
@@ -48,6 +55,11 @@ export function parseRedeemCode(input: string): RedeemCode | null {
   }
   text = text.replace(/\s+/g, '').toLowerCase();
   if (text.length > 80) return null;
+  const token = TOKEN_PATTERN.exec(text);
+  if (token) {
+    const tier = Number(token[1]) as 1 | 2 | 3;
+    return { version: TOKEN_VERSION, minutes: 0, tier, id: token[2]!, mac: token[3]!, signed: `${TOKEN_VERSION}.${tier}.${token[2]}` };
+  }
   const match = CODE_PATTERN.exec(text);
   if (!match) return null;
   const minutes = Number(match[1]);
@@ -74,10 +86,10 @@ export function validRedeemKey(key: string | undefined | null): key is string {
 }
 
 /** HMAC-SHA256 über `REDEEM_DOMAIN + signed`, gekürzt auf 32 Hex-Zeichen. */
-export async function redeemMac(keyHex: string, signed: string): Promise<string> {
+export async function redeemMac(keyHex: string, signed: string, domain: string = REDEEM_DOMAIN): Promise<string> {
   if (!validRedeemKey(keyHex)) throw new Error('Ungültiger Gutschein-Schlüssel');
   const key = await crypto.subtle.importKey('raw', hexToBytes(keyHex.trim().toLowerCase()), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(REDEEM_DOMAIN + signed)));
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(domain + signed)));
   return bytesToHex(sig).slice(0, MAC_HEX);
 }
 
@@ -92,7 +104,7 @@ function sameHex(a: string, b: string): boolean {
 /** Prüft die Unterschrift eines gelesenen Codes. Nur auf dem Server aufrufen – dort liegt der Schlüssel. */
 export async function verifyRedeemCode(code: RedeemCode, keyHex: string): Promise<boolean> {
   if (!validRedeemKey(keyHex)) return false;
-  return sameHex(await redeemMac(keyHex, code.signed), code.mac);
+  return sameHex(await redeemMac(keyHex, code.signed, code.version === TOKEN_VERSION ? TOKEN_DOMAIN : REDEEM_DOMAIN), code.mac);
 }
 
 /**
@@ -104,6 +116,14 @@ export async function makeRedeemCode(keyHex: string, minutes: number, id: string
   if (!/^[0-9a-f]{16}$/.test(id)) throw new Error('Kennung muss aus 16 Hex-Zeichen bestehen');
   const signed = `${REDEEM_VERSION}.${minutes}.${id}`;
   return `${signed}.${await redeemMac(keyHex, signed)}`;
+}
+
+/** Erzeugt eine Wertmarke – nur für Tests und als Gegenstück zum Skript für Home Assistant. */
+export async function makeTokenCode(keyHex: string, tier: 1 | 2 | 3, id: string): Promise<string> {
+  if (![1, 2, 3].includes(tier)) throw new Error('Stufe muss 1, 2 oder 3 sein');
+  if (!/^[0-9a-f]{16}$/.test(id)) throw new Error('Kennung muss aus 16 Hex-Zeichen bestehen');
+  const signed = `${TOKEN_VERSION}.${tier}.${id}`;
+  return `${signed}.${await redeemMac(keyHex, signed, TOKEN_DOMAIN)}`;
 }
 
 /*
@@ -138,4 +158,4 @@ export function decideRedeem(existing: RedeemEntry | undefined, hashedClaim: str
 }
 
 /** Antwort des Servers auf `POST /einloesen`. */
-export type RedeemReply = { ok: true; minutes: number; id: string; again?: true } | { ok: false; error: 'aus' | 'invalid' | 'used' | 'rate' | 'body' | 'origin' };
+export type RedeemReply = { ok: true; minutes: number; id: string; tier?: 1 | 2 | 3; again?: true } | { ok: false; error: 'aus' | 'invalid' | 'used' | 'rate' | 'body' | 'origin' };

@@ -35,7 +35,8 @@ import { GUEST_SHELVES, guestOf, guestsOnShelf } from '../../lib/avatarGuests';
 import { crestProgress } from '../../lib/crestStore';
 import { setCompanionsOn, useCompanionsOn } from '../../lib/companions';
 import { saveFigure, useFigure } from '../../lib/figureStore';
-import { buyFigurePart, canPayWithBackzeit, grantWornParts, pretzelPrice, useFigureShop } from '../../lib/figureShopStore';
+import { tokenCounts, usePendingVouchers } from '../../lib/vouchers';
+import { buyFigurePart, buyFigurePartWithToken, canPayWithBackzeit, tokenTier, grantWornParts, pretzelPrice, useFigureShop } from '../../lib/figureShopStore';
 import { saveOwnProfile } from '../../lib/playerPass';
 import { sound } from '../../lib/sound';
 import { storage } from '../../lib/storage';
@@ -172,10 +173,14 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
     setHint('');
     say(spoken);
   };
-  const buy = () => {
+  const tokens = tokenCounts(usePendingVouchers());
+  const buy = async (withToken = false) => {
     if (!offer || !trial) return;
     const key = shopKey(offer.slot, offer.form);
-    if (!buyFigurePart(offer.slot, offer.form)) return;
+    if (withToken ? !(await buyFigurePartWithToken(offer.slot, offer.form)) : !buyFigurePart(offer.slot, offer.form)) {
+      if (withToken) setHint(t('figure.shop.tokenFail'));
+      return;
+    }
     history.current = [...history.current.slice(-39), savedSpec];
     saveFigure(clampFigure(trial, progress, new Set([...owned, key])));
     setTrial(null);
@@ -357,8 +362,13 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
           </KnsButton>
         </div>
         {shopMode && offer && (
-          <KnsButton variant="primary" disabled={!canPayWithBackzeit(village, offer.tier)} onClick={buy}>
+          <KnsButton variant="primary" disabled={!canPayWithBackzeit(village, offer.tier)} onClick={() => void buy()}>
             {t('figure.shop.buy', { n: formatPretzels(pretzelPrice(village, offer.tier)) })}
+          </KnsButton>
+        )}
+        {shopMode && offer && tokens[tokenTier(offer.tier)] > 0 && (
+          <KnsButton variant="primary" onClick={() => void buy(true)}>
+            {t('figure.shop.token', { n: tokenTier(offer.tier) })}
           </KnsButton>
         )}
       </div>
