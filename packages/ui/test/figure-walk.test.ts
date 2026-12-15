@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { walkPlan } from '../src';
+import { FIGURE_IDLE, figureClip } from '@brett-und-blatt/engine';
+import { nextIdleClip, walkPlan } from '../src';
 
 describe('Spielfigur läuft statt zu gleiten (#1583)', () => {
   it('läuft Feld für Feld in gleichmäßigem Tempo', () => {
@@ -15,5 +16,15 @@ describe('Spielfigur läuft statt zu gleiten (#1583)', () => {
     expect(walkPlan([{ x: 0, y: 0 }, { x: 1, y: 0 }])!.ms).toBe(320);
     expect(walkPlan([{ x: 0, y: 0 }, { x: 99999, y: 0 }])!.ms).toBe(4000);
     expect(walkPlan([{ x: 3, y: 3 }, { x: 3, y: 3 }])).toBeNull();
+  });
+});
+
+describe('Leerlauf der Spielfigur (#1583)', () => {
+  it('wählt nur gebaute Bewegungen und nie zweimal dieselbe hintereinander', () => {
+    for (const who of ['person', 'pet'] as const) {
+      for (const id of FIGURE_IDLE[who]) expect(figureClip(id), `${who}/${id}`).toBeDefined();
+      for (const id of FIGURE_IDLE[who]) for (const r of [0, 0.5, 0.999]) expect(nextIdleClip(who, id, () => r)).not.toBe(id);
+    }
+    expect(nextIdleClip('pet', null, () => 0)).toBe(FIGURE_IDLE.pet[0]);
   });
 });

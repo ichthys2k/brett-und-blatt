@@ -285,8 +285,98 @@ export const FIGURE_CLIPS: readonly FigureClip[] = [
     fx: [{ at: 0, fx: 'sterne', len: 1 }],
   },
   { id: 'heimlaufen', label: 'nach Hause laufen', ms: 2000, loops: 1, layer: 'ganz', tracks: { armR: [k(0), k(0.15, { rot: -150 }), k(0.3, { rot: -115 }), k(0.45), k(0.6, { rot: 28 }), k(0.8, { rot: -28 }), k(1)], body: [k(0), k(0.45), k(0.6, { y: -6 }), k(0.8), k(0.9, { y: -6 }), k(1)] }, face: [{ from: 0.1, to: 0.4, face: 'froh' }] },
+  // Leerlauf (#1583): kleine Bewegungen, wenn die Figur nichts zu tun hat; `FIGURE_IDLE` wählt daraus.
+  {
+    id: 'umschauen',
+    label: 'umschauen',
+    ms: 2600,
+    loops: 1,
+    layer: 'gesicht',
+    tracks: {
+      head: [k(0), k(0.18, { x: -4, rot: -7, ry: -35 }), k(0.4, { x: -4, rot: -7, ry: -35 }), k(0.58, { x: 4, rot: 7, ry: 35 }), k(0.8, { x: 4, rot: 7, ry: 35 }), k(1)],
+      tail: [k(0), k(0.4, { rot: 10 }), k(0.8, { rot: -10 }), k(1)],
+    },
+  },
+  {
+    id: 'gaehnen',
+    label: 'gähnen',
+    ms: 2200,
+    loops: 1,
+    layer: 'ganz',
+    tracks: {
+      head: pose(0.25, 0.65, { rot: -5, y: -4 }),
+      body: pose(0.25, 0.65, { sx: 0.98, sy: 1.04 }),
+      armR: pose(0.25, 0.65, { rot: -150 }),
+      armL: pose(0.25, 0.65, { rot: 150 }),
+      foreArmR: pose(0.25, 0.65, { rot: -20 }),
+      foreArmL: pose(0.25, 0.65, { rot: 20 }),
+      tail: pose(0.25, 0.65, { rot: -25 }),
+    },
+    face: [{ from: 0.22, to: 0.7, face: 'zu' }],
+  },
+  {
+    id: 'strecken',
+    label: 'strecken',
+    ms: 1800,
+    loops: 1,
+    layer: 'ganz',
+    tracks: {
+      body: pose(0.3, 0.6, { sx: 0.97, sy: 1.06 }),
+      armR: pose(0.3, 0.6, { rot: -120 }),
+      armL: pose(0.3, 0.6, { rot: 120 }),
+      legL: pose(0.3, 0.6, { rot: 4 }),
+      legR: pose(0.3, 0.6, { rot: -4 }),
+      head: pose(0.3, 0.6, { y: -3 }),
+      tail: pose(0.3, 0.6, { rot: -30 }),
+    },
+    face: [{ from: 0.3, to: 0.6, face: 'angestrengt' }],
+  },
+  {
+    id: 'kratzen',
+    label: 'am Kopf kratzen',
+    ms: 1800,
+    loops: 1,
+    layer: 'oben',
+    pet: 'schnueffeln',
+    tracks: {
+      armR: pose(0.2, 0.8, { rot: -145 }),
+      foreArmR: [k(0), k(0.2, { rot: -70 }), k(0.32, { rot: -50 }), k(0.44, { rot: -70 }), k(0.56, { rot: -50 }), k(0.68, { rot: -70 }), k(0.8, { rot: -70 }), k(1)],
+      head: pose(0.2, 0.8, { rot: 7 }),
+    },
+  },
+  {
+    id: 'schnueffeln',
+    label: 'schnüffeln',
+    ms: 1600,
+    loops: 1,
+    layer: 'ganz',
+    tracks: {
+      head: [k(0), k(0.2, { y: 6, rot: 4 }), k(0.3, { y: 4, rot: 4 }), k(0.4, { y: 6, rot: 4 }), k(0.5, { y: 4, rot: -4 }), k(0.6, { y: 6, rot: -4 }), k(0.7, { y: 4, rot: -4 }), k(1)],
+      body: pose(0.2, 0.75, { rot: 4 }),
+      tail: wag(14),
+    },
+  },
+  {
+    id: 'wedeln',
+    label: 'wedeln',
+    ms: 1300,
+    loops: 1,
+    layer: 'ganz',
+    tracks: {
+      tail: [k(0), k(0.12, { rot: 30 }), k(0.25, { rot: -30 }), k(0.38, { rot: 30 }), k(0.5, { rot: -30 }), k(0.62, { rot: 30 }), k(0.75, { rot: -30 }), k(1)],
+      body: [k(0), k(0.25, { rot: 3 }), k(0.5, { rot: -3 }), k(0.75, { rot: 3 }), k(1)],
+      head: pose(0.15, 0.85, { rot: 6 }),
+    },
+    face: [{ from: 0.15, to: 0.85, face: 'froh' }],
+  },
   { id: 'schlafen', label: 'schlafen', ms: 3200, loops: Infinity, layer: 'ganz', tracks: { head: [k(0, { rot: 12, y: 4 }), k(0.5, { rot: 14, y: 5 }), k(1, { rot: 12, y: 4 })], body: [k(0), k(0.5, { sx: 1.01, sy: 1.02 }), k(1)], tail: still({ rot: 20 }) }, face: [{ from: 0, to: 1, face: 'zu' }], fx: [{ at: 0, fx: 'zzz', len: 1 }] },
 ];
+
+/** Leerlauf (#1583): Was eine Figur ab und zu spielt, wenn sie nichts zu tun hat (dazwischen `stehen`). */
+export const FIGURE_IDLE: Readonly<Record<'person' | 'pet', readonly string[]>> = {
+  person: ['umschauen', 'gaehnen', 'strecken', 'kratzen', 'nicken', 'winken'],
+  pet: ['umschauen', 'gaehnen', 'strecken', 'schnueffeln', 'wedeln', 'huepfen'],
+};
 
 export const figureClip = (id: string): FigureClip | undefined => FIGURE_CLIPS.find((clip) => clip.id === id);
 
@@ -321,6 +411,7 @@ kneten 4 kneten>wuerfeln | essen 4 essen>nicken | trinken 4 trinken>nicken | fue
 reiten 4 reiten>huepfen | lenken 4 lenken>warten | tanzen_1 4 Tanz_1>jubeln | tanzen_2 4 Tanz_2>huepfen | tanzen_3 4 Tanz_3>winken | tanzen_4 4 Tanz_4>laufen
 klatschen 4 klatschen>jubeln | laute_spielen 4 Laute_spielen>wuerfeln | trommeln 4 trommeln>wuerfeln | verbeugen 4 verbeugen>nicken | high_five 4 abklatschen>winken
 schnueffeln 5 schnüffeln>schauen | buddeln 5 buddeln>schauen | maennchen 5 Männchen_machen>staunen | wedeln 5 wedeln>jubeln | apportieren 5 apportieren>laufen
+umschauen 4 umschauen | gaehnen 4 gähnen | strecken 4 strecken | kratzen 4 am_Kopf_kratzen
 schulter 5 auf_der_Schulter_sitzen>stehen | folgen 5 folgen>gehen | zusammenrollen 5 zusammengerollt_schlafen>schlafen | fliegen 5 fliegen>huepfen | funken 5 Funken_pusten>staunen
 `;
 

@@ -98,7 +98,7 @@ export function ConsoleStamps() {
     <>
       <section className="kns-pass-cover" aria-label={t('pass.cover.title')}>
         <PlayerCrest spec={crest} size={112} label={t('crest.of', { name })} />
-        {hasFigure() && <PlayerFigure spec={figure} view="all" size={112} clip="-" label={t('figure.of', { name })} />}
+        {hasFigure() && <PlayerFigure spec={figure} view="all" size={112} clip="stehen" idle label={t('figure.of', { name })} />}
         <div className="kns-pass-cover-text">
           <h2 className="kns-title">{name}</h2>
           {levelTitle && <p className="kns-pass-cover-level">{levelTitle}</p>}

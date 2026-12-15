@@ -189,8 +189,8 @@ function Mole() {
   );
 }
 
-/** Was das Passtier gerade tut: unterwegs laufen, an der Rübe jubeln, sonst ruhig stehen (`-` = still). */
-export type PetMotion = { clip: string; loop: boolean; lean: number };
+/** Was das Passtier gerade tut: unterwegs laufen, an der Rübe jubeln, sonst Leerlauf (`-` = still). */
+export type PetMotion = { clip: string; loop: boolean; lean: number; idle?: boolean };
 const PET_STILL: PetMotion = { clip: '-', loop: false, lean: 0 };
 
 function Hare({ seat, pet, motion = PET_STILL }: { seat: SeatId; pet?: FigureSpec; motion?: PetMotion }) {
@@ -203,7 +203,7 @@ function Hare({ seat, pet, motion = PET_STILL }: { seat: SeatId; pet?: FigureSpe
         <foreignObject x="-32" y="-52" width="64" height="64" style={{ overflow: 'visible' }}>
           <div className="rub-pet-lean" style={{ transform: `rotate(${motion.lean}deg)` }}>
             <div className={motion.clip === 'laufen' ? 'rub-pet-trab' : undefined}>
-              <PlayerFigure spec={pet} view="pet" who="pet" person={false} size={64} clip={motion.clip} loop={motion.loop} />
+              <PlayerFigure spec={pet} view="pet" who="pet" person={false} size={64} clip={motion.clip} loop={motion.loop} idle={motion.idle} />
             </div>
           </div>
         </foreignObject>
@@ -305,7 +305,7 @@ function hareSpot(field: number, dx: number, dy: number): WalkPoint {
 
 /**
  * Passtier als Stein (#1583): läuft Feld für Feld zum neuen Platz (auch über besetzte Felder hinweg) und spielt dabei
- * den Lauf-Clip, statt über das Brett zu gleiten. An der Rübe jubelt es, sonst steht es ruhig.
+ * den Lauf-Clip, statt über das Brett zu gleiten. An der Rübe jubelt es, sonst Leerlauf (umschauen, gähnen …).
  */
 function WalkingPet({ field, spot, seat, pet, gProps }: { field: number; spot: WalkPoint; seat: SeatId; pet: FigureSpec; gProps: SVGProps<SVGGElement> }) {
   const ref = useRef<SVGGElement>(null);
@@ -321,7 +321,7 @@ function WalkingPet({ field, spot, seat, pet, gProps }: { field: number; spot: W
   useLayoutEffect(() => {
     before.current = field;
   }, [field]);
-  const motion: PetMotion = walk.walking ? { clip: 'laufen', loop: true, lean: walk.facing * 7 } : field === TURNIP ? { clip: 'jubeln', loop: true, lean: 0 } : { clip: 'stehen', loop: false, lean: 0 };
+  const motion: PetMotion = walk.walking ? { clip: 'laufen', loop: true, lean: walk.facing * 7 } : field === TURNIP ? { clip: 'jubeln', loop: true, lean: 0 } : { clip: 'stehen', loop: false, lean: 0, idle: true };
   return (
     <g ref={ref} {...gProps} style={{ transform: `translate(${spot.x}px, ${spot.y}px)` }}>
       <Hare seat={seat} pet={pet} motion={motion} />

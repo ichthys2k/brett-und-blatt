@@ -1,6 +1,7 @@
 import { figureClipFor, type FigureClip, type FigureKey, type FigureSpec } from '@brett-und-blatt/engine';
 import { useEffect, useId, useMemo, useRef } from 'react';
 import { FIGURE_VIEWS, figureSvg, type FigureView } from './figureSvg';
+import { useFigureIdle } from './useFigureIdle';
 
 /*
  * Spielfigur als Bild (#1579): Kind und Tierbegleiter aus der Beschreibung der Engine, mit Bewegungen (Clips) über die
@@ -20,6 +21,8 @@ export interface PlayerFigureProps {
   play?: number;
   /** Clip endlos wiederholen, z. B. `laufen`, solange die Figur unterwegs ist (#1583). */
   loop?: boolean;
+  /** Leerlauf (#1583): Steht die Figur (`clip` = `stehen`), spielt sie ab und zu eine kleine Bewegung. */
+  idle?: boolean;
   /** Wer sich bewegt: beide (Vorgabe), nur das Kind oder nur das Tier. */
   who?: 'both' | 'person' | 'pet';
   /** Kind bzw. Tier zeichnen (Vorgabe beide). */
@@ -113,12 +116,16 @@ export function scheduleFigureEvents(clip: FigureClip, onEvent: (name: string) =
   };
 }
 
-export function PlayerFigure({ spec, view = 'all', size = 160, clip = 'stehen', play = 0, loop = false, who = 'both', person, pet, force, label, className, onDone, onEvent }: PlayerFigureProps) {
+export function PlayerFigure({ spec, view = 'all', size = 160, clip: wanted = 'stehen', play: replay = 0, loop = false, idle = false, who = 'both', person, pet, force, label, className, onDone, onEvent }: PlayerFigureProps) {
+  const idling = useFigureIdle({ active: idle && wanted === 'stehen', who: who === 'pet' ? 'pet' : 'person' });
+  const idleNow = idle && wanted === 'stehen';
+  const clip = idleNow ? idling.clip : wanted;
+  const play = idleNow ? idling.play : replay;
   const ref = useRef<SVGSVGElement>(null);
   const idPrefix = `fig${useId().replace(/[^a-z0-9]/gi, '')}`;
   const markup = useMemo(() => figureSvg(spec, { person, pet, idPrefix }), [spec, person, pet, idPrefix]);
   const done = useRef(onDone);
-  done.current = onDone;
+  done.current = idleNow ? idling.onDone : onDone;
   const event = useRef(onEvent);
   event.current = onEvent;
   useEffect(() => {

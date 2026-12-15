@@ -1577,4 +1577,6 @@ Kleinere Punkte zu vorhandenen Spielen (Go-Fernpartie, SGF-Import, Domino-Spinne
 
 **Spielfigur läuft statt zu gleiten (15.12.2026, #1583):** `useFigureWalk`/`walkPlan` in `packages/ui/src/figure/useFigureWalk.ts`, `PlayerFigure` mit `loop`; Rübenacker: Passtier läuft Feld für Feld mit Clip `laufen`, Vorlehnen und Trab, jubelt an der Rübe (`WalkingPet` in `packages/games/turnip-patch/src/ui/index.tsx`). Test `packages/ui/test/figure-walk.test.ts`.
 
+**Spielfigur: Leerlauf (15.12.2026, #1583):** Neue Clips `umschauen`, `gaehnen`, `strecken`, `kratzen`, `schnueffeln`, `wedeln`, Liste `FIGURE_IDLE` (`packages/engine/src/player-figure-clips.ts`); `useFigureIdle` und `PlayerFigure idle` in `packages/ui`; eingesetzt im Rübenacker, bei `SeatCompanion`, im Pass, bei den Pass-Belohnungen und in der Mitgliederliste des Raums.
+
 **Wertmarken (15.12.2026, #1603):** Code `w1` in `packages/online/src/redeem.ts` (`makeTokenCode`, `tier`), Beutel und Bezahlen im Laden (`apps/web/src/lib/vouchers.ts` `spendToken`, `figureShopStore.ts`), Referenzskript `--wertmarke`; Plan in `docs/spiele/hausauftraege-backzeit.md`.
