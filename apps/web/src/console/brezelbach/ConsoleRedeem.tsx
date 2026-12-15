@@ -31,6 +31,8 @@ export function outcomeMessage(outcome: Shown): { tone: 'success' | 'info' | 'wa
   switch (outcome.kind) {
     case 'booked':
       return { tone: 'success', title: 'Geschafft! 🎉', text: `+${formatDuration(outcome.reward.seconds)} Backzeit = ${formatPretzels(outcome.reward.pretzels)} 🥨 für dein Dorf.` };
+    case 'token':
+      return { tone: 'success', title: 'Wertmarke im Beutel', text: 'Die Wertmarke liegt sicher in deinem Beutel. Im Laden der Spielfigur kannst du damit ein Teil bezahlen.' };
     case 'full':
       return { tone: 'info', title: 'Die Öfen sind für heute voll', text: 'Dein Gutschein ist sicher aufgehoben. Morgen wird er eingelöst – er verfällt nicht.' };
     case 'offline':
@@ -103,7 +105,7 @@ export function ConsoleRedeem({ code: raw }: { code?: string }) {
         )}
 
         {code && !shown && (
-          <KnsSection title={`🥨 ${formatDuration(code.minutes * 60)} Backzeit`} hint={profile ? `Für deine erledigte Aufgabe zu Hause. Die Backzeit kommt in das Dorf von ${profile.avatar} ${profile.name}.` : 'Für deine erledigte Aufgabe zu Hause.'}>
+          <KnsSection title={code.tier ? 'Wertmarke für den Laden' : `🥨 ${formatDuration(code.minutes * 60)} Backzeit`} hint={profile ? `Für deine erledigte Aufgabe zu Hause. Die Backzeit kommt in das Dorf von ${profile.avatar} ${profile.name}.` : 'Für deine erledigte Aufgabe zu Hause.'}>
             {blocker ? (
               <KnsBanner tone="warning" title={outcomeMessage({ kind: blocker, keep: true }).title}>
                 {outcomeMessage({ kind: blocker, keep: true }).text}
@@ -197,9 +199,9 @@ export function ConsoleRedeem({ code: raw }: { code?: string }) {
                 <KnsListItem
                   key={entry.id}
                   leading="🥨"
-                  title={`${formatDuration(entry.minutes * 60)} Backzeit`}
+                  title={entry.tier ? `Wertmarke Stufe ${entry.tier}` : `${formatDuration(entry.minutes * 60)} Backzeit`}
                   meta={`aufgehoben am ${new Date(entry.added).toLocaleDateString('de-DE')}`}
-                  label={`Gutschein über ${formatDuration(entry.minutes * 60)} Backzeit jetzt einlösen`}
+                  label={entry.tier ? `Wertmarke Stufe ${entry.tier}` : `Gutschein über ${formatDuration(entry.minutes * 60)} Backzeit jetzt einlösen`}
                   disabled={busy}
                   onActivate={() => {
                     setBusy(true);

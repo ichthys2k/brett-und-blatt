@@ -45,5 +45,5 @@ export async function handleRedeem(bodyText: string, deps: RedeemDeps): Promise<
   }
   const outcome = await deps.ledger().redeem(code.id, await claimHash(body.claim));
   if (outcome === 'used') return { status: 409, reply: { ok: false, error: 'used' } };
-  return { status: 200, reply: { ok: true, minutes: code.minutes, id: code.id, ...(outcome === 'again' ? { again: true as const } : {}) } };
+  return { status: 200, reply: { ok: true, minutes: code.minutes, id: code.id, ...(code.tier ? { tier: code.tier } : {}), ...(outcome === 'again' ? { again: true as const } : {}) } };
 }

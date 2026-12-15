@@ -1,8 +1,9 @@
-import { FIGURE_PART_SLOTS, SHOP_TIERS, figureValue, shopKey, shopTier, type FigureSpec, type ShopTier } from '@brett-und-blatt/engine';
+import { FIGURE_PART_SLOTS, SHOP_TIER_ORDER, SHOP_TIERS, figureValue, shopKey, shopTier, type FigureSpec, type ShopTier } from '@brett-und-blatt/engine';
 import { buyShop, canBuyShop, grantShop, shopCost, shopOwned, tick, type BrezelbachState } from '@brett-und-blatt/brezelbach';
 import { deviceCounterId } from './deviceCounter';
 import { updateBrezelbach, useBrezelbach } from './brezelbachStore';
 import { passSyncSoon } from './playerPass';
+import { spendToken } from './vouchers';
 
 /*
  * Laden der Spielfigur (#1603): Besitz und Bezahlung liegen im Brezelbach-Kassenbuch dieses Passes (`shop` je Gerät,
@@ -31,6 +32,20 @@ export function buyFigurePart(slot: string, form: string): boolean {
   const device = deviceCounterId();
   const next = updateBrezelbach((state) => buyShop(tick(state, device, Date.now()).state, device, key, SHOP_TIERS[tier].minutes));
   if (!shopOwned(next).has(key)) return false;
+  passSyncSoon(2000);
+  return true;
+}
+
+/** Stufennummer der Wertmarke (1 schlicht, 2 schön, 3 selten). */
+export const tokenTier = (tier: ShopTier): 1 | 2 | 3 => (SHOP_TIER_ORDER.indexOf(tier) + 1) as 1 | 2 | 3;
+
+/** Bezahlt ein Teil mit einer Wertmarke der passenden Stufe (der Server löst sie einmal ein); `true`, wenn es danach gehört. */
+export async function buyFigurePartWithToken(slot: string, form: string): Promise<boolean> {
+  const tier = shopTier(slot, form);
+  if (!tier) return false;
+  if (!(await spendToken(tokenTier(tier)))) return false;
+  const device = deviceCounterId();
+  updateBrezelbach((state) => grantShop(state, device, shopKey(slot, form)));
   passSyncSoon(2000);
   return true;
 }

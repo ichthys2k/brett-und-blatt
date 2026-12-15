@@ -722,6 +722,8 @@ const de = {
   'crest.change': 'Wappen ändern',
   'figure.change': 'Spielfigur bauen',
   'figure.shop.mode': 'Schrank oder Laden',
+  'figure.shop.token': 'Mit Wertmarke bezahlen (Stufe {n})',
+  'figure.shop.tokenFail': 'Die Wertmarke ging gerade nicht durch. Ist Internet da? Sie bleibt in deinem Beutel.',
   'figure.shop.closet': 'Schrank',
   'figure.shop.store': 'Laden',
   'figure.shop.empty': 'Hier gibt es nichts mehr zu kaufen.',

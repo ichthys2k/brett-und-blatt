@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REDEEM_MAX_MINUTES, claimHash, decideRedeem, makeRedeemCode, parseRedeemCode, validClaim, validRedeemKey, verifyRedeemCode } from '../src';
+import { makeTokenCode, REDEEM_MAX_MINUTES, claimHash, decideRedeem, makeRedeemCode, parseRedeemCode, validClaim, validRedeemKey, verifyRedeemCode } from '../src';
 
 // Nur ein Testschlüssel (Bytes 0x00 bis 0x1f) – kein echter Schlüssel gehört ins Repo.
 const TEST_KEY = '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f';
@@ -159,5 +159,28 @@ describe.skipIf(!python)('Referenzskript für Home Assistant (Python)', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('Wertmarken für den Figuren-Laden', () => {
+  it('liest eine Wertmarke, prüft ihre Unterschrift und trennt sie von Backzeit-Gutscheinen', async () => {
+    const code = await makeTokenCode(TEST_KEY, 2, '0123456789abcdef');
+    const parsed = parseRedeemCode(code)!;
+    expect(parsed).toMatchObject({ version: 'w1', tier: 2, minutes: 0, id: '0123456789abcdef' });
+    expect(await verifyRedeemCode(parsed, TEST_KEY)).toBe(true);
+    expect(await verifyRedeemCode(parsed, OTHER_KEY)).toBe(false);
+    // Stufe verändern bricht die Unterschrift; dieselbe Unterschrift gilt nicht als Backzeit-Gutschein.
+    expect(await verifyRedeemCode(parseRedeemCode(code.replace('w1.2.', 'w1.3.'))!, TEST_KEY)).toBe(false);
+    expect(parseRedeemCode(code.replace('w1.2.', 'b1.30.'))?.tier).toBeUndefined();
+    expect(await verifyRedeemCode(parseRedeemCode(code.replace('w1.2.', 'b1.30.'))!, TEST_KEY)).toBe(false);
+  });
+  it('stimmt mit dem Referenzskript für Home Assistant überein', async () => {
+    // Mit Pythons hmac-Modul berechnet (scripts/hausauftraege/einloese_code.py --wertmarke).
+    const known = 'w1.2.0123456789abcdef.957e0d6bc31558cff2b2fdfda87b8614';
+    expect(await makeTokenCode(TEST_KEY, 2, '0123456789abcdef')).toBe(known);
+  });
+  it('lehnt Stufen außerhalb von 1 bis 3 ab', async () => {
+    expect(parseRedeemCode('w1.4.0123456789abcdef.' + '0'.repeat(32))).toBeNull();
+    await expect(makeTokenCode(TEST_KEY, 4 as 1, '0123456789abcdef')).rejects.toThrow();
   });
 });
