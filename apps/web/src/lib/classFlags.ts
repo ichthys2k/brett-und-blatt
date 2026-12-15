@@ -10,6 +10,7 @@ export const CLASSES_KEY = 'brett-und-blatt:klassen';
 const FLAGS_KEY = 'brett-und-blatt:klassen-schalter';
 const SEASONS_KEY = 'brett-und-blatt:klassen-jahreszeiten';
 const STORY_KEY = 'brett-und-blatt:klassen-weihnachtsgeschichte';
+const SHOP_KEY = 'brett-und-blatt:klassen-figurenladen';
 const flagListeners = new Set<() => void>();
 
 function loadFlags(key = FLAGS_KEY): Record<string, boolean> {
@@ -68,6 +69,24 @@ export function setClassStory(code: string, allowed: boolean): void {
   for (const listener of flagListeners) listener();
 }
 
+/** Merkt, ob eine Klasse den Figuren-Laden erlaubt (#1603). */
+export function setClassShop(code: string, allowed: boolean): void {
+  const flags = loadFlags(SHOP_KEY);
+  if (flags[code] === allowed) return;
+  try {
+    window.localStorage.setItem(SHOP_KEY, JSON.stringify({ ...flags, [code]: allowed }));
+  } catch {
+    // ohne Speicher gilt der Schalter nicht
+  }
+  for (const listener of flagListeners) listener();
+}
+
+/** Darf der Figuren-Laden benutzt werden? Nein, sobald eine Klasse des Passes ihn abgeschaltet hat. */
+export function shopAllowed(): boolean {
+  const flags = loadFlags(SHOP_KEY);
+  return !classCodes().some((code) => flags[code] === false);
+}
+
 /** Darf die Weihnachtsgeschichte erzählt werden? Nein, sobald eine Klasse des Passes sie abgeschaltet hat. */
 export function storyAllowed(): boolean {
   const flags = loadFlags(STORY_KEY);
@@ -90,7 +109,7 @@ export function brezelbachAllowed(): boolean {
 export function onClassFlags(listener: () => void): () => void {
   flagListeners.add(listener);
   const onStorage = (event: StorageEvent) => {
-    if (event.key === null || event.key === FLAGS_KEY || event.key === SEASONS_KEY || event.key === STORY_KEY || event.key === CLASSES_KEY) listener();
+    if (event.key === null || event.key === FLAGS_KEY || event.key === SEASONS_KEY || event.key === STORY_KEY || event.key === SHOP_KEY || event.key === CLASSES_KEY) listener();
   };
   window.addEventListener('storage', onStorage);
   return () => {

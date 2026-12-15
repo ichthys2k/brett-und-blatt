@@ -4,6 +4,8 @@ import { deviceCounterId } from './deviceCounter';
 import { updateBrezelbach, useBrezelbach } from './brezelbachStore';
 import { passSyncSoon } from './playerPass';
 import { spendToken } from './vouchers';
+import { onClassFlags, shopAllowed } from './classFlags';
+import { useSyncExternalStore } from 'react';
 
 /*
  * Laden der Spielfigur (#1603): Besitz und Bezahlung liegen im Brezelbach-Kassenbuch dieses Passes (`shop` je Gerät,
@@ -18,6 +20,11 @@ export function useFigureShop(): { state: BrezelbachState; owned: ReadonlySet<st
   return { state, owned: shopOwned(state) };
 }
 
+/** Darf der Laden benutzt werden? Nein, sobald eine Klasse des Passes ihn abgeschaltet hat (#1603). */
+export function useShopAllowed(): boolean {
+  return useSyncExternalStore(onClassFlags, shopAllowed, () => true);
+}
+
 /** Preis in Brezeln für eine Stufe, nach dem Stand des Dorfes. */
 export const pretzelPrice = (state: BrezelbachState, tier: ShopTier): number => shopCost(state, SHOP_TIERS[tier].minutes);
 
@@ -27,7 +34,7 @@ export const canPayWithBackzeit = (state: BrezelbachState, tier: ShopTier): bool
 /** Kauft ein Teil mit Backzeit auf diesem Gerät; `true`, wenn es danach dem Pass gehört. */
 export function buyFigurePart(slot: string, form: string): boolean {
   const tier = shopTier(slot, form);
-  if (!tier) return false;
+  if (!tier || !shopAllowed()) return false;
   const key = shopKey(slot, form);
   const device = deviceCounterId();
   const next = updateBrezelbach((state) => buyShop(tick(state, device, Date.now()).state, device, key, SHOP_TIERS[tier].minutes));
@@ -42,7 +49,7 @@ export const tokenTier = (tier: ShopTier): 1 | 2 | 3 => (SHOP_TIER_ORDER.indexOf
 /** Bezahlt ein Teil mit einer Wertmarke der passenden Stufe (der Server löst sie einmal ein); `true`, wenn es danach gehört. */
 export async function buyFigurePartWithToken(slot: string, form: string): Promise<boolean> {
   const tier = shopTier(slot, form);
-  if (!tier) return false;
+  if (!tier || !shopAllowed()) return false;
   if (!(await spendToken(tokenTier(tier)))) return false;
   const device = deviceCounterId();
   updateBrezelbach((state) => grantShop(state, device, shopKey(slot, form)));

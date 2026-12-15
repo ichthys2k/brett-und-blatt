@@ -14,7 +14,7 @@ import { loadOrgs } from '../../lib/orgServer';
 import { downloadFile } from '../../lib/download';
 import { parseOrgCode } from '@brett-und-blatt/online';
 import { parseNames } from '../../lib/classPassesCore';
-import { classAct, forgetClass, hiddenSections, openClassRoom, setClassBrezelbach, setClassSeasons, setClassStory, setSectionHidden } from '../../lib/classes';
+import { classAct, forgetClass, hiddenSections, openClassRoom, setClassBrezelbach, setClassSeasons, setClassShop, setClassStory, setSectionHidden } from '../../lib/classes';
 import { findGame } from '../../lib/registry';
 import { navigate, pageAddress, paths } from '../../lib/router';
 import { STAMP_ICON, STAMP_LABEL, type StampKind } from '../../lib/stamps';
@@ -511,6 +511,15 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
           onChange={(story) => {
             setClassStory(code, story);
             void apply('configure', { story });
+          }}
+        />
+        <KnsToggleRow
+          label="Laden für die Spielfigur"
+          hint="Aus: Kleidung und Zubehör der Figur lassen sich nicht kaufen; die Figur bleibt, wie sie ist. Alles Bisherige bleibt erhalten"
+          checked={view.shop}
+          onChange={(shop) => {
+            setClassShop(code, shop);
+            void apply('configure', { shop });
           }}
         />
         <KnsTextRow label="Name der Klasse" value={name} maxLength={30} onChange={setName} />

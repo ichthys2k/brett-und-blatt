@@ -68,3 +68,5 @@ Im Pass schaltet „Meine Spielfigur im Raum zeigen“ `raum:1` im Figurtext. Da
 6. Geschenk-Gutscheine vom Familienrat (Teil freischalten über den Briefkasten).
 7. Spielerchip und Sitzring, dann Rübenhügel als erstes Testgelände; danach Flüsterwald, Mensch ärgere dich nicht, Turmklettern (Sprite-Blatt).
 8. Mehr Teile: Kenney „Modular Characters“ (CC0, 425 Teile) als Grundstock prüfen (von der Cloud aus war kenney.nl nicht erreichbar); Tier-Grundformen aus dem Tierbaukasten der Startseite übernehmen.
+
+**Klassen-Schalter für den Laden (15.12.2026, #1603):** Die Leitung einer Klasse kann „Laden für die Spielfigur“ abschalten (`ClassState.shop`, Schalter in der Klassenseite, Gerätemerker `brett-und-blatt:klassen-figurenladen`, `shopAllowed()`). Aus: Der Schalter Schrank/Laden verschwindet, Käufe sind gesperrt; Besitz und getragene Teile bleiben. Ehrenteile sind nie käuflich; Wertmarken tragen nur die Stufe, keine Personendaten.

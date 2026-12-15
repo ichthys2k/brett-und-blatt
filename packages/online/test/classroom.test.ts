@@ -192,6 +192,12 @@ describe('Jahreszeiten-Events in der Klasse (#886)', () => {
     expect(classView(state, T(1)).seasons).toBe(true);
     expect(configureClass(state, T(0), { story: true }, 9)).toEqual({ ok: true });
     expect(classView(state, T(1)).story).toBe(true);
+    // Figuren-Laden (#1603): eigener Schalter, nur die Leitung darf ihn ändern
+    for (const who of [0, 1, 99]) expect(classView(state, T(who)).shop).toBe(true);
+    expect(configureClass(state, T(1), { shop: false }, 10)).toEqual({ error: expect.any(String) });
+    expect(configureClass(state, T(0), { shop: false }, 11)).toEqual({ ok: true });
+    for (const who of [0, 1, 99]) expect(classView(state, T(who)).shop).toBe(false);
+    expect(classView(state, T(1)).story).toBe(true);
   });
 });
 
