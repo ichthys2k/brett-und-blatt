@@ -1079,6 +1079,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
               legalMoves={table3DMoves}
               seat={table3DSeat}
               labels={moveLabels3D}
+              seatFigures={ui.companionPieces && companionsOn ? seats.map((_, index) => companionSpec(index)) : undefined}
               onMove={(move) => {
                 const seat = table3DSeat ?? undefined;
                 if (seat === undefined) return;

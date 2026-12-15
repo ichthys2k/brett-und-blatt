@@ -57,7 +57,12 @@ export interface TableHost {
   figureSet?: TableFigureSetId;
   /** Optionaler Aufprallklang für fallende Scheiben (#1460). */
   onImpact?: () => void;
+  /** Zeichnet das Passtier eines Platzes als Stein (`PieceLook.seat`); `moving.current` ist wahr, solange der Stein über das Brett wandert. */
+  renderPet?: (pet: { seat: number; size: number; color: string; moving: { current: boolean } }) => ReactNode;
 }
+
+/** Wahr, solange der Stein darunter über das Brett wandert (für Lauf-Bewegungen der Passtiere). */
+const PieceMovingContext = createContext<{ current: boolean }>({ current: false });
 
 const HostContext = createContext<TableHost | null>(null);
 export const TableHostProvider = HostContext.Provider;
@@ -154,6 +159,7 @@ function AnimatedPiece({
   children: ReactNode;
 }) {
   const group = useRef<Group>(null);
+  const moving = useRef(false);
   const initialFrom = skipOnce ? undefined : (movedFrom ?? enterFrom);
   const mountPos = useRef<Vec3>(initialFrom ?? targetPos);
   const prevPos = useRef<Vec3>(targetPos);
@@ -198,19 +204,21 @@ function AnimatedPiece({
     const g = group.current;
     if (!g) return;
     const a = anim.current;
+    moving.current = !!a;
     if (!a) return;
     const sample = samplePieceMotion(a.waypoints, performance.now() - a.startMs, a.style);
     g.position.set(sample.pos[0], sample.pos[1], sample.pos[2]);
     g.rotation.set(sample.tiltX, 0, sample.tiltZ);
     if (sample.done) {
       anim.current = null;
+      moving.current = false;
       g.rotation.set(0, 0, 0);
     }
   });
 
   return (
     <group ref={group} position={mountPos.current} onPointerDown={onPointerDown} onClick={onClick}>
-      {children}
+      <PieceMovingContext.Provider value={moving}>{children}</PieceMovingContext.Provider>
     </group>
   );
 }
@@ -249,6 +257,10 @@ function DepartingPiece({ entry, figureSet, onDone }: { entry: DepartingEntry; f
 
 export function PieceMesh({ look, size, glow = false, win = false, figureSet }: { look: PieceLook; size: number; glow?: boolean; win?: boolean; figureSet?: TableFigureSetId }) {
   const color = PALETTE[look.color];
+  const pets = useContext(HostContext)?.renderPet;
+  const moving = useContext(PieceMovingContext);
+  const pet = pets && look.seat !== undefined ? pets({ seat: look.seat, size, color, moving }) : null;
+  if (pet) return <>{pet}</>;
   const fallback = (() => {
     switch (look.shape) {
       case 'cross':

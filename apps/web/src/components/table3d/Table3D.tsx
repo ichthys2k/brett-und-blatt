@@ -7,6 +7,7 @@
  * - Steuerkreuz und Pfeiltasten: Der Fokus springt räumlich zum nächsten Ziel, A bzw. Eingabe tippt an.
  * - Bildschirmleser: unsichtbare Zugliste mit den Zugtexten (`describeMove`).
  */
+import type { FigureSpec } from '@brett-und-blatt/engine';
 import { isCard, parseFractionEntry, spotKey, withSet, type EntryZone, type Spot, type TableOf, type TableSpec } from '@brett-und-blatt/engine';
 import { Knockable, knockStore, stepSpringGrab, type SpringGrabState } from '@brett-und-blatt/physik3d/light';
 import { FullscreenIcon, TableHostProvider, TableView, gameHasFigureModels, useBackdrop, useFullscreen3D, type BackdropCamera, type DiceRollRequest, type DiceSimulator, type GrabHandle, type GrabOptions, type TableFigureSetId, type TableHost, type TableIntent, type TableIntents, type Vec3 } from '@brett-und-blatt/tisch3d';
@@ -16,6 +17,7 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Component, Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { CanvasTexture, Plane, Raycaster, SRGBColorSpace, Vector2, Vector3 } from 'three';
 import { sound } from '../../lib/sound';
+import { PetPiece3D } from './PetPiece3D';
 import { loadTable } from './tables';
 
 /** Physik-Welt (Rapier/WASM) erst bei Bedarf im 3D-Modus nachladen (#1455). */
@@ -46,6 +48,8 @@ export interface Table3DProps {
   backdropChoice?: string | null;
   /** Meldet etwa einmal je Sekunde Zeichenaufrufe, Dreiecke und Punktlichter der Szene (Schauseite). */
   onStats?: (stats: SceneStats) => void;
+  /** Spielfiguren je Platz (Passtier als Stein, Rübenacker); ohne sie zeichnet der Tisch seine Grundsteine. */
+  seatFigures?: FigureSpec[];
 }
 
 /** Kennzahlen einer gezeichneten Szene. */
@@ -489,7 +493,7 @@ function useIntentHub(): TableIntents & { emit: (i: TableIntent) => boolean } {
   }, []);
 }
 
-export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats }: Table3DProps) {
+export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures }: Table3DProps) {
   const [table, setTable] = useState<TableOf | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [viewReady, setViewReady] = useState(false);
@@ -499,8 +503,13 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   const hasFigureModels = gameHasFigureModels(gameId);
   const figureSet: TableFigureSetId = useTable3DFigureSet(gameId);
   const hostValue = useMemo<TableHost>(
-    () => ({ ...(physicsOn ? webHostPhysics : webHostStatic), figureSet, onImpact: () => sound.play('stein-fallen') }),
-    [physicsOn, figureSet],
+    () => ({
+      ...(physicsOn ? webHostPhysics : webHostStatic),
+      figureSet,
+      onImpact: () => sound.play('stein-fallen'),
+      ...(seatFigures ? { renderPet: (pet: { seat: number; size: number; color: string; moving: { current: boolean } }) => (seatFigures[pet.seat] ? <PetPiece3D spec={seatFigures[pet.seat]!} size={pet.size} color={pet.color} moving={pet.moving} /> : null) } : {}),
+    }),
+    [physicsOn, figureSet, seatFigures],
   );
   const knockedCount = useSyncExternalStore(
     (fn) => knockStore.subscribe(fn),

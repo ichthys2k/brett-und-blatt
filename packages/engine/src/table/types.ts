@@ -347,6 +347,8 @@ export interface PieceLook {
   crowned?: boolean;
   /** Optionaler Schlüssel im 3D-Figurenkatalog (z. B. `ludo.kegel`, #1458). Ohne Eintrag oder beim Laden: Grundkörper. */
   model?: string;
+  /** Platz, dessen Passtier diesen Stein darstellt (Rübenacker); die App zeichnet es, wenn sie die Figur kennt (`TableHost.renderPet`). */
+  seat?: number;
 }
 
 /** Bild einer Kartenvorderseite (Text und Farben); die Darstellung malt daraus die Karte. */
