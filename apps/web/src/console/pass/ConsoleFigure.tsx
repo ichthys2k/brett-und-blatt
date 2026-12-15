@@ -36,6 +36,7 @@ import { crestProgress } from '../../lib/crestStore';
 import { setCompanionsOn, useCompanionsOn } from '../../lib/companions';
 import { saveFigure, useFigure } from '../../lib/figureStore';
 import { tokenCounts, usePendingVouchers } from '../../lib/vouchers';
+import { useShopAllowed } from '../../lib/figureShopStore';
 import { buyFigurePart, buyFigurePartWithToken, canPayWithBackzeit, tokenTier, grantWornParts, pretzelPrice, useFigureShop } from '../../lib/figureShopStore';
 import { saveOwnProfile } from '../../lib/playerPass';
 import { sound } from '../../lib/sound';
@@ -137,7 +138,9 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
   // zeigt ein Teil an der Figur, ohne es zu speichern.
   const { state: village, owned } = useFigureShop();
   useLayoutEffect(() => grantWornParts(own), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const [shopMode, setShopMode] = useState(false);
+  const shopOn = useShopAllowed();
+  const [shopWanted, setShopMode] = useState(false);
+  const shopMode = shopWanted && shopOn;
   const [trial, setTrial] = useState<FigureSpec | null>(null);
   const [offer, setOffer] = useState<{ slot: string; form: string; tier: ShopTier } | null>(null);
   const savedSpec = clampFigure(stored, progress, owned);
@@ -353,14 +356,16 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
         </div>
       )}
       <div className="kns-fig-bar">
-        <div className="kns-fig-mode" role="group" aria-label={t('figure.shop.mode')}>
-          <KnsButton aria-pressed={!shopMode} onClick={() => switchMode(false)}>
-            {t('figure.shop.closet')}
-          </KnsButton>
-          <KnsButton aria-pressed={shopMode} onClick={() => switchMode(true)}>
-            {t('figure.shop.store')}
-          </KnsButton>
-        </div>
+        {shopOn && (
+          <div className="kns-fig-mode" role="group" aria-label={t('figure.shop.mode')}>
+            <KnsButton aria-pressed={!shopMode} onClick={() => switchMode(false)}>
+              {t('figure.shop.closet')}
+            </KnsButton>
+            <KnsButton aria-pressed={shopMode} onClick={() => switchMode(true)}>
+              {t('figure.shop.store')}
+            </KnsButton>
+          </div>
+        )}
         {shopMode && offer && (
           <KnsButton variant="primary" disabled={!canPayWithBackzeit(village, offer.tier)} onClick={() => void buy()}>
             {t('figure.shop.buy', { n: formatPretzels(pretzelPrice(village, offer.tier)) })}

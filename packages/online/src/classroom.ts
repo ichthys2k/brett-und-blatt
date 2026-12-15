@@ -174,6 +174,8 @@ export interface ClassState {
   seasons?: boolean;
   /** Weihnachtsgeschichte im Dorf (#893): `false`, wenn die Leitung nur sie abgeschaltet hat; Standard erlaubt. */
   story?: boolean;
+  /** Figuren-Laden im Baukasten (#1603): `false`, wenn die Leitung ihn für die Klasse abgeschaltet hat; Standard erlaubt. */
+  shop?: boolean;
   /** Gemeinsames Klassenziel von Brezelbach (#857); `left`: Beiträge von Mitgliedern, die gegangen sind (ohne Zuordnung). */
   goal?: { id: string; startedAt: number; reachedAt?: number; left: number };
   /** Klassen-Maibaum (#987): welche der sechs Zunftschilder dieses Jahres hängen (Bit je Zunft); `by`: wer es angehängt hat (Mitglieds-Kennung je Zunft, nur zur Anzeige in der Klasse; fällt weg, wenn das Mitglied geht). */
@@ -248,6 +250,8 @@ export interface ClassView {
   seasons: boolean;
   /** Darf die Weihnachtsgeschichte im Dorf erzählt werden (#893)? Aus: nur die weltliche Saison. */
   story: boolean;
+  /** Darf der Figuren-Laden benutzt werden (#1603)? Aus: Die Figur bleibt, wie sie ist; nichts wird verkauft. */
+  shop: boolean;
   /** Das Klassenziel von Brezelbach, nur für Mitglieder und nur, solange die Klasse Brezelbach erlaubt (#857). */
   goal?: ClassGoalView;
   /** Der Klassen-Maibaum dieses Jahres (#987), nur für Mitglieder und nur, solange die Klasse Brezelbach erlaubt. */
@@ -453,7 +457,7 @@ export function setLead(state: ClassState, token: unknown, id: unknown, lead: bo
   return ok;
 }
 
-export function configureClass(state: ClassState, token: unknown, change: { name?: unknown; open?: unknown; approval?: unknown; sections?: unknown; leaderboard?: unknown; frames?: unknown; brezelbach?: unknown; seasons?: unknown; story?: unknown; learning?: unknown; dueCards?: unknown; aiPerWeek?: unknown }, now: number): Outcome {
+export function configureClass(state: ClassState, token: unknown, change: { name?: unknown; open?: unknown; approval?: unknown; sections?: unknown; leaderboard?: unknown; frames?: unknown; brezelbach?: unknown; seasons?: unknown; story?: unknown; shop?: unknown; learning?: unknown; dueCards?: unknown; aiPerWeek?: unknown }, now: number): Outcome {
   const denied = mustLead(state, token);
   if (denied) return denied;
   if (change.name !== undefined) {
@@ -467,6 +471,7 @@ export function configureClass(state: ClassState, token: unknown, change: { name
   if (typeof change.frames === 'boolean') state.frames = change.frames;
   if (typeof change.seasons === 'boolean') state.seasons = change.seasons;
   if (typeof change.story === 'boolean') state.story = change.story;
+  if (typeof change.shop === 'boolean') state.shop = change.shop;
   if (typeof change.brezelbach === 'boolean') {
     state.brezelbach = change.brezelbach;
     // Abgeschaltet: auch das Dorf fällt aus den vorhandenen Karten.
@@ -526,6 +531,7 @@ export function classView(state: ClassState, token: unknown, now = Date.now(), b
     brezelbach: state.brezelbach !== false,
     seasons: state.seasons !== false,
     story: state.story !== false,
+    shop: state.shop !== false,
     ...(member && state.brezelbach !== false ? goalView(state, member) : {}),
     ...(member && state.brezelbach !== false ? maibaumView(state) : {}),
     // Zeitfenster (#1052): Mitglieder ohne Leitung bekommen nur Pakete im Fenster (samt Schlüssel), die Leitung alle.
@@ -1134,6 +1140,7 @@ export function classSchoolView(state: ClassState): ClassView {
     brezelbach: state.brezelbach !== false,
     seasons: state.seasons !== false,
     story: state.story !== false,
+    shop: state.shop !== false,
     aiPerWeek: 0,
     packs: [],
     tasks: [],
