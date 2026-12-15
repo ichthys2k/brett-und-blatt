@@ -1106,6 +1106,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           hint={hint}
           viewer={viewer}
           seatNames={seats.map((seat) => seat.name)}
+          seatFigures={ui.companionPieces && companionsOn ? seats.map((_, index) => companionSpec(index)) : undefined}
           audio={{ muted: soundSettings.effectsOff && soundSettings.musicOff, music: playMusic ? soundSettings.music : 0, effects: soundSettings.effectsOff ? 0 : soundSettings.effects }}
           invite={online?.invite}
           table={around && !handOnly ? { seatChip, status: statusContent } : undefined}
