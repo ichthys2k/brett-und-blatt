@@ -18,6 +18,8 @@ export interface PlayerFigureProps {
   clip?: string;
   /** Zählt hoch, um denselben Clip noch einmal abzuspielen. */
   play?: number;
+  /** Clip endlos wiederholen, z. B. `laufen`, solange die Figur unterwegs ist (#1583). */
+  loop?: boolean;
   /** Wer sich bewegt: beide (Vorgabe), nur das Kind oder nur das Tier. */
   who?: 'both' | 'person' | 'pet';
   /** Kind bzw. Tier zeichnen (Vorgabe beide). */
@@ -111,7 +113,7 @@ export function scheduleFigureEvents(clip: FigureClip, onEvent: (name: string) =
   };
 }
 
-export function PlayerFigure({ spec, view = 'all', size = 160, clip = 'stehen', play = 0, who = 'both', person, pet, force, label, className, onDone, onEvent }: PlayerFigureProps) {
+export function PlayerFigure({ spec, view = 'all', size = 160, clip = 'stehen', play = 0, loop = false, who = 'both', person, pet, force, label, className, onDone, onEvent }: PlayerFigureProps) {
   const ref = useRef<SVGSVGElement>(null);
   const idPrefix = `fig${useId().replace(/[^a-z0-9]/gi, '')}`;
   const markup = useMemo(() => figureSvg(spec, { person, pet, idPrefix }), [spec, person, pet, idPrefix]);
@@ -121,7 +123,8 @@ export function PlayerFigure({ spec, view = 'all', size = 160, clip = 'stehen', 
   event.current = onEvent;
   useEffect(() => {
     const root = ref.current;
-    const found = figureClipFor(clip);
+    const named = figureClipFor(clip);
+    const found = named && loop ? { ...named, loops: Infinity } : named;
     if (!root || !found || (reduced() && !force)) return;
     const running = playFigureClip(root, found, who);
     const stopEvents = scheduleFigureEvents(found, (name) => event.current?.(name));
@@ -132,7 +135,7 @@ export function PlayerFigure({ spec, view = 'all', size = 160, clip = 'stehen', 
       stopEvents();
       for (const animation of running) animation.cancel();
     };
-  }, [markup, clip, play, who, force]);
+  }, [markup, clip, play, loop, who, force]);
   const box = FIGURE_VIEWS[view];
   const [, , w, h] = box.split(' ').map(Number);
   return (
