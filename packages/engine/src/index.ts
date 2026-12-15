@@ -40,6 +40,7 @@ export * from './crest-colors';
 export * from './player-crest';
 export * from './player-figure';
 export * from './player-figure-pets';
+export * from './player-figure-shop';
 export * from './player-figure-clips';
 export * from './player-figure-blocks';
 export * from './player-figure-face';

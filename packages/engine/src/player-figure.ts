@@ -1,5 +1,6 @@
 import type { CrestProgress, Unlock } from './player-crest';
 import { PASS_PETS, PASS_PET_IDS, petIdForAvatar } from './player-figure-pets';
+import { shopKey, shopTier, type ShopTier } from './player-figure-shop';
 
 /*
  * Spielfigur eines Passes (#1579): das Kind selbst und sein Tierbegleiter, beide aus Teilen an einem Skelett gebaut,
@@ -266,22 +267,31 @@ export function figureNeeds(): readonly { id: string; stat: keyof CrestProgress;
   return Object.entries(NEED).flatMap(([id, need]) => (need ? [{ id, ...need }] : []));
 }
 
-/** Ist eine Form an einem Platz frei? Platz wie im Text (`hut`, `thut`, `extra` …). */
-export function figureUnlock(slot: string, form: string, progress: CrestProgress): Unlock {
+/**
+ * Ist eine Form an einem Platz frei? Platz wie im Text (`hut`, `thut`, `extra` …). Ohne `owned` gilt der Stand vor dem
+ * Laden (alles außer den Ehrengaben ist frei); mit `owned` (Kennungen `<platz>:<form>`, siehe `shopKey`) zählen nur
+ * Startteile, gekaufte und verdiente Teile. Ein Teil aus dem Laden meldet seine Stufe in `tier`.
+ */
+export function figureUnlock(slot: string, form: string, progress: CrestProgress, owned?: ReadonlySet<string>): Unlock & { tier?: ShopTier } {
   const need = NEED[`${ALIAS[slot] ?? slot}:${form}`];
-  if (!need) return { ok: true, hint: '' };
-  const have = progress[need.stat];
-  if (have >= need.min) return { ok: true, hint: '' };
-  return { ok: false, hint: `${need.min} ${need.text} (du hast ${have})` };
+  if (need) {
+    const have = progress[need.stat];
+    if (have >= need.min) return { ok: true, hint: '' };
+    return { ok: false, hint: `${need.min} ${need.text} (du hast ${have})` };
+  }
+  const tier = shopTier(slot, form);
+  if (!tier || !owned || owned.has(shopKey(slot, form))) return { ok: true, hint: '' };
+  return { ok: false, hint: '', tier };
 }
 
 /** Wirft alles noch nicht Freigeschaltete aus einer Figur (Vorgabe statt Teil). */
-export function clampFigure(spec: FigureSpec, progress: CrestProgress): FigureSpec {
+export function clampFigure(spec: FigureSpec, progress: CrestProgress, owned?: ReadonlySet<string>): FigureSpec {
   const out = cloneSpec(spec);
   for (const slot of PART_SLOTS) {
     const current = slot.get(out);
-    if (!figureUnlock(slot.key, current.form, progress).ok) slot.set(out, { ...current, form: slot.get(DEFAULT_FIGURE).form });
+    if (!figureUnlock(slot.key, current.form, progress, owned).ok) slot.set(out, { ...current, form: slot.get(DEFAULT_FIGURE).form });
   }
+  if (!figureUnlock('muster', out.pet.pattern, progress, owned).ok) out.pet.pattern = DEFAULT_FIGURE.pet.pattern;
   return out;
 }
 
@@ -348,9 +358,9 @@ export function withPassPet(spec: FigureSpec, avatar: string | null | undefined)
 }
 
 /** Würfelt eine freie Figur. `random` liefert Zahlen in [0, 1) – `Math.random` oder ein Seed-Rng. */
-export function randomFigure(random: () => number, progress?: CrestProgress, base: FigureSpec = DEFAULT_FIGURE): FigureSpec {
+export function randomFigure(random: () => number, progress?: CrestProgress, base: FigureSpec = DEFAULT_FIGURE, owned?: ReadonlySet<string>): FigureSpec {
   const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length) % list.length]!;
-  const free = (slot: string, forms: readonly string[]) => forms.filter((form) => !progress || figureUnlock(slot, form, progress).ok);
+  const free = (slot: string, forms: readonly string[]) => forms.filter((form) => !progress || figureUnlock(slot, form, progress, owned).ok);
   let out = cloneSpec(base);
   out.skin = Math.floor(random() * FIGURE_SKIN.length);
   out.eyes = pick(FIGURE_EYES);
@@ -366,7 +376,7 @@ export function randomFigure(random: () => number, progress?: CrestProgress, bas
   }
   out = withFigureValue(out, 'tier', pick(FIGURE_PETS.filter((kind) => kind !== 'keins')), null);
   out.pet.fur = random() < 0.5 ? -1 : Math.floor(random() * FIGURE_FUR.length);
-  out.pet.pattern = pick(FIGURE_PATTERNS);
+  out.pet.pattern = pick(FIGURE_PATTERNS.filter((pattern) => !progress || figureUnlock('muster', pattern, progress, owned).ok));
   return out;
 }
 

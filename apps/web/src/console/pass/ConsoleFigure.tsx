@@ -20,17 +20,22 @@ import {
   withFigureValue,
   type FigureSpec,
   withPassPet,
+  SHOP_TIERS,
+  shopKey,
+  type ShopTier,
 } from '@brett-und-blatt/engine';
+import { balance, formatPretzels } from '@brett-und-blatt/brezelbach';
 import { canUseWebGL, figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import { AVATARS, AVATAR_SOUNDS, type Avatar as AvatarId } from '@brett-und-blatt/online';
 import { KnsButton, KnsDialog, PlayerFigure, type FigureView } from '@brett-und-blatt/ui';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { t } from '../../i18n';
 import { GUEST_SHELVES, guestOf, guestsOnShelf } from '../../lib/avatarGuests';
 import { crestProgress } from '../../lib/crestStore';
 import { setCompanionsOn, useCompanionsOn } from '../../lib/companions';
 import { saveFigure, useFigure } from '../../lib/figureStore';
+import { buyFigurePart, canPayWithBackzeit, grantWornParts, pretzelPrice, useFigureShop } from '../../lib/figureShopStore';
 import { saveOwnProfile } from '../../lib/playerPass';
 import { sound } from '../../lib/sound';
 import { storage } from '../../lib/storage';
@@ -96,6 +101,9 @@ const MOVES = [
 /** Vorschau-Puppe für die Reiterbilder: immer gleich (mit dem eigenen Passtier), damit nur das Teil auffällt. */
 const MANNEQUIN: FigureSpec = withFigureValue(DEFAULT_FIGURE, 'tier', 'fuchs', null);
 
+/** Dauer für die Anzeige: „60 Minuten“, „10 Stunden“. */
+const durationText = (minutes: number): string => (minutes >= 120 ? `${minutes / 60} Stunden` : `${minutes} Minuten`);
+
 /** Passtiere in der Reihenfolge der Lebensräume (wie früher die Regale der Porträtgalerie, #801). */
 const PETS_IN_ORDER: readonly AvatarId[] = GUEST_SHELVES.flatMap((shelf) => guestsOnShelf(shelf.id));
 const isAvatar = (value: string | undefined): value is AvatarId => Boolean(value) && (AVATARS as readonly string[]).includes(value!);
@@ -124,7 +132,15 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
   const [avatar, setAvatar] = useState<string | undefined>(() => initialAvatar ?? storage.loadProfile()?.avatar);
   const stored = avatar ? withPassPet(own, avatar) : own;
   const progress = useMemo(() => crestProgress(), []);
-  const spec = clampFigure(stored, progress);
+  // Laden (#1603): Was die gespeicherte Figur schon trägt, gehört ihr; alles andere nur nach dem Kauf. Anprobe (`trial`)
+  // zeigt ein Teil an der Figur, ohne es zu speichern.
+  const { state: village, owned } = useFigureShop();
+  useLayoutEffect(() => grantWornParts(own), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [shopMode, setShopMode] = useState(false);
+  const [trial, setTrial] = useState<FigureSpec | null>(null);
+  const [offer, setOffer] = useState<{ slot: string; form: string; tier: ShopTier } | null>(null);
+  const savedSpec = clampFigure(stored, progress, owned);
+  const spec = trial ?? savedSpec;
   const [tab, setTab] = useState<Tab>(TABS.find((item) => item.slot === (start ?? 'haare')) ?? TABS[0]!);
   const soundTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(soundTimer.current), []);
@@ -149,15 +165,43 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
     if (speak) speakMathText(text, { force: true });
   };
   const change = (next: FigureSpec, spoken: string) => {
-    history.current = [...history.current.slice(-39), spec];
-    saveFigure(clampFigure(next, progress));
+    history.current = [...history.current.slice(-39), savedSpec];
+    saveFigure(clampFigure(next, progress, owned));
+    setTrial(null);
+    setOffer(null);
     setHint('');
     say(spoken);
+  };
+  const buy = () => {
+    if (!offer || !trial) return;
+    const key = shopKey(offer.slot, offer.form);
+    if (!buyFigurePart(offer.slot, offer.form)) return;
+    history.current = [...history.current.slice(-39), savedSpec];
+    saveFigure(clampFigure(trial, progress, new Set([...owned, key])));
+    setTrial(null);
+    setOffer(null);
+    setHint(t('figure.shop.bought', { name: figureLabel(offer.slot, offer.form) }));
+    say(t('figure.shop.bought', { name: figureLabel(offer.slot, offer.form) }));
   };
   const current = figureValue(spec, tab.slot);
   // Der Begleiter ist das Passtier: Im Reiter „Begleiter“ stehen die Passtiere als Porträts (eigene Kacheln unten).
   const petTab = tab.slot === 'tier';
-  const forms = petTab ? [] : tab.forms;
+  const lockOf = (slot: string, form: string) => figureUnlock(slot, form, progress, owned);
+  // Schrank: frei, gekauft und verdient (Ehrengaben mit Schloss); Laden: nur, was noch zu kaufen ist.
+  const formsOf2 = (item: Tab) => item.forms.filter((form) => (lockOf(item.slot, form).tier !== undefined) === shopMode);
+  const forms = petTab ? [] : formsOf2(tab);
+  const shownTabs = shopMode ? TABS.filter((item) => formsOf2(item).length > 0) : TABS;
+  // Der gewählte Reiter muss in der gewählten Ansicht vorkommen (im Laden nur Reiter mit etwas zu kaufen).
+  useEffect(() => {
+    if (!shownTabs.some((item) => item.slot === tab.slot)) setTab(shownTabs[0] ?? TABS[0]!);
+  }, [shopMode, owned]); // eslint-disable-line react-hooks/exhaustive-deps
+  const switchMode = (toShop: boolean) => {
+    setShopMode(toShop);
+    setTrial(null);
+    setOffer(null);
+    setHint('');
+    say(toShop ? t('figure.shop.store') : t('figure.shop.closet'));
+  };
   const guest = avatar ? guestOf(avatar) : undefined;
   // Beim Öffnen des Reiters „Begleiter“ das gewählte Tier in der Kachelfläche ins Bild holen (nur dort rollen).
   useEffect(() => {
@@ -165,6 +209,10 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
     const chosen = box?.querySelector<HTMLElement>('[aria-checked="true"]');
     if (box && chosen) box.scrollTop = chosen.offsetTop - box.offsetTop - (box.clientHeight - chosen.offsetHeight) / 2;
   }, [petTab]);
+  const missing = offer ? pretzelPrice(village, offer.tier) - balance(village) : 0;
+  const shopHint = !offer
+    ? t('figure.shop.stock', { n: formatPretzels(balance(village)) })
+    : `${figureLabel(offer.slot, offer.form)}: ${t('figure.shop.info', { tier: SHOP_TIERS[offer.tier].label, time: durationText(SHOP_TIERS[offer.tier].minutes) })}. ${missing > 0 ? t('figure.shop.poor', { n: formatPretzels(missing) }) : t('figure.shop.tryOn')}`;
   const mannequin = withFigureValue(MANNEQUIN, 'tier', spec.pet.kind, null);
   const formName = (form: string) => (tab.slot === 'haut' ? t('figure.skinTone', { n: Number(form) + 1 }) : figureLabel(tab.slot, form));
   const showColors = tab.colors && current.form !== 'keine' && current.form !== 'keins';
@@ -215,7 +263,7 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
       </div>
       <div className="kns-fig-controls">
       <div className="kns-fig-tabs" role="tablist" aria-label={t('figure.parts')}>
-        {TABS.map((item) => (
+        {shownTabs.map((item) => (
           <button
             key={item.slot}
             type="button"
@@ -250,28 +298,41 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
               <Avatar value={pet} animated={pet === avatar} />
             </button>
           ))}
+        {shopMode && !petTab && forms.length === 0 && <p className="kns-fig-empty">{t('figure.shop.empty')}</p>}
         {forms.map((form) => {
-          const lock = figureUnlock(tab.slot, form, progress);
+          const lock = lockOf(tab.slot, form);
           const chosen = current.form === form;
+          const price = lock.tier ? SHOP_TIERS[lock.tier] : null;
+          const tierLabel = lock.tier && price ? t('figure.shop.info', { tier: price.label, time: durationText(price.minutes) }) : '';
+          const result = withFigureValue(spec, tab.slot, form, tab.slot === 'haut' ? Number(form) : null);
           return (
             <button
               key={form}
               type="button"
               role="radio"
               aria-checked={chosen}
-              aria-label={lock.ok ? formName(form) : `${formName(form)}, ${t('crest.locked', { hint: lock.hint })}`}
-              className={`kns-fig-tile${lock.ok ? '' : ' kns-fig-locked'}`}
+              aria-label={lock.tier ? `${formName(form)}, ${tierLabel}` : lock.ok ? formName(form) : `${formName(form)}, ${t('crest.locked', { hint: lock.hint })}`}
+              className={`kns-fig-tile${lock.ok || lock.tier ? '' : ' kns-fig-locked'}`}
               onClick={() => {
+                if (lock.tier) {
+                  // Anprobe: an der Figur zeigen, nicht speichern.
+                  setTrial(result);
+                  setOffer({ slot: tab.slot, form, tier: lock.tier });
+                  setHint('');
+                  say(`${formName(form)}. ${tierLabel}`);
+                  return;
+                }
                 if (!lock.ok) {
                   setHint(`${formName(form)}: ${lock.hint}`);
                   say(`${formName(form)}. ${lock.hint}`);
                   return;
                 }
-                change(withFigureValue(spec, tab.slot, form, tab.slot === 'haut' ? Number(form) : null), formName(form));
+                change(result, formName(form));
               }}
             >
-              <PlayerFigure spec={withFigureValue(spec, tab.slot, form, tab.slot === 'haut' ? Number(form) : null)} view={tab.view} size="100%" clip="-" />
-              {!lock.ok && <span className="kns-fig-lock" aria-hidden="true">🔒</span>}
+              <PlayerFigure spec={result} view={tab.view} size="100%" clip="-" />
+              {!lock.ok && !lock.tier && <span className="kns-fig-lock" aria-hidden="true">🔒</span>}
+              {lock.tier && <span className={`kns-fig-tier kns-fig-tier-${lock.tier}`} aria-hidden="true" />}
             </button>
           );
         })}
@@ -282,15 +343,30 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
             <button type="button" role="radio" aria-checked={current.color === -1} aria-label={t('figure.furNatural')} className="kns-fig-dot kns-fig-dot-natural" onClick={() => change(withFigureValue(spec, 'tier', null, -1), t('figure.furNatural'))} />
           )}
           {tab.colors!.map((color, i) => (
-            <button key={color} type="button" role="radio" aria-checked={current.color === i} aria-label={t('figure.colorN', { n: i + 1 })} className="kns-fig-dot" style={{ background: color }} onClick={() => change(withFigureValue(spec, tab.slot, null, i), t('figure.color'))} />
+            <button key={color} type="button" role="radio" aria-checked={current.color === i} aria-label={t('figure.colorN', { n: i + 1 })} className="kns-fig-dot" style={{ background: color }} onClick={() => (offer ? setTrial(withFigureValue(spec, tab.slot, null, i)) : change(withFigureValue(spec, tab.slot, null, i), t('figure.color')))} />
           ))}
         </div>
       )}
+      <div className="kns-fig-bar">
+        <div className="kns-fig-mode" role="group" aria-label={t('figure.shop.mode')}>
+          <KnsButton aria-pressed={!shopMode} onClick={() => switchMode(false)}>
+            {t('figure.shop.closet')}
+          </KnsButton>
+          <KnsButton aria-pressed={shopMode} onClick={() => switchMode(true)}>
+            {t('figure.shop.store')}
+          </KnsButton>
+        </div>
+        {shopMode && offer && (
+          <KnsButton variant="primary" disabled={!canPayWithBackzeit(village, offer.tier)} onClick={buy}>
+            {t('figure.shop.buy', { n: formatPretzels(pretzelPrice(village, offer.tier)) })}
+          </KnsButton>
+        )}
+      </div>
       <p className="kns-fig-hint" aria-live="polite">
-        {hint || (petTab ? (guest ? `${guest.name}: ${guest.tale} ${t('figure.petIsPass')}` : t('figure.petIsPass')) : '')}
+        {hint || (shopMode ? shopHint : petTab ? (guest ? `${guest.name}: ${guest.tale} ${t('figure.petIsPass')}` : t('figure.petIsPass')) : '')}
       </p>
       <div className="kns-fig-tools">
-        <KnsButton onClick={() => (petTab ? pickPet(AVATARS[Math.floor(Math.random() * AVATARS.length)]!) : change(randomFigure(Math.random, progress, spec), t('figure.random')))}>🎲 {t('figure.random')}</KnsButton>
+        <KnsButton onClick={() => (petTab ? pickPet(AVATARS[Math.floor(Math.random() * AVATARS.length)]!) : change(randomFigure(Math.random, progress, savedSpec, owned), t('figure.random')))}>🎲 {t('figure.random')}</KnsButton>
         <KnsButton
           disabled={history.current.length === 0}
           onClick={() => {
