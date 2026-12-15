@@ -6,12 +6,13 @@
  * Was je Format verschieden ist (Greifen mit Hand oder Maus, Umwerfen, Knöpfe, Vibration), bringt
  * die App als `TableHost` mit. Ursprung ist die Mitte der Tischplatte, +z zeigt zum eigenen Platz.
  */
-import { drop, dropTargets, highlighted, isCard, isFigure, isPiece, isTile, nextSpots, select, selectionSets, spotKey, type CardObject, type FigureObject, type TileObject, type PieceLook, type PieceObject, type SelectResult, type Spot, type TableSpec, type Zone } from '@brett-und-blatt/engine';
+import { drop, dropTargets, highlighted, isCard, isFigure, isPiece, isTile, nextSpots, select, selectionSets, spotKey, type CardObject, type FigureSpec, type FigureObject, type TileObject, type PieceLook, type PieceObject, type SelectResult, type Spot, type TableSpec, type Zone } from '@brett-und-blatt/engine';
 import { useFrame } from '@react-three/fiber';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import type { Group } from 'three';
 import { BellMesh, CupMesh, DiceZoneGroup, dieSpot, type DiceSimulator } from './dice';
 import { FigureModel } from './figures/FigureModel';
+import { PetPiece, PieceWalkContext, type PieceWalkState } from './figures/PetPiece';
 import { resolveFigureModel, type TableFigureSetId } from './figures/catalog';
 import { CaptureLid, FallingDisc, RackLever } from './polish';
 import { buildPieceWaypoints, chooseMotionStyle, edgePointFor, matchMovedPieces, samplePieceMotion, type PieceMotionStyle } from './motion';
@@ -122,6 +123,19 @@ function Flip({ token, children }: { token: string; children: ReactNode }) {
   return <group ref={group}>{children}</group>;
 }
 
+/** Passtier als Stein mit Ring in der Spielerfarbe darunter (zeigt, wem es gehört; leuchtet, wenn wählbar). */
+function PetWithRing({ spec, size, color, glow }: { spec: FigureSpec; size: number; color: string; glow: boolean }) {
+  return (
+    <group>
+      <mesh position={[0, 0.0015, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[size * 0.36, size * 0.48, 32]} />
+        <meshStandardMaterial color={color} emissive={glow ? GOLD : '#000000'} emissiveIntensity={glow ? 0.6 : 0} />
+      </mesh>
+      <PetPiece spec={spec} size={size} />
+    </group>
+  );
+}
+
 const reducedMotion = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
@@ -137,6 +151,7 @@ function AnimatedPiece({
   enterFrom,
   movedFrom,
   skipOnce,
+  walker = false,
   onPointerDown,
   onClick,
   children,
@@ -149,6 +164,8 @@ function AnimatedPiece({
   enterFrom?: Vec3;
   movedFrom?: Vec3;
   skipOnce?: boolean;
+  /** Spielfigur, die läuft statt zu hüpfen (Passtier, #1583): Feld für Feld, gleichmäßig, mit Blick in Laufrichtung. */
+  walker?: boolean;
   onPointerDown: (e: { stopPropagation: () => void; pointerId?: number }) => void;
   onClick: (e: { stopPropagation: () => void }) => void;
   children: ReactNode;
@@ -168,6 +185,7 @@ function AnimatedPiece({
         }
       : null,
   );
+  const walkState = useRef<PieceWalkState>({ walking: false, yaw: 0 });
   const posKey = `${targetPos[0].toFixed(4)}:${targetPos[1].toFixed(4)}:${targetPos[2].toFixed(4)}:${spot.zone}:${spot.at}`;
 
   useEffect(() => {
@@ -179,8 +197,8 @@ function AnimatedPiece({
     const from: Vec3 = g ? [g.position.x, g.position.y, g.position.z] : prevPos.current;
     const dist = Math.hypot(targetPos[0] - from[0], targetPos[1] - from[1], targetPos[2] - from[2]);
     if (dist > 0.002 && !skipOnce && !reducedMotion()) {
-      const waypoints = buildPieceWaypoints(prevSpot.current, spot, from, targetPos, zone, restYOffset);
-      const style = chooseMotionStyle(look, from, targetPos, waypoints.length);
+      const waypoints = buildPieceWaypoints(prevSpot.current, spot, from, targetPos, zone, restYOffset, walker ? 40 : 4);
+      const style = walker ? 'walk' : chooseMotionStyle(look, from, targetPos, waypoints.length);
       anim.current = { waypoints, style, startMs: performance.now() };
     } else if (dist > 0.002) {
       anim.current = null;
@@ -202,6 +220,8 @@ function AnimatedPiece({
     const sample = samplePieceMotion(a.waypoints, performance.now() - a.startMs, a.style);
     g.position.set(sample.pos[0], sample.pos[1], sample.pos[2]);
     g.rotation.set(sample.tiltX, 0, sample.tiltZ);
+    walkState.current.walking = a.style === 'walk' && !sample.done;
+    if (sample.yaw !== undefined) walkState.current.yaw = sample.yaw;
     if (sample.done) {
       anim.current = null;
       g.rotation.set(0, 0, 0);
@@ -210,7 +230,7 @@ function AnimatedPiece({
 
   return (
     <group ref={group} position={mountPos.current} onPointerDown={onPointerDown} onClick={onClick}>
-      {children}
+      <PieceWalkContext.Provider value={walkState}>{children}</PieceWalkContext.Provider>
     </group>
   );
 }
@@ -710,9 +730,11 @@ export interface TableViewProps {
   labels?: readonly string[];
   /** Meldet einmalig nach dem Mounten, dass die 3D-Ansicht Eingaben entgegennimmt (#1393). */
   onReady?: () => void;
+  /** „Begleiter am Tisch“ (#1583): Spielfigur je Platz; Steine mit `owner` zeigen dann das Passtier in 3D. */
+  seatFigures?: readonly (FigureSpec | null | undefined)[];
 }
 
-export function TableView({ spec, onMove, labels, intents, onSelection, floatingButtons = true, onReady }: TableViewProps) {
+export function TableView({ spec, onMove, labels, intents, onSelection, floatingButtons = true, onReady, seatFigures }: TableViewProps) {
   const host = useHost();
   const [path, setPath] = useState<Spot[]>([]);
   const [leverPulled, setLeverPulled] = useState(false);
@@ -980,10 +1002,11 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
       e.stopPropagation();
       tap(o.spot);
     };
+    const pet = o.owner !== undefined && !extra?.inRack ? seatFigures?.[o.owner] : undefined;
     const body = (
       <host.Knock id={o.id}>
         <Flip token={o.color}>
-          <PieceMesh look={o} size={size} glow={glow} win={o.mark === 'win'} figureSet={host.figureSet} />
+          {pet ? <PetWithRing spec={pet} size={size} color={PALETTE[o.color]} glow={glow} /> : <PieceMesh look={o} size={size} glow={glow} win={o.mark === 'win'} figureSet={host.figureSet} />}
         </Flip>
       </host.Knock>
     );
@@ -1009,6 +1032,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
         movedFrom={moved?.fromPos}
         enterFrom={isNew && !justDropped ? edgePointFor(pos, zones, o.color) : undefined}
         skipOnce={justDropped}
+        walker={!!pet}
         onPointerDown={onPointerDown}
         onClick={onClick}
       >

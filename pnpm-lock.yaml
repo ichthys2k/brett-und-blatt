@@ -1903,6 +1903,9 @@ importers:
       '@brett-und-blatt/engine':
         specifier: workspace:*
         version: link:../engine
+      '@brett-und-blatt/figur3d':
+        specifier: workspace:*
+        version: link:../figur3d
       '@react-three/fiber':
         specifier: 9.8.1
         version: 9.8.1(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.186.1)
