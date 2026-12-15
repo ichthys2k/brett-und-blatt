@@ -225,4 +225,5 @@ export * from './konsole';
 export { withQuizUi } from './packs/withQuizUi';
 export * from './icons';
 export { PlayerFigure, clipKeyframes, playFigureClip, scheduleFigureEvents, showKeyframes, type PlayerFigureProps } from './figure/PlayerFigure';
+export { SeatCompanion } from './figure/SeatCompanion';
 export { figureSvg, FIGURE_VIEWS, type FigureView, type FigureSvgOptions } from './figure/figureSvg';
