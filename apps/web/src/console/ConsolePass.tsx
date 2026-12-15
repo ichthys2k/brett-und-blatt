@@ -56,7 +56,7 @@ function ProfileHead({ profile, onSaved }: { profile: Profile | null; onSaved: (
             <Avatar value={profile.avatar} animated />
           </span>
           <span className="kns-pass-me-figure" aria-hidden="true">
-            <PlayerFigure spec={withPassPet(figure, profile.avatar)} view="all" size="100%" clip="-" />
+            <PlayerFigure spec={withPassPet(figure, profile.avatar)} view="all" size="100%" clip="stehen" idle />
           </span>
         </button>
       ) : (

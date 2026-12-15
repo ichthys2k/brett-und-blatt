@@ -1575,4 +1575,10 @@ Kleinere Punkte zu vorhandenen Spielen (Go-Fernpartie, SGF-Import, Domino-Spinne
 
 **Figuren-Laden (15.12.2026, #1603, Refs #1587):** Baukasten mit Schrank/Laden, Anprobe und Kaufen (`apps/web/src/console/pass/ConsoleFigure.tsx`, `lib/figureShopStore.ts`); Katalog und Stufen `packages/engine/src/player-figure-shop.ts`; Besitz `shop` im Brezelbach-Gerätebuch (`packages/brezelbach/src/state.ts`, `buyShop`, vereint beim Abgleich); `clampFigure`/`randomFigure` kennen den Besitz. Wertmarken aus Sternen folgen.
 
+**Spielfigur läuft statt zu gleiten (15.12.2026, #1583):** `useFigureWalk`/`walkPlan` in `packages/ui/src/figure/useFigureWalk.ts`, `PlayerFigure` mit `loop`; Rübenacker: Passtier läuft Feld für Feld mit Clip `laufen`, Vorlehnen und Trab, jubelt an der Rübe (`WalkingPet` in `packages/games/turnip-patch/src/ui/index.tsx`). Test `packages/ui/test/figure-walk.test.ts`.
+
+**Spielfigur: Leerlauf (15.12.2026, #1583):** Neue Clips `umschauen`, `gaehnen`, `strecken`, `kratzen`, `schnueffeln`, `wedeln`, Liste `FIGURE_IDLE` (`packages/engine/src/player-figure-clips.ts`); `useFigureIdle` und `PlayerFigure idle` in `packages/ui`; eingesetzt im Rübenacker, bei `SeatCompanion`, im Pass, bei den Pass-Belohnungen und in der Mitgliederliste des Raums.
+
+**Rübenacker: 3D-Begleiter im 3D-Modus (15.12.2026, #1583):** `PieceLook.owner`, `TableView.seatFigures`, `PetPiece` (Klötzchen-Passtier aus `@brett-und-blatt/figur3d`, neue Abhängigkeit von `tisch3d`), Bewegungsstil `walk` mit Blickrichtung in `packages/tisch3d/src/motion.ts`, Test in `packages/tisch3d/test/motion.test.ts`.
+
 **Wertmarken (15.12.2026, #1603):** Code `w1` in `packages/online/src/redeem.ts` (`makeTokenCode`, `tier`), Beutel und Bezahlen im Laden (`apps/web/src/lib/vouchers.ts` `spendToken`, `figureShopStore.ts`), Referenzskript `--wertmarke`; Plan in `docs/spiele/hausauftraege-backzeit.md`.

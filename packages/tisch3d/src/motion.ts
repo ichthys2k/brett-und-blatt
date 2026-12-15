@@ -7,14 +7,22 @@
 import type { PieceLook, Spot, Zone } from '@brett-und-blatt/engine';
 import { BOARD_TOP, spotPosition, type Vec3 } from './layout';
 
-export type PieceMotionStyle = 'hop' | 'glide' | 'place' | 'remove';
+/** `walk`: Spielfigur (Passtier) läuft in gleichmäßigem Tempo am Boden entlang und schaut in Laufrichtung (#1583). */
+export type PieceMotionStyle = 'hop' | 'glide' | 'place' | 'remove' | 'walk';
 
 export interface PieceMotionSample {
   pos: Vec3;
   tiltX: number;
   tiltZ: number;
+  /** Blickrichtung um die Hochachse (nur `walk`), 0 = zur Kamera (+z). */
+  yaw?: number;
   done: boolean;
 }
+
+/** Lauftempo der Spielfigur in Tischeinheiten je Sekunde. */
+export const WALK_SPEED = 0.15;
+
+const pathLength = (points: readonly Vec3[]) => points.slice(1).reduce((sum, p, i) => sum + distXZ(points[i]!, p), 0);
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 const distXZ = (a: Vec3, b: Vec3) => Math.hypot(b[0] - a[0], b[2] - a[2]);
@@ -41,6 +49,8 @@ export function buildPieceWaypoints(
   toPos: Vec3,
   zone: Zone | undefined,
   restY: number,
+  /** Längster Weg Feld für Feld auf einer linearen Punktfolge (Laufen der Spielfigur: alle Felder). */
+  maxSteps = 4,
 ): Vec3[] {
   if (!fromSpot || fromSpot.zone !== toSpot.zone || !zone || zone.kind !== 'points') {
     return [fromPos, toPos];
@@ -82,7 +92,7 @@ export function buildPieceWaypoints(
 
   // Fall 2: Lineare Punktfolge (z. B. Rübenacker-Spirale 1..26): 2..4 Schritte vorwärts.
   const diff = toAt - fromAt;
-  if (diff >= 2 && diff <= 4) {
+  if (diff >= 2 && diff <= maxSteps) {
     let contiguous = true;
     const pts: Vec3[] = [fromPos];
     let prev = zone.points[fromAt]!;
@@ -130,6 +140,7 @@ export function edgePointFor(pos: Vec3, zones: readonly Zone[], color?: PieceLoo
 
 /** Gesamtdauer (ms) einer Figurenbewegung. */
 export function motionDurationMs(waypoints: readonly Vec3[], style: PieceMotionStyle): number {
+  if (style === 'walk') return clamp((pathLength(waypoints) / WALK_SPEED) * 1000, 300, 4000);
   const hops = Math.max(1, waypoints.length - 1);
   if (hops > 1) return Math.min(720, hops * 125);
   const d = distXZ(waypoints[0]!, waypoints[waypoints.length - 1]!);
@@ -148,6 +159,7 @@ export function samplePieceMotion(
   if (waypoints.length < 2) return { pos: last, tiltX: 0, tiltZ: 0, done: true };
   const totalMs = motionDurationMs(waypoints, style);
   if (elapsedMs >= totalMs) return { pos: last, tiltX: 0, tiltZ: 0, done: true };
+  if (style === 'walk') return sampleWalk(waypoints, clamp(elapsedMs / totalMs, 0, 1));
 
   const hops = waypoints.length - 1;
   const rawProgress = clamp(elapsedMs / totalMs, 0, 1);
@@ -184,6 +196,23 @@ export function samplePieceMotion(
     tiltZ: -nx * leanWave,
     done: false,
   };
+}
+
+/** Laufen: Strecke gleichmäßig nach Weglänge, ohne Bogen; Blick entlang des aktuellen Abschnitts. */
+function sampleWalk(points: readonly Vec3[], progress: number): PieceMotionSample {
+  const total = pathLength(points);
+  let rest = progress * total;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]!;
+    const b = points[i]!;
+    const d = distXZ(a, b);
+    if (rest <= d || i === points.length - 1) {
+      const u = d > 1e-6 ? clamp(rest / d, 0, 1) : 1;
+      return { pos: [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u], tiltX: 0, tiltZ: 0, yaw: Math.atan2(b[0] - a[0], b[2] - a[2]), done: false };
+    }
+    rest -= d;
+  }
+  return { pos: points[points.length - 1]!, tiltX: 0, tiltZ: 0, done: false };
 }
 
 export interface BoardPieceSnapshot {

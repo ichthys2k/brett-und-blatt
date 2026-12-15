@@ -314,5 +314,5 @@ export function ConsolePinRoomRow({ code }: { code: string }) {
 function MemberFigure({ member, size }: { member: MemberInfo | undefined; size: number }) {
   const spec = member?.figure ? parsePlayerFigure(member.figure) : null;
   if (!spec || !member) return null;
-  return <PlayerFigure spec={spec} view="square" size={size} clip="-" label={t('figure.of', { name: member.name })} className="kns-member-figure" />;
+  return <PlayerFigure spec={spec} view="square" size={size} clip="stehen" idle label={t('figure.of', { name: member.name })} className="kns-member-figure" />;
 }

@@ -368,6 +368,7 @@
 @media (prefers-reduced-motion: reduce) {
   .rub-hare,
   .rub-disc { transition: none; }
+  .rub-pet-trab { animation: none; }
   .rub-turnip-spin,
   .rub-open-ring { animation: none; }
   .rub-falling { animation-duration: 0.01s; animation-delay: 0s; }
@@ -478,4 +479,24 @@
     align-items: flex-start;
     gap: 0.5rem;
   }
+}
+
+/* Passtier als Stein (#1583): läuft per Web Animations, kein Gleiten über den CSS-Übergang. */
+.rub-hare.rub-hare-walker {
+  transition: none;
+}
+
+.rub-pet-lean {
+  transform-origin: 50% 90%;
+  transition: transform 0.2s ease-out;
+}
+
+/* Kleine Sprünge im Takt der Schritte, damit man das Laufen auch bei kleinen Steinen sieht. */
+.rub-pet-trab {
+  animation: rub-trab 0.25s ease-in-out infinite;
+}
+
+@keyframes rub-trab {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-6px) scale(0.97, 1.03); }
 }

@@ -347,6 +347,8 @@ export interface PieceLook {
   crowned?: boolean;
   /** Optionaler Schlüssel im 3D-Figurenkatalog (z. B. `ludo.kegel`, #1458). Ohne Eintrag oder beim Laden: Grundkörper. */
   model?: string;
+  /** Platz, dem der Stein gehört: Mit „Begleiter am Tisch“ zeigt der 3D-Tisch dort das Passtier des Platzes (#1583). */
+  owner?: number;
 }
 
 /** Bild einer Kartenvorderseite (Text und Farben); die Darstellung malt daraus die Karte. */
