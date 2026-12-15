@@ -27,6 +27,7 @@
   "unentschieden": { "file": "hit_chimes_bar.mp3", "end": 0.76, "gain": 0.95 },
   "dein-zug": { "file": "correct_double.mp3", "end": 1.68, "gain": 0.6 },
   "zeit-knapp": { "file": "timer_warning.mp3", "end": 1.06, "gain": 1.2 },
+  "countdown-tick": { "file": "countdown_tick.mp3", "end": 1.04, "gain": 0.9 },
   "zeit-um": { "file": "time_up.mp3", "end": 1.2, "gain": 0.45 },
   "reaktion": { "file": "click_bubble.mp3", "end": 0.25, "gain": 1.5 },
   "drachen-karte-ziehen": { "file": "ds_flipcard.mp3", "end": 0.28, "gain": 1.2 },

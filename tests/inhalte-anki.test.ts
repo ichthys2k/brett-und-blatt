@@ -296,6 +296,7 @@ describe('Spiele mit Lernstoff (#793)', () => {
     }
     expect(withLearn.sort()).toEqual([
       'bible-quiz',
+      'button-quiz',
       'category-sprint',
       'describe-duel',
       'dominoes',

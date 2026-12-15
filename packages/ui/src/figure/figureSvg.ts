@@ -1,4 +1,4 @@
-import { FIGURE_COLORS, FIGURE_FUR, FIGURE_HAIR_COLORS, FIGURE_PIVOTS, FIGURE_SKIN, type FigureBone, type FigureFace, type FigureFx, type FigureItem, type FigurePart, type FigureSpec } from '@brett-und-blatt/engine';
+import { FIGURE_COLORS, FIGURE_FUR, FIGURE_HAIR_COLORS, FIGURE_PIVOTS, FIGURE_SKIN, passPet, petHas, type FigureBone, type PassPet, type FigureFace, type FigureFx, type FigureItem, type FigurePart, type FigureSpec } from '@brett-und-blatt/engine';
 
 /*
  * Zeichnet eine Spielfigur (#1579) als SVG-Text: Kind (x 0–200) und Tierbegleiter (um x 214) in einem gemeinsamen
@@ -17,6 +17,17 @@ const GOLD = '#c9a227';
 const BELL = '#f2c84b';
 /** Zweitfarbe für Narrenmuster: Gold zur gewählten Farbe, Weinrot, wenn die Farbe selbst gelb oder golden ist. */
 const second = (part: FigurePart<string>) => ([2, 12].includes(part.color) ? '#7a1f2b' : GOLD);
+const WHITE_FUR = '#f4f1e6';
+
+/** Hellt auf (`amount` > 0) oder dunkelt ab (< 0); nur für feste Farben aus den Paletten. */
+function shadeHex(hex: string, amount: number): string {
+  const n = Number.parseInt(hex.slice(1), 16);
+  const f = (v: number) => {
+    const out = amount < 0 ? v * (1 + amount) : v + (255 - v) * amount;
+    return Math.round(Math.min(255, Math.max(0, out))).toString(16).padStart(2, '0');
+  };
+  return `#${f((n >> 16) & 255)}${f((n >> 8) & 255)}${f(n & 255)}`;
+}
 
 export type FigureView = 'all' | 'person' | 'pet' | 'head' | 'body' | 'feet' | 'petHead' | 'square';
 /** Bildausschnitte (viewBox) für Vorschau-Kacheln und Anzeigen; alle außer `all` und `person` sind quadratisch. */
@@ -447,72 +458,345 @@ function head(s: FigureSpec): string {
   return `${face}<circle cx="76" cy="114" r="7" fill="#ff7a7a" opacity=".35"/><circle cx="124" cy="114" r="7" fill="#ff7a7a" opacity=".35"/>`;
 }
 
-// ---------------------------------------------------------------- Tier
+// ---------------------------------------------------------------- Tier (Passtier, #1587)
 
-const PET_COLOR: Readonly<Record<string, string>> = { fuchs: '#e8823a', baer: '#8a5a3b', hase: '#d8cfc4', katze: '#8f969e', drache: '#4f9a5a' };
+/*
+ * Der Begleiter ist das Passtier: Bauanleitung aus der Engine (`player-figure-pets.ts`), gezeichnet von vorn im
+ * Rahmen des Fuchses (Kopf Mitte 214/196, Radius 22; Rumpf um 214/234; Pfoten bei y 249). Alle Grundformen nutzen
+ * dieselben Gelenke, damit jeder Clip jedes Tier bewegt: Arme = Vorderpfoten, Flügel, Flossen oder Scheren.
+ */
+
 /** Kopf des Tiers: Mitte 214/196, Radius 22 – Zubehör des Kindes wird mit diesem Faktor daraufgesetzt. */
 const PET_SCALE = 0.46;
 const PET_TRANSFORM = `translate(${(214 - 100 * PET_SCALE).toFixed(2)} ${(196 - 94 * PET_SCALE).toFixed(2)}) scale(${PET_SCALE})`;
+/** Spiegelt an der Mittelachse des Tiers (x = 214). */
+const mx = (x: number) => 428 - x;
+const both = (make: (side: 1 | -1, x: (v: number) => number) => string) => make(-1, (v) => v) + make(1, mx);
 
-function petEars(kind: string, fur: string): string {
-  switch (kind) {
-    case 'fuchs':
-      return `<path d="M196,190 L194,166 L210,180Z M232,190 L234,166 L218,180Z" fill="${fur}"/><path d="M197,186 L196,172 L205,181Z M231,186 L232,172 L223,181Z" fill="${INK}" opacity=".5"/>`;
-    case 'baer':
-      return `<circle cx="197" cy="180" r="8" fill="${fur}"/><circle cx="231" cy="180" r="8" fill="${fur}"/><circle cx="197" cy="180" r="4" fill="${LIGHT}"/><circle cx="231" cy="180" r="4" fill="${LIGHT}"/>`;
-    case 'drache':
-      return `<path d="M201,182 L194,162 L208,177Z M227,182 L234,162 L220,177Z" fill="#efe3c8"/><path d="M214,174 l-4,-6 l4,2 l4,-2Z" fill="${fur}"/>`;
-    case 'hase':
-      return `<ellipse cx="203" cy="160" rx="6" ry="20" fill="${fur}" transform="rotate(-10 203 176)"/><ellipse cx="225" cy="160" rx="6" ry="20" fill="${fur}" transform="rotate(10 225 176)"/><ellipse cx="203" cy="162" rx="3" ry="14" fill="#ffb3c1" transform="rotate(-10 203 176)"/><ellipse cx="225" cy="162" rx="3" ry="14" fill="#ffb3c1" transform="rotate(10 225 176)"/>`;
+function petEars(pet: PassPet, fur: string): string {
+  const inner = pet.belly;
+  switch (pet.ears) {
+    case 'spitz': {
+      const tip = pet.id === 'fuchs' ? INK : inner;
+      return `<path d="M196,190 L194,166 L210,180Z M232,190 L234,166 L218,180Z" fill="${fur}"/><path d="M197,186 L196,172 L205,181Z M231,186 L232,172 L223,181Z" fill="${tip}" opacity="${pet.id === 'fuchs' ? 0.5 : 0.9}"/>`;
+    }
+    case 'rund': {
+      const outer = pet.mark === 'panda' ? pet.accent : fur;
+      const big = pet.id === 'maus' || pet.id === 'koala' ? 11 : 8;
+      return both((_, x) => `<circle cx="${x(197 - (big - 8))}" cy="${180 - (big - 8) / 2}" r="${big}" fill="${outer}"/><circle cx="${x(197 - (big - 8))}" cy="${180 - (big - 8) / 2}" r="${big / 2}" fill="${pet.id === 'maus' || pet.id === 'ratte' ? pet.accent : pet.id === 'koala' ? '#fff' : LIGHT}"/>`);
+    }
+    case 'lang':
+      return both((side, x) => `<ellipse cx="${x(203)}" cy="160" rx="6" ry="20" fill="${fur}" transform="rotate(${side * 10} ${x(203)} 176)"/>` + (pet.id === 'hase' ? `<ellipse cx="${x(203)}" cy="162" rx="3" ry="14" fill="${pet.accent}" transform="rotate(${side * 10} ${x(203)} 176)"/>` : ''));
+    case 'klein':
+      return both((side, x) => `<ellipse cx="${x(191)}" cy="186" rx="8" ry="4" fill="${fur}" transform="rotate(${side * -25} ${x(191)} 186)"/><ellipse cx="${x(191)}" cy="186" rx="4" ry="2" fill="${inner}" opacity=".8" transform="rotate(${side * -25} ${x(191)} 186)"/>`);
+    case 'haengend': {
+      const c = pet.id === 'pudel' ? '#fff' : shadeHex(fur, -0.22);
+      return both((side, x) => `<ellipse cx="${x(192)}" cy="200" rx="7" ry="14" fill="${c}" transform="rotate(${side * 12} ${x(192)} 188)"/>`);
+    }
+    case 'segel':
+      return both((_, x) => `<ellipse cx="${x(184)}" cy="198" rx="15" ry="19" fill="${fur}"/><ellipse cx="${x(184)}" cy="198" rx="9" ry="13" fill="${pet.belly}" opacity=".7"/>`);
     default:
-      return `<path d="M197,188 L196,170 L209,180Z M231,188 L232,170 L219,180Z" fill="${fur}"/>`;
+      return '';
   }
 }
 
-function petTail(kind: string, fur: string): string {
-  switch (kind) {
-    case 'fuchs':
-      return `<path d="M232,244 C262,240 262,206 248,200 C252,222 240,234 228,236Z" fill="${fur}"/><path d="M248,200 C254,206 256,214 254,218 C250,212 248,206 248,200Z" fill="#fff"/>`;
-    case 'baer':
-      return `<circle cx="234" cy="244" r="5" fill="${fur}"/>`;
-    case 'hase':
-      return `<circle cx="235" cy="244" r="7" fill="#fff"/>`;
-    case 'drache':
-      return `<path d="M230,246 C256,248 262,226 254,214 C252,226 244,236 228,236Z" fill="${fur}"/><path d="M254,214 L264,206 L250,204 L248,192 L244,208Z" fill="#c0603a"/>`;
-    default:
-      return `<path d="M232,246 C254,246 250,220 244,214" stroke="${fur}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+/** Hörner, Mähne, Kämme und Fühler: hinter dem Kopf gezeichnet. */
+function petCrownBack(pet: PassPet, fur: string): string {
+  let out = '';
+  if (petHas(pet, 'maehne')) {
+    let tufts = '';
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      tufts += `<circle cx="${(214 + Math.cos(a) * 26).toFixed(1)}" cy="${(198 + Math.sin(a) * 26).toFixed(1)}" r="9" fill="${pet.accent}"/>`;
+    }
+    out += `<circle cx="214" cy="198" r="28" fill="${pet.accent}"/>${tufts}`;
   }
+  if (petHas(pet, 'hoerner')) out += both((side, x) => `<path d="M${x(202)},180 Q${x(194)},166 ${x(190)},160 Q${x(200)},166 ${x(208)},178Z" fill="${pet.id === 'drache' ? '#efe3c8' : pet.accent}"/>`);
+  if (petHas(pet, 'kringelhoerner')) out += both((_, x) => `<circle cx="${x(190)}" cy="188" r="10" fill="${pet.accent}"/><circle cx="${x(190)}" cy="188" r="5" fill="none" stroke="${shadeHex(pet.accent, -0.3)}" stroke-width="2"/>`);
+  if (petHas(pet, 'geweih')) out += both((_, x) => `<path d="M${x(204)},178 L${x(198)},160 L${x(188)},152 M${x(198)},160 L${x(200)},148 M${x(201)},168 L${x(190)},164" stroke="${pet.accent}" stroke-width="4" stroke-linecap="round" fill="none"/>`);
+  if (petHas(pet, 'knubbel')) out += both((_, x) => `<path d="M${x(207)},178 L${x(205)},166" stroke="${pet.accent}" stroke-width="3.5" stroke-linecap="round"/><circle cx="${x(205)}" cy="165" r="3" fill="${shadeHex(pet.accent, -0.2)}"/>`);
+  if (petHas(pet, 'kamm') && pet.plan === 'vierbeiner') out += `<path d="M206,176 Q214,164 222,176 Q218,170 214,178 Q210,170 206,176Z" fill="${pet.accent}"/><path d="M200,182 Q196,196 192,206" stroke="${pet.accent}" stroke-width="5" stroke-linecap="round" fill="none"/>`;
+  if (petHas(pet, 'kamm') && pet.plan === 'vogel') out += both((_, x) => `<path d="M${x(212)},176 L${x(206)},158" stroke="${INK}" stroke-width="1.5"/><circle cx="${x(206)}" cy="157" r="3" fill="${pet.accent}"/>`);
+  if (petHas(pet, 'hahnenkamm')) out += `<path d="M204,180 Q202,164 210,170 Q212,158 218,168 Q224,160 224,176Z" fill="#d64a3a"/>`;
+  if (petHas(pet, 'fuehler')) out += both((side, x) => `<path d="M${x(207)},178 Q${x(200)},164 ${x(194)},158" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="${x(194)}" cy="158" r="3" fill="${pet.accent === INK ? INK : pet.accent}"/>`);
+  if (petHas(pet, 'stielaugen')) out += both((_, x) => `<path d="M${x(206)},196 L${x(204)},172" stroke="${fur}" stroke-width="3"/><circle cx="${x(204)}" cy="170" r="5.5" fill="#fff"/><circle cx="${x(204)}" cy="171" r="2.8" fill="${INK}"/>`);
+  if (petHas(pet, 'fontaene')) out += `<path d="M214,174 Q214,164 214,158 M214,160 Q205,155 200,162 M214,160 Q223,155 228,162" stroke="#8ac4f0" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  if (petHas(pet, 'finne') && pet.plan === 'schwimmer') out += `<path d="M204,180 Q214,154 226,170 L222,182Z" fill="${pet.id === 'tropenfisch' ? pet.accent : shadeHex(fur, -0.15)}"/>`;
+  if (petHas(pet, 'stacheln')) out += Array.from({ length: 10 }, (_, i) => {
+    const a = (i / 10) * Math.PI * 2;
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    return `<path d="M${(214 + c * 20).toFixed(1)},${(198 + s * 20).toFixed(1)} L${(214 + c * 29).toFixed(1)},${(198 + s * 29).toFixed(1)}" stroke="${pet.accent}" stroke-width="3" stroke-linecap="round"/>`;
+  }).join('');
+  return out;
 }
 
-function petPattern(pattern: string): string {
-  if (pattern === 'punkte') return `<g fill="${INK}" opacity=".25"><circle cx="203" cy="226" r="3"/><circle cx="226" cy="224" r="2.5"/><circle cx="220" cy="244" r="3"/><circle cx="206" cy="186" r="2"/><circle cx="224" cy="188" r="2.5"/></g>`;
-  if (pattern === 'streifen') return `<path d="M196,226 q6,4 0,10 M232,226 q-6,4 0,10 M214,175 v8 M206,176 l2,7 M222,176 l-2,7" stroke="${INK}" stroke-width="3" opacity=".3" fill="none" stroke-linecap="round"/>`;
+/** Schnauze, Nase und Mund; dazu Horn, Zähne, Kehllappen und Bart vor dem Kopf. */
+function petSnout(pet: PassPet, fur: string): string {
+  const reptile = ['drache', 'krokodil', 'elefant', 'nashorn', 'nilpferd', 'schildkroete', 'delfin', 'hai', 'wal'].includes(pet.id);
+  const muzzle = reptile ? shadeHex(fur, 0.15) : pet.id === 'schaf' ? shadeHex(fur, 0.12) : pet.belly;
+  const nose = (y: number, rx = 2.6) => `<ellipse cx="214" cy="${y}" rx="${rx}" ry="${rx * 0.77}" fill="${INK}"/>`;
+  const smile = (y: number) => `<path d="M211,${y} Q214,${y + 3} 217,${y}" stroke="${INK}" stroke-width="1.2" fill="none"/>`;
+  let out = '';
+  switch (pet.snout) {
+    case 'spitz':
+      out = `<ellipse cx="214" cy="206" rx="10" ry="7" fill="${muzzle}"/>${nose(203)}${smile(207)}`;
+      break;
+    case 'kurz':
+      out = `<ellipse cx="214" cy="207" rx="8" ry="5.5" fill="${muzzle}"/>${nose(204, 2.2)}${smile(208)}`;
+      break;
+    case 'breit':
+      out = `<ellipse cx="214" cy="207" rx="12.5" ry="8.5" fill="${muzzle}"/>${nose(203, 3.4)}${smile(208.5)}`;
+      break;
+    case 'lang':
+      out = `<ellipse cx="214" cy="209" rx="11" ry="9.5" fill="${muzzle}"/><circle cx="210" cy="208" r="1.5" fill="${INK}"/><circle cx="218" cy="208" r="1.5" fill="${INK}"/>${smile(212)}`;
+      break;
+    case 'scheibe':
+      out = `<ellipse cx="214" cy="206" rx="8.5" ry="6.5" fill="${muzzle}" stroke="${pet.accent}" stroke-width="1.5"/><ellipse cx="211" cy="206" rx="1.5" ry="2.2" fill="${pet.accent}"/><ellipse cx="217" cy="206" rx="1.5" ry="2.2" fill="${pet.accent}"/>`;
+      break;
+    case 'schnabel':
+      out = ['ente', 'schwan'].includes(pet.id)
+        ? `<path d="M204,204 Q214,198 224,204 Q224,212 214,212 Q204,212 204,204Z" fill="${pet.accent}"/><path d="M206,207 Q214,209 222,207" stroke="${shadeHex(pet.accent, -0.3)}" stroke-width="1" fill="none"/>`
+        : pet.id === 'flamingo'
+          ? `<path d="M207,202 L221,202 Q222,212 214,218 Q209,210 207,202Z" fill="#fbecd8"/><path d="M211,212 Q214,218 214,218 Q216,214 218,210Z" fill="${INK}"/>`
+          : `<path d="M207,202 L221,202 L214,${pet.id === 'papagei' ? 216 : 212}Z" fill="${pet.id === 'papagei' ? '#4a4440' : pet.accent}"/>`;
+      break;
+    case 'ruessel':
+      out = `<path d="M214,202 C214,222 210,232 202,236" stroke="${fur}" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M214,204 C214,222 210,232 202,236" stroke="${SHADE}" stroke-width="2" fill="none"/>` + both((_, x) => `<path d="M${x(206)},210 Q${x(202)},218 ${x(206)},222" stroke="${pet.accent}" stroke-width="3" stroke-linecap="round" fill="none"/>`);
+      break;
+    default:
+      out = smile(206);
+  }
+  if (petHas(pet, 'zaehne')) out += `<path d="M206,212 l2,3 l2,-3 l2,3 l2,-3 l2,3 l2,-3 l2,3 l2,-3" stroke="#fff" stroke-width="1.6" fill="none" stroke-linejoin="round"/>`;
+  if (petHas(pet, 'nasenhorn')) out += `<path d="M210,200 Q214,180 218,200Z" fill="${pet.accent}"/>`;
+  if (petHas(pet, 'horn')) out += `<path d="M209,178 L214,148 L219,178Z" fill="#f2c84b"/><path d="M210,172 L218,168 M211,164 L217,160 M212,156 L216,154" stroke="#c9a227" stroke-width="1.4"/>`;
+  if (petHas(pet, 'kehllappen')) out += `<path d="M216,210 Q220,222 214,224 Q212,216 214,210Z" fill="#d64a3a"/>`;
+  if (petHas(pet, 'bart')) out += `<path d="M210,214 L214,228 L218,214Z" fill="${shadeHex(fur, -0.25)}"/>`;
+  return out;
+}
+
+/** Augen; Glupschaugen (Frosch, Krokodil) sitzen oben auf dem Kopf. */
+function petEyes(pet: PassPet, fur: string): string {
+  if (petHas(pet, 'stielaugen')) return '';
+  if (petHas(pet, 'glupsch'))
+    return both((_, x) => `<circle cx="${x(203)}" cy="180" r="8" fill="${fur}"/><circle cx="${x(203)}" cy="180" r="5.5" fill="#fff"/><circle cx="${x(203.6)}" cy="181" r="3" fill="${INK}"/><circle cx="${x(204.4)}" cy="179.6" r="1" fill="#fff"/>`);
+  return `<circle cx="205.7" cy="198.8" r="2.8" fill="${INK}"/><circle cx="222.3" cy="198.8" r="2.8" fill="${INK}"/><circle cx="206.5" cy="197.8" r=".9" fill="#fff"/><circle cx="223.1" cy="197.8" r=".9" fill="#fff"/>`;
+}
+
+function petFaceMarks(pet: PassPet): string {
+  if (pet.mark === 'panda') return both((side, x) => `<ellipse cx="${x(205)}" cy="199" rx="6" ry="7.5" fill="${pet.accent}" transform="rotate(${side * 20} ${x(205)} 199)"/>`);
+  if (pet.mark === 'maske') return `<path d="M193,196 Q214,188 235,196 Q236,204 228,204 Q214,198 200,204 Q192,204 193,196Z" fill="${pet.accent}" opacity=".85"/>`;
+  if (pet.mark === 'ruecken') return `<path d="M210,176 Q214,174 218,176 L216,190 L212,190Z" fill="${pet.accent}"/>`;
   return '';
 }
 
-function pet(s: FigureSpec, bone: (who: 'person' | 'pet', name: FigureBone, inner: string) => string): string {
+/** Gewähltes Muster bzw. Zeichnung der Art: auf dem Rumpf … */
+function petPatternBody(pattern: string, color: string): string {
+  if (pattern === 'punkte') return `<g fill="${color}" opacity=".35"><circle cx="203" cy="226" r="3"/><circle cx="226" cy="224" r="2.5"/><circle cx="220" cy="244" r="3"/></g>`;
+  if (pattern === 'streifen') return `<path d="M196,226 q6,4 0,10 M232,226 q-6,4 0,10" stroke="${color}" stroke-width="3" opacity=".4" fill="none" stroke-linecap="round"/>`;
+  return '';
+}
+
+/** … und auf dem Kopf. */
+function petPatternHead(pattern: string, color: string): string {
+  if (pattern === 'punkte') return `<g fill="${color}" opacity=".35"><circle cx="206" cy="186" r="2"/><circle cx="224" cy="188" r="2.5"/></g>`;
+  if (pattern === 'streifen') return `<path d="M214,175 v8 M206,176 l2,7 M222,176 l-2,7" stroke="${color}" stroke-width="3" opacity=".4" fill="none" stroke-linecap="round"/>`;
+  return '';
+}
+
+function petTail(pet: PassPet, fur: string): string {
+  switch (pet.tail) {
+    case 'busch': {
+      const tip = pet.id === 'stinktier' ? '#fff' : pet.id === 'eichhoernchen' ? shadeHex(fur, 0.2) : pet.id === 'waschbaer' ? INK : '#fff';
+      const rings = pet.id === 'waschbaer' ? `<path d="M238,236 l8,-4 M244,224 l8,-1 M246,212 l7,2" stroke="${INK}" stroke-width="3"/>` : '';
+      const big = pet.id === 'eichhoernchen' ? `<path d="M232,244 C272,244 274,180 246,170 C258,200 244,228 228,234Z" fill="${fur}"/>` : `<path d="M232,244 C262,240 262,206 248,200 C252,222 240,234 228,236Z" fill="${fur}"/>`;
+      return `${big}${rings}<path d="M248,200 C254,206 256,214 254,218 C250,212 248,206 248,200Z" fill="${tip}"/>`;
+    }
+    case 'stummel':
+      return `<circle cx="234" cy="244" r="5" fill="${pet.id === 'hirsch' ? '#fff' : fur}"/>`;
+    case 'bommel':
+      return `<circle cx="235" cy="244" r="7" fill="${pet.id === 'pudel' ? fur : '#fff'}"/>`;
+    case 'ringel':
+      return `<path d="M234,242 q8,-2 8,-8 q0,-6 -5,-5 q-4,1 -2,5" stroke="${fur}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+    case 'quaste':
+      return `<path d="M234,240 C246,242 248,250 248,256" stroke="${fur}" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="248" cy="256" rx="4" ry="6" fill="${pet.accent === WHITE_FUR ? shadeHex(fur, -0.3) : pet.accent}"/>`;
+    case 'dick':
+      return `<path d="M230,246 C256,248 262,226 254,214 C252,226 244,236 228,236Z" fill="${fur}"/>` + (pet.id === 'drache' ? `<path d="M254,214 L264,206 L250,204 L248,192 L244,208Z" fill="${pet.accent}"/>` : '');
+    case 'feder':
+      return `<path d="M230,238 L256,218 L252,232 L262,228 L248,246Z" fill="${pet.id === 'hahn' ? pet.accent : shadeHex(fur, -0.1)}"/>` + (pet.id === 'papagei' ? `<path d="M232,242 L262,250 L258,242Z" fill="#f2c84b"/>` : '');
+    case 'flosse':
+      return `<path d="M232,232 L256,214 Q250,232 256,250Z" fill="${pet.id === 'tropenfisch' ? pet.accent : shadeHex(fur, -0.1)}"/>`;
+    case 'stachel':
+      return `<path d="M228,246 L240,252 L228,250Z" fill="${INK}"/>`;
+    case 'rad':
+      return ''; // Fächer: hinter dem ganzen Vogel (petFan)
+    case 'keine':
+      return '';
+    default: {
+      const color = pet.id === 'maus' || pet.id === 'ratte' ? pet.accent : fur;
+      return `<path d="M232,246 C254,246 250,220 244,214" stroke="${color}" stroke-width="${pet.id === 'maus' ? 3 : 5}" fill="none" stroke-linecap="round"/>`;
+    }
+  }
+}
+
+/** Pfauenrad und Truthahnfächer hinter dem Vogel. */
+function petFan(pet: PassPet): string {
+  if (pet.tail !== 'rad') return '';
+  let out = '';
+  for (let i = 0; i < 9; i++) {
+    const a = Math.PI * (1.08 + (i / 8) * 0.84);
+    const x = 214 + Math.cos(a) * 40;
+    const y = 232 + Math.sin(a) * 40;
+    out += `<path d="M214,232 L${(214 + Math.cos(a - 0.12) * 40).toFixed(1)},${(232 + Math.sin(a - 0.12) * 40).toFixed(1)} Q${x.toFixed(1)},${(y - 6).toFixed(1)} ${(214 + Math.cos(a + 0.12) * 40).toFixed(1)},${(232 + Math.sin(a + 0.12) * 40).toFixed(1)}Z" fill="${pet.accent}"/>`;
+    out += pet.id === 'pfau' ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="#f2c84b"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2" fill="#2f6fb0"/>` : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.5" fill="#f2c84b" opacity=".8"/>`;
+  }
+  return out;
+}
+
+type PetBoneFn = (who: 'person' | 'pet', name: FigureBone, inner: string) => string;
+
+/** Rumpf, Pfoten bzw. Flügel, Flossen, Scheren je Grundform; Kopf und Schwanz kommen aus `pet`. */
+function petBody(pet: PassPet, fur: string, belly: string, bone: PetBoneFn): { back: string; body: string; front: string } {
+  const octo = petHas(pet, 'tentakel');
+  const crab = petHas(pet, 'scheren');
+  switch (pet.plan) {
+    case 'vogel': {
+      const legColor = pet.id === 'flamingo' ? '#f29ab0' : pet.id === 'taube' ? '#d9788a' : '#f29c38';
+      const wing = pet.id === 'papagei' ? pet.accent : shadeHex(fur, -0.1);
+      return {
+        back: petFan(pet),
+        body: `<ellipse cx="214" cy="232" rx="20" ry="19" fill="${fur}"/><ellipse cx="214" cy="237" rx="12" ry="12" fill="${belly}"/>`,
+        front:
+          bone('pet', 'legL', `<path d="M208,246 v5 M203,251 h10" stroke="${legColor}" stroke-width="2.5" stroke-linecap="round"/>`) +
+          bone('pet', 'legR', `<path d="M220,246 v5 M215,251 h10" stroke="${legColor}" stroke-width="2.5" stroke-linecap="round"/>`) +
+          bone('pet', 'armL', `<ellipse cx="197" cy="236" rx="7" ry="13" fill="${wing}" transform="rotate(14 197 236)"/><path d="M193,240 q4,4 8,2" stroke="${SHADE}" stroke-width="2" fill="none"/>`) +
+          bone('pet', 'armR', `<ellipse cx="231" cy="236" rx="7" ry="13" fill="${wing}" transform="rotate(-14 231 236)"/><path d="M235,240 q-4,4 -8,2" stroke="${SHADE}" stroke-width="2" fill="none"/>`),
+      };
+    }
+    case 'schwimmer': {
+      const fin = shadeHex(fur, -0.12);
+      return {
+        back: '',
+        body: `<ellipse cx="214" cy="228" rx="23" ry="18" fill="${fur}"/><ellipse cx="214" cy="236" rx="14" ry="9" fill="${belly}"/>` + (pet.mark === 'streifen' ? `<path d="M200,214 q-4,14 0,28 M228,214 q4,14 0,28" stroke="${pet.accent}" stroke-width="5" fill="none" opacity=".9"/>` : ''),
+        front:
+          bone('pet', 'armL', `<path d="M194,230 L180,240 L194,242Z" fill="${fin}"/>`) +
+          bone('pet', 'armR', `<path d="M234,230 L248,240 L234,242Z" fill="${fin}"/>`) +
+          (petHas(pet, 'fuehler') ? both((_, x) => `<path d="M${x(208)},180 Q${x(196)},150 ${x(176)},146" stroke="${pet.accent}" stroke-width="1.6" fill="none"/>`) : ''),
+      };
+    }
+    case 'kriecher':
+      return {
+        back: bone('pet', 'tail', `<circle cx="262" cy="246" r="8" fill="${fur}"/><circle cx="248" cy="244" r="9.5" fill="${fur}"/><circle cx="232" cy="241" r="11" fill="${fur}"/><circle cx="248" cy="240" r="2" fill="${pet.accent}"/><circle cx="262" cy="242" r="2" fill="${pet.accent}"/>`),
+        body: `<circle cx="214" cy="234" r="15" fill="${fur}"/><circle cx="214" cy="238" r="8" fill="${belly}"/>`,
+        front: bone('pet', 'armL', `<circle cx="206" cy="250" r="3" fill="${pet.accent}"/>`) + bone('pet', 'armR', `<circle cx="222" cy="250" r="3" fill="${pet.accent}"/>`),
+      };
+    case 'krabbler': {
+      if (octo) {
+        const arm = (x: number, bend: number) => `<path d="M${x},214 C${x + bend},230 ${x - bend},240 ${x + bend * 1.4},250" stroke="${fur}" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+        return {
+          back: '',
+          body: '',
+          front:
+            bone('pet', 'legL', arm(204, -4) + arm(196, -6)) +
+            bone('pet', 'legR', arm(224, 4) + arm(232, 6)) +
+            bone('pet', 'armL', arm(210, -3) + `<path d="M196,214 C186,222 180,232 176,226" stroke="${fur}" stroke-width="6" fill="none" stroke-linecap="round"/>`) +
+            bone('pet', 'armR', arm(218, 3) + `<path d="M232,214 C242,222 248,232 252,226" stroke="${fur}" stroke-width="6" fill="none" stroke-linecap="round"/>`),
+        };
+      }
+      if (crab) {
+        const legs = (x: (v: number) => number) => `<path d="M${x(196)},234 L${x(184)},244 M${x(198)},238 L${x(188)},250 M${x(202)},240 L${x(196)},252" stroke="${fur}" stroke-width="3" stroke-linecap="round"/>`;
+        return {
+          back: '',
+          body: `<ellipse cx="214" cy="232" rx="28" ry="15" fill="${fur}"/><ellipse cx="214" cy="238" rx="16" ry="7" fill="${belly}"/>`,
+          front:
+            bone('pet', 'legL', legs((v) => v)) +
+            bone('pet', 'legR', legs(mx)) +
+            bone('pet', 'armL', `<path d="M190,228 L182,216" stroke="${fur}" stroke-width="4"/><path d="M182,218 C170,214 170,200 180,198 L182,206 L188,200 C192,206 190,216 182,218Z" fill="${fur}"/>`) +
+            bone('pet', 'armR', `<path d="M238,228 L246,216" stroke="${fur}" stroke-width="4"/><path d="M246,218 C258,214 258,200 248,198 L246,206 L240,200 C236,206 238,216 246,218Z" fill="${fur}"/>`),
+        };
+      }
+      // Biene und Schmetterling
+      const wings = petHas(pet, 'falterfluegel')
+        ? both((side, x) => `<path d="M${x(210)},224 C${x(176)},196 ${x(170)},218 ${x(184)},230 C${x(170)},242 ${x(190)},254 ${x(210)},236Z" fill="${pet.accent}"/><circle cx="${x(186)}" cy="216" r="4" fill="#f2c84b"/><circle cx="${x(190)}" cy="240" r="3" fill="#f4f1e6"/>`)
+        : both((side, x) => `<ellipse cx="${x(198)}" cy="214" rx="9" ry="13" fill="#e8f4fb" opacity=".85" stroke="${SHADE}" transform="rotate(${side * -30} ${x(198)} 214)"/>`);
+      const stripes = pet.id === 'biene' ? `<path d="M200,230 h28 M199,238 h30 M203,246 h22" stroke="${INK}" stroke-width="4"/>` : '';
+      return {
+        back: wings,
+        body: `<ellipse cx="214" cy="236" rx="15" ry="16" fill="${fur}"/>${stripes}`,
+        front: bone('pet', 'legL', `<path d="M206,248 l-3,5 M210,250 l-1,4" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>`) + bone('pet', 'legR', `<path d="M222,248 l3,5 M218,250 l1,4" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>`),
+      };
+    }
+    default: {
+      const paws = pet.mark === 'panda' ? pet.accent : fur;
+      const hoof = ['kuh', 'ochse', 'bueffel', 'pferd', 'einhorn', 'zebra', 'ziege', 'hirsch', 'schaf', 'widder', 'lama', 'kamel', 'trampeltier', 'giraffe', 'schwein'].includes(pet.id);
+      const toe = (cx: number) => (hoof ? `<rect x="${cx - 5}" y="249" width="10" height="4" rx="1.5" fill="${shadeHex(pet.id === 'schaf' || pet.id === 'widder' ? '#8a7a6a' : fur, -0.45)}"/>` : '');
+      let back = '';
+      if (petHas(pet, 'hoecker')) back += `<ellipse cx="232" cy="214" rx="10" ry="9" fill="${fur}"/>`;
+      if (petHas(pet, 'hoecker2')) back += `<ellipse cx="196" cy="214" rx="9" ry="8" fill="${fur}"/><ellipse cx="232" cy="214" rx="9" ry="8" fill="${fur}"/>`;
+      if (petHas(pet, 'fluegel')) back += `<path d="M200,226 L182,204 L188,216 L178,220 L196,234Z M228,226 L246,204 L240,216 L250,220 L232,234Z" fill="${fur}"/><path d="M200,226 L182,204 L188,216 L178,220 L196,234Z M228,226 L246,204 L240,216 L250,220 L232,234Z" fill="${SHADE}"/>`;
+      if (petHas(pet, 'zacken')) back += `<path d="M236,222 l6,-4 l-2,7 l6,-2 l-4,6 l6,0 l-6,5Z" fill="${pet.id === 'drache' ? pet.accent : shadeHex(fur, -0.2)}"/>`;
+      let body = `<ellipse cx="214" cy="234" rx="22" ry="18" fill="${fur}"/><ellipse cx="214" cy="238" rx="12" ry="11" fill="${belly}"/>`;
+      if (petHas(pet, 'wolle')) body = Array.from({ length: 9 }, (_, i) => {
+        const a = (i / 9) * Math.PI * 2;
+        return `<circle cx="${(214 + Math.cos(a) * 17).toFixed(1)}" cy="${(234 + Math.sin(a) * 13).toFixed(1)}" r="9" fill="${fur}"/>`;
+      }).join('') + `<ellipse cx="214" cy="234" rx="20" ry="16" fill="${fur}"/><g fill="none" stroke="${SHADE}" stroke-width="1.5"><path d="M202,228 q4,-4 8,0 M216,240 q4,-4 8,0 M204,244 q3,-3 6,0"/></g>`;
+      if (petHas(pet, 'panzer')) body += `<path d="M192,236 Q192,212 214,212 Q236,212 236,236 Q214,244 192,236Z" fill="${pet.accent}"/><path d="M202,216 l6,8 l12,0 l6,-8 M208,224 l-6,10 M220,224 l6,10 M208,224 v12 M220,224 v12" stroke="${shadeHex(pet.accent, 0.3)}" stroke-width="1.5" fill="none"/>`;
+      if (petHas(pet, 'beutel')) body += `<path d="M204,240 Q214,252 224,240" stroke="${shadeHex(belly, -0.25)}" stroke-width="2" fill="none"/>`;
+      if (pet.mark === 'sattel') body += `<path d="M193,226 Q214,232 235,226 L235,234 Q214,240 193,234Z" fill="${pet.accent}"/><circle cx="214" cy="233" r="2.5" fill="${GOLD}"/>`;
+      return {
+        back,
+        body,
+        front:
+          bone('pet', 'legL', `<ellipse cx="204" cy="249" rx="7" ry="4" fill="${paws}"/>${toe(204)}`) +
+          bone('pet', 'legR', `<ellipse cx="224" cy="249" rx="7" ry="4" fill="${paws}"/>${toe(224)}`),
+      };
+    }
+  }
+}
+
+function pet(s: FigureSpec, bone: PetBoneFn): string {
   if (s.pet.kind === 'keins') return '';
-  const fur = s.pet.fur >= 0 ? FIGURE_FUR[s.pet.fur] ?? PET_COLOR.fuchs! : PET_COLOR[s.pet.kind] ?? PET_COLOR.fuchs!;
-  const belly = s.pet.pattern === 'bauch' ? '#fff' : LIGHT;
-  const headInner =
-    petEars(s.pet.kind, fur) +
-    `<circle cx="214" cy="196" r="22" fill="${fur}"/><ellipse cx="214" cy="206" rx="10" ry="7" fill="${belly}"/>` +
-    `<circle cx="205.7" cy="198.8" r="2.8" fill="${INK}"/><circle cx="222.3" cy="198.8" r="2.8" fill="${INK}"/><circle cx="206.5" cy="197.8" r=".9" fill="#fff"/><circle cx="223.1" cy="197.8" r=".9" fill="#fff"/>` +
-    `<ellipse cx="214" cy="203" rx="2.6" ry="2" fill="${INK}"/><path d="M211,207 Q214,210 217,207" stroke="${INK}" stroke-width="1.2" fill="none"/>` +
-    `<g transform="${PET_TRANSFORM}">${glasses(s.pet.glasses)}${hat(s.pet.hat)}</g>`;
+  const kind = passPet(s.pet.kind);
+  const fur = s.pet.fur >= 0 ? FIGURE_FUR[s.pet.fur] ?? kind.fur : kind.fur;
+  const headColor = kind.head && s.pet.fur < 0 ? kind.head : fur;
+  const belly = s.pet.pattern === 'bauch' ? '#fff' : kind.belly;
+  const octo = petHas(kind, 'tentakel');
+  const crab = petHas(kind, 'scheren');
+  const patternColor = s.pet.pattern === 'punkte' || s.pet.pattern === 'streifen' ? INK : kind.accent;
+  const pattern = s.pet.pattern === 'punkte' || s.pet.pattern === 'streifen' ? s.pet.pattern : kind.mark === 'punkte' || kind.mark === 'streifen' ? kind.mark : '';
+  const neckLift = petHas(kind, 'hals') ? 12 : 0;
+  // Kopf: Krake als große Knolle, Krabbe flach im Panzer, sonst rund.
+  const skull = octo
+    ? `<ellipse cx="214" cy="194" rx="24" ry="25" fill="${headColor}"/>`
+    : crab
+      ? `<ellipse cx="214" cy="212" rx="20" ry="13" fill="${headColor}"/>`
+      : `<circle cx="214" cy="196" r="22" fill="${headColor}"/>`;
+  const face = crab
+    ? `<path d="M209,218 Q214,221 219,218" stroke="${INK}" stroke-width="1.4" fill="none"/>`
+    : `${petFaceMarks(kind)}${petSnout(kind, headColor)}${petEyes(kind, headColor)}`;
+  const accessories = `<g transform="${PET_TRANSFORM}">${glasses(s.pet.glasses)}${hat(s.pet.hat)}</g>`;
+  const headInner = petCrownBack(kind, headColor) + petEars(kind, headColor) + skull + (kind.plan !== 'schwimmer' && kind.plan !== 'vogel' ? petPatternHead(pattern, patternColor) : '') + face + accessories;
+  const head = neckLift ? `<g transform="translate(0 -${neckLift})">${headInner}</g>` : headInner;
+  const parts = petBody(kind, fur, belly, bone);
+  const shadow = `<ellipse cx="214" cy="252" rx="${kind.plan === 'schwimmer' ? 18 : 28}" ry="${kind.plan === 'schwimmer' ? 3.5 : 5}" fill="rgba(0,0,0,.18)"/>`;
+  const neckPost = neckLift ? `<rect x="207" y="${206 - neckLift}" width="14" height="${neckLift + 14}" rx="6" fill="${kind.head ?? fur}"/>` + (pattern === 'punkte' ? `<circle cx="211" cy="${210 - neckLift / 2}" r="2.4" fill="${patternColor}" opacity=".5"/><circle cx="217" cy="${214 - neckLift / 3}" r="2" fill="${patternColor}" opacity=".5"/>` : '') : '';
+  const frontPaws =
+    kind.plan === 'vierbeiner'
+      ? bone('pet', 'armL', `<ellipse cx="203" cy="236" rx="5" ry="8" fill="${kind.mark === 'panda' ? kind.accent : fur}"/>`) + bone('pet', 'armR', `<ellipse cx="225" cy="236" rx="5" ry="8" fill="${kind.mark === 'panda' ? kind.accent : fur}"/>`)
+      : '';
   const body =
-    `<ellipse cx="214" cy="252" rx="28" ry="5" fill="rgba(0,0,0,.18)"/>` +
-    bone('pet', 'tail', petTail(s.pet.kind, fur)) +
-    (s.pet.kind === 'drache' ? `<path d="M200,226 L182,204 L188,216 L178,220 L196,234Z M228,226 L246,204 L240,216 L250,220 L232,234Z" fill="${fur}"/><path d="M200,226 L182,204 L188,216 L178,220 L196,234Z M228,226 L246,204 L240,216 L250,220 L232,234Z" fill="${SHADE}"/>` : '') +
-    `<ellipse cx="214" cy="234" rx="22" ry="18" fill="${fur}"/><ellipse cx="214" cy="238" rx="12" ry="11" fill="${belly}"/>` +
-    petPattern(s.pet.pattern) +
-    bone('pet', 'legL', `<ellipse cx="204" cy="249" rx="7" ry="4" fill="${fur}"/>`) +
-    bone('pet', 'legR', `<ellipse cx="224" cy="249" rx="7" ry="4" fill="${fur}"/>`) +
+    parts.back +
+    bone('pet', 'tail', petTail(kind, fur)) +
+    parts.body +
+    (kind.plan === 'vierbeiner' || kind.plan === 'kriecher' ? petPatternBody(pattern, patternColor) : '') +
+    neckPost +
+    (kind.plan === 'krabbler' && !crab ? '' : parts.front) +
     `<g transform="${PET_TRANSFORM}">${neck(s.pet.neck)}</g>` +
-    bone('pet', 'head', headInner) +
-    bone('pet', 'armL', `<ellipse cx="203" cy="236" rx="5" ry="8" fill="${fur}"/>`) +
-    bone('pet', 'armR', `<ellipse cx="225" cy="236" rx="5" ry="8" fill="${fur}"/>`);
-  return bone('pet', 'body', body);
+    bone('pet', 'head', head) +
+    (kind.plan === 'krabbler' && !crab ? parts.front : '') +
+    frontPaws;
+  // Alle Begleiter gleich groß wie die Passbilder; die echte Größe (Maus bis Elefant) zeigt erst das Klötzchen-Modell.
+  // Schatten außerhalb des Körpergelenks, damit er beim Hüpfen am Boden bleibt.
+  return shadow + bone('pet', 'body', body);
 }
 
 // ---------------------------------------------------------------- Zusammensetzen
@@ -576,7 +860,6 @@ export function figureSvg(spec: FigureSpec, options: FigureSvgOptions = {}): str
     const scaled = (inner: string) => (headScale === 1 ? inner : `<g transform="translate(100 140) scale(${headScale}) translate(-100 -140)">${inner}</g>`);
     const faces = (Object.keys(FACE_OVERLAYS) as FigureFace[]).map((face) => hidden('face', face, FACE_OVERLAYS[face])).join('');
     const body =
-      `<ellipse cx="100" cy="252" rx="56" ry="8" fill="rgba(0,0,0,.18)"/>` +
       extraBack(spec) +
       boneGroup('person', 'head', scaled(hairBack(spec))) +
       legPart('L', 87) +
@@ -595,7 +878,8 @@ export function figureSvg(spec: FigureSpec, options: FigureSvgOptions = {}): str
       armFront('L', 61) +
       armFront('R', 139) +
       hidden('fx', 'staub', FX.staub);
-    out += defs + boneGroup('person', 'body', body);
+    // Der Schatten liegt außerhalb des Körpergelenks: Er bleibt am Boden, wenn die Figur hüpft oder springt.
+    out += defs + `<ellipse cx="100" cy="252" rx="56" ry="8" fill="rgba(0,0,0,.18)"/>` + boneGroup('person', 'body', body);
   }
   if (options.pet !== false) out += pet(spec, boneGroup);
   return out;

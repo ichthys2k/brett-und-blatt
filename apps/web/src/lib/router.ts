@@ -71,7 +71,7 @@ export type Route =
   | { name: 'gallery' }
   /** Schauseite der 3D-Kulissen (#1498), nur für Entwicklung und Abnahme. */
   | { name: 'backdrops' }
-  /** Prüfstand der Spielfiguren (#1579), nur für Entwicklung und Abnahme. */
+  /** Prüfstand der Spielfiguren (#1579), Unterreiter „Spielfiguren“ im Pass. */
   | { name: 'figures' }
   /** Plattenjahr-Scanner für gedruckte Karten (#1112, unverlinkt); `track` aus einem Kartenlink `#/plattenjahr/k/<Kennung>`. */
   | { name: 'recordScanner'; track?: string };

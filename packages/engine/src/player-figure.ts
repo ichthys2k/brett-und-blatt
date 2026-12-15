@@ -1,4 +1,5 @@
 import type { CrestProgress, Unlock } from './player-crest';
+import { PASS_PETS, PASS_PET_IDS, petIdForAvatar } from './player-figure-pets';
 
 /*
  * Spielfigur eines Passes (#1579): das Kind selbst und sein Tierbegleiter, beide aus Teilen an einem Skelett gebaut,
@@ -44,8 +45,11 @@ export const FIGURE_TOPS = ['tshirt', 'pulli', 'ringel', 'kleid', 'ruestung', 'l
 export const FIGURE_BOTTOMS = ['hose', 'kurz', 'rock', 'latz', 'reithose', 'pluderhose', 'narrenbeine'] as const;
 export const FIGURE_SHOES = ['turnschuh', 'stiefel', 'keine', 'stulpenstiefel', 'schnabelschuhe'] as const;
 export const FIGURE_EXTRAS = ['keine', 'schal', 'rucksack', 'umhang', 'fluegel', 'amulett', 'halskrause', 'drachenfluegel', 'laute', 'zauberstab', 'marotte'] as const;
-/** Arten der Tierbegleiter (Grundform Vierbeiner); `keins` = ohne Begleiter. */
-export const FIGURE_PETS = ['fuchs', 'baer', 'hase', 'katze', 'keins', 'drache'] as const;
+/**
+ * Arten der Tierbegleiter: seit 14.12.2026 alle Passtiere (`player-figure-pets.ts`), dazu der Drache und `keins`
+ * (ohne Begleiter). Welche Art gilt, bestimmt das Passbild (`withPassPet`).
+ */
+export const FIGURE_PETS: readonly string[] = [...PASS_PET_IDS, 'keins'];
 export const FIGURE_PATTERNS = ['keins', 'punkte', 'streifen', 'bauch'] as const;
 export const FIGURE_NECKS = ['keine', 'schal', 'halsband', 'fliege', 'amulett', 'halskrause'] as const;
 
@@ -61,7 +65,7 @@ export type FigureTop = (typeof FIGURE_TOPS)[number];
 export type FigureBottom = (typeof FIGURE_BOTTOMS)[number];
 export type FigureShoes = (typeof FIGURE_SHOES)[number];
 export type FigureExtra = (typeof FIGURE_EXTRAS)[number];
-export type FigurePetKind = (typeof FIGURE_PETS)[number];
+export type FigurePetKind = string;
 export type FigurePattern = (typeof FIGURE_PATTERNS)[number];
 export type FigureNeck = (typeof FIGURE_NECKS)[number];
 
@@ -143,6 +147,7 @@ export const FIGURE_LABELS: Readonly<Record<string, string>> = {
   stulpenstiefel: 'Stulpenstiefel', schnabelschuhe: 'Schnabelschuhe',
   amulett: 'Amulett', halskrause: 'Halskrause', drachenfluegel: 'Drachenflügel', laute: 'Laute', zauberstab: 'Zauberstab', marotte: 'Narrenzepter',
   drache: 'Drache',
+  ...Object.fromEntries(PASS_PETS.map((pet) => [pet.id, pet.label])),
 };
 /** Namen, die je Platz anders lauten („kurz“ heißt bei der Hose „kurze Hose“, „groß“ bei der Statur nicht „große Augen“). */
 const SLOT_LABELS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
@@ -327,6 +332,18 @@ export function partnerLook(spec: FigureSpec): FigureSpec {
   out.pet.hat = { ...spec.hat };
   out.pet.glasses = { ...spec.glasses };
   out.pet.neck = (FIGURE_NECKS as readonly string[]).includes(spec.extra.form) && spec.extra.form !== 'keine' ? { form: spec.extra.form as FigureNeck, color: spec.extra.color } : { ...out.pet.neck };
+  return out;
+}
+
+/**
+ * Der Begleiter ist immer das Passtier (#1587, 14.12.2026): Ist das Passbild ein Tier, wird es zur Art des
+ * Begleiters. Gewählte Fellfarbe, Muster und Zubehör bleiben. Andere Passbilder (Symbole) ändern nichts.
+ */
+export function withPassPet(spec: FigureSpec, avatar: string | null | undefined): FigureSpec {
+  const kind = petIdForAvatar(avatar);
+  if (!kind || kind === spec.pet.kind) return spec;
+  const out = cloneSpec(spec);
+  out.pet.kind = kind;
   return out;
 }
 

@@ -1,0 +1,298 @@
+import {
+  FACE_SIZE,
+  PET_FUR,
+  PET_OFFSET_X,
+  figureBlocks,
+  figureClipFor,
+  figureFacePixels,
+  petFacePixels,
+  sampleFigureClip,
+  blendFigurePoses,
+  mixFigurePoses,
+  type FigurePose,
+  type BlockPaint,
+  type FacePixels,
+  type FigureBlock,
+  type FigureBlockModel,
+  type FigureFace,
+  type FigureHead,
+  type FigureSpec,
+} from '@brett-und-blatt/engine';
+import { BackSide, Box3, BoxGeometry, Color, DataTexture, Group, Mesh, MeshBasicMaterial, MeshToonMaterial, NearestFilter, RedFormat, RGBAFormat, SRGBColorSpace, Vector3, type BufferGeometry, type Material, type Texture } from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import type { Figure3dQuality } from './light';
+import { PATTERN_SIZE, patternPixels } from './patterns';
+
+/*
+ * Zeichnet die Baupläne der Engine (`figureBlocks`) mit three.js (#1587, Phase 3): je Gelenk eine Gruppe am Drehpunkt,
+ * je Klötzchen ein Würfel (hart) bzw. ein abgerundeter Würfel (rund) mit Toon-Licht und holzbraunem Umriss
+ * (Stilbibel: nie Schwarz). Clips der 2D-Figur laufen unverändert: Drehung in der Bildebene um z, Versatz in
+ * Bildpunkten mal `unitsPerPixel`. Effekte und Gegenstände sind versteckte Klötzchen, die der Clip einblendet.
+ */
+
+const OUTLINE = '#3f2a18';
+const DEG = Math.PI / 180;
+
+/** Mischen beim Abspielen: eine obere Schicht (oben winken, unten laufen) und Überblenden vom vorigen Clip. */
+export interface Figure3dMix {
+  over?: { clip: string; ms: number; weight?: number };
+  from?: { clip: string; ms: number; t: number };
+}
+
+export interface Figure3dOptions {
+  who?: 'both' | 'person' | 'pet';
+  quality?: Figure3dQuality;
+  head?: FigureHead;
+  bot?: boolean;
+  /** Umriss zeichnen (Vorgabe ja). */
+  outline?: boolean;
+}
+
+interface Part3d {
+  who: 'person' | 'pet';
+  model: FigureBlockModel;
+  group: Group;
+  bones: Map<string, Group>;
+  base: Map<string, Vector3>;
+  shows: { mesh: Mesh; block: FigureBlock; home: Vector3 }[];
+  face: { material: MeshToonMaterial; textures: Map<FigureFace | 'normal', Texture>; current: FigureFace | 'normal'; make: (face: FigureFace | null) => FacePixels } | null;
+}
+
+export interface Figure3d {
+  root: Group;
+  person: Part3d | null;
+  pet: Part3d | null;
+  /** Maße der ganzen Figur in Grundhaltung (für Kamera und Bühne). */
+  bounds: Box3;
+  /** Stellt alle Gelenke auf den Clip nach `ms` Millisekunden; meldet, ob ein einmaliger Clip fertig ist. */
+  pose(clipId: string, ms: number, mix?: Figure3dMix): boolean;
+  dispose(): void;
+}
+
+/** Pixelbild als Textur (umgedreht: Zeile 0 der Textur ist unten). */
+function pixelTexture(data: Uint8ClampedArray, size: number): DataTexture {
+  const flipped = new Uint8Array(data.length);
+  const row = size * 4;
+  for (let y = 0; y < size; y++) flipped.set(data.subarray((size - 1 - y) * row, (size - y) * row), y * row);
+  const texture = new DataTexture(flipped, size, size, RGBAFormat);
+  texture.magFilter = NearestFilter;
+  texture.minFilter = NearestFilter;
+  texture.colorSpace = SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/** Drei Lichtstufen für den Toon-Stil. */
+function toonGradient(): DataTexture {
+  const texture = new DataTexture(new Uint8Array([110, 190, 255]), 3, 1, RedFormat);
+  texture.magFilter = NearestFilter;
+  texture.minFilter = NearestFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+class Resources {
+  readonly geometries: BufferGeometry[] = [];
+  readonly materials = new Map<string, Material>();
+  readonly textures: Texture[] = [];
+  readonly gradient = toonGradient();
+  readonly outline = new MeshBasicMaterial({ color: OUTLINE, side: BackSide });
+
+  material(paint: BlockPaint): Material {
+    const key = JSON.stringify(paint);
+    let material = this.materials.get(key);
+    if (!material) {
+      const textured = !!paint.pattern;
+      const map = textured ? this.texture(patternPixels(paint), PATTERN_SIZE) : null;
+      const see = paint.alpha !== undefined || paint.pattern === 'maske' || paint.pattern === 'rahmenRund';
+      material = new MeshToonMaterial({
+        color: textured ? '#ffffff' : paint.color,
+        map,
+        gradientMap: this.gradient,
+        transparent: see,
+        opacity: !textured && paint.alpha !== undefined ? paint.alpha : 1,
+        alphaTest: paint.pattern === 'maske' || paint.pattern === 'rahmenRund' ? 0.02 : 0,
+        depthWrite: !see,
+        emissive: paint.glow ? new Color(paint.color).multiplyScalar(0.45) : new Color(0),
+      });
+      this.materials.set(key, material);
+    }
+    return material;
+  }
+
+  texture(data: Uint8ClampedArray, size: number): DataTexture {
+    const texture = pixelTexture(data, size);
+    this.textures.push(texture);
+    return texture;
+  }
+
+  geometry(size: readonly [number, number, number], quality: Figure3dQuality): BufferGeometry {
+    const [w, h, d] = size;
+    const geometry = quality === 'schoen' && Math.min(w, h, d) >= 0.6 ? new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * 0.22) : new BoxGeometry(w, h, d);
+    this.geometries.push(geometry);
+    return geometry;
+  }
+
+  dispose(): void {
+    for (const geometry of this.geometries) geometry.dispose();
+    for (const material of this.materials.values()) material.dispose();
+    for (const texture of this.textures) texture.dispose();
+    this.gradient.dispose();
+    this.outline.dispose();
+  }
+}
+
+function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureSpec, res: Resources, quality: Figure3dQuality, outline: boolean, head?: FigureHead): Part3d {
+  const group = new Group();
+  group.name = who;
+  const bones = new Map<string, Group>();
+  const base = new Map<string, Vector3>();
+  const pivots = new Map(model.rig.map((bone) => [bone.name, bone.pivot]));
+  for (const bone of model.rig) {
+    const node = new Group();
+    node.name = bone.name;
+    const parent = bone.parent ? pivots.get(bone.parent)! : [0, 0, 0];
+    node.position.set(bone.pivot[0] - parent[0], bone.pivot[1] - parent[1], bone.pivot[2] - parent[2]);
+    base.set(bone.name, node.position.clone());
+    bones.set(bone.name, node);
+  }
+  for (const bone of model.rig) (bone.parent ? bones.get(bone.parent)! : group).add(bones.get(bone.name)!);
+
+  const shows: Part3d['shows'] = [];
+  let face: Part3d['face'] = null;
+  const thickness = quality === 'schoen' ? 0.32 : 0.38;
+  for (const block of model.blocks) {
+    const geometry = res.geometry(block.size, quality);
+    let material: Material | Material[] = res.material(block.paint);
+    if (block.paint.face) {
+      const make =
+        block.paint.face === 'person'
+          ? (clipFace: FigureFace | null) => figureFacePixels(spec, { face: clipFace, ...(head && head !== 'mensch' ? { background: PET_FUR[head] } : {}) })
+          : (clipFace: FigureFace | null) => petFacePixels(block.paint.color, { face: clipFace, ...(block.paint.mask ? { mask: block.paint.mask, patch: block.paint.accent ?? '#2b2622' } : {}) });
+      const normal = make(null);
+      const faceMaterial = new MeshToonMaterial({ map: res.texture(normal.data, FACE_SIZE), gradientMap: res.gradient });
+      res.materials.set(`gesicht.${who}`, faceMaterial);
+      face = { material: faceMaterial, textures: new Map([['normal', faceMaterial.map!]]), current: 'normal', make };
+      const plain = res.material({ color: block.paint.color });
+      // Reihenfolge der Würfelseiten: +x, −x, +y, −y, +z (vorn), −z.
+      material = [plain, plain, plain, plain, faceMaterial, plain];
+    }
+    const mesh = new Mesh(geometry, material);
+    mesh.name = block.id;
+    const pivot = pivots.get(block.bone)!;
+    mesh.position.set(block.at[0] - pivot[0], block.at[1] - pivot[1], block.at[2] - pivot[2]);
+    if (block.rot) mesh.rotation.set(block.rot[0] * DEG, block.rot[1] * DEG, block.rot[2] * DEG);
+    if (outline && block.paint.alpha === undefined && !block.shows) {
+      const hull = new Mesh(geometry, res.outline);
+      hull.scale.set((block.size[0] + thickness * 2) / block.size[0], (block.size[1] + thickness * 2) / block.size[1], (block.size[2] + thickness * 2) / block.size[2]);
+      hull.name = `${block.id}.umriss`;
+      mesh.add(hull);
+    }
+    if (block.shows) {
+      mesh.visible = false;
+      shows.push({ mesh, block, home: mesh.position.clone() });
+    }
+    bones.get(block.bone)!.add(mesh);
+  }
+  return { who, model, group, bones, base, shows, face };
+}
+
+/** Pose eines Teils aus Clip, Überblenden und oberer Schicht (Mischer). */
+function partPose(who: 'person' | 'pet', clipId: string, ms: number, mix: Figure3dMix): FigurePose {
+  const sample = (id: string, t: number) => sampleFigureClip(figureClipFor(id, who) ?? figureClipFor('stehen', who)!, t, { depth: true });
+  let pose = sample(clipId, ms);
+  if (mix.from && mix.from.t < 1) pose = blendFigurePoses(sample(mix.from.clip, mix.from.ms), pose, mix.from.t);
+  if (mix.over) {
+    const over = figureClipFor(mix.over.clip, who);
+    const overPose = over ? sampleFigureClip(over, mix.over.ms, { depth: true }) : null;
+    if (over && overPose && !overPose.done) pose = mixFigurePoses(pose, overPose, over.layer, mix.over.weight ?? 1);
+  }
+  return pose;
+}
+
+function posePart(part: Part3d, pose: FigurePose, ms: number): boolean {
+  const k = part.model.unitsPerPixel;
+  for (const [name, node] of part.bones) {
+    node.position.copy(part.base.get(name)!);
+    node.rotation.set(0, 0, 0);
+    node.scale.set(1, 1, 1);
+  }
+  for (const [name, value] of Object.entries(pose.bones)) {
+    const node = part.bones.get(name);
+    if (!node || !value) continue;
+    // rx positiv = zum Betrachter hin: Ein hängendes Glied kippt mit negativer Drehung um x nach vorn.
+    node.rotation.set(-value.rx * DEG, value.ry * DEG, -value.rot * DEG);
+    node.position.x += value.x * k;
+    node.position.y -= value.y * k;
+    node.scale.set(value.sx, value.sy, 1);
+  }
+  const spin = ms * 0.004;
+  for (const { mesh, block, home } of part.shows) {
+    const shows = block.shows!;
+    mesh.visible = 'hold' in shows ? pose.hold === shows.hold : pose.fx.includes(shows.fx);
+    if (!mesh.visible || !('fx' in shows)) continue;
+    if (['sterne', 'herzen', 'noten', 'zzz'].includes(shows.fx)) {
+      const angle = Math.atan2(home.z, home.x) + spin;
+      const radius = Math.hypot(home.x, home.z);
+      mesh.position.set(Math.cos(angle) * radius, home.y + Math.sin(spin * 2) * 0.4, Math.sin(angle) * radius);
+    } else mesh.position.set(home.x, home.y + ((ms * 0.006) % 2), home.z);
+  }
+  if (part.face) {
+    const wanted = pose.face ?? 'normal';
+    if (wanted !== part.face.current) {
+      let texture = part.face.textures.get(wanted);
+      if (!texture) {
+        const pixels = part.face.make(wanted === 'normal' ? null : wanted);
+        texture = pixelTexture(pixels.data, pixels.size);
+        part.face.textures.set(wanted, texture);
+      }
+      part.face.material.map = texture;
+      part.face.material.needsUpdate = true;
+      part.face.current = wanted;
+    }
+  }
+  return pose.done;
+}
+
+/** Baut Kind und Tier als three.js-Gruppe; das Tier steht wie im 2D-Bild rechts neben dem Kind. */
+export function buildFigure3d(spec: FigureSpec, options: Figure3dOptions = {}): Figure3d {
+  const who = options.who ?? 'both';
+  const quality = options.quality ?? 'einfach';
+  const outline = options.outline ?? true;
+  const res = new Resources();
+  const root = new Group();
+  root.name = 'spielfigur';
+  const blockOptions = { ...(options.head ? { head: options.head } : {}), ...(options.bot ? { bot: true } : {}) };
+  const person = who === 'pet' ? null : buildPart(figureBlocks(spec, 'person', blockOptions), 'person', spec, res, quality, outline, options.head);
+  const petModel = who === 'person' ? null : figureBlocks(spec, 'pet');
+  const pet = petModel ? buildPart(petModel, 'pet', spec, res, quality, outline) : null;
+  if (person) root.add(person.group);
+  if (pet) {
+    pet.group.position.x = person ? PET_OFFSET_X : 0;
+    root.add(pet.group);
+  }
+  const part = person ?? pet;
+  if (part) posePart(part, partPose(part.who, 'stehen', 0, {}), 0);
+  const bounds = new Box3();
+  root.updateMatrixWorld(true);
+  root.traverse((object) => {
+    if (object instanceof Mesh && object.visible && !object.name.endsWith('.umriss')) bounds.expandByObject(object, true);
+  });
+  return {
+    root,
+    person,
+    pet,
+    bounds,
+    pose(clipId, ms, mix = {}) {
+      const a = person ? posePart(person, partPose('person', clipId, ms, mix), ms) : true;
+      const b = pet ? posePart(pet, partPose('pet', clipId, ms, mix), ms) : true;
+      return a && b;
+    },
+    dispose() {
+      for (const p of [person, pet]) if (p?.face) for (const [name, texture] of p.face.textures) if (name !== 'normal') texture.dispose();
+      res.dispose();
+      root.clear();
+    },
+  };
+}
+

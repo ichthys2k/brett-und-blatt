@@ -267,6 +267,9 @@ importers:
       '@brett-und-blatt/game-black-peter':
         specifier: workspace:*
         version: link:../../packages/games/black-peter
+      '@brett-und-blatt/game-button-quiz':
+        specifier: workspace:*
+        version: link:../../packages/games/button-quiz
       '@brett-und-blatt/game-category-sprint':
         specifier: workspace:*
         version: link:../../packages/games/category-sprint
@@ -490,6 +493,9 @@ importers:
       '@brett-und-blatt/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@brett-und-blatt/figur3d':
+        specifier: workspace:*
+        version: link:../../packages/figur3d
       '@brett-und-blatt/hof':
         specifier: workspace:*
         version: link:../../packages/hof
@@ -590,6 +596,9 @@ importers:
       '@brett-und-blatt/game-black-peter':
         specifier: workspace:*
         version: link:../../packages/games/black-peter
+      '@brett-und-blatt/game-button-quiz':
+        specifier: workspace:*
+        version: link:../../packages/games/button-quiz
       '@brett-und-blatt/game-checkers':
         specifier: workspace:*
         version: link:../../packages/games/checkers
@@ -817,6 +826,22 @@ importers:
         specifier: 5.4.2
         version: 5.4.2
 
+  packages/figur3d:
+    dependencies:
+      '@brett-und-blatt/engine':
+        specifier: workspace:*
+        version: link:../engine
+      three:
+        specifier: 0.186.1
+        version: 0.186.1
+    devDependencies:
+      '@types/three':
+        specifier: 0.186.0
+        version: 0.186.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+
   packages/games/battleship:
     dependencies:
       '@brett-und-blatt/engine':
@@ -877,6 +902,22 @@ importers:
       '@brett-und-blatt/engine':
         specifier: workspace:*
         version: link:../../engine
+      '@brett-und-blatt/ui':
+        specifier: workspace:*
+        version: link:../../ui
+    devDependencies:
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+
+  packages/games/button-quiz:
+    dependencies:
+      '@brett-und-blatt/engine':
+        specifier: workspace:*
+        version: link:../../engine
+      '@brett-und-blatt/game-knowledge-wheel':
+        specifier: workspace:*
+        version: link:../knowledge-wheel
       '@brett-und-blatt/ui':
         specifier: workspace:*
         version: link:../../ui

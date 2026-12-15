@@ -102,6 +102,8 @@ export interface MemberInfo {
   crest?: string;
   /** Kennung des Avatar-Rahmens (`^[a-z0-9-]{1,20}$`, #572); fehlt er, zeigt der Client den Avatar ohne Rahmen. Nie Stufe oder Titel. */
   frame?: string;
+  /** Spielfigur des Passes (Beschreibung, siehe `player-figure.ts` in der Engine, #1587); nur wenn die Person sie zeigen will. */
+  figure?: string;
   connected: boolean;
   /** Name und Bild hat die Raumleitung festgelegt – das Mitglied kann sie nicht mehr ändern. */
   nameFixed?: boolean;
@@ -160,6 +162,7 @@ export type ClientMessage =
       avatar: string;
       crest?: string;
       frame?: string;
+      figure?: string;
       /**
        * Anklopfen (#1120): Wer neu in einen privaten Raum kommt, wartet, bis die Raumleitung ihn hereinlässt
        * (`knock`, dann `answerKnock`). Öffentliche Räume, Taverne, Turnierpartien und Bekannte kommen direkt hinein.
@@ -174,7 +177,7 @@ export type ClientMessage =
    * bleibt Nicht-Mitglied und sieht in der Partie nie mehr als die Zuschauersicht.
    */
   | { type: 'display'; protocol: number; token?: string }
-  | { type: 'setName'; name: string; avatar: string; crest?: string; frame?: string }
+  | { type: 'setName'; name: string; avatar: string; crest?: string; frame?: string; figure?: string }
   // Lobby (nur die Raumleitung, außer takeSeat/leaveSeat)
   | { type: 'setGame'; gameId: string }
   | { type: 'setOption'; id: string; value: string }
@@ -479,14 +482,14 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
   switch (m.type) {
     case 'hello':
       return isInt(m.protocol) && isString(m.token, 100) && m.token.length >= 16 && isString(m.name) && isString(m.avatar, 20)
-        ? { type: 'hello', protocol: m.protocol, token: m.token, name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame), ...(m.knock === true ? { knock: true as const } : {}) }
+        ? { type: 'hello', protocol: m.protocol, token: m.token, name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame), ...(typeof m.figure === 'string' && m.figure.length <= 320 ? { figure: m.figure } : {}), ...(m.knock === true ? { knock: true as const } : {}) }
         : null;
     case 'display':
       if (!isInt(m.protocol)) return null;
       if (m.token === undefined) return { type: 'display', protocol: m.protocol };
       return isString(m.token, 100) && m.token.length >= 16 ? { type: 'display', protocol: m.protocol, token: m.token } : null;
     case 'setName':
-      return isString(m.name) && isString(m.avatar, 20) ? { type: 'setName', name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame) } : null;
+      return isString(m.name) && isString(m.avatar, 20) ? { type: 'setName', name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame), ...(typeof m.figure === 'string' && m.figure.length <= 320 ? { figure: m.figure } : {}) } : null;
     case 'setGame':
       return isString(m.gameId, 60) ? { type: 'setGame', gameId: m.gameId } : null;
     case 'setOption':

@@ -20,7 +20,7 @@ import {
   type SessionSnapshot,
   timePresetsOf,
 } from '@brett-und-blatt/engine';
-import { cleanAvatar, cleanName, crestField, setCrest, setFrame } from './names';
+import { cleanAvatar, cleanName, crestField, figureField, setCrest, setFigure, setFrame } from './names';
 import { TAVERN_CAPACITY, TavernReports, tavernName } from './tavern';
 import type { RoomReport } from './tournament';
 import { SERIES_PAUSE_MS, forfeitSeries, newSeries, recordSeriesGame, type SeriesState } from './tournament/best-of';
@@ -194,6 +194,8 @@ interface Member {
   crest?: string;
   /** Avatar-Rahmen (Kennung, nur Form geprüft, #572). */
   frame?: string;
+  /** Spielfigur in Normalform (#1587), falls die Person sie im Raum zeigen will. */
+  figure?: string;
   connections: Set<string>;
   /** Seit wann keine Verbindung mehr besteht (null: verbunden). */
   disconnectedAt: number | null;
@@ -238,7 +240,7 @@ export interface RoomSnapshot {
   phase: RoomPhase;
   lobby: LobbySettings;
   /** `disconnectedAt`: seit wann ohne Verbindung (null: beim Speichern verbunden). */
-  members: { id: string; token: string; name: string; avatar: string; crest?: string; frame?: string; awayByDisconnect: boolean; disconnectedAt: number | null; nameFixed?: boolean; join?: 'asking' | 'queued'; joinAt?: number; declinedUntil?: number }[];
+  members: { id: string; token: string; name: string; avatar: string; crest?: string; frame?: string; figure?: string; awayByDisconnect: boolean; disconnectedAt: number | null; nameFixed?: boolean; join?: 'asking' | 'queued'; joinAt?: number; declinedUntil?: number }[];
   kicked: string[];
   nextMember: number;
   lastVersion: number;
@@ -656,7 +658,7 @@ export class Room {
       ...(this.reservedHost !== null ? { reservedHost: this.reservedHost } : {}),
       phase: this.phase,
       lobby: structuredClone(this.lobby),
-      members: [...this.members.values()].map(({ id, token, name, avatar, crest, frame, awayByDisconnect, disconnectedAt, nameFixed, join, joinAt, declinedUntil }) => ({ id, token, name, avatar, ...(crest ? { crest } : {}), ...(frame ? { frame } : {}), awayByDisconnect, disconnectedAt, ...(nameFixed ? { nameFixed } : {}), ...(join ? { join, ...(joinAt !== undefined ? { joinAt } : {}) } : {}), ...(declinedUntil !== undefined ? { declinedUntil } : {}) })),
+      members: [...this.members.values()].map(({ id, token, name, avatar, crest, frame, figure, awayByDisconnect, disconnectedAt, nameFixed, join, joinAt, declinedUntil }) => ({ id, token, name, avatar, ...(crest ? { crest } : {}), ...(frame ? { frame } : {}), ...(figure ? { figure } : {}), awayByDisconnect, disconnectedAt, ...(nameFixed ? { nameFixed } : {}), ...(join ? { join, ...(joinAt !== undefined ? { joinAt } : {}) } : {}), ...(declinedUntil !== undefined ? { declinedUntil } : {}) })),
       kicked: [...this.kicked],
       nextMember: this.nextMember,
       lastVersion: this.lastVersion,
@@ -779,6 +781,7 @@ export class Room {
         avatar: cleanAvatar(message.avatar),
         ...crestField(message.crest),
         ...frameField(message.frame),
+        ...figureField(message.figure),
         connections: new Set(),
         disconnectedAt: null,
         awayByDisconnect: false,
@@ -801,6 +804,7 @@ export class Room {
       member.avatar = cleanAvatar(message.avatar);
       setCrest(member, message.crest);
       setFrame(member, message.frame);
+      setFigure(member, message.figure);
       this.syncSeatName(member);
     }
     this.connections.set(connectionId, member.id);
@@ -865,7 +869,8 @@ export class Room {
         member.avatar = cleanAvatar(message.avatar);
         member.name = this.tavern ? tavernName(member.avatar, member.id) : name;
         setCrest(member, message.crest);
-      setFrame(member, message.frame);
+        setFrame(member, message.frame);
+        setFigure(member, message.figure);
         this.syncSeatName(member);
         return this.broadcastRoom();
       }
@@ -1887,7 +1892,7 @@ export class Room {
   }
 
   private roomMessage(): RoomMessage {
-    const members: MemberInfo[] = [...this.members.values()].map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, ...(m.crest ? { crest: m.crest } : {}), ...(m.frame ? { frame: m.frame } : {}), connected: m.disconnectedAt === null, ...(m.nameFixed ? { nameFixed: true } : {}), ...(m.join ? { join: m.join } : {}), ...(this.isXrMember(m) ? { xr: true as const } : {}), ...(this.isVoiceMember(m) ? { voice: true as const } : {}), ...(this.voiceMuted.has(m.id) ? { voiceMuted: true as const } : {}), ...(this.hiddenField(m.id)) }));
+    const members: MemberInfo[] = [...this.members.values()].map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, ...(m.crest ? { crest: m.crest } : {}), ...(m.frame ? { frame: m.frame } : {}), ...(m.figure ? { figure: m.figure } : {}), connected: m.disconnectedAt === null, ...(m.nameFixed ? { nameFixed: true } : {}), ...(m.join ? { join: m.join } : {}), ...(this.isXrMember(m) ? { xr: true as const } : {}), ...(this.isVoiceMember(m) ? { voice: true as const } : {}), ...(this.voiceMuted.has(m.id) ? { voiceMuted: true as const } : {}), ...(this.hiddenField(m.id)) }));
     const series = this.match?.series;
     const match = this.match
       ? { tournament: this.match.config.tournament, label: this.match.config.label, noShow: this.match.noShow !== null, ...(series ? { series: { bestOf: series.bestOf, score: this.seriesScoreBySeat(series), next: series.nextAt, done: series.winner !== undefined } } : {}) }

@@ -841,3 +841,26 @@ body {
 .bub-3d-fleet-cell[data-ship] {
   background: #c7ced6;
 }
+
+/* Vorlesen-Hervorhebung (#1508): das Element, dessen Text gerade gesprochen wird. */
+.bub-spoken {
+  outline: 4px solid #e0a100;
+  outline-offset: 3px;
+  border-radius: 0.5rem;
+  box-shadow: 0 0 0 6px rgba(224, 161, 0, 0.35), 0 0 18px rgba(224, 161, 0, 0.55);
+  animation: bub-spoken-glow 1.2s ease-in-out infinite;
+}
+@keyframes bub-spoken-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 6px rgba(224, 161, 0, 0.35), 0 0 12px rgba(224, 161, 0, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(224, 161, 0, 0.5), 0 0 24px rgba(224, 161, 0, 0.75);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bub-spoken {
+    animation: none;
+  }
+}

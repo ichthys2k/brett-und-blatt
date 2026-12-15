@@ -62,10 +62,17 @@ export type FigureItem = keyof typeof FIGURE_ITEMS;
 
 // ---------------------------------------------------------------- Clips
 
-/** Ein Schlüsselbild: Zeitpunkt 0–1, Drehung in Grad (positiv = im Uhrzeigersinn), Versatz und Streckung. */
+/**
+ * Ein Schlüsselbild: Zeitpunkt 0–1, Drehung in Grad (positiv = im Uhrzeigersinn), Versatz und Streckung.
+ * Seit Bewegungsformat v2 (#1587) zusätzlich `rx` (nach vorn kippen, positiv = zum Betrachter hin) und `ry` (um die
+ * Hochachse drehen, positiv = nach rechts vom Betrachter aus); beides nur in 3D, die 2D-Figur sieht von vorn und
+ * nutzt allein `rot`.
+ */
 export interface FigureKey {
   at: number;
   rot?: number;
+  rx?: number;
+  ry?: number;
   x?: number;
   y?: number;
   sx?: number;
@@ -95,7 +102,16 @@ export interface FigureClip {
   root?: { x: number; y: number };
   /** Was das Tier stattdessen spielt, wenn die Bewegung für ein Tier keinen Sinn hat. */
   pet?: string;
+  /**
+   * Bewegungsformat v2 (#1587): Gelenke, deren Drehung `rot` in 3D ein Schwingen nach vorn und hinten ist (Gehen,
+   * Laufen). Die Zahl sagt, in welche Richtung: `rx = rot × Faktor`, die Drehung zur Seite entfällt. So bleibt die
+   * Vorderansicht in 2D, wie sie ist, und in 3D gehen Arm und Bein gegengleich, beim Tier im Kreuzgang.
+   */
+  forward?: Partial<Record<FigureBone, 1 | -1>>;
 }
+
+/** Schwingen beim Gehen und Laufen: Beine gegengleich zu den Armen, Knie und Ellbogen beugen sich richtig herum. */
+const WALK: Partial<Record<FigureBone, 1 | -1>> = { legL: 1, legR: 1, armL: -1, armR: -1, shinL: -1, shinR: 1, foreArmL: -1, foreArmR: 1 };
 
 const k = (at: number, rest: Omit<FigureKey, 'at'> = {}): FigureKey => ({ at, ...rest });
 const hop = (height: number): FigureKey[] => [k(0), k(0.15, { sx: 1.06, sy: 0.92 }), k(0.5, { y: -height, sx: 0.96, sy: 1.05 }), k(0.85, { sx: 1.04, sy: 0.95 }), k(1)];
@@ -126,6 +142,7 @@ export const FIGURE_CLIPS: readonly FigureClip[] = [
     loops: Infinity,
     layer: 'ganz',
     root: { x: 36, y: 0 },
+    forward: WALK,
     tracks: {
       body: [k(0), k(0.25, { y: -3 }), k(0.5), k(0.75, { y: -3 }), k(1)],
       armR: swing(14),
@@ -163,7 +180,7 @@ export const FIGURE_CLIPS: readonly FigureClip[] = [
     fx: [{ at: 0.28, fx: 'staub', len: 0.22 }, { at: 0.8, fx: 'staub', len: 0.2 }],
   },
   { id: 'jubeln', label: 'jubeln', ms: 1200, loops: 1, layer: 'ganz', tracks: { armR: [k(0), k(0.25, { rot: -165 }), k(0.5, { rot: -140 }), k(0.75, { rot: -165 }), k(1)], armL: [k(0), k(0.25, { rot: 165 }), k(0.5, { rot: 140 }), k(0.75, { rot: 165 }), k(1)], body: [...hop(30).map((key) => ({ ...key, at: key.at / 2 })), ...hop(30).slice(1).map((key) => ({ ...key, at: 0.5 + key.at / 2 }))], tail: wag(25) }, face: [{ from: 0.1, to: 0.9, face: 'froh' }] },
-  { id: 'laufen', label: 'laufen', ms: 500, loops: 4, layer: 'ganz', root: { x: 40, y: 0 }, tracks: { body: [k(0), k(0.25, { y: -6, rot: -3 }), k(0.5), k(0.75, { y: -6, rot: 3 }), k(1)], armR: swing(28), armL: swing(-28), foreArmR: [k(0, { rot: 30 }), k(0.5, { rot: 10 }), k(1, { rot: 30 })], foreArmL: [k(0, { rot: -10 }), k(0.5, { rot: -30 }), k(1, { rot: -10 })], legL: swing(-18), legR: swing(18), shinL: [k(0, { rot: 14 }), k(0.5), k(1, { rot: 14 })], shinR: [k(0), k(0.5, { rot: -14 }), k(1)], tail: swing(15) }, events: [{ at: 0, name: 'fuss' }, { at: 0.5, name: 'fuss' }] },
+  { id: 'laufen', label: 'laufen', ms: 500, loops: 4, layer: 'ganz', root: { x: 40, y: 0 }, forward: WALK, tracks: { body: [k(0), k(0.25, { y: -6, rot: -3 }), k(0.5), k(0.75, { y: -6, rot: 3 }), k(1)], armR: swing(28), armL: swing(-28), foreArmR: [k(0, { rot: 30 }), k(0.5, { rot: 10 }), k(1, { rot: 30 })], foreArmL: [k(0, { rot: -10 }), k(0.5, { rot: -30 }), k(1, { rot: -10 })], legL: swing(-18), legR: swing(18), shinL: [k(0, { rot: 14 }), k(0.5), k(1, { rot: 14 })], shinR: [k(0), k(0.5, { rot: -14 }), k(1)], tail: swing(15) }, events: [{ at: 0, name: 'fuss' }, { at: 0.5, name: 'fuss' }] },
   { id: 'nicken', label: 'nicken', ms: 900, loops: 1, layer: 'gesicht', tracks: { head: [k(0), k(0.25, { y: 5 }), k(0.5), k(0.75, { y: 5 }), k(1)] } },
   { id: 'kopfschuetteln', label: 'Kopf schütteln', ms: 1000, loops: 1, layer: 'gesicht', tracks: { head: [k(0), k(0.15, { rot: -10 }), k(0.35, { rot: 10 }), k(0.55, { rot: -10 }), k(0.75, { rot: 8 }), k(1)], tail: wag(6) } },
   { id: 'staunen', label: 'staunen', ms: 1400, loops: 1, layer: 'ganz', tracks: { head: [k(0), k(0.2, { y: -8, rot: -4 }), k(0.5, { y: -6, rot: 3 }), k(1)], body: [k(0), k(0.15, { sx: 0.96, sy: 1.05 }), k(1)] }, face: [{ from: 0.1, to: 0.8, face: 'weit' }] },
@@ -323,4 +340,119 @@ export function figureClipFor(id: string, who: 'person' | 'pet' = 'person'): Fig
   const clip = figureClip(id) ?? (entry ? figureClip(entry.stand) : undefined);
   if (!clip || who === 'person' || !clip.pet) return clip;
   return figureClip(clip.pet) ?? clip;
+}
+
+// ---------------------------------------------------------------- Abtasten (für Zeichner ohne Web Animations)
+
+/** Stellung eines Gelenks zu einem Zeitpunkt. */
+export interface FigurePoseBone {
+  rot: number;
+  rx: number;
+  ry: number;
+  x: number;
+  y: number;
+  sx: number;
+  sy: number;
+}
+
+export interface FigurePose {
+  /** Anteil des laufenden Durchlaufs, 0–1. */
+  phase: number;
+  /** Einmaliger Clip ist zu Ende (die Pose ist dann die letzte). */
+  done: boolean;
+  bones: Partial<Record<FigureBone, FigurePoseBone>>;
+  face: FigureFace | null;
+  fx: readonly FigureFx[];
+  hold: FigureItem | null;
+}
+
+const ease = (t: number) => t * t * (3 - 2 * t);
+
+function sampleTrack(keys: readonly FigureKey[], phase: number): FigurePoseBone {
+  const value = (key: FigureKey): FigurePoseBone => ({ rot: key.rot ?? 0, rx: key.rx ?? 0, ry: key.ry ?? 0, x: key.x ?? 0, y: key.y ?? 0, sx: key.sx ?? 1, sy: key.sy ?? 1 });
+  if (keys.length === 0) return value({ at: 0 });
+  if (phase <= keys[0]!.at) return value(keys[0]!);
+  for (let i = 1; i < keys.length; i++) {
+    const b = keys[i]!;
+    if (phase <= b.at) {
+      const a = keys[i - 1]!;
+      const t = b.at > a.at ? ease((phase - a.at) / (b.at - a.at)) : 1;
+      const va = value(a);
+      const vb = value(b);
+      const mix = (a: number, b: number) => a + (b - a) * t;
+      return { rot: mix(va.rot, vb.rot), rx: mix(va.rx, vb.rx), ry: mix(va.ry, vb.ry), x: va.x + (vb.x - va.x) * t, y: va.y + (vb.y - va.y) * t, sx: va.sx + (vb.sx - va.sx) * t, sy: va.sy + (vb.sy - va.sy) * t };
+    }
+  }
+  return value(keys[keys.length - 1]!);
+}
+
+/**
+ * Pose eines Clips nach `ms` Millisekunden, mit derselben weichen Kurve zwischen den Schlüsselbildern wie der
+ * SVG-Zeichner (`ease-in-out`). Für 3D, Sprite-Blätter und Engines, die selbst Bild für Bild zeichnen. Mit
+ * `depth` (3D) werden die Gelenke aus `FigureClip.forward` nach vorn statt zur Seite geschwungen.
+ */
+export function sampleFigureClip(clip: FigureClip, ms: number, options: { depth?: boolean } = {}): FigurePose {
+  const total = clip.ms * clip.loops;
+  const done = Number.isFinite(total) && ms >= total;
+  const phase = done ? 1 : (Math.max(0, ms) % clip.ms) / clip.ms;
+  const bones: Partial<Record<FigureBone, FigurePoseBone>> = {};
+  for (const [bone, keys] of Object.entries(clip.tracks) as [FigureBone, readonly FigureKey[] | undefined][]) {
+    if (!keys) continue;
+    const value = sampleTrack(keys, phase);
+    const factor = options.depth ? clip.forward?.[bone] : undefined;
+    bones[bone] = factor ? { ...value, rx: value.rx + value.rot * factor, rot: 0 } : value;
+  }
+  const face = clip.face?.find((item) => phase >= item.from && phase < item.to)?.face ?? null;
+  const fx = (clip.fx ?? []).filter((item) => phase >= item.at && phase < Math.min(1, item.at + (item.len ?? 0.3))).map((item) => item.fx);
+  const hold = clip.hold && phase >= clip.hold.from && phase < clip.hold.to ? clip.hold.item : null;
+  return { phase, done, bones, face: done ? null : face, fx: done ? [] : fx, hold: done ? null : hold };
+}
+
+// ---------------------------------------------------------------- Mischer (#1587, Phase 4)
+
+/** Welche Gelenke eine Schicht übernimmt: `oben` = Kopf und Arme, `gesicht` = nur der Kopf. */
+export const FIGURE_LAYER_BONES: Readonly<Record<FigureClip['layer'], readonly FigureBone[]>> = {
+  ganz: FIGURE_BONES,
+  oben: ['head', 'armL', 'armR', 'foreArmL', 'foreArmR'],
+  gesicht: ['head'],
+};
+
+const REST: FigurePoseBone = { rot: 0, rx: 0, ry: 0, x: 0, y: 0, sx: 1, sy: 1 };
+
+/**
+ * Legt eine Pose über eine andere: Die obere übernimmt die Gelenke ihrer Schicht (oben winken, unten weiterlaufen),
+ * dazu Gesicht, Effekte und Gegenstand, sofern sie welche zeigt. `weight` blendet die obere Pose ein (0–1).
+ */
+export function mixFigurePoses(base: FigurePose, over: FigurePose, layer: FigureClip['layer'], weight = 1): FigurePose {
+  const bones: Partial<Record<FigureBone, FigurePoseBone>> = { ...base.bones };
+  for (const bone of FIGURE_LAYER_BONES[layer]) {
+    const a = base.bones[bone] ?? REST;
+    const b = over.bones[bone] ?? REST;
+    bones[bone] = blendBone(a, b, weight);
+  }
+  const strong = weight >= 0.5;
+  return {
+    phase: base.phase,
+    done: base.done,
+    bones,
+    face: strong && over.face ? over.face : base.face,
+    fx: strong ? [...new Set([...base.fx, ...over.fx])] : base.fx,
+    hold: strong && over.hold ? over.hold : base.hold,
+  };
+}
+
+function blendBone(a: FigurePoseBone, b: FigurePoseBone, t: number): FigurePoseBone {
+  const mix = (x: number, y: number) => x + (y - x) * t;
+  return { rot: mix(a.rot, b.rot), rx: mix(a.rx, b.rx), ry: mix(a.ry, b.ry), x: mix(a.x, b.x), y: mix(a.y, b.y), sx: mix(a.sx, b.sx), sy: mix(a.sy, b.sy) };
+}
+
+/** Überblenden zwischen zwei ganzen Posen (beim Wechsel des Clips), `t` von 0 (= `from`) bis 1 (= `to`). */
+export function blendFigurePoses(from: FigurePose, to: FigurePose, t: number): FigurePose {
+  const w = Math.min(1, Math.max(0, t));
+  const bones: Partial<Record<FigureBone, FigurePoseBone>> = {};
+  for (const bone of FIGURE_BONES) {
+    if (!from.bones[bone] && !to.bones[bone]) continue;
+    bones[bone] = blendBone(from.bones[bone] ?? REST, to.bones[bone] ?? REST, w);
+  }
+  return { ...to, bones };
 }
