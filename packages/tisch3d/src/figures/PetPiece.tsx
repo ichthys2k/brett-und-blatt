@@ -1,8 +1,8 @@
 /**
  * Passtier als Spielstein im 3D-Tisch (#1583, „Begleiter am Tisch“): die Klötzchen-Figur aus `@brett-und-blatt/figur3d`
  * statt Kegel oder Hase. Unterwegs spielt sie `laufen` und schaut in Laufrichtung (`PieceWalkContext` aus
- * `AnimatedPiece`), sonst Leerlauf: atmen und ab und zu eine Bewegung aus `FIGURE_IDLE`, dabei dreht sie sich wieder
- * zur Kamera. Bei „Bewegung reduzieren“ steht sie still.
+ * `AnimatedPiece`) und behält diese Richtung nach dem Lauf bei (Wunsch Cornelius: nicht extra nach vorn drehen); sonst
+ * Leerlauf: atmen und ab und zu eine Bewegung aus `FIGURE_IDLE`. Bei „Bewegung reduzieren“ steht sie still.
  */
 import { FIGURE_IDLE, figureClip, serializePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
 import { buildFigure3d, type Figure3d } from '@brett-und-blatt/figur3d';
@@ -23,11 +23,6 @@ const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(pre
 const pause = () => 6000 + Math.random() * 8000;
 const RUN_MS = figureClip('laufen')?.ms ?? 500;
 
-/** Kürzester Weg zwischen zwei Winkeln. */
-const turnTowards = (from: number, to: number, step: number) => {
-  const delta = Math.atan2(Math.sin(to - from), Math.cos(to - from));
-  return Math.abs(delta) <= step ? to : from + Math.sign(delta) * step;
-};
 
 export function PetPiece({ spec, size }: { spec: FigureSpec; size: number }) {
   const walk = useContext(PieceWalkContext);
@@ -51,7 +46,7 @@ export function PetPiece({ spec, size }: { spec: FigureSpec; size: number }) {
   const turn = useRef<Group>(null);
   const st = useRef({ clip: 'stehen', start: performance.now(), next: performance.now() + pause(), last: '' });
 
-  useFrame((_, delta) => {
+  useFrame(() => {
     if (!figure) return;
     const s = st.current;
     const now = performance.now();
@@ -71,7 +66,8 @@ export function PetPiece({ spec, size }: { spec: FigureSpec; size: number }) {
     const done = figure.pose(s.clip, s.clip === 'laufen' ? elapsed % RUN_MS : elapsed);
     if (done && s.clip !== 'stehen' && s.clip !== 'laufen') Object.assign(s, { clip: 'stehen', start: now, next: now + pause() });
     const g = turn.current;
-    if (g) g.rotation.y = walking ? (walk?.current.yaw ?? 0) : turnTowards(g.rotation.y, 0, delta * 3);
+    // Letzte Laufrichtung bleibt stehen; vor dem ersten Lauf schaut die Figur zur Kamera.
+    if (g) g.rotation.y = walk?.current.yaw ?? 0;
   });
 
   return (
