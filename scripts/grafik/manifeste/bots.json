@@ -1,7 +1,8 @@
 {
-  "beschreibung": "G3 (#311): Bot-Porträts, rund beschnitten im Spielerchip. Die Bots sind Uhrwerk-Automaten des Barock (Aufziehschlüssel als gemeinsames Erkennungszeichen), kein Steampunk; erst ein Probelauf mit vorausrechner, admiral und reizkeiler.",
-  "stil": "Painterly warm baroque oil portrait of a whimsical storybook animal character of a fairy-tale kingdom, a fixture of a medieval tavern gaming table: warm candlelight, rich textures, dark warm background with subtle damask pattern, gentle friendly expression with a clever twinkle, humorous but dignified. The character is an exquisite 18th-century clockwork automaton built by a master craftsman to play games with the guests: a polished brass wind-up key on its back, clearly visible behind one shoulder, fine brass seams at the joints, warm glossy glass eyes, still clearly a charming storybook animal with fur or feathers and fabric clothing. Bust portrait facing the viewer, head and shoulders fully inside the image, centred with space around so it can be cropped to a circle. No text, no letters, no numbers, no watermark.",
-  "ohne": "text, letters, readable numbers, watermark, border, frame, modern clothing, logos, real people, celebrities, playing-card layout, weapons pointed at the viewer, steam pipes, steam engines, boilers, top hats, rivets, exposed machinery, robot face, metal face, screens, wires, rust, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs",
+  "beschreibung": "G3 (#311), Umbau #1586: Bot-Porträts, rund beschnitten im Spielerchip. Die Bots sind kindliche Steampunk-Automaten (Messing, Kupfer, Zahnräder, Dampfwölkchen aus einem Pfeifventil an der Schulter, Aufziehschlüssel als gemeinsames Erkennungszeichen); weiterhin freundliche Fabeltiere in Stoffkleidung. Probelauf 14.12.2026 mit vorausrechner, admiral, reizkeiler; Prompt danach verbessert (nichts am Maul, runde Pfoten, kein Oval). Umbau bestehender Porträts mit Qwen-Image-Edit über das Feld umbau, Neuerzeugung mit stil + prompt.",
+  "stil": "Painterly warm storybook oil portrait of a whimsical animal character of a fairy-tale kingdom, a fixture of a tavern gaming table: soft warm glow, rich textures, dark warm background with subtle damask pattern, gentle friendly expression with a clever twinkle, humorous but dignified, suitable for young children. The character is a cute, playful steampunk clockwork automaton like a lovingly made tin toy: polished brass and warm copper plates on shoulders and collar, small visible cogwheels on the chest, round rivets on collar and joints, round pressure-gauge buttons, a tiny brass steam whistle on the back of one shoulder puffing a small white cloud of steam above the shoulder, aviator goggles pushed up on the forehead or hat, a big brass wind-up key on its back clearly visible behind the other shoulder, warm glossy glass eyes, still clearly a charming storybook animal of exactly the species described, with fur or feathers and fabric clothing. The mouth stays free and the paws, hands or hooves are soft and rounded. Rounded soft shapes, nothing sharp or scary. Bust portrait facing the viewer, head and shoulders fully inside the image, centred with space around so it can be cropped to a circle; the painting fills the square edge to edge. No text, no letters, no numbers, no watermark.",
+  "ohne": "text, letters, readable numbers, watermark, border, frame, oval frame, vignette, white corners, modern clothing, logos, real people, celebrities, playing-card layout, weapons pointed at the viewer, guns, bullets, cartridges, pointed claws, scary robot, menacing expression, metal skull, screens, wires, cables, rust, dirt, soot, dark dystopian mood, anything in the mouth, steam or smoke from the mouth, candles in every picture, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, cigars, drugs",
+  "umbau": "Turn this character into a cute, playful children's-storybook steampunk clockwork automaton, like a lovingly made tin toy. Keep exactly the same animal species, head shape, fur or feather markings, expression, pose, clothing colours, props, background and painterly oil style. Add polished brass and copper plates on the shoulders and collar, small visible cogwheels on the chest, round rivets at collar and joints, a tiny brass steam whistle on the back of one shoulder puffing a small white cloud of steam above the shoulder, aviator goggles pushed up on the forehead or hat, a big brass wind-up key behind the other shoulder, warm glossy glass eyes. Nothing in or near the mouth; paws, hands and hooves stay soft and rounded. Friendly, rounded, nothing scary. No text.",
   "format": "1:1",
   "ziel": "packages/ui/src/bots/portraits",
   "groesse": [
@@ -37,7 +38,7 @@
         "packages/ui/src/bots/portraits/bot-bibelkenner.webp",
         "packages/ui/src/bots/portraits/bot-weitblick.webp"
       ],
-      "ohne": "text, letters, readable numbers, watermark, border, frame, modern clothing, logos, real people, celebrities, playing-card layout, weapons pointed at the viewer, steam pipes, steam engines, boilers, top hats, rivets, exposed machinery, robot face, metal face, screens, wires, rust, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, badger"
+      "ohne": "text, letters, readable numbers, watermark, border, frame, oval frame, vignette, white corners, modern clothing, logos, real people, celebrities, playing-card layout, weapons pointed at the viewer, guns, bullets, cartridges, pointed claws, scary robot, menacing expression, metal skull, screens, wires, cables, rust, dirt, soot, dark dystopian mood, anything in the mouth, steam or smoke from the mouth, candles in every picture, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, cigars, drugs, badger"
     },
     {
       "id": "wortflitzer",
@@ -47,12 +48,12 @@
         "packages/ui/src/bots/portraits/bot-bibelkenner.webp",
         "packages/ui/src/bots/portraits/bot-weitblick.webp"
       ],
-      "ohne": "text, letters, readable numbers, watermark, border, frame, modern clothing, logos, real people, celebrities, playing-card layout, weapons pointed at the viewer, steam pipes, steam engines, boilers, top hats, rivets, exposed machinery, robot face, metal face, screens, wires, rust, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, badger"
+      "ohne": "text, letters, readable numbers, watermark, border, frame, oval frame, vignette, white corners, modern clothing, logos, real people, celebrities, playing-card layout, weapons pointed at the viewer, guns, bullets, cartridges, pointed claws, scary robot, menacing expression, metal skull, screens, wires, cables, rust, dirt, soot, dark dystopian mood, anything in the mouth, steam or smoke from the mouth, candles in every picture, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, cigars, drugs, badger"
     },
     {
       "id": "vorausrechner",
       "titel": "Vorausrechner (Schach, Dame, Mühle, Reversi, Vier in einer Reihe)",
-      "prompt": "A thoughtful eagle owl scholar in a dark robe, one wing at its chin, a wooden chess knight on the table."
+      "prompt": "A thoughtful badger scholar in a dark robe, one paw at its chin, a wooden chess knight on the table."
     },
     {
       "id": "weitblick",
@@ -77,7 +78,7 @@
         "packages/ui/src/bots/portraits/bot-bibelkenner.webp",
         "packages/ui/src/bots/portraits/bot-weitblick.webp"
       ],
-      "ohne": "text, letters, readable numbers, watermark, border, frame, modern clothing, logos, real people, celebrities, playing-card layout, weapons pointed at the viewer, steam pipes, steam engines, boilers, top hats, rivets, exposed machinery, robot face, metal face, screens, wires, rust, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, badger"
+      "ohne": "text, letters, readable numbers, watermark, border, frame, oval frame, vignette, white corners, modern clothing, logos, real people, celebrities, playing-card layout, weapons pointed at the viewer, guns, bullets, cartridges, pointed claws, scary robot, menacing expression, metal skull, screens, wires, cables, rust, dirt, soot, dark dystopian mood, anything in the mouth, steam or smoke from the mouth, candles in every picture, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, cigars, drugs, badger"
     },
     {
       "id": "drachenhueter",
@@ -87,7 +88,7 @@
         "packages/ui/src/bots/portraits/bot-bibelkenner.webp",
         "packages/ui/src/bots/portraits/bot-weitblick.webp"
       ],
-      "ohne": "text, letters, readable numbers, watermark, border, frame, modern clothing, logos, real people, celebrities, playing-card layout, weapons pointed at the viewer, steam pipes, steam engines, boilers, top hats, rivets, exposed machinery, robot face, metal face, screens, wires, rust, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, badger"
+      "ohne": "text, letters, readable numbers, watermark, border, frame, oval frame, vignette, white corners, modern clothing, logos, real people, celebrities, playing-card layout, weapons pointed at the viewer, guns, bullets, cartridges, pointed claws, scary robot, menacing expression, metal skull, screens, wires, cables, rust, dirt, soot, dark dystopian mood, anything in the mouth, steam or smoke from the mouth, candles in every picture, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, cigars, drugs, badger"
     },
     {
       "id": "renn-ente",
@@ -132,7 +133,7 @@
         "packages/ui/src/bots/portraits/bot-bibelkenner.webp",
         "packages/ui/src/bots/portraits/bot-weitblick.webp"
       ],
-      "ohne": "text, letters, readable numbers, watermark, border, frame, modern clothing, logos, real people, celebrities, playing-card layout, weapons pointed at the viewer, steam pipes, steam engines, boilers, top hats, rivets, exposed machinery, robot face, metal face, screens, wires, rust, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, badger"
+      "ohne": "text, letters, readable numbers, watermark, border, frame, oval frame, vignette, white corners, modern clothing, logos, real people, celebrities, playing-card layout, weapons pointed at the viewer, guns, bullets, cartridges, pointed claws, scary robot, menacing expression, metal skull, screens, wires, cables, rust, dirt, soot, dark dystopian mood, anything in the mouth, steam or smoke from the mouth, candles in every picture, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, cigars, drugs, badger"
     },
     {
       "id": "wuerfelmeister",
@@ -262,7 +263,7 @@
         "packages/ui/src/bots/portraits/bot-bibelkenner.webp",
         "packages/ui/src/bots/portraits/bot-weitblick.webp"
       ],
-      "ohne": "text, letters, readable numbers, watermark, border, frame, modern clothing, logos, real people, celebrities, playing-card layout, weapons pointed at the viewer, steam pipes, steam engines, boilers, top hats, rivets, exposed machinery, robot face, metal face, screens, wires, rust, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, badger"
+      "ohne": "text, letters, readable numbers, watermark, border, frame, oval frame, vignette, white corners, modern clothing, logos, real people, celebrities, playing-card layout, weapons pointed at the viewer, guns, bullets, cartridges, pointed claws, scary robot, menacing expression, metal skull, screens, wires, cables, rust, dirt, soot, dark dystopian mood, anything in the mouth, steam or smoke from the mouth, candles in every picture, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, cigars, drugs, badger"
     },
     {
       "id": "kreidekaetzchen",
@@ -287,13 +288,13 @@
         "packages/ui/src/bots/portraits/bot-bibelkenner.webp",
         "packages/ui/src/bots/portraits/bot-weitblick.webp"
       ],
-      "ohne": "text, letters, readable numbers, watermark, border, frame, modern clothing, logos, real people, celebrities, playing-card layout, weapons pointed at the viewer, steam pipes, steam engines, boilers, top hats, rivets, exposed machinery, robot face, metal face, screens, wires, rust, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, badger"
+      "ohne": "text, letters, readable numbers, watermark, border, frame, oval frame, vignette, white corners, modern clothing, logos, real people, celebrities, playing-card layout, weapons pointed at the viewer, guns, bullets, cartridges, pointed claws, scary robot, menacing expression, metal skull, screens, wires, cables, rust, dirt, soot, dark dystopian mood, anything in the mouth, steam or smoke from the mouth, candles in every picture, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, cigars, drugs, badger"
     },
     {
       "id": "leiterwirt",
       "titel": "Leiterwirt (Zehn Stufen)",
       "prompt": "A kindly old badger innkeeper in a linen apron and a woollen cap, standing beside a small wooden step ladder, holding a neat fan of plain face-down cards and a loaf of bread under one arm.",
-      "ohne": "text, letters, readable numbers, watermark, border, frame, modern clothing, logos, real people, celebrities, playing-card layout, weapons pointed at the viewer, steam pipes, steam engines, boilers, top hats, rivets, exposed machinery, robot face, metal face, screens, wires, rust, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, cat"
+      "ohne": "text, letters, readable numbers, watermark, border, frame, oval frame, vignette, white corners, modern clothing, logos, real people, celebrities, playing-card layout, weapons pointed at the viewer, guns, bullets, cartridges, pointed claws, scary robot, menacing expression, metal skull, screens, wires, cables, rust, dirt, soot, dark dystopian mood, anything in the mouth, steam or smoke from the mouth, candles in every picture, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, cigars, drugs, cat"
     },
     {
       "id": "marktfrau",

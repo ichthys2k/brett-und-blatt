@@ -171,6 +171,9 @@ for (let n = 1; n < 1000; n++) {
 }
 for (const word of ['tausend', 'Million', 'Millionen', 'Milliarde', 'Milliarden', 'und', 'null']) addBlock(word);
 
+// Nachtrag (#1535): seltene Texte, die die Proben oben nicht erreichen (gefunden mit `luecken-finden.mjs`).
+for (const text of JSON.parse(fs.readFileSync(path.join(root, 'scripts/vorleser/nachtrag.json'), 'utf8'))) addBlock(text);
+
 const katalog = {
   voice: 'vorleser-kind',
   generated: new Date().toISOString(),
