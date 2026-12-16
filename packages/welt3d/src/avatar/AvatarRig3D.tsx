@@ -26,6 +26,8 @@ export interface AvatarPoseRefState {
   yaw: number;
   grounded: boolean;
   action?: string | null;
+  /** Optional vorgegebener Haupt-Clip aus dem Netz (`WorldNet`, #1616). */
+  clip?: string | null;
 }
 
 export interface AvatarRigRuntimeOptions {
@@ -136,6 +138,7 @@ export function stepAvatarRigRuntime(runtime: AvatarRigRuntime, pose: AvatarPose
   runtime.personGroup.position.set(pose.pos[0], pose.pos[1], pose.pos[2]);
   runtime.personGroup.rotation.y = pose.yaw;
 
+  const personClip = pose.clip && pose.clip.length > 0 ? pose.clip : null;
   runtime.personAnim = stepFigureAnim(
     runtime.personAnim,
     {
@@ -143,6 +146,7 @@ export function stepAvatarRigRuntime(runtime: AvatarRigRuntime, pose: AvatarPose
       grounded: pose.grounded,
       action: pose.action ?? null,
       reducedMotion: runtime.reducedMotion,
+      ...(personClip ? { forcedClip: personClip } : {}),
     },
     dtMs,
   );

@@ -93,9 +93,27 @@
   font-weight: 700;
 }
 
+.spw-stat-net {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
 .spw-stat-warn {
   color: #b43c2a;
   font-weight: 700;
+}
+
+.spw-room-code {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 0.55rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-line);
+  background: var(--color-bg);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
 }
 
 .spw-viewport {

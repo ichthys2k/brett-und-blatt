@@ -276,6 +276,7 @@ export interface PlaygroundContextInput {
   score: number;
   collectedIds: ReadonlySet<string>;
   platformPositions?: ReadonlyMap<string, Vec3>;
+  remotePlayers?: readonly { id: string; pos: Vec3 }[];
   metrics?: WorldContextMetrics;
 }
 
@@ -316,6 +317,17 @@ export function buildPlaygroundContext(input: PlaygroundContextInput): WorldCont
     pos: roundVec3(PLAYGROUND_NPC.pos),
     dist: Math.round(dist3(input.playerPos, PLAYGROUND_NPC.pos) * 1000) / 1000,
   });
+
+  if (input.remotePlayers) {
+    for (const remote of input.remotePlayers) {
+      objects.push({
+        id: `player:${remote.id}`,
+        kind: 'player',
+        pos: roundVec3(remote.pos),
+        dist: Math.round(dist3(input.playerPos, remote.pos) * 1000) / 1000,
+      });
+    }
+  }
 
   objects.sort((a, b) => a.dist - b.dist || a.id.localeCompare(b.id));
 

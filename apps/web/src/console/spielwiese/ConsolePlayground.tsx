@@ -1,25 +1,35 @@
 import { canUseWebGL, figure3dQuality, type Figure3dQuality } from '@brett-und-blatt/figur3d/light';
-import { KnsEmpty, KnsPage } from '@brett-und-blatt/ui';
-import type { WorldCameraMode } from '@brett-und-blatt/welt3d/light';
-import { Suspense, lazy, useCallback, useState } from 'react';
+import { AVATARS } from '@brett-und-blatt/online';
+import { KnsEmpty, KnsPage, askAlert, askText } from '@brett-und-blatt/ui';
+import type { WorldCameraMode, WorldNetChannelMode } from '@brett-und-blatt/welt3d/light';
+import { Suspense, lazy, useCallback, useMemo, useState } from 'react';
 import { useFigure } from '../../lib/figureStore';
-import { navigate, paths } from '../../lib/router';
+import { GAME_SERVER, createRoom, useRoomConnection } from '../../lib/online';
+import { navigate, pageAddress, paths } from '../../lib/router';
+import { storage, type Profile } from '../../lib/storage';
 import { ConsoleFrame } from '../ConsoleFrame';
 import {
   PLAYGROUND_CAMERA_LABELS,
   PLAYGROUND_CAMERA_MODES,
   PLAYGROUND_STARS,
 } from './playgroundCourse';
+import { parsePlaygroundRoomInput } from './playgroundNet';
 import type { PlaygroundHudSnapshot } from './PlaygroundStage';
 import './spielwiese.css';
 
 /*
- * Schau- und Test-Spielwiese unter `#/spielwiese` (#1615, #1587 Phase 6):
- * lädt `three`, `welt3d` und `physik3d` erst über `React.lazy`, sodass das Hauptpaket schlank bleibt.
+ * Schau- und Test-Spielwiese unter `#/spielwiese[/<code>]` (#1615, #1616):
+ * lädt `three`, `welt3d` (inkl. `MeshHostTransport`) und `physik3d` erst über `React.lazy`,
+ * sodass das Hauptpaket schlank bleibt.
  * Werkzeugtexte für Entwurf und Abnahme (wie `#/kulissen`), daher ohne i18n-Schlüssel und ohne Emoji.
  */
 
 const LazyStage = lazy(() => import('./PlaygroundStage').then((m) => ({ default: m.PlaygroundStage })));
+
+export interface ConsolePlaygroundProps {
+  code?: string;
+  forceFallback?: boolean;
+}
 
 const INITIAL_HUD: PlaygroundHudSnapshot = {
   score: 0,
@@ -35,7 +45,13 @@ const INITIAL_HUD: PlaygroundHudSnapshot = {
   physicsReady: false,
 };
 
-export function ConsolePlayground() {
+function netModeLabel(mode: WorldNetChannelMode | undefined): string {
+  if (mode === 'webrtc') return 'P2P';
+  if (mode === 'fallback') return 'WS-Fallback';
+  return 'Wartend';
+}
+
+export function ConsolePlayground({ code, forceFallback = false }: ConsolePlaygroundProps) {
   const playerFigure = useFigure();
   const [webgl] = useState(() => canUseWebGL());
   const [cameraMode, setCameraMode] = useState<WorldCameraMode>('third');
@@ -43,11 +59,76 @@ export function ConsolePlayground() {
   const [forceTouch, setForceTouch] = useState(false);
   const [resetNonce, setResetNonce] = useState(0);
   const [hud, setHud] = useState<PlaygroundHudSnapshot>(INITIAL_HUD);
+  const [roomBusy, setRoomBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const profile = useMemo<Profile | null>(() => {
+    if (!code) return null;
+    const saved = storage.loadProfile();
+    if (saved && saved.name.trim()) return saved;
+    return { name: 'Gast', avatar: AVATARS[0]! };
+  }, [code]);
+
+  const [roomState, connection] = useRoomConnection(code ?? '', profile);
 
   const handleReset = useCallback(() => {
     setResetNonce((n) => n + 1);
-    setHud(INITIAL_HUD);
-  }, []);
+    setHud((prev) => ({
+      ...INITIAL_HUD,
+      ...(code ? { isHost: prev.isHost, peerCount: prev.peerCount, netMode: prev.netMode } : {}),
+    }));
+  }, [code]);
+
+  const handleCreateRoom = useCallback(async () => {
+    if (!GAME_SERVER || roomBusy) return;
+    setRoomBusy(true);
+    try {
+      const nextCode = await createRoom({ isPublic: false });
+      navigate(paths.playgroundRoom(nextCode, forceFallback ? { fallback: true } : undefined));
+    } catch {
+      await askAlert({
+        title: 'Online-Raum nicht erreichbar',
+        text: 'Der Spieleserver hat nicht geantwortet. Bitte Verbindung prüfen und erneut versuchen.',
+      });
+    } finally {
+      setRoomBusy(false);
+    }
+  }, [forceFallback, roomBusy]);
+
+  const handleJoinRoom = useCallback(async () => {
+    const answer = await askText(
+      {
+        title: 'Spielwiese-Raum beitreten',
+        text: 'Gib den 4-Emoji-Raumcode oder den Einladungs-Link ein.',
+        action: 'Beitreten',
+      },
+      '',
+    );
+    if (!answer) return;
+    const parsed = parsePlaygroundRoomInput(answer);
+    if (!parsed) {
+      await askAlert({
+        title: 'Ungültiger Raumcode',
+        text: 'Der Code besteht aus genau vier bekannten Raum-Bildern oder einem gültigen Spielwiese-Link.',
+      });
+      return;
+    }
+    navigate(paths.playgroundRoom(parsed, forceFallback ? { fallback: true } : undefined));
+  }, [forceFallback]);
+
+  const handleCopyLink = useCallback(() => {
+    if (!code) return;
+    const url = pageAddress(window.location, paths.playgroundRoom(code));
+    void navigator.clipboard?.writeText(url).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    });
+  }, [code]);
+
+  const handleLeaveRoom = useCallback(() => {
+    connection?.leave();
+    navigate(paths.playground);
+  }, [connection]);
 
   if (!webgl) {
     return (
@@ -103,6 +184,53 @@ export function ConsolePlayground() {
                 Neu starten
               </button>
             </div>
+            {GAME_SERVER && (
+              <div className="spw-group" role="group" aria-label="Mehrspieler">
+                {!code ? (
+                  <>
+                    <button
+                      type="button"
+                      className="spw-btn"
+                      data-action="create-room"
+                      disabled={roomBusy}
+                      onClick={() => void handleCreateRoom()}
+                    >
+                      {roomBusy ? 'Erstelle...' : 'Online-Raum'}
+                    </button>
+                    <button
+                      type="button"
+                      className="spw-btn"
+                      data-action="join-room"
+                      onClick={() => void handleJoinRoom()}
+                    >
+                      Beitreten
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <span className="spw-room-code" aria-label="Raumcode">
+                      {code}
+                    </span>
+                    <button
+                      type="button"
+                      className="spw-btn"
+                      data-action="copy-room"
+                      onClick={handleCopyLink}
+                    >
+                      {copied ? 'Kopiert!' : 'Link kopieren'}
+                    </button>
+                    <button
+                      type="button"
+                      className="spw-btn"
+                      data-action="leave-room"
+                      onClick={handleLeaveRoom}
+                    >
+                      Raum verlassen
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="spw-stats" aria-live="polite">
@@ -112,6 +240,15 @@ export function ConsolePlayground() {
             <span className="spw-stat">Clip: {hud.clip}</span>
             <span className="spw-stat">{hud.grounded ? 'Boden' : 'Luft'}</span>
             {hud.goalReached && <span className="spw-stat spw-stat-goal">Ziel erreicht</span>}
+            {code && (
+              <span className="spw-stat spw-stat-net">
+                {roomState?.status === 'open'
+                  ? `${hud.isHost ? 'Host' : 'Mitspieler'} · Mitspieler: ${hud.peerCount ?? 0} · Kanal: ${netModeLabel(hud.netMode)}`
+                  : roomState?.status === 'gone'
+                    ? 'Raum nicht gefunden'
+                    : 'Verbinde...'}
+              </span>
+            )}
             <span className="spw-stat">FPS: {hud.fps}</span>
             <span className="spw-stat">Aufrufe: {hud.drawCalls}</span>
             <span className="spw-stat">Dreiecke: {hud.triangles}</span>
@@ -129,6 +266,10 @@ export function ConsolePlayground() {
               quality={quality}
               forceTouch={forceTouch}
               resetNonce={resetNonce}
+              connection={connection}
+              roomState={roomState}
+              iceServerUrl={GAME_SERVER}
+              forceFallback={forceFallback}
               onCameraChange={setCameraMode}
               onReset={handleReset}
               onHudUpdate={setHud}

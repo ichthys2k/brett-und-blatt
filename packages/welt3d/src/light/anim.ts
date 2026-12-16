@@ -27,6 +27,8 @@ export interface FigureAnimInput {
   grounded: boolean;
   action?: string | null;
   reducedMotion?: boolean;
+  /** Optionaler vorgegebener Haupt-Clip (z. B. für Remote-Avatare in WorldNet, #1616). */
+  forcedClip?: string | null;
 }
 
 export interface FigureAnimState {
@@ -131,7 +133,12 @@ export function stepFigureAnim(prev: FigureAnimState, input: FigureAnimInput, dt
   let nextIdleInMs = prev.nextIdleInMs;
   let rngSeed = prev.rngSeed;
 
-  if (!input.grounded) {
+  const forcedClip = input.forcedClip && figureClipFor(input.forcedClip, prev.who) ? input.forcedClip : null;
+
+  if (forcedClip) {
+    nextClip = forcedClip;
+    idleActive = false;
+  } else if (!input.grounded) {
     nextClip = vy > ANIM_JUMP_VEL_Y ? 'springen' : 'fallen';
     idleActive = false;
   } else if (landRemainingMs > 0 && !reduced) {

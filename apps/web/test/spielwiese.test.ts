@@ -99,4 +99,51 @@ describe('Spielwiese Parcours & Kontext (#1615, W3)', () => {
     });
     expect(bad).toHaveLength(3);
   });
+
+  it('baut remotePlayers in __worldContext ein und validiert/mergt WorldNet-Ereignisse & Routen (#1616)', async () => {
+    const { parseRoute, paths } = await import('../src/lib/router');
+    const { ROOM_EMOJIS } = await import('@brett-und-blatt/online');
+    const {
+      applyPlaygroundEvent,
+      isValidPlaygroundEvent,
+      isValidPlaygroundSnapshot,
+      mergePlaygroundSnapshot,
+      parsePlaygroundRoomInput,
+    } = await import('../src/console/spielwiese/playgroundNet');
+
+    const code = `${ROOM_EMOJIS[0]}${ROOM_EMOJIS[1]}${ROOM_EMOJIS[2]}${ROOM_EMOJIS[3]}`;
+    expect(parseRoute('#/spielwiese')).toEqual({ name: 'playground' });
+    expect(parseRoute(paths.playgroundRoom(code))).toEqual({ name: 'playground', code });
+    expect(parseRoute(paths.playgroundRoom(code, { fallback: true }))).toEqual({
+      name: 'playground',
+      code,
+      fallback: true,
+    });
+    expect(parsePlaygroundRoomInput(code)).toBe(code);
+    expect(parsePlaygroundRoomInput(`https://spiele.example/${paths.playgroundRoom(code)}`)).toBe(code);
+    expect(parsePlaygroundRoomInput('ungueltig')).toBeNull();
+
+    const progress = { collected: new Set<string>(), goalBy: null as string | null };
+    expect(isValidPlaygroundEvent({ type: 'star', starId: 'star-1', by: 'm1' })).toBe(true);
+    expect(isValidPlaygroundEvent({ type: 'star', starId: 'unbekannt', by: 'm1' })).toBe(false);
+    expect(applyPlaygroundEvent(progress, { type: 'star', starId: 'star-1', by: 'm1' })).toBe(true);
+    expect(applyPlaygroundEvent(progress, { type: 'star', starId: 'star-1', by: 'm2' })).toBe(false);
+    expect(applyPlaygroundEvent(progress, { type: 'goal', by: 'm1' })).toBe(true);
+    expect(isValidPlaygroundSnapshot({ collected: ['star-1', 'star-2'], goalBy: 'm1', rev: 2 })).toBe(true);
+    expect(mergePlaygroundSnapshot(progress, { collected: ['star-1', 'star-2'], goalBy: 'm1', rev: 2 })).toBe(true);
+    expect([...progress.collected].sort()).toEqual(['star-1', 'star-2']);
+
+    const ctx = buildPlaygroundContext({
+      camera: 'third',
+      tick: 10,
+      playerPos: [0, 0, 0],
+      playerVel: [0, 0, 0],
+      grounded: true,
+      clip: 'stehen',
+      score: 2,
+      collectedIds: progress.collected,
+      remotePlayers: [{ id: 'm2', pos: [1.5, 0, 0] }],
+    });
+    expect(ctx.nearbyObjects.some((o) => o.kind === 'player' && o.id === 'player:m2')).toBe(true);
+  });
 });
