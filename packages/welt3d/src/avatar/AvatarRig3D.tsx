@@ -194,6 +194,8 @@ export function disposeAvatarRigRuntime(runtime: AvatarRigRuntime): void {
 export interface AvatarRig3DProps {
   spec: FigureSpec;
   poseRef: RefObject<AvatarPoseRefState | null>;
+  clipRef?: RefObject<string>;
+  hidePerson?: boolean;
   height?: number;
   showPet?: boolean;
   quality?: Figure3dQuality;
@@ -208,6 +210,8 @@ export interface AvatarRig3DProps {
 export function AvatarRig3D({
   spec,
   poseRef,
+  clipRef,
+  hidePerson = false,
   height = 1.35,
   showPet = true,
   quality = 'einfach',
@@ -238,9 +242,11 @@ export function AvatarRig3D({
       ...(petConfig !== undefined ? { petConfig } : {}),
       ...(initial ? { initialPos: initial.pos, initialYaw: initial.yaw } : {}),
     });
+    runtime.personGroup.visible = !hidePerson;
     holder.add(runtime.personGroup);
     if (runtime.petGroup) holder.add(runtime.petGroup);
     if (initial) stepAvatarRigRuntime(runtime, initial, 0);
+    if (clipRef) clipRef.current = runtime.personAnim.clip;
     runtimeRef.current = runtime;
 
     return () => {
@@ -249,15 +255,21 @@ export function AvatarRig3D({
       disposeAvatarRigRuntime(runtime);
       runtimeRef.current = null;
     };
-    // `spec` steckt vollständig in `specText`.
+    // `spec` steckt vollständig in `specText`; `hidePerson` schaltet nur Sichtbarkeit ohne Neuaufbau.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [specText, height, showPet, quality, head, bot, outline, reducedMotion, seed]);
+
+  useEffect(() => {
+    if (runtimeRef.current) runtimeRef.current.personGroup.visible = !hidePerson;
+  }, [hidePerson]);
 
   useFrame((_, dt) => {
     const runtime = runtimeRef.current;
     const pose = poseRef.current;
     if (!runtime || !pose) return;
+    runtime.personGroup.visible = !hidePerson;
     stepAvatarRigRuntime(runtime, pose, dt);
+    if (clipRef) clipRef.current = runtime.personAnim.clip;
   });
 
   return <group ref={containerRef} name="welt3d-avatar-rig" />;

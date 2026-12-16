@@ -274,6 +274,15 @@ button:disabled {
   line-height: 0;
 }
 
+.xr-figures .xr-figure-pass {
+  min-width: 60px;
+  min-height: 60px;
+  padding: 0.35rem 0.55rem;
+  line-height: 1.15;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
 .xr-figures button[aria-pressed='true'] {
   border-color: var(--xr-accent);
   background: var(--xr-wood);

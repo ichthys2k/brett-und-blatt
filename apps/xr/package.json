@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",
+    "@brett-und-blatt/figur3d": "workspace:*",
     "@brett-und-blatt/game-binokel": "workspace:*",
     "@brett-und-blatt/game-black-peter": "workspace:*",
     "@brett-und-blatt/game-doppelkopf": "workspace:*",

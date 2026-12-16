@@ -1,0 +1,142 @@
+/*
+ * Spielwiese `#/spielwiese` (#1615): Präfix `spw-`, nutzt die Konsolen-Farbvariablen
+ * und füllt den verfügbaren Bereich ohne Seiten-Überbreite auf Handy und Desktop.
+ */
+
+:root[data-shell='console'] .kns-main:has(> .spw-shell) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.spw-shell {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  background: var(--color-bg);
+  color: var(--color-ink);
+}
+
+.spw-hud {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.45rem 0.75rem;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-line);
+  z-index: 2;
+}
+
+.spw-hud-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.spw-title {
+  margin: 0 0.35rem 0 0;
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.spw-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.spw-btn {
+  min-height: 36px;
+  padding: 0.25rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-line);
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.spw-btn[aria-pressed='true'],
+.spw-btn-accent {
+  background: var(--color-accent);
+  color: #fffaf0;
+  border-color: var(--color-accent);
+}
+
+.spw-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.78rem;
+  color: var(--color-muted);
+}
+
+.spw-stat {
+  white-space: nowrap;
+}
+
+.spw-stat-goal {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.spw-stat-warn {
+  color: #b43c2a;
+  font-weight: 700;
+}
+
+.spw-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 260px;
+  width: 100%;
+  overflow: hidden;
+}
+
+.spw-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  touch-action: none;
+}
+
+.spw-loading {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: 0.95rem;
+  color: var(--color-muted);
+}
+
+@media (max-width: 640px) {
+  .spw-hud {
+    padding: 0.35rem 0.5rem;
+    gap: 0.25rem;
+  }
+
+  .spw-btn {
+    min-height: 32px;
+    padding: 0.2rem 0.45rem;
+    font-size: 0.78rem;
+  }
+
+  .spw-stats {
+    gap: 0.4rem;
+    font-size: 0.72rem;
+  }
+}

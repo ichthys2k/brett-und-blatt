@@ -73,6 +73,8 @@ export type Route =
   | { name: 'backdrops' }
   /** Prüfstand der Spielfiguren (#1579), Unterreiter „Spielfiguren“ im Pass. */
   | { name: 'figures' }
+  /** Echtzeit-3D-Spielwiese (#1615, #1587 Phase 6), unverlinkt über #/spielwiese. */
+  | { name: 'playground' }
   /** Plattenjahr-Scanner für gedruckte Karten (#1112, unverlinkt); `track` aus einem Kartenlink `#/plattenjahr/k/<Kennung>`. */
   | { name: 'recordScanner'; track?: string };
 
@@ -153,6 +155,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'bausteine') return { name: 'gallery' };
   if (parts[0] === 'kulissen') return { name: 'backdrops' };
   if (parts[0] === 'figuren') return { name: 'figures' };
+  if (parts[0] === 'spielwiese') return { name: 'playground' };
   if (parts[0] === 'plattenjahr' && parts[1] === 'k' && trackIdFromPath(parts[2])) return { name: 'recordScanner', track: parts[2] };
   if (parts[0] === 'plattenjahr' && (parts[1] === 'scanner' || parts[1] === 'k')) return { name: 'recordScanner' };
   const players = Number(params.spieler);
@@ -234,6 +237,8 @@ export const paths = {
   backdrops: '#/kulissen',
   /** Prüfstand der Spielfiguren (#1579). */
   figures: '#/figuren',
+  /** Echtzeit-3D-Spielwiese (#1615). */
+  playground: '#/spielwiese',
 };
 
 /** Volle Adresse einer Seite der laufenden App (Ursprung + Pfad + Hash); für Anzeigen wie die Tafel (#578). */

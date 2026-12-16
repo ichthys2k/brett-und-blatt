@@ -23,7 +23,7 @@ export const remoteHeads = new Map<string, [number, number, number]>();
 
 // Figuren samt GLTF-Lader erst laden, wenn jemand in der Taverne ist (hält das Hauptpaket klein).
 const Avatar = lazy(() => import('./Avatar').then((m) => ({ default: m.Avatar })));
-import { figureFor, isFigure } from '../figures';
+import { figureFor, isAvatarChoice } from '../figures';
 import { trackedHand } from '../tracked-hand';
 import { originQuaternion, originToWorld } from '../xr-origin';
 import { TABLE_CENTER } from './Tavern';
@@ -231,7 +231,7 @@ function Figure({ pose, angle: seatAngle, info, memberId, signals, voiceLevel, b
       {/* Kopf (unsichtbar): geglättete Lage und Blick, daraus bewegt sich der Avatar (T4, #911). */}
       <group ref={head} />
       <Suspense fallback={null}>
-        <Avatar figure={isFigure(figure) ? figure : figureFor(memberId)} input={avatarInput} />
+        <Avatar figure={isAvatarChoice(figure) ? figure : figureFor(memberId)} fallbackFigure={figureFor(memberId)} seed={memberId} input={avatarInput} />
       </Suspense>
       <group ref={chest}>
         <Sign lines={[`${info?.avatar ?? ''} ${info?.name ?? ''}`.trim(), status]} position={[0, 0, 0]} width={0.3} height={0.11} />
