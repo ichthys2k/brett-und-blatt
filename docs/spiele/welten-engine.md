@@ -307,7 +307,7 @@ Jedes neu aufgenommene Paket muss in `THIRD_PARTY.md` dokumentiert werden und di
 
 | Etappe | Issue | Inhalt in Kürze | Abhängig von | Aufwand |
 |---|---|---|---|---|
-| **W0** | [#1612](https://github.com/ichthys2k/brett-und-blatt/issues/1612) | `packages/welt3d` (Export-Trennung `./light` vs. lazy), `WorldModule`, Loop, `worldContractChecks`, CI-/Vite-/Repo-Tests | – | M |
+| **W0** | [#1612](https://github.com/ichthys2k/brett-und-blatt/issues/1612) | **umgesetzt (16.12.2026):** `packages/welt3d` (`./light` vs. lazy), `WorldModule`, Loop, `worldContractChecks`, CI-/Vite-/Repo-Tests | – | M |
 | **W1** | [#1613](https://github.com/ichthys2k/brett-und-blatt/issues/1613) | `WorldInput` (Desktop, Handy Touch-Sticks, Gamepad, WebXR), 5 Kameramodi (`vrDiorama` u. a.), `stepFigureAnim` + `AvatarRig3D` | #1612 | L |
 | **W2** | [#1614](https://github.com/ichthys2k/brett-und-blatt/issues/1614) | `WorldPhysics` in `packages/physik3d` (Rapier `KinematicCharacterController`, Coyote Time, Jump Buffering), `LevelLoader`, `BoxBuilder` | #1612, #1613 | L |
 | **W3** | [#1615](https://github.com/ichthys2k/brett-und-blatt/issues/1615) | Spielwiese `#/spielwiese` (`#1587` Phase 6) inkl. `window.__worldContext`, `scripts/welt-rauchtest.mjs`, optionale `figur3d` in `apps/xr` | #1613, #1614 | M |
@@ -320,9 +320,9 @@ Jedes neu aufgenommene Paket muss in `THIRD_PARTY.md` dokumentiert werden und di
 
 ### Etappen im Detail
 
-#### W0 – Kernpaket `packages/welt3d`, Schnittstelle und Vertragstests ([#1612](https://github.com/ichthys2k/brett-und-blatt/issues/1612))
-- **Dateien:** `pnpm-workspace.yaml` (`packages/welt3d`, `packages/worlds/*`), `packages/welt3d/package.json` (`exports: { ".": "./src/index.ts", "./light": "./src/light/index.ts" }`), `packages/welt3d/src/light/{types.ts,loop.ts,testing.ts,index.ts}`, `scripts/ci-umfang.mjs` (+ `tests/ci-umfang.test.ts`), `apps/web/vite.config.ts` (Precache-Ignore + `runtimeCaching`), `tests/welten-repo.test.ts`.
-- **Prüfung:** Vitest-Test beweist, dass `@brett-und-blatt/welt3d/light` ohne DOM/three/Rapier läuft; `corepack pnpm check` grün.
+#### W0 – Kernpaket `packages/welt3d`, Schnittstelle und Vertragstests ([#1612](https://github.com/ichthys2k/brett-und-blatt/issues/1612), umgesetzt 16.12.2026)
+- **Dateien:** `pnpm-workspace.yaml` (`packages/welt3d`, `packages/worlds/*`), `tsconfig.json`, `packages/welt3d/package.json` (`exports: { ".": "./src/index.ts", "./light": "./src/light/index.ts" }`), `packages/welt3d/src/light/{types.ts,loop.ts,testing.ts,index.ts}`, `packages/welt3d/src/index.ts`, `packages/welt3d/test/welt3d-light.test.ts`, `scripts/ci-umfang.mjs` (+ `tests/ci-umfang.test.ts`), `scripts/emoji-zaehlen.mjs`, `apps/web/vite.config.ts` (Precache-Ignore + `runtimeCaching`), `tests/welten-repo.test.ts`.
+- **Prüfung:** `welt3d-light.test.ts` beweist, dass `@brett-und-blatt/welt3d/light` ohne DOM/three/Rapier/React läuft und prüft Determinismus, Snapshot/Restore, Szenenkontext sowie Eingabenormalisierung.
 
 #### W1 – Steuerung, Kameras und `figur3d`-Animationsautomat ([#1613](https://github.com/ichthys2k/brett-und-blatt/issues/1613))
 - **Dateien:** `packages/welt3d/src/input/{WorldInputManager.ts,TouchSticks.tsx,GamepadSource.ts}`, `packages/welt3d/src/camera/WorldCameraRig.tsx`, `packages/welt3d/src/light/anim.ts`, `packages/welt3d/src/avatar/AvatarRig3D.tsx`, ggf. Refactoring gemeinsamer Hilfen mit `apps/xr/src/{locomotion.ts,TouchSticks.tsx,virtual-input.ts}`.

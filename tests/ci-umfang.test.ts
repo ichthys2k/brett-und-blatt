@@ -87,6 +87,13 @@ describe('Prüfumfang der CI', () => {
     expect(u.browser).toBe(false);
   });
 
+  it('Weltpaket welt3d: nur welt3d-Tests, kein Spiele-Rauchtest und kein SNES', () => {
+    const u = umfang('packages/welt3d/src/light/loop.ts');
+    expect(u.tests).toEqual(['packages/welt3d/test']);
+    expect(u.browser).toBe(false);
+    expect(u.snes).toBe(false);
+  });
+
   it('Lockfile, Skripte, Workflow und Unbekanntes: alles', () => {
     for (const datei of ['pnpm-lock.yaml', 'scripts/rauchtest.mjs', '.github/workflows/ci.yml', 'irgendwas.txt']) {
       expect(umfang(datei).voll, datei).toBe(true);
