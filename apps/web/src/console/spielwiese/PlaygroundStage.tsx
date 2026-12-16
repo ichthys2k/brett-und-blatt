@@ -29,7 +29,6 @@ import {
   prefersReducedMotion,
   type AvatarPoseRefState,
   type BuiltVoxelObject,
-  type VoxelBox,
   type WorldCameraMode,
   type WorldCameraTarget,
   type WorldContext,
@@ -49,10 +48,10 @@ import {
   PLAYGROUND_SENSORS,
   PLAYGROUND_SPAWN,
   PLAYGROUND_STARS,
-  PLAYGROUND_STATIC_BLOCKS,
   PLAYGROUND_VOXEL_PROPS,
   buildPlaygroundContext,
   buildPlaygroundStaticColliders,
+  buildPlaygroundTerrainBoxes,
   buildRampTrimesh,
   playgroundBudgetWarnings,
   projectMoveToWorld,
@@ -172,25 +171,10 @@ function RampMesh() {
 }
 
 function StaticTerrainMesh() {
-  const built = useMemo<BuiltVoxelObject>(() => {
-    const boxes: VoxelBox[] = [];
-    for (const block of PLAYGROUND_STATIC_BLOCKS) {
-      boxes.push({
-        at: block.position,
-        size: block.size,
-        color: block.color,
-      });
-      if (block.trimColor) {
-        boxes.push({
-          at: [block.position[0], block.position[1] + block.size[1] / 2 - 0.06, block.position[2]],
-          size: [block.size[0] + 0.04, 0.12, block.size[2] + 0.04],
-          color: block.trimColor,
-          outline: false,
-        });
-      }
-    }
-    return buildVoxelBoxes('spw-static-terrain', boxes, { mode: 'merged', outline: true });
-  }, []);
+  const built = useMemo<BuiltVoxelObject>(
+    () => buildVoxelBoxes('spw-static-terrain', buildPlaygroundTerrainBoxes(), { mode: 'merged', outline: false }),
+    [],
+  );
 
   useEffect(() => () => built.dispose(), [built]);
 

@@ -146,4 +146,37 @@ describe('Spielwiese Parcours & Kontext (#1615, W3)', () => {
     });
     expect(ctx.nearbyObjects.some((o) => o.kind === 'player' && o.id === 'player:m2')).toBe(true);
   });
+
+  it('erzeugt Blöcke ohne koplanare XZ-Überlappungen auf Oberseiten (kein Z-Fighting)', async () => {
+    const { buildPlaygroundTerrainBoxes } = await import('../src/console/spielwiese/playgroundCourse');
+    const boxes = buildPlaygroundTerrainBoxes();
+
+    // Jeder statische Block besitzt genau eine Deckplatte auf Collider-Höhe topY.
+    for (const block of PLAYGROUND_STATIC_BLOCKS) {
+      const topY = block.position[1] + block.size[1] / 2;
+      const cap = boxes.find(
+        (b) =>
+          Math.abs(b.at[0] - block.position[0]) < 1e-6 &&
+          Math.abs(b.at[2] - block.position[2]) < 1e-6 &&
+          Math.abs(b.at[1] + b.size[1] / 2 - topY) < 1e-6,
+      );
+      expect(cap).toBeDefined();
+      expect(cap!.size[0]).toBeCloseTo(block.size[0], 6);
+      expect(cap!.size[2]).toBeCloseTo(block.size[2], 6);
+    }
+
+    // Kein Paar aus Terrain-Boxen überlappt in XZ bei koplanaren Oberseiten.
+    for (let i = 0; i < boxes.length; i += 1) {
+      const a = boxes[i]!;
+      const topA = a.at[1] + a.size[1] / 2;
+      for (let j = i + 1; j < boxes.length; j += 1) {
+        const b = boxes[j]!;
+        const topB = b.at[1] + b.size[1] / 2;
+        if (Math.abs(topA - topB) >= 0.01) continue;
+        const overlapX = Math.min(a.at[0] + a.size[0] / 2, b.at[0] + b.size[0] / 2) - Math.max(a.at[0] - a.size[0] / 2, b.at[0] - b.size[0] / 2);
+        const overlapZ = Math.min(a.at[2] + a.size[2] / 2, b.at[2] + b.size[2] / 2) - Math.max(a.at[2] - a.size[2] / 2, b.at[2] - b.size[2] / 2);
+        expect(overlapX > 1e-4 && overlapZ > 1e-4).toBe(false);
+      }
+    }
+  });
 });
