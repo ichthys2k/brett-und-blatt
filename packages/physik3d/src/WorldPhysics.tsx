@@ -1,0 +1,415 @@
+/**
+ * Echtzeit-Weltphysik mit Rapier `KinematicCharacterController`, bewegten Plattformen und Sensoren
+ * (#1611, W2 #1614). Lässt `PhysicsTable` für Brettspiele vollständig unangetastet.
+ */
+import RAPIER from '@dimforge/rapier3d-compat';
+import { useFrame } from '@react-three/fiber';
+import { useEffect, useRef, type RefObject } from 'react';
+import type { Object3D } from 'three';
+import type { ColliderSpec, Vec3 } from './colliders';
+import {
+  DEFAULT_CHARACTER_CONFIG,
+  applySensorOutcome,
+  createCharacterMotionState,
+  finishCharacterMotion,
+  sampleMovingPlatform,
+  stepCharacterVelocity,
+  type CharacterMotionState,
+  type CharacterMoveInput,
+  type CharacterPhysicsConfig,
+  type WorldPlatformSpec,
+  type WorldSensorEvent,
+  type WorldSensorSpec,
+  type WorldStaticColliderSpec,
+} from './characterLight';
+
+export interface WorldPhysicsOptions {
+  spawn?: Vec3;
+  colliders?: readonly (ColliderSpec | WorldStaticColliderSpec)[];
+  platforms?: readonly WorldPlatformSpec[];
+  sensors?: readonly WorldSensorSpec[];
+  character?: Partial<CharacterPhysicsConfig>;
+}
+
+export interface WorldPhysicsStepResult {
+  state: CharacterMotionState;
+  events: WorldSensorEvent[];
+  platformPositions: ReadonlyMap<string, Vec3>;
+}
+
+interface PlatformRuntime {
+  spec: WorldPlatformSpec;
+  body: RAPIER.RigidBody;
+  colliderHandle: number;
+  pos: Vec3;
+}
+
+const IDENTITY_ROT = { x: 0, y: 0, z: 0, w: 1 };
+
+function buildStaticColliderDesc(c: ColliderSpec | WorldStaticColliderSpec): RAPIER.ColliderDesc | null {
+  if (c.kind === 'cuboid') {
+    const desc = RAPIER.ColliderDesc.cuboid(Math.max(1e-4, c.half[0]), Math.max(1e-4, c.half[1]), Math.max(1e-4, c.half[2]));
+    desc.setTranslation(c.position[0], c.position[1], c.position[2]);
+    if (c.yaw) {
+      desc.setRotation({ x: 0, y: Math.sin(c.yaw / 2), z: 0, w: Math.cos(c.yaw / 2) });
+    }
+    return desc;
+  }
+  if (c.kind === 'cylinder') {
+    const desc = RAPIER.ColliderDesc.cylinder(Math.max(1e-4, c.halfHeight), Math.max(1e-4, c.radius));
+    desc.setTranslation(c.position[0], c.position[1], c.position[2]);
+    return desc;
+  }
+  if (c.kind === 'trimesh') {
+    if (c.vertices.length < 9 || c.indices.length < 3) return null;
+    const desc = RAPIER.ColliderDesc.trimesh(c.vertices, c.indices);
+    if (c.position) desc.setTranslation(c.position[0], c.position[1], c.position[2]);
+    return desc;
+  }
+  return null;
+}
+
+/**
+ * Deterministische Rapier-Simulation für Jump'n'Run, Abenteuer und Aufbau-Spaziergang.
+ * Läuft identisch in Vitest (Node/WASM) und in der Web-/VR-App.
+ */
+export class WorldPhysicsSimulation {
+  readonly config: CharacterPhysicsConfig;
+  private readonly world: RAPIER.World;
+  private readonly controller: RAPIER.KinematicCharacterController;
+  private readonly charBody: RAPIER.RigidBody;
+  private readonly charCollider: RAPIER.Collider;
+  private readonly charShape: RAPIER.Capsule;
+  private readonly centerOffsetY: number;
+  private readonly platforms = new Map<string, PlatformRuntime>();
+  private readonly platformByHandle = new Map<number, string>();
+  private readonly sensorByHandle = new Map<number, WorldSensorSpec>();
+  private activeSensors = new Set<string>();
+  private state: CharacterMotionState;
+  private elapsedSec = 0;
+  private disposed = false;
+
+  private constructor(options: WorldPhysicsOptions) {
+    this.config = { ...DEFAULT_CHARACTER_CONFIG, ...options.character };
+    this.centerOffsetY = this.config.halfHeight + this.config.radius;
+    const spawn: Vec3 = options.spawn ? [...options.spawn] : [0, 0, 0];
+    this.state = createCharacterMotionState(spawn);
+
+    this.world = new RAPIER.World({ x: 0, y: 0, z: 0 });
+    this.world.timestep = 1 / 60;
+
+    // Statische Level-Collider.
+    if (options.colliders && options.colliders.length > 0) {
+      const fixedBody = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+      for (const spec of options.colliders) {
+        const desc = buildStaticColliderDesc(spec);
+        if (desc) this.world.createCollider(desc, fixedBody);
+      }
+    }
+
+    // Bewegte Plattformen (kinematisch).
+    for (const p of options.platforms ?? []) {
+      const startPos = sampleMovingPlatform(p, 0);
+      const body = this.world.createRigidBody(
+        RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(startPos[0], startPos[1], startPos[2]),
+      );
+      const col = this.world.createCollider(
+        RAPIER.ColliderDesc.cuboid(Math.max(1e-4, p.size[0] / 2), Math.max(1e-4, p.size[1] / 2), Math.max(1e-4, p.size[2] / 2)),
+        body,
+      );
+      this.platforms.set(p.id, { spec: p, body, colliderHandle: col.handle, pos: startPos });
+      this.platformByHandle.set(col.handle, p.id);
+    }
+
+    // Trigger-/Sensor-Zonen.
+    const sensorBody = options.sensors?.length ? this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed()) : null;
+    if (sensorBody && options.sensors) {
+      for (const s of options.sensors) {
+        const desc = RAPIER.ColliderDesc.cuboid(Math.max(1e-4, s.half[0]), Math.max(1e-4, s.half[1]), Math.max(1e-4, s.half[2]))
+          .setTranslation(s.position[0], s.position[1], s.position[2])
+          .setSensor(true);
+        if (s.yaw) {
+          desc.setRotation({ x: 0, y: Math.sin(s.yaw / 2), z: 0, w: Math.cos(s.yaw / 2) });
+        }
+        const col = this.world.createCollider(desc, sensorBody);
+        this.sensorByHandle.set(col.handle, s);
+      }
+    }
+
+    // Spieler-Kapsel (Kapselmitte liegt `halfHeight + radius` über Fußpunkt `spawn`).
+    this.charBody = this.world.createRigidBody(
+      RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(spawn[0], spawn[1] + this.centerOffsetY, spawn[2]),
+    );
+    this.charCollider = this.world.createCollider(RAPIER.ColliderDesc.capsule(this.config.halfHeight, this.config.radius), this.charBody);
+    this.charShape = new RAPIER.Capsule(this.config.halfHeight, this.config.radius);
+
+    this.controller = this.world.createCharacterController(this.config.controllerOffset);
+    this.controller.setUp({ x: 0, y: 1, z: 0 });
+    this.controller.setSlideEnabled(true);
+    this.controller.enableAutostep(this.config.autostepMaxHeight, this.config.autostepMinWidth, false);
+    this.controller.setMaxSlopeClimbAngle(this.config.maxSlopeClimbAngle);
+    this.controller.setMinSlopeSlideAngle(this.config.minSlopeSlideAngle);
+    this.controller.enableSnapToGround(this.config.snapToGroundDistance);
+
+    // Einmaliger Schritt synchronisiert die Query-Pipeline für das erste Bild.
+    this.world.step();
+  }
+
+  static async create(options: WorldPhysicsOptions): Promise<WorldPhysicsSimulation> {
+    await RAPIER.init();
+    return new WorldPhysicsSimulation(options);
+  }
+
+  step(input: CharacterMoveInput, dt: number): WorldPhysicsStepResult {
+    if (this.disposed) {
+      return { state: this.state, events: [], platformPositions: this.getPlatformPositions() };
+    }
+    const safeDt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 1 / 60;
+    this.elapsedSec += safeDt;
+    this.world.timestep = safeDt;
+
+    // 1. Plattformen weiterfahren und Delta für Mitnahme merken.
+    const platformDeltas = new Map<string, Vec3>();
+    for (const [id, rt] of this.platforms) {
+      const next = sampleMovingPlatform(rt.spec, this.elapsedSec);
+      const delta: Vec3 = [next[0] - rt.pos[0], next[1] - rt.pos[1], next[2] - rt.pos[2]];
+      platformDeltas.set(id, delta);
+      rt.pos = next;
+      rt.body.setTranslation({ x: next[0], y: next[1], z: next[2] }, true);
+    }
+    if (this.platforms.size > 0) {
+      this.world.step();
+    }
+
+    // 2. Sprung-/Lauf-Mathe inkl. Plattform-Mitnahme aufaddieren.
+    const velStep = stepCharacterVelocity(this.state, input, safeDt, this.config);
+    const activePlatformId = this.state.grounded && !velStep.jumped ? this.state.standingPlatformId : null;
+    const rideDelta: Vec3 = activePlatformId ? (platformDeltas.get(activePlatformId) ?? [0, 0, 0]) : [0, 0, 0];
+
+    const desiredX = velStep.desiredDelta[0] + rideDelta[0];
+    const desiredY = velStep.desiredDelta[1] + rideDelta[1];
+    const desiredZ = velStep.desiredDelta[2] + rideDelta[2];
+
+    // 3. Rapier CharacterController-Auflösung (Sensoren blockieren nie physisch).
+    this.controller.computeColliderMovement(
+      this.charCollider,
+      { x: desiredX, y: desiredY, z: desiredZ },
+      RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+    );
+
+    const moved = this.controller.computedMovement();
+    const prevTranslation = this.charBody.translation();
+    const nextCenterX = prevTranslation.x + moved.x;
+    const nextCenterY = prevTranslation.y + moved.y;
+    const nextCenterZ = prevTranslation.z + moved.z;
+
+    this.charBody.setTranslation({ x: nextCenterX, y: nextCenterY, z: nextCenterZ }, true);
+    this.world.step();
+
+    // 4. Steht die Figur auf einer bewegten Plattform?
+    const grounded = this.controller.computedGrounded();
+    let standingPlatformId: string | null = null;
+    if (grounded && !velStep.jumped) {
+      const count = this.controller.numComputedCollisions();
+      for (let i = 0; i < count; i += 1) {
+        const collision = this.controller.computedCollision(i);
+        if (!collision?.collider) continue;
+        if (collision.normal1.y > 0.5) {
+          const pid = this.platformByHandle.get(collision.collider.handle);
+          if (pid) {
+            standingPlatformId = pid;
+            break;
+          }
+        }
+      }
+    }
+
+    const actualFootPos: Vec3 = [nextCenterX, nextCenterY - this.centerOffsetY, nextCenterZ];
+    let nextState = finishCharacterMotion(
+      velStep.state,
+      actualFootPos,
+      [moved.x, moved.y, moved.z],
+      grounded,
+      velStep.jumped,
+      safeDt,
+      standingPlatformId,
+      this.config.coyoteTimeMs,
+      rideDelta,
+    );
+
+    // 5. Sensor-Überlappungen auswerten (`enter`-Flanke).
+    const events: WorldSensorEvent[] = [];
+    const hitNow = new Set<string>();
+    const overlapping: WorldSensorSpec[] = [];
+
+    if (this.sensorByHandle.size > 0) {
+      this.world.intersectionsWithShape(
+        { x: nextCenterX, y: nextCenterY, z: nextCenterZ },
+        IDENTITY_ROT,
+        this.charShape,
+        (collider) => {
+          const spec = this.sensorByHandle.get(collider.handle);
+          if (spec) {
+            hitNow.add(spec.id);
+            if (!this.activeSensors.has(spec.id)) overlapping.push(spec);
+          }
+          return true;
+        },
+        RAPIER.QueryFilterFlags.EXCLUDE_SOLIDS,
+      );
+
+      for (const spec of overlapping) {
+        const applied = applySensorOutcome(nextState, spec, this.config);
+        nextState = applied.state;
+        events.push(applied.event);
+        if (applied.event.action === 'respawn') {
+          this.charBody.setTranslation(
+            {
+              x: nextState.pos[0],
+              y: nextState.pos[1] + this.centerOffsetY,
+              z: nextState.pos[2],
+            },
+            true,
+          );
+          this.world.step();
+          hitNow.clear();
+          break;
+        }
+      }
+    }
+
+    this.activeSensors = hitNow;
+    this.state = nextState;
+
+    return {
+      state: this.state,
+      events,
+      platformPositions: this.getPlatformPositions(),
+    };
+  }
+
+  teleport(pos: Vec3): void {
+    if (this.disposed) return;
+    this.state = {
+      ...this.state,
+      pos: [pos[0], pos[1], pos[2]],
+      vel: [0, 0, 0],
+      grounded: false,
+      standingPlatformId: null,
+    };
+    this.charBody.setTranslation({ x: pos[0], y: pos[1] + this.centerOffsetY, z: pos[2] }, true);
+    this.world.step();
+  }
+
+  getState(): CharacterMotionState {
+    return this.state;
+  }
+
+  getPlatformPositions(): ReadonlyMap<string, Vec3> {
+    const out = new Map<string, Vec3>();
+    for (const [id, rt] of this.platforms) out.set(id, rt.pos);
+    return out;
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.controller.free();
+    this.world.free();
+    this.platforms.clear();
+    this.platformByHandle.clear();
+    this.sensorByHandle.clear();
+    this.activeSensors.clear();
+  }
+}
+
+export interface WorldPhysicsProps {
+  options: WorldPhysicsOptions;
+  inputRef: RefObject<CharacterMoveInput | null>;
+  stateRef?: RefObject<CharacterMotionState | null>;
+  platformRefs?: RefObject<ReadonlyMap<string, Object3D> | null>;
+  onSensorEvent?: (event: WorldSensorEvent) => void;
+  timeStep?: number;
+  paused?: boolean;
+}
+
+const NEUTRAL_MOVE_INPUT: CharacterMoveInput = {
+  moveX: 0,
+  moveZ: 0,
+  jumpHeld: false,
+  jumpPressed: false,
+  sprintHeld: false,
+};
+
+/** R3F-Brücke zu `WorldPhysicsSimulation`: läuft rein imperativ in `useFrame` ohne `setState`. */
+export function WorldPhysics({
+  options,
+  inputRef,
+  stateRef,
+  platformRefs,
+  onSensorEvent,
+  timeStep = 1 / 60,
+  paused = false,
+}: WorldPhysicsProps) {
+  const simRef = useRef<WorldPhysicsSimulation | null>(null);
+  const accRef = useRef(0);
+  const onSensorRef = useRef(onSensorEvent);
+  onSensorRef.current = onSensorEvent;
+
+  const optionsKey = JSON.stringify({
+    spawn: options.spawn,
+    character: options.character,
+    platforms: options.platforms,
+    sensors: options.sensors,
+    colliders: options.colliders?.map((c) => (c.kind === 'trimesh' ? { id: c.id, v: c.vertices.length, i: c.indices.length, p: c.position } : c)),
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    accRef.current = 0;
+    void WorldPhysicsSimulation.create(options).then((sim) => {
+      if (cancelled) {
+        sim.dispose();
+        return;
+      }
+      simRef.current = sim;
+      if (stateRef) stateRef.current = sim.getState();
+    });
+    return () => {
+      cancelled = true;
+      simRef.current?.dispose();
+      simRef.current = null;
+    };
+    // `optionsKey` fasst die statischen Level-Daten kompakt zusammen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [optionsKey]);
+
+  useFrame((_, dt) => {
+    const sim = simRef.current;
+    if (!sim || paused) return;
+    const stepDt = Number.isFinite(timeStep) && timeStep > 0 ? timeStep : 1 / 60;
+    const clampedFrame = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.25) : 0;
+    accRef.current += clampedFrame;
+
+    let substeps = 0;
+    while (accRef.current + 1e-12 >= stepDt && substeps < 5) {
+      const inp = inputRef.current ?? NEUTRAL_MOVE_INPUT;
+      const res = sim.step(inp, stepDt);
+      if (stateRef) stateRef.current = res.state;
+      if (platformRefs?.current) {
+        for (const [id, p] of res.platformPositions) {
+          const obj = platformRefs.current.get(id);
+          if (obj) obj.position.set(p[0], p[1], p[2]);
+        }
+      }
+      if (res.events.length > 0 && onSensorRef.current) {
+        for (const ev of res.events) onSensorRef.current(ev);
+      }
+      accRef.current = Math.max(0, accRef.current - stepDt);
+      substeps += 1;
+    }
+    if (accRef.current >= stepDt) accRef.current %= stepDt;
+  });
+
+  return null;
+}

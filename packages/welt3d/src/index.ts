@@ -40,5 +40,23 @@ export {
   type AvatarRigRuntime,
   type AvatarRigRuntimeOptions,
 } from './avatar/AvatarRig3D';
+export {
+  LevelLoader,
+  extractLevelFromScene,
+  loadLevelGlb,
+  type ExtractLevelOptions,
+  type ExtractedLevel,
+  type LevelLoaderProps,
+} from './level/LevelLoader';
+export {
+  DEFAULT_VOXEL_OUTLINE_THICKNESS,
+  VOXEL_OUTLINE_COLOR,
+  buildVoxelBlueprint,
+  buildVoxelBoxes,
+  buildVoxelInstances,
+  type BoxBuilderOptions,
+  type BuiltVoxelObject,
+  type VoxelBuildMode,
+} from './voxel/BoxBuilder';
 
 export const WELT3D_VERSION = 1;

@@ -6,4 +6,5 @@
 export { PhysicsTable as default, PhysicsTable, PHYSICS_STEP, type PhysicsTableProps } from './PhysicsTable';
 export { StaticColliders } from './StaticColliders';
 export { KnockedBodies, type KnockedBodiesProps } from './KnockedBodies';
+export * from './WorldPhysics';
 export * from './light';
