@@ -41,7 +41,7 @@ interface AtlasBauenModule {
     paddingPx?: number;
     cols?: number;
     onlyProcedural?: boolean;
-  }): void;
+  }): Promise<unknown>;
   verifyAtlasFiles(webpPath: string, jsonPath: string): { sizeKb: number };
 }
 
@@ -139,7 +139,7 @@ describe('Welten W5 Asset- & Voxel-Pipeline', () => {
     try {
       const outputWebp = join(tempDir, 'atlas.webp');
       const outputJson = join(tempDir, 'atlas.json');
-      atlasMod.buildBlockAtlas({
+      await atlasMod.buildBlockAtlas({
         outputWebp,
         outputJson,
         tilePx: 64,

@@ -11,6 +11,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -230,7 +231,40 @@ function hasBinary(cmd) {
   }
 }
 
-function decodeImageToRgba(filePath, targetSize) {
+let cachedSharp;
+
+async function loadSharp() {
+  if (cachedSharp !== undefined) return cachedSharp;
+  try {
+    const mod = await import('sharp');
+    cachedSharp = mod.default ?? mod;
+    return cachedSharp;
+  } catch {
+    try {
+      const req = createRequire(import.meta.url);
+      const pnpmPath = resolve(ROOT, 'node_modules/.pnpm/node_modules/sharp');
+      if (existsSync(pnpmPath)) {
+        cachedSharp = req(pnpmPath);
+        return cachedSharp;
+      }
+    } catch {
+      // Weiter zu magick / Python Pillow.
+    }
+  }
+  cachedSharp = null;
+  return null;
+}
+
+async function decodeImageToRgba(filePath, targetSize) {
+  const sharp = await loadSharp();
+  if (sharp) {
+    const buf = await sharp(filePath)
+      .ensureAlpha()
+      .resize(targetSize, targetSize, { fit: 'fill' })
+      .raw()
+      .toBuffer();
+    return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
+  }
   const py = [
     'import sys',
     'from PIL import Image',
@@ -241,7 +275,14 @@ function decodeImageToRgba(filePath, targetSize) {
   return new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength);
 }
 
-function encodeAtlasWebp(rgba, width, height, outPath, quality) {
+async function encodeAtlasWebp(rgba, width, height, outPath, quality) {
+  const sharp = await loadSharp();
+  if (sharp) {
+    await sharp(Buffer.from(rgba), { raw: { width, height, channels: 4 } })
+      .webp({ quality, effort: 6 })
+      .toFile(outPath);
+    return;
+  }
   if (hasBinary('magick')) {
     const tmp = mkdtempSync(join(tmpdir(), 'bub-atlas-'));
     const rawPath = join(tmp, 'atlas.rgba');
@@ -333,7 +374,7 @@ export function verifyAtlasFiles(webpPath = DEFAULT_WEBP, jsonPath = DEFAULT_JSO
   return { manifest, sizeKb: Math.round(sizeKb * 10) / 10 };
 }
 
-export function buildBlockAtlas({
+export async function buildBlockAtlas({
   outputWebp = DEFAULT_WEBP,
   outputJson = DEFAULT_JSON,
   customDir = '',
@@ -359,7 +400,7 @@ export function buildBlockAtlas({
   for (const tileId of DEFAULT_BLOCK_TILES) {
     const cell = probeManifest.tiles[tileId];
     const src = findSourceTile(tileId, customDir, onlyProcedural);
-    const tileRgba = src ? decodeImageToRgba(src.path, innerSize) : synthesizeBlockTileRgba(tileId, innerSize);
+    const tileRgba = src ? await decodeImageToRgba(src.path, innerSize) : synthesizeBlockTileRgba(tileId, innerSize);
     sources[tileId] = src ? src.label : 'prozedural';
     blitTileWithWrapPadding(rgba, atlasWidth, cell.pixelRect[0], cell.pixelRect[1], tilePx, paddingPx, tileRgba, innerSize);
   }
@@ -374,13 +415,13 @@ export function buildBlockAtlas({
 
   mkdirSync(dirname(outputWebp), { recursive: true });
   mkdirSync(dirname(outputJson), { recursive: true });
-  encodeAtlasWebp(rgba, atlasWidth, atlasHeight, outputWebp, quality);
+  await encodeAtlasWebp(rgba, atlasWidth, atlasHeight, outputWebp, quality);
   writeFileSync(outputJson, `${JSON.stringify(manifest, null, 2)}\n`);
   const bytes = statSync(outputWebp).size;
   return { manifest, bytes, outputWebp, outputJson };
 }
 
-function runCli() {
+async function runCli() {
   const a = parseArgs(process.argv.slice(2));
   const outputWebp = resolve(a.ausgabe ?? DEFAULT_WEBP);
   const outputJson = resolve(a.json ?? DEFAULT_JSON);
@@ -393,7 +434,7 @@ function runCli() {
     return;
   }
 
-  const res = buildBlockAtlas({
+  const res = await buildBlockAtlas({
     outputWebp,
     outputJson,
     customDir: a.quelle ? resolve(a.quelle) : '',
@@ -412,5 +453,8 @@ function runCli() {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  runCli();
+  runCli().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
 }
