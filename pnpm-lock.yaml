@@ -1956,6 +1956,12 @@ importers:
       '@brett-und-blatt/figur3d':
         specifier: workspace:*
         version: link:../figur3d
+      '@brett-und-blatt/online':
+        specifier: workspace:*
+        version: link:../online
+      '@brett-und-blatt/rtc':
+        specifier: workspace:*
+        version: link:../rtc
       '@react-three/fiber':
         specifier: 9.8.1
         version: 9.8.1(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.186.1)

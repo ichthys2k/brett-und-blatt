@@ -72,7 +72,7 @@ export function consoleScreen(route: Route): ReactElement | null {
     case 'figures':
       return later(<ConsoleFigures />);
     case 'playground':
-      return later(<ConsolePlayground />);
+      return later(<ConsolePlayground code={route.code} forceFallback={route.fallback === true} />);
     case 'sound':
       return <ConsoleOptions section={route.section} />;
     case 'online':

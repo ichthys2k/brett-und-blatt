@@ -1,0 +1,594 @@
+/*
+ * `MeshHostTransport` für Echtzeit-2D/3D-Welten (#1611, W4 #1616):
+ * Verbindet das gemeinsame `RtcMesh` (`packages/rtc`) mit Raum-Signaling (`packages/online`)
+ * und einem 10-Hz-WebSocket-Rückfall für Netze ohne direktes WebRTC.
+ * Öffentliche Räume und Tavernen erzwingen automatisch TURN-only (`setRelayOnly(true)`).
+ */
+import type { ClientMessage, MemberInfo, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
+import { RtcMesh, type PeerWish } from '@brett-und-blatt/rtc';
+import {
+  DEFAULT_WORLD_PLAUSIBILITY,
+  WorldMessageBudget,
+  resolveHostTransition,
+  validateWorldEvent,
+  validateWorldPose,
+  type WorldNetMemberInfo,
+  type WorldPlausibilityConfig,
+} from './authority';
+import {
+  RemotePoseRegistry,
+  type InterpolatedRemotePose,
+  type RemoteInterpolationConfig,
+} from './interpolation';
+import {
+  MAX_EVENT_MESSAGE_BYTES,
+  decodeWorldPose,
+  decodeWorldWireMessage,
+  encodeWorldPose,
+  encodeWorldWireMessage,
+  isNewerSeq,
+  type WorldWireMessage,
+} from './protocol';
+import type {
+  WorldNetChannelMode,
+  WorldNetPeerStatus,
+  WorldNetPeerTransport,
+  WorldNetSnapshotHandler,
+  WorldNetSnapshotProvider,
+  WorldPosePacket,
+} from './transport';
+
+export const DEFAULT_FALLBACK_AFTER_MS = 5_000;
+export const DEFAULT_RTC_POSE_INTERVAL_MS = 50; // 20 Hz
+export const DEFAULT_FALLBACK_POSE_INTERVAL_MS = 100; // max. 10 Hz über WebSocket-Relay
+export const MAX_PENDING_RTC_SIGNALS = 32;
+
+/** Minimale Brücke zu `RoomConnection` oder einer Test-Raumverbindung. */
+export interface WorldRoomBridge {
+  send(message: ClientMessage): void;
+  onRtc(handler: (message: { from: string; signal: RtcSignal }) => void): () => void;
+  onWorldPose(handler: (message: { from: string; packet: string }) => void): () => void;
+  onWorldEvent(handler: (message: { from: string; payload: string }) => void): () => void;
+}
+
+export interface MeshHostTransportOptions<Event = unknown, Snapshot = unknown> {
+  bridge: WorldRoomBridge;
+  localMemberId: string;
+  localSeat?: number;
+  serverUrl?: string | null;
+  forceRelayOnly?: boolean;
+  /** Test-Schalter: deaktiviert WebRTC-Datenkanäle und erzwingt den 10-Hz-WebSocket-Rückfall. */
+  forceFallback?: boolean;
+  fallbackAfterMs?: number;
+  poseIntervalMs?: number;
+  fallbackPoseIntervalMs?: number;
+  eventRateLimit?: number;
+  plausibility?: Partial<WorldPlausibilityConfig>;
+  interpolation?: RemoteInterpolationConfig;
+  allowBuild?: boolean;
+  eventFilter?: (senderId: string, event: Event, hostMemberId: string | null) => boolean;
+  snapshotProvider?: WorldNetSnapshotProvider<Snapshot>;
+  now?: () => number;
+}
+
+export class MeshHostTransport<Event = unknown, Snapshot = unknown>
+  implements WorldNetPeerTransport<Event, Snapshot>
+{
+  readonly localMemberId: string;
+  readonly rtc: RtcMesh;
+  readonly registry: RemotePoseRegistry;
+
+  private readonly bridge: WorldRoomBridge;
+  private readonly now: () => number;
+  private readonly forceRelayOnly: boolean;
+  private readonly forceFallback: boolean;
+  private readonly fallbackAfterMs: number;
+  private readonly poseIntervalMs: number;
+  private readonly fallbackPoseIntervalMs: number;
+  private readonly plausibility: Partial<WorldPlausibilityConfig>;
+  private readonly allowBuild: boolean;
+  private readonly eventFilter?: (senderId: string, event: Event, hostMemberId: string | null) => boolean;
+  private snapshotProvider?: WorldNetSnapshotProvider<Snapshot>;
+  private localSeat: number;
+
+  private budget: WorldMessageBudget;
+  private activePeers: string[] = [];
+  private blockedIds = new Set<string>();
+  private lastMembers: readonly MemberInfo[] = [];
+  private _hostMemberId: string | null = null;
+  private _isHost = false;
+  private relayOnly = false;
+  private disposed = false;
+
+  private seqOut = 1;
+  private eventSeqOut = 1;
+  private snapshotRevOut = 1;
+  private lastRtcPoseSentAt = -Infinity;
+  private lastWsPoseSentAt = -Infinity;
+  private lastFallbackSnapshotReqAt = -Infinity;
+  private lastSnapshotRevSeen: number | null = null;
+  private hasReceivedSnapshot = false;
+
+  private lastAcceptedPoseByPeer = new Map<string, { packet: WorldPosePacket; receivedAtMs: number }>();
+  private lastPoseAtByPeer = new Map<string, number>();
+  private lastEventSeqByPeer = new Map<string, number>();
+  private peerJoinedAt = new Map<string, number>();
+  private connectingSinceByPeer = new Map<string, number>();
+  private pendingRtcSignals = new Map<string, RtcSignal[]>();
+
+  private poseHandlers = new Set<(fromMemberId: string, packet: WorldPosePacket) => void>();
+  private eventHandlers = new Set<(fromMemberId: string, event: Event) => void>();
+  private snapshotHandlers = new Set<WorldNetSnapshotHandler<Snapshot>>();
+  private hostHandlers = new Set<(hostMemberId: string | null, isHost: boolean) => void>();
+  private joinHandlers = new Set<(memberId: string) => void>();
+  private leaveHandlers = new Set<(memberId: string) => void>();
+  private unsubs: (() => void)[] = [];
+
+  constructor(options: MeshHostTransportOptions<Event, Snapshot>) {
+    this.bridge = options.bridge;
+    this.localMemberId = options.localMemberId;
+    this.localSeat = options.localSeat ?? 0;
+    this.now = options.now ?? (() => Date.now());
+    this.forceRelayOnly = Boolean(options.forceRelayOnly);
+    this.forceFallback = Boolean(options.forceFallback);
+    this.fallbackAfterMs = options.fallbackAfterMs ?? DEFAULT_FALLBACK_AFTER_MS;
+    this.poseIntervalMs = options.poseIntervalMs ?? DEFAULT_RTC_POSE_INTERVAL_MS;
+    this.fallbackPoseIntervalMs = Math.max(100, options.fallbackPoseIntervalMs ?? DEFAULT_FALLBACK_POSE_INTERVAL_MS);
+    this.plausibility = options.plausibility ?? DEFAULT_WORLD_PLAUSIBILITY;
+    this.allowBuild = options.allowBuild ?? false;
+    this.eventFilter = options.eventFilter;
+    this.snapshotProvider = options.snapshotProvider;
+    this.budget = new WorldMessageBudget(options.eventRateLimit ?? 30, 40);
+    this.registry = new RemotePoseRegistry(options.interpolation);
+
+    this.rtc = new RtcMesh((msg) => this.bridge.send(msg), this.localMemberId, {
+      onData: (from, text) => this.handleIncomingPose(from, text, 'webrtc'),
+      onEvent: (from, text) => this.handleIncomingWire(from, text),
+      onOpen: (id) => {
+        if (this.disposed || this.forceFallback) return;
+        this.connectingSinceByPeer.delete(id);
+        if (this._isHost && this.snapshotProvider) {
+          this.sendSnapshot(this.snapshotProvider(), id);
+        } else if (!this.hasReceivedSnapshot && this._hostMemberId === id) {
+          this.sendWireTo(id, { k: 'q' });
+        }
+      },
+    });
+
+    if (options.serverUrl && !this.forceFallback) {
+      void this.rtc.loadIceServers(options.serverUrl);
+    }
+
+    this.unsubs.push(
+      this.bridge.onRtc((msg) => {
+        if (this.disposed || this.forceFallback || this.blockedIds.has(msg.from)) return;
+        if (msg.signal.kind === 'bye') {
+          this.pendingRtcSignals.delete(msg.from);
+          void this.rtc.handle(msg.from, msg.signal);
+          return;
+        }
+        if (!this.activePeers.includes(msg.from)) {
+          const queue = this.pendingRtcSignals.get(msg.from) ?? [];
+          if (queue.length < MAX_PENDING_RTC_SIGNALS) {
+            queue.push(msg.signal);
+            this.pendingRtcSignals.set(msg.from, queue);
+          }
+          return;
+        }
+        void this.rtc.handle(msg.from, msg.signal);
+      }),
+      this.bridge.onWorldPose((msg) => {
+        // P2P hat Vorrang: sobald `pose` über WebRTC offen ist, WS-Kopie ignorieren.
+        if (!this.forceFallback && this.rtc.isOpen(msg.from)) return;
+        this.handleIncomingPose(msg.from, msg.packet, 'fallback');
+      }),
+      this.bridge.onWorldEvent((msg) => {
+        this.handleIncomingWire(msg.from, msg.payload);
+      }),
+    );
+
+    this.bridge.send({ type: 'world', on: true });
+  }
+
+  get isHost(): boolean {
+    return this._isHost;
+  }
+
+  get hostMemberId(): string | null {
+    return this._hostMemberId;
+  }
+
+  get peers(): readonly string[] {
+    return this.activePeers;
+  }
+
+  get isRelayOnly(): boolean {
+    return this.relayOnly;
+  }
+
+  get isFallbackForced(): boolean {
+    return this.forceFallback;
+  }
+
+  setLocalSeat(seat: number): void {
+    this.localSeat = Math.max(0, Math.trunc(seat));
+  }
+
+  setSnapshotProvider(provider: WorldNetSnapshotProvider<Snapshot> | undefined): void {
+    this.snapshotProvider = provider;
+  }
+
+  /** Übernimmt Raum-Aktualisierungen (`RoomMessage`), steuert WebRTC-Peers, TURN-Pflicht & Host-Übergabe. */
+  syncRoom(room: RoomMessage, extraHiddenIds: ReadonlySet<string> = new Set()): void {
+    if (this.disposed) return;
+    const nowMs = this.now();
+    this.lastMembers = room.members;
+
+    const blocked = new Set<string>(extraHiddenIds);
+    for (const m of room.members) {
+      if (typeof m.hiddenUntil === 'number' && m.hiddenUntil > nowMs) {
+        blocked.add(m.id);
+      }
+    }
+    this.blockedIds = blocked;
+    for (const id of blocked) this.pendingRtcSignals.delete(id);
+
+    // Datenschutz-Garantie: öffentliche Räume und Tavernen erzwingen TURN-only ohne IP-Leck.
+    const requireRelayOnly = Boolean(this.forceRelayOnly || room.lobby.isPublic || room.tavern);
+    this.relayOnly = requireRelayOnly;
+    this.rtc.setRelayOnly(requireRelayOnly);
+    this.rtc.setBlocked(blocked);
+
+    const netMembers: WorldNetMemberInfo[] = room.members.map((m) => ({
+      id: m.id,
+      connected: m.connected,
+      world: Boolean(m.world),
+      ...(typeof m.hiddenUntil === 'number' ? { hiddenUntil: m.hiddenUntil } : {}),
+    }));
+
+    const prevHost = this._hostMemberId;
+    const transition = resolveHostTransition(
+      prevHost,
+      netMembers,
+      room.hostId,
+      this.localMemberId,
+      nowMs,
+    );
+
+    const nextPeers = room.members
+      .filter((m) => m.id !== this.localMemberId && m.connected && Boolean(m.world) && !blocked.has(m.id))
+      .map((m) => m.id)
+      .sort();
+
+    const prevSet = new Set(this.activePeers);
+    const nextSet = new Set(nextPeers);
+    const joined = nextPeers.filter((id) => !prevSet.has(id));
+    const left = this.activePeers.filter((id) => !nextSet.has(id));
+    this.activePeers = nextPeers;
+
+    for (const id of left) {
+      this.peerJoinedAt.delete(id);
+      this.connectingSinceByPeer.delete(id);
+      this.pendingRtcSignals.delete(id);
+      this.lastAcceptedPoseByPeer.delete(id);
+      this.lastPoseAtByPeer.delete(id);
+      this.lastEventSeqByPeer.delete(id);
+      this.budget.forget(id);
+      this.registry.remove(id);
+      for (const h of this.leaveHandlers) h(id);
+    }
+
+    for (const id of joined) {
+      this.peerJoinedAt.set(id, nowMs);
+      this.connectingSinceByPeer.set(id, nowMs);
+      for (const h of this.joinHandlers) h(id);
+    }
+
+    if (this.forceFallback) {
+      this.pendingRtcSignals.clear();
+      this.rtc.setPeers([]);
+    } else {
+      const wishes: PeerWish[] = nextPeers.map((id) => ({ id, data: true, audio: false }));
+      this.rtc.setPeers(wishes);
+      for (const id of nextPeers) {
+        if (this.rtc.isOpen(id)) this.connectingSinceByPeer.delete(id);
+        else if (!this.connectingSinceByPeer.has(id)) this.connectingSinceByPeer.set(id, nowMs);
+        const queued = this.pendingRtcSignals.get(id);
+        if (queued) {
+          this.pendingRtcSignals.delete(id);
+          void (async () => {
+            for (const sig of queued) {
+              await this.rtc.handle(id, sig);
+            }
+          })();
+        }
+      }
+    }
+
+    this._hostMemberId = transition.hostMemberId;
+    this._isHost = transition.isHost;
+
+    if (transition.changed) {
+      this.lastSnapshotRevSeen = null;
+      for (const h of this.hostHandlers) h(this._hostMemberId, this._isHost);
+      if (transition.becameHost && this.snapshotProvider && nextPeers.length > 0) {
+        this.sendSnapshot(this.snapshotProvider());
+      }
+    }
+
+    if (this.snapshotProvider && this._isHost && joined.length > 0 && this.forceFallback) {
+      const snap = this.snapshotProvider();
+      for (const id of joined) this.sendSnapshot(snap, id);
+    } else if (!this._isHost && this._hostMemberId && joined.includes(this._hostMemberId) && !this.hasReceivedSnapshot && this.forceFallback) {
+      this.sendWireTo(this._hostMemberId, { k: 'q' });
+    }
+  }
+
+  /** Sendet die eigene Pose gedrosselt über WebRTC (20 Hz) und bei Bedarf über WS-Fallback (<= 10 Hz). */
+  sendPose(packet: WorldPosePacket): void {
+    if (this.disposed || this.activePeers.length === 0) return;
+    const nowMs = this.now();
+    const withMeta: WorldPosePacket = {
+      ...packet,
+      seat: Number.isInteger(packet.seat) ? packet.seat : this.localSeat,
+      seq: packet.seq > 0 ? packet.seq : this.seqOut++,
+    };
+    const encoded = encodeWorldPose(withMeta);
+
+    if (!this.forceFallback && nowMs - this.lastRtcPoseSentAt >= this.poseIntervalMs) {
+      if (this.activePeers.some((id) => this.rtc.isOpen(id))) {
+        this.lastRtcPoseSentAt = nowMs;
+        this.rtc.broadcast(encoded);
+      }
+    }
+
+    if (this.needsPoseFallback(nowMs) && nowMs - this.lastWsPoseSentAt >= this.fallbackPoseIntervalMs) {
+      this.lastWsPoseSentAt = nowMs;
+      this.bridge.send({ type: 'worldPose', packet: encoded });
+
+      if (
+        !this._isHost &&
+        this._hostMemberId &&
+        !this.hasReceivedSnapshot &&
+        nowMs - this.lastFallbackSnapshotReqAt >= 1500
+      ) {
+        this.lastFallbackSnapshotReqAt = nowMs;
+        this.sendWireTo(this._hostMemberId, { k: 'q' });
+      }
+    }
+  }
+
+  sendEvent(event: Event): void {
+    if (this.disposed) return;
+    const wire: WorldWireMessage<Event, Snapshot> = { k: 'e', s: this.eventSeqOut++, p: event };
+    this.sendWireBroadcast(wire);
+  }
+
+  sendEventTo(memberId: string, event: Event): void {
+    if (this.disposed || memberId === this.localMemberId || !this.activePeers.includes(memberId)) return;
+    this.sendWireTo(memberId, { k: 'e', s: this.eventSeqOut++, p: event });
+  }
+
+  sendSnapshot(snapshot: Snapshot, toMemberId?: string): void {
+    if (this.disposed) return;
+    const wire: WorldWireMessage<Event, Snapshot> = {
+      k: 's',
+      r: this.snapshotRevOut++,
+      d: snapshot,
+    };
+    if (toMemberId) {
+      this.sendWireTo(toMemberId, wire);
+    } else {
+      this.sendWireBroadcast(wire);
+    }
+  }
+
+  onPose(handler: (fromMemberId: string, packet: WorldPosePacket) => void): () => void {
+    this.poseHandlers.add(handler);
+    return () => this.poseHandlers.delete(handler);
+  }
+
+  onEvent(handler: (fromMemberId: string, event: Event) => void): () => void {
+    this.eventHandlers.add(handler);
+    return () => this.eventHandlers.delete(handler);
+  }
+
+  onSnapshot(handler: WorldNetSnapshotHandler<Snapshot>): () => void {
+    this.snapshotHandlers.add(handler);
+    return () => this.snapshotHandlers.delete(handler);
+  }
+
+  onHostChange(handler: (hostMemberId: string | null, isHost: boolean) => void): () => void {
+    this.hostHandlers.add(handler);
+    return () => this.hostHandlers.delete(handler);
+  }
+
+  onPeerJoin(handler: (memberId: string) => void): () => void {
+    this.joinHandlers.add(handler);
+    return () => this.joinHandlers.delete(handler);
+  }
+
+  onPeerLeave(handler: (memberId: string) => void): () => void {
+    this.leaveHandlers.add(handler);
+    return () => this.leaveHandlers.delete(handler);
+  }
+
+  /** Aggregierte Zustandssicht für Diagnose, UI und `window.__worldNet`. */
+  getPrimaryMode(): WorldNetChannelMode {
+    if (this.activePeers.length === 0) return 'offline';
+    if (!this.forceFallback && this.activePeers.some((id) => this.rtc.isOpen(id))) return 'webrtc';
+    if (this.needsPoseFallback(this.now())) return 'fallback';
+    return 'offline';
+  }
+
+  getPeerStatuses(): readonly WorldNetPeerStatus[] {
+    const nowMs = this.now();
+    return this.activePeers.map((id) => {
+      const open = !this.forceFallback && this.rtc.isOpen(id);
+      if (open) this.connectingSinceByPeer.delete(id);
+      const ref = this.connectingSinceByPeer.get(id) ?? this.peerJoinedAt.get(id) ?? nowMs;
+      const waitMs = open ? 0 : Math.max(0, nowMs - ref);
+      const mode: WorldNetChannelMode = open
+        ? 'webrtc'
+        : this.forceFallback || waitMs >= this.fallbackAfterMs
+          ? 'fallback'
+          : 'offline';
+      return {
+        memberId: id,
+        mode,
+        lastPoseAt: this.lastPoseAtByPeer.get(id) ?? null,
+        waitingFallbackMs: Math.round(waitMs),
+        blocked: this.blockedIds.has(id),
+      };
+    });
+  }
+
+  sampleRemotePoses(nowMs = this.now()): Map<string, InterpolatedRemotePose> {
+    return this.registry.sampleAll(nowMs);
+  }
+
+  sampleRemotePose(memberId: string, nowMs = this.now()): InterpolatedRemotePose | null {
+    return this.registry.sample(memberId, nowMs);
+  }
+
+  knownMembers(): readonly MemberInfo[] {
+    return this.lastMembers;
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    for (const unsub of this.unsubs) unsub();
+    this.unsubs.length = 0;
+    this.pendingRtcSignals.clear();
+    this.bridge.send({ type: 'world', on: false });
+    this.rtc.close();
+    this.registry.clear();
+    this.budget.clear();
+    this.poseHandlers.clear();
+    this.eventHandlers.clear();
+    this.snapshotHandlers.clear();
+    this.hostHandlers.clear();
+    this.joinHandlers.clear();
+    this.leaveHandlers.clear();
+  }
+
+  private needsPoseFallback(nowMs: number): boolean {
+    if (this.forceFallback) return this.activePeers.length > 0;
+    return this.activePeers.some((id) => {
+      if (this.rtc.isOpen(id)) {
+        this.connectingSinceByPeer.delete(id);
+        return false;
+      }
+      const ref = this.connectingSinceByPeer.get(id) ?? this.peerJoinedAt.get(id) ?? nowMs;
+      return nowMs - ref >= this.fallbackAfterMs;
+    });
+  }
+
+  private sendWireTo(targetId: string, wire: WorldWireMessage<Event, Snapshot>): void {
+    const encoded = encodeWorldWireMessage(wire, MAX_EVENT_MESSAGE_BYTES);
+    if (!encoded) return;
+    if (!this.forceFallback && this.rtc.isReliableOpen(targetId)) {
+      this.rtc.sendEvent(encoded, targetId);
+      return;
+    }
+    this.bridge.send({ type: 'worldEvent', payload: encoded, to: targetId });
+  }
+
+  private sendWireBroadcast(wire: WorldWireMessage<Event, Snapshot>): void {
+    const encoded = encodeWorldWireMessage(wire, MAX_EVENT_MESSAGE_BYTES);
+    if (!encoded || this.activePeers.length === 0) return;
+
+    const fallbackPeers: string[] = [];
+    for (const id of this.activePeers) {
+      if (!this.forceFallback && this.rtc.isReliableOpen(id)) {
+        this.rtc.sendEvent(encoded, id);
+      } else {
+        fallbackPeers.push(id);
+      }
+    }
+
+    if (fallbackPeers.length === this.activePeers.length) {
+      // Alle über WS-Fallback -> nur eine Server-Nachricht verbrauchen.
+      this.bridge.send({ type: 'worldEvent', payload: encoded });
+    } else {
+      for (const id of fallbackPeers) {
+        this.bridge.send({ type: 'worldEvent', payload: encoded, to: id });
+      }
+    }
+  }
+
+  private handleIncomingPose(from: string, raw: string, via: 'webrtc' | 'fallback'): void {
+    if (this.disposed || from === this.localMemberId || this.blockedIds.has(from)) return;
+    const nowMs = this.now();
+    if (!this.budget.take(from, nowMs)) return;
+
+    const packet = decodeWorldPose(raw);
+    if (!packet) return;
+
+    const prev = this.lastAcceptedPoseByPeer.get(from) ?? null;
+    const check = validateWorldPose(packet, prev, nowMs, this.plausibility);
+    if (!check.ok) return;
+
+    this.lastAcceptedPoseByPeer.set(from, { packet, receivedAtMs: nowMs });
+    this.lastPoseAtByPeer.set(from, nowMs);
+    this.registry.push(from, packet, nowMs);
+    for (const h of this.poseHandlers) h(from, packet);
+
+    if (
+      via === 'fallback' &&
+      !this._isHost &&
+      !this.hasReceivedSnapshot &&
+      (this._hostMemberId === null || this._hostMemberId === from) &&
+      nowMs - this.lastFallbackSnapshotReqAt >= 1500
+    ) {
+      this.lastFallbackSnapshotReqAt = nowMs;
+      this.sendWireTo(from, { k: 'q' });
+    }
+  }
+
+  private handleIncomingWire(from: string, raw: string): void {
+    if (this.disposed || from === this.localMemberId || this.blockedIds.has(from)) return;
+    const nowMs = this.now();
+    if (!this.budget.take(from, nowMs)) return;
+
+    const wire = decodeWorldWireMessage<Event, Snapshot>(raw, MAX_EVENT_MESSAGE_BYTES);
+    if (!wire) return;
+
+    if (wire.k === 'q') {
+      if (this._isHost && this.snapshotProvider) {
+        this.sendSnapshot(this.snapshotProvider(), from);
+      }
+      return;
+    }
+
+    if (wire.k === 's') {
+      if (this._hostMemberId !== null && from !== this._hostMemberId) return;
+      if (this.lastSnapshotRevSeen !== null && wire.r < this.lastSnapshotRevSeen) return;
+      const check = validateWorldEvent(from, wire.d, {
+        hostMemberId: this._hostMemberId ?? from,
+        isHostOnly: true,
+        maxBytes: MAX_EVENT_MESSAGE_BYTES,
+      });
+      if (!check.ok) return;
+      this.lastSnapshotRevSeen = wire.r;
+      this.hasReceivedSnapshot = true;
+      for (const h of this.snapshotHandlers) h(from, wire.d);
+      return;
+    }
+
+    if (wire.k === 'e') {
+      const prevSeq = this.lastEventSeqByPeer.get(from);
+      if (!isNewerSeq(wire.s, prevSeq)) return;
+      const check = validateWorldEvent(from, wire.p, {
+        hostMemberId: this._hostMemberId,
+        allowBuild: this.allowBuild,
+        maxBytes: MAX_EVENT_MESSAGE_BYTES,
+      });
+      if (!check.ok) return;
+      if (this.eventFilter && !this.eventFilter(from, wire.p, this._hostMemberId)) return;
+      this.lastEventSeqByPeer.set(from, wire.s);
+      for (const h of this.eventHandlers) h(from, wire.p);
+    }
+  }
+}

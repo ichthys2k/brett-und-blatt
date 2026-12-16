@@ -10,3 +10,14 @@ export * from './inputMath';
 export * from './cameraMath';
 export * from './anim';
 export * from './levelConventions';
+export {
+  LoopbackWorldNetHub,
+  type WorldNetChannelMode,
+  type WorldNetPeerStatus,
+  type WorldNetPeerTransport,
+  type WorldNetSnapshotHandler,
+  type WorldNetSnapshotProvider,
+} from '../net/transport';
+export * from '../net/protocol';
+export * from '../net/interpolation';
+export * from '../net/authority';

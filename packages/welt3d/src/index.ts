@@ -58,5 +58,13 @@ export {
   type BuiltVoxelObject,
   type VoxelBuildMode,
 } from './voxel/BoxBuilder';
+export {
+  DEFAULT_FALLBACK_AFTER_MS,
+  DEFAULT_FALLBACK_POSE_INTERVAL_MS,
+  DEFAULT_RTC_POSE_INTERVAL_MS,
+  MeshHostTransport,
+  type MeshHostTransportOptions,
+  type WorldRoomBridge,
+} from './net/MeshHostTransport';
 
 export const WELT3D_VERSION = 1;

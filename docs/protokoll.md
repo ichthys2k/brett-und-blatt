@@ -163,6 +163,16 @@ Nur in **privaten Räumen** und nur, wenn die Raumleitung ihn erlaubt hat (`room
 - Neu verhandelt wird nach „perfect negotiation“; die größere Mitglieds-Kennung ist die höfliche Seite.
 - Gemeinsamer Browser-Code: `packages/rtc` (`RtcMesh`, `VoiceChat`).
 
+### Echtzeit-Welten (optional, #1616)
+
+Clients in einer gemeinsamen 3D-Welt (Handy, Web/Desktop oder VR) melden sich im Raum mit `{ "type": "world", "on": true }` an (`"world": true` in `room.members`). Zwischen allen `world`-Verbindungen vermittelt der Raum `rtc` (wie beim VR-Treffpunkt) für die beiden WebRTC-Kanäle `pose` (ungeordnet, Kennung 0, 15–20 Hz) und `ereignis` (verlässlich, Kennung 1). Öffentliche Räume und Tavernen erzwingen im Client `iceTransportPolicy: "relay"` (TURN-only). Für Netze ohne direkte P2P-Verbindung stellt der Raum zusätzlich gedrosselte WebSocket-Nachrichten bereit:
+
+| Nachricht | Bedeutung |
+| --- | --- |
+| `{ "type": "world", "on": true \| false }` | Teilnahme an der Echtzeit-Welt im Raum an- oder abmelden. |
+| `{ "type": "worldPose", "packet": "<json>" }` | Gedrosselter WebSocket-Rückfall für Spieler-Posen (höchstens 10 Hz / alle 100 ms, bis `WORLD_POSE_MAX = 256` Zeichen); der Server sendet `{ "type": "worldPose", "from": "<id>", "packet": "…" }` an alle anderen `world`-Verbindungen. |
+| `{ "type": "worldEvent", "payload": "<json>", "to"?: "<id>" }` | Gedrosselter WebSocket-Rückfall für verlässliche Welt-Ereignisse und Schnappschüsse (höchstens 10/s, bis `WORLD_EVENT_MAX = 8000` Zeichen); der Server sendet `{ "type": "worldEvent", "from": "<id>", "payload": "…" }` an den Ziel-Peer oder alle anderen `world`-Verbindungen. |
+
 ### 5. Fehler und Verbindungsabbruch
 
 - `{ "type": "error", "code": …, "message": … }`. `code` ist einer von `badMessage`, `protocol`, `notAllowed`, `roomFull`, `badName`, `notReady`, `staleMove`, `illegalMove`, `tooLate` oder `tooFast`; `message` ist ein deutscher Text für Menschen.
@@ -217,6 +227,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 | 28.11.2026 | 1 | Öffentliche Taverne (#916): Endpunkt `POST /taverne`, Nachricht `reportMember`, Felder `RoomMessage.tavern`, `MemberInfo.hiddenUntil` |
 | 2.12.2026 | 1 | Anklopfen (#1120): Feld `knock` in `hello`, Nachrichten `answerKnock` und `knock`, Feld `RoomMessage.knocks` |
 | 20.11.2026 | 1 | Sprachchat (#352): Die Raumleitung muss ihn erlauben (`setVoice`, `LobbySettings.voice`, `voiceOff: "closed"`); `reportVoice` mit `member` schaltet eine Person stumm (`MemberInfo.voiceMuted`), `releaseVoice` gibt sie frei. **Verhalten geändert:** ohne `setVoice` ist der Sprachchat aus |
+| 16.12.2026 | 2 | Echtzeit-Welten `WorldNet` (#1616): optionale Nachrichten `world`, `worldPose`, `worldEvent`, Feld `MemberInfo.world` (WebSocket-Rückfall ≤ 10 Hz neben WebRTC `RtcMesh`) |
 
 ## Lizenz
 

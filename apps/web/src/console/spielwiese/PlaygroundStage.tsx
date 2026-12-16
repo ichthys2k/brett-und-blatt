@@ -1,10 +1,11 @@
 /*
- * Lazy-geladene 3D-Bühne für `#/spielwiese` (#1611, W3 #1615).
+ * Lazy-geladene 3D-Bühne für `#/spielwiese[/<code>]` (#1611, W3 #1615, W4 #1616).
  * Kombiniert WorldInputManager, WorldTouchControls, WorldCameraRig (5 Modi),
- * WorldPhysics (Rapier CharacterController), BoxBuilder-Voxel und AvatarRig3D.
+ * WorldPhysics (Rapier CharacterController), BoxBuilder-Voxel, AvatarRig3D und `WorldNet` (`MeshHostTransport`).
  */
 import { DEFAULT_FIGURE, figureFromSeed, parsePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
+import type { RoomMessage } from '@brett-und-blatt/online';
 import {
   WorldPhysics,
   type CharacterMotionState,
@@ -14,6 +15,12 @@ import {
 } from '@brett-und-blatt/physik3d';
 import {
   AvatarRig3D,
+  MeshHostTransport,
+  WORLD_POSE_FLAG_CHEER,
+  WORLD_POSE_FLAG_GROUNDED,
+  WORLD_POSE_FLAG_PET,
+  WORLD_POSE_FLAG_SPRINT,
+  WORLD_POSE_FLAG_WAVE,
   WorldCameraRig,
   WorldInputManager,
   WorldTouchControls,
@@ -27,10 +34,13 @@ import {
   type WorldCameraTarget,
   type WorldContext,
   type WorldContextMetrics,
+  type WorldNetChannelMode,
+  type WorldRoomBridge,
 } from '@brett-und-blatt/welt3d';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useCallback, useEffect, useMemo, useRef, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { BufferAttribute, BufferGeometry, Group, Light, Mesh, type Object3D } from 'three';
+import type { RoomConnection, RoomState } from '../../lib/online';
 import {
   PLAYGROUND_CAMERA_MODES,
   PLAYGROUND_NPC,
@@ -45,13 +55,26 @@ import {
   buildPlaygroundStaticColliders,
   buildRampTrimesh,
   playgroundBudgetWarnings,
+  projectMoveToWorld,
   type PlaygroundVoxelProp,
 } from './playgroundCourse';
-import { projectMoveToWorld } from './playgroundCourse';
+import {
+  PLAYGROUND_WORLD_BOUNDS,
+  applyPlaygroundEvent,
+  isValidPlaygroundEvent,
+  isValidPlaygroundSnapshot,
+  mergePlaygroundSnapshot,
+  type PlaygroundNetDiagnostics,
+  type PlaygroundRemoteDiagnostics,
+  type PlaygroundSharedProgress,
+  type PlaygroundWorldEvent,
+  type PlaygroundWorldSnapshot,
+} from './playgroundNet';
 
 declare global {
   interface Window {
     __worldContext?: WorldContext;
+    __worldNet?: PlaygroundNetDiagnostics;
   }
 }
 
@@ -67,6 +90,9 @@ export interface PlaygroundHudSnapshot {
   lights: number;
   warnings: string[];
   physicsReady: boolean;
+  isHost?: boolean;
+  peerCount?: number;
+  netMode?: WorldNetChannelMode;
 }
 
 export interface PlaygroundStageProps {
@@ -75,9 +101,19 @@ export interface PlaygroundStageProps {
   quality: Figure3dQuality;
   forceTouch: boolean;
   resetNonce: number;
+  connection?: RoomConnection | null;
+  roomState?: RoomState | null;
+  iceServerUrl?: string | null;
+  forceFallback?: boolean;
   onCameraChange: (mode: WorldCameraMode) => void;
   onReset: () => void;
   onHudUpdate: (hud: PlaygroundHudSnapshot) => void;
+}
+
+interface RemoteMemberAvatar {
+  id: string;
+  name: string;
+  spec: FigureSpec;
 }
 
 const NEUTRAL_CHARACTER_INPUT: CharacterMoveInput = {
@@ -98,6 +134,22 @@ function wrapAngle(a: number): number {
 function approachAngle(current: number, target: number, alpha: number): number {
   const diff = wrapAngle(target - current);
   return wrapAngle(current + diff * Math.min(1, Math.max(0, alpha)));
+}
+
+function hashMemberSeed(id: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < id.length; i += 1) {
+    h = Math.imul(h ^ id.charCodeAt(i), 0x01000193);
+  }
+  return h >>> 0;
+}
+
+function resolveRemoteFigureSpec(figureText: string | undefined, name: string, id: string): FigureSpec {
+  if (figureText) {
+    const parsed = parsePlayerFigure(figureText);
+    if (parsed) return parsed;
+  }
+  return figureFromSeed(name || id) ?? DEFAULT_FIGURE;
 }
 
 function RampMesh() {
@@ -165,6 +217,7 @@ function VoxelPropMesh({ prop }: { prop: PlaygroundVoxelProp }) {
 interface ControllerProps {
   manager: WorldInputManager;
   cameraMode: WorldCameraMode;
+  hasLocalPet: boolean;
   inputRef: RefObject<CharacterMoveInput>;
   physicsStateRef: RefObject<CharacterMotionState | null>;
   playerPoseRef: RefObject<AvatarPoseRefState>;
@@ -175,12 +228,15 @@ interface ControllerProps {
   starMeshesRef: RefObject<Map<string, Mesh>>;
   collectedRef: RefObject<Set<string>>;
   goalReachedRef: RefObject<boolean>;
+  transportRef: RefObject<MeshHostTransport<PlaygroundWorldEvent, PlaygroundWorldSnapshot> | null>;
+  getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
   onHudUpdate: (hud: PlaygroundHudSnapshot) => void;
 }
 
 function PlaygroundController({
   manager,
   cameraMode,
+  hasLocalPet,
   inputRef,
   physicsStateRef,
   playerPoseRef,
@@ -191,6 +247,8 @@ function PlaygroundController({
   starMeshesRef,
   collectedRef,
   goalReachedRef,
+  transportRef,
+  getRemotePoseRef,
   onHudUpdate,
 }: ControllerProps) {
   const { gl, scene } = useThree();
@@ -202,6 +260,9 @@ function PlaygroundController({
   const fpsAccRef = useRef({ frames: 0, sec: 0, fps: 60 });
   const lightCountRef = useRef(3);
   const hudTimerRef = useRef(0);
+  const lastPoseSentTimeRef = useRef(-1);
+  const lastSentClipRef = useRef('');
+  const lastSentFlagsRef = useRef(-1);
 
   useEffect(() => {
     let lights = 0;
@@ -292,7 +353,75 @@ function PlaygroundController({
     npcPoseRef.current.yaw = npcDist < PLAYGROUND_NPC.greetDistance ? approachAngle(npcPoseRef.current.yaw, npcFacing, dt * 5) : PLAYGROUND_NPC.yaw;
     npcPoseRef.current.action = npcDist < PLAYGROUND_NPC.greetDistance ? 'winken' : null;
 
-    // 4. Leistungsdaten messen (`PERF_BUDGET`).
+    // 4. WorldNet: eigene Pose senden (20 Hz aktiv / 4 Hz Stillstand) und Remote-Avatare interpolieren.
+    const transport = transportRef.current;
+    const remotePlayersForContext: { id: string; pos: readonly [number, number, number] }[] = [];
+    if (transport) {
+      const clipNow = playerClipRef.current || 'stehen';
+      let flags = pose.grounded ? WORLD_POSE_FLAG_GROUNDED : 0;
+      if (sample.input.sprintHeld) flags |= WORLD_POSE_FLAG_SPRINT;
+      if (pose.action === 'winken') flags |= WORLD_POSE_FLAG_WAVE;
+      else if (pose.action === 'jubeln') flags |= WORLD_POSE_FLAG_CHEER;
+      if (hasLocalPet) flags |= WORLD_POSE_FLAG_PET;
+
+      const moving = Math.hypot(pose.vel[0], pose.vel[1], pose.vel[2]) > 0.05;
+      const changed = clipNow !== lastSentClipRef.current || flags !== lastSentFlagsRef.current;
+      const heartbeatDue = timeRef.current - lastPoseSentTimeRef.current >= 0.25;
+      if (phys && (moving || changed || heartbeatDue)) {
+        lastPoseSentTimeRef.current = timeRef.current;
+        lastSentClipRef.current = clipNow;
+        lastSentFlagsRef.current = flags;
+        transport.sendPose({
+          seat: 0,
+          pos: pose.pos,
+          vel: pose.vel,
+          yaw: pose.yaw,
+          clip: clipNow,
+          flags,
+          seq: 0,
+        });
+      }
+
+      const nowMs = Date.now();
+      const sampled = transport.sampleRemotePoses(nowMs);
+      const statusMap = new Map(transport.getPeerStatuses().map((s) => [s.memberId, s.mode]));
+      const remoteDiag: Record<string, PlaygroundRemoteDiagnostics> = {};
+      for (const [id, remote] of sampled) {
+        const ref = getRemotePoseRef(id);
+        ref.current = {
+          pos: remote.pos,
+          vel: remote.vel,
+          yaw: remote.yaw,
+          grounded: remote.grounded,
+          action: remote.action,
+          clip: remote.clip,
+        };
+        remotePlayersForContext.push({ id, pos: remote.pos });
+        remoteDiag[id] = {
+          pos: [remote.pos[0], remote.pos[1], remote.pos[2]],
+          clip: remote.clip,
+          action: remote.action,
+          grounded: remote.grounded,
+          hasPet: remote.hasPet,
+          mode: statusMap.get(id) ?? 'offline',
+        };
+      }
+
+      window.__worldNet = {
+        localMemberId: transport.localMemberId,
+        hostMemberId: transport.hostMemberId,
+        isHost: transport.isHost,
+        peers: [...transport.peers],
+        mode: transport.getPrimaryMode(),
+        fallbackForced: transport.isFallbackForced,
+        relayOnly: transport.isRelayOnly,
+        collectedStars: [...collectedRef.current].sort(),
+        goalReached: goalReachedRef.current,
+        remotePlayers: remoteDiag,
+      };
+    }
+
+    // 5. Leistungsdaten messen (`PERF_BUDGET`).
     fpsAccRef.current.frames += 1;
     fpsAccRef.current.sec += rawDt;
     if (fpsAccRef.current.sec >= 0.4) {
@@ -308,7 +437,7 @@ function PlaygroundController({
       lights: lightCountRef.current,
     };
 
-    // 5. Maschinenlesbarer Agenten-Kontext auf `window.__worldContext`.
+    // 6. Maschinenlesbarer Agenten-Kontext auf `window.__worldContext`.
     if (phys) {
       const platformPosMap = new Map<string, readonly [number, number, number]>();
       for (const plat of PLAYGROUND_PLATFORMS) {
@@ -325,6 +454,7 @@ function PlaygroundController({
         score: collectedRef.current.size,
         collectedIds: collectedRef.current,
         platformPositions: platformPosMap,
+        ...(remotePlayersForContext.length > 0 ? { remotePlayers: remotePlayersForContext } : {}),
         metrics,
       });
     }
@@ -344,6 +474,13 @@ function PlaygroundController({
         lights: metrics.lights,
         warnings: playgroundBudgetWarnings(metrics),
         physicsReady: Boolean(phys),
+        ...(transport
+          ? {
+              isHost: transport.isHost,
+              peerCount: transport.peers.length,
+              netMode: transport.getPrimaryMode(),
+            }
+          : {}),
       });
     }
   });
@@ -357,6 +494,10 @@ export function PlaygroundStage({
   quality,
   forceTouch,
   resetNonce,
+  connection = null,
+  roomState = null,
+  iceServerUrl = null,
+  forceFallback = false,
   onCameraChange,
   onReset,
   onHudUpdate,
@@ -394,6 +535,174 @@ export function PlaygroundStage({
   const starMeshesRef = useRef(new Map<string, Mesh>());
   const collectedRef = useRef(new Set<string>());
   const goalReachedRef = useRef(false);
+  const goalByRef = useRef<string | null>(null);
+  const snapshotRevRef = useRef(1);
+
+  const transportRef = useRef<MeshHostTransport<PlaygroundWorldEvent, PlaygroundWorldSnapshot> | null>(null);
+  const remotePoseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
+  const [remoteMembers, setRemoteMembers] = useState<readonly RemoteMemberAvatar[]>([]);
+  const lastRemoteSigRef = useRef('');
+  const latestRoomRef = useRef<RoomMessage | null>(null);
+  latestRoomRef.current = roomState?.room ?? null;
+
+  const getRemotePoseRef = useCallback((id: string): RefObject<AvatarPoseRefState> => {
+    let ref = remotePoseRefs.current.get(id);
+    if (!ref) {
+      ref = {
+        current: {
+          pos: [PLAYGROUND_SPAWN[0], PLAYGROUND_SPAWN[1], PLAYGROUND_SPAWN[2]],
+          vel: [0, 0, 0],
+          yaw: 0,
+          grounded: true,
+          action: null,
+          clip: 'stehen',
+        },
+      };
+      remotePoseRefs.current.set(id, ref);
+    }
+    return ref;
+  }, []);
+
+  const syncRemoteAvatars = useCallback((room: RoomMessage | null, you: string | null) => {
+    if (!room || !you) {
+      if (lastRemoteSigRef.current !== '') {
+        lastRemoteSigRef.current = '';
+        setRemoteMembers([]);
+      }
+      return;
+    }
+    const nowMs = Date.now();
+    const visiblePeers = room.members.filter(
+      (m) =>
+        m.id !== you &&
+        m.connected &&
+        Boolean(m.world) &&
+        !(typeof m.hiddenUntil === 'number' && m.hiddenUntil > nowMs),
+    );
+    const sig = visiblePeers.map((m) => `${m.id}:${m.name}:${m.figure ?? ''}`).join('|');
+    if (sig === lastRemoteSigRef.current) return;
+    lastRemoteSigRef.current = sig;
+    const activeIds = new Set(visiblePeers.map((m) => m.id));
+    for (const key of [...remotePoseRefs.current.keys()]) {
+      if (!activeIds.has(key)) remotePoseRefs.current.delete(key);
+    }
+    setRemoteMembers(
+      visiblePeers.map((m) => ({
+        id: m.id,
+        name: m.name,
+        spec: resolveRemoteFigureSpec(m.figure, m.name, m.id),
+      })),
+    );
+  }, []);
+
+  const you = roomState?.you ?? null;
+
+  // WorldNet-Transport aufsetzen, sobald eine offene Raumverbindung besteht.
+  useEffect(() => {
+    if (!connection || !you) {
+      transportRef.current = null;
+      delete window.__worldNet;
+      lastRemoteSigRef.current = '';
+      setRemoteMembers([]);
+      return;
+    }
+
+    let cancelled = false;
+    let cleanup: (() => void) | null = null;
+
+    // React `<StrictMode>` mountet beim Erstaufruf synchron doppelt; ein 0-ms-Macrotask
+    // verhindert die sofortige Folge `world:true -> bye -> world:true` vor WebRTC-Start.
+    const startTimer = window.setTimeout(() => {
+      if (cancelled) return;
+
+      const bridge: WorldRoomBridge = {
+        send: (msg) => connection.send(msg),
+        onRtc: (handler) => connection.onRtc((m) => handler({ from: m.from, signal: m.signal })),
+        onWorldPose: (handler) => connection.onWorldPose((m) => handler({ from: m.from, packet: m.packet })),
+        onWorldEvent: (handler) => connection.onWorldEvent((m) => handler({ from: m.from, payload: m.payload })),
+      };
+
+      const transport = new MeshHostTransport<PlaygroundWorldEvent, PlaygroundWorldSnapshot>({
+        bridge,
+        localMemberId: you,
+        serverUrl: iceServerUrl,
+        forceFallback: Boolean(forceFallback),
+        plausibility: { bounds: PLAYGROUND_WORLD_BOUNDS },
+        eventFilter: (_from, event) => isValidPlaygroundEvent(event),
+        snapshotProvider: () => ({
+          collected: [...collectedRef.current].sort(),
+          goalBy: goalByRef.current,
+          rev: snapshotRevRef.current,
+        }),
+      });
+      transportRef.current = transport;
+
+      const progress = (): PlaygroundSharedProgress => ({
+        collected: collectedRef.current,
+        goalBy: goalByRef.current,
+      });
+
+      const offEvent = transport.onEvent((_from, event) => {
+        if (!isValidPlaygroundEvent(event)) return;
+        const state = progress();
+        if (applyPlaygroundEvent(state, event)) {
+          snapshotRevRef.current += 1;
+          goalByRef.current = state.goalBy;
+          goalReachedRef.current = state.goalBy !== null;
+        }
+      });
+
+      const offSnapshot = transport.onSnapshot((_from, snapshot) => {
+        if (!isValidPlaygroundSnapshot(snapshot)) return;
+        const state = progress();
+        if (mergePlaygroundSnapshot(state, snapshot)) {
+          goalByRef.current = state.goalBy;
+          goalReachedRef.current = state.goalBy !== null;
+        }
+        snapshotRevRef.current = Math.max(snapshotRevRef.current, snapshot.rev);
+      });
+
+      let lastSyncedRoom: RoomMessage | null = null;
+      const syncNow = (room: RoomMessage | null) => {
+        if (!room || room === lastSyncedRoom) return;
+        lastSyncedRoom = room;
+        transport.syncRoom(room);
+      };
+
+      const initialRoom = connection.getState().room ?? latestRoomRef.current;
+      syncNow(initialRoom);
+      if (initialRoom) syncRemoteAvatars(initialRoom, you);
+
+      const offConn = connection.subscribe(() => {
+        syncNow(connection.getState().room);
+      });
+
+      cleanup = () => {
+        offConn();
+        offEvent();
+        offSnapshot();
+        transport.dispose();
+        transportRef.current = null;
+        delete window.__worldNet;
+        lastRemoteSigRef.current = '';
+        setRemoteMembers([]);
+      };
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(startTimer);
+      cleanup?.();
+      cleanup = null;
+    };
+  }, [connection, you, iceServerUrl, forceFallback, syncRemoteAvatars]);
+
+  // Raum-Updates (`room.members`, `room.hostId`, `tavern`) an Remote-Avatare weitergeben.
+  useEffect(() => {
+    const room = roomState?.room ?? null;
+    if (!room || !you) return;
+    syncRemoteAvatars(room, you);
+  }, [roomState?.room, you, syncRemoteAvatars]);
 
   const manager = useMemo(
     () =>
@@ -457,6 +766,8 @@ export function PlaygroundStage({
     if (resetNonce === 0) return;
     collectedRef.current.clear();
     goalReachedRef.current = false;
+    goalByRef.current = null;
+    snapshotRevRef.current += 1;
     physicsStateRef.current = null;
     playerPoseRef.current = {
       pos: [...PLAYGROUND_SPAWN],
@@ -467,22 +778,41 @@ export function PlaygroundStage({
     };
     playerClipRef.current = 'stehen';
     manager.setLookAngles(0, 0);
+
+    const transport = transportRef.current;
+    if (transport?.isHost) {
+      transport.sendEvent({ type: 'reset', by: transport.localMemberId });
+    }
   }, [resetNonce, manager]);
 
   useEffect(
     () => () => {
       delete window.__worldContext;
+      delete window.__worldNet;
     },
     [],
   );
 
   const handleSensorEvent = useCallback((ev: WorldSensorEvent) => {
+    const transport = transportRef.current;
+    const actor = transport?.localMemberId ?? 'local';
     if (ev.kind === 'collectible') {
-      collectedRef.current.add(ev.sensorId);
+      if (!collectedRef.current.has(ev.sensorId)) {
+        collectedRef.current.add(ev.sensorId);
+        snapshotRevRef.current += 1;
+        transport?.sendEvent({ type: 'star', starId: ev.sensorId, by: actor });
+      }
     } else if (ev.kind === 'goal') {
-      goalReachedRef.current = true;
+      if (!goalReachedRef.current) {
+        goalReachedRef.current = true;
+        goalByRef.current = actor;
+        snapshotRevRef.current += 1;
+        transport?.sendEvent({ type: 'goal', by: actor });
+      }
     }
   }, []);
+
+  const hasLocalPet = playerFigure.pet.kind !== 'keins';
 
   return (
     <div ref={stageHostRef} className="spw-stage" tabIndex={0} aria-label="3D-Spielwiese">
@@ -502,6 +832,7 @@ export function PlaygroundStage({
         <PlaygroundController
           manager={manager}
           cameraMode={cameraMode}
+          hasLocalPet={hasLocalPet}
           inputRef={inputRef}
           physicsStateRef={physicsStateRef}
           playerPoseRef={playerPoseRef}
@@ -512,6 +843,8 @@ export function PlaygroundStage({
           starMeshesRef={starMeshesRef}
           collectedRef={collectedRef}
           goalReachedRef={goalReachedRef}
+          transportRef={transportRef}
+          getRemotePoseRef={getRemotePoseRef}
           onHudUpdate={onHudUpdate}
         />
 
@@ -614,6 +947,19 @@ export function PlaygroundStage({
             showPet={true}
             outline={false}
           />
+
+          {/* Mitspieler aus WorldNet (#1616) mit synchronisiertem Clip & Passtier */}
+          {remoteMembers.map((member) => (
+            <AvatarRig3D
+              key={member.id}
+              spec={member.spec}
+              poseRef={getRemotePoseRef(member.id)}
+              quality="einfach"
+              showPet={member.spec.pet.kind !== 'keins'}
+              outline={false}
+              seed={hashMemberSeed(member.id)}
+            />
+          ))}
 
           {/* Begrüßender Wirt-NPC */}
           <AvatarRig3D

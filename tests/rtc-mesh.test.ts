@@ -21,7 +21,8 @@ let created = 0;
 let lastConfig: { iceTransportPolicy?: string } = {};
 class FakePeerConnection {
   connectionState = 'new';
-  localDescription = null;
+  remoteDescription: unknown = null;
+  localDescription: { type: string; sdp: string } | null = null;
   onicecandidate: unknown = null;
   onnegotiationneeded: unknown = null;
   ontrack: unknown = null;
@@ -32,6 +33,9 @@ class FakePeerConnection {
     if (created > 50) throw new Error('zu viele Verbindungen');
   }
   readonly channels: FakeChannel[] = [];
+  async setLocalDescription() {
+    this.localDescription = { type: 'offer', sdp: 'fake' };
+  }
   createDataChannel(label: string, options: { id: number; ordered?: boolean; maxRetransmits?: number }) {
     const channel: FakeChannel = { label, options, onmessage: null, onopen: null, readyState: 'connecting', sent: [], send(text: string) { this.sent.push(text); }, close() {} };
     this.channels.push(channel);
@@ -112,11 +116,14 @@ describe('RtcMesh: Abgleich der Verbindungen', () => {
     expect(reliableB.options).toEqual({ negotiated: true, id: 1, ordered: true });
     expect(pcB.channels.find((c) => c.label === 'pose')!.options.id).toBe(0);
     // Erst offen, dann wird gesendet.
+    expect(mesh.isReliableOpen('b')).toBe(false);
     mesh.sendEvent('x');
     expect(reliableB.sent).toEqual([]);
     reliableB.readyState = 'open';
     reliableB.onopen?.();
     reliableC.readyState = 'open';
+    expect(mesh.isReliableOpen('b')).toBe(true);
+    expect(mesh.isReliableOpen('c')).toBe(true);
     expect(opened).toEqual(['b']);
     mesh.sendEvent('alle');
     mesh.sendEvent('nur-c', 'c');
@@ -124,5 +131,26 @@ describe('RtcMesh: Abgleich der Verbindungen', () => {
     expect(reliableC.sent).toEqual(['alle', 'nur-c']);
     reliableB.onmessage?.({ data: 'hallo' });
     expect(got).toEqual(['b:hallo']);
+  });
+
+  it('vermeidet Offer-Kollision beim reinen Datenkanal-Erstaufbau: höflicher Peer wartet bis remoteDescription vorliegt', async () => {
+    const sentPolite: unknown[] = [];
+    const politeMesh = new RtcMesh((msg) => sentPolite.push(msg), 'b', {});
+    politeMesh.setPeers([{ id: 'a', data: true, audio: false }]);
+    const politePc = lastPc!;
+    await (politePc.onnegotiationneeded as () => Promise<void>)();
+    expect(sentPolite).toEqual([]);
+
+    // Sobald eine entfernte Beschreibung existiert (Nachverhandlung), darf auch der höfliche Peer ein Offer senden.
+    politePc.remoteDescription = { type: 'offer', sdp: 'remote' };
+    await (politePc.onnegotiationneeded as () => Promise<void>)();
+    expect(sentPolite).toHaveLength(1);
+
+    const sentImpolite: unknown[] = [];
+    const impoliteMesh = new RtcMesh((msg) => sentImpolite.push(msg), 'a', {});
+    impoliteMesh.setPeers([{ id: 'b', data: true, audio: false }]);
+    const impolitePc = lastPc!;
+    await (impolitePc.onnegotiationneeded as () => Promise<void>)();
+    expect(sentImpolite).toHaveLength(1);
   });
 });
