@@ -1,0 +1,25 @@
+{
+  "name": "@brett-und-blatt/welt3d",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Kernpaket für Echtzeit-2D/3D-Welten (#1611, W0 #1612): reine Simulation und Verträge unter ./light, R3F-Renderer lazy unter .",
+  "exports": {
+    ".": "./src/index.ts",
+    "./light": "./src/light/index.ts"
+  },
+  "dependencies": {
+    "@brett-und-blatt/engine": "workspace:*",
+    "@brett-und-blatt/figur3d": "workspace:*",
+    "@react-three/fiber": "9.8.1",
+    "three": "0.186.1"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.186.0",
+    "react": "^19.3.1"
+  }
+}

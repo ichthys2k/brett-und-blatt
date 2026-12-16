@@ -11,6 +11,8 @@ packages:
   - packages/dice3d
   - packages/figur3d
   - packages/physik3d
+  - packages/welt3d
+  - packages/worlds/*
   - packages/games/*
 allowBuilds:
   esbuild: true

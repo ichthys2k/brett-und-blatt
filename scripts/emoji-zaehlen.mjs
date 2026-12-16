@@ -58,6 +58,7 @@ function* walk(dir) {
 export function bereichOf(rel) {
   const s = rel.split('/');
   if (s[0] === 'packages' && s[1] === 'games') return `games/${s[2]}`;
+  if (s[0] === 'packages' && s[1] === 'worlds') return `worlds/${s[2]}`;
   return `${s[0]}/${s[1]}`;
 }
 
