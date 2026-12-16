@@ -12,6 +12,7 @@ import type {
   Vec2,
   Vec3,
   VoxelBlueprint,
+  VoxelBox,
   WorldCameraMode,
   WorldContext,
   WorldContextMetrics,
@@ -231,6 +232,47 @@ export function buildPlaygroundStaticColliders(): WorldStaticColliderSpec[] {
       indices: ramp.indices,
     },
   ];
+}
+
+/**
+ * Erzeugt die sichtbaren Block-Boxen ohne koplanare Oberseiten oder überlappende Zierleisten
+ * (sonst entsteht Z-Fighting auf Podesten und Treppenstufen, #1615).
+ */
+export function buildPlaygroundTerrainBoxes(
+  blocks: readonly PlaygroundBlock[] = PLAYGROUND_STATIC_BLOCKS,
+): VoxelBox[] {
+  const boxes: VoxelBox[] = [];
+  for (const block of blocks) {
+    const [x, y, z] = block.position;
+    const [w, h, d] = block.size;
+    const topY = y + h / 2;
+    const bottomY = y - h / 2;
+    if (block.trimColor && h > 0.2) {
+      const capH = Math.min(0.14, h * 0.25);
+      const baseH = h - capH;
+      const inset = Math.min(0.08, Math.min(w, d) * 0.12);
+      boxes.push({
+        at: [x, topY - capH / 2, z],
+        size: [w, capH, d],
+        color: block.color,
+        outline: false,
+      });
+      boxes.push({
+        at: [x, bottomY + baseH / 2, z],
+        size: [w - inset, baseH, d - inset],
+        color: block.trimColor,
+        outline: false,
+      });
+    } else {
+      boxes.push({
+        at: [x, y, z],
+        size: [w, h, d],
+        color: block.color,
+        outline: false,
+      });
+    }
+  }
+  return boxes;
 }
 
 const cleanZero = (n: number): number => (n === 0 ? 0 : n);
