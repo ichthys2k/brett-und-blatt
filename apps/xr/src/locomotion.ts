@@ -5,6 +5,7 @@
  * Stick-Totzone. Ohne three.js und ohne Physik-Engine – so läuft es auch auf schwachen Handys, und es
  * lässt sich testen.
  */
+import { DEFAULT_SNAP_TURN_ANGLE, SnapTurner, applyDeadzone } from '@brett-und-blatt/welt3d/light';
 import { FURNISHINGS, FIREPLACE, GAME_TABLE, ROOM, SIDE_TABLES, TABLES, beforeFireplace, chairPosition } from './world';
 
 /** Halber Körperumfang beim Gehen (Meter). */
@@ -13,7 +14,7 @@ export const BODY_RADIUS = 0.18;
 export const WALK_SPEED = 1.4;
 export const TURN_SPEED = Math.PI / 2;
 /** Schrittweite beim Drehen in Schritten (30°). */
-export const SNAP_TURN = Math.PI / 6;
+export const SNAP_TURN = DEFAULT_SNAP_TURN_ANGLE;
 /** Augenhöhe im Browser: am Platz sitzend wie bisher, beim Gehen stehend. */
 export const EYE_SEATED = 1.32;
 export const EYE_STANDING = 1.6;
@@ -153,23 +154,11 @@ export function step(x: number, z: number, yaw: number, move: { forward: number;
 
 /** Stick mit Totzone: kleine Ausschläge zählen nicht, darüber gleichmäßig bis 1. */
 export function deadzone(v: number, dead = 0.18): number {
-  const a = Math.abs(v);
-  if (a < dead) return 0;
-  return (Math.sign(v) * (a - dead)) / (1 - dead);
+  return applyDeadzone(v, dead);
 }
 
 /** Drehen in Schritten: Auslösen ab 0,6 Ausschlag, erst nach Rückkehr unter 0,3 wieder bereit. */
-export class SnapTurner {
-  private armed = true;
-  feed(x: number): number {
-    if (this.armed && Math.abs(x) >= 0.6) {
-      this.armed = false;
-      return x > 0 ? -SNAP_TURN : SNAP_TURN;
-    }
-    if (Math.abs(x) < 0.3) this.armed = true;
-    return 0;
-  }
-}
+export { SnapTurner };
 
 /**
  * Drehen um den Kopf: Der Standpunkt (Ursprung der Brille) dreht um `delta`, und zwar so, dass der

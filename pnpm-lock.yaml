@@ -767,6 +767,9 @@ importers:
       '@brett-und-blatt/tisch3d':
         specifier: workspace:*
         version: link:../../packages/tisch3d
+      '@brett-und-blatt/welt3d':
+        specifier: workspace:*
+        version: link:../../packages/welt3d
       '@dimforge/rapier3d-compat':
         specifier: 0.19.2
         version: 0.19.2
