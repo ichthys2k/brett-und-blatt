@@ -7,5 +7,38 @@
 
 export * from './light';
 export { canUseWebGL, figure3dQuality, type Figure3dQuality } from '@brett-und-blatt/figur3d/light';
+export {
+  EMPTY_GAMEPAD_READING,
+  pollFirstGamepad,
+  readGamepadSnapshot,
+  type GamepadButtonLike,
+  type GamepadLike,
+  type GamepadReading,
+} from './input/GamepadSource';
+export {
+  WorldInputManager,
+  type WorldInputManagerOptions,
+  type XRInputSourceLike,
+  type XRSessionLike,
+} from './input/WorldInputManager';
+export {
+  DEFAULT_TOUCH_ACTIONS,
+  MAX_TOUCH_ACTIONS,
+  TOUCH_STICK_RADIUS,
+  WorldTouchControls,
+  type TouchActionSpec,
+  type WorldTouchControlsProps,
+} from './input/TouchSticks';
+export { WorldCameraRig, prefersReducedMotion, type WorldCameraRigProps } from './camera/WorldCameraRig';
+export {
+  AvatarRig3D,
+  createAvatarRigRuntime,
+  disposeAvatarRigRuntime,
+  stepAvatarRigRuntime,
+  type AvatarPoseRefState,
+  type AvatarRig3DProps,
+  type AvatarRigRuntime,
+  type AvatarRigRuntimeOptions,
+} from './avatar/AvatarRig3D';
 
 export const WELT3D_VERSION = 1;
