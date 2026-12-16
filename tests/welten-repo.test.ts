@@ -49,7 +49,7 @@ describe('Welten-Repo-Regeln (#1612)', () => {
     for (const [path, css] of Object.entries(styles)) {
       const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
       for (const [, name] of withoutComments.matchAll(/\.([a-zA-Z][\w-]*)/g)) {
-        if (name!.startsWith('bub-')) continue;
+        if (name!.startsWith('bub-') || name!.startsWith('kns-')) continue;
         const set = owners.get(name!) ?? new Set<string>();
         set.add(folderOf(path));
         owners.set(name!, set);

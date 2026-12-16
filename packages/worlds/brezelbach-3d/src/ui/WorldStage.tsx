@@ -1,0 +1,1817 @@
+/*
+ * Lazy-geladene 3D-Bühne & Dorf-Baukasten-Oberfläche für „Brezelbach 3D“ (#1611, W7 #1619).
+ * Verbindet WorldInputManager, WorldTouchControls, WorldCameraRig (topdown / third / vrDiorama),
+ * WorldPhysics (Rapier auf der 32×32 m-Insel), AvatarRig3D (Figur + Passtier), tisch3d-GLB-Gebäude,
+ * W5-Voxel-Module, lokale Persistenz und WorldNet mit Live-Baurechten.
+ */
+import {
+  DEFAULT_FIGURE,
+  Rng,
+  deriveItems,
+  figureFromSeed,
+  mathToPlain,
+  parsePlayerFigure,
+  type FigureSpec,
+  type LearnItem,
+} from '@brett-und-blatt/engine';
+import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
+import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
+import {
+  WorldPhysics,
+  type CharacterMotionState,
+  type CharacterMoveInput,
+  type WorldPhysicsOptions,
+} from '@brett-und-blatt/physik3d';
+import { getFigureModel } from '@brett-und-blatt/tisch3d/catalog';
+import { FigureModel } from '@brett-und-blatt/tisch3d/figures';
+import { MathText, askConfirm, type SoundName } from '@brett-und-blatt/ui';
+import {
+  AvatarRig3D,
+  MeshHostTransport,
+  WORLD_POSE_FLAG_GROUNDED,
+  WORLD_POSE_FLAG_PET,
+  WORLD_POSE_FLAG_SPRINT,
+  WORLD_POSE_FLAG_WAVE,
+  WorldCameraRig,
+  WorldInputManager,
+  WorldTouchControls,
+  buildVoxelBoxes,
+  type AvatarPoseRefState,
+  type BuiltVoxelObject,
+  type WorldCameraMode,
+  type WorldCameraTarget,
+  type WorldContext,
+  type WorldContextMetrics,
+  type WorldNetChannelMode,
+  type WorldRoomBridge,
+} from '@brett-und-blatt/welt3d';
+import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { Light, type Group, type Object3D } from 'three';
+import {
+  BREZEL3D_CATALOG,
+  CATEGORY_LABELS,
+  ISLAND_GRID_SIZE,
+  TILE_SIZE,
+  buildingSpecById,
+  effectiveFootprint,
+  gridToWorldCenter,
+  normalizeRot,
+  worldToGridCell,
+  type VillageCategory,
+  type VillageRot,
+} from '../catalog';
+import { meta } from '../meta';
+import {
+  BREZEL3D_WORLD_BOUNDS,
+  applyBrezel3dEvent,
+  isValidBrezel3dEvent,
+  isValidBrezel3dSnapshot,
+  mergeBrezel3dSnapshot,
+  snapshotFromVillage,
+  type Brezel3dNetDiagnostics,
+  type Brezel3dNetEvent,
+  type Brezel3dNetSnapshot,
+  type Brezel3dRemoteDiagnostics,
+} from '../net';
+import {
+  DEFAULT_VILLAGE_SPAWN,
+  VILLAGE_STORAGE_KEY,
+  buildIslandTerrainBoxes,
+  buildVillageColliders,
+  canPlaceBuilding,
+  computeBrezelbachUnlocks,
+  createStarterVillage,
+  effectiveBuildCost,
+  findBuildingAtCell,
+  findSafePlayerSpot,
+  grantVillageStars,
+  hasBuildPermission,
+  moveBuilding,
+  parseVillage,
+  placeBuilding,
+  removeBuilding,
+  rotateBuilding,
+  serializeVillage,
+  type BuildMode,
+  type BuildTool,
+  type PlacedBuilding,
+  type VillageDocument,
+} from '../village';
+import { buildBrezel3dContext, projectBrezel3dMove } from '../world';
+import './brezelbach-3d.css';
+
+function writeWindowWorldContext(ctx?: WorldContext): void {
+  const win = window as unknown as { __worldContext?: WorldContext };
+  if (ctx) win.__worldContext = ctx;
+  else delete win.__worldContext;
+}
+
+function writeWindowWorldNet(diag?: Brezel3dNetDiagnostics): void {
+  const win = window as unknown as { __worldNet?: Brezel3dNetDiagnostics };
+  if (diag) win.__worldNet = diag;
+  else delete win.__worldNet;
+}
+
+export interface Brezel3dRoomInfo {
+  status: string;
+  you: string | null;
+  room: RoomMessage | null;
+}
+
+export interface Brezel3dRoomConnection {
+  send(message: ClientMessage): void;
+  subscribe(listener: () => void): () => void;
+  getState(): { room: RoomMessage | null };
+  onRtc(listener: (message: { from: string; signal: RtcSignal }) => void): () => void;
+  onWorldPose(listener: (message: { from: string; packet: string }) => void): () => void;
+  onWorldEvent(listener: (message: { from: string; payload: string }) => void): () => void;
+  leave?(): void;
+}
+
+export interface Brezel3dHudSnapshot {
+  itemCount: number;
+  clip: string;
+  grounded: boolean;
+  fps: number;
+  drawCalls: number;
+  triangles: number;
+  lights: number;
+  warnings: string[];
+  physicsReady: boolean;
+  isHost?: boolean;
+  peerCount?: number;
+  netMode?: WorldNetChannelMode;
+}
+
+export interface Brezel3dWorldViewProps {
+  playerFigure: FigureSpec;
+  code?: string;
+  roomState?: Brezel3dRoomInfo | null;
+  connection?: Brezel3dRoomConnection | null;
+  iceServerUrl?: string | null;
+  forceFallback?: boolean;
+  onBack: () => void;
+  onCreateRoom?: () => void;
+  onJoinRoom?: () => void;
+  onCopyRoom?: () => void;
+  onLeaveRoom?: () => void;
+  roomBusy?: boolean;
+  copied?: boolean;
+  onSound?: (name: SoundName) => void;
+  loadLearnItems?: () => Promise<LearnItem[]>;
+  brezelbachBuildings?: Readonly<Record<string, number>>;
+}
+
+interface VillageTaskQuestion {
+  id: string;
+  question: string;
+  options: readonly [string, string, string, string];
+  correctIndex: number;
+}
+
+const BUILTIN_VILLAGE_TASKS: readonly { q: string; ok: string; wrong: [string, string, string] }[] = [
+  {
+    q: 'Für die Dorfbäckerei wiegt Meisterin Maja \\(3 \\cdot 250\\text{ g}\\) Mehl ab. Wie viel ist das?',
+    ok: '750 g',
+    wrong: ['500 g', '650 g', '1000 g'],
+  },
+  {
+    q: 'Ein Fachwerkdach hat 2 Giebelseiten und 2 Dachflächen. Wie viele Ecken hat ein Quader?',
+    ok: '8 Ecken',
+    wrong: ['6 Ecken', '10 Ecken', '12 Ecken'],
+  },
+  {
+    q: 'Der Dorfbrunnen speichert \\(\\frac{3}{4}\\) seiner 80 Liter. Wie viele Liter sind das?',
+    ok: '60 Liter',
+    wrong: ['40 Liter', '50 Liter', '70 Liter'],
+  },
+  {
+    q: 'Auf dem Marktplatz stehen 6 Stände mit je 9 Brezeln. Wie viele Brezeln sind es insgesamt?',
+    ok: '54 Brezeln',
+    wrong: ['48 Brezeln', '56 Brezeln', '63 Brezeln'],
+  },
+  {
+    q: 'Welche Breite hat ein Dorfplatz von 4 Feldern, wenn jedes Feld \\(2\\text{ m}\\) misst?',
+    ok: '\\(8\\text{ m}\\)',
+    wrong: ['\\(4\\text{ m}\\)', '\\(6\\text{ m}\\)', '\\(12\\text{ m}\\)'],
+  },
+  {
+    q: 'Ein Quadrat aus Pflastersteinen hat den Umfang \\(24\\text{ m}\\). Wie lang ist eine Seite?',
+    ok: '\\(6\\text{ m}\\)',
+    wrong: ['\\(4\\text{ m}\\)', '\\(8\\text{ m}\\)', '\\(12\\text{ m}\\)'],
+  },
+];
+
+function buildTaskQuestion(items: readonly LearnItem[], attempt: number): VillageTaskQuestion {
+  const rng = Rng.fromSeed(`brezelbach-3d-task/${attempt}`, 'q');
+  if (items.length >= 4) {
+    const derived = deriveItems(items, 'choice', rng, { wrongCount: 3 });
+    for (let i = 0; i < derived.length; i += 1) {
+      const c = derived[(attempt + i) % derived.length]!;
+      const q = c.question.trim();
+      const ok = c.correct.trim();
+      const wrong = c.wrong.map((w) => w.trim()).filter((w) => w && w !== ok);
+      if (q && ok && wrong.length >= 3) {
+        const shuffled = rng.shuffle([
+          { text: ok, isOk: true },
+          { text: wrong[0]!, isOk: false },
+          { text: wrong[1]!, isOk: false },
+          { text: wrong[2]!, isOk: false },
+        ]);
+        return {
+          id: `learn-${attempt}`,
+          question: q,
+          options: [shuffled[0]!.text, shuffled[1]!.text, shuffled[2]!.text, shuffled[3]!.text],
+          correctIndex: shuffled.findIndex((o) => o.isOk),
+        };
+      }
+    }
+  }
+
+  const base = BUILTIN_VILLAGE_TASKS[attempt % BUILTIN_VILLAGE_TASKS.length]!;
+  const shuffled = rng.shuffle([
+    { text: base.ok, isOk: true },
+    { text: base.wrong[0], isOk: false },
+    { text: base.wrong[1], isOk: false },
+    { text: base.wrong[2], isOk: false },
+  ]);
+  return {
+    id: `builtin-${attempt}`,
+    question: base.q,
+    options: [shuffled[0]!.text, shuffled[1]!.text, shuffled[2]!.text, shuffled[3]!.text],
+    correctIndex: shuffled.findIndex((o) => o.isOk),
+  };
+}
+
+const CAMERA_LABELS: Readonly<Record<WorldCameraMode, string>> = {
+  topdown: 'Bauansicht',
+  third: 'Spaziergang',
+  vrDiorama: 'VR-Diorama',
+  first: 'Ego-Sicht',
+  side25d: '2.5D-Seite',
+};
+
+const TOOL_LABELS: Readonly<Record<BuildTool, string>> = {
+  build: 'Bauen',
+  rotate: 'Drehen',
+  move: 'Versetzen',
+  remove: 'Abreißen',
+};
+
+const NEUTRAL_CHAR_INPUT: CharacterMoveInput = {
+  moveX: 0,
+  moveZ: 0,
+  jumpHeld: false,
+  jumpPressed: false,
+  sprintHeld: false,
+};
+
+function wrapAngle(a: number): number {
+  let r = a;
+  while (r > Math.PI) r -= Math.PI * 2;
+  while (r <= -Math.PI) r += Math.PI * 2;
+  return r;
+}
+
+function approachAngle(current: number, target: number, alpha: number): number {
+  const diff = wrapAngle(target - current);
+  return wrapAngle(current + diff * Math.min(1, Math.max(0, alpha)));
+}
+
+function hashMemberSeed(id: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < id.length; i += 1) {
+    h = Math.imul(h ^ id.charCodeAt(i), 0x01000193);
+  }
+  return h >>> 0;
+}
+
+function resolveRemoteFigureSpec(figureText: string | undefined, name: string, id: string): FigureSpec {
+  if (figureText) {
+    const parsed = parsePlayerFigure(figureText);
+    if (parsed) return parsed;
+  }
+  return figureFromSeed(name || id) ?? DEFAULT_FIGURE;
+}
+
+function netModeLabel(mode: WorldNetChannelMode | undefined): string {
+  if (mode === 'webrtc') return 'P2P';
+  if (mode === 'fallback') return 'WS-Fallback';
+  return 'Wartend';
+}
+
+function budgetWarnings(m: WorldContextMetrics): string[] {
+  const w: string[] = [];
+  if (m.lights > 4) w.push(`Zu viele Lichter: ${m.lights} > 4`);
+  if (m.drawCalls > 100) w.push(`Zu viele Draw Calls: ${m.drawCalls} > 100`);
+  if (m.triangles > 150_000) w.push(`Zu viele Dreiecke: ${m.triangles} > 150 000`);
+  return w;
+}
+
+function loadStoredVillage(): VillageDocument {
+  try {
+    return parseVillage(localStorage.getItem(VILLAGE_STORAGE_KEY)) ?? createStarterVillage();
+  } catch {
+    return createStarterVillage();
+  }
+}
+
+function saveStoredVillage(doc: VillageDocument): void {
+  try {
+    localStorage.setItem(VILLAGE_STORAGE_KEY, serializeVillage(doc));
+  } catch {
+    // Speicher blockiert oder voll
+  }
+}
+
+function IslandTerrainMesh() {
+  const built = useMemo<BuiltVoxelObject>(
+    () => buildVoxelBoxes('b3d-island-terrain', buildIslandTerrainBoxes(), { mode: 'merged', outline: false }),
+    [],
+  );
+  useEffect(() => () => built.dispose(), [built]);
+  return <primitive object={built.group} />;
+}
+
+function VoxelBlueprintMesh({ blueprint }: { blueprint: ReturnType<typeof buildingSpecById> extends infer T ? T extends { blueprint: infer B } ? B : never : never }) {
+  const built = useMemo<BuiltVoxelObject>(
+    () => buildVoxelBoxes(blueprint.id, blueprint.boxes, { mode: 'merged', outline: false }),
+    [blueprint],
+  );
+  useEffect(() => () => built.dispose(), [built]);
+  return <primitive object={built.group} />;
+}
+
+function VillageBuildingMesh({ item, selected }: { item: PlacedBuilding; selected: boolean }) {
+  const spec = buildingSpecById(item.typeId);
+  const modelSpec = useMemo(() => (spec?.modelKey ? getFigureModel(spec.modelKey) : null), [spec?.modelKey]);
+  if (!spec) return null;
+
+  const [cx, cz] = gridToWorldCenter(item.gx, item.gz, spec, item.rot);
+  const yaw = (item.rot * Math.PI) / 2;
+
+  return (
+    <group position={[cx, 0, cz]} rotation={[0, yaw, 0]} name={`b3d-item-${item.id}`}>
+      {modelSpec ? (
+        <FigureModel
+          spec={modelSpec}
+          targetHeight={spec.modelHeight ?? spec.heightMeters}
+          color="#ffffff"
+          glow={selected}
+          preferLod1={true}
+          castShadow={false}
+          fallback={<VoxelBlueprintMesh blueprint={spec.blueprint} />}
+        />
+      ) : (
+        <VoxelBlueprintMesh blueprint={spec.blueprint} />
+      )}
+      {selected && (
+        <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[0.75, 1.05, 16]} />
+          <meshBasicMaterial color="#f5b832" />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
+interface BuildGhostPreviewProps {
+  typeId: string;
+  gx: number;
+  gz: number;
+  rot: VillageRot;
+  valid: boolean;
+}
+
+function BuildGhostPreview({ typeId, gx, gz, rot, valid }: BuildGhostPreviewProps) {
+  const spec = buildingSpecById(typeId);
+  if (!spec) return null;
+  const [effW, effD] = effectiveFootprint(spec, rot);
+  const [cx, cz] = gridToWorldCenter(gx, gz, spec, rot);
+  const color = valid ? '#4fb34f' : '#d64538';
+  const boxW = effW * TILE_SIZE - 0.14;
+  const boxD = effD * TILE_SIZE - 0.14;
+  const boxH = Math.max(0.25, spec.heightMeters);
+
+  return (
+    <group position={[cx, 0, cz]}>
+      <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[boxW, boxD]} />
+        <meshBasicMaterial color={color} transparent opacity={0.45} />
+      </mesh>
+      <mesh position={[0, boxH * 0.5 + 0.03, 0]}>
+        <boxGeometry args={[boxW * 0.86, boxH, boxD * 0.86]} />
+        <meshBasicMaterial color={color} transparent opacity={0.28} />
+      </mesh>
+    </group>
+  );
+}
+
+interface ControllerProps {
+  docRef: RefObject<VillageDocument>;
+  manager: WorldInputManager;
+  cameraMode: WorldCameraMode;
+  hasLocalPet: boolean;
+  paused: boolean;
+  inputRef: RefObject<CharacterMoveInput>;
+  physicsStateRef: RefObject<CharacterMotionState | null>;
+  playerPoseRef: RefObject<AvatarPoseRefState>;
+  playerClipRef: RefObject<string>;
+  cameraTargetRef: RefObject<WorldCameraTarget>;
+  transportRef: RefObject<MeshHostTransport<Brezel3dNetEvent, Brezel3dNetSnapshot> | null>;
+  getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
+  onHudUpdate: (hud: Brezel3dHudSnapshot) => void;
+  onPrimaryAction: () => void;
+  onSecondaryAction: () => void;
+  onCameraChange: (mode: WorldCameraMode) => void;
+}
+
+function Brezel3dController({
+  docRef,
+  manager,
+  cameraMode,
+  hasLocalPet,
+  paused,
+  inputRef,
+  physicsStateRef,
+  playerPoseRef,
+  playerClipRef,
+  cameraTargetRef,
+  transportRef,
+  getRemotePoseRef,
+  onHudUpdate,
+  onPrimaryAction,
+  onSecondaryAction,
+  onCameraChange,
+}: ControllerProps) {
+  const { gl, scene } = useThree();
+  const prevPhysicsRef = useRef<CharacterMotionState | null>(null);
+  const latchedJumpRef = useRef(false);
+  const actionUntilRef = useRef<{ action: string; until: number } | null>(null);
+  const tickRef = useRef(0);
+  const animClockRef = useRef(0);
+  const fpsAccRef = useRef({ frames: 0, sec: 0, fps: 60 });
+  const lightCountRef = useRef(3);
+  const hudTimerRef = useRef(0);
+  const lastPoseSentRef = useRef(-1);
+  const lastClipSentRef = useRef('');
+  const lastFlagsSentRef = useRef(-1);
+
+  useEffect(() => {
+    let lights = 0;
+    scene.traverse((obj) => {
+      if (obj instanceof Light) lights += 1;
+    });
+    lightCountRef.current = lights;
+  }, [scene]);
+
+  useFrame((_, rawDt) => {
+    const dt = Number.isFinite(rawDt) && rawDt > 0 ? Math.min(rawDt, 0.1) : 1 / 60;
+    animClockRef.current += dt;
+
+    // VR-Komfort-Regel (#1611): während einer aktiven XR-Sitzung bleibt die Diorama-Tischkamera aktiv.
+    if (gl.xr.isPresenting && cameraMode !== 'vrDiorama') {
+      onCameraChange('vrDiorama');
+    }
+
+    const latestPhys = physicsStateRef.current;
+    if (latestPhys !== prevPhysicsRef.current) {
+      prevPhysicsRef.current = latestPhys;
+      latchedJumpRef.current = false;
+    }
+
+    const sample = manager.sample(dt);
+    if (!paused) {
+      if (sample.input.primaryPressed) {
+        onPrimaryAction();
+        actionUntilRef.current = { action: 'winken', until: animClockRef.current + 0.7 };
+      }
+      if (sample.input.secondaryPressed) {
+        onSecondaryAction();
+      }
+    }
+
+    if (paused) {
+      inputRef.current = { ...NEUTRAL_CHAR_INPUT };
+    } else {
+      if (sample.input.jumpPressed) latchedJumpRef.current = true;
+      const worldMove = projectBrezel3dMove(sample.input.move, cameraMode, sample.input.lookYaw);
+      inputRef.current = {
+        moveX: worldMove.x,
+        moveZ: worldMove.z,
+        jumpHeld: sample.input.jumpHeld,
+        jumpPressed: latchedJumpRef.current,
+        sprintHeld: sample.input.sprintHeld,
+      };
+    }
+
+    const phys = physicsStateRef.current;
+    const pose = playerPoseRef.current;
+
+    if (phys) {
+      if (!paused) tickRef.current += 1;
+      pose.pos = [phys.pos[0], phys.pos[1], phys.pos[2]];
+      pose.vel = paused ? [0, 0, 0] : [phys.vel[0], phys.vel[1], phys.vel[2]];
+      pose.grounded = phys.grounded;
+
+      const speedXZ = Math.hypot(pose.vel[0], pose.vel[2]);
+      if (speedXZ > 0.2) {
+        pose.yaw = approachAngle(pose.yaw, Math.atan2(pose.vel[0], pose.vel[2]), dt * 12);
+      }
+
+      if (actionUntilRef.current && animClockRef.current < actionUntilRef.current.until) {
+        pose.action = actionUntilRef.current.action;
+      } else {
+        actionUntilRef.current = null;
+        pose.action = null;
+      }
+    }
+
+    cameraTargetRef.current = {
+      pos: pose.pos,
+      vel: pose.vel,
+      yaw: sample.input.lookYaw,
+      pitch: Math.max(-0.9, Math.min(0.85, sample.lookPitch)),
+    };
+
+    const transport = transportRef.current;
+    const remotePlayersForContext: { id: string; pos: readonly [number, number, number] }[] = [];
+    if (transport) {
+      const clipNow = playerClipRef.current || 'stehen';
+      let flags = pose.grounded ? WORLD_POSE_FLAG_GROUNDED : 0;
+      if (sample.input.sprintHeld) flags |= WORLD_POSE_FLAG_SPRINT;
+      if (pose.action === 'winken') flags |= WORLD_POSE_FLAG_WAVE;
+      if (hasLocalPet) flags |= WORLD_POSE_FLAG_PET;
+
+      const moving = Math.hypot(pose.vel[0], pose.vel[1], pose.vel[2]) > 0.05;
+      const changed = clipNow !== lastClipSentRef.current || flags !== lastFlagsSentRef.current;
+      const heartbeatDue = animClockRef.current - lastPoseSentRef.current >= 0.25;
+      if (phys && (moving || changed || heartbeatDue)) {
+        lastPoseSentRef.current = animClockRef.current;
+        lastClipSentRef.current = clipNow;
+        lastFlagsSentRef.current = flags;
+        transport.sendPose({
+          seat: 0,
+          pos: pose.pos,
+          vel: pose.vel,
+          yaw: pose.yaw,
+          clip: clipNow,
+          flags,
+          seq: 0,
+        });
+      }
+
+      const sampled = transport.sampleRemotePoses(Date.now());
+      const statusMap = new Map(transport.getPeerStatuses().map((s) => [s.memberId, s.mode]));
+      const remoteDiag: Record<string, Brezel3dRemoteDiagnostics> = {};
+      for (const [id, remote] of sampled) {
+        const ref = getRemotePoseRef(id);
+        ref.current = {
+          pos: remote.pos,
+          vel: remote.vel,
+          yaw: remote.yaw,
+          grounded: remote.grounded,
+          action: remote.action,
+          clip: remote.clip,
+        };
+        remotePlayersForContext.push({ id, pos: remote.pos });
+        remoteDiag[id] = {
+          pos: [remote.pos[0], remote.pos[1], remote.pos[2]],
+          clip: remote.clip,
+          action: remote.action,
+          grounded: remote.grounded,
+          hasPet: remote.hasPet,
+          mode: statusMap.get(id) ?? 'offline',
+        };
+      }
+
+      const currentDoc = docRef.current;
+      writeWindowWorldNet({
+        localMemberId: transport.localMemberId,
+        hostMemberId: transport.hostMemberId,
+        isHost: transport.isHost,
+        peers: [...transport.peers],
+        mode: transport.getPrimaryMode(),
+        fallbackForced: transport.isFallbackForced,
+        relayOnly: transport.isRelayOnly,
+        allowGuestsBuild: currentDoc.allowGuestsBuild,
+        itemCount: currentDoc.items.length,
+        rev: currentDoc.rev,
+        remotePlayers: remoteDiag,
+      });
+    }
+
+    fpsAccRef.current.frames += 1;
+    fpsAccRef.current.sec += rawDt;
+    if (fpsAccRef.current.sec >= 0.4) {
+      fpsAccRef.current.fps = Math.round(fpsAccRef.current.frames / fpsAccRef.current.sec);
+      fpsAccRef.current.frames = 0;
+      fpsAccRef.current.sec = 0;
+    }
+
+    const metrics: WorldContextMetrics = {
+      fps: fpsAccRef.current.fps,
+      drawCalls: gl.info.render.calls,
+      triangles: gl.info.render.triangles,
+      lights: lightCountRef.current,
+    };
+
+    if (phys) {
+      writeWindowWorldContext(
+        buildBrezel3dContext({
+          doc: docRef.current,
+          camera: cameraMode,
+          tick: tickRef.current,
+          playerPos: pose.pos,
+          playerVel: pose.vel,
+          grounded: pose.grounded,
+          clip: playerClipRef.current || 'stehen',
+          ...(remotePlayersForContext.length > 0 ? { remotePlayers: remotePlayersForContext } : {}),
+          metrics,
+        }),
+      );
+    }
+
+    hudTimerRef.current += rawDt;
+    if (hudTimerRef.current >= 0.25) {
+      hudTimerRef.current = 0;
+      onHudUpdate({
+        itemCount: docRef.current.items.length,
+        clip: playerClipRef.current || 'stehen',
+        grounded: pose.grounded,
+        fps: metrics.fps,
+        drawCalls: metrics.drawCalls,
+        triangles: metrics.triangles,
+        lights: metrics.lights,
+        warnings: budgetWarnings(metrics),
+        physicsReady: Boolean(phys),
+        ...(transport
+          ? {
+              isHost: transport.isHost,
+              peerCount: transport.peers.length,
+              netMode: transport.getPrimaryMode(),
+            }
+          : {}),
+      });
+    }
+  });
+
+  return null;
+}
+
+export interface Brezel3dStageProps {
+  doc: VillageDocument;
+  docRef: RefObject<VillageDocument>;
+  playerFigure: FigureSpec;
+  cameraMode: WorldCameraMode;
+  quality: Figure3dQuality;
+  forceTouch: boolean;
+  topdownZoom: number;
+  dioramaSpin: number;
+  paused: boolean;
+  tool: BuildTool;
+  selectedTypeId: string;
+  buildRot: VillageRot;
+  movingItemId: string | null;
+  unlockedIds: ReadonlySet<string>;
+  canBuildHere: boolean;
+  connection?: Brezel3dRoomConnection | null;
+  roomState?: Brezel3dRoomInfo | null;
+  iceServerUrl?: string | null;
+  forceFallback?: boolean;
+  onCameraChange: (mode: WorldCameraMode) => void;
+  onHudUpdate: (hud: Brezel3dHudSnapshot) => void;
+  onCellInteract: (gx: number, gz: number) => void;
+  onRotateAction: () => void;
+  onCancelMove: () => void;
+  onDocumentSynced: (nextDoc: VillageDocument) => void;
+  onHostRightsChange: (allowGuestsBuild: boolean) => void;
+  onSyncTriggerRef: RefObject<((ev: Brezel3dNetEvent) => void) | null>;
+}
+
+export function Brezel3dStage({
+  doc,
+  docRef,
+  playerFigure,
+  cameraMode,
+  quality,
+  forceTouch,
+  topdownZoom,
+  dioramaSpin,
+  paused,
+  tool,
+  selectedTypeId,
+  buildRot,
+  movingItemId,
+  unlockedIds,
+  canBuildHere,
+  connection = null,
+  roomState = null,
+  iceServerUrl = null,
+  forceFallback = false,
+  onCameraChange,
+  onHudUpdate,
+  onCellInteract,
+  onRotateAction,
+  onCancelMove,
+  onDocumentSynced,
+  onHostRightsChange,
+  onSyncTriggerRef,
+}: Brezel3dStageProps) {
+  const stageHostRef = useRef<HTMLDivElement>(null);
+  const dioramaGroupRef = useRef<Group>(null);
+  const villageGroupRef = useRef<Group>(null);
+  const obstaclesRef = useRef<readonly Object3D[] | null>(null);
+
+  const [hoverCell, setHoverCell] = useState<[number, number] | null>(null);
+  const lastMouseActionAtRef = useRef(-Infinity);
+  const inputRef = useRef<CharacterMoveInput>({ ...NEUTRAL_CHAR_INPUT });
+  const physicsStateRef = useRef<CharacterMotionState | null>(null);
+  const safeInitialSpawn = useMemo(() => findSafePlayerSpot(doc.items, DEFAULT_VILLAGE_SPAWN), [doc.items]);
+  const playerPoseRef = useRef<AvatarPoseRefState>({
+    pos: [...safeInitialSpawn],
+    vel: [0, 0, 0],
+    yaw: Math.PI,
+    grounded: true,
+    action: null,
+  });
+  const playerClipRef = useRef('stehen');
+  const cameraTargetRef = useRef<WorldCameraTarget>({
+    pos: [...safeInitialSpawn],
+    vel: [0, 0, 0],
+    yaw: 0,
+    pitch: 0,
+  });
+
+  const transportRef = useRef<MeshHostTransport<Brezel3dNetEvent, Brezel3dNetSnapshot> | null>(null);
+  const remotePoseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
+
+  const getRemotePoseRef = useCallback((id: string): RefObject<AvatarPoseRefState> => {
+    let ref = remotePoseRefs.current.get(id);
+    if (!ref) {
+      ref = {
+        current: {
+          pos: [...DEFAULT_VILLAGE_SPAWN],
+          vel: [0, 0, 0],
+          yaw: Math.PI,
+          grounded: true,
+          action: null,
+          clip: 'stehen',
+        },
+      };
+      remotePoseRefs.current.set(id, ref);
+    }
+    return ref;
+  }, []);
+
+  interface RemoteMemberAvatar {
+    id: string;
+    name: string;
+    spec: FigureSpec;
+  }
+
+  const [remoteMembers, setRemoteMembers] = useState<readonly RemoteMemberAvatar[]>([]);
+  const lastRemoteSigRef = useRef('');
+  const latestRoomRef = useRef<RoomMessage | null>(null);
+  latestRoomRef.current = roomState?.room ?? null;
+
+  const syncRemoteAvatars = useCallback((room: RoomMessage | null, youId: string | null) => {
+    if (!room || !youId) {
+      if (lastRemoteSigRef.current !== '') {
+        lastRemoteSigRef.current = '';
+        setRemoteMembers([]);
+      }
+      return;
+    }
+    const nowMs = Date.now();
+    const visiblePeers = room.members.filter(
+      (m) =>
+        m.id !== youId &&
+        m.connected &&
+        Boolean(m.world) &&
+        !(typeof m.hiddenUntil === 'number' && m.hiddenUntil > nowMs),
+    );
+    const sig = visiblePeers.map((m) => `${m.id}:${m.name}:${m.figure ?? ''}`).join('|');
+    if (sig === lastRemoteSigRef.current) return;
+    lastRemoteSigRef.current = sig;
+    const activeIds = new Set(visiblePeers.map((m) => m.id));
+    for (const key of [...remotePoseRefs.current.keys()]) {
+      if (!activeIds.has(key)) remotePoseRefs.current.delete(key);
+    }
+    setRemoteMembers(
+      visiblePeers.map((m) => ({
+        id: m.id,
+        name: m.name,
+        spec: resolveRemoteFigureSpec(m.figure, m.name, m.id),
+      })),
+    );
+  }, []);
+
+  const you = roomState?.you ?? null;
+  const onDocumentSyncedRef = useRef(onDocumentSynced);
+  onDocumentSyncedRef.current = onDocumentSynced;
+  const onHostRightsChangeRef = useRef(onHostRightsChange);
+  onHostRightsChangeRef.current = onHostRightsChange;
+
+  useEffect(() => {
+    onSyncTriggerRef.current = (ev: Brezel3dNetEvent) => {
+      transportRef.current?.sendEvent(ev);
+    };
+    return () => {
+      onSyncTriggerRef.current = null;
+    };
+  }, [onSyncTriggerRef]);
+
+  useEffect(() => {
+    transportRef.current?.setAllowBuild(doc.allowGuestsBuild);
+  }, [doc.allowGuestsBuild]);
+
+  useEffect(() => {
+    if (!connection || !you) {
+      transportRef.current = null;
+      writeWindowWorldNet(undefined);
+      lastRemoteSigRef.current = '';
+      setRemoteMembers([]);
+      return;
+    }
+
+    let cancelled = false;
+    let cleanup: (() => void) | null = null;
+
+    const startTimer = window.setTimeout(() => {
+      if (cancelled) return;
+
+      const bridge: WorldRoomBridge = {
+        send: (msg) => connection.send(msg),
+        onRtc: (handler) => connection.onRtc((m) => handler({ from: m.from, signal: m.signal })),
+        onWorldPose: (handler) => connection.onWorldPose((m) => handler({ from: m.from, packet: m.packet })),
+        onWorldEvent: (handler) => connection.onWorldEvent((m) => handler({ from: m.from, payload: m.payload })),
+      };
+
+      const transport = new MeshHostTransport<Brezel3dNetEvent, Brezel3dNetSnapshot>({
+        bridge,
+        localMemberId: you,
+        serverUrl: iceServerUrl,
+        forceFallback: Boolean(forceFallback),
+        allowBuild: docRef.current.allowGuestsBuild,
+        plausibility: { bounds: BREZEL3D_WORLD_BOUNDS },
+        eventFilter: (from, ev, hostId) => isValidBrezel3dEvent(ev, from, hostId, docRef.current.allowGuestsBuild),
+        snapshotProvider: () => snapshotFromVillage(docRef.current),
+      });
+      transportRef.current = transport;
+
+      const offEvent = transport.onEvent((from, ev) => {
+        const current = docRef.current;
+        const nextDoc = applyBrezel3dEvent(current, ev, from, transport.hostMemberId);
+        if (!nextDoc) return;
+        if (ev.type === 'setRights') {
+          transport.setAllowBuild(nextDoc.allowGuestsBuild);
+          onHostRightsChangeRef.current(nextDoc.allowGuestsBuild);
+        }
+        onDocumentSyncedRef.current(nextDoc);
+      });
+
+      const offSnapshot = transport.onSnapshot((_from, snap) => {
+        if (!isValidBrezel3dSnapshot(snap)) return;
+        const nextDoc = mergeBrezel3dSnapshot(docRef.current, snap);
+        if (!nextDoc) return;
+        transport.setAllowBuild(nextDoc.allowGuestsBuild);
+        onHostRightsChangeRef.current(nextDoc.allowGuestsBuild);
+        onDocumentSyncedRef.current(nextDoc);
+      });
+
+      let lastSyncedRoom: RoomMessage | null = null;
+      const syncNow = (room: RoomMessage | null) => {
+        if (!room || room === lastSyncedRoom) return;
+        lastSyncedRoom = room;
+        transport.syncRoom(room);
+      };
+
+      const initialRoom = connection.getState().room ?? latestRoomRef.current;
+      syncNow(initialRoom);
+      if (initialRoom) syncRemoteAvatars(initialRoom, you);
+
+      const offConn = connection.subscribe(() => {
+        syncNow(connection.getState().room);
+      });
+
+      cleanup = () => {
+        offConn();
+        offEvent();
+        offSnapshot();
+        transport.dispose();
+        if (transportRef.current === transport) transportRef.current = null;
+        writeWindowWorldNet(undefined);
+        lastRemoteSigRef.current = '';
+        setRemoteMembers([]);
+      };
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(startTimer);
+      cleanup?.();
+      cleanup = null;
+    };
+  }, [connection, you, forceFallback, iceServerUrl, docRef, syncRemoteAvatars]);
+
+  useEffect(() => {
+    const room = roomState?.room ?? null;
+    if (!room || !you) return;
+    syncRemoteAvatars(room, you);
+  }, [roomState?.room, you, syncRemoteAvatars]);
+
+  const manager = useMemo(() => new WorldInputManager(), []);
+
+  // Aktionsziel vor der Figur für Tastatur/Gamepad/Touch (Mausklicks gehen gezielt über R3F-Raycast)
+  const triggerAtPlayer = useCallback(() => {
+    if (performance.now() - lastMouseActionAtRef.current < 160) return;
+    const pose = playerPoseRef.current;
+    const aheadX = pose.pos[0] + Math.sin(pose.yaw) * 2.0;
+    const aheadZ = pose.pos[2] + Math.cos(pose.yaw) * 2.0;
+    const [gx, gz] = worldToGridCell(aheadX, aheadZ);
+    onCellInteract(gx, gz);
+  }, [onCellInteract]);
+
+  useEffect(() => {
+    const el = stageHostRef.current;
+    if (!el) return;
+    const onPointerUpMouse = (ev: PointerEvent) => {
+      if (ev.pointerType === 'mouse' && (ev.button === 0 || ev.button === 2)) {
+        lastMouseActionAtRef.current = performance.now();
+      }
+    };
+    el.addEventListener('pointerup', onPointerUpMouse, { capture: true });
+    const detach = manager.attach(el);
+    const onKey = (ev: KeyboardEvent) => {
+      const target = ev.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return;
+      if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (paused) return;
+      if (ev.code === 'KeyV') {
+        const idx = meta.cameras.indexOf(cameraMode);
+        onCameraChange(meta.cameras[(idx + 1) % meta.cameras.length] ?? 'topdown');
+      } else if (ev.code === 'Digit1') onCameraChange('topdown');
+      else if (ev.code === 'Digit2') onCameraChange('third');
+      else if (ev.code === 'Digit3') onCameraChange('vrDiorama');
+      else if (ev.code === 'KeyQ') onRotateAction();
+      else if (ev.code === 'KeyE') triggerAtPlayer();
+      else if (ev.code === 'Escape') onCancelMove();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      detach();
+      el.removeEventListener('pointerup', onPointerUpMouse, { capture: true });
+    };
+  }, [manager, paused, cameraMode, onCameraChange, onRotateAction, onCancelMove, triggerAtPlayer]);
+
+  useEffect(() => {
+    if (villageGroupRef.current) obstaclesRef.current = [villageGroupRef.current];
+  }, []);
+
+  useEffect(
+    () => () => {
+      writeWindowWorldContext(undefined);
+      writeWindowWorldNet(undefined);
+    },
+    [],
+  );
+
+  // Collider-Key ändert sich nur bei festen Gebäuden (Wege & Beete starten Rapier nicht neu!).
+  const colliderKey = useMemo(
+    () =>
+      doc.items
+        .filter((it) => {
+          const spec = buildingSpecById(it.typeId);
+          return spec && !spec.walkable;
+        })
+        .map((it) => `${it.id}:${it.typeId}:${it.gx}:${it.gz}:${it.rot}`)
+        .join('|'),
+    [doc.items],
+  );
+
+  const physicsOptions = useMemo<WorldPhysicsOptions>(() => {
+    const safeSpawn = findSafePlayerSpot(doc.items, playerPoseRef.current.pos);
+    playerPoseRef.current.pos = [...safeSpawn];
+    return {
+      spawn: [safeSpawn[0], safeSpawn[1], safeSpawn[2]],
+      colliders: buildVillageColliders(doc.items),
+      sensors: [
+        {
+          id: 'b3d-water-hazard',
+          kind: 'hazard',
+          position: [0, -3.5, 0],
+          half: [45, 1.5, 45],
+        },
+      ],
+    };
+    // `colliderKey` erfasst alle kollidierenden Gebäude exakt; `doc.items` nur im Synchronisationsfall.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [colliderKey]);
+
+  const previewTarget = useMemo(() => {
+    if (paused) return null;
+    if (tool === 'build' && hoverCell) {
+      const spec = buildingSpecById(selectedTypeId);
+      if (!spec) return null;
+      const fit = canPlaceBuilding(doc.items, selectedTypeId, hoverCell[0], hoverCell[1], buildRot);
+      const cost = effectiveBuildCost(spec, doc.mode, unlockedIds);
+      const valid = canBuildHere && fit.ok && doc.stars >= cost;
+      return { typeId: selectedTypeId, gx: hoverCell[0], gz: hoverCell[1], rot: buildRot, valid };
+    }
+    if (tool === 'move' && movingItemId && hoverCell) {
+      const moving = doc.items.find((i) => i.id === movingItemId);
+      if (!moving) return null;
+      const fit = canPlaceBuilding(doc.items, moving.typeId, hoverCell[0], hoverCell[1], buildRot, moving.id);
+      return { typeId: moving.typeId, gx: hoverCell[0], gz: hoverCell[1], rot: buildRot, valid: canBuildHere && fit.ok };
+    }
+    return null;
+  }, [paused, tool, hoverCell, selectedTypeId, doc.items, doc.mode, doc.stars, buildRot, unlockedIds, canBuildHere, movingItemId]);
+
+  const handleGroundMove = useCallback(
+    (ev: ThreeEvent<PointerEvent>) => {
+      if (paused || cameraMode === 'vrDiorama') return;
+      setHoverCell(worldToGridCell(ev.point.x, ev.point.z));
+    },
+    [paused, cameraMode],
+  );
+
+  const handleGroundClick = useCallback(
+    (ev: ThreeEvent<MouseEvent>) => {
+      if (paused || cameraMode === 'vrDiorama') return;
+      if (ev.delta > 6) return;
+      ev.stopPropagation();
+      const [gx, gz] = worldToGridCell(ev.point.x, ev.point.z);
+      onCellInteract(gx, gz);
+    },
+    [paused, cameraMode, onCellInteract],
+  );
+
+  const hasLocalPet = playerFigure.pet.kind !== 'keins';
+  const showBuildGrid = (cameraMode === 'topdown' || tool === 'build' || tool === 'move') && cameraMode !== 'vrDiorama';
+
+  return (
+    <div
+      ref={stageHostRef}
+      className="b3d-stage"
+      data-world-stage={meta.id}
+      tabIndex={0}
+      aria-label={`3D-Welt ${meta.name}`}
+    >
+      <Canvas
+        dpr={[1, 2]}
+        camera={{ position: [0, 18, 12], fov: 48, near: 0.1, far: 180 }}
+        gl={{ antialias: quality === 'schoen', powerPreference: 'high-performance' }}
+      >
+        <color attach="background" args={['#b8ddf0']} />
+        <fog attach="fog" args={['#cfe8f5', 42, 115]} />
+
+        {/* Genau 3 Lichter (PERF_BUDGET <= 4). */}
+        <ambientLight intensity={0.7} />
+        <hemisphereLight args={['#fff7e4', '#6d7a55', 0.65]} />
+        <directionalLight position={[14, 24, 14]} intensity={1.05} />
+
+        <Brezel3dController
+          docRef={docRef}
+          manager={manager}
+          cameraMode={cameraMode}
+          hasLocalPet={hasLocalPet}
+          paused={paused}
+          inputRef={inputRef}
+          physicsStateRef={physicsStateRef}
+          playerPoseRef={playerPoseRef}
+          playerClipRef={playerClipRef}
+          cameraTargetRef={cameraTargetRef}
+          transportRef={transportRef}
+          getRemotePoseRef={getRemotePoseRef}
+          onHudUpdate={onHudUpdate}
+          onPrimaryAction={triggerAtPlayer}
+          onSecondaryAction={onRotateAction}
+          onCameraChange={onCameraChange}
+        />
+
+        <WorldPhysics
+          key={colliderKey}
+          options={physicsOptions}
+          inputRef={inputRef}
+          stateRef={physicsStateRef}
+          paused={paused}
+        />
+
+        <WorldCameraRig
+          mode={cameraMode}
+          targetRef={cameraTargetRef}
+          obstaclesRef={obstaclesRef}
+          dioramaGroupRef={dioramaGroupRef}
+          dioramaBounds={{
+            center: [0, 1.5, 0],
+            span: 36,
+            tableCenter: [0, 0.85, 0],
+            tableWidth: 2.3,
+          }}
+          config={{
+            topdownDistance: 22,
+            topdownZoom,
+            topdownPitch: -0.95,
+            thirdDistance: 6.2,
+            dioramaCenter: [0, 1.4, 0],
+            dioramaDistance: 26,
+          }}
+        />
+
+        <group ref={dioramaGroupRef}>
+          <group rotation={[0, cameraMode === 'vrDiorama' ? (dioramaSpin * Math.PI) / 2 : 0, 0]}>
+            <IslandTerrainMesh />
+
+            {/* Unsichtbare Bau-Klickfläche über dem 16×16-Inselraster */}
+            <mesh
+              position={[0, 0.02, 0]}
+              rotation={[-Math.PI / 2, 0, 0]}
+              onPointerMove={handleGroundMove}
+              onPointerOut={() => setHoverCell(null)}
+              onClick={handleGroundClick}
+            >
+              <planeGeometry args={[ISLAND_GRID_SIZE * TILE_SIZE, ISLAND_GRID_SIZE * TILE_SIZE]} />
+              <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+            </mesh>
+
+            {showBuildGrid && <gridHelper args={[ISLAND_GRID_SIZE * TILE_SIZE, ISLAND_GRID_SIZE, '#73985a', '#99b87e']} position={[0, 0.015, 0]} />}
+
+            {previewTarget && (
+              <BuildGhostPreview
+                typeId={previewTarget.typeId}
+                gx={previewTarget.gx}
+                gz={previewTarget.gz}
+                rot={previewTarget.rot}
+                valid={previewTarget.valid}
+              />
+            )}
+
+            <group ref={villageGroupRef} name="b3d-village-items">
+              {doc.items.map((item) => (
+                <VillageBuildingMesh key={item.id} item={item} selected={movingItemId === item.id} />
+              ))}
+            </group>
+
+            <AvatarRig3D
+              spec={playerFigure}
+              poseRef={playerPoseRef}
+              clipRef={playerClipRef}
+              hidePerson={false}
+              quality={quality}
+              showPet={true}
+              outline={false}
+            />
+
+            {remoteMembers.map((member) => (
+              <AvatarRig3D
+                key={member.id}
+                spec={member.spec}
+                poseRef={getRemotePoseRef(member.id)}
+                quality="einfach"
+                showPet={member.spec.pet.kind !== 'keins'}
+                outline={false}
+                seed={hashMemberSeed(member.id)}
+              />
+            ))}
+          </group>
+        </group>
+      </Canvas>
+
+      <WorldTouchControls
+        manager={manager}
+        showLookStick={cameraMode === 'third'}
+        actions={[
+          { id: 'jump', label: 'Sprung' },
+          { id: 'primary', label: 'Aktion' },
+          { id: 'secondary', label: 'Drehen' },
+        ]}
+        {...(forceTouch ? { forceShow: true } : {})}
+      />
+    </div>
+  );
+}
+
+const INITIAL_HUD: Brezel3dHudSnapshot = {
+  itemCount: 0,
+  clip: 'stehen',
+  grounded: true,
+  fps: 0,
+  drawCalls: 0,
+  triangles: 0,
+  lights: 3,
+  warnings: [],
+  physicsReady: false,
+};
+
+export function Brezel3dWorldView({
+  playerFigure,
+  code,
+  roomState = null,
+  connection = null,
+  iceServerUrl = null,
+  forceFallback = false,
+  onBack,
+  onCreateRoom,
+  onJoinRoom,
+  onCopyRoom,
+  onLeaveRoom,
+  roomBusy = false,
+  copied = false,
+  onSound,
+  loadLearnItems,
+  brezelbachBuildings,
+}: Brezel3dWorldViewProps) {
+  const [doc, setDoc] = useState<VillageDocument>(() => loadStoredVillage());
+  const docRef = useRef<VillageDocument>(doc);
+  docRef.current = doc;
+
+  const [cameraMode, setCameraMode] = useState<WorldCameraMode>(meta.cameras[0] ?? 'topdown');
+  const [quality, setQuality] = useState<Figure3dQuality>('einfach');
+  const [forceTouch, setForceTouch] = useState(false);
+  const [topdownZoom, setTopdownZoom] = useState(1.0);
+  const [dioramaSpin, setDioramaSpin] = useState(0);
+  const [paletteOpen, setPaletteOpen] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
+  );
+  const [category, setCategory] = useState<VillageCategory | 'alle'>('alle');
+  const [tool, setTool] = useState<BuildTool>('build');
+  const [selectedTypeId, setSelectedTypeId] = useState<string>('haus-giebel');
+  const [buildRot, setBuildRot] = useState<VillageRot>(0);
+  const [movingItemId, setMovingItemId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [hud, setHud] = useState<Brezel3dHudSnapshot>(INITIAL_HUD);
+
+  const [learnItems, setLearnItems] = useState<LearnItem[]>([]);
+  const [taskAttempt, setTaskAttempt] = useState(0);
+  const [taskOpen, setTaskOpen] = useState(false);
+  const [taskFeedback, setTaskFeedback] = useState<string | null>(null);
+
+  const syncTriggerRef = useRef<((ev: Brezel3dNetEvent) => void) | null>(null);
+  const unlockedIds = useMemo(() => computeBrezelbachUnlocks(brezelbachBuildings), [brezelbachBuildings]);
+
+  const showNotice = useCallback((msg: string) => {
+    setNotice(msg);
+  }, []);
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = window.setTimeout(() => setNotice(null), 2600);
+    return () => window.clearTimeout(t);
+  }, [notice]);
+
+  useEffect(() => {
+    if (!loadLearnItems) return;
+    let cancelled = false;
+    void loadLearnItems()
+      .then((items) => {
+        if (!cancelled && items.length > 0) setLearnItems(items);
+      })
+      .catch(() => {
+        // Eingebaute Dorfaufgaben greifen automatisch
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [loadLearnItems]);
+
+  const youId = roomState?.you ?? 'lokal';
+  const hostId = roomState?.room?.hostId ?? (code ? null : 'lokal');
+  const isHost = !code || (Boolean(roomState?.you) && roomState?.you === roomState?.room?.hostId);
+  const canBuildHere = !code || hasBuildPermission(doc, youId, hostId);
+
+  const commitDoc = useCallback(
+    (nextDoc: VillageDocument, event?: Brezel3dNetEvent) => {
+      docRef.current = nextDoc;
+      setDoc(nextDoc);
+      if (!code || isHost) {
+        saveStoredVillage(nextDoc);
+      }
+      if (event && code) {
+        syncTriggerRef.current?.(event);
+      }
+    },
+    [code, isHost],
+  );
+
+  const handleCellInteract = useCallback(
+    (gx: number, gz: number) => {
+      const current = docRef.current;
+      const actor = youId;
+      const currentHost = hostId;
+
+      if (tool === 'build') {
+        const res = placeBuilding(current, {
+          typeId: selectedTypeId,
+          gx,
+          gz,
+          rot: buildRot,
+          actorId: actor,
+          hostId: currentHost,
+          unlockedIds,
+        });
+        if (!res.ok) {
+          showNotice(res.reason);
+          onSound?.('kein-paar');
+          return;
+        }
+        onSound?.('stein-setzen');
+        commitDoc(res.doc, { type: 'place', item: res.item, by: actor, requiresBuildRight: true });
+        showNotice(`${buildingSpecById(res.item.typeId)?.name ?? 'Bauwerk'} platziert`);
+        return;
+      }
+
+      if (tool === 'rotate') {
+        const target = findBuildingAtCell(current.items, gx, gz);
+        if (!target) {
+          showNotice('Kein Gebäude auf diesem Feld.');
+          return;
+        }
+        const res = rotateBuilding(current, target.id, normalizeRot(target.rot + 1), actor, currentHost);
+        if (!res.ok) {
+          showNotice(res.reason);
+          return;
+        }
+        onSound?.('stein-heraus');
+        commitDoc(res.doc, { type: 'rotate', id: res.item.id, rot: res.item.rot, by: actor, requiresBuildRight: true });
+        return;
+      }
+
+      if (tool === 'move') {
+        if (!movingItemId) {
+          const target = findBuildingAtCell(current.items, gx, gz);
+          if (!target) {
+            showNotice('Tippe zum Versetzen zuerst auf ein Gebäude.');
+            return;
+          }
+          setMovingItemId(target.id);
+          setBuildRot(target.rot);
+          showNotice(`${buildingSpecById(target.typeId)?.name ?? 'Gebäude'} gewählt – Zielpunkt tippen`);
+          return;
+        }
+        const res = moveBuilding(current, movingItemId, gx, gz, buildRot, actor, currentHost);
+        if (!res.ok) {
+          showNotice(res.reason);
+          return;
+        }
+        setMovingItemId(null);
+        onSound?.('stein-setzen');
+        commitDoc(res.doc, {
+          type: 'move',
+          id: res.item.id,
+          gx: res.item.gx,
+          gz: res.item.gz,
+          rot: res.item.rot,
+          by: actor,
+          requiresBuildRight: true,
+        });
+        return;
+      }
+
+      if (tool === 'remove') {
+        const target = findBuildingAtCell(current.items, gx, gz);
+        if (!target) {
+          showNotice('Kein Objekt zum Abreißen auf diesem Feld.');
+          return;
+        }
+        const res = removeBuilding(current, target.id, actor, currentHost, unlockedIds);
+        if (!res.ok) {
+          showNotice(res.reason);
+          return;
+        }
+        onSound?.('stein-fallen');
+        commitDoc(res.doc, { type: 'remove', id: target.id, by: actor, requiresBuildRight: true });
+        showNotice(`${buildingSpecById(target.typeId)?.name ?? 'Bauwerk'} entfernt`);
+      }
+    },
+    [tool, selectedTypeId, buildRot, movingItemId, unlockedIds, youId, hostId, commitDoc, showNotice, onSound],
+  );
+
+  const handleRotateAction = useCallback(() => {
+    setBuildRot((r) => normalizeRot(r + 1));
+  }, []);
+
+  const handleCancelMove = useCallback(() => {
+    setMovingItemId(null);
+    setTaskOpen(false);
+    setTaskFeedback(null);
+  }, []);
+
+  const handleResetVillage = useCallback(async () => {
+    if (code && !isHost) {
+      showNotice('Nur die Raumleitung kann das Dorf zurücksetzen.');
+      return;
+    }
+    const confirmed = await askConfirm({
+      title: 'Dorf zurücksetzen?',
+      text: 'Dadurch wird die Insel wieder auf das kleine Brezelbacher Startdorf gesetzt.',
+      action: 'Zurücksetzen',
+    });
+    if (!confirmed) return;
+    const fresh = createStarterVillage(docRef.current.mode);
+    fresh.allowGuestsBuild = docRef.current.allowGuestsBuild;
+    fresh.rev = docRef.current.rev + 1;
+    setMovingItemId(null);
+    commitDoc(fresh, { type: 'reset', mode: fresh.mode, by: youId });
+    showNotice('Startdorf wiederhergestellt.');
+  }, [code, isHost, youId, commitDoc, showNotice]);
+
+  const handleToggleGuestRights = useCallback(() => {
+    if (!isHost) return;
+    const nextAllow = !docRef.current.allowGuestsBuild;
+    const nextDoc: VillageDocument = {
+      ...docRef.current,
+      allowGuestsBuild: nextAllow,
+      rev: docRef.current.rev + 1,
+    };
+    commitDoc(nextDoc, { type: 'setRights', allowGuestsBuild: nextAllow, by: youId });
+    showNotice(nextAllow ? 'Gäste dürfen jetzt mitbauen.' : 'Nur Raumleitung darf jetzt bauen.');
+  }, [isHost, youId, commitDoc, showNotice]);
+
+  const handleToggleMode = useCallback(() => {
+    if (code && !isHost) return;
+    const nextMode: BuildMode = docRef.current.mode === 'kreativ' ? 'baukasse' : 'kreativ';
+    const nextDoc: VillageDocument = {
+      ...docRef.current,
+      mode: nextMode,
+      rev: docRef.current.rev + 1,
+    };
+    commitDoc(nextDoc);
+    showNotice(nextMode === 'kreativ' ? 'Kreativmodus aktiv (alles frei).' : 'Baukasse aktiv (Sterne nutzen).');
+  }, [code, isHost, commitDoc, showNotice]);
+
+  const currentTask = useMemo(
+    () => (taskOpen ? buildTaskQuestion(learnItems, taskAttempt) : null),
+    [taskOpen, learnItems, taskAttempt],
+  );
+
+  const handleAnswerTask = useCallback(
+    (idx: number) => {
+      if (!currentTask) return;
+      if (idx === currentTask.correctIndex) {
+        onSound?.('paar');
+        const nextDoc = grantVillageStars(docRef.current, 6);
+        commitDoc(nextDoc);
+        setTaskOpen(false);
+        setTaskFeedback(null);
+        showNotice('+6 Sterne für die Baukasse erhalten!');
+      } else {
+        onSound?.('kein-paar');
+        setTaskFeedback('Nicht ganz – versuch die nächste Dorfaufgabe!');
+        setTaskAttempt((a) => a + 1);
+      }
+    },
+    [currentTask, commitDoc, onSound, showNotice],
+  );
+
+  const filteredCatalog = useMemo(
+    () => (category === 'alle' ? BREZEL3D_CATALOG : BREZEL3D_CATALOG.filter((s) => s.category === category)),
+    [category],
+  );
+
+  return (
+    <div className="b3d-shell">
+      <header className="b3d-hud" aria-label="Brezelbach 3D Steuerung">
+        <div className="b3d-hud-row">
+          <button type="button" className="b3d-btn" onClick={onBack}>
+            Zurück
+          </button>
+          <h1 className="b3d-title">{meta.name}</h1>
+
+          <div className="b3d-group" role="group" aria-label="Ansichten">
+            {meta.cameras.map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                className="b3d-btn"
+                data-camera={mode}
+                aria-pressed={cameraMode === mode}
+                onClick={() => setCameraMode(mode)}
+              >
+                {CAMERA_LABELS[mode]}
+              </button>
+            ))}
+          </div>
+
+          <div className="b3d-group" role="group" aria-label="Werkzeuge">
+            {(['build', 'rotate', 'move', 'remove'] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                className="b3d-btn"
+                data-tool={t}
+                aria-pressed={tool === t}
+                onClick={() => {
+                  setTool(t);
+                  setMovingItemId(null);
+                }}
+              >
+                {TOOL_LABELS[t]}
+              </button>
+            ))}
+            <button
+              type="button"
+              className="b3d-btn"
+              data-action="rotate-preview"
+              onClick={handleRotateAction}
+              title="Ausrichtung um 90 Grad drehen (Q)"
+            >
+              Drehen {buildRot * 90}°
+            </button>
+            <button
+              type="button"
+              className="b3d-btn"
+              data-palette-toggle="1"
+              aria-pressed={paletteOpen}
+              onClick={() => setPaletteOpen((o) => !o)}
+            >
+              Palette
+            </button>
+          </div>
+
+          <div className="b3d-group" role="group" aria-label="Optionen">
+            <button
+              type="button"
+              className="b3d-btn"
+              data-action="toggle-mode"
+              aria-pressed={doc.mode === 'baukasse'}
+              onClick={handleToggleMode}
+              disabled={Boolean(code && !isHost)}
+            >
+              {doc.mode === 'kreativ' ? 'Kreativ' : `Baukasse (${doc.stars})`}
+            </button>
+            {doc.mode === 'baukasse' && (
+              <button
+                type="button"
+                className="b3d-btn b3d-btn-accent"
+                data-action="earn-stars"
+                onClick={() => {
+                  setTaskAttempt((a) => a + 1);
+                  setTaskFeedback(null);
+                  setTaskOpen(true);
+                }}
+              >
+                + Sterne
+              </button>
+            )}
+            {cameraMode === 'topdown' && (
+              <>
+                <button
+                  type="button"
+                  className="b3d-btn"
+                  onClick={() => setTopdownZoom((z) => Math.min(1.6, Math.round((z + 0.15) * 100) / 100))}
+                >
+                  Zoom +
+                </button>
+                <button
+                  type="button"
+                  className="b3d-btn"
+                  onClick={() => setTopdownZoom((z) => Math.max(0.75, Math.round((z - 0.15) * 100) / 100))}
+                >
+                  Zoom -
+                </button>
+              </>
+            )}
+            {cameraMode === 'vrDiorama' && (
+              <button
+                type="button"
+                className="b3d-btn"
+                onClick={() => setDioramaSpin((s) => (s + 1) % 4)}
+              >
+                Tisch drehen
+              </button>
+            )}
+            <button
+              type="button"
+              className="b3d-btn"
+              aria-pressed={quality === 'schoen'}
+              onClick={() => setQuality((q) => (q === 'einfach' ? 'schoen' : 'einfach'))}
+            >
+              {quality === 'schoen' ? 'Figur: Rund' : 'Figur: Hart'}
+            </button>
+            <button
+              type="button"
+              className="b3d-btn"
+              aria-pressed={forceTouch}
+              onClick={() => setForceTouch((v) => !v)}
+            >
+              Touch
+            </button>
+            <button type="button" className="b3d-btn" data-action="reset-village" onClick={() => void handleResetVillage()}>
+              Zurücksetzen
+            </button>
+          </div>
+
+          {(onCreateRoom || code) && (
+            <div className="b3d-group" role="group" aria-label="Mehrspieler">
+              {!code ? (
+                <>
+                  {onCreateRoom && (
+                    <button type="button" className="b3d-btn" data-action="create-room" disabled={roomBusy} onClick={onCreateRoom}>
+                      {roomBusy ? 'Erstelle...' : 'Online-Raum'}
+                    </button>
+                  )}
+                  {onJoinRoom && (
+                    <button type="button" className="b3d-btn" data-action="join-room" onClick={onJoinRoom}>
+                      Beitreten
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <span className="b3d-room-code" aria-label="Raumcode">
+                    {code}
+                  </span>
+                  {isHost && (
+                    <button
+                      type="button"
+                      className="b3d-btn"
+                      data-action="toggle-guest-build"
+                      aria-pressed={doc.allowGuestsBuild}
+                      onClick={handleToggleGuestRights}
+                    >
+                      {doc.allowGuestsBuild ? 'Gäste: bauen erlaubt' : 'Gäste: nur schauen'}
+                    </button>
+                  )}
+                  {onCopyRoom && (
+                    <button type="button" className="b3d-btn" onClick={onCopyRoom}>
+                      {copied ? 'Kopiert!' : 'Link kopieren'}
+                    </button>
+                  )}
+                  {onLeaveRoom && (
+                    <button type="button" className="b3d-btn" onClick={onLeaveRoom}>
+                      Raum verlassen
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="b3d-stats" aria-live="polite">
+          <span className="b3d-stat b3d-stat-strong">Bauwerke: {doc.items.length}</span>
+          {doc.mode === 'baukasse' && <span className="b3d-stat b3d-stat-strong">Sterne: {doc.stars}</span>}
+          {unlockedIds.size > 0 && (
+            <span className="b3d-stat">Brezelbach-Freischaltungen: {unlockedIds.size}</span>
+          )}
+          <span className="b3d-stat">Clip: {hud.clip}</span>
+          {code && (
+            <span className="b3d-stat b3d-stat-strong">
+              {roomState?.status === 'open'
+                ? `${hud.isHost ? 'Host' : canBuildHere ? 'Mitbauer' : 'Gast (nur ansehen)'} · Spieler: ${(hud.peerCount ?? 0) + 1} · ${netModeLabel(hud.netMode)}`
+                : roomState?.status === 'gone'
+                  ? 'Raum nicht gefunden'
+                  : 'Verbinde...'}
+            </span>
+          )}
+          <span className="b3d-stat">FPS: {hud.fps}</span>
+          <span className="b3d-stat">Aufrufe: {hud.drawCalls}</span>
+          <span className="b3d-stat">Dreiecke: {hud.triangles}</span>
+          <span className="b3d-stat">Lichter: {hud.lights}</span>
+          {!hud.physicsReady && <span className="b3d-stat">Physik lädt...</span>}
+          {hud.warnings.length > 0 && <span className="b3d-stat b3d-stat-warn">{hud.warnings[0]}</span>}
+        </div>
+      </header>
+
+      <div className="b3d-viewport">
+        <Brezel3dStage
+          doc={doc}
+          docRef={docRef}
+          playerFigure={playerFigure}
+          cameraMode={cameraMode}
+          quality={quality}
+          forceTouch={forceTouch}
+          topdownZoom={topdownZoom}
+          dioramaSpin={dioramaSpin}
+          paused={taskOpen}
+          tool={tool}
+          selectedTypeId={selectedTypeId}
+          buildRot={buildRot}
+          movingItemId={movingItemId}
+          unlockedIds={unlockedIds}
+          canBuildHere={canBuildHere}
+          connection={connection}
+          roomState={roomState}
+          iceServerUrl={iceServerUrl}
+          forceFallback={forceFallback}
+          onCameraChange={setCameraMode}
+          onHudUpdate={setHud}
+          onCellInteract={handleCellInteract}
+          onRotateAction={handleRotateAction}
+          onCancelMove={handleCancelMove}
+          onDocumentSynced={(nextDoc) => {
+            docRef.current = nextDoc;
+            setDoc(nextDoc);
+            if (!code || isHost) saveStoredVillage(nextDoc);
+          }}
+          onHostRightsChange={(allow) => {
+            showNotice(allow ? 'Raumleitung erlaubt das Mitbauen.' : 'Raumleitung baut jetzt allein.');
+          }}
+          onSyncTriggerRef={syncTriggerRef}
+        />
+
+        {paletteOpen && (
+          <aside className="b3d-palette" aria-label="Bau-Palette">
+            <div className="b3d-palette-head">
+              <span>Dorf-Baukasten</span>
+              <button type="button" className="b3d-cat-btn" onClick={() => setPaletteOpen(false)}>
+                Schließen
+              </button>
+            </div>
+            <div className="b3d-cats" role="group" aria-label="Kategorien">
+              {(['alle', 'haus', 'markt', 'natur', 'deko', 'weg'] as const).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  className="b3d-cat-btn"
+                  aria-pressed={category === cat}
+                  onClick={() => setCategory(cat)}
+                >
+                  {CATEGORY_LABELS[cat]}
+                </button>
+              ))}
+            </div>
+            <div className="b3d-catalog-list">
+              {filteredCatalog.map((spec) => {
+                const isSelected = selectedTypeId === spec.id && tool === 'build';
+                const cost = effectiveBuildCost(spec, doc.mode, unlockedIds);
+                const isBrezelbachUnlocked = unlockedIds.has(spec.id);
+                return (
+                  <button
+                    key={spec.id}
+                    type="button"
+                    className="b3d-item-btn"
+                    data-build-type={spec.id}
+                    aria-pressed={isSelected}
+                    onClick={() => {
+                      setSelectedTypeId(spec.id);
+                      setTool('build');
+                      setMovingItemId(null);
+                    }}
+                  >
+                    <span className="b3d-item-title">{spec.name}</span>
+                    <span className="b3d-item-meta">
+                      <span>{spec.gridSize[0]}×{spec.gridSize[1]}</span>
+                      <span>{doc.mode === 'kreativ' ? 'Frei' : cost === 0 ? 'Frei' : `${cost} Sterne`}</span>
+                      {isBrezelbachUnlocked && <span className="b3d-item-unlock">Brezelbach</span>}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
+        )}
+
+        {notice && (
+          <div className="b3d-toast" role="status">
+            {notice}
+          </div>
+        )}
+
+        {taskOpen && currentTask && (
+          <div className="b3d-overlay" role="dialog" aria-modal="true" aria-label="Dorfaufgabe für Baukasse-Sterne">
+            <div className="bub-game-panel b3d-modal">
+              <div className="b3d-modal-head">
+                <h2 className="b3d-modal-title">Dorfaufgabe (+6 Sterne)</h2>
+              </div>
+              <div className="b3d-modal-question">
+                <MathText text={currentTask.question} />
+              </div>
+              <div className="b3d-task-grid">
+                {currentTask.options.map((opt, idx) => (
+                  <button
+                    key={`${currentTask.id}-${idx}`}
+                    type="button"
+                    className="bub-game-button b3d-task-opt"
+                    aria-label={`Antwort ${idx + 1}: ${mathToPlain(opt)}`}
+                    onClick={() => handleAnswerTask(idx)}
+                  >
+                    <span>
+                      <strong>{idx + 1}.</strong> <MathText text={opt} />
+                    </span>
+                  </button>
+                ))}
+              </div>
+              {taskFeedback && <p className="b3d-stat-warn">{taskFeedback}</p>}
+              <div className="b3d-group" style={{ justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  className="bub-game-button"
+                  onClick={() => {
+                    setTaskOpen(false);
+                    setTaskFeedback(null);
+                  }}
+                >
+                  Abbrechen
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

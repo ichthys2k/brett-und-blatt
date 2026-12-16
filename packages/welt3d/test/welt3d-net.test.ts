@@ -597,4 +597,59 @@ describe('MeshHostTransport mit Room + RtcMesh (#1616)', () => {
     earlyA.dispose();
     trA.dispose();
   });
+
+  it('steuert Baurechte live über setAllowBuild und isBuildAllowed', () => {
+    const rig = makeRoomRig();
+    const a = rig.join('c1', 'Anna');
+    const b = rig.join('c2', 'Ben');
+    let aRoom!: RoomMessage;
+    let bRoom!: RoomMessage;
+    a.onRoom((r) => (aRoom = r));
+    b.onRoom((r) => (bRoom = r));
+    a.bridge.send({ type: 'world', on: true });
+    b.bridge.send({ type: 'world', on: true });
+
+    const trA = new MeshHostTransport<{ requiresBuildRight?: boolean }>({
+      bridge: a.bridge,
+      localMemberId: a.memberId,
+      now: rig.now,
+      allowBuild: false,
+    });
+    const trB = new MeshHostTransport<{ requiresBuildRight?: boolean }>({
+      bridge: b.bridge,
+      localMemberId: b.memberId,
+      now: rig.now,
+      allowBuild: false,
+    });
+    trA.syncRoom(aRoom);
+    trB.syncRoom(bRoom);
+
+    expect(trA.isHost).toBe(true);
+    expect(trA.isBuildAllowed).toBe(true);
+    expect(trB.isHost).toBe(false);
+    expect(trB.isBuildAllowed).toBe(false);
+
+    const receivedAtA: unknown[] = [];
+    trA.onEvent((_from, ev) => receivedAtA.push(ev));
+
+    // Gast sendet Event mit requiresBuildRight während allowBuild = false -> verworfen.
+    b.bridge.send({
+      type: 'worldEvent',
+      payload: JSON.stringify({ k: 'e', s: 1, p: { requiresBuildRight: true } }),
+    });
+    expect(receivedAtA).toEqual([]);
+
+    // Host gibt Bauen frei -> Event mit s=2 wird akzeptiert.
+    trA.setAllowBuild(true);
+    trB.setAllowBuild(true);
+    expect(trB.isBuildAllowed).toBe(true);
+    b.bridge.send({
+      type: 'worldEvent',
+      payload: JSON.stringify({ k: 'e', s: 2, p: { requiresBuildRight: true } }),
+    });
+    expect(receivedAtA).toEqual([{ requiresBuildRight: true }]);
+
+    trA.dispose();
+    trB.dispose();
+  });
 });

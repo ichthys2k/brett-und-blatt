@@ -86,7 +86,7 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
   private readonly poseIntervalMs: number;
   private readonly fallbackPoseIntervalMs: number;
   private readonly plausibility: Partial<WorldPlausibilityConfig>;
-  private readonly allowBuild: boolean;
+  private allowBuild: boolean;
   private readonly eventFilter?: (senderId: string, event: Event, hostMemberId: string | null) => boolean;
   private snapshotProvider?: WorldNetSnapshotProvider<Snapshot>;
   private localSeat: number;
@@ -212,6 +212,14 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
 
   setLocalSeat(seat: number): void {
     this.localSeat = Math.max(0, Math.trunc(seat));
+  }
+
+  setAllowBuild(allowed: boolean): void {
+    this.allowBuild = Boolean(allowed);
+  }
+
+  get isBuildAllowed(): boolean {
+    return this._isHost || this.allowBuild;
   }
 
   setSnapshotProvider(provider: WorldNetSnapshotProvider<Snapshot> | undefined): void {
@@ -580,8 +588,14 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
     if (wire.k === 'e') {
       const prevSeq = this.lastEventSeqByPeer.get(from);
       if (!isNewerSeq(wire.s, prevSeq)) return;
+      const requiresBuildRight =
+        typeof wire.p === 'object' &&
+        wire.p !== null &&
+        !Array.isArray(wire.p) &&
+        (wire.p as { requiresBuildRight?: unknown }).requiresBuildRight === true;
       const check = validateWorldEvent(from, wire.p, {
         hostMemberId: this._hostMemberId,
+        requiresBuildRight,
         allowBuild: this.allowBuild,
         maxBytes: MAX_EVENT_MESSAGE_BYTES,
       });

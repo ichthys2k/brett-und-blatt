@@ -42,6 +42,7 @@ export interface WorldUiComponentProps {
   copied?: boolean;
   onSound?: (name: SoundName) => void;
   loadLearnItems?: () => Promise<LearnItem[]>;
+  brezelbachBuildings?: Readonly<Record<string, number>>;
 }
 
 export type WorldUiComponent = ComponentType<WorldUiComponentProps>;

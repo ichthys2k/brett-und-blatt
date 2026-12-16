@@ -18,12 +18,21 @@ describe('Welten-Routing & Lazy-Katalog (#1618)', () => {
     expect(paths.worldRoom('gipfelhuepfer', 'WXYZ', { fallback: true })).toBe('#/welt/gipfelhuepfer/WXYZ?fallback=1');
   });
 
-  it('listet gipfelhuepfer als draft-Welt im Metadaten-Katalog ohne 3D-Abhängigkeit', () => {
-    const info = worldInfoById('gipfelhuepfer');
-    expect(info).toBeDefined();
-    expect(info!.name).toBe('Gipfelhüpfer');
-    expect(info!.draft).toBe(true);
-    expect(info!.cameras).toEqual(['side25d', 'third', 'vrDiorama']);
+  it('listet gipfelhuepfer und brezelbach-3d als draft-Welten im Metadaten-Katalog ohne 3D-Abhängigkeit', () => {
+    const gipfel = worldInfoById('gipfelhuepfer');
+    expect(gipfel).toBeDefined();
+    expect(gipfel!.name).toBe('Gipfelhüpfer');
+    expect(gipfel!.draft).toBe(true);
+    expect(gipfel!.cameras).toEqual(['side25d', 'third', 'vrDiorama']);
+
+    const brezel = worldInfoById('brezelbach-3d');
+    expect(brezel).toBeDefined();
+    expect(brezel!.name).toBe('Brezelbach 3D');
+    expect(brezel!.draft).toBe(true);
+    expect(brezel!.cameras).toEqual(['topdown', 'third', 'vrDiorama']);
+    expect(parseRoute('#/welt/brezelbach-3d')).toEqual({ name: 'world', worldId: 'brezelbach-3d' });
+
     expect(worldInfos.some((w) => w.id === 'gipfelhuepfer')).toBe(true);
+    expect(worldInfos.some((w) => w.id === 'brezelbach-3d')).toBe(true);
   });
 });
