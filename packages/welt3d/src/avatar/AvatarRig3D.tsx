@@ -6,7 +6,16 @@ import { serializePlayerFigure, type FigureHead, type FigureSpec } from '@brett-
 import { buildFigure3d, type Figure3d, type Figure3dQuality } from '@brett-und-blatt/figur3d';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useRef, type RefObject } from 'react';
-import { Group, Vector3 } from 'three';
+import {
+  Color,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  MeshToonMaterial,
+  Vector3,
+  type Material,
+} from 'three';
 import {
   createFigureAnimState,
   createPetFollowState,
@@ -42,6 +51,10 @@ export interface AvatarRigRuntimeOptions {
   initialPos?: Vec3;
   initialYaw?: number;
   petConfig?: PetFollowConfig;
+  /** Deckkraft 0..1 (< 1 schaltet Materialien für Geist-Figuren transparent). */
+  opacity?: number;
+  /** Optionale Tönungsfarbe (z. B. kühles Hellblau für Bestzeit-Geist). */
+  tintColor?: string;
 }
 
 export interface AvatarRigRuntime {
@@ -54,12 +67,46 @@ export interface AvatarRigRuntime {
   petFollow: PetFollowState | null;
   reducedMotion: boolean;
   petConfig: PetFollowConfig;
+  clonedMaterials: Material[];
 }
 
 function measureFit(figure: Figure3d, scale: number): [number, number, number] {
   const centre = new Vector3();
   figure.bounds.getCenter(centre);
   return [-centre.x * scale, -figure.bounds.min.y * scale, -centre.z * scale];
+}
+
+function applyAppearanceOverride(root: Group, opacity: number, tintColor?: string): Material[] {
+  const isTransparent = Number.isFinite(opacity) && opacity < 0.999;
+  const hasTint = typeof tintColor === 'string' && tintColor.length > 0;
+  if (!isTransparent && !hasTint) return [];
+
+  const clampedOpacity = Math.max(0.05, Math.min(1, opacity));
+  const tint = hasTint ? new Color(tintColor) : null;
+  const cloned: Material[] = [];
+
+  root.traverse((obj) => {
+    if (!(obj instanceof Mesh) || !obj.material) return;
+    const convert = (src: Material): Material => {
+      const mat = src.clone();
+      if (isTransparent) {
+        mat.transparent = true;
+        mat.opacity = clampedOpacity;
+        mat.depthWrite = false;
+      }
+      if (
+        tint &&
+        (mat instanceof MeshToonMaterial || mat instanceof MeshStandardMaterial || mat instanceof MeshBasicMaterial)
+      ) {
+        mat.color.lerp(tint, 0.55);
+      }
+      cloned.push(mat);
+      return mat;
+    };
+    obj.material = Array.isArray(obj.material) ? obj.material.map(convert) : convert(obj.material);
+  });
+
+  return cloned;
 }
 
 /** Baut Kind + optionales Passtier einmalig als wiederverwendbare Three.js-Laufzeit. */
@@ -72,6 +119,8 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
   const initialPos: Vec3 = options.initialPos ?? [0, 0, 0];
   const initialYaw = options.initialYaw ?? 0;
   const petConfig = options.petConfig ?? {};
+  const opacity = options.opacity ?? 1;
+  const tintColor = options.tintColor;
 
   const person = buildFigure3d(spec, {
     who: 'person',
@@ -86,6 +135,8 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
   const personOffset = measureFit(person, scale);
   person.root.scale.setScalar(scale);
   person.root.position.set(personOffset[0], personOffset[1], personOffset[2]);
+
+  const clonedMaterials: Material[] = applyAppearanceOverride(person.root, opacity, tintColor);
 
   const personGroup = new Group();
   personGroup.name = 'welt3d-avatar-person';
@@ -105,6 +156,7 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
       const petOffset = measureFit(builtPet, scale);
       builtPet.root.scale.setScalar(scale);
       builtPet.root.position.set(petOffset[0], petOffset[1], petOffset[2]);
+      clonedMaterials.push(...applyAppearanceOverride(builtPet.root, opacity, tintColor));
       petFollow = createPetFollowState(initialPos, initialYaw, petConfig);
       petGroup = new Group();
       petGroup.name = 'welt3d-avatar-pet';
@@ -127,6 +179,7 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
     petFollow,
     reducedMotion,
     petConfig,
+    clonedMaterials,
   };
 }
 
@@ -189,6 +242,7 @@ export function stepAvatarRigRuntime(runtime: AvatarRigRuntime, pose: AvatarPose
 }
 
 export function disposeAvatarRigRuntime(runtime: AvatarRigRuntime): void {
+  for (const mat of runtime.clonedMaterials) mat.dispose();
   runtime.person.dispose();
   runtime.personGroup.clear();
   runtime.pet?.dispose();
@@ -209,6 +263,8 @@ export interface AvatarRig3DProps {
   reducedMotion?: boolean;
   seed?: number;
   petConfig?: PetFollowConfig;
+  opacity?: number;
+  tintColor?: string;
 }
 
 export function AvatarRig3D({
@@ -225,6 +281,8 @@ export function AvatarRig3D({
   reducedMotion,
   seed,
   petConfig,
+  opacity,
+  tintColor,
 }: AvatarRig3DProps) {
   const containerRef = useRef<Group>(null);
   const runtimeRef = useRef<AvatarRigRuntime | null>(null);
@@ -244,6 +302,8 @@ export function AvatarRig3D({
       ...(reducedMotion !== undefined ? { reducedMotion } : {}),
       ...(seed !== undefined ? { seed } : {}),
       ...(petConfig !== undefined ? { petConfig } : {}),
+      ...(opacity !== undefined ? { opacity } : {}),
+      ...(tintColor !== undefined ? { tintColor } : {}),
       ...(initial ? { initialPos: initial.pos, initialYaw: initial.yaw } : {}),
     });
     runtime.personGroup.visible = !hidePerson;
@@ -261,7 +321,7 @@ export function AvatarRig3D({
     };
     // `spec` steckt vollständig in `specText`; `hidePerson` schaltet nur Sichtbarkeit ohne Neuaufbau.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [specText, height, showPet, quality, head, bot, outline, reducedMotion, seed]);
+  }, [specText, height, showPet, quality, head, bot, outline, reducedMotion, seed, opacity, tintColor]);
 
   useEffect(() => {
     if (runtimeRef.current) runtimeRef.current.personGroup.visible = !hidePerson;

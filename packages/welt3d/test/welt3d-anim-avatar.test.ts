@@ -180,4 +180,21 @@ describe('welt3d W1: AvatarRigRuntime (120 Three.js-Frames)', () => {
 
     disposeAvatarRigRuntime(runtime);
   });
+
+  it('unterstützt durchscheinende Geist-Materialien mit opacity und tintColor', () => {
+    const runtime = createAvatarRigRuntime(DEFAULT_FIGURE, {
+      height: 1.35,
+      showPet: false,
+      opacity: 0.42,
+      tintColor: '#8bd4ff',
+      seed: 7,
+    });
+    expect(runtime.clonedMaterials.length).toBeGreaterThan(0);
+    for (const mat of runtime.clonedMaterials) {
+      expect(mat.transparent).toBe(true);
+      expect(mat.opacity).toBeCloseTo(0.42, 3);
+      expect(mat.depthWrite).toBe(false);
+    }
+    disposeAvatarRigRuntime(runtime);
+  });
 });

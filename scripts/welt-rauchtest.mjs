@@ -1,10 +1,10 @@
-// Playwright-Rauchtest für Echtzeit-Welten (#1611, W3 #1615):
-// baut oder nutzt `apps/web/dist`, startet `vite preview`, öffnet `#/spielwiese` im Desktop-
-// und Handy-Touch-Viewport (Software-WebGL SwiftShader) und prüft WebGL, Laufen, Springen,
-// alle fünf Kameramodi, Leistungsbudget (`PERF_BUDGET`) sowie `window.__worldContext`.
+// Playwright-Rauchtest für Echtzeit-Welten (#1611, W3 #1615, W6 #1618):
+// startet `vite preview` für `apps/web/dist`, öffnet `#/spielwiese` oder `#/welt/<id>` im
+// Desktop- und Handy-Touch-Viewport (Software-WebGL SwiftShader) und prüft WebGL, Laufen,
+// Springen, alle Kameramodi, Kurse, Leistungsbudget (`PERF_BUDGET`) sowie `window.__worldContext`.
 //
 //   corepack pnpm --filter @brett-und-blatt/web build
-//   node scripts/welt-rauchtest.mjs [spielwiese]
+//   node scripts/welt-rauchtest.mjs [spielwiese | gipfelhuepfer]
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -13,6 +13,16 @@ import { chromium } from 'playwright';
 
 const root = new URL('..', import.meta.url);
 const target = process.argv[2] ?? 'spielwiese';
+const isPlayground = target === 'spielwiese';
+const routeHash = isPlayground ? '#/spielwiese' : `#/welt/${encodeURIComponent(target)}`;
+const stageSelector = isPlayground ? '.spw-stage' : `[data-world-stage="${target}"]`;
+const expectedWorldId = target;
+const camerasToCheck = isPlayground
+  ? ['first', 'side25d', 'topdown', 'vrDiorama', 'third']
+  : ['third', 'vrDiorama', 'side25d'];
+const coursesToCheck = target === 'gipfelhuepfer'
+  ? ['wiesenpfad', 'brueckenschlucht', 'wolkenstiege', 'brezelgipfel']
+  : [];
 
 function getFreePort() {
   return new Promise((resolve, reject) => {
@@ -85,11 +95,14 @@ async function openWorldPage(context) {
       window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`);
     });
   });
-  await page.goto(`${base}#/${target}`);
-  await page.locator('.spw-stage canvas').waitFor({ timeout: 25_000 });
+  await page.goto(`${base}${routeHash}`);
+  await page.locator(`${stageSelector} canvas`).waitFor({ timeout: 25_000 });
   await page.waitForFunction(
-    () => Boolean(window.__worldContext?.player) && (window.__worldContext?.tick ?? 0) > 5,
-    null,
+    (expectedId) =>
+      window.__worldContext?.worldId === expectedId &&
+      Boolean(window.__worldContext?.player) &&
+      (window.__worldContext?.tick ?? 0) > 5,
+    expectedWorldId,
     { timeout: 25_000 },
   );
   return { page, errors };
@@ -109,7 +122,9 @@ const browser = await chromium.launch({
 
 const summary = {
   target,
+  routeHash,
   desktop: null,
+  courses: [],
   mobile: null,
 };
 
@@ -124,17 +139,18 @@ try {
 
     const startCtx = await page.evaluate(() => window.__worldContext);
     assert(startCtx && startCtx.player, 'Desktop: __worldContext.player fehlt');
-    assert(startCtx.worldId === 'spielwiese', `Desktop: unerwartete worldId=${startCtx.worldId}`);
+    assert(startCtx.worldId === expectedWorldId, `Desktop: unerwartete worldId=${startCtx.worldId}`);
 
-    await page.locator('.spw-stage').click();
-    await page.keyboard.down('KeyW');
+    await page.locator(stageSelector).click();
+    const walkKey = isPlayground ? 'KeyW' : 'KeyD';
+    await page.keyboard.down(walkKey);
     const walkClips = new Set();
     for (let i = 0; i < 9; i += 1) {
       await page.waitForTimeout(100);
       const c = await page.evaluate(() => window.__worldContext?.player?.clip);
       if (c) walkClips.add(c);
     }
-    await page.keyboard.up('KeyW');
+    await page.keyboard.up(walkKey);
     await page.waitForTimeout(120);
 
     const afterWalk = await page.evaluate(() => window.__worldContext);
@@ -142,7 +158,7 @@ try {
       afterWalk.player.pos[0] - startCtx.player.pos[0],
       afterWalk.player.pos[2] - startCtx.player.pos[2],
     );
-    assert(walkDist > 0.25, `Desktop: Figur hat sich mit KeyW kaum bewegt (dist=${walkDist.toFixed(3)})`);
+    assert(walkDist > 0.25, `Desktop: Figur hat sich mit ${walkKey} kaum bewegt (dist=${walkDist.toFixed(3)})`);
     assert(
       walkClips.has('gehen') || walkClips.has('laufen') || walkClips.has('springen') || walkClips.has('fallen'),
       `Desktop: kein Bewegungs-Clip beim Laufen (${[...walkClips].join(', ')})`,
@@ -169,10 +185,30 @@ try {
       `Desktop: Sprung mit Space nicht erkannt (maxY=${maxY.toFixed(3)}, baseY=${baseY.toFixed(3)}, clips=${[...jumpClips].join(',')})`,
     );
 
-    // Alle fünf Kameramodi prüfen
-    for (const mode of ['first', 'side25d', 'topdown', 'vrDiorama', 'third']) {
+    // Unterstützte Kameramodi prüfen
+    for (const mode of camerasToCheck) {
       await page.locator(`[data-camera="${mode}"]`).click();
       await page.waitForFunction((m) => window.__worldContext?.camera === m, mode, { timeout: 5_000 });
+    }
+
+    // Alle Kurse (falls vorhanden) inklusive PERF_BUDGET prüfen
+    for (const courseId of coursesToCheck) {
+      await page.locator(`[data-course-btn="${courseId}"]`).click();
+      await page.waitForFunction(
+        (id) =>
+          document.querySelector(`[data-world-stage][data-course="${id}"]`) !== null &&
+          (window.__worldContext?.tick ?? 0) > 2,
+        courseId,
+        { timeout: 10_000 },
+      );
+      await page.waitForTimeout(350);
+      const courseCtx = await page.evaluate(() => window.__worldContext);
+      const cm = courseCtx.metrics;
+      assert(cm, `Kurs ${courseId}: metrics fehlt`);
+      assert(cm.lights <= 4, `Kurs ${courseId}: zu viele Lichter (${cm.lights} > 4)`);
+      assert(cm.drawCalls <= 100, `Kurs ${courseId}: zu viele Draw Calls (${cm.drawCalls} > 100)`);
+      assert(cm.triangles <= 150_000, `Kurs ${courseId}: zu viele Dreiecke (${cm.triangles} > 150000)`);
+      summary.courses.push({ id: courseId, metrics: cm });
     }
 
     const finalCtx = await page.evaluate(() => window.__worldContext);
@@ -215,15 +251,20 @@ try {
     await stick.waitFor({ state: 'visible', timeout: 10_000 });
     await jumpBtn.waitFor({ state: 'visible', timeout: 10_000 });
 
+    const touchButtonCount = await page.locator('.w3d-touch-btn').count();
+    assert(touchButtonCount <= 3, `Handy: mehr als 3 Aktionsknöpfe (${touchButtonCount})`);
+
     const startCtx = await page.evaluate(() => window.__worldContext);
     const stickBox = await stick.boundingBox();
     assert(stickBox && stickBox.width >= 60, 'Handy: Bewegen-Stick zu klein oder nicht sichtbar');
 
     const cx = stickBox.x + stickBox.width / 2;
     const cy = stickBox.y + stickBox.height / 2;
+    const dragDx = isPlayground ? 0 : 36;
+    const dragDy = isPlayground ? -36 : 0;
     await page.mouse.move(cx, cy);
     await page.mouse.down();
-    await page.mouse.move(cx, cy - 36, { steps: 6 });
+    await page.mouse.move(cx + dragDx, cy + dragDy, { steps: 6 });
     const touchClips = new Set();
     for (let i = 0; i < 8; i += 1) {
       await page.waitForTimeout(90);
@@ -267,6 +308,7 @@ try {
       jumpDeltaY: Number((maxY - baseY).toFixed(2)),
       touchClips: [...touchClips],
       jumpButtonPx: { width: Math.round(jumpBox.width), height: Math.round(jumpBox.height) },
+      touchButtonCount,
       metrics: afterTouchMove.metrics,
     };
     await context.close();

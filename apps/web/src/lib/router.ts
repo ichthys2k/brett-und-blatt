@@ -75,6 +75,8 @@ export type Route =
   | { name: 'figures' }
   /** Echtzeit-3D-Spielwiese (#1615, #1616, #1587 Phase 6), unverlinkt über #/spielwiese[/<code>]. */
   | { name: 'playground'; code?: string; fallback?: true }
+  /** Echtzeit-2D/3D-Welten (#1611, W6 #1618), vor W9 per Direktlink über #/welt/<worldId>[/<code>]. */
+  | { name: 'world'; worldId: string; code?: string; fallback?: true }
   /** Plattenjahr-Scanner für gedruckte Karten (#1112, unverlinkt); `track` aus einem Kartenlink `#/plattenjahr/k/<Kennung>`. */
   | { name: 'recordScanner'; track?: string };
 
@@ -159,6 +161,14 @@ export function parseRoute(hash: string): Route {
     return {
       name: 'playground',
       ...(parts[1] ? { code: decodeURIComponent(parts[1]) } : {}),
+      ...(params.fallback === '1' ? { fallback: true as const } : {}),
+    };
+  }
+  if (parts[0] === 'welt' && parts[1]) {
+    return {
+      name: 'world',
+      worldId: decodeURIComponent(parts[1]),
+      ...(parts[2] ? { code: decodeURIComponent(parts[2]) } : {}),
       ...(params.fallback === '1' ? { fallback: true as const } : {}),
     };
   }
@@ -247,6 +257,10 @@ export const paths = {
   playground: '#/spielwiese',
   playgroundRoom: (code: string, options?: { fallback?: boolean }) =>
     `#/spielwiese/${encodeURIComponent(code)}${options?.fallback ? '?fallback=1' : ''}`,
+  /** Echtzeit-2D/3D-Welten (#1618). */
+  world: (worldId: string) => `#/welt/${encodeURIComponent(worldId)}`,
+  worldRoom: (worldId: string, code: string, options?: { fallback?: boolean }) =>
+    `#/welt/${encodeURIComponent(worldId)}/${encodeURIComponent(code)}${options?.fallback ? '?fallback=1' : ''}`,
 };
 
 /** Volle Adresse einer Seite der laufenden App (Ursprung + Pfad + Hash); für Anzeigen wie die Tafel (#578). */
