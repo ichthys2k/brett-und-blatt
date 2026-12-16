@@ -2,8 +2,10 @@ import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import { learnItemsOf, type LearnItem } from '@brett-und-blatt/engine';
 import { AVATARS, parseRoomCode } from '@brett-und-blatt/online';
 import { KnsEmpty, KnsPage, askAlert, askText, loadLearnMappings } from '@brett-und-blatt/ui';
+import { BUILDINGS, owned } from '@brett-und-blatt/brezelbach';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFigure } from '../../lib/figureStore';
+import { loadBrezelbach } from '../../lib/brezelbachStore';
 import { loadSources } from '../../lib/learnSources';
 import { loadCollection } from '../../lib/library';
 import { GAME_SERVER, createRoom, useRoomConnection } from '../../lib/online';
@@ -63,6 +65,16 @@ async function fetchWorldLearnItems(): Promise<LearnItem[]> {
 export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWorldProps) {
   const info = worldInfoById(worldId);
   const playerFigure = useFigure();
+  const brezelbachBuildings = useMemo(() => {
+    try {
+      const state = loadBrezelbach();
+      const counts: Record<string, number> = {};
+      for (const b of BUILDINGS) counts[b.id] = owned(state, b.id);
+      return counts;
+    } catch {
+      return {};
+    }
+  }, []);
   const [webgl] = useState(() => canUseWebGL());
   const [WorldUi, setWorldUi] = useState<WorldUiComponent | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -209,6 +221,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         copied={copied}
         onSound={(name) => sound.play(name)}
         loadLearnItems={fetchWorldLearnItems}
+        brezelbachBuildings={brezelbachBuildings}
       />
     </ConsoleFrame>
   );

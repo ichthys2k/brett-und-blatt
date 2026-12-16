@@ -117,13 +117,14 @@ export function FigureModel({
     };
   }, [modelUrl]);
 
-  const instance = useMemo(() => {
+  const instanceData = useMemo(() => {
     if (!template) return null;
     const clone = template.clone(true);
     const needsCustomMaterial = spec.tintable || glow || win;
     const tint = needsCustomMaterial ? new Color(color) : null;
     const emissive = needsCustomMaterial ? new Color(glow || win ? GOLD : '#000000') : null;
     const emissiveIntensity = win ? 0.55 : glow ? 0.45 : 0;
+    const disposables: Material[] = [];
 
     clone.traverse((node) => {
       if (!(node instanceof Mesh)) return;
@@ -138,18 +139,26 @@ export function FigureModel({
           copy.roughness = Math.min(0.85, Math.max(0.32, copy.roughness));
           copy.needsUpdate = true;
         }
+        disposables.push(copy);
         return copy;
       };
       node.material = Array.isArray(node.material) ? node.material.map(updateMat) : updateMat(node.material);
     });
-    return clone;
+    return { clone, disposables };
   }, [template, color, glow, win, spec.tintable, castShadow]);
 
-  if (failed || !instance) return <>{fallback}</>;
+  useEffect(() => {
+    if (!instanceData) return;
+    return () => {
+      for (const mat of instanceData.disposables) mat.dispose();
+    };
+  }, [instanceData]);
+
+  if (failed || !instanceData) return <>{fallback}</>;
   const scale = computeFigureScale(spec, targetHeight, maxDiameter);
   return (
     <group scale={scale}>
-      <primitive object={instance} />
+      <primitive object={instanceData.clone} />
     </group>
   );
 }

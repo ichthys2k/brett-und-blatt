@@ -4,7 +4,7 @@
 // Springen, alle Kameramodi, Kurse, Leistungsbudget (`PERF_BUDGET`) sowie `window.__worldContext`.
 //
 //   corepack pnpm --filter @brett-und-blatt/web build
-//   node scripts/welt-rauchtest.mjs [spielwiese | gipfelhuepfer]
+//   node scripts/welt-rauchtest.mjs [spielwiese | gipfelhuepfer | brezelbach-3d]
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -19,7 +19,9 @@ const stageSelector = isPlayground ? '.spw-stage' : `[data-world-stage="${target
 const expectedWorldId = target;
 const camerasToCheck = isPlayground
   ? ['first', 'side25d', 'topdown', 'vrDiorama', 'third']
-  : ['third', 'vrDiorama', 'side25d'];
+  : target === 'brezelbach-3d'
+    ? ['third', 'vrDiorama', 'topdown']
+    : ['third', 'vrDiorama', 'side25d'];
 const coursesToCheck = target === 'gipfelhuepfer'
   ? ['wiesenpfad', 'brueckenschlucht', 'wolkenstiege', 'brezelgipfel']
   : [];
@@ -184,6 +186,26 @@ try {
       maxY > baseY + 0.12 || sawAir || jumpClips.has('springen') || jumpClips.has('fallen'),
       `Desktop: Sprung mit Space nicht erkannt (maxY=${maxY.toFixed(3)}, baseY=${baseY.toFixed(3)}, clips=${[...jumpClips].join(',')})`,
     );
+
+    if (target === 'brezelbach-3d') {
+      const beforeBuildScore = await page.evaluate(() => window.__worldContext?.player?.score ?? 0);
+      await page.locator('[data-build-type="fass"]').click();
+      await page.keyboard.press('KeyE');
+      await page.waitForFunction(
+        (expected) => (window.__worldContext?.player?.score ?? 0) > expected,
+        beforeBuildScore,
+        { timeout: 10_000 },
+      );
+      const afterBuildScore = await page.evaluate(() => window.__worldContext.player.score);
+      await page.reload();
+      await page.locator(`${stageSelector} canvas`).waitFor({ timeout: 25_000 });
+      await page.waitForFunction(
+        (expected) => (window.__worldContext?.player?.score ?? 0) === expected && (window.__worldContext?.tick ?? 0) > 2,
+        afterBuildScore,
+        { timeout: 25_000 },
+      );
+      summary.builtAndReloaded = { beforeBuildScore, afterBuildScore };
+    }
 
     // Unterstützte Kameramodi prüfen
     for (const mode of camerasToCheck) {
