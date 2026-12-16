@@ -7,5 +7,23 @@
 
 export * from './light';
 export { canUseWebGL, figure3dQuality, type Figure3dQuality } from '@brett-und-blatt/figur3d/light';
+export {
+  LevelLoader,
+  extractLevelFromScene,
+  loadLevelGlb,
+  type ExtractLevelOptions,
+  type ExtractedLevel,
+  type LevelLoaderProps,
+} from './level/LevelLoader';
+export {
+  DEFAULT_VOXEL_OUTLINE_THICKNESS,
+  VOXEL_OUTLINE_COLOR,
+  buildVoxelBlueprint,
+  buildVoxelBoxes,
+  buildVoxelInstances,
+  type BoxBuilderOptions,
+  type BuiltVoxelObject,
+  type VoxelBuildMode,
+} from './voxel/BoxBuilder';
 
 export const WELT3D_VERSION = 1;

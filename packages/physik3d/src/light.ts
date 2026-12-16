@@ -5,4 +5,5 @@
 export * from './knock';
 export * from './colliders';
 export * from './diceLight';
+export * from './characterLight';
 export { Knockable, type KnockableProps } from './Knockable';

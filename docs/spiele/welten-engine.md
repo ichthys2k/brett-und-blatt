@@ -309,7 +309,7 @@ Jedes neu aufgenommene Paket muss in `THIRD_PARTY.md` dokumentiert werden und di
 |---|---|---|---|---|
 | **W0** | [#1612](https://github.com/ichthys2k/brett-und-blatt/issues/1612) | **umgesetzt (16.12.2026):** `packages/welt3d` (`./light` vs. lazy), `WorldModule`, Loop, `worldContractChecks`, CI-/Vite-/Repo-Tests | – | M |
 | **W1** | [#1613](https://github.com/ichthys2k/brett-und-blatt/issues/1613) | `WorldInput` (Desktop, Handy Touch-Sticks, Gamepad, WebXR), 5 Kameramodi (`vrDiorama` u. a.), `stepFigureAnim` + `AvatarRig3D` | #1612 | L |
-| **W2** | [#1614](https://github.com/ichthys2k/brett-und-blatt/issues/1614) | `WorldPhysics` in `packages/physik3d` (Rapier `KinematicCharacterController`, Coyote Time, Jump Buffering), `LevelLoader`, `BoxBuilder` | #1612, #1613 | L |
+| **W2** | [#1614](https://github.com/ichthys2k/brett-und-blatt/issues/1614) | **umgesetzt (16.12.2026):** `WorldPhysics` (Rapier `KinematicCharacterController`, Coyote/Buffer, Plattformen, Sensoren), `LevelLoader`, `BoxBuilder` | #1612, #1613 | L |
 | **W3** | [#1615](https://github.com/ichthys2k/brett-und-blatt/issues/1615) | Spielwiese `#/spielwiese` (`#1587` Phase 6) inkl. `window.__worldContext`, `scripts/welt-rauchtest.mjs`, optionale `figur3d` in `apps/xr` | #1613, #1614 | M |
 | **W4** | [#1616](https://github.com/ichthys2k/brett-und-blatt/issues/1616) | `WorldNet` (`WorldNetTransport`, `RtcMesh` `pose`/`ereignis`, Interpolation, Host-Übergabe, 10-Hz-DO-Fallback, Schema-Check) | #1612, #1615 | L |
 | **W5** | [#1617](https://github.com/ichthys2k/brett-und-blatt/issues/1617) | Asset- & Voxel-Pipeline (`aufbereiten.py --voxel`, `--manifest`-Batch, `generators.ts`, `atlas-bauen.mjs`, `level-entwerfen.md`) | #1614 | M |
@@ -328,9 +328,9 @@ Jedes neu aufgenommene Paket muss in `THIRD_PARTY.md` dokumentiert werden und di
 - **Dateien:** `packages/welt3d/src/input/{WorldInputManager.ts,TouchSticks.tsx,GamepadSource.ts}`, `packages/welt3d/src/camera/WorldCameraRig.tsx`, `packages/welt3d/src/light/anim.ts`, `packages/welt3d/src/avatar/AvatarRig3D.tsx`, ggf. Refactoring gemeinsamer Hilfen mit `apps/xr/src/{locomotion.ts,TouchSticks.tsx,virtual-input.ts}`.
 - **Prüfung:** Unit-Tests für Eingabe-Normalisierung, `stepFigureAnim` und `AvatarRig3D` (0 React-Rerender im Frame); alle `tests/xr-*.test.ts` weiter grün.
 
-#### W2 – Echtzeit-Physik, GLB-Level-Loader und Voxel-Baukasten ([#1614](https://github.com/ichthys2k/brett-und-blatt/issues/1614))
-- **Dateien:** `packages/physik3d/src/{characterLight.ts,WorldPhysics.tsx}` + Export-Ergänzung in `packages/physik3d/package.json` (kein Einschleppen von Rapier in `./light`!), `packages/welt3d/src/level/LevelLoader.tsx`, `packages/welt3d/src/voxel/BoxBuilder.ts`.
-- **Prüfung:** Echte Rapier-Tests (Stufe, Schräge, bewegte Plattform, Sensor) + Coyote/Buffer-Mathetests + GLB-Namensparser-Tests + Draw-Call-Prüfung des `BoxBuilder`.
+#### W2 – Echtzeit-Physik, GLB-Level-Loader und Voxel-Baukasten ([#1614](https://github.com/ichthys2k/brett-und-blatt/issues/1614), umgesetzt 16.12.2026)
+- **Dateien:** `packages/physik3d/src/{characterLight.ts,WorldPhysics.tsx,light.ts,physik3d-rapier.tsx}` + Export `./character` in `packages/physik3d/package.json` (`PhysicsTable.tsx` unberührt), `packages/welt3d/src/light/levelConventions.ts`, `packages/welt3d/src/level/LevelLoader.tsx`, `packages/welt3d/src/voxel/BoxBuilder.ts`, Tests `packages/physik3d/test/world-physics.test.ts` und `packages/welt3d/test/welt3d-level-voxel.test.ts`.
+- **Prüfung:** Reine Mathe-Tests (Coyote Time, Jump Buffering, variable Sprunghöhe, Plattform-Zyklus, Sensor-Regeln), echte Rapier-`WorldPhysicsSimulation`-Tests (Boden, Treppenstufe, begehbare Schräge vs. steile Klippe, Wandgleiten, bewegte Plattform, Sensoren), `LevelLoader`-Konventionsparser & Lichtbudget sowie `BoxBuilder`-Draw-Call-Tests (`merged` & `instanced`).
 
 #### W3 – Spielwiese `#/spielwiese` & `figur3d` in der Taverne ([#1615](https://github.com/ichthys2k/brett-und-blatt/issues/1615))
 - **Dateien:** `apps/web/src/lib/router.ts`, `apps/web/src/console/consoleTabs.ts` (`ROUTES_WITHOUT_PLACE`), `apps/web/src/console/screens.tsx` (lazy), `apps/web/src/console/spielwiese/ConsolePlayground.tsx`, `apps/xr/src/{figures.ts,scene/Avatar.tsx}`, `scripts/welt-rauchtest.mjs`.
