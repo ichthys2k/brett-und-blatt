@@ -1,0 +1,188 @@
+{
+  "version": 1,
+  "image": "block-atlas.webp",
+  "atlasWidth": 512,
+  "atlasHeight": 256,
+  "tilePx": 128,
+  "paddingPx": 4,
+  "cols": 4,
+  "rows": 2,
+  "tiles": {
+    "gras": {
+      "id": "gras",
+      "col": 0,
+      "row": 0,
+      "pixelRect": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "innerRect": [
+        4,
+        4,
+        120,
+        120
+      ],
+      "u0": 0.007813,
+      "u1": 0.242188,
+      "v0": 0.515625,
+      "v1": 0.984375,
+      "source": "prozedural"
+    },
+    "erde": {
+      "id": "erde",
+      "col": 1,
+      "row": 0,
+      "pixelRect": [
+        128,
+        0,
+        128,
+        128
+      ],
+      "innerRect": [
+        132,
+        4,
+        120,
+        120
+      ],
+      "u0": 0.257813,
+      "u1": 0.492188,
+      "v0": 0.515625,
+      "v1": 0.984375,
+      "source": "prozedural"
+    },
+    "pflaster": {
+      "id": "pflaster",
+      "col": 2,
+      "row": 0,
+      "pixelRect": [
+        256,
+        0,
+        128,
+        128
+      ],
+      "innerRect": [
+        260,
+        4,
+        120,
+        120
+      ],
+      "u0": 0.507813,
+      "u1": 0.742188,
+      "v0": 0.515625,
+      "v1": 0.984375,
+      "source": "textur:pflaster-farbe.webp"
+    },
+    "fachwerk": {
+      "id": "fachwerk",
+      "col": 3,
+      "row": 0,
+      "pixelRect": [
+        384,
+        0,
+        128,
+        128
+      ],
+      "innerRect": [
+        388,
+        4,
+        120,
+        120
+      ],
+      "u0": 0.757813,
+      "u1": 0.992188,
+      "v0": 0.515625,
+      "v1": 0.984375,
+      "source": "prozedural"
+    },
+    "dachziegel": {
+      "id": "dachziegel",
+      "col": 0,
+      "row": 1,
+      "pixelRect": [
+        0,
+        128,
+        128,
+        128
+      ],
+      "innerRect": [
+        4,
+        132,
+        120,
+        120
+      ],
+      "u0": 0.007813,
+      "u1": 0.242188,
+      "v0": 0.015625,
+      "v1": 0.484375,
+      "source": "prozedural"
+    },
+    "holz": {
+      "id": "holz",
+      "col": 1,
+      "row": 1,
+      "pixelRect": [
+        128,
+        128,
+        128,
+        128
+      ],
+      "innerRect": [
+        132,
+        132,
+        120,
+        120
+      ],
+      "u0": 0.257813,
+      "u1": 0.492188,
+      "v0": 0.015625,
+      "v1": 0.484375,
+      "source": "textur:eiche-farbe.webp"
+    },
+    "wasser": {
+      "id": "wasser",
+      "col": 2,
+      "row": 1,
+      "pixelRect": [
+        256,
+        128,
+        128,
+        128
+      ],
+      "innerRect": [
+        260,
+        132,
+        120,
+        120
+      ],
+      "u0": 0.507813,
+      "u1": 0.742188,
+      "v0": 0.015625,
+      "v1": 0.484375,
+      "source": "prozedural"
+    },
+    "stein": {
+      "id": "stein",
+      "col": 3,
+      "row": 1,
+      "pixelRect": [
+        384,
+        128,
+        128,
+        128
+      ],
+      "innerRect": [
+        388,
+        132,
+        120,
+        120
+      ],
+      "u0": 0.757813,
+      "u1": 0.992188,
+      "v0": 0.015625,
+      "v1": 0.484375,
+      "source": "textur:stein-farbe.webp"
+    }
+  }
+}

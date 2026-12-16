@@ -1,17 +1,22 @@
 #!/usr/bin/env node
-// Erzeugt 3D-Spielfigur-Varianten lokal am Desktop (ComfyUI: FLUX.2 klein Base + bub-stil → BiRefNet → TRELLIS.2,
+// Erzeugt 3D-Spielfigur- oder Voxel-Prop-Varianten lokal am Desktop
+// (ComfyUI: FLUX.2 klein Base + bub-stil → BiRefNet → TRELLIS.2,
 // danach Blender headless aufbereiten + 8-Ansichten-Drehteller + Vorschau-Verdichtung + Kontaktbogen).
 //
-// Aufruf:
+// Einzelmotiv:
 //   node scripts/3d/erzeugen.mjs \
 //     --satz ludo --name kegel --titel "Kegel (Nicht ärgern!)" \
 //     --prompt "bubstil, handcrafted turned wooden board game pawn ..." \
-//     [--varianten 3] [--seed 101] [--hoehe 0.045] [--kollision zylinder] [--lod0 2600] [--lod1 700]
+//     [--varianten 3] [--seed 101] [--hoehe 0.045] [--kollision zylinder] \
+//     [--lod0 2600] [--lod1 700] [--voxel 0.04] [--voxel-palette 24]
+//
+// Nacht-Batch aus Manifest (W5 #1617):
+//   node scripts/3d/erzeugen.mjs --manifest scripts/3d/manifest-welten-beispiel.json [--filter baum,brunnen] [--dry-run]
 
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compressGlb } from './uebernehmen.mjs';
 
@@ -21,13 +26,14 @@ const WF_BILD = join(ROOT, 'docs/grafik/comfyui-flux2-klein-base-4b-stil-lora.js
 const WF_3D = join(ROOT, 'docs/grafik/comfyui-trellis2-bild-zu-3d.json');
 const BLENDER_SCRIPT = join(ROOT, 'scripts/3d/aufbereiten.py');
 
-function parseArgs(argv) {
+export function parseArgs(argv) {
   const out = { _: [] };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a.startsWith('--')) {
       const eq = a.indexOf('=');
       if (eq > 0) out[a.slice(2, eq)] = a.slice(eq + 1);
+      else if (a === '--dry-run') out['dry-run'] = true;
       else out[a.slice(2)] = argv[(i += 1)];
     } else {
       out._.push(a);
@@ -190,28 +196,152 @@ function findOutputFile(outputs, ext) {
   return null;
 }
 
-function writeContactSheet(outDir, { satz, name, titel, variants }) {
+function escHtml(text) {
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+export function buildBlenderArgs({
+  rohPath,
+  lod0Path,
+  blendPath,
+  lod1Path,
+  metaPath,
+  drehtellerPath,
+  hoehe = '0.045',
+  lod0 = '2600',
+  lod1 = '700',
+  textur = '512',
+  kollision = 'zylinder',
+  voxel = 0,
+  voxelPalette = 24,
+}) {
+  const args = [
+    '-b',
+    '-P',
+    BLENDER_SCRIPT,
+    '--',
+    '--eingabe',
+    rohPath,
+    '--ausgabe',
+    lod0Path,
+    '--blend',
+    blendPath,
+    '--lod1',
+    lod1Path,
+    '--meta',
+    metaPath,
+    '--drehteller',
+    drehtellerPath,
+    '--hoehe',
+    String(hoehe),
+    '--lod0',
+    String(lod0),
+    '--lod1-ziel',
+    String(lod1),
+    '--textur',
+    String(textur),
+    '--kollision',
+    String(kollision),
+  ];
+  const voxelNum = Number(voxel ?? 0);
+  if (Number.isFinite(voxelNum) && voxelNum > 0) {
+    args.push('--voxel', String(voxelNum));
+    const palNum = Number(voxelPalette ?? 24);
+    if (Number.isFinite(palNum) && palNum >= 2) {
+      args.push('--voxel-palette', String(Math.trunc(palNum)));
+    }
+  }
+  return args;
+}
+
+export function loadManifest(filePath) {
+  const abs = resolve(filePath);
+  if (!existsSync(abs)) throw new Error(`Manifest nicht gefunden: ${abs}`);
+  const parsed = JSON.parse(readFileSync(abs, 'utf8'));
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error(`Ungültiges Manifest in ${abs}`);
+  }
+  const entries = Array.isArray(parsed.motive) ? parsed.motive : parsed.auftraege;
+  if (!Array.isArray(entries) || entries.length === 0) {
+    throw new Error(`Manifest ${abs} enthält keine Liste "motive" oder "auftraege".`);
+  }
+  return { absPath: abs, data: parsed, entries };
+}
+
+export function resolveManifestJobs(manifest, cliOverrides = {}) {
+  const data = manifest?.data ?? manifest;
+  const entries = Array.isArray(data?.motive) ? data.motive : data?.auftraege;
+  if (!Array.isArray(entries)) {
+    throw new Error('Manifest benötigt ein Array "motive" oder "auftraege".');
+  }
+  const defaults = data.defaults ?? {};
+  const filterSet = cliOverrides.filter
+    ? new Set(
+        String(cliOverrides.filter)
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+      )
+    : null;
+
+  const jobs = [];
+  for (let i = 0; i < entries.length; i += 1) {
+    const entry = entries[i];
+    if (!entry || typeof entry !== 'object') continue;
+    const name = String(entry.name ?? '').trim();
+    const prompt = String(entry.prompt ?? '').trim();
+    const satz = String(cliOverrides.satz ?? entry.satz ?? data.satz ?? defaults.satz ?? '').trim();
+    if (!name || !prompt || !satz) {
+      throw new Error(`Manifest-Eintrag #${i + 1} benötigt "satz", "name" und "prompt".`);
+    }
+    if (filterSet && !filterSet.has(name)) continue;
+
+    const voxelVal = cliOverrides.voxel ?? entry.voxel ?? defaults.voxel ?? 0;
+    const paletteVal = cliOverrides.voxelPalette ?? entry.voxelPalette ?? entry['voxel-palette'] ?? defaults.voxelPalette ?? 24;
+    jobs.push({
+      satz,
+      name,
+      titel: String(entry.titel ?? `${satz} ${name}`),
+      prompt,
+      varianten: Number(cliOverrides.varianten ?? entry.varianten ?? defaults.varianten ?? 2),
+      seed: Number(entry.seed ?? (Number(defaults.seed ?? 101) + i * 100)),
+      hoehe: String(cliOverrides.hoehe ?? entry.hoehe ?? defaults.hoehe ?? '0.045'),
+      lod0: String(cliOverrides.lod0 ?? entry.lod0 ?? defaults.lod0 ?? '2600'),
+      lod1: String(cliOverrides.lod1 ?? entry.lod1 ?? defaults.lod1 ?? '700'),
+      kollision: String(cliOverrides.kollision ?? entry.kollision ?? defaults.kollision ?? 'zylinder'),
+      voxel: Number(voxelVal) || 0,
+      voxelPalette: Number(paletteVal) || 24,
+    });
+  }
+  return jobs;
+}
+
+export function writeContactSheet(outDir, { satz, name, titel, variants, voxel = 0 }) {
   const cards = variants
     .map(
       (v) => `
     <section class="variante">
-      <h2>Variante ${v.n} <small>(Seed ${v.seed})</small></h2>
+      <h2>Variante ${v.n} <small>(Seed ${v.seed}${v.voxel ? `, Voxel ${v.voxel.groesse} m · ${v.voxel.farben} Farben` : ''})</small></h2>
       <div class="bilder">
         <figure><img src="v${v.n}-vorlage.png" alt="Vorlage v${v.n}"><figcaption>Vorlagebild (FLUX.2 Base + bub-stil)</figcaption></figure>
         <figure class="drehteller"><img src="v${v.n}-drehteller.png" alt="Drehteller v${v.n}"><figcaption>8-Ansichten-Drehteller (aufbereitetes 3D-Modell)</figcaption></figure>
       </div>
       <p class="werte">
-        <b>Zeit:</b> Bild ${v.bildSek} s · 3D ${v.trellisSek} s · Blender ${v.blenderSek} s &nbsp;|&nbsp;
-        <b>Peak-VRAM:</b> ${(v.peakVramMiB / 1024).toFixed(1)} GB &nbsp;|&nbsp;
-        <b>Dreiecke:</b> ${v.rohDreiecke.toLocaleString('de-DE')} → LOD0 <b>${v.dreiecke.toLocaleString('de-DE')}</b>${v.lod1Dreiecke ? ` / LOD1 ${v.lod1Dreiecke}` : ''} &nbsp;|&nbsp;
+        <b>Zeit:</b> Bild ${v.bildSek ?? '–'} s · 3D ${v.trellisSek ?? '–'} s · Blender ${v.blenderSek ?? '–'} s &nbsp;|&nbsp;
+        <b>Peak-VRAM:</b> ${v.peakVramMiB ? (v.peakVramMiB / 1024).toFixed(1) : '–'} GB &nbsp;|&nbsp;
+        <b>Dreiecke:</b> ${Number(v.rohDreiecke ?? 0).toLocaleString('de-DE')} → LOD0 <b>${Number(v.dreiecke ?? 0).toLocaleString('de-DE')}</b>${v.lod1Dreiecke ? ` / LOD1 ${v.lod1Dreiecke}` : ''} &nbsp;|&nbsp;
         <b>GLB:</b> <b>${v.groesseKb} KB</b> (Limit 150 KB)
       </p>
-      <pre>node scripts/3d/uebernehmen.mjs --satz ${satz} --name ${name} --variante ${v.n} --titel "${titel}"</pre>
+      <pre>node scripts/3d/uebernehmen.mjs --satz ${escHtml(satz)} --name ${escHtml(name)} --variante ${v.n} --titel "${escHtml(titel)}"</pre>
     </section>`,
     )
     .join('\n');
 
-  const html = `<!doctype html><meta charset="utf-8"><title>3D-Kontaktbogen: ${titel}</title>
+  const html = `<!doctype html><meta charset="utf-8"><title>3D-Kontaktbogen: ${escHtml(titel)}</title>
 <style>
   body{font:14px system-ui;background:#1c1712;color:#eee;margin:20px;max-width:1400px}
   h1{border-bottom:2px solid #e6b422;padding-bottom:8px}
@@ -223,47 +353,74 @@ function writeContactSheet(outDir, { satz, name, titel, variants }) {
   .werte{color:#e6c86e;margin:10px 0 6px}
   pre{background:#111;padding:8px 10px;border-radius:6px;overflow:auto;margin:0}
 </style>
-<h1>3D-Kontaktbogen: ${titel} <small>(${satz}/${name})</small></h1>
+<h1>3D-Kontaktbogen: ${escHtml(titel)} <small>(${escHtml(satz)}/${escHtml(name)}${voxel > 0 ? ` · Voxel ${voxel} m` : ''})</small></h1>
 ${cards}
 `;
   const htmlPath = join(outDir, 'kontaktbogen.html');
   writeFileSync(htmlPath, html);
   console.log(`✓ Kontaktbogen: ${htmlPath}`);
+  return htmlPath;
 }
 
-async function main() {
-  const a = parseArgs(process.argv.slice(2));
-  const satz = a.satz;
-  const name = a.name;
-  const titel = a.titel ?? `${satz} ${name}`;
-  const prompt = a.prompt;
-  if (!satz || !name || !prompt) {
-    console.error('Aufruf: node scripts/3d/erzeugen.mjs --satz <satz> --name <name> --prompt "<Prompt>" [--titel "..."] [--varianten 3]');
-    process.exit(1);
-  }
+export function writeBatchContactSheet(outDir, { titel, ergebnisse }) {
+  mkdirSync(outDir, { recursive: true });
+  const rows = ergebnisse
+    .map((e) => {
+      if (!e.ok) {
+        return `
+    <section class="motiv fehler">
+      <h2>${escHtml(e.job.titel)} <small>(${escHtml(e.job.satz)}/${escHtml(e.job.name)}) — Fehler</small></h2>
+      <p class="err">${escHtml(e.error)}</p>
+    </section>`;
+      }
+      const preview = e.variants
+        .map(
+          (v) => `
+        <figure>
+          <img src="../${escHtml(e.job.satz)}/${escHtml(e.job.name)}/v${v.n}-drehteller.png" alt="${escHtml(e.job.name)} v${v.n}">
+          <figcaption>v${v.n}: ${v.dreiecke} Dreiecke · ${v.groesseKb} KB${v.voxel ? ` · Voxel ${v.voxel.groesse} m` : ''}</figcaption>
+          <pre>node scripts/3d/uebernehmen.mjs --satz ${escHtml(e.job.satz)} --name ${escHtml(e.job.name)} --variante ${v.n} --titel "${escHtml(e.job.titel)}"</pre>
+        </figure>`,
+        )
+        .join('\n');
+      return `
+    <section class="motiv">
+      <h2><a href="../${escHtml(e.job.satz)}/${escHtml(e.job.name)}/kontaktbogen.html">${escHtml(e.job.titel)}</a> <small>(${escHtml(e.job.satz)}/${escHtml(e.job.name)})</small></h2>
+      <div class="bilder">${preview}</div>
+    </section>`;
+    })
+    .join('\n');
 
-  // ComfyUI erreichbar?
-  try {
-    const r = await fetch(`${COMFY}/system_stats`);
-    if (!r.ok) throw new Error(String(r.status));
-  } catch {
-    console.error(`✗ ComfyUI unter ${COMFY} nicht erreichbar. Starten mit ~/code/comfyui/start-brett-und-blatt.sh`);
-    process.exit(1);
-  }
+  const html = `<!doctype html><meta charset="utf-8"><title>3D-Sammel-Kontaktbogen: ${escHtml(titel)}</title>
+<style>
+  body{font:14px system-ui;background:#1c1712;color:#eee;margin:20px;max-width:1500px}
+  h1{border-bottom:2px solid #e6b422;padding-bottom:8px}
+  a{color:#f3cb64}
+  .motiv{background:#26201a;border-radius:10px;padding:16px;margin:18px 0}
+  .motiv.fehler{border:1px solid #d45b4a}
+  .err{color:#f29182}
+  .bilder{display:flex;gap:16px;flex-wrap:wrap}
+  figure{margin:0;max-width:460px}
+  img{height:240px;border-radius:6px;background:#111;display:block}
+  figcaption{font-size:12px;color:#e6c86e;margin:6px 0}
+  pre{background:#111;padding:6px 8px;border-radius:6px;overflow:auto;font-size:11px;margin:0}
+</style>
+<h1>3D-Sammel-Kontaktbogen: ${escHtml(titel)}</h1>
+${rows}
+`;
+  const htmlPath = join(outDir, 'kontaktbogen.html');
+  writeFileSync(htmlPath, html);
+  console.log(`✓ Sammel-Kontaktbogen: ${htmlPath}`);
+  return htmlPath;
+}
 
-  const count = Number(a.varianten ?? 3);
-  const baseSeed = Number(a.seed ?? 101);
-  const hoehe = String(a.hoehe ?? '0.045');
-  const lod0 = String(a.lod0 ?? '2600');
-  const lod1 = String(a.lod1 ?? '700');
-  const kollision = String(a.kollision ?? 'zylinder');
+async function generateSingleJob(job) {
+  const { satz, name, titel, prompt, varianten: count, seed: baseSeed, hoehe, lod0, lod1, kollision, voxel, voxelPalette } = job;
   const outDir = join(ROOT, 'grafik-roh/3d', satz, name);
   mkdirSync(outDir, { recursive: true });
-
   const variants = [];
 
-  try {
-    for (let n = 1; n <= count; n += 1) {
+  for (let n = 1; n <= count; n += 1) {
     const seed = baseSeed + (n - 1) * 17;
     const vorlagePath = join(outDir, `v${n}-vorlage.png`);
     const rohPath = join(outDir, `v${n}-roh.glb`);
@@ -275,18 +432,18 @@ async function main() {
     const fertigPath = join(outDir, `v${n}-fertig.glb`);
     const statsPath = join(outDir, `v${n}-stats.json`);
 
-    let stats = existsSync(statsPath) ? JSON.parse(readFileSync(statsPath, 'utf8')) : { n, seed };
+    const stats = existsSync(statsPath) ? JSON.parse(readFileSync(statsPath, 'utf8')) : { n, seed };
 
     // 1. Vorlagebild (FLUX.2 klein 4B Base + bub-stil)
     if (!existsSync(vorlagePath)) {
-      console.log(`[v${n}] 1/4 Vorlagebild erzeugen (Seed ${seed}) …`);
+      console.log(`[${name} v${n}] 1/4 Vorlagebild erzeugen (Seed ${seed}) …`);
       const wf = JSON.parse(readFileSync(WF_BILD, 'utf8'));
       wf['4'].inputs.text = prompt;
       wf['9'].inputs.noise_seed = seed;
       wf['13'].inputs.filename_prefix = `3d-vorlage-${satz}-${name}-v${n}`;
-      const res = await comfyQueueAndWait(wf, `Bild v${n}`);
+      const res = await comfyQueueAndWait(wf, `Bild ${name} v${n}`);
       const img = findOutputFile(res.outputs, '.png');
-      if (!img) throw new Error(`Kein PNG-Ausgabebild von ComfyUI für v${n}`);
+      if (!img) throw new Error(`Kein PNG-Ausgabebild von ComfyUI für ${name} v${n}`);
       await comfyDownload(img, vorlagePath);
       stats.bildSek = res.sekunden;
       stats.peakVramMiB = Math.max(stats.peakVramMiB ?? 0, res.peakVramMiB);
@@ -295,7 +452,7 @@ async function main() {
 
     // 2 & 3. BiRefNet + TRELLIS.2 (Bild → 3D-GLB)
     if (!existsSync(rohPath)) {
-      console.log(`[v${n}] 2/4 BiRefNet + TRELLIS.2 (Bild → 3D) …`);
+      console.log(`[${name} v${n}] 2/4 BiRefNet + TRELLIS.2 (Bild → 3D) …`);
       const remoteName = await comfyUploadImage(vorlagePath, `bub-3d-${satz}-${name}-v${n}.png`);
       const wf3d = JSON.parse(readFileSync(WF_3D, 'utf8'));
       wf3d['1'].inputs.image = remoteName;
@@ -304,57 +461,40 @@ async function main() {
       wf3d['21'].inputs.seed = seed;
       wf3d['24'].inputs.seed = seed + 1;
       wf3d['33'].inputs.filename_prefix = `3d/${satz}-${name}-v${n}`;
-      const res = await comfyQueueFreshly(wf3d, `TRELLIS.2 v${n}`);
+      const res = await comfyQueueFreshly(wf3d, `TRELLIS.2 ${name} v${n}`);
       const glb = findOutputFile(res.outputs, '.glb');
-      if (!glb) throw new Error(`Kein GLB-Ausgabemodell von ComfyUI für v${n}: ${JSON.stringify(res.outputs)}`);
+      if (!glb) throw new Error(`Kein GLB-Ausgabemodell von ComfyUI für ${name} v${n}`);
       await comfyDownload(glb, rohPath);
       stats.trellisSek = res.sekunden;
       stats.peakVramMiB = Math.max(stats.peakVramMiB ?? 0, res.peakVramMiB);
       console.log(`  ✓ Roh-GLB (${res.sekunden} s, Peak ${(res.peakVramMiB / 1024).toFixed(1)} GB, ${Math.round(statSync(rohPath).size / 1024)} KB)`);
     }
 
-    // 4. Blender headless Aufbereitung + 8-Ansichten-Drehteller
+    // 4. Blender headless Aufbereitung (+ optional --voxel) & 8-Ansichten-Drehteller
     if (!existsSync(lod0Path) || !existsSync(drehtellerPath) || !existsSync(metaPath)) {
-      console.log(`[v${n}] 3/4 Blender-Aufbereitung + Drehteller …`);
+      console.log(`[${name} v${n}] 3/4 Blender-Aufbereitung${voxel > 0 ? ` (--voxel ${voxel})` : ''} + Drehteller …`);
       const t0 = Date.now();
-      execFileSync(
-        'blender',
-        [
-          '-b',
-          '-P',
-          BLENDER_SCRIPT,
-          '--',
-          '--eingabe',
-          rohPath,
-          '--ausgabe',
-          lod0Path,
-          '--blend',
-          blendPath,
-          '--lod1',
-          lod1Path,
-          '--meta',
-          metaPath,
-          '--drehteller',
-          drehtellerPath,
-          '--hoehe',
-          hoehe,
-          '--lod0',
-          lod0,
-          '--lod1-ziel',
-          lod1,
-          '--textur',
-          '512',
-          '--kollision',
-          kollision,
-        ],
-        { stdio: 'inherit' },
-      );
+      const blenderArgs = buildBlenderArgs({
+        rohPath,
+        lod0Path,
+        blendPath,
+        lod1Path,
+        metaPath,
+        drehtellerPath,
+        hoehe,
+        lod0,
+        lod1,
+        kollision,
+        voxel,
+        voxelPalette,
+      });
+      execFileSync('blender', blenderArgs, { stdio: 'inherit' });
       stats.blenderSek = Math.round((Date.now() - t0) / 100) / 10;
     }
 
     // 5. Vorschau-Verdichtung (meshopt + WebP) für exakte Zielgröße
     if (!existsSync(fertigPath) || !stats.groesseKb) {
-      console.log(`[v${n}] 4/4 Verdichten (meshopt + WebP) …`);
+      console.log(`[${name} v${n}] 4/4 Verdichten (meshopt + WebP) …`);
       let res = await compressGlb(lod0Path, fertigPath, { texturePx: 512, quality: 78 });
       for (const q of [68, 55]) {
         if (res.bytes <= 150 * 1024) break;
@@ -367,17 +507,120 @@ async function main() {
     const meta = JSON.parse(readFileSync(metaPath, 'utf8'));
     stats.rohDreiecke = meta.rohDreiecke;
     stats.lod1Dreiecke = meta.lod1Dreiecke;
+    if (meta.voxel) stats.voxel = meta.voxel;
     writeFileSync(statsPath, `${JSON.stringify(stats, null, 2)}\n`);
     variants.push(stats);
   }
+
+  writeContactSheet(outDir, { satz, name, titel, variants, voxel });
+  return variants;
+}
+
+async function ensureComfyReachable() {
+  try {
+    const r = await fetch(`${COMFY}/system_stats`);
+    if (!r.ok) throw new Error(String(r.status));
+  } catch {
+    console.error(`✗ ComfyUI unter ${COMFY} nicht erreichbar. Starten mit ~/code/comfyui/start-brett-und-blatt.sh`);
+    process.exit(1);
+  }
+}
+
+async function main() {
+  const a = parseArgs(process.argv.slice(2));
+
+  if (a.manifest) {
+    const manifest = loadManifest(a.manifest);
+    const jobs = resolveManifestJobs(manifest, {
+      ...(a.satz ? { satz: a.satz } : {}),
+      ...(a.filter ? { filter: a.filter } : {}),
+      ...(a.varianten ? { varianten: Number(a.varianten) } : {}),
+      ...(a.voxel ? { voxel: Number(a.voxel) } : {}),
+      ...(a['voxel-palette'] ? { voxelPalette: Number(a['voxel-palette']) } : {}),
+    });
+
+    if (a['dry-run']) {
+      console.log(JSON.stringify({ manifest: manifest.absPath, count: jobs.length, jobs }, null, 2));
+      return;
+    }
+
+    if (jobs.length === 0) {
+      console.error('✗ Keine passenden Einträge im Manifest gefunden.');
+      process.exit(1);
+    }
+
+    await ensureComfyReachable();
+    const batchName = basename(manifest.absPath, '.json');
+    const batchDir = join(ROOT, 'grafik-roh/3d', batchName);
+    const ergebnisse = [];
+
+    try {
+      for (let i = 0; i < jobs.length; i += 1) {
+        const job = jobs[i];
+        console.log(`\n=== Batch ${i + 1}/${jobs.length}: ${job.titel} (${job.satz}/${job.name}) ===`);
+        if (i > 0) await comfyFree();
+        try {
+          const variants = await generateSingleJob(job);
+          ergebnisse.push({ ok: true, job, variants });
+        } catch (err) {
+          const msg = err?.message ?? String(err);
+          console.error(`✗ Fehler bei ${job.name}: ${msg}`);
+          ergebnisse.push({ ok: false, job, error: msg });
+        }
+      }
+    } finally {
+      await restorePausedComfyJobs();
+    }
+
+    writeBatchContactSheet(batchDir, { titel: manifest.data.titel ?? batchName, ergebnisse });
+    writeFileSync(join(batchDir, 'bericht.json'), `${JSON.stringify(ergebnisse, null, 2)}\n`);
+    if (ergebnisse.some((e) => !e.ok)) process.exit(1);
+    return;
+  }
+
+  const satz = a.satz;
+  const name = a.name;
+  const titel = a.titel ?? `${satz} ${name}`;
+  const prompt = a.prompt;
+  if (!satz || !name || !prompt) {
+    console.error(
+      'Aufruf: node scripts/3d/erzeugen.mjs --satz <satz> --name <name> --prompt "<Prompt>" [--titel "..."] [--varianten 3] [--voxel 0.04]\n' +
+        '   oder: node scripts/3d/erzeugen.mjs --manifest <datei.json> [--filter a,b] [--dry-run]',
+    );
+    process.exit(1);
+  }
+
+  const job = {
+    satz,
+    name,
+    titel,
+    prompt,
+    varianten: Number(a.varianten ?? 3),
+    seed: Number(a.seed ?? 101),
+    hoehe: String(a.hoehe ?? '0.045'),
+    lod0: String(a.lod0 ?? '2600'),
+    lod1: String(a.lod1 ?? '700'),
+    kollision: String(a.kollision ?? 'zylinder'),
+    voxel: Number(a.voxel ?? 0) || 0,
+    voxelPalette: Number(a['voxel-palette'] ?? 24) || 24,
+  };
+
+  if (a['dry-run']) {
+    console.log(JSON.stringify(job, null, 2));
+    return;
+  }
+
+  await ensureComfyReachable();
+  try {
+    await generateSingleJob(job);
   } finally {
     await restorePausedComfyJobs();
   }
-
-  writeContactSheet(outDir, { satz, name, titel, variants });
 }
 
-main().catch((err) => {
-  console.error(`✗ ${err?.message ?? err}`);
-  process.exit(1);
-});
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((err) => {
+    console.error(`✗ ${err?.message ?? err}`);
+    process.exit(1);
+  });
+}

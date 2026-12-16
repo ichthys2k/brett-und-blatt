@@ -1,0 +1,37 @@
+{
+  "titel": "Welten W5: Beispiel-Manifest für lokale 3D-/Voxel-Props (RTX 5070)",
+  "satz": "welten",
+  "defaults": {
+    "varianten": 2,
+    "hoehe": 1.6,
+    "lod0": 2400,
+    "lod1": 700,
+    "kollision": "zylinder",
+    "voxel": 0.05,
+    "voxelPalette": 20
+  },
+  "motive": [
+    {
+      "name": "dorfbrunnen",
+      "titel": "Brezelbacher Dorfbrunnen",
+      "seed": 301,
+      "hoehe": 1.4,
+      "prompt": "bubstil, cozy medieval storybook stone village well with wooden shingled roof and bucket, warm terracotta and oak wood, soft stylized shapes, isolated object on clean light background"
+    },
+    {
+      "name": "schatztruhe",
+      "titel": "Bunte Schatztruhe",
+      "seed": 401,
+      "hoehe": 0.9,
+      "voxel": 0.035,
+      "prompt": "bubstil, chunky stylized wooden treasure chest with brass bands and warm golden lock, storybook game prop, clean silhouettes, isolated object on clean light background"
+    },
+    {
+      "name": "eichenfass",
+      "titel": "Eichenfass mit Eisenreifen",
+      "seed": 501,
+      "hoehe": 1.0,
+      "prompt": "bubstil, sturdy oak wood tavern barrel with dark iron bands, handcrafted fairytale board game prop, clean silhouettes, isolated object on clean light background"
+    }
+  ]
+}
