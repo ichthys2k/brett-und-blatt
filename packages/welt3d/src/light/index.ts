@@ -21,3 +21,5 @@ export {
 export * from '../net/protocol';
 export * from '../net/interpolation';
 export * from '../net/authority';
+export * from '../voxel/generators';
+export * from '../voxel/atlas';

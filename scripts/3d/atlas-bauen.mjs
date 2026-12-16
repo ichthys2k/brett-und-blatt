@@ -1,0 +1,416 @@
+#!/usr/bin/env node
+// Baut den kachelbaren Block-Textur-Atlas (`block-atlas.webp` + `block-atlas.json`) für
+// Voxel-Chunks (#1611, W5 #1617): kombiniert vorhandene MaterialCraft-Texturen aus
+// `packages/tisch3d/src/texturen/`, optionale eigene Dateien (`--quelle <dir>`) und
+// nahtlose Brezelbach-Prozedural-Kacheln mit gewrapptem Padding-Rand (1 Draw Call pro Chunk).
+//
+// Aufruf:
+//   node scripts/3d/atlas-bauen.mjs
+//   node scripts/3d/atlas-bauen.mjs --quelle <dir> --ausgabe ... --json ...
+//   node scripts/3d/atlas-bauen.mjs --pruefen
+
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const TEX_DIR = join(ROOT, 'packages/tisch3d/src/texturen');
+const DEFAULT_WEBP = join(ROOT, 'packages/welt3d/src/voxel/block-atlas.webp');
+const DEFAULT_JSON = join(ROOT, 'packages/welt3d/src/voxel/block-atlas.json');
+
+export const DEFAULT_BLOCK_TILES = [
+  'gras',
+  'erde',
+  'pflaster',
+  'fachwerk',
+  'dachziegel',
+  'holz',
+  'wasser',
+  'stein',
+];
+
+const MATERIAL_DEFAULTS = {
+  pflaster: 'pflaster-farbe.webp',
+  holz: 'eiche-farbe.webp',
+  stein: 'stein-farbe.webp',
+};
+
+function parseArgs(argv) {
+  const out = { _: [] };
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = argv[i];
+    if (a.startsWith('--')) {
+      const eq = a.indexOf('=');
+      if (eq > 0) out[a.slice(2, eq)] = a.slice(eq + 1);
+      else if (a === '--pruefen' || a === '--nur-prozedural') out[a.slice(2)] = true;
+      else out[a.slice(2)] = argv[(i += 1)];
+    } else {
+      out._.push(a);
+    }
+  }
+  return out;
+}
+
+function nextPow2(value) {
+  let p = 1;
+  while (p < value) p *= 2;
+  return p;
+}
+
+const r6 = (n) => Math.round(n * 1_000_000) / 1_000_000;
+
+export function computeAtlasManifest(tileIds = DEFAULT_BLOCK_TILES, opts = {}) {
+  const tilePx = Math.max(16, Math.trunc(opts.tilePx ?? 128));
+  const paddingPx = Math.max(0, Math.min(Math.floor(tilePx / 4), Math.trunc(opts.paddingPx ?? 4)));
+  const cols = Math.max(1, Math.trunc(opts.cols ?? 4));
+  const rows = Math.ceil(tileIds.length / cols);
+  const atlasWidth = nextPow2(cols * tilePx);
+  const atlasHeight = nextPow2(rows * tilePx);
+  const tiles = {};
+
+  for (let i = 0; i < tileIds.length; i += 1) {
+    const id = tileIds[i];
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const x = col * tilePx;
+    const y = row * tilePx;
+    const ix = x + paddingPx;
+    const iy = y + paddingPx;
+    const iw = tilePx - paddingPx * 2;
+    const ih = tilePx - paddingPx * 2;
+    tiles[id] = {
+      id,
+      col,
+      row,
+      pixelRect: [x, y, tilePx, tilePx],
+      innerRect: [ix, iy, iw, ih],
+      u0: r6(ix / atlasWidth),
+      u1: r6((ix + iw) / atlasWidth),
+      v0: r6(1 - (iy + ih) / atlasHeight),
+      v1: r6(1 - iy / atlasHeight),
+      ...(opts.sources?.[id] ? { source: opts.sources[id] } : {}),
+    };
+  }
+
+  return {
+    version: 1,
+    image: opts.image ?? 'block-atlas.webp',
+    atlasWidth,
+    atlasHeight,
+    tilePx,
+    paddingPx,
+    cols,
+    rows,
+    tiles,
+  };
+}
+
+function hash2d(ix, iy, seed) {
+  let h = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function periodicNoise(u, v, period, seed) {
+  const x = u * period;
+  const y = v * period;
+  const x0 = Math.floor(x);
+  const y0 = Math.floor(y);
+  const tx = x - x0;
+  const ty = y - y0;
+  const sx = tx * tx * (3 - 2 * tx);
+  const sy = ty * ty * (3 - 2 * ty);
+  const wrap = (k) => ((k % period) + period) % period;
+  const n00 = hash2d(wrap(x0), wrap(y0), seed);
+  const n10 = hash2d(wrap(x0 + 1), wrap(y0), seed);
+  const n01 = hash2d(wrap(x0), wrap(y0 + 1), seed);
+  const n11 = hash2d(wrap(x0 + 1), wrap(y0 + 1), seed);
+  const nx0 = n00 + (n10 - n00) * sx;
+  const nx1 = n01 + (n11 - n01) * sx;
+  return nx0 + (nx1 - nx0) * sy;
+}
+
+function fbmPeriodic(u, v, seed) {
+  return (
+    periodicNoise(u, v, 6, seed) * 0.55 +
+    periodicNoise(u, v, 12, seed + 19) * 0.3 +
+    periodicNoise(u, v, 24, seed + 47) * 0.15
+  );
+}
+
+const clampByte = (n) => Math.max(0, Math.min(255, Math.round(n)));
+const mixRgb = (a, b, t) => [
+  clampByte(a[0] + (b[0] - a[0]) * t),
+  clampByte(a[1] + (b[1] - a[1]) * t),
+  clampByte(a[2] + (b[2] - a[2]) * t),
+];
+
+/** Erzeugt eine nahtlos kachelbare `size × size`-RGBA-Fläche im Brezelbach-Stil. */
+export function synthesizeBlockTileRgba(tileId, size) {
+  const buf = new Uint8Array(size * size * 4);
+  for (let py = 0; py < size; py += 1) {
+    const v = py / size;
+    for (let px = 0; px < size; px += 1) {
+      const u = px / size;
+      let rgb;
+
+      if (tileId === 'gras') {
+        const n = fbmPeriodic(u, v, 11);
+        const tuft = periodicNoise(u, v, 18, 91);
+        rgb = mixRgb([98, 145, 58], [142, 188, 86], n);
+        if (tuft > 0.78) rgb = mixRgb(rgb, [164, 206, 98], 0.55);
+      } else if (tileId === 'erde') {
+        const n = fbmPeriodic(u, v, 23);
+        const pebble = periodicNoise(u, v, 16, 103);
+        rgb = mixRgb([112, 74, 44], [149, 102, 62], n);
+        if (pebble > 0.8) rgb = mixRgb(rgb, [164, 144, 118], 0.45);
+      } else if (tileId === 'fachwerk') {
+        const plasterN = fbmPeriodic(u, v, 37);
+        const plaster = mixRgb([232, 220, 194], [244, 235, 213], plasterN);
+        const border = u < 0.1 || u > 0.9 || v < 0.1 || v > 0.9;
+        const post = Math.abs(u - 0.5) < 0.055;
+        const diag = Math.abs(u - v) < 0.075 && u > 0.08 && u < 0.92;
+        if (border || post || diag) {
+          const woodN = periodicNoise(u * 2, v, 10, 41);
+          rgb = mixRgb([84, 53, 31], [110, 72, 43], woodN);
+        } else {
+          rgb = plaster;
+        }
+      } else if (tileId === 'dachziegel') {
+        const rows = 5;
+        const cols = 4;
+        const row = Math.floor(v * rows);
+        const ry = (v * rows) % 1;
+        const rx = ((u * cols + (row % 2) * 0.5) % 1 + 1) % 1;
+        const n = periodicNoise(u, v, 14, 59);
+        const base = mixRgb([166, 68, 46], [204, 92, 60], n);
+        const edge = ry > 0.87 || rx < 0.06 || rx > 0.94;
+        rgb = edge ? mixRgb(base, [104, 38, 25], 0.65) : ry < 0.16 ? mixRgb(base, [224, 122, 84], 0.35) : base;
+      } else if (tileId === 'wasser') {
+        const n = fbmPeriodic(u, v, 73);
+        const wave = 0.5 + 0.5 * Math.sin((u * 2 + v * 3 + n * 1.4) * Math.PI * 2);
+        rgb = mixRgb([64, 134, 178], [108, 178, 214], n * 0.65 + wave * 0.35);
+      } else if (tileId === 'pflaster') {
+        const rows = 4;
+        const cols = 4;
+        const row = Math.floor(v * rows);
+        const ry = (v * rows) % 1;
+        const rx = ((u * cols + (row % 2) * 0.45) % 1 + 1) % 1;
+        const mortar = ry < 0.09 || ry > 0.91 || rx < 0.09 || rx > 0.91;
+        const tone = hash2d(Math.floor(u * cols + (row % 2) * 0.45), row, 83);
+        rgb = mortar ? [108, 102, 95] : mixRgb([152, 144, 132], [182, 174, 160], tone);
+      } else if (tileId === 'holz') {
+        const grain = 0.5 + 0.5 * Math.sin((v * 8 + periodicNoise(u, v, 6, 61) * 1.8) * Math.PI * 2);
+        const plank = Math.abs((v * 3) % 1 - 0.5) > 0.47;
+        rgb = plank ? [104, 65, 34] : mixRgb([164, 110, 62], [192, 138, 82], grain);
+      } else {
+        // stein
+        const n = fbmPeriodic(u, v, 97);
+        rgb = mixRgb([124, 120, 114], [164, 159, 150], n);
+      }
+
+      const off = (py * size + px) * 4;
+      buf[off] = rgb[0];
+      buf[off + 1] = rgb[1];
+      buf[off + 2] = rgb[2];
+      buf[off + 3] = 255;
+    }
+  }
+  return buf;
+}
+
+function hasBinary(cmd) {
+  try {
+    execFileSync('which', [cmd], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function decodeImageToRgba(filePath, targetSize) {
+  const py = [
+    'import sys',
+    'from PIL import Image',
+    'img = Image.open(sys.argv[1]).convert("RGBA").resize((int(sys.argv[2]), int(sys.argv[2])), Image.Resampling.LANCZOS)',
+    'sys.stdout.buffer.write(img.tobytes())',
+  ].join('\n');
+  const raw = execFileSync('python3', ['-c', py, filePath, String(targetSize)], { maxBuffer: 8 * 1024 * 1024 });
+  return new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength);
+}
+
+function encodeAtlasWebp(rgba, width, height, outPath, quality) {
+  if (hasBinary('magick')) {
+    const tmp = mkdtempSync(join(tmpdir(), 'bub-atlas-'));
+    const rawPath = join(tmp, 'atlas.rgba');
+    try {
+      writeFileSync(rawPath, rgba);
+      execFileSync('magick', [
+        '-size',
+        `${width}x${height}`,
+        '-depth',
+        '8',
+        `rgba:${rawPath}`,
+        '-quality',
+        String(quality),
+        '-define',
+        'webp:method=6',
+        outPath,
+      ]);
+      return;
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }
+  const py = [
+    'import sys',
+    'from PIL import Image',
+    'w, h, q, out_path = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]',
+    'data = sys.stdin.buffer.read()',
+    'img = Image.frombytes("RGBA", (w, h), data)',
+    'img.save(out_path, format="WEBP", quality=q, method=6)',
+  ].join('\n');
+  execFileSync('python3', ['-c', py, String(width), String(height), String(quality), outPath], {
+    input: Buffer.from(rgba),
+  });
+}
+
+function findSourceTile(tileId, customDir, onlyProcedural) {
+  if (onlyProcedural) return null;
+  if (customDir) {
+    for (const ext of ['.webp', '.png', '.jpg', '.jpeg']) {
+      const candidate = join(customDir, `${tileId}${ext}`);
+      if (existsSync(candidate)) return { path: candidate, label: `quelle:${tileId}${ext}` };
+    }
+  }
+  const preset = MATERIAL_DEFAULTS[tileId];
+  if (preset) {
+    const candidate = join(TEX_DIR, preset);
+    if (existsSync(candidate)) return { path: candidate, label: `textur:${preset}` };
+  }
+  return null;
+}
+
+function blitTileWithWrapPadding(atlas, atlasWidth, cellX, cellY, tilePx, paddingPx, innerRgba, innerSize) {
+  for (let ly = 0; ly < tilePx; ly += 1) {
+    const sy = ((ly - paddingPx) % innerSize + innerSize) % innerSize;
+    const dstY = cellY + ly;
+    for (let lx = 0; lx < tilePx; lx += 1) {
+      const sx = ((lx - paddingPx) % innerSize + innerSize) % innerSize;
+      const srcOff = (sy * innerSize + sx) * 4;
+      const dstOff = (dstY * atlasWidth + (cellX + lx)) * 4;
+      atlas[dstOff] = innerRgba[srcOff];
+      atlas[dstOff + 1] = innerRgba[srcOff + 1];
+      atlas[dstOff + 2] = innerRgba[srcOff + 2];
+      atlas[dstOff + 3] = innerRgba[srcOff + 3];
+    }
+  }
+}
+
+export function verifyAtlasFiles(webpPath = DEFAULT_WEBP, jsonPath = DEFAULT_JSON) {
+  if (!existsSync(webpPath)) throw new Error(`Block-Atlas-WebP fehlt: ${webpPath}`);
+  if (!existsSync(jsonPath)) throw new Error(`Block-Atlas-JSON fehlt: ${jsonPath}`);
+
+  const head = readFileSync(webpPath).subarray(0, 12);
+  if (head.subarray(0, 4).toString('ascii') !== 'RIFF' || head.subarray(8, 12).toString('ascii') !== 'WEBP') {
+    throw new Error(`${webpPath} ist keine gültige WebP-Datei.`);
+  }
+  const sizeKb = statSync(webpPath).size / 1024;
+  if (sizeKb > 150) {
+    throw new Error(`${webpPath} ist zu groß (${sizeKb.toFixed(1)} KB > 150 KB).`);
+  }
+
+  const manifest = JSON.parse(readFileSync(jsonPath, 'utf8'));
+  for (const id of DEFAULT_BLOCK_TILES) {
+    const entry = manifest.tiles?.[id];
+    if (!entry) throw new Error(`Kachel "${id}" fehlt in ${jsonPath}.`);
+    if (!(entry.u0 < entry.u1 && entry.v0 < entry.v1)) {
+      throw new Error(`Ungültige UVs für "${id}" in ${jsonPath}.`);
+    }
+  }
+  return { manifest, sizeKb: Math.round(sizeKb * 10) / 10 };
+}
+
+export function buildBlockAtlas({
+  outputWebp = DEFAULT_WEBP,
+  outputJson = DEFAULT_JSON,
+  customDir = '',
+  tilePx = 128,
+  paddingPx = 4,
+  cols = 4,
+  quality = 84,
+  onlyProcedural = false,
+} = {}) {
+  const sources = {};
+  const probeManifest = computeAtlasManifest(DEFAULT_BLOCK_TILES, { tilePx, paddingPx, cols });
+  const { atlasWidth, atlasHeight } = probeManifest;
+  const innerSize = tilePx - paddingPx * 2;
+  const rgba = new Uint8Array(atlasWidth * atlasHeight * 4);
+  // Transparenter dunkler Grund außerhalb belegter Zellen.
+  for (let i = 0; i < rgba.length; i += 4) {
+    rgba[i] = 28;
+    rgba[i + 1] = 24;
+    rgba[i + 2] = 20;
+    rgba[i + 3] = 255;
+  }
+
+  for (const tileId of DEFAULT_BLOCK_TILES) {
+    const cell = probeManifest.tiles[tileId];
+    const src = findSourceTile(tileId, customDir, onlyProcedural);
+    const tileRgba = src ? decodeImageToRgba(src.path, innerSize) : synthesizeBlockTileRgba(tileId, innerSize);
+    sources[tileId] = src ? src.label : 'prozedural';
+    blitTileWithWrapPadding(rgba, atlasWidth, cell.pixelRect[0], cell.pixelRect[1], tilePx, paddingPx, tileRgba, innerSize);
+  }
+
+  const manifest = computeAtlasManifest(DEFAULT_BLOCK_TILES, {
+    image: basename(outputWebp),
+    tilePx,
+    paddingPx,
+    cols,
+    sources,
+  });
+
+  mkdirSync(dirname(outputWebp), { recursive: true });
+  mkdirSync(dirname(outputJson), { recursive: true });
+  encodeAtlasWebp(rgba, atlasWidth, atlasHeight, outputWebp, quality);
+  writeFileSync(outputJson, `${JSON.stringify(manifest, null, 2)}\n`);
+  const bytes = statSync(outputWebp).size;
+  return { manifest, bytes, outputWebp, outputJson };
+}
+
+function runCli() {
+  const a = parseArgs(process.argv.slice(2));
+  const outputWebp = resolve(a.ausgabe ?? DEFAULT_WEBP);
+  const outputJson = resolve(a.json ?? DEFAULT_JSON);
+
+  if (a.pruefen) {
+    const res = verifyAtlasFiles(outputWebp, outputJson);
+    console.log(
+      `✓ Block-Atlas gültig: ${res.manifest.atlasWidth}×${res.manifest.atlasHeight} px, ${Object.keys(res.manifest.tiles).length} Kacheln, ${res.sizeKb} KB`,
+    );
+    return;
+  }
+
+  const res = buildBlockAtlas({
+    outputWebp,
+    outputJson,
+    customDir: a.quelle ? resolve(a.quelle) : '',
+    tilePx: a.kachel ? Number(a.kachel) : 128,
+    paddingPx: a.rand ? Number(a.rand) : 4,
+    cols: a.spalten ? Number(a.spalten) : 4,
+    quality: a.qualitaet ? Number(a.qualitaet) : 84,
+    onlyProcedural: Boolean(a['nur-prozedural']),
+  });
+  const kb = (res.bytes / 1024).toFixed(1);
+  console.log(
+    `✓ Block-Atlas erzeugt: ${res.manifest.atlasWidth}×${res.manifest.atlasHeight} px (${res.manifest.tilePx}px Kachel, ${res.manifest.paddingPx}px Rand) → ${kb} KB`,
+  );
+  console.log(`  WebP: ${res.outputWebp}`);
+  console.log(`  JSON: ${res.outputJson}`);
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  runCli();
+}
