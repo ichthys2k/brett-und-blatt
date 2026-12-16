@@ -44,6 +44,7 @@ const ConsoleRedeem = lazy(() => import('./brezelbach/ConsoleRedeem').then((m) =
 const ConsoleConnect = lazy(() => import('./brezelbach/ConsoleConnect').then((m) => ({ default: m.ConsoleConnect })));
 const ConsoleFigures = lazy(() => import('./figuren/ConsoleFigures').then((m) => ({ default: m.ConsoleFigures })));
 const ConsoleBackdrops = lazy(() => import('./kulissen/ConsoleBackdrops').then((m) => ({ default: m.ConsoleBackdrops })));
+const ConsolePlayground = lazy(() => import('./spielwiese/ConsolePlayground').then((m) => ({ default: m.ConsolePlayground })));
 const ConsolePairingJoin = lazy(() => import('./pass/ConsolePairing').then((m) => ({ default: m.ConsolePairingJoin })));
 
 /** Nachgeladener Bildschirm; bis er da ist, bleibt die Fläche leer (meist nur einen Augenblick). */
@@ -70,6 +71,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleBackdrops />);
     case 'figures':
       return later(<ConsoleFigures />);
+    case 'playground':
+      return later(<ConsolePlayground />);
     case 'sound':
       return <ConsoleOptions section={route.section} />;
     case 'online':

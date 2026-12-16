@@ -1,0 +1,102 @@
+import { assertFiniteValue, WORLD_CAMERA_MODES } from '@brett-und-blatt/welt3d/light';
+import { describe, expect, it } from 'vitest';
+import {
+  PLAYGROUND_BUDGET,
+  PLAYGROUND_CAMERA_MODES,
+  PLAYGROUND_NPC,
+  PLAYGROUND_PLATFORMS,
+  PLAYGROUND_RAMP,
+  PLAYGROUND_SENSORS,
+  PLAYGROUND_STARS,
+  PLAYGROUND_STATIC_BLOCKS,
+  PLAYGROUND_VOXEL_PROPS,
+  PLAYGROUND_WORLD_ID,
+  buildPlaygroundContext,
+  buildPlaygroundStaticColliders,
+  buildRampTrimesh,
+  playgroundBudgetWarnings,
+  projectMoveToWorld,
+} from '../src/console/spielwiese/playgroundCourse';
+
+describe('Spielwiese Parcours & Kontext (#1615, W3)', () => {
+  it('enthält vollständige Blöcke, Rampe, bewegte Plattform, Sensoren und Voxel-Requisiten', () => {
+    expect(PLAYGROUND_CAMERA_MODES).toEqual([...WORLD_CAMERA_MODES]);
+    expect(PLAYGROUND_STATIC_BLOCKS.length).toBeGreaterThanOrEqual(8);
+    expect(PLAYGROUND_PLATFORMS.length).toBeGreaterThanOrEqual(1);
+    expect(PLAYGROUND_STARS).toHaveLength(5);
+    expect(PLAYGROUND_VOXEL_PROPS.length).toBeGreaterThanOrEqual(4);
+
+    const kinds = new Set(PLAYGROUND_SENSORS.map((s) => s.kind));
+    expect(kinds).toEqual(new Set(['collectible', 'spring', 'checkpoint', 'goal', 'hazard']));
+
+    const colliders = buildPlaygroundStaticColliders();
+    expect(colliders.some((c) => c.kind === 'trimesh' && c.id === PLAYGROUND_RAMP.id)).toBe(true);
+    const ramp = buildRampTrimesh();
+    expect(ramp.vertices.length).toBe(24);
+    expect(ramp.indices.length).toBe(36);
+    const slopeAngleDeg = (Math.atan2(PLAYGROUND_RAMP.y0 - PLAYGROUND_RAMP.y1, PLAYGROUND_RAMP.x1 - PLAYGROUND_RAMP.x0) * 180) / Math.PI;
+    expect(slopeAngleDeg).toBeGreaterThan(10);
+    expect(slopeAngleDeg).toBeLessThan(35);
+  });
+
+  it('projiziert Bewegungen korrekt für alle fünf Kameramodi', () => {
+    // Verfolger/Ich bei yaw = 0: vorwärts ist -Z, rechts ist +X.
+    expect(projectMoveToWorld([0, 1], 'third', 0)).toEqual({ x: 0, z: -1 });
+    expect(projectMoveToWorld([1, 0], 'first', 0)).toEqual({ x: 1, z: 0 });
+
+    // Bei 90° Linksdrehung (yaw = +PI/2): vorwärts zeigt nach -X.
+    const turned = projectMoveToWorld([0, 1], 'third', Math.PI / 2);
+    expect(turned.x).toBeCloseTo(-1, 6);
+    expect(turned.z).toBeCloseTo(0, 6);
+
+    // 2,5D und Vogel/VR-Diorama nutzen feste Achsen.
+    expect(projectMoveToWorld([1, 1], 'side25d', 1.2)).toEqual({ x: 1, z: -0.5 });
+    expect(projectMoveToWorld([-1, 1], 'topdown', 1.2)).toEqual({ x: -1, z: -1 });
+    expect(projectMoveToWorld([0.5, -1], 'vrDiorama', 2.0)).toEqual({ x: 0.5, z: 1 });
+  });
+
+  it('baut einen reinen JSON-WorldContext mit nach Entfernung sortierten Objekten', () => {
+    const collected = new Set(['star-1']);
+    const ctx = buildPlaygroundContext({
+      camera: 'third',
+      tick: 42,
+      playerPos: [2.5, 0, 2.3],
+      playerVel: [0.5, 0, -0.2],
+      grounded: true,
+      clip: 'gehen',
+      score: collected.size,
+      collectedIds: collected,
+      metrics: { fps: 60, drawCalls: 24, triangles: 8400, lights: 3 },
+    });
+
+    assertFiniteValue(ctx);
+    expect(JSON.parse(JSON.stringify(ctx))).toEqual(ctx);
+    expect(ctx.worldId).toBe(PLAYGROUND_WORLD_ID);
+    expect(ctx.tick).toBe(42);
+    expect(ctx.player).toEqual({
+      pos: [2.5, 0, 2.3],
+      vel: [0.5, 0, -0.2],
+      grounded: true,
+      clip: 'gehen',
+      score: 1,
+    });
+    // Bereits eingesammelter Stern fehlt.
+    expect(ctx.nearbyObjects.some((o) => o.id === 'star-1')).toBe(false);
+    // Wirt Bruno steht direkt bei [2.6, 0, 2.4] und ist somit am nächsten.
+    expect(ctx.nearbyObjects[0]?.id).toBe(PLAYGROUND_NPC.id);
+    for (let i = 1; i < ctx.nearbyObjects.length; i += 1) {
+      expect(ctx.nearbyObjects[i]!.dist).toBeGreaterThanOrEqual(ctx.nearbyObjects[i - 1]!.dist);
+    }
+  });
+
+  it('prüft Leistungs-Richtwerte gegen PLAYGROUND_BUDGET', () => {
+    expect(playgroundBudgetWarnings({ fps: 60, drawCalls: 28, triangles: 12_000, lights: 3 })).toEqual([]);
+    const bad = playgroundBudgetWarnings({
+      fps: 30,
+      drawCalls: PLAYGROUND_BUDGET.calls + 5,
+      triangles: PLAYGROUND_BUDGET.triangles + 100,
+      lights: PLAYGROUND_BUDGET.lights + 1,
+    });
+    expect(bad).toHaveLength(3);
+  });
+});

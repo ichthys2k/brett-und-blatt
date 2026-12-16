@@ -1,12 +1,12 @@
 /**
- * Avatar mit Körper (VR-Taverne T4, #911): eine Kenney-Figur (CC0, `figures.ts`) mit eigenem Skelett
- * und eigenen Bewegungen je Person. Gespeist aus Kopf (Lage und Blick), Händen (falls Brille mit
- * Controllern oder Handtracking) und „sitzt“: Gangart aus der Geschwindigkeit (stehen, gehen,
- * laufen, sitzen), Rumpf folgt dem Blick mit Verzögerung, Kopf neigt und dreht sich, Arme reichen
- * bis zu den Händen (`ArmLimbs.tsx`). Rechnung in `avatar-rig.ts` und `arm-rig.ts`.
+ * Avatar mit Körper (VR-Taverne T4, #911; W3 #1615): Kenney-Figur (CC0, `figures.ts`) oder
+ * optionale eigene Pass-`figur3d` mit automatischem Rückfall auf die Kenney-Figur. Gespeist aus Kopf
+ * (Lage und Blick), Händen (falls Brille mit Controllern oder Handtracking) und „sitzt“.
  */
+import type { FigureSpec } from '@brett-und-blatt/engine';
+import { buildFigure3d, type Figure3d } from '@brett-und-blatt/figur3d';
 import { useFrame, useLoader } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { Component, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { AnimationMixer, LoopOnce, Quaternion, Vector3, type AnimationAction, type Bone, type Group, type Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -15,7 +15,14 @@ import { sleeveColor, type V3 } from '../arm-rig';
 import { boneBase } from '../avatar-pose';
 import { useArms } from './ArmLimbs';
 import { AVATAR_SCALE, followYaw, gaitFor, headTurn, pitchOf, yawOf, type Gait } from '../avatar-rig';
-import { figureModel, type FigureId } from '../figures';
+import {
+  PASS_FIGURE_ID,
+  figureModel,
+  isPassFigure,
+  readLocalPassFigureSpec,
+  type AvatarChoice,
+  type FigureId,
+} from '../figures';
 import { talkNod } from '../voice-room';
 import { modelUrl } from './Model';
 
@@ -34,8 +41,16 @@ export interface AvatarInput {
 }
 
 const CLIPS: Record<Gait, string> = { idle: 'idle', walk: 'walk', sprint: 'sprint', sit: 'sit' };
+const PASS_CLIPS: Record<Gait, string> = { idle: 'stehen', walk: 'gehen', sprint: 'laufen', sit: 'sitzen' };
+const PASS_EMOTES: Readonly<Record<string, string>> = {
+  'interact-right': 'winken',
+  'interact-left': 'winken',
+  'pick-up': 'jubeln',
+  'emote-yes': 'nicken',
+  'emote-no': 'denkt',
+};
 
-export function Avatar({ figure, input }: { figure: FigureId; input: () => AvatarInput | null }) {
+function KenneyAvatar({ figure, input }: { figure: FigureId; input: () => AvatarInput | null }) {
   const gltf = useLoader(GLTFLoader, modelUrl(figureModel(figure)), (loader) => {
     loader.setMeshoptDecoder(MeshoptDecoder);
   });
@@ -142,8 +157,153 @@ export function Avatar({ figure, input }: { figure: FigureId; input: () => Avata
   );
 }
 
+function PassFigur3dAvatar({ spec, input }: { spec: FigureSpec; input: () => AvatarInput | null }) {
+  const fig = useMemo<Figure3d>(() => {
+    const built = buildFigure3d(spec, { who: 'person', quality: 'einfach', outline: true });
+    const size = new Vector3();
+    const center = new Vector3();
+    built.bounds.getSize(size);
+    built.bounds.getCenter(center);
+    const scale = (AVATAR_SCALE * 0.78) / Math.max(1e-5, size.y);
+    built.root.scale.setScalar(scale);
+    built.root.position.set(-center.x * scale, -built.bounds.min.y * scale, -center.z * scale);
+    built.root.traverse((o: Object3D) => {
+      o.raycast = () => undefined;
+    });
+    return built;
+  }, [spec]);
+
+  useEffect(() => () => fig.dispose(), [fig]);
+
+  const holder = useRef<Group>(null);
+  const state = useRef({
+    bodyYaw: Number.NaN,
+    gait: 'idle' as Gait,
+    last: new Vector3(),
+    speed: 0,
+    elapsedMs: 0,
+    emoteAt: 0,
+    emoteClip: null as string | null,
+    emoteMs: 0,
+  });
+  const tmp = useMemo(() => ({ shoulder: new Vector3() }), []);
+  const arms = useArms(sleeveColor(PASS_FIGURE_ID));
+
+  useFrame((_, dt) => {
+    const g = holder.current;
+    const d = input();
+    if (!g) return;
+    g.visible = Boolean(d);
+    for (const arm of arms) arm.group.visible = false;
+    if (!d) return;
+
+    const s = state.current;
+    const t = Math.min(dt, 0.1);
+    const dtMs = t * 1000;
+    s.elapsedMs += dtMs;
+
+    const moved = Math.hypot(d.head.x - s.last.x, d.head.z - s.last.z);
+    s.speed += ((t > 0 ? moved / t : 0) - s.speed) * Math.min(1, t * 6);
+    s.last.copy(d.head);
+    s.gait = gaitFor(s.speed, d.seated, s.gait);
+
+    if (d.emote && d.emote.at !== s.emoteAt) {
+      s.emoteAt = d.emote.at;
+      const mapped = PASS_EMOTES[d.emote.clip];
+      if (mapped && s.gait !== 'sit' && Date.now() - d.emote.at < 3000) {
+        s.emoteClip = mapped;
+        s.emoteMs = 0;
+      }
+    }
+
+    if (s.gait === 'walk' || s.gait === 'sprint' || s.gait === 'sit') s.emoteClip = null;
+
+    if (s.emoteClip) {
+      s.emoteMs += dtMs;
+      const done = fig.pose(s.emoteClip, s.emoteMs);
+      if (done) s.emoteClip = null;
+    } else {
+      fig.pose(PASS_CLIPS[s.gait], s.elapsedMs);
+    }
+
+    const headYaw = yawOf(d.headQuat);
+    if (Number.isNaN(s.bodyYaw)) s.bodyYaw = headYaw;
+    s.bodyYaw = followYaw(s.bodyYaw, headYaw, s.gait === 'walk' || s.gait === 'sprint', t * 4);
+    g.position.set(d.head.x, 0, d.head.z);
+    g.rotation.set(0, s.bodyYaw + Math.PI, 0);
+
+    const turn = headTurn(headYaw, s.bodyYaw, pitchOf(d.headQuat));
+    const headBone = fig.person?.bones.get('head');
+    if (headBone) {
+      headBone.rotation.y += turn.yaw;
+      headBone.rotation.x += -turn.pitch + talkNod(d.talk ?? 0, performance.now() / 1000);
+    }
+
+    g.updateMatrixWorld(true);
+    const armL = fig.person?.bones.get('armL');
+    const armR = fig.person?.bones.get('armR');
+    for (const [bone, hand, side, arm] of [
+      [armL, d.left, -1, arms[0]],
+      [armR, d.right, 1, arms[1]],
+    ] as const) {
+      if (!bone) continue;
+      bone.scale.setScalar(hand ? 0.001 : 1);
+      if (!hand || !g.parent) continue;
+      bone.getWorldPosition(tmp.shoulder);
+      g.parent.worldToLocal(tmp.shoulder);
+      const shoulder: V3 = [tmp.shoulder.x, tmp.shoulder.y, tmp.shoulder.z];
+      arm.update(shoulder, [hand.x, hand.y, hand.z], s.bodyYaw, side);
+    }
+  });
+
+  return (
+    <>
+      <group ref={holder}>
+        <primitive object={fig.root} />
+      </group>
+      <primitive object={arms[0].group} />
+      <primitive object={arms[1].group} />
+    </>
+  );
+}
+
+class AvatarFallbackBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+export function Avatar({
+  figure,
+  input,
+  fallbackFigure = 'female-a',
+  spec,
+  seed = 'gast',
+}: {
+  figure: AvatarChoice;
+  input: () => AvatarInput | null;
+  fallbackFigure?: FigureId;
+  spec?: FigureSpec | null;
+  seed?: string;
+}) {
+  const passSpec = useMemo(() => (isPassFigure(figure) ? spec ?? readLocalPassFigureSpec(seed) : null), [figure, spec, seed]);
+
+  if (isPassFigure(figure) && passSpec) {
+    return (
+      <AvatarFallbackBoundary fallback={<KenneyAvatar figure={fallbackFigure} input={input} />}>
+        <PassFigur3dAvatar spec={passSpec} input={input} />
+      </AvatarFallbackBoundary>
+    );
+  }
+  return <KenneyAvatar figure={isPassFigure(figure) ? fallbackFigure : figure} input={input} />;
+}
+
 /** Sitzende Figur an einem festen Platz (Bots am Spieltisch: der Roboter). */
 export function SeatedFigure({ figure, at, yaw }: { figure: FigureId; at: [number, number, number]; yaw: number }) {
   const input = useMemo<AvatarInput>(() => ({ head: new Vector3(at[0], 1.2, at[2]), headQuat: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), yaw), left: null, right: null, seated: true }), [at, yaw]);
-  return <Avatar figure={figure} input={() => input} />;
+  return <KenneyAvatar figure={figure} input={() => input} />;
 }

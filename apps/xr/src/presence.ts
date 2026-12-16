@@ -62,5 +62,5 @@ export function decodePacket(text: string): Packet | null {
   const held: Held | null =
     Array.isArray(g) && g.length === 4 && g.slice(0, 3).every((n) => typeof n === 'number' && Number.isFinite(n)) && (g[3] === 0 || g[3] === 1) ? [g[0], g[1], g[2], g[3]] : null;
   const p = Array.isArray(data.p) ? data.p : [];
-  return { head: data.h, left: isPose(data.l) ? data.l : null, right: isPose(data.r) ? data.r : null, held, pointLeft: p[0] === 1, pointRight: p[1] === 1, fingerLeft: Array.isArray(data.f) ? decodeFingers(data.f[0]) : null, fingerRight: Array.isArray(data.f) ? decodeFingers(data.f[1]) : null, figure: typeof data.k === 'string' && /^[a-z-]{1,16}$/.test(data.k) ? data.k : null, seated: data.s === 1 };
+  return { head: data.h, left: isPose(data.l) ? data.l : null, right: isPose(data.r) ? data.r : null, held, pointLeft: p[0] === 1, pointRight: p[1] === 1, fingerLeft: Array.isArray(data.f) ? decodeFingers(data.f[0]) : null, fingerRight: Array.isArray(data.f) ? decodeFingers(data.f[1]) : null, figure: typeof data.k === 'string' && /^[a-z0-9-]{1,16}$/.test(data.k) ? data.k : null, seated: data.s === 1 };
 }

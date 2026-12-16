@@ -87,9 +87,9 @@ describe('Prüfumfang der CI', () => {
     expect(u.browser).toBe(false);
   });
 
-  it('Weltpaket welt3d: nur welt3d-Tests, kein Spiele-Rauchtest und kein SNES', () => {
+  it('Weltpaket welt3d: welt3d- und web-Tests, kein Spiele-Rauchtest und kein SNES', () => {
     const u = umfang('packages/welt3d/src/light/loop.ts');
-    expect(u.tests).toEqual(['packages/welt3d/test']);
+    expect(u.tests).toEqual(['apps/web/test', 'packages/welt3d/test']);
     expect(u.browser).toBe(false);
     expect(u.snes).toBe(false);
   });

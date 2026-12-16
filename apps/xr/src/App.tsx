@@ -17,7 +17,7 @@ import { listedMoveIndexes } from './scene/input-spec';
 import { Scene } from './scene/Scene';
 import { TouchSticks } from './TouchSticks';
 import { GestureWheel } from './GestureWheel';
-import { FIGURES, figureFor, figurePreview, isFigure } from './figures';
+import { FIGURES, PASS_FIGURE_ID, figureFor, figurePreview, isAvatarChoice } from './figures';
 import { presence } from './presence';
 import { knockStore } from './knock';
 import { goHome, isTableTalk, onUiStateChange, setTableTalk } from './ui-state';
@@ -53,8 +53,8 @@ export function App() {
   const [profile, setProfile] = useState(loadProfile);
   const [tableTalk, setTableTalkView] = useState(isTableTalk);
   useEffect(() => onUiStateChange(() => setTableTalkView(isTableTalk())), []);
-  // Figur des Avatars (T4): gewählt oder fest aus der Gerätekennung; geht über den Datenkanal an die anderen.
-  const myFigure = isFigure(profile.figure) ? profile.figure : figureFor(profile.token);
+  // Figur des Avatars (T4): gewählt (inkl. optionaler Pass-3D-Figur) oder fest aus der Gerätekennung.
+  const myFigure = isAvatarChoice(profile.figure) ? profile.figure : figureFor(profile.token);
   presence.figure = myFigure;
   const [code, setCode] = useState<string | null>(codeFromHash);
   const [joining, setJoining] = useState('');
@@ -269,6 +269,20 @@ export function App() {
         </fieldset>
         <fieldset className="xr-figures">
           <legend>Deine Figur in der Taverne</legend>
+          <button
+            type="button"
+            className="xr-figure-pass"
+            aria-pressed={myFigure === PASS_FIGURE_ID}
+            aria-label="Pass-Figur (3D)"
+            title="Eigene Klötzchen-Figur (Pass)"
+            onClick={() => {
+              const p = { ...profile, figure: PASS_FIGURE_ID };
+              setProfile(p);
+              saveProfile(p);
+            }}
+          >
+            Pass 3D
+          </button>
           {FIGURES.map((f) => (
             <button key={f.id} type="button" aria-pressed={myFigure === f.id} aria-label={f.label} title={f.label} onClick={() => { const p = { ...profile, figure: f.id }; setProfile(p); saveProfile(p); }}>
               <img src={figurePreview(f.id)} alt="" width={56} height={56} />
