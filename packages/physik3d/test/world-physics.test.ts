@@ -242,4 +242,31 @@ describe('physik3d W2: Rapier WorldPhysicsSimulation', () => {
     expect(sim.getState().pos[0]).toBeCloseTo(2, 1);
     sim.dispose();
   });
+
+  it('schaltet benannte Brücken-/Tor-Collider über setColliderEnabled um', async () => {
+    const sim = await WorldPhysicsSimulation.create({
+      spawn: [0, 0.05, 0],
+      colliders: [
+        { kind: 'cuboid', id: 'boden', position: [0, -0.5, 0], half: [20, 0.5, 20] },
+        { kind: 'cuboid', id: 'tor-barriere', position: [2, 1, 0], half: [0.4, 1, 2] },
+      ],
+    });
+
+    for (let i = 0; i < 10; i += 1) sim.step(neutral, 1 / 60);
+    for (let i = 0; i < 45; i += 1) {
+      sim.step({ moveX: 1, moveZ: 0, jumpHeld: false, jumpPressed: false }, 1 / 60);
+    }
+    const blockedX = sim.getState().pos[0];
+    expect(blockedX).toBeLessThan(1.7);
+
+    // Nach Deaktivieren des Tores kann die Figur hindurchlaufen; erneutes Aktivieren wird sauber akzeptiert.
+    sim.setColliderEnabled('tor-barriere', false);
+    sim.setColliderEnabled('unbekannt', false);
+    for (let i = 0; i < 45; i += 1) {
+      sim.step({ moveX: 1, moveZ: 0, jumpHeld: false, jumpPressed: false }, 1 / 60);
+    }
+    expect(sim.getState().pos[0]).toBeGreaterThan(2.5);
+    sim.setColliderEnabled('tor-barriere', true);
+    sim.dispose();
+  });
 });

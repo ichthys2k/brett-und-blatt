@@ -84,6 +84,7 @@ export class WorldPhysicsSimulation {
   private readonly platforms = new Map<string, PlatformRuntime>();
   private readonly platformByHandle = new Map<number, string>();
   private readonly sensorByHandle = new Map<number, WorldSensorSpec>();
+  private readonly staticColliderById = new Map<string, RAPIER.Collider>();
   private activeSensors = new Set<string>();
   private state: CharacterMotionState;
   private elapsedSec = 0;
@@ -103,7 +104,10 @@ export class WorldPhysicsSimulation {
       const fixedBody = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
       for (const spec of options.colliders) {
         const desc = buildStaticColliderDesc(spec);
-        if (desc) this.world.createCollider(desc, fixedBody);
+        if (desc) {
+          const col = this.world.createCollider(desc, fixedBody);
+          if (spec.id) this.staticColliderById.set(spec.id, col);
+        }
       }
     }
 
@@ -311,6 +315,14 @@ export class WorldPhysicsSimulation {
     return out;
   }
 
+  setColliderEnabled(id: string, enabled: boolean): void {
+    if (this.disposed) return;
+    const col = this.staticColliderById.get(id);
+    if (!col || col.isEnabled() === enabled) return;
+    col.setEnabled(enabled);
+    this.world.step();
+  }
+
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
@@ -319,6 +331,7 @@ export class WorldPhysicsSimulation {
     this.platforms.clear();
     this.platformByHandle.clear();
     this.sensorByHandle.clear();
+    this.staticColliderById.clear();
     this.activeSensors.clear();
   }
 }
@@ -329,6 +342,8 @@ export interface WorldPhysicsProps {
   stateRef?: RefObject<CharacterMotionState | null>;
   platformRefs?: RefObject<ReadonlyMap<string, Object3D> | null>;
   onSensorEvent?: (event: WorldSensorEvent) => void;
+  /** Optionale IDs statischer Collider, die aktuell deaktiviert bleiben (z. B. geschlossene Brücken/Abkürzungen). */
+  disabledColliderIds?: readonly string[];
   timeStep?: number;
   paused?: boolean;
 }
@@ -348,6 +363,7 @@ export function WorldPhysics({
   stateRef,
   platformRefs,
   onSensorEvent,
+  disabledColliderIds,
   timeStep = 1 / 60,
   paused = false,
 }: WorldPhysicsProps) {
@@ -355,6 +371,9 @@ export function WorldPhysics({
   const accRef = useRef(0);
   const onSensorRef = useRef(onSensorEvent);
   onSensorRef.current = onSensorEvent;
+  const disabledRef = useRef(disabledColliderIds);
+  disabledRef.current = disabledColliderIds;
+  const prevDisabledRef = useRef<Set<string>>(new Set());
 
   const optionsKey = JSON.stringify({
     spawn: options.spawn,
@@ -372,6 +391,11 @@ export function WorldPhysics({
         sim.dispose();
         return;
       }
+      const nextDisabled = new Set(disabledRef.current ?? []);
+      for (const id of nextDisabled) {
+        sim.setColliderEnabled(id, false);
+      }
+      prevDisabledRef.current = nextDisabled;
       simRef.current = sim;
       if (stateRef) stateRef.current = sim.getState();
     });
@@ -383,6 +407,20 @@ export function WorldPhysics({
     // `optionsKey` fasst die statischen Level-Daten kompakt zusammen.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [optionsKey]);
+
+  useEffect(() => {
+    const sim = simRef.current;
+    const nextDisabled = new Set(disabledColliderIds ?? []);
+    if (sim) {
+      for (const id of prevDisabledRef.current) {
+        if (!nextDisabled.has(id)) sim.setColliderEnabled(id, true);
+      }
+      for (const id of nextDisabled) {
+        sim.setColliderEnabled(id, false);
+      }
+    }
+    prevDisabledRef.current = nextDisabled;
+  }, [disabledColliderIds]);
 
   useFrame((_, dt) => {
     const sim = simRef.current;

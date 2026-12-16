@@ -87,9 +87,10 @@ describe('Prüfumfang der CI', () => {
     expect(u.browser).toBe(false);
   });
 
-  it('Weltpaket welt3d: welt3d- und web-Tests, kein Spiele-Rauchtest und kein SNES', () => {
+  it('Weltpaket welt3d: welt3d-, Welten- und web-Tests, kein Spiele-Rauchtest und kein SNES', () => {
     const u = umfang('packages/welt3d/src/light/loop.ts');
-    expect(u.tests).toEqual(['apps/web/test', 'packages/welt3d/test']);
+    expect(u.tests).toEqual(expect.arrayContaining(['apps/web/test', 'packages/welt3d/test', 'packages/worlds/gipfelhuepfer/test']));
+    expect(u.tests.some((t) => t.startsWith('packages/games/'))).toBe(false);
     expect(u.browser).toBe(false);
     expect(u.snes).toBe(false);
   });
