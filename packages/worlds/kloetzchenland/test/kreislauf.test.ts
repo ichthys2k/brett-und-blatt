@@ -1,4 +1,4 @@
-import { BLOCK_AIR, BLOCK_LEAF, BLOCK_STONE, BLOCK_WATER, BLOCK_WOOD } from '@brett-und-blatt/welt3d/light';
+import { BLOCK_AIR, BLOCK_LEAF, BLOCK_SAND, BLOCK_SNOW, BLOCK_STONE, BLOCK_WATER, BLOCK_WOOD } from '@brett-und-blatt/welt3d/light';
 import { describe, expect, it } from 'vitest';
 import {
   RECIPES,
@@ -98,6 +98,12 @@ describe('Funde, Basteln, Ziel', () => {
     expect(dropsOf(BLOCK_WATER, [0, 0, 0])).toEqual([]);
   });
 
+  it('Sand und Schnee liefern sich selbst', () => {
+    expect(dropsOf(BLOCK_SAND, [0, 0, 0])).toEqual([{ item: 'sand', count: 1 }]);
+    expect(dropsOf(BLOCK_SNOW, [0, 0, 0])).toEqual([{ item: 'schnee', count: 1 }]);
+    expect(swingsNeeded(BLOCK_SAND)).toBe(2);
+  });
+
   it('Basteln verbraucht Zutaten und scheitert ohne sie', () => {
     const s0 = createKreislaufState();
     expect(craft(s0, 'fachwerk')).toBeNull();
@@ -109,7 +115,7 @@ describe('Funde, Basteln, Ziel', () => {
     expect(s2.beutel).toMatchObject({ holz: 0, pflaster: 0, fachwerk: 2 });
     expect(s2.gebastelt.fachwerk).toBe(2);
     expect(craft(s2, 'unbekannt')).toBeNull();
-    expect(RECIPES.length).toBe(3);
+    expect(RECIPES.length).toBe(5);
   });
 
   it('Setzen braucht einen Fund im Beutel', () => {

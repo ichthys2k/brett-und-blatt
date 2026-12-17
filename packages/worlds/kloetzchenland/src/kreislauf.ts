@@ -1,11 +1,15 @@
 import {
   BLOCK_AIR,
+  BLOCK_BRICK,
   BLOCK_COBBLE,
   BLOCK_DIRT,
   BLOCK_GRASS,
   BLOCK_HALF_TIMBER,
   BLOCK_LEAF,
+  BLOCK_PLANKS,
   BLOCK_ROOF,
+  BLOCK_SAND,
+  BLOCK_SNOW,
   BLOCK_STONE,
   BLOCK_WATER,
   BLOCK_WOOD,
@@ -37,7 +41,11 @@ export type ItemKey =
   | 'fachwerk'
   | 'dachziegel'
   | 'laub'
-  | 'zweig';
+  | 'zweig'
+  | 'sand'
+  | 'schnee'
+  | 'planken'
+  | 'backstein';
 
 export const ITEM_NAMES: Readonly<Record<ItemKey, string>> = {
   gras: 'Gras',
@@ -49,6 +57,10 @@ export const ITEM_NAMES: Readonly<Record<ItemKey, string>> = {
   dachziegel: 'Dach',
   laub: 'Laub',
   zweig: 'Zweig',
+  sand: 'Sand',
+  schnee: 'Schnee',
+  planken: 'Planken',
+  backstein: 'Backstein',
 };
 
 export const ITEM_KEYS = Object.keys(ITEM_NAMES) as ItemKey[];
@@ -63,6 +75,10 @@ const HARDNESS: Readonly<Record<number, number>> = {
   [BLOCK_HALF_TIMBER]: 1.0,
   [BLOCK_ROOF]: 1.0,
   [BLOCK_LEAF]: 0.3,
+  [BLOCK_SAND]: 0.35,
+  [BLOCK_SNOW]: 0.3,
+  [BLOCK_PLANKS]: 1.0,
+  [BLOCK_BRICK]: 1.6,
   [BLOCK_WATER]: Number.POSITIVE_INFINITY,
   [BLOCK_AIR]: Number.POSITIVE_INFINITY,
 };
@@ -91,6 +107,10 @@ const BLOCK_ITEM: Readonly<Record<number, ItemKey>> = {
   [BLOCK_HALF_TIMBER]: 'fachwerk',
   [BLOCK_ROOF]: 'dachziegel',
   [BLOCK_LEAF]: 'laub',
+  [BLOCK_SAND]: 'sand',
+  [BLOCK_SNOW]: 'schnee',
+  [BLOCK_PLANKS]: 'planken',
+  [BLOCK_BRICK]: 'backstein',
 };
 
 /** Fundstück → Block-ID zum Setzen. */
@@ -103,6 +123,10 @@ export const ITEM_BLOCK: Readonly<Partial<Record<ItemKey, number>>> = {
   fachwerk: BLOCK_HALF_TIMBER,
   dachziegel: BLOCK_ROOF,
   laub: BLOCK_LEAF,
+  sand: BLOCK_SAND,
+  schnee: BLOCK_SNOW,
+  planken: BLOCK_PLANKS,
+  backstein: BLOCK_BRICK,
 };
 
 export function itemOfBlock(blockId: number): ItemKey | null {
@@ -152,6 +176,8 @@ export interface Recipe {
 export const RECIPES: readonly Recipe[] = [
   { id: 'fachwerk', name: 'Fachwerk', needs: { holz: 1, pflaster: 1 }, makes: { item: 'fachwerk', count: 2 } },
   { id: 'dach', name: 'Dach', needs: { erde: 2, zweig: 1 }, makes: { item: 'dachziegel', count: 2 } },
+  { id: 'planken', name: 'Planken', needs: { holz: 1 }, makes: { item: 'planken', count: 2 } },
+  { id: 'backstein', name: 'Backstein', needs: { erde: 2, pflaster: 1 }, makes: { item: 'backstein', count: 2 } },
   { id: 'rasen', name: 'Rasen', needs: { erde: 1, zweig: 1 }, makes: { item: 'gras', count: 2 } },
 ];
 

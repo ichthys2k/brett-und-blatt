@@ -30,6 +30,10 @@ export const DEFAULT_BLOCK_TILES = [
   'holz',
   'wasser',
   'stein',
+  'sand',
+  'schnee',
+  'planken',
+  'backstein',
 ];
 
 const MATERIAL_DEFAULTS = {
@@ -206,6 +210,38 @@ export function synthesizeBlockTileRgba(tileId, size) {
         const grain = 0.5 + 0.5 * Math.sin((v * 8 + periodicNoise(u, v, 6, 61) * 1.8) * Math.PI * 2);
         const plank = Math.abs((v * 3) % 1 - 0.5) > 0.47;
         rgb = plank ? [104, 65, 34] : mixRgb([164, 110, 62], [192, 138, 82], grain);
+      } else if (tileId === 'sand') {
+        const n = fbmPeriodic(u, v, 113);
+        const grain = periodicNoise(u, v, 40, 127);
+        rgb = mixRgb([214, 190, 128], [236, 216, 160], n);
+        if (grain > 0.82) rgb = mixRgb(rgb, [176, 148, 96], 0.4);
+      } else if (tileId === 'schnee') {
+        const n = fbmPeriodic(u, v, 131);
+        const spark = periodicNoise(u, v, 36, 137);
+        rgb = mixRgb([226, 236, 246], [250, 252, 255], n);
+        if (spark > 0.86) rgb = mixRgb(rgb, [255, 255, 255], 0.8);
+        else if (spark < 0.12) rgb = mixRgb(rgb, [184, 204, 226], 0.5);
+      } else if (tileId === 'planken') {
+        const boards = 4;
+        const by = (v * boards) % 1;
+        const board = Math.floor(v * boards);
+        const gap = by < 0.07 || by > 0.93;
+        const grain = 0.5 + 0.5 * Math.sin((u * 5 + periodicNoise(u, v, 8, 149 + board) * 2.2) * Math.PI * 2);
+        const tone = hash2d(board, 3, 151);
+        const nail = (Math.abs(u - 0.12) < 0.03 || Math.abs(u - 0.88) < 0.03) && Math.abs(by - 0.5) < 0.05;
+        rgb = gap
+          ? [92, 60, 34]
+          : mixRgb(mixRgb([186, 138, 84], [214, 168, 108], tone), [168, 118, 68], grain * 0.35);
+        if (nail) rgb = [74, 60, 52];
+      } else if (tileId === 'backstein') {
+        const rows = 6;
+        const cols = 3;
+        const row = Math.floor(v * rows);
+        const ry = (v * rows) % 1;
+        const rx = ((u * cols + (row % 2) * 0.5) % 1 + 1) % 1;
+        const mortar = ry < 0.12 || ry > 0.88 || rx < 0.05 || rx > 0.95;
+        const tone = hash2d(Math.floor(u * cols + (row % 2) * 0.5), row, 157);
+        rgb = mortar ? [196, 188, 172] : mixRgb([156, 62, 44], [190, 88, 58], tone);
       } else {
         // stein
         const n = fbmPeriodic(u, v, 97);
