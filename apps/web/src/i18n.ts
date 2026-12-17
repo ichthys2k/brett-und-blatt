@@ -1082,6 +1082,7 @@ const de = {
   'online.startHint': 'Die Raumleitung startet die Partie.',
   'online.openSeatsDropped': 'Freie Plätze ({n}) bleiben beim Start einfach weg.',
   'online.reactions': 'Reaktionen',
+  'online.figureReactions': 'Reaktionen deiner Spielfigur',
   'voice.title': 'Sprachchat',
   'voice.join': '🎙 Mitsprechen',
   'voice.joinHint': 'Das Mikrofon geht erst an, wenn du hier tippst. Die Stimme läuft direkt zwischen den Geräten.',
