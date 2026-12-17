@@ -93,15 +93,26 @@ interface QuestState {   // je Pass
 
 Kein Feld für Serien, Strafen, Verfall von Belohnungen oder Zufall. `questContractChecks(defs)` lehnt ab: leere Ziele, `target < 1`, doppelte IDs, unbekannte `requires`, `rewardChoice` mit weniger als 2 oder mehr als 3 Belohnungen, Backzeit außerhalb 1–60, Drucktexte (Wortliste: „nur noch“, „verlierst“, „verpasst“, „letzte Chance“, „beeil“).
 
-## Phasen und Issues
+## Stand (17.12.2026)
+
+**Phase Q1 ist umgesetzt** (Issues #1649 bis #1653; Einträge in `docs/CHRONIK.md`):
+
+- Kernpaket `packages/quests` mit Typen, Fortschritt aus Ereignissen, Zusammenführen und `questContractChecks` (Q1.1).
+- Stand je Pass unter `brett-und-blatt:quests` in `apps/web/src/lib/questStore.ts`, Pass-Block `quests`, Zählung `gameFinished` aus dem Rekorder (Q1.2).
+- Vorhandenes als Quests in `apps/web/src/lib/questSources.ts` und `questCatalog.ts`: Ausrufer, Klassenaufgaben (verbindlich gekennzeichnet), Ehrengaben (Q1.3).
+- Quest-Buch `#/questbuch` mit Offen, Stempeln und Pokalen, Geschafft, in `apps/web/src/console/quests/`; abschaltbar auf der Pass-Seite (Q1.4).
+
+**Offen:** Q2 bis Q7 (#1654 bis #1659) sind `status: Idee`. Insbesondere zahlt Q1 keine eigenen Belohnungen aus; das kommt mit Q2. Familie (Q3), Lern-Quests (Q4) und Welten (Q5) bauen auf den Ereignissen aus Q1 auf.
+
+## Phasen und Issues## Phasen und Issues
 
 Vorhaben #1648 mit Unter-Issues (Q1.1 #1649, Q1.2 #1650, Q1.3 #1651, Q1.4 #1652, Q1.5 #1653, Q2 #1654, Q3 #1655, Q4 #1656, Q5 #1657, Q6 #1658, Q7 #1659). Q1 wird sofort umgesetzt (freigegeben von Cornelius am 17.12.2026), alles danach steht auf `status: Idee`.
 
-- **Q1.1** Kernpaket `packages/quests`
-- **Q1.2** Quest-Stand im Pass und Ereignisse aus dem Rekorder
-- **Q1.3** Vorhandenes als Quests: Ausrufer, Klassenaufgaben, Ehrengaben
-- **Q1.4** Quest-Buch in der Konsole (mit Stempeln und Pokalen)
-- **Q1.5** Doku und Chronik
+- **Q1.1** Kernpaket `packages/quests` (umgesetzt)
+- **Q1.2** Quest-Stand im Pass und Ereignisse aus dem Rekorder (umgesetzt)
+- **Q1.3** Vorhandenes als Quests: Ausrufer, Klassenaufgaben, Ehrengaben (umgesetzt)
+- **Q1.4** Quest-Buch in der Konsole (mit Stempeln und Pokalen) (umgesetzt)
+- **Q1.5** Doku und Chronik (umgesetzt mit diesem Stand)
 - Q2 Eigene Quests und Belohnungsauswahl (erste 20 eingebaute Quests, Auszahlung Backzeit/Teil)
 - Q3 Familienbildschirm: Quest von zu Hause, Stand melden, Bestätigen, Elternschalter
 - Q4 Lern-Quests (Ereignis `answerCorrect`, Vorlagen aus Lernpaketen, Klassenaufgaben mit Lernziel)

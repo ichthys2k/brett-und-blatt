@@ -6,6 +6,7 @@ Freie Spielesammlung im Browser (Karten- und Brettspiele für Handy und Desktop)
 
 ## Kernregeln
 
+- **Questsystem (#1648):** Quests lesen nur Ereignisse, nie den Spielzustand; Zähler wachsen nur; keine Serien, kein Verfall, keine Strafen und kein Zufall bei Belohnungen (`packages/quests`, Plan `docs/spiele/quests.md`).
 - **Sprache:** Cornelius schreibt Deutsch – antworte Deutsch. Bezeichner im Code englisch; Kommentare, Doku, Commit-Nachrichten und UI-Texte deutsch.
 - **Rückfragen an Cornelius** (seit 22.11.2026): Offene Fragen, die Cornelius beantworten soll, immer im Chat als anklickbare Auswahl stellen (Werkzeug für Rückfragen mit Antwortmöglichkeiten), auf Deutsch – nicht als bloßen Fließtext am Ende einer Antwort.
 - **Erst Vorschlag, dann Änderung:** Bei allem, was über eine kleine, klar beauftragte Änderung hinausgeht, zuerst den Plan bzw. Vorschlag zeigen und auf Zustimmung warten.
