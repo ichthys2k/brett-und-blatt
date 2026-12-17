@@ -19,6 +19,16 @@ export const ISLAND_GRID_SIZE = 16;
 export const TILE_SIZE = 2.0;
 export const ISLAND_HALF_SPAN = (ISLAND_GRID_SIZE * TILE_SIZE) * 0.5;
 export const MAX_PLACED_ITEMS = 120;
+
+/** Bebaubares Quadrat (in Feldern, mittig) je Stadtstufe von Brezelbach 0–4: 8, 10, 12, 14, 16. Ohne Angabe ist die ganze Insel offen. */
+export const buildAreaForStage = (stage: number): number => Math.max(8, Math.min(ISLAND_GRID_SIZE, 8 + 2 * Math.floor(Math.max(0, stage))));
+
+/** Liegt ein Bauplatz (Feld, Größe in Feldern) im mittleren Quadrat der Kantenlänge `area`? */
+export function insideBuildArea(gx: number, gz: number, effW: number, effD: number, area: number): boolean {
+  const min = Math.floor((ISLAND_GRID_SIZE - area) / 2);
+  const max = min + area;
+  return gx >= min && gz >= min && gx + effW <= max && gz + effD <= max;
+}
 export const MAX_WORLD_CHARS = 12_000;
 
 export type VillageCategory = 'haus' | 'markt' | 'natur' | 'deko' | 'weg';
