@@ -4,8 +4,9 @@
  */
 import { useCallback, useEffect, useState, type RefObject } from 'react';
 
-export function vollbildMausEnabled(search: string = typeof location !== 'undefined' ? location.search : ''): boolean {
-  const q = new URLSearchParams(search).get('maus');
+export function vollbildMausEnabled(search: string = typeof location !== 'undefined' ? location.search + location.hash : ''): boolean {
+  const i = search.lastIndexOf('?');
+  const q = i < 0 ? null : new URLSearchParams(search.slice(i)).get('maus');
   if (q === '0' || q === 'aus') return false;
   if (q === '1') return true;
   try {

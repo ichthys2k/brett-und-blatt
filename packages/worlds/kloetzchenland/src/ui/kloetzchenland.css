@@ -389,3 +389,13 @@
   font-weight: 700;
   pointer-events: none;
 }
+
+/* Dorf-Tisch: Knopf unten in der Bildmitte (#1640) */
+.kzl-table-prompt {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 7;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}

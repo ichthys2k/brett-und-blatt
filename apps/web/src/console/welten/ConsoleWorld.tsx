@@ -15,7 +15,7 @@ import { countWorldEvent } from '../../lib/questStore';
 import { sound } from '../../lib/sound';
 import { storage, type Profile } from '../../lib/storage';
 import { loadWorldUi, worldInfoById, type WorldUiComponent } from '../../lib/worlds';
-import { ConsoleFrame } from '../ConsoleFrame';
+import { ConsoleFrame, WORLD_RETURN_KEY } from '../ConsoleFrame';
 
 function parseWorldRoomInput(raw: string): string | null {
   const trimmed = raw.trim();
@@ -224,6 +224,15 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         copied={copied}
         onSound={(name) => sound.play(name)}
         onGameEvent={(name) => countWorldEvent(worldId, name)}
+        onOpenGame={(gameId) => {
+          try {
+            sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+          } catch {
+            /* ohne Speicher kein Rückweg */
+          }
+          connection?.leave();
+          navigate(paths.setup(gameId));
+        }}
         loadLearnItems={fetchWorldLearnItems}
         brezelbachBuildings={brezelbachBuildings}
         canSaveToServer={canSaveToServer}

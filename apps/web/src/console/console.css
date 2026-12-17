@@ -4360,3 +4360,20 @@
 :root[data-shell='console'] .kns-quest-book .kns-split[data-mode='side'] .kns-split-tab {
   white-space: normal;
 }
+
+/* „Zurück ins Dorf“ nach einem Dorf-Tisch (#1640) */
+.kns-world-return {
+  display: flex;
+  padding: 6px var(--kns-gap, 12px) 0;
+}
+.kns-world-return-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 2px solid var(--kns-accent, #2f6b3c);
+  background: var(--kns-surface, #fff);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}

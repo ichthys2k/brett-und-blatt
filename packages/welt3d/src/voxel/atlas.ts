@@ -18,6 +18,7 @@ export const BLOCK_ATLAS_TILES = [
   'backstein',
   'glas',
   'erz',
+  'tisch',
 ] as const;
 
 export type BlockAtlasTileId = (typeof BLOCK_ATLAS_TILES)[number];

@@ -1204,6 +1204,7 @@ const de = {
   'console.quick.resume': 'Weiterspielen',
   'console.quick.options': 'Alle Optionen',
   'console.prompt.quick': 'Schnellzugriff',
+  'console.worldReturn': 'Zurück ins Dorf',
   'console.options.title': 'Optionen',
   'console.options.subtitle': 'Ton, Musik, Aussehen, Controller und App.',
   'console.options.categories': 'Bereiche der Optionen',

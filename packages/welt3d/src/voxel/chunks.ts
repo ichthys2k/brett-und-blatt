@@ -41,8 +41,9 @@ export const BLOCK_PLANKS = 12;
 export const BLOCK_BRICK = 13;
 export const BLOCK_GLASS = 14;
 export const BLOCK_ORE = 15;
+export const BLOCK_TABLE = 16;
 
-export type VoxelBlockId = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
+export type VoxelBlockId = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16;
 
 export type VoxelFaceDir = 0 | 1 | 2 | 3 | 4 | 5; // +X, -X, +Y, -Y, +Z, -Z
 
@@ -260,7 +261,44 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
     opaque: true,
     placeable: true,
   },
+  {
+    // Spieltisch im Dorf (#1640): nicht baubar und nicht abbaubar, nur an festen Plätzen der Welt.
+    id: BLOCK_TABLE,
+    key: 'tisch',
+    name: 'Spieltisch',
+    tile: 'planken',
+    topTile: 'tisch',
+    sideTile: 'planken',
+    bottomTile: 'planken',
+    tint: [1, 1, 1],
+    handColor: '#b07a43',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: false,
+  },
 ];
+
+/** Plätze der Spieltische im Dorf (x, z) in Blöcken, nahe dem Startpunkt (8, 8). */
+export const VOXEL_TABLE_SITES: readonly (readonly [number, number])[] = [
+  [13, 5],
+  [13, 8],
+  [13, 11],
+];
+
+/** Index des Spieltisches, an dem man steht (Abstand in der Ebene ≤ `radius` Blöcke), sonst `null`. */
+export function nearestTableSite(x: number, z: number, radius = 2.6): number | null {
+  let best: number | null = null;
+  let bestD = radius * radius;
+  VOXEL_TABLE_SITES.forEach(([sx, sz], i) => {
+    const d = (x - (sx + 0.5)) ** 2 + (z - (sz + 0.5)) ** 2;
+    if (d <= bestD) {
+      bestD = d;
+      best = i;
+    }
+  });
+  return best;
+}
 
 export const PLACEABLE_VOXEL_BLOCKS: readonly VoxelBlockDef[] = VOXEL_BLOCK_DEFS.filter((b) => b.placeable);
 
@@ -577,6 +615,20 @@ export function generateVoxelChunk(
         }
       }
     }
+  }
+
+  // Spieltische im Dorf: ein Tisch auf dem Boden, darunter Planken, darüber frei
+  for (const [sx, sz] of VOXEL_TABLE_SITES) {
+    if (sx < baseX || sx >= baseX + CHUNK_SIZE || sz < baseZ || sz >= baseZ + CHUNK_SIZE) continue;
+    const ground = terrainColumnHeight(sx, sz, seedHash);
+    if (ground <= VOXEL_WATER_LEVEL) continue;
+    const put = (wy: number, id: VoxelBlockId) => {
+      if (wy >= baseY && wy < baseY + CHUNK_SIZE) blocks[chunkIndex(sx - baseX, wy - baseY, sz - baseZ)] = id;
+    };
+    put(ground, BLOCK_PLANKS);
+    put(ground + 1, BLOCK_TABLE);
+    put(ground + 2, BLOCK_AIR);
+    put(ground + 3, BLOCK_AIR);
   }
 
   return { coord, blocks, revision: 1 };

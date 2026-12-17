@@ -48,6 +48,52 @@ function ConsoleStatus({ compact }: { compact: boolean }) {
   );
 }
 
+/** Merkzettel für den Rückweg aus einem Spiel, das man an einem Dorf-Tisch gestartet hat (#1640). */
+export const WORLD_RETURN_KEY = 'brett-und-blatt:welt-rueckweg';
+
+function readWorldReturn(): string | null {
+  try {
+    const v = globalThis.sessionStorage?.getItem(WORLD_RETURN_KEY) ?? null;
+    return v && v.startsWith('#/welt/') ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** „Zurück ins Dorf“ über allen Seiten, solange man von einem Dorf-Tisch kam. In der Welt selbst räumt es den Zettel weg. */
+function WorldReturn() {
+  const route = useRoute();
+  const target = readWorldReturn();
+  useEffect(() => {
+    if (route.name === 'world') {
+      try {
+        globalThis.sessionStorage?.removeItem(WORLD_RETURN_KEY);
+      } catch {
+        /* ohne Speicher kein Rückweg */
+      }
+    }
+  }, [route]);
+  if (!target || route.name === 'world') return null;
+  return (
+    <div className="kns-world-return">
+      <button
+        type="button"
+        className="kns-world-return-btn"
+        onClick={() => {
+          try {
+            globalThis.sessionStorage?.removeItem(WORLD_RETURN_KEY);
+          } catch {
+            /* egal */
+          }
+          window.location.hash = target;
+        }}
+      >
+        ‹ {t('console.worldReturn')}
+      </button>
+    </div>
+  );
+}
+
 /** Zuletzt angesagter Platz; eine neue Seite am selben Platz sagt nichts erneut an. */
 let lastAnnounced = '';
 
@@ -137,6 +183,7 @@ export function ConsoleFrame({ tab, prompts, children }: { tab: ConsoleTab | nul
           />
         </div>
       )}
+      <WorldReturn />
       <main className="kns-main" data-scroll-container>
         <PlaceHeading label={placeLabel} />
         {children}
