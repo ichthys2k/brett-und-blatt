@@ -14,7 +14,7 @@ import { chromium } from 'playwright';
 const root = new URL('..', import.meta.url);
 const target = process.argv[2] ?? 'spielwiese';
 const isPlayground = target === 'spielwiese';
-const routeHash = isPlayground ? '#/spielwiese' : `#/welt/${encodeURIComponent(target)}`;
+const routeHash = (isPlayground ? '#/spielwiese' : `#/welt/${encodeURIComponent(target)}`) + (process.env.WELT_QUERY ?? '');
 const stageSelector = isPlayground ? '.spw-stage' : `[data-world-stage="${target}"]`;
 const expectedWorldId = target;
 const camerasToCheck = isPlayground
