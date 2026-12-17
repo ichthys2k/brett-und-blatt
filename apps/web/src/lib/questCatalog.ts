@@ -1,15 +1,126 @@
-import type { QuestDef } from '@brett-und-blatt/quests';
+import type { QuestDef, QuestGoal } from '@brett-und-blatt/quests';
+import { CATEGORIES, type CategoryId } from './rubriken';
 
 /*
- * Quest-Katalog (Vorhaben #1648, Q1.2): welche Quests gerade zählen dürfen. Vorerst gibt es keine eingebauten Quests;
- * weitere Quellen (Ausrufer, Klasse, Familie, Auszeichnungen, Q1.3) melden sich mit `registerQuestSource` an.
+ * Quest-Katalog (Vorhaben #1648, Q1.2): welche Quests gerade zählen dürfen. Die zwölf eingebauten Quests (Q2.1, #1664)
+ * stehen in `BUILTIN_QUESTS`; weitere Quellen (Ausrufer, Klasse, Familie, Auszeichnungen, Q1.3) melden sich mit `registerQuestSource` an.
  */
 
 /** Liefert die Quests einer Quelle zum Zeitpunkt `now`. Darf nie werfen und nichts verändern. */
 export type QuestSource = (now: number) => readonly QuestDef[];
 
-/** Eingebaute Quests; vorerst leer (Q1.3 füllt sie). */
-const BUILTIN: readonly QuestDef[] = [];
+/** Drei verschiedene Spiele einer Rubrik; die Spiele kommen aus `rubriken.ts`, damit der Katalog nie ein unbekanntes Spiel nennt. */
+function rubricGoal(category: CategoryId): QuestGoal {
+  const spec = CATEGORIES.find((c) => c.id === category)!;
+  return { id: 'spiele', text: 'Spiele 3 verschiedene Spiele dieser Rubrik', match: { kind: 'gameFinished', gameIds: [...spec.gameIds] }, target: 3, distinct: 'gameId' };
+}
+
+/*
+ * Eingebaute Quests (Q2.1, #1664): „Erstes Mal“, Rubriken-Bündel und „mit Menschen“. Der Recorder zählt sie über
+ * `gameFinished`. Noch ohne `rewards`: Auswahl und Auszahlung kommen mit Q2.2/Q2.3 (Felder `rewards`/`rewardChoice` je Quest).
+ * Auftraggeber sind Bewohner von Brezelbach (`packages/brezelbach/src/residents.ts`).
+ */
+export const BUILTIN_QUESTS: readonly QuestDef[] = [
+  {
+    id: 'erstes-mal:partie',
+    title: 'Die erste Partie',
+    text: 'Such dir ein Spiel aus und spiel es zu Ende, ganz in deinem Tempo.',
+    giver: 'Der Ausrufer',
+    source: 'builtin',
+    goals: [{ id: 'partie', text: 'Spiele 1 Partie zu Ende', match: { kind: 'gameFinished' }, target: 1 }],
+  },
+  {
+    id: 'erstes-mal:sieg',
+    title: 'Der erste Sieg',
+    text: 'Bäckerin Gans freut sich, wenn dir eine Partie gelingt. Gewinnen darfst du gegen Bots oder gegen Mitspielende.',
+    giver: 'Bäckerin Gans',
+    source: 'builtin',
+    requires: ['erstes-mal:partie'],
+    goals: [{ id: 'sieg', text: 'Gewinne 1 Partie', match: { kind: 'gameFinished', outcome: 'win' }, target: 1 }],
+  },
+  {
+    id: 'erstes-mal:online',
+    title: 'Online am Tisch',
+    text: 'Die Schreiberin Eule trägt gern ein, wenn jemand zum ersten Mal mit anderen über das Netz spielt.',
+    giver: 'Schreiberin Eule',
+    source: 'builtin',
+    goals: [{ id: 'online', text: 'Spiele 1 Partie online', match: { kind: 'gameFinished', modes: ['online'] }, target: 1 }],
+  },
+  {
+    id: 'erstes-mal:schwer',
+    title: 'Ein starker Gegner',
+    text: 'Müller Dachs kennt einen Bot, der kräftig mahlt. Miss dich mit ihm, wann es dir passt.',
+    giver: 'Müller Dachs',
+    source: 'builtin',
+    goals: [{ id: 'schwer', text: 'Spiele 1 Partie gegen einen Bot der Stufe schwer', match: { kind: 'gameFinished', minBotLevel: 'hard' }, target: 1 }],
+  },
+  {
+    id: 'rubrik:brett',
+    title: 'Auf dem Brett',
+    text: 'Imker Igel hat in der Spielstube Strategie- und Brettspiele ausgelegt. Probiere ein paar verschiedene.',
+    giver: 'Imker Igel',
+    source: 'builtin',
+    goals: [rubricGoal('board')],
+  },
+  {
+    id: 'rubrik:karten',
+    title: 'Am Kartentisch',
+    text: 'Krämerin Fuchs mischt gern Karten. Spiel verschiedene Karten- und Stichspiele mit.',
+    giver: 'Krämerin Fuchs',
+    source: 'builtin',
+    goals: [rubricGoal('cards')],
+  },
+  {
+    id: 'rubrik:familie',
+    title: 'Im Festsaal',
+    text: 'Der Abt lädt in den Festsaal zu Würfel-, Lege- und Ratespielen ein. Such dir drei verschiedene aus.',
+    giver: 'Der Abt',
+    source: 'builtin',
+    goals: [rubricGoal('family')],
+  },
+  {
+    id: 'rubrik:mathe',
+    title: 'In der Schreibstube',
+    text: 'Baumeister Biber rechnet gern. Probiere verschiedene Rechenspiele aus, so oft und so lange du magst.',
+    giver: 'Baumeister Biber',
+    source: 'builtin',
+    goals: [rubricGoal('math')],
+  },
+  {
+    id: 'mit-menschen:zu-zweit',
+    title: 'Zu zweit am Tisch',
+    text: 'Der Hofnarr spielt am liebsten mit Gesellschaft: Reicht das Gerät weiter und spielt gemeinsam an einem Bildschirm.',
+    giver: 'Der Hofnarr',
+    source: 'builtin',
+    goals: [{ id: 'hotseat', text: 'Spiele 1 Partie mit Mitspielenden an einem Gerät', match: { kind: 'gameFinished', modes: ['hotseat'] }, target: 1 }],
+  },
+  {
+    id: 'mit-menschen:abwechslung',
+    title: 'Reihum am Gerät',
+    text: 'Hinze der Kater schaut gern zu, wenn verschiedene Spiele gemeinsam gespielt werden.',
+    giver: 'Hinze der Kater',
+    source: 'builtin',
+    requires: ['mit-menschen:zu-zweit'],
+    goals: [{ id: 'hotseat', text: 'Spiele 3 verschiedene Spiele mit Mitspielenden an einem Gerät', match: { kind: 'gameFinished', modes: ['hotseat'] }, target: 3, distinct: 'gameId' }],
+  },
+  {
+    id: 'mit-menschen:online-vielfalt',
+    title: 'Freunde im Netz',
+    text: 'Der Ausrufer erzählt gern, wer wo mit wem gespielt hat. Probiere online verschiedene Spiele aus.',
+    giver: 'Der Ausrufer',
+    source: 'builtin',
+    requires: ['erstes-mal:online'],
+    goals: [{ id: 'online', text: 'Spiele 3 verschiedene Spiele online', match: { kind: 'gameFinished', modes: ['online'] }, target: 3, distinct: 'gameId' }],
+  },
+  {
+    id: 'mit-menschen:sieg',
+    title: 'Gemeinsam gewinnen',
+    text: 'König Nobel schätzt faires Spiel. Wenn dir eine Partie gegen Menschen gelingt, trägt er sie ein.',
+    giver: 'König Nobel',
+    source: 'builtin',
+    goals: [{ id: 'sieg', text: 'Gewinne 1 Partie gegen Menschen (am Gerät oder online)', match: { kind: 'gameFinished', outcome: 'win', modes: ['hotseat', 'online'] }, target: 1 }],
+  },
+];
 
 const sources = new Set<QuestSource>();
 
@@ -30,7 +141,7 @@ export function activeQuestDefs(now: number): QuestDef[] {
       out.push(def);
     }
   };
-  add(BUILTIN);
+  add(BUILTIN_QUESTS);
   for (const source of sources) {
     try {
       add(source(now));

@@ -102,7 +102,9 @@ Kein Feld für Serien, Strafen, Verfall von Belohnungen oder Zufall. `questContr
 - Vorhandenes als Quests in `apps/web/src/lib/questSources.ts` und `questCatalog.ts`: Ausrufer, Klassenaufgaben (verbindlich gekennzeichnet), Ehrengaben (Q1.3).
 - Quest-Buch `#/questbuch` mit Offen, Stempeln und Pokalen, Geschafft, in `apps/web/src/console/quests/`; abschaltbar auf der Pass-Seite (Q1.4).
 
-**Offen:** Q2 bis Q7 (#1654 bis #1659) sind `status: Idee`. Insbesondere zahlt Q1 keine eigenen Belohnungen aus; das kommt mit Q2. Familie (Q3), Lern-Quests (Q4) und Welten (Q5) bauen auf den Ereignissen aus Q1 auf.
+- Q2.1 (#1664): zwölf eingebaute Quests in `BUILTIN_QUESTS` (`apps/web/src/lib/questCatalog.ts`), noch ohne Belohnungen; Q2.2/Q2.3 setzen `rewards`/`rewardChoice` dort je Quest.
+
+**Offen:** Q2 (ab Q2.2) bis Q7 (#1654 bis #1659) sind `status: Idee`. Insbesondere zahlt Q1 keine eigenen Belohnungen aus; das kommt mit Q2. Familie (Q3), Lern-Quests (Q4) und Welten (Q5) bauen auf den Ereignissen aus Q1 auf.
 
 ## Phasen und Issues## Phasen und Issues
 
