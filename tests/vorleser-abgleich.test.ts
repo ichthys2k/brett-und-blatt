@@ -26,6 +26,12 @@ describe('Vorleser-Abgleich (#1506)', () => {
     expect(result.orphans).toEqual(['zzz']);
   });
 
+  it('zählt eine Neuaufnahme „<hash>-2.mp3“ für ihren Hash', () => {
+    const r = compareInventory({ expected: [{ hash: 'aaaaaaaaaaaaaaaa' }], keys: ['aaaaaaaaaaaaaaaa-2.mp3'] });
+    expect(r.missing).toEqual([]);
+    expect(r.orphans).toEqual([]);
+  });
+
   it('ignoriert alles, was keine MP3 ist', () => {
     const result = compareInventory({ expected, keys: ['aaa.mp3', 'bbb.wav', 'ccc'] });
     expect(result.missing).toEqual(['bbb', 'ccc']);

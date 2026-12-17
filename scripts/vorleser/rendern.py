@@ -280,7 +280,13 @@ def main() -> int:
     ap.add_argument("--whisper", default="small")
     ap.add_argument("--skip-whisper", action="store_true")
     ap.add_argument("--report", default="scripts/vorleser/render-bericht.json")
+    ap.add_argument("--ersatz", default="scripts/vorleser/ersatz.json", help="Neuaufnahmen: Hash -> neuer Dateiname ohne .mp3 (z. B. <hash>-2)")
+    ap.add_argument("--nur-ersatz", action="store_true", help="Nur die Texte aus --ersatz rendern (neuer Dateiname fehlt)")
+    ap.add_argument("--seed", type=int, default=0, help="Anderer Start-Seed (z. B. 1433 für eine Neuaufnahme)")
     args = ap.parse_args()
+    global SEED
+    if args.seed:
+        SEED = args.seed
 
     work = json.loads(Path(args.arbeit).read_text(encoding="utf-8"))
     items = work["items"]
@@ -289,7 +295,12 @@ def main() -> int:
     ref = Path(args.ref)
     ref_text = Path(args.ref_text).read_text(encoding="utf-8").strip()
 
-    todo = [it for it in items if not (out / f"{it['hash']}.mp3").exists()]
+    ersatz_path = Path(args.ersatz)
+    ersatz = json.loads(ersatz_path.read_text(encoding="utf-8")) if ersatz_path.exists() else {}
+    # Neuaufnahmen liegen unter eigenem Namen (Hash plus Zähler): Der Hash allein ist unbegrenzt zwischengespeichert.
+    def file_of(it):
+        return ersatz.get(it["hash"], it["hash"])
+    todo = [it for it in items if not (out / f"{file_of(it)}.mp3").exists() and (not args.nur_ersatz or it["hash"] in ersatz)]
     if args.limit > 0:
         todo = todo[: args.limit]
     print(f"gesamt={len(items)} fehlend={len(todo)} ziel={out}")
@@ -320,7 +331,7 @@ def main() -> int:
     failed = []
     mismatches = []
     for i, item in enumerate(todo, 1):
-        target = out / f"{item['hash']}.mp3"
+        target = out / f"{file_of(item)}.mp3"
         text = item["text"]
         ok = False
         last_heard = ""

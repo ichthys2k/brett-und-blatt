@@ -79,13 +79,20 @@ if (lokal) {
 const drift = manifestDrift({ contentHashes: expected.keys(), manifestHashes: [...Object.keys(manifest.files ?? {}), ...Object.keys(manifest.parts ?? {})] });
 
 const result = compareInventory({ expected, keys });
+
+// Neuaufnahmen (`ersatz.json`): Die neue Datei muss da sein, sonst bliebe der alte, falsche Klang im Umlauf.
+const ersatzPath = path.join(root, 'scripts/vorleser/ersatz.json');
+const ersatz = fs.existsSync(ersatzPath) ? JSON.parse(fs.readFileSync(ersatzPath, 'utf8')) : {};
+const haveKeys = new Set([...keys].map((k) => (k.split('/').pop() ?? k)));
+const ersatzMissing = Object.entries(ersatz).filter(([, file]) => !haveKeys.has(`${file}.mp3`)).map(([hash]) => hash);
+if (ersatzMissing.length) console.log(`Neuaufnahmen fehlen: ${ersatzMissing.length} von ${Object.keys(ersatz).length}`);
 console.log(formatReport(result, { drift }));
 if (katalogDrift) {
   console.log(`Katalog der Vorlagen: ${katalogDrift.missingInManifest.length} Bausteine fehlen im Manifest, ${katalogDrift.staleInManifest.length} veraltet`);
 }
 
 const katalogOk = !katalogDrift || (katalogDrift.missingInManifest.length === 0 && katalogDrift.staleInManifest.length === 0);
-if (result.missing.length === 0 && drift.missingInManifest.length === 0 && drift.staleInManifest.length === 0 && katalogOk) {
+if (result.missing.length === 0 && ersatzMissing.length === 0 && drift.missingInManifest.length === 0 && drift.staleInManifest.length === 0 && katalogOk) {
   console.log('Bestand vollständig, Manifest und Katalog passen zum Inhalt.');
   process.exit(0);
 }

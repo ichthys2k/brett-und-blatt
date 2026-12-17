@@ -40,13 +40,19 @@ if (stufen.length === ALL_STUFEN.length && fs.existsSync(katalogPath)) {
   }
 }
 
+// Neuaufnahmen (z. B. eine misslungene Aussprache): Hash -> neuer Dateiname. Der Hash allein ist im Browser
+// unbegrenzt zwischengespeichert, darum bekommt die neue Aufnahme einen eigenen Namen (`<hash>-2`).
+const ersatzPath = path.join(root, 'scripts/vorleser/ersatz.json');
+const ersatz = fs.existsSync(ersatzPath) ? JSON.parse(fs.readFileSync(ersatzPath, 'utf8')) : {};
+const fileOf = (hash) => ersatz[hash] ?? hash;
+
 const generated = new Date().toISOString().slice(0, 10);
 const manifest = {
   voice: VOICE,
   generated,
   count: list.length + parts.length,
-  files: Object.fromEntries(list.map((e) => [e.hash, e.hash])),
-  ...(parts.length ? { parts: Object.fromEntries(parts.map((p) => [p.hash, p.hash])) } : {}),
+  files: Object.fromEntries(list.map((e) => [e.hash, fileOf(e.hash)])),
+  ...(parts.length ? { parts: Object.fromEntries(parts.map((p) => [p.hash, fileOf(p.hash)])) } : {}),
 };
 const work = { voice: VOICE, generated, items: [...list, ...parts].map(({ hash, text }) => ({ hash, text })) };
 const report = {

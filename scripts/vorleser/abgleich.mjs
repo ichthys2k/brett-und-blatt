@@ -7,7 +7,8 @@
 /** Dateiname aus einem Objektschlüssel; nur `.mp3` zählt. */
 function hashOfKey(key) {
   const name = key.split('/').pop() ?? key;
-  return name.endsWith('.mp3') ? name.slice(0, -4) : null;
+  // `<hash>-2.mp3` ist eine Neuaufnahme desselben Textes (`ersatz.json`) und zählt für den Hash mit.
+  return name.endsWith('.mp3') ? name.slice(0, -4).replace(/-\d{1,3}$/, '') : null;
 }
 
 function stufenOf(entry) {

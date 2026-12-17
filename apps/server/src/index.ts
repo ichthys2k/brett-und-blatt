@@ -935,7 +935,7 @@ export default {
     // Deploy mit jedem neuen Sprechtext größer. Der Dateiname ist der Hash des Sprechtexts (inhaltsadressiert),
     // darum darf die Antwort unbegrenzt im Cache bleiben. Kein Origin-Check: <audio src> schickt keinen
     // verlässlichen Origin-Header, und die Dateien sind ohnehin öffentlicher Lernstoff ohne Nutzerbezug.
-    const vorleserFile = /^\/vorleser\/([0-9a-f]{16})\.mp3$/.exec(url.pathname);
+    const vorleserFile = /^\/vorleser\/([0-9a-f]{16}(?:-[0-9]{1,3})?)\.mp3$/.exec(url.pathname);
     if (vorleserFile && request.method === 'GET') {
       const object = await env.VORLESER.get(`${vorleserFile[1]}.mp3`);
       if (!object) return json({ error: 'missing' }, 404, cors);
