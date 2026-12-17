@@ -19,7 +19,7 @@ export const WORLD_POSE_FLAGS_MASK = 0x1f;
 
 export const MAX_POSE_PACKET_BYTES = 256;
 export const MAX_EVENT_MESSAGE_BYTES = 8_000;
-export const MAX_WORLD_SEAT = 29;
+export const MAX_WORLD_SEAT = 63;
 export const MAX_POSE_SEQ = 0xffff_ffff;
 
 /** Feste, deterministische Indextabelle für alle Animationsclips (`'stehen'` = 0). */

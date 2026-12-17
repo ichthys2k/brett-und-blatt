@@ -28,11 +28,11 @@ export function onlineErrorKey(error: unknown): 'online.tooMany' | 'online.serve
   return error instanceof TooManyAttemptsError ? 'online.tooMany' : 'online.serverError';
 }
 
-export async function createRoom(options?: { isPublic?: boolean }): Promise<string> {
+export async function createRoom(options?: { isPublic?: boolean; world?: boolean }): Promise<string> {
   const response = await fetch(`${GAME_SERVER}/rooms`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ isPublic: options?.isPublic ?? true }),
+    body: JSON.stringify({ isPublic: options?.isPublic ?? true, ...(options?.world ? { world: true } : {}) }),
   });
   if (response.status === 429) throw new TooManyAttemptsError();
   if (!response.ok) throw new Error(`Server antwortet mit ${response.status}`);

@@ -876,9 +876,12 @@ export default {
       const braked = await brakeTake(env, request, 'createRoom', cors);
       if (braked) return braked;
       let isPublic = true;
+      let world = false;
       try {
-        const body = (await request.json()) as { isPublic?: boolean };
+        const body = (await request.json()) as { isPublic?: boolean; world?: boolean };
         if (typeof body?.isPublic === 'boolean') isPublic = body.isPublic;
+        // Welt-Raum (#1669): nur als privater Raum, damit die große Runde nicht in der offenen Liste landet.
+        if (body?.world === true && !isPublic) world = true;
       } catch {
         // Leerer Body: Standard beibehalten
       }
@@ -887,7 +890,7 @@ export default {
         const code = randomRoomCode(randomInt);
         // Die Codes der öffentlichen Tavernen sind reserviert (#916).
         if (isTavernCode(code)) continue;
-        if (await roomStub(env, code).create(code, isPublic)) return json({ code }, 201, cors);
+        if (await roomStub(env, code).create(code, isPublic, world)) return json({ code }, 201, cors);
       }
       return json({ error: 'busy' }, 503, cors);
     }
@@ -1748,9 +1751,10 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /** Legt den Raum an. false, wenn es ihn unter diesem Code schon gibt. */
-  async create(code: string, isPublic = true): Promise<boolean> {
+  async create(code: string, isPublic = true, world = false): Promise<boolean> {
     if (this.room) return false;
     this.room = new Room(code, this.deps(), isPublic);
+    if (world) this.room.makeWorld();
     await this.persist();
     return true;
   }

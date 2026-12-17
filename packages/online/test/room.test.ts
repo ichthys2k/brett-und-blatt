@@ -12,6 +12,8 @@ import {
   KNOCK_TTL_MS,
   MAX_KNOCKS,
   MAX_DISPLAYS,
+  MAX_MEMBERS,
+  MAX_WORLD_MEMBERS,
   PROTOCOL_VERSION,
   Room,
   SIGNAL_INTERVAL_MS,
@@ -1630,6 +1632,42 @@ describe('Anklopfen (#1120)', () => {
     expect(parseClientMessage(JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: 't'.repeat(20), name: 'x', avatar: '🐻', knock: 'ja' }))).not.toHaveProperty('knock');
     expect(parseClientMessage(JSON.stringify({ type: 'answerKnock', id: 'k1', ok: true }))).toEqual({ type: 'answerKnock', id: 'k1', ok: true });
     expect(parseClientMessage(JSON.stringify({ type: 'answerKnock', id: 'k1' }))).toBeNull();
+  });
+});
+
+describe('Welt-Räume für bis zu 64 Spieler (#1669)', () => {
+  const fill = (env: Env, count: number) => {
+    for (let i = 0; i < count; i += 1) env.client(`c${i}`, `token-${i}-0123456789abcdef`, `Spieler ${i}`).hello();
+  };
+
+  it('normale Räume fassen weiter nur 40 Mitglieder', () => {
+    const env = setup();
+    fill(env, MAX_MEMBERS);
+    const extra = env.client('zu-viel');
+    extra.hello();
+    expect(extra.last('error')?.code).toBe('roomFull');
+    expect(env.closed.has('zu-viel')).toBe(true);
+  });
+
+  it('als Welt angelegte Räume fassen 64, der 65. kommt nicht hinein', () => {
+    const env = setup();
+    env.room.makeWorld();
+    fill(env, MAX_WORLD_MEMBERS);
+    expect(env.room.presentCount()).toBe(MAX_WORLD_MEMBERS);
+    const extra = env.client('zu-viel');
+    extra.hello();
+    expect(extra.last('error')?.code).toBe('roomFull');
+  });
+
+  it('merkt sich das Welt-Kennzeichen beim Speichern und Wiederherstellen', () => {
+    const env = setup();
+    env.room.makeWorld();
+    const snap = env.room.snapshot();
+    expect(snap.world).toBe(true);
+    const restored = Room.restore(JSON.parse(JSON.stringify(snap)), env.deps);
+    expect(restored.snapshot().world).toBe(true);
+    const plain = setup();
+    expect(plain.room.snapshot().world).toBeUndefined();
   });
 });
 
