@@ -1168,6 +1168,7 @@ const de = {
   'quests.empty.done': 'Noch nichts geschafft',
   'quests.empty.doneText': 'Geschaffte Aufgaben bleiben hier für immer stehen.',
   'quests.go': 'Los',
+  'quests.toWorld': 'Zur Welt',
   'quests.locked': 'Wird frei, wenn eine frühere Aufgabe geschafft ist.',
   'quests.doneOn': 'Geschafft am {date}',
   'quests.doneNoDate': 'Geschafft',

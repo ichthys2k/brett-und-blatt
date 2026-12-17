@@ -1,6 +1,7 @@
 import { figureLabel } from '@brett-und-blatt/engine';
 import type { QuestDef, QuestReward } from '@brett-und-blatt/quests';
 import type { QuestEntry } from '../../lib/questSources';
+import { paths } from '../../lib/router';
 
 /*
  * Reine Hilfen für das Quest-Buch (#1652): Aufteilung in „Offen“ und „Geschafft“ und Texte der Belohnungen.
@@ -74,4 +75,19 @@ export function backzeitNote(minutes: number, booked: { seconds: number; capped:
   if (booked.seconds <= 0) return { key: 'full', minutes: '0 Min.' };
   const shown = Math.round(booked.seconds / 60);
   return { key: booked.capped ? 'partly' : 'booked', minutes: `${shown} Min.` };
+}
+
+/** Die Welt einer Quest: die Id aus dem ersten Ziel, das ein Welt-Ereignis in einer bestimmten Welt zählt; sonst `null`. Keine zweite Pflege der Id. */
+export function questWorldId(def: Pick<QuestDef, 'goals'>): string | null {
+  for (const goal of def.goals) {
+    if (goal.match.kind === 'worldEvent' && goal.match.worldId) return goal.match.worldId;
+  }
+  return null;
+}
+
+/** Adresse „Zur Welt“: nur bei offenen Quests mit Welt-Ziel (nicht gesperrt, nicht fertig); sonst `null`. */
+export function questWorldHref(entry: Pick<QuestEntry, 'def' | 'view'>): string | null {
+  if (entry.view.status !== 'open') return null;
+  const worldId = questWorldId(entry.def);
+  return worldId ? paths.world(worldId) : null;
 }
