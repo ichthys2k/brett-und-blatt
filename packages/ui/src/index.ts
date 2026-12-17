@@ -224,6 +224,7 @@ export { MoveCarouselBar, type MoveCarouselBarProps } from './input/MoveCarousel
 export * from './konsole';
 export { withQuizUi } from './packs/withQuizUi';
 export * from './icons';
+export { figureReduced, setFigureCalm } from './figure/calm';
 export { PlayerFigure, clipKeyframes, playFigureClip, scheduleFigureEvents, showKeyframes, type PlayerFigureProps } from './figure/PlayerFigure';
 export { SeatCompanion } from './figure/SeatCompanion';
 export { nextIdleClip, useFigureIdle, type FigureIdleOptions, type FigureIdleState } from './figure/useFigureIdle';

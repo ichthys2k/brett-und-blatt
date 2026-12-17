@@ -1,7 +1,8 @@
 import { figureReaction, FIGURE_REACTIONS, reactionClip, type FigureSpec } from '@brett-und-blatt/engine';
-import { KnsButton, KnsDialog, PlayerFigure } from '@brett-und-blatt/ui';
+import { KnsButton, KnsDialog, KnsToggleRow, PlayerFigure, figureReduced } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { t } from '../../i18n';
+import { saveFigureCalm, useFigureCalm } from '../../lib/figureCalmStore';
 import { assignWheelSlot, useWheel } from '../../lib/wheelStore';
 import { speakMathText } from '../../lib/vorleser';
 
@@ -12,10 +13,11 @@ import { speakMathText } from '../../lib/vorleser';
  * stehen, und die Beschriftung nennt die Reaktion.
  */
 
-const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+const reducedMotion = figureReduced;
 
 export function ConsoleReactionWheel({ spec, name, speak, onClose }: { spec: FigureSpec; name: string; speak: boolean; onClose: () => void }) {
   const wheel = useWheel();
+  const calm = useFigureCalm();
   const [clip, setClip] = useState<{ id: string; n: number }>({ id: 'stehen', n: 0 });
   const [editing, setEditing] = useState(false);
   const [slot, setSlot] = useState(0);
@@ -82,6 +84,7 @@ export function ConsoleReactionWheel({ spec, name, speak, onClose }: { spec: Fig
           ))}
         </div>
       )}
+      <KnsToggleRow label={t('figure.calm')} hint={t('figure.calm.hint')} checked={calm} onChange={saveFigureCalm} />
       <div className="kns-rrad-tools">
         <KnsButton
           aria-pressed={editing}

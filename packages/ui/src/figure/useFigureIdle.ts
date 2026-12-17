@@ -1,5 +1,6 @@
 import { FIGURE_IDLE, figureClipFor } from '@brett-und-blatt/engine';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { figureReduced } from './calm';
 
 /*
  * Leerlauf der Spielfigur (#1583): Hat die Figur nichts zu tun, steht sie nicht starr, sondern atmet (`stehen`) und
@@ -29,7 +30,7 @@ export interface FigureIdleState {
   onDone: () => void;
 }
 
-const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+const reduced = figureReduced;
 
 /** Die nächste Leerlauf-Bewegung, nie zweimal dieselbe hintereinander. */
 export function nextIdleClip(who: 'person' | 'pet', last: string | null, random: () => number = Math.random): string {

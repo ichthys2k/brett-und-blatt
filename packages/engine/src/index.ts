@@ -44,6 +44,7 @@ export * from './player-figure-shop';
 export * from './player-figure-clips';
 export * from './player-figure-blocks';
 export * from './player-figure-face';
+export * from './player-figure-motion';
 export * from './player-figure-wheel';
 export * from './companion-reactions';
 export * from './packs';

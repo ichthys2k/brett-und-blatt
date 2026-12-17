@@ -21,6 +21,7 @@ import { applyItems, collectItems, mergeItems, sameItems, sanitizeItems, syncedN
 import { ORGS_KEY, loadAllOrgEntries } from './orgServer';
 import { CLASSES_KEY, loadAllClassEntries, mergeKnownClasses, sameKnownClasses, sanitizeKnownClasses, type KnownClass } from './classes';
 import { reloadPieceSets } from '@brett-und-blatt/ui';
+import { applyFigureCalm } from './figureCalmStore';
 import { compactBrezelbach, mergeBrezelbach, sameBrezelbach, sanitizeBrezelbach, type BrezelbachState } from '@brett-und-blatt/brezelbach';
 import { loadBrezelbach, saveBrezelbach } from './brezelbachStore';
 import { mergeHof, sameHof, sanitizeHof, type HofState } from '@brett-und-blatt/hof';
@@ -88,7 +89,10 @@ export function registerWebPassBlocks(): void {
     read: () => collectItems(read, syncedNames(allKeys()), loadKnown(), Date.now()),
     write: (items) => {
       // Neue Figurenwahl aus dem Pass sofort übernehmen (die Wahl wird sonst nur beim Start gelesen).
-      if (applyItems(items, read, write)) reloadPieceSets();
+      if (applyItems(items, read, write)) {
+        reloadPieceSets();
+        applyFigureCalm();
+      }
       write(KNOWN_KEY, JSON.stringify(items));
     },
     // Der Block liegt als Eintragsliste vor; der frühere Stand (nur Lieblingsspiele) hatte die Form { favorites, changed }.
