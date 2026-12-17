@@ -9,7 +9,9 @@ import { useFigure } from '../../lib/figureStore';
 import { loadBrezelbach } from '../../lib/brezelbachStore';
 import { loadSources } from '../../lib/learnSources';
 import { loadCollection } from '../../lib/library';
-import { GAME_SERVER, createRoom, useRoomConnection } from '../../lib/online';
+import { GAME_SERVER, createRoom, onlineErrorKey, useRoomConnection } from '../../lib/online';
+import { setPendingRoomGame } from '../../lib/pendingRoomGame';
+import { t } from '../../i18n';
 import { pageAddress, navigate, paths } from '../../lib/router';
 import { countWorldEvent } from '../../lib/questStore';
 import { sound } from '../../lib/sound';
@@ -114,6 +116,32 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
     connection?.leave();
     navigate(paths.menu);
   }, [connection]);
+
+  /** Dorf-Tisch (#1640): Spiel an diesem Gerät oder als Online-Partie in einem neuen privaten Raum; der Rückweg ins Dorf bleibt gemerkt. */
+  const handleOpenGame = useCallback(
+    async (gameId: string, mode: 'local' | 'online' = 'local') => {
+      let target: string = paths.setup(gameId);
+      if (mode === 'online') {
+        if (!GAME_SERVER) return;
+        try {
+          const room = await createRoom({ isPublic: false });
+          setPendingRoomGame(room, gameId);
+          target = paths.room(room);
+        } catch (e) {
+          await askAlert({ title: 'Online-Raum nicht erreichbar', text: t(onlineErrorKey(e)) });
+          return;
+        }
+      }
+      try {
+        sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+      } catch {
+        /* ohne Speicher kein Rückweg */
+      }
+      connection?.leave();
+      navigate(target);
+    },
+    [connection],
+  );
 
   const handleCreateRoom = useCallback(async () => {
     if (!GAME_SERVER || roomBusy) return;
@@ -224,18 +252,11 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         copied={copied}
         onSound={(name) => sound.play(name)}
         onGameEvent={(name) => countWorldEvent(worldId, name)}
-        onOpenGame={(gameId) => {
-          try {
-            sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
-          } catch {
-            /* ohne Speicher kein Rückweg */
-          }
-          connection?.leave();
-          navigate(paths.setup(gameId));
-        }}
+        onOpenGame={(gameId, mode) => void handleOpenGame(gameId, mode)}
         loadLearnItems={fetchWorldLearnItems}
         brezelbachBuildings={brezelbachBuildings}
         canSaveToServer={canSaveToServer}
+        canOnline={Boolean(GAME_SERVER)}
       />
     </ConsoleFrame>
   );

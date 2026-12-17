@@ -392,6 +392,10 @@
 
 /* Dorf-Tisch: Knopf unten in der Bildmitte (#1640) */
 .kzl-table-prompt {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
   position: absolute;
   left: 50%;
   bottom: 14px;
