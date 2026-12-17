@@ -1646,12 +1646,22 @@ export function KloetzchenWorldView({
                   type="button"
                   className="kzl-btn"
                   data-maus-fangen
+                  data-maus-zustand={vm.mausZustand}
                   aria-pressed={vm.maus}
-                  title="Maus im Spiel fangen: Blick mit der Maus, links abbauen, rechts setzen. Esc gibt sie frei."
+                  title="Maus im Spiel fangen: Blick mit der Maus, links abbauen, rechts setzen. Esc gibt sie frei, ein Klick ins Spiel fängt sie wieder."
                   onClick={vm.toggleMaus}
                 >
-                  {vm.maus ? 'Maus freigeben' : 'Maus fangen'}
+                  {vm.mausZustand === 'gefangen'
+                    ? 'Maus freigeben (Esc)'
+                    : vm.mausZustand === 'angefragt'
+                      ? 'Maus wird gefangen …'
+                      : 'Maus fangen'}
                 </button>
+              )}
+              {vm.mausMoeglich && (vm.mausZustand === 'bereit' || vm.mausZustand === 'fehler') && (
+                <span className="kzl-hint" role="status" data-maus-hinweis>
+                  {vm.mausMeldung || 'Maus frei – Klick ins Spiel fängt sie wieder.'}
+                </span>
               )}
             </div>
           )}
