@@ -128,6 +128,28 @@ export function creditLearningRound(roundId: string, known: number, durationMs: 
   return result;
 }
 
+/** Kennung des Spiels für Welt-Runden im Tagesbuch. */
+export const WORLD_GAME_ID = 'welt';
+/** Aktive Eingabezeit (Sekunden), die eine Welt-Runde ergibt: freies Bauen und Erkunden, je 5 Minuten. */
+export const WORLD_ROUND_SECONDS = 300;
+/** Eine Welt-Runde bringt halb so viel Backzeit wie eine gewertete Partie (Entscheidung Cornelius 17.12.2026, #1703). */
+export const WORLD_ROUND_FACTOR = 0.5;
+
+/**
+ * Schreibt dem aktiven Pass die Backzeit einer Welt-Runde gut (E6, #1703): 5 Minuten aktive Eingabe beim freien Bauen und
+ * Erkunden, halbe Backzeit, gleiche Tagesration wie Partien. `roundId` gibt es nur einmal; Gäste bekommen nichts.
+ */
+export function creditWorldRound(roundId: string, now = Date.now()): BakeResult | null {
+  if (passBook.activeIsGuest() || !brezelbachAllowed()) return null;
+  const input: RewardInput = { sessionId: `welt:${roundId}`, gameId: WORLD_GAME_ID, outcome: 'win', durationMs: WORLD_ROUND_SECONDS * 1000, opponent: 'none', factor: WORLD_ROUND_FACTOR };
+  const result = creditInput(passBook.activeId(), input, deviceCounterId(), passBook.activeId(), now);
+  giveToClasses(result);
+  earnHofWater(result);
+  announceBake(result);
+  notifyBrezelbach();
+  return result;
+}
+
 /** Jede gutgeschriebene Partie des aktiven Passes füllt die Gießkanne seines Hofs (#988), höchstens bis zur Tagesration. */
 function earnHofWater(result: BakeResult | null): void {
   if (!result || result.duplicate || result.seconds <= 0) return;

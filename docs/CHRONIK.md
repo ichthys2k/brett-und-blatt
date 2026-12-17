@@ -1688,3 +1688,7 @@ Kleinere Punkte zu vorhandenen Spielen (Go-Fernpartie, SGF-Import, Domino-Spinne
 ## 17.12.2026 – Brezelbach 3D: Bauland wächst mit dem Stadtrecht (#1703, E6, erster Teil)
 
 - Im eigenen Dorf öffnet jede Stadtstufe mehr Land (8 → 16 Felder); in Räumen bleibt alles offen. `packages/worlds/brezelbach-3d/src/catalog.ts`, `village.ts`, `ui/WorldStage.tsx`, `apps/web/src/console/welten/ConsoleWorld.tsx`.
+
+## 17.12.2026 – Brezelbach: Welt-Runden bringen Backzeit (#1703, E6)
+
+- Solange eine Welt offen ist und du etwas eingibst, zählt die Zeit; alle 5 Minuten aktiver Eingabe gibt es eine halbe Backzeit-Runde (`creditWorldRound`, `apps/web/src/lib/brezelbachReward.ts`, `worldPlayCredit.ts`), gleiche Tagesration, Gäste ausgenommen. `RewardInput.factor` gewichtet die Belohnung.
