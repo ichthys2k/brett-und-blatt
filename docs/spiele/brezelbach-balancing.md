@@ -204,3 +204,25 @@ Die Produktion steigt in den ersten vier Monaten bis etwa 10¹⁷ Brezeln je Sek
 **Bewusst nicht übernommen:** Zorn-Kekse, Wrinkler, Börse, Zufallsarten von Klumpen und Zauber mit Fehlschlag (Zufall und Verlust, gegen die Kinderregeln), Erfolge mit Wahrscheinlichkeit 1 : 500.000.
 
 **Nächster Schritt nach Freigabe:** Variante E als Vorhaben mit Unter-Issues (Siegel und Aufstieg, Stufen als Meilensteine, Verbesserungen über 150, Spätspiel-Gebäude, Zahlennamen, Backzeit-Konto, Wissen und Sauerteig), danach Probelauf und Nachmessen mit der Simulation.
+
+## 11. Verzahnung mit den Welten und der 3D-Engine (Entwurf, 17.12.2026)
+
+Grundlage: `docs/spiele/welten-engine.md` (W0–W9, Server-Räume bis 64), `docs/spiele/brezelbach-3d.md` (Insel, Baukasse, lesende Brücke zu `packages/brezelbach`), Questplan Q5. Leitlinie: **Die Welten zeigen und belohnen den Fortschritt, sie sind aber nie Pflicht.** Alles, was es in 3D gibt, muss auch ohne 3D erreichbar sein (schwache Geräte, Barrierefreiheit).
+
+| Idee | Richtung | Mechanik | Dark-Pattern-Schutz |
+|---|---|---|---|
+| **Siegel-Meilensteine bauen die Insel aus** | 2D → 3D | Städtchen: Stadtmauer und größere Insel; Stadt: Marktplatz mit Brunnen; Reichsstadt: Hafen; Residenzstadt: Schloss (Texte stehen schon in `rights.ts`). Gebäude-Zahl und Sauerteig-Stufen werden als Ausbaustufen der Häuser sichtbar. | rein lesend, wie die vorhandene Brücke |
+| **Spätspiel-Gebäude als Weltentor** | 2D → 3D | Die neuen Gebäude 15 und 16 aus Variante E (ab Reichsstadt) öffnen je ein neues Gebiet in der Welt, z. B. eine Klötzchenland-Gegend oder eine Gipfelhüpfer-Strecke. | Gebiet ist Bonus, das Gebäude wirkt auch in 2D |
+| **Welten bringen Backzeit** | 3D → 2D | Eine abgeschlossene Welt-Runde (Level geschafft, Sammelfieber-Runde, 5 Minuten aktives Bauen) zählt wie eine Partie: Backzeit, Wissen, Laden-Konto, Füttern des Sauerteigs. | gleiche Tagesration, Wiederholungsfaktor 0,8 |
+| **Zünfte und Zunfttage** | 3D → 2D | Welten werden Paten von Zünften wie heute die Spiele: Schürfen im Klötzchenland → Müller und Salzsieder, Bauen in Brezelbach 3D → Krämer, Gipfelhüpfer → Hof, Sammelfieber → Wirtsleute. | Zunfttage wie bisher begrenzt (2 bis 3 Stunden voraus) |
+| **Zutaten aus den Welten** | 3D → 2D | Erz, Glas, Honig aus dem Klötzchenland als Zutaten nach dem Muster „Zutaten vom Hof“ (`bringHarvestFromHof`), je Tag gedeckelt, mit festem Bonus für eine Zunft. | kein Handel, kein Zufall, Deckel je Tag |
+| **Goldene Brezel beim Spaziergang** | 3D | An festen, täglich wechselnden Stellen der Insel (Muster `todaysEggSpots`), zählt auf `goldenToday`. | feste Orte, kein Zufall, kein Verfall |
+| **Bewohner und Ausrufer als Figuren** | 2D → 3D | Die Bewohner (`residents.ts`) laufen als `figur3d`-Figuren durchs Dorf; der Ausrufer steht am Brunnen und nennt den Auftrag des Tages (Quelle für Quests Q5). | Auftrag freiwillig, keine Serie |
+| **Öfen sichtbar** | 2D → 3D | Schornsteine rauchen, solange die Öfen warm sind (Abkühlphasen aus `away.ts`); Sauerteig-Topf im Bäckerladen zeigt reife Ansätze. | nur Anzeige, keine Mahnung |
+| **Figur und Laden** | beide | Teile aus dem Backzeit-Konto trägt die Figur in allen Welten; Siegel-Meilensteine bringen Ehrengaben (z. B. Bürgermeisterkette), die man nicht kaufen kann. | nichts zu kaufen, kein Handel |
+| **Klassen-Dorf in der offenen Welt** | gemeinsam | In einem Klassen-Raum (bis 64) bauen alle an einem gemeinsamen Dorf; große Bauwerke (Brücke, Dom) schalten sich frei, wenn die Klasse zusammen genug Stempel und Bewohner hat (Werte der Klassenkarte, keine Brezelzahl, keine Rangliste). | kooperativ, kein Vergleich; Speicherung je Klasse ggf. hinter `FREIGABEN` (#1359) prüfen |
+| **Welten-Quests (Q5)** | beide | Quests in den Welten zahlen nur in Minuten oder Laden-Teilen, im Budget von etwa 10 Minuten am Tag (Abschnitt 4.6). | Budget, Auswahl statt Zufall |
+
+**Zusammenspiel mit Variante E:** Der Aufstieg bleibt die Kurve, die Welten werden der Ort, an dem man sie sieht, und eine zweite Quelle für Spielzeit. Die Jahres-Taktgeber (Wissen aus Spielzeit, Sauerteig in Echtzeit) bleiben unverändert, deshalb verschiebt mehr Weltzeit das Jahr nur so weit wie mehr Partien.
+
+**Offene Fragen:** Was zählt in einer Echtzeit-Welt als „gewertete Runde“? Soll die Insel in Brezelbach 3D mit dem Stadtrecht wachsen (größeres Raster, `MAX_PLACED_ITEMS`)? Darf das Klassen-Dorf ohne Freigabe gespeichert werden?
