@@ -55,9 +55,9 @@ function runFor(state: SammelState, seconds: number, inputs: ReadonlyMap<string,
 }
 
 describe('Sammelfieber: Steckbrief und Gelände', () => {
-  it('ist ein Entwurf (draft), 1–8 Spieler, mit Kurzanleitung', () => {
+  it('ist freigegeben (kein draft), 1–8 Spieler, mit Kurzanleitung', () => {
     expect(meta.id).toBe('sammelfieber');
-    expect(meta.draft).toBe(true);
+    expect(meta.draft).toBeFalsy();
     expect(meta.players).toEqual({ min: 1, max: 8 });
     expect(meta.howToPlay.length).toBeGreaterThanOrEqual(3);
   });

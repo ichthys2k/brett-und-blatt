@@ -24,7 +24,7 @@ describe('Welten-Routing & Lazy-Katalog (#1618, #1621)', () => {
     expect(paths.worldRoom('gipfelhuepfer', 'WXYZ', { fallback: true })).toBe('#/welt/gipfelhuepfer/WXYZ?fallback=1');
   });
 
-  it('listet alle drei Pilotspiele als freigegebene Welten (draft: false) im Katalog', () => {
+  it('listet die Pilotspiele und Sammelfieber als freigegebene Welten (draft: false) im Katalog', () => {
     const gipfel = worldInfoById('gipfelhuepfer');
     expect(gipfel).toBeDefined();
     expect(gipfel!.name).toBe('Gipfelhüpfer');
@@ -47,7 +47,7 @@ describe('Welten-Routing & Lazy-Katalog (#1618, #1621)', () => {
     expect(parseRoute('#/welt/kloetzchenland')).toEqual({ name: 'world', worldId: 'kloetzchenland' });
 
     expect(worldInfos.length).toBeGreaterThanOrEqual(3);
-    expect(publishedWorlds.map((w) => w.id).sort()).toEqual(['brezelbach-3d', 'gipfelhuepfer', 'kloetzchenland']);
+    expect(publishedWorlds.map((w) => w.id).sort()).toEqual(['brezelbach-3d', 'gipfelhuepfer', 'kloetzchenland', 'sammelfieber']);
   });
 
   it('bietet die Rubrik Welten & Abenteuer, Suche/Spielerzahl-Filter und den Schul-Schalter welten-speichern', () => {
