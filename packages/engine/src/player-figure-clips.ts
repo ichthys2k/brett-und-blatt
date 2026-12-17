@@ -391,7 +391,40 @@ export interface FigureCatalogEntry {
   label: string;
   /** Gebauter Clip, der läuft, solange es die Bewegung noch nicht gibt. */
   stand: string;
+  /** Art der Bewegung (aus `META`); nicht jede Bewegung hat eine. */
+  art?: FigureArt;
+  /** Schläge je Durchlauf, nur für Tänze und rhythmische Bewegungen (siehe `player-figure-beat.ts`). */
+  takt?: number;
+  /** Die Bewegung braucht zwei Figuren (Begrüßung, Abklatschen). */
+  partner?: boolean;
 }
+
+/** Grobe Art einer Bewegung, zum Sortieren und Filtern. */
+export type FigureArt = 'tanz' | 'musik' | 'gefuehl' | 'arbeit' | 'kampf' | 'alltag' | 'geste';
+
+/** Zusatzangaben je Katalog-Id (#1585, Stufe B); Bewegungen ohne Eintrag bleiben unverändert gültig. */
+const META: Readonly<Record<string, { art?: FigureArt; takt?: number; partner?: boolean }>> = {
+  tanzen_1: { art: 'tanz', takt: 4 },
+  tanzen_2: { art: 'tanz', takt: 8 },
+  tanzen_3: { art: 'tanz', takt: 4 },
+  tanzen_4: { art: 'tanz', takt: 8 },
+  trommeln: { art: 'musik', takt: 2 },
+  laute_spielen: { art: 'musik', takt: 4 },
+  klatschen: { art: 'musik', takt: 2 },
+  high_five: { art: 'geste', partner: true },
+  verbeugen: { art: 'geste', partner: true },
+  winken: { art: 'geste' },
+  jubeln: { art: 'gefuehl' },
+  staunen: { art: 'gefuehl' },
+  giessen: { art: 'arbeit' },
+  ernten: { art: 'arbeit' },
+  hacken: { art: 'arbeit' },
+  haemmern: { art: 'arbeit' },
+  schlag_1: { art: 'kampf' },
+  blocken: { art: 'kampf' },
+  essen: { art: 'alltag' },
+  trinken: { art: 'alltag' },
+};
 
 const ROWS = `
 stehen 1 stehen | warten 1 warten | gehen 1 gehen | laufen 1 laufen | huepfen 1 hüpfen | springen 1 springen | winken 1 winken
@@ -422,7 +455,7 @@ export const FIGURE_CATALOG: readonly FigureCatalogEntry[] = ROWS.split(/[|\n]/)
   .map((cell) => {
     const [id, tier, rest] = cell.split(' ') as [string, string, string];
     const [label, stand] = rest.split('>') as [string, string | undefined];
-    return { id, tier: Number(tier) as FigureTier, label: label.replace(/_/g, ' '), stand: stand ?? id };
+    return { id, tier: Number(tier) as FigureTier, label: label.replace(/_/g, ' '), stand: stand ?? id, ...META[id] };
   });
 
 /** Clip zu einem Katalognamen: der gebaute oder sein Ersatz; für das Tier gegebenenfalls dessen Ersatz. */
