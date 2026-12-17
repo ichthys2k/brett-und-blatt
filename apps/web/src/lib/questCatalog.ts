@@ -17,7 +17,7 @@ function rubricGoal(category: CategoryId): QuestGoal {
 
 /*
  * Eingebaute Quests (Q2.1, #1664): „Erstes Mal“, Rubriken-Bündel und „mit Menschen“. Der Recorder zählt sie über
- * `gameFinished`. Noch ohne `rewards`: Auswahl und Auszahlung kommen mit Q2.2/Q2.3 (Felder `rewards`/`rewardChoice` je Quest).
+ * `gameFinished`. Acht davon (Erstes Mal, Rubriken) bieten drei Figurenteile zur Wahl (Q2.2, #1665; Teile der Stufe schlicht bzw. schön aus `player-figure-shop.ts`, Auswahl fest, kein Zufall); Backzeit-Belohnungen folgen mit Q2.3.
  * Auftraggeber sind Bewohner von Brezelbach (`packages/brezelbach/src/residents.ts`).
  */
 export const BUILTIN_QUESTS: readonly QuestDef[] = [
@@ -28,6 +28,8 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     giver: 'Der Ausrufer',
     source: 'builtin',
     goals: [{ id: 'partie', text: 'Spiele 1 Partie zu Ende', match: { kind: 'gameFinished' }, target: 1 }],
+    rewardChoice: true,
+    rewards: [{ kind: 'figurePart', part: 'hut:muetze' }, { kind: 'figurePart', part: 'brille:rund' }, { kind: 'figurePart', part: 'extra:schal' }],
   },
   {
     id: 'erstes-mal:sieg',
@@ -37,6 +39,8 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     source: 'builtin',
     requires: ['erstes-mal:partie'],
     goals: [{ id: 'sieg', text: 'Gewinne 1 Partie', match: { kind: 'gameFinished', outcome: 'win' }, target: 1 }],
+    rewardChoice: true,
+    rewards: [{ kind: 'figurePart', part: 'hut:kappe' }, { kind: 'figurePart', part: 'oben:ringel' }, { kind: 'figurePart', part: 'extra:fliege' }],
   },
   {
     id: 'erstes-mal:online',
@@ -45,6 +49,8 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     giver: 'Schreiberin Eule',
     source: 'builtin',
     goals: [{ id: 'online', text: 'Spiele 1 Partie online', match: { kind: 'gameFinished', modes: ['online'] }, target: 1 }],
+    rewardChoice: true,
+    rewards: [{ kind: 'figurePart', part: 'hut:barett' }, { kind: 'figurePart', part: 'extra:amulett' }, { kind: 'figurePart', part: 'brille:monokel' }],
   },
   {
     id: 'erstes-mal:schwer',
@@ -53,6 +59,8 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     giver: 'Müller Dachs',
     source: 'builtin',
     goals: [{ id: 'schwer', text: 'Spiele 1 Partie gegen einen Bot der Stufe schwer', match: { kind: 'gameFinished', minBotLevel: 'hard' }, target: 1 }],
+    rewardChoice: true,
+    rewards: [{ kind: 'figurePart', part: 'unten:reithose' }, { kind: 'figurePart', part: 'extra:halskrause' }, { kind: 'figurePart', part: 'hut:kapuze' }],
   },
   {
     id: 'rubrik:brett',
@@ -61,6 +69,8 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     giver: 'Imker Igel',
     source: 'builtin',
     goals: [rubricGoal('board')],
+    rewardChoice: true,
+    rewards: [{ kind: 'figurePart', part: 'oben:lederwams' }, { kind: 'figurePart', part: 'schuhe:schnabelschuhe' }, { kind: 'figurePart', part: 'brille:augenklappe' }],
   },
   {
     id: 'rubrik:karten',
@@ -69,6 +79,8 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     giver: 'Krämerin Fuchs',
     source: 'builtin',
     goals: [rubricGoal('cards')],
+    rewardChoice: true,
+    rewards: [{ kind: 'figurePart', part: 'haare:dutt' }, { kind: 'figurePart', part: 'extra:marotte' }, { kind: 'figurePart', part: 'brille:maske' }],
   },
   {
     id: 'rubrik:familie',
@@ -77,6 +89,8 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     giver: 'Der Abt',
     source: 'builtin',
     goals: [rubricGoal('family')],
+    rewardChoice: true,
+    rewards: [{ kind: 'figurePart', part: 'hut:narrenkappe' }, { kind: 'figurePart', part: 'oben:kleid' }, { kind: 'figurePart', part: 'schuhe:stulpenstiefel' }],
   },
   {
     id: 'rubrik:mathe',
@@ -85,6 +99,8 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     giver: 'Baumeister Biber',
     source: 'builtin',
     goals: [rubricGoal('math')],
+    rewardChoice: true,
+    rewards: [{ kind: 'figurePart', part: 'haare:locken' }, { kind: 'figurePart', part: 'haare:zopf' }, { kind: 'figurePart', part: 'haare:undercut' }],
   },
   {
     id: 'mit-menschen:zu-zweit',

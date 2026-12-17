@@ -1,8 +1,8 @@
-import { KnsEmpty, KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
+import { KnsButton, KnsEmpty, KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
 import type { ReactNode } from 'react';
 import { t } from '../../i18n';
 import type { QuestEntry } from '../../lib/questSources';
-import { rewardsText } from './questBook';
+import { choosableEntries, chosenText, rewardLabel, rewardsText } from './questBook';
 
 /** Die Listen „Offen“ und „Geschafft“ des Quest-Buchs (#1652), getrennt vom Rahmen, damit sie ohne Pass-Seiten rendern. */
 
@@ -25,9 +25,10 @@ function GoalLine({ text, n, target }: { text: string; n: number; target: number
   );
 }
 
-function entryMeta(entry: QuestEntry, doneAt: number | undefined): ReactNode {
+function entryMeta(entry: QuestEntry, doneAt: number | undefined, claimed: number | undefined): ReactNode {
   const { def, view } = entry;
   const reward = rewardsText(def);
+  const chosen = chosenText(def, claimed);
   return (
     <span className="kns-quest-meta">
       {def.binding && <span className="kns-quest-binding">🔔 {def.binding.label}</span>}
@@ -37,14 +38,15 @@ function entryMeta(entry: QuestEntry, doneAt: number | undefined): ReactNode {
         <GoalLine key={goal.id} text={goal.text} n={goal.n} target={goal.target} />
       ))}
       {view.status === 'locked' && <span>{t('quests.locked')}</span>}
-      {reward && <span>{t(reward.choice ? 'quests.choice' : 'quests.reward', { text: reward.text })}</span>}
+      {chosen && <span>{t('quests.chosen', { text: chosen })}</span>}
+      {reward && !chosen && <span>{t(reward.choice ? 'quests.choice' : 'quests.reward', { text: reward.text })}</span>}
       {view.status === 'done' && <span>{doneAt ? t('quests.doneOn', { date: day(doneAt) }) : t('quests.doneNoDate')}</span>}
     </span>
   );
 }
 
 /** Eine Quest als Zeile; „Los“ gibt es nur, wo die Quest einen Einstieg hat (Klassenaufgaben). */
-export function QuestRow({ entry, doneAt, onProblem }: { entry: QuestEntry; doneAt?: number; onProblem: (text: string | null) => void }) {
+export function QuestRow({ entry, doneAt, claimed, onProblem }: { entry: QuestEntry; doneAt?: number; claimed?: number; onProblem: (text: string | null) => void }) {
   const { def, view, start } = entry;
   const canStart = Boolean(start) && view.status === 'open';
   const label = `${def.title}: ${view.goals.map((g) => `${g.text}, ${t('quests.goalOf', { n: Math.min(g.n, g.target), target: g.target })}`).join('; ')}`;
@@ -52,7 +54,7 @@ export function QuestRow({ entry, doneAt, onProblem }: { entry: QuestEntry; done
     <KnsListItem
       title={def.title}
       leading={view.status === 'done' ? '✅' : def.binding ? '🔔' : '📜'}
-      meta={entryMeta(entry, doneAt)}
+      meta={entryMeta(entry, doneAt, claimed)}
       label={label}
       focusId={`quest:${def.id}`}
       {...(canStart ? { trailing: `${t('quests.go')} ›`, onActivate: () => void Promise.resolve(start?.()).then((problem) => onProblem(problem ?? null)) } : {})}
@@ -74,15 +76,50 @@ export function QuestOpenList({ entries, onProblem }: { entries: readonly QuestE
   );
 }
 
-export function QuestDoneList({ entries, done, onProblem }: { entries: readonly QuestEntry[]; done: Readonly<Record<string, number>>; onProblem: (text: string | null) => void }) {
+/** Auswahl der Belohnung: je fertiger Quest ohne Wahl drei Knöpfe. Die Wahl gilt nur einmal (Bestätigung in `onChoose`). */
+export function QuestChoices({ entries, onChoose }: { entries: readonly QuestEntry[]; onChoose: (entry: QuestEntry, index: number) => void }) {
+  if (entries.length === 0) return null;
+  return (
+    <>
+      {entries.map((entry) => (
+        <KnsSection key={entry.def.id} title={`🎁 ${t('quests.choose')}: ${entry.def.title}`} hint={t('quests.chooseHint')}>
+          <div className="kns-quest-choices" role="group" aria-label={`${t('quests.choose')}: ${entry.def.title}`}>
+            {(entry.def.rewards ?? []).map((reward, index) => (
+              <KnsButton key={index} variant="secondary" size="l" onClick={() => onChoose(entry, index)}>
+                {rewardLabel(reward)}
+              </KnsButton>
+            ))}
+          </div>
+        </KnsSection>
+      ))}
+    </>
+  );
+}
+
+export function QuestDoneList({
+  entries,
+  done,
+  claimed = {},
+  onChoose,
+  onProblem,
+}: {
+  entries: readonly QuestEntry[];
+  done: Readonly<Record<string, number>>;
+  claimed?: Readonly<Record<string, number>>;
+  onChoose?: (entry: QuestEntry, index: number) => void;
+  onProblem: (text: string | null) => void;
+}) {
   if (entries.length === 0) return <KnsEmpty icon="✅" title={t('quests.empty.done')} text={t('quests.empty.doneText')} />;
   return (
-    <KnsSection title={`✅ ${t('quests.tab.done')}`}>
-      <KnsList>
-        {entries.map((entry) => (
-          <QuestRow key={entry.def.id} entry={entry} {...(done[entry.def.id] ? { doneAt: done[entry.def.id] } : {})} onProblem={onProblem} />
-        ))}
-      </KnsList>
-    </KnsSection>
+    <>
+      {onChoose && <QuestChoices entries={choosableEntries(entries, claimed)} onChoose={onChoose} />}
+      <KnsSection title={`✅ ${t('quests.tab.done')}`}>
+        <KnsList>
+          {entries.map((entry) => (
+            <QuestRow key={entry.def.id} entry={entry} {...(done[entry.def.id] ? { doneAt: done[entry.def.id] } : {})} {...(claimed[entry.def.id] !== undefined ? { claimed: claimed[entry.def.id] } : {})} onProblem={onProblem} />
+          ))}
+        </KnsList>
+      </KnsSection>
+    </>
   );
 }

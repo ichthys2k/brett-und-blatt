@@ -66,6 +66,18 @@ describe('Quest-Buch', () => {
     expect(html.match(/<span>Geschafft<\/span>/g)).toHaveLength(1);
   });
 
+  it('Geschafft: „Belohnung wählen“ mit drei Knöpfen, nach der Wahl nur noch „Gewählt“', () => {
+    const pick = entry(def({ id: 'w', rewardChoice: true, rewards: [{ kind: 'figurePart', part: 'hut:muetze' }, { kind: 'figurePart', part: 'brille:rund' }, { kind: 'figurePart', part: 'extra:schal' }] }), 'done', 3);
+    const before = renderToStaticMarkup(createElement(QuestDoneList, { entries: [pick], done: { w: NOW }, claimed: {}, onChoose: () => undefined, onProblem: () => undefined }));
+    expect(before).toContain('Belohnung wählen');
+    expect(before.match(/kns-quest-choices/g)).toHaveLength(1);
+    expect(before.match(/<button/g)).toHaveLength(3);
+    const after = renderToStaticMarkup(createElement(QuestDoneList, { entries: [pick], done: { w: NOW }, claimed: { w: 1 }, onChoose: () => undefined, onProblem: () => undefined }));
+    expect(after).not.toContain('Belohnung wählen');
+    expect(after).toContain('Gewählt:');
+    expect(after).not.toContain('Zur Wahl');
+  });
+
   it('leere Seiten zeigen einen Leerzustand', () => {
     expect(renderToStaticMarkup(createElement(QuestOpenList, { entries: [], onProblem: () => undefined }))).toContain('Gerade ist nichts offen');
     expect(renderToStaticMarkup(createElement(QuestDoneList, { entries: [], done: {}, onProblem: () => undefined }))).toContain('Noch nichts geschafft');

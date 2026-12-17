@@ -48,3 +48,14 @@ export function rewardsText(def: Pick<QuestDef, 'rewards' | 'rewardChoice'>): { 
   if (!def.rewards || def.rewards.length === 0) return null;
   return { choice: def.rewardChoice === true, text: def.rewards.map(rewardLabel).join(def.rewardChoice ? ' · ' : ', ') };
 }
+
+/** Die gewählte Belohnung einer Quest als Text; `null`, wenn nichts gewählt oder der Index nicht (mehr) passt. */
+export function chosenText(def: Pick<QuestDef, 'rewards'>, index: number | undefined): string | null {
+  const reward = index === undefined ? undefined : def.rewards?.[index];
+  return reward ? rewardLabel(reward) : null;
+}
+
+/** Fertige Quests mit Auswahl, bei denen noch nichts gewählt wurde. */
+export function choosableEntries(entries: readonly QuestEntry[], claimed: Readonly<Record<string, number>>): QuestEntry[] {
+  return entries.filter((e) => e.view.status === 'done' && e.def.rewardChoice === true && (e.def.rewards?.length ?? 0) > 0 && claimed[e.def.id] === undefined);
+}
