@@ -55,24 +55,26 @@ export const UPGRADE_TIERS: readonly { threshold: number; costFactor: number }[]
   { threshold: 50, costFactor: 5_000 },
   { threshold: 100, costFactor: 100_000 },
   { threshold: 150, costFactor: 2_000_000 },
+  { threshold: 200, costFactor: 5e7 },
+  { threshold: 250, costFactor: 1e9 },
 ];
 
-type Names = readonly [string, string, string, string, string, string];
+type Names = readonly [string, string, string, string, string, string, string, string];
 const NAMES: Record<BuildingId, Names> = {
-  'dough-bowl': ['Holzlöffel', 'Knetbrett', 'Sauerteig-Ansatz', 'Teigwaage', 'Gärkörbe aus Weide', 'Brezelteig nach Großmutters Art'],
-  oven: ['Steinofen', 'Schamottplatten', 'Ofenschieber aus Buche', 'Doppelter Rauchabzug', 'Backsteingewölbe', 'Ewige Glut'],
-  'pretzel-shop': ['Schlingtisch', 'Laugenbecken', 'Brezelfenster', 'Zweites Schaufenster', 'Schlinglehrlinge', 'Stammkundschaft'],
-  mill: ['Wasserrad', 'Mahlsteine aus Basalt', 'Feine Mehlsiebe', 'Zweiter Mahlgang', 'Mühlbach-Wehr', 'Windmühle am Hang'],
-  saltworks: ['Siedepfanne', 'Gradierwerk', 'Salzträger', 'Solebrunnen', 'Salzspeicher', 'Siedehaus am Fluss'],
-  beehive: ['Bienenkörbe', 'Blumenwiese', 'Honigschleuder', 'Wanderimkerei', 'Lindenallee', 'Wabenpresse aus Kupfer'],
-  'market-stall': ['Messingwaage', 'Sonnensegel', 'Marktglocke', 'Wochenmarkt', 'Händlerkarren', 'Marktrecht des Königs'],
-  tavern: ['Spieltische', 'Kakaokessel', 'Kachelofen', 'Spieleabend am Freitag', 'Gästezimmer', 'Kakao mit Sahnehaube'],
-  monastery: ['Klostergarten', 'Schreibstube', 'Glockenturm', 'Klosterbäckerei', 'Bibliothek', 'Pilgerherberge'],
-  bridge: ['Zollhäuschen', 'Laternen', 'Steinbögen', 'Zweite Fahrspur', 'Brückenmarkt', 'Zugbrücke'],
-  fair: ['Karussell', 'Lebkuchenstand', 'Gauklerbühne', 'Riesenrad', 'Puppentheater', 'Lichterfest'],
-  'castle-kitchen': ['Kupferkessel', 'Hofkonditor', 'Königliche Speisekammer', 'Bratenspieß', 'Zuckerbäcker des Königs', 'Festtafel'],
-  'dragon-oven': ['Drachenschuppen-Ofen', 'Glutnest', 'Funkenfang', 'Drachenei', 'Glutzunge', 'Schatz des Drachen'],
-  'royal-bakery': ['Goldene Backbleche', 'Kronenbrezel', 'Hoflieferant', 'Hofsiegel', 'Kronenglasur', 'Königliche Ehrenbrezel'],
+  'dough-bowl': ['Holzlöffel', 'Knetbrett', 'Sauerteig-Ansatz', 'Teigwaage', 'Gärkörbe aus Weide', 'Brezelteig nach Großmutters Art', 'Teigmeisterin', 'Teig für ganz Brezelbach'],
+  oven: ['Steinofen', 'Schamottplatten', 'Ofenschieber aus Buche', 'Doppelter Rauchabzug', 'Backsteingewölbe', 'Ewige Glut', 'Glutkammer', 'Ofenhalle'],
+  'pretzel-shop': ['Schlingtisch', 'Laugenbecken', 'Brezelfenster', 'Zweites Schaufenster', 'Schlinglehrlinge', 'Stammkundschaft', 'Brezelallee', 'Brezelhaus mit Turm'],
+  mill: ['Wasserrad', 'Mahlsteine aus Basalt', 'Feine Mehlsiebe', 'Zweiter Mahlgang', 'Mühlbach-Wehr', 'Windmühle am Hang', 'Mühlenviertel', 'Mehlspeicher'],
+  saltworks: ['Siedepfanne', 'Gradierwerk', 'Salzträger', 'Solebrunnen', 'Salzspeicher', 'Siedehaus am Fluss', 'Salzstraße', 'Salzkontor'],
+  beehive: ['Bienenkörbe', 'Blumenwiese', 'Honigschleuder', 'Wanderimkerei', 'Lindenallee', 'Wabenpresse aus Kupfer', 'Honigtau', 'Imkerzunft'],
+  'market-stall': ['Messingwaage', 'Sonnensegel', 'Marktglocke', 'Wochenmarkt', 'Händlerkarren', 'Marktrecht des Königs', 'Marktgasse', 'Marktplatz mit Brunnen'],
+  tavern: ['Spieltische', 'Kakaokessel', 'Kachelofen', 'Spieleabend am Freitag', 'Gästezimmer', 'Kakao mit Sahnehaube', 'Stammtisch der Stadt', 'Festsaal'],
+  monastery: ['Klostergarten', 'Schreibstube', 'Glockenturm', 'Klosterbäckerei', 'Bibliothek', 'Pilgerherberge', 'Skriptorium', 'Klosterschule'],
+  bridge: ['Zollhäuschen', 'Laternen', 'Steinbögen', 'Zweite Fahrspur', 'Brückenmarkt', 'Zugbrücke', 'Steinerne Doppelbrücke', 'Hafen am Bach'],
+  fair: ['Karussell', 'Lebkuchenstand', 'Gauklerbühne', 'Riesenrad', 'Puppentheater', 'Lichterfest', 'Jahrmarktsstraße', 'Fest der Feste'],
+  'castle-kitchen': ['Kupferkessel', 'Hofkonditor', 'Königliche Speisekammer', 'Bratenspieß', 'Zuckerbäcker des Königs', 'Festtafel', 'Zweite Schlossküche', 'Bankett des Königs'],
+  'dragon-oven': ['Drachenschuppen-Ofen', 'Glutnest', 'Funkenfang', 'Drachenei', 'Glutzunge', 'Schatz des Drachen', 'Drachenhort', 'Feuerspeier-Ofen'],
+  'royal-bakery': ['Goldene Backbleche', 'Kronenbrezel', 'Hoflieferant', 'Hofsiegel', 'Kronenglasur', 'Königliche Ehrenbrezel', 'Krone der Bäcker', 'Königliche Backakademie'],
 };
 
 /** Je Zunft eine Synergie: das Zielgebäude backt mehr je Stück des Quellgebäudes. */
@@ -97,6 +99,8 @@ const VILLAGE_UPGRADES: readonly Upgrade[] = [
   { id: 'village-4', kind: 'village', name: 'Zunfthaus', text: 'Alle Gebäude backen 10 % mehr.', threshold: 1e10, cost: 5e10, villagePercent: 10 },
   { id: 'village-5', kind: 'village', name: 'Stadtschreiber', text: 'Alle Gebäude backen 15 % mehr.', threshold: 1e12, cost: 5e12, villagePercent: 15 },
   { id: 'village-6', kind: 'village', name: 'Glockenspiel im Rathaus', text: 'Alle Gebäude backen 15 % mehr.', threshold: 1e14, cost: 5e14, villagePercent: 15 },
+  { id: 'village-7', kind: 'village', name: 'Stadtpark mit Brezelbrunnen', text: 'Alle Gebäude backen 20 % mehr.', threshold: 1e16, cost: 5e16, villagePercent: 20 },
+  { id: 'village-8', kind: 'village', name: 'Königlicher Festplatz', text: 'Alle Gebäude backen 20 % mehr.', threshold: 1e18, cost: 5e18, villagePercent: 20 },
 ];
 
 export const UPGRADES: readonly Upgrade[] = [

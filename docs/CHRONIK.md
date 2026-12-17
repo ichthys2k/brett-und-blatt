@@ -1708,3 +1708,7 @@ Kleinere Punkte zu vorhandenen Spielen (Go-Fernpartie, SGF-Import, Domino-Spinne
 ## 17.12.2026 – Brezelbach: Welt-Runden bringen Backzeit (#1703, E6)
 
 - Solange eine Welt offen ist und du etwas eingibst, zählt die Zeit; alle 5 Minuten aktiver Eingabe gibt es eine halbe Backzeit-Runde (`creditWorldRound`, `apps/web/src/lib/brezelbachReward.ts`, `worldPlayCredit.ts`), gleiche Tagesration, Gäste ausgenommen. `RewardInput.factor` gewichtet die Belohnung.
+
+## 17.12.2026 – Brezelbach: späte Verbesserungen (#1703, E4, Teil 1)
+
+- Zwei weitere Stufen je Gebäude bei 200 und 250 Stück (Preisfaktoren 5e7 und 1e9) und die dorfweiten Verbesserungen „Stadtpark mit Brezelbrunnen“ (1e16) und „Königlicher Festplatz“ (1e18), je +20 %: `packages/brezelbach/src/upgrades.ts`. Messung (60 Min/Tag): Residenzstadt Tag 216 statt 236; sie geben dem Spätspiel Ziele, verlängern es aber nicht. Die zwei späten Gebäude folgen.
