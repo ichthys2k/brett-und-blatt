@@ -66,5 +66,18 @@ export {
   type MeshHostTransportOptions,
   type WorldRoomBridge,
 } from './net/MeshHostTransport';
+export {
+  ChunkMesh,
+  VoxelMesherPool,
+  useBlockAtlasTexture,
+  type ChunkMeshProps,
+  type VoxelChunkMaterials,
+  type VoxelMesherPoolOptions,
+} from './voxel/ChunkMesh';
+export {
+  createHeldBlockAttachment,
+  syncHeldBlockOnAvatar,
+  type HeldBlockHandle,
+} from './avatar/heldBlock';
 
 export const WELT3D_VERSION = 1;

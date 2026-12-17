@@ -97,4 +97,16 @@
   .w3d-touch-stick-look {
     right: max(9rem, calc(env(safe-area-inset-right) + 8.5rem));
   }
+
+  .w3d-touch-actions {
+    flex-wrap: wrap-reverse;
+    justify-content: flex-start;
+    max-width: calc(100% - 126px);
+    gap: 0.45rem;
+  }
+
+  .w3d-touch-btn {
+    padding: 0 0.7rem;
+    font-size: 0.82rem;
+  }
 }

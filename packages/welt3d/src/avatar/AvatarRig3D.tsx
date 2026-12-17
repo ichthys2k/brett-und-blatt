@@ -28,6 +28,11 @@ import {
 } from '../light/anim';
 import type { Vec3 } from '../light/types';
 import { prefersReducedMotion } from '../camera/WorldCameraRig';
+import {
+  createHeldBlockAttachment,
+  syncHeldBlockOnAvatar,
+  type HeldBlockHandle,
+} from './heldBlock';
 
 export interface AvatarPoseRefState {
   pos: Vec3;
@@ -55,6 +60,8 @@ export interface AvatarRigRuntimeOptions {
   opacity?: number;
   /** Optionale Tönungsfarbe (z. B. kühles Hellblau für Bestzeit-Geist). */
   tintColor?: string;
+  /** Optionale Block-/Werkzeugfarbe am rechten Hand-Knochen (`foreArmR`). */
+  heldBlockColor?: string | null;
 }
 
 export interface AvatarRigRuntime {
@@ -68,6 +75,7 @@ export interface AvatarRigRuntime {
   reducedMotion: boolean;
   petConfig: PetFollowConfig;
   clonedMaterials: Material[];
+  heldBlock: HeldBlockHandle;
 }
 
 function measureFit(figure: Figure3d, scale: number): [number, number, number] {
@@ -169,6 +177,9 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
     }
   }
 
+  const heldBlock = createHeldBlockAttachment();
+  syncHeldBlockOnAvatar(heldBlock, person.root, options.heldBlockColor);
+
   return {
     person,
     pet,
@@ -180,6 +191,7 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
     reducedMotion,
     petConfig,
     clonedMaterials,
+    heldBlock,
   };
 }
 
@@ -242,6 +254,7 @@ export function stepAvatarRigRuntime(runtime: AvatarRigRuntime, pose: AvatarPose
 }
 
 export function disposeAvatarRigRuntime(runtime: AvatarRigRuntime): void {
+  runtime.heldBlock.dispose();
   for (const mat of runtime.clonedMaterials) mat.dispose();
   runtime.person.dispose();
   runtime.personGroup.clear();
@@ -265,6 +278,7 @@ export interface AvatarRig3DProps {
   petConfig?: PetFollowConfig;
   opacity?: number;
   tintColor?: string;
+  heldBlockColor?: string | null;
 }
 
 export function AvatarRig3D({
@@ -283,6 +297,7 @@ export function AvatarRig3D({
   petConfig,
   opacity,
   tintColor,
+  heldBlockColor,
 }: AvatarRig3DProps) {
   const containerRef = useRef<Group>(null);
   const runtimeRef = useRef<AvatarRigRuntime | null>(null);
@@ -304,6 +319,7 @@ export function AvatarRig3D({
       ...(petConfig !== undefined ? { petConfig } : {}),
       ...(opacity !== undefined ? { opacity } : {}),
       ...(tintColor !== undefined ? { tintColor } : {}),
+      ...(heldBlockColor !== undefined ? { heldBlockColor } : {}),
       ...(initial ? { initialPos: initial.pos, initialYaw: initial.yaw } : {}),
     });
     runtime.personGroup.visible = !hidePerson;
@@ -319,13 +335,18 @@ export function AvatarRig3D({
       disposeAvatarRigRuntime(runtime);
       runtimeRef.current = null;
     };
-    // `spec` steckt vollständig in `specText`; `hidePerson` schaltet nur Sichtbarkeit ohne Neuaufbau.
+    // `spec` steckt vollständig in `specText`; `hidePerson`/`heldBlockColor` schalten ohne Neuaufbau.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [specText, height, showPet, quality, head, bot, outline, reducedMotion, seed, opacity, tintColor]);
 
   useEffect(() => {
     if (runtimeRef.current) runtimeRef.current.personGroup.visible = !hidePerson;
   }, [hidePerson]);
+
+  useEffect(() => {
+    const runtime = runtimeRef.current;
+    if (runtime) syncHeldBlockOnAvatar(runtime.heldBlock, runtime.person.root, heldBlockColor);
+  }, [heldBlockColor]);
 
   useFrame((_, dt) => {
     const runtime = runtimeRef.current;

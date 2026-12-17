@@ -4,7 +4,7 @@
 // Springen, alle Kameramodi, Kurse, Leistungsbudget (`PERF_BUDGET`) sowie `window.__worldContext`.
 //
 //   corepack pnpm --filter @brett-und-blatt/web build
-//   node scripts/welt-rauchtest.mjs [spielwiese | gipfelhuepfer | brezelbach-3d]
+//   node scripts/welt-rauchtest.mjs [spielwiese | gipfelhuepfer | brezelbach-3d | kloetzchenland]
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -21,7 +21,9 @@ const camerasToCheck = isPlayground
   ? ['first', 'side25d', 'topdown', 'vrDiorama', 'third']
   : target === 'brezelbach-3d'
     ? ['third', 'vrDiorama', 'topdown']
-    : ['third', 'vrDiorama', 'side25d'];
+    : target === 'kloetzchenland'
+      ? ['third', 'vrDiorama', 'first']
+      : ['third', 'vrDiorama', 'side25d'];
 const coursesToCheck = target === 'gipfelhuepfer'
   ? ['wiesenpfad', 'brueckenschlucht', 'wolkenstiege', 'brezelgipfel']
   : [];
@@ -143,8 +145,12 @@ try {
     assert(startCtx && startCtx.player, 'Desktop: __worldContext.player fehlt');
     assert(startCtx.worldId === expectedWorldId, `Desktop: unerwartete worldId=${startCtx.worldId}`);
 
-    await page.locator(stageSelector).click();
-    const walkKey = isPlayground ? 'KeyW' : 'KeyD';
+    if (target === 'kloetzchenland') {
+      await page.locator('[data-block-slot="3"]').click();
+    } else {
+      await page.locator(stageSelector).click();
+    }
+    const walkKey = isPlayground || target === 'kloetzchenland' ? 'KeyW' : 'KeyD';
     await page.keyboard.down(walkKey);
     const walkClips = new Set();
     for (let i = 0; i < 9; i += 1) {
@@ -205,6 +211,24 @@ try {
         { timeout: 25_000 },
       );
       summary.builtAndReloaded = { beforeBuildScore, afterBuildScore };
+    } else if (target === 'kloetzchenland') {
+      const beforeBuildScore = await page.evaluate(() => window.__worldContext?.player?.score ?? 0);
+      await page.locator('[data-block-slot="3"]').click();
+      await page.locator('[data-action="place-block"]').click();
+      await page.waitForFunction(
+        (expected) => (window.__worldContext?.player?.score ?? 0) > expected,
+        beforeBuildScore,
+        { timeout: 10_000 },
+      );
+      const afterBuildScore = await page.evaluate(() => window.__worldContext.player.score);
+      await page.reload();
+      await page.locator(`${stageSelector} canvas`).waitFor({ timeout: 25_000 });
+      await page.waitForFunction(
+        (expected) => (window.__worldContext?.player?.score ?? 0) === expected && (window.__worldContext?.tick ?? 0) > 2,
+        afterBuildScore,
+        { timeout: 25_000 },
+      );
+      summary.builtAndReloaded = { beforeBuildScore, afterBuildScore };
     }
 
     // Unterstützte Kameramodi prüfen
@@ -212,6 +236,7 @@ try {
       await page.locator(`[data-camera="${mode}"]`).click();
       await page.waitForFunction((m) => window.__worldContext?.camera === m, mode, { timeout: 5_000 });
     }
+    await page.waitForTimeout(600);
 
     // Alle Kurse (falls vorhanden) inklusive PERF_BUDGET prüfen
     for (const courseId of coursesToCheck) {
@@ -282,8 +307,8 @@ try {
 
     const cx = stickBox.x + stickBox.width / 2;
     const cy = stickBox.y + stickBox.height / 2;
-    const dragDx = isPlayground ? 0 : 36;
-    const dragDy = isPlayground ? -36 : 0;
+    const dragDx = isPlayground || target === 'kloetzchenland' ? 0 : 36;
+    const dragDy = isPlayground || target === 'kloetzchenland' ? -36 : 0;
     await page.mouse.move(cx, cy);
     await page.mouse.down();
     await page.mouse.move(cx + dragDx, cy + dragDy, { steps: 6 });

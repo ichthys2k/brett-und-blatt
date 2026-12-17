@@ -1,0 +1,1442 @@
+/*
+ * Lazy-geladene 3D-Voxel-Bühne für „Klötzchenland“ (#1611, W8 #1620):
+ * Verbindet 16×16×16-Chunks + Greedy Meshing (Web Worker), Voxel-AABB-Sweep-Physik + DDA-Raycast,
+ * Ego-/3rd-Person-/VR-Diorama + optionalen VR-Ego-Komfort, `AvatarRig3D` mit Hand-Block,
+ * 9er-Bauliste, lokale Persistenz und `WorldNet` mit Baurechten.
+ */
+import {
+  DEFAULT_FIGURE,
+  figureFromSeed,
+  parsePlayerFigure,
+  type FigureSpec,
+} from '@brett-und-blatt/engine';
+import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
+import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
+import { askConfirm, type SoundName } from '@brett-und-blatt/ui';
+import {
+  AvatarRig3D,
+  BLOCK_AIR,
+  ChunkMesh,
+  DEFAULT_VOXEL_WORLD_BOUNDS,
+  MeshHostTransport,
+  PLACEABLE_VOXEL_BLOCKS,
+  WORLD_POSE_FLAG_GROUNDED,
+  WORLD_POSE_FLAG_PET,
+  WORLD_POSE_FLAG_SPRINT,
+  WORLD_POSE_FLAG_WAVE,
+  WorldCameraRig,
+  WorldInputManager,
+  WorldTouchControls,
+  VoxelMesherPool,
+  VoxelWorldGrid,
+  chunkKey,
+  createVoxelCharacterState,
+  enumerateChunkCoords,
+  raycastVoxel,
+  stepVoxelCharacter,
+  useBlockAtlasTexture,
+  wouldBlockOverlapPlayer,
+  type AvatarPoseRefState,
+  type ChunkCoord,
+  type ChunkMeshData,
+  type ChunkNeighborSlices,
+  type Vec3,
+  type VoxelCharacterState,
+  type WorldCameraMode,
+  type WorldCameraTarget,
+  type WorldContext,
+  type WorldContextMetrics,
+  type WorldNetChannelMode,
+  type WorldRoomBridge,
+} from '@brett-und-blatt/welt3d';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { BoxGeometry, EdgesGeometry, LineBasicMaterial, LineSegments, type Group } from 'three';
+import { meta } from '../meta';
+import {
+  KLOETZCHEN_WORLD_BOUNDS,
+  applyKloetzchenEvent,
+  hasKloetzchenBuildPermission,
+  isValidKloetzchenEvent,
+  isValidKloetzchenSnapshot,
+  mergeKloetzchenSnapshot,
+  snapshotFromKloetzchenDoc,
+  type KloetzchenNetDiagnostics,
+  type KloetzchenNetEvent,
+  type KloetzchenNetSnapshot,
+  type KloetzchenRemoteDiagnostics,
+} from '../net';
+import {
+  createStarterKloetzchenDoc,
+  loadStoredKloetzchenDoc,
+  saveStoredKloetzchenDoc,
+  type KloetzchenDocument,
+} from '../storage';
+import {
+  buildKloetzchenContext,
+  computeTargetBlockForPlayer,
+  lookDirectionFromYawPitch,
+} from '../world';
+import './kloetzchenland.css';
+
+function writeWindowWorldContext(ctx?: WorldContext): void {
+  const win = window as unknown as { __worldContext?: WorldContext };
+  if (ctx) win.__worldContext = ctx;
+  else delete win.__worldContext;
+}
+
+function writeWindowWorldNet(diag?: KloetzchenNetDiagnostics): void {
+  const win = window as unknown as { __worldNet?: KloetzchenNetDiagnostics };
+  if (diag) win.__worldNet = diag;
+  else delete win.__worldNet;
+}
+
+function resolveRemoteFigureSpec(rawFigure: string | undefined, name: string, id: string): FigureSpec {
+  if (rawFigure) {
+    try {
+      const parsed = parsePlayerFigure(rawFigure);
+      if (parsed) return parsed;
+    } catch {
+      // deterministischer Fallback
+    }
+  }
+  return figureFromSeed(`${id}:${name}`);
+}
+
+function approachAngle(current: number, target: number, alpha: number): number {
+  const diff = Math.atan2(Math.sin(target - current), Math.cos(target - current));
+  return current + diff * Math.min(1, alpha);
+}
+
+function neighborSlicesOf(grid: VoxelWorldGrid, coord: ChunkCoord): ChunkNeighborSlices {
+  const [cx, cy, cz] = coord;
+  return {
+    px: grid.getChunk([cx + 1, cy, cz])?.blocks ?? null,
+    nx: grid.getChunk([cx - 1, cy, cz])?.blocks ?? null,
+    py: grid.getChunk([cx, cy + 1, cz])?.blocks ?? null,
+    ny: grid.getChunk([cx, cy - 1, cz])?.blocks ?? null,
+    pz: grid.getChunk([cx, cy, cz + 1])?.blocks ?? null,
+    nz: grid.getChunk([cx, cy, cz - 1])?.blocks ?? null,
+  };
+}
+
+function findSafeFallbackPlaceCell(
+  grid: VoxelWorldGrid,
+  pos: Vec3,
+  yaw: number,
+  pitch: number,
+): readonly [number, number, number] | null {
+  const hit = computeTargetBlockForPlayer(pos, yaw, pitch, (wx, wy, wz) => grid.getBlock(wx, wy, wz));
+  if (hit) {
+    const [px, py, pz] = hit.placePos;
+    if (grid.isInsideWorld(px, py, pz) && !wouldBlockOverlapPlayer(px, py, pz, pos) && grid.getBlock(px, py, pz) === BLOCK_AIR) {
+      return [px, py, pz];
+    }
+  }
+
+  // Fallback vor der Blickrichtung (z. B. wenn der Blick geradeaus über flache Wiese geht)
+  const dir = lookDirectionFromYawPitch(yaw, 0);
+  for (const dist of [2.2, 1.8, 2.8]) {
+    const bx = Math.floor(pos[0] + dir[0] * dist);
+    const bz = Math.floor(pos[2] + dir[2] * dist);
+    for (const dy of [0, 1, -1]) {
+      const by = Math.max(1, Math.floor(pos[1]) + dy);
+      if (grid.isInsideWorld(bx, by, bz) && !wouldBlockOverlapPlayer(bx, by, bz, pos) && grid.getBlock(bx, by, bz) === BLOCK_AIR) {
+        return [bx, by, bz];
+      }
+    }
+  }
+  return null;
+}
+
+export interface KloetzchenRoomInfo {
+  status: string;
+  you: string | null;
+  room: RoomMessage | null;
+}
+
+export interface KloetzchenRoomConnection {
+  send(message: ClientMessage): void;
+  subscribe(listener: () => void): () => void;
+  getState(): { room: RoomMessage | null };
+  onRtc(listener: (message: { from: string; signal: RtcSignal }) => void): () => void;
+  onWorldPose(listener: (message: { from: string; packet: string }) => void): () => void;
+  onWorldEvent(listener: (message: { from: string; payload: string }) => void): () => void;
+  leave?(): void;
+}
+
+export interface KloetzchenHudSnapshot {
+  deltaCount: number;
+  clip: string;
+  grounded: boolean;
+  inWater: boolean;
+  aimingBlock: string | null;
+  fps: number;
+  drawCalls: number;
+  triangles: number;
+  lights: number;
+  isHost: boolean;
+  netMode: WorldNetChannelMode;
+  peerCount: number;
+  warnings: string[];
+}
+
+export interface KloetzchenStageProps {
+  doc: KloetzchenDocument;
+  docRef: RefObject<KloetzchenDocument>;
+  playerFigure: FigureSpec;
+  cameraMode: WorldCameraMode;
+  vrEgoComfort: boolean;
+  dioramaSpin: number;
+  quality: Figure3dQuality;
+  forceTouch: boolean;
+  selectedSlot: number;
+  canBuildHere: boolean;
+  connection?: KloetzchenRoomConnection | null;
+  roomState?: KloetzchenRoomInfo | null;
+  iceServerUrl?: string | null;
+  forceFallback?: boolean;
+  onHudUpdate: (hud: KloetzchenHudSnapshot) => void;
+  onDocumentChanged: (nextDoc: KloetzchenDocument, syncEvent?: KloetzchenNetEvent) => void;
+  onHostRightsChange: (allow: boolean) => void;
+  onSound?: (name: SoundName) => void;
+  onSelectSlot: (slot: number) => void;
+  onNotice: (text: string) => void;
+  actionTriggerRef: RefObject<{
+    interact: (kind: 'break' | 'place') => void;
+    snapTurn: (dir: 1 | -1) => void;
+    rebuildFromDoc: (nextDoc: KloetzchenDocument) => void;
+  } | null>;
+}
+
+interface RemoteMemberAvatar {
+  id: string;
+  name: string;
+  spec: FigureSpec;
+}
+
+const TOUCH_ACTIONS = [
+  { id: 'jump' as const, label: 'Sprung' },
+  { id: 'secondary' as const, label: 'Setzen' },
+  { id: 'primary' as const, label: 'Abbauen' },
+];
+
+interface KloetzchenSceneControllerProps {
+  docRef: RefObject<KloetzchenDocument>;
+  gridRef: RefObject<VoxelWorldGrid>;
+  manager: WorldInputManager;
+  cameraMode: WorldCameraMode;
+  vrEgoComfort: boolean;
+  dioramaSpin: number;
+  hasLocalPet: boolean;
+  selectedSlotRef: RefObject<number>;
+  canBuildHereRef: RefObject<boolean>;
+  youIdRef: RefObject<string>;
+  charStateRef: RefObject<VoxelCharacterState>;
+  playerPoseRef: RefObject<AvatarPoseRefState>;
+  playerClipRef: RefObject<string>;
+  cameraTargetRef: RefObject<WorldCameraTarget>;
+  comfortVignetteRef: RefObject<number | null>;
+  targetHighlightRef: RefObject<LineSegments | null>;
+  transportRef: RefObject<MeshHostTransport<KloetzchenNetEvent, KloetzchenNetSnapshot> | null>;
+  getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
+  onInteract: (kind: 'break' | 'place') => void;
+  onHudUpdate: (hud: KloetzchenHudSnapshot) => void;
+  onRequestRenderFrame: () => void;
+  onYawBumpRef: RefObject<((deltaYaw: number) => void) | null>;
+}
+
+function KloetzchenSceneController({
+  docRef,
+  gridRef,
+  manager,
+  cameraMode,
+  vrEgoComfort,
+  dioramaSpin,
+  hasLocalPet,
+  selectedSlotRef,
+  canBuildHereRef,
+  youIdRef,
+  charStateRef,
+  playerPoseRef,
+  playerClipRef,
+  cameraTargetRef,
+  comfortVignetteRef,
+  targetHighlightRef,
+  transportRef,
+  getRemotePoseRef,
+  onInteract,
+  onHudUpdate,
+  onRequestRenderFrame,
+  onYawBumpRef,
+}: KloetzchenSceneControllerProps) {
+  const { gl, scene } = useThree();
+  const tickRef = useRef(0);
+  const clockRef = useRef(0);
+  const lastPoseSentRef = useRef(-Infinity);
+  const lastHudSentRef = useRef(-Infinity);
+  const lastClipSentRef = useRef('stehen');
+  const lastFlagsSentRef = useRef(0);
+  const actionUntilRef = useRef<{ action: string; until: number } | null>(null);
+  const manualYawOffsetRef = useRef(0);
+  const vignettePulseRef = useRef(0);
+  const fpsAccRef = useRef({ frames: 0, sec: 0, fps: 60 });
+
+  useEffect(() => {
+    const cleanup = manager.attach(gl.domElement, window);
+    return () => {
+      cleanup();
+    };
+  }, [gl.domElement, manager]);
+
+  useEffect(() => {
+    onYawBumpRef.current = (deltaYaw: number) => {
+      manualYawOffsetRef.current += deltaYaw;
+      vignettePulseRef.current = 0.85;
+    };
+    return () => {
+      onYawBumpRef.current = null;
+    };
+  }, [onYawBumpRef]);
+
+  useFrame((_, rawDt) => {
+    const dt = Math.min(0.05, Math.max(0.001, rawDt));
+    clockRef.current += dt;
+    tickRef.current += 1;
+
+    const xrSession = gl.xr.isPresenting ? gl.xr.getSession?.() ?? null : null;
+    const sample = manager.sample(dt, xrSession as never);
+
+    if (vignettePulseRef.current > 0) {
+      vignettePulseRef.current = Math.max(0, vignettePulseRef.current - dt * 2.4);
+    }
+    const moveMag = Math.hypot(sample.input.move[0], sample.input.move[1]);
+    comfortVignetteRef.current = vrEgoComfort
+      ? Math.max(vignettePulseRef.current, sample.comfortVignette, moveMag > 0.2 ? 0.38 : 0)
+      : 0;
+
+    const viewYaw = sample.input.lookYaw + manualYawOffsetRef.current;
+    const viewPitch = sample.lookPitch;
+
+    const grid = gridRef.current;
+    const nextChar = stepVoxelCharacter(
+      charStateRef.current,
+      sample.input,
+      viewYaw,
+      dt,
+      (wx, wy, wz) => grid.getBlock(wx, wy, wz),
+    );
+    charStateRef.current = nextChar;
+
+    const pose = playerPoseRef.current;
+    pose.pos = [nextChar.pos[0], nextChar.pos[1], nextChar.pos[2]];
+    pose.vel = [nextChar.vel[0], nextChar.vel[1], nextChar.vel[2]];
+    pose.grounded = nextChar.grounded || nextChar.inWater;
+
+    const speedXZ = Math.hypot(nextChar.vel[0], nextChar.vel[2]);
+    if (cameraMode === 'first' || (cameraMode === 'vrDiorama' && vrEgoComfort)) {
+      pose.yaw = viewYaw + Math.PI;
+    } else if (speedXZ > 0.15) {
+      pose.yaw = approachAngle(pose.yaw, Math.atan2(nextChar.vel[0], nextChar.vel[2]), dt * 12);
+    }
+
+    if (sample.input.primaryPressed) {
+      actionUntilRef.current = { action: 'werfen', until: clockRef.current + 0.45 };
+      onInteract('break');
+    } else if (sample.input.secondaryPressed) {
+      actionUntilRef.current = { action: 'zeigen', until: clockRef.current + 0.45 };
+      onInteract('place');
+    }
+
+    if (actionUntilRef.current && clockRef.current < actionUntilRef.current.until) {
+      pose.action = actionUntilRef.current.action;
+    } else {
+      actionUntilRef.current = null;
+      pose.action = null;
+    }
+
+    const dioramaYaw = cameraMode === 'vrDiorama' && !vrEgoComfort ? dioramaSpin * (Math.PI / 2) + 0.45 : viewYaw;
+    cameraTargetRef.current = {
+      pos: pose.pos,
+      vel: pose.vel,
+      yaw: dioramaYaw,
+      pitch: viewPitch,
+    };
+
+    const hit = raycastVoxel(
+      [pose.pos[0], pose.pos[1] + 1.5, pose.pos[2]],
+      lookDirectionFromYawPitch(viewYaw, viewPitch),
+      6,
+      (wx, wy, wz) => grid.getBlock(wx, wy, wz),
+      false,
+    );
+
+    const hl = targetHighlightRef.current;
+    if (hl) {
+      if (hit && canBuildHereRef.current) {
+        hl.visible = true;
+        hl.position.set(hit.blockPos[0] + 0.5, hit.blockPos[1] + 0.5, hit.blockPos[2] + 0.5);
+      } else {
+        hl.visible = false;
+      }
+    }
+
+    const transport = transportRef.current;
+    if (transport) {
+      const clipNow = playerClipRef.current || 'stehen';
+      let flags = pose.grounded ? WORLD_POSE_FLAG_GROUNDED : 0;
+      if (sample.input.sprintHeld) flags |= WORLD_POSE_FLAG_SPRINT;
+      if (pose.action === 'zeigen') flags |= WORLD_POSE_FLAG_WAVE;
+      if (hasLocalPet) flags |= WORLD_POSE_FLAG_PET;
+
+      const moving = Math.hypot(pose.vel[0], pose.vel[1], pose.vel[2]) > 0.05;
+      const changed = clipNow !== lastClipSentRef.current || flags !== lastFlagsSentRef.current;
+      const heartbeat = clockRef.current - lastPoseSentRef.current >= 0.25;
+      if (moving || changed || heartbeat) {
+        lastPoseSentRef.current = clockRef.current;
+        lastClipSentRef.current = clipNow;
+        lastFlagsSentRef.current = flags;
+        transport.sendPose({
+          seat: 0,
+          pos: pose.pos,
+          vel: pose.vel,
+          yaw: pose.yaw,
+          clip: clipNow,
+          flags,
+          seq: 0,
+        });
+      }
+
+      const sampled = transport.sampleRemotePoses(Date.now());
+      const statusMap = new Map(transport.getPeerStatuses().map((s) => [s.memberId, s.mode]));
+      const remoteDiag: Record<string, KloetzchenRemoteDiagnostics> = {};
+      for (const [id, remote] of sampled) {
+        const ref = getRemotePoseRef(id);
+        ref.current = {
+          pos: remote.pos,
+          vel: remote.vel,
+          yaw: remote.yaw,
+          grounded: remote.grounded,
+          action: remote.action,
+          clip: remote.clip,
+        };
+        remoteDiag[id] = {
+          pos: [remote.pos[0], remote.pos[1], remote.pos[2]],
+          clip: remote.clip,
+          action: remote.action,
+          grounded: remote.grounded,
+          hasPet: remote.hasPet,
+          mode: statusMap.get(id) ?? 'offline',
+        };
+      }
+
+      const docNow = docRef.current;
+      writeWindowWorldNet({
+        localMemberId: transport.localMemberId || youIdRef.current,
+        hostMemberId: transport.hostMemberId,
+        isHost: transport.isHost,
+        peers: [...transport.peers],
+        mode: transport.getPrimaryMode(),
+        fallbackForced: transport.isFallbackForced,
+        relayOnly: transport.isRelayOnly,
+        allowGuestsBuild: docNow.allowGuestsBuild,
+        deltaCount: docNow.deltas.length,
+        rev: docNow.rev,
+        remotePlayers: remoteDiag,
+      });
+    }
+
+    fpsAccRef.current.frames += 1;
+    fpsAccRef.current.sec += rawDt;
+    if (fpsAccRef.current.sec >= 0.4) {
+      fpsAccRef.current.fps = Math.round(fpsAccRef.current.frames / fpsAccRef.current.sec);
+      fpsAccRef.current.frames = 0;
+      fpsAccRef.current.sec = 0;
+    }
+
+    let lightsCount = 0;
+    scene.traverse((obj) => {
+      if ((obj as { isLight?: boolean }).isLight) lightsCount += 1;
+    });
+
+    const metrics: WorldContextMetrics = {
+      fps: fpsAccRef.current.fps,
+      drawCalls: gl.info.render.calls,
+      triangles: gl.info.render.triangles,
+      lights: lightsCount,
+    };
+
+    const effectiveCam: WorldCameraMode =
+      cameraMode === 'vrDiorama' && vrEgoComfort ? 'first' : cameraMode;
+
+    writeWindowWorldContext(
+      buildKloetzchenContext(
+        {
+          tick: tickRef.current,
+          camera: effectiveCam,
+          doc: docRef.current,
+        },
+        {
+          pos: pose.pos,
+          vel: pose.vel,
+          clip: playerClipRef.current || (nextChar.inWater ? 'laufen' : 'stehen'),
+          grounded: pose.grounded,
+        },
+        metrics,
+      ),
+    );
+
+    if (clockRef.current - lastHudSentRef.current >= 0.18) {
+      lastHudSentRef.current = clockRef.current;
+      const hitBlock = hit ? PLACEABLE_VOXEL_BLOCKS.find((b) => b.id === hit.blockId)?.name ?? null : null;
+      const warnings: string[] = [];
+      if (metrics.drawCalls > 100) warnings.push(`Draw Calls hoch (${metrics.drawCalls})`);
+      if (metrics.triangles > 150_000) warnings.push(`Dreiecke hoch (${metrics.triangles})`);
+      onHudUpdate({
+        deltaCount: docRef.current.deltas.length,
+        clip: playerClipRef.current || 'stehen',
+        grounded: pose.grounded,
+        inWater: nextChar.inWater,
+        aimingBlock: hitBlock,
+        fps: metrics.fps,
+        drawCalls: metrics.drawCalls,
+        triangles: metrics.triangles,
+        lights: metrics.lights,
+        isHost: transport?.isHost ?? true,
+        netMode: transport?.getPrimaryMode() ?? 'offline',
+        peerCount: transport?.peers.length ?? 0,
+        warnings,
+      });
+    }
+
+    onRequestRenderFrame();
+    void selectedSlotRef.current;
+  });
+
+  return null;
+}
+
+function VoxelSceneContent({
+  chunkMeshes,
+  dioramaGroupRef,
+  targetHighlightRef,
+  cameraMode,
+  vrEgoComfort,
+  cameraTargetRef,
+  comfortVignetteRef,
+  playerFigure,
+  playerPoseRef,
+  playerClipRef,
+  quality,
+  heldBlockColor,
+  remoteMembers,
+  getRemotePoseRef,
+}: {
+  chunkMeshes: readonly ChunkMeshData[];
+  dioramaGroupRef: RefObject<Group | null>;
+  targetHighlightRef: RefObject<LineSegments | null>;
+  cameraMode: WorldCameraMode;
+  vrEgoComfort: boolean;
+  cameraTargetRef: RefObject<WorldCameraTarget>;
+  comfortVignetteRef: RefObject<number | null>;
+  playerFigure: FigureSpec;
+  playerPoseRef: RefObject<AvatarPoseRefState>;
+  playerClipRef: RefObject<string>;
+  quality: Figure3dQuality;
+  heldBlockColor: string;
+  remoteMembers: readonly RemoteMemberAvatar[];
+  getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
+}) {
+  const materials = useBlockAtlasTexture('#cde9fb');
+
+  const highlightObj = useMemo(() => {
+    const box = new BoxGeometry(1.01, 1.01, 1.01);
+    const edges = new EdgesGeometry(box);
+    box.dispose();
+    const mat = new LineBasicMaterial({ color: '#1b2631' });
+    const lines = new LineSegments(edges, mat);
+    lines.visible = false;
+    lines.renderOrder = 5;
+    return lines;
+  }, []);
+
+  useEffect(() => {
+    targetHighlightRef.current = highlightObj;
+    return () => {
+      targetHighlightRef.current = null;
+      highlightObj.geometry.dispose();
+      (highlightObj.material as LineBasicMaterial).dispose();
+    };
+  }, [highlightObj, targetHighlightRef]);
+
+  const effectiveCamera: WorldCameraMode =
+    cameraMode === 'vrDiorama' && vrEgoComfort ? 'first' : cameraMode;
+
+  return (
+    <>
+      <color attach="background" args={['#cde9fb']} />
+      {/* Genau 3 Lichter (PERF_BUDGET <= 4) */}
+      <ambientLight intensity={0.75} color="#fff7ec" />
+      <hemisphereLight args={['#dff4ff', '#6a8254', 0.45]} />
+      <directionalLight position={[18, 28, 12]} intensity={1.15} color="#fff6e0" />
+
+      <WorldCameraRig
+        mode={effectiveCamera}
+        targetRef={cameraTargetRef}
+        dioramaGroupRef={dioramaGroupRef}
+        comfortVignetteRef={comfortVignetteRef}
+        dioramaBounds={{
+          center: [8, 8, 8],
+          span: 48,
+          tableCenter: [0, 0.85, -0.3],
+          tableWidth: 1.4,
+        }}
+        config={{
+          firstEyeHeight: 1.55,
+          firstFov: 70,
+          thirdDistance: 5.4,
+          thirdHeight: 1.5,
+          dioramaCenter: [8, 8, 8],
+          dioramaDistance: 34,
+        }}
+      />
+
+      <group ref={dioramaGroupRef}>
+        {chunkMeshes.map((mesh) => (
+          <ChunkMesh key={chunkKey(mesh.coord)} meshData={mesh} materials={materials} />
+        ))}
+
+        <primitive object={highlightObj} />
+
+        <AvatarRig3D
+          spec={playerFigure}
+          poseRef={playerPoseRef}
+          clipRef={playerClipRef}
+          hidePerson={effectiveCamera === 'first'}
+          quality={quality}
+          heldBlockColor={heldBlockColor}
+        />
+
+        {remoteMembers.map((member) => (
+          <AvatarRig3D
+            key={member.id}
+            spec={member.spec}
+            poseRef={getRemotePoseRef(member.id)}
+            quality={quality}
+          />
+        ))}
+      </group>
+    </>
+  );
+}
+
+export function KloetzchenStage({
+  doc,
+  docRef,
+  playerFigure,
+  cameraMode,
+  vrEgoComfort,
+  dioramaSpin,
+  quality,
+  forceTouch,
+  selectedSlot,
+  canBuildHere,
+  connection,
+  roomState,
+  iceServerUrl,
+  forceFallback,
+  onHudUpdate,
+  onDocumentChanged,
+  onHostRightsChange,
+  onSound,
+  onSelectSlot,
+  onNotice,
+  actionTriggerRef,
+}: KloetzchenStageProps) {
+  const gridRef = useRef<VoxelWorldGrid>(
+    new VoxelWorldGrid(doc.seed, DEFAULT_VOXEL_WORLD_BOUNDS, doc.deltas),
+  );
+  const poolRef = useRef<VoxelMesherPool | null>(null);
+  const [chunkMeshes, setChunkMeshes] = useState<Record<string, ChunkMeshData>>({});
+  const dioramaGroupRef = useRef<Group | null>(null);
+  const targetHighlightRef = useRef<LineSegments | null>(null);
+  const comfortVignetteRef = useRef<number | null>(0);
+  const onYawBumpRef = useRef<((deltaYaw: number) => void) | null>(null);
+
+  const initialSpawn = useMemo(() => gridRef.current.findSpawnPoint(8, 8), []);
+  const charStateRef = useRef<VoxelCharacterState>(
+    createVoxelCharacterState([initialSpawn[0], initialSpawn[1], initialSpawn[2]]),
+  );
+  const playerPoseRef = useRef<AvatarPoseRefState>({
+    pos: [initialSpawn[0], initialSpawn[1], initialSpawn[2]],
+    vel: [0, 0, 0],
+    yaw: Math.PI,
+    grounded: true,
+    action: null,
+  });
+  const playerClipRef = useRef('stehen');
+  const cameraTargetRef = useRef<WorldCameraTarget>({
+    pos: [initialSpawn[0], initialSpawn[1], initialSpawn[2]],
+    vel: [0, 0, 0],
+    yaw: 0,
+    pitch: -0.2,
+  });
+
+  const selectedSlotRef = useRef(selectedSlot);
+  selectedSlotRef.current = selectedSlot;
+  const canBuildHereRef = useRef(canBuildHere);
+  canBuildHereRef.current = canBuildHere;
+
+  const you = roomState?.you ?? null;
+  const youIdRef = useRef(you ?? 'lokal');
+  youIdRef.current = you ?? 'lokal';
+
+  const transportRef = useRef<MeshHostTransport<KloetzchenNetEvent, KloetzchenNetSnapshot> | null>(null);
+  const remotePoseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
+  const [remoteMembers, setRemoteMembers] = useState<readonly RemoteMemberAvatar[]>([]);
+  const lastRemoteSigRef = useRef('');
+  const latestRoomRef = useRef<RoomMessage | null>(null);
+  latestRoomRef.current = roomState?.room ?? null;
+
+  const getRemotePoseRef = useCallback((id: string): RefObject<AvatarPoseRefState> => {
+    let ref = remotePoseRefs.current.get(id);
+    if (!ref) {
+      ref = {
+        current: {
+          pos: [initialSpawn[0], initialSpawn[1], initialSpawn[2]],
+          vel: [0, 0, 0],
+          yaw: Math.PI,
+          grounded: true,
+          action: null,
+          clip: 'stehen',
+        },
+      };
+      remotePoseRefs.current.set(id, ref);
+    }
+    return ref;
+  }, [initialSpawn]);
+
+  const syncRemoteAvatars = useCallback((room: RoomMessage | null, youId: string | null) => {
+    if (!room || !youId) {
+      if (lastRemoteSigRef.current !== '') {
+        lastRemoteSigRef.current = '';
+        setRemoteMembers([]);
+      }
+      return;
+    }
+    const nowMs = Date.now();
+    const visiblePeers = room.members.filter(
+      (m) =>
+        m.id !== youId &&
+        m.connected &&
+        Boolean(m.world) &&
+        !(typeof m.hiddenUntil === 'number' && m.hiddenUntil > nowMs),
+    );
+    const sig = visiblePeers.map((m) => `${m.id}:${m.name}:${m.figure ?? ''}`).join('|');
+    if (sig === lastRemoteSigRef.current) return;
+    lastRemoteSigRef.current = sig;
+    const activeIds = new Set(visiblePeers.map((m) => m.id));
+    for (const key of [...remotePoseRefs.current.keys()]) {
+      if (!activeIds.has(key)) remotePoseRefs.current.delete(key);
+    }
+    setRemoteMembers(
+      visiblePeers.map((m) => ({
+        id: m.id,
+        name: m.name,
+        spec: resolveRemoteFigureSpec(m.figure, m.name, m.id),
+      })),
+    );
+  }, []);
+
+  const meshChunkList = useCallback((coords: readonly ChunkCoord[]) => {
+    const pool = poolRef.current;
+    const grid = gridRef.current;
+    if (!pool) return;
+    const seen = new Set<string>();
+    for (const coord of coords) {
+      const key = chunkKey(coord);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const chunk = grid.getChunk(coord);
+      if (!chunk) continue;
+      pool.requestMesh(chunk, neighborSlicesOf(grid, coord), (meshData) => {
+        setChunkMeshes((prev) => ({
+          ...prev,
+          [key]: meshData,
+        }));
+      });
+    }
+  }, []);
+
+  const rebuildFromDoc = useCallback(
+    (nextDoc: KloetzchenDocument) => {
+      gridRef.current = new VoxelWorldGrid(nextDoc.seed, DEFAULT_VOXEL_WORLD_BOUNDS, nextDoc.deltas);
+      meshChunkList(enumerateChunkCoords(DEFAULT_VOXEL_WORLD_BOUNDS));
+    },
+    [meshChunkList],
+  );
+
+  // Mesher-Pool aufbauen und alle 18 Start-Chunks meshen
+  useEffect(() => {
+    const pool = new VoxelMesherPool({ workerCount: 2 });
+    poolRef.current = pool;
+    meshChunkList(enumerateChunkCoords(DEFAULT_VOXEL_WORLD_BOUNDS));
+    return () => {
+      pool.dispose();
+      poolRef.current = null;
+    };
+  }, [meshChunkList]);
+
+  const manager = useMemo(
+    () =>
+      new WorldInputManager({
+        onToolStep: (dir) => {
+          onSelectSlot((selectedSlotRef.current + dir + PLACEABLE_VOXEL_BLOCKS.length) % PLACEABLE_VOXEL_BLOCKS.length);
+        },
+        onResetView: () => {
+          const spawn = gridRef.current.findSpawnPoint(8, 8);
+          charStateRef.current = createVoxelCharacterState([spawn[0], spawn[1], spawn[2]]);
+        },
+      }),
+    [onSelectSlot],
+  );
+
+  const interactAtPlayer = useCallback(
+    (kind: 'break' | 'place') => {
+      if (!canBuildHereRef.current) {
+        onNotice('Nur die Raumleitung darf gerade bauen.');
+        return;
+      }
+      const grid = gridRef.current;
+      const pos = charStateRef.current.pos;
+      const yaw = cameraTargetRef.current.yaw;
+      const pitch = cameraTargetRef.current.pitch;
+      const actor = youIdRef.current;
+
+      if (kind === 'break') {
+        const hit = computeTargetBlockForPlayer(pos, yaw, pitch, (wx, wy, wz) => grid.getBlock(wx, wy, wz));
+        if (!hit) {
+          onNotice('Kein Block in Reichweite.');
+          return;
+        }
+        const [bx, by, bz] = hit.blockPos;
+        const res = grid.setBlock(bx, by, bz, BLOCK_AIR);
+        if (!res) return;
+        meshChunkList(res.dirty);
+        const ev: KloetzchenNetEvent = { type: 'delta', delta: res.delta, by: actor, requiresBuildRight: true };
+        const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
+        onSound?.('stein-fallen');
+        onDocumentChanged(nextDoc, ev);
+        return;
+      }
+
+      const targetCell = findSafeFallbackPlaceCell(grid, pos, yaw, pitch);
+      if (!targetCell) {
+        onNotice('Hier ist kein freier Bauplatz.');
+        return;
+      }
+      const chosen = PLACEABLE_VOXEL_BLOCKS[selectedSlotRef.current % PLACEABLE_VOXEL_BLOCKS.length]!;
+      const res = grid.setBlock(targetCell[0], targetCell[1], targetCell[2], chosen.id);
+      if (!res) return;
+      meshChunkList(res.dirty);
+      const ev: KloetzchenNetEvent = { type: 'delta', delta: res.delta, by: actor, requiresBuildRight: true };
+      const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
+      onSound?.('stein-setzen');
+      onDocumentChanged(nextDoc, ev);
+    },
+    [docRef, meshChunkList, onDocumentChanged, onNotice, onSound],
+  );
+
+  useEffect(() => {
+    actionTriggerRef.current = {
+      interact: (kind) => {
+        if (kind === 'break') playerPoseRef.current.action = 'werfen';
+        else playerPoseRef.current.action = 'zeigen';
+        interactAtPlayer(kind);
+      },
+      snapTurn: (dir) => {
+        onYawBumpRef.current?.(dir * (Math.PI / 6));
+      },
+      rebuildFromDoc,
+    };
+    return () => {
+      actionTriggerRef.current = null;
+    };
+  }, [actionTriggerRef, interactAtPlayer, rebuildFromDoc]);
+
+  // Tastaturkürzel 1–9 für Bauliste und B zum Setzen
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.code.startsWith('Digit')) {
+        const num = Number(e.code.slice(5));
+        if (num >= 1 && num <= PLACEABLE_VOXEL_BLOCKS.length) {
+          onSelectSlot(num - 1);
+        }
+      } else if (e.code === 'KeyB' && !e.repeat) {
+        playerPoseRef.current.action = 'zeigen';
+        interactAtPlayer('place');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [interactAtPlayer, onSelectSlot]);
+
+  // WorldNet-Anbindung (WebRTC-Mesh + automatischer 10-Hz-WebSocket-Fallback)
+  const onDocumentChangedRef = useRef(onDocumentChanged);
+  onDocumentChangedRef.current = onDocumentChanged;
+  const onHostRightsChangeRef = useRef(onHostRightsChange);
+  onHostRightsChangeRef.current = onHostRightsChange;
+
+  useEffect(() => {
+    transportRef.current?.setAllowBuild(doc.allowGuestsBuild);
+  }, [doc.allowGuestsBuild]);
+
+  useEffect(() => {
+    if (!connection || !you) {
+      transportRef.current = null;
+      writeWindowWorldNet(undefined);
+      lastRemoteSigRef.current = '';
+      setRemoteMembers([]);
+      return;
+    }
+
+    let cancelled = false;
+    let cleanup: (() => void) | null = null;
+
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+
+      const bridge: WorldRoomBridge = {
+        send: (msg) => connection.send(msg),
+        onRtc: (handler) => connection.onRtc((m) => handler({ from: m.from, signal: m.signal })),
+        onWorldPose: (handler) => connection.onWorldPose((m) => handler({ from: m.from, packet: m.packet })),
+        onWorldEvent: (handler) => connection.onWorldEvent((m) => handler({ from: m.from, payload: m.payload })),
+      };
+
+      const transport = new MeshHostTransport<KloetzchenNetEvent, KloetzchenNetSnapshot>({
+        bridge,
+        localMemberId: you,
+        serverUrl: iceServerUrl,
+        forceFallback: Boolean(forceFallback),
+        allowBuild: docRef.current.allowGuestsBuild,
+        plausibility: { bounds: KLOETZCHEN_WORLD_BOUNDS },
+        eventFilter: (from, ev, hostId) =>
+          isValidKloetzchenEvent(ev, from, hostId, docRef.current.allowGuestsBuild),
+        snapshotProvider: () => snapshotFromKloetzchenDoc(docRef.current),
+      });
+      transportRef.current = transport;
+
+      const offEvent = transport.onEvent((_from, ev) => {
+        const nextDoc = applyKloetzchenEvent(docRef.current, ev, transport.hostMemberId);
+        if (ev.type === 'delta') {
+          const dirty = gridRef.current.applyDelta(ev.delta);
+          meshChunkList(dirty);
+        } else if (ev.type === 'reset') {
+          rebuildFromDoc(nextDoc);
+        } else if (ev.type === 'setRights') {
+          transport.setAllowBuild(nextDoc.allowGuestsBuild);
+          onHostRightsChangeRef.current(nextDoc.allowGuestsBuild);
+        }
+        onDocumentChangedRef.current(nextDoc);
+      });
+
+      const offSnapshot = transport.onSnapshot((_from, snap) => {
+        if (!isValidKloetzchenSnapshot(snap)) return;
+        const nextDoc = mergeKloetzchenSnapshot(docRef.current, snap);
+        transport.setAllowBuild(nextDoc.allowGuestsBuild);
+        onHostRightsChangeRef.current(nextDoc.allowGuestsBuild);
+        rebuildFromDoc(nextDoc);
+        onDocumentChangedRef.current(nextDoc);
+      });
+
+      let lastSyncedRoom: RoomMessage | null = null;
+      const syncNow = (room: RoomMessage | null) => {
+        if (!room || room === lastSyncedRoom) return;
+        lastSyncedRoom = room;
+        transport.syncRoom(room);
+        syncRemoteAvatars(room, you);
+      };
+
+      const initialRoom = connection.getState().room ?? latestRoomRef.current;
+      syncNow(initialRoom);
+
+      const offConn = connection.subscribe(() => {
+        syncNow(connection.getState().room);
+      });
+
+      cleanup = () => {
+        offConn();
+        offEvent();
+        offSnapshot();
+        transport.dispose();
+        if (transportRef.current === transport) transportRef.current = null;
+        writeWindowWorldNet(undefined);
+      };
+    }, 30);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      cleanup?.();
+    };
+  }, [connection, docRef, forceFallback, iceServerUrl, meshChunkList, rebuildFromDoc, syncRemoteAvatars, you]);
+
+  const sendNetEvent = useCallback((ev: KloetzchenNetEvent) => {
+    transportRef.current?.sendEvent(ev);
+  }, []);
+
+  // Reiche ausgehende Events direkt weiter, sobald `onDocumentChanged` mit Event aufgerufen wird
+  useEffect(() => {
+    const win = window as unknown as { __kloetzchenSendEvent?: (ev: KloetzchenNetEvent) => void };
+    win.__kloetzchenSendEvent = sendNetEvent;
+    return () => {
+      delete win.__kloetzchenSendEvent;
+    };
+  }, [sendNetEvent]);
+
+  const chunkList = useMemo(() => Object.values(chunkMeshes), [chunkMeshes]);
+  const selectedBlock = PLACEABLE_VOXEL_BLOCKS[selectedSlot % PLACEABLE_VOXEL_BLOCKS.length]!;
+  const hasLocalPet = playerFigure.pet.kind !== 'keins';
+
+  return (
+    <div className="kzl-viewport">
+      <Canvas
+        camera={{ fov: 70, near: 0.1, far: 180, position: [8.5, 13, 14] }}
+        dpr={[1, 2]}
+      >
+        <VoxelSceneContent
+          chunkMeshes={chunkList}
+          dioramaGroupRef={dioramaGroupRef}
+          targetHighlightRef={targetHighlightRef}
+          cameraMode={cameraMode}
+          vrEgoComfort={vrEgoComfort}
+          cameraTargetRef={cameraTargetRef}
+          comfortVignetteRef={comfortVignetteRef}
+          playerFigure={playerFigure}
+          playerPoseRef={playerPoseRef}
+          playerClipRef={playerClipRef}
+          quality={quality}
+          heldBlockColor={selectedBlock.handColor}
+          remoteMembers={remoteMembers}
+          getRemotePoseRef={getRemotePoseRef}
+        />
+        <KloetzchenSceneController
+          docRef={docRef}
+          gridRef={gridRef}
+          manager={manager}
+          cameraMode={cameraMode}
+          vrEgoComfort={vrEgoComfort}
+          dioramaSpin={dioramaSpin}
+          hasLocalPet={hasLocalPet}
+          selectedSlotRef={selectedSlotRef}
+          canBuildHereRef={canBuildHereRef}
+          youIdRef={youIdRef}
+          charStateRef={charStateRef}
+          playerPoseRef={playerPoseRef}
+          playerClipRef={playerClipRef}
+          cameraTargetRef={cameraTargetRef}
+          comfortVignetteRef={comfortVignetteRef}
+          targetHighlightRef={targetHighlightRef}
+          transportRef={transportRef}
+          getRemotePoseRef={getRemotePoseRef}
+          onInteract={interactAtPlayer}
+          onHudUpdate={onHudUpdate}
+          onRequestRenderFrame={() => {}}
+          onYawBumpRef={onYawBumpRef}
+        />
+      </Canvas>
+
+      {(cameraMode === 'first' || (cameraMode === 'vrDiorama' && vrEgoComfort)) && (
+        <div className="kzl-crosshair" aria-hidden="true" />
+      )}
+
+      <WorldTouchControls
+        manager={manager}
+        actions={TOUCH_ACTIONS}
+        {...(forceTouch ? { forceShow: true } : {})}
+      />
+    </div>
+  );
+}
+
+export interface KloetzchenWorldViewProps {
+  playerFigure?: FigureSpec;
+  code?: string;
+  roomState?: KloetzchenRoomInfo | null;
+  connection?: KloetzchenRoomConnection | null;
+  iceServerUrl?: string | null;
+  forceFallback?: boolean;
+  onBack: () => void;
+  onCreateRoom?: () => void;
+  onJoinRoom?: () => void;
+  onCopyRoom?: () => void;
+  onLeaveRoom?: () => void;
+  roomBusy?: boolean;
+  copied?: boolean;
+  onSound?: (name: SoundName) => void;
+}
+
+export function KloetzchenWorldView({
+  playerFigure = DEFAULT_FIGURE,
+  code,
+  roomState,
+  connection,
+  iceServerUrl,
+  forceFallback = false,
+  onBack,
+  onCreateRoom,
+  onJoinRoom,
+  onCopyRoom,
+  onLeaveRoom,
+  roomBusy = false,
+  copied = false,
+  onSound,
+}: KloetzchenWorldViewProps) {
+  const [doc, setDoc] = useState<KloetzchenDocument>(() =>
+    code ? createStarterKloetzchenDoc() : loadStoredKloetzchenDoc(),
+  );
+  const docRef = useRef(doc);
+  docRef.current = doc;
+
+  const [cameraMode, setCameraMode] = useState<WorldCameraMode>('first');
+  const [vrEgoComfort, setVrEgoComfort] = useState(false);
+  const [dioramaSpin, setDioramaSpin] = useState(0);
+  const [selectedSlot, setSelectedSlot] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
+
+  const [hud, setHud] = useState<KloetzchenHudSnapshot>({
+    deltaCount: doc.deltas.length,
+    clip: 'stehen',
+    grounded: true,
+    inWater: false,
+    aimingBlock: null,
+    fps: 60,
+    drawCalls: 18,
+    triangles: 0,
+    lights: 3,
+    isHost: true,
+    netMode: 'offline',
+    peerCount: 0,
+    warnings: [],
+  });
+
+  const actionTriggerRef = useRef<{
+    interact: (kind: 'break' | 'place') => void;
+    snapTurn: (dir: 1 | -1) => void;
+    rebuildFromDoc: (nextDoc: KloetzchenDocument) => void;
+  } | null>(null);
+
+  const showNotice = useCallback((text: string) => {
+    setNotice(text);
+    if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = window.setTimeout(() => setNotice(null), 2200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
+    };
+  }, []);
+
+  const youId = roomState?.you ?? 'lokal';
+  const hostId = useMemo(() => {
+    const members = roomState?.room?.members;
+    if (!members || members.length === 0) return youId;
+    return members[0]!.id;
+  }, [roomState?.room?.members, youId]);
+
+  const isHost = !code || youId === hostId;
+  const canBuildHere = !code || hasKloetzchenBuildPermission(doc.allowGuestsBuild, youId, hostId);
+  const forceTouch = typeof window !== 'undefined' && (window.location.hash.includes('touch=1') || window.location.search.includes('touch=1'));
+
+  const handleDocumentChanged = useCallback(
+    (nextDoc: KloetzchenDocument, syncEvent?: KloetzchenNetEvent) => {
+      docRef.current = nextDoc;
+      setDoc(nextDoc);
+      if (!code || isHost) {
+        saveStoredKloetzchenDoc(nextDoc);
+      }
+      if (syncEvent) {
+        const win = window as unknown as { __kloetzchenSendEvent?: (ev: KloetzchenNetEvent) => void };
+        win.__kloetzchenSendEvent?.(syncEvent);
+      }
+    },
+    [code, isHost],
+  );
+
+  const handleResetWorld = useCallback(async () => {
+    if (code && !isHost) {
+      showNotice('Nur die Raumleitung kann die Welt zurücksetzen.');
+      return;
+    }
+    const ok = await askConfirm({
+      title: 'Klötzchenland zurücksetzen?',
+      text: 'Dadurch werden alle gesetzten und abgebauten Blöcke auf die Startlandschaft zurückgesetzt.',
+      action: 'Zurücksetzen',
+    });
+    if (!ok) return;
+    const fresh = {
+      ...createStarterKloetzchenDoc(docRef.current.seed),
+      rev: docRef.current.rev + 1,
+      allowGuestsBuild: docRef.current.allowGuestsBuild,
+    };
+    actionTriggerRef.current?.rebuildFromDoc(fresh);
+    handleDocumentChanged(fresh, { type: 'reset', seed: fresh.seed, by: youId });
+    showNotice('Startlandschaft wiederhergestellt.');
+  }, [code, handleDocumentChanged, isHost, showNotice, youId]);
+
+  const handleToggleGuestRights = useCallback(() => {
+    if (!isHost) return;
+    const nextAllow = !docRef.current.allowGuestsBuild;
+    const nextDoc: KloetzchenDocument = {
+      ...docRef.current,
+      rev: docRef.current.rev + 1,
+      allowGuestsBuild: nextAllow,
+    };
+    handleDocumentChanged(nextDoc, { type: 'setRights', allowGuestsBuild: nextAllow, by: youId });
+    showNotice(nextAllow ? 'Gäste dürfen jetzt mitbauen.' : 'Nur Raumleitung darf jetzt bauen.');
+  }, [handleDocumentChanged, isHost, showNotice, youId]);
+
+  const selectedBlock = PLACEABLE_VOXEL_BLOCKS[selectedSlot % PLACEABLE_VOXEL_BLOCKS.length]!;
+
+  return (
+    <div
+      className="kzl-shell"
+      data-world-stage={meta.id}
+      data-camera-mode={cameraMode}
+    >
+      <header className="kzl-hud">
+        <div className="kzl-bar">
+          <button type="button" className="kzl-btn" onClick={onBack}>
+            Zurück
+          </button>
+          <h1 className="kzl-title">{meta.name}</h1>
+
+          <div className="kzl-group" role="group" aria-label="Kamera">
+            <button
+              type="button"
+              className="kzl-btn"
+              data-camera="first"
+              aria-pressed={cameraMode === 'first'}
+              onClick={() => setCameraMode('first')}
+            >
+              Ego
+            </button>
+            <button
+              type="button"
+              className="kzl-btn"
+              data-camera="third"
+              aria-pressed={cameraMode === 'third'}
+              onClick={() => setCameraMode('third')}
+            >
+              3rd-Person
+            </button>
+            <button
+              type="button"
+              className="kzl-btn"
+              data-camera="vrDiorama"
+              aria-pressed={cameraMode === 'vrDiorama'}
+              onClick={() => setCameraMode('vrDiorama')}
+            >
+              VR
+            </button>
+          </div>
+
+          {cameraMode === 'vrDiorama' && (
+            <div className="kzl-group" role="group" aria-label="VR-Komfort">
+              <button
+                type="button"
+                className="kzl-btn"
+                data-action="diorama-spin"
+                onClick={() => setDioramaSpin((s) => (s + 1) % 4)}
+              >
+                Tisch drehen
+              </button>
+              <button
+                type="button"
+                className="kzl-btn"
+                data-action="vr-ego-comfort"
+                aria-pressed={vrEgoComfort}
+                onClick={() => setVrEgoComfort((v) => !v)}
+              >
+                {vrEgoComfort ? 'VR-Ego: Komfort an' : 'VR-Ego: Komfort aus'}
+              </button>
+              {vrEgoComfort && (
+                <>
+                  <button
+                    type="button"
+                    className="kzl-btn"
+                    data-action="snap-left"
+                    onClick={() => actionTriggerRef.current?.snapTurn(1)}
+                  >
+                    30° Links
+                  </button>
+                  <button
+                    type="button"
+                    className="kzl-btn"
+                    data-action="snap-right"
+                    onClick={() => actionTriggerRef.current?.snapTurn(-1)}
+                  >
+                    30° Rechts
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+
+          <div className="kzl-group" role="group" aria-label="Welt">
+            <button
+              type="button"
+              className="kzl-btn kzl-btn-danger"
+              data-action="reset-world"
+              onClick={() => void handleResetWorld()}
+            >
+              Zurücksetzen
+            </button>
+          </div>
+
+          {(onCreateRoom || code) && (
+            <div className="kzl-group" role="group" aria-label="Mehrspieler">
+              {!code ? (
+                <>
+                  {onCreateRoom && (
+                    <button
+                      type="button"
+                      className="kzl-btn"
+                      data-action="create-room"
+                      disabled={roomBusy}
+                      onClick={onCreateRoom}
+                    >
+                      {roomBusy ? 'Erstelle...' : 'Online-Raum'}
+                    </button>
+                  )}
+                  {onJoinRoom && (
+                    <button type="button" className="kzl-btn" data-action="join-room" onClick={onJoinRoom}>
+                      Beitreten
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <span className="kzl-room-code" aria-label="Raumcode">
+                    {code}
+                  </span>
+                  {isHost && (
+                    <button
+                      type="button"
+                      className="kzl-btn"
+                      data-action="toggle-guest-build"
+                      aria-pressed={doc.allowGuestsBuild}
+                      onClick={handleToggleGuestRights}
+                    >
+                      {doc.allowGuestsBuild ? 'Gäste: bauen erlaubt' : 'Gäste: nur schauen'}
+                    </button>
+                  )}
+                  {onCopyRoom && (
+                    <button type="button" className="kzl-btn" onClick={onCopyRoom}>
+                      {copied ? 'Kopiert!' : 'Link kopieren'}
+                    </button>
+                  )}
+                  {onLeaveRoom && (
+                    <button type="button" className="kzl-btn" onClick={onLeaveRoom}>
+                      Raum verlassen
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="kzl-stats" aria-live="polite">
+          <span className="kzl-stat kzl-stat-strong">Änderungen: {doc.deltas.length}</span>
+          <span className="kzl-stat">Hand: {selectedBlock.name}</span>
+          {hud.aimingBlock && <span className="kzl-stat">Ziel: {hud.aimingBlock}</span>}
+          {hud.inWater && <span className="kzl-stat kzl-stat-strong">Im Wasser (Leertaste: hoch)</span>}
+          <span className="kzl-stat">Clip: {hud.clip}</span>
+          <span className="kzl-stat">FPS: {hud.fps}</span>
+          <span className="kzl-stat">Aufrufe: {hud.drawCalls}</span>
+          <span className="kzl-stat">Dreiecke: {hud.triangles}</span>
+          <span className="kzl-stat">Lichter: {hud.lights}</span>
+          {hud.warnings.length > 0 && <span className="kzl-stat kzl-stat-warn">{hud.warnings[0]}</span>}
+        </div>
+      </header>
+
+      <div style={{ position: 'relative', minHeight: 0, height: '100%' }}>
+        <KloetzchenStage
+          doc={doc}
+          docRef={docRef}
+          playerFigure={playerFigure}
+          cameraMode={cameraMode}
+          vrEgoComfort={vrEgoComfort}
+          dioramaSpin={dioramaSpin}
+          quality="einfach"
+          forceTouch={forceTouch}
+          selectedSlot={selectedSlot}
+          canBuildHere={canBuildHere}
+          connection={connection}
+          roomState={roomState}
+          iceServerUrl={iceServerUrl}
+          forceFallback={forceFallback}
+          onHudUpdate={setHud}
+          onDocumentChanged={handleDocumentChanged}
+          onHostRightsChange={(allow) =>
+            showNotice(allow ? 'Raumleitung erlaubt das Mitbauen.' : 'Raumleitung baut jetzt allein.')
+          }
+          onSound={onSound}
+          onSelectSlot={setSelectedSlot}
+          onNotice={showNotice}
+          actionTriggerRef={actionTriggerRef}
+        />
+        {notice && (
+          <div className="kzl-toast" role="status">
+            {notice}
+          </div>
+        )}
+      </div>
+
+      <footer className="kzl-dock" aria-label="Bauliste und Blockwerkzeuge">
+        <div className="kzl-hotbar" role="group" aria-label="Blockauswahl">
+          {PLACEABLE_VOXEL_BLOCKS.map((blk, idx) => (
+            <button
+              key={blk.key}
+              type="button"
+              className="kzl-slot"
+              data-block-slot={String(idx + 1)}
+              aria-pressed={selectedSlot === idx}
+              onClick={() => setSelectedSlot(idx)}
+            >
+              <span className="kzl-swatch" style={{ backgroundColor: blk.handColor }} />
+              <span>
+                {idx + 1}. {blk.name}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <div className="kzl-actions">
+          <button
+            type="button"
+            className="kzl-btn kzl-btn-action"
+            data-action="place-block"
+            disabled={!canBuildHere}
+            onClick={() => actionTriggerRef.current?.interact('place')}
+          >
+            Setzen
+          </button>
+          <button
+            type="button"
+            className="kzl-btn kzl-btn-danger"
+            data-action="break-block"
+            disabled={!canBuildHere}
+            onClick={() => actionTriggerRef.current?.interact('break')}
+          >
+            Abbauen
+          </button>
+        </div>
+      </footer>
+    </div>
+  );
+}

@@ -1,0 +1,187 @@
+import {
+  CHUNK_SIZE,
+  DEFAULT_VOXEL_WORLD_BOUNDS,
+  VOXEL_MAX_X,
+  VOXEL_MAX_Y,
+  VOXEL_MAX_Z,
+  VOXEL_MIN_CZ_BLOCK,
+  VOXEL_MIN_X,
+  VOXEL_MIN_Y,
+  indexToLocal,
+  isValidVoxelDelta,
+  type Vec3,
+  type VoxelDeltaTuple,
+  type WorldBounds,
+  type WorldNetChannelMode,
+} from '@brett-und-blatt/welt3d/light';
+import {
+  DEFAULT_KLOETZCHEN_SEED,
+  MAX_KLOETZCHEN_DELTAS,
+  appendDeltaToDoc,
+  createStarterKloetzchenDoc,
+  type KloetzchenDocument,
+} from './storage';
+
+/*
+ * Reines Multiplayer-, Plausibilitäts-, Anti-Griefing- & Delta-Snapshot-Modell für „Klötzchenland“ (#1620).
+ * Strikt frei von `three`, React und DOM.
+ */
+
+export const KLOETZCHEN_WORLD_BOUNDS: WorldBounds = {
+  minX: VOXEL_MIN_X,
+  maxX: VOXEL_MAX_X,
+  minY: VOXEL_MIN_Y,
+  maxY: VOXEL_MAX_Y,
+  minZ: VOXEL_MIN_CZ_BLOCK,
+  maxZ: VOXEL_MAX_Z,
+};
+
+export type KloetzchenNetEvent =
+  | { type: 'delta'; delta: VoxelDeltaTuple; by: string; requiresBuildRight?: true }
+  | { type: 'setRights'; allowGuestsBuild: boolean; by: string }
+  | { type: 'reset'; seed: string; by: string };
+
+export interface KloetzchenNetSnapshot {
+  rev: number;
+  seed: string;
+  allowGuestsBuild: boolean;
+  deltas: VoxelDeltaTuple[];
+}
+
+export interface KloetzchenRemoteDiagnostics {
+  pos: Vec3;
+  clip: string;
+  action: string | null;
+  grounded: boolean;
+  hasPet: boolean;
+  mode: WorldNetChannelMode;
+}
+
+export interface KloetzchenNetDiagnostics {
+  localMemberId: string;
+  hostMemberId: string | null;
+  isHost: boolean;
+  peers: readonly string[];
+  mode: WorldNetChannelMode;
+  fallbackForced: boolean;
+  relayOnly: boolean;
+  allowGuestsBuild: boolean;
+  deltaCount: number;
+  rev: number;
+  remotePlayers: Readonly<Record<string, KloetzchenRemoteDiagnostics>>;
+}
+
+const isActorId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 48;
+
+export function hasKloetzchenBuildPermission(
+  allowGuestsBuild: boolean,
+  actorId: string,
+  hostMemberId: string | null,
+): boolean {
+  if (hostMemberId === null) return true;
+  return allowGuestsBuild || actorId === hostMemberId;
+}
+
+export function snapshotFromKloetzchenDoc(doc: KloetzchenDocument): KloetzchenNetSnapshot {
+  return {
+    rev: Math.max(1, Math.trunc(doc.rev)),
+    seed: doc.seed,
+    allowGuestsBuild: doc.allowGuestsBuild,
+    deltas: doc.deltas.map((d) => [d[0], d[1], d[2], d[3], d[4]] as const),
+  };
+}
+
+export function isValidKloetzchenEvent(
+  event: unknown,
+  senderId: string,
+  hostMemberId: string | null,
+  allowGuestsBuild: boolean,
+): event is KloetzchenNetEvent {
+  if (!event || typeof event !== 'object' || Array.isArray(event)) return false;
+  const ev = event as Record<string, unknown>;
+  if (!isActorId(ev.by) || ev.by !== senderId) return false;
+
+  if (ev.type === 'setRights') {
+    if (hostMemberId !== null && senderId !== hostMemberId) return false;
+    return typeof ev.allowGuestsBuild === 'boolean';
+  }
+
+  if (ev.type === 'reset') {
+    if (hostMemberId !== null && senderId !== hostMemberId) return false;
+    return typeof ev.seed === 'string' && ev.seed.length > 0 && ev.seed.length <= 48;
+  }
+
+  if (ev.type === 'delta') {
+    if (!hasKloetzchenBuildPermission(allowGuestsBuild, senderId, hostMemberId)) return false;
+    if (!isValidVoxelDelta(ev.delta, DEFAULT_VOXEL_WORLD_BOUNDS)) return false;
+    const [cx, cy, cz, idx] = ev.delta;
+    const [lx, ly, lz] = indexToLocal(idx);
+    const wx = cx * CHUNK_SIZE + lx;
+    const wy = cy * CHUNK_SIZE + ly;
+    const wz = cz * CHUNK_SIZE + lz;
+    if (
+      wx < VOXEL_MIN_X ||
+      wx >= VOXEL_MAX_X ||
+      wy <= 0 ||
+      wy >= VOXEL_MAX_Y ||
+      wz < VOXEL_MIN_CZ_BLOCK ||
+      wz >= VOXEL_MAX_Z
+    ) {
+      return false;
+    }
+    return true;
+  }
+
+  return false;
+}
+
+export function applyKloetzchenEvent(
+  doc: KloetzchenDocument,
+  event: KloetzchenNetEvent,
+  hostMemberId: string | null,
+): KloetzchenDocument {
+  if (!isValidKloetzchenEvent(event, event.by, hostMemberId, doc.allowGuestsBuild)) {
+    return doc;
+  }
+
+  switch (event.type) {
+    case 'setRights':
+      return {
+        ...doc,
+        rev: doc.rev + 1,
+        allowGuestsBuild: event.allowGuestsBuild,
+      };
+    case 'reset':
+      return {
+        ...createStarterKloetzchenDoc(event.seed || DEFAULT_KLOETZCHEN_SEED),
+        rev: doc.rev + 1,
+        allowGuestsBuild: doc.allowGuestsBuild,
+      };
+    case 'delta':
+      return appendDeltaToDoc(doc, event.delta);
+  }
+}
+
+export function isValidKloetzchenSnapshot(raw: unknown): raw is KloetzchenNetSnapshot {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+  const obj = raw as Record<string, unknown>;
+  if (typeof obj.rev !== 'number' || !Number.isInteger(obj.rev) || obj.rev < 1) return false;
+  if (typeof obj.seed !== 'string' || obj.seed.length === 0 || obj.seed.length > 48) return false;
+  if (typeof obj.allowGuestsBuild !== 'boolean') return false;
+  if (!Array.isArray(obj.deltas) || obj.deltas.length > MAX_KLOETZCHEN_DELTAS) return false;
+  return obj.deltas.every((d) => isValidVoxelDelta(d, DEFAULT_VOXEL_WORLD_BOUNDS));
+}
+
+export function mergeKloetzchenSnapshot(
+  current: KloetzchenDocument,
+  incoming: KloetzchenNetSnapshot,
+): KloetzchenDocument {
+  if (incoming.rev < current.rev) return current;
+  return {
+    v: 1,
+    rev: incoming.rev,
+    seed: incoming.seed,
+    allowGuestsBuild: incoming.allowGuestsBuild,
+    deltas: incoming.deltas.map((d) => [d[0], d[1], d[2], d[3], d[4]] as const),
+  };
+}
