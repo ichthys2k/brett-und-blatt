@@ -53,6 +53,13 @@ Im Pass schaltet „Meine Spielfigur im Raum zeigen“ `raum:1` im Figurtext. Da
 
 Acht Plätze, belegt aus einem Startpaket von 12 Reaktionen (Winken, Jubeln, Klatschen, Lachen, Staunen, Daumen hoch, Traurig, Nachdenken, Tanzen, Herz, Okay, Gute Nacht; `FIGURE_REACTIONS`, jede mit Katalog-Clip, nicht gebaute Bewegungen spielen ihren Ersatz). `sanitizeWheel` verwirft unbekannte Kennungen und füllt auf 8 Plätze auf. Im Baukasten öffnet „Reaktionsrad“ ein Fenster mit 2 × 4 Schaltflächen: Antippen spielt die Reaktion an Kind und Begleittier, „Plätze belegen“ legt eine andere Reaktion auf den gewählten Platz. Bei „Bewegung reduzieren“ bleibt die Figur stehen, die Beschriftung nennt die Reaktion. Noch nicht: Online-Übertragung, Tänze im Takt, Begegnungen, Grundbewegungs-Plätze.
 
+## Grundbewegung, Blinzeln, „Weniger Bewegung“ (#1585, Stufe A, Schritt 2)
+
+- **Plätze:** `FIGURE_MOTION_SLOTS` (`packages/engine/src/player-figure-motion.ts`) nennt für stehen, gehen, laufen, springen, fallen, landen, klettern, kriechen, schwimmen und sitzen je einen Katalognamen; `figureMotion(slot, who)` liefert den Clip (fehlende Bewegungen spielen über `figureClipFor` ihren Ersatz), `figureStandVariants(who)` die Langeweile-Bewegungen von „stehen“ (`FIGURE_IDLE`).
+- **Blinzeln:** Eine ruhende Figur (`idle`, Clip `stehen`, Kind sichtbar) blendet alle 3–6 s für 120 ms das Gesicht `zu` über das normale ein (`PlayerFigure`, Web Animations, keine neuen Zeichner). Nicht bei „Bewegung reduzieren“.
+- **Weniger Bewegung:** Eigener Schalter neben `prefers-reduced-motion`. UI-Paket: `figureReduced()`/`setFigureCalm()` (`packages/ui/src/figure/calm.ts`), von `PlayerFigure` und `useFigureIdle` gefragt; Web-App: `apps/web/src/lib/figureCalmStore.ts` (`brett-und-blatt:figur-ruhig`, „1“ = an, im Pass-Abgleich wie das Reaktionsrad), Schalter im Fenster „Reaktionsrad“. Ausdrücklich angetippte Bewegungen (`force`) laufen weiter.
+- **Offen (spätere Schritte):** Blick zum Ziel, Online, Tänze, Begegnungen.
+
 ## Ein Spiel nutzt die Figur
 
 ```tsx

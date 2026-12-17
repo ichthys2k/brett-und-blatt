@@ -756,6 +756,8 @@ const de = {
   'figure.profileHint': 'Dein Passtier läuft als Begleiter mit.',
   'figure.of': 'Spielfigur von {name}',
   'figure.moves': 'Bewegungen ausprobieren',
+  'figure.calm': 'Weniger Bewegung',
+  'figure.calm.hint': 'Deine Figur und ihr Begleiter bleiben ruhig stehen, auch ohne Systemeinstellung.',
   'figure.wheel.title': 'Reaktionsrad',
   'figure.wheel.open': 'Reaktionsrad',
   'figure.wheel.hint': 'Tippe eine Reaktion an, dann zeigt deine Figur sie.',

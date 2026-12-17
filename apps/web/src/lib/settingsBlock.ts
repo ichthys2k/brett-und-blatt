@@ -26,6 +26,7 @@ export const SYNCED_KEYS: Readonly<Record<string, string>> = {
   wappen: 'brett-und-blatt:wappen',
   spielfigur: 'brett-und-blatt:spielfigur',
   reaktionsrad: 'brett-und-blatt:reaktionsrad',
+  'figur-ruhig': 'brett-und-blatt:figur-ruhig',
   figuren: 'brett-und-blatt:figuren',
   kulissen: 'brett-und-blatt:kulissen',
   belohnungen: 'brett-und-blatt:belohnungen',

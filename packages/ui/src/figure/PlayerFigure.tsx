@@ -1,6 +1,7 @@
 import { figureClipFor, type FigureClip, type FigureKey, type FigureSpec } from '@brett-und-blatt/engine';
 import { useEffect, useId, useMemo, useRef } from 'react';
 import { FIGURE_VIEWS, figureSvg, type FigureView } from './figureSvg';
+import { figureReduced } from './calm';
 import { useFigureIdle } from './useFigureIdle';
 
 /*
@@ -38,7 +39,11 @@ export interface PlayerFigureProps {
   onEvent?: (name: string) => void;
 }
 
-const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+const reduced = figureReduced;
+
+/** Pause zwischen zwei Lidschlägen (ms) und Dauer des Lidschlags. */
+export const BLINK_PAUSE: readonly [number, number] = [3000, 6000];
+export const BLINK_MS = 120;
 
 /** Schlüsselbilder eines Gelenks für `Element.animate`. */
 export function clipKeyframes(keys: readonly FigureKey[]): Keyframe[] {
@@ -143,6 +148,25 @@ export function PlayerFigure({ spec, view = 'all', size = 160, clip: wanted = 's
       for (const animation of running) animation.cancel();
     };
   }, [markup, clip, play, loop, who, force]);
+  // Blinzeln: Eine ruhende Figur schließt alle 3–6 s kurz die Augen (das Gesicht `zu` blendet über das normale ein).
+  const resting = idle && clip === 'stehen' && who !== 'pet';
+  useEffect(() => {
+    const root = ref.current;
+    if (!root || !resting || reduced()) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const next = () => {
+      timer = setTimeout(() => {
+        const shut = [...root.querySelectorAll('[data-face="zu"]')].filter(animatable);
+        const open = [...root.querySelectorAll('[data-face="normal"]')].filter(animatable);
+        const blink = (elements: Element[], from: number, to: number) => elements.forEach((element) => element.animate([{ opacity: from }, { opacity: from }, { opacity: to }, { opacity: to }, { opacity: from }], { duration: BLINK_MS, easing: 'linear' }));
+        blink(shut, 0, 1);
+        blink(open, 1, 0);
+        next();
+      }, BLINK_PAUSE[0] + Math.random() * (BLINK_PAUSE[1] - BLINK_PAUSE[0]));
+    };
+    next();
+    return () => clearTimeout(timer);
+  }, [markup, resting]);
   const box = FIGURE_VIEWS[view];
   const [, , w, h] = box.split(' ').map(Number);
   return (
