@@ -24,7 +24,7 @@ import {
   shopKey,
   type ShopTier,
 } from '@brett-und-blatt/engine';
-import { balance, formatPretzels } from '@brett-und-blatt/brezelbach';
+import { backzeitAccount } from '@brett-und-blatt/brezelbach';
 import { canUseWebGL, figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import { AVATARS, AVATAR_SOUNDS, type Avatar as AvatarId } from '@brett-und-blatt/online';
 import { KnsButton, KnsDialog, PlayerFigure, type FigureView } from '@brett-und-blatt/ui';
@@ -38,7 +38,7 @@ import { setCompanionsOn, useCompanionsOn } from '../../lib/companions';
 import { saveFigure, useFigure } from '../../lib/figureStore';
 import { tokenCounts, usePendingVouchers } from '../../lib/vouchers';
 import { useShopAllowed } from '../../lib/figureShopStore';
-import { buyFigurePart, buyFigurePartWithToken, canPayWithBackzeit, tokenTier, grantWornParts, pretzelPrice, useFigureShop } from '../../lib/figureShopStore';
+import { buyFigurePart, buyFigurePartWithToken, canPayWithBackzeit, tokenTier, grantWornParts, minutePrice, useFigureShop } from '../../lib/figureShopStore';
 import { saveOwnProfile } from '../../lib/playerPass';
 import { sound } from '../../lib/sound';
 import { storage } from '../../lib/storage';
@@ -219,10 +219,10 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
     const chosen = box?.querySelector<HTMLElement>('[aria-checked="true"]');
     if (box && chosen) box.scrollTop = chosen.offsetTop - box.offsetTop - (box.clientHeight - chosen.offsetHeight) / 2;
   }, [petTab]);
-  const missing = offer ? pretzelPrice(village, offer.tier) - balance(village) : 0;
+  const missing = offer ? minutePrice(offer.tier) - backzeitAccount(village) : 0;
   const shopHint = !offer
-    ? t('figure.shop.stock', { n: formatPretzels(balance(village)) })
-    : `${figureLabel(offer.slot, offer.form)}: ${t('figure.shop.info', { tier: SHOP_TIERS[offer.tier].label, time: durationText(SHOP_TIERS[offer.tier].minutes) })}. ${missing > 0 ? t('figure.shop.poor', { n: formatPretzels(missing) }) : t('figure.shop.tryOn')}`;
+    ? t('figure.shop.stock', { n: durationText(backzeitAccount(village)) })
+    : `${figureLabel(offer.slot, offer.form)}: ${t('figure.shop.info', { tier: SHOP_TIERS[offer.tier].label, time: durationText(SHOP_TIERS[offer.tier].minutes) })}. ${missing > 0 ? t('figure.shop.poor', { n: durationText(missing) }) : t('figure.shop.tryOn')}`;
   const mannequin = withFigureValue(MANNEQUIN, 'tier', spec.pet.kind, null);
   const formName = (form: string) => (tab.slot === 'haut' ? t('figure.skinTone', { n: Number(form) + 1 }) : figureLabel(tab.slot, form));
   const showColors = tab.colors && current.form !== 'keine' && current.form !== 'keins';
@@ -370,7 +370,7 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
         )}
         {shopMode && offer && (
           <KnsButton variant="primary" disabled={!canPayWithBackzeit(village, offer.tier)} onClick={() => void buy()}>
-            {t('figure.shop.buy', { n: formatPretzels(pretzelPrice(village, offer.tier)) })}
+            {t('figure.shop.buy', { n: durationText(minutePrice(offer.tier)) })}
           </KnsButton>
         )}
         {shopMode && offer && tokens[tokenTier(offer.tier)] > 0 && (

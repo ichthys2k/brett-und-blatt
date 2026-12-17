@@ -2,7 +2,7 @@
  * Laden der Spielfigur (#1603, Wunsch Cornelius 15.12.2026): Die Figur startet schlicht, Kleidung und Zubehör kauft
  * man mit Backzeit (Brezelbach) oder mit einer Wertmarke aus Sternen (Home Assistant). Dieses Modul ist reine Daten:
  * welche Teile zum Start gehören, welche Ehrengaben bleiben (Pokale, Stempel, Siege) und welche Preisstufe jedes
- * übrige Teil hat. Der Preis in Brezeln steht in `packages/brezelbach` (`shopCost`). Kein Zufall, kein wechselndes Angebot, kein Handel; was einmal gekauft ist, bleibt für immer.
+ * übrige Teil hat. Bezahlt wird vom Backzeit-Konto in `packages/brezelbach` (`backzeitAccount`), nicht mit Brezeln. Kein Zufall, kein wechselndes Angebot, kein Handel; was einmal gekauft ist, bleibt für immer.
  *
  * Teile heißen `<platz>:<form>` wie in `NEED` (`player-figure.ts`): Hut, Brille und Halsteil gelten für Kind und Tier
  * gleich (`thut` = `hut`, `tbrille` = `brille`, `thals` = `extra`), `muster` ist das Fellmuster des Tieres. Gesicht,
@@ -11,11 +11,11 @@
 
 export type ShopTier = 'schlicht' | 'schoen' | 'selten';
 
-/** Preise je Stufe: Backzeit in Minuten und Wertmarke in Sternen (1 Stern entspricht etwa 6,7 Minuten, wie bei den Hausaufträgen). */
+/** Preise je Stufe: Backzeit in Minuten und Wertmarke in Sternen (Sterne bleiben, wie sie waren; 1 Stern entsprach 6,7 Minuten). */
 export const SHOP_TIERS: Readonly<Record<ShopTier, { minutes: number; stars: number; label: string }>> = {
-  schlicht: { minutes: 60, stars: 9, label: 'Schlicht' },
-  schoen: { minutes: 180, stars: 27, label: 'Schön' },
-  selten: { minutes: 600, stars: 90, label: 'Selten' },
+  schlicht: { minutes: 100, stars: 9, label: 'Schlicht' },
+  schoen: { minutes: 300, stars: 27, label: 'Schön' },
+  selten: { minutes: 1000, stars: 90, label: 'Selten' },
 };
 
 export const SHOP_TIER_ORDER: readonly ShopTier[] = ['schlicht', 'schoen', 'selten'];
