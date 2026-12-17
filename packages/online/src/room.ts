@@ -147,6 +147,8 @@ export function worldEventAllowed(
   if (!ev || typeof ev !== 'object' || Array.isArray(ev)) return false;
   const e = ev as Record<string, unknown>;
   if (e.type === 'deltas') return false; // Stapel schickt nur der Server selbst
+  // Emotes (#1689): nur eine kurze Kennung, nie Freitext; der Absender muss stimmen.
+  if (e.type === 'emote') return e.by === senderId && typeof e.id === 'string' && /^[a-z]{1,12}$/.test(e.id);
   if (e.type !== 'delta' && e.type !== 'setRights' && e.type !== 'reset') return true;
   if (e.by !== senderId) return false;
   if (e.type !== 'delta') return hostId === null || senderId === hostId;

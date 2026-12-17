@@ -1,8 +1,22 @@
 # Echtzeit-2D/3D-Welten & neue Genres (Jump'n'Run, Aufbau, Ego, 3rd-Person)
 
-Stand: 16.12.2026 · Vorhaben [#1611](https://github.com/ichthys2k/brett-und-blatt/issues/1611) · Unter-Issues W0–W9: [#1612](https://github.com/ichthys2k/brett-und-blatt/issues/1612)–[#1621](https://github.com/ichthys2k/brett-und-blatt/issues/1621) · Fortsetzung und Erweiterung von [#1587](https://github.com/ichthys2k/brett-und-blatt/issues/1587) (Spielfigur), [#1461](https://github.com/ichthys2k/brett-und-blatt/issues/1461) (3D-Physik), [#1498](https://github.com/ichthys2k/brett-und-blatt/issues/1498) (Kulissen) und [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) (VR-Taverne)
+Stand: 17.12.2026 · Vorhaben [#1611](https://github.com/ichthys2k/brett-und-blatt/issues/1611) · Unter-Issues W0–W9: [#1612](https://github.com/ichthys2k/brett-und-blatt/issues/1612)–[#1621](https://github.com/ichthys2k/brett-und-blatt/issues/1621) · Fortsetzung und Erweiterung von [#1587](https://github.com/ichthys2k/brett-und-blatt/issues/1587) (Spielfigur), [#1461](https://github.com/ichthys2k/brett-und-blatt/issues/1461) (3D-Physik), [#1498](https://github.com/ichthys2k/brett-und-blatt/issues/1498) (Kulissen) und [#906](https://github.com/ichthys2k/brett-und-blatt/issues/906) (VR-Taverne)
 
 Dieses Dokument ist die verbindliche Architektur- und Übergabeplanung, damit **Gemini** und **Claude** das Vorhaben Schritt für Schritt ohne Reibung weiterführen können. Jede Etappe (`W0`–`W9`) ist ein eigenes GitHub-Unter-Issue und wird erst nach Freigabe (`status: Ready`) durch Cornelius umgesetzt.
+
+### Stand 17.12.2026 (Kurzfassung)
+
+- **Etappen `W0`–`W9` sind umgesetzt.** `W0`–`W8` am 16.12.2026, `W9` am 17.12.2026 (Pilotspiele aus `draft` genommen, Rubrik „Welten & Abenteuer“, Schalter `welten-speichern` in `packages/online/src/features.ts`). Details je Etappe in Abschnitt 9, Einträge in [`docs/CHRONIK.md`](../CHRONIK.md).
+- **Nachträge am 17.12.2026:**
+  - Klötzchenland: Spielkreislauf mit Schürfen und Basteln ([#1637](https://github.com/ichthys2k/brett-und-blatt/issues/1637)), vier neue Blöcke ([#1638](https://github.com/ichthys2k/brett-und-blatt/issues/1638)), Chunk-Streaming für große Welten ([#1639](https://github.com/ichthys2k/brett-und-blatt/issues/1639)), Vollbild und Mausfang ([#1677](https://github.com/ichthys2k/brett-und-blatt/issues/1677)), Glas und Erz (Commit `2b48092`, [#1686](https://github.com/ichthys2k/brett-und-blatt/pull/1686)).
+  - Server-Räume für Welten vom Vorhaben [#1640](https://github.com/ichthys2k/brett-und-blatt/issues/1640): bis zu 64 Mitglieder ([#1669](https://github.com/ichthys2k/brett-und-blatt/issues/1669)), Posen nur an Nahe und nur über den Server ([#1670](https://github.com/ichthys2k/brett-und-blatt/issues/1670)), serverseitige Bauprüfung ([#1671](https://github.com/ichthys2k/brett-und-blatt/issues/1671)), Lasttest mit 64 Browsern ([#1673](https://github.com/ichthys2k/brett-und-blatt/issues/1673)).
+  - Quests: Klötzchenland meldet eigene Aktionen als Welt-Ereignisse ([#1668](https://github.com/ichthys2k/brett-und-blatt/issues/1668), Questsystem Q5.1, siehe [`quests.md`](quests.md)).
+- **Offen:**
+  - [#1672](https://github.com/ichthys2k/brett-und-blatt/issues/1672): Weltzustand auf dem Server speichern und Nachzüglern schicken (`status: Idee`).
+  - Questsystem Q5 Welten-Quests ([#1657](https://github.com/ichthys2k/brett-und-blatt/issues/1657), `status: Idee`); nur Q5.1 ist umgesetzt.
+  - [#1689](https://github.com/ichthys2k/brett-und-blatt/issues/1689): Klötzchenland lebendig machen (Tiere, Tag und Nacht, Emotes) (`status: In progress`).
+  - [#1690](https://github.com/ichthys2k/brett-und-blatt/issues/1690): viertes Echtzeitspiel „Sammelfieber“ (Teamspiel) (`status: In progress`).
+  - Geräteprüfung auf Meta Quest 3 und Handy durch Cornelius.
 
 ---
 
@@ -315,8 +329,8 @@ Jedes neu aufgenommene Paket muss in `THIRD_PARTY.md` dokumentiert werden und di
 | **W5** | [#1617](https://github.com/ichthys2k/brett-und-blatt/issues/1617) | **umgesetzt (16.12.2026):** Asset- & Voxel-Pipeline (`aufbereiten.py --voxel`, `erzeugen.mjs --manifest`, `generators.ts`, `atlas-bauen.mjs` + Block-Atlas, `level-entwerfen.md`) | #1614 | M |
 | **W6** | [#1618](https://github.com/ichthys2k/brett-und-blatt/issues/1618) | **umgesetzt (16.12.2026):** Pilot 1 **„Gipfelhüpfer“** (`packages/worlds/gipfelhuepfer`, `#/welt/gipfelhuepfer`, 4 Kurse, Geist-Bestzeit, Koop-Schalter, Rätseltor, `WorldNet`, `vrDiorama`) | #1615, #1616, #1617 | L |
 | **W7** | [#1619](https://github.com/ichthys2k/brett-und-blatt/issues/1619) | **umgesetzt (16.12.2026):** Pilot 2 **„Brezelbach 3D“** (`packages/worlds/brezelbach-3d`, `#/welt/brezelbach-3d`, 19 Bau-Typen aus `tisch3d`-GLBs + W5-Voxeln, Baukasse + Kreativ, lesende Brezelbach-Brücke, Persistenz, Online-Baurechte) | #1615, #1616, #1617 | L |
-| **W8** | [#1620](https://github.com/ichthys2k/brett-und-blatt/issues/1620) | **Pilot 3:** Mini-Voxel-Welt **„Klötzchenland“** (16³-Chunks, Worker Greedy Meshing, AABB-Sweep + DDA, Ego/3rd/VR, Delta-Sync) | #1616, #1617 | XL |
-| **W9** | [#1621](https://github.com/ichthys2k/brett-und-blatt/issues/1621) | Einbindung in Bibliothek („Welten & Abenteuer“), VR-Taverne-Portal, Lobby, `FREIGABEN`-Schalter (`#1359`), Gesamtproben | #1618 | M |
+| **W8** | [#1620](https://github.com/ichthys2k/brett-und-blatt/issues/1620) | **umgesetzt (16.12.2026):** Pilot 3: Mini-Voxel-Welt **„Klötzchenland“** (16³-Chunks, Worker Greedy Meshing, AABB-Sweep + DDA, Ego/3rd/VR, Delta-Sync) | #1616, #1617 | XL |
+| **W9** | [#1621](https://github.com/ichthys2k/brett-und-blatt/issues/1621) | **umgesetzt (17.12.2026):** Einbindung in Bibliothek („Welten & Abenteuer“), VR-Taverne-Portal, Lobby, `FREIGABEN`-Schalter (`#1359`), Gesamtproben | #1618 | M |
 
 ### Etappen im Detail
 
