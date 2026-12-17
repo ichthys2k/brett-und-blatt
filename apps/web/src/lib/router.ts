@@ -73,6 +73,8 @@ export type Route =
   | { name: 'backdrops' }
   /** Prüfstand der Spielfiguren (#1579), Unterreiter „Spielfiguren“ im Pass. */
   | { name: 'figures' }
+  /** Demo der 3D-Welt-Funktionen (17.12.2026), nur für die Abnahme, unverlinkt. */
+  | { name: 'demo' }
   /** Quest-Buch (#1652, Vorhaben #1648): Seiten Offen, Stempel und Pokale, Geschafft (`?seite=…`), Unterreiter „Quest-Buch“ im Pass. */
   | { name: 'quests'; tab?: string }
   /** Echtzeit-3D-Spielwiese (#1615, #1616, #1587 Phase 6), unverlinkt über #/spielwiese[/<code>]. */
@@ -159,6 +161,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'bausteine') return { name: 'gallery' };
   if (parts[0] === 'kulissen') return { name: 'backdrops' };
   if (parts[0] === 'figuren') return { name: 'figures' };
+  if (parts[0] === 'demo') return { name: 'demo' };
   if (parts[0] === 'questbuch') return params.seite ? { name: 'quests', tab: params.seite } : { name: 'quests' };
   if (parts[0] === 'spielwiese') {
     return {
@@ -256,6 +259,7 @@ export const paths = {
   backdrops: '#/kulissen',
   /** Prüfstand der Spielfiguren (#1579). */
   figures: '#/figuren',
+  demo: '#/demo',
   /** Quest-Buch (#1652). */
   quests: '#/questbuch',
   /** Echtzeit-3D-Spielwiese (#1615, #1616). */
