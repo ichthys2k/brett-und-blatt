@@ -225,6 +225,8 @@ Grundlage: `docs/spiele/welten-engine.md` (W0–W9, Server-Räume bis 64), `docs
 
 **Zusammenspiel mit Variante E:** Der Aufstieg bleibt die Kurve, die Welten werden der Ort, an dem man sie sieht, und eine zweite Quelle für Spielzeit. Die Jahres-Taktgeber (Wissen aus Spielzeit, Sauerteig in Echtzeit) bleiben unverändert, deshalb verschiebt mehr Weltzeit das Jahr nur so weit wie mehr Partien.
 
-**Entschieden (Cornelius, 17.12.2026):** Die Insel in Brezelbach 3D wächst mit dem Stadtrecht (größeres Raster und mehr Bauplätze, `MAX_PLACED_ITEMS`).
+**Entschieden (Cornelius, 17.12.2026):**
 
-**Offene Fragen:** Was zählt in einer Echtzeit-Welt als „gewertete Runde“ (Auswahl gestellt)? Darf das Klassen-Dorf ohne Freigabe gespeichert werden?
+- Die Insel in Brezelbach 3D wächst mit dem Stadtrecht (größeres Raster und mehr Bauplätze, `MAX_PLACED_ITEMS`).
+- Gewertete Runde in Echtzeit-Welten: **beides**. Ein erreichtes Ziel (Level geschafft, Sammelfieber-Runde beendet, Bauauftrag erfüllt) zählt voll wie eine Partie (Backzeit nach Dauer, 5 bis 20 Minuten); freies Bauen oder Erkunden zählt je 5 Minuten aktiver Eingabe mit halber Backzeit. Leerlauf zählt nicht, die Tagesration gilt für alles.
+- Das Klassen-Dorf darf ohne Datenschutz-Freigabe gespeichert werden (kein Schalter in `features.ts`); es enthält nur das gemeinsame Bauwerk und die Werte der Klassenkarte, keine Daten je Kind.
