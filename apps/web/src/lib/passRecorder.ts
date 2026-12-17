@@ -13,6 +13,7 @@ import { deviceCounterId } from './deviceCounter';
 import { bakeNoteFor, creditBrezelbach } from './brezelbachReward';
 import { stampsFor } from './stamps';
 import { countQuestEvent } from './questStore';
+import { countLearnAnswers } from './questLearning';
 import { GARDEN_GAME, noteGardenGame } from './hofGarden';
 
 /*
@@ -271,6 +272,12 @@ export function usePassRecorder(options: {
     try {
       const seat = learning && !passBook.activeIsGuest() ? albumSeat(seats, online ? { yourSeat: online.yourSeat } : undefined) : null;
       if (learning && seat !== null && !online?.tournament) recordGameLearning(learning.report(view, seat));
+    } catch {
+      // Zugabe, darf nie stören
+    }
+    // Quests (#1667): richtig beantwortete Lernfragen zählen als Ereignis `answerCorrect` im eigenen Pass (nur Zähler und Themen-Schlüssel).
+    try {
+      if (learning) countLearnAnswers({ seats, options: session.config.options, report: (seat) => learning.report(view, seat), ...(online ? { online: { yourSeat: online.yourSeat, tournament: online.tournament } } : {}), at: now });
     } catch {
       // Zugabe, darf nie stören
     }

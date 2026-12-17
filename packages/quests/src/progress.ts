@@ -67,7 +67,34 @@ function countGoal(goal: QuestGoal, event: QuestEvent, prev: { n: number; seen?:
     if (seen.includes(event.gameId) || seen.length >= MAX_SEEN) return null;
     return { n: prev.n + 1, seen: [...seen, event.gameId] };
   }
+  if (goal.distinct === 'topic' && event.kind === 'answerCorrect') {
+    // Ohne Thema lässt sich nicht sagen, ob es ein neues ist: dann zählt die Antwort für dieses Ziel nicht.
+    if (!event.topic) return null;
+    const seen = prev.seen ?? [];
+    if (seen.includes(event.topic) || seen.length >= MAX_SEEN) return null;
+    return { n: prev.n + 1, seen: [...seen, event.topic] };
+  }
   return prev.seen ? { n: prev.n + 1, seen: prev.seen } : { n: prev.n + 1 };
+}
+
+/**
+ * Schlüssel eines Themas (Paketname) für Quests: nur Kleinbuchstaben, Ziffern und Bindestriche, höchstens 40 Zeichen
+ * (passt zu `ID_PATTERN`). Der Name selbst wird nie gespeichert. Leer (`null`), wenn nichts Brauchbares übrig bleibt.
+ */
+export function topicKey(name: string): string | null {
+  const plain = name
+    .toLowerCase()
+    .replace(/ä/g, 'ae')
+    .replace(/ö/g, 'oe')
+    .replace(/ü/g, 'ue')
+    .replace(/ß/g, 'ss')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+    .replace(/-+$/, '');
+  return plain || null;
 }
 
 /**

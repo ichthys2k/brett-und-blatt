@@ -75,6 +75,7 @@ import {
   stepMining,
   targetKey,
   type ItemKey,
+  type KloetzchenGameEvent,
   type KreislaufState,
 } from '../kreislauf';
 import { MiningFx } from './miningFx';
@@ -237,6 +238,8 @@ export interface KloetzchenStageProps {
   onDocumentChanged: (nextDoc: KloetzchenDocument, syncEvent?: KloetzchenNetEvent) => void;
   onHostRightsChange: (allow: boolean) => void;
   onSound?: (name: SoundName) => void;
+  /** Meldet echte eigene Aktionen (nicht Fernänderungen, nicht jeden Frame). */
+  onGameEvent?: (name: KloetzchenGameEvent) => void;
   onSelectSlot: (slot: number) => void;
   onNotice: (text: string) => void;
   actionTriggerRef: RefObject<{
@@ -739,6 +742,7 @@ export function KloetzchenStage({
   onDocumentChanged,
   onHostRightsChange,
   onSound,
+  onGameEvent,
   onSelectSlot,
   onNotice,
   actionTriggerRef,
@@ -999,6 +1003,7 @@ export function KloetzchenStage({
         const ev: KloetzchenNetEvent = { type: 'delta', delta: res.delta, by: actor, requiresBuildRight: true };
         const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
         onSound?.('stein-fallen');
+        onGameEvent?.('mined');
         onDocumentChanged(nextDoc, ev);
         return;
       }
@@ -1024,9 +1029,10 @@ export function KloetzchenStage({
       const ev: KloetzchenNetEvent = { type: 'delta', delta: res.delta, by: actor, requiresBuildRight: true };
       const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
       onSound?.('stein-setzen');
+      onGameEvent?.('placed');
       onDocumentChanged(nextDoc, ev);
     },
-    [docRef, kreislauf, meshChunkList, onDocumentChanged, onNotice, onSound],
+    [docRef, kreislauf, meshChunkList, onDocumentChanged, onGameEvent, onNotice, onSound],
   );
 
   useEffect(() => {
@@ -1263,6 +1269,8 @@ export interface KloetzchenWorldViewProps {
   roomBusy?: boolean;
   copied?: boolean;
   onSound?: (name: SoundName) => void;
+  /** Echte eigene Aktionen für Quests o. Ä. (#1668); die Welt kennt kein Quest-Paket. */
+  onGameEvent?: (name: KloetzchenGameEvent) => void;
 }
 
 const KREISLAUF_SWITCH_KEY = 'brett-und-blatt:kreislauf';
@@ -1330,6 +1338,7 @@ export function KloetzchenWorldView({
   roomBusy = false,
   copied = false,
   onSound,
+  onGameEvent,
 }: KloetzchenWorldViewProps) {
   const [doc, setDoc] = useState<KloetzchenDocument>(() =>
     code ? createStarterKloetzchenDoc() : loadStoredKloetzchenDoc(),
@@ -1692,6 +1701,7 @@ export function KloetzchenWorldView({
             showNotice(allow ? 'Raumleitung erlaubt das Mitbauen.' : 'Raumleitung baut jetzt allein.')
           }
           onSound={onSound}
+          onGameEvent={onGameEvent}
           onSelectSlot={setSelectedSlot}
           onNotice={showNotice}
           actionTriggerRef={actionTriggerRef}
@@ -1712,6 +1722,7 @@ export function KloetzchenWorldView({
               if (next) {
                 kreislaufBridge.onChange(next);
                 showNotice('Gebastelt!');
+                onGameEvent?.('crafted');
               }
             }}
           />

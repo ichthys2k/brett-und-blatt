@@ -22,6 +22,12 @@ import {
  * Zufall nur über einen Hash der Blockposition – keine versteckten Zufallsquellen.
  */
 
+/**
+ * Echte eigene Aktionen, die die Welt nach außen meldet (#1668): ein Block abgebaut, ein Block gesetzt,
+ * ein Rezept gebastelt. Nur Namen, nie je Frame; die Welt kennt kein Quest-Paket, die Web-App übersetzt.
+ */
+export type KloetzchenGameEvent = 'mined' | 'placed' | 'crafted';
+
 /** Zeit zwischen zwei Schlägen bei gehaltener Taste (Sekunden). */
 export const SWING_INTERVAL = 0.32;
 /** Kraft eines Schlags; ein Block braucht `hardness / SWING_INTERVAL` Schläge. */

@@ -2,7 +2,7 @@ import type { QuestDef, QuestGoal } from '@brett-und-blatt/quests';
 import { CATEGORIES, type CategoryId } from './rubriken';
 
 /*
- * Quest-Katalog (Vorhaben #1648, Q1.2): welche Quests gerade zählen dürfen. Die zwölf eingebauten Quests (Q2.1, #1664)
+ * Quest-Katalog (Vorhaben #1648, Q1.2): welche Quests gerade zählen dürfen. Die eingebauten Quests (Q2.1, #1664; Q4.1, #1667; Q5.1, #1668)
  * stehen in `BUILTIN_QUESTS`; weitere Quellen (Ausrufer, Klasse, Familie, Auszeichnungen, Q1.3) melden sich mit `registerQuestSource` an.
  */
 
@@ -138,6 +138,48 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     giver: 'König Nobel',
     source: 'builtin',
     goals: [{ id: 'sieg', text: 'Gewinne 1 Partie gegen Menschen (am Gerät oder online)', match: { kind: 'gameFinished', outcome: 'win', modes: ['hotseat', 'online'] }, target: 1 }],
+  },
+  // Lernen (Q4.1, #1667): richtig beantwortete Lernfragen zählen als `answerCorrect` im eigenen Pass, das Thema ist der Paketname.
+  {
+    id: 'lernen:richtige-antworten',
+    title: 'Zehn richtige Antworten',
+    text: 'Die Schreiberin Eule sammelt gern kluge Antworten. Spiel ein Spiel mit eigenem Lernstoff, in deinem Tempo; jede richtige Antwort wird gezählt.',
+    giver: 'Schreiberin Eule',
+    source: 'builtin',
+    goals: [{ id: 'antworten', text: 'Beantworte 10 Fragen richtig', match: { kind: 'answerCorrect' }, target: 10 }],
+  },
+  {
+    id: 'lernen:themen',
+    title: 'Drei Themen probiert',
+    text: 'Imker Igel schaut gern in verschiedene Bücher. Spiel mit Lernstoff aus ein paar verschiedenen Themen und beantworte darin richtig.',
+    giver: 'Imker Igel',
+    source: 'builtin',
+    goals: [{ id: 'themen', text: 'Beantworte in 3 verschiedenen Themen etwas richtig', match: { kind: 'answerCorrect' }, target: 3, distinct: 'topic' }],
+  },
+  // Welten (Q5.1, #1668): Klötzchenland meldet echte eigene Aktionen als `worldEvent` (`mined`, `placed`, `crafted`).
+  {
+    id: 'welt:kloetzchenland:schuerfen',
+    title: 'Ein Häuflein Klötzchen',
+    text: 'Baumeister Biber braucht Material für seine Brücke. Bau im Klötzchenland Blöcke ab, wie es dir gefällt.',
+    giver: 'Baumeister Biber',
+    source: 'builtin',
+    goals: [{ id: 'schuerfen', text: 'Baue 20 Blöcke im Klötzchenland ab', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'mined' }, target: 20 }],
+  },
+  {
+    id: 'welt:kloetzchenland:basteln',
+    title: 'Etwas Eigenes basteln',
+    text: 'Müller Dachs zeigt dir gern, wie aus Funden etwas Neues wird. Öffne im Klötzchenland den Beutel und bastle ein Rezept.',
+    giver: 'Müller Dachs',
+    source: 'builtin',
+    goals: [{ id: 'basteln', text: 'Bastle 1 Rezept im Klötzchenland', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'crafted' }, target: 1 }],
+  },
+  {
+    id: 'welt:kloetzchenland:bauen',
+    title: 'Der erste Mauerring',
+    text: 'Bäckerin Gans träumt von einer kleinen Backstube. Setze im Klötzchenland Blöcke, so viele und so schön du magst.',
+    giver: 'Bäckerin Gans',
+    source: 'builtin',
+    goals: [{ id: 'bauen', text: 'Setze 10 Blöcke im Klötzchenland', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'placed' }, target: 10 }],
   },
 ];
 

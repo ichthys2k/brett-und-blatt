@@ -36,3 +36,4 @@ export {
   type KloetzchenSnapshot,
   type KloetzchenState,
 } from './world';
+export type { KloetzchenGameEvent } from './kreislauf';

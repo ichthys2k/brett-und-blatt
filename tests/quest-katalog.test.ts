@@ -45,8 +45,8 @@ const doneIds = () => Object.keys(loadQuests().done).sort();
 describe('Eingebaute Quests (#1664)', () => {
   for (const check of questContractChecks(BUILTIN_QUESTS)) it(check.name, check.run);
 
-  it('es sind zwölf, alle eingebaut', () => {
-    expect(BUILTIN_QUESTS).toHaveLength(12);
+  it('es sind siebzehn (zwölf aus Q2.1, zwei aus Q4.1, drei aus Q5.1), alle eingebaut', () => {
+    expect(BUILTIN_QUESTS).toHaveLength(17);
     expect(BUILTIN_QUESTS.every((q) => q.source === 'builtin' && !q.binding)).toBe(true);
   });
 
