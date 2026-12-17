@@ -58,7 +58,8 @@ Acht Plätze, belegt aus einem Startpaket von 12 Reaktionen (Winken, Jubeln, Kla
 - **Plätze:** `FIGURE_MOTION_SLOTS` (`packages/engine/src/player-figure-motion.ts`) nennt für stehen, gehen, laufen, springen, fallen, landen, klettern, kriechen, schwimmen und sitzen je einen Katalognamen; `figureMotion(slot, who)` liefert den Clip (fehlende Bewegungen spielen über `figureClipFor` ihren Ersatz), `figureStandVariants(who)` die Langeweile-Bewegungen von „stehen“ (`FIGURE_IDLE`).
 - **Blinzeln:** Eine ruhende Figur (`idle`, Clip `stehen`, Kind sichtbar) blendet alle 3–6 s für 120 ms das Gesicht `zu` über das normale ein (`PlayerFigure`, Web Animations, keine neuen Zeichner). Nicht bei „Bewegung reduzieren“.
 - **Weniger Bewegung:** Eigener Schalter neben `prefers-reduced-motion`. UI-Paket: `figureReduced()`/`setFigureCalm()` (`packages/ui/src/figure/calm.ts`), von `PlayerFigure` und `useFigureIdle` gefragt; Web-App: `apps/web/src/lib/figureCalmStore.ts` (`brett-und-blatt:figur-ruhig`, „1“ = an, im Pass-Abgleich wie das Reaktionsrad), Schalter im Fenster „Reaktionsrad“. Ausdrücklich angetippte Bewegungen (`force`) laufen weiter.
-- **Offen (spätere Schritte):** Blick zum Ziel, Online, Tänze, Begegnungen.
+- **Blick zum Ziel:** Neue Prop `gaze?: { x, y }` an `PlayerFigure` (-1…1, x rechts, y unten; Kind und Tier). Die Augen liegen in einer eigenen Gruppe `data-gaze` (Kind in `data-face="normal"`, Tier um `petEyes`) und verschieben sich per CSS-Transform um höchstens `GAZE_MAX` (Kind 3, Tier 1,5 SVG-Einheiten) in 150 ms; die Richtung kommt als CSS-Variablen `--gaze-x/-y` am Bild, daher kein Neuzeichnen und kein Konflikt mit Blinzeln und Clips. Bei „Weniger Bewegung“ springt der Blick ohne Gleiten. Hilfsfunktion `gazeOffset` (`packages/ui/src/figure/gaze.ts`, klemmt und ist NaN-sicher). Noch von keiner Oberfläche benutzt.
+- **Offen (spätere Schritte):** Online, Tänze, Begegnungen.
 
 ## Ein Spiel nutzt die Figur
 
