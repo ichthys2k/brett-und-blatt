@@ -316,6 +316,13 @@ export function houseFloorY(site: readonly [number, number, ...unknown[]], seedH
   return floor;
 }
 
+/** Liegt (wx, wz) auf einem Dorfweg? Ein Weg vor den Haustüren und einer zu den Spieltischen. */
+export function isVillagePath(wx: number, wz: number): boolean {
+  if (wz === 2 && wx >= 2 && wx <= 20) return true;
+  if (wx === 12 && wz >= 2 && wz <= 11) return true;
+  return wz >= 5 && wz <= 11 && wx >= 12 && wx <= 13 && (wz - 5) % 3 === 0;
+}
+
 /** Block eines Hauses an (dx, dy, dz) relativ zur Westnordecke und Bodenhöhe; `dy` 0 = Fußboden. */
 export function houseBlockAt(dx: number, dy: number, dz: number, doorSouth = false): VoxelBlockId {
   const e = VOXEL_HOUSE_SIZE - 1;
@@ -682,6 +689,18 @@ export function generateVoxelChunk(
           blocks[chunkIndex(wx - baseX, wy - baseY, wz - baseZ)] = houseBlockAt(dx, rel, dz, doorSouth);
         }
       }
+    }
+  }
+
+  // Dorfwege: nur Grasflächen werden zu Pflaster, nie Wasser, Bäume oder Häuser
+  for (let lz = 0; lz < CHUNK_SIZE; lz += 1) {
+    for (let lx = 0; lx < CHUNK_SIZE; lx += 1) {
+      if (!isVillagePath(baseX + lx, baseZ + lz)) continue;
+      const ground = terrainColumnHeight(baseX + lx, baseZ + lz, seedHash);
+      const ly = ground - baseY;
+      if (ly < 0 || ly >= CHUNK_SIZE) continue;
+      const idx = chunkIndex(lx, ly, lz);
+      if (blocks[idx] === BLOCK_GRASS) blocks[idx] = BLOCK_COBBLE;
     }
   }
 
