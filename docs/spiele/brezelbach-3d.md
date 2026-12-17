@@ -26,3 +26,7 @@ Ruhiges 3D-Aufbauspiel als eigenes Workspace-Paket [`packages/worlds/brezelbach-
 - **Vertrags-, Bau-, Persistenz- und Baurechte-Tests:** `corepack pnpm exec vitest run packages/worlds/brezelbach-3d/test/ packages/welt3d/test/welt3d-net.test.ts`
 - **Chromium-Rauchtest (Desktop + Handy-Touch + Bauen + Reload-Persistenz + `PERF_BUDGET`):**
   `corepack pnpm --filter @brett-und-blatt/web build && node scripts/welt-rauchtest.mjs brezelbach-3d`
+
+## Bauland wächst mit dem Stadtrecht (#1703, E6)
+
+Im eigenen Dorf (ohne Raumcode) ist nur ein mittiges Quadrat der Insel bebaubar: Stadtstufe 0 bis 4 öffnet 8, 10, 12, 14 und 16 Felder (`buildAreaForStage`, `insideBuildArea` in `catalog.ts`; geprüft in `canPlaceBuilding` über den Parameter `area`). Schon gebaute Teile außerhalb bleiben stehen. In Räumen (Klassen, Gäste) ist weiterhin die ganze Insel offen. Die Stufe kommt aus `stageNow` über die Prop `brezelbachStage`. Noch offen: Backzeit aus Welt-Runden, Klassen-Dorf.

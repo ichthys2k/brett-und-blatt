@@ -1676,3 +1676,7 @@ Kleinere Punkte zu vorhandenen Spielen (Go-Fernpartie, SGF-Import, Domino-Spinne
 ## 17.12.2026 – Brezelbach: Laden bezahlt mit Backzeit-Konto (#1703, E5)
 
 - Der Laden der Spielfigur kostet keine Brezeln mehr, sondern Minuten vom Backzeit-Konto: erspielte Backzeit (`playSec` je Kassenbuch, ältere Stände zählen ihr Tagesbuch) minus ausgegebene Minuten (`shopMin`), beide nur wachsend und beim Abgleich mit dem größeren Wert (`backzeitAccount`, `buyShop` in `packages/brezelbach/src/state.ts`). Stufen: 100 / 300 / 1000 Minuten (`SHOP_TIERS` in `packages/engine/src/player-figure-shop.ts`); die Sternpreise für Wertmarken bleiben unverändert.
+
+## 17.12.2026 – Brezelbach 3D: Bauland wächst mit dem Stadtrecht (#1703, E6, erster Teil)
+
+- Im eigenen Dorf öffnet jede Stadtstufe mehr Land (8 → 16 Felder); in Räumen bleibt alles offen. `packages/worlds/brezelbach-3d/src/catalog.ts`, `village.ts`, `ui/WorldStage.tsx`, `apps/web/src/console/welten/ConsoleWorld.tsx`.
