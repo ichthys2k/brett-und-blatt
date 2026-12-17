@@ -3,6 +3,7 @@ import { emptyQuestState, questView, type QuestDef, type QuestReward, type Quest
 import type { ClassView } from '@brett-und-blatt/online';
 import type { BrezelbachState, SeasonEvent } from '@brett-und-blatt/brezelbach';
 import { useMemo, useSyncExternalStore } from 'react';
+import { classTaskText } from './classTaskText';
 import { startClassTask } from './classTasks';
 import { brezelbachAllowed, onClassFlags } from './classes';
 import { heraldToday, type HeraldToday } from './heraldToday';
@@ -68,7 +69,8 @@ export function classTaskEntries(code: string, view: Pick<ClassView, 'me' | 'lea
     const def: QuestDef = {
       id: `class:${code.toLowerCase()}:${task.id}`.slice(0, 60),
       title: `${game} mit „${pack?.name ?? 'Paket'}“`,
-      text: task.note ?? `Deine Lehrkraft schlägt ${game} mit diesem Paket vor.`,
+      // Die Frist steht im Text (ruhig, ohne Zählwerk); nach Fristende ist das Angebot ohnehin aus dem Buch.
+      text: `${task.note ?? `Deine Lehrkraft schlägt ${game} mit diesem Paket vor.`}${task.due > now ? ` (${classTaskText({ due: task.due }, now)})` : ''}`,
       giver: 'Deine Lehrkraft',
       source: 'class',
       binding: { by: 'teacher', label: 'Von deiner Lehrkraft' },
@@ -134,7 +136,7 @@ export function honorEntries(progress: CrestProgress, now: number): QuestEntry[]
       const def: QuestDef = {
         id: `honor:${key}`,
         title: `${goalText} sammeln`,
-        text: `Mit ${goalText} wird für deine Spielfigur frei: ${names}.`,
+        text: `Sammle ${goalText}, dann wird für deine Spielfigur frei: ${names}.`,
         source: 'honor',
         goals: [{ id: 'sammeln', text: `Sammle ${goalText}`, match: NEVER, target: group.min }],
         rewards,

@@ -5,6 +5,7 @@ import {
   emptyQuestState,
   goalMatches,
   mergeQuestStates,
+  mergeQuestStatesForSync,
   questContractChecks,
   questView,
   sameQuestState,
@@ -233,6 +234,27 @@ describe('Zusammenführen', () => {
       }
       for (const [q, t] of Object.entries(s.done)) expect(m.done[q]).toBeLessThanOrEqual(t);
     }
+  });
+
+  it('verschiedene Spiele zweier Geräte zählen zusammen (2 + 2 verschiedene sind 4, nicht 2)', () => {
+    const dev = (ids: string[]): QuestState => ({ ...emptyQuestState(), progress: { q: { g: { n: ids.length, seen: ids } } } });
+    const m = mergeQuestStates(dev(['chess', 'go']), dev(['uno', 'skat']));
+    expect(m.progress.q.g).toEqual({ n: 4, seen: ['chess', 'go', 'skat', 'uno'] });
+    // Gleiche Spiele auf beiden Geräten werden nicht doppelt gezählt.
+    expect(mergeQuestStates(dev(['chess', 'go']), dev(['go', 'chess'])).progress.q.g.n).toBe(2);
+    // Themen-Schlüssel gehen nicht verloren und bleiben beim wiederholten Abgleich gleich.
+    expect(sameQuestState(mergeQuestStates(m, dev(['chess'])), m)).toBe(true);
+  });
+
+  it('Abgleich: „Quest-Buch ausblenden“ gilt vom eigenen Gerät, nicht vom Server', () => {
+    const shown = emptyQuestState();
+    const hidden = { ...emptyQuestState(), hidden: true as const };
+    // merge(remote, local): lokal ausgeblendet, Server nicht -> bleibt ausgeblendet; lokal eingeblendet, Server ausgeblendet -> bleibt eingeblendet.
+    expect(mergeQuestStatesForSync(shown, hidden).hidden).toBe(true);
+    expect(mergeQuestStatesForSync(hidden, shown).hidden).toBeUndefined();
+    // Der übrige Stand wird weiter zusammengeführt.
+    const remote = { ...shown, done: { x: 5 } };
+    expect(mergeQuestStatesForSync(remote, hidden).done).toEqual({ x: 5 });
   });
 
   it('seen auf 100 begrenzt', () => {

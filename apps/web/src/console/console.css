@@ -4329,6 +4329,33 @@
   text-overflow: clip;
 }
 
+:root[data-shell='console'] .kns-quest-messages {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-quest-messages:empty {
+  display: none;
+}
+
+/* Auch der Titel einer Quest darf umbrechen (Klassenaufgaben tragen Spiel und Paketname): sonst steht auf dem Handy nur „Schach mit „Rö…“. */
+:root[data-shell='console'] .kns-list-text:has(.kns-quest-meta) .kns-list-title {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  overflow-wrap: break-word;
+}
+
+/* Bei großer Schrift bleibt so mehr Platz für den Text neben dem Symbol. */
+:root[data-shell='console'] .kns-list-main:has(.kns-quest-meta) {
+  gap: calc(1 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-list-main:has(.kns-quest-meta) .kns-list-leading {
+  width: calc(4 * var(--kns-u));
+}
+
 /* „Stempel und Pokale“ ist länger als die Seitenleiste: im Quest-Buch darf der Reitername umbrechen. */
 :root[data-shell='console'] .kns-quest-book .kns-split[data-mode='side'] .kns-split-tab {
   white-space: normal;

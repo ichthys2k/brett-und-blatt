@@ -150,13 +150,15 @@ describe('Quest answerCorrect aus Lernstoff (#1667)', () => {
     expect(state.progress['lernen:themen']).toBeUndefined();
   });
 
-  it('Zusammenführen zweier Geräte: Themen werden vereinigt, Zähler nehmen das Maximum', () => {
+  it('Zusammenführen zweier Geräte: Themen werden vereinigt, der Zähler zählt alle verschiedenen', () => {
     const defs = BUILTIN_QUESTS.filter((q) => q.id === 'lernen:themen');
     const ev = (topic: string) => ({ kind: 'answerCorrect' as const, at: 1, topic });
     const a = applyQuestEvent(applyQuestEvent(emptyQuestState(), defs, ev('eins')).state, defs, ev('zwei')).state;
     const b = applyQuestEvent(emptyQuestState(), defs, ev('drei')).state;
     const merged = mergeQuestStates(a, b);
-    expect(merged.progress['lernen:themen']!.themen).toEqual({ n: 2, seen: ['drei', 'eins', 'zwei'] });
+    expect(merged.progress['lernen:themen']!.themen).toEqual({ n: 3, seen: ['drei', 'eins', 'zwei'] });
     expect(mergeQuestStates(b, a)).toEqual(merged);
+    // Mit dem nächsten Ereignis ist die Quest (3 Themen) fertig, auch wenn kein Gerät allein drei hatte.
+    expect(applyQuestEvent(merged, defs, ev('eins')).completed).toEqual(['lernen:themen']);
   });
 });

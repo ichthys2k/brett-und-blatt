@@ -70,7 +70,7 @@ export function sanitizeQuestState(raw: unknown): QuestState {
 }
 
 /**
- * Führt zwei Stände zusammen (Geräteabgleich): je Zähler das Maximum, `seen` vereinigt, `done` mit dem
+ * Führt zwei Stände zusammen (Geräteabgleich): je Zähler das Maximum (bei verschiedenen Spielen/Themen mindestens so viele wie gemerkt), `seen` vereinigt, `done` mit dem
  * frühesten Zeitpunkt, bei `claimed` gewinnt der frühere Abschluss (sonst a), `hidden` kommt aus a.
  * Kommutativ (bis auf `hidden`), idempotent, Zähler wachsen nur.
  */
@@ -84,8 +84,10 @@ export function mergeQuestStates(a: QuestState, b: QuestState): QuestState {
     for (const gid of new Set([...Object.keys(ga), ...Object.keys(gb)])) {
       const pa = ga[gid];
       const pb = gb[gid];
-      const n = Math.max(pa?.n ?? 0, pb?.n ?? 0);
       const seen = [...new Set([...(pa?.seen ?? []), ...(pb?.seen ?? [])])].sort().slice(0, MAX_SEEN);
+      // Bei „verschiedene Spiele/Themen“ ist jeder gemerkte Eintrag ein gezählter: Haben beide Geräte verschiedene gespielt,
+      // zählt die Vereinigung (sonst blieben 2 + 2 verschiedene Spiele bei 2 von 3 stehen).
+      const n = Math.max(pa?.n ?? 0, pb?.n ?? 0, seen.length);
       goals[gid] = seen.length > 0 ? { n, seen } : { n };
     }
     out.progress[qid] = goals;
@@ -114,6 +116,15 @@ export function mergeQuestStates(a: QuestState, b: QuestState): QuestState {
 
   if (a.hidden === true) out.hidden = true;
   return out;
+}
+
+/**
+ * Geräteabgleich (`merge(remote, local)` des Pass-Blocks): wie `mergeQuestStates`, nur dass die Einstellung „Quest-Buch
+ * ausgeblendet“ vom eigenen Gerät gilt. Sonst käme `hidden` immer vom Server, und ein Schalter am Gerät sprang beim nächsten
+ * Abgleich wieder zurück (ein- wie ausblenden).
+ */
+export function mergeQuestStatesForSync(remote: QuestState, local: QuestState): QuestState {
+  return mergeQuestStates(local, remote);
 }
 
 function canonical(v: unknown): string {

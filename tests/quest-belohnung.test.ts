@@ -25,7 +25,7 @@ const { BUILTIN_QUESTS } = await import('../apps/web/src/lib/questCatalog');
 const { chooseQuestReward, claimQuest, payClaimed, rewardPartKey } = await import('../apps/web/src/lib/questRewards');
 const { loadBrezelbach } = await import('../apps/web/src/lib/brezelbachStore');
 const { shopOwned, applyReward, createBrezelbach, dayKey, secondsOn, rewardRoomSeconds, DAILY_CAP_SECONDS, questBackzeitBooked } = await import('../packages/brezelbach/src');
-const { mergeQuestStates, claimQuestReward, emptyQuestState, questContractChecks } = await import('../packages/quests/src');
+const { mergeQuestStates, mergeQuestStatesForSync, claimQuestReward, emptyQuestState, questContractChecks } = await import('../packages/quests/src');
 const { shopTier, FIGURE_PART_SLOTS, figureLabel } = await import('../packages/engine/src');
 const { choosableEntries, chosenText, collectableEntries, backzeitNote } = await import('../apps/web/src/console/quests/questBook');
 
@@ -191,6 +191,25 @@ describe('Backzeit-Belohnung mit Tagesration (#1666)', () => {
     expect(payClaimed(noMark, BUILTIN_QUESTS, NOON + 5)).toEqual([]);
     expect(today()).toBe(600);
     expect(loadQuests().paid?.[quest.id]).toBe(NOON + 5);
+  });
+
+  it('zwei Geräte: Gerät A hat gebucht, Gerät B kennt nur die Wahl – nach dem Abgleich bucht keines noch einmal', () => {
+    const chosen = { ...emptyQuestState(), done: { [quest.id]: 1 }, claimed: { [quest.id]: 0 } };
+    const deviceA = { ...chosen, paid: { [quest.id]: 50 } };
+    for (const merged of [mergeQuestStatesForSync(deviceA, chosen), mergeQuestStatesForSync(chosen, deviceA)]) {
+      expect(merged.paid?.[quest.id]).toBe(50);
+      expect(merged.claimed[quest.id]).toBe(0);
+      expect(merged.done[quest.id]).toBe(1);
+      data.clear();
+      saveQuests(merged);
+      expect(payClaimed(merged, BUILTIN_QUESTS, NOON)).toEqual([]);
+      expect(today()).toBe(0);
+    }
+    // Beide Geräte haben (offline) gebucht: die frühere Marke gilt, der Stand bleibt gleich, nichts wird verdoppelt.
+    const deviceB = { ...chosen, paid: { [quest.id]: 20 } };
+    const both = mergeQuestStatesForSync(deviceA, deviceB);
+    expect(both.paid?.[quest.id]).toBe(20);
+    expect(mergeQuestStatesForSync(both, both)).toEqual(both);
   });
 
   it('gewählt, aber weder gebucht noch markiert (Absturz): payClaimed bucht genau einmal nach', () => {

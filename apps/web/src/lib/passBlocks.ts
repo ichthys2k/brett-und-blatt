@@ -27,7 +27,7 @@ import { mergeHof, sameHof, sanitizeHof, type HofState } from '@brett-und-blatt/
 import { loadHof, saveHof } from './hofStore';
 import { loadHomeNotes, mergeHomeNoteLists, sameHomeNoteLists, sanitizeHomeNoteList, saveHomeNotes } from './homeNotes';
 import type { HomeNote } from './mailboxCore';
-import { mergeQuestStates, sameQuestState, sanitizeQuestState, type QuestState } from '@brett-und-blatt/quests';
+import { mergeQuestStatesForSync, sameQuestState, sanitizeQuestState, type QuestState } from '@brett-und-blatt/quests';
 import { loadQuests, saveQuests } from './questStore';
 import { AI_KEYS_KEY, aiBlockOf, applyAiBlock, loadAiSettings, mergeAiBlocks, onAiSettingsChange, saveAiSettings, sameAiBlocks, sanitizeAiBlock, type AiPassBlock } from './ai/aiKeys';
 
@@ -317,7 +317,7 @@ export function registerWebPassBlocks(): void {
     read: () => loadQuests(),
     write: (state) => saveQuests(state, false),
     sanitize: sanitizeQuestState,
-    merge: (remote, local) => mergeQuestStates(sanitizeQuestState(remote), sanitizeQuestState(local)),
+    merge: (remote, local) => mergeQuestStatesForSync(sanitizeQuestState(remote), sanitizeQuestState(local)),
     same: (a, b) => sameQuestState(sanitizeQuestState(a), sanitizeQuestState(b)),
   });
   // Eigene KI-Schlüssel (#1053): nur mit „Im Spielerpass mitnehmen“; je Anbieter gewinnt die jüngere Änderung, Löschen wandert mit.
