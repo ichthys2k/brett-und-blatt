@@ -1,0 +1,27 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek8-03-paare","name":"Mathe Klasse 8 – Quadratwurzeln (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1731) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-03:p-w16	Brett & Blatt::Mathe::Quadratwurzeln	\(\sqrt{16}\)	4	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-03:p-w81	Brett & Blatt::Mathe::Quadratwurzeln	\(\sqrt{81}\)	9	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-03:p-w144	Brett & Blatt::Mathe::Quadratwurzeln	\(\sqrt{144}\)	12	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-03:p-w400	Brett & Blatt::Mathe::Quadratwurzeln	\(\sqrt{400}\)	20	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-03:p-w025	Brett & Blatt::Mathe::Quadratwurzeln	\(\sqrt{0{,}25}\)	0,5	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-03:p-w121	Brett & Blatt::Mathe::Quadratwurzeln	\(\sqrt{1{,}21}\)	1,1	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-03:p-t50	Brett & Blatt::Mathe::Quadratwurzeln	\(\sqrt{50}\)	\(5\sqrt{2}\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-03:p-t12	Brett & Blatt::Mathe::Quadratwurzeln	\(\sqrt{12}\)	\(2\sqrt{3}\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-03:p-t45	Brett & Blatt::Mathe::Quadratwurzeln	\(\sqrt{45}\)	\(3\sqrt{5}\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-03:p-t32	Brett & Blatt::Mathe::Quadratwurzeln	\(\sqrt{32}\)	\(4\sqrt{2}\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-03:p-t75	Brett & Blatt::Mathe::Quadratwurzeln	\(\sqrt{75}\)	\(5\sqrt{3}\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-03:p-t200	Brett & Blatt::Mathe::Quadratwurzeln	\(\sqrt{200}\)	\(10\sqrt{2}\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-03:p-prod-2-8	Brett & Blatt::Mathe::Quadratwurzeln	\(\sqrt{2} \cdot \sqrt{8}\)	4	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-03:p-prod-3-12	Brett & Blatt::Mathe::Quadratwurzeln	\(\sqrt{3} \cdot \sqrt{12}\)	6	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-03:p-quot	Brett & Blatt::Mathe::Quadratwurzeln	\(\sqrt{\tfrac{100}{4}}\)	5	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-03:p-quad	Brett & Blatt::Mathe::Quadratwurzeln	\((\sqrt{7})^2\)	7	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-03:p-beet	Brett & Blatt::Mathe::Quadratwurzeln	Quadrat mit 49 m²: Seitenlänge	7 m	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-03:p-summe	Brett & Blatt::Mathe::Quadratwurzeln	\(\sqrt{9 + 16}\)	5	fach::mathe klasse::8 niveau::e

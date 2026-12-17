@@ -1,0 +1,27 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek8-09-paare","name":"Mathe Klasse 8 – Satz des Pythagoras (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1731) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-09:p-3-4	Brett & Blatt::Mathe::Satz des Pythagoras	Katheten 3 und 4	Hypotenuse 5	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-09:p-5-12	Brett & Blatt::Mathe::Satz des Pythagoras	Katheten 5 und 12	Hypotenuse 13	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-09:p-8-15	Brett & Blatt::Mathe::Satz des Pythagoras	Katheten 8 und 15	Hypotenuse 17	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-09:p-6-8	Brett & Blatt::Mathe::Satz des Pythagoras	Katheten 6 und 8	Hypotenuse 10	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-09:p-7-24	Brett & Blatt::Mathe::Satz des Pythagoras	Katheten 7 und 24	Hypotenuse 25	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-09:p-20-21	Brett & Blatt::Mathe::Satz des Pythagoras	Katheten 20 und 21	Hypotenuse 29	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-09:p-c13-b12	Brett & Blatt::Mathe::Satz des Pythagoras	Hypotenuse 13, Kathete 12	andere Kathete 5	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-09:p-c10-b6	Brett & Blatt::Mathe::Satz des Pythagoras	Hypotenuse 10, Kathete 6	andere Kathete 8	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-09:p-1-1	Brett & Blatt::Mathe::Satz des Pythagoras	Katheten 1 und 1	Hypotenuse \(\sqrt{2}\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-09:p-2-3	Brett & Blatt::Mathe::Satz des Pythagoras	Katheten 2 und 3	Hypotenuse \(\sqrt{13}\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-09:p-formel	Brett & Blatt::Mathe::Satz des Pythagoras	\(c = \sqrt{a^2 + b^2}\)	Hypotenuse berechnen	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-09:p-formel-a	Brett & Blatt::Mathe::Satz des Pythagoras	\(a = \sqrt{c^2 - b^2}\)	Kathete berechnen	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-09:p-rechteck-5-12	Brett & Blatt::Mathe::Satz des Pythagoras	Rechteck 5 × 12	Diagonale 13	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-09:p-quader-1-2-2	Brett & Blatt::Mathe::Satz des Pythagoras	Quader 1 × 2 × 2	Raumdiagonale 3	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-09:p-quadrat-1	Brett & Blatt::Mathe::Satz des Pythagoras	Quadrat mit Seite 1	Diagonale \(\sqrt{2}\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-09:p-leiter-5-3	Brett & Blatt::Mathe::Satz des Pythagoras	Leiter 5 m lang, Fuß 3 m entfernt	Höhe 4 m	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-09:p-kehrsatz-9-40	Brett & Blatt::Mathe::Satz des Pythagoras	Seiten 9, 40, 41	rechtwinklig	fach::mathe klasse::8 niveau::e
+bub:mathe:sek8-09:p-kehrsatz-4-5-6	Brett & Blatt::Mathe::Satz des Pythagoras	Seiten 4, 5, 6	nicht rechtwinklig	fach::mathe klasse::8 niveau::e

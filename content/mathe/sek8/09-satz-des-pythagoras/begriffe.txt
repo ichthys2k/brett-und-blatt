@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek8-09-begriffe","name":"Mathe Klasse 8 – Satz des Pythagoras (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1731) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-09:b-pythagoras	Brett & Blatt::Mathe::Satz des Pythagoras	Satz des Pythagoras	Rechenregel für rechtwinklige Dreiecke: Die Quadrate der beiden kurzen Seiten ergeben zusammen das Quadrat der längsten Seite.	Dreieck<br>Quadrat<br>Seiten<br>Formel<br>Gleichung	\(a^2 + b^2 = c^2\)			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-09:b-rechtwinklig	Brett & Blatt::Mathe::Satz des Pythagoras	rechtwinkliges Dreieck	Dreieck, bei dem zwei Seiten genau senkrecht aufeinanderstehen.	90 Grad<br>Winkel<br>Ecke<br>Dreieck<br>senkrecht	Eine Ecke eines Blatts Papier ist rechtwinklig			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-09:b-hypotenuse	Brett & Blatt::Mathe::Satz des Pythagoras	Hypotenuse	Die längste Seite im rechtwinkligen Dreieck; sie liegt dem rechten Winkel gegenüber.	längste<br>Seite<br>rechter Winkel<br>gegenüber<br>Dreieck	Meist mit c bezeichnet			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-09:b-kathete	Brett & Blatt::Mathe::Satz des Pythagoras	Kathete	Eine der beiden Seiten, die am rechten Winkel anliegen.	Seite<br>anliegen<br>rechter Winkel<br>kurz<br>Dreieck	Meist mit a und b bezeichnet		Schenkel des rechten Winkels	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-09:b-quadratzahl	Brett & Blatt::Mathe::Satz des Pythagoras	Quadratzahl	Zahl, die entsteht, wenn man eine ganze Zahl mit sich selbst malnimmt.	Zahl<br>mal<br>selbst<br>hoch<br>Quadrat	25 = 5 · 5			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-09:b-wurzel	Brett & Blatt::Mathe::Satz des Pythagoras	Quadratwurzel	Die nicht negative Zahl, die mit sich selbst malgenommen den Ausgangswert ergibt; sie macht das Quadrieren rückgängig.	Wurzelzeichen<br>quadrieren<br>Zahl<br>rückgängig<br>ziehen	\(\sqrt{49} = 7\)		Wurzel	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-09:b-tripel	Brett & Blatt::Mathe::Satz des Pythagoras	pythagoreisches Zahlentripel	Drei natürliche Zahlen, die als Seitenlängen ein rechtwinkliges Dreieck ergeben.	drei<br>ganze Zahlen<br>passt<br>Seiten<br>rechtwinklig	3, 4, 5 und 5, 12, 13			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-09:b-raumdiagonale	Brett & Blatt::Mathe::Satz des Pythagoras	Raumdiagonale	Strecke im Quader zwischen zwei Ecken, die weder auf derselben Fläche noch an derselben Kante liegen.	Quader<br>Ecke<br>Körper<br>quer<br>Strecke	Im Würfel mit Kante a gilt \(d = a\sqrt{3}\)			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-09:b-kehrsatz	Brett & Blatt::Mathe::Satz des Pythagoras	Kehrsatz des Pythagoras	Umkehrung des Satzes: Gilt für die Seiten eines Dreiecks \(a^2 + b^2 = c^2\) mit c als längster Seite, dann ist es rechtwinklig.	Umkehrung<br>prüfen<br>Dreieck<br>rechtwinklig<br>Seiten	Seiten 6, 8, 10: \(36 + 64 = 100\), also rechtwinklig		Umkehrsatz	fach::mathe klasse::8 niveau::e
