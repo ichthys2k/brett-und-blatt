@@ -383,7 +383,7 @@ export function parseKreislauf(raw: string | null | undefined): KreislaufState {
   }
 }
 
-/** Schalter: `?kreislauf=1` in Adresse oder Hash, oder gespeichert unter `brett-und-blatt:kreislauf`. */
+/** Seit 17.12.2026 standardmäßig an; abschalten mit `?kreislauf=0` oder gespeichert `0` unter `brett-und-blatt:kreislauf`. */
 export function kreislaufEnabled(loc: { search: string; hash: string } | undefined, stored?: string | null): boolean {
   const pick = (s: string): string | null => {
     const i = s.indexOf('?');
@@ -392,5 +392,6 @@ export function kreislaufEnabled(loc: { search: string; hash: string } | undefin
   };
   const v = loc ? (pick(loc.search) ?? pick(loc.hash)) : null;
   const val = v ?? stored ?? null;
-  return val === '1' || val === 'an';
+  if (val === '0' || val === 'aus') return false;
+  return true;
 }

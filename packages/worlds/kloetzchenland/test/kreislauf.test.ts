@@ -144,11 +144,11 @@ describe('Funde, Basteln, Ziel', () => {
     expect(parseKreislauf('{"v":1,"beutel":{"holz":-3,"x":9,"stein":"a"}}').beutel).toEqual({});
   });
 
-  it('Schalter nur mit ?kreislauf=1', () => {
-    expect(kreislaufEnabled({ search: '', hash: '#/welt/kloetzchenland' })).toBe(false);
-    expect(kreislaufEnabled({ search: '?kreislauf=1', hash: '' })).toBe(true);
-    expect(kreislaufEnabled({ search: '', hash: '#/welt/kloetzchenland?kreislauf=1' })).toBe(true);
+  it('Kreislauf ist an, außer ?kreislauf=0 oder gespeichert 0', () => {
+    expect(kreislaufEnabled({ search: '', hash: '#/welt/kloetzchenland' })).toBe(true);
     expect(kreislaufEnabled({ search: '?kreislauf=0', hash: '' }, '1')).toBe(false);
-    expect(kreislaufEnabled(undefined, '1')).toBe(true);
+    expect(kreislaufEnabled({ search: '', hash: '#/welt/kloetzchenland?kreislauf=aus' })).toBe(false);
+    expect(kreislaufEnabled(undefined, '0')).toBe(false);
+    expect(kreislaufEnabled(undefined, null)).toBe(true);
   });
 });
