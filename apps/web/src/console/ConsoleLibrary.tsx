@@ -188,7 +188,7 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
                     title={world.name}
                     meta={meta}
                     data-kns-id={`world:${world.id}`}
-                    data-kns-autofocus={list.length === 0 && index === 0 ? '' : undefined}
+                    data-kns-autofocus={index === 0 ? '' : undefined}
                     aria-label={`${world.name}. ${meta}`}
                   />
                 </li>

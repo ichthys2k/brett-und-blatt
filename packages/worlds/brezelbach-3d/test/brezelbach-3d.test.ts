@@ -56,7 +56,7 @@ describe('Brezelbach 3D Katalog, GLB-Schlüssel & Insel-Geometrie', () => {
     expect(meta.id).toBe('brezelbach-3d');
     expect(meta.cameras).toEqual(['topdown', 'third', 'vrDiorama']);
     expect(meta.vrCamera).toBe('vrDiorama');
-    expect(meta.draft).toBe(true);
+    expect(meta.draft).toBe(false);
     expect(meta.requiresServerSaveFeature).toBe(true);
 
     for (const spec of BREZEL3D_CATALOG) {
