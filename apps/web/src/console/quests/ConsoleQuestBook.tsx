@@ -1,13 +1,13 @@
 import { askConfirm, KnsBanner, KnsEmpty, KnsSection, KnsSplit, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { t } from '../../i18n';
-import { chooseQuestReward, payClaimed } from '../../lib/questRewards';
+import { claimQuest, payClaimed, type QuestPayout } from '../../lib/questRewards';
 import { useQuestEntries, type QuestEntry } from '../../lib/questSources';
 import { setQuestsHidden, useQuests } from '../../lib/questStore';
 import { paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { ConsoleStamps, ConsoleTrophies } from '../pass/PassRewards';
-import { QUEST_PAGES, doneEntries, openEntries, parseQuestPage, rewardLabel, type QuestPage } from './questBook';
+import { QUEST_PAGES, backzeitNote, doneEntries, openEntries, parseQuestPage, rewardLabel, type QuestPage } from './questBook';
 import { QuestDoneList, QuestOpenList } from './QuestLists';
 
 type MessageKey = Parameters<typeof t>[0];
@@ -24,6 +24,7 @@ export function ConsoleQuestBook({ tab }: { tab?: string }) {
   const entries = useQuestEntries();
   const [current, setCurrent] = useState<QuestPage>(() => parseQuestPage(tab));
   const [problem, setProblem] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const select = (id: string) => {
     const next = parseQuestPage(id);
     setCurrent(next);
@@ -38,7 +39,23 @@ export function ConsoleQuestBook({ tab }: { tab?: string }) {
     if (!reward) return;
     const ok = await askConfirm({ title: t('quests.chooseAsk', { text: rewardLabel(reward) }), text: t('quests.chooseAskText') });
     if (!ok) return;
-    setProblem(chooseQuestReward(entry.def, index) ? null : t('quests.chooseFailed'));
+    finish(claimQuest(entry.def, index));
+  };
+  const collect = async (entry: QuestEntry) => {
+    const reward = entry.def.rewards?.[0];
+    if (!reward) return;
+    const ok = await askConfirm({ title: t('quests.collectAsk', { text: rewardLabel(reward) }), text: t('quests.collectAskText') });
+    if (!ok) return;
+    finish(claimQuest(entry.def, 0));
+  };
+  /** Nach dem Auszahlen: bei Backzeit eine ruhige Meldung, sonst nur ein Hinweis, wenn es nicht geklappt hat. */
+  const finish = (payout: QuestPayout | null) => {
+    if (!payout) return setProblem(t('quests.chooseFailed'));
+    setProblem(null);
+    if (payout.reward.kind === 'backzeit') {
+      const note = backzeitNote(payout.reward.minutes, payout.backzeit);
+      setNotice(t(`quests.backzeit.${note.key}` as MessageKey, { minutes: note.minutes }));
+    } else setNotice(null);
   };
   const hidden = state.hidden === true;
   const open = openEntries(entries);
@@ -62,6 +79,7 @@ export function ConsoleQuestBook({ tab }: { tab?: string }) {
           <KnsSplit label={t('quests.tabs')} nav={QUEST_PAGES.map((id) => ({ id, icon: ICONS[id], label: t(`quests.tab.${id}` as MessageKey) }))} current={current} onSelect={select}>
             <div className="kns-pass">
               {problem && <KnsBanner tone="danger" title={problem} onClose={() => setProblem(null)} />}
+              {notice && <KnsBanner tone="info" title={notice} onClose={() => setNotice(null)} />}
               {current === 'open' && <QuestOpenList entries={open} onProblem={setProblem} />}
               {current === 'stamps' && (
                 <>
@@ -69,7 +87,7 @@ export function ConsoleQuestBook({ tab }: { tab?: string }) {
                   <ConsoleTrophies />
                 </>
               )}
-              {current === 'done' && <QuestDoneList entries={done} done={state.done} claimed={state.claimed} onChoose={(entry, index) => void choose(entry, index)} onProblem={setProblem} />}
+              {current === 'done' && <QuestDoneList entries={done} done={state.done} claimed={state.claimed} onChoose={(entry, index) => void choose(entry, index)} onCollect={(entry) => void collect(entry)} onProblem={setProblem} />}
             </div>
           </KnsSplit>
         )}

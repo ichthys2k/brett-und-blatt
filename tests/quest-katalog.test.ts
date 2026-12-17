@@ -68,11 +68,11 @@ describe('Eingebaute Quests (#1664)', () => {
     for (const quest of BUILTIN_QUESTS) expect(names.has(quest.giver ?? ''), `${quest.id}: ${quest.giver}`).toBe(true);
   });
 
-  it('Belohnungen nur als Auswahl von Figurenteilen (Q2.2), keine Fenster (nichts verfällt)', () => {
+  it('Belohnungen: Auswahl von Figurenteilen (Q2.2) oder eine feste Backzeit (Q2.3), keine Fenster (nichts verfällt)', () => {
     for (const quest of BUILTIN_QUESTS) {
       if (quest.rewards) {
-        expect(quest.rewardChoice).toBe(true);
-        expect(quest.rewards.every((r) => r.kind === 'figurePart')).toBe(true);
+        if (quest.rewardChoice) expect(quest.rewards.every((r) => r.kind === 'figurePart')).toBe(true);
+        else expect(quest.rewards.map((r) => r.kind)).toEqual(['backzeit']);
       }
       expect(quest.window).toBeUndefined();
     }

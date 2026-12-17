@@ -2,7 +2,7 @@ import { KnsButton, KnsEmpty, KnsList, KnsListItem, KnsSection } from '@brett-un
 import type { ReactNode } from 'react';
 import { t } from '../../i18n';
 import type { QuestEntry } from '../../lib/questSources';
-import { choosableEntries, chosenText, rewardLabel, rewardsText } from './questBook';
+import { choosableEntries, chosenText, collectableEntries, rewardLabel, rewardsText } from './questBook';
 
 /** Die Listen „Offen“ und „Geschafft“ des Quest-Buchs (#1652), getrennt vom Rahmen, damit sie ohne Pass-Seiten rendern. */
 
@@ -38,7 +38,7 @@ function entryMeta(entry: QuestEntry, doneAt: number | undefined, claimed: numbe
         <GoalLine key={goal.id} text={goal.text} n={goal.n} target={goal.target} />
       ))}
       {view.status === 'locked' && <span>{t('quests.locked')}</span>}
-      {chosen && <span>{t('quests.chosen', { text: chosen })}</span>}
+      {chosen && <span>{t(def.rewardChoice ? 'quests.chosen' : 'quests.collected', { text: chosen })}</span>}
       {reward && !chosen && <span>{t(reward.choice ? 'quests.choice' : 'quests.reward', { text: reward.text })}</span>}
       {view.status === 'done' && <span>{doneAt ? t('quests.doneOn', { date: day(doneAt) }) : t('quests.doneNoDate')}</span>}
     </span>
@@ -96,23 +96,46 @@ export function QuestChoices({ entries, onChoose }: { entries: readonly QuestEnt
   );
 }
 
+/** Feste Belohnung abholen: je fertiger Quest ein Knopf. Das Abholen gilt nur einmal (Bestätigung in `onCollect`). */
+export function QuestCollect({ entries, onCollect }: { entries: readonly QuestEntry[]; onCollect: (entry: QuestEntry) => void }) {
+  if (entries.length === 0) return null;
+  return (
+    <>
+      {entries.map((entry) => (
+        <KnsSection key={entry.def.id} title={`🎁 ${t('quests.collect')}: ${entry.def.title}`} hint={t('quests.fixedHint')}>
+          <div className="kns-quest-choices" role="group" aria-label={`${t('quests.collect')}: ${entry.def.title}`}>
+            {(entry.def.rewards ?? []).map((reward, index) => (
+              <KnsButton key={index} variant="secondary" size="l" onClick={() => onCollect(entry)}>
+                {rewardLabel(reward)}
+              </KnsButton>
+            ))}
+          </div>
+        </KnsSection>
+      ))}
+    </>
+  );
+}
+
 export function QuestDoneList({
   entries,
   done,
   claimed = {},
   onChoose,
+  onCollect,
   onProblem,
 }: {
   entries: readonly QuestEntry[];
   done: Readonly<Record<string, number>>;
   claimed?: Readonly<Record<string, number>>;
   onChoose?: (entry: QuestEntry, index: number) => void;
+  onCollect?: (entry: QuestEntry) => void;
   onProblem: (text: string | null) => void;
 }) {
   if (entries.length === 0) return <KnsEmpty icon="✅" title={t('quests.empty.done')} text={t('quests.empty.doneText')} />;
   return (
     <>
       {onChoose && <QuestChoices entries={choosableEntries(entries, claimed)} onChoose={onChoose} />}
+      {onCollect && <QuestCollect entries={collectableEntries(entries, claimed)} onCollect={onCollect} />}
       <KnsSection title={`✅ ${t('quests.tab.done')}`}>
         <KnsList>
           {entries.map((entry) => (

@@ -17,7 +17,7 @@ function rubricGoal(category: CategoryId): QuestGoal {
 
 /*
  * Eingebaute Quests (Q2.1, #1664): „Erstes Mal“, Rubriken-Bündel und „mit Menschen“. Der Recorder zählt sie über
- * `gameFinished`. Acht davon (Erstes Mal, Rubriken) bieten drei Figurenteile zur Wahl (Q2.2, #1665; Teile der Stufe schlicht bzw. schön aus `player-figure-shop.ts`, Auswahl fest, kein Zufall); Backzeit-Belohnungen folgen mit Q2.3.
+ * `gameFinished`. Acht davon (Erstes Mal, Rubriken) bieten drei Figurenteile zur Wahl (Q2.2, #1665; Teile der Stufe schlicht bzw. schön aus `player-figure-shop.ts`, Auswahl fest, kein Zufall); drei der „mit Menschen“-Quests schenken eine feste Backzeit (Q2.3, #1666: 10, 15 und 20 Minuten, gegen die Tagesration, abzuholen im Quest-Buch).
  * Auftraggeber sind Bewohner von Brezelbach (`packages/brezelbach/src/residents.ts`).
  */
 export const BUILTIN_QUESTS: readonly QuestDef[] = [
@@ -109,6 +109,7 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     giver: 'Der Hofnarr',
     source: 'builtin',
     goals: [{ id: 'hotseat', text: 'Spiele 1 Partie mit Mitspielenden an einem Gerät', match: { kind: 'gameFinished', modes: ['hotseat'] }, target: 1 }],
+    rewards: [{ kind: 'backzeit', minutes: 10 }],
   },
   {
     id: 'mit-menschen:abwechslung',
@@ -118,6 +119,7 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     source: 'builtin',
     requires: ['mit-menschen:zu-zweit'],
     goals: [{ id: 'hotseat', text: 'Spiele 3 verschiedene Spiele mit Mitspielenden an einem Gerät', match: { kind: 'gameFinished', modes: ['hotseat'] }, target: 3, distinct: 'gameId' }],
+    rewards: [{ kind: 'backzeit', minutes: 15 }],
   },
   {
     id: 'mit-menschen:online-vielfalt',
@@ -127,6 +129,7 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     source: 'builtin',
     requires: ['erstes-mal:online'],
     goals: [{ id: 'online', text: 'Spiele 3 verschiedene Spiele online', match: { kind: 'gameFinished', modes: ['online'] }, target: 3, distinct: 'gameId' }],
+    rewards: [{ kind: 'backzeit', minutes: 20 }],
   },
   {
     id: 'mit-menschen:sieg',

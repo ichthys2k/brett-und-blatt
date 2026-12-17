@@ -19,14 +19,15 @@ vi.mock('../apps/web/src/lib/playerPass', () => ({ passSyncSoon: () => undefined
 vi.mock('../apps/web/src/lib/chronikStore', () => ({ rememberReplay: () => undefined }));
 
 const { rowsFor, saveRows } = await import('../apps/web/src/lib/passRecorder');
-const { loadQuests } = await import('../apps/web/src/lib/questStore');
+const { loadQuests, saveQuests } = await import('../apps/web/src/lib/questStore');
+const { saveBrezelbach, updateBrezelbach } = await import('../apps/web/src/lib/brezelbachStore');
 const { BUILTIN_QUESTS } = await import('../apps/web/src/lib/questCatalog');
-const { chooseQuestReward, payClaimed, rewardPartKey } = await import('../apps/web/src/lib/questRewards');
+const { chooseQuestReward, claimQuest, payClaimed, rewardPartKey } = await import('../apps/web/src/lib/questRewards');
 const { loadBrezelbach } = await import('../apps/web/src/lib/brezelbachStore');
-const { shopOwned } = await import('../packages/brezelbach/src');
+const { shopOwned, applyReward, createBrezelbach, dayKey, secondsOn, rewardRoomSeconds, DAILY_CAP_SECONDS, questBackzeitBooked } = await import('../packages/brezelbach/src');
 const { mergeQuestStates, claimQuestReward, emptyQuestState, questContractChecks } = await import('../packages/quests/src');
 const { shopTier, FIGURE_PART_SLOTS, figureLabel } = await import('../packages/engine/src');
-const { choosableEntries, chosenText } = await import('../apps/web/src/console/quests/questBook');
+const { choosableEntries, chosenText, collectableEntries, backzeitNote } = await import('../apps/web/src/console/quests/questBook');
 
 const first = BUILTIN_QUESTS.find((d) => d.id === 'erstes-mal:partie')!;
 const mia = { kind: 'human' as const, name: 'Mia' };
@@ -104,5 +105,120 @@ describe('Belohnungsauswahl (#1665)', () => {
     expect(choosableEntries([entry], { [first.id]: 0 })).toHaveLength(0);
     expect(chosenText(first, 0)).toContain('Mütze');
     expect(chosenText(first, undefined)).toBeNull();
+  });
+});
+
+describe('Backzeit-Belohnung mit Tagesration (#1666)', () => {
+  const NOON = new Date(2026, 11, 17, 12, 0, 0).getTime();
+  const quest = BUILTIN_QUESTS.find((d) => d.id === 'mit-menschen:zu-zweit')!;
+  const doneState = (id = quest.id) => ({ ...emptyQuestState(), done: { [id]: 1 } });
+  const today = () => secondsOn(loadBrezelbach(), dayKey(NOON));
+  const fillRation = (room: number) =>
+    updateBrezelbach((state) => {
+      for (let i = 0; rewardRoomSeconds(state, NOON) > room; i++) {
+        state = applyReward(state, 'x', { sessionId: `p${i}`, gameId: `spiel${i}`, outcome: 'win', durationMs: 20 * 60_000, opponent: 'hard' }, NOON).state;
+      }
+      return state;
+    });
+  beforeEach(() => data.clear());
+
+  it('drei eingebaute Quests schenken eine feste Backzeit; Vertragsprüfung grün', () => {
+    const fixed = BUILTIN_QUESTS.filter((d) => d.rewards?.some((r) => r.kind === 'backzeit'));
+    expect(fixed.map((d) => d.id)).toEqual(['mit-menschen:zu-zweit', 'mit-menschen:abwechslung', 'mit-menschen:online-vielfalt']);
+    for (const d of fixed) {
+      expect(d.rewardChoice).not.toBe(true);
+      expect(d.rewards).toHaveLength(1);
+    }
+    for (const check of questContractChecks(BUILTIN_QUESTS)) check.run();
+  });
+
+  it('abholen bucht die Minuten, einmal; Marke im Quest-Stand und im Kassenbuch', () => {
+    saveQuests(doneState());
+    expect(claimQuest(quest, 1)).toBeNull();
+    const payout = claimQuest(quest, 0, null, NOON)!;
+    expect(payout.reward).toEqual({ kind: 'backzeit', minutes: 10 });
+    expect(payout.backzeit).toEqual({ seconds: 600, capped: false });
+    expect(today()).toBe(600);
+    expect(loadQuests().claimed[quest.id]).toBe(0);
+    expect(loadQuests().paid?.[quest.id]).toBe(NOON);
+    expect(questBackzeitBooked(loadBrezelbach(), quest.id)).toBe(true);
+    expect(claimQuest(quest, 0, null, NOON + 1000)).toBeNull();
+    expect(today()).toBe(600);
+  });
+
+  it('noch nicht fertig: nichts', () => {
+    expect(claimQuest(quest, 0, null, NOON)).toBeNull();
+    expect(today()).toBe(0);
+  });
+
+  it('Ration fast voll: nur der Rest; Ration voll: 0, kein Fehler, trotzdem abgeholt', () => {
+    saveQuests(doneState());
+    const room = rewardRoomSeconds(fillRation(300), NOON);
+    const partly = claimQuest(quest, 0, null, NOON)!;
+    expect(partly.backzeit).toEqual({ seconds: room, capped: true });
+    expect(today()).toBe(DAILY_CAP_SECONDS);
+    const other = BUILTIN_QUESTS.find((d) => d.id === 'mit-menschen:online-vielfalt')!;
+    saveQuests({ ...loadQuests(), done: { ...loadQuests().done, [other.id]: 2 } });
+    const full = claimQuest(other, 0, null, NOON)!;
+    expect(full.backzeit).toEqual({ seconds: 0, capped: true });
+    expect(today()).toBe(DAILY_CAP_SECONDS);
+    expect(loadQuests().claimed[other.id]).toBe(0);
+    expect(loadQuests().paid?.[other.id]).toBe(NOON);
+  });
+
+  it('Tageswechsel: am nächsten Tag zählt eine neue Ration', () => {
+    saveQuests(doneState());
+    fillRation(0);
+    const tomorrow = NOON + 24 * 3600_000;
+    expect(claimQuest(quest, 0, null, tomorrow)!.backzeit).toEqual({ seconds: 600, capped: false });
+    expect(secondsOn(loadBrezelbach(), dayKey(tomorrow))).toBe(600);
+  });
+
+  it('nach dem Geräteabgleich wird nie doppelt gebucht', () => {
+    // Ein anderes Gerät hat abgeholt und gebucht: Stand kommt mit Wahl und Marke, das Dorf aber ohne Kassenbuch-Eintrag.
+    const synced = { ...emptyQuestState(), done: { [quest.id]: 1 }, claimed: { [quest.id]: 0 }, paid: { [quest.id]: 5 } };
+    saveQuests(synced);
+    expect(payClaimed(synced, BUILTIN_QUESTS, NOON)).toEqual([]);
+    expect(today()).toBe(0);
+    // Kassenbuch kennt die Buchung, nur die Marke fehlt: nichts buchen, Marke nachtragen.
+    data.clear();
+    saveQuests(doneState());
+    const booked = claimQuest(quest, 0, null, NOON)!;
+    expect(booked.backzeit?.seconds).toBe(600);
+    const noMark = { ...loadQuests() };
+    delete noMark.paid;
+    saveQuests(noMark);
+    expect(payClaimed(noMark, BUILTIN_QUESTS, NOON + 5)).toEqual([]);
+    expect(today()).toBe(600);
+    expect(loadQuests().paid?.[quest.id]).toBe(NOON + 5);
+  });
+
+  it('gewählt, aber weder gebucht noch markiert (Absturz): payClaimed bucht genau einmal nach', () => {
+    const state = { ...emptyQuestState(), done: { [quest.id]: 1 }, claimed: { [quest.id]: 0 } };
+    saveQuests(state);
+    expect(payClaimed(state, BUILTIN_QUESTS, NOON)).toEqual([`backzeit:${quest.id}`]);
+    expect(today()).toBe(600);
+    expect(payClaimed(loadQuests(), BUILTIN_QUESTS, NOON)).toEqual([]);
+    expect(payClaimed(state, BUILTIN_QUESTS, NOON)).toEqual([]);
+    expect(today()).toBe(600);
+  });
+
+  it('die Marke im Quest-Stand schützt auch, wenn das Kassenbuch die Quest vergessen hat', () => {
+    saveQuests(doneState());
+    claimQuest(quest, 0, null, NOON);
+    saveBrezelbach({ ...createBrezelbach() });
+    expect(payClaimed(loadQuests(), BUILTIN_QUESTS, NOON)).toEqual([]);
+    expect(today()).toBe(0);
+  });
+
+  it('Anzeige: abholbar, ruhige Meldungen', () => {
+    const entry = { def: quest, view: { status: 'done' as const, goals: [] } };
+    expect(collectableEntries([entry], {})).toHaveLength(1);
+    expect(collectableEntries([entry], { [quest.id]: 0 })).toHaveLength(0);
+    expect(collectableEntries([{ def: { ...quest, source: 'herald' as const }, view: entry.view }], {})).toHaveLength(0);
+    expect(backzeitNote(10, { seconds: 600, capped: false })).toEqual({ key: 'booked', minutes: '10 Min.' });
+    expect(backzeitNote(20, { seconds: 300, capped: true })).toEqual({ key: 'partly', minutes: '5 Min.' });
+    expect(backzeitNote(10, { seconds: 0, capped: true }).key).toBe('full');
+    expect(backzeitNote(10, undefined).key).toBe('off');
   });
 });

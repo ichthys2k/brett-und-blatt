@@ -59,3 +59,19 @@ export function chosenText(def: Pick<QuestDef, 'rewards'>, index: number | undef
 export function choosableEntries(entries: readonly QuestEntry[], claimed: Readonly<Record<string, number>>): QuestEntry[] {
   return entries.filter((e) => e.view.status === 'done' && e.def.rewardChoice === true && (e.def.rewards?.length ?? 0) > 0 && claimed[e.def.id] === undefined);
 }
+
+/** Fertige eingebaute Quests mit einer festen Belohnung (ohne Auswahl), die das Kind noch nicht abgeholt hat (Q2.3). */
+export function collectableEntries(entries: readonly QuestEntry[], claimed: Readonly<Record<string, number>>): QuestEntry[] {
+  return entries.filter((e) => e.view.status === 'done' && e.def.source === 'builtin' && e.def.rewardChoice !== true && e.def.rewards?.length === 1 && claimed[e.def.id] === undefined);
+}
+
+/**
+ * Ruhige Meldung nach dem Auszahlen einer Backzeit-Belohnung: was gutgeschrieben wurde, ohne Verlustsprache.
+ * `minutes` ist der Betrag der Belohnung, `booked` das Ergebnis der Buchung (`null`: heute nicht gebucht, z. B. Brezelbach aus).
+ */
+export function backzeitNote(minutes: number, booked: { seconds: number; capped: boolean } | undefined): { key: 'booked' | 'partly' | 'full' | 'off'; minutes: string } {
+  if (!booked) return { key: 'off', minutes: `${minutes} Min.` };
+  if (booked.seconds <= 0) return { key: 'full', minutes: '0 Min.' };
+  const shown = Math.round(booked.seconds / 60);
+  return { key: booked.capped ? 'partly' : 'booked', minutes: `${shown} Min.` };
+}

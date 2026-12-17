@@ -123,6 +123,14 @@ export function questContractChecks(defs: readonly QuestDef[]): { name: string; 
       },
     },
     {
+      name: 'Ohne rewardChoice höchstens eine Belohnung',
+      run() {
+        for (const d of defs) {
+          if (!d.rewardChoice && (d.rewards?.length ?? 0) > 1 && d.source === 'builtin') fail(`Quest „${d.id}“: mehrere Belohnungen ohne rewardChoice`);
+        }
+      },
+    },
+    {
       name: 'Backzeit liegt zwischen 1 und 60 Minuten',
       run() {
         for (const d of defs) {
