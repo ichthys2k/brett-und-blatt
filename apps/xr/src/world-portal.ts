@@ -8,7 +8,7 @@ import type { Vec3 } from './world';
 import { ROOM } from './world';
 
 export interface WorldPortalEntry {
-  readonly id: 'gipfelhuepfer' | 'brezelbach-3d' | 'kloetzchenland';
+  readonly id: 'gipfelhuepfer' | 'brezelbach-3d' | 'kloetzchenland' | 'sammelfieber';
   readonly name: string;
   readonly subtitle: string;
   readonly symbol: string;
@@ -19,6 +19,7 @@ export const WORLD_PORTAL_ENTRIES: readonly WorldPortalEntry[] = [
   { id: 'gipfelhuepfer', name: 'Gipfelhüpfer', subtitle: '3D-Jump’n’Run · VR-Diorama', symbol: '▲' },
   { id: 'brezelbach-3d', name: 'Brezelbach 3D', subtitle: 'Dorf-Baukasten · VR-Diorama', symbol: '⌂' },
   { id: 'kloetzchenland', name: 'Klötzchenland', subtitle: 'Voxel-Bauwelt · VR', symbol: '⊞' },
+  { id: 'sammelfieber', name: 'Sammelfieber', subtitle: 'Team-Sammeln · VR-Diorama', symbol: '◈' },
 ];
 
 /**

@@ -60,5 +60,5 @@ Eintrag in `apps/web/src/lib/controllerGrades.json` (`direct`, wie die anderen W
 
 ## 5. Offen für die Freigabe
 
-- Cornelius gibt frei: `draft` in `src/meta.ts` entfernen, Zeitpunkt in `apps/web/src/lib/releaseDates.json`, Test `apps/web/test/welten-route.test.ts` (Liste der freigegebenen Welten) anpassen, Zeile in `apps/xr/src/world-portal.ts` ergänzen.
+- Freigegeben am 17.12.2026 (#1722): `draft` entfernt, Zeitpunkt in `releaseDates.json`, Portal-Zeile in `apps/xr/src/world-portal.ts`, Test angepasst.
 - Klänge/Musik sind bewusst nicht Teil dieser Stufe.

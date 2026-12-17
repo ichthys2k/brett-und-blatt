@@ -21,5 +21,4 @@ export const meta: WorldInfo = {
     'Nach drei Minuten zählt der gemeinsame Vorrat: Je mehr, desto mehr Sterne gibt es für alle.',
     'Allein oder mit wenigen Leuten helfen dir Bots beim Sammeln; online spielt ihr zu zweit bis zu acht im selben Raum.',
   ],
-  draft: true,
 };
