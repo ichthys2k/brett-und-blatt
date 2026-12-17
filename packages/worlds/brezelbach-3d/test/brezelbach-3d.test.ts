@@ -19,6 +19,9 @@ import {
   buildVillageColliders,
   canPlaceBuilding,
   computeBrezelbachUnlocks,
+  computeClassUnlocks,
+  classVillageScore,
+  CLASS_UNLOCK_SCORE,
   createStarterVillage,
   effectiveBuildCost,
   effectiveFootprint,
@@ -257,5 +260,19 @@ describe('Bauland wächst mit dem Stadtrecht (#1703, E6)', () => {
     expect(out.ok).toBe(false);
     expect(canPlaceBuilding([], typeId, 0, 0, 0)).toMatchObject({ ok: true });
     expect(canPlaceBuilding([], typeId, 0, 0, 0, undefined, 8)).toMatchObject({ ok: false });
+  });
+});
+
+describe('Klassen-Dorf (#1749)', () => {
+  it('Punktzahl aus Stempeln und Einwohnern, nie negativ', () => {
+    expect(classVillageScore(10, 2)).toBe(20);
+    expect(classVillageScore(-5, -1)).toBe(0);
+  });
+  it('schaltet Gebäude stufenweise frei', () => {
+    expect(computeClassUnlocks(0).size).toBe(0);
+    const low = computeClassUnlocks(20);
+    const high = computeClassUnlocks(1000);
+    expect(high.size).toBeGreaterThan(low.size);
+    for (const id of Object.keys(CLASS_UNLOCK_SCORE)) expect(high.has(id) || !BREZEL3D_CATALOG.some((s) => s.id === id)).toBe(true);
   });
 });

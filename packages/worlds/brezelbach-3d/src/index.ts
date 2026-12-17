@@ -23,6 +23,7 @@ export {
   type VillageRot,
 } from './catalog';
 export {
+  CLASS_UNLOCK_SCORE,
   DEFAULT_VILLAGE_SPAWN,
   VILLAGE_STORAGE_KEY,
   buildIslandTerrainBoxes,
@@ -30,6 +31,8 @@ export {
   canPlaceBuilding,
   cloneVillage,
   computeBrezelbachUnlocks,
+  computeClassUnlocks,
+  classVillageScore,
   createStarterVillage,
   effectiveBuildCost,
   findBuildingAtCell,

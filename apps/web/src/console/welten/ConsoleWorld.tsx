@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFeature } from '../../lib/features';
 import { useFigure } from '../../lib/figureStore';
 import { loadBrezelbach } from '../../lib/brezelbachStore';
+import { classVillageTotals } from '../../lib/classVillage';
 import { useWorldPlayCredit } from '../../lib/worldPlayCredit';
 import { loadSources } from '../../lib/learnSources';
 import { loadCollection } from '../../lib/library';
@@ -88,6 +89,17 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       return 0;
     }
   }, []);
+  const [classTotals, setClassScore] = useState<{ stamps: number; residents: number } | undefined>(undefined);
+  useEffect(() => {
+    if (!code) return;
+    let alive = true;
+    void classVillageTotals(code).then((t) => {
+      if (alive && t) setClassScore(t);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [code]);
   const [webgl] = useState(() => canUseWebGL());
   useWorldPlayCredit(webgl && !!info);
   const [WorldUi, setWorldUi] = useState<WorldUiComponent | null>(null);
@@ -265,6 +277,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         loadLearnItems={fetchWorldLearnItems}
         brezelbachBuildings={brezelbachBuildings}
         brezelbachStage={code ? undefined : brezelbachStage}
+        classVillage={code ? classTotals : undefined}
         canSaveToServer={canSaveToServer}
         canOnline={Boolean(GAME_SERVER)}
       />
