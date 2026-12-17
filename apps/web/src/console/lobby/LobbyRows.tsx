@@ -1,5 +1,6 @@
 import { BOT_LEVELS, parsePlayerFigure, type CustomCardCatalog, type teamsFor } from '@brett-und-blatt/engine';
 import { SEEK_MOODS, SEEK_SEATS, type LobbySeat, type MemberInfo, type SeekMood, type SeekSeats } from '@brett-und-blatt/online';
+import { useMemberClip } from '../../lib/figureSignals';
 import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsConfirm, KnsDialog, KnsListItem, KnsSection, PlayerFigure, PlayerShield } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { t } from '../../i18n';
@@ -313,6 +314,8 @@ export function ConsolePinRoomRow({ code }: { code: string }) {
 /** Spielfigur eines Mitglieds (#1587), nur wenn es sie im Raum zeigen will; der Server hat die Beschreibung schon geprüft. */
 function MemberFigure({ member, size }: { member: MemberInfo | undefined; size: number }) {
   const spec = member?.figure ? parsePlayerFigure(member.figure) : null;
+  const reaction = useMemberClip(member?.id);
   if (!spec || !member) return null;
-  return <PlayerFigure spec={spec} view="square" size={size} clip="stehen" idle label={t('figure.of', { name: member.name })} className="kns-member-figure" />;
+  // Eine Reaktion aus dem Rad (#1585) spielt kurz an der Figur des Absenders; danach steht sie wieder.
+  return <PlayerFigure spec={spec} view="square" size={size} clip={reaction?.clip ?? 'stehen'} play={reaction?.play} idle={!reaction} label={t('figure.of', { name: member.name })} className="kns-member-figure" />;
 }

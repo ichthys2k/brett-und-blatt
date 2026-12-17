@@ -799,6 +799,9 @@
             },
             "emoji": {
               "type": "string"
+            },
+            "clip": {
+              "type": "string"
             }
           },
           "required": [
@@ -2252,6 +2255,9 @@
               ]
             },
             "value": {
+              "type": "string"
+            },
+            "clip": {
               "type": "string"
             }
           },

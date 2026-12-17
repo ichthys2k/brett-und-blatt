@@ -1,6 +1,7 @@
 import { OnlineSession, PROTOCOL_VERSION, type AfterGameInfo, type ClientMessage, type GameMessage, type OpenRoomListing, type OpenRoomsMessage, type Reaction, type RoomMessage, type ServerMessage } from '@brett-und-blatt/online';
 import type { SoundName } from '@brett-und-blatt/ui';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { noteMemberClip } from './figureSignals';
 import { createBotRunner } from './botRunner';
 import { notifyTurn } from './notifications';
 import { currentSubscribeMessage, onPushSubscriptionChange } from './push';
@@ -142,6 +143,8 @@ export interface Signal {
   from: string;
   kind: 'react' | 'say';
   value: string;
+  /** Kennung einer Figuren-Reaktion (#1585). */
+  clip?: string;
 }
 
 /** Die Abstimmung am Rundenende mit der Endzeit nach der Uhr dieses Geräts. */
@@ -335,7 +338,9 @@ export class RoomConnection {
         return this.receiveGame(message);
       case 'signal': {
         const signal: Signal = { id: this.nextSignal++, from: message.from, kind: message.kind, value: message.value };
+        if (message.clip) signal.clip = message.clip;
         this.set({ signals: [...this.state.signals.slice(-4), signal] });
+        if (message.kind === 'react' && message.clip) noteMemberClip(message.from, message.clip);
         const name = message.kind === 'react' ? (REACTION_SOUNDS[message.value as Reaction] ?? 'reaktion') : 'schnellnachricht';
         sound.play(name, { volume: message.from === this.state.you ? OWN_SIGNAL_VOLUME : 1 });
         window.setTimeout(() => this.set({ signals: this.state.signals.filter((s) => s.id !== signal.id) }), 3500);
