@@ -122,6 +122,8 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
     if (Object.keys(counts).length > 0) ledger.festCounts = counts;
   }
   if (amount(raw.knowledge) > 0) ledger.knowledge = amount(raw.knowledge);
+  if (amount(raw.playSec) > 0) ledger.playSec = amount(raw.playSec);
+  if (amount(raw.shopMin) > 0) ledger.shopMin = amount(raw.shopMin);
   if (isRecord(raw.discoveryLevels)) {
     const levels: Record<string, number> = {};
     for (const [id, n] of Object.entries(raw.discoveryLevels)) if (discoveryById(id)?.repeatable && count(n) > 0) levels[id] = Math.min(REPEAT_MAX, count(n));
