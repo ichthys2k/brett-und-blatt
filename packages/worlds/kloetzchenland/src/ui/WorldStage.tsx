@@ -4,6 +4,7 @@
  * Ego-/3rd-Person-/VR-Diorama + optionalen VR-Ego-Komfort, `AvatarRig3D` mit Hand-Block,
  * 9er-Bauliste, lokale Persistenz und `WorldNet` mit Baurechten.
  */
+import { DORF_TISCHE, tablesEnabled } from '../dorfTische';
 import { useVollbildMaus, vollbildMausEnabled } from './vollbildMaus';
 import {
   DEFAULT_FIGURE,
@@ -17,6 +18,7 @@ import { askConfirm, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
   BLOCK_AIR,
+  BLOCK_TABLE,
   ChunkMesh,
   DEFAULT_VOXEL_WORLD_BOUNDS,
   MeshHostTransport,
@@ -35,6 +37,7 @@ import {
   createVoxelCharacterState,
   enumerateChunkCoords,
   getVoxelBlockDef,
+  nearestTableSite,
   raycastVoxel,
   stepVoxelCharacter,
   useBlockAtlasTexture,
@@ -230,6 +233,8 @@ export interface KloetzchenHudSnapshot {
   netMode: WorldNetChannelMode;
   peerCount: number;
   warnings: string[];
+  /** Standort des eigenen Spielers (für Dorf-Tische). */
+  pos: readonly [number, number, number];
 }
 
 export interface KloetzchenStageProps {
@@ -606,6 +611,7 @@ function KloetzchenSceneController({
         netMode: transport?.getPrimaryMode() ?? 'offline',
         peerCount: transport?.peers.length ?? 0,
         warnings,
+        pos: [nextChar.pos[0], nextChar.pos[1], nextChar.pos[2]],
       });
     }
 
@@ -1067,6 +1073,10 @@ export function KloetzchenStage({
           onNotice('Kein Block in Reichweite.');
           return;
         }
+        if (hit.blockId === BLOCK_TABLE) {
+          onNotice('Der Spieltisch bleibt stehen.');
+          return;
+        }
         const [bx, by, bz] = hit.blockPos;
         const res = grid.setBlock(bx, by, bz, BLOCK_AIR);
         if (!res) return;
@@ -1401,6 +1411,8 @@ export interface KloetzchenWorldViewProps {
   onSound?: (name: SoundName) => void;
   /** Echte eigene Aktionen für Quests o. Ä. (#1668); die Welt kennt kein Quest-Paket. */
   onGameEvent?: (name: KloetzchenGameEvent) => void;
+  /** Dorf-Tisch (#1640): öffnet ein Brettspiel in der Web-App; fehlt die Funktion, gibt es keine Tisch-Anzeige. */
+  onOpenGame?: (gameId: string) => void;
 }
 
 const KREISLAUF_SWITCH_KEY = 'brett-und-blatt:kreislauf';
@@ -1469,6 +1481,7 @@ export function KloetzchenWorldView({
   copied = false,
   onSound,
   onGameEvent,
+  onOpenGame,
 }: KloetzchenWorldViewProps) {
   const [doc, setDoc] = useState<KloetzchenDocument>(() =>
     code ? createStarterKloetzchenDoc() : loadStoredKloetzchenDoc(),
@@ -1542,7 +1555,29 @@ export function KloetzchenWorldView({
     netMode: 'offline',
     peerCount: 0,
     warnings: [],
+    pos: [8.5, 12, 8.5],
   });
+
+  const tableGame = useMemo(() => {
+    if (!tablesEnabled()) return null;
+    const i = nearestTableSite(hud.pos[0], hud.pos[2]);
+    return i === null ? null : (DORF_TISCHE[i] ?? null);
+  }, [hud.pos]);
+  const tableGameRef = useRef(tableGame);
+  tableGameRef.current = tableGame;
+  const onOpenGameRef = useRef(onOpenGame);
+  onOpenGameRef.current = onOpenGame;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'KeyT' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      const g = tableGameRef.current;
+      if (g && onOpenGameRef.current) onOpenGameRef.current(g.game);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const actionTriggerRef = useRef<{
     interact: (kind: 'break' | 'place') => void;
@@ -1850,6 +1885,16 @@ export function KloetzchenWorldView({
           <div className="kzl-toast" role="status">
             {notice}
           </div>
+        )}
+        {tableGame && onOpenGame && (
+          <button
+            type="button"
+            className="kzl-btn kzl-btn-action kzl-table-prompt"
+            data-dorf-tisch={tableGame.game}
+            onClick={() => onOpenGame(tableGame.game)}
+          >
+            Spielen: {tableGame.name} (T)
+          </button>
         )}
       </div>
 

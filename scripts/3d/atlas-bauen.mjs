@@ -36,6 +36,7 @@ export const DEFAULT_BLOCK_TILES = [
   'backstein',
   'glas',
   'erz',
+  'tisch',
 ];
 
 const MATERIAL_DEFAULTS = {
@@ -252,6 +253,17 @@ export function synthesizeBlockTileRgba(tileId, size) {
         const gleam = Math.abs(u - v - 0.05) < 0.05 && edge > 0.12;
         rgb = frame ? [196, 226, 240] : gleam ? [236, 248, 255] : [190, 224, 238];
         alpha = frame ? 255 : gleam ? 200 : 105;
+      } else if (tileId === 'tisch') {
+        // Spieltisch: Plankenplatte mit eingelegtem Brett (Schachbrettmuster)
+        const edge = Math.min(u, v, 1 - u, 1 - v);
+        const grain = 0.5 + 0.5 * Math.sin((v * 7 + periodicNoise(u, v, 8, 163) * 2) * Math.PI * 2);
+        rgb = mixRgb([186, 138, 84], [214, 168, 108], grain * 0.5);
+        if (edge >= 0.14) {
+          const cell = (Math.floor((u - 0.14) / 0.72 * 6) + Math.floor((v - 0.14) / 0.72 * 6)) % 2 === 0;
+          rgb = cell ? [58, 40, 28] : [236, 214, 168];
+        } else if (edge < 0.04) {
+          rgb = [120, 82, 46];
+        }
       } else if (tileId === 'erz') {
         // Erz: Stein mit goldenen und blauen Adern
         const n = fbmPeriodic(u, v, 97);

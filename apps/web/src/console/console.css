@@ -4361,6 +4361,23 @@
   white-space: normal;
 }
 
+/* „Zurück ins Dorf“ nach einem Dorf-Tisch (#1640) */
+.kns-world-return {
+  display: flex;
+  padding: 6px var(--kns-gap, 12px) 0;
+}
+.kns-world-return-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 2px solid var(--kns-accent, #2f6b3c);
+  background: var(--kns-surface, #fff);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 /* Reaktionsrad der Spielfigur (#1585): 2 × 4 Plätze, Ziele mindestens 44 px. */
 :root[data-shell='console'] .kns-rrad-stage {
   height: min(32vh, 220px);
