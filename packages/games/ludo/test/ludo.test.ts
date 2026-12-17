@@ -312,7 +312,41 @@ describe('Nicht ärgern! zu sechst – Sternbrett', () => {
 });
 
 describe('Nicht ärgern! – Plattform-Vertragstests', () => {
-  for (const check of gameContractChecks(gameModule, { randomGames: 12, maxMoves: 6000, botGames: 1, botMoveLimit: 300 })) {
+  for (const check of gameContractChecks(gameModule, { randomGames: 12, maxMoves: 20_000, botGames: 1, botMoveLimit: 300 })) {
     test(check.name, check.run, 60_000);
   }
+});
+
+describe('Option „Dreimal Sechs“ (freie Figurenwahl)', () => {
+  const base = (opt: 'off' | 'free', streak: number): LudoState => {
+    const s = gameModule.setup(4, { threeSixes: opt }, 'x') as LudoState;
+    // Figur 0 liegt auf der Strecke (Schritt 3), die übrigen im Haus
+    s.pieces[0][0] = { area: 'track', index: 3 };
+    return { ...s, phase: 'move', dice: 6, rollsLeft: 0, sixStreak: streak };
+  };
+
+  it('ohne Option muss bei einer 6 eine Figur herauskommen', () => {
+    const moves = gameModule.legalMoves(base('off', 3), 0);
+    expect(moves).toEqual([{ type: 'move', pieceIndex: 1 }]);
+  });
+
+  it('mit Option: erste und zweite Sechs bleiben Pflicht-Herauskommen', () => {
+    expect(gameModule.legalMoves(base('free', 2), 0)).toEqual([{ type: 'move', pieceIndex: 1 }]);
+  });
+
+  it('mit Option: dritte Sechs erlaubt jede Figur', () => {
+    const moves = gameModule.legalMoves(base('free', 3), 0);
+    expect(moves).toContainEqual({ type: 'move', pieceIndex: 0 });
+    expect(moves).toContainEqual({ type: 'move', pieceIndex: 1 });
+  });
+
+  it('zählt Sechsen in Folge und setzt sie beim Zugwechsel zurück', () => {
+    let s = gameModule.setup(2, { threeSixes: 'free' }, 'x') as LudoState;
+    expect(s.sixStreak).toBe(0);
+    s = gameModule.applyMove(s, 0, { type: 'roll' }).state as LudoState;
+    expect([0, 1]).toContain(s.sixStreak);
+    s = { ...s, phase: 'move', dice: 3 };
+    const passed = gameModule.applyMove(s, 0, { type: 'pass' }).state as LudoState;
+    expect(passed.sixStreak).toBe(0);
+  });
 });

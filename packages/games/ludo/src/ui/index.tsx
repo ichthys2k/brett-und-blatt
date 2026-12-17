@@ -1,5 +1,6 @@
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
-import { DIE_ROLL_MS, Die3D, FitBox, TintFilter, tintFilter, useRollCounter, usePieceSet, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import type { FigureSpec } from '@brett-und-blatt/engine';
+import { DIE_ROLL_MS, Die3D, FitBox, PlayerFigure, TintFilter, tintFilter, useRollCounter, usePieceSet, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
 import { useEffect, useId, useState, type CSSProperties } from 'react';
 import {
   colorIndex,
@@ -283,8 +284,11 @@ function PiecePin({
   isMovable,
   onClick,
   shadow = true,
+  avatar,
 }: {
   style: PlayerStyle;
+  /** Avatar (Passfigur mit Tier) des Spielers als Spielstein; fehlt er, bleibt die klassische Figur. */
+  avatar?: FigureSpec;
   isMovable?: boolean;
   onClick?: () => void;
   /** Schatten mitzeichnen – nicht, wenn die Figur gerade in der Luft ist (der Schatten bleibt dann am Boden). */
@@ -292,6 +296,38 @@ function PiecePin({
 }) {
   const gradId = useId();
   const pawn = pawnImage(usePieceSet('ludo'));
+
+  // Avatar als Stein: Sockel und Zeichen in der Spielerfarbe bleiben, damit die Mannschaft auch ohne Farbe erkennbar ist.
+  if (avatar) {
+    return (
+      <g
+        className={`ludo-piece ${isMovable ? 'ludo-piece-movable' : 'ludo-piece-static'}`}
+        onClick={onClick}
+        role={isMovable ? 'button' : undefined}
+        tabIndex={isMovable ? 0 : undefined}
+        aria-label={isMovable ? `Figur ${style.name} ziehen` : undefined}
+        onKeyDown={
+          isMovable
+            ? (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onClick?.();
+                }
+              }
+            : undefined
+        }
+      >
+        {shadow && <ellipse cx="0" cy="22" rx="24" ry="9" fill="rgba(0, 0, 0, 0.25)" />}
+        <ellipse cx="0" cy="17" rx="24" ry="9" fill={style.fill} stroke={style.border} strokeWidth="3" />
+        <foreignObject x="-30" y="-44" width="60" height="60" style={{ overflow: 'visible' }}>
+          <PlayerFigure spec={avatar} view="pet" who="pet" person={false} size={60} clip="stehen" loop={false} />
+        </foreignObject>
+        <text x="0" y="17.5" textAnchor="middle" dominantBaseline="central" fill="#FFFFFF" fontSize="11" fontWeight="bold" stroke="rgba(0,0,0,0.65)" strokeWidth="1" paintOrder="stroke">
+          {style.symbol}
+        </text>
+      </g>
+    );
+  }
 
   // Gemalte Figur (#325): getöntes Bild statt Sockel und Kopf, das Formsymbol bleibt am Fuß sichtbar.
   if (pawn) {
@@ -391,7 +427,14 @@ function HomePanelShape({ geo, corner, color }: { geo: BoardGeometry; corner: nu
   return <circle cx={panel.cx} cy={panel.cy} r={panel.r} {...common} />;
 }
 
-function Board({ view, legalMoves, onMove, events }: BoardProps<LudoState, LudoMove>) {
+/** Keine Zierbewegung bei „Bewegung reduzieren“ und im Datensparmodus: dann bleiben die klassischen Figuren. */
+function avatarsAllowed(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
+  return !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+}
+
+function Board({ view, legalMoves, onMove, events, seatFigures }: BoardProps<LudoState, LudoMove>) {
   const board: BoardKind = view.board ?? 'classic';
   const geo = geometryOf(board);
   const colors = cornerColors(view.seats, board);
@@ -680,6 +723,7 @@ function Board({ view, legalMoves, onMove, events }: BoardProps<LudoState, LudoM
                       style={p.style}
                       isMovable={p.isMovable}
                       shadow={lift <= 1}
+                      avatar={avatarsAllowed() ? seatFigures?.[p.seat] : undefined}
                       onClick={p.isMovable ? () => onMove({ type: 'move', pieceIndex: p.pieceIndex }) : undefined}
                     />
                   </g>
@@ -734,6 +778,7 @@ function SeatSymbol({ seat, seats = 4, className = '' }: { seat: SeatId; seats?:
 }
 
 export const gameUi: GameUi<LudoState, LudoMove> = {
+  companionPieces: true,
   Board,
   SeatSymbol,
   sounds: {

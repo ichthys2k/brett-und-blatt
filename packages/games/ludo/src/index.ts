@@ -60,6 +60,16 @@ const options: OptionSpec[] = [
     default: 'six',
   },
   {
+    id: 'threeSixes',
+    label: 'Dreimal Sechs',
+    description: 'Wer dreimal hintereinander eine 6 würfelt, darf danach mit einer beliebigen Figur ziehen oder eine beliebige Figur aus dem Haus aufs Spielfeld setzen.',
+    choices: [
+      { value: 'off', label: 'Aus (Standard)' },
+      { value: 'free', label: 'Dritte Sechs: freie Figurenwahl' },
+    ],
+    default: 'off',
+  },
+  {
     id: 'exactGoal',
     label: 'Einzug ins Ziel',
     description: 'Zielfelder müssen passend getroffen werden.',
