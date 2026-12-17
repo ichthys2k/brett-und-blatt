@@ -2,6 +2,8 @@ import {
   BLOCK_AIR,
   BLOCK_BRICK,
   BLOCK_COBBLE,
+  BLOCK_GLASS,
+  BLOCK_ORE,
   BLOCK_DIRT,
   BLOCK_GRASS,
   BLOCK_HALF_TIMBER,
@@ -51,7 +53,9 @@ export type ItemKey =
   | 'sand'
   | 'schnee'
   | 'planken'
-  | 'backstein';
+  | 'backstein'
+  | 'glas'
+  | 'erz';
 
 export const ITEM_NAMES: Readonly<Record<ItemKey, string>> = {
   gras: 'Gras',
@@ -67,6 +71,8 @@ export const ITEM_NAMES: Readonly<Record<ItemKey, string>> = {
   schnee: 'Schnee',
   planken: 'Planken',
   backstein: 'Backstein',
+  glas: 'Glas',
+  erz: 'Erz',
 };
 
 export const ITEM_KEYS = Object.keys(ITEM_NAMES) as ItemKey[];
@@ -85,6 +91,8 @@ const HARDNESS: Readonly<Record<number, number>> = {
   [BLOCK_SNOW]: 0.3,
   [BLOCK_PLANKS]: 1.0,
   [BLOCK_BRICK]: 1.6,
+  [BLOCK_GLASS]: 0.4,
+  [BLOCK_ORE]: 2.6,
   [BLOCK_WATER]: Number.POSITIVE_INFINITY,
   [BLOCK_AIR]: Number.POSITIVE_INFINITY,
 };
@@ -117,6 +125,8 @@ const BLOCK_ITEM: Readonly<Record<number, ItemKey>> = {
   [BLOCK_SNOW]: 'schnee',
   [BLOCK_PLANKS]: 'planken',
   [BLOCK_BRICK]: 'backstein',
+  [BLOCK_GLASS]: 'glas',
+  [BLOCK_ORE]: 'erz',
 };
 
 /** Fundstück → Block-ID zum Setzen. */
@@ -133,6 +143,8 @@ export const ITEM_BLOCK: Readonly<Partial<Record<ItemKey, number>>> = {
   schnee: BLOCK_SNOW,
   planken: BLOCK_PLANKS,
   backstein: BLOCK_BRICK,
+  glas: BLOCK_GLASS,
+  erz: BLOCK_ORE,
 };
 
 export function itemOfBlock(blockId: number): ItemKey | null {
@@ -184,6 +196,7 @@ export const RECIPES: readonly Recipe[] = [
   { id: 'dach', name: 'Dach', needs: { erde: 2, zweig: 1 }, makes: { item: 'dachziegel', count: 2 } },
   { id: 'planken', name: 'Planken', needs: { holz: 1 }, makes: { item: 'planken', count: 2 } },
   { id: 'backstein', name: 'Backstein', needs: { erde: 2, pflaster: 1 }, makes: { item: 'backstein', count: 2 } },
+  { id: 'glas', name: 'Glas', needs: { sand: 3 }, makes: { item: 'glas', count: 2 } },
   { id: 'rasen', name: 'Rasen', needs: { erde: 1, zweig: 1 }, makes: { item: 'gras', count: 2 } },
 ];
 

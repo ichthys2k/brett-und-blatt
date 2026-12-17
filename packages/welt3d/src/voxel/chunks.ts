@@ -39,8 +39,10 @@ export const BLOCK_SAND = 10;
 export const BLOCK_SNOW = 11;
 export const BLOCK_PLANKS = 12;
 export const BLOCK_BRICK = 13;
+export const BLOCK_GLASS = 14;
+export const BLOCK_ORE = 15;
 
-export type VoxelBlockId = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
+export type VoxelBlockId = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
 
 export type VoxelFaceDir = 0 | 1 | 2 | 3 | 4 | 5; // +X, -X, +Y, -Y, +Z, -Z
 
@@ -229,6 +231,30 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
     tile: 'backstein',
     tint: [1, 1, 1],
     handColor: '#a8503a',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+  },
+  {
+    id: BLOCK_GLASS,
+    key: 'glas',
+    name: 'Glas',
+    tile: 'glas',
+    tint: [1, 1, 1],
+    handColor: '#bfe3f0',
+    solid: true,
+    liquid: false,
+    opaque: false,
+    placeable: true,
+  },
+  {
+    id: BLOCK_ORE,
+    key: 'erz',
+    name: 'Erz',
+    tile: 'erz',
+    tint: [1, 1, 1],
+    handColor: '#d6a834',
     solid: true,
     liquid: false,
     opaque: true,
@@ -501,7 +527,10 @@ export function generateVoxelChunk(
             } else if (wy >= surfaceY - 2) {
               block = BLOCK_DIRT;
             } else {
-              block = BLOCK_STONE;
+              block =
+                wy < surfaceY - 4 && voxelNoise3D(wx * 0.31, wy * 0.37, wz * 0.31, seedHash ^ 0x0e2) > 0.9
+                  ? BLOCK_ORE
+                  : BLOCK_STONE;
             }
           }
         } else if (wy <= VOXEL_WATER_LEVEL && surfaceY < VOXEL_WATER_LEVEL) {
