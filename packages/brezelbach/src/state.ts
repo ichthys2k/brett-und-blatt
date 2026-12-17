@@ -120,6 +120,10 @@ export interface DeviceLedger {
   santa?: number;
   /** Gekaufte Teile der Spielfigur (#1603, `<platz>:<form>`): wächst nur, bleibt beim Aufstieg und für immer; fehlt, wenn keine. */
   shop?: string[];
+  /** Erspielte Backzeit in Sekunden, die dieses Gerät je gebucht hat; wächst nur und bleibt für immer (Konto des Ladens, #1703). */
+  playSec?: number;
+  /** Minuten Backzeit, die dieses Gerät im Laden ausgegeben hat; wächst nur. */
+  shopMin?: number;
   /** Weihnachtsgebäck (W4): Bitmaske der gesammelten Sorten, wächst nur und bleibt für immer; fehlt, wenn keine. */
   treats?: number;
   /** Weihnachtsbäckerei je Saisonjahr (W3): Türchen und Feste; fehlt, wenn nichts geöffnet wurde. */
@@ -229,6 +233,8 @@ function withLedger(state: BrezelbachState, deviceId: string): { next: Brezelbac
     ...(old.imports ? { imports: [...old.imports] } : {}),
     ...(old.gamesEver ? { gamesEver: [...old.gamesEver] } : {}),
     ...(old.shop ? { shop: [...old.shop] } : {}),
+    ...(old.playSec ? { playSec: old.playSec } : {}),
+    ...(old.shopMin ? { shopMin: old.shopMin } : {}),
     ...(old.privileges ? { privileges: { ...old.privileges } } : {}),
     ...(old.xmas ? { xmas: Object.fromEntries(Object.entries(old.xmas).map(([y, l]) => [y, { ...l }])) } : {}),
     ...(old.kept ? { kept: { ...old.kept, bought: { ...old.kept.bought }, upgrades: { ...old.kept.upgrades }, guilds: { ...old.kept.guilds } } } : {}),
@@ -761,6 +767,7 @@ export function bookHerald(state: BrezelbachState, deviceId: string, day: string
   const { next, ledger } = withLedger(state, deviceId);
   const log = ledger.days[day] ?? { seconds: 0, games: {} };
   log.seconds += seconds;
+  ledger.playSec = (ledger.playSec ?? 0) + seconds;
   ledger.knowledge = (ledger.knowledge ?? 0) + knowledgeForSeconds(state, seconds);
   ledger.days[day] = log;
   ledger.days = pruneDays(ledger.days);
@@ -785,6 +792,7 @@ export function bookReward(
   const day = dayKey(entry.now);
   const log = ledger.days[day] ?? { seconds: 0, games: {} };
   log.seconds += entry.seconds;
+  ledger.playSec = (ledger.playSec ?? 0) + entry.seconds;
   ledger.knowledge = (ledger.knowledge ?? 0) + knowledgeForSeconds(state, entry.seconds, entry.now);
   log.games[entry.gameId] = (log.games[entry.gameId] ?? 0) + 1;
   ledger.days[day] = log;
@@ -805,6 +813,7 @@ export function bookChore(state: BrezelbachState, deviceId: string, entry: { ses
   const day = dayKey(entry.now);
   const log = ledger.days[day] ?? { seconds: 0, games: {} };
   log.seconds += entry.seconds;
+  ledger.playSec = (ledger.playSec ?? 0) + entry.seconds;
   ledger.knowledge = (ledger.knowledge ?? 0) + knowledgeForSeconds(state, entry.seconds, entry.now);
   ledger.days[day] = log;
   ledger.earned += entry.pretzels;
@@ -901,6 +910,7 @@ export function bookXmas(state: BrezelbachState, deviceId: string, year: number,
   const { next, ledger } = withLedger(state, deviceId);
   const log = ledger.days[day] ?? { seconds: 0, games: {} };
   log.seconds += seconds;
+  ledger.playSec = (ledger.playSec ?? 0) + seconds;
   ledger.days[day] = log;
   ledger.days = pruneDays(ledger.days);
   ledger.earned += pretzels;
@@ -1002,21 +1012,25 @@ export function buySanta(state: BrezelbachState, deviceId: string, now: number):
   return next;
 }
 
-/** So viele Brezeln kostet eine Minute Backzeit im Laden mindestens (wie die Mindestgutschrift). */
-export const SHOP_MIN_PRETZELS_PER_MINUTE = 5;
 /** Höchste Zahl gemerkter Teile je Kassenbuch (es gibt weniger als 100 Teile im Laden). */
 export const SHOP_OWNED_LIMIT = 120;
 
 /** Gekaufte Teile der Spielfigur über alle Geräte und Abschnitte (#1603). */
 export const shopOwned = (state: BrezelbachState): ReadonlySet<string> => new Set(allLedgers(state).flatMap((l) => l.shop ?? []));
 
-/** Preis in Brezeln für ein Teil von `minutes` Minuten Backzeit: Minuten der eigenen Produktion, mindestens der Sockelpreis. */
-export function shopCost(state: BrezelbachState, minutes: number): number {
-  return Math.ceil(Math.max(minutes * SHOP_MIN_PRETZELS_PER_MINUTE, production(state) * minutes * 60));
+/** Erspielte Backzeit in Minuten über alle Geräte; ältere Stände ohne Zähler zählen ihr Tagesbuch. */
+export function backzeitEarnedMinutes(state: BrezelbachState): number {
+  return allLedgers(state).reduce((sum, l) => sum + Math.max(l.playSec ?? 0, Object.values(l.days).reduce((s2, d) => s2 + d.seconds, 0)), 0) / 60;
 }
 
-/** Reicht der Vorrat für ein Teil von `minutes` Minuten Backzeit? */
-export const canBuyShop = (state: BrezelbachState, minutes: number): boolean => balance(state) >= shopCost(state, minutes);
+/** Minuten Backzeit, die der Laden bisher gekostet hat (alle Geräte). */
+export const backzeitSpentMinutes = (state: BrezelbachState): number => allLedgers(state).reduce((sum, l) => sum + (l.shopMin ?? 0), 0);
+
+/** Backzeit-Konto: erspielte Minuten abzüglich dessen, was im Laden ausgegeben wurde. Der Laden kostet keine Brezeln. */
+export const backzeitAccount = (state: BrezelbachState): number => Math.max(0, Math.floor(backzeitEarnedMinutes(state) - backzeitSpentMinutes(state) + 1e-6));
+
+/** Reicht das Backzeit-Konto für ein Teil von `minutes` Minuten? */
+export const canBuyShop = (state: BrezelbachState, minutes: number): boolean => backzeitAccount(state) >= minutes;
 
 /** Merkt ein Teil als gehörend (Wertmarke, Geschenk); ohne Kosten. Doppeltes ändert nichts. */
 export function grantShop(state: BrezelbachState, deviceId: string, key: string): BrezelbachState {
@@ -1026,12 +1040,11 @@ export function grantShop(state: BrezelbachState, deviceId: string, key: string)
   return next;
 }
 
-/** Kauft ein Teil mit Backzeit: bucht die Brezeln und merkt das Teil im selben Kassenbuch; ohne genug Vorrat oder bei Besitz bleibt alles, wie es ist. */
+/** Kauft ein Teil mit Backzeit: bucht die Minuten vom Konto und merkt das Teil im selben Kassenbuch; ohne genug Backzeit oder bei Besitz bleibt alles, wie es ist. */
 export function buyShop(state: BrezelbachState, deviceId: string, key: string, minutes: number): BrezelbachState {
   if (shopOwned(state).has(key) || !canBuyShop(state, minutes)) return state;
-  const cost = shopCost(state, minutes);
   const { next, ledger } = withLedger(state, deviceId);
-  ledger.spent += cost;
+  ledger.shopMin = (ledger.shopMin ?? 0) + minutes;
   ledger.shop = [...(ledger.shop ?? []), key].slice(-SHOP_OWNED_LIMIT);
   return next;
 }
@@ -1050,6 +1063,7 @@ export function bookStar(state: BrezelbachState, deviceId: string, day: string, 
   const { next, ledger } = withLedger(state, deviceId);
   const log = ledger.days[day] ?? { seconds: 0, games: {} };
   log.seconds += seconds;
+  ledger.playSec = (ledger.playSec ?? 0) + seconds;
   log.stars = (log.stars ?? 0) + 1;
   ledger.days[day] = log;
   ledger.days = pruneDays(ledger.days);

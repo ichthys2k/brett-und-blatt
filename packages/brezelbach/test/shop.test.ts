@@ -1,29 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import { SHOP_MIN_PRETZELS_PER_MINUTE, balance, bookReward, buyShop, canBuyShop, createBrezelbach, grantShop, mergeBrezelbach, sanitizeBrezelbach, shopCost, shopOwned } from '../src';
+import { backzeitAccount, balance, bookReward, buyShop, canBuyShop, createBrezelbach, grantShop, mergeBrezelbach, sanitizeBrezelbach, shopOwned } from '../src';
 
 const now = new Date(2026, 11, 15, 12).getTime();
 const rich = (pretzels: number) => bookReward(createBrezelbach(), 'a', { sessionId: 's1', gameId: 'g', seconds: 600, pretzels, now });
 
 describe('Laden der Spielfigur (#1603)', () => {
-  it('der Preis ist mindestens der Sockelpreis', () => {
-    expect(shopCost(createBrezelbach(), 60)).toBe(60 * SHOP_MIN_PRETZELS_PER_MINUTE);
+  it('das Konto zählt erspielte Backzeit, nicht Brezeln', () => {
+    expect(backzeitAccount(createBrezelbach())).toBe(0);
+    expect(backzeitAccount(rich(1e12))).toBe(10);
   });
 
-  it('Kaufen bucht Brezeln und merkt das Teil im selben Kassenbuch', () => {
-    const state = rich(1000);
+  it('Kaufen bucht Minuten vom Konto und merkt das Teil, Brezeln bleiben', () => {
+    const state = bookReward(createBrezelbach(), 'a', { sessionId: 's1', gameId: 'g', seconds: 7200, pretzels: 5, now });
     const before = balance(state);
-    expect(canBuyShop(state, 60)).toBe(true);
-    const bought = buyShop(state, 'a', 'hut:muetze', 60);
+    expect(backzeitAccount(state)).toBe(120);
+    expect(canBuyShop(state, 100)).toBe(true);
+    const bought = buyShop(state, 'a', 'hut:muetze', 100);
     expect(shopOwned(bought).has('hut:muetze')).toBe(true);
-    expect(balance(bought)).toBe(before - shopCost(state, 60));
+    expect(backzeitAccount(bought)).toBe(20);
+    expect(balance(bought)).toBe(before);
     // Ein zweiter Kauf desselben Teils kostet nichts.
-    expect(buyShop(bought, 'a', 'hut:muetze', 60)).toBe(bought);
+    expect(buyShop(bought, 'a', 'hut:muetze', 100)).toBe(bought);
+    // Das Konto überlebt den Abgleich und den Aufstieg.
+    expect(backzeitAccount(mergeBrezelbach(bought, state))).toBe(20);
   });
 
-  it('ohne genug Vorrat passiert nichts', () => {
-    const state = createBrezelbach();
-    expect(canBuyShop(state, 600)).toBe(false);
-    expect(buyShop(state, 'a', 'oben:wappenrock', 600)).toBe(state);
+  it('ohne genug Backzeit passiert nichts', () => {
+    const state = rich(1e12);
+    expect(canBuyShop(state, 1000)).toBe(false);
+    expect(buyShop(state, 'a', 'oben:wappenrock', 1000)).toBe(state);
   });
 
   it('Geschenke (Wertmarken) kosten nichts und doppelt ändert nichts', () => {

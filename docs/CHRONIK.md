@@ -1674,3 +1674,7 @@ Kleinere Punkte zu vorhandenen Spielen (Go-Fernpartie, SGF-Import, Domino-Spinne
 - Entdeckungen kosten ×1,5 (`COST_FACTOR`), die Schreibstube forscht 0,25 Wissen/h je Kloster und höchstens zwei Klöster zählen, ein Sauerteig-Ansatz reift 16 h. Wissens-Siegel (50 Wissen) gibt es nur noch für die ersten sechs Aufstiege.
 - Oberfläche: Aufstiegs-Dialog und Abschnitt „Stadtrecht“ in `ConsoleBrezelbach.tsx`. Analyse und Simulation: `docs/spiele/brezelbach-balancing.md` (PR #1680).
 - 17.12.2026 (#1640): Dorf-Tisch „Online mit Freunden“: Neben „Spielen“ legt der Knopf einen privaten Raum mit dem Spiel des Tisches an (`handleOpenGame` in `apps/web/src/console/welten/ConsoleWorld.tsx`, wie `createOnline` in `ConsoleGame.tsx`: `createRoom`, `setPendingRoomGame`, Raumseite mit Code) und merkt den Rückweg ins Dorf. Nur mit Spieleserver (`canOnline`).
+
+## 17.12.2026 – Brezelbach: Laden bezahlt mit Backzeit-Konto (#1703, E5)
+
+- Der Laden der Spielfigur kostet keine Brezeln mehr, sondern Minuten vom Backzeit-Konto: erspielte Backzeit (`playSec` je Kassenbuch, ältere Stände zählen ihr Tagesbuch) minus ausgegebene Minuten (`shopMin`), beide nur wachsend und beim Abgleich mit dem größeren Wert (`backzeitAccount`, `buyShop` in `packages/brezelbach/src/state.ts`). Stufen: 100 / 300 / 1000 Minuten (`SHOP_TIERS` in `packages/engine/src/player-figure-shop.ts`); die Sternpreise für Wertmarken bleiben unverändert.
