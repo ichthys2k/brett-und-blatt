@@ -1629,3 +1629,5 @@ Kleinere Punkte zu vorhandenen Spielen (Go-Fernpartie, SGF-Import, Domino-Spinne
 **Wertmarken (15.12.2026, #1603):** Code `w1` in `packages/online/src/redeem.ts` (`makeTokenCode`, `tier`), Beutel und Bezahlen im Laden (`apps/web/src/lib/vouchers.ts` `spendToken`, `figureShopStore.ts`), Referenzskript `--wertmarke`; Plan in `docs/spiele/hausauftraege-backzeit.md`.
 
 - 17.12.2026 (#1677): Vollbild und „Maus fangen“ (Pointer Lock) in der 3D-Welt: `packages/worlds/kloetzchenland/src/ui/vollbildMaus.ts`, Knöpfe in der Kopfzeile von `WorldStage.tsx`; Rückfall `?maus=0`.
+
+- 17.12.2026 (#1673): Lasttest für Welt-Räume `apps/server/scripts/lasttest-welt.mjs` (64 nachgebaute Browser, Latenz und Posen je Sekunde; lokal mit `corepack pnpm --filter @brett-und-blatt/server dev`). Befund: Im Gedränge (32 Nahe) war der Raum überlastet (p95 11,8 s); seither sendet ein Spieler mit mehr als `WORLD_NEAR_FULL_RATE` (16) nahen Empfängern entsprechend seltener (`relayWorldPose` in `packages/online/src/room.ts`), p95 danach 131 ms.
