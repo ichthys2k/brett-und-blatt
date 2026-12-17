@@ -1754,6 +1754,59 @@ describe('Posen nur an Nahe in Welt-Räumen (#1670)', () => {
   });
 });
 
+describe('Bauprüfung in Welt-Räumen (#1671)', () => {
+  const delta = (by: string, d: unknown = [0, 1, 0, 5, 3]) => JSON.stringify({ k: 'e', s: 1, p: { type: 'delta', by, delta: d } });
+  const setup2 = (worldChecks?: boolean) => {
+    const env = setup();
+    if (worldChecks !== undefined) env.deps.worldChecks = worldChecks;
+    env.room.makeWorld();
+    const [anna, ben] = ['anna', 'ben'].map((n) => env.client(n)) as [Client, Client];
+    [anna, ben].forEach((c) => c.hello());
+    [anna, ben].forEach((c) => c.send({ type: 'world', on: true }));
+    const id = (c: Client, n: string) => c.room().members.find((m) => m.name === n)!.id;
+    const count = (c: Client) => c.all().filter((m) => m.type === 'worldEvent').length;
+    return { env, anna, ben, annaId: id(anna, 'anna'), benId: id(ben, 'ben'), count };
+  };
+
+  it('lässt gültige Änderungen durch', () => {
+    const { anna, ben, annaId, count } = setup2();
+    anna.send({ type: 'worldEvent', payload: delta(annaId) });
+    expect(count(ben)).toBe(1);
+  });
+
+  it('verwirft falschen Absender, ungültige Koordinaten und Unlesbares', () => {
+    const { anna, ben, annaId, benId, count } = setup2();
+    anna.send({ type: 'worldEvent', payload: delta(benId) });
+    anna.send({ type: 'worldEvent', payload: delta(annaId, [999, 1, 0, 5, 3]) });
+    anna.send({ type: 'worldEvent', payload: delta(annaId, [0, 1, 0, 5000, 3]) });
+    anna.send({ type: 'worldEvent', payload: 'kein json' });
+    expect(count(ben)).toBe(0);
+  });
+
+  it('lässt Rechte und Neustart nur vom Raumleiter zu, Gäste bauen nur mit Erlaubnis', () => {
+    const { env, anna, ben, annaId, benId, count } = setup2();
+    const rights = (by: string, allow: boolean) => JSON.stringify({ k: 'e', s: 1, p: { type: 'setRights', by, allowGuestsBuild: allow } });
+    ben.send({ type: 'worldEvent', payload: rights(benId, true) });
+    expect(count(anna)).toBe(0);
+    anna.send({ type: 'worldEvent', payload: rights(annaId, false) });
+    expect(count(ben)).toBe(1);
+    env.advance(1000);
+    ben.send({ type: 'worldEvent', payload: delta(benId) });
+    expect(count(anna)).toBe(0);
+    env.advance(1000);
+    anna.send({ type: 'worldEvent', payload: rights(annaId, true) });
+    env.advance(1000);
+    ben.send({ type: 'worldEvent', payload: delta(benId) });
+    expect(count(anna)).toBe(1);
+  });
+
+  it('lässt sich abschalten', () => {
+    const { anna, ben, benId, count } = setup2(false);
+    anna.send({ type: 'worldEvent', payload: delta(benId) });
+    expect(count(ben)).toBe(1);
+  });
+});
+
 describe('Echtzeit-Welten / WorldNet (#1616)', () => {
   it('zeigt world-Mitglieder, reicht rtc weiter und speichert Flag beim Wiederherstellen', () => {
     const flagsSeen = new Map<string, { xr?: boolean; voice?: boolean; world?: boolean }>();
