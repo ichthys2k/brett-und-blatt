@@ -772,7 +772,7 @@ function pet(s: FigureSpec, bone: PetBoneFn): string {
       : `<circle cx="214" cy="196" r="22" fill="${headColor}"/>`;
   const face = crab
     ? `<path d="M209,218 Q214,221 219,218" stroke="${INK}" stroke-width="1.4" fill="none"/>`
-    : `${petFaceMarks(kind)}${petSnout(kind, headColor)}${petEyes(kind, headColor)}`;
+    : `${petFaceMarks(kind)}${petSnout(kind, headColor)}<g data-gaze="pet" style="transform:translate(calc(var(--gaze-x,0) * var(--gaze-pet,1.5) * 1px),calc(var(--gaze-y,0) * var(--gaze-pet,1.5) * 1px));transition:transform var(--gaze-ms,150ms) ease-out">${petEyes(kind, headColor)}</g>`;
   const accessories = `<g transform="${PET_TRANSFORM}">${glasses(s.pet.glasses)}${hat(s.pet.hat)}</g>`;
   const headInner = petCrownBack(kind, headColor) + petEars(kind, headColor) + skull + (kind.plan !== 'schwimmer' && kind.plan !== 'vogel' ? petPatternHead(pattern, patternColor) : '') + face + accessories;
   const head = neckLift ? `<g transform="translate(0 -${neckLift})">${headInner}</g>` : headInner;
@@ -873,7 +873,7 @@ export function figureSvg(spec: FigureSpec, options: FigureSvgOptions = {}): str
       boneGroup(
         'person',
         'head',
-        scaled(head(spec) + `<g data-face="normal">${eyes(spec)}${mouth(spec)}</g>` + faces + brows(spec) + hairFront(spec) + glasses(spec.glasses) + hat(spec.hat)) + HEAD_FX.map((fx) => hidden('fx', fx, FX[fx])).join(''),
+        scaled(head(spec) + `<g data-face="normal"><g data-gaze="person" style="transform:translate(calc(var(--gaze-x,0) * var(--gaze-person,3) * 1px),calc(var(--gaze-y,0) * var(--gaze-person,3) * 1px));transition:transform var(--gaze-ms,150ms) ease-out">${eyes(spec)}</g>${mouth(spec)}</g>` + faces + brows(spec) + hairFront(spec) + glasses(spec.glasses) + hat(spec.hat)) + HEAD_FX.map((fx) => hidden('fx', fx, FX[fx])).join(''),
       ) +
       armFront('L', 61) +
       armFront('R', 139) +

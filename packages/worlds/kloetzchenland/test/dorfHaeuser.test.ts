@@ -1,4 +1,4 @@
-import { BLOCK_AIR, BLOCK_GLASS, BLOCK_PLANKS, BLOCK_ROOF, VOXEL_HOUSE_SITES, VoxelWorldGrid, hashVoxelSeed, houseBlockAt, houseFloorY } from '@brett-und-blatt/welt3d/light';
+import { BLOCK_AIR, BLOCK_GLASS, BLOCK_PLANKS, BLOCK_ROOF, VOXEL_HOUSE_SITES, VoxelWorldGrid, hashVoxelSeed, houseBlockAt, houseFloorY, isVillagePath, VOXEL_TABLE_SITES } from '@brett-und-blatt/welt3d/light';
 import { describe, expect, it } from 'vitest';
 
 describe('Häuser im Dorf (#1640)', () => {
@@ -27,5 +27,14 @@ describe('Häuser im Dorf (#1640)', () => {
       }
     }
     expect(built).toBeGreaterThan(0);
+  });
+});
+
+describe('Dorfwege', () => {
+  it('liegen vor den Haustüren und führen zu den Tischen', () => {
+    expect(isVillagePath(6, 2)).toBe(true);
+    expect(isVillagePath(12, 7)).toBe(true);
+    expect(isVillagePath(40, 40)).toBe(false);
+    expect(VOXEL_TABLE_SITES.length).toBeGreaterThan(0);
   });
 });

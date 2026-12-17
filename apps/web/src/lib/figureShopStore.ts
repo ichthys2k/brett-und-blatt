@@ -1,5 +1,5 @@
 import { FIGURE_PART_SLOTS, SHOP_TIER_ORDER, SHOP_TIERS, figureValue, shopKey, shopTier, type FigureSpec, type ShopTier } from '@brett-und-blatt/engine';
-import { buyShop, canBuyShop, grantShop, shopCost, shopOwned, tick, type BrezelbachState } from '@brett-und-blatt/brezelbach';
+import { buyShop, canBuyShop, grantShop, shopOwned, tick, type BrezelbachState } from '@brett-und-blatt/brezelbach';
 import { deviceCounterId } from './deviceCounter';
 import { updateBrezelbach, useBrezelbach } from './brezelbachStore';
 import { passSyncSoon } from './playerPass';
@@ -25,8 +25,8 @@ export function useShopAllowed(): boolean {
   return useSyncExternalStore(onClassFlags, shopAllowed, () => true);
 }
 
-/** Preis in Brezeln für eine Stufe, nach dem Stand des Dorfes. */
-export const pretzelPrice = (state: BrezelbachState, tier: ShopTier): number => shopCost(state, SHOP_TIERS[tier].minutes);
+/** Preis einer Stufe in Minuten Backzeit (vom Backzeit-Konto, nicht in Brezeln). */
+export const minutePrice = (tier: ShopTier): number => SHOP_TIERS[tier].minutes;
 
 /** Kann man die Stufe jetzt mit Backzeit bezahlen? */
 export const canPayWithBackzeit = (state: BrezelbachState, tier: ShopTier): boolean => canBuyShop(state, SHOP_TIERS[tier].minutes);
