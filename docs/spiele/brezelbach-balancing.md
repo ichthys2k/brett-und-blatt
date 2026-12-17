@@ -162,3 +162,45 @@ Gleiche Simulation wie oben (Besuch täglich, 45 Minuten, alles andere wie in Ab
 **D Nur Inhalt.** Vorteile: Erträge, Preise und das Idle-Gefühl bleiben wie heute, bestehende Stände ändern sich nicht; das Jahr kommt allein über Wissen, Sauerteig und den Laden-Umbau (Backzeit-Konto). Nachteile: Residenzstadt und Brezeln-Rekorde sind nach 5 Wochen erreicht; „gemaxt“ gilt dann nur für die Sammelziele (Entdeckungen, Stufen, Laden), nicht für den Aufstieg; das Wissen ×3 dehnt sich bei 30 bis 45 Minuten über 500 Tage.
 
 **Empfehlung:** C als Ausgangspunkt, mit Wissen-Preisen ×2 statt ×2,5 und dem Backzeit-Konto im Laden. Das hält das Jahr, lässt noch mehr Käufe zu als A und trifft bestehende Stände weniger hart. Wer den Idle-Charakter am wichtigsten findet, nimmt D und stellt die Jahres-Idee ganz auf Sammelziele um. Alle Zahlen sind Obergrenzen für einen ruhigen Spieler (Klicks, goldene Brezeln, Zunfttage und Feste fehlen in der Simulation).
+
+## 9. Variante E: der Weg von Cookie Clicker (17.12.2026)
+
+**Idee:** Die Kurve bleibt so steil wie heute. Die Länge kommt wie im Original aus drei Bremsen, die nicht an der Produktion drehen: Der Aufstieg bringt mit jeder Runde weniger (Kubikwurzel), Sauerteig reift in Echtzeit, und das Wissen kommt nur aus Spielzeit.
+
+**Recherche zum Original** (Cookie-Clicker-Wiki, [Prestige](https://cookieclicker.wiki.gg/wiki/Prestige), [Ascension guide](https://cookieclicker.wiki.gg/wiki/Ascension_guide)): Prestige = Kubikwurzel aller je gebackenen Kekse in Billionen, je Stufe +1 % Ertrag (additiv). Erster Aufstieg üblich bei 365 Prestige (rund 49 Trillionen Kekse), alle 129 Himmels-Verbesserungen nach etwa 23 Aufstiegen. Zuckerklumpen (etwa einer am Tag) sind der Echtzeit-Taktgeber: 500 Klumpen rund 1 Jahr, alle Gebäude auf Stufe 10 über 2 Jahre. Durchschnittliche aktive Spielzeit laut RAWG etwa 52 Stunden.
+
+**Simuliert** (Patch nicht im Repo, Umschalter in der Simulation über `B_PS=1e9 B_PP=1`, dazu Wissen ×1,5, Schreibstube gedeckelt, Sauerteig 16 h; der Spieler steigt auf, sobald sich seine Siegel verdoppeln würden):
+
+- Siegel = ⌊∛(in früheren Abschnitten gebackene Brezeln ÷ 10⁹)⌋, je Siegel +1 % auf alle Gebäude (ersetzt die festen +25 % je Stufe und die Siegel-für-Wissen-Regel).
+- Aufsteigen geht jederzeit, sobald mindestens ein neues Siegel wartet. Die Stufen des Stadtrechts werden zu Meilensteinen der Siegel: Städtchen ab 10, Stadt ab 1.000, Reichsstadt ab 30.000, Residenzstadt ab 200.000.
+
+| Spielweise | Städtchen | Stadt | Reichsstadt | Residenzstadt | alle Entdeckungen | alle Sauerteig-Stufen | Käufe je Tag (Tag 100–300) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 30 Min/Tag | 40 | 93 | 162 | 423 | 448 | 390 | |
+| 45 Min/Tag | 28 | 76 | 135 | 353 | 324 | 390 | 72 |
+| 60 Min/Tag | 33 | 79 | 132 | 232 | 254 | 390 | |
+| 180 Min/Tag | 20 | 47 | 69 | 152 | 93 | 389 | |
+
+Die Produktion steigt in den ersten vier Monaten bis etwa 10¹⁷ Brezeln je Sekunde und wächst danach langsamer (Preise ×1,12 bei hohen Stückzahlen, Kubikwurzel): ein steiler Anfang mit langem, ruhigerem Ende wie im Original. Alles gemaxt ist bei 45 bis 60 Minuten nach rund 13 Monaten (Sauerteig), bei 30 Minuten nach rund 15 Monaten.
+
+**Vorteile:** Idle-Gefühl bleibt (Zahlen explodieren, rund 70 Käufe am Tag statt heute 23), nah am Vorbild, bestehende Stände verlieren nichts (ihre Siegel ergeben sich aus dem bisher Gebackenen). **Nachteile:** größter Umbau, Aufsteigen wird eine Abwägung, Vielspieler sind nach 5 Monaten in der Residenzstadt (das Jahr hält dann der Sauerteig), Zahlennamen reichen heute nur bis Billiarde.
+
+## 10. Mechaniken, damit es sich ähnlich anfühlt
+
+| Mechanik | Heute | Vorschlag für E | Wirkung aufs Spielgefühl |
+|---|---|---|---|
+| Gebäude und Preise | 14 Gebäude, ×1,12 | unverändert | Anfang bleibt wie heute |
+| Gebäude-Verbesserungen | ×2 bei 1 … 150 Stück | weitere Stufen alle 50 Stück (200, 250, …), wie im Original | auch im langen Ende neue Kaufziele |
+| Neue Gebäude im Spätspiel | keine | 1 bis 2 Gebäude, die erst ab Reichsstadt erscheinen (wie „You“ und „Cortex baker“) | frischer Schub nach Monat 4, wenn die Kurve abflacht |
+| Stadtrecht | 4 feste Stufen, +25 % | Siegel nach Kubikwurzel, +1 % je Siegel, Stufen als Siegel-Meilensteine, Anzeige „Aufstieg bringt jetzt X Siegel“ und Hinweis „lohnt sich, wenn sich deine Siegel verdoppeln“ | viele kurze Runden statt vier langer, jeder Aufstieg fühlt sich stark an |
+| Himmels-Verbesserungen | Entdeckungsbaum mit Wissen | Baum bleibt bei Wissen (Spielzeit); Ehrenplätze und Grundausstattung kosten zusätzlich Siegel als Schwelle, nicht als Ausgabe | Spielzeit bleibt der Taktgeber für den Baum |
+| Milch und Kätzchen | Salzglanz aus Stempeln | weitere Stempel für Siegel-Meilensteine und Stückzahlen | Sammeln steigert den Ertrag, wie im Original |
+| Zuckerklumpen | Sauerteig 20 h, 10 Stufen | 16 h, sonst gleich; keine Zufallsarten | der Jahrestakt, unabhängig vom Können |
+| Goldene Brezel, Zunfttage, Feste | vorhanden | unverändert | kurze Spitzen für aktive Spieler |
+| Ertrag offline | Öfen kühlen ab, Angestellte bis 48 h | unverändert (im Original erst über den Himmelsbaum) | tägliches Vorbeischauen lohnt sich, ohne Pflicht |
+| Laden der Figur | Minuten × aktuelle Produktion | Backzeit-Konto (Abschnitt 4.5) | Kleidung bleibt an Spielzeit gebunden |
+| Zahlen | bis Billiarde benannt | Namen bis mindestens Quintillion (10³⁰) in `format.ts` | große Zahlen lesbar |
+
+**Bewusst nicht übernommen:** Zorn-Kekse, Wrinkler, Börse, Zufallsarten von Klumpen und Zauber mit Fehlschlag (Zufall und Verlust, gegen die Kinderregeln), Erfolge mit Wahrscheinlichkeit 1 : 500.000.
+
+**Nächster Schritt nach Freigabe:** Variante E als Vorhaben mit Unter-Issues (Siegel und Aufstieg, Stufen als Meilensteine, Verbesserungen über 150, Spätspiel-Gebäude, Zahlennamen, Backzeit-Konto, Wissen und Sauerteig), danach Probelauf und Nachmessen mit der Simulation.

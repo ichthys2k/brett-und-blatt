@@ -34,6 +34,7 @@ import {
   type BrezelbachState,
   type DeviceLedger,
 } from '../src';
+import * as mod from '../src';
 
 /*
  * Balancing-Simulation (Thread „Fortschritt und Balancing auf ein Jahr“): Ein Spieler besucht Brezelbach einmal am Tag,
@@ -132,6 +133,7 @@ function run(sc: Scenario) {
   state = tick(state, DEV, t).state;
   const rows: string[] = ['day,rank,production,eraEarned,knowledgeEarned,discoveries,levels,staff,buys'];
   const buys = { n: 0 };
+  let lastP = 0;
   const milestones: Record<string, number> = {};
   const mark = (key: string, day: number) => {
     if (milestones[key] === undefined) milestones[key] = day;
@@ -153,13 +155,22 @@ function run(sc: Scenario) {
       state = spendKnowledge(state);
       state = spendLevels(state);
       state = spendPretzels(state, t, buys);
-      while (canRise(state)) {
+      const anyMod = mod as unknown as { prestigeLevel?: (s: BrezelbachState) => number; prestigePotential?: (s: BrezelbachState) => number };
+      const prestigeMode = Number(env.B_PS ?? 0) > 0 && anyMod.prestigeLevel;
+      const riseOk = () => (prestigeMode ? anyMod.prestigePotential!(state) >= Math.max(1, Math.ceil(anyMod.prestigeLevel!(state) * Number(env.B_RISEX ?? 2))) : true);
+      while (canRise(state) && riseOk()) {
         state = rise(state, DEV, t);
         state = spendKnowledge(state);
         state = spendPretzels(state, t, buys);
       }
     }
     const rk = rankOf(state);
+    {
+      const anyMod2 = mod as unknown as { prestigeLevel?: (s: BrezelbachState) => number };
+      const p = anyMod2.prestigeLevel && Number(env.B_PS ?? 0) > 0 ? anyMod2.prestigeLevel(state) : 0;
+      for (const th of [1, 10, 30, 100, 300, 1000, 3000, 10000, 30000, 100000, 200000, 300000]) if (p >= th) mark(`P${th}`, day);
+      lastP = p;
+    }
     for (let r = 1; r <= 4; r++) if (rk >= r) mark(`rank${r}`, day);
     const disc = SINGLE.filter((d) => hasDiscovery(state, d.id)).length;
     if (disc >= SINGLE.length) mark('alleEntdeckungen', day);
@@ -170,7 +181,7 @@ function run(sc: Scenario) {
     for (let n = 1; n <= 8; n++) if (hasDiscovery(state, `oven-${n}`)) mark(`oven${n}`, day);
     if (Math.floor(day / 5) !== Math.floor((day - every) / 5) || day === every) {
       const staff = [1, 2, 3, 4, 5, 6, 7, 8].filter((n) => hasDiscovery(state, `oven-${n}`)).length;
-      rows.push([day, rk, production(state).toExponential(3), eraEarned(state).toExponential(3), Math.round(knowledgeEarned(state)), disc, lv, staff, buys.n].join(','));
+      rows.push([day, rk + ':' + lastP, production(state).toExponential(3), eraEarned(state).toExponential(3), Math.round(knowledgeEarned(state)), disc, lv, staff, buys.n].join(','));
     }
   }
   return { rows, milestones, state };
