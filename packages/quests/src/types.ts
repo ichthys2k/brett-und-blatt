@@ -88,6 +88,8 @@ export interface QuestState {
   done: Record<string, number>;
   /** questId → Index der gewählten Belohnung. */
   claimed: Record<string, number>;
+  /** questId → Zeitpunkt, zu dem die Backzeit-Belohnung gebucht wurde (Q2.3); fehlt, solange nichts gebucht ist. */
+  paid?: Record<string, number>;
   /** Quest-Buch ausgeblendet. */
   hidden?: boolean;
 }

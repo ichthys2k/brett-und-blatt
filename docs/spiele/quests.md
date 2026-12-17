@@ -102,7 +102,11 @@ Kein Feld für Serien, Strafen, Verfall von Belohnungen oder Zufall. `questContr
 - Vorhandenes als Quests in `apps/web/src/lib/questSources.ts` und `questCatalog.ts`: Ausrufer, Klassenaufgaben (verbindlich gekennzeichnet), Ehrengaben (Q1.3).
 - Quest-Buch `#/questbuch` mit Offen, Stempeln und Pokalen, Geschafft, in `apps/web/src/console/quests/`; abschaltbar auf der Pass-Seite (Q1.4).
 
-**Offen:** Q2 bis Q7 (#1654 bis #1659) sind `status: Idee`. Insbesondere zahlt Q1 keine eigenen Belohnungen aus; das kommt mit Q2. Familie (Q3), Lern-Quests (Q4) und Welten (Q5) bauen auf den Ereignissen aus Q1 auf.
+- Q2.1 (#1664): zwölf eingebaute Quests in `BUILTIN_QUESTS` (`apps/web/src/lib/questCatalog.ts`), noch ohne Belohnungen; Q2.2/Q2.3 setzen `rewards`/`rewardChoice` dort je Quest.
+- Q2.2 (#1665): acht Quests (Erstes Mal, Rubriken) bieten drei Figurenteile zur Wahl; `claimQuestReward` (`packages/quests`), Auszahlung und Nachholen in `apps/web/src/lib/questRewards.ts` (Teil gehört dem Pass über `grantShop` im Brezelbach-Kassenbuch), Auswahl im Quest-Buch unter „Geschafft“. Für Q2.3 (Backzeit): `chooseQuestReward` und `payClaimed` zahlen nur `figurePart` aus; eine Backzeit-Belohnung braucht dort einen eigenen Zweig und eine Buchung, die pro Quest genau einmal gilt (z. B. über `claimed` als Marke).
+- Q2.3 (#1666): drei „mit Menschen“-Quests zahlen eine feste Backzeit (10/15/20 Min.) gegen die Tagesration von 3 Stunden: Rest bei fast voller, 0 bei voller Ration, ohne Fehler und ohne Verlustsprache. Abholen im Quest-Buch (Seite „Geschafft“); `claimQuestReward` kennt jetzt auch eine feste Einzelbelohnung eingebauter Quests (Index 0). Genau einmal je Quest und Pass: Marke `quest:<id>` im Brezelbach-Kassenbuch (`credited`, FIFO 200) und `QuestState.paid`, die mit dem Pass reist; `payClaimed` bucht nur, wenn beides fehlt. Gäste und abgeschaltetes Brezelbach: keine Buchung, es bleibt gewählt und kommt später. Backzeit aus Quests zählt nicht zum Klassenziel und füllt nicht die Gießkanne (wie Hausaufträge).
+
+**Offen:** Q2 (ab Q2.4) bis Q7 (#1654 bis #1659) sind `status: Idee`. Insbesondere zahlt Q1 keine eigenen Belohnungen aus; das kommt mit Q2. Familie (Q3), Lern-Quests (Q4) und Welten (Q5) bauen auf den Ereignissen aus Q1 auf.
 
 ## Phasen und Issues## Phasen und Issues
 

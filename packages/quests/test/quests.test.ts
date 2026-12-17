@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyQuestEvent,
+  claimQuestReward,
   emptyQuestState,
   goalMatches,
   mergeQuestStates,
@@ -305,6 +306,7 @@ describe('Vertragsprüfungen', () => {
       'rewardChoice nur mit 2 bis 3 Belohnungen',
       [quest({ id: 'a', rewardChoice: true, rewards: [1, 2, 3, 4].map((i) => ({ kind: 'stamp' as const, name: `s${i}` })) })],
     ],
+    ['Ohne rewardChoice höchstens eine Belohnung', [quest({ id: 'a', rewards: [{ kind: 'stamp', name: 'x' }, { kind: 'stamp', name: 'y' }] })]],
     ['Backzeit liegt zwischen 1 und 60 Minuten', [quest({ id: 'a', rewards: [{ kind: 'backzeit', minutes: 0 }] })]],
     ['Backzeit liegt zwischen 1 und 60 Minuten', [quest({ id: 'a', rewards: [{ kind: 'backzeit', minutes: 61 }] })]],
     ['Texte machen keinen Druck', [quest({ id: 'a', title: 'Nur noch heute!' })]],
@@ -323,5 +325,36 @@ describe('Vertragsprüfungen', () => {
   it('jede Prüfung hat ein schlechtes Beispiel', () => {
     const covered = new Set(bad.map(([n]) => n));
     for (const c of questContractChecks(GOOD)) expect(covered.has(c.name)).toBe(true);
+  });
+});
+
+describe('Feste Belohnung und Backzeit-Marke (Q2.3)', () => {
+  const fixed = quest({ id: 'fest', rewards: [{ kind: 'backzeit', minutes: 15 }] });
+  const done = (id: string): QuestState => ({ ...emptyQuestState(), done: { [id]: T } });
+
+  it('eine eingebaute Quest mit einer festen Belohnung wird mit Index 0 abgeholt, nur einmal', () => {
+    const first = claimQuestReward(done('fest'), fixed, 0);
+    expect(first?.reward).toEqual({ kind: 'backzeit', minutes: 15 });
+    expect(first?.state.claimed).toEqual({ fest: 0 });
+    expect(claimQuestReward(first!.state, fixed, 0)).toBeNull();
+  });
+
+  it('nicht fertig, falscher Index, andere Quelle oder mehrere feste Belohnungen: nichts', () => {
+    expect(claimQuestReward(emptyQuestState(), fixed, 0)).toBeNull();
+    expect(claimQuestReward(done('fest'), fixed, 1)).toBeNull();
+    expect(claimQuestReward(done('fest'), { ...fixed, source: 'herald' }, 0)).toBeNull();
+    expect(claimQuestReward(done('fest'), { ...fixed, rewards: [{ kind: 'stamp', name: 'a' }, { kind: 'stamp', name: 'b' }] }, 0)).toBeNull();
+  });
+
+  it('paid: bereinigt, früheste Marke beim Zusammenführen, leer bleibt leer', () => {
+    expect(sanitizeQuestState({ paid: { a: 5, 'Falsch ID': 6, b: 'x' } }).paid).toEqual({ a: 5 });
+    expect(sanitizeQuestState({ paid: {} }).paid).toBeUndefined();
+    const a: QuestState = { ...emptyQuestState(), paid: { x: 200 } };
+    const b: QuestState = { ...emptyQuestState(), paid: { x: 100, y: 7 } };
+    expect(mergeQuestStates(a, b).paid).toEqual({ x: 100, y: 7 });
+    expect(mergeQuestStates(b, a)).toEqual(mergeQuestStates(a, b));
+    expect(mergeQuestStates(emptyQuestState(), emptyQuestState()).paid).toBeUndefined();
+    expect(sameQuestState(a, { ...a })).toBe(true);
+    expect(sameQuestState(a, b)).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-import type { BotLevel, GoalMatch, QuestDef, QuestEvent, QuestGoal, QuestState, QuestView } from './types';
+import type { BotLevel, GoalMatch, QuestDef, QuestEvent, QuestGoal, QuestReward, QuestState, QuestView } from './types';
 
 /** Höchstzahl gemerkter Spiele je Ziel (auch Grenze beim Zusammenführen). */
 export const MAX_SEEN = 100;
@@ -114,4 +114,18 @@ export function questView(def: QuestDef, state: QuestState, now: number): QuestV
   if (def.window?.until !== undefined && now > def.window.until) return { status: 'expired-offer', goals };
   if (!requiresMet(def, state) || (def.window?.from !== undefined && now < def.window.from)) return { status: 'locked', goals };
   return { status: 'open', goals };
+}
+
+/**
+ * Wählt bei einer abgeschlossenen Quest mit `rewardChoice` die Belohnung mit Index `index` (Q2.2, #1665).
+ * Eine eingebaute Quest mit genau einer festen Belohnung (ohne `rewardChoice`) holt das Kind mit Index 0 ab (Q2.3, #1666);
+ * andere Quellen zahlen ihre Belohnung selbst aus. Die Wahl gilt nur einmal: Ist die Quest nicht fertig, schon
+ * gewählt oder der Index ungültig, kommt `null` und der Stand bleibt unberührt. Die Auszahlung selbst ist Sache der App.
+ */
+export function claimQuestReward(state: QuestState, def: Pick<QuestDef, 'id' | 'rewards' | 'rewardChoice' | 'source'>, index: number): { state: QuestState; reward: QuestReward } | null {
+  if (!def.rewards) return null;
+  if (def.rewardChoice !== true && !(def.source === 'builtin' && def.rewards.length === 1)) return null;
+  if (!Number.isInteger(index) || index < 0 || index >= def.rewards.length) return null;
+  if (state.done[def.id] === undefined || state.claimed[def.id] !== undefined) return null;
+  return { state: { ...state, claimed: { ...state.claimed, [def.id]: index } }, reward: def.rewards[index]! };
 }
