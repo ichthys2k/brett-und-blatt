@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIGURE_CATALOG, FIGURE_REACTIONS, DEFAULT_WHEEL, WHEEL_SLOTS, figureClipFor, parseWheel, reactionClip, sanitizeWheel, serializeWheel, setWheelSlot } from '../src';
+import { FIGURE_CATALOG, reactionNeeds, reactionUnlock, type CrestProgress, FIGURE_REACTIONS, DEFAULT_WHEEL, WHEEL_SLOTS, figureClipFor, parseWheel, reactionClip, sanitizeWheel, serializeWheel, setWheelSlot } from '../src';
 
 describe('Reaktionsrad der Spielfigur', () => {
   it('jede Startreaktion hat eine eindeutige Kennung, Beschriftung und einen bekannten Clip', () => {
@@ -40,5 +40,40 @@ describe('Reaktionsrad der Spielfigur', () => {
     expect(parseWheel(serializeWheel(wheel))).toEqual(wheel);
     expect(parseWheel('{kaputt')).toEqual([...DEFAULT_WHEEL]);
     expect(parseWheel(null)).toEqual([...DEFAULT_WHEEL]);
+  });
+
+  const none: CrestProgress = { stamps: 0, trophies: 0, wins: 0, played: 0, tournamentWins: 0, categoriesComplete: 0 };
+
+  it('das Startpaket hat mindestens acht freie Reaktionen und füllt das Standardrad', () => {
+    const free = FIGURE_REACTIONS.filter((r) => !reactionUnlock(r.id, none).locked);
+    expect(free.length).toBeGreaterThanOrEqual(WHEEL_SLOTS);
+    for (const id of DEFAULT_WHEEL) expect(reactionUnlock(id, none).locked).toBe(false);
+  });
+
+  it('jede Bedingung nutzt einen vorhandenen Zähler und eine bekannte Reaktion', () => {
+    for (const need of reactionNeeds()) {
+      expect(FIGURE_REACTIONS.some((r) => r.id === need.id)).toBe(true);
+      expect(need.stat in none).toBe(true);
+      expect(need.min).toBeGreaterThan(0);
+    }
+  });
+
+  it('Wachsen der Zähler schaltet frei und nie wieder zu', () => {
+    for (const need of reactionNeeds()) {
+      let wasFree = false;
+      for (let n = 0; n <= need.min + 2; n++) {
+        const free = !reactionUnlock(need.id, { ...none, [need.stat]: n }).locked;
+        if (wasFree) expect(free).toBe(true);
+        wasFree = free;
+      }
+      expect(wasFree).toBe(true);
+    }
+    expect(reactionUnlock('lachen', { ...none, played: 2 })).toMatchObject({ locked: true, text: 'Noch 3 Partien' });
+    expect(reactionUnlock('tanzen', { ...none, wins: 2 }).text).toBe('Noch 1 Sieg');
+  });
+
+  it('gespeicherte Räder mit gesperrten Reaktionen bleiben unverändert', () => {
+    const wheel = ['tanzen', 'lachen', 'winken', 'jubeln', 'klatschen', 'daumen', 'staunen', 'herz'];
+    expect(sanitizeWheel(wheel)).toEqual(wheel);
   });
 });

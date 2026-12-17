@@ -20,9 +20,10 @@ import { useDismiss } from './useDismiss';
 import { Avatar } from './Avatar';
 import { PaintedIcon } from '@brett-und-blatt/ui';
 import type { Reaction } from '@brett-und-blatt/online';
-import { ENCOUNTERS, figureReaction, reactionEmoji } from '@brett-und-blatt/engine';
+import { ENCOUNTERS, figureReaction, reactionEmoji, reactionUnlock } from '@brett-und-blatt/engine';
 import { KnsBanner, KnsButton } from '@brett-und-blatt/ui';
 import { useWheel } from '../lib/wheelStore';
+import { crestProgress } from '../lib/crestStore';
 
 /** Gemaltes Bild je Reaktion (#1518), in der Reihenfolge von `REACTIONS`; über die Leitung geht weiter das Emoji. */
 const REACTION_NAMES = ['daumen', 'klatschen', 'lachen', 'staunen', 'gruebeln', 'grinsen', 'skeptisch', 'schreck', 'feiern', 'herz', 'winken'] as const;
@@ -209,6 +210,7 @@ export function ReactionMenu({
   const [peerId, setPeerId] = useState('');
   const peer = peers.find((p) => p.id === peerId) ?? peers[0];
   const wheel = useWheel();
+  const progress = useMemo(() => crestProgress(), []);
   const box = useRef<HTMLDivElement>(null);
   const [timestamps, setTimestamps] = useState<number[]>([]);
   const [cooldown, setCooldown] = useState(false);
@@ -272,11 +274,23 @@ export function ReactionMenu({
           </div>
           {onFigure && (
             <div className="flex flex-wrap justify-center gap-1" aria-label={t('online.figureReactions')}>
-              {wheel.map((id, slot) => (
-                <button key={`${slot}-${id}`} type="button" role="menuitem" disabled={disabled} className="rounded-full bg-surface-2 px-2.5 py-1 text-sm hover:bg-line disabled:pointer-events-none disabled:opacity-40" onClick={() => trigger(() => onReact(reactionEmoji(id), id))}>
-                  {reactionEmoji(id)} {figureReaction(id)?.label ?? id}
-                </button>
-              ))}
+              {wheel.map((id, slot) => {
+                const lock = reactionUnlock(id, progress);
+                const label = figureReaction(id)?.label ?? id;
+                return (
+                  <button
+                    key={`${slot}-${id}`}
+                    type="button"
+                    role="menuitem"
+                    disabled={disabled || lock.locked}
+                    aria-label={lock.locked ? t('figure.wheel.locked', { name: label, need: lock.text ?? '' }) : undefined}
+                    className="min-h-11 rounded-full bg-surface-2 px-2.5 py-1 text-sm hover:bg-line disabled:pointer-events-none disabled:opacity-40"
+                    onClick={() => trigger(() => onReact(reactionEmoji(id), id))}
+                  >
+                    {lock.locked ? `🔒 ${label} (${lock.text})` : `${reactionEmoji(id)} ${label}`}
+                  </button>
+                );
+              })}
             </div>
           )}
           {onFigure && onEncounter && peer && (
