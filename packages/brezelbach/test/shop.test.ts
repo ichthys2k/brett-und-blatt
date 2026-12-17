@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backzeitAccount, balance, bookReward, buyShop, canBuyShop, createBrezelbach, grantShop, mergeBrezelbach, sanitizeBrezelbach, shopOwned } from '../src';
+import { rewardFor, backzeitAccount, balance, bookReward, buyShop, canBuyShop, createBrezelbach, grantShop, mergeBrezelbach, sanitizeBrezelbach, shopOwned } from '../src';
 
 const now = new Date(2026, 11, 15, 12).getTime();
 const rich = (pretzels: number) => bookReward(createBrezelbach(), 'a', { sessionId: 's1', gameId: 'g', seconds: 600, pretzels, now });
@@ -51,5 +51,14 @@ describe('Laden der Spielfigur (#1603)', () => {
     const raw = JSON.parse(JSON.stringify(state));
     raw.devices.a.shop = ['hut:muetze', '<b>', 5, 'x'.repeat(40), 'hut:muetze', 'oben:pulli'];
     expect([...shopOwned(sanitizeBrezelbach(raw))].sort()).toEqual(['hut:muetze', 'oben:pulli']);
+  });
+});
+
+describe('Welt-Runden zählen halb (E6, #1703)', () => {
+  it('der Faktor halbiert die Backzeit, ohne die Tagesration zu umgehen', () => {
+    const state = createBrezelbach();
+    const base = { sessionId: 'x', gameId: 'welt', outcome: 'win' as const, durationMs: 300_000, opponent: 'none' as const };
+    expect(rewardFor(state, base, now).seconds).toBe(300);
+    expect(rewardFor(state, { ...base, factor: 0.5 }, now).seconds).toBe(150);
   });
 });

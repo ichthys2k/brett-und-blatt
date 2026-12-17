@@ -46,6 +46,7 @@ export * from './player-figure-blocks';
 export * from './player-figure-face';
 export * from './player-figure-motion';
 export * from './player-figure-wheel';
+export * from './player-figure-beat';
 export * from './companion-reactions';
 export * from './packs';
 export * from './anki';

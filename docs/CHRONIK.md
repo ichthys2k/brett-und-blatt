@@ -3,6 +3,8 @@
 Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026 standen diese Abschnitte in `CLAUDE.md`; sie sind unverändert hierher verschoben. `CLAUDE.md` enthält seitdem nur noch Regeln, Werkzeuge, Technik und Hinweise zum Rechnerwechsel.
 
 **Reaktion am Spielerchip (17.12.2026, Refs #1585, Stufe A):** Am Online-Tisch zeigt der Chip des Absenders etwa zwei Sekunden eine kleine Figur mit dem Clip: `apps/web/src/components/SeatReactionFigure.tsx`, Logik `apps/web/src/lib/seatReaction.ts` (`seatReactionShow`, `SEAT_REACTION_MS`), neue Eigenschaft `reaction` an `PlayerChip` und Klasse `bub-tisch-figur` (`packages/ui/src/ui.css`), `memberIds` von `Room.tsx` an `Play.tsx`; Test `apps/web/test/seatReaction.test.ts`. Doku: `docs/spiele/spielfigur.md`.
+**Spielfigur: Katalog mit Art, Takt, Partner und Takt-Rechnung (17.12.2026, Refs #1585, Stufe B Schritt 1):** `FigureCatalogEntry` um `art`, `takt`, `partner` erweitert (Zusatztabelle `META` in `packages/engine/src/player-figure-clips.ts`), neue reine Funktionen `beatClipRate`, `beatPhase`, `nextBeatMs`, `beatMs` in `packages/engine/src/player-figure-beat.ts`; Tests `packages/engine/test/player-figure-beat.test.ts` und `player-figure.test.ts`. Doku: `docs/spiele/spielfigur.md`.
+
 **Klötzchenland: Tageszeit vom Host, fremde Emotes animiert (17.12.2026, Refs #1714, Vorhaben #1611):** Mit `?tag=1` sendet die Raumleitung die Tageszeit als WorldNet-Ereignis `tag` (alle 15 s, an Neue sofort, beim Host-Wechsel); Gäste folgen über `DaySync` (`packages/worlds/kloetzchenland/src/tageszeit.ts`), Solo bleibt bei der Uhr. Prüfung in `net.ts` (nur vom Host, Phase 0..1), Verdrahtung in `ui/WorldStage.tsx`. Fremde Emotes spielen zusätzlich 1,2 s die Aktion der fremden Figur (`RemoteEmotes` in `src/emotes.ts`); auch die eigene Emote-Animation wirkt jetzt. Tests `test/tageszeitNetz.test.ts`. Schalter `?tag=1`/`?tiere=1` bleiben, Standard aus; Doku `docs/spiele/kloetzchenland.md`.
 
 **Spielfigur: Blick zum Ziel (17.12.2026, Refs #1585, Stufe A):** Prop `gaze` an `PlayerFigure` (`packages/ui/src/figure/PlayerFigure.tsx`), Augengruppe `data-gaze` in `figureSvg.ts`, `gazeOffset`/`GAZE_MAX` in `packages/ui/src/figure/gaze.ts`, Tests `packages/ui/test/figure-gaze.test.ts` und `player-figure.test.tsx`. Doku: `docs/spiele/spielfigur.md`.
@@ -1689,3 +1691,7 @@ Kleinere Punkte zu vorhandenen Spielen (Go-Fernpartie, SGF-Import, Domino-Spinne
 ## 17.12.2026 – Brezelbach 3D: Bauland wächst mit dem Stadtrecht (#1703, E6, erster Teil)
 
 - Im eigenen Dorf öffnet jede Stadtstufe mehr Land (8 → 16 Felder); in Räumen bleibt alles offen. `packages/worlds/brezelbach-3d/src/catalog.ts`, `village.ts`, `ui/WorldStage.tsx`, `apps/web/src/console/welten/ConsoleWorld.tsx`.
+
+## 17.12.2026 – Brezelbach: Welt-Runden bringen Backzeit (#1703, E6)
+
+- Solange eine Welt offen ist und du etwas eingibst, zählt die Zeit; alle 5 Minuten aktiver Eingabe gibt es eine halbe Backzeit-Runde (`creditWorldRound`, `apps/web/src/lib/brezelbachReward.ts`, `worldPlayCredit.ts`), gleiche Tagesration, Gäste ausgenommen. `RewardInput.factor` gewichtet die Belohnung.

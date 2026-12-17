@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFeature } from '../../lib/features';
 import { useFigure } from '../../lib/figureStore';
 import { loadBrezelbach } from '../../lib/brezelbachStore';
+import { useWorldPlayCredit } from '../../lib/worldPlayCredit';
 import { loadSources } from '../../lib/learnSources';
 import { loadCollection } from '../../lib/library';
 import { GAME_SERVER, createRoom, onlineErrorKey, useRoomConnection } from '../../lib/online';
@@ -88,6 +89,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
     }
   }, []);
   const [webgl] = useState(() => canUseWebGL());
+  useWorldPlayCredit(webgl && !!info);
   const [WorldUi, setWorldUi] = useState<WorldUiComponent | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [roomBusy, setRoomBusy] = useState(false);

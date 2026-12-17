@@ -21,6 +21,8 @@ export interface RewardInput {
   outcome: Outcome;
   durationMs: number;
   opponent: Opponent;
+  /** Gewicht der Belohnung (Standard 1); Welt-Runden zählen etwa nur halb. */
+  factor?: number;
 }
 
 /** Grundzeit nach Partiedauer, mit Unter- und Obergrenze (Sekunden). */
@@ -58,7 +60,7 @@ export function rewardFor(state: BrezelbachState, input: RewardInput, now: numbe
   const day = dayKey(now);
   const base = Math.min(BASE_MAX_SECONDS, Math.max(BASE_MIN_SECONDS, Math.max(0, input.durationMs) / 1000));
   const repeats = gamesOn(state, day, input.gameId);
-  const uncapped = Math.round(base * OUTCOME_FACTOR[input.outcome] * OPPONENT_FACTOR[input.opponent] * REPEAT_FACTOR ** repeats);
+  const uncapped = Math.round(base * OUTCOME_FACTOR[input.outcome] * OPPONENT_FACTOR[input.opponent] * (input.factor ?? 1) * REPEAT_FACTOR ** repeats);
   const remaining = Math.max(0, DAILY_CAP_SECONDS - secondsOn(state, day));
   const seconds = Math.min(uncapped, remaining);
   const pretzels = seconds > 0 ? Math.max(production(state, now) * seconds, (MIN_PRETZELS_PER_MINUTE * seconds) / 60) : 0;
