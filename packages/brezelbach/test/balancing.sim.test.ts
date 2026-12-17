@@ -174,7 +174,7 @@ function run(sc: Scenario) {
     const open = SINGLE.filter((d) => !ACTIVITY_GATED.has(d.id));
     if (open.every((d) => hasDiscovery(state, d.id))) mark('alleEntdeckungenOhneAktivitaetstor', day);
     const lv = BUILDINGS.reduce((s, b) => s + levelOf(state, b.id), 0);
-    if (lv >= BUILDINGS.length * LEVEL_MAX) mark('alleStufen', day);
+    if (lv >= 14 * LEVEL_MAX) mark('alleStufen', day);
     for (let n = 1; n <= 8; n++) if (hasDiscovery(state, `oven-${n}`)) mark(`oven${n}`, day);
     if (Math.floor(day / 5) !== Math.floor((day - every) / 5) || day === every) {
       const staff = [1, 2, 3, 4, 5, 6, 7, 8].filter((n) => hasDiscovery(state, `oven-${n}`)).length;

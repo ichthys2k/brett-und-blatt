@@ -75,7 +75,7 @@ const BASE_ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'erste-stufe', group: 'gebaeude', icon: '⭐', name: 'Erste Stufe', text: 'Ein Gebäude mit Sauerteig um eine Stufe gehoben.', earned: (s) => BUILDINGS.some((b) => levelOf(s, b.id) >= 1) },
   { id: 'stufe-5', group: 'gebaeude', icon: '🌟', name: 'Stufe 5', text: 'Ein Gebäude auf Stufe 5 gehoben.', earned: (s) => BUILDINGS.some((b) => levelOf(s, b.id) >= 5) },
   { id: 'stufe-10', group: 'gebaeude', icon: '🏅', name: 'Stufe 10', text: 'Ein Gebäude auf die höchste Stufe gehoben.', earned: (s) => BUILDINGS.some((b) => levelOf(s, b.id) >= 10) },
-  { id: 'alle-stufe-1', group: 'gebaeude', icon: '🎖️', name: 'Jedes Gebäude veredelt', text: 'Jedes Gebäude hat mindestens Stufe 1.', earned: (s) => BUILDINGS.every((b) => levelOf(s, b.id) >= 1) },
+  { id: 'alle-stufe-1', group: 'gebaeude', icon: '🎖️', name: 'Jedes Gebäude veredelt', text: 'Jedes Gebäude hat mindestens Stufe 1.', earned: (s) => BUILDINGS.slice(0, 14).every((b) => levelOf(s, b.id) >= 1) },
   { id: 'hofbaeckerei', group: 'gebaeude', icon: '👑', name: 'Hoflieferant', text: 'Die Königliche Hofbäckerei gebaut.', earned: (s) => everOwned(s, 'royal-bakery') > 0 },
 ];
 

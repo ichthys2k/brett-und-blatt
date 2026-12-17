@@ -1,5 +1,5 @@
 /**
- * Die 14 Gebäude von Brezelbach (Plan `docs/spiele/brezelbach.md`, Abschnitt 4).
+ * Die 16 Gebäude von Brezelbach (die letzten zwei sind das Spätspiel, #1703) (Plan `docs/spiele/brezelbach.md`, Abschnitt 4).
  *
  * Eigene Kurve, bewusst nicht die Tabelle des eigenständigen Emoji Clickers: Grundpreis der Stufe k ≈ 10 · 12^(k−1),
  * Produktion ≈ 0,1 · 7^(k−1), beides auf runde Werte gebracht. Jedes weitere Stück derselben Art kostet ×1,12.
@@ -21,7 +21,9 @@ export type BuildingId =
   | 'fair'
   | 'castle-kitchen'
   | 'dragon-oven'
-  | 'royal-bakery';
+  | 'royal-bakery'
+  | 'bake-academy'
+  | 'star-tower';
 
 export interface Building {
   id: BuildingId;
@@ -70,6 +72,8 @@ export const BUILDINGS: readonly Building[] = [
   { id: 'castle-kitchen', name: 'Burgküche des Narrenhofs', emoji: '🏰', guild: 'court', baseCost: 8e12, rate: 2e8 },
   { id: 'dragon-oven', name: 'Drachenofen', emoji: '🐉', guild: 'court', baseCost: 8e13, rate: 1.5e9 },
   { id: 'royal-bakery', name: 'Königliche Hofbäckerei', emoji: '👑', guild: 'baker', baseCost: 1e15, rate: 1e10 },
+  { id: 'bake-academy', name: 'Brezelakademie', emoji: '🎓', guild: 'monastery', baseCost: 3e21, rate: 7e10 },
+  { id: 'star-tower', name: 'Sternenturm der Bäcker', emoji: '🔭', guild: 'court', baseCost: 4e23, rate: 5e11 },
 ];
 
 const BY_ID = new Map<string, Building>(BUILDINGS.map((b) => [b.id, b]));

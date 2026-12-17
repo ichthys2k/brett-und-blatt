@@ -74,6 +74,8 @@ const NAMES: Record<BuildingId, Names> = {
   fair: ['Karussell', 'Lebkuchenstand', 'Gauklerbühne', 'Riesenrad', 'Puppentheater', 'Lichterfest', 'Jahrmarktsstraße', 'Fest der Feste'],
   'castle-kitchen': ['Kupferkessel', 'Hofkonditor', 'Königliche Speisekammer', 'Bratenspieß', 'Zuckerbäcker des Königs', 'Festtafel', 'Zweite Schlossküche', 'Bankett des Königs'],
   'dragon-oven': ['Drachenschuppen-Ofen', 'Glutnest', 'Funkenfang', 'Drachenei', 'Glutzunge', 'Schatz des Drachen', 'Drachenhort', 'Feuerspeier-Ofen'],
+  'bake-academy': ['Lehrstuhl für Teigkunde', 'Brezelbibliothek', 'Meisterprüfung', 'Gastdozenten aus dem Reich', 'Backhochschule', 'Doktor der Brezelkunde', 'Akademie der Akademien', 'Weisheit der Jahrhunderte'],
+  'star-tower': ['Fernrohr aus Kristall', 'Sternkarten', 'Himmelsuhr', 'Kuppel aus Glas', 'Brezelstern am Himmel', 'Sternenbäckerei', 'Milchstraßen-Ofen', 'Krone des Nachthimmels'],
   'royal-bakery': ['Goldene Backbleche', 'Kronenbrezel', 'Hoflieferant', 'Hofsiegel', 'Kronenglasur', 'Königliche Ehrenbrezel', 'Krone der Bäcker', 'Königliche Backakademie'],
 };
 

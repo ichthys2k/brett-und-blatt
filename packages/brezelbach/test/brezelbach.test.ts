@@ -51,7 +51,7 @@ const game = (over: Partial<RewardInput> = {}): RewardInput => ({
 describe('Gebäude', () => {
   it('haben eindeutige Kennungen und steigen in Preis, Produktion und Amortisation', () => {
     expect(new Set(BUILDINGS.map((b) => b.id)).size).toBe(BUILDINGS.length);
-    expect(BUILDINGS).toHaveLength(14);
+    expect(BUILDINGS).toHaveLength(16);
     for (let i = 1; i < BUILDINGS.length; i++) {
       const [prev, cur] = [BUILDINGS[i - 1]!, BUILDINGS[i]!];
       expect(cur.baseCost).toBeGreaterThan(prev.baseCost);
