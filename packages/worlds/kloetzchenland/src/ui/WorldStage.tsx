@@ -4,6 +4,7 @@
  * Ego-/3rd-Person-/VR-Diorama + optionalen VR-Ego-Komfort, `AvatarRig3D` mit Hand-Block,
  * 9er-Bauliste, lokale Persistenz und `WorldNet` mit Baurechten.
  */
+import { useVollbildMaus, vollbildMausEnabled } from './vollbildMaus';
 import {
   DEFAULT_FIGURE,
   figureFromSeed,
@@ -1337,6 +1338,9 @@ export function KloetzchenWorldView({
   docRef.current = doc;
 
   const [cameraMode, setCameraMode] = useState<WorldCameraMode>('first');
+  const shellRef = useRef<HTMLDivElement>(null);
+  const vm = useVollbildMaus(shellRef);
+  const vmEnabled = useMemo(() => vollbildMausEnabled(), []);
   const [vrEgoComfort, setVrEgoComfort] = useState(false);
   const [dioramaSpin, setDioramaSpin] = useState(0);
   const [selectedSlot, setSelectedSlot] = useState(0);
@@ -1482,9 +1486,11 @@ export function KloetzchenWorldView({
 
   return (
     <div
+      ref={shellRef}
       className="kzl-shell"
       data-world-stage={meta.id}
       data-camera-mode={cameraMode}
+      data-fullscreen={vm.vollbild ? '1' : undefined}
     >
       <header className="kzl-hud">
         <div className="kzl-bar">
@@ -1492,6 +1498,26 @@ export function KloetzchenWorldView({
             Zurück
           </button>
           <h1 className="kzl-title">{meta.name}</h1>
+
+          {vmEnabled && (
+            <div className="kzl-group" role="group" aria-label="Ansicht und Maus">
+              <button type="button" className="kzl-btn" data-vollbild aria-pressed={vm.vollbild} onClick={vm.toggleVollbild}>
+                {vm.vollbild ? 'Vollbild beenden' : 'Vollbild'}
+              </button>
+              {vm.mausMoeglich && (
+                <button
+                  type="button"
+                  className="kzl-btn"
+                  data-maus-fangen
+                  aria-pressed={vm.maus}
+                  title="Maus im Spiel fangen: Blick mit der Maus, links abbauen, rechts setzen. Esc gibt sie frei."
+                  onClick={vm.toggleMaus}
+                >
+                  {vm.maus ? 'Maus freigeben' : 'Maus fangen'}
+                </button>
+              )}
+            </div>
+          )}
 
           <div className="kzl-group" role="group" aria-label="Kamera">
             <button

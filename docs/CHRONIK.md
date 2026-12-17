@@ -1627,3 +1627,5 @@ Kleinere Punkte zu vorhandenen Spielen (Go-Fernpartie, SGF-Import, Domino-Spinne
 **Rübenacker: 3D-Begleiter im 3D-Modus (15.12.2026, #1583):** `PieceLook.owner`, `TableView.seatFigures`, `PetPiece` (Klötzchen-Passtier aus `@brett-und-blatt/figur3d`, neue Abhängigkeit von `tisch3d`), Bewegungsstil `walk` mit Blickrichtung in `packages/tisch3d/src/motion.ts`, Test in `packages/tisch3d/test/motion.test.ts`.
 
 **Wertmarken (15.12.2026, #1603):** Code `w1` in `packages/online/src/redeem.ts` (`makeTokenCode`, `tier`), Beutel und Bezahlen im Laden (`apps/web/src/lib/vouchers.ts` `spendToken`, `figureShopStore.ts`), Referenzskript `--wertmarke`; Plan in `docs/spiele/hausauftraege-backzeit.md`.
+
+- 17.12.2026 (#1677): Vollbild und „Maus fangen“ (Pointer Lock) in der 3D-Welt: `packages/worlds/kloetzchenland/src/ui/vollbildMaus.ts`, Knöpfe in der Kopfzeile von `WorldStage.tsx`; Rückfall `?maus=0`.
