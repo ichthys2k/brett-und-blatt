@@ -197,11 +197,12 @@ describe('welt3d Voxel-Generatoren & Block-Atlas-Vertrag', () => {
       'erz',
       'tisch',
       'laterne',
+      'wegweiser',
     ]);
 
     const layout = computeBlockAtlasLayout(BLOCK_ATLAS_TILES);
     expect(layout.atlasWidth).toBe(512);
-    expect(layout.atlasHeight).toBe(512);
+    expect(layout.atlasHeight).toBe(1024);
     expect(layout.atlasWidth & (layout.atlasWidth - 1)).toBe(0);
     expect(layout.atlasHeight & (layout.atlasHeight - 1)).toBe(0);
     expect(Object.keys(layout.tiles)).toHaveLength(BLOCK_ATLAS_TILES.length);
