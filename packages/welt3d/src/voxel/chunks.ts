@@ -286,6 +286,54 @@ export const VOXEL_TABLE_SITES: readonly (readonly [number, number])[] = [
   [13, 11],
 ];
 
+/** Ecken (Westen, Norden) der kleinen Häuser im Dorf (5 × 5 Blöcke), in einer Reihe nördlich des Dorfplatzes mit den Tischen (Hochland, Türen nach Süden). */
+export const VOXEL_HOUSE_SITES: readonly (readonly [number, number, boolean])[] = [
+  [2, -3, true],
+  [9, -3, true],
+  [16, -3, true],
+];
+
+export const VOXEL_HOUSE_SIZE = 5;
+const HOUSE_MAX_SLOPE = 3;
+
+/**
+ * Bodenhöhe eines Hauses (Höhe der Mitte) oder `null`, wenn es hier nicht stehen soll
+ * (Wasser, zu steil, zu hoch). Hängt nur von Seed und Ort ab, nie vom Chunk.
+ */
+export function houseFloorY(site: readonly [number, number, ...unknown[]], seedHash: number): number | null {
+  const [hx, hz] = site;
+  const e = VOXEL_HOUSE_SIZE - 1;
+  const heights = [
+    terrainColumnHeight(hx + 2, hz + 2, seedHash),
+    terrainColumnHeight(hx, hz, seedHash),
+    terrainColumnHeight(hx + e, hz, seedHash),
+    terrainColumnHeight(hx, hz + e, seedHash),
+    terrainColumnHeight(hx + e, hz + e, seedHash),
+  ];
+  const floor = heights[0]!;
+  if (floor <= VOXEL_WATER_LEVEL + 1 || floor + 7 >= VOXEL_MAX_Y) return null;
+  if (heights.some((h) => Math.abs(h - floor) > HOUSE_MAX_SLOPE)) return null;
+  return floor;
+}
+
+/** Block eines Hauses an (dx, dy, dz) relativ zur Westnordecke und Bodenhöhe; `dy` 0 = Fußboden. */
+export function houseBlockAt(dx: number, dy: number, dz: number, doorSouth = false): VoxelBlockId {
+  const e = VOXEL_HOUSE_SIZE - 1;
+  const edge = dx === 0 || dx === e || dz === 0 || dz === e;
+  if (dy < 0) return BLOCK_DIRT;
+  if (dy === 0) return BLOCK_PLANKS;
+  if (dy <= 3) {
+    if (!edge) return BLOCK_AIR;
+    if (dz === (doorSouth ? e : 0) && dx === 2 && dy <= 2) return BLOCK_AIR; // Tür zum Dorfplatz
+    if (dy === 2 && ((dx === 0 && dz === 2) || (dx === e && dz === 2) || (dz === (doorSouth ? 0 : e) && dx === 2))) return BLOCK_GLASS;
+    if (dx % e === 0 && dz % e === 0) return BLOCK_WOOD; // Eckpfosten
+    return dy === 3 ? BLOCK_PLANKS : BLOCK_HALF_TIMBER;
+  }
+  if (dy === 4) return BLOCK_ROOF;
+  if (dy === 5) return dx >= 1 && dx <= e - 1 && dz >= 1 && dz <= e - 1 ? BLOCK_ROOF : BLOCK_AIR;
+  return BLOCK_AIR;
+}
+
 /** Index des Spieltisches, an dem man steht (Abstand in der Ebene ≤ `radius` Blöcke), sonst `null`. */
 export function nearestTableSite(x: number, z: number, radius = 2.6): number | null {
   let best: number | null = null;
@@ -612,6 +660,26 @@ export function generateVoxelChunk(
               blocks[idx] = BLOCK_LEAF;
             }
           }
+        }
+      }
+    }
+  }
+
+  // Häuser im Dorf: Boden einebnen, Wände, Fenster, Dach; freier Raum darüber
+  for (const site of VOXEL_HOUSE_SITES) {
+    const [hx, hz, doorSouth] = site;
+    if (hx + VOXEL_HOUSE_SIZE <= baseX || hx >= baseX + CHUNK_SIZE || hz + VOXEL_HOUSE_SIZE <= baseZ || hz >= baseZ + CHUNK_SIZE) continue;
+    const floorY = houseFloorY(site, seedHash);
+    if (floorY === null) continue;
+    for (let dz = 0; dz < VOXEL_HOUSE_SIZE; dz += 1) {
+      for (let dx = 0; dx < VOXEL_HOUSE_SIZE; dx += 1) {
+        const wx = hx + dx;
+        const wz = hz + dz;
+        if (wx < baseX || wx >= baseX + CHUNK_SIZE || wz < baseZ || wz >= baseZ + CHUNK_SIZE) continue;
+        for (let rel = -3; rel <= 7; rel += 1) {
+          const wy = floorY + rel;
+          if (wy < baseY || wy >= baseY + CHUNK_SIZE || wy <= 0) continue;
+          blocks[chunkIndex(wx - baseX, wy - baseY, wz - baseZ)] = houseBlockAt(dx, rel, dz, doorSouth);
         }
       }
     }
