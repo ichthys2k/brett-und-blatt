@@ -107,7 +107,7 @@ import { currentPassInfo, passSyncSoon } from '../../lib/playerPass';
 import { strokesOf, withStrokes } from '../../lib/brezelbachStampBook';
 import { sound } from '../../lib/sound';
 import type { BulkChoice } from '../../lib/brezelbachStore';
-import { goldenSoundEnabled, loadBrezelbach, loadBulk, loadSeenAchievements, loadSeenMilestones, saveBulk, saveSeenAchievements, saveSeenMilestones, setGoldenSoundEnabled, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
+import { goldenSoundEnabled, loadBrezelbach, loadBulk, loadSeenAchievements, loadSeenMilestones, resetBrezelbachStore, saveBulk, saveSeenAchievements, saveSeenMilestones, setGoldenSoundEnabled, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
 import { guildForGame } from '../../lib/brezelbachGuilds';
 import { takeBrezelbachJump } from '../../lib/brezelbachJump';
 import { navigate, paths } from '../../lib/router';
@@ -391,6 +391,19 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
       sound.play('nh-hoftag');
       setNamedNote(bakeryJoke(clean) ?? `Willkommen in „${clean}“! Der Name steht jetzt auf dem Dorfschild.`);
     }
+  };
+  const startOver = async () => {
+    const first = await askConfirm({
+      title: 'Brezelbach von vorn beginnen?',
+      text: 'Alles in Brezelbach wird gelöscht: Brezeln, Gebäude, Siegel, Entdeckungen, Sauerteig, Bewohner und Stempel. Das gilt auch für deine anderen Geräte, sobald sie sich abgleichen. Das lässt sich nicht rückgängig machen. Quests, Lernstände und der Rest deines Passes bleiben.',
+      action: 'Weiter',
+    });
+    if (!first) return;
+    const sure = await askConfirm({ title: 'Wirklich alles löschen?', text: 'Brezelbach beginnt danach ganz von vorn.', action: 'Ja, alles löschen' });
+    if (!sure) return;
+    resetBrezelbachStore();
+    setFest(null);
+    passSyncSoon(500);
   };
   const resetBakeryName = () => {
     updateBrezelbach((s) => renameBakery(s, device, '', Date.now()));
@@ -1019,6 +1032,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
         />
         <KnsActionRow label="Backstube benennen" hint={`Höchstens ${BAKERY_NAME_MAX} Zeichen, Emojis sind erlaubt.`} action="Benennen" onAction={nameBakery} />
         {customName !== '' && <KnsActionRow label="Namen zurücksetzen" hint={passName ? `Dann heißt sie wieder „Backstube von ${passName}“.` : 'Dann heißt sie wieder „Deine Backstube“.'} action="Zurücksetzen" onAction={resetBakeryName} />}
+        <KnsActionRow label="Von vorn beginnen" hint="Löscht den ganzen Brezelbach-Stand, auch auf deinen anderen Geräten. Du wirst zweimal gefragt." action="Löschen" onAction={() => void startOver()} />
       </KnsSection>
 
       <BrezelbachSettingsToggles />

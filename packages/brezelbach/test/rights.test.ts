@@ -31,6 +31,7 @@ import {
   production,
   rankOf,
   rise,
+  resetBrezelbach,
   sameBrezelbach,
   sanitizeBrezelbach,
   tick,
@@ -153,5 +154,22 @@ describe('Stadtrecht (#843)', () => {
     const s = rise(rich(), 'a', NOW);
     expect(sameBrezelbach(sanitizeBrezelbach(JSON.parse(JSON.stringify(s))), s)).toBe(true);
     expect(rankOf(sanitizeBrezelbach({ ...s, devices: { a: { ...s.devices.a, rank: 5000 } } }))).toBe(MAX_ERA);
+  });
+});
+
+describe('Von vorn beginnen', () => {
+  it('der Neubeginn gewinnt den Abgleich in beide Richtungen und bleibt beim Speichern', () => {
+    const old = rich();
+    const fresh = resetBrezelbach(NOW);
+    expect(totalEarned(fresh)).toBe(0);
+    for (const merged of [mergeBrezelbach(fresh, old), mergeBrezelbach(old, fresh)]) {
+      expect(totalEarned(merged)).toBe(0);
+      expect(merged.resetAt).toBe(NOW);
+    }
+    expect(sanitizeBrezelbach(JSON.parse(JSON.stringify(fresh))).resetAt).toBe(NOW);
+    // Danach gespielte Brezeln auf dem neuen Stand zählen wieder und überstehen den Abgleich
+    const played = click(fresh, 'a');
+    expect(totalClicks(mergeBrezelbach(played, fresh))).toBe(1);
+    expect(mergeBrezelbach(old, played).resetAt).toBe(NOW);
   });
 });

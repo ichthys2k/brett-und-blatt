@@ -196,10 +196,17 @@ export interface BrezelbachState {
   devices: Record<string, DeviceLedger>;
   /** Kennungen gutgeschriebener Partien, älteste zuerst. */
   credited: string[];
+  /** Zeitpunkt (ms) eines „Von vorn beginnen“: Stände mit älterem Zeitpunkt zählen beim Abgleich nicht mehr. */
+  resetAt?: number;
 }
 
 export function createBrezelbach(): BrezelbachState {
   return { version: STATE_VERSION, devices: {}, credited: [] };
+}
+
+/** Ein leeres Dorf, das den Abgleich gewinnt: alle Geräte beginnen von vorn, sobald sie es sehen. */
+export function resetBrezelbach(now: number): BrezelbachState {
+  return { ...createBrezelbach(), resetAt: Math.max(1, Math.floor(now)) };
 }
 
 function emptyLedger(): DeviceLedger {

@@ -237,7 +237,15 @@ function structuredCloneLedger(l: DeviceLedger): DeviceLedger {
  * (in der Praxis hat ein Pass nur wenige Geräte).
  */
 export function mergeBrezelbach(remote: BrezelbachState, local: BrezelbachState): BrezelbachState {
+  // „Von vorn beginnen“: Der Stand mit dem jüngeren Neubeginn gewinnt, ältere Stände zählen nicht mehr.
+  const remoteReset = remote.resetAt ?? 0;
+  const localReset = local.resetAt ?? 0;
+  if (remoteReset !== localReset) {
+    const fresh = remoteReset > localReset ? remote : local;
+    return mergeBrezelbach(fresh, { ...createBrezelbach(), resetAt: fresh.resetAt });
+  }
   const merged = createBrezelbach();
+  if (remoteReset > 0) merged.resetAt = remoteReset;
   const ids = [...new Set([...Object.keys(local.devices), ...Object.keys(remote.devices)])];
   const ledgers = removeDoubleBakes(ids.map((id) => [id, mergeLedger(remote.devices[id], local.devices[id])] as const));
   ledgers.sort(([idA, a], [idB, b]) => b.lastTick - a.lastTick || (idA < idB ? -1 : idA > idB ? 1 : 0));
