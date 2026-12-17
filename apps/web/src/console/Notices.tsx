@@ -5,6 +5,8 @@ import { applyUpdateNow, useUpdateReady } from '../lib/appUpdate';
 import { formatDuration } from '@brett-und-blatt/brezelbach';
 import { unseenSummary, useMissionRewards } from '../lib/missionRewards';
 import { checkNotice, type RewardNotice } from '../lib/rewards';
+import { activeQuestDefs } from '../lib/questCatalog';
+import { loadQuests, onQuestCompleted, takeCompletedQuests } from '../lib/questStore';
 import { navigate, paths, useRoute } from '../lib/router';
 
 /** Höchstens so viele Meldungen gleichzeitig; weitere warten, bis eine geschlossen ist. */
@@ -93,6 +95,47 @@ function MissionNotice({ minutes, onClose }: { minutes: number; onClose: () => v
   );
 }
 
+/** Ruhiger Hinweis, dass eine Quest geschafft ist (#1652): kein Vollbild, kein Klang, kein Fokus. */
+function QuestNotice({ title, onClose }: { title: string; onClose: () => void }) {
+  const text = t('quests.notice', { title });
+  useAnnounceOnce(text);
+  return (
+    <KnsBanner
+      tone="success"
+      title={`📜 ${text}`}
+      onClose={onClose}
+      action={
+        <KnsButton
+          variant="primary"
+          onClick={() => {
+            onClose();
+            navigate(paths.quests);
+          }}
+        >
+          {t('quests.notice.open')}
+        </KnsButton>
+      }
+    />
+  );
+}
+
+/** Neu geschaffte Quests des aktiven Passes als Titel; bei ausgeblendetem Quest-Buch bleibt es still. */
+function useQuestNotices(): { titles: string[]; close: (title: string) => void } {
+  const [titles, setTitles] = useState<string[]>([]);
+  useEffect(() => {
+    const collect = () => {
+      const ids = takeCompletedQuests();
+      if (ids.length === 0 || loadQuests().hidden === true) return;
+      const defs = activeQuestDefs(Date.now());
+      const found = ids.flatMap((id) => defs.find((def) => def.id === id)?.title ?? []);
+      if (found.length > 0) setTitles((prev) => [...prev, ...found.filter((title) => !prev.includes(title))]);
+    };
+    collect();
+    return onQuestCompleted(collect);
+  }, []);
+  return { titles, close: (title) => setTitles((prev) => prev.filter((x) => x !== title)) };
+}
+
 /**
  * Gemeinsamer Meldungsstapel der Konsole (#653, U15): oben rechts (Hochformat: oben über die Breite), höchstens
  * drei Meldungen, weitere warten. Meldungen nehmen nie den Fokus; ihre Knöpfe erreicht man mit dem Steuerkreuz.
@@ -104,6 +147,7 @@ export function ConsoleNotices() {
   const [reward, setReward] = useState<RewardNotice | null>(null);
   const mission = unseenSummary(useMissionRewards());
   const missionKey = mission.ids.join(',');
+  const quests = useQuestNotices();
   const [missionClosed, setMissionClosed] = useState('');
   // Nur einmal beim Start prüfen (wie `RewardBanner`); im StrictMode findet der zweite Aufruf nichts mehr.
   useEffect(() => {
@@ -114,6 +158,7 @@ export function ConsoleNotices() {
   const notices: ReactElement[] = [];
   if (updateReady) notices.push(<UpdateNotice key="update" />);
   if (mission.count > 0 && missionClosed !== missionKey && MISSION_ROUTES.has(route.name)) notices.push(<MissionNotice key="mission" minutes={mission.minutes} onClose={() => setMissionClosed(missionKey)} />);
+  for (const title of quests.titles) notices.push(<QuestNotice key={`quest:${title}`} title={title} onClose={() => quests.close(title)} />);
   if (reward && REWARD_ROUTES.has(route.name)) notices.push(<RewardNoticeBanner key="reward" notice={reward} onClose={() => setReward(null)} />);
 
   return (

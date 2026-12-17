@@ -81,8 +81,17 @@ export function countQuestEvent(passId: string | null, event: QuestEvent): strin
   if (done.length > 0 && !passBook.activeIsGuest() && (passId === null || passId === active)) {
     completed = [...completed, ...done.filter((id) => !completed.includes(id))];
     for (const listener of listeners) listener();
+    for (const listener of completedListeners) listener();
   }
   return done;
+}
+
+const completedListeners = new Set<() => void>();
+
+/** Meldet, wenn eine Quest des aktiven Passes neu abgeschlossen wurde (für den Hinweis am Partieende); liefert die Abmeldung. */
+export function onQuestCompleted(listener: () => void): () => void {
+  completedListeners.add(listener);
+  return () => void completedListeners.delete(listener);
 }
 
 /** Holt die neu abgeschlossenen Quests des aktiven Passes ab (und leert die Merkliste). */

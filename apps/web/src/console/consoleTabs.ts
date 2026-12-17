@@ -63,6 +63,7 @@ export const CONSOLE_TABS: readonly ConsoleTabEntry[] = [
     path: paths.pass,
     sub: [
       { id: 'pass', labelKey: 'console.sub.pass', path: paths.pass, routes: ['pass', 'passView'] },
+      { id: 'quests', labelKey: 'console.sub.quests', path: paths.quests, routes: ['quests'] },
       { id: 'figures', labelKey: 'console.sub.figures', path: paths.figures, routes: ['figures'] },
       { id: 'account', labelKey: 'console.sub.account', path: paths.account, routes: ['account', 'passFetch', 'passSend', 'pairing', 'classLogin', 'rescueOpen'] },
     ],
