@@ -1,0 +1,121 @@
+import { applyQuestEvent, emptyQuestState, sanitizeQuestState, type QuestEvent, type QuestState } from '@brett-und-blatt/quests';
+import { useSyncExternalStore } from 'react';
+import { activeQuestDefs } from './questCatalog';
+import { passBook } from './passes';
+import { passSyncSoon } from './playerPass';
+
+/*
+ * Quest-Stand je Pass (Vorhaben #1648, Q1.2): `brett-und-blatt:quests` (in `SCOPED_KEYS`, reist als Pass-Block `quests`).
+ * Der Recorder (`passRecorder.ts`) zählt jedes Partieende als Ereignis `gameFinished` für den Pass der Zeile.
+ */
+
+export const QUESTS_KEY = 'brett-und-blatt:quests';
+
+const listeners = new Set<() => void>();
+let cache: { raw: string | null; state: QuestState } | null = null;
+/** Neu abgeschlossene Quests des aktiven Passes, noch nicht gezeigt (nur im Speicher, Q1.4 zeigt den Hinweis). */
+let completed: string[] = [];
+
+function readRaw(): string | null {
+  try {
+    return window.localStorage.getItem(QUESTS_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function parse(raw: string | null): QuestState {
+  try {
+    return sanitizeQuestState(raw ? JSON.parse(raw) : null);
+  } catch {
+    return emptyQuestState();
+  }
+}
+
+/** Quest-Stand des aktiven Passes. */
+export function loadQuests(): QuestState {
+  const raw = readRaw();
+  if (cache && cache.raw === raw) return cache.state;
+  const state = parse(raw);
+  cache = { raw, state };
+  return state;
+}
+
+function notify(): void {
+  cache = null;
+  for (const listener of listeners) listener();
+}
+
+/** Schreibt den Stand des aktiven Passes (ein Gast schreibt nichts). `sync: false` für den Pass-Block. */
+export function saveQuests(state: QuestState, sync = true): void {
+  if (passBook.activeIsGuest()) return;
+  try {
+    window.localStorage.setItem(QUESTS_KEY, JSON.stringify(state));
+  } catch {
+    // Speicher gesperrt: dann gilt der Stand nur bis zum Neuladen nicht – er geht höchstens verloren, nie falsch.
+  }
+  notify();
+  if (sync) passSyncSoon();
+}
+
+/** Ändert den Quest-Stand eines Passes (null: der aktive); auch für Pässe, die gerade nicht aktiv sind. */
+export function updateQuestsFor(passId: string | null, change: (state: QuestState) => QuestState): void {
+  passBook.updateStored(passId, QUESTS_KEY, (raw) => JSON.stringify(sanitizeQuestState(change(parse(raw)))));
+  const active = passBook.activeId();
+  if (passId === null || passId === active || !passBook.list().some((entry) => entry.id === passId)) notify();
+  passSyncSoon();
+}
+
+/** Zählt ein Ereignis für die Quests eines Passes; neu Abgeschlossene des aktiven Passes werden gemerkt. */
+export function countQuestEvent(passId: string | null, event: QuestEvent): string[] {
+  let done: string[] = [];
+  updateQuestsFor(passId, (state) => {
+    const defs = activeQuestDefs(event.at);
+    if (defs.length === 0) return state;
+    const result = applyQuestEvent(state, defs, event);
+    done = result.completed;
+    return result.state;
+  });
+  const active = passBook.activeId();
+  if (done.length > 0 && !passBook.activeIsGuest() && (passId === null || passId === active)) {
+    completed = [...completed, ...done.filter((id) => !completed.includes(id))];
+    for (const listener of listeners) listener();
+  }
+  return done;
+}
+
+/** Holt die neu abgeschlossenen Quests des aktiven Passes ab (und leert die Merkliste). */
+export function takeCompletedQuests(): string[] {
+  const out = completed;
+  completed = [];
+  return out;
+}
+
+/** Quest-Buch ausblenden oder wieder zeigen (Einstellung des Passes). */
+export function setQuestsHidden(hidden: boolean): void {
+  const state = loadQuests();
+  if ((state.hidden === true) === hidden) return;
+  const { hidden: _old, ...rest } = state;
+  saveQuests(hidden ? { ...rest, hidden: true } : rest);
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === QUESTS_KEY) {
+      cache = null;
+      listener();
+    }
+  };
+  window.addEventListener('storage', onStorage);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener('storage', onStorage);
+  };
+}
+
+const EMPTY = emptyQuestState();
+
+export function useQuests(): QuestState {
+  return useSyncExternalStore(subscribe, loadQuests, () => EMPTY);
+}

@@ -115,6 +115,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:briefkasten-meldung',
   'brett-und-blatt:brezelbach-erfolge',
   'brett-und-blatt:hof',
+  // Quest-Stand (#1650, reist zusätzlich als Pass-Block `quests`).
+  'brett-und-blatt:quests',
 ] as const;
 export const SCOPED_PREFIXES = ['brett-und-blatt:einstellungen:'] as const;
 
