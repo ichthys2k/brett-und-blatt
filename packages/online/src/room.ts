@@ -113,6 +113,48 @@ export function worldPosePosition(packet: string): readonly [number, number] | n
     return null;
   }
 }
+/** Welt-Räume (#1671): Größte erlaubte Chunk-Koordinate (Weltrand ±32 plus Spielraum) und Höhe in Chunks. */
+export const WORLD_DELTA_MAX_CHUNK = 64;
+export const WORLD_DELTA_MAX_CY = 3;
+
+/**
+ * Prüft ein Bau-Ereignis einer Welt (Klötzchenland-Format `{k:'e', p:{type, by, …}}`) für den Absender.
+ * `allowGuests` ist der zuletzt vom Raumleiter gemeldete Stand. Liefert `false`, wenn der Server es verwerfen soll.
+ * Unbekannte Nachrichtenarten bleiben erlaubt (die Clients prüfen selbst); geprüft wird nur, was Bauen betrifft.
+ */
+export function worldEventAllowed(
+  payload: string,
+  senderId: string,
+  hostId: string | null,
+  allowGuests: boolean,
+): boolean {
+  let wire: unknown;
+  try {
+    wire = JSON.parse(payload);
+  } catch {
+    return false;
+  }
+  if (!wire || typeof wire !== 'object' || Array.isArray(wire)) return false;
+  const msg = wire as Record<string, unknown>;
+  if (msg.k !== 'e') return true;
+  const ev = msg.p;
+  if (!ev || typeof ev !== 'object' || Array.isArray(ev)) return false;
+  const e = ev as Record<string, unknown>;
+  if (e.type !== 'delta' && e.type !== 'setRights' && e.type !== 'reset') return true;
+  if (e.by !== senderId) return false;
+  if (e.type !== 'delta') return hostId === null || senderId === hostId;
+  if (!allowGuests && hostId !== null && senderId !== hostId) return false;
+  const d = e.delta;
+  if (!Array.isArray(d) || d.length !== 5) return false;
+  const [cx, cy, cz, idx, block] = d as unknown[];
+  const int = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
+  return (
+    int(cx) && int(cy) && int(cz) && int(idx) && int(block) &&
+    Math.abs(cx) <= WORLD_DELTA_MAX_CHUNK && Math.abs(cz) <= WORLD_DELTA_MAX_CHUNK &&
+    cy >= 0 && cy <= WORLD_DELTA_MAX_CY && idx >= 0 && idx < 4096 && block >= 0 && block < 64
+  );
+}
+
 /** Turnierpartie: So lange wartet der Raum darauf, dass beide Gegner erscheinen. */
 export const MATCH_ARRIVAL_MS = 5 * 60 * 1000;
 /** Turnierpartie: So lange darf die Verbindung weg sein, dann ist die Partie verloren (kein Bot). */
@@ -184,6 +226,8 @@ export interface RoomDeps {
   close(connectionId: string): void;
   /** Wird nach jeder Änderung aufgerufen, die gespeichert werden sollte. */
   changed?(): void;
+  /** Welt-Räume (#1671): Bau-Ereignisse prüfen (Absender, Grenzen, Baurechte). Fehlt oder `true`: an; `false`: aus. */
+  worldChecks?: boolean;
   /** Bedenkzeit der Bots je Stufe – auf dem Server eventuell knapper. */
   botBudgetMs?: Partial<Record<BotLevel, number>>;
   /** Mindest-Bedenkzeit der Bots in rundenbasierten Spielen (`SessionDeps.botPauseMs`); fehlt: ohne Pause. */
@@ -324,6 +368,8 @@ export class Room {
   /** VR-Treffpunkt: wann je Verbindung zuletzt ein Rückfall-Kopf weitergereicht wurde und wie viele Vermittlungen zuletzt kamen. */
   private xrLimits = new Map<string, { pose: number; rtc: number[] }>();
   /** Echtzeit-Welten (#1616): wann zuletzt ein WebSocket-Posenpaket und welche Relay-Ereignisse je Verbindung gesendet wurden. */
+  /** Welt-Räume (#1671): zuletzt gemeldetes Baurecht für Gäste (Standard: erlaubt, wie im Startdokument). */
+  private worldAllowGuests = true;
   private worldLimits = new Map<string, { pose: number; farAt: number; events: number[] }>();
   /** Letzte bekannte Lage (x, z) je Mitglied in Welt-Räumen (#1670), nur im Speicher. */
   private worldPositions = new Map<string, readonly [number, number]>();
@@ -2277,6 +2323,10 @@ export class Room {
     limits.events = limits.events.filter((t) => now - t < 1000);
     if (limits.events.length >= WORLD_EVENTS_PER_SECOND) return;
     limits.events.push(now);
+    if (this.worldRoom && this.deps.worldChecks !== false) {
+      if (!worldEventAllowed(message.payload, member.id, this.hostId, this.worldAllowGuests)) return;
+      this.noteWorldRights(message.payload, member.id);
+    }
     if (message.to !== undefined) {
       const target = this.members.get(message.to);
       if (!target || target.id === member.id) return;
@@ -2294,6 +2344,17 @@ export class Room {
           this.deps.send(connection, { type: 'worldEvent', from: member.id, payload: message.payload });
         }
       }
+    }
+  }
+
+  /** Merkt sich, ob der Raumleiter das Mitbauen erlaubt (aus seinem `setRights`). */
+  private noteWorldRights(payload: string, senderId: string): void {
+    if (senderId !== this.hostId || !payload.includes('setRights')) return;
+    try {
+      const p = (JSON.parse(payload) as { p?: { type?: unknown; allowGuestsBuild?: unknown } }).p;
+      if (p?.type === 'setRights' && typeof p.allowGuestsBuild === 'boolean') this.worldAllowGuests = p.allowGuestsBuild;
+    } catch {
+      /* nicht lesbar: Stand bleibt */
     }
   }
 

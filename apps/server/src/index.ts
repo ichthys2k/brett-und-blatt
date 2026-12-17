@@ -344,6 +344,8 @@ interface Env {
   TURN_KEY_API_TOKEN?: string;
   /** Nur zum Ausprobieren am eigenen Rechner (`wrangler dev --var TAVERN_WITHOUT_TURN:1`): öffentliche Taverne ohne TURN (#916). */
   TAVERN_WITHOUT_TURN?: string;
+  /** Rückschalter (#1671): "0" schaltet die Bauprüfung in Welt-Räumen ab; sonst gilt sie. */
+  WELT_PRUEFUNG?: string;
   /** "eu" im echten Betrieb. Nur der lokale Testserver kennt keine Jurisdiktionen und setzt "none". */
   ROOM_JURISDICTION: string;
   /**
@@ -1957,6 +1959,7 @@ export class GameRoom extends DurableObject<Env> {
         this.sockets.delete(id);
       },
       changed: () => void this.persist(),
+      worldChecks: this.env.WELT_PRUEFUNG !== '0',
       // Brille, Sprachchat und Echtzeit-Welt (#351, #352, #1616) hängen an der Verbindung, damit sie das Schlafen des Raums überstehen.
       flagsChanged: (id, flags) => {
         const ws = this.sockets.get(id);
