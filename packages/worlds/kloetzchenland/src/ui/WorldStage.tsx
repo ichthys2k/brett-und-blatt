@@ -19,6 +19,7 @@ import {
   ChunkMesh,
   DEFAULT_VOXEL_WORLD_BOUNDS,
   MeshHostTransport,
+  STREAMING_VOXEL_WORLD_BOUNDS,
   PLACEABLE_VOXEL_BLOCKS,
   WORLD_POSE_FLAG_GROUNDED,
   WORLD_POSE_FLAG_PET,
@@ -76,6 +77,16 @@ import {
   type KreislaufState,
 } from '../kreislauf';
 import { MiningFx } from './miningFx';
+import {
+  STREAM_CHUNKS_PER_FRAME,
+  STREAM_FOG,
+  STREAM_RADIUS,
+  STREAMING_SWITCH_KEY,
+  chunkOfPoint,
+  streamKeeps,
+  streamWanted,
+  streamingEnabled,
+} from '../streaming';
 import { meta } from '../meta';
 import {
   KLOETZCHEN_WORLD_BOUNDS,
@@ -278,6 +289,7 @@ interface KloetzchenSceneControllerProps {
   transportRef: RefObject<MeshHostTransport<KloetzchenNetEvent, KloetzchenNetSnapshot> | null>;
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
   kreislauf: KreislaufBridge | null;
+  onStream?: (px: number, pz: number) => void;
   onSound?: (name: SoundName) => void;
   onInteract: (kind: 'break' | 'place', force?: boolean) => void;
   onHudUpdate: (hud: KloetzchenHudSnapshot) => void;
@@ -305,6 +317,7 @@ function KloetzchenSceneController({
   transportRef,
   getRemotePoseRef,
   kreislauf,
+  onStream,
   onSound,
   onInteract,
   onHudUpdate,
@@ -368,6 +381,7 @@ function KloetzchenSceneController({
       (wx, wy, wz) => grid.getBlock(wx, wy, wz),
     );
     charStateRef.current = nextChar;
+    onStream?.(nextChar.pos[0], nextChar.pos[2]);
 
     const pose = playerPoseRef.current;
     pose.pos = [nextChar.pos[0], nextChar.pos[1], nextChar.pos[2]];
@@ -598,6 +612,7 @@ function VoxelSceneContent({
   quality,
   heldBlockColor,
   miningFx,
+  streaming,
   remoteMembers,
   getRemotePoseRef,
 }: {
@@ -614,10 +629,11 @@ function VoxelSceneContent({
   quality: Figure3dQuality;
   heldBlockColor: string;
   miningFx: MiningFx | null;
+  streaming: boolean;
   remoteMembers: readonly RemoteMemberAvatar[];
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
 }) {
-  const materials = useBlockAtlasTexture('#cde9fb');
+  const materials = useBlockAtlasTexture('#cde9fb', streaming ? STREAM_FOG : undefined);
 
   const highlightObj = useMemo(() => {
     const box = new BoxGeometry(1.01, 1.01, 1.01);
@@ -645,6 +661,7 @@ function VoxelSceneContent({
   return (
     <>
       <color attach="background" args={['#cde9fb']} />
+      {streaming && <fog attach="fog" args={['#cde9fb', STREAM_FOG[0], STREAM_FOG[1]]} />}
       {/* Genau 3 Lichter (PERF_BUDGET <= 4) */}
       <ambientLight intensity={0.75} color="#fff7ec" />
       <hemisphereLight args={['#dff4ff', '#6a8254', 0.45]} />
@@ -725,9 +742,22 @@ export function KloetzchenStage({
   onNotice,
   actionTriggerRef,
 }: KloetzchenStageProps) {
+  const streaming = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem(STREAMING_SWITCH_KEY);
+    } catch {
+      stored = null;
+    }
+    return streamingEnabled(window.location, stored);
+  }, []);
   const gridRef = useRef<VoxelWorldGrid>(
-    new VoxelWorldGrid(doc.seed, DEFAULT_VOXEL_WORLD_BOUNDS, doc.deltas),
+    streaming
+      ? new VoxelWorldGrid(doc.seed, STREAMING_VOXEL_WORLD_BOUNDS, doc.deltas, { streaming: true })
+      : new VoxelWorldGrid(doc.seed, DEFAULT_VOXEL_WORLD_BOUNDS, doc.deltas),
   );
+  const streamRef = useRef({ cx: Number.NaN, cz: Number.NaN, queue: [] as ChunkCoord[], meshed: new Set<string>() });
   const poolRef = useRef<VoxelMesherPool | null>(null);
   const [chunkMeshes, setChunkMeshes] = useState<Record<string, ChunkMeshData>>({});
   const dioramaGroupRef = useRef<Group | null>(null);
@@ -842,22 +872,80 @@ export function KloetzchenStage({
 
   const rebuildFromDoc = useCallback(
     (nextDoc: KloetzchenDocument) => {
+      if (streaming) {
+        gridRef.current = new VoxelWorldGrid(nextDoc.seed, STREAMING_VOXEL_WORLD_BOUNDS, nextDoc.deltas, {
+          streaming: true,
+        });
+        const st = streamRef.current;
+        st.cx = Number.NaN;
+        st.cz = Number.NaN;
+        st.queue = [];
+        st.meshed.clear();
+        setChunkMeshes({});
+        return;
+      }
       gridRef.current = new VoxelWorldGrid(nextDoc.seed, DEFAULT_VOXEL_WORLD_BOUNDS, nextDoc.deltas);
       meshChunkList(enumerateChunkCoords(DEFAULT_VOXEL_WORLD_BOUNDS));
     },
-    [meshChunkList],
+    [meshChunkList, streaming],
+  );
+
+  /** Chunk-Streaming (#1639): hält die Chunks um den Spieler geladen und gezeichnet, den Rest nicht. */
+  const onStream = useCallback(
+    (px: number, pz: number) => {
+      if (!streaming) return;
+      const st = streamRef.current;
+      const grid = gridRef.current;
+      const [cx, cz] = chunkOfPoint(px, pz);
+      if (cx !== st.cx || cz !== st.cz) {
+        st.cx = cx;
+        st.cz = cz;
+        st.queue = streamWanted(cx, cz).filter((c) => !st.meshed.has(chunkKey(c)));
+        const removed = grid.evict((c) => streamKeeps(c, cx, cz));
+        if (removed.length > 0) {
+          for (const c of removed) st.meshed.delete(chunkKey(c));
+          setChunkMeshes((prev) => {
+            const next: Record<string, ChunkMeshData> = {};
+            for (const [k, v] of Object.entries(prev)) if (st.meshed.has(k)) next[k] = v;
+            return next;
+          });
+        }
+      }
+      let budget = STREAM_CHUNKS_PER_FRAME;
+      while (budget > 0 && st.queue.length > 0) {
+        const c = st.queue.shift()!;
+        const key = chunkKey(c);
+        if (st.meshed.has(key) || !streamKeeps(c, st.cx, st.cz)) continue;
+        // Nachbarn laden, damit die Außenflächen des Chunks richtig weggelassen werden.
+        grid.ensureChunk(c);
+        for (const n of [
+          [c[0] + 1, c[1], c[2]],
+          [c[0] - 1, c[1], c[2]],
+          [c[0], c[1] + 1, c[2]],
+          [c[0], c[1] - 1, c[2]],
+          [c[0], c[1], c[2] + 1],
+          [c[0], c[1], c[2] - 1],
+        ] as ChunkCoord[]) {
+          grid.ensureChunk(n);
+        }
+        st.meshed.add(key);
+        meshChunkList([c]);
+        budget -= 1;
+      }
+    },
+    [meshChunkList, streaming],
   );
 
   // Mesher-Pool aufbauen und alle 18 Start-Chunks meshen
   useEffect(() => {
     const pool = new VoxelMesherPool({ workerCount: 2 });
     poolRef.current = pool;
-    meshChunkList(enumerateChunkCoords(DEFAULT_VOXEL_WORLD_BOUNDS));
+    if (!streaming) meshChunkList(enumerateChunkCoords(DEFAULT_VOXEL_WORLD_BOUNDS));
     return () => {
       pool.dispose();
       poolRef.current = null;
     };
-  }, [meshChunkList]);
+  }, [meshChunkList, streaming]);
 
   const manager = useMemo(
     () =>
@@ -1112,6 +1200,7 @@ export function KloetzchenStage({
           quality={quality}
           heldBlockColor={selectedBlock.handColor}
           miningFx={kreislauf?.fx ?? null}
+          streaming={streaming}
           remoteMembers={remoteMembers}
           getRemotePoseRef={getRemotePoseRef}
         />
@@ -1135,6 +1224,7 @@ export function KloetzchenStage({
           transportRef={transportRef}
           getRemotePoseRef={getRemotePoseRef}
           kreislauf={kreislauf}
+          onStream={streaming ? onStream : undefined}
           onSound={onSound}
           onInteract={interactAtPlayer}
           onHudUpdate={onHudUpdate}

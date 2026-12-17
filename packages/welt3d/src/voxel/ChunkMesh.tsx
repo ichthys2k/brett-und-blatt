@@ -214,8 +214,8 @@ varying vec3 vWorldPos;
 void main() {
   vec2 tileFrac = clamp(fract(vTileUv), 0.006, 0.994);
   float u = vTileRect.x + tileFrac.x * vTileRect.z;
-  // Atlas-Manifest nutzt Y=0 oben; Three.js TextureLoader setzt flipY=true (Y=1 oben)
-  float v = (1.0 - (vTileRect.y + vTileRect.w)) + tileFrac.y * vTileRect.w;
+  // aTileRect trägt schon die UVs mit v=0 unten (Mesher: rect.v0); flipY=true macht das passend
+  float v = vTileRect.y + tileFrac.y * vTileRect.w;
   vec4 texel = texture2D(uMap, vec2(u, v));
 
   vec3 sunDir = normalize(vec3(0.45, 0.82, 0.35));
@@ -223,7 +223,7 @@ void main() {
   vec3 lit = texel.rgb * vColor * sunBoost;
 
   float dist = length(cameraPosition - vWorldPos);
-  float fog = clamp((dist - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 0.72);
+  float fog = clamp((dist - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0);
   vec3 outColor = mix(lit, uFogColor, fog);
   gl_FragColor = vec4(outColor, 1.0);
   #include <colorspace_fragment>
@@ -250,12 +250,12 @@ void main() {
   );
   vec2 tileFrac = clamp(fract(vTileUv + shimmer), 0.008, 0.992);
   float u = vTileRect.x + tileFrac.x * vTileRect.z;
-  float v = (1.0 - (vTileRect.y + vTileRect.w)) + tileFrac.y * vTileRect.w;
+  float v = vTileRect.y + tileFrac.y * vTileRect.w;
   vec4 texel = texture2D(uMap, vec2(u, v));
 
   vec3 lit = texel.rgb * vColor * 1.04;
   float dist = length(cameraPosition - vWorldPos);
-  float fog = clamp((dist - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 0.72);
+  float fog = clamp((dist - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0);
   gl_FragColor = vec4(mix(lit, uFogColor, fog), 0.78);
   #include <colorspace_fragment>
 }
@@ -268,7 +268,10 @@ export interface VoxelChunkMaterials {
 }
 
 /** Lädt `block-atlas.webp` mit `NearestFilter` und liefert gemeinsame Shader-Materialien für alle Chunks. */
-export function useBlockAtlasTexture(fogColorHex = '#cde9fb'): VoxelChunkMaterials {
+export function useBlockAtlasTexture(
+  fogColorHex = '#cde9fb',
+  fogRange: readonly [near: number, far: number] = [36, 96],
+): VoxelChunkMaterials {
   const bundle = useMemo(() => {
     const fallback = createFallbackWhiteTexture();
     const fogColor = new Color(fogColorHex);
@@ -277,8 +280,8 @@ export function useBlockAtlasTexture(fogColorHex = '#cde9fb'): VoxelChunkMateria
       uniforms: {
         uMap: { value: fallback as Texture },
         uFogColor: { value: fogColor },
-        uFogNear: { value: 36 },
-        uFogFar: { value: 96 },
+        uFogNear: { value: fogRange[0] },
+        uFogFar: { value: fogRange[1] },
       },
       vertexShader: VOXEL_VERTEX_SHADER,
       fragmentShader: VOXEL_OPAQUE_FRAGMENT_SHADER,
@@ -290,8 +293,8 @@ export function useBlockAtlasTexture(fogColorHex = '#cde9fb'): VoxelChunkMateria
         uMap: { value: fallback as Texture },
         uTime: { value: 0 },
         uFogColor: { value: fogColor },
-        uFogNear: { value: 36 },
-        uFogFar: { value: 96 },
+        uFogNear: { value: fogRange[0] },
+        uFogFar: { value: fogRange[1] },
       },
       vertexShader: VOXEL_VERTEX_SHADER,
       fragmentShader: VOXEL_WATER_FRAGMENT_SHADER,
@@ -301,7 +304,7 @@ export function useBlockAtlasTexture(fogColorHex = '#cde9fb'): VoxelChunkMateria
     });
 
     return { fallback, opaque, water };
-  }, [fogColorHex]);
+  }, [fogColorHex, fogRange[0], fogRange[1]]);
 
   useEffect(() => {
     let alive = true;

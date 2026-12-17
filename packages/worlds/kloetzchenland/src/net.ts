@@ -1,11 +1,7 @@
 import {
   CHUNK_SIZE,
-  DEFAULT_VOXEL_WORLD_BOUNDS,
-  VOXEL_MAX_X,
+  STREAMING_VOXEL_WORLD_BOUNDS,
   VOXEL_MAX_Y,
-  VOXEL_MAX_Z,
-  VOXEL_MIN_CZ_BLOCK,
-  VOXEL_MIN_X,
   VOXEL_MIN_Y,
   indexToLocal,
   isValidVoxelDelta,
@@ -27,13 +23,19 @@ import {
  * Strikt frei von `three`, React und DOM.
  */
 
+/** Größte erlaubte Welt (Chunk-Streaming, #1639); die kleine Welt ist darin enthalten. */
+const WORLD_MIN_X = STREAMING_VOXEL_WORLD_BOUNDS.minCx * CHUNK_SIZE;
+const WORLD_MAX_X = (STREAMING_VOXEL_WORLD_BOUNDS.maxCx + 1) * CHUNK_SIZE;
+const WORLD_MIN_Z = STREAMING_VOXEL_WORLD_BOUNDS.minCz * CHUNK_SIZE;
+const WORLD_MAX_Z = (STREAMING_VOXEL_WORLD_BOUNDS.maxCz + 1) * CHUNK_SIZE;
+
 export const KLOETZCHEN_WORLD_BOUNDS: WorldBounds = {
-  minX: VOXEL_MIN_X,
-  maxX: VOXEL_MAX_X,
+  minX: WORLD_MIN_X,
+  maxX: WORLD_MAX_X,
   minY: VOXEL_MIN_Y,
   maxY: VOXEL_MAX_Y,
-  minZ: VOXEL_MIN_CZ_BLOCK,
-  maxZ: VOXEL_MAX_Z,
+  minZ: WORLD_MIN_Z,
+  maxZ: WORLD_MAX_Z,
 };
 
 export type KloetzchenNetEvent =
@@ -113,19 +115,19 @@ export function isValidKloetzchenEvent(
 
   if (ev.type === 'delta') {
     if (!hasKloetzchenBuildPermission(allowGuestsBuild, senderId, hostMemberId)) return false;
-    if (!isValidVoxelDelta(ev.delta, DEFAULT_VOXEL_WORLD_BOUNDS)) return false;
+    if (!isValidVoxelDelta(ev.delta, STREAMING_VOXEL_WORLD_BOUNDS)) return false;
     const [cx, cy, cz, idx] = ev.delta;
     const [lx, ly, lz] = indexToLocal(idx);
     const wx = cx * CHUNK_SIZE + lx;
     const wy = cy * CHUNK_SIZE + ly;
     const wz = cz * CHUNK_SIZE + lz;
     if (
-      wx < VOXEL_MIN_X ||
-      wx >= VOXEL_MAX_X ||
+      wx < WORLD_MIN_X ||
+      wx >= WORLD_MAX_X ||
       wy <= 0 ||
       wy >= VOXEL_MAX_Y ||
-      wz < VOXEL_MIN_CZ_BLOCK ||
-      wz >= VOXEL_MAX_Z
+      wz < WORLD_MIN_Z ||
+      wz >= WORLD_MAX_Z
     ) {
       return false;
     }
@@ -169,7 +171,7 @@ export function isValidKloetzchenSnapshot(raw: unknown): raw is KloetzchenNetSna
   if (typeof obj.seed !== 'string' || obj.seed.length === 0 || obj.seed.length > 48) return false;
   if (typeof obj.allowGuestsBuild !== 'boolean') return false;
   if (!Array.isArray(obj.deltas) || obj.deltas.length > MAX_KLOETZCHEN_DELTAS) return false;
-  return obj.deltas.every((d) => isValidVoxelDelta(d, DEFAULT_VOXEL_WORLD_BOUNDS));
+  return obj.deltas.every((d) => isValidVoxelDelta(d, STREAMING_VOXEL_WORLD_BOUNDS));
 }
 
 export function mergeKloetzchenSnapshot(
