@@ -505,6 +505,9 @@ importers:
       '@brett-und-blatt/physik3d':
         specifier: workspace:*
         version: link:../../packages/physik3d
+      '@brett-und-blatt/quests':
+        specifier: workspace:*
+        version: link:../../packages/quests
       '@brett-und-blatt/rtc':
         specifier: workspace:*
         version: link:../../packages/rtc
@@ -1881,6 +1884,8 @@ importers:
       react:
         specifier: ^19.3.1
         version: 19.3.1
+
+  packages/quests: {}
 
   packages/rtc:
     dependencies:
