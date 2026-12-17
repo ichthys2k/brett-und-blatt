@@ -93,6 +93,24 @@ export const XR_RTC_PER_MINUTE = 120;
 export const WORLD_POSE_INTERVAL_MS = 100;
 /** Echtzeit-Welten (#1616): höchstens so viele verlässliche Relay-Ereignisse je Sekunde und Verbindung. */
 export const WORLD_EVENTS_PER_SECOND = 10;
+/** Welt-Räume (#1670): Posen gehen nur an Mitglieder in diesem Umkreis (in Blöcken) um den Absender. */
+export const WORLD_INTEREST_RADIUS = 80;
+/** Welt-Räume (#1670): Ferne bekommen die Pose eines Absenders nur alle so viele Millisekunden. */
+export const WORLD_FAR_POSE_INTERVAL_MS = 2000;
+
+/** Liest Ost- und Süd-Lage (x, z) aus einem Posenpaket `[seat, x, y, z, …]`; `null`, wenn nicht lesbar. */
+export function worldPosePosition(packet: string): readonly [number, number] | null {
+  if (packet.length < 11 || packet.charCodeAt(0) !== 91) return null;
+  try {
+    const parsed: unknown = JSON.parse(packet);
+    if (!Array.isArray(parsed) || parsed.length < 4) return null;
+    const x = parsed[1];
+    const z = parsed[3];
+    return typeof x === 'number' && typeof z === 'number' && Number.isFinite(x) && Number.isFinite(z) ? [x, z] : null;
+  } catch {
+    return null;
+  }
+}
 /** Turnierpartie: So lange wartet der Raum darauf, dass beide Gegner erscheinen. */
 export const MATCH_ARRIVAL_MS = 5 * 60 * 1000;
 /** Turnierpartie: So lange darf die Verbindung weg sein, dann ist die Partie verloren (kein Bot). */
@@ -304,7 +322,9 @@ export class Room {
   /** VR-Treffpunkt: wann je Verbindung zuletzt ein Rückfall-Kopf weitergereicht wurde und wie viele Vermittlungen zuletzt kamen. */
   private xrLimits = new Map<string, { pose: number; rtc: number[] }>();
   /** Echtzeit-Welten (#1616): wann zuletzt ein WebSocket-Posenpaket und welche Relay-Ereignisse je Verbindung gesendet wurden. */
-  private worldLimits = new Map<string, { pose: number; events: number[] }>();
+  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[] }>();
+  /** Letzte bekannte Lage (x, z) je Mitglied in Welt-Räumen (#1670), nur im Speicher. */
+  private worldPositions = new Map<string, readonly [number, number]>();
   private hostId: string | null = null;
   /** Geheime Kennung, die beim Eintreten die Raumleitung bekommt – etwa die Verfasserin eines Zettels vom Schwarzen Brett (#65). */
   private reservedHost: string | null = null;
@@ -1579,6 +1599,7 @@ export class Room {
     if (seat !== null && this.phase === 'playing') this.vacateSeat(seat);
     else if (seat !== null && this.game) this.game.seatMembers[seat] = null;
     this.members.delete(member.id);
+    this.worldPositions.delete(member.id);
     this.voiceMuted.delete(member.id);
     this.tavernReports.forget(member.id);
     this.tokens.delete(member.token);
@@ -1944,7 +1965,7 @@ export class Room {
     const match = this.match
       ? { tournament: this.match.config.tournament, label: this.match.config.label, noShow: this.match.noShow !== null, ...(series ? { series: { bestOf: series.bestOf, score: this.seriesScoreBySeat(series), next: series.nextAt, done: series.winner !== undefined } } : {}) }
       : undefined;
-    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
+    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
   }
 
   /** Muss ein Neuer anklopfen (#1120)? Nur in privaten Räumen mit Raumleitung, nicht in Taverne und Turnierpartien. */
@@ -2235,11 +2256,12 @@ export class Room {
     if (!this.worldConnections.has(connectionId)) return;
     const now = this.deps.now();
     if (this.tavern && this.tavernReports.hiddenUntil(member.id, now) !== null) return;
-    const limits = this.worldLimits.get(connectionId) ?? { pose: -WORLD_POSE_INTERVAL_MS, events: [] };
+    const limits = this.worldLimits.get(connectionId) ?? { pose: -WORLD_POSE_INTERVAL_MS, farAt: -WORLD_FAR_POSE_INTERVAL_MS, events: [] };
     this.worldLimits.set(connectionId, limits);
     if (message.type === 'worldPose') {
       if (now - limits.pose < WORLD_POSE_INTERVAL_MS) return;
       limits.pose = now;
+      if (this.worldRoom) return this.relayWorldPose(member, message.packet, limits, now);
       for (const other of this.members.values()) {
         if (other.id === member.id) continue;
         for (const connection of other.connections) {
@@ -2271,6 +2293,33 @@ export class Room {
         }
       }
     }
+  }
+
+  /**
+   * Welt-Räume (#1670): Posen nur an Mitglieder in der Nähe des Absenders, Ferne erhalten sie
+   * höchstens alle `WORLD_FAR_POSE_INTERVAL_MS`. Ohne bekannte Lage geht die Pose an alle.
+   */
+  private relayWorldPose(from: Member, packet: string, limits: { farAt: number }, now: number): void {
+    const pos = worldPosePosition(packet);
+    if (pos) this.worldPositions.set(from.id, pos);
+    const here = pos ?? this.worldPositions.get(from.id) ?? null;
+    const sendFar = now - limits.farAt >= WORLD_FAR_POSE_INTERVAL_MS;
+    let sentFar = false;
+    for (const other of this.members.values()) {
+      if (other.id === from.id) continue;
+      const there = this.worldPositions.get(other.id);
+      const near = !here || !there || (here[0] - there[0]) ** 2 + (here[1] - there[1]) ** 2 <= WORLD_INTEREST_RADIUS ** 2;
+      if (!near) {
+        if (!sendFar) continue;
+        sentFar = true;
+      }
+      for (const connection of other.connections) {
+        if (this.worldConnections.has(connection)) {
+          this.deps.send(connection, { type: 'worldPose', from: from.id, packet });
+        }
+      }
+    }
+    if (sentFar) limits.farAt = now;
   }
 
   private touch(): void {

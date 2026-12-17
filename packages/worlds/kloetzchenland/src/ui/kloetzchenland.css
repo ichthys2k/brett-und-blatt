@@ -305,3 +305,14 @@
 .kzl-kreis-recipes .kzl-btn {
   min-height: 44px;
 }
+
+/* Vollbild-Rückfall ohne native Fullscreen-API (#1676) */
+.kzl-shell[data-fullscreen='1'] {
+  background: #cde9fb;
+}
+.kzl-shell[data-fullscreen='1']:not(:fullscreen) {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  height: 100dvh;
+}
