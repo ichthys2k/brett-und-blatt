@@ -46,3 +46,34 @@ export function emoteText(name: string, id: string): string | null {
   const e = emoteById(id);
   return e ? `${name} ${e.verb}` : null;
 }
+
+/** So lange spielt die Figur die Emote-Animation (Millisekunden). */
+export const EMOTE_ANIM_MS = 1200;
+
+/** Merkt, welche fremde Figur gerade ein Emote zeigt (#1714); nur Kennungen, nie Freitext. */
+export class RemoteEmotes {
+  private readonly active = new Map<string, { action: string; until: number }>();
+
+  /** Ein fremdes Emote beginnt; unbekannte Kennungen werden ignoriert. */
+  start(memberId: string, emoteId: string, nowMs: number): boolean {
+    const e = emoteById(emoteId);
+    if (!e) return false;
+    this.active.set(memberId, { action: e.action, until: nowMs + EMOTE_ANIM_MS });
+    return true;
+  }
+
+  /** Animationsaktion der Figur, solange das Emote läuft, sonst `null` (dann zählt die Pose). */
+  actionFor(memberId: string, nowMs: number): string | null {
+    const a = this.active.get(memberId);
+    if (!a) return null;
+    if (nowMs >= a.until) {
+      this.active.delete(memberId);
+      return null;
+    }
+    return a.action;
+  }
+
+  forget(memberId: string): void {
+    this.active.delete(memberId);
+  }
+}

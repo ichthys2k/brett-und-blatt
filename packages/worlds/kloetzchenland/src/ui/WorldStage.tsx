@@ -94,8 +94,15 @@ import {
 import { MiningFx } from './miningFx';
 import { WorldAnimals } from './WorldAnimals';
 import { animalsEnabled, ANIMALS_SWITCH_KEY } from '../tiere';
-import { DAY_NIGHT_SWITCH_KEY, dayNightEnabled, dayPartName, dayPhase, skyAt } from '../tageszeit';
-import { EMOTES, EMOTE_SHOW_MS, emoteById, emoteReady, emoteText } from '../emotes';
+import {
+  DAY_NIGHT_SWITCH_KEY,
+  DAY_SYNC_INTERVAL_MS,
+  DaySync,
+  dayNightEnabled,
+  dayPartName,
+  skyAt,
+} from '../tageszeit';
+import { EMOTES, EMOTE_ANIM_MS, EMOTE_SHOW_MS, RemoteEmotes, emoteById, emoteReady, emoteText } from '../emotes';
 import {
   STREAM_CHUNKS_PER_FRAME,
   STREAM_FOG,
@@ -311,6 +318,8 @@ interface KloetzchenSceneControllerProps {
   targetHighlightRef: RefObject<LineSegments | null>;
   transportRef: RefObject<MeshHostTransport<KloetzchenNetEvent, KloetzchenNetSnapshot> | null>;
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
+  remoteEmotes: RemoteEmotes;
+  ownEmoteRef: RefObject<{ action: string; until: number } | null>;
   kreislauf: KreislaufBridge | null;
   onStream?: (px: number, pz: number) => void;
   onSound?: (name: SoundName) => void;
@@ -339,6 +348,8 @@ function KloetzchenSceneController({
   targetHighlightRef,
   transportRef,
   getRemotePoseRef,
+  remoteEmotes,
+  ownEmoteRef,
   kreislauf,
   onStream,
   onSound,
@@ -432,6 +443,9 @@ function KloetzchenSceneController({
       actionUntilRef.current = null;
       pose.action = null;
     }
+    // Eigenes Emote (#1714): spielt die Aktion kurz, auch wenn nichts gebaut wird.
+    const ownEmote = ownEmoteRef.current;
+    if (ownEmote && Date.now() < ownEmote.until) pose.action ??= ownEmote.action;
 
     const dioramaYaw = cameraMode === 'vrDiorama' && !vrEgoComfort ? dioramaSpin * (Math.PI / 2) + 0.45 : viewYaw;
     cameraTargetRef.current = {
@@ -522,7 +536,7 @@ function KloetzchenSceneController({
           vel: remote.vel,
           yaw: remote.yaw,
           grounded: remote.grounded,
-          action: remote.action,
+          action: remoteEmotes.actionFor(id, Date.now()) ?? remote.action,
           clip: remote.clip,
         };
         remoteDiag[id] = {
@@ -640,10 +654,12 @@ function VoxelSceneContent({
   remoteMembers,
   getRemotePoseRef,
   dayNight,
+  daySync,
   animals,
   gridRef,
 }: {
   dayNight: boolean;
+  daySync: DaySync;
   animals: boolean;
   gridRef: RefObject<VoxelWorldGrid>;
   chunkMeshes: readonly ChunkMeshData[];
@@ -696,7 +712,7 @@ function VoxelSceneContent({
   const skyColor = useMemo(() => new Color('#cde9fb'), []);
   useFrame(() => {
     if (!dayNight) return;
-    const sky = skyAt(dayPhase(Date.now()));
+    const sky = skyAt(daySync.phase(Date.now()));
     skyColor.set(sky.sky);
     scene.background = skyColor;
     if (scene.fog) scene.fog.color.copy(skyColor);
@@ -770,12 +786,12 @@ function VoxelSceneContent({
 }
 
 /** Zeigt die Tageszeit als Wort (nur mit Tag-Nacht-Schalter); alle 10 s neu gelesen. */
-function DayPartBadge() {
-  const [name, setName] = useState(() => dayPartName(dayPhase(Date.now())));
+function DayPartBadge({ daySync }: { daySync: DaySync }) {
+  const [name, setName] = useState(() => dayPartName(daySync.phase(Date.now())));
   useEffect(() => {
-    const id = window.setInterval(() => setName(dayPartName(dayPhase(Date.now()))), 10_000);
+    const id = window.setInterval(() => setName(dayPartName(daySync.phase(Date.now()))), 10_000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [daySync]);
   return (
     <span className="kzl-daypart" data-testid="kzl-daypart">
       {name}
@@ -831,6 +847,9 @@ export function KloetzchenStage({
   const dayNight = useMemo(() => readSwitch(DAY_NIGHT_SWITCH_KEY, dayNightEnabled), [readSwitch]);
   const animals = useMemo(() => readSwitch(ANIMALS_SWITCH_KEY, animalsEnabled), [readSwitch]);
   const [emoteLog, setEmoteLog] = useState<readonly { key: number; text: string }[]>([]);
+  const daySync = useMemo(() => new DaySync(), []);
+  const ownEmoteRef = useRef<{ action: string; until: number } | null>(null);
+  const remoteEmotes = useMemo(() => new RemoteEmotes(), []);
   const emoteSeqRef = useRef(0);
   const lastEmoteAtRef = useRef<number | null>(null);
   const remoteNamesRef = useRef(new Map<string, string>());
@@ -1208,6 +1227,12 @@ export function KloetzchenStage({
         if (ev.type === 'emote') {
           const text = emoteText(remoteNamesRef.current.get(from) ?? 'Jemand', ev.id);
           if (text) showEmote(text);
+          remoteEmotes.start(from, ev.id, Date.now());
+          return;
+        }
+        if (ev.type === 'tag') {
+          // Nur die Raumleitung darf die Tageszeit setzen (prüft schon der Filter); ohne Schalter ignorieren.
+          if (dayNight) daySync.receive(ev.phase, Date.now());
           return;
         }
         const nextDoc = applyKloetzchenEvent(docRef.current, ev, transport.hostMemberId);
@@ -1234,6 +1259,17 @@ export function KloetzchenStage({
         onDocumentChangedRef.current(nextDoc);
       });
 
+      // Tageszeit (#1714): Die Raumleitung schickt ihre Phase regelmäßig, bei jedem Neuen und beim Wechsel.
+      const sendDay = (to?: string) => {
+        if (!dayNight || !transport.isHost) return;
+        const ev: KloetzchenNetEvent = { type: 'tag', phase: daySync.phase(Date.now()), by: you };
+        if (to) transport.sendEventTo(to, ev);
+        else transport.sendEvent(ev);
+      };
+      const offHost = transport.onHostChange(() => sendDay());
+      const offJoin = transport.onPeerJoin((id) => sendDay(id));
+      const dayTimer = dayNight ? window.setInterval(() => sendDay(), DAY_SYNC_INTERVAL_MS) : null;
+
       let lastSyncedRoom: RoomMessage | null = null;
       const syncNow = (room: RoomMessage | null) => {
         if (!room || room === lastSyncedRoom) return;
@@ -1250,6 +1286,9 @@ export function KloetzchenStage({
       });
 
       cleanup = () => {
+        offHost();
+        offJoin();
+        if (dayTimer !== null) window.clearInterval(dayTimer);
         offConn();
         offEvent();
         offSnapshot();
@@ -1264,7 +1303,20 @@ export function KloetzchenStage({
       window.clearTimeout(timer);
       cleanup?.();
     };
-  }, [connection, docRef, forceFallback, iceServerUrl, meshChunkList, rebuildFromDoc, showEmote, syncRemoteAvatars, you]);
+  }, [
+    connection,
+    dayNight,
+    daySync,
+    docRef,
+    forceFallback,
+    iceServerUrl,
+    meshChunkList,
+    rebuildFromDoc,
+    remoteEmotes,
+    showEmote,
+    syncRemoteAvatars,
+    you,
+  ]);
 
   const sendNetEvent = useCallback((ev: KloetzchenNetEvent) => {
     transportRef.current?.sendEvent(ev);
@@ -1277,7 +1329,7 @@ export function KloetzchenStage({
       const now = Date.now();
       if (!def || !you || !emoteReady(lastEmoteAtRef.current, now)) return;
       lastEmoteAtRef.current = now;
-      playerPoseRef.current.action = def.action;
+      ownEmoteRef.current = { action: def.action, until: now + EMOTE_ANIM_MS };
       transportRef.current?.sendEvent({ type: 'emote', id, by: you });
       const text = emoteText('Du', id);
       if (text) showEmote(text);
@@ -1322,6 +1374,7 @@ export function KloetzchenStage({
           remoteMembers={remoteMembers}
           getRemotePoseRef={getRemotePoseRef}
           dayNight={dayNight}
+          daySync={daySync}
           animals={animals}
           gridRef={gridRef}
         />
@@ -1344,6 +1397,8 @@ export function KloetzchenStage({
           targetHighlightRef={targetHighlightRef}
           transportRef={transportRef}
           getRemotePoseRef={getRemotePoseRef}
+          remoteEmotes={remoteEmotes}
+          ownEmoteRef={ownEmoteRef}
           kreislauf={kreislauf}
           onStream={streaming ? onStream : undefined}
           onSound={onSound}
@@ -1383,7 +1438,7 @@ export function KloetzchenStage({
           </span>
         ))}
       </div>
-      {dayNight && <DayPartBadge />}
+      {dayNight && <DayPartBadge daySync={daySync} />}
 
       <WorldTouchControls
         manager={manager}
