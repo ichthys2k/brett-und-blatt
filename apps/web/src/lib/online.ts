@@ -1,7 +1,8 @@
 import { OnlineSession, PROTOCOL_VERSION, type AfterGameInfo, type ClientMessage, type GameMessage, type OpenRoomListing, type OpenRoomsMessage, type Reaction, type RoomMessage, type ServerMessage } from '@brett-und-blatt/online';
-import type { SoundName } from '@brett-und-blatt/ui';
+import { ENCOUNTER_TTL_MS, encounterKind } from '@brett-und-blatt/engine';
+import { figureReduced, type SoundName } from '@brett-und-blatt/ui';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { noteMemberClip } from './figureSignals';
+import { noteMemberClip, noteMemberClipName } from './figureSignals';
 import { createBotRunner } from './botRunner';
 import { notifyTurn } from './notifications';
 import { currentSubscribeMessage, onPushSubscriptionChange } from './push';
@@ -168,6 +169,8 @@ export interface RoomState {
   push: boolean | null;
   /** Abstimmung am Rundenende (#298); null, wenn keine läuft. */
   after: AfterState | null;
+  /** Offene Begegnungsanfrage an uns (#1585): Absender, Art und Zeitpunkt des Verfalls (Gerätezeit). */
+  encounter?: { from: string; kind: string; until: number } | null;
 }
 
 let botRunner: ReturnType<typeof createBotRunner> | null = null;
@@ -237,6 +240,12 @@ export class RoomConnection {
 
   send(message: ClientMessage): void {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(message));
+  }
+
+  /** Begegnung vorschlagen (`ask`) oder auf eine Anfrage antworten (`yes`/`no`, `peer` = Absender). */
+  encounter(op: 'ask' | 'yes' | 'no', peer: string, kind: string): void {
+    this.send({ type: 'encounter', op, peer, kind });
+    if (op !== 'ask') this.set({ encounter: null });
   }
 
   /** Eigenen Namen und Bild im Raum ändern; gilt auch beim Wiederverbinden. */
@@ -344,6 +353,34 @@ export class RoomConnection {
         const name = message.kind === 'react' ? (REACTION_SOUNDS[message.value as Reaction] ?? 'reaktion') : 'schnellnachricht';
         sound.play(name, { volume: message.from === this.state.you ? OWN_SIGNAL_VOLUME : 1 });
         window.setTimeout(() => this.set({ signals: this.state.signals.filter((s) => s.id !== signal.id) }), 3500);
+        return;
+      }
+      case 'encounter': {
+        const note = (text: string) => {
+          this.set({ notice: text });
+          window.setTimeout(() => this.state.notice === text && this.set({ notice: null }), 3000);
+        };
+        if (message.event === 'request' && message.from) {
+          const request = { from: message.from, kind: message.kind, until: Date.now() + ENCOUNTER_TTL_MS };
+          this.set({ encounter: request });
+          window.setTimeout(() => this.state.encounter === request && this.set({ encounter: null }), ENCOUNTER_TTL_MS);
+          return;
+        }
+        if (message.event === 'start' && message.from && message.with) {
+          const kind = encounterKind(message.kind);
+          if (!kind) return;
+          this.set({ encounter: null });
+          noteMemberClipName(message.from, kind.clip);
+          noteMemberClipName(message.with, kind.clip);
+          // Bei „Bewegung reduzieren“ bewegt sich nichts: dann sagt ein Text, was passiert.
+          if (figureReduced()) {
+            const name = (id: string) => this.state.room?.members.find((m) => m.id === id)?.name ?? '';
+            note(t('online.encounter.started', { a: name(message.from), b: name(message.with), kind: kind.label }));
+          }
+          return;
+        }
+        if (message.event === 'declined') return note(t('online.encounter.declined'));
+        if (message.event === 'expired') return note(t('online.encounter.expired'));
         return;
       }
       case 'error':

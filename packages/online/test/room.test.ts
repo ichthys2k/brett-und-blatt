@@ -1,6 +1,7 @@
 import { encodeLearnOption, encodePairsOption, inlineBotRunner, learnOptionSpec, teamOption, teamsFromOptions, type AnyGameModule, type GameModule } from '@brett-und-blatt/engine';
 import { gameModule as blackPeter } from '@brett-und-blatt/game-black-peter';
 import { gameModule as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe';
+import { ENCOUNTER_COOLDOWN_MS, ENCOUNTER_TTL_MS } from '@brett-und-blatt/engine';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   AWAY_AFTER_DISCONNECT_MS,
@@ -847,6 +848,79 @@ describe('Signale und Raumleitung', () => {
       anna.send({ type: 'react', emoji: '👍', clip } as never);
       expect(ben.last('signal')).toEqual({ type: 'signal', from: 'm1', kind: 'react', value: '👍' });
     }
+  });
+
+  it('Begegnung: Anfrage geht nur an den Empfänger, Zustimmung startet sie bei beiden', () => {
+    const [anna, ben] = twoPlayers(env);
+    anna.send({ type: 'encounter', op: 'ask', peer: 'm2', kind: 'high_five' });
+    expect(ben.last('encounter')).toEqual({ type: 'encounter', event: 'request', from: 'm1', kind: 'high_five' });
+    expect(anna.last('encounter')).toBeUndefined();
+    ben.send({ type: 'encounter', op: 'yes', peer: 'm1', kind: 'high_five' });
+    const start = { type: 'encounter', event: 'start', from: 'm1', with: 'm2', kind: 'high_five', atMs: expect.any(Number) };
+    expect(anna.last('encounter')).toEqual(start);
+    expect(ben.last('encounter')).toEqual(start);
+  });
+
+  it('Begegnung: Ablehnung geht nur an den Absender und nennt niemanden', () => {
+    const [anna, ben] = twoPlayers(env);
+    anna.send({ type: 'encounter', op: 'ask', peer: 'm2', kind: 'verbeugen' });
+    ben.send({ type: 'encounter', op: 'no', peer: 'm1', kind: 'verbeugen' });
+    expect(anna.last('encounter')).toEqual({ type: 'encounter', event: 'declined', kind: 'verbeugen' });
+    expect(ben.all().filter((m) => m.type === 'encounter')).toHaveLength(1);
+    // Die Anfrage ist erledigt: eine zweite Antwort geht nicht mehr.
+    ben.send({ type: 'encounter', op: 'yes', peer: 'm1', kind: 'verbeugen' });
+    expect(ben.last('error')?.code).toBe('notAllowed');
+  });
+
+  it('Begegnung: nur der Empfänger darf antworten, Unbekanntes und Selbstanfragen werden abgewiesen', () => {
+    const [anna, ben] = twoPlayers(env);
+    anna.send({ type: 'encounter', op: 'ask', peer: 'm2', kind: 'high_five' });
+    // Der Absender kann sich nicht selbst zustimmen.
+    anna.send({ type: 'encounter', op: 'yes', peer: 'm2', kind: 'high_five' });
+    expect(anna.last('error')?.code).toBe('notAllowed');
+    expect(anna.last('encounter')).toBeUndefined();
+    // Falsche Art oder falscher Partner.
+    ben.send({ type: 'encounter', op: 'yes', peer: 'm1', kind: 'verbeugen' });
+    expect(ben.last('error')?.code).toBe('notAllowed');
+    ben.send({ type: 'encounter', op: 'yes', peer: 'nobody', kind: 'high_five' });
+    expect(ben.last('error')?.code).toBe('notAllowed');
+    anna.clear();
+    anna.send({ type: 'encounter', op: 'ask', peer: 'm1', kind: 'high_five' });
+    expect(anna.last('error')?.code).toBe('notAllowed');
+    anna.clear();
+    anna.send({ type: 'encounter', op: 'ask', peer: 'm2', kind: 'unbekannt' });
+    expect(anna.last('error')?.code).toBe('notAllowed');
+  });
+
+  it('Begegnung: nach der Frist ist Zustimmen zu spät und der Absender erfährt es', () => {
+    const [anna, ben] = twoPlayers(env);
+    anna.send({ type: 'encounter', op: 'ask', peer: 'm2', kind: 'high_five' });
+    env.advance(ENCOUNTER_TTL_MS);
+    ben.send({ type: 'encounter', op: 'yes', peer: 'm1', kind: 'high_five' });
+    expect(ben.last('error')?.code).toBe('notAllowed');
+    expect(anna.last('encounter')).toEqual({ type: 'encounter', event: 'expired', kind: 'high_five' });
+    expect(ben.all().filter((m) => m.type === 'encounter')).toHaveLength(1);
+  });
+
+  it('Begegnung: zu schnelle zweite Anfrage wird still verworfen, danach geht es wieder', () => {
+    const [anna, ben] = twoPlayers(env);
+    anna.send({ type: 'encounter', op: 'ask', peer: 'm2', kind: 'high_five' });
+    ben.send({ type: 'encounter', op: 'no', peer: 'm1', kind: 'high_five' });
+    ben.clear();
+    anna.send({ type: 'encounter', op: 'ask', peer: 'm2', kind: 'high_five' });
+    expect(ben.last('encounter')).toBeUndefined();
+    env.advance(ENCOUNTER_COOLDOWN_MS);
+    anna.send({ type: 'encounter', op: 'ask', peer: 'm2', kind: 'high_five' });
+    expect(ben.last('encounter')?.event).toBe('request');
+  });
+
+  it('Begegnung: eine Anfrage fällt weg, wenn der Empfänger den Raum verlässt', () => {
+    const [anna, ben] = twoPlayers(env);
+    anna.send({ type: 'encounter', op: 'ask', peer: 'm2', kind: 'high_five' });
+    ben.send({ type: 'leave' });
+    anna.clear();
+    anna.send({ type: 'encounter', op: 'ask', peer: 'm2', kind: 'high_five' });
+    expect(anna.last('error')?.code).toBe('notAllowed');
   });
 
   it('Signale sind pro Zeitfenster begrenzt (Spam-Schutz)', () => {

@@ -830,6 +830,35 @@
           "properties": {
             "type": {
               "type": "string",
+              "const": "encounter"
+            },
+            "op": {
+              "type": "string",
+              "enum": [
+                "ask",
+                "yes",
+                "no"
+              ]
+            },
+            "peer": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "op",
+            "peer",
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
               "const": "leave"
             }
           },
@@ -2266,6 +2295,41 @@
             "from",
             "kind",
             "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "encounter"
+            },
+            "event": {
+              "type": "string",
+              "enum": [
+                "request",
+                "start",
+                "declined",
+                "expired"
+              ]
+            },
+            "from": {
+              "type": "string"
+            },
+            "with": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "atMs": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "event",
+            "kind"
           ]
         },
         {
