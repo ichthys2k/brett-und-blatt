@@ -72,6 +72,9 @@ export interface PointerElementLike extends EventTargetLike {
   releasePointerCapture?(pointerId: number): void;
 }
 
+/** Größere Einzelbewegungen (Pixel) gelten als Browser-Ausreißer. */
+export const MAX_MOVEMENT_JUMP = 600;
+
 function isTypingTarget(target: EventTarget | null): boolean {
   const el = target as { tagName?: string; isContentEditable?: boolean } | null;
   if (!el) return false;
@@ -195,6 +198,8 @@ export class WorldInputManager {
         }
         return;
       }
+      // Manche Browser melden beim Einrasten des Maus-Fangs einen riesigen Sprung: verwerfen.
+      if (Math.abs(e.movementX) > MAX_MOVEMENT_JUMP || Math.abs(e.movementY) > MAX_MOVEMENT_JUMP) return;
       this.pointerState.dragDistance += Math.hypot(e.movementX, e.movementY);
       const s = this.options.mouseSensitivity;
       this.pointerState.yawDelta -= e.movementX * s;

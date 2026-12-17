@@ -2,7 +2,8 @@
  * Vollbild und Maus-Fang (Pointer Lock) für die 3D-Welt (#1676).
  * Rückfall: `?maus=0` (oder gespeichert `0` unter `brett-und-blatt:maus`) blendet beide Knöpfe aus.
  */
-import { useCallback, useEffect, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react';
+import { MausFang, type FangZustand } from './mausFang';
 
 export function vollbildMausEnabled(search: string = typeof location !== 'undefined' ? location.search : ''): boolean {
   const q = new URLSearchParams(search).get('maus');
@@ -31,6 +32,9 @@ const fsElement = (): Element | null => {
 export interface VollbildMaus {
   vollbild: boolean;
   maus: boolean;
+  /** Genauer Zustand des Maus-Fangs für die Statusanzeige. */
+  mausZustand: FangZustand;
+  mausMeldung: string;
   mausMoeglich: boolean;
   toggleVollbild: () => void;
   toggleMaus: () => void;
@@ -39,20 +43,63 @@ export interface VollbildMaus {
 export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>): VollbildMaus {
   const [nativ, setNativ] = useState(false);
   const [rueckfall, setRueckfall] = useState(false);
-  const [maus, setMaus] = useState(false);
+  const [, setTick] = useState(0);
 
   const canvas = useCallback(() => shellRef.current?.querySelector('canvas') ?? null, [shellRef]);
+  const fang = useMemo(
+    () =>
+      new MausFang({
+        doc: document,
+        canvas: () => (shellRef.current?.querySelector('canvas') as (HTMLCanvasElement & object) | null) ?? null,
+      }),
+    [shellRef],
+  );
+
+  useEffect(() => {
+    const unsub = fang.subscribe(() => setTick((t) => t + 1));
+    const shell = shellRef.current;
+    const onLock = () => fang.lockGeaendert();
+    const onError = () => fang.fehlgeschlagen();
+    const onFocusIn = (e: Event) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) fang.unterbrechen();
+    };
+    const onHidden = () => {
+      if (document.hidden) fang.unterbrechen();
+    };
+    // Klick aufs Spielfeld nach Verlust fängt neu und zählt nicht als Abbauen/Setzen.
+    const onDown = (e: Event) => {
+      const c = canvas();
+      if (c && e.target === c && fang.klickAufsFeld()) e.stopPropagation();
+    };
+    document.addEventListener('pointerlockchange', onLock);
+    document.addEventListener('pointerlockerror', onError);
+    document.addEventListener('visibilitychange', onHidden);
+    const onBlur = () => fang.unterbrechen();
+    window.addEventListener('blur', onBlur);
+    shell?.addEventListener('focusin', onFocusIn);
+    shell?.addEventListener('pointerdown', onDown, true);
+    return () => {
+      unsub();
+      document.removeEventListener('pointerlockchange', onLock);
+      document.removeEventListener('pointerlockerror', onError);
+      document.removeEventListener('visibilitychange', onHidden);
+      window.removeEventListener('blur', onBlur);
+      shell?.removeEventListener('focusin', onFocusIn);
+      shell?.removeEventListener('pointerdown', onDown, true);
+      fang.dispose();
+    };
+  }, [fang, shellRef, canvas]);
 
   useEffect(() => {
     const sync = () => {
       setNativ(Boolean(shellRef.current && fsElement() === shellRef.current));
-      setMaus(Boolean(document.pointerLockElement && document.pointerLockElement === canvas()));
     };
-    for (const ev of ['fullscreenchange', 'webkitfullscreenchange', 'pointerlockchange']) document.addEventListener(ev, sync);
+    for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, sync);
     return () => {
-      for (const ev of ['fullscreenchange', 'webkitfullscreenchange', 'pointerlockchange']) document.removeEventListener(ev, sync);
+      for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.removeEventListener(ev, sync);
     };
-  }, [shellRef, canvas]);
+  }, [shellRef]);
 
   useEffect(() => {
     if (!rueckfall) return;
@@ -84,28 +131,21 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>): Vollbi
   }, [shellRef, nativ, rueckfall]);
 
   const toggleMaus = useCallback(() => {
-    const c = canvas();
-    if (!c) return;
-    if (document.pointerLockElement === c) {
-      document.exitPointerLock();
-      return;
-    }
-    try {
-      void Promise.resolve(c.requestPointerLock?.()).catch(() => undefined);
-    } catch {
-      /* Pointer Lock nicht erlaubt (z. B. iframe): Knopf bleibt ohne Wirkung */
-    }
-  }, [canvas]);
+    if (fang.zustand === 'gefangen' || fang.zustand === 'angefragt') fang.freigeben();
+    else fang.fangen();
+  }, [fang]);
 
-  // Beim Verlassen des Bildschirms Maus und Vollbild freigeben.
+  // Beim Verlassen des Bildschirms das Vollbild beenden (die Maus gibt `fang.dispose` frei).
   useEffect(
     () => () => {
-      if (document.pointerLockElement) document.exitPointerLock();
       if (fsElement()) void Promise.resolve(document.exitFullscreen?.()).catch(() => undefined);
     },
     [],
   );
 
-  const mausMoeglich = typeof document !== 'undefined' && 'pointerLockElement' in document;
-  return { vollbild: nativ || rueckfall, maus, mausMoeglich, toggleVollbild, toggleMaus };
+  const mausMoeglich =
+    typeof document !== 'undefined' &&
+    'pointerLockElement' in document &&
+    (typeof matchMedia !== 'function' || matchMedia('(pointer: fine)').matches);
+  return { vollbild: nativ || rueckfall, maus: fang.zustand === 'gefangen', mausZustand: fang.zustand, mausMeldung: fang.meldung, mausMoeglich, toggleVollbild, toggleMaus };
 }
