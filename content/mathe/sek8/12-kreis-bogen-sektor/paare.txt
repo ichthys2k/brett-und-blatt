@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek8-12-paare","name":"Mathe Klasse 8 – Kreis, Bogen und Sektor (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1742) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-12:p-u-r5	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Radius 5 cm: Umfang (π ≈ 3,14)	31,4 cm	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-12:p-a-r5	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Radius 5 cm: Fläche (π ≈ 3,14)	78,5 cm²	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-12:p-u-d10	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Durchmesser 8 cm: Umfang (π ≈ 3,14)	25,12 cm	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-12:p-a-d20	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Durchmesser 20 cm: Fläche (π ≈ 3,14)	314 cm²	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-12:p-pi	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Kreiszahl π	Umfang : Durchmesser	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-12:p-formel-u	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	\(u = 2 \pi r\)	Umfang des Kreises	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-12:p-formel-a	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	\(A = \pi r^2\)	Fläche des Kreises	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-12:p-halbkreis	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Halbkreis, d = 10 cm: Rand	25,7 cm	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-12:p-w90	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Mittelpunktswinkel 90°	Viertel des Kreises	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-12:p-w180	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Mittelpunktswinkel 180°	Halbkreis	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-12:p-w60	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Mittelpunktswinkel 60°	Sechstel des Kreises	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-12:p-w120	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Mittelpunktswinkel 120°	Drittel des Kreises	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-12:p-bogen	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	r = 10 cm, α = 90°: Bogenlänge	15,7 cm	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-12:p-sektor	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	r = 6 cm, α = 60°: Fläche des Kreisausschnitts	18,84 cm²	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-12:p-mantel	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Mantel eines Zylinders, abgerollt	Rechteck mit den Seiten \(2 \pi r\) und \(h\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-12:p-mantel-3-5	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Zylinder r = 3 cm, h = 5 cm: Mantelfläche	94,2 cm²	fach::mathe klasse::8 niveau::m niveau::e

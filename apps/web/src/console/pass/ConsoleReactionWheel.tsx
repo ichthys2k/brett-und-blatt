@@ -1,10 +1,11 @@
-import { figureReaction, FIGURE_REACTIONS, reactionClip, type FigureSpec } from '@brett-und-blatt/engine';
+import { figureReaction, FIGURE_REACTIONS, reactionClip, reactionUnlock, type FigureSpec } from '@brett-und-blatt/engine';
 import { KnsButton, KnsDialog, KnsToggleRow, PlayerFigure, figureReduced } from '@brett-und-blatt/ui';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { t } from '../../i18n';
 import { saveFigureCalm, useFigureCalm } from '../../lib/figureCalmStore';
 import { useDanceRate } from '../../lib/danceRate';
 import { figureClipMs } from '../../lib/danceRateCalc';
+import { crestProgress } from '../../lib/crestStore';
 import { assignWheelSlot, useWheel } from '../../lib/wheelStore';
 import { speakMathText } from '../../lib/vorleser';
 
@@ -19,6 +20,7 @@ const reducedMotion = figureReduced;
 
 export function ConsoleReactionWheel({ spec, name, speak, onClose }: { spec: FigureSpec; name: string; speak: boolean; onClose: () => void }) {
   const wheel = useWheel();
+  const progress = useMemo(() => crestProgress(), []);
   const calm = useFigureCalm();
   const [clip, setClip] = useState<{ id: string; n: number }>({ id: 'stehen', n: 0 });
   const rate = useDanceRate(clip.id, figureClipMs(clip.id));
@@ -40,14 +42,29 @@ export function ConsoleReactionWheel({ spec, name, speak, onClose }: { spec: Fig
       <div className="kns-rrad-grid" role="group" aria-label={t('figure.wheel.title')}>
         {wheel.map((id, index) => {
           const reaction = figureReaction(id)!;
+          const lock = reactionUnlock(id, progress);
+          const locked = lock.locked && !editing;
           return (
             <button
               key={index}
               type="button"
               className="kns-rrad-slot"
-              aria-label={editing ? t('figure.wheel.slotEdit', { n: index + 1, name: reaction.label }) : reaction.label}
+              aria-label={
+                editing
+                  ? t('figure.wheel.slotEdit', { n: index + 1, name: reaction.label })
+                  : locked
+                    ? t('figure.wheel.locked', { name: reaction.label, need: lock.text ?? '' })
+                    : reaction.label
+              }
               aria-pressed={editing ? slot === index : undefined}
+              aria-disabled={locked || undefined}
+              style={{ minHeight: 44, ...(locked ? { opacity: 0.6 } : null) }}
               onClick={() => {
+                if (locked) {
+                  setShown(t('figure.wheel.locked', { name: reaction.label, need: lock.text ?? '' }));
+                  say(lock.text ?? '');
+                  return;
+                }
                 if (editing) {
                   setSlot(index);
                   say(t('figure.wheel.slotN', { n: index + 1 }));
@@ -62,6 +79,11 @@ export function ConsoleReactionWheel({ spec, name, speak, onClose }: { spec: Fig
                 {index + 1}
               </span>
               <span className="kns-rrad-label">{reaction.label}</span>
+              {locked && (
+                <span className="kns-rrad-lock" aria-hidden="true">
+                  🔒 {lock.text}
+                </span>
+              )}
             </button>
           );
         })}

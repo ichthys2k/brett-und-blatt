@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek8-12-merkkaesten","name":"Mathe Klasse 8 – Kreis, Bogen und Sektor (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1742) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-12:mk-umfang	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Der {{c1::Umfang}} eines Kreises ist u = {{c2::2 · π · r}} = {{c3::π · d}}. Die Kreiszahl π ≈ 3,14 ist bei jedem Kreis gleich: Sie ist das Verhältnis {{c4::Umfang : Durchmesser}}.	Umfang des Kreises	r = 5 cm: \(u = 2 \cdot 3{,}14 \cdot 5 = 31{,}4\) cm.			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-12:mk-flaeche	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Die {{c1::Fläche}} eines Kreises ist A = {{c2::π · r²}}, also π mal Radius mal {{c3::Radius}}. Ist der Durchmesser gegeben, muss man ihn erst {{c4::halbieren}}.	Flächeninhalt des Kreises	d = 10 cm, also r = 5 cm: \(A = 3{,}14 \cdot 25 = 78{,}5\) cm².			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-12:mk-zusammengesetzt	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Bei zusammengesetzten Figuren zählt man nur den {{c1::äußeren Rand}}. Der Rand eines Halbkreises ist der halbe {{c2::Kreisumfang}} plus der {{c3::Durchmesser}}. Zwei Halbkreise an einem Rechteck ergeben zusammen einen {{c4::ganzen}} Kreis.	Umfang zusammengesetzter Figuren	Halbkreis mit d = 10 cm: \(15{,}7 + 10 = 25{,}7\) cm.			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-12:mk-bogen	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Zum Mittelpunktswinkel α gehört der Anteil {{c1::α : 360°}} des ganzen Kreises. Die Länge des Kreisbogens ist b = {{c2::α : 360°}} · {{c3::2 · π · r}}. Das ist eine Proportionalität: Der doppelte Winkel gibt den {{c4::doppelten}} Bogen.	Bogenlänge	r = 10 cm, α = 90°: \(b = \frac{90}{360} \cdot 62{,}8 = 15{,}7\) cm.			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-12:mk-sektor	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Ein {{c1::Kreisausschnitt}} (Sektor) hat die Fläche A = {{c2::α : 360°}} · {{c3::π · r²}}. Sein Rand besteht aus dem {{c4::Bogen}} und zwei {{c5::Radien}}.	Kreisausschnitt	r = 6 cm, α = 60°: \(A = \frac{1}{6} \cdot 3{,}14 \cdot 36 = 18{,}84\) cm².			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-12:mk-zylinder	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Der Mantel eines Zylinders ist abgerollt ein {{c1::Rechteck}}. Eine Seite ist der {{c2::Umfang}} der Grundfläche (2 · π · r), die andere die {{c3::Höhe}}. Also gilt M = {{c4::2 · π · r · h}}.	Mantelfläche des Zylinders	r = 3 cm, h = 5 cm: \(M = 2 \cdot 3{,}14 \cdot 3 \cdot 5 = 94{,}2\) cm².			fach::mathe klasse::8 niveau::m niveau::e

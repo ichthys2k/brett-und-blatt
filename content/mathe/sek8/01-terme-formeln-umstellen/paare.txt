@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek8-01-paare","name":"Mathe Klasse 8 – Terme und Formeln (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1742) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-01:p-summe-8x	Brett & Blatt::Mathe::Terme und Formeln	\(3x + 5x\)	\(8x\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-01:p-zusammen	Brett & Blatt::Mathe::Terme und Formeln	\(4x + 7 - x + 2\)	\(3x + 9\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-01:p-x-doppelt	Brett & Blatt::Mathe::Terme und Formeln	\(x + x\)	\(2x\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-01:p-klammer-plus	Brett & Blatt::Mathe::Terme und Formeln	\(5 + (3x - 2)\)	\(3x + 3\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-01:p-klammer-minus	Brett & Blatt::Mathe::Terme und Formeln	\(7 - (x - 5)\)	\(12 - x\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-01:p-mal-klammer	Brett & Blatt::Mathe::Terme und Formeln	\(2(x + 3)\)	\(2x + 6\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-01:p-minus-mal-klammer	Brett & Blatt::Mathe::Terme und Formeln	\(-3(x - 2)\)	\(-3x + 6\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-01:p-ausklammern-1	Brett & Blatt::Mathe::Terme und Formeln	\(10y - 15\)	\(5(2y - 3)\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-01:p-ausklammern-2	Brett & Blatt::Mathe::Terme und Formeln	\(6x + 9\)	\(3(2x + 3)\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-01:p-zwei-klammern	Brett & Blatt::Mathe::Terme und Formeln	\((x + 1)(x + 4)\)	\(x^2 + 5x + 4\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-01:p-termwert	Brett & Blatt::Mathe::Terme und Formeln	\(2x + 3\) für \(x = 4\)	11	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-01:p-umstellen-s	Brett & Blatt::Mathe::Terme und Formeln	\(v = \tfrac{s}{t}\), gesucht s	\(s = v \cdot t\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-01:p-umstellen-t	Brett & Blatt::Mathe::Terme und Formeln	\(v = \tfrac{s}{t}\), gesucht t	\(t = \tfrac{s}{v}\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-01:p-umstellen-b	Brett & Blatt::Mathe::Terme und Formeln	\(u = 2a + 2b\), gesucht b	\(b = \tfrac{u - 2a}{2}\)	fach::mathe klasse::8 niveau::m niveau::e

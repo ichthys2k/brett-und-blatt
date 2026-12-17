@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek8-11-begriffe","name":"Mathe Klasse 8 – Strahlensätze (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1742) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-11:b-strahlensatz	Brett & Blatt::Mathe::Strahlensätze	Strahlensatz	Aussage über Streckenverhältnisse, wenn zwei Strahlen von einem Punkt aus von Parallelen geschnitten werden.	Parallele<br>Strahl<br>Verhältnis<br>Strecke<br>Zentrum	Es gibt einen 1. und einen 2. Strahlensatz			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-11:b-zentrum	Brett & Blatt::Mathe::Strahlensätze	Zentrum (Strahlenzentrum)	Der Punkt S, von dem die beiden Strahlen ausgehen.	Strahl<br>Punkt<br>Anfang<br>Schnittpunkt<br>S	Meist mit S bezeichnet			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-11:b-parallele	Brett & Blatt::Mathe::Strahlensätze	Parallele	Gerade, die zu einer anderen überall gleichen Abstand hat und sie nie schneidet.	Abstand<br>Gerade<br>schneiden<br>nebeneinander<br>Strecke	Im Strahlensatz: AB und CD			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-11:b-v-figur	Brett & Blatt::Mathe::Strahlensätze	V-Figur	Strahlensatzfigur, bei der das Zentrum S am Rand liegt und beide Parallelen auf derselben Seite von S liegen.	Zentrum<br>Strahlen<br>Parallelen<br>V<br>Buchstabe	Beide Strahlen starten in S	"<img src=""figur-strahlensatz-4-2-6-3-4-6-63-0.svg"">"		fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-11:b-x-figur	Brett & Blatt::Mathe::Strahlensätze	X-Figur	Strahlensatzfigur, bei der das Zentrum Z zwischen den beiden Parallelen liegt.	Zentrum<br>Geraden<br>Parallelen<br>X<br>kreuzen	Z liegt zwischen den Parallelen			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-11:b-verhaeltnis	Brett & Blatt::Mathe::Strahlensätze	Verhältnisgleichung	Gleichung, in der zwei Quotienten von Strecken gleichgesetzt werden und aus der man die gesuchte Länge berechnet.	Bruch<br>gleich<br>Quotient<br>Strecken<br>Gleichung	\(\frac{SA}{AC} = \frac{SB}{BD}\)		Proportion	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-11:b-abschnitt	Brett & Blatt::Mathe::Strahlensätze	Abschnitt	Teilstück eines Strahls zwischen zwei Schnittpunkten, zum Beispiel AC.	Strahl<br>Teil<br>Strecke<br>Stück<br>Gesamtstrecke	Gegenteil: Gesamtstrecke vom Zentrum aus, etwa SC			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-11:b-aehnlich	Brett & Blatt::Mathe::Strahlensätze	ähnlich	Zwei Figuren sind ähnlich, wenn alle entsprechenden Seiten im gleichen Verhältnis stehen und die Winkel gleich sind.	gleich<br>Form<br>Größe<br>Verhältnis<br>Figuren	Der Faktor k heißt Streckfaktor			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-11:b-umkehrung	Brett & Blatt::Mathe::Strahlensätze	Umkehrung des Strahlensatzes	Schluss von gleichen Streckenverhältnissen auf parallele Geraden; sie gilt für den 1. Strahlensatz.	Parallelität<br>prüfen<br>Verhältnis<br>Strahlen<br>parallel	Der 2. Strahlensatz ist nicht umkehrbar			fach::mathe klasse::8 niveau::m niveau::e

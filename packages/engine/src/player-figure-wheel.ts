@@ -1,3 +1,4 @@
+import type { CrestProgress } from './player-crest';
 import { figureClipFor } from './player-figure-clips';
 
 /*
@@ -40,8 +41,37 @@ export const reactionEmoji = (id: string): string => figureReaction(id)?.emoji ?
 /** Anzahl der Plätze im Rad. */
 export const WHEEL_SLOTS = 8;
 
-/** Standardbelegung: die ersten acht der Startreaktionen. */
-export const DEFAULT_WHEEL: readonly string[] = FIGURE_REACTIONS.slice(0, WHEEL_SLOTS).map((reaction) => reaction.id);
+/**
+ * Freischaltwünsche (#1585): Reaktionen ohne Eintrag gehören zum Startpaket und sind immer frei. Die übrigen kommen durchs
+ * Spielen, über dieselben Zähler wie das Zubehör (`CrestProgress`, nur wachsend, nichts geht verloren; kein Kauf).
+ * Traurig bleibt frei: Mitgefühl soll nie von Siegen oder Niederlagen abhängen.
+ */
+const NEED: Readonly<Record<string, { stat: keyof CrestProgress; min: number; text: string; one: string } | undefined>> = {
+  lachen: { stat: 'played', min: 5, text: 'Partien', one: 'Partie' },
+  nachdenken: { stat: 'played', min: 10, text: 'Partien', one: 'Partie' },
+  tanzen: { stat: 'wins', min: 3, text: 'Siege', one: 'Sieg' },
+  'gute-nacht': { stat: 'played', min: 20, text: 'Partien', one: 'Partie' },
+};
+
+/** Die Freischaltbedingungen der Reaktionen als Daten. */
+export function reactionNeeds(): readonly { id: string; stat: keyof CrestProgress; min: number; text: string }[] {
+  return Object.entries(NEED).flatMap(([id, need]) => (need ? [{ id, stat: need.stat, min: need.min, text: need.text }] : []));
+}
+
+/**
+ * Ist eine Reaktion frei? Gesperrt wird nur beim Benutzen und Senden, nie beim Speichern des Rads. `text` nennt, was noch
+ * fehlt („Noch 3 Partien“); `missing` die Anzahl.
+ */
+export function reactionUnlock(id: string, progress: CrestProgress): { locked: boolean; text?: string; missing?: number } {
+  const need = NEED[id];
+  if (!need) return { locked: false };
+  const missing = need.min - progress[need.stat];
+  if (missing <= 0) return { locked: false };
+  return { locked: true, missing, text: `Noch ${missing} ${missing === 1 ? need.one : need.text}` };
+}
+
+/** Standardbelegung: acht Reaktionen des freien Startpakets. */
+export const DEFAULT_WHEEL: readonly string[] = ['winken', 'jubeln', 'klatschen', 'daumen', 'staunen', 'herz', 'traurig', 'ok'];
 
 export const figureReaction = (id: string): FigureReaction | undefined => FIGURE_REACTIONS.find((reaction) => reaction.id === id);
 

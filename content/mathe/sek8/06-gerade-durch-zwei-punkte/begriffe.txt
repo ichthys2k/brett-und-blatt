@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek8-06-begriffe","name":"Mathe Klasse 8 – Gerade durch zwei Punkte (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1742) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-06:b-steigung	Brett & Blatt::Mathe::Gerade durch zwei Punkte	Steigung	Zahl, die angibt, um wie viel die Gerade steigt oder fällt, wenn man einen Schritt nach rechts geht.	steil<br>m<br>Gerade<br>rechts<br>Neigung	Negativ bei fallender Gerade		Steigungsfaktor	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-06:b-steigungsformel	Brett & Blatt::Mathe::Gerade durch zwei Punkte	Steigungsformel	Rechnung, mit der man die Steigung aus zwei Punkten erhält: Unterschied der y-Werte geteilt durch Unterschied der x-Werte.	Differenz<br>Punkte<br>Quotient<br>Zähler<br>Nenner	\(m = \frac{y_2 − y_1}{x_2 − x_1}\)			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-06:b-achsenabschnitt	Brett & Blatt::Mathe::Gerade durch zwei Punkte	y-Achsenabschnitt	y-Wert des Punkts, in dem die Gerade die senkrechte Achse schneidet; Funktionswert bei \(x = 0\).	Achse<br>Schnittpunkt<br>c<br>senkrecht<br>Null	In \(y = mx + c\) ist es \(c\)			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-06:b-nullstelle	Brett & Blatt::Mathe::Gerade durch zwei Punkte	Nullstelle	x-Wert, bei dem die Gerade die waagerechte Achse schneidet; dort ist \(y = 0\).	null<br>Schnittpunkt<br>x-Achse<br>waagerecht<br>Achse	Man setzt \(y = 0\)			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-06:b-schnittpunkt	Brett & Blatt::Mathe::Gerade durch zwei Punkte	Schnittpunkt	Gemeinsamer Punkt zweier Geraden; er erfüllt beide Gleichungen.	kreuzen<br>gemeinsam<br>Punkt<br>treffen<br>Geraden	Man setzt die Terme gleich			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-06:b-parallel	Brett & Blatt::Mathe::Gerade durch zwei Punkte	parallel	Zwei Geraden mit gleicher Steigung, aber verschiedenem Achsenabschnitt; sie haben keinen gemeinsamen Punkt.	Abstand<br>Steigung<br>nie<br>Schnittpunkt<br>Bahngleis	Gleiches \(m\), verschiedenes \(c\)			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-06:b-identisch	Brett & Blatt::Mathe::Gerade durch zwei Punkte	identisch	Zwei Geraden mit gleicher Steigung und gleichem Achsenabschnitt; sie liegen aufeinander.	gleich<br>aufeinander<br>Steigung<br>Achsenabschnitt<br>zwei	Unendlich viele gemeinsame Punkte			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-06:b-punktprobe	Brett & Blatt::Mathe::Gerade durch zwei Punkte	Punktprobe	Überprüfung, ob ein Punkt auf einer Geraden liegt: Man setzt seine Koordinaten in die Gleichung ein.	einsetzen<br>prüfen<br>Punkt<br>Koordinaten<br>liegt	Beide Seiten müssen gleich sein			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-06:b-aenderungsrate	Brett & Blatt::Mathe::Gerade durch zwei Punkte	Änderungsrate	Wie stark sich ein Wert pro Einheit ändert; bei linearen Funktionen überall gleich groß und gleich der Steigung.	Steigung<br>pro<br>Veränderung<br>Einheit<br>Quotient	\(\frac{Δy}{Δx}\), z. B. Euro pro Stunde			fach::mathe klasse::8 niveau::e

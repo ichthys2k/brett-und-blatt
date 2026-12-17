@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek8-02-merkkaesten","name":"Mathe Klasse 8 – Binomische Formeln (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1742) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-02:mk-erste	Brett & Blatt::Mathe::Binomische Formeln	Erste binomische Formel: \((a+b)^2 =\) {{c1::a² + 2ab + b²}}. Das {{c2::Mittelglied}} 2ab ist das doppelte Produkt der beiden Glieder und darf nicht fehlen.	Erste binomische Formel	\((x+3)^2 = x^2 + 6x + 9\); falsch wäre \(x^2 + 9\).			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-02:mk-zweite	Brett & Blatt::Mathe::Binomische Formeln	Zweite binomische Formel: \((a-b)^2 =\) {{c1::a² − 2ab + b²}}. Das Mittelglied bekommt das {{c2::Minuszeichen}}, das letzte Glied b² bleibt {{c3::positiv}}.	Zweite binomische Formel	\((x-5)^2 = x^2 - 10x + 25\).			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-02:mk-dritte	Brett & Blatt::Mathe::Binomische Formeln	Dritte binomische Formel: \((a+b)(a-b) =\) {{c1::a² − b²}}. Das Mittelglied {{c2::fällt weg}}, weil sich +ab und −ab aufheben.	Dritte binomische Formel	\((x+4)(x-4) = x^2 - 16\).			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-02:mk-geschickt	Brett & Blatt::Mathe::Binomische Formeln	Mit den binomischen Formeln rechnet man Quadrate und Produkte im Kopf: Man zerlegt eine Zahl in eine {{c1::runde}} Zahl und einen kleinen {{c2::Rest}}. Bei Produkten wie 49 · 51 liegen beide Faktoren gleich weit von der {{c3::Mitte}} entfernt (dritte Formel).	Geschickt rechnen	\(31^2 = (30+1)^2 = 900 + 60 + 1 = 961\) und \(49 \cdot 51 = 50^2 - 1^2 = 2499\).			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-02:mk-faktorisieren	Brett & Blatt::Mathe::Binomische Formeln	Rückwärts angewandt, verwandeln die binomischen Formeln eine Summe in ein {{c1::Produkt}}: Man nennt das {{c2::Faktorisieren}}. Man erkennt es an zwei Quadraten und einem Mittelglied (erste oder zweite Formel) bzw. an einer {{c3::Differenz}} zweier Quadrate (dritte Formel).	Faktorisieren	\(x^2 + 6x + 9 = (x+3)^2\) und \(x^2 - 49 = (x+7)(x-7)\).			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-02:mk-ergaenzung	Brett & Blatt::Mathe::Binomische Formeln	Bei der quadratischen Ergänzung ergänzt man \(x^2 + bx\) um das Quadrat der {{c1::halbierten}} Zahl vor x, also um \((b : 2)^2\), damit ein {{c2::vollständiges Quadrat}} entsteht.	Quadratische Ergänzung (Ausblick)	\(x^2 + 6x + 9 = (x+3)^2\): Die Hälfte von 6 ist 3, und \(3^2 = 9\) wird ergänzt.			fach::mathe klasse::8 niveau::e
