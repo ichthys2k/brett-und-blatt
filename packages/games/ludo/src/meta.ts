@@ -20,6 +20,7 @@ export const meta: GameInfo = {
     'Bei einer 6 musst du eine Figur auf das Startfeld setzen und darfst noch einmal würfeln.',
     'Hast du keinen Stein auf der Strecke, darfst du bis zu dreimal würfeln.',
     'Endet dein Zug auf einem gegnerischen Stein, wird dieser geschlagen und muss zurück ins Häuschen.',
+    'Mit der Option „Dreimal Sechs“ darfst du nach der dritten Sechs in Folge eine beliebige Figur ziehen oder aufs Spielfeld setzen.',
     'Schlagen ist freiwillig. Mit der Option „Schlagpflicht“ musst du schlagen, wenn du kannst.',
     'Zu fünft oder sechst spielt ihr auf dem Sternbrett mit sechs Armen und 54 Feldern; auf Wunsch geht das auch mit weniger Spielern.',
     'Wer zuerst alle vier Figuren in den Zielfeldern hat, gewinnt die Partie.',
