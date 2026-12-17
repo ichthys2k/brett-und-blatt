@@ -2,6 +2,7 @@ import { CHUNK_SIZE, type ChunkCoord, type ChunkData } from '../light/types';
 import { BLOCK_ATLAS_TILES, computeBlockAtlasLayout } from './atlas';
 import {
   BLOCK_AIR,
+  BLOCK_GLASS,
   BLOCK_WATER,
   chunkIndex,
   getVoxelBlockDef,
@@ -205,8 +206,9 @@ function greedyLayer(
 
         const blockId = blocks[chunkIndex(coord[0]!, coord[1]!, coord[2]!)]!;
         if (blockId === BLOCK_AIR) continue;
-        const isWater = blockId === BLOCK_WATER;
-        if (waterPass ? !isWater : isWater) continue;
+        // Durchscheinende Blöcke (Wasser, Glas) liegen im eigenen Durchgang.
+        const isTranslucent = blockId === BLOCK_WATER || blockId === BLOCK_GLASS;
+        if (waterPass ? !isTranslucent : isTranslucent) continue;
 
         nCoord[0] = coord[0]!;
         nCoord[1] = coord[1]!;
@@ -216,7 +218,7 @@ function greedyLayer(
         const neighborId = sampleBlock(blocks, neighbors, nCoord[0]!, nCoord[1]!, nCoord[2]!);
         const neighborDef = getVoxelBlockDef(neighborId);
         if (waterPass) {
-          if (neighborDef.opaque || neighborId === BLOCK_WATER) continue;
+          if (neighborDef.opaque || neighborId === blockId) continue;
         } else {
           if (neighborDef.opaque) continue;
         }
@@ -311,7 +313,7 @@ function greedyLayer(
         const p3 = worldPosOfUv(slice, u, v + h);
 
         // Leicht abgesenkte Wasseroberfläche für optischen Kontrast zum Ufer
-        if (waterPass && face.dir === 2) {
+        if (waterPass && face.dir === 2 && meta.u0 === ATLAS_LAYOUT.tiles.wasser!.u0 && meta.v0 === ATLAS_LAYOUT.tiles.wasser!.v0) {
           p0[1] -= 0.12;
           p1[1] -= 0.12;
           p2[1] -= 0.12;

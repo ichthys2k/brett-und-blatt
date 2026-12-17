@@ -34,6 +34,8 @@ export const DEFAULT_BLOCK_TILES = [
   'schnee',
   'planken',
   'backstein',
+  'glas',
+  'erz',
 ];
 
 const MATERIAL_DEFAULTS = {
@@ -160,6 +162,7 @@ export function synthesizeBlockTileRgba(tileId, size) {
     for (let px = 0; px < size; px += 1) {
       const u = px / size;
       let rgb;
+      let alpha = 255;
 
       if (tileId === 'gras') {
         const n = fbmPeriodic(u, v, 11);
@@ -242,6 +245,21 @@ export function synthesizeBlockTileRgba(tileId, size) {
         const mortar = ry < 0.12 || ry > 0.88 || rx < 0.05 || rx > 0.95;
         const tone = hash2d(Math.floor(u * cols + (row % 2) * 0.5), row, 157);
         rgb = mortar ? [196, 188, 172] : mixRgb([156, 62, 44], [190, 88, 58], tone);
+      } else if (tileId === 'glas') {
+        // Glas: durchsichtige Scheibe mit hellem Rahmen und einem schrägen Glanzstreifen
+        const edge = Math.min(u, v, 1 - u, 1 - v);
+        const frame = edge < 0.07;
+        const gleam = Math.abs(u - v - 0.05) < 0.05 && edge > 0.12;
+        rgb = frame ? [196, 226, 240] : gleam ? [236, 248, 255] : [190, 224, 238];
+        alpha = frame ? 255 : gleam ? 200 : 105;
+      } else if (tileId === 'erz') {
+        // Erz: Stein mit goldenen und blauen Adern
+        const n = fbmPeriodic(u, v, 97);
+        rgb = mixRgb([124, 120, 114], [164, 159, 150], n);
+        const spot = periodicNoise(u, v, 6, 211);
+        const spot2 = periodicNoise(u, v, 6, 223);
+        if (spot > 0.74) rgb = mixRgb([214, 168, 52], [248, 214, 96], hash2d(Math.floor(u * 24), Math.floor(v * 24), 227));
+        else if (spot2 > 0.78) rgb = mixRgb([64, 140, 214], [120, 190, 240], hash2d(Math.floor(u * 24), Math.floor(v * 24), 229));
       } else {
         // stein
         const n = fbmPeriodic(u, v, 97);
@@ -252,7 +270,7 @@ export function synthesizeBlockTileRgba(tileId, size) {
       buf[off] = rgb[0];
       buf[off + 1] = rgb[1];
       buf[off + 2] = rgb[2];
-      buf[off + 3] = 255;
+      buf[off + 3] = alpha;
     }
   }
   return buf;

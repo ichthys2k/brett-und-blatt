@@ -12,10 +12,14 @@ import {
   SRGBColorSpace,
   ShaderMaterial,
   TextureLoader,
+  Vector4,
   type Texture,
 } from 'three';
+import { BLOCK_ATLAS_TILES, computeBlockAtlasLayout } from './atlas';
 import type { ChunkData } from '../light/types';
 import { chunkKey } from './chunks';
+
+const GLASS_TILE = computeBlockAtlasLayout(BLOCK_ATLAS_TILES).tiles.glas!;
 import {
   buildChunkMeshData,
   type ChunkMeshData,
@@ -233,6 +237,7 @@ void main() {
 const VOXEL_WATER_FRAGMENT_SHADER = /* glsl */ `
 uniform sampler2D uMap;
 uniform float uTime;
+uniform vec4 uGlassRect;
 uniform vec3 uFogColor;
 uniform float uFogNear;
 uniform float uFogFar;
@@ -244,7 +249,9 @@ varying vec3 vWorldNormal;
 varying vec3 vWorldPos;
 
 void main() {
-  vec2 shimmer = vec2(
+  // Glas liegt im selben Durchgang, schimmert aber nicht wie Wasser.
+  float still = step(abs(vTileRect.x - uGlassRect.x) + abs(vTileRect.y - uGlassRect.y), 0.0001);
+  vec2 shimmer = (1.0 - still) * vec2(
     sin(vWorldPos.x * 1.3 + uTime * 1.8) * 0.03,
     cos(vWorldPos.z * 1.3 + uTime * 1.5) * 0.03
   );
@@ -256,7 +263,7 @@ void main() {
   vec3 lit = texel.rgb * vColor * 1.04;
   float dist = length(cameraPosition - vWorldPos);
   float fog = clamp((dist - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0);
-  gl_FragColor = vec4(mix(lit, uFogColor, fog), 0.78);
+  gl_FragColor = vec4(mix(lit, uFogColor, fog), mix(0.78, texel.a, still));
   #include <colorspace_fragment>
 }
 `;
@@ -292,6 +299,7 @@ export function useBlockAtlasTexture(
       uniforms: {
         uMap: { value: fallback as Texture },
         uTime: { value: 0 },
+        uGlassRect: { value: new Vector4(GLASS_TILE.u0, GLASS_TILE.v0, 0, 0) },
         uFogColor: { value: fogColor },
         uFogNear: { value: fogRange[0] },
         uFogFar: { value: fogRange[1] },

@@ -115,7 +115,7 @@ describe('Funde, Basteln, Ziel', () => {
     expect(s2.beutel).toMatchObject({ holz: 0, pflaster: 0, fachwerk: 2 });
     expect(s2.gebastelt.fachwerk).toBe(2);
     expect(craft(s2, 'unbekannt')).toBeNull();
-    expect(RECIPES.length).toBe(5);
+    expect(RECIPES.length).toBe(6);
   });
 
   it('Setzen braucht einen Fund im Beutel', () => {
@@ -156,5 +156,16 @@ describe('Funde, Basteln, Ziel', () => {
     expect(kreislaufEnabled({ search: '', hash: '#/welt/kloetzchenland?kreislauf=aus' })).toBe(false);
     expect(kreislaufEnabled(undefined, '0')).toBe(false);
     expect(kreislaufEnabled(undefined, null)).toBe(true);
+  });
+});
+
+describe('Glas und Erz', () => {
+  it('Glas entsteht aus Sand, Erz und Glas lassen sich abbauen und setzen', () => {
+    const s = collectDrops(createKreislaufState(), [{ item: 'sand', count: 3 }]);
+    const g = craft(s, 'glas');
+    expect(g?.beutel.glas).toBe(2);
+    expect(dropsOf(15, [0, 0, 0])[0]).toEqual({ item: 'erz', count: 1 });
+    expect(swingsNeeded(14)).toBeLessThan(swingsNeeded(15));
+    expect(Number.isFinite(swingsNeeded(15))).toBe(true);
   });
 });
