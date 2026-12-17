@@ -196,6 +196,7 @@ describe('welt3d Voxel-Generatoren & Block-Atlas-Vertrag', () => {
       'glas',
       'erz',
       'tisch',
+      'laterne',
     ]);
 
     const layout = computeBlockAtlasLayout(BLOCK_ATLAS_TILES);

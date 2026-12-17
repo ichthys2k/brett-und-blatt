@@ -42,8 +42,9 @@ export const BLOCK_BRICK = 13;
 export const BLOCK_GLASS = 14;
 export const BLOCK_ORE = 15;
 export const BLOCK_TABLE = 16;
+export const BLOCK_LANTERN = 17;
 
-export type VoxelBlockId = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16;
+export type VoxelBlockId = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17;
 
 export type VoxelFaceDir = 0 | 1 | 2 | 3 | 4 | 5; // +X, -X, +Y, -Y, +Z, -Z
 
@@ -277,6 +278,19 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
     opaque: true,
     placeable: false,
   },
+  {
+    // Laterne im Dorf (#1640): leuchtender Block auf einem Pfosten, nicht baubar.
+    id: BLOCK_LANTERN,
+    key: 'laterne',
+    name: 'Laterne',
+    tile: 'laterne',
+    tint: [1, 1, 1],
+    handColor: '#ffd36a',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: false,
+  },
 ];
 
 /** Plätze der Spieltische im Dorf (x, z) in Blöcken, nahe dem Startpunkt (8, 8). */
@@ -322,6 +336,15 @@ export function isVillagePath(wx: number, wz: number): boolean {
   if (wx === 12 && wz >= 2 && wz <= 11) return true;
   return wz >= 5 && wz <= 11 && wx >= 12 && wx <= 13 && (wz - 5) % 3 === 0;
 }
+
+/** Plätze der Laternenpfosten (x, z): am Weg vor den Häusern und am Tischweg. */
+export const VOXEL_LANTERN_SITES: readonly (readonly [number, number])[] = [
+  [5, 3],
+  [12, 3],
+  [19, 3],
+  [11, 6],
+  [11, 10],
+];
 
 /** Block eines Hauses an (dx, dy, dz) relativ zur Westnordecke und Bodenhöhe; `dy` 0 = Fußboden. */
 export function houseBlockAt(dx: number, dy: number, dz: number, doorSouth = false): VoxelBlockId {
@@ -702,6 +725,18 @@ export function generateVoxelChunk(
       const idx = chunkIndex(lx, ly, lz);
       if (blocks[idx] === BLOCK_GRASS) blocks[idx] = BLOCK_COBBLE;
     }
+  }
+
+  // Laternen: zwei Pfosten aus Holz mit leuchtendem Block obenauf, nur auf trockenem Land
+  for (const [lx0, lz0] of VOXEL_LANTERN_SITES) {
+    if (lx0 < baseX || lx0 >= baseX + CHUNK_SIZE || lz0 < baseZ || lz0 >= baseZ + CHUNK_SIZE) continue;
+    const ground = terrainColumnHeight(lx0, lz0, seedHash);
+    if (ground <= VOXEL_WATER_LEVEL) continue;
+    const column = [BLOCK_WOOD, BLOCK_WOOD, BLOCK_LANTERN, BLOCK_AIR];
+    column.forEach((id, k) => {
+      const wy = ground + 1 + k;
+      if (wy >= baseY && wy < baseY + CHUNK_SIZE) blocks[chunkIndex(lx0 - baseX, wy - baseY, lz0 - baseZ)] = id;
+    });
   }
 
   // Spieltische im Dorf: ein Tisch auf dem Boden, darunter Planken, darüber frei
