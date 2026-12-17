@@ -82,6 +82,8 @@ import {
   buildVillageColliders,
   canPlaceBuilding,
   computeBrezelbachUnlocks,
+  computeClassUnlocks,
+  classVillageScore,
   createStarterVillage,
   effectiveBuildCost,
   findBuildingAtCell,
@@ -164,6 +166,8 @@ export interface Brezel3dWorldViewProps {
   brezelbachBuildings?: Readonly<Record<string, number>>;
   /** Stadtstufe von Brezelbach 0–4: bestimmt das bebaubare Land (`buildAreaForStage`); ohne Angabe ist alles offen. */
   brezelbachStage?: number;
+  /** Klassen-Dorf (#1749): Punktzahl der Klasse aus Klassenkarten-Summen; schaltet Gebäude im Klassenraum frei. */
+  classVillage?: { stamps: number; residents: number };
 }
 
 interface VillageTaskQuestion {
@@ -1229,6 +1233,7 @@ export function Brezel3dWorldView({
   loadLearnItems,
   brezelbachBuildings,
   brezelbachStage,
+  classVillage,
 }: Brezel3dWorldViewProps) {
   const [doc, setDoc] = useState<VillageDocument>(() => loadStoredVillage());
   const docRef = useRef<VillageDocument>(doc);
@@ -1256,7 +1261,11 @@ export function Brezel3dWorldView({
   const [taskFeedback, setTaskFeedback] = useState<string | null>(null);
 
   const syncTriggerRef = useRef<((ev: Brezel3dNetEvent) => void) | null>(null);
-  const unlockedIds = useMemo(() => computeBrezelbachUnlocks(brezelbachBuildings), [brezelbachBuildings]);
+  const unlockedIds = useMemo(() => {
+    const own = computeBrezelbachUnlocks(brezelbachBuildings);
+    if (classVillage) for (const id of computeClassUnlocks(classVillageScore(classVillage.stamps, classVillage.residents))) own.add(id);
+    return own;
+  }, [brezelbachBuildings, classVillage]);
   const buildArea = brezelbachStage === undefined ? undefined : buildAreaForStage(brezelbachStage);
 
   const showNotice = useCallback((msg: string) => {

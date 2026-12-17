@@ -91,6 +91,32 @@ export function computeBrezelbachUnlocks(brezelbachBuildings?: Readonly<Record<s
   return unlocked;
 }
 
+/**
+ * Klassen-Dorf (#1749): In einem Klassen-Raum schalten die Werte der Klassenkarte die großen Bauwerke frei. Der Wert ist
+ * Stempel plus fünf je Bewohner, zusammengezählt über alle Mitglieder; es zählen nur Summen, nie Werte je Kind.
+ */
+export const CLASS_UNLOCK_SCORE: Readonly<Record<string, number>> = {
+  'pretzel-shop': 20,
+  mill: 60,
+  tavern: 120,
+  'market-stall': 200,
+  'castle-kitchen': 300,
+  'royal-bakery': 500,
+};
+
+/** Wert der Klasse aus der Summe ihrer Stempel und Bewohner. */
+export const classVillageScore = (stamps: number, residents: number): number => Math.max(0, Math.floor(stamps)) + 5 * Math.max(0, Math.floor(residents));
+
+/** Welche 3D-Bauwerke die Klasse mit diesem Wert freischaltet (rein lesend). */
+export function computeClassUnlocks(score: number): Set<string> {
+  const unlocked = new Set<string>();
+  for (const spec of BREZEL3D_CATALOG) {
+    const need = spec.brezelbachUnlock ? CLASS_UNLOCK_SCORE[spec.brezelbachUnlock] : undefined;
+    if (need !== undefined && score >= need) unlocked.add(spec.id);
+  }
+  return unlocked;
+}
+
 export function effectiveBuildCost(
   spec: Pick<BuildingCatalogSpec, 'id' | 'cost'>,
   mode: BuildMode,

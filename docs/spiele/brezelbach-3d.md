@@ -30,3 +30,7 @@ Ruhiges 3D-Aufbauspiel als eigenes Workspace-Paket [`packages/worlds/brezelbach-
 ## Bauland wächst mit dem Stadtrecht (#1703, E6)
 
 Im eigenen Dorf (ohne Raumcode) ist nur ein mittiges Quadrat der Insel bebaubar: Stadtstufe 0 bis 4 öffnet 8, 10, 12, 14 und 16 Felder (`buildAreaForStage`, `insideBuildArea` in `catalog.ts`; geprüft in `canPlaceBuilding` über den Parameter `area`). Schon gebaute Teile außerhalb bleiben stehen. In Räumen (Klassen, Gäste) ist weiterhin die ganze Insel offen. Die Stufe kommt aus `stageNow` über die Prop `brezelbachStage`. Noch offen: Backzeit aus Welt-Runden, Klassen-Dorf.
+
+## Klassen-Dorf (#1749, E6)
+
+In einem Klassenraum schalten die gemeinsamen Dorf-Werte der Klasse Gebäude frei. Die Web-App liest die Klassenkarten (`ClassView`, `apps/web/src/lib/classVillage.ts`), summiert nur Stempel und Einwohner über alle Karten der Klasse, deren Raum offen ist, und gibt nur diese beiden Summen weiter (keine Werte einzelner Kinder, kein neuer Server-Speicher, kein neuer Schalter). Punktzahl = Stempel + 5 × Einwohner (`classVillageScore`); Schwellen je Gebäude in `CLASS_UNLOCK_SCORE`. Freigeschaltete Gebäude sind im Raum für alle kostenlos baubar (`computeClassUnlocks`, vereinigt mit den eigenen Freischaltungen).
