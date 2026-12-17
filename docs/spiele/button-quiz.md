@@ -15,7 +15,7 @@ Stand 14.12.2026. Quizspiel für 2–8 Plätze (allein gegen Computerspieler, am
 
 ## Offen
 
-- Wappen (Eintrag in `scripts/grafik/manifeste/wappen.json`, vorläufig `WITHOUT_CREST` in `tests/repo.test.ts`), Probe mit echten Mitspielern online.
+- Probe mit echten Mitspielern online.
 - Vorleser (#1432): Fragen vorlesen, sobald der Vorleser für Lernstoff steht.
 
 ## Klänge (Auswahl Cornelius, 14.12.2026)
