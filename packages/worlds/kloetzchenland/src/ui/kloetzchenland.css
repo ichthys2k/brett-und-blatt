@@ -265,3 +265,43 @@
     font-size: 0.72rem;
   }
 }
+
+/* Spielkreislauf (#1637): Beutel, Ziel und Rezepte; nur mit ?kreislauf=1 sichtbar */
+.kzl-kreis {
+  flex: 1 1 100%;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(27, 38, 49, 0.2);
+  border-radius: 12px;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.9rem;
+}
+.kzl-kreis-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.8rem;
+  align-items: baseline;
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+}
+.kzl-kreis-goal {
+  font-weight: 700;
+}
+.kzl-kreis-progress {
+  opacity: 0.8;
+}
+.kzl-kreis-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.2rem 0 0.3rem;
+}
+.kzl-kreis-bag,
+.kzl-kreis-recipes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.kzl-kreis-recipes .kzl-btn {
+  min-height: 44px;
+}
