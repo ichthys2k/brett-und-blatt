@@ -1040,6 +1040,757 @@ const MORE_FIGURES: Record<string, FigureDef> = {
 };
 Object.assign(FIGURES, MORE_FIGURES);
 
+// ---------------------------------------------------------------- Funktionen, Körper, Stochastik (#1727, #1730)
+
+/** Punkte x = k · schritt im Bereich [lo, hi]. */
+function tickValues(lo: number, hi: number, step: number): number[] {
+  const out: number[] = [];
+  for (let k = Math.ceil(lo / step - 1e-9); k <= Math.floor(hi / step + 1e-9); k++) out.push(Math.round(k * step * 1e6) / 1e6);
+  return out;
+}
+/** Schrittweite der Achsenbeschriftung: bei 10 Einheiten 1, bei 20 Einheiten 2, bei 4 Einheiten 0,5. */
+const tickStep = (range: number): number => niceStep(range / 2);
+
+interface Plane {
+  X: (x: number) => number;
+  Y: (y: number) => number;
+  w: number;
+  h: number;
+  /** Gitter, Achsen und Beschriftung (außerhalb des Zeichenbereichs). */
+  base: string;
+  /** Öffnet bzw. schließt den Zeichenbereich (beschneidet Kurven am Rand). */
+  open: string;
+  close: string;
+  /** Lage der Achsen. */
+  ax: number;
+  ay: number;
+}
+
+/** Koordinatensystem für Funktionsgraphen: Gitter, Achsen mit Pfeilen und Zahlen; `uniform` = gleiche Einheit auf beiden Achsen. */
+function plane(x0: number, x1: number, y0: number, y1: number, opt: { uniform?: boolean; step?: number; header?: number } = {}): Plane {
+  const xr = x1 - x0;
+  const yr = y1 - y0;
+  let pw = 250;
+  let ph = 190;
+  if (opt.uniform) {
+    const c = Math.min(260 / xr, 210 / yr, 26);
+    pw = c * xr;
+    ph = c * yr;
+  }
+  const ml = 34;
+  const mt = 20 + (opt.header ?? 0);
+  const X = (x: number) => ml + ((x - x0) / xr) * pw;
+  const Y = (y: number) => mt + ((y1 - y) / yr) * ph;
+  const ax = Math.min(Math.max(0, x0), x1);
+  const ay = Math.min(Math.max(0, y0), y1);
+  const sx = opt.step ?? tickStep(xr);
+  const sy = opt.step ?? tickStep(yr);
+  let s = '';
+  for (const v of tickValues(x0, x1, sx)) s += line(X(v), Y(y1), X(v), Y(y0), 0.6, ' stroke-opacity="0.3"');
+  for (const v of tickValues(y0, y1, sy)) s += line(X(x0), Y(v), X(x1), Y(v), 0.6, ' stroke-opacity="0.3"');
+  s += line(X(x0) - 4, Y(ay), X(x1) + 10, Y(ay), 1.6) + `<path d="M${fmt(X(x1) + 15)} ${fmt(Y(ay))} l-8 -4 v8 z" fill="${INK}"/>` + text(X(x1) + 12, Y(ay) - 8, 'x', 11, 'middle', ' font-style="italic"');
+  s += line(X(ax), Y(y0) + 4, X(ax), Y(y1) - 10, 1.6) + `<path d="M${fmt(X(ax))} ${fmt(Y(y1) - 15)} l-4 8 h8 z" fill="${INK}"/>` + text(X(ax) + 9, Y(y1) - 9, 'y', 11, 'start', ' font-style="italic"');
+  for (const v of tickValues(x0, x1, sx)) if (v !== 0) s += line(X(v), Y(ay) - 3, X(v), Y(ay) + 3, 1.2) + text(X(v), Y(ay) + 14, de(v), 9);
+  for (const v of tickValues(y0, y1, sy)) if (v !== 0) s += line(X(ax) - 3, Y(v), X(ax) + 3, Y(v), 1.2) + text(X(ax) - 6, Y(v) + 3.5, de(v), 9, 'end');
+  if (ax === 0 && ay === 0) s += text(X(0) - 6, Y(0) + 13, '0', 9, 'end');
+  return { X, Y, w: ml + pw + 24, h: mt + ph + 24, base: s, open: `<svg x="${fmt(ml)}" y="${fmt(mt)}" width="${fmt(pw)}" height="${fmt(ph)}" viewBox="${fmt(ml)} ${fmt(mt)} ${fmt(pw)} ${fmt(ph)}">`, close: '</svg>', ax, ay };
+}
+
+/** Zeichenbereich prüfen: Grenzen in halben Schritten, jede Achse mindestens 1 lang. */
+function checkWindow([x0, x1, y0, y1]: number[]): void {
+  for (const v of [x0, x1, y0, y1]) need(Math.abs(v!) <= 1000 && int(v! * 2), 'Achsengrenzen müssen Vielfache von 0,5 zwischen −1000 und 1000 sein');
+  need(x1! - x0! >= 1 && y1! - y0! >= 1, 'Jede Achse muss mindestens 1 Einheit lang sein');
+}
+const windowAlt = ([x0, x1, y0, y1]: number[]) => `x von ${de(x0!)} bis ${de(x1!)}, y von ${de(y0!)} bis ${de(y1!)}`;
+
+const CURVE_NAMES = ['f', 'g', 'h'];
+/** Funktionsarten: 1 Gerade a·x+b, 2 Parabel a·x²+b·x+c, 3 Potenz a·x^b+c, 4 Exponential a·b^x+c, 5 Sinus a·sin(b·x)+c, 6 Wurzel a·√(x−b)+c, 7 Betrag a·|x−b|+c, 8 Hyperbel a/(x−b)+c. */
+function curveValue(t: number, a: number, b: number, c: number, x: number): number {
+  switch (t) {
+    case 1: return a * x + b;
+    case 2: return a * x * x + b * x + c;
+    case 3: return a * Math.pow(x, b) + c;
+    case 4: return a * Math.pow(b, x) + c;
+    case 5: return a * Math.sin(b * x) + c;
+    case 6: return x < b ? NaN : a * Math.sqrt(x - b) + c;
+    case 7: return a * Math.abs(x - b) + c;
+    default: return x === b ? NaN : a / (x - b) + c;
+  }
+}
+function checkCurve([t, a, b, c]: number[]): void {
+  intIn(t!, 1, 8, 'Funktionsart');
+  for (const v of [a!, b!, c!]) need(Math.abs(v) <= 1000, 'Parameter müssen zwischen −1000 und 1000 liegen');
+  if (t! >= 3) need(a !== 0, 'Der Faktor a darf bei dieser Funktionsart nicht 0 sein');
+  if (t === 3) {
+    intIn(b!, -3, 5, 'Exponent');
+    need(b !== 0, 'Der Exponent darf nicht 0 sein');
+  }
+  if (t === 4) need(b! > 0 && b !== 1, 'Die Basis muss positiv und nicht 1 sein');
+  if (t === 5) need(b! > 0, 'Der Faktor b im Sinus muss positiv sein');
+}
+const CURVE_USAGE = 'typ; a; b; c (typ 1 Gerade a·x+b, 2 Parabel a·x²+b·x+c, 3 Potenz a·x^b+c mit ganzem b von −3 bis 5, 4 Exponential a·b^x+c, 5 Sinus a·sin(b·x)+c, 6 Wurzel a·√(x−b)+c, 7 Betrag a·|x−b|+c, 8 Hyperbel a/(x−b)+c)';
+
+/** Summe aus Gliedern (Beiwert, Zeichen); Beiwert 0 entfällt, 1 steht nur vor Zeichen. */
+function termSum(parts: [number, string][]): string {
+  let out = '';
+  for (const [c, sym] of parts) {
+    if (c === 0) continue;
+    const abs = Math.abs(c);
+    const body = sym ? (abs === 1 ? sym : `${de(abs)}${/^[x√|]/.test(sym) ? '' : '·'}${sym}`) : de(abs);
+    out += out === '' ? (c < 0 ? '−' : '') + body : `${c < 0 ? ' − ' : ' + '}${body}`;
+  }
+  return out || '0';
+}
+function termText(t: number, a: number, b: number, c: number): string {
+  const off = b === 0 ? '' : b > 0 ? ` − ${de(b)}` : ` + ${de(-b)}`;
+  switch (t) {
+    case 1: return termSum([[a, 'x'], [b, '']]);
+    case 2: return termSum([[a, 'x²'], [b, 'x'], [c, '']]);
+    case 3: return termSum([[a, b === 1 ? 'x' : b === 2 ? 'x²' : b === 3 ? 'x³' : `x^(${de(b)})`], [c, '']]);
+    case 4: return termSum([[a, `${de(b)}^x`], [c, '']]);
+    case 5: return termSum([[a, `sin(${b === 1 ? '' : `${de(b)}·`}x)`], [c, '']]);
+    case 6: return termSum([[a, `√(x${off})`], [c, '']]);
+    case 7: return termSum([[a, `|x${off}|`], [c, '']]);
+    default: return `${a < 0 ? '−' : ''}${Math.abs(a) === 1 ? '1' : de(Math.abs(a))}/${off ? `(x${off})` : 'x'}${c === 0 ? '' : c < 0 ? ` − ${de(-c)}` : ` + ${de(c)}`}`;
+  }
+}
+
+/** Kurve als Linienzug; Definitionslücken, Polstellen und Sprünge unterbrechen den Zug, zu große Werte werden am Rand abgeschnitten. */
+function curvePath(f: (x: number) => number, x0: number, x1: number, y0: number, y1: number, P: Plane, color: string): string {
+  const range = y1 - y0;
+  const n = 300;
+  let d = '';
+  let pen = false;
+  let prev = 0;
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + ((x1 - x0) * i) / n;
+    const y = f(x);
+    if (!Number.isFinite(y)) {
+      pen = false;
+      continue;
+    }
+    if (pen && Math.abs(y - prev) > 1.5 * range) pen = false;
+    d += `${pen ? 'L' : 'M'}${fmt(P.X(x))} ${fmt(P.Y(Math.max(y0 - range, Math.min(y1 + range, y))))}`;
+    pen = true;
+    prev = y;
+  }
+  return d ? `<path d="${d}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>` : '';
+}
+const curveFn = ([t, a, b, c]: number[]) => (x: number) => curveValue(t!, a!, b!, c!, x);
+/** Der Punkt (x | f(x)) muss im Fenster liegen. */
+function needPoint(f: (x: number) => number, x: number, win: number[], what: string): number {
+  const y = f(x);
+  need(x >= win[0]! && x <= win[1]! && Number.isFinite(y) && y >= win[2]! && y <= win[3]!, `${what} muss im Zeichenbereich liegen und zur Funktion gehören`);
+  return y;
+}
+const marker = (px: number, py: number, color = ACCENT) => `<circle cx="${fmt(px)}" cy="${fmt(py)}" r="4" fill="${color}" stroke="#ffffff" stroke-width="1"/>`;
+
+/** Zeichnet Gitter, Kurven und Legende; `extra` bekommt die Ebene und liefert Zeichnungen im beschnittenen Bereich. */
+function curveFigure(win: number[], curves: number[][], extra?: (P: Plane, f: (x: number) => number) => { inner?: string; outer?: string; under?: string }): { w: number; h: number; body: string } {
+  const [x0, x1, y0, y1] = win as [number, number, number, number];
+  const P = plane(x0, x1, y0, y1, { header: curves.length > 1 ? 14 : 0 });
+  const e = extra?.(P, curveFn(curves[0]!)) ?? {};
+  let s = P.base + P.open + (e.under ?? '');
+  curves.forEach((c, i) => (s += curvePath(curveFn(c), x0, x1, y0, y1, P, PALETTE[i]!)));
+  s += (e.inner ?? '') + P.close + (e.outer ?? '');
+  if (curves.length > 1) curves.forEach((_, i) => (s += line(36 + i * 64, 12, 52 + i * 64, 12, 2.6, ` stroke="${PALETTE[i]}"`) + text(57 + i * 64, 15.5, `${CURVE_NAMES[i]}(x)`, 10.5, 'start')));
+  return { w: P.w, h: P.h, body: s };
+}
+const curvesAlt = (curves: number[][]) => curves.map((c, i) => `${CURVE_NAMES[i]}(x) = ${termText(c[0]!, c[1]!, c[2]!, c[3]!)}`).join('; ');
+const chunk4 = (a: number[]) => Array.from({ length: a.length / 4 }, (_, i) => a.slice(i * 4, i * 4 + 4));
+
+// ---- Geometrie: Dreiecke, Strahlensatz, Streckung
+
+const hypot = Math.hypot;
+const round1 = (x: number) => Math.round(x * 10) / 10;
+/** Beschriftung in Akzentfarbe (für Gesuchtes). */
+const accentLabel = (s: string) => s.replace(` fill="${INK}"`, ` fill="${ACCENT}" font-weight="700"`);
+
+// ---- Körper im Schrägbild
+
+type V3 = [number, number, number];
+/** Schrägbild wie beim Quader: die Tiefe geht nach hinten rechts oben, halb verkürzt. */
+const OBL = 0.5 * Math.SQRT1_2;
+const VIEW: V3 = [OBL, -1, OBL];
+
+interface Solid {
+  w: number;
+  h: number;
+  body: string;
+  /** Bildschirmpunkt zu einem Raumpunkt. */
+  P: (v: V3) => [number, number];
+}
+
+/** Flache Körper (Ecken und Flächen, jede Fläche gegen den Uhrzeigersinn oder im Uhrzeigersinn): sichtbare Flächen getönt, verdeckte Kanten gestrichelt. */
+function solid(verts: V3[], faces: number[][], size: { w: number; h: number }, m = { l: 40, t: 16, r: 70, b: 28 }): Solid {
+  const proj = (v: V3): [number, number] => [v[0] + OBL * v[1], v[2] + OBL * v[1]];
+  const raw = verts.map(proj);
+  const [minX, maxX] = [Math.min(...raw.map((p) => p[0])), Math.max(...raw.map((p) => p[0]))];
+  const [minY, maxY] = [Math.min(...raw.map((p) => p[1])), Math.max(...raw.map((p) => p[1]))];
+  const k = Math.min(size.w / (maxX - minX || 1), size.h / (maxY - minY || 1));
+  const P = (v: V3): [number, number] => {
+    const [x, y] = proj(v);
+    return [m.l + (x - minX) * k, m.t + (maxY - y) * k];
+  };
+  const centroid = verts.reduce<V3>((s, v) => [s[0] + v[0] / verts.length, s[1] + v[1] / verts.length, s[2] + v[2] / verts.length], [0, 0, 0]);
+  const visible = faces.map((f) => {
+    const vs = f.map((i) => verts[i]!);
+    let n: V3 = [0, 0, 0];
+    for (let i = 0; i < vs.length; i++) {
+      const [p, q] = [vs[i]!, vs[(i + 1) % vs.length]!];
+      n = [n[0] + (p[1] - q[1]) * (p[2] + q[2]), n[1] + (p[2] - q[2]) * (p[0] + q[0]), n[2] + (p[0] - q[0]) * (p[1] + q[1])];
+    }
+    const mid = vs.reduce<V3>((s, v) => [s[0] + v[0] / vs.length, s[1] + v[1] / vs.length, s[2] + v[2] / vs.length], [0, 0, 0]);
+    if (n[0] * (mid[0] - centroid[0]) + n[1] * (mid[1] - centroid[1]) + n[2] * (mid[2] - centroid[2]) < 0) n = [-n[0], -n[1], -n[2]];
+    const len = hypot(...n) || 1;
+    const dot = (n[0] * VIEW[0] + n[1] * VIEW[1] + n[2] * VIEW[2]) / len;
+    return { show: dot > 1e-9, tone: n[2] / len };
+  });
+  let s = '';
+  faces.forEach((f, i) => {
+    if (visible[i]!.show) s += poly(f.map((j) => P(verts[j]!)), ` fill="${ACCENT}" fill-opacity="${fmt(0.12 + 0.2 * Math.max(0, visible[i]!.tone))}"`);
+  });
+  const edges = new Map<string, boolean>();
+  faces.forEach((f, i) =>
+    f.forEach((a, j) => {
+      const b = f[(j + 1) % f.length]!;
+      const key = a < b ? `${a}-${b}` : `${b}-${a}`;
+      edges.set(key, (edges.get(key) ?? false) || visible[i]!.show);
+    }),
+  );
+  let hidden = '';
+  let front = '';
+  for (const [key, show] of edges) {
+    const [a, b] = key.split('-').map(Number) as [number, number];
+    const [p, q] = [P(verts[a]!), P(verts[b]!)];
+    if (show) front += line(p[0], p[1], q[0], q[1], 2, ' stroke-linejoin="round"');
+    else hidden += line(p[0], p[1], q[0], q[1], 1, dashed);
+  }
+  return { w: size.w + m.l + m.r, h: size.h + m.t + m.b, body: hidden + s + front, P };
+}
+const mid2 = (p: [number, number], q: [number, number]): [number, number] => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+/** Maßangabe `r = 3`; Gesuchtes nur als Buchstabe in Akzentfarbe. */
+const dimText = (x: number, y: number, name: string, value: number, anchor: string, sought: boolean) =>
+  text(x, y, sought ? name : `${name} = ${de(value)}`, 11, anchor, sought ? ` fill="${ACCENT}" font-weight="700"` : '');
+/** Alle Maße positiv und nicht zu verschieden. */
+function checkDims(v: number[], ratio: number): void {
+  need(v.every((x) => x > 0 && x <= 1_000_000), 'Maße müssen positiv sein (höchstens 1 000 000)');
+  need(Math.max(...v) / Math.min(...v) <= ratio, `Maße dürfen sich höchstens um das ${ratio}fache unterscheiden`);
+}
+const soughtAlt = (g: number, names: string[]) => (g ? `, gesucht ist ${names[g - 1]}` : '');
+
+// ---- Stochastik
+
+const binom = (n: number, k: number): number => {
+  let c = 1;
+  for (let i = 1; i <= k; i++) c = (c * (n - k + i)) / i;
+  return Math.round(c);
+};
+
+const PLUS_FIGURES: Record<string, FigureDef> = {
+  graph: {
+    label: 'Funktionsgraph',
+    usage: `graph(xmin; xmax; ymin; ymax; ${CURVE_USAGE}; …) – Koordinatensystem (Grenzen in halben Schritten) mit 1 bis 3 Kurven f, g, h; weitere Kurven mit je vier Werten anhängen. Polstellen und Definitionslücken werden unterbrochen`,
+    min: 8,
+    max: 16,
+    check: (a) => {
+      need(a.length % 4 === 0, 'Jede Kurve braucht vier Werte: typ; a; b; c');
+      checkWindow(a);
+      chunk4(a.slice(4)).forEach(checkCurve);
+    },
+    draw: (a) => curveFigure(a, chunk4(a.slice(4))),
+    alt: (a) => `Funktionsgraph, ${windowAlt(a)}: ${curvesAlt(chunk4(a.slice(4)))}`,
+  },
+  kurvenpunkte: {
+    label: 'Funktionsgraph mit Punkten',
+    usage: `kurvenpunkte(xmin; xmax; ymin; ymax; ${CURVE_USAGE}; x1; x2; …) – eine Kurve f mit bis zu 4 Punkten A, B, C, D bei x1, x2 … auf der Kurve, mit gestrichelten Linien zu den Achsen`,
+    min: 9,
+    max: 12,
+    check: (a) => {
+      checkWindow(a);
+      checkCurve(a.slice(4, 8));
+      const f = curveFn(a.slice(4, 8));
+      a.slice(8).forEach((x, i) => needPoint(f, x, a, `Punkt ${LETTER(i)}`));
+    },
+    draw: (a) =>
+      curveFigure(a, [a.slice(4, 8)], (P, f) => {
+        let inner = '';
+        a.slice(8).forEach((x, i) => {
+          const [px, py] = [P.X(x), P.Y(f(x))];
+          inner += line(px, py, px, P.Y(P.ay), 0.9, dashed) + line(px, py, P.X(P.ax), py, 0.9, dashed) + marker(px, py) + text(px + 6, py - 6, LETTER(i), 12, 'start', ` font-weight="700" fill="${ACCENT}"`);
+        });
+        return { inner };
+      }),
+    alt: (a) => `Funktionsgraph, ${windowAlt(a)}: ${curvesAlt([a.slice(4, 8)])}; Punkte ${a.slice(8).map((x, i) => `${LETTER(i)} bei x = ${de(x)}`).join(', ')}`,
+  },
+  tangente: {
+    label: 'Funktionsgraph mit Tangente',
+    usage: `tangente(xmin; xmax; ymin; ymax; ${CURVE_USAGE}; x0) – Kurve f mit Berührpunkt P bei x0 und ihrer Tangente`,
+    min: 9,
+    max: 9,
+    check: (a) => {
+      checkWindow(a);
+      checkCurve(a.slice(4, 8));
+      const f = curveFn(a.slice(4, 8));
+      needPoint(f, a[8]!, a, 'Der Berührpunkt P');
+      const m = (f(a[8]! + 1e-6) - f(a[8]! - 1e-6)) / 2e-6;
+      need(Number.isFinite(m) && Math.abs(m) <= 1000, 'An dieser Stelle gibt es keine brauchbare Tangente');
+    },
+    draw: (a) =>
+      curveFigure(a, [a.slice(4, 8)], (P, f) => {
+        const x0 = a[8]!;
+        const y0 = f(x0);
+        const m = (f(x0 + 1e-6) - f(x0 - 1e-6)) / 2e-6;
+        const [xa, xb] = [a[0]! - 1, a[1]! + 1];
+        const [px, py] = [P.X(x0), P.Y(y0)];
+        return { inner: line(P.X(xa), P.Y(y0 + m * (xa - x0)), P.X(xb), P.Y(y0 + m * (xb - x0)), 2, ` stroke="${PALETTE[1]}"`) + marker(px, py) + text(px + 6, py - 7, 'P', 12, 'start', ` font-weight="700" fill="${ACCENT}"`) };
+      }),
+    alt: (a) => `Funktionsgraph, ${windowAlt(a)}: ${curvesAlt([a.slice(4, 8)])}; im Punkt P bei x = ${de(a[8]!)} ist die Tangente eingezeichnet`,
+  },
+  flaeche: {
+    label: 'Fläche unter einem Graphen',
+    usage: `flaeche(xmin; xmax; ymin; ymax; ${CURVE_USAGE}; von; bis) – Kurve f mit schraffierter Fläche zwischen Kurve und x-Achse von x = von bis x = bis`,
+    min: 10,
+    max: 10,
+    check: (a) => {
+      checkWindow(a);
+      checkCurve(a.slice(4, 8));
+      const [lo, hi] = [a[8]!, a[9]!];
+      need(lo < hi && lo >= a[0]! && hi <= a[1]!, 'Die Fläche muss zwischen von < bis innerhalb des Zeichenbereichs liegen');
+      const f = curveFn(a.slice(4, 8));
+      for (let i = 0; i <= 40; i++) need(Number.isFinite(f(lo + ((hi - lo) * i) / 40)), 'Die Funktion muss zwischen von und bis definiert sein');
+    },
+    draw: (a) =>
+      curveFigure(a, [a.slice(4, 8)], (P, f) => {
+        const [lo, hi] = [a[8]!, a[9]!];
+        const range = a[3]! - a[2]!;
+        const clamp = (y: number) => Math.max(a[2]! - range, Math.min(a[3]! + range, y));
+        const pts: [number, number][] = [[P.X(lo), P.Y(0)]];
+        for (let i = 0; i <= 120; i++) {
+          const x = lo + ((hi - lo) * i) / 120;
+          pts.push([P.X(x), P.Y(clamp(f(x)))]);
+        }
+        pts.push([P.X(hi), P.Y(0)]);
+        const under = poly(pts, ` fill="${ACCENT}" fill-opacity="0.28"`) + line(P.X(lo), P.Y(0), P.X(lo), P.Y(clamp(f(lo))), 1.2, ` stroke="${ACCENT}"`) + line(P.X(hi), P.Y(0), P.X(hi), P.Y(clamp(f(hi))), 1.2, ` stroke="${ACCENT}"`);
+        const lab = (x: number) => text(P.X(x), P.Y(P.ay) + 26, de(x), 10, 'middle', ` font-weight="700" fill="${ACCENT}"`);
+        return { under, outer: lab(lo) + lab(hi) };
+      }),
+    alt: (a) => `Funktionsgraph, ${windowAlt(a)}: ${curvesAlt([a.slice(4, 8)])}; schraffiert ist die Fläche zwischen Kurve und x-Achse von x = ${de(a[8]!)} bis x = ${de(a[9]!)}`,
+  },
+  rechtwinklig: {
+    label: 'Rechtwinkliges Dreieck',
+    usage: 'rechtwinklig(a; b; zeigen; winkel) – Dreieck ABC mit rechtem Winkel bei C, Katheten a (unten) und b (links), Hypotenuse c, maßstäblich. zeigen (Vorgabe 7): Summe aus 1 = Wert von a, 2 = Wert von b, 4 = Wert von c; ohne Wert steht nur der Buchstabe (gesucht). winkel (Vorgabe 0): 0 keiner, 1 α mit Wert, 2 β mit Wert, 3 α als Zeichen, 4 β als Zeichen, 5 beide als Zeichen',
+    min: 2,
+    max: 4,
+    check: ([a, b, z = 7, w = 0]) => {
+      need(a! > 0 && b! > 0 && Math.max(a!, b!) / Math.min(a!, b!) <= 8, 'Die Katheten müssen positiv sein und dürfen sich höchstens um das Achtfache unterscheiden');
+      intIn(z, 0, 7, 'Zeigen');
+      intIn(w, 0, 5, 'Winkel');
+    },
+    draw: ([a, b, z = 7, w = 0]) => {
+      const c = hypot(a!, b!);
+      const fit = fitPoints([[0, 0], [a!, 0], [0, b!]], 220, 150, 34);
+      const [C, B, A] = [[0, 0], [a!, 0], [0, b!]].map((p) => fit.at(p as [number, number])) as [[number, number], [number, number], [number, number]];
+      const center: [number, number] = [(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3];
+      let s = poly([A, B, C], LIGHT) + `<path d="M${fmt(C[0] + 10)} ${fmt(C[1])} v-10 h-10" fill="none" stroke="${INK}" stroke-width="1.2"/>`;
+      const lab = (p: [number, number], q: [number, number], name: string, value: number, bit: number) => (z! & bit ? sideLabel(p, q, center, `${name} = ${de(value)}`) : accentLabel(sideLabel(p, q, center, name)));
+      s += lab(B, C, 'a', a!, 1) + lab(A, C, 'b', b!, 2) + lab(A, B, 'c', c, 4);
+      const vertex = (p: [number, number], name: string) => sideLabel(p, p, center, name, 12).replace('font-size="11"', 'font-size="12" font-weight="700"');
+      s += vertex(A, 'A') + vertex(B, 'B') + vertex(C, 'C');
+      const alpha = (Math.atan2(a!, b!) / RAD);
+      const beta = 90 - alpha;
+      if (w === 1) s += angleMark(A[0], A[1], -90, -90 + alpha, `${de(round1(alpha))}°`);
+      if (w === 3 || w === 5) s += angleMark(A[0], A[1], -90, -90 + alpha, 'α');
+      if (w === 2) s += angleMark(B[0], B[1], 180 - beta, 180, `${de(round1(beta))}°`);
+      if (w === 4 || w === 5) s += angleMark(B[0], B[1], 180 - beta, 180, 'β');
+      return { w: fit.width + 70, h: fit.height, body: `<g transform="translate(22 0)">${s}</g>` };
+    },
+    alt: ([a, b, z = 7, w = 0]) => {
+      const c = hypot(a!, b!);
+      const sides = [`a${z & 1 ? ` = ${de(a!)}` : ' (gesucht)'}`, `b${z & 2 ? ` = ${de(b!)}` : ' (gesucht)'}`, `c${z & 4 ? ` = ${de(Math.round(c * 1000) / 1000)}` : ' (gesucht)'}`];
+      const alpha = Math.atan2(a!, b!) / RAD;
+      const angles = ['', `Winkel α = ${de(round1(alpha))}°`, `Winkel β = ${de(round1(90 - alpha))}°`, 'Winkel α eingezeichnet', 'Winkel β eingezeichnet', 'Winkel α und β eingezeichnet'][w]!;
+      return `Rechtwinkliges Dreieck ABC mit rechtem Winkel bei C, Katheten a (gegenüber A) und b, Hypotenuse c: ${sides.join(', ')}${angles ? `; ${angles}` : ''}`;
+    },
+  },
+  strahlensatz: {
+    label: 'Strahlensatzfigur',
+    usage: 'strahlensatz(sa; ac; sb; bd; ab; cd; zeigen; gesucht) – zwei Strahlen von S, geschnitten von den Parallelen AB und CD (A, C auf dem linken, B, D auf dem rechten Strahl); Längen SA, AC, SB, BD, AB, CD müssen zum Strahlensatz passen (sa · bd = ac · sb und ab · (sa + ac) = cd · sa). zeigen (Vorgabe 63): Summe der Bits 1 SA, 2 AC, 4 SB, 8 BD, 16 AB, 32 CD, deren Wert dasteht; gesucht (Vorgabe 0): 1–6 in dieser Reihenfolge, steht als „x“',
+    min: 6,
+    max: 8,
+    check: ([p, q, r, s, u, v, z = 63, g = 0]) => {
+      need([p, q, r, s, u, v].every((x) => x! > 0 && x! <= 1_000_000), 'Alle Längen müssen positiv sein');
+      need(Math.abs(p! * s! - q! * r!) <= 1e-5 * Math.max(1, p! * s!) && Math.abs(u! * (p! + q!) - v! * p!) <= 1e-5 * Math.max(1, u! * (p! + q!)), 'Die Längen passen nicht zum Strahlensatz (SA · BD = AC · SB und AB · SC = CD · SA)');
+      need(Math.max(p! / (p! + q!), q! / (p! + q!)) <= 0.9 && p! / (p! + q!) >= 0.1, 'A darf nicht zu nah an S oder C liegen');
+      intIn(z, 0, 63, 'Zeigen');
+      intIn(g, 0, 6, 'Gesucht');
+    },
+    draw: ([p, q, r, s, u, v, z = 63, g = 0]) => {
+      const spread = 28 * RAD;
+      const [d1, d2]: [number, number][] = [[-Math.sin(spread), -Math.cos(spread)], [Math.sin(spread), -Math.cos(spread)]];
+      const [l1, l2] = [p! + q!, r! + s!];
+      const t = p! / (p! + q!);
+      const S: [number, number] = [0, 0];
+      const C: [number, number] = [d1[0] * l1, d1[1] * l1];
+      const D: [number, number] = [d2[0] * l2, d2[1] * l2];
+      const A: [number, number] = [C[0] * t, C[1] * t];
+      const B: [number, number] = [D[0] * t, D[1] * t];
+      const fit = fitPoints([S, C, D], 230, 170, 36);
+      const [Ss, As, Bs, Cs, Ds] = [S, A, B, C, D].map(fit.at) as [[number, number], [number, number], [number, number], [number, number], [number, number]];
+      const center: [number, number] = [(Ss[0] + Cs[0] + Ds[0]) / 3, (Ss[1] + Cs[1] + Ds[1]) / 3];
+      const ext = (from: [number, number], to: [number, number]): [number, number] => {
+        const l = hypot(to[0] - from[0], to[1] - from[1]) || 1;
+        return [to[0] + ((to[0] - from[0]) / l) * 14, to[1] + ((to[1] - from[1]) / l) * 14];
+      };
+      let s2 = poly([Ss, Cs, Ds], ` fill="${ACCENT}" fill-opacity="0.1"`);
+      const [E1, E2] = [ext(Ss, Cs), ext(Ss, Ds)];
+      s2 += line(Ss[0], Ss[1], E1[0], E1[1], 2) + line(Ss[0], Ss[1], E2[0], E2[1], 2) + line(As[0], As[1], Bs[0], Bs[1], 2, ` stroke="${ACCENT}"`) + line(Cs[0], Cs[1], Ds[0], Ds[1], 2, ` stroke="${ACCENT}"`);
+      const items: [[number, number], [number, number], number, number][] = [[Ss, As, p!, 1], [As, Cs, q!, 2], [Ss, Bs, r!, 4], [Bs, Ds, s!, 8], [As, Bs, u!, 16], [Cs, Ds, v!, 32]];
+      items.forEach(([P1, P2, value, bit], i) => {
+        if (g === i + 1) s2 += accentLabel(sideLabel(P1, P2, center, 'x'));
+        else if (z! & bit) s2 += sideLabel(P1, P2, center, de(value));
+      });
+      const vertex = (p0: [number, number], name: string) => sideLabel(p0, p0, center, name, 11).replace('font-size="11"', 'font-size="12" font-weight="700"') + `<circle cx="${fmt(p0[0])}" cy="${fmt(p0[1])}" r="2.4" fill="${INK}"/>`;
+      s2 += vertex(Ss, 'S') + vertex(As, 'A') + vertex(Bs, 'B') + vertex(Cs, 'C') + vertex(Ds, 'D');
+      return { w: fit.width + 20, h: fit.height, body: s2 };
+    },
+    alt: ([p, q, r, s, u, v, z = 63, g = 0]) => {
+      const names = ['SA', 'AC', 'SB', 'BD', 'AB', 'CD'];
+      const vals = [p!, q!, r!, s!, u!, v!];
+      const shown = names.flatMap((n, i) => (g === i + 1 ? [] : z & (1 << i) ? [`${n} = ${de(vals[i]!)}`] : []));
+      return `Strahlensatzfigur: zwei Strahlen von S, geschnitten von den Parallelen AB und CD${shown.length ? `; ${shown.join(', ')}` : ''}${g ? `; gesucht ist ${names[g - 1]}` : ''}`;
+    },
+  },
+  streckung: {
+    label: 'Zentrische Streckung',
+    usage: 'streckung(k; zx; zy; ax; ay; bx; by; cx; cy; bild) – Dreieck ABC mit Streckzentrum Z und Streckfaktor k (|k| von 0,25 bis 5, auch negativ); Koordinaten in halben Schritten von −12 bis 12. bild (Vorgabe 1): 1 zeichnet das Bild A′B′C′ mit den Strahlen, 0 nur Original und Zentrum',
+    min: 9,
+    max: 10,
+    check: ([k, ...r]) => {
+      need(Math.abs(k!) >= 0.25 && Math.abs(k!) <= 5, 'Der Streckfaktor muss zwischen 0,25 und 5 (oder −5 und −0,25) liegen');
+      const pts = r.slice(0, 8);
+      for (const v of pts) need(Math.abs(v) <= 12 && int(v * 2), 'Koordinaten müssen Vielfache von 0,5 zwischen −12 und 12 sein');
+      intIn(r[8] ?? 1, 0, 1, 'Bild');
+      const all = streckungPoints([k!, ...r]);
+      for (const ax of [0, 1]) need(Math.max(...all.map((p) => p[ax]!)) - Math.min(...all.map((p) => p[ax]!)) <= 22, 'Das Bild ist zu groß für das Gitter');
+    },
+    draw: (args) => {
+      const [k, zx, zy] = args as [number, number, number];
+      const all = streckungPoints(args);
+      const lo = (i: number) => Math.floor(Math.min(...all.map((p) => p[i]!)) - 1);
+      const hi = (i: number) => Math.ceil(Math.max(...all.map((p) => p[i]!)) + 1);
+      const P = plane(lo(0), hi(0), lo(1), hi(1), { uniform: true, step: hi(0) - lo(0) > 14 || hi(1) - lo(1) > 14 ? 2 : 1 });
+      const orig = [0, 1, 2].map((i) => [args[3 + 2 * i]!, args[4 + 2 * i]!] as [number, number]);
+      const img = orig.map(([x, y]): [number, number] => [zx + k * (x - zx), zy + k * (y - zy)]);
+      const sc = (p: [number, number]): [number, number] => [P.X(p[0]), P.Y(p[1])];
+      let s = P.base;
+      const showImage = (args[9] ?? 1) === 1;
+      if (showImage)
+        orig.forEach((o, i) => {
+          const [z, a, b] = [sc([zx, zy]), sc(o), sc(img[i]!)];
+          s += line(z[0], z[1], a[0], a[1], 1, ` stroke-opacity="0.6"${dashed}`) + line(z[0], z[1], b[0], b[1], 1, ` stroke-opacity="0.6"${dashed}`);
+        });
+      const tri = (pts: [number, number][], color: string, names: string[]) => {
+        const q = pts.map(sc);
+        let t = poly(q, ` fill="${color}" fill-opacity="0.18" stroke="${color}" stroke-width="2" stroke-linejoin="round"`);
+        q.forEach(([x, y], i) => (t += marker(x, y, color) + text(x + 6, y - 6, names[i]!, 12, 'start', ` font-weight="700" fill="${color}"`)));
+        return t;
+      };
+      s += tri(orig, ACCENT, ['A', 'B', 'C']);
+      if (showImage) s += tri(img, PALETTE[2]!, ['A′', 'B′', 'C′']);
+      const z = sc([zx, zy]);
+      s += `<circle cx="${fmt(z[0])}" cy="${fmt(z[1])}" r="3.6" fill="${INK}"/>` + text(z[0] - 6, z[1] - 8, 'Z', 12, 'end', ' font-weight="700"');
+      return { w: P.w, h: P.h, body: s };
+    },
+    alt: (args) => {
+      const [, zx, zy] = args as [number, number, number];
+      const p = (i: number) => `${LETTER(i)}(${de(args[3 + 2 * i]!)}|${de(args[4 + 2 * i]!)})`;
+      return `Zentrische Streckung im Gitter: Streckzentrum Z(${de(zx)}|${de(zy)}), Dreieck ${p(0)}, ${p(1)}, ${p(2)}${(args[9] ?? 1) === 1 ? ', dazu das Bilddreieck A′B′C′ mit Strahlen vom Zentrum' : ''}`;
+    },
+  },
+  prisma: {
+    label: 'Dreiecksprisma',
+    usage: 'prisma(a; b; h; gesucht) – gerades Prisma mit rechtwinkligem Dreieck als Grundfläche (Katheten a vorn und b nach hinten, rechter Winkel rechts unten) und Höhe h im Schrägbild; gesucht (Vorgabe 0): 1 = a, 2 = b, 3 = h steht nur als Buchstabe',
+    min: 3,
+    max: 4,
+    check: ([a, b, h, g = 0]) => {
+      checkDims([a!, b!, h!], 8);
+      intIn(g, 0, 3, 'Gesucht');
+    },
+    draw: ([a, b, h, g = 0]) => {
+      const m = Math.max(a!, b!, h!);
+      const [A, B, H] = [(a! / m) * 150, (b! / m) * 150, (h! / m) * 150];
+      const V: V3[] = [[0, 0, 0], [A, 0, 0], [A, B, 0], [0, 0, H], [A, 0, H], [A, B, H]];
+      const sol = solid(V, [[0, 2, 1], [3, 4, 5], [0, 1, 4, 3], [1, 2, 5, 4], [2, 0, 3, 5]], { w: 150 + OBL * B, h: 150 * ((h! + OBL * b!) / m) });
+      const [p0, p1, p2, p3] = [sol.P(V[0]!), sol.P(V[1]!), sol.P(V[2]!), sol.P(V[3]!)];
+      const mb = mid2(p1, p2);
+      const ma = mid2(p0, p1);
+      const mh = mid2(p0, p3);
+      return { w: sol.w, h: sol.h, body: sol.body + dimText(ma[0], ma[1] + 16, 'a', a!, 'middle', g === 1) + dimText(mb[0] + 8, mb[1] + 14, 'b', b!, 'start', g === 2) + dimText(mh[0] - 6, mh[1] + 4, 'h', h!, 'end', g === 3) };
+    },
+    alt: ([a, b, h, g = 0]) => `Dreiecksprisma im Schrägbild, Grundfläche rechtwinkliges Dreieck mit den Katheten a${g === 1 ? '' : ` = ${de(a!)}`} und b${g === 2 ? '' : ` = ${de(b!)}`}, Höhe h${g === 3 ? '' : ` = ${de(h!)}`}${soughtAlt(g, ['a', 'b', 'h'])}`,
+  },
+  pyramide: {
+    label: 'Pyramide',
+    usage: 'pyramide(a; b; h; gesucht) – gerade Pyramide mit rechteckiger Grundfläche a (vorn) mal b (nach hinten) und Höhe h (gestrichelt, Spitze über der Mitte) im Schrägbild; gesucht (Vorgabe 0): 1 = a, 2 = b, 3 = h steht nur als Buchstabe',
+    min: 3,
+    max: 4,
+    check: ([a, b, h, g = 0]) => {
+      checkDims([a!, b!, h!], 6);
+      intIn(g, 0, 3, 'Gesucht');
+    },
+    draw: ([a, b, h, g = 0]) => {
+      const m = Math.max(a!, b!, h!);
+      const [A, B, H] = [(a! / m) * 150, (b! / m) * 150, (h! / m) * 150];
+      const V: V3[] = [[0, 0, 0], [A, 0, 0], [A, B, 0], [0, B, 0], [A / 2, B / 2, H]];
+      const sol = solid(V, [[0, 3, 2, 1], [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]], { w: 150 + OBL * B, h: 150 * ((h! + OBL * b!) / m) });
+      const [p0, p1, p2, apex] = [sol.P(V[0]!), sol.P(V[1]!), sol.P(V[2]!), sol.P(V[4]!)];
+      const base = sol.P([A / 2, B / 2, 0]);
+      const ma = mid2(p0, p1);
+      const mb = mid2(p1, p2);
+      const mh = mid2(apex, base);
+      const body = sol.body + line(apex[0], apex[1], base[0], base[1], 1.4, ` stroke="${ACCENT}"${dashed}`) + `<circle cx="${fmt(base[0])}" cy="${fmt(base[1])}" r="2" fill="${ACCENT}"/>`;
+      return { w: sol.w, h: sol.h, body: body + dimText(ma[0], ma[1] + 16, 'a', a!, 'middle', g === 1) + dimText(mb[0] + 8, mb[1] + 14, 'b', b!, 'start', g === 2) + dimText(mh[0] + 6, mh[1] + 4, 'h', h!, 'start', g === 3) };
+    },
+    alt: ([a, b, h, g = 0]) => `Pyramide im Schrägbild mit rechteckiger Grundfläche a${g === 1 ? '' : ` = ${de(a!)}`} mal b${g === 2 ? '' : ` = ${de(b!)}`} und Höhe h${g === 3 ? '' : ` = ${de(h!)}`}${soughtAlt(g, ['a', 'b', 'h'])}`,
+  },
+  zylinder: {
+    label: 'Zylinder',
+    usage: 'zylinder(r; h; gesucht) – Zylinder im Schrägbild mit Radius r und Höhe h; gesucht (Vorgabe 0): 1 = r, 2 = h steht nur als Buchstabe',
+    min: 2,
+    max: 3,
+    check: ([r, h, g = 0]) => {
+      need(r! > 0 && h! > 0 && r! <= 1_000_000 && h! <= 1_000_000 && h! / r! >= 0.25 && h! / r! <= 8, 'Radius und Höhe müssen positiv sein; die Höhe darf höchstens das Achtfache und mindestens ein Viertel des Radius betragen');
+      intIn(g, 0, 2, 'Gesucht');
+    },
+    draw: ([r, h, g = 0]) => {
+      const k = Math.min(75 / r!, 150 / (h! + 0.7 * r!));
+      const [rx, hk] = [r! * k, h! * k];
+      const ry = rx * 0.35;
+      const [cx, ct] = [36 + rx, 18 + ry];
+      const cb = ct + hk;
+      const st = ` stroke="${INK}" stroke-width="2" stroke-linejoin="round"`;
+      let s = `<path d="M${fmt(cx - rx)} ${fmt(ct)} L${fmt(cx - rx)} ${fmt(cb)} A${fmt(rx)} ${fmt(ry)} 0 0 0 ${fmt(cx + rx)} ${fmt(cb)} L${fmt(cx + rx)} ${fmt(ct)}" fill="${ACCENT}" fill-opacity="0.12"${st}/>`;
+      s += `<path d="M${fmt(cx - rx)} ${fmt(cb)} A${fmt(rx)} ${fmt(ry)} 0 0 1 ${fmt(cx + rx)} ${fmt(cb)}" fill="none" stroke="${INK}" stroke-width="1" stroke-dasharray="5 4"/>`;
+      s += `<ellipse cx="${fmt(cx)}" cy="${fmt(ct)}" rx="${fmt(rx)}" ry="${fmt(ry)}" fill="${ACCENT}" fill-opacity="0.3"${st}/>`;
+      s += line(cx, ct, cx + rx, ct, 1.4, ` stroke="${ACCENT}"${dashed}`) + `<circle cx="${fmt(cx)}" cy="${fmt(ct)}" r="2" fill="${ACCENT}"/>`;
+      s += dimText(cx + rx / 2, ct + 14, 'r', r!, 'middle', g === 1) + dimText(cx + rx + 8, (ct + cb) / 2 + 4, 'h', h!, 'start', g === 2);
+      return { w: cx + rx + 70, h: cb + ry + 22, body: s };
+    },
+    alt: ([r, h, g = 0]) => `Zylinder im Schrägbild mit Radius r${g === 1 ? '' : ` = ${de(r!)}`} und Höhe h${g === 2 ? '' : ` = ${de(h!)}`}${soughtAlt(g, ['r', 'h'])}`,
+  },
+  kegel: {
+    label: 'Kegel',
+    usage: 'kegel(r; h; gesucht) – Kegel im Schrägbild mit Radius r und Höhe h (gestrichelt); gesucht (Vorgabe 0): 1 = r, 2 = h steht nur als Buchstabe',
+    min: 2,
+    max: 3,
+    check: ([r, h, g = 0]) => {
+      need(r! > 0 && h! > 0 && r! <= 1_000_000 && h! <= 1_000_000 && h! / r! >= 0.5 && h! / r! <= 8, 'Radius und Höhe müssen positiv sein; die Höhe darf höchstens das Achtfache und mindestens die Hälfte des Radius betragen');
+      intIn(g, 0, 2, 'Gesucht');
+    },
+    draw: ([r, h, g = 0]) => {
+      const k = Math.min(75 / r!, 160 / (h! + 0.35 * r!));
+      const [rx, hk] = [r! * k, h! * k];
+      const ry = rx * 0.35;
+      const cx = 36 + rx;
+      const apexY = 16;
+      const cb = apexY + hk;
+      // Berührpunkte der Mantellinien an der Grundellipse (Pol des Spitzenpunkts).
+      const yt = cb - (ry * ry) / hk;
+      const xt = rx * Math.sqrt(1 - (ry * ry) / (hk * hk));
+      const st = ` stroke="${INK}" stroke-width="2" stroke-linejoin="round"`;
+      let s = `<path d="M${fmt(cx)} ${fmt(apexY)} L${fmt(cx - xt)} ${fmt(yt)} A${fmt(rx)} ${fmt(ry)} 0 1 0 ${fmt(cx + xt)} ${fmt(yt)} Z" fill="${ACCENT}" fill-opacity="0.15"${st}/>`;
+      s += `<path d="M${fmt(cx - xt)} ${fmt(yt)} A${fmt(rx)} ${fmt(ry)} 0 0 1 ${fmt(cx + xt)} ${fmt(yt)}" fill="none" stroke="${INK}" stroke-width="1" stroke-dasharray="5 4"/>`;
+      s += line(cx, apexY, cx, cb, 1.4, ` stroke="${ACCENT}"${dashed}`) + line(cx, cb, cx + rx, cb, 1.4, ` stroke="${ACCENT}"${dashed}`) + `<circle cx="${fmt(cx)}" cy="${fmt(cb)}" r="2" fill="${ACCENT}"/>`;
+      s += dimText(cx + rx / 2, cb + 14, 'r', r!, 'middle', g === 1) + dimText(cx + 6, (apexY + cb) / 2 + 4, 'h', h!, 'start', g === 2);
+      return { w: cx + rx + 60, h: cb + ry + 24, body: s };
+    },
+    alt: ([r, h, g = 0]) => `Kegel im Schrägbild mit Radius r${g === 1 ? '' : ` = ${de(r!)}`} und Höhe h${g === 2 ? '' : ` = ${de(h!)}`}${soughtAlt(g, ['r', 'h'])}`,
+  },
+  kugel: {
+    label: 'Kugel',
+    usage: 'kugel(r; gesucht) – Kugel mit Äquator und Radius r; gesucht (Vorgabe 0): 1 steht r nur als Buchstabe',
+    min: 1,
+    max: 2,
+    check: ([r, g = 0]) => {
+      need(r! > 0 && r! <= 1_000_000, 'Der Radius muss positiv sein (höchstens 1 000 000)');
+      intIn(g, 0, 1, 'Gesucht');
+    },
+    draw: ([r, g = 0]) => {
+      const [R, cx, cy] = [62, 74, 74];
+      const ry = R * 0.3;
+      const st = ` stroke="${INK}" stroke-width="2"`;
+      let s = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${ACCENT}" fill-opacity="0.15"${st}/>`;
+      s += `<path d="M${cx - R} ${cy} A${R} ${fmt(ry)} 0 0 0 ${cx + R} ${cy}" fill="none" stroke="${INK}" stroke-width="1.4"/>`;
+      s += `<path d="M${cx - R} ${cy} A${R} ${fmt(ry)} 0 0 1 ${cx + R} ${cy}" fill="none" stroke="${INK}" stroke-width="1" stroke-dasharray="5 4"/>`;
+      s += line(cx, cy, cx + R, cy, 1.6, ` stroke="${ACCENT}"`) + `<circle cx="${cx}" cy="${cy}" r="2.6" fill="${ACCENT}"/>`;
+      s += dimText(cx + R / 2, cy - 6, 'r', r!, 'middle', g === 1);
+      return { w: 2 * R + 24, h: 2 * R + 24, body: s };
+    },
+    alt: ([r, g = 0]) => `Kugel mit Radius r${g === 1 ? ' (gesucht)' : ` = ${de(r!)}`}`,
+  },
+  zylindernetz: {
+    label: 'Netz eines Zylinders',
+    usage: 'zylindernetz(r; h; gesucht) – Netz aus Rechteck (Länge 2 · π · r, Höhe h) und zwei Kreisen mit Radius r; gesucht (Vorgabe 0): 1 = r, 2 = h steht nur als Buchstabe',
+    min: 2,
+    max: 3,
+    check: ([r, h, g = 0]) => {
+      need(r! > 0 && h! > 0 && r! <= 1_000_000 && h! <= 1_000_000 && h! / r! >= 0.25 && h! / r! <= 8, 'Radius und Höhe müssen positiv sein; die Höhe darf höchstens das Achtfache und mindestens ein Viertel des Radius betragen');
+      intIn(g, 0, 2, 'Gesucht');
+    },
+    draw: ([r, h, g = 0]) => {
+      const k = Math.min(200 / (2 * Math.PI * r!), 170 / (h! + 4 * r!));
+      const [rr, W, H] = [r! * k, 2 * Math.PI * r! * k, h! * k];
+      const [ox, oy] = [56, 10 + 2 * rr];
+      const st = ` stroke="${INK}" stroke-width="2"`;
+      let s = rect(ox, oy, W, H, ` fill="${ACCENT}" fill-opacity="0.15"${st} stroke-linejoin="round"`);
+      for (const cy of [oy - rr, oy + H + rr]) {
+        const cx = ox + rr + 0.5 * rr;
+        s += `<circle cx="${fmt(cx)}" cy="${fmt(cy)}" r="${fmt(rr)}" fill="${ACCENT}" fill-opacity="0.3"${st}/>` + line(cx, cy, cx + rr, cy, 1.4, ` stroke="${ACCENT}"${dashed}`) + `<circle cx="${fmt(cx)}" cy="${fmt(cy)}" r="2" fill="${ACCENT}"/>`;
+      }
+      s += dimText(ox + rr * 1.5 + rr / 2, oy - rr + 14, 'r', r!, 'middle', g === 1);
+      s += dimText(ox - 6, oy + H / 2 + 4, 'h', h!, 'end', g === 2) + text(ox + W / 2, oy + H + 2 * rr + 16, '2 · π · r', 11);
+      return { w: ox + W + 20, h: oy + H + 2 * rr + 24, body: s };
+    },
+    alt: ([r, h, g = 0]) => `Netz eines Zylinders: Rechteck mit Länge 2 · π · r und Höhe h${g === 2 ? '' : ` = ${de(h!)}`} mit zwei Kreisen vom Radius r${g === 1 ? '' : ` = ${de(r!)}`}${soughtAlt(g, ['r', 'h'])}`,
+  },
+  vierfeldertafel: {
+    label: 'Vierfeldertafel',
+    usage: 'vierfeldertafel(ab; anb; sa; nab; nanb; sna; sb; snb; ges) – Tafel zu den Ereignissen A und B (je Zeile: A∩B, A∩nicht B, Summe A; nicht A∩B, nicht A∩nicht B, Summe nicht A; Summe B, Summe nicht B, Gesamt), 9 Werte (Anzahlen oder Wahrscheinlichkeiten); −1 steht für eine Lücke („?“)',
+    min: 9,
+    max: 9,
+    check: (v) => {
+      for (const x of v) need(x === -1 || (x >= 0 && x <= 1_000_000_000), 'Werte der Vierfeldertafel sind nicht negativ; −1 steht für eine Lücke');
+      const sum3 = (a: number, b: number, c: number) => (v[a]! < 0 || v[b]! < 0 || v[c]! < 0 ? true : Math.abs(v[a]! + v[b]! - v[c]!) <= 1e-5 * Math.max(1, v[c]!));
+      need([[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8]].every(([a, b, c]) => sum3(a!, b!, c!)), 'Die Werte der Vierfeldertafel gehen nicht auf (Zeilen und Spalten müssen sich zur Summe addieren)');
+    },
+    draw: (v) => {
+      const [hw, cw, rh] = [66, 64, 30];
+      const [ox, oy] = [8, 8];
+      let s = '';
+      const heads = ['B', 'nicht B', 'Summe'];
+      const rows = ['A', 'nicht A', 'Summe'];
+      s += rect(ox + hw + 2 * cw, oy, cw, rh * 4, ` fill="${INK}" fill-opacity="0.06"`) + rect(ox, oy + 3 * rh, hw + 3 * cw, rh, ` fill="${INK}" fill-opacity="0.06"`);
+      for (let c = 0; c < 3; c++) s += text(ox + hw + c * cw + cw / 2, oy + rh / 2 + 4, heads[c]!, 11, 'middle', ' font-weight="700"');
+      for (let r = 0; r < 3; r++) s += text(ox + hw / 2, oy + (r + 1) * rh + rh / 2 + 4, rows[r]!, 11, 'middle', ' font-weight="700"');
+      for (let r = 0; r < 3; r++)
+        for (let c = 0; c < 3; c++) {
+          const x = v[r * 3 + c]!;
+          s += text(ox + hw + c * cw + cw / 2, oy + (r + 1) * rh + rh / 2 + 4.5, x < 0 ? '?' : de(x), 13, 'middle', x < 0 ? ` font-weight="700" fill="${ACCENT}"` : '');
+        }
+      for (let i = 0; i <= 4; i++) s += line(ox, oy + i * rh, ox + hw + 3 * cw, oy + i * rh, i === 1 ? 1.6 : 0.8, ' stroke-opacity="0.7"');
+      for (let i = 0; i <= 3; i++) s += line(ox + (i === 0 ? 0 : hw + (i - 1) * cw), oy, ox + (i === 0 ? 0 : hw + (i - 1) * cw), oy + 4 * rh, i === 1 ? 1.6 : 0.8, ' stroke-opacity="0.7"');
+      s += line(ox + hw + 3 * cw, oy, ox + hw + 3 * cw, oy + 4 * rh, 0.8, ' stroke-opacity="0.7"');
+      return { w: ox * 2 + hw + 3 * cw, h: oy * 2 + 4 * rh, body: s };
+    },
+    alt: (v) => {
+      const names = ['A und B', 'A und nicht B', 'Summe A', 'nicht A und B', 'nicht A und nicht B', 'Summe nicht A', 'Summe B', 'Summe nicht B', 'Gesamt'];
+      return `Vierfeldertafel: ${names.map((n, i) => `${n} ${v[i]! < 0 ? 'gesucht' : de(v[i]!)}`).join(', ')}`;
+    },
+  },
+  histogramm: {
+    label: 'Histogramm',
+    usage: 'histogramm(start; breite; h1; h2; …) – 2 bis 10 aneinander grenzende Klassen gleicher Breite ab start mit den Häufigkeiten h1, h2 …; an den Klassengrenzen stehen Zahlen',
+    min: 4,
+    max: 12,
+    check: ([start, w, ...h]) => {
+      need(Math.abs(start!) <= 1_000_000 && w! > 0 && w! <= 1_000_000, 'Start und Klassenbreite müssen passen (Breite positiv)');
+      need(h.every((x) => x >= 0 && x <= 1_000_000) && Math.max(...h) > 0, 'Häufigkeiten müssen zwischen 0 und 1 000 000 liegen, mindestens eine größer als 0');
+    },
+    draw: ([start, w, ...h]) => {
+      const max = Math.max(...h);
+      const step = niceStep(max);
+      const top = Math.ceil(max / step) * step;
+      const [x0, y0, hgt] = [40, 130, 110];
+      const cw = Math.min(40, 260 / h.length);
+      const width = x0 + h.length * cw + 22;
+      let s = '';
+      for (let t = 0; t <= top + 1e-9; t += step) {
+        const y = y0 - (t / top) * hgt;
+        s += line(x0, y, width - 12, y, 0.6, ' stroke-opacity="0.35"') + text(x0 - 5, y + 3.5, de(t), 9, 'end');
+      }
+      h.forEach((v, i) => {
+        const bh = (v / top) * hgt;
+        s += rect(x0 + i * cw, y0 - bh, cw, bh, ` fill="${ACCENT}" fill-opacity="0.55" stroke="${INK}" stroke-width="1.2"`);
+      });
+      for (let i = 0; i <= h.length; i++) s += line(x0 + i * cw, y0, x0 + i * cw, y0 + 4, 1.2) + text(x0 + i * cw, y0 + 15, de(start! + i * w!), 9);
+      s += line(x0, y0, x0, y0 - hgt - 4, 1.5) + line(x0, y0, width - 12, y0, 1.5);
+      return { w: width, h: 150, body: s };
+    },
+    alt: ([start, w, ...h]) => `Histogramm mit ${h.length} Klassen der Breite ${de(w!)} ab ${de(start!)}: ${h.map((v, i) => `${de(start! + i * w!)} bis ${de(start! + (i + 1) * w!)}: ${de(v)}`).join(', ')}`,
+  },
+  boxplot: {
+    label: 'Boxplot',
+    usage: 'boxplot(min; q1; median; q3; max; zahlen) – waagerechter Boxplot aus den fünf Kennwerten (aufsteigend) über einer Skala; zahlen (Vorgabe 0): 1 schreibt die fünf Werte dazu, sonst liest man sie an der Skala ab',
+    min: 5,
+    max: 6,
+    check: ([lo, q1, m, q3, hi, z = 0]) => {
+      need(lo! <= q1! && q1! <= m! && m! <= q3! && q3! <= hi!, 'Die fünf Werte müssen aufsteigend sein (min ≤ q1 ≤ median ≤ q3 ≤ max)');
+      need(hi! > lo! && Math.abs(lo!) <= 1_000_000 && Math.abs(hi!) <= 1_000_000, 'Maximum und Minimum müssen verschieden und höchstens 1 000 000 groß sein');
+      intIn(z, 0, 1, 'Zahlen');
+    },
+    draw: ([lo, q1, m, q3, hi, z = 0]) => {
+      const step = niceStep(hi! - lo!);
+      const [a, b] = [Math.floor(lo! / step - 1e-9) * step, Math.ceil(hi! / step + 1e-9) * step];
+      const [x0, W, y0] = [20, 260, 70];
+      const X = (v: number) => x0 + ((v - a) / (b - a)) * W;
+      let s = line(x0, y0, x0 + W, y0, 1.6);
+      for (const v of tickValues(a, b, step)) s += line(X(v), y0 - 3, X(v), y0 + 3, 1.2) + line(X(v), 12, X(v), y0, 0.6, ' stroke-opacity="0.25"') + text(X(v), y0 + 15, de(v), 9);
+      s += line(X(lo!), 40, X(q1!), 40, 2) + line(X(q3!), 40, X(hi!), 40, 2) + line(X(lo!), 32, X(lo!), 48, 2) + line(X(hi!), 32, X(hi!), 48, 2);
+      s += rect(X(q1!), 26, X(q3!) - X(q1!), 28, ` fill="${ACCENT}" fill-opacity="0.3" stroke="${INK}" stroke-width="2" stroke-linejoin="round"`) + line(X(m!), 26, X(m!), 54, 3, ` stroke="${ACCENT}"`);
+      if (z === 1)
+        [lo!, q1!, m!, q3!, hi!].forEach((v, i) => (s += text(X(v), i % 2 ? 20 : 12, de(v), 10, 'middle', ' font-weight="700"')));
+      return { w: x0 + W + 24, h: y0 + 24, body: s };
+    },
+    alt: ([lo, q1, m, q3, hi, z = 0]) => (z === 1 ? `Boxplot: Minimum ${de(lo!)}, unteres Quartil ${de(q1!)}, Median ${de(m!)}, oberes Quartil ${de(q3!)}, Maximum ${de(hi!)}` : 'Boxplot mit Skala, die fünf Kennwerte sind an der Skala abzulesen'),
+  },
+  binomial: {
+    label: 'Binomialverteilung',
+    usage: 'binomial(n; p; von; bis) – Säulen der Wahrscheinlichkeiten P(X = k) für k = 0 bis n (n höchstens 30, 0 < p < 1) aus exakten Binomialkoeffizienten; von und bis (beide oder keines) färben die Säulen von k = von bis k = bis orange, die übrigen blau',
+    min: 2,
+    max: 4,
+    check: ([n, p, lo, hi]) => {
+      intIn(n!, 1, 30, 'n');
+      need(p! > 0 && p! < 1, 'p muss zwischen 0 und 1 liegen');
+      need((lo === undefined) === (hi === undefined), 'von und bis gehören zusammen');
+      if (lo !== undefined) {
+        intIn(lo, 0, n!, 'von');
+        intIn(hi!, lo, n!, 'bis');
+      }
+    },
+    draw: ([n, p, lo, hi]) => {
+      const pm = Array.from({ length: n! + 1 }, (_, k) => binom(n!, k) * p! ** k * (1 - p!) ** (n! - k));
+      const max = Math.max(...pm);
+      const step = niceStep(max);
+      const top = Math.ceil(max / step - 1e-9) * step;
+      const [x0, y0, hgt] = [42, 130, 110];
+      const cw = Math.min(30, 270 / (n! + 1));
+      const width = x0 + (n! + 1) * cw + 20;
+      let s = '';
+      for (let t = 0; t <= top + 1e-9; t += step) {
+        const y = y0 - (t / top) * hgt;
+        s += line(x0, y, width - 10, y, 0.6, ' stroke-opacity="0.35"') + text(x0 - 5, y + 3.5, de(Math.round(t * 1e6) / 1e6), 9, 'end');
+      }
+      pm.forEach((v, k) => {
+        const on = lo !== undefined && k >= lo && k <= hi!;
+        const bh = (v / top) * hgt;
+        s += rect(x0 + k * cw + cw * 0.1, y0 - bh, cw * 0.8, bh, ` fill="${on || lo === undefined ? ACCENT : PALETTE[2]}" fill-opacity="${on || lo === undefined ? 0.75 : 0.6}"`);
+        if (n! <= 15 || k % 2 === 0) s += text(x0 + (k + 0.5) * cw, y0 + 13, String(k), 9);
+      });
+      s += line(x0, y0, x0, y0 - hgt - 4, 1.5) + line(x0, y0, width - 10, y0, 1.5) + text(width - 8, y0 + 13, 'k', 10, 'start', ' font-style="italic"');
+      return { w: width + 6, h: 150, body: s };
+    },
+    alt: ([n, p, lo, hi]) => `Säulendiagramm der Binomialverteilung mit n = ${n} und p = ${de(p!)} für k = 0 bis ${n}${lo === undefined ? '' : `; die Säulen von k = ${lo} bis k = ${hi} sind hervorgehoben`}`,
+  },
+};
+Object.assign(FIGURES, PLUS_FIGURES);
+
+/** Ecken von Original, Bild und Zentrum der Streckung. */
+function streckungPoints([k, zx, zy, ...r]: number[]): [number, number][] {
+  const orig = [0, 1, 2].map((i) => [r[2 * i]!, r[2 * i + 1]!] as [number, number]);
+  return [[zx!, zy!], ...orig, ...((r[6] ?? 1) === 1 ? orig.map(([x, y]): [number, number] => [zx! + k! * (x - zx!), zy! + k! * (y - zy!)]) : [])];
+}
+
 
 /** Namen und Beschreibungen aller Zeichnungen (Hilfe im Hub, KI-Anleitung). */
 export const FIGURE_HELP: readonly { name: string; label: string; usage: string }[] = Object.entries(FIGURES).map(([name, d]) => ({ name, label: d.label, usage: d.usage }));

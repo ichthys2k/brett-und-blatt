@@ -257,6 +257,8 @@ function speakPlain(input: string, context: string): string {
 
   // Potenzen
   t = t.replace(/\^\(?(-?\d+)\)?/g, (_m, p: string) => ` hoch ${numberToWords(toInt(p))} `);
+  // Hochzahl als Buchstabe (2^x, a^n)
+  t = t.replace(/\^\s*([a-zA-Z])(?![\p{L}])/gu, (_m, v: string) => ` hoch ${v} `);
 
   // Klammern nur, wenn darin gerechnet wird
   t = t.replace(/\(([^()]*)\)/g, (m, inner: string) => (OPERATOR.test(inner) && /[\d\p{L}]/u.test(inner) && !/\p{L}{3,}/u.test(inner) ? ` ${K_OPEN} ${inner} ${K_CLOSE} ` : m));

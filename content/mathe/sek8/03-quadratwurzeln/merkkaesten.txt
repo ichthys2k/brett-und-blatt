@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek8-03-merkkaesten","name":"Mathe Klasse 8 – Quadratwurzeln (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1731) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-03:mk-definition	Brett & Blatt::Mathe::Quadratwurzeln	Die {{c1::Quadratwurzel}} aus einer Zahl \(a \geq 0\) ist die {{c2::nichtnegative}} Zahl, die {{c3::quadriert}} genau a ergibt. Die Zahl unter dem Wurzelzeichen heißt {{c4::Radikand}}.	Quadratwurzel	\(\sqrt{49} = 7\), denn \(7^2 = 49\). Aus einer negativen Zahl gibt es keine reelle Wurzel.			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-03:mk-abschaetzen	Brett & Blatt::Mathe::Quadratwurzeln	Liegt eine Zahl zwischen den Quadratzahlen \(n^2\) und \((n+1)^2\), so liegt ihre Wurzel zwischen {{c1::n}} und {{c2::n + 1}}. Ist die Zahl selbst keine Quadratzahl, ist die Wurzel keine {{c3::ganze}} Zahl.	Wurzel abschätzen	\(49 < 50 < 64\), also \(7 < \sqrt{50} < 8\).			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-03:mk-naeherung	Brett & Blatt::Mathe::Quadratwurzeln	Die Wurzel aus einer natürlichen Zahl, die keine Quadratzahl ist, lässt sich nicht als endliche oder periodische Dezimalzahl schreiben. Der Taschenrechner liefert nur einen {{c1::Näherungswert}}, den man auf die verlangte Stelle {{c2::rundet}}.	Näherung mit dem Taschenrechner	\(\sqrt{2} \approx 1{,}41\) (auf zwei Nachkommastellen gerundet).			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-03:mk-teilweise	Brett & Blatt::Mathe::Quadratwurzeln	Beim teilweisen Wurzelziehen zerlegt man den Radikanden in eine {{c1::Quadratzahl}} und einen Rest, zieht aus der Quadratzahl die Wurzel und lässt den Rest unter dem {{c2::Wurzelzeichen}}. Der gezogene Faktor steht danach vor der Wurzel.	Teilweises Wurzelziehen	\(\sqrt{50} = \sqrt{25 \cdot 2} = 5\sqrt{2}\).			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-03:mk-regeln	Brett & Blatt::Mathe::Quadratwurzeln	Für \(a, b \geq 0\) gilt: Die Wurzel aus einem {{c1::Produkt}} ist das Produkt der Wurzeln, und die Wurzel aus einem {{c2::Quotienten}} ist der Quotient der Wurzeln (der Nenner darf nicht 0 sein).	Rechenregeln für Wurzeln	\(\sqrt{2} \cdot \sqrt{8} = \sqrt{16} = 4\) und \(\sqrt{\tfrac{36}{4}} = \tfrac{6}{2} = 3\).			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-03:mk-summe	Brett & Blatt::Mathe::Quadratwurzeln	Man darf die Wurzel nicht summandenweise ziehen: \(\sqrt{a + b}\) ist {{c1::nicht gleich}} \(\sqrt{a} + \sqrt{b}\). Erst die {{c2::Summe}} unter der Wurzel ausrechnen, dann die Wurzel ziehen.	Wurzel aus einer Summe	\(\sqrt{9 + 16} = \sqrt{25} = 5\), aber \(\sqrt{9} + \sqrt{16} = 3 + 4 = 7\).			fach::mathe klasse::8 niveau::e

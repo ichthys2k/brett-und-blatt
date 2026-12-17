@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek8-05-begriffe","name":"Mathe Klasse 8 – Lineare Funktionen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1731) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-05:b-lineare-funktion	Brett & Blatt::Mathe::Lineare Funktionen	lineare Funktion	Zuordnung, bei der sich der Wert immer um dieselbe Zahl ändert, wenn die Eingabe um 1 wächst; ihr Graph ist eine Gerade.	Gerade<br>Funktion<br>mx<br>Graph<br>Gleichung	z. B. \(y = 2x + 1\)			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-05:b-funktionsgleichung	Brett & Blatt::Mathe::Lineare Funktionen	Funktionsgleichung	Rechenvorschrift, die zu jedem x-Wert den passenden y-Wert angibt.	Vorschrift<br>Gleichung<br>Term<br>y<br>Funktion	Bei linearen Funktionen \(y = mx + c\)			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-05:b-steigung	Brett & Blatt::Mathe::Lineare Funktionen	Steigung	Zahl, die angibt, wie stark eine Gerade steigt oder fällt, wenn man einen Schritt nach rechts geht.	steil<br>m<br>Gerade<br>Neigung<br>rechts	Negativ bei fallender Gerade		Steigungsfaktor	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-05:b-achsenabschnitt	Brett & Blatt::Mathe::Lineare Funktionen	y-Achsenabschnitt	y-Wert, an dem der Graph die senkrechte Achse schneidet; also der Funktionswert bei \(x = 0\).	Achse<br>Schnittpunkt<br>c<br>senkrecht<br>Null	In \(y = mx + c\) ist es \(c\)			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-05:b-wertetabelle	Brett & Blatt::Mathe::Lineare Funktionen	Wertetabelle	Tabelle, die zu ausgewählten x-Werten die y-Werte einer Funktion auflistet.	Tabelle<br>Zeile<br>Werte<br>Spalte<br>Zahlenpaare	Daraus kann man Punkte zeichnen			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-05:b-steigungsdreieck	Brett & Blatt::Mathe::Lineare Funktionen	Steigungsdreieck	Kleines rechtwinkliges Dreieck an einer Geraden, an dem man die Schritte nach rechts und nach oben oder unten abliest.	Dreieck<br>Steigung<br>rechtwinklig<br>Stufe<br>ablesen	Zeigt \(\Delta y\) und \(\Delta x\)			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-05:b-nullstelle	Brett & Blatt::Mathe::Lineare Funktionen	Nullstelle	x-Wert, bei dem der Funktionswert null ist; dort schneidet der Graph die waagerechte Achse.	null<br>Schnittpunkt<br>x-Achse<br>y<br>waagerecht	Man setzt \(y = 0\)			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-05:b-punktprobe	Brett & Blatt::Mathe::Lineare Funktionen	Punktprobe	Überprüfung, ob ein Punkt auf einer Geraden liegt, indem man seine Koordinaten in die Gleichung einsetzt.	einsetzen<br>Punkt<br>liegt<br>Koordinaten<br>prüfen	Beide Seiten müssen gleich sein			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-05:b-proportional	Brett & Blatt::Mathe::Lineare Funktionen	proportionale Funktion	Lineare Funktion, deren Graph durch den Ursprung geht, also \(y = mx\) ohne Zahl dazu.	Ursprung<br>Dreisatz<br>Verhältnis<br>Quotient<br>null	Spezialfall mit \(c = 0\)			fach::mathe klasse::8 niveau::g niveau::m niveau::e

@@ -1,0 +1,170 @@
+/*
+ * Getippte Antworten prüfen (#1729): Zahlen und Text wie bisher (`checkNumberAnswer`), dazu die Antwortformen der Klassen 8–10:
+ *  - Wurzeln: `3√2`, `3*sqrt(2)`, `√2/2`, `2^(1/2)`; gleichwertig ist, was als a·√b dasselbe ist. Mit `strict` muss die Wurzel
+ *    vereinfacht sein (`√18` zählt nicht für `3√2`), ohne `strict` zählt auch eine Dezimalnäherung mit mindestens drei Nachkommastellen.
+ *  - Punkte und Zahlenpaare: `(2|3)`, `(2; 3)`, `P(2|3)`, `2; 3` (Reihenfolge zählt).
+ *  - Lösungsmengen: `L={2; -3}`, auch ohne `L=` und Klammern; Reihenfolge egal, jede Lösung genau einmal; leere Menge als `{}` oder `∅`.
+ *    Trennen mit Semikolon (oder Komma mit Leerzeichen; „2,5“ ist eine Dezimalzahl).
+ *  - Gleichungen und Geradengleichungen: `y=2x+3` ist gleich `y = 3 + 2·x` und (ohne `strict`) `2y=4x+6`; mit `strict` muss die linke
+ *    Seite die der Lösung sein und nur die rechte Seite gleichwertig.
+ *  - Terme: `a²+2ab+b²` ist gleich `(a+b)^2`; mit `strict` darf keine Klammer stehen, wo die Lösung keine hat (ausmultiplizieren).
+ * Jede neue Form kommt zur bisherigen Prüfung hinzu: Was früher zählte, zählt weiter.
+ */
+import { mathToPlain } from '../anki/math';
+import { evalSurd, parseExpr } from './expr';
+import { checkNumberAnswer, MathError, parseRational, toNumber, type Rational } from './rational';
+import { hasUnsimplifiedRoot, surdEq, surdToNumber, type Surd } from './surd';
+import { equationsEqual, looksLikeTerm, termsEqual } from './term';
+
+const ROOT = /√|sqrt|wurzel/i;
+
+/** Liest eine Wurzelzahl, wie sie getippt wird („3√2“, „3*sqrt(2)“, „√2/2“, „8^(1/3)“); null, wenn nicht exakt als a·√b lesbar. */
+export function parseSurdAnswer(text: string): Surd | null {
+  const t = text
+    .replace(/[−–]/g, '-')
+    .replace(/(?:sqrt|wurzel)\s*(?=\()/gi, '√')
+    .replace(/(\d|\))\s*(?=√)/g, '$1*')
+    .replace(/^≈\s*/, '');
+  try {
+    return evalSurd(parseExpr(t), {});
+  } catch (e) {
+    if (e instanceof MathError) return null;
+    throw e;
+  }
+}
+
+/** Teilt an Trennzeichen außerhalb von Klammern. */
+function splitTop(text: string, isSep: (rest: string) => number): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = '';
+  for (let i = 0; i < text.length; ) {
+    const c = text[i]!;
+    if ('({['.includes(c)) depth++;
+    else if (')}]'.includes(c)) depth = Math.max(0, depth - 1);
+    const len = depth === 0 ? isSep(text.slice(i)) : 0;
+    if (len > 0) {
+      parts.push(current);
+      current = '';
+      i += len;
+    } else {
+      current += c;
+      i++;
+    }
+  }
+  parts.push(current);
+  return parts.map((p) => p.trim());
+}
+
+const SET = /^(?:[A-Za-z]{1,2}\s*=\s*)?\{([\s\S]*)\}$/;
+const EMPTY = /^(?:∅|ø|leer|keine(?: lösung)?|\{\s*\})$/i;
+
+/** Elemente einer Lösungsmenge (`L={1; 2}`, `{1; 2}`, `1; 2`); null, wenn der Text keine Menge ist, `[]` bei der leeren Menge. */
+function setElements(text: string, requireBraces: boolean): string[] | null {
+  const t = text.trim();
+  const m = SET.exec(t);
+  if (!m && requireBraces) return null;
+  const body = (m ? m[1]! : t).trim();
+  if (!m && EMPTY.test(t)) return [];
+  if (!body) return [];
+  return splitTop(body, (rest) => (rest[0] === ';' ? 1 : /^,\s/.test(rest) ? 2 : 0))
+    .filter((p) => p !== '')
+    .map((p) => p.replace(/^[A-Za-z]\d?\s*=\s*/, ''));
+}
+
+/** Zugeordnet, wenn sich jedes Element von `want` einem eigenen Element von `got` zuordnen lässt (Reihenfolge egal). */
+function matchesAll(got: string[], want: string[], ok: (g: string, w: string) => boolean): boolean {
+  if (got.length !== want.length) return false;
+  const used = new Array<boolean>(got.length).fill(false);
+  const place = (w: number): boolean => {
+    if (w === want.length) return true;
+    for (let g = 0; g < got.length; g++) {
+      if (used[g] || !ok(got[g]!, want[w]!)) continue;
+      used[g] = true;
+      if (place(w + 1)) return true;
+      used[g] = false;
+    }
+    return false;
+  };
+  return place(0);
+}
+
+const isValueText = (s: string): boolean => parseRational(s) !== null || (ROOT.test(s) && parseSurdAnswer(s) !== null) || looksLikeTerm(s);
+
+/** Teile eines Punkts bzw. Zahlenpaars `(2|3)`, `P(2; 3)`, `2; 3`; null, wenn der Text keines ist. */
+function tupleParts(text: string): string[] | null {
+  let t = text.trim();
+  const m = /^(?:[A-Za-z]{1,2}\s*)?\(([\s\S]*)\)$/.exec(t);
+  if (m) t = m[1]!;
+  let parts = splitTop(t, (rest) => (rest[0] === ';' || rest[0] === '|' ? 1 : 0));
+  if (parts.length < 2) parts = splitTop(t, (rest) => (/^,\s/.test(rest) ? 2 : 0));
+  return parts.length >= 2 && parts.every((p) => p !== '') ? parts : null;
+}
+
+/**
+ * Stimmt eine getippte Antwort? Zahlen, Text, Wurzeln, Punkte, Lösungsmengen, Gleichungen und Terme (siehe Kopf der Datei);
+ * `strict` verlangt die Schreibweise der Lösung (gekürzt, vereinfacht, ausmultipliziert, linke Seite gleich).
+ */
+export function checkTypedAnswer(input: string, correctText: string, strict = false): boolean {
+  if (!input.trim()) return false;
+  const correct = mathToPlain(correctText).trim();
+  const legacy = () => checkNumberAnswer(input, correctText, strict);
+
+  // Lösungsmenge
+  const wantSet = setElements(correct, true);
+  if (wantSet) {
+    const gotSet = setElements(input, false);
+    return (!!gotSet && matchesAll(gotSet, wantSet, (g, w) => checkTypedAnswer(g, w, strict))) || legacy();
+  }
+
+  // Punkt, Zahlenpaar
+  const wantTuple = tupleParts(correct);
+  if (wantTuple && wantTuple.every(isValueText)) {
+    const gotTuple = tupleParts(input);
+    return (!!gotTuple && gotTuple.length === wantTuple.length && wantTuple.every((w, i) => checkTypedAnswer(gotTuple[i]!, w, strict))) || legacy();
+  }
+
+  // Gleichung (Geradengleichung `y=mx+c`)
+  const sides = correct.split('=');
+  if (sides.length === 2 && sides.every((x) => looksLikeTerm(x, false)) && sides.some((x) => looksLikeTerm(x))) return (input.split('=').length === 2 && equationsEqual(input, correct, strict)) || legacy();
+
+  // Wurzelzahl
+  if (ROOT.test(correct) && !/^≈/.test(correct)) {
+    const want = parseSurdAnswer(correct);
+    if (want) return surdAnswer(input, want, strict) || legacy();
+  }
+
+  if (legacy()) return true;
+
+  // Zahl, die als Wurzel- oder Potenzausdruck getippt wurde („√9“, „2^3“) oder Näherung („≈ 1,414“ für √2)
+  if (/√|sqrt|wurzel|\^/i.test(input)) {
+    const got = parseSurdAnswer(input);
+    if (got && !strict) {
+      if (/^≈/.test(correct)) {
+        const want = parseRational(correct.replace(/^≈\s*/, ''));
+        const digits = (correct.split(/[.,]/)[1] ?? '').replace(/\D/g, '').length;
+        return !!want && Math.round(surdToNumber(got) * 10 ** digits) === Math.round(toNumber(want) * 10 ** digits);
+      }
+      const want = parseSurdAnswer(correct);
+      return !!want && surdEq(got, want);
+    }
+  }
+
+  // Term mit Buchstaben
+  if (looksLikeTerm(correct) && looksLikeTerm(input)) {
+    if (strict && /[()]/.test(input) && !/[()]/.test(correct)) return false;
+    return termsEqual(input, correct);
+  }
+  return false;
+}
+
+function surdAnswer(input: string, want: Surd, strict: boolean): boolean {
+  const got = parseSurdAnswer(input);
+  if (got && surdEq(got, want)) return !strict || !hasUnsimplifiedRoot(input);
+  if (strict) return false;
+  // Dezimalnäherung: mindestens drei Nachkommastellen, richtig gerundet
+  const value: Rational | null = parseRational(input);
+  const digits = (/[.,](\d+)\s*$/.exec(input.trim())?.[1] ?? '').length;
+  if (!value || digits < 3) return false;
+  return Math.round(toNumber(value) * 10 ** digits) === Math.round(surdToNumber(want) * 10 ** digits);
+}

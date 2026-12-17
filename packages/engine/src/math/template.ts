@@ -27,7 +27,8 @@
 import type { Rng } from '../random';
 import { parseErrorRules, type CompiledErrorRule } from './errors';
 import { checkFigureShape, figureCode } from './figures';
-import { checkCondition, evalExpr, exprVariables, parseCondition, parseExpr, type Condition, type Expr } from './expr';
+import { checkCondition, evalExpr, evalSurd, exprVariables, parseCondition, parseExpr, type Condition, type Expr } from './expr';
+import { approxRational, formatSurd, surd, surdEq, surdToNumber, surdToTex, type Surd } from './surd';
 import { add, cmp, COMPARISON_SIGNS, formatRational, GROUP_SEPARATOR, MathError, mul, NUMBER_FORMATS, numberTextToTex, parseRational, fractionToTex, rat, sub, toNumber as ratToNumber, type NumberFormat, type Rational } from './rational';
 import { splitMath } from '../anki/math';
 
@@ -80,6 +81,8 @@ export interface TaskInstance {
   answer: string;
   format: NumberFormat;
   strict: boolean;
+  /** Bei Format `wurzel` die exakte Lösung a·√b (`value` ist dann ihre Dezimalnäherung, #1728). */
+  surd?: Surd;
   /** Belegung der Variablen (für Fehlerregeln, #1128). */
   scope: Record<string, Rational>;
   /** Erzeugtes Bild (#1190) als Code, z. B. `figur:uhr(3; 45)`. */
@@ -213,14 +216,21 @@ function sampleVar(v: VarSpec, rng: Rng, scope: Record<string, Rational>): Ratio
  * Text einer Zahl in der Vorlage: negative Zahlen nach einem Rechenzeichen in Klammern („5 − (−3)“). Am Bruchstrich („{z}/{n}“) bleibt die
  * Zahl ungegliedert, sonst läse man „12 345/7“ als gemischte Zahl (#1387); in einer Formel werden Gruppen zu `\,`.
  */
-function placeholderText(value: Rational, format: NumberFormat, before: string, after: string, inMath: boolean): string {
-  let plain = formatRational(value, format);
+function placeholderText(value: Rational, format: NumberFormat, before: string, after: string, inMath: boolean, root?: Surd): string {
+  let plain = root ? formatSurd(root) : formatRational(value, format);
   if (/\/\s*$/.test(before) || /^\s*\//.test(after)) plain = plain.split(GROUP_SEPARATOR).join('');
-  const text = inMath ? numberTextToTex(plain) : plain;
-  const needsParens = value.n < 0 && /[+\-−·:*/×]\s*$/.test(before.replace(/\\(?:cdot|times|div)\s*$/, '·'));
+  const text = inMath ? (root ? surdToTex(root) : numberTextToTex(plain)) : plain;
+  const needsParens = (root ? root.a.n < 0 : value.n < 0) && /[+\-−·:*/×]\s*$/.test(before.replace(/\\(?:cdot|times|div)\s*$/, '·'));
   // In einer Formel bleibt die Klammer als LaTeX-Gruppe stehen, damit z. B. `\\frac{a}{b}` auch mit zweistelligen Zahlen stimmt.
   if (inMath) return needsParens ? `{\\left(${text}\\right)}` : `{${text}}`;
   return needsParens ? `(${text})` : text;
+}
+
+/** Wert eines Platzhalters: bei Format `wurzel` exakt als a·√b, sonst als Bruch. */
+function placeholderValue(p: Placeholder, scope: Record<string, Rational>): { value: Rational; root?: Surd } {
+  if (p.format !== 'wurzel') return { value: evalExpr(p.expr, scope) };
+  const root = evalSurd(p.expr, scope);
+  return { value: approxRational(surdToNumber(root)), root };
 }
 
 /**
@@ -248,17 +258,19 @@ export function instantiate(template: CompiledTemplate, rng: Rng, tries = 200): 
     try {
       for (const v of template.vars) scope[v.name] = sampleVar(v, rng, scope);
       if (!template.conditions.every((c) => checkCondition(c, scope))) continue;
-      const value = evalExpr(template.solution, scope);
+      const root = template.format === 'wurzel' ? evalSurd(template.solution, scope) : undefined;
+      const value = root ? approxRational(surdToNumber(root)) : evalExpr(template.solution, scope);
       let prompt = '';
       let last = 0;
       for (const p of template.placeholders) {
         prompt += template.source.prompt.slice(last, p.start);
-        prompt += placeholderText(evalExpr(p.expr, scope), p.format, prompt, template.source.prompt.slice(p.end), p.inMath);
+        const shown = placeholderValue(p, scope);
+        prompt += placeholderText(shown.value, p.format, prompt, template.source.prompt.slice(p.end), p.inMath, shown.root);
         last = p.end;
       }
       prompt += template.source.prompt.slice(last);
       const figure = template.figure ? figureCode({ name: template.figure.name, args: template.figure.args.map((a) => ratToNumber(evalExpr(a, scope))) }) : undefined;
-      return { prompt: texifyFractions(prompt.trim()), value, answer: formatRational(value, template.format), format: template.format, strict: template.strict, scope, ...(figure ? { figure } : {}) };
+      return { prompt: texifyFractions(prompt.trim()), value, answer: root ? formatSurd(root) : formatRational(value, template.format), format: template.format, strict: template.strict, scope, ...(root ? { surd: root } : {}), ...(figure ? { figure } : {}) };
     } catch (e) {
       if (!(e instanceof MathError)) throw e;
     }
@@ -310,7 +322,10 @@ export function speechParts(template: CompiledTemplate, task: TaskInstance): Tas
     if (a === b) continue;
     const p = template.placeholders.find((x) => x.start === a && x.end === b);
     const start = built.length;
-    built += p ? placeholderText(evalExpr(p.expr, task.scope), p.format, built, src.slice(p.end), p.inMath) : src.slice(a, b);
+    if (p) {
+      const shown = placeholderValue(p, task.scope);
+      built += placeholderText(shown.value, p.format, built, src.slice(p.end), p.inMath, shown.root);
+    } else built += src.slice(a, b);
     pieces.push({ kind: p ? 'value' : 'fixed', start, end: built.length, math: mathRanges.findIndex(([x, y]) => x <= a && b <= y) });
   }
 
@@ -385,9 +400,23 @@ export function trapAnswers(template: CompiledTemplate, task: TaskInstance): Tra
   const out: TrapAnswer[] = [];
   for (const rule of template.errors) {
     try {
-      const value = evalExpr(rule.expr, task.scope);
-      if (cmp(value, task.value) === 0) continue;
-      const text = formatRational(value, task.format);
+      // Bei Format `wurzel` rechnet die Regel exakt mit Wurzeln; „√a + √b“ (verschiedene Wurzeln) fällt als Dezimalnäherung an.
+      let text: string;
+      if (task.surd) {
+        let root: Surd;
+        try {
+          root = evalSurd(rule.expr, task.scope);
+        } catch (e) {
+          if (!(e instanceof MathError)) throw e;
+          continue;
+        }
+        if (surdEq(root, task.surd)) continue;
+        text = formatSurd(root);
+      } else {
+        const value = evalExpr(rule.expr, task.scope);
+        if (cmp(value, task.value) === 0) continue;
+        text = formatRational(value, task.format);
+      }
       if (seen.has(text)) continue;
       seen.add(text);
       out.push({ text, rule: rule.id });
@@ -400,6 +429,35 @@ export function trapAnswers(template: CompiledTemplate, task: TaskInstance): Tra
 
 // ---------------------------------------------------------------- Falschantworten in der Nähe
 
+/** Falschantworten zu `a·√b` (#1728): Beiwert oder Radikand verschoben, nicht vereinfacht, Vorzeichen. */
+function nearbySurds(root: Surd, rng: Rng, count: number): string[] {
+  const out: string[] = [];
+  const correct = formatSurd(root);
+  const add = (s: string) => {
+    if (s !== correct && !out.includes(s)) out.push(s);
+  };
+  const tryAdd = (f: () => Surd) => {
+    try {
+      add(formatSurd(f()));
+    } catch (e) {
+      if (!(e instanceof MathError)) throw e;
+    }
+  };
+  const { a, b } = root;
+  const candidates: (() => Surd)[] = [
+    () => surd(rat(a.n + a.d, a.d), b),
+    () => surd(rat(a.n - a.d, a.d), b),
+    () => surd(a, b + 1),
+    () => surd(a, b > 1 ? b - 1 : b + 2),
+    () => surd(a, b * 2),
+    () => surd(rat(-a.n, a.d), b),
+    () => surd(rat(a.n * 2, a.d), b),
+    () => surd(rat(a.n, a.d * 2), b),
+  ];
+  for (const f of rng.shuffle(candidates)) tryAdd(f);
+  return out.slice(0, count);
+}
+
 /**
  * Glaubwürdige Falschantworten zu einer Lösung, im selben Format: bei ganzen Zahlen Nachbarn, bei Brüchen veränderte Zähler und
  * Nenner bzw. der Kehrwert, bei Dezimalzahlen eine verschobene Kommastelle, bei Geld ± 0,10 €, ± 1,00 € und das verschobene Komma
@@ -409,7 +467,8 @@ export function trapAnswers(template: CompiledTemplate, task: TaskInstance): Tra
 /** So viele Abstände je Seite prüft `nearbyAnswers` bei ganzen Zahlen höchstens. */
 export const NEARBY_STEPS = 24;
 
-export function nearbyAnswers(value: Rational, format: NumberFormat, rng: Rng, count: number): string[] {
+export function nearbyAnswers(value: Rational, format: NumberFormat, rng: Rng, count: number, root?: Surd): string[] {
+  if (root && root.b > 1) return nearbySurds(root, rng, count);
   const candidates: Rational[] = [];
   const push = (r: Rational) => candidates.push(r);
   const tryPush = (f: () => Rational) => {

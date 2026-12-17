@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek8-05-paare","name":"Mathe Klasse 8 – Lineare Funktionen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1731) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-05:p-s1	Brett & Blatt::Mathe::Lineare Funktionen	\(y = 2x + 3\)	\(m = 2,\ c = 3\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-05:p-s2	Brett & Blatt::Mathe::Lineare Funktionen	\(y = −x + 4\)	\(m = −1,\ c = 4\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-05:p-s3	Brett & Blatt::Mathe::Lineare Funktionen	\(y = 5x\)	\(m = 5,\ c = 0\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-05:p-s4	Brett & Blatt::Mathe::Lineare Funktionen	\(y = 0{,}5x − 2\)	\(m = 0{,}5,\ c = −2\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-05:p-s5	Brett & Blatt::Mathe::Lineare Funktionen	\(y = 4 − 3x\)	\(m = −3,\ c = 4\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-05:p-punkte	Brett & Blatt::Mathe::Lineare Funktionen	\(A(2|1),\ B(4|5)\)	\(m = 2\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-05:p-steigt	Brett & Blatt::Mathe::Lineare Funktionen	Gerade steigt von links nach rechts	\(m > 0\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-05:p-faellt	Brett & Blatt::Mathe::Lineare Funktionen	Gerade fällt von links nach rechts	\(m < 0\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-05:p-waagerecht	Brett & Blatt::Mathe::Lineare Funktionen	Gerade verläuft waagerecht	\(m = 0\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-05:p-ursprung	Brett & Blatt::Mathe::Lineare Funktionen	Gerade geht durch den Ursprung	\(c = 0\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-05:p-nullstelle	Brett & Blatt::Mathe::Lineare Funktionen	Nullstelle von \(y = 3x − 12\)	\(x = 4\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-05:p-taxi-km	Brett & Blatt::Mathe::Lineare Funktionen	Taxi: Preis je Kilometer	Steigung	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-05:p-taxi-grund	Brett & Blatt::Mathe::Lineare Funktionen	Taxi: Grundgebühr	y-Achsenabschnitt	fach::mathe klasse::8 niveau::g niveau::m niveau::e

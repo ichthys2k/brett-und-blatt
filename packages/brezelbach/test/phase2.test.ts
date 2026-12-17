@@ -76,7 +76,7 @@ describe('Zunfttage (#834)', () => {
 
 describe('Verbesserungen (#835)', () => {
   it('sechs je Gebäude (seit #878) und eine Synergie je Zunft, mit eindeutigen Kennungen und Namen', () => {
-    expect(UPGRADES.filter((u) => u.kind === 'building')).toHaveLength(BUILDINGS.length * 6);
+    expect(UPGRADES.filter((u) => u.kind === 'building')).toHaveLength(BUILDINGS.length * 8);
     expect(UPGRADES.filter((u) => u.kind === 'synergy')).toHaveLength(6);
     expect(new Set(UPGRADES.map((u) => u.id)).size).toBe(UPGRADES.length);
     expect(new Set(UPGRADES.map((u) => u.name)).size).toBe(UPGRADES.length);
@@ -120,7 +120,8 @@ describe('Verbesserungen (#835)', () => {
       // Zusatzertrag = Ertrag bei der Schwelle mit allen vorigen Verbesserungen
       const extra = b.rate * u.threshold * 2 ** tier;
       // Die Stufen 4–6 (#878, ab 50/100/150 Stück) sind bewusst teurer; für sie gilt eine großzügigere Grenze.
-      const limit = tier < 3 ? 5 : 500;
+      // Die Stufen 7 und 8 (E4, #1703, ab 200/250 Stück) sind das Spätspiel und noch teurer.
+      const limit = tier < 3 ? 5 : tier < 6 ? 500 : tier < 7 ? 5_000 : 50_000;
       expect(u.cost / extra, u.id).toBeLessThanOrEqual(limit * (b.baseCost / b.rate) + 1e-6);
     }
   });

@@ -1,5 +1,6 @@
 import { decodeLearnOption, learnOptionSpec, type ChoiceItem } from './anki/learnItems';
-import { checkTypedAnswer, isComparisonOptions } from './math/rational';
+import { checkTypedAnswer } from './math/answer';
+import { isComparisonOptions } from './math/rational';
 import { isLegalMove } from './module-helpers';
 import { Rng, type RngState } from './random';
 import type { Actor, BotDefinition, BotLevel, GameEvent, GameInfo, GameModule, MoveResult, Options, SeatId } from './types';
