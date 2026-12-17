@@ -766,6 +766,7 @@ const de = {
   'figure.wheel.slotEdit': 'Platz {n}: {name}',
   'figure.wheel.slotN': 'Platz {n}',
   'figure.wheel.pool': 'Reaktion für Platz {n}',
+  'figure.wheel.locked': '{name} ist noch gesperrt. {need}',
   'figure.wheel.set': 'Platz {n}: {name}',
   'figure.parts': 'Was möchtest du ändern?',
   'figure.skinTone': 'Hautton {n}',
