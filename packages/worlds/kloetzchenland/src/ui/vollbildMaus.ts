@@ -73,6 +73,17 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>): Vollbi
       const c = canvas();
       if (c && e.target === c && fang.klickAufsFeld()) e.stopPropagation();
     };
+    // Der angeklickte Knopf behält den Fokus: Leertaste (Springen) würde ihn sonst „drücken“ und die Maus wieder freigeben.
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' && e.code !== 'Enter') return;
+      if (fang.zustand !== 'gefangen' && fang.zustand !== 'angefragt') return;
+      const a = document.activeElement as HTMLElement | null;
+      if (a && shell?.contains(a) && (a.tagName === 'BUTTON' || a.tagName === 'A')) {
+        a.blur();
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
     document.addEventListener('pointerlockchange', onLock);
     document.addEventListener('pointerlockerror', onError);
     document.addEventListener('visibilitychange', onHidden);
@@ -86,6 +97,7 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>): Vollbi
       document.removeEventListener('pointerlockerror', onError);
       document.removeEventListener('visibilitychange', onHidden);
       window.removeEventListener('blur', onBlur);
+      window.removeEventListener('keydown', onKeyDown, true);
       shell?.removeEventListener('focusin', onFocusIn);
       shell?.removeEventListener('pointerdown', onDown, true);
       fang.dispose();
@@ -133,7 +145,10 @@ export function useVollbildMaus(shellRef: RefObject<HTMLElement | null>): Vollbi
 
   const toggleMaus = useCallback(() => {
     if (fang.zustand === 'gefangen' || fang.zustand === 'angefragt') fang.freigeben();
-    else fang.fangen();
+    else {
+      fang.fangen();
+      (document.activeElement as HTMLElement | null)?.blur?.();
+    }
   }, [fang]);
 
   // Beim Verlassen des Bildschirms das Vollbild beenden (die Maus gibt `fang.dispose` frei).
