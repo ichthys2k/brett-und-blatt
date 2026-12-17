@@ -20,6 +20,8 @@ Wunsch Cornelius (14.12.2026): ein vollwertiger Avatar-Baukasten wie bei Anton o
 | Komponente mit Clips (Web Animations, ruhig bei „Bewegung reduzieren“) | `packages/ui/src/figure/PlayerFigure.tsx`, Test `packages/ui/test/player-figure.test.tsx` |
 | Speicher (`brett-und-blatt:spielfigur`, Passwechsel, Einstellungsblock `spielfigur`) | `apps/web/src/lib/figureStore.ts`, `passes.ts`, `settingsBlock.ts` |
 | Baukasten im Pass (Reiter „Stempel“, Knopf „Spielfigur bauen“) | `apps/web/src/console/pass/ConsoleFigure.tsx` |
+| Reaktionsrad: Startreaktionen, 8 Plätze, Sanitizer (#1585) | `packages/engine/src/player-figure-wheel.ts`, Test `packages/engine/test/player-figure-wheel.test.ts` |
+| Reaktionsrad: Speicher (`brett-und-blatt:reaktionsrad`, Passwechsel, Einstellungsblock `reaktionsrad`) und Fenster im Baukasten (Knopf „Reaktionsrad“) | `apps/web/src/lib/wheelStore.ts`, `apps/web/src/console/pass/ConsoleReactionWheel.tsx` |
 | Prüfstand aller Clips (ohne Menüplatz, nur für die Abnahme; #1678) | `#/figuren`, `apps/web/src/console/figuren/ConsoleFigures.tsx` |
 | Baupläne der Klötzchen-Figur, Gesicht als Pixelbild, Clips abtasten (#1587) | `packages/engine/src/player-figure-blocks.ts`, `player-figure-face.ts`, `sampleFigureClip` in `player-figure-clips.ts`, Test `packages/engine/test/player-figure-blocks.test.ts` |
 | Klötzchen-Figur in 3D (three.js, nachgeladen) | `packages/figur3d` (`buildFigure3d`, `FigureStage`; leicht: `@brett-und-blatt/figur3d/light`), Test `packages/figur3d/test/figur3d.test.ts` |
@@ -46,6 +48,10 @@ Umsetzungsplan: https://claude.ai/artifact/3BzdyFqwPu1wtfxfxFX9Uz (Vorhaben #158
 ## Figur im Spieleraum (#1587, Phase 5)
 
 Im Pass schaltet „Meine Spielfigur im Raum zeigen“ `raum:1` im Figurtext. Dann schickt die Web-App die Beschreibung mit `hello` und `setName` (`figureForRoom` in `apps/web/src/lib/figureStore.ts`); der Server nimmt sie nur geprüft in Normalform an (`figureField` in `packages/online/src/names.ts`) und zeigt sie allen als `MemberInfo.figure`. Die Lobby zeigt sie neben Wappen und Namen (`MemberFigure` in `apps/web/src/console/lobby/LobbyRows.tsx`). Protokoll: `docs/protokoll.md`.
+
+## Reaktionsrad (#1585, Stufe A)
+
+Acht Plätze, belegt aus einem Startpaket von 12 Reaktionen (Winken, Jubeln, Klatschen, Lachen, Staunen, Daumen hoch, Traurig, Nachdenken, Tanzen, Herz, Okay, Gute Nacht; `FIGURE_REACTIONS`, jede mit Katalog-Clip, nicht gebaute Bewegungen spielen ihren Ersatz). `sanitizeWheel` verwirft unbekannte Kennungen und füllt auf 8 Plätze auf. Im Baukasten öffnet „Reaktionsrad“ ein Fenster mit 2 × 4 Schaltflächen: Antippen spielt die Reaktion an Kind und Begleittier, „Plätze belegen“ legt eine andere Reaktion auf den gewählten Platz. Bei „Bewegung reduzieren“ bleibt die Figur stehen, die Beschriftung nennt die Reaktion. Noch nicht: Online-Übertragung, Tänze im Takt, Begegnungen, Grundbewegungs-Plätze.
 
 ## Ein Spiel nutzt die Figur
 

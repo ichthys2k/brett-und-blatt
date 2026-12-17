@@ -30,6 +30,7 @@ import { AVATARS, AVATAR_SOUNDS, type Avatar as AvatarId } from '@brett-und-blat
 import { KnsButton, KnsDialog, PlayerFigure, type FigureView } from '@brett-und-blatt/ui';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from '../../components/Avatar';
+import { ConsoleReactionWheel } from './ConsoleReactionWheel';
 import { t } from '../../i18n';
 import { GUEST_SHELVES, guestOf, guestsOnShelf } from '../../lib/avatarGuests';
 import { crestProgress } from '../../lib/crestStore';
@@ -164,6 +165,7 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
   const history = useRef<FigureSpec[]>([]);
   const webgl = useMemo(() => canUseWebGL(), []);
   const [in3d, setIn3d] = useState(false);
+  const [wheelOpen, setWheelOpen] = useState(false);
 
   const say = (text: string) => {
     if (speak) speakMathText(text, { force: true });
@@ -398,6 +400,7 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
         <KnsButton aria-pressed={speak} onClick={() => setSpeak(!speak)}>
           🔊 {t('figure.speak')}
         </KnsButton>
+        <KnsButton onClick={() => setWheelOpen(true)}>🎡 {t('figure.wheel.open')}</KnsButton>
         <KnsButton aria-pressed={spec.inRoom} title={t('figure.inRoomHint')} onClick={() => change({ ...spec, inRoom: !spec.inRoom }, t('figure.inRoom'))}>
           {spec.inRoom ? '✓' : '○'} {t('figure.inRoomShort')}
         </KnsButton>
@@ -409,6 +412,7 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
         </KnsButton>
       </div>
       </div>
+    {wheelOpen && <ConsoleReactionWheel spec={spec} name={name} speak={speak} onClose={() => setWheelOpen(false)} />}
     </KnsDialog>
   );
 }
