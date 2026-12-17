@@ -13,6 +13,8 @@ import {
   MAX_WORLD_CHARS,
   STARTER_VILLAGE_ITEMS,
   applyBrezel3dEvent,
+  buildAreaForStage,
+  insideBuildArea,
   buildIslandTerrainBoxes,
   buildVillageColliders,
   canPlaceBuilding,
@@ -235,5 +237,25 @@ describe('Brezelbach 3D Online-Baurechte, Snapshot-Sync & Simulation', () => {
     const ctx = worldModule.contextOf(synced, 'p0');
     expect(ctx.worldId).toBe('brezelbach-3d');
     expect(ctx.player!.score).toBe(synced.doc.items.length);
+  });
+});
+
+describe('Bauland wächst mit dem Stadtrecht (#1703, E6)', () => {
+  it('Stufe 0 bis 4 öffnet 8, 10, 12, 14 und 16 Felder mittig', () => {
+    expect([0, 1, 2, 3, 4].map(buildAreaForStage)).toEqual([8, 10, 12, 14, 16]);
+    expect(insideBuildArea(4, 4, 1, 1, 8)).toBe(true);
+    expect(insideBuildArea(3, 4, 1, 1, 8)).toBe(false);
+    expect(insideBuildArea(11, 11, 1, 1, 8)).toBe(true);
+    expect(insideBuildArea(11, 11, 2, 1, 8)).toBe(false);
+    expect(insideBuildArea(0, 0, 1, 1, 16)).toBe(true);
+  });
+
+  it('Bauen außerhalb des offenen Landes wird abgelehnt, ohne Angabe ist alles offen', () => {
+    const doc = createStarterVillage('kreativ', 999);
+    const typeId = BREZEL3D_CATALOG[0]!.id;
+    const out = placeBuilding(doc, { typeId, gx: 0, gz: 0, area: 8 });
+    expect(out.ok).toBe(false);
+    expect(canPlaceBuilding([], typeId, 0, 0, 0)).toMatchObject({ ok: true });
+    expect(canPlaceBuilding([], typeId, 0, 0, 0, undefined, 8)).toMatchObject({ ok: false });
   });
 });

@@ -53,6 +53,7 @@ import {
   CATEGORY_LABELS,
   ISLAND_GRID_SIZE,
   TILE_SIZE,
+  buildAreaForStage,
   buildingSpecById,
   effectiveFootprint,
   gridToWorldCenter,
@@ -161,6 +162,8 @@ export interface Brezel3dWorldViewProps {
   onSound?: (name: SoundName) => void;
   loadLearnItems?: () => Promise<LearnItem[]>;
   brezelbachBuildings?: Readonly<Record<string, number>>;
+  /** Stadtstufe von Brezelbach 0–4: bestimmt das bebaubare Land (`buildAreaForStage`); ohne Angabe ist alles offen. */
+  brezelbachStage?: number;
 }
 
 interface VillageTaskQuestion {
@@ -675,6 +678,7 @@ export interface Brezel3dStageProps {
   buildRot: VillageRot;
   movingItemId: string | null;
   unlockedIds: ReadonlySet<string>;
+  buildArea?: number;
   canBuildHere: boolean;
   connection?: Brezel3dRoomConnection | null;
   roomState?: Brezel3dRoomInfo | null;
@@ -705,6 +709,7 @@ export function Brezel3dStage({
   buildRot,
   movingItemId,
   unlockedIds,
+  buildArea,
   canBuildHere,
   connection = null,
   roomState = null,
@@ -1016,7 +1021,7 @@ export function Brezel3dStage({
     if (tool === 'build' && hoverCell) {
       const spec = buildingSpecById(selectedTypeId);
       if (!spec) return null;
-      const fit = canPlaceBuilding(doc.items, selectedTypeId, hoverCell[0], hoverCell[1], buildRot);
+      const fit = canPlaceBuilding(doc.items, selectedTypeId, hoverCell[0], hoverCell[1], buildRot, undefined, buildArea);
       const cost = effectiveBuildCost(spec, doc.mode, unlockedIds);
       const valid = canBuildHere && fit.ok && doc.stars >= cost;
       return { typeId: selectedTypeId, gx: hoverCell[0], gz: hoverCell[1], rot: buildRot, valid };
@@ -1024,11 +1029,11 @@ export function Brezel3dStage({
     if (tool === 'move' && movingItemId && hoverCell) {
       const moving = doc.items.find((i) => i.id === movingItemId);
       if (!moving) return null;
-      const fit = canPlaceBuilding(doc.items, moving.typeId, hoverCell[0], hoverCell[1], buildRot, moving.id);
+      const fit = canPlaceBuilding(doc.items, moving.typeId, hoverCell[0], hoverCell[1], buildRot, moving.id, buildArea);
       return { typeId: moving.typeId, gx: hoverCell[0], gz: hoverCell[1], rot: buildRot, valid: canBuildHere && fit.ok };
     }
     return null;
-  }, [paused, tool, hoverCell, selectedTypeId, doc.items, doc.mode, doc.stars, buildRot, unlockedIds, canBuildHere, movingItemId]);
+  }, [paused, tool, hoverCell, selectedTypeId, doc.items, doc.mode, doc.stars, buildRot, unlockedIds, buildArea, canBuildHere, movingItemId]);
 
   const handleGroundMove = useCallback(
     (ev: ThreeEvent<PointerEvent>) => {
@@ -1223,6 +1228,7 @@ export function Brezel3dWorldView({
   onSound,
   loadLearnItems,
   brezelbachBuildings,
+  brezelbachStage,
 }: Brezel3dWorldViewProps) {
   const [doc, setDoc] = useState<VillageDocument>(() => loadStoredVillage());
   const docRef = useRef<VillageDocument>(doc);
@@ -1251,6 +1257,7 @@ export function Brezel3dWorldView({
 
   const syncTriggerRef = useRef<((ev: Brezel3dNetEvent) => void) | null>(null);
   const unlockedIds = useMemo(() => computeBrezelbachUnlocks(brezelbachBuildings), [brezelbachBuildings]);
+  const buildArea = brezelbachStage === undefined ? undefined : buildAreaForStage(brezelbachStage);
 
   const showNotice = useCallback((msg: string) => {
     setNotice(msg);
@@ -1311,6 +1318,7 @@ export function Brezel3dWorldView({
           actorId: actor,
           hostId: currentHost,
           unlockedIds,
+          area: buildArea,
         });
         if (!res.ok) {
           showNotice(res.reason);
@@ -1351,7 +1359,7 @@ export function Brezel3dWorldView({
           showNotice(`${buildingSpecById(target.typeId)?.name ?? 'Gebäude'} gewählt – Zielpunkt tippen`);
           return;
         }
-        const res = moveBuilding(current, movingItemId, gx, gz, buildRot, actor, currentHost);
+        const res = moveBuilding(current, movingItemId, gx, gz, buildRot, actor, currentHost, buildArea);
         if (!res.ok) {
           showNotice(res.reason);
           return;
@@ -1386,7 +1394,7 @@ export function Brezel3dWorldView({
         showNotice(`${buildingSpecById(target.typeId)?.name ?? 'Bauwerk'} entfernt`);
       }
     },
-    [tool, selectedTypeId, buildRot, movingItemId, unlockedIds, youId, hostId, commitDoc, showNotice, onSound],
+    [tool, selectedTypeId, buildRot, movingItemId, unlockedIds, buildArea, youId, hostId, commitDoc, showNotice, onSound],
   );
 
   const handleRotateAction = useCallback(() => {
@@ -1692,6 +1700,7 @@ export function Brezel3dWorldView({
           buildRot={buildRot}
           movingItemId={movingItemId}
           unlockedIds={unlockedIds}
+          buildArea={buildArea}
           canBuildHere={canBuildHere}
           connection={connection}
           roomState={roomState}

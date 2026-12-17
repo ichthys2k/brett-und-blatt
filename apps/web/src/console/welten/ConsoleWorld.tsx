@@ -2,7 +2,7 @@ import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import { learnItemsOf, type LearnItem } from '@brett-und-blatt/engine';
 import { AVATARS, parseRoomCode } from '@brett-und-blatt/online';
 import { KnsEmpty, KnsPage, askAlert, askText, loadLearnMappings } from '@brett-und-blatt/ui';
-import { BUILDINGS, owned } from '@brett-und-blatt/brezelbach';
+import { BUILDINGS, owned, stageNow } from '@brett-und-blatt/brezelbach';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFeature } from '../../lib/features';
 import { useFigure } from '../../lib/figureStore';
@@ -78,6 +78,13 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       return counts;
     } catch {
       return {};
+    }
+  }, []);
+  const brezelbachStage = useMemo(() => {
+    try {
+      return stageNow(loadBrezelbach());
+    } catch {
+      return 0;
     }
   }, []);
   const [webgl] = useState(() => canUseWebGL());
@@ -255,6 +262,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         onOpenGame={(gameId, mode) => void handleOpenGame(gameId, mode)}
         loadLearnItems={fetchWorldLearnItems}
         brezelbachBuildings={brezelbachBuildings}
+        brezelbachStage={code ? undefined : brezelbachStage}
         canSaveToServer={canSaveToServer}
         canOnline={Boolean(GAME_SERVER)}
       />

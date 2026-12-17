@@ -4,6 +4,8 @@ export {
   CATEGORY_LABELS,
   ISLAND_GRID_SIZE,
   ISLAND_HALF_SPAN,
+  buildAreaForStage,
+  insideBuildArea,
   MAX_PLACED_ITEMS,
   MAX_WORLD_CHARS,
   STARTER_VILLAGE_ITEMS,
