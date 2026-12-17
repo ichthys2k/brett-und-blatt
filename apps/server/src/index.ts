@@ -346,6 +346,8 @@ interface Env {
   TAVERN_WITHOUT_TURN?: string;
   /** Rückschalter (#1671): "0" schaltet die Bauprüfung in Welt-Räumen ab; sonst gilt sie. */
   WELT_PRUEFUNG?: string;
+  /** Rückschalter (#1672): "0" schaltet das Halten und Nachliefern des Weltstands im Raum ab. */
+  WELT_STAND?: string;
   /** "eu" im echten Betrieb. Nur der lokale Testserver kennt keine Jurisdiktionen und setzt "none". */
   ROOM_JURISDICTION: string;
   /**
@@ -1960,6 +1962,7 @@ export class GameRoom extends DurableObject<Env> {
       },
       changed: () => void this.persist(),
       worldChecks: this.env.WELT_PRUEFUNG !== '0',
+      worldState: this.env.WELT_STAND !== '0',
       // Brille, Sprachchat und Echtzeit-Welt (#351, #352, #1616) hängen an der Verbindung, damit sie das Schlafen des Raums überstehen.
       flagsChanged: (id, flags) => {
         const ws = this.sockets.get(id);

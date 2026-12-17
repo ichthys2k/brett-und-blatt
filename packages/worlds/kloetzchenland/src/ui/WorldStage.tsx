@@ -1204,6 +1204,8 @@ export function KloetzchenStage({
         if (ev.type === 'delta') {
           const dirty = gridRef.current.applyDelta(ev.delta);
           meshChunkList(dirty);
+        } else if (ev.type === 'deltas') {
+          meshChunkList(gridRef.current.applyDeltas(ev.deltas));
         } else if (ev.type === 'reset') {
           rebuildFromDoc(nextDoc);
         } else if (ev.type === 'setRights') {

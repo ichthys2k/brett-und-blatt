@@ -41,6 +41,7 @@ export const KLOETZCHEN_WORLD_BOUNDS: WorldBounds = {
 
 export type KloetzchenNetEvent =
   | { type: 'delta'; delta: VoxelDeltaTuple; by: string; requiresBuildRight?: true }
+  | { type: 'deltas'; deltas: VoxelDeltaTuple[]; by: string }
   | { type: 'setRights'; allowGuestsBuild: boolean; by: string }
   | { type: 'reset'; seed: string; by: string }
   | { type: 'emote'; id: string; by: string };
@@ -117,28 +118,43 @@ export function isValidKloetzchenEvent(
     return typeof ev.seed === 'string' && ev.seed.length > 0 && ev.seed.length <= 48;
   }
 
+  if (ev.type === 'deltas') {
+    // Stapel mit dem Stand einer Welt (vom Server im Namen der Raumleitung geschickt, #1672).
+    if (hostMemberId !== null && senderId !== hostMemberId) return false;
+    return (
+      Array.isArray(ev.deltas) &&
+      ev.deltas.length > 0 &&
+      ev.deltas.length <= KLOETZCHEN_DELTA_BATCH &&
+      ev.deltas.every((d) => isValidKloetzchenDelta(d))
+    );
+  }
+
   if (ev.type === 'delta') {
     if (!hasKloetzchenBuildPermission(allowGuestsBuild, senderId, hostMemberId)) return false;
-    if (!isValidVoxelDelta(ev.delta, STREAMING_VOXEL_WORLD_BOUNDS)) return false;
-    const [cx, cy, cz, idx] = ev.delta;
-    const [lx, ly, lz] = indexToLocal(idx);
-    const wx = cx * CHUNK_SIZE + lx;
-    const wy = cy * CHUNK_SIZE + ly;
-    const wz = cz * CHUNK_SIZE + lz;
-    if (
-      wx < WORLD_MIN_X ||
-      wx >= WORLD_MAX_X ||
-      wy <= 0 ||
-      wy >= VOXEL_MAX_Y ||
-      wz < WORLD_MIN_Z ||
-      wz >= WORLD_MAX_Z
-    ) {
-      return false;
-    }
-    return true;
+    return isValidKloetzchenDelta(ev.delta);
   }
 
   return false;
+}
+
+/** Größe eines Stapels beim Nachliefern des Weltstands. */
+export const KLOETZCHEN_DELTA_BATCH = 250;
+
+function isValidKloetzchenDelta(delta: unknown): delta is VoxelDeltaTuple {
+  if (!isValidVoxelDelta(delta, STREAMING_VOXEL_WORLD_BOUNDS)) return false;
+  const [cx, cy, cz, idx] = delta;
+  const [lx, ly, lz] = indexToLocal(idx);
+  const wx = cx * CHUNK_SIZE + lx;
+  const wy = cy * CHUNK_SIZE + ly;
+  const wz = cz * CHUNK_SIZE + lz;
+  return !(
+    wx < WORLD_MIN_X ||
+    wx >= WORLD_MAX_X ||
+    wy <= 0 ||
+    wy >= VOXEL_MAX_Y ||
+    wz < WORLD_MIN_Z ||
+    wz >= WORLD_MAX_Z
+  );
 }
 
 export function applyKloetzchenEvent(
@@ -165,6 +181,8 @@ export function applyKloetzchenEvent(
       };
     case 'delta':
       return appendDeltaToDoc(doc, event.delta);
+    case 'deltas':
+      return event.deltas.reduce((d, delta) => appendDeltaToDoc(d, delta), doc);
     case 'emote':
       return doc;
   }

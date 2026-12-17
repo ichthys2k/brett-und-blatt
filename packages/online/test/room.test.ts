@@ -25,6 +25,8 @@ import {
   WORLD_INTEREST_RADIUS,
   WORLD_POSE_INTERVAL_MS,
   WORLD_POSE_MAX,
+  WORLD_STATE_BATCH,
+  WORLD_STATE_MAX_DELTAS,
   parseClientMessage,
   worldPosePosition,
   type ClientMessage,
@@ -1816,6 +1818,76 @@ describe('Bauprüfung in Welt-Räumen (#1671)', () => {
     const { anna, ben, benId, count } = setup2(false);
     anna.send({ type: 'worldEvent', payload: delta(benId) });
     expect(count(ben)).toBe(1);
+  });
+});
+
+describe('Weltstand im Raum (#1672)', () => {
+  const delta = (by: string, i: number, block = 3) => JSON.stringify({ k: 'e', s: i + 1, p: { type: 'delta', by, delta: [0, 1, 0, i, block] } });
+  const setup3 = () => {
+    const env = setup();
+    env.room.makeWorld();
+    const anna = env.client('anna');
+    anna.hello();
+    anna.send({ type: 'world', on: true });
+    const id = (c: Client, n: string) => c.room().members.find((m) => m.name === n)!.id;
+    const events = (c: Client) => c.all().filter((m) => m.type === 'worldEvent') as { type: 'worldEvent'; from: string; payload: string }[];
+    return { env, anna, annaId: id(anna, 'anna'), events, id };
+  };
+
+  it('liefert Nachzüglern den Stand in Stapeln, wenn die Raumleitung fehlt', () => {
+    const { env, anna, annaId, events } = setup3();
+    for (let i = 0; i < 300; i += 1) {
+      env.advance(100);
+      anna.send({ type: 'worldEvent', payload: delta(annaId, i) });
+    }
+    anna.send({ type: 'world', on: false });
+    const ben = env.client('ben');
+    ben.hello();
+    ben.send({ type: 'world', on: true });
+    const got = events(ben).map((e) => ({ from: e.from, p: (JSON.parse(e.payload) as { p: { type: string; deltas: unknown[] } }).p }));
+    expect(got.every((g) => g.from === annaId)).toBe(true);
+    expect(got.map((g) => g.p.type)).toEqual(['deltas', 'deltas']);
+    expect(got[0]!.p.deltas.length).toBe(WORLD_STATE_BATCH);
+    expect(got[0]!.p.deltas.length + got[1]!.p.deltas.length).toBe(300);
+    expect(events(ben).every((e) => e.payload.length < 8000)).toBe(true);
+  });
+
+  it('schickt nichts, solange die Raumleitung selbst in der Welt ist', () => {
+    const { env, anna, annaId, events } = setup3();
+    anna.send({ type: 'worldEvent', payload: delta(annaId, 1) });
+    const ben = env.client('ben');
+    ben.hello();
+    ben.send({ type: 'world', on: true });
+    expect(events(ben).length).toBe(0);
+  });
+
+  it('merkt sich Neustart und Rechte, hält höchstens 2048 und überlebt die Wiederherstellung', () => {
+    const { env, anna, annaId, events } = setup3();
+    anna.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 1, p: { type: 'reset', by: annaId, seed: 'neu' } }) });
+    anna.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 2, p: { type: 'setRights', by: annaId, allowGuestsBuild: false } }) });
+    for (let i = 0; i < WORLD_STATE_MAX_DELTAS + 20; i += 1) {
+      env.advance(100);
+      anna.send({ type: 'worldEvent', payload: delta(annaId, i % 4096) });
+    }
+    const snap = JSON.parse(JSON.stringify(env.room.snapshot()));
+    expect(snap.worldState.seed).toBe('neu');
+    expect(snap.worldState.allowGuests).toBe(false);
+    expect(snap.worldState.deltas.length).toBe(WORLD_STATE_MAX_DELTAS);
+    const restored = Room.restore(snap, env.deps);
+    expect(restored.snapshot().worldState?.deltas.length).toBe(WORLD_STATE_MAX_DELTAS);
+    void events;
+  });
+
+  it('lässt Stapel-Nachrichten von Clients nicht durch und lässt sich abschalten', () => {
+    const { env, anna, annaId, events } = setup3();
+    const ben = env.client('ben');
+    ben.hello();
+    ben.send({ type: 'world', on: true });
+    anna.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 1, p: { type: 'deltas', by: annaId, deltas: [[0, 1, 0, 5, 3]] } }) });
+    expect(events(ben).length).toBe(0);
+    env.deps.worldState = false;
+    anna.send({ type: 'worldEvent', payload: delta(annaId, 7) });
+    expect(env.room.snapshot().worldState).toBeUndefined();
   });
 });
 
