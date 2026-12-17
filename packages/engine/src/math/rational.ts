@@ -132,10 +132,10 @@ export function parseRational(input: string): Rational | null {
 /**
  * So wird eine Zahl gezeigt: ganz/Bruch (`auto`), immer als Bruch, gemischte Zahl, Dezimalzahl, Prozent, Geldbetrag mit zwei
  * Nachkommastellen (`geld`), ganze Zahl in Dreiergruppen (`gegliedert`) oder Vergleichszeichen (`zeichen`: „<“, „=“, „>“ nach dem
- * Vorzeichen des Werts, #1387).
+ * Vorzeichen des Werts, #1387) oder `wurzel` (a·√b, exakt über `evalSurd`; als reiner Bruch wie `auto`, #1728).
  */
-export type NumberFormat = 'auto' | 'bruch' | 'gemischt' | 'dezimal' | 'prozent' | 'geld' | 'gegliedert' | 'zeichen';
-export const NUMBER_FORMATS: readonly NumberFormat[] = ['auto', 'bruch', 'gemischt', 'dezimal', 'prozent', 'geld', 'gegliedert', 'zeichen'];
+export type NumberFormat = 'auto' | 'bruch' | 'gemischt' | 'dezimal' | 'prozent' | 'geld' | 'gegliedert' | 'zeichen' | 'wurzel';
+export const NUMBER_FORMATS: readonly NumberFormat[] = ['auto', 'bruch', 'gemischt', 'dezimal', 'prozent', 'geld', 'gegliedert', 'zeichen', 'wurzel'];
 
 const minus = (s: string): string => s.replace(/^-/, '−');
 
@@ -299,14 +299,15 @@ const plainText = (s: string): string =>
     .toLocaleLowerCase('de-DE');
 
 /**
- * Stimmt eine getippte Antwort? Zahlen zählen, wenn sie gleich viel wert sind (0,75 = 3/4 = 6/8 = 75 %). Mit `strict` muss die Antwort
+ * Stimmt eine getippte Zahl-Antwort? (Die vollständige Prüfung mit Punkten, Lösungsmengen, Wurzeln und Termen ist `checkTypedAnswer` in
+ * `answer.ts`; sie ruft diese hier für Zahlen und Text.) Zahlen zählen, wenn sie gleich viel wert sind (0,75 = 3/4 = 6/8 = 75 %). Mit `strict` muss die Antwort
  * zusätzlich so geschrieben sein wie die Lösung: Bruch vollständig gekürzt, gemischte Zahl als gemischte Zahl, Dezimalzahl als
  * Dezimalzahl mit Komma und so vielen Nachkommastellen wie die Lösung (#1387), Prozent als Prozent. Nicht endende Dezimalzahlen
  * („≈ 0,667“) zählen, wenn sie auf die gezeigten Stellen stimmen. Gruppenleerzeichen („12 500“) und ein Euro-Zeichen am Ende zählen nie
  * mit. Vergleichszeichen („<“, „=“, „>“) zählen auch als Wort („kleiner“), mit `strict` nur als Zeichen. Alles andere vergleicht den
  * Text ohne Groß- und Kleinschreibung und doppelte Leerzeichen.
  */
-export function checkTypedAnswer(input: string, correctText: string, strict = false): boolean {
+export function checkNumberAnswer(input: string, correctText: string, strict = false): boolean {
   if (!input.trim()) return false;
   // Lösungen dürfen als Formel vorliegen (`\(\frac{3}{4}\)`, #1181); getippt wird „3/4“.
   const correct = mathToPlain(correctText);

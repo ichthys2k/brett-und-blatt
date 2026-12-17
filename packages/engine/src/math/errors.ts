@@ -122,6 +122,12 @@ export const ERROR_RULES: Readonly<Record<string, ErrorRuleInfo>> = {
   'kreis-100-statt-360': { label: 'Kreisdiagramm mit 100° statt 360° gerechnet', topics: ['Daten'] },
   'anzahl-falsch': { label: 'Mittelwert durch die falsche Anzahl geteilt', topics: ['Daten'] },
   'median-gerade-anzahl': { label: 'Median bei gerader Anzahl ohne Mitte der beiden mittleren Werte', topics: ['Daten'] },
+  // Klasse 8–10: Wurzeln, Potenzen, binomische Formeln, quadratische Gleichungen (#1728/#1729)
+  'wurzel-nicht-vereinfacht': { label: 'Wurzel nicht vereinfacht (teilweises Wurzelziehen vergessen, √18 statt 3√2)', topics: ['Wurzeln'] },
+  'wurzel-summe': { label: 'Wurzel aus einer Summe zerlegt (√(a + b) als √a + √b)', topics: ['Wurzeln'] },
+  'binom-mittelglied': { label: 'Binomische Formel ohne Mittelglied ((a + b)² als a² + b²)', topics: ['Terme'] },
+  'vorzeichen-klammer': { label: 'Vorzeichen beim Auflösen der Klammer nicht auf alle Glieder angewandt', topics: ['Terme'] },
+  'pq-vorzeichen': { label: 'p-q-Formel: Vorzeichen von p vergessen (x = −p/2 ± …)', topics: ['Gleichungen'] },
   // Grundschule Klasse 1 (#1205–#1215)
   'plus-statt-minus': { label: 'Addiert statt subtrahiert', topics: ['Rechnen'] },
   'minus-statt-plus': { label: 'Subtrahiert statt addiert', topics: ['Rechnen'] },
@@ -472,7 +478,7 @@ export const ERROR_RULES: Readonly<Record<string, ErrorRuleInfo>> = {
   'koordinate-statt-laenge': { label: 'Koordinate des Punktes B statt der Seitenlänge AB eingesetzt', topics: ['Geometrie'] },
   'hoehe-statt-seite': { label: 'Beim Umfang die Höhe statt der schrägen Seite eingesetzt', topics: ['Geometrie'] },
   'r2-als-2r': { label: 'r² als 2 · r gerechnet', topics: ['Geometrie'] },
-  'quadrat-vergessen': { label: 'Radius nicht quadriert (π · r statt π · r²)', topics: ['Geometrie'] },
+  'quadrat-vergessen': { label: 'Quadrat vergessen (π · r statt π · r², (3x)² als 3x²)', topics: ['Geometrie', 'Terme'] },
   'pi-vergessen': { label: 'Beim Umstellen von u = 2πr nur durch 2 geteilt, π vergessen', topics: ['Geometrie'] },
   'wurzel-nicht-gezogen': { label: 'Aus A = π · r² nur durch π geteilt, die Wurzel vergessen (r² statt r)', topics: ['Geometrie'] },
   'wurzel-als-halbieren': { label: 'Statt der Wurzel durch 2 geteilt', topics: ['Geometrie'] },

@@ -162,6 +162,18 @@ Eine Aufgabenvorlage kann ein Bild mitbringen, das mit jeder Aufgabe neu gezeich
 | Quader | `quadernetz(a; b; c)`, `quader(a; b; c)` (Schrägbild, verdeckte Kanten gestrichelt) | Netz, Oberfläche, Volumen |
 | Kreis-, Streifen-, Liniendiagramm | `kreisdiagramm(w1; …)`, `streifendiagramm(w1; …)` (bis 6 Anteile, rechnet Prozente selbst), `liniendiagramm(w1; …)` (2–12 Werte) | Anteile, Diagramme lesen und bewerten |
 | Baumdiagramm | `baum(rot; blau; stufen; zurücklegen)` (1–3 Stufen, Wahrscheinlichkeiten an den Ästen) | Pfadregeln, mit und ohne Zurücklegen |
+| Funktionsgraph (#1727) | `graph(xmin; xmax; ymin; ymax; typ; a; b; c; …)` mit 1 bis 3 Kurven f, g, h (je vier Werte); Grenzen in halben Schritten. Funktionsarten `typ`: 1 Gerade `a·x+b`, 2 Parabel `a·x²+b·x+c`, 3 Potenz `a·x^b+c` (b ganz, −3 bis 5), 4 Exponential `a·b^x+c`, 5 Sinus `a·sin(b·x)+c`, 6 Wurzel `a·√(x−b)+c`, 7 Betrag `a·\|x−b\|+c`, 8 Hyperbel `a/(x−b)+c`. Polstellen, Definitionslücken und Sprünge unterbrechen den Linienzug | Funktionen ablesen und zuordnen, Nullstellen, Schnittpunkte |
+| Graph mit Punkten, Tangente, Fläche (#1727) | `kurvenpunkte(xmin; xmax; ymin; ymax; typ; a; b; c; x1; x2; …)` (bis 4 Punkte A–D auf der Kurve mit Hilfslinien), `tangente(…; typ; a; b; c; x0)` (Berührpunkt P und Tangente, die Steigung steht nicht in der Beschreibung), `flaeche(…; typ; a; b; c; von; bis)` (Fläche unter der Kurve, Grenzen an der Achse) | Wertetabelle ablesen, Ableitung, Integral |
+| Rechtwinkliges Dreieck (#1727) | `rechtwinklig(a; b; zeigen; winkel)` (rechter Winkel bei C, Katheten a unten und b links, maßstäblich; `zeigen` Summe aus 1 = a, 2 = b, 4 = c mit Wert, was fehlt, steht als Buchstabe in Orange; `winkel` 1/2 = α/β mit Wert, 3/4 = α/β als Zeichen, 5 = beide) | Satz des Pythagoras, sin, cos, tan |
+| Strahlensatz (#1727) | `strahlensatz(sa; ac; sb; bd; ab; cd; zeigen; gesucht)` (Längen müssen passen: `sa · bd = ac · sb`, `ab · (sa + ac) = cd · sa`; `zeigen` Bits 1 SA, 2 AC, 4 SB, 8 BD, 16 AB, 32 CD, `gesucht` 1–6 steht als „x“) | Strahlensätze, Verhältnisse |
+| Zentrische Streckung (#1727) | `streckung(k; zx; zy; ax; ay; bx; by; cx; cy; bild)` (Dreieck ABC, Zentrum Z, \|k\| von 0,25 bis 5, auch negativ; `bild` 0 zeigt nur Original und Z) | Streckfaktor, Bildpunkte, Ähnlichkeit |
+| Körper im Schrägbild (#1727) | `prisma(a; b; h)` (rechtwinkliges Dreieck als Grundfläche), `pyramide(a; b; h)`, `zylinder(r; h)`, `kegel(r; h)`, `kugel(r)`, `zylindernetz(r; h)`; letzter Wert `gesucht` (1, 2, 3 = das n-te Maß steht nur als Buchstabe) | Volumen, Oberfläche, Mantel, Netze |
+| Vierfeldertafel (#1730) | `vierfeldertafel(ab; anb; sa; nab; nanb; sna; sb; snb; ges)` (9 Werte zeilenweise, Anzahlen oder Wahrscheinlichkeiten; −1 = Lücke „?“, Summen müssen aufgehen) | Bedingte Wahrscheinlichkeit, Unabhängigkeit |
+| Histogramm (#1730) | `histogramm(start; breite; h1; h2; …)` (2–10 Klassen gleicher Breite) | Klassen, Häufigkeiten, Verteilungen lesen |
+| Boxplot (#1730) | `boxplot(min; q1; median; q3; max; zahlen)` (`zahlen` 1 schreibt die Werte dazu, sonst Ablesen an der Skala) | Quartile, Spannweite, Quartilsabstand |
+| Binomialverteilung (#1730) | `binomial(n; p; von; bis)` (n ≤ 30, Säulen aus exakten Binomialkoeffizienten, `von`/`bis` färben P(von ≤ X ≤ bis)) | Erwartungswert, Wahrscheinlichkeiten ablesen |
+
+**Funktionsterme als Zahlen (#1727):** Bildcodes enthalten nur Zahlen (Dateinamen und Anki-Medien stützen sich darauf), deshalb steht ein Term nicht als Text im Aufruf, sondern als Funktionsart plus Beiwerte `typ; a; b; c` (Tabelle oben); `termText` in `figures.ts` setzt daraus die Beschreibung für Bildschirmleser zusammen, z. B. „f(x) = x² − 2x + 3“. Die Beschreibungen nennen Fenster und Terme, aber nie Gesuchtes (Steigung der Tangente, Flächeninhalt, gesuchte Seite). Strahlensatz und Streckung zeichnen maßstäblich und lehnen Längen ab, die nicht zusammenpassen.
 
 **Technik:** `packages/engine/src/math/figures.ts` zeichnet jedes Bild als SVG ohne Fremdbibliothek (`FIGURES`, `FIGURE_HELP`). In der Aufgabe steht es als Code `figur:uhr(3; 45)` (`TaskInstance.figure`); die Lernschicht reicht ihn als `image` der Auswahlfrage weiter. `LearnFigure` (`packages/ui/src/math/`) zeigt ihn in Quiz-Hülle, Schatzleiter und Wissensrad mit Beschreibung für Bildschirmleser (`figureAlt`). Für Anki und den Karteikasten wird daraus ein Medium `figur-uhr-3-45.svg` (`figureFileName`, `figureMediaSvg`): Das Feld **Beispiel-Bild** verweist darauf, der Karteikasten zeichnet es aus dem Namen (`useMediaResolver`), und das `.apkg` der offiziellen Pakete legt die Dateien bei (`apps/web/kataloge.ts`). Eingebettetes SVG in Feldern lässt der Bereiniger weiterhin nicht zu. **Feste Fragen mit Bild (#1341):** Im Feld „Bild“ einer Quizfrage, eines Begriffs, Merkkastens oder Steckbriefs darf ein erzeugtes Bild als Medium stehen, z. B. `<img src="figur-wuerfelnetz-5.svg">` („Ist das ein Würfelnetz?“) oder `<img src="figur-spiegeln-6-6-1-1-8-15.svg">`; die Lernschicht macht daraus den Code und die Spiele zeichnen es (`figureFileName` nennt den Dateinamen zu einem Code). Hub „Erstellen“ hat das Feld Bild mit Vorschau; ältere gespeicherte Notiztypen bekommen die beiden neuen Felder angehängt. Tests: `packages/engine/test/math-figures.test.ts`.
 
@@ -182,6 +194,8 @@ Eine Aufgabenvorlage kann ein Bild mitbringen, das mit jeder Aufgabe neu gezeich
 | Welchen Anteil hat B? | `a: 1..4; b: 1..4` | `b / 10` | `prozent`; `a + b < 10` | `streifendiagramm(a; b; 10 - a - b)` |
 | Um wie viel ist der Wert von Woche 2 auf Woche 3 gestiegen? | `a: 5..20; b: 5..20; d: 1..10` | `d` | – | `liniendiagramm(a; b; b + d; b)` |
 | Wie groß ist die Wahrscheinlichkeit, zweimal Rot zu ziehen? | `r: 1..5; b: 1..5` | `r / (r + b) · r / (r + b)` | `bruch`; `zaehler-und-nenner = 2 · r / (2 · (r + b))` | `baum(r; b; 2)` |
+| Wie lang ist die Hypotenuse c? (Wurzel aus dem Ergebnis) | `a: 3..9; b: 3..9` | `a · a + b · b` | – | `rechtwinklig(a; b; 3)` |
+| Welchen y-Wert hat die Parabel an der Stelle x = 2? | `a: 1..3; c: -2..2` | `a · 4 + c` | – | `graph(-3; 3; -3; 12; 2; a; 0; c)` |
 
 Würfelnetze und Symmetrie taugen eher als feste Quizfragen mit Bild (siehe oben) als als Vorlage mit Zahlen.
 
@@ -204,3 +218,29 @@ Die Spalte „Format“ einer Aufgabenvorlage und Platzhalter `{ausdruck:format}
 - **Falschantworten:** `geld` erst ± 0,10, ± 1,00, Komma verschoben (· 10, : 10), dann ± 0,01, ± 0,50, ± 10,00; `zeichen` immer die beiden anderen Zeichen – die Lernschicht füllt solche Fragen nicht mit Antworten anderer Fragen auf (sie haben also zwei Falschantworten, auch wenn drei verlangt sind).
 - **HTML:** Erzeugte Antworten sind Klartext und werden mit `MathText` als Text gesetzt; „<“ geht nicht verloren. In Anki-Feldern (`#html:true`) steht es als `&lt;` (`fieldHtml`/`fieldText` übersetzen), `checkTypedAnswer` versteht beides.
 - **Tasten für Vergleichszeichen (#1392, 6.12.2026):** `TypedAnswer` (`signs`-Vorgabe) und der VR-Ziffernblock (`pad: 'sign'`, `apps/xr/src/scene/math-pad.ts`) zeigen beim Tippen statt der Ziffern nur „<“, „=“, „>“ und ⌫, auch mit Controller bedienbar. Erkannt wird das über `isComparisonOptions`: Die Sicht verrät dafür zusätzlich (ohne die Lösung zu zeigen), dass alle Antworten Vergleichszeichen sind (`QuizQuestion.signs`, `LadderQuestionView.signs`, `CurrentQuestion.signs`). **Weiterhin offen:** Weil `zeichen`-Aufgaben nur zwei Falschantworten haben (s. o.), erreichen sie über „Eigener Lernstoff“ nur die Quiz-Hülle (`quiz-…`-Spiele) – Schatzleiter und Wissensrad verlangen dort vier Antworten. Die KI-Vorlage in `apps/web/src/lib/aiPrompt.ts` nennt die neuen Formate noch nicht.
+
+## 10. Klasse 8–10: Wurzeln, Terme und neue Antwortformen (#1728, #1729)
+
+Reine Engine-Erweiterung in `packages/engine/src/math/` (Tests: `packages/engine/test/math-klasse8-10.test.ts`), ohne neue Abhängigkeit.
+
+**Wurzeln und Potenzen in Ausdrücken** (`expr.ts`, `surd.ts`):
+- Funktionen `sqrt(x)` (Alias `wurzel(x)`, auch `√x`, `√(x + 1)`), `pot(a; b)` (gleich `a^b`, auch mit Bruch als Hochzahl, z. B. `pot(8; 1/3)` = 2, `pot(4; -1/2)` = 1/2) und `log(basis; wert)` (`log(2; 8)` = 3, `log(4; 8)` = 3/2).
+- Auf Bruch-Ebene (`evalExpr`) ist das Ergebnis exakt, wo es rational aufgeht; sonst eine Dezimalnäherung mit sechs Stellen (als Bruch `n/1000000`, anzeigen mit Format `dezimal`).
+- Exakt als `a·√b` (b quadratfrei, normalisiert) rechnet `evalSurd(ausdruck, werte)`: `+ − · /`, ganze Hochzahlen, `sqrt`, `pot` und `^` mit Bruch-Hochzahl bei rationaler Basis. `sqrt(18)` ergibt `3√2`, `1/sqrt(2)` ergibt `√2/2`. Summen verschiedener Wurzeln (`√2 + √3`) und vierte Wurzeln sind nicht darstellbar und werfen `MathError`; die Vorlage zieht dann eine neue Belegung.
+- **Format `wurzel`** (Feld „Format“ und Platzhalter `{ausdruck:wurzel}`): Lösung und Platzhalter werden mit `evalSurd` berechnet und als `3√2`, `√2/2`, `−3√2/2` (in Formeln `3\sqrt{2}`, `\frac{\sqrt{2}}{2}`) gezeigt. `TaskInstance.surd` trägt die exakte Zahl, `value` ihre Näherung. Fehlerregeln und `nearbyAnswers(…, task.surd)` liefern Wurzel-Ablenker (Beiwert oder Radikand verschoben, Vorzeichen).
+
+**Terme vergleichen** (`term.ts`): `termsEqual(a, b)` multipliziert Polynome mit beliebig vielen Variablen aus (`2x`, `(a+b)(a-b)`, `x²`, `x/2` ohne Malpunkt) und vergleicht die Normalform; `normalForm(text)` gibt sie aus (`(a+b)^2` → `a^2 + 2ab + b^2`). Was kein Polynom ist (`1/x`, `sqrt(x^2)`, `abs`), prüft ein Stichprobentest an zehn festen Werten. `equationsEqual(a, b, sameForm?)` vergleicht Gleichungen bis auf einen Faktor (`2y=4x+6` = `y=2x+3`).
+
+**`checkTypedAnswer`** steht jetzt in `answer.ts` (die alte Zahlenprüfung heißt `checkNumberAnswer`; alles, was früher zählte, zählt weiter). Neu, je nach Form der Lösung im Antworttext der Notiz:
+
+| Lösung | Beispiel | zählt als richtig |
+| --- | --- | --- |
+| Wurzel | `3√2` | `3*sqrt(2)`, `3 √2`, `√18`; ohne `!` auch `4,243` (mind. drei Nachkommastellen, richtig gerundet); mit `!` nur vereinfacht (`√18` zählt nicht) |
+| Punkt, Zahlenpaar | `(2\|3)` | `(2; 3)`, `P(2\|3)`, `2; 3`, `(0,5\|1/2)`; Reihenfolge zählt |
+| Lösungsmenge | `L={-3; 2}` | `{2; -3}`, `2; -3`, `x=2; x=-3`; Reihenfolge egal, jede Lösung genau einmal; leere Menge `L={}` = `∅` |
+| Gleichung | `y=2x+3` | `y = 3 + 2·x`, `y=x/2·4+3`; ohne `!` auch `2y=4x+6`, mit `!` muss die linke Seite gleich sein |
+| Term | `(a+b)^2` | `a²+2ab+b²` u. a.; mit `!` darf keine Klammer stehen, wo die Lösung keine hat (ausmultiplizieren) |
+
+Mehrere Lösungen trennt das Semikolon (oder Komma mit Leerzeichen; `2,5` bleibt eine Dezimalzahl). Punkte, Mengen und Gleichungen gelten für feste Fragen (Antworttext der Notiz); Aufgabenvorlagen liefern weiter eine Zahl (Bruch, Dezimalzahl, Wurzel).
+
+**Neue Fehlerkennungen** in `errors.ts`: `wurzel-nicht-vereinfacht`, `wurzel-summe` (√(a + b) als √a + √b), `binom-mittelglied`, `vorzeichen-klammer`, `pq-vorzeichen`; `quadrat-vergessen` gilt jetzt auch für Terme ((3x)² als 3x²).

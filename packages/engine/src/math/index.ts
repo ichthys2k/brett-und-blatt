@@ -15,7 +15,7 @@ export {
   parseRational,
   formatRational,
   formatDecimal,
-  checkTypedAnswer,
+  checkNumberAnswer,
   fractionToTex,
   rationalToTex,
   numberTextToTex,
@@ -31,7 +31,8 @@ export {
   NUMBER_FORMATS,
   type NumberFormat,
 } from './rational';
-export { parseExpr, evalExpr, evaluate, exprVariables, parseCondition, checkCondition, type Expr, type Scope, type Condition } from './expr';
+export { checkTypedAnswer, parseSurdAnswer } from './answer';
+export { parseExpr, evalExpr, evalSurd, evaluate, exprVariables, parseCondition, checkCondition, type Expr, type Scope, type Condition } from './expr';
 export {
   compileTemplate,
   instantiate,
@@ -51,3 +52,25 @@ export {
 } from './template';
 export { ERROR_RULES, errorRuleLabel, parseErrorRules, type ErrorRuleInfo, type CompiledErrorRule } from './errors';
 export { checkFigure, figureAlt, figureCode, figureFileName, figureFromFileName, figureMediaSvg, figureSvg, FIGURE_HELP, isMathFigure, parseFigure, type Figure } from './figures';
+export {
+  type Surd,
+  surd,
+  surdOf,
+  surdEq,
+  surdToNumber,
+  surdAdd,
+  surdSub,
+  surdMul,
+  surdDiv,
+  surdPowInt,
+  surdSqrt,
+  powExact,
+  powRational,
+  sqrtRational,
+  logRational,
+  approxRational,
+  formatSurd,
+  surdToTex,
+  hasUnsimplifiedRoot,
+} from './surd';
+export { parseTerm, toPoly, polyToString, normalForm, termsEqual, equationsEqual, looksLikeTerm, type Poly, type TermAst } from './term';
