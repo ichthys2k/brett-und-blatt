@@ -208,6 +208,7 @@ uniform sampler2D uMap;
 uniform vec3 uFogColor;
 uniform float uFogNear;
 uniform float uFogFar;
+uniform float uDaylight;
 
 varying vec2 vTileUv;
 varying vec4 vTileRect;
@@ -224,7 +225,7 @@ void main() {
 
   vec3 sunDir = normalize(vec3(0.45, 0.82, 0.35));
   float sunBoost = 0.86 + 0.16 * max(dot(normalize(vWorldNormal), sunDir), 0.0);
-  vec3 lit = texel.rgb * vColor * sunBoost;
+  vec3 lit = texel.rgb * vColor * sunBoost * uDaylight;
 
   float dist = length(cameraPosition - vWorldPos);
   float fog = clamp((dist - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0);
@@ -241,6 +242,7 @@ uniform vec4 uGlassRect;
 uniform vec3 uFogColor;
 uniform float uFogNear;
 uniform float uFogFar;
+uniform float uDaylight;
 
 varying vec2 vTileUv;
 varying vec4 vTileRect;
@@ -260,7 +262,7 @@ void main() {
   float v = vTileRect.y + tileFrac.y * vTileRect.w;
   vec4 texel = texture2D(uMap, vec2(u, v));
 
-  vec3 lit = texel.rgb * vColor * 1.04;
+  vec3 lit = texel.rgb * vColor * 1.04 * uDaylight;
   float dist = length(cameraPosition - vWorldPos);
   float fog = clamp((dist - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0);
   gl_FragColor = vec4(mix(lit, uFogColor, fog), mix(0.78, texel.a, still));
@@ -289,6 +291,7 @@ export function useBlockAtlasTexture(
         uFogColor: { value: fogColor },
         uFogNear: { value: fogRange[0] },
         uFogFar: { value: fogRange[1] },
+        uDaylight: { value: 1 },
       },
       vertexShader: VOXEL_VERTEX_SHADER,
       fragmentShader: VOXEL_OPAQUE_FRAGMENT_SHADER,
@@ -303,6 +306,7 @@ export function useBlockAtlasTexture(
         uFogColor: { value: fogColor },
         uFogNear: { value: fogRange[0] },
         uFogFar: { value: fogRange[1] },
+        uDaylight: { value: 1 },
       },
       vertexShader: VOXEL_VERTEX_SHADER,
       fragmentShader: VOXEL_WATER_FRAGMENT_SHADER,

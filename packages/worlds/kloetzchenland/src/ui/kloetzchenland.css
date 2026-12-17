@@ -316,3 +316,76 @@
   z-index: 1000;
   height: 100dvh;
 }
+
+/* Emotes und Tageszeit (#1689) */
+.kzl-emotes {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 6;
+  max-width: calc(100% - 1rem);
+}
+.kzl-emotes-summary {
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.8rem;
+  border-radius: 0.6rem;
+  background: rgb(255 255 255 / 0.85);
+  color: #1b2631;
+  font-weight: 700;
+  cursor: pointer;
+  float: right;
+}
+.kzl-emotes-list {
+  clear: both;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  padding-top: 0.35rem;
+}
+.kzl-emote-btn {
+  min-height: 44px;
+  padding: 0 0.8rem;
+  border-radius: 0.6rem;
+  border: 2px solid #1b2631;
+  background: #fff7e0;
+  color: #1b2631;
+  font-weight: 700;
+  cursor: pointer;
+}
+.kzl-emote-log {
+  position: absolute;
+  top: 3.6rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  pointer-events: none;
+  z-index: 6;
+  max-width: calc(100% - 1rem);
+}
+.kzl-emote-chip {
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: rgb(27 38 49 / 0.85);
+  color: #fff;
+  font-weight: 700;
+}
+.kzl-daypart {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 6;
+  padding: 0.2rem 0.6rem;
+  border-radius: 0.5rem;
+  background: rgb(255 255 255 / 0.8);
+  color: #1b2631;
+  font-weight: 700;
+  pointer-events: none;
+}

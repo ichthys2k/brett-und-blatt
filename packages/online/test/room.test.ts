@@ -1800,6 +1800,18 @@ describe('Bauprüfung in Welt-Räumen (#1671)', () => {
     expect(count(anna)).toBe(1);
   });
 
+  it('lässt feste Emotes durch und verwirft falschen Absender und Freitext (#1689)', () => {
+    const { env, anna, ben, annaId, benId, count } = setup2();
+    const emote = (by: string, id: unknown) => JSON.stringify({ k: 'e', s: 1, p: { type: 'emote', by, id } });
+    anna.send({ type: 'worldEvent', payload: emote(annaId, 'winken') });
+    expect(count(ben)).toBe(1);
+    env.advance(1000);
+    anna.send({ type: 'worldEvent', payload: emote(benId, 'winken') });
+    anna.send({ type: 'worldEvent', payload: emote(annaId, 'Hallo, wie geht es euch?') });
+    anna.send({ type: 'worldEvent', payload: emote(annaId, 7) });
+    expect(count(ben)).toBe(1);
+  });
+
   it('lässt sich abschalten', () => {
     const { anna, ben, benId, count } = setup2(false);
     anna.send({ type: 'worldEvent', payload: delta(benId) });

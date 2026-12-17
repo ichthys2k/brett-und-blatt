@@ -10,6 +10,7 @@ import {
   type WorldBounds,
   type WorldNetChannelMode,
 } from '@brett-und-blatt/welt3d/light';
+import { isEmoteId } from './emotes';
 import {
   DEFAULT_KLOETZCHEN_SEED,
   MAX_KLOETZCHEN_DELTAS,
@@ -41,7 +42,8 @@ export const KLOETZCHEN_WORLD_BOUNDS: WorldBounds = {
 export type KloetzchenNetEvent =
   | { type: 'delta'; delta: VoxelDeltaTuple; by: string; requiresBuildRight?: true }
   | { type: 'setRights'; allowGuestsBuild: boolean; by: string }
-  | { type: 'reset'; seed: string; by: string };
+  | { type: 'reset'; seed: string; by: string }
+  | { type: 'emote'; id: string; by: string };
 
 export interface KloetzchenNetSnapshot {
   rev: number;
@@ -103,6 +105,8 @@ export function isValidKloetzchenEvent(
   const ev = event as Record<string, unknown>;
   if (!isActorId(ev.by) || ev.by !== senderId) return false;
 
+  if (ev.type === 'emote') return isEmoteId(ev.id);
+
   if (ev.type === 'setRights') {
     if (hostMemberId !== null && senderId !== hostMemberId) return false;
     return typeof ev.allowGuestsBuild === 'boolean';
@@ -161,6 +165,8 @@ export function applyKloetzchenEvent(
       };
     case 'delta':
       return appendDeltaToDoc(doc, event.delta);
+    case 'emote':
+      return doc;
   }
 }
 

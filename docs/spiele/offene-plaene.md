@@ -51,7 +51,18 @@ Ablauf in [`klaenge-alle-spiele.md`](klaenge-alle-spiele.md), Werkzeuge im priva
 - **Questsystem (Vorhaben #1648, 17.12.2026):** Plan [`quests.md`](quests.md). Phase Q1 (#1649 bis #1653) ist umgesetzt; Q2 bis Q7 (#1654 bis #1659) sind `status: Idee`.
 - **Belohnungen (#324):** Die Schritte 1 bis 8 sind umgesetzt (Konzept und Stand: [`belohnungen.md`](belohnungen.md)). Offen: Rahmenbilder ([Issue #598](https://github.com/ichthys2k/brett-und-blatt/issues/598)) und eine Quelle für den Rahmen im Online-Profil.
 
-## 7. Zurückgestellt
+## 7. Welten & Abenteuer (vorhaben #1611, Stand 17.12.2026)
+
+Plan und Stand: [`welten-engine.md`](welten-engine.md) (Abschnitt „Stand 17.12.2026“). Etappen W0 bis W9 sind umgesetzt; die Pilotspiele Gipfelhüpfer, Brezelbach 3D und Klötzchenland sind in der Bibliothek unter „Welten & Abenteuer“.
+
+Offen:
+- [Issue #1672](https://github.com/ichthys2k/brett-und-blatt/issues/1672): Weltzustand auf dem Server speichern und Nachzüglern schicken (`status: Idee`).
+- Questsystem Q5 Welten-Quests ([Issue #1657](https://github.com/ichthys2k/brett-und-blatt/issues/1657), `status: Idee`): nur Q5.1 (#1668) ist umgesetzt.
+- [Issue #1689](https://github.com/ichthys2k/brett-und-blatt/issues/1689): Klötzchenland lebendig machen (Tiere, Tag und Nacht, Emotes), `status: In progress`.
+- [Issue #1690](https://github.com/ichthys2k/brett-und-blatt/issues/1690): viertes Echtzeitspiel „Sammelfieber“ (Teamspiel), `status: In progress`.
+- Geräteprüfung auf Meta Quest 3 und Handy durch Cornelius.
+
+## 8. Zurückgestellt
 
 - **W-024** Discord: zurückgestellt in [Issue #54](https://github.com/ichthys2k/brett-und-blatt/issues/54); [`discord.md`](discord.md). Wichtig: Discord in Deutschland erst ab 16, also nie für Schulklassen.
 - **W-040** Zeitband: kein eigenes Spiel (Entscheidung 5.12.2026), die Regeln sind die Spielart „Zeitband“ im Zeitstrahl ([#1360](https://github.com/ichthys2k/brett-und-blatt/issues/1360)); [Issue #58](https://github.com/ichthys2k/brett-und-blatt/issues/58) geschlossen. Musikpakete bleiben mit #52 zurückgestellt.
