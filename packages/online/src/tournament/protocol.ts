@@ -5,7 +5,7 @@ import { parseOrgCode } from '../org';
 import { DISCIPLINES_MAX, DISCIPLINES_MIN } from './disciplines';
 import { isBestOf } from './best-of';
 import { TABLE_ROUND_CHOICES, TABLE_SIZE_MAX, TABLE_SIZE_MIN } from './table-rounds';
-import { EVENING_EXTEND_CHOICES, EVENING_MINUTE_CHOICES } from './evening';
+import { EVENING_END_CHOICES, EVENING_EXTEND_CHOICES, EVENING_MINUTE_CHOICES } from './evening';
 import { DYP_ROUND_CHOICES } from './dyp';
 import { LIVES_CHOICES } from './lives';
 import { BEST_THIRD_GROUPS } from './pairing';
@@ -25,6 +25,7 @@ export type TournamentClientMessage =
   | { type: 'extend'; days: number; minutes?: number }
   // Stufe 3: Turnierabend
   | { type: 'startRound' }
+  | { type: 'endTournament' }
   | { type: 'wish'; disciplines: string[] }
   | { type: 'enterTable'; table: string; places?: number[]; scores?: number[] }
   | { type: 'withdraw'; player: string }
@@ -93,6 +94,7 @@ export function parseTournamentMessage(raw: string, push: ParsePushOptions = {})
     case 'leave':
     case 'start':
     case 'startRound':
+    case 'endTournament':
       return { type: m.type };
     case 'enterTable': {
       const list = (v: unknown) => Array.isArray(v) && v.length >= 2 && v.length <= 8 && v.every((x) => Number.isInteger(x) && Math.abs(x as number) <= 99_999);
@@ -222,6 +224,8 @@ function parseSettingsBase(body: unknown, findGame: (id: string) => { info: Game
   if (body.time !== 'relaxed' && body.time !== 'normal' && body.time !== 'fast') return null;
   // Turnierabend: Minuten je Partie statt Tage je Phase.
   const minutes = EVENING_MINUTE_CHOICES.includes(body.minutes as 10) ? { minutes: body.minutes as number } : {};
+  // Gesamtdauer des Abends (#1643): nur zusammen mit Minuten je Partie.
+  const end = minutes.minutes && EVENING_END_CHOICES.includes(body.endMinutes as 60) ? { endMinutes: body.endMinutes as number } : {};
   if (!minutes.minutes && body.days !== 1 && body.days !== 3 && body.days !== 7 && body.days !== 14) return null;
   const options: Options = {};
   // Am Spieleabend gelten die Standardoptionen jedes Spiels.
@@ -240,7 +244,7 @@ function parseSettingsBase(body: unknown, findGame: (id: string) => { info: Game
   // Anmeldung mit Freigabe und Check-in (Stufe 5).
   const entry = { ...(body.approval === true ? { approval: true } : {}), ...(body.checkin === true ? { checkin: true } : {}) };
   const multi = disciplines ? { disciplines, ...(body.wishes === true ? { wishes: true } : {}) } : {};
-  return { ...tables, ...parseLives(body, format), ...(teamSize === undefined ? parseBestOf(body, format) : { teamSize: teamSize as number }), name, gameId, format, time: body.time, days: minutes.minutes ? 1 : (body.days as number), ...minutes, ...multi, thirdPlace: body.thirdPlace === true || placements, ...entry, ...(placements ? { placements: true } : {}), isPublic: body.isPublic !== false, ...returnRound, ...(Object.keys(options).length > 0 ? { options } : {}) };
+  return { ...tables, ...parseLives(body, format), ...(teamSize === undefined ? parseBestOf(body, format) : { teamSize: teamSize as number }), name, gameId, format, time: body.time, days: minutes.minutes ? 1 : (body.days as number), ...minutes, ...end, ...multi, thirdPlace: body.thirdPlace === true || placements, ...entry, ...(placements ? { placements: true } : {}), isPublic: body.isPublic !== false, ...returnRound, ...(Object.keys(options).length > 0 ? { options } : {}) };
 }
 
 /** Vor Ort: Sportart statt Spiel, keine Zeitvorgabe, nie in „Offene Runden“. */

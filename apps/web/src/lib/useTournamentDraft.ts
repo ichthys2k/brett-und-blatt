@@ -102,6 +102,8 @@ export function useTournamentDraft(profile: Profile, active: boolean, presetGame
   const [time, setTime] = useState<TournamentSettings['time']>('normal');
   /** Tempo: „d7“ = 7 Tage je Phase, „m20“ = Turnierabend mit 20 Minuten je Partie. */
   const [pace, setPace] = useState('d7');
+  /** Turnierabend: Gesamtdauer in Minuten, 0 = ohne Zeitgrenze (#1643). */
+  const [endMinutes, setEndMinutes] = useState(0);
   const [thirdPlace, setThirdPlace] = useState(false);
   /** Platzierungsspiele für alle Plätze (Stufe 4). */
   const [placements, setPlacements] = useState(false);
@@ -194,7 +196,7 @@ export function useTournamentDraft(profile: Profile, active: boolean, presetGame
       const localList = localDisciplines.split('\n').map((line) => line.trim()).filter(Boolean);
       const settings = local
         ? { ...common, gameId: many ? '' : localGame, time: 'normal' as const, days: 1, isPublic: false, mode, sport: many ? t('tournament.multiSport') : sport.trim(), ...(many ? { disciplines: localList } : {}), result, draws, fieldLabel: fieldLabel.trim() || 'Tisch', spectators, fields, points, ...(format === 'world' && groupCount ? { groupCount } : {}), ...(format === 'world' && bestThirds && (BEST_THIRD_GROUPS as readonly number[]).includes(groupCount) ? { bestThirds: true } : {}), ...(seeded && (format === 'knockout' || format === 'double' || format === 'world') ? { seeded: true } : {}) }
-        : { ...common, ...(teamGame ? { teamSize: teamChoices.includes(teamSize) ? teamSize : teamChoices[0] } : {}), gameId: many ? picked[0]! : gameId, time, isPublic, options: many ? {} : chosen, ...(many ? { disciplines: picked, wishes } : {}), ...(pace.startsWith('m') ? { days: 1, minutes: Number(pace.slice(1)) } : { days: Number(pace.slice(1)) }) };
+        : { ...common, ...(teamGame ? { teamSize: teamChoices.includes(teamSize) ? teamSize : teamChoices[0] } : {}), gameId: many ? picked[0]! : gameId, time, isPublic, options: many ? {} : chosen, ...(many ? { disciplines: picked, wishes } : {}), ...(pace.startsWith('m') ? { days: 1, minutes: Number(pace.slice(1)), ...(endMinutes > 0 ? { endMinutes } : {}) } : { days: Number(pace.slice(1)) }) };
       let code: string;
       if (local && offline) {
         // Ohne Netz: derselbe Turnierkern im Browser, geprüft wie auf dem Server.
@@ -293,6 +295,8 @@ export function useTournamentDraft(profile: Profile, active: boolean, presetGame
     setTime,
     pace,
     setPace,
+    endMinutes,
+    setEndMinutes,
     thirdPlace,
     setThirdPlace,
     placements,

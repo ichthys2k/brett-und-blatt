@@ -1,5 +1,5 @@
 import { EVENING_EXTEND_CHOICES, MAX_SCORE, READY_WINDOW_MS, bestOfStage, can, checkSeriesScore, seriesTarget, type TournamentView } from '@brett-und-blatt/online';
-import { askAlert, KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsCode, KnsConfirm, KnsDialog, KnsInfoRow, KnsList, KnsListItem, KnsSection, KnsStepperRow, KnsToggleRow } from '@brett-und-blatt/ui';
+import { askAlert, askConfirm, KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsCode, KnsConfirm, KnsDialog, KnsInfoRow, KnsList, KnsListItem, KnsSection, KnsStepperRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { QrCode } from '../../components/OnlineParts';
 import { t } from '../../i18n';
@@ -350,6 +350,15 @@ export function LeaderTools({ view, code, state, send, onBoard }: { view: Tourna
               ))}
             </span>
           </div>
+        )}
+        {running && !local && (
+          <KnsActionRow
+            label={`🏁 ${t('tournament.endNow')}`}
+            action="🏁"
+            onAction={async () => {
+              if (await askConfirm({ title: t('tournament.endNow'), text: t('tournament.endNowConfirm', { name: view.settings.name }), action: t('tournament.endNow'), danger: true })) send({ type: 'endTournament' });
+            }}
+          />
         )}
         {local && offline && <KnsInfoRow label={t('tournament.offlineNoSpectators')} value="" />}
       </KnsSection>

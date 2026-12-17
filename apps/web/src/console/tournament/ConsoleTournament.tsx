@@ -7,7 +7,7 @@ import { isOfflineCode } from '../../lib/offlineTournament';
 import { roleList } from '../../lib/orgLabels';
 import { saveOwnProfile } from '../../lib/playerPass';
 import { findGame } from '../../lib/registry';
-import { capsOf, disciplineName, hasSeries, isEveningView, isLocalView, seriesNote } from '../../lib/tournamentText';
+import { capsOf, clock, disciplineName, hasSeries, isEveningView, isLocalView, seriesNote } from '../../lib/tournamentText';
 import { useTournamentPage } from '../../lib/useTournamentPage';
 import { PrintView, type PrintKind } from '../../components/TournamentPrint';
 import { ConsoleFrame } from '../ConsoleFrame';
@@ -107,6 +107,8 @@ export function ConsoleTournament({ code, claim, helper, leader }: { code: strin
       {offline && <OfflineBar code={code} />}
       {notes.length > 0 && <p className="kns-tournament-notes">{notes.join(' · ')}</p>}
       {view.rulesChanged && <KnsBanner tone="warning">⚠️ {t('tournament.rulesChanged')}</KnsBanner>}
+      {view.phase === 'running' && view.endsAt !== null && <KnsBanner>⏱️ {t('tournament.endsAt', { time: clock(view.endsAt) })}</KnsBanner>}
+      {view.ended && <KnsBanner>🏁 {t(view.ended.byLeader ? 'tournament.endedByLeader' : 'tournament.endedByTime', { n: view.ended.stages })}</KnsBanner>}
       {view.orgRoles.length > 0 && <KnsBanner>🏛️ {t('console.tournament.orgRole', { roles: roleList(view.orgRoles) })}</KnsBanner>}
     </>
   );
