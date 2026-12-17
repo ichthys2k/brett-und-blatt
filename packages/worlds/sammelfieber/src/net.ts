@@ -1,7 +1,7 @@
 import { parseRoomCode } from '@brett-und-blatt/online';
 import type { WorldBounds } from '@brett-und-blatt/welt3d/light';
 import { ARENA_HALF, ITEM_COUNT, ROUND_DURATION_MS } from './field';
-import { starsFor, type SammelEvent, type SammelState } from './world';
+import { isBotId, starsFor, type BotSeed, type SammelBotWire, type SammelEvent, type SammelState } from './world';
 
 /*
  * Reines Netzwerkmodell für den Online-Modus von „Sammelfieber“ (#1690): Plausibilitätsgrenzen,
@@ -49,6 +49,8 @@ export function isValidSammelEvent(event: unknown): event is SammelEvent {
       return typeof ev.teamScore === 'number' && Number.isFinite(ev.teamScore) && ev.teamScore >= 0 && ev.teamScore <= 1000 && typeof ev.stars === 'number';
     case 'reset':
       return true;
+    case 'bots':
+      return Array.isArray(ev.list) && ev.list.length <= 7 && ev.list.every(isValidBotWire);
     default:
       return false;
   }
@@ -110,5 +112,111 @@ export function parseWorldRoomInput(raw: string): string | null {
     return tail ? parseRoomCode(decodeURIComponent(tail)) : null;
   } catch {
     return null;
+  }
+}
+
+
+// ---------------------------------------------------------------------------
+// Bots im Online-Raum (#1713): der Host simuliert sie und schickt ihre Posen als Ereignis `bots`.
+
+/** So oft (ms) der Host die Bot-Posen schickt; der Raum lässt höchstens 10 Ereignisse/s durch, der Rest bleibt für Treffer. */
+export const BOT_SEND_INTERVAL_MS = 250;
+/** Längste Zeit (ms), die ein Gast eine Bot-Pose mit der letzten Geschwindigkeit fortschreibt. */
+export const BOT_EXTRAPOLATE_MAX_MS = 600;
+
+const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+export function isValidBotWire(entry: unknown): entry is SammelBotWire {
+  if (!Array.isArray(entry) || entry.length !== 7 || !entry.every(finite)) return false;
+  const [idx, x, z, yaw, vx, vz, carry] = entry as number[];
+  return (
+    Number.isInteger(idx!) &&
+    idx! >= 0 &&
+    idx! <= 6 &&
+    Math.abs(x!) <= SAMMEL_WORLD_BOUNDS.maxX &&
+    Math.abs(z!) <= SAMMEL_WORLD_BOUNDS.maxZ &&
+    Math.abs(yaw!) <= 7 &&
+    Math.abs(vx!) <= 12 &&
+    Math.abs(vz!) <= 12 &&
+    Number.isInteger(carry!) &&
+    carry! >= 0 &&
+    carry! <= 4
+  );
+}
+
+const r2 = (n: number): number => {
+  const v = Math.round(n * 100) / 100;
+  return v === 0 ? 0 : v;
+};
+
+/** Posen aller Bots im Stand für die Leitung. */
+export function botsToWire(state: SammelState): SammelBotWire[] {
+  const out: SammelBotWire[] = [];
+  for (const p of state.players) {
+    if (!p.bot || !isBotId(p.id)) continue;
+    out.push([Number(p.id.slice(1)), r2(p.pos[0]), r2(p.pos[2]), r2(p.yaw), r2(p.vel[0]), r2(p.vel[2]), p.carry.length]);
+  }
+  return out;
+}
+
+/** Zuletzt gesehener Stand eines Bots auf einem Gast; `shown*` ist die geglättete Anzeige. */
+export interface BotGhost {
+  id: string;
+  x: number;
+  z: number;
+  yaw: number;
+  vx: number;
+  vz: number;
+  carry: number;
+  atMs: number;
+  shownX: number;
+  shownZ: number;
+}
+
+/** Übernimmt eine Bot-Meldung des Hosts; nicht mehr genannte Bots verschwinden. */
+export function applyBotWire(ghosts: Map<string, BotGhost>, list: readonly SammelBotWire[], nowMs: number): void {
+  const seen = new Set<string>();
+  for (const [idx, x, z, yaw, vx, vz, carry] of list) {
+    const id = `b${idx}`;
+    seen.add(id);
+    const old = ghosts.get(id);
+    ghosts.set(id, { id, x, z, yaw, vx, vz, carry, atMs: nowMs, shownX: old?.shownX ?? x, shownZ: old?.shownZ ?? z });
+  }
+  for (const id of [...ghosts.keys()]) if (!seen.has(id)) ghosts.delete(id);
+}
+
+/** Anzeige-Stellung eines Bot-Geists: fortgeschrieben mit der letzten Geschwindigkeit und sanft nachgezogen. */
+export function stepBotGhost(ghost: BotGhost, nowMs: number, dtSec: number): { x: number; z: number } {
+  const ahead = Math.max(0, Math.min(BOT_EXTRAPOLATE_MAX_MS, nowMs - ghost.atMs)) / 1000;
+  const tx = ghost.x + ghost.vx * ahead;
+  const tz = ghost.z + ghost.vz * ahead;
+  const k = Math.min(1, Math.max(0, dtSec) * 12);
+  ghost.shownX += (tx - ghost.shownX) * k;
+  ghost.shownZ += (tz - ghost.shownZ) * k;
+  return { x: ghost.shownX, z: ghost.shownZ };
+}
+
+/** Bots, die ein neuer Host von den Geistern übernimmt (an der zuletzt gesehenen Stelle). */
+export function ghostsToSeeds(ghosts: ReadonlyMap<string, BotGhost>): BotSeed[] {
+  return [...ghosts.values()]
+    .sort((a, b) => (a.id < b.id ? -1 : 1))
+    .map((g) => ({ id: g.id, pos: [g.shownX, g.shownZ] as const, yaw: g.yaw, vel: [g.vx, g.vz] as const }));
+}
+
+/**
+ * Wer darf was schicken? Bot-Ereignisse, Bot-Posen, Rundenende und Neustart nur der Host;
+ * Menschen melden nur Abholen und Abliefern unter ihrer eigenen Kennung.
+ */
+export function isAcceptableSammelEvent(from: string, event: unknown, hostMemberId: string | null): event is SammelEvent {
+  if (!isValidSammelEvent(event)) return false;
+  const fromHost = hostMemberId !== null && from === hostMemberId;
+  switch (event.type) {
+    case 'bots':
+    case 'finish':
+    case 'reset':
+      return fromHost;
+    case 'pickup':
+    case 'deliver':
+      return isBotId(event.by) ? fromHost : event.by === from;
   }
 }

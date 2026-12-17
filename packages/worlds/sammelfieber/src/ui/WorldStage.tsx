@@ -54,16 +54,26 @@ import {
 } from '../field';
 import { meta } from '../meta';
 import {
+  BOT_SEND_INTERVAL_MS,
   SAMMEL_WORLD_BOUNDS,
+  applyBotWire,
+  botsToWire,
+  ghostsToSeeds,
+  isAcceptableSammelEvent,
   isValidSammelEvent,
+  stepBotGhost,
+  type BotGhost,
   isValidSammelSnapshot,
   mergeSammelSnapshot,
   snapshotFromState,
   type SammelNetSnapshot,
 } from '../net';
 import {
+  adoptBots,
   applySammelEvent,
   carriedValue,
+  dropBots,
+  isBotId,
   createSammelState,
   resetRound,
   worldModule,
@@ -87,6 +97,9 @@ interface SammelNetDiagnostics {
   teamScore: number;
   elapsedMs: number;
   remotePlayers: Readonly<Record<string, { pos: readonly [number, number, number]; clip: string }>>;
+  /** Sichtbare Bots (Host: simuliert, Gast: nach Meldung des Hosts) mit Anzeige-Stelle. */
+  bots: Readonly<Record<string, { x: number; z: number }>>;
+  botsSimulated: number;
 }
 
 function writeWindowWorldNet(diag?: SammelNetDiagnostics): void {
@@ -126,6 +139,8 @@ export interface SammelHudSnapshot {
   isHost?: boolean;
   peerCount?: number;
   netMode?: WorldNetChannelMode;
+  /** Bots, die gerade zu sehen sind (Solo, als Host oder nach Meldung des Hosts). */
+  botCount: number;
 }
 
 const INITIAL_HUD: SammelHudSnapshot = {
@@ -140,6 +155,7 @@ const INITIAL_HUD: SammelHudSnapshot = {
   triangles: 0,
   lights: 3,
   warnings: [],
+  botCount: 0,
 };
 
 const CAMERA_LABELS: Readonly<Record<WorldCameraMode, string>> = {
@@ -198,7 +214,9 @@ interface ControllerProps {
   stateRef: RefObject<SammelState>;
   loopRef: RefObject<FixedLoopState>;
   localPoseRef: RefObject<AvatarPoseRefState>;
-  botPoseRefs: RefObject<Map<string, RefObject<AvatarPoseRefState>>>;
+  getBotPoseRef: (id: string) => RefObject<AvatarPoseRefState>;
+  ghostsRef: RefObject<Map<string, BotGhost>>;
+  onBotIds: (ids: readonly string[]) => void;
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
   cameraTargetRef: RefObject<WorldCameraTarget>;
   brezelInstRef: RefObject<InstancedMesh | null>;
@@ -219,7 +237,9 @@ function SammelController({
   stateRef,
   loopRef,
   localPoseRef,
-  botPoseRefs,
+  getBotPoseRef,
+  ghostsRef,
+  onBotIds,
   getRemotePoseRef,
   cameraTargetRef,
   brezelInstRef,
@@ -242,6 +262,8 @@ function SammelController({
   const lightCountRef = useRef(3);
   const lastPoseSentRef = useRef(-1);
   const lastClipSentRef = useRef('');
+  const lastBotSendRef = useRef(-1);
+  const botSigRef = useRef('');
   const dummyRef = useRef(new ThreeObject3D());
 
   useEffect(() => {
@@ -282,6 +304,7 @@ function SammelController({
       for (const ev of step.events) {
         if (ev.type === 'pickup' || ev.type === 'deliver') {
           const mine = ev.by === 'p0';
+          const hostedBot = Boolean(transport?.isHost) && isBotId(ev.by);
           if (mine) {
             onSound?.(ev.type === 'pickup' ? 'punkte-sammeln' : 'stapel-fertig');
             if (ev.type === 'deliver') onGameEvent?.('delivered');
@@ -289,6 +312,9 @@ function SammelController({
           if (mine && transport) {
             snapshotRevRef.current += 1;
             transport.sendEvent({ ...ev, by: actor });
+          } else if (hostedBot && transport) {
+            snapshotRevRef.current += 1;
+            transport.sendEvent(ev);
           }
         } else if (ev.type === 'finish') {
           onSound?.('sieg');
@@ -315,17 +341,48 @@ function SammelController({
         pitch: Math.max(-0.9, Math.min(0.85, sample.lookPitch)),
       };
     }
+    const nowMs = Date.now();
+    const shownBots: Record<string, { x: number; z: number }> = {};
+    const botIds: string[] = [];
+    let botsSimulated = 0;
     for (const p of state.players) {
       if (!p.bot) continue;
-      const ref = botPoseRefs.current.get(p.id);
-      if (!ref) continue;
-      ref.current = {
+      botsSimulated += 1;
+      botIds.push(p.id);
+      shownBots[p.id] = { x: p.pos[0], z: p.pos[2] };
+      getBotPoseRef(p.id).current = {
         pos: [p.pos[0], p.pos[1], p.pos[2]],
         vel: [p.vel[0], p.vel[1], p.vel[2]],
         yaw: p.yaw,
         grounded: p.grounded,
         action: null,
       };
+    }
+    if (transport && botsSimulated === 0) {
+      // Gast: Bots kommen als Meldung des Hosts und werden fortgeschrieben.
+      for (const g of [...ghostsRef.current.values()].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+        const at = stepBotGhost(g, nowMs, dt);
+        botIds.push(g.id);
+        shownBots[g.id] = at;
+        getBotPoseRef(g.id).current = {
+          pos: [at.x, 0, at.z],
+          vel: [g.vx, 0, g.vz],
+          yaw: g.yaw,
+          grounded: true,
+          action: null,
+        };
+      }
+    }
+    if (transport) {
+      const sig = botIds.join(',');
+      if (sig !== botSigRef.current) {
+        botSigRef.current = sig;
+        onBotIds(botIds);
+      }
+      if (transport.isHost && botsSimulated > 0 && clockRef.current - lastBotSendRef.current >= BOT_SEND_INTERVAL_MS / 1000) {
+        lastBotSendRef.current = clockRef.current;
+        transport.sendEvent({ type: 'bots', by: actor, list: botsToWire(state) });
+      }
     }
 
     // Sammelstücke (je Art ein InstancedMesh): drehen, eingesammelte auf Größe 0 setzen
@@ -371,6 +428,8 @@ function SammelController({
         teamScore: state.teamScore,
         elapsedMs: Math.round(state.elapsedMs),
         remotePlayers: Object.fromEntries(remotes.map((r) => [r.id, { pos: r.pos, clip: r.clip }])),
+        bots: shownBots,
+        botsSimulated,
       });
     }
 
@@ -418,6 +477,7 @@ function SammelController({
         triangles: metrics.triangles,
         lights: metrics.lights,
         warnings: budgetWarnings(metrics),
+        botCount: botIds.length,
         ...(transport ? { isHost: transport.isHost, peerCount: transport.peers.length, netMode: transport.getPrimaryMode() } : {}),
       });
     }
@@ -477,23 +537,39 @@ export function SammelStage({
   const obstaclesRef = useRef<readonly Object3D[] | null>(null);
   const field = useMemo(() => buildField(seed), [seed]);
 
-  const stateKey = `${seed}|${bots}|${resetNonce}`;
+  const online = Boolean(connection);
+  const transportRef = useRef<MeshHostTransport<SammelEvent, SammelNetSnapshot> | null>(null);
+  // Online ändert eine neue Bot-Zahl nur über „Neue Runde“ (resetNonce), damit eine Host-Übernahme nichts zurücksetzt.
+  const stateKey = `${seed}|${online ? 'online' : bots}|${resetNonce}`;
   const stateKeyRef = useRef('');
-  const stateRef = useRef<SammelState>(createSammelState(1, { bots, camera: cameraMode }, seed));
+  /** Bots, die dieses Gerät simuliert: Solo alle, online nur als Host. */
+  const simulatedBots = (): number => (!online ? bots : transportRef.current?.isHost ? bots : 0);
+  const stateRef = useRef<SammelState>(createSammelState(1, { bots: simulatedBots(), camera: cameraMode }, seed));
   const loopRef = useRef<FixedLoopState>(createFixedLoop());
+  const ghostsRef = useRef(new Map<string, BotGhost>());
+  const botsRef = useRef(bots);
+  botsRef.current = bots;
   if (stateKeyRef.current !== stateKey) {
     stateKeyRef.current = stateKey;
-    stateRef.current = createSammelState(1, { bots, camera: cameraMode }, seed);
+    stateRef.current = createSammelState(1, { bots: simulatedBots(), camera: cameraMode }, seed);
     loopRef.current = createFixedLoop();
+    ghostsRef.current.clear();
   }
   const snapshotRevRef = useRef(0);
 
   const localPoseRef = useRef<AvatarPoseRefState>(neutralPose(0, 0));
   const botPoseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
-  const botIds = useMemo(() => Array.from({ length: bots }, (_, i) => `b${i}`), [bots]);
-  for (const id of botIds) {
-    if (!botPoseRefs.current.has(id)) botPoseRefs.current.set(id, { current: neutralPose(0, 0) });
-  }
+  const getBotPoseRef = useCallback((id: string): RefObject<AvatarPoseRefState> => {
+    let ref = botPoseRefs.current.get(id);
+    if (!ref) {
+      ref = { current: neutralPose(0, 0) };
+      botPoseRefs.current.set(id, ref);
+    }
+    return ref;
+  }, []);
+  const soloBotIds = useMemo(() => Array.from({ length: online ? 0 : bots }, (_, i) => `b${i}`), [bots, online]);
+  const [netBotIds, setNetBotIds] = useState<readonly string[]>([]);
+  const botIds = online ? netBotIds : soloBotIds;
   const botSpecs = useMemo(
     () => botIds.map((id) => ({ id, spec: figureFromSeed(`${seed}/${id}`) })),
     [botIds, seed],
@@ -504,7 +580,6 @@ export function SammelStage({
   const brezelCount = field.items.filter((i) => i.kind === 'brezel').length;
   const goldCount = field.items.length - brezelCount;
 
-  const transportRef = useRef<MeshHostTransport<SammelEvent, SammelNetSnapshot> | null>(null);
   const remotePoseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
   const [remoteMembers, setRemoteMembers] = useState<readonly RemoteMemberAvatar[]>([]);
   const lastRemoteSigRef = useRef('');
@@ -570,7 +645,7 @@ export function SammelStage({
         serverUrl: iceServerUrl,
         forceFallback: Boolean(forceFallback),
         plausibility: { bounds: SAMMEL_WORLD_BOUNDS },
-        eventFilter: (_from, event) => isValidSammelEvent(event),
+        eventFilter: (from, event, hostId) => isAcceptableSammelEvent(from, event, hostId),
         snapshotProvider: () => snapshotFromState(stateRef.current, snapshotRevRef.current),
       });
       transportRef.current = transport;
@@ -578,7 +653,13 @@ export function SammelStage({
       const offEvent = transport.onEvent((_from, ev) => {
         if (!isValidSammelEvent(ev)) return;
         if (ev.type === 'reset') {
+          ghostsRef.current.clear();
           onRestartRef.current();
+          return;
+        }
+        if (ev.type === 'bots') {
+          // Nur Gäste zeigen Geister; der Host simuliert seine Bots selbst.
+          if (!transport.isHost) applyBotWire(ghostsRef.current, ev.list, Date.now());
           return;
         }
         stateRef.current = applySammelEvent(stateRef.current, ev, transport.localMemberId);
@@ -588,6 +669,25 @@ export function SammelStage({
         if (!isValidSammelSnapshot(snap)) return;
         stateRef.current = mergeSammelSnapshot(stateRef.current, snap);
         snapshotRevRef.current = Math.max(snapshotRevRef.current, snap.rev);
+      });
+
+      // Host-Wechsel (#1713): Der neue Host übernimmt die Bots an der zuletzt gesehenen Stelle,
+      // ein abgelöster Host gibt sie ab und zeigt sie wieder als Geister.
+      let prevHost: string | null = null;
+      const offHost = transport.onHostChange((hostId, isHost) => {
+        const takeover = prevHost !== null && prevHost !== you;
+        prevHost = hostId;
+        if (isHost) {
+          if (stateRef.current.players.some((p) => p.bot)) return;
+          const seeds =
+            takeover && ghostsRef.current.size > 0
+              ? ghostsToSeeds(ghostsRef.current)
+              : Array.from({ length: botsRef.current }, (_, i) => ({ id: `b${i}` }));
+          stateRef.current = adoptBots(stateRef.current, seeds);
+          ghostsRef.current.clear();
+        } else if (stateRef.current.players.some((p) => p.bot)) {
+          stateRef.current = dropBots(stateRef.current);
+        }
       });
 
       let lastSyncedRoom: RoomMessage | null = null;
@@ -605,6 +705,7 @@ export function SammelStage({
         offConn();
         offEvent();
         offSnapshot();
+        offHost();
         transport.dispose();
         if (transportRef.current === transport) transportRef.current = null;
         writeWindowWorldNet(undefined);
@@ -707,7 +808,9 @@ export function SammelStage({
           stateRef={stateRef}
           loopRef={loopRef}
           localPoseRef={localPoseRef}
-          botPoseRefs={botPoseRefs}
+          getBotPoseRef={getBotPoseRef}
+          ghostsRef={ghostsRef}
+          onBotIds={setNetBotIds}
           getRemotePoseRef={getRemotePoseRef}
           cameraTargetRef={cameraTargetRef}
           brezelInstRef={brezelInstRef}
@@ -787,7 +890,7 @@ export function SammelStage({
             <AvatarRig3D
               key={id}
               spec={spec}
-              poseRef={botPoseRefs.current.get(id)!}
+              poseRef={getBotPoseRef(id)}
               quality="einfach"
               showPet={false}
               bot
@@ -869,9 +972,17 @@ export function SammelWorldView({
   const [dismissedResult, setDismissedResult] = useState(false);
 
   const online = Boolean(code);
-  const bots = online ? 0 : botCount;
+  const bots = botCount;
   const seedRef = useRef(`solo-${Math.floor(Math.random() * 1e6)}`);
   const seed = online ? `raum-${code}` : `${seedRef.current}-${resetNonce}`;
+
+  // Nach einer Host-Übernahme zeigt die Auswahl die Bots, die der neue Host weiterführt.
+  const wasHostRef = useRef<boolean | undefined>(undefined);
+  useEffect(() => {
+    if (hud.isHost === undefined) return;
+    if (hud.isHost && wasHostRef.current === false) setBotCount(Math.min(7, hud.botCount));
+    wasHostRef.current = hud.isHost;
+  }, [hud.isHost, hud.botCount]);
 
   const handleRestart = useCallback(() => {
     setResetNonce((n) => n + 1);
@@ -912,7 +1023,7 @@ export function SammelWorldView({
           </div>
 
           <div className="sfv-group" role="group" aria-label="Optionen">
-            {!online && (
+            {(!online || hud.isHost === true) && (
               <label className="sfv-btn sfv-select-label">
                 Bots{' '}
                 <select
@@ -996,6 +1107,7 @@ export function SammelWorldView({
             Korb: {hud.carryCount} / {CARRY_CAP}
             {hud.carryValue > hud.carryCount ? ` (Wert ${hud.carryValue})` : ''}
           </span>
+          {online && hud.botCount > 0 && <span className="sfv-stat">Bots: {hud.botCount}</span>}
           {code && (
             <span className="sfv-stat sfv-stat-strong">
               {roomState?.status === 'open'
