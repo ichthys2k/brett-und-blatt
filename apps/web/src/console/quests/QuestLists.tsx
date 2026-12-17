@@ -57,7 +57,7 @@ export function QuestRow({ entry, doneAt, claimed, onProblem }: { entry: QuestEn
       meta={entryMeta(entry, doneAt, claimed)}
       label={label}
       focusId={`quest:${def.id}`}
-      {...(canStart ? { trailing: `${t('quests.go')} ›`, onActivate: () => void Promise.resolve(start?.()).then((problem) => onProblem(problem ?? null)) } : {})}
+      {...(canStart ? { trailing: `${t('quests.go')} ›`, onActivate: () => void Promise.resolve(start?.()).then((problem) => onProblem(problem ?? null), () => onProblem(t('quests.startFailed'))) } : {})}
     />
   );
 }

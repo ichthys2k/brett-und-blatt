@@ -1,8 +1,8 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { emptyQuestState, questView, type QuestDef } from '../../../packages/quests/src';
-import { QuestDoneList, QuestOpenList } from '../src/console/quests/QuestLists';
+import { QuestDoneList, QuestOpenList, QuestRow } from '../src/console/quests/QuestLists';
 import { doneEntries, openEntries, parseQuestPage, rewardsText } from '../src/console/quests/questBook';
 import type { QuestEntry } from '../src/lib/questSources';
 
@@ -81,5 +81,32 @@ describe('Quest-Buch', () => {
   it('leere Seiten zeigen einen Leerzustand', () => {
     expect(renderToStaticMarkup(createElement(QuestOpenList, { entries: [], onProblem: () => undefined }))).toContain('Gerade ist nichts offen');
     expect(renderToStaticMarkup(createElement(QuestDoneList, { entries: [], done: {}, onProblem: () => undefined }))).toContain('Noch nichts geschafft');
+  });
+});
+
+describe('Klassenaufgabe starten (Hinweise statt Fehler)', () => {
+  const press = async (start: QuestEntry['start']) => {
+    const onProblem = vi.fn();
+    const row = QuestRow({ entry: entry(def({ id: 'k', source: 'class', binding: { by: 'teacher', label: 'Von deiner Lehrkraft' } }), 'open', 0, start), onProblem });
+    (row.props as { onActivate: () => void }).onActivate();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return onProblem;
+  };
+
+  it('klappt: Hinweis wird geleert', async () => {
+    expect(await press(async () => null)).toHaveBeenCalledWith(null);
+  });
+
+  it('Paket nicht erreichbar: der Hinweistext der Aufgabe wird gezeigt', async () => {
+    expect(await press(async () => 'Das Paket gibt es nicht mehr.')).toHaveBeenCalledWith('Das Paket gibt es nicht mehr.');
+  });
+
+  it('wirft der Start (Netz weg): ruhiger Hinweis, kein ungefangener Fehler', async () => {
+    const onProblem = await press(async () => {
+      throw new Error('offline');
+    });
+    expect(onProblem).toHaveBeenCalledTimes(1);
+    expect(onProblem.mock.calls[0]![0]).toMatch(/nicht geklappt/);
+    expect(onProblem.mock.calls[0]![0]).not.toMatch(/offline|Error/);
   });
 });

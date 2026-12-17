@@ -1,9 +1,10 @@
 import { askConfirm, KnsBanner, KnsEmpty, KnsSection, KnsSplit, KnsToggleRow } from '@brett-und-blatt/ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { claimQuest, payClaimed, type QuestPayout } from '../../lib/questRewards';
 import { useQuestEntries, type QuestEntry } from '../../lib/questSources';
 import { setQuestsHidden, useQuests } from '../../lib/questStore';
+import { passBook } from '../../lib/passes';
 import { paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { ConsoleStamps, ConsoleTrophies } from '../pass/PassRewards';
@@ -25,6 +26,11 @@ export function ConsoleQuestBook({ tab }: { tab?: string }) {
   const [current, setCurrent] = useState<QuestPage>(() => parseQuestPage(tab));
   const [problem, setProblem] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Meldungen stehen oben auf der Seite, geklickt wird oft weiter unten: ins Bild holen, damit niemand sie übersieht.
+  const messages = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (problem || notice) messages.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [problem, notice]);
   const select = (id: string) => {
     const next = parseQuestPage(id);
     setCurrent(next);
@@ -78,8 +84,11 @@ export function ConsoleQuestBook({ tab }: { tab?: string }) {
         ) : (
           <KnsSplit label={t('quests.tabs')} nav={QUEST_PAGES.map((id) => ({ id, icon: ICONS[id], label: t(`quests.tab.${id}` as MessageKey) }))} current={current} onSelect={select}>
             <div className="kns-pass">
-              {problem && <KnsBanner tone="danger" title={problem} onClose={() => setProblem(null)} />}
-              {notice && <KnsBanner tone="info" title={notice} onClose={() => setNotice(null)} />}
+              {passBook.activeIsGuest() && <KnsBanner tone="info" title={t('quests.guest')} />}
+              <div ref={messages} className="kns-quest-messages">
+                {problem && <KnsBanner tone="info" title={problem} onClose={() => setProblem(null)} />}
+                {notice && <KnsBanner tone="info" title={notice} onClose={() => setNotice(null)} />}
+              </div>
               {current === 'open' && <QuestOpenList entries={open} onProblem={setProblem} />}
               {current === 'stamps' && (
                 <>

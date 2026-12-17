@@ -72,7 +72,10 @@ describe('Klassenaufgaben als Quests', () => {
   it('Mitglied bekommt eine verbindliche Quest, die Leitung keine', () => {
     const entries = classTaskEntries('ABCD', classView(), NOW, name);
     expect(entries).toHaveLength(1);
-    expect(entries[0]!.def).toMatchObject({ id: 'class:abcd:t1', source: 'class', binding: { by: 'teacher', label: 'Von deiner Lehrkraft' }, window: { until: NOW + 86_400_000 }, title: 'Schach mit „Römer“', text: 'Kapitel 3' });
+    expect(entries[0]!.def).toMatchObject({ id: 'class:abcd:t1', source: 'class', binding: { by: 'teacher', label: 'Von deiner Lehrkraft' }, window: { until: NOW + 86_400_000 }, title: 'Schach mit „Römer“' });
+    // Die Frist steht im Text (ruhig, ohne Zählwerk), die Notiz der Lehrkraft bleibt erhalten.
+    expect(entries[0]!.def.text).toMatch(/^Kapitel 3 \(bis .*\)$/);
+    expect(classTaskEntries('ABCD', classView({ tasks: [{ id: 't1', pack: 'p1', game: 'chess', due: NOW + 86_400_000, at: 0 }] }), NOW, name)[0]!.def.text).toMatch(/^Deine Lehrkraft schlägt Schach mit diesem Paket vor\. \(bis .*\)$/);
     expect(entries[0]!.view.status).toBe('open');
     expect(classTaskEntries('ABCD', classView({ lead: true }), NOW, name)).toEqual([]);
     expect(classTaskEntries('ABCD', classView({ me: null }), NOW, name)).toEqual([]);
