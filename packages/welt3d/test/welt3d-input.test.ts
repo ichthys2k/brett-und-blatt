@@ -224,4 +224,21 @@ describe('welt3d W1: GamepadSource & WorldInputManager', () => {
     m.reset();
     expect(resetSpy).not.toHaveBeenCalled();
   });
+
+  it('verwirft riesige movementX-Sprünge beim Einrasten des Maus-Fangs', () => {
+    const win = new FakeEmitter();
+    const elEmitter = new FakeEmitter();
+    const el: PointerElementLike = {
+      addEventListener: elEmitter.addEventListener.bind(elEmitter),
+      removeEventListener: elEmitter.removeEventListener.bind(elEmitter),
+      ownerDocument: { pointerLockElement: null, defaultView: win },
+    };
+    el.ownerDocument!.pointerLockElement = el;
+    const manager = new WorldInputManager({});
+    manager.attach(el, win);
+    elEmitter.emit('pointermove', { button: 0, pointerId: 1, clientX: 0, clientY: 0, movementX: 5000, movementY: -4000 });
+    expect(manager.sample(1 / 60).input.lookDelta).toEqual([0, 0]);
+    elEmitter.emit('pointermove', { button: 0, pointerId: 1, clientX: 0, clientY: 0, movementX: 10, movementY: 0 });
+    expect(manager.sample(1 / 60).input.lookDelta[0]).not.toBe(0);
+  });
 });

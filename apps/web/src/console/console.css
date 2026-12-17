@@ -4377,3 +4377,62 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+/* Reaktionsrad der Spielfigur (#1585): 2 × 4 Plätze, Ziele mindestens 44 px. */
+:root[data-shell='console'] .kns-rrad-stage {
+  height: min(32vh, 220px);
+  display: flex;
+  justify-content: center;
+}
+
+:root[data-shell='console'] .kns-rrad-caption {
+  text-align: center;
+  min-height: 1.5em;
+  margin: var(--kns-u) 0;
+}
+
+:root[data-shell='console'] .kns-rrad-grid,
+:root[data-shell='console'] .kns-rrad-pool {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--kns-u);
+}
+
+:root[data-shell='console'] .kns-rrad-pool {
+  margin-top: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-rrad-slot,
+:root[data-shell='console'] .kns-rrad-pick {
+  position: relative;
+  min-height: 56px;
+  min-width: 44px;
+  padding: var(--kns-u);
+  border: 2px solid var(--kns-line, currentColor);
+  border-radius: var(--kns-radius, 12px);
+  background: var(--kns-surface, transparent);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+:root[data-shell='console'] .kns-rrad-slot[aria-pressed='true'],
+:root[data-shell='console'] .kns-rrad-pick[aria-checked='true'] {
+  outline: 3px solid var(--kns-accent, currentColor);
+}
+
+:root[data-shell='console'] .kns-rrad-no {
+  position: absolute;
+  top: 2px;
+  left: 6px;
+  font-size: 0.7em;
+  opacity: 0.7;
+}
+
+:root[data-shell='console'] .kns-rrad-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--kns-u);
+  margin-top: calc(2 * var(--kns-u));
+}

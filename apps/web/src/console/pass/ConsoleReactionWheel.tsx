@@ -1,0 +1,101 @@
+import { figureReaction, FIGURE_REACTIONS, reactionClip, type FigureSpec } from '@brett-und-blatt/engine';
+import { KnsButton, KnsDialog, PlayerFigure } from '@brett-und-blatt/ui';
+import { useState } from 'react';
+import { t } from '../../i18n';
+import { assignWheelSlot, useWheel } from '../../lib/wheelStore';
+import { speakMathText } from '../../lib/vorleser';
+
+/*
+ * Reaktionsrad (#1585, Stufe A): acht Plätze als 2 × 4-Raster. Antippen spielt die Reaktion an Kind und Begleittier;
+ * „Plätze belegen“ wählt einen Platz und legt eine Reaktion aus dem Startpaket darauf. Alles echte Schaltflächen mit
+ * Namen, damit Steuerkreuz + A, Tastatur und Vorleser funktionieren. Bei „Bewegung reduzieren“ bleibt die Figur
+ * stehen, und die Beschriftung nennt die Reaktion.
+ */
+
+const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+
+export function ConsoleReactionWheel({ spec, name, speak, onClose }: { spec: FigureSpec; name: string; speak: boolean; onClose: () => void }) {
+  const wheel = useWheel();
+  const [clip, setClip] = useState<{ id: string; n: number }>({ id: 'stehen', n: 0 });
+  const [editing, setEditing] = useState(false);
+  const [slot, setSlot] = useState(0);
+  const [shown, setShown] = useState('');
+  const say = (text: string) => {
+    if (speak) speakMathText(text, { force: true });
+  };
+
+  return (
+    <KnsDialog title={t('figure.wheel.title')} size="m" className="kns-rrad" onClose={onClose}>
+      <div className="kns-rrad-stage">
+        <PlayerFigure spec={spec} size="100%" clip={clip.id} play={clip.n} force={clip.id !== 'stehen'} label={t('figure.of', { name })} />
+      </div>
+      <p className="kns-rrad-caption" aria-live="polite">
+        {shown || (editing ? t('figure.wheel.editHint') : t('figure.wheel.hint'))}
+      </p>
+      <div className="kns-rrad-grid" role="group" aria-label={t('figure.wheel.title')}>
+        {wheel.map((id, index) => {
+          const reaction = figureReaction(id)!;
+          return (
+            <button
+              key={index}
+              type="button"
+              className="kns-rrad-slot"
+              aria-label={editing ? t('figure.wheel.slotEdit', { n: index + 1, name: reaction.label }) : reaction.label}
+              aria-pressed={editing ? slot === index : undefined}
+              onClick={() => {
+                if (editing) {
+                  setSlot(index);
+                  say(t('figure.wheel.slotN', { n: index + 1 }));
+                  return;
+                }
+                setShown(reaction.label);
+                say(reaction.label);
+                if (!reducedMotion()) setClip((current) => ({ id: reactionClip(id), n: current.n + 1 }));
+              }}
+            >
+              <span className="kns-rrad-no" aria-hidden="true">
+                {index + 1}
+              </span>
+              <span className="kns-rrad-label">{reaction.label}</span>
+            </button>
+          );
+        })}
+      </div>
+      {editing && (
+        <div className="kns-rrad-pool" role="radiogroup" aria-label={t('figure.wheel.pool', { n: slot + 1 })}>
+          {FIGURE_REACTIONS.map((reaction) => (
+            <button
+              key={reaction.id}
+              type="button"
+              role="radio"
+              className="kns-rrad-pick"
+              aria-checked={wheel[slot] === reaction.id}
+              aria-label={reaction.label}
+              onClick={() => {
+                assignWheelSlot(slot, reaction.id);
+                setShown(t('figure.wheel.set', { n: slot + 1, name: reaction.label }));
+                say(reaction.label);
+              }}
+            >
+              {reaction.label}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="kns-rrad-tools">
+        <KnsButton
+          aria-pressed={editing}
+          onClick={() => {
+            setEditing(!editing);
+            setShown('');
+          }}
+        >
+          {editing ? '✓' : '✎'} {t('figure.wheel.edit')}
+        </KnsButton>
+        <KnsButton variant="primary" onClick={onClose}>
+          ✓ {t('crest.close')}
+        </KnsButton>
+      </div>
+    </KnsDialog>
+  );
+}

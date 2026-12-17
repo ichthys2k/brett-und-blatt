@@ -170,6 +170,7 @@ export const storage = {
     remove(LOCK_KEY);
     remove(CREST_KEY);
     remove('brett-und-blatt:spielfigur');
+    remove('brett-und-blatt:reaktionsrad');
     remove('brett-und-blatt:kartenruecken');
     remove(RESCUE_KEY);
     remove(PARTIAL_KEY);
