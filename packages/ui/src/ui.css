@@ -51,6 +51,7 @@ button.bub-cell:focus-visible {
 /* Spielerleiste */
 
 .bub-chip {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -2835,4 +2836,14 @@ body:has(.bub-dragging) .bub-inspect-float {
 /* Raumcode-Emoji (die 16 echten Emoji, #1520): immer die Systemschrift, nie die eigene Emoji-Schrift. */
 .bub-roomcode {
   font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+}
+
+/* Reaktion eines Mitglieds als kleine Figur über dem Chip (#1585): absolut, ohne Zeigerereignisse. */
+.bub-tisch-figur {
+  position: absolute;
+  inset-inline-end: 0.5rem;
+  bottom: calc(100% - 0.5rem);
+  z-index: 5;
+  pointer-events: none;
+  line-height: 0;
 }
