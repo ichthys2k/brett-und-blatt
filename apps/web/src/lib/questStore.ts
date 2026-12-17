@@ -1,6 +1,6 @@
 import { applyQuestEvent, emptyQuestState, sanitizeQuestState, type QuestEvent, type QuestState } from '@brett-und-blatt/quests';
 import { useSyncExternalStore } from 'react';
-import { activeQuestDefs } from './questCatalog';
+import { activeQuestDefs, EXTERNAL_SOURCES } from './questCatalog';
 import { passBook } from './passes';
 import { passSyncSoon } from './playerPass';
 
@@ -70,7 +70,8 @@ export function updateQuestsFor(passId: string | null, change: (state: QuestStat
 export function countQuestEvent(passId: string | null, event: QuestEvent): string[] {
   let done: string[] = [];
   updateQuestsFor(passId, (state) => {
-    const defs = activeQuestDefs(event.at);
+    // Ausrufer, Klasse und Ehrengaben rechnen ihren Fortschritt selbst (Q1.3): Ereignisse zählen für sie nicht.
+    const defs = activeQuestDefs(event.at).filter((def) => !EXTERNAL_SOURCES.has(def.source));
     if (defs.length === 0) return state;
     const result = applyQuestEvent(state, defs, event);
     done = result.completed;

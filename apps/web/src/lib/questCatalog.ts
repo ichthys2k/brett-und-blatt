@@ -40,3 +40,6 @@ export function activeQuestDefs(now: number): QuestDef[] {
   }
   return out;
 }
+
+/** Quellen, deren Fortschritt anderswo gerechnet wird (Q1.3): Ereignisse zählen für sie nicht. */
+export const EXTERNAL_SOURCES: ReadonlySet<QuestDef['source']> = new Set(['herald', 'class', 'honor']);

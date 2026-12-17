@@ -2,6 +2,7 @@ import type { ClassView } from '@brett-und-blatt/online';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { buildClassCard, classAct, forgetClass, markCardSent, rememberClass } from './classes';
 import { offerAccountOnOnlineUse } from './playerPass';
+import { feedClassView } from './questSources';
 
 export type ClassApply = (action: string, extra?: Record<string, unknown>) => Promise<ClassView | undefined>;
 
@@ -22,6 +23,7 @@ export function useClass(code: string) {
       if (!alive.current) return undefined;
       if (reply.ok) {
         setView(reply.view);
+        feedClassView(code, reply.view);
         setState('ready');
         setMessage(null);
         if (reply.view.me) {
@@ -40,6 +42,7 @@ export function useClass(code: string) {
       }
       if (reply.status === 404) {
         forgetClass(code);
+        feedClassView(code, null);
         setState('missing');
       } else if (reply.view) {
         setView(reply.view);
