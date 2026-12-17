@@ -3,7 +3,7 @@ import { TOURNAMENT_CODE_PATTERN, parseRoomCode, roomCapabilities, type Capabili
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from '../components/controls';
 import { ModeratorPanel, type ModeratorMember } from '../components/ModeratorPanel';
-import { ReactionMenu, SignalToasts } from '../components/OnlineParts';
+import { EncounterRequestBox, ReactionMenu, SignalToasts } from '../components/OnlineParts';
 import { reloadForUpdate } from '../lib/appUpdate';
 import { hasFigure } from '../lib/figureStore';
 import { t } from '../i18n';
@@ -188,6 +188,10 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
     <p className="bub-room-banner bub-room-warning fixed inset-x-0 bottom-0 z-30 bg-warning px-3 py-2 text-center text-sm font-medium text-white">{t('online.reconnecting')}</p>
   );
   const toasts = <SignalToasts signals={state.signals} members={room.members} />;
+  // Begegnungsanfrage an uns (#1585): kleines Hinweisfeld mit Ja und Nein.
+  const encounterFrom = state.encounter ? room.members.find((m) => m.id === state.encounter!.from) : undefined;
+  const encounterBox = state.encounter && encounterFrom && <EncounterRequestBox name={encounterFrom.name} kind={state.encounter.kind} onAnswer={(yes) => connection.encounter(yes ? 'yes' : 'no', state.encounter!.from, state.encounter!.kind)} />;
+  const encounterPeers = room.members.filter((m) => m.id !== state.you && m.figure).map((m) => ({ id: m.id, name: m.name }));
   // Anklopfende (#1120): nur die Raumleitung lässt herein oder nicht.
   const knockBox = isHost && room.knocks && room.knocks.length > 0 && (
     <div className="bub-room-banner fixed inset-x-3 top-28 z-30 mx-auto flex max-w-md flex-col gap-2" role="region" aria-label={t('friends.knock')}>
@@ -259,7 +263,7 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
             chat: (inBar: boolean) => (
               <>
                 {voiceMenu(inBar)}
-                <ReactionMenu inBar={inBar} onFigure={hasFigure()} onReact={(emoji, clip) => connection.send(clip ? { type: 'react', emoji, clip } : { type: 'react', emoji })} onSay={(phrase) => connection.send({ type: 'say', phrase })} phrases={loaded.ui.phrases} />
+                <ReactionMenu inBar={inBar} onFigure={hasFigure()} peers={encounterPeers} onEncounter={(peer, kind) => connection.encounter('ask', peer, kind)} onReact={(emoji, clip) => connection.send(clip ? { type: 'react', emoji, clip } : { type: 'react', emoji })} onSay={(phrase) => connection.send({ type: 'say', phrase })} phrases={loaded.ui.phrases} />
               </>
             ),
             extra: (
@@ -282,6 +286,7 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
         {errorBox}
         {banner}
         {knockBox}
+        {encounterBox}
       </>
     );
   }
@@ -321,6 +326,7 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
       {errorBox}
       {banner}
       {knockBox}
+      {encounterBox}
     </ConsoleFrame>
   );
 }

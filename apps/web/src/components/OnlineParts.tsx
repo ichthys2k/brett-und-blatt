@@ -20,7 +20,8 @@ import { useDismiss } from './useDismiss';
 import { Avatar } from './Avatar';
 import { PaintedIcon } from '@brett-und-blatt/ui';
 import type { Reaction } from '@brett-und-blatt/online';
-import { figureReaction, reactionEmoji } from '@brett-und-blatt/engine';
+import { ENCOUNTERS, figureReaction, reactionEmoji } from '@brett-und-blatt/engine';
+import { KnsBanner, KnsButton } from '@brett-und-blatt/ui';
 import { useWheel } from '../lib/wheelStore';
 
 /** Gemaltes Bild je Reaktion (#1518), in der Reihenfolge von `REACTIONS`; über die Leitung geht weiter das Emoji. */
@@ -188,18 +189,25 @@ export function ReactionMenu({
   onReact,
   onSay,
   onFigure,
+  peers = [],
+  onEncounter,
   phrases: tablePhrases = PHRASES,
   inBar,
 }: {
   onReact: (emoji: string, clip?: string) => void;
   /** Mit Spielfigur (#1585): zeigt zusätzlich die Reaktionen des eigenen Rads, die Figur spielt sie bei allen ab. */
   onFigure?: boolean;
+  /** Begegnungen (#1585): andere Mitglieder mit Figur; nur bei mindestens einem wird der Abschnitt gezeigt. */
+  peers?: { id: string; name: string }[];
+  onEncounter?: (peer: string, kind: string) => void;
   onSay: (phrase: string) => void;
   phrases?: readonly string[];
   /** Kopfzeile über dem Tisch (Spieler rundum): Das Menü klappt nach rechts unten auf statt neben der Seitenleiste. */
   inBar?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [peerId, setPeerId] = useState('');
+  const peer = peers.find((p) => p.id === peerId) ?? peers[0];
   const wheel = useWheel();
   const box = useRef<HTMLDivElement>(null);
   const [timestamps, setTimestamps] = useState<number[]>([]);
@@ -271,6 +279,34 @@ export function ReactionMenu({
               ))}
             </div>
           )}
+          {onFigure && onEncounter && peer && (
+            <div className="space-y-1 border-t border-line pt-2" role="group" aria-label={t('online.encounter.title')}>
+              {peers.length > 1 && (
+                <select aria-label={t('online.encounter.title')} className="min-h-11 w-full rounded-lg border border-line bg-surface-2 px-2 text-sm" value={peer.id} onChange={(e) => setPeerId(e.target.value)}>
+                  {peers.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <div className="flex flex-wrap justify-center gap-1">
+                {ENCOUNTERS.map((kind) => (
+                  <button
+                    key={kind.id}
+                    type="button"
+                    role="menuitem"
+                    disabled={disabled}
+                    aria-label={t('online.encounter.ask', { kind: kind.label, name: peer.name })}
+                    className="min-h-11 rounded-full bg-surface-2 px-3 py-1.5 text-sm hover:bg-line disabled:pointer-events-none disabled:opacity-40"
+                    onClick={() => trigger(() => onEncounter(peer.id, kind.id))}
+                  >
+                    {kind.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {isRateLimited && (
             <p className="text-center text-xs text-muted" role="status">
               {t('online.rateLimit')}
@@ -321,6 +357,29 @@ export function SignalToasts({ signals, members }: { signals: Signal[]; members:
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/** Hinweisfeld für eine eingehende Begegnungsanfrage (#1585): mit Namen, Ja und Nein; Ablehnen kostet nichts. */
+export function EncounterRequestBox({ name, kind, onAnswer }: { name: string; kind: string; onAnswer: (yes: boolean) => void }) {
+  const label = ENCOUNTERS.find((k) => k.id === kind)?.label ?? kind;
+  return (
+    <div className="bub-room-banner fixed inset-x-3 top-16 z-30 mx-auto flex max-w-md flex-col gap-2" role="region" aria-label={t('online.encounter.title')}>
+      <KnsBanner
+        tone="info"
+        title={t('online.encounter.request', { name, kind: label })}
+        action={
+          <span className="flex gap-2">
+            <KnsButton variant="primary" aria-label={`${t('online.encounter.yes')}: ${label} mit ${name}`} onClick={() => onAnswer(true)}>
+              {t('online.encounter.yes')}
+            </KnsButton>
+            <KnsButton aria-label={`${t('online.encounter.no')}: ${label} mit ${name}`} onClick={() => onAnswer(false)}>
+              {t('online.encounter.no')}
+            </KnsButton>
+          </span>
+        }
+      />
     </div>
   );
 }

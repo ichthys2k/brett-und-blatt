@@ -6,6 +6,13 @@ import {
   TEAM_OPTION_ID,
   teamsFor,
   shuffledTeams,
+  answerEncounter,
+  blockEncounters,
+  emptyEncounters,
+  encounterKind,
+  expireEncounters,
+  proposeEncounter,
+  type EncounterState,
   publicOptions,
   resolveOptions,
   type AnyGameModule,
@@ -419,6 +426,8 @@ export class Room {
   /** Als Welt angelegt (#1669): größere Raumgröße für Echtzeit-Welten. */
   private worldRoom = false;
   private tavernReports = new TavernReports();
+  /** Offene Begegnungsanfragen (#1585): flüchtig, nicht Teil von Spielstand oder Sicherung. */
+  private encounters: EncounterState = emptyEncounters();
   /** Letzter Aufruf „alle an die Plätze“ (#916), gegen Dauerfeuer. */
   private lastGatherAt = -Infinity;
 
@@ -1327,6 +1336,8 @@ export class Room {
         const clip = message.type === 'react' && isClipId(message.clip) ? message.clip : undefined;
         return this.broadcast(clip ? { type: 'signal', from: member.id, kind: message.type, value, clip } : { type: 'signal', from: member.id, kind: message.type, value });
       }
+      case 'encounter':
+        return this.handleEncounter(member, message, deny);
       case 'leave':
         for (const connection of member.connections) {
           this.deps.close(connection);
@@ -1674,6 +1685,7 @@ export class Room {
     if (seat !== null && this.phase === 'playing') this.vacateSeat(seat);
     else if (seat !== null && this.game) this.game.seatMembers[seat] = null;
     this.members.delete(member.id);
+    this.encounters = { ...this.encounters, requests: this.encounters.requests.filter((r) => r.from !== member.id && r.to !== member.id) };
     this.worldPositions.delete(member.id);
     this.voiceMuted.delete(member.id);
     this.tavernReports.forget(member.id);
@@ -2084,6 +2096,42 @@ export class Room {
       dropped = true;
     }
     if (dropped) this.broadcastRoom();
+  }
+
+  /** Begegnungen (#1585): Zustimmung erzwingt die Engine-Zustandsmaschine; alles Ungültige ohne Hinweis auf den anderen. */
+  private handleEncounter(member: Member, message: Extract<ClientMessage, { type: 'encounter' }>, deny: () => void): void {
+    const now = this.deps.now();
+    const peer = this.members.get(message.peer);
+    if (!peer || peer.id === member.id || !encounterKind(message.kind)) return deny();
+    const hidden = (id: string) => this.tavern && this.tavernReports.hiddenUntil(id, now) !== null;
+    const sendTo = (id: string, out: ServerMessage) => {
+      for (const connection of this.members.get(id)?.connections ?? []) this.deps.send(connection, out);
+    };
+    // Verfallene Anfragen zuerst melden: der Absender erfährt vom Fristablauf.
+    const aged = expireEncounters(this.encounters, now);
+    this.encounters = aged.state;
+    for (const r of aged.expired) sendTo(r.from, { type: 'encounter', event: 'expired', kind: r.kind });
+    if (message.op === 'ask') {
+      if (hidden(member.id)) return;
+      // Ein stummgeschalteter Empfänger bekommt nichts, der Absender merkt keinen Unterschied (Ratenbegrenzung zählt).
+      const base = hidden(peer.id) ? blockEncounters(this.encounters, peer.id, member.id) : this.encounters;
+      const result = proposeEncounter(base, { from: member.id, to: peer.id, kind: message.kind, nowMs: now });
+      this.encounters = { ...result.state, blocked: {} };
+      if (result.event.type === 'rejected') return result.event.reason === 'tooFast' ? undefined : deny();
+      if (result.event.type === 'requested') sendTo(peer.id, { type: 'encounter', event: 'request', from: member.id, kind: message.kind });
+      return;
+    }
+    // Antwort: `peer` ist der Absender, `member` der Empfänger.
+    const found = this.encounters.requests.find((r) => r.from === peer.id && r.to === member.id && r.kind === message.kind);
+    if (!found) return deny();
+    const result = answerEncounter(this.encounters, { from: peer.id, to: member.id, by: member.id, accept: message.op === 'yes', nowMs: now });
+    this.encounters = result.state;
+    if (result.event.type === 'started') {
+      const { kind, atMs } = result.event.start;
+      sendTo(peer.id, { type: 'encounter', event: 'start', from: peer.id, with: member.id, kind, atMs });
+      sendTo(member.id, { type: 'encounter', event: 'start', from: peer.id, with: member.id, kind, atMs });
+    } else if (result.event.type === 'declined') sendTo(peer.id, { type: 'encounter', event: 'declined', kind: result.event.kind });
+    else if (result.event.type === 'rejected') deny();
   }
 
   private hiddenField(id: string): { hiddenUntil?: number } {

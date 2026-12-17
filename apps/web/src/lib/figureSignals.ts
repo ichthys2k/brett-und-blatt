@@ -23,6 +23,12 @@ export function noteMemberClip(memberId: string, reactionId: string): void {
   for (const listener of listeners) listener();
 }
 
+/** Spielt bei einem Mitglied einen Katalog-Clip direkt ab (Begegnungen, #1585: `ENCOUNTERS[kind].clip`). */
+export function noteMemberClipName(memberId: string, clip: string): void {
+  clips.set(memberId, { clip, play: (clips.get(memberId)?.play ?? 0) + 1 });
+  for (const listener of listeners) listener();
+}
+
 export function useMemberClip(memberId: string | undefined): MemberClip | undefined {
   return useSyncExternalStore(
     (listener) => {
