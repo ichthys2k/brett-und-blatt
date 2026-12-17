@@ -20,6 +20,6 @@ export const meta: WorldInfo = {
     'Im Kreativ-Modus baust du frei; im Baukasse-Modus sammelst du Sterne durch Dorfaufgaben und 2D-Brezelbach-Freischaltungen.',
     'Im Online-Raum kann die Raumleitung entscheiden, ob Gäste mitbauen dürfen – der komplette Dorfstand wird live synchronisiert.',
   ],
-  draft: true,
+  draft: false,
   requiresServerSaveFeature: true,
 };

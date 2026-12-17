@@ -49,6 +49,11 @@ export const FEATURES = {
     detail: 'Die App meldet Passbild und Brezelbach-Stand an den verbundenen Briefkasten, die Hausautomation liest beides; Eltern schicken unterschriebenes Lob. Datenschutztext: Freigabe ausstehend.',
     issues: [1575, 1576, 1577, 1578],
   },
+  'welten-speichern': {
+    label: 'Eigene 3D-Welten und Bauwerke auf dem Server speichern',
+    detail: 'Gespeicherte eigene Welten, Dörfer und Voxel-Bauwerke werden serverseitig abgelegt und geräteübergreifend geteilt. Ohne Schalter bleiben alle Welten lokal im Browser und als flüchtige Online-Runden spielbar. Datenschutztext: Freigabe ausstehend.',
+    issues: [1611, 1621],
+  },
 } as const satisfies Record<string, { label: string; detail: string; issues: readonly number[] }>;
 
 export type Feature = keyof typeof FEATURES;

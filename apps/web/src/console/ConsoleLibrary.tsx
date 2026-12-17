@@ -8,6 +8,7 @@ import { FILTER_TABS, PLAYER_COUNTS, libraryGames, loadPlayerCount, parseFilter,
 import { mathPresetsFor } from '../lib/mathPresets';
 import { games } from '../lib/registry';
 import { paths } from '../lib/router';
+import { filterWorlds, publishedWorlds, worldGenreLabel, worldSymbol } from '../lib/worlds';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { ConsoleFrame } from './ConsoleFrame';
 import { rootFontScale } from './useKnsLayout';
@@ -48,7 +49,10 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
     return true;
   }, 5);
 
-  const list = libraryGames({ all: games, favorites, filter, players, query });
+  const list = filter === 'worlds' && !query.trim() ? [] : libraryGames({ all: games, favorites, filter, players, query });
+  const showWorlds = filter === 'worlds' || filter === 'all' || filter === 'newest' || query.trim().length > 0;
+  const worldsList = showWorlds ? filterWorlds(publishedWorlds, players, query) : [];
+  const totalCount = list.length + worldsList.length;
   const presets = filter === 'math' && !query.trim() ? mathPresetsFor(games, players) : [];
   const reset = () => {
     setFilter('all');
@@ -106,7 +110,7 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
             <>
               {searchField}
               <p className="kns-count" aria-live="polite">
-                {list.length === 1 ? t('console.count.one') : t('console.count', { count: list.length })}
+                {totalCount === 1 ? t('console.count.one') : t('console.count', { count: totalCount })}
               </p>
               <div className="kns-chips kns-chips-column" role="group" aria-label={t('console.categories')}>
                 {FILTER_TABS.map((tab) => (
@@ -155,13 +159,13 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
           )}
           {!side && (
             <p className="kns-count" aria-live="polite">
-              {list.length === 1 ? t('console.count.one') : t('console.count', { count: list.length })}
+              {totalCount === 1 ? t('console.count.one') : t('console.count', { count: totalCount })}
             </p>
           )}
         </div>
 
         <div className="kns-library-list">
-        {list.length === 0 && presets.length === 0 ? (
+        {totalCount === 0 && presets.length === 0 ? (
           <KnsEmpty
             title={t('console.empty')}
             action={
@@ -172,9 +176,27 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
           />
         ) : (
           <KnsGrid>
+            {worldsList.map((world, index) => {
+              const released = filter === 'newest' && !query.trim() ? releaseDateText(world.id) : undefined;
+              const meta = [worldGenreLabel(world), `${world.players.min}–${world.players.max} Spieler`, released].filter(Boolean).join(' · ');
+              return (
+                <li key={`world:${world.id}`}>
+                  <KnsTile
+                    href={paths.world(world.id)}
+                    variant="link"
+                    art={worldSymbol(world)}
+                    title={world.name}
+                    meta={meta}
+                    data-kns-id={`world:${world.id}`}
+                    data-kns-autofocus={list.length === 0 && index === 0 ? '' : undefined}
+                    aria-label={`${world.name}. ${meta}`}
+                  />
+                </li>
+              );
+            })}
             {list.map((info, index) => (
               <li key={info.id}>
-                <GameTile info={info} href={paths.setup(info.id)} favorite={favorites.includes(info.id)} grade={controllerGrade(info.id)} released={filter === 'newest' && !query.trim() ? releaseDateText(info.id) : undefined} autoFocus={index === 0} />
+                <GameTile info={info} href={paths.setup(info.id)} favorite={favorites.includes(info.id)} grade={controllerGrade(info.id)} released={filter === 'newest' && !query.trim() ? releaseDateText(info.id) : undefined} autoFocus={worldsList.length === 0 && index === 0} />
               </li>
             ))}
             {presets.map((preset) => (

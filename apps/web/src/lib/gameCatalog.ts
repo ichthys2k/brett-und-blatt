@@ -8,13 +8,14 @@ import { CATEGORIES, type CategoryId, type CategorySpec } from './rubriken';
  * (`screens/Home.tsx`) und den Konsolen-Bildschirmen.
  */
 
-/** `newest`: alle Spiele nach Erscheinungsdatum auf der Webseite, das neueste zuerst. */
-export type FilterId = 'all' | 'newest' | CategoryId;
+/** `newest`: alle Spiele nach Erscheinungsdatum auf der Webseite, das neueste zuerst; `worlds`: Echtzeit-3D-Welten (#1621). */
+export type FilterId = 'all' | 'newest' | 'worlds' | CategoryId;
 
 /** Reiter der Rubriken (Spielübersicht und Bibliothek der Konsole). */
 export const FILTER_TABS: readonly { id: FilterId; icon: string; label: string }[] = [
   { id: 'all', icon: '🎲', label: 'Alle' },
   { id: 'newest', icon: '✨', label: 'Neueste Spiele' },
+  { id: 'worlds', icon: '✦', label: 'Welten & Abenteuer' },
   { id: 'board', icon: '♟️', label: 'Strategie & Brett' },
   { id: 'cards', icon: '🃏', label: 'Karten & Stich' },
   { id: 'family', icon: '🎲', label: 'Familie & Gesellschaft' },
@@ -65,9 +66,10 @@ export function sortByRelease(list: readonly GameInfo[], dates: Readonly<Record<
   return [...list].sort((a, b) => key(b).localeCompare(key(a)) || a.name.localeCompare(b.name, 'de'));
 }
 
-/** Liest den Anfangsfilter aus der Adresse: newest, board, cards, family, math; `mathe` gilt als math, `neu` als newest; sonst all. */
+/** Liest den Anfangsfilter aus der Adresse: newest, worlds, board, cards, family, math; `mathe` gilt als math, `neu` als newest, `welten` als worlds; sonst all. */
 export function parseFilter(initial: string | undefined): FilterId {
   if (initial === 'newest' || initial === 'neu') return 'newest';
+  if (initial === 'worlds' || initial === 'welten') return 'worlds';
   if (initial === 'board' || initial === 'cards' || initial === 'family' || initial === 'math') return initial;
   if (initial === 'mathe') return 'math';
   return 'all';

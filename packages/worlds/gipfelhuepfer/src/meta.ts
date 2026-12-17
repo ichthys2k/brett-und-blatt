@@ -20,5 +20,5 @@ export const meta: WorldInfo = {
     'Kinderregel ohne Verlust: Wer abrutscht, springt sanft zum letzten Checkpoint zurück. Im Solo jagst du deinen Bestzeit-Geist.',
     'Optional öffnen Lern-Rätseltore (Taste E oder Aktionsknopf) schnelle Abkürzungen; im Online-Raum öffnen blaue Schalter Koop-Brücken.',
   ],
-  draft: true,
+  draft: false,
 };

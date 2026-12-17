@@ -4,6 +4,7 @@ import { AVATARS, parseRoomCode } from '@brett-und-blatt/online';
 import { KnsEmpty, KnsPage, askAlert, askText, loadLearnMappings } from '@brett-und-blatt/ui';
 import { BUILDINGS, owned } from '@brett-und-blatt/brezelbach';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useFeature } from '../../lib/features';
 import { useFigure } from '../../lib/figureStore';
 import { loadBrezelbach } from '../../lib/brezelbachStore';
 import { loadSources } from '../../lib/learnSources';
@@ -64,6 +65,7 @@ async function fetchWorldLearnItems(): Promise<LearnItem[]> {
 
 export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWorldProps) {
   const info = worldInfoById(worldId);
+  const canSaveToServer = useFeature('welten-speichern');
   const playerFigure = useFigure();
   const brezelbachBuildings = useMemo(() => {
     try {
@@ -222,6 +224,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         onSound={(name) => sound.play(name)}
         loadLearnItems={fetchWorldLearnItems}
         brezelbachBuildings={brezelbachBuildings}
+        canSaveToServer={canSaveToServer}
       />
     </ConsoleFrame>
   );

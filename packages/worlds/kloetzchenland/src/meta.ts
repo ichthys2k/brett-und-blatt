@@ -20,6 +20,6 @@ export const meta: WorldInfo = {
     'Wechsle jederzeit zwischen Ego-Ansicht, 3rd-Person mit Figur samt Passtier und VR-Ansicht (mit optionalem VR-Ego-Komfort via 30°-Drehung und Vignette).',
     'Im Online-Raum entscheidet die Raumleitung live, ob Gäste mitbauen dürfen – alle Blockänderungen werden kompakt als Chunks-Deltas synchronisiert.',
   ],
-  draft: true,
+  draft: false,
   requiresServerSaveFeature: true,
 };
