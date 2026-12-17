@@ -37,7 +37,7 @@ describe('Klötzchenland Steckbrief, Persistenz & Multiplayer-Schutz (#1620)', (
     expect(meta.players).toEqual({ min: 1, max: 8 });
     expect(meta.cameras).toEqual(['first', 'third', 'vrDiorama']);
     expect(meta.vrCamera).toBe('vrDiorama');
-    expect(meta.draft).toBe(true);
+    expect(meta.draft).toBe(false);
     expect(meta.requiresServerSaveFeature).toBe(true);
   });
 

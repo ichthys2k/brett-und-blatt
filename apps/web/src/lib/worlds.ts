@@ -43,6 +43,8 @@ export interface WorldUiComponentProps {
   onSound?: (name: SoundName) => void;
   loadLearnItems?: () => Promise<LearnItem[]>;
   brezelbachBuildings?: Readonly<Record<string, number>>;
+  /** Schalter `welten-speichern` (#1359, #1621): ohne Schalter nur lokaler Browser-Speicher + flüchtige Runden. */
+  canSaveToServer?: boolean;
 }
 
 export type WorldUiComponent = ComponentType<WorldUiComponentProps>;
@@ -63,8 +65,58 @@ export const worldInfos: readonly WorldInfo[] = Object.values(metaFiles).sort((a
   a.name.localeCompare(b.name, 'de'),
 );
 
+/** Freigegebene Welten ohne `draft: true` für Bibliothek, Startseite und VR-Portal (#1621). */
+export const publishedWorlds: readonly WorldInfo[] = worldInfos.filter((w) => !w.draft);
+
 export function worldInfoById(worldId: string): WorldInfo | undefined {
   return worldInfos.find((w) => w.id === worldId);
+}
+
+/** Emoji-freies Zeichen je Welt-Genre für Kacheln. */
+export function worldSymbol(info: Pick<WorldInfo, 'genre'>): string {
+  switch (info.genre) {
+    case 'jump-and-run':
+      return '▲';
+    case 'builder':
+      return '⌂';
+    case 'voxel':
+      return '⊞';
+    default:
+      return '◈';
+  }
+}
+
+/** Kurze Genre-Bezeichnung für die Kachel-Unterzeile. */
+export function worldGenreLabel(info: Pick<WorldInfo, 'genre'>): string {
+  switch (info.genre) {
+    case 'jump-and-run':
+      return '3D-Jump’n’Run';
+    case 'builder':
+      return '3D-Aufbauspiel';
+    case 'voxel':
+      return '3D-Voxel-Welt';
+    default:
+      return '3D-Welt';
+  }
+}
+
+/** Filtert Welten nach Spielerzahl und Suchtext (analog zu `searchGames` / `fitsPlayers`). */
+export function filterWorlds(
+  worlds: readonly WorldInfo[],
+  players: number | null,
+  query: string,
+): WorldInfo[] {
+  const q = query.trim().toLowerCase();
+  return worlds.filter((w) => {
+    if (players !== null && (players < w.players.min || players > w.players.max)) return false;
+    if (!q) return true;
+    return (
+      w.name.toLowerCase().includes(q) ||
+      w.description.toLowerCase().includes(q) ||
+      w.id.toLowerCase().includes(q) ||
+      w.howToPlay.some((line) => line.toLowerCase().includes(q))
+    );
+  });
 }
 
 const loadedUis = new Map<string, Promise<WorldUiComponent>>();

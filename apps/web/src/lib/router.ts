@@ -114,7 +114,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'organisationen') return { name: 'orgs' };
   if (parts[0] === 'org' && parts[1] && parts[2] === 'klasse' && parts[3]) return { name: 'schoolClass', org: decodeURIComponent(parts[1]), code: decodeURIComponent(parts[3]) };
   if (parts[0] === 'org' && parts[1]) return { name: 'org', code: decodeURIComponent(parts[1]), ...(params.einladung ? { invite: params.einladung.slice(0, 20) } : {}) };
-  if (parts[0] === 'bibliothek') return { name: 'library' };
+  if (parts[0] === 'bibliothek') return { name: 'library', ...(params.rubrik ? { filter: params.rubrik } : {}) };
   if (parts[0] === 'lernstoff') return { name: 'learnHub', part: (LEARN_HUB_PARTS as readonly string[]).includes(parts[1] ?? '') ? (parts[1] as LearnHubPart) : 'stoffe' };
   if (parts[0] === 'lernen') return parts[1] ? { name: 'learning', source: decodeURIComponent(parts[1]) } : { name: 'learn' };
   if (parts[0] === 'sammlung') return { name: 'collection', source: decodeURIComponent(parts[1] ?? 'meine') };

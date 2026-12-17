@@ -22,6 +22,7 @@ import { GameTable, TABLE_CENTER, TavernRoom } from './Tavern';
 import { FIRE_POSITION, beforeFireplace } from '../world';
 import { PhysicsLoader } from './PhysicsLoader';
 import { NoticeBoard, Shelf } from './Aushang';
+import { WorldPortalBoard } from './WorldPortal';
 import { TournamentScreen } from './TurnierLeinwand';
 import { StubeDoor, TrophyShelf } from './Stube';
 import type { Showcase } from '../stube';
@@ -718,8 +719,9 @@ export function Scene({ store, room, game, you, signals, send, onMove, gameAt, m
         <TavernRoom />
         <PhysicsLoader mixed={mixed} tableScale={scale} />
         {!mixed && <FixedSeats />}
-        {/* Anschlagtafel und Regal mit Anleitungen (T10, #917). */}
+        {/* Anschlagtafel, Welten-Portal und Regal mit Anleitungen (T10 #917, W9 #1621). */}
         {!mixed && <NoticeBoard ownCode={room?.code ?? null} />}
+        {!mixed && <WorldPortalBoard ownCode={room?.code ?? null} />}
         {!mixed && room?.match && <TournamentScreen match={room.match} />}
         {!mixed && door && <StubeDoor label={door.label} onPress={door.onPress} />}
         {!mixed && shelf && !room?.match && <TrophyShelf showcase={shelf} />}
