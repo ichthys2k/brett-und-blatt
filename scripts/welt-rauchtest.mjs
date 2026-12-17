@@ -4,7 +4,7 @@
 // Springen, alle Kameramodi, Kurse, Leistungsbudget (`PERF_BUDGET`) sowie `window.__worldContext`.
 //
 //   corepack pnpm --filter @brett-und-blatt/web build
-//   node scripts/welt-rauchtest.mjs [spielwiese | gipfelhuepfer | brezelbach-3d | kloetzchenland]
+//   node scripts/welt-rauchtest.mjs [spielwiese | gipfelhuepfer | brezelbach-3d | kloetzchenland | sammelfieber]
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -14,7 +14,7 @@ import { chromium } from 'playwright';
 const root = new URL('..', import.meta.url);
 const target = process.argv[2] ?? 'spielwiese';
 const isPlayground = target === 'spielwiese';
-const routeHash = isPlayground ? '#/spielwiese' : `#/welt/${encodeURIComponent(target)}`;
+const routeHash = (isPlayground ? '#/spielwiese' : `#/welt/${encodeURIComponent(target)}`) + (process.env.WELT_QUERY ?? '');
 const stageSelector = isPlayground ? '.spw-stage' : `[data-world-stage="${target}"]`;
 const expectedWorldId = target;
 const camerasToCheck = isPlayground
@@ -23,7 +23,9 @@ const camerasToCheck = isPlayground
     ? ['third', 'vrDiorama', 'topdown']
     : target === 'kloetzchenland'
       ? ['third', 'vrDiorama', 'first']
-      : ['third', 'vrDiorama', 'side25d'];
+      : target === 'sammelfieber'
+        ? ['third', 'vrDiorama', 'topdown']
+        : ['third', 'vrDiorama', 'side25d'];
 const coursesToCheck = target === 'gipfelhuepfer'
   ? ['wiesenpfad', 'brueckenschlucht', 'wolkenstiege', 'brezelgipfel']
   : [];

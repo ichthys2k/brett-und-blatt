@@ -115,6 +115,12 @@ export function worldPosePosition(packet: string): readonly [number, number] | n
 }
 /** Welt-Räume (#1671): Größte erlaubte Chunk-Koordinate (Weltrand ±32 plus Spielraum) und Höhe in Chunks. */
 export const WORLD_DELTA_MAX_CHUNK = 64;
+/** Welt-Räume (#1672): So viele Block-Änderungen hält der Raum höchstens (wie das Dokument im Client). */
+export const WORLD_STATE_MAX_DELTAS = 2048;
+/** Welt-Räume (#1672): Größe eines Stapels beim Nachliefern (muss in eine Nachricht von 8000 Zeichen passen). */
+export const WORLD_STATE_BATCH = 250;
+/** Welt-Räume (#1672): So selten wird der Stand höchstens gespeichert. */
+export const WORLD_STATE_SAVE_MS = 5000;
 export const WORLD_DELTA_MAX_CY = 3;
 
 /**
@@ -140,6 +146,9 @@ export function worldEventAllowed(
   const ev = msg.p;
   if (!ev || typeof ev !== 'object' || Array.isArray(ev)) return false;
   const e = ev as Record<string, unknown>;
+  if (e.type === 'deltas') return false; // Stapel schickt nur der Server selbst
+  // Emotes (#1689): nur eine kurze Kennung, nie Freitext; der Absender muss stimmen.
+  if (e.type === 'emote') return e.by === senderId && typeof e.id === 'string' && /^[a-z]{1,12}$/.test(e.id);
   if (e.type !== 'delta' && e.type !== 'setRights' && e.type !== 'reset') return true;
   if (e.by !== senderId) return false;
   if (e.type !== 'delta') return hostId === null || senderId === hostId;
@@ -228,6 +237,8 @@ export interface RoomDeps {
   changed?(): void;
   /** Welt-Räume (#1671): Bau-Ereignisse prüfen (Absender, Grenzen, Baurechte). Fehlt oder `true`: an; `false`: aus. */
   worldChecks?: boolean;
+  /** Welt-Räume (#1672): Stand der Welt im Raum halten und Nachzüglern liefern. Fehlt oder `true`: an; `false`: aus. */
+  worldState?: boolean;
   /** Bedenkzeit der Bots je Stufe – auf dem Server eventuell knapper. */
   botBudgetMs?: Partial<Record<BotLevel, number>>;
   /** Mindest-Bedenkzeit der Bots in rundenbasierten Spielen (`SessionDeps.botPauseMs`); fehlt: ohne Pause. */
@@ -329,6 +340,8 @@ export interface RoomSnapshot {
   tavern?: true;
   /** Als Welt angelegt (#1669). */
   world?: true;
+  /** Stand der Welt (#1672): Startwert, Gäste-Baurecht und Block-Änderungen `[cx, cy, cz, idx, block]`. */
+  worldState?: { seed: string | null; allowGuests: boolean; deltas: number[][] };
 }
 
 /**
@@ -370,6 +383,10 @@ export class Room {
   /** Echtzeit-Welten (#1616): wann zuletzt ein WebSocket-Posenpaket und welche Relay-Ereignisse je Verbindung gesendet wurden. */
   /** Welt-Räume (#1671): zuletzt gemeldetes Baurecht für Gäste (Standard: erlaubt, wie im Startdokument). */
   private worldAllowGuests = true;
+  private worldSeed: string | null = null;
+  private worldDeltas = new Map<string, number[]>();
+  private worldSavedAt = 0;
+  private worldDirty = false;
   private worldLimits = new Map<string, { pose: number; farAt: number; events: number[] }>();
   /** Letzte bekannte Lage (x, z) je Mitglied in Welt-Räumen (#1670), nur im Speicher. */
   private worldPositions = new Map<string, readonly [number, number]>();
@@ -772,6 +789,9 @@ export class Room {
       ...(this.voiceMuted.size > 0 ? { voiceMuted: [...this.voiceMuted] } : {}),
       ...(this.tavern ? { tavern: true as const } : {}),
       ...(this.worldRoom ? { world: true as const } : {}),
+      ...(this.worldRoom && (this.worldDeltas.size > 0 || this.worldSeed !== null || !this.worldAllowGuests)
+        ? { worldState: { seed: this.worldSeed, allowGuests: this.worldAllowGuests, deltas: [...this.worldDeltas.values()] } }
+        : {}),
     };
   }
 
@@ -797,6 +817,11 @@ export class Room {
     room.voiceReported = snapshot.voiceReported ?? null;
     room.tavern = snapshot.tavern === true;
     room.worldRoom = snapshot.world === true;
+    if (snapshot.worldState) {
+      room.worldSeed = snapshot.worldState.seed;
+      room.worldAllowGuests = snapshot.worldState.allowGuests;
+      for (const d of snapshot.worldState.deltas) room.worldDeltas.set(`${d[0]},${d[1]},${d[2]},${d[3]}`, d);
+    }
     room.voiceMuted = new Set(snapshot.voiceMuted ?? []);
     const now = deps.now();
     for (const m of snapshot.members) {
@@ -2299,6 +2324,7 @@ export class Room {
       this.reportFlags(connectionId);
       const after = this.isWorldMember(member);
       if (before !== after) this.broadcastRoom();
+      if (message.on) this.sendWorldState(connectionId, member);
       return;
     }
     if (!this.worldConnections.has(connectionId)) return;
@@ -2326,6 +2352,7 @@ export class Room {
     if (this.worldRoom && this.deps.worldChecks !== false) {
       if (!worldEventAllowed(message.payload, member.id, this.hostId, this.worldAllowGuests)) return;
       this.noteWorldRights(message.payload, member.id);
+      this.noteWorldState(message.payload, now);
     }
     if (message.to !== undefined) {
       const target = this.members.get(message.to);
@@ -2345,6 +2372,58 @@ export class Room {
         }
       }
     }
+  }
+
+  /** Hält Block-Änderungen und Startwert der Welt im Raum fest (#1672); gespeichert höchstens alle `WORLD_STATE_SAVE_MS`. */
+  private noteWorldState(payload: string, now: number): void {
+    if (this.deps.worldState === false || !payload.includes('"e"')) return;
+    let p: { type?: unknown; seed?: unknown; delta?: unknown } | undefined;
+    try {
+      const wire = JSON.parse(payload) as { k?: unknown; p?: typeof p };
+      p = wire.k === 'e' ? wire.p : undefined;
+    } catch {
+      return;
+    }
+    if (!p) return;
+    if (p.type === 'reset' && typeof p.seed === 'string') {
+      this.worldSeed = p.seed;
+      this.worldDeltas.clear();
+    } else if (p.type === 'delta' && Array.isArray(p.delta)) {
+      const d = p.delta as number[];
+      const key = `${d[0]},${d[1]},${d[2]},${d[3]}`;
+      this.worldDeltas.delete(key);
+      this.worldDeltas.set(key, [d[0]!, d[1]!, d[2]!, d[3]!, d[4]!]);
+      if (this.worldDeltas.size > WORLD_STATE_MAX_DELTAS) {
+        const oldest = this.worldDeltas.keys().next().value;
+        if (oldest !== undefined) this.worldDeltas.delete(oldest);
+      }
+    } else if (p.type !== 'setRights') return;
+    this.worldDirty = true;
+    if (now - this.worldSavedAt >= WORLD_STATE_SAVE_MS) {
+      this.worldSavedAt = now;
+      this.worldDirty = false;
+      this.deps.changed?.();
+    }
+  }
+
+  /**
+   * Schickt einem, der gerade in die Welt kommt, ihren Stand im Namen der Raumleitung (#1672) – aber nur,
+   * wenn die Raumleitung selbst gerade nicht da ist; sonst antwortet sie wie bisher.
+   */
+  private sendWorldState(connectionId: string, member: Member): void {
+    if (!this.worldRoom || this.deps.worldState === false || this.deps.worldChecks === false) return;
+    const hostId = this.hostId;
+    if (!hostId || hostId === member.id) return;
+    const host = this.members.get(hostId);
+    if (host && [...host.connections].some((c) => this.worldConnections.has(c))) return;
+    if (this.worldSeed === null && this.worldDeltas.size === 0 && this.worldAllowGuests) return;
+    let seq = 1;
+    const send = (p: Record<string, unknown>) =>
+      this.deps.send(connectionId, { type: 'worldEvent', from: hostId, payload: JSON.stringify({ k: 'e', s: seq++, p }) });
+    if (this.worldSeed !== null) send({ type: 'reset', seed: this.worldSeed, by: hostId });
+    if (!this.worldAllowGuests) send({ type: 'setRights', allowGuestsBuild: false, by: hostId });
+    const all = [...this.worldDeltas.values()];
+    for (let i = 0; i < all.length; i += WORLD_STATE_BATCH) send({ type: 'deltas', deltas: all.slice(i, i + WORLD_STATE_BATCH), by: hostId });
   }
 
   /** Merkt sich, ob der Raumleiter das Mitbauen erlaubt (aus seinem `setRights`). */

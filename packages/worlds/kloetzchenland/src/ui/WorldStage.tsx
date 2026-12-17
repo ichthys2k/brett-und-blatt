@@ -54,7 +54,17 @@ import {
 } from '@brett-und-blatt/welt3d';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { BoxGeometry, EdgesGeometry, LineBasicMaterial, LineSegments, type Group } from 'three';
+import {
+  BoxGeometry,
+  Color,
+  EdgesGeometry,
+  LineBasicMaterial,
+  LineSegments,
+  type AmbientLight,
+  type DirectionalLight,
+  type Group,
+  type HemisphereLight,
+} from 'three';
 import {
   ITEM_KEYS,
   ITEM_NAMES,
@@ -79,6 +89,10 @@ import {
   type KreislaufState,
 } from '../kreislauf';
 import { MiningFx } from './miningFx';
+import { WorldAnimals } from './WorldAnimals';
+import { animalsEnabled, ANIMALS_SWITCH_KEY } from '../tiere';
+import { DAY_NIGHT_SWITCH_KEY, dayNightEnabled, dayPartName, dayPhase, skyAt } from '../tageszeit';
+import { EMOTES, EMOTE_SHOW_MS, emoteById, emoteReady, emoteText } from '../emotes';
 import {
   STREAM_CHUNKS_PER_FRAME,
   STREAM_FOG,
@@ -619,7 +633,13 @@ function VoxelSceneContent({
   streaming,
   remoteMembers,
   getRemotePoseRef,
+  dayNight,
+  animals,
+  gridRef,
 }: {
+  dayNight: boolean;
+  animals: boolean;
+  gridRef: RefObject<VoxelWorldGrid>;
   chunkMeshes: readonly ChunkMeshData[];
   dioramaGroupRef: RefObject<Group | null>;
   targetHighlightRef: RefObject<LineSegments | null>;
@@ -662,14 +682,34 @@ function VoxelSceneContent({
   const effectiveCamera: WorldCameraMode =
     cameraMode === 'vrDiorama' && vrEgoComfort ? 'first' : cameraMode;
 
+  // Tag und Nacht (#1689): nur mit Schalter; Himmel, Nebel, Licht und Blockhelligkeit folgen der gemeinsamen Uhr.
+  const scene = useThree((st) => st.scene);
+  const ambientRef = useRef<AmbientLight>(null);
+  const hemiRef = useRef<HemisphereLight>(null);
+  const sunRef = useRef<DirectionalLight>(null);
+  const skyColor = useMemo(() => new Color('#cde9fb'), []);
+  useFrame(() => {
+    if (!dayNight) return;
+    const sky = skyAt(dayPhase(Date.now()));
+    skyColor.set(sky.sky);
+    scene.background = skyColor;
+    if (scene.fog) scene.fog.color.copy(skyColor);
+    (materials.opaque.uniforms.uFogColor!.value as Color).copy(skyColor);
+    materials.opaque.uniforms.uDaylight!.value = sky.daylight;
+    materials.water.uniforms.uDaylight!.value = sky.daylight;
+    if (ambientRef.current) ambientRef.current.intensity = sky.ambient;
+    if (hemiRef.current) hemiRef.current.intensity = 0.15 + 0.3 * sky.daylight;
+    if (sunRef.current) sunRef.current.intensity = sky.sun;
+  });
+
   return (
     <>
       <color attach="background" args={['#cde9fb']} />
       {streaming && <fog attach="fog" args={['#cde9fb', STREAM_FOG[0], STREAM_FOG[1]]} />}
       {/* Genau 3 Lichter (PERF_BUDGET <= 4) */}
-      <ambientLight intensity={0.75} color="#fff7ec" />
-      <hemisphereLight args={['#dff4ff', '#6a8254', 0.45]} />
-      <directionalLight position={[18, 28, 12]} intensity={1.15} color="#fff6e0" />
+      <ambientLight ref={ambientRef} intensity={0.75} color="#fff7ec" />
+      <hemisphereLight ref={hemiRef} args={['#dff4ff', '#6a8254', 0.45]} />
+      <directionalLight ref={sunRef} position={[18, 28, 12]} intensity={1.15} color="#fff6e0" />
 
       <WorldCameraRig
         mode={effectiveCamera}
@@ -698,6 +738,7 @@ function VoxelSceneContent({
         ))}
 
         <primitive object={highlightObj} />
+        {animals && <WorldAnimals gridRef={gridRef} playerPoseRef={playerPoseRef} quality={quality} />}
         {miningFx && <primitive object={miningFx.group} />}
 
         <AvatarRig3D
@@ -719,6 +760,20 @@ function VoxelSceneContent({
         ))}
       </group>
     </>
+  );
+}
+
+/** Zeigt die Tageszeit als Wort (nur mit Tag-Nacht-Schalter); alle 10 s neu gelesen. */
+function DayPartBadge() {
+  const [name, setName] = useState(() => dayPartName(dayPhase(Date.now())));
+  useEffect(() => {
+    const id = window.setInterval(() => setName(dayPartName(dayPhase(Date.now()))), 10_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return (
+    <span className="kzl-daypart" data-testid="kzl-daypart">
+      {name}
+    </span>
   );
 }
 
@@ -756,6 +811,28 @@ export function KloetzchenStage({
       stored = null;
     }
     return streamingEnabled(window.location, stored);
+  }, []);
+  const readSwitch = useCallback((key: string, on: (loc: { search: string; hash: string }, stored: string | null) => boolean) => {
+    if (typeof window === 'undefined') return false;
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem(key);
+    } catch {
+      stored = null;
+    }
+    return on(window.location, stored);
+  }, []);
+  const dayNight = useMemo(() => readSwitch(DAY_NIGHT_SWITCH_KEY, dayNightEnabled), [readSwitch]);
+  const animals = useMemo(() => readSwitch(ANIMALS_SWITCH_KEY, animalsEnabled), [readSwitch]);
+  const [emoteLog, setEmoteLog] = useState<readonly { key: number; text: string }[]>([]);
+  const emoteSeqRef = useRef(0);
+  const lastEmoteAtRef = useRef<number | null>(null);
+  const remoteNamesRef = useRef(new Map<string, string>());
+  const showEmote = useCallback((text: string) => {
+    emoteSeqRef.current += 1;
+    const key = emoteSeqRef.current;
+    setEmoteLog((prev) => [...prev.slice(-2), { key, text }]);
+    window.setTimeout(() => setEmoteLog((prev) => prev.filter((e) => e.key !== key)), EMOTE_SHOW_MS);
   }, []);
   const gridRef = useRef<VoxelWorldGrid>(
     streaming
@@ -842,6 +919,7 @@ export function KloetzchenStage({
     const sig = visiblePeers.map((m) => `${m.id}:${m.name}:${m.figure ?? ''}`).join('|');
     if (sig === lastRemoteSigRef.current) return;
     lastRemoteSigRef.current = sig;
+    remoteNamesRef.current = new Map(visiblePeers.map((m) => [m.id, m.name]));
     const activeIds = new Set(visiblePeers.map((m) => m.id));
     for (const key of [...remotePoseRefs.current.keys()]) {
       if (!activeIds.has(key)) remotePoseRefs.current.delete(key);
@@ -1116,11 +1194,18 @@ export function KloetzchenStage({
       });
       transportRef.current = transport;
 
-      const offEvent = transport.onEvent((_from, ev) => {
+      const offEvent = transport.onEvent((from, ev) => {
+        if (ev.type === 'emote') {
+          const text = emoteText(remoteNamesRef.current.get(from) ?? 'Jemand', ev.id);
+          if (text) showEmote(text);
+          return;
+        }
         const nextDoc = applyKloetzchenEvent(docRef.current, ev, transport.hostMemberId);
         if (ev.type === 'delta') {
           const dirty = gridRef.current.applyDelta(ev.delta);
           meshChunkList(dirty);
+        } else if (ev.type === 'deltas') {
+          meshChunkList(gridRef.current.applyDeltas(ev.deltas));
         } else if (ev.type === 'reset') {
           rebuildFromDoc(nextDoc);
         } else if (ev.type === 'setRights') {
@@ -1169,11 +1254,26 @@ export function KloetzchenStage({
       window.clearTimeout(timer);
       cleanup?.();
     };
-  }, [connection, docRef, forceFallback, iceServerUrl, meshChunkList, rebuildFromDoc, syncRemoteAvatars, you]);
+  }, [connection, docRef, forceFallback, iceServerUrl, meshChunkList, rebuildFromDoc, showEmote, syncRemoteAvatars, you]);
 
   const sendNetEvent = useCallback((ev: KloetzchenNetEvent) => {
     transportRef.current?.sendEvent(ev);
   }, []);
+
+  /** Eigenes festes Emote: kurze Animation, Hinweis für alle (nie Freitext, mit Abkühlzeit). */
+  const sendEmote = useCallback(
+    (id: string) => {
+      const def = emoteById(id);
+      const now = Date.now();
+      if (!def || !you || !emoteReady(lastEmoteAtRef.current, now)) return;
+      lastEmoteAtRef.current = now;
+      playerPoseRef.current.action = def.action;
+      transportRef.current?.sendEvent({ type: 'emote', id, by: you });
+      const text = emoteText('Du', id);
+      if (text) showEmote(text);
+    },
+    [showEmote, you],
+  );
 
   // Reiche ausgehende Events direkt weiter, sobald `onDocumentChanged` mit Event aufgerufen wird
   useEffect(() => {
@@ -1211,6 +1311,9 @@ export function KloetzchenStage({
           streaming={streaming}
           remoteMembers={remoteMembers}
           getRemotePoseRef={getRemotePoseRef}
+          dayNight={dayNight}
+          animals={animals}
+          gridRef={gridRef}
         />
         <KloetzchenSceneController
           docRef={docRef}
@@ -1244,6 +1347,33 @@ export function KloetzchenStage({
       {(cameraMode === 'first' || (cameraMode === 'vrDiorama' && vrEgoComfort)) && (
         <div className="kzl-crosshair" aria-hidden="true" />
       )}
+
+      {connection && (
+        <details className="kzl-emotes">
+          <summary className="kzl-emotes-summary">Emotes</summary>
+          <div className="kzl-emotes-list" role="group" aria-label="Emotes">
+            {EMOTES.map((e) => (
+              <button
+                key={e.id}
+                type="button"
+                className="kzl-emote-btn"
+                data-action={`emote-${e.id}`}
+                onClick={() => sendEmote(e.id)}
+              >
+                {e.label}
+              </button>
+            ))}
+          </div>
+        </details>
+      )}
+      <div className="kzl-emote-log" role="status" aria-live="polite">
+        {emoteLog.map((e) => (
+          <span key={e.key} className="kzl-emote-chip">
+            {e.text}
+          </span>
+        ))}
+      </div>
+      {dayNight && <DayPartBadge />}
 
       <WorldTouchControls
         manager={manager}
