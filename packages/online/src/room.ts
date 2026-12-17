@@ -97,6 +97,8 @@ export const WORLD_EVENTS_PER_SECOND = 10;
 export const WORLD_INTEREST_RADIUS = 80;
 /** Welt-Räume (#1670): Ferne bekommen die Pose eines Absenders nur alle so viele Millisekunden. */
 export const WORLD_FAR_POSE_INTERVAL_MS = 2000;
+/** Welt-Räume (#1673): Ab so vielen nahen Empfängern sendet ein Spieler seltener (Last wächst sonst mit dem Quadrat). */
+export const WORLD_NEAR_FULL_RATE = 16;
 
 /** Liest Ost- und Süd-Lage (x, z) aus einem Posenpaket `[seat, x, y, z, …]`; `null`, wenn nicht lesbar. */
 export function worldPosePosition(packet: string): readonly [number, number] | null {
@@ -2299,12 +2301,13 @@ export class Room {
    * Welt-Räume (#1670): Posen nur an Mitglieder in der Nähe des Absenders, Ferne erhalten sie
    * höchstens alle `WORLD_FAR_POSE_INTERVAL_MS`. Ohne bekannte Lage geht die Pose an alle.
    */
-  private relayWorldPose(from: Member, packet: string, limits: { farAt: number }, now: number): void {
+  private relayWorldPose(from: Member, packet: string, limits: { pose: number; farAt: number }, now: number): void {
     const pos = worldPosePosition(packet);
     if (pos) this.worldPositions.set(from.id, pos);
     const here = pos ?? this.worldPositions.get(from.id) ?? null;
     const sendFar = now - limits.farAt >= WORLD_FAR_POSE_INTERVAL_MS;
     let sentFar = false;
+    let nearCount = 0;
     for (const other of this.members.values()) {
       if (other.id === from.id) continue;
       const there = this.worldPositions.get(other.id);
@@ -2312,7 +2315,7 @@ export class Room {
       if (!near) {
         if (!sendFar) continue;
         sentFar = true;
-      }
+      } else nearCount++;
       for (const connection of other.connections) {
         if (this.worldConnections.has(connection)) {
           this.deps.send(connection, { type: 'worldPose', from: from.id, packet });
@@ -2320,6 +2323,10 @@ export class Room {
       }
     }
     if (sentFar) limits.farAt = now;
+    // Dichtes Gedränge: die nächsten Posen dieses Spielers kommen entsprechend seltener durch.
+    if (nearCount > WORLD_NEAR_FULL_RATE) {
+      limits.pose = now + (Math.ceil(nearCount / WORLD_NEAR_FULL_RATE) - 1) * WORLD_POSE_INTERVAL_MS;
+    }
   }
 
   private touch(): void {

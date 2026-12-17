@@ -1728,6 +1728,24 @@ describe('Posen nur an Nahe in Welt-Räumen (#1670)', () => {
     expect(count(ben)).toBe(2);
   });
 
+  it('dünnt im Gedränge die Posen eines Spielers aus (#1673)', () => {
+    const names = Array.from({ length: 40 }, (_, i) => `s${i}`);
+    const { env, clients } = worldRoom(names);
+    const [anna, ben] = clients as [Client, Client];
+    for (const c of clients) c.send({ type: 'worldPose', packet: pose(1, 1) });
+    env.advance(WORLD_POSE_INTERVAL_MS * 10);
+    ben.clear();
+    let sent = 0;
+    for (let i = 0; i < 12; i += 1) {
+      anna.send({ type: 'worldPose', packet: pose(0, 0) });
+      env.advance(WORLD_POSE_INTERVAL_MS);
+    }
+    sent = count(ben);
+    // 39 nahe Empfänger: nur jede dritte Pose geht durch (statt aller 12).
+    expect(sent).toBeLessThanOrEqual(5);
+    expect(sent).toBeGreaterThanOrEqual(3);
+  });
+
   it('schickt an alle, solange die Lage unbekannt ist', () => {
     const { clients } = worldRoom(['anna', 'ben']);
     const [anna, ben] = clients as [Client, Client];
