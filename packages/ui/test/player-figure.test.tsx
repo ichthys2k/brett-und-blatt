@@ -72,4 +72,17 @@ describe('Spielfigur zeichnen (#1579)', () => {
     expect(html).toContain('aria-label="Figur von Mia"');
     expect(html).toContain('viewBox="0 -24 200 290"');
   });
+
+  it('Blick (#1585): Augen in eigener Gruppe, Richtung als CSS-Variablen, ohne Prop nichts gesetzt', () => {
+    const svg = figureSvg(DEFAULT_FIGURE);
+    expect(svg).toContain('data-gaze="person"');
+    expect(svg).toContain('data-gaze="pet"');
+    expect(svg).toContain('<g data-face="normal"><g data-gaze="person"');
+    const looking = renderToStaticMarkup(<PlayerFigure spec={DEFAULT_FIGURE} gaze={{ x: 1, y: -0.5 }} />);
+    expect(looking).toContain('--gaze-x:1');
+    expect(looking).toContain('--gaze-y:-0.5');
+    expect(looking).toContain('--gaze-ms:150ms');
+    expect(renderToStaticMarkup(<PlayerFigure spec={DEFAULT_FIGURE} />)).not.toContain('style="--gaze');
+    expect(renderToStaticMarkup(<PlayerFigure spec={DEFAULT_FIGURE} gaze={{ x: 9, y: NaN }} />)).toContain('--gaze-x:1;--gaze-y:0;');
+  });
 });

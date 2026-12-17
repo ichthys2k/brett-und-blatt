@@ -1,7 +1,8 @@
 import { figureClipFor, type FigureClip, type FigureKey, type FigureSpec } from '@brett-und-blatt/engine';
-import { useEffect, useId, useMemo, useRef } from 'react';
+import { useEffect, type CSSProperties, useId, useMemo, useRef } from 'react';
 import { FIGURE_VIEWS, figureSvg, type FigureView } from './figureSvg';
 import { figureReduced } from './calm';
+import { gazeOffset, GAZE_MAX } from './gaze';
 import { useFigureIdle } from './useFigureIdle';
 
 /*
@@ -33,6 +34,8 @@ export interface PlayerFigureProps {
   force?: boolean;
   label?: string;
   className?: string;
+  /** Blickrichtung (#1585): -1…1, x nach rechts, y nach unten; die Augen gleiten ein paar Einheiten dorthin. */
+  gaze?: { x: number; y: number };
   /** Meldet das Ende eines nicht endlosen Clips. */
   onDone?: () => void;
   /** Meldet die Ereignisse des Clips (z. B. `los`, `landen`, `fuss`) zur richtigen Zeit, für Spielregel und Klang. */
@@ -121,7 +124,7 @@ export function scheduleFigureEvents(clip: FigureClip, onEvent: (name: string) =
   };
 }
 
-export function PlayerFigure({ spec, view = 'all', size = 160, clip: wanted = 'stehen', play: replay = 0, loop = false, idle = false, who = 'both', person, pet, force, label, className, onDone, onEvent }: PlayerFigureProps) {
+export function PlayerFigure({ spec, view = 'all', size = 160, clip: wanted = 'stehen', play: replay = 0, loop = false, idle = false, who = 'both', person, pet, force, label, className, gaze, onDone, onEvent }: PlayerFigureProps) {
   const idling = useFigureIdle({ active: idle && wanted === 'stehen', who: who === 'pet' ? 'pet' : 'person' });
   const idleNow = idle && wanted === 'stehen';
   const clip = idleNow ? idling.clip : wanted;
@@ -167,6 +170,12 @@ export function PlayerFigure({ spec, view = 'all', size = 160, clip: wanted = 's
     next();
     return () => clearTimeout(timer);
   }, [markup, resting]);
+  // Blick zum Ziel: CSS-Variablen am Bild, die eigene Gruppe `data-gaze` um die Augen verschiebt sich per CSS-Transform
+  // (kein Konflikt mit Blinzeln und Clips, kein Neuzeichnen). Bei „Weniger Bewegung“ ohne Gleiten.
+  const look = gazeOffset(gaze, 1);
+  const gazeStyle = gaze
+    ? ({ '--gaze-x': look.x, '--gaze-y': look.y, '--gaze-person': GAZE_MAX.person, '--gaze-pet': GAZE_MAX.pet, '--gaze-ms': reduced() ? '0ms' : '150ms' } as CSSProperties)
+    : undefined;
   const box = FIGURE_VIEWS[view];
   const [, , w, h] = box.split(' ').map(Number);
   return (
@@ -175,7 +184,7 @@ export function PlayerFigure({ spec, view = 'all', size = 160, clip: wanted = 's
       className={className}
       viewBox={box}
       width={size}
-      style={{ aspectRatio: `${w} / ${h}`, height: 'auto', overflow: 'visible' }}
+      style={{ ...gazeStyle, aspectRatio: `${w} / ${h}`, height: 'auto', overflow: 'visible' }}
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}

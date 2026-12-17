@@ -226,6 +226,7 @@ export { withQuizUi } from './packs/withQuizUi';
 export * from './icons';
 export { figureReduced, setFigureCalm } from './figure/calm';
 export { PlayerFigure, clipKeyframes, playFigureClip, scheduleFigureEvents, showKeyframes, type PlayerFigureProps } from './figure/PlayerFigure';
+export { gazeOffset, GAZE_MAX } from './figure/gaze';
 export { SeatCompanion } from './figure/SeatCompanion';
 export { nextIdleClip, useFigureIdle, type FigureIdleOptions, type FigureIdleState } from './figure/useFigureIdle';
 export { useFigureWalk, walkPlan, type FigureWalkOptions, type FigureWalkState, type WalkPlan, type WalkPoint } from './figure/useFigureWalk';
