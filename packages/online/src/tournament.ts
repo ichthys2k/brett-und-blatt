@@ -11,7 +11,7 @@ import { SCHEDULE_MAX_MINUTES, assignFields, isLocal, outcomeFromEntry, plannedS
 import type { PointRules } from './tournament/protocol';
 import { deadlineOutcome, dueAt, roomRequest, setReady, sideOfSeat, type MatchRoomRequest, type RoomReport } from './tournament/online-play';
 import { TABLE_SIZE_MAX, TABLE_SIZE_MIN, autoStartTables, decideTable, isTables, rerank, setTableReady, tableDeadlinePlaces, tableRoomRequest, tableSizes, tableStandings, validPlaces, placesFromScores } from './tournament/table-rounds';
-import { chooseDisciplines, disciplineOf, hasDisciplines, setWishes, wishCounts } from './tournament/disciplines';
+import { chooseDisciplines, hasDisciplines, matchGame, pickGame, setWishes, wishCounts } from './tournament/disciplines';
 import { bestOfStage, checkSeriesScore } from './tournament/best-of';
 import { autoStart, completedStages, isEvening, isHeld, roundInProgress, startStage, startableStage, timeIsUp } from './tournament/evening';
 import { seededShuffle } from './tournament/pairing';
@@ -376,6 +376,19 @@ export class Tournament {
     if (!player) return 'Schreib dich zuerst ein.';
     const error = setWishes(this.s, player.id, ids);
     if (error) return error;
+    this.touch();
+    return null;
+  }
+
+  /** Freie Spielwahl (#1644): Ein Spieler wählt das Spiel seiner Partie. */
+  pick(token: string, matchId: string, discipline: string): string | null {
+    const match = this.match(matchId);
+    const side = match?.slots.findIndex((slot) => slot.player === this.playerByToken(token)?.id) ?? -1;
+    if (!match || side < 0) return 'Das ist nicht deine Partie.';
+    if (isHeld(this.s, match)) return 'Die Runde hat noch nicht begonnen.';
+    const error = pickGame(this.s, match, side as MatchSide, discipline);
+    if (error) return error;
+    this.settle();
     this.touch();
     return null;
   }
@@ -1038,7 +1051,7 @@ export class Tournament {
   /** Spieleabend: Tabelle je Disziplin aus den Partien ihrer Spieltage. */
   private disciplineTables(): { id: string; table: StandingRow[] }[] {
     const ids = this.s.players.map((p) => p.id);
-    return (this.s.disciplineOrder ?? []).map((id) => ({ id, table: standings(ids, this.scoredMatches().filter((m) => disciplineOf(this.s, m.stage) === id), this.s.seed, this.s.scoring) }));
+    return (this.s.disciplineOrder ?? []).map((id) => ({ id, table: standings(ids, this.scoredMatches().filter((m) => matchGame(this.s, m) === id), this.s.seed, this.s.scoring) }));
   }
 
   private overallTable(): StandingRow[] {

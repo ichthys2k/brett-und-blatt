@@ -367,6 +367,8 @@ export function MyMatches({ view, send }: { view: TournamentView; send: Send }) 
             <div className="kns-my-match-actions">
               {isEveningView(view) && stage?.startedAt === undefined ? (
                 <KnsBanner>🌙 {t('tournament.heldHint')}</KnsBanner>
+              ) : view.settings.pairChoice === true && !m.gameId ? (
+                <PickGame view={view} match={m} side={side} other={label(other)} send={send} />
               ) : m.status === 'running' ? (
                 m.roomCode && (
                   <a className="kns-button kns-button-primary kns-button-l" href={paths.room(m.roomCode)} data-kns-autofocus="">
@@ -388,6 +390,28 @@ export function MyMatches({ view, send }: { view: TournamentView; send: Send }) 
         );
       })}
     </KnsSection>
+  );
+}
+
+/** Freie Spielwahl (#1644): Das Paar einigt sich auf ein Spiel aus der Liste. */
+function PickGame({ view, match, side, other, send }: { view: TournamentView; match: Match; side: number; other: string; send: Send }) {
+  const mine = match.picks?.[side] ?? null;
+  const theirs = match.picks?.[1 - side] ?? null;
+  return (
+    <>
+      <KnsBanner>
+        🎲 {t('tournament.pickTitle')}
+        {mine && <> · {t('tournament.pickYours', { game: disciplineName(view, mine), name: other })}</>}
+        {theirs && !mine && <> · {t('tournament.pickTheirs', { name: other, game: disciplineName(view, theirs) })}</>}
+      </KnsBanner>
+      <span className="kns-chip-row">
+        {view.disciplines.map((d) => (
+          <KnsButton key={d.id} variant={mine === d.id ? 'primary' : undefined} onClick={() => send({ type: 'pick', match: match.id, discipline: d.id })}>
+            {disciplineName(view, d.id)}
+          </KnsButton>
+        ))}
+      </span>
+    </>
   );
 }
 

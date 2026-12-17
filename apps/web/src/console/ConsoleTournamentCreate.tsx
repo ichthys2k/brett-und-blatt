@@ -149,7 +149,8 @@ function StepHow({ d }: { d: TournamentDraft }) {
           {d.multi && !d.local && (
             <>
               <KnsActionRow label={t('tournament.disciplines', { n: d.picked.length })} hint={d.picked.map((id) => tournamentGames.find((game) => game.id === id)?.name ?? id).join(', ') || undefined} action={t('console.tournaments.choose')} onAction={() => setDisciplines(true)} />
-              <KnsToggleRow label={t('tournament.wishes')} hint={t('tournament.wishesHint')} checked={d.wishes} onChange={d.setWishes} />
+              <KnsToggleRow label={t('tournament.pairChoice')} hint={t('tournament.pairChoiceHint')} checked={d.pairChoice} onChange={d.setPairChoice} />
+              {!d.pairChoice && <KnsToggleRow label={t('tournament.wishes')} hint={t('tournament.wishesHint')} checked={d.wishes} onChange={d.setWishes} />}
             </>
           )}
           {d.multi && d.local && (

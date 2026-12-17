@@ -69,7 +69,8 @@ export function disciplineName(view: TournamentView, id: string): string {
 
 /** Die Disziplin eines Spieltags; null ohne Spieleabend. */
 export function disciplineOfStage(view: TournamentView, stage: number): string | null {
-  return view.disciplines.length > 0 ? view.disciplines[stage % view.disciplines.length]!.id : null;
+  // Bei freier Spielwahl (#1644) wählt jedes Paar selbst; der Spieltag hat keine feste Disziplin.
+  return view.disciplines.length > 0 && view.settings.pairChoice !== true ? view.disciplines[stage % view.disciplines.length]!.id : null;
 }
 
 export function clock(ms: number): string {
@@ -126,7 +127,7 @@ export function matchTitle(view: TournamentView, m: Match): string {
   if (m.group !== null) return t('tournament.group', { name: GROUP_LETTERS[m.group]! });
   if (view.stages[m.stage]?.kind === 'swiss') return t('tournament.round', { n: m.stage + 1 });
   if (view.stages[m.stage]?.kind === 'league') {
-    const discipline = disciplineOfStage(view, m.stage);
+    const discipline = m.gameId ?? disciplineOfStage(view, m.stage);
     return `${matchdayName(view, m.stage)}${discipline ? ` · ${disciplineName(view, discipline)}` : ''}`;
   }
   return koMatchName(m.id);

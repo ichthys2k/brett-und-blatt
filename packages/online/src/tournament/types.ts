@@ -89,6 +89,11 @@ export interface TournamentSettings {
   disciplines?: string[];
   /** Teilnehmer wünschen sich bei der Einschreibung Disziplinen. */
   wishes?: boolean;
+  /**
+   * Freie Spielwahl pro Paar (#1644, nur online mit Disziplinen): Jedes Paar wählt sein Spiel aus der Liste; wählen
+   * beide dasselbe, gilt es, sonst entscheidet das Los. Die Spieltage haben dann keine feste Disziplin.
+   */
+  pairChoice?: boolean;
   /** Tischrunden (Stufe 3 Teil 3): gewünschte Plätze je Tisch. */
   tableSize?: number;
   /** Tischrunden: kleinster und größter Tisch, den das Spiel erlaubt. */
@@ -178,6 +183,10 @@ export interface TournamentMatch {
   calledAt?: number;
   /** Vor Ort: wer pfeift (Teams pfeifen gegenseitig). */
   referee?: string;
+  /** Freie Spielwahl (#1644): Wahl je Seite aus der Disziplinenliste. */
+  picks?: [string | null, string | null];
+  /** Freie Spielwahl: das Spiel, auf das sich das Paar geeinigt hat (oder das Los bestimmt hat). */
+  gameId?: string;
 }
 
 /** Vor Ort: Zeitplan aus Beginn, Spieldauer und Pause; daraus ergeben sich Uhrzeiten je Partie. */

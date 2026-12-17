@@ -1,4 +1,5 @@
 import { bestOfStage } from './best-of';
+import { needsPick } from './disciplines';
 import { MATCH_MIN_TIME_MS, type TournamentMatch, type TournamentSnapshot } from './types';
 
 /**
@@ -69,7 +70,7 @@ export function autoStart(s: TournamentSnapshot, now: number): boolean {
   for (const m of s.matches) if (m.status === 'running') for (const slot of m.slots) if (slot.player) busy.add(slot.player);
   let moved = false;
   for (const m of s.matches) {
-    if (m.status !== 'open' || isHeld(s, m) || m.everReady[0] || m.everReady[1] || m.replays > 0) continue;
+    if (m.status !== 'open' || needsPick(s, m) || isHeld(s, m) || m.everReady[0] || m.everReady[1] || m.replays > 0) continue;
     const players = m.slots.map((slot) => slot.player);
     if (players.some((p) => !p || busy.has(p))) continue;
     m.status = 'running';

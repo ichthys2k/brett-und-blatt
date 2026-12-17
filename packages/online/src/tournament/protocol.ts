@@ -27,6 +27,7 @@ export type TournamentClientMessage =
   | { type: 'startRound' }
   | { type: 'endTournament' }
   | { type: 'wish'; disciplines: string[] }
+  | { type: 'pick'; match: string; discipline: string }
   | { type: 'enterTable'; table: string; places?: number[]; scores?: number[] }
   | { type: 'withdraw'; player: string }
   | { type: 'reissue'; player: string }
@@ -103,6 +104,8 @@ export function parseTournamentMessage(raw: string, push: ParsePushOptions = {})
     }
     case 'wish':
       return Array.isArray(m.disciplines) && m.disciplines.length <= DISCIPLINES_MAX && m.disciplines.every((d) => isShort(d, 40)) ? { type: 'wish', disciplines: m.disciplines as string[] } : null;
+    case 'pick':
+      return isShort(m.match) && isShort(m.discipline, 40) ? { type: 'pick', match: m.match, discipline: m.discipline } : null;
     case 'claim':
       return isShort(m.code, 20) ? { type: 'claim', code: m.code } : null;
     case 'ready':
@@ -243,7 +246,7 @@ function parseSettingsBase(body: unknown, findGame: (id: string) => { info: Game
   const placements = body.placements === true && (format === 'knockout' || format === 'world');
   // Anmeldung mit Freigabe und Check-in (Stufe 5).
   const entry = { ...(body.approval === true ? { approval: true } : {}), ...(body.checkin === true ? { checkin: true } : {}) };
-  const multi = disciplines ? { disciplines, ...(body.wishes === true ? { wishes: true } : {}) } : {};
+  const multi = disciplines ? { disciplines, ...(body.pairChoice === true ? { pairChoice: true } : body.wishes === true ? { wishes: true } : {}) } : {};
   return { ...tables, ...parseLives(body, format), ...(teamSize === undefined ? parseBestOf(body, format) : { teamSize: teamSize as number }), name, gameId, format, time: body.time, days: minutes.minutes ? 1 : (body.days as number), ...minutes, ...end, ...multi, thirdPlace: body.thirdPlace === true || placements, ...entry, ...(placements ? { placements: true } : {}), isPublic: body.isPublic !== false, ...returnRound, ...(Object.keys(options).length > 0 ? { options } : {}) };
 }
 

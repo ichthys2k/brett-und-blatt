@@ -74,6 +74,9 @@ export function applyTournamentMessage(t: Tournament, from: Sender, message: Exc
     case 'endTournament':
       error = t.endTournament(token);
       break;
+    case 'pick':
+      error = t.pick(token, message.match, message.discipline);
+      break;
     case 'wish':
       error = t.wish(token, message.disciplines);
       break;
