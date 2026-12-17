@@ -45,6 +45,8 @@ export interface WorldUiComponentProps {
   onGameEvent?: (name: string) => void;
   loadLearnItems?: () => Promise<LearnItem[]>;
   brezelbachBuildings?: Readonly<Record<string, number>>;
+  /** Stadtstufe von Brezelbach (0–4); begrenzt in Brezelbach 3D das bebaubare Land (nur im eigenen Dorf, nicht in Räumen). */
+  brezelbachStage?: number;
   /** Schalter `welten-speichern` (#1359, #1621): ohne Schalter nur lokaler Browser-Speicher + flüchtige Runden. */
   canSaveToServer?: boolean;
   /** Dorf-Tisch (#1640): öffnet das Spiel mit dieser id; die Web-App merkt sich den Rückweg ins Dorf. */

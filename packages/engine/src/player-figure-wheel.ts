@@ -14,23 +14,28 @@ export interface FigureReaction {
   label: string;
   /** Name der Bewegung im `FIGURE_CATALOG`. */
   clip: string;
+  /** Passendes Emoji aus der Reaktionsliste des Online-Protokolls (Rückfall 👍, nur Emoji bei „Bewegung reduzieren“). */
+  emoji: string;
 }
 
 /** Das Startpaket: Reaktionen, aus denen man das Rad belegt. */
 export const FIGURE_REACTIONS: readonly FigureReaction[] = [
-  { id: 'winken', label: 'Winken', clip: 'winken' },
-  { id: 'jubeln', label: 'Jubeln', clip: 'jubeln' },
-  { id: 'klatschen', label: 'Klatschen', clip: 'klatschen' },
-  { id: 'lachen', label: 'Lachen', clip: 'huepfen' },
-  { id: 'staunen', label: 'Staunen', clip: 'staunen' },
-  { id: 'daumen', label: 'Daumen hoch', clip: 'daumen_hoch' },
-  { id: 'traurig', label: 'Traurig', clip: 'schade' },
-  { id: 'nachdenken', label: 'Nachdenken', clip: 'nachdenken' },
-  { id: 'tanzen', label: 'Tanzen', clip: 'tanzen_1' },
-  { id: 'herz', label: 'Herz', clip: 'streicheln' },
-  { id: 'ok', label: 'Okay', clip: 'nicken' },
-  { id: 'gute-nacht', label: 'Gute Nacht', clip: 'schlafen' },
+  { id: 'winken', label: 'Winken', clip: 'winken', emoji: '👋' },
+  { id: 'jubeln', label: 'Jubeln', clip: 'jubeln', emoji: '🎉' },
+  { id: 'klatschen', label: 'Klatschen', clip: 'klatschen', emoji: '👏' },
+  { id: 'lachen', label: 'Lachen', clip: 'huepfen', emoji: '😂' },
+  { id: 'staunen', label: 'Staunen', clip: 'staunen', emoji: '😮' },
+  { id: 'daumen', label: 'Daumen hoch', clip: 'daumen_hoch', emoji: '👍' },
+  { id: 'traurig', label: 'Traurig', clip: 'schade', emoji: '👍' },
+  { id: 'nachdenken', label: 'Nachdenken', clip: 'nachdenken', emoji: '🤔' },
+  { id: 'tanzen', label: 'Tanzen', clip: 'tanzen_1', emoji: '🎉' },
+  { id: 'herz', label: 'Herz', clip: 'streicheln', emoji: '❤️' },
+  { id: 'ok', label: 'Okay', clip: 'nicken', emoji: '👍' },
+  { id: 'gute-nacht', label: 'Gute Nacht', clip: 'schlafen', emoji: '👍' },
 ];
+
+/** Emoji für das Online-Signal einer Reaktion; unbekannte Kennungen geben 👍. */
+export const reactionEmoji = (id: string): string => figureReaction(id)?.emoji ?? '👍';
 
 /** Anzahl der Plätze im Rad. */
 export const WHEEL_SLOTS = 8;

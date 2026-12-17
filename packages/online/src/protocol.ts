@@ -141,6 +141,9 @@ export const PHRASES = ['hello', 'goodGame', 'wellPlayed', 'oops', 'thanks', 'on
 export type Phrase = (typeof PHRASES)[number];
 
 /** Erlaubte Emoji-Reaktionen. */
+/** Kennung einer Figuren-Reaktion: kurz, nur Kleinbuchstaben, Ziffern und Bindestrich (kein freier Text). */
+export const isClipId = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 24 && /^[a-z0-9-]+$/.test(value);
+
 export const REACTIONS = ['👍', '👏', '😂', '😮', '🤔', '😏', '🤨', '😱', '🎉', '❤️', '👋'] as const;
 export type Reaction = (typeof REACTIONS)[number];
 
@@ -237,7 +240,8 @@ export type ClientMessage =
   /** Raumleitung: Anfragen zulassen oder nicht. */
   | { type: 'setAcceptRequests'; allowed: boolean }
   // Flüchtige Signale
-  | { type: 'react'; emoji: string }
+  /** `clip`: Kennung einer Figuren-Reaktion (`FIGURE_REACTIONS`, #1585) – nur die id, die Figur spielt die Bewegung selbst ab. */
+  | { type: 'react'; emoji: string; clip?: string }
   | { type: 'say'; phrase: string }
   | { type: 'leave' }
   /** Hinweise aufs Gerät (Web Push, #242): Abo des Browsers melden oder widerrufen; nur für Fernpartien wirksam. */
@@ -419,7 +423,7 @@ export type ServerMessage =
   | { type: 'welcome'; protocol: number; you: string; serverNow: number; leader?: string }
   | RoomMessage
   | GameMessage
-  | { type: 'signal'; from: string; kind: 'react' | 'say'; value: string }
+  | { type: 'signal'; from: string; kind: 'react' | 'say'; value: string; clip?: string }
   /** Die Raumleitung ruft alle an ihre Plätze (#916). Clients ohne 3D-Tisch dürfen das übergehen. */
   | { type: 'gather'; from: string }
   /** VR-Treffpunkt (#351): Vermittlungsdaten von einem anderen VR-Mitglied – nur an Brillen. */
@@ -564,7 +568,9 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
     case 'move':
       return isInt(m.version) && 'move' in m ? { type: 'move', version: m.version, move: m.move } : null;
     case 'react':
-      return isString(m.emoji, 20) ? { type: 'react', emoji: m.emoji } : null;
+      if (!isString(m.emoji, 20)) return null;
+      // Eine ungültige Kennung verwirft nur die Bewegung, das Emoji bleibt.
+      return isClipId(m.clip) ? { type: 'react', emoji: m.emoji, clip: m.clip } : { type: 'react', emoji: m.emoji };
     case 'say':
       return isString(m.phrase, 40) ? { type: 'say', phrase: m.phrase } : null;
     case 'placeMember':

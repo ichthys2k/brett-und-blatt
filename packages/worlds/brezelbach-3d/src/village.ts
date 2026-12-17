@@ -12,6 +12,7 @@ import {
   ISLAND_GRID_SIZE,
   ISLAND_HALF_SPAN,
   MAX_PLACED_ITEMS,
+  insideBuildArea,
   MAX_WORLD_CHARS,
   STARTER_VILLAGE_ITEMS,
   TILE_SIZE,
@@ -116,6 +117,7 @@ export function canPlaceBuilding(
   gz: number,
   rot: VillageRot,
   ignoreId?: string,
+  area?: number,
 ): { ok: true; spec: BuildingCatalogSpec } | { ok: false; reason: string } {
   const spec = buildingSpecById(typeId);
   if (!spec) return { ok: false, reason: 'unbekanntes Bauwerk' };
@@ -123,6 +125,9 @@ export function canPlaceBuilding(
   const [effW, effD] = effectiveFootprint(spec, rot);
   if (gx < 0 || gz < 0 || gx + effW > ISLAND_GRID_SIZE || gz + effD > ISLAND_GRID_SIZE) {
     return { ok: false, reason: 'ausserhalb der Insel' };
+  }
+  if (area !== undefined && !insideBuildArea(gx, gz, effW, effD, area)) {
+    return { ok: false, reason: 'Dieses Land ist noch nicht bebaubar – es wächst mit dem Stadtrecht.' };
   }
   if (!ignoreId && items.length >= MAX_PLACED_ITEMS) {
     return { ok: false, reason: 'Baulimit erreicht' };
@@ -163,6 +168,8 @@ export interface PlaceBuildingParams {
   hostId?: string | null;
   unlockedIds?: ReadonlySet<string>;
   bypassCost?: boolean;
+  /** Kantenlänge des bebaubaren Quadrats (`buildAreaForStage`); ohne Angabe die ganze Insel. */
+  area?: number;
 }
 
 export function placeBuilding(
@@ -175,7 +182,7 @@ export function placeBuilding(
     return { ok: false, reason: 'Nur die Raumleitung darf bauen.' };
   }
   const rot = normalizeRot(params.rot ?? 0);
-  const fit = canPlaceBuilding(doc.items, params.typeId, params.gx, params.gz, rot);
+  const fit = canPlaceBuilding(doc.items, params.typeId, params.gx, params.gz, rot, undefined, params.area);
   if (!fit.ok) return fit;
 
   const cost = params.bypassCost ? 0 : effectiveBuildCost(fit.spec, doc.mode, params.unlockedIds);
@@ -241,6 +248,7 @@ export function moveBuilding(
   rot?: VillageRot,
   actorId = 'lokal',
   hostId: string | null = null,
+  area?: number,
 ): { ok: true; doc: VillageDocument; item: PlacedBuilding } | { ok: false; reason: string } {
   if (!hasBuildPermission(doc, actorId, hostId)) {
     return { ok: false, reason: 'Nur die Raumleitung darf versetzen.' };
@@ -252,7 +260,7 @@ export function moveBuilding(
   if (target.gx === gx && target.gz === gz && target.rot === targetRot) {
     return { ok: false, reason: 'Position unverändert.' };
   }
-  const fit = canPlaceBuilding(doc.items, target.typeId, gx, gz, targetRot, target.id);
+  const fit = canPlaceBuilding(doc.items, target.typeId, gx, gz, targetRot, target.id, area);
   if (!fit.ok) return fit;
 
   const updated: PlacedBuilding = { ...target, gx, gz, rot: targetRot };

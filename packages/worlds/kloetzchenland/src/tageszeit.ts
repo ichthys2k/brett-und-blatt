@@ -80,3 +80,34 @@ export function dayNightEnabled(loc: { search: string; hash: string } | undefine
   const v = (loc ? (pick(loc.search) ?? pick(loc.hash)) : null) ?? stored ?? null;
   return v === '1' || v === 'an';
 }
+
+/** So oft schickt die Raumleitung die Tageszeit (Millisekunden); Nachzügler bekommen sie sofort. */
+export const DAY_SYNC_INTERVAL_MS = 15_000;
+
+/**
+ * Die gemeinsame Tageszeit eines Raums (#1714): Die Raumleitung sendet ihre Phase, alle anderen folgen ihr
+ * über einen Versatz zur eigenen Uhr (so läuft der Himmel zwischen zwei Nachrichten von allein weiter, auch
+ * bei falsch gehender Uhr). Ohne Nachricht (Solo, noch nichts gehört) gilt die Uhr wie bisher. Wird jemand
+ * neue Raumleitung, behält er den Versatz und läuft nahtlos weiter.
+ */
+export class DaySync {
+  private offsetMs = 0;
+  /** Hat dieses Gerät schon eine Zeit von der Raumleitung bekommen? */
+  synced = false;
+
+  phase(nowMs: number): number {
+    return dayPhase(nowMs, this.offsetMs);
+  }
+
+  /** Nimmt die Phase der Raumleitung (0..1) an; ungültige Werte werden ignoriert. */
+  receive(phase: unknown, nowMs: number): boolean {
+    if (!isDayPhase(phase)) return false;
+    this.offsetMs = phase * DAY_LENGTH_MS - (nowMs % DAY_LENGTH_MS);
+    this.synced = true;
+    return true;
+  }
+}
+
+export function isDayPhase(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1;
+}

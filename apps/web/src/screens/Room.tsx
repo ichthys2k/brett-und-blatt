@@ -5,6 +5,7 @@ import { Button } from '../components/controls';
 import { ModeratorPanel, type ModeratorMember } from '../components/ModeratorPanel';
 import { ReactionMenu, SignalToasts } from '../components/OnlineParts';
 import { reloadForUpdate } from '../lib/appUpdate';
+import { hasFigure } from '../lib/figureStore';
 import { t } from '../i18n';
 import { requestNotificationPermission } from '../lib/notifications';
 import { PushToggle } from '../components/PushToggle';
@@ -257,7 +258,7 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
             chat: (inBar: boolean) => (
               <>
                 {voiceMenu(inBar)}
-                <ReactionMenu inBar={inBar} onReact={(emoji) => connection.send({ type: 'react', emoji })} onSay={(phrase) => connection.send({ type: 'say', phrase })} phrases={loaded.ui.phrases} />
+                <ReactionMenu inBar={inBar} onFigure={hasFigure()} onReact={(emoji, clip) => connection.send(clip ? { type: 'react', emoji, clip } : { type: 'react', emoji })} onSay={(phrase) => connection.send({ type: 'say', phrase })} phrases={loaded.ui.phrases} />
               </>
             ),
             extra: (

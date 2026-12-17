@@ -20,6 +20,8 @@ import { useDismiss } from './useDismiss';
 import { Avatar } from './Avatar';
 import { PaintedIcon } from '@brett-und-blatt/ui';
 import type { Reaction } from '@brett-und-blatt/online';
+import { figureReaction, reactionEmoji } from '@brett-und-blatt/engine';
+import { useWheel } from '../lib/wheelStore';
 
 /** Gemaltes Bild je Reaktion (#1518), in der Reihenfolge von `REACTIONS`; über die Leitung geht weiter das Emoji. */
 const REACTION_NAMES = ['daumen', 'klatschen', 'lachen', 'staunen', 'gruebeln', 'grinsen', 'skeptisch', 'schreck', 'feiern', 'herz', 'winken'] as const;
@@ -185,16 +187,20 @@ export function QrCode({ text, label }: { text: string; label: string }) {
 export function ReactionMenu({
   onReact,
   onSay,
+  onFigure,
   phrases: tablePhrases = PHRASES,
   inBar,
 }: {
-  onReact: (emoji: string) => void;
+  onReact: (emoji: string, clip?: string) => void;
+  /** Mit Spielfigur (#1585): zeigt zusätzlich die Reaktionen des eigenen Rads, die Figur spielt sie bei allen ab. */
+  onFigure?: boolean;
   onSay: (phrase: string) => void;
   phrases?: readonly string[];
   /** Kopfzeile über dem Tisch (Spieler rundum): Das Menü klappt nach rechts unten auf statt neben der Seitenleiste. */
   inBar?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const wheel = useWheel();
   const box = useRef<HTMLDivElement>(null);
   const [timestamps, setTimestamps] = useState<number[]>([]);
   const [cooldown, setCooldown] = useState(false);
@@ -256,6 +262,15 @@ export function ReactionMenu({
               </button>
             ))}
           </div>
+          {onFigure && (
+            <div className="flex flex-wrap justify-center gap-1" aria-label={t('online.figureReactions')}>
+              {wheel.map((id, slot) => (
+                <button key={`${slot}-${id}`} type="button" role="menuitem" disabled={disabled} className="rounded-full bg-surface-2 px-2.5 py-1 text-sm hover:bg-line disabled:pointer-events-none disabled:opacity-40" onClick={() => trigger(() => onReact(reactionEmoji(id), id))}>
+                  {reactionEmoji(id)} {figureReaction(id)?.label ?? id}
+                </button>
+              ))}
+            </div>
+          )}
           {isRateLimited && (
             <p className="text-center text-xs text-muted" role="status">
               {t('online.rateLimit')}

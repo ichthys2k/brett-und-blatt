@@ -38,6 +38,7 @@ import {
   frameField,
   protocolSupported,
   REACTIONS,
+  isClipId,
   parseClientMessage,
   type AfterChoice,
   type AfterGameInfo,
@@ -1323,7 +1324,8 @@ export class Room {
         member.recentSignals = member.recentSignals.filter((t) => now - t < SIGNAL_WINDOW_MS);
         if (member.recentSignals.length >= SIGNAL_MAX_PER_WINDOW) return;
         member.recentSignals.push(now);
-        return this.broadcast({ type: 'signal', from: member.id, kind: message.type, value });
+        const clip = message.type === 'react' && isClipId(message.clip) ? message.clip : undefined;
+        return this.broadcast(clip ? { type: 'signal', from: member.id, kind: message.type, value, clip } : { type: 'signal', from: member.id, kind: message.type, value });
       }
       case 'leave':
         for (const connection of member.connections) {

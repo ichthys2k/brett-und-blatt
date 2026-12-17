@@ -837,6 +837,18 @@ describe('Signale und Raumleitung', () => {
     expect(ben.last('signal')?.value).toBe('goodGame');
   });
 
+  it('react reicht eine gültige Figuren-Kennung (clip) weiter und verwirft ungültige', () => {
+    const [anna, ben] = twoPlayers(env);
+    anna.send({ type: 'react', emoji: '👋', clip: 'winken' });
+    expect(ben.last('signal')).toEqual({ type: 'signal', from: 'm1', kind: 'react', value: '👋', clip: 'winken' });
+    for (const clip of ['<b>Hallo</b>', 'a'.repeat(25), 'Winken', '', 42]) {
+      env.advance(SIGNAL_INTERVAL_MS);
+      ben.clear();
+      anna.send({ type: 'react', emoji: '👍', clip } as never);
+      expect(ben.last('signal')).toEqual({ type: 'signal', from: 'm1', kind: 'react', value: '👍' });
+    }
+  });
+
   it('Signale sind pro Zeitfenster begrenzt (Spam-Schutz)', () => {
     const [anna, ben] = twoPlayers(env);
     for (let i = 0; i < SIGNAL_MAX_PER_WINDOW; i++) {
