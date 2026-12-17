@@ -20,7 +20,7 @@ Wunsch Cornelius (14.12.2026): ein vollwertiger Avatar-Baukasten wie bei Anton o
 | Komponente mit Clips (Web Animations, ruhig bei „Bewegung reduzieren“) | `packages/ui/src/figure/PlayerFigure.tsx`, Test `packages/ui/test/player-figure.test.tsx` |
 | Speicher (`brett-und-blatt:spielfigur`, Passwechsel, Einstellungsblock `spielfigur`) | `apps/web/src/lib/figureStore.ts`, `passes.ts`, `settingsBlock.ts` |
 | Baukasten im Pass (Reiter „Stempel“, Knopf „Spielfigur bauen“) | `apps/web/src/console/pass/ConsoleFigure.tsx` |
-| Prüfstand aller Clips | `#/figuren`, `apps/web/src/console/figuren/ConsoleFigures.tsx` |
+| Prüfstand aller Clips (ohne Menüplatz, nur für die Abnahme; #1678) | `#/figuren`, `apps/web/src/console/figuren/ConsoleFigures.tsx` |
 | Baupläne der Klötzchen-Figur, Gesicht als Pixelbild, Clips abtasten (#1587) | `packages/engine/src/player-figure-blocks.ts`, `player-figure-face.ts`, `sampleFigureClip` in `player-figure-clips.ts`, Test `packages/engine/test/player-figure-blocks.test.ts` |
 | Klötzchen-Figur in 3D (three.js, nachgeladen) | `packages/figur3d` (`buildFigure3d`, `FigureStage`; leicht: `@brett-und-blatt/figur3d/light`), Test `packages/figur3d/test/figur3d.test.ts` |
 
