@@ -225,4 +225,6 @@ Grundlage: `docs/spiele/welten-engine.md` (W0–W9, Server-Räume bis 64), `docs
 
 **Zusammenspiel mit Variante E:** Der Aufstieg bleibt die Kurve, die Welten werden der Ort, an dem man sie sieht, und eine zweite Quelle für Spielzeit. Die Jahres-Taktgeber (Wissen aus Spielzeit, Sauerteig in Echtzeit) bleiben unverändert, deshalb verschiebt mehr Weltzeit das Jahr nur so weit wie mehr Partien.
 
-**Offene Fragen:** Was zählt in einer Echtzeit-Welt als „gewertete Runde“? Soll die Insel in Brezelbach 3D mit dem Stadtrecht wachsen (größeres Raster, `MAX_PLACED_ITEMS`)? Darf das Klassen-Dorf ohne Freigabe gespeichert werden?
+**Entschieden (Cornelius, 17.12.2026):** Die Insel in Brezelbach 3D wächst mit dem Stadtrecht (größeres Raster und mehr Bauplätze, `MAX_PLACED_ITEMS`).
+
+**Offene Fragen:** Was zählt in einer Echtzeit-Welt als „gewertete Runde“ (Auswahl gestellt)? Darf das Klassen-Dorf ohne Freigabe gespeichert werden?
