@@ -251,6 +251,7 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
               : {}),
             avatars: seatMembers.map((m) => m?.avatar ?? null),
             figures: seatMembers.map((m) => m?.figure ?? null),
+            memberIds: seatMembers.map((m) => m?.id ?? null),
             crests: seatMembers.map((m) => m?.crest ?? null),
             frames: seatMembers.map((m) => m?.frame ?? null),
             invite: { code: room.code, link: `${window.location.origin}${window.location.pathname}${paths.room(room.code)}` },

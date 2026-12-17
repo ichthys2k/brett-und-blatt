@@ -59,10 +59,12 @@ export interface PlayerChipProps {
   mood?: string;
   /** Begleittier am Platz (#1600), z. B. `SeatCompanion`; erscheint rechts neben Name und Zustand. */
   companion?: ReactNode;
+  /** Kurze Reaktion über dem Chip (#1585), absolut gesetzt, ohne Einfluss auf das Layout. */
+  reaction?: ReactNode;
 }
 
 /** Ein Platz in der Spielerleiste: Zeichen mit Uhr-Ring, Name, Zustand. */
-export function PlayerChip({ name, symbol, avatar, detail, active, thinking, away, winner, clock, score, size, crest, shieldSize, frame, mood, companion }: PlayerChipProps) {
+export function PlayerChip({ name, symbol, avatar, detail, active, thinking, away, winner, clock, score, size, crest, shieldSize, frame, mood, companion, reaction }: PlayerChipProps) {
   // Am Sitzring bestimmt dessen Stufe die Größe (#494); sonst gelten die Eigenschaften.
   const scale = useSeatRingScale();
   const fromRing = size === undefined && scale !== 'compact';
@@ -86,6 +88,7 @@ export function PlayerChip({ name, symbol, avatar, detail, active, thinking, awa
         <span className="bub-chip-detail">{detailText}</span>
       </span>
       {companion ? <span className="bub-chip-companion">{companion}</span> : null}
+      {reaction}
       {score !== undefined && score !== null && (
         <span className="bub-chip-score" aria-label={`${score} Punkte`} title={`${score} Punkte`}>
           {score}

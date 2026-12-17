@@ -26,6 +26,7 @@ import { avatarLargeUrl } from '../lib/avatarArt';
 import { useInputSettings } from '../lib/inputSettings';
 import { AfterGameBar } from '../components/AfterGameBar';
 import { Ceremony } from '../components/Ceremony';
+import { SeatReactionFigure } from '../components/SeatReactionFigure';
 import { companionNode, seatFigureSpec, useCompanionsOn, useSeatReactions } from '../lib/companions';
 import { seatMood } from '../lib/moodClips';
 import { Notes } from '../components/Notes';
@@ -129,6 +130,8 @@ export interface OnlineTableProps {
   avatars?: (string | null)[];
   /** Spielfiguren der Plätze (Beschreibung, nur wenn die Person sie im Raum zeigt, #1587), für den Begleiter am Tisch (#1600). */
   figures?: (string | null)[];
+  /** Mitglieds-Kennungen der Plätze, damit Reaktionen mit Clip (#1585) an den Chip des Absenders finden. */
+  memberIds?: (string | null)[];
   /** Wappen der Plätze in Sitzreihenfolge, falls bekannt (#492). */
   crests?: (string | null)[];
   /** Avatar-Rahmen der Plätze in Sitzreihenfolge, falls bekannt (#598). */
@@ -683,6 +686,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         // Im Sitzring bestimmt dessen Stufe die Größe (#494, #548); nur in der Leiste gilt `sideShield`.
         size={around ? undefined : sideShield > 0 ? 'card' : 'compact'}
         shieldSize={around ? undefined : sideShield}
+        reaction={online?.memberIds?.[index] ? <SeatReactionFigure memberId={online.memberIds[index]} figure={online.figures?.[index]} name={seat.name} /> : undefined}
         companion={companionSeats ? companionNode(companionSpec(index), reactions.get(index), t('figure.companionOf', { name: seat.name })) : undefined}
       />
     );
