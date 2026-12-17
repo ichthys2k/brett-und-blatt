@@ -122,7 +122,7 @@ describe('Verbesserungen (#835)', () => {
       // Die Stufen 4–6 (#878, ab 50/100/150 Stück) sind bewusst teurer; für sie gilt eine großzügigere Grenze.
       // Die Stufen 7 und 8 (E4, #1703, ab 200/250 Stück) sind das Spätspiel und noch teurer.
       const limit = tier < 3 ? 5 : tier < 6 ? 500 : tier < 7 ? 5_000 : 50_000;
-      expect(u.cost / extra, u.id).toBeLessThanOrEqual(limit * (b.baseCost / b.rate) + 1e-6);
+      expect(u.cost / extra, u.id).toBeLessThanOrEqual(limit * (b.baseCost / b.rate) * (1 + 1e-9));
     }
   });
 });

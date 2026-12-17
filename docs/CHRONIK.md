@@ -1714,3 +1714,7 @@ Kleinere Punkte zu vorhandenen Spielen (Go-Fernpartie, SGF-Import, Domino-Spinne
 ## 17.12.2026 – Brezelbach: späte Verbesserungen (#1703, E4, Teil 1)
 
 - Zwei weitere Stufen je Gebäude bei 200 und 250 Stück (Preisfaktoren 5e7 und 1e9) und die dorfweiten Verbesserungen „Stadtpark mit Brezelbrunnen“ (1e16) und „Königlicher Festplatz“ (1e18), je +20 %: `packages/brezelbach/src/upgrades.ts`. Messung (60 Min/Tag): Residenzstadt Tag 216 statt 236; sie geben dem Spätspiel Ziele, verlängern es aber nicht. Die zwei späten Gebäude folgen.
+
+## 17.12.2026 – Brezelbach: zwei späte Gebäude (#1703, E4, Teil 2)
+
+- Neue Gebäude „Brezelakademie“ (Grundpreis 3e21, 7e10 Brezeln/s) und „Sternenturm der Bäcker“ (4e23, 5e11) mit je acht Verbesserungen, Szenenplatz ganz hinten und eigenen Stempeln (`packages/brezelbach/src/buildings.ts`, `upgrades.ts`, `villageScene.ts`, `apps/web/src/console/brezelbach/art.tsx`, Motive `brezelakademie` und `sternenturm`, bis die Bilder da sind erscheint das Emoji). Erste Fassung mit Preisen um 1e16 machte alles doppelt so schnell (Residenzstadt Tag 141 statt 261 bei 45 Min/Tag); mit den hohen Preisen bleibt das Tempo (Tag 255), die beiden sind Endziele. Die Gebäude-Stempel „Jedes Gebäude veredelt“ zählt weiter nur die ersten 14.
