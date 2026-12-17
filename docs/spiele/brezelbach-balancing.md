@@ -1,0 +1,140 @@
+# Brezelbach: Fortschritt und Balancing auf ein Jahr
+
+Stand: 17.12.2026. Nur Analyse und Vorschlag, am Spiel ist nichts geändert. Rechnung und Simulation: `packages/brezelbach/test/balancing.sim.test.ts`, Änderungsvorschlag als Patch: `docs/spiele/brezelbach-balancing/soll.patch`.
+
+## 1. Kurzfassung
+
+- **Heute ist Brezelbach in 5 bis 7 Wochen „durch“**, nicht in einem Jahr: Wer täglich einmal vorbeischaut und 30 bis 60 Minuten spielt, erreicht die Residenzstadt (Stadtrecht 4) nach 28 bis 33 Tagen und hat alle Entdeckungen nach 35 bis 51 Tagen. Nur die Sauerteig-Stufen der Gebäude brauchen heute schon rund 16 Monate.
+- **Die Spielzeit steuert die Brezeln kaum.** Eine Partie schreibt nur so viele Brezeln gut, wie die Öfen in der gespielten Backzeit gebacken hätten (30 Minuten Backzeit = 30 Minuten Produktion). Dagegen backen die Öfen mit Angestellten ohne dich bis zu 48 Stunden voll. Das Wachstum kommt also vom täglichen Vorbeischauen und vom Kaufen, nicht vom Spielen. Spielzeit wirkt vor allem über das **Wissen** (1 je Minute Backzeit) und das Füttern des Sauerteigs.
+- **Hebel für ein Jahr:** (1) die Erträge ab dem 4. Gebäude auf 0,25 % senken, (2) Wissen-Preise ×1,5 und die Schreibstube deckeln, (3) den Sauerteig von 20 auf 16 Stunden, (4) den Laden von Brezeln auf ein eigenes Backzeit-Konto umstellen. Stadtrecht-Schwellen, Tagesration (3 Stunden), Gebäudepreise und Verbesserungen bleiben.
+- **Ergebnis der Simulation mit den neuen Zahlen:** Residenzstadt nach 274 / 316 / 392 Tagen bei 60 / 45 / 30 Minuten pro Tag, alle Entdeckungen nach 287 / 316 / 438 Tagen, alle Gebäudestufen nach 390 Tagen. Wer täglich die volle Tagesration (3 Stunden) ausschöpft, braucht immer noch 173 Tage bis zur Residenzstadt und 390 Tage bis alles gemaxt ist.
+
+## 2. Wie Fortschritt heute funktioniert
+
+| System | Wie es wächst | Quelle |
+|---|---|---|
+| **Brezeln** (Hauptwährung) | 14 Gebäude, Preis ×1,12 je weiteres Stück; je Gebäude 6 Verbesserungen (×2 bei 1, 10, 25, 50, 100, 150 Stück), dazu Synergien, Klick-, Dorf-Verbesserungen, Stempelbuch (108 Verbesserungen) | `buildings.ts`, `upgrades.ts` |
+| **Stadtrecht** | Aufstieg bei 1e9 / 1e11 / 1e13 / 1e15 Brezeln im Abschnitt; setzt Gebäude und Vorrat zurück, bringt +25 % Ertrag je Stufe und Siegel; danach Jubiläen ab 1e16 ohne Ende | `rights.ts` |
+| **Backzeit** | Partie bringt 5 bis 20 Minuten × Ergebnis (1 / 0,6 / 0,3) × Gegner (0,7 bis 1,4) × 0,8 je Wiederholung, höchstens 3 Stunden am Tag; gutgeschrieben als Produktion dieser Zeit | `reward.ts` |
+| **Wissen** | 1 je Minute Backzeit, 50 je Siegel, Schreibstube: 1 je Stunde und Kloster (ohne Obergrenze); bezahlt 29 Entdeckungen (26 einmalige für zusammen 8.160 Wissen, 3 wiederholbare ×1,4) | `tree.ts`, `state.ts` |
+| **Öfen ohne dich** | 15 Minuten voll, dann 75, 50, 25 %; Angestellte (Entdeckungen oben „Holz für die Öfen“, 40 bis 1.100 Wissen) verlängern die volle Phase bis 48 Stunden | `away.ts` |
+| **Sauerteig** | ein Ansatz reift 20 Stunden (Füttern: −4 Stunden am Tag), jeder siebte zählt doppelt; Gebäudestufe n kostet n Ansätze, 10 Stufen × 14 Gebäude = 770 Ansätze | `sourdough.ts` |
+| **Laden der Spielfigur** | 52 Teile in drei Stufen zu 60 / 180 / 600 Minuten Backzeit, bezahlt in Brezeln: Minuten × aktuelle Produktion (zusammen 9.540 Minuten) | `player-figure-shop.ts`, `shopCost` |
+| **Ehrengaben, Stempel, Pokale** | hängen an Zählern (Partien, Siege, Stempel), keine Währung | `NEED`, `CrestProgress` |
+| **Feste, Gebäck, Hof, goldene Brezel, Zunfttage** | Zusatzfaktoren auf den Ertrag; in der Simulation nicht enthalten, also Mehrertrag obendrauf | `festivals.ts`, `golden.ts`, `guildDays.ts` |
+
+## 3. Wie schnell geht es heute? (Simulation)
+
+Annahmen: einmal täglich Besuch, Backzeit des Tages gutgeschrieben, Sauerteig gefüttert, danach kauft der Spieler immer das Beste nach Amortisation (Preis ÷ Mehrertrag), forscht zuerst die Holz-Kette, steigt auf, sobald es geht, und verteilt Sauerteig auf das stärkste Gebäude. Keine Klicks, goldenen Brezeln, Zunfttage und Feste. Tag, an dem der Meilenstein erreicht ist:
+
+| Spielweise | Stadt 1 | Stadt 2 | Stadt 3 | Residenzstadt | alle Entdeckungen¹ | alle Sauerteig-Stufen |
+|---|---:|---:|---:|---:|---:|---:|
+| 30 Min/Tag | 7 | 15 | 24 | **33** | 51 | 486 |
+| 45 Min/Tag | 7 | 14 | 22 | **31** | 38 | 486 |
+| 60 Min/Tag | 6 | 13 | 21 | **28** | 35 | 486 |
+| 180 Min/Tag (volle Ration) | 5 | 10 | 16 | **22** | ca. 27 | 485 |
+| alle 3 Tage 120 Min | 15 | 30 | 51 | **72** | 84 | 555 |
+
+¹ alle einmaligen Entdeckungen ohne die zwei, die Klicken oder Zunfttage verlangen (`click-master`, `guild-day-plus`).
+
+Zahlen zum Gefühl: In den ersten fünf Tagen sind schon über 30 Millionen Brezeln gebacken, die Produktion verdoppelt sich in den ersten Wochen etwa täglich. Danach kommen Jubiläen ohne Ende, aber nichts Neues mehr.
+
+**Drei Beobachtungen, die das Balancing bestimmen:**
+
+1. **Wissen ist praktisch unbegrenzt.** Die Schreibstube forscht je Kloster, und mit steigender Produktion stehen hunderte Klöster. Nach 1.100 Tagen sind 7 Millionen Wissen erspielt, gebraucht werden 8.160. Deshalb sind alle Entdeckungen nach etwa 40 Tagen gemacht.
+2. **Die Spielzeit selbst bringt wenig Brezeln.** 30 Minuten Backzeit sind rund 2 % von 24 Stunden Backen mit Angestellten; auch die volle Ration (3 Stunden) ist nur +12 %. Spielen wirkt über Wissen und Sauerteig, das tägliche Vorbeischauen über die Brezeln.
+3. **Der Laden ist faktisch geschenkt.** Er kostet „Minuten der aktuellen Produktion“. Das gesamte Sortiment (9.540 Minuten = 159 Produktionsstunden) entspricht rund 7 Tagen Backen im Leerlauf. Direkt nach einem Aufstieg ist die Produktion klein, dann kostet es fast nichts.
+
+## 4. Vorschlag: neue Zahlen (Soll)
+
+**Ziel:** etwa ein Jahr bei 30 bis 60 Minuten täglicher Backzeit, ohne Serien, Verfall, Zufall oder Bezahlschranke. Alle Maßnahmen sind feste Zahlen; wer unregelmäßig spielt, kommt später ans Ziel, verliert aber nichts.
+
+### 4.1 Gebäude (Brezeln pro Sekunde je Stück)
+
+Nur die Erträge ab dem 4. Gebäude sinken auf das 0,0025-fache. Preise, Preisanstieg ×1,12, Verbesserungen und Synergien bleiben, ihre Preise hängen am Grundpreis. Die ersten drei Gebäude bleiben unverändert, damit die ersten Wochen sich anfühlen wie heute.
+
+| Gebäude | Grundpreis | Ertrag Ist | Ertrag Soll | Amortisation Ist | Amortisation Soll |
+|---|---:|---:|---:|---:|---:|
+| Teigschüssel | 10 | 0,1 | 0,1 | 100 s | 100 s |
+| Backofen | 120 | 0,8 | 0,8 | 150 s | 150 s |
+| Brezelstube | 1.500 | 5 | 5 | 300 s | 300 s |
+| Mühle am Bach | 15.000 | 30 | 0,075 | 500 s | 2,3 Tage |
+| Salzsiederei | 200.000 | 250 | 0,625 | 800 s | 3,7 Tage |
+| Bienenhaus | 2,5 Mio | 1.500 | 3,75 | 28 Min | 7,7 Tage |
+| Marktstand | 30 Mio | 12.000 | 30 | 42 Min | 11,6 Tage |
+| Taverne | 400 Mio | 80.000 | 200 | 83 Min | 23 Tage |
+| Kloster | 4 Mrd | 600.000 | 1.500 | 1,9 Std | 31 Tage |
+| Brücke | 50 Mrd | 4 Mio | 10.000 | 3,5 Std | 58 Tage |
+| Jahrmarkt | 600 Mrd | 30 Mio | 75.000 | 5,6 Std | 93 Tage |
+| Burgküche | 8 Bio | 200 Mio | 500.000 | 11 Std | 185 Tage |
+| Drachenofen | 80 Bio | 1,5 Mrd | 3,75 Mio | 15 Std | 247 Tage |
+| Königliche Hofbäckerei | 1 Brd | 10 Mrd | 25 Mio | 28 Std | 463 Tage |
+
+(Amortisation = Grundpreis ÷ Ertrag des ersten Stücks, ohne Verbesserungen. Die späten Gebäude sind für die Jubiläen gedacht.)
+
+### 4.2 Verbesserungen
+
+Unverändert: 84 Gebäude-Verbesserungen (Preis = Grundpreis × 5 / 50 / 500 / 5.000 / 100.000 / 2.000.000), 6 Synergien, 6 Klick-, 6 Dorf- und 6 Stempelbuch-Verbesserungen. Weil sie am Grundpreis hängen und ihr Mehrertrag relativ zum Gebäude gilt, laufen sie mit den neuen Erträgen mit; die Simulation bestätigt den Takt. Prüfen nach der Umsetzung: Dorf-Verbesserungen hängen an den im Abschnitt gebackenen Brezeln (1e4 bis 1e14) und kommen dadurch etwas später.
+
+### 4.3 Wissen und Entdeckungen
+
+| Stellschraube | Ist | Soll |
+|---|---|---|
+| Preis aller Entdeckungen | 8.160 für die 26 einmaligen | ×1,5 = 12.240 (z. B. Holz-Kette 40 … 1.100 → 60 … 1.650) |
+| Schreibstube | 1 Wissen je Stunde und Kloster, unbegrenzt viele Klöster | 0,25 je Stunde, höchstens 2 Klöster (12 Wissen am Tag, mit „Fleißige Schreibstube“ 24) |
+| Wissen je Minute Backzeit, je Siegel | 1 / 50 | unverändert |
+
+Damit liefern 45 Minuten Spielen rund 55 bis 70 Wissen am Tag. Die Tore (Stadtrecht 1 bis 4 für die letzten Öfen) sorgen dafür, dass Wissen nicht allein zum Maxen reicht.
+
+### 4.4 Sauerteig
+
+Reifezeit 20 → **16 Stunden**. Damit sind alle 770 Ansätze nach rund 390 Tagen verteilt (heute 486), unabhängig von der Spielzeit; Voraussetzung ist ein Besuch alle ein bis zwei Tage (der Topf fasst drei Ansätze).
+
+### 4.5 Laden der Spielfigur (Design, nicht simuliert)
+
+Heute wird in Brezeln bezahlt, was an der aktuellen Produktion hängt, und ist deshalb fast kostenlos (Beobachtung 3). Vorschlag: ein eigenes **Backzeit-Konto**, das nur durch Spielen, Hausaufträge, Quests und den Ausrufer wächst (Minuten, nur wachsender Zähler je Gerät wie bisher, Summe beim Abgleich) und nie durch Leerlauf. Der Laden zieht Minuten vom Konto ab; die Brezeln bleiben unberührt. Preise: 100 / 300 / 1.000 Minuten (heute 60 / 180 / 600), zusammen 15.900 Minuten, also bei 45 Minuten am Tag rund 350 Tage. Die Wertmarke aus Sternen (1 Stern = 6,7 Minuten) bleibt im Verhältnis, nur die Sterne je Stufe steigen auf 15 / 45 / 150.
+
+### 4.6 Quests (Q2) und andere Quellen von Backzeit
+
+- Quests zahlen Backzeit in Minuten (1 bis 60). Weil das Konto und das Wissen **minutenweise** wachsen, zählen Quest-Minuten wie Spielzeit. Das Jahresziel gilt für die Summe, also für 45 Minuten **inklusive** Quests.
+- Vorschlag für das Budget: im Schnitt höchstens **10 Minuten am Tag** aus Quests, Ausrufer und Hausaufträgen (rund ein Fünftel). Mehr verkürzt das Jahr um ungefähr denselben Anteil.
+- Quests, die ein **Laden-Teil** statt Minuten auszahlen, brauchen kein Budget (das Teil ist ein Einzelgewinn); höchstens ein solches Teil je Woche und Welt, damit der Laden nicht umgangen wird.
+- Brezeln aus Quests sind wertlos (die Wirtschaft ist Leerlauf-getrieben). Besser: Minuten, Teile, Stempel.
+
+### 4.7 Was bewusst bleibt
+
+Tagesration 3 Stunden, Stadtrecht-Schwellen, alle Bonuswerte der Stufen, Preise der Gebäude, Synergien, Zunfttage, goldene Brezel, Feste. Keine neue Mechanik, die an Serien, Tageszwang oder Zufall hängt.
+
+## 5. Ergebnis mit den neuen Zahlen (Simulation)
+
+Gleiche Annahmen wie in Abschnitt 3, Zahlen aus dem Patch `soll.patch` (Abschnitte 4.1 bis 4.4; der Laden ist nicht Teil der Simulation).
+
+| Spielweise | Stadt 1 | Stadt 2 | Stadt 3 | Residenzstadt | alle Entdeckungen¹ | alle Sauerteig-Stufen |
+|---|---:|---:|---:|---:|---:|---:|
+| 30 Min/Tag | 16 | 80 | 205 | **392** | 438 | 390 |
+| 45 Min/Tag | 14 | 65 | 170 | **316** | 316 | 390 |
+| 60 Min/Tag | 13 | 57 | 150 | **274** | 287 | 390 |
+| 180 Min/Tag (volle Ration) | 8 | 30 | 84 | **173** | 173 | 389 |
+| alle 3 Tage 120 Min | 27 | 114 | 297 | **570** | 570 | 492 |
+
+**Gemaxt (alles zusammen) ist damit nach 390 bis 440 Tagen bei 30 bis 60 Minuten**, nach rund 13 Monaten bei der Mitte (45 Minuten). Der Laden (4.5) liegt mit ungefähr 350 Tagen bei 45 Minuten im selben Bereich. Wer die Ration voll ausnutzt, ist nach dem Sauerteig (390 Tage) fertig; das ist die untere Grenze für alle, die täglich kommen.
+
+Die ersten zehn Tage ändern sich kaum (Tag 5: Soll 28 Mio, Ist 95 Mio Brezeln insgesamt; die erste Million ist in beiden bis Tag 5 erreicht). Das erste Stadtrecht kommt in etwa zwei Wochen (Ist: eine).
+
+## 6. Risiken und offene Fragen
+
+1. **Bestehende Spielstände.** Wer schon im Mittelspiel ist, verliert durch den Abschlag auf die Gebäude ab Stufe 4 den größten Teil seiner Produktion. Optionen: (a) Abschlag erst im nächsten Abschnitt (nach dem nächsten Aufstieg), (b) Stand pauschal in Backzeit-Konto und Wissen umrechnen, (c) hinnehmen, da das Spiel erst seit Ende November läuft. Meine Empfehlung: (a), weil nichts verloren geht.
+2. **Zeitpunkt.** Nicht vor der Klassenstunde am Dienstag, 22.12.2026, ausrollen; eine Änderung der Erträge mitten im Turnier wäre unglücklich.
+3. **Nicht simuliert:** Klicken (bringt zusätzlich bis zu 15 % der Produktion je Klick), goldene Brezel, Zunfttage, Feste, Gebäck, Hof; sie verkürzen den Weg etwas. Die Verhältnisse stimmen, die genauen Tage sind eine Obergrenze für einen eher ruhigen Spieler. Nach der Umsetzung mit echten Probeläufen nachmessen.
+4. **Die zwei Aktivitäts-Tore** (10.000 Klicks, jede Zunft einen Zunfttag) sind in der Simulation nicht erfüllbar; sie dürften einige Tage dazukommen.
+5. **Sauerteig** hängt heute am täglichen Vorbeischauen (Füttern, Topf fasst drei). Das ist keine Serie (nichts verfällt), verlängert das Ziel bei seltenen Besuchen aber auf 490 Tage (alle 3 Tage). Wenn das zu streng wirkt: Topf auf 4 Ansätze.
+6. **Jubiläen** (Stadtrecht 5 und höher) laufen weiter; ab Tag 400 bleibt dann nur noch die endlose Leiter. Falls gewünscht, ein zusätzliches Ziel (z. B. Titel der Stufe) als eigenes Vorhaben.
+
+## 7. Umsetzung (nur nach Freigabe, als Issues mit `status: Idee`)
+
+1. Erträge, Wissen, Schreibstube, Sauerteig nach `soll.patch` (kleiner Eingriff, Tests `tree.test.ts`, `sourdough.test.ts`, `rights.test.ts` und `packages/brezelbach/test/sim.ts` nachziehen).
+2. Backzeit-Konto und Laden umstellen (Spielstand, Abgleich, `shopCost`, Oberfläche, Wertmarken).
+3. Umgang mit bestehenden Ständen (Abschnitt 6.1), danach Probelauf mit Cornelius' Familie.
+4. Questplan Q2: Budget und Auszahlung in Minuten oder Laden-Teil festschreiben (`questContractChecks`).
+
+**Simulation selbst ausführen:** `BALANCING_SIM=1 corepack pnpm exec vitest run packages/brezelbach/test/balancing.sim.test.ts --disable-console-intercept` (ohne Patch: Ist). Mit `git apply docs/spiele/brezelbach-balancing/soll.patch` vorher: Soll. Mit `BALANCING_ONLY=regelmaessig-45min BALANCING_DAYS=600` nur ein Szenario; die Datei liegt als CSV in `/tmp` (`BALANCING_OUT`). Ohne `BALANCING_SIM=1` ist der Test übersprungen.
