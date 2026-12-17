@@ -1412,7 +1412,9 @@ export interface KloetzchenWorldViewProps {
   /** Echte eigene Aktionen für Quests o. Ä. (#1668); die Welt kennt kein Quest-Paket. */
   onGameEvent?: (name: KloetzchenGameEvent) => void;
   /** Dorf-Tisch (#1640): öffnet ein Brettspiel in der Web-App; fehlt die Funktion, gibt es keine Tisch-Anzeige. */
-  onOpenGame?: (gameId: string) => void;
+  onOpenGame?: (gameId: string, mode?: 'local' | 'online') => void;
+  /** Ob Online-Partien möglich sind (es gibt einen Spieleserver). */
+  canOnline?: boolean;
 }
 
 const KREISLAUF_SWITCH_KEY = 'brett-und-blatt:kreislauf';
@@ -1482,6 +1484,7 @@ export function KloetzchenWorldView({
   onSound,
   onGameEvent,
   onOpenGame,
+  canOnline = false,
 }: KloetzchenWorldViewProps) {
   const [doc, setDoc] = useState<KloetzchenDocument>(() =>
     code ? createStarterKloetzchenDoc() : loadStoredKloetzchenDoc(),
@@ -1887,14 +1890,27 @@ export function KloetzchenWorldView({
           </div>
         )}
         {tableGame && onOpenGame && (
-          <button
-            type="button"
-            className="kzl-btn kzl-btn-action kzl-table-prompt"
-            data-dorf-tisch={tableGame.game}
-            onClick={() => onOpenGame(tableGame.game)}
-          >
-            Spielen: {tableGame.name} (T)
-          </button>
+          <div className="kzl-table-prompt" role="group" aria-label={`Spieltisch ${tableGame.name}`}>
+            <button
+              type="button"
+              className="kzl-btn kzl-btn-action"
+              data-dorf-tisch={tableGame.game}
+              onClick={() => onOpenGame(tableGame.game)}
+            >
+              Spielen: {tableGame.name} (T)
+            </button>
+            {canOnline && (
+              <button
+                type="button"
+                className="kzl-btn kzl-btn-action"
+                data-dorf-tisch-online={tableGame.game}
+                title="Neuer privater Raum: den Raumcode an Freunde weitergeben"
+                onClick={() => onOpenGame(tableGame.game, 'online')}
+              >
+                Online mit Freunden
+              </button>
+            )}
+          </div>
         )}
       </div>
 

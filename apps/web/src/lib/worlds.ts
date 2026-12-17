@@ -48,7 +48,9 @@ export interface WorldUiComponentProps {
   /** Schalter `welten-speichern` (#1359, #1621): ohne Schalter nur lokaler Browser-Speicher + flüchtige Runden. */
   canSaveToServer?: boolean;
   /** Dorf-Tisch (#1640): öffnet das Spiel mit dieser id; die Web-App merkt sich den Rückweg ins Dorf. */
-  onOpenGame?: (gameId: string) => void;
+  onOpenGame?: (gameId: string, mode?: 'local' | 'online') => void;
+  /** Ob am Dorf-Tisch auch „Online mit Freunden“ angeboten wird. */
+  canOnline?: boolean;
 }
 
 export type WorldUiComponent = ComponentType<WorldUiComponentProps>;

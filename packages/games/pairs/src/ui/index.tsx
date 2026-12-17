@@ -17,9 +17,9 @@ import { faceImageOf, faceOf, PAIR_SETS, spokenFaceOf } from '../content';
 import { learningReport, type PairsMove, type PairsState } from '../rules';
 import './styles.css';
 import { albumSpec } from './album';
-import { resolvePairImage, setPairImageResolver } from './imageResolver';
+import { resolvePairClips, resolvePairImage, setPairClipResolver, setPairImageResolver } from './imageResolver';
 
-export { setPairImageResolver };
+export { setPairClipResolver, setPairImageResolver };
 
 const SEAT_COLORS = ['#d6336c', '#1c7ed6', '#2f9e44', '#f08c00', '#7048e8', '#0c8599'];
 
@@ -55,6 +55,8 @@ function Board({ view, legalMoves, onMove, hint, events }: BoardProps<PairsState
           const isMismatched = mismatched.includes(card);
           const text = face ? faceOf(view.set, face.pair, face.side, view.custom) : null;
           const image = face ? resolvePairImage(faceImageOf(view.set, face.pair, view.custom)) : undefined;
+          // Nur aufgedeckte, noch nicht gewonnene Karten bewegen sich (Leistung: höchstens zwei Schleifen je Zug).
+          const clips = face && taken === null ? resolvePairClips(faceImageOf(view.set, face.pair, view.custom)) : [];
           return (
             <span className="pf-slot" style={taken !== null ? { outlineColor: SEAT_COLORS[taken % SEAT_COLORS.length] } : undefined}>
               <ContentCard
@@ -62,6 +64,7 @@ function Board({ view, legalMoves, onMove, hint, events }: BoardProps<PairsState
                 content={text}
                 label={face ? spokenFaceOf(view.set, face.pair, face.side, view.custom) : undefined}
                 image={image}
+                clips={clips}
                 caption={image && view.set !== 'tiere' && text ? text : undefined}
                 dimmed={taken !== null}
                 highlight={hint?.card === card ? 'hint' : null}

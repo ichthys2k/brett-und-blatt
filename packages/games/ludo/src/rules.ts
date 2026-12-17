@@ -70,6 +70,14 @@ export interface LudoState {
   threeRollsRule: 'empty_track' | 'never';
   enterRule: 'six' | 'six_or_one';
   exactGoal: boolean;
+  /**
+   * Drei Sechsen in Folge (Option, seit ruleVersion 4): Bei `'free'` darf man nach der dritten Sechs hintereinander
+   * jede beliebige Figur ziehen oder aus dem Haus auf das Startfeld setzen – das Herauskommen ist dann nicht
+   * vorgeschrieben. Fehlt das Feld, gilt `'off'`.
+   */
+  threeSixes?: 'off' | 'free';
+  /** Sechsen in Folge im laufenden Zug (nur mit `threeSixes: 'free'` gezählt). */
+  sixStreak?: number;
   /** Spielbrett; fehlt in Partien vor `ruleVersion` 3 und gilt dann als klassisch. */
   board?: Board;
   /**
@@ -146,6 +154,7 @@ export function setup(seats: number, options: Options, seed: string): LudoState 
   const threeRollsRule = options.threeRolls === 'never' ? 'never' : 'empty_track';
   const enterRule = options.enterRule === 'six_or_one' ? 'six_or_one' : 'six';
   const exactGoal = options.exactGoal !== 'off';
+  const threeSixes = options.threeSixes === 'free' ? 'free' : 'off';
 
   const pieces: PiecePosition[][] = Array.from({ length: safeSeats }, () =>
     Array.from({ length: PIECES_PER_PLAYER }, (_, slot) => ({ area: 'home' as Area, index: slot })),
@@ -165,6 +174,8 @@ export function setup(seats: number, options: Options, seed: string): LudoState 
     threeRollsRule,
     enterRule,
     exactGoal,
+    threeSixes,
+    sixStreak: 0,
     board,
     lastRoll: null,
     history: [],
@@ -322,9 +333,11 @@ export function legalMoves(state: LudoState, actor: Actor): LudoMove[] {
   );
 
   const canEnter = isEnterRoll(dice, state.enterRule) && homePiecesIndices.length > 0;
+  // Dritte Sechs in Folge mit Option „frei“: kein Zwang, freie Wahl unter allen Figuren
+  const freeChoice = state.threeSixes === 'free' && (state.sixStreak ?? 0) >= 3;
 
   // Vorrangregel 1 & 2: Startfeld freimachen oder herausziehen bei 6
-  if (canEnter) {
+  if (canEnter && !freeChoice) {
     if (pieceOnStartField !== -1) {
       // Eigenes Startfeld ist durch eigene Figur belegt -> diese Figur MUSS ziehen, um Platz zu machen!
       if (canMovePiece(playerPieces[pieceOnStartField], dice, playerPieces, state.exactGoal, trackLengthOf(state.board))) {
@@ -345,6 +358,10 @@ export function legalMoves(state: LudoState, actor: Actor): LudoMove[] {
       possibleMoves.push(idx);
     }
   });
+
+  if (freeChoice && canEnter && pieceOnStartField === -1) {
+    possibleMoves.unshift(homePiecesIndices[0]);
+  }
 
   if (possibleMoves.length === 0) {
     return [{ type: 'pass' }];
@@ -384,8 +401,10 @@ export function applyMove(state: LudoState, actor: Actor, move: LudoMove): MoveR
     const earnedBonusRoll = dice === 6;
 
     // Temporärer State, um zu sehen, ob Züge möglich sind
+    const sixStreak = dice === 6 ? (state.sixStreak ?? 0) + 1 : 0;
     const probeState: LudoState = {
       ...state,
+      sixStreak,
       dice,
       phase: 'move',
       rng: newRngState,
@@ -402,6 +421,7 @@ export function applyMove(state: LudoState, actor: Actor, move: LudoMove): MoveR
         dice,
         rollsLeft: 0,
         canRollAgain: earnedBonusRoll,
+        sixStreak,
         lastRoll: null,
         rng: newRngState,
       };
@@ -417,6 +437,7 @@ export function applyMove(state: LudoState, actor: Actor, move: LudoMove): MoveR
         dice,
         rollsLeft,
         canRollAgain: false,
+        sixStreak,
         lastRoll: null,
         rng: newRngState,
       };
@@ -432,6 +453,7 @@ export function applyMove(state: LudoState, actor: Actor, move: LudoMove): MoveR
       dice: null,
       rollsLeft: maxRollsForSeat(state, nextSeat),
       canRollAgain: false,
+      sixStreak: 0,
       lastRoll: { seat: state.turn, dice },
       rng: newRngState,
     };
@@ -451,6 +473,7 @@ export function applyMove(state: LudoState, actor: Actor, move: LudoMove): MoveR
       dice: null,
       rollsLeft: maxRollsForSeat(state, nextSeat),
       canRollAgain: false,
+      sixStreak: 0,
     };
     events.push({ type: 'turnChanged', previousSeat: state.turn, nextSeat });
     return { state: nextState, events };
@@ -581,6 +604,8 @@ export function applyMove(state: LudoState, actor: Actor, move: LudoMove): MoveR
         dice: null,
         rollsLeft: 1,
         canRollAgain: false,
+        // nach der dritten Sechs beginnt die Zählung neu
+        sixStreak: (state.sixStreak ?? 0) >= 3 ? 0 : state.sixStreak,
       };
       return { state: nextState, events };
     }
@@ -595,6 +620,7 @@ export function applyMove(state: LudoState, actor: Actor, move: LudoMove): MoveR
       dice: null,
       rollsLeft: maxRollsForSeat({ pieces: newPieces, threeRollsRule: state.threeRollsRule }, nextSeat),
       canRollAgain: false,
+      sixStreak: 0,
     };
     events.push({ type: 'turnChanged', previousSeat: state.turn, nextSeat });
     return { state: nextState, events };
