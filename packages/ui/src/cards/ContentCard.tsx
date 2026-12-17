@@ -1,4 +1,4 @@
-import type { CSSProperties, MouseEventHandler } from 'react';
+import { useState, type CSSProperties, type MouseEventHandler } from 'react';
 import { math } from '../math/MathText';
 import { CardBack } from './CardBack';
 import { mathToPlain } from '@brett-und-blatt/engine';
@@ -11,6 +11,8 @@ export interface ContentCardProps {
   content: string | null;
   /** Optionales Bild (z. B. WebP/SVG-URL); ersetzt in der Darstellung Emoji/Text. */
   image?: string;
+  /** Optionale bewegte Schleife über dem Bild (WebM/MP4); das Bild bleibt Rückfall (Bewegung reduziert, Fehler, Datensparmodus). */
+  clips?: { src: string; type: string }[];
   /** Kleine Beschriftung unter einem Emoji oder Bild, z. B. „Schwarzer Peter“. */
   caption?: string;
   highlight?: 'target' | 'hint' | null;
@@ -28,7 +30,40 @@ export interface ContentCardProps {
  * Schwarzer Peter und Lernkarten (Einmaleins, Vokabeln). Die Schrift passt sich
  * der Kartengröße an.
  */
-export function ContentCard({ content, image, caption, highlight, dimmed, onClick, label, className = '', style, anim }: ContentCardProps) {
+/** Zierbewegung erlaubt? Nicht bei „Bewegung reduzieren“ und im Datensparmodus. */
+function clipAllowed(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  return !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+}
+
+function CardClip({ clips }: { clips: { src: string; type: string }[] }) {
+  const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (failed || clips.length === 0 || !clipAllowed()) return null;
+  return (
+    <video
+      className="bub-ccard-clip"
+      data-playing={playing || undefined}
+      autoPlay
+      muted
+      loop
+      playsInline
+      disablePictureInPicture
+      preload="auto"
+      aria-hidden="true"
+      tabIndex={-1}
+      onPlaying={() => setPlaying(true)}
+      onError={() => setFailed(true)}
+    >
+      {clips.map((clip, i) => (
+        <source key={clip.type} src={clip.src} type={clip.type} onError={i === clips.length - 1 ? () => setFailed(true) : undefined} />
+      ))}
+    </video>
+  );
+}
+
+export function ContentCard({ content, image, clips, caption, highlight, dimmed, onClick, label, className = '', style, anim }: ContentCardProps) {
   const animClass = anim ? `bub-animate-${anim}` : '';
   const classes = `bub-ccard ${content === null ? 'bub-ccard-down' : ''} ${highlight ? `bub-card-${highlight}` : ''} ${dimmed ? 'bub-ccard-dimmed' : ''} ${onClick ? 'bub-card-clickable' : ''} ${animClass} ${className}`;
   const inner =
@@ -41,6 +76,7 @@ export function ContentCard({ content, image, caption, highlight, dimmed, onClic
         ) : (
           <span className={EMOJI.test(content) ? 'bub-ccard-emoji' : 'bub-ccard-text'}>{math(content)}</span>
         )}
+        {image && clips && clips.length > 0 && <CardClip clips={clips} />}
         {caption && <span className="bub-ccard-caption">{caption}</span>}
       </span>
     );

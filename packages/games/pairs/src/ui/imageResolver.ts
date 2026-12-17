@@ -14,3 +14,16 @@ export function setPairImageResolver(next: PairImageResolver | null): void {
 export function resolvePairImage(key: string | undefined): string | undefined {
   return key && resolver ? resolver(key) : undefined;
 }
+
+/** Bewegte Fassung (Quellen in Abspielreihenfolge) zu einem Bildschlüssel; leer ohne Schleife. */
+export type PairClipResolver = (key: string) => { src: string; type: string }[];
+
+let clipResolver: PairClipResolver | null = null;
+
+export function setPairClipResolver(next: PairClipResolver | null): void {
+  clipResolver = next;
+}
+
+export function resolvePairClips(key: string | undefined): { src: string; type: string }[] {
+  return key && clipResolver ? clipResolver(key) : [];
+}

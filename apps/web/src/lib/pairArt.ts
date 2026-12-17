@@ -1,5 +1,5 @@
-import { setPairImageResolver } from '../../../../packages/games/pairs/src/ui/imageResolver';
-import { avatarUrl } from './avatarArt';
+import { setPairClipResolver, setPairImageResolver } from '../../../../packages/games/pairs/src/ui/imageResolver';
+import { avatarClipUrls, avatarUrl } from './avatarArt';
 
 function indexByBasename(glob: Record<string, string>): Record<string, string> {
   const out: Record<string, string> = {};
@@ -83,3 +83,6 @@ export function pairImageUrl(key: string): string | undefined {
 }
 
 setPairImageResolver(pairImageUrl);
+
+// Tierbilder im Memory bewegen sich wie die Profilbilder (nur Schlüssel `avatar:`); andere Bilder bleiben Standbilder.
+setPairClipResolver((key) => (key.startsWith('avatar:') ? avatarClipUrls(key.slice('avatar:'.length)) : []));
