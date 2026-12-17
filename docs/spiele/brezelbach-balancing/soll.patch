@@ -1,0 +1,116 @@
+diff --git a/packages/brezelbach/src/buildings.ts b/packages/brezelbach/src/buildings.ts
+index f5e01a0..fe5fab1 100644
+--- a/packages/brezelbach/src/buildings.ts
++++ b/packages/brezelbach/src/buildings.ts
+@@ -59,17 +59,17 @@ export const BUILDINGS: readonly Building[] = [
+   { id: 'dough-bowl', name: 'Teigschüssel', emoji: '🥣', guild: 'baker', baseCost: 10, rate: 0.1 },
+   { id: 'oven', name: 'Backofen', emoji: '🔥', guild: 'baker', baseCost: 120, rate: 0.8 },
+   { id: 'pretzel-shop', name: 'Brezelstube', emoji: '🥨', guild: 'baker', baseCost: 1_500, rate: 5 },
+-  { id: 'mill', name: 'Mühle am Bach', emoji: '🌾', guild: 'miller', baseCost: 15_000, rate: 30 },
+-  { id: 'saltworks', name: 'Salzsiederei', emoji: '🧂', guild: 'miller', baseCost: 200_000, rate: 250 },
+-  { id: 'beehive', name: 'Bienenhaus', emoji: '🐝', guild: 'monastery', baseCost: 2_500_000, rate: 1_500 },
+-  { id: 'market-stall', name: 'Marktstand', emoji: '🛒', guild: 'merchant', baseCost: 30_000_000, rate: 12_000 },
+-  { id: 'tavern', name: 'Taverne „Zum Brett & Blatt“', emoji: '🎲', guild: 'innkeeper', baseCost: 400_000_000, rate: 80_000 },
+-  { id: 'monastery', name: 'Kloster', emoji: '⛪', guild: 'monastery', baseCost: 4e9, rate: 600_000 },
+-  { id: 'bridge', name: 'Brücke', emoji: '🌉', guild: 'merchant', baseCost: 5e10, rate: 4e6 },
+-  { id: 'fair', name: 'Jahrmarkt', emoji: '🎪', guild: 'innkeeper', baseCost: 6e11, rate: 3e7 },
+-  { id: 'castle-kitchen', name: 'Burgküche des Narrenhofs', emoji: '🏰', guild: 'court', baseCost: 8e12, rate: 2e8 },
+-  { id: 'dragon-oven', name: 'Drachenofen', emoji: '🐉', guild: 'court', baseCost: 8e13, rate: 1.5e9 },
+-  { id: 'royal-bakery', name: 'Königliche Hofbäckerei', emoji: '👑', guild: 'baker', baseCost: 1e15, rate: 1e10 },
++  { id: 'mill', name: 'Mühle am Bach', emoji: '🌾', guild: 'miller', baseCost: 15_000, rate: 0.075 },
++  { id: 'saltworks', name: 'Salzsiederei', emoji: '🧂', guild: 'miller', baseCost: 200_000, rate: 0.625 },
++  { id: 'beehive', name: 'Bienenhaus', emoji: '🐝', guild: 'monastery', baseCost: 2_500_000, rate: 3.75 },
++  { id: 'market-stall', name: 'Marktstand', emoji: '🛒', guild: 'merchant', baseCost: 30_000_000, rate: 30 },
++  { id: 'tavern', name: 'Taverne „Zum Brett & Blatt“', emoji: '🎲', guild: 'innkeeper', baseCost: 400_000_000, rate: 200 },
++  { id: 'monastery', name: 'Kloster', emoji: '⛪', guild: 'monastery', baseCost: 4e9, rate: 1_500 },
++  { id: 'bridge', name: 'Brücke', emoji: '🌉', guild: 'merchant', baseCost: 5e10, rate: 1e4 },
++  { id: 'fair', name: 'Jahrmarkt', emoji: '🎪', guild: 'innkeeper', baseCost: 6e11, rate: 75_000 },
++  { id: 'castle-kitchen', name: 'Burgküche des Narrenhofs', emoji: '🏰', guild: 'court', baseCost: 8e12, rate: 5e5 },
++  { id: 'dragon-oven', name: 'Drachenofen', emoji: '🐉', guild: 'court', baseCost: 8e13, rate: 3.75e6 },
++  { id: 'royal-bakery', name: 'Königliche Hofbäckerei', emoji: '👑', guild: 'baker', baseCost: 1e15, rate: 2.5e7 },
+ ];
+ 
+ const BY_ID = new Map<string, Building>(BUILDINGS.map((b) => [b.id, b]));
+diff --git a/packages/brezelbach/src/sourdough.ts b/packages/brezelbach/src/sourdough.ts
+index f81448d..f25c2c6 100644
+--- a/packages/brezelbach/src/sourdough.ts
++++ b/packages/brezelbach/src/sourdough.ts
+@@ -1,6 +1,6 @@
+ /*
+  * Sauerteig und Gebäudestufen (#928, Vorbild: Zuckerklumpen in Cookie Clicker, kindgerecht): Ab einer Million gebackener
+- * Brezeln reift in der Backstube ein Sauerteig-Ansatz, etwa einen Tag lang. Reife Ansätze warten im Steinguttopf (höchstens
++ * Brezeln reift in der Backstube ein Sauerteig-Ansatz, etwa 16 Stunden lang. Reife Ansätze warten im Steinguttopf (höchstens
+  * drei), nichts verdirbt. Die erste gewertete Partie oder Lernrunde eines Tages füttert den Sauerteig. Mit den Ansätzen
+  * steigen Gebäude um Stufen (je Stufe +3 % für die Art), die Stufen überdauern den Aufstieg.
+  *
+@@ -10,7 +10,7 @@
+ /** Ab so vielen insgesamt gebackenen Brezeln (Lebenssumme) wird der erste Ansatz angestellt. */
+ export const SOURDOUGH_UNLOCK = 1e6;
+ /** So lange reift ein Ansatz (ms). */
+-export const SOURDOUGH_RIPE_MS = 20 * 3600 * 1000;
++export const SOURDOUGH_RIPE_MS = 16 * 3600 * 1000;
+ /** So viele reife Ansätze passen in den Topf; ist er voll, reift nichts weiter nach. */
+ export const SOURDOUGH_JAR = 3;
+ /** Füttern (erste gewertete Partie oder Lernrunde des Tages): so viel reift der Ansatz sofort weiter (ms). */
+diff --git a/packages/brezelbach/src/state.ts b/packages/brezelbach/src/state.ts
+index cb0d1c1..7a55d68 100644
+--- a/packages/brezelbach/src/state.ts
++++ b/packages/brezelbach/src/state.ts
+@@ -1,7 +1,7 @@
+ import { BUILDINGS, GUILDS, PRICE_GROWTH, buildingById, type BuildingId, type GuildId } from './buildings';
+ import { GUILD_DAY_FACTOR, GUILD_DAY_LONG_MS, GUILD_DAY_MAX_AHEAD_MS, GUILD_DAY_MS, extendGuildDay } from './guildDays';
+ import { APPRENTICE_DISCOUNT, START_KIT, START_KIT_2, sealsFor } from './privileges';
+-import { DISCOVERIES, KNOWLEDGE_PER_MINUTE, KNOWLEDGE_PER_SEAL, REPEAT_MAX, SCRIPTORIUM_PER_HOUR, discoveryById, discoveryCost, type Discovery } from './tree';
++import { DISCOVERIES, KNOWLEDGE_PER_MINUTE, SCRIPTORIUM_MAX_MONASTERIES, KNOWLEDGE_PER_SEAL, REPEAT_MAX, SCRIPTORIUM_PER_HOUR, discoveryById, discoveryCost, type Discovery } from './tree';
+ import { MAX_ERA, needFor, rankFactor } from './rights';
+ import { UPGRADES, upgradeById, type Upgrade } from './upgrades';
+ import { glazeFactor } from './achievements';
+@@ -1249,7 +1249,7 @@ export function knowledgeForSeconds(state: BrezelbachState, seconds: number, now
+ 
+ /** Wissen, das die Schreibstube je Sekunde forscht: eine Einheit je Stunde und Kloster, doppelt mit „Fleißige Schreibstube“. */
+ export function scriptoriumRate(state: BrezelbachState): number {
+-  return (owned(state, 'monastery') * SCRIPTORIUM_PER_HOUR * (hasPrivilege(state, 'scriptorium-plus') ? 2 : 1)) / 3600;
++  return (Math.min(owned(state, 'monastery'), SCRIPTORIUM_MAX_MONASTERIES) * SCRIPTORIUM_PER_HOUR * (hasPrivilege(state, 'scriptorium-plus') ? 2 : 1)) / 3600;
+ }
+ 
+ /** Insgesamt erspieltes Wissen: Backzeit und Schreibstube über alle Geräte, dazu 50 je Siegel des Stadtrechts. */
+@@ -1262,7 +1262,7 @@ export function knowledgeSpent(state: BrezelbachState): number {
+   let sum = 0;
+   for (const d of DISCOVERIES) {
+     if (d.repeatable) for (let level = 1; level <= discoveryLevel(state, d.id); level += 1) sum += discoveryCost(d, level);
+-    else if (hasPrivilege(state, d.id)) sum += d.cost;
++    else if (hasPrivilege(state, d.id)) sum += discoveryCost(d);
+   }
+   return sum;
+ }
+diff --git a/packages/brezelbach/src/tree.ts b/packages/brezelbach/src/tree.ts
+index 785318c..c75d96e 100644
+--- a/packages/brezelbach/src/tree.ts
++++ b/packages/brezelbach/src/tree.ts
+@@ -43,6 +43,8 @@ export interface Discovery {
+ 
+ /** Jede weitere Stufe einer wiederholbaren Entdeckung kostet so viel mehr. */
+ export const REPEAT_GROWTH = 1.4;
++/** Balancing (Jahresplan): alle Preise in Wissen ×1,5. */
++export const COST_FACTOR = 1.5;
+ /** Höchste Stufe einer wiederholbaren Entdeckung (damit die Zahlen endlich bleiben). */
+ export const REPEAT_MAX = 100;
+ /** So viel Wissen ist ein Siegel des Stadtrechts wert. */
+@@ -50,7 +52,9 @@ export const KNOWLEDGE_PER_SEAL = 50;
+ /** Wissen je Minute erspielter Backzeit. */
+ export const KNOWLEDGE_PER_MINUTE = 1;
+ /** Wissen, das die Schreibstube je Stunde und Kloster forscht. */
+-export const SCRIPTORIUM_PER_HOUR = 1;
++export const SCRIPTORIUM_PER_HOUR = 0.25;
++/** Höchstens so viele Klöster forschen mit. */
++export const SCRIPTORIUM_MAX_MONASTERIES = 2;
+ 
+ const rank = (n: number, name: string): Gate => ({ text: `Stadtrecht: ${name}`, met: (s) => rankOf(s) >= n });
+ 
+@@ -111,5 +115,5 @@ export const isDiscoveryId = (id: string): boolean => BY_ID.has(id);
+ 
+ /** Preis der Stufe `level` (1, 2, …) einer Entdeckung; einmalige kosten immer `cost`. */
+ export function discoveryCost(d: Discovery, level = 1): number {
+-  return d.repeatable ? Math.round(d.cost * REPEAT_GROWTH ** (Math.max(1, level) - 1)) : d.cost;
++  return d.repeatable ? Math.round(d.cost * COST_FACTOR * REPEAT_GROWTH ** (Math.max(1, level) - 1)) : Math.round(d.cost * COST_FACTOR);
+ }
