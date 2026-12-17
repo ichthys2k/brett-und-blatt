@@ -38,6 +38,7 @@ export const DEFAULT_BLOCK_TILES = [
   'erz',
   'tisch',
   'laterne',
+  'wegweiser',
 ];
 
 const MATERIAL_DEFAULTS = {
@@ -271,6 +272,15 @@ export function synthesizeBlockTileRgba(tileId, size) {
         const bar = Math.abs(u - 0.5) < 0.04 || Math.abs(v - 0.5) < 0.04;
         if (edge < 0.1 || bar) rgb = [58, 42, 30];
         else rgb = mixRgb([255, 232, 140], [255, 196, 84], Math.min(1, Math.hypot(u - 0.5, v - 0.5) * 1.6));
+      } else if (tileId === 'wegweiser') {
+        // Wegweiser: Plankenschild mit dunklem Pfeil nach rechts
+        const grain = 0.5 + 0.5 * Math.sin((v * 7 + periodicNoise(u, v, 8, 167) * 2) * Math.PI * 2);
+        rgb = mixRgb([186, 138, 84], [214, 168, 108], grain * 0.5);
+        const edge = Math.min(u, v, 1 - u, 1 - v);
+        if (edge < 0.05) rgb = [120, 82, 46];
+        const shaft = u > 0.18 && u < 0.62 && Math.abs(v - 0.5) < 0.07;
+        const head = u >= 0.58 && u < 0.84 && Math.abs(v - 0.5) < (0.84 - u) * 0.9;
+        if (shaft || head) rgb = [58, 40, 28];
       } else if (tileId === 'erz') {
         // Erz: Stein mit goldenen und blauen Adern
         const n = fbmPeriodic(u, v, 97);

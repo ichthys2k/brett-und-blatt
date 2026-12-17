@@ -43,8 +43,9 @@ export const BLOCK_GLASS = 14;
 export const BLOCK_ORE = 15;
 export const BLOCK_TABLE = 16;
 export const BLOCK_LANTERN = 17;
+export const BLOCK_SIGN = 18;
 
-export type VoxelBlockId = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17;
+export type VoxelBlockId = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18;
 
 export type VoxelFaceDir = 0 | 1 | 2 | 3 | 4 | 5; // +X, -X, +Y, -Y, +Z, -Z
 
@@ -291,6 +292,19 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
     opaque: true,
     placeable: false,
   },
+  {
+    // Wegweiser im Dorf (#1640): Schild auf einem Pfosten am Platz, nicht baubar.
+    id: BLOCK_SIGN,
+    key: 'wegweiser',
+    name: 'Wegweiser',
+    tile: 'wegweiser',
+    tint: [1, 1, 1],
+    handColor: '#b07a43',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: false,
+  },
 ];
 
 /** Plätze der Spieltische im Dorf (x, z) in Blöcken, nahe dem Startpunkt (8, 8). */
@@ -344,6 +358,12 @@ export const VOXEL_LANTERN_SITES: readonly (readonly [number, number])[] = [
   [19, 3],
   [11, 6],
   [11, 10],
+];
+
+/** Plätze der Wegweiser (x, z) am Dorfplatz, jeweils ein Schild auf einem Pfosten. */
+export const VOXEL_SIGN_SITES: readonly (readonly [number, number])[] = [
+  [10, 3],
+  [15, 3],
 ];
 
 /** Block eines Hauses an (dx, dy, dz) relativ zur Westnordecke und Bodenhöhe; `dy` 0 = Fußboden. */
@@ -736,6 +756,17 @@ export function generateVoxelChunk(
     column.forEach((id, k) => {
       const wy = ground + 1 + k;
       if (wy >= baseY && wy < baseY + CHUNK_SIZE) blocks[chunkIndex(lx0 - baseX, wy - baseY, lz0 - baseZ)] = id;
+    });
+  }
+
+  // Wegweiser: Pfosten mit Schild obenauf, nur auf trockenem Land
+  for (const [sx0, sz0] of VOXEL_SIGN_SITES) {
+    if (sx0 < baseX || sx0 >= baseX + CHUNK_SIZE || sz0 < baseZ || sz0 >= baseZ + CHUNK_SIZE) continue;
+    const ground = terrainColumnHeight(sx0, sz0, seedHash);
+    if (ground <= VOXEL_WATER_LEVEL) continue;
+    [BLOCK_WOOD, BLOCK_SIGN, BLOCK_AIR].forEach((id, k) => {
+      const wy = ground + 1 + k;
+      if (wy >= baseY && wy < baseY + CHUNK_SIZE) blocks[chunkIndex(sx0 - baseX, wy - baseY, sz0 - baseZ)] = id;
     });
   }
 
