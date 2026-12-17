@@ -13,7 +13,12 @@ export interface MusicTrack {
   playlist: string;
   /** Weitere Playlists, in denen das Stück auch läuft (z. B. ein Kartentisch-Stück auch auf der hellen Seite von Eins!). Nie Saisonmusik. */
   also?: string[];
+  /** Tempo in Schlägen pro Minute (40 bis 240), optional (#1585, Stufe B): Tänze der Spielfigur laufen damit im Takt. Ohne Angabe tanzt die Figur im Grundtempo. */
+  bpm?: number;
 }
+
+/** Kleinstes und größtes zulässiges Tempo eines Stücks. */
+export const MUSIC_BPM_RANGE: readonly [number, number] = [40, 240];
 
 /** Gehört das Stück zu dieser Playlist (als Heimat oder über `also`)? */
 export const inPlaylist = (track: Pick<MusicTrack, 'playlist' | 'also'>, playlistId: string): boolean => track.playlist === playlistId || (track.also?.includes(playlistId) ?? false);
