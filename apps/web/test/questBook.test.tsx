@@ -3,7 +3,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { emptyQuestState, questView, type QuestDef } from '../../../packages/quests/src';
 import { QuestDoneList, QuestOpenList, QuestRow } from '../src/console/quests/QuestLists';
-import { doneEntries, openEntries, parseQuestPage, rewardsText } from '../src/console/quests/questBook';
+import { BUILTIN_QUESTS } from '../src/lib/questCatalog';
+import { worldInfoById } from '../src/lib/worlds';
+import { doneEntries, openEntries, parseQuestPage, questWorldHref, questWorldId, rewardsText } from '../src/console/quests/questBook';
 import type { QuestEntry } from '../src/lib/questSources';
 
 // Quest-Buch (#1652): Aufteilung, Belohnungstexte und die Listen mit Beispiel-Quests (ohne Browser gerendert).
@@ -108,5 +110,46 @@ describe('Klassenaufgabe starten (Hinweise statt Fehler)', () => {
     expect(onProblem).toHaveBeenCalledTimes(1);
     expect(onProblem.mock.calls[0]![0]).toMatch(/nicht geklappt/);
     expect(onProblem.mock.calls[0]![0]).not.toMatch(/offline|Error/);
+  });
+});
+
+describe('Zur Welt (Q5.2, #1687)', () => {
+  const worldGoal = (id: string): QuestDef['goals'][number] => ({ id: 'w', text: 'Tu etwas', match: { kind: 'worldEvent', worldId: id, name: 'mined' }, target: 2 });
+  const worldDef = (id: string, over: Partial<QuestDef> = {}) => def({ id: `welt:${id}:x`, goals: [worldGoal(id)], ...over });
+
+  it('die Welt kommt aus dem ersten Welt-Ziel, nicht aus einer zweiten Angabe', () => {
+    expect(questWorldId(worldDef('kloetzchenland'))).toBe('kloetzchenland');
+    expect(questWorldId(def({ id: 'z', goals: [{ id: 'a', text: 'a', match: { kind: 'answerCorrect' }, target: 1 }, worldGoal('abc')] }))).toBe('abc');
+    expect(questWorldId(def({ id: 'n' }))).toBeNull(); // Ereignis ohne Welt-Id (extern)
+    expect(questWorldId(def({ id: 'g', goals: [{ id: 'a', text: 'a', match: { kind: 'gameFinished' }, target: 1 }] }))).toBeNull();
+  });
+
+  it('jede eingebaute Welt-Quest hat eine Welt, die es gibt', () => {
+    const worldQuests = BUILTIN_QUESTS.filter((q) => q.id.startsWith('welt:'));
+    expect(worldQuests.length).toBeGreaterThanOrEqual(3);
+    for (const quest of worldQuests) {
+      const id = questWorldId(quest);
+      expect(id, quest.id).not.toBeNull();
+      expect(worldInfoById(id!), quest.id).toBeDefined();
+      expect(quest.id.startsWith(`welt:${id}:`), quest.id).toBe(true);
+    }
+  });
+
+  it('Adresse nur bei offenen Quests mit Welt-Ziel', () => {
+    expect(questWorldHref(entry(worldDef('kloetzchenland'), 'open', 1))).toBe('#/welt/kloetzchenland');
+    expect(questWorldHref(entry(worldDef('kloetzchenland'), 'done', 2))).toBeNull();
+    expect(questWorldHref(entry(worldDef('kloetzchenland'), 'locked'))).toBeNull();
+    expect(questWorldHref(entry(worldDef('kloetzchenland'), 'expired-offer'))).toBeNull();
+    expect(questWorldHref(open)).toBeNull();
+  });
+
+  it('der Knopf steht nur in der Liste „Offen“ bei offenen Welt-Quests, als Link auf die Welt', () => {
+    const world = entry(worldDef('kloetzchenland'), 'open', 1);
+    const html = renderToStaticMarkup(createElement(QuestOpenList, { entries: [world, open, bound, entry(worldDef('kloetzchenland', { id: 'welt:kloetzchenland:y' }), 'locked')], onProblem: () => undefined }));
+    expect(html.match(/Zur Welt ›/g)).toHaveLength(1);
+    expect(html).toContain('href="#/welt/kloetzchenland"');
+    expect(html.match(/Los ›/g)).toHaveLength(1);
+    const done = renderToStaticMarkup(createElement(QuestDoneList, { entries: [entry(worldDef('kloetzchenland'), 'done', 2)], done: { 'welt:kloetzchenland:x': NOW }, onProblem: () => undefined }));
+    expect(done).not.toContain('Zur Welt');
   });
 });

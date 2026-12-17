@@ -2,7 +2,7 @@ import { KnsButton, KnsEmpty, KnsList, KnsListItem, KnsSection } from '@brett-un
 import type { ReactNode } from 'react';
 import { t } from '../../i18n';
 import type { QuestEntry } from '../../lib/questSources';
-import { choosableEntries, chosenText, collectableEntries, rewardLabel, rewardsText } from './questBook';
+import { choosableEntries, chosenText, collectableEntries, rewardLabel, questWorldHref, rewardsText } from './questBook';
 
 /** Die Listen „Offen“ und „Geschafft“ des Quest-Buchs (#1652), getrennt vom Rahmen, damit sie ohne Pass-Seiten rendern. */
 
@@ -45,10 +45,12 @@ function entryMeta(entry: QuestEntry, doneAt: number | undefined, claimed: numbe
   );
 }
 
-/** Eine Quest als Zeile; „Los“ gibt es nur, wo die Quest einen Einstieg hat (Klassenaufgaben). */
+/** Eine Quest als Zeile; „Los“ gibt es nur, wo die Quest einen Einstieg hat (Klassenaufgaben), „Zur Welt“ bei offenen Quests mit Welt-Ziel (Q5.2, #1687). */
 export function QuestRow({ entry, doneAt, claimed, onProblem }: { entry: QuestEntry; doneAt?: number; claimed?: number; onProblem: (text: string | null) => void }) {
   const { def, view, start } = entry;
   const canStart = Boolean(start) && view.status === 'open';
+  // Eine Quest hat entweder einen Einstieg (Klassenaufgabe) oder ein Welt-Ziel; „Zur Welt“ ist eine Adresse, kein Fenster.
+  const worldHref = canStart ? null : questWorldHref(entry);
   const label = `${def.title}: ${view.goals.map((g) => `${g.text}, ${t('quests.goalOf', { n: Math.min(g.n, g.target), target: g.target })}`).join('; ')}`;
   return (
     <KnsListItem
@@ -58,6 +60,7 @@ export function QuestRow({ entry, doneAt, claimed, onProblem }: { entry: QuestEn
       label={label}
       focusId={`quest:${def.id}`}
       {...(canStart ? { trailing: `${t('quests.go')} ›`, onActivate: () => void Promise.resolve(start?.()).then((problem) => onProblem(problem ?? null), () => onProblem(t('quests.startFailed'))) } : {})}
+      {...(worldHref ? { trailing: `${t('quests.toWorld')} ›`, href: worldHref } : {})}
     />
   );
 }
