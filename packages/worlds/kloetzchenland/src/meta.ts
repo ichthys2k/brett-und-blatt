@@ -15,7 +15,7 @@ export const meta: WorldInfo = {
   vrCamera: 'vrDiorama',
   howToPlay: [
     'Laufe mit WASD oder den Pfeiltasten über Hügel, springe mit Leertaste und schwimme im blauen Wasser.',
-    'Wähle mit den Tasten 1–9 oder über die Bauliste unten einen Blocktyp aus Gras, Erde, Stein, Holz, Pflaster, Fachwerk, Ziegel, Wasser oder Laub.',
+    'Wähle mit den Tasten 1–9 oder über die Bauliste unten einen Blocktyp aus Gras, Erde, Stein, Holz, Pflaster, Fachwerk, Ziegel, Wasser, Laub, Sand, Schnee, Planken oder Backstein.',
     'Linksklick (oder F) baut den anvisierten Block ab; Rechtsklick (oder R / B) setzt deinen gewählten Block direkt an die freie Seite; Q/E oder Rechtsziehen drehen den Blick.',
     'Wechsle jederzeit zwischen Ego-Ansicht, 3rd-Person mit Figur samt Passtier und VR-Ansicht (mit optionalem VR-Ego-Komfort via 30°-Drehung und Vignette).',
     'Im Online-Raum entscheidet die Raumleitung live, ob Gäste mitbauen dürfen – alle Blockänderungen werden kompakt als Chunks-Deltas synchronisiert.',

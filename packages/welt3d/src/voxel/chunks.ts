@@ -22,6 +22,8 @@ export const VOXEL_MIN_CZ_BLOCK = VOXEL_MIN_CZ * CHUNK_SIZE; // -16
 export const VOXEL_MAX_Z = (VOXEL_MAX_CZ + 1) * CHUNK_SIZE; // 32 (exklusiv)
 
 export const VOXEL_WATER_LEVEL = 7;
+/** Ab dieser Oberflächenhöhe liegt Schnee auf den Gipfeln. */
+export const VOXEL_SNOW_LEVEL = 13;
 
 export const BLOCK_AIR = 0;
 export const BLOCK_GRASS = 1;
@@ -33,8 +35,12 @@ export const BLOCK_HALF_TIMBER = 6;
 export const BLOCK_ROOF = 7;
 export const BLOCK_WATER = 8;
 export const BLOCK_LEAF = 9;
+export const BLOCK_SAND = 10;
+export const BLOCK_SNOW = 11;
+export const BLOCK_PLANKS = 12;
+export const BLOCK_BRICK = 13;
 
-export type VoxelBlockId = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+export type VoxelBlockId = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
 
 export type VoxelFaceDir = 0 | 1 | 2 | 3 | 4 | 5; // +X, -X, +Y, -Y, +Z, -Z
 
@@ -175,6 +181,54 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
     tile: 'gras',
     tint: [0.36, 0.72, 0.34],
     handColor: '#3d7e38',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+  },
+  {
+    id: BLOCK_SAND,
+    key: 'sand',
+    name: 'Sand',
+    tile: 'sand',
+    tint: [1, 1, 1],
+    handColor: '#dcc283',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+  },
+  {
+    id: BLOCK_SNOW,
+    key: 'schnee',
+    name: 'Schnee',
+    tile: 'schnee',
+    tint: [1, 1, 1],
+    handColor: '#eef4fb',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+  },
+  {
+    id: BLOCK_PLANKS,
+    key: 'planken',
+    name: 'Planken',
+    tile: 'planken',
+    tint: [1, 1, 1],
+    handColor: '#c28f58',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+  },
+  {
+    id: BLOCK_BRICK,
+    key: 'backstein',
+    name: 'Backstein',
+    tile: 'backstein',
+    tint: [1, 1, 1],
+    handColor: '#a8503a',
     solid: true,
     liquid: false,
     opaque: true,
@@ -414,7 +468,8 @@ export function generateVoxelChunk(coord: ChunkCoord, seed: string | number = 'k
             voxelNoise3D(wx * 0.14, wy * 0.17, wz * 0.14, seedHash ^ 0xcafe) > 0.72;
           if (!isCave) {
             if (wy === surfaceY) {
-              block = surfaceY <= VOXEL_WATER_LEVEL ? BLOCK_DIRT : BLOCK_GRASS;
+              block =
+                surfaceY <= VOXEL_WATER_LEVEL ? BLOCK_SAND : surfaceY >= VOXEL_SNOW_LEVEL ? BLOCK_SNOW : BLOCK_GRASS;
             } else if (wy >= surfaceY - 2) {
               block = BLOCK_DIRT;
             } else {
