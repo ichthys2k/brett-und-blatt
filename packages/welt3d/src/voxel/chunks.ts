@@ -366,6 +366,32 @@ export const VOXEL_SIGN_SITES: readonly (readonly [number, number])[] = [
   [15, 3],
 ];
 
+/** Kleine Dorfbauten ohne eigenen Block: Brunnen (3 × 3) und Marktstand (5 × 3), je mit Westnordecke und Größe. */
+export const VOXEL_VILLAGE_PROPS = [
+  { kind: 'well', x: 16, z: 7, w: 3, d: 3 },
+  { kind: 'stall', x: 2, z: 6, w: 5, d: 3 },
+] as const;
+
+/** Block eines Dorfbaus an (dx, dy, dz) relativ zur Westnordecke; `dy` 0 = Bodenhöhe der Mitte. */
+export function propBlockAt(kind: 'well' | 'stall', dx: number, dy: number, dz: number): VoxelBlockId {
+  if (dy < 0) return dy === -1 && kind === 'well' && dx === 1 && dz === 1 ? BLOCK_WATER : BLOCK_DIRT;
+  const w = kind === 'well' ? 3 : 5;
+  const corner = (dx === 0 || dx === w - 1) && (dz === 0 || dz === 2);
+  if (kind === 'well') {
+    const centre = dx === 1 && dz === 1;
+    if (dy === 0) return centre ? BLOCK_WATER : BLOCK_COBBLE;
+    if (dy === 1) return centre ? BLOCK_AIR : corner ? BLOCK_WOOD : BLOCK_COBBLE;
+    if (dy === 2) return corner ? BLOCK_WOOD : BLOCK_AIR;
+    if (dy === 3) return BLOCK_ROOF;
+    return BLOCK_AIR;
+  }
+  if (dy === 0) return BLOCK_PLANKS;
+  if (dy === 1) return corner ? BLOCK_WOOD : dz === 2 && dx >= 1 && dx <= w - 2 ? BLOCK_PLANKS : BLOCK_AIR;
+  if (dy === 2) return corner ? BLOCK_WOOD : BLOCK_AIR;
+  if (dy === 3) return BLOCK_ROOF;
+  return BLOCK_AIR;
+}
+
 /** Block eines Hauses an (dx, dy, dz) relativ zur Westnordecke und Bodenhöhe; `dy` 0 = Fußboden. */
 export function houseBlockAt(dx: number, dy: number, dz: number, doorSouth = false): VoxelBlockId {
   const e = VOXEL_HOUSE_SIZE - 1;
@@ -768,6 +794,25 @@ export function generateVoxelChunk(
       const wy = ground + 1 + k;
       if (wy >= baseY && wy < baseY + CHUNK_SIZE) blocks[chunkIndex(sx0 - baseX, wy - baseY, sz0 - baseZ)] = id;
     });
+  }
+
+  // Brunnen und Marktstand: Boden einebnen, Bau aufsetzen, nie ins Wasser
+  for (const prop of VOXEL_VILLAGE_PROPS) {
+    if (prop.x + prop.w <= baseX || prop.x >= baseX + CHUNK_SIZE || prop.z + prop.d <= baseZ || prop.z >= baseZ + CHUNK_SIZE) continue;
+    const floorY = terrainColumnHeight(prop.x + (prop.w >> 1), prop.z + 1, seedHash);
+    if (floorY <= VOXEL_WATER_LEVEL + 1) continue;
+    for (let dz = 0; dz < prop.d; dz += 1) {
+      for (let dx = 0; dx < prop.w; dx += 1) {
+        const wx = prop.x + dx;
+        const wz = prop.z + dz;
+        if (wx < baseX || wx >= baseX + CHUNK_SIZE || wz < baseZ || wz >= baseZ + CHUNK_SIZE) continue;
+        for (let rel = -3; rel <= 6; rel += 1) {
+          const wy = floorY + rel;
+          if (wy < baseY || wy >= baseY + CHUNK_SIZE || wy <= 0) continue;
+          blocks[chunkIndex(wx - baseX, wy - baseY, wz - baseZ)] = propBlockAt(prop.kind, dx, rel, dz);
+        }
+      }
+    }
   }
 
   // Spieltische im Dorf: ein Tisch auf dem Boden, darunter Planken, darüber frei

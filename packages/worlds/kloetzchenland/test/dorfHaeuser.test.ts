@@ -1,4 +1,4 @@
-import { BLOCK_AIR, BLOCK_GLASS, BLOCK_PLANKS, BLOCK_ROOF, VOXEL_HOUSE_SITES, VoxelWorldGrid, hashVoxelSeed, houseBlockAt, houseFloorY, isVillagePath, VOXEL_TABLE_SITES, BLOCK_LANTERN, VOXEL_LANTERN_SITES, generateVoxelChunk, terrainColumnHeight } from '@brett-und-blatt/welt3d/light';
+import { BLOCK_AIR, BLOCK_GLASS, BLOCK_PLANKS, BLOCK_ROOF, VOXEL_HOUSE_SITES, VoxelWorldGrid, hashVoxelSeed, houseBlockAt, houseFloorY, isVillagePath, VOXEL_TABLE_SITES, BLOCK_LANTERN, propBlockAt, BLOCK_WATER, BLOCK_COBBLE, VOXEL_LANTERN_SITES, generateVoxelChunk, terrainColumnHeight } from '@brett-und-blatt/welt3d/light';
 import { describe, expect, it } from 'vitest';
 
 describe('Häuser im Dorf (#1640)', () => {
@@ -52,5 +52,18 @@ describe('Laternen', () => {
       if (chunk.blocks[idx] === BLOCK_LANTERN) gefunden += 1;
     }
     expect(gefunden).toBeGreaterThan(0);
+  });
+});
+
+describe('Brunnen und Marktstand', () => {
+  it('Brunnen hat Wasser in der Mitte und einen Steinrand', () => {
+    expect(propBlockAt('well', 1, 0, 1)).toBe(BLOCK_WATER);
+    expect(propBlockAt('well', 0, 1, 1)).toBe(BLOCK_COBBLE);
+    expect(propBlockAt('well', 1, 3, 1)).toBe(BLOCK_ROOF);
+  });
+  it('Marktstand hat Boden, Theke und Dach', () => {
+    expect(propBlockAt('stall', 2, 0, 1)).toBe(BLOCK_PLANKS);
+    expect(propBlockAt('stall', 2, 1, 2)).toBe(BLOCK_PLANKS);
+    expect(propBlockAt('stall', 2, 3, 1)).toBe(BLOCK_ROOF);
   });
 });
