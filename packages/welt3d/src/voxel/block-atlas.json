@@ -6,7 +6,7 @@
   "tilePx": 128,
   "paddingPx": 4,
   "cols": 4,
-  "rows": 5,
+  "rows": 8,
   "tiles": {
     "gras": {
       "id": "gras",
@@ -380,6 +380,314 @@
       "u1": 0.242188,
       "v0": 0.378906,
       "v1": 0.496094,
+      "source": "prozedural"
+    },
+    "wolle-weiss": {
+      "id": "wolle-weiss",
+      "col": 1,
+      "row": 4,
+      "pixelRect": [
+        128,
+        512,
+        128,
+        128
+      ],
+      "innerRect": [
+        132,
+        516,
+        120,
+        120
+      ],
+      "u0": 0.257813,
+      "u1": 0.492188,
+      "v0": 0.378906,
+      "v1": 0.496094,
+      "source": "prozedural"
+    },
+    "wolle-rot": {
+      "id": "wolle-rot",
+      "col": 2,
+      "row": 4,
+      "pixelRect": [
+        256,
+        512,
+        128,
+        128
+      ],
+      "innerRect": [
+        260,
+        516,
+        120,
+        120
+      ],
+      "u0": 0.507813,
+      "u1": 0.742188,
+      "v0": 0.378906,
+      "v1": 0.496094,
+      "source": "prozedural"
+    },
+    "wolle-blau": {
+      "id": "wolle-blau",
+      "col": 3,
+      "row": 4,
+      "pixelRect": [
+        384,
+        512,
+        128,
+        128
+      ],
+      "innerRect": [
+        388,
+        516,
+        120,
+        120
+      ],
+      "u0": 0.757813,
+      "u1": 0.992188,
+      "v0": 0.378906,
+      "v1": 0.496094,
+      "source": "prozedural"
+    },
+    "wolle-gelb": {
+      "id": "wolle-gelb",
+      "col": 0,
+      "row": 5,
+      "pixelRect": [
+        0,
+        640,
+        128,
+        128
+      ],
+      "innerRect": [
+        4,
+        644,
+        120,
+        120
+      ],
+      "u0": 0.007813,
+      "u1": 0.242188,
+      "v0": 0.253906,
+      "v1": 0.371094,
+      "source": "prozedural"
+    },
+    "wolle-gruen": {
+      "id": "wolle-gruen",
+      "col": 1,
+      "row": 5,
+      "pixelRect": [
+        128,
+        640,
+        128,
+        128
+      ],
+      "innerRect": [
+        132,
+        644,
+        120,
+        120
+      ],
+      "u0": 0.257813,
+      "u1": 0.492188,
+      "v0": 0.253906,
+      "v1": 0.371094,
+      "source": "prozedural"
+    },
+    "wolle-schwarz": {
+      "id": "wolle-schwarz",
+      "col": 2,
+      "row": 5,
+      "pixelRect": [
+        256,
+        640,
+        128,
+        128
+      ],
+      "innerRect": [
+        260,
+        644,
+        120,
+        120
+      ],
+      "u0": 0.507813,
+      "u1": 0.742188,
+      "v0": 0.253906,
+      "v1": 0.371094,
+      "source": "prozedural"
+    },
+    "wolle-orange": {
+      "id": "wolle-orange",
+      "col": 3,
+      "row": 5,
+      "pixelRect": [
+        384,
+        640,
+        128,
+        128
+      ],
+      "innerRect": [
+        388,
+        644,
+        120,
+        120
+      ],
+      "u0": 0.757813,
+      "u1": 0.992188,
+      "v0": 0.253906,
+      "v1": 0.371094,
+      "source": "prozedural"
+    },
+    "wolle-lila": {
+      "id": "wolle-lila",
+      "col": 0,
+      "row": 6,
+      "pixelRect": [
+        0,
+        768,
+        128,
+        128
+      ],
+      "innerRect": [
+        4,
+        772,
+        120,
+        120
+      ],
+      "u0": 0.007813,
+      "u1": 0.242188,
+      "v0": 0.128906,
+      "v1": 0.246094,
+      "source": "prozedural"
+    },
+    "stroh": {
+      "id": "stroh",
+      "col": 1,
+      "row": 6,
+      "pixelRect": [
+        128,
+        768,
+        128,
+        128
+      ],
+      "innerRect": [
+        132,
+        772,
+        120,
+        120
+      ],
+      "u0": 0.257813,
+      "u1": 0.492188,
+      "v0": 0.128906,
+      "v1": 0.246094,
+      "source": "prozedural"
+    },
+    "dunkelholz": {
+      "id": "dunkelholz",
+      "col": 2,
+      "row": 6,
+      "pixelRect": [
+        256,
+        768,
+        128,
+        128
+      ],
+      "innerRect": [
+        260,
+        772,
+        120,
+        120
+      ],
+      "u0": 0.507813,
+      "u1": 0.742188,
+      "v0": 0.128906,
+      "v1": 0.246094,
+      "source": "prozedural"
+    },
+    "marmor": {
+      "id": "marmor",
+      "col": 3,
+      "row": 6,
+      "pixelRect": [
+        384,
+        768,
+        128,
+        128
+      ],
+      "innerRect": [
+        388,
+        772,
+        120,
+        120
+      ],
+      "u0": 0.757813,
+      "u1": 0.992188,
+      "v0": 0.128906,
+      "v1": 0.246094,
+      "source": "prozedural"
+    },
+    "lehm": {
+      "id": "lehm",
+      "col": 0,
+      "row": 7,
+      "pixelRect": [
+        0,
+        896,
+        128,
+        128
+      ],
+      "innerRect": [
+        4,
+        900,
+        120,
+        120
+      ],
+      "u0": 0.007813,
+      "u1": 0.242188,
+      "v0": 0.003906,
+      "v1": 0.121094,
+      "source": "prozedural"
+    },
+    "moos": {
+      "id": "moos",
+      "col": 1,
+      "row": 7,
+      "pixelRect": [
+        128,
+        896,
+        128,
+        128
+      ],
+      "innerRect": [
+        132,
+        900,
+        120,
+        120
+      ],
+      "u0": 0.257813,
+      "u1": 0.492188,
+      "v0": 0.003906,
+      "v1": 0.121094,
+      "source": "prozedural"
+    },
+    "eis": {
+      "id": "eis",
+      "col": 2,
+      "row": 7,
+      "pixelRect": [
+        256,
+        896,
+        128,
+        128
+      ],
+      "innerRect": [
+        260,
+        900,
+        120,
+        120
+      ],
+      "u0": 0.507813,
+      "u1": 0.742188,
+      "v0": 0.003906,
+      "v1": 0.121094,
       "source": "prozedural"
     }
   }

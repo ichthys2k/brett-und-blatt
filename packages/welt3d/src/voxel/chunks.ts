@@ -44,8 +44,23 @@ export const BLOCK_ORE = 15;
 export const BLOCK_TABLE = 16;
 export const BLOCK_LANTERN = 17;
 export const BLOCK_SIGN = 18;
+export const BLOCK_WOLLE_WEISS = 19;
+export const BLOCK_WOLLE_ROT = 20;
+export const BLOCK_WOLLE_BLAU = 21;
+export const BLOCK_WOLLE_GELB = 22;
+export const BLOCK_WOLLE_GRUEN = 23;
+export const BLOCK_WOLLE_SCHWARZ = 24;
+export const BLOCK_WOLLE_ORANGE = 25;
+export const BLOCK_WOLLE_LILA = 26;
+export const BLOCK_STROH = 27;
+export const BLOCK_DUNKELHOLZ = 28;
+export const BLOCK_MARMOR = 29;
+export const BLOCK_LEHM = 30;
+export const BLOCK_MOOS = 31;
+export const BLOCK_EIS = 32;
 
-export type VoxelBlockId = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18;
+/** Block-Kennung (0 = Luft); gültig sind die Einträge von `VOXEL_BLOCK_DEFS`. */
+export type VoxelBlockId = number;
 
 export type VoxelFaceDir = 0 | 1 | 2 | 3 | 4 | 5; // +X, -X, +Y, -Y, +Z, -Z
 
@@ -304,6 +319,174 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
     liquid: false,
     opaque: true,
     placeable: false,
+  },
+  {
+    id: 19,
+    key: 'wolle-weiss',
+    name: 'Wolle weiß',
+    tile: 'wolle-weiss',
+    tint: [1, 1, 1],
+    handColor: '#f0eee6',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+  },
+  {
+    id: 20,
+    key: 'wolle-rot',
+    name: 'Wolle rot',
+    tile: 'wolle-rot',
+    tint: [1, 1, 1],
+    handColor: '#c4382f',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+  },
+  {
+    id: 21,
+    key: 'wolle-blau',
+    name: 'Wolle blau',
+    tile: 'wolle-blau',
+    tint: [1, 1, 1],
+    handColor: '#3a6fc4',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+  },
+  {
+    id: 22,
+    key: 'wolle-gelb',
+    name: 'Wolle gelb',
+    tile: 'wolle-gelb',
+    tint: [1, 1, 1],
+    handColor: '#e8c43a',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+  },
+  {
+    id: 23,
+    key: 'wolle-gruen',
+    name: 'Wolle grün',
+    tile: 'wolle-gruen',
+    tint: [1, 1, 1],
+    handColor: '#4ea04a',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+  },
+  {
+    id: 24,
+    key: 'wolle-schwarz',
+    name: 'Wolle schwarz',
+    tile: 'wolle-schwarz',
+    tint: [1, 1, 1],
+    handColor: '#2c2c32',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+  },
+  {
+    id: 25,
+    key: 'wolle-orange',
+    name: 'Wolle orange',
+    tile: 'wolle-orange',
+    tint: [1, 1, 1],
+    handColor: '#e8832e',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+  },
+  {
+    id: 26,
+    key: 'wolle-lila',
+    name: 'Wolle lila',
+    tile: 'wolle-lila',
+    tint: [1, 1, 1],
+    handColor: '#8a4cc0',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+  },
+  {
+    id: 27,
+    key: 'stroh',
+    name: 'Stroh',
+    tile: 'stroh',
+    tint: [1, 1, 1],
+    handColor: '#d8b84a',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+  },
+  {
+    id: 28,
+    key: 'dunkelholz',
+    name: 'Dunkelholz',
+    tile: 'dunkelholz',
+    tint: [1, 1, 1],
+    handColor: '#5a3a22',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+  },
+  {
+    id: 29,
+    key: 'marmor',
+    name: 'Marmor',
+    tile: 'marmor',
+    tint: [1, 1, 1],
+    handColor: '#e6e4e8',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+  },
+  {
+    id: 30,
+    key: 'lehm',
+    name: 'Lehm',
+    tile: 'lehm',
+    tint: [1, 1, 1],
+    handColor: '#b8704a',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+  },
+  {
+    id: 31,
+    key: 'moos',
+    name: 'Moos-Pflaster',
+    tile: 'moos',
+    tint: [1, 1, 1],
+    handColor: '#6c8a58',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+  },
+  {
+    id: 32,
+    key: 'eis',
+    name: 'Eis',
+    tile: 'eis',
+    tint: [1, 1, 1],
+    handColor: '#a8d8f0',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
   },
 ];
 

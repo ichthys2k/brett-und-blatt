@@ -21,6 +21,20 @@ export const BLOCK_ATLAS_TILES = [
   'tisch',
   'laterne',
   'wegweiser',
+  'wolle-weiss',
+  'wolle-rot',
+  'wolle-blau',
+  'wolle-gelb',
+  'wolle-gruen',
+  'wolle-schwarz',
+  'wolle-orange',
+  'wolle-lila',
+  'stroh',
+  'dunkelholz',
+  'marmor',
+  'lehm',
+  'moos',
+  'eis',
 ] as const;
 
 export type BlockAtlasTileId = (typeof BLOCK_ATLAS_TILES)[number];
