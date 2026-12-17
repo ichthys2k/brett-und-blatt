@@ -1,7 +1,19 @@
 import { DEFAULT_FIGURE, FIGURE_FACES, FIGURE_FX, FIGURE_ITEMS, FIGURE_PART_SLOTS, FIGURE_PETS, FIGURE_PIVOTS, figureClip, figureFromSeed, withFigureValue } from '@brett-und-blatt/engine';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { PlayerFigure, clipKeyframes, figureSvg, scheduleFigureEvents, showKeyframes } from '../src';
+import { PlayerFigure, clampFigureRate, clipKeyframes, figureSvg, scheduleFigureEvents, showKeyframes } from '../src';
+
+describe('Geschwindigkeit (#1585, Stufe B)', () => {
+  it('klemmt auf 0,5 bis 2 und nimmt bei Unbrauchbarem 1', () => {
+    expect(clampFigureRate(undefined)).toBe(1);
+    expect(clampFigureRate(Number.NaN)).toBe(1);
+    expect(clampFigureRate(0)).toBe(1);
+    expect(clampFigureRate(-3)).toBe(1);
+    expect(clampFigureRate(0.1)).toBe(0.5);
+    expect(clampFigureRate(9)).toBe(2);
+    expect(clampFigureRate(1.25)).toBe(1.25);
+  });
+});
 
 describe('Spielfigur zeichnen (#1579)', () => {
   it('jedes Gelenk ist eine eigene Gruppe mit Drehpunkt, für Kind und Tier', () => {

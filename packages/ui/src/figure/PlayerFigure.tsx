@@ -30,6 +30,8 @@ export interface PlayerFigureProps {
   /** Kind bzw. Tier zeichnen (Vorgabe beide). */
   person?: boolean;
   pet?: boolean;
+  /** Abspielgeschwindigkeit (#1585, Stufe B, Tänze im Takt): Vorgabe 1, geklemmt auf 0,5 bis 2, unbrauchbare Werte zählen als 1. */
+  rate?: number;
   /** Auch bei „Bewegung reduzieren“ abspielen (nur auf ausdrücklichen Knopfdruck). */
   force?: boolean;
   label?: string;
@@ -43,6 +45,12 @@ export interface PlayerFigureProps {
 }
 
 const reduced = figureReduced;
+
+/** Geschwindigkeit des Clips: 0,5 bis 2, bei NaN, 0 oder Negativem 1. */
+export function clampFigureRate(rate: number | undefined): number {
+  if (rate === undefined || !Number.isFinite(rate) || rate <= 0) return 1;
+  return Math.min(2, Math.max(0.5, rate));
+}
 
 /** Pause zwischen zwei Lidschlägen (ms) und Dauer des Lidschlags. */
 export const BLINK_PAUSE: readonly [number, number] = [3000, 6000];
@@ -124,7 +132,7 @@ export function scheduleFigureEvents(clip: FigureClip, onEvent: (name: string) =
   };
 }
 
-export function PlayerFigure({ spec, view = 'all', size = 160, clip: wanted = 'stehen', play: replay = 0, loop = false, idle = false, who = 'both', person, pet, force, label, className, gaze, onDone, onEvent }: PlayerFigureProps) {
+export function PlayerFigure({ spec, view = 'all', size = 160, clip: wanted = 'stehen', play: replay = 0, loop = false, idle = false, who = 'both', person, pet, force, rate, label, className, gaze, onDone, onEvent }: PlayerFigureProps) {
   const idling = useFigureIdle({ active: idle && wanted === 'stehen', who: who === 'pet' ? 'pet' : 'person' });
   const idleNow = idle && wanted === 'stehen';
   const clip = idleNow ? idling.clip : wanted;
@@ -136,18 +144,30 @@ export function PlayerFigure({ spec, view = 'all', size = 160, clip: wanted = 's
   done.current = idleNow ? idling.onDone : onDone;
   const event = useRef(onEvent);
   event.current = onEvent;
+  const speed = clampFigureRate(rate);
+  const speedRef = useRef(speed);
+  speedRef.current = speed;
+  const runningRef = useRef<Animation[]>([]);
+  // Läuft ein Clip schon, ändert eine neue Geschwindigkeit nur das Tempo, ohne neu zu starten.
+  useEffect(() => {
+    for (const animation of runningRef.current) animation.playbackRate = speed;
+  }, [speed]);
   useEffect(() => {
     const root = ref.current;
     const named = figureClipFor(clip);
     const found = named && loop ? { ...named, loops: Infinity } : named;
     if (!root || !found || (reduced() && !force)) return;
     const running = playFigureClip(root, found, who);
-    const stopEvents = scheduleFigureEvents(found, (name) => event.current?.(name));
+    runningRef.current = running;
+    const start = speedRef.current;
+    if (start !== 1) for (const animation of running) animation.playbackRate = start;
+    const stopEvents = scheduleFigureEvents(start === 1 ? found : { ...found, ms: found.ms / start }, (name) => event.current?.(name));
     let cancelled = false;
     if (Number.isFinite(found.loops) && running[0]) running[0].finished.then(() => !cancelled && done.current?.(), () => undefined);
     return () => {
       cancelled = true;
       stopEvents();
+      runningRef.current = [];
       for (const animation of running) animation.cancel();
     };
   }, [markup, clip, play, loop, who, force]);

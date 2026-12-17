@@ -3,6 +3,8 @@ import { KnsButton, KnsDialog, KnsToggleRow, PlayerFigure, figureReduced } from 
 import { useState } from 'react';
 import { t } from '../../i18n';
 import { saveFigureCalm, useFigureCalm } from '../../lib/figureCalmStore';
+import { useDanceRate } from '../../lib/danceRate';
+import { figureClipMs } from '../../lib/danceRateCalc';
 import { assignWheelSlot, useWheel } from '../../lib/wheelStore';
 import { speakMathText } from '../../lib/vorleser';
 
@@ -19,6 +21,7 @@ export function ConsoleReactionWheel({ spec, name, speak, onClose }: { spec: Fig
   const wheel = useWheel();
   const calm = useFigureCalm();
   const [clip, setClip] = useState<{ id: string; n: number }>({ id: 'stehen', n: 0 });
+  const rate = useDanceRate(clip.id, figureClipMs(clip.id));
   const [editing, setEditing] = useState(false);
   const [slot, setSlot] = useState(0);
   const [shown, setShown] = useState('');
@@ -29,7 +32,7 @@ export function ConsoleReactionWheel({ spec, name, speak, onClose }: { spec: Fig
   return (
     <KnsDialog title={t('figure.wheel.title')} size="m" className="kns-rrad" onClose={onClose}>
       <div className="kns-rrad-stage">
-        <PlayerFigure spec={spec} size="100%" clip={clip.id} play={clip.n} force={clip.id !== 'stehen'} label={t('figure.of', { name })} />
+        <PlayerFigure spec={spec} size="100%" clip={clip.id} play={clip.n} force={clip.id !== 'stehen'} rate={rate} label={t('figure.of', { name })} />
       </div>
       <p className="kns-rrad-caption" aria-live="polite">
         {shown || (editing ? t('figure.wheel.editHint') : t('figure.wheel.hint'))}

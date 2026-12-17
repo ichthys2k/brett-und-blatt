@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultPlaylist, musicTracks, pickTrack, playableTracks, playlists, playlistTracks, seasonPlaylists, seasonTracks, type MusicPrefs, type MusicTrack } from '../src/audio/music';
+import { MUSIC_BPM_RANGE, defaultPlaylist, musicTracks, pickTrack, playableTracks, playlists, playlistTracks, seasonPlaylists, seasonTracks, type MusicPrefs, type MusicTrack } from '../src/audio/music';
 
 const track = (id: string): MusicTrack => ({ id, title: id, file: `${id}.mp3`, playlist: 'test' });
 const prefs = (over: Partial<MusicPrefs> = {}): MusicPrefs => ({ starred: [], excluded: [], onlyStars: false, ...over });
@@ -16,6 +16,11 @@ describe('Musik-Katalog', () => {
       expect(ids, item.id).toContain(item.playlist);
       expect(item.file, item.id).toBe(`${item.id}.mp3`);
       expect(item.id, item.id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      if (item.bpm !== undefined) {
+        expect(Number.isFinite(item.bpm), `${item.id}: bpm ist eine Zahl`).toBe(true);
+        expect(item.bpm, item.id).toBeGreaterThanOrEqual(MUSIC_BPM_RANGE[0]);
+        expect(item.bpm, item.id).toBeLessThanOrEqual(MUSIC_BPM_RANGE[1]);
+      }
     }
   });
 
