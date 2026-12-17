@@ -1,4 +1,4 @@
-import { BLOCK_AIR, BLOCK_GLASS, BLOCK_PLANKS, BLOCK_ROOF, VOXEL_HOUSE_SITES, VoxelWorldGrid, hashVoxelSeed, houseBlockAt, houseFloorY, isVillagePath, VOXEL_TABLE_SITES } from '@brett-und-blatt/welt3d/light';
+import { BLOCK_AIR, BLOCK_GLASS, BLOCK_PLANKS, BLOCK_ROOF, VOXEL_HOUSE_SITES, VoxelWorldGrid, hashVoxelSeed, houseBlockAt, houseFloorY, isVillagePath, VOXEL_TABLE_SITES, BLOCK_LANTERN, VOXEL_LANTERN_SITES, generateVoxelChunk, terrainColumnHeight } from '@brett-und-blatt/welt3d/light';
 import { describe, expect, it } from 'vitest';
 
 describe('Häuser im Dorf (#1640)', () => {
@@ -36,5 +36,21 @@ describe('Dorfwege', () => {
     expect(isVillagePath(12, 7)).toBe(true);
     expect(isVillagePath(40, 40)).toBe(false);
     expect(VOXEL_TABLE_SITES.length).toBeGreaterThan(0);
+  });
+});
+
+describe('Laternen', () => {
+  it('stehen auf trockenem Land als Pfosten mit leuchtendem Kopf', () => {
+    const seed = hashVoxelSeed('kloetzchenland');
+    let gefunden = 0;
+    for (const [x, z] of VOXEL_LANTERN_SITES) {
+      const ground = terrainColumnHeight(x, z, seed);
+      if (ground <= 5) continue;
+      const cy = Math.floor((ground + 3) / 16);
+      const chunk = generateVoxelChunk([Math.floor(x / 16), cy, Math.floor(z / 16)]);
+      const idx = ((ground + 3 - cy * 16) * 16 + (z - Math.floor(z / 16) * 16)) * 16 + (x - Math.floor(x / 16) * 16);
+      if (chunk.blocks[idx] === BLOCK_LANTERN) gefunden += 1;
+    }
+    expect(gefunden).toBeGreaterThan(0);
   });
 });

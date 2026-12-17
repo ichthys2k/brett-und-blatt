@@ -37,6 +37,7 @@ export const DEFAULT_BLOCK_TILES = [
   'glas',
   'erz',
   'tisch',
+  'laterne',
 ];
 
 const MATERIAL_DEFAULTS = {
@@ -264,6 +265,12 @@ export function synthesizeBlockTileRgba(tileId, size) {
         } else if (edge < 0.04) {
           rgb = [120, 82, 46];
         }
+      } else if (tileId === 'laterne') {
+        // Laterne: warm leuchtende Scheibe mit dunklem Rahmen und Sprossenkreuz
+        const edge = Math.min(u, v, 1 - u, 1 - v);
+        const bar = Math.abs(u - 0.5) < 0.04 || Math.abs(v - 0.5) < 0.04;
+        if (edge < 0.1 || bar) rgb = [58, 42, 30];
+        else rgb = mixRgb([255, 232, 140], [255, 196, 84], Math.min(1, Math.hypot(u - 0.5, v - 0.5) * 1.6));
       } else if (tileId === 'erz') {
         // Erz: Stein mit goldenen und blauen Adern
         const n = fbmPeriodic(u, v, 97);
