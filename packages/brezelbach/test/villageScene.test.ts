@@ -35,7 +35,8 @@ describe('Sichtbares Dorf (#864)', () => {
     let s = rich();
     expect(rankLayerMotif(s)).toBeNull();
     for (let rank = 1; rank < CITY_RANKS.length; rank += 1) {
-      s = { ...s, devices: { a: { ...s.devices.a!, earned: s.devices.a!.earned + 1e16 } } };
+      const seals = CITY_RANKS[rank]!.seals;
+      s = { ...s, devices: { a: { ...s.devices.a!, earned: seals ** 3 * 1e9 * 1.001 } } };
       s = rise(s, 'a', 0);
       expect(rankLayerMotif(s)).toBe(`rang-${CITY_RANKS[rank]!.id}`);
     }

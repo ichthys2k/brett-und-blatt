@@ -1,8 +1,8 @@
 import { BUILDINGS, GUILDS, PRICE_GROWTH, buildingById, type BuildingId, type GuildId } from './buildings';
 import { GUILD_DAY_FACTOR, GUILD_DAY_LONG_MS, GUILD_DAY_MAX_AHEAD_MS, GUILD_DAY_MS, extendGuildDay } from './guildDays';
 import { APPRENTICE_DISCOUNT, START_KIT, START_KIT_2, sealsFor } from './privileges';
-import { DISCOVERIES, KNOWLEDGE_PER_MINUTE, KNOWLEDGE_PER_SEAL, REPEAT_MAX, SCRIPTORIUM_PER_HOUR, discoveryById, discoveryCost, type Discovery } from './tree';
-import { MAX_ERA, needFor, rankFactor } from './rights';
+import { DISCOVERIES, KNOWLEDGE_PER_MINUTE, KNOWLEDGE_PER_SEAL, REPEAT_MAX, SCRIPTORIUM_MAX_MONASTERIES, SCRIPTORIUM_PER_HOUR, discoveryById, discoveryCost, type Discovery } from './tree';
+import { MAX_ERA, sealFactor, sealsOfPretzels, stageOfSeals } from './rights';
 import { UPGRADES, upgradeById, type Upgrade } from './upgrades';
 import { glazeFactor } from './achievements';
 import { residentPercent } from './residents';
@@ -321,7 +321,19 @@ export function hasPrivilege(state: BrezelbachState, id: string): boolean {
   return allLedgers(state).some((l) => l.privileges?.[id] === 1);
 }
 
-/** Siegel, die alle Aufstiege bisher gebracht haben. */
+/** Brezeln, die vor den bisherigen Aufstiegen gebacken wurden (alle Geräte). */
+export const keptEarned = (state: BrezelbachState): number => allLedgers(state).reduce((sum, l) => sum + (l.kept?.earned ?? 0), 0);
+
+/** Siegel des Stadtrechts (Variante E): Kubikwurzel der vor den Aufstiegen gebackenen Brezeln, je 1e9; jedes gibt +1 % Ertrag. */
+export const sealCount = (state: BrezelbachState): number => sealsOfPretzels(keptEarned(state));
+
+/** Siegel, die ein Aufstieg jetzt insgesamt ergäbe. */
+export const sealPotential = (state: BrezelbachState): number => sealsOfPretzels(keptEarned(state) + eraEarned(state));
+
+/** Sichtbare Stadtstufe (0–4) nach Siegeln. */
+export const stageNow = (state: BrezelbachState): number => stageOfSeals(sealCount(state));
+
+/** Siegel, die der Aufstieg Nr. 1…rank für das Wissen gebracht haben (Wissens-Siegel, nicht die Ertrags-Siegel). */
 export function sealsEarned(state: BrezelbachState): number {
   let sum = 0;
   for (let r = 1; r <= rankOf(state); r += 1) sum += sealsFor(r);
@@ -448,7 +460,7 @@ export function buildingRate(state: BrezelbachState, id: BuildingId, glaze: numb
   }
   percent += residentPercent(state, id, (source) => owned(state, source)) * (leagued ? 2 : 1);
   percent += hofBoostPercent(state, id);
-  return building.rate * factor * (1 + percent / 100) * (1 + village / 100) * glaze * rankFactor(rankOf(state)) * treatFactor(state) * santaFactor(state) * cribFactor(state) * (1 + (LEVEL_PERCENT / 100) * levelOf(state, id)) * (1 + discoveryLevel(state, 'meister-bakery') / 100) * festFactor(state) * maibaumFactor(state) * crownFactor(state, building.guild) * stampBookFactor(bookStampCount(state), boughtUpgradeIds(state));
+  return building.rate * factor * (1 + percent / 100) * (1 + village / 100) * glaze * sealFactor(sealCount(state)) * treatFactor(state) * santaFactor(state) * cribFactor(state) * (1 + (LEVEL_PERCENT / 100) * levelOf(state, id)) * (1 + discoveryLevel(state, 'meister-bakery') / 100) * festFactor(state) * maibaumFactor(state) * crownFactor(state, building.guild) * stampBookFactor(bookStampCount(state), boughtUpgradeIds(state));
 }
 
 /** Brezeln je Sekunde je Zunft (ohne Zunfttag). */
@@ -841,8 +853,7 @@ export function buyUpgrade(state: BrezelbachState, deviceId: string, id: string)
 
 /** Kann Brezelbach in die nächste Stufe aufsteigen? */
 export function canRise(state: BrezelbachState): boolean {
-  const rank = rankOf(state);
-  return rank < MAX_ERA && eraEarned(state) >= needFor(rank + 1);
+  return rankOf(state) < MAX_ERA && sealPotential(state) > sealCount(state);
 }
 
 /**
@@ -1249,7 +1260,7 @@ export function knowledgeForSeconds(state: BrezelbachState, seconds: number, now
 
 /** Wissen, das die Schreibstube je Sekunde forscht: eine Einheit je Stunde und Kloster, doppelt mit „Fleißige Schreibstube“. */
 export function scriptoriumRate(state: BrezelbachState): number {
-  return (owned(state, 'monastery') * SCRIPTORIUM_PER_HOUR * (hasPrivilege(state, 'scriptorium-plus') ? 2 : 1)) / 3600;
+  return (Math.min(owned(state, 'monastery'), SCRIPTORIUM_MAX_MONASTERIES) * SCRIPTORIUM_PER_HOUR * (hasPrivilege(state, 'scriptorium-plus') ? 2 : 1)) / 3600;
 }
 
 /** Insgesamt erspieltes Wissen: Backzeit und Schreibstube über alle Geräte, dazu 50 je Siegel des Stadtrechts. */
@@ -1262,7 +1273,7 @@ export function knowledgeSpent(state: BrezelbachState): number {
   let sum = 0;
   for (const d of DISCOVERIES) {
     if (d.repeatable) for (let level = 1; level <= discoveryLevel(state, d.id); level += 1) sum += discoveryCost(d, level);
-    else if (hasPrivilege(state, d.id)) sum += d.cost;
+    else if (hasPrivilege(state, d.id)) sum += discoveryCost(d);
   }
   return sum;
 }

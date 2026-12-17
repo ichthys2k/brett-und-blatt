@@ -85,7 +85,7 @@ export function SourdoughSection({ state, device, now }: { state: BrezelbachStat
 
   const known = BUILDINGS.filter((b) => everOwned(state, b.id) > 0 || levelOf(state, b.id) > 0);
   return (
-    <KnsSection title="Sauerteig" hint="Ein Ansatz reift etwa 20 Stunden. Im Topf warten bis zu drei, nichts verdirbt. Die erste Partie des Tages füttert den Sauerteig.">
+    <KnsSection title="Sauerteig" hint="Ein Ansatz reift etwa 16 Stunden. Im Topf warten bis zu drei, nichts verdirbt. Die erste Partie des Tages füttert den Sauerteig.">
       <div className="bzb-dough">
         <div className="bzb-dough-jar" role="img" aria-label={`Im Topf: ${jar} von ${SOURDOUGH_JAR} reifen Ansätzen`}>
           {Array.from({ length: SOURDOUGH_JAR }, (_, i) => (

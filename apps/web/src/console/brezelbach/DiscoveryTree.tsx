@@ -66,7 +66,7 @@ export function DiscoveryTree({ state, device }: { state: BrezelbachState; devic
   return (
     <KnsSection
       title="Entdeckungen"
-      hint={`Du hast ${formatKnowledge(balance)} Wissen 📜. Jede Minute erspielter Backzeit bringt 1, jedes Siegel des Stadtrechts ${KNOWLEDGE_PER_SEAL}${research > 0 ? `, die Schreibstube im Kloster forscht ${formatKnowledge(research)} je Stunde mit` : ''}. Entdeckungen bleiben für immer, auch nach jedem Aufstieg.`}
+      hint={`Du hast ${formatKnowledge(balance)} Wissen 📜. Jede Minute erspielter Backzeit bringt 1, jeder der ersten Aufstiege im Stadtrecht noch ein paar Wissens-Siegel zu je ${KNOWLEDGE_PER_SEAL}${research > 0 ? `, die Schreibstube im Kloster forscht ${formatKnowledge(research)} je Stunde mit` : ''}. Entdeckungen bleiben für immer, auch nach jedem Aufstieg.`}
     >
       <div className="bzb-queue" aria-label="Warteschlange">
         <p className="bzb-hidden">

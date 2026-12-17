@@ -13,8 +13,8 @@ export const START_KIT: Partial<Record<BuildingId, number>> = { 'dough-bowl': 10
 /** Was „Grundausstattung II“ zusätzlich gibt. */
 export const START_KIT_2: Partial<Record<BuildingId, number>> = { 'pretzel-shop': 5, mill: 5 };
 
-/** Siegel, die der Aufstieg auf diese Stufe bringt: 1, 2, 3, 4, danach je Jubiläum 3. */
-export const sealsFor = (rank: number): number => (rank < 1 ? 0 : rank <= 4 ? rank : 3);
+/** Wissens-Siegel, die der Aufstieg Nr. `rank` bringt: 1, 2, 3, 4, dann 3 bis Aufstieg 6, danach keine mehr (Variante E: Aufstiege sind häufig). */
+export const sealsFor = (rank: number): number => (rank < 1 ? 0 : rank <= 4 ? rank : rank <= 6 ? 3 : 0);
 
 /** Abzug der „Fleißigen Lehrlinge“ auf Verbesserungen. */
 export const APPRENTICE_DISCOUNT = 0.9;

@@ -21,7 +21,7 @@ describe('Backbuch und Ausruf (#953)', () => {
     const book = bakeBook(s, NOW);
     expect(book.sourdough).toBe(true);
     expect(book.discoveries).toBe(1);
-    expect(book.knowledgeBalance).toBeCloseTo(300 - 40, 2);
+    expect(book.knowledgeBalance).toBeCloseTo(300 - 60, 2);
     expect(book.knowledgeEarned).toBeCloseTo(300, 2);
     expect(book.strokes).toBe(12);
     expect(book.staff.level).toBe(1);

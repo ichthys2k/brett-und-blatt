@@ -36,9 +36,11 @@ import {
   sanitizeBrezelbach,
   todaysEggSpots,
   yearOverview,
-  needFor,
   type BrezelbachState,
 } from '../src';
+
+/** Brezeln, die der Abschnitt Nr. `rank` braucht, damit ein Aufstieg Siegel bringt (jeder Abschnitt hundertmal so viel). */
+const needFor = (rank: number): number => 1e9 * 100 ** (rank - 1);
 
 const at = (y: number, m: number, d: number, h = 12): number => new Date(y, m - 1, d, h).getTime();
 const ymd = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
