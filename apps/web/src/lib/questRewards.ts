@@ -1,5 +1,5 @@
 import { claimQuestReward, type QuestDef, type QuestReward, type QuestState } from '@brett-und-blatt/quests';
-import { applyQuestBackzeit, grantShop, questBackzeitBooked, shopOwned } from '@brett-und-blatt/brezelbach';
+import { applyQuestBackzeit, grantShop, questBackzeitBooked, questBackzeitFits, shopOwned } from '@brett-und-blatt/brezelbach';
 import { shopTier } from '@brett-und-blatt/engine';
 import { deviceCounterId } from './deviceCounter';
 import { loadBrezelbach, updateBrezelbach } from './brezelbachStore';
@@ -12,7 +12,8 @@ import { activeQuestDefs } from './questCatalog';
 /*
  * Auszahlung der Quest-Belohnungen (Q2.2, #1665). Ein Figurenteil gehört danach dem Pass wie ein gekauftes: es steht
  * im Brezelbach-Kassenbuch (`shop`, je Gerät, beim Abgleich vereinigt). Die Wahl steht in `claimed` des Quest-Stands.
- * Backzeit (Q2.3, #1666) bucht `applyQuestBackzeit` gegen die Tagesration; die Marke `quest:<id>` im Kassenbuch und `paid` im Quest-Stand sorgen für genau eine Buchung je Quest und Pass.
+ * Backzeit (Q2.3, #1666) bucht `applyQuestBackzeit` gegen die Tagesration, und zwar ganz oder gar nicht: Passt sie heute nicht mehr hinein, wartet sie (Q2.4, #1699) –
+ * nichts wird gewählt, gebucht oder markiert, bis Platz ist, wie bei den Hausauftrags-Gutscheinen. Die Marke `quest:<id>` im Kassenbuch und `paid` im Quest-Stand sorgen für genau eine Buchung je Quest und Pass.
  * Reihenfolge: erst `claimed`, dann das Teil, und `payClaimed` holt Versäumtes nach (Absturz dazwischen, Abgleich mit
  * einem Gerät, das nur `claimed` kennt). So geht nie ein gewähltes Teil verloren; doppelt bekommen kann man nichts.
  */
@@ -33,8 +34,20 @@ function grantPart(key: string): void {
 /** Was die Auszahlung einer Belohnung gebracht hat; Backzeit nur, wenn sie diesmal gebucht wurde. */
 export interface QuestPayout {
   reward: QuestReward;
-  /** Gebuchte Backzeit in Sekunden (0, wenn die Tagesration voll war) und ob die Ration den Betrag gekürzt hat. */
-  backzeit?: { seconds: number; capped: boolean };
+  /** Gebuchte Backzeit in Sekunden; nur gesetzt, wenn sie diesmal wirklich gebucht wurde. */
+  backzeit?: { seconds: number };
+  /** Die Backzeit passt heute nicht ganz in die Tagesration: nichts ist gewählt oder gebucht, sie wartet abholbar. */
+  waiting?: true;
+}
+
+/**
+ * Wartet die Backzeit dieser Quest heute? Ja, wenn sie hier gebucht würde (kein Gast, Brezelbach an), noch nicht gebucht
+ * ist und nicht ganz in die Tagesration passt. Rein; für den Hinweis im Quest-Buch.
+ */
+export function backzeitWaits(minutes: number, questId: string, now = Date.now()): boolean {
+  if (passBook.activeIsGuest() || !brezelbachAllowed()) return false;
+  const state = loadBrezelbach();
+  return !questBackzeitBooked(state, questId) && !questBackzeitFits(state, minutes, now);
 }
 
 /** Backzeit einer Quest in Minuten, wenn der Stand sie als gewählt oder abgeholt führt. */
@@ -45,22 +58,25 @@ function claimedBackzeit(def: QuestDef, state: QuestState): number | null {
 }
 
 /**
- * Bucht die Backzeit einer Quest im Dorf des aktiven Passes, höchstens bis zur Tagesration, und vermerkt es im
+ * Bucht die Backzeit einer Quest im Dorf des aktiven Passes, ganz und höchstens bis zur Tagesration, und vermerkt es im
  * Quest-Stand (`paid`). Doppelt gebucht wird nie: Das Kassenbuch des Dorfes (`credited`) und die Marke `paid` reisen beide mit dem
  * Abgleich, und jede allein genügt. Ohne Brezelbach (Klasse hat es abgeschaltet) und für Gäste wird nichts gebucht; es
- * bleibt gewählt und kommt später, sobald es geht. `null`: heute nichts zu buchen.
+ * bleibt gewählt und kommt später, sobald es geht. Passt sie heute nicht ganz in die Ration, bucht und markiert sie nichts
+ * (`'waiting'`; später erneut versuchen). `null`: nichts gebucht (Gast, Brezelbach aus oder schon gebucht).
  */
-function payBackzeit(questId: string, minutes: number, now: number): { seconds: number; capped: boolean } | null {
+function payBackzeit(questId: string, minutes: number, now: number): { seconds: number } | 'waiting' | null {
   if (passBook.activeIsGuest() || !brezelbachAllowed()) return null;
-  let booked: { seconds: number; capped: boolean } | null = null;
+  let booked: { seconds: number } | 'waiting' | null = null;
   updateBrezelbach((state) => {
     const result = applyQuestBackzeit(state, deviceCounterId(), questId, minutes, now);
-    if (!result.reward.duplicate) booked = { seconds: result.reward.seconds, capped: result.reward.capped };
+    if (result.reward.capped) booked = 'waiting';
+    else if (!result.reward.duplicate) booked = { seconds: result.reward.seconds };
     return result.state;
   });
+  if (booked === 'waiting') return 'waiting';
   updateQuestsFor(null, (state) => (state.paid?.[questId] !== undefined ? state : { ...state, paid: { ...state.paid, [questId]: now } }));
   passSyncSoon(2000);
-  return booked as { seconds: number; capped: boolean } | null;
+  return booked as { seconds: number } | null;
 }
 
 /**
@@ -68,6 +84,16 @@ function payBackzeit(questId: string, minutes: number, now: number): { seconds: 
  * zahlt sie aus: Figurenteil über den Laden, Backzeit gegen die Tagesration. `null`, wenn die Wahl nicht gilt.
  */
 export function claimQuest(def: QuestDef, index: number, passId: string | null = null, now = Date.now()): QuestPayout | null {
+  const planned = def.rewards?.[index];
+  // Backzeit, die hier gebucht würde, aber heute nicht ganz in die Ration passt, wartet: nichts wählen, nichts markieren.
+  if (planned?.kind === 'backzeit' && (passId === null || passId === passBook.activeId()) && backzeitWaits(planned.minutes, def.id, now)) {
+    let valid = false;
+    updateQuestsFor(passId, (state) => {
+      valid = claimQuestReward(state, def, index) !== null;
+      return state;
+    });
+    return valid ? { reward: planned, waiting: true } : null;
+  }
   let reward: QuestReward | null = null;
   updateQuestsFor(passId, (state) => {
     const result = claimQuestReward(state, def, index);
@@ -83,7 +109,8 @@ export function claimQuest(def: QuestDef, index: number, passId: string | null =
   // Backzeit gehört dem aktiven Pass; für einen anderen Pass holt `payClaimed` sie nach, sobald er aktiv ist.
   if (claimed.kind === 'backzeit' && (passId === null || passId === passBook.activeId())) {
     const booked = payBackzeit(def.id, claimed.minutes, now);
-    if (booked) payout.backzeit = booked;
+    if (booked === 'waiting') payout.waiting = true;
+    else if (booked) payout.backzeit = booked;
   }
   return payout;
 }
@@ -115,7 +142,8 @@ export function payClaimed(state: QuestState = loadQuests(), defs: readonly Ques
       if (state.paid?.[def.id] === undefined) updateQuestsFor(null, (s) => (s.paid?.[def.id] !== undefined ? s : { ...s, paid: { ...s.paid, [def.id]: now } }));
       continue;
     }
-    if (payBackzeit(def.id, minutes, now)) missing.push(`backzeit:${def.id}`);
+    const booked = payBackzeit(def.id, minutes, now);
+    if (booked && booked !== 'waiting') missing.push(`backzeit:${def.id}`);
   }
   return missing;
 }
