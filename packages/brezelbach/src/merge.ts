@@ -59,7 +59,7 @@ function mergeImports(a: DeviceLedger, b: DeviceLedger): string[] | undefined {
 }
 
 /** Lebenszähler und -mengen (#881): Zähler größerer Wert, Mengen vereinigt – in beiden Zweigen von `mergeLedger`. */
-function mergeLifetime(a: DeviceLedger, b: DeviceLedger): Pick<DeviceLedger, 'sourdough' | 'levels' | 'staff' | 'bakery' | 'namedEver' | 'bookStamps' | 'knowledge' | 'discoveryLevels' | 'fest' | 'festCounts' | 'festYears' | 'born' | 'queue' | 'slots' | 'hofBoost' | 'hofMarks' | 'heraldCount' | 'gamesEver' | 'goldenCount' | 'privileges' | 'xmas' | 'treats' | 'santa' | 'starCount' | 'crib' | 'shop'> {
+function mergeLifetime(a: DeviceLedger, b: DeviceLedger): Pick<DeviceLedger, 'sourdough' | 'levels' | 'staff' | 'bakery' | 'namedEver' | 'bookStamps' | 'knowledge' | 'discoveryLevels' | 'fest' | 'festCounts' | 'festYears' | 'born' | 'queue' | 'slots' | 'hofBoost' | 'hofMarks' | 'heraldCount' | 'gamesEver' | 'goldenCount' | 'privileges' | 'xmas' | 'treats' | 'santa' | 'starCount' | 'crib' | 'shop' | 'playSec' | 'shopMin'> {
   const heraldCount = Math.max(a.heraldCount ?? 0, b.heraldCount ?? 0);
   const gamesEver = [...new Set([...(a.gamesEver ?? []), ...(b.gamesEver ?? [])])].sort().slice(0, GAMES_EVER_LIMIT);
   const privileges: Record<string, 1> = {};
@@ -83,6 +83,8 @@ function mergeLifetime(a: DeviceLedger, b: DeviceLedger): Pick<DeviceLedger, 'so
   const namedEver = a.namedEver || b.namedEver;
   const bookStamps = Math.max(a.bookStamps ?? 0, b.bookStamps ?? 0);
   const knowledge = Math.max(a.knowledge ?? 0, b.knowledge ?? 0);
+  const playSec = Math.max(a.playSec ?? 0, b.playSec ?? 0);
+  const shopMin = Math.max(a.shopMin ?? 0, b.shopMin ?? 0);
   const borns = [a.born ?? 0, b.born ?? 0].filter((t) => t > 0);
   const festYears: Record<string, number> = {};
   for (const y of new Set([...Object.keys(a.festYears ?? {}), ...Object.keys(b.festYears ?? {})])) festYears[y] = (a.festYears?.[y] ?? 0) | (b.festYears?.[y] ?? 0);
@@ -106,7 +108,7 @@ function mergeLifetime(a: DeviceLedger, b: DeviceLedger): Pick<DeviceLedger, 'so
   return { ...(Object.keys(festYears).length > 0 ? { festYears } : {}), ...(queue ? { queue: { ids: [...queue.ids], at: queue.at } } : {}),
     ...(slots ? { slots: { ids: [...slots.ids], at: slots.at } } : {}),
     ...(Object.keys(hofBoost).length > 0 ? { hofBoost } : {}),
-    ...(hofMarks > 0 ? { hofMarks } : {}), ...(borns.length > 0 ? { born: Math.min(...borns) } : {}), ...(Object.keys(fest).length > 0 ? { fest } : {}), ...(Object.keys(festCounts).length > 0 ? { festCounts } : {}), ...(knowledge > 0 ? { knowledge } : {}), ...(Object.keys(discoveryLevels).length > 0 ? { discoveryLevels } : {}), ...(bookStamps > 0 ? { bookStamps } : {}), ...(bakery ? { bakery: { ...bakery } } : {}), ...(namedEver ? { namedEver: true as const } : {}), ...(staff > 0 ? { staff } : {}), ...(sourdough ? { sourdough } : {}), ...(Object.keys(levels).length > 0 ? { levels } : {}), ...(starCount > 0 ? { starCount } : {}), ...(crib > 0 ? { crib } : {}), ...(santa > 0 ? { santa } : {}), ...(shop.length > 0 ? { shop } : {}), ...(treats > 0 ? { treats } : {}), ...(Object.keys(xmas).length > 0 ? { xmas: pruneXmas(xmas) } : {}), ...(Object.keys(privileges).length > 0 ? { privileges } : {}), ...(goldenCount > 0 ? { goldenCount } : {}), ...(heraldCount > 0 ? { heraldCount } : {}), ...(gamesEver.length > 0 ? { gamesEver } : {}) };
+    ...(hofMarks > 0 ? { hofMarks } : {}), ...(borns.length > 0 ? { born: Math.min(...borns) } : {}), ...(Object.keys(fest).length > 0 ? { fest } : {}), ...(Object.keys(festCounts).length > 0 ? { festCounts } : {}), ...(knowledge > 0 ? { knowledge } : {}), ...(playSec > 0 ? { playSec } : {}), ...(shopMin > 0 ? { shopMin } : {}), ...(Object.keys(discoveryLevels).length > 0 ? { discoveryLevels } : {}), ...(bookStamps > 0 ? { bookStamps } : {}), ...(bakery ? { bakery: { ...bakery } } : {}), ...(namedEver ? { namedEver: true as const } : {}), ...(staff > 0 ? { staff } : {}), ...(sourdough ? { sourdough } : {}), ...(Object.keys(levels).length > 0 ? { levels } : {}), ...(starCount > 0 ? { starCount } : {}), ...(crib > 0 ? { crib } : {}), ...(santa > 0 ? { santa } : {}), ...(shop.length > 0 ? { shop } : {}), ...(treats > 0 ? { treats } : {}), ...(Object.keys(xmas).length > 0 ? { xmas: pruneXmas(xmas) } : {}), ...(Object.keys(privileges).length > 0 ? { privileges } : {}), ...(goldenCount > 0 ? { goldenCount } : {}), ...(heraldCount > 0 ? { heraldCount } : {}), ...(gamesEver.length > 0 ? { gamesEver } : {}) };
 }
 
 /** Zeitspannen zweier Fassungen desselben Geräts: je Beginn gilt die längere (sie wachsen nur), die jüngsten bleiben. */

@@ -42,9 +42,9 @@ describe('Laden der Spielfigur', () => {
   });
 
   it('Preisstufen: teuer und aufsteigend, Sterne folgen den Minuten', () => {
-    expect(SHOP_TIERS.schlicht).toMatchObject({ minutes: 60, stars: 9 });
-    expect(SHOP_TIERS.schoen).toMatchObject({ minutes: 180, stars: 27 });
-    expect(SHOP_TIERS.selten).toMatchObject({ minutes: 600, stars: 90 });
+    expect(SHOP_TIERS.schlicht).toMatchObject({ minutes: 100, stars: 9 });
+    expect(SHOP_TIERS.schoen).toMatchObject({ minutes: 300, stars: 27 });
+    expect(SHOP_TIERS.selten).toMatchObject({ minutes: 1000, stars: 90 });
     expect(shopTier('thut', 'zauberhut')).toBe('selten');
     expect(shopTier('hut', 'muetze')).toBe('schlicht');
     expect(shopTier('hut', 'krone')).toBeUndefined();
