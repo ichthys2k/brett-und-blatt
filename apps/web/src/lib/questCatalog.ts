@@ -139,6 +139,31 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     source: 'builtin',
     goals: [{ id: 'sieg', text: 'Gewinne 1 Partie gegen Menschen (am Gerät oder online)', match: { kind: 'gameFinished', outcome: 'win', modes: ['hotseat', 'online'] }, target: 1 }],
   },
+  // Welten (Q5.1, #1668): Klötzchenland meldet echte eigene Aktionen als `worldEvent` (`mined`, `placed`, `crafted`).
+  {
+    id: 'welt:kloetzchenland:schuerfen',
+    title: 'Ein Häuflein Klötzchen',
+    text: 'Baumeister Biber braucht Material für seine Brücke. Bau im Klötzchenland Blöcke ab, wie es dir gefällt.',
+    giver: 'Baumeister Biber',
+    source: 'builtin',
+    goals: [{ id: 'schuerfen', text: 'Baue 20 Blöcke im Klötzchenland ab', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'mined' }, target: 20 }],
+  },
+  {
+    id: 'welt:kloetzchenland:basteln',
+    title: 'Etwas Eigenes basteln',
+    text: 'Müller Dachs zeigt dir gern, wie aus Funden etwas Neues wird. Öffne im Klötzchenland den Beutel und bastle ein Rezept.',
+    giver: 'Müller Dachs',
+    source: 'builtin',
+    goals: [{ id: 'basteln', text: 'Bastle 1 Rezept im Klötzchenland', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'crafted' }, target: 1 }],
+  },
+  {
+    id: 'welt:kloetzchenland:bauen',
+    title: 'Der erste Mauerring',
+    text: 'Bäckerin Gans träumt von einer kleinen Backstube. Setze im Klötzchenland Blöcke, so viele und so schön du magst.',
+    giver: 'Bäckerin Gans',
+    source: 'builtin',
+    goals: [{ id: 'bauen', text: 'Setze 10 Blöcke im Klötzchenland', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'placed' }, target: 10 }],
+  },
 ];
 
 const sources = new Set<QuestSource>();

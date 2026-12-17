@@ -86,6 +86,19 @@ export function countQuestEvent(passId: string | null, event: QuestEvent): strin
   return done;
 }
 
+/**
+ * Zählt eine echte eigene Aktion in einer Welt (#1668, Q5.1) für den aktiven Pass. Ein Gast zählt nichts; Quests sind
+ * eine Zugabe und dürfen die Welt nie stören.
+ */
+export function countWorldEvent(worldId: string, name: string, at = Date.now()): string[] {
+  if (passBook.activeIsGuest()) return [];
+  try {
+    return countQuestEvent(null, { kind: 'worldEvent', at, worldId, name });
+  } catch {
+    return [];
+  }
+}
+
 const completedListeners = new Set<() => void>();
 
 /** Meldet, wenn eine Quest des aktiven Passes neu abgeschlossen wurde (für den Hinweis am Partieende); liefert die Abmeldung. */
