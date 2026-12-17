@@ -1,6 +1,6 @@
 import { bestOfStage } from './best-of';
 import type { Options } from '@brett-und-blatt/engine';
-import { disciplineOf } from './disciplines';
+import { matchGame, needsPick } from './disciplines';
 import { eveningDueAt, isEvening } from './evening';
 import { tokensOf } from './teams';
 import { MATCH_MIN_TIME_MS, READY_WINDOW_MS, type MatchOutcome, type MatchSide, type TournamentMatch, type TournamentSettings, type TournamentSnapshot } from './types';
@@ -46,6 +46,7 @@ export function bothReady(match: TournamentMatch, now: number): boolean {
  */
 export function setReady(s: TournamentSnapshot, match: TournamentMatch, side: MatchSide, ready: boolean, now: number): string | null {
   if (match.status !== 'open') return 'Diese Partie ist gerade nicht spielbar.';
+  if (needsPick(s, match)) return 'Wählt zuerst das Spiel.';
   const playerId = match.slots[side].player;
   const own = s.matches.filter((m) => m !== match && m.slots.some((slot) => slot.player === playerId));
   if (ready && own.some((m) => m.status === 'running')) return 'Du spielst gerade eine andere Partie.';
@@ -58,7 +59,7 @@ export function setReady(s: TournamentSnapshot, match: TournamentMatch, side: Ma
 
 /** Auftrag für einen Spielraum, wenn die Partie laufen soll und noch keinen Raum hat. */
 export function roomRequest(s: TournamentSnapshot, match: TournamentMatch): MatchRoomRequest | null {
-  if (match.status !== 'running' || match.roomCode) return null;
+  if (match.status !== 'running' || match.roomCode || needsPick(s, match)) return null;
   const sides = match.slots.map((slot) => s.players.find((p) => p.id === slot.player));
   if (!sides[0] || !sides[1]) return null;
   const swap = match.replays % 2 === 1;
@@ -67,7 +68,7 @@ export function roomRequest(s: TournamentSnapshot, match: TournamentMatch): Matc
   const seats = [...tokensOf(first), ...tokensOf(second)];
   if (seats.some((token) => !token)) return null;
   // Spieleabend: das Spiel des Spieltags, mit seinen Standardoptionen.
-  const discipline = disciplineOf(s, match.stage);
+  const discipline = matchGame(s, match);
   const bestOf = bestOfStage(s, match.stage);
   return { match: match.id, gameId: discipline ?? s.settings.gameId, time: match.replays > 0 ? 'fast' : s.settings.time, options: discipline ? {} : (s.settings.options ?? {}), tokens: seats, label: s.settings.name, ...(teamed ? { teams: [...tokensOf(first).map(() => 0), ...tokensOf(second).map(() => 1)] } : bestOf > 1 ? { bestOf } : {}) };
 }
@@ -85,6 +86,7 @@ export function dueAt(s: TournamentSnapshot, match: TournamentMatch): number {
 
 /** Am Stichtag: Wer je bereit war, gewinnt kampflos gegen jemanden, der es nie war; sonst verlieren beide. */
 export function deadlineOutcome(match: TournamentMatch): MatchOutcome {
-  const [a, b] = match.everReady;
+  // Wer bei freier Spielwahl schon gewählt hat, war bereit (#1644).
+  const [a, b] = [match.everReady[0] || !!match.picks?.[0], match.everReady[1] || !!match.picks?.[1]];
   return a === b ? { winner: null, draw: false, walkover: true } : { winner: a ? 0 : 1, draw: false, walkover: true };
 }

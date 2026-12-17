@@ -1,4 +1,5 @@
-import type { TournamentSnapshot } from './types';
+import { seededShuffle } from './pairing';
+import type { TournamentMatch, TournamentSnapshot } from './types';
 
 /**
  * Spieleabend mit Wunschdisziplinen (W-058 Stufe 3 Teil 2, #129): Jeder gegen jeden im
@@ -28,7 +29,7 @@ export function wishCounts(s: TournamentSnapshot): { id: string; wishes: number 
  */
 export function chooseDisciplines(s: TournamentSnapshot): string[] {
   const all = s.settings.disciplines ?? [];
-  if (!s.settings.wishes) return [...all];
+  if (!s.settings.wishes || hasPairChoice(s)) return [...all];
   const counts = wishCounts(s);
   const wished = counts.filter((c) => c.wishes > 0);
   if (wished.length === 0) return [...all];
@@ -36,8 +37,14 @@ export function chooseDisciplines(s: TournamentSnapshot): string[] {
   return wished.sort((a, b) => b.wishes - a.wishes).map((c) => c.id);
 }
 
-/** Die Disziplin eines Spieltags: reihum über die gewählten. */
+/** Freie Spielwahl pro Paar (#1644) ist eingeschaltet. */
+export function hasPairChoice(s: TournamentSnapshot): boolean {
+  return hasDisciplines(s) && s.settings.pairChoice === true && s.settings.mode !== 'local';
+}
+
+/** Die Disziplin eines Spieltags: reihum über die gewählten. Bei freier Spielwahl hat der Spieltag keine. */
 export function disciplineOf(s: TournamentSnapshot, stage: number): string | null {
+  if (hasPairChoice(s)) return null;
   const order = s.disciplineOrder ?? s.settings.disciplines ?? [];
   return hasDisciplines(s) && order.length > 0 ? order[stage % order.length]! : null;
 }
@@ -49,5 +56,32 @@ export function setWishes(s: TournamentSnapshot, playerId: string, ids: readonly
   const allowed = new Set(s.settings.disciplines);
   if (!ids.every((id) => allowed.has(id))) return 'Diese Disziplin gibt es hier nicht.';
   s.wishes = { ...s.wishes, [playerId]: [...new Set(ids)] };
+  return null;
+}
+
+/** Das Spiel einer Partie: die gewählte bei freier Spielwahl, sonst die Disziplin des Spieltags; null = noch offen oder keine. */
+export function matchGame(s: TournamentSnapshot, match: TournamentMatch): string | null {
+  return match.gameId ?? disciplineOf(s, match.stage);
+}
+
+/** Bei freier Spielwahl hat sich das Paar noch nicht auf ein Spiel festgelegt. */
+export function needsPick(s: TournamentSnapshot, match: TournamentMatch): boolean {
+  return hasPairChoice(s) && match.gameId === undefined;
+}
+
+/**
+ * Ein Spieler wählt das Spiel seiner Partie (#1644). Wählen beide dasselbe, gilt es; wählen sie Verschiedenes, entscheidet
+ * das Los (aus dem Seed, damit es sich nicht ändert). Bis dahin lässt sich die Wahl ändern. Ein Text bedeutet: abgelehnt.
+ */
+export function pickGame(s: TournamentSnapshot, match: TournamentMatch, side: 0 | 1, id: string): string | null {
+  if (!hasPairChoice(s)) return 'In diesem Turnier wählt nicht jedes Paar sein Spiel.';
+  if (match.status !== 'open') return 'Diese Partie ist gerade nicht spielbar.';
+  if (match.gameId !== undefined) return 'Das Spiel steht schon fest.';
+  if (!s.settings.disciplines?.includes(id)) return 'Dieses Spiel gibt es hier nicht.';
+  const picks: [string | null, string | null] = match.picks ?? [null, null];
+  picks[side] = id;
+  match.picks = picks;
+  const [a, b] = picks;
+  if (a && b) match.gameId = a === b ? a : seededShuffle([a, b], `${s.seed}/spielwahl/${match.id}`)[0]!;
   return null;
 }

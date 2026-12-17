@@ -11,9 +11,9 @@ import { SCHEDULE_MAX_MINUTES, assignFields, isLocal, outcomeFromEntry, plannedS
 import type { PointRules } from './tournament/protocol';
 import { deadlineOutcome, dueAt, roomRequest, setReady, sideOfSeat, type MatchRoomRequest, type RoomReport } from './tournament/online-play';
 import { TABLE_SIZE_MAX, TABLE_SIZE_MIN, autoStartTables, decideTable, isTables, rerank, setTableReady, tableDeadlinePlaces, tableRoomRequest, tableSizes, tableStandings, validPlaces, placesFromScores } from './tournament/table-rounds';
-import { chooseDisciplines, disciplineOf, hasDisciplines, setWishes, wishCounts } from './tournament/disciplines';
+import { chooseDisciplines, hasDisciplines, matchGame, pickGame, setWishes, wishCounts } from './tournament/disciplines';
 import { bestOfStage, checkSeriesScore } from './tournament/best-of';
-import { autoStart, isEvening, isHeld, startStage, startableStage } from './tournament/evening';
+import { autoStart, completedStages, isEvening, isHeld, roundInProgress, startStage, startableStage, timeIsUp } from './tournament/evening';
 import { seededShuffle } from './tournament/pairing';
 import { formTeams, isTeamed, ownsToken } from './tournament/teams';
 import { isLives, livesRows } from './tournament/lives';
@@ -380,6 +380,19 @@ export class Tournament {
     return null;
   }
 
+  /** Freie Spielwahl (#1644): Ein Spieler wählt das Spiel seiner Partie. */
+  pick(token: string, matchId: string, discipline: string): string | null {
+    const match = this.match(matchId);
+    const side = match?.slots.findIndex((slot) => slot.player === this.playerByToken(token)?.id) ?? -1;
+    if (!match || side < 0) return 'Das ist nicht deine Partie.';
+    if (isHeld(this.s, match)) return 'Die Runde hat noch nicht begonnen.';
+    const error = pickGame(this.s, match, side as MatchSide, discipline);
+    if (error) return error;
+    this.settle();
+    this.touch();
+    return null;
+  }
+
   /** Neues Gerät über den Einmalcode der Leitung: Die Kennung wechselt, das alte Gerät ist draußen. */
   claim(token: string, code: string): string | null {
     const playerId = Object.keys(this.s.claims).find((id) => this.s.claims[id] === code.trim().toUpperCase());
@@ -425,6 +438,7 @@ export class Tournament {
     const ruleVersion = isLocal(this.s) || hasDisciplines(this.s) ? undefined : this.deps.ruleVersion?.(this.s.settings.gameId);
     if (ruleVersion !== undefined) this.s.ruleVersion = ruleVersion;
     this.s.phase = 'running';
+    if (isEvening(this.s) && this.s.settings.endMinutes) this.s.endsAt = now + this.s.settings.endMinutes * 60_000;
     this.settle();
     this.touch();
     return null;
@@ -475,13 +489,14 @@ export class Tournament {
   report(matchId: string, roomCode: string, report: RoomReport): boolean {
     const table = this.table(matchId);
     if (table) {
-      if (table.status !== 'running' || table.roomCode !== roomCode || report.kind !== 'placed' || report.places.length !== table.seats.length) return false;
+      if (this.s.phase !== 'running' || table.status !== 'running' || table.roomCode !== roomCode || report.kind !== 'placed' || report.places.length !== table.seats.length) return false;
       decideTable(this.s, table, rerank(report.places), this.deps.now(), report.walkover ? { walkover: true } : {});
       this.settle();
       this.touch();
       return true;
     }
     const match = this.match(matchId);
+    if (this.s.phase !== 'running') return false;
     if (!match || match.status !== 'running' || match.roomCode !== roomCode || report.kind === 'placed') return false;
     const winner = sideOfSeat(match, report.winner);
     // Best of N: Stand der Serie in der Reihenfolge der Seiten (nach einem Tausch umgedreht).
@@ -543,12 +558,38 @@ export class Tournament {
   /** Turnierabend: Die Leitung startet die nächste Runde; alle Partien darin beginnen zugleich. */
   startRound(token: string): string | null {
     if (!this.isLeader(token)) return 'Das darf nur die Leitung.';
+    if (timeIsUp(this.s, this.deps.now())) return 'Die Endzeit ist erreicht, es beginnt keine neue Runde mehr.';
     const index = startableStage(this.s, this.currentStage());
     if (index === null) return 'Gerade gibt es keine Runde zu starten.';
     startStage(this.s, index, this.deps.now());
     this.settle();
     this.touch();
     return null;
+  }
+
+  /**
+   * Turnier beenden (#1643): Die Leitung beendet es jederzeit. Es gilt die Tabelle nach der letzten vollständig
+   * gespielten Runde; angefangene Runden zählen nicht. Laufende Räume werden nicht mehr gewertet.
+   */
+  endTournament(token: string): string | null {
+    if (!this.isLeader(token)) return 'Das darf nur die Leitung.';
+    if (this.s.phase !== 'running') return 'Das Turnier läuft nicht.';
+    this.finishEarly(true);
+    this.touch();
+    return null;
+  }
+
+  private finishEarly(byLeader: boolean): void {
+    const now = this.deps.now();
+    this.s.ended = { at: now, byLeader, stages: completedStages(this.s) };
+    this.s.phase = 'finished';
+    this.s.finishedAt = now;
+  }
+
+  /** Spiele, die in die Tabellen zählen: nach vorzeitigem Ende nur die vollständigen Runden. */
+  private scoredMatches(): TournamentMatch[] {
+    const ended = this.s.ended;
+    return ended ? this.s.matches.filter((m) => m.stage < ended.stages) : this.s.matches;
   }
 
   /** Rückzug: Offene Partien gehen kampflos an den Gegner, gespielte bleiben stehen. */
@@ -741,7 +782,7 @@ export class Tournament {
     if (this.s.phase !== 'running') return false;
     const before = JSON.stringify(this.s.matches);
     this.settle();
-    const changed = before !== JSON.stringify(this.s.matches);
+    const changed = before !== JSON.stringify(this.s.matches) || this.s.phase !== 'running';
     if (changed) this.touch();
     return changed;
   }
@@ -750,6 +791,7 @@ export class Tournament {
   nextWakeup(): number {
     const times = [this.expiresAt()];
     if (isLocal(this.s)) return times[0]!;
+    if (this.s.endsAt !== undefined && this.s.phase === 'running') times.push(this.s.endsAt);
     for (const match of this.s.matches) if (match.status === 'open' && !isHeld(this.s, match)) times.push(dueAt(this.s, match));
     // Liga nach Kalender: der nächste Spieltag, der noch nicht begonnen hat.
     for (const match of this.s.matches) if (match.status === 'waiting') { const at = this.s.stages[match.stage]?.startsAt; if (at !== undefined) times.push(at); }
@@ -805,6 +847,8 @@ export class Tournament {
       fields: s.fields ?? 0,
       stages: s.stages,
       currentStage: this.currentStage(),
+      endsAt: s.endsAt ?? null,
+      ended: s.ended ?? null,
       startableStage: startableStage(s, this.currentStage()),
       disciplines: hasDisciplines(s) ? (s.disciplineOrder ? s.disciplineOrder.map((id) => ({ id, wishes: wishCounts(s).find((c) => c.id === id)?.wishes ?? 0 })) : wishCounts(s)) : [],
       yourWishes: (you ? s.wishes?.[you] : undefined) ?? [],
@@ -870,6 +914,8 @@ export class Tournament {
     autoStart(this.s, now);
     if (isEvening(this.s)) autoStartTables(this.s, now, (stage) => this.s.stages[stage]?.startedAt === undefined);
     this.checkFinished();
+    // Endzeit (#1643): Ist keine Runde mehr im Gang, endet das Turnier; sonst wird die laufende zu Ende gespielt.
+    if (this.s.phase === 'running' && timeIsUp(this.s, now) && !roundInProgress(this.s)) this.finishEarly(false);
   }
 
   /**
@@ -1005,18 +1051,18 @@ export class Tournament {
   /** Spieleabend: Tabelle je Disziplin aus den Partien ihrer Spieltage. */
   private disciplineTables(): { id: string; table: StandingRow[] }[] {
     const ids = this.s.players.map((p) => p.id);
-    return (this.s.disciplineOrder ?? []).map((id) => ({ id, table: standings(ids, this.s.matches.filter((m) => disciplineOf(this.s, m.stage) === id), this.s.seed, this.s.scoring) }));
+    return (this.s.disciplineOrder ?? []).map((id) => ({ id, table: standings(ids, this.scoredMatches().filter((m) => matchGame(this.s, m) === id), this.s.seed, this.s.scoring) }));
   }
 
   private overallTable(): StandingRow[] {
-    return standings(this.s.players.map((p) => p.id), this.s.matches, this.s.seed, this.s.scoring);
+    return standings(this.s.players.map((p) => p.id), this.scoredMatches(), this.s.seed, this.s.scoring);
   }
 
   /** Tabelle der Formen mit Gesamttabelle (Schweizer System, Liga, Tischrunden, Last One Standing, Zufallspartner). */
   private tableRows(): StandingRow[] {
     const s = this.s;
     if (s.phase === 'signup') return [];
-    if (isTables(s)) return tableStandings(s);
+    if (isTables(s)) return tableStandings(s.ended ? { ...s, tables: (s.tables ?? []).filter((t) => t.stage < s.ended!.stages) } : s);
     if (isLives(s)) return livesRows(s);
     if (isDyp(s)) return dypRows(s);
     return s.settings.format === 'swiss' || s.settings.format === 'league' ? this.overallTable() : [];

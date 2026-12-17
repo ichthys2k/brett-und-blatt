@@ -3,6 +3,7 @@ import {
   BEST_THIRD_GROUPS,
   DISCIPLINES_MAX,
   DYP_ROUND_CHOICES,
+  EVENING_END_CHOICES,
   EVENING_MINUTE_CHOICES,
   GROUP_COUNT_CHOICES,
   LEAGUE_DAY_CHOICES,
@@ -148,7 +149,8 @@ function StepHow({ d }: { d: TournamentDraft }) {
           {d.multi && !d.local && (
             <>
               <KnsActionRow label={t('tournament.disciplines', { n: d.picked.length })} hint={d.picked.map((id) => tournamentGames.find((game) => game.id === id)?.name ?? id).join(', ') || undefined} action={t('console.tournaments.choose')} onAction={() => setDisciplines(true)} />
-              <KnsToggleRow label={t('tournament.wishes')} hint={t('tournament.wishesHint')} checked={d.wishes} onChange={d.setWishes} />
+              <KnsToggleRow label={t('tournament.pairChoice')} hint={t('tournament.pairChoiceHint')} checked={d.pairChoice} onChange={d.setPairChoice} />
+              {!d.pairChoice && <KnsToggleRow label={t('tournament.wishes')} hint={t('tournament.wishesHint')} checked={d.wishes} onChange={d.setWishes} />}
             </>
           )}
           {d.multi && d.local && (
@@ -221,6 +223,16 @@ function StepHow({ d }: { d: TournamentDraft }) {
                   ...EVENING_MINUTE_CHOICES.map((n) => ({ value: `m${n}`, label: t('tournament.paceMinutes', { n }), hint: t('tournament.paceEvening') })),
                 ]}
               />
+              {d.pace.startsWith('m') && (
+                <KnsChoiceRow
+                  label={t('tournament.endAt')}
+                  hint={t('tournament.endHint')}
+                  value={String(d.endMinutes)}
+                  mode="dialog"
+                  onChange={(v) => d.setEndMinutes(Number(v))}
+                  choices={[{ value: '0', label: t('tournament.endNone') }, ...EVENING_END_CHOICES.map((n) => ({ value: String(n), label: t('tournament.endIn', { n }) }))]}
+                />
+              )}
             </>
           )}
           {(d.format === 'world' || d.format === 'knockout') && (

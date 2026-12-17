@@ -78,12 +78,22 @@ export interface TournamentSettings {
    */
   minutes?: number;
   /**
+   * Turnierabend (#1643): Gesamtdauer in Minuten ab dem Start. Danach beginnt keine neue Runde mehr; die laufende wird
+   * noch zu Ende gespielt, dann ist das Turnier beendet. Fehlt = ohne Zeitgrenze.
+   */
+  endMinutes?: number;
+  /**
    * Spieleabend (Stufe 3 Teil 2, nur Bundesliga-Modus): je Spieltag eine Disziplin, reihum.
    * Online Spiel-ids (`gameId` ist dann die erste), vor Ort freie Namen.
    */
   disciplines?: string[];
   /** Teilnehmer wünschen sich bei der Einschreibung Disziplinen. */
   wishes?: boolean;
+  /**
+   * Freie Spielwahl pro Paar (#1644, nur online mit Disziplinen): Jedes Paar wählt sein Spiel aus der Liste; wählen
+   * beide dasselbe, gilt es, sonst entscheidet das Los. Die Spieltage haben dann keine feste Disziplin.
+   */
+  pairChoice?: boolean;
   /** Tischrunden (Stufe 3 Teil 3): gewünschte Plätze je Tisch. */
   tableSize?: number;
   /** Tischrunden: kleinster und größter Tisch, den das Spiel erlaubt. */
@@ -173,6 +183,10 @@ export interface TournamentMatch {
   calledAt?: number;
   /** Vor Ort: wer pfeift (Teams pfeifen gegenseitig). */
   referee?: string;
+  /** Freie Spielwahl (#1644): Wahl je Seite aus der Disziplinenliste. */
+  picks?: [string | null, string | null];
+  /** Freie Spielwahl: das Spiel, auf das sich das Paar geeinigt hat (oder das Los bestimmt hat). */
+  gameId?: string;
 }
 
 /** Vor Ort: Zeitplan aus Beginn, Spieldauer und Pause; daraus ergeben sich Uhrzeiten je Partie. */
@@ -263,6 +277,13 @@ export interface TournamentSnapshot {
   schedule?: TournamentSchedule;
   /** Vor Ort: Teams pfeifen gegenseitig; beim Aufruf bekommt jede Partie ein spielfreies Team. */
   referees?: boolean;
+  /** Turnierabend (#1643): Zeitpunkt (ms), ab dem keine neue Runde mehr beginnt; aus `settings.endMinutes` beim Start. */
+  endsAt?: number;
+  /**
+   * Vorzeitiges Ende (#1643): Zeitgrenze oder „Turnier beenden“ der Leitung. `stages` ist die Zahl der vollständig
+   * gespielten Runden von vorn; nur sie zählen in den Tabellen (Bundesliga-Modus, Schweizer System, Tischrunden).
+   */
+  ended?: { at: number; byLeader: boolean; stages: number };
   /** Spieleabend: Wünsche je Spieler-id. */
   wishes?: Record<string, string[]>;
   /** Spieleabend: Reihenfolge der Disziplinen, beim Start festgelegt. */
@@ -380,6 +401,10 @@ export interface TournamentView {
   stages: TournamentStage[];
   /** Index der laufenden Phase. */
   currentStage: number;
+  /** Turnierabend: Zeitpunkt der Endzeit (ms) oder null. */
+  endsAt: number | null;
+  /** Vorzeitig beendet (Endzeit oder Leitung); `stages` = gewertete Runden. */
+  ended: { at: number; byLeader: boolean; stages: number } | null;
   /** Turnierabend: Runde, die die Leitung jetzt starten kann; sonst null. */
   startableStage: number | null;
   /** Spieleabend: Disziplinen mit Stimmen (nach dem Start in Spieltag-Reihenfolge); sonst leer. */

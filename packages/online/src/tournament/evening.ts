@@ -1,4 +1,5 @@
 import { bestOfStage } from './best-of';
+import { needsPick } from './disciplines';
 import { MATCH_MIN_TIME_MS, type TournamentMatch, type TournamentSnapshot } from './types';
 
 /**
@@ -11,6 +12,8 @@ import { MATCH_MIN_TIME_MS, type TournamentMatch, type TournamentSnapshot } from
 
 /** Minuten je Partie, die die Leitung wählen kann. */
 export const EVENING_MINUTE_CHOICES = [5, 10, 15, 20, 30, 45, 60] as const;
+/** Gesamtdauer des Abends in Minuten, die die Leitung wählen kann (#1643). */
+export const EVENING_END_CHOICES = [30, 45, 60, 90, 120, 180, 240] as const;
 /** Verlängern um so viele Minuten. */
 export const EVENING_EXTEND_CHOICES = [5, 10, 15] as const;
 
@@ -67,7 +70,7 @@ export function autoStart(s: TournamentSnapshot, now: number): boolean {
   for (const m of s.matches) if (m.status === 'running') for (const slot of m.slots) if (slot.player) busy.add(slot.player);
   let moved = false;
   for (const m of s.matches) {
-    if (m.status !== 'open' || isHeld(s, m) || m.everReady[0] || m.everReady[1] || m.replays > 0) continue;
+    if (m.status !== 'open' || needsPick(s, m) || isHeld(s, m) || m.everReady[0] || m.everReady[1] || m.replays > 0) continue;
     const players = m.slots.map((slot) => slot.player);
     if (players.some((p) => !p || busy.has(p))) continue;
     m.status = 'running';
@@ -77,4 +80,27 @@ export function autoStart(s: TournamentSnapshot, now: number): boolean {
     moved = true;
   }
   return moved;
+}
+
+/** Die Endzeit (#1643) ist erreicht: Es beginnt keine neue Runde mehr. */
+export function timeIsUp(s: TournamentSnapshot, now: number): boolean {
+  return s.endsAt !== undefined && now >= s.endsAt;
+}
+
+/** Eine gestartete Runde hat noch unentschiedene Partien oder Tische. */
+export function roundInProgress(s: TournamentSnapshot): boolean {
+  const started = (stage: number) => s.stages[stage]?.startedAt !== undefined;
+  return s.matches.some((m) => !m.outcome && started(m.stage)) || (s.tables ?? []).some((t) => t.status !== 'done' && started(t.stage));
+}
+
+/** Zahl der Runden von vorn, die vollständig gespielt sind (alle Partien und Tische entschieden). */
+export function completedStages(s: TournamentSnapshot): number {
+  let count = 0;
+  for (let stage = 0; stage < s.stages.length; stage++) {
+    const matches = s.matches.filter((m) => m.stage === stage);
+    const tables = (s.tables ?? []).filter((t) => t.stage === stage);
+    if (matches.length + tables.length === 0 || matches.some((m) => !m.outcome) || tables.some((t) => t.status !== 'done')) break;
+    count++;
+  }
+  return count;
 }
