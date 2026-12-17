@@ -1,5 +1,5 @@
 import {
-  DEFAULT_VOXEL_WORLD_BOUNDS,
+  STREAMING_VOXEL_WORLD_BOUNDS,
   parseVoxelDeltas,
   type VoxelDeltaTuple,
 } from '@brett-und-blatt/welt3d/light';
@@ -100,7 +100,7 @@ export function parseKloetzchenDoc(raw: string | null | undefined): KloetzchenDo
     const allowGuestsBuild = typeof parsed.allowGuestsBuild === 'boolean' ? parsed.allowGuestsBuild : true;
     const deltas = parseVoxelDeltas(
       JSON.stringify(parsed.deltas ?? []),
-      DEFAULT_VOXEL_WORLD_BOUNDS,
+      STREAMING_VOXEL_WORLD_BOUNDS,
       MAX_KLOETZCHEN_DELTAS,
     );
     return {

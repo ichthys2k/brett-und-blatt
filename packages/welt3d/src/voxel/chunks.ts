@@ -250,6 +250,20 @@ export interface VoxelWorldBounds {
   maxCz: number;
 }
 
+/**
+ * Weite Welt für das Chunk-Streaming (#1639): ±32 Chunks, also gut 1000 × 1000 Blöcke.
+ * Sie ist zugleich die Grenze, bis zu der Deltas aus Speicher und Netz gültig sind – so bleibt
+ * eine Welt auch lesbar, wenn Gäste ohne Streaming mitspielen (sie ignorieren Fernes).
+ */
+export const STREAMING_VOXEL_WORLD_BOUNDS: VoxelWorldBounds = {
+  minCx: -32,
+  maxCx: 32,
+  minCy: VOXEL_MIN_CY,
+  maxCy: VOXEL_MAX_CY,
+  minCz: -32,
+  maxCz: 32,
+};
+
 export const DEFAULT_VOXEL_WORLD_BOUNDS: VoxelWorldBounds = {
   minCx: VOXEL_MIN_CX,
   maxCx: VOXEL_MAX_CX,
@@ -423,10 +437,20 @@ export function terrainColumnHeight(wx: number, wz: number, seedHash: number): n
   return Math.max(2, Math.min(20, Math.round(h)));
 }
 
-function treeCrownAt(wx: number, wz: number, seedHash: number): number | null {
+function treeCrownAt(
+  wx: number,
+  wz: number,
+  seedHash: number,
+  bounds: VoxelWorldBounds = DEFAULT_VOXEL_WORLD_BOUNDS,
+): number | null {
   const distSpawn = Math.hypot(wx - 8, wz - 8);
   if (distSpawn < 4.5) return null;
-  if (wx <= VOXEL_MIN_X + 1 || wx >= VOXEL_MAX_X - 2 || wz <= VOXEL_MIN_CZ_BLOCK + 1 || wz >= VOXEL_MAX_Z - 2) {
+  if (
+    wx <= bounds.minCx * CHUNK_SIZE + 1 ||
+    wx >= (bounds.maxCx + 1) * CHUNK_SIZE - 2 ||
+    wz <= bounds.minCz * CHUNK_SIZE + 1 ||
+    wz >= (bounds.maxCz + 1) * CHUNK_SIZE - 2
+  ) {
     return null;
   }
   // Gitterabstand >= 4 verhindert ineinanderwachsende Baumstämme
@@ -439,7 +463,11 @@ function treeCrownAt(wx: number, wz: number, seedHash: number): number | null {
 }
 
 /** Generiert exakt einen 16×16×16-Chunk deterministisch (inkl. Hügel, Wasser, Höhlen & Bäume über Grenzen). */
-export function generateVoxelChunk(coord: ChunkCoord, seed: string | number = 'kloetzchenland'): ChunkData {
+export function generateVoxelChunk(
+  coord: ChunkCoord,
+  seed: string | number = 'kloetzchenland',
+  bounds: VoxelWorldBounds = DEFAULT_VOXEL_WORLD_BOUNDS,
+): ChunkData {
   const seedHash = typeof seed === 'number' ? seed >>> 0 : hashVoxelSeed(seed);
   const blocks = new Uint8Array(CHUNK_VOLUME);
   const [cx, cy, cz] = coord;
@@ -490,7 +518,7 @@ export function generateVoxelChunk(coord: ChunkCoord, seed: string | number = 'k
   // Bäume (Stamm + 3×3-Krone), auch über Chunk-Grenzen hinweg
   for (let tz = baseZ - 2; tz <= baseZ + CHUNK_SIZE + 1; tz += 1) {
     for (let tx = baseX - 2; tx <= baseX + CHUNK_SIZE + 1; tx += 1) {
-      const groundY = treeCrownAt(tx, tz, seedHash);
+      const groundY = treeCrownAt(tx, tz, seedHash, bounds);
       if (groundY === null) continue;
       const trunkTop = groundY + 3;
       const crownBase = groundY + 3;
@@ -530,15 +558,65 @@ export class VoxelWorldGrid {
   readonly seed: string;
   readonly bounds: VoxelWorldBounds;
   readonly chunks = new Map<string, ChunkData>();
+  /** Mit Streaming entstehen Chunks erst bei Bedarf (`ensureChunk`) und können wieder weichen (`evict`). */
+  readonly streaming: boolean;
   private readonly deltaMap = new Map<string, VoxelDeltaTuple>();
+  private readonly chunkDeltas = new Map<string, Map<number, VoxelDeltaTuple>>();
 
-  constructor(seed = 'kloetzchenland', bounds: VoxelWorldBounds = DEFAULT_VOXEL_WORLD_BOUNDS, deltas: readonly VoxelDeltaTuple[] = []) {
+  constructor(
+    seed = 'kloetzchenland',
+    bounds: VoxelWorldBounds = DEFAULT_VOXEL_WORLD_BOUNDS,
+    deltas: readonly VoxelDeltaTuple[] = [],
+    options: { streaming?: boolean } = {},
+  ) {
     this.seed = seed;
     this.bounds = { ...bounds };
-    for (const coord of enumerateChunkCoords(this.bounds)) {
-      this.chunks.set(chunkKey(coord), generateVoxelChunk(coord, this.seed));
+    this.streaming = options.streaming === true;
+    if (!this.streaming) {
+      for (const coord of enumerateChunkCoords(this.bounds)) {
+        this.chunks.set(chunkKey(coord), generateVoxelChunk(coord, this.seed, this.bounds));
+      }
     }
     this.applyDeltas(deltas);
+  }
+
+  private recordDelta(delta: VoxelDeltaTuple): void {
+    const [cx, cy, cz, idx] = delta;
+    this.deltaMap.set(`${cx},${cy},${cz}:${idx}`, delta);
+    const key = chunkKey([cx, cy, cz]);
+    let perChunk = this.chunkDeltas.get(key);
+    if (!perChunk) {
+      perChunk = new Map();
+      this.chunkDeltas.set(key, perChunk);
+    }
+    perChunk.set(idx, delta);
+  }
+
+  /** Lädt (erzeugt) einen Chunk samt gespeicherter Änderungen; außerhalb der Grenzen `undefined`. */
+  ensureChunk(coord: ChunkCoord): ChunkData | undefined {
+    const key = chunkKey(coord);
+    const have = this.chunks.get(key);
+    if (have) return have;
+    if (!this.streaming || !this.hasChunk(coord)) return undefined;
+    const chunk = generateVoxelChunk(coord, this.seed, this.bounds);
+    const perChunk = this.chunkDeltas.get(key);
+    if (perChunk) {
+      for (const d of perChunk.values()) chunk.blocks[d[3]] = d[4];
+    }
+    this.chunks.set(key, chunk);
+    return chunk;
+  }
+
+  /** Wirft geladene Chunks weg, die `keep` nicht behält; Änderungen bleiben gespeichert. */
+  evict(keep: (coord: ChunkCoord) => boolean): ChunkCoord[] {
+    const removed: ChunkCoord[] = [];
+    for (const [key, chunk] of this.chunks) {
+      if (!keep(chunk.coord)) {
+        this.chunks.delete(key);
+        removed.push(chunk.coord);
+      }
+    }
+    return removed;
   }
 
   hasChunk(coord: ChunkCoord): boolean {
@@ -559,7 +637,7 @@ export class VoxelWorldGrid {
 
   getBlock(wx: number, wy: number, wz: number): number {
     const { coord, idx } = worldToChunkCoord(wx, wy, wz);
-    const chunk = this.chunks.get(chunkKey(coord));
+    const chunk = this.chunks.get(chunkKey(coord)) ?? this.ensureChunk(coord);
     if (!chunk) {
       // Boden unter y=0 und Außenränder wirken wie feste unsichtbare Grenze
       return wy < this.bounds.minCy * CHUNK_SIZE ||
@@ -619,19 +697,19 @@ export class VoxelWorldGrid {
     if (!isValidVoxelBlockId(blockType)) return null;
 
     const { coord, lx, ly, lz, idx } = worldToChunkCoord(ix, iy, iz);
-    const chunk = this.chunks.get(chunkKey(coord));
+    const chunk = this.chunks.get(chunkKey(coord)) ?? this.ensureChunk(coord);
     if (!chunk) return null;
     if (chunk.blocks[idx] === blockType) return null;
 
     chunk.blocks[idx] = blockType;
     const delta: VoxelDeltaTuple = [coord[0], coord[1], coord[2], idx, blockType];
-    this.deltaMap.set(`${coord[0]},${coord[1]},${coord[2]}:${idx}`, delta);
+    this.recordDelta(delta);
     const dirty = this.bumpChunkAndNeighbors(coord, lx, ly, lz);
     return { delta, dirty };
   }
 
-  applyDelta(delta: VoxelDeltaTuple): ChunkCoord[] {
-    const [cx, cy, cz, idx, blockType] = delta;
+  applyDelta(incoming: VoxelDeltaTuple): ChunkCoord[] {
+    const [cx, cy, cz, idx, blockType] = incoming;
     if (!this.hasChunk([cx, cy, cz])) return [];
     if (!Number.isInteger(idx) || idx < 0 || idx >= CHUNK_VOLUME) return [];
     if (!isValidVoxelBlockId(blockType)) return [];
@@ -640,10 +718,12 @@ export class VoxelWorldGrid {
     if (wy <= 0) return [];
 
     const coord: ChunkCoord = [cx, cy, cz];
+    const delta: VoxelDeltaTuple = [cx, cy, cz, idx, blockType];
+    if (this.streaming) this.recordDelta(delta);
     const chunk = this.chunks.get(chunkKey(coord));
     if (!chunk) return [];
     chunk.blocks[idx] = blockType;
-    this.deltaMap.set(`${cx},${cy},${cz}:${idx}`, [cx, cy, cz, idx, blockType]);
+    if (!this.streaming) this.recordDelta(delta);
     return this.bumpChunkAndNeighbors(coord, lx, ly, lz);
   }
 
