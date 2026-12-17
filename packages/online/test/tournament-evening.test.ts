@@ -27,6 +27,7 @@ describe('Turnierabend', () => {
     const find = () => ({ info: { id: 'chess', name: 'Schach', players: { min: 2, max: 2 } } as never, options: [] });
     const base = { name: 'Abend', gameId: 'chess', format: 'swiss', time: 'fast' };
     expect(parseTournamentSettings({ ...base, minutes: 20 }, find)).toMatchObject({ minutes: 20, days: 1 });
+    expect(parseTournamentSettings({ ...base, minutes: 5 }, find)).toMatchObject({ minutes: 5, days: 1 });
     expect(parseTournamentSettings({ ...base, minutes: 7 }, find)).toBeNull();
     expect(parseTournamentSettings({ ...base, days: 3 }, find)?.minutes).toBeUndefined();
     expect(parseTournamentMessage(JSON.stringify({ type: 'extend', minutes: 10 }))).toEqual({ type: 'extend', days: 0, minutes: 10 });

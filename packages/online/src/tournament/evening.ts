@@ -10,7 +10,7 @@ import { MATCH_MIN_TIME_MS, type TournamentMatch, type TournamentSnapshot } from
  */
 
 /** Minuten je Partie, die die Leitung wählen kann. */
-export const EVENING_MINUTE_CHOICES = [10, 15, 20, 30, 45, 60] as const;
+export const EVENING_MINUTE_CHOICES = [5, 10, 15, 20, 30, 45, 60] as const;
 /** Verlängern um so viele Minuten. */
 export const EVENING_EXTEND_CHOICES = [5, 10, 15] as const;
 
