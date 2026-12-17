@@ -19,7 +19,10 @@ export {
   type FieldObstacle,
 } from './field';
 export {
+  adoptBots,
   applySammelEvent,
+  dropBots,
+  isBotId,
   buildSammelContext,
   carriedValue,
   createSammelState,
@@ -28,6 +31,8 @@ export {
   spawnPoint,
   starsFor,
   worldModule,
+  type BotSeed,
+  type SammelBotWire,
   type SammelEvent,
   type SammelItemState,
   type SammelPhase,
@@ -36,8 +41,17 @@ export {
   type SammelState,
 } from './world';
 export {
+  BOT_EXTRAPOLATE_MAX_MS,
+  BOT_SEND_INTERVAL_MS,
   SAMMEL_WORLD_BOUNDS,
+  applyBotWire,
+  botsToWire,
+  ghostsToSeeds,
+  isAcceptableSammelEvent,
+  isValidBotWire,
   isValidSammelEvent,
+  stepBotGhost,
+  type BotGhost,
   isValidSammelSnapshot,
   mergeSammelSnapshot,
   parseWorldRoomInput,

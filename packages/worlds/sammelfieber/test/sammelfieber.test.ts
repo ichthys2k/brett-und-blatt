@@ -6,7 +6,16 @@ import {
   CARRY_CAP,
   ITEM_COUNT,
   ROUND_DURATION_MS,
+  adoptBots,
+  applyBotWire,
   applySammelEvent,
+  botsToWire,
+  dropBots,
+  ghostsToSeeds,
+  isAcceptableSammelEvent,
+  isValidBotWire,
+  stepBotGhost,
+  type BotGhost,
   buildDecorBoxes,
   buildField,
   buildGroundBoxes,
@@ -224,5 +233,93 @@ describe('Sammelfieber: Mehrspieler (WorldNet)', () => {
     expect(joiner.items[1]!.alive).toBe(false);
     expect(joiner.elapsedMs).toBe(snap.elapsedMs);
     expect(joiner.stars).toBe(starsFor(7));
+  });
+});
+
+describe('Sammelfieber: Bots im Online-Raum (#1713)', () => {
+  it('prüft Bot-Meldungen', () => {
+    const s = createSammelState(1, { bots: '3' }, 'bw');
+    const list = botsToWire(s);
+    expect(list).toHaveLength(3);
+    expect(list.every(isValidBotWire)).toBe(true);
+    expect(isValidSammelEvent({ type: 'bots', by: 'h', list })).toBe(true);
+    expect(isValidSammelEvent({ type: 'bots', by: 'h', list: [[9, 0, 0, 0, 0, 0, 0]] })).toBe(false);
+    expect(isValidSammelEvent({ type: 'bots', by: 'h', list: [[0, 999, 0, 0, 0, 0, 0]] })).toBe(false);
+    expect(isValidSammelEvent({ type: 'bots', by: 'h', list: [[0, 0, 0]] })).toBe(false);
+    expect(isValidSammelEvent({ type: 'bots', by: 'h' })).toBe(false);
+    expect(JSON.parse(JSON.stringify(list))).toEqual(list);
+  });
+
+  it('lässt Bot-Ereignisse, Ende und Neustart nur vom Host zu', () => {
+    const bots = { type: 'bots' as const, by: 'h', list: [] };
+    expect(isAcceptableSammelEvent('h', bots, 'h')).toBe(true);
+    expect(isAcceptableSammelEvent('g', bots, 'h')).toBe(false);
+    expect(isAcceptableSammelEvent('h', bots, null)).toBe(false);
+    expect(isAcceptableSammelEvent('g', { type: 'reset', by: 'g' }, 'h')).toBe(false);
+    expect(isAcceptableSammelEvent('g', { type: 'finish', by: 'g', teamScore: 3, stars: 0 }, 'h')).toBe(false);
+    expect(isAcceptableSammelEvent('h', { type: 'pickup', itemId: 'i1', by: 'b0' }, 'h')).toBe(true);
+    expect(isAcceptableSammelEvent('g', { type: 'pickup', itemId: 'i1', by: 'b0' }, 'h')).toBe(false);
+    expect(isAcceptableSammelEvent('g', { type: 'pickup', itemId: 'i1', by: 'g' }, 'h')).toBe(true);
+    expect(isAcceptableSammelEvent('g', { type: 'pickup', itemId: 'i1', by: 'x' }, 'h')).toBe(false);
+  });
+
+  it('Host nimmt Bots auf und gibt sie ab; Menschen bleiben', () => {
+    const s0 = createSammelState(1, {}, 'ad');
+    const s1 = adoptBots(s0, [{ id: 'b0' }, { id: 'b1' }, { id: 'x7' }]);
+    expect(s1.players.map((p) => p.id)).toEqual(['p0', 'b0', 'b1']);
+    expect(adoptBots(s1, [{ id: 'b0' }]).players).toHaveLength(3);
+    expect(createSammelState(1, { bots: '2' }, 'ad').players.map((p) => p.figure)).toEqual(s1.players.map((p) => p.figure));
+    const r = runFor(s1, 20);
+    expect(r.state.players.some((p) => p.bot && (p.carry.length > 0 || p.delivered > 0))).toBe(true);
+    const s2 = dropBots(r.state);
+    expect(s2.players.map((p) => p.id)).toEqual(['p0']);
+  });
+
+  it('Host-Wechsel: neuer Host führt die Bots an der zuletzt gesehenen Stelle weiter', () => {
+    let host = createSammelState(1, { bots: '2' }, 'wechsel');
+    host = runFor(host, 6).state;
+    const ghosts = new Map<string, BotGhost>();
+    applyBotWire(ghosts, botsToWire(host), 1000);
+    expect([...ghosts.keys()]).toEqual(['b0', 'b1']);
+    // Gast ohne Bots übernimmt
+    const guest = createSammelState(1, {}, 'wechsel');
+    expect(guest.players).toHaveLength(1);
+    const taken = adoptBots(guest, ghostsToSeeds(ghosts));
+    const b0 = host.players.find((p) => p.id === 'b0')!;
+    const t0 = taken.players.find((p) => p.id === 'b0')!;
+    expect(Math.hypot(t0.pos[0] - b0.pos[0], t0.pos[2] - b0.pos[2])).toBeLessThan(0.05);
+    expect(taken.players.find((p) => p.id === 'b0')!.bot).toBe(true);
+    // und spielt weiter
+    const later = runFor(taken, 30).state;
+    expect(later.teamScore).toBeGreaterThan(0);
+  });
+
+  it('Geister folgen der Meldung und fallen weg, wenn der Host sie nicht mehr nennt', () => {
+    const ghosts = new Map<string, BotGhost>();
+    applyBotWire(ghosts, [[0, 1, 1, 0, 2, 0, 0], [1, 5, 5, 0, 0, 0, 2]], 0);
+    expect(ghosts.size).toBe(2);
+    const g = ghosts.get('b0')!;
+    for (let i = 0; i < 40; i += 1) stepBotGhost(g, 250, 1 / 60);
+    expect(g.shownX).toBeGreaterThan(1.3);
+    expect(g.shownX).toBeLessThanOrEqual(1.5 + 1e-6);
+    stepBotGhost(g, 60_000, 1);
+    expect(g.shownX).toBeLessThanOrEqual(1 + 2 * 0.6 + 1e-6);
+    applyBotWire(ghosts, [[1, 5, 5, 0, 0, 0, 2]], 500);
+    expect([...ghosts.keys()]).toEqual(['b1']);
+  });
+
+  it('Menschen gewinnen gegen Bots um dasselbe Stück', () => {
+    let s = adoptBots(createSammelState(1, {}, 'duell'), [{ id: 'b0' }]);
+    s = { ...s, players: s.players.map((p) => (p.id === 'b0' ? { ...p, carry: ['i4'] } : p)) };
+    s.items.find((i) => i.id === 'i4')!.alive = false;
+    const after = applySammelEvent(s, { type: 'pickup', itemId: 'i4', by: 'mensch' }, 'p0');
+    expect(after.players.find((p) => p.id === 'b0')!.carry).toEqual([]);
+    // Gast: eigenes Stück bleibt, wenn ein Bot gleichzeitig zugreift
+    let g = createSammelState(1, {}, 'duell');
+    g = { ...g, players: g.players.map((p) => ({ ...p, carry: ['i4'] })) };
+    g.items.find((i) => i.id === 'i4')!.alive = false;
+    expect(applySammelEvent(g, { type: 'pickup', itemId: 'i4', by: 'b0' }, 'zzz').players[0]!.carry).toEqual(['i4']);
+    // Bot-Pose verändert den Stand nicht
+    expect(applySammelEvent(g, { type: 'bots', by: 'h', list: [] }, 'zzz')).toBe(g);
   });
 });

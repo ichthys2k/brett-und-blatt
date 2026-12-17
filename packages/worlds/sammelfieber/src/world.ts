@@ -80,7 +80,14 @@ export type SammelEvent =
   | { type: 'pickup'; itemId: string; by: string }
   | { type: 'deliver'; by: string; count: number; value: number }
   | { type: 'finish'; teamScore: number; stars: number; by: string }
-  | { type: 'reset'; by: string };
+  | { type: 'reset'; by: string }
+  /** Host → alle (#1713): Posen der vom Host simulierten Bots; Form je Eintrag siehe `SammelBotWire`. */
+  | { type: 'bots'; by: string; list: SammelBotWire[] };
+
+/** `[Bot-Nummer, x, z, Blickrichtung, vx, vz, Anzahl getragener Stücke]`. */
+export type SammelBotWire = [number, number, number, number, number, number, number];
+
+export const isBotId = (id: string): boolean => /^b\d{1,2}$/.test(id);
 
 export type SammelSnapshot = SammelState;
 
@@ -249,6 +256,41 @@ export function createSammelState(seats: number, options: Record<string, unknown
   };
 }
 
+export interface BotSeed {
+  id: string;
+  pos?: readonly [number, number];
+  yaw?: number;
+  vel?: readonly [number, number];
+}
+
+/**
+ * Bots in den Stand aufnehmen (#1713): beim Host-Beginn mit neuen Bots (`b0` …) oder bei der
+ * Host-Übernahme an der zuletzt gesehenen Stelle des alten Hosts. Vorhandene Bots bleiben.
+ */
+export function adoptBots(state: SammelState, seeds: readonly BotSeed[]): SammelState {
+  const next = cloneState(state);
+  for (const seed of seeds) {
+    if (!isBotId(seed.id) || next.players.some((p) => p.id === seed.id)) continue;
+    if (next.players.length >= MAX_PLAYERS) break;
+    const index = Number(seed.id.slice(1));
+    const bot = createPlayer(seed.id, 1 + index, true, next.seed);
+    if (seed.pos) {
+      bot.pos = [r3(seed.pos[0]), GROUND_Y, r3(seed.pos[1])];
+      if (seed.vel) bot.vel = [seed.vel[0], 0, seed.vel[1]];
+    }
+    if (typeof seed.yaw === 'number' && Number.isFinite(seed.yaw)) bot.yaw = seed.yaw;
+    next.players.push(bot);
+  }
+  return next;
+}
+
+/** Entfernt alle Bots (Host abgegeben); die Menschen bleiben unverändert. */
+export function dropBots(state: SammelState): SammelState {
+  const next = cloneState(state);
+  next.players = next.players.filter((p) => !p.bot);
+  return next;
+}
+
 /** Neue Runde mit gleichem Gelände und gleicher Besetzung. */
 export function resetRound(state: SammelState): SammelState {
   const field = buildField(state.seed);
@@ -411,6 +453,7 @@ export const worldModule: WorldModule<SammelState, SammelEvent, SammelSnapshot> 
 export function applySammelEvent(state: SammelState, event: SammelEvent, localId: string): SammelState {
   const next = cloneState(state);
   if (event.type === 'reset') return resetRound(next);
+  if (event.type === 'bots') return state;
   if (event.type === 'deliver') {
     if (!Number.isFinite(event.value) || event.value < 0 || event.value > CARRY_CAP * 3) return state;
     next.teamScore += Math.trunc(event.value);
@@ -426,13 +469,19 @@ export function applySammelEvent(state: SammelState, event: SammelEvent, localId
   }
   const item = next.items.find((i) => i.id === event.itemId);
   if (!item) return state;
+  const fromBot = isBotId(event.by);
+  if (!fromBot) {
+    // Menschen gewinnen gegen Bots (#1713): ein Bot des Hosts verliert das gleichzeitig gegriffene Stück.
+    for (const p of next.players) if (p.bot) p.carry = p.carry.filter((id) => id !== event.itemId);
+  }
   const local = next.players.find((p) => p.id === 'p0');
   const mine = local?.carry.includes(event.itemId) ?? false;
   if (mine && local) {
+    if (fromBot) return state;
     if (event.by < localId) local.carry = local.carry.filter((id) => id !== event.itemId);
     return next;
   }
-  if (!item.alive) return state;
+  if (!item.alive) return next;
   item.alive = false;
   item.respawnAtMs = next.elapsedMs + ITEM_RESPAWN_MS;
   return next;

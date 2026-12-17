@@ -6,6 +6,9 @@
 // 2. Später Nachzügler (C) erhält aktuellen Snapshot (gesammelte Sterne) automatisch.
 // 3. Host-Übergabe beim Schließen von A: B übernimmt deterministisch, C sieht B als Host.
 // 4. 10-Hz-WebSocket-Fallback (?fallback=1) zwischen D und E ohne P2P.
+// 5. Sammelfieber (#1713): Host simuliert Bots, Gast sieht sie bewegt und den gemeinsamen Vorrat steigen,
+//    Host-Wechsel (Host schließt) – der neue Host führt die Bots weiter, der andere sieht sie weiterhin.
+//    Nur dieses Szenario: `--nur sammelfieber`.
 //
 //   node scripts/welt-net-probe.mjs
 //   node scripts/welt-net-probe.mjs --server http://127.0.0.1:8787 --web http://127.0.0.1:5173
@@ -173,9 +176,125 @@ const summary = {
   web: webBase,
   p2p: null,
   fallback: null,
+  sammelfieber: null,
 };
+const onlySammel = argValue('--nur') === 'sammelfieber';
+
+async function openSammel(context, url, label) {
+  const page = await context.newPage();
+  attachListeners(page, label, errors);
+  await page.goto(url);
+  await page.locator('.sfv-stage canvas').waitFor({ timeout: 30_000 });
+  await page.waitForFunction(
+    () => Boolean(window.__worldContext?.player) && (window.__worldContext?.tick ?? 0) > 5,
+    null,
+    { timeout: 30_000 },
+  );
+  return page;
+}
+
+const sammelNet = (page) => page.evaluate(() => window.__worldNet ?? null);
+
+async function sammelfieberScenario() {
+  const ctxA = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const ctxB = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const ctxC = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  try {
+    const pageA = await openSammel(ctxA, `${webBase}/#/welt/sammelfieber`, 'SA');
+    await pageA.locator('[data-action="create-room"]').click();
+    await pageA.waitForFunction(
+      () => window.location.hash.startsWith('#/welt/sammelfieber/') && window.__worldNet?.isHost === true,
+      null,
+      { timeout: 20_000 },
+    );
+    // Zwei Bots einstellen (löst eine neue Runde aus) und warten, bis der Host sie simuliert.
+    await pageA.locator('[data-option="bots"]').selectOption('2');
+    await pageA.waitForFunction(() => window.__worldNet?.botsSimulated === 2, null, { timeout: 15_000 });
+    const roomUrl = `${webBase}/${await pageA.evaluate(() => window.location.hash)}`;
+
+    const pageB = await openSammel(ctxB, roomUrl, 'SB');
+    await pageB
+      .waitForFunction(
+        () => window.__worldNet?.mode === 'webrtc' && window.__worldNet.botsSimulated === 0 && Object.keys(window.__worldNet.bots).length === 2,
+        null,
+        { timeout: 25_000 },
+      )
+      .catch(async (err) => {
+        console.error('Sammelfieber-Diagnose:', JSON.stringify({ a: await sammelNet(pageA), b: await sammelNet(pageB), errors }, null, 2));
+        throw err;
+      });
+    assert((await sammelNet(pageB)).isHost === false, 'Sammelfieber: B darf nicht Host sein');
+
+    // Bots bewegen sich beim Gast und bleiben nahe an der Host-Stellung.
+    const sampleBots = async (page) => (await sammelNet(page)).bots;
+    const b1 = await sampleBots(pageB);
+    await pageB.waitForTimeout(1500);
+    const b2 = await sampleBots(pageB);
+    const moved = Object.keys(b1).reduce((m, id) => Math.max(m, Math.hypot(b2[id].x - b1[id].x, b2[id].z - b1[id].z)), 0);
+    assert(moved > 0.5, `Sammelfieber: Bots bewegen sich beim Gast nicht (max. ${moved.toFixed(2)})`);
+    const hostBots = await sampleBots(pageA);
+    const guestBots = await sampleBots(pageB);
+    const gap = Object.keys(hostBots).reduce((m, id) => Math.max(m, Math.hypot(hostBots[id].x - guestBots[id].x, hostBots[id].z - guestBots[id].z)), 0);
+    assert(gap < 4, `Sammelfieber: Bot-Stellungen weichen zwischen Host und Gast ab (${gap.toFixed(2)})`);
+
+    // Die Bots sammeln: der gemeinsame Vorrat steigt auch beim Gast.
+    await pageB.waitForFunction(() => (window.__worldNet?.teamScore ?? 0) > 0, null, { timeout: 90_000 });
+    const scoreB = (await sammelNet(pageB)).teamScore;
+
+    // Nachzügler C, dann geht Host A: einer der beiden übernimmt die zwei Bots, der andere sieht sie weiter.
+    const pageC = await openSammel(ctxC, roomUrl, 'SC');
+    await pageC.waitForFunction(() => Object.keys(window.__worldNet?.bots ?? {}).length === 2 && (window.__worldNet?.peers?.length ?? 0) >= 2, null, { timeout: 25_000 });
+    await ctxA.close();
+    const pages = { B: pageB, C: pageC };
+    let hostKey = null;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 25_000 && !hostKey) {
+      for (const [key, page] of Object.entries(pages)) {
+        if ((await sammelNet(page))?.isHost === true) hostKey = key;
+      }
+      if (!hostKey) await sleep(300);
+    }
+    assert(hostKey, 'Sammelfieber: Nach dem Weggang des Hosts übernimmt niemand');
+    const guestKey = hostKey === 'B' ? 'C' : 'B';
+    await pages[hostKey].waitForFunction(() => window.__worldNet?.botsSimulated === 2, null, { timeout: 10_000 });
+    await pages[guestKey].waitForFunction(
+      () => window.__worldNet?.isHost === false && window.__worldNet.botsSimulated === 0 && Object.keys(window.__worldNet.bots).length === 2,
+      null,
+      { timeout: 15_000 },
+    );
+    const g1 = await sampleBots(pages[guestKey]);
+    await pages[guestKey].waitForTimeout(1500);
+    const g2 = await sampleBots(pages[guestKey]);
+    const movedAfter = Object.keys(g1).reduce((m, id) => Math.max(m, Math.hypot(g2[id].x - g1[id].x, g2[id].z - g1[id].z)), 0);
+    assert(movedAfter > 0.3, `Sammelfieber: Bots stehen nach dem Host-Wechsel still (${movedAfter.toFixed(2)})`);
+    const scoreAfter = (await sammelNet(pages[hostKey])).teamScore;
+    assert(scoreAfter >= scoreB, `Sammelfieber: Vorrat nach Host-Wechsel gesunken (${scoreB} -> ${scoreAfter})`);
+
+    summary.sammelfieber = {
+      botsAtGuest: Object.keys(guestBots).length,
+      botMovedAtGuest: Number(moved.toFixed(2)),
+      hostGuestGap: Number(gap.toFixed(2)),
+      scoreAtGuest: scoreB,
+      newHost: hostKey,
+      botsAfterHostChange: Object.keys(g2).length,
+      scoreAfterHostChange: scoreAfter,
+    };
+  } finally {
+    await ctxA.close().catch(() => {});
+    await ctxB.close().catch(() => {});
+    await ctxC.close().catch(() => {});
+  }
+}
 
 try {
+  if (onlySammel) {
+    await sammelfieberScenario();
+    assert(errors.length === 0, `Browser-Fehler aufgetreten: ${errors.join(' | ')}`);
+    console.log(JSON.stringify(summary, null, 2));
+    await browser.close();
+    stopChildren();
+    process.exit(0);
+  }
   // -------------------------------------------------------------------------
   // Szenario 1: P2P via RtcMesh (Desktop A + Handy B + Nachzügler C + Host-Wechsel)
   const ctxA = await browser.newContext({ viewport: { width: 1280, height: 720 } });
@@ -376,6 +495,8 @@ try {
 
   await ctxD.close();
   await ctxE.close();
+
+  await sammelfieberScenario();
 
   assert(errors.length === 0, `Browser-Fehler aufgetreten: ${errors.join(' | ')}`);
   console.log(JSON.stringify(summary, null, 2));

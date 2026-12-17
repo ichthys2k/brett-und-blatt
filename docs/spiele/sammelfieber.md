@@ -28,11 +28,19 @@ Die Weltlogik kommt ohne `three`, DOM und Rapier aus (Boden ist flach, Hindernis
 
 ### Bots
 
-Bots (`b0`, `b1` …) sind Teil des Spielstands und entscheiden zustandslos und deterministisch (`botDirection`): nächstes freies Sammelstück ansteuern (jedes Stück nur von einem Bot gleichzeitig), mit vollem Korb, weit entferntem Rest oder knapper Zeit zum Korb laufen, Bäumen seitlich ausweichen. Im Solo-Modus stellt das HUD 0 bis 7 Bots ein (Standard 1, damit die Zeichenaufrufe unter `PERF_BUDGET` bleiben). **In Online-Räumen gibt es keine Bots**, dort zählen nur Menschen.
+Bots (`b0`, `b1` …) sind Teil des Spielstands und entscheiden zustandslos und deterministisch (`botDirection`): nächstes freies Sammelstück ansteuern (jedes Stück nur von einem Bot gleichzeitig), mit vollem Korb, weit entferntem Rest oder knapper Zeit zum Korb laufen, Bäumen seitlich ausweichen. Im Solo-Modus stellt das HUD 0 bis 7 Bots ein (Standard 1, damit die Zeichenaufrufe unter `PERF_BUDGET` bleiben). **Online-Bots (#1713):** Im Online-Raum simuliert nur der Host die Bots (Auswahl „Bots“ nur beim Host; Änderung = neue Runde für alle). Siehe „Bots im Online-Raum“ unten.
 
 ### Mehrspieler über WorldNet
 
 Jede Figur wird nur auf ihrem eigenen Gerät simuliert; Posen laufen über den Kanal `pose` (20 Hz, Rückfall 10 Hz). Gemeinsam sind nur wenige Ereignisse: `pickup` (Sammelstück weg), `deliver` (Punkte in den Vorrat), `finish`, `reset` (neue Runde, nur der Host). Greifen zwei gleichzeitig nach demselben Stück, behält es die kleinere Mitglieds-Kennung, der andere verliert es aus dem Korb (`applySammelEvent`). Nachzügler holen Uhr, Vorrat und Sammelstücke per Host-Snapshot (`snapshotFromState`/`mergeSammelSnapshot`). Das Gelände ist in allen Geräten gleich, weil der Seed aus dem Raumcode kommt (`raum-<code>`).
+
+### Bots im Online-Raum (#1713)
+
+- Der Host führt `b0 …` im eigenen Spielstand; ihre Treffer gehen als `pickup`/`deliver` mit Bot-Kennung an alle (nur vom Host angenommen, `isAcceptableSammelEvent`).
+- Ihre Posen schickt der Host als Ereignis `bots` (`[Nummer, x, z, Blick, vx, vz, Korb]` je Bot) alle 250 ms: Die Posenleitung trägt je Absender nur eine Figur, und der Raum lässt höchstens 10 Ereignisse/s durch. Gäste schreiben mit der letzten Geschwindigkeit fort (höchstens 600 ms) und ziehen die Anzeige sanft nach (`stepBotGhost`).
+- **Host-Wechsel:** Der neue Host übernimmt die Bots an der zuletzt gesehenen Stelle (ohne getragene Stücke; die sind bis zum Nachwachsen weg), der abgelöste gibt sie ab. Wer als Erster Host wird, startet so viele Bots, wie seine Auswahl zeigt; nach einer Übernahme zeigt die Auswahl die weitergeführte Zahl. Kehrt ein früherer Host zurück, startet er neue Bots am Korb.
+- Menschen gewinnen gegen Bots um dasselbe Stück.
+- Probe: `node scripts/welt-net-probe.mjs --nur sammelfieber` (Host, Handy-Gast, Nachzügler; Bots laufen beim Gast, Vorrat steigt, Host schließt, Bots laufen weiter), ohne `--nur` mit allen Szenarien. Browser über `RAUCHTEST_CHROMIUM`.
 
 ## 3. Steuerung
 
@@ -53,5 +61,4 @@ Eintrag in `apps/web/src/lib/controllerGrades.json` (`direct`, wie die anderen W
 ## 5. Offen für die Freigabe
 
 - Cornelius gibt frei: `draft` in `src/meta.ts` entfernen, Zeitpunkt in `apps/web/src/lib/releaseDates.json`, Test `apps/web/test/welten-route.test.ts` (Liste der freigegebenen Welten) anpassen, Zeile in `apps/xr/src/world-portal.ts` ergänzen.
-- Bots in Online-Räumen (Host simuliert Bots und sendet deren Posen) und Klänge/Musik sind bewusst nicht Teil dieser Stufe.
-- Mehrgeräte-Probe `scripts/welt-net-probe.mjs` ist noch nicht auf Sammelfieber erweitert; das Netzmodell ist durch Unit-Tests abgedeckt.
+- Klänge/Musik sind bewusst nicht Teil dieser Stufe.
