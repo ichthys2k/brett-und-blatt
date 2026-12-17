@@ -235,7 +235,7 @@ async function comfyuiPruefen() {
     if (vor) console.log(`ComfyUI: ${vor} Auftrag/Aufträge anderer Sitzungen in der Warteschlange, diese laufen zuerst.`);
   } catch (fehler) {
     console.error(`${fehler.message}
-Auf dem Desktop starten: ~/code/comfyui/start-brett-und-blatt.sh (oder COMFYUI_URL auf die richtige Adresse setzen).`);
+Auf dem Desktop starten: /mnt/SSD/code/comfyui/start-brett-und-blatt.sh (oder COMFYUI_URL auf die richtige Adresse setzen).`);
     process.exit(1);
   }
 }

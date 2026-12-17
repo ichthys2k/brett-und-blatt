@@ -62,7 +62,7 @@ Echtzeit-Shadow-Maps sprengen auf Handys und der Quest 3 leicht das Frame-Budget
 
 ## 4. Lokale 3D-, Voxel- & Atlas-Pipeline (`cornelius-desktop`, RTX 5070)
 
-Voraussetzung auf `cornelius-desktop`: ComfyUI (`PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True ~/code/comfyui/start-brett-und-blatt.sh`), Blender im `PATH`, ImageMagick (`magick`) und das private Grafik-Repo unter `../brett-und-blatt-grafik`.
+Voraussetzung auf `cornelius-desktop`: ComfyUI (`PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True /mnt/SSD/code/comfyui/start-brett-und-blatt.sh`), Blender im `PATH`, ImageMagick (`magick`) und das private Grafik-Repo unter `../brett-und-blatt-grafik`.
 
 ### 4a) Voxel-Umbau per Blender `--voxel` (`scripts/3d/aufbereiten.py`)
 Wandelt beliebige `bub-stil`- oder TRELLIS.2-GLBs lokal und mit **0 LLM-Tokens** in klare Block-Props um:

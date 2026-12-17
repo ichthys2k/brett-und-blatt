@@ -8,14 +8,16 @@ Seit 5.12.2026 (Refs #786) gibt es auf dem Desktop `cornelius-desktop` eine **ko
 
 | Was | Wo |
 | --- | --- |
-| ComfyUI (Programm, eigener Git-Klon) | `~/code/comfyui` – **außerhalb** dieses Repos |
-| Python-Umgebung (venv) mit PyTorch (CUDA 13.0) | `~/code/comfyui/.venv` |
-| Startskript | `~/code/comfyui/start-brett-und-blatt.sh` |
-| Bildmodell | `~/code/comfyui/models/diffusion_models/flux-2-klein-4b.safetensors` (7,8 GB) |
-| Text-Encoder (Qwen3 4B) | `~/code/comfyui/models/text_encoders/qwen_3_4b.safetensors` (8,0 GB) |
-| VAE | `~/code/comfyui/models/vae/flux2-vae.safetensors` (0,3 GB) |
-| Ausgaben der Weboberfläche | `~/code/comfyui/output/` |
+| ComfyUI (Programm, eigener Git-Klon) | `/mnt/SSD/code/comfyui` – **außerhalb** dieses Repos |
+| Python-Umgebung (venv) mit PyTorch (CUDA 13.0) | `/mnt/SSD/code/comfyui/.venv` |
+| Startskript | `/mnt/SSD/code/comfyui/start-brett-und-blatt.sh` |
+| Bildmodell | `/mnt/SSD/code/comfyui/models/diffusion_models/flux-2-klein-4b.safetensors` (7,8 GB) |
+| Text-Encoder (Qwen3 4B) | `/mnt/SSD/code/comfyui/models/text_encoders/qwen_3_4b.safetensors` (8,0 GB) |
+| VAE | `/mnt/SSD/code/comfyui/models/vae/flux2-vae.safetensors` (0,3 GB) |
+| Ausgaben der Weboberfläche | `/mnt/SSD/code/comfyui/output/` |
 | Workflow (API-Format) | [`docs/grafik/comfyui-flux2-klein-4b.json`](comfyui-flux2-klein-4b.json) |
+
+> **Ort (seit 14.12.2026):** ComfyUI liegt fest auf der 4-TB-SSD unter `/mnt/SSD/code/comfyui`, nicht mehr in `~/code` (dort synchronisiert Synology Drive; ein Symlink wird vom NAS überschrieben). Skripte lesen den Ordner aus `COMFYUI_DIR` (Standard `/mnt/SSD/code/comfyui`).
 
 Modelle und erzeugte Bilder gehören **nie** ins Repo. Rohbilder für ein Paket kommen wie gewohnt nach `grafik-roh/<manifest>/<motiv>/v1.png`, Originale nur ins private Repo `brett-und-blatt-grafik` (siehe [`grafik-erzeugen.md`](../../.agent/workflows/grafik-erzeugen.md)).
 
@@ -30,7 +32,7 @@ Modelle und erzeugte Bilder gehören **nie** ins Repo. Rohbilder für ein Paket 
 ## Starten
 
 ```bash
-~/code/comfyui/start-brett-und-blatt.sh
+/mnt/SSD/code/comfyui/start-brett-und-blatt.sh
 ```
 
 ComfyUI lauscht dann **nur auf `127.0.0.1:8188`** (nicht im Netz erreichbar). Die Weboberfläche liegt unter http://127.0.0.1:8188; dort lässt sich die Workflow-Datei auch per „Workflow → Öffnen“ laden. Beenden mit Strg+C.
@@ -58,7 +60,7 @@ Die Workflow-Datei ist im **API-Format** (Knoten-ID → `class_type` + `inputs`)
 1. Workflow laden, Prompt in Knoten **`4`** (`inputs.text`) einsetzen, Zufallszahl in Knoten **`9`** (`inputs.noise_seed`), Größe in Knoten **`6`** und **`7`** (`width`, `height`, jeweils beide gleich setzen; Vielfache von 16).
 2. `POST http://127.0.0.1:8188/prompt` mit `{"prompt": <Workflow>, "client_id": "<beliebige UUID>"}` → Antwort enthält `prompt_id`.
 3. `GET /history/<prompt_id>` abfragen, bis der Eintrag erscheint (`status.status_str` = `success`). Alternativ Fortschritt über den WebSocket `ws://127.0.0.1:8188/ws?clientId=<UUID>`.
-4. Ergebnis steht unter `outputs["13"].images[0]` (`filename`, `subfolder`, `type`); das PNG holt `GET /view?filename=…&subfolder=…&type=output`. Es liegt außerdem in `~/code/comfyui/output/`.
+4. Ergebnis steht unter `outputs["13"].images[0]` (`filename`, `subfolder`, `type`); das PNG holt `GET /view?filename=…&subfolder=…&type=output`. Es liegt außerdem in `/mnt/SSD/code/comfyui/output/`.
 
 Beispiel mit `curl` und `jq`:
 
@@ -88,7 +90,7 @@ Das destillierte Modell malt **alles, was im Prompt steht** – auch Verneinunge
 
 ## Pflege
 
-- ComfyUI aktualisieren: `cd ~/code/comfyui && git pull && .venv/bin/pip install -r requirements.txt`.
+- ComfyUI aktualisieren: `cd /mnt/SSD/code/comfyui && git pull && .venv/bin/pip install -r requirements.txt`.
 - PyTorch ist aus `https://download.pytorch.org/whl/cu130` installiert (die RTX 5070 – Blackwell, `sm_120` – braucht mindestens CUDA 12.8).
 - Nur auf dem Desktop eingerichtet (braucht mindestens 8 GB VRAM); auf dem Laptop weiter Gemini oder Canva.
 
@@ -98,9 +100,9 @@ Seit 5.12.2026 (Refs #1395) macht ComfyUI aus einem Standbild eine kurze Videosc
 
 | Was | Wo |
 | --- | --- |
-| Videomodell (Text und Bild zu Video, 5 Mrd. Parameter) | `~/code/comfyui/models/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors` (10,0 GB) |
-| Text-Encoder (umT5-XXL, fp8) | `~/code/comfyui/models/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors` (6,7 GB) |
-| VAE | `~/code/comfyui/models/vae/wan2.2_vae.safetensors` (1,4 GB) |
+| Videomodell (Text und Bild zu Video, 5 Mrd. Parameter) | `/mnt/SSD/code/comfyui/models/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors` (10,0 GB) |
+| Text-Encoder (umT5-XXL, fp8) | `/mnt/SSD/code/comfyui/models/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors` (6,7 GB) |
+| VAE | `/mnt/SSD/code/comfyui/models/vae/wan2.2_vae.safetensors` (1,4 GB) |
 | Workflow (API-Format) | [`docs/grafik/comfyui-wan22-ti2v-5b.json`](comfyui-wan22-ti2v-5b.json) |
 
 - **Lizenz:** Wan 2.2 TI2V 5B von Wan-AI (Alibaba), Modellseite `huggingface.co/Wan-AI/Wan2.2-TI2V-5B`, **Apache-2.0** (geprüft am 5.12.2026, ohne Anmeldung). Die Dateien stammen aus `huggingface.co/Comfy-Org/Wan-2.2` (`split_files/…`, ebenfalls Apache-2.0); Prüfsummen stimmen mit den Angaben dort überein. Nicht verwenden: LTX-Video bzw. LTX-2 (eigene Lizenz mit Umsatzgrenze).
@@ -141,11 +143,11 @@ node scripts/grafik/schleife.mjs --quelle /tmp/bewegt/fuchs --ziel /tmp/bewegt/o
 
 ## Stil-LoRA „Brett & Blatt“ (`bubstil`, #1421)
 
-Seit 6.12.2026 gibt es ein eigenes Stil-LoRA (`bub-stil.safetensors`, 45 MB, trainiert auf 45 eigenen Originalen aus `brett-und-blatt-grafik` mit AI-Toolkit auf FLUX.2 [klein] 4B Base, Apache-2.0). **Projektweite Vorgabe (Cornelius, 7.12.2026):** Für lokales Rendern am Desktop bevorzugt die **Base-Variante mit Stil-LoRA** verwenden. Die LoRA-Datei liegt nur lokal am Desktop (`~/code/comfyui/models/loras/bub-stil.safetensors`) und im privaten Grafik-Repo (`../brett-und-blatt-grafik/loras/bub-stil.safetensors`), **nie** im öffentlichen Repo.
+Seit 6.12.2026 gibt es ein eigenes Stil-LoRA (`bub-stil.safetensors`, 45 MB, trainiert auf 45 eigenen Originalen aus `brett-und-blatt-grafik` mit AI-Toolkit auf FLUX.2 [klein] 4B Base, Apache-2.0). **Projektweite Vorgabe (Cornelius, 7.12.2026):** Für lokales Rendern am Desktop bevorzugt die **Base-Variante mit Stil-LoRA** verwenden. Die LoRA-Datei liegt nur lokal am Desktop (`/mnt/SSD/code/comfyui/models/loras/bub-stil.safetensors`) und im privaten Grafik-Repo (`../brett-und-blatt-grafik/loras/bub-stil.safetensors`), **nie** im öffentlichen Repo.
 
 | Was | Workflow | Schritte / CFG | Zeit/Bild (warm) | Einsatz |
 | --- | --- | --- | --- | --- |
-| **Base + LoRA (Standard, bevorzugt)** | [`comfyui-flux2-klein-base-4b-stil-lora.json`](comfyui-flux2-klein-base-4b-stil-lora.json) | 25 / CFG 4 | ~33 s | Volle Stilwirkung mit kurzem Prompt (`bubstil, <Motiv>`), ohne langen Stil-Kopf. Benötigt `flux-2-klein-base-4b.safetensors` in `~/code/comfyui/models/diffusion_models/`. |
+| **Base + LoRA (Standard, bevorzugt)** | [`comfyui-flux2-klein-base-4b-stil-lora.json`](comfyui-flux2-klein-base-4b-stil-lora.json) | 25 / CFG 4 | ~33 s | Volle Stilwirkung mit kurzem Prompt (`bubstil, <Motiv>`), ohne langen Stil-Kopf. Benötigt `flux-2-klein-base-4b.safetensors` in `/mnt/SSD/code/comfyui/models/diffusion_models/`. |
 | **Destilliert + LoRA** | [`comfyui-flux2-klein-4b-stil-lora.json`](comfyui-flux2-klein-4b-stil-lora.json) | 4 / CFG 1 | ~4 s | Lädt ohne Warnung, aber das LoRA wirkt schwächer (eher realistisch) und bei Karten/Wappen kann `bubstil` als Text erscheinen. |
 
 - **Prompt:** Mit `bubstil, ` beginnen und nur das Motiv beschreiben (keinen langen Stil-Kopf). Für freigestellte Objekte auf Grün weiterhin den bewährten Chroma-Key-Zusatz anhängen.
@@ -158,9 +160,9 @@ Seit 6.12.2026 (Refs #1424) rechnet ComfyUI am Desktop Bilder lokal mit **SeedVR
 
 | Was | Wo |
 | --- | --- |
-| Custom Node (`numz/ComfyUI-SeedVR2_VideoUpscaler`, Apache-2.0) | `~/code/comfyui/custom_nodes/seedvr2_videoupscaler` |
-| DiT-Modell (3B FP8, 3,2 GB) | `~/code/comfyui/models/SEEDVR2/seedvr2_ema_3b_fp8_e4m3fn.safetensors` |
-| VAE (FP16, 479 MB) | `~/code/comfyui/models/SEEDVR2/ema_vae_fp16.safetensors` |
+| Custom Node (`numz/ComfyUI-SeedVR2_VideoUpscaler`, Apache-2.0) | `/mnt/SSD/code/comfyui/custom_nodes/seedvr2_videoupscaler` |
+| DiT-Modell (3B FP8, 3,2 GB) | `/mnt/SSD/code/comfyui/models/SEEDVR2/seedvr2_ema_3b_fp8_e4m3fn.safetensors` |
+| VAE (FP16, 479 MB) | `/mnt/SSD/code/comfyui/models/SEEDVR2/ema_vae_fp16.safetensors` |
 | Workflow (API-Format, inkl. Alpha) | [`docs/grafik/comfyui-seedvr2-upscale.json`](comfyui-seedvr2-upscale.json) |
 
 - **Lizenz:** `ByteDance-Seed/SeedVR2-3B` (Gewichte und Code) steht unter **Apache-2.0** (`gated: false`, geprüft am 6.12.2026 über die HuggingFace-API); die ComfyUI-Portierung `numz/SeedVR2_comfyUI` ebenfalls unter Apache-2.0.
@@ -185,10 +187,10 @@ Seit 6.12.2026 (Refs #1422) wandelt ComfyUI am Desktop vorhandene Bilder per Tex
 
 | Was | Wo |
 | --- | --- |
-| Bildmodell (FP8 mixed, 20,5 GB, `Comfy-Org/Qwen-Image-Edit`) | `~/code/comfyui/models/diffusion_models/qwen_image_edit_2511_fp8mixed.safetensors` |
-| Text-Encoder (Qwen 2.5 VL 7B FP8, 9,4 GB, `Comfy-Org/Qwen-Image_ComfyUI`) | `~/code/comfyui/models/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors` |
-| VAE (254 MB, `Comfy-Org/Qwen-Image_ComfyUI`) | `~/code/comfyui/models/vae/qwen_image_vae.safetensors` |
-| Lightning-LoRA (4 Schritte, 850 MB, `lightx2v/Qwen-Image-Edit-2511-Lightning`) | `~/code/comfyui/models/loras/Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors` |
+| Bildmodell (FP8 mixed, 20,5 GB, `Comfy-Org/Qwen-Image-Edit`) | `/mnt/SSD/code/comfyui/models/diffusion_models/qwen_image_edit_2511_fp8mixed.safetensors` |
+| Text-Encoder (Qwen 2.5 VL 7B FP8, 9,4 GB, `Comfy-Org/Qwen-Image_ComfyUI`) | `/mnt/SSD/code/comfyui/models/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors` |
+| VAE (254 MB, `Comfy-Org/Qwen-Image_ComfyUI`) | `/mnt/SSD/code/comfyui/models/vae/qwen_image_vae.safetensors` |
+| Lightning-LoRA (4 Schritte, 850 MB, `lightx2v/Qwen-Image-Edit-2511-Lightning`) | `/mnt/SSD/code/comfyui/models/loras/Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors` |
 | Workflow (API-Format, native ComfyUI-Knoten) | [`docs/grafik/comfyui-qwen-image-edit-2511.json`](comfyui-qwen-image-edit-2511.json) |
 
 - **Lizenzen (geprüft am 6.12.2026 über HuggingFace-API):** `Qwen/Qwen-Image-Edit-2511`, `Comfy-Org/Qwen-Image-Edit`, `Comfy-Org/Qwen-Image_ComfyUI` und `lightx2v/Qwen-Image-Edit-2511-Lightning` stehen alle unter **Apache-2.0** (`gated: false`).
@@ -201,12 +203,12 @@ Seit 6.12.2026 (Refs #1423) erzeugt ComfyUI am Desktop über den nativen Knoten 
 
 | Was | Wo |
 | --- | --- |
-| Videomodell (Wan 2.1 I2V 480p 14B FP8, 15,6 GB, Apache-2.0) | `~/code/comfyui/models/diffusion_models/wan2.1_i2v_480p_14B_fp8_e4m3fn.safetensors` |
-| InfiniteTalk-Patch (Single Speaker, 4,9 GB, Apache-2.0) | `~/code/comfyui/models/model_patches/wan2.1_infiniteTalk_single_fp16.safetensors` |
-| CLIP Vision (1,2 GB, Apache-2.0) | `~/code/comfyui/models/clip_vision/clip_vision_h.safetensors` |
-| Audio-Encoder (wav2vec2-chinese-base FP16, 190 MB, MIT) | `~/code/comfyui/models/audio_encoders/wav2vec2-chinese-base_fp16.safetensors` |
-| VAE (Wan 2.1, 242 MB, Apache-2.0) | `~/code/comfyui/models/vae/wan_2.1_vae.safetensors` |
-| 4-Schritte-LoRA (`lightx2v`, 738 MB, Apache-2.0) | `~/code/comfyui/models/loras/lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors` |
+| Videomodell (Wan 2.1 I2V 480p 14B FP8, 15,6 GB, Apache-2.0) | `/mnt/SSD/code/comfyui/models/diffusion_models/wan2.1_i2v_480p_14B_fp8_e4m3fn.safetensors` |
+| InfiniteTalk-Patch (Single Speaker, 4,9 GB, Apache-2.0) | `/mnt/SSD/code/comfyui/models/model_patches/wan2.1_infiniteTalk_single_fp16.safetensors` |
+| CLIP Vision (1,2 GB, Apache-2.0) | `/mnt/SSD/code/comfyui/models/clip_vision/clip_vision_h.safetensors` |
+| Audio-Encoder (wav2vec2-chinese-base FP16, 190 MB, MIT) | `/mnt/SSD/code/comfyui/models/audio_encoders/wav2vec2-chinese-base_fp16.safetensors` |
+| VAE (Wan 2.1, 242 MB, Apache-2.0) | `/mnt/SSD/code/comfyui/models/vae/wan_2.1_vae.safetensors` |
+| 4-Schritte-LoRA (`lightx2v`, 738 MB, Apache-2.0) | `/mnt/SSD/code/comfyui/models/loras/lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors` |
 | Workflow (API-Format, native ComfyUI-Knoten) | [`docs/grafik/comfyui-wan21-infinitetalk.json`](comfyui-wan21-infinitetalk.json) |
 
 - **Lizenzen (geprüft am 6.12.2026 über HuggingFace-API):** `MeiGen-AI/InfiniteTalk`, `Wan-AI/Wan2.1-I2V-14B-480P` und `Comfy-Org/Wan_2.1_ComfyUI_repackaged` stehen unter **Apache-2.0** (`gated: false`), `TencentGameMate/chinese-wav2vec2-base` unter **MIT**.
