@@ -6,6 +6,8 @@
  */
 import { DORF_TISCHE, tablesEnabled } from '../dorfTische';
 import { useVollbildMaus, vollbildMausEnabled } from './vollbildMaus';
+import { katalogEnabled, vorlagenWahl } from './vorlagenWahl';
+import { VorlagenKatalog } from './VorlagenKatalog';
 import {
   DEFAULT_FIGURE,
   figureFromSeed,
@@ -20,6 +22,8 @@ import {
   BLOCK_AIR,
   BLOCK_TABLE,
   ChunkMesh,
+  vorlageInWelt,
+  type Vorlage,
   DEFAULT_VOXEL_WORLD_BOUNDS,
   MeshHostTransport,
   STREAMING_VOXEL_WORLD_BOUNDS,
@@ -1069,6 +1073,10 @@ export function KloetzchenStage({
     [onSelectSlot],
   );
 
+  /** Warteschlange der Bauvorlage: Online höchstens ein Block je 40 ms (Ratenbremse 30/s), allein schneller. */
+  const stempelQueueRef = useRef<{ x: number; y: number; z: number; block: number }[]>([]);
+  const stempelStepRef = useRef<() => void>(() => undefined);
+
   const interactAtPlayer = useCallback(
     (kind: 'break' | 'place', force = false) => {
       if (kreislauf && kind === 'break' && !force) {
@@ -1120,6 +1128,18 @@ export function KloetzchenStage({
         onNotice('Hier ist kein freier Bauplatz.');
         return;
       }
+      if (vorlagenWahl.vorlage) {
+        // Bauvorlage: Blöcke von unten nach oben in die Warteschlange, die Bühne setzt sie nach und nach
+        if (stempelQueueRef.current.length > 0) {
+          onNotice('Die letzte Vorlage wird noch gebaut.');
+          return;
+        }
+        stempelQueueRef.current = vorlageInWelt(vorlagenWahl.vorlage, vorlagenWahl.viertel, targetCell[0], targetCell[1], targetCell[2]);
+        onNotice(`Baue: ${vorlagenWahl.vorlage.name}`);
+        onSound?.('stein-setzen');
+        onGameEvent?.('placed');
+        return;
+      }
       const chosen = PLACEABLE_VOXEL_BLOCKS[selectedSlotRef.current % PLACEABLE_VOXEL_BLOCKS.length]!;
       const itemKey = kreislauf ? itemKeyOfBlock(chosen.id) : null;
       if (kreislauf && itemKey && countOf(kreislauf.stateRef.current.beutel, itemKey) < 1) {
@@ -1158,6 +1178,28 @@ export function KloetzchenStage({
       actionTriggerRef.current = null;
     };
   }, [actionTriggerRef, interactAtPlayer, rebuildFromDoc]);
+
+  stempelStepRef.current = () => {
+    const queue = stempelQueueRef.current;
+    if (queue.length === 0) return;
+    const grid = gridRef.current;
+    const budget = transportRef.current ? 1 : 60;
+    for (let n = 0; n < budget && queue.length > 0; n += 1) {
+      const next = queue.shift()!;
+      if (grid.getBlock(next.x, next.y, next.z) === BLOCK_TABLE) continue;
+      const res = grid.setBlock(next.x, next.y, next.z, next.block);
+      if (!res) continue;
+      meshChunkList(res.dirty);
+      const ev: KloetzchenNetEvent = { type: 'delta', delta: res.delta, by: youIdRef.current, requiresBuildRight: true };
+      const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
+      onDocumentChanged(nextDoc, ev);
+    }
+    if (queue.length === 0) onNotice('Fertig gebaut!');
+  };
+  useEffect(() => {
+    const timer = window.setInterval(() => stempelStepRef.current(), 40);
+    return () => window.clearInterval(timer);
+  }, []);
 
   // Tastaturkürzel 1–9 für Bauliste und B zum Setzen
   useEffect(() => {
@@ -1553,7 +1595,30 @@ export function KloetzchenWorldView({
   const vmEnabled = useMemo(() => vollbildMausEnabled(), []);
   const [vrEgoComfort, setVrEgoComfort] = useState(false);
   const [dioramaSpin, setDioramaSpin] = useState(0);
-  const [selectedSlot, setSelectedSlot] = useState(0);
+  const [selectedSlot, setSelectedSlotRaw] = useState(0);
+  const [katalogOffen, setKatalogOffen] = useState(false);
+  const [vorlage, setVorlageState] = useState<Vorlage | null>(null);
+  const [viertel, setViertel] = useState(0);
+  const katalogOn = useMemo(() => katalogEnabled(), []);
+  vorlagenWahl.vorlage = vorlage;
+  vorlagenWahl.viertel = viertel;
+  /** Ein Block aus der Leiste wählen beendet die Vorlagen-Wahl. */
+  const setSelectedSlot = useCallback((slot: number) => {
+    setVorlageState(null);
+    setSelectedSlotRaw(slot);
+  }, []);
+  useEffect(() => {
+    if (!katalogOn) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (e.code === 'KeyR' && vorlagenWahl.vorlage) setViertel((q) => (q + 1) % 4);
+      if (e.code === 'KeyK') setKatalogOffen((o) => !o);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [katalogOn]);
   const kreislaufOn = useMemo(() => {
     if (typeof window === 'undefined') return false;
     let stored: string | null = null;
@@ -1899,7 +1964,7 @@ export function KloetzchenWorldView({
 
         <div className="kzl-stats" aria-live="polite">
           <span className="kzl-stat kzl-stat-strong">Änderungen: {doc.deltas.length}</span>
-          <span className="kzl-stat">Hand: {selectedBlock.name}</span>
+          <span className="kzl-stat">Hand: {vorlage ? `Vorlage ${vorlage.name} (R dreht, ${viertel * 90}°)` : selectedBlock.name}</span>
           {hud.aimingBlock && <span className="kzl-stat">Ziel: {hud.aimingBlock}</span>}
           {hud.inWater && <span className="kzl-stat kzl-stat-strong">Im Wasser (Leertaste: hoch)</span>}
           <span className="kzl-stat">Clip: {hud.clip}</span>
@@ -2002,7 +2067,28 @@ export function KloetzchenWorldView({
           ))}
         </div>
 
+        {katalogOn && katalogOffen && (
+          <VorlagenKatalog
+            aktiv={vorlage?.id ?? null}
+            onWaehlen={(v) => {
+              setVorlageState(v);
+              setViertel(0);
+              setKatalogOffen(false);
+            }}
+            onSchliessen={() => setKatalogOffen(false)}
+          />
+        )}
         <div className="kzl-actions">
+          {katalogOn && (
+            <button type="button" className="kzl-btn" data-action="katalog" onClick={() => setKatalogOffen((o) => !o)}>
+              Katalog (K)
+            </button>
+          )}
+          {katalogOn && vorlage && (
+            <button type="button" className="kzl-btn" data-action="vorlage-drehen" onClick={() => setViertel((q) => (q + 1) % 4)}>
+              Drehen (R)
+            </button>
+          )}
           <button
             type="button"
             className="kzl-btn kzl-btn-action"

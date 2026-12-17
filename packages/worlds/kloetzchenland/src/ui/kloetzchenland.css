@@ -403,3 +403,81 @@
   z-index: 7;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
 }
+
+/* Katalog der Bauvorlagen (#1640) */
+.kzl-katalog {
+  position: absolute;
+  inset: 8px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  overflow: hidden;
+  background: rgba(255, 251, 242, 0.97);
+  border: 1px solid #c9b48c;
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3);
+}
+.kzl-katalog-kopf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.kzl-katalog-suche {
+  flex: 1;
+  min-width: 120px;
+  padding: 6px 8px;
+  border: 1px solid #c9b48c;
+  border-radius: 8px;
+}
+.kzl-katalog-reiter {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.kzl-katalog-raster {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+  align-content: start;
+  grid-auto-rows: max-content;
+  min-height: 0;
+}
+.kzl-katalog-bild {
+  display: block;
+  width: 112px;
+  height: 96px;
+  max-width: none;
+}
+.kzl-katalog-karte {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px;
+  min-height: 44px;
+  background: #fff;
+  border: 2px solid #d8c8a6;
+  border-radius: 10px;
+  cursor: pointer;
+  font: inherit;
+  height: auto;
+  overflow: visible;
+}
+.kzl-katalog-karte[aria-pressed='true'] {
+  border-color: #3a7d44;
+  background: #eef8ee;
+}
+.kzl-katalog-name {
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-align: center;
+}
+.kzl-katalog-mass {
+  font-size: 0.72rem;
+  opacity: 0.7;
+}
