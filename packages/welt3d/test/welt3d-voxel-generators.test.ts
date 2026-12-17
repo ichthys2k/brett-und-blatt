@@ -198,6 +198,20 @@ describe('welt3d Voxel-Generatoren & Block-Atlas-Vertrag', () => {
       'tisch',
       'laterne',
       'wegweiser',
+      'wolle-weiss',
+      'wolle-rot',
+      'wolle-blau',
+      'wolle-gelb',
+      'wolle-gruen',
+      'wolle-schwarz',
+      'wolle-orange',
+      'wolle-lila',
+      'stroh',
+      'dunkelholz',
+      'marmor',
+      'lehm',
+      'moos',
+      'eis',
     ]);
 
     const layout = computeBlockAtlasLayout(BLOCK_ATLAS_TILES);

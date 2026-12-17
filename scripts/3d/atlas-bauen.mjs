@@ -39,7 +39,38 @@ export const DEFAULT_BLOCK_TILES = [
   'tisch',
   'laterne',
   'wegweiser',
+  'wolle-weiss',
+  'wolle-rot',
+  'wolle-blau',
+  'wolle-gelb',
+  'wolle-gruen',
+  'wolle-schwarz',
+  'wolle-orange',
+  'wolle-lila',
+  'stroh',
+  'dunkelholz',
+  'marmor',
+  'lehm',
+  'moos',
+  'eis',
 ];
+
+const BLOCK_COLORS = {
+  'wolle-weiss': [238, 236, 228],
+  'wolle-rot': [190, 56, 46],
+  'wolle-blau': [58, 110, 196],
+  'wolle-gelb': [232, 196, 58],
+  'wolle-gruen': [78, 160, 74],
+  'wolle-schwarz': [44, 44, 50],
+  'wolle-orange': [232, 131, 46],
+  'wolle-lila': [138, 76, 192],
+  'stroh': [216, 184, 74],
+  'dunkelholz': [90, 58, 34],
+  'marmor': [230, 228, 232],
+  'lehm': [184, 112, 74],
+  'moos': [108, 138, 88],
+  'eis': [168, 216, 240],
+};
 
 const MATERIAL_DEFAULTS = {
   pflaster: 'pflaster-farbe.webp',
@@ -272,6 +303,29 @@ export function synthesizeBlockTileRgba(tileId, size) {
         const bar = Math.abs(u - 0.5) < 0.04 || Math.abs(v - 0.5) < 0.04;
         if (edge < 0.1 || bar) rgb = [58, 42, 30];
         else rgb = mixRgb([255, 232, 140], [255, 196, 84], Math.min(1, Math.hypot(u - 0.5, v - 0.5) * 1.6));
+      } else if (BLOCK_COLORS[tileId]) {
+        // Einfarbige Werkstoffe: Grundfarbe mit feinem Gewebe, Stroh/Holz/Marmor/Eis mit eigener Maserung
+        const base = BLOCK_COLORS[tileId];
+        const n = fbmPeriodic(u, v, 241);
+        const weave = 0.5 + 0.5 * Math.sin(u * Math.PI * 2 * 16) * Math.sin(v * Math.PI * 2 * 16);
+        if (tileId === 'stroh') {
+          const strand = 0.5 + 0.5 * Math.sin((u * 14 + periodicNoise(u, v, 8, 251) * 2) * Math.PI * 2);
+          rgb = mixRgb(base, [244, 216, 110], strand * 0.6);
+        } else if (tileId === 'dunkelholz') {
+          const grain = 0.5 + 0.5 * Math.sin((v * 9 + periodicNoise(u, v, 6, 257) * 1.8) * Math.PI * 2);
+          rgb = Math.abs((v * 3) % 1 - 0.5) > 0.47 ? [52, 32, 18] : mixRgb([84, 54, 32], [112, 74, 44], grain);
+        } else if (tileId === 'marmor') {
+          const vein = Math.abs(periodicNoise(u, v, 5, 263) - 0.5) < 0.03;
+          rgb = vein ? [150, 150, 164] : mixRgb([226, 224, 230], [246, 245, 248], n);
+        } else if (tileId === 'moos') {
+          const stone = fbmPeriodic(u, v, 97);
+          rgb = mixRgb(mixRgb([124, 120, 114], [164, 159, 150], stone), [80, 130, 60], periodicNoise(u, v, 7, 269) * 0.9);
+        } else if (tileId === 'eis') {
+          rgb = mixRgb([150, 206, 236], [212, 240, 252], n);
+        } else {
+          rgb = mixRgb(base, [Math.min(255, base[0] + 22), Math.min(255, base[1] + 22), Math.min(255, base[2] + 22)], tileId === 'lehm' ? n : weave * 0.6);
+          if (tileId !== 'lehm') rgb = mixRgb(rgb, base, 1 - n * 0.3);
+        }
       } else if (tileId === 'wegweiser') {
         // Wegweiser: Plankenschild mit dunklem Pfeil nach rechts
         const grain = 0.5 + 0.5 * Math.sin((v * 7 + periodicNoise(u, v, 8, 167) * 2) * Math.PI * 2);
