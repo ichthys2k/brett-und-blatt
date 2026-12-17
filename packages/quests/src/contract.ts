@@ -94,6 +94,17 @@ export function questContractChecks(defs: readonly QuestDef[]): { name: string; 
       },
     },
     {
+      name: 'distinct passt zur Art des Ziels (Spiele bei gameFinished, Themen bei answerCorrect)',
+      run() {
+        for (const d of defs) {
+          for (const g of d.goals) {
+            if (g.distinct === 'gameId' && g.match.kind !== 'gameFinished') fail(`Quest „${d.id}“, Ziel „${g.id}“: distinct gameId nur bei gameFinished`);
+            if (g.distinct === 'topic' && g.match.kind !== 'answerCorrect') fail(`Quest „${d.id}“, Ziel „${g.id}“: distinct topic nur bei answerCorrect`);
+          }
+        }
+      },
+    },
+    {
       name: 'requires nennt nur bekannte andere Quests',
       run() {
         const ids = new Set(defs.map((d) => d.id));

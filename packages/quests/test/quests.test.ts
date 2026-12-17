@@ -299,6 +299,8 @@ describe('Vertragsprüfungen', () => {
       [quest({ id: 'a', goals: [1, 2].map(() => ({ id: 'g', text: 'x', match: { kind: 'familyConfirmed' as const }, target: 1 })) })],
     ],
     ['Jedes Ziel hat ein Soll von mindestens 1', [quest({ id: 'a', goals: [{ id: 'g', text: 'x', match: { kind: 'familyConfirmed' }, target: 0 }] })]],
+    ['distinct passt zur Art des Ziels (Spiele bei gameFinished, Themen bei answerCorrect)', [quest({ id: 'a', goals: [{ id: 'g', text: 'x', match: { kind: 'gameFinished' }, target: 2, distinct: 'topic' }] })]],
+    ['distinct passt zur Art des Ziels (Spiele bei gameFinished, Themen bei answerCorrect)', [quest({ id: 'a', goals: [{ id: 'g', text: 'x', match: { kind: 'answerCorrect' }, target: 2, distinct: 'gameId' }] })]],
     ['requires nennt nur bekannte andere Quests', [quest({ id: 'a', requires: ['gibtsnicht'] })]],
     ['requires bildet keinen Kreis', [quest({ id: 'a', requires: ['b'] }), quest({ id: 'b', requires: ['c'] }), quest({ id: 'c', requires: ['a'] })]],
     ['rewardChoice nur mit 2 bis 3 Belohnungen', [quest({ id: 'a', rewardChoice: true, rewards: [{ kind: 'stamp', name: 'x' }] })]],

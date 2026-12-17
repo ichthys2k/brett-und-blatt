@@ -68,14 +68,24 @@ export function updateQuestsFor(passId: string | null, change: (state: QuestStat
 
 /** Zählt ein Ereignis für die Quests eines Passes; neu Abgeschlossene des aktiven Passes werden gemerkt. */
 export function countQuestEvent(passId: string | null, event: QuestEvent): string[] {
+  return countQuestEvents(passId, [event]);
+}
+
+/** Zählt mehrere Ereignisse in einem Schreibvorgang (z. B. alle richtigen Antworten einer Partie). */
+export function countQuestEvents(passId: string | null, events: readonly QuestEvent[]): string[] {
+  if (events.length === 0) return [];
   let done: string[] = [];
   updateQuestsFor(passId, (state) => {
-    // Ausrufer, Klasse und Ehrengaben rechnen ihren Fortschritt selbst (Q1.3): Ereignisse zählen für sie nicht.
-    const defs = activeQuestDefs(event.at).filter((def) => !EXTERNAL_SOURCES.has(def.source));
-    if (defs.length === 0) return state;
-    const result = applyQuestEvent(state, defs, event);
-    done = result.completed;
-    return result.state;
+    let current = state;
+    for (const event of events) {
+      // Ausrufer, Klasse und Ehrengaben rechnen ihren Fortschritt selbst (Q1.3): Ereignisse zählen für sie nicht.
+      const defs = activeQuestDefs(event.at).filter((def) => !EXTERNAL_SOURCES.has(def.source));
+      if (defs.length === 0) continue;
+      const result = applyQuestEvent(current, defs, event);
+      current = result.state;
+      done = [...done, ...result.completed.filter((id) => !done.includes(id))];
+    }
+    return current;
   });
   const active = passBook.activeId();
   if (done.length > 0 && !passBook.activeIsGuest() && (passId === null || passId === active)) {
