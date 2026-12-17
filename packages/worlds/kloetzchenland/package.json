@@ -1,0 +1,29 @@
+{
+  "name": "@brett-und-blatt/world-kloetzchenland",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Pilotspiel 3 (Welten W8, #1620): Mini-Voxel-Welt Klötzchenland mit Greedy-Meshing, Voxel-AABB-Physik, Ego-/3rd-Person-/VR-Komfort und WorldNet.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./meta": "./src/meta.ts",
+    "./ui": "./src/ui/index.tsx"
+  },
+  "dependencies": {
+    "@brett-und-blatt/engine": "workspace:*",
+    "@brett-und-blatt/figur3d": "workspace:*",
+    "@brett-und-blatt/online": "workspace:*",
+    "@brett-und-blatt/ui": "workspace:*",
+    "@brett-und-blatt/welt3d": "workspace:*",
+    "@react-three/fiber": "9.8.1",
+    "three": "0.186.1"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.186.0",
+    "react": "^19.3.1"
+  }
+}

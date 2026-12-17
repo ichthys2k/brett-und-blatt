@@ -23,3 +23,6 @@ export * from '../net/interpolation';
 export * from '../net/authority';
 export * from '../voxel/generators';
 export * from '../voxel/atlas';
+export * from '../voxel/chunks';
+export * from '../voxel/greedyMesher';
+export * from '../voxel/voxelPhysics';

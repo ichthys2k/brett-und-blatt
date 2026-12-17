@@ -32,7 +32,16 @@ describe('Welten-Routing & Lazy-Katalog (#1618)', () => {
     expect(brezel!.cameras).toEqual(['topdown', 'third', 'vrDiorama']);
     expect(parseRoute('#/welt/brezelbach-3d')).toEqual({ name: 'world', worldId: 'brezelbach-3d' });
 
+    const kloetzchen = worldInfoById('kloetzchenland');
+    expect(kloetzchen).toBeDefined();
+    expect(kloetzchen!.name).toBe('Klötzchenland');
+    expect(kloetzchen!.draft).toBe(true);
+    expect(kloetzchen!.cameras).toEqual(['first', 'third', 'vrDiorama']);
+    expect(kloetzchen!.vrCamera).toBe('vrDiorama');
+    expect(parseRoute('#/welt/kloetzchenland')).toEqual({ name: 'world', worldId: 'kloetzchenland' });
+
     expect(worldInfos.some((w) => w.id === 'gipfelhuepfer')).toBe(true);
     expect(worldInfos.some((w) => w.id === 'brezelbach-3d')).toBe(true);
+    expect(worldInfos.some((w) => w.id === 'kloetzchenland')).toBe(true);
   });
 });
