@@ -297,6 +297,15 @@ export function PrivacyText() {
         „Verbindung lösen“ löschst du beim Server auch Passbild, Dorfstand und noch nicht abgeholtes Lob; einen Briefkasten über die Rettungskarte schalten
         deine Eltern ab. Nach 13 Monaten ohne Zugriff löscht der Server alles von selbst.
       </p>
+      {/* Echtzeit-3D-Welten und serverseitige Weltspeicherung (#1611, #1621, Schalter `welten-speichern`) – Entwurf zur Freigabe durch Cornelius. */}
+      <p>
+        <strong>Echtzeit-3D-Welten (Gipfelhüpfer, Brezelbach 3D, Klötzchenland):</strong> Alle 3D-Welten laufen im Browser auf deinem Gerät; eigene Dörfer,
+        Bauwerke und Bestzeiten werden standardmäßig ausschließlich lokal im Browser gespeichert (localStorage). Spielst du gemeinsam in einem Online-Raum,
+        werden Positionen, Figuren und Bau-Änderungen während der laufenden Runde direkt zwischen den Mitspielern (WebRTC) oder als Ausweichweg über den
+        Spieleserver ausgetauscht und nach Ende des Raums nicht dauerhaft auf dem Server gespeichert. Erst wenn die optionale Server-Weltspeicherung
+        (Schalter „welten-speichern“) freigeschaltet ist und du eine Welt ausdrücklich auf dem Server sicherst, legt der Spieleserver in der EU den
+        Weltstand ab, damit du ihn auf anderen Geräten öffnen oder teilen kannst; du kannst gespeicherte Welten jederzeit wieder löschen.
+      </p>
       <p>
         <strong>PIN oder Passwort (Schloss):</strong> Wenn du deinen Ausweis mit PIN oder Passwort schützt, rechnet dein Browser aus Spielercode und
         PIN bzw. Passwort zwei Werte aus. Die PIN selbst verlässt dein Gerät nie. Der Spieleserver in der EU speichert nur einen Prüfwert, den er mit einem

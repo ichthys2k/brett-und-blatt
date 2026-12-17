@@ -646,5 +646,32 @@
     "presses": 58,
     "textInput": false,
     "unreachable": 0
+  },
+  "brezelbach-3d": {
+    "focusLost": 0,
+    "grade": "direct",
+    "left": 0,
+    "note": "WorldInputManager (Stick + A/B/X/Y)",
+    "presses": 0,
+    "textInput": false,
+    "unreachable": 0
+  },
+  "gipfelhuepfer": {
+    "focusLost": 0,
+    "grade": "direct",
+    "left": 0,
+    "note": "WorldInputManager (Stick + A/B/X/Y)",
+    "presses": 0,
+    "textInput": false,
+    "unreachable": 0
+  },
+  "kloetzchenland": {
+    "focusLost": 0,
+    "grade": "direct",
+    "left": 0,
+    "note": "WorldInputManager (Stick + A/B/X/Y)",
+    "presses": 0,
+    "textInput": false,
+    "unreachable": 0
   }
 }

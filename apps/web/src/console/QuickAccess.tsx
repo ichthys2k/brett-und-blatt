@@ -6,6 +6,7 @@ import { paths, useRoute } from '../lib/router';
 import { BREZELBACH_SETTINGS_EVENT } from './brezelbach/settingsEvent';
 import { setSoundSettings, useSoundSettings } from '../lib/sound';
 import { storage } from '../lib/storage';
+import { publishedWorlds } from '../lib/worlds';
 
 const percent = (value: number) => `${Math.round(value * 100)} %`;
 
@@ -61,6 +62,9 @@ export function QuickAccess({ onClose }: { onClose: () => void }) {
       {brezelbach && <BrezelbachSettingsToggles withSeasons={false} />}
       <KnsSection>
         {running && <KnsLinkRow label={t('console.quick.resume')} href={paths.play} onClick={onClose} data-bub-autofocus="" />}
+        {publishedWorlds.length > 0 && (
+          <KnsLinkRow label="Welten & Abenteuer" href={`${paths.library}?rubrik=worlds`} value={`${publishedWorlds.length}`} onClick={onClose} />
+        )}
         <KnsLinkRow label={t('console.quick.pass')} href={paths.pass} value={profile?.name ?? t('console.quick.noPass')} onClick={onClose} />
         <KnsLinkRow label={t('console.quick.options')} href={paths.sound} onClick={onClose} />
       </KnsSection>
