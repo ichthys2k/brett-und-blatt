@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek8-02-paare","name":"Mathe Klasse 8 – Binomische Formeln (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1742) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-02:p-erste	Brett & Blatt::Mathe::Binomische Formeln	\((a+b)^2\)	\(a^2 + 2ab + b^2\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-02:p-zweite	Brett & Blatt::Mathe::Binomische Formeln	\((a-b)^2\)	\(a^2 - 2ab + b^2\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-02:p-dritte	Brett & Blatt::Mathe::Binomische Formeln	\((a+b)(a-b)\)	\(a^2 - b^2\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-02:p-x2	Brett & Blatt::Mathe::Binomische Formeln	\((x+2)^2\)	\(x^2 + 4x + 4\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-02:p-x5m	Brett & Blatt::Mathe::Binomische Formeln	\((x-5)^2\)	\(x^2 - 10x + 25\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-02:p-x3d	Brett & Blatt::Mathe::Binomische Formeln	\((x+3)(x-3)\)	\(x^2 - 9\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-02:p-2x1	Brett & Blatt::Mathe::Binomische Formeln	\((2x+1)^2\)	\(4x^2 + 4x + 1\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-02:p-q21	Brett & Blatt::Mathe::Binomische Formeln	\(21^2\)	441	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-02:p-q99	Brett & Blatt::Mathe::Binomische Formeln	\(99^2\)	9 801	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-02:p-p4951	Brett & Blatt::Mathe::Binomische Formeln	\(49 \cdot 51\)	2 499	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-02:p-p2032	Brett & Blatt::Mathe::Binomische Formeln	\(28 \cdot 32\)	896	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-02:p-f1	Brett & Blatt::Mathe::Binomische Formeln	\(x^2 + 8x + 16\)	\((x+4)^2\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-02:p-f2	Brett & Blatt::Mathe::Binomische Formeln	\(x^2 - 36\)	\((x+6)(x-6)\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-02:p-f3	Brett & Blatt::Mathe::Binomische Formeln	\(x^2 - 14x + 49\)	\((x-7)^2\)	fach::mathe klasse::8 niveau::m niveau::e

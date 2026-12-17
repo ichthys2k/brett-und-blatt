@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek8-02-begriffe","name":"Mathe Klasse 8 – Binomische Formeln (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1742) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-02:b-binomische-formel	Brett & Blatt::Mathe::Binomische Formeln	Binomische Formel	Eine Regel, mit der man das Quadrat einer Summe oder Differenz und das Produkt aus Summe und Differenz ohne Klammer schreibt.	Klammer<br>Quadrat<br>ausmultiplizieren<br>Formel<br>Summe	Es gibt drei: \((a+b)^2\), \((a-b)^2\), \((a+b)(a-b)\)			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-02:b-binom	Brett & Blatt::Mathe::Binomische Formeln	Binom	Ein Term aus zwei Gliedern, die durch Plus oder Minus verbunden sind.	zwei<br>Glieder<br>Summe<br>Klammer<br>bi	\(a + b\) und \(x - 3\) sind Binome			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-02:b-mittelglied	Brett & Blatt::Mathe::Binomische Formeln	Mittelglied	Das Glied in der Mitte des Ergebnisses der ersten oder zweiten binomischen Formel: das doppelte Produkt der beiden Glieder.	Mitte<br>doppelt<br>Produkt<br>fehlt<br>Quadrat	\(2ab\) in \(a^2 + 2ab + b^2\)			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-02:b-ausmultiplizieren	Brett & Blatt::Mathe::Binomische Formeln	Ausmultiplizieren	Eine Klammer auflösen, indem man jedes Glied mit jedem Glied der anderen Klammer malnimmt und zusammenfasst.	Klammer<br>auflösen<br>malnehmen<br>Produkt<br>Summe	\((x+2)(x+3) = x^2 + 5x + 6\)		multiplizieren	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-02:b-faktorisieren	Brett & Blatt::Mathe::Binomische Formeln	Faktorisieren	Eine Summe als Produkt schreiben, also den Term in Faktoren zerlegen.	Produkt<br>Summe<br>zerlegen<br>Klammer<br>ausmultiplizieren	\(x^2 - 9 = (x+3)(x-3)\)		Ausklammern	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-02:b-differenz-quadrate	Brett & Blatt::Mathe::Binomische Formeln	Differenz zweier Quadrate	Ein Term der Form „Quadrat minus Quadrat“ wie \(a^2 - b^2\); nach der dritten binomischen Formel ist er gleich \((a+b)(a-b)\).	minus<br>Quadrat<br>dritte<br>Formel<br>Wurzel	\(x^2 - 25\)			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-02:b-quadratische-ergaenzung	Brett & Blatt::Mathe::Binomische Formeln	Quadratische Ergänzung	Eine Zahl so hinzufügen, dass aus einer Summe mit \(x^2\) und \(x\) ein vollständiges Quadrat nach einer binomischen Formel wird.	Quadrat<br>halbieren<br>Summe<br>Zahl<br>ergänzen	\(x^2 + 6x\) wird mit 9 zu \((x+3)^2\)			fach::mathe klasse::8 niveau::e

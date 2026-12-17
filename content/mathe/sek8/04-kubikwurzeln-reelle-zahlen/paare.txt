@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek8-04-paare","name":"Mathe Klasse 8 – Kubikwurzeln und reelle Zahlen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1742) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-04:p-k8	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	\(\sqrt[3]{8}\)	2	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:p-k27	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	\(\sqrt[3]{27}\)	3	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:p-k125	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	\(\sqrt[3]{125}\)	5	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:p-k1000	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	\(\sqrt[3]{1000}\)	10	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:p-km64	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	\(\sqrt[3]{-64}\)	\(-4\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:p-k0001	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	\(\sqrt[3]{0{,}001}\)	0,1	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-04:p-k18	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	\(\sqrt[3]{\frac{1}{8}}\)	\(\frac{1}{2}\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-04:p-r-wurzel2	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	\(\sqrt{2}\)	irrational: 1,41421…	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:p-r-drittel	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	\(\frac{1}{3}\)	rational: 0,\(\overline{3}\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:p-r-pi	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	\(\pi\)	irrational: 3,14159…	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:p-r-periode	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	0,\(\overline{45}\)	rational: \(\frac{5}{11}\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:p-b-minus7	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	\(-7\)	Z, aber nicht N	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:p-b-halb	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	\(\frac{1}{2}\)	Q, aber nicht Z	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:p-b-kubik5	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	\(\sqrt[3]{5}\)	R, aber nicht Q	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:p-h-1	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	Heron für \(\sqrt{10}\) mit \(x_0 = 2\): \(x_1\)	3,5	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:p-h-2	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	Heron für \(\sqrt{2}\) mit \(x_0 = 2\): \(x_1\)	1,5	fach::mathe klasse::8 niveau::g niveau::m niveau::e

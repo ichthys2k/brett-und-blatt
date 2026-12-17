@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek8-13-paare","name":"Mathe Klasse 8 – Prisma und Zylinder (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1742) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-13:p-v-prisma	Brett & Blatt::Mathe::Prisma und Zylinder	Volumen eines Prismas	V = G · h	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-13:p-o-prisma	Brett & Blatt::Mathe::Prisma und Zylinder	Oberfläche eines Prismas	O = 2 · G + M	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-13:p-m-prisma	Brett & Blatt::Mathe::Prisma und Zylinder	Mantel eines Prismas	Umfang der Grundfläche · Höhe	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-13:p-g-zylinder	Brett & Blatt::Mathe::Prisma und Zylinder	Grundfläche eines Zylinders	G = π · r · r	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-13:p-m-zylinder	Brett & Blatt::Mathe::Prisma und Zylinder	Mantel eines Zylinders	M = 2 · π · r · h	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-13:p-v-zylinder	Brett & Blatt::Mathe::Prisma und Zylinder	Volumen eines Zylinders	V = π · r · r · h	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-13:p-o-zylinder	Brett & Blatt::Mathe::Prisma und Zylinder	Oberfläche eines Zylinders	O = 2 · π · r · (r + h)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-13:p-liter	Brett & Blatt::Mathe::Prisma und Zylinder	1 Liter	1 dm³	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-13:p-dm3	Brett & Blatt::Mathe::Prisma und Zylinder	1 dm³	1000 cm³	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-13:p-m3	Brett & Blatt::Mathe::Prisma und Zylinder	1 m³	1000 Liter	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-13:p-netz-zylinder	Brett & Blatt::Mathe::Prisma und Zylinder	Netz eines Zylinders	2 Kreise und 1 Rechteck	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-13:p-netz-dreieck	Brett & Blatt::Mathe::Prisma und Zylinder	Netz eines Dreiecksprismas	2 Dreiecke und 3 Rechtecke	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-13:p-rechnung-1	Brett & Blatt::Mathe::Prisma und Zylinder	Prisma mit G = 20 cm² und h = 6 cm	V = 120 cm³	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-13:p-rechnung-2	Brett & Blatt::Mathe::Prisma und Zylinder	Zylinder mit r = 5 cm, h = 10 cm (π ≈ 3,14)	V = 785 cm³	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-13:p-hoehe	Brett & Blatt::Mathe::Prisma und Zylinder	Prisma mit V = 120 cm³ und G = 15 cm²	h = 8 cm	fach::mathe klasse::8 niveau::m niveau::e

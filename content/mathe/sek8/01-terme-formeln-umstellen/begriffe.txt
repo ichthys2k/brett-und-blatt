@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek8-01-begriffe","name":"Mathe Klasse 8 – Terme und Formeln (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1742) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-01:b-term	Brett & Blatt::Mathe::Terme und Formeln	Term	Ein Rechenausdruck aus Zahlen, Variablen und Rechenzeichen.	Rechnung<br>Zahlen<br>Variable<br>Ausdruck<br>Gleichung	z. B. \(3x + 5\)			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-01:b-variable	Brett & Blatt::Mathe::Terme und Formeln	Variable	Ein Platzhalter (meist ein Buchstabe), für den man verschiedene Zahlen einsetzen kann.	Buchstabe<br>Platzhalter<br>x<br>Zahl<br>einsetzen	In \(3x + 5\) ist x die Variable		Platzhalter	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-01:b-termwert	Brett & Blatt::Mathe::Terme und Formeln	Termwert	Die Zahl, die herauskommt, wenn man für die Variablen Zahlen einsetzt und ausrechnet.	einsetzen<br>Ergebnis<br>ausrechnen<br>Wert<br>Term	Für \(x = 2\) hat \(3x + 5\) den Wert 11		Wert des Terms	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-01:b-gleichartig	Brett & Blatt::Mathe::Terme und Formeln	Gleichartige Terme	Glieder mit derselben Variablen und gleicher Hochzahl, die man zusammenfassen darf.	zusammenfassen<br>Variable<br>addieren<br>gleich<br>Glieder	\(3x\) und \(5x\), aber nicht \(3x\) und \(5\)			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-01:b-koeffizient	Brett & Blatt::Mathe::Terme und Formeln	Koeffizient	Die Zahl, die vor einer Variablen steht und mit ihr malgenommen wird.	Zahl<br>Variable<br>davor<br>Faktor<br>malnehmen	In \(7x\) ist 7 der Koeffizient		Beiwert	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-01:b-distributivgesetz	Brett & Blatt::Mathe::Terme und Formeln	Distributivgesetz	Die Regel, nach der eine Zahl vor einer Klammer mit jedem Glied in der Klammer malgenommen wird.	Klammer<br>Verteilen<br>ausmultiplizieren<br>Gesetz<br>Faktor	\(a(b + c) = ab + ac\)		Verteilungsgesetz	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-01:b-ausmultiplizieren	Brett & Blatt::Mathe::Terme und Formeln	Ausmultiplizieren	Eine Klammer auflösen, indem man jedes Glied mit dem Faktor davor multipliziert.	Klammer<br>auflösen<br>Produkt<br>Summe<br>Distributivgesetz	\(3(x + 2) = 3x + 6\)			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-01:b-ausklammern	Brett & Blatt::Mathe::Terme und Formeln	Ausklammern	Einen gemeinsamen Faktor aus einer Summe herausziehen und vor eine Klammer schreiben.	Faktor<br>Klammer<br>gemeinsam<br>herausziehen<br>Umkehrung	\(6x + 9 = 3(2x + 3)\)			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-01:b-umstellen	Brett & Blatt::Mathe::Terme und Formeln	Formel umstellen	Eine Formel so umformen, dass eine bestimmte Größe allein auf einer Seite steht.	Gleichung<br>auflösen<br>Umkehroperation<br>Seite<br>Größe	\(v = \tfrac{s}{t}\) wird zu \(s = v \cdot t\)		Nach einer Größe auflösen	fach::mathe klasse::8 niveau::g niveau::m niveau::e

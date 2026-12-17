@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek8-12-begriffe","name":"Mathe Klasse 8 – Kreis, Bogen und Sektor (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1742) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-12:b-umfang	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Kreisumfang	Länge der Kreislinie, einmal ganz herum.	Kreislinie<br>Länge<br>herum<br>Rand<br>Kreis	\(u = 2 \pi r = \pi d\)			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-12:b-pi	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Kreiszahl π	Das Verhältnis von Umfang zu Durchmesser; bei jedem Kreis gleich, etwa 3,14.	Umfang<br>Durchmesser<br>3,14<br>Verhältnis<br>Zahl	Gerundet 3,14		Pi	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-12:b-radius	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Radius	Strecke vom Mittelpunkt zu einem Punkt der Kreislinie.	Mittelpunkt<br>Kreislinie<br>halb<br>Durchmesser<br>Strecke	\(r = d : 2\)			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-12:b-durchmesser	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Durchmesser	Strecke durch den Mittelpunkt von einem Punkt der Kreislinie zum gegenüberliegenden.	Mittelpunkt<br>doppelt<br>Radius<br>Strecke<br>längste	\(d = 2 \cdot r\)			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-12:b-halbkreis	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Halbkreis	Halbe Kreisfläche, begrenzt von einem Bogen und einem Durchmesser.	halb<br>Bogen<br>Durchmesser<br>Kreis<br>Hälfte	Rand = halber Umfang + d			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-12:b-mittelpunktswinkel	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Mittelpunktswinkel	Winkel am Mittelpunkt des Kreises zwischen zwei Radien.	Mittelpunkt<br>Winkel<br>Radien<br>Schenkel<br>Grad	Vollkreis: 360°		Zentriwinkel	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-12:b-bogen	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Kreisbogen	Teil der Kreislinie zwischen zwei Punkten auf dem Kreis.	Kreislinie<br>Teil<br>Länge<br>Winkel<br>zwischen	\(b = \frac{\alpha}{360^\circ} \cdot 2 \pi r\)		Bogen	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-12:b-sektor	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Kreisausschnitt	Teil der Kreisfläche, begrenzt von zwei Radien und dem Bogen dazwischen.	Tortenstück<br>Radien<br>Bogen<br>Fläche<br>Kreis	\(A = \frac{\alpha}{360^\circ} \cdot \pi r^2\)		Kreissektor<br>Sektor	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-12:b-mantel	Brett & Blatt::Mathe::Kreis, Bogen und Sektor	Mantelfläche	Gekrümmte Außenfläche eines Zylinders ohne Grund- und Deckfläche; abgerollt ein Rechteck.	Zylinder<br>Rechteck<br>abrollen<br>Außenfläche<br>Höhe	\(M = 2 \pi r h\)		Mantel	fach::mathe klasse::8 niveau::m niveau::e

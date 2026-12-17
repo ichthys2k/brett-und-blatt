@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek8-08-paare","name":"Mathe Klasse 8 – Sachaufgaben und Ungleichungen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1742) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-08:p-doppelt-minus	Brett & Blatt::Mathe::Sachaufgaben und Ungleichungen	Das Doppelte einer Zahl, vermindert um 3	\(2x - 3\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-08:p-drei-aelter	Brett & Blatt::Mathe::Sachaufgaben und Ungleichungen	Drei Jahre älter als Tom (Alter \(x\))	\(x + 3\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-08:p-in-fuenf-jahren	Brett & Blatt::Mathe::Sachaufgaben und Ungleichungen	In 5 Jahren (heute \(x\) Jahre alt)	\(x + 5\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-08:p-dreimal	Brett & Blatt::Mathe::Sachaufgaben und Ungleichungen	Dreimal so alt wie Anna (Alter \(x\))	\(3x\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-08:p-summe-20	Brett & Blatt::Mathe::Sachaufgaben und Ungleichungen	Die Summe zweier Zahlen ist 20	\(x + y = 20\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-08:p-um-6-groesser	Brett & Blatt::Mathe::Sachaufgaben und Ungleichungen	Eine Zahl ist um 6 größer als die andere	\(x = y + 6\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-08:p-stifte-hefte	Brett & Blatt::Mathe::Sachaufgaben und Ungleichungen	2 Stifte und 3 Hefte kosten 9 € (Preise \(s\) und \(h\))	\(2s + 3h = 9\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-08:p-tarif-term	Brett & Blatt::Mathe::Sachaufgaben und Ungleichungen	Tarif: 5 € Grundgebühr, 2 € je Stunde	\(5 + 2x\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-08:p-tarif-gleich	Brett & Blatt::Mathe::Sachaufgaben und Ungleichungen	Tarife \(10 + 2x\) und \(4 + 4x\) kosten gleich viel	\(x = 3\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-08:p-ungl-1	Brett & Blatt::Mathe::Sachaufgaben und Ungleichungen	\(x + 3 &lt; 10\)	\(x &lt; 7\)	fach::mathe klasse::8 niveau::e
+bub:mathe:sek8-08:p-ungl-2	Brett & Blatt::Mathe::Sachaufgaben und Ungleichungen	\(3x \ge 12\)	\(x \ge 4\)	fach::mathe klasse::8 niveau::e
+bub:mathe:sek8-08:p-ungl-3	Brett & Blatt::Mathe::Sachaufgaben und Ungleichungen	\(-2x &lt; 8\)	\(x &gt; -4\)	fach::mathe klasse::8 niveau::e
+bub:mathe:sek8-08:p-ungl-4	Brett & Blatt::Mathe::Sachaufgaben und Ungleichungen	\(-x &gt; 2\)	\(x &lt; -2\)	fach::mathe klasse::8 niveau::e
+bub:mathe:sek8-08:p-ungl-5	Brett & Blatt::Mathe::Sachaufgaben und Ungleichungen	\(x - 5 \le 1\)	\(x \le 6\)	fach::mathe klasse::8 niveau::e
+bub:mathe:sek8-08:p-ungl-grenze	Brett & Blatt::Mathe::Sachaufgaben und Ungleichungen	Größte ganze Zahl mit \(x &lt; 7\)	6	fach::mathe klasse::8 niveau::e

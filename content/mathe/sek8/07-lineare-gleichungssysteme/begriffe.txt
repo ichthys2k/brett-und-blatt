@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek8-07-begriffe","name":"Mathe Klasse 8 – Lineare Gleichungssysteme (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1742) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-07:b-system	Brett & Blatt::Mathe::Lineare Gleichungssysteme	lineares Gleichungssystem	Zwei Gleichungen mit zwei Unbekannten, die gleichzeitig gelten sollen.	Gleichungen<br>zwei<br>Unbekannte<br>x<br>y	Man schreibt sie oft untereinander als I und II			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-07:b-loesung	Brett & Blatt::Mathe::Lineare Gleichungssysteme	Lösung eines Gleichungssystems	Zahlenpaar, das beide Gleichungen gleichzeitig erfüllt.	Paar<br>x<br>y<br>beide<br>Gleichungen	Als Punkt \((x|y)\) im Koordinatensystem			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-07:b-loesungsmenge	Brett & Blatt::Mathe::Lineare Gleichungssysteme	Lösungsmenge	Menge aller Lösungen eines Gleichungssystems; sie kann ein Paar, leer oder unendlich groß sein.	Lösung<br>Menge<br>leer<br>Paar<br>L	Schreibweise \(L = \{(3|2)\}\)			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-07:b-gleichsetzen	Brett & Blatt::Mathe::Lineare Gleichungssysteme	Gleichsetzungsverfahren	Lösungsweg, bei dem man beide Gleichungen nach derselben Variablen auflöst und die Terme gleichsetzt.	gleich<br>Terme<br>auflösen<br>y<br>Gleichung	Passt gut, wenn beide Gleichungen mit \(y =\) beginnen			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-07:b-einsetzen	Brett & Blatt::Mathe::Lineare Gleichungssysteme	Einsetzungsverfahren	Lösungsweg, bei dem man einen Term für eine Variable in die andere Gleichung einsetzt.	Term<br>Klammer<br>auflösen<br>ersetzen<br>Variable	Den eingesetzten Term in Klammern schreiben			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-07:b-addition	Brett & Blatt::Mathe::Lineare Gleichungssysteme	Additionsverfahren	Lösungsweg, bei dem man die Gleichungen so addiert, dass eine Variable wegfällt.	plus<br>multiplizieren<br>wegfallen<br>Gleichungen<br>Koeffizient	Vorher oft eine Gleichung mit einer Zahl multiplizieren		Eliminationsverfahren	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-07:b-schnittpunkt	Brett & Blatt::Mathe::Lineare Gleichungssysteme	Schnittpunkt	Gemeinsamer Punkt zweier Geraden; seine Koordinaten lösen das Gleichungssystem.	Geraden<br>gemeinsam<br>Punkt<br>kreuzen<br>Koordinaten	Beim grafischen Lösen liest man ihn ab			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-07:b-probe	Brett & Blatt::Mathe::Lineare Gleichungssysteme	Probe	Kontrolle, bei der man die Lösung in beide Gleichungen einsetzt und prüft, ob sie stimmen.	einsetzen<br>prüfen<br>Kontrolle<br>beide<br>Gleichungen	Beide Gleichungen prüfen, nicht nur eine			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-07:b-parallel	Brett & Blatt::Mathe::Lineare Gleichungssysteme	parallele Geraden	Geraden mit gleicher Steigung und verschiedenem Achsenabschnitt; das System hat keine Lösung.	Steigung<br>Schnittpunkt<br>nie<br>Abstand<br>gleich	Kein Schnittpunkt			fach::mathe klasse::8 niveau::m niveau::e

@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek8-13-begriffe","name":"Mathe Klasse 8 – Prisma und Zylinder (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1742) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-13:b-prisma	Brett & Blatt::Mathe::Prisma und Zylinder	Prisma	Körper mit zwei gleichen, parallelen Vielecken als Grund- und Deckfläche und Rechtecken als Seitenflächen.	Körper<br>Vieleck<br>Grundfläche<br>Rechtecke<br>Deckfläche	Dreiecksprisma, Quader als Sonderfall		gerades Prisma	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-13:b-grundflaeche	Brett & Blatt::Mathe::Prisma und Zylinder	Grundfläche	Die Fläche, auf der der Körper steht und die sich über die Höhe nicht ändert; beim Zylinder ein Kreis.	unten<br>Fläche<br>Sockel<br>Körper<br>steht	Abkürzung G			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-13:b-mantel	Brett & Blatt::Mathe::Prisma und Zylinder	Mantel	Alle Seitenflächen eines Prismas oder Zylinders zusammen, ohne Grund- und Deckfläche.	Seiten<br>Hülle<br>Rechteck<br>Grundfläche<br>Umfang	Abkürzung M; Umfang mal Höhe		Mantelfläche	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-13:b-oberflaeche	Brett & Blatt::Mathe::Prisma und Zylinder	Oberflächeninhalt	Summe aller Flächen, die einen Körper begrenzen; man gibt ihn in Quadrateinheiten an.	außen<br>Fläche<br>Hülle<br>Quadrat<br>Farbe	Abkürzung O; 2G plus Mantel		Oberfläche	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-13:b-volumen	Brett & Blatt::Mathe::Prisma und Zylinder	Volumen	Maß dafür, wie viel Raum ein Körper einnimmt; man gibt es in Kubikeinheiten an.	Raum<br>Rauminhalt<br>Kubik<br>Füllung<br>Liter	Abkürzung V; Grundfläche mal Höhe		Rauminhalt	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-13:b-zylinder	Brett & Blatt::Mathe::Prisma und Zylinder	Zylinder	Runder Körper mit zwei gleichen Kreisen als Grund- und Deckfläche und einem gekrümmten Mantel.	Dose<br>Kreis<br>rund<br>Rohr<br>Walze	Aufgerollter Mantel ist ein Rechteck			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-13:b-netz	Brett & Blatt::Mathe::Prisma und Zylinder	Netz	Ausgebreitete Fläche eines Körpers, die man zu dem Körper zusammenfalten kann.	falten<br>ausbreiten<br>Bastelbogen<br>Papier<br>Körper	Beim Zylinder zwei Kreise und ein Rechteck		Körpernetz	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-13:b-zusammengesetzt	Brett & Blatt::Mathe::Prisma und Zylinder	zusammengesetzter Körper	Körper, den man in einfachere Teilkörper wie Quader, Prisma oder Zylinder zerlegen kann.	Teile<br>zerlegen<br>Klötze<br>zusammen<br>Körper	Volumina der Teile addieren			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-13:b-liter	Brett & Blatt::Mathe::Prisma und Zylinder	Liter	Hohlmaß, 1 Liter ist genau so viel wie 1 Kubikdezimeter.	Wasser<br>Flasche<br>Milch<br>Kubikdezimeter<br>Hohlmaß	1 l = 1 dm³ = 1000 cm³		l	fach::mathe klasse::8 niveau::g niveau::m niveau::e

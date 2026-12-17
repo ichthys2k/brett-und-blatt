@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek8-04-merkkaesten","name":"Mathe Klasse 8 – Kubikwurzeln und reelle Zahlen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1742) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-04:mk-kubikwurzel	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	Die {{c1::Kubikwurzel}} aus einer Zahl a ist die Zahl, deren {{c2::dritte Potenz}} a ergibt. Anders als bei der Quadratwurzel darf der Radikand auch {{c3::negativ}} sein.	Kubikwurzel	\(\sqrt[3]{27} = 3\), denn \(3^3 = 27\). \(\sqrt[3]{-8} = -2\), denn \((-2)^3 = -8\).			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:mk-naeherung	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	Ist der Radikand keine {{c1::Kubikzahl}}, ist die Kubikwurzel ein Näherungswert, den man mit dem {{c2::Taschenrechner}} bestimmt und {{c3::rundet}}. Man kann sie zwischen zwei ganzen Zahlen einschließen.	Näherung und Einschließen	\(64 < 70 < 125\), also \(4 < \sqrt[3]{70} < 5\); der Rechner liefert etwa 4,12.			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:mk-zahlbereiche	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	Die Zahlbereiche wachsen so: {{c1::N}} ⊂ {{c2::Z}} ⊂ {{c3::Q}} ⊂ {{c4::R}}. Man erweitert, weil Aufgaben wie 3 − 5, 3 : 4 oder x² = 2 im kleineren Bereich keine Lösung haben.	Zahlbereiche	−2 liegt in Z, aber nicht in N. \(\frac{3}{4}\) liegt in Q, aber nicht in Z.			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:mk-rational-irrational	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	Rationale Zahlen lassen sich als {{c1::Bruch}} schreiben; ihre Dezimalzahl ist {{c2::abbrechend}} oder {{c3::periodisch}}. {{c4::Irrationale}} Zahlen haben unendlich viele Nachkommastellen ohne Periode.	Rational oder irrational	0,25 und 0,\(\overline{3}\) sind rational. \(\sqrt{2}\), \(\sqrt[3]{5}\) und \(\pi\) sind irrational.			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:mk-reelle-zahlen	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	Die {{c1::reellen}} Zahlen bestehen aus den rationalen und den irrationalen Zahlen und füllen die {{c2::Zahlengerade}} lückenlos. Jedem Punkt der Zahlengeraden entspricht genau eine reelle Zahl.	Reelle Zahlen	Die Länge der Diagonale eines Einheitsquadrats ist \(\sqrt{2}\), eine reelle, aber nicht rationale Zahl.			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:mk-heron	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	Beim {{c1::Heron-Verfahren}} nähert man \(\sqrt{a}\) an. Aus einem Startwert x₀ entsteht der nächste Wert durch den {{c2::Mittelwert}} von x₀ und {{c3::a : x₀}}.	Heron-Verfahren	\(\sqrt{2}\) mit x₀ = 1: x₁ = (1 + 2) : 2 = 1,5; x₂ = (1,5 + 1,333…) : 2 ≈ 1,4167.			fach::mathe klasse::8 niveau::m niveau::e

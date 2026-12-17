@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek8-06-paare","name":"Mathe Klasse 8 – Gerade durch zwei Punkte (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1742) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-06:p-m1	Brett & Blatt::Mathe::Gerade durch zwei Punkte	\(A(1|2),\ B(3|8)\)	\(m = 3\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-06:p-m2	Brett & Blatt::Mathe::Gerade durch zwei Punkte	\(A(0|5),\ B(2|1)\)	\(m = −2\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-06:p-m3	Brett & Blatt::Mathe::Gerade durch zwei Punkte	\(A(−1|1),\ B(3|3)\)	\(m = \frac{1}{2}\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-06:p-m4	Brett & Blatt::Mathe::Gerade durch zwei Punkte	\(A(2|4),\ B(5|4)\)	\(m = 0\) (waagerecht)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-06:p-c1	Brett & Blatt::Mathe::Gerade durch zwei Punkte	\(m = 2\), Gerade durch \(P(3|7)\)	\(c = 1\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-06:p-c2	Brett & Blatt::Mathe::Gerade durch zwei Punkte	\(m = −1\), Gerade durch \(P(2|3)\)	\(c = 5\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-06:p-gl1	Brett & Blatt::Mathe::Gerade durch zwei Punkte	Gerade durch \(A(0|1)\) und \(B(2|5)\)	\(y = 2x + 1\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-06:p-gl2	Brett & Blatt::Mathe::Gerade durch zwei Punkte	Gerade durch \(A(1|3)\) und \(B(3|−1)\)	\(y = −2x + 5\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-06:p-y-achse	Brett & Blatt::Mathe::Gerade durch zwei Punkte	\(y = 3x − 6\): Schnittpunkt mit der y-Achse	\((0|−6)\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-06:p-x-achse	Brett & Blatt::Mathe::Gerade durch zwei Punkte	\(y = 3x − 6\): Schnittpunkt mit der x-Achse	\((2|0)\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-06:p-lage-parallel	Brett & Blatt::Mathe::Gerade durch zwei Punkte	\(y = 2x + 1\) und \(y = 2x − 3\)	parallel, kein gemeinsamer Punkt	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-06:p-lage-schnitt	Brett & Blatt::Mathe::Gerade durch zwei Punkte	\(y = 2x + 1\) und \(y = −x + 4\)	genau ein Schnittpunkt, \((1|3)\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-06:p-lage-identisch	Brett & Blatt::Mathe::Gerade durch zwei Punkte	\(y = 2x + 1\) und \(2y = 4x + 2\)	identisch, unendlich viele gemeinsame Punkte	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-06:p-rate-anfang	Brett & Blatt::Mathe::Gerade durch zwei Punkte	Anfangswert (Wert bei \(x = 0\))	y-Achsenabschnitt \(c\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-06:p-rate-aenderung	Brett & Blatt::Mathe::Gerade durch zwei Punkte	Änderung pro Einheit	Steigung \(m\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-06:p-rate-sinkt	Brett & Blatt::Mathe::Gerade durch zwei Punkte	Wert nimmt gleichmäßig ab	\(m < 0\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-06:p-punktprobe	Brett & Blatt::Mathe::Gerade durch zwei Punkte	Punktprobe: \(P(2|8)\) und \(y = 3x + 1\)	nein, \(3 \cdot 2 + 1 = 7 \neq 8\)	fach::mathe klasse::8 niveau::m niveau::e

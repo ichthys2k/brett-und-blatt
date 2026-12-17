@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek8-11-paare","name":"Mathe Klasse 8 – Strahlensätze (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1742) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-11:p-erster	Brett & Blatt::Mathe::Strahlensätze	1. Strahlensatz (Gesamtstrecken)	\(\frac{SA}{SC} = \frac{SB}{SD}\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-11:p-zweiter	Brett & Blatt::Mathe::Strahlensätze	2. Strahlensatz	\(\frac{AB}{CD} = \frac{SA}{SC}\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-11:p-abschnitte	Brett & Blatt::Mathe::Strahlensätze	Abschnitt zu Abschnitt	\(\frac{SA}{AC} = \frac{SB}{BD}\)	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-11:p-v	Brett & Blatt::Mathe::Strahlensätze	Zentrum am Rand, beide Parallelen auf einer Seite	V-Figur	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-11:p-x	Brett & Blatt::Mathe::Strahlensätze	Zentrum zwischen den Parallelen	X-Figur	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-11:p-bd	Brett & Blatt::Mathe::Strahlensätze	SA = 4, AC = 2, SB = 6	BD = 3	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-11:p-sd	Brett & Blatt::Mathe::Strahlensätze	SA = 3, SC = 9, SB = 2	SD = 6	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-11:p-cd	Brett & Blatt::Mathe::Strahlensätze	SA = 4, AC = 2, AB = 5	CD = 7,5	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-11:p-baum	Brett & Blatt::Mathe::Strahlensätze	Stab 2 m, Schatten 3 m; Baumschatten 12 m	Baumhöhe 8 m	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-11:p-voraussetzung	Brett & Blatt::Mathe::Strahlensätze	Voraussetzung der Strahlensätze	AB ∥ CD	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-11:p-faktor	Brett & Blatt::Mathe::Strahlensätze	Ähnliche Figuren: Seite 3 wird 9	alle Seiten mal 3	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-11:p-gesamt	Brett & Blatt::Mathe::Strahlensätze	SC = SA + AC	Gesamtstrecke	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-11:p-parallel-ja	Brett & Blatt::Mathe::Strahlensätze	SA = 3, AC = 2, SB = 6, BD = 4	parallel	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-11:p-parallel-nein	Brett & Blatt::Mathe::Strahlensätze	SA = 4, AC = 2, SB = 6, BD = 4	nicht parallel	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-11:p-umkehrung	Brett & Blatt::Mathe::Strahlensätze	Umkehrung des 1. Strahlensatzes	folgert Parallelität	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-11:p-nicht-umkehrbar	Brett & Blatt::Mathe::Strahlensätze	Umkehrung des 2. Strahlensatzes	gilt nicht allgemein	fach::mathe klasse::8 niveau::e
