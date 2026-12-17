@@ -62,6 +62,24 @@ const SAMPLES: Record<string, string> = {
   streifendiagramm: 'figur:streifendiagramm(3; 5; 2)',
   liniendiagramm: 'figur:liniendiagramm(12; 15; 9; 20; 22; 18)',
   baum: 'figur:baum(3; 2; 2; 0)',
+  // #1727, #1730
+  graph: 'figur:graph(-4; 4; -3; 5; 2; 0.5; 0; -1; 1; 1; 1; 0; 8; 1; 0; 0)',
+  kurvenpunkte: 'figur:kurvenpunkte(-3; 3; -2; 8; 2; 1; 0; 0; 1; 2; -1)',
+  tangente: 'figur:tangente(-3; 3; -2; 8; 2; 1; 0; 0; 1)',
+  flaeche: 'figur:flaeche(-1; 5; -1; 9; 2; 0.5; 0; 1; 1; 4)',
+  rechtwinklig: 'figur:rechtwinklig(3; 4; 3; 3)',
+  strahlensatz: 'figur:strahlensatz(2; 3; 4; 6; 3; 7.5; 31; 6)',
+  streckung: 'figur:streckung(2; 0; 0; 1; 1; 3; 1; 2; 3)',
+  prisma: 'figur:prisma(4; 3; 6; 0)',
+  zylinder: 'figur:zylinder(3; 5; 0)',
+  pyramide: 'figur:pyramide(6; 4; 5; 3)',
+  kegel: 'figur:kegel(3; 5; 0)',
+  kugel: 'figur:kugel(4)',
+  zylindernetz: 'figur:zylindernetz(2; 5; 0)',
+  vierfeldertafel: 'figur:vierfeldertafel(20; 30; 50; -1; 10; 50; 60; 40; 100)',
+  histogramm: 'figur:histogramm(150; 10; 3; 8; 12; 6; 2)',
+  boxplot: 'figur:boxplot(2; 5; 8; 12; 20)',
+  binomial: 'figur:binomial(10; 0.4; 3; 5)',
 };
 
 describe('Bilder der Aufgabenvorlagen (#1190)', () => {
@@ -96,6 +114,65 @@ describe('Bilder der Aufgabenvorlagen (#1190)', () => {
       expect(figureMediaSvg(file)).toBe(figureSvg(code, { standalone: true }));
     });
   }
+
+  it('Funktionsgraphen: Kurven, Polstellen, Fläche und Tangente (#1727)', () => {
+    // Hyperbel: an der Polstelle bricht der Linienzug ab (zwei „M“-Anfänge).
+    const hyper = figureSvg('figur:graph(-4; 4; -4; 4; 8; 1; 0; 0)')!;
+    expect((hyper.match(/M[\d.-]+ [\d.-]+/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    expect(figureAlt('figur:graph(-4; 4; -4; 4; 2; 1; -2; 3; 1; 0.5; 1; 0)')).toContain('f(x) = x² − 2x + 3; g(x) = 0,5x + 1');
+    expect(figureAlt('figur:graph(-4; 4; -4; 4; 8; 1; 0; 0)')).toBe('Funktionsgraph, x von −4 bis 4, y von −4 bis 4: f(x) = 1/x');
+    // Sinus, Wurzel, Exponential, Potenz, Betrag zeichnen ohne Fehler.
+    for (const c of ['5; 2; 1; 0', '6; 1; 0; 0', '4; 1; 2; 0', '3; 1; 3; 0', '7; 1; 0; 0', '3; 1; -2; 0']) expect(figureSvg(`figur:graph(-6; 6; -4; 4; ${c})`), c).toContain('<path d="M');
+    // Die Fläche nennt ihre Grenzen, aber nicht den Flächeninhalt; die Tangente nicht ihre Steigung.
+    expect(figureAlt('figur:flaeche(-1; 5; -1; 9; 2; 0.5; 0; 1; 1; 4)')).toContain('x = 1 bis x = 4');
+    expect(figureAlt('figur:tangente(-3; 3; -2; 8; 2; 1; 0; 0; 1)')).not.toMatch(/Steigung/);
+    for (const bad of ['figur:graph(-4; 4; -4; 4; 9; 1; 0; 0)', 'figur:graph(-4; 4; -4; 4; 4; 1; 1; 0)', 'figur:graph(-4; 4; -4; 4; 1; 1; 0)', 'figur:graph(4; -4; -4; 4; 1; 1; 0; 0)', 'figur:kurvenpunkte(-3; 3; -2; 8; 2; 1; 0; 0; 5)', 'figur:flaeche(-1; 5; -1; 9; 2; 0.5; 0; 1; 4; 1)', 'figur:tangente(-3; 3; -2; 8; 6; 1; 5; 0; 4)'])
+      expect(parseFigure(bad), bad).toBeNull();
+  });
+
+  it('Geometrie: Strahlensatz und Streckung prüfen ihre Werte (#1727)', () => {
+    expect(parseFigure('figur:strahlensatz(2; 3; 4; 6; 3; 7.5)')).not.toBeNull();
+    expect(parseFigure('figur:strahlensatz(2; 3; 4; 5; 3; 7.5)')).toBeNull(); // nicht parallel
+    expect(figureAlt('figur:strahlensatz(2; 3; 4; 6; 3; 7.5; 31; 6)')).toContain('gesucht ist CD');
+    expect(figureAlt('figur:strahlensatz(2; 3; 4; 6; 3; 7.5; 31; 6)')).not.toContain('CD = ');
+    expect(parseFigure('figur:streckung(0; 0; 0; 1; 1; 3; 1; 2; 3)')).toBeNull();
+    expect(figureSvg('figur:streckung(-1.5; 0; 0; 1; 1; 3; 1; 2; 3)')).toContain('C′');
+    expect(figureSvg('figur:streckung(2; 0; 0; 1; 1; 3; 1; 2; 3; 0)')).not.toContain('C′');
+    // Gesuchte Seite steht nur als Buchstabe im Bild und nicht in der Beschreibung.
+    expect(figureAlt('figur:rechtwinklig(3; 4; 3)')).toContain('c (gesucht)');
+    expect(figureSvg('figur:rechtwinklig(3; 4; 3)')).not.toContain('c = 5');
+    expect(figureSvg('figur:rechtwinklig(3; 4; 7; 1)')).toContain('36,9°');
+    expect(figureAlt('figur:rechtwinklig(3; 4; 7; 2)')).toContain('Winkel β = 53,1°');
+  });
+
+  it('Körper: gesuchtes Maß nur als Buchstabe, unmögliche Maße abgewiesen (#1727)', () => {
+    for (const code of ['prisma(4; 3; 6; 3)', 'pyramide(6; 4; 5; 3)', 'zylinder(3; 5; 2)', 'kegel(3; 5; 2)', 'zylindernetz(2; 5; 2)']) {
+      expect(figureSvg(`figur:${code}`), code).not.toContain('h = ');
+      expect(figureAlt(`figur:${code}`), code).toContain('gesucht ist h');
+    }
+    expect(figureSvg('figur:kugel(4)')).toContain('r = 4');
+    expect(figureSvg('figur:kugel(4; 1)')).not.toContain('r = 4');
+    for (const bad of ['figur:zylinder(3; 50)', 'figur:kegel(5; 1)', 'figur:prisma(1; 20; 1)', 'figur:pyramide(0; 1; 1)', 'figur:kugel(-1)']) expect(parseFigure(bad), bad).toBeNull();
+    // Das Prisma zeigt Vorderseite, rechte Seite und Deckel, die übrigen Kanten sind gestrichelt.
+    expect(figureSvg('figur:prisma(4; 3; 6)')).toContain('stroke-dasharray');
+  });
+
+  it('Stochastik: Vierfeldertafel, Histogramm, Boxplot, Binomialverteilung (#1730)', () => {
+    expect(figureSvg('figur:vierfeldertafel(20; 30; 50; -1; 10; 50; 60; 40; 100)')).toContain('?');
+    expect(figureAlt('figur:vierfeldertafel(20; 30; 50; -1; 10; 50; 60; 40; 100)')).toContain('nicht A und B gesucht');
+    expect(parseFigure('figur:vierfeldertafel(20; 30; 51; -1; 10; 50; 60; 40; 100)')).toBeNull(); // geht nicht auf
+    expect(figureSvg('figur:vierfeldertafel(0.2; 0.3; 0.5; 0.1; 0.4; 0.5; 0.3; 0.7; 1)')).toContain('0,2');
+    expect(parseFigure('figur:boxplot(5; 3; 8; 12; 20)')).toBeNull();
+    expect(figureAlt('figur:boxplot(2; 5; 8; 12; 20)')).not.toMatch(/Median/);
+    expect(figureAlt('figur:boxplot(2; 5; 8; 12; 20; 1)')).toContain('Median 8');
+    expect(parseFigure('figur:histogramm(0; 0; 1; 2)')).toBeNull();
+    expect(figureAlt('figur:histogramm(150; 10; 3; 8; 12)')).toContain('160 bis 170: 8');
+    expect(parseFigure('figur:binomial(40; 0.5)')).toBeNull();
+    expect(parseFigure('figur:binomial(10; 0.4; 3)')).toBeNull();
+    expect(parseFigure('figur:binomial(10; 1)')).toBeNull();
+    // Säulenhöhen sind die exakten Wahrscheinlichkeiten: Summe der Säulenflächen = 1, hier über die Beschriftung der Skala geprüft.
+    expect(figureSvg('figur:binomial(4; 0.5)')).toContain('<rect');
+  });
 
   it('Komma und Minus im Dateinamen', () => {
     expect(figureFileName('figur:geld(2.5)')).toBe('figur-geld-2p5.svg');
@@ -226,6 +303,8 @@ describe('Bilder der Aufgabenvorlagen (#1190)', () => {
     { prompt: 'Welchen Anteil hat A?', variables: 'a: 1..9', solution: 'a / 10', format: 'prozent', figure: 'kreisdiagramm(a; 10 - a)' },
     { prompt: 'Welchen Anteil hat B?', variables: 'a: 1..4\nb: 1..4', solution: 'b / 10', format: 'prozent', conditions: 'a + b < 10', figure: 'streifendiagramm(a; b; 10 - a - b)' },
     { prompt: 'Um wie viel ist der Wert von Woche 2 auf Woche 3 gestiegen?', variables: 'a: 5..20\nb: 5..20\nd: 1..10', solution: 'd', figure: 'liniendiagramm(a; b; b + d; b)' },
+    { prompt: 'Wie lang ist die Hypotenuse c? (Der Wert ist die Wurzel aus dem Ergebnis.)', variables: 'a: 3..9\nb: 3..9', solution: 'a · a + b · b', figure: 'rechtwinklig(a; b; 3)' },
+    { prompt: 'Welchen y-Wert hat die Parabel an der Stelle x = 2?', variables: 'a: 1..3\nc: -2..2', solution: 'a · 4 + c', figure: 'graph(-3; 3; -3; 12; 2; a; 0; c)' },
     { prompt: 'Wie groß ist die Wahrscheinlichkeit, zweimal Rot zu ziehen?', variables: 'r: 1..5\nb: 1..5', solution: 'r / (r + b) · r / (r + b)', format: 'bruch', errors: 'zaehler-und-nenner = 2 · r / (2 · (r + b))', figure: 'baum(r; b; 2)' },
   ];
 

@@ -94,7 +94,9 @@ describe('Mathe-Pakete je Klasse und Thema (#1189)', () => {
         if (art === 'gs') expect(niveaus, `${where}: Grundschule ohne Niveau`).toEqual([]);
         if (art === 'sek') {
           expect(niveaus.length, `${where}: niveau::g und/oder niveau::m`).toBeGreaterThan(0);
-          for (const n of niveaus) expect(['g', 'm'], `${where}: Sekundarstufe nur G oder M (E kommt aus den Gymnasialpaketen)`).toContain(n);
+          // Klasse 5–7: E kommt aus den Gymnasialpaketen; ab Klasse 8 gemeinsame Pakete mit allen drei Niveaus (Plan #1726).
+          const erlaubt = Number(klasse) >= 8 ? ['g', 'm', 'e'] : ['g', 'm'];
+          for (const n of niveaus) expect(erlaubt, `${where}: Sekundarstufe nur ${erlaubt.join('/')}`).toContain(n);
         }
         if (art === 'gym') expect(niveaus, `${where}: Gymnasium niveau::e`).toEqual(['e']);
       }

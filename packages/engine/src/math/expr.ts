@@ -1,14 +1,17 @@
 /*
  * Kleiner Ausdrucksleser für Aufgabenvorlagen (#1127): Zahlen (auch mit Dezimalkomma), Variablen, + − · : * / ^ („/“ ist der
  * Bruchstrich und bindet stärker als „·“ und „:“), Klammern und die
- * Funktionen ggT, kgV, min, max, abs, ganz, rund, sgn und vergleich. Kein `eval`: Vorlagen kommen aus fremden Anki-Paketen und laufen auch auf dem Server.
+ * Funktionen ggT, kgV, min, max, abs, ganz, rund, sgn und vergleich; seit #1728 auch Wurzeln und Logarithmen: `sqrt(x)`/`√x`,
+ * `pot(a; b)` (= `a^b`, auch mit Bruch als Hochzahl) und `log(basis; wert)`. Exakt ist, was rational (bzw. mit `evalSurd` als a·√b)
+ * aufgeht, sonst liefert `evalExpr` eine Dezimalnäherung mit sechs Stellen. Kein `eval`: Vorlagen kommen aus fremden Anki-Paketen und laufen auch auf dem Server.
  * Bedingungen vergleichen zwei Ausdrücke mit = ≠ < > ≤ ≥ (auch != <= >=).
  */
 import { abs, add, cmp, div, fromDecimal, gcd, isInt, lcm, MathError, mul, neg, ONE, pow, rat, sub, ZERO, type Rational } from './rational';
+import { logRational, powRational, sqrtRational, surdAdd, surdDiv, surdMul, surdNeg, surdOf, surdPowInt, surdSqrt, surdSub, powExact, type Surd } from './surd';
 
 type Token = { t: 'num'; v: string } | { t: 'id'; v: string } | { t: 'op'; v: string };
 
-const OPS = ['<=', '>=', '!=', '≤', '≥', '≠', '+', '-', '−', '–', '*', '·', '⋅', '×', '/', ':', '^', '(', ')', ',', ';', '<', '>', '='];
+const OPS = ['<=', '>=', '!=', '≤', '≥', '≠', '+', '-', '−', '–', '*', '·', '⋅', '×', '/', ':', '^', '√', '(', ')', ',', ';', '<', '>', '='];
 
 function tokenize(source: string): Token[] {
   const out: Token[] = [];
@@ -61,7 +64,17 @@ const FUNCTIONS: Record<string, { min: number; max: number; run: (args: Rational
   sgn: { min: 1, max: 1, run: ([x]) => rat(Math.sign(x!.n)) },
   /** −1, wenn a < b, 0 bei Gleichheit, 1, wenn a > b – mit Format `zeichen` als „<“, „=“, „>“ (#1387). */
   vergleich: { min: 2, max: 2, run: ([a, b]) => rat(cmp(a!, b!)) },
+  /** Quadratwurzel: exakt bei Quadratzahlen (auch Brüchen), sonst Näherung (#1728). */
+  sqrt: { min: 1, max: 1, run: ([x]) => sqrtRational(x!) },
+  wurzel: { min: 1, max: 1, run: ([x]) => sqrtRational(x!) },
+  /** Potenz mit ganzer oder gebrochener Hochzahl, z. B. `pot(8; 1/3)` = 2 (#1728). */
+  pot: { min: 2, max: 2, run: ([a, b]) => power(a!, b!) },
+  /** Logarithmus `log(basis; wert)`: exakt bei einfachen Ergebnissen, sonst Näherung (#1728). */
+  log: { min: 2, max: 2, run: ([b, x]) => logRational(b!, x!) },
 };
+
+/** `a^b`: ganze Hochzahlen wie bisher (bis 12), Brüche über die exakte Potenz bzw. Näherung. */
+const power = (a: Rational, b: Rational): Rational => (isInt(b) ? pow(a, b) : powRational(a, b));
 
 function roundTo(x: Rational, digits: number): Rational {
   if (digits < 0 || digits > 6) throw new MathError('Runden nur auf 0 bis 6 Stellen');
@@ -148,6 +161,8 @@ class Parser {
   atom(): Expr {
     const t = this.take();
     if (t.t === 'num') return { k: 'num', v: fromDecimal(t.v) };
+    // „√2“, „√(x + 1)“: die Wurzel gilt für die nächste Zahl bzw. Klammer.
+    if (t.t === 'op' && t.v === '√') return { k: 'call', fn: 'sqrt', args: [this.atom()] };
     if (t.t === 'id') {
       if (this.atOp('(')) {
         const fn = t.v.toLowerCase();
@@ -202,11 +217,46 @@ export function evalExpr(e: Expr, scope: Scope): Rational {
       if (e.op === '-') return sub(a, b);
       if (e.op === '*') return mul(a, b);
       if (e.op === '/') return div(a, b);
-      return pow(a, b);
+      return power(a, b);
     }
     case 'call':
       return FUNCTIONS[e.fn]!.run(e.args.map((x) => evalExpr(x, scope)));
   }
+}
+
+/**
+ * Wertet einen Ausdruck exakt als `a·√b` aus (#1728): `+ − · /` und ganze Hochzahlen rechnen mit Wurzelzahlen, `sqrt` zieht Wurzeln
+ * aus Brüchen, `pot` mit Bruch-Hochzahl und `^` aus rationalen Basen. Geht etwas nicht exakt auf (√2 + √3, ³√2), wirft sie `MathError`.
+ * Alle anderen Funktionen liefern ihr rationales Ergebnis.
+ */
+export function evalSurd(e: Expr, scope: Scope): Surd {
+  switch (e.k) {
+    case 'num':
+    case 'var':
+      return surdOf(evalExpr(e, scope));
+    case 'neg':
+      return surdNeg(evalSurd(e.a, scope));
+    case 'bin': {
+      if (e.op === '^') return surdPower(evalSurd(e.a, scope), evalExpr(e.b, scope));
+      const a = evalSurd(e.a, scope);
+      const b = evalSurd(e.b, scope);
+      if (e.op === '+') return surdAdd(a, b);
+      if (e.op === '-') return surdSub(a, b);
+      if (e.op === '*') return surdMul(a, b);
+      return surdDiv(a, b);
+    }
+    case 'call': {
+      if (e.fn === 'sqrt' || e.fn === 'wurzel') return surdSqrt(evalSurd(e.args[0]!, scope));
+      if (e.fn === 'pot') return surdPower(evalSurd(e.args[0]!, scope), evalExpr(e.args[1]!, scope));
+      return surdOf(evalExpr(e, scope));
+    }
+  }
+}
+
+function surdPower(base: Surd, exponent: Rational): Surd {
+  if (isInt(exponent)) return surdPowInt(base, exponent.n);
+  if (base.b !== 1) throw new MathError('Gebrochene Hochzahl nur bei rationaler Basis exakt');
+  return powExact(base.a, exponent);
 }
 
 /** Variablen, die ein Ausdruck benutzt. */

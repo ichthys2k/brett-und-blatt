@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek8-03-begriffe","name":"Mathe Klasse 8 – Quadratwurzeln (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1731) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-03:b-quadratwurzel	Brett & Blatt::Mathe::Quadratwurzeln	Quadratwurzel	Die nichtnegative Zahl, die mit sich selbst malgenommen die gegebene Zahl ergibt.	Quadrat<br>Wurzelzeichen<br>hoch 2<br>Radikand<br>ziehen	Kurz: \(\sqrt{a}\); \(\sqrt{25} = 5\)		Wurzel	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-03:b-radikand	Brett & Blatt::Mathe::Quadratwurzeln	Radikand	Die Zahl, die unter dem Wurzelzeichen steht.	Wurzel<br>unter<br>Zahl<br>Zeichen<br>ziehen	In \(\sqrt{50}\) ist es die 50			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-03:b-quadratzahl	Brett & Blatt::Mathe::Quadratwurzeln	Quadratzahl	Eine Zahl, die entsteht, wenn man eine ganze Zahl mit sich selbst malnimmt.	hoch 2<br>Quadrat<br>Wurzel<br>malnehmen<br>Fläche	1, 4, 9, 16, 25, …			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-03:b-wurzelziehen	Brett & Blatt::Mathe::Quadratwurzeln	Wurzelziehen	Das Bestimmen der Quadratwurzel; die Umkehrung des Quadrierens.	Quadrieren<br>Umkehrung<br>Radikand<br>Zahl<br>Ergebnis	Fachwort: Radizieren		Radizieren	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-03:b-naeherungswert	Brett & Blatt::Mathe::Quadratwurzeln	Näherungswert	Eine Zahl, die dem genauen Wert sehr nahe kommt, ihn aber nicht genau trifft.	ungefähr<br>Taschenrechner<br>runden<br>Wert<br>genau	z. B. \(\sqrt{2} \approx 1{,}41\)			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-03:b-abschaetzen	Brett & Blatt::Mathe::Quadratwurzeln	Abschätzen	Grob eingrenzen, zwischen welchen Zahlen ein Wert liegt, ohne ihn genau zu berechnen.	ungefähr<br>zwischen<br>rechnen<br>Überschlag<br>Schätzung	Bei Wurzeln mit den Nachbar-Quadratzahlen			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-03:b-teilweise	Brett & Blatt::Mathe::Quadratwurzeln	Teilweises Wurzelziehen	Umformen einer Wurzel, indem man einen Quadratfaktor aus dem Radikanden herauszieht und vor die Wurzel schreibt.	vereinfachen<br>Faktor<br>Quadratzahl<br>herausziehen<br>Radikand	\(\sqrt{50} = 5\sqrt{2}\)		teilweise radizieren	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-03:b-wurzelterm	Brett & Blatt::Mathe::Quadratwurzeln	Wurzelterm	Ein Rechenausdruck, in dem mindestens eine Quadratwurzel vorkommt.	Term<br>Wurzelzeichen<br>Ausdruck<br>Rechnung<br>enthalten	z. B. \(3\sqrt{2} + 1\)			fach::mathe klasse::8 niveau::m niveau::e
