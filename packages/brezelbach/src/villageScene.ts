@@ -1,6 +1,6 @@
 import { BUILDINGS, type BuildingId } from './buildings';
-import { CITY_RANKS, stageOf } from './rights';
-import { owned, rankOf, type BrezelbachState } from './state';
+import { CITY_RANKS } from './rights';
+import { owned, stageNow, type BrezelbachState } from './state';
 
 /*
  * Das sichtbare Dorf (#864): Auf einer gemalten Landschaft stehen die gekauften Gebäude an festen Plätzen. Hier nur die
@@ -43,8 +43,8 @@ export const SCENE_PLACES: Readonly<Record<BuildingId, ScenePlace>> = {
  * Rathaus, Reichstor, Schloss; `null` im Marktflecken. Jede Stufe enthält die vorige.
  */
 export function rankLayerMotif(state: BrezelbachState): string | null {
-  const rank = rankOf(state);
-  return rank > 0 ? `rang-${CITY_RANKS[stageOf(rank)]!.id}` : null;
+  const stage = stageNow(state);
+  return stage > 0 ? `rang-${CITY_RANKS[stage]!.id}` : null;
 }
 
 export interface SceneItem extends ScenePlace {

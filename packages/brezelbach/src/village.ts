@@ -1,7 +1,6 @@
 import { earnedAchievements } from './achievements';
 import { arrivedResidents } from './residents';
-import { stageOf } from './rights';
-import { rankOf, type BrezelbachState } from './state';
+import { stageNow, type BrezelbachState } from './state';
 
 /*
  * Das Dorf für die Klassenkarte (#858): nur drei kleine, personenfreie Zahlen – Stufe des Stadtrechts, Zahl der Bewohner und
@@ -16,7 +15,7 @@ export interface VillageCard {
 }
 
 export function villageCard(state: BrezelbachState): VillageCard {
-  return { rank: stageOf(rankOf(state)), residents: arrivedResidents(state).length, stamps: earnedAchievements(state).length };
+  return { rank: stageNow(state), residents: arrivedResidents(state).length, stamps: earnedAchievements(state).length };
 }
 
 /** Wert für eine Rangfolge der Dörfer: Stempel und Bewohner zählen gleich, die Stufe vorweg. */

@@ -13,7 +13,6 @@ import {
   guildDayUntil,
   hasPrivilege,
   mergeBrezelbach,
-  needFor,
   owned,
   rise,
   knowledgeBalance,
@@ -27,6 +26,9 @@ import {
   upgradeById,
   type BrezelbachState,
 } from '../src';
+
+/** Brezeln, die der Abschnitt Nr. `rank` braucht, damit ein Aufstieg Siegel bringt (jeder Abschnitt hundertmal so viel). */
+const needFor = (rank: number): number => 1e9 * 100 ** (rank - 1);
 
 const NOW = new Date(2026, 10, 27, 12).getTime();
 

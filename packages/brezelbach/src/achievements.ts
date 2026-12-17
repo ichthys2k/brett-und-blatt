@@ -4,7 +4,7 @@ import { CITY_RANKS } from './rights';
 import { TREATS } from './treats';
 import { FEST_IDS } from './calendar';
 import { FESTIVALS } from './festivals';
-import { birthdayWreathYears, bestFestYear, hasHofMark, festCount, bookStampCount, everNamedBakery, levelOf, sourdoughHarvested, everGuildDay, everOwned, everUpgrades, gamesEverOf, goldenTotal, heraldTotal, rankOf, totalClicks, totalEarned, treatCount, xmasBestDoors, xmasFeastsEver, type BrezelbachState } from './state';
+import { birthdayWreathYears, bestFestYear, hasHofMark, festCount, bookStampCount, everNamedBakery, levelOf, sourdoughHarvested, everGuildDay, everOwned, everUpgrades, gamesEverOf, goldenTotal, heraldTotal, stageNow, totalClicks, totalEarned, treatCount, xmasBestDoors, xmasFeastsEver, type BrezelbachState } from './state';
 
 /*
  * Erfolge in Brezelbach (#837): Stempel im Pass, kein eigenes Erfolgssystem. Jeder Erfolg folgt allein aus Zählern,
@@ -115,7 +115,7 @@ const MORE_ACHIEVEMENTS: readonly Achievement[] = [
       icon: r.emoji,
       name: `Stadtrecht: ${r.name}`,
       text: `Brezelbach ist ${r.name === 'Städtchen' ? 'ein Städtchen' : r.name === 'Stadt' ? 'eine Stadt' : r.name === 'Reichsstadt' ? 'eine Reichsstadt' : 'Residenzstadt'} geworden.`,
-      earned: (s) => rankOf(s) >= i + 1,
+      earned: (s) => stageNow(s) >= i + 1,
     }),
   ),
   { id: 'ausrufer-1', group: 'spielen', icon: '📯', name: 'Hört, hört!', text: 'Den ersten Auftrag des Ausrufers erfüllt.', earned: (s) => heraldTotal(s) >= 1 },

@@ -12,10 +12,12 @@ import {
   sanitizeBrezelbach,
   setResearchQueue,
   toggleQueued,
-  needFor,
   rise,
   type BrezelbachState,
 } from '../src';
+
+/** Brezeln, die der Abschnitt Nr. `rank` braucht, damit ein Aufstieg Siegel bringt (jeder Abschnitt hundertmal so viel). */
+const needFor = (rank: number): number => 1e9 * 100 ** (rank - 1);
 
 const NOW = new Date(2026, 10, 28, 12).getTime();
 
@@ -49,17 +51,17 @@ describe('Warteschlange des Entdeckungsbaums (#954)', () => {
   });
 
   it('abarbeiten: von vorn, solange das Wissen reicht; fehlt es, wartet die Schlange', () => {
-    let s = setResearchQueue(withKnowledge(150), 'a', ['oven-1', 'oven-2', 'oven-3'], NOW);
+    let s = setResearchQueue(withKnowledge(225), 'a', ['oven-1', 'oven-2', 'oven-3'], NOW);
     s = processResearch(s, 'a', NOW + 1);
-    // oven-1 (40) und oven-2 (80) = 120, oven-3 (140) fehlt
+    // oven-1 (60) und oven-2 (120) = 180, oven-3 (210) fehlt
     expect(hasDiscovery(s, 'oven-1')).toBe(true);
     expect(hasDiscovery(s, 'oven-2')).toBe(true);
     expect(hasDiscovery(s, 'oven-3')).toBe(false);
     expect(researchQueue(s)).toEqual(['oven-3']);
-    expect(knowledgeBalance(s)).toBeCloseTo(30, 6);
+    expect(knowledgeBalance(s)).toBeCloseTo(45, 6);
     const p = queueProgress(s)!;
     expect(p.id).toBe('oven-3');
-    expect(p.share).toBeCloseTo(30 / 140, 6);
+    expect(p.share).toBeCloseTo(45 / 210, 6);
     // mehr Wissen: die Schlange macht weiter
     const more = { ...s, devices: { a: { ...s.devices.a!, knowledge: 1000 } } };
     const done = processResearch(more, 'a', NOW + 2);

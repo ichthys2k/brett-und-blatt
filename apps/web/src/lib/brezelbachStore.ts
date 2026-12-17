@@ -1,4 +1,4 @@
-import { CITY_RANKS, balance, createBrezelbach, formatPretzels, formatRate, production, rankOf, sanitizeBrezelbach, stageOf, type BrezelbachState } from '@brett-und-blatt/brezelbach';
+import { CITY_RANKS, balance, createBrezelbach, formatPretzels, resetBrezelbach, formatRate, production, sanitizeBrezelbach, stageNow, type BrezelbachState } from '@brett-und-blatt/brezelbach';
 import { useSyncExternalStore } from 'react';
 
 /*
@@ -33,6 +33,16 @@ export function loadBrezelbach(): BrezelbachState {
   }
   cache = { raw, state };
   return state;
+}
+
+/** Wirft den eigenen Stand weg („Von vorn beginnen“): leeres Dorf mit Neubeginn-Zeitpunkt, damit der Abgleich es nicht zurückholt. */
+export function resetBrezelbachStore(now = Date.now()): void {
+  saveBrezelbach(resetBrezelbach(now));
+  try {
+    for (const key of [BREZELBACH_SEEN_KEY, BREZELBACH_MILESTONES_KEY]) window.localStorage.removeItem(key);
+  } catch {
+    // Speicher gesperrt: der Stand selbst ist schon zurückgesetzt.
+  }
 }
 
 export function saveBrezelbach(state: BrezelbachState): void {
@@ -85,7 +95,7 @@ export function useBrezelbach(): BrezelbachState {
 /** Kurzer Text zum Dorfstand für die Kachel auf der Startseite. */
 export function brezelbachSummary(state: BrezelbachState): string {
   const rate = production(state);
-  return rate > 0 ? `${formatPretzels(balance(state))} 🥨 · ${formatRate(rate)}${rankOf(state) > 0 ? ` · ${CITY_RANKS[stageOf(rankOf(state))]!.name}` : ''}` : 'Der Emoji-Clicker von Brett & Blatt';
+  return rate > 0 ? `${formatPretzels(balance(state))} 🥨 · ${formatRate(rate)}${stageNow(state) > 0 ? ` · ${CITY_RANKS[stageNow(state)]!.name}` : ''}` : 'Der Emoji-Clicker von Brett & Blatt';
 }
 
 /** Schon gemeldete Erfolge (#837), je Pass; nur für die Meldung „Neuer Stempel“, nicht abgeglichen. */

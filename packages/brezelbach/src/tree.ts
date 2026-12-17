@@ -1,4 +1,4 @@
-import { everGuildDay, rankOf, sourdoughActive, totalClicks, type BrezelbachState } from './state';
+import { everGuildDay, stageNow, sourdoughActive, totalClicks, type BrezelbachState } from './state';
 import { GUILDS } from './buildings';
 
 /*
@@ -50,9 +50,13 @@ export const KNOWLEDGE_PER_SEAL = 50;
 /** Wissen je Minute erspielter Backzeit. */
 export const KNOWLEDGE_PER_MINUTE = 1;
 /** Wissen, das die Schreibstube je Stunde und Kloster forscht. */
-export const SCRIPTORIUM_PER_HOUR = 1;
+export const SCRIPTORIUM_PER_HOUR = 0.25;
+/** So viele Klöster forschen in der Schreibstube mit (mehr bringen nur Ertrag, kein Wissen). */
+export const SCRIPTORIUM_MAX_MONASTERIES = 2;
+/** Entdeckungen kosten so viel mehr als ihr Grundpreis (Variante E). */
+export const COST_FACTOR = 1.5;
 
-const rank = (n: number, name: string): Gate => ({ text: `Stadtrecht: ${name}`, met: (s) => rankOf(s) >= n });
+const rank = (n: number, name: string): Gate => ({ text: `Stadtrecht: ${name}`, met: (s) => stageNow(s) >= n });
 
 /** Stufen der Angestellten (Kette „Holz für die Öfen“): Kosten in Wissen und Tore. */
 const OVEN: { name: string; text: string; cost: number; gate?: Gate }[] = [
@@ -111,5 +115,5 @@ export const isDiscoveryId = (id: string): boolean => BY_ID.has(id);
 
 /** Preis der Stufe `level` (1, 2, …) einer Entdeckung; einmalige kosten immer `cost`. */
 export function discoveryCost(d: Discovery, level = 1): number {
-  return d.repeatable ? Math.round(d.cost * REPEAT_GROWTH ** (Math.max(1, level) - 1)) : d.cost;
+  return Math.round(d.cost * COST_FACTOR * (d.repeatable ? REPEAT_GROWTH ** (Math.max(1, level) - 1) : 1));
 }

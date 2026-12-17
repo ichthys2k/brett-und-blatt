@@ -1,10 +1,9 @@
 import {
   MAX_RANK,
-  jubileesOf,
-  needFor,
-  rankFactor,
-  sealsFor,
-  stageOf,
+  sealCount,
+  sealFactor,
+  sealPotential,
+  stageNow,
   upgradeCost,
   claimGolden,
   SLOT_MAX,
@@ -48,7 +47,6 @@ import {
   findHuntEgg,
   hasFestItem,
   todaysEggSpots,
-  KNOWLEDGE_PER_SEAL,
   knowledgeEarned,
   residentEffectText,
   HINZE_ARRIVES,
@@ -109,7 +107,7 @@ import { currentPassInfo, passSyncSoon } from '../../lib/playerPass';
 import { strokesOf, withStrokes } from '../../lib/brezelbachStampBook';
 import { sound } from '../../lib/sound';
 import type { BulkChoice } from '../../lib/brezelbachStore';
-import { goldenSoundEnabled, loadBrezelbach, loadBulk, loadSeenAchievements, loadSeenMilestones, saveBulk, saveSeenAchievements, saveSeenMilestones, setGoldenSoundEnabled, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
+import { goldenSoundEnabled, loadBrezelbach, loadBulk, loadSeenAchievements, loadSeenMilestones, resetBrezelbachStore, saveBulk, saveSeenAchievements, saveSeenMilestones, setGoldenSoundEnabled, updateBrezelbach, useBrezelbach } from '../../lib/brezelbachStore';
 import { guildForGame } from '../../lib/brezelbachGuilds';
 import { takeBrezelbachJump } from '../../lib/brezelbachJump';
 import { navigate, paths } from '../../lib/router';
@@ -242,7 +240,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const [bulk, setBulk] = useState<BulkChoice>(loadBulk);
   const [newcomers, setNewcomers] = useState<string[]>([]);
   const [newStamps, setNewStamps] = useState<string[]>([]);
-  const [fest, setFest] = useState<number | null>(null);
+  const [fest, setFest] = useState<{ stage: number; up: boolean; seals: number } | null>(null);
   const classGoals = useClassGoals();
   const seasonEvent = useSeasonEvent();
   // Die Schalter der Jahreszeiten-Einstellungen wirken sofort: bei jeder Änderung neu zeichnen.
@@ -394,6 +392,19 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
       setNamedNote(bakeryJoke(clean) ?? `Willkommen in „${clean}“! Der Name steht jetzt auf dem Dorfschild.`);
     }
   };
+  const startOver = async () => {
+    const first = await askConfirm({
+      title: 'Brezelbach von vorn beginnen?',
+      text: 'Alles in Brezelbach wird gelöscht: Brezeln, Gebäude, Siegel, Entdeckungen, Sauerteig, Bewohner und Stempel. Das gilt auch für deine anderen Geräte, sobald sie sich abgleichen. Das lässt sich nicht rückgängig machen. Quests, Lernstände und der Rest deines Passes bleiben.',
+      action: 'Weiter',
+    });
+    if (!first) return;
+    const sure = await askConfirm({ title: 'Wirklich alles löschen?', text: 'Brezelbach beginnt danach ganz von vorn.', action: 'Ja, alles löschen' });
+    if (!sure) return;
+    resetBrezelbachStore();
+    setFest(null);
+    passSyncSoon(500);
+  };
   const resetBakeryName = () => {
     updateBrezelbach((s) => renameBakery(s, device, '', Date.now()));
     passSyncSoon(2000);
@@ -471,22 +482,23 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
 
   // Stadtrecht (#843): freiwilliger Aufstieg, das Backen beginnt neu, der Bonus bleibt.
   const rank = rankOf(state);
-  const city = CITY_RANKS[stageOf(rank)]!;
-  const nextCity = rank < MAX_RANK ? CITY_RANKS[rank + 1] : undefined;
-  const jubilee = rank >= MAX_RANK;
+  const seals = sealCount(state);
+  const sealGain = sealPotential(state) - seals;
+  const stage = stageNow(state);
+  const city = CITY_RANKS[stage]!;
+  const nextCity = stage < MAX_RANK ? CITY_RANKS[stage + 1] : undefined;
   const mayRise = canRise(state);
   const ascend = async () => {
-    const gain = jubilee ? 10 : 25;
     const ok = await askConfirm({
-      title: jubilee ? 'Jubiläumsfest feiern?' : `Zum ${nextCity?.name ?? ''} aufsteigen?`,
-      text: `Das Backen beginnt neu: Vorrat, Gebäude und Verbesserungen fangen wieder an. Dafür backt jedes Gebäude dauerhaft ${gain} % mehr. Bewohner, Stempel und Entdeckungen bleiben, und alle Zünfte feiern ein Brezelfest. Dafür bekommst du ${sealsFor(rank + 1)} Siegel, jedes ist ${KNOWLEDGE_PER_SEAL} Wissen für den Entdeckungsbaum wert.`,
-      action: jubilee ? 'Feiern' : 'Aufsteigen',
+      title: 'Brezelbach aufsteigen lassen?',
+      text: `Das Backen beginnt neu: Vorrat, Gebäude und Verbesserungen fangen wieder an. Dafür bekommst du ${sealGain} ${sealGain === 1 ? 'Siegel' : 'Siegel'} dazu (dann ${seals + sealGain}), und jedes Siegel lässt jedes Gebäude dauerhaft 1 % mehr backen. Bewohner, Stempel und Entdeckungen bleiben, und alle Zünfte feiern ein Brezelfest. Es lohnt sich vor allem, wenn sich deine Siegel dadurch verdoppeln.`,
+      action: 'Aufsteigen',
     });
     if (!ok) return;
     const before = updateBrezelbach((s) => tick(s, device, Date.now()).state);
     const after = updateBrezelbach((s) => rise(s, device, Date.now()));
     if (after !== before) {
-      setFest(rankOf(after));
+      setFest({ stage: stageNow(after), up: stageNow(after) > stageNow(before), seals: sealCount(after) });
       sound.play('nh-herold');
       passSyncSoon(2000);
     }
@@ -568,7 +580,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
   const { shown: list, teaser } = revealedBuildings(state);
   const hidden = BUILDINGS.length - list.length - (teaser ? 1 : 0);
   const importedAny = Object.values(state.devices).some((l) => (l.imports?.length ?? 0) > 0);
-  const showCity = rank > 0 || mayRise || eraEarned(state) >= (CITY_RANKS[1]?.need ?? Infinity) / 100;
+  const showCity = rank > 0 || mayRise || eraEarned(state) >= 1e8;
   const stampGroups = overview.groups.filter((g) => g.earned.length > 0);
   const stampsWaiting = overview.hiddenCount + overview.groups.reduce((sum, g) => sum + (g.earned.length > 0 ? Math.max(0, g.open.length - STAMPS_AHEAD) : g.open.length), 0);
   const tabs: VillageTab[] = [
@@ -695,21 +707,18 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
         )}
 
         {showCity && (
-            <KnsSection title="Stadtrecht" hint={`${city.emoji} ${city.name}${rank > 0 ? ` – alle Gebäude backen ${Math.round((rankFactor(rank) - 1) * 100)} % mehr` : ''}${jubileesOf(rank) > 0 ? ` · ${jubileesOf(rank)}. Jubiläum` : ''}`}>
-              {nextCity || jubilee ? (
-                <div className="bzb-earn">
-                  <p>
-                    {jubilee
-                      ? `Brezelbach ist Residenzstadt. Mit jedem Jubiläumsfest backt jedes Gebäude dauerhaft 10 % mehr – ${jubileesOf(rank) + 1}. Jubiläum bei ${formatPretzels(needFor(rank + 1))} Brezeln (bisher ${formatPretzels(eraEarned(state))}).`
-                      : mayRise
-                        ? `Brezelbach darf zum ${nextCity!.name} aufsteigen! Das Backen beginnt dann neu, dafür backt jedes Gebäude dauerhaft 25 % mehr.`
-                        : `Backst du in diesem Abschnitt ${formatPretzels(nextCity!.need)} Brezeln, darf Brezelbach zum ${nextCity!.name} aufsteigen – bisher ${formatPretzels(eraEarned(state))}. Es eilt nicht.`}
-                  </p>
-                  <KnsButton variant="primary" data-kns-id="rise" disabled={!mayRise} onClick={() => void ascend()}>
-                    {jubilee ? 'Jubiläumsfest feiern' : `Zum ${nextCity!.name} aufsteigen`}
-                  </KnsButton>
-                </div>
-              ) : null}
+            <KnsSection title="Stadtrecht" hint={`${city.emoji} ${city.name} · ${seals} ${seals === 1 ? 'Siegel' : 'Siegel'}${seals > 0 ? ` – alle Gebäude backen ${Math.round((sealFactor(seals) - 1) * 100)} % mehr` : ''}`}>
+              <div className="bzb-earn">
+                <p>
+                  {mayRise
+                    ? `Brezelbach darf aufsteigen: ${sealGain} ${sealGain === 1 ? 'neues Siegel' : 'neue Siegel'} (dann ${seals + sealGain}). Das Backen beginnt neu, jedes Siegel macht alle Gebäude dauerhaft 1 % stärker.`
+                    : `Wächst Brezelbach in diesem Abschnitt weiter, bringt der nächste Aufstieg bald ein neues Siegel – bisher ${formatPretzels(eraEarned(state))} Brezeln gebacken. Es eilt nicht.`}
+                  {nextCity ? ` Nächste Stufe: ${nextCity.name} bei ${nextCity.seals.toLocaleString('de-DE')} Siegeln.` : ''}
+                </p>
+                <KnsButton variant="primary" data-kns-id="rise" disabled={!mayRise} onClick={() => void ascend()}>
+                  Aufsteigen
+                </KnsButton>
+              </div>
             </KnsSection>
         )}
 
@@ -1023,6 +1032,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
         />
         <KnsActionRow label="Backstube benennen" hint={`Höchstens ${BAKERY_NAME_MAX} Zeichen, Emojis sind erlaubt.`} action="Benennen" onAction={nameBakery} />
         {customName !== '' && <KnsActionRow label="Namen zurücksetzen" hint={passName ? `Dann heißt sie wieder „Backstube von ${passName}“.` : 'Dann heißt sie wieder „Deine Backstube“.'} action="Zurücksetzen" onAction={resetBakeryName} />}
+        <KnsActionRow label="Von vorn beginnen" hint="Löscht den ganzen Brezelbach-Stand, auch auf deinen anderen Geräten. Du wirst zweimal gefragt." action="Löschen" onAction={() => void startOver()} />
       </KnsSection>
 
       <BrezelbachSettingsToggles />
@@ -1104,8 +1114,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
           )}
 
           {fest !== null && (
-            <KnsBanner className="bzb-away" tone="success" title={fest > MAX_RANK ? `Jubiläumsfest! Brezelbach feiert sein ${jubileesOf(fest)}. Jubiläum.` : `Brezelfest! Brezelbach ist jetzt ein ${CITY_RANKS[fest]?.name ?? ''}.`} onClose={() => setFest(null)}>
-              {fest > MAX_RANK ? 'König Nobel lässt die Glocken läuten.' : CITY_RANKS[fest]?.text} Alle Zünfte feiern einen Zunfttag, und jedes Gebäude backt dauerhaft mehr.
+            <KnsBanner className="bzb-away" tone="success" title={fest.up ? `Brezelfest! Brezelbach ist jetzt ein ${CITY_RANKS[fest.stage]?.name ?? ''}.` : `Brezelfest! Brezelbach hat jetzt ${fest.seals} Siegel.`} onClose={() => setFest(null)}>
+              {fest.up ? CITY_RANKS[fest.stage]?.text : 'Die Glocken läuten.'} Alle Zünfte feiern einen Zunfttag, und jedes Gebäude backt dauerhaft mehr.
             </KnsBanner>
           )}
 

@@ -1,6 +1,6 @@
 /*
  * Sauerteig und Gebäudestufen (#928, Vorbild: Zuckerklumpen in Cookie Clicker, kindgerecht): Ab einer Million gebackener
- * Brezeln reift in der Backstube ein Sauerteig-Ansatz, etwa einen Tag lang. Reife Ansätze warten im Steinguttopf (höchstens
+ * Brezeln reift in der Backstube ein Sauerteig-Ansatz, etwa 16 Stunden lang. Reife Ansätze warten im Steinguttopf (höchstens
  * drei), nichts verdirbt. Die erste gewertete Partie oder Lernrunde eines Tages füttert den Sauerteig. Mit den Ansätzen
  * steigen Gebäude um Stufen (je Stufe +3 % für die Art), die Stufen überdauern den Aufstieg.
  *
@@ -10,7 +10,7 @@
 /** Ab so vielen insgesamt gebackenen Brezeln (Lebenssumme) wird der erste Ansatz angestellt. */
 export const SOURDOUGH_UNLOCK = 1e6;
 /** So lange reift ein Ansatz (ms). */
-export const SOURDOUGH_RIPE_MS = 20 * 3600 * 1000;
+export const SOURDOUGH_RIPE_MS = 16 * 3600 * 1000;
 /** So viele reife Ansätze passen in den Topf; ist er voll, reift nichts weiter nach. */
 export const SOURDOUGH_JAR = 3;
 /** Füttern (erste gewertete Partie oder Lernrunde des Tages): so viel reift der Ansatz sofort weiter (ms). */

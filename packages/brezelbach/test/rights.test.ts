@@ -6,9 +6,12 @@ import {
   MAX_ERA,
   MAX_RANK,
   cityRank,
-  jubileesOf,
-  needFor,
-  stageOf,
+  sealCount,
+  sealFactor,
+  sealPotential,
+  sealsOfPretzels,
+  stageNow,
+  stageOfSeals,
   arrivedResidents,
   glazeFactor,
   balance,
@@ -26,9 +29,9 @@ import {
   mergeBrezelbach,
   owned,
   production,
-  rankFactor,
   rankOf,
   rise,
+  resetBrezelbach,
   sameBrezelbach,
   sanitizeBrezelbach,
   tick,
@@ -45,7 +48,7 @@ function rich(device = 'a'): BrezelbachState {
   s = click(s, device);
   s = { ...s, devices: { ...s.devices, [device]: { ...s.devices[device]!, earned: 500 } } };
   s = buy(s, device, 'dough-bowl', 10);
-  s = { ...s, devices: { ...s.devices, [device]: { ...s.devices[device]!, earned: s.devices[device]!.earned + CITY_RANKS[1]!.need } } };
+  s = { ...s, devices: { ...s.devices, [device]: { ...s.devices[device]!, earned: s.devices[device]!.earned + 1e9 } } };
   return s;
 }
 
@@ -83,13 +86,14 @@ describe('Stadtrecht (#843)', () => {
   });
 
   it('lässt alle Gebäude dauerhaft mehr backen', () => {
-    expect(rankFactor(0)).toBe(1);
-    expect(rankFactor(2)).toBe(1.5);
+    expect(sealFactor(0)).toBe(1);
+    expect(sealFactor(50)).toBe(1.5);
     let s = rise(rich(), 'a', NOW);
+    expect(sealCount(s)).toBe(1);
     s = buy({ ...s, devices: { ...s.devices, a: { ...s.devices.a!, earned: 100 } } }, 'a', 'dough-bowl');
     const g = glazeFactor(s);
-    expect(buildingRate(s, 'dough-bowl')).toBeCloseTo(0.1 * 1.25 * g);
-    expect(production(s)).toBeCloseTo(0.125 * g);
+    expect(buildingRate(s, 'dough-bowl')).toBeCloseTo(0.1 * 1.01 * g);
+    expect(production(s)).toBeCloseTo(0.101 * g);
   });
 
   it('feiert das Brezelfest: alle Zünfte haben einen Zunfttag', () => {
@@ -97,31 +101,30 @@ describe('Stadtrecht (#843)', () => {
     for (const g of GUILDS) expect(guildDayUntil(after, g.id)).toBe(NOW + GUILD_DAY_MS);
   });
 
-  it('geht nach der Residenzstadt mit Jubiläumsfesten weiter', () => {
-    let s = rich();
-    for (let i = 0; i < MAX_RANK; i += 1) {
-      s = { ...s, devices: { ...s.devices, a: { ...s.devices.a!, earned: s.devices.a!.earned + needFor(i + 1) } } };
-      s = rise(s, 'a', NOW);
-    }
-    expect(rankOf(s)).toBe(MAX_RANK);
+  it('Siegel wachsen mit der Kubikwurzel; ein Aufstieg lohnt erst, wenn er ein Siegel bringt', () => {
+    expect(sealsOfPretzels(0)).toBe(0);
+    expect(sealsOfPretzels(1e9)).toBe(1);
+    expect(sealsOfPretzels(8e9)).toBe(2);
+    expect(sealsOfPretzels(1e12)).toBe(10);
+    let s = rise(rich(), 'a', NOW);
     expect(canRise(s)).toBe(false);
-    s = { ...s, devices: { ...s.devices, a: { ...s.devices.a!, earned: needFor(MAX_RANK + 1) } } };
+    expect(sealPotential(s)).toBe(sealCount(s));
+    s = { ...s, devices: { ...s.devices, a: { ...s.devices.a!, earned: 8e9 } } };
     expect(canRise(s)).toBe(true);
-    const jubilee = rise(s, 'a', NOW);
-    expect(rankOf(jubilee)).toBe(MAX_RANK + 1);
-    expect(balance(jubilee)).toBe(0);
-    expect(rankFactor(MAX_RANK + 1)).toBeCloseTo(2.1);
-    expect(canRise(jubilee)).toBe(false);
+    expect(sealPotential(s)).toBe(2);
+    s = rise(s, 'a', NOW);
+    expect(rankOf(s)).toBe(2);
+    expect(sealCount(s)).toBe(2);
   });
 
-  it('needFor, stageOf, jubileesOf', () => {
-    expect(needFor(1)).toBe(1e9);
-    expect(needFor(4)).toBe(1e15);
-    expect(needFor(5)).toBe(1e16);
-    expect(needFor(6)).toBe(1e17);
-    expect(stageOf(7)).toBe(MAX_RANK);
-    expect(jubileesOf(4)).toBe(0);
-    expect(jubileesOf(7)).toBe(3);
+  it('Stufen sind Meilensteine nach Siegeln', () => {
+    expect(stageOfSeals(9)).toBe(0);
+    expect(stageOfSeals(10)).toBe(1);
+    expect(stageOfSeals(1000)).toBe(2);
+    expect(stageOfSeals(30000)).toBe(3);
+    expect(stageOfSeals(200000)).toBe(MAX_RANK);
+    expect(stageOfSeals(1e9)).toBe(MAX_RANK);
+    expect(stageNow(createBrezelbach())).toBe(0);
     expect(cityRank(9).id).toBe('residenz');
   });
 
@@ -150,6 +153,23 @@ describe('Stadtrecht (#843)', () => {
   it('überlebt Speichern und Laden', () => {
     const s = rise(rich(), 'a', NOW);
     expect(sameBrezelbach(sanitizeBrezelbach(JSON.parse(JSON.stringify(s))), s)).toBe(true);
-    expect(rankOf(sanitizeBrezelbach({ ...s, devices: { a: { ...s.devices.a, rank: 500 } } }))).toBe(MAX_ERA);
+    expect(rankOf(sanitizeBrezelbach({ ...s, devices: { a: { ...s.devices.a, rank: 5000 } } }))).toBe(MAX_ERA);
+  });
+});
+
+describe('Von vorn beginnen', () => {
+  it('der Neubeginn gewinnt den Abgleich in beide Richtungen und bleibt beim Speichern', () => {
+    const old = rich();
+    const fresh = resetBrezelbach(NOW);
+    expect(totalEarned(fresh)).toBe(0);
+    for (const merged of [mergeBrezelbach(fresh, old), mergeBrezelbach(old, fresh)]) {
+      expect(totalEarned(merged)).toBe(0);
+      expect(merged.resetAt).toBe(NOW);
+    }
+    expect(sanitizeBrezelbach(JSON.parse(JSON.stringify(fresh))).resetAt).toBe(NOW);
+    // Danach gespielte Brezeln auf dem neuen Stand zählen wieder und überstehen den Abgleich
+    const played = click(fresh, 'a');
+    expect(totalClicks(mergeBrezelbach(played, fresh))).toBe(1);
+    expect(mergeBrezelbach(old, played).resetAt).toBe(NOW);
   });
 });

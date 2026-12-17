@@ -217,5 +217,6 @@ export function sanitizeBrezelbach(raw: unknown): BrezelbachState {
     }
   }
   if (Array.isArray(raw.credited)) state.credited = [...new Set(raw.credited.filter(validId))].slice(-CREDITED_LIMIT);
+  if (typeof raw.resetAt === 'number' && Number.isFinite(raw.resetAt) && raw.resetAt > 0) state.resetAt = Math.floor(raw.resetAt);
   return state;
 }

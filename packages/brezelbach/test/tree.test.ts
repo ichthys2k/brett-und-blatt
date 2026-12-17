@@ -26,7 +26,6 @@ import {
   knowledgeEarned,
   knowledgeSpent,
   mergeBrezelbach,
-  needFor,
   owned,
   production,
   rise,
@@ -37,6 +36,12 @@ import {
   tick,
   type BrezelbachState,
 } from '../src';
+import { COST_FACTOR } from '../src/tree';
+
+const cost = (id: string): number => discoveryCost(discoveryById(id)!);
+
+/** Brezeln, die der Abschnitt Nr. `rank` braucht, damit ein Aufstieg Siegel bringt (jeder Abschnitt hundertmal so viel). */
+const needFor = (rank: number): number => 1e9 * 100 ** (rank - 1);
 
 const NOW = new Date(2026, 10, 28, 12).getTime();
 const MIN = 60_000;
@@ -105,10 +110,10 @@ describe('Wissen und Entdecken (#941)', () => {
     expect(knowledgeEarned(s)).toBe(KNOWLEDGE_PER_SEAL);
     const t = { ...withKnowledge(0), devices: { a: { ...withKnowledge(0).devices.a!, bought: { monastery: 2 } } } };
     const r = tick(t, 'a', NOW + HOUR);
-    expect(knowledgeEarned(r.state)).toBeCloseTo(2, 6);
+    expect(knowledgeEarned(r.state)).toBeCloseTo(0.5, 6);
     // mit „Fleißige Schreibstube“ doppelt
     const fast = grant(t, 'scriptorium-plus');
-    expect(knowledgeEarned(tick(fast, 'a', NOW + HOUR).state)).toBeCloseTo(4, 6);
+    expect(knowledgeEarned(tick(fast, 'a', NOW + HOUR).state)).toBeCloseTo(1, 6);
   });
 
   it('entdecken: Voraussetzung, Tor und Wissen müssen stimmen; das Wissen sinkt', () => {
@@ -117,10 +122,10 @@ describe('Wissen und Entdecken (#941)', () => {
     expect(discoveryStatus(s, 'apprentices')!.missingRequires).toEqual(['Königliche Hand']);
     s = discover(s, 'a', 'royal-hand');
     expect(hasDiscovery(s, 'royal-hand')).toBe(true);
-    expect(knowledgeBalance(s)).toBe(1000 - 150);
+    expect(knowledgeBalance(s)).toBe(1000 - cost('royal-hand'));
     expect(discover(s, 'a', 'royal-hand')).toBe(s);
     s = discover(s, 'a', 'apprentices');
-    expect(knowledgeSpent(s)).toBe(150 + 200);
+    expect(knowledgeSpent(s)).toBe(cost('royal-hand') + cost('apprentices'));
     // Tor: Stadtrecht
     const gated = grant(withKnowledge(5000), 'oven-1', 'oven-2', 'oven-3', 'oven-4');
     expect(discoveryStatus(gated, 'oven-5')!.gate).toBe('Stadtrecht: Städtchen');
@@ -133,8 +138,8 @@ describe('Wissen und Entdecken (#941)', () => {
 
   it('wiederholbar: jede Stufe kostet ×1,4, die Stufe bleibt, kein Ende ohne Grenze', () => {
     const d = discoveryById('meister-bakery')!;
-    expect(discoveryCost(d, 1)).toBe(d.cost);
-    expect(discoveryCost(d, 2)).toBe(Math.round(d.cost * REPEAT_GROWTH));
+    expect(discoveryCost(d, 1)).toBe(Math.round(d.cost * COST_FACTOR));
+    expect(discoveryCost(d, 2)).toBe(Math.round(d.cost * COST_FACTOR * REPEAT_GROWTH));
     let s = grant(withKnowledge(100_000), 'golden-long', 'click-master');
     // Tor „10.000 Klicks“ der Klickmeisterin betrifft nur sie, nicht den Meisterbrief
     s = discover(s, 'a', 'meister-bakery');
@@ -142,7 +147,7 @@ describe('Wissen und Entdecken (#941)', () => {
     s = discover(s, 'a', 'meister-bakery');
     expect(discoveryLevel(s, 'meister-bakery')).toBe(3);
     // dazu die beiden freigeschalteten einmaligen Entdeckungen (180 + 300)
-    expect(knowledgeSpent(s)).toBe(180 + 300 + discoveryCost(d, 1) + discoveryCost(d, 2) + discoveryCost(d, 3));
+    expect(knowledgeSpent(s)).toBe(cost('golden-long') + cost('click-master') + discoveryCost(d, 1) + discoveryCost(d, 2) + discoveryCost(d, 3));
     const base = buildingRate(grant(withKnowledge(0, { bought: { oven: 1 } }), 'x'), 'oven', 1);
     const meister = buildingRate({ ...s, devices: { a: { ...s.devices.a!, bought: { oven: 1 } } } }, 'oven', 1);
     expect(meister / base).toBeCloseTo(1.03, 6);
