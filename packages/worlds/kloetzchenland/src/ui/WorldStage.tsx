@@ -32,6 +32,7 @@ import {
   chunkKey,
   createVoxelCharacterState,
   enumerateChunkCoords,
+  getVoxelBlockDef,
   raycastVoxel,
   stepVoxelCharacter,
   useBlockAtlasTexture,
@@ -52,6 +53,29 @@ import {
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { BoxGeometry, EdgesGeometry, LineBasicMaterial, LineSegments, type Group } from 'three';
+import {
+  ITEM_KEYS,
+  ITEM_NAMES,
+  KREISLAUF_STORAGE_KEY,
+  RECIPES,
+  canCraft,
+  collectDrops,
+  craft,
+  createKreislaufState,
+  goalOf,
+  kreislaufEnabled,
+  parseKreislauf,
+  serializeKreislauf,
+  countOf,
+  dropsOf,
+  itemKeyOfBlock,
+  placeFromBeutel,
+  stepMining,
+  targetKey,
+  type ItemKey,
+  type KreislaufState,
+} from '../kreislauf';
+import { MiningFx } from './miningFx';
 import { meta } from '../meta';
 import {
   KLOETZCHEN_WORLD_BOUNDS,
@@ -192,6 +216,7 @@ export interface KloetzchenStageProps {
   forceTouch: boolean;
   selectedSlot: number;
   canBuildHere: boolean;
+  kreislauf?: KreislaufBridge | null;
   connection?: KloetzchenRoomConnection | null;
   roomState?: KloetzchenRoomInfo | null;
   iceServerUrl?: string | null;
@@ -207,6 +232,18 @@ export interface KloetzchenStageProps {
     snapTurn: (dir: 1 | -1) => void;
     rebuildFromDoc: (nextDoc: KloetzchenDocument) => void;
   } | null>;
+}
+
+/**
+ * Anbindung des Spielkreislaufs (#1637) an die Bühne; nur vorhanden, wenn der Schalter
+ * `?kreislauf=1` gesetzt ist. Der Zustand lebt in `stateRef`, `onChange` meldet der Oberfläche
+ * Änderungen am Beutel, damit sie neu zeichnet und speichert.
+ */
+export interface KreislaufBridge {
+  stateRef: { current: KreislaufState };
+  tapRef: { current: boolean };
+  fx: MiningFx;
+  onChange: (next: KreislaufState) => void;
 }
 
 interface RemoteMemberAvatar {
@@ -240,7 +277,9 @@ interface KloetzchenSceneControllerProps {
   targetHighlightRef: RefObject<LineSegments | null>;
   transportRef: RefObject<MeshHostTransport<KloetzchenNetEvent, KloetzchenNetSnapshot> | null>;
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
-  onInteract: (kind: 'break' | 'place') => void;
+  kreislauf: KreislaufBridge | null;
+  onSound?: (name: SoundName) => void;
+  onInteract: (kind: 'break' | 'place', force?: boolean) => void;
   onHudUpdate: (hud: KloetzchenHudSnapshot) => void;
   onRequestRenderFrame: () => void;
   onYawBumpRef: RefObject<((deltaYaw: number) => void) | null>;
@@ -265,6 +304,8 @@ function KloetzchenSceneController({
   targetHighlightRef,
   transportRef,
   getRemotePoseRef,
+  kreislauf,
+  onSound,
   onInteract,
   onHudUpdate,
   onRequestRenderFrame,
@@ -340,7 +381,7 @@ function KloetzchenSceneController({
       pose.yaw = approachAngle(pose.yaw, Math.atan2(nextChar.vel[0], nextChar.vel[2]), dt * 12);
     }
 
-    if (sample.input.primaryPressed) {
+    if (sample.input.primaryPressed && !kreislauf) {
       actionUntilRef.current = { action: 'werfen', until: clockRef.current + 0.45 };
       onInteract('break');
     } else if (sample.input.secondaryPressed) {
@@ -379,6 +420,33 @@ function KloetzchenSceneController({
       } else {
         hl.visible = false;
       }
+    }
+
+    if (kreislauf) {
+      const mineTarget =
+        hit && canBuildHereRef.current ? { key: targetKey(hit.blockPos), blockId: hit.blockId } : null;
+      const tap = kreislauf.tapRef.current || sample.input.primaryPressed;
+      kreislauf.tapRef.current = false;
+      const held = sample.edge.primaryHeld;
+      const result = stepMining(
+        kreislauf.stateRef.current.mining,
+        { target: mineTarget, held, tap },
+        dt,
+      );
+      kreislauf.stateRef.current = { ...kreislauf.stateRef.current, mining: result.mining };
+      if (hit && mineTarget) {
+        const color = getVoxelBlockDef(hit.blockId).handColor;
+        if (result.swung) {
+          actionUntilRef.current = { action: 'werfen', until: clockRef.current + 0.3 };
+          kreislauf.fx.burst(hit.blockPos, color, result.broken ? 12 : 4);
+          onSound?.(result.broken ? 'stein-fallen' : 'stein-setzen');
+        }
+        kreislauf.fx.setCrack(result.broken ? null : hit.blockPos, result.crackStage);
+        if (result.broken) onInteract('break', true);
+      } else {
+        kreislauf.fx.setCrack(null, 0);
+      }
+      kreislauf.fx.update(dt);
     }
 
     const transport = transportRef.current;
@@ -529,6 +597,7 @@ function VoxelSceneContent({
   playerClipRef,
   quality,
   heldBlockColor,
+  miningFx,
   remoteMembers,
   getRemotePoseRef,
 }: {
@@ -544,6 +613,7 @@ function VoxelSceneContent({
   playerClipRef: RefObject<string>;
   quality: Figure3dQuality;
   heldBlockColor: string;
+  miningFx: MiningFx | null;
   remoteMembers: readonly RemoteMemberAvatar[];
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
 }) {
@@ -607,6 +677,7 @@ function VoxelSceneContent({
         ))}
 
         <primitive object={highlightObj} />
+        {miningFx && <primitive object={miningFx.group} />}
 
         <AvatarRig3D
           spec={playerFigure}
@@ -641,6 +712,7 @@ export function KloetzchenStage({
   forceTouch,
   selectedSlot,
   canBuildHere,
+  kreislauf = null,
   connection,
   roomState,
   iceServerUrl,
@@ -802,7 +874,12 @@ export function KloetzchenStage({
   );
 
   const interactAtPlayer = useCallback(
-    (kind: 'break' | 'place') => {
+    (kind: 'break' | 'place', force = false) => {
+      if (kreislauf && kind === 'break' && !force) {
+        // Im Spielkreislauf ist Abbauen ein Schlag im Rhythmus; der Bruch kommt aus der Bühne.
+        kreislauf.tapRef.current = true;
+        return;
+      }
       if (!canBuildHereRef.current) {
         onNotice('Nur die Raumleitung darf gerade bauen.');
         return;
@@ -822,6 +899,13 @@ export function KloetzchenStage({
         const [bx, by, bz] = hit.blockPos;
         const res = grid.setBlock(bx, by, bz, BLOCK_AIR);
         if (!res) return;
+        if (kreislauf) {
+          const drops = dropsOf(hit.blockId, hit.blockPos);
+          if (drops.length > 0) {
+            kreislauf.onChange(collectDrops(kreislauf.stateRef.current, drops));
+            onNotice(`Gefunden: ${drops.map((d) => `${d.count}× ${ITEM_NAMES[d.item]}`).join(', ')}`);
+          }
+        }
         meshChunkList(res.dirty);
         const ev: KloetzchenNetEvent = { type: 'delta', delta: res.delta, by: actor, requiresBuildRight: true };
         const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
@@ -836,15 +920,24 @@ export function KloetzchenStage({
         return;
       }
       const chosen = PLACEABLE_VOXEL_BLOCKS[selectedSlotRef.current % PLACEABLE_VOXEL_BLOCKS.length]!;
+      const itemKey = kreislauf ? itemKeyOfBlock(chosen.id) : null;
+      if (kreislauf && itemKey && countOf(kreislauf.stateRef.current.beutel, itemKey) < 1) {
+        onNotice(`Kein ${ITEM_NAMES[itemKey]} im Beutel – schürfe oder bastle erst welches.`);
+        return;
+      }
       const res = grid.setBlock(targetCell[0], targetCell[1], targetCell[2], chosen.id);
       if (!res) return;
+      if (kreislauf && itemKey) {
+        const next = placeFromBeutel(kreislauf.stateRef.current, itemKey);
+        if (next) kreislauf.onChange(next);
+      }
       meshChunkList(res.dirty);
       const ev: KloetzchenNetEvent = { type: 'delta', delta: res.delta, by: actor, requiresBuildRight: true };
       const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
       onSound?.('stein-setzen');
       onDocumentChanged(nextDoc, ev);
     },
-    [docRef, meshChunkList, onDocumentChanged, onNotice, onSound],
+    [docRef, kreislauf, meshChunkList, onDocumentChanged, onNotice, onSound],
   );
 
   useEffect(() => {
@@ -1018,6 +1111,7 @@ export function KloetzchenStage({
           playerClipRef={playerClipRef}
           quality={quality}
           heldBlockColor={selectedBlock.handColor}
+          miningFx={kreislauf?.fx ?? null}
           remoteMembers={remoteMembers}
           getRemotePoseRef={getRemotePoseRef}
         />
@@ -1040,6 +1134,8 @@ export function KloetzchenStage({
           targetHighlightRef={targetHighlightRef}
           transportRef={transportRef}
           getRemotePoseRef={getRemotePoseRef}
+          kreislauf={kreislauf}
+          onSound={onSound}
           onInteract={interactAtPlayer}
           onHudUpdate={onHudUpdate}
           onRequestRenderFrame={() => {}}
@@ -1077,6 +1173,56 @@ export interface KloetzchenWorldViewProps {
   onSound?: (name: SoundName) => void;
 }
 
+const KREISLAUF_SWITCH_KEY = 'brett-und-blatt:kreislauf';
+
+/** Beutel, Ziel in drei Schritten und Rezepte (#1637); zugeklappt zeigt die Zeile nur das Ziel. */
+function KreislaufPanel({ state, onCraft }: { state: KreislaufState; onCraft: (recipeId: string) => void }) {
+  const goal = goalOf(state);
+  const heldItems = ITEM_KEYS.filter((k) => countOf(state.beutel, k) > 0);
+  return (
+    <details className="kzl-kreis">
+      <summary className="kzl-kreis-summary">
+        <span className="kzl-kreis-goal">{goal.title}</span>
+        {goal.lines.length > 0 && (
+          <span className="kzl-kreis-progress">
+            {goal.lines.map((l) => `${l.label} ${l.have}/${l.need}`).join(' · ')}
+          </span>
+        )}
+      </summary>
+      <div className="kzl-kreis-body">
+        <div className="kzl-kreis-bag" aria-label="Beutel">
+          {heldItems.length === 0 ? (
+            <span className="kzl-stat">Beutel leer – halte Abbauen auf Bäumen und Steinen.</span>
+          ) : (
+            heldItems.map((k) => (
+              <span key={k} className="kzl-stat">
+                {ITEM_NAMES[k]} ×{countOf(state.beutel, k)}
+              </span>
+            ))
+          )}
+        </div>
+        <div className="kzl-kreis-recipes" role="group" aria-label="Basteln">
+          {RECIPES.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              className="kzl-btn"
+              data-recipe={r.id}
+              disabled={!canCraft(state, r)}
+              onClick={() => onCraft(r.id)}
+            >
+              {r.makes.count}× {r.name}:{' '}
+              {Object.entries(r.needs)
+                .map(([k, n]) => `${n} ${ITEM_NAMES[k as ItemKey]}`)
+                .join(' + ')}
+            </button>
+          ))}
+        </div>
+      </div>
+    </details>
+  );
+}
+
 export function KloetzchenWorldView({
   playerFigure = DEFAULT_FIGURE,
   code,
@@ -1103,6 +1249,48 @@ export function KloetzchenWorldView({
   const [vrEgoComfort, setVrEgoComfort] = useState(false);
   const [dioramaSpin, setDioramaSpin] = useState(0);
   const [selectedSlot, setSelectedSlot] = useState(0);
+  const kreislaufOn = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem(KREISLAUF_SWITCH_KEY);
+    } catch {
+      stored = null;
+    }
+    return kreislaufEnabled(window.location, stored);
+  }, []);
+  const [kreislaufState, setKreislaufState] = useState<KreislaufState>(() => {
+    if (!kreislaufOn) return createKreislaufState();
+    try {
+      return parseKreislauf(window.localStorage.getItem(KREISLAUF_STORAGE_KEY));
+    } catch {
+      return createKreislaufState();
+    }
+  });
+  const kreislaufBridge = useMemo<KreislaufBridge | null>(() => {
+    if (!kreislaufOn) return null;
+    return {
+      stateRef: { current: kreislaufState },
+      tapRef: { current: false },
+      fx: new MiningFx(),
+      onChange: () => undefined,
+    };
+    // Die Brücke wird einmal angelegt; Zustand wandert über `stateRef`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kreislaufOn]);
+  useEffect(() => {
+    if (!kreislaufBridge) return;
+    kreislaufBridge.onChange = (next) => {
+      kreislaufBridge.stateRef.current = next;
+      setKreislaufState(next);
+      try {
+        window.localStorage.setItem(KREISLAUF_STORAGE_KEY, serializeKreislauf(next));
+      } catch {
+        /* Speicher voll oder gesperrt: der Beutel lebt dann nur bis zum Neuladen */
+      }
+    };
+    return () => kreislaufBridge.fx.dispose();
+  }, [kreislaufBridge]);
   const [notice, setNotice] = useState<string | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
 
@@ -1376,6 +1564,7 @@ export function KloetzchenWorldView({
           forceTouch={forceTouch}
           selectedSlot={selectedSlot}
           canBuildHere={canBuildHere}
+          kreislauf={kreislaufBridge}
           connection={connection}
           roomState={roomState}
           iceServerUrl={iceServerUrl}
@@ -1398,6 +1587,18 @@ export function KloetzchenWorldView({
       </div>
 
       <footer className="kzl-dock" aria-label="Bauliste und Blockwerkzeuge">
+        {kreislaufBridge && (
+          <KreislaufPanel
+            state={kreislaufState}
+            onCraft={(id) => {
+              const next = craft(kreislaufBridge.stateRef.current, id);
+              if (next) {
+                kreislaufBridge.onChange(next);
+                showNotice('Gebastelt!');
+              }
+            }}
+          />
+        )}
         <div className="kzl-hotbar" role="group" aria-label="Blockauswahl">
           {PLACEABLE_VOXEL_BLOCKS.map((blk, idx) => (
             <button
@@ -1411,6 +1612,7 @@ export function KloetzchenWorldView({
               <span className="kzl-swatch" style={{ backgroundColor: blk.handColor }} />
               <span>
                 {idx + 1}. {blk.name}
+                {kreislaufBridge && itemKeyOfBlock(blk.id) ? ` ×${countOf(kreislaufState.beutel, itemKeyOfBlock(blk.id)!)}` : ''}
               </span>
             </button>
           ))}
