@@ -172,4 +172,19 @@ describe('Spielfigur (#1579)', () => {
     expect(figureClipFor('karte_spielen', 'pet')!.id).toBe('nicken');
     expect(figureClipFor('gibtsnicht')).toBeUndefined();
   });
+
+  it('Katalog: Takt nur bei Tanz oder Musik, Partner nur bei bekannten Ids', () => {
+    const ids = FIGURE_CATALOG.map((entry) => entry.id);
+    for (const entry of FIGURE_CATALOG) {
+      if (entry.takt !== undefined) {
+        expect(['tanz', 'musik'], entry.id).toContain(entry.art);
+        expect(Number.isInteger(entry.takt) && entry.takt > 0, entry.id).toBe(true);
+      }
+    }
+    expect(FIGURE_CATALOG.filter((entry) => entry.partner).map((entry) => entry.id).sort()).toEqual(['high_five', 'verbeugen']);
+    for (const id of ['tanzen_1', 'tanzen_2', 'tanzen_3', 'tanzen_4', 'trommeln', 'laute_spielen', 'klatschen']) {
+      expect(ids).toContain(id);
+      expect(FIGURE_CATALOG.find((entry) => entry.id === id)!.takt, id).toBeGreaterThan(0);
+    }
+  });
 });
