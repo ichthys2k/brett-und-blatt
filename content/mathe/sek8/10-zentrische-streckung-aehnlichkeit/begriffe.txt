@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek8-10-begriffe","name":"Mathe Klasse 8 – Streckung und Ähnlichkeit (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1742) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-10:b-aehnlich	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	ähnlich	Zwei Figuren sind ähnlich, wenn sie sich nur in der Größe unterscheiden: gleiche Winkel, gleiche Seitenverhältnisse.	Form<br>Größe<br>Winkel<br>Verhältnis<br>Figur	Zeichen: ∼		Ähnlichkeit	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-10:b-kongruent	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	kongruent	Zwei Figuren, die man deckungsgleich aufeinanderlegen kann: gleiche Form und gleiche Größe.	deckungsgleich<br>gleich groß<br>Figur<br>Form<br>Dreieck	Zeichen: ≅		deckungsgleich	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-10:b-streckfaktor	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	Streckfaktor	Die Zahl k, mit der alle Längen beim Vergrößern oder Verkleinern multipliziert werden.	Faktor<br>Länge<br>vergrößern<br>verkleinern<br>malnehmen	Bei k > 1 wird vergrößert, bei 0 < k < 1 verkleinert		Abbildungsfaktor	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-10:b-massstab	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	Maßstab	Gibt an, wie stark eine Zeichnung gegenüber der Wirklichkeit verkleinert oder vergrößert ist.	Karte<br>Plan<br>Wirklichkeit<br>Verhältnis<br>Zeichnung	Schreibweise 1 : 1000 bedeutet verkleinert			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-10:b-entsprechend	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	entsprechende Seiten	Seiten zweier ähnlicher Figuren, die einander beim Vergrößern oder Verkleinern zugeordnet sind.	zugeordnet<br>Seite<br>ähnlich<br>gleiche Lage<br>Dreieck	Im Dreieck liegen sie jeweils demselben Winkel gegenüber			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-10:b-aehnlichkeitssatz	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	Ähnlichkeitssatz	Regel, mit der man an wenigen Angaben erkennt, dass zwei Dreiecke ähnlich sind.	Dreieck<br>Winkel<br>Seitenverhältnis<br>Satz<br>prüfen	Zum Beispiel: Übereinstimmung in zwei Winkeln (WW)			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-10:b-streckzentrum	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	Streckzentrum	Der Punkt, von dem aus bei der zentrischen Streckung alle Entfernungen mit dem Faktor k multipliziert werden.	Punkt<br>Z<br>Streckung<br>Mittelpunkt<br>Strahl	Der Bildpunkt liegt immer auf der Geraden durch Z und den Originalpunkt		Zentrum	fach::mathe klasse::8 niveau::e
+bub:mathe:sek8-10:b-streckung	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	zentrische Streckung	Abbildung, die jeden Punkt P auf einen Punkt P′ der Geraden durch das Zentrum Z und P abbildet; P′ ist |k|-mal so weit von Z entfernt wie P.	Zentrum<br>Faktor<br>Bildpunkt<br>vergrößern<br>Gerade	Das Bild ist dem Original ähnlich			fach::mathe klasse::8 niveau::e

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek8-08-begriffe","name":"Mathe Klasse 8 – Sachaufgaben und Ungleichungen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1742) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-08:b-unbekannte	Brett & Blatt::Mathe::Sachaufgaben und Ungleichungen	Unbekannte	Gesuchte Größe in einer Aufgabe, für die man einen Buchstaben einsetzt.	Variable<br>gesucht<br>Buchstabe<br>x<br>Zahl	Meist \(x\) oder \(y\)		Variable	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-08:b-ansatz	Brett & Blatt::Mathe::Sachaufgaben und Ungleichungen	Ansatz	Die Gleichung oder das System aus Gleichungen, in die man den Aufgabentext übersetzt.	Gleichung<br>Text<br>übersetzen<br>aufstellen<br>Term	Erster Schritt vor dem Rechnen			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-08:b-probe	Brett & Blatt::Mathe::Sachaufgaben und Ungleichungen	Probe	Kontrolle, ob die gefundene Lösung zur Aufgabe passt, indem man sie in den Text oder in die Gleichungen einsetzt.	einsetzen<br>prüfen<br>Ergebnis<br>stimmt<br>Kontrolle	Bei Sachaufgaben immer am Text prüfen			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-08:b-gleichungssystem	Brett & Blatt::Mathe::Sachaufgaben und Ungleichungen	Gleichungssystem	Zwei oder mehr Gleichungen mit denselben Unbekannten, die gleichzeitig gelten sollen.	zwei<br>Gleichungen<br>Unbekannte<br>gleichzeitig<br>x und y	Zwei Gleichungen für zwei Unbekannte			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-08:b-grundgebuehr	Brett & Blatt::Mathe::Sachaufgaben und Ungleichungen	Grundgebühr	Fester Betrag in einem Tarif, der unabhängig von der Nutzung anfällt.	Tarif<br>Handy<br>fest<br>monatlich<br>Preis	Im Term \(5 + 2x\) ist es die 5		Grundpreis	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-08:b-ungleichung	Brett & Blatt::Mathe::Sachaufgaben und Ungleichungen	Ungleichung	Aussage, bei der zwei Terme mit einem Relationszeichen wie kleiner oder größer verglichen werden.	Gleichung<br>kleiner<br>größer<br>Zeichen<br>vergleichen	Beispiel: \(x + 3 &lt; 10\)			fach::mathe klasse::8 niveau::e
+bub:mathe:sek8-08:b-relationszeichen	Brett & Blatt::Mathe::Sachaufgaben und Ungleichungen	Relationszeichen	Zeichen, das die Beziehung zweier Terme angibt, etwa \(&lt;\), \(&gt;\), \(≤\) oder \(≥\).	kleiner<br>größer<br>Ungleichung<br>Zeichen<br>gleich	Dreht sich bei negativem Faktor um		Ungleichheitszeichen	fach::mathe klasse::8 niveau::e
+bub:mathe:sek8-08:b-loesungsmenge	Brett & Blatt::Mathe::Sachaufgaben und Ungleichungen	Lösungsmenge	Menge aller Zahlen, die eine Gleichung oder Ungleichung wahr machen.	Lösung<br>Zahlen<br>alle<br>erfüllen<br>Menge	Bei Ungleichungen meist unendlich viele Zahlen			fach::mathe klasse::8 niveau::e

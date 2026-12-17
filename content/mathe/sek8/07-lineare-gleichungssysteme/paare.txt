@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek8-07-paare","name":"Mathe Klasse 8 – Lineare Gleichungssysteme (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1742) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-07:p-s1	Brett & Blatt::Mathe::Lineare Gleichungssysteme	\(x + y = 5\) und \(x − y = 1\)	\((3|2)\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-07:p-s2	Brett & Blatt::Mathe::Lineare Gleichungssysteme	\(x + y = 8\) und \(x − y = 2\)	\((5|3)\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-07:p-s3	Brett & Blatt::Mathe::Lineare Gleichungssysteme	\(y = 2x\) und \(y = x + 3\)	\((3|6)\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-07:p-s4	Brett & Blatt::Mathe::Lineare Gleichungssysteme	\(2x + y = 7\) und \(y = x + 1\)	\((2|3)\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-07:p-s5	Brett & Blatt::Mathe::Lineare Gleichungssysteme	\(x + y = 10\) und \(x = 4\)	\((4|6)\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-07:p-s6	Brett & Blatt::Mathe::Lineare Gleichungssysteme	\(y = x + 1\) und \(y = −x + 3\)	\((1|2)\)	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-07:p-parallel	Brett & Blatt::Mathe::Lineare Gleichungssysteme	Geraden sind parallel	keine Lösung	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-07:p-identisch	Brett & Blatt::Mathe::Lineare Gleichungssysteme	Geraden sind identisch	unendlich viele Lösungen	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-07:p-schnitt	Brett & Blatt::Mathe::Lineare Gleichungssysteme	Geraden schneiden sich	genau eine Lösung	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-07:p-gleichsetzen	Brett & Blatt::Mathe::Lineare Gleichungssysteme	Gleichsetzungsverfahren	Beide Gleichungen nach y auflösen und die Terme gleichsetzen	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-07:p-einsetzen	Brett & Blatt::Mathe::Lineare Gleichungssysteme	Einsetzungsverfahren	Einen Term in die andere Gleichung einsetzen	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-07:p-addition	Brett & Blatt::Mathe::Lineare Gleichungssysteme	Additionsverfahren	Gleichungen addieren, sodass eine Variable wegfällt	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-07:p-graph	Brett & Blatt::Mathe::Lineare Gleichungssysteme	Grafisches Lösen	Schnittpunkt der Geraden ablesen	fach::mathe klasse::8 niveau::m niveau::e

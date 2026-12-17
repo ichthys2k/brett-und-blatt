@@ -1,0 +1,29 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek8-10-paare","name":"Mathe Klasse 8 – Streckung und Ähnlichkeit (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1742) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-10:p-laenge-k2	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	k = 2, Länge 5 cm	Länge 10 cm	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-10:p-laenge-k3	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	k = 3, Länge 4 cm	Länge 12 cm	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-10:p-verkleinern	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	k = ½, Länge 8 cm	Länge 4 cm	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-10:p-kongruent	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	kongruent	Streckfaktor k = 1	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-10:p-aehnlich	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	ähnlich	gleiche Winkel, gleiche Seitenverhältnisse	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-10:p-massstab-100	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	Maßstab 1 : 100, Strecke 3 cm	3 m in Wirklichkeit	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-10:p-massstab-50000	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	Maßstab 1 : 50 000, Strecke 2 cm	1 km in Wirklichkeit	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-10:p-massstab-25000	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	Maßstab 1 : 25 000, Strecke 8 cm	2 km in Wirklichkeit	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-10:p-flaeche-k3	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	k = 3, Fläche 4 cm²	Fläche 36 cm²	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-10:p-volumen-k2	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	k = 2, Volumen 5 cm³	Volumen 40 cm³	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-10:p-flaechenfaktor-3	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	Längen mal 3	Fläche mal 9	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-10:p-volumenfaktor-2	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	Längen mal 2	Volumen mal 8	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-10:p-umkehr-25	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	Flächenfaktor 25	Längenfaktor 5	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-10:p-umkehr-27	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	Volumenfaktor 27	Längenfaktor 3	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-10:p-satz-ww	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	Übereinstimmung in zwei Winkeln	Satz WW: Dreiecke ähnlich	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-10:p-dreieck-3-4-5	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	Dreieck 3, 4, 5 und Dreieck 6, 8, 10	ähnlich mit k = 2	fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-10:p-punkt-k3	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	Z(0|0), P(2|1), k = 3	P′(6|3)	fach::mathe klasse::8 niveau::e
+bub:mathe:sek8-10:p-punkt-k-minus1	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	Z(0|0), P(2|1), k = −1	P′(−2|−1)	fach::mathe klasse::8 niveau::e
+bub:mathe:sek8-10:p-negativ	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	k < 0	Bild auf der anderen Seite von Z	fach::mathe klasse::8 niveau::e
+bub:mathe:sek8-10:p-verkleinerung	Brett & Blatt::Mathe::Streckung und Ähnlichkeit	0 < k < 1	Verkleinerung	fach::mathe klasse::8 niveau::e

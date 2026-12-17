@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek8-04-begriffe","name":"Mathe Klasse 8 – Kubikwurzeln und reelle Zahlen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (17.12.2026, #1742) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek8-04:b-kubikwurzel	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	Kubikwurzel	Die Zahl, die dreimal als Faktor genommen die gegebene Zahl ergibt.	hoch 3<br>dritte Potenz<br>Wurzel<br>Würfel<br>ziehen	Kurz: \(\sqrt[3]{a}\); \(\sqrt[3]{8} = 2\)		dritte Wurzel	fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:b-kubikzahl	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	Kubikzahl	Eine Zahl, die entsteht, wenn man eine natürliche Zahl dreimal mit sich selbst malnimmt.	hoch 3<br>Würfel<br>Volumen<br>dreimal<br>Potenz	1, 8, 27, 64, 125, …			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:b-rational	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	Rationale Zahl	Eine Zahl, die sich als Bruch ganzer Zahlen schreiben lässt.	Bruch<br>Dezimalzahl<br>Q<br>periodisch<br>abbrechend	Dezimal abbrechend oder periodisch			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:b-irrational	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	Irrationale Zahl	Eine Zahl, die sich nicht als Bruch ganzer Zahlen schreiben lässt; ihre Dezimaldarstellung bricht nie ab und wiederholt sich nie.	Bruch<br>Wurzel<br>Pi<br>Dezimalzahl<br>rational	Beispiele: \(\sqrt{2}\), \(\pi\)			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:b-reell	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	Reelle Zahlen	Alle rationalen und irrationalen Zahlen zusammen, also alle Punkte der Zahlengeraden.	Zahlengerade<br>rational<br>irrational<br>R<br>alle	Zeichen: \(\mathbb{R}\)			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:b-periode	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	Periode	Die Ziffernfolge, die sich in einer Dezimalzahl immer wiederholt.	wiederholen<br>Dezimalzahl<br>Strich<br>Ziffern<br>unendlich	0,\(\overline{27}\): Periode 27			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:b-naeherungswert	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	Näherungswert	Eine Zahl, die einem genauen Wert sehr nahe kommt, ihn aber nicht genau trifft.	ungefähr<br>gerundet<br>Taschenrechner<br>genau<br>Wert	\(\sqrt{2} \approx 1{,}41\)			fach::mathe klasse::8 niveau::g niveau::m niveau::e
+bub:mathe:sek8-04:b-intervallschachtelung	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	Intervallschachtelung	Ein Verfahren, bei dem eine Zahl in immer kleinere Intervalle eingeschlossen wird.	Intervall<br>einschließen<br>Stellen<br>Zahl<br>nähern	Man prüft Potenzen: erst auf ganze Zahlen, dann auf Zehntel, dann auf Hundertstel			fach::mathe klasse::8 niveau::m niveau::e
+bub:mathe:sek8-04:b-heron	Brett & Blatt::Mathe::Kubikwurzeln und reelle Zahlen	Heron-Verfahren	Ein Verfahren, bei dem man den Mittelwert aus Startwert und a geteilt durch Startwert bildet, um eine Wurzel anzunähern.	Wurzel<br>Mittelwert<br>nähern<br>Startwert<br>Verfahren	\(x_{n+1} = \frac{1}{2}(x_n + \frac{a}{x_n})\)			fach::mathe klasse::8 niveau::g niveau::m niveau::e
