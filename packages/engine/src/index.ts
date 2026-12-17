@@ -53,3 +53,4 @@ export * from './anki';
 export * from './quiz-hull';
 export * from './table';
 export * from './math';
+export * from './player-figure-encounter';

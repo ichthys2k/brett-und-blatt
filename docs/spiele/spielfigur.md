@@ -62,6 +62,14 @@ Acht Plätze, belegt aus einem Startpaket von 12 Reaktionen (Winken, Jubeln, Kla
 - **Blick zum Ziel:** Neue Prop `gaze?: { x, y }` an `PlayerFigure` (-1…1, x rechts, y unten; Kind und Tier). Die Augen liegen in einer eigenen Gruppe `data-gaze` (Kind in `data-face="normal"`, Tier um `petEyes`) und verschieben sich per CSS-Transform um höchstens `GAZE_MAX` (Kind 3, Tier 1,5 SVG-Einheiten) in 150 ms; die Richtung kommt als CSS-Variablen `--gaze-x/-y` am Bild, daher kein Neuzeichnen und kein Konflikt mit Blinzeln und Clips. Bei „Weniger Bewegung“ springt der Blick ohne Gleiten. Hilfsfunktion `gazeOffset` (`packages/ui/src/figure/gaze.ts`, klemmt und ist NaN-sicher). Noch von keiner Oberfläche benutzt.
 - **Offen (spätere Schritte):** Online, Tänze, Begegnungen.
 
+## Begegnungen mit Zustimmung beider Figuren (#1585, Stufe B, Teil 1)
+
+Reine Zustandsmaschine in `packages/engine/src/player-figure-encounter.ts` (JSON-Zustand, Zeit als `nowMs`). `ENCOUNTERS` nennt die Arten (Abklatschen, Verbeugen), jede zeigt auf einen Partner-Clip (`partner: true` im Katalog). `proposeEncounter` legt eine Anfrage an (Frist `ENCOUNTER_TTL_MS` = 10 s), `answerEncounter` (nur der Empfänger, Zustimmung liefert `started` mit `{ a, b, kind, atMs }`), `expireEncounters`, `cancelEncounter`, `blockEncounters`/`unblockEncounters`, `sanitizeEncounters`. Ergebnis immer `{ state, event }` mit `requested`, `started`, `declined`, `expired`, `silent`, `rejected` (mit `reason`), `cancelled`.
+
+**Kinderregeln:** Ablehnen kostet nichts; `declined` trägt nur Absender und Art, nicht, wer abgelehnt hat. Wer einen Absender stummgeschaltet hat, bekommt dessen Anfragen nicht; sie werden still verworfen (`silent`, der Absender merkt keinen Unterschied, die Ratenbegrenzung zählt trotzdem). Je Absender und je Empfänger höchstens eine offene Anfrage, je Absender höchstens eine Anfrage alle 5 s (`ENCOUNTER_COOLDOWN_MS`).
+
+**Teil 2: Protokoll und Oberfläche folgt** (Nachrichten im offenen Protokoll, Anfrage- und Antwortfenster, Partner-Clips beider Figuren).
+
 ## Ein Spiel nutzt die Figur
 
 ```tsx
