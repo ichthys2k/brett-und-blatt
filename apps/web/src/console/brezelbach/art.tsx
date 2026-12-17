@@ -31,6 +31,8 @@ const BUILDING_MOTIF: Record<BuildingId, string> = {
   'castle-kitchen': 'burgkueche',
   'dragon-oven': 'drachenofen',
   'royal-bakery': 'hofbaeckerei',
+  'bake-academy': 'brezelakademie',
+  'star-tower': 'sternenturm',
 };
 
 type ArtKind = 'backdrop' | 'pretzel' | 'lye-pretzel' | 'golden-pretzel';

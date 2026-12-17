@@ -2,6 +2,8 @@
 
 Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026 standen diese Abschnitte in `CLAUDE.md`; sie sind unverändert hierher verschoben. `CLAUDE.md` enthält seitdem nur noch Regeln, Werkzeuge, Technik und Hinweise zum Rechnerwechsel.
 
+**Spielfigur: Begegnungen online (17.12.2026, Refs #1585, Stufe B Teil 2):** Neue Nachricht `encounter` im offenen Protokoll (`packages/online/src/protocol.ts`, `isEncounterKindId`, Schema `docs/protokoll.schema.json`, `docs/protokoll.md`), serverseitig `Room.handleEncounter` (`packages/online/src/room.ts`) über die Engine-Zustandsmaschine; flüchtig, Frist 10 s lazy, Taverne blendet aus. Tests in `packages/online/test/room.test.ts` und `tavern.test.ts`. Web: `RoomConnection.encounter`/`state.encounter` (`apps/web/src/lib/online.ts`), `noteMemberClipName` (`figureSignals.ts`), Auswahl im `ReactionMenu` und `EncounterRequestBox` (`apps/web/src/components/OnlineParts.tsx`, Verdrahtung `screens/Room.tsx`), Texte `online.encounter.*` in `i18n.ts`. Plan: `docs/spiele/spielfigur.md`.
+
 **Spielfigur: Begegnungen mit Zustimmung, Logik (17.12.2026, Refs #1585, Stufe B Teil 1):** Neue reine Zustandsmaschine `packages/engine/src/player-figure-encounter.ts` (`ENCOUNTERS`, `proposeEncounter`, `answerEncounter`, `expireEncounters`, `cancelEncounter`, `blockEncounters`, `sanitizeEncounters`) mit Kinderregeln (Ablehnen anonym, Blockierte still verworfen, Frist 10 s, Ratenbegrenzung 5 s); Test `packages/engine/test/player-figure-encounter.test.ts`. Protokoll und Oberfläche folgen (Teil 2). Doku: `docs/spiele/spielfigur.md`.
 
 **Spielfigur: Tempo der Musikstücke geschätzt (17.12.2026, Refs #1585, Stufe B):** `scripts/musik-tempo.mjs` schätzt das Tempo jedes Stücks aus dem Klang-Repo (ffmpeg, Autokorrelation der Einsätze, 60–180 BPM) und trägt `bpm` zeilenweise in `packages/ui/src/audio/music.json` ein; 48 von 49 Stücken haben nun ein Tempo, eines mit schwacher Spitze blieb ohne. Damit tanzt die Vorschaufigur im Reaktionsrad im Takt des laufenden Stücks. Die Werte sind Schätzungen (Oktavfehler möglich).
@@ -1716,3 +1718,7 @@ Kleinere Punkte zu vorhandenen Spielen (Go-Fernpartie, SGF-Import, Domino-Spinne
 ## 17.12.2026 – Brezelbach: späte Verbesserungen (#1703, E4, Teil 1)
 
 - Zwei weitere Stufen je Gebäude bei 200 und 250 Stück (Preisfaktoren 5e7 und 1e9) und die dorfweiten Verbesserungen „Stadtpark mit Brezelbrunnen“ (1e16) und „Königlicher Festplatz“ (1e18), je +20 %: `packages/brezelbach/src/upgrades.ts`. Messung (60 Min/Tag): Residenzstadt Tag 216 statt 236; sie geben dem Spätspiel Ziele, verlängern es aber nicht. Die zwei späten Gebäude folgen.
+
+## 17.12.2026 – Brezelbach: zwei späte Gebäude (#1703, E4, Teil 2)
+
+- Neue Gebäude „Brezelakademie“ (Grundpreis 3e21, 7e10 Brezeln/s) und „Sternenturm der Bäcker“ (4e23, 5e11) mit je acht Verbesserungen, Szenenplatz ganz hinten und eigenen Stempeln (`packages/brezelbach/src/buildings.ts`, `upgrades.ts`, `villageScene.ts`, `apps/web/src/console/brezelbach/art.tsx`, Motive `brezelakademie` und `sternenturm`, bis die Bilder da sind erscheint das Emoji). Erste Fassung mit Preisen um 1e16 machte alles doppelt so schnell (Residenzstadt Tag 141 statt 261 bei 45 Min/Tag); mit den hohen Preisen bleibt das Tempo (Tag 255), die beiden sind Endziele. Die Gebäude-Stempel „Jedes Gebäude veredelt“ zählt weiter nur die ersten 14.

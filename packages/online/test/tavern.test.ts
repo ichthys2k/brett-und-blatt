@@ -123,6 +123,29 @@ describe('Öffentliche Taverne (T9)', () => {
     expect((env.inbox.get('a') ?? []).filter((m) => m.type === 'signal').length).toBe(before + 1);
   });
 
+  it('Begegnungen: ausgeblendete Personen werden nicht angefragt und merken keinen Unterschied', () => {
+    const env = setup();
+    const [a, b, c] = ['a', 'b', 'c'].map((id) => env.client(id));
+    a!.hello();
+    b!.hello();
+    c!.hello();
+    const target = c!.me().you;
+    a!.send({ type: 'reportMember', member: target });
+    b!.send({ type: 'reportMember', member: target });
+    const count = (id: string) => (env.inbox.get(id) ?? []).filter((m) => m.type === 'encounter').length;
+    // Ausgeblendeter Empfänger: keine Nachricht, kein Fehler für den Absender.
+    a!.send({ type: 'encounter', op: 'ask', peer: target, kind: 'high_five' });
+    expect(count('c')).toBe(0);
+    expect((env.inbox.get('a') ?? []).filter((m) => m.type === 'error')).toHaveLength(0);
+    // Ausgeblendeter Absender: wird ignoriert.
+    c!.send({ type: 'encounter', op: 'ask', peer: a!.me().you, kind: 'high_five' });
+    expect(count('a')).toBe(0);
+    // Nach Ablauf der Ausblendung geht es wieder.
+    env.advance(TAVERN_HIDE_MS + 1);
+    a!.send({ type: 'encounter', op: 'ask', peer: target, kind: 'high_five' });
+    expect(count('c')).toBe(1);
+  });
+
   it('sich selbst melden geht nicht; in normalen Räumen gibt es kein Melden', () => {
     const r = new TavernReports();
     expect(r.report('a', 'a', 0)).toBe(false);

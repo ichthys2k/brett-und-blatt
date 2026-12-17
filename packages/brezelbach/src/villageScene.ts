@@ -19,6 +19,9 @@ export interface ScenePlace {
 export const SCENE_ASPECT = 16 / 9;
 
 export const SCENE_PLACES: Readonly<Record<BuildingId, ScenePlace>> = {
+  // ganz hinten (Spätspiel)
+  'bake-academy': { x: 27, y: 40, size: 11 },
+  'star-tower': { x: 73, y: 40, size: 11 },
   // hintere Reihe
   'castle-kitchen': { x: 17, y: 50, size: 13 },
   monastery: { x: 34, y: 50, size: 13 },
