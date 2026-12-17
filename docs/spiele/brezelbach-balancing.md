@@ -138,3 +138,27 @@ Die ersten zehn Tage ändern sich kaum (Tag 5: Soll 28 Mio, Ist 95 Mio Brezeln i
 4. Questplan Q2: Budget und Auszahlung in Minuten oder Laden-Teil festschreiben (`questContractChecks`).
 
 **Simulation selbst ausführen:** `BALANCING_SIM=1 corepack pnpm exec vitest run packages/brezelbach/test/balancing.sim.test.ts --disable-console-intercept` (ohne Patch: Ist). Mit `git apply docs/spiele/brezelbach-balancing/soll.patch` vorher: Soll. Mit `BALANCING_ONLY=regelmaessig-45min BALANCING_DAYS=600` nur ein Szenario; die Datei liegt als CSV in `/tmp` (`BALANCING_OUT`). Ohne `BALANCING_SIM=1` ist der Test übersprungen.
+
+## 8. Varianten im Vergleich (17.12.2026, nachgemessen)
+
+Gleiche Simulation wie oben (Besuch täglich, 45 Minuten, alles andere wie in Abschnitt 3). Jede Variante enthält Sauerteig 16 Stunden und die gedeckelte Schreibstube; sie unterscheiden sich in der Bremse für Brezeln und im Preis des Wissens. „Käufe“ ist der Durchschnitt je Tag zwischen Tag 100 und 300: ein Maß dafür, wie viel im Leerlauf passiert (Ist: 23).
+
+| Variante | Erträge ab Gebäude 4 | Wissen-Preise | Residenzstadt (30 / 45 / 60 Min) | alle Entdeckungen (30 / 45 / 60 Min) | alle Sauerteig-Stufen | Käufe je Tag |
+|---|---|---|---|---|---|---:|
+| **Ist** | ×1 | ×1 | 33 / 31 / 28 | 51 / 38 / 35 | 486 | 23 |
+| **A Harte Bremse** (Abschnitt 4) | ×0,0025 | ×1,5 | 392 / 316 / 274 | 438 / 316 / 287 | 390 | 5 |
+| **B Mild** | ×0,05 | ×3 | 150 / 122 / 108 | über 500 / über 500 / 487 | 390 | 22 |
+| **C Mittel** | ×0,01 | ×2,5 | 278 / 225 / 195 | über 500 / über 450 / 411 | 390 | 9 |
+| **D Nur Inhalt** | ×1 | ×3 | 41 / 38 / 35 | über 500 / über 500 / 479 | 390 | 29 |
+
+(„über 500“: nach 500 simulierten Tagen noch nicht fertig, es fehlen die letzten Entdeckungen „Eigenes Holzlager“ und „Hofholzmeister“.)
+
+**A Harte Bremse.** Vorteile: genau das Jahr, alle Teile laufen im Gleichschritt, auch Vielspieler (3 Stunden täglich) brauchen 173 Tage bis zur Residenzstadt. Nachteile: Das Spiel fühlt sich nicht mehr wie ein Idle-Spiel an (5 Käufe am Tag, Amortisation ab Gebäude 4 in Tagen bis Monaten), bestehende Stände verlieren den größten Teil ihrer Produktion, Zahlen kriechen.
+
+**B Mild.** Vorteile: bleibt ein Idle-Spiel (22 Käufe am Tag, heute 23), Zahlen wachsen sichtbar; Brezeln sind aber kein Hemmnis mehr, das Jahr hängt an Wissen, Laden und Sauerteig. Nachteile: Residenzstadt schon nach 3 bis 5 Monaten, danach nur Jubiläen; die letzten Entdeckungen dauern bei 30 und 45 Minuten über 500 Tage (Wissen ×3 ist zu streng, ×2 träfe das Jahr besser); die späten Gebäude werden kaum noch gebraucht.
+
+**C Mittel.** Vorteile: Kompromiss, Residenzstadt nach 6 bis 9 Monaten, 9 Käufe am Tag, bestehende Stände verlieren weniger. Nachteile: weder richtig Idle noch richtig langsam; die Zahl 0,01 ist nicht begründbar, nur gemessen; bei 30 bis 45 Minuten bleibt die Entdeckungsleiste länger als ein Jahr.
+
+**D Nur Inhalt.** Vorteile: Erträge, Preise und das Idle-Gefühl bleiben wie heute, bestehende Stände ändern sich nicht; das Jahr kommt allein über Wissen, Sauerteig und den Laden-Umbau (Backzeit-Konto). Nachteile: Residenzstadt und Brezeln-Rekorde sind nach 5 Wochen erreicht; „gemaxt“ gilt dann nur für die Sammelziele (Entdeckungen, Stufen, Laden), nicht für den Aufstieg; das Wissen ×3 dehnt sich bei 30 bis 45 Minuten über 500 Tage.
+
+**Empfehlung:** C als Ausgangspunkt, mit Wissen-Preisen ×2 statt ×2,5 und dem Backzeit-Konto im Laden. Das hält das Jahr, lässt noch mehr Käufe zu als A und trifft bestehende Stände weniger hart. Wer den Idle-Charakter am wichtigsten findet, nimmt D und stellt die Jahres-Idee ganz auf Sammelziele um. Alle Zahlen sind Obergrenzen für einen ruhigen Spieler (Klicks, goldene Brezeln, Zunfttage und Feste fehlen in der Simulation).
