@@ -112,9 +112,10 @@ export function applyChoreReward(state: BrezelbachState, deviceId: string, codeI
 }
 
 /*
- * Backzeit aus Quests (Q2.3, #1666): wie ein Gutschein ein fester Betrag in Minuten, gedeckelt durch die Tagesration
- * (Rest, wenn nur noch wenig Platz ist; 0 und kein Fehler, wenn sie voll ist). Die Kennung im Kassenbuch (`credited`)
- * sorgt dafür, dass eine Quest nur einmal bucht – auch nach dem Geräteabgleich.
+ * Backzeit aus Quests (Q2.3, #1666; Warten seit Q2.4, #1699): wie ein Gutschein ein fester Betrag in Minuten. Passt er
+ * heute nicht ganz in die Tagesration, wird nichts gebucht: Die Belohnung wartet abholbar, bis Platz ist (frühestens
+ * morgen), und nichts wird zerstückelt. Die Kennung im Kassenbuch (`credited`) sorgt dafür, dass eine Quest nur einmal
+ * bucht – auch nach dem Geräteabgleich.
  */
 
 /** Kennung im Kassenbuch (`credited`) für die Backzeit einer Quest. */
@@ -125,18 +126,29 @@ export function questBackzeitBooked(state: BrezelbachState, questId: string): bo
   return state.credited.includes(questSessionId(questId));
 }
 
-/** Was die Quest-Backzeit bringen würde – rein, ohne den Stand zu ändern. */
+/** Passt die ganze Backzeit mit so vielen Minuten heute in die Tagesration (genau passend zählt)? Rein. */
+export function questBackzeitFits(state: BrezelbachState, minutes: number, now: number): boolean {
+  return rewardRoomSeconds(state, now) >= Math.max(0, Math.round(minutes * 60));
+}
+
+/**
+ * Was die Quest-Backzeit bringen würde – rein, ohne den Stand zu ändern. Passt sie heute nicht ganz, ist `seconds` 0 und
+ * `capped` gesetzt (sie wartet; gebucht wird dann nichts).
+ */
 export function questBackzeitFor(state: BrezelbachState, questId: string, minutes: number, now: number): Reward {
   if (questBackzeitBooked(state, questId)) return { seconds: 0, pretzels: 0, uncapped: 0, capped: false, duplicate: true };
   const uncapped = Math.max(0, Math.round(minutes * 60));
-  const seconds = Math.min(uncapped, rewardRoomSeconds(state, now));
+  const seconds = questBackzeitFits(state, minutes, now) ? uncapped : 0;
   const pretzels = seconds > 0 ? Math.max(production(state, now) * seconds, (MIN_PRETZELS_PER_MINUTE * seconds) / 60) : 0;
   return { seconds, pretzels, uncapped, capped: seconds < uncapped, duplicate: false };
 }
 
-/** Bucht die Backzeit einer Quest auf diesem Gerät. Eine schon gebuchte Quest ändert nichts. */
+/**
+ * Bucht die Backzeit einer Quest auf diesem Gerät, aber nur ganz und nur einmal. Eine schon gebuchte Quest oder eine
+ * Backzeit, die heute nicht mehr in die Ration passt (`reward.capped`), ändert den Stand nicht.
+ */
 export function applyQuestBackzeit(state: BrezelbachState, deviceId: string, questId: string, minutes: number, now: number): { state: BrezelbachState; reward: Reward } {
   const reward = questBackzeitFor(state, questId, minutes, now);
-  if (reward.duplicate) return { state, reward };
+  if (reward.duplicate || reward.capped) return { state, reward };
   return { state: bookChore(state, deviceId, { sessionId: questSessionId(questId), seconds: reward.seconds, pretzels: reward.pretzels, now }), reward };
 }

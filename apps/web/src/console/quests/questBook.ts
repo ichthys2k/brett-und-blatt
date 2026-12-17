@@ -67,14 +67,14 @@ export function collectableEntries(entries: readonly QuestEntry[], claimed: Read
 }
 
 /**
- * Ruhige Meldung nach dem Auszahlen einer Backzeit-Belohnung: was gutgeschrieben wurde, ohne Verlustsprache.
- * `minutes` ist der Betrag der Belohnung, `booked` das Ergebnis der Buchung (`null`: heute nicht gebucht, z. B. Brezelbach aus).
+ * Ruhige Meldung nach dem Abholen einer Backzeit-Belohnung, ohne Verlustsprache. `minutes` ist der Betrag der Belohnung,
+ * `payout` das Ergebnis: gebucht (`booked`), heute nicht in der Tagesration, die Belohnung wartet abholbar (`waiting`,
+ * Q2.4) oder nicht gebucht, z. B. Brezelbach aus (`off`).
  */
-export function backzeitNote(minutes: number, booked: { seconds: number; capped: boolean } | undefined): { key: 'booked' | 'partly' | 'full' | 'off'; minutes: string } {
-  if (!booked) return { key: 'off', minutes: `${minutes} Min.` };
-  if (booked.seconds <= 0) return { key: 'full', minutes: '0 Min.' };
-  const shown = Math.round(booked.seconds / 60);
-  return { key: booked.capped ? 'partly' : 'booked', minutes: `${shown} Min.` };
+export function backzeitNote(minutes: number, payout: { backzeit?: { seconds: number }; waiting?: true } | undefined): { key: 'booked' | 'waiting' | 'off'; minutes: string } {
+  if (payout?.waiting) return { key: 'waiting', minutes: `${minutes} Min.` };
+  if (!payout?.backzeit) return { key: 'off', minutes: `${minutes} Min.` };
+  return { key: 'booked', minutes: `${Math.round(payout.backzeit.seconds / 60)} Min.` };
 }
 
 /** Die Welt einer Quest: die Id aus dem ersten Ziel, das ein Welt-Ereignis in einer bestimmten Welt zählt; sonst `null`. Keine zweite Pflege der Id. */

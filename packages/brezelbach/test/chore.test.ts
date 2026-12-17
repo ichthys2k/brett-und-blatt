@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DAILY_CAP_SECONDS, applyChoreReward, applyQuestBackzeit, questBackzeitBooked, applyReward, choreFitsToday, choreRewardFor, choreSessionId, createBrezelbach, dayKey, gamesOn, rewardRoomSeconds, secondsOn } from '../src';
+import { DAILY_CAP_SECONDS, applyChoreReward, applyQuestBackzeit, questBackzeitBooked, questBackzeitFits, applyReward, choreFitsToday, choreRewardFor, choreSessionId, createBrezelbach, dayKey, gamesOn, rewardRoomSeconds, secondsOn } from '../src';
 
 const NOON = new Date(2026, 11, 13, 12, 0, 0).getTime();
 
@@ -44,16 +44,8 @@ describe('Backzeit-Gutscheine aus den Hausaufträgen', () => {
   });
 });
 
-describe('Backzeit aus Quests (Q2.3)', () => {
+describe('Backzeit aus Quests (Q2.3, Warten ab Q2.4)', () => {
   const NEXT_DAY = NOON + 24 * 3600_000;
-  const fill = (room: number) => {
-    let state = createBrezelbach();
-    for (let i = 0; rewardRoomSeconds(state, NOON) > room; i++) {
-      state = applyReward(state, 'a', { sessionId: `p${i}`, gameId: `spiel${i}`, outcome: 'win', durationMs: 20 * 60_000, opponent: 'hard' }, NOON).state;
-    }
-    return state;
-  };
-
   it('bringt genau die Minuten und merkt sich die Quest im Kassenbuch', () => {
     const { state, reward } = applyQuestBackzeit(createBrezelbach(), 'a', 'mit-menschen:zu-zweit', 10, NOON);
     expect(reward).toMatchObject({ seconds: 600, uncapped: 600, capped: false, duplicate: false });
@@ -63,20 +55,43 @@ describe('Backzeit aus Quests (Q2.3)', () => {
     expect(Object.values(state.devices)[0]!.gamesEver ?? []).toEqual([]);
   });
 
-  it('Ration fast voll: nur der Rest; Ration voll: 0 ohne Fehler; nächster Tag: wieder voll', () => {
-    const almost = fill(300);
-    const room = rewardRoomSeconds(almost, NOON);
-    expect(room).toBeLessThanOrEqual(300);
-    const partly = applyQuestBackzeit(almost, 'a', 'q1', 20, NOON);
-    expect(partly.reward).toMatchObject({ seconds: room, uncapped: 1200, capped: true, duplicate: false });
-    expect(rewardRoomSeconds(partly.state, NOON)).toBe(0);
-    const full = applyQuestBackzeit(partly.state, 'a', 'q2', 20, NOON);
-    expect(full.reward).toMatchObject({ seconds: 0, pretzels: 0, uncapped: 1200, capped: true, duplicate: false });
-    expect(secondsOn(full.state, dayKey(NOON))).toBe(DAILY_CAP_SECONDS);
-    // Gebucht ist gebucht, auch mit 0: ein Abgleich oder späterer Tag bucht nichts nach.
-    expect(applyQuestBackzeit(full.state, 'a', 'q2', 20, NEXT_DAY).reward.duplicate).toBe(true);
-    // Neuer Tag, neue Ration.
-    expect(applyQuestBackzeit(full.state, 'a', 'q3', 20, NEXT_DAY).reward).toMatchObject({ seconds: 1200, capped: false });
+  /** Ein Dorf, in dem heute genau `roomMinutes` Minuten Platz sind (Füllbuchung mit eigener Kennung). */
+  const withRoom = (roomMinutes: number) => applyQuestBackzeit(createBrezelbach(), 'a', 'fuellung', DAILY_CAP_SECONDS / 60 - roomMinutes, NOON).state;
+
+  it('Q2.4: passt die ganze Backzeit nicht, wird nichts gebucht (voll und fast voll), sie wartet', () => {
+    for (const room of [0, 5, 19]) {
+      const state = withRoom(room);
+      expect(rewardRoomSeconds(state, NOON)).toBe(room * 60);
+      expect(questBackzeitFits(state, 20, NOON)).toBe(false);
+      const waiting = applyQuestBackzeit(state, 'a', 'q1', 20, NOON);
+      expect(waiting.reward).toMatchObject({ seconds: 0, pretzels: 0, uncapped: 1200, capped: true, duplicate: false });
+      // Kassenbuch und Tagessumme unverändert, keine Marke: nichts zerstückelt, nichts verbraucht.
+      expect(waiting.state).toBe(state);
+      expect(questBackzeitBooked(waiting.state, 'q1')).toBe(false);
+      expect(secondsOn(waiting.state, dayKey(NOON))).toBe(DAILY_CAP_SECONDS - room * 60);
+    }
+  });
+
+  it('Q2.4: genau passend wird ganz gebucht, die Ration ist danach voll', () => {
+    const state = withRoom(20);
+    expect(questBackzeitFits(state, 20, NOON)).toBe(true);
+    const booked = applyQuestBackzeit(state, 'a', 'q1', 20, NOON);
+    expect(booked.reward).toMatchObject({ seconds: 1200, capped: false, duplicate: false });
+    expect(rewardRoomSeconds(booked.state, NOON)).toBe(0);
+    expect(secondsOn(booked.state, dayKey(NOON))).toBe(DAILY_CAP_SECONDS);
+    // Eine weitere Quest wartet jetzt.
+    expect(applyQuestBackzeit(booked.state, 'a', 'q2', 10, NOON).state).toBe(booked.state);
+  });
+
+  it('Q2.4: nach dem Tageswechsel wird die wartende Belohnung ganz gebucht, danach nie wieder', () => {
+    const full = withRoom(0);
+    const waiting = applyQuestBackzeit(full, 'a', 'q1', 20, NOON);
+    expect(waiting.state).toBe(full);
+    const next = applyQuestBackzeit(waiting.state, 'a', 'q1', 20, NEXT_DAY);
+    expect(next.reward).toMatchObject({ seconds: 1200, capped: false, duplicate: false });
+    expect(secondsOn(next.state, dayKey(NEXT_DAY))).toBe(1200);
+    expect(questBackzeitBooked(next.state, 'q1')).toBe(true);
+    expect(applyQuestBackzeit(next.state, 'b', 'q1', 20, NEXT_DAY + 1000).state).toBe(next.state);
   });
 
   it('gilt je Quest nur einmal, auch von einem anderen Gerät', () => {

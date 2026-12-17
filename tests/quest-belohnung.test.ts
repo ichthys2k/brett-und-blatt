@@ -22,9 +22,9 @@ const { rowsFor, saveRows } = await import('../apps/web/src/lib/passRecorder');
 const { loadQuests, saveQuests } = await import('../apps/web/src/lib/questStore');
 const { saveBrezelbach, updateBrezelbach } = await import('../apps/web/src/lib/brezelbachStore');
 const { BUILTIN_QUESTS } = await import('../apps/web/src/lib/questCatalog');
-const { chooseQuestReward, claimQuest, payClaimed, rewardPartKey } = await import('../apps/web/src/lib/questRewards');
+const { chooseQuestReward, claimQuest, payClaimed, rewardPartKey, backzeitWaits } = await import('../apps/web/src/lib/questRewards');
 const { loadBrezelbach } = await import('../apps/web/src/lib/brezelbachStore');
-const { shopOwned, applyReward, createBrezelbach, dayKey, secondsOn, rewardRoomSeconds, DAILY_CAP_SECONDS, questBackzeitBooked } = await import('../packages/brezelbach/src');
+const { shopOwned, applyQuestBackzeit, createBrezelbach, dayKey, secondsOn, rewardRoomSeconds, DAILY_CAP_SECONDS, questBackzeitBooked } = await import('../packages/brezelbach/src');
 const { mergeQuestStates, mergeQuestStatesForSync, claimQuestReward, emptyQuestState, questContractChecks } = await import('../packages/quests/src');
 const { shopTier, FIGURE_PART_SLOTS, figureLabel } = await import('../packages/engine/src');
 const { choosableEntries, chosenText, collectableEntries, backzeitNote } = await import('../apps/web/src/console/quests/questBook');
@@ -113,13 +113,8 @@ describe('Backzeit-Belohnung mit Tagesration (#1666)', () => {
   const quest = BUILTIN_QUESTS.find((d) => d.id === 'mit-menschen:zu-zweit')!;
   const doneState = (id = quest.id) => ({ ...emptyQuestState(), done: { [id]: 1 } });
   const today = () => secondsOn(loadBrezelbach(), dayKey(NOON));
-  const fillRation = (room: number) =>
-    updateBrezelbach((state) => {
-      for (let i = 0; rewardRoomSeconds(state, NOON) > room; i++) {
-        state = applyReward(state, 'x', { sessionId: `p${i}`, gameId: `spiel${i}`, outcome: 'win', durationMs: 20 * 60_000, opponent: 'hard' }, NOON).state;
-      }
-      return state;
-    });
+  /** Lässt heute genau `roomMinutes` Minuten Platz in der Tagesration (Füllbuchung mit eigener Kennung). */
+  const leaveRoom = (roomMinutes: number) => updateBrezelbach((state) => applyQuestBackzeit(state, 'x', `fuellung${roomMinutes}`, DAILY_CAP_SECONDS / 60 - roomMinutes, NOON).state);
   beforeEach(() => data.clear());
 
   it('drei eingebaute Quests schenken eine feste Backzeit; Vertragsprüfung grün', () => {
@@ -137,7 +132,8 @@ describe('Backzeit-Belohnung mit Tagesration (#1666)', () => {
     expect(claimQuest(quest, 1)).toBeNull();
     const payout = claimQuest(quest, 0, null, NOON)!;
     expect(payout.reward).toEqual({ kind: 'backzeit', minutes: 10 });
-    expect(payout.backzeit).toEqual({ seconds: 600, capped: false });
+    expect(payout.backzeit).toEqual({ seconds: 600 });
+    expect(payout.waiting).toBeUndefined();
     expect(today()).toBe(600);
     expect(loadQuests().claimed[quest.id]).toBe(0);
     expect(loadQuests().paid?.[quest.id]).toBe(NOON);
@@ -151,26 +147,67 @@ describe('Backzeit-Belohnung mit Tagesration (#1666)', () => {
     expect(today()).toBe(0);
   });
 
-  it('Ration fast voll: nur der Rest; Ration voll: 0, kein Fehler, trotzdem abgeholt', () => {
+  it('Ration voll oder fast voll: nichts wird gebucht, nichts gewählt, nichts markiert; die Belohnung bleibt abholbar (Q2.4)', () => {
+    for (const room of [0, 9]) {
+      data.clear();
+      saveQuests(doneState());
+      leaveRoom(room);
+      const before = today();
+      expect(before).toBe(DAILY_CAP_SECONDS - room * 60);
+      expect(backzeitWaits(10, quest.id, NOON)).toBe(true);
+      const payout = claimQuest(quest, 0, null, NOON)!;
+      expect(payout).toEqual({ reward: { kind: 'backzeit', minutes: 10 }, waiting: true });
+      expect(today()).toBe(before);
+      expect(loadQuests().claimed).toEqual({});
+      expect(loadQuests().paid).toBeUndefined();
+      expect(questBackzeitBooked(loadBrezelbach(), quest.id)).toBe(false);
+      // Weiter sichtbar unter „Belohnung abholen“, auch nach erneutem Versuch und nach payClaimed.
+      expect(collectableEntries([{ def: quest, view: { status: 'done' as const, goals: [] } }], loadQuests().claimed)).toHaveLength(1);
+      expect(claimQuest(quest, 0, null, NOON + 1000)!.waiting).toBe(true);
+      expect(payClaimed(loadQuests(), BUILTIN_QUESTS, NOON)).toEqual([]);
+      expect(loadQuests().claimed).toEqual({});
+    }
+  });
+
+  it('genau passend wird ganz gebucht; danach wartet die nächste', () => {
     saveQuests(doneState());
-    const room = rewardRoomSeconds(fillRation(300), NOON);
-    const partly = claimQuest(quest, 0, null, NOON)!;
-    expect(partly.backzeit).toEqual({ seconds: room, capped: true });
+    leaveRoom(10);
+    expect(backzeitWaits(10, quest.id, NOON)).toBe(false);
+    expect(claimQuest(quest, 0, null, NOON)!.backzeit).toEqual({ seconds: 600 });
     expect(today()).toBe(DAILY_CAP_SECONDS);
     const other = BUILTIN_QUESTS.find((d) => d.id === 'mit-menschen:online-vielfalt')!;
     saveQuests({ ...loadQuests(), done: { ...loadQuests().done, [other.id]: 2 } });
-    const full = claimQuest(other, 0, null, NOON)!;
-    expect(full.backzeit).toEqual({ seconds: 0, capped: true });
+    expect(claimQuest(other, 0, null, NOON)!.waiting).toBe(true);
+    expect(loadQuests().claimed[other.id]).toBeUndefined();
     expect(today()).toBe(DAILY_CAP_SECONDS);
-    expect(loadQuests().claimed[other.id]).toBe(0);
-    expect(loadQuests().paid?.[other.id]).toBe(NOON);
   });
 
-  it('Tageswechsel: am nächsten Tag zählt eine neue Ration', () => {
+  it('Tageswechsel: am nächsten Tag ist die wartende Belohnung abholbar und wird ganz gebucht', () => {
     saveQuests(doneState());
-    fillRation(0);
+    leaveRoom(0);
+    expect(claimQuest(quest, 0, null, NOON)!.waiting).toBe(true);
     const tomorrow = NOON + 24 * 3600_000;
-    expect(claimQuest(quest, 0, null, tomorrow)!.backzeit).toEqual({ seconds: 600, capped: false });
+    expect(backzeitWaits(10, quest.id, tomorrow)).toBe(false);
+    expect(claimQuest(quest, 0, null, tomorrow)!.backzeit).toEqual({ seconds: 600 });
+    expect(secondsOn(loadBrezelbach(), dayKey(tomorrow))).toBe(600);
+    expect(loadQuests().claimed[quest.id]).toBe(0);
+    expect(loadQuests().paid?.[quest.id]).toBe(tomorrow);
+    expect(claimQuest(quest, 0, null, tomorrow + 1000)).toBeNull();
+    expect(secondsOn(loadBrezelbach(), dayKey(tomorrow))).toBe(600);
+  });
+
+  it('payClaimed: Wahl schon vermerkt, aber heute kein Platz – wartet, bucht nach Tageswechsel genau einmal', () => {
+    const chosen = { ...emptyQuestState(), done: { [quest.id]: 1 }, claimed: { [quest.id]: 0 } };
+    saveQuests(chosen);
+    leaveRoom(5);
+    const before = today();
+    expect(payClaimed(chosen, BUILTIN_QUESTS, NOON)).toEqual([]);
+    expect(today()).toBe(before);
+    expect(loadQuests().paid).toBeUndefined();
+    const tomorrow = NOON + 24 * 3600_000;
+    expect(payClaimed(loadQuests(), BUILTIN_QUESTS, tomorrow)).toEqual([`backzeit:${quest.id}`]);
+    expect(secondsOn(loadBrezelbach(), dayKey(tomorrow))).toBe(600);
+    expect(payClaimed(loadQuests(), BUILTIN_QUESTS, tomorrow)).toEqual([]);
     expect(secondsOn(loadBrezelbach(), dayKey(tomorrow))).toBe(600);
   });
 
@@ -235,9 +272,8 @@ describe('Backzeit-Belohnung mit Tagesration (#1666)', () => {
     expect(collectableEntries([entry], {})).toHaveLength(1);
     expect(collectableEntries([entry], { [quest.id]: 0 })).toHaveLength(0);
     expect(collectableEntries([{ def: { ...quest, source: 'herald' as const }, view: entry.view }], {})).toHaveLength(0);
-    expect(backzeitNote(10, { seconds: 600, capped: false })).toEqual({ key: 'booked', minutes: '10 Min.' });
-    expect(backzeitNote(20, { seconds: 300, capped: true })).toEqual({ key: 'partly', minutes: '5 Min.' });
-    expect(backzeitNote(10, { seconds: 0, capped: true }).key).toBe('full');
+    expect(backzeitNote(10, { backzeit: { seconds: 600 } })).toEqual({ key: 'booked', minutes: '10 Min.' });
+    expect(backzeitNote(20, { waiting: true })).toEqual({ key: 'waiting', minutes: '20 Min.' });
     expect(backzeitNote(10, undefined).key).toBe('off');
   });
 });

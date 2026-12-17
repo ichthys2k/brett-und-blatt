@@ -1,6 +1,7 @@
 import { KnsButton, KnsEmpty, KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
 import type { ReactNode } from 'react';
 import { t } from '../../i18n';
+import { backzeitWaits } from '../../lib/questRewards';
 import type { QuestEntry } from '../../lib/questSources';
 import { choosableEntries, chosenText, collectableEntries, rewardLabel, questWorldHref, rewardsText } from './questBook';
 
@@ -104,17 +105,22 @@ export function QuestCollect({ entries, onCollect }: { entries: readonly QuestEn
   if (entries.length === 0) return null;
   return (
     <>
-      {entries.map((entry) => (
-        <KnsSection key={entry.def.id} title={`🎁 ${t('quests.collect')}: ${entry.def.title}`} hint={t('quests.fixedHint')}>
-          <div className="kns-quest-choices" role="group" aria-label={`${t('quests.collect')}: ${entry.def.title}`}>
-            {(entry.def.rewards ?? []).map((reward, index) => (
-              <KnsButton key={index} variant="secondary" size="l" onClick={() => onCollect(entry)}>
-                {rewardLabel(reward)}
-              </KnsButton>
-            ))}
-          </div>
-        </KnsSection>
-      ))}
+      {entries.map((entry) => {
+        const first = entry.def.rewards?.[0];
+        // Passt die Backzeit heute nicht in die Tagesration, bleibt sie bereit: ein ruhiger Hinweis statt des Standardtexts (Q2.4).
+        const waits = first?.kind === 'backzeit' && backzeitWaits(first.minutes, entry.def.id);
+        return (
+          <KnsSection key={entry.def.id} title={`🎁 ${t('quests.collect')}: ${entry.def.title}`} hint={waits ? t('quests.collectWaits') : t('quests.fixedHint')}>
+            <div className="kns-quest-choices" role="group" aria-label={`${t('quests.collect')}: ${entry.def.title}`}>
+              {(entry.def.rewards ?? []).map((reward, index) => (
+                <KnsButton key={index} variant="secondary" size="l" onClick={() => onCollect(entry)}>
+                  {rewardLabel(reward)}
+                </KnsButton>
+              ))}
+            </div>
+          </KnsSection>
+        );
+      })}
     </>
   );
 }

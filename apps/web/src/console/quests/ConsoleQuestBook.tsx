@@ -59,7 +59,7 @@ export function ConsoleQuestBook({ tab }: { tab?: string }) {
     if (!payout) return setProblem(t('quests.chooseFailed'));
     setProblem(null);
     if (payout.reward.kind === 'backzeit') {
-      const note = backzeitNote(payout.reward.minutes, payout.backzeit);
+      const note = backzeitNote(payout.reward.minutes, payout);
       setNotice(t(`quests.backzeit.${note.key}` as MessageKey, { minutes: note.minutes }));
     } else setNotice(null);
   };
