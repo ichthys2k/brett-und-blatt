@@ -21,9 +21,12 @@ import {
   SIGNAL_WINDOW_MS,
   WORLD_EVENTS_PER_SECOND,
   WORLD_EVENT_MAX,
+  WORLD_FAR_POSE_INTERVAL_MS,
+  WORLD_INTEREST_RADIUS,
   WORLD_POSE_INTERVAL_MS,
   WORLD_POSE_MAX,
   parseClientMessage,
+  worldPosePosition,
   type ClientMessage,
   type GameMessage,
   type RoomDeps,
@@ -1668,6 +1671,68 @@ describe('Welt-Räume für bis zu 64 Spieler (#1669)', () => {
     expect(restored.snapshot().world).toBe(true);
     const plain = setup();
     expect(plain.room.snapshot().world).toBeUndefined();
+  });
+});
+
+describe('Posen nur an Nahe in Welt-Räumen (#1670)', () => {
+  const pose = (x: number, z: number) => `[0,${x},1,${z},0,0,0,0,0,1,1]`;
+  const worldRoom = (names: string[]) => {
+    const env = setup();
+    env.room.makeWorld();
+    const clients = names.map((n) => env.client(n));
+    clients.forEach((c) => c.hello());
+    clients.forEach((c) => c.send({ type: 'world', on: true }));
+    return { env, clients };
+  };
+  const count = (c: Client) => c.all().filter((m) => m.type === 'worldPose').length;
+
+  it('liest die Lage aus dem Posenpaket', () => {
+    expect(worldPosePosition(pose(3.5, -7))).toEqual([3.5, -7]);
+    expect(worldPosePosition('kaputt')).toBeNull();
+    expect(worldPosePosition('[1,"a",3]')).toBeNull();
+  });
+
+  it('schickt Nahen jede Pose, Fernen höchstens alle 2 Sekunden', () => {
+    const { env, clients } = worldRoom(['anna', 'ben', 'cara']);
+    const [anna, ben, cara] = clients as [Client, Client, Client];
+    // Ben und Cara melden ihre Lage; Cara steht weit weg.
+    ben.send({ type: 'worldPose', packet: pose(2, 2) });
+    cara.send({ type: 'worldPose', packet: pose(WORLD_INTEREST_RADIUS * 3, 0) });
+    anna.clear();
+    ben.clear();
+    cara.clear();
+    env.advance(WORLD_POSE_INTERVAL_MS);
+    anna.send({ type: 'worldPose', packet: pose(0, 0) });
+    expect(count(ben)).toBe(1);
+    expect(count(cara)).toBe(1); // erste Fern-Pose geht durch
+    for (let i = 0; i < 5; i += 1) {
+      env.advance(WORLD_POSE_INTERVAL_MS);
+      anna.send({ type: 'worldPose', packet: pose(0, 0) });
+    }
+    expect(count(ben)).toBe(6);
+    expect(count(cara)).toBe(1); // 500 ms später: Fern noch gedrosselt
+    env.advance(WORLD_FAR_POSE_INTERVAL_MS);
+    anna.send({ type: 'worldPose', packet: pose(0, 0) });
+    expect(count(cara)).toBe(2);
+  });
+
+  it('normale Räume reichen weiter jede Pose an alle weiter', () => {
+    const env = setup();
+    const [anna, ben, cara] = ['anna', 'ben', 'cara'].map((n) => env.client(n)) as [Client, Client, Client];
+    [anna, ben, cara].forEach((c) => c.hello());
+    [anna, ben, cara].forEach((c) => c.send({ type: 'world', on: true }));
+    cara.send({ type: 'worldPose', packet: pose(WORLD_INTEREST_RADIUS * 3, 0) });
+    env.advance(WORLD_POSE_INTERVAL_MS);
+    anna.send({ type: 'worldPose', packet: pose(0, 0) });
+    expect(count(cara)).toBe(1);
+    expect(count(ben)).toBe(2);
+  });
+
+  it('schickt an alle, solange die Lage unbekannt ist', () => {
+    const { clients } = worldRoom(['anna', 'ben']);
+    const [anna, ben] = clients as [Client, Client];
+    anna.send({ type: 'worldPose', packet: 'kein-json-paket' });
+    expect(count(ben)).toBe(1);
   });
 });
 

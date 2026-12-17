@@ -1099,7 +1099,8 @@ export function KloetzchenStage({
         bridge,
         localMemberId: you,
         serverUrl: iceServerUrl,
-        forceFallback: Boolean(forceFallback),
+        // Welt-Räume (#1669/#1670): bis 64 Spieler gehen nur über den Server, der Posen nach Nähe verteilt.
+        forceFallback: Boolean(forceFallback) || latestRoomRef.current?.world === true,
         allowBuild: docRef.current.allowGuestsBuild,
         plausibility: { bounds: KLOETZCHEN_WORLD_BOUNDS },
         eventFilter: (from, ev, hostId) =>
