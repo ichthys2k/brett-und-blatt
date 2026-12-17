@@ -4,7 +4,7 @@
 // Springen, alle Kameramodi, Kurse, Leistungsbudget (`PERF_BUDGET`) sowie `window.__worldContext`.
 //
 //   corepack pnpm --filter @brett-und-blatt/web build
-//   node scripts/welt-rauchtest.mjs [spielwiese | gipfelhuepfer | brezelbach-3d | kloetzchenland]
+//   node scripts/welt-rauchtest.mjs [spielwiese | gipfelhuepfer | brezelbach-3d | kloetzchenland | sammelfieber]
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -23,7 +23,9 @@ const camerasToCheck = isPlayground
     ? ['third', 'vrDiorama', 'topdown']
     : target === 'kloetzchenland'
       ? ['third', 'vrDiorama', 'first']
-      : ['third', 'vrDiorama', 'side25d'];
+      : target === 'sammelfieber'
+        ? ['third', 'vrDiorama', 'topdown']
+        : ['third', 'vrDiorama', 'side25d'];
 const coursesToCheck = target === 'gipfelhuepfer'
   ? ['wiesenpfad', 'brueckenschlucht', 'wolkenstiege', 'brezelgipfel']
   : [];

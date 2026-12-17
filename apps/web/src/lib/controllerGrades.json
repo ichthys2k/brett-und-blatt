@@ -458,6 +458,15 @@
     "textInput": false,
     "unreachable": 0
   },
+  "sammelfieber": {
+    "focusLost": 0,
+    "grade": "direct",
+    "left": 0,
+    "note": "WorldInputManager (Stick + A/B/X/Y)",
+    "presses": 0,
+    "textInput": false,
+    "unreachable": 0
+  },
   "schafkopf": {
     "focusLost": 0,
     "grade": "direct",
