@@ -73,6 +73,8 @@ export type Route =
   | { name: 'backdrops' }
   /** Prüfstand der Spielfiguren (#1579), Unterreiter „Spielfiguren“ im Pass. */
   | { name: 'figures' }
+  /** Quest-Buch (#1652, Vorhaben #1648): Seiten Offen, Stempel und Pokale, Geschafft (`?seite=…`), Unterreiter „Quest-Buch“ im Pass. */
+  | { name: 'quests'; tab?: string }
   /** Echtzeit-3D-Spielwiese (#1615, #1616, #1587 Phase 6), unverlinkt über #/spielwiese[/<code>]. */
   | { name: 'playground'; code?: string; fallback?: true }
   /** Echtzeit-2D/3D-Welten (#1611, W6 #1618), vor W9 per Direktlink über #/welt/<worldId>[/<code>]. */
@@ -157,6 +159,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'bausteine') return { name: 'gallery' };
   if (parts[0] === 'kulissen') return { name: 'backdrops' };
   if (parts[0] === 'figuren') return { name: 'figures' };
+  if (parts[0] === 'questbuch') return params.seite ? { name: 'quests', tab: params.seite } : { name: 'quests' };
   if (parts[0] === 'spielwiese') {
     return {
       name: 'playground',
@@ -253,6 +256,8 @@ export const paths = {
   backdrops: '#/kulissen',
   /** Prüfstand der Spielfiguren (#1579). */
   figures: '#/figuren',
+  /** Quest-Buch (#1652). */
+  quests: '#/questbuch',
   /** Echtzeit-3D-Spielwiese (#1615, #1616). */
   playground: '#/spielwiese',
   playgroundRoom: (code: string, options?: { fallback?: boolean }) =>

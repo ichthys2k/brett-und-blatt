@@ -12,6 +12,7 @@ import { t } from '../i18n';
 import { pinnedList } from '../lib/chronik';
 import { hasReplay, loadBookRecent, loadChronik, pinGame, unpinGame } from '../lib/chronikStore';
 import { GAME_SERVER } from '../lib/online';
+import { setQuestsHidden, useQuests } from '../lib/questStore';
 import { saveOwnProfile } from '../lib/playerPass';
 import { findGame } from '../lib/registry';
 import { paths } from '../lib/router';
@@ -179,6 +180,7 @@ export function ConsolePass({ tab }: { tab?: string }) {
                 <KnsSection>
                   <ConsoleShare online={Boolean(GAME_SERVER)} />
                   <KnsLinkRow label={`📚 ${t('console.pass.packages')}`} href={paths.library} />
+                  <QuestBookSwitch />
                   {GAME_SERVER && <KnsLinkRow label={t('console.pass.account')} hint={securityGaps() > 0 ? t('security.gaps', { n: securityGaps() }) : t('console.pass.accountHint')} href={paths.account} />}
                 </KnsSection>
               </>
@@ -205,6 +207,17 @@ export function ConsolePass({ tab }: { tab?: string }) {
         </KnsSplit>
       </div>
     </ConsoleFrame>
+  );
+}
+
+/** Quest-Buch im Pass ein- oder ausblenden (#1652): mit Link zum Buch, solange es sichtbar ist. */
+function QuestBookSwitch() {
+  const shown = useQuests().hidden !== true;
+  return (
+    <>
+      <KnsToggleRow label={t('quests.show')} hint={t('quests.showHint')} checked={shown} onChange={(on) => setQuestsHidden(!on)} />
+      {shown && <KnsLinkRow label={`📖 ${t('console.sub.quests')}`} href={paths.quests} />}
+    </>
   );
 }
 

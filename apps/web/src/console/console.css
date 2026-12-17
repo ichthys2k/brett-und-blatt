@@ -4293,3 +4293,36 @@
     min-height: 40px;
   }
 }
+
+/* Quest-Buch (#1652) */
+:root[data-shell='console'] .kns-quest-meta {
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-quest-binding {
+  font-weight: 600;
+}
+
+:root[data-shell='console'] .kns-quest-goal {
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-quest-bar {
+  max-width: calc(40 * var(--kns-u));
+}
+
+/* Die Meta-Zeile einer Quest darf umbrechen: Auftrag, Ziele und Belohnung stehen ganz da. */
+:root[data-shell='console'] .kns-list-meta:has(.kns-quest-meta) {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+}
+
+/* „Stempel und Pokale“ ist länger als die Seitenleiste: im Quest-Buch darf der Reitername umbrechen. */
+:root[data-shell='console'] .kns-quest-book .kns-split[data-mode='side'] .kns-split-tab {
+  white-space: normal;
+}

@@ -1,0 +1,121 @@
+# Questsystem (Vorhaben #1648, Stand 17.12.2026)
+
+Ausführliche Recherche, Leitplanken und Begründungen: Claude-Doc „Questsystem: Recherche und Phasenplan“ (https://claude.ai/artifact/4xwr5GHN3KTxp1e2gjoG22). Diese Datei ist die verbindliche Kurzfassung für die Umsetzung; Issues verweisen hierher.
+
+## Entscheidungen von Cornelius (17.12.2026)
+
+- Quests für alles: Spiele, Lernpakete, Welten, Familie, Klasse.
+- **Belohnungen:** wo sinnvoll immer eine Auswahl (meist drei), z. B. Kleidung für die Spielfigur. Die Auswahl steht vor Beginn der Quest fest; kein Zufall.
+- **Lehrkräfte und Eltern dürfen Quests verbindlich vergeben.** Gekennzeichnet („von der Lehrkraft“, „von zu Hause“), keine Strafen im Spiel.
+- **Quest-Buch und Stempelbuch werden ein Buch** (Seiten: Offen, Stempel und Pokale, Geschafft). Die Anzeige liegt in der Konsole, nicht in Brezelbach (Klassen können Brezelbach abschalten).
+- **Familienbildschirm** (Home Assistant, Briefkasten) optional verknüpfbar; dazu ein optionaler **Elternschalter „erst Aufgabe, dann spielen“** im Familienrat (Standard aus, nie in Klassen).
+
+## Leitplanken (gelten für jede Quest, geprüft durch `questContractChecks`)
+
+1. Nichts verfällt: keine Serien, kein Verlust, keine sinkenden Stufen. Eine Tagesquest ist ein Angebot für heute; danach ist sie einfach weg.
+2. Kein Zufall bei Belohnungen; keine Truhen.
+3. Nichts zu kaufen; Belohnungen nur in vorhandenen Währungen (siehe unten).
+4. Quest-Buch ist abschaltbar (Pass-Einstellung).
+5. Keine Ranglisten unter Kindern.
+6. Lernquests zählen richtige Antworten und Themen, nicht Minuten oder Tage.
+7. Daten je Kind an Lehrkraft oder Familie nur hinter einem Schalter in `FREIGABEN` (`packages/online/src/features.ts`).
+8. Texte ohne Druck: kein „nur noch heute“, „du verlierst“, kein Countdown bis zum Verfall.
+
+## Belohnungen: nur vorhandene Währungen
+
+| Art | Quelle heute | Regel |
+|---|---|---|
+| Backzeit | `packages/brezelbach` (`applyReward`, Tagesration 3 h) | zählt gegen die Tagesration |
+| Teile der Spielfigur | `packages/engine/src/player-figure-shop.ts` | Auswahl aus drei Teilen einer Preisstufe |
+| Ehrengaben | `NEED` in `packages/engine/src/player-figure.ts`, Zähler `CrestProgress` (`player-crest.ts`) | nur wachsende Zähler |
+| Stempel, Pokale | `apps/web/src/lib/stamps.ts`, `pokale.ts` | abgeleitet, nie doppelt gezählt |
+| Lob | `apps/web/src/lib/homeNotes.ts` | nur von zu Hause |
+
+## Architektur
+
+- **`packages/quests`** (reine Logik, wie `packages/hof`; kein React, kein DOM): Typen, Reducer, Zusammenführen, Vertragsprüfungen.
+- **Ereignisse statt Spielzustand:** Quests lesen nur Ereignisse (`QuestEvent`), nie den Zustand eines Spiels.
+- **Fortschritt** je Pass als JSON unter `brett-und-blatt:quests` (in `SCOPED_KEYS`, Pass-Block `quests`); Zähler wachsen nur, Zusammenführen nimmt je Zähler das Maximum.
+- **Quellen:** eingebaute Quests (Daten im Paket), Ausrufer (`packages/brezelbach/src/herald.ts`), Klassenaufgaben (`ClassTask`, `packages/online/src/classroom.ts`), Ehrengaben (`figureNeeds()`), später Familie (Briefkasten), Lernstand, Welten.
+- Bestehende Systeme zahlen ihre Belohnungen weiter selbst aus (Ausrufer → Festbrezel). Das Quest-Buch zeigt sie nur an, bis Q2 eigene Auszahlungen bringt.
+
+## Datenmodell (Q1)
+
+```ts
+type QuestEvent =
+  | { kind: 'gameFinished'; at: number; gameId: string; mode: 'solo' | 'bots' | 'hotseat' | 'online' | 'tournament'; outcome: 'win' | 'draw' | 'loss'; rated: boolean; botLevel?: 'easy' | 'medium' | 'hard' }
+  | { kind: 'answerCorrect'; at: number; packId?: string; topic?: string }
+  | { kind: 'worldEvent'; at: number; worldId: string; name: string; count?: number }
+  | { kind: 'familyConfirmed'; at: number; questId: string };
+
+interface QuestGoal {
+  id: string;            // eindeutig in der Quest
+  text: string;          // „Spiele 3 verschiedene Spiele“
+  match: GoalMatch;      // welche Ereignisse zählen
+  target: number;        // Soll (>= 1)
+  distinct?: 'gameId';   // nur verschiedene zählen
+}
+
+type GoalMatch =
+  | { kind: 'gameFinished'; gameIds?: string[]; modes?: string[]; outcome?: 'win'; rated?: true; minBotLevel?: 'medium' | 'hard' }
+  | { kind: 'answerCorrect'; packId?: string; topic?: string }
+  | { kind: 'worldEvent'; worldId?: string; name: string }
+  | { kind: 'familyConfirmed' };
+
+interface QuestDef {
+  id: string;                         // /^[a-z0-9:-]{1,60}$/
+  title: string;
+  text: string;
+  giver?: string;                     // Auftraggeber, z. B. „Der Ausrufer“
+  source: 'builtin' | 'herald' | 'class' | 'family' | 'honor';
+  binding?: { by: 'teacher' | 'family'; label: string };   // verbindlich, gekennzeichnet
+  goals: QuestGoal[];                 // alle müssen erfüllt sein
+  order?: 'any' | 'sequence';
+  window?: { from?: number; until?: number }; // nur Angebot, nie Verlust; abgeschlossene bleiben
+  requires?: string[];                // Quest-IDs, die vorher fertig sein müssen
+  rewards?: QuestReward[];            // eine Belohnung oder eine Auswahl
+  rewardChoice?: boolean;             // true: Kind wählt genau eine aus `rewards` (2–3 Stück)
+}
+
+type QuestReward =
+  | { kind: 'backzeit'; minutes: number }      // 1–60, gegen die Tagesration
+  | { kind: 'figurePart'; part: string }       // Teil-ID aus dem Laden
+  | { kind: 'stamp'; name: string };           // reine Anzeige
+
+interface QuestState {   // je Pass
+  version: 1;
+  progress: Record<string, Record<string, { n: number; seen?: string[] }>>; // questId → goalId → Zähler
+  done: Record<string, number>;      // questId → Zeitpunkt des Abschlusses (bleibt)
+  claimed: Record<string, number>;   // questId → Index der gewählten Belohnung
+  hidden?: boolean;                  // Quest-Buch ausgeblendet
+}
+```
+
+Kein Feld für Serien, Strafen, Verfall von Belohnungen oder Zufall. `questContractChecks(defs)` lehnt ab: leere Ziele, `target < 1`, doppelte IDs, unbekannte `requires`, `rewardChoice` mit weniger als 2 oder mehr als 3 Belohnungen, Backzeit außerhalb 1–60, Drucktexte (Wortliste: „nur noch“, „verlierst“, „verpasst“, „letzte Chance“, „beeil“).
+
+## Stand (17.12.2026)
+
+**Phase Q1 ist umgesetzt** (Issues #1649 bis #1653; Einträge in `docs/CHRONIK.md`):
+
+- Kernpaket `packages/quests` mit Typen, Fortschritt aus Ereignissen, Zusammenführen und `questContractChecks` (Q1.1).
+- Stand je Pass unter `brett-und-blatt:quests` in `apps/web/src/lib/questStore.ts`, Pass-Block `quests`, Zählung `gameFinished` aus dem Rekorder (Q1.2).
+- Vorhandenes als Quests in `apps/web/src/lib/questSources.ts` und `questCatalog.ts`: Ausrufer, Klassenaufgaben (verbindlich gekennzeichnet), Ehrengaben (Q1.3).
+- Quest-Buch `#/questbuch` mit Offen, Stempeln und Pokalen, Geschafft, in `apps/web/src/console/quests/`; abschaltbar auf der Pass-Seite (Q1.4).
+
+**Offen:** Q2 bis Q7 (#1654 bis #1659) sind `status: Idee`. Insbesondere zahlt Q1 keine eigenen Belohnungen aus; das kommt mit Q2. Familie (Q3), Lern-Quests (Q4) und Welten (Q5) bauen auf den Ereignissen aus Q1 auf.
+
+## Phasen und Issues## Phasen und Issues
+
+Vorhaben #1648 mit Unter-Issues (Q1.1 #1649, Q1.2 #1650, Q1.3 #1651, Q1.4 #1652, Q1.5 #1653, Q2 #1654, Q3 #1655, Q4 #1656, Q5 #1657, Q6 #1658, Q7 #1659). Q1 wird sofort umgesetzt (freigegeben von Cornelius am 17.12.2026), alles danach steht auf `status: Idee`.
+
+- **Q1.1** Kernpaket `packages/quests` (umgesetzt)
+- **Q1.2** Quest-Stand im Pass und Ereignisse aus dem Rekorder (umgesetzt)
+- **Q1.3** Vorhandenes als Quests: Ausrufer, Klassenaufgaben, Ehrengaben (umgesetzt)
+- **Q1.4** Quest-Buch in der Konsole (mit Stempeln und Pokalen) (umgesetzt)
+- **Q1.5** Doku und Chronik (umgesetzt mit diesem Stand)
+- Q2 Eigene Quests und Belohnungsauswahl (erste 20 eingebaute Quests, Auszahlung Backzeit/Teil)
+- Q3 Familienbildschirm: Quest von zu Hause, Stand melden, Bestätigen, Elternschalter
+- Q4 Lern-Quests (Ereignis `answerCorrect`, Vorlagen aus Lernpaketen, Klassenaufgaben mit Lernziel)
+- Q5 Welten-Quests (Ereignisse aus `welt3d`, Klötzchenland, Gipfelhüpfer, Brezelbach 3D)
+- Q6 Koop-Quests und Quest-Editor für Lehrkräfte und Eltern
+- Q7 Vorlagen, Tages- und Festquests

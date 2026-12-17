@@ -1,0 +1,73 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { emptyQuestState, questView, type QuestDef } from '../../../packages/quests/src';
+import { QuestDoneList, QuestOpenList } from '../src/console/quests/QuestLists';
+import { doneEntries, openEntries, parseQuestPage, rewardsText } from '../src/console/quests/questBook';
+import type { QuestEntry } from '../src/lib/questSources';
+
+// Quest-Buch (#1652): Aufteilung, Belohnungstexte und die Listen mit Beispiel-Quests (ohne Browser gerendert).
+const NOW = Date.UTC(2026, 11, 17, 10);
+const NEVER = { kind: 'worldEvent', name: 'extern' } as const;
+const def = (over: Partial<QuestDef> & { id: string }): QuestDef => ({ title: `Quest ${over.id}`, text: 'Ein Auftrag.', source: 'builtin', goals: [{ id: 'g', text: 'Spiele 3 Spiele', match: NEVER, target: 3 }], ...over });
+const entry = (d: QuestDef, status: QuestEntry['view']['status'], n = 0, start?: QuestEntry['start']): QuestEntry => {
+  const base = questView(d, emptyQuestState(), NOW);
+  return { def: d, view: { status, goals: base.goals.map((g) => ({ ...g, n })) }, ...(start ? { start } : {}) };
+};
+
+const open = entry(def({ id: 'a', rewards: [{ kind: 'backzeit', minutes: 10 }] }), 'open', 1);
+const bound = entry(def({ id: 'b', source: 'class', binding: { by: 'teacher', label: 'Von deiner Lehrkraft' } }), 'open', 0, async () => null);
+const locked = entry(def({ id: 'c' }), 'locked');
+const gone = entry(def({ id: 'd' }), 'expired-offer');
+const doneOld = entry(def({ id: 'e', rewardChoice: true, rewards: [{ kind: 'stamp', name: 'Sammler' }, { kind: 'figurePart', part: 'hut:pirat' }] }), 'done', 3);
+const doneNew = entry(def({ id: 'f' }), 'done', 3);
+const noDate = entry(def({ id: 'g' }), 'done', 3);
+
+describe('Quest-Buch', () => {
+  it('Seite aus der Adresse, unbekannt ist Offen', () => {
+    expect(parseQuestPage('done')).toBe('done');
+    expect(parseQuestPage('stamps')).toBe('stamps');
+    expect(parseQuestPage('quatsch')).toBe('open');
+    expect(parseQuestPage(undefined)).toBe('open');
+  });
+
+  it('Offen enthält offene und gesperrte, nie vorbeigegangene Angebote oder Fertige', () => {
+    expect(openEntries([open, bound, locked, gone, doneOld]).map((e) => e.def.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('Geschafft: jüngste zuerst, ohne Datum zuletzt', () => {
+    const order = doneEntries([noDate, doneOld, doneNew, open], { e: 100, f: 200 }).map((e) => e.def.id);
+    expect(order).toEqual(['f', 'e', 'g']);
+  });
+
+  it('Belohnung und Auswahl als Text', () => {
+    expect(rewardsText(open.def)).toEqual({ choice: false, text: '🥨 10 Min. Backzeit' });
+    const choice = rewardsText(doneOld.def)!;
+    expect(choice.choice).toBe(true);
+    expect(choice.text).toContain('Sammler');
+    expect(rewardsText(noDate.def)).toBeNull();
+  });
+
+  it('die Liste „Offen“ zeigt Titel, Kennzeichnung, Fortschritt, „Los“ nur mit Einstieg', () => {
+    const html = renderToStaticMarkup(createElement(QuestOpenList, { entries: [open, bound, locked], onProblem: () => undefined }));
+    expect(html).toContain('Quest a');
+    expect(html).toContain('Von deiner Lehrkraft');
+    expect(html).toContain('1 von 3');
+    expect(html).toContain('Belohnung: 🥨 10 Min. Backzeit');
+    expect(html).toContain('Wird frei, wenn eine frühere Aufgabe geschafft ist.');
+    expect(html.match(/Los ›/g)).toHaveLength(1);
+    expect(html).not.toMatch(/nur noch|verlierst|verpasst|letzte Chance|beeil/i);
+  });
+
+  it('die Liste „Geschafft“ nennt das Datum, wo es eines gibt', () => {
+    const html = renderToStaticMarkup(createElement(QuestDoneList, { entries: [doneOld, noDate], done: { e: NOW }, onProblem: () => undefined }));
+    expect(html).toContain('Geschafft am 17.12.2026');
+    expect(html).toContain('Zur Wahl:');
+    expect(html.match(/<span>Geschafft<\/span>/g)).toHaveLength(1);
+  });
+
+  it('leere Seiten zeigen einen Leerzustand', () => {
+    expect(renderToStaticMarkup(createElement(QuestOpenList, { entries: [], onProblem: () => undefined }))).toContain('Gerade ist nichts offen');
+    expect(renderToStaticMarkup(createElement(QuestDoneList, { entries: [], done: {}, onProblem: () => undefined }))).toContain('Noch nichts geschafft');
+  });
+});

@@ -72,6 +72,7 @@ const PAGES = [
   ['Online · Klassen', '#/klassen'],
   ['Online · Organisationen', '#/organisationen'],
   ['Pass', '#/pass'],
+  ['Pass · Quest-Buch', '#/questbuch'],
   ['Pass · Konto', '#/konto'],
   ['Pass · Pass holen', '#/pass/holen'],
   ['Pass · Pässe schicken', '#/pass/schicken'],

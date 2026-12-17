@@ -1,0 +1,11 @@
+{
+  "name": "@brett-und-blatt/quests",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Questsystem: Typen, Fortschritt aus Ereignissen, Zusammenführen und Vertragsprüfungen (reine Logik, #1648)",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

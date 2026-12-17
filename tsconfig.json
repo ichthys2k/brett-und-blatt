@@ -27,6 +27,8 @@
     "packages/brezelbach/test",
     "packages/hof/src",
     "packages/hof/test",
+    "packages/quests/src",
+    "packages/quests/test",
     "packages/schach3d/src",
     "packages/tisch3d/src",
     "packages/tisch3d/test",

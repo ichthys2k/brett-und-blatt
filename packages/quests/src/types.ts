@@ -1,0 +1,107 @@
+// Datenmodell des Questsystems (Vorhaben #1648, Plan: docs/spiele/quests.md).
+// Bewusst ohne Felder für Serien, Strafen, Verfall von Belohnungen, Zufall oder Kauf.
+
+/** Ein Ereignis, das Quests zählen lassen. Quests lesen nie den Zustand eines Spiels. */
+export type QuestEvent =
+  | {
+      kind: 'gameFinished';
+      at: number;
+      gameId: string;
+      mode: 'solo' | 'bots' | 'hotseat' | 'online' | 'tournament';
+      outcome: 'win' | 'draw' | 'loss';
+      rated: boolean;
+      botLevel?: 'easy' | 'medium' | 'hard';
+    }
+  | { kind: 'answerCorrect'; at: number; packId?: string; topic?: string }
+  | { kind: 'worldEvent'; at: number; worldId: string; name: string; count?: number }
+  | { kind: 'familyConfirmed'; at: number; questId: string };
+
+export type BotLevel = 'easy' | 'medium' | 'hard';
+
+/** Welche Ereignisse für ein Ziel zählen. */
+export type GoalMatch =
+  | {
+      kind: 'gameFinished';
+      gameIds?: string[];
+      modes?: string[];
+      outcome?: 'win';
+      rated?: true;
+      /** Mindeststufe des Bots: `medium` erfüllen medium und hard. */
+      minBotLevel?: 'medium' | 'hard';
+    }
+  | { kind: 'answerCorrect'; packId?: string; topic?: string }
+  | { kind: 'worldEvent'; worldId?: string; name: string }
+  | { kind: 'familyConfirmed' };
+
+export interface QuestGoal {
+  /** Eindeutig innerhalb der Quest. */
+  id: string;
+  /** Anzeigetext, z. B. „Spiele 3 verschiedene Spiele“. */
+  text: string;
+  match: GoalMatch;
+  /** Soll, mindestens 1. */
+  target: number;
+  /** Nur verschiedene Spiele zählen. */
+  distinct?: 'gameId';
+}
+
+export type QuestReward =
+  | { kind: 'backzeit'; minutes: number } // 1–60, gegen die Tagesration
+  | { kind: 'figurePart'; part: string } // Teil-ID aus dem Laden
+  | { kind: 'stamp'; name: string }; // reine Anzeige
+
+export interface QuestDef {
+  /** Muster `/^[a-z0-9:-]{1,60}$/`. */
+  id: string;
+  title: string;
+  text: string;
+  /** Auftraggeber, z. B. „Der Ausrufer“. */
+  giver?: string;
+  source: 'builtin' | 'herald' | 'class' | 'family' | 'honor';
+  /** Verbindlich vergeben und gekennzeichnet („von der Lehrkraft“, „von zu Hause“). */
+  binding?: { by: 'teacher' | 'family'; label: string };
+  /** Alle Ziele müssen erfüllt sein. */
+  goals: QuestGoal[];
+  order?: 'any' | 'sequence';
+  /** Nur ein Angebot, nie ein Verlust; abgeschlossene Quests bleiben. */
+  window?: { from?: number; until?: number };
+  /** Quest-IDs, die vorher fertig sein müssen. */
+  requires?: string[];
+  /** Eine Belohnung oder eine Auswahl. */
+  rewards?: QuestReward[];
+  /** `true`: Das Kind wählt genau eine aus `rewards` (2–3 Stück). */
+  rewardChoice?: boolean;
+}
+
+export interface GoalProgress {
+  n: number;
+  /** Bereits gezählte Spiele bei `distinct: 'gameId'` (höchstens 100). */
+  seen?: string[];
+}
+
+/** Quest-Stand je Pass. Zähler wachsen nur. */
+export interface QuestState {
+  version: 1;
+  /** questId → goalId → Zähler */
+  progress: Record<string, Record<string, GoalProgress>>;
+  /** questId → Zeitpunkt des Abschlusses (bleibt). */
+  done: Record<string, number>;
+  /** questId → Index der gewählten Belohnung. */
+  claimed: Record<string, number>;
+  /** Quest-Buch ausgeblendet. */
+  hidden?: boolean;
+}
+
+export type QuestStatus = 'locked' | 'open' | 'done' | 'expired-offer';
+
+export interface QuestGoalView {
+  id: string;
+  text: string;
+  n: number;
+  target: number;
+}
+
+export interface QuestView {
+  status: QuestStatus;
+  goals: QuestGoalView[];
+}

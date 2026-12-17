@@ -1,0 +1,136 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+// Ein Speicher wie localStorage, damit Recorder, Pässe und Quest-Stand echt laufen (Q1.2, #1650).
+const data = new Map<string, string>();
+vi.stubGlobal('window', {
+  localStorage: {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => void data.set(k, v),
+    removeItem: (k: string) => void data.delete(k),
+    key: (i: number) => [...data.keys()][i] ?? null,
+    get length() {
+      return data.size;
+    },
+  },
+  addEventListener() {},
+  removeEventListener() {},
+});
+vi.mock('../apps/web/src/lib/playerPass', () => ({ passSyncSoon: () => undefined }));
+vi.mock('../apps/web/src/lib/chronikStore', () => ({ rememberReplay: () => undefined }));
+
+const { rowsFor, saveRows } = await import('../apps/web/src/lib/passRecorder');
+const { QUESTS_KEY, loadQuests, setQuestsHidden, takeCompletedQuests } = await import('../apps/web/src/lib/questStore');
+const { registerQuestSource, activeQuestDefs } = await import('../apps/web/src/lib/questCatalog');
+const { createPassBook, SCOPED_KEYS } = await import('../apps/web/src/lib/passes');
+const { sanitizeQuestState } = await import('../packages/quests/src');
+type QuestDef = import('../packages/quests/src').QuestDef;
+
+const winThree: QuestDef = {
+  id: 'test:drei-siege',
+  title: 'Drei Siege',
+  text: 'Gewinne drei Partien.',
+  source: 'builtin',
+  goals: [{ id: 'g1', text: 'Gewinne 3 Partien', match: { kind: 'gameFinished', outcome: 'win' }, target: 3 }],
+};
+const anyGame: QuestDef = {
+  id: 'test:eine-partie',
+  title: 'Eine Partie',
+  text: 'Spiele eine Partie.',
+  source: 'builtin',
+  goals: [{ id: 'g1', text: 'Spiele 1 Partie', match: { kind: 'gameFinished' }, target: 1 }],
+};
+registerQuestSource(() => [winThree, anyGame]);
+
+const memoryBook = () =>
+  createPassBook({ get: (k) => data.get(k) ?? null, set: (k, v) => void data.set(k, v), remove: (k) => void data.delete(k), keys: () => [...data.keys()] });
+const bot = { kind: 'bot' as const, name: 'Computer', level: 'hard' as const };
+const mia = { kind: 'human' as const, name: 'Mia' };
+const finish = (id: string, winners: number[], seats: Parameters<typeof rowsFor>[0]['seats'], at = 5000) =>
+  saveRows(rowsFor({ gameId: 'chess', sessionId: id, result: { kind: 'win', winners }, seats, endedAt: at, durationMs: 1000 }), seats);
+
+describe('Quest-Stand je Pass (#1650)', () => {
+  beforeEach(() => {
+    data.clear();
+    takeCompletedQuests();
+  });
+
+  it('Katalog: angemeldete Quellen zählen, doppelte IDs nur einmal, kaputte Quellen stören nicht', () => {
+    registerQuestSource(() => {
+      throw new Error('kaputt');
+    });
+    registerQuestSource(() => [{ ...winThree, title: 'doppelt' }]);
+    const defs = activeQuestDefs(1);
+    expect(defs.map((d) => d.id)).toEqual(['test:drei-siege', 'test:eine-partie']);
+    expect(defs[0]!.title).toBe('Drei Siege');
+  });
+
+  it('SCOPED_KEYS enthält den Quest-Schlüssel', () => {
+    expect(SCOPED_KEYS).toContain(QUESTS_KEY);
+  });
+
+  it('eine Zeile wird zu einem gameFinished-Ereignis mit Modus, Ergebnis, Wertung und Bot-Stufe', () => {
+    finish('s1', [0], [mia, bot]);
+    const state = sanitizeQuestState(JSON.parse(data.get(QUESTS_KEY)!));
+    expect(state.progress['test:drei-siege']).toEqual({ g1: { n: 1 } });
+    expect(state.done['test:eine-partie']).toBe(5000);
+    expect(takeCompletedQuests()).toEqual(['test:eine-partie']);
+    expect(takeCompletedQuests()).toEqual([]);
+  });
+
+  it('Niederlage zählt für „Partie spielen“, nicht für „Siege“', () => {
+    finish('s1', [1], [mia, bot]);
+    const state = loadQuests();
+    expect(state.progress['test:drei-siege']).toBeUndefined();
+    expect(state.done['test:eine-partie']).toBe(5000);
+  });
+
+  it('Hot-Seat zählt je Pass, auch für den nicht aktiven', () => {
+    const book = memoryBook();
+    const a = book.touch({ name: 'Mia', avatar: '🦊', hasCode: true })!;
+    const b = book.createNew({ name: 'Lena', avatar: '🐸', hasCode: true })!;
+    book.switchTo(a, { name: 'Lena', avatar: '🐸', hasCode: true });
+    const hot = [{ kind: 'human' as const, name: 'Mia', passId: a }, { kind: 'human' as const, name: 'Lena', passId: b }];
+    finish('h1', [1], hot);
+    const active = sanitizeQuestState(JSON.parse(data.get(QUESTS_KEY)!));
+    const other = sanitizeQuestState(JSON.parse(data.get(`brett-und-blatt:pass:${b}:${QUESTS_KEY}`)!));
+    expect(active.progress['test:drei-siege']).toBeUndefined();
+    expect(active.done['test:eine-partie']).toBeDefined();
+    expect(other.progress['test:drei-siege']).toEqual({ g1: { n: 1 } });
+    // Nur der aktive Pass meldet Abschlüsse.
+    expect(takeCompletedQuests()).toEqual(['test:eine-partie']);
+  });
+
+  it('ein Gast zählt nicht', () => {
+    memoryBook().createNew({ name: '', avatar: '', hasCode: false }, { guest: true });
+    finish('g1', [0], [mia, bot]);
+    expect(data.get(QUESTS_KEY)).toBeUndefined();
+    expect(takeCompletedQuests()).toEqual([]);
+  });
+
+  it('„Quest-Buch ausblenden“ bleibt gespeichert und lässt sich zurücknehmen', () => {
+    finish('s1', [0], [mia, bot]);
+    setQuestsHidden(true);
+    expect(loadQuests().hidden).toBe(true);
+    expect(loadQuests().done['test:eine-partie']).toBeDefined();
+    setQuestsHidden(false);
+    expect(loadQuests().hidden).toBeUndefined();
+  });
+
+  it('kaputte gespeicherte Daten ergeben einen leeren Stand', () => {
+    data.set(QUESTS_KEY, '{kaputt');
+    expect(loadQuests()).toEqual({ version: 1, progress: {}, done: {}, claimed: {} });
+  });
+});
+
+describe('Pass-Block quests (#1650)', () => {
+  it('führt zusammen: Maximum je Zähler, früheste Abschlusszeit', async () => {
+    const { mergeQuestStates, sameQuestState } = await import('../packages/quests/src');
+    const a = sanitizeQuestState({ progress: { q: { g: { n: 2 } } }, done: { x: 9 } });
+    const b = sanitizeQuestState({ progress: { q: { g: { n: 3 } } }, done: { x: 4 } });
+    const m = mergeQuestStates(a, b);
+    expect(m.progress.q!.g!.n).toBe(3);
+    expect(m.done.x).toBe(4);
+    expect(sameQuestState(m, mergeQuestStates(b, a))).toBe(true);
+  });
+
+});

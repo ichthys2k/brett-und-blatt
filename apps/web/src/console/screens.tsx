@@ -33,6 +33,7 @@ const ConsoleOperator = lazy(() => import('./rest/ConsoleRest').then((m) => ({ d
 const ConsolePassView = lazy(() => import('./rest/ConsoleRest').then((m) => ({ default: m.ConsolePassView })));
 const ConsoleAccountReturn = lazy(() => import('./rest/ConsoleRest').then((m) => ({ default: m.ConsoleAccountReturn })));
 const ConsoleAccount = lazy(() => import('./ConsolePass').then((m) => ({ default: m.ConsoleAccount })));
+const ConsoleQuestBook = lazy(() => import('./quests/ConsoleQuestBook').then((m) => ({ default: m.ConsoleQuestBook })));
 const ConsolePassFetch = lazy(() => import('./pass/ConsolePairing').then((m) => ({ default: m.ConsolePassFetch })));
 const ConsolePassSend = lazy(() => import('./pass/ConsolePairing').then((m) => ({ default: m.ConsolePassSend })));
 const ConsoleClassLogin = lazy(() => import('./classes/ConsoleClassLogin').then((m) => ({ default: m.ConsoleClassLogin })));
@@ -138,6 +139,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleSchoolClass key={`${route.org}:${route.code}`} org={route.org} code={route.code} />);
     case 'classLogin':
       return later(<ConsoleClassLogin key={`${route.school ?? ''}:${route.code ?? ''}`} code={route.code} school={route.school} />);
+    case 'quests':
+      return later(<ConsoleQuestBook key={route.tab ?? ''} tab={route.tab} />);
     case 'passFetch':
       return later(<ConsolePassFetch />);
     case 'passSend':

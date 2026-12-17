@@ -12,6 +12,7 @@ import { checkNotice } from './rewards';
 import { deviceCounterId } from './deviceCounter';
 import { bakeNoteFor, creditBrezelbach } from './brezelbachReward';
 import { stampsFor } from './stamps';
+import { countQuestEvent } from './questStore';
 import { GARDEN_GAME, noteGardenGame } from './hofGarden';
 
 /*
@@ -140,6 +141,20 @@ export function saveRows(rows: readonly RecordRow[], seats: readonly SeatConfig[
       firstHardWin = !stampsFor(book, row.game.gameId).find((stamp) => stamp.kind === 'win-hard')!.earned;
       return JSON.stringify(recordGame(book, row.game, device, level, row.rated));
     });
+    // Quests (#1650): das Partieende zählt für die Quests des Passes dieser Zeile (nie für Gäste, siehe oben).
+    try {
+      countQuestEvent(row.passId, {
+        kind: 'gameFinished',
+        at: row.game.endedAt,
+        gameId: row.game.gameId,
+        mode: row.game.mode,
+        outcome: row.game.outcome,
+        rated: row.rated,
+        ...(level ? { botLevel: level } : {}),
+      });
+    } catch {
+      // Quests sind eine Zugabe und dürfen nie den Tisch stören.
+    }
     const trophy = trophyFor(row.game, level, firstHardWin);
     if (trophy) {
       passBook.updateStored(row.passId, TROPHIES_KEY, (raw) => {
