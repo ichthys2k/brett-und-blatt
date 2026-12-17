@@ -4301,6 +4301,13 @@
   gap: calc(0.5 * var(--kns-u));
 }
 
+:root[data-shell='console'] .kns-quest-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kns-gap, 0.75rem);
+  padding: var(--kns-gap, 0.75rem);
+}
+
 :root[data-shell='console'] .kns-quest-binding {
   font-weight: 600;
 }

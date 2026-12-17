@@ -57,6 +57,14 @@ export function sanitizeQuestState(raw: unknown): QuestState {
       if (ID_PATTERN.test(qid) && idx !== null && idx <= MAX_CLAIM) out.claimed[qid] = idx;
     }
   }
+  if (isRecord(raw.paid)) {
+    const paid: Record<string, number> = {};
+    for (const [qid, t] of Object.entries(raw.paid).slice(0, MAX_QUESTS)) {
+      const at = time(t);
+      if (ID_PATTERN.test(qid) && at !== null) paid[qid] = at;
+    }
+    if (Object.keys(paid).length > 0) out.paid = paid;
+  }
   if (raw.hidden === true) out.hidden = true;
   return out;
 }
@@ -100,6 +108,10 @@ export function mergeQuestStates(a: QuestState, b: QuestState): QuestState {
     }
   }
 
+  // Gebucht ist gebucht: Die Marke gilt, sobald ein Gerät sie kennt (früherer Zeitpunkt).
+  const paidIds = new Set([...Object.keys(a.paid ?? {}), ...Object.keys(b.paid ?? {})]);
+  if (paidIds.size > 0) out.paid = Object.fromEntries([...paidIds].map((qid) => [qid, Math.min(a.paid?.[qid] ?? Infinity, b.paid?.[qid] ?? Infinity)]));
+
   if (a.hidden === true) out.hidden = true;
   return out;
 }
@@ -123,7 +135,7 @@ export function sameQuestState(a: QuestState, b: QuestState): boolean {
       progress[qid] = {};
       for (const [gid, g] of Object.entries(goals)) progress[qid][gid] = g.seen ? { n: g.n, seen: [...g.seen].sort() } : { n: g.n };
     }
-    return canonical({ ...s, progress, hidden: s.hidden === true });
+    return canonical({ ...s, progress, paid: s.paid ?? {}, hidden: s.hidden === true });
   };
   return norm(a) === norm(b);
 }

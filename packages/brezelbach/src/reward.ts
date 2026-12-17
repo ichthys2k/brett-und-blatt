@@ -110,3 +110,33 @@ export function applyChoreReward(state: BrezelbachState, deviceId: string, codeI
   if (reward.duplicate) return { state, reward };
   return { state: bookChore(state, deviceId, { sessionId: choreSessionId(codeId), seconds: reward.seconds, pretzels: reward.pretzels, now }), reward };
 }
+
+/*
+ * Backzeit aus Quests (Q2.3, #1666): wie ein Gutschein ein fester Betrag in Minuten, gedeckelt durch die Tagesration
+ * (Rest, wenn nur noch wenig Platz ist; 0 und kein Fehler, wenn sie voll ist). Die Kennung im Kassenbuch (`credited`)
+ * sorgt dafür, dass eine Quest nur einmal bucht – auch nach dem Geräteabgleich.
+ */
+
+/** Kennung im Kassenbuch (`credited`) für die Backzeit einer Quest. */
+export const questSessionId = (questId: string): string => `quest:${questId}`;
+
+/** Wurde die Backzeit dieser Quest in diesem Dorf schon gebucht? Rein. */
+export function questBackzeitBooked(state: BrezelbachState, questId: string): boolean {
+  return state.credited.includes(questSessionId(questId));
+}
+
+/** Was die Quest-Backzeit bringen würde – rein, ohne den Stand zu ändern. */
+export function questBackzeitFor(state: BrezelbachState, questId: string, minutes: number, now: number): Reward {
+  if (questBackzeitBooked(state, questId)) return { seconds: 0, pretzels: 0, uncapped: 0, capped: false, duplicate: true };
+  const uncapped = Math.max(0, Math.round(minutes * 60));
+  const seconds = Math.min(uncapped, rewardRoomSeconds(state, now));
+  const pretzels = seconds > 0 ? Math.max(production(state, now) * seconds, (MIN_PRETZELS_PER_MINUTE * seconds) / 60) : 0;
+  return { seconds, pretzels, uncapped, capped: seconds < uncapped, duplicate: false };
+}
+
+/** Bucht die Backzeit einer Quest auf diesem Gerät. Eine schon gebuchte Quest ändert nichts. */
+export function applyQuestBackzeit(state: BrezelbachState, deviceId: string, questId: string, minutes: number, now: number): { state: BrezelbachState; reward: Reward } {
+  const reward = questBackzeitFor(state, questId, minutes, now);
+  if (reward.duplicate) return { state, reward };
+  return { state: bookChore(state, deviceId, { sessionId: questSessionId(questId), seconds: reward.seconds, pretzels: reward.pretzels, now }), reward };
+}

@@ -12,6 +12,8 @@ import {
   KNOCK_TTL_MS,
   MAX_KNOCKS,
   MAX_DISPLAYS,
+  MAX_MEMBERS,
+  MAX_WORLD_MEMBERS,
   PROTOCOL_VERSION,
   Room,
   SIGNAL_INTERVAL_MS,
@@ -19,9 +21,12 @@ import {
   SIGNAL_WINDOW_MS,
   WORLD_EVENTS_PER_SECOND,
   WORLD_EVENT_MAX,
+  WORLD_FAR_POSE_INTERVAL_MS,
+  WORLD_INTEREST_RADIUS,
   WORLD_POSE_INTERVAL_MS,
   WORLD_POSE_MAX,
   parseClientMessage,
+  worldPosePosition,
   type ClientMessage,
   type GameMessage,
   type RoomDeps,
@@ -1630,6 +1635,175 @@ describe('Anklopfen (#1120)', () => {
     expect(parseClientMessage(JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: 't'.repeat(20), name: 'x', avatar: '🐻', knock: 'ja' }))).not.toHaveProperty('knock');
     expect(parseClientMessage(JSON.stringify({ type: 'answerKnock', id: 'k1', ok: true }))).toEqual({ type: 'answerKnock', id: 'k1', ok: true });
     expect(parseClientMessage(JSON.stringify({ type: 'answerKnock', id: 'k1' }))).toBeNull();
+  });
+});
+
+describe('Welt-Räume für bis zu 64 Spieler (#1669)', () => {
+  const fill = (env: Env, count: number) => {
+    for (let i = 0; i < count; i += 1) env.client(`c${i}`, `token-${i}-0123456789abcdef`, `Spieler ${i}`).hello();
+  };
+
+  it('normale Räume fassen weiter nur 40 Mitglieder', () => {
+    const env = setup();
+    fill(env, MAX_MEMBERS);
+    const extra = env.client('zu-viel');
+    extra.hello();
+    expect(extra.last('error')?.code).toBe('roomFull');
+    expect(env.closed.has('zu-viel')).toBe(true);
+  });
+
+  it('als Welt angelegte Räume fassen 64, der 65. kommt nicht hinein', () => {
+    const env = setup();
+    env.room.makeWorld();
+    fill(env, MAX_WORLD_MEMBERS);
+    expect(env.room.presentCount()).toBe(MAX_WORLD_MEMBERS);
+    const extra = env.client('zu-viel');
+    extra.hello();
+    expect(extra.last('error')?.code).toBe('roomFull');
+  });
+
+  it('merkt sich das Welt-Kennzeichen beim Speichern und Wiederherstellen', () => {
+    const env = setup();
+    env.room.makeWorld();
+    const snap = env.room.snapshot();
+    expect(snap.world).toBe(true);
+    const restored = Room.restore(JSON.parse(JSON.stringify(snap)), env.deps);
+    expect(restored.snapshot().world).toBe(true);
+    const plain = setup();
+    expect(plain.room.snapshot().world).toBeUndefined();
+  });
+});
+
+describe('Posen nur an Nahe in Welt-Räumen (#1670)', () => {
+  const pose = (x: number, z: number) => `[0,${x},1,${z},0,0,0,0,0,1,1]`;
+  const worldRoom = (names: string[]) => {
+    const env = setup();
+    env.room.makeWorld();
+    const clients = names.map((n) => env.client(n));
+    clients.forEach((c) => c.hello());
+    clients.forEach((c) => c.send({ type: 'world', on: true }));
+    return { env, clients };
+  };
+  const count = (c: Client) => c.all().filter((m) => m.type === 'worldPose').length;
+
+  it('liest die Lage aus dem Posenpaket', () => {
+    expect(worldPosePosition(pose(3.5, -7))).toEqual([3.5, -7]);
+    expect(worldPosePosition('kaputt')).toBeNull();
+    expect(worldPosePosition('[1,"a",3]')).toBeNull();
+  });
+
+  it('schickt Nahen jede Pose, Fernen höchstens alle 2 Sekunden', () => {
+    const { env, clients } = worldRoom(['anna', 'ben', 'cara']);
+    const [anna, ben, cara] = clients as [Client, Client, Client];
+    // Ben und Cara melden ihre Lage; Cara steht weit weg.
+    ben.send({ type: 'worldPose', packet: pose(2, 2) });
+    cara.send({ type: 'worldPose', packet: pose(WORLD_INTEREST_RADIUS * 3, 0) });
+    anna.clear();
+    ben.clear();
+    cara.clear();
+    env.advance(WORLD_POSE_INTERVAL_MS);
+    anna.send({ type: 'worldPose', packet: pose(0, 0) });
+    expect(count(ben)).toBe(1);
+    expect(count(cara)).toBe(1); // erste Fern-Pose geht durch
+    for (let i = 0; i < 5; i += 1) {
+      env.advance(WORLD_POSE_INTERVAL_MS);
+      anna.send({ type: 'worldPose', packet: pose(0, 0) });
+    }
+    expect(count(ben)).toBe(6);
+    expect(count(cara)).toBe(1); // 500 ms später: Fern noch gedrosselt
+    env.advance(WORLD_FAR_POSE_INTERVAL_MS);
+    anna.send({ type: 'worldPose', packet: pose(0, 0) });
+    expect(count(cara)).toBe(2);
+  });
+
+  it('normale Räume reichen weiter jede Pose an alle weiter', () => {
+    const env = setup();
+    const [anna, ben, cara] = ['anna', 'ben', 'cara'].map((n) => env.client(n)) as [Client, Client, Client];
+    [anna, ben, cara].forEach((c) => c.hello());
+    [anna, ben, cara].forEach((c) => c.send({ type: 'world', on: true }));
+    cara.send({ type: 'worldPose', packet: pose(WORLD_INTEREST_RADIUS * 3, 0) });
+    env.advance(WORLD_POSE_INTERVAL_MS);
+    anna.send({ type: 'worldPose', packet: pose(0, 0) });
+    expect(count(cara)).toBe(1);
+    expect(count(ben)).toBe(2);
+  });
+
+  it('dünnt im Gedränge die Posen eines Spielers aus (#1673)', () => {
+    const names = Array.from({ length: 40 }, (_, i) => `s${i}`);
+    const { env, clients } = worldRoom(names);
+    const [anna, ben] = clients as [Client, Client];
+    for (const c of clients) c.send({ type: 'worldPose', packet: pose(1, 1) });
+    env.advance(WORLD_POSE_INTERVAL_MS * 10);
+    ben.clear();
+    let sent = 0;
+    for (let i = 0; i < 12; i += 1) {
+      anna.send({ type: 'worldPose', packet: pose(0, 0) });
+      env.advance(WORLD_POSE_INTERVAL_MS);
+    }
+    sent = count(ben);
+    // 39 nahe Empfänger: nur jede dritte Pose geht durch (statt aller 12).
+    expect(sent).toBeLessThanOrEqual(5);
+    expect(sent).toBeGreaterThanOrEqual(3);
+  });
+
+  it('schickt an alle, solange die Lage unbekannt ist', () => {
+    const { clients } = worldRoom(['anna', 'ben']);
+    const [anna, ben] = clients as [Client, Client];
+    anna.send({ type: 'worldPose', packet: 'kein-json-paket' });
+    expect(count(ben)).toBe(1);
+  });
+});
+
+describe('Bauprüfung in Welt-Räumen (#1671)', () => {
+  const delta = (by: string, d: unknown = [0, 1, 0, 5, 3]) => JSON.stringify({ k: 'e', s: 1, p: { type: 'delta', by, delta: d } });
+  const setup2 = (worldChecks?: boolean) => {
+    const env = setup();
+    if (worldChecks !== undefined) env.deps.worldChecks = worldChecks;
+    env.room.makeWorld();
+    const [anna, ben] = ['anna', 'ben'].map((n) => env.client(n)) as [Client, Client];
+    [anna, ben].forEach((c) => c.hello());
+    [anna, ben].forEach((c) => c.send({ type: 'world', on: true }));
+    const id = (c: Client, n: string) => c.room().members.find((m) => m.name === n)!.id;
+    const count = (c: Client) => c.all().filter((m) => m.type === 'worldEvent').length;
+    return { env, anna, ben, annaId: id(anna, 'anna'), benId: id(ben, 'ben'), count };
+  };
+
+  it('lässt gültige Änderungen durch', () => {
+    const { anna, ben, annaId, count } = setup2();
+    anna.send({ type: 'worldEvent', payload: delta(annaId) });
+    expect(count(ben)).toBe(1);
+  });
+
+  it('verwirft falschen Absender, ungültige Koordinaten und Unlesbares', () => {
+    const { anna, ben, annaId, benId, count } = setup2();
+    anna.send({ type: 'worldEvent', payload: delta(benId) });
+    anna.send({ type: 'worldEvent', payload: delta(annaId, [999, 1, 0, 5, 3]) });
+    anna.send({ type: 'worldEvent', payload: delta(annaId, [0, 1, 0, 5000, 3]) });
+    anna.send({ type: 'worldEvent', payload: 'kein json' });
+    expect(count(ben)).toBe(0);
+  });
+
+  it('lässt Rechte und Neustart nur vom Raumleiter zu, Gäste bauen nur mit Erlaubnis', () => {
+    const { env, anna, ben, annaId, benId, count } = setup2();
+    const rights = (by: string, allow: boolean) => JSON.stringify({ k: 'e', s: 1, p: { type: 'setRights', by, allowGuestsBuild: allow } });
+    ben.send({ type: 'worldEvent', payload: rights(benId, true) });
+    expect(count(anna)).toBe(0);
+    anna.send({ type: 'worldEvent', payload: rights(annaId, false) });
+    expect(count(ben)).toBe(1);
+    env.advance(1000);
+    ben.send({ type: 'worldEvent', payload: delta(benId) });
+    expect(count(anna)).toBe(0);
+    env.advance(1000);
+    anna.send({ type: 'worldEvent', payload: rights(annaId, true) });
+    env.advance(1000);
+    ben.send({ type: 'worldEvent', payload: delta(benId) });
+    expect(count(anna)).toBe(1);
+  });
+
+  it('lässt sich abschalten', () => {
+    const { anna, ben, benId, count } = setup2(false);
+    anna.send({ type: 'worldEvent', payload: delta(benId) });
+    expect(count(ben)).toBe(1);
   });
 });
 

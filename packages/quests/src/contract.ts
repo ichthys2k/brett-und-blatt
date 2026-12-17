@@ -94,6 +94,17 @@ export function questContractChecks(defs: readonly QuestDef[]): { name: string; 
       },
     },
     {
+      name: 'distinct passt zur Art des Ziels (Spiele bei gameFinished, Themen bei answerCorrect)',
+      run() {
+        for (const d of defs) {
+          for (const g of d.goals) {
+            if (g.distinct === 'gameId' && g.match.kind !== 'gameFinished') fail(`Quest „${d.id}“, Ziel „${g.id}“: distinct gameId nur bei gameFinished`);
+            if (g.distinct === 'topic' && g.match.kind !== 'answerCorrect') fail(`Quest „${d.id}“, Ziel „${g.id}“: distinct topic nur bei answerCorrect`);
+          }
+        }
+      },
+    },
+    {
       name: 'requires nennt nur bekannte andere Quests',
       run() {
         const ids = new Set(defs.map((d) => d.id));
@@ -119,6 +130,14 @@ export function questContractChecks(defs: readonly QuestDef[]): { name: string; 
           if (!d.rewardChoice) continue;
           const n = d.rewards?.length ?? 0;
           if (n < 2 || n > 3) fail(`Quest „${d.id}“: rewardChoice mit ${n} Belohnungen (erlaubt 2–3)`);
+        }
+      },
+    },
+    {
+      name: 'Ohne rewardChoice höchstens eine Belohnung',
+      run() {
+        for (const d of defs) {
+          if (!d.rewardChoice && (d.rewards?.length ?? 0) > 1 && d.source === 'builtin') fail(`Quest „${d.id}“: mehrere Belohnungen ohne rewardChoice`);
         }
       },
     },

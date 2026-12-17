@@ -1,15 +1,187 @@
-import type { QuestDef } from '@brett-und-blatt/quests';
+import type { QuestDef, QuestGoal } from '@brett-und-blatt/quests';
+import { CATEGORIES, type CategoryId } from './rubriken';
 
 /*
- * Quest-Katalog (Vorhaben #1648, Q1.2): welche Quests gerade zählen dürfen. Vorerst gibt es keine eingebauten Quests;
- * weitere Quellen (Ausrufer, Klasse, Familie, Auszeichnungen, Q1.3) melden sich mit `registerQuestSource` an.
+ * Quest-Katalog (Vorhaben #1648, Q1.2): welche Quests gerade zählen dürfen. Die eingebauten Quests (Q2.1, #1664; Q4.1, #1667; Q5.1, #1668)
+ * stehen in `BUILTIN_QUESTS`; weitere Quellen (Ausrufer, Klasse, Familie, Auszeichnungen, Q1.3) melden sich mit `registerQuestSource` an.
  */
 
 /** Liefert die Quests einer Quelle zum Zeitpunkt `now`. Darf nie werfen und nichts verändern. */
 export type QuestSource = (now: number) => readonly QuestDef[];
 
-/** Eingebaute Quests; vorerst leer (Q1.3 füllt sie). */
-const BUILTIN: readonly QuestDef[] = [];
+/** Drei verschiedene Spiele einer Rubrik; die Spiele kommen aus `rubriken.ts`, damit der Katalog nie ein unbekanntes Spiel nennt. */
+function rubricGoal(category: CategoryId): QuestGoal {
+  const spec = CATEGORIES.find((c) => c.id === category)!;
+  return { id: 'spiele', text: 'Spiele 3 verschiedene Spiele dieser Rubrik', match: { kind: 'gameFinished', gameIds: [...spec.gameIds] }, target: 3, distinct: 'gameId' };
+}
+
+/*
+ * Eingebaute Quests (Q2.1, #1664): „Erstes Mal“, Rubriken-Bündel und „mit Menschen“. Der Recorder zählt sie über
+ * `gameFinished`. Acht davon (Erstes Mal, Rubriken) bieten drei Figurenteile zur Wahl (Q2.2, #1665; Teile der Stufe schlicht bzw. schön aus `player-figure-shop.ts`, Auswahl fest, kein Zufall); drei der „mit Menschen“-Quests schenken eine feste Backzeit (Q2.3, #1666: 10, 15 und 20 Minuten, gegen die Tagesration, abzuholen im Quest-Buch).
+ * Auftraggeber sind Bewohner von Brezelbach (`packages/brezelbach/src/residents.ts`).
+ */
+export const BUILTIN_QUESTS: readonly QuestDef[] = [
+  {
+    id: 'erstes-mal:partie',
+    title: 'Die erste Partie',
+    text: 'Such dir ein Spiel aus und spiel es zu Ende, ganz in deinem Tempo.',
+    giver: 'Der Ausrufer',
+    source: 'builtin',
+    goals: [{ id: 'partie', text: 'Spiele 1 Partie zu Ende', match: { kind: 'gameFinished' }, target: 1 }],
+    rewardChoice: true,
+    rewards: [{ kind: 'figurePart', part: 'hut:muetze' }, { kind: 'figurePart', part: 'brille:rund' }, { kind: 'figurePart', part: 'extra:schal' }],
+  },
+  {
+    id: 'erstes-mal:sieg',
+    title: 'Der erste Sieg',
+    text: 'Bäckerin Gans freut sich, wenn dir eine Partie gelingt. Gewinnen darfst du gegen Bots oder gegen Mitspielende.',
+    giver: 'Bäckerin Gans',
+    source: 'builtin',
+    requires: ['erstes-mal:partie'],
+    goals: [{ id: 'sieg', text: 'Gewinne 1 Partie', match: { kind: 'gameFinished', outcome: 'win' }, target: 1 }],
+    rewardChoice: true,
+    rewards: [{ kind: 'figurePart', part: 'hut:kappe' }, { kind: 'figurePart', part: 'oben:ringel' }, { kind: 'figurePart', part: 'extra:fliege' }],
+  },
+  {
+    id: 'erstes-mal:online',
+    title: 'Online am Tisch',
+    text: 'Die Schreiberin Eule trägt gern ein, wenn jemand zum ersten Mal mit anderen über das Netz spielt.',
+    giver: 'Schreiberin Eule',
+    source: 'builtin',
+    goals: [{ id: 'online', text: 'Spiele 1 Partie online', match: { kind: 'gameFinished', modes: ['online'] }, target: 1 }],
+    rewardChoice: true,
+    rewards: [{ kind: 'figurePart', part: 'hut:barett' }, { kind: 'figurePart', part: 'extra:amulett' }, { kind: 'figurePart', part: 'brille:monokel' }],
+  },
+  {
+    id: 'erstes-mal:schwer',
+    title: 'Ein starker Gegner',
+    text: 'Müller Dachs kennt einen Bot, der kräftig mahlt. Miss dich mit ihm, wann es dir passt.',
+    giver: 'Müller Dachs',
+    source: 'builtin',
+    goals: [{ id: 'schwer', text: 'Spiele 1 Partie gegen einen Bot der Stufe schwer', match: { kind: 'gameFinished', minBotLevel: 'hard' }, target: 1 }],
+    rewardChoice: true,
+    rewards: [{ kind: 'figurePart', part: 'unten:reithose' }, { kind: 'figurePart', part: 'extra:halskrause' }, { kind: 'figurePart', part: 'hut:kapuze' }],
+  },
+  {
+    id: 'rubrik:brett',
+    title: 'Auf dem Brett',
+    text: 'Imker Igel hat in der Spielstube Strategie- und Brettspiele ausgelegt. Probiere ein paar verschiedene.',
+    giver: 'Imker Igel',
+    source: 'builtin',
+    goals: [rubricGoal('board')],
+    rewardChoice: true,
+    rewards: [{ kind: 'figurePart', part: 'oben:lederwams' }, { kind: 'figurePart', part: 'schuhe:schnabelschuhe' }, { kind: 'figurePart', part: 'brille:augenklappe' }],
+  },
+  {
+    id: 'rubrik:karten',
+    title: 'Am Kartentisch',
+    text: 'Krämerin Fuchs mischt gern Karten. Spiel verschiedene Karten- und Stichspiele mit.',
+    giver: 'Krämerin Fuchs',
+    source: 'builtin',
+    goals: [rubricGoal('cards')],
+    rewardChoice: true,
+    rewards: [{ kind: 'figurePart', part: 'haare:dutt' }, { kind: 'figurePart', part: 'extra:marotte' }, { kind: 'figurePart', part: 'brille:maske' }],
+  },
+  {
+    id: 'rubrik:familie',
+    title: 'Im Festsaal',
+    text: 'Der Abt lädt in den Festsaal zu Würfel-, Lege- und Ratespielen ein. Such dir drei verschiedene aus.',
+    giver: 'Der Abt',
+    source: 'builtin',
+    goals: [rubricGoal('family')],
+    rewardChoice: true,
+    rewards: [{ kind: 'figurePart', part: 'hut:narrenkappe' }, { kind: 'figurePart', part: 'oben:kleid' }, { kind: 'figurePart', part: 'schuhe:stulpenstiefel' }],
+  },
+  {
+    id: 'rubrik:mathe',
+    title: 'In der Schreibstube',
+    text: 'Baumeister Biber rechnet gern. Probiere verschiedene Rechenspiele aus, so oft und so lange du magst.',
+    giver: 'Baumeister Biber',
+    source: 'builtin',
+    goals: [rubricGoal('math')],
+    rewardChoice: true,
+    rewards: [{ kind: 'figurePart', part: 'haare:locken' }, { kind: 'figurePart', part: 'haare:zopf' }, { kind: 'figurePart', part: 'haare:undercut' }],
+  },
+  {
+    id: 'mit-menschen:zu-zweit',
+    title: 'Zu zweit am Tisch',
+    text: 'Der Hofnarr spielt am liebsten mit Gesellschaft: Reicht das Gerät weiter und spielt gemeinsam an einem Bildschirm.',
+    giver: 'Der Hofnarr',
+    source: 'builtin',
+    goals: [{ id: 'hotseat', text: 'Spiele 1 Partie mit Mitspielenden an einem Gerät', match: { kind: 'gameFinished', modes: ['hotseat'] }, target: 1 }],
+    rewards: [{ kind: 'backzeit', minutes: 10 }],
+  },
+  {
+    id: 'mit-menschen:abwechslung',
+    title: 'Reihum am Gerät',
+    text: 'Hinze der Kater schaut gern zu, wenn verschiedene Spiele gemeinsam gespielt werden.',
+    giver: 'Hinze der Kater',
+    source: 'builtin',
+    requires: ['mit-menschen:zu-zweit'],
+    goals: [{ id: 'hotseat', text: 'Spiele 3 verschiedene Spiele mit Mitspielenden an einem Gerät', match: { kind: 'gameFinished', modes: ['hotseat'] }, target: 3, distinct: 'gameId' }],
+    rewards: [{ kind: 'backzeit', minutes: 15 }],
+  },
+  {
+    id: 'mit-menschen:online-vielfalt',
+    title: 'Freunde im Netz',
+    text: 'Der Ausrufer erzählt gern, wer wo mit wem gespielt hat. Probiere online verschiedene Spiele aus.',
+    giver: 'Der Ausrufer',
+    source: 'builtin',
+    requires: ['erstes-mal:online'],
+    goals: [{ id: 'online', text: 'Spiele 3 verschiedene Spiele online', match: { kind: 'gameFinished', modes: ['online'] }, target: 3, distinct: 'gameId' }],
+    rewards: [{ kind: 'backzeit', minutes: 20 }],
+  },
+  {
+    id: 'mit-menschen:sieg',
+    title: 'Gemeinsam gewinnen',
+    text: 'König Nobel schätzt faires Spiel. Wenn dir eine Partie gegen Menschen gelingt, trägt er sie ein.',
+    giver: 'König Nobel',
+    source: 'builtin',
+    goals: [{ id: 'sieg', text: 'Gewinne 1 Partie gegen Menschen (am Gerät oder online)', match: { kind: 'gameFinished', outcome: 'win', modes: ['hotseat', 'online'] }, target: 1 }],
+  },
+  // Lernen (Q4.1, #1667): richtig beantwortete Lernfragen zählen als `answerCorrect` im eigenen Pass, das Thema ist der Paketname.
+  {
+    id: 'lernen:richtige-antworten',
+    title: 'Zehn richtige Antworten',
+    text: 'Die Schreiberin Eule sammelt gern kluge Antworten. Spiel ein Spiel mit eigenem Lernstoff, in deinem Tempo; jede richtige Antwort wird gezählt.',
+    giver: 'Schreiberin Eule',
+    source: 'builtin',
+    goals: [{ id: 'antworten', text: 'Beantworte 10 Fragen richtig', match: { kind: 'answerCorrect' }, target: 10 }],
+  },
+  {
+    id: 'lernen:themen',
+    title: 'Drei Themen probiert',
+    text: 'Imker Igel schaut gern in verschiedene Bücher. Spiel mit Lernstoff aus ein paar verschiedenen Themen und beantworte darin richtig.',
+    giver: 'Imker Igel',
+    source: 'builtin',
+    goals: [{ id: 'themen', text: 'Beantworte in 3 verschiedenen Themen etwas richtig', match: { kind: 'answerCorrect' }, target: 3, distinct: 'topic' }],
+  },
+  // Welten (Q5.1, #1668): Klötzchenland meldet echte eigene Aktionen als `worldEvent` (`mined`, `placed`, `crafted`).
+  {
+    id: 'welt:kloetzchenland:schuerfen',
+    title: 'Ein Häuflein Klötzchen',
+    text: 'Baumeister Biber braucht Material für seine Brücke. Bau im Klötzchenland Blöcke ab, wie es dir gefällt.',
+    giver: 'Baumeister Biber',
+    source: 'builtin',
+    goals: [{ id: 'schuerfen', text: 'Baue 20 Blöcke im Klötzchenland ab', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'mined' }, target: 20 }],
+  },
+  {
+    id: 'welt:kloetzchenland:basteln',
+    title: 'Etwas Eigenes basteln',
+    text: 'Müller Dachs zeigt dir gern, wie aus Funden etwas Neues wird. Öffne im Klötzchenland den Beutel und bastle ein Rezept.',
+    giver: 'Müller Dachs',
+    source: 'builtin',
+    goals: [{ id: 'basteln', text: 'Bastle 1 Rezept im Klötzchenland', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'crafted' }, target: 1 }],
+  },
+  {
+    id: 'welt:kloetzchenland:bauen',
+    title: 'Der erste Mauerring',
+    text: 'Bäckerin Gans träumt von einer kleinen Backstube. Setze im Klötzchenland Blöcke, so viele und so schön du magst.',
+    giver: 'Bäckerin Gans',
+    source: 'builtin',
+    goals: [{ id: 'bauen', text: 'Setze 10 Blöcke im Klötzchenland', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'placed' }, target: 10 }],
+  },
+];
 
 const sources = new Set<QuestSource>();
 
@@ -30,7 +202,7 @@ export function activeQuestDefs(now: number): QuestDef[] {
       out.push(def);
     }
   };
-  add(BUILTIN);
+  add(BUILTIN_QUESTS);
   for (const source of sources) {
     try {
       add(source(now));

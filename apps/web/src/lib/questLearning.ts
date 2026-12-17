@@ -1,0 +1,68 @@
+import type { SeatConfig } from '@brett-und-blatt/engine';
+import { learnOptionSummary } from '@brett-und-blatt/engine';
+import { topicKey, type QuestEvent } from '@brett-und-blatt/quests';
+import { passBook } from './passes';
+import { countQuestEvents } from './questStore';
+
+/*
+ * Lernereignis `answerCorrect` (Vorhaben #1648, Q4.1, #1667): Am Partieende zählt jede Karte, die das Spiel über seinen
+ * Lernbericht (`GameUi.learning.report`) als „sicher“ meldet, als richtige Antwort – aber nur in einer Partie mit gewähltem Lernstoff
+ * (Option `lern`). Gezählt wird nur im eigenen Pass: nie für Gäste, online nur der eigene Platz, am Gerät der Platz mit Pass bzw.
+ * der erste freie Platz (der gehört dem aktiven Pass, wie im Partiebuch). Gespeichert wird allein ein Zähler und der Themen-Schlüssel
+ * (`topicKey` des Paketnamens), nie Frage, Antwort oder Stoff.
+ */
+
+export interface LearnAnswerTarget {
+  seat: number;
+  /** Pass, dem die Antworten gehören; null: der aktive. */
+  passId: string | null;
+}
+
+/** Welche Plätze zählen für welchen Pass? Rein, spiegelt die Zuordnung des Partiebuchs (`rowsFor`). */
+export function learnAnswerTargets(seats: readonly SeatConfig[], online?: { yourSeat: number | null; tournament: boolean }): LearnAnswerTarget[] {
+  if (online) return online.yourSeat === null || online.tournament ? [] : [{ seat: online.yourSeat, passId: null }];
+  const out: LearnAnswerTarget[] = [];
+  let freeTaken = false;
+  seats.forEach((seat, index) => {
+    if (seat.kind !== 'human') return;
+    if (seat.passId) {
+      out.push({ seat: index, passId: seat.passId });
+    } else if (!freeTaken) {
+      // Plätze mit freiem Namen sind nicht eindeutig einem Pass zuzuordnen; nur der erste gehört dem aktiven Pass.
+      freeTaken = true;
+      out.push({ seat: index, passId: null });
+    }
+  });
+  return out;
+}
+
+/** Die Ereignisse einer Partie für einen Platz: je „sicherer“ Karte eines. Leer ohne Lernstoff. */
+export function answerEventsFor(rows: readonly { sure: boolean }[], options: Readonly<Record<string, unknown>> | undefined, at: number): QuestEvent[] {
+  const summary = learnOptionSummary(options?.lern);
+  if (!summary) return [];
+  const topic = topicKey(summary.name);
+  const right = rows.filter((row) => row.sure).length;
+  return Array.from({ length: right }, (): QuestEvent => ({ kind: 'answerCorrect', at, ...(topic ? { topic } : {}) }));
+}
+
+/**
+ * Zählt die richtigen Antworten einer Partie für die Quests. `report` liefert den Lernbericht eines Platzes. Ein Gast zählt nichts;
+ * Quests sind eine Zugabe und dürfen den Tisch nie stören.
+ */
+export function countLearnAnswers(input: {
+  seats: readonly SeatConfig[];
+  options: Readonly<Record<string, unknown>> | undefined;
+  report: (seat: number) => { sure: boolean }[];
+  online?: { yourSeat: number | null; tournament: boolean };
+  at: number;
+}): void {
+  const guestId = passBook.activeIsGuest() ? passBook.activeId() : undefined;
+  for (const target of learnAnswerTargets(input.seats, input.online)) {
+    if (guestId !== undefined && (target.passId === null || target.passId === guestId)) continue;
+    try {
+      countQuestEvents(target.passId, answerEventsFor(input.report(target.seat), input.options, input.at));
+    } catch {
+      // Quests sind eine Zugabe und dürfen nie den Tisch stören.
+    }
+  }
+}

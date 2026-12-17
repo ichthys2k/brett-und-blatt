@@ -34,6 +34,8 @@ Content-Type: application/json
 { "isPublic": false }
 ```
 
+Für Echtzeit-Welten (Vorhaben #1640) kann ein privater Raum mit `{ "isPublic": false, "world": true }` als Welt-Raum angelegt werden; er fasst bis zu 64 statt 40 Mitglieder (`MAX_WORLD_MEMBERS`). Ohne das Feld bleibt alles wie bisher.
+
 Antwort `201` mit `{ "code": "🐻🦊🌈🚀" }`. Ein Raumcode besteht aus vier Emoji (`ROOM_EMOJIS` in `packages/online/src/codes.ts`) und muss in Adressen URL-kodiert werden.
 
 - `GET /rooms/<Code>?client=…` ohne WebSocket antwortet mit `{ "exists": true | false }`.

@@ -12,6 +12,7 @@ export type QuestEvent =
       rated: boolean;
       botLevel?: 'easy' | 'medium' | 'hard';
     }
+  /** `topic`: Schlüssel des Themas aus `topicKey` (nie der Stoff selbst, nie die Frage oder Antwort). */
   | { kind: 'answerCorrect'; at: number; packId?: string; topic?: string }
   | { kind: 'worldEvent'; at: number; worldId: string; name: string; count?: number }
   | { kind: 'familyConfirmed'; at: number; questId: string };
@@ -42,7 +43,8 @@ export interface QuestGoal {
   /** Soll, mindestens 1. */
   target: number;
   /** Nur verschiedene Spiele zählen. */
-  distinct?: 'gameId';
+  /** Nur verschiedene Spiele (`gameId`) bzw. Themen (`topic`, nur bei `answerCorrect`) zählen. */
+  distinct?: 'gameId' | 'topic';
 }
 
 export type QuestReward =
@@ -75,7 +77,7 @@ export interface QuestDef {
 
 export interface GoalProgress {
   n: number;
-  /** Bereits gezählte Spiele bei `distinct: 'gameId'` (höchstens 100). */
+  /** Bereits gezählte Spiele bzw. Themen-Schlüssel bei `distinct` (höchstens 100). */
   seen?: string[];
 }
 
@@ -88,6 +90,8 @@ export interface QuestState {
   done: Record<string, number>;
   /** questId → Index der gewählten Belohnung. */
   claimed: Record<string, number>;
+  /** questId → Zeitpunkt, zu dem die Backzeit-Belohnung gebucht wurde (Q2.3); fehlt, solange nichts gebucht ist. */
+  paid?: Record<string, number>;
   /** Quest-Buch ausgeblendet. */
   hidden?: boolean;
 }

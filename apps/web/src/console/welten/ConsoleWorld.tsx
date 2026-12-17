@@ -11,6 +11,7 @@ import { loadSources } from '../../lib/learnSources';
 import { loadCollection } from '../../lib/library';
 import { GAME_SERVER, createRoom, useRoomConnection } from '../../lib/online';
 import { pageAddress, navigate, paths } from '../../lib/router';
+import { countWorldEvent } from '../../lib/questStore';
 import { sound } from '../../lib/sound';
 import { storage, type Profile } from '../../lib/storage';
 import { loadWorldUi, worldInfoById, type WorldUiComponent } from '../../lib/worlds';
@@ -118,7 +119,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
     if (!GAME_SERVER || roomBusy) return;
     setRoomBusy(true);
     try {
-      const nextCode = await createRoom({ isPublic: false });
+      const nextCode = await createRoom({ isPublic: false, world: true });
       navigate(paths.worldRoom(worldId, nextCode, forceFallback ? { fallback: true } : undefined));
     } catch {
       await askAlert({
@@ -222,6 +223,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         roomBusy={roomBusy}
         copied={copied}
         onSound={(name) => sound.play(name)}
+        onGameEvent={(name) => countWorldEvent(worldId, name)}
         loadLearnItems={fetchWorldLearnItems}
         brezelbachBuildings={brezelbachBuildings}
         canSaveToServer={canSaveToServer}

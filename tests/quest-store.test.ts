@@ -19,7 +19,7 @@ vi.mock('../apps/web/src/lib/playerPass', () => ({ passSyncSoon: () => undefined
 vi.mock('../apps/web/src/lib/chronikStore', () => ({ rememberReplay: () => undefined }));
 
 const { rowsFor, saveRows } = await import('../apps/web/src/lib/passRecorder');
-const { QUESTS_KEY, loadQuests, setQuestsHidden, takeCompletedQuests } = await import('../apps/web/src/lib/questStore');
+const { QUESTS_KEY, countWorldEvent, loadQuests, setQuestsHidden, takeCompletedQuests } = await import('../apps/web/src/lib/questStore');
 const { registerQuestSource, activeQuestDefs } = await import('../apps/web/src/lib/questCatalog');
 const { createPassBook, SCOPED_KEYS } = await import('../apps/web/src/lib/passes');
 const { sanitizeQuestState } = await import('../packages/quests/src');
@@ -41,6 +41,8 @@ const anyGame: QuestDef = {
 };
 registerQuestSource(() => [winThree, anyGame]);
 
+// Die eingebauten Quests (Q2.1) zählen mit; diese Tests prüfen nur die eigenen Test-Quests.
+const ownCompleted = () => takeCompletedQuests().filter((id) => id.startsWith('test:'));
 const memoryBook = () =>
   createPassBook({ get: (k) => data.get(k) ?? null, set: (k, v) => void data.set(k, v), remove: (k) => void data.delete(k), keys: () => [...data.keys()] });
 const bot = { kind: 'bot' as const, name: 'Computer', level: 'hard' as const };
@@ -60,8 +62,9 @@ describe('Quest-Stand je Pass (#1650)', () => {
     });
     registerQuestSource(() => [{ ...winThree, title: 'doppelt' }]);
     const defs = activeQuestDefs(1);
-    expect(defs.map((d) => d.id)).toEqual(['test:drei-siege', 'test:eine-partie']);
-    expect(defs[0]!.title).toBe('Drei Siege');
+    const own = defs.filter((d) => d.id.startsWith('test:'));
+    expect(own.map((d) => d.id)).toEqual(['test:drei-siege', 'test:eine-partie']);
+    expect(own[0]!.title).toBe('Drei Siege');
   });
 
   it('SCOPED_KEYS enthält den Quest-Schlüssel', () => {
@@ -73,8 +76,8 @@ describe('Quest-Stand je Pass (#1650)', () => {
     const state = sanitizeQuestState(JSON.parse(data.get(QUESTS_KEY)!));
     expect(state.progress['test:drei-siege']).toEqual({ g1: { n: 1 } });
     expect(state.done['test:eine-partie']).toBe(5000);
-    expect(takeCompletedQuests()).toEqual(['test:eine-partie']);
-    expect(takeCompletedQuests()).toEqual([]);
+    expect(ownCompleted()).toEqual(['test:eine-partie']);
+    expect(ownCompleted()).toEqual([]);
   });
 
   it('Niederlage zählt für „Partie spielen“, nicht für „Siege“', () => {
@@ -97,14 +100,39 @@ describe('Quest-Stand je Pass (#1650)', () => {
     expect(active.done['test:eine-partie']).toBeDefined();
     expect(other.progress['test:drei-siege']).toEqual({ g1: { n: 1 } });
     // Nur der aktive Pass meldet Abschlüsse.
-    expect(takeCompletedQuests()).toEqual(['test:eine-partie']);
+    expect(ownCompleted()).toEqual(['test:eine-partie']);
   });
 
   it('ein Gast zählt nicht', () => {
     memoryBook().createNew({ name: '', avatar: '', hasCode: false }, { guest: true });
     finish('g1', [0], [mia, bot]);
     expect(data.get(QUESTS_KEY)).toBeUndefined();
-    expect(takeCompletedQuests()).toEqual([]);
+    expect(ownCompleted()).toEqual([]);
+  });
+
+  it('Welt-Ereignisse aus dem Klötzchenland zählen für den aktiven Pass (#1668)', () => {
+    for (let i = 0; i < 19; i++) countWorldEvent('kloetzchenland', 'mined', 100 + i);
+    let state = loadQuests();
+    expect(state.progress['welt:kloetzchenland:schuerfen']).toEqual({ schuerfen: { n: 19 } });
+    expect(state.done['welt:kloetzchenland:schuerfen']).toBeUndefined();
+    expect(countWorldEvent('kloetzchenland', 'mined', 200)).toEqual(['welt:kloetzchenland:schuerfen']);
+    expect(countWorldEvent('kloetzchenland', 'crafted', 201)).toEqual(['welt:kloetzchenland:basteln']);
+    // Eine andere Welt oder ein anderer Name zählt nicht.
+    countWorldEvent('gipfel', 'placed', 202);
+    countWorldEvent('kloetzchenland', 'unbekannt', 203);
+    for (let i = 0; i < 10; i++) countWorldEvent('kloetzchenland', 'placed', 300 + i);
+    state = loadQuests();
+    expect(state.done['welt:kloetzchenland:schuerfen']).toBe(200);
+    expect(state.done['welt:kloetzchenland:basteln']).toBe(201);
+    expect(state.done['welt:kloetzchenland:bauen']).toBe(309);
+    // Fertig bleibt fertig, weiteres Schürfen ändert nichts.
+    expect(countWorldEvent('kloetzchenland', 'mined', 400)).toEqual([]);
+  });
+
+  it('ein Gast zählt in der Welt nicht (#1668)', () => {
+    memoryBook().createNew({ name: '', avatar: '', hasCode: false }, { guest: true });
+    expect(countWorldEvent('kloetzchenland', 'mined', 100)).toEqual([]);
+    expect(data.get(QUESTS_KEY)).toBeUndefined();
   });
 
   it('„Quest-Buch ausblenden“ bleibt gespeichert und lässt sich zurücknehmen', () => {

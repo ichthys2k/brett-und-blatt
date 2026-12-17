@@ -65,6 +65,8 @@ function botPublicSeat(module: AnyGameModule, seat: { level: BotLevel; botId?: s
 
 /** Höchstens so viele Mitglieder (Spieler und Zuschauer) pro Raum. */
 export const MAX_MEMBERS = 40;
+/** Welt-Räume (#1669, Vorhaben #1640): Räume, die als Welt angelegt wurden, fassen bis zu so viele Mitglieder. */
+export const MAX_WORLD_MEMBERS = 64;
 /** Wie viele Tisch-Bildschirme (Fernseher, Beamer, Tafel) ein Raum bedient. Sie zählen nicht als Mitglieder. */
 export const MAX_DISPLAYS = 3;
 /** Kulanz bei Zeitablauf für die Netzverzögerung. */
@@ -91,6 +93,68 @@ export const XR_RTC_PER_MINUTE = 120;
 export const WORLD_POSE_INTERVAL_MS = 100;
 /** Echtzeit-Welten (#1616): höchstens so viele verlässliche Relay-Ereignisse je Sekunde und Verbindung. */
 export const WORLD_EVENTS_PER_SECOND = 10;
+/** Welt-Räume (#1670): Posen gehen nur an Mitglieder in diesem Umkreis (in Blöcken) um den Absender. */
+export const WORLD_INTEREST_RADIUS = 80;
+/** Welt-Räume (#1670): Ferne bekommen die Pose eines Absenders nur alle so viele Millisekunden. */
+export const WORLD_FAR_POSE_INTERVAL_MS = 2000;
+/** Welt-Räume (#1673): Ab so vielen nahen Empfängern sendet ein Spieler seltener (Last wächst sonst mit dem Quadrat). */
+export const WORLD_NEAR_FULL_RATE = 16;
+
+/** Liest Ost- und Süd-Lage (x, z) aus einem Posenpaket `[seat, x, y, z, …]`; `null`, wenn nicht lesbar. */
+export function worldPosePosition(packet: string): readonly [number, number] | null {
+  if (packet.length < 11 || packet.charCodeAt(0) !== 91) return null;
+  try {
+    const parsed: unknown = JSON.parse(packet);
+    if (!Array.isArray(parsed) || parsed.length < 4) return null;
+    const x = parsed[1];
+    const z = parsed[3];
+    return typeof x === 'number' && typeof z === 'number' && Number.isFinite(x) && Number.isFinite(z) ? [x, z] : null;
+  } catch {
+    return null;
+  }
+}
+/** Welt-Räume (#1671): Größte erlaubte Chunk-Koordinate (Weltrand ±32 plus Spielraum) und Höhe in Chunks. */
+export const WORLD_DELTA_MAX_CHUNK = 64;
+export const WORLD_DELTA_MAX_CY = 3;
+
+/**
+ * Prüft ein Bau-Ereignis einer Welt (Klötzchenland-Format `{k:'e', p:{type, by, …}}`) für den Absender.
+ * `allowGuests` ist der zuletzt vom Raumleiter gemeldete Stand. Liefert `false`, wenn der Server es verwerfen soll.
+ * Unbekannte Nachrichtenarten bleiben erlaubt (die Clients prüfen selbst); geprüft wird nur, was Bauen betrifft.
+ */
+export function worldEventAllowed(
+  payload: string,
+  senderId: string,
+  hostId: string | null,
+  allowGuests: boolean,
+): boolean {
+  let wire: unknown;
+  try {
+    wire = JSON.parse(payload);
+  } catch {
+    return false;
+  }
+  if (!wire || typeof wire !== 'object' || Array.isArray(wire)) return false;
+  const msg = wire as Record<string, unknown>;
+  if (msg.k !== 'e') return true;
+  const ev = msg.p;
+  if (!ev || typeof ev !== 'object' || Array.isArray(ev)) return false;
+  const e = ev as Record<string, unknown>;
+  if (e.type !== 'delta' && e.type !== 'setRights' && e.type !== 'reset') return true;
+  if (e.by !== senderId) return false;
+  if (e.type !== 'delta') return hostId === null || senderId === hostId;
+  if (!allowGuests && hostId !== null && senderId !== hostId) return false;
+  const d = e.delta;
+  if (!Array.isArray(d) || d.length !== 5) return false;
+  const [cx, cy, cz, idx, block] = d as unknown[];
+  const int = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
+  return (
+    int(cx) && int(cy) && int(cz) && int(idx) && int(block) &&
+    Math.abs(cx) <= WORLD_DELTA_MAX_CHUNK && Math.abs(cz) <= WORLD_DELTA_MAX_CHUNK &&
+    cy >= 0 && cy <= WORLD_DELTA_MAX_CY && idx >= 0 && idx < 4096 && block >= 0 && block < 64
+  );
+}
+
 /** Turnierpartie: So lange wartet der Raum darauf, dass beide Gegner erscheinen. */
 export const MATCH_ARRIVAL_MS = 5 * 60 * 1000;
 /** Turnierpartie: So lange darf die Verbindung weg sein, dann ist die Partie verloren (kein Bot). */
@@ -162,6 +226,8 @@ export interface RoomDeps {
   close(connectionId: string): void;
   /** Wird nach jeder Änderung aufgerufen, die gespeichert werden sollte. */
   changed?(): void;
+  /** Welt-Räume (#1671): Bau-Ereignisse prüfen (Absender, Grenzen, Baurechte). Fehlt oder `true`: an; `false`: aus. */
+  worldChecks?: boolean;
   /** Bedenkzeit der Bots je Stufe – auf dem Server eventuell knapper. */
   botBudgetMs?: Partial<Record<BotLevel, number>>;
   /** Mindest-Bedenkzeit der Bots in rundenbasierten Spielen (`SessionDeps.botPauseMs`); fehlt: ohne Pause. */
@@ -261,6 +327,8 @@ export interface RoomSnapshot {
   voiceMuted?: string[];
   /** Öffentliche Taverne (#916). */
   tavern?: true;
+  /** Als Welt angelegt (#1669). */
+  world?: true;
 }
 
 /**
@@ -300,7 +368,11 @@ export class Room {
   /** VR-Treffpunkt: wann je Verbindung zuletzt ein Rückfall-Kopf weitergereicht wurde und wie viele Vermittlungen zuletzt kamen. */
   private xrLimits = new Map<string, { pose: number; rtc: number[] }>();
   /** Echtzeit-Welten (#1616): wann zuletzt ein WebSocket-Posenpaket und welche Relay-Ereignisse je Verbindung gesendet wurden. */
-  private worldLimits = new Map<string, { pose: number; events: number[] }>();
+  /** Welt-Räume (#1671): zuletzt gemeldetes Baurecht für Gäste (Standard: erlaubt, wie im Startdokument). */
+  private worldAllowGuests = true;
+  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[] }>();
+  /** Letzte bekannte Lage (x, z) je Mitglied in Welt-Räumen (#1670), nur im Speicher. */
+  private worldPositions = new Map<string, readonly [number, number]>();
   private hostId: string | null = null;
   /** Geheime Kennung, die beim Eintreten die Raumleitung bekommt – etwa die Verfasserin eines Zettels vom Schwarzen Brett (#65). */
   private reservedHost: string | null = null;
@@ -326,6 +398,8 @@ export class Room {
   private muted = false;
   /** Öffentliche Taverne (#916): Fantasienamen, keine Leitungsrechte über andere, Melden mit Folgen. */
   private tavern = false;
+  /** Als Welt angelegt (#1669): größere Raumgröße für Echtzeit-Welten. */
+  private worldRoom = false;
   private tavernReports = new TavernReports();
   /** Letzter Aufruf „alle an die Plätze“ (#916), gegen Dauerfeuer. */
   private lastGatherAt = -Infinity;
@@ -338,6 +412,17 @@ export class Room {
     this.lobby = { gameId: null, options: {}, time: 'relaxed', seats: [], isPublic };
     this.createdAt = deps.now();
     this.lastActivity = deps.now();
+  }
+
+  /** Kennzeichnet den Raum als Welt-Raum (#1669): Platz für bis zu `MAX_WORLD_MEMBERS`. Bleibt beim Speichern erhalten. */
+  makeWorld(): void {
+    this.worldRoom = true;
+  }
+
+  /** Wie viele Mitglieder der Raum fasst. */
+  private capacity(): number {
+    if (this.tavern) return TAVERN_CAPACITY;
+    return this.worldRoom ? MAX_WORLD_MEMBERS : MAX_MEMBERS;
   }
 
   /** Macht den Raum zur öffentlichen Taverne (#916); bleibt beim Speichern erhalten. */
@@ -686,6 +771,7 @@ export class Room {
       ...(this.voiceReported !== null ? { voiceReported: this.voiceReported } : {}),
       ...(this.voiceMuted.size > 0 ? { voiceMuted: [...this.voiceMuted] } : {}),
       ...(this.tavern ? { tavern: true as const } : {}),
+      ...(this.worldRoom ? { world: true as const } : {}),
     };
   }
 
@@ -710,6 +796,7 @@ export class Room {
     room.match = snapshot.match ?? null;
     room.voiceReported = snapshot.voiceReported ?? null;
     room.tavern = snapshot.tavern === true;
+    room.worldRoom = snapshot.world === true;
     room.voiceMuted = new Set(snapshot.voiceMuted ?? []);
     const now = deps.now();
     for (const m of snapshot.members) {
@@ -781,7 +868,7 @@ export class Room {
     let member = this.members.get(this.tokens.get(message.token) ?? '');
     if (!member) {
       const matchSeat = this.match ? this.match.config.tokens.indexOf(message.token) : -1;
-      if (this.members.size >= (this.tavern ? TAVERN_CAPACITY : MAX_MEMBERS) && matchSeat < 0) {
+      if (this.members.size >= this.capacity() && matchSeat < 0) {
         this.error(connectionId, 'roomFull', 'Der Raum ist voll.');
         return this.deps.close(connectionId);
       }
@@ -1560,6 +1647,7 @@ export class Room {
     if (seat !== null && this.phase === 'playing') this.vacateSeat(seat);
     else if (seat !== null && this.game) this.game.seatMembers[seat] = null;
     this.members.delete(member.id);
+    this.worldPositions.delete(member.id);
     this.voiceMuted.delete(member.id);
     this.tavernReports.forget(member.id);
     this.tokens.delete(member.token);
@@ -1925,7 +2013,7 @@ export class Room {
     const match = this.match
       ? { tournament: this.match.config.tournament, label: this.match.config.label, noShow: this.match.noShow !== null, ...(series ? { series: { bestOf: series.bestOf, score: this.seriesScoreBySeat(series), next: series.nextAt, done: series.winner !== undefined } } : {}) }
       : undefined;
-    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
+    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
   }
 
   /** Muss ein Neuer anklopfen (#1120)? Nur in privaten Räumen mit Raumleitung, nicht in Taverne und Turnierpartien. */
@@ -2216,11 +2304,12 @@ export class Room {
     if (!this.worldConnections.has(connectionId)) return;
     const now = this.deps.now();
     if (this.tavern && this.tavernReports.hiddenUntil(member.id, now) !== null) return;
-    const limits = this.worldLimits.get(connectionId) ?? { pose: -WORLD_POSE_INTERVAL_MS, events: [] };
+    const limits = this.worldLimits.get(connectionId) ?? { pose: -WORLD_POSE_INTERVAL_MS, farAt: -WORLD_FAR_POSE_INTERVAL_MS, events: [] };
     this.worldLimits.set(connectionId, limits);
     if (message.type === 'worldPose') {
       if (now - limits.pose < WORLD_POSE_INTERVAL_MS) return;
       limits.pose = now;
+      if (this.worldRoom) return this.relayWorldPose(member, message.packet, limits, now);
       for (const other of this.members.values()) {
         if (other.id === member.id) continue;
         for (const connection of other.connections) {
@@ -2234,6 +2323,10 @@ export class Room {
     limits.events = limits.events.filter((t) => now - t < 1000);
     if (limits.events.length >= WORLD_EVENTS_PER_SECOND) return;
     limits.events.push(now);
+    if (this.worldRoom && this.deps.worldChecks !== false) {
+      if (!worldEventAllowed(message.payload, member.id, this.hostId, this.worldAllowGuests)) return;
+      this.noteWorldRights(message.payload, member.id);
+    }
     if (message.to !== undefined) {
       const target = this.members.get(message.to);
       if (!target || target.id === member.id) return;
@@ -2251,6 +2344,49 @@ export class Room {
           this.deps.send(connection, { type: 'worldEvent', from: member.id, payload: message.payload });
         }
       }
+    }
+  }
+
+  /** Merkt sich, ob der Raumleiter das Mitbauen erlaubt (aus seinem `setRights`). */
+  private noteWorldRights(payload: string, senderId: string): void {
+    if (senderId !== this.hostId || !payload.includes('setRights')) return;
+    try {
+      const p = (JSON.parse(payload) as { p?: { type?: unknown; allowGuestsBuild?: unknown } }).p;
+      if (p?.type === 'setRights' && typeof p.allowGuestsBuild === 'boolean') this.worldAllowGuests = p.allowGuestsBuild;
+    } catch {
+      /* nicht lesbar: Stand bleibt */
+    }
+  }
+
+  /**
+   * Welt-Räume (#1670): Posen nur an Mitglieder in der Nähe des Absenders, Ferne erhalten sie
+   * höchstens alle `WORLD_FAR_POSE_INTERVAL_MS`. Ohne bekannte Lage geht die Pose an alle.
+   */
+  private relayWorldPose(from: Member, packet: string, limits: { pose: number; farAt: number }, now: number): void {
+    const pos = worldPosePosition(packet);
+    if (pos) this.worldPositions.set(from.id, pos);
+    const here = pos ?? this.worldPositions.get(from.id) ?? null;
+    const sendFar = now - limits.farAt >= WORLD_FAR_POSE_INTERVAL_MS;
+    let sentFar = false;
+    let nearCount = 0;
+    for (const other of this.members.values()) {
+      if (other.id === from.id) continue;
+      const there = this.worldPositions.get(other.id);
+      const near = !here || !there || (here[0] - there[0]) ** 2 + (here[1] - there[1]) ** 2 <= WORLD_INTEREST_RADIUS ** 2;
+      if (!near) {
+        if (!sendFar) continue;
+        sentFar = true;
+      } else nearCount++;
+      for (const connection of other.connections) {
+        if (this.worldConnections.has(connection)) {
+          this.deps.send(connection, { type: 'worldPose', from: from.id, packet });
+        }
+      }
+    }
+    if (sentFar) limits.farAt = now;
+    // Dichtes Gedränge: die nächsten Posen dieses Spielers kommen entsprechend seltener durch.
+    if (nearCount > WORLD_NEAR_FULL_RATE) {
+      limits.pose = now + (Math.ceil(nearCount / WORLD_NEAR_FULL_RATE) - 1) * WORLD_POSE_INTERVAL_MS;
     }
   }
 

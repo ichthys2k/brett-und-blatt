@@ -41,6 +41,8 @@ export interface WorldUiComponentProps {
   roomBusy?: boolean;
   copied?: boolean;
   onSound?: (name: SoundName) => void;
+  /** Echte eigene Aktionen der Welt (z. B. `mined`, `placed`, `crafted`); die Web-App zählt sie für Quests (#1668). */
+  onGameEvent?: (name: string) => void;
   loadLearnItems?: () => Promise<LearnItem[]>;
   brezelbachBuildings?: Readonly<Record<string, number>>;
   /** Schalter `welten-speichern` (#1359, #1621): ohne Schalter nur lokaler Browser-Speicher + flüchtige Runden. */
