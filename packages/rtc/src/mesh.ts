@@ -112,7 +112,7 @@ export class RtcMesh {
     }
   }
 
-  private create(id: string, wish: PeerWish): Peer {
+  private create(id: string, wish: PeerWish, rebuilding = false): Peer {
     const pc = new RTCPeerConnection({ iceServers: this.iceServers, iceTransportPolicy: this.relayOnly ? 'relay' : 'all' });
     const peer: Peer = { pc, polite: this.you > id, makingOffer: false, ignoreOffer: false, channel: null, reliable: null, audioSender: null, wish, started: Date.now(), pending: [] };
     this.peers.set(id, peer);
@@ -120,6 +120,10 @@ export class RtcMesh {
       if (event.candidate) this.send({ type: 'rtc', to: id, signal: { kind: 'ice', candidate: event.candidate.candidate, sdpMid: event.candidate.sdpMid, sdpMLineIndex: event.candidate.sdpMLineIndex } });
     };
     pc.onnegotiationneeded = async () => {
+      // Beim symmetrischen Datenkanal-Erstaufbau startet allein der unhöfliche Peer (`you < id`),
+      // damit keine Offer-Kollision samt implizitem Rollback in Chromium entsteht;
+      // nach dem Erstaufbau (`pc.remoteDescription !== null`), mit Tonspur oder beim Neuaufbau verhandeln beide.
+      if (peer.polite && peer.wish.data && !peer.audioSender && !pc.remoteDescription && !rebuilding) return;
       try {
         peer.makingOffer = true;
         await pc.setLocalDescription();
@@ -185,7 +189,7 @@ export class RtcMesh {
     peer.pc.close();
     this.peers.delete(id);
     this.events.onAudio?.(id, null);
-    if (rebuild) this.create(id, rebuild === true ? peer.wish : rebuild);
+    if (rebuild) this.create(id, rebuild === true ? peer.wish : rebuild, rebuild === true);
   }
 
   /** Vermittlungsdaten eines anderen Geräts. */
@@ -225,6 +229,11 @@ export class RtcMesh {
 
   isOpen(id: string): boolean {
     return this.peers.get(id)?.channel?.readyState === 'open';
+  }
+
+  /** Ist der verlässliche Datenkanal „ereignis“ zu diesem Mitglied offen? */
+  isReliableOpen(id: string): boolean {
+    return this.peers.get(id)?.reliable?.readyState === 'open';
   }
 
   /** Wie lange schon versucht wird, ohne dass der Datenkanal offen ist (für den Rückfall). */

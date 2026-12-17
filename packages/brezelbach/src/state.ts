@@ -118,6 +118,8 @@ export interface DeviceLedger {
   crib?: number;
   /** Nikolaus von Brezelbach (W5): höchste erreichte Stufe 0–8, wächst nur und bleibt für immer; fehlt bei 0. */
   santa?: number;
+  /** Gekaufte Teile der Spielfigur (#1603, `<platz>:<form>`): wächst nur, bleibt beim Aufstieg und für immer; fehlt, wenn keine. */
+  shop?: string[];
   /** Weihnachtsgebäck (W4): Bitmaske der gesammelten Sorten, wächst nur und bleibt für immer; fehlt, wenn keine. */
   treats?: number;
   /** Weihnachtsbäckerei je Saisonjahr (W3): Türchen und Feste; fehlt, wenn nichts geöffnet wurde. */
@@ -219,6 +221,7 @@ function withLedger(state: BrezelbachState, deviceId: string): { next: Brezelbac
     ...(old.herald ? { herald: [...old.herald] } : {}),
     ...(old.imports ? { imports: [...old.imports] } : {}),
     ...(old.gamesEver ? { gamesEver: [...old.gamesEver] } : {}),
+    ...(old.shop ? { shop: [...old.shop] } : {}),
     ...(old.privileges ? { privileges: { ...old.privileges } } : {}),
     ...(old.xmas ? { xmas: Object.fromEntries(Object.entries(old.xmas).map(([y, l]) => [y, { ...l }])) } : {}),
     ...(old.kept ? { kept: { ...old.kept, bought: { ...old.kept.bought }, upgrades: { ...old.kept.upgrades }, guilds: { ...old.kept.guilds } } } : {}),
@@ -978,6 +981,40 @@ export function buySanta(state: BrezelbachState, deviceId: string, now: number):
   const { next, ledger } = withLedger(state, deviceId);
   ledger.spent += cost;
   ledger.santa = santaOf(state) + 1;
+  return next;
+}
+
+/** So viele Brezeln kostet eine Minute Backzeit im Laden mindestens (wie die Mindestgutschrift). */
+export const SHOP_MIN_PRETZELS_PER_MINUTE = 5;
+/** Höchste Zahl gemerkter Teile je Kassenbuch (es gibt weniger als 100 Teile im Laden). */
+export const SHOP_OWNED_LIMIT = 120;
+
+/** Gekaufte Teile der Spielfigur über alle Geräte und Abschnitte (#1603). */
+export const shopOwned = (state: BrezelbachState): ReadonlySet<string> => new Set(allLedgers(state).flatMap((l) => l.shop ?? []));
+
+/** Preis in Brezeln für ein Teil von `minutes` Minuten Backzeit: Minuten der eigenen Produktion, mindestens der Sockelpreis. */
+export function shopCost(state: BrezelbachState, minutes: number): number {
+  return Math.ceil(Math.max(minutes * SHOP_MIN_PRETZELS_PER_MINUTE, production(state) * minutes * 60));
+}
+
+/** Reicht der Vorrat für ein Teil von `minutes` Minuten Backzeit? */
+export const canBuyShop = (state: BrezelbachState, minutes: number): boolean => balance(state) >= shopCost(state, minutes);
+
+/** Merkt ein Teil als gehörend (Wertmarke, Geschenk); ohne Kosten. Doppeltes ändert nichts. */
+export function grantShop(state: BrezelbachState, deviceId: string, key: string): BrezelbachState {
+  if (shopOwned(state).has(key)) return state;
+  const { next, ledger } = withLedger(state, deviceId);
+  ledger.shop = [...(ledger.shop ?? []), key].slice(-SHOP_OWNED_LIMIT);
+  return next;
+}
+
+/** Kauft ein Teil mit Backzeit: bucht die Brezeln und merkt das Teil im selben Kassenbuch; ohne genug Vorrat oder bei Besitz bleibt alles, wie es ist. */
+export function buyShop(state: BrezelbachState, deviceId: string, key: string, minutes: number): BrezelbachState {
+  if (shopOwned(state).has(key) || !canBuyShop(state, minutes)) return state;
+  const cost = shopCost(state, minutes);
+  const { next, ledger } = withLedger(state, deviceId);
+  ledger.spent += cost;
+  ledger.shop = [...(ledger.shop ?? []), key].slice(-SHOP_OWNED_LIMIT);
   return next;
 }
 

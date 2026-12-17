@@ -1,0 +1,228 @@
+import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
+import { learnItemsOf, type LearnItem } from '@brett-und-blatt/engine';
+import { AVATARS, parseRoomCode } from '@brett-und-blatt/online';
+import { KnsEmpty, KnsPage, askAlert, askText, loadLearnMappings } from '@brett-und-blatt/ui';
+import { BUILDINGS, owned } from '@brett-und-blatt/brezelbach';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useFigure } from '../../lib/figureStore';
+import { loadBrezelbach } from '../../lib/brezelbachStore';
+import { loadSources } from '../../lib/learnSources';
+import { loadCollection } from '../../lib/library';
+import { GAME_SERVER, createRoom, useRoomConnection } from '../../lib/online';
+import { pageAddress, navigate, paths } from '../../lib/router';
+import { sound } from '../../lib/sound';
+import { storage, type Profile } from '../../lib/storage';
+import { loadWorldUi, worldInfoById, type WorldUiComponent } from '../../lib/worlds';
+import { ConsoleFrame } from '../ConsoleFrame';
+
+function parseWorldRoomInput(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const direct = parseRoomCode(trimmed);
+  if (direct) return direct;
+  try {
+    const hash = trimmed.includes('#') ? trimmed.slice(trimmed.indexOf('#') + 1) : trimmed;
+    const segments = (hash.split('?')[0] ?? '').split('/').filter(Boolean);
+    const tail = segments[segments.length - 1];
+    return tail ? parseRoomCode(decodeURIComponent(tail)) : null;
+  } catch {
+    return null;
+  }
+}
+
+/*
+ * Generischer Lazy-Container für Echtzeit-Welten unter `#/welt/<worldId>[/<code>]` (#1611, W6 #1618).
+ * Lädt die jeweilige 3D-Bühne (`WorldUiComponent`) erst bei Bedarf, damit `three` und `rapier`
+ * außerhalb des Hauptbundles bleiben.
+ */
+
+export interface ConsoleWorldProps {
+  worldId: string;
+  code?: string;
+  forceFallback?: boolean;
+}
+
+async function fetchWorldLearnItems(): Promise<LearnItem[]> {
+  const mappings = loadLearnMappings();
+  const collected: LearnItem[] = [];
+  try {
+    collected.push(...learnItemsOf(loadCollection(), undefined, mappings));
+  } catch {
+    // eigene Sammlung optional
+  }
+  try {
+    const sources = await loadSources();
+    for (const s of sources.slice(0, 8)) {
+      collected.push(...learnItemsOf(s.col, undefined, mappings));
+      if (collected.length >= 60) break;
+    }
+  } catch {
+    // offizielle Pakete optional
+  }
+  return collected;
+}
+
+export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWorldProps) {
+  const info = worldInfoById(worldId);
+  const playerFigure = useFigure();
+  const brezelbachBuildings = useMemo(() => {
+    try {
+      const state = loadBrezelbach();
+      const counts: Record<string, number> = {};
+      for (const b of BUILDINGS) counts[b.id] = owned(state, b.id);
+      return counts;
+    } catch {
+      return {};
+    }
+  }, []);
+  const [webgl] = useState(() => canUseWebGL());
+  const [WorldUi, setWorldUi] = useState<WorldUiComponent | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [roomBusy, setRoomBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const profile = useMemo<Profile | null>(() => {
+    if (!code) return null;
+    const saved = storage.loadProfile();
+    if (saved && saved.name.trim()) return saved;
+    return { name: 'Gast', avatar: AVATARS[0]! };
+  }, [code]);
+
+  const [roomState, connection] = useRoomConnection(code ?? '', profile);
+
+  useEffect(() => {
+    if (!info || !webgl) return;
+    let cancelled = false;
+    setWorldUi(null);
+    setLoadError(null);
+    void loadWorldUi(worldId)
+      .then((cmp) => {
+        if (!cancelled) setWorldUi(() => cmp);
+      })
+      .catch((err) => {
+        if (!cancelled) setLoadError(err instanceof Error ? err.message : 'Welt konnte nicht geladen werden.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [info, webgl, worldId]);
+
+  const handleBack = useCallback(() => {
+    connection?.leave();
+    navigate(paths.menu);
+  }, [connection]);
+
+  const handleCreateRoom = useCallback(async () => {
+    if (!GAME_SERVER || roomBusy) return;
+    setRoomBusy(true);
+    try {
+      const nextCode = await createRoom({ isPublic: false });
+      navigate(paths.worldRoom(worldId, nextCode, forceFallback ? { fallback: true } : undefined));
+    } catch {
+      await askAlert({
+        title: 'Online-Raum nicht erreichbar',
+        text: 'Der Spieleserver hat nicht geantwortet. Bitte Verbindung prüfen und erneut versuchen.',
+      });
+    } finally {
+      setRoomBusy(false);
+    }
+  }, [forceFallback, roomBusy, worldId]);
+
+  const handleJoinRoom = useCallback(async () => {
+    const answer = await askText(
+      {
+        title: `${info?.name ?? 'Welt'}-Raum beitreten`,
+        text: 'Gib den 4-Bilder-Raumcode oder den Einladungs-Link ein.',
+        action: 'Beitreten',
+      },
+      '',
+    );
+    if (!answer) return;
+    const parsed = parseWorldRoomInput(answer);
+    if (!parsed) {
+      await askAlert({
+        title: 'Ungültiger Raumcode',
+        text: 'Der Code besteht aus genau vier bekannten Raum-Bildern oder einem gültigen Welt-Link.',
+      });
+      return;
+    }
+    navigate(paths.worldRoom(worldId, parsed, forceFallback ? { fallback: true } : undefined));
+  }, [forceFallback, info?.name, worldId]);
+
+  const handleCopyRoom = useCallback(() => {
+    if (!code) return;
+    const url = pageAddress(window.location, paths.worldRoom(worldId, code));
+    void navigator.clipboard?.writeText(url).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    });
+  }, [code, worldId]);
+
+  const handleLeaveRoom = useCallback(() => {
+    connection?.leave();
+    navigate(paths.world(worldId));
+  }, [connection, worldId]);
+
+  if (!info) {
+    return (
+      <ConsoleFrame tab={null}>
+        <KnsPage title="Welt nicht gefunden" subtitle={worldId}>
+          <KnsEmpty title="Unbekannte Welt" text={`Unter #/welt/${worldId} gibt es noch keine Welt.`} />
+        </KnsPage>
+      </ConsoleFrame>
+    );
+  }
+
+  if (!webgl) {
+    return (
+      <ConsoleFrame tab={null}>
+        <KnsPage title={info.name} subtitle="3D-Welt">
+          <KnsEmpty title="WebGL nicht verfügbar" text="In diesem Browser oder Profil steht keine 3D-Grafik bereit." />
+        </KnsPage>
+      </ConsoleFrame>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <ConsoleFrame tab={null}>
+        <KnsPage title={info.name} subtitle="Ladefehler">
+          <KnsEmpty title="3D-Bühne konnte nicht geladen werden" text={loadError} />
+        </KnsPage>
+      </ConsoleFrame>
+    );
+  }
+
+  if (!WorldUi) {
+    return (
+      <ConsoleFrame tab={null}>
+        <KnsPage title={info.name} subtitle="3D-Welt">
+          <KnsEmpty title="Wird geladen..." text={`${info.name} wird vorbereitet.`} />
+        </KnsPage>
+      </ConsoleFrame>
+    );
+  }
+
+  return (
+    <ConsoleFrame tab={null}>
+      <WorldUi
+        playerFigure={playerFigure}
+        code={code}
+        roomState={roomState}
+        connection={connection}
+        iceServerUrl={GAME_SERVER}
+        forceFallback={forceFallback}
+        onBack={handleBack}
+        onCreateRoom={GAME_SERVER ? handleCreateRoom : undefined}
+        onJoinRoom={GAME_SERVER ? handleJoinRoom : undefined}
+        onCopyRoom={handleCopyRoom}
+        onLeaveRoom={handleLeaveRoom}
+        roomBusy={roomBusy}
+        copied={copied}
+        onSound={(name) => sound.play(name)}
+        loadLearnItems={fetchWorldLearnItems}
+        brezelbachBuildings={brezelbachBuildings}
+      />
+    </ConsoleFrame>
+  );
+}

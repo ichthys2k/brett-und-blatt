@@ -1,0 +1,655 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  DEFAULT_INTERPOLATION_DELAY_MS,
+  DEFAULT_MAX_EXTRAPOLATION_MS,
+  LoopbackWorldNetHub,
+  MAX_EVENT_MESSAGE_BYTES,
+  MAX_POSE_PACKET_BYTES,
+  RemotePoseBuffer,
+  RemotePoseRegistry,
+  WORLD_POSE_FLAG_CHEER,
+  WORLD_POSE_FLAG_GROUNDED,
+  WORLD_POSE_FLAG_PET,
+  WORLD_POSE_FLAG_SPRINT,
+  WORLD_POSE_FLAG_WAVE,
+  WorldMessageBudget,
+  clipIdToIndex,
+  decodeWorldPose,
+  decodeWorldWireMessage,
+  electWorldHost,
+  encodeWorldPose,
+  encodeWorldWireMessage,
+  indexToClipId,
+  isNewerSeq,
+  poseFlagsToAction,
+  remoteWins,
+  resolveHostTransition,
+  validateWorldEvent,
+  validateWorldPose,
+  type WorldPosePacket,
+} from '@brett-und-blatt/welt3d/light';
+import { MeshHostTransport, type WorldRoomBridge } from '../src/net/MeshHostTransport';
+import { Room, type ClientMessage, type RoomDeps, type RoomMessage, type RtcSignal, type ServerMessage } from '@brett-und-blatt/online';
+import { inlineBotRunner } from '@brett-und-blatt/engine';
+
+// ---------------------------------------------------------------------------
+// 1. Kompaktes Drahtformat (Pose ~45 B & Wire-Events/Snapshots)
+
+describe('WorldNet Protokoll & Kompakt-Pose (#1616)', () => {
+  it('encodiert Posen kompakt (~45 Bytes) und stellt alle Felder verlustarm wieder her', () => {
+    const packet: WorldPosePacket = {
+      seat: 0,
+      pos: [1.2344, 0.0801, -2.5],
+      vel: [0.123, 0, -1.456],
+      yaw: 1.5708,
+      clip: 'laufen',
+      flags: WORLD_POSE_FLAG_GROUNDED | WORLD_POSE_FLAG_PET,
+      seq: 42,
+    };
+    const raw = encodeWorldPose(packet);
+    expect(raw.length).toBeLessThanOrEqual(60);
+    expect(raw.length).toBeGreaterThanOrEqual(30);
+
+    const decoded = decodeWorldPose(raw);
+    expect(decoded).not.toBeNull();
+    expect(decoded!.seat).toBe(0);
+    expect(decoded!.pos).toEqual([1.234, 0.08, -2.5]);
+    expect(decoded!.vel).toEqual([0.12, 0, -1.46]);
+    expect(decoded!.yaw).toBeCloseTo(1.571, 3);
+    expect(decoded!.clip).toBe('laufen');
+    expect(decoded!.flags).toBe(WORLD_POSE_FLAG_GROUNDED | WORLD_POSE_FLAG_PET);
+    expect(decoded!.seq).toBe(42);
+  });
+
+  it('lehnt manipulierte oder zu große Posen- und Event-Nachrichten sicher ab', () => {
+    expect(decodeWorldPose('')).toBeNull();
+    expect(decodeWorldPose('not-json')).toBeNull();
+    expect(decodeWorldPose('[]')).toBeNull();
+    expect(decodeWorldPose(JSON.stringify([0, 1, 2, 3, 4, 5, 6, 7, 99999, 1, 1]))).toBeNull();
+    expect(decodeWorldPose(JSON.stringify([-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]))).toBeNull();
+    expect(decodeWorldPose('x'.repeat(MAX_POSE_PACKET_BYTES + 5))).toBeNull();
+
+    expect(clipIdToIndex('stehen')).toBe(0);
+    expect(indexToClipId(0)).toBe('stehen');
+    expect(indexToClipId(-1)).toBe('stehen');
+
+    expect(isNewerSeq(2, 1)).toBe(true);
+    expect(isNewerSeq(2, 2)).toBe(false);
+    expect(isNewerSeq(1, 2)).toBe(false);
+    expect(isNewerSeq(1, 0xffff_fffe)).toBe(true);
+
+    const encodedEvent = encodeWorldWireMessage({ k: 'e', s: 7, p: { kind: 'star', id: 'star-1' } });
+    expect(encodedEvent).not.toBeNull();
+    expect(decodeWorldWireMessage(encodedEvent!)).toEqual({ k: 'e', s: 7, p: { kind: 'star', id: 'star-1' } });
+    expect(decodeWorldWireMessage('{"k":"e","s":1,"p":{"__proto__":{"evil":1}}}')).toBeNull();
+    expect(decodeWorldWireMessage('{"k":"x"}')).toBeNull();
+    expect(encodeWorldWireMessage({ k: 'e', s: 1, p: 'x'.repeat(MAX_EVENT_MESSAGE_BYTES) })).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 2. Interpolationspuffer (80–100 ms & max. 150 ms Extrapolation)
+
+describe('WorldNet Interpolationspuffer (#1616)', () => {
+  it('interpoliert Position und Winkel weich im 90-ms-Pufferfenster', () => {
+    const buf = new RemotePoseBuffer();
+    const base: WorldPosePacket = {
+      seat: 1,
+      pos: [0, 0, 0],
+      vel: [2, 0, 0],
+      yaw: 0,
+      clip: 'gehen',
+      flags: WORLD_POSE_FLAG_GROUNDED,
+      seq: 1,
+    };
+    expect(buf.push(base, 1000)).toBe(true);
+    expect(buf.push({ ...base, pos: [4, 0, 0], yaw: 1, seq: 2 }, 1050)).toBe(true);
+    // Ältere Seq wird verworfen.
+    expect(buf.push({ ...base, pos: [99, 0, 0], seq: 1 }, 1060)).toBe(false);
+
+    // Bei nowMs = 1025 + DEFAULT_INTERPOLATION_DELAY_MS -> renderTime = 1025 -> Mitte (t = 0.5).
+    const mid = buf.sample(1025 + DEFAULT_INTERPOLATION_DELAY_MS)!;
+    expect(mid.pos[0]).toBeCloseTo(2, 4);
+    expect(mid.yaw).toBeCloseTo(0.5, 4);
+    expect(mid.extrapolatedMs).toBe(0);
+    expect(mid.stale).toBe(false);
+  });
+
+  it('begrenzt Extrapolation hart auf 150 ms und snappt bei großen Sprüngen', () => {
+    const reg = new RemotePoseRegistry();
+    reg.push(
+      'm2',
+      {
+        seat: 1,
+        pos: [0, 0, 0],
+        vel: [4, 0, 0],
+        yaw: Math.PI - 0.1,
+        clip: 'laufen',
+        flags: WORLD_POSE_FLAG_GROUNDED | WORLD_POSE_FLAG_WAVE | WORLD_POSE_FLAG_SPRINT | WORLD_POSE_FLAG_PET,
+        seq: 1,
+      },
+      1000,
+    );
+    reg.push(
+      'm2',
+      {
+        seat: 1,
+        pos: [0.4, 0, 0],
+        vel: [4, 0, 0],
+        yaw: -Math.PI + 0.1,
+        clip: 'laufen',
+        flags: WORLD_POSE_FLAG_GROUNDED | WORLD_POSE_FLAG_CHEER,
+        seq: 2,
+      },
+      1100,
+    );
+
+    // Kürzester Winkel über ±PI.
+    const angled = reg.sample('m2', 1050 + DEFAULT_INTERPOLATION_DELAY_MS)!;
+    expect(Math.abs(angled.yaw)).toBeGreaterThan(2.9);
+
+    // Weit nach letztem Paket -> Extrapolation max. 150 ms (0.4 + 4 * 0.15 = 1.0) und Clip kehrt zu 'stehen' zurück.
+    const capped = reg.sample('m2', 1100 + DEFAULT_INTERPOLATION_DELAY_MS + 1000)!;
+    expect(capped.extrapolatedMs).toBe(DEFAULT_MAX_EXTRAPOLATION_MS);
+    expect(capped.pos[0]).toBeCloseTo(1.0, 4);
+    expect(capped.clip).toBe('stehen');
+
+    // Großer Reset-Sprung (> 6 m) -> Snap statt Interpolation durch Wände.
+    reg.push(
+      'm2',
+      {
+        seat: 1,
+        pos: [20, 0, 0],
+        vel: [0, 0, 0],
+        yaw: 0,
+        clip: 'stehen',
+        flags: WORLD_POSE_FLAG_GROUNDED,
+        seq: 3,
+      },
+      1150,
+    );
+    const snapped = reg.sample('m2', 1125 + DEFAULT_INTERPOLATION_DELAY_MS)!;
+    expect(snapped.pos[0]).toBe(20);
+    expect(poseFlagsToAction(WORLD_POSE_FLAG_WAVE)).toBe('winken');
+    expect(poseFlagsToAction(WORLD_POSE_FLAG_CHEER)).toBe('jubeln');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 3. Host-Übergabe, MessageBudget & Plausibilitätsprüfungen
+
+describe('WorldNet Autorität, Host-Übergabe & Schutz (#1616)', () => {
+  it('wählt Raumleitung als Host und übergibt deterministisch an kleinste aktive memberId', () => {
+    const members = [
+      { id: 'm1', connected: true, world: true },
+      { id: 'm3', connected: true, world: true },
+      { id: 'm2', connected: true, world: true },
+    ];
+    expect(electWorldHost(members, 'm3')).toBe('m3');
+
+    // Raumleitung trennt sich -> kleinste aktive memberId ('m1') übernimmt deterministisch.
+    const afterHostDrop = [
+      { id: 'm1', connected: true, world: true },
+      { id: 'm3', connected: false, world: true },
+      { id: 'm2', connected: true, world: true },
+    ];
+    expect(electWorldHost(afterHostDrop, 'm3')).toBe('m1');
+    expect(electWorldHost(afterHostDrop, null)).toBe('m1');
+
+    const tr = resolveHostTransition('m3', afterHostDrop, 'm3', 'm1');
+    expect(tr).toEqual({
+      hostMemberId: 'm1',
+      isHost: true,
+      changed: true,
+      becameHost: true,
+      lostHost: false,
+    });
+
+    // Ausgeblendete Tavernengäste werden nie Host.
+    expect(
+      electWorldHost(
+        [
+          { id: 'm1', connected: true, world: true, hiddenUntil: 5000 },
+          { id: 'm2', connected: true, world: true },
+        ],
+        'm1',
+        1000,
+      ),
+    ).toBe('m2');
+
+    expect(remoteWins('m2', 'm1', true)).toBe(true);
+    expect(remoteWins('m1', 'm2', true)).toBe(false);
+  });
+
+  it('begrenzt Rate auf 30 msg/s und lehnt unplausible Posen & unerlaubte Events ab', () => {
+    const budget = new WorldMessageBudget(30, 40);
+    for (let i = 0; i < 40; i += 1) expect(budget.take('m2', 1000)).toBe(true);
+    expect(budget.take('m2', 1000)).toBe(false);
+    // Nach 100 ms wachsen 3 Marken nach.
+    expect(budget.take('m2', 1100)).toBe(true);
+
+    const prev = {
+      packet: { seat: 1, pos: [0, 0, 0] as const, vel: [0, 0, 0] as const, yaw: 0, clip: 'gehen', flags: 1, seq: 1 },
+      receivedAtMs: 1000,
+    };
+    expect(validateWorldPose({ ...prev.packet, pos: [2, 0.5, 0], seq: 2 }, prev, 1050).ok).toBe(true);
+    expect(validateWorldPose({ ...prev.packet, pos: [999, 0, 0], seq: 2 }, prev, 1050)).toEqual({
+      ok: false,
+      reason: 'outOfBounds',
+    });
+    expect(validateWorldPose({ ...prev.packet, vel: [120, 0, 0], seq: 2 }, prev, 1050)).toEqual({
+      ok: false,
+      reason: 'tooFast',
+    });
+    expect(validateWorldPose({ ...prev.packet, pos: [50, 0, 0], seq: 2 }, prev, 1050)).toEqual({
+      ok: false,
+      reason: 'tooFast',
+    });
+    // Nach größerer Pause (>= 400 ms) ist Checkpoint-Respawn erlaubt.
+    expect(validateWorldPose({ ...prev.packet, pos: [50, 0, 0], seq: 2 }, prev, 1500).ok).toBe(true);
+
+    expect(validateWorldEvent('m2', { kind: 'place' }, { hostMemberId: 'm1', requiresBuildRight: true, allowBuild: false })).toEqual({
+      ok: false,
+      reason: 'buildLocked',
+    });
+    expect(validateWorldEvent('m1', { kind: 'place' }, { hostMemberId: 'm1', requiresBuildRight: true, allowBuild: false }).ok).toBe(true);
+    expect(validateWorldEvent('m2', { kind: 'reset' }, { hostMemberId: 'm1', isHostOnly: true })).toEqual({
+      ok: false,
+      reason: 'notHost',
+    });
+  });
+
+  it('LoopbackWorldNetHub syncs Posen, Events, Nachzügler-Snapshots und Host-Wechsel', () => {
+    const hub = new LoopbackWorldNetHub<{ kind: string }, { stars: string[] }>();
+    const a = hub.connect('m1');
+    const b = hub.connect('m2');
+    expect(a.isHost).toBe(true);
+    expect(b.isHost).toBe(false);
+
+    const eventsAtB: unknown[] = [];
+    const snapsAtB: unknown[] = [];
+    b.onEvent((_, ev) => eventsAtB.push(ev));
+    b.onSnapshot((_, snap) => snapsAtB.push(snap));
+    a.sendEvent({ kind: 'star' });
+    a.sendSnapshot({ stars: ['star-1'] }, 'm2');
+    expect(eventsAtB).toEqual([{ kind: 'star' }]);
+    expect(snapsAtB).toEqual([{ stars: ['star-1'] }]);
+
+    a.dispose();
+    expect(b.isHost).toBe(true);
+    expect(b.hostMemberId).toBe('m2');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 4. MeshHostTransport gegen Fake-RTCPeerConnection & echten Room
+
+interface FakeChannel {
+  label: string;
+  options: { id: number; ordered?: boolean; maxRetransmits?: number };
+  onmessage: ((event: { data: string }) => void) | null;
+  onopen: (() => void) | null;
+  readyState: string;
+  sent: string[];
+  send(text: string): void;
+  close(): void;
+}
+
+class FakeRtcPeerConnection {
+  static instances: FakeRtcPeerConnection[] = [];
+  connectionState = 'new';
+  signalingState = 'stable';
+  remoteDescription: unknown = null;
+  localDescription: unknown = null;
+  onicecandidate: unknown = null;
+  onnegotiationneeded: unknown = null;
+  ontrack: unknown = null;
+  onconnectionstatechange: unknown = null;
+  readonly channels: FakeChannel[] = [];
+  constructor(readonly config: { iceTransportPolicy?: string }) {
+    FakeRtcPeerConnection.instances.push(this);
+  }
+  async setRemoteDescription(desc: unknown) {
+    this.remoteDescription = desc;
+  }
+  async setLocalDescription() {
+    this.localDescription = { type: 'answer', sdp: 'fake-sdp' };
+  }
+  async addIceCandidate(_candidate: unknown) {}
+  createDataChannel(label: string, options: { id: number; ordered?: boolean; maxRetransmits?: number }) {
+    const ch: FakeChannel = {
+      label,
+      options,
+      onmessage: null,
+      onopen: null,
+      readyState: 'connecting',
+      sent: [],
+      send(text: string) {
+        this.sent.push(text);
+      },
+      close() {},
+    };
+    this.channels.push(ch);
+    return ch;
+  }
+  close() {}
+  addTrack() {
+    return {};
+  }
+}
+
+function makeRoomRig() {
+  let time = 10_000;
+  const listeners = new Map<
+    string,
+    {
+      room: Set<(r: RoomMessage) => void>;
+      rtc: Set<(m: { from: string; signal: RtcSignal }) => void>;
+      worldPose: Set<(m: { from: string; packet: string }) => void>;
+      worldEvent: Set<(m: { from: string; payload: string }) => void>;
+    }
+  >();
+
+  const deps: RoomDeps = {
+    now: () => time,
+    findGame: () => undefined,
+    botRunner: inlineBotRunner([]),
+    randomSeed: () => 'WORLD-SEED-42',
+    send: (conn, msg: ServerMessage) => {
+      const l = listeners.get(conn);
+      if (!l) return;
+      const copy = JSON.parse(JSON.stringify(msg)) as ServerMessage;
+      if (copy.type === 'room') for (const h of l.room) h(copy);
+      else if (copy.type === 'rtc') for (const h of l.rtc) h({ from: copy.from, signal: copy.signal });
+      else if (copy.type === 'worldPose') for (const h of l.worldPose) h({ from: copy.from, packet: copy.packet });
+      else if (copy.type === 'worldEvent') for (const h of l.worldEvent) h({ from: copy.from, payload: copy.payload });
+    },
+    close: () => {},
+  };
+
+  const room = new Room('🌍🌲🏠⭐', deps, true);
+  let lastRoom: RoomMessage | null = null;
+
+  const join = (conn: string, name: string) => {
+    const l = {
+      room: new Set<(r: RoomMessage) => void>([(r) => (lastRoom = r)]),
+      rtc: new Set<(m: { from: string; signal: RtcSignal }) => void>(),
+      worldPose: new Set<(m: { from: string; packet: string }) => void>(),
+      worldEvent: new Set<(m: { from: string; payload: string }) => void>(),
+    };
+    listeners.set(conn, l);
+    room.connect(conn);
+    room.receive(conn, JSON.stringify({ type: 'hello', protocol: 2, token: `tok-${conn}-01234567890`, name, avatar: 'A' }));
+    const memberId = lastRoom!.members.find((m) => m.name === name)!.id;
+    const bridge: WorldRoomBridge = {
+      send: (msg: ClientMessage) => room.receive(conn, JSON.stringify(msg)),
+      onRtc: (h) => (l.rtc.add(h), () => l.rtc.delete(h)),
+      onWorldPose: (h) => (l.worldPose.add(h), () => l.worldPose.delete(h)),
+      onWorldEvent: (h) => (l.worldEvent.add(h), () => l.worldEvent.delete(h)),
+    };
+    const onRoom = (h: (r: RoomMessage) => void) => {
+      l.room.add(h);
+      if (lastRoom) h(lastRoom);
+      return () => l.room.delete(h);
+    };
+    return { memberId, bridge, onRoom, disconnect: () => room.disconnect(conn) };
+  };
+
+  return {
+    room,
+    join,
+    advance: (ms: number) => {
+      time += ms;
+    },
+    now: () => time,
+  };
+}
+
+describe('MeshHostTransport mit Room + RtcMesh (#1616)', () => {
+  const g = globalThis as unknown as { RTCPeerConnection?: unknown };
+  let origRtc: unknown;
+
+  beforeEach(() => {
+    FakeRtcPeerConnection.instances = [];
+    origRtc = g.RTCPeerConnection;
+    g.RTCPeerConnection = FakeRtcPeerConnection;
+  });
+
+  afterEach(() => {
+    g.RTCPeerConnection = origRtc;
+  });
+
+  it('erzwingt TURN-only in öffentlichen Räumen, schaltet ohne P2P auf 10-Hz-Fallback & übergibt Host', () => {
+    const rig = makeRoomRig();
+    const a = rig.join('c1', 'Anna');
+    const b = rig.join('c2', 'Ben');
+
+    let aRoom!: RoomMessage;
+    let bRoom!: RoomMessage;
+    a.onRoom((r) => (aRoom = r));
+    b.onRoom((r) => (bRoom = r));
+
+    const trA = new MeshHostTransport<{ kind: string }, { stars: string[] }>({
+      bridge: a.bridge,
+      localMemberId: a.memberId,
+      now: rig.now,
+      fallbackAfterMs: 1000,
+      snapshotProvider: () => ({ stars: ['star-1', 'star-2'] }),
+    });
+    const trB = new MeshHostTransport<{ kind: string }, { stars: string[] }>({
+      bridge: b.bridge,
+      localMemberId: b.memberId,
+      now: rig.now,
+      fallbackAfterMs: 1000,
+    });
+
+    const posesAtB: WorldPosePacket[] = [];
+    const snapsAtB: { stars: string[] }[] = [];
+    trB.onPose((_, p) => posesAtB.push(p));
+    trB.onSnapshot((_, s) => snapsAtB.push(s));
+
+    trA.syncRoom(aRoom);
+    trB.syncRoom(bRoom);
+
+    // Öffentlicher Raum -> TURN-only erzwungen.
+    expect(trA.isRelayOnly).toBe(true);
+    expect(trB.isRelayOnly).toBe(true);
+    expect(FakeRtcPeerConnection.instances.every((pc) => pc.config.iceTransportPolicy === 'relay')).toBe(true);
+    expect(trA.isHost).toBe(true);
+    expect(trB.isHost).toBe(false);
+    expect(snapsAtB).toEqual([{ stars: ['star-1', 'star-2'] }]);
+
+    // Ohne offenes WebRTC greift nach fallbackAfterMs der gedrosselte 10-Hz-WS-Fallback.
+    rig.advance(1100);
+    trA.sendPose({ seat: 0, pos: [1, 0, 2], vel: [1.5, 0, 0], yaw: 0.3, clip: 'gehen', flags: 1, seq: 1 });
+    // Zweite Pose zu früh (< 100 ms) wird client- und serverseitig verworfen.
+    rig.advance(40);
+    trA.sendPose({ seat: 0, pos: [1.5, 0, 2], vel: [1.5, 0, 0], yaw: 0.3, clip: 'gehen', flags: 1, seq: 2 });
+    expect(posesAtB).toHaveLength(1);
+    expect(posesAtB[0]!.pos[0]).toBe(1);
+
+    // Später Nachzügler Cara im WS-Fallback bekommt Snapshot über `{ k: 'q' }`-Anfrage bei erster Fallback-Pose.
+    const c = rig.join('c3', 'Cara');
+    let cRoom!: RoomMessage;
+    c.onRoom((r) => (cRoom = r));
+    const trC = new MeshHostTransport<{ kind: string }, { stars: string[] }>({
+      bridge: c.bridge,
+      localMemberId: c.memberId,
+      now: rig.now,
+      fallbackAfterMs: 1000,
+    });
+    const snapsAtC: { stars: string[] }[] = [];
+    trC.onSnapshot((_, s) => snapsAtC.push(s));
+    trC.syncRoom(cRoom);
+    trA.syncRoom(aRoom);
+    rig.advance(120);
+    trA.sendPose({ seat: 0, pos: [1.8, 0, 2], vel: [1.5, 0, 0], yaw: 0.3, clip: 'gehen', flags: 1, seq: 3 });
+    expect(snapsAtC).toEqual([{ stars: ['star-1', 'star-2'] }]);
+    trC.dispose();
+    c.disconnect();
+
+    // Host verlässt den Raum -> zweiter Spieler übernimmt deterministisch.
+    a.disconnect();
+    trB.syncRoom(bRoom);
+    expect(trB.isHost).toBe(true);
+    expect(trB.hostMemberId).toBe(b.memberId);
+
+    trA.dispose();
+    trB.dispose();
+  });
+
+  it('sendet Posen über WebRTC DataChannel mit >= 20 Hz, wenn P2P offen ist, und begrüßt Nachzügler', () => {
+    const rig = makeRoomRig();
+    const a = rig.join('c1', 'Anna');
+    const b = rig.join('c2', 'Ben');
+    let aRoom!: RoomMessage;
+    let bRoom!: RoomMessage;
+    a.onRoom((r) => (aRoom = r));
+    b.onRoom((r) => (bRoom = r));
+
+    // Privater Raum -> normale ICE-Richtlinie.
+    a.bridge.send({ type: 'setPublic', isPublic: false });
+
+    const trA = new MeshHostTransport<{ kind: string }, { stars: string[] }>({
+      bridge: a.bridge,
+      localMemberId: a.memberId,
+      now: rig.now,
+      snapshotProvider: () => ({ stars: ['star-3'] }),
+    });
+    const trB = new MeshHostTransport<{ kind: string }, { stars: string[] }>({
+      bridge: b.bridge,
+      localMemberId: b.memberId,
+      now: rig.now,
+    });
+    trA.syncRoom(aRoom);
+    trB.syncRoom(bRoom);
+
+    expect(trA.isRelayOnly).toBe(false);
+    // DataChannels auf A und B öffnen & manuell verbinden.
+    const pcA = FakeRtcPeerConnection.instances[0]!;
+    const pcB = FakeRtcPeerConnection.instances[1]!;
+    const chPoseA = pcA.channels.find((c) => c.label === 'pose')!;
+    const chEvA = pcA.channels.find((c) => c.label === 'ereignis')!;
+    const chPoseB = pcB.channels.find((c) => c.label === 'pose')!;
+    const chEvB = pcB.channels.find((c) => c.label === 'ereignis')!;
+    chPoseA.readyState = 'open';
+    chEvA.readyState = 'open';
+    chPoseB.readyState = 'open';
+    chEvB.readyState = 'open';
+
+    const snapsAtB: { stars: string[] }[] = [];
+    trB.onSnapshot((_, s) => snapsAtB.push(s));
+
+    // Host begrüßt B beim Öffnen von 'ereignis'.
+    chEvA.onopen?.();
+    for (const msg of chEvA.sent) chEvB.onmessage?.({ data: msg });
+    expect(snapsAtB).toEqual([{ stars: ['star-3'] }]);
+
+    const posesAtB: WorldPosePacket[] = [];
+    trB.onPose((_, p) => posesAtB.push(p));
+    trA.sendPose({ seat: 0, pos: [2, 0, -1], vel: [0, 0, -2], yaw: 0, clip: 'laufen', flags: 1, seq: 10 });
+    expect(chPoseA.sent).toHaveLength(1);
+    chPoseB.onmessage?.({ data: chPoseA.sent[0]! });
+    expect(posesAtB).toHaveLength(1);
+    expect(posesAtB[0]!.clip).toBe('laufen');
+
+    trA.dispose();
+    trB.dispose();
+  });
+
+  it('puffert verfrühte RTC-Signale vor syncRoom, vermeidet data:false-Ersatzpeers und spielt nach syncRoom ab', async () => {
+    const rig = makeRoomRig();
+    const a = rig.join('c1', 'Anna');
+    let aRoom!: RoomMessage;
+    a.onRoom((r) => (aRoom = r));
+
+    // m2 tritt als normales Mitglied ohne world:true bei; a synchronisiert zunächst nur sich selbst.
+    const trA = new MeshHostTransport({
+      bridge: a.bridge,
+      localMemberId: a.memberId,
+      now: rig.now,
+    });
+    trA.syncRoom(aRoom);
+    expect(FakeRtcPeerConnection.instances).toHaveLength(0);
+
+    const b = rig.join('c2', 'Ben');
+    // Simuliert Race-Condition: Bs `world:true` + `offer` kommen am Relay an, bevor A sein `room`-Update synchronisiert hat.
+    b.bridge.send({ type: 'world', on: true });
+    // `a.bridge` erhält Bs Signal synchron über den Mock-Room, während trA.syncRoom(aRoom) noch aussteht:
+    const earlyA = new MeshHostTransport({
+      bridge: a.bridge,
+      localMemberId: a.memberId,
+      now: rig.now,
+    });
+    // Offer von m2 manuell über Room an a zustellen (b -> room -> a):
+    b.bridge.send({ type: 'rtc', to: a.memberId, signal: { kind: 'offer', sdp: 'early-offer-sdp' } });
+    // Weder bei trA noch bei earlyA darf ohne syncRoom ein data:false-Ersatzpeer entstehen:
+    expect(FakeRtcPeerConnection.instances).toHaveLength(0);
+
+    // Erst sobald syncRoom das aktualisierte aRoom mit m2 (world:true) erhält, entsteht genau eine Verbindung mit Kanälen und übernimmt das Offer.
+    earlyA.syncRoom(aRoom);
+    await Promise.resolve();
+    expect(FakeRtcPeerConnection.instances).toHaveLength(1);
+    const pc = FakeRtcPeerConnection.instances[0]!;
+    expect(pc.channels.map((c) => c.label)).toEqual(['pose', 'ereignis']);
+    expect(pc.remoteDescription).toEqual({ type: 'offer', sdp: 'early-offer-sdp' });
+
+    earlyA.dispose();
+    trA.dispose();
+  });
+
+  it('steuert Baurechte live über setAllowBuild und isBuildAllowed', () => {
+    const rig = makeRoomRig();
+    const a = rig.join('c1', 'Anna');
+    const b = rig.join('c2', 'Ben');
+    let aRoom!: RoomMessage;
+    let bRoom!: RoomMessage;
+    a.onRoom((r) => (aRoom = r));
+    b.onRoom((r) => (bRoom = r));
+    a.bridge.send({ type: 'world', on: true });
+    b.bridge.send({ type: 'world', on: true });
+
+    const trA = new MeshHostTransport<{ requiresBuildRight?: boolean }>({
+      bridge: a.bridge,
+      localMemberId: a.memberId,
+      now: rig.now,
+      allowBuild: false,
+    });
+    const trB = new MeshHostTransport<{ requiresBuildRight?: boolean }>({
+      bridge: b.bridge,
+      localMemberId: b.memberId,
+      now: rig.now,
+      allowBuild: false,
+    });
+    trA.syncRoom(aRoom);
+    trB.syncRoom(bRoom);
+
+    expect(trA.isHost).toBe(true);
+    expect(trA.isBuildAllowed).toBe(true);
+    expect(trB.isHost).toBe(false);
+    expect(trB.isBuildAllowed).toBe(false);
+
+    const receivedAtA: unknown[] = [];
+    trA.onEvent((_from, ev) => receivedAtA.push(ev));
+
+    // Gast sendet Event mit requiresBuildRight während allowBuild = false -> verworfen.
+    b.bridge.send({
+      type: 'worldEvent',
+      payload: JSON.stringify({ k: 'e', s: 1, p: { requiresBuildRight: true } }),
+    });
+    expect(receivedAtA).toEqual([]);
+
+    // Host gibt Bauen frei -> Event mit s=2 wird akzeptiert.
+    trA.setAllowBuild(true);
+    trB.setAllowBuild(true);
+    expect(trB.isBuildAllowed).toBe(true);
+    b.bridge.send({
+      type: 'worldEvent',
+      payload: JSON.stringify({ k: 'e', s: 2, p: { requiresBuildRight: true } }),
+    });
+    expect(receivedAtA).toEqual([{ requiresBuildRight: true }]);
+
+    trA.dispose();
+    trB.dispose();
+  });
+});

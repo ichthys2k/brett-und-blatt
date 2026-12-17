@@ -1,4 +1,5 @@
-import { FIGURE_COLORS, FIGURE_FUR, FIGURE_HAIR_COLORS, FIGURE_SKIN, type FigurePart, type FigurePetKind, type FigureSpec } from './player-figure';
+import { FIGURE_COLORS, FIGURE_FUR, FIGURE_HAIR_COLORS, FIGURE_SKIN, type FigurePart, type FigureSpec } from './player-figure';
+import { PASS_PETS, passPet, petHas, type PassPet } from './player-figure-pets';
 import { FIGURE_ITEMS, type FigureFx, type FigureItem } from './player-figure-clips';
 
 /*
@@ -27,6 +28,8 @@ export interface BlockPaint {
   pattern?: BlockPattern;
   /** Vorderseite (+z) zeigt das Gesicht. */
   face?: 'person' | 'pet';
+  /** Nur beim Tiergesicht: Zeichnung um die Augen in der Farbe `accent` (Panda, Waschbär). */
+  mask?: 'panda' | 'maske';
   /** Durchscheinend (Brillengläser), 0–1. */
   alpha?: number;
   /** Leuchtet ein wenig (Zauberstab, Edelsteine). */
@@ -54,14 +57,20 @@ export interface FigureRigBone {
   pivot: BlockVec;
 }
 
-/** Grundformen; gebaut sind `mensch` und `vierbeiner`, die übrigen stehen als Skelett für spätere Tiere bereit. */
+/**
+ * Alle Tier-Baupläne teilen ein Skelett, damit jeder Clip (Winken, Hüpfen, Laufen) jedes Passtier bewegt: Arme sind
+ * Vorderpfoten, Flügel, Flossen oder Scheren, Beine die Hinterpfoten bzw. Füße.
+ */
+const PET_BONES = ['body', 'head', 'armL', 'armR', 'legL', 'legR', 'tail', 'tail2', 'wingL', 'wingR'] as const;
+
+/** Grundformen der Figur: `mensch` für das Kind, die übrigen für die Passtiere (`player-figure-pets.ts`). */
 export const FIGURE_BAUPLAENE = {
   mensch: { label: 'Mensch oder Fabeltier auf zwei Beinen', bones: ['body', 'head', 'armL', 'armR', 'foreArmL', 'foreArmR', 'legL', 'legR', 'shinL', 'shinR', 'wingL', 'wingR', 'schluessel'], built: true },
-  vierbeiner: { label: 'Vierbeiner (Fuchs, Bär, Hase, Katze, Drache)', bones: ['body', 'head', 'armL', 'armR', 'legL', 'legR', 'tail', 'tail2', 'wingL', 'wingR'], built: true },
-  vogel: { label: 'Vogel (Eule, Rabe, Gans)', bones: ['body', 'head', 'wingL', 'wingR', 'legL', 'legR', 'tail'], built: false },
-  kriecher: { label: 'Kriecher (Schlange, Raupe, Wurm)', bones: ['body', 'head', 'seg1', 'seg2', 'seg3', 'tail'], built: false },
-  schwimmer: { label: 'Schwimmer (Fisch, Wal, Seepferd)', bones: ['body', 'head', 'midL', 'midR', 'tail', 'tail2'], built: false },
-  krabbler: { label: 'Krabbler (Käfer, Krebs, Spinne)', bones: ['body', 'head', 'armL', 'armR', 'midL', 'midR', 'legL', 'legR'], built: false },
+  vierbeiner: { label: 'Vierbeiner (Fuchs, Bär, Elefant, Frosch …)', bones: PET_BONES, built: true },
+  vogel: { label: 'Vogel (Ente, Hahn, Pfau, Flamingo …): Flügel an den Armgelenken', bones: PET_BONES, built: true },
+  kriecher: { label: 'Kriecher (Raupe): Glieder am Schwanz', bones: PET_BONES, built: true },
+  schwimmer: { label: 'Schwimmer (Fisch, Delfin, Wal, Garnele): Flossen an den Armgelenken', bones: PET_BONES, built: true },
+  krabbler: { label: 'Krabbler (Krabbe, Krake, Biene, Schmetterling): Scheren oder Arme an Arm- und Beingelenken', bones: PET_BONES, built: true },
 } as const;
 export type FigureBauplan = keyof typeof FIGURE_BAUPLAENE;
 
@@ -100,8 +109,8 @@ const WHITE = '#fbf7ee';
 const LEAF = '#2f5d3a';
 const IVORY = '#efe3c2';
 
-/** Felle der Arten (wie `PET_COLOR` im SVG-Zeichner). */
-export const PET_FUR: Readonly<Record<Exclude<FigurePetKind, 'keins'>, string>> = { fuchs: '#e8823a', baer: '#8a5a3b', hase: '#d8cfc4', katze: '#8f969e', drache: '#4f9a5a' };
+/** Felle der Arten (aus den Bauanleitungen der Passtiere, `player-figure-pets.ts`). */
+export const PET_FUR: Readonly<Record<string, string>> = Object.fromEntries(PASS_PETS.map((pet) => [pet.id, pet.fur]));
 
 const cloth = (part: FigurePart<string>) => FIGURE_COLORS[part.color] ?? FIGURE_COLORS[0];
 /** Zweitfarbe wie im SVG: Gold, bei gelben und goldenen Teilen Weinrot. */
@@ -451,7 +460,7 @@ function personModel(spec: FigureSpec, options: FigureBlockOptions): FigureBlock
   if (fable) {
     const fur = PET_FUR[fable];
     o.add('kopf', 'head', [hw, hh, hd], [0, head.cy, 0], { color: fur, face: 'person' });
-    snoutAndEars(o, fable, fur, head, 'kopf');
+    snoutAndEars(o, passPet(fable), fur, head, 'kopf');
   } else {
     o.add('kopf', 'head', [hw, hh, hd], [0, head.cy, 0], { color: skin, face: 'person' });
     if (spec.ears === 'spitz') o.pair('ohr', () => 'head', [1, 3.4, 1.4], [hw / 2 + 0.9, eyeY + 0.8, 0], { color: skin }, [0, 0, -25]);
@@ -607,34 +616,102 @@ function hairBlocks(o: Builder, form: string, color: string, b: HeadBox, hat: bo
   }
 }
 
-/** Schnauze, Nase und Ohren einer Tierart; für den Begleiter und den Fabelkopf. */
-function snoutAndEars(o: Builder, kind: Exclude<FigurePetKind, 'keins'>, fur: string, b: HeadBox, prefix: string): void {
+/** Schnauze, Nase, Ohren und Kopfschmuck einer Tierart; für den Begleiter und den Fabelkopf des Kindes. */
+function snoutAndEars(o: Builder, pet: PassPet, fur: string, b: HeadBox, prefix: string): void {
   const T = top(b);
   const F = front(b);
-  const light = shade(fur, 0.45);
-  const snout: Record<typeof kind, BlockVec> = { fuchs: [b.w * 0.42, b.h * 0.3, 2.6], baer: [b.w * 0.5, b.h * 0.34, 1.6], hase: [b.w * 0.38, b.h * 0.26, 1], katze: [b.w * 0.4, b.h * 0.26, 1], drache: [b.w * 0.55, b.h * 0.34, 2.8] };
-  const s = snout[kind];
-  o.add(`${prefix}.schnauze`, b.bone, s, [b.cx, b.cy - b.h * 0.22, F + s[2] / 2 - 0.2], { color: kind === 'drache' ? fur : light, accent: INK, pattern: 'nase' });
-  const ear = (size: BlockVec, x: number, y: number, rot: number, color = fur) => o.pair(`${prefix}.ohr`, () => b.bone, size, [x, y, b.cz], { color }, [0, 0, -rot]);
-  switch (kind) {
-    case 'fuchs':
-      ear([b.w * 0.26, b.h * 0.4, 1], b.w * 0.3, T + b.h * 0.16, 12);
-      o.pair(`${prefix}.ohrspitze`, () => b.bone, [b.w * 0.14, b.h * 0.16, 1.1], [b.w * 0.34, T + b.h * 0.32, b.cz], { color: INK }, [0, 0, -12]);
-      return;
-    case 'baer':
-      ear([b.w * 0.24, b.h * 0.24, 1], b.w * 0.38, T + b.h * 0.06, 0);
-      return;
-    case 'hase':
-      ear([b.w * 0.18, b.h * 0.8, 1], b.w * 0.18, T + b.h * 0.38, 8);
-      o.pair(`${prefix}.ohrinnen`, () => b.bone, [b.w * 0.08, b.h * 0.6, 0.3], [b.w * 0.18, T + b.h * 0.38, b.cz + 0.55], { color: '#e9a7b4' }, [0, 0, -8]);
-      return;
-    case 'katze':
-      ear([b.w * 0.24, b.h * 0.3, 1], b.w * 0.32, T + b.h * 0.12, 16);
-      return;
-    case 'drache':
-      o.pair(`${prefix}.horn`, () => b.bone, [b.w * 0.14, b.h * 0.38, b.w * 0.14], [b.w * 0.26, T + b.h * 0.14, b.cz - 0.6], { color: IVORY }, [-30, 0, -10]);
-      o.add(`${prefix}.kamm`, b.bone, [0.8, 1.6, b.d * 0.6], [b.cx, T + 0.6, b.cz - 0.4], { color: shade(fur, -0.2) });
-      return;
+  const id = (name: string) => `${prefix}.${name}`;
+  const ear = (name: string, size: BlockVec, x: number, y: number, rot: BlockVec, color = fur, z = b.cz) => o.pair(id(name), () => b.bone, size, [x, y, z], { color }, rot);
+  const reptile = ['drache', 'krokodil', 'elefant', 'nashorn', 'nilpferd', 'schildkroete', 'delfin', 'hai', 'wal'].includes(pet.id);
+  const beak = ['ente', 'schwan'].includes(pet.id) ? pet.accent : pet.id === 'flamingo' ? '#fbecd8' : pet.id === 'papagei' ? '#4a4440' : '#f2b84b';
+  const snoutColor = reptile ? fur : pet.snout === 'schnabel' ? beak : pet.id === 'schaf' ? shade(fur, -0.05) : pet.belly;
+  const snoutY = b.cy - b.h * 0.22;
+  const snoutSize: Partial<Record<PassPet['snout'], BlockVec>> = {
+    spitz: [b.w * 0.42, b.h * 0.3, 2.6],
+    kurz: [b.w * 0.4, b.h * 0.26, 1],
+    breit: [b.w * 0.55, b.h * 0.34, 1.8],
+    lang: [b.w * 0.48, b.h * 0.34, 3.8],
+    scheibe: [b.w * 0.44, b.h * 0.32, 1.4],
+    schnabel: [b.w * 0.36, b.h * 0.18, 2.6],
+    ruessel: [b.w * 0.3, b.h * 0.28, 1.6],
+  };
+  const sn = snoutSize[pet.snout];
+  if (sn) {
+    const noseless = pet.snout === 'schnabel' || pet.plan === 'schwimmer';
+    o.add(id('schnauze'), b.bone, sn, [b.cx, snoutY, F + sn[2] / 2 - 0.2], noseless ? { color: snoutColor } : { color: snoutColor, accent: INK, pattern: 'nase' });
+    if (pet.snout === 'ruessel') {
+      o.add(id('ruessel'), b.bone, [b.w * 0.24, b.h * 0.7, b.w * 0.24], [b.cx, snoutY - b.h * 0.42, F + 1.2], { color: fur }, [12, 0, 0]);
+      o.pair(id('stosszahn'), () => b.bone, [0.7, 0.7, 2], [b.w * 0.22, snoutY - b.h * 0.18, F + 1], { color: IVORY });
+    }
+    if (petHas(pet, 'zaehne')) o.add(id('zaehne'), b.bone, [sn[0] - 0.4, 0.5, sn[2] - 0.4], [b.cx, snoutY - sn[1] / 2 - 0.1, F + sn[2] / 2], { color: WHITE, accent: shade(fur, -0.2), pattern: 'streifen' });
+    if (petHas(pet, 'nasenhorn')) o.add(id('nasenhorn'), b.bone, [1.2, 2.6, 1.2], [b.cx, snoutY + sn[1] / 2 + 1.1, F + sn[2] - 0.8], { color: pet.accent }, [20, 0, 0]);
+  }
+  if (petHas(pet, 'bart')) o.add(id('bart'), b.bone, [1.2, 2, 1], [b.cx, b.cy - b.h / 2 - 0.8, F], { color: shade(fur, -0.25) });
+  if (petHas(pet, 'kehllappen')) o.add(id('kehllappen'), b.bone, [1, 2, 0.8], [b.cx + 0.6, snoutY - 1.6, F + 0.6], { color: '#d64a3a' });
+  // Ohren
+  const inner = pet.belly;
+  switch (pet.ears) {
+    case 'spitz':
+      ear('ohr', [b.w * 0.26, b.h * 0.4, 1], b.w * 0.3, T + b.h * 0.16, [0, 0, -12]);
+      o.pair(id('ohrspitze'), () => b.bone, [b.w * 0.14, b.h * 0.16, 1.1], [b.w * 0.34, T + b.h * 0.32, b.cz], { color: pet.id === 'fuchs' ? INK : shade(fur, -0.3) }, [0, 0, -12]);
+      break;
+    case 'rund':
+      ear('ohr', [b.w * 0.24, b.h * 0.24, 1], b.w * 0.38, T + b.h * 0.06, [0, 0, 0], pet.mark === 'panda' ? pet.accent : fur);
+      if (pet.id === 'maus' || pet.id === 'ratte' || pet.id === 'koala') ear('ohrinnen', [b.w * 0.14, b.h * 0.14, 0.3], b.w * 0.38, T + b.h * 0.06, [0, 0, 0], pet.id === 'koala' ? WHITE : pet.accent, b.cz + 0.55);
+      break;
+    case 'lang':
+      ear('ohr', [b.w * 0.18, b.h * 0.8, 1], b.w * 0.18, T + b.h * 0.38, [0, 0, -8]);
+      if (pet.id === 'hase') ear('ohrinnen', [b.w * 0.08, b.h * 0.6, 0.3], b.w * 0.18, T + b.h * 0.38, [0, 0, -8], pet.accent, b.cz + 0.55);
+      break;
+    case 'klein':
+      ear('ohr', [b.w * 0.22, b.h * 0.16, 1], b.w / 2 + 0.6, T - b.h * 0.2, [0, 0, -25]);
+      break;
+    case 'haengend':
+      ear('ohr', [b.w * 0.18, b.h * 0.56, 1.4], b.w / 2 + 0.4, b.cy - b.h * 0.02, [0, 0, 8], pet.id === 'pudel' ? WHITE : shade(fur, -0.2));
+      break;
+    case 'segel':
+      ear('ohr', [0.8, b.h * 0.9, b.d * 0.75], b.w / 2 + 0.9, b.cy + b.h * 0.05, [0, 25, 0], shade(fur, -0.08));
+      break;
+    default:
+      break;
+  }
+  if (pet.ears !== 'keine' && pet.ears !== 'lang' && pet.ears !== 'rund' && inner && pet.ears === 'spitz' && pet.id !== 'fuchs') {
+    // Ohr-Innenseite heller, wirkt freundlicher
+    ear('ohrinnen', [b.w * 0.12, b.h * 0.2, 0.3], b.w * 0.3, T + b.h * 0.14, [0, 0, -12], inner, b.cz + 0.55);
+  }
+  // Kopfschmuck
+  if (petHas(pet, 'hoerner')) o.pair(id('horn'), () => b.bone, [b.w * 0.14, b.h * 0.38, b.w * 0.14], [b.w * 0.26, T + b.h * 0.14, b.cz - 0.6], { color: pet.id === 'drache' ? IVORY : pet.accent }, [-30, 0, -10]);
+  if (petHas(pet, 'kringelhoerner')) {
+    o.pair(id('kringel'), () => b.bone, [1.6, b.h * 0.5, b.d * 0.5], [b.w / 2 + 0.6, b.cy + b.h * 0.12, b.cz - 0.4], { color: pet.accent, accent: shade(pet.accent, -0.25), pattern: 'ringel' });
+    o.pair(id('kringelspitze'), () => b.bone, [1.4, 1.4, 1.6], [b.w / 2 + 0.6, b.cy - b.h * 0.2, b.cz + b.d * 0.25], { color: pet.accent });
+  }
+  if (petHas(pet, 'geweih')) {
+    o.pair(id('geweih'), () => b.bone, [0.8, b.h * 0.6, 0.8], [b.w * 0.26, T + b.h * 0.28, b.cz - 0.6], { color: pet.accent }, [0, 0, -18]);
+    o.pair(id('geweihast'), () => b.bone, [b.w * 0.24, 0.7, 0.7], [b.w * 0.4, T + b.h * 0.42, b.cz - 0.6], { color: pet.accent }, [0, 0, 20]);
+    o.pair(id('geweihspitze'), () => b.bone, [0.7, b.h * 0.22, 0.7], [b.w * 0.52, T + b.h * 0.56, b.cz - 0.6], { color: pet.accent });
+  }
+  if (petHas(pet, 'knubbel')) o.pair(id('knubbel'), () => b.bone, [1, b.h * 0.3, 1], [b.w * 0.2, T + b.h * 0.12, b.cz - 0.4], { color: pet.accent });
+  if (petHas(pet, 'horn')) {
+    o.add(id('einhorn'), b.bone, [1.4, b.h * 0.55, 1.4], [b.cx, T + b.h * 0.2, F - 1.2], { color: '#f2c84b', accent: '#e9c56b', pattern: 'ringel', glow: true }, [20, 0, 0]);
+  }
+  if (petHas(pet, 'maehne')) {
+    o.add(id('maehne'), b.bone, [b.w + 3, b.h + 3, 1.6], [b.cx, b.cy + 0.2, b.cz - b.d / 2 + 0.4], { color: pet.accent, accent: shade(pet.accent, 0.2), pattern: 'rahmenRund' });
+    o.add(id('maehneoben'), b.bone, [b.w + 1.4, 1.4, b.d * 0.7], [b.cx, T + 0.5, b.cz - 0.4], { color: pet.accent });
+  }
+  if (petHas(pet, 'kamm')) o.add(id('kamm'), b.bone, [1, 1.8, b.d * 0.9], [b.cx, T + 0.6, b.cz - 0.4], { color: pet.accent, accent: shade(pet.accent, 0.3), pattern: 'streifen' });
+  if (petHas(pet, 'hahnenkamm')) o.add(id('hahnenkamm'), b.bone, [1, 2.4, b.d * 0.6], [b.cx, T + 1, b.cz + 0.4], { color: '#d64a3a', accent: '#b03a2e', pattern: 'rahmenRund' });
+  if (petHas(pet, 'fuehler')) {
+    o.pair(id('fuehler'), () => b.bone, [0.5, b.h * 0.6, 0.5], [b.w * 0.24, T + b.h * 0.28, b.cz + 0.4], { color: INK }, [0, 0, -18]);
+    o.pair(id('fuehlerkopf'), () => b.bone, [1.1, 1.1, 1.1], [b.w * 0.36, T + b.h * 0.6, b.cz + 0.4], { color: pet.accent === INK ? INK : pet.accent });
+  }
+  if (petHas(pet, 'stielaugen')) {
+    o.pair(id('stiel'), () => b.bone, [0.6, b.h * 0.5, 0.6], [b.w * 0.22, T + b.h * 0.22, b.cz + 0.6], { color: fur });
+    o.pair(id('stielauge'), () => b.bone, [1.8, 1.8, 1.8], [b.w * 0.22, T + b.h * 0.56, b.cz + 0.6], { color: WHITE });
+    o.pair(id('pupille'), () => b.bone, [0.8, 0.8, 0.3], [b.w * 0.22, T + b.h * 0.56, b.cz + 1.6], { color: INK });
+  }
+  if (petHas(pet, 'glupsch')) o.pair(id('glupsch'), () => b.bone, [b.w * 0.3, b.h * 0.3, b.d * 0.4], [b.w * 0.26, T + b.h * 0.06, b.cz + b.d * 0.2], { color: fur, accent: WHITE, pattern: 'rahmenRund' });
+  if (petHas(pet, 'fontaene')) {
+    for (let i = 0; i < 3; i++) o.add(id(`fontaene${i}`), b.bone, [1, 1.2 + i * 0.4, 1], [b.cx + (i - 1) * 1.3, T + 1.2 + (i === 1 ? 1 : 0), b.cz], { color: '#8ac4f0', alpha: 0.85 }, [0, 0, (1 - i) * 25]);
   }
 }
 
@@ -657,89 +734,302 @@ function fxBlocks(o: Builder, aboveHead: number, hand: BlockVec, headBone: strin
   for (let i = 0; i < 3; i++) o.add(`fx.staub${i}`, 'body', [1.6, 1.2, 1.6], [(i - 1) * 3, 0.6, 2], { color: '#d8cfc4', alpha: 0.7 }, undefined, { fx: 'staub' });
 }
 
-// ---------------------------------------------------------------- Tier
+// ---------------------------------------------------------------- Tier (Passtier, #1587)
 
-const PET_SIZE: Readonly<Record<Exclude<FigurePetKind, 'keins'>, number>> = { fuchs: 1, baer: 1.15, hase: 0.9, katze: 0.9, drache: 1.1 };
+/** Fell eines Begleiters: gewählte Farbe oder die der Art. */
+const petFur = (spec: FigureSpec, pet: PassPet): string => (spec.pet.fur >= 0 ? FIGURE_FUR[spec.pet.fur] ?? pet.fur : pet.fur);
 
-function petModel(spec: FigureSpec): FigureBlockModel | null {
-  const kind = spec.pet.kind;
-  if (kind === 'keins') return null;
-  const o = new Builder();
-  const f = PET_SIZE[kind];
-  const fur = spec.pet.fur >= 0 ? FIGURE_FUR[spec.pet.fur] ?? PET_FUR[kind] : PET_FUR[kind];
-  const belly = spec.pet.pattern === 'bauch' ? WHITE : shade(fur, 0.4);
-  const bodyH = 5 * f;
-  const legH = 4.5 * f;
-  const bodyY = legH + bodyH / 2 - 0.5;
-  const head: HeadBox = { bone: 'head', cx: 0, cy: bodyY + bodyH / 2 + 2 * f, cz: 4.6 * f, w: 6.4 * f, h: 5.6 * f, d: 5.4 * f };
-  const neck: BlockVec = [0, bodyY + bodyH / 2 - 0.4, 3.4 * f];
-  const tailRoot: BlockVec = [0, bodyY + bodyH * 0.2, -4.6 * f];
-  const rig: FigureRigBone[] = [
-    { name: 'body', parent: null, pivot: [0, 0, 0] },
-    { name: 'head', parent: 'body', pivot: [0, bodyY + bodyH / 2 - 0.4, 3.4 * f] },
-    { name: 'armL', parent: 'body', pivot: [-1.9 * f, legH, 2.8 * f] },
-    { name: 'armR', parent: 'body', pivot: [1.9 * f, legH, 2.8 * f] },
-    { name: 'legL', parent: 'body', pivot: [-1.9 * f, legH, -2.8 * f] },
-    { name: 'legR', parent: 'body', pivot: [1.9 * f, legH, -2.8 * f] },
-    { name: 'tail', parent: 'body', pivot: tailRoot },
-    { name: 'tail2', parent: 'tail', pivot: [0, tailRoot[1] + 2.4 * f, tailRoot[2] - 4 * f] },
-    { name: 'wingL', parent: 'body', pivot: [-2.4 * f, bodyY + bodyH / 2, 0.6] },
-    { name: 'wingR', parent: 'body', pivot: [2.4 * f, bodyY + bodyH / 2, 0.6] },
-  ];
-  const pattern: BlockPaint = spec.pet.pattern === 'punkte' ? { color: fur, accent: shade(fur, -0.3), pattern: 'punkte' } : spec.pet.pattern === 'streifen' ? { color: fur, accent: shade(fur, -0.3), pattern: 'streifen' } : { color: fur };
-  o.add('tier.rumpf', 'body', [6 * f, bodyH, 9 * f], [0, bodyY, 0], pattern);
-  o.add('tier.bauch', 'body', [4 * f, 0.6, 6.4 * f], [0, bodyY - bodyH / 2 - 0.1, 0.2], { color: belly });
-  o.add('tier.brust', 'body', [3.6 * f, bodyH * 0.6, 0.6], [0, bodyY - 0.4, 4.5 * f + 0.1], { color: belly });
-  const legSize: BlockVec = [2.2 * f, legH + 0.5, 2.2 * f];
-  o.pair('tier.vorderpfote', (s) => `arm${s}`, legSize, [1.9 * f, legH / 2 - 0.25, 2.8 * f], { color: fur });
-  o.pair('tier.hinterpfote', (s) => `leg${s}`, legSize, [1.9 * f, legH / 2 - 0.25, -2.8 * f], { color: fur });
-  o.pair('tier.zehen', (s) => `arm${s}`, [2.3 * f, 0.8, 0.6], [1.9 * f, 0.4, 2.8 * f + 1.1 * f], { color: belly });
-  o.add('tier.kopf', 'head', [head.w, head.h, head.d], [head.cx, head.cy, head.cz], { color: fur, face: 'pet' });
-  snoutAndEars(o, kind, fur, head, 'tier');
-  // Schwanz je Art
-  const [tx, ty, tz] = tailRoot;
-  switch (kind) {
-    case 'fuchs':
-      o.add('tier.schwanz', 'tail', [2.8 * f, 2.8 * f, 6 * f], [tx, ty + 1.4 * f, tz - 2.6 * f], { color: fur }, [-30, 0, 0]);
-      o.add('tier.schwanzspitze', 'tail', [2.4 * f, 2.4 * f, 1.6 * f], [tx, ty + 3 * f, tz - 5.4 * f], { color: WHITE }, [-30, 0, 0]);
-      break;
-    case 'baer':
-      o.add('tier.schwanz', 'tail', [2 * f, 2 * f, 1.4], [tx, ty, tz - 0.4], { color: fur });
-      break;
-    case 'hase':
-      o.add('tier.schwanz', 'tail', [2.6, 2.6, 2.2], [tx, ty + 0.4, tz - 0.6], { color: WHITE });
-      break;
-    case 'katze':
-      o.add('tier.schwanz', 'tail', [1.2, 1.2, 7], [tx, ty + 2.6, tz - 2.2], { color: fur, accent: shade(fur, -0.3), pattern: spec.pet.pattern === 'streifen' ? 'ringel' : undefined }, [-55, 0, 0]);
-      break;
-    case 'drache':
-      o.add('tier.schwanz', 'tail', [2.4 * f, 2.2 * f, 4.4 * f], [tx, ty + 1, tz - 2 * f], { color: fur }, [-20, 0, 0]);
-      o.add('tier.schwanz2', 'tail2', [1.6 * f, 1.6 * f, 4 * f], [tx, ty + 2.6 * f, tz - 5.6 * f], { color: fur }, [-5, 0, 0]);
-      o.add('tier.schwanzzacke', 'tail2', [1.2, 1.6, 1.6], [tx, ty + 3.8 * f, tz - 7.6 * f], { color: '#f2c84b' }, [45, 0, 0]);
-      o.add('tier.rueckenzacken', 'body', [0.8, 1.4, 6 * f], [0, bodyY + bodyH / 2 + 0.5, -0.4], { color: '#f2c84b', accent: shade(fur, -0.25), pattern: 'streifen' });
-      o.pair('tier.fluegel', (s) => `wing${s}`, [0.5, 4 * f, 5.6 * f], [3 * f, bodyY + bodyH / 2 + 1.8 * f, 0], { color: shade(fur, 0.2), accent: shade(fur, -0.2), pattern: 'streifen' }, [0, 0, -40]);
-      break;
+/** Muster des Rumpfes: gewähltes Muster, sonst die Zeichnung der Art. */
+function bodyPaint(spec: FigureSpec, pet: PassPet, fur: string): BlockPaint {
+  const chosen = spec.pet.pattern;
+  if (chosen === 'punkte' || chosen === 'streifen') return { color: fur, accent: shade(fur, -0.3), pattern: chosen };
+  if (pet.mark === 'punkte' || pet.mark === 'streifen') return { color: fur, accent: pet.accent, pattern: pet.mark };
+  return { color: fur };
+}
+
+/** Schwanz je Art am Gelenk `tail` (und `tail2`). */
+function tailBlocks(o: Builder, pet: PassPet, fur: string, root: BlockVec, f: number, paint: BlockPaint): void {
+  const [tx, ty, tz] = root;
+  switch (pet.tail) {
+    case 'busch':
+      o.add('tier.schwanz', 'tail', [2.8 * f, 2.8 * f, 6 * f], [tx, ty + 1.4 * f, tz - 2.6 * f], { color: fur, ...(pet.id === 'waschbaer' ? { accent: INK, pattern: 'ringel' as const } : {}) }, [-30, 0, 0]);
+      o.add('tier.schwanzspitze', 'tail', [2.4 * f, 2.4 * f, 1.6 * f], [tx, ty + 3 * f, tz - 5.4 * f], { color: pet.id === 'stinktier' ? '#ffffff' : pet.id === 'waschbaer' ? INK : pet.id === 'eichhoernchen' ? fur : WHITE }, [-30, 0, 0]);
+      return;
+    case 'duenn':
+    case 'ringel':
+      if (pet.tail === 'ringel') {
+        o.add('tier.schwanz', 'tail', [1, 1, 2.2], [tx, ty + 0.4, tz - 0.8], { color: fur });
+        o.add('tier.kringel', 'tail', [1, 1.8, 1.8], [tx, ty + 1.4, tz - 2], { color: fur, accent: shade(fur, -0.2), pattern: 'rahmenRund' });
+        return;
+      }
+      o.add('tier.schwanz', 'tail', [1.2, 1.2, 7 * f], [tx, ty + 2.6 * f, tz - 2.2 * f], { color: ['maus', 'ratte'].includes(pet.id) ? pet.accent : fur, ...(paint.pattern === 'streifen' ? { accent: paint.accent, pattern: 'ringel' as const } : {}) }, [-55, 0, 0]);
+      return;
+    case 'stummel':
+      o.add('tier.schwanz', 'tail', [2 * f, 2 * f, 1.4], [tx, ty, tz - 0.4], { color: pet.id === 'hirsch' ? WHITE : fur });
+      return;
+    case 'bommel':
+      o.add('tier.schwanz', 'tail', [2.6 * f, 2.6 * f, 2.2], [tx, ty + 0.4, tz - 0.6], { color: pet.id === 'pudel' ? fur : WHITE });
+      return;
+    case 'quaste':
+      o.add('tier.schwanz', 'tail', [1, 1, 5 * f], [tx, ty - 0.6, tz - 1.8 * f], { color: fur }, [30, 0, 0]);
+      o.add('tier.quaste', 'tail', [1.8, 2.6, 1.8], [tx, ty - 2.4 * f, tz - 3.6 * f], { color: pet.accent === WHITE ? shade(fur, -0.3) : pet.accent });
+      return;
+    case 'dick':
+      o.add('tier.schwanz', 'tail', [2.4 * f, 2.2 * f, 4.4 * f], [tx, ty, tz - 2 * f], paint, [10, 0, 0]);
+      o.add('tier.schwanz2', 'tail2', [1.6 * f, 1.6 * f, 4 * f], [tx, ty - 0.6 * f, tz - 5.6 * f], { color: fur }, [15, 0, 0]);
+      if (pet.id === 'drache') o.add('tier.schwanzzacke', 'tail2', [1.2, 1.6, 1.6], [tx, ty, tz - 7.6 * f], { color: pet.accent }, [45, 0, 0]);
+      return;
+    case 'feder':
+      o.add('tier.schwanz', 'tail', [3.4 * f, 1, 3.2 * f], [tx, ty + 1, tz - 1.4 * f], { color: pet.id === 'hahn' || pet.id === 'papagei' ? pet.accent : shade(fur, -0.1), accent: shade(pet.accent, -0.2), pattern: 'streifen' }, [-35, 0, 0]);
+      if (pet.id === 'papagei') o.add('tier.schwanzlang', 'tail2', [1.6, 0.8, 4 * f], [tx, ty - 0.4, tz - 4 * f], { color: '#f2c84b' }, [-10, 0, 0]);
+      return;
+    case 'rad': {
+      // Pfau und Truthahn: Fächer aus Federn hinter dem Rücken
+      for (let i = 0; i < 5; i++) {
+        const a = (i - 2) * 28;
+        o.add(`tier.rad${i}`, 'tail', [2.2 * f, 7 * f, 0.6], [tx + Math.sin((a * Math.PI) / 180) * 3.2 * f, ty + Math.cos((a * Math.PI) / 180) * 3.4 * f, tz - 0.6], { color: pet.accent, accent: pet.id === 'pfau' ? '#2f6fb0' : '#f2c84b', pattern: pet.id === 'pfau' ? 'punkte' : 'streifen' }, [0, 0, -a]);
+      }
+      return;
+    }
+    case 'flosse':
+      o.add('tier.schwanz', 'tail', [1.8 * f, 1.8 * f, 2.4 * f], [tx, ty, tz - 1 * f], { color: fur });
+      o.add('tier.flosse', 'tail2', [pet.id === 'delfin' || pet.id === 'wal' ? 6 * f : 0.8, pet.id === 'delfin' || pet.id === 'wal' ? 0.8 : 5 * f, 2 * f], [tx, ty, tz - 3 * f], { color: pet.id === 'tropenfisch' ? pet.accent : shade(fur, -0.1) });
+      return;
+    case 'stachel':
+      o.add('tier.stachel', 'tail', [0.8, 0.8, 1.8], [tx, ty - 0.6, tz - 0.6], { color: INK });
+      return;
+    default:
+      return;
   }
-  // Zubehör des Tieres
+}
+
+/** Gemeinsames für alle Grundformen: Zubehör, Anker, Rückgabe. */
+function finishPet(o: Builder, spec: FigureSpec, pet: PassPet, rig: FigureRigBone[], head: HeadBox, neck: BlockVec, back: BlockVec, chest: BlockVec, neckSize: [number, number]): FigureBlockModel {
   glassesBlocks(o, spec.pet.glasses, head, head.w * 0.22, head.cy + head.h * 0.06, 'tier.brille', 2);
   hatBlocks(o, spec.pet.hat, head, 'tier.hut');
-  neckBlocks(o, spec.pet.neck.form, cloth(spec.pet.neck), 'body', neck, 4.6 * f, 3.6 * f, 'tier.hals');
+  neckBlocks(o, spec.pet.neck.form, cloth(spec.pet.neck), 'body', neck, neckSize[0], neckSize[1], 'tier.hals');
   const height = top(head);
   return {
-    plan: 'vierbeiner',
+    plan: pet.plan,
     rig,
     blocks: o.blocks,
     anchors: {
       kopf: { bone: 'head', at: [head.cx, height, head.cz] },
-      ruecken: { bone: 'body', at: [0, bodyY + bodyH / 2, 0] },
-      sitz: { bone: 'body', at: [0, bodyY + bodyH / 2, -0.6] },
+      ruecken: { bone: 'body', at: back },
+      sitz: { bone: 'body', at: [back[0], back[1], back[2] - 0.6] },
       fuesse: { bone: 'body', at: [0, 0, 0] },
-      brust: { bone: 'body', at: [0, bodyY, 4.5 * f] },
+      brust: { bone: 'body', at: chest },
     },
     height,
-    // 2D: Tier von y = 252 (Pfoten) bis etwa y = 174 (Ohren).
+    // 2D: jedes Tier von y = 252 (Pfoten) bis etwa y = 174 (Ohren); im 3D zeigt sich die echte Größe der Art.
     unitsPerPixel: height / 78,
   };
+}
+
+const petRig = (head: BlockVec, arm: BlockVec, leg: BlockVec, tail: BlockVec, tail2: BlockVec, wing: BlockVec): FigureRigBone[] => [
+  { name: 'body', parent: null, pivot: [0, 0, 0] },
+  { name: 'head', parent: 'body', pivot: head },
+  { name: 'armL', parent: 'body', pivot: [-arm[0], arm[1], arm[2]] },
+  { name: 'armR', parent: 'body', pivot: arm },
+  { name: 'legL', parent: 'body', pivot: [-leg[0], leg[1], leg[2]] },
+  { name: 'legR', parent: 'body', pivot: leg },
+  { name: 'tail', parent: 'body', pivot: tail },
+  { name: 'tail2', parent: 'tail', pivot: tail2 },
+  { name: 'wingL', parent: 'body', pivot: [-wing[0], wing[1], wing[2]] },
+  { name: 'wingR', parent: 'body', pivot: wing },
+];
+
+function headBlock(o: Builder, pet: PassPet, fur: string, head: HeadBox): void {
+  const color = pet.head && pet.head !== pet.fur ? pet.head : fur;
+  const mask = pet.mark === 'panda' ? 'panda' : pet.mark === 'maske' ? 'maske' : undefined;
+  o.add('tier.kopf', 'head', [head.w, head.h, head.d], [head.cx, head.cy, head.cz], { color, face: 'pet', ...(mask ? { mask, accent: pet.accent } : {}) });
+  snoutAndEars(o, pet, color, head, 'tier');
+}
+
+function quadruped(spec: FigureSpec, pet: PassPet): FigureBlockModel {
+  const o = new Builder();
+  const f = pet.size;
+  const fur = petFur(spec, pet);
+  const paint = bodyPaint(spec, pet, fur);
+  const belly = spec.pet.pattern === 'bauch' ? WHITE : pet.belly;
+  const wool = petHas(pet, 'wolle');
+  const bodyH = 5 * f;
+  const legH = (pet.id === 'frosch' || pet.id === 'schildkroete' || pet.id === 'krokodil' || pet.id === 'otter' ? 2.6 : pet.id === 'giraffe' || pet.id === 'flamingo' ? 6.5 : 4.5) * f;
+  const bodyY = legH + bodyH / 2 - 0.5;
+  const neckLift = petHas(pet, 'hals') ? 4.5 * f : 0;
+  const head: HeadBox = { bone: 'head', cx: 0, cy: bodyY + bodyH / 2 + 2 * f + neckLift, cz: 4.6 * f, w: 6.4 * f, h: 5.6 * f, d: 5.4 * f };
+  const neck: BlockVec = [0, bodyY + bodyH / 2 - 0.4, 3.4 * f];
+  const tailRoot: BlockVec = [0, bodyY + bodyH * 0.2, -4.6 * f];
+  const rig = petRig([0, bodyY + bodyH / 2 - 0.4, 3.4 * f], [1.9 * f, legH, 2.8 * f], [1.9 * f, legH, -2.8 * f], tailRoot, [0, tailRoot[1] + 2.4 * f, tailRoot[2] - 4 * f], [2.4 * f, bodyY + bodyH / 2, 0.6]);
+  const bodySize: BlockVec = pet.id === 'krokodil' ? [6 * f, bodyH * 0.8, 11 * f] : [6 * f, bodyH, 9 * f];
+  o.add('tier.rumpf', 'body', bodySize, [0, bodyY, 0], wool ? { color: fur, accent: shade(fur, -0.08), pattern: 'punkte' } : paint);
+  if (wool) o.add('tier.wolle', 'body', [6.8 * f, bodyH * 0.6, 9.4 * f], [0, bodyY + bodyH * 0.3, 0], { color: fur, accent: shade(fur, -0.08), pattern: 'punkte' });
+  o.add('tier.bauch', 'body', [4 * f, 0.6, 6.4 * f], [0, bodyY - bodySize[1] / 2 - 0.1, 0.2], { color: belly });
+  o.add('tier.brust', 'body', [3.6 * f, bodyH * 0.6, 0.6], [0, bodyY - 0.4, bodySize[2] / 2 + 0.1], { color: belly });
+  if (neckLift) o.add('tier.hals', 'head', [2.6 * f, neckLift + 2, 2.6 * f], [0, bodyY + bodyH / 2 + neckLift / 2 - 0.4, 3.8 * f], paint);
+  const legPaint = { color: pet.mark === 'panda' ? pet.accent : fur };
+  const legSize: BlockVec = [2.2 * f, legH + 0.5, 2.2 * f];
+  o.pair('tier.vorderpfote', (s) => `arm${s}`, legSize, [1.9 * f, legH / 2 - 0.25, 2.8 * f], legPaint);
+  o.pair('tier.hinterpfote', (s) => `leg${s}`, pet.id === 'kaenguru' ? [2.6 * f, legH + 0.5, 3.6 * f] : legSize, [1.9 * f, legH / 2 - 0.25, -2.8 * f], legPaint);
+  const hoof = ['kuh', 'ochse', 'bueffel', 'pferd', 'einhorn', 'zebra', 'ziege', 'hirsch', 'schaf', 'widder', 'lama', 'kamel', 'trampeltier', 'giraffe', 'schwein'].includes(pet.id);
+  o.pair('tier.zehen', (s) => `arm${s}`, [2.3 * f, 0.8, 0.6], [1.9 * f, 0.4, 2.8 * f + 1.1 * f], { color: hoof ? shade(fur === WHITE ? '#8a7a6a' : fur, -0.4) : belly });
+  headBlock(o, pet, fur, head);
+  tailBlocks(o, pet, fur, tailRoot, f, paint);
+  // Besonderheiten am Rumpf
+  const backY = bodyY + bodySize[1] / 2;
+  if (petHas(pet, 'hoecker')) o.add('tier.hoecker', 'body', [4 * f, 2.6 * f, 4 * f], [0, backY + 1.1 * f, -0.4], { color: fur });
+  if (petHas(pet, 'hoecker2')) for (const [n, z] of [[1, 2], [2, -2.4]] as const) o.add(`tier.hoecker${n}`, 'body', [3.6 * f, 2.4 * f, 3 * f], [0, backY + 1 * f, z * f], { color: fur });
+  if (petHas(pet, 'panzer')) o.add('tier.panzer', 'body', [7.4 * f, 3.4 * f, 9.4 * f], [0, backY + 0.6 * f, 0], { color: pet.accent, accent: shade(pet.accent, 0.3), pattern: 'rauten' });
+  if (petHas(pet, 'zacken')) o.add('tier.rueckenzacken', 'body', [0.8, 1.4, bodySize[2] * 0.7], [0, backY + 0.5, -0.4], { color: pet.id === 'drache' ? pet.accent : shade(fur, -0.2), accent: shade(fur, -0.25), pattern: 'streifen' });
+  if (petHas(pet, 'kamm')) o.add('tier.rueckenmaehne', 'body', [1, 1.2, bodySize[2] * 0.5], [0, backY + 0.4, 2 * f], { color: pet.accent });
+  if (petHas(pet, 'beutel')) o.add('tier.beutel', 'body', [3.4 * f, 2.4 * f, 0.8], [0, bodyY - 0.8 * f, bodySize[2] / 2 + 0.5], { color: belly, accent: shade(belly, -0.15), pattern: 'rahmen' });
+  if (pet.mark === 'sattel') o.add('tier.geschirr', 'body', [6.4 * f, 1.6 * f, 4 * f], [0, backY - 0.4, 0.6], { color: pet.accent, accent: GOLD, pattern: 'kreuz' });
+  if (pet.mark === 'ruecken') o.add('tier.rueckenstreif', 'body', [2 * f, 0.5, bodySize[2] - 0.6], [0, backY + 0.15, 0], { color: pet.accent });
+  if (petHas(pet, 'fluegel')) o.pair('tier.fluegel', (s) => `wing${s}`, [0.5, 4 * f, 5.6 * f], [3 * f, backY + 1.8 * f, 0], { color: shade(fur, 0.2), accent: shade(fur, -0.2), pattern: 'streifen' }, [0, 0, -40]);
+  return finishPet(o, spec, pet, rig, head, neck, [0, backY, 0], [0, bodyY, bodySize[2] / 2], [4.6 * f, 3.6 * f]);
+}
+
+function bird(spec: FigureSpec, pet: PassPet): FigureBlockModel {
+  const o = new Builder();
+  const f = pet.size;
+  const fur = petFur(spec, pet);
+  const paint = bodyPaint(spec, pet, fur);
+  const belly = spec.pet.pattern === 'bauch' ? WHITE : pet.belly;
+  const legH = (pet.id === 'flamingo' ? 7 : 2.6) * f;
+  const bodyH = 6 * f;
+  const bodyY = legH + bodyH / 2 - 0.3;
+  const neckLift = petHas(pet, 'hals') ? 4 * f : 0;
+  const head: HeadBox = { bone: 'head', cx: 0, cy: bodyY + bodyH / 2 + 2.4 * f + neckLift, cz: 1.6 * f, w: 5.4 * f, h: 5 * f, d: 5 * f };
+  const neck: BlockVec = [0, bodyY + bodyH / 2 - 0.4, 1.2 * f];
+  const tailRoot: BlockVec = [0, bodyY, -3 * f];
+  const wing: BlockVec = [3 * f + 0.3, bodyY + bodyH * 0.3, 0];
+  const rig = petRig([0, bodyY + bodyH / 2 - 0.4, 1 * f], wing, [1.3 * f, legH, 0.4], tailRoot, [0, tailRoot[1], tailRoot[2] - 2 * f], [2 * f, bodyY + bodyH / 2, -0.4]);
+  o.add('tier.rumpf', 'body', [6 * f, bodyH, 6.4 * f], [0, bodyY, 0], paint);
+  o.add('tier.brust', 'body', [4 * f, bodyH * 0.7, 0.6], [0, bodyY - 0.4, 3.2 * f + 0.1], { color: belly });
+  if (neckLift) o.add('tier.hals', 'head', [2.4 * f, neckLift + 2, 2.4 * f], [0, bodyY + bodyH / 2 + neckLift / 2 - 0.4, 1.4 * f], { color: pet.head ?? fur });
+  // Flügel an den Armgelenken: winken = Flügel heben
+  o.pair('tier.fluegel', (s) => `arm${s}`, [1, bodyH * 0.8, 4.6 * f], [wing[0], wing[1] - bodyH * 0.35, -0.2], { color: pet.id === 'papagei' ? pet.accent : shade(fur, -0.08), accent: shade(pet.id === 'papagei' ? pet.accent : fur, -0.25), pattern: 'streifen' });
+  const legColor = pet.id === 'flamingo' ? '#f29ab0' : pet.id === 'taube' ? '#d9788a' : '#f29c38';
+  o.pair('tier.bein', (s) => `leg${s}`, [0.9, legH + 0.4, 0.9], [1.3 * f, legH / 2, 0.4], { color: legColor });
+  o.pair('tier.fuss', (s) => `leg${s}`, [2 * f, 0.7, 2.4 * f], [1.3 * f, 0.35, 1.2], { color: legColor });
+  headBlock(o, pet, fur, head);
+  tailBlocks(o, pet, fur, tailRoot, f, paint);
+  return finishPet(o, spec, pet, rig, head, neck, [0, bodyY + bodyH / 2, -0.6], [0, bodyY, 3.2 * f], [4 * f, 3.4 * f]);
+}
+
+function swimmer(spec: FigureSpec, pet: PassPet): FigureBlockModel {
+  const o = new Builder();
+  const f = pet.size;
+  const fur = petFur(spec, pet);
+  const paint = bodyPaint(spec, pet, fur);
+  const belly = spec.pet.pattern === 'bauch' ? WHITE : pet.belly;
+  // Schwimmer schweben ein wenig über dem Boden (wie im Wasser); der Kopf ist der vordere Teil des Körpers.
+  const bodyH = 5.4 * f;
+  const bodyY = 2.4 * f + bodyH / 2;
+  const head: HeadBox = { bone: 'head', cx: 0, cy: bodyY + 0.3 * f, cz: 3.4 * f, w: 5.8 * f, h: bodyH + 0.4, d: 3.4 * f };
+  const neck: BlockVec = [0, bodyY + bodyH / 2 - 0.6, 1.8 * f];
+  const tailRoot: BlockVec = [0, bodyY, -3.4 * f];
+  const fin: BlockVec = [2.9 * f, bodyY - 0.6 * f, 1 * f];
+  const rig = petRig([0, bodyY, 1.8 * f], fin, [1.4 * f, 1.2 * f, -1 * f], tailRoot, [0, bodyY, tailRoot[2] - 2.2 * f], [0.4, bodyY + bodyH / 2, 0]);
+  o.add('tier.rumpf', 'body', [5.4 * f, bodyH, 6 * f], [0, bodyY, -0.6 * f], paint);
+  o.add('tier.bauch', 'body', [4 * f, 0.6, 5 * f], [0, bodyY - bodyH / 2 - 0.1, 0], { color: belly });
+  o.pair('tier.flosse', (s) => `arm${s}`, [0.6, 2.4 * f, 3 * f], [fin[0] + 0.4, fin[1] - 0.8 * f, fin[2] - 0.6], { color: shade(fur, -0.12) }, [0, 0, -30]);
+  if (petHas(pet, 'finne')) o.add('tier.finne', 'body', [0.7, 2.6 * f, 3 * f], [0, bodyY + bodyH / 2 + 1 * f, -1 * f], { color: pet.id === 'tropenfisch' ? pet.accent : shade(fur, -0.12) }, [-15, 0, 0]);
+  if (petHas(pet, 'stacheln')) for (const [n, x, y] of [[0, -1, 1], [1, 1, 1], [2, -1, -1], [3, 1, -1], [4, 0, 1.3]] as const) o.add(`tier.stachel${n}`, 'body', [0.8, 0.8, 1.6], [x * 2.6 * f, bodyY + y * 2.4 * f, -0.4], { color: pet.accent }, [0, 45, 0]);
+  if (petHas(pet, 'fuehler')) o.pair('tier.fuehler', () => 'head', [0.4, 0.4, 6 * f], [1 * f, bodyY + bodyH / 2, 3.4 * f + 3 * f], { color: pet.accent }, [-25, -15, 0]);
+  // Unsichtbare Beingelenke bleiben, damit Lauf-Clips nicht ins Leere greifen; sichtbar ist nur der Schatten.
+  headBlock(o, pet, fur, head);
+  tailBlocks(o, pet, fur, tailRoot, f, paint);
+  return finishPet(o, spec, pet, rig, head, neck, [0, bodyY + bodyH / 2, -0.6 * f], [0, bodyY, 2.4 * f], [5.6 * f, 3.4 * f]);
+}
+
+function crawler(spec: FigureSpec, pet: PassPet): FigureBlockModel {
+  const o = new Builder();
+  const f = pet.size;
+  const fur = petFur(spec, pet);
+  const paint = bodyPaint(spec, pet, fur);
+  const belly = spec.pet.pattern === 'bauch' ? WHITE : pet.belly;
+  const octo = petHas(pet, 'tentakel');
+  const crab = petHas(pet, 'scheren');
+  const flyer = petHas(pet, 'fluegel') || petHas(pet, 'falterfluegel');
+  const legH = (octo ? 3.4 : crab ? 2.4 : 3) * f;
+  const bodyH = (octo ? 6.8 : crab ? 3.4 : 4.4) * f;
+  const bodyY = legH + bodyH / 2 - 0.4;
+  // Krake: der Kopf ist der große Körper. Krabbe: Augen auf Stielen über dem flachen Panzer. Insekten: kleiner Kopf vorn.
+  const head: HeadBox = octo
+    ? { bone: 'head', cx: 0, cy: bodyY, cz: 0, w: 7 * f, h: bodyH, d: 6.4 * f }
+    : crab
+      ? { bone: 'head', cx: 0, cy: bodyY + 0.2, cz: 2.6 * f, w: 5.4 * f, h: bodyH * 0.9, d: 2 * f }
+      : { bone: 'head', cx: 0, cy: bodyY + 1.2 * f, cz: 3.4 * f, w: 4.8 * f, h: 4.4 * f, d: 4 * f };
+  const neck: BlockVec = [0, bodyY - bodyH / 2 + 0.6, octo ? 2.4 * f : 2.4 * f];
+  const tailRoot: BlockVec = [0, bodyY, -3.2 * f];
+  const arm: BlockVec = crab ? [4.4 * f, bodyY, 1.6 * f] : [2.2 * f, legH, 1.6 * f];
+  const leg: BlockVec = [2.2 * f, legH, -1.6 * f];
+  const rig = petRig([0, bodyY, octo ? 0 : 1.8 * f], arm, leg, tailRoot, [0, bodyY, tailRoot[2] - 2 * f], [1.4 * f, bodyY + bodyH / 2, -0.6 * f]);
+  if (!octo) {
+    const size: BlockVec = crab ? [8 * f, bodyH, 6 * f] : [4.4 * f, bodyH, 6 * f];
+    o.add('tier.rumpf', 'body', size, [0, bodyY, crab ? 0 : -1 * f], pet.id === 'biene' ? { color: fur, accent: INK, pattern: 'ringel' } : paint);
+    o.add('tier.bauch', 'body', [size[0] - 1.4, 0.6, size[2] - 1.4], [0, bodyY - bodyH / 2 - 0.1, crab ? 0 : -1 * f], { color: belly });
+  }
+  // Beine: Krake acht Arme (je zwei an jedem Gelenk), Krabbe Scheren und Laufbeine, Insekten sechs dünne Beine.
+  if (octo) {
+    for (const [bone, x, z] of [['arm', 1.6, 1.8], ['arm', 3, 0.6], ['leg', 1.6, -1.8], ['leg', 3, -0.6]] as const) {
+      o.pair(`tier.arm${bone}${x}`, (s) => `${bone}${s}`, [1.4 * f, legH + 1, 1.4 * f], [x * f, legH / 2, z * f], { color: fur, accent: belly, pattern: 'punkte' }, [0, 0, -14]);
+    }
+    if (petHas(pet, 'finne')) o.pair('tier.mantelflosse', () => 'head', [2 * f, 2.4 * f, 0.6], [3.4 * f, bodyY + bodyH / 2 - 0.4, 0], { color: shade(fur, -0.1) }, [0, 0, -30]);
+  } else if (crab) {
+    o.pair('tier.schere', (s) => `arm${s}`, [2.8 * f, 2.4 * f, 2.6 * f], [arm[0] + 1, bodyY + 1, arm[2] + 1.4 * f], { color: fur, accent: shade(fur, -0.25), pattern: 'halb' });
+    o.pair('tier.scherenarm', (s) => `arm${s}`, [1.8 * f, 1, 1], [arm[0] - 1, bodyY, arm[2]], { color: fur });
+    for (const z of [0.8, -0.8, -2.4]) o.pair(`tier.bein${z}`, (s) => (z < 0 ? `leg${s}` : `leg${s}`), [3 * f, 0.8, 0.8], [4.4 * f, legH - 0.6, z * f], { color: fur }, [0, 0, -35]);
+  } else {
+    for (const [bone, z] of [['arm', 1], ['leg', -1], ['leg', -2.6]] as const) o.pair(`tier.bein${bone}${z}`, (s) => `${bone}${s}`, [0.6, legH + 0.6, 0.6], [2 * f, legH / 2, z * f], { color: INK }, [0, 0, -12]);
+  }
+  if (flyer) {
+    const big = petHas(pet, 'falterfluegel');
+    // Flügel als Flächen hinter dem Rücken, leicht schräg nach hinten (Falter groß und bunt, Biene klein und durchscheinend)
+    o.pair('tier.fluegel', (s) => `wing${s}`, big ? [6 * f, 6.4 * f, 0.4] : [3.4 * f, 3 * f, 0.3], [big ? 3.6 * f : 2 * f, bodyY + bodyH / 2 + (big ? 1.8 : 1.2) * f, -1.6 * f], big ? { color: pet.accent, accent: '#f2c84b', pattern: 'punkte' } : { color: '#e8f4fb', alpha: 0.8 }, [0, -25, big ? -15 : -30]);
+  }
+  headBlock(o, pet, fur, head);
+  tailBlocks(o, pet, fur, tailRoot, f, paint);
+  return finishPet(o, spec, pet, rig, head, neck, [0, bodyY + bodyH / 2, 0], [0, bodyY, 2.4 * f], [octo ? 5 * f : 4 * f, 3 * f]);
+}
+
+function caterpillar(spec: FigureSpec, pet: PassPet): FigureBlockModel {
+  const o = new Builder();
+  const f = pet.size;
+  const fur = petFur(spec, pet);
+  const paint = bodyPaint(spec, pet, fur);
+  const seg = 3.6 * f;
+  const head: HeadBox = { bone: 'head', cx: 0, cy: 6.6 * f, cz: 3.2 * f, w: 5 * f, h: 5 * f, d: 4.4 * f };
+  const neck: BlockVec = [0, 4.4 * f, 2 * f];
+  const tailRoot: BlockVec = [0, seg / 2, -2.4 * f];
+  const rig = petRig([0, 3 * f, 2.4 * f], [1.6 * f, 1, 1 * f], [1.6 * f, 1, -1.6 * f], tailRoot, [0, seg / 2, -5.6 * f], [1, 4 * f, 0]);
+  // Aufgerichteter Vorderteil, dahinter Glieder am Schwanz (wackeln beim Laufen).
+  o.add('tier.rumpf', 'body', [4.4 * f, 4.4 * f, 3.6 * f], [0, 3 * f, 1.2 * f], paint);
+  o.add('tier.glied1', 'body', [4 * f, seg, seg], [0, seg / 2, -1.2 * f], paint);
+  o.add('tier.glied2', 'tail', [3.8 * f, seg * 0.95, seg], [0, seg * 0.48, -4 * f], paint);
+  o.add('tier.glied3', 'tail2', [3.4 * f, seg * 0.85, seg * 0.9], [0, seg * 0.43, -6.8 * f], paint);
+  o.pair('tier.fuss', (s) => `arm${s}`, [1, 1, 1.2], [2 * f, 0.5, 1 * f], { color: pet.accent });
+  o.pair('tier.fusshinten', (s) => `leg${s}`, [1, 1, 1.2], [2 * f, 0.5, -1.6 * f], { color: pet.accent });
+  headBlock(o, pet, fur, head);
+  return finishPet(o, spec, pet, rig, head, neck, [0, 5.2 * f, 1.2 * f], [0, 3 * f, 3 * f], [4 * f, 3 * f]);
+}
+
+function petModel(spec: FigureSpec): FigureBlockModel | null {
+  if (spec.pet.kind === 'keins') return null;
+  const pet = passPet(spec.pet.kind);
+  switch (pet.plan) {
+    case 'vogel':
+      return bird(spec, pet);
+    case 'schwimmer':
+      return swimmer(spec, pet);
+    case 'krabbler':
+      return crawler(spec, pet);
+    case 'kriecher':
+      return caterpillar(spec, pet);
+    default:
+      return quadruped(spec, pet);
+  }
 }
 
 // ---------------------------------------------------------------- Öffentlich

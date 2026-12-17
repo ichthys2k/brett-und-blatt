@@ -10,7 +10,7 @@ import { passSyncSoon } from './playerPass';
 import { announceReward } from './rewardFx';
 import { GAME_SERVER } from './server';
 import { storage } from './storage';
-import { addPending, newClaim, redeemVoucher, removePending, sanitizePending, type PendingVoucher, type VoucherOutcome } from './voucherCore';
+import { addPending, askServer, newClaim, redeemVoucher, removePending, sanitizePending, type PendingVoucher, type VoucherOutcome } from './voucherCore';
 
 /*
  * Backzeit-Gutscheine im Browser (Plan `docs/spiele/hausauftraege-backzeit.md`): wartende Gutscheine des aktiven Passes
@@ -134,4 +134,36 @@ export async function retryPendingVouchers(): Promise<void> {
     const outcome = await redeemPending(entry);
     if (outcome.kind === 'offline' || outcome.kind === 'off' || outcome.kind === 'rate' || outcome.kind === 'guest' || outcome.kind === 'class') return;
   }
+}
+
+/** Wertmarken im Beutel (Stufe → Anzahl), für den Laden. */
+export function tokenCounts(list: readonly PendingVoucher[]): Record<1 | 2 | 3, number> {
+  const out = { 1: 0, 2: 0, 3: 0 };
+  for (const entry of list) if (entry.tier) out[entry.tier]++;
+  return out;
+}
+
+/**
+ * Löst eine Wertmarke der Stufe `tier` beim Server ein (genau einmal) und nimmt sie aus dem Beutel.
+ * `true`, wenn der Server zugesagt hat; dann darf der Laden das Teil freigeben. Ohne Netz bleibt sie im Beutel.
+ */
+export async function spendToken(tier: 1 | 2 | 3): Promise<boolean> {
+  const job = running.then(async () => {
+    for (const entry of loadPending()) {
+      if (entry.tier !== tier) continue;
+      const answer = await askServer(GAME_SERVER, entry, (...args) => fetch(...args));
+      if (answer.kind === 'ok') {
+        savePending(removePending(loadPending(), entry.id));
+        return true;
+      }
+      if (answer.kind === 'used' || answer.kind === 'invalid') {
+        savePending(removePending(loadPending(), entry.id));
+        continue;
+      }
+      return false;
+    }
+    return false;
+  });
+  running = job.catch(() => undefined);
+  return job;
 }

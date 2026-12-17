@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",
+    "@brett-und-blatt/figur3d": "workspace:*",
     "@brett-und-blatt/game-binokel": "workspace:*",
     "@brett-und-blatt/game-black-peter": "workspace:*",
     "@brett-und-blatt/game-doppelkopf": "workspace:*",
@@ -31,6 +32,7 @@
     "@brett-und-blatt/game-describe-duel": "workspace:*",
     "@brett-und-blatt/game-majority": "workspace:*",
     "@brett-und-blatt/game-bible-quiz": "workspace:*",
+    "@brett-und-blatt/game-button-quiz": "workspace:*",
     "@brett-und-blatt/game-hangman": "workspace:*",
     "@brett-und-blatt/game-bingo": "workspace:*",
     "@brett-und-blatt/game-quartett": "workspace:*",
@@ -74,6 +76,7 @@
     "@brett-und-blatt/physik3d": "workspace:*",
     "@brett-und-blatt/rtc": "workspace:*",
     "@brett-und-blatt/tisch3d": "workspace:*",
+    "@brett-und-blatt/welt3d": "workspace:*",
     "@dimforge/rapier3d-compat": "0.19.2",
     "@react-three/fiber": "9.8.1",
     "@react-three/rapier": "2.2.0",

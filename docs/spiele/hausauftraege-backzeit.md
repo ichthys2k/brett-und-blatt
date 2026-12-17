@@ -206,3 +206,9 @@ In `apps/web/src/components/LegalTexts.tsx` nach „Briefkasten über die Rettun
 1. Cornelius gibt den Text frei; dann in `LegalTexts.tsx` den Kommentar auf „freigegeben“ ändern und in `apps/server/wrangler.jsonc` `FREIGABEN` um `briefkasten-pass` ergänzen.
 2. Deploy (Server und Seite).
 3. Home Assistant: neues `einloese_code.py` nach `/config/brezelbach/` kopieren; Paket `backzeit_pass` aus dem Repo `startseite` (`docs/ha-backzeit-pass.yaml`) einrichten.
+
+## Wertmarken für den Figuren-Laden (#1603)
+
+Neben Backzeit-Gutscheinen (`b1.…`) gibt es **Wertmarken** `w1.<Stufe 1–3>.<Kennung>.<Unterschrift>` (Stufe 1 schlicht = 9 Sterne, 2 schön = 27, 3 selten = 90). Gleicher Schlüssel, eigene Domäne `brett-und-blatt:wertmarke:`; der Code nennt nur die Stufe, keinen Pass, keinen Namen. Sie laufen über denselben Weg (Briefkasten, Link, QR) und `POST /einloesen` (Antwort mit `tier`, `minutes: 0`). Im Beutel (`brett-und-blatt:gutscheine`, Feld `tier`) wird nichts eingelöst; erst im Laden („Mit Wertmarke bezahlen“) löst der Server sie einmal ein, dann gehört das Teil dem Pass. Ohne Netz bleibt die Marke im Beutel, nichts verfällt.
+
+Erzeugen in Home Assistant: `einloese_code.py <Stufe> --wertmarke --briefkasten <kennung>`. Einrichtung (TaskMate): drei Belohnungen „Schneiderschein klein/mittel/groß“ (9/27/90 Sterne), die je ein Skript mit dieser Stufe aufrufen, analog zu den Backzeit-Belohnungen.

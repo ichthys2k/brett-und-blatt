@@ -9,6 +9,7 @@ dort ist Python 3 immer vorhanden. Nur die Standardbibliothek, kein Netz, keine 
 Aufruf:
     python3 einloese_code.py <minuten> [--schluessel-datei PFAD] [--basis URL] [--nur-code]
     python3 einloese_code.py <minuten> --briefkasten <kennung> [--server URL]
+    python3 einloese_code.py <stufe 1-3> --wertmarke [--briefkasten <kennung>]   (Wertmarke für den Figuren-Laden)
     python3 einloese_code.py --neue-briefkasten-kennung [--basis URL]
     python3 einloese_code.py --lesen --briefkasten <kennung> [--server URL]
     python3 einloese_code.py --lob --briefkasten <kennung> [--text-b64 B64 | --text TEXT] [--stempel NAME] [--trocken]
@@ -85,6 +86,18 @@ def make_code(key: bytes, minutes: int, ident: str | None = None) -> str:
         raise ValueError("Die Kennung muss aus 16 Hex-Zeichen bestehen.")
     signed = f"{VERSION}.{minutes}.{ident}"
     mac = hmac.new(key, (DOMAIN + signed).encode("ascii"), hashlib.sha256).hexdigest()[:32]
+    return f"{signed}.{mac}"
+
+
+def make_token(key: bytes, tier: int, ident: str | None = None) -> str:
+    """Wertmarke für den Figuren-Laden (#1603): w1.<stufe 1-3>.<kennung>.<unterschrift>, eigene Domäne."""
+    if tier not in (1, 2, 3):
+        raise ValueError("Die Stufe einer Wertmarke muss 1, 2 oder 3 sein.")
+    ident = ident if ident is not None else secrets.token_hex(8)
+    if not re.fullmatch(r"[0-9a-f]{16}", ident):
+        raise ValueError("Die Kennung muss aus 16 Hex-Zeichen bestehen.")
+    signed = f"w1.{tier}.{ident}"
+    mac = hmac.new(key, ("brett-und-blatt:wertmarke:" + signed).encode("ascii"), hashlib.sha256).hexdigest()[:32]
     return f"{signed}.{mac}"
 
 
@@ -178,6 +191,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("minuten", type=int, nargs="?")
     parser.add_argument("--schluessel-datei", default=DEFAULT_KEY_FILE)
     parser.add_argument("--basis", default=DEFAULT_BASE)
+    parser.add_argument("--wertmarke", action="store_true", help="statt Minuten ist das Argument die Stufe (1-3) einer Wertmarke für den Figuren-Laden")
     parser.add_argument("--nur-code", action="store_true", help="nur den Code ausgeben, keinen Link")
     parser.add_argument("--briefkasten", help="Kennung des Briefkastens: Gutschein dort einwerfen")
     parser.add_argument("--server", default=DEFAULT_SERVER, help="Adresse des Spieleservers")
@@ -228,7 +242,7 @@ def main(argv: list[str]) -> int:
     if args.minuten is None:
         parser.error("Minuten fehlen")
     try:
-        code = make_code(read_key(args.schluessel_datei), args.minuten)
+        code = (make_token if args.wertmarke else make_code)(read_key(args.schluessel_datei), args.minuten)
     except (OSError, ValueError) as err:
         print(f"Fehler: {err}", file=sys.stderr)
         return 1

@@ -8,6 +8,7 @@ import { loadGame, type LoadedGame } from './registry';
 import { t } from '../i18n';
 import { frameForRoom } from './avatarFrameStore';
 import { crestForRoom } from './crestText';
+import { figureForRoom } from './figureStore';
 import { GAME_SERVER } from './server';
 import { sound } from './sound';
 import { storage, type Profile } from './storage';
@@ -183,6 +184,9 @@ export class RoomConnection {
   private nextSignal = 1;
   /** Sprachchat (#352): Vermittlungsdaten anderer Geräte, nicht im Zustand. */
   private rtcListeners = new Set<(message: Extract<ServerMessage, { type: 'rtc' }>) => void>();
+  /** Echtzeit-Welten (#1616): WebSocket-Rückfall für Posen und Ereignisse, nicht im Zustand. */
+  private worldPoseListeners = new Set<(message: Extract<ServerMessage, { type: 'worldPose' }>) => void>();
+  private worldEventListeners = new Set<(message: Extract<ServerMessage, { type: 'worldEvent' }>) => void>();
   /** Spielnachricht, die eintraf, während die Regeln noch geladen werden. */
   private pendingGame: GameMessage | null = null;
   private loadingGame: string | null = null;
@@ -216,6 +220,18 @@ export class RoomConnection {
     return () => this.rtcListeners.delete(listener);
   };
 
+  /** Echtzeit-Welten (#1616): gedrosselten WebSocket-Posen-Rückfall abonnieren. */
+  onWorldPose = (listener: (message: Extract<ServerMessage, { type: 'worldPose' }>) => void): (() => void) => {
+    this.worldPoseListeners.add(listener);
+    return () => this.worldPoseListeners.delete(listener);
+  };
+
+  /** Echtzeit-Welten (#1616): verlässlichen Welt-Ereignis-Rückfall abonnieren. */
+  onWorldEvent = (listener: (message: Extract<ServerMessage, { type: 'worldEvent' }>) => void): (() => void) => {
+    this.worldEventListeners.add(listener);
+    return () => this.worldEventListeners.delete(listener);
+  };
+
   send(message: ClientMessage): void {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(message));
   }
@@ -226,7 +242,8 @@ export class RoomConnection {
     this.profile = profile;
     const crest = crestForRoom(storage.loadCrestText());
     const frame = frameForRoom();
-    this.send({ type: 'setName', name: profile.name, avatar: profile.avatar, ...(crest ? { crest } : {}), ...(frame ? { frame } : {}) });
+    const figure = figureForRoom();
+    this.send({ type: 'setName', name: profile.name, avatar: profile.avatar, ...(crest ? { crest } : {}), ...(frame ? { frame } : {}), ...(figure ? { figure } : {}) });
   }
 
   /** Den Raum endgültig verlassen: Der Platz geht an den Computer. */
@@ -261,7 +278,7 @@ export class RoomConnection {
       this.retries = 0;
       const hello: ClientMessage = this.display
         ? { type: 'display', protocol: PROTOCOL_VERSION, ...(this.display === 'leader' ? { token: storage.deviceToken() } : {}) }
-        : { type: 'hello', protocol: PROTOCOL_VERSION, token: storage.deviceToken(), name: this.profile?.name ?? '', avatar: this.profile?.avatar ?? '', ...(crestForRoom(storage.loadCrestText()) ? { crest: crestForRoom(storage.loadCrestText()) } : {}), ...(frameForRoom() ? { frame: frameForRoom() } : {}), ...(this.knock ? { knock: true as const } : {}) };
+        : { type: 'hello', protocol: PROTOCOL_VERSION, token: storage.deviceToken(), name: this.profile?.name ?? '', avatar: this.profile?.avatar ?? '', ...(crestForRoom(storage.loadCrestText()) ? { crest: crestForRoom(storage.loadCrestText()) } : {}), ...(frameForRoom() ? { frame: frameForRoom() } : {}), ...(figureForRoom() ? { figure: figureForRoom() } : {}), ...(this.knock ? { knock: true as const } : {}) };
       ws.send(JSON.stringify(hello));
     };
     ws.onmessage = (event) => {
@@ -356,6 +373,12 @@ export class RoomConnection {
       case 'rtc':
         for (const listener of this.rtcListeners) listener(message);
         return;
+      case 'worldPose':
+        for (const listener of this.worldPoseListeners) listener(message);
+        return;
+      case 'worldEvent':
+        for (const listener of this.worldEventListeners) listener(message);
+        return;
       case 'pose':
         // Nur für Brillen; die Web-App bekommt keine, falls doch: übergehen.
         return;
@@ -397,7 +420,10 @@ export class RoomConnection {
 export function useRoomConnection(code: string, profile: Profile | null, display: boolean | 'leader' = false, knock = false): [RoomState | null, RoomConnection | null] {
   const [connection, setConnection] = useState<RoomConnection | null>(null);
   useEffect(() => {
-    if ((!profile && !display) || !GAME_SERVER) return;
+    if (!code || (!profile && !display) || !GAME_SERVER) {
+      setConnection(null);
+      return;
+    }
     const next = new RoomConnection(code, profile, display, knock);
     setConnection(next);
     return () => next.dispose();

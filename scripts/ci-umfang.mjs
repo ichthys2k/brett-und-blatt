@@ -49,8 +49,9 @@ const basis = arg('--basis') ?? (process.env.CI_BASIS || 'origin/main');
 
 /** @type {Map<string, { name: string, dir: string, deps: string[] }>} Verzeichnis → Paket */
 const packages = new Map();
-const workspaceDirs = ['apps', 'packages', 'packages/games'];
+const workspaceDirs = ['apps', 'packages', 'packages/games', 'packages/worlds'];
 for (const parent of workspaceDirs) {
+  if (!existsSync(join(root, parent))) continue;
   for (const entry of readdirSync(join(root, parent))) {
     const dir = `${parent}/${entry}`;
     const file = join(root, dir, 'package.json');
@@ -225,7 +226,7 @@ if (geprueft && !voll) {
   const gamesAffected = allGames.filter((id) => affected.has(`packages/games/${id}`));
   const spiele = (web ? allGames : gamesAffected).filter(playable);
   // Gemeinsame Pakete, die die Web-App nutzt (Engine, Baukasten, …), verändern auch die Menüs.
-  const webDeps = dependents([...s.changed].filter((d) => !d.startsWith('packages/games/') && !d.startsWith('apps/')));
+  const webDeps = dependents([...s.changed].filter((d) => !d.startsWith('packages/games/') && !d.startsWith('packages/worlds/') && !d.startsWith('apps/')));
   if (s.webContent) affected.add('apps/web');
   const tests = [...affected]
     .map((dir) => TEST_DIRS[dir] ?? (dir.startsWith('packages/') ? `${dir}/test` : null))

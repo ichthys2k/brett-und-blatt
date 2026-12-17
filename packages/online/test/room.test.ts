@@ -17,6 +17,10 @@ import {
   SIGNAL_INTERVAL_MS,
   SIGNAL_MAX_PER_WINDOW,
   SIGNAL_WINDOW_MS,
+  WORLD_EVENTS_PER_SECOND,
+  WORLD_EVENT_MAX,
+  WORLD_POSE_INTERVAL_MS,
+  WORLD_POSE_MAX,
   parseClientMessage,
   type ClientMessage,
   type GameMessage,
@@ -1628,3 +1632,121 @@ describe('Anklopfen (#1120)', () => {
     expect(parseClientMessage(JSON.stringify({ type: 'answerKnock', id: 'k1' }))).toBeNull();
   });
 });
+
+describe('Echtzeit-Welten / WorldNet (#1616)', () => {
+  it('zeigt world-Mitglieder, reicht rtc weiter und speichert Flag beim Wiederherstellen', () => {
+    const flagsSeen = new Map<string, { xr?: boolean; voice?: boolean; world?: boolean }>();
+    const env = setup();
+    const origChanged = env.deps.flagsChanged;
+    env.deps.flagsChanged = (id, flags) => {
+      flagsSeen.set(id, flags);
+      origChanged?.(id, flags);
+    };
+
+    const anna = env.client('anna');
+    const ben = env.client('ben');
+    const zuschauer = env.client('zuschauer');
+    [anna, ben, zuschauer].forEach((c) => c.hello());
+
+    anna.send({ type: 'world', on: true });
+    ben.send({ type: 'world', on: true });
+
+    const benId = ben.room().members.find((m) => m.name === 'ben')!.id;
+    const annaId = anna.room().members.find((m) => m.name === 'anna')!.id;
+    const zuschauerId = zuschauer.room().members.find((m) => m.name === 'zuschauer')!.id;
+
+    expect(anna.room().members.find((m) => m.id === annaId)?.world).toBe(true);
+    expect(anna.room().members.find((m) => m.id === zuschauerId)?.world).toBeUndefined();
+    expect(flagsSeen.get('anna')?.world).toBe(true);
+
+    // rtc läuft zwischen world-Mitgliedern, nicht an Nicht-world-Mitglieder.
+    anna.send({ type: 'rtc', to: benId, signal: { kind: 'offer', sdp: 'v=0' } });
+    expect(ben.last('rtc')).toEqual({ type: 'rtc', from: annaId, signal: { kind: 'offer', sdp: 'v=0' } });
+    anna.send({ type: 'rtc', to: zuschauerId, signal: { kind: 'offer', sdp: 'v=0' } });
+    expect(zuschauer.last('rtc')).toBeUndefined();
+
+    // Hibernation-Wiederherstellung per restoreFlags.
+    const snap = env.room.snapshot();
+    const restored = Room.restore(snap, env.deps);
+    env.replaceRoom(restored);
+    restored.reattach('anna', annaId);
+    restored.reattach('ben', benId);
+    restored.restoreFlags('anna', { world: true });
+    restored.restoreFlags('ben', { world: true });
+
+    anna.send({ type: 'worldPose', packet: '[0,1,2,3,0,0,0,0,0,1,1]' });
+    expect(ben.last('worldPose')).toEqual({
+      type: 'worldPose',
+      from: annaId,
+      packet: '[0,1,2,3,0,0,0,0,0,1,1]',
+    });
+
+    anna.send({ type: 'world', on: false });
+    expect(flagsSeen.get('anna')?.world).toBeFalsy();
+    expect(ben.room().members.find((m) => m.id === annaId)?.world).toBeUndefined();
+  });
+
+  it('drosselt worldPose auf max. 10 Hz und worldEvent auf max. 10/s (Broadcast und to)', () => {
+    const env = setup();
+    const anna = env.client('anna');
+    const ben = env.client('ben');
+    const cara = env.client('cara');
+    const draussen = env.client('draussen');
+    [anna, ben, cara, draussen].forEach((c) => c.hello());
+    [anna, ben, cara].forEach((c) => c.send({ type: 'world', on: true }));
+
+    const benId = ben.room().members.find((m) => m.name === 'ben')!.id;
+    const caraId = cara.room().members.find((m) => m.name === 'cara')!.id;
+
+    // Zwei worldPose direkt hintereinander -> nur die erste geht durch.
+    anna.send({ type: 'worldPose', packet: 'p1' });
+    anna.send({ type: 'worldPose', packet: 'p2' });
+    expect(ben.all().filter((m) => m.type === 'worldPose')).toHaveLength(1);
+    expect(draussen.last('worldPose')).toBeUndefined();
+
+    env.advance(WORLD_POSE_INTERVAL_MS);
+    anna.send({ type: 'worldPose', packet: 'p3' });
+    expect(ben.all().filter((m) => m.type === 'worldPose').map((m) => m.packet)).toEqual(['p1', 'p3']);
+
+    // worldEvent: gezielt vs. Broadcast und Limit pro Sekunde.
+    anna.send({ type: 'worldEvent', payload: 'nur-cara', to: caraId });
+    expect(cara.all().filter((m) => m.type === 'worldEvent').map((m) => m.payload)).toEqual(['nur-cara']);
+    expect(ben.all().filter((m) => m.type === 'worldEvent')).toEqual([]);
+
+    for (let i = 0; i < WORLD_EVENTS_PER_SECOND + 3; i += 1) {
+      anna.send({ type: 'worldEvent', payload: `ev-${i}`, to: benId });
+    }
+    // 1 Event an Cara + (WORLD_EVENTS_PER_SECOND - 1) Events an Ben im selben 1-s-Fenster.
+    expect(ben.all().filter((m) => m.type === 'worldEvent')).toHaveLength(WORLD_EVENTS_PER_SECOND - 1);
+
+    env.advance(1000);
+    anna.send({ type: 'worldEvent', payload: 'nach-pause' });
+    expect(ben.last('worldEvent')?.payload).toBe('nach-pause');
+    expect(cara.last('worldEvent')?.payload).toBe('nach-pause');
+  });
+
+  it('lehnt ungültige worldPose/worldEvent-Nachrichten ab und schützt in der Taverne vor Gemeldeten', () => {
+    const env = setup();
+    env.room.makeTavern();
+    const a = env.client('a');
+    const b = env.client('b');
+    const c = env.client('c');
+    [a, b, c].forEach((cl) => cl.hello());
+    [a, b, c].forEach((cl) => cl.send({ type: 'world', on: true }));
+
+    // In der Taverne vergibt der Raum Fantasienamen -> Mitglieds-ID direkt aus welcome lesen.
+    const cId = c.last('welcome')!.you;
+    expect(parseClientMessage(JSON.stringify({ type: 'worldPose', packet: '' }))).toBeNull();
+    expect(parseClientMessage(JSON.stringify({ type: 'worldPose', packet: 'x'.repeat(WORLD_POSE_MAX + 1) }))).toBeNull();
+    expect(parseClientMessage(JSON.stringify({ type: 'worldEvent', payload: 'x'.repeat(WORLD_EVENT_MAX + 1) }))).toBeNull();
+
+    // Zwei Meldungen blenden c in der Taverne aus -> danach keine Relay-Nachrichten mehr.
+    a.send({ type: 'reportMember', member: cId });
+    b.send({ type: 'reportMember', member: cId });
+    c.send({ type: 'worldPose', packet: 'verdeckt' });
+    c.send({ type: 'worldEvent', payload: 'verdeckt' });
+    expect(a.last('worldPose')).toBeUndefined();
+    expect(a.last('worldEvent')).toBeUndefined();
+  });
+});
+

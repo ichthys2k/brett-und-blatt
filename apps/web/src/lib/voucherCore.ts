@@ -13,6 +13,8 @@ export interface PendingVoucher {
   code: string;
   id: string;
   minutes: number;
+  /** Nur bei Wertmarken für den Figuren-Laden (#1603): Stufe 1–3; sie bringen keine Backzeit. */
+  tier?: 1 | 2 | 3;
   /** Zufälliger Quittungs-Wert (32 Hex-Zeichen) für ein wiederholbares Einlösen nach Abbruch. */
   claim: string;
   /** Zeitpunkt des Scannens (ms). */
@@ -33,7 +35,7 @@ export function sanitizePending(raw: unknown): PendingVoucher[] {
     const entry = item as Partial<PendingVoucher>;
     const code = typeof entry.code === 'string' ? parseRedeemCode(entry.code) : null;
     if (!code || !validClaim(entry.claim) || out.some((e) => e.id === code.id)) continue;
-    out.push({ code: `${code.signed}.${code.mac}`, id: code.id, minutes: code.minutes, claim: entry.claim, added: typeof entry.added === 'number' && Number.isFinite(entry.added) ? entry.added : 0, ...(entry.box === true ? { box: true as const } : {}) });
+    out.push({ code: `${code.signed}.${code.mac}`, id: code.id, minutes: code.minutes, ...(code.tier ? { tier: code.tier } : {}), claim: entry.claim, added: typeof entry.added === 'number' && Number.isFinite(entry.added) ? entry.added : 0, ...(entry.box === true ? { box: true as const } : {}) });
   }
   return out.slice(-PENDING_LIMIT);
 }
@@ -42,7 +44,7 @@ export function sanitizePending(raw: unknown): PendingVoucher[] {
 export function addPending(list: readonly PendingVoucher[], code: RedeemCode, claim: string, now: number, box = false): { list: PendingVoucher[]; entry: PendingVoucher } {
   const existing = list.find((e) => e.id === code.id);
   if (existing) return { list: [...list], entry: existing };
-  const entry: PendingVoucher = { code: `${code.signed}.${code.mac}`, id: code.id, minutes: code.minutes, claim, added: now, ...(box ? { box: true as const } : {}) };
+  const entry: PendingVoucher = { code: `${code.signed}.${code.mac}`, id: code.id, minutes: code.minutes, ...(code.tier ? { tier: code.tier } : {}), claim, added: now, ...(box ? { box: true as const } : {}) };
   return { list: [...list, entry].slice(-PENDING_LIMIT), entry };
 }
 
@@ -80,7 +82,9 @@ export async function askServer(server: string | null, entry: PendingVoucher, fe
 export type VoucherOutcome =
   | { kind: 'booked'; reward: Reward; keep: false }
   | { kind: 'duplicate' | 'used' | 'invalid'; keep: false }
-  | { kind: 'full' | 'offline' | 'off' | 'rate'; keep: true };
+  | { kind: 'full' | 'offline' | 'off' | 'rate'; keep: true }
+  /** Wertmarke: wartet im Beutel, bis man im Laden damit zahlt. */
+  | { kind: 'token'; keep: true };
 
 export interface VoucherDeps {
   server: string | null;
@@ -98,6 +102,7 @@ export interface VoucherDeps {
  * Server zu fragen), dann den Server fragen, dann buchen. Bucht nie ohne Zusage des Servers.
  */
 export async function redeemVoucher(entry: PendingVoucher, deps: VoucherDeps): Promise<VoucherOutcome> {
+  if (entry.tier) return { kind: 'token', keep: true };
   const before = deps.load();
   if (before.credited.includes(choreSessionId(entry.id))) return { kind: 'duplicate', keep: false };
   if (!choreFitsToday(before, entry.minutes, deps.now())) return { kind: 'full', keep: true };

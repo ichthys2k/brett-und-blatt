@@ -367,9 +367,10 @@ interface Attachment {
   memberId: string | null;
   /** Kennung eines Clients ohne Webseite (#334); fehlt bei der Web-App. */
   client?: string;
-  /** VR-Brille bzw. im Sprachchat (#351, #352). */
+  /** VR-Brille, Sprachchat oder Echtzeit-Welt (#351, #352, #1616). */
   xr?: boolean;
   voice?: boolean;
+  world?: boolean;
 }
 
 /** Kopf, mit dem der Worker dem Raum die geprüfte Client-Kennung weiterreicht (nie vom Client übernommen). */
@@ -1739,7 +1740,9 @@ export class GameRoom extends DurableObject<Env> {
         this.sockets.set(attachment.id, ws);
         if (attachment.memberId) this.room.reattach(attachment.id, attachment.memberId);
         else this.room.connect(attachment.id);
-        if (attachment.xr || attachment.voice) this.room.restoreFlags(attachment.id, { xr: attachment.xr, voice: attachment.voice });
+        if (attachment.xr || attachment.voice || attachment.world) {
+          this.room.restoreFlags(attachment.id, { xr: attachment.xr, voice: attachment.voice, world: attachment.world });
+        }
       }
     });
   }
@@ -1950,12 +1953,17 @@ export class GameRoom extends DurableObject<Env> {
         this.sockets.delete(id);
       },
       changed: () => void this.persist(),
-      // Brille und Sprachchat (#351, #352) hängen an der Verbindung, damit sie das Schlafen des Raums überstehen.
+      // Brille, Sprachchat und Echtzeit-Welt (#351, #352, #1616) hängen an der Verbindung, damit sie das Schlafen des Raums überstehen.
       flagsChanged: (id, flags) => {
         const ws = this.sockets.get(id);
         if (!ws) return;
         const attachment = ws.deserializeAttachment() as Attachment;
-        ws.serializeAttachment({ ...attachment, xr: flags.xr || undefined, voice: flags.voice || undefined } satisfies Attachment);
+        ws.serializeAttachment({
+          ...attachment,
+          xr: flags.xr || undefined,
+          voice: flags.voice || undefined,
+          world: flags.world || undefined,
+        } satisfies Attachment);
       },
       notifyTurn: (tokens) => {
         if (pushConfigured(this.env)) this.ctx.waitUntil(this.deliverTurn(tokens));
@@ -1968,9 +1976,16 @@ export class GameRoom extends DurableObject<Env> {
     if (!ws) return;
     // Nach der Anmeldung merkt sich die Verbindung ihr Mitglied – für das Aufwachen.
     if (message.type === 'welcome') {
-      const { client, xr, voice } = ws.deserializeAttachment() as Attachment;
+      const { client, xr, voice, world } = ws.deserializeAttachment() as Attachment;
       // Beamer-Fenster der Raumleitung (#1399) merkt sich, für wen es handelt: „@display:<Mitglied>“.
-      ws.serializeAttachment({ id, memberId: message.leader ? `${message.you}:${message.leader}` : message.you, ...(client ? { client } : {}), ...(xr ? { xr } : {}), ...(voice ? { voice } : {}) } satisfies Attachment);
+      ws.serializeAttachment({
+        id,
+        memberId: message.leader ? `${message.you}:${message.leader}` : message.you,
+        ...(client ? { client } : {}),
+        ...(xr ? { xr } : {}),
+        ...(voice ? { voice } : {}),
+        ...(world ? { world } : {}),
+      } satisfies Attachment);
       if (pushConfigured(this.env)) void this.sendPushState(id, message.you);
     }
     try {
@@ -2658,7 +2673,7 @@ export class ClassRoom extends DurableObject<Env> {
         return reply(200, { view: classView(state, token, now, blocked) });
       }
       case 'configure':
-        outcome = configureClass(state, token, { name: body.name, open: body.open, approval: body.approval, sections: body.sections, leaderboard: body.leaderboard, frames: body.frames, brezelbach: body.brezelbach, seasons: body.seasons, story: body.story, learning: body.learning, dueCards: body.dueCards, aiPerWeek: body.aiPerWeek }, now);
+        outcome = configureClass(state, token, { name: body.name, open: body.open, approval: body.approval, sections: body.sections, leaderboard: body.leaderboard, frames: body.frames, brezelbach: body.brezelbach, seasons: body.seasons, story: body.story, shop: body.shop, learning: body.learning, dueCards: body.dueCards, aiPerWeek: body.aiPerWeek }, now);
         // Ausgeschalteter Lernstand: alles Abgelegte wird gelöscht.
         if ('ok' in outcome && body.learning === false) await this.ctx.storage.delete([...(await this.ctx.storage.list({ prefix: 'progress:' })).keys()]);
         if ('ok' in outcome && body.dueCards === false) await this.ctx.storage.delete([...(await this.ctx.storage.list({ prefix: 'due:' })).keys()]);

@@ -20,7 +20,7 @@ import {
   type SessionSnapshot,
   timePresetsOf,
 } from '@brett-und-blatt/engine';
-import { cleanAvatar, cleanName, crestField, setCrest, setFrame } from './names';
+import { cleanAvatar, cleanName, crestField, figureField, setCrest, setFigure, setFrame } from './names';
 import { TAVERN_CAPACITY, TavernReports, tavernName } from './tavern';
 import type { RoomReport } from './tournament';
 import { SERIES_PAUSE_MS, forfeitSeries, newSeries, recordSeriesGame, type SeriesState } from './tournament/best-of';
@@ -87,6 +87,10 @@ export const SIGNAL_MAX_PER_WINDOW = 8;
 export const XR_POSE_INTERVAL_MS = 500;
 /** VR-Treffpunkt (#351): höchstens so viele Vermittlungsnachrichten je Minute und Verbindung. */
 export const XR_RTC_PER_MINUTE = 120;
+/** Echtzeit-Welten (#1616): WebSocket-Posen-Rückfall höchstens alle 100 ms (10 Hz) je Verbindung. */
+export const WORLD_POSE_INTERVAL_MS = 100;
+/** Echtzeit-Welten (#1616): höchstens so viele verlässliche Relay-Ereignisse je Sekunde und Verbindung. */
+export const WORLD_EVENTS_PER_SECOND = 10;
 /** Turnierpartie: So lange wartet der Raum darauf, dass beide Gegner erscheinen. */
 export const MATCH_ARRIVAL_MS = 5 * 60 * 1000;
 /** Turnierpartie: So lange darf die Verbindung weg sein, dann ist die Partie verloren (kein Bot). */
@@ -178,10 +182,11 @@ export interface RoomDeps {
   flagsChanged?(connectionId: string, flags: ConnectionFlags): void;
 }
 
-/** Merkmale einer Verbindung, die nicht im Raum-Schnappschuss stehen (#351, #352). */
+/** Merkmale einer Verbindung, die nicht im Raum-Schnappschuss stehen (#351, #352, #1616). */
 export interface ConnectionFlags {
   xr?: boolean;
   voice?: boolean;
+  world?: boolean;
 }
 
 interface Member {
@@ -194,6 +199,8 @@ interface Member {
   crest?: string;
   /** Avatar-Rahmen (Kennung, nur Form geprüft, #572). */
   frame?: string;
+  /** Spielfigur in Normalform (#1587), falls die Person sie im Raum zeigen will. */
+  figure?: string;
   connections: Set<string>;
   /** Seit wann keine Verbindung mehr besteht (null: verbunden). */
   disconnectedAt: number | null;
@@ -238,7 +245,7 @@ export interface RoomSnapshot {
   phase: RoomPhase;
   lobby: LobbySettings;
   /** `disconnectedAt`: seit wann ohne Verbindung (null: beim Speichern verbunden). */
-  members: { id: string; token: string; name: string; avatar: string; crest?: string; frame?: string; awayByDisconnect: boolean; disconnectedAt: number | null; nameFixed?: boolean; join?: 'asking' | 'queued'; joinAt?: number; declinedUntil?: number }[];
+  members: { id: string; token: string; name: string; avatar: string; crest?: string; frame?: string; figure?: string; awayByDisconnect: boolean; disconnectedAt: number | null; nameFixed?: boolean; join?: 'asking' | 'queued'; joinAt?: number; declinedUntil?: number }[];
   kicked: string[];
   nextMember: number;
   lastVersion: number;
@@ -284,12 +291,16 @@ export class Room {
   private xrConnections = new Set<string>();
   /** Sprachchat (#352): Verbindungen, die mitsprechen. */
   private voiceConnections = new Set<string>();
+  /** Echtzeit-Welten (#1616): Verbindungen, die in einer gemeinsamen 3D-Welt teilnehmen. */
+  private worldConnections = new Set<string>();
   /** Sprachchat gemeldet in dieser Runde (`rounds` beim Melden); mit der nächsten Partie wieder frei. */
   private voiceReported: number | null = null;
   /** Gemeldete Mitglieder: für alle stumm, bis die Raumleitung sie freigibt. Nur diese Liste, kein Grund, kein Melder. */
   private voiceMuted = new Set<string>();
   /** VR-Treffpunkt: wann je Verbindung zuletzt ein Rückfall-Kopf weitergereicht wurde und wie viele Vermittlungen zuletzt kamen. */
   private xrLimits = new Map<string, { pose: number; rtc: number[] }>();
+  /** Echtzeit-Welten (#1616): wann zuletzt ein WebSocket-Posenpaket und welche Relay-Ereignisse je Verbindung gesendet wurden. */
+  private worldLimits = new Map<string, { pose: number; events: number[] }>();
   private hostId: string | null = null;
   /** Geheime Kennung, die beim Eintreten die Raumleitung bekommt – etwa die Verfasserin eines Zettels vom Schwarzen Brett (#65). */
   private reservedHost: string | null = null;
@@ -467,13 +478,16 @@ export class Room {
     }
     const memberId = this.connections.get(connectionId);
     this.connections.delete(connectionId);
-    const wasXr = this.xrConnections.delete(connectionId) || this.voiceConnections.delete(connectionId);
-    this.voiceConnections.delete(connectionId);
+    const droppedXr = this.xrConnections.delete(connectionId);
+    const droppedVoice = this.voiceConnections.delete(connectionId);
+    const droppedWorld = this.worldConnections.delete(connectionId);
+    const wasRtc = droppedXr || droppedVoice || droppedWorld;
     this.xrLimits.delete(connectionId);
+    this.worldLimits.delete(connectionId);
     const member = memberId ? this.members.get(memberId) : undefined;
     if (!member) return;
     member.connections.delete(connectionId);
-    if (wasXr && member.connections.size > 0) this.broadcastRoom();
+    if (wasRtc && member.connections.size > 0) this.broadcastRoom();
     if (member.connections.size === 0) {
       member.disconnectedAt = this.deps.now();
       this.broadcastRoom();
@@ -490,6 +504,7 @@ export class Room {
     if (!message) return this.error(connectionId, 'badMessage', 'Unbekannte Nachricht.');
     if (message.type === 'ping') return this.deps.send(connectionId, { type: 'pong', serverNow: this.deps.now() });
     if (message.type === 'xr' || message.type === 'rtc' || message.type === 'pose' || message.type === 'voice' || message.type === 'reportVoice' || message.type === 'setVoice' || message.type === 'releaseVoice') return this.receiveXr(connectionId, message);
+    if (message.type === 'world' || message.type === 'worldPose' || message.type === 'worldEvent') return this.receiveWorld(connectionId, message);
     if (message.type === 'display') return this.attachDisplay(connectionId, message);
     if (isDisplay) {
       if (message.type === 'leave') return this.deps.close(connectionId);
@@ -656,7 +671,7 @@ export class Room {
       ...(this.reservedHost !== null ? { reservedHost: this.reservedHost } : {}),
       phase: this.phase,
       lobby: structuredClone(this.lobby),
-      members: [...this.members.values()].map(({ id, token, name, avatar, crest, frame, awayByDisconnect, disconnectedAt, nameFixed, join, joinAt, declinedUntil }) => ({ id, token, name, avatar, ...(crest ? { crest } : {}), ...(frame ? { frame } : {}), awayByDisconnect, disconnectedAt, ...(nameFixed ? { nameFixed } : {}), ...(join ? { join, ...(joinAt !== undefined ? { joinAt } : {}) } : {}), ...(declinedUntil !== undefined ? { declinedUntil } : {}) })),
+      members: [...this.members.values()].map(({ id, token, name, avatar, crest, frame, figure, awayByDisconnect, disconnectedAt, nameFixed, join, joinAt, declinedUntil }) => ({ id, token, name, avatar, ...(crest ? { crest } : {}), ...(frame ? { frame } : {}), ...(figure ? { figure } : {}), awayByDisconnect, disconnectedAt, ...(nameFixed ? { nameFixed } : {}), ...(join ? { join, ...(joinAt !== undefined ? { joinAt } : {}) } : {}), ...(declinedUntil !== undefined ? { declinedUntil } : {}) })),
       kicked: [...this.kicked],
       nextMember: this.nextMember,
       lastVersion: this.lastVersion,
@@ -779,6 +794,7 @@ export class Room {
         avatar: cleanAvatar(message.avatar),
         ...crestField(message.crest),
         ...frameField(message.frame),
+        ...figureField(message.figure),
         connections: new Set(),
         disconnectedAt: null,
         awayByDisconnect: false,
@@ -801,6 +817,7 @@ export class Room {
       member.avatar = cleanAvatar(message.avatar);
       setCrest(member, message.crest);
       setFrame(member, message.frame);
+      setFigure(member, message.figure);
       this.syncSeatName(member);
     }
     this.connections.set(connectionId, member.id);
@@ -865,7 +882,8 @@ export class Room {
         member.avatar = cleanAvatar(message.avatar);
         member.name = this.tavern ? tavernName(member.avatar, member.id) : name;
         setCrest(member, message.crest);
-      setFrame(member, message.frame);
+        setFrame(member, message.frame);
+        setFigure(member, message.figure);
         this.syncSeatName(member);
         return this.broadcastRoom();
       }
@@ -1887,7 +1905,22 @@ export class Room {
   }
 
   private roomMessage(): RoomMessage {
-    const members: MemberInfo[] = [...this.members.values()].map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, ...(m.crest ? { crest: m.crest } : {}), ...(m.frame ? { frame: m.frame } : {}), connected: m.disconnectedAt === null, ...(m.nameFixed ? { nameFixed: true } : {}), ...(m.join ? { join: m.join } : {}), ...(this.isXrMember(m) ? { xr: true as const } : {}), ...(this.isVoiceMember(m) ? { voice: true as const } : {}), ...(this.voiceMuted.has(m.id) ? { voiceMuted: true as const } : {}), ...(this.hiddenField(m.id)) }));
+    const members: MemberInfo[] = [...this.members.values()].map((m) => ({
+      id: m.id,
+      name: m.name,
+      avatar: m.avatar,
+      ...(m.crest ? { crest: m.crest } : {}),
+      ...(m.frame ? { frame: m.frame } : {}),
+      ...(m.figure ? { figure: m.figure } : {}),
+      connected: m.disconnectedAt === null,
+      ...(m.nameFixed ? { nameFixed: true } : {}),
+      ...(m.join ? { join: m.join } : {}),
+      ...(this.isXrMember(m) ? { xr: true as const } : {}),
+      ...(this.isVoiceMember(m) ? { voice: true as const } : {}),
+      ...(this.isWorldMember(m) ? { world: true as const } : {}),
+      ...(this.voiceMuted.has(m.id) ? { voiceMuted: true as const } : {}),
+      ...this.hiddenField(m.id),
+    }));
     const series = this.match?.series;
     const match = this.match
       ? { tournament: this.match.config.tournament, label: this.match.config.label, noShow: this.match.noShow !== null, ...(series ? { series: { bestOf: series.bestOf, score: this.seriesScoreBySeat(series), next: series.nextAt, done: series.winner !== undefined } } : {}) }
@@ -2030,9 +2063,14 @@ export class Room {
     return false;
   }
 
-  /** Darf diese Verbindung direkte Verbindungen aufbauen (Brille oder Sprachchat)? */
+  private isWorldMember(member: Member): boolean {
+    for (const connection of member.connections) if (this.worldConnections.has(connection)) return true;
+    return false;
+  }
+
+  /** Darf diese Verbindung direkte Verbindungen aufbauen (Brille, Sprachchat oder Echtzeit-Welt)? */
   private isRtcConnection(connectionId: string): boolean {
-    return this.xrConnections.has(connectionId) || this.voiceConnections.has(connectionId);
+    return this.xrConnections.has(connectionId) || this.voiceConnections.has(connectionId) || this.worldConnections.has(connectionId);
   }
 
   /** Warum der Sprachchat gerade nicht geht – oder null. */
@@ -2048,10 +2086,15 @@ export class Room {
     if (flags.xr) this.xrConnections.add(connectionId);
     const memberId = this.connections.get(connectionId);
     if (flags.voice && !this.voiceOff() && !(memberId && this.voiceMuted.has(memberId))) this.voiceConnections.add(connectionId);
+    if (flags.world) this.worldConnections.add(connectionId);
   }
 
   private reportFlags(connectionId: string): void {
-    this.deps.flagsChanged?.(connectionId, { xr: this.xrConnections.has(connectionId), voice: this.voiceConnections.has(connectionId) });
+    this.deps.flagsChanged?.(connectionId, {
+      xr: this.xrConnections.has(connectionId),
+      voice: this.voiceConnections.has(connectionId),
+      ...(this.worldConnections.has(connectionId) ? { world: true } : {}),
+    });
   }
 
   /** Sprachchat für alle beenden (Meldung ohne Person, öffentlicher Raum oder von der Raumleitung abgeschaltet). */
@@ -2148,6 +2191,67 @@ export class Room {
     const target = this.members.get(message.to);
     if (!target || target.id === member.id) return;
     for (const connection of target.connections) if (this.isRtcConnection(connection)) this.deps.send(connection, { type: 'rtc', from: member.id, signal: message.signal });
+  }
+
+  /**
+   * Echtzeit-Welten (#1616): Teilnahme anmelden und gedrosselten WebSocket-Rückfall
+   * (`worldPose` max. 10 Hz, `worldEvent` max. 10/s) an andere Welten-Teilnehmer weiterreichen.
+   */
+  private receiveWorld(
+    connectionId: string,
+    message: Extract<ClientMessage, { type: 'world' | 'worldPose' | 'worldEvent' }>,
+  ): void {
+    const memberId = this.connections.get(connectionId);
+    const member = memberId ? this.members.get(memberId) : undefined;
+    if (!member || this.displays.has(connectionId)) return this.error(connectionId, 'notAllowed', 'Erst anmelden.');
+    if (message.type === 'world') {
+      const before = this.isWorldMember(member);
+      if (message.on) this.worldConnections.add(connectionId);
+      else this.worldConnections.delete(connectionId);
+      this.reportFlags(connectionId);
+      const after = this.isWorldMember(member);
+      if (before !== after) this.broadcastRoom();
+      return;
+    }
+    if (!this.worldConnections.has(connectionId)) return;
+    const now = this.deps.now();
+    if (this.tavern && this.tavernReports.hiddenUntil(member.id, now) !== null) return;
+    const limits = this.worldLimits.get(connectionId) ?? { pose: -WORLD_POSE_INTERVAL_MS, events: [] };
+    this.worldLimits.set(connectionId, limits);
+    if (message.type === 'worldPose') {
+      if (now - limits.pose < WORLD_POSE_INTERVAL_MS) return;
+      limits.pose = now;
+      for (const other of this.members.values()) {
+        if (other.id === member.id) continue;
+        for (const connection of other.connections) {
+          if (this.worldConnections.has(connection)) {
+            this.deps.send(connection, { type: 'worldPose', from: member.id, packet: message.packet });
+          }
+        }
+      }
+      return;
+    }
+    limits.events = limits.events.filter((t) => now - t < 1000);
+    if (limits.events.length >= WORLD_EVENTS_PER_SECOND) return;
+    limits.events.push(now);
+    if (message.to !== undefined) {
+      const target = this.members.get(message.to);
+      if (!target || target.id === member.id) return;
+      for (const connection of target.connections) {
+        if (this.worldConnections.has(connection)) {
+          this.deps.send(connection, { type: 'worldEvent', from: member.id, payload: message.payload });
+        }
+      }
+      return;
+    }
+    for (const other of this.members.values()) {
+      if (other.id === member.id) continue;
+      for (const connection of other.connections) {
+        if (this.worldConnections.has(connection)) {
+          this.deps.send(connection, { type: 'worldEvent', from: member.id, payload: message.payload });
+        }
+      }
+    }
   }
 
   private touch(): void {

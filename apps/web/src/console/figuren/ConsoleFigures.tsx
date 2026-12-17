@@ -1,14 +1,15 @@
-import { FIGURE_CATALOG, FIGURE_HEADS, figureClipFor, figureFromSeed, figureLabel, parsePlayerFigure, type FigureHead, type FigureSpec, type FigureTier } from '@brett-und-blatt/engine';
+import { FIGURE_CATALOG, FIGURE_HEADS, PASS_PETS, figureClipFor, figureFromSeed, figureLabel, parsePlayerFigure, withFigureValue, type FigureHead, type FigureSpec, type FigureTier } from '@brett-und-blatt/engine';
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import { KnsButton, KnsPage, KnsSection, PlayerFigure } from '@brett-und-blatt/ui';
 import { lazy, Suspense, useState } from 'react';
+import { Avatar } from '../../components/Avatar';
 import { useFigure } from '../../lib/figureStore';
 import { ConsoleFrame } from '../ConsoleFrame';
 
 /*
  * Prüfstand der Spielfiguren (#1579, #1583): jede Bewegung des Katalogs mit der eigenen Figur und Beispielfiguren, Kind
- * und Tier, nach Stufen. Noch nicht gebaute Bewegungen zeigen ihren Ersatz. Erreichbar über `#/figuren`, in keinem Menü
- * verlinkt; Werkzeugtexte für Entwurf und Abnahme (wie `#/bausteine`), daher nicht in i18n.ts. Hier fällt auf, wenn ein
+ * und Tier, nach Stufen. Noch nicht gebaute Bewegungen zeigen ihren Ersatz. Erreichbar über `#/figuren`, seit 14.12.2026
+ * als Unterreiter „Spielfiguren“ im Pass (Wunsch Cornelius: „möglichst zentral integriert“); Werkzeugtexte für Entwurf und Abnahme (wie `#/bausteine`), daher nicht in i18n.ts. Hier fällt auf, wenn ein
  * Teil beim Winken oder Laufen nicht mitgeht. Die zuletzt gemeldeten Ereignisse stehen unter jeder Bewegung.
  *
  * Seit #1587 auch als Klötzchen-Figur in 3D, hart (Handy) oder rund (starke Geräte): eine Bühne oben, die Bewegungen
@@ -43,11 +44,14 @@ export function ConsoleFigures() {
   const [clip, setClip] = useState({ id: 'stehen', n: 0 });
   const [walk, setWalk] = useState(false);
   const [over, setOver] = useState<{ id: string; n: number } | null>(null);
+  const [petPick, setPetPick] = useState<string | null>(null);
   const figures = [own, ...SAMPLES];
+  // Zum Durchsehen aller Passtiere als Begleiter (#1587): überschreibt nur hier die Art.
+  const staged = petPick ? withFigureValue(figures[pick]!, 'tier', petPick, null) : figures[pick]!;
   const entries = FIGURE_CATALOG.filter((entry) => entry.tier === tier);
   const webgl = useState(() => canUseWebGL())[0];
   return (
-    <ConsoleFrame tab={null}>
+    <ConsoleFrame tab="pass">
       <KnsPage title="Spielfiguren" subtitle="Prüfstand der Bewegungen für Kind und Tier (#1579, #1583)">
         <div className="kns-fig-tiers">
           {([1, 2, 3, 4, 5] as FigureTier[]).map((value) => (
@@ -94,9 +98,19 @@ export function ConsoleFigures() {
                 Mischer: unten weitergehen
               </KnsButton>
             </div>
+            <div className="kns-fig-tiers" role="group" aria-label="Begleiter (Passtier)">
+              <KnsButton variant={petPick === null ? 'primary' : undefined} onClick={() => setPetPick(null)}>
+                Begleiter der Figur
+              </KnsButton>
+              {PASS_PETS.map((pet) => (
+                <KnsButton key={pet.id} aria-label={pet.label} title={pet.label} variant={petPick === pet.id ? 'primary' : undefined} onClick={() => setPetPick(pet.id)}>
+                  {pet.emoji[0] ? <Avatar value={pet.emoji[0]} /> : pet.label}
+                </KnsButton>
+              ))}
+            </div>
             <div className="kns-fig3d">
-              <Suspense fallback={<PlayerFigure spec={figures[pick]!} size="100%" clip={clip.id} play={clip.n} force />}>
-                <FigureStage spec={figures[pick]!} quality={mode} clip={clip.id} play={clip.n} {...(over ? { over: over.id, overPlay: over.n } : {})} head={head} bot={bot} label={`Klötzchen-Figur ${pick + 1}, ${figureLabel('tier', figures[pick]!.pet.kind)}`} />
+              <Suspense fallback={<PlayerFigure spec={staged} size="100%" clip={clip.id} play={clip.n} force />}>
+                <FigureStage spec={staged} quality={mode} clip={clip.id} play={clip.n} {...(over ? { over: over.id, overPlay: over.n } : {})} head={head} bot={bot} label={`Klötzchen-Figur ${pick + 1}, ${figureLabel('tier', staged.pet.kind)}`} />
               </Suspense>
             </div>
             <div className="kns-fig-tiers" role="group" aria-label="Bewegungen">

@@ -4,9 +4,10 @@
  * Trittplatten, die Drehscheibe unter den Lochfeldern (sie dreht sich sichtbar mit der Rübe),
  * Lochränder, Rübe, Deko und Hasen. Im Aussehen „Schlicht“ dieselben Ebenen gezeichnet.
  */
-import { useId } from 'react';
+import { useId, useLayoutEffect, useRef, type SVGProps } from 'react';
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
-import { FitBox, useLatestEvent, type BoardProps, type GameUi, useInspectProps } from '@brett-und-blatt/ui';
+import type { FigureSpec } from '@brett-und-blatt/engine';
+import { FitBox, PlayerFigure, useFigureWalk, useLatestEvent, type BoardProps, type GameUi, useInspectProps, type WalkPoint } from '@brett-und-blatt/ui';
 import {
   BOARD_HEIGHT,
   BOARD_WIDTH,
@@ -188,8 +189,30 @@ function Mole() {
   );
 }
 
-function Hare({ seat }: { seat: SeatId }) {
+/** Was das Passtier gerade tut: unterwegs laufen, an der Rübe jubeln, sonst Leerlauf (`-` = still). */
+export type PetMotion = { clip: string; loop: boolean; lean: number; idle?: boolean };
+const PET_STILL: PetMotion = { clip: '-', loop: false, lean: 0 };
+
+function Hare({ seat, pet, motion = PET_STILL }: { seat: SeatId; pet?: FigureSpec; motion?: PetMotion }) {
   const style = PLAYERS[seat % PLAYERS.length]!;
+  // Mit „Begleiter am Tisch“ ist das Passtier des Spielers der Stein; der Ring in der Spielerfarbe zeigt, wem es gehört.
+  if (pet) {
+    return (
+      <g>
+        <ellipse cx="0" cy="12" rx="26" ry="9" fill="none" stroke={style.fill} strokeWidth="5" opacity="0.9" />
+        <foreignObject x="-32" y="-52" width="64" height="64" style={{ overflow: 'visible' }}>
+          <div className="rub-pet-lean" style={{ transform: `rotate(${motion.lean}deg)` }}>
+            <div className={motion.clip === 'laufen' ? 'rub-pet-trab' : undefined}>
+              <PlayerFigure spec={pet} view="pet" who="pet" person={false} size={64} clip={motion.clip} loop={motion.loop} idle={motion.idle} />
+            </div>
+          </div>
+        </foreignObject>
+        <text y="38" className="rub-hare-mark" fill={style.fill}>
+          {style.mark}
+        </text>
+      </g>
+    );
+  }
   return (
     <g>
       <Art name={style.teil} x={-36} y={-48} size={72} />
@@ -274,7 +297,39 @@ function fallsOf(events: GameEvent[]): { seat: SeatId; hole: number }[] {
   return list;
 }
 
-function Board({ view, legalMoves, onMove, events, activeSeat, hint, seatNames }: BoardProps<TurnipState, TurnipMove>) {
+/** Platz eines Steins auf dem Brett (Feldmitte plus Versatz in der Menge). */
+function hareSpot(field: number, dx: number, dy: number): WalkPoint {
+  const p = fieldPos(field);
+  return { x: p.x + dx, y: p.y + dy + (field === TURNIP ? 70 : -6) };
+}
+
+/**
+ * Passtier als Stein (#1583): läuft Feld für Feld zum neuen Platz (auch über besetzte Felder hinweg) und spielt dabei
+ * den Lauf-Clip, statt über das Brett zu gleiten. An der Rübe jubelt es, sonst Leerlauf (umschauen, gähnen …).
+ */
+function WalkingPet({ field, spot, seat, pet, gProps }: { field: number; spot: WalkPoint; seat: SeatId; pet: FigureSpec; gProps: SVGProps<SVGGElement> }) {
+  const ref = useRef<SVGGElement>(null);
+  const before = useRef(field);
+  const walk = useFigureWalk(ref, spot, {
+    route: () => {
+      const from = before.current;
+      const steps: WalkPoint[] = [];
+      for (let f = Math.max(from, MEADOW) + 1; f < Math.min(field, TURNIP); f++) steps.push(hareSpot(f, 0, 0));
+      return field > from ? steps : [];
+    },
+  });
+  useLayoutEffect(() => {
+    before.current = field;
+  }, [field]);
+  const motion: PetMotion = walk.walking ? { clip: 'laufen', loop: true, lean: walk.facing * 7 } : field === TURNIP ? { clip: 'jubeln', loop: true, lean: 0 } : { clip: 'stehen', loop: false, lean: 0, idle: true };
+  return (
+    <g ref={ref} {...gProps} style={{ transform: `translate(${spot.x}px, ${spot.y}px)` }}>
+      <Hare seat={seat} pet={pet} motion={motion} />
+    </g>
+  );
+}
+
+function Board({ view, legalMoves, onMove, events, activeSeat, hint, seatNames, seatFigures }: BoardProps<TurnipState, TurnipMove>) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const turnMode = view.variant === 'turn';
   const canDraw = legalMoves.some((m) => m.type === 'draw');
@@ -434,22 +489,22 @@ function Board({ view, legalMoves, onMove, events, activeSeat, hint, seatNames }
             {/* Ebene 6: Hasen */}
             {[...crowds.entries()].flatMap(([field, crowd]) =>
               crowd.map(({ seat, hare }, index) => {
-                const p = fieldPos(field);
                 const wide = field === MEADOW || field === TURNIP;
                 const { dx, dy } = wide ? crowdOffset(index, crowd.length, field === MEADOW ? 46 : 30) : crowdOffset(index, crowd.length, 18);
-                const ty = field === TURNIP ? 70 : -6;
+                const spot = hareSpot(field, dx, dy);
                 const movable = seat === mover && hopHares.has(hare);
+                const pet = seatFigures?.[seat];
+                const gProps: SVGProps<SVGGElement> = {
+                  className: `rub-hare${pet ? ' rub-hare-walker' : ''}${movable ? ' rub-hare-movable' : ''}${movable && hintHare === hare ? ' rub-hare-hint' : ''}`,
+                  onClick: movable ? () => onMove({ type: 'hop', hare }) : undefined,
+                  role: movable ? 'button' : undefined,
+                  tabIndex: movable ? 0 : undefined,
+                  'aria-label': `Hase ${PLAYERS[seat % PLAYERS.length]!.name}${field === MEADOW ? ' auf der Wiese' : field === TURNIP ? ' an der Rübe' : ` auf Feld ${field}`}${movable ? ', hüpfen lassen' : ''}`,
+                  onKeyDown: movable ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onMove({ type: 'hop', hare })) : undefined,
+                };
+                if (pet) return <WalkingPet key={`h${seat}-${hare}`} field={field} spot={spot} seat={seat} pet={pet} gProps={gProps} />;
                 return (
-                  <g
-                    key={`h${seat}-${hare}`}
-                    className={`rub-hare${movable ? ' rub-hare-movable' : ''}${movable && hintHare === hare ? ' rub-hare-hint' : ''}`}
-                    style={{ transform: `translate(${p.x + dx}px, ${p.y + dy + ty}px)` }}
-                    onClick={movable ? () => onMove({ type: 'hop', hare }) : undefined}
-                    role={movable ? 'button' : undefined}
-                    tabIndex={movable ? 0 : undefined}
-                    aria-label={`Hase ${PLAYERS[seat % PLAYERS.length]!.name}${field === MEADOW ? ' auf der Wiese' : field === TURNIP ? ' an der Rübe' : ` auf Feld ${field}`}${movable ? ', hüpfen lassen' : ''}`}
-                    onKeyDown={movable ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onMove({ type: 'hop', hare })) : undefined}
-                  >
+                  <g key={`h${seat}-${hare}`} {...gProps} style={{ transform: `translate(${spot.x}px, ${spot.y}px)` }}>
                     <Hare seat={seat} />
                   </g>
                 );
@@ -461,7 +516,7 @@ function Board({ view, legalMoves, onMove, events, activeSeat, hint, seatNames }
               return (
                 <g key={`f${drawnEvent.count}-${i}`} transform={`translate(${p.x} ${p.y - 6})`} aria-hidden="true">
                   <g className="rub-falling">
-                    <Hare seat={f.seat} />
+                    <Hare seat={f.seat} pet={seatFigures?.[f.seat]} />
                   </g>
                 </g>
               );
@@ -505,6 +560,7 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; seats?: number; cl
 
 export const gameUi: GameUi<TurnipState, TurnipMove> = {
   Board,
+  companionPieces: true,
   SeatSymbol,
   seatLabel: (seat) => PLAYERS[Number(seat) % PLAYERS.length]!.name,
   seatDetail: (view, seat) => {

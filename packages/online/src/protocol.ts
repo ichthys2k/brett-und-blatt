@@ -102,6 +102,8 @@ export interface MemberInfo {
   crest?: string;
   /** Kennung des Avatar-Rahmens (`^[a-z0-9-]{1,20}$`, #572); fehlt er, zeigt der Client den Avatar ohne Rahmen. Nie Stufe oder Titel. */
   frame?: string;
+  /** Spielfigur des Passes (Beschreibung, siehe `player-figure.ts` in der Engine, #1587); nur wenn die Person sie zeigen will. */
+  figure?: string;
   connected: boolean;
   /** Name und Bild hat die Raumleitung festgelegt – das Mitglied kann sie nicht mehr ändern. */
   nameFixed?: boolean;
@@ -113,6 +115,8 @@ export interface MemberInfo {
   voice?: true;
   /** Im Sprachchat gemeldet: für alle stumm, bis die Raumleitung wieder freigibt (#352). Fehlt sonst. */
   voiceMuted?: true;
+  /** Echtzeit-Welt (#1616): Das Mitglied nimmt in diesem Raum an einer 3D-Welt teil (`RtcMesh`/Fallback). Fehlt sonst. */
+  world?: true;
   /** Öffentliche Taverne (#916): nach Meldungen für alle ausgeblendet bis zu diesem Zeitpunkt (Server-Uhr, ms). */
   hiddenUntil?: number;
 }
@@ -160,6 +164,7 @@ export type ClientMessage =
       avatar: string;
       crest?: string;
       frame?: string;
+      figure?: string;
       /**
        * Anklopfen (#1120): Wer neu in einen privaten Raum kommt, wartet, bis die Raumleitung ihn hereinlässt
        * (`knock`, dann `answerKnock`). Öffentliche Räume, Taverne, Turnierpartien und Bekannte kommen direkt hinein.
@@ -174,7 +179,7 @@ export type ClientMessage =
    * bleibt Nicht-Mitglied und sieht in der Partie nie mehr als die Zuschauersicht.
    */
   | { type: 'display'; protocol: number; token?: string }
-  | { type: 'setName'; name: string; avatar: string; crest?: string; frame?: string }
+  | { type: 'setName'; name: string; avatar: string; crest?: string; frame?: string; figure?: string }
   // Lobby (nur die Raumleitung, außer takeSeat/leaveSeat)
   | { type: 'setGame'; gameId: string }
   | { type: 'setOption'; id: string; value: string }
@@ -264,7 +269,11 @@ export type ClientMessage =
    * Nur die Raumleitung eines privaten Raums (#916, Lehrkraft in der Klassen-Taverne): alle zurück an
    * ihre Plätze am Spieltisch rufen. Höchstens einmal je 5 Sekunden.
    */
-  | { type: 'gather' };
+  | { type: 'gather' }
+  // Echtzeit-Welten (#1616): Teilnahme, gedrosselter WebSocket-Rückfall (<= 10 Hz) neben WebRTC RtcMesh.
+  | { type: 'world'; on: boolean }
+  | { type: 'worldPose'; packet: string }
+  | { type: 'worldEvent'; payload: string; to?: string };
 
 /** Vermittlungsdaten für WebRTC zwischen zwei Brillen (#351); der Raum liest sie nicht, er reicht sie nur weiter. */
 export type RtcSignal =
@@ -277,6 +286,9 @@ export const RTC_SDP_MAX = 12_000;
 export const RTC_CANDIDATE_MAX = 1_000;
 /** Kopf als [x, y, z, qx, qy, qz, qw] in Metern bzw. als Quaternion, im eigenen Tischsystem. */
 export const POSE_LENGTH = 7;
+/** Höchstlängen für den WebSocket-Rückfall von Echtzeit-Welten (#1616). */
+export const WORLD_POSE_MAX = 256;
+export const WORLD_EVENT_MAX = 8_000;
 
 // ---------------------------------------------------------------------------
 // Server → Browser
@@ -412,6 +424,9 @@ export type ServerMessage =
   | { type: 'rtc'; from: string; signal: RtcSignal }
   /** VR-Treffpunkt (#351): Kopf eines anderen VR-Mitglieds ohne direkte Verbindung – nur an Brillen. */
   | { type: 'pose'; from: string; head: number[] }
+  /** Echtzeit-Welten (#1616): gedrosselter WebSocket-Rückfall für Posen und Welt-Ereignisse – nur an Welten-Teilnehmer. */
+  | { type: 'worldPose'; from: string; packet: string }
+  | { type: 'worldEvent'; from: string; payload: string }
   /** Abstimmung am Rundenende; `null`, wenn keine (mehr) läuft. */
   | { type: 'afterGame'; after: AfterGameInfo | null }
   /** Die Raumleitung hat die Anfrage abgelehnt (nur an die fragende Person). */
@@ -479,14 +494,14 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
   switch (m.type) {
     case 'hello':
       return isInt(m.protocol) && isString(m.token, 100) && m.token.length >= 16 && isString(m.name) && isString(m.avatar, 20)
-        ? { type: 'hello', protocol: m.protocol, token: m.token, name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame), ...(m.knock === true ? { knock: true as const } : {}) }
+        ? { type: 'hello', protocol: m.protocol, token: m.token, name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame), ...(typeof m.figure === 'string' && m.figure.length <= 320 ? { figure: m.figure } : {}), ...(m.knock === true ? { knock: true as const } : {}) }
         : null;
     case 'display':
       if (!isInt(m.protocol)) return null;
       if (m.token === undefined) return { type: 'display', protocol: m.protocol };
       return isString(m.token, 100) && m.token.length >= 16 ? { type: 'display', protocol: m.protocol, token: m.token } : null;
     case 'setName':
-      return isString(m.name) && isString(m.avatar, 20) ? { type: 'setName', name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame) } : null;
+      return isString(m.name) && isString(m.avatar, 20) ? { type: 'setName', name: m.name, avatar: m.avatar, ...(typeof m.crest === 'string' && m.crest.length <= 120 ? { crest: m.crest } : {}), ...frameField(m.frame), ...(typeof m.figure === 'string' && m.figure.length <= 320 ? { figure: m.figure } : {}) } : null;
     case 'setGame':
       return isString(m.gameId, 60) ? { type: 'setGame', gameId: m.gameId } : null;
     case 'setOption':
@@ -592,6 +607,14 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
     case 'pose':
       return Array.isArray(m.head) && m.head.length === POSE_LENGTH && m.head.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 100)
         ? { type: 'pose', head: m.head.map((n) => Math.round((n as number) * 1000) / 1000) }
+        : null;
+    case 'world':
+      return typeof m.on === 'boolean' ? { type: 'world', on: m.on } : null;
+    case 'worldPose':
+      return isString(m.packet, WORLD_POSE_MAX) && m.packet.length > 0 ? { type: 'worldPose', packet: m.packet } : null;
+    case 'worldEvent':
+      return isString(m.payload, WORLD_EVENT_MAX) && m.payload.length > 0 && (m.to === undefined || isString(m.to, 20))
+        ? { type: 'worldEvent', payload: m.payload, ...(m.to !== undefined ? { to: m.to } : {}) }
         : null;
     default:
       return null;

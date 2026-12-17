@@ -12,7 +12,7 @@ import { cleanBakeryName } from './bakery';
 import { FEST_IDS, type FestId } from './calendar';
 import { FESTIVALS } from './festivals';
 import { REPEAT_MAX, discoveryById, isDiscoveryId } from './tree';
-import { BAKES_KEPT, FEST_COUNTS_KEPT, FEST_YEARS_KEPT, CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type Bake, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
+import { BAKES_KEPT, FEST_COUNTS_KEPT, FEST_YEARS_KEPT, CREDITED_LIMIT, DEVICES_LIMIT, GAMES_EVER_LIMIT, IMPORTS_KEPT, SHOP_OWNED_LIMIT, STATE_VERSION, createBrezelbach, pruneDays, pruneHerald, pruneXmas, type Bake, type BrezelbachState, type DayLog, type DeviceLedger, type Kept } from './state';
 
 /*
  * Macht aus fremden Daten (Speicher, Abgleich, Hand eines Neugierigen) einen gültigen Stand. Unbekanntes fällt weg,
@@ -178,6 +178,10 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
   if (crib > 0) ledger.crib = crib;
   const santa = Math.min(SANTA_MAX, count(raw.santa));
   if (santa > 0) ledger.santa = santa;
+  if (Array.isArray(raw.shop)) {
+    const keys = [...new Set(raw.shop.filter((key): key is string => typeof key === 'string' && /^[a-z]{3,8}:[a-z]{2,16}$/.test(key)))].slice(0, SHOP_OWNED_LIMIT);
+    if (keys.length > 0) ledger.shop = keys;
+  }
   const treats = count(raw.treats) & TREAT_BITS;
   if (treats > 0) ledger.treats = treats;
   const rank = Math.min(MAX_ERA, count(raw.rank));

@@ -43,7 +43,7 @@ Reihenfolge: Wappen und Porträt malen (Abschnitt 1 und 2), Klänge wählen (3),
 
 **Zustand:** Der Bot heißt im Spielcode „Wühlmaus“ (`packages/games/mole-tunnels/src/bots.ts`), hat aber in `apps/web/src/lib/botPortraits.ts` weder Namen noch Zuordnung. Der Rückfall ist heute: `botPortraitId('mole-tunnels')` ergibt `zufall`, die Oberfläche zeigt also den allgemeinen Bot „Zufall“ (Namen und Bild der **allgemeinen Bots der Engine**). Das ist spielbar, nur nicht schön.
 
-**Persona** (nach dem Stil von `scripts/grafik/manifeste/bots.json`, 1:1, 256 × 256, WebP 80, rund beschnitten; Präfix `bot-`, Ziel `packages/ui/src/bots/portraits`): Die Bots sind **Uhrwerk-Automaten des Barock** mit Aufziehschlüssel (gemeinsames Erkennungszeichen), kein Steampunk, noch immer ein Fabeltier mit Fell und Stoffkleidung. Wühlmaus: ein Maulwurf-Automat mit kleinen Grabschaufel-Pfoten und einer Bergmannslaterne, der zwischen den Gängen herumtüftelt.
+**Persona** (nach dem Stil von `scripts/grafik/manifeste/bots.json`, 1:1, 256 × 256, WebP 80, rund beschnitten; Präfix `bot-`, Ziel `packages/ui/src/bots/portraits`): Die Bots sind **kindliche Steampunk-Automaten** (#1586) mit Messing, Zahnrädchen, Dampfwölkchen und Aufziehschlüssel (gemeinsames Erkennungszeichen), noch immer ein Fabeltier mit Fell und Stoffkleidung. Wühlmaus: ein Maulwurf-Automat mit kleinen Grabschaufel-Pfoten und einer Bergmannslaterne, der zwischen den Gängen herumtüftelt.
 
 **Prompt-Vorschlag** (Motiv-`prompt` im Manifest, `stil`/`ohne` davor und dahinter wie bei den anderen 46 Motiven):
 

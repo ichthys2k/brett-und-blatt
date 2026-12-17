@@ -1,0 +1,30 @@
+{
+  "name": "@brett-und-blatt/world-gipfelhuepfer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Pilotspiel 1 (Welten W6, #1618): 2.5D/3D-Jump'n'Run Gipfelhüpfer mit Geist-Bestzeit, Rätseltoren und VR-Diorama.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./meta": "./src/meta.ts",
+    "./ui": "./src/ui/index.tsx"
+  },
+  "dependencies": {
+    "@brett-und-blatt/engine": "workspace:*",
+    "@brett-und-blatt/figur3d": "workspace:*",
+    "@brett-und-blatt/online": "workspace:*",
+    "@brett-und-blatt/physik3d": "workspace:*",
+    "@brett-und-blatt/ui": "workspace:*",
+    "@brett-und-blatt/welt3d": "workspace:*",
+    "@react-three/fiber": "9.8.1",
+    "three": "0.186.1"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.186.0",
+    "react": "^19.3.1"
+  }
+}

@@ -86,7 +86,8 @@ describe('Baupläne der Klötzchen-Figur (#1587)', () => {
     const heights = FIGURE_BUILDS.map((build) => figureBlocks(withFigureValue(DEFAULT_FIGURE, 'statur', build, null), 'person').height);
     expect(new Set(heights).size).toBe(3);
     expect(ids(figureBlocks(withFigureValue(DEFAULT_FIGURE, 'ohren', 'spitz', null), 'person'))).toContain('ohrL');
-    const pets = FIGURE_PETS.filter((kind) => kind !== 'keins').map((kind) => JSON.stringify(figureBlocks(withFigureValue(DEFAULT_FIGURE, 'tier', kind, null), 'pet')!.blocks.map((block) => [block.id, block.size])));
+    // Jedes Passtier ist ein eigenes Modell (Form oder Farbe unterscheiden sich).
+    const pets = FIGURE_PETS.filter((kind) => kind !== 'keins').map((kind) => JSON.stringify(figureBlocks(withFigureValue(DEFAULT_FIGURE, 'tier', kind, null), 'pet')!.blocks.map((block) => [block.id, block.size, block.paint.color])));
     expect(new Set(pets).size).toBe(pets.length);
     expect(figureBlocks(withFigureValue(DEFAULT_FIGURE, 'tier', 'keins', null), 'pet')).toBeNull();
     for (const pattern of FIGURE_PATTERNS) checkModel(figureBlocks(withFigureValue(DEFAULT_FIGURE, 'muster', pattern, null), 'pet')!);

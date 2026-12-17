@@ -1,0 +1,455 @@
+/*
+ * Imperativer Eingabe-Verwalter ohne React-State (#1611, W1 #1613):
+ * bündelt Tastatur, Maus/PointerLock, Handy-Touch, Gamepad und WebXR in `WorldInput`.
+ */
+import {
+  DEFAULT_STICK_DEADZONE,
+  SnapTurner,
+  applyDeadzone,
+  combineInputSources,
+  createInputEdgeState,
+  type InputEdgeState,
+  type WorldInputSample,
+  type XrMoveMode,
+  type XrTurnMode,
+} from '../light/inputMath';
+import { pollFirstGamepad, type GamepadButtonLike, type GamepadReading } from './GamepadSource';
+
+export interface XRInputSourceLike {
+  readonly handedness?: string;
+  readonly gamepad?: {
+    readonly axes?: readonly number[];
+    readonly buttons?: readonly GamepadButtonLike[];
+  } | null;
+}
+
+export interface XRSessionLike {
+  readonly inputSources?: Iterable<XRInputSourceLike> | readonly XRInputSourceLike[];
+}
+
+export interface WorldInputManagerOptions {
+  turnSpeed?: number;
+  lookPitchSpeed?: number;
+  deadzone?: number;
+  mouseSensitivity?: number;
+  reducedMotion?: boolean;
+  xrMoveMode?: XrMoveMode;
+  xrTurnMode?: XrTurnMode;
+  gamepadProvider?: () => GamepadReading;
+  onResetView?: () => void;
+  onToolStep?: (delta: -1 | 1) => void;
+}
+
+interface KeyboardEventLike {
+  code: string;
+  repeat?: boolean;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  altKey?: boolean;
+  target: EventTarget | null;
+}
+
+interface PointerEventLike {
+  button: number;
+  pointerId: number;
+  clientX: number;
+  clientY: number;
+  movementX: number;
+  movementY: number;
+}
+
+export interface EventTargetLike {
+  addEventListener(type: string, listener: (event: unknown) => void): void;
+  removeEventListener(type: string, listener: (event: unknown) => void): void;
+}
+
+export interface PointerElementLike extends EventTargetLike {
+  ownerDocument?: {
+    pointerLockElement?: unknown;
+    defaultView?: EventTargetLike | null;
+  } | null;
+  setPointerCapture?(pointerId: number): void;
+  releasePointerCapture?(pointerId: number): void;
+}
+
+function isTypingTarget(target: EventTarget | null): boolean {
+  const el = target as { tagName?: string; isContentEditable?: boolean } | null;
+  if (!el) return false;
+  if (el.isContentEditable) return true;
+  return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT';
+}
+
+function xrBtn(buttons: readonly GamepadButtonLike[] | undefined, index: number): boolean {
+  const b = buttons?.[index];
+  return Boolean(b && (b.pressed || (typeof b.value === 'number' && b.value > 0.35)));
+}
+
+export class WorldInputManager {
+  private readonly keys = new Set<string>();
+  private readonly snapTurner = new SnapTurner();
+  private edge: InputEdgeState = createInputEdgeState();
+  private unbind: (() => void) | null = null;
+  private options: Required<Pick<WorldInputManagerOptions, 'deadzone' | 'mouseSensitivity' | 'reducedMotion' | 'xrMoveMode' | 'xrTurnMode'>> &
+    Omit<WorldInputManagerOptions, 'deadzone' | 'mouseSensitivity' | 'reducedMotion' | 'xrMoveMode' | 'xrTurnMode'>;
+
+  private pointerState = {
+    draggingRight: false,
+    downButton: -1,
+    downX: 0,
+    downY: 0,
+    dragDistance: 0,
+    yawDelta: 0,
+    pitchDelta: 0,
+    primaryQueued: false,
+    secondaryQueued: false,
+  };
+
+  private keyQueued = {
+    jump: false,
+    primary: false,
+    secondary: false,
+    emote: null as string | null,
+  };
+
+  private touchState = {
+    moveX: 0,
+    moveZ: 0,
+    lookX: 0,
+    lookY: 0,
+    jumpHeld: false,
+    jumpQueued: false,
+    primaryHeld: false,
+    primaryQueued: false,
+    secondaryHeld: false,
+    secondaryQueued: false,
+    sprintHeld: false,
+  };
+
+  private prevTool = { lb: false, rb: false };
+
+  constructor(options: WorldInputManagerOptions = {}) {
+    this.options = {
+      deadzone: options.deadzone ?? DEFAULT_STICK_DEADZONE,
+      mouseSensitivity: options.mouseSensitivity ?? 0.004,
+      reducedMotion: options.reducedMotion ?? false,
+      xrMoveMode: options.xrMoveMode ?? 'teleport',
+      xrTurnMode: options.xrTurnMode ?? 'snap',
+      ...(options.turnSpeed !== undefined ? { turnSpeed: options.turnSpeed } : {}),
+      ...(options.lookPitchSpeed !== undefined ? { lookPitchSpeed: options.lookPitchSpeed } : {}),
+      ...(options.gamepadProvider !== undefined ? { gamepadProvider: options.gamepadProvider } : {}),
+      ...(options.onResetView !== undefined ? { onResetView: options.onResetView } : {}),
+      ...(options.onToolStep !== undefined ? { onToolStep: options.onToolStep } : {}),
+    };
+  }
+
+  /** Verbindet Canvas/Szene und Fenster-Tastaturereignisse ohne React-Neurendern. */
+  attach(element: PointerElementLike, win?: EventTargetLike | null): () => void {
+    this.detach();
+    const targetWindow: EventTargetLike | null =
+      win ?? element.ownerDocument?.defaultView ?? (typeof window !== 'undefined' ? (window as unknown as EventTargetLike) : null);
+
+    const onKeyDown = (ev: unknown) => {
+      const e = ev as KeyboardEventLike;
+      if (isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      this.keys.add(e.code);
+      if (!e.repeat) {
+        if (e.code === 'Space') this.keyQueued.jump = true;
+        else if (e.code === 'KeyF' || e.code === 'Enter') this.keyQueued.primary = true;
+        else if (e.code === 'KeyR') this.keyQueued.secondary = true;
+        else if (e.code === 'Backspace') this.options.onResetView?.();
+      }
+    };
+
+    const onKeyUp = (ev: unknown) => {
+      const e = ev as KeyboardEventLike;
+      this.keys.delete(e.code);
+    };
+
+    const onBlur = () => {
+      this.keys.clear();
+      this.pointerState.draggingRight = false;
+      this.pointerState.downButton = -1;
+    };
+
+    const onPointerDown = (ev: unknown) => {
+      const e = ev as PointerEventLike;
+      this.pointerState.downButton = e.button;
+      this.pointerState.downX = e.clientX;
+      this.pointerState.downY = e.clientY;
+      this.pointerState.dragDistance = 0;
+      if (e.button === 2) {
+        this.pointerState.draggingRight = true;
+        element.setPointerCapture?.(e.pointerId);
+      }
+    };
+
+    const onPointerMove = (ev: unknown) => {
+      const e = ev as PointerEventLike;
+      const locked = Boolean(element.ownerDocument && element.ownerDocument.pointerLockElement === element);
+      if (!this.pointerState.draggingRight && !locked) {
+        if (this.pointerState.downButton >= 0) {
+          this.pointerState.dragDistance = Math.max(
+            this.pointerState.dragDistance,
+            Math.hypot(e.clientX - this.pointerState.downX, e.clientY - this.pointerState.downY),
+          );
+        }
+        return;
+      }
+      this.pointerState.dragDistance += Math.hypot(e.movementX, e.movementY);
+      const s = this.options.mouseSensitivity;
+      this.pointerState.yawDelta -= e.movementX * s;
+      this.pointerState.pitchDelta -= e.movementY * s;
+    };
+
+    const onPointerUp = (ev: unknown) => {
+      const e = ev as PointerEventLike;
+      const wasDragged = this.pointerState.dragDistance > 6;
+      if (e.button === 0 && !wasDragged) {
+        this.pointerState.primaryQueued = true;
+      } else if (e.button === 2 && !wasDragged) {
+        this.pointerState.secondaryQueued = true;
+      }
+      if (e.button === 2) {
+        this.pointerState.draggingRight = false;
+        element.releasePointerCapture?.(e.pointerId);
+      }
+      this.pointerState.downButton = -1;
+    };
+
+    const onContextMenu = (ev: unknown) => {
+      (ev as Event).preventDefault();
+    };
+
+    targetWindow?.addEventListener('keydown', onKeyDown);
+    targetWindow?.addEventListener('keyup', onKeyUp);
+    targetWindow?.addEventListener('blur', onBlur);
+    element.addEventListener('pointerdown', onPointerDown);
+    element.addEventListener('pointermove', onPointerMove);
+    element.addEventListener('pointerup', onPointerUp);
+    element.addEventListener('pointercancel', onPointerUp);
+    element.addEventListener('contextmenu', onContextMenu);
+
+    this.unbind = () => {
+      targetWindow?.removeEventListener('keydown', onKeyDown);
+      targetWindow?.removeEventListener('keyup', onKeyUp);
+      targetWindow?.removeEventListener('blur', onBlur);
+      element.removeEventListener('pointerdown', onPointerDown);
+      element.removeEventListener('pointermove', onPointerMove);
+      element.removeEventListener('pointerup', onPointerUp);
+      element.removeEventListener('pointercancel', onPointerUp);
+      element.removeEventListener('contextmenu', onContextMenu);
+    };
+
+    return () => this.detach();
+  }
+
+  detach(): void {
+    this.unbind?.();
+    this.unbind = null;
+    this.keys.clear();
+    this.pointerState.draggingRight = false;
+    this.pointerState.downButton = -1;
+  }
+
+  setTouchMove(x: number, z: number): void {
+    this.touchState.moveX = Number.isFinite(x) ? x : 0;
+    this.touchState.moveZ = Number.isFinite(z) ? z : 0;
+  }
+
+  setTouchLook(x: number, y: number): void {
+    this.touchState.lookX = Number.isFinite(x) ? x : 0;
+    this.touchState.lookY = Number.isFinite(y) ? y : 0;
+  }
+
+  setTouchButton(button: 'jump' | 'primary' | 'secondary' | 'sprint', pressed: boolean): void {
+    if (button === 'jump') {
+      if (pressed && !this.touchState.jumpHeld) this.touchState.jumpQueued = true;
+      this.touchState.jumpHeld = pressed;
+    } else if (button === 'primary') {
+      if (pressed && !this.touchState.primaryHeld) this.touchState.primaryQueued = true;
+      this.touchState.primaryHeld = pressed;
+    } else if (button === 'secondary') {
+      if (pressed && !this.touchState.secondaryHeld) this.touchState.secondaryQueued = true;
+      this.touchState.secondaryHeld = pressed;
+    } else if (button === 'sprint') {
+      this.touchState.sprintHeld = pressed;
+    }
+  }
+
+  triggerEmote(emote: string | null): void {
+    this.keyQueued.emote = emote;
+  }
+
+  setLookAngles(yaw: number, pitch = this.edge.lookPitch): void {
+    this.edge = createInputEdgeState(yaw, pitch);
+  }
+
+  setConfig(patch: Partial<WorldInputManagerOptions>): void {
+    this.options = { ...this.options, ...patch };
+  }
+
+  reset(): void {
+    this.keys.clear();
+    this.snapTurner.reset();
+    this.pointerState.draggingRight = false;
+    this.pointerState.downButton = -1;
+    this.pointerState.yawDelta = 0;
+    this.pointerState.pitchDelta = 0;
+    this.pointerState.primaryQueued = false;
+    this.pointerState.secondaryQueued = false;
+    this.keyQueued = { jump: false, primary: false, secondary: false, emote: null };
+    this.touchState = {
+      moveX: 0,
+      moveZ: 0,
+      lookX: 0,
+      lookY: 0,
+      jumpHeld: false,
+      jumpQueued: false,
+      primaryHeld: false,
+      primaryQueued: false,
+      secondaryHeld: false,
+      secondaryQueued: false,
+      sprintHeld: false,
+    };
+  }
+
+  /** Tastatureingaben direkt abfragen und mit Maus, Touch, Gamepad & WebXR verrechnen. */
+  sample(dt: number, xrSession?: XRSessionLike | null): WorldInputSample {
+    const k = this.keys;
+    const kbMoveX = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
+    const kbMoveZ = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
+    const kbTurnYaw = (k.has('KeyQ') ? 1 : 0) - (k.has('KeyE') ? 1 : 0);
+
+    const pad = this.options.gamepadProvider
+      ? this.options.gamepadProvider()
+      : pollFirstGamepad(this.options.deadzone);
+
+    if (pad.prevToolHeld && !this.prevTool.lb) this.options.onToolStep?.(-1);
+    if (pad.nextToolHeld && !this.prevTool.rb) this.options.onToolStep?.(1);
+    this.prevTool = { lb: pad.prevToolHeld, rb: pad.nextToolHeld };
+
+    let xrData:
+      | {
+          move: readonly [number, number];
+          turnX: number;
+          jumpHeld: boolean;
+          primaryHeld: boolean;
+          secondaryHeld: boolean;
+          sprintHeld: boolean;
+          xrMoveMode: XrMoveMode;
+          xrTurnMode: XrTurnMode;
+          snapTurner: SnapTurner;
+        }
+      | undefined;
+
+    if (xrSession?.inputSources) {
+      let xrMoveX = 0;
+      let xrMoveY = 0;
+      let xrTurnX = 0;
+      let xrJump = false;
+      let xrPrimary = false;
+      let xrSecondary = false;
+      let xrSprint = false;
+      const dead = this.options.deadzone;
+
+      for (const src of xrSession.inputSources) {
+        const axes = src.gamepad?.axes;
+        const buttons = src.gamepad?.buttons;
+        if (src.handedness === 'left') {
+          if (axes && axes.length >= 4) {
+            xrMoveX = applyDeadzone(axes[2] ?? 0, dead);
+            xrMoveY = applyDeadzone(axes[3] ?? 0, dead);
+          }
+          if (xrBtn(buttons, 1)) xrSprint = true;
+          if (xrBtn(buttons, 4)) xrSecondary = true;
+        } else if (src.handedness === 'right') {
+          if (axes && axes.length >= 3) {
+            xrTurnX = applyDeadzone(axes[2] ?? 0, dead);
+          }
+          if (xrBtn(buttons, 0)) xrPrimary = true;
+          if (xrBtn(buttons, 4)) xrJump = true;
+          if (xrBtn(buttons, 5)) xrSecondary = true;
+        }
+      }
+
+      xrData = {
+        move: [xrMoveX, xrMoveY],
+        turnX: xrTurnX,
+        jumpHeld: xrJump,
+        primaryHeld: xrPrimary,
+        secondaryHeld: xrSecondary,
+        sprintHeld: xrSprint,
+        xrMoveMode: this.options.xrMoveMode,
+        xrTurnMode: this.options.xrTurnMode,
+        snapTurner: this.snapTurner,
+      };
+    }
+
+    const result = combineInputSources(
+      {
+        keyboard: {
+          moveX: kbMoveX,
+          moveZ: kbMoveZ,
+          turnYaw: kbTurnYaw,
+          jumpHeld: k.has('Space'),
+          jumpQueued: this.keyQueued.jump,
+          primaryHeld: k.has('KeyF') || k.has('Enter'),
+          primaryQueued: this.keyQueued.primary,
+          secondaryHeld: k.has('KeyR'),
+          secondaryQueued: this.keyQueued.secondary,
+          sprintHeld: k.has('ShiftLeft') || k.has('ShiftRight'),
+          emote: this.keyQueued.emote,
+        },
+        pointer: {
+          lookDeltaYaw: this.pointerState.yawDelta,
+          lookDeltaPitch: this.pointerState.pitchDelta,
+          primaryQueued: this.pointerState.primaryQueued,
+          secondaryQueued: this.pointerState.secondaryQueued,
+        },
+        touch: {
+          move: [this.touchState.moveX, this.touchState.moveZ],
+          look: [this.touchState.lookX, this.touchState.lookY],
+          jumpHeld: this.touchState.jumpHeld,
+          jumpQueued: this.touchState.jumpQueued,
+          primaryHeld: this.touchState.primaryHeld,
+          primaryQueued: this.touchState.primaryQueued,
+          secondaryHeld: this.touchState.secondaryHeld,
+          secondaryQueued: this.touchState.secondaryQueued,
+          sprintHeld: this.touchState.sprintHeld,
+        },
+        gamepad: pad.connected
+          ? {
+              moveX: pad.moveX,
+              moveZ: pad.moveZ,
+              lookX: pad.lookX,
+              lookY: pad.lookY,
+              jumpHeld: pad.jumpHeld,
+              primaryHeld: pad.primaryHeld,
+              secondaryHeld: pad.secondaryHeld,
+              sprintHeld: pad.sprintHeld,
+            }
+          : undefined,
+        xr: xrData,
+      },
+      this.edge,
+      dt,
+      {
+        ...(this.options.turnSpeed !== undefined ? { turnSpeed: this.options.turnSpeed } : {}),
+        ...(this.options.lookPitchSpeed !== undefined ? { lookPitchSpeed: this.options.lookPitchSpeed } : {}),
+        reducedMotion: this.options.reducedMotion,
+      },
+    );
+
+    this.edge = result.edge;
+    this.pointerState.yawDelta = 0;
+    this.pointerState.pitchDelta = 0;
+    this.pointerState.primaryQueued = false;
+    this.pointerState.secondaryQueued = false;
+    this.keyQueued = { jump: false, primary: false, secondary: false, emote: null };
+    this.touchState.jumpQueued = false;
+    this.touchState.primaryQueued = false;
+    this.touchState.secondaryQueued = false;
+
+    return result;
+  }
+}

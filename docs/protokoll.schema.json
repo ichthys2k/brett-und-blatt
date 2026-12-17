@@ -146,6 +146,9 @@
             "frame": {
               "type": "string"
             },
+            "figure": {
+              "type": "string"
+            },
             "knock": {
               "type": "boolean",
               "const": true,
@@ -196,6 +199,9 @@
               "type": "string"
             },
             "frame": {
+              "type": "string"
+            },
+            "figure": {
               "type": "string"
             }
           },
@@ -1013,6 +1019,57 @@
           "required": [
             "type"
           ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "world"
+            },
+            "on": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "on"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "worldPose"
+            },
+            "packet": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "packet"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "worldEvent"
+            },
+            "payload": {
+              "type": "string"
+            },
+            "to": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "payload"
+          ]
         }
       ]
     },
@@ -1549,6 +1606,10 @@
           "type": "string",
           "description": "Kennung des Avatar-Rahmens (`^[a-z0-9-]{1,20}$`, #572); fehlt er, zeigt der Client den Avatar ohne Rahmen. Nie Stufe oder Titel."
         },
+        "figure": {
+          "type": "string",
+          "description": "Spielfigur des Passes (Beschreibung, siehe `player-figure.ts` in der Engine, #1587); nur wenn die Person sie zeigen will."
+        },
         "connected": {
           "type": "boolean"
         },
@@ -1578,6 +1639,11 @@
           "type": "boolean",
           "const": true,
           "description": "Im Sprachchat gemeldet: für alle stumm, bis die Raumleitung wieder freigibt (#352). Fehlt sonst."
+        },
+        "world": {
+          "type": "boolean",
+          "const": true,
+          "description": "Echtzeit-Welt (#1616): Das Mitglied nimmt in diesem Raum an einer 3D-Welt teil (`RtcMesh`/Fallback). Fehlt sonst."
         },
         "hiddenUntil": {
           "type": "number",
@@ -2248,6 +2314,46 @@
             "type",
             "from",
             "head"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "worldPose"
+            },
+            "from": {
+              "type": "string"
+            },
+            "packet": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "from",
+            "packet"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "worldEvent"
+            },
+            "from": {
+              "type": "string"
+            },
+            "payload": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "from",
+            "payload"
           ]
         },
         {

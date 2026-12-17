@@ -1,0 +1,83 @@
+/*
+ * Haupteinstieg `@brett-und-blatt/welt3d` (#1611, W0 #1612).
+ * Nur über `React.lazy` oder `import()` laden, sobald W1–W4 hier `WorldCanvas`,
+ * `WorldCameraRig`, `AvatarRig3D`, `LevelLoader`, `BoxBuilder` und `WorldNet` ergänzen.
+ * Für Tests, Worker und Server steht `@brett-und-blatt/welt3d/light` bereit.
+ */
+
+export * from './light';
+export { canUseWebGL, figure3dQuality, type Figure3dQuality } from '@brett-und-blatt/figur3d/light';
+export {
+  EMPTY_GAMEPAD_READING,
+  pollFirstGamepad,
+  readGamepadSnapshot,
+  type GamepadButtonLike,
+  type GamepadLike,
+  type GamepadReading,
+} from './input/GamepadSource';
+export {
+  WorldInputManager,
+  type WorldInputManagerOptions,
+  type XRInputSourceLike,
+  type XRSessionLike,
+} from './input/WorldInputManager';
+export {
+  DEFAULT_TOUCH_ACTIONS,
+  MAX_TOUCH_ACTIONS,
+  TOUCH_STICK_RADIUS,
+  WorldTouchControls,
+  type TouchActionSpec,
+  type WorldTouchControlsProps,
+} from './input/TouchSticks';
+export { WorldCameraRig, prefersReducedMotion, type WorldCameraRigProps } from './camera/WorldCameraRig';
+export {
+  AvatarRig3D,
+  createAvatarRigRuntime,
+  disposeAvatarRigRuntime,
+  stepAvatarRigRuntime,
+  type AvatarPoseRefState,
+  type AvatarRig3DProps,
+  type AvatarRigRuntime,
+  type AvatarRigRuntimeOptions,
+} from './avatar/AvatarRig3D';
+export {
+  LevelLoader,
+  extractLevelFromScene,
+  loadLevelGlb,
+  type ExtractLevelOptions,
+  type ExtractedLevel,
+  type LevelLoaderProps,
+} from './level/LevelLoader';
+export {
+  DEFAULT_VOXEL_OUTLINE_THICKNESS,
+  VOXEL_OUTLINE_COLOR,
+  buildVoxelBlueprint,
+  buildVoxelBoxes,
+  buildVoxelInstances,
+  type BoxBuilderOptions,
+  type BuiltVoxelObject,
+  type VoxelBuildMode,
+} from './voxel/BoxBuilder';
+export {
+  DEFAULT_FALLBACK_AFTER_MS,
+  DEFAULT_FALLBACK_POSE_INTERVAL_MS,
+  DEFAULT_RTC_POSE_INTERVAL_MS,
+  MeshHostTransport,
+  type MeshHostTransportOptions,
+  type WorldRoomBridge,
+} from './net/MeshHostTransport';
+export {
+  ChunkMesh,
+  VoxelMesherPool,
+  useBlockAtlasTexture,
+  type ChunkMeshProps,
+  type VoxelChunkMaterials,
+  type VoxelMesherPoolOptions,
+} from './voxel/ChunkMesh';
+export {
+  createHeldBlockAttachment,
+  syncHeldBlockOnAvatar,
+  type HeldBlockHandle,
+} from './avatar/heldBlock';
+
+export const WELT3D_VERSION = 1;

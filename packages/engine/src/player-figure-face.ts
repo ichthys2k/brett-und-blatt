@@ -126,10 +126,16 @@ export function figureFacePixels(spec: FigureSpec, options: FaceOptions = {}): F
   return { size: FACE_SIZE, data: canvas.data };
 }
 
-/** Gesicht des Tierbegleiters: Knopfaugen mit Glanzpunkt (Schnauze und Nase sind eigene Klötzchen). */
-export function petFacePixels(fur: string, options: { face?: FigureFace | null } = {}): FacePixels {
+/**
+ * Gesicht des Tierbegleiters: Knopfaugen mit Glanzpunkt (Schnauze und Nase sind eigene Klötzchen). `mask` malt die
+ * Zeichnung um die Augen: `panda` zwei Flecken, `maske` ein Band (Waschbär, Dachs, Faultier) in der Farbe `patch`.
+ */
+export function petFacePixels(fur: string, options: { face?: FigureFace | null; mask?: 'panda' | 'maske'; patch?: string } = {}): FacePixels {
   const canvas = new Canvas(FACE_SIZE, fur);
   const colors = { k: INK, w: WHITE };
+  const patch = options.patch ?? INK;
+  if (options.mask === 'panda') for (const x0 of [3, 9]) for (let x = x0; x < x0 + 4; x++) for (let y = 5; y < 10; y++) if (!((x === x0 || x === x0 + 3) && (y === 5 || y === 9))) canvas.set(x, y, patch);
+  if (options.mask === 'maske') for (let x = 1; x < 15; x++) for (let y = 5; y < 9; y++) canvas.set(x, y, patch);
   const eye: Sprite = options.face === 'zu' ? ['..', 'kk'] : ['kw', 'kk'];
   canvas.sprite(4, 6, eye, colors);
   canvas.sprite(10, 6, eye, colors);

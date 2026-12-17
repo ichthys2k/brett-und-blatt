@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Zone } from '@brett-und-blatt/engine';
-import { buildPieceWaypoints, chooseMotionStyle, edgePointFor, matchMovedPieces, motionDurationMs, samplePieceMotion } from '../src/motion';
+import { buildPieceWaypoints, chooseMotionStyle, edgePointFor, matchMovedPieces, motionDurationMs, samplePieceMotion, WALK_SPEED } from '../src/motion';
 
 describe('3D-Figurenbewegung ohne Beamen (#1477)', () => {
   it('erzeugt bei Ludo-Rundkurs Feld-für-Feld-Zwischenpunkte für 2..6 Schritte', () => {
@@ -68,5 +68,19 @@ describe('3D-Figurenbewegung ohne Beamen (#1477)', () => {
     const { movedFrom, removedIds } = matchMovedPieces(prev, next);
     expect(movedFrom.get('dame-28-0k')).toEqual({ fromId: 'dame-10-0', fromPos: [-0.1, 0.015, 0.1] });
     expect([...removedIds]).toEqual(['dame-19-1']);
+  });
+});
+
+describe('Spielfigur läuft im 3D-Tisch (#1583)', () => {
+  it('läuft gleichmäßig nach Weglänge, ohne Bogen, und schaut in Laufrichtung', () => {
+    const path: [number, number, number][] = [[0, 0.01, 0], [0.1, 0.01, 0], [0.1, 0.01, 0.1]];
+    const total = motionDurationMs(path, 'walk');
+    expect(total).toBeCloseTo((0.2 / WALK_SPEED) * 1000);
+    const quarter = samplePieceMotion(path, total / 4, 'walk');
+    expect(quarter.pos[0]).toBeCloseTo(0.05);
+    expect(quarter.pos[1]).toBeCloseTo(0.01);
+    expect(quarter.yaw).toBeCloseTo(Math.PI / 2);
+    expect(samplePieceMotion(path, (total * 3) / 4, 'walk').yaw).toBeCloseTo(0);
+    expect(samplePieceMotion(path, total, 'walk').done).toBe(true);
   });
 });

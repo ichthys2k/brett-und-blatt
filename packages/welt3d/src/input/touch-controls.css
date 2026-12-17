@@ -1,0 +1,112 @@
+/* Handy- & Tablet-Touch-Steuerung für Echtzeit-Welten (#1611, W1 #1613) – Präfix `w3d-`. */
+
+.w3d-touch-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.w3d-touch-stick {
+  position: absolute;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: rgba(34, 24, 15, 0.38);
+  border: 2px solid rgba(235, 192, 102, 0.65);
+  box-shadow: 0 4px 14px rgba(24, 15, 8, 0.25);
+  pointer-events: auto;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+
+.w3d-touch-stick-move {
+  left: max(1rem, env(safe-area-inset-left));
+}
+
+.w3d-touch-stick-look {
+  right: max(10.5rem, calc(env(safe-area-inset-right) + 9.5rem));
+}
+
+.w3d-touch-knob {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(244, 199, 108, 0.88);
+  border: 2px solid #5a3b22;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.w3d-touch-actions {
+  position: absolute;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-end;
+  gap: 0.65rem;
+  pointer-events: none;
+}
+
+.w3d-touch-btn {
+  min-width: 56px;
+  min-height: 56px;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  border: 2px solid #f4deb3;
+  background: rgba(62, 41, 24, 0.86);
+  color: #fff6e3;
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: 0.01em;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.w3d-touch-btn-jump {
+  min-width: 64px;
+  min-height: 64px;
+  background: rgba(186, 108, 38, 0.92);
+  border-color: #ffe8bd;
+}
+
+.w3d-touch-btn:active,
+.w3d-touch-btn-pressed {
+  transform: scale(0.94);
+  filter: brightness(1.1);
+}
+
+@media (max-width: 540px) {
+  .w3d-touch-stick {
+    width: 98px;
+    height: 98px;
+  }
+
+  .w3d-touch-stick-look {
+    right: max(9rem, calc(env(safe-area-inset-right) + 8.5rem));
+  }
+
+  .w3d-touch-actions {
+    flex-wrap: wrap-reverse;
+    justify-content: flex-start;
+    max-width: calc(100% - 126px);
+    gap: 0.45rem;
+  }
+
+  .w3d-touch-btn {
+    padding: 0 0.7rem;
+    font-size: 0.82rem;
+  }
+}

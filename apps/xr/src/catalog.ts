@@ -39,6 +39,7 @@ const ALL_GAMES: [id: string, name: string][] = [
   ['bible-quiz', 'Bibel-Quiz'],
   ['bingo', 'Bingo'],
   ['binokel', 'Binokel'],
+  ['button-quiz', 'Button Quiz'],
   ['checkers', 'Dame'],
   ['dominoes', 'Domino'],
   ['doppelkopf', 'Doppelkopf'],

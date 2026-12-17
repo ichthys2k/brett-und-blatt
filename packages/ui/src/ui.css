@@ -88,6 +88,14 @@ button.bub-cell:focus-visible {
   text-overflow: ellipsis;
 }
 
+.bub-chip-companion {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 0.25rem;
+  pointer-events: none;
+}
+
 .bub-chip-score {
   flex: none;
   margin-left: auto;

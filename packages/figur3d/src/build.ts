@@ -168,7 +168,7 @@ function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureS
       const make =
         block.paint.face === 'person'
           ? (clipFace: FigureFace | null) => figureFacePixels(spec, { face: clipFace, ...(head && head !== 'mensch' ? { background: PET_FUR[head] } : {}) })
-          : (clipFace: FigureFace | null) => petFacePixels(block.paint.color, { face: clipFace });
+          : (clipFace: FigureFace | null) => petFacePixels(block.paint.color, { face: clipFace, ...(block.paint.mask ? { mask: block.paint.mask, patch: block.paint.accent ?? '#2b2622' } : {}) });
       const normal = make(null);
       const faceMaterial = new MeshToonMaterial({ map: res.texture(normal.data, FACE_SIZE), gradientMap: res.gradient });
       res.materials.set(`gesicht.${who}`, faceMaterial);

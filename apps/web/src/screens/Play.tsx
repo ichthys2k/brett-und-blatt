@@ -26,6 +26,7 @@ import { avatarLargeUrl } from '../lib/avatarArt';
 import { useInputSettings } from '../lib/inputSettings';
 import { AfterGameBar } from '../components/AfterGameBar';
 import { Ceremony } from '../components/Ceremony';
+import { companionNode, seatFigureSpec, useCompanionsOn, useSeatReactions } from '../lib/companions';
 import { seatMood } from '../lib/moodClips';
 import { Notes } from '../components/Notes';
 import { hasNote, notesKey } from '../lib/notes';
@@ -126,6 +127,8 @@ export interface OnlineTableProps {
   after?: { info: AfterState; seatCount: number; onVote(choice: 'again' | 'other'): void; onPropose(gameId: string): void; onPick(gameId: string): void };
   /** Avatare (Emojis) der Plätze in Sitzreihenfolge, falls bekannt. */
   avatars?: (string | null)[];
+  /** Spielfiguren der Plätze (Beschreibung, nur wenn die Person sie im Raum zeigt, #1587), für den Begleiter am Tisch (#1600). */
+  figures?: (string | null)[];
   /** Wappen der Plätze in Sitzreihenfolge, falls bekannt (#492). */
   crests?: (string | null)[];
   /** Avatar-Rahmen der Plätze in Sitzreihenfolge, falls bekannt (#598). */
@@ -646,6 +649,17 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     });
   };
 
+  // Begleiter am Tisch (#1600): Das Passtier neben dem Spielerchip, wenn das Spiel Reaktionen meldet.
+  const companionsOn = useCompanionsOn();
+  const companionSeats = ui.companionReaction && companionsOn;
+  const reactions = useSeatReactions(publicView, seats.length, ui.companionReaction, !!companionSeats);
+  const companionSpec = (index: SeatId) => {
+    const seat = seats[index]!;
+    const id = seatIdentityFor(index);
+    const mine = online ? index === online.yourSeat : seat.kind === 'human';
+    return seatFigureSpec({ name: seat.name, avatar: id.avatar, own: mine, roomFigure: online?.figures?.[index] });
+  };
+
   const seatChip = (index: SeatId) => {
     const seat = seats[index]!;
     const id = seatIdentityFor(index);
@@ -669,6 +683,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
         // Im Sitzring bestimmt dessen Stufe die Größe (#494, #548); nur in der Leiste gilt `sideShield`.
         size={around ? undefined : sideShield > 0 ? 'card' : 'compact'}
         shieldSize={around ? undefined : sideShield}
+        companion={companionSeats ? companionNode(companionSpec(index), reactions.get(index), t('figure.companionOf', { name: seat.name })) : undefined}
       />
     );
   };
@@ -1064,6 +1079,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
               legalMoves={table3DMoves}
               seat={table3DSeat}
               labels={moveLabels3D}
+              seatFigures={ui.companionPieces && companionsOn ? seats.map((_, index) => companionSpec(index)) : undefined}
               onMove={(move) => {
                 const seat = table3DSeat ?? undefined;
                 if (seat === undefined) return;
@@ -1091,6 +1107,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           hint={hint}
           viewer={viewer}
           seatNames={seats.map((seat) => seat.name)}
+          seatFigures={ui.companionPieces && companionsOn ? seats.map((_, index) => companionSpec(index)) : undefined}
           audio={{ muted: soundSettings.effectsOff && soundSettings.musicOff, music: playMusic ? soundSettings.music : 0, effects: soundSettings.effectsOff ? 0 : soundSettings.effects }}
           invite={online?.invite}
           table={around && !handOnly ? { seatChip, status: statusContent } : undefined}
@@ -1145,6 +1162,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
                 symbol: <ui.SeatSymbol seat={index} seats={seats.length} />,
                 score: ui.seatScore?.(publicView, index) ?? null,
                 you: online ? index === online.yourSeat : seat.kind === 'human',
+                figure: companionsOn ? companionSpec(index) : null,
               };
             })}
             actions={resultActions}

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Headless Blender-Aufbereitung für 3D-Spielfiguren (P3, #1457).
+Headless Blender-Aufbereitung für 3D-Spielfiguren und Voxel-Props (P3 #1457, W5 #1617).
 
 Aufruf:
   blender -b -P scripts/3d/aufbereiten.py -- \
@@ -15,19 +15,20 @@ Aufruf:
     [--lod1-ziel 700] \
     [--textur 512] \
     [--kollision zylinder|kapsel|huelle] \
+    [--voxel 0.04] \
+    [--voxel-palette 24] \
     [--drehen-z 0]
 
 Schritte:
   1. Rohmodell (GLB/glTF) laden, alle Meshes vereinen, Transformationen anwenden.
-  2. Optional um Z drehen, Fußpunkt exakt auf Z=0 (glTF Y=0) und X/Y zentrieren,
+  2. Optional um X/Y/Z drehen, Fußpunkt exakt auf Z=0 (glTF Y=0) und X/Y zentrieren,
      auf Zielhöhe in Metern skalieren.
-  3. Geometrie für LOD0 (<= 3000 Dreiecke) und optional LOD1 (<= 800 Dreiecke)
-     reduzieren, Normalen glätten.
-  4. Texturen auf höchstens --textur px (Standard 512) verkleinern und einpacken.
-  5. Kollisionsform berechnen (Zylinder, Kapsel oder konvexe Hülle <= 64 Punkte)
-     und als JSON-Sidecar schreiben.
-  6. Optional .blend sichern (fürs private Original-Archiv) und 8-Ansichten-Drehteller
-     rendern (4x2 Kontaktbogen).
+  3a. Ohne `--voxel`: Geometrie für LOD0 (<= 3000 Dreiecke) und LOD1 (<= 800 Dreiecke)
+      reduzieren, Normalen glätten, Texturen verkleinern.
+  3b. Mit `--voxel <groesse>`: Blenders `REMESH` (`mode='BLOCKS'`) + planare Flächenreduktion,
+      nächste Quellfarbe aus Textur/Material je Voxel auf eine Mini-Palette (Vertex Colors `Col`)
+      quantisiert und texturlos im Budget exportiert.
+  4. Kollisionsform berechnen und optional `.blend` + 8-Ansichten-Drehteller erzeugen.
 """
 
 import argparse
@@ -38,18 +39,33 @@ import subprocess
 import sys
 import tempfile
 
-import bmesh
-import bpy
-from mathutils import Euler, Matrix, Vector
+try:
+    import bmesh
+    import bpy
+    from mathutils import Euler, Matrix, Vector
+    from mathutils.bvhtree import BVHTree
+    from mathutils.geometry import barycentric_transform
+
+    HAS_BLENDER = True
+except ImportError:
+    bmesh = None
+    bpy = None
+    Euler = None
+    Matrix = None
+    Vector = None
+    BVHTree = None
+    barycentric_transform = None
+    HAS_BLENDER = False
 
 
-def parse_args():
-    argv = sys.argv
-    if "--" in argv:
-        argv = argv[argv.index("--") + 1 :]
-    else:
-        argv = []
-    p = argparse.ArgumentParser(description="3D-Spielfigur in Blender aufbereiten")
+def parse_args(argv=None):
+    if argv is None:
+        raw = sys.argv
+        if "--" in raw:
+            argv = raw[raw.index("--") + 1 :]
+        else:
+            argv = []
+    p = argparse.ArgumentParser(description="3D-Spielfigur oder Voxel-Prop in Blender aufbereiten")
     p.add_argument("--eingabe", required=True, help="Pfad zum Roh-GLB/glTF")
     p.add_argument("--ausgabe", required=True, help="Ausgabe-GLB (LOD0)")
     p.add_argument("--blend", default="", help="Optional: .blend-Datei speichern")
@@ -66,10 +82,78 @@ def parse_args():
         default="zylinder",
         help="Kollisionsform für Rapier-Physik",
     )
+    p.add_argument("--voxel", type=float, default=0.0, help="Optional: Voxel-Kantenlänge in Metern (z. B. 0.04)")
+    p.add_argument("--voxel-palette", type=int, default=24, help="Max. Vertex-Farben bei --voxel (2..64)")
     p.add_argument("--drehen-x", type=float, default=0.0, help="Drehung um X-Achse in Grad")
     p.add_argument("--drehen-y", type=float, default=0.0, help="Drehung um Y-Achse in Grad")
     p.add_argument("--drehen-z", type=float, default=0.0, help="Drehung um Z-Achse in Grad")
     return p.parse_args(argv)
+
+
+def compute_voxel_octree_depth(max_extent: float, voxel_size: float, min_depth: int = 3, max_depth: int = 8):
+    """Berechnet Octree-Tiefe und REMESH-Skalierung aus gewünschter Voxelgröße."""
+    if voxel_size <= 0.0:
+        raise ValueError("voxel_size muss positiv sein.")
+    extent = max(1e-4, float(max_extent))
+    cells = max(4.0, extent / float(voxel_size))
+    raw_depth = int(math.ceil(math.log2(cells)))
+    depth = max(min_depth, min(max_depth, raw_depth))
+    ideal = extent / (float(voxel_size) * float(1 << depth))
+    scale = max(0.55, min(0.99, round(ideal, 4)))
+    return depth, scale
+
+
+def quantize_rgb_palette(colors, max_colors: int = 24):
+    """Quantisiert eine Liste aus (r,g,b)-Tupeln (0..1) deterministisch per Median-Cut."""
+    limit = max(2, min(64, int(max_colors)))
+    if not colors:
+        return [], []
+    clean = [
+        (
+            max(0.0, min(1.0, float(c[0]))),
+            max(0.0, min(1.0, float(c[1]))),
+            max(0.0, min(1.0, float(c[2]))),
+        )
+        for c in colors
+    ]
+    indexed = list(enumerate(clean))
+    buckets = [indexed]
+
+    while len(buckets) < limit:
+        best_idx = -1
+        best_range = -1.0
+        best_channel = 0
+        for bi, bucket in enumerate(buckets):
+            if len(bucket) < 2:
+                continue
+            for ch in (0, 1, 2):
+                vals = [item[1][ch] for item in bucket]
+                span = max(vals) - min(vals)
+                if span > best_range:
+                    best_range = span
+                    best_idx = bi
+                    best_channel = ch
+        if best_idx < 0 or best_range < 1e-4:
+            break
+        bucket = sorted(buckets.pop(best_idx), key=lambda item: item[1][best_channel])
+        mid = len(bucket) // 2
+        buckets.append(bucket[:mid])
+        buckets.append(bucket[mid:])
+
+    palette = []
+    out_indices = [0] * len(clean)
+    for pi, bucket in enumerate(buckets):
+        n = float(len(bucket))
+        avg = (
+            round(sum(item[1][0] for item in bucket) / n, 4),
+            round(sum(item[1][1] for item in bucket) / n, 4),
+            round(sum(item[1][2] for item in bucket) / n, 4),
+        )
+        palette.append(avg)
+        for orig_i, _ in bucket:
+            out_indices[orig_i] = pi
+
+    return palette, out_indices
 
 
 def clear_scene():
@@ -387,7 +471,180 @@ def render_turntable(obj, out_png: str, height: float):
         bpy.data.objects.remove(o, do_unlink=True)
 
 
+def _read_material_samplers(obj):
+    samplers = []
+    for slot in obj.material_slots:
+        mat = slot.material
+        fallback = (0.72, 0.66, 0.58)
+        tex_info = None
+        if mat and mat.use_nodes and mat.node_tree:
+            bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+            if bsdf and "Base Color" in bsdf.inputs:
+                inp = bsdf.inputs["Base Color"]
+                fallback = tuple(float(x) for x in inp.default_value[:3])
+                if inp.is_linked:
+                    src_node = inp.links[0].from_node
+                    if src_node.type == "TEX_IMAGE" and src_node.image:
+                        img = src_node.image
+                        w, h = img.size[0], img.size[1]
+                        if w > 0 and h > 0:
+                            tex_info = (w, h, list(img.pixels[:]))
+            if tex_info is None:
+                tex_node = next((n for n in mat.node_tree.nodes if n.type == "TEX_IMAGE" and n.image), None)
+                if tex_node:
+                    img = tex_node.image
+                    w, h = img.size[0], img.size[1]
+                    if w > 0 and h > 0:
+                        tex_info = (w, h, list(img.pixels[:]))
+        samplers.append((fallback, tex_info))
+    if not samplers:
+        samplers.append(((0.72, 0.66, 0.58), None))
+    return samplers
+
+
+def _sample_tex_uv(tex_info, u: float, v: float):
+    w, h, pixels = tex_info
+    px = max(0, min(w - 1, int(round((u % 1.0) * (w - 1)))))
+    py = max(0, min(h - 1, int(round((v % 1.0) * (h - 1)))))
+    off = (py * w + px) * 4
+    return (pixels[off], pixels[off + 1], pixels[off + 2])
+
+
+def voxelize_mesh(obj, voxel_size: float, target_tris: int, max_colors: int = 24):
+    """
+    Wandelt ein normalisiertes Mesh über Blenders `REMESH(BLOCKS)` + planare Reduktion
+    in ein leichtes Voxel-Prop mit quantisierten Vertex-Farben (`Col`) ohne Textur.
+    """
+    # Quell-Kopie für exaktes BVH-Farbsampling sichern
+    src_data = obj.data.copy()
+    src_obj = bpy.data.objects.new("_VoxelQuelle", src_data)
+    bpy.context.scene.collection.objects.link(src_obj)
+    samplers = _read_material_samplers(src_obj)
+
+    bm_src = bmesh.new()
+    bm_src.from_mesh(src_data)
+    bmesh.ops.triangulate(bm_src, faces=bm_src.faces[:])
+    bm_src.faces.ensure_lookup_table()
+    uv_layer = bm_src.loops.layers.uv.active
+    bvh = BVHTree.FromBMesh(bm_src)
+
+    verts = [v.co for v in src_data.vertices]
+    span_x = max(v.x for v in verts) - min(v.x for v in verts)
+    span_y = max(v.y for v in verts) - min(v.y for v in verts)
+    span_z = max(v.z for v in verts) - min(v.z for v in verts)
+    max_extent = max(span_x, span_y, span_z)
+
+    base_depth, remesh_scale = compute_voxel_octree_depth(max_extent, voxel_size)
+    chosen_depth = base_depth
+    base_mesh_data = obj.data.copy()
+
+    try:
+        for depth in range(base_depth, 2, -1):
+            chosen_depth = depth
+            if obj.data != base_mesh_data:
+                old_mesh = obj.data
+                obj.data = base_mesh_data.copy()
+                bpy.data.meshes.remove(old_mesh)
+            else:
+                obj.data = base_mesh_data.copy()
+
+            mod = obj.modifiers.new(name="VoxelRemesh", type="REMESH")
+            mod.mode = "BLOCKS"
+            mod.octree_depth = depth
+            mod.scale = remesh_scale
+            mod.use_remove_disconnected = True
+            mod.use_smooth_shade = False
+            bpy.context.view_layer.objects.active = obj
+            bpy.ops.object.modifier_apply(modifier=mod.name)
+
+            planar = obj.modifiers.new(name="VoxelPlanar", type="DECIMATE")
+            planar.decimate_type = "PLANAR"
+            planar.angle_limit = math.radians(5.0)
+            bpy.ops.object.modifier_apply(modifier=planar.name)
+
+            if count_triangles(obj) <= target_tris:
+                break
+
+        if count_triangles(obj) > target_tris:
+            decimate_to(obj, target_tris)
+
+        if obj.data.has_custom_normals:
+            bpy.context.view_layer.objects.active = obj
+            bpy.ops.mesh.customdata_custom_splitnormals_clear()
+
+        for poly in obj.data.polygons:
+            poly.use_smooth = False
+
+        # Farben am nächsten Dreieck der Quelle abgreifen
+        raw_face_colors = []
+        for poly in obj.data.polygons:
+            hit_loc, _hit_norm, face_idx, _dist = bvh.find_nearest(poly.center)
+            if face_idx is None:
+                raw_face_colors.append((0.72, 0.66, 0.58))
+                continue
+            src_face = bm_src.faces[face_idx]
+            mat_idx = min(src_face.material_index, len(samplers) - 1)
+            fallback, tex_info = samplers[mat_idx]
+            if tex_info is not None and uv_layer is not None and len(src_face.loops) == 3:
+                v0, v1, v2 = (l.vert.co for l in src_face.loops)
+                uv0 = Vector((src_face.loops[0][uv_layer].uv.x, src_face.loops[0][uv_layer].uv.y, 0.0))
+                uv1 = Vector((src_face.loops[1][uv_layer].uv.x, src_face.loops[1][uv_layer].uv.y, 0.0))
+                uv2 = Vector((src_face.loops[2][uv_layer].uv.x, src_face.loops[2][uv_layer].uv.y, 0.0))
+                uv_hit = barycentric_transform(hit_loc, v0, v1, v2, uv0, uv1, uv2)
+                raw_face_colors.append(_sample_tex_uv(tex_info, uv_hit.x, uv_hit.y))
+            else:
+                raw_face_colors.append(fallback)
+
+        palette, indices = quantize_rgb_palette(raw_face_colors, max_colors)
+
+        # Vorhandene Farblayer & Materialien ersetzen durch reines Vertex-Color-Material
+        for attr in list(obj.data.color_attributes):
+            obj.data.color_attributes.remove(attr)
+        col_attr = obj.data.color_attributes.new(name="Col", type="BYTE_COLOR", domain="CORNER")
+        obj.data.color_attributes.active_color = col_attr
+
+        for poly_i, poly in enumerate(obj.data.polygons):
+            rgb = palette[indices[poly_i]] if poly_i < len(indices) and palette else (0.72, 0.66, 0.58)
+            rgba = (rgb[0], rgb[1], rgb[2], 1.0)
+            for loop_i in poly.loop_indices:
+                col_attr.data[loop_i].color = rgba
+
+        obj.data.materials.clear()
+        vmat = bpy.data.materials.new("VoxelFarben")
+        vmat.use_nodes = True
+        nt = vmat.node_tree
+        nt.nodes.clear()
+        out_node = nt.nodes.new("ShaderNodeOutputMaterial")
+        bsdf_node = nt.nodes.new("ShaderNodeBsdfPrincipled")
+        bsdf_node.inputs["Roughness"].default_value = 0.85
+        vc_node = nt.nodes.new("ShaderNodeVertexColor")
+        vc_node.layer_name = "Col"
+        nt.links.new(vc_node.outputs["Color"], bsdf_node.inputs["Base Color"])
+        nt.links.new(bsdf_node.outputs["BSDF"], out_node.inputs["Surface"])
+        obj.data.materials.append(vmat)
+        obj.data.update()
+
+        tris = count_triangles(obj)
+        return {
+            "tris": tris,
+            "groesse": float(voxel_size),
+            "octreeTiefe": chosen_depth,
+            "farben": len(palette),
+        }
+    finally:
+        bm_src.free()
+        bpy.data.objects.remove(src_obj, do_unlink=True)
+        if src_data.users == 0:
+            bpy.data.meshes.remove(src_data)
+        if base_mesh_data.users == 0:
+            bpy.data.meshes.remove(base_mesh_data)
+
+
 def main():
+    if not HAS_BLENDER:
+        print("✗ `scripts/3d/aufbereiten.py` muss über `blender -b -P scripts/3d/aufbereiten.py -- …` laufen.", file=sys.stderr)
+        sys.exit(1)
+
     args = parse_args()
     clear_scene()
     import_model(os.path.abspath(args.eingabe))
@@ -395,9 +652,14 @@ def main():
     raw_tris = count_triangles(obj)
 
     normalize_pose_and_scale(obj, args.hoehe, args.drehen_z, args.drehen_x, args.drehen_y)
-    lod0_tris = decimate_to(obj, args.lod0)
-    smooth_shade(obj)
-    resize_textures(args.textur)
+    voxel_meta = None
+    if args.voxel > 0.0:
+        voxel_meta = voxelize_mesh(obj, args.voxel, args.lod0, args.voxel_palette)
+        lod0_tris = voxel_meta["tris"]
+    else:
+        lod0_tris = decimate_to(obj, args.lod0)
+        smooth_shade(obj)
+        resize_textures(args.textur)
 
     collision = compute_collision(obj, args.kollision)
 
@@ -413,7 +675,8 @@ def main():
     lod1_tris = None
     if args.lod1:
         lod1_tris = decimate_to(obj, args.lod1_ziel)
-        smooth_shade(obj)
+        if args.voxel <= 0.0:
+            smooth_shade(obj)
         export_glb(obj, args.lod1)
 
     meta = {
@@ -421,9 +684,11 @@ def main():
         "dreiecke": lod0_tris,
         "lod1Dreiecke": lod1_tris,
         "hoeheMeter": args.hoehe,
-        "texturPx": args.textur,
+        "texturPx": 0 if args.voxel > 0.0 else args.textur,
         "kollision": collision,
     }
+    if voxel_meta is not None:
+        meta["voxel"] = voxel_meta
     if args.meta:
         os.makedirs(os.path.dirname(os.path.abspath(args.meta)), exist_ok=True)
         with open(args.meta, "w", encoding="utf-8") as f:
@@ -432,6 +697,7 @@ def main():
 
     print(
         f"✓ Aufbereitet: {raw_tris} → LOD0 {lod0_tris} Dreiecke"
+        + (f", Voxel {voxel_meta['groesse']} m ({voxel_meta['farben']} Farben)" if voxel_meta else "")
         + (f", LOD1 {lod1_tris}" if lod1_tris is not None else "")
         + f", Höhe {args.hoehe} m, Kollision {collision['form']}"
     )

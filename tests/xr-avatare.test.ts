@@ -1,7 +1,7 @@
 /** VR-Taverne T4 (#911): Figuren, Bewegung der Avatare und Datenkanal. */
 import { describe, expect, it } from 'vitest';
 import { AVATAR_SCALE, BODY_LAG, followYaw, gaitFor, headTurn, pitchOf, wrap, yawOf } from '../apps/xr/src/avatar-rig';
-import { BOT_FIGURE, FIGURES, figureFor, figureModel, isFigure } from '../apps/xr/src/figures';
+import { BOT_FIGURE, FIGURES, PASS_FIGURE_ID, figureFor, figureModel, isAvatarChoice, isFigure, isPassFigure, resolvePassFigureSpec } from '../apps/xr/src/figures';
 import { decodePacket, encodePacket } from '../apps/xr/src/presence';
 
 interface Fs {
@@ -30,6 +30,21 @@ describe('Figuren (T4)', () => {
     expect(isFigure('knight')).toBe(true);
     expect(isFigure('robot')).toBe(true);
     expect(isFigure('<script>')).toBe(false);
+  });
+
+  it('optionale Pass-figur3d bleibt getrennt vom GLB-Katalog und hat Seed-Rückfall (W3 #1615)', () => {
+    expect(PASS_FIGURE_ID).toBe('figur3d');
+    expect(isPassFigure('figur3d')).toBe(true);
+    expect(isPassFigure('knight')).toBe(false);
+    expect(isAvatarChoice('figur3d')).toBe(true);
+    expect(isAvatarChoice('knight')).toBe(true);
+    expect(isAvatarChoice('<script>')).toBe(false);
+
+    const parsed = resolvePassFigureSpec('xr-gast', 'haut:2;oben:pulli.3;tier:fuchs');
+    expect(parsed.skin).toBe(2);
+    const fallbackA = resolvePassFigureSpec('xr-gast', 'ungueltig');
+    const fallbackB = resolvePassFigureSpec('xr-gast', null);
+    expect(fallbackA).toEqual(fallbackB);
   });
 });
 
@@ -73,6 +88,9 @@ describe('Datenkanal (T4)', () => {
     expect(back.figure).toBe('female-c');
     expect(back.seated).toBe(true);
     expect(text.length).toBeLessThan(400);
+
+    const passText = encodePacket({ ...base, figure: 'figur3d', seated: false });
+    expect(decodePacket(passText)!.figure).toBe('figur3d');
   });
   it('ältere Pakete ohne Figur und unsinnige Figurnamen', () => {
     expect(decodePacket(encodePacket(base))!.figure).toBeNull();

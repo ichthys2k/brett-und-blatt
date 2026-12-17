@@ -1,0 +1,247 @@
+import { parseRoomCode } from '@brett-und-blatt/online';
+import type { Vec3, WorldBounds, WorldNetChannelMode } from '@brett-und-blatt/welt3d/light';
+import { getGipfelCourse, isGipfelCourseId, type GipfelCourseId } from './courses';
+
+/*
+ * Reines Netzwerk- und Validierungsmodell für den Online-Modus von „Gipfelhüpfer“ (#1618).
+ * Frei von `three`, React, Rapier und DOM.
+ */
+
+export const GIPFEL_WORLD_BOUNDS: WorldBounds = {
+  minX: -64,
+  maxX: 64,
+  minY: -16,
+  maxY: 48,
+  minZ: -64,
+  maxZ: 64,
+};
+
+export interface GipfelFinishRecord {
+  by: string;
+  name?: string;
+  timeMs: number;
+  stars: number;
+}
+
+export type GipfelNetEvent =
+  | { type: 'star'; courseId: GipfelCourseId; starId: string; by: string }
+  | { type: 'gate'; courseId: GipfelCourseId; gateId: string; by: string }
+  | { type: 'switch'; courseId: GipfelCourseId; switchId: string; active: boolean; by: string }
+  | { type: 'finish'; courseId: GipfelCourseId; timeMs: number; stars: number; name?: string; by: string }
+  | { type: 'course'; courseId: GipfelCourseId; by: string }
+  | { type: 'reset'; courseId: GipfelCourseId; by: string };
+
+export interface GipfelNetSnapshot {
+  rev: number;
+  courseId: GipfelCourseId;
+  collectedStars: string[];
+  unlockedGates: string[];
+  activeSwitches: string[];
+  finishes: GipfelFinishRecord[];
+}
+
+export interface GipfelSharedProgress {
+  courseId: GipfelCourseId;
+  collectedStars: Set<string>;
+  unlockedGates: Set<string>;
+  activeSwitches: Set<string>;
+  finishes: GipfelFinishRecord[];
+}
+
+export interface GipfelRemoteDiagnostics {
+  pos: Vec3;
+  clip: string;
+  action: string | null;
+  grounded: boolean;
+  hasPet: boolean;
+  mode: WorldNetChannelMode;
+}
+
+export interface GipfelNetDiagnostics {
+  localMemberId: string;
+  hostMemberId: string | null;
+  isHost: boolean;
+  peers: readonly string[];
+  mode: WorldNetChannelMode;
+  fallbackForced: boolean;
+  relayOnly: boolean;
+  courseId: GipfelCourseId;
+  collectedStars: readonly string[];
+  unlockedGates: readonly string[];
+  activeSwitches: readonly string[];
+  finishes: readonly GipfelFinishRecord[];
+  remotePlayers: Readonly<Record<string, GipfelRemoteDiagnostics>>;
+}
+
+const isValidActorId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 48;
+
+export function createGipfelSharedProgress(courseId: GipfelCourseId = 'wiesenpfad'): GipfelSharedProgress {
+  return {
+    courseId,
+    collectedStars: new Set(),
+    unlockedGates: new Set(),
+    activeSwitches: new Set(),
+    finishes: [],
+  };
+}
+
+export function snapshotFromSharedProgress(progress: GipfelSharedProgress, rev: number): GipfelNetSnapshot {
+  return {
+    rev: Math.max(0, Math.trunc(rev)),
+    courseId: progress.courseId,
+    collectedStars: [...progress.collectedStars].sort(),
+    unlockedGates: [...progress.unlockedGates].sort(),
+    activeSwitches: [...progress.activeSwitches].sort(),
+    finishes: progress.finishes.map((f) => ({ ...f })),
+  };
+}
+
+export function isValidGipfelEvent(event: unknown): event is GipfelNetEvent {
+  if (!event || typeof event !== 'object' || Array.isArray(event)) return false;
+  const ev = event as Record<string, unknown>;
+  if (!isValidActorId(ev.by) || typeof ev.courseId !== 'string' || !isGipfelCourseId(ev.courseId)) return false;
+  const course = getGipfelCourse(ev.courseId);
+
+  switch (ev.type) {
+    case 'star':
+      return typeof ev.starId === 'string' && course.stars.some((s) => s.id === ev.starId);
+    case 'gate':
+      return typeof ev.gateId === 'string' && course.riddleGates.some((g) => g.id === ev.gateId);
+    case 'switch':
+      return (
+        typeof ev.switchId === 'string' &&
+        typeof ev.active === 'boolean' &&
+        course.coopSwitches.some((s) => s.id === ev.switchId)
+      );
+    case 'finish':
+      return (
+        typeof ev.timeMs === 'number' &&
+        Number.isFinite(ev.timeMs) &&
+        ev.timeMs > 0 &&
+        ev.timeMs <= 3_600_000 &&
+        typeof ev.stars === 'number' &&
+        Number.isInteger(ev.stars) &&
+        ev.stars >= 0 &&
+        ev.stars <= course.stars.length
+      );
+    case 'course':
+    case 'reset':
+      return true;
+    default:
+      return false;
+  }
+}
+
+export function isValidGipfelSnapshot(snapshot: unknown): snapshot is GipfelNetSnapshot {
+  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return false;
+  const snap = snapshot as Record<string, unknown>;
+  if (typeof snap.rev !== 'number' || !Number.isInteger(snap.rev) || snap.rev < 0) return false;
+  if (typeof snap.courseId !== 'string' || !isGipfelCourseId(snap.courseId)) return false;
+  const course = getGipfelCourse(snap.courseId);
+
+  if (!Array.isArray(snap.collectedStars) || snap.collectedStars.length > course.stars.length) return false;
+  for (const id of snap.collectedStars) {
+    if (typeof id !== 'string' || !course.stars.some((s) => s.id === id)) return false;
+  }
+  if (!Array.isArray(snap.unlockedGates) || snap.unlockedGates.length > course.riddleGates.length) return false;
+  for (const id of snap.unlockedGates) {
+    if (typeof id !== 'string' || !course.riddleGates.some((g) => g.id === id)) return false;
+  }
+  if (!Array.isArray(snap.activeSwitches) || snap.activeSwitches.length > course.coopSwitches.length) return false;
+  for (const id of snap.activeSwitches) {
+    if (typeof id !== 'string' || !course.coopSwitches.some((s) => s.id === id)) return false;
+  }
+  if (!Array.isArray(snap.finishes) || snap.finishes.length > 32) return false;
+  for (const f of snap.finishes) {
+    if (!f || typeof f !== 'object' || Array.isArray(f)) return false;
+    const rec = f as Record<string, unknown>;
+    if (!isValidActorId(rec.by) || typeof rec.timeMs !== 'number' || !Number.isFinite(rec.timeMs) || rec.timeMs <= 0) return false;
+    if (typeof rec.stars !== 'number' || !Number.isInteger(rec.stars) || rec.stars < 0) return false;
+  }
+  return true;
+}
+
+/** Wendet ein gültiges Netzwerk-Ereignis idempotent auf `progress` an. */
+export function applyGipfelEvent(progress: GipfelSharedProgress, event: GipfelNetEvent): boolean {
+  if (event.type === 'course' || event.type === 'reset') {
+    const changed =
+      progress.courseId !== event.courseId ||
+      progress.collectedStars.size > 0 ||
+      progress.unlockedGates.size > 0 ||
+      progress.activeSwitches.size > 0 ||
+      progress.finishes.length > 0;
+    progress.courseId = event.courseId;
+    progress.collectedStars.clear();
+    progress.unlockedGates.clear();
+    progress.activeSwitches.clear();
+    progress.finishes = [];
+    return changed;
+  }
+
+  if (event.courseId !== progress.courseId) return false;
+
+  if (event.type === 'star') {
+    if (progress.collectedStars.has(event.starId)) return false;
+    progress.collectedStars.add(event.starId);
+    return true;
+  }
+  if (event.type === 'gate') {
+    if (progress.unlockedGates.has(event.gateId)) return false;
+    progress.unlockedGates.add(event.gateId);
+    return true;
+  }
+  if (event.type === 'switch') {
+    const had = progress.activeSwitches.has(event.switchId);
+    if (had === event.active) return false;
+    if (event.active) progress.activeSwitches.add(event.switchId);
+    else progress.activeSwitches.delete(event.switchId);
+    return true;
+  }
+
+  const existingIdx = progress.finishes.findIndex((f) => f.by === event.by);
+  const nextRec: GipfelFinishRecord = {
+    by: event.by,
+    ...(event.name ? { name: event.name } : {}),
+    timeMs: Math.round(event.timeMs),
+    stars: event.stars,
+  };
+  if (existingIdx >= 0) {
+    const prev = progress.finishes[existingIdx]!;
+    if (prev.timeMs <= nextRec.timeMs && prev.stars >= nextRec.stars) return false;
+    progress.finishes[existingIdx] = nextRec;
+  } else {
+    progress.finishes.push(nextRec);
+  }
+  progress.finishes.sort((a, b) => a.timeMs - b.timeMs || b.stars - a.stars);
+  return true;
+}
+
+/** Übernimmt einen Host-Snapshot beim Beitritt oder Host-Wechsel. */
+export function mergeGipfelSnapshot(progress: GipfelSharedProgress, snapshot: GipfelNetSnapshot): boolean {
+  const before = JSON.stringify(snapshotFromSharedProgress(progress, 0));
+  progress.courseId = snapshot.courseId;
+  progress.collectedStars = new Set(snapshot.collectedStars);
+  progress.unlockedGates = new Set(snapshot.unlockedGates);
+  progress.activeSwitches = new Set(snapshot.activeSwitches);
+  progress.finishes = snapshot.finishes.map((f) => ({ ...f })).sort((a, b) => a.timeMs - b.timeMs || b.stars - a.stars);
+  const after = JSON.stringify(snapshotFromSharedProgress(progress, 0));
+  return before !== after;
+}
+
+/** Extrahiert einen 4-Zeichen-Raumcode aus direkter Eingabe oder einem `#/welt/.../<code>`-Link. */
+export function parseWorldRoomInput(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const direct = parseRoomCode(trimmed);
+  if (direct) return direct;
+  try {
+    const hash = trimmed.includes('#') ? trimmed.slice(trimmed.indexOf('#') + 1) : trimmed;
+    const cleanPath = hash.split('?')[0] ?? '';
+    const segments = cleanPath.split('/').filter(Boolean);
+    const tail = segments[segments.length - 1];
+    if (!tail) return null;
+    return parseRoomCode(decodeURIComponent(tail));
+  } catch {
+    return null;
+  }
+}
