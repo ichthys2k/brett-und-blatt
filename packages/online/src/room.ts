@@ -65,6 +65,8 @@ function botPublicSeat(module: AnyGameModule, seat: { level: BotLevel; botId?: s
 
 /** Höchstens so viele Mitglieder (Spieler und Zuschauer) pro Raum. */
 export const MAX_MEMBERS = 40;
+/** Welt-Räume (#1669, Vorhaben #1640): Räume, die als Welt angelegt wurden, fassen bis zu so viele Mitglieder. */
+export const MAX_WORLD_MEMBERS = 64;
 /** Wie viele Tisch-Bildschirme (Fernseher, Beamer, Tafel) ein Raum bedient. Sie zählen nicht als Mitglieder. */
 export const MAX_DISPLAYS = 3;
 /** Kulanz bei Zeitablauf für die Netzverzögerung. */
@@ -261,6 +263,8 @@ export interface RoomSnapshot {
   voiceMuted?: string[];
   /** Öffentliche Taverne (#916). */
   tavern?: true;
+  /** Als Welt angelegt (#1669). */
+  world?: true;
 }
 
 /**
@@ -326,6 +330,8 @@ export class Room {
   private muted = false;
   /** Öffentliche Taverne (#916): Fantasienamen, keine Leitungsrechte über andere, Melden mit Folgen. */
   private tavern = false;
+  /** Als Welt angelegt (#1669): größere Raumgröße für Echtzeit-Welten. */
+  private worldRoom = false;
   private tavernReports = new TavernReports();
   /** Letzter Aufruf „alle an die Plätze“ (#916), gegen Dauerfeuer. */
   private lastGatherAt = -Infinity;
@@ -338,6 +344,17 @@ export class Room {
     this.lobby = { gameId: null, options: {}, time: 'relaxed', seats: [], isPublic };
     this.createdAt = deps.now();
     this.lastActivity = deps.now();
+  }
+
+  /** Kennzeichnet den Raum als Welt-Raum (#1669): Platz für bis zu `MAX_WORLD_MEMBERS`. Bleibt beim Speichern erhalten. */
+  makeWorld(): void {
+    this.worldRoom = true;
+  }
+
+  /** Wie viele Mitglieder der Raum fasst. */
+  private capacity(): number {
+    if (this.tavern) return TAVERN_CAPACITY;
+    return this.worldRoom ? MAX_WORLD_MEMBERS : MAX_MEMBERS;
   }
 
   /** Macht den Raum zur öffentlichen Taverne (#916); bleibt beim Speichern erhalten. */
@@ -686,6 +703,7 @@ export class Room {
       ...(this.voiceReported !== null ? { voiceReported: this.voiceReported } : {}),
       ...(this.voiceMuted.size > 0 ? { voiceMuted: [...this.voiceMuted] } : {}),
       ...(this.tavern ? { tavern: true as const } : {}),
+      ...(this.worldRoom ? { world: true as const } : {}),
     };
   }
 
@@ -710,6 +728,7 @@ export class Room {
     room.match = snapshot.match ?? null;
     room.voiceReported = snapshot.voiceReported ?? null;
     room.tavern = snapshot.tavern === true;
+    room.worldRoom = snapshot.world === true;
     room.voiceMuted = new Set(snapshot.voiceMuted ?? []);
     const now = deps.now();
     for (const m of snapshot.members) {
@@ -781,7 +800,7 @@ export class Room {
     let member = this.members.get(this.tokens.get(message.token) ?? '');
     if (!member) {
       const matchSeat = this.match ? this.match.config.tokens.indexOf(message.token) : -1;
-      if (this.members.size >= (this.tavern ? TAVERN_CAPACITY : MAX_MEMBERS) && matchSeat < 0) {
+      if (this.members.size >= this.capacity() && matchSeat < 0) {
         this.error(connectionId, 'roomFull', 'Der Raum ist voll.');
         return this.deps.close(connectionId);
       }

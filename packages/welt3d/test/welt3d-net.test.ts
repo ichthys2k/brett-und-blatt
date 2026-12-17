@@ -36,6 +36,12 @@ import { inlineBotRunner } from '@brett-und-blatt/engine';
 // 1. Kompaktes Drahtformat (Pose ~45 B & Wire-Events/Snapshots)
 
 describe('WorldNet Protokoll & Kompakt-Pose (#1616)', () => {
+  it('trägt Plätze bis 63 (Welt-Räume mit 64 Spielern, #1669)', () => {
+    const packet: WorldPosePacket = { seat: 63, pos: [0, 1, 0], vel: [0, 0, 0], yaw: 0, clip: 'stehen', flags: 0, seq: 1 };
+    expect(decodeWorldPose(encodeWorldPose(packet))?.seat).toBe(63);
+    expect(decodeWorldPose(encodeWorldPose({ ...packet, seat: 99 }))?.seat).toBe(63);
+  });
+
   it('encodiert Posen kompakt (~45 Bytes) und stellt alle Felder verlustarm wieder her', () => {
     const packet: WorldPosePacket = {
       seat: 0,
