@@ -26,3 +26,4 @@ export * from '../voxel/atlas';
 export * from '../voxel/chunks';
 export * from '../voxel/greedyMesher';
 export * from '../voxel/voxelPhysics';
+export * from '../voxel/vorlagen';
