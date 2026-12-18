@@ -1,7 +1,7 @@
 import { FIGURE_GAITS, DEFAULT_FIGURE, FIGURE_FACES, FIGURE_FX, FIGURE_ITEMS, FIGURE_PART_SLOTS, FIGURE_PETS, FIGURE_PIVOTS, figureClip, figureFromSeed, withFigureValue } from '@brett-und-blatt/engine';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { PlayerFigure, clampFigureRate, playedClip, settleTracks, clipKeyframes, figureSvg, scheduleFigureEvents, showKeyframes } from '../src';
+import { PlayerFigure, clampFigureRate, mountedClip, playedClip, settleTracks, clipKeyframes, figureSvg, scheduleFigureEvents, showKeyframes } from '../src';
 
 describe('Geschwindigkeit (#1585, Stufe B)', () => {
   it('klemmt auf 0,5 bis 2 und nimmt bei Unbrauchbarem 1', () => {
@@ -127,5 +127,24 @@ describe('Nachschwingen', () => {
       expect(frames![frames!.length - 1]!.transform).toBe('translate(0px, 0px) rotate(0deg) scale(1, 1)');
     }
     expect(settleTracks(playedClip('gehen', true)!)).toEqual({});
+  });
+});
+
+describe('Sitz- und Fahrzeugart (#1585, Stufe B)', () => {
+  it('gibt ohne ausdrücklichen Clip die Bewegung der Art vor', () => {
+    expect(mountedClip('stehen', 'sattel')).toBe('reiten');
+    expect(mountedClip('stehen', 'boot')).toBe('lenken');
+    expect(mountedClip('stehen', 'quatsch')).toBe('sitzen');
+  });
+
+  it('lässt einen ausdrücklichen Clip und fehlende Art unberührt', () => {
+    expect(mountedClip('jubeln', 'sattel')).toBe('jubeln');
+    expect(mountedClip('stehen', undefined)).toBe('stehen');
+  });
+
+  it('ändert das Markup ohne mount nicht', () => {
+    const spec = figureFromSeed('Anna');
+    expect(renderToStaticMarkup(<PlayerFigure spec={spec} />)).toBe(renderToStaticMarkup(<PlayerFigure spec={spec} mount={undefined} />));
+    expect(() => renderToStaticMarkup(<PlayerFigure spec={spec} mount="sattel" />)).not.toThrow();
   });
 });
