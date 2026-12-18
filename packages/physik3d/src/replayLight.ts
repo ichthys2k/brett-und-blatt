@@ -21,6 +21,10 @@ import type { Vec3 } from './colliders';
 /** Eingabe eines einzelnen festen Schritts. */
 export type ReplayInput = Pick<CharacterMoveInput, 'moveX' | 'moveZ' | 'jumpHeld' | 'jumpPressed'> & {
   sprintHeld?: boolean;
+  /** Aktionsflanke (Hecht, Loslassen; #1762). */
+  actionPressed?: boolean;
+  /** Senkrechte Leitersteuerung (#1762). */
+  climbAxis?: number;
 };
 
 export interface ReplayOptions {
@@ -66,7 +70,7 @@ export function stepOnFlatGround(
   const actual: Vec3 = [x - state.pos[0], y - state.pos[1], z - state.pos[2]];
   const impact = -vs.state.vel[1];
   const wasGrounded = state.grounded;
-  const done = finishCharacterMotion(vs.state, [x, y, z], actual, grounded, vs.jumped, FIXED_STEP, null, config.coyoteTimeMs, vs.rideDelta);
+  const done = finishCharacterMotion(vs.state, [x, y, z], actual, grounded, vs.jumped || vs.dived, FIXED_STEP, null, config.coyoteTimeMs, vs.rideDelta);
   // Trampolin: nur bei einer Landung aus der Luft.
   if (!wasGrounded && done.grounded) {
     return applyBounce(done, env.surface, impact, input.jumpHeld, config).state;
@@ -146,4 +150,22 @@ export function measureJump(opts: { moveZ?: number; sprint?: boolean; holdSteps?
     distance: Math.hypot(trail[end]!.pos[0] - start.pos[0], trail[end]!.pos[2] - start.pos[2]),
     airSteps: landing < 0 ? -1 : landing - takeoff,
   };
+}
+
+/** Baut eine Eingabefolge für den Hecht: `idle` Schritte Ruhe oder Lauf, dann Aktionsflanke, insgesamt `total` Schritte. */
+export function diveScript(opts: { idle?: number; total: number; moveX?: number; moveZ?: number; sprint?: boolean; jumpAt?: number }): ReplayInput[] {
+  const idle = opts.idle ?? 2;
+  const out: ReplayInput[] = [];
+  for (let i = 0; i < opts.total; i += 1) {
+    const jumping = opts.jumpAt !== undefined && i >= opts.jumpAt && i < opts.jumpAt + 40;
+    out.push({
+      moveX: opts.moveX ?? 0,
+      moveZ: opts.moveZ ?? 0,
+      jumpHeld: jumping,
+      jumpPressed: opts.jumpAt !== undefined && i === opts.jumpAt,
+      sprintHeld: opts.sprint ?? false,
+      actionPressed: i === idle,
+    });
+  }
+  return out;
 }

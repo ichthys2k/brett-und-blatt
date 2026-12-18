@@ -25,6 +25,8 @@ export interface GamepadReading {
   readonly primaryHeld: boolean;
   readonly secondaryHeld: boolean;
   readonly sprintHeld: boolean;
+  /** Aktionsknopf (#1762): X, teilt sich die Taste mit `primaryHeld`, das ein Spiel nutzen kann. */
+  readonly actionHeld: boolean;
   readonly prevToolHeld: boolean;
   readonly nextToolHeld: boolean;
 }
@@ -39,6 +41,7 @@ export const EMPTY_GAMEPAD_READING: GamepadReading = {
   primaryHeld: false,
   secondaryHeld: false,
   sprintHeld: false,
+  actionHeld: false,
   prevToolHeld: false,
   nextToolHeld: false,
 };
@@ -82,6 +85,7 @@ export function readGamepadSnapshot(pad: GamepadLike | null | undefined, deadzon
     secondaryHeld: isPressed(pad.buttons, 1), // B
     primaryHeld: isPressed(pad.buttons, 2), // X
     sprintHeld: isPressed(pad.buttons, 3) || isPressed(pad.buttons, 6) || isPressed(pad.buttons, 7) || isPressed(pad.buttons, 10),
+    actionHeld: isPressed(pad.buttons, 2), // X
     prevToolHeld: isPressed(pad.buttons, 4), // LB
     nextToolHeld: isPressed(pad.buttons, 5), // RB
   };

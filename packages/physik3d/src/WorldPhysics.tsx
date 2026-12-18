@@ -14,6 +14,9 @@ import {
   applySensorOutcome,
   characterConfigFor,
   createCharacterMotionState,
+  createLadderMotion,
+  createLedgeMotion,
+  isOnLedge,
   finishCharacterMotion,
   sampleMovingPlatform,
   sanitizeSurface,
@@ -21,6 +24,8 @@ import {
   wallContactFromNormal,
   type CharacterEnvironment,
   type CharacterMotionState,
+  type LadderContact,
+  type LedgeContact,
   type CharacterMoveInput,
   type CharacterPhysicsConfig,
   type CharacterProfileId,
@@ -101,7 +106,11 @@ export class WorldPhysicsSimulation {
   private readonly surfaceByHandle = new Map<number, SurfaceProps>();
   /** Wand-Tags (Wandlauf, kein Wandsprung) je Collider-Handle (#1761 M2). */
   private readonly wallTagsByHandle = new Map<number, WallTags>();
+  private snapOff = false;
   private wall: WallContact | null = null;
+  private ledge: LedgeContact | null = null;
+  private ladder: LadderContact | null = null;
+  private readonly ladderById = new Map<string, LadderContact>();
   private surface: SurfaceProps | null = null;
   private groundNormal: Vec3 | null = null;
   private wind: Vec3 | null = null;
@@ -131,7 +140,7 @@ export class WorldPhysicsSimulation {
           const surface = sanitizeSurface('surface' in spec ? spec.surface : undefined);
           if (surface) this.surfaceByHandle.set(col.handle, surface);
           const wall = 'wall' in spec ? spec.wall : undefined;
-          if (wall && (wall.run || wall.noJump)) this.wallTagsByHandle.set(col.handle, wall);
+          if (wall && (wall.run || wall.noJump || wall.noLedge)) this.wallTagsByHandle.set(col.handle, wall);
         }
       }
     }
@@ -165,6 +174,7 @@ export class WorldPhysicsSimulation {
         const col = this.world.createCollider(desc, sensorBody);
         this.sensorByHandle.set(col.handle, s);
         if (s.kind === 'wind' && s.wind && s.wind.every((n) => Number.isFinite(n))) this.windById.set(s.id, s.wind);
+        if (s.kind === 'ladder') this.ladderById.set(s.id, { ...(s.normal && s.normal.every((n) => Number.isFinite(n)) ? { normal: s.normal } : {}) });
       }
     }
 
@@ -214,9 +224,25 @@ export class WorldPhysicsSimulation {
     }
 
     // 2. Sprung-/Lauf-Mathe inkl. Plattform-Mitnahme aufaddieren.
-    const env: CharacterEnvironment = { surface: this.surface, groundNormal: this.groundNormal, wind: this.wind, wall: this.wall };
+    const env: CharacterEnvironment = {
+      surface: this.surface,
+      groundNormal: this.groundNormal,
+      wind: this.wind,
+      wall: this.wall,
+      ledge: this.ledge,
+      ladder: this.ladder,
+    };
     const velStep = stepCharacterVelocity(this.state, input, safeDt, this.config, env);
-    const activePlatformId = this.state.grounded && !velStep.jumped ? this.state.standingPlatformId : null;
+    // Sprung und Hecht lösen die Figur vom Boden.
+    const launched = velStep.jumped || velStep.dived;
+    // Beim Hängen und Hochziehen darf die Bodenhaftung die Figur nicht nach unten ziehen.
+    const hanging = isOnLedge(velStep.state);
+    if (hanging !== this.snapOff) {
+      if (hanging) this.controller.disableSnapToGround();
+      else this.controller.enableSnapToGround(this.config.snapToGroundDistance);
+      this.snapOff = hanging;
+    }
+    const activePlatformId = this.state.grounded && !launched ? this.state.standingPlatformId : null;
     const platformRide: Vec3 = activePlatformId ? (platformDeltas.get(activePlatformId) ?? [0, 0, 0]) : [0, 0, 0];
     // Plattform- und Förderbandmitnahme wirken gleich: Bewegung, die nicht aus der Steuerung stammt.
     const rideDelta: Vec3 = [
@@ -250,7 +276,7 @@ export class WorldPhysicsSimulation {
     let standingPlatformId: string | null = null;
     let nextSurface: SurfaceProps | null = null;
     let nextNormal: Vec3 | null = null;
-    if (grounded && !velStep.jumped) {
+    if (grounded && !launched) {
       const count = this.controller.numComputedCollisions();
       for (let i = 0; i < count; i += 1) {
         const collision = this.controller.computedCollision(i);
@@ -272,7 +298,7 @@ export class WorldPhysicsSimulation {
       actualFootPos,
       [moved.x, moved.y, moved.z],
       grounded,
-      velStep.jumped,
+      launched,
       safeDt,
       standingPlatformId,
       this.config.coyoteTimeMs,
@@ -285,6 +311,12 @@ export class WorldPhysicsSimulation {
     this.surface = nextState.grounded ? nextSurface : null;
     this.groundNormal = nextState.grounded ? nextNormal : null;
     this.wall = nextState.grounded ? null : this.detectWall(nextCenterX, nextCenterY, nextCenterZ);
+    // Kante: nur fallend in der Luft, nicht schon hängend und nicht in der Greifsperre.
+    const ledgeFree = !isOnLedge(nextState) && (nextState.ledge?.cooldownMs ?? 0) <= 0 && !nextState.ladder?.active;
+    this.ledge =
+      !nextState.grounded && ledgeFree && nextState.vel[1] <= this.config.ledgeMaxRiseSpeed
+        ? this.detectLedge(nextCenterX, nextCenterY, nextCenterZ, this.wall)
+        : null;
 
     // 5. Sensor-Überlappungen auswerten (`enter`-Flanke).
     const events: WorldSensorEvent[] = [];
@@ -323,8 +355,19 @@ export class WorldPhysicsSimulation {
       }
       this.wind = inWind ? [wx, wy, wz] : null;
 
+      // Leiter-Zonen: gelten im nächsten Schritt, solange die Figur im Volumen steht.
+      let ladder: LadderContact | null = null;
+      for (const id of hitNow) {
+        const l = this.ladderById.get(id);
+        if (l) {
+          ladder = l;
+          break;
+        }
+      }
+      this.ladder = ladder;
+
       for (const spec of overlapping) {
-        if (spec.kind === 'wind') continue;
+        if (spec.kind === 'wind' || spec.kind === 'ladder') continue;
         const applied = applySensorOutcome(nextState, spec, this.config);
         nextState = applied.state;
         events.push(applied.event);
@@ -343,6 +386,8 @@ export class WorldPhysicsSimulation {
           this.surface = null;
           this.groundNormal = null;
           this.wall = null;
+          this.ledge = null;
+          this.ladder = null;
           break;
         }
       }
@@ -398,6 +443,58 @@ export class WorldPhysicsSimulation {
     return null;
   }
 
+  /**
+   * Kante vor der Figur (nur in der Luft und fallend): Aus der Wandnormale `wall` werden drei Strahlen gebildet.
+   * 1. waagerecht auf Hüfthöhe zur Wand (Abstand, Normale, Tag `noLedge`), 2. senkrecht von oben knapp hinter der
+   * Wandfläche auf die Oberseite (Höhe im Greiffenster, begehbar, Tag `noLedge`), 3. senkrecht nach oben über der
+   * Oberseite (genug Platz zum Hochziehen).
+   */
+  private detectLedge(cx: number, cy: number, cz: number, wall: WallContact | null): LedgeContact | null {
+    if (!wall || wall.noLedge) return null;
+    const cfg = this.config;
+    const feetY = cy - this.centerOffsetY;
+    const dx = -wall.normal[0];
+    const dz = -wall.normal[2];
+    const flags = RAPIER.QueryFilterFlags.EXCLUDE_SENSORS;
+    const hip = this.world.castRayAndGetNormal(
+      new RAPIER.Ray({ x: cx, y: feetY + 0.6, z: cz }, { x: dx, y: 0, z: dz }),
+      cfg.radius + 0.3,
+      true,
+      flags,
+      undefined,
+      this.charCollider,
+    );
+    if (!hip || hip.timeOfImpact < 1e-4) return null;
+    if (hip.normal.x * dx + hip.normal.z * dz > -0.7) return null;
+    if (this.wallTagsByHandle.get(hip.collider.handle)?.noLedge) return null;
+    const dist = hip.timeOfImpact;
+    const px = cx + dx * (dist + 0.2);
+    const pz = cz + dz * (dist + 0.2);
+    const startY = feetY + cfg.ledgeMaxReach + 0.05;
+    const down = this.world.castRayAndGetNormal(
+      new RAPIER.Ray({ x: px, y: startY, z: pz }, { x: 0, y: -1, z: 0 }),
+      cfg.ledgeMaxReach + 0.05 - cfg.ledgeMinReach,
+      true,
+      flags,
+      undefined,
+      this.charCollider,
+    );
+    // Trifft der Strahl schon am Start (Wand höher als die Reichweite) oder eine Schräge, gibt es keine Kante.
+    if (!down || down.timeOfImpact < 1e-4 || down.normal.y < 0.7) return null;
+    if (this.wallTagsByHandle.get(down.collider.handle)?.noLedge) return null;
+    const top = startY - down.timeOfImpact;
+    const up = this.world.castRayAndGetNormal(
+      new RAPIER.Ray({ x: cx + dx * (dist + 0.35), y: top + 0.02, z: cz + dz * (dist + 0.35) }, { x: 0, y: 1, z: 0 }),
+      cfg.halfHeight * 2 + cfg.radius * 2 - 0.1,
+      true,
+      flags,
+      undefined,
+      this.charCollider,
+    );
+    if (up) return null;
+    return { normal: [wall.normal[0], 0, wall.normal[2]], top, dist };
+  }
+
   teleport(pos: Vec3): void {
     if (this.disposed) return;
     this.state = {
@@ -406,7 +503,11 @@ export class WorldPhysicsSimulation {
       vel: [0, 0, 0],
       grounded: false,
       standingPlatformId: null,
+      ledge: createLedgeMotion(),
+      ladder: createLadderMotion(),
     };
+    this.ledge = null;
+    this.ladder = null;
     this.surface = null;
     this.groundNormal = null;
     this.wind = null;
@@ -444,6 +545,7 @@ export class WorldPhysicsSimulation {
     this.surfaceByHandle.clear();
     this.wallTagsByHandle.clear();
     this.windById.clear();
+    this.ladderById.clear();
     this.staticColliderById.clear();
     this.activeSensors.clear();
   }
@@ -544,7 +646,7 @@ export function WorldPhysics({
     for (let i = 0; i < advance.steps; i += 1) {
       const raw = inputRef.current ?? NEUTRAL_MOVE_INPUT;
       // Sprungflanke nur im ersten Schritt eines Bildes, sonst würde sie mehrfach gezählt.
-      const inp = i === 0 || !raw.jumpPressed ? raw : { ...raw, jumpPressed: false };
+      const inp = i === 0 || !(raw.jumpPressed || raw.actionPressed) ? raw : { ...raw, jumpPressed: false, actionPressed: false };
       const res = sim.step(inp, FIXED_STEP);
       if (stateRef) stateRef.current = res.state;
       if (platformRefs?.current) {

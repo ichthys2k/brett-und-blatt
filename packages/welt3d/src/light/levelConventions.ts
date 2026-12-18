@@ -21,6 +21,17 @@
  * - `wall_<name>` ohne Zusatz ist eine gewöhnliche Wand.
  * - Statt des Namens genügt am Collider (`col_box_…`, `col_mesh_…`, `surface_…`, `wall_…`) die userData (Blender: eigene
  *   Eigenschaften) `wallRun` (true) und `noWallJump` (true); userData ergänzt den Namen, `noWallJump` gewinnt vor `wallRun`.
+ *
+ * Kante und Leiter (#1762, M3): Fallend greift die Figur an jeder Wand mit begehbarer Oberseite eine Kante, die 0,4 bis
+ * 1,3 m über ihren Füßen liegt (Hüfte bis Hand über dem Kopf; die Oberseite muss waagerecht sein und 1,0 m Platz darüber
+ * haben), hängt, und zieht sich auf Sprung (oder nach 0,5 s von selbst) in 0,4 s hoch.
+ * - `wall_noledge_<name>` ist ein Quader-Collider mit Tag `noLedge` (an ihm und seiner Oberseite wird keine Kante gegriffen).
+ *   Statt des Namens genügt am Collider userData `noLedge` (true); das Tag gilt zusätzlich zu `wallRun`/`noWallJump`.
+ * - `trigger_ladder_<name>` ist eine Leiter-Zone (Sensor, Aliase `leiter`, `ranke`): in der Zone steigt die Figur mit
+ *   Stick vor/zurück (3 m/s) ohne Schwerkraft, Sprung löst sie ab (Satz von der Leiter weg), die Aktionstaste lässt los.
+ *   userData `ladderOut` = [nx, nz] gibt die waagerechte Richtung von der Leiterwand weg an (Absprung, Hüpfer oben);
+ *   fehlt sie, gilt die Blickrichtung des Objekts (+Z gedreht um die Gierung), ohne Gierung keine Richtung (Ranke).
+ *   Die Zone sollte 0,3 bis 0,5 m über die Kante der Leiter ragen: oben hüpft die Figur beim Verlassen auf die Kante.
  */
 import type { Vec3 } from './types';
 
@@ -30,7 +41,7 @@ export const LEVEL_DRAWCALL_BUDGET = 100;
 
 export type LevelNodeRole = 'col_box' | 'col_mesh' | 'surface' | 'wall' | 'spawn' | 'goal' | 'trigger' | 'platform' | 'deco' | 'light' | 'visual';
 
-export type LevelTriggerKind = 'goal' | 'checkpoint' | 'spring' | 'hazard' | 'gate' | 'collectible' | 'trigger' | 'wind';
+export type LevelTriggerKind = 'goal' | 'checkpoint' | 'spring' | 'hazard' | 'gate' | 'collectible' | 'trigger' | 'wind' | 'ladder';
 
 /** Oberfläche eines Colliders (entspricht `SurfaceProps` der Physik, bleibt hier ohne Abhängigkeit). */
 export interface LevelSurface {
@@ -46,6 +57,8 @@ export interface LevelWall {
   run?: boolean;
   /** Tag `noWallJump`: kein Rutschen, Wandsprung oder Wandlauf. */
   noJump?: boolean;
+  /** Tag `noLedge`: an dieser Wand wird keine Kante gegriffen. */
+  noLedge?: boolean;
 }
 
 /** Eis: Reibungsfaktor; entspricht `ICE_FRICTION` der Physik. */
@@ -84,6 +97,9 @@ const TRIGGER_KIND_ALIASES: Readonly<Record<string, LevelTriggerKind>> = {
   muenze: 'collectible',
   gate: 'gate',
   wind: 'wind',
+  ladder: 'ladder',
+  leiter: 'ladder',
+  ranke: 'ladder',
   lerntor: 'gate',
   raetseltor: 'gate',
   tor: 'gate',
@@ -181,16 +197,18 @@ export function parseWallName(rawName: string): { tag: string; wall: LevelWall |
   const kind = (parts[0] ?? '').toLowerCase();
   if (kind === 'run' || kind === 'lauf') return { tag: parts.slice(1).join('_') || clean, wall: { run: true } };
   if (kind === 'nojump' || kind === 'keinsprung') return { tag: parts.slice(1).join('_') || clean, wall: { noJump: true } };
+  if (kind === 'noledge' || kind === 'keinekante') return { tag: parts.slice(1).join('_') || clean, wall: { noLedge: true } };
   return { tag: parts.join('_') || clean, wall: null };
 }
 
-/** Liest Wand-Tags aus den Zusatzdaten eines Objekts (`wallRun`, `noWallJump`). */
+/** Liest Wand-Tags aus den Zusatzdaten eines Objekts (`wallRun`, `noWallJump`, `noLedge`). */
 export function parseWallUserData(userData: unknown): LevelWall | null {
   if (!userData || typeof userData !== 'object') return null;
   const d = userData as Record<string, unknown>;
   const out: LevelWall = {};
   if (d.wallRun === true) out.run = true;
   if (d.noWallJump === true) out.noJump = true;
+  if (d.noLedge === true) out.noLedge = true;
   return Object.keys(out).length > 0 ? out : null;
 }
 
@@ -199,6 +217,23 @@ export function resolveWall(rawName: string, userData: unknown): LevelWall | nul
   const merged: LevelWall = { ...(parseWallName(rawName)?.wall ?? {}), ...(parseWallUserData(userData) ?? {}) };
   if (merged.noJump) delete merged.run;
   return Object.keys(merged).length > 0 ? merged : null;
+}
+
+/** Richtung von der Leiterwand weg `[nx, 0, nz]` aus userData `ladderOut` (`[nx, nz]`) oder der Gierung (+Z gedreht); sonst `null`. */
+export function parseLadderNormal(userData: unknown, yaw: number): Vec3 | null {
+  const d = userData && typeof userData === 'object' ? (userData as Record<string, unknown>).ladderOut : undefined;
+  let x: number | undefined;
+  let z: number | undefined;
+  if (Array.isArray(d) && d.length >= 2 && typeof d[0] === 'number' && typeof d[1] === 'number') {
+    x = d[0];
+    z = d[1];
+  } else if (Number.isFinite(yaw) && Math.abs(yaw) > 1e-6) {
+    x = Math.sin(yaw);
+    z = Math.cos(yaw);
+  }
+  if (x === undefined || z === undefined || !Number.isFinite(x) || !Number.isFinite(z)) return null;
+  const len = Math.hypot(x, z);
+  return len > 1e-6 ? [x / len, 0, z / len] : null;
 }
 
 /** Wertet Objektnamen aus Blender-GLBs (inkl. `.001`-Suffix) nach festen Konventionen aus. */
@@ -285,6 +320,8 @@ export interface LevelTrigger {
   yaw: number;
   /** Nur `kind: 'wind'`: Beschleunigung in m/s² (userData `wind`). */
   wind?: Vec3;
+  /** Nur `kind: 'ladder'`: waagerechte Richtung von der Leiterwand weg (userData `ladderOut` oder Gierung). */
+  normal?: Vec3;
 }
 
 export interface LevelPlatform {

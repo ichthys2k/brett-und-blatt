@@ -46,6 +46,8 @@ export interface WorldInput {
   primaryPressed: boolean;
   secondaryPressed: boolean;
   sprintHeld: boolean;
+  /** Flanke des Aktionsknopfes (#1762, M3): Hecht, an Kante oder Leiter loslassen. Fehlt bei älteren Quellen (= `false`). */
+  actionPressed?: boolean;
   /** Optionaler Clip-Wunsch für Schicht `'oben'` (z. B. `'winken'`). */
   emote?: string | null;
 }
@@ -99,6 +101,7 @@ export function clampWorldInput(input: Partial<WorldInput>): WorldInput {
     primaryPressed: Boolean(input.primaryPressed),
     secondaryPressed: Boolean(input.secondaryPressed),
     sprintHeld: Boolean(input.sprintHeld),
+    actionPressed: Boolean(input.actionPressed),
     emote: typeof input.emote === 'string' && input.emote.length > 0 ? input.emote : null,
   };
 }
