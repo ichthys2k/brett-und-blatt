@@ -38,6 +38,7 @@ import { DorfPanel, withHiddenMembers } from '../dorf/DorfPanel';
 import { KlassenDorfPanel } from '../dorf/KlassenDorfPanel';
 import { WorldReactions, useReactionChoices } from './WorldReactions';
 import { useKlassenLauf } from './KlassenLauf';
+import { party } from '../../lib/party';
 import type { WorldReaction } from '@brett-und-blatt/welt3d/light';
 
 const ConsoleFigure = lazy(() => import('../pass/ConsoleFigure').then((m) => ({ default: m.ConsoleFigure })));
@@ -335,6 +336,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       const isDorf = worldId === 'dorf';
       const isPublic = isDorf ? false : await askRoomPublic();
       const nextCode = await createRoom(isDorf ? { isPublic: false, world: true } : { isPublic, world: true, hub: worldId, voice: !isPublic });
+      // Die Party (#1879) geht mit, aber nur in einen privaten Raum.
+      if (!isPublic && party.leads()) party.announce(nextCode, worldId);
       navigate(paths.worldRoom(worldId, nextCode, forceFallback ? { fallback: true } : undefined));
     } catch {
       await askAlert({
