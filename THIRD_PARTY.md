@@ -850,3 +850,11 @@ Die Bilder zu den Bildfragen des Fragen-Kompendiums (`content/kompendium/bilder/
 
 Die vollständige, maschinenlesbare Liste aller Bilder mit Titel, genauer Quell-URL, Urheberangabe, Lizenz und Lizenz-URL liegt in `content/kompendium/bilder/lizenzen.json`.
 
+
+## Serlo (Verweise im Lernen-Hub)
+
+Im Lernen-Hub verweist „Erklärt bei Serlo“ zu den mitgelieferten Mathe-Themen auf passende Themen der freien Lernplattform **Serlo** ([de.serlo.org](https://de.serlo.org), Serlo Education e. V.). Die Inhalte von Serlo stehen unter **CC BY-SA 4.0** (https://creativecommons.org/licenses/by-sa/4.0/), ihr Code unter Apache-2.0. Es wird nur verlinkt (`apps/web/src/lib/serloLinks.json`, Themen und Kennungen aus der Serlo-API); Texte oder Aufgaben von Serlo werden dabei nicht übernommen. Eine spätere Übernahme einzelner Inhalte braucht Namensnennung mit Seitenadresse und ihre Lizenz je Eintrag.
+
+## H5P (Import von `.h5p`-Dateien)
+
+Der Import im Dialog „Aus Anki-Text importieren“ liest das offene Dateiformat **H5P** (https://h5p.org, Bibliothek MIT-Lizenz) mit eigenem Code (`packages/engine/src/h5p/`); H5P-Bibliotheken werden nicht eingebunden und nichts aus den Dateien wird ausgeführt. Die Inhalte importierter Dateien behalten ihre Lizenz; Autor und Lizenz aus `h5p.json` landen im Feld „Quelle“ bzw. im Bericht.

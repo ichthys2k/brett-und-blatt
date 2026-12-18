@@ -34,6 +34,7 @@ import { filterTopics, fitText, gameFit, kindBadges, NO_FILTER, topicEntries, ty
 import { loadOfficialPack, loadSources, officialPackIndex, type OfficialPackEntry } from '../../lib/learnSources';
 import { loadLearnBook, loadTraps } from '../../lib/learnStore';
 import { MATH_ARTS_PACK, MATH_TOPICS } from '../../lib/mathTopics';
+import { serloLinkForSources } from '../../lib/serlo';
 import { loadCollection, saveCollection } from '../../lib/library';
 import { useMediaResolver } from '../../lib/collectionSource';
 import { gameInfos } from '../../lib/modules';
@@ -301,6 +302,7 @@ function TopicDetail({ topic, onAdopt }: { topic: TopicEntry; onAdopt: () => voi
     navigate(paths.setup(game.id, { einrichten: '1' }));
   };
   const official = topic.parts.some((p) => p.source.key.startsWith('bub:'));
+  const serlo = serloLinkForSources(topic.parts.map((p) => p.source.key));
   return (
     <KnsSection title={topicLabel(topic)} hint={topicGroup(topic)}>
       <div className="kns-topic-counts">
@@ -313,6 +315,7 @@ function TopicDetail({ topic, onAdopt }: { topic: TopicEntry; onAdopt: () => voi
       </div>
       <KnsInfoRow label="Quellen" value={topicSources(topic).join(' + ')} />
       {topic.levels.length > 0 && <KnsInfoRow label="Niveau" value={topic.levels.map((l) => l.toUpperCase()).join(' · ')} />}
+      {serlo && <KnsLinkRow label="📖 Erklärt bei Serlo" hint={`${serlo.name} · Serlo, CC BY-SA 4.0`} href={serlo.url} external />}
       <KnsList aria-label="Passende Spiele">
         {fitting.map(({ game, fit }) => (
           <KnsListItem key={game.id} leading={<span aria-hidden="true">{game.emoji}</span>} title={game.name} meta={fitText(fit)} onActivate={() => start(game)} label={`${game.name} mit ${topic.topic}: ${fitText(fit)}`} />

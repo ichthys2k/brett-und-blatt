@@ -1,0 +1,618 @@
+{
+ "gs1/04-addieren-10": {
+  "id": 1292,
+  "name": "Addition"
+ },
+ "gs1/05-subtrahieren-10-umkehraufgaben": {
+  "id": 1293,
+  "name": "Subtraktion"
+ },
+ "gs1/08-rechnen-20-ohne-zehneruebergang": {
+  "id": 1292,
+  "name": "Addition"
+ },
+ "gs1/09-addition-zehneruebergang": {
+  "id": 1292,
+  "name": "Addition"
+ },
+ "gs1/10-subtraktion-zehneruebergang": {
+  "id": 1293,
+  "name": "Subtraktion"
+ },
+ "gs1/11-rechengeschichten-gleichungen": {
+  "id": 1368,
+  "name": "Lösen von Sachaufgaben zu den Grundrechenarten"
+ },
+ "gs1/12-kombinieren": {
+  "id": 1344,
+  "name": "Kombinatorik"
+ },
+ "gs1/14-geld-20": {
+  "id": 24371,
+  "name": "Sachaufgaben zum Thema Geld"
+ },
+ "gs2/03-addieren-subtrahieren-ohne": {
+  "id": 1292,
+  "name": "Addition"
+ },
+ "gs2/04-addition-zehneruebergang-100": {
+  "id": 1292,
+  "name": "Addition"
+ },
+ "gs2/05-subtraktion-zehneruebergang-100": {
+  "id": 1293,
+  "name": "Subtraktion"
+ },
+ "gs2/07-multiplikation-verstehen-kernaufgaben": {
+  "id": 1294,
+  "name": "Multiplikation"
+ },
+ "gs2/08-einmaleins-reihen-ableiten": {
+  "id": 55140,
+  "name": "Aufgaben zum Einmaleins"
+ },
+ "gs2/09-division-aufteilen-verteilen-division": {
+  "id": 1295,
+  "name": "Division"
+ },
+ "gs2/10-geld-100": {
+  "id": 24371,
+  "name": "Sachaufgaben zum Thema Geld"
+ },
+ "gs2/11-laengen-meter-zentimeter": {
+  "id": 24382,
+  "name": "Aufgaben zum Umrechnen von Längeneinheiten"
+ },
+ "gs2/12-uhrzeit-zeitspannen-kalender": {
+  "id": 24361,
+  "name": "Aufgaben zum Umrechnen von Zeiteinheiten"
+ },
+ "gs2/13-koerper-wuerfelgebaeude-bauplaene": {
+  "id": 1300,
+  "name": "Räumliche Figuren"
+ },
+ "gs2/14-symmetrie-flaechen-auslegen": {
+  "id": 24498,
+  "name": "Symmetrie"
+ },
+ "gs2/15-daten-zufall-kombinatorik": {
+  "id": 1344,
+  "name": "Kombinatorik"
+ },
+ "gs3/01-einmaleins-sichern-division-rest": {
+  "id": 55140,
+  "name": "Aufgaben zum Einmaleins"
+ },
+ "gs3/04-kopf-halbschriftliches-addieren": {
+  "id": 1292,
+  "name": "Addition"
+ },
+ "gs3/05-schriftliche-addition": {
+  "id": 97589,
+  "name": "Aufgaben zur schriftlichen Addition natürlicher Zahlen"
+ },
+ "gs3/06-schriftliche-subtraktion": {
+  "id": 1293,
+  "name": "Subtraktion"
+ },
+ "gs3/07-multiplikation-division-zehnerzahlen": {
+  "id": 1294,
+  "name": "Multiplikation"
+ },
+ "gs3/08-halbschriftliche-multiplikation": {
+  "id": 1294,
+  "name": "Multiplikation"
+ },
+ "gs3/09-geld-laengen-kommaschreibweise-km-m-cm": {
+  "id": 24382,
+  "name": "Aufgaben zum Umrechnen von Längeneinheiten"
+ },
+ "gs3/10-gewichte-rauminhalte": {
+  "id": 24377,
+  "name": "Aufgaben zum Umrechnen von Masseneinheiten"
+ },
+ "gs3/11-zeit-stunden-minuten-sekunden": {
+  "id": 24361,
+  "name": "Aufgaben zum Umrechnen von Zeiteinheiten"
+ },
+ "gs3/12-ebene-figuren-rechteck-quadrat": {
+  "id": 1359,
+  "name": "Rechteck und Quadrat"
+ },
+ "gs3/13-koerper-wuerfelnetze-wuerfelbauten": {
+  "id": 24435,
+  "name": "Schrägbilder und Körpernetze"
+ },
+ "gs3/14-sachrechnen-daten-kombinatorik-zufall": {
+  "id": 1368,
+  "name": "Lösen von Sachaufgaben zu den Grundrechenarten"
+ },
+ "gs4/01-zahlen-1-000-000-stellenwertsystem": {
+  "id": 1350,
+  "name": "Große Zahlen"
+ },
+ "gs4/02-orientierung-runden-ueberschlagen": {
+  "id": 40404,
+  "name": "Aufgaben zum Abschätzen von Größen"
+ },
+ "gs4/03-kopfrechnen-rechengesetze-terme": {
+  "id": 23874,
+  "name": "Allgemeine Rechengesetze"
+ },
+ "gs4/04-addition-subtraktion-1-000-000": {
+  "id": 1292,
+  "name": "Addition"
+ },
+ "gs4/05-schriftliche-multiplikation": {
+  "id": 55138,
+  "name": "Aufgaben zum schriftlichen Multiplizieren"
+ },
+ "gs4/06-schriftliche-division": {
+  "id": 1295,
+  "name": "Division"
+ },
+ "gs4/07-teilbarkeit-zahlenmuster-knobeln": {
+  "id": 1341,
+  "name": "Teiler und Vielfache"
+ },
+ "gs4/08-groessen-umwandeln-kommaschreibweise": {
+  "id": 1363,
+  "name": "Größen und Einheiten"
+ },
+ "gs4/09-zeit-zeitpunkte-zeitspannen-fahrplaene": {
+  "id": 24361,
+  "name": "Aufgaben zum Umrechnen von Zeiteinheiten"
+ },
+ "gs4/10-sachrechnen-funktionale-proportionale": {
+  "id": 1346,
+  "name": "Proportionalität und Dreisatz"
+ },
+ "gs4/11-umfang-flaecheninhalt-kreis": {
+  "id": 24396,
+  "name": "Flächen-, Umfangsberechnung und anderes zu ebenen Figuren"
+ },
+ "gs4/12-koerper-quadernetze-ansichten": {
+  "id": 24435,
+  "name": "Schrägbilder und Körpernetze"
+ },
+ "gs4/13-orientierung-raum-plaene-karten-wege": {
+  "id": 26431,
+  "name": "Aufgaben zum Thema Maßstab"
+ },
+ "gs4/14-daten-diagramme-wahrscheinlichkeit": {
+  "id": 1352,
+  "name": "Diagramme"
+ },
+ "sek5/01-daten-erheben-diagrammen-darstellen": {
+  "id": 1352,
+  "name": "Diagramme"
+ },
+ "sek5/02-natuerliche-zahlen-stellenwerte-grosse": {
+  "id": 1350,
+  "name": "Große Zahlen"
+ },
+ "sek5/03-addieren-subtrahieren-natuerlicher": {
+  "id": 1292,
+  "name": "Addition"
+ },
+ "sek5/04-multiplizieren-dividieren-natuerlicher": {
+  "id": 1294,
+  "name": "Multiplikation"
+ },
+ "sek5/05-rechenregeln-rechengesetze-zahlterme": {
+  "id": 23874,
+  "name": "Allgemeine Rechengesetze"
+ },
+ "sek5/06-teiler-vielfache-teilbarkeitsregeln": {
+  "id": 1341,
+  "name": "Teiler und Vielfache"
+ },
+ "sek5/07-groessen-geld-zeit-masse-laenge": {
+  "id": 1363,
+  "name": "Größen und Einheiten"
+ },
+ "sek5/08-massstab": {
+  "id": 26431,
+  "name": "Aufgaben zum Thema Maßstab"
+ },
+ "sek5/09-geometrische-grundbegriffe-strecke": {
+  "id": 24233,
+  "name": "Geraden, Strecken und Halbgeraden"
+ },
+ "sek5/10-achsensymmetrie-vierecke": {
+  "id": 60033,
+  "name": "Aufgaben zur Achsensymmetrie"
+ },
+ "sek5/11-kreis-winkel": {
+  "id": 1357,
+  "name": "Winkel"
+ },
+ "sek5/12-flaecheninhalt-umfang-rechteck-quadrat": {
+  "id": 24396,
+  "name": "Flächen-, Umfangsberechnung und anderes zu ebenen Figuren"
+ },
+ "sek5/13-brueche-anteile-darstellen-bruchteile": {
+  "id": 24279,
+  "name": "Brüche"
+ },
+ "sek5/14-dezimalschreibweise-quader-wuerfel": {
+  "id": 1360,
+  "name": "Dezimalbrüche"
+ },
+ "sek6/01-brueche-erweitern-kuerzen-vergleichen": {
+  "id": 24279,
+  "name": "Brüche"
+ },
+ "sek6/02-brueche-addieren-subtrahieren": {
+  "id": 25769,
+  "name": "Aufgaben zur Addition und Subtraktion von Brüchen"
+ },
+ "sek6/03-brueche-multiplizieren-dividieren": {
+  "id": 1296,
+  "name": "Rechnen mit Brüchen"
+ },
+ "sek6/04-dezimalzahlen-stellenwert-vergleichen": {
+  "id": 1360,
+  "name": "Dezimalbrüche"
+ },
+ "sek6/05-rechnen-dezimalzahlen": {
+  "id": 1360,
+  "name": "Dezimalbrüche"
+ },
+ "sek6/06-zahlterme-bruechen-dezimalzahlen": {
+  "id": 26305,
+  "name": "Aufgaben zum Rechnen mit Brüchen und Dezimalbrüchen"
+ },
+ "sek6/07-terme-aufstellen-einfache-gleichungen": {
+  "id": 1345,
+  "name": "Terme aufstellen"
+ },
+ "sek6/08-koerper-netze-schraegbilder-ansichten": {
+  "id": 24435,
+  "name": "Schrägbilder und Körpernetze"
+ },
+ "sek6/09-volumen-oberflaeche-quader-wuerfel": {
+  "id": 24429,
+  "name": "Volumenberechnung"
+ },
+ "sek6/10-zuordnungen-dreisatz": {
+  "id": 66809,
+  "name": "Aufgaben zum Dreisatz"
+ },
+ "sek6/11-haeufigkeiten-mittelwert-kreis": {
+  "id": 22834,
+  "name": "Daten und Kenngrößen"
+ },
+ "sek6/12-negative-zahlen-zahlengerade-ordnen": {
+  "id": 1351,
+  "name": "Zahlenmengen und Zahlengerade"
+ },
+ "sek7/01-rationale-zahlen-addieren-subtrahieren": {
+  "id": 1388,
+  "name": "Rechnen mit ganzen Zahlen"
+ },
+ "sek7/02-rationale-zahlen-multiplizieren": {
+  "id": 1388,
+  "name": "Rechnen mit ganzen Zahlen"
+ },
+ "sek7/03-zuordnungen-proportional": {
+  "id": 24367,
+  "name": "Aufgaben zur direkten Proportionalität"
+ },
+ "sek7/04-prozentrechnung-grundwert-prozentwert": {
+  "id": 174189,
+  "name": "Aufgaben zur Berechnung von Prozentwert, Grundwert und Prozentsatz"
+ },
+ "sek7/05-prozentuale-veraenderung-rabatt": {
+  "id": 38457,
+  "name": "Aufgaben zu vermehrtem und vermindertem Grundwert"
+ },
+ "sek7/06-zinsrechnung": {
+  "id": 24366,
+  "name": "Aufgaben zur Zinsrechnung"
+ },
+ "sek7/07-terme-variablen-aufstellen-berechnen": {
+  "id": 1345,
+  "name": "Terme aufstellen"
+ },
+ "sek7/08-terme-umformen-zusammenfassen": {
+  "id": 1375,
+  "name": "Zusammenfassen, Ausmultiplizieren, Faktorisieren"
+ },
+ "sek7/09-lineare-gleichungen-loesen": {
+  "id": 1393,
+  "name": "Lineare Gleichungen"
+ },
+ "sek7/10-winkel-geradenkreuzungen-winkelsumme": {
+  "id": 1357,
+  "name": "Winkel"
+ },
+ "sek7/11-dreiecke-arten-kongruenz": {
+  "id": 1336,
+  "name": "Dreieck"
+ },
+ "sek7/12-besondere-linien-dreieck-ortslinien": {
+  "id": 1384,
+  "name": "Ortslinien und Ortsbereiche"
+ },
+ "sek7/13-daten-mittelwert-median-diagramme": {
+  "id": 22834,
+  "name": "Daten und Kenngrößen"
+ },
+ "sek8/01-terme-formeln-umstellen": {
+  "id": 1331,
+  "name": "Terme und Variablen"
+ },
+ "sek8/02-binomische-formeln": {
+  "id": 1333,
+  "name": "Binomische Formeln"
+ },
+ "sek8/03-quadratwurzeln": {
+  "id": 23673,
+  "name": "Quadratwurzeln"
+ },
+ "sek8/04-kubikwurzeln-reelle-zahlen": {
+  "id": 23675,
+  "name": "Beliebige n-te Wurzeln"
+ },
+ "sek8/05-lineare-funktionen": {
+  "id": 1327,
+  "name": "Lineare Funktionen - Geraden"
+ },
+ "sek8/06-gerade-durch-zwei-punkte": {
+  "id": 172264,
+  "name": "Aufgaben zum Aufstellen der Geradengleichung"
+ },
+ "sek8/07-lineare-gleichungssysteme": {
+  "id": 1335,
+  "name": "Gleichungssysteme"
+ },
+ "sek8/08-sachaufgaben-gleichungssysteme-ungleichungen": {
+  "id": 72471,
+  "name": "Anwendungsaufgaben zu Gleichungssystemen"
+ },
+ "sek8/09-satz-des-pythagoras": {
+  "id": 1381,
+  "name": "Satzgruppe des Pythagoras"
+ },
+ "sek8/10-zentrische-streckung-aehnlichkeit": {
+  "id": 45818,
+  "name": "Zentrische Streckung: Konstruktion"
+ },
+ "sek8/11-strahlensaetze": {
+  "id": 24422,
+  "name": "Strahlensatz oder Vierstreckensatz, Ähnlichkeit"
+ },
+ "sek8/12-kreis-bogen-sektor": {
+  "id": 1338,
+  "name": "Kreise und Kreisteile"
+ },
+ "sek8/13-prisma-zylinder": {
+  "id": 60730,
+  "name": "Wichtige Grundkörper"
+ },
+ "sek8/14-baumdiagramme-pfadregeln": {
+  "id": 1399,
+  "name": "Baumdiagramm und Vierfeldertafel"
+ },
+ "sek9/01-quadratische-funktionen-parabel": {
+  "id": 1348,
+  "name": "Quadratische Funktionen - Parabeln"
+ },
+ "sek9/02-scheitelform-nullstellen": {
+  "id": 1444,
+  "name": "Scheitelpunkt"
+ },
+ "sek9/03-quadratische-gleichungen": {
+  "id": 1396,
+  "name": "Quadratische Gleichungen"
+ },
+ "sek9/04-nullprodukt-rueckwaerts": {
+  "id": 1396,
+  "name": "Quadratische Gleichungen"
+ },
+ "sek9/05-anwendungen-optimierung-parabeln": {
+  "id": 1412,
+  "name": "Gemischte Aufgaben zu quadratischen Funktionen"
+ },
+ "sek9/06-parabel-und-gerade": {
+  "id": 160065,
+  "name": "Schnittpunkte von Parabeln mit Geraden oder Parabeln"
+ },
+ "sek9/07-pyramide": {
+  "id": 65267,
+  "name": "Aufgaben zur Pyramide"
+ },
+ "sek9/08-kegel-kugel": {
+  "id": 62627,
+  "name": "Aufgaben zum Kegel"
+ },
+ "sek9/09-potenzen-normdarstellung": {
+  "id": 1420,
+  "name": "Potenzen"
+ },
+ "sek9/10-bruch-wurzelgleichungen": {
+  "id": 1403,
+  "name": "Bruchgleichungen"
+ },
+ "sek9/11-sinus-kosinus-tangens": {
+  "id": 1383,
+  "name": "Sinus, Kosinus und Tangens"
+ },
+ "sek9/12-vierfeldertafel-bedingte-wahrscheinlichkeit": {
+  "id": 1399,
+  "name": "Baumdiagramm und Vierfeldertafel"
+ },
+ "sek9/13-kenngroessen-boxplot-streuung": {
+  "id": 22778,
+  "name": "Daten und Datendarstellung"
+ },
+ "gym5/01-daten-erheben-darstellen-ablesen": {
+  "id": 1352,
+  "name": "Diagramme"
+ },
+ "gym5/02-natuerliche-zahlen-stellenwertsysteme": {
+  "id": 1350,
+  "name": "Große Zahlen"
+ },
+ "gym5/03-rechnen-natuerlichen-zahlen": {
+  "id": 1387,
+  "name": "Grundrechenarten kombiniert - ohne negative Zahlen"
+ },
+ "gym5/04-terme-rechengesetze-potenzen": {
+  "id": 23874,
+  "name": "Allgemeine Rechengesetze"
+ },
+ "gym5/05-teilbarkeit-primzahlen": {
+  "id": 1379,
+  "name": "Primzahlen und Primfaktorzerlegung"
+ },
+ "gym5/06-geometrische-grundbegriffe": {
+  "id": 1454,
+  "name": "Grundbegriffe"
+ },
+ "gym5/07-achsen-punktsymmetrie": {
+  "id": 24498,
+  "name": "Symmetrie"
+ },
+ "gym5/08-vierecke-kreise": {
+  "id": 1337,
+  "name": "Viereck"
+ },
+ "gym5/09-koerper-netze-schraegbilder": {
+  "id": 24435,
+  "name": "Schrägbilder und Körpernetze"
+ },
+ "gym5/10-groessen-einheiten-massstab": {
+  "id": 1363,
+  "name": "Größen und Einheiten"
+ },
+ "gym5/11-flaecheninhalt-umfang": {
+  "id": 24396,
+  "name": "Flächen-, Umfangsberechnung und anderes zu ebenen Figuren"
+ },
+ "gym5/12-quader-volumen-oberflaeche": {
+  "id": 24430,
+  "name": "Aufgaben zum Quader"
+ },
+ "gym5/13-negative-zahlen-zahlenstrahl": {
+  "id": 1351,
+  "name": "Zahlenmengen und Zahlengerade"
+ },
+ "gym5/14-rechnen-ganzen-zahlen": {
+  "id": 1388,
+  "name": "Rechnen mit ganzen Zahlen"
+ },
+ "gym6/01-bruchzahlen-anteile-darstellen-deuten": {
+  "id": 24279,
+  "name": "Brüche"
+ },
+ "gym6/02-erweitern-kuerzen-vergleichen-brueche": {
+  "id": 24279,
+  "name": "Brüche"
+ },
+ "gym6/03-dezimalzahlen-prozent-schreibweise": {
+  "id": 1360,
+  "name": "Dezimalbrüche"
+ },
+ "gym6/04-brueche-addieren-subtrahieren": {
+  "id": 25769,
+  "name": "Aufgaben zur Addition und Subtraktion von Brüchen"
+ },
+ "gym6/05-dezimalzahlen-addieren-subtrahieren": {
+  "id": 25111,
+  "name": "Aufgaben zur Addition und Subtraktion von Dezimalbrüchen"
+ },
+ "gym6/06-brueche-multiplizieren-dividieren": {
+  "id": 1296,
+  "name": "Rechnen mit Brüchen"
+ },
+ "gym6/07-dezimalzahlen-multiplizieren": {
+  "id": 25112,
+  "name": "Aufgaben zur Multiplikation und Division von Dezimalbrüchen"
+ },
+ "gym6/08-rationale-zahlen-gemischt-terme": {
+  "id": 1322,
+  "name": "Gemischte Aufgaben zum Bruchrechnen"
+ },
+ "gym6/09-winkel": {
+  "id": 1357,
+  "name": "Winkel"
+ },
+ "gym6/10-flaecheninhalt-parallelogramm-dreieck": {
+  "id": 24396,
+  "name": "Flächen-, Umfangsberechnung und anderes zu ebenen Figuren"
+ },
+ "gym6/11-kreis-umfang-flaecheninhalt-zahl": {
+  "id": 1338,
+  "name": "Kreise und Kreisteile"
+ },
+ "gym6/12-proportionale-antiproportionale": {
+  "id": 1346,
+  "name": "Proportionalität und Dreisatz"
+ },
+ "gym6/13-prozente-relative-haeufigkeiten": {
+  "id": 1377,
+  "name": "Prozent- und Zinsrechnung"
+ },
+ "gym6/14-kenngroessen-daten-mittelwert-median": {
+  "id": 22834,
+  "name": "Daten und Kenngrößen"
+ },
+ "gym7/01-zahlterme-rationalen-zahlen": {
+  "id": 1388,
+  "name": "Rechnen mit ganzen Zahlen"
+ },
+ "gym7/02-terme-variablen-aufstellen-berechnen": {
+  "id": 1345,
+  "name": "Terme aufstellen"
+ },
+ "gym7/03-terme-umformen-zusammenfassen": {
+  "id": 1375,
+  "name": "Zusammenfassen, Ausmultiplizieren, Faktorisieren"
+ },
+ "gym7/04-proportionale-antiproportionale": {
+  "id": 1346,
+  "name": "Proportionalität und Dreisatz"
+ },
+ "gym7/05-konstruieren-zirkel-lineal-ortslinien": {
+  "id": 1380,
+  "name": "Konstruktion von geometrischen Objekten"
+ },
+ "gym7/06-dreiecke-konstruieren-kongruenz": {
+  "id": 175427,
+  "name": "Aufgaben zur Konstruierbarkeit von Dreiecken"
+ },
+ "gym7/07-lineare-gleichungen": {
+  "id": 1393,
+  "name": "Lineare Gleichungen"
+ },
+ "gym7/08-winkel-geradenkreuzungen-parallelen": {
+  "id": 1357,
+  "name": "Winkel"
+ },
+ "gym7/09-winkelsumme-gleichschenklige-dreiecke": {
+  "id": 24370,
+  "name": "Dreieck allgemein und besondere Dreiecke"
+ },
+ "gym7/10-satz-thales-umkreis-inkreis": {
+  "id": 24503,
+  "name": "Thaleskreis und Fasskreis"
+ },
+ "gym7/11-prozentrechnung": {
+  "id": 1377,
+  "name": "Prozent- und Zinsrechnung"
+ },
+ "gym7/12-zinsen-zinseszins-kredit-tilgung": {
+  "id": 24366,
+  "name": "Aufgaben zur Zinsrechnung"
+ },
+ "gym7/13-daten-auswerten-zufallsexperimente": {
+  "id": 22779,
+  "name": "Relative Häufigkeit und Wahrscheinlichkeit"
+ },
+ "gym7/14-laplace-wahrscheinlichkeit-abzaehlen": {
+  "id": 25627,
+  "name": "Aufgaben zum Thema Laplace-Experiment"
+ }
+}
