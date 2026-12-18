@@ -179,6 +179,8 @@ describe('Mehrspieler-Mods', () => {
     const view = gameModule.playerView(state, 0);
     expect(view.duel!.scores).toEqual([120, HIDDEN_SCORE]);
     expect(view.runs[1]!.current!.score).toBe(HIDDEN_SCORE);
+    // Auch Zuschauer sehen sie nicht (SPL-3-10).
+    expect(gameModule.playerView(state, 'spectator').duel!.scores).toEqual([HIDDEN_SCORE, HIDDEN_SCORE]);
     expect(gameModule.eventView!({ type: 'scored', seat: 1, score: 340, total: 340, duel: true }, 0)).not.toHaveProperty('score');
     state.runs[0]!.mods = [{ uid: 1, key: 'spy' }];
     const spy = gameModule.playerView(state, 0);
