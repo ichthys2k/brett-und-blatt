@@ -2916,7 +2916,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   },
   'kst02-ladung-vernichtet': {
     label: 'Beim Ladungsausgleich geht Ladung verloren',
-    explanation: 'Die Gesamtladung bleibt bei jedem Vorgang erhalten. Entgegengesetzte Ladungen gleichen sich nur gegenseitig aus, indem sie sich verrechnen.',
+    explanation: 'Die Gesamtladung bleibt bei jedem Vorgang erhalten. Entgegengesetzte Ladungen gleichen sich nur gegenseitig aus; ihre Summe mit Vorzeichen bleibt dieselbe.',
     topic: 'Elektrische Ladungen und Felder',
     grade: 12,
   },
@@ -3011,8 +3011,8 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
     grade: 12,
   },
   'kst03-entladung-linear': {
-    label: 'Der Kondensator entlädt sich gleichmäßig und ist nach fester Zeit leer',
-    explanation: 'Beim Entladen über einen Widerstand nehmen Spannung und Strom exponentiell ab: erst schnell, dann immer langsamer.',
+    label: 'Laden und Entladen verlaufen gleichmäßig (linear) und sind nach fester Zeit beendet',
+    explanation: 'Über einen Widerstand ändern sich Strom und Spannung exponentiell: erst schnell, dann immer langsamer. Beim Entladen nähern sie sich null, beim Laden nähert sich die Spannung der Quellenspannung.',
     topic: 'Plattenkondensator',
     grade: 12,
   },
@@ -3264,7 +3264,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   },
   'kst06-schwer-staerker-abgelenkt': {
     label: 'Schwerere Teilchen werden im Magnetfeld stärker abgelenkt und haben den kleineren Radius',
-    explanation: 'Bei gleicher Lorentzkraft setzt sich das trägere, schwerere Teilchen stärker gegen die Richtungsänderung. Sein Radius ist größer (r ist proportional zur Masse).',
+    explanation: 'Bei gleicher Lorentzkraft widersetzt sich das trägere, schwerere Teilchen stärker der Richtungsänderung. Sein Radius ist größer (r ist proportional zur Masse).',
     topic: 'Spule und Teilchen im Magnetfeld',
     grade: 12,
   },
@@ -3450,7 +3450,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   },
   'kst08-wirbel-immer-nuetzlich': {
     label: 'Wirbelströme sind immer nützlich',
-    explanation: 'Wirbelströme sind in Kernen von Transformatoren und Motoren unerwünscht, weil sie Energie in Wärme umwandeln; nur bei Bremse und Induktionsherd werden sie gezielt genutzt.',
+    explanation: 'Wirbelströme sind in Kernen von Transformatoren und Motoren unerwünscht, weil sie Energie in Wärme umwandeln; gezielt genutzt werden sie etwa bei Wirbelstrombremse und Induktionsherd.',
     topic: 'Selbstinduktion und Wirbelströme',
     grade: 12,
   },
@@ -3851,7 +3851,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
     grade: 12,
   },
   'kst14-welle-abwechselnd': {
-    label: 'Ein Quantenobjekt wechselt abwechselnd zwischen Welle und Teilchen',
+    label: 'Ein Quantenobjekt wechselt zeitlich zwischen Welle und Teilchen',
     explanation: 'Welle und Teilchen sind zwei Modelle, die sich ergänzen. Je nach Versuch tritt die eine oder andere Eigenschaft hervor, ein zeitlicher Wechsel findet nicht statt.',
     topic: 'Fotoeffekt und Quantenobjekte',
     grade: 12,
@@ -3971,7 +3971,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
     grade: 12,
   },
   'kst15-bahn-bekannt-nur-unwissen': {
-    label: 'Jedes Quant fliegt durch genau einen Spalt; die Streifen entstehen, weil wir nur nicht wissen, durch welchen',
+    label: 'Jedes Quant nimmt wie eine klassische Kugel einen festen Weg durch einen Spalt; die Streifen entstehen nur, weil wir nicht wissen, durch welchen',
     explanation: 'Wäre das Muster nur Folge unseres Nichtwissens, müsste es die Summe der Verteilungen der beiden Einzelspalte sein. Das gemessene Muster hat aber Stellen mit weniger Treffern als jeder Einzelspalt allein.',
     topic: 'Quantenphysik',
     grade: 12,
