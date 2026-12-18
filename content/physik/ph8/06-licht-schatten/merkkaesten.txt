@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph8-06-merkkaesten","name":"Physik Klasse 8 – Licht und Schatten (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph8-06:mk-lichtausbreitung	Brett & Blatt::Physik::Licht und Schatten	Licht breitet sich in Luft {{c1::geradlinig}} aus. Ein Lichtstrahl ist ein {{c2::Modell}}, das diese Richtung angibt. Ein undurchsichtiger Körper hält das Licht auf: Hinter ihm liegt der {{c3::Schattenraum}}, auf einem Schirm zeigt sich das {{c4::Schattenbild}}.	Licht und Schatten	Eine punktförmige Lampe wirft hinter einem Gegenstand einen scharf begrenzten Schatten.	"<img src=""figur-schatten-40-40-10-0.svg"">"		fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-06:mk-kern-halbschatten	Brett & Blatt::Physik::Licht und Schatten	Bei einer {{c1::ausgedehnten}} Lichtquelle entsteht im Schatten ein {{c2::Kernschatten}}, in den gar kein Licht gelangt, und ein {{c3::Halbschatten}}, in den nur Licht von einem Teil der Quelle fällt. Je {{c4::näher}} die Lampe am Gegenstand steht, desto größer ist der Schatten.	Kern- und Halbschatten	Der unscharfe Rand eines Schattens an einer breiten Lampe ist der Halbschatten.	"<img src=""figur-schatten-40-40-10-20.svg"">"		fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-06:mk-mondphasen	Brett & Blatt::Physik::Licht und Schatten	Der Mond ist keine {{c1::Lichtquelle}}: Er wird immer zur Hälfte von der {{c2::Sonne}} beschienen. Je nach Stellung sehen wir von der Erde aus verschieden viel davon, das sind die {{c3::Mondphasen}}. Sie wiederholen sich nach etwa {{c4::29,5}} Tagen.	Mondphasen	Beim Neumond zeigt die beleuchtete Seite von uns weg, beim Vollmond zu uns.	"<img src=""figur-mondphase-7.svg"">"		fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-06:mk-finsternisse	Brett & Blatt::Physik::Licht und Schatten	Bei einer {{c1::Sonnenfinsternis}} steht der Mond zwischen Sonne und Erde, das ist bei {{c2::Neumond}} möglich. Bei einer {{c3::Mondfinsternis}} tritt der Mond in den Schatten der Erde, das ist bei {{c4::Vollmond}} möglich.	Finsternisse	Eine Mondfinsternis sieht man überall, wo der Mond am Himmel steht.			fach::physik klasse::8 niveau::g niveau::m niveau::e

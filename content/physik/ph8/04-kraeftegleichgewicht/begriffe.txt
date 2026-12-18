@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"ph8-04-begriffe","name":"Physik Klasse 8 – Kräftegleichgewicht (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph8-04:b-kraft	Brett & Blatt::Physik::Kräftegleichgewicht	Kraft	Größe mit Betrag und Richtung, die einen Körper verformen oder seinen Bewegungszustand ändern kann.	Newton<br>schieben<br>ziehen<br>Pfeil<br>drücken	Maßeinheit ist das Newton			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-04:b-kraftpfeil	Brett & Blatt::Physik::Kräftegleichgewicht	Kraftpfeil	Pfeil, der Betrag und Richtung einer Kraft zeigt; seine Länge entspricht dem Betrag.	Länge<br>Richtung<br>zeichnen<br>Betrag<br>Kraft	Maßstab festlegen, z. B. 1 cm für 10 N			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-04:b-betrag	Brett & Blatt::Physik::Kräftegleichgewicht	Betrag einer Kraft	Zahl mit Einheit Newton, die angibt, wie stark eine Kraft ist.	Newton<br>Größe<br>Stärke<br>Zahl<br>Kraft	Zur Kraft gehört außerdem die Richtung			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-04:b-richtung	Brett & Blatt::Physik::Kräftegleichgewicht	Richtung einer Kraft	Linie und Richtungssinn, in die eine Kraft wirkt.	Pfeil<br>wohin<br>links<br>rechts<br>Kraft	Gehört neben dem Betrag zur Kraftangabe			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-04:b-angriffspunkt	Brett & Blatt::Physik::Kräftegleichgewicht	Angriffspunkt	Stelle, an der eine Kraft an einem Körper angreift.	Punkt<br>Stelle<br>Kraft<br>Pfeil<br>Körper	Der Pfeil beginnt dort			fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-04:b-resultierende	Brett & Blatt::Physik::Kräftegleichgewicht	Resultierende Kraft	Eine einzige Kraft, die dieselbe Wirkung hat wie mehrere Kräfte zusammen.	Summe<br>mehrere<br>Ersatz<br>Kraft<br>Gesamt	Kurz: F_res			fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-04:b-gleichgewicht	Brett & Blatt::Physik::Kräftegleichgewicht	Kräftegleichgewicht	Zustand, in dem sich die Kräfte an einem Körper in ihrer Wirkung aufheben, die Resultierende ist null.	Ruhe<br>aufheben<br>Null<br>Kräfte<br>gleich groß	Der Körper muss dabei nicht ruhen			fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-04:b-gleichfoermig	Brett & Blatt::Physik::Kräftegleichgewicht	Gleichförmige Bewegung	Bewegung auf gerader Bahn mit gleichbleibender Geschwindigkeit.	gerade<br>Geschwindigkeit<br>konstant<br>Tempo<br>gleichmäßig	Im Gleichgewicht möglich			fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-04:b-gegenkraft	Brett & Blatt::Physik::Kräftegleichgewicht	Gegenkraft (im Gleichgewicht)	Kraft, die einer anderen Kraft am selben Körper entgegenwirkt und gleich groß ist.	gleich<br>entgegengesetzt<br>Kraft<br>Gleichgewicht<br>Pfeil	Hier an einem Körper, nicht Wechselwirkung			fach::physik klasse::8 niveau::e
+bub:physik:ph8-04:b-reibungskraft	Brett & Blatt::Physik::Kräftegleichgewicht	Reibungskraft	Kraft, die einer Bewegung oder dem Beginn einer Bewegung entgegenwirkt, wenn Flächen aufeinander gleiten.	bremsen<br>Fläche<br>gleiten<br>Boden<br>Reibung	Wirkt der Bewegung entgegen			fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-04:b-gewichtskraft	Brett & Blatt::Physik::Kräftegleichgewicht	Gewichtskraft	Kraft, mit der die Erde einen Körper zu sich zieht; sie zeigt nach unten.	Erde<br>nach unten<br>Schwere<br>Newton<br>Masse	Nicht mit der Masse verwechseln			fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-04:b-zugkraft	Brett & Blatt::Physik::Kräftegleichgewicht	Zugkraft	Kraft, die ein Seil, eine Hand oder ein Motor zieht.	Seil<br>ziehen<br>Hand<br>Motor<br>Kraft	Gegenspieler ist oft die Reibung			fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-04:b-newton	Brett & Blatt::Physik::Kräftegleichgewicht	Newton (N)	Einheit der Kraft. Ein Apfel wird von der Erde etwa mit der Kraft 1 N angezogen.	Einheit<br>Kraft<br>Isaac<br>N<br>messen	Messgerät: Federkraftmesser			fach::physik klasse::8 niveau::g niveau::m niveau::e

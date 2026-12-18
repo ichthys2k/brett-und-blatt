@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph8-06-paare","name":"Physik Klasse 8 – Licht und Schatten (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph8-06:p-neumond	Brett & Blatt::Physik::Licht und Schatten	Neumond	Mond steht etwa in Richtung der Sonne, beleuchtete Seite zeigt von uns weg	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-06:p-vollmond	Brett & Blatt::Physik::Licht und Schatten	Vollmond	Mond steht der Sonne gegenüber, ganze beleuchtete Scheibe zu sehen	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-06:p-kernschatten	Brett & Blatt::Physik::Licht und Schatten	Kernschatten	Von keinem Teil der Lichtquelle gelangt Licht hin	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-06:p-halbschatten	Brett & Blatt::Physik::Licht und Schatten	Halbschatten	Nur ein Teil der Lichtquelle ist zu sehen, deshalb heller als der Kernschatten	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-06:p-sonnenfinsternis	Brett & Blatt::Physik::Licht und Schatten	Sonnenfinsternis	Mond zwischen Sonne und Erde, nur bei Neumond	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-06:p-mondfinsternis	Brett & Blatt::Physik::Licht und Schatten	Mondfinsternis	Mond im Erdschatten, nur bei Vollmond	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-06:p-schattenraum	Brett & Blatt::Physik::Licht und Schatten	Schattenraum	Raum hinter dem Körper, in den kein Licht der Quelle kommt	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-06:p-schattenbild	Brett & Blatt::Physik::Licht und Schatten	Schattenbild	Dunkle Fläche auf dem Schirm	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-06:p-milchglas	Brett & Blatt::Physik::Licht und Schatten	Milchglas	lässt Licht durch, streut es aber: durchscheinend	fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-06:p-lochkamera	Brett & Blatt::Physik::Licht und Schatten	Lochkamera	Bild steht auf dem Kopf (Zusatz)	fach::physik klasse::8 niveau::e

@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph8-08-merkkaesten","name":"Physik Klasse 8 – Farben und Spektrum (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph8-08:mk-prisma	Brett & Blatt::Physik::Farben und Spektrum	Weißes Licht besteht aus {{c1::vielen Farben}}. Ein {{c2::Prisma}} zerlegt es in das {{c3::Spektrum}}, weil jede Farbe unterschiedlich stark {{c4::gebrochen}} wird. Das Prisma färbt das Licht nicht ein.	Prisma und Spektrum	Ein Lichtbündel durch ein Prisma zeigt auf einem Schirm ein Farbband.			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-08:mk-reihenfolge	Brett & Blatt::Physik::Farben und Spektrum	Im Spektrum liegt {{c1::Rot}} am schwächsten gebrochen an einem Ende, am anderen Ende liegt {{c2::Violett}}, das am {{c3::stärksten}} gebrochen wird. Dazwischen liegen Orange, Gelb, Grün und Blau, die Farben gehen {{c4::fließend}} ineinander über.	Reihenfolge der Spektralfarben	Im Regenbogen steht Rot außen und Violett innen.			fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-08:mk-unsichtbar	Brett & Blatt::Physik::Farben und Spektrum	Jenseits von Rot liegt {{c1::Infrarot}}, jenseits von Violett {{c2::Ultraviolett}}. Beide sind für das Auge {{c3::unsichtbar}}. Sichtbares Licht ist nur ein {{c4::Ausschnitt}} des elektromagnetischen Spektrums.	Unsichtbare Strahlung	Sonnenschutz hilft gegen UV, obwohl man diese Strahlung nicht sieht.			fach::physik klasse::8 niveau::e
+bub:physik:ph8-08:mk-farben-zusatz	Brett & Blatt::Physik::Farben und Spektrum	Zusatz: Beim Mischen von farbigem Licht {{c1::addieren}} sich die Lichtanteile, Rot, Grün und Blau ergeben {{c2::Weiß}}. Ein Farbfilter lässt nur Licht {{c3::seiner Farbe}} durch. Ein Körper erscheint farbig, weil er einige Farben {{c4::absorbiert}} und andere zurückwirft.	Farbmischung, Filter und Körperfarben (Zusatz)	Ein roter Apfel absorbiert vor allem Grün und Blau und wirft Rot zurück.			fach::physik klasse::8 niveau::e
