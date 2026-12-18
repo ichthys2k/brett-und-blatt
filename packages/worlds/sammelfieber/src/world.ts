@@ -127,7 +127,21 @@ export interface SammelPlayerState {
   motion: SammelMotion;
   /** Abklingzeit und Nummer der eigenen Stöße. */
   push: PushSenderState;
+  /** Nur Bots (H5 #1808): Auftrag eines Menschen; fehlt, solange der Bot selbst entscheidet. */
+  order?: SammelOrder;
 }
+
+/**
+ * Auftrag an einen Bot (Strategie-Probe H5 #1808, strikt gewaltfrei): `korb` bringt die getragenen Brezeln sofort zum Korb
+ * (der Auftrag endet dort), `sammeln` mit `at` sammelt bevorzugt rund um diesen Punkt (bis zu `ORDER_AREA` Meter) und kommt
+ * nur mit vollem Korb zurück. Ohne Auftrag sammelt der Bot, wo es am nächsten ist.
+ */
+export interface SammelOrder {
+  kind: 'sammeln' | 'korb';
+  at?: [number, number];
+}
+/** Umkreis (m) um den Sammelpunkt eines Auftrags, in dem ein Bot nach Brezeln sucht. */
+export const ORDER_AREA = 6;
 
 export interface SammelItemState {
   id: string;
@@ -177,10 +191,20 @@ export type SammelEvent =
   /** Nur lokal: `by` hat eine Figur eines anderen Geräts getroffen; die Bühne schickt `to` den Stoß. */
   | { type: 'shove'; by: string; to: string; dir: [number, number]; strength: number; seq: number }
   /** Nur lokal: `by` ist auf einem Sprungfeld abgesprungen. */
-  | { type: 'bounce'; by: string };
+  | { type: 'bounce'; by: string }
+  /**
+   * Ein Mensch schickt Bots los (H5 #1808): an den Host, der die Bots simuliert. `order: 'auto'` gibt ihnen die freie Wahl
+   * zurück, `sammeln` mit `at` schickt sie zu einem Sammelpunkt, `korb` lässt sie abliefern.
+   */
+  | { type: 'command'; by: string; bots: string[]; order: 'auto' | 'sammeln' | 'korb'; at?: [number, number] };
 
-/** `[Bot-Nummer, x, z, Blickrichtung, vx, vz, Anzahl getragener Stücke]`. */
-export type SammelBotWire = [number, number, number, number, number, number, number];
+/**
+ * `[Bot-Nummer, x, z, Blickrichtung, vx, vz, Anzahl getragener Stücke, Auftrag?]`; der Auftrag (H5 #1808) als Zahl
+ * (0 frei, 1 sammeln am Punkt, 2 zum Korb) fehlt bei älteren Hosts.
+ */
+export type SammelBotWire =
+  | [number, number, number, number, number, number, number]
+  | [number, number, number, number, number, number, number, number];
 
 export const isBotId = (id: string): boolean => /^b\d{1,2}$/.test(id);
 
@@ -267,6 +291,10 @@ function cloneItem(i: SammelItemState): SammelItemState {
   return { ...i, ...(i.at ? { at: [i.at[0], i.at[1]] as [number, number] } : {}) };
 }
 
+function cloneOrder(o: SammelOrder): SammelOrder {
+  return { kind: o.kind, ...(o.at ? { at: [o.at[0], o.at[1]] as [number, number] } : {}) };
+}
+
 function cloneState(state: SammelState): SammelState {
   return {
     ...state,
@@ -279,6 +307,7 @@ function cloneState(state: SammelState): SammelState {
       anim: { ...p.anim },
       motion: cloneMotion(p.motion),
       push: { ...p.push },
+      ...(p.order ? { order: cloneOrder(p.order) } : {}),
     })),
     neighbors: (state.neighbors ?? []).map((n) => ({ id: n.id, pos: [n.pos[0], n.pos[1], n.pos[2]], vel: [n.vel[0], n.vel[1], n.vel[2]] })),
   };
@@ -319,6 +348,9 @@ function botDirection(
   claimed: Set<string>,
 ): { x: number; z: number } {
   const remainingMs = ROUND_DURATION_MS - state.elapsedMs;
+  const order = player.order;
+  // Auftrag „sammeln“ mit Punkt (H5 #1808): nur Brezeln im Umkreis des Punktes zählen.
+  const area = order?.kind === 'sammeln' && order.at ? order.at : null;
   let nearest: { x: number; z: number; id: string } | null = null;
   let nearestDist = Infinity;
   for (const st of state.items) {
@@ -326,6 +358,7 @@ function botDirection(
     const spot = itemSpot(field, st);
     // Bots meiden den Turm (Leiter und Kante sind Menschensache).
     if (!spot || spot.y > 0.5) continue;
+    if (area && Math.hypot(spot.x - area[0], spot.z - area[1]) > ORDER_AREA) continue;
     const d = Math.hypot(spot.x - player.pos[0], spot.z - player.pos[2]);
     if (d < nearestDist - 1e-9) {
       nearest = { x: spot.x, z: spot.z, id: st.id };
@@ -333,15 +366,18 @@ function botDirection(
     }
   }
   const home = Math.hypot(player.pos[0], player.pos[2]);
+  const late = remainingMs < (home / BOT_SPEED) * 1000 + 8000;
   const goHome =
+    order?.kind === 'korb' ||
     player.carry.length >= CARRY_CAP ||
-    (player.carry.length > 0 && (nearest === null || nearestDist > 9 || remainingMs < home / BOT_SPEED * 1000 + 8000));
+    (player.carry.length > 0 && (nearest === null || (!area && nearestDist > 9) || late));
   let target: { x: number; z: number } | null = null;
   if (goHome) target = { x: 0, z: 0 };
   else if (nearest) {
     target = nearest;
     claimed.add(nearest.id);
-  } else if (home > BASE_RADIUS + 2) target = { x: 0, z: 0 };
+  } else if (area) target = { x: area[0], z: area[1] };
+  else if (home > BASE_RADIUS + 2) target = { x: 0, z: 0 };
   if (!target) return { x: 0, z: 0 };
 
   let dx = target.x - player.pos[0];
@@ -371,6 +407,31 @@ function botDirection(
     }
   }
   return { x: dx, z: dz };
+}
+
+/**
+ * Gibt Bots einen Auftrag (H5 #1808); unbekannte Kennungen und Menschen bleiben unberührt. `auto` löscht den Auftrag,
+ * `sammeln` ohne Punkt ebenso (dann sammelt der Bot, wo es am nächsten ist).
+ */
+export function applyBotOrders(state: SammelState, ids: readonly string[], order: 'auto' | 'sammeln' | 'korb', at?: readonly [number, number]): SammelState {
+  const wanted = new Set(ids);
+  if (!state.players.some((p) => p.bot && wanted.has(p.id))) return state;
+  const next = cloneState(state);
+  const lim = ARENA_HALF - 0.5;
+  const spot: [number, number] | null = at && Number.isFinite(at[0]) && Number.isFinite(at[1]) ? [r3(Math.max(-lim, Math.min(lim, at[0]))), r3(Math.max(-lim, Math.min(lim, at[1])))] : null;
+  for (const p of next.players) {
+    if (!p.bot || !wanted.has(p.id)) continue;
+    if (order === 'korb') p.order = { kind: 'korb' };
+    else if (order === 'sammeln' && spot) p.order = { kind: 'sammeln', at: [spot[0], spot[1]] };
+    else delete p.order;
+  }
+  return next;
+}
+
+/** Auftrag als Zahl für den Draht (0 frei, 1 sammeln am Punkt, 2 zum Korb). */
+export function orderCode(order: SammelOrder | undefined): number {
+  if (!order) return 0;
+  return order.kind === 'korb' ? 2 : 1;
 }
 
 function wrap(a: number): number {
@@ -741,6 +802,10 @@ function stepOnce(state: SammelState, inputs: ReadonlyMap<string, WorldInput>, d
         events.push({ type: 'deliver', by: player.id, count: player.carry.length, value });
         player.carry = [];
       }
+      // Auftrag „zum Korb“ endet am Korb; danach entscheidet der Bot wieder selbst.
+      if (player.order?.kind === 'korb' && player.carry.length === 0 && Math.hypot(player.pos[0], player.pos[2]) <= BASE_RADIUS + 0.2) {
+        delete player.order;
+      }
     }
 
     player.anim = stepFigureAnim(
@@ -806,6 +871,8 @@ export function applySammelEvent(state: SammelState, event: SammelEvent, localId
   const next = cloneState(state);
   if (event.type === 'reset') return resetRound(next);
   if (event.type === 'bots' || event.type === 'stumble' || event.type === 'shove' || event.type === 'bounce') return state;
+  // Nur wer die Bots simuliert (Host), führt Aufträge aus; Gäste haben keine Bots im Stand.
+  if (event.type === 'command') return applyBotOrders(state, event.bots, event.order, event.at);
   if (event.type === 'deliver') {
     if (!Number.isFinite(event.value) || event.value < 0 || event.value > CARRY_CAP * 3) return state;
     next.teamScore += Math.trunc(event.value);

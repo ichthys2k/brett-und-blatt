@@ -281,6 +281,24 @@ describe('welt3d #1762 M3: Aktionsknopf', () => {
     manager.detach();
   });
 
+  it('Tastatur: eigene Hecht-Tasten (H5 #1808) – mit nur X bleibt C frei für den HUD-Modus', () => {
+    const win = new FakeEmitter();
+    const elEmitter = new FakeEmitter();
+    const el: PointerElementLike = {
+      addEventListener: elEmitter.addEventListener.bind(elEmitter),
+      removeEventListener: elEmitter.removeEventListener.bind(elEmitter),
+      ownerDocument: { pointerLockElement: null, defaultView: win },
+    };
+    const manager = new WorldInputManager({ gamepadProvider: () => EMPTY_GAMEPAD_READING, hechtKeys: ['KeyX'] });
+    manager.attach(el, win);
+    win.emit('keydown', { code: 'KeyC', target: null, repeat: false });
+    expect(manager.sample(1 / 60).input.actionPressed).toBe(false);
+    win.emit('keyup', { code: 'KeyC' });
+    win.emit('keydown', { code: 'KeyX', target: null, repeat: false });
+    expect(manager.sample(1 / 60).input.actionPressed).toBe(true);
+    manager.detach();
+  });
+
   it('Touch: Knopf „action“ gibt genau eine Flanke je Druck; zurückgesetzt nach reset()', () => {
     const { manager } = setup();
     manager.setTouchButton('action', true);
