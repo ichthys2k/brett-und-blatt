@@ -1,4 +1,5 @@
 import { emptyCollection, type AnkiCollection } from '@brett-und-blatt/engine';
+import { mediaUrl } from './mediaUrl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { checkMediaFile, figureMediaSvg, mediaFileName } from '@brett-und-blatt/engine';
 import { stripImageMetadata } from './ai/aiImage';
@@ -51,7 +52,7 @@ export function useMediaResolver(media: Map<string, Uint8Array>): (name: string)
       }
       const type = MIME[name.split('.').pop()?.toLowerCase() ?? ''] ?? 'application/octet-stream';
       // SVG kann Skripte tragen; es wird nur als Bild über <img> gezeigt und nie als Dokument geöffnet.
-      const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type }));
+      const url = mediaUrl(bytes, type);
       urls.current.set(name, url);
       return url;
     },

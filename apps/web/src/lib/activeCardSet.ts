@@ -6,6 +6,7 @@
  *   beim Start einer Partie oder in der Lobby eines Online-Raums.
  * Die Spiele prüfen die Werte selbst noch einmal (`sanitizeCustomCardCatalog`).
  */
+import { mediaUrl } from './mediaUrl';
 import {
   ankiToQuartettSet,
   isSpecialCardNote,
@@ -236,7 +237,7 @@ export function useActiveCardSet(): ActiveCardSet | null {
         if (cancelled) return;
         const mediaUrlMap: Record<string, string> = {};
         for (const [name, bytes] of media) {
-          const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: MIME[name.split('.').pop()?.toLowerCase() ?? ''] ?? 'image/png' }));
+          const url = mediaUrl(bytes, MIME[name.split('.').pop()?.toLowerCase() ?? ''] ?? 'image/png');
           urls.push(url);
           mediaUrlMap[name] = url;
         }
