@@ -1,0 +1,14 @@
+/*
+ * Leichter Einstieg `@brett-und-blatt/hud/light` (HUD-Vorhaben #1802, H0 #1803): Typen, reine Behälter-Funktionen,
+ * Zugvorschläge, Belegung, Inventarbuch des Pass-Blocks `inventar` und Vertragsprüfung. Importiert weder react noch
+ * three noch das DOM (Leitplanke 10); Spezifikation in docs/spiele/hud-inventar.md.
+ */
+export * from './items';
+export * from './containers';
+export * from './recipes';
+export * from './actions';
+export * from './layout';
+export * from './place';
+export * from './intents';
+export * from './pass';
+export * from './testing';

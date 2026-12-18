@@ -95,6 +95,15 @@ describe('Prüfumfang der CI', () => {
     expect(u.snes).toBe(false);
   });
 
+  it('HUD-Kern (packages/hud, #1803): eigene Tests, Welten mit HUD und web-Tests, kein Spiele-Rauchtest und kein SNES', () => {
+    const u = umfang('packages/hud/src/light/containers.ts');
+    expect(u.voll).toBe(false);
+    expect(u.tests).toEqual(expect.arrayContaining(['packages/hud/test', 'packages/worlds/kloetzchenland/test', 'apps/web/test']));
+    expect(u.tests.some((t) => t.startsWith('packages/games/'))).toBe(false);
+    expect(u.browser).toBe(false);
+    expect(u.snes).toBe(false);
+  });
+
   it('Lockfile, Skripte, Workflow und Unbekanntes: alles', () => {
     for (const datei of ['pnpm-lock.yaml', 'scripts/rauchtest.mjs', '.github/workflows/ci.yml', 'irgendwas.txt']) {
       expect(umfang(datei).voll, datei).toBe(true);

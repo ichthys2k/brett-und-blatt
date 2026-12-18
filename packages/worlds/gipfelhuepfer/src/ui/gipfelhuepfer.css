@@ -1,6 +1,7 @@
 /*
  * Gipfelhüpfer `#/welt/gipfelhuepfer` (#1611, W6 #1618):
  * Präfix `gpf-` für alle klassenspezifischen Selektoren, null Seiten-Überbreite auf Desktop & Handy.
+ * Ziel, Sterne und Meldungen kommen seit H1 (#1804) aus packages/hud (`hud-`); hier bleiben Kopfzeile und Rätselfenster.
  */
 
 :root[data-shell='console'] .kns-main:has(> .gpf-shell) {
@@ -23,7 +24,7 @@
   color: var(--color-ink);
 }
 
-.gpf-hud {
+.gpf-kopf {
   flex: none;
   display: flex;
   flex-direction: column;
@@ -34,7 +35,7 @@
   z-index: 3;
 }
 
-.gpf-hud-row {
+.gpf-kopf-zeile {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -75,34 +76,6 @@
   border-color: var(--color-accent);
 }
 
-.gpf-stats {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.78rem;
-  color: var(--color-muted);
-}
-
-.gpf-stat {
-  white-space: nowrap;
-}
-
-.gpf-stat-strong {
-  color: var(--color-ink);
-  font-weight: 700;
-}
-
-.gpf-stat-goal {
-  color: var(--color-accent);
-  font-weight: 700;
-}
-
-.gpf-stat-warn {
-  color: #b43c2a;
-  font-weight: 700;
-}
-
 .gpf-room-code {
   display: inline-flex;
   align-items: center;
@@ -114,6 +87,12 @@
   font-size: 0.9rem;
   font-weight: 700;
   letter-spacing: 0.08em;
+}
+
+.gpf-netz {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-muted);
 }
 
 .gpf-viewport {
@@ -132,29 +111,11 @@
   touch-action: none;
 }
 
-.gpf-prompt-banner {
-  position: absolute;
-  left: 50%;
-  top: 0.75rem;
-  transform: translateX(-50%);
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.45rem 0.85rem;
-  border-radius: 12px;
-  border: 1px solid var(--color-line);
-  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
-  box-shadow: 0 6px 20px rgba(45, 30, 14, 0.16);
-  font-size: 0.88rem;
-  font-weight: 600;
-  max-width: calc(100% - 1.5rem);
-}
-
 .gpf-overlay {
   position: absolute;
   inset: 0;
-  z-index: 6;
+  /* über dem HUD (packages/hud, z-index 8): das Rätselfenster deckt Ziel und Meldungen ab */
+  z-index: 9;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -239,7 +200,7 @@
 }
 
 @media (max-width: 640px) {
-  .gpf-hud {
+  .gpf-kopf {
     padding: 0.35rem 0.5rem;
     gap: 0.25rem;
   }
@@ -250,10 +211,6 @@
     font-size: 0.76rem;
   }
 
-  .gpf-stats {
-    gap: 0.38rem;
-    font-size: 0.72rem;
-  }
 
   .gpf-riddle-grid {
     grid-template-columns: minmax(0, 1fr);

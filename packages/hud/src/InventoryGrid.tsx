@@ -1,0 +1,117 @@
+import { KnsEmpty, useInspect } from '@brett-und-blatt/ui';
+import { useRef, type KeyboardEvent, type MouseEvent } from 'react';
+import { HudIconView } from './HudIconView';
+import { itemInspect } from './ItemInspect';
+import { defOf, type Container, type HudSpec, type ItemDef, type ItemStack, type SlotRef } from './light';
+
+/*
+ * Plätze eines Behälters (Abschnitt 5, `InventoryGrid`): Antippen nimmt auf bzw. legt ab (zwei Schritte, Abschnitt 4.1),
+ * Umschalt-Klick und Doppeltippen verschieben schnell. Pfeiltasten bewegen den Fokus räumlich wie in der Konsole; jeder
+ * Platz hat einen Vorleser-Text mit Name und Anzahl. Ein Zählbeutel (`pouch`) zeigt nur, was er enthält.
+ */
+
+/** Zwei Tipps auf denselben Platz innerhalb dieser Zeit gelten als Doppeltippen. */
+export const HUD_DOUBLE_TAP_MS = 350;
+
+export interface InventoryGridProps {
+  container: Container;
+  items: readonly ItemDef[];
+  categories?: HudSpec['categories'];
+  /** Vorleser-Name ('Beutel'). */
+  label: string;
+  /** Aufgenommener Platz (liegt „in der Hand“). */
+  held: SlotRef | null;
+  onSlot: (ref: SlotRef) => void;
+  /** Schnellverschieben (Umschalt-Klick, Doppeltippen); fehlt es, gibt es keins. */
+  onQuick?: (ref: SlotRef) => void;
+  /** Nur passende Stapel zeigen (Reiter, Suche). */
+  filter?: (stack: ItemStack, def: ItemDef | undefined) => boolean;
+  /** Text, wenn nichts zu sehen ist. */
+  emptyText?: string;
+  /** Anzahlen ausblenden (Baukasten ohne Vorrat). */
+  hideCounts?: boolean;
+}
+
+/** Nächster Platz in Pfeilrichtung nach Lage auf dem Bildschirm (räumliche Navigation). */
+function neighbour(from: HTMLElement, key: string): HTMLElement | null {
+  const list = from.parentElement ? [...from.parentElement.querySelectorAll<HTMLElement>('.hud-cell')] : [];
+  const a = from.getBoundingClientRect();
+  const ax = a.left + a.width / 2;
+  const ay = a.top + a.height / 2;
+  let best: HTMLElement | null = null;
+  let bestScore = Number.POSITIVE_INFINITY;
+  for (const el of list) {
+    if (el === from) continue;
+    const b = el.getBoundingClientRect();
+    const dx = b.left + b.width / 2 - ax;
+    const dy = b.top + b.height / 2 - ay;
+    const ok = key === 'ArrowRight' ? dx > 1 && Math.abs(dy) < a.height / 2 : key === 'ArrowLeft' ? dx < -1 && Math.abs(dy) < a.height / 2 : key === 'ArrowDown' ? dy > 1 : dy < -1;
+    if (!ok) continue;
+    const score = key === 'ArrowLeft' || key === 'ArrowRight' ? Math.abs(dx) : Math.abs(dy) * 4 + Math.abs(dx);
+    if (score < bestScore) {
+      bestScore = score;
+      best = el;
+    }
+  }
+  return best;
+}
+
+export function InventoryGrid({ container, items, categories, label, held, onSlot, onQuick, filter, emptyText = 'Hier liegt nichts.', hideCounts = false }: InventoryGridProps) {
+  const inspect = useInspect();
+  const lastTap = useRef<{ index: number; at: number } | null>(null);
+  const cells = container.slots
+    .map((stack, index) => ({ stack, index }))
+    .filter(({ stack }) => (container.form === 'pouch' ? stack !== null : true))
+    .filter(({ stack }) => !stack || !filter || filter(stack, defOf(items, stack.item)));
+
+  if (cells.length === 0 || (container.form === 'pouch' && cells.every((c) => !c.stack))) {
+    return <KnsEmpty className="hud-grid-empty" title={emptyText} />;
+  }
+
+  const keyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (!event.key.startsWith('Arrow')) return;
+    const next = neighbour(event.currentTarget, event.key);
+    if (!next) return;
+    event.preventDefault();
+    next.focus();
+  };
+
+  return (
+    <div className="hud-grid" role="group" aria-label={label}>
+      {cells.map(({ stack, index }) => {
+        const ref: SlotRef = { container: container.id, index };
+        const def = stack ? defOf(items, stack.item) : undefined;
+        const isHeld = held !== null && held.container === container.id && held.index === index;
+        const name = stack ? (def?.name ?? stack.item) : '';
+        const speech = stack ? `${name}${hideCounts ? '' : `, ${stack.count} Stück`}${isHeld ? ', aufgenommen' : ''}` : `Platz ${index + 1}: leer`;
+        const click = (event: MouseEvent<HTMLButtonElement>) => {
+          const now = Date.now();
+          const pointer = (event.nativeEvent as PointerEvent).pointerType;
+          const tap = lastTap.current;
+          lastTap.current = { index, at: now };
+          if (onQuick && stack && (event.shiftKey || (pointer === 'touch' && tap?.index === index && now - tap.at < HUD_DOUBLE_TAP_MS))) {
+            lastTap.current = null;
+            onQuick(ref);
+            return;
+          }
+          onSlot(ref);
+        };
+        const props = inspect.props(stack ? () => itemInspect(def, hideCounts ? null : stack.count, categories) : undefined, {
+          className: `hud-cell${isHeld ? ' hud-cell-held' : ''}${stack ? '' : ' hud-cell-free'}`,
+          onKeyDown: keyDown,
+        });
+        return (
+          <button key={index} type="button" {...props} data-hud-cell={String(index)} data-item={stack?.item} aria-label={speech} aria-pressed={isHeld} onClick={click}>
+            <HudIconView icon={def?.icon} />
+            {stack && <span className="hud-cell-name">{name}</span>}
+            {stack && !hideCounts && (
+              <span className="hud-cell-count" aria-hidden="true">
+                {stack.count}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

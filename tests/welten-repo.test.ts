@@ -6,6 +6,7 @@ import type { WorldInfo } from '../packages/welt3d/src/light/types';
 import { describe, expect, it } from 'vitest';
 
 const metas = import.meta.glob<WorldInfo>('../packages/worlds/*/src/meta.ts', { eager: true, import: 'meta' });
+const hudFiles = Object.keys(import.meta.glob('../packages/worlds/*/src/hud.ts'));
 const tests = import.meta.glob<string>('../packages/worlds/*/test*/*.test.ts', { eager: true, query: '?raw', import: 'default' });
 const nodeFs = (
   globalThis as unknown as {
@@ -29,6 +30,12 @@ function runsWorldContractChecks(source: string): boolean {
   return assigned !== null && new RegExp(`of\\s+${assigned[1]}\\b`).test(source);
 }
 
+function runsHudContractChecks(source: string): boolean {
+  if (/of\s+hudContractChecks\(/.test(source)) return true;
+  const assigned = /const\s+(\w+)\s*=\s*hudContractChecks\(/.exec(source);
+  return assigned !== null && new RegExp(`of\\s+${assigned[1]}\\b`).test(source);
+}
+
 const worlds = Object.entries(metas).map(([path, info]) => ({ folder: folderOf(path), info }));
 
 describe('Welten-Repo-Regeln (#1612)', () => {
@@ -37,6 +44,14 @@ describe('Welten-Repo-Regeln (#1612)', () => {
       .filter(({ info }) => !info.draft)
       .filter(({ folder }) => !Object.entries(tests).some(([path, source]) => folderOf(path) === folder && runsWorldContractChecks(source)))
       .map(({ folder }) => folder);
+    expect(missing).toEqual([]);
+  });
+
+  it('jede Welt mit src/hud.ts führt die HUD-Vertragsprüfungen (hudContractChecks) wirklich aus (#1803)', () => {
+    expect(hudFiles.length).toBeGreaterThanOrEqual(1);
+    const missing = hudFiles
+      .map(folderOf)
+      .filter((folder) => !Object.entries(tests).some(([path, source]) => folderOf(path) === folder && runsHudContractChecks(source)));
     expect(missing).toEqual([]);
   });
 

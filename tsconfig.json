@@ -29,6 +29,8 @@
     "packages/hof/test",
     "packages/quests/src",
     "packages/quests/test",
+    "packages/hud/src",
+    "packages/hud/test",
     "packages/schach3d/src",
     "packages/tisch3d/src",
     "packages/tisch3d/test",

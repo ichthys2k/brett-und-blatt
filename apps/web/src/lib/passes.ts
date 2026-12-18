@@ -119,6 +119,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:hof',
   // Quest-Stand (#1650, reist zusätzlich als Pass-Block `quests`).
   'brett-und-blatt:quests',
+  // Inventar der Welten (HUD H0, #1803; reist zusätzlich als Pass-Block `inventar`).
+  'brett-und-blatt:inventar',
 ] as const;
 export const SCOPED_PREFIXES = ['brett-und-blatt:einstellungen:'] as const;
 
