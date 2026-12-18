@@ -351,7 +351,7 @@ function paintAdventure(m: Malbrett): void {
     m.fill(x1, GROUND_Y + 1, p.z, x1, GROUND_Y + 6, p.z + 1, p.farbe);
     m.fill(x0, GROUND_Y + 6, p.z, x1, GROUND_Y + 7, p.z + 1, BLOCK_MARMOR);
     m.set(p.x, GROUND_Y + 8, p.z, BLOCK_LANTERN);
-    // Torfläche (Glas) im Bogen: reine Kulisse, die Funktion kommt in D3
+    // Torfläche (Glas) im Bogen: Kulisse, das Hindurchgehen übernimmt die Bühne (D3 #1897)
     m.fill(p.x - 1, GROUND_Y + 1, p.z, p.x + 1, GROUND_Y + 5, p.z, BLOCK_GLASS);
   }
 }

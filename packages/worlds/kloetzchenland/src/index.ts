@@ -45,7 +45,7 @@ export {
   startFromSearch,
   type KloetzchenVariant,
 } from './variante';
-export { DORF_TISCHE, tablesEnabled, type DorfTisch } from './dorfTische';
+export { DORF_TISCHE, tablesEnabled, type DorfPortal, type DorfTisch } from './dorfTische';
 export { BACK_TO_SPAWN_EVENT, DORF_ORT_KEY, clearReturnSpot, onBackToSpawn, peekReturnSpot, requestBackToSpawn, saveReturnSpot } from './dorfOrt';
 export type { KloetzchenStoreProfile } from './storage';
 export {

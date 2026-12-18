@@ -196,12 +196,15 @@ export const BRETTGASSE_LAUBEN: readonly { box: Box; dachY: number }[] = [
 
 export const ABENTEUERPLATZ: Box = [32, 30, 56, 54];
 
-/** Portalbögen, reine Deko (die Funktion kommt in D3). Mitte in x, Reihe bei z; Pfeilerfarbe als Wollblock. */
+/** Portalbögen (D3 #1897: Ziele wechseln täglich, siehe `portale.ts`). Mitte in x, Reihe bei z; Pfeilerfarbe als Wollblock. */
 export const PORTALE: readonly { id: string; x: number; z: number; farbe: number }[] = [
   { id: 'portal-rot', x: 38, z: 40, farbe: 20 },
   { id: 'portal-blau', x: 44, z: 40, farbe: 21 },
   { id: 'portal-gruen', x: 50, z: 40, farbe: 23 },
 ];
+
+/** Standpunkt je Portal für die Nähe-Anzeige: Mitte des Bogens (2 Blöcke tief). */
+export const DORF_PORTAL_SITES: readonly (readonly [number, number])[] = PORTALE.map((p) => [p.x, p.z] as const);
 
 /* ---------------------------------------------------------------------------------------------- */
 /* Stadtmauer und Tore                                                                             */

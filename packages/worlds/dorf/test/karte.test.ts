@@ -9,6 +9,7 @@ import {
   MAUERTREPPEN,
   MUEHLE,
   PORTALE,
+  DORF_PORTAL_SITES,
   SCHWARZES_BRETT,
   SPAWN,
   STAENDE,
@@ -68,6 +69,7 @@ describe('Dorfkarte: Aufbau (#1836)', () => {
     for (const s of STAENDE) expect(solid(dorfBlockAt(s.box[0], GROUND_Y + 1, s.box[1]))).toBe(true);
     expect(solid(dorfBlockAt(SCHWARZES_BRETT.box[0] + 1, SCHWARZES_BRETT.unten, SCHWARZES_BRETT.box[1]))).toBe(true);
     expect(PORTALE.length).toBe(3);
+    expect(DORF_PORTAL_SITES.length).toBe(PORTALE.length);
     // das Wahrzeichen überragt alles andere
     let highest = 0;
     for (let y = 31; y >= 0 && highest === 0; y -= 1) if (dorfBlockAt(8, y, -18) !== BLOCK_AIR) highest = y;
@@ -108,6 +110,15 @@ describe('Dorfkarte: begehbar (#1836)', () => {
     expect(canStand(SCHWARZES_BRETT.box[0] + 1, SCHWARZES_BRETT.box[1] + 1)).toBe(true);
     // Podest: 2 Blöcke hoch, Treppe führt hinauf
     expect(canStandAt(-5, GROUND_Y + 3, 15)).toBe(true);
+  });
+
+  it('erreicht vor jedem Portalbogen einen Standplatz in Reichweite des Schilds (D3 #1897)', () => {
+    for (const [x, z] of DORF_PORTAL_SITES) {
+      // Die Bühne zeigt das Schild bis 3,4 Blöcke um die Mitte (x + 0,5, z + 0,5); südlich wie nördlich muss man dort stehen können.
+      const reach = (nz: number) => [x - 1, x, x + 1].some((nx) => canStand(nx, nz) && (nx + 0.5 - (x + 0.5)) ** 2 + (nz + 0.5 - (z + 0.5)) ** 2 <= 3.4 ** 2);
+      expect(reach(z + 2), `Portal ${x},${z} Südseite`).toBe(true);
+      expect(reach(z - 1), `Portal ${x},${z} Nordseite`).toBe(true);
+    }
   });
 
   it('erreicht die Eingänge von Rathaus, Taverne und Spielhäusern und steht dort im Innenraum', () => {

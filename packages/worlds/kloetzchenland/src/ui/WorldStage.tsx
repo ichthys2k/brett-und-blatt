@@ -5,7 +5,7 @@
  * 9er-Bauliste, lokale Persistenz und `WorldNet` mit Baurechten.
  */
 import { createPushSender, detectPushHits, tickPushSender, type PushEvent, type PushNeighbor } from '@brett-und-blatt/physik3d/push';
-import { tablesEnabled } from '../dorfTische';
+import { tablesEnabled, type DorfPortal } from '../dorfTische';
 import { clearReturnSpot, onBackToSpawn, peekReturnSpot, saveReturnSpot } from '../dorfOrt';
 import { bubbleBlocksPush, bubbleDistance, bubbleOpacity, getBubblePref, inBubble, subscribeBubblePref } from '../schutzblase';
 import { KLOETZCHEN_VARIANT, lobbyBuildEnabled, nearestSiteIndex, startFromSearch, type KloetzchenVariant } from '../variante';
@@ -343,6 +343,10 @@ export interface KloetzchenStageProps {
   onSelectSlot: (slot: number) => void;
   onNotice: (text: string, tone?: FeedTone) => void;
   actionTriggerRef: RefObject<KloetzchenActions | null>;
+  /** Portale (D3 #1897, nur mit `variant.portalSites`): Ziele in der Reihenfolge der Torbögen; fehlen sie, sind die Bögen nur Kulisse. */
+  portals?: readonly DorfPortal[];
+  /** Hindurchgehen: die Web-App navigiert zum Ziel (die Bühne merkt sich vorher den Ort). */
+  onUsePortal?: (portalId: string) => void;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
   /** Uhr der Tageszeit; die Ansicht zeigt daraus den Tagesabschnitt in der Kopfzeile. */
@@ -2151,6 +2155,10 @@ export interface KloetzchenWorldViewProps {
   tableStatus?: (gameId: string) => { text: string; action: 'join' | 'new' | 'watch' } | null;
   /** Setzt sich an den Tisch dieses Spiels: betritt oder legt den Raum an; die Web-App merkt sich den Rückweg. */
   onSitAtTable?: (gameId: string) => void;
+  /** Portale (D3 #1897, nur mit `variant.portalSites`): Ziele in der Reihenfolge der Torbögen; fehlen sie, sind die Bögen nur Kulisse. */
+  portals?: readonly DorfPortal[];
+  /** Hindurchgehen: die Web-App navigiert zum Ziel (die Bühne merkt sich vorher den Ort). */
+  onUsePortal?: (portalId: string) => void;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
   /** Reaktionen des eigenen Rads für das Radialmenü (H2 #1805, Taste G). */
@@ -2210,6 +2218,8 @@ export function KloetzchenWorldView({
   canOnline = false,
   tableStatus,
   onSitAtTable,
+  portals,
+  onUsePortal,
   reaction = null,
   reactionChoices = [],
   onReactionPick,
@@ -2354,6 +2364,16 @@ export function KloetzchenWorldView({
     const i = nearestSiteIndex(variant.tableSites, hud.pos[0], hud.pos[2]);
     return i === null ? null : (variant.tables[i] ?? null);
   }, [hud.pos, variant]);
+  // Portale (D3 #1897): Nähe zu einem Torbogen zeigt Schild und Knopf „Hindurchgehen“.
+  const portalHere = useMemo(() => {
+    if (!variant.portalSites || !portals || !onUsePortal) return null;
+    const i = nearestSiteIndex(variant.portalSites, hud.pos[0], hud.pos[2], 3.4);
+    return i === null ? null : (portals[i] ?? null);
+  }, [hud.pos, variant, portals, onUsePortal]);
+  const portalHereRef = useRef(portalHere);
+  portalHereRef.current = portalHere;
+  const onUsePortalRef = useRef(onUsePortal);
+  onUsePortalRef.current = onUsePortal;
   const zoneName = variant.zoneAt ? variant.zoneAt(hud.pos[0], hud.pos[2]) : null;
   const tableGameRef = useRef(tableGame);
   tableGameRef.current = tableGame;
@@ -2614,6 +2634,9 @@ export function KloetzchenWorldView({
         } else if (g && onOpenGameRef.current) {
           rememberSpot();
           onOpenGameRef.current(g.game);
+        } else if (portalHereRef.current && onUsePortalRef.current) {
+          rememberSpot();
+          onUsePortalRef.current(portalHereRef.current.id);
         }
       }
     },
@@ -2717,6 +2740,17 @@ export function KloetzchenWorldView({
       ],
     });
   }, [canOnline, device, hudMode, onOpenGame, onSitAtTable, pin, rememberSpot, roomTables, tableGame, tableState?.action, tableState?.text]);
+  useEffect(() => {
+    if (!portalHere || !onUsePortal || tableGame) {
+      pin('portal', null);
+      return;
+    }
+    const key = keyHint(KLOETZCHEN_HUD, hudMode, 'tisch', device);
+    pin('portal', {
+      text: `Portal: ${portalHere.name} (${portalHere.text})`,
+      actions: [{ label: key ? `Hindurchgehen (${key})` : 'Hindurchgehen', onPress: () => { rememberSpot(); onUsePortal(portalHere.id); }, data: { 'dorf-portal': portalHere.id } }],
+    });
+  }, [device, hudMode, onUsePortal, pin, portalHere, rememberSpot, tableGame]);
   useEffect(() => {
     pin('wasser', hud.inWater ? { text: `Im Wasser – ${hintFor(KLOETZCHEN_HUD, 'jump', device, hudMode)} zum Auftauchen` } : null);
   }, [device, hud.inWater, hudMode, pin]);

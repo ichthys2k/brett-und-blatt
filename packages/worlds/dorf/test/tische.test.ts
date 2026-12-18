@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DORF_TABLE_SITES } from '../src/karte';
+import { DORF_PORTAL_SITES, DORF_TABLE_SITES } from '../src/karte';
 import {
   TISCH_RUBRIKEN_JE_PLATZ,
   TISCH_SPIELE,
@@ -17,6 +17,7 @@ describe('Dorftische (D2 #1896)', () => {
     expect(DORF_VARIANT.tables.length).toBe(DORF_TABLE_SITES.length);
     expect(DORF_VARIANT.tableSites).toBe(DORF_TABLE_SITES);
     expect(DORF_VARIANT.tableRooms).toBe(true);
+    expect(DORF_VARIANT.portalSites).toBe(DORF_PORTAL_SITES);
   });
 
   it('zeigt nie dasselbe Spiel an zwei Tischen zugleich', () => {

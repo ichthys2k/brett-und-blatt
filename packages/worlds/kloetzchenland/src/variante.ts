@@ -25,6 +25,8 @@ export interface KloetzchenVariant {
   /** Spieltische (Plätze `[x, z]` und Spiele in gleicher Reihenfolge). */
   tableSites: readonly (readonly [number, number])[];
   tables: readonly DorfTisch[];
+  /** Portale (D3 #1897): Plätze `[x, z]` der Torbögen; die Ziele reicht die Web-App als `portals` in gleicher Reihenfolge. */
+  portalSites?: readonly (readonly [number, number])[];
   /** Ortsname an einer Stelle (Kopfzeile), falls die Welt Orte kennt. */
   zoneAt?: (x: number, z: number) => string;
   resetTitle: string;

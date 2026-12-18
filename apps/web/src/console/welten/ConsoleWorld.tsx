@@ -15,7 +15,8 @@ import { GAME_SERVER, createRoom, onlineErrorKey, useRoomConnection, watchOpenRo
 // Reine Datei ohne Abhängigkeiten (wie `schutzblase`): die Web-App führt die Welten nicht als Paket.
 import { dorfTische } from '../../../../../packages/worlds/dorf/src/tische';
 import { boardEntries, pickOpenRoom, pickRunningRoom, tableStatus } from '../../lib/dorfTische';
-import { askRoomPublic } from '../../lib/dreiD';
+import { askRoomPublic, threeDGames } from '../../lib/dreiD';
+import { portalSlot, portalText, portalZiele, portalZuordnung } from '../../lib/dorfPortale';
 import { RoomVoice } from '../../components/RoomVoice';
 import { setPendingRoomGame } from '../../lib/pendingRoomGame';
 import { t } from '../../i18n';
@@ -225,6 +226,24 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
     [openRooms, tableRooms],
   );
   const sitAtTable = useCallback((gameId: string) => void handleSitAtTable(gameId), [handleSitAtTable]);
+
+  /** Portale im Dorf (D3 #1897): Ziele wechseln täglich; der Rückweg ins Dorf bleibt gemerkt (`WORLD_RETURN_KEY`). */
+  const portalGames = useMemo(() => (worldId === 'dorf' ? portalZuordnung(portalZiele(threeDGames()), portalSlot(Date.now())) : []), [worldId]);
+  const portals = useMemo(() => portalGames.map((g) => ({ id: g.id, name: g.name, symbol: g.symbol, text: portalText(g, openRooms) })), [portalGames, openRooms]);
+  const usePortal = useCallback(
+    (portalId: string) => {
+      const target = portalGames.find((g) => g.id === portalId);
+      if (!target) return;
+      try {
+        sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+      } catch {
+        /* ohne Speicher kein Rückweg */
+      }
+      connection?.leave();
+      navigate(target.href);
+    },
+    [connection, portalGames],
+  );
   const board = useMemo(() => (tableRooms && openRooms ? boardEntries(openRooms) : []), [openRooms, tableRooms]);
   const boardTables = useMemo(
     () => (tableRooms ? dorfTische().map((tisch) => ({ game: tisch.game, name: tisch.name, rubrik: tisch.rubrik ?? '', text: tableStatus(openRooms, tisch.game, tisch.min, tisch.max).text })) : []),
@@ -374,6 +393,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         canSaveToServer={canSaveToServer}
         canOnline={Boolean(GAME_SERVER)}
         {...(tableRooms ? { tableStatus: tableStatusFor, onSitAtTable: sitAtTable } : {})}
+        {...(portals.length > 0 ? { portals, onUsePortal: usePortal } : {})}
         reaction={reaction}
         {...(info.hud ? { reactionChoices: reactions.choices, onReactionPick: reactions.pick } : {})}
         {...(klassenLauf.hooks ?? {})}

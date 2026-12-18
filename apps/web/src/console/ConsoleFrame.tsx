@@ -60,20 +60,30 @@ function readWorldReturn(): string | null {
   }
 }
 
-/** „Zurück ins Dorf“ über allen Seiten, solange man von einem Dorf-Tisch kam. In der Welt selbst räumt es den Zettel weg. */
+/** Welt-Id aus dem Rückweg (`#/welt/<id>[/<code>]`). */
+function worldIdOf(hash: string): string | null {
+  const m = /^#\/welt\/([^/?]+)/.exec(hash);
+  return m ? decodeURIComponent(m[1]!) : null;
+}
+
+/**
+ * „Zurück ins Dorf“ über allen Seiten, solange man von einem Dorf-Tisch oder durch ein Portal kam (D3 #1897: auch in
+ * den Welten, in die ein Portal führt). Zurück in der Welt des Rückwegs räumt es den Zettel weg.
+ */
 function WorldReturn() {
   const route = useRoute();
   const target = readWorldReturn();
+  const inTargetWorld = route.name === 'world' && target !== null && route.worldId === worldIdOf(target);
   useEffect(() => {
-    if (route.name === 'world') {
+    if (inTargetWorld) {
       try {
         globalThis.sessionStorage?.removeItem(WORLD_RETURN_KEY);
       } catch {
         /* ohne Speicher kein Rückweg */
       }
     }
-  }, [route]);
-  if (!target || route.name === 'world') return null;
+  }, [inTargetWorld]);
+  if (!target || inTargetWorld) return null;
   return (
     <div className="kns-world-return">
       <button

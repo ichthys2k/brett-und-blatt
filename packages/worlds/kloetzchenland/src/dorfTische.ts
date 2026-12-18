@@ -28,3 +28,16 @@ export function tablesEnabled(search: string = typeof location !== 'undefined' ?
     return true;
   }
 }
+
+/**
+ * Portal im Dorf (D3 #1897): ein Torbogen mit einem Ziel außerhalb des Dorfs. Die Web-App liefert die Liste in der
+ * Reihenfolge von `KloetzchenVariant.portalSites`; die Bühne zeigt Schild und Knopf und meldet das Durchgehen
+ * (`onUsePortal`). Nur Name, Symbol und eine Kurzzeile, nie Freitext.
+ */
+export interface DorfPortal {
+  id: string;
+  name: string;
+  symbol: string;
+  /** Kurzzeile fürs Schild, z. B. „3D-Jump’n’Run · 2 Spielende in offenen Runden“. */
+  text: string;
+}
