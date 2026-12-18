@@ -10,6 +10,7 @@ import {
   type WorldBounds,
   type WorldNetChannelMode,
 } from '@brett-und-blatt/welt3d/light';
+import { isPhraseId } from '@brett-und-blatt/online';
 import { isEmoteId } from './emotes';
 import { isValidKisteEvent, type KisteDiagnostics, type KisteNetEvent } from './kiste';
 import { isValidSharedState, type SharedState } from '@brett-und-blatt/hud/light';
@@ -49,6 +50,8 @@ export type KloetzchenNetEvent =
   | { type: 'setRights'; allowGuestsBuild: boolean; by: string }
   | { type: 'reset'; seed: string; by: string }
   | { type: 'emote'; id: string; by: string }
+  /** Fester Schnellsatz (#1868): nur die Nummer aus dem Katalog, nie Text. */
+  | { type: 'phrase'; id: number; by: string }
   /** Tageszeit der Raumleitung (#1714): Phase 0..1, nur von ihr. */
   | { type: 'tag'; phase: number; by: string }
   /** Gemeinsame Kiste (HUD H4 #1807): Umschlag eines Gasts an die Raumleitung bzw. neuer Stand von ihr. */
@@ -120,6 +123,7 @@ export function isValidKloetzchenEvent(
   if (!isActorId(ev.by) || ev.by !== senderId) return false;
 
   if (ev.type === 'emote') return isEmoteId(ev.id);
+  if (ev.type === 'phrase') return isPhraseId(ev.id);
   if (ev.type === 'kiste-zug' || ev.type === 'kiste') return isValidKisteEvent(ev, senderId, hostMemberId);
 
   if (ev.type === 'tag') {
@@ -203,6 +207,7 @@ export function applyKloetzchenEvent(
     case 'deltas':
       return event.deltas.reduce((d, delta) => appendDeltaToDoc(d, delta), doc);
     case 'emote':
+    case 'phrase':
     case 'tag':
     case 'kiste-zug':
     case 'kiste':

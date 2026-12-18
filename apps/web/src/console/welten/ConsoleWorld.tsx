@@ -12,6 +12,8 @@ import { useWorldPlayCredit } from '../../lib/worldPlayCredit';
 import { loadSources } from '../../lib/learnSources';
 import { loadCollection } from '../../lib/library';
 import { GAME_SERVER, createRoom, onlineErrorKey, useRoomConnection } from '../../lib/online';
+import { askRoomPublic } from '../../lib/dreiD';
+import { RoomVoice } from '../../components/RoomVoice';
 import { setPendingRoomGame } from '../../lib/pendingRoomGame';
 import { t } from '../../i18n';
 import { pageAddress, navigate, paths } from '../../lib/router';
@@ -175,7 +177,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
     if (!GAME_SERVER || roomBusy) return;
     setRoomBusy(true);
     try {
-      const nextCode = await createRoom({ isPublic: false, world: true });
+      const isPublic = await askRoomPublic();
+      const nextCode = await createRoom({ isPublic, world: true, hub: worldId, voice: !isPublic });
       navigate(paths.worldRoom(worldId, nextCode, forceFallback ? { fallback: true } : undefined));
     } catch {
       await askAlert({
@@ -292,6 +295,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         {...(klassenLauf.hooks ?? {})}
       />
       {!info.hud && <WorldReactions onReact={setReaction} />}
+      {code && GAME_SERVER && <RoomVoice connection={connection} state={roomState} />}
       {klassenLauf.panel}
     </ConsoleFrame>
   );
