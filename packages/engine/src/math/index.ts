@@ -32,6 +32,29 @@ export {
   type NumberFormat,
 } from './rational';
 export { checkTypedAnswer, parseSurdAnswer } from './answer';
+export {
+  celsiusToKelvin,
+  checkQuantityAnswer,
+  convert,
+  formatNormal,
+  formatQuantity,
+  formatQuantityNumber,
+  formatQuantityTex,
+  kelvinToCelsius,
+  parseQuantity,
+  parseTolerance,
+  parseUnit,
+  sameDimension,
+  sameUnit,
+  tryParseUnit,
+  unitTex,
+  unitText,
+  type Dim,
+  type Quantity,
+  type Tolerance,
+  type Unit,
+  type UnitFactor,
+} from './units';
 export { parseExpr, evalExpr, evalSurd, evaluate, exprVariables, parseCondition, checkCondition, type Expr, type Scope, type Condition } from './expr';
 export {
   compileTemplate,

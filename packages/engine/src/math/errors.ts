@@ -1959,6 +1959,11 @@ export const ERROR_RULES: Readonly<Record<string, ErrorRuleInfo>> = {
   'nicht-gebuendelt': { label: 'Beim Bündeln Plättchen statt ihres Werts gezählt', topics: ['Zahlen'] },
   'abgerundet-immer': { label: 'Beim Runden immer abgerundet', topics: ['Runden'] },
   'aufgerundet-immer': { label: 'Beim Runden immer aufgerundet', topics: ['Runden'] },
+  // Physik: Einheiten und Größen (#1857)
+  'einheit-faktor-3-6-vertauscht': { label: 'Beim Umrechnen m/s ↔ km/h mit 3,6 multipliziert statt geteilt (oder umgekehrt)', topics: ['Physik'] },
+  'zehnerpotenz-verschoben': { label: 'Zehnerpotenz beim Vorsatz oder in der Normdarstellung verschoben (kilo/milli, 10³ statt 10⁻³)', topics: ['Physik'] },
+  'flaeche-cm2-m2-verwechselt': { label: 'Flächen und Volumina mit 10, 100 oder 1000 je Längeneinheit umgerechnet statt mit dem Quadrat bzw. der dritten Potenz', topics: ['Physik'] },
+  'einheit-fehlt': { label: 'Die Einheit vergessen (nur die Zahl angegeben)', topics: ['Physik'] },
 };
 
 export interface CompiledErrorRule {
