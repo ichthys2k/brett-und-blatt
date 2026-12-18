@@ -212,3 +212,15 @@ describe('welt3d #1831: Ducken, Kriechen, Rolle, Doppelsprung und Hangeln aus de
     expect(clipForMotion(dj.trail[21]!)).toBe('doppelsprung');
   });
 });
+
+describe('Neigung des Rumpfs (Rückmeldung Cornelius 18.12.2026)', () => {
+  it('Hecht, Kriechen, Schwimmen, Tauchen, Gleiten, Fliegen und Rollen kippen den Rumpf nach vorn (rx ≤ 0 am Rumpf)', () => {
+    for (const id of ['hecht', 'kriechen', 'schwimmen', 'tauchen', 'gleiten', 'fliegen', 'rollen']) {
+      const clip = figureClip(id);
+      expect(clip, id).toBeTruthy();
+      const rxs = (clip!.tracks.body ?? []).map((key) => key.rx ?? 0);
+      expect(Math.min(...rxs), id).toBeLessThan(0);
+      expect(Math.max(...rxs), id).toBeLessThanOrEqual(0);
+    }
+  });
+});
