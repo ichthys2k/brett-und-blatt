@@ -181,6 +181,11 @@ describe('Turnierbuch und Sicherung', () => {
     expect(mergeDecks(old, { decks: {} }).book?.stats.wins).toBe(0);
   });
 
+  it('geerbte Schlüssel wie „toString“ gelten nicht als Karte (WEB-S-12)', () => {
+    const run = { ...startRun('farm', 'x'), cards: ['toString', 'constructor', 'farm_coldblood'] };
+    expect(sanitizeBook({ ...emptyBook(), run }).run?.cards).toEqual(['farm_coldblood']);
+  });
+
   it('auch mit vollem Lauf und Turnier bleibt das Buch klein', () => {
     const book: Book = { ...emptyBook(), run: { ...startRun('farm', 'x'), cards: Array(40).fill('farm_coldblood') }, arena: { ...startArena('y'), house: 'farm', cards: Array(30).fill('farm_coldblood') }, plays: Array.from({ length: 60 }, (_, i) => `${'p'.repeat(20)}${i}`) };
     expect(JSON.stringify(sanitizeBook(book)).length).toBeLessThan(4000);
