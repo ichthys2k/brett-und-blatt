@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph8-05-merkkaesten","name":"Physik Klasse 8 – Licht und Reflexion (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph8-05:mk-sehen	Brett & Blatt::Physik::Licht und Reflexion	Wir sehen einen Gegenstand, wenn {{c1::Licht}} von ihm in das {{c2::Auge}} gelangt. Das Auge ist ein {{c3::Empfänger}}; es sendet {{c4::kein Licht}} aus. Ein Körper, der nicht leuchtet, wirft Licht einer Lichtquelle zurück.	Sehen und Lichtstrahl	Eine Kerze leuchtet selbst; das Papier daneben sehen wir nur, weil es ihr Licht zurückwirft.			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-05:mk-streuung-absorption	Brett & Blatt::Physik::Licht und Reflexion	Trifft Licht auf einen Körper, kann es {{c1::zurückgeworfen}}, {{c2::absorbiert}} oder bei durchsichtigen Stoffen {{c3::hindurchgelassen}} werden. An rauen Flächen wird es {{c4::gestreut}}. Das absorbierte Licht ist nicht verschwunden, seine Energie erwärmt den Körper.	Streuung und Absorption	Ein schwarzes T-Shirt absorbiert viel Licht und wird in der Sonne heiß.			fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-05:mk-reflexionsgesetz	Brett & Blatt::Physik::Licht und Reflexion	Bei der Reflexion wird der Strahl am {{c1::Lot}} gemessen. Es gilt: {{c2::Einfallswinkel}} = {{c3::Reflexionswinkel}}. Einfallender Strahl, reflektierter Strahl und Lot liegen in {{c4::einer Ebene}}.	Reflexionsgesetz	Fällt ein Strahl unter 35 Grad zum Lot ein, wird er unter 35 Grad zum Lot reflektiert.	"<img src=""figur-spiegelung-35-0.svg"">"		fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-05:mk-spiegelbild	Brett & Blatt::Physik::Licht und Reflexion	Das Spiegelbild im ebenen Spiegel scheint {{c1::hinter}} der Spiegelfläche zu liegen, {{c2::genauso weit}} dahinter, wie der Gegenstand davor steht. Es ist {{c3::gleich groß}} wie der Gegenstand und nicht auf einem Schirm {{c4::auffangbar}}.	Spiegelbild	Wer 2 m vor dem Spiegel steht, ist 4 m von seinem Spiegelbild entfernt.			fach::physik klasse::8 niveau::e

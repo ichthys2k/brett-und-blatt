@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { learnPackFromText } from '../packages/engine/src';
+import { MISCONCEPTIONS } from '../packages/engine/src/physics/misconceptions';
+import { ERROR_RULES } from '../packages/engine/src/math/errors';
 
 /*
  * Physik-Pakete (#1858, #1859; Plan `docs/spiele/physik-lehrplan-bw.md`, Abschnitt 4): Dateien unter `content/physik/` folgen den Regeln
@@ -112,4 +114,31 @@ describe('Physik-Pakete (#1858, #1859)', () => {
       }
     });
   }
+  it('jede verwendete Fehler- und Fehlvorstellungs-Kennung ist registriert', () => {
+    const fehler = new Set<string>();
+    const fehlvorstellungen = new Set<string>();
+    for (const [path, text] of Object.entries(TEXTS)) {
+      const data = learnPackFromText(text, path);
+      // Felder der Notiz = Spalten ohne guid, Stapel und Tags (`#columns:` der Datei).
+      const header = /^#columns:(.*)$/m.exec(text)?.[1]?.split('\t') ?? [];
+      const fieldNames = header.filter((c) => c !== 'guid' && c !== 'Stapel' && c !== 'Tags');
+      const fehlerIndex = fieldNames.indexOf('Fehler');
+      for (const row of data.rows) {
+        const raw = fehlerIndex >= 0 ? (row.fields[fehlerIndex] ?? '') : '';
+        for (const m of raw.matchAll(/(?:^|;|\n|<br\s*\/?>)\s*([a-zäöüß0-9-]+)\s*=/gi)) fehler.add(m[1]!.toLowerCase());
+        for (const tag of row.tags ?? []) {
+          const m = /^fehlvorstellung::\d+::(.+)$/i.exec(tag);
+          if (m) fehlvorstellungen.add(m[1]!.toLowerCase());
+        }
+      }
+    }
+    expect(fehler.size + fehlvorstellungen.size, 'es gibt verwendete Kennungen').toBeGreaterThan(0);
+    for (const id of fehler) expect(ERROR_RULES[id]?.label, `Fehlerkennung „${id}“ in errors.ts eintragen`).toBeTruthy();
+    for (const id of fehlvorstellungen) {
+      // Eine Kennung, die zugleich reine Rechenfehlerregel ist (z. B. Einheitenfehler), steht nur in errors.ts.
+      if (!MISCONCEPTIONS[id] && fehler.has(id)) continue;
+      expect(MISCONCEPTIONS[id]?.label, `Fehlvorstellung „${id}“ in misconceptions.ts eintragen (label)`).toBeTruthy();
+      expect(MISCONCEPTIONS[id]?.explanation, `Fehlvorstellung „${id}“: Erklärung`).toBeTruthy();
+    }
+  });
 });

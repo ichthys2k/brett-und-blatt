@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph8-05-paare","name":"Physik Klasse 8 – Licht und Reflexion (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph8-05:p-sonne	Brett & Blatt::Physik::Licht und Reflexion	Sonne	Lichtquelle: erzeugt selbst Licht	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-05:p-mond	Brett & Blatt::Physik::Licht und Reflexion	Mond	Nur beleuchtet: wirft Sonnenlicht zurück	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-05:p-schwarzer-stoff	Brett & Blatt::Physik::Licht und Reflexion	schwarzer Stoff in der Sonne	absorbiert viel Licht und wird warm	fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-05:p-raue-wand	Brett & Blatt::Physik::Licht und Reflexion	raue Wand	streut das Licht in viele Richtungen	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-05:p-glatter-spiegel	Brett & Blatt::Physik::Licht und Reflexion	glatter Spiegel	reflektiert das Licht gerichtet	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-05:p-einfallswinkel	Brett & Blatt::Physik::Licht und Reflexion	Einfallswinkel 30 Grad	Reflexionswinkel 30 Grad	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-05:p-lot	Brett & Blatt::Physik::Licht und Reflexion	Lot	steht senkrecht auf der Fläche	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-05:p-milchglas	Brett & Blatt::Physik::Licht und Reflexion	Milchglas	durchscheinend: lässt Licht durch und streut es	fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-05:p-spiegelbild-abstand	Brett & Blatt::Physik::Licht und Reflexion	Gegenstand 2 m vor dem Spiegel	Spiegelbild scheint 2 m hinter dem Spiegel	fach::physik klasse::8 niveau::e
+bub:physik:ph8-05:p-auge	Brett & Blatt::Physik::Licht und Reflexion	Auge	Empfänger: nimmt Licht auf	fach::physik klasse::8 niveau::g niveau::m niveau::e

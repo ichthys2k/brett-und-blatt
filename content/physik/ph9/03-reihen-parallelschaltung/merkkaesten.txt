@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph9-03-merkkaesten","name":"Physik Klasse 9 – Reihen- und Parallelschaltung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph9-03:mk-messen	Brett & Blatt::Physik::Reihen- und Parallelschaltung	Ein Amperemeter misst die {{c1::Stromstärke}} und wird {{c2::in Reihe}} zum Bauteil eingebaut; es hat einen sehr kleinen Widerstand. Ein Voltmeter misst die {{c3::Spannung}} und wird {{c4::parallel}} zum Bauteil angeschlossen.	Stromstärke und Spannung messen	Soll der Strom durch eine Lampe gemessen werden, öffnet man die Leitung und setzt das Amperemeter an diese Stelle. Das Voltmeter dagegen legt man an beide Anschlüsse der Lampe.			fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-03:mk-reihe	Brett & Blatt::Physik::Reihen- und Parallelschaltung	In der Reihenschaltung ist die Stromstärke an jeder Stelle {{c1::gleich groß}}: I = I₁ = I₂. Die Spannungen {{c2::addieren}} sich (Maschenregel): U = U₁ + U₂. Bei gleichen Lampen bekommt jede {{c3::gleich viel}} von der Quellenspannung. Fällt eine Lampe aus, {{c4::erlöschen alle}}.	Reihenschaltung	Bei 6 V Quellenspannung und zwei gleichen Lampen liegen an jeder Lampe 3 V.			fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-03:mk-parallel	Brett & Blatt::Physik::Reihen- und Parallelschaltung	In der Parallelschaltung liegt an jedem Zweig die {{c1::gleiche Spannung}}: U = U₁ = U₂. Die Stromstärken {{c2::addieren}} sich (Knotenregel): I = I₁ + I₂. Bei gleichen Lampen teilt sich der Strom in {{c3::gleiche}} Teile. Fällt ein Zweig aus, arbeiten die anderen {{c4::unverändert weiter}}.	Parallelschaltung	Fließen in den Zweigen 0,5 A und 1,5 A, so fließen in der Hauptleitung 2 A.			fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-03:mk-modell	Brett & Blatt::Physik::Reihen- und Parallelschaltung	Im Wassermodell entspricht die Batterie einer {{c1::Pumpe}}, die Leitungen entsprechen {{c2::Rohren}} und eine Lampe einem {{c3::Hindernis oder Wasserrad}}. Die Ladungsträger werden {{c4::nicht verbraucht}}: Im geschlossenen Stromkreis fließt überall gleich viel durch. Umgewandelt wird Energie.	Stromkreis im Modell	Auf dem Weg durch die Lampe geht kein Wasser verloren; die Pumpe muss aber Energie liefern, damit es weiter im Kreis fließt.			fach::physik klasse::9 niveau::g niveau::m niveau::e
