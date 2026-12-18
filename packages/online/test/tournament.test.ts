@@ -563,3 +563,23 @@ describe('Umbau (W-058 Stufe 0)', () => {
     expect(table[2]).toMatchObject({ points: 0, scored: 1, conceded: 7 });
   });
 });
+
+describe('Online-Einschreibung: Leitung entfernt Einträge (SRV-C-3)', () => {
+  it('nur die Leitung, nur in der Einschreibung; Entfernte kommen nicht wieder herein', () => {
+    const { t } = setup(3, 'knockout');
+    const [a, b] = t.view(LEADER).players;
+    expect(t.removeEntrant(token(2), a!.id)).toBe('Das darf nur die Leitung.');
+    expect(t.removeEntrant(LEADER, a!.id)).toBeNull();
+    expect(t.view(LEADER).players.map((p) => p.id)).not.toContain(a!.id);
+    expect(t.join(token(0), 'Spieler0', '🦊')).toMatch(/entfernt/);
+    // Wer nicht entfernt wurde, kann sich weiter austragen und wieder einschreiben.
+    expect(t.leave(token(1))).toBeNull();
+    expect(t.join(token(1), 'Spieler1', '🦊')).toBeNull();
+    expect(JSON.stringify(t.view(LEADER))).not.toContain(token(0));
+    expect(t.view(LEADER).players.some((p) => p.id === b!.id)).toBe(false);
+    t.join(token(3), 'Spieler3', '🦊');
+    t.join(token(4), 'Spieler4', '🦊');
+    expect(t.start(LEADER)).toBeNull();
+    expect(t.removeEntrant(LEADER, t.view(LEADER).players[0]!.id)).toBe('Das geht gerade nicht.');
+  });
+});

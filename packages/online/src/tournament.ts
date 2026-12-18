@@ -88,6 +88,9 @@ export interface TournamentDeps {
  * Nach dem Ende lassen sich nur fertige Ergebnisse berichtigen (SRV-C-7): Nach einem vorzeitigen Ende zählen
  * offene Partien nicht mehr (#1643), sie werden auch nicht mehr entschieden.
  */
+/** Höchstens so viele entfernte Kennungen merkt sich ein Turnier (SRV-C-3). */
+const TOURNAMENT_REMOVED_MAX = 200;
+
 const TOURNAMENT_OVER = 'Das Turnier ist beendet; offene Partien werden nicht mehr entschieden.';
 
 export class Tournament {
@@ -327,6 +330,7 @@ export class Tournament {
     if (isLocal(this.s)) return 'Die Leitung trägt die Teilnehmer ein.';
     if (this.s.phase !== 'signup') return 'Die Einschreibung ist beendet.';
     if (this.playerByToken(token)) return null;
+    if (this.s.removed?.includes(token)) return 'Die Leitung hat dich aus diesem Turnier entfernt.';
     if (this.s.players.length >= TOURNAMENT_MAX_PLAYERS) return 'Das Turnier ist voll.';
     // Bundesliga online: Jeder gegen jeden wird bei vielen Teilnehmern zu groß (#202).
     if (this.s.settings.format === 'league' && this.s.players.filter((p) => !p.pair).length >= LEAGUE_ONLINE_MAX_PLAYERS) return `Der Bundesliga-Modus ist online auf ${LEAGUE_ONLINE_MAX_PLAYERS} Teilnehmer begrenzt. Für mehr eignen sich die WM-Form (Gruppen) oder das Schweizer System.`;
@@ -652,10 +656,21 @@ export class Tournament {
     return null;
   }
 
+  /**
+   * Eintrag aus der Einschreibung entfernen. Online (SRV-C-3) auch für Beigetretene; ihre Kennung kann danach
+   * nicht wieder beitreten, Wünsche und Gerätewechsel-Codes fallen mit weg.
+   */
   removeEntrant(token: string, playerId: string): string | null {
     if (!this.mayEntrants(token)) return 'Das darf nur die Leitung.';
-    if (!isLocal(this.s) || this.s.phase !== 'signup') return 'Das geht gerade nicht.';
+    if (this.s.phase !== 'signup') return 'Das geht gerade nicht.';
+    const target = this.s.players.find((p) => p.id === playerId);
+    if (!isLocal(this.s) && target) {
+      if (target.token === token) return 'Mit „Austragen“ verlässt du das Turnier selbst.';
+      if (target.token) this.s.removed = [...(this.s.removed ?? []).filter((t) => t !== target.token), target.token].slice(-TOURNAMENT_REMOVED_MAX);
+    }
     this.s.players = this.s.players.filter((p) => p.id !== playerId);
+    if (this.s.wishes) delete this.s.wishes[playerId];
+    delete this.s.claims[playerId];
     this.touch();
     return null;
   }

@@ -294,6 +294,8 @@ export interface TournamentSnapshot {
   roster?: TournamentPlayer[];
   /** Übergabe der Hauptleitung auf ein anderes Gerät (#203): Einmalcode, nur eine Übergabe zugleich. */
   leaderTransfer?: { code: string; expiresAt: number; attempts: number };
+  /** Online-Einschreibung: Kennungen, die die Leitung entfernt hat; sie können nicht wieder beitreten (SRV-C-3). */
+  removed?: string[];
   /** Serie auf dem Server (#205): Code, geheimer Zuordnungsschlüssel und wann das Ergebnis gemeldet wurde. */
   series?: { code: string; key: string; reportedAt?: number };
   /** Längere Aufbewahrung (Stufe 5): wie bei Ligen ein Jahr nach der letzten Aktivität. */
