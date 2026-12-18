@@ -207,6 +207,14 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     goals: [{ id: 'basteln', text: 'Bastle 1 Rezept im Klötzchenland', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'crafted' }, target: 1 }],
   },
   {
+    id: 'welt:kloetzchenland:spitzhacke',
+    title: 'Die erste Spitzhacke',
+    text: 'Baumeister Biber zeigt dir die Werkbank: Stell eine auf, bastle dort aus Planken und Zweigen eine Holz-Spitzhacke und probier sie am Stein aus. Wenn sie Pflege braucht, macht die Werkbank sie wieder wie neu.',
+    giver: 'Baumeister Biber',
+    source: 'builtin',
+    goals: [{ id: 'spitzhacke', text: 'Bastle eine Holz-Spitzhacke im Klötzchenland', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'crafted:spitzhacke-holz' }, target: 1 }],
+  },
+  {
     id: 'welt:kloetzchenland:bauen',
     title: 'Der erste Mauerring',
     text: 'Bäckerin Gans träumt von einer kleinen Backstube. Setze im Klötzchenland Blöcke, so viele und so schön du magst.',

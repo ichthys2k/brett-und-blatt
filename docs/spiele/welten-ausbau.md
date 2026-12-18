@@ -45,7 +45,7 @@ Dieses Dokument ist ein **Umsetzungsplan**, kein Auftrag. Jede Etappe wird erst 
 ## 2. Leitplanken für alle Etappen
 
 - **Gewaltfrei.** Keine Monster, kein Kampf, kein Schaden, kein Tod; Gefahr höchstens als „heimlaufen“ (Kinderregel aus `welten-engine.md` 6.1). Tiere werden nie verletzt, geschlachtet oder gefangen; sie werden gefüttert, gestreichelt, begleitet.
-- **Nichts geht verloren, kein Druck.** Keine Haltbarkeit, die Dinge zerstört; kein Verfall, keine Countdowns; Drucktext-Liste aus `questContractChecks` gilt auch für Welt-Texte (`hud-inventar.md` 1, Leitplanke 2 und 4).
+- **Nichts geht verloren, kein Druck.** Keine Haltbarkeit, die Dinge zerstört (sichtbare Abnutzung ohne Verlust und mit kostenloser Reparatur ist erlaubt, siehe 3.D); kein Verfall, keine Countdowns; Drucktext-Liste aus `questContractChecks` gilt auch für Welt-Texte (`hud-inventar.md` 1, Leitplanke 2 und 4).
 - **Keine Kaufmechanik, keine Beutekisten.** Behälter heißen **„Kiste“** oder „Schrank“, nicht „Truhe“, damit sie nicht mit der verbotenen Zufallstruhe (`hud-inventar.md` Leitplanke 3) verwechselt werden. Inhalt nur, was Spieler hineinlegen oder was fest vorgegeben ist.
 - **Keine Ranglisten unter Kindern** (Questsystem Leitplanke 5). Ausnahme bleibt nur die Klassen-Bestenliste hinter `speedrun-liste`.
 - **Datenschutz.** Alles, was eine Welt über den Raum hinaus serverseitig speichert, liegt hinter `welten-speichern` (`featureOn`/`useFeature`); in Produktion aus, einschalten nur auf Cornelius' Wort. Kein Freitext von Kindern in der Welt (Schilder nur aus Vorlagen, siehe C).
@@ -167,6 +167,9 @@ Kürzel `WA-…` (Welten-Ausbau), Issue-Titel in der Form „Welten: …“.
 ### 3.D Werkzeuge und Fortschritt
 
 **Titel:** „Welten: Werkzeuge und Werkbank im Klötzchenland“
+
+**Stand (18.12.2026, #1841, Kern umgesetzt, Review ausstehend):** Werkzeuge, Faktor, Auto-Werkzeug (`?werkzeug=0` schaltet ab), Werkbank (`BLOCK_WERKBANK` = 39, angehängt), Rezepte mit `station: 'werkbank'`, sichtbare Abnutzung (vier Stufen, nur Anzeige) mit kostenloser Reparatur an der Werkbank, „Du brauchst: …“ im Beutel und Klötzchen-Werkzeug in der Hand sind gebaut (`packages/worlds/kloetzchenland/src/werkzeug.ts`, `kreislauf.ts`, `hud.ts`, `ui/WorldStage.tsx`; `heldBlock.ts` in `welt3d`). Quest-Namensmuster `mined:<block>`/`crafted:<rezept>` über Präfix-Vergleich in `goalMatches`, erste Quest „Die erste Spitzhacke“. **Offen:** eigene Kachel für die Werkbank (heute Tisch-Oberseite plus Dunkelholz), Rezepte für Blöcke aus A und C (Leuchtstein, Halbstufe, Kisten) und das zweite Ziel („Bastle eine Spitzhacke“ in `goalOf`), Quest „Finde Erz unter Tage“ (wartet auf Höhlen/Erz unter Tage), fester Werkzeugplatz statt Auto-Wahl, Abnutzung nur je Gerät gespeichert (nicht im Pass-Block), Rauchtest mit Browser.
+
 
 **Ziel.** Ein kleiner, klarer Fortschritt: mit der Hand geht alles, mit Holz-, Stein- und Erz-Werkzeug schneller; neue Rezepte schalten Blöcke aus A und C frei. Kinder erleben „ich habe mir etwas erarbeitet“, ohne dass etwas kaputtgeht.
 

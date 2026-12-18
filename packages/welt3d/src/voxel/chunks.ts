@@ -65,6 +65,8 @@ export const BLOCK_BAND_WEST = 35; // -X
 export const BLOCK_BAND_SUED = 36; // +Z
 export const BLOCK_BAND_NORD = 37; // -Z
 export const BLOCK_LEITER = 38;
+/** Werkbank (Welten-Ausbau 3.D, #1841): Station für Werkzeug-Rezepte und Reparatur. */
+export const BLOCK_WERKBANK = 39;
 
 /** Block-Kennung (0 = Luft); gültig sind die Einträge von `VOXEL_BLOCK_DEFS`. */
 export type VoxelBlockId = number;
@@ -606,6 +608,22 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
     opaque: true,
     placeable: true,
     climbable: true,
+  },
+  {
+    // Werkbank (#1841): Tischplatte vom Spieltisch, Seiten aus Dunkelholz, damit man beide unterscheidet. Baubar und abbaubar.
+    id: BLOCK_WERKBANK,
+    key: 'werkbank',
+    name: 'Werkbank',
+    tile: 'dunkelholz',
+    topTile: 'tisch',
+    sideTile: 'dunkelholz',
+    bottomTile: 'planken',
+    tint: [1, 1, 1],
+    handColor: '#7a5230',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
   },
 ];
 

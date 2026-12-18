@@ -1,5 +1,6 @@
 import type { HudSpec, ItemDef, RecipeDef } from '@brett-und-blatt/hud/light';
 import { VOXEL_BLOCK_DEFS } from '@brett-und-blatt/welt3d/light';
+import { STATION_WERKBANK, TOOL_KINDS, TOOL_TIERS, TOOL_TIER_COLORS, toolName, type ToolKey, type ToolKind, type ToolTier } from './werkzeug';
 
 /*
  * HUD von Klötzchenland als Daten (HUD-Vorhaben #1802, H0 #1803; Spezifikation docs/spiele/hud-inventar.md, 6 und 7.1).
@@ -7,8 +8,10 @@ import { VOXEL_BLOCK_DEFS } from '@brett-und-blatt/welt3d/light';
  * Rezepte. `kreislauf.ts` rechnet über diese Tabelle und `@brett-und-blatt/hud/light`; die Oberfläche zieht in H1 um.
  */
 
-/** Schlüssel der Fundstücke: Blockschlüssel plus `zweig`. */
+/** Schlüssel der Fundstücke: Blockschlüssel plus `zweig`, `werkbank` und die neun Werkzeuge. */
 export type ItemKey =
+  | ToolKey
+  | 'werkbank'
   | 'gras'
   | 'erde'
   | 'stein'
@@ -35,6 +38,28 @@ function item(id: ItemKey, name: string, category: 'natur' | 'gebaut', text: str
   return { id, name, category, text, icon: swatch(id, color), maxStack: 99, tags: id === 'zweig' ? ['zutat'] : ['block'] };
 }
 
+const TOOL_TEXT: Readonly<Record<ToolKind, string>> = {
+  spitzhacke: 'Schürft Stein, Pflaster, Erz und Backstein schneller.',
+  axt: 'Schürft Holz, Planken und Fachwerk schneller.',
+  schaufel: 'Schürft Erde, Gras, Sand und Schnee schneller.',
+};
+
+/** Werkzeuge als Gegenstände im Beutel (`tags: ['werkzeug']`, `maxStack: 1`); kein Block, nicht setzbar. */
+const TOOL_ITEMS: readonly (ItemDef & { id: ItemKey })[] = TOOL_KINDS.flatMap((kind) =>
+  TOOL_TIERS.map((tier: ToolTier) => {
+    const id = `${kind}-${tier}` as ToolKey;
+    return {
+      id,
+      name: toolName(id),
+      category: 'werkzeug',
+      text: `${TOOL_TEXT[kind]} Man sieht ihr den Gebrauch an; an der Werkbank wird sie wieder wie neu.`,
+      icon: { kind: 'swatch' as const, color: TOOL_TIER_COLORS[tier] },
+      maxStack: 1,
+      tags: ['werkzeug'],
+    };
+  }),
+);
+
 /** Fundstücke in der Reihenfolge des Beutels. */
 export const KLOETZCHEN_ITEMS: readonly (ItemDef & { id: ItemKey })[] = [
   item('gras', 'Gras', 'natur', 'Ein Block Wiese.'),
@@ -56,7 +81,24 @@ export const KLOETZCHEN_ITEMS: readonly (ItemDef & { id: ItemKey })[] = [
   item('pilz', 'Sprungpilz', 'gebaut', 'Federt dich hoch hinaus; mit gedrückter Sprungtaste noch höher.', '#d9503f'),
   item('band', 'Förderband', 'gebaut', 'Trägt dich weiter, in die Richtung, in die du beim Setzen schaust.', '#6e6a74'),
   item('leiter', 'Leiterblock', 'gebaut', 'Davorstehen und nach vorn steuern: du kletterst hoch.', '#b98a52'),
+  item('werkbank', 'Werkbank', 'gebaut', 'Hier bastelst du Werkzeuge und machst sie wieder wie neu. Stell sie auf und bleib in der Nähe.', '#7a5230'),
+  ...TOOL_ITEMS,
 ];
+
+/** Zutaten je Werkzeug-Stufe (Kopf) und Art (Stiel: immer 2 Zweige); Werkzeuge gehen nur an der Werkbank. */
+const TOOL_HEAD: Readonly<Record<ToolTier, { item: ItemKey; counts: Readonly<Record<ToolKind, number>> }>> = {
+  holz: { item: 'planken', counts: { spitzhacke: 3, axt: 3, schaufel: 2 } },
+  stein: { item: 'pflaster', counts: { spitzhacke: 3, axt: 3, schaufel: 1 } },
+  erz: { item: 'erz', counts: { spitzhacke: 3, axt: 3, schaufel: 1 } },
+};
+
+const TOOL_RECIPES: readonly RecipeDef[] = TOOL_KINDS.flatMap((kind) =>
+  TOOL_TIERS.map((tier: ToolTier): RecipeDef => {
+    const id = `${kind}-${tier}` as ToolKey;
+    const head = TOOL_HEAD[tier];
+    return { id, name: toolName(id), needs: [{ item: head.item, count: head.counts[kind] }, { item: 'zweig', count: 2 }], makes: [{ item: id, count: 1 }], station: STATION_WERKBANK };
+  }),
+);
 
 export const KLOETZCHEN_RECIPES: readonly RecipeDef[] = [
   { id: 'fachwerk', name: 'Fachwerk', needs: [{ item: 'holz', count: 1 }, { item: 'pflaster', count: 1 }], makes: [{ item: 'fachwerk', count: 2 }] },
@@ -68,6 +110,8 @@ export const KLOETZCHEN_RECIPES: readonly RecipeDef[] = [
   { id: 'pilz', name: 'Sprungpilz', needs: [{ item: 'laub', count: 2 }, { item: 'erde', count: 1 }], makes: [{ item: 'pilz', count: 1 }] },
   { id: 'band', name: 'Förderband', needs: [{ item: 'planken', count: 2 }, { item: 'pflaster', count: 1 }], makes: [{ item: 'band', count: 2 }] },
   { id: 'leiter', name: 'Leiterblock', needs: [{ item: 'planken', count: 2 }, { item: 'zweig', count: 1 }], makes: [{ item: 'leiter', count: 2 }] },
+  { id: 'werkbank', name: 'Werkbank', needs: [{ item: 'planken', count: 4 }], makes: [{ item: 'werkbank', count: 1 }] },
+  ...TOOL_RECIPES,
   { id: 'rasen', name: 'Rasen', needs: [{ item: 'erde', count: 1 }, { item: 'zweig', count: 1 }], makes: [{ item: 'gras', count: 2 }] },
 ];
 
@@ -80,6 +124,7 @@ export const KLOETZCHEN_HUD: HudSpec = {
   categories: [
     { id: 'natur', label: 'Funde' },
     { id: 'gebaut', label: 'Gebastelt' },
+    { id: 'werkzeug', label: 'Werkzeug' },
   ],
   containers: [{ id: BEUTEL_ID, label: 'Beutel', form: 'pouch', size: KLOETZCHEN_ITEMS.length, authority: 'local' }],
   hotbars: [

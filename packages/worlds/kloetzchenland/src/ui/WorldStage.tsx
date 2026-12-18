@@ -42,6 +42,7 @@ import { beutelToContainer, hintFor, legendEntries, resolveHotbar, type ActionDe
 import { askConfirm, KnsButton, KnsDialog, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
+  type HeldToolSpec,
   BLOCK_AIR,
   BLOCK_TABLE,
   ChunkMesh,
@@ -115,7 +116,19 @@ import {
   collectDrops,
   craft,
   createKreislaufState,
+  gameEventName,
   goalOf,
+  itemOfBlock,
+  missingOf,
+  repairTools,
+  wearToolSwing,
+  autoTool,
+  autoToolEnabled,
+  stationsAround,
+  toolLabel,
+  wearStageOf,
+  isToolKey,
+  type ToolKey,
   kreislaufEnabled,
   countOf,
   dropsOf,
@@ -125,10 +138,10 @@ import {
   stepMining,
   targetKey,
   type ItemKey,
-  type KloetzchenGameEvent,
   type KreislaufState,
 } from '../kreislauf';
 import { BEUTEL_ID, KLOETZCHEN_HUD, KLOETZCHEN_ITEMS } from '../hud';
+import { STATION_WERKBANK, TOOL_KEYS, TOOL_TIER_COLORS, needsRepair, toolParts } from '../werkzeug';
 import { assignLeiste, isLeisteItem, LEISTE_ITEMS, loadKreislaufWithInventory, loadLeiste, onBeutelChange, sameBeutel, saveKreislaufWithInventory, saveLeiste } from '../inventar';
 import { MiningFx } from './miningFx';
 import { WorldAnimals } from './WorldAnimals';
@@ -320,7 +333,7 @@ export interface KloetzchenStageProps {
   onHostRightsChange: (allow: boolean) => void;
   onSound?: (name: SoundName) => void;
   /** Meldet echte eigene Aktionen (nicht Fernänderungen, nicht jeden Frame). */
-  onGameEvent?: (name: KloetzchenGameEvent) => void;
+  onGameEvent?: (name: string) => void;
   onSelectSlot: (slot: number) => void;
   onNotice: (text: string, tone?: FeedTone) => void;
   actionTriggerRef: RefObject<KloetzchenActions | null>;
@@ -362,6 +375,13 @@ export interface KreislaufBridge {
   tapRef: { current: boolean };
   fx: MiningFx;
   onChange: (next: KreislaufState) => void;
+  /** Werkzeuge (#1841): automatische Wahl, zuletzt benutztes Werkzeug in der Hand (bis `until` Sekunden der Bühnenuhr). */
+  autoTool: boolean;
+  held: { tool: ToolKey | null; until: number };
+  onHeldTool: (tool: ToolKey | null) => void;
+  onToolNotice: (text: string) => void;
+  /** Stationen (Werkbank) in Reichweite des Spielers; die Bühne setzt das, die Beutelansicht liest es. */
+  getStations: () => string[];
 }
 
 interface RemoteMemberAvatar {
@@ -642,12 +662,29 @@ function KloetzchenSceneController({
       const tap = kreislauf.tapRef.current || sample.input.primaryPressed;
       kreislauf.tapRef.current = false;
       const held = sample.edge.primaryHeld;
+      const tool = kreislauf.autoTool && mineTarget ? autoTool(kreislauf.stateRef.current.beutel, mineTarget.blockId) : null;
       const result = stepMining(
         kreislauf.stateRef.current.mining,
-        { target: mineTarget, held, tap },
+        { target: mineTarget, tool, held, tap },
         dt,
       );
       kreislauf.stateRef.current = { ...kreislauf.stateRef.current, mining: result.mining };
+      if (result.swung && result.toolUsed) {
+        // Abnutzung ist nur Anzeige: Stufe merken, bei einer neuen Stufe freundlich sagen, wo man pflegt (gespeichert wird beim nächsten Abbauen).
+        const used = result.toolUsed;
+        const before = wearStageOf(kreislauf.stateRef.current.abnutzung[used] ?? 0);
+        kreislauf.stateRef.current = wearToolSwing(kreislauf.stateRef.current, used);
+        const after = wearStageOf(kreislauf.stateRef.current.abnutzung[used] ?? 0);
+        if (after > before) kreislauf.onToolNotice(after === 3 ? `${toolLabel(used, kreislauf.stateRef.current.abnutzung)} – an der Werkbank wird sie wieder wie neu.` : toolLabel(used, kreislauf.stateRef.current.abnutzung));
+        kreislauf.held.until = clockRef.current + 1.5;
+        if (kreislauf.held.tool !== used) {
+          kreislauf.held.tool = used;
+          kreislauf.onHeldTool(used);
+        }
+      } else if (kreislauf.held.tool && clockRef.current > kreislauf.held.until) {
+        kreislauf.held.tool = null;
+        kreislauf.onHeldTool(null);
+      }
       if (hit && mineTarget) {
         const color = getVoxelBlockDef(hit.blockId).handColor;
         if (result.swung) {
@@ -819,6 +856,7 @@ function VoxelSceneContent({
   playerClipRef,
   quality,
   heldBlockColor,
+  heldTool,
   miningFx,
   streaming,
   remoteMembers,
@@ -844,6 +882,7 @@ function VoxelSceneContent({
   playerClipRef: RefObject<string>;
   quality: Figure3dQuality;
   heldBlockColor: string;
+  heldTool: HeldToolSpec | null;
   miningFx: MiningFx | null;
   streaming: boolean;
   remoteMembers: readonly RemoteMemberAvatar[];
@@ -940,6 +979,7 @@ function VoxelSceneContent({
           hidePerson={effectiveCamera === 'first'}
           quality={quality}
           heldBlockColor={heldBlockColor}
+          heldTool={heldTool}
         />
 
         {remoteMembers.map((member) => (
@@ -1320,7 +1360,7 @@ export function KloetzchenStage({
         const ev: KloetzchenNetEvent = { type: 'delta', delta: res.delta, by: actor, requiresBuildRight: true };
         const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
         onSound?.('stein-fallen');
-        onGameEvent?.('mined');
+        onGameEvent?.(gameEventName('mined', itemOfBlock(hit.blockId)));
         onDocumentChanged(nextDoc, ev);
         return;
       }
@@ -1608,6 +1648,20 @@ export function KloetzchenStage({
 
   const chunkList = useMemo(() => Object.values(chunkMeshes), [chunkMeshes]);
   const heldColor = VOXEL_BLOCK_DEFS.find((b) => b.id === placeBlockId)?.handColor ?? '#8a6a48';
+  // Werkzeug in der Hand (#1841): kurz nach einem Schlag das benutzte Werkzeug als Klötzchen-Modell, sonst der Block.
+  const [heldToolKey, setHeldToolKey] = useState<ToolKey | null>(null);
+  const heldToolSpec = useMemo(() => (heldToolKey ? toolHandSpec(heldToolKey) : null), [heldToolKey]);
+  useEffect(() => {
+    if (!kreislauf) return undefined;
+    kreislauf.onHeldTool = setHeldToolKey;
+    kreislauf.onToolNotice = (text) => onNoticeRef.current(text, 'info');
+    kreislauf.getStations = () => stationsAround((x, y, z) => gridRef.current.getBlock(x, y, z), charStateRef.current.pos);
+    return () => {
+      kreislauf.onHeldTool = () => undefined;
+      kreislauf.onToolNotice = () => undefined;
+      kreislauf.getStations = () => [];
+    };
+  }, [kreislauf]);
   const hasLocalPet = playerFigure.pet.kind !== 'keins';
 
   return (
@@ -1629,6 +1683,7 @@ export function KloetzchenStage({
           playerClipRef={playerClipRef}
           quality={quality}
           heldBlockColor={heldColor}
+          heldTool={heldToolSpec}
           miningFx={kreislauf?.fx ?? null}
           streaming={streaming}
           remoteMembers={remoteMembers}
@@ -1721,7 +1776,7 @@ export interface KloetzchenWorldViewProps {
   copied?: boolean;
   onSound?: (name: SoundName) => void;
   /** Echte eigene Aktionen für Quests o. Ä. (#1668); die Welt kennt kein Quest-Paket. */
-  onGameEvent?: (name: KloetzchenGameEvent) => void;
+  onGameEvent?: (name: string) => void;
   /** Dorf-Tisch (#1640): öffnet ein Brettspiel in der Web-App; fehlt die Funktion, gibt es keine Tisch-Anzeige. */
   onOpenGame?: (gameId: string, mode?: 'local' | 'online') => void;
   /** Ob Online-Partien möglich sind (es gibt einen Spieleserver). */
@@ -1731,6 +1786,12 @@ export interface KloetzchenWorldViewProps {
   /** Reaktionen des eigenen Rads für das Radialmenü (H2 #1805, Taste G). */
   reactionChoices?: readonly WorldReactionChoice[];
   onReactionPick?: (id: string) => void;
+}
+
+/** Form und Farbe des Werkzeugs in der Hand. */
+function toolHandSpec(key: ToolKey): HeldToolSpec {
+  const { kind, tier } = toolParts(key);
+  return { kind, headColor: TOOL_TIER_COLORS[tier] };
 }
 
 const KREISLAUF_SWITCH_KEY = 'brett-und-blatt:kreislauf';
@@ -1849,6 +1910,11 @@ export function KloetzchenWorldView({
       tapRef: { current: false },
       fx: new MiningFx(),
       onChange: () => undefined,
+      autoTool: readStoredSwitch('brett-und-blatt:werkzeug', (loc, stored) => autoToolEnabled(loc, stored)),
+      held: { tool: null, until: 0 },
+      onHeldTool: () => undefined,
+      onToolNotice: () => undefined,
+      getStations: () => [],
     };
     // Die Brücke wird einmal angelegt; Zustand wandert über `stateRef`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1998,11 +2064,24 @@ export function KloetzchenWorldView({
     [leiste, setSelectedSlot, showNotice],
   );
 
+  // Werkbank in der Nähe (#1841): beim offenen Beutel regelmäßig nachsehen, damit „Du brauchst: …“ stimmt.
+  const [stations, setStations] = useState<string[]>([]);
+  useEffect(() => {
+    if (!bagOpen || !kreislaufBridge) return undefined;
+    const look = () => {
+      const now = kreislaufBridge.getStations();
+      setStations((old) => (old.join() === now.join() ? old : now));
+    };
+    look();
+    const timer = window.setInterval(look, 400);
+    return () => window.clearInterval(timer);
+  }, [bagOpen, kreislaufBridge]);
+
   const handleCraft = useCallback(
     (recipeId: string) => {
       if (!kreislaufBridge) return;
       const recipe = RECIPES.find((r) => r.id === recipeId);
-      const next = craft(kreislaufBridge.stateRef.current, recipeId);
+      const next = craft(kreislaufBridge.stateRef.current, recipeId, kreislaufBridge.getStations());
       if (!next || !recipe) {
         showNotice('Dafür fehlen noch Zutaten.', 'warning');
         return;
@@ -2010,10 +2089,23 @@ export function KloetzchenWorldView({
       kreislaufBridge.onChange(next);
       showNotice(`Gebastelt: ${recipe.makes.count}× ${recipe.name}`, 'success');
       onSound?.('stein-setzen');
-      onGameEvent?.('crafted');
+      onGameEvent?.(gameEventName('crafted', recipe.id));
     },
     [kreislaufBridge, onGameEvent, onSound, showNotice],
   );
+
+  /** Pflege an der Werkbank: alle Werkzeuge ohne Kosten wieder wie neu. */
+  const handleRepair = useCallback(() => {
+    if (!kreislaufBridge) return;
+    const next = repairTools(kreislaufBridge.stateRef.current, kreislaufBridge.getStations());
+    if (!next) {
+      showNotice('Deine Werkzeuge sind in Ordnung.', 'info');
+      return;
+    }
+    kreislaufBridge.onChange(next);
+    showNotice('Deine Werkzeuge sind wieder wie neu.', 'success');
+    onSound?.('stein-setzen');
+  }, [kreislaufBridge, onSound, showNotice]);
 
   const hasReactions = reactionChoices.length > 0 && Boolean(onReactionPick);
   const onHudAction = useCallback(
@@ -2447,15 +2539,33 @@ export function KloetzchenWorldView({
                 <section className="kzl-basteln" aria-label="Basteln">
                   <h3 className="kzl-basteln-titel">Basteln</h3>
                   <div className="kzl-basteln-liste">
-                    {RECIPES.map((r) => (
-                      <KnsButton key={r.id} className="kzl-rezept" data-recipe={r.id} disabled={!canCraft(kreislaufState, r)} onClick={() => handleCraft(r.id)}>
-                        {r.makes.count}× {r.name}:{' '}
-                        {Object.entries(r.needs)
-                          .map(([k, n]) => `${n} ${ITEM_NAMES[k as ItemKey]}`)
-                          .join(' + ')}
-                      </KnsButton>
-                    ))}
+                    {RECIPES.map((r) => {
+                      const missing = missingOf(kreislaufState, r, stations);
+                      const owned = isToolKey(r.makes.item) && countOf(kreislaufState.beutel, r.makes.item) > 0;
+                      return (
+                        <KnsButton key={r.id} className="kzl-rezept" data-recipe={r.id} disabled={!canCraft(kreislaufState, r, stations)} onClick={() => handleCraft(r.id)}>
+                          {r.makes.count}× {r.name}:{' '}
+                          {Object.entries(r.needs)
+                            .map(([k, n]) => `${n} ${ITEM_NAMES[k as ItemKey]}`)
+                            .join(' + ')}
+                          {r.station ? ' (an der Werkbank)' : ''}
+                          {owned ? ' – hast du schon' : missing.length > 0 ? ` – Du brauchst: ${missing.join(', ')}` : ''}
+                        </KnsButton>
+                      );
+                    })}
                   </div>
+                  {needsRepair(kreislaufState.abnutzung, kreislaufState.beutel) && (
+                    <KnsButton className="kzl-pflege" disabled={!stations.includes(STATION_WERKBANK)} onClick={handleRepair}>
+                      Werkzeuge pflegen{stations.includes(STATION_WERKBANK) ? '' : ' – Du brauchst: eine Werkbank in der Nähe'}
+                    </KnsButton>
+                  )}
+                  {TOOL_KEYS.some((k) => countOf(kreislaufState.beutel, k) > 0) && (
+                    <ul className="kzl-werkzeuge" aria-label="Werkzeuge">
+                      {TOOL_KEYS.filter((k) => countOf(kreislaufState.beutel, k) > 0).map((k) => (
+                        <li key={k}>{toolLabel(k, kreislaufState.abnutzung)}</li>
+                      ))}
+                    </ul>
+                  )}
                 </section>
               )}
             </ContainerWindow>

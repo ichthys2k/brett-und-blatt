@@ -76,6 +76,12 @@ describe('goalMatches', () => {
     expect(goalMatches({ kind: 'worldEvent', name: 'gipfel' }, w)).toBe(true);
     expect(goalMatches({ kind: 'worldEvent', name: 'andere' }, w)).toBe(false);
     expect(goalMatches({ kind: 'worldEvent', worldId: 'v', name: 'gipfel' }, w)).toBe(false);
+    // Namensmuster mit Zusatz (#1841)
+    const mined: QuestEvent = { kind: 'worldEvent', at: T, worldId: 'w', name: 'mined:stein' };
+    expect(goalMatches({ kind: 'worldEvent', name: 'mined' }, mined)).toBe(true);
+    expect(goalMatches({ kind: 'worldEvent', name: 'mined:stein' }, mined)).toBe(true);
+    expect(goalMatches({ kind: 'worldEvent', name: 'mined:holz' }, mined)).toBe(false);
+    expect(goalMatches({ kind: 'worldEvent', name: 'min' }, mined)).toBe(false);
     expect(goalMatches({ kind: 'familyConfirmed' }, { kind: 'familyConfirmed', at: T, questId: 'q' })).toBe(true);
   });
 });

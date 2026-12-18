@@ -34,6 +34,7 @@ import {
   createHeldBlockAttachment,
   syncHeldBlockOnAvatar,
   type HeldBlockHandle,
+  type HeldToolSpec,
 } from './heldBlock';
 
 export interface AvatarPoseRefState {
@@ -286,6 +287,8 @@ export interface AvatarRig3DProps {
   opacity?: number;
   tintColor?: string;
   heldBlockColor?: string | null;
+  /** Werkzeug in der Hand statt des Würfels (Welten-Ausbau 3.D, #1841). */
+  heldTool?: HeldToolSpec | null;
 }
 
 export function AvatarRig3D({
@@ -305,6 +308,7 @@ export function AvatarRig3D({
   opacity,
   tintColor,
   heldBlockColor,
+  heldTool,
 }: AvatarRig3DProps) {
   const containerRef = useRef<Group>(null);
   const runtimeRef = useRef<AvatarRigRuntime | null>(null);
@@ -352,8 +356,8 @@ export function AvatarRig3D({
 
   useEffect(() => {
     const runtime = runtimeRef.current;
-    if (runtime) syncHeldBlockOnAvatar(runtime.heldBlock, runtime.person.root, heldBlockColor);
-  }, [heldBlockColor]);
+    if (runtime) syncHeldBlockOnAvatar(runtime.heldBlock, runtime.person.root, heldBlockColor, heldTool);
+  }, [heldBlockColor, heldTool?.kind, heldTool?.headColor]);
 
   useFrame((_, dt) => {
     const runtime = runtimeRef.current;

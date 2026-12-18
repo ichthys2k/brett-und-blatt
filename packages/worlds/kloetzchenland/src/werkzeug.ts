@@ -1,0 +1,160 @@
+import {
+  BLOCK_BRICK,
+  BLOCK_COBBLE,
+  BLOCK_DIRT,
+  BLOCK_GRASS,
+  BLOCK_HALF_TIMBER,
+  BLOCK_ORE,
+  BLOCK_PLANKS,
+  BLOCK_SAND,
+  BLOCK_SNOW,
+  BLOCK_STONE,
+  BLOCK_WERKBANK,
+  BLOCK_WOOD,
+} from '@brett-und-blatt/welt3d/light';
+
+/*
+ * Werkzeuge und Werkbank von Klötzchenland (Welten-Ausbau 3.D, #1841). Reine Daten und Rechnung ohne three, React und DOM.
+ * Drei Gartengeräte (Spitzhacke, Axt, Schaufel) in drei Stufen (Holz, Stein, Erz); Faktor auf die Schlagkraft nur für die
+ * passende Blockgruppe. Abnutzung ist nur eine Anzeige: sie macht nichts langsamer, nichts zerbricht und nichts geht
+ * verloren; an der Werkbank wird jedes Werkzeug ohne Kosten wieder wie neu (Entscheidung Cornelius, 18.12.2026).
+ */
+
+export type ToolKind = 'spitzhacke' | 'axt' | 'schaufel';
+export type ToolTier = 'holz' | 'stein' | 'erz';
+export type ToolKey = `${ToolKind}-${ToolTier}`;
+
+export const TOOL_KINDS: readonly ToolKind[] = ['spitzhacke', 'axt', 'schaufel'];
+export const TOOL_TIERS: readonly ToolTier[] = ['holz', 'stein', 'erz'];
+export const TOOL_KEYS: readonly ToolKey[] = TOOL_KINDS.flatMap((k) => TOOL_TIERS.map((t) => `${k}-${t}` as ToolKey));
+
+/** Faktor auf die Schlagkraft: Hand 1, Holz 1,5, Stein 2, Erz 3. */
+export const TOOL_FACTOR: Readonly<Record<ToolTier, number>> = { holz: 1.5, stein: 2, erz: 3 };
+
+export const TOOL_KIND_NAMES: Readonly<Record<ToolKind, string>> = { spitzhacke: 'Spitzhacke', axt: 'Axt', schaufel: 'Schaufel' };
+export const TOOL_TIER_NAMES: Readonly<Record<ToolTier, string>> = { holz: 'Holz', stein: 'Stein', erz: 'Erz' };
+/** Farbe des Werkzeugkopfes je Stufe (Hand-Modell und Symbol). */
+export const TOOL_TIER_COLORS: Readonly<Record<ToolTier, string>> = { holz: '#b98a52', stein: '#8e949b', erz: '#d6a834' };
+
+/** Kennung der Werkbank als Station im Rezept (`RecipeDef.station`) und Reichweite in Blöcken. */
+export const STATION_WERKBANK = 'werkbank';
+export const STATION_RADIUS = 3;
+
+const GROUPS: Readonly<Record<number, ToolKind>> = {
+  [BLOCK_STONE]: 'spitzhacke',
+  [BLOCK_COBBLE]: 'spitzhacke',
+  [BLOCK_ORE]: 'spitzhacke',
+  [BLOCK_BRICK]: 'spitzhacke',
+  [BLOCK_WOOD]: 'axt',
+  [BLOCK_PLANKS]: 'axt',
+  [BLOCK_HALF_TIMBER]: 'axt',
+  [BLOCK_WERKBANK]: 'axt',
+  [BLOCK_GRASS]: 'schaufel',
+  [BLOCK_DIRT]: 'schaufel',
+  [BLOCK_SAND]: 'schaufel',
+  [BLOCK_SNOW]: 'schaufel',
+};
+
+/** Welches Werkzeug zu einem Block gehört; `null`, wenn die Hand genügt (Laub, Glas, Eis, Bänder …). */
+export function toolGroupOf(blockId: number): ToolKind | null {
+  return GROUPS[blockId] ?? null;
+}
+
+export function isToolKey(key: string): key is ToolKey {
+  return (TOOL_KEYS as readonly string[]).includes(key);
+}
+
+export function toolParts(key: ToolKey): { kind: ToolKind; tier: ToolTier } {
+  const [kind, tier] = key.split('-') as [ToolKind, ToolTier];
+  return { kind, tier };
+}
+
+/** Name wie „Holz-Spitzhacke“. */
+export function toolName(key: ToolKey): string {
+  const { kind, tier } = toolParts(key);
+  return `${TOOL_TIER_NAMES[tier]}-${TOOL_KIND_NAMES[kind]}`;
+}
+
+/** Schlagkraft-Faktor des Werkzeugs für diesen Block: der Stufenfaktor bei passender Gruppe, sonst 1 (Hand). */
+export function toolFactor(tool: ToolKey | null | undefined, blockId: number): number {
+  if (!tool) return 1;
+  const { kind, tier } = toolParts(tool);
+  return toolGroupOf(blockId) === kind ? TOOL_FACTOR[tier] : 1;
+}
+
+/** Ob das Werkzeug an diesem Block hilft (und sich dabei abnutzt). */
+export function toolFitsBlock(tool: ToolKey | null | undefined, blockId: number): boolean {
+  return toolFactor(tool, blockId) > 1;
+}
+
+/** Bestes Werkzeug der passenden Art im Beutel (höchste Stufe zuerst); `null`, wenn keins passt oder vorhanden ist. */
+export function autoTool(beutel: Readonly<Partial<Record<string, number>>>, blockId: number): ToolKey | null {
+  const kind = toolGroupOf(blockId);
+  if (!kind) return null;
+  for (const tier of [...TOOL_TIERS].reverse()) {
+    const key = `${kind}-${tier}` as ToolKey;
+    if ((beutel[key] ?? 0) > 0) return key;
+  }
+  return null;
+}
+
+/** Automatische Werkzeugwahl: standardmäßig an; aus mit `?werkzeug=0` oder gespeichert `0` unter `brett-und-blatt:werkzeug`. */
+export function autoToolEnabled(loc: { search: string; hash: string } | undefined, stored?: string | null): boolean {
+  const pick = (s: string): string | null => {
+    const i = s.indexOf('?');
+    return i < 0 ? null : new URLSearchParams(s.slice(i)).get('werkzeug');
+  };
+  const v = (loc ? (pick(loc.search) ?? pick(loc.hash)) : null) ?? stored ?? null;
+  return !(v === '0' || v === 'aus');
+}
+
+/* ---------- Abnutzung: nur Anzeige, nie Verlust ---------- */
+
+/** Schläge je Stufe; ab der letzten bleibt es dabei („braucht Pflege“), das Werkzeug arbeitet unverändert weiter. */
+export const WEAR_STAGE_SWINGS: readonly number[] = [0, 150, 400, 800];
+export const WEAR_MAX = WEAR_STAGE_SWINGS[WEAR_STAGE_SWINGS.length - 1]!;
+export const WEAR_LABELS: readonly string[] = ['wie neu', 'gebraucht', 'abgenutzt', 'braucht Pflege'];
+
+export type WearMap = Partial<Record<ToolKey, number>>;
+
+/** 0 (wie neu) bis 3 (braucht Pflege). */
+export function wearStageOf(swings: number): 0 | 1 | 2 | 3 {
+  let stage = 0;
+  WEAR_STAGE_SWINGS.forEach((from, i) => {
+    if (swings >= from) stage = i;
+  });
+  return stage as 0 | 1 | 2 | 3;
+}
+
+/** Ein Schlag mehr; wächst höchstens bis `WEAR_MAX`. */
+export function wearAfterSwing(wear: WearMap, tool: ToolKey): WearMap {
+  const now = wear[tool] ?? 0;
+  return now >= WEAR_MAX ? wear : { ...wear, [tool]: now + 1 };
+}
+
+/** Das Werkzeug mit Zustand, z. B. „Holz-Spitzhacke (gebraucht)“. */
+export function toolLabel(tool: ToolKey, wear: WearMap): string {
+  return `${toolName(tool)} (${WEAR_LABELS[wearStageOf(wear[tool] ?? 0)]})`;
+}
+
+/** Ob irgendein Werkzeug Pflege braucht, also eine Reparatur etwas ändert. */
+export function needsRepair(wear: WearMap, beutel: Readonly<Partial<Record<string, number>>>): boolean {
+  return TOOL_KEYS.some((k) => (beutel[k] ?? 0) > 0 && (wear[k] ?? 0) > 0);
+}
+
+/** Stationen in Reichweite: sucht in einem Würfel um die Füße nach einer Werkbank (Abstand höchstens `STATION_RADIUS`). */
+export function stationsAround(getBlock: (x: number, y: number, z: number) => number, pos: readonly [number, number, number]): string[] {
+  const r = STATION_RADIUS;
+  const cx = Math.floor(pos[0]);
+  const cy = Math.floor(pos[1]);
+  const cz = Math.floor(pos[2]);
+  for (let dx = -r; dx <= r; dx += 1) {
+    for (let dy = -r; dy <= r; dy += 1) {
+      for (let dz = -r; dz <= r; dz += 1) {
+        if (dx * dx + dy * dy + dz * dz > r * r) continue;
+        if (getBlock(cx + dx, cy + dy, cz + dz) === BLOCK_WERKBANK) return [STATION_WERKBANK];
+      }
+    }
+  }
+  return [];
+}

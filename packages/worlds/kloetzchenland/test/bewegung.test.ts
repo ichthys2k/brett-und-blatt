@@ -46,7 +46,7 @@ describe('Bewegungs-Blöcke im Kreislauf (Welten M7)', () => {
   it('die neuen Blöcke hängen hinten an der Bauliste (alte Plätze verschieben sich nicht)', () => {
     const keys = PLACEABLE_VOXEL_BLOCKS.map((b) => b.key);
     expect(keys.indexOf('eis')).toBeLessThan(keys.indexOf('pilz'));
-    expect(keys.slice(-6)).toEqual(['pilz', 'band-ost', 'band-west', 'band-sued', 'band-nord', 'leiter']);
+    expect(keys.slice(-7)).toEqual(['pilz', 'band-ost', 'band-west', 'band-sued', 'band-nord', 'leiter', 'werkbank']);
   });
 
   it('die Anleitung nennt Hecht, Wand, Kante, Leiter und den Spielplatz', () => {

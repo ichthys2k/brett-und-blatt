@@ -94,6 +94,7 @@ export {
   createHeldBlockAttachment,
   syncHeldBlockOnAvatar,
   type HeldBlockHandle,
+  type HeldToolSpec,
 } from './avatar/heldBlock';
 
 export const WELT3D_VERSION = 1;
