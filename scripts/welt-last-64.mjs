@@ -7,6 +7,9 @@
 //   corepack pnpm --filter @brett-und-blatt/server dev        (in einem anderen Fenster; Server läuft auf :8787)
 //   node scripts/welt-last-64.mjs [--server http://127.0.0.1:8787] [--players 64] [--seconds 30] [--hz 20] [--area 40]
 //
+// `--rennen` bildet stattdessen den Rumpelpfad nach (#1818): alle laufen vom Startgatter (x = -4) mit etwa 6 m/s
+// in +X zum Ziel (x = 230), Stöße nur selten, am Ziel ein Ziel-Ereignis (`finish`) an alle.
+//
 // `--area` ist die Kantenlänge (m) des Spielfelds: 40 = alle nah beieinander (schlimmster Fall), 200 = verteilt.
 import { setTimeout as sleep } from 'node:timers/promises';
 
@@ -19,6 +22,7 @@ const players = Number(arg('--players', 64));
 const seconds = Number(arg('--seconds', 30));
 const hz = Number(arg('--hz', 20));
 const area = Number(arg('--area', 40));
+const race = process.argv.includes('--rennen');
 const origin = arg('--origin', 'http://localhost:5173');
 const PROTOCOL = 2;
 const wsUrl = server.replace(/^http/, 'ws');
@@ -54,8 +58,8 @@ class Bot {
     this.pushesReceived = 0;
     this.pings = [];
     this.bestSample = null;
-    this.x = (rnd() - 0.5) * area;
-    this.z = (rnd() - 0.5) * area;
+    this.x = race ? -4 - (i % 8) * 1.7 : (rnd() - 0.5) * area;
+    this.z = race ? ((i / 8 | 0) - 3.5) * 2 : (rnd() - 0.5) * area;
     this.dir = rnd() * Math.PI * 2;
     this.seq = 1;
     this.eventSeq = 1;
@@ -123,6 +127,7 @@ class Bot {
     return text;
   }
   tick(dt) {
+    if (race) return this.raceTick(dt);
     // Zufallsgang mit etwa 5 m/s, am Feldrand umkehren.
     if (rnd() < 0.05) this.dir += (rnd() - 0.5) * 2;
     const speed = 5;
@@ -137,6 +142,20 @@ class Bot {
     const vx = Math.cos(this.dir) * speed;
     const vz = Math.sin(this.dir) * speed;
     const packet = JSON.stringify([this.i % 64, round3(this.x), 1, round3(this.z), round3(this.dir), round3(vx), 0, round3(vz), 1, 1, this.seq++]);
+    this.send({ type: 'worldPose', packet });
+    this.sent.pose += 1;
+  }
+  raceTick(dt) {
+    if (this.finished === undefined) {
+      this.x += (5 + (this.i % 5)) * dt;
+      this.z = Math.sin(this.x / 9 + this.i) * 5;
+      if (this.x >= 230) {
+        this.finished = true;
+        this.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: this.eventSeq++, p: { type: 'finish', by: this.id, ms: Math.round(performance.now() - runStart), round: 0 } }) });
+      }
+    }
+    const vx = this.finished ? 0 : 5 + (this.i % 5);
+    const packet = JSON.stringify([this.i % 64, round3(this.x), 1, round3(this.z), 0, round3(vx), 0, 0, 1, 1, this.seq++]);
     this.send({ type: 'worldPose', packet });
     this.sent.pose += 1;
   }
