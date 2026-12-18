@@ -28,6 +28,7 @@ import {
   timePresetsOf,
 } from '@brett-und-blatt/engine';
 import { cleanAvatar, cleanName, crestField, figureField, setCrest, setFigure, setFrame } from './names';
+import { PHRASE_RADIUS, isPhraseId, phraseTake } from './phrases';
 import { TAVERN_CAPACITY, TavernReports, tavernName } from './tavern';
 import { WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
 import type { RoomReport } from './tournament';
@@ -176,6 +177,8 @@ export function worldEventAllowed(
   if (e.type === 'deltas') return false; // Stapel schickt nur der Server selbst
   // Emotes (#1689): nur eine kurze Kennung, nie Freitext; der Absender muss stimmen.
   if (e.type === 'emote') return e.by === senderId && typeof e.id === 'string' && /^[a-z]{1,12}$/.test(e.id);
+  // Schnellsätze (#1867): nur die Nummer eines Satzes aus der festen Liste, an alle in der Nähe, nie gerichtet.
+  if (e.type === 'phrase') return e.by === senderId && isPhraseId(e.id) && !directed;
   if (e.type !== 'delta' && e.type !== 'setRights' && e.type !== 'reset') return true;
   if (e.by !== senderId) return false;
   if (e.type !== 'delta') return hostId === null || senderId === hostId;
@@ -414,7 +417,7 @@ export class Room {
   private worldDeltas = new Map<string, number[]>();
   private worldSavedAt = 0;
   private worldDirty = false;
-  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; pushAt?: number; motion?: WorldMotionTracker }>();
+  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; pushAt?: number; phrases?: number[]; motion?: WorldMotionTracker }>();
   /** Letzte bekannte Lage (x, z) je Mitglied in Welt-Räumen (#1670), nur im Speicher. */
   private worldPositions = new Map<string, readonly [number, number]>();
   private hostId: string | null = null;
@@ -2425,6 +2428,11 @@ export class Room {
         if (limits.pushAt !== undefined && now - limits.pushAt < WORLD_PUSH_MIN_INTERVAL_MS) return;
         limits.pushAt = now;
       }
+      if (/"type":"phrase"/.test(message.payload)) {
+        // Schnellsatz: Rate je Absender begrenzen und nur an Nahe verteilen (#1867).
+        if (!phraseTake((limits.phrases ??= []), now)) return;
+        return this.relayWorldPhrase(member, message.payload);
+      }
       this.noteWorldRights(message.payload, member.id);
       this.noteWorldState(message.payload, now);
     }
@@ -2443,6 +2451,21 @@ export class Room {
       for (const connection of other.connections) {
         if (this.worldConnections.has(connection)) {
           this.deps.send(connection, { type: 'worldEvent', from: member.id, payload: message.payload });
+        }
+      }
+    }
+  }
+
+  /** Schnellsatz (#1867): nur an Mitglieder im Umkreis `PHRASE_RADIUS` (ohne bekannte Lage: an alle). */
+  private relayWorldPhrase(from: Member, payload: string): void {
+    const here = this.worldPositions.get(from.id);
+    for (const other of this.members.values()) {
+      if (other.id === from.id) continue;
+      const there = this.worldPositions.get(other.id);
+      if (here && there && (here[0] - there[0]) ** 2 + (here[1] - there[1]) ** 2 > PHRASE_RADIUS ** 2) continue;
+      for (const connection of other.connections) {
+        if (this.worldConnections.has(connection)) {
+          this.deps.send(connection, { type: 'worldEvent', from: from.id, payload });
         }
       }
     }

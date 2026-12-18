@@ -53,6 +53,21 @@ export interface PlaceOptions {
   touchButtons?: number;
   /** Blick-Stick sichtbar (nur mit `touch`; Standard: wenn die Aufstellung ihn führt). */
   lookStick?: boolean;
+  /** Befehlskarte (H4): Befehle der vollsten Seite (1–9, Standard 6) und Seitenzahl (ab 2 eine Kopfzeile mit Blättern). */
+  commandSlots?: number;
+  commandPages?: number;
+}
+
+/** Maße der Befehlskarte aus Knopfgröße, Befehlen der vollsten Seite und Seitenzahl. */
+export function commandCardSize(button: number, slots = 6, pages = 1): { width: number; height: number; rows: number } {
+  const rows = Math.max(1, Math.ceil(Math.min(9, Math.max(1, slots)) / 3));
+  const head = pages > 1 ? HUD_MIN_TARGET + SLOT_GAP : 0;
+  return { width: 3 * button + 2 * SLOT_GAP, height: rows * button + (rows - 1) * SLOT_GAP + head, rows };
+}
+
+/** Knopfgröße der Befehlskarte je Form (wie Beutel- und Modusknopf). */
+export function commandButtonSize(form: HudForm): number {
+  return form === 'phone-portrait' || form === 'phone-landscape' ? 48 : form === 'tv' ? 72 : 56;
 }
 
 export interface PlaceResult {
@@ -365,8 +380,10 @@ function sizeOf(widget: HudWidgetKind, form: HudForm, w: number, m: HudInsets, f
       const cluster = thumbCluster(options.touchButtons ?? THUMB_MAX_BUTTONS, f);
       return { width: cluster.width, height: cluster.height, target: Math.min(...cluster.buttons.map((b) => 2 * b.r)) };
     }
-    case 'commandCard':
-      return { width: 3 * button + 2 * SLOT_GAP, height: 2 * button + SLOT_GAP, target: button };
+    case 'commandCard': {
+      const card = commandCardSize(button, options.commandSlots, options.commandPages);
+      return { width: card.width, height: card.height, target: button };
+    }
     case 'selection':
       return { width: Math.min(260, inner), height: Math.round(text * 1.3 * 2 + 16), target: 0 };
   }

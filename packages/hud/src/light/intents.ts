@@ -1,7 +1,7 @@
 import { addStacks, moveStack, quickTransfer, removeItems, sortContainer, type IntentRefusal, type MoveOutcome } from './containers';
 import { defOf, type Container, type ContainerId, type Containers, type ItemDef, type ItemId, type ItemStack, type SlotRef } from './items';
 import type { HudSpec } from './layout';
-import { craft } from './recipes';
+import { MAX_CRAFT_JOBS, craft, craftRefund, enqueueCraft, recipeSeconds, stepCraftQueue, takeIngredients, type CraftQueue } from './recipes';
 
 /*
  * Zugvorschläge (Abschnitt 2.5): Niemand ändert Behälter direkt; jede Bedienung erzeugt einen `HudIntent`, und `applyIntent`
@@ -31,14 +31,21 @@ export interface IntentEnvelope {
 export type HudEvent =
   | { kind: 'moved'; item: ItemId; count: number; from: ContainerId; to: ContainerId }
   | { kind: 'crafted'; recipe: string; times: number }
+  /** H4: Auftrag mit Herstellungszeit eingereiht bzw. abgebrochen (Zutaten zurück). */
+  | { kind: 'queued'; recipe: string; times: number; job: number }
+  | { kind: 'cancelled'; recipe: string; job: number }
   | { kind: 'gained' | 'spent' | 'dropped'; item: ItemId; count: number }
   | { kind: 'refused'; reason: IntentRefusal };
 
-export type IntentResult = { ok: true; containers: Containers; events: HudEvent[] } | { ok: false; reason: IntentRefusal };
+export type IntentResult =
+  | { ok: true; containers: Containers; events: HudEvent[]; /** Neue Warteschlange, wenn sich etwas eingereiht oder gelöst hat. */ queue?: CraftQueue }
+  | { ok: false; reason: IntentRefusal };
 
 export interface ApplyOptions {
   /** Stationen in Reichweite (Tags), für `RecipeDef.station`. */
   stations?: readonly string[];
+  /** Warteschlange für Rezepte mit `seconds` (H4); ohne sie lehnt `craft` solche Rezepte ab (`forbidden`). */
+  queue?: CraftQueue;
 }
 
 function isCount(n: unknown): n is number {
@@ -65,7 +72,7 @@ function fromMove(outcome: MoveOutcome, from: ContainerId, to: ContainerId, befo
   return { ok: true, containers: normalizeRevs(before, outcome.containers), events };
 }
 
-function apply(containers: Containers, defs: readonly ItemDef[], spec: HudSpec, intent: HudIntent, options: ApplyOptions): IntentResult {
+function apply(containers: Containers, defs: readonly ItemDef[], spec: HudSpec, intent: HudIntent, options: ApplyOptions, by?: string): IntentResult {
   switch (intent.type) {
     case 'move':
       return fromMove(moveStack(containers, defs, intent.from, intent.to, intent.count), intent.from.container, intent.to.container, containers);
@@ -83,7 +90,7 @@ function apply(containers: Containers, defs: readonly ItemDef[], spec: HudSpec, 
       const index = src.slots.findIndex((s) => s !== null && s.item === intent.item);
       if (index < 0) return { ok: false, reason: 'empty' };
       if (src.slots[index]!.count < intent.count) return { ok: false, reason: 'missing' };
-      return apply(containers, defs, spec, { type: 'quick', from: { container: intent.from, index }, count: intent.count }, options);
+      return apply(containers, defs, spec, { type: 'quick', from: { container: intent.from, index }, count: intent.count }, options, by);
     }
     case 'drop': {
       if (!spec.allowDrop) return { ok: false, reason: 'forbidden' };
@@ -103,6 +110,21 @@ function apply(containers: Containers, defs: readonly ItemDef[], spec: HudSpec, 
     case 'craft': {
       const recipe = spec.recipes?.find((r) => r.id === intent.recipe);
       if (!recipe) return { ok: false, reason: 'unknown' };
+      if (recipeSeconds(recipe) > 0) {
+        // Mit Herstellungszeit (H4): Zutaten jetzt nehmen, Ergebnis später über `runCraftQueue`.
+        const queue = options.queue;
+        if (!queue) return { ok: false, reason: 'forbidden' };
+        if (queue.jobs.length >= MAX_CRAFT_JOBS) return { ok: false, reason: 'full' };
+        const taken = takeIngredients(containers, defs, recipe, intent.times, intent.from, intent.to, options.stations);
+        if (!taken.ok) return taken;
+        const enq = enqueueCraft(queue, recipe, intent.times, intent.from, intent.to, by);
+        if (!enq) return { ok: false, reason: 'full' };
+        const events: HudEvent[] = [
+          ...recipe.needs.map((n): HudEvent => ({ kind: 'spent', item: n.item, count: n.count * intent.times })),
+          { kind: 'queued', recipe: recipe.id, times: intent.times, job: enq.job.id },
+        ];
+        return { ok: true, containers: normalizeRevs(containers, taken.containers), events, queue: enq.queue };
+      }
       const outcome = craft(containers, defs, recipe, intent.times, intent.from, intent.to, options.stations);
       if (!outcome.ok) return outcome;
       const events: HudEvent[] = [
@@ -112,9 +134,23 @@ function apply(containers: Containers, defs: readonly ItemDef[], spec: HudSpec, 
       ];
       return { ok: true, containers: normalizeRevs(containers, outcome.containers), events };
     }
-    case 'cancelCraft':
-      // Warteschlangen kommen mit H4; bis dahin gibt es keinen Auftrag, der abgebrochen werden könnte.
-      return { ok: false, reason: 'unknown' };
+    case 'cancelCraft': {
+      // Abbrechen (H4): Zutaten zurück in die Herkunft; passt das nicht, bleibt der Auftrag (nichts geht verloren).
+      const queue = options.queue;
+      const job = queue?.jobs.find((j) => j.id === intent.job);
+      if (!queue || !job) return { ok: false, reason: 'unknown' };
+      if (job.by !== undefined && by !== undefined && job.by !== by) return { ok: false, reason: 'forbidden' };
+      const recipe = spec.recipes?.find((r) => r.id === job.recipe);
+      if (!recipe) return { ok: false, reason: 'unknown' };
+      const back = apply(containers, defs, spec, craftRefund(job, recipe), options, by);
+      if (!back.ok) return back;
+      return {
+        ok: true,
+        containers: back.containers,
+        events: [...back.events, { kind: 'cancelled', recipe: recipe.id, job: job.id }],
+        queue: { jobs: queue.jobs.filter((j) => j !== job), next: queue.next },
+      };
+    }
     case 'sort': {
       const c = containers[intent.container];
       if (!c) return { ok: false, reason: 'unknown' };
@@ -153,7 +189,7 @@ function apply(containers: Containers, defs: readonly ItemDef[], spec: HudSpec, 
 export function applyIntent(containers: Containers, defs: readonly ItemDef[], spec: HudSpec, envelope: IntentEnvelope, options: ApplyOptions = {}): IntentResult {
   let result: IntentResult;
   try {
-    result = apply(containers, defs, spec, envelope.intent, options);
+    result = apply(containers, defs, spec, envelope.intent, options, envelope.by);
   } catch {
     result = { ok: false, reason: 'unknown' };
   }
@@ -162,14 +198,15 @@ export function applyIntent(containers: Containers, defs: readonly ItemDef[], sp
   return outdated ? { ok: false, reason: 'stale' } : result;
 }
 
-/** Stand einer Raumleitung bzw. eines Gasts: Behälter plus zuletzt gesehene Nummer je Absender. */
+/** Stand einer Raumleitung bzw. eines Gasts: Behälter plus zuletzt gesehene Nummer je Absender (und ggf. Warteschlange, H4). */
 export interface IntentSession {
   containers: Containers;
   seen: Readonly<Record<string, number>>;
+  queue?: CraftQueue;
 }
 
-export function createIntentSession(containers: Containers): IntentSession {
-  return { containers, seen: {} };
+export function createIntentSession(containers: Containers, queue?: CraftQueue): IntentSession {
+  return queue ? { containers, seen: {}, queue } : { containers, seen: {} };
 }
 
 /** Wendet Umschläge in Eingangsreihenfolge an; doppelte (gleicher Absender, keine höhere Nummer) wirken nicht noch einmal. */
@@ -177,8 +214,44 @@ export function applyEnvelope(session: IntentSession, defs: readonly ItemDef[], 
   const last = session.seen[envelope.by];
   if (last !== undefined && envelope.seq <= last) return { session, result: { ok: false, reason: 'stale' } };
   const seen = { ...session.seen, [envelope.by]: envelope.seq };
-  const result = applyIntent(session.containers, defs, spec, envelope, options);
-  return { session: { containers: result.ok ? result.containers : session.containers, seen }, result };
+  const result = applyIntent(session.containers, defs, spec, envelope, session.queue ? { ...options, queue: session.queue } : options);
+  const next: IntentSession = { ...session, containers: result.ok ? result.containers : session.containers, seen };
+  if (result.ok && result.queue) next.queue = result.queue;
+  return { session: next, result };
+}
+
+/** Absender der Weltlogik in Umschlägen, die kein Client geschickt hat (fertige Aufträge, Funde). */
+export const WORLD_SENDER = 'welt';
+
+export interface CraftRun {
+  containers: Containers;
+  queue: CraftQueue;
+  events: HudEvent[];
+}
+
+/**
+ * Lässt die Warteschlange `dt` Sekunden laufen und legt fertige Ergebnisse ab (über `applyIntent`, Typ `grant`). Passt ein
+ * Ergebnis nicht (Behälter voll), bleibt der Auftrag fertig vorn in der Schlange und wird beim nächsten Schritt erneut
+ * versucht – nichts geht verloren (Leitplanke 2).
+ */
+export function runCraftQueue(containers: Containers, defs: readonly ItemDef[], spec: HudSpec, queue: CraftQueue, dt: number): CraftRun {
+  const step = stepCraftQueue(queue, dt, spec.recipes ?? []);
+  if (step.done.length === 0) return { containers, queue: step.queue, events: [] };
+  let current = containers;
+  let q = step.queue;
+  const events: HudEvent[] = [];
+  for (let i = 0; i < step.done.length; i += 1) {
+    const { job, grant } = step.done[i]!;
+    const result = applyIntent(current, defs, spec, { seq: 0, by: WORLD_SENDER, base: {}, intent: grant });
+    if (!result.ok) {
+      q = { jobs: [...step.done.slice(i).map((d) => d.job), ...q.jobs], next: q.next };
+      events.push({ kind: 'refused', reason: result.reason });
+      break;
+    }
+    current = result.containers;
+    events.push(...result.events, { kind: 'crafted', recipe: job.recipe, times: job.times });
+  }
+  return { containers: current, queue: q, events };
 }
 
 /** `base` für einen neuen Umschlag: die aktuellen `rev` aller Behälter. */

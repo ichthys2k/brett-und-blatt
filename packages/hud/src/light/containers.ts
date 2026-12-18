@@ -24,8 +24,8 @@ import type { HudSpec } from './layout';
  * geänderte Behälter zählen `rev` um eins hoch.
  */
 
-/** Ablehnungsgründe (Abschnitt 2.5). */
-export type IntentRefusal = 'unknown' | 'forbidden' | 'empty' | 'full' | 'missing' | 'stale' | 'kept' | 'filter';
+/** Ablehnungsgründe (Abschnitt 2.5); `busy` (H4): zu viele Umschläge eines Absenders (`WorldMessageBudget`). */
+export type IntentRefusal = 'unknown' | 'forbidden' | 'empty' | 'full' | 'missing' | 'stale' | 'kept' | 'filter' | 'busy';
 
 export type Refused = { ok: false; reason: IntentRefusal };
 
