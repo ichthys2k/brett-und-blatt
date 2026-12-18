@@ -28,6 +28,7 @@ import {
   timePresetsOf,
 } from '@brett-und-blatt/engine';
 import { cleanAvatar, cleanName, crestField, figureField, setCrest, setFigure, setFrame } from './names';
+import { PHRASE_RADIUS, isPhraseId, phraseTake } from './phrases';
 import { TAVERN_CAPACITY, TavernReports, tavernName } from './tavern';
 import { WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
 import type { RoomReport } from './tournament';
@@ -176,6 +177,8 @@ export function worldEventAllowed(
   if (e.type === 'deltas') return false; // Stapel schickt nur der Server selbst
   // Emotes (#1689): nur eine kurze Kennung, nie Freitext; der Absender muss stimmen.
   if (e.type === 'emote') return e.by === senderId && typeof e.id === 'string' && /^[a-z]{1,12}$/.test(e.id);
+  // Schnellsätze (#1867): nur die Nummer eines Satzes aus der festen Liste, an alle in der Nähe, nie gerichtet.
+  if (e.type === 'phrase') return e.by === senderId && isPhraseId(e.id) && !directed;
   if (e.type !== 'delta' && e.type !== 'setRights' && e.type !== 'reset') return true;
   if (e.by !== senderId) return false;
   if (e.type !== 'delta') return hostId === null || senderId === hostId;
@@ -367,6 +370,8 @@ export interface RoomSnapshot {
   tavern?: true;
   /** Als Welt angelegt (#1669). */
   world?: true;
+  /** Offene Runde eines 3D-Spiels (Kennung wie `OpenRoomListing.hub`). */
+  hub?: string;
   /** Stand der Welt (#1672): Startwert, Gäste-Baurecht und Block-Änderungen `[cx, cy, cz, idx, block]`. */
   worldState?: { seed: string | null; allowGuests: boolean; deltas: number[][] };
 }
@@ -414,7 +419,7 @@ export class Room {
   private worldDeltas = new Map<string, number[]>();
   private worldSavedAt = 0;
   private worldDirty = false;
-  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; pushAt?: number; motion?: WorldMotionTracker }>();
+  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; pushAt?: number; phrases?: number[]; motion?: WorldMotionTracker }>();
   /** Letzte bekannte Lage (x, z) je Mitglied in Welt-Räumen (#1670), nur im Speicher. */
   private worldPositions = new Map<string, readonly [number, number]>();
   private hostId: string | null = null;
@@ -444,6 +449,8 @@ export class Room {
   private tavern = false;
   /** Als Welt angelegt (#1669): größere Raumgröße für Echtzeit-Welten. */
   private worldRoom = false;
+  /** Kennung des 3D-Spiels, unter der der Raum in der offenen Liste steht (Brezelbach 3D); null = keine 3D-Runde. */
+  private hub: string | null = null;
   private tavernReports = new TavernReports();
   /** Offene Begegnungsanfragen (#1585): flüchtig, nicht Teil von Spielstand oder Sicherung. */
   private encounters: EncounterState = emptyEncounters();
@@ -465,6 +472,16 @@ export class Room {
     this.worldRoom = true;
   }
 
+  /** Schaltet den Sprachchat von Anfang an frei (private 3D-Räume); die Raumleitung kann ihn wieder abschalten. */
+  allowVoice(): void {
+    if (!this.lobby.isPublic) this.lobby.voice = true;
+  }
+
+  /** Meldet den Raum als offene Runde eines 3D-Spiels (Welt, Rumpelpfad, Spielwiese); bleibt beim Speichern erhalten. */
+  makeHub(hub: string): void {
+    this.hub = hub;
+  }
+
   /** Wie viele Mitglieder der Raum fasst. */
   private capacity(): number {
     if (this.tavern) return TAVERN_CAPACITY;
@@ -480,6 +497,11 @@ export class Room {
   /** Anwesende Mitglieder (für die Zuweisung einer freien Taverne). */
   presentCount(): number {
     return [...this.members.values()].filter((m) => m.disconnectedAt === null).length;
+  }
+
+  /** Taverne oder Welt: Meldungen blenden Personen zeitweise aus (#916, #1869). */
+  private moderated(): boolean {
+    return this.tavern || this.worldRoom;
   }
 
   isTavern(): boolean {
@@ -760,6 +782,7 @@ export class Room {
    */
   publicListing(): OpenRoomListing | null {
     if (!this.lobby.isPublic) return null;
+    if (this.hub) return this.hubListing();
     if (!this.lobby.gameId) return null;
     const module = this.deps.findGame(this.lobby.gameId);
     if (!module) return null;
@@ -793,6 +816,29 @@ export class Room {
     };
   }
 
+  /** Eintrag einer offenen 3D-Runde: gezählt werden die verbundenen Mitglieder, `gameName` ergänzt die Oberfläche. */
+  private hubListing(): OpenRoomListing | null {
+    const hub = this.hub;
+    if (!hub) return null;
+    const connected = [...this.members.values()].filter((m) => m.disconnectedAt === null).length;
+    const capacity = this.capacity();
+    if (connected === 0 || connected >= capacity) return null;
+    const host = this.hostId ? this.members.get(this.hostId) : undefined;
+    return {
+      code: this.code,
+      gameId: `3d:${hub}`,
+      gameName: hub,
+      gameEmoji: '🧊',
+      hostName: host?.name ?? 'Anonym',
+      hostAvatar: host?.avatar ?? '🎲',
+      totalSeats: capacity,
+      filledSeats: connected,
+      hub,
+      createdAt: this.createdAt,
+      updatedAt: this.lastActivity,
+    };
+  }
+
   snapshot(): RoomSnapshot {
     const game = this.game;
     return {
@@ -818,6 +864,7 @@ export class Room {
       ...(this.voiceMuted.size > 0 ? { voiceMuted: [...this.voiceMuted] } : {}),
       ...(this.tavern ? { tavern: true as const } : {}),
       ...(this.worldRoom ? { world: true as const } : {}),
+      ...(this.hub ? { hub: this.hub } : {}),
       ...(this.worldRoom && (this.worldDeltas.size > 0 || this.worldSeed !== null || !this.worldAllowGuests)
         ? { worldState: { seed: this.worldSeed, allowGuests: this.worldAllowGuests, deltas: [...this.worldDeltas.values()] } }
         : {}),
@@ -846,6 +893,7 @@ export class Room {
     room.voiceReported = snapshot.voiceReported ?? null;
     room.tavern = snapshot.tavern === true;
     room.worldRoom = snapshot.world === true;
+    room.hub = snapshot.hub ?? null;
     if (snapshot.worldState) {
       room.worldSeed = snapshot.worldState.seed;
       room.worldAllowGuests = snapshot.worldState.allowGuests;
@@ -993,7 +1041,13 @@ export class Room {
         return;
       }
       if ((message.type === 'react' || message.type === 'say') && this.tavernReports.hiddenUntil(member.id, this.deps.now()) !== null) return;
-    } else if (message.type === 'reportMember') return deny();
+    } else if (message.type === 'reportMember') {
+      // Welt-Räume (#1869): gleiche Regel wie in der Taverne, zwei Meldende blenden eine Person zehn Minuten aus.
+      const target = this.members.get(message.member);
+      if (!this.worldRoom || !target || target.id === member.id) return deny();
+      if (this.tavernReports.report(member.id, target.id, this.deps.now())) this.broadcastRoom();
+      return;
+    }
     if (message.type === 'gather') {
       // Nur in privaten Räumen und nur die Raumleitung (Lehrkraft, Gastgeber).
       if (this.tavern || this.lobby.isPublic || member.id !== this.hostId) return deny();
@@ -2122,7 +2176,7 @@ export class Room {
     const now = this.deps.now();
     const peer = this.members.get(message.peer);
     if (!peer || peer.id === member.id || !encounterKind(message.kind)) return deny();
-    const hidden = (id: string) => this.tavern && this.tavernReports.hiddenUntil(id, now) !== null;
+    const hidden = (id: string) => this.moderated() && this.tavernReports.hiddenUntil(id, now) !== null;
     const sendTo = (id: string, out: ServerMessage) => {
       for (const connection of this.members.get(id)?.connections ?? []) this.deps.send(connection, out);
     };
@@ -2154,7 +2208,7 @@ export class Room {
   }
 
   private hiddenField(id: string): { hiddenUntil?: number } {
-    if (!this.tavern) return {};
+    if (!this.moderated()) return {};
     const until = this.tavernReports.hiddenUntil(id, this.deps.now());
     return until === null ? {} : { hiddenUntil: until };
   }
@@ -2398,7 +2452,7 @@ export class Room {
     }
     if (!this.worldConnections.has(connectionId)) return;
     const now = this.deps.now();
-    if (this.tavern && this.tavernReports.hiddenUntil(member.id, now) !== null) return;
+    if (this.moderated() && this.tavernReports.hiddenUntil(member.id, now) !== null) return;
     const limits = this.worldLimits.get(connectionId) ?? { pose: -WORLD_POSE_INTERVAL_MS, farAt: -WORLD_FAR_POSE_INTERVAL_MS, events: [] };
     this.worldLimits.set(connectionId, limits);
     if (message.type === 'worldPose') {
@@ -2425,6 +2479,11 @@ export class Room {
         if (limits.pushAt !== undefined && now - limits.pushAt < WORLD_PUSH_MIN_INTERVAL_MS) return;
         limits.pushAt = now;
       }
+      if (/"type":"phrase"/.test(message.payload)) {
+        // Schnellsatz: Rate je Absender begrenzen und nur an Nahe verteilen (#1867).
+        if (!phraseTake((limits.phrases ??= []), now)) return;
+        return this.relayWorldPhrase(member, message.payload);
+      }
       this.noteWorldRights(message.payload, member.id);
       this.noteWorldState(message.payload, now);
     }
@@ -2443,6 +2502,21 @@ export class Room {
       for (const connection of other.connections) {
         if (this.worldConnections.has(connection)) {
           this.deps.send(connection, { type: 'worldEvent', from: member.id, payload: message.payload });
+        }
+      }
+    }
+  }
+
+  /** Schnellsatz (#1867): nur an Mitglieder im Umkreis `PHRASE_RADIUS` (ohne bekannte Lage: an alle). */
+  private relayWorldPhrase(from: Member, payload: string): void {
+    const here = this.worldPositions.get(from.id);
+    for (const other of this.members.values()) {
+      if (other.id === from.id) continue;
+      const there = this.worldPositions.get(other.id);
+      if (here && there && (here[0] - there[0]) ** 2 + (here[1] - there[1]) ** 2 > PHRASE_RADIUS ** 2) continue;
+      for (const connection of other.connections) {
+        if (this.worldConnections.has(connection)) {
+          this.deps.send(connection, { type: 'worldEvent', from: from.id, payload });
         }
       }
     }

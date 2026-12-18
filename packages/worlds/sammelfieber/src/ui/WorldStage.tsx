@@ -82,6 +82,7 @@ import {
   type WorldInput,
   type WorldNetChannelMode,
   type WorldRoomBridge,
+  VoiceMarks,
 } from '@brett-und-blatt/welt3d';
 import { ownReactionClip, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -1271,6 +1272,7 @@ export function SammelStage({
               seed={hashMemberSeed(member.id)}
             />
           ))}
+          <VoiceMarks selfPoseRef={localPoseRef} memberIds={remoteMembers.map((m) => m.id)} getPoseRef={getRemotePoseRef} />
         </group>
       </Canvas>
 

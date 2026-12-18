@@ -39,6 +39,7 @@ import {
   type WorldCameraTarget,
   type WorldNetChannelMode,
   type WorldRoomBridge,
+  VoiceMarks,
 } from '@brett-und-blatt/welt3d';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -801,7 +802,7 @@ export function RumpelStage({
         bridge,
         localMemberId: you,
         serverUrl: iceServerUrl,
-        forceFallback: Boolean(forceFallback),
+        forceFallback: Boolean(forceFallback) || latestRoomRef.current?.world === true,
         plausibility: { bounds: RUMPEL_BOUNDS },
         pushGuard: new WorldPushGuard(),
         localPositionProvider: () => playerPoseRef.current.pos,
@@ -1058,6 +1059,7 @@ export function RumpelStage({
 
           <AvatarRig3D spec={playerFigure} poseRef={playerPoseRef} clipRef={playerClipRef} hidePerson={cameraMode === 'first'} quality={quality} showPet outline={false} />
           <RemoteFigures members={allRemote} getRemotePoseRef={getRemotePoseRef} playerPoseRef={playerPoseRef} quality="einfach" maxFull={MAX_FULL_FIGURES} instanced hidePets />
+          <VoiceMarks selfPoseRef={playerPoseRef} memberIds={remoteMembers.map((m) => m.id)} getPoseRef={getRemotePoseRef} />
         </group>
       </Canvas>
 
