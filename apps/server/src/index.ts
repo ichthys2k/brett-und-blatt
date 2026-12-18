@@ -1050,7 +1050,13 @@ export default {
       { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
       if (body.action === 'status') return json({ requests: JSON.parse(await orgDeskStub(env).mine(String(body.token ?? ''))) as unknown }, 200, noStore);
       if (body.action !== 'submit') return json({ error: 'action' }, 400, noStore);
-      const result = JSON.parse(await orgDeskStub(env).submit(JSON.stringify(body))) as { error?: string; id?: string };
+      // Auch angenommene Anträge zählen (Audit SRV-C-4), wie beim Anlegen von Turnieren und Serien.
+      const braked = await brakeTake(env, request, 'create', noStore);
+      if (braked) return braked;
+      // Offene Anträge je Absender-Netz begrenzt; gespeichert wird nur ein Hash des Netzes (mit dem Betreiber-Schlüssel gewürzt,
+      // damit er sich nicht über alle IPv4-Adressen zurückrechnen lässt), nie die Adresse, und nur bis zur Entscheidung.
+      const sender = (await sha256Hex(`org-antrag:${env.OPERATOR_KEY ?? ''}:${senderOf(request)}`)).slice(0, 32);
+      const result = JSON.parse(await orgDeskStub(env).submit(JSON.stringify({ ...body, sender }))) as { error?: string; id?: string };
       if (result.error) {
         await limiter.miss();
         return json({ error: result.error }, 409, noStore);
@@ -2997,7 +3003,7 @@ export class OrgDesk extends DurableObject<Env> {
   async submit(json: string): Promise<string> {
     const body = JSON.parse(json) as Record<string, unknown>;
     const desk = await this.load();
-    const result = submitRequest(desk, { token: body.token, name: body.name, avatar: body.avatar, crest: body.crest, orgName: body.orgName, kind: body.kind, purpose: body.purpose }, Date.now());
+    const result = submitRequest(desk, { token: body.token, name: body.name, avatar: body.avatar, crest: body.crest, orgName: body.orgName, kind: body.kind, purpose: body.purpose, sender: body.sender }, Date.now());
     if ('ok' in result) await this.ctx.storage.put('desk', desk);
     return JSON.stringify(result);
   }
