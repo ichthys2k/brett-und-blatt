@@ -3,15 +3,20 @@ import { FIXED_STEP, type CharacterProfileId } from '@brett-und-blatt/physik3d/c
 import { describe, expect, it } from 'vitest';
 import {
   LABOR_BLOCKS,
+  LABOR_BOUNCE_SPEED,
+  LABOR_CONVEYOR_SPEED,
   LABOR_DEFAULT_PROFILE,
   LABOR_GAPS,
+  LABOR_END_X,
   LABOR_GAP_END_X,
+  LABOR_LEDGE_HEIGHT,
   LABOR_PLATFORMS,
   LABOR_RAMPS,
   LABOR_SENSORS,
   LABOR_SPAWN,
   LABOR_STEP_HEIGHTS,
   LABOR_STEP_X,
+  LABOR_WIND_ZONES,
   buildLaborRampTrimesh,
   buildLaborStaticColliders,
   laborRampAngleDeg,
@@ -150,6 +155,116 @@ describe('Bewegungslabor: Messlatten in der Simulation', () => {
   it('Ziel und Rastplätze liegen hinter dem letzten Lückenstück', () => {
     const goal = LABOR_SENSORS.find((s) => s.kind === 'goal')!;
     expect(goal.position[0]).toBeGreaterThan(LABOR_GAP_END_X);
+  });
+});
+
+/* ---- Oberflächen-Abschnitt (#1760 M1) ---- */
+
+const block = (id: string) => LABOR_BLOCKS.find((b) => b.id === id)!;
+const left = (b: { center: readonly number[]; size: readonly number[] }) => b.center[0]! - b.size[0]! / 2;
+const NEUTRAL = { moveX: 0, moveZ: 0, jumpHeld: false, jumpPressed: false } as const;
+
+describe('Bewegungslabor: Oberflächen', () => {
+  it('Daten: Eis, zwei Bänder (vor und zurück), Trampolin, Absatz, zwei Windzonen; Ziel am Ende', () => {
+    expect(block('surf-eis').surface?.friction).toBeLessThan(0.3);
+    expect(block('surf-band-vor').surface?.conveyor).toEqual([LABOR_CONVEYOR_SPEED, 0]);
+    expect(block('surf-band-rueck').surface?.conveyor).toEqual([-LABOR_CONVEYOR_SPEED, 0]);
+    expect(block('surf-trampolin').surface?.bounce).toBe(LABOR_BOUNCE_SPEED);
+    expect(block('surf-absatz').size[1]).toBe(LABOR_LEDGE_HEIGHT);
+    expect(LABOR_WIND_ZONES.map((z) => z.id)).toEqual(['wind-rueckenwind', 'wind-aufwind']);
+    const goal = LABOR_SENSORS.find((s) => s.kind === 'goal')!;
+    expect(goal.position[0]).toBeGreaterThan(left(block('surf-aufwind')));
+    expect(goal.position[0]).toBeLessThan(LABOR_END_X);
+    // Alle Bodenstreifen schließen lückenlos aneinander an.
+    const streifen = LABOR_BLOCKS.filter((b) => b.id.startsWith('surf-') && b.id !== 'surf-absatz');
+    for (let i = 1; i < streifen.length; i += 1) {
+      expect(left(streifen[i]!)).toBeCloseTo(left(streifen[i - 1]!) + streifen[i - 1]!.size[0], 6);
+    }
+  });
+
+  /** Setzt die Figur auf den Block, lässt sie zwei Schritte aufsetzen und liefert die Simulation. */
+  async function onBlock(id: string, dx = 1) {
+    const b = block(id);
+    const s = await sim(left(b) + dx);
+    for (let i = 0; i < 8; i += 1) s.step(NEUTRAL, FIXED_STEP);
+    return s;
+  }
+
+  it('Eis: Auslauf deutlich länger als auf Normalboden', async () => {
+    const auslauf = async (id: string, dx: number) => {
+      const s = await onBlock(id, dx);
+      for (let i = 0; i < 30; i += 1) s.step({ ...NEUTRAL, moveX: 1 }, FIXED_STEP);
+      const x0 = s.getState().pos[0];
+      for (let i = 0; i < 200; i += 1) s.step(NEUTRAL, FIXED_STEP);
+      return s.getState().pos[0] - x0;
+    };
+    const normal = await auslauf('surf-pad-start', 0.2);
+    const eis = await auslauf('surf-eis', 0.2);
+    expect(eis).toBeGreaterThan(normal * 3);
+    expect(eis).toBeGreaterThan(0.5);
+  });
+
+  it('Förderbänder tragen ohne Eingabe vorwärts bzw. rückwärts', async () => {
+    for (const [id, richtung] of [
+      ['surf-band-vor', 1],
+      ['surf-band-rueck', -1],
+    ] as const) {
+      const b = block(id);
+      const s = await sim(b.center[0]!);
+      for (let i = 0; i < 8; i += 1) s.step(NEUTRAL, FIXED_STEP);
+      const x0 = s.getState().pos[0];
+      for (let i = 0; i < 60; i += 1) s.step(NEUTRAL, FIXED_STEP);
+      expect((s.getState().pos[0] - x0) * richtung).toBeGreaterThan(LABOR_CONVEYOR_SPEED * 0.8);
+    }
+  });
+
+  it('Trampolin: federt weit über Sprunghöhe, mit gehaltener Taste auf den 5-m-Absatz-Bereich', async () => {
+    const b = block('surf-trampolin');
+    const hoehe = async (held: boolean) => {
+      const s = await sim(b.center[0]!);
+      for (let i = 0; i < 8; i += 1) s.step(NEUTRAL, FIXED_STEP);
+      s.teleport([b.center[0]!, 1, 0]);
+      let max = 0;
+      let gelandet = false;
+      for (let i = 0; i < 160; i += 1) {
+        const st = s.step({ ...NEUTRAL, jumpHeld: held }, FIXED_STEP).state;
+        if (st.grounded) gelandet = true;
+        if (gelandet || st.vel[1] > 5) max = Math.max(max, st.pos[1]);
+      }
+      return max;
+    };
+    const weich = await hoehe(false);
+    const hoch = await hoehe(true);
+    expect(weich).toBeGreaterThan(3);
+    expect(weich).toBeLessThan(LABOR_LEDGE_HEIGHT);
+    expect(hoch).toBeGreaterThan(LABOR_LEDGE_HEIGHT + 1);
+  });
+
+  it('Rückenwind schiebt am Boden ohne Eingabe, Aufwind trägt in die Höhe', async () => {
+    const wind = block('surf-wind');
+    const s = await sim(left(wind) + 1);
+    for (let i = 0; i < 8; i += 1) s.step(NEUTRAL, FIXED_STEP);
+    const x0 = s.getState().pos[0];
+    for (let i = 0; i < 60; i += 1) s.step(NEUTRAL, FIXED_STEP);
+    expect(s.getState().pos[0] - x0).toBeGreaterThan(2);
+
+    const schacht = block('surf-aufwind');
+    const t = await sim(schacht.center[0]!);
+    for (let i = 0; i < 8; i += 1) t.step(NEUTRAL, FIXED_STEP);
+    let max = 0;
+    for (let i = 0; i < 120; i += 1) {
+      max = Math.max(max, t.step({ ...NEUTRAL, jumpHeld: i < 90, jumpPressed: i === 0 }, FIXED_STEP).state.pos[1]);
+    }
+    expect(max).toBeGreaterThan(4);
+  });
+
+  it('Lauf über den Oberflächen-Abschnitt ist wiederholbar', async () => {
+    const lauf = async () => {
+      const s = await sim(left(block('surf-band-vor')) + 1);
+      for (let i = 0; i < 200; i += 1) s.step({ ...NEUTRAL, moveX: i % 50 < 30 ? 1 : 0, jumpPressed: i % 70 === 0 }, FIXED_STEP);
+      return s.getState();
+    };
+    expect(await lauf()).toEqual(await lauf());
   });
 });
 

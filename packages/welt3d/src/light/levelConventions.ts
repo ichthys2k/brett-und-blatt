@@ -1,6 +1,18 @@
 /*
  * Reine Level-Namenskonventionen & Leistungsbudgets für Blender-GLBs (#1611, W2 #1614).
  * Frei von three.js, React, Rapier und DOM-APIs.
+ *
+ * Oberflächen und Wind (#1760, M1):
+ * - `surface_<art>[_params]` ist selbst ein Collider (Quader aus der Hüllbox; mit userData `collider: 'mesh'`
+ *   ein Dreiecksnetz, z. B. für Rutschen). Arten:
+ *     `surface_ice`                       Eis (Reibung 0,15)
+ *     `surface_slide`                     Rutsche (Reibung 0,15 plus Hangabtrieb)
+ *     `surface_conveyor_<vx>_<vz>`        Förderband, Zielgeschwindigkeit in m/s (Blender: `.` als Komma, `-` als Minus)
+ *     `surface_bounce[_<tempo>]`          Trampolin, Absprunggeschwindigkeit in m/s (Standard 14)
+ * - Statt des Namens genügt am Collider (`col_box_…`, `col_mesh_…`, `surface_…`) die userData (Blender: eigene
+ *   Eigenschaften): `friction` (Zahl), `conveyor` ([vx, vz]), `bounce` (Zahl), `slide` (Zahl); userData gewinnt vor dem Namen.
+ * - `trigger_wind_<name>` ist eine Windzone (Sensor); userData `wind` = [ax, ay, az] in m/s².
+ *   Am Boden hält die Bodenbremse (32 m/s²) dagegen: Richtwert dort 40, in der Luft 5–15; `ay` > 24 hebt gegen die Schwerkraft.
  */
 import type { Vec3 } from './types';
 
@@ -8,13 +20,27 @@ export const LEVEL_LIGHT_BUDGET = 4;
 export const LEVEL_TRIANGLE_BUDGET = 150_000;
 export const LEVEL_DRAWCALL_BUDGET = 100;
 
-export type LevelNodeRole = 'col_box' | 'col_mesh' | 'spawn' | 'goal' | 'trigger' | 'platform' | 'deco' | 'light' | 'visual';
+export type LevelNodeRole = 'col_box' | 'col_mesh' | 'surface' | 'spawn' | 'goal' | 'trigger' | 'platform' | 'deco' | 'light' | 'visual';
 
-export type LevelTriggerKind = 'goal' | 'checkpoint' | 'spring' | 'hazard' | 'gate' | 'collectible' | 'trigger';
+export type LevelTriggerKind = 'goal' | 'checkpoint' | 'spring' | 'hazard' | 'gate' | 'collectible' | 'trigger' | 'wind';
+
+/** Oberfläche eines Colliders (entspricht `SurfaceProps` der Physik, bleibt hier ohne Abhängigkeit). */
+export interface LevelSurface {
+  friction?: number;
+  conveyor?: [number, number];
+  bounce?: number;
+  slide?: number;
+}
+
+/** Eis: Reibungsfaktor; entspricht `ICE_FRICTION` der Physik. */
+export const LEVEL_ICE_FRICTION = 0.15;
+/** Trampolin ohne Tempoangabe im Namen (m/s). */
+export const LEVEL_DEFAULT_BOUNCE = 14;
 
 export type ParsedLevelNodeName =
   | { role: 'col_box'; tag: string }
   | { role: 'col_mesh'; tag: string }
+  | { role: 'surface'; surfaceKind: string; tag: string; surface: LevelSurface | null }
   | { role: 'spawn'; tag: string }
   | { role: 'goal'; tag: string }
   | { role: 'trigger'; triggerKind: LevelTriggerKind; rawType: string; tag: string }
@@ -40,10 +66,95 @@ const TRIGGER_KIND_ALIASES: Readonly<Record<string, LevelTriggerKind>> = {
   stern: 'collectible',
   muenze: 'collectible',
   gate: 'gate',
+  wind: 'wind',
   lerntor: 'gate',
   raetseltor: 'gate',
   tor: 'gate',
 };
+
+/** Liest eine Zahl aus einem Namensteil (`-` Minus, `.` Komma); sonst `undefined`. */
+function nameNumber(part: string | undefined): number | undefined {
+  if (part === undefined || !/^-?\d+(\.\d+)?$/.test(part)) return undefined;
+  const n = Number(part);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+/**
+ * Liest die Oberfläche aus dem Namen `surface_<art>[_params]` (siehe Kopfkommentar).
+ * Unbekannte Arten ergeben `null`; fehlende Zahlen ergeben sinnvolle Standardwerte.
+ */
+export function parseSurfaceName(rawName: string): { surfaceKind: string; tag: string; surface: LevelSurface | null } | null {
+  const clean = rawName.trim().replace(/\.\d{3,}$/, '');
+  if (!/^surface(_|$)/i.test(clean)) return null;
+  const parts = clean.split('_').slice(1).filter(Boolean);
+  const kind = (parts[0] ?? '').toLowerCase();
+  const rest = parts.slice(1);
+  switch (kind) {
+    case 'ice':
+    case 'eis':
+      return { surfaceKind: 'ice', tag: rest.join('_') || clean, surface: { friction: LEVEL_ICE_FRICTION } };
+    case 'slide':
+    case 'rutsche':
+      return { surfaceKind: 'slide', tag: rest.join('_') || clean, surface: { friction: LEVEL_ICE_FRICTION, slide: 1 } };
+    case 'conveyor':
+    case 'band': {
+      const vx = nameNumber(rest[0]);
+      const vz = nameNumber(rest[1]);
+      const named = vx !== undefined;
+      return {
+        surfaceKind: 'conveyor',
+        tag: rest.slice(named ? (vz !== undefined ? 2 : 1) : 0).join('_') || clean,
+        surface: { conveyor: [vx ?? 0, vz ?? 0] },
+      };
+    }
+    case 'bounce':
+    case 'trampolin': {
+      const v = nameNumber(rest[0]);
+      return {
+        surfaceKind: 'bounce',
+        tag: rest.slice(v !== undefined ? 1 : 0).join('_') || clean,
+        surface: { bounce: v !== undefined && v > 0 ? v : LEVEL_DEFAULT_BOUNCE },
+      };
+    }
+    default:
+      return { surfaceKind: kind || 'unbekannt', tag: clean, surface: null };
+  }
+}
+
+/** Liest Oberflächen-Eigenschaften aus den Zusatzdaten eines Objekts (`friction`, `conveyor`, `bounce`, `slide`). */
+export function parseSurfaceUserData(userData: unknown): LevelSurface | null {
+  if (!userData || typeof userData !== 'object') return null;
+  const d = userData as Record<string, unknown>;
+  const out: LevelSurface = {};
+  const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+  const friction = num(d.friction);
+  if (friction !== undefined && friction >= 0) out.friction = friction;
+  if (Array.isArray(d.conveyor) && d.conveyor.length >= 2) {
+    const vx = num(d.conveyor[0]);
+    const vz = num(d.conveyor[1]);
+    if (vx !== undefined && vz !== undefined) out.conveyor = [vx, vz];
+  }
+  const bounce = num(d.bounce);
+  if (bounce !== undefined && bounce > 0) out.bounce = bounce;
+  const slide = num(d.slide);
+  if (slide !== undefined && slide > 0) out.slide = slide;
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+/** Oberfläche eines Colliders: Namenswerte, darüber die userData (userData gewinnt je Feld). */
+export function resolveSurface(rawName: string, userData: unknown): LevelSurface | null {
+  const merged = { ...(parseSurfaceName(rawName)?.surface ?? {}), ...(parseSurfaceUserData(userData) ?? {}) };
+  return Object.keys(merged).length > 0 ? merged : null;
+}
+
+/** Windbeschleunigung `[ax, ay, az]` (m/s²) aus der userData einer `trigger_wind_*`-Zone; sonst `null`. */
+export function parseWindUserData(userData: unknown): [number, number, number] | null {
+  if (!userData || typeof userData !== 'object') return null;
+  const w = (userData as Record<string, unknown>).wind;
+  if (!Array.isArray(w) || w.length < 3) return null;
+  const [x, y, z] = w;
+  return [x, y, z].every((n) => typeof n === 'number' && Number.isFinite(n)) ? [x as number, y as number, z as number] : null;
+}
 
 /** Wertet Objektnamen aus Blender-GLBs (inkl. `.001`-Suffix) nach festen Konventionen aus. */
 export function parseLevelNodeName(rawName: string): ParsedLevelNodeName {
@@ -55,6 +166,10 @@ export function parseLevelNodeName(rawName: string): ParsedLevelNodeName {
   }
   if (lower === 'col_mesh' || lower.startsWith('col_mesh_')) {
     return { role: 'col_mesh', tag: clean.slice(9) || clean };
+  }
+  if (lower === 'surface' || lower.startsWith('surface_')) {
+    const parsed = parseSurfaceName(clean)!;
+    return { role: 'surface', ...parsed };
   }
   if (lower === 'spawn' || lower.startsWith('spawn_')) {
     return { role: 'spawn', tag: clean.slice(6) || 'haupt' };
@@ -92,11 +207,13 @@ export interface LevelBoxCollider {
   position: Vec3;
   half: Vec3;
   yaw: number;
+  surface?: LevelSurface;
 }
 
 export interface LevelMeshCollider {
   id: string;
   tag: string;
+  surface?: LevelSurface;
   vertices: Float32Array;
   indices: Uint32Array;
 }
@@ -115,6 +232,8 @@ export interface LevelTrigger {
   position: Vec3;
   half: Vec3;
   yaw: number;
+  /** Nur `kind: 'wind'`: Beschleunigung in m/s² (userData `wind`). */
+  wind?: Vec3;
 }
 
 export interface LevelPlatform {

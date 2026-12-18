@@ -3,13 +3,16 @@
  * des Spielgefühls. Frei von three.js, React und Rapier, damit alles ohne WebGL testbar ist.
  * Der Weg läuft entlang +X über einen Boden (Oberkante y = 0, Breite 8 m); jenseits davon ist Leere
  * (Sensor „tief“ setzt zum letzten Rastplatz zurück, ohne Schaden).
- * Abschnitte: Stufen (0,5 / 1 / 1,5 / 2 m), Treppe, Schrägen (30° und 50°), Lücken (1–5 m), bewegte Plattform.
+ * Abschnitte: Stufen (0,5 / 1 / 1,5 / 2 m), Treppe, Schrägen (30° und 50°), Lücken (1–5 m), bewegte Plattform,
+ * Oberflächen (Eis, Förderband vorwärts und rückwärts, Trampolin mit Messlatte, Rückenwind, Aufwind; #1760 M1).
  */
-import type {
-  CharacterProfileId,
-  WorldPlatformSpec,
-  WorldSensorSpec,
-  WorldStaticColliderSpec,
+import {
+  ICE_FRICTION,
+  type CharacterProfileId,
+  type SurfaceProps,
+  type WorldPlatformSpec,
+  type WorldSensorSpec,
+  type WorldStaticColliderSpec,
 } from '@brett-und-blatt/physik3d/character';
 import type { Vec3 } from '@brett-und-blatt/welt3d/light';
 
@@ -27,6 +30,8 @@ export interface LaborBlock {
   center: Vec3;
   size: Vec3;
   color: string;
+  /** Oberfläche (Eis, Band, Trampolin); fehlt sie, ist der Block normaler Boden. */
+  surface?: SurfaceProps;
 }
 
 export interface LaborRamp {
@@ -113,6 +118,85 @@ function plateauBetween(id: string, up: LaborRamp, down: LaborRamp): LaborBlock 
   };
 }
 
+/* ---- Oberflächen-Abschnitt (#1760 M1) hinter der bewegten Plattform ---- */
+
+/** Bandgeschwindigkeit der Förderbänder (m/s). */
+export const LABOR_CONVEYOR_SPEED = 3;
+/** Trampolin: Absprunggeschwindigkeit (m/s); Messlatte steht 5 m hoch, nur mit gehaltener Sprungtaste erreichbar. */
+export const LABOR_BOUNCE_SPEED = 14;
+export const LABOR_LEDGE_HEIGHT = 5;
+/** Rückenwind am Boden (m/s²) und Aufwind im Schacht (m/s², Schwerkraft 24). */
+export const LABOR_TAILWIND = 40;
+export const LABOR_UPDRAFT = 40;
+
+function buildSurfaceSection(): { blocks: LaborBlock[]; sensors: WorldSensorSpec[]; endX: number } {
+  const blocks: LaborBlock[] = [];
+  const sensors: WorldSensorSpec[] = [];
+  let x = LABOR_GAP_END_X + 10;
+  const W = LABOR_HALF_WIDTH * 2;
+  /** Fügt einen Bodenstreifen (Oberkante y = 0) ab `x` an; `surface` macht ihn zur besonderen Oberfläche. */
+  const strip = (id: string, length: number, color: string, label?: string, surface?: SurfaceProps): number => {
+    blocks.push({
+      id,
+      ...(label ? { label } : {}),
+      center: [x + length / 2, -0.5, 0],
+      size: [length, 1, W],
+      color,
+      ...(surface ? { surface } : {}),
+    });
+    const from = x;
+    x += length;
+    return from;
+  };
+  strip('surf-pad-start', 4, FLOOR);
+  sensors.push({ id: 'cp-oberflaechen', kind: 'checkpoint', position: [x - 1.5, 0.9, 0], half: [0.8, 0.9, 4], tag: 'oberflaechen' });
+  strip('surf-eis', 10, '#bfe6f2', 'Eis', { friction: ICE_FRICTION });
+  strip('surf-pad-1', 4, FLOOR);
+  strip('surf-band-vor', 8, '#7c8a99', 'Band →', { conveyor: [LABOR_CONVEYOR_SPEED, 0] });
+  strip('surf-pad-2', 3, FLOOR);
+  strip('surf-band-rueck', 8, '#8b7c99', 'Band ←', { conveyor: [-LABOR_CONVEYOR_SPEED, 0] });
+  strip('surf-pad-3', 3, FLOOR);
+  const trampX = strip('surf-trampolin', 3, '#e0558a', 'Trampolin', { bounce: LABOR_BOUNCE_SPEED });
+  // Messlatte: ein 5 m hoher Absatz seitlich vom Weg (z 1,5 bis 4), gut erreichbar nur mit gehaltener Sprungtaste.
+  blocks.push({
+    id: 'surf-absatz',
+    label: `${LABOR_LEDGE_HEIGHT} m`,
+    center: [trampX + 6, LABOR_LEDGE_HEIGHT / 2, 2.75],
+    size: [3, LABOR_LEDGE_HEIGHT, 2.5],
+    color: BAR,
+  });
+  strip('surf-pad-4', 8, FLOOR);
+  const windX = x;
+  strip('surf-wind', 10, FLOOR, 'Rückenwind');
+  sensors.push({
+    id: 'wind-rueckenwind',
+    kind: 'wind',
+    position: [windX + 5, 1.5, 0],
+    half: [5, 1.5, LABOR_HALF_WIDTH],
+    wind: [LABOR_TAILWIND, 0, 0],
+    tag: 'rueckenwind',
+  });
+  strip('surf-pad-5', 4, FLOOR);
+  const shaftX = x;
+  strip('surf-aufwind', 4, FLOOR, 'Aufwind');
+  sensors.push({
+    id: 'wind-aufwind',
+    kind: 'wind',
+    position: [shaftX + 2, 4, 0],
+    half: [1.6, 4, 1.6],
+    wind: [0, LABOR_UPDRAFT, 0],
+    tag: 'aufwind',
+  });
+  strip('surf-pad-6', 6, FLOOR);
+  return { blocks, sensors, endX: x };
+}
+
+const SURFACES = buildSurfaceSection();
+/** Ende des Oberflächen-Abschnitts und damit des Parcours. */
+export const LABOR_END_X = SURFACES.endX;
+/** Windzonen (Sensoren der Art `wind`) zum Einzeichnen. */
+export const LABOR_WIND_ZONES: readonly WorldSensorSpec[] = SURFACES.sensors.filter((s) => s.kind === 'wind');
+
 export const LABOR_BLOCKS: readonly LaborBlock[] = [
   floor('floor-main', -6, LABOR_GAP_START_X),
   ...LABOR_STEP_HEIGHTS.map(
@@ -128,7 +212,7 @@ export const LABOR_BLOCKS: readonly LaborBlock[] = [
   plateauBetween('plateau-30', LABOR_RAMPS[0]!, LABOR_RAMPS[1]!),
   plateauBetween('plateau-50', LABOR_RAMPS[2]!, LABOR_RAMPS[3]!),
   ...GAPS.floors.slice(1),
-  floor('end-pad', LABOR_GAP_END_X + 10, LABOR_GAP_END_X + 16),
+  ...SURFACES.blocks,
 ];
 
 /** Bewegte Plattform über der letzten Lücke (Hin- und Herfahrt, 10 m). */
@@ -149,8 +233,9 @@ export const LABOR_SENSORS: readonly WorldSensorSpec[] = [
   { id: 'cp-treppe', kind: 'checkpoint', position: [22.5, 0.9, 0], half: [0.8, 0.9, 4], tag: 'treppe' },
   { id: 'cp-schraegen', kind: 'checkpoint', position: [36, 0.9, 0], half: [0.8, 0.9, 4], tag: 'schraegen' },
   { id: 'cp-luecken', kind: 'checkpoint', position: [LABOR_GAP_START_X - 2, 0.9, 0], half: [0.8, 0.9, 4], tag: 'luecken' },
-  { id: 'goal-labor', kind: 'goal', position: [LABOR_GAP_END_X + 13, 1.2, 0], half: [1.2, 1.2, 3], tag: 'ziel' },
-  { id: 'hazard-void', kind: 'hazard', position: [LABOR_GAP_END_X / 2, -6, 0], half: [LABOR_GAP_END_X, 1.5, 40], tag: 'tief' },
+  ...SURFACES.sensors,
+  { id: 'goal-labor', kind: 'goal', position: [LABOR_END_X - 2, 1.2, 0], half: [1.2, 1.2, 3], tag: 'ziel' },
+  { id: 'hazard-void', kind: 'hazard', position: [LABOR_END_X / 2, -6, 0], half: [LABOR_END_X, 1.5, 40], tag: 'tief' },
 ];
 
 /** Keilnetz einer Rampe (geschlossen, für Rapier-TriMesh und Darstellung). */
@@ -183,6 +268,7 @@ export function buildLaborStaticColliders(): WorldStaticColliderSpec[] {
         id: b.id,
         position: [b.center[0], b.center[1], b.center[2]],
         half: [b.size[0] / 2, b.size[1] / 2, b.size[2] / 2],
+        ...(b.surface ? { surface: b.surface } : {}),
       }),
     ),
     ...LABOR_RAMPS.map((r): WorldStaticColliderSpec => ({ kind: 'trimesh', id: r.id, ...buildLaborRampTrimesh(r) })),

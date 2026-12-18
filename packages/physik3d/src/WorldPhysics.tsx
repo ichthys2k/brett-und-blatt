@@ -10,16 +10,20 @@ import type { ColliderSpec, Vec3 } from './colliders';
 import {
   FIXED_STEP,
   advanceFixedSteps,
+  applyBounce,
   applySensorOutcome,
   characterConfigFor,
   createCharacterMotionState,
   finishCharacterMotion,
   sampleMovingPlatform,
+  sanitizeSurface,
   stepCharacterVelocity,
+  type CharacterEnvironment,
   type CharacterMotionState,
   type CharacterMoveInput,
   type CharacterPhysicsConfig,
   type CharacterProfileId,
+  type SurfaceProps,
   type WorldPlatformSpec,
   type WorldSensorEvent,
   type WorldSensorSpec,
@@ -90,6 +94,12 @@ export class WorldPhysicsSimulation {
   private readonly platformByHandle = new Map<number, string>();
   private readonly sensorByHandle = new Map<number, WorldSensorSpec>();
   private readonly staticColliderById = new Map<string, RAPIER.Collider>();
+  /** Oberflächen (Eis, Band, Trampolin, Rutsche) je Collider-Handle (#1760 M1). */
+  private readonly surfaceByHandle = new Map<number, SurfaceProps>();
+  private surface: SurfaceProps | null = null;
+  private groundNormal: Vec3 | null = null;
+  private wind: Vec3 | null = null;
+  private readonly windById = new Map<string, Vec3>();
   private activeSensors = new Set<string>();
   private state: CharacterMotionState;
   private elapsedSec = 0;
@@ -112,6 +122,8 @@ export class WorldPhysicsSimulation {
         if (desc) {
           const col = this.world.createCollider(desc, fixedBody);
           if (spec.id) this.staticColliderById.set(spec.id, col);
+          const surface = sanitizeSurface('surface' in spec ? spec.surface : undefined);
+          if (surface) this.surfaceByHandle.set(col.handle, surface);
         }
       }
     }
@@ -128,6 +140,8 @@ export class WorldPhysicsSimulation {
       );
       this.platforms.set(p.id, { spec: p, body, colliderHandle: col.handle, pos: startPos });
       this.platformByHandle.set(col.handle, p.id);
+      const surface = sanitizeSurface(p.surface);
+      if (surface) this.surfaceByHandle.set(col.handle, surface);
     }
 
     // Trigger-/Sensor-Zonen.
@@ -142,6 +156,7 @@ export class WorldPhysicsSimulation {
         }
         const col = this.world.createCollider(desc, sensorBody);
         this.sensorByHandle.set(col.handle, s);
+        if (s.kind === 'wind' && s.wind && s.wind.every((n) => Number.isFinite(n))) this.windById.set(s.id, s.wind);
       }
     }
 
@@ -191,9 +206,16 @@ export class WorldPhysicsSimulation {
     }
 
     // 2. Sprung-/Lauf-Mathe inkl. Plattform-Mitnahme aufaddieren.
-    const velStep = stepCharacterVelocity(this.state, input, safeDt, this.config);
+    const env: CharacterEnvironment = { surface: this.surface, groundNormal: this.groundNormal, wind: this.wind };
+    const velStep = stepCharacterVelocity(this.state, input, safeDt, this.config, env);
     const activePlatformId = this.state.grounded && !velStep.jumped ? this.state.standingPlatformId : null;
-    const rideDelta: Vec3 = activePlatformId ? (platformDeltas.get(activePlatformId) ?? [0, 0, 0]) : [0, 0, 0];
+    const platformRide: Vec3 = activePlatformId ? (platformDeltas.get(activePlatformId) ?? [0, 0, 0]) : [0, 0, 0];
+    // Plattform- und Förderbandmitnahme wirken gleich: Bewegung, die nicht aus der Steuerung stammt.
+    const rideDelta: Vec3 = [
+      platformRide[0] + velStep.rideDelta[0],
+      platformRide[1] + velStep.rideDelta[1],
+      platformRide[2] + velStep.rideDelta[2],
+    ];
 
     const desiredX = velStep.desiredDelta[0] + rideDelta[0];
     const desiredY = velStep.desiredDelta[1] + rideDelta[1];
@@ -218,17 +240,20 @@ export class WorldPhysicsSimulation {
     // 4. Steht die Figur auf einer bewegten Plattform?
     const grounded = this.controller.computedGrounded();
     let standingPlatformId: string | null = null;
+    let nextSurface: SurfaceProps | null = null;
+    let nextNormal: Vec3 | null = null;
     if (grounded && !velStep.jumped) {
       const count = this.controller.numComputedCollisions();
       for (let i = 0; i < count; i += 1) {
         const collision = this.controller.computedCollision(i);
         if (!collision?.collider) continue;
         if (collision.normal1.y > 0.5) {
-          const pid = this.platformByHandle.get(collision.collider.handle);
-          if (pid) {
-            standingPlatformId = pid;
-            break;
-          }
+          const handle = collision.collider.handle;
+          nextSurface = this.surfaceByHandle.get(handle) ?? null;
+          nextNormal = [collision.normal1.x, collision.normal1.y, collision.normal1.z];
+          const pid = this.platformByHandle.get(handle);
+          if (pid) standingPlatformId = pid;
+          break;
         }
       }
     }
@@ -245,6 +270,12 @@ export class WorldPhysicsSimulation {
       this.config.coyoteTimeMs,
       rideDelta,
     );
+    // Trampolin: nur bei einer Landung aus der Luft (Fallgeschwindigkeit vor dem Auftreffen).
+    if (nextSurface?.bounce && !this.state.grounded && nextState.grounded) {
+      nextState = applyBounce(nextState, nextSurface, -velStep.state.vel[1], input.jumpHeld, this.config).state;
+    }
+    this.surface = nextState.grounded ? nextSurface : null;
+    this.groundNormal = nextState.grounded ? nextNormal : null;
 
     // 5. Sensor-Überlappungen auswerten (`enter`-Flanke).
     const events: WorldSensorEvent[] = [];
@@ -267,7 +298,24 @@ export class WorldPhysicsSimulation {
         RAPIER.QueryFilterFlags.EXCLUDE_SOLIDS,
       );
 
+      // Windzonen: Beschleunigung gilt im nächsten Schritt, solange die Figur im Volumen steht.
+      let wx = 0;
+      let wy = 0;
+      let wz = 0;
+      let inWind = false;
+      for (const id of hitNow) {
+        const w = this.windById.get(id);
+        if (w) {
+          wx += w[0];
+          wy += w[1];
+          wz += w[2];
+          inWind = true;
+        }
+      }
+      this.wind = inWind ? [wx, wy, wz] : null;
+
       for (const spec of overlapping) {
+        if (spec.kind === 'wind') continue;
         const applied = applySensorOutcome(nextState, spec, this.config);
         nextState = applied.state;
         events.push(applied.event);
@@ -282,6 +330,9 @@ export class WorldPhysicsSimulation {
           );
           this.world.step();
           hitNow.clear();
+          this.wind = null;
+          this.surface = null;
+          this.groundNormal = null;
           break;
         }
       }
@@ -306,6 +357,9 @@ export class WorldPhysicsSimulation {
       grounded: false,
       standingPlatformId: null,
     };
+    this.surface = null;
+    this.groundNormal = null;
+    this.wind = null;
     this.charBody.setTranslation({ x: pos[0], y: pos[1] + this.centerOffsetY, z: pos[2] }, true);
     this.world.step();
   }
@@ -336,6 +390,8 @@ export class WorldPhysicsSimulation {
     this.platforms.clear();
     this.platformByHandle.clear();
     this.sensorByHandle.clear();
+    this.surfaceByHandle.clear();
+    this.windById.clear();
     this.staticColliderById.clear();
     this.activeSensors.clear();
   }

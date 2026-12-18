@@ -1,6 +1,6 @@
 /*
  * Lädt meshopt-komprimierte Blender-GLBs und wertet feste Objektnamen (`col_box_`, `col_mesh_`,
- * `spawn_`, `goal_`, `trigger_`, `plat_`, `deco_`, `light_`) automatisch aus (#1611, W2 #1614).
+ * `surface_`, `spawn_`, `goal_`, `trigger_`, `plat_`, `deco_`, `light_`) automatisch aus (#1611, W2 #1614).
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
@@ -19,6 +19,8 @@ import {
   checkLevelBudget,
   parseLevelCharacterProfile,
   parseLevelNodeName,
+  parseWindUserData,
+  resolveSurface,
   type LevelBudgetLimits,
   type ParsedLevelMeta,
 } from '../light/levelConventions';
@@ -195,16 +197,37 @@ export function extractLevelFromScene(root: Object3D, options: ExtractLevelOptio
     const yaw = yawOfQuaternion(worldQuat);
 
     switch (parsed.role) {
-      case 'col_box': {
-        const size = localBoxSize(obj, worldScale, 0.05);
-        const center = worldCenterOf(obj, worldPos, worldQuat, worldScale);
-        meta.boxColliders.push({
-          id: uniqueId(obj.name || `col_box_${parsed.tag}`),
-          tag: parsed.tag,
-          position: center,
-          half: [size[0] / 2, size[1] / 2, size[2] / 2],
-          yaw,
-        });
+      case 'col_box':
+      case 'surface': {
+        // `surface_*` ohne `collider: 'mesh'` ist ein Quader-Collider mit Oberfläche (#1760).
+        const asMesh = parsed.role === 'surface' && obj.userData?.collider === 'mesh' && obj instanceof Mesh;
+        const surface = resolveSurface(obj.name || '', obj.userData);
+        if (parsed.role === 'surface' && !surface) {
+          meta.warnings.push(`Oberfläche „${obj.name}“ unbekannt oder ohne Werte (surface_ice, _slide, _conveyor_<vx>_<vz>, _bounce)`);
+        }
+        if (asMesh) {
+          const tri = extractTriMeshWorld(obj as Mesh);
+          if (tri) {
+            meta.meshColliders.push({
+              id: uniqueId(obj.name || `surface_${parsed.tag}`),
+              tag: parsed.tag,
+              vertices: tri.vertices,
+              indices: tri.indices,
+              ...(surface ? { surface } : {}),
+            });
+          }
+        } else {
+          const size = localBoxSize(obj, worldScale, 0.05);
+          const center = worldCenterOf(obj, worldPos, worldQuat, worldScale);
+          meta.boxColliders.push({
+            id: uniqueId(obj.name || `col_box_${parsed.tag}`),
+            tag: parsed.tag,
+            position: center,
+            half: [size[0] / 2, size[1] / 2, size[2] / 2],
+            yaw,
+            ...(surface ? { surface } : {}),
+          });
+        }
         if (hideColliders) obj.visible = false;
         return;
       }
@@ -212,12 +235,14 @@ export function extractLevelFromScene(root: Object3D, options: ExtractLevelOptio
       case 'col_mesh': {
         if (obj instanceof Mesh) {
           const tri = extractTriMeshWorld(obj);
+          const surface = resolveSurface('', obj.userData);
           if (tri) {
             meta.meshColliders.push({
               id: uniqueId(obj.name || `col_mesh_${parsed.tag}`),
               tag: parsed.tag,
               vertices: tri.vertices,
               indices: tri.indices,
+              ...(surface ? { surface } : {}),
             });
           }
         }
@@ -240,13 +265,19 @@ export function extractLevelFromScene(root: Object3D, options: ExtractLevelOptio
       case 'trigger': {
         const size = localBoxSize(obj, worldScale, 0.7);
         const center = worldCenterOf(obj, worldPos, worldQuat, worldScale);
+        const kind = parsed.role === 'goal' ? 'goal' : parsed.triggerKind;
+        const wind = kind === 'wind' ? parseWindUserData(obj.userData) : null;
+        if (kind === 'wind' && !wind) {
+          meta.warnings.push(`Windzone „${obj.name}“ ohne userData „wind“ ([ax, ay, az])`);
+        }
         meta.triggers.push({
           id: uniqueId(obj.name || `${parsed.role}_${parsed.tag}`),
-          kind: parsed.role === 'goal' ? 'goal' : parsed.triggerKind,
+          kind,
           tag: parsed.tag,
           position: center,
           half: [size[0] / 2, size[1] / 2, size[2] / 2],
           yaw,
+          ...(wind ? { wind } : {}),
         });
         if (hideMarkers) obj.visible = false;
         return;
@@ -322,7 +353,7 @@ export function extractLevelFromScene(root: Object3D, options: ExtractLevelOptio
     }
   });
 
-  meta.warnings = checkLevelBudget(meta, options.budgets);
+  meta.warnings.push(...checkLevelBudget(meta, options.budgets));
   return { scene: root, meta, platformObjects };
 }
 

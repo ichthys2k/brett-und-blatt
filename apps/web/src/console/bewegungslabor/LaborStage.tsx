@@ -33,10 +33,12 @@ import { projectMoveToWorld } from '../spielwiese/playgroundCourse';
 import {
   JumpMeter,
   LABOR_BLOCKS,
+  LABOR_END_X,
   LABOR_PLATFORMS,
   LABOR_RAMPS,
   LABOR_SENSORS,
   LABOR_SPAWN,
+  LABOR_WIND_ZONES,
   buildLaborRampTrimesh,
   buildLaborStaticColliders,
   type JumpReading,
@@ -341,8 +343,8 @@ export function LaborStage({
           mode={cameraMode}
           targetRef={cameraTargetRef}
           obstaclesRef={obstaclesRef}
-          dioramaBounds={{ center: [50, 1.2, 0], span: 120, tableCenter: [0, 0.85, 0], tableWidth: 2.2 }}
-          config={{ dioramaCenter: [50, 1.2, 0], dioramaDistance: 70 }}
+          dioramaBounds={{ center: [LABOR_END_X / 2, 1.2, 0], span: LABOR_END_X + 20, tableCenter: [0, 0.85, 0], tableWidth: 2.2 }}
+          config={{ dioramaCenter: [LABOR_END_X / 2, 1.2, 0], dioramaDistance: 90 }}
         />
 
         <group ref={terrainGroupRef} name="bwl-terrain-group">
@@ -357,6 +359,13 @@ export function LaborStage({
         ))}
         {LABOR_RAMPS.filter((r) => r.label).map((r) => (
           <Label key={r.id} text={r.label} position={[(r.x0 + r.x1) / 2, Math.max(r.y0, r.y1) + 0.9, 0]} />
+        ))}
+
+        {LABOR_WIND_ZONES.map((z) => (
+          <mesh key={z.id} name={z.id} position={z.position}>
+            <boxGeometry args={[z.half[0] * 2, z.half[1] * 2, z.half[2] * 2]} />
+            <meshBasicMaterial color="#9fd8ff" transparent opacity={0.18} depthWrite={false} />
+          </mesh>
         ))}
 
         {LABOR_PLATFORMS.map((plat) => (

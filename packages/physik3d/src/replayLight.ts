@@ -5,10 +5,12 @@
  */
 import {
   FIXED_STEP,
+  applyBounce,
   characterConfigFor,
   createCharacterMotionState,
   finishCharacterMotion,
   stepCharacterVelocity,
+  type CharacterEnvironment,
   type CharacterMotionState,
   type CharacterMoveInput,
   type CharacterPhysicsConfig,
@@ -27,6 +29,11 @@ export interface ReplayOptions {
   spawn?: Vec3;
   /** Höhe der ebenen Bodenfläche (Standard 0, Fußpunkt der Figur im Stand). */
   groundY?: number;
+  /**
+   * Oberfläche und Wind (#1760 M1): fest oder je Zustand berechnet (z. B. Windzone nur in einem Bereich).
+   * `surface` gilt für den ebenen Boden (Eis, Band, Trampolin).
+   */
+  env?: CharacterEnvironment | ((state: CharacterMotionState) => CharacterEnvironment);
 }
 
 export interface ReplayResult {
@@ -43,16 +50,28 @@ export function stepOnFlatGround(
   input: ReplayInput,
   config: CharacterPhysicsConfig,
   groundY = 0,
+  env: CharacterEnvironment = {},
 ): CharacterMotionState {
-  const vs = stepCharacterVelocity(state, input, FIXED_STEP, config);
-  let [x, y, z] = [state.pos[0] + vs.desiredDelta[0], state.pos[1] + vs.desiredDelta[1], state.pos[2] + vs.desiredDelta[2]];
+  const vs = stepCharacterVelocity(state, input, FIXED_STEP, config, env);
+  let [x, y, z] = [
+    state.pos[0] + vs.desiredDelta[0] + vs.rideDelta[0],
+    state.pos[1] + vs.desiredDelta[1],
+    state.pos[2] + vs.desiredDelta[2] + vs.rideDelta[2],
+  ];
   let grounded = false;
   if (y <= groundY && vs.state.vel[1] <= 0) {
     y = groundY;
     grounded = true;
   }
   const actual: Vec3 = [x - state.pos[0], y - state.pos[1], z - state.pos[2]];
-  return finishCharacterMotion(vs.state, [x, y, z], actual, grounded, vs.jumped, FIXED_STEP, null, config.coyoteTimeMs);
+  const impact = -vs.state.vel[1];
+  const wasGrounded = state.grounded;
+  const done = finishCharacterMotion(vs.state, [x, y, z], actual, grounded, vs.jumped, FIXED_STEP, null, config.coyoteTimeMs, vs.rideDelta);
+  // Trampolin: nur bei einer Landung aus der Luft.
+  if (!wasGrounded && done.grounded) {
+    return applyBounce(done, env.surface, impact, input.jumpHeld, config).state;
+  }
+  return done;
 }
 
 /** Spielt `inputs` (ein Eintrag je fester Schritt) ab. Dieselbe Folge ergibt immer dieselben Zustände. */
@@ -66,7 +85,8 @@ export function replayInputs(inputs: readonly ReplayInput[], options: ReplayOpti
   const trail: CharacterMotionState[] = [];
   let maxHeight = 0;
   for (const input of inputs) {
-    state = stepOnFlatGround(state, input, config, groundY);
+    const env = typeof options.env === 'function' ? options.env(state) : (options.env ?? {});
+    state = stepOnFlatGround(state, input, config, groundY, env);
     trail.push(state);
     maxHeight = Math.max(maxHeight, state.pos[1] - groundY);
   }

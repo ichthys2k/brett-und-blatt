@@ -2,6 +2,8 @@
  * Rapier-freie Jump'n'Run- & Plattform-Mathematik für Echtzeit-Welten (#1611, W2 #1614):
  * Coyote Time (120 ms), Jump Buffering (120 ms), variable Sprunghöhe, bewegte Plattformen
  * und kinderfreundliche Sensor-Regeln (Rücksprung zum Checkpoint statt Schaden/Tod).
+ * Oberflächen (#1760, M1): Eis (`friction`), Förderband (`conveyor`), Trampolin (`bounce`), Rutsche (`slide`)
+ * und Windzonen (Sensor `wind`) wirken über `CharacterEnvironment` rein rechnerisch, ohne Rapier.
  */
 import type { Vec3 } from './colliders';
 
@@ -52,6 +54,12 @@ const PRECISE_CONFIG = {
   autostepMinWidth: 0.22,
   maxSlopeClimbAngle: (48 * Math.PI) / 180,
   minSlopeSlideAngle: (52 * Math.PI) / 180,
+  /** Rutschen (Oberfläche `slide`): Hangabtrieb wirkt ab dieser Neigung (rad). */
+  slideMinAngle: (12 * Math.PI) / 180,
+  /** Trampolin: Sprungtaste gedrückt gibt diesen Faktor auf die Absprunggeschwindigkeit. */
+  bounceHeldFactor: 1.3,
+  /** Trampolin: Mindest-Aufprallgeschwindigkeit (m/s), damit es federt (kein Dauerzittern im Stand). */
+  bounceMinImpact: 1.5,
   snapToGroundDistance: 0.25,
   controllerOffset: 0.01,
 } as const;
@@ -92,7 +100,75 @@ export function characterConfigFor(profile: CharacterProfileId | undefined): Cha
 /** Standardkonfiguration = Profil `precise`. */
 export const DEFAULT_CHARACTER_CONFIG = PRECISE_CONFIG;
 
-export type WorldSensorKind = 'goal' | 'checkpoint' | 'spring' | 'hazard' | 'gate' | 'collectible' | 'trigger';
+/** Reibungsfaktor für Eis (Faktor auf Boden-Beschleunigen und -Bremsen). */
+export const ICE_FRICTION = 0.15;
+/** Förderband und Rutsche: größte erlaubte Bandgeschwindigkeit (m/s) bzw. Hangabtrieb-Faktor. */
+export const SURFACE_CONVEYOR_MAX = 12;
+export const SURFACE_SLIDE_MAX = 4;
+
+/**
+ * Oberflächen-Eigenschaften eines Colliders (Materialtags, #1760). Alle Felder sind optional;
+ * ohne Angabe verhält sich der Boden wie bisher.
+ */
+export interface SurfaceProps {
+  /** Faktor auf Boden-Beschleunigung und -Bremsen (1 = normal, Eis ≈ 0,15). */
+  friction?: number;
+  /** Förderband: Zielgeschwindigkeit `[vx, vz]` (m/s), die zur Bewegung addiert wird, solange die Figur darauf steht. */
+  conveyor?: readonly [number, number];
+  /** Trampolin: Absprunggeschwindigkeit (m/s) beim Aufprall von oben. */
+  bounce?: number;
+  /** Rutsche: Faktor auf den Hangabtrieb (1 = Erdanziehung entlang der Neigung), ab `slideMinAngle`. */
+  slide?: number;
+}
+
+/** Was der Boden unter der Figur und die Luft um sie herum im nächsten Schritt bewirken. */
+export interface CharacterEnvironment {
+  /** Oberfläche des Bodens, auf dem die Figur im letzten Schritt stand (`null` in der Luft). */
+  surface?: SurfaceProps | null;
+  /** Normale des Bodens (für Hangabtrieb). */
+  groundNormal?: Vec3 | null;
+  /** Summe der Windbeschleunigungen (m/s²) aller Zonen, in denen die Figur steht. */
+  wind?: Vec3 | null;
+}
+
+/** Begrenzt Oberflächenwerte auf sinnvolle Bereiche; Unbrauchbares entfällt. */
+export function sanitizeSurface(surface: SurfaceProps | null | undefined): SurfaceProps | null {
+  if (!surface) return null;
+  const out: SurfaceProps = {};
+  if (typeof surface.friction === 'number' && Number.isFinite(surface.friction)) {
+    out.friction = Math.max(0, Math.min(2, surface.friction));
+  }
+  const c = surface.conveyor;
+  if (c && Number.isFinite(c[0]) && Number.isFinite(c[1])) {
+    out.conveyor = [
+      Math.max(-SURFACE_CONVEYOR_MAX, Math.min(SURFACE_CONVEYOR_MAX, c[0])),
+      Math.max(-SURFACE_CONVEYOR_MAX, Math.min(SURFACE_CONVEYOR_MAX, c[1])),
+    ];
+  }
+  if (typeof surface.bounce === 'number' && Number.isFinite(surface.bounce) && surface.bounce > 0) {
+    out.bounce = Math.min(30, surface.bounce);
+  }
+  if (typeof surface.slide === 'number' && Number.isFinite(surface.slide) && surface.slide > 0) {
+    out.slide = Math.min(SURFACE_SLIDE_MAX, surface.slide);
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+/**
+ * Hangabtrieb (waagerechter Anteil der Erdanziehung entlang der Bodenneigung) in m/s².
+ * `normal` ist die nach oben zeigende Bodennormale; unter `minAngle` (rad) ist er 0.
+ */
+export function slopeSlideAccel(normal: Vec3, gravity: number, factor: number, minAngle: number): [number, number] {
+  const len = Math.hypot(normal[0], normal[1], normal[2]);
+  if (len < 1e-6 || !(factor > 0)) return [0, 0];
+  const nx = normal[0] / len;
+  const ny = normal[1] / len;
+  const nz = normal[2] / len;
+  if (ny <= 0 || Math.acos(Math.min(1, ny)) < minAngle) return [0, 0];
+  return [gravity * ny * nx * factor, gravity * ny * nz * factor];
+}
+
+export type WorldSensorKind = 'goal' | 'checkpoint' | 'spring' | 'hazard' | 'gate' | 'collectible' | 'trigger' | 'wind';
 
 export interface WorldSensorSpec {
   id: string;
@@ -102,6 +178,8 @@ export interface WorldSensorSpec {
   yaw?: number;
   tag?: string;
   boost?: number;
+  /** Nur `kind: 'wind'`: Beschleunigung (m/s²), die im Volumen auf die Figur wirkt (Sensor löst kein Ereignis aus). */
+  wind?: Vec3;
 }
 
 export interface WorldSensorEvent {
@@ -119,11 +197,13 @@ export interface WorldPlatformSpec {
   speed: number;
   pauseSec?: number;
   phase?: number;
+  /** Oberfläche der Plattform (z. B. Förderband); wirkt nur, solange die Figur darauf steht. */
+  surface?: SurfaceProps;
 }
 
 export type WorldStaticColliderSpec =
-  | { kind: 'cuboid'; id: string; position: Vec3; half: Vec3; yaw?: number }
-  | { kind: 'trimesh'; id: string; vertices: Float32Array; indices: Uint32Array; position?: Vec3 };
+  | { kind: 'cuboid'; id: string; position: Vec3; half: Vec3; yaw?: number; surface?: SurfaceProps }
+  | { kind: 'trimesh'; id: string; vertices: Float32Array; indices: Uint32Array; position?: Vec3; surface?: SurfaceProps };
 
 export interface CharacterMoveInput {
   moveX: number;
@@ -175,7 +255,8 @@ export function stepCharacterVelocity(
   input: CharacterMoveInput,
   dt: number,
   config: Partial<CharacterPhysicsConfig> = {},
-): { state: CharacterMotionState; desiredDelta: Vec3; jumped: boolean } {
+  env: CharacterEnvironment = {},
+): { state: CharacterMotionState; desiredDelta: Vec3; jumped: boolean; rideDelta: Vec3 } {
   const cfg = { ...DEFAULT_CHARACTER_CONFIG, ...config };
   const safeDt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 0;
   const dtMs = safeDt * 1000;
@@ -190,10 +271,26 @@ export function stepCharacterVelocity(
 
   const maxSpeed = input.sprintHeld ? cfg.sprintSpeed : cfg.walkSpeed;
   const hasMove = moveLen > 0.01;
-  const accel = prev.grounded ? (hasMove ? cfg.groundAccel : cfg.groundDecel) : hasMove ? cfg.airAccel : cfg.airDecel;
+  const surface = prev.grounded ? sanitizeSurface(env.surface) : null;
+  const friction = surface?.friction ?? 1;
+  const accel = prev.grounded ? (hasMove ? cfg.groundAccel : cfg.groundDecel) * friction : hasMove ? cfg.airAccel : cfg.airDecel;
 
-  const vx = approach(finite(prev.vel[0]), mx * maxSpeed, accel * safeDt);
-  const vz = approach(finite(prev.vel[2]), mz * maxSpeed, accel * safeDt);
+  let vx = approach(finite(prev.vel[0]), mx * maxSpeed, accel * safeDt);
+  let vz = approach(finite(prev.vel[2]), mz * maxSpeed, accel * safeDt);
+
+  // Rutsche: Hangabtrieb entlang der Neigung.
+  if (surface?.slide && env.groundNormal) {
+    const [ax, az] = slopeSlideAccel(env.groundNormal, cfg.gravity, surface.slide, cfg.slideMinAngle);
+    vx += ax * safeDt;
+    vz += az * safeDt;
+  }
+  // Wind wirkt als Beschleunigung im Volumen. Am Boden hält die Bodenbremse (`groundDecel`, 32 m/s²) dagegen:
+  // ein spürbarer Schub am Boden braucht deutlich mehr (Richtwert 40 m/s²), in der Luft genügen 5–15.
+  const wind = env.wind;
+  if (wind) {
+    vx += finite(wind[0]) * safeDt;
+    vz += finite(wind[2]) * safeDt;
+  }
 
   let coyoteMs = prev.grounded ? cfg.coyoteTimeMs : Math.max(0, prev.coyoteMs - dtMs);
   let jumpBufferMs = input.jumpPressed ? cfg.jumpBufferMs : Math.max(0, prev.jumpBufferMs - dtMs);
@@ -211,12 +308,22 @@ export function stepCharacterVelocity(
     jumpCutApplied = false;
     standingPlatformId = null;
     jumped = true;
+    // Vom Förderband abgesprungen: Bandtempo bleibt als Schwung erhalten.
+    if (surface?.conveyor) {
+      vx += surface.conveyor[0];
+      vz += surface.conveyor[1];
+    }
   } else if (!input.jumpHeld && vy > 0 && !jumpCutApplied) {
     vy *= cfg.jumpCutMultiplier;
     jumpCutApplied = true;
   }
 
+  if (wind) vy += finite(wind[1]) * safeDt;
   vy = Math.max(-cfg.maxFallSpeed, vy - cfg.gravity * safeDt);
+
+  // Förderband: Bandtempo wird zur Bewegung addiert, die Steuerung bleibt voll (nicht in `vel`).
+  const rideDelta: Vec3 =
+    surface?.conveyor && grounded && !jumped ? [surface.conveyor[0] * safeDt, 0, surface.conveyor[1] * safeDt] : [0, 0, 0];
 
   const desiredDelta: Vec3 = [vx * safeDt, vy * safeDt, vz * safeDt];
   return {
@@ -232,6 +339,35 @@ export function stepCharacterVelocity(
     },
     desiredDelta,
     jumped,
+    rideDelta,
+  };
+}
+
+/**
+ * Trampolin: Beim Aufprall von oben (`impactSpeed` = Fallgeschwindigkeit vor der Landung, m/s) auf eine
+ * Oberfläche mit `bounce` springt die Figur ab; mit gedrückter Sprungtaste höher. Sonst unverändert.
+ */
+export function applyBounce(
+  state: CharacterMotionState,
+  surface: SurfaceProps | null | undefined,
+  impactSpeed: number,
+  jumpHeld: boolean,
+  config: Partial<CharacterPhysicsConfig> = {},
+): { state: CharacterMotionState; bounced: boolean } {
+  const cfg = { ...DEFAULT_CHARACTER_CONFIG, ...config };
+  const s = sanitizeSurface(surface);
+  if (!s?.bounce || !state.grounded || !(impactSpeed >= cfg.bounceMinImpact)) return { state, bounced: false };
+  const vy = jumpHeld ? s.bounce * cfg.bounceHeldFactor : s.bounce;
+  return {
+    state: {
+      ...state,
+      vel: [state.vel[0], vy, state.vel[2]],
+      grounded: false,
+      coyoteMs: 0,
+      jumpCutApplied: true,
+      standingPlatformId: null,
+    },
+    bounced: true,
   };
 }
 

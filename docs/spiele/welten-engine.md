@@ -254,6 +254,16 @@ In `packages/physik3d` bleibt `PhysicsTable` (für Brettspiele) unangetastet. Da
   - **Bewegte Plattformen:** Delta-Versatz der Plattform unter den Füßen wird vor dem Schritt addiert, sodass die Figur sauber mitfährt.
   - **Trigger-Sensoren:** Rapier-Sensoren (`Sensor = true`) für Sammelsterne, Checkpoints, Sprungfedern und Rücksprungzonen (Kinderregel: kein Schaden/Tod, stattdessen kurzes `heimlaufen`/Rücksetzen zum letzten Checkpoint).
 
+### 6.1a Oberflächen und Windzonen (#1760, M1)
+- **Materialtags am Collider** (`SurfaceProps` in `characterLight.ts`, an `WorldStaticColliderSpec.surface` bzw. `WorldPlatformSpec.surface`; erkannt wird der Boden-Kollider unter der Figur in `WorldPhysics.tsx`):
+  - `friction`: Faktor auf Boden-Beschleunigen und -Bremsen (Eis `0,15`: Auslauf gemessen ≈ 1,3 m statt ≈ 0,24 m, `precise`).
+  - `conveyor: [vx, vz]`: Bandtempo (m/s) wird zur Bewegung addiert, solange die Figur steht; Steuerung bleibt voll, das Tempo steckt nicht in `vel`; beim Absprung bleibt es als Schwung.
+  - `bounce`: Absprunggeschwindigkeit beim Aufprall von oben (Landung aus der Luft, ab 1,5 m/s); Sprungtaste gedrückt × 1,3 (14 m/s ergibt ≈ 4,0 m, mit Taste ≈ 6,7 m).
+  - `slide`: Rutsche = Hangabtrieb entlang der Bodennormale ab 12° Neigung (zusammen mit `friction`).
+- **Windzonen** sind Sensoren der Art `wind` mit `wind: [ax, ay, az]` (m/s²); wirken nur im Volumen, lösen kein Ereignis aus. Am Boden hält die Bodenbremse (32 m/s²) dagegen (Richtwert dort 40), in der Luft genügen 5–15; `ay` über der Schwerkraft (24) trägt nach oben.
+- **Levelformat** (Kopfkommentar `packages/welt3d/src/light/levelConventions.ts`): Objektname `surface_ice`, `surface_slide`, `surface_conveyor_<vx>_<vz>` (Blender: `.` Komma, `-` Minus), `surface_bounce[_<tempo>]` ist selbst ein Quader-Collider (mit userData `collider: 'mesh'` ein Dreiecksnetz). Alternativ oder zusätzlich userData `friction`, `conveyor` (`[vx, vz]`), `bounce`, `slide` an `col_box_*`/`col_mesh_*`/`surface_*` (userData gewinnt vor dem Namen). Windzone: `trigger_wind_<name>` mit userData `wind` = `[ax, ay, az]`. Unbekannte Arten und Windzonen ohne `wind` erscheinen in `meta.warnings`.
+- **Prüfen:** `packages/physik3d/test/oberflaechen.test.ts` (Mathe über `replayInputs` mit `env`, Rapier-Läufe), `packages/welt3d/test/welt3d-oberflaechen.test.ts`; Abnahme im Bewegungslabor `#/bewegungslabor` (Abschnitt hinter der bewegten Plattform).
+
 ### 6.2 Voxel-Sonderweg (`W8` Klötzchenland)
 - Tausende veränderliche Voxel-Blöcke erzeugen zu viele Rapier-TriMeshes beim Umbauen.
 - Deshalb nutzt die Voxel-Engine in `packages/welt3d/src/voxel/voxelPhysics.ts` eine **direkte AABB-Sweep-Kollision** gegen das `Uint8Array`-Chunk-Raster + einen **DDA-Raycast** (`raycastVoxel`) zum Zielen auf Blockflächen. Vorteile: deterministisch, 0 WASM-Overhead beim Blocksetzen, keine Kanten-Hänger zwischen benachbarten Blöcken.
