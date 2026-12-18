@@ -1,5 +1,6 @@
 import { inventoryWritable, loadWorldInventory, onInventoryBookChange, saveWorldInventory } from '@brett-und-blatt/hud/store';
-import { ITEM_KEYS, KREISLAUF_STORAGE_KEY, parseKreislauf, serializeKreislauf, type Beutel, type KreislaufState } from './kreislauf';
+import { KLOETZCHEN_HUD } from './hud';
+import { ITEM_BLOCK, ITEM_KEYS, KREISLAUF_STORAGE_KEY, parseKreislauf, serializeKreislauf, type Beutel, type ItemKey, type KreislaufState } from './kreislauf';
 
 /*
  * Beutel von Klötzchenland im Pass-Block `inventar` (HUD H0, #1803). Der Beutel liegt nicht mehr unter
@@ -56,4 +57,60 @@ export function saveKreislaufWithInventory(before: KreislaufState, after: Kreisl
 /** Meldet einen neuen Beutel, wenn das Inventarbuch von außen kommt (Abgleich, anderer Tab); liefert die Abmeldung. */
 export function onBeutelChange(listener: (beutel: Beutel) => void): () => void {
   return onInventoryBookChange(() => listener(loadWorldInventory(WORLD_ID, ITEM_KEYS)));
+}
+
+/*
+ * Belegung der Schnellleiste (HUD H1, #1804): neun virtuelle Plätze, die aus dem Beutel zählen (`Hotbar.editable`). Das Kind
+ * legt im Beutelfenster Gegenstände auf Plätze; die Belegung gilt je Gerät (wie ein Layout, kein Pass-Block).
+ */
+
+export const LEISTE_KEY = 'brett-und-blatt:kloetzchenland:leiste';
+
+/** Gegenstände, die als Block gesetzt werden können (nur sie dürfen auf die Leiste). */
+export const LEISTE_ITEMS: readonly ItemKey[] = ITEM_KEYS.filter((k) => ITEM_BLOCK[k] !== undefined);
+
+export function isLeisteItem(item: string): item is ItemKey {
+  return (LEISTE_ITEMS as readonly string[]).includes(item);
+}
+
+/** Grundbelegung aus der HudSpec (`KLOETZCHEN_HUD.hotbars[0]`). */
+export const DEFAULT_LEISTE: readonly ItemKey[] = (KLOETZCHEN_HUD.hotbars[0]?.slots ?? []).flatMap((s) => (s?.kind === 'item' && isLeisteItem(s.item) ? [s.item] : []));
+
+/** Liest eine gespeicherte Belegung; Unbekanntes, Doppeltes und falsche Längen fallen auf die Grundbelegung zurück. */
+export function parseLeiste(raw: string | null): ItemKey[] {
+  try {
+    const list = raw ? (JSON.parse(raw) as unknown) : null;
+    if (Array.isArray(list) && list.length === DEFAULT_LEISTE.length && list.every((x) => typeof x === 'string' && isLeisteItem(x)) && new Set(list).size === list.length) {
+      return list as ItemKey[];
+    }
+  } catch {
+    // kaputter Stand: Grundbelegung
+  }
+  return [...DEFAULT_LEISTE];
+}
+
+/** Legt `item` auf Platz `index`; liegt es schon woanders, tauschen die beiden Plätze (nichts doppelt, nichts geht verloren). */
+export function assignLeiste(leiste: readonly ItemKey[], index: number, item: ItemKey): ItemKey[] {
+  const next = [...leiste];
+  if (index < 0 || index >= next.length) return next;
+  const old = next.indexOf(item);
+  if (old >= 0) next[old] = next[index]!;
+  next[index] = item;
+  return next;
+}
+
+export function loadLeiste(): ItemKey[] {
+  try {
+    return parseLeiste(window.localStorage.getItem(LEISTE_KEY));
+  } catch {
+    return [...DEFAULT_LEISTE];
+  }
+}
+
+export function saveLeiste(leiste: readonly ItemKey[]): void {
+  try {
+    window.localStorage.setItem(LEISTE_KEY, JSON.stringify(leiste));
+  } catch {
+    // Speicher gesperrt: die Belegung gilt bis zum Neuladen
+  }
 }

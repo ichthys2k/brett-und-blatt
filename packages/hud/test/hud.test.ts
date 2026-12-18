@@ -44,6 +44,14 @@ import {
   type HudSpec,
   type IntentEnvelope,
   type ItemStack,
+  DEFAULT_LAYOUTS,
+  HUD_MIN_TARGET,
+  LAYOUT_PROBES,
+  hudForm,
+  layoutFor,
+  layoutProblems,
+  layoutShapeProblems,
+  placeWidgets,
 } from '../src/light';
 
 const nodeFs = (
@@ -400,6 +408,57 @@ describe('Vertragsprüfung', () => {
 
   it('Drucktext-Liste ist dieselbe wie bei den Quests', () => {
     expect([...HUD_PRESSURE_WORDS]).toEqual([...PRESSURE_WORDS]);
+  });
+});
+
+describe('Aufstellung (Abschnitt 2.7, placeWidgets)', () => {
+  it('hudForm wählt die Form nach Fenster und Zeiger', () => {
+    expect(hudForm(390, 844, 'coarse')).toBe('phone-portrait');
+    expect(hudForm(844, 390, 'coarse')).toBe('phone-landscape');
+    expect(hudForm(1280, 800, 'fine')).toBe('desktop');
+    expect(hudForm(1280, 800, 'fine', true)).toBe('xr');
+  });
+
+  it('alle Grundaufstellungen passen an allen Prüfgrößen bei 100 % und 200 % Schrift', () => {
+    const widgets = ['hotbar', 'bagButton', 'modeButton', 'goal', 'feed', 'crosshair', 'touchMove', 'touchActions'] as const;
+    for (const probe of LAYOUT_PROBES) {
+      for (const fontScale of [1, 2]) {
+        const result = placeWidgets(layoutFor(undefined, probe.form), probe.width, probe.height, probe.safe, fontScale, { widgets: [...widgets], touch: probe.touch });
+        const wanted = widgets.filter((w) => probe.touch || (w !== 'touchMove' && w !== 'touchActions'));
+        expect(layoutProblems(result, probe.width, probe.height, probe.safe, wanted), `${probe.form} ${probe.width}×${probe.height} ${fontScale}`).toEqual([]);
+      }
+    }
+    for (const layout of Object.values(DEFAULT_LAYOUTS)) expect(layoutShapeProblems(layout!)).toEqual([]);
+  });
+
+  it('die Leiste gibt zuerst Plätze ab, der Feed Zeilen; Ziele bleiben ab 44 px', () => {
+    const narrow = placeWidgets(layoutFor(undefined, 'phone-portrait'), 320, 568, {}, 1.5, { widgets: ['hotbar', 'bagButton', 'modeButton', 'touchMove', 'touchActions', 'feed'], touch: true });
+    const bar = narrow.rects.find((r) => r.widget === 'hotbar')!;
+    expect(bar.slots).toBeLessThan(9);
+    expect(bar.slots).toBeGreaterThanOrEqual(3);
+    for (const r of narrow.rects) if (r.target) expect(r.targetSize).toBeGreaterThanOrEqual(HUD_MIN_TARGET);
+    const low = placeWidgets(layoutFor(undefined, 'phone-landscape'), 844, 340, {}, 2, { widgets: ['goal', 'status', 'feed', 'touchMove', 'touchActions'], touch: true });
+    expect(low.rects.find((r) => r.widget === 'feed')?.lines).toBe(1);
+  });
+
+  it('ohne Touch entfallen die Daumenzonen; zu kleine Fläche meldet fehlende Bausteine', () => {
+    const desk = placeWidgets(layoutFor(undefined, 'desktop'), 1280, 800, {}, 1, { widgets: ['hotbar', 'touchMove'] });
+    expect(desk.rects.map((r) => r.widget)).toEqual(['hotbar']);
+    const tiny = placeWidgets(layoutFor(undefined, 'desktop'), 300, 120, {}, 1, { widgets: ['hotbar', 'goal', 'feed', 'bagButton'] });
+    expect(tiny.missing.length).toBeGreaterThan(0);
+    expect(layoutProblems(tiny, 300, 120, {}, ['hotbar', 'goal', 'feed', 'bagButton']).join()).toMatch(/kein Platz/);
+  });
+
+  it('HUD 8 schlägt bei einer Aufstellung an, die nicht passt', () => {
+    const bad: HudSpec = {
+      ...spec,
+      widgets: [...spec.widgets, 'goal', 'feed', 'status'],
+      layouts: [{ form: 'phone-portrait', places: [{ widget: 'hotbar', anchor: 'center', dx: 0, dy: 0 }, { widget: 'goal', anchor: 'center', dx: 0, dy: 0 }, { widget: 'feed', anchor: 'center', dx: 0, dy: 0 }] }],
+    };
+    const check = hudContractChecks(bad).find((c) => c.name.startsWith('HUD 8'))!;
+    expect(() => check.run()).toThrow(/kein Platz|Versatz/);
+    const shape: HudSpec = { ...spec, layouts: [{ form: 'desktop', places: [{ widget: 'hotbar', anchor: 'bottom-left', dx: 0.9, dy: 0 }] }] };
+    expect(() => hudContractChecks(shape).find((c) => c.name.startsWith('HUD 8'))!.run()).toThrow(/Versatz/);
   });
 });
 

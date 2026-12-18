@@ -16,7 +16,9 @@ import {
 } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
-import { askConfirm, type SoundName } from '@brett-und-blatt/ui';
+import { ContainerWindow, Crosshair, EventFeed, GoalChip, Hotbar, HudActionButton, HudRoot, keyHint, useEventFeed, useHudKeys, useInputDevice, type FeedTone } from '@brett-und-blatt/hud';
+import { beutelToContainer, hintFor, resolveHotbar } from '@brett-und-blatt/hud/light';
+import { askConfirm, KnsButton, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
   BLOCK_AIR,
@@ -59,7 +61,7 @@ import {
   type WorldNetChannelMode,
   type WorldRoomBridge,
 } from '@brett-und-blatt/welt3d';
-import { ownReactionClip, type WorldReaction } from '@brett-und-blatt/welt3d/light';
+import { ownReactionClip, VOXEL_BLOCK_DEFS, type WorldReaction } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
@@ -74,7 +76,6 @@ import {
   type HemisphereLight,
 } from 'three';
 import {
-  ITEM_KEYS,
   ITEM_NAMES,
   RECIPES,
   canCraft,
@@ -85,7 +86,7 @@ import {
   kreislaufEnabled,
   countOf,
   dropsOf,
-  itemKeyOfBlock,
+  ITEM_BLOCK,
   placeFromBeutel,
   stepMining,
   targetKey,
@@ -93,7 +94,8 @@ import {
   type KloetzchenGameEvent,
   type KreislaufState,
 } from '../kreislauf';
-import { loadKreislaufWithInventory, onBeutelChange, sameBeutel, saveKreislaufWithInventory } from '../inventar';
+import { BEUTEL_ID, KLOETZCHEN_HUD, KLOETZCHEN_ITEMS } from '../hud';
+import { assignLeiste, isLeisteItem, LEISTE_ITEMS, loadKreislaufWithInventory, loadLeiste, onBeutelChange, sameBeutel, saveKreislaufWithInventory, saveLeiste } from '../inventar';
 import { MiningFx } from './miningFx';
 import { WorldAnimals } from './WorldAnimals';
 import { animalsEnabled, ANIMALS_SWITCH_KEY } from '../tiere';
@@ -105,7 +107,7 @@ import {
   dayPartName,
   skyAt,
 } from '../tageszeit';
-import { EMOTES, EMOTE_ANIM_MS, EMOTE_SHOW_MS, RemoteEmotes, emoteById, emoteReady, emoteText } from '../emotes';
+import { EMOTES, EMOTE_ANIM_MS, RemoteEmotes, emoteById, emoteReady, emoteText } from '../emotes';
 import {
   STREAM_CHUNKS_PER_FRAME,
   STREAM_FOG,
@@ -256,7 +258,12 @@ export interface KloetzchenStageProps {
   dioramaSpin: number;
   quality: Figure3dQuality;
   forceTouch: boolean;
+  /** Gewählter Platz der Schnellleiste (0-basiert) und Zahl der Plätze (LB/RB, Mausrad blättern). */
   selectedSlot: number;
+  slotCount: number;
+  /** Block, den „Setzen“ legt (aus dem gewählten Leistenplatz), und sein Fundstück im Beutel. */
+  placeBlockId: number;
+  placeItem: ItemKey | null;
   canBuildHere: boolean;
   kreislauf?: KreislaufBridge | null;
   connection?: KloetzchenRoomConnection | null;
@@ -270,14 +277,21 @@ export interface KloetzchenStageProps {
   /** Meldet echte eigene Aktionen (nicht Fernänderungen, nicht jeden Frame). */
   onGameEvent?: (name: KloetzchenGameEvent) => void;
   onSelectSlot: (slot: number) => void;
-  onNotice: (text: string) => void;
-  actionTriggerRef: RefObject<{
-    interact: (kind: 'break' | 'place') => void;
-    snapTurn: (dir: 1 | -1) => void;
-    rebuildFromDoc: (nextDoc: KloetzchenDocument) => void;
-  } | null>;
+  onNotice: (text: string, tone?: FeedTone) => void;
+  actionTriggerRef: RefObject<KloetzchenActions | null>;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
+  /** Uhr der Tageszeit; die Ansicht zeigt daraus den Tagesabschnitt in der Kopfzeile. */
+  daySync?: DaySync;
+}
+
+/** Handlungen der Bühne, die Knöpfe außerhalb der Leinwand auslösen. */
+export interface KloetzchenActions {
+  interact: (kind: 'break' | 'place') => void;
+  snapTurn: (dir: 1 | -1) => void;
+  rebuildFromDoc: (nextDoc: KloetzchenDocument) => void;
+  /** Festes Emote senden (nur im Raum, #1714). */
+  emote: (id: string) => void;
 }
 
 /**
@@ -619,7 +633,8 @@ function KloetzchenSceneController({
       ),
     );
 
-    if (clockRef.current - lastHudSentRef.current >= 0.18) {
+    // Anzeigen aus der Simulation höchstens 4 Hz (Leitplanke 8 der HUD-Spezifikation).
+    if (clockRef.current - lastHudSentRef.current >= 0.25) {
       lastHudSentRef.current = clockRef.current;
       const hitBlock = hit ? PLACEABLE_VOXEL_BLOCKS.find((b) => b.id === hit.blockId)?.name ?? null : null;
       const warnings: string[] = [];
@@ -823,6 +838,9 @@ export function KloetzchenStage({
   quality,
   forceTouch,
   selectedSlot,
+  slotCount,
+  placeBlockId,
+  placeItem,
   canBuildHere,
   kreislauf = null,
   connection,
@@ -838,6 +856,7 @@ export function KloetzchenStage({
   onNotice,
   actionTriggerRef,
   reaction = null,
+  daySync: daySyncProp,
 }: KloetzchenStageProps) {
   const streaming = useMemo(() => {
     if (typeof window === 'undefined') return false;
@@ -861,19 +880,16 @@ export function KloetzchenStage({
   }, []);
   const dayNight = useMemo(() => readSwitch(DAY_NIGHT_SWITCH_KEY, dayNightEnabled), [readSwitch]);
   const animals = useMemo(() => readSwitch(ANIMALS_SWITCH_KEY, animalsEnabled), [readSwitch]);
-  const [emoteLog, setEmoteLog] = useState<readonly { key: number; text: string }[]>([]);
-  const daySync = useMemo(() => new DaySync(), []);
+  const ownDaySync = useMemo(() => new DaySync(), []);
+  const daySync = daySyncProp ?? ownDaySync;
   const ownEmoteRef = useRef<{ action: string; until: number } | null>(null);
   const remoteEmotes = useMemo(() => new RemoteEmotes(), []);
-  const emoteSeqRef = useRef(0);
   const lastEmoteAtRef = useRef<number | null>(null);
   const remoteNamesRef = useRef(new Map<string, string>());
-  const showEmote = useCallback((text: string) => {
-    emoteSeqRef.current += 1;
-    const key = emoteSeqRef.current;
-    setEmoteLog((prev) => [...prev.slice(-2), { key, text }]);
-    window.setTimeout(() => setEmoteLog((prev) => prev.filter((e) => e.key !== key)), EMOTE_SHOW_MS);
-  }, []);
+  // Emote-Hinweise laufen über das Ereignisband des HUD (H1 #1804).
+  const onNoticeRef = useRef(onNotice);
+  onNoticeRef.current = onNotice;
+  const showEmote = useCallback((text: string) => onNoticeRef.current(text, 'info'), []);
   const gridRef = useRef<VoxelWorldGrid>(
     streaming
       ? new VoxelWorldGrid(doc.seed, STREAMING_VOXEL_WORLD_BOUNDS, doc.deltas, { streaming: true })
@@ -908,6 +924,10 @@ export function KloetzchenStage({
 
   const selectedSlotRef = useRef(selectedSlot);
   selectedSlotRef.current = selectedSlot;
+  const slotCountRef = useRef(slotCount);
+  slotCountRef.current = slotCount;
+  const placeRef = useRef({ blockId: placeBlockId, item: placeItem });
+  placeRef.current = { blockId: placeBlockId, item: placeItem };
   const canBuildHereRef = useRef(canBuildHere);
   canBuildHereRef.current = canBuildHere;
 
@@ -1074,7 +1094,8 @@ export function KloetzchenStage({
     () =>
       new WorldInputManager({
         onToolStep: (dir) => {
-          onSelectSlot((selectedSlotRef.current + dir + PLACEABLE_VOXEL_BLOCKS.length) % PLACEABLE_VOXEL_BLOCKS.length);
+          const n = Math.max(1, slotCountRef.current);
+          onSelectSlot((selectedSlotRef.current + dir + n) % n);
         },
         onResetView: () => {
           const spawn = gridRef.current.findSpawnPoint(8, 8);
@@ -1096,7 +1117,7 @@ export function KloetzchenStage({
         return;
       }
       if (!canBuildHereRef.current) {
-        onNotice('Nur die Raumleitung darf gerade bauen.');
+        onNotice('Nur die Raumleitung darf gerade bauen.', 'warning');
         return;
       }
       const grid = gridRef.current;
@@ -1108,11 +1129,11 @@ export function KloetzchenStage({
       if (kind === 'break') {
         const hit = computeTargetBlockForPlayer(pos, yaw, pitch, (wx, wy, wz) => grid.getBlock(wx, wy, wz));
         if (!hit) {
-          onNotice('Kein Block in Reichweite.');
+          onNotice('Kein Block in Reichweite.', 'warning');
           return;
         }
         if (hit.blockId === BLOCK_TABLE) {
-          onNotice('Der Spieltisch bleibt stehen.');
+          onNotice('Der Spieltisch bleibt stehen.', 'warning');
           return;
         }
         const [bx, by, bz] = hit.blockPos;
@@ -1122,7 +1143,7 @@ export function KloetzchenStage({
           const drops = dropsOf(hit.blockId, hit.blockPos);
           if (drops.length > 0) {
             kreislauf.onChange(collectDrops(kreislauf.stateRef.current, drops));
-            onNotice(`Gefunden: ${drops.map((d) => `${d.count}× ${ITEM_NAMES[d.item]}`).join(', ')}`);
+            onNotice(`Gefunden: ${drops.map((d) => `${d.count}× ${ITEM_NAMES[d.item]}`).join(', ')}`, 'success');
           }
         }
         meshChunkList(res.dirty);
@@ -1136,13 +1157,13 @@ export function KloetzchenStage({
 
       const targetCell = findSafeFallbackPlaceCell(grid, pos, yaw, pitch);
       if (!targetCell) {
-        onNotice('Hier ist kein freier Bauplatz.');
+        onNotice('Hier ist kein freier Bauplatz.', 'warning');
         return;
       }
       if (vorlagenWahl.vorlage) {
         // Bauvorlage: Blöcke von unten nach oben in die Warteschlange, die Bühne setzt sie nach und nach
         if (stempelQueueRef.current.length > 0) {
-          onNotice('Die letzte Vorlage wird noch gebaut.');
+          onNotice('Die letzte Vorlage wird noch gebaut.', 'warning');
           return;
         }
         stempelQueueRef.current = vorlageInWelt(vorlagenWahl.vorlage, vorlagenWahl.viertel, targetCell[0], targetCell[1], targetCell[2]);
@@ -1151,13 +1172,13 @@ export function KloetzchenStage({
         onGameEvent?.('placed');
         return;
       }
-      const chosen = PLACEABLE_VOXEL_BLOCKS[selectedSlotRef.current % PLACEABLE_VOXEL_BLOCKS.length]!;
-      const itemKey = kreislauf ? itemKeyOfBlock(chosen.id) : null;
+      const chosenId = placeRef.current.blockId;
+      const itemKey = kreislauf ? placeRef.current.item : null;
       if (kreislauf && itemKey && countOf(kreislauf.stateRef.current.beutel, itemKey) < 1) {
-        onNotice(`Kein ${ITEM_NAMES[itemKey]} im Beutel – schürfe oder bastle erst welches.`);
+        onNotice(`Kein ${ITEM_NAMES[itemKey]} im Beutel – schürfe oder bastle erst welches.`, 'warning');
         return;
       }
-      const res = grid.setBlock(targetCell[0], targetCell[1], targetCell[2], chosen.id);
+      const res = grid.setBlock(targetCell[0], targetCell[1], targetCell[2], chosenId);
       if (!res) return;
       if (kreislauf && itemKey) {
         const next = placeFromBeutel(kreislauf.stateRef.current, itemKey);
@@ -1173,8 +1194,10 @@ export function KloetzchenStage({
     [docRef, kreislauf, meshChunkList, onDocumentChanged, onGameEvent, onNotice, onSound],
   );
 
+  const sendEmoteRef = useRef<(id: string) => void>(() => undefined);
   useEffect(() => {
     actionTriggerRef.current = {
+      emote: (id) => sendEmoteRef.current(id),
       interact: (kind) => {
         if (kind === 'break') playerPoseRef.current.action = 'werfen';
         else playerPoseRef.current.action = 'zeigen';
@@ -1205,30 +1228,14 @@ export function KloetzchenStage({
       const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
       onDocumentChanged(nextDoc, ev);
     }
-    if (queue.length === 0) onNotice('Fertig gebaut!');
+    if (queue.length === 0) onNotice('Fertig gebaut!', 'success');
   };
   useEffect(() => {
     const timer = window.setInterval(() => stempelStepRef.current(), 40);
     return () => window.clearInterval(timer);
   }, []);
 
-  // Tastaturkürzel 1–9 für Bauliste und B zum Setzen
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.code.startsWith('Digit')) {
-        const num = Number(e.code.slice(5));
-        if (num >= 1 && num <= PLACEABLE_VOXEL_BLOCKS.length) {
-          onSelectSlot(num - 1);
-        }
-      } else if (e.code === 'KeyB' && !e.repeat) {
-        playerPoseRef.current.action = 'zeigen';
-        interactAtPlayer('place');
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [interactAtPlayer, onSelectSlot]);
+  // Ziffern 1–9 und `B` (Beutel) gehören seit H1 (#1804) dem HUD (`useHudKeys` in der Ansicht); Setzen bleibt auf Rechtsklick und `R`.
 
   // WorldNet-Anbindung (WebRTC-Mesh + automatischer 10-Hz-WebSocket-Fallback)
   const onDocumentChangedRef = useRef(onDocumentChanged);
@@ -1389,6 +1396,7 @@ export function KloetzchenStage({
     },
     [showEmote, you],
   );
+  sendEmoteRef.current = sendEmote;
 
   // Reiche ausgehende Events direkt weiter, sobald `onDocumentChanged` mit Event aufgerufen wird
   useEffect(() => {
@@ -1400,7 +1408,7 @@ export function KloetzchenStage({
   }, [sendNetEvent]);
 
   const chunkList = useMemo(() => Object.values(chunkMeshes), [chunkMeshes]);
-  const selectedBlock = PLACEABLE_VOXEL_BLOCKS[selectedSlot % PLACEABLE_VOXEL_BLOCKS.length]!;
+  const heldColor = VOXEL_BLOCK_DEFS.find((b) => b.id === placeBlockId)?.handColor ?? '#8a6a48';
   const hasLocalPet = playerFigure.pet.kind !== 'keins';
 
   return (
@@ -1421,7 +1429,7 @@ export function KloetzchenStage({
           playerPoseRef={playerPoseRef}
           playerClipRef={playerClipRef}
           quality={quality}
-          heldBlockColor={selectedBlock.handColor}
+          heldBlockColor={heldColor}
           miningFx={kreislauf?.fx ?? null}
           streaming={streaming}
           remoteMembers={remoteMembers}
@@ -1463,36 +1471,6 @@ export function KloetzchenStage({
         />
       </Canvas>
 
-      {(cameraMode === 'first' || (cameraMode === 'vrDiorama' && vrEgoComfort)) && (
-        <div className="kzl-crosshair" aria-hidden="true" />
-      )}
-
-      {connection && (
-        <details className="kzl-emotes">
-          <summary className="kzl-emotes-summary">Emotes</summary>
-          <div className="kzl-emotes-list" role="group" aria-label="Emotes">
-            {EMOTES.map((e) => (
-              <button
-                key={e.id}
-                type="button"
-                className="kzl-emote-btn"
-                data-action={`emote-${e.id}`}
-                onClick={() => sendEmote(e.id)}
-              >
-                {e.label}
-              </button>
-            ))}
-          </div>
-        </details>
-      )}
-      <div className="kzl-emote-log" role="status" aria-live="polite">
-        {emoteLog.map((e) => (
-          <span key={e.key} className="kzl-emote-chip">
-            {e.text}
-          </span>
-        ))}
-      </div>
-      {dayNight && <DayPartBadge daySync={daySync} />}
 
       <WorldTouchControls
         manager={manager}
@@ -1530,52 +1508,24 @@ export interface KloetzchenWorldViewProps {
 
 const KREISLAUF_SWITCH_KEY = 'brett-und-blatt:kreislauf';
 
-/** Beutel, Ziel in drei Schritten und Rezepte (#1637); zugeklappt zeigt die Zeile nur das Ziel. */
-function KreislaufPanel({ state, onCraft }: { state: KreislaufState; onCraft: (recipeId: string) => void }) {
-  const goal = goalOf(state);
-  const heldItems = ITEM_KEYS.filter((k) => countOf(state.beutel, k) > 0);
-  return (
-    <details className="kzl-kreis">
-      <summary className="kzl-kreis-summary">
-        <span className="kzl-kreis-goal">{goal.title}</span>
-        {goal.lines.length > 0 && (
-          <span className="kzl-kreis-progress">
-            {goal.lines.map((l) => `${l.label} ${l.have}/${l.need}`).join(' · ')}
-          </span>
-        )}
-      </summary>
-      <div className="kzl-kreis-body">
-        <div className="kzl-kreis-bag" aria-label="Beutel">
-          {heldItems.length === 0 ? (
-            <span className="kzl-stat">Beutel leer – halte Abbauen auf Bäumen und Steinen.</span>
-          ) : (
-            heldItems.map((k) => (
-              <span key={k} className="kzl-stat">
-                {ITEM_NAMES[k]} ×{countOf(state.beutel, k)}
-              </span>
-            ))
-          )}
-        </div>
-        <div className="kzl-kreis-recipes" role="group" aria-label="Basteln">
-          {RECIPES.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              className="kzl-btn"
-              data-recipe={r.id}
-              disabled={!canCraft(state, r)}
-              onClick={() => onCraft(r.id)}
-            >
-              {r.makes.count}× {r.name}:{' '}
-              {Object.entries(r.needs)
-                .map(([k, n]) => `${n} ${ITEM_NAMES[k as ItemKey]}`)
-                .join(' + ')}
-            </button>
-          ))}
-        </div>
-      </div>
-    </details>
-  );
+const HOTBAR = KLOETZCHEN_HUD.hotbars[0]!;
+const actionOf = (id: string) => KLOETZCHEN_HUD.actions.find((a) => a.id === id);
+/** Ohne Spielkreislauf (`?kreislauf=0`): Baukasten mit allen setzbaren Blöcken, ohne Anzahl. */
+const BAUKASTEN = beutelToContainer(Object.fromEntries(LEISTE_ITEMS.map((k) => [k, 1])), KLOETZCHEN_ITEMS, { id: 'baukasten' });
+
+function readStoredSwitch(key: string, on: (loc: { search: string; hash: string }, stored: string | null) => boolean): boolean {
+  if (typeof window === 'undefined') return false;
+  let stored: string | null = null;
+  try {
+    stored = window.localStorage.getItem(key);
+  } catch {
+    stored = null;
+  }
+  return on(window.location, stored);
+}
+
+function coarsePointer(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 }
 
 export function KloetzchenWorldView({
@@ -1610,11 +1560,21 @@ export function KloetzchenWorldView({
   const vmEnabled = useMemo(() => vollbildMausEnabled(), []);
   const [vrEgoComfort, setVrEgoComfort] = useState(false);
   const [dioramaSpin, setDioramaSpin] = useState(0);
+  // Schnellleiste und Beutel über das HUD (H1 #1804): neun Plätze aus `hud.ts`, Belegung je Gerät.
   const [selectedSlot, setSelectedSlotRaw] = useState(0);
+  const [leiste, setLeiste] = useState<ItemKey[]>(() => loadLeiste());
+  const [hudMode, setHudMode] = useState<'laufen' | 'bauen'>('laufen');
+  const hudModeRef = useRef(hudMode);
+  hudModeRef.current = hudMode;
+  const [bagOpen, setBagOpen] = useState(false);
   const [katalogOffen, setKatalogOffen] = useState(false);
   const [vorlage, setVorlageState] = useState<Vorlage | null>(null);
   const [viertel, setViertel] = useState(0);
   const katalogOn = useMemo(() => katalogEnabled(), []);
+  const dayNight = useMemo(() => readStoredSwitch(DAY_NIGHT_SWITCH_KEY, dayNightEnabled), []);
+  const daySync = useMemo(() => new DaySync(), []);
+  const device = useInputDevice();
+  const feed = useEventFeed();
   vorlagenWahl.vorlage = vorlage;
   vorlagenWahl.viertel = viertel;
   /** Ein Block aus der Leiste wählen beendet die Vorlagen-Wahl. */
@@ -1622,17 +1582,16 @@ export function KloetzchenWorldView({
     setVorlageState(null);
     setSelectedSlotRaw(slot);
   }, []);
-  useEffect(() => {
-    if (!katalogOn) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-      const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
-      if (e.code === 'KeyR' && vorlagenWahl.vorlage) setViertel((q) => (q + 1) % 4);
-      if (e.code === 'KeyK') setKatalogOffen((o) => !o);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+  /** Modus „bauen“ öffnet den Vorlagenkatalog (Abschnitt 6), „laufen“ legt die Vorlage weg. */
+  const toggleMode = useCallback(() => {
+    const next = hudModeRef.current === 'laufen' ? 'bauen' : 'laufen';
+    setHudMode(next);
+    if (next === 'laufen') {
+      setVorlageState(null);
+      setKatalogOffen(false);
+    } else if (katalogOn) {
+      setKatalogOffen(true);
+    }
   }, [katalogOn]);
   const kreislaufOn = useMemo(() => {
     if (typeof window === 'undefined') return false;
@@ -1681,8 +1640,6 @@ export function KloetzchenWorldView({
       kreislaufBridge.fx.dispose();
     };
   }, [kreislaufBridge]);
-  const [notice, setNotice] = useState<string | null>(null);
-  const noticeTimerRef = useRef<number | null>(null);
 
   const [hud, setHud] = useState<KloetzchenHudSnapshot>({
     deltaCount: doc.deltas.length,
@@ -1710,35 +1667,11 @@ export function KloetzchenWorldView({
   tableGameRef.current = tableGame;
   const onOpenGameRef = useRef(onOpenGame);
   onOpenGameRef.current = onOpenGame;
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.code !== 'KeyT' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-      const g = tableGameRef.current;
-      if (g && onOpenGameRef.current) onOpenGameRef.current(g.game);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
 
-  const actionTriggerRef = useRef<{
-    interact: (kind: 'break' | 'place') => void;
-    snapTurn: (dir: 1 | -1) => void;
-    rebuildFromDoc: (nextDoc: KloetzchenDocument) => void;
-  } | null>(null);
+  const actionTriggerRef = useRef<KloetzchenActions | null>(null);
 
-  const showNotice = useCallback((text: string) => {
-    setNotice(text);
-    if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
-    noticeTimerRef.current = window.setTimeout(() => setNotice(null), 2200);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
-    };
-  }, []);
+  // Meldungen laufen über das Ereignisband des HUD (Ablehnungen als `warning`, nie als Fenster).
+  const showNotice = feed.push;
 
   const youId = roomState?.you ?? 'lokal';
   const hostId = useMemo(() => {
@@ -1799,7 +1732,98 @@ export function KloetzchenWorldView({
     showNotice(nextAllow ? 'Gäste dürfen jetzt mitbauen.' : 'Nur Raumleitung darf jetzt bauen.');
   }, [handleDocumentChanged, isHost, showNotice, youId]);
 
-  const selectedBlock = PLACEABLE_VOXEL_BLOCKS[selectedSlot % PLACEABLE_VOXEL_BLOCKS.length]!;
+  // --- HUD (H1 #1804): Leiste, Beutel, Modus, Ziel, Fadenkreuz und Ereignisband aus `@brett-und-blatt/hud` ---
+  const placeItem: ItemKey | null = leiste[selectedSlot] ?? null;
+  const placeBlockId = (placeItem ? ITEM_BLOCK[placeItem] : undefined) ?? PLACEABLE_VOXEL_BLOCKS[0]!.id;
+  const hotbarDef = useMemo(() => ({ ...HOTBAR, slots: leiste.map((item) => ({ kind: 'item' as const, item })) }), [leiste]);
+  const beutelContainer = useMemo(() => beutelToContainer(kreislaufState.beutel, KLOETZCHEN_ITEMS, { id: BEUTEL_ID }), [kreislaufState.beutel]);
+  const hotbarSlots = useMemo(() => resolveHotbar(hotbarDef, { [BEUTEL_ID]: beutelContainer }, KLOETZCHEN_ITEMS, KLOETZCHEN_HUD.actions), [hotbarDef, beutelContainer]);
+  const goal = kreislaufBridge ? goalOf(kreislaufState) : null;
+  const crosshairOn = cameraMode === 'first' || (cameraMode === 'vrDiorama' && vrEgoComfort);
+  const touchShown = forceTouch || coarsePointer();
+
+  const assignSlot = useCallback(
+    (index: number, item: string) => {
+      if (!isLeisteItem(item)) {
+        showNotice(`${ITEM_NAMES[item as ItemKey] ?? item} kann man nicht setzen – daraus wird gebastelt.`, 'warning');
+        return;
+      }
+      const next = assignLeiste(leiste, index, item);
+      setLeiste(next);
+      saveLeiste(next);
+      setSelectedSlot(index);
+    },
+    [leiste, setSelectedSlot, showNotice],
+  );
+
+  const handleCraft = useCallback(
+    (recipeId: string) => {
+      if (!kreislaufBridge) return;
+      const recipe = RECIPES.find((r) => r.id === recipeId);
+      const next = craft(kreislaufBridge.stateRef.current, recipeId);
+      if (!next || !recipe) {
+        showNotice('Dafür fehlen noch Zutaten.', 'warning');
+        return;
+      }
+      kreislaufBridge.onChange(next);
+      showNotice(`Gebastelt: ${recipe.makes.count}× ${recipe.name}`, 'success');
+      onSound?.('stein-setzen');
+      onGameEvent?.('crafted');
+    },
+    [kreislaufBridge, onGameEvent, onSound, showNotice],
+  );
+
+  const onHudAction = useCallback(
+    (id: string) => {
+      if (id === 'bag') setBagOpen((open) => !open);
+      else if (id === 'mode') toggleMode();
+      else if (id === 'drehen') {
+        if (vorlagenWahl.vorlage) setViertel((q) => (q + 1) % 4);
+      } else if (id === 'tisch') {
+        const g = tableGameRef.current;
+        if (g && onOpenGameRef.current) onOpenGameRef.current(g.game);
+      }
+    },
+    [toggleMode],
+  );
+  useHudKeys({
+    spec: KLOETZCHEN_HUD,
+    mode: hudMode,
+    onSlot: (index) => {
+      if (index < leiste.length) setSelectedSlot(index);
+    },
+    onAction: onHudAction,
+    enabled: !bagOpen,
+  });
+
+  // Beutel offen: Mausfang lösen (Abschnitt 3.3), die Welt läuft dahinter weiter.
+  useEffect(() => {
+    if (bagOpen && typeof document !== 'undefined' && document.pointerLockElement) document.exitPointerLock();
+  }, [bagOpen]);
+
+  // Zeilen, die stehen bleiben, solange der Anlass besteht: Spieltisch in der Nähe, im Wasser, Bauvorlage in der Hand.
+  const { pin } = feed;
+  useEffect(() => {
+    if (!tableGame || !onOpenGame) {
+      pin('tisch', null);
+      return;
+    }
+    const key = keyHint(KLOETZCHEN_HUD, hudMode, 'tisch', device);
+    pin('tisch', {
+      text: `Spieltisch: ${tableGame.name}`,
+      actions: [
+        { label: key ? `Spielen (${key})` : 'Spielen', onPress: () => onOpenGame(tableGame.game), data: { 'dorf-tisch': tableGame.game } },
+        ...(canOnline ? [{ label: 'Online mit Freunden', onPress: () => onOpenGame(tableGame.game, 'online'), data: { 'dorf-tisch-online': tableGame.game } }] : []),
+      ],
+    });
+  }, [canOnline, device, hudMode, onOpenGame, pin, tableGame]);
+  useEffect(() => {
+    pin('wasser', hud.inWater ? { text: `Im Wasser – ${hintFor(KLOETZCHEN_HUD, 'jump', device, hudMode)} zum Auftauchen` } : null);
+  }, [device, hud.inWater, hudMode, pin]);
+  useEffect(() => {
+    const key = keyHint(KLOETZCHEN_HUD, 'bauen', 'drehen', device);
+    pin('vorlage', vorlage ? { text: `Vorlage: ${vorlage.name}, ${viertel * 90}°${key ? ` – ${key} dreht` : ''}` } : null);
+  }, [device, pin, viertel, vorlage]);
 
   return (
     <div
@@ -1982,21 +2006,37 @@ export function KloetzchenWorldView({
           )}
         </div>
 
-        <div className="kzl-stats" aria-live="polite">
-          <span className="kzl-stat kzl-stat-strong">Änderungen: {doc.deltas.length}</span>
-          <span className="kzl-stat">Hand: {vorlage ? `Vorlage ${vorlage.name} (R dreht, ${viertel * 90}°)` : selectedBlock.name}</span>
-          {hud.aimingBlock && <span className="kzl-stat">Ziel: {hud.aimingBlock}</span>}
-          {hud.inWater && <span className="kzl-stat kzl-stat-strong">Im Wasser (Leertaste: hoch)</span>}
-          <span className="kzl-stat">Clip: {hud.clip}</span>
-          <span className="kzl-stat">FPS: {hud.fps}</span>
-          <span className="kzl-stat">Aufrufe: {hud.drawCalls}</span>
-          <span className="kzl-stat">Dreiecke: {hud.triangles}</span>
-          <span className="kzl-stat">Lichter: {hud.lights}</span>
-          {hud.warnings.length > 0 && <span className="kzl-stat kzl-stat-warn">{hud.warnings[0]}</span>}
+        <div className="kzl-bar kzl-bar-welt">
+          {dayNight && <DayPartBadge daySync={daySync} />}
+          <div className="kzl-group" role="group" aria-label="Bauen">
+            <button type="button" className="kzl-btn kzl-btn-action kzl-nur-maus" data-action="place-block" disabled={!canBuildHere} onClick={() => actionTriggerRef.current?.interact('place')}>
+              Setzen
+            </button>
+            <button type="button" className="kzl-btn kzl-btn-danger kzl-nur-maus" data-action="break-block" disabled={!canBuildHere} onClick={() => actionTriggerRef.current?.interact('break')}>
+              Abbauen
+            </button>
+            {katalogOn && vorlage && (
+              <button type="button" className="kzl-btn" data-action="vorlage-drehen" onClick={() => setViertel((q) => (q + 1) % 4)}>
+                Drehen
+              </button>
+            )}
+          </div>
+          {connection && (
+            <details className="kzl-emotes">
+              <summary className="kzl-btn kzl-emotes-summary">Emotes</summary>
+              <div className="kzl-emotes-list" role="group" aria-label="Emotes">
+                {EMOTES.map((e) => (
+                  <button key={e.id} type="button" className="kzl-emote-btn" data-action={`emote-${e.id}`} onClick={() => actionTriggerRef.current?.emote(e.id)}>
+                    {e.label}
+                  </button>
+                ))}
+              </div>
+            </details>
+          )}
         </div>
       </header>
 
-      <div style={{ position: 'relative', minHeight: 0, height: '100%' }}>
+      <div className="kzl-buehne">
         <KloetzchenStage
           doc={doc}
           docRef={docRef}
@@ -2007,6 +2047,9 @@ export function KloetzchenWorldView({
           quality="einfach"
           forceTouch={forceTouch}
           selectedSlot={selectedSlot}
+          slotCount={leiste.length}
+          placeBlockId={placeBlockId}
+          placeItem={placeItem}
           canBuildHere={canBuildHere}
           kreislauf={kreislaufBridge}
           connection={connection}
@@ -2015,79 +2058,77 @@ export function KloetzchenWorldView({
           forceFallback={forceFallback}
           onHudUpdate={setHud}
           onDocumentChanged={handleDocumentChanged}
-          onHostRightsChange={(allow) =>
-            showNotice(allow ? 'Raumleitung erlaubt das Mitbauen.' : 'Raumleitung baut jetzt allein.')
-          }
+          onHostRightsChange={(allow) => showNotice(allow ? 'Raumleitung erlaubt das Mitbauen.' : 'Raumleitung baut jetzt allein.')}
           onSound={onSound}
           onGameEvent={onGameEvent}
           onSelectSlot={setSelectedSlot}
           onNotice={showNotice}
           actionTriggerRef={actionTriggerRef}
           reaction={reaction}
+          daySync={daySync}
         />
-        {notice && (
-          <div className="kzl-toast" role="status">
-            {notice}
-          </div>
-        )}
-        {tableGame && onOpenGame && (
-          <div className="kzl-table-prompt" role="group" aria-label={`Spieltisch ${tableGame.name}`}>
-            <button
-              type="button"
-              className="kzl-btn kzl-btn-action"
-              data-dorf-tisch={tableGame.game}
-              onClick={() => onOpenGame(tableGame.game)}
+        <HudRoot
+          spec={KLOETZCHEN_HUD}
+          mode={hudMode}
+          touch={touchShown}
+          widgets={{
+            hotbar: (
+              <Hotbar
+                slots={hotbarSlots}
+                selected={selectedSlot}
+                onSelect={setSelectedSlot}
+                label={HOTBAR.label}
+                items={KLOETZCHEN_ITEMS}
+                categories={KLOETZCHEN_HUD.categories}
+                hideCounts={!kreislaufBridge}
+              />
+            ),
+            bagButton: <HudActionButton spec={KLOETZCHEN_HUD} mode={hudMode} action={actionOf('bag')} pressed={bagOpen} onPress={() => setBagOpen((open) => !open)} />,
+            modeButton: <HudActionButton spec={KLOETZCHEN_HUD} mode={hudMode} action={actionOf('mode')} label="Bauen" pressed={hudMode === 'bauen'} onPress={toggleMode} />,
+            goal: goal ? <GoalChip title={goal.title} lines={goal.lines} /> : null,
+            crosshair: crosshairOn ? <Crosshair label={hud.aimingBlock} active={Boolean(hud.aimingBlock)} /> : null,
+            feed: <EventFeed lines={feed.lines} />,
+          }}
+        >
+          {bagOpen && (
+            <ContainerWindow
+              title={kreislaufBridge ? 'Beutel' : 'Baukasten'}
+              spec={KLOETZCHEN_HUD}
+              containers={[
+                kreislaufBridge
+                  ? { container: beutelContainer, label: 'Beutel', emptyText: 'Beutel leer – halte Abbauen auf Bäumen und Steinen.' }
+                  : { container: BAUKASTEN, label: 'Baukasten', hideCounts: true },
+              ]}
+              // Der Zählbeutel kennt keine Plätze zum Umsortieren; Verschieben heißt hier: auf einen Leistenplatz legen.
+              onIntent={() => undefined}
+              onClose={() => setBagOpen(false)}
+              hotbar={{ slots: hotbarSlots, label: HOTBAR.label, selected: selectedSlot, onSelect: setSelectedSlot, onAssign: assignSlot, hideCounts: !kreislaufBridge }}
+              quick={{
+                label: `Auf Platz ${selectedSlot + 1} legen`,
+                run: (ref) => {
+                  const stack = (kreislaufBridge ? beutelContainer : BAUKASTEN).slots[ref.index];
+                  if (stack) assignSlot(selectedSlot, stack.item);
+                },
+              }}
             >
-              Spielen: {tableGame.name} (T)
-            </button>
-            {canOnline && (
-              <button
-                type="button"
-                className="kzl-btn kzl-btn-action"
-                data-dorf-tisch-online={tableGame.game}
-                title="Neuer privater Raum: den Raumcode an Freunde weitergeben"
-                onClick={() => onOpenGame(tableGame.game, 'online')}
-              >
-                Online mit Freunden
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-
-      <footer className="kzl-dock" aria-label="Bauliste und Blockwerkzeuge">
-        {kreislaufBridge && (
-          <KreislaufPanel
-            state={kreislaufState}
-            onCraft={(id) => {
-              const next = craft(kreislaufBridge.stateRef.current, id);
-              if (next) {
-                kreislaufBridge.onChange(next);
-                showNotice('Gebastelt!');
-                onGameEvent?.('crafted');
-              }
-            }}
-          />
-        )}
-        <div className="kzl-hotbar" role="group" aria-label="Blockauswahl">
-          {PLACEABLE_VOXEL_BLOCKS.map((blk, idx) => (
-            <button
-              key={blk.key}
-              type="button"
-              className="kzl-slot"
-              data-block-slot={String(idx + 1)}
-              aria-pressed={selectedSlot === idx}
-              onClick={() => setSelectedSlot(idx)}
-            >
-              <span className="kzl-swatch" style={{ backgroundColor: blk.handColor }} />
-              <span>
-                {idx + 1}. {blk.name}
-                {kreislaufBridge && itemKeyOfBlock(blk.id) ? ` ×${countOf(kreislaufState.beutel, itemKeyOfBlock(blk.id)!)}` : ''}
-              </span>
-            </button>
-          ))}
-        </div>
-
+              {kreislaufBridge && (
+                <section className="kzl-basteln" aria-label="Basteln">
+                  <h3 className="kzl-basteln-titel">Basteln</h3>
+                  <div className="kzl-basteln-liste">
+                    {RECIPES.map((r) => (
+                      <KnsButton key={r.id} className="kzl-rezept" data-recipe={r.id} disabled={!canCraft(kreislaufState, r)} onClick={() => handleCraft(r.id)}>
+                        {r.makes.count}× {r.name}:{' '}
+                        {Object.entries(r.needs)
+                          .map(([k, n]) => `${n} ${ITEM_NAMES[k as ItemKey]}`)
+                          .join(' + ')}
+                      </KnsButton>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </ContainerWindow>
+          )}
+        </HudRoot>
         {katalogOn && katalogOffen && (
           <VorlagenKatalog
             aktiv={vorlage?.id ?? null}
@@ -2099,37 +2140,7 @@ export function KloetzchenWorldView({
             onSchliessen={() => setKatalogOffen(false)}
           />
         )}
-        <div className="kzl-actions">
-          {katalogOn && (
-            <button type="button" className="kzl-btn" data-action="katalog" onClick={() => setKatalogOffen((o) => !o)}>
-              Katalog (K)
-            </button>
-          )}
-          {katalogOn && vorlage && (
-            <button type="button" className="kzl-btn" data-action="vorlage-drehen" onClick={() => setViertel((q) => (q + 1) % 4)}>
-              Drehen (R)
-            </button>
-          )}
-          <button
-            type="button"
-            className="kzl-btn kzl-btn-action"
-            data-action="place-block"
-            disabled={!canBuildHere}
-            onClick={() => actionTriggerRef.current?.interact('place')}
-          >
-            Setzen
-          </button>
-          <button
-            type="button"
-            className="kzl-btn kzl-btn-danger"
-            data-action="break-block"
-            disabled={!canBuildHere}
-            onClick={() => actionTriggerRef.current?.interact('break')}
-          >
-            Abbauen
-          </button>
-        </div>
-      </footer>
+      </div>
     </div>
   );
 }

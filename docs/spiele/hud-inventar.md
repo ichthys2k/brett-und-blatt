@@ -1,6 +1,6 @@
 # HUD und Inventar für die 3D-Welten (genreübergreifend)
 
-Stand: 18.12.2026 · **H0 umgesetzt** (Kern `packages/hud`, Pass-Block `inventar`, Klötzchenland-Beutel darüber; Abweichungen in 8, H0) · Vorhaben [#1802](https://github.com/ichthys2k/brett-und-blatt/issues/1802) · Unter-Issues H0–H5: [#1803](https://github.com/ichthys2k/brett-und-blatt/issues/1803)–[#1808](https://github.com/ichthys2k/brett-und-blatt/issues/1808) (`status: Idee`) · baut auf [`welten-engine.md`](welten-engine.md) (#1611), [`konsole-styleguide.md`](konsole-styleguide.md) (#607/#635/#665) und [`quests.md`](quests.md) (#1648) auf · Grobplan: Claude-Doc „HUD und Inventar“ (https://claude.ai/artifact/Wi8wHMpCHUSXZ9Eij8fQsn)
+Stand: 18.12.2026 · **H0 und H1 umgesetzt** (Kern `packages/hud`, Pass-Block `inventar`, Klötzchenland-Beutel darüber; React-Bausteine, `placeWidgets`, Klötzchenland und Gipfelhüpfer umgezogen; Abweichungen in 8, H0 und H1) · Vorhaben [#1802](https://github.com/ichthys2k/brett-und-blatt/issues/1802) · Unter-Issues H0–H5: [#1803](https://github.com/ichthys2k/brett-und-blatt/issues/1803)–[#1808](https://github.com/ichthys2k/brett-und-blatt/issues/1808) (`status: Idee`) · baut auf [`welten-engine.md`](welten-engine.md) (#1611), [`konsole-styleguide.md`](konsole-styleguide.md) (#607/#635/#665) und [`quests.md`](quests.md) (#1648) auf · Grobplan: Claude-Doc „HUD und Inventar“ (https://claude.ai/artifact/Wi8wHMpCHUSXZ9Eij8fQsn)
 
 Diese Datei ist die verbindliche Spezifikation für die Umsetzung. **Bestand** heißt: liegt heute im Repo (mit Pfad). **(neu)** heißt: gibt es noch nicht und entsteht in der genannten Etappe. Jede Etappe wird erst nach Freigabe (`status: Ready`) durch Cornelius umgesetzt.
 
@@ -569,11 +569,20 @@ Prüfen: `corepack pnpm exec vitest run packages/hud packages/worlds/kloetzchenl
 
 ### H1 – Leiste und Inventarfenster (Größe L)
 
-- [ ] `HudRoot`, `Hotbar`, `InventoryGrid`, `ContainerWindow` (Reiter, Suche), `AmountBar`, `ItemInspect` über `CardInspect`, `EventFeed`, `StatusBars`, `GoalChip`, `Crosshair`; `hud.css` mit Präfix `hud-`.
-- [ ] `placeWidgets` mit `DEFAULT_LAYOUTS` für Desktop und beide Handy-Formen (Grundaufstellung), Layout-Prüfung in `hudContractChecks` (Punkt 8 ohne VR).
-- [ ] Ziffern, Mausrad, Antippen, `B`, Umschalt-Klick, Doppeltippen; Hinweise nach `data-input-mode`.
-- [ ] Klötzchenland und Gipfelhüpfer umgezogen (7.1, 7.2); alte Klassen und Handler entfernt; Vorleser-Texte und Ansagen geprüft.
-- [ ] Schauseite `#/bausteine` zeigt den Abschnitt „HUD“.
+- [x] `HudRoot`, `Hotbar`, `InventoryGrid`, `ContainerWindow` (Reiter, Suche), `AmountBar`, `ItemInspect` über `CardInspect`, `EventFeed`, `StatusBars`, `GoalChip`, `Crosshair`; `hud.css` mit Präfix `hud-`.
+- [x] `placeWidgets` mit `DEFAULT_LAYOUTS` für Desktop und beide Handy-Formen (Grundaufstellung), Layout-Prüfung in `hudContractChecks` (Punkt 8 ohne VR).
+- [x] Ziffern, Mausrad, Antippen, `B`, Umschalt-Klick, Doppeltippen; Hinweise nach `data-input-mode`.
+- [x] Klötzchenland und Gipfelhüpfer umgezogen (7.1, 7.2); alte Klassen und Handler entfernt; Vorleser-Texte und Ansagen geprüft.
+- [x] Schauseite `#/bausteine` zeigt den Abschnitt „HUD“.
+
+Umgesetzt (18.12.2026, Chronik): Abweichungen und Ergänzungen gegenüber der Spezifikation:
+- **Paketgrenze:** Der React-Teil liegt unter `@brett-und-blatt/hud` (Export `.`, bindet `hud.css` ein); `./light` bleibt ohne React. Die Schauseite lädt den Abschnitt „HUD“ nach (`apps/web/src/console/GalleryHud.tsx` über `lazy`).
+- **`placeWidgets`** (`light/place.ts`): Anker plus Versatz als Anteil der kürzeren Kante, Sicherheitsrand mindestens 12 px, Schriftgröße des Browsers wirkt auf Textbausteine. Bei Platzmangel gibt die Leiste zuerst Plätze ab (Rest wird gewischt, mindestens 3 sichtbar), der Feed Zeilen (quer höchstens 2), danach rücken Bausteine aus (unten nach oben, sonst nach unten). Mehrere Einträge desselben Bausteins in einer Aufstellung sind Ausweichplätze. Touch-Zonen (`touchMove`, `touchActions`) werden nur mit sichtbarer Touch-Steuerung frei gehalten. Prüfgrößen `LAYOUT_PROBES` (390 × 844, 360 × 640, 844 × 390, 1280 × 800, 1920 × 1080, Fernseher mit 60 px Rand) bei 100 % und 200 % Schrift; Punkt 8 prüft zusätzlich Anker, Versatz (0 … 0,5) und Maßstab. Der Fernseher nutzt bis H2 die Desktop-Aufstellung.
+- **Klötzchenland:** Die Leiste hat die neun Plätze aus `hud.ts`; die Belegung gilt je Gerät (`brett-und-blatt:kloetzchenland:leiste`, `parseLeiste`/`assignLeiste` in `inventar.ts`, kein Pass-Block). Im Beutelfenster legt Umschalt-Klick bzw. Doppeltippen oder „Auf Platz n legen“ einen Gegenstand auf den gewählten Platz; Basteln steht bis zum Rezeptbuch (H4) als Knopfreihe im Fenster. Ohne Kreislauf zeigt das Fenster den Baukasten ohne Anzahlen. Setzen und Abbauen als Knöpfe nur noch mit Maus (`kzl-nur-maus`), auf dem Handy über die Daumenknöpfe. Meldungen, Emote-Ausrufe und Hinweise (Tisch, Wasser, Vorlage) laufen über `EventFeed`; der Tisch-Hinweis trägt die Knöpfe „Spielen“ und „Online mit Freunden“ (Taste `T` bleibt). `WorldStage.tsx` ist dadurch nicht kürzer geworden (+289/−278 Zeilen), weil Fenster, Feed-Anlässe und Leistenbelegung neu dazukommen; die Ersparnis liegt im CSS (netto −137 Zeilen).
+- **Gipfelhüpfer:** `GoalChip` (Ziel, Zeit), `StatusBars` (Sterne), `EventFeed` (Rätseltor mit Knopf „Rätsel lösen“, Physik-Hinweis, gefundene Sterne). Der eigene Neustart auf `R` entfällt (R gehört dem Reaktionsrad); „Neu starten“ bleibt als Knopf. Kopfzeile heißt jetzt `gpf-kopf`.
+- **Mausrad:** `WorldInputManager` blättert mit dem Rad über `onToolStep` (eine Raste = ein Platz, höchstens alle 90 ms, nur wenn die Welt `onToolStep` nutzt).
+- **Welt-Rauchtest:** Klötzchenland hinterlegt vor dem Setzen einen alten Beutel (`v: 1`) und lädt neu; das prüft zugleich die Übernahme ins Inventarbuch (H0). Selektor der Leiste jetzt `[data-hud-slot]`.
+- **Offen für H2:** Die Daumenknöpfe von `welt3d` liegen über dem Blick-Stick; der Knopf „Reaktionen“ der Web-App liegt außerhalb des HUD und kann im Querformat den Feed berühren; `R` ist in Klötzchenland dreifach belegt (Setzen, Reaktionen, Drehen im Modus Bauen).
 
 Prüfen: `corepack pnpm check`, `corepack pnpm build`, `node scripts/welt-rauchtest.mjs kloetzchenland gipfelhuepfer` (Desktop und Handy, `PERF_BUDGET`), `node scripts/konsole-gesamtprobe.mjs` (Schauseite: Breite, Ziele ab 44 px, Namen, Fokus).
 

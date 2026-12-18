@@ -331,3 +331,49 @@ describe('welt3d #1762 M3: Aktionsknopf', () => {
     expect(MAX_TOUCH_ACTIONS).toBe(3);
   });
 });
+
+describe('welt3d #1804 H1: Mausrad blättert durch die Leiste', () => {
+  const setup = (onToolStep?: (d: -1 | 1) => void) => {
+    const win = new FakeEmitter();
+    const elEmitter = new FakeEmitter();
+    const el: PointerElementLike = {
+      addEventListener: elEmitter.addEventListener.bind(elEmitter),
+      removeEventListener: elEmitter.removeEventListener.bind(elEmitter),
+      ownerDocument: { pointerLockElement: null, defaultView: win },
+    };
+    const manager = new WorldInputManager(onToolStep ? { onToolStep } : {});
+    manager.attach(el, win);
+    return elEmitter;
+  };
+  const wheel = (deltaY: number, deltaMode = 0) => ({ deltaY, deltaMode, preventDefault: vi.fn() });
+
+  it('eine Raste ergibt einen Schritt, Touchpad-Krümel sammeln sich, schnelle Folgen werden gedrosselt', () => {
+    vi.useFakeTimers();
+    try {
+      const steps: number[] = [];
+      const el = setup((d) => steps.push(d));
+      el.emit('wheel', wheel(100));
+      expect(steps).toEqual([1]);
+      el.emit('wheel', wheel(-100));
+      expect(steps).toEqual([1]);
+      vi.advanceTimersByTime(200);
+      el.emit('wheel', wheel(-10));
+      el.emit('wheel', wheel(-10));
+      expect(steps).toEqual([1]);
+      el.emit('wheel', wheel(-30));
+      expect(steps).toEqual([1, -1]);
+      vi.advanceTimersByTime(200);
+      el.emit('wheel', wheel(3, 1));
+      expect(steps).toEqual([1, -1, 1]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('ohne onToolStep bleibt das Rad dem Browser (kein preventDefault)', () => {
+    const el = setup();
+    const ev = wheel(100);
+    el.emit('wheel', ev);
+    expect(ev.preventDefault).not.toHaveBeenCalled();
+  });
+});

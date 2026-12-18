@@ -1,0 +1,31 @@
+/*
+ * React-Teil von `@brett-und-blatt/hud` (HUD-Vorhaben #1802, H1 #1804): Bausteine aus Abschnitt 5 der Spezifikation
+ * (docs/spiele/hud-inventar.md). Wird nur mit einer Welt (bzw. lazy von der Schauseite) geladen; der leichte Teil liegt
+ * unter `./light` und kommt ohne React aus.
+ */
+import './hud.css';
+
+export { HudRoot, HUD_ANNOUNCE_GAP_MS, useHud, useInputDevice, type HudContextValue, type HudRootProps } from './HudRoot';
+export { Hotbar, type HotbarProps } from './Hotbar';
+export { InventoryGrid, HUD_DOUBLE_TAP_MS, type InventoryGridProps } from './InventoryGrid';
+export { ContainerWindow, type ContainerWindowHotbar, type ContainerWindowProps } from './ContainerWindow';
+export { AmountBar, type AmountBarProps } from './AmountBar';
+export { itemInspect } from './ItemInspect';
+export { HudIconView } from './HudIconView';
+export {
+  Crosshair,
+  EventFeed,
+  FEED_LINE_MS,
+  FEED_MAX_LINES,
+  GoalChip,
+  HudActionButton,
+  StatusBars,
+  keyHint,
+  useEventFeed,
+  type FeedAction,
+  type FeedLine,
+  type FeedTone,
+  type GoalLine,
+  type StatusBar,
+} from './Widgets';
+export { useHudKeys, type HudKeyOptions } from './useHudKeys';

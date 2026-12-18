@@ -8,6 +8,7 @@ export * from './containers';
 export * from './recipes';
 export * from './actions';
 export * from './layout';
+export * from './place';
 export * from './intents';
 export * from './pass';
 export * from './testing';

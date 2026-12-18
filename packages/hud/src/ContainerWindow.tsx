@@ -1,0 +1,225 @@
+import { KnsButton, KnsDialog, KnsField } from '@brett-und-blatt/ui';
+import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { AmountBar } from './AmountBar';
+import { Hotbar } from './Hotbar';
+import { useHud } from './HudRoot';
+import { InventoryGrid } from './InventoryGrid';
+import { defOf, transferTargets, type Container, type ContainerId, type HudIntent, type HudSpec, type ItemDef, type ItemId, type ItemStack, type ResolvedSlot, type SlotRef } from './light';
+
+/*
+ * Behälterfenster (Abschnitt 5, `ContainerWindow`): ein oder zwei Behälter mit Reitern (Kategorien) und Suche, darunter die
+ * Leiste als Ablageziel. Verschieben in zwei Schritten (aufnehmen, ablegen), Teilen über die Mengenleiste, Schnellverschieben
+ * über Umschalt-Klick, Doppeltippen oder den Knopf am aufgenommenen Stapel. „In der Hand“ ist nur eine Auswahl der Oberfläche:
+ * Schließen legt nichts ab und verliert nichts. Auf dem Handy kommt das Fenster als Blatt von unten (`KnsDialog` im Hochformat).
+ */
+
+export interface ContainerWindowHotbar {
+  slots: readonly ResolvedSlot[];
+  label: string;
+  selected: number;
+  onSelect: (index: number) => void;
+  /** Ein aufgenommener Gegenstand wird auf einen Platz gelegt (nur bei `Hotbar.editable`). */
+  onAssign?: (index: number, item: ItemId) => void;
+  hideCounts?: boolean;
+}
+
+export interface ContainerWindowProps {
+  title: string;
+  spec: Pick<HudSpec, 'items' | 'categories' | 'transfer'>;
+  containers: readonly { container: Container; label: string; emptyText?: string; hideCounts?: boolean }[];
+  onIntent: (intent: HudIntent) => void;
+  onClose: () => void;
+  hotbar?: ContainerWindowHotbar;
+  /** Eigenes Schnellverschieben (z. B. „in die Leiste“), sonst nach `spec.transfer`. */
+  quick?: { label: string; run: (ref: SlotRef, count: number) => void };
+  /** Meldet einen Satz für die Ansage (Aufnehmen, Ablegen). */
+  announce?: (text: string) => void;
+  /** Weiteres unter den Plätzen (z. B. Basteln bis zum Rezeptbuch in H4). */
+  children?: ReactNode;
+}
+
+interface Held {
+  ref: SlotRef;
+  count: number;
+}
+
+const ALL = 'alle';
+
+function stackAt(containers: ContainerWindowProps['containers'], ref: SlotRef): ItemStack | null {
+  return containers.find((c) => c.container.id === ref.container)?.container.slots[ref.index] ?? null;
+}
+
+export function ContainerWindow({ title, spec, containers, onIntent, onClose, hotbar, quick, announce, children }: ContainerWindowProps) {
+  const hud = useHud();
+  const say = announce ?? hud.announce;
+  const [tab, setTab] = useState<string>(ALL);
+  const [search, setSearch] = useState('');
+  const [held, setHeld] = useState<Held | null>(null);
+
+  // Verschwindet der aufgenommene Stapel (Abgleich, Verbrauch), ist nichts mehr in der Hand.
+  const heldStack = held ? stackAt(containers, held.ref) : null;
+  useEffect(() => {
+    if (held && (!heldStack || held.count > heldStack.count)) setHeld(heldStack ? { ...held, count: heldStack.count } : null);
+  }, [held, heldStack]);
+
+  const tabs = useMemo(() => [{ id: ALL, label: 'Alle' }, ...spec.categories], [spec.categories]);
+  const needle = search.trim().toLowerCase();
+  const filter = (stack: ItemStack, def: ItemDef | undefined) => (tab === ALL || def?.category === tab) && (!needle || (def?.name ?? stack.item).toLowerCase().includes(needle));
+
+  const nameOf = (item: ItemId) => defOf(spec.items, item)?.name ?? item;
+  const canQuick = (ref: SlotRef) => Boolean(quick) || Boolean(transferTargets(spec, ref.container));
+
+  const runQuick = (ref: SlotRef, count?: number) => {
+    const stack = stackAt(containers, ref);
+    if (!stack) return;
+    const n = count ?? stack.count;
+    if (quick) quick.run(ref, n);
+    else onIntent(n >= stack.count ? { type: 'quick', from: ref } : { type: 'quick', from: ref, count: n });
+    setHeld(null);
+  };
+
+  const onSlot = (ref: SlotRef) => {
+    const stack = stackAt(containers, ref);
+    const form = containers.find((c) => c.container.id === ref.container)?.container.form;
+    if (!held) {
+      if (!stack) return;
+      setHeld({ ref, count: stack.count });
+      say(`${nameOf(stack.item)}, ${stack.count} Stück, aufgenommen`);
+      return;
+    }
+    if (held.ref.container === ref.container && held.ref.index === ref.index) {
+      setHeld(null);
+      say('Zurückgelegt');
+      return;
+    }
+    // Im Zählbeutel gibt es keine Plätze zum Umsortieren: der neue Stapel kommt in die Hand.
+    if (held.ref.container === ref.container && form === 'pouch') {
+      if (stack) {
+        setHeld({ ref, count: stack.count });
+        say(`${nameOf(stack.item)}, ${stack.count} Stück, aufgenommen`);
+      }
+      return;
+    }
+    const from = stackAt(containers, held.ref);
+    if (!from) {
+      setHeld(null);
+      return;
+    }
+    onIntent(held.count >= from.count ? { type: 'move', from: held.ref, to: ref } : { type: 'move', from: held.ref, to: ref, count: held.count });
+    say(`${nameOf(from.item)} abgelegt`);
+    setHeld(null);
+  };
+
+  const onHotbar = (index: number) => {
+    if (!hotbar) return;
+    const stack = held ? stackAt(containers, held.ref) : null;
+    if (stack && hotbar.onAssign) {
+      hotbar.onAssign(index, stack.item);
+      say(`${nameOf(stack.item)} liegt jetzt auf Platz ${index + 1}`);
+      setHeld(null);
+      return;
+    }
+    hotbar.onSelect(index);
+  };
+
+  const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement;
+    const inField = /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
+    if (inField || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.code === 'KeyB') {
+      event.preventDefault();
+      onClose();
+      return;
+    }
+    const step = event.key === '[' || event.key === 'PageUp' ? -1 : event.key === ']' || event.key === 'PageDown' ? 1 : 0;
+    if (step !== 0) {
+      event.preventDefault();
+      const i = tabs.findIndex((t) => t.id === tab);
+      setTab(tabs[(i + step + tabs.length) % tabs.length]!.id);
+      return;
+    }
+    if (held && heldStack && (event.key === '-' || event.key === '+')) {
+      event.preventDefault();
+      setHeld({ ...held, count: Math.max(1, Math.min(heldStack.count, held.count + (event.key === '+' ? 1 : -1))) });
+    }
+  };
+
+  const two = containers.length > 1;
+  return (
+    <KnsDialog title={title} onClose={onClose} size={two ? 'l' : 'm'} className="hud-window bub-game-panel" layerClassName="hud-window-layer" onKeyDown={keyDown} data-hud-window="">
+      <div className="hud-window-tools">
+        <div className="hud-tabs" role="tablist" aria-label="Reiter">
+          {tabs.map((t) => (
+            <button key={t.id} type="button" role="tab" className="hud-tab" aria-selected={t.id === tab} data-hud-tab={t.id} onClick={() => setTab(t.id)}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <KnsField label="Suchen" className="hud-search">
+          <input type="search" className="kns-input" value={search} placeholder="Name" onChange={(event) => setSearch(event.target.value)} />
+        </KnsField>
+      </div>
+      <div className={`hud-window-grids${two ? ' hud-window-two' : ''}`}>
+        {containers.map(({ container, label, emptyText, hideCounts }) => (
+          <section key={container.id} className="hud-window-part" aria-label={label}>
+            {two && <h3 className="hud-window-part-title">{label}</h3>}
+            <InventoryGrid
+              container={container}
+              items={spec.items}
+              categories={spec.categories}
+              label={label}
+              held={held?.ref ?? null}
+              onSlot={onSlot}
+              {...(canQuick({ container: container.id, index: 0 }) ? { onQuick: (ref: SlotRef) => runQuick(ref) } : {})}
+              filter={filter}
+              hideCounts={hideCounts ?? false}
+              emptyText={needle || tab !== ALL ? 'Nichts gefunden.' : (emptyText ?? 'Hier liegt nichts.')}
+            />
+          </section>
+        ))}
+      </div>
+      {held && heldStack && (
+        <div className="hud-held" role="group" aria-label="In der Hand">
+          <p className="hud-held-text">
+            In der Hand: {nameOf(heldStack.item)}{containers.find((c) => c.container.id === held.ref.container)?.hideCounts ? '' : `, ${held.count} Stück`}. {hotbar?.onAssign ? 'Tippe auf einen Platz der Leiste.' : 'Tippe auf einen Platz.'}
+          </p>
+          <AmountBar max={containers.find((c) => c.container.id === held.ref.container)?.hideCounts ? 1 : heldStack.count} value={held.count} onChange={(count) => setHeld({ ...held, count })} />
+          <div className="hud-held-actions">
+            {canQuick(held.ref) && (
+              <KnsButton variant="primary" data-hud-quick="" onClick={() => runQuick(held.ref, held.count)}>
+                {quick?.label ?? 'Rüberlegen'}
+              </KnsButton>
+            )}
+            <KnsButton
+              onClick={() => {
+                setHeld(null);
+                say('Zurückgelegt');
+              }}
+            >
+              Zurücklegen
+            </KnsButton>
+          </div>
+        </div>
+      )}
+      {hotbar && (
+        <div className="hud-window-hotbar">
+          <Hotbar
+            slots={hotbar.slots}
+            selected={hotbar.selected}
+            onSelect={onHotbar}
+            label={hotbar.label}
+            visible={hotbar.slots.length}
+            inWindow
+            dropTarget={Boolean(held && hotbar.onAssign)}
+            items={spec.items}
+            categories={spec.categories}
+            hideCounts={hotbar.hideCounts ?? false}
+          />
+        </div>
+      )}
+      {children}
+    </KnsDialog>
+  );
+}
+
+export type { ContainerId };

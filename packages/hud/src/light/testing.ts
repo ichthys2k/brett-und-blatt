@@ -5,10 +5,11 @@ import { applyEnvelope, applyIntent, baseOf, createIntentSession, type HudIntent
 import { CONTAINER_ID_PATTERN, ID_PATTERN, POUCH_MAX, stackLimit, defOf, type Container, type ContainerId, type Containers, type ItemId } from './items';
 import type { HudSpec } from './layout';
 import { SHARED_ITEMS } from './pass';
+import { LAYOUT_PROBES, TOUCH_RESERVED, layoutFor, layoutProblems, layoutShapeProblems, placeWidgets } from './place';
 
 /*
  * Vertragsprüfung je Welt (Abschnitt 2.8): `for (const check of hudContractChecks(hudSpec)) it(check.name, check.run)`.
- * H0 prüft die Punkte 1–7, 9 und 10; die Layout-Prüfung (Punkt 8) kommt mit `placeWidgets` in H1 bzw. H3.
+ * Punkte 1–10; Punkt 8 prüft in H1 die Bildschirm-Aufstellungen, den VR-Teil (Tafeln, Winkelgrößen) ergänzt H3.
  */
 
 /** Wörter, die Druck machen (gleiche Liste wie `PRESSURE_WORDS` in `packages/quests`, der Test hält beide gleich). */
@@ -300,6 +301,22 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
         for (const m of spec.modes) {
           if (m.touchActions.length > MAX_TOUCH_ACTIONS) fail(`Modus ${m.id}: ${m.touchActions.length} Daumenknöpfe`);
           for (const id of m.touchActions) if (spec.actions.find((a) => a.id === id)?.danger) fail(`Modus ${m.id}: gefährliche Aktion ${id} im Daumenbereich`);
+        }
+      },
+    },
+    {
+      name: 'HUD 8: Aufstellungen ohne Überlappung, im Sicherheitsrand, Ziele ab 44 px (Handy hoch und quer, Desktop, Fernseher; 100 % und 200 % Schrift)',
+      run: () => {
+        for (const layout of spec.layouts ?? []) for (const problem of layoutShapeProblems(layout)) fail(problem);
+        // VR-Tafeln (DEFAULT_PANELS) prüft H3.
+        const wanted = spec.widgets.filter((w) => !TOUCH_RESERVED.includes(w));
+        const slots = Math.max(1, ...spec.hotbars.map((h) => h.slots.length));
+        for (const probe of LAYOUT_PROBES) {
+          for (const fontScale of [1, 2]) {
+            const result = placeWidgets(layoutFor(spec, probe.form), probe.width, probe.height, probe.safe, fontScale, { widgets: spec.widgets, hotbarSlots: slots, touch: probe.touch });
+            const problems = layoutProblems(result, probe.width, probe.height, probe.safe, wanted);
+            if (problems.length > 0) fail(`${problems[0]} (Schrift ${fontScale * 100} %)`);
+          }
         }
       },
     },

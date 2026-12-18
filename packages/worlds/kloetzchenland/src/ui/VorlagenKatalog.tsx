@@ -90,7 +90,7 @@ export function VorlagenKatalog({ aktiv, onWaehlen, onSchliessen }: VorlagenKata
             key={k}
             type="button"
             role="tab"
-            className="kzl-slot"
+            className="kzl-katalog-tab"
             aria-pressed={!suche && kategorie === k}
             onClick={() => {
               setSuche('');

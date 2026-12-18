@@ -1,4 +1,5 @@
-/* Klötzchenland HUD, Fadenkreuz und 9er-Bauliste (strikte `.kzl-`-Präfixe) */
+/* Klötzchenland: Kopfzeile, Bühne, Basteln und Vorlagenkatalog (strikte `.kzl-`-Präfixe). Leiste, Beutel, Ziel,
+   Fadenkreuz und Meldungen kommen seit H1 (#1804) aus packages/hud (`hud-`). */
 
 :root[data-shell='console'] .kns-main:has(> .kzl-shell) {
   display: flex;
@@ -9,7 +10,7 @@
 
 .kzl-shell {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
   flex: 1 1 auto;
   width: 100%;
@@ -105,27 +106,9 @@
   font-weight: 700;
 }
 
-.kzl-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 0.75rem;
-  color: #465460;
-}
 
-.kzl-stat {
-  white-space: nowrap;
-}
 
-.kzl-stat-strong {
-  font-weight: 700;
-  color: #1f2a33;
-}
 
-.kzl-stat-warn {
-  color: #9e2a1b;
-  font-weight: 700;
-}
 
 .kzl-viewport {
   position: relative;
@@ -136,113 +119,16 @@
   touch-action: none;
 }
 
-.kzl-crosshair {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 18px;
-  height: 18px;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  z-index: 4;
-}
 
-.kzl-crosshair::before,
-.kzl-crosshair::after {
-  content: '';
-  position: absolute;
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 0 2px rgba(0, 0, 0, 0.75);
-}
 
-.kzl-crosshair::before {
-  top: 8px;
-  left: 2px;
-  width: 14px;
-  height: 2px;
-}
 
-.kzl-crosshair::after {
-  left: 8px;
-  top: 2px;
-  width: 2px;
-  height: 14px;
-}
 
-.kzl-toast {
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(25, 34, 42, 0.88);
-  color: #ffffff;
-  font-size: 0.82rem;
-  font-weight: 600;
-  pointer-events: none;
-  z-index: 6;
-  max-width: calc(100% - 24px);
-  text-align: center;
-}
 
-.kzl-dock {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
-  background: rgba(255, 250, 240, 0.95);
-  border-top: 2px solid #d5c8b1;
-  box-sizing: border-box;
-  max-width: 100%;
-}
 
-.kzl-hotbar {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  overflow-x: auto;
-  max-width: 100%;
-  padding-bottom: 2px;
-}
 
-.kzl-slot {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  border: 2px solid #c3b7a0;
-  border-radius: 8px;
-  background: #fffdf8;
-  color: #1f2a33;
-  font-size: 0.76rem;
-  font-weight: 600;
-  padding: 5px 8px;
-  cursor: pointer;
-  flex-shrink: 0;
-}
 
-.kzl-slot[aria-pressed='true'] {
-  border-color: #2f6c3d;
-  background: #e5f4e7;
-  box-shadow: 0 0 0 1px #2f6c3d;
-}
 
-.kzl-swatch {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-  border: 1px solid rgba(0, 0, 0, 0.35);
-}
 
-.kzl-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
 
 @media (max-width: 680px) {
   .kzl-hud {
@@ -255,56 +141,9 @@
     padding: 4px 7px;
   }
 
-  .kzl-dock {
-    padding: 6px 8px;
-    gap: 6px;
-  }
 
-  .kzl-slot {
-    padding: 4px 6px;
-    font-size: 0.72rem;
-  }
 }
 
-/* Spielkreislauf (#1637): Beutel, Ziel und Rezepte; nur mit ?kreislauf=1 sichtbar */
-.kzl-kreis {
-  flex: 1 1 100%;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(27, 38, 49, 0.2);
-  border-radius: 12px;
-  padding: 0.35rem 0.6rem;
-  font-size: 0.9rem;
-}
-.kzl-kreis-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem 0.8rem;
-  align-items: baseline;
-  cursor: pointer;
-  min-height: 44px;
-  align-content: center;
-}
-.kzl-kreis-goal {
-  font-weight: 700;
-}
-.kzl-kreis-progress {
-  opacity: 0.8;
-}
-.kzl-kreis-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.2rem 0 0.3rem;
-}
-.kzl-kreis-bag,
-.kzl-kreis-recipes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-.kzl-kreis-recipes .kzl-btn {
-  min-height: 44px;
-}
 
 /* Vollbild-Rückfall ohne native Fullscreen-API (#1676) */
 .kzl-shell[data-fullscreen='1'] {
@@ -317,36 +156,6 @@
   height: 100dvh;
 }
 
-/* Emotes und Tageszeit (#1689) */
-.kzl-emotes {
-  position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
-  z-index: 6;
-  max-width: calc(100% - 1rem);
-}
-.kzl-emotes-summary {
-  min-height: 44px;
-  min-width: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 0.8rem;
-  border-radius: 0.6rem;
-  background: rgb(255 255 255 / 0.85);
-  color: #1b2631;
-  font-weight: 700;
-  cursor: pointer;
-  float: right;
-}
-.kzl-emotes-list {
-  clear: both;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.35rem;
-  padding-top: 0.35rem;
-}
 .kzl-emote-btn {
   min-height: 44px;
   padding: 0 0.8rem;
@@ -357,52 +166,7 @@
   font-weight: 700;
   cursor: pointer;
 }
-.kzl-emote-log {
-  position: absolute;
-  top: 3.6rem;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.25rem;
-  pointer-events: none;
-  z-index: 6;
-  max-width: calc(100% - 1rem);
-}
-.kzl-emote-chip {
-  padding: 0.25rem 0.7rem;
-  border-radius: 999px;
-  background: rgb(27 38 49 / 0.85);
-  color: #fff;
-  font-weight: 700;
-}
-.kzl-daypart {
-  position: absolute;
-  top: 0.5rem;
-  left: 0.5rem;
-  z-index: 6;
-  padding: 0.2rem 0.6rem;
-  border-radius: 0.5rem;
-  background: rgb(255 255 255 / 0.8);
-  color: #1b2631;
-  font-weight: 700;
-  pointer-events: none;
-}
 
-/* Dorf-Tisch: Knopf unten in der Bildmitte (#1640) */
-.kzl-table-prompt {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: center;
-  position: absolute;
-  left: 50%;
-  bottom: 14px;
-  transform: translateX(-50%);
-  z-index: 7;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
-}
 
 /* Katalog der Bauvorlagen (#1640) */
 .kzl-katalog {
@@ -480,4 +244,103 @@
 .kzl-katalog-mass {
   font-size: 0.72rem;
   opacity: 0.7;
+}
+
+/* Bühne mit HUD darüber (H1 #1804) */
+.kzl-buehne {
+  position: relative;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Zweite Zeile der Kopfzeile: Tageszeit, Bauknöpfe für Maus und Tastatur, Emotes (#1689) */
+.kzl-bar-welt:empty {
+  display: none;
+}
+.kzl-daypart {
+  padding: 0.2rem 0.6rem;
+  border-radius: 0.5rem;
+  background: #edf4f8;
+  color: #1b2631;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+@media (pointer: coarse) {
+  /* Auf dem Handy liegen Setzen und Abbauen auf den Daumenknöpfen der Welt. */
+  .kzl-nur-maus {
+    display: none;
+  }
+}
+.kzl-emotes {
+  position: relative;
+}
+.kzl-emotes-summary {
+  list-style: none;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+}
+.kzl-emotes-summary::-webkit-details-marker {
+  display: none;
+}
+.kzl-emotes-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  width: max-content;
+  max-width: min(80vw, 420px);
+  padding: 0.4rem;
+  border-radius: 0.6rem;
+  background: rgb(255 250 240 / 0.97);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.2);
+}
+.kzl-emote-btn {
+  min-height: 44px;
+  padding: 0 0.8rem;
+  border-radius: 0.6rem;
+  border: 2px solid #1b2631;
+  background: #fff7e0;
+  color: #1b2631;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Basteln im Beutelfenster (bis zum Rezeptbuch in H4) */
+.kzl-basteln {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.kzl-basteln-titel {
+  margin: 0;
+  font-size: 1em;
+}
+.kzl-basteln-liste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.kzl-katalog-tab {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 5px 10px;
+  border: 2px solid #c3b7a0;
+  border-radius: 8px;
+  background: #fffdf8;
+  color: #1f2a33;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.kzl-katalog-tab[aria-pressed='true'] {
+  border-color: #2f6c3d;
+  background: #e5f4e7;
+  box-shadow: 0 0 0 1px #2f6c3d;
 }

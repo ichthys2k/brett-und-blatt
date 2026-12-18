@@ -5,7 +5,7 @@ import type { RecipeDef } from './recipes';
 
 /*
  * Spezifikation und Layout (Abschnitt 2.4). Eine Welt beschreibt ihr HUD als `HudSpec` in `src/hud.ts`; sie baut es nicht selbst.
- * `placeWidgets` und die Grundaufstellungen (`DEFAULT_LAYOUTS`, `DEFAULT_PANELS`) folgen in H1–H3.
+ * `placeWidgets`, `hudForm` und `DEFAULT_LAYOUTS` stehen in `place.ts` (H1); `DEFAULT_PANELS` folgt in H3.
  */
 
 export type HudForm = 'phone-portrait' | 'phone-landscape' | 'desktop' | 'tv' | 'xr';

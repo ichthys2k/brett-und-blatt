@@ -59,7 +59,7 @@ interface PointerEventLike {
 }
 
 export interface EventTargetLike {
-  addEventListener(type: string, listener: (event: unknown) => void): void;
+  addEventListener(type: string, listener: (event: unknown) => void, options?: { passive?: boolean }): void;
   removeEventListener(type: string, listener: (event: unknown) => void): void;
 }
 
@@ -74,6 +74,9 @@ export interface PointerElementLike extends EventTargetLike {
 
 /** Größere Einzelbewegungen (Pixel) gelten als Browser-Ausreißer. */
 export const MAX_MOVEMENT_JUMP = 600;
+/** Mausrad: Weg einer Raste (px) und kürzester Abstand zweier Leistenschritte (ms). */
+export const WHEEL_NOTCH = 40;
+export const WHEEL_STEP_MS = 90;
 
 function isTypingTarget(target: EventTarget | null): boolean {
   const el = target as { tagName?: string; isContentEditable?: boolean } | null;
@@ -132,6 +135,8 @@ export class WorldInputManager {
   };
 
   private prevTool = { lb: false, rb: false };
+  private wheel = 0;
+  private wheelAt = 0;
 
   constructor(options: WorldInputManagerOptions = {}) {
     this.options = {
@@ -229,6 +234,23 @@ export class WorldInputManager {
       (ev as Event).preventDefault();
     };
 
+    // Mausrad blättert durch die Schnellleiste (nur, wenn die Welt `onToolStep` nutzt): Rasten sammeln, höchstens ein
+    // Schritt je WHEEL_STEP_MS, damit Touchpads nicht durch alle Plätze rasen.
+    const onWheel = (ev: unknown) => {
+      if (!this.options.onToolStep) return;
+      const e = ev as WheelEvent;
+      e.preventDefault();
+      const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+      const now = Date.now();
+      // Was innerhalb der Sperrzeit kommt, verfällt (sonst springt die Leiste nach einem Schwung nach).
+      if (now - this.wheelAt < WHEEL_STEP_MS) return;
+      this.wheel += delta;
+      if (Math.abs(this.wheel) < WHEEL_NOTCH) return;
+      this.options.onToolStep(this.wheel > 0 ? 1 : -1);
+      this.wheel = 0;
+      this.wheelAt = now;
+    };
+
     targetWindow?.addEventListener('keydown', onKeyDown);
     targetWindow?.addEventListener('keyup', onKeyUp);
     targetWindow?.addEventListener('blur', onBlur);
@@ -237,6 +259,7 @@ export class WorldInputManager {
     element.addEventListener('pointerup', onPointerUp);
     element.addEventListener('pointercancel', onPointerUp);
     element.addEventListener('contextmenu', onContextMenu);
+    element.addEventListener('wheel', onWheel, { passive: false });
 
     this.unbind = () => {
       targetWindow?.removeEventListener('keydown', onKeyDown);
@@ -247,6 +270,7 @@ export class WorldInputManager {
       element.removeEventListener('pointerup', onPointerUp);
       element.removeEventListener('pointercancel', onPointerUp);
       element.removeEventListener('contextmenu', onContextMenu);
+      element.removeEventListener('wheel', onWheel);
     };
 
     return () => this.detach();

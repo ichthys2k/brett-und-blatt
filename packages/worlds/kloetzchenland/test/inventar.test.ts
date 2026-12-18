@@ -2,7 +2,7 @@ import { INVENTORY_KEY, loadInventoryBook, setInventoryWritable } from '@brett-u
 import { inventoryBalance } from '@brett-und-blatt/hud/light';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { collectDrops, KREISLAUF_STORAGE_KEY, parseKreislauf } from '../src/kreislauf';
-import { loadKreislaufWithInventory, onBeutelChange, saveKreislaufWithInventory } from '../src/inventar';
+import { DEFAULT_LEISTE, LEISTE_ITEMS, assignLeiste, loadKreislaufWithInventory, onBeutelChange, parseLeiste, saveKreislaufWithInventory } from '../src/inventar';
 
 /** Kleines Fenster mit Speicher und Ereignissen, damit der Browser-Speicher in Node läuft. */
 function fakeWindow() {
@@ -69,5 +69,39 @@ describe('Beutel im Pass-Block „inventar“ (#1803)', () => {
     saveKreislaufWithInventory(s0, collectDrops(s0, [{ item: 'holz', count: 1 }]));
     expect(win.data.has(INVENTORY_KEY)).toBe(false);
     expect(parseKreislauf(win.data.get(KREISLAUF_STORAGE_KEY)).beutel).toEqual({ holz: 2 });
+  });
+});
+
+describe('Schnellleiste (#1804 H1)', () => {
+  it('Grundbelegung hat neun verschiedene setzbare Gegenstände', () => {
+    expect(DEFAULT_LEISTE).toHaveLength(9);
+    expect(new Set(DEFAULT_LEISTE).size).toBe(9);
+    for (const item of DEFAULT_LEISTE) expect(LEISTE_ITEMS).toContain(item);
+  });
+
+  it('parseLeiste nimmt nur vollständige, gültige Belegungen ohne Doppelte', () => {
+    const own = assignLeiste(DEFAULT_LEISTE, 0, DEFAULT_LEISTE[4]!);
+    expect(parseLeiste(JSON.stringify(own))).toEqual(own);
+    expect(parseLeiste(null)).toEqual([...DEFAULT_LEISTE]);
+    expect(parseLeiste('kaputt')).toEqual([...DEFAULT_LEISTE]);
+    expect(parseLeiste(JSON.stringify(DEFAULT_LEISTE.slice(1)))).toEqual([...DEFAULT_LEISTE]);
+    expect(parseLeiste(JSON.stringify([...DEFAULT_LEISTE.slice(1), DEFAULT_LEISTE[1]]))).toEqual([...DEFAULT_LEISTE]);
+    expect(parseLeiste(JSON.stringify([...DEFAULT_LEISTE.slice(1), 'drache']))).toEqual([...DEFAULT_LEISTE]);
+  });
+
+  it('assignLeiste tauscht statt zu verdoppeln und ignoriert ungültige Plätze', () => {
+    const a = DEFAULT_LEISTE[0]!;
+    const b = DEFAULT_LEISTE[3]!;
+    const swapped = assignLeiste(DEFAULT_LEISTE, 0, b);
+    expect(swapped[0]).toBe(b);
+    expect(swapped[3]).toBe(a);
+    expect(new Set(swapped).size).toBe(9);
+    const extra = LEISTE_ITEMS.find((i) => !DEFAULT_LEISTE.includes(i));
+    if (extra) {
+      const replaced = assignLeiste(DEFAULT_LEISTE, 2, extra);
+      expect(replaced[2]).toBe(extra);
+      expect(replaced).not.toContain(DEFAULT_LEISTE[2]);
+    }
+    expect(assignLeiste(DEFAULT_LEISTE, 9, b)).toEqual([...DEFAULT_LEISTE]);
   });
 });
