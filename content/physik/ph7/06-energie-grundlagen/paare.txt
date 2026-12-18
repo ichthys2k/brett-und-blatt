@@ -15,5 +15,5 @@ bub:physik:ph7-06:p-auto	Brett & Blatt::Physik::Energie – Formen und Erhaltung
 bub:physik:ph7-06:p-suppe	Brett & Blatt::Physik::Energie – Formen und Erhaltung	heiße Suppe	hat viel thermische Energie	fach::physik klasse::7 niveau::g niveau::m niveau::e
 bub:physik:ph7-06:p-brot	Brett & Blatt::Physik::Energie – Formen und Erhaltung	Brot	speichert chemische Energie	fach::physik klasse::7 niveau::g niveau::m niveau::e
 bub:physik:ph7-06:p-bremse	Brett & Blatt::Physik::Energie – Formen und Erhaltung	Fahrradbremse	Bewegungsenergie → thermische Energie	fach::physik klasse::7 niveau::g niveau::m niveau::e
-bub:physik:ph7-06:p-gluehlampe	Brett & Blatt::Physik::Energie – Formen und Erhaltung	Glühlampe	elektrische Energie → vor allem thermische Energie, wenig Licht	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-06:p-gluehlampe	Brett & Blatt::Physik::Energie – Formen und Erhaltung	Glühlampe	elektrische Energie → wenig Licht, vor allem Erwärmung der Umgebung	fach::physik klasse::7 niveau::g niveau::m niveau::e
 bub:physik:ph7-06:p-erhaltung	Brett & Blatt::Physik::Energie – Formen und Erhaltung	Energieerhaltung	Gesamtenergie bleibt bei jedem Vorgang gleich	fach::physik klasse::7 niveau::g niveau::m niveau::e

@@ -14,6 +14,6 @@ bub:physik:ph7-04:p-khz	Brett & Blatt::Physik::Schwingungen und Frequenz	1 kHz	1
 bub:physik:ph7-04:p-hoerbereich	Brett & Blatt::Physik::Schwingungen und Frequenz	Hörbereich des Menschen	etwa 20 Hz bis 20 kHz	fach::physik klasse::7 niveau::e
 bub:physik:ph7-04:p-ultraschall	Brett & Blatt::Physik::Schwingungen und Frequenz	Frequenz über etwa 20 kHz	Ultraschall	fach::physik klasse::7 niveau::e
 bub:physik:ph7-04:p-infraschall	Brett & Blatt::Physik::Schwingungen und Frequenz	Frequenz unter etwa 20 Hz	Infraschall	fach::physik klasse::7 niveau::e
-bub:physik:ph7-04:p-fledermaus	Brett & Blatt::Physik::Schwingungen und Frequenz	Fledermaus-Ortung	Ultraschall	fach::physik klasse::7 niveau::e
+bub:physik:ph7-04:p-fledermaus	Brett & Blatt::Physik::Schwingungen und Frequenz	Ruf einer Fledermaus	etwa 40 kHz	fach::physik klasse::7 niveau::e
 bub:physik:ph7-04:p-ruhelage	Brett & Blatt::Physik::Schwingungen und Frequenz	Ruhelage	Mitte der Schwingung	fach::physik klasse::7 niveau::e
 bub:physik:ph7-04:p-f-t	Brett & Blatt::Physik::Schwingungen und Frequenz	\(T = \frac{1}{f}\) (Zusatz)	Periodendauer aus der Frequenz	fach::physik klasse::7 niveau::e

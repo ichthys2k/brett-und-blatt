@@ -72,7 +72,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   },
   'energie-geht-verloren': {
     label: 'Energie geht verloren oder wird verbraucht',
-    explanation: 'Energie bleibt insgesamt erhalten. Sie wird nur umgewandelt und weitergegeben; bei Reibung bleibt ein Teil als Wärme in der Umgebung, die man kaum noch nutzen kann.',
+    explanation: 'Energie bleibt insgesamt erhalten. Sie wird nur umgewandelt und weitergegeben; bei Reibung bleibt ein Teil als thermische Energie in der Umgebung, die man kaum noch nutzen kann.',
     topic: 'Energie',
     grade: 7,
   },
@@ -397,7 +397,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   },
   'ausreisser-weglassen': {
     label: 'Auffällige Messwerte darf man einfach weglassen',
-    explanation: 'Ein auffälliger Wert kann ein Fehler sein, aber auch Echtes zeigen. Man prüft ihn und misst nach, statt ihn ohne Grund zu streichen.',
+    explanation: 'Ein auffälliger Wert kann ein Fehler sein, aber auch Echtes zeigen. Man prüft ihn und misst nach; streichen darf man ihn nur mit einem erkannten Grund (etwa einem Ablesefehler) und vermerkt das.',
     topic: 'Naturwissenschaftlich arbeiten',
     grade: 7,
   },
@@ -643,7 +643,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   },
   'waerme-steigt-auf': {
     label: 'Wärme selbst ist leicht und steigt auf',
-    explanation: 'Aufsteigen kann nur erwärmte Luft oder Flüssigkeit, weil sie leichter als die kältere Umgebung ist. Wärme ist keine eigene Substanz.',
+    explanation: 'Aufsteigen kann nur erwärmte Luft oder Flüssigkeit: Sie dehnt sich aus, und ein Liter davon ist leichter als ein Liter der kälteren Umgebung. Wärme ist kein Stoff, der selbst steigt.',
     topic: 'Wärmelehre',
     grade: 7,
   },
@@ -685,7 +685,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   },
   'thermostat-heizt-schneller': {
     label: 'Ein höher gedrehtes Heizkörperthermostat heizt schneller',
-    explanation: 'Das Thermostat legt nur die Zieltemperatur fest. Wie schnell der Raum warm wird, hängt vom Heizkörper ab; eine höhere Zieltemperatur braucht insgesamt mehr Energie.',
+    explanation: 'Das Thermostat legt nur die Zieltemperatur fest. Solange der Raum kalt ist, ist das Ventil ohnehin offen, er wird also nicht schneller warm; eine höhere Zieltemperatur braucht insgesamt mehr Energie.',
     topic: 'Energie',
     grade: 7,
   },
@@ -696,7 +696,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
     grade: 7,
   },
   'massnahme-einzig-richtig': {
-    label: 'Eine einzelne Maßnahme ist die einzig richtige',
+    label: 'Eine einzelne Maßnahme oder ein einzelnes Merkmal entscheidet allein',
     explanation: 'Meist wirken mehrere Maßnahmen zusammen. Zur Bewertung wägt man Nutzen, Kosten und Nebenwirkungen ab.',
     topic: 'Energie',
     grade: 7,

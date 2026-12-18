@@ -7,10 +7,10 @@
 #deck column:2
 #tags column:5
 #bub paket:{"id":"ph7-01-paare","name":"Physik Klasse 7 – Naturwissenschaftlich arbeiten (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:physik:ph7-01:p-nadel	Brett & Blatt::Physik::Naturwissenschaftlich arbeiten	Die Nadel des Messgeräts schlägt aus.	Beobachtung	fach::physik klasse::7 niveau::g niveau::m niveau::e
-bub:physik:ph7-01:p-kraft	Brett & Blatt::Physik::Naturwissenschaftlich arbeiten	Der Magnet übt eine Kraft auf das Eisen aus.	Erklärung	fach::physik klasse::7 niveau::g niveau::m niveau::e
-bub:physik:ph7-01:p-buero	Brett & Blatt::Physik::Naturwissenschaftlich arbeiten	Der Stab hält Büroklammern fest.	Beobachtung	fach::physik klasse::7 niveau::g niveau::m niveau::e
-bub:physik:ph7-01:p-elementar	Brett & Blatt::Physik::Naturwissenschaftlich arbeiten	Der Stab ist magnetisch, weil die Elementarmagnete geordnet sind.	Erklärung	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-01:p-nadel	Brett & Blatt::Physik::Naturwissenschaftlich arbeiten	Die Nadel des Messgeräts schlägt aus.	Beobachtung mit einem Messgerät	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-01:p-kraft	Brett & Blatt::Physik::Naturwissenschaftlich arbeiten	Die Büroklammer bewegt sich zum Magneten, weil er eine Kraft auf sie ausübt.	Erklärung durch eine Kraft	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-01:p-buero	Brett & Blatt::Physik::Naturwissenschaftlich arbeiten	Der Stab hält Büroklammern fest.	Beobachtung mit den Augen	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-01:p-elementar	Brett & Blatt::Physik::Naturwissenschaftlich arbeiten	Der Stab ist magnetisch, weil die Elementarmagnete geordnet sind.	Erklärung mit dem Modell der Elementarmagnete	fach::physik klasse::7 niveau::g niveau::m niveau::e
 bub:physik:ph7-01:p-hypothese	Brett & Blatt::Physik::Naturwissenschaftlich arbeiten	Hypothese	Überprüfbare Vermutung	fach::physik klasse::7 niveau::g niveau::m niveau::e
 bub:physik:ph7-01:p-experiment	Brett & Blatt::Physik::Naturwissenschaftlich arbeiten	Experiment	Planmäßiger Versuch zur Überprüfung einer Hypothese	fach::physik klasse::7 niveau::g niveau::m niveau::e
 bub:physik:ph7-01:p-mittelwert	Brett & Blatt::Physik::Naturwissenschaftlich arbeiten	Mittelwert	Summe der Messwerte geteilt durch ihre Anzahl	fach::physik klasse::7 niveau::g niveau::m niveau::e
