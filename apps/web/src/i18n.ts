@@ -717,7 +717,7 @@ const de = {
   'pass.passkeyCreate': 'Passkey anlegen',
   'pass.passkeyUse': 'Mit Passkey anmelden',
   'pass.lockTitle': 'PIN oder Passwort',
-  'pass.lockIntro': 'Mit PIN oder Passwort öffnet der Spielercode allein nichts mehr. Falsche Eingaben zählt der Server: nach fünf Fehlern heißt es warten, nach zehn ist der Pass gesperrt – dann hilft die Rettungskarte. Erst damit kommen Fortschritt und Einstellungen sicher mit auf andere Geräte.',
+  'pass.lockIntro': 'Mit PIN oder Passwort öffnet der Spielercode allein nichts mehr. Falsche Eingaben zählt der Server: nach fünf Fehlern heißt es warten, danach immer länger, bis zu sieben Tage – sofort hilft die Rettungskarte. Erst damit kommen Fortschritt und Einstellungen sicher mit auf andere Geräte.',
   'pass.lockHow': 'PIN: sechs Ziffern oder sechs Bilder. Passwort: mindestens 8 Zeichen.',
   'pass.lockSet': 'PIN oder Passwort festlegen',
   'pass.lockSetDone': 'Gespeichert. Der Pass ist jetzt geschützt – bitte die Rettungskarte aufbewahren.',

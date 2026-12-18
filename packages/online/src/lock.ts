@@ -10,8 +10,10 @@
  * - einen **Serveranteil** (zufällig, mit dem Pfeffer verschlüsselt), der erst bei richtigem `auth` herausgegeben wird.
  *   Der Inhalt ist im Browser mit `HKDF(wrap ‖ Serveranteil)` verschlüsselt: Ohne Server ist er nicht zu öffnen,
  *   ohne PIN auch nicht;
- * - einen **Fehlversuchszähler je Ausweis**: ab 5 Fehlern wachsende Wartezeit, ab 10 gesperrt, bis die
- *   **Notfallkarte** (der Sicherungscode) das Schloss zurücksetzt.
+ * - einen **Fehlversuchszähler je Ausweis**: ab 5 Fehlern wachsende Wartezeit, ab 10 verdoppelt sie sich mit jedem
+ *   Fehler bis höchstens 7 Tage (`waitAfterFails`). Dauerhaft sperrt das Schloss nie (sonst könnte jeder, der einen
+ *   Spielercode kennt, den Ausweis bis zur Notfallkarte zusperren, SRV-A-3); die **Notfallkarte** (der Sicherungscode)
+ *   setzt es sofort zurück.
  *
  * Die Notfallkarte beweist sich mit `recovery`, einem aus dem Sicherungscode abgeleiteten Wert; der Server
  * speichert auch davon nur den HMAC.
@@ -27,10 +29,18 @@ export const LOCK_MAX_BYTES = 64 * 1024;
 export const LOCK_TTL_MS = 400 * 24 * 60 * 60 * 1000;
 /** Ab so vielen Fehlern in Folge beginnt die Wartezeit. */
 export const LOCK_FREE_TRIES = 5;
-/** Ab so vielen Fehlern in Folge ist das Schloss gesperrt (nur die Notfallkarte öffnet es wieder). */
+/** Ab so vielen Fehlern in Folge verdoppelt sich die Wartezeit mit jedem weiteren Fehler (bis `LOCK_MAX_WAIT_MS`). */
 export const LOCK_MAX_FAILS = 10;
 /** Wartezeit nach dem 5., 6., 7., 8. und 9. Fehler (ms): 1, 5, 15, 60, 60 Minuten. */
 export const LOCK_WAITS_MS = [1, 5, 15, 60, 60].map((minutes) => minutes * 60 * 1000);
+/** Längste Wartezeit (ms): 7 Tage, erreicht mit dem 18. Fehler in Folge. */
+export const LOCK_MAX_WAIT_MS = 7 * 24 * 60 * 60 * 1000;
+/**
+ * So lange (ms) nach dem letzten Fehler merkt sich das Schloss einen Angriff (ab `LOCK_MAX_FAILS` Fehlern): Öffnet der
+ * Besitzer in dieser Zeit richtig, fällt der Zähler nur auf `LOCK_MAX_FAILS - 1` statt auf 0. Sonst bekäme ein Angreifer
+ * nach jedem Öffnen des Besitzers wieder zehn schnelle Versuche.
+ */
+export const LOCK_MEMORY_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface LockRecord {
   /** HMAC(Pfeffer, auth), Base64url. */
@@ -53,8 +63,9 @@ export interface LockRecord {
 export type LockResult<T = object> =
   | ({ status: 200 } & T)
   | { status: 400; error: string }
-  | { status: 401; fails: number; left: number }
-  /** Wartezeit läuft (`waitMs`) oder gesperrt (`locked`). */
+  /** `left`: Versuche, bevor die Wartezeit sich verdoppelt; `waitMs`: Wartezeit bis zum nächsten Versuch (nur wenn > 0). */
+  | { status: 401; fails: number; left: number; waitMs?: number }
+  /** Wartezeit läuft (`waitMs`). `locked` ist seit SRV-A-3 immer `false` (bleibt für ältere Clients). */
   | { status: 423; waitMs: number; locked: boolean }
   | { status: 409; current: { data: string; rev: number } | null }
   | { status: 503; error: 'pepper' };
@@ -109,11 +120,31 @@ function same(a: string, b: string): boolean {
 const validSecret = (value: unknown): value is string => typeof value === 'string' && LOCK_SECRET_PATTERN.test(value);
 const validData = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= LOCK_MAX_BYTES && /^[A-Za-z0-9+/=]+$/.test(value);
 
-/** Wartezeit nach dem n-ten Fehler in Folge (0 = keine, Infinity = gesperrt). */
+/**
+ * Wartezeit nach dem n-ten Fehler in Folge (0 = keine): 1, 5, 15, 60, 60 Minuten, ab dem 10. Fehler 1 h · 2^(n−10),
+ * höchstens 7 Tage.
+ *
+ * Rechnung für das schwächste Schloss, den Klassen-Login mit vier Emoji (16⁴ = 65 536 Möglichkeiten): Ein Angreifer hat
+ * die ersten 10 Versuche nach gut 2 h, die nächsten 8 nach weiteren rund 11 Tagen, danach einen je Woche – in drei Monaten
+ * etwa 30 Versuche (0,05 %), in einem Jahr etwa 70 (0,1 %). Öffnet der Besitzer täglich, kommen dank `LOCK_MEMORY_MS` je
+ * Tag nur etwa 5 Versuche hinzu (drei Monate: rund 0,5 %, ein Jahr Schultage: gut 1 %). PINs aus sechs Zeichen (10⁶ bzw. 16⁶) liegen um
+ * den Faktor 15 bzw. 256 darunter.
+ */
 export function waitAfterFails(fails: number): number {
   if (fails < LOCK_FREE_TRIES) return 0;
-  if (fails >= LOCK_MAX_FAILS) return Infinity;
-  return LOCK_WAITS_MS[fails - LOCK_FREE_TRIES]!;
+  if (fails < LOCK_MAX_FAILS) return LOCK_WAITS_MS[fails - LOCK_FREE_TRIES]!;
+  return Math.min(LOCK_MAX_WAIT_MS, 60 * 60 * 1000 * 2 ** Math.min(fails - LOCK_MAX_FAILS, 30));
+}
+
+/**
+ * Zähler nach richtigem Beweis: 0, außer das Schloss hatte mindestens `LOCK_MAX_FAILS` Fehler und der letzte liegt
+ * weniger als `LOCK_MEMORY_MS` zurück. Der Zeitpunkt des letzten Fehlers ist `until − waitAfterFails(fails)`; Schlösser
+ * aus der Zeit der Dauersperre (`until` 0) kennen ihn nicht und fallen auf 0.
+ */
+function failsAfterSuccess(record: { fails: number; until: number }, now: number): number {
+  if (record.fails < LOCK_MAX_FAILS || record.until === 0) return 0;
+  const lastFail = record.until - waitAfterFails(record.fails);
+  return now - lastFail < LOCK_MEMORY_MS ? LOCK_MAX_FAILS - 1 : 0;
 }
 
 /** Neues Schloss. `body`: `{ auth, recovery }`. Antwort enthält den Serveranteil, damit der Browser den Inhalt verschlüsseln kann. */
@@ -137,14 +168,14 @@ export async function createLock(body: unknown, pepper: string | undefined, now:
 
 /** Prüft `auth` gegen das Schloss und zählt Fehler. Liefert den neuen Datensatz (immer zu speichern) und das Ergebnis. */
 async function check(record: LockRecord, auth: unknown, pepper: string, now: number): Promise<{ record: LockRecord; ok: boolean; result?: LockResult }> {
-  if (record.fails >= LOCK_MAX_FAILS) return { record, ok: false, result: { status: 423, waitMs: Infinity, locked: true } };
+  // Keine Dauersperre mehr (SRV-A-3): Es zählt nur die Wartezeit, auch für Schlösser, die früher gesperrt wurden.
   if (now < record.until) return { record, ok: false, result: { status: 423, waitMs: record.until - now, locked: false } };
   if (!validSecret(auth)) return { record, ok: false, result: { status: 400, error: 'secret' } };
-  if (same(await hmac(pepper, 'auth', auth), record.authMac)) return { record: { ...record, fails: 0, until: 0, at: now }, ok: true };
+  if (same(await hmac(pepper, 'auth', auth), record.authMac)) return { record: { ...record, fails: failsAfterSuccess(record, now), until: 0, at: now }, ok: true };
   const fails = record.fails + 1;
   const wait = waitAfterFails(fails);
-  const next = { ...record, fails, until: Number.isFinite(wait) ? now + wait : 0, at: now };
-  return { record: next, ok: false, result: { status: 401, fails, left: Math.max(0, LOCK_MAX_FAILS - fails) } };
+  const next = { ...record, fails, until: now + wait, at: now };
+  return { record: next, ok: false, result: { status: 401, fails, left: Math.max(0, LOCK_MAX_FAILS - fails), ...(wait > 0 ? { waitMs: wait } : {}) } };
 }
 
 export interface LockOutcome<T = object> {
