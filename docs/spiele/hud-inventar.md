@@ -609,7 +609,7 @@ Prüfen: `corepack pnpm check`, `node scripts/welt-rauchtest.mjs sammelfieber`, 
 ## 9. Offene Fragen an Cornelius
 
 1. **Wie viele Behälter trägt ein Kind?** Vorschlag: genau einer (Beutel) plus Leiste; Ausrüstung und Truhen nur in Welten, die sie brauchen.
-2. **Platz oder Gewicht?** Vorschlag: nur Platz; für kleine Kinder der Zählbeutel (`pouch`), der nie voll wird. Soll Klötzchenland beim Zählbeutel bleiben oder feste Plätze bekommen?
+2. **Platz oder Gewicht?** Vorschlag: nur Platz; für kleine Kinder der Zählbeutel (`pouch`), der nie voll wird. Soll Klötzchenland beim Zählbeutel bleiben oder feste Plätze bekommen? **Entschieden (Cornelius, 18.12.2026): Klötzchenland behält den Zählbeutel; feste Plätze nur in Welten, die sie brauchen.**
 3. **Knöpfe am Handy frei verschiebbar oder feste Layouts?** Vorschlag für H2: feste Layouts mit Größe (klein, mittel, groß) und Linkshänder-Schalter; freies Verschieben erst später, weil es eine eigene Bearbeiten-Ansicht und Prüfungen gegen Überlappung braucht.
 4. **Inventar weltübergreifend über den Spielerpass?** Vorschlag: nein; je Welt eigenes Inventar, lokal gespeichert. Weltübergreifend nur, was es schon gibt (Teile der Spielfigur, Stempel). Serverseitig nur hinter `welten-speichern`.
 5. **Taste `B` für den Beutel** (Klötzchenland verliert „`B` = Setzen“) und **`C` für den Moduswechsel** – einverstanden, oder andere Tasten? `E` und `Q` sind durch „drehen“ belegt, `i` durch die Großansicht.
