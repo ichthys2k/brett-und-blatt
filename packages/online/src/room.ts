@@ -31,7 +31,7 @@ import { cleanAvatar, cleanName, crestField, figureField, setCrest, setFigure, s
 import { DORF_CAPACITY } from './dorf';
 import { PHRASE_RADIUS, isPhraseId, phraseTake } from './phrases';
 import { inSocialRange, isSocialType, socialEventValid, socialInviteTake, socialKindOf, socialRadius, socialReplyTake, SOCIAL_INVITE_TYPES } from './social';
-import { TAVERN_CAPACITY, TavernReports, tavernName } from './tavern';
+import { TAVERN_CAPACITY, TAVERN_REPORTER_MIN_MS, TavernReports, tavernName } from './tavern';
 import { WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
 import type { RoomReport } from './tournament';
 import { SERIES_PAUSE_MS, forfeitSeries, newSeries, recordSeriesGame, type SeriesState } from './tournament/best-of';
@@ -328,6 +328,8 @@ interface Member {
   joinAt?: number;
   /** Bis wann die Person nach einer Ablehnung nicht erneut fragen darf. */
   declinedUntil?: number;
+  /** Erster Beitritt in den Raum (ms); Meldungen zählen erst nach `TAVERN_REPORTER_MIN_MS` (Audit SRV-B-12). Fehlt bei alten Schnappschüssen. */
+  joinedAt?: number;
 }
 
 interface Game {
@@ -358,7 +360,9 @@ export interface RoomSnapshot {
   phase: RoomPhase;
   lobby: LobbySettings;
   /** `disconnectedAt`: seit wann ohne Verbindung (null: beim Speichern verbunden). */
-  members: { id: string; token: string; name: string; avatar: string; crest?: string; frame?: string; figure?: string; awayByDisconnect: boolean; disconnectedAt: number | null; nameFixed?: boolean; join?: 'asking' | 'queued'; joinAt?: number; declinedUntil?: number }[];
+  members: { id: string; token: string; name: string; avatar: string; crest?: string; frame?: string; figure?: string; awayByDisconnect: boolean; disconnectedAt: number | null; nameFixed?: boolean; join?: 'asking' | 'queued'; joinAt?: number; declinedUntil?: number; joinedAt?: number }[];
+  /** Ausgeblendete (Taverne/Welt): Mitglieds-Kennung und Ende der Sperre, damit ein Aufwachen sie nicht aufhebt (Audit SRV-B-12). */
+  hiddenUntil?: [string, number][];
   kicked: string[];
   nextMember: number;
   lastVersion: number;
@@ -524,6 +528,11 @@ export class Room {
   /** Anwesende Mitglieder (für die Zuweisung einer freien Taverne). */
   presentCount(): number {
     return [...this.members.values()].filter((m) => m.disconnectedAt === null).length;
+  }
+
+  /** Meldungen zählen nur von Mitgliedern, die schon eine Weile im Raum sind (Audit SRV-B-12). */
+  private mayReport(member: Member): boolean {
+    return member.joinedAt === undefined || this.deps.now() - member.joinedAt >= TAVERN_REPORTER_MIN_MS;
   }
 
   /** Hat das Mitglied einen Platz (Spiel oder Lobby)? */
@@ -906,7 +915,8 @@ export class Room {
       ...(this.reservedHost !== null ? { reservedHost: this.reservedHost } : {}),
       phase: this.phase,
       lobby: structuredClone(this.lobby),
-      members: [...this.members.values()].map(({ id, token, name, avatar, crest, frame, figure, awayByDisconnect, disconnectedAt, nameFixed, join, joinAt, declinedUntil }) => ({ id, token, name, avatar, ...(crest ? { crest } : {}), ...(frame ? { frame } : {}), ...(figure ? { figure } : {}), awayByDisconnect, disconnectedAt, ...(nameFixed ? { nameFixed } : {}), ...(join ? { join, ...(joinAt !== undefined ? { joinAt } : {}) } : {}), ...(declinedUntil !== undefined ? { declinedUntil } : {}) })),
+      members: [...this.members.values()].map(({ id, token, name, avatar, crest, frame, figure, awayByDisconnect, disconnectedAt, nameFixed, join, joinAt, declinedUntil, joinedAt }) => ({ id, token, name, avatar, ...(crest ? { crest } : {}), ...(frame ? { frame } : {}), ...(figure ? { figure } : {}), awayByDisconnect, disconnectedAt, ...(nameFixed ? { nameFixed } : {}), ...(join ? { join, ...(joinAt !== undefined ? { joinAt } : {}) } : {}), ...(declinedUntil !== undefined ? { declinedUntil } : {}), ...(joinedAt !== undefined ? { joinedAt } : {}) })),
+      ...(this.tavernReports.snapshot(this.deps.now()).length > 0 ? { hiddenUntil: this.tavernReports.snapshot(this.deps.now()) } : {}),
       kicked: [...this.kicked],
       nextMember: this.nextMember,
       lastVersion: this.lastVersion,
@@ -960,6 +970,7 @@ export class Room {
       for (const d of snapshot.worldState.deltas) room.worldDeltas.set(`${d[0]},${d[1]},${d[2]},${d[3]}`, d);
     }
     room.voiceMuted = new Set(snapshot.voiceMuted ?? []);
+    room.tavernReports.restoreHidden(snapshot.hiddenUntil ?? []);
     const now = deps.now();
     for (const m of snapshot.members) {
       // Wer schon vorher weg war, behält seinen Zeitpunkt – sonst begänne die Frist bei jedem
@@ -1049,6 +1060,7 @@ export class Room {
         awayByDisconnect: false,
         nameFixed: false,
         recentSignals: [],
+        joinedAt: this.deps.now(),
       };
       this.members.set(member.id, member);
       this.tokens.set(member.token, member.id);
@@ -1105,7 +1117,7 @@ export class Room {
       if (message.type === 'reportMember') {
         const target = this.members.get(message.member);
         if (!target || target.id === member.id) return deny();
-        if (this.tavernReports.report(member.id, target.id, this.deps.now())) this.broadcastRoom();
+        if (this.mayReport(member) && this.tavernReports.report(member.id, target.id, this.deps.now())) this.broadcastRoom();
         return;
       }
       if ((message.type === 'react' || message.type === 'say') && this.tavernReports.hiddenUntil(member.id, this.deps.now()) !== null) return;
@@ -1113,7 +1125,7 @@ export class Room {
       // Welt-Räume (#1869): gleiche Regel wie in der Taverne, zwei Meldende blenden eine Person zehn Minuten aus.
       const target = this.members.get(message.member);
       if (!this.worldRoom || !target || target.id === member.id) return deny();
-      if (this.tavernReports.report(member.id, target.id, this.deps.now())) this.broadcastRoom();
+      if (this.mayReport(member) && this.tavernReports.report(member.id, target.id, this.deps.now())) this.broadcastRoom();
       return;
     }
     if (message.type === 'gather') {

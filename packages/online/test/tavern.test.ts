@@ -7,6 +7,7 @@ import {
   TAVERN_CAPACITY,
   TAVERN_CODES,
   TAVERN_HIDE_MS,
+  TAVERN_REPORTER_MIN_MS,
   TavernReports,
   isTavernCode,
   parseClientMessage,
@@ -178,6 +179,11 @@ describe('Öffentliche Taverne (T9)', () => {
     b!.hello();
     c!.hello();
     const target = c!.me().you;
+    // Frische Kennungen zählen nicht als Meldende (Audit SRV-B-12).
+    a!.send({ type: 'reportMember', member: target });
+    b!.send({ type: 'reportMember', member: target });
+    expect(a!.room().members.find((m) => m.id === target)?.hiddenUntil).toBeUndefined();
+    env.advance(TAVERN_REPORTER_MIN_MS);
     a!.send({ type: 'reportMember', member: target });
     a!.send({ type: 'reportMember', member: target });
     expect(a!.room().members.find((m) => m.id === target)?.hiddenUntil).toBeUndefined();
@@ -199,6 +205,7 @@ describe('Öffentliche Taverne (T9)', () => {
     b!.hello();
     c!.hello();
     const target = c!.me().you;
+    env.advance(TAVERN_REPORTER_MIN_MS);
     a!.send({ type: 'reportMember', member: target });
     b!.send({ type: 'reportMember', member: target });
     const count = (id: string) => (env.inbox.get(id) ?? []).filter((m) => m.type === 'encounter').length;
@@ -222,6 +229,22 @@ describe('Öffentliche Taverne (T9)', () => {
     const env = setup();
     const normal = new Room('🦊🍎🚀🎈', (env.room as unknown as { deps: RoomDeps }).deps, true);
     expect(normal.isTavern()).toBe(false);
+  });
+
+  it('Sperren stehen im Schnappschuss und überleben das Aufwachen (Audit SRV-B-12)', () => {
+    const env = setup();
+    const [a, b, c] = ['a', 'b', 'c'].map((id) => env.client(id));
+    [a, b, c].forEach((cl) => cl!.hello());
+    const target = c!.me().you;
+    env.advance(TAVERN_REPORTER_MIN_MS);
+    a!.send({ type: 'reportMember', member: target });
+    b!.send({ type: 'reportMember', member: target });
+    const snap = env.room.snapshot();
+    expect(snap.hiddenUntil?.[0]?.[0]).toBe(target);
+    const back = Room.restore(JSON.parse(JSON.stringify(snap)), (env.room as unknown as { deps: RoomDeps }).deps);
+    back.connect('a');
+    back.receive('a', JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: 'token-a-0123456789abcdef', name: 'a', avatar: '🦊' }));
+    expect(back.snapshot().hiddenUntil).toHaveLength(1);
   });
 
   it('Taverne bleibt beim Speichern und Wiederherstellen erhalten', () => {
