@@ -1,5 +1,6 @@
 import { TypedAnswer } from '../packs/TypedAnswer';
 import { answerToolComponent } from './registry';
+import { loadAnswerToolSettings, mergeToolSettings } from './settings';
 import type { AnswerToolSettings } from './types';
 
 /**
@@ -16,8 +17,10 @@ export function AnswerInput({
   tool?: string;
   settings?: AnswerToolSettings;
 } & Parameters<typeof TypedAnswer>[0]) {
+  // Persönliche Einstellung des Geräts (#1777): kommt in jedem Lernspiel an, ausdrücklich Übergebenes hat Vorrang.
+  const personal = loadAnswerToolSettings();
   const found = answerToolComponent(tool);
   if (!found) return <TypedAnswer {...typed} />;
   const { Component, tool: parsed } = found;
-  return <Component spec={tool!} tool={parsed} onSubmit={typed.onSubmit} disabled={typed.disabled} settings={settings} />;
+  return <Component spec={tool!} tool={parsed} onSubmit={typed.onSubmit} disabled={typed.disabled} settings={mergeToolSettings(personal, settings)} />;
 }

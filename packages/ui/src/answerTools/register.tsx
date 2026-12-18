@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { registerAnswerTool } from './registry';
 import type { AnswerToolProps } from './types';
+import type { NumberLineProps } from './zahlenstrahl/NumberLine';
+import type { PlaceValueProps } from './stellenwert/PlaceValue';
 import type { WrittenCalcProps } from './written/WrittenCalc';
 
 /*
@@ -20,3 +22,28 @@ export function WrittenCalcLazy(props: WrittenCalcProps) {
 }
 
 registerAnswerTool('schriftlich', (props: AnswerToolProps) => <WrittenCalcLazy {...props} />);
+
+const PlaceValueInner = lazy(() => import('./stellenwert/PlaceValue').then((m) => ({ default: m.PlaceValue })));
+
+/** „Stellenwert-Material“ (#1778), nachgeladen. */
+export function PlaceValueLazy(props: PlaceValueProps) {
+  return (
+    <Suspense fallback={<div className="bub-pv-loading" role="status">Stellenwerttafel wird geladen …</div>}>
+      <PlaceValueInner key={props.spec} {...props} />
+    </Suspense>
+  );
+}
+
+const NumberLineInner = lazy(() => import('./zahlenstrahl/NumberLine').then((m) => ({ default: m.NumberLine })));
+
+/** „Zahlenstrahl“ (#1778), nachgeladen. */
+export function NumberLineLazy(props: NumberLineProps) {
+  return (
+    <Suspense fallback={<div className="bub-nl-loading" role="status">Zahlenstrahl wird geladen …</div>}>
+      <NumberLineInner key={props.spec} {...props} />
+    </Suspense>
+  );
+}
+
+registerAnswerTool('stellenwert', (props: AnswerToolProps) => <PlaceValueLazy {...props} />);
+registerAnswerTool('zahlenstrahl', (props: AnswerToolProps) => <NumberLineLazy {...props} />);

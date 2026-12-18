@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { parseAnswerTool, writtenLayout, type WrittenLayout } from '@brett-und-blatt/engine';
+import { parseAnswerTool, writtenLayout, type WrittenAnswerTool, type WrittenLayout } from '@brett-und-blatt/engine';
 import { answerToolComponent, AnswerInput } from '../src';
 import { WrittenCalc } from '../src/answerTools/written/WrittenCalc';
 import {
@@ -23,7 +23,7 @@ import {
 /* Schriftlich rechnen (#1776): Zustand und Zeichnung ohne Browser. Echte Tasten und Steuerkreuz prüft der Browsertest in der Entwicklung. */
 
 const layoutOf = (spec: string, method?: Parameters<typeof writtenLayout>[0]['method']): WrittenLayout => {
-  const tool = parseAnswerTool(spec)!;
+  const tool = parseAnswerTool(spec) as WrittenAnswerTool;
   return writtenLayout(method ? { ...tool.task, method } : tool.task);
 };
 

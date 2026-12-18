@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerToolError, answerToolHasRemainder, answerToolResult, checkTypedAnswer, compileTemplate, nearbyAnswers, trapAnswers, decodeLearnOption, encodeLearnOption, learnItemsOf, contentPackCollection, readContentPack, learnPackFromText, learnPackToText, BUB_TASK_FIELDS, instantiateMany, parseAnswerTool, Rng, taskInstances, templateProblem, type ChoiceItem, type TaskItem } from '../src';
+import { answerToolError, answerToolHasRemainder, answerToolResult, checkTypedAnswer, compileTemplate, nearbyAnswers, trapAnswers, decodeLearnOption, encodeLearnOption, learnItemsOf, contentPackCollection, readContentPack, learnPackFromText, learnPackToText, BUB_TASK_FIELDS, instantiateMany, parseAnswerTool, Rng, taskInstances, templateProblem, type ChoiceItem, type TaskItem, type WrittenAnswerTool } from '../src';
 
 /* Antwort-Werkzeuge (#1775): Feld „Werkzeug“ der Aufgabenvorlage, Lesen, Ergebnis, Durchreichen. */
 
@@ -9,7 +9,7 @@ describe('parseAnswerTool', () => {
   it('liest die vier Rechenarten', () => {
     expect(parseAnswerTool('schriftlich(plus; 12; 30; 4)')).toEqual({ kind: 'schriftlich', task: { op: 'add', operands: [12, 30, 4] } });
     expect(parseAnswerTool('schriftlich(minus; 532; 278)')).toEqual({ kind: 'schriftlich', task: { op: 'sub', operands: [532, 278] } });
-    expect(parseAnswerTool('schriftlich(mal; 352; 23)')?.task.op).toBe('mul');
+    expect((parseAnswerTool('schriftlich(mal; 352; 23)') as WrittenAnswerTool).task.op).toBe('mul');
     expect(parseAnswerTool('Schriftlich(geteilt; 844; 8)')?.task).toEqual({ op: 'div', operands: [844, 8] });
   });
 
@@ -147,5 +147,95 @@ describe('Division mit Rest (Format rest, #1776)', () => {
       expect(checkTypedAnswer(w, task.answer)).toBe(false);
     }
     for (const trap of trapAnswers(t, task)) expect(trap.text).not.toBe(task.answer);
+  });
+});
+
+describe('Stellenwert-Material (#1778)', () => {
+  it('liest „legen“ und „buendeln“ samt Spalten und Startzustand', () => {
+    expect(parseAnswerTool('stellenwert(legen; 347)')).toEqual({ kind: 'stellenwert', task: { mode: 'legen', columns: 3, start: [0, 0, 0], value: 347 } });
+    expect(parseAnswerTool('stellenwert(legen; 7)')?.task).toMatchObject({ columns: 2, value: 7 });
+    expect(parseAnswerTool('Stellenwert(legen; 4705)')?.task).toMatchObject({ columns: 4 });
+    // T; H; Z; E → Einer zuerst im Zustand
+    expect(parseAnswerTool('stellenwert(buendeln; 0; 0; 3; 14)')).toEqual({ kind: 'stellenwert', task: { mode: 'buendeln', columns: 2, start: [14, 3], value: 44 } });
+    expect(parseAnswerTool('stellenwert(buendeln; 0; 2; 13; 15)')?.task).toMatchObject({ columns: 3, start: [15, 13, 2], value: 345 });
+  });
+
+  it('die Antwort ist die dargestellte Zahl', () => {
+    expect(answerToolResult(parseAnswerTool('stellenwert(legen; 347)')!)).toBe('347');
+    expect(answerToolResult(parseAnswerTool('stellenwert(buendeln; 0; 0; 3; 14)')!)).toBe('44');
+  });
+
+  it('lehnt Ungültiges mit deutscher Meldung ab', () => {
+    const bad: [string, RegExp][] = [
+      ['stellenwert(legen; 0)', /1 bis 9999/],
+      ['stellenwert(legen; 10000)', /1 bis 9999/],
+      ['stellenwert(legen; 3; 4)', /genau 1/],
+      ['stellenwert(buendeln; 0; 0; 3; 4)', /nichts zu bündeln/],
+      ['stellenwert(buendeln; 0; 0; 3)', /genau 4/],
+      ['stellenwert(buendeln; 0; 0; 3; 41)', /0 bis 40/],
+      ['stellenwert(buendeln; 12; 0; 0; 0)', /1 bis 9999|Spalte/],
+      ['stellenwert(zaubern; 5)', /legen oder buendeln/],
+      ['stellenwert(legen; a)', /ganze Zahlen/],
+    ];
+    for (const [spec, message] of bad) {
+      expect(parseAnswerTool(spec), spec).toBeNull();
+      expect(answerToolError(spec), spec).toMatch(message);
+    }
+  });
+
+  it('Vorlage mit Werkzeug: Beispielaufgaben tragen den Aufruf, Ergebnis stimmt mit der Lösung', () => {
+    const item: TaskItem = { kind: 'task', id: 's1', prompt: '{z} Zehner, {e} Einer: Welche Zahl?', variables: 'z: 2..8; e: 11..19', solution: '10 * z + e', tool: 'stellenwert(buendeln; 0; 0; z; e)' };
+    const tasks = instantiateMany(compileTemplate(item), Rng.fromSeed('t', 'sw'), 25);
+    expect(tasks).toHaveLength(25);
+    for (const task of tasks) {
+      expect(task.tool).toMatch(/^stellenwert\(buendeln; 0; 0; \d+; \d+\)$/);
+      expect(checkTypedAnswer(answerToolResult(parseAnswerTool(task.tool!)!), task.answer)).toBe(true);
+    }
+    // Ohne etwas zu bündeln wird die Belegung verworfen.
+    const nothing: TaskItem = { ...item, variables: 'z: 2..8; e: 1..9' };
+    expect(instantiateMany(compileTemplate(nothing), Rng.fromSeed('t', 'sw2'), 5)).toEqual([]);
+  });
+});
+
+describe('Zahlenstrahl (#1778)', () => {
+  it('liest „einordnen“ (mit und ohne Raster) und „runden“', () => {
+    expect(parseAnswerTool('zahlenstrahl(einordnen; 0; 100; 10; 70)')?.task).toEqual({ mode: 'einordnen', from: 0, to: 100, step: 10, raster: 10, number: 70 });
+    expect(parseAnswerTool('zahlenstrahl(einordnen; 0; 100; 10; 73; 1)')?.task).toMatchObject({ raster: 1, number: 73 });
+    expect(parseAnswerTool('zahlenstrahl(runden; 300; 400; 10; 347)')?.task).toEqual({ mode: 'runden', from: 300, to: 400, step: 10, raster: 10, number: 347 });
+  });
+
+  it('die Antwort: beim Einordnen die Zahl, beim Runden die nächste Marke (ab der Mitte auf)', () => {
+    expect(answerToolResult(parseAnswerTool('zahlenstrahl(einordnen; 0; 100; 10; 70)')!)).toBe('70');
+    expect(answerToolResult(parseAnswerTool('zahlenstrahl(runden; 300; 400; 10; 347)')!)).toBe('350');
+    expect(answerToolResult(parseAnswerTool('zahlenstrahl(runden; 300; 400; 10; 344)')!)).toBe('340');
+    expect(answerToolResult(parseAnswerTool('zahlenstrahl(runden; 300; 400; 10; 345)')!)).toBe('350');
+    expect(answerToolResult(parseAnswerTool('zahlenstrahl(runden; 0; 1000; 100; 640)')!)).toBe('600');
+    expect(answerToolResult(parseAnswerTool('zahlenstrahl(runden; 0; 100000; 10000; 85999)')!)).toBe('90000');
+  });
+
+  it('lehnt Ungültiges mit deutscher Meldung ab', () => {
+    const bad: [string, RegExp][] = [
+      ['zahlenstrahl(einordnen; 100; 0; 10; 50)', /größer/],
+      ['zahlenstrahl(einordnen; 0; 100; 30; 50)', /aufgehen/],
+      ['zahlenstrahl(einordnen; 0; 1000; 10; 50)', /höchstens 20/],
+      ['zahlenstrahl(einordnen; 0; 100; 10; 150)', /nicht auf dem Zahlenstrahl/],
+      ['zahlenstrahl(einordnen; 0; 100; 10; 55)', /Rasterstellen/],
+      ['zahlenstrahl(einordnen; 0; 100; 10; 50; 3)', /Schritt des Markers/],
+      ['zahlenstrahl(runden; 5; 105; 10; 50)', /Marken/],
+      ['zahlenstrahl(runden; 0; 100; 10; 50; 1)', /genau 4/],
+      ['zahlenstrahl(springen; 0; 100; 10; 50)', /einordnen oder runden/],
+      ['zahlenstrahl(einordnen; 0; 100; 10)', /4 bis 5/],
+    ];
+    for (const [spec, message] of bad) {
+      expect(parseAnswerTool(spec), spec).toBeNull();
+      expect(answerToolError(spec), spec).toMatch(message);
+    }
+  });
+
+  it('Vorlage mit Werkzeug: Runden auf Zehner liefert dieselbe Lösung wie die Vorlage', () => {
+    const item: TaskItem = { kind: 'task', id: 'z1', prompt: 'Runde {a} auf Zehner.', variables: 'h: 1..8; e: 1..9; z: 0..9; a = 100 * h + 10 * z + e', solution: 'rund(a / 10; 0) * 10', tool: 'zahlenstrahl(runden; 100 * h; 100 * h + 100; 10; a)' };
+    const tasks = instantiateMany(compileTemplate(item), Rng.fromSeed('t', 'zs'), 40);
+    expect(tasks).toHaveLength(40);
+    for (const task of tasks) expect(checkTypedAnswer(answerToolResult(parseAnswerTool(task.tool!)!), task.answer), task.tool).toBe(true);
   });
 });

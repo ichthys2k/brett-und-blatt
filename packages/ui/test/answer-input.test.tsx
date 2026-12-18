@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { answerToolComponent, AnswerInput, registerAnswerTool, unregisterAnswerTool, type AnswerToolProps } from '../src';
+import { answerToolComponent, AnswerInput, loadAnswerToolSettings, registerAnswerTool, resetAnswerToolSettingsCache, saveSubtractionMethod, unregisterAnswerTool, type AnswerToolProps } from '../src';
 
 /* Antwort-Werkzeuge (#1775): Ohne Werkzeug bleibt das Eingabefeld, mit angemeldetem Werkzeug erscheint dieses. */
 
@@ -9,7 +9,7 @@ const SPEC = 'schriftlich(minus; 532; 278)';
 /** Ein Test-Werkzeug: ein Knopf, der die Antwort abgibt. */
 function TestTool({ spec, tool, onSubmit, disabled }: AnswerToolProps) {
   return (
-    <button type="button" className="test-tool" data-spec={spec} data-op={tool.task.op} disabled={disabled} onClick={() => onSubmit('254')}>
+    <button type="button" className="test-tool" data-spec={spec} data-op={tool.kind === 'schriftlich' ? tool.task.op : tool.kind} disabled={disabled} onClick={() => onSubmit('254')}>
       Werkzeug
     </button>
   );
@@ -58,5 +58,43 @@ describe('AnswerInput', () => {
     expect(via.props.settings).toEqual({ subtractionMethod: 'ergaenzen-erweitern' });
     expect(via.props.disabled).toBe(true);
     expect(via.props.onSubmit).toBe(onSubmit);
+  });
+});
+
+describe('persönliche Einstellung (#1777)', () => {
+  const store = new Map<string, string>();
+  beforeEach(() => {
+    store.clear();
+    vi.stubGlobal('window', { localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) } });
+    resetAnswerToolSettingsCache();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetAnswerToolSettingsCache();
+  });
+
+  it('kommt ohne ausdrückliche Einstellung beim Werkzeug an, Übergebenes hat Vorrang', () => {
+    registerAnswerTool('schriftlich', TestTool);
+    const onSubmit = vi.fn();
+    expect((AnswerInput({ tool: SPEC, onSubmit }) as { props: AnswerToolProps }).props.settings).toEqual({});
+    saveSubtractionMethod('abziehen-erweitern');
+    expect((AnswerInput({ tool: SPEC, onSubmit }) as { props: AnswerToolProps }).props.settings).toEqual({ subtractionMethod: 'abziehen-erweitern' });
+    const explicit = AnswerInput({ tool: SPEC, onSubmit, settings: { subtractionMethod: 'ergaenzen-erweitern' } }) as { props: AnswerToolProps };
+    expect(explicit.props.settings).toEqual({ subtractionMethod: 'ergaenzen-erweitern' });
+  });
+
+  it('wird gespeichert, geladen und beim Zurücksetzen vergessen; Unbrauchbares wird ignoriert', () => {
+    saveSubtractionMethod('ergaenzen-entbuendeln');
+    resetAnswerToolSettingsCache();
+    expect(loadAnswerToolSettings()).toEqual({ subtractionMethod: 'ergaenzen-entbuendeln' });
+    saveSubtractionMethod(undefined);
+    resetAnswerToolSettingsCache();
+    expect(loadAnswerToolSettings()).toEqual({});
+    window.localStorage.setItem('brett-und-blatt:antwortwerkzeug', '{"subtractionMethod":"zauber"}');
+    resetAnswerToolSettingsCache();
+    expect(loadAnswerToolSettings()).toEqual({});
+    window.localStorage.setItem('brett-und-blatt:antwortwerkzeug', 'kaputt{');
+    resetAnswerToolSettingsCache();
+    expect(loadAnswerToolSettings()).toEqual({});
   });
 });

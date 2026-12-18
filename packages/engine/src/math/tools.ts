@@ -8,21 +8,50 @@
  *   schriftlich(minus; a; b)       Minuend, Subtrahend (das Verfahren wählt später die Lehrkraft, es steht nicht im Feld)
  *   schriftlich(mal; a; b)
  *   schriftlich(geteilt; a; b)
+ *   stellenwert(legen; zahl)       Stellenwerttafel mit Plättchen (#1778): Zahl legen
+ *   stellenwert(buendeln; T; H; Z; E)   vorgelegte Plättchen bündeln
+ *   zahlenstrahl(einordnen; von; bis; schritt; zahl[; raster])   Marker auf den Platz der Zahl setzen
+ *   zahlenstrahl(runden; von; bis; schritt; zahl)                Marker zur nächsten Marke ziehen
+ * (Einzelheiten und Grenzen in `numberTools.ts`.)
  * Die fertige Aufgabe trägt den Aufruf mit eingesetzten Zahlen, z. B. `schriftlich(minus; 532; 278)` (`parseAnswerTool` liest ihn).
  * Die Lösung steht nie darin – sie bestimmt `answerToolResult` aus den Zahlen, nur auf dem Gerät.
  */
+import {
+  buildNumberLine,
+  buildPlaceValue,
+  numberLineResult,
+  placeValueResult,
+  STELLENWERT_MODES,
+  stellenwertArity,
+  ZAHLENSTRAHL_MODES,
+  zahlenstrahlArity,
+  type NumberLineTask,
+  type PlaceValueTask,
+  type StellenwertMode,
+  type ZahlenstrahlMode,
+} from './numberTools';
 import { MathError } from './rational';
 import { validateWrittenTask, writtenLayout, type WrittenOp, type WrittenTask } from './written';
 
 /** Namen der bekannten Werkzeuge. */
-export const ANSWER_TOOLS = ['schriftlich'] as const;
+export const ANSWER_TOOLS = ['schriftlich', 'stellenwert', 'zahlenstrahl'] as const;
 export type AnswerToolName = (typeof ANSWER_TOOLS)[number];
 
-export type AnswerTool = { kind: 'schriftlich'; task: WrittenTask };
+export type WrittenAnswerTool = { kind: 'schriftlich'; task: WrittenTask };
+export type PlaceValueAnswerTool = { kind: 'stellenwert'; task: PlaceValueTask };
+export type NumberLineAnswerTool = { kind: 'zahlenstrahl'; task: NumberLineTask };
+export type AnswerTool = WrittenAnswerTool | PlaceValueAnswerTool | NumberLineAnswerTool;
 
 /** Rechenzeichen im Feld → Rechenart des schriftlichen Verfahrens. */
 export const WRITTEN_OP_WORDS: Readonly<Record<string, WrittenOp>> = { plus: 'add', minus: 'sub', mal: 'mul', geteilt: 'div' };
 const OP_WORD: Readonly<Record<WrittenOp, string>> = { add: 'plus', sub: 'minus', mul: 'mal', div: 'geteilt' };
+
+/** Der Beispielaufruf je Werkzeug für Fehlermeldungen. */
+const EXAMPLES: Readonly<Record<AnswerToolName, string>> = {
+  schriftlich: 'schriftlich(minus; 532; 278)',
+  stellenwert: 'stellenwert(legen; 347)',
+  zahlenstrahl: 'zahlenstrahl(einordnen; 0; 100; 10; 70)',
+};
 
 const CALL = /^([a-zäöü]+)\s*\(([\s\S]*)\)$/i;
 
@@ -50,63 +79,96 @@ export function splitToolCall(spec: string): { name: string; args: string[] } | 
   return { name: m[1]!.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue'), args: splitArgs(m[2]!) };
 }
 
-/** Prüft Namen, Rechenzeichen und Anzahl der Zahlen eines Aufrufs in der Vorlage (noch ohne Werte); wirft `MathError`. */
-export function checkToolShape(name: string, args: readonly string[]): { name: AnswerToolName; op: WrittenOp; numbers: string[] } {
+/** Wörter, die das erste Teil des Aufrufs sein darf, je Werkzeug. */
+const WORDS: Readonly<Record<AnswerToolName, readonly string[]>> = {
+  schriftlich: Object.keys(WRITTEN_OP_WORDS),
+  stellenwert: STELLENWERT_MODES,
+  zahlenstrahl: ZAHLENSTRAHL_MODES,
+};
+
+/** Wie viele Zahlen nach dem Wort folgen müssen: [kleinste, größte]. */
+function arity(name: AnswerToolName, word: string): [number, number] {
+  if (name === 'stellenwert') return stellenwertArity(word as StellenwertMode);
+  if (name === 'zahlenstrahl') return zahlenstrahlArity(word as ZahlenstrahlMode);
+  return WRITTEN_OP_WORDS[word] === 'add' ? [2, 4] : [2, 2];
+}
+
+/** Prüft Namen, Wort (Rechenart bzw. Art) und Anzahl der Zahlen eines Aufrufs in der Vorlage (noch ohne Werte); wirft `MathError`. */
+export function checkToolShape(name: string, args: readonly string[]): { name: AnswerToolName; word: string; numbers: string[] } {
   if (!(ANSWER_TOOLS as readonly string[]).includes(name)) throw new MathError(`Werkzeug „${name}“ gibt es nicht (${ANSWER_TOOLS.join(', ')})`);
-  const [word, ...numbers] = args;
-  const op = word ? WRITTEN_OP_WORDS[word.toLowerCase()] : undefined;
-  if (!op) throw new MathError(`Werkzeug schriftlich: erwartet plus, minus, mal oder geteilt, nicht „${word ?? ''}“`);
-  const [min, max] = op === 'add' ? [2, 4] : [2, 2];
-  if (numbers.length < min || numbers.length > max) throw new MathError(`Werkzeug schriftlich(${word}; …): ${min === max ? `genau ${min}` : `${min} bis ${max}`} Zahlen erwartet, nicht ${numbers.length}`);
-  return { name: 'schriftlich', op, numbers };
+  const tool = name as AnswerToolName;
+  const [first, ...numbers] = args;
+  const word = first?.toLowerCase() ?? '';
+  const words = WORDS[tool];
+  if (!words.includes(word)) {
+    const list = words.length > 2 ? `${words.slice(0, -1).join(', ')} oder ${words[words.length - 1]}` : words.join(' oder ');
+    throw new MathError(`Werkzeug ${tool}: erwartet ${list}, nicht „${first ?? ''}“`);
+  }
+  const [min, max] = arity(tool, word);
+  if (numbers.length < min || numbers.length > max) throw new MathError(`Werkzeug ${tool}(${word}; …): ${min === max ? `genau ${min}` : `${min} bis ${max}`} Zahlen erwartet, nicht ${numbers.length}`);
+  return { name: tool, word, numbers };
 }
 
 /** Der Aufruf mit fertigen Zahlen, wie ihn die Aufgabe trägt, z. B. `schriftlich(minus; 532; 278)`. */
-export function answerToolCode(name: AnswerToolName, op: WrittenOp, numbers: readonly number[]): string {
-  return `${name}(${[OP_WORD[op], ...numbers].join('; ')})`;
+export function answerToolCode(name: AnswerToolName, word: string, numbers: readonly number[]): string {
+  return `${name}(${[word, ...numbers].join('; ')})`;
 }
 
-/** Liest einen fertig eingesetzten Aufruf; null bei Unbekanntem oder Ungültigem (Zahlen nur ganz, ab 0, gerechnet werden muss es können). */
-export function parseAnswerTool(spec: string): AnswerTool | null {
-  if (typeof spec !== 'string' || spec.length > 200) return null;
+/** Wie `answerToolCode` für schriftliches Rechnen mit der Rechenart. */
+export const writtenToolCode = (op: WrittenOp, numbers: readonly number[]): string => answerToolCode('schriftlich', OP_WORD[op], numbers);
+
+/** Baut die Aufgabe aus einem fertig eingesetzten Aufruf; eine Meldung, wenn sie nicht taugt (Zahlen nur ganz, ab 0, höchstens neun Stellen). */
+function buildTool(spec: string): AnswerTool | string {
+  if (typeof spec !== 'string' || !spec.trim()) return 'Werkzeug fehlt.';
   const call = splitToolCall(spec);
-  if (!call) return null;
+  if (!call) return `Werkzeug „${spec}“: erwartet z. B. ${EXAMPLES.schriftlich}.`;
   let shape: ReturnType<typeof checkToolShape>;
   try {
     shape = checkToolShape(call.name, call.args);
   } catch (e) {
-    if (e instanceof MathError) return null;
+    if (e instanceof MathError) return e.message;
     throw e;
   }
-  if (!shape.numbers.every((n) => /^\d{1,9}$/.test(n))) return null;
-  const task: WrittenTask = { op: shape.op, operands: shape.numbers.map(Number) };
-  return validateWrittenTask(task) === null ? { kind: 'schriftlich', task } : null;
+  if (!shape.numbers.every((n) => /^\d{1,9}$/.test(n))) return `Werkzeug ${shape.name}: nur ganze Zahlen ab 0 mit höchstens neun Stellen.`;
+  const numbers = shape.numbers.map(Number);
+  if (shape.name === 'stellenwert') {
+    const task = buildPlaceValue(shape.word as StellenwertMode, numbers);
+    return typeof task === 'string' ? task : { kind: 'stellenwert', task };
+  }
+  if (shape.name === 'zahlenstrahl') {
+    const task = buildNumberLine(shape.word as ZahlenstrahlMode, numbers);
+    return typeof task === 'string' ? task : { kind: 'zahlenstrahl', task };
+  }
+  const task: WrittenTask = { op: WRITTEN_OP_WORDS[shape.word]!, operands: numbers };
+  return validateWrittenTask(task) ?? { kind: 'schriftlich', task };
+}
+
+/** Liest einen fertig eingesetzten Aufruf; null bei Unbekanntem oder Ungültigem. */
+export function parseAnswerTool(spec: string): AnswerTool | null {
+  if (typeof spec !== 'string' || spec.length > 200) return null;
+  const built = buildTool(spec);
+  return typeof built === 'string' ? null : built;
 }
 
 /** Deutsche Meldung, warum ein fertiger Aufruf nicht taugt; null, wenn er gültig ist (für Inhaltsprüfungen). */
 export function answerToolError(spec: string): string | null {
-  if (typeof spec !== 'string' || !spec.trim()) return 'Werkzeug fehlt.';
-  const call = splitToolCall(spec);
-  if (!call) return `Werkzeug „${spec}“: erwartet z. B. schriftlich(minus; 532; 278).`;
-  try {
-    const shape = checkToolShape(call.name, call.args);
-    if (!shape.numbers.every((n) => /^\d{1,9}$/.test(n))) return 'Werkzeug schriftlich: nur ganze Zahlen ab 0 mit höchstens neun Stellen.';
-    return validateWrittenTask({ op: shape.op, operands: shape.numbers.map(Number) });
-  } catch (e) {
-    if (e instanceof MathError) return e.message;
-    throw e;
-  }
+  if (typeof spec === 'string' && spec.length > 200) return 'Werkzeug: Aufruf zu lang.';
+  const built = buildTool(spec);
+  return typeof built === 'string' ? built : null;
 }
 
 /**
  * Die Antwort, die das Werkzeug am Ende liefert: bei „schriftlich“ das Ergebnis des Verfahrens, z. B. „254“ und bei Division mit Rest
- * „105 R 4“ (die Schreibweise des Verfahrens; Vorlagen dafür nutzen das Format `rest`).
+ * „105 R 4“ (die Schreibweise des Verfahrens; Vorlagen dafür nutzen das Format `rest`); bei „stellenwert“ die dargestellte Zahl, bei
+ * „zahlenstrahl“ die gesuchte Stelle (beim Runden die gerundete Zahl).
  */
 export function answerToolResult(tool: AnswerTool): string {
+  if (tool.kind === 'stellenwert') return placeValueResult(tool.task);
+  if (tool.kind === 'zahlenstrahl') return numberLineResult(tool.task);
   return writtenLayout(tool.task).result;
 }
 
 /** Hat die Aufgabe einen Rest (nur Division)? Dann muss die Vorlage das Format `rest` haben. */
 export function answerToolHasRemainder(tool: AnswerTool): boolean {
-  return tool.task.op === 'div' && tool.task.operands[0]! % tool.task.operands[1]! !== 0;
+  return tool.kind === 'schriftlich' && tool.task.op === 'div' && tool.task.operands[0]! % tool.task.operands[1]! !== 0;
 }

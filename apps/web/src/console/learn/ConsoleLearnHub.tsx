@@ -47,6 +47,8 @@ import { ConsolePublicLibrary } from './ConsolePublicLibrary';
 import { LearnHubTabs } from './LearnHubTabs';
 import { ClassStatsOverview } from './ClassStatsOverview';
 import { ClassTasksOverview } from './ClassTasksOverview';
+import { PracticePart } from './PracticePart';
+import { PracticePlay } from './PracticePlay';
 import { PrintSection } from './PrintSheets';
 
 /*
@@ -93,7 +95,9 @@ function useSources(): { sources: LearnSource[] | null; reload: () => void } {
   return { sources, reload: () => setRound((r) => r + 1) };
 }
 
-export function ConsoleLearnHub({ part }: { part: LearnHubPart }) {
+export function ConsoleLearnHub({ part, practice }: { part: LearnHubPart; practice?: string }) {
+  // Der Link einer geteilten Rechenübung (#1777) führt gleich in die Übung, ohne die Reiter des Hubs.
+  if (part === 'rechnen' && practice) return <PracticePlay code={practice} />;
   return (
     <ConsoleFrame tab="library">
       <KnsPage title="Lernen" subtitle="Ein Stoff, viele Spiele: Fach und Klasse wählen, Thema antippen, Runde starten." className={part === 'stoffe' ? 'kns-page-wide' : undefined}>
@@ -102,6 +106,7 @@ export function ConsoleLearnHub({ part }: { part: LearnHubPart }) {
         {part === 'bibliothek' && <ConsolePublicLibrary />}
         {part === 'erstellen' && <CreatePart />}
         {part === 'spielen' && <PlayPart />}
+        {part === 'rechnen' && <PracticePart />}
         {part === 'klasse' && <ClassPart />}
         {part === 'auswertung' && <StatsPart />}
         {part === 'ausgeben' && <ExportPart />}
