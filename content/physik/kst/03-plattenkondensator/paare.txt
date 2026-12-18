@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-03-paare","name":"Physik Kursstufe – Plattenkondensator (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-03:p-einheit-c	Brett & Blatt::Physik::Plattenkondensator	Einheit der Kapazität	Farad (F)	fach::physik klasse::12 klasse::13
+bub:physik:kst-03:p-formel-e	Brett & Blatt::Physik::Plattenkondensator	Feldstärke im Plattenkondensator	E = U/d	fach::physik klasse::12 klasse::13
+bub:physik:kst-03:p-formel-cq	Brett & Blatt::Physik::Plattenkondensator	Definition der Kapazität	C = Q/U	fach::physik klasse::12 klasse::13
+bub:physik:kst-03:p-formel-cfl	Brett & Blatt::Physik::Plattenkondensator	Kapazität eines Plattenkondensators	C = ε₀ · εᵣ · A/d	fach::physik klasse::12 klasse::13
+bub:physik:kst-03:p-formel-energie	Brett & Blatt::Physik::Plattenkondensator	Energie eines geladenen Kondensators	E = ½ · C · U²	fach::physik klasse::12 klasse::13
+bub:physik:kst-03:p-feldkonstante	Brett & Blatt::Physik::Plattenkondensator	Wert der elektrischen Feldkonstante ε₀	8,85 · 10⁻¹² F/m	fach::physik klasse::12 klasse::13
+bub:physik:kst-03:p-platten-ladung	Brett & Blatt::Physik::Plattenkondensator	Ladungen der beiden Platten eines geladenen Kondensators	+Q und −Q	fach::physik klasse::12 klasse::13
+bub:physik:kst-03:p-feldeinheit	Brett & Blatt::Physik::Plattenkondensator	Einheit der elektrischen Feldstärke	V/m	fach::physik klasse::12 klasse::13
+bub:physik:kst-03:p-ladestrom	Brett & Blatt::Physik::Plattenkondensator	Ladestrom über einen Widerstand	Anfangs am größten, nimmt exponentiell ab	fach::physik klasse::12 klasse::13
+bub:physik:kst-03:p-feldlinien	Brett & Blatt::Physik::Plattenkondensator	Feldlinien im Plattenkondensator	Parallel, senkrecht zu den Platten, von + nach −	fach::physik klasse::12 klasse::13

@@ -33,7 +33,7 @@ describe('Katalog der Fehlvorstellungen', () => {
       expect(m.explanation, `${id}: Erklärung ist keine bloße Wiederholung des Kurztexts`).not.toBe(m.label);
       expect(m.topic.trim(), `${id}: Thema`).not.toBe('');
       expect(m.grade, `${id}: Klasse`).toBeGreaterThanOrEqual(7);
-      expect(m.grade, `${id}: Klasse`).toBeLessThanOrEqual(11);
+      expect(m.grade, `${id}: Klasse`).toBeLessThanOrEqual(13);
     }
   });
 
