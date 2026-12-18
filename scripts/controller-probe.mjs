@@ -142,7 +142,7 @@ try {
   }
   await pressPad(9); // Start: Menü
   await page.waitForTimeout(150);
-  const menuFocus = await page.evaluate(() => Boolean(document.activeElement?.closest('[data-focus-zone="play-menu"]')));
+  const menuFocus = await page.evaluate(() => Boolean(document.activeElement?.closest('[data-focus-zone="play-menu"], .kns-quick[aria-modal="true"]')));
   if (!menuFocus) {
     throw new Error('Start sollte das Menü öffnen und den Fokus hineinlegen');
   }
@@ -154,7 +154,7 @@ try {
   // 4b. Fenster (#619–#622): Die Anleitung öffnet mit Fokus im Fenster, B schließt sie, die Partie bleibt.
   // Erst warten, bis das Menü zu ist und seinen Fokus zurückgegeben hat; sonst landet A auf langsamen
   // CI-Läufern auf dem Menüknopf statt auf der Anleitung.
-  await page.waitForFunction(() => !document.activeElement?.closest('[data-focus-zone="play-menu"]'), null, { timeout: 3000 }).catch(() => {});
+  await page.waitForFunction(() => !document.activeElement?.closest('[data-focus-zone="play-menu"], .kns-quick'), null, { timeout: 3000 }).catch(() => {});
   await page.waitForTimeout(300);
   await page.locator('button[aria-label="Anleitung anzeigen"]').first().focus();
   await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Anleitung anzeigen', null, { timeout: 3000 });

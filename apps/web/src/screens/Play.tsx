@@ -41,7 +41,7 @@ import { has3DTable } from '../components/table3d/tables';
 import { Toggle3DButton } from '../components/table3d/Toggle3DButton';
 import { CustomCardsOverlay } from '../components/CustomCardsOverlay';
 import { HowToOverlay } from '../components/HowTo';
-import { MoreMenu } from '../components/MoreMenu';
+import { SystemMenu } from '../console/SystemMenu';
 import { BrezelbachBar } from '../console/BrezelbachBar';
 import { PieceSetQuick } from '../components/PieceSetQuick';
 import { SoundControl } from '../components/SoundControl';
@@ -269,9 +269,14 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const [sideOpen, setSideOpen] = useState(false);
   const sideBox = useRef<HTMLDivElement>(null);
   useDismiss(sideOpen, useCallback(() => setSideOpen(false), []), sideBox);
+  // Systemmenü (#1883, N2): dasselbe Menü wie im Menü-Bereich, oben mit den Aktionen dieser Partie.
+  const [systemOpen, setSystemOpen] = useState(false);
+  const collapsedSideRef = useRef(false);
   useInputIntent((intent) => {
     if (intent === 'menu') {
-      setSideOpen((v) => !v);
+      // Eingeklappt (Schublade) bleibt Start der Schalter der Schublade; sonst öffnet er das Systemmenü.
+      if (collapsedSideRef.current) setSideOpen((v) => !v);
+      else setSystemOpen((v) => !v);
       return true;
     }
     if (intent === 'cancel' && sideOpen) {
@@ -308,6 +313,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     fullBleed: ui.fullBleed || Boolean(chatter?.table),
   });
   const { crowded, collapsed: collapsedSide } = layout;
+  collapsedSideRef.current = collapsedSide;
   const around = layout.mode === 'ring';
   const collapsedTop = layout.mode === 'bar';
   const fullBleed = Boolean(ui.fullBleed || chatter?.table) && !around && rootSize.height > 0;
@@ -551,7 +557,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       // Wer bewusst im Menü ist (Start, LB/RB), bleibt dort; nur ein verlorener Fokus oder einer außerhalb des Tischs springt ins Spielfeld.
       focusInBoard: requireLost ? !focusLost : Boolean(active && (zone?.contains(active) || menuZone?.contains(active))),
       menuOpen: sideOpen,
-      dialogOpen: showHowTo || document.querySelector('.bub-vkb-key, .bub-inspect-panel') !== null,
+      dialogOpen: showHowTo || systemOpen || document.querySelector('.bub-vkb-key, .bub-inspect-panel') !== null,
       handover: handoverSeat !== null,
       result: Boolean(result),
       yourMove,
@@ -574,7 +580,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     const frame = requestAnimationFrame(() => placeBoardFocus(false));
     return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [yourMove, handoverSeat, Boolean(result), ceremonyClosed, sideOpen, showHowTo, inputSource]);
+  }, [yourMove, handoverSeat, Boolean(result), ceremonyClosed, sideOpen, showHowTo, systemOpen, inputSource]);
   // Nach jedem Zug: nur eingreifen, wenn der Fokus verloren ging (z. B. das gewählte Feld verschwand).
   useEffect(() => {
     const frame = requestAnimationFrame(() => placeBoardFocus(true));
@@ -892,6 +898,22 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       className={`kns-table flex ${online?.display ? 'h-full' : 'h-dvh'} flex-col pt-[env(safe-area-inset-top)] ${fullBleed || collapsedSide ? 'pb-[env(safe-area-inset-bottom)]' : 'pb-[max(env(safe-area-inset-bottom),0.75rem)]'} side:pl-[env(safe-area-inset-left)] side:pr-[env(safe-area-inset-right)] ${around || collapsedTop ? '' : 'side:flex-row'}`}
     >
       <div className="kns-scene" aria-hidden="true" />
+      {systemOpen && (
+        <SystemMenu
+          inGame
+          leave={online?.display ? undefined : { label: online ? t('online.leave') : t('play.back'), ...(online ? {} : { hint: t('console.quick.leaveLocal') }), onLeave: () => (online ? online.onLeave() : navigate(paths.home)) }}
+          onClose={() => setSystemOpen(false)}
+          contextTitle={t('play.systemContext')}
+          context={
+            around && !result ? (
+              <>
+                {secondaryControls}
+                <div ref={setMenuHost} className="bub-game-menu" />
+              </>
+            ) : undefined
+          }
+        />
+      )}
       {/* Eingeklappt (Hochformat: Leiste oben, Querformat: Schiene links) liegt alles hinter ☰; die Seitenleiste ist eine Spalte. */}
       <div ref={sideBox} className={collapsedSide ? 'relative flex-none' : 'contents'}>
       {collapsedSide && (
@@ -981,10 +1003,9 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             <footer className="bub-play-headtools ml-auto flex flex-none items-center gap-1 [&>button]:min-h-9 [&>button]:px-2 [&>button]:text-sm [&>button]:whitespace-nowrap">
               {primaryControls}
               {!result && (
-                <MoreMenu>
-                  {secondaryControls}
-                  <div ref={setMenuHost} className="bub-game-menu" />
-                </MoreMenu>
+                <Button variant="ghost" className="px-3" aria-label={t('play.more')} title={t('play.more')} aria-haspopup="dialog" aria-expanded={systemOpen} onClick={() => setSystemOpen(true)}>
+                  ⋯
+                </Button>
               )}
             </footer>
           )}
@@ -1046,6 +1067,19 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           >
             {primaryControls}
             {!result && secondaryControls}
+            {collapsedSide && (
+              <Button
+                variant="ghost"
+                data-keep-open
+                aria-haspopup="dialog"
+                onClick={() => {
+                  setSideOpen(false);
+                  setSystemOpen(true);
+                }}
+              >
+                {t('play.systemMenu')}
+              </Button>
+            )}
           </footer>
         )}
         {!around && <div ref={setMenuHost} className="bub-game-menu flex-none px-3 empty:hidden" />}

@@ -9,7 +9,7 @@ import { navigate, useRoute } from '../lib/router';
 import { storage } from '../lib/storage';
 import { CONSOLE_TABS, neighborTab, placeForRoute, type ConsoleTab } from './consoleTabs';
 import { BrezelbachBar } from './BrezelbachBar';
-import { QuickAccess } from './QuickAccess';
+import { SystemMenu } from './SystemMenu';
 import { useKnsLayout } from './useKnsLayout';
 import './console.css';
 import { logoTap } from '../lib/snesEgg';
@@ -189,7 +189,7 @@ export function ConsoleFrame({ tab, prompts, children }: { tab: ConsoleTab | nul
         {children}
       </main>
       {portrait && tabs}
-      {quickOpen && <QuickAccess onClose={() => setQuickOpen(false)} />}
+      {quickOpen && <SystemMenu onClose={() => setQuickOpen(false)} />}
     </div>
   );
 }

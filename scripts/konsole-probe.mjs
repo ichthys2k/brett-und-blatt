@@ -221,9 +221,9 @@ try {
 
   // 8. Menü öffnen und über „Zurück“ verlassen
   await press(START);
-  await expectState('Menü', () => !!document.activeElement?.closest('[data-focus-zone="play-menu"]'));
-  await steerTo('[data-focus-zone="play-menu"] button[aria-label="Zum Menü"]');
-  await expectState('Zurück-Knopf', () => document.activeElement?.getAttribute('aria-label') === 'Zum Menü');
+  await expectState('Menü', () => !!document.activeElement?.closest('.kns-quick[aria-modal="true"]'));
+  await steerTo('.kns-quick .kns-leave-row button');
+  await expectState('Zurück-Knopf', () => !!document.activeElement?.closest('.kns-leave-row'));
   await press(A);
   await expectState('Partie verlassen', () => !location.hash.startsWith('#/partie'));
 

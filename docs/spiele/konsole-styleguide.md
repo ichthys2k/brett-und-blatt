@@ -77,7 +77,7 @@ Namen nach dem Xbox-Schema („Standard-Gamepad“); auf dem Steam Deck sind die
 | **X** (`i`) | Bibliothek: Suche | Großansicht der Karte oder Figur |
 | **Y** | Lieblingsspiel an/aus | Tipp (wo das Spiel Tipps kennt; seit #1882) |
 | **LB / RB** (`[` `]`, Bild↑ Bild↓) | Reiter wechseln | Bereich wechseln (Spielfeld ↔ Menü) |
-| **Start ☰** | Schnellzugriff (#638) | Menü der Partie öffnen und schließen |
+| **Start ☰** | Menü (Systemmenü, #638/#1883) | Dasselbe Menü mit „Diese Partie“ oben (Schublade nur im eingeklappten Layout) |
 | rechter Stick, LT / RT | Seite rollen | Spielfeld rollen |
 | R3 | Zeiger ein/aus (Notlösung; bis HUD H2 #1805 L3/Select, in den Welten ist L3 Sprinten) | Zeiger ein/aus |
 
