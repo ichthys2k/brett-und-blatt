@@ -1461,7 +1461,8 @@ export default {
       // Klassen bestätigen und die Klassenliste für Schulgeräte gibt es nur mit der Schulzuordnung (#1359); Lösen geht immer.
       if ((body.action === 'acceptClass' || body.action === 'classList') && !featureOn(env, 'schulzuordnung', code, typeof body.classCode === 'string' ? body.classCode : null)) return featureOff('schulzuordnung', noStore);
       const result = await orgStub(env, code).act(JSON.stringify(body));
-      if (result.status === 404) await limiter.miss();
+      // Ein falscher Einladungscode (409) zählt wie ein unbekannter Code (Audit SRV-A-2).
+      if (result.status === 404 || (body.action === 'redeem' && result.status === 409)) await limiter.miss();
       const parsed = JSON.parse(result.body) as Record<string, unknown>;
       // Klassen der Schule (#741): Entscheidung der Schule in die Klasse tragen; gibt es die Klasse nicht mehr, fällt sie aus der Schule.
       const sync = parsed.classSync as { classCode?: unknown; school?: { code: string; name: string } | null } | undefined;
@@ -3126,7 +3127,11 @@ export class OrgRoom extends DurableObject<Env> {
       default:
         return reply(400, { error: 'action' });
     }
-    if ('error' in outcome) return reply(409, { error: outcome.error, view: orgView(state, token, now) });
+    if ('error' in outcome) {
+      // Fehlversuche beim Einlösen müssen bleiben, sonst greift die Sperre nach fünf Versuchen nie (Audit SRV-A-2).
+      if (body.action === 'redeem') await this.save(state);
+      return reply(409, { error: outcome.error, view: orgView(state, token, now) });
+    }
     await this.save(state);
     return reply(200, { view: orgView(state, token, now), ...extra });
   }
