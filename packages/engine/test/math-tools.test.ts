@@ -14,7 +14,7 @@ describe('parseAnswerTool', () => {
   });
 
   it('lehnt Unbekanntes und Ungültiges ab', () => {
-    for (const bad of ['', 'zauber(plus; 1; 2)', 'schriftlich(hoch; 2; 3)', 'schriftlich(plus; 1)', 'schriftlich(minus; 3; 5)', 'schriftlich(geteilt; 8; 0)', 'schriftlich(plus; a; 2)', 'schriftlich(plus; 1,5; 2)', 'schriftlich(plus; 1; 2', 'x'.repeat(300)]) {
+    for (const bad of ['', 'zauber(plus; 1; 2)', 'schriftlich(hoch; 2; 3)', 'schriftlich(plus; 1)', 'schriftlich(minus; 3; 5)', 'schriftlich(geteilt; 8; 0)', 'schriftlich(plus; a; 2)', 'schriftlich(plus; 1,23456; 2)', 'schriftlich(plus; 1,; 2)', 'schriftlich(plus; -1; 2)', 'schriftlich(geteilt-dezimal; 1; 3)', 'schriftlich(minus; 1,5; 2)', 'schriftlich(plus; 1; 2', 'x'.repeat(300)]) {
       expect(parseAnswerTool(bad), bad).toBeNull();
       expect(answerToolError(bad), bad).not.toBeNull();
     }
@@ -53,7 +53,7 @@ describe('Vorlage mit Werkzeug', () => {
 
   it('meldet Fehler im Feld auf Deutsch', () => {
     expect(templateProblem({ ...MINUS, tool: 'schriftlich(minus; a)' }, Rng.fromSeed('t', 'c'))).toMatch(/Zahlen/);
-    expect(templateProblem({ ...MINUS, tool: 'schriftlich(hoch; a; b)' }, Rng.fromSeed('t', 'c'))).toMatch(/plus, minus, mal oder geteilt/);
+    expect(templateProblem({ ...MINUS, tool: 'schriftlich(hoch; a; b)' }, Rng.fromSeed('t', 'c'))).toMatch(/plus, minus, mal, geteilt oder geteilt-dezimal/);
     expect(templateProblem({ ...MINUS, tool: 'zauber(plus; a; b)' }, Rng.fromSeed('t', 'c'))).toMatch(/gibt es nicht/);
     expect(templateProblem({ ...MINUS, tool: 'schriftlich(minus; a; q)' }, Rng.fromSeed('t', 'c'))).toMatch(/unbekannte Variable/);
     expect(templateProblem({ ...MINUS, tool: '' }, Rng.fromSeed('t', 'c'))).toBeNull();

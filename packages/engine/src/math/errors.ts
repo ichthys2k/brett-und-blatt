@@ -77,6 +77,7 @@ export const ERROR_RULES: Readonly<Record<string, ErrorRuleInfo>> = {
   'komma-als-bruchstrich': { label: 'Komma als Bruchstrich gelesen', topics: ['Dezimalzahlen'] },
   'mehr-stellen-groesser': { label: 'Mehr Nachkommastellen für größere Zahl gehalten', topics: ['Dezimalzahlen'] },
   'komma-nur-einmal-verschoben': { label: 'Beim Teilen durch eine Dezimalzahl nur ein Komma verschoben', topics: ['Dezimalzahlen'] },
+  'komma-nicht-verschoben': { label: 'Beim Teilen durch eine Dezimalzahl das Komma gar nicht verschoben', topics: ['Dezimalzahlen'] },
   // Größen und Maßstab (#1189)
   'umrechnung-100-statt-1000': { label: 'Mit 100 statt 1000 umgerechnet (oder umgekehrt)', topics: ['Größen'] },
   'zeit-dezimal': { label: 'Zeit wie eine Dezimalzahl behandelt (1,5 h = 1 h 50 min)', topics: ['Größen'] },

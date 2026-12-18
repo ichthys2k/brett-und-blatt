@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { carryColumns, decodePractice, DEFAULT_SUBTRACTION_METHOD, effectiveSubtractionMethod, encodePractice, generatePractice, normalizePractice, PRACTICE_DEFAULT, validateWrittenTask, type PracticeSpec } from '../src';
+import { answerToolResult, carryColumns, decodePractice, DEFAULT_SUBTRACTION_METHOD, effectiveSubtractionMethod, encodePractice, generatePractice, normalizePractice, parseAnswerTool, PRACTICE_DEFAULT, practiceToolSpec, validateWrittenTask, writtenLayout, writtenTaskText, type PracticeSpec } from '../src';
 
 /* Übungen zum schriftlichen Rechnen (#1777): Link-Text, Aufgabenerzeugung, Vorrang der Verfahren. */
 
@@ -123,5 +123,92 @@ describe('Verfahren: Vorrang', () => {
     expect(effectiveSubtractionMethod(undefined, 'abziehen-erweitern')).toBe('abziehen-erweitern');
     expect(effectiveSubtractionMethod(null, null)).toBe(DEFAULT_SUBTRACTION_METHOD);
     expect(effectiveSubtractionMethod('unsinn' as never, 'auch-nicht' as never)).toBe('abziehen-entbuendeln');
+  });
+});
+
+describe('Dezimalzahlen in Übungen (#1780)', () => {
+  const dec = (over: Partial<PracticeSpec>): PracticeSpec => spec({ decimals: 2, a: { min: 100, max: 9999 }, b: { min: 100, max: 999 }, count: 12, ...over });
+
+  it('Link: zwölfter Teil nur bei Dezimalzahlen, alte Links bleiben gleich und gültig', () => {
+    expect(encodePractice(spec({})).split('.')).toHaveLength(11);
+    const code = encodePractice(dec({ op: 'add', mixedDecimals: true }));
+    expect(code.split('.')[11]).toBe('2v');
+    expect(decodePractice(code)).toEqual(normalizePractice(dec({ op: 'add', mixedDecimals: true })));
+    expect(decodePractice(encodePractice(dec({ decimals: 3 })))).toMatchObject({ decimals: 3, mixedDecimals: false });
+    expect(decodePractice('1.p.2.1-9.1-9.a.5.g.-.0.abc')).toMatchObject({ decimals: 0, mixedDecimals: false });
+    for (const bad of ['1.p.2.1-9.1-9.a.5.g.-.0.abc.4e', '1.p.2.1-9.1-9.a.5.g.-.0.abc.0e', '1.p.2.1-9.1-9.a.5.g.-.0.abc.2x', '1.p.2.1-9.1-9.a.5.g.-.0.abc.2e.9']) expect(decodePractice(bad), bad).toBeNull();
+  });
+
+  it('normalisiert: Stellen 0 bis 3, „verschieden“ nur mit Stellen, Rest-Wunsch entfällt', () => {
+    expect(normalizePractice(spec({ decimals: 9 })).decimals).toBe(3);
+    expect(normalizePractice(spec({ decimals: -2 })).decimals).toBe(0);
+    expect(normalizePractice(spec({ decimals: 0, mixedDecimals: true })).mixedDecimals).toBe(false);
+    expect(normalizePractice(spec({ op: 'div', decimals: 1, remainder: 'yes' })).remainder).toBe('any');
+    expect(normalizePractice({ ...spec({}), decimals: undefined } as unknown as PracticeSpec).decimals).toBe(0);
+  });
+
+  it('ganze Zahlen bleiben unverändert (kein Zufall mehr verbraucht, kein `decimals` an den Aufgaben)', () => {
+    for (const t of generatePractice(spec({ count: 10 })).tasks) expect(t.decimals).toBeUndefined();
+  });
+
+  it('Addition und Subtraktion: gültige Aufgaben mit genau so vielen Stellen, bei „verschieden“ gemischt', () => {
+    for (const op of ['add', 'sub'] as const) {
+      const equal = generatePractice(dec({ op })).tasks;
+      expect(equal).toHaveLength(12);
+      for (const t of equal) {
+        expect(validateWrittenTask(t)).toBeNull();
+        expect(t.decimals).toEqual([2, 2]);
+      }
+      const mixed = generatePractice(dec({ op, mixedDecimals: true })).tasks;
+      expect(mixed).toHaveLength(12);
+      expect(new Set(mixed.map((t) => (t.decimals ?? []).join())).size).toBeGreaterThan(2);
+      for (const t of mixed) expect(validateWrittenTask(t)).toBeNull();
+    }
+  });
+
+  it('Subtraktion: Minuend ist nie kleiner als der Subtrahend (nach dem Angleichen der Stellen)', () => {
+    for (const t of generatePractice(dec({ op: 'sub', mixedDecimals: true, count: 25 })).tasks) {
+      const l = writtenLayout(t);
+      expect(Number(l.result.replace(',', '.'))).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('Übertrag-Bedingung gilt auch mit Komma (Spalten des gleichen Stellenwerts)', () => {
+    const { tasks, shortfall } = generatePractice(dec({ op: 'add', carry: 'none', count: 10 }));
+    expect(shortfall).toBe(0);
+    for (const t of tasks) expect(carryColumns(t)).toBe(0);
+    for (const t of generatePractice(dec({ op: 'sub', carry: 'many', count: 8, mixedDecimals: true })).tasks) expect(carryColumns(t)).toBeGreaterThanOrEqual(2);
+  });
+
+  it('Multiplikation: Faktoren mit Stellen, Summe höchstens sechs', () => {
+    const { tasks } = generatePractice(dec({ op: 'mul', decimals: 3, b: { min: 10, max: 99 } }));
+    expect(tasks.length).toBeGreaterThan(5);
+    for (const t of tasks) {
+      expect(validateWrittenTask(t)).toBeNull();
+      expect(t.decimals).toEqual([3, 3]);
+    }
+  });
+
+  it('Division geht immer auf; Teiler mit Komma nur bei „verschieden“', () => {
+    const fixed = generatePractice(dec({ op: 'div', decimals: 2, b: { min: 2, max: 9 }, a: { min: 10, max: 999 } }));
+    expect(fixed.tasks.length).toBeGreaterThan(5);
+    for (const t of fixed.tasks) {
+      expect(validateWrittenTask(t)).toBeNull();
+      expect(t.decimals?.[1] ?? 0).toBe(0);
+      expect(writtenLayout(t).result).not.toMatch(/ R /);
+    }
+    const mixed = generatePractice(dec({ op: 'div', decimals: 2, mixedDecimals: true, b: { min: 2, max: 9 }, a: { min: 10, max: 999 }, count: 25 }));
+    expect(mixed.tasks.some((t) => (t.decimals?.[1] ?? 0) > 0)).toBe(true);
+    for (const t of mixed.tasks) expect(validateWrittenTask(t)).toBeNull();
+  });
+
+  it('Aufruf des Werkzeugs: mit Komma, Division mit „geteilt-dezimal“ bei ganzen Zahlen; Ergebnis stimmt mit dem Raster', () => {
+    const t = generatePractice(dec({ op: 'add', count: 3 })).tasks[0]!;
+    const call = practiceToolSpec(t);
+    expect(call).toMatch(/^schriftlich\(plus; \d+,\d\d; \d+,\d\d\)$/);
+    expect(parseAnswerTool(call)).toEqual({ kind: 'schriftlich', task: t });
+    expect(answerToolResult(parseAnswerTool(call)!)).toBe(writtenLayout(t).result);
+    expect(practiceToolSpec({ op: 'div', operands: [7, 4], exact: true })).toBe('schriftlich(geteilt-dezimal; 7; 4)');
+    expect(writtenTaskText(t)).toMatch(/^\d+,\d\d \+ \d+,\d\d$/);
   });
 });
