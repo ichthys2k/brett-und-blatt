@@ -75,6 +75,13 @@ export interface SchafkopfSummary {
   opponentEyes: number;
   won: boolean;
   scorePerPlayer: Record<number, number>;
+  /** Gezählte Laufende (mit oder ohne, ab ruleVersion 6; 0 = unter der Mindestzahl). */
+  laufende?: number;
+  /** Schneider bzw. Schwarz in der Wertung (ab ruleVersion 6). */
+  schneider?: boolean;
+  schwarz?: boolean;
+  /** Wert je Gegenspieler vor dem Solo-Faktor. */
+  gamePoints?: number;
 }
 
 export interface SchafkopfState {
@@ -106,6 +113,10 @@ export interface SchafkopfState {
   // Stoß / Verdopplung
   multiplier: number; // 1, 2 oder 4
   doublers: number[];
+  /** Plätze, die über das Stoßen schon entschieden haben (fehlt in älteren Spielständen). */
+  doublingDone?: number[];
+  /** Zweite Runde: die Spielpartei darf zurückstoßen (Retour). */
+  retour?: boolean;
 
   // Kartenspiel
   currentTrick: Trick;
@@ -206,6 +217,8 @@ export function setup(
 
     multiplier: 1,
     doublers: [],
+    doublingDone: [],
+    retour: false,
 
     currentTrick: [],
     completedTricks: [],
@@ -240,8 +253,10 @@ export function currentPlayers(state: SchafkopfState): Actor[] {
   }
 
   if (state.phase === 'doubling') {
-    // Gegenspieler können stoßen
-    return state.activeSeats;
+    // Erst stößt die Gegenpartei, danach darf der Spieler zurückstoßen (Retour).
+    if (state.retour) return state.declarerSeat !== null ? [state.declarerSeat] : [];
+    const done = state.doublingDone ?? [];
+    return doublingEligible(state).filter((s) => !done.includes(s));
   }
 
   if (state.phase === 'play') {
@@ -253,6 +268,22 @@ export function currentPlayers(state: SchafkopfState): Actor[] {
   }
 
   return [];
+}
+
+/** Wer in der Stoß-Runde entscheidet: die Gegenpartei (nicht der Spieler, nicht der Partner). */
+function doublingEligible(state: SchafkopfState): number[] {
+  return state.activeSeats.filter((s) => s !== state.declarerSeat && s !== state.partnerSeat);
+}
+
+/** Rufbare Säue (C, S, D): keine eigene Sau und mindestens eine Farbkarte (kein Ober/Unter) der Farbe. */
+export function callableSuits(hand: CardId[]): Suit[] {
+  const result: Suit[] = [];
+  for (const s of ['C', 'S', 'D'] as Suit[]) {
+    const hasSau = hand.includes(cardId(s, 1));
+    const hasColourCard = hand.some((c) => cardSuit(c) === s && cardRank(c) !== 1 && cardRank(c) !== 11 && cardRank(c) !== 12);
+    if (!hasSau && hasColourCard) result.push(s);
+  }
+  return result;
 }
 
 export function legalMoves(state: SchafkopfState, actor: Actor): SchafkopfMove[] {
@@ -268,7 +299,7 @@ export function legalMoves(state: SchafkopfState, actor: Actor): SchafkopfMove[]
     if (player !== currentSeat) return [];
 
     const moves: SchafkopfMove[] = [{ type: 'pass' }];
-    moves.push({ type: 'wantToPlay', contractType: 'sauspiel' });
+    if (callableSuits(state.hands[player] || []).length > 0) moves.push({ type: 'wantToPlay', contractType: 'sauspiel' });
     moves.push({ type: 'wantToPlay', contractType: 'wenz' });
     moves.push({ type: 'wantToPlay', contractType: 'solo' });
     if (state.allowExtras) {
@@ -291,12 +322,8 @@ export function legalMoves(state: SchafkopfState, actor: Actor): SchafkopfMove[]
     if (highestBid === 'sauspiel') {
       // Rufbare Säue ermitteln: C, S, D (nicht H).
       // Regel: Spieler muss mindestens eine Karte dieser Farbe haben, darf die Sau aber nicht selbst haben!
-      for (const s of ['C', 'S', 'D'] as Suit[]) {
-        const hasSau = hand.includes(cardId(s, 1));
-        const hasOtherOfSuit = hand.some((c) => cardSuit(c) === s && cardRank(c) !== 1);
-        if (!hasSau && hasOtherOfSuit) {
-          moves.push({ type: 'declare', contract: { gameType: 'sauspiel', calledSuit: s } });
-        }
+      for (const s of callableSuits(hand)) {
+        moves.push({ type: 'declare', contract: { gameType: 'sauspiel', calledSuit: s } });
       }
       // Falls keine Sau gerufen werden kann, Solo erlauben
       if (moves.length === 0) {
@@ -325,6 +352,7 @@ export function legalMoves(state: SchafkopfState, actor: Actor): SchafkopfMove[]
   }
 
   if (state.phase === 'doubling') {
+    if (!currentPlayers(state).includes(player)) return [];
     return [{ type: 'double' }, { type: 'skipDoubling' }];
   }
 
@@ -467,18 +495,31 @@ function applySchafkopfMove(state: SchafkopfState, move: SchafkopfMove, player: 
   }
 
   if (state.phase === 'doubling') {
-    if (move.type === 'double' && !state.doublers.includes(player)) {
+    if (!currentPlayers(state).includes(player)) return state;
+    if (state.retour) {
+      // Retour: nur der Spieler, einmal
+      return {
+        ...state,
+        multiplier: move.type === 'double' ? state.multiplier * 2 : state.multiplier,
+        doublers: move.type === 'double' ? [...state.doublers, player] : state.doublers,
+        phase: 'play',
+      };
+    }
+    if (move.type === 'double') {
+      // Gestoßen: die Spielpartei darf zurückstoßen
       return {
         ...state,
         multiplier: state.multiplier * 2,
         doublers: [...state.doublers, player],
-        phase: 'play',
+        doublingDone: [...(state.doublingDone ?? []), player],
+        retour: true,
       };
     }
-    return {
-      ...state,
-      phase: 'play',
-    };
+    const done = [...(state.doublingDone ?? []), player];
+    if (doublingEligible(state).every((s) => done.includes(s))) {
+      return { ...state, doublingDone: done, phase: 'play' };
+    }
+    return { ...state, doublingDone: done };
   }
 
   if (move.type === 'play' && state.phase === 'play') {
@@ -569,6 +610,34 @@ function handlePlayCard(state: SchafkopfState, card: CardId, player: number): Sc
   };
 }
 
+/** Mindestzahl Laufender je Spielart: Wenz und Geier ab 2, sonst ab 3. */
+export function minLaufende(gameType: SchafkopfGameType): number {
+  return gameType === 'wenz' || gameType === 'geier' ? 2 : 3;
+}
+
+/**
+ * Laufende: die lückenlos höchsten Trümpfe, die eine Partei zu Spielbeginn hielt („mit“), bzw. die
+ * ihr fehlten („ohne“) – gezählt wird ab der Mindestzahl, sonst 0. Die spielende Partei ist der
+ * Spieler mit seinem Partner (Sauspiel) bzw. der Solist.
+ */
+export function countLaufende(state: SchafkopfState): number {
+  const gameType = state.contract?.gameType;
+  if (!gameType || gameType === 'ramsch' || gameType === 'bettel') return 0;
+  const contract = getContract(state);
+  const trumps = createSchafkopfDeck(state.sheet)
+    .filter((c) => contract.isTrump(c))
+    .sort((a, b) => contract.cardPower(b) - contract.cardPower(a));
+  const party = new Set<CardId>();
+  for (const seat of [state.declarerSeat, state.partnerSeat]) {
+    if (seat !== null) for (const c of state.initialHands[seat] ?? []) party.add(c);
+  }
+  if (trumps.length === 0) return 0;
+  const withTop = party.has(trumps[0]!);
+  let n = 0;
+  while (n < trumps.length && party.has(trumps[n]!) === withTop) n++;
+  return n >= minLaufende(gameType) ? n : 0;
+}
+
 function finishGame(state: SchafkopfState): SchafkopfState {
   const isRamsch = state.contract?.gameType === 'ramsch';
   const declarer = state.declarerSeat ?? 0;
@@ -576,6 +645,10 @@ function finishGame(state: SchafkopfState): SchafkopfState {
   const isSauspiel = state.contract?.gameType === 'sauspiel';
 
   let won = false;
+  let laufende = 0;
+  let schneider = false;
+  let schwarz = false;
+  let gamePoints = 0;
   const scoreDiffs: Record<number, number> = { 0: 0, 1: 0, 2: 0, 3: 0 };
 
   if (isRamsch) {
@@ -584,12 +657,19 @@ function finishGame(state: SchafkopfState): SchafkopfState {
     for (const t of state.completedTricks) {
       playerEyes[t.winner] += t.points;
     }
-    let loser = 0;
-    for (let s = 1; s < 4; s++) {
-      if (playerEyes[s] > playerEyes[loser]) loser = s;
-    }
-    for (let s = 0; s < 4; s++) {
-      scoreDiffs[s] = s === loser ? -30 : 10;
+    const maxEyes = Math.max(...Object.values(playerEyes));
+    const first = state.completedTricks[0]?.winner;
+    const marcher = first !== undefined && state.completedTricks.every((t) => t.winner === first) ? first : undefined;
+    if (marcher !== undefined) {
+      // Durchmarsch: alle Stiche an einen Platz, er gewinnt
+      for (let s = 0; s < 4; s++) scoreDiffs[s] = s === marcher ? 30 : -10;
+    } else {
+      // Die meisten Augen verlieren und teilen sich die 30 Punkte (Gleichstand: alle mit dem Höchstwert)
+      const losers = [0, 1, 2, 3].filter((s) => playerEyes[s] === maxEyes);
+      for (let s = 0; s < 4; s++) {
+        if (losers.length === 4) scoreDiffs[s] = 0;
+        else scoreDiffs[s] = losers.includes(s) ? -30 / losers.length : 30 / (4 - losers.length);
+      }
     }
   } else {
     // Bettel: kein einziger Stich; Tout: alle Stiche (zählt doppelt); sonst 61 Augen.
@@ -601,10 +681,15 @@ function finishGame(state: SchafkopfState): SchafkopfState {
     else won = state.declarerEyes >= 61;
     const baseVal = isSauspiel ? 10 : 50;
 
-    // Laufende ab 3 im Sauspiel/Solo, ab 2 bei Wenz
-    const laufendeBonus = 0; // Standard 0 für Basistarif
-    const schneiderBonus = !bettel && !tout && (state.opponentEyes <= 30 || state.declarerEyes <= 30) ? 10 : 0;
-    const gamePoints = (baseVal + laufendeBonus + schneiderBonus) * (tout ? 2 : 1) * state.multiplier;
+    // Zuschläge je 10: jeder Laufende (ab 3, Wenz und Geier ab 2), Schneider (Verlierer ≤ 30 Augen),
+    // Schwarz (Verlierer ohne Stich, zusätzlich zum Schneider). Bettel kennt keine Zuschläge,
+    // beim Tout zählen nur die Laufenden (und das Ganze doppelt).
+    laufende = bettel ? 0 : countLaufende(state);
+    const partyTricks = state.completedTricks.filter((t) => t.winner === declarer || (partner !== null && t.winner === partner)).length;
+    schneider = !bettel && !tout && (won ? state.opponentEyes <= 30 : state.declarerEyes <= 30);
+    schwarz = !bettel && !tout && (won ? partyTricks === state.completedTricks.length : partyTricks === 0);
+    const bonus = 10 * (laufende + Number(schneider) + Number(schwarz));
+    gamePoints = (baseVal + bonus) * (tout ? 2 : 1) * state.multiplier;
 
     if (isSauspiel) {
       for (let s = 0; s < 4; s++) {
@@ -640,6 +725,7 @@ function finishGame(state: SchafkopfState): SchafkopfState {
     opponentEyes: state.opponentEyes,
     won,
     scorePerPlayer: scoreDiffs,
+    ...(isRamsch ? {} : { laufende, schneider, schwarz, gamePoints }),
   };
 
   return {
@@ -682,6 +768,8 @@ function advanceToNextGame(state: SchafkopfState): SchafkopfState {
     contract: null,
     multiplier: 1,
     doublers: [],
+    doublingDone: [],
+    retour: false,
     currentTrick: [],
     completedTricks: [],
     declarerEyes: 0,
@@ -758,10 +846,47 @@ export function sampleHidden(view: SchafkopfState, seat: SeatId, rng: Rng): Scha
     }
   }
 
+  placeCalledSau(view, seat, sampledHands, voids, contract, rng);
+
   return {
     ...view,
     hands: sampledHands,
   };
+}
+
+/**
+ * Die gerufene Sau liegt beim Partner, nie beim Spieler (SPL-4-5): Landet sie in der Stichprobe an einem
+ * anderen Platz, wird sie mit einer unbekannten Karte des Partner-Kandidaten getauscht.
+ */
+function placeCalledSau(
+  view: SchafkopfState,
+  seat: number,
+  hands: Record<number, CardId[]>,
+  voids: Map<number, Set<EffectiveSuit>>,
+  contract: ReturnType<typeof getContract>,
+  rng: Rng,
+): void {
+  const suit = view.contract?.gameType === 'sauspiel' ? view.contract.calledSuit : undefined;
+  if (!suit || view.declarerSeat === null) return;
+  const sau = cardId(suit, 1);
+  const holder = [0, 1, 2, 3].find((s) => hands[s]!.includes(sau));
+  // Schon gespielt, oder die eigene Sau (dann ist alles bekannt)
+  if (holder === undefined || holder === seat) return;
+  const candidates = view.partnerSeat !== null ? [view.partnerSeat] : [0, 1, 2, 3].filter((s) => s !== view.declarerSeat && s !== seat);
+  if (candidates.includes(holder)) return;
+  const unknownIn = (s: number) => (view.hands[s] || []).map((c, i) => (c === 'back' ? i : -1)).filter((i) => i >= 0);
+  const sauAt = hands[holder]!.indexOf(sau);
+  if (!unknownIn(holder).includes(sauAt)) return;
+  for (const target of rng.shuffle(candidates)) {
+    if (voids.get(target)?.has(contract.effectiveSuit(sau))) continue;
+    for (const i of rng.shuffle(unknownIn(target))) {
+      const other = hands[target]![i]!;
+      if (voids.get(holder)?.has(contract.effectiveSuit(other))) continue;
+      hands[target]![i] = sau;
+      hands[holder]![sauAt] = other;
+      return;
+    }
+  }
 }
 
 export function result(state: SchafkopfState): Result | null {

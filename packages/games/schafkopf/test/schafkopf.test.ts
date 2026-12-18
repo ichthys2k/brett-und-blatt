@@ -181,7 +181,8 @@ describe('Sonderspiele Bettel und Tout', () => {
       const last = state.history[state.history.length - 1]!;
       const tricks = state.completedTricks.filter((t) => t.winner === state.declarerSeat).length;
       expect(last.won).toBe(tricks === state.completedTricks.length);
-      expect(Math.abs(last.scorePerPlayer[state.declarerSeat!]!)).toBe(3 * 100);
+      // Tout zählt doppelt, die Laufenden mit (SPL-4-8).
+      expect(Math.abs(last.scorePerPlayer[state.declarerSeat!]!)).toBe(3 * 2 * (50 + 10 * (last.laufende ?? 0)));
       if (!last.won) {
         // Verloren: Schluss mit dem ersten Stich der Gegner.
         expect(state.completedTricks.filter((t) => t.winner !== state.declarerSeat)).toHaveLength(1);

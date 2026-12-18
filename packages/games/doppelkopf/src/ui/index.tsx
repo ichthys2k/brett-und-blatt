@@ -97,6 +97,11 @@ export function DokoBoard({
             </span>
           )}
         </div>
+        {view.announcements.length > 0 && (
+          <span className="px-2 py-0.5 bg-amber-500/20 text-amber-900 dark:text-amber-200 rounded text-xs font-semibold">
+            {formatCalls(view.announcements)}
+          </span>
+        )}
         <div className="flex items-center gap-4 text-xs sm:text-sm">
           <span>
             Augen: {view.reEyes} (Re) : {view.kontraEyes} (Kontra)
@@ -297,7 +302,9 @@ export function DokoBoard({
           title={lastSummary?.mandatory ? 'Pflichtsolo beendet' : `Spiel ${view.gameNumber} beendet`}
           subtitle={
             lastSummary ? (
-              lastSummary.won ? (
+              lastSummary.noWinner ? (
+                <span className="text-amber-400">Keine Partei hat ihr Ziel erreicht.</span>
+              ) : lastSummary.won ? (
                 <span className="text-emerald-400">Team Re hat gewonnen!</span>
               ) : (
                 <span className="text-rose-400">Team Kontra hat gewonnen!</span>
@@ -309,7 +316,13 @@ export function DokoBoard({
           roundDetail={
             lastSummary ? (
               <span>
-                Augen: Re {lastSummary.reEyes} : Kontra {lastSummary.kontraEyes} • {lastSummary.points} {lastSummary.points === 1 ? 'Punkt' : 'Punkte'}
+                Augen: Re {lastSummary.reEyes} : Kontra {lastSummary.kontraEyes} • {lastSummary.points}{' '}
+                {Math.abs(lastSummary.points) === 1 ? 'Punkt' : 'Punkte'}
+                {lastSummary.noWinner ? ' für Re' : ''}
+                {lastSummary.calls && lastSummary.calls.length > 0 ? ` • ${formatCalls(lastSummary.calls)}` : ''}
+                {lastSummary.extra && (lastSummary.extra.re > 0 || lastSummary.extra.kontra > 0)
+                  ? ` • Sonderpunkte Re ${lastSummary.extra.re} : Kontra ${lastSummary.extra.kontra}`
+                  : ''}
               </span>
             ) : null
           }
@@ -419,6 +432,17 @@ function formatSuit(suit: Suit): string {
     case 'D':
       return 'Karo';
   }
+}
+
+/** Ansagen je Partei, z. B. „Re: Re!, Keine 90! · Kontra: Kontra!“. */
+function formatCalls(calls: readonly { team: 're' | 'kontra'; call: DokoAnnouncement }[]): string {
+  return (['re', 'kontra'] as const)
+    .map((team) => {
+      const own = calls.filter((c) => c.team === team).map((c) => formatAnnouncement(c.call));
+      return own.length > 0 ? `${team === 're' ? 'Re' : 'Kontra'}: ${own.join(', ')}` : null;
+    })
+    .filter(Boolean)
+    .join(' · ');
 }
 
 function formatAnnouncement(call: DokoAnnouncement): string {

@@ -1,4 +1,4 @@
-import { Rng, type Actor, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
+import { Rng, sameValue, type Actor, type GameEvent, type MoveResult, type Options, type Result, type RngState, type SeatId } from '@brett-und-blatt/engine';
 import {
   BAIL,
   CARDS,
@@ -409,7 +409,7 @@ export function isLegal(state: MarketState, actor: Actor, move: MarketMove): boo
   }
   if (move.type === 'sealedBid') return state.phase === 'sealed' && Number.isInteger(move.amount) && move.amount >= 0 && move.amount <= state.players[actor]!.cash;
   if (move.type === 'resign') return true;
-  return legalMoves(state, actor).some((m) => JSON.stringify(m) === JSON.stringify(move));
+  return legalMoves(state, actor).some((m) => sameValue(m, move));
 }
 
 // ---------- Geld ----------
