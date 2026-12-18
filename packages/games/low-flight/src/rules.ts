@@ -230,7 +230,8 @@ export function legalMoves(state: LowFlightState, actor: Actor): LowFlightMove[]
   const grid = state.players[seat]!.grid;
   const hidden = hiddenSlots(grid);
   if (state.phase === 'reveal') return hidden.map((slot) => ({ type: 'reveal', slot }));
-  if (!state.drawn) return [{ type: 'draw' }, { type: 'takeDiscard' }];
+  // Ohne Karte im Raster (alles abgeräumt) gäbe es für die Ablagekarte keinen Platz: dann nur vom Stapel ziehen.
+  if (!state.drawn) return grid.some((c) => c) ? [{ type: 'draw' }, { type: 'takeDiscard' }] : [{ type: 'draw' }];
   const moves: LowFlightMove[] = grid.flatMap((c, slot) => (c ? [{ type: 'swap' as const, slot }] : []));
   if (state.drawn.from === 'deck') {
     if (state.options.actionCards) {
