@@ -90,10 +90,16 @@ import {
   encodePushPayload,
   isPushPayload,
   prefersReducedMotion,
+  WorldVrBridge,
+  WorldVrButton,
+  createWorldVrStore,
+  useWorldVrPresenting,
+  type WorldVrStore,
 } from '@brett-und-blatt/welt3d';
 import { ownReactionClip, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import type { XrHudProps } from '@brett-und-blatt/hud/xr';
 import { BufferAttribute, BufferGeometry, CanvasTexture, Light, Mesh, SRGBColorSpace, type Group, type Object3D } from 'three';
 import {
   GIPFEL_COURSE_ORDER,
@@ -219,6 +225,12 @@ export interface GipfelWorldViewProps {
 
 /** Controller (H2 #1805): RT/LT wie X/B, L3 sprintet; das Steuerkreuz bewegt hier weiter die Figur (`dpad: 'move'`). */
 const PAD_LAYOUT = { hud: true, dpad: 'move' as const };
+
+/** VR-HUD (H3 #1806): nur in einer laufenden XR-Sitzung nachgeladen (Leitplanke 10). */
+const XrHudLazy = lazy(() => import('@brett-und-blatt/hud/xr').then((m) => ({ default: m.XrHud })));
+
+/** Was die Ansicht dem VR-HUD gibt; den Strahl-Fang ergänzt die Bühne. */
+export type GipfelXrHud = Omit<XrHudProps, 'marker' | 'onCapture'>;
 const GIPFEL_THUMBS = (GIPFEL_HUD.modes[0]!.touchActions ?? []).map((id) => GIPFEL_HUD.actions.find((a) => a.id === id)).filter((a): a is ActionDef => Boolean(a));
 
 const CAMERA_LABELS: Readonly<Record<WorldCameraMode, string>> = {
@@ -553,7 +565,8 @@ function GipfelController({
       latchedActionRef.current = false;
     }
 
-    const sample = manager.sample(dt);
+    const xrSession = gl.xr.isPresenting ? gl.xr.getSession() : null;
+    const sample = manager.sample(dt, xrSession as never);
     if (sample.input.secondaryPressed && !paused) {
       onCycleCamera();
     }
@@ -923,6 +936,9 @@ export interface GipfelStageProps {
   touchPlacement?: HudPlacement | null;
   /** Ein Fenster der Welt ist offen (Radialmenü): Laufen und Springen ruhen. */
   inputSuspended?: boolean;
+  /** VR-Sitzung (H3 #1806): Renderer-Brücke für den Knopf „In VR betreten“ und das HUD in VR. */
+  vrStore?: WorldVrStore;
+  xrHud?: GipfelXrHud | null;
 }
 
 export function GipfelStage({
@@ -957,7 +973,12 @@ export function GipfelStage({
   reaction = null,
   touchPlacement = null,
   inputSuspended = false,
+  vrStore,
+  xrHud = null,
 }: GipfelStageProps) {
+  const ownVrStore = useMemo(() => createWorldVrStore(), []);
+  const vr = vrStore ?? ownVrStore;
+  const vrPresenting = useWorldVrPresenting(vr);
   const stageHostRef = useRef<HTMLDivElement>(null);
   const dioramaGroupRef = useRef<Group>(null);
   const terrainGroupRef = useRef<Group>(null);
@@ -1919,6 +1940,12 @@ export function GipfelStage({
             />
           ))}
         </group>
+        <WorldVrBridge store={vr} />
+        {vrPresenting && xrHud && (
+          <Suspense fallback={null}>
+            <XrHudLazy {...xrHud} onCapture={(hand, captured) => manager.setXrCapture(hand, captured)} />
+          </Suspense>
+        )}
       </Canvas>
 
       <WorldTouchControls
@@ -2188,6 +2215,8 @@ export function GipfelWorldView({
   useHudKeys({ spec: GIPFEL_HUD, mode: 'laufen', onAction: onHudAction, enabled: !radialOpen && !activeGate });
   useHudPad({ spec: GIPFEL_HUD, mode: 'laufen', onAction: onHudAction, enabled: !radialOpen && !activeGate });
   const legend = useMemo(() => legendEntries(GIPFEL_HUD, 'laufen', device), [device]);
+  // VR (H3 #1806): Anzeige-Tafel an der Tischkante (Ziel, Sterne, Ereignisband mit Knöpfen) und Reaktionen als Fenster-Tafel.
+  const vrStore = useMemo(() => createWorldVrStore(), []);
   const lastScoreRef = useRef(hud.score);
   useEffect(() => {
     if (hud.score > lastScoreRef.current) push(`Stern gefunden: ${hud.score} von ${hud.totalStars}`, 'success');
@@ -2255,6 +2284,7 @@ export function GipfelWorldView({
                 {CAMERA_LABELS[mode]}
               </button>
             ))}
+            <WorldVrButton store={vrStore} className="gpf-btn" onEnter={() => setCameraMode('vrDiorama')} onError={(m) => push(m, 'warning')} />
           </div>
 
           <div className="gpf-group" role="group" aria-label="Optionen">
@@ -2392,6 +2422,32 @@ export function GipfelWorldView({
           reaction={reaction}
           touchPlacement={placement}
           inputSuspended={radialOpen}
+          vrStore={vrStore}
+          xrHud={{
+            spec: GIPFEL_HUD,
+            mode: 'laufen',
+            view: 'diorama',
+            info: {
+              goal: { title: `Ziel: Gipfel ${course.name}`, ...(timeNote ? { note: timeNote } : {}) },
+              bars: [{ id: 'sterne', label: 'Sterne', value: hud.score, max: hud.totalStars, tone: 'good' }],
+              feed: feed.lines,
+            },
+            reactions: hasReactions
+              ? {
+                  tiles: reactionChoices.map((c) => ({ id: c.id, label: c.label, disabled: Boolean(c.locked) })),
+                  onPick: (id) => {
+                    onReactionPick?.(id);
+                    setRadialOpen(false);
+                  },
+                }
+              : null,
+            open: radialOpen ? 'radial' : null,
+            onOpen: (next) => setRadialOpen(next === 'radial'),
+            onAction: onHudAction,
+            onFeedback: (kind) => {
+              if (kind === 'select') onSound?.('stein-setzen');
+            },
+          }}
         />
 
         <HudRoot

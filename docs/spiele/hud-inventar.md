@@ -1,6 +1,6 @@
 # HUD und Inventar für die 3D-Welten (genreübergreifend)
 
-Stand: 18.12.2026 · **H0, H1 und H2 umgesetzt** (Kern `packages/hud`, Pass-Block `inventar`, Klötzchenland-Beutel darüber; React-Bausteine, `placeWidgets`, Klötzchenland und Gipfelhüpfer umgezogen; Daumengruppe, Radialmenü, Tastenleiste, Aufstellung je Gerät, Fernseher und Controller im Fenster; Abweichungen in 8, H0–H2) · Vorhaben [#1802](https://github.com/ichthys2k/brett-und-blatt/issues/1802) · Unter-Issues H0–H5: [#1803](https://github.com/ichthys2k/brett-und-blatt/issues/1803)–[#1808](https://github.com/ichthys2k/brett-und-blatt/issues/1808) (`status: Idee`) · baut auf [`welten-engine.md`](welten-engine.md) (#1611), [`konsole-styleguide.md`](konsole-styleguide.md) (#607/#635/#665) und [`quests.md`](quests.md) (#1648) auf · Grobplan: Claude-Doc „HUD und Inventar“ (https://claude.ai/artifact/Wi8wHMpCHUSXZ9Eij8fQsn)
+Stand: 18.12.2026 · **H0–H3 umgesetzt** (Kern `packages/hud`, Pass-Block `inventar`, Klötzchenland-Beutel darüber; React-Bausteine, `placeWidgets`, Klötzchenland und Gipfelhüpfer umgezogen; Daumengruppe, Radialmenü, Tastenleiste, Aufstellung je Gerät, Fernseher und Controller im Fenster; VR-Tafeln, Handfächer und Zielrahmen unter `@brett-und-blatt/hud/xr`, VR-Einstieg in Klötzchenland und Gipfelhüpfer; Abweichungen in 8, H0–H3) · Vorhaben [#1802](https://github.com/ichthys2k/brett-und-blatt/issues/1802) · Unter-Issues H0–H5: [#1803](https://github.com/ichthys2k/brett-und-blatt/issues/1803)–[#1808](https://github.com/ichthys2k/brett-und-blatt/issues/1808) (`status: Idee`) · baut auf [`welten-engine.md`](welten-engine.md) (#1611), [`konsole-styleguide.md`](konsole-styleguide.md) (#607/#635/#665) und [`quests.md`](quests.md) (#1648) auf · Grobplan: Claude-Doc „HUD und Inventar“ (https://claude.ai/artifact/Wi8wHMpCHUSXZ9Eij8fQsn)
 
 Diese Datei ist die verbindliche Spezifikation für die Umsetzung. **Bestand** heißt: liegt heute im Repo (mit Pfad). **(neu)** heißt: gibt es noch nicht und entsteht in der genannten Etappe. Jede Etappe wird erst nach Freigabe (`status: Ready`) durch Cornelius umgesetzt.
 
@@ -435,9 +435,9 @@ Diorama (vrDiorama): Leiste, Befehlskarte und Ziel liegen als Tafeln an der vord
 |---|---|---|---|---|---|
 | Laufen, Umsehen | WASD/Pfeile, Maus (Bestand) | Sticks, Wischen (Bestand) | Sticks (Bestand) | Sticks, Teleport (Bestand) | Teleport-Geste (Bestand) |
 | Benutzen (primär) | Linksklick, `F`, Enter (Bestand) | Daumenknopf A | **RT** (mit HUD; ohne HUD weiter X) | Abzug rechts | Kneifen rechts |
-| Sekundär (Abbauen, Abbrechen) | Rechtsklick kurz, `R` (Bestand) | Daumenknopf B | B und **LT** (neu) | Griff rechts bzw. B | Kneifen links |
+| Sekundär (Abbauen, Abbrechen) | Rechtsklick kurz, `R` (Bestand) | Daumenknopf B | B und **LT** (neu) | B (seit H3) | Kneifen links |
 | Springen | Leertaste | Daumenknopf (64 px) | A | A | – (Teleport) |
-| Hecht (Aktionsknopf der Bewegung, #1762/#1822) | **`X`** (Welten ohne Modus-Aktion auch `C`) | Daumenknopf „Hecht“ | X | – (noch keiner, H3) | – |
+| Hecht (Aktionsknopf der Bewegung, #1762/#1822) | **`X`** (Welten ohne Modus-Aktion auch `C`) | Daumenknopf „Hecht“ | X | Griff rechts (seit H3) | – |
 | Platz in der Leiste wählen | `1`–`9`, **Mausrad** (neu) | Platz antippen, Leiste wischen | LB/RB (Bestand `onToolStep`) | Stick rechts hoch/runter bzw. Fächer antippen | Fächer antippen |
 | Beutel öffnen/schließen | **`B`** (neu, siehe 7.1) | Knopf „Beutel“ | **Y** (neu) | Y (links) | Handfläche zum Gesicht, Knopf „Beutel“ |
 | Modus wechseln | **`C`** (neu) | Knopf „Modus“ | Steuerkreuz hoch (bei `dpad: 'hud'`) | X (links) | Knopf am Fächer |
@@ -614,12 +614,21 @@ Prüfen: `corepack pnpm check`, `node scripts/welt-rauchtest.mjs`, `node scripts
 
 ### H3 – VR (Größe L)
 
-- [ ] `packages/hud/src/xr/`: `HudPanel3D`, `HandBar`, `TargetMarker`; `handFan.ts` als reine Rechnung (aus `apps/xr/src/hand-fan.ts` übernommen, dort wiederverwendet statt kopiert, siehe Frage 6).
-- [ ] `DEFAULT_PANELS` für Ego/3rd und `vrDiorama`; VR-Teil der Layout-Prüfung (Abstände, Winkelgrößen, Auslösegeste).
-- [ ] Strahl und direktes Antippen, Haptik wie `apps/xr/src/haptics.ts`; kein kopffestes Element.
-- [ ] HUD-Anteil je Auge höchstens 8 Zeichenaufrufe und 2 000 Dreiecke; Welt bleibt in `PERF_BUDGET`.
+- [x] `packages/hud/src/xr/`: `HudPanel3D`, `HandBar`, `TargetMarker`; `handFan.ts` als reine Rechnung (aus `apps/xr/src/hand-fan.ts` übernommen, dort wiederverwendet statt kopiert, siehe Frage 6).
+- [x] `DEFAULT_PANELS` für Ego/3rd und `vrDiorama`; VR-Teil der Layout-Prüfung (Abstände, Winkelgrößen, Auslösegeste).
+- [x] Strahl und direktes Antippen, Haptik wie `apps/xr/src/haptics.ts`; kein kopffestes Element.
+- [x] HUD-Anteil je Auge höchstens 8 Zeichenaufrufe und 2 000 Dreiecke; Welt bleibt in `PERF_BUDGET`.
 
 Prüfen: `corepack pnpm check`, `corepack pnpm exec vitest run packages/hud tests/xr-faecher.test.ts tests/xr-leistung.test.ts`, Messung im Quest-Nachbau. Dafür gibt es heute nur `RAUCHTEST_CHROMIUM=/usr/bin/chromium node apps/xr/test/leistung.mjs` für die Taverne; für Welten entsteht in H3 eine entsprechende Messung (neu, als Erweiterung von `scripts/welt-rauchtest.mjs` oder eigenes Skript). Geräteprüfung auf der Quest 3 durch Cornelius.
+
+Umgesetzt (18.12.2026, Chronik): Abweichungen und Ergänzungen gegenüber der Spezifikation:
+- **Leichter Teil:** `light/panels.ts` (`DEFAULT_PANELS`, `panelsFor`, `panelProblems`, `xrPanelProblems`, `panelPose`, `needsFollow`, `xrHudDrawEstimate`, Grenzwerte `XR_*`), `light/handFan.ts` (`fanAttached`/`fanYaw` aus `apps/xr/src/hand-fan.ts`, dort nur noch weitergereicht; dazu `fanSlots`, `palmNormal`, `facingDot`, `stepPalmGesture` mit lockereren Schwellen als das Handgelenk-Menü der Taverne: 0,55/0,3, 250 ms), `light/haptics.ts` (die fünf Muster der Taverne, `apps/xr/src/haptics.ts` liest sie von hier). `HudPanel3D` hat neu `gap`, `view`, `trigger` (`always`/`palm`/`button`, Pflicht an der Hand) und `tilt`. Punkt 8 von `hudContractChecks` prüft für `ego` und `diorama` Abstände, Winkelgrößen, Lage unter der Augenlinie, Abstand der Ziele, Auslösegeste und die geschätzten Zeichenaufrufe.
+- **Zeichnen (`@brett-und-blatt/hud/xr`, three und R3F, keine neue Fremdbibliothek):** Tafeln als Canvas-Textur (`surface.ts`, 1400 px/m, höchstens 1024 px), `HudPanel3D`, `InfoPanel3D`, `WindowPanel3D`, `HandBar` (Fächer und drei Knöpfe Beutel/Modus/Reaktionen als eine Geometrie mit einem Atlas), `TargetMarker` (Kantenrahmen und Name), `XrHud` als Hülle mit Strahlen. `XrPointerHub` legt Strahlen aus `frame.getPose` je Bild selbst an (die `connected`-Ereignisse von three kommen vor dem Nachladen der Hülle), Abzug wählt, Antippen mit der Fingerspitze (1,5 cm, erneut ab 3,5 cm), Haptik beim Überfahren und Wählen. Ein vom HUD gefangener rechter Abzug wirkt nicht in der Welt (`WorldInputManager.setXrCapture`).
+- **Aufstellung:** Die Dioramakante liegt 0,8 m statt 0,5–0,7 m vom Auge, damit sie im Strahlbereich bleibt. Das Behälterfenster steht 15° (statt 20°) unter der Linie, damit es den Fächer an der Kante nicht verdeckt. Ziel, Status und Ereignisband teilen sich eine Tafel, Beutel und Reaktionen die Fenster-Tafel. Im Diorama liegt der Fächer an der Tischkante, solange die Hand unten ist, und springt mit der Handflächen-Geste an die Hand (wie der Kartenfächer der Taverne).
+- **Eingabe:** Sekundär liegt in VR auf B, der Hecht auf dem rechten Griff (`WorldInputManager` mit `padLayout.hud`; `inputMath` kennt `xr.actionHeld`). Punkt 5 lässt den Hecht nur noch für VR-Hände aus. Y Beutel, X Modus, Stick links drücken Reaktionen, Stick rechts hoch/runter Platz.
+- **Welten:** `WorldVrButton`, `WorldVrBridge` und `enterWorldVr` neu in `welt3d` (`src/xr/WorldVr.tsx`); Klötzchenland (Ansicht `diorama`, mit Ego-Komfort `ego`; Beutel wählt in den gewählten Platz, Zielrahmen statt Markierung) und Gipfelhüpfer (Ziel, Sterne, Ereignisband, Reaktionen; reicht jetzt die XR-Sitzung an `manager.sample` weiter). Die Hülle wird erst in der VR-Sitzung nachgeladen.
+- **Messung:** `node scripts/welt-vr-messung.mjs [ids] [--json <Datei>] [--bilder <Ordner>]` (nach `corepack pnpm build`, Quest-3-Nachbau IWER): betritt VR, prüft Fächer an der Hand und an der Kante, Beutel per Y, Strahlwahl in den Platz, Reaktionen; HUD je Auge (alle Objekte unter `userData.hud = 'root'`) und Welt je Auge gegen `XR_HUD_BUDGET` bzw. `PERF_BUDGET`. Stand: Klötzchenland HUD 4–5 Aufrufe / 26–28 Dreiecke, Welt 56–58 / 32 310; Gipfelhüpfer HUD 3–4 / 2–4, Welt 6–8 / 904.
+- **Offen:** Das Rätselfenster von Gipfelhüpfer ist in VR nicht zu sehen (DOM); Gipfelhüpfer wirkt im Diorama sehr groß (Bestand des Dioramas); der Zielrahmen erscheint in der Messung nicht (kein Ziel im Strahl), geschätzt 7 Aufrufe mit Rahmen. Handgesten (Faust für Reaktionen) bleiben offen.
 
 ### H4 – Bauen und Herstellen (Größe L)
 

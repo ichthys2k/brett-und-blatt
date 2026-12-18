@@ -2,7 +2,7 @@
  * Kartenfächer an der Haltehand (#384): Wahl „an der Hand / am Tisch“ und die Lage der
  * Haltehand im Tischsystem. Die Szene schreibt die Lage jeden Bildaufbau (`HandAnchor`), der
  * Kartentisch liest sie und hängt den Fächer daran, solange die Hand über der Tischplatte ist.
- * Reine Rechnung in `fanAttached` und `fanYaw`, damit sie sich testen lässt.
+ * Reine Rechnung in `fanAttached` und `fanYaw` (aus `@brett-und-blatt/hud/light`), damit sie sich testen lässt.
  */
 export type FanMode = 'hand' | 'table';
 
@@ -40,12 +40,8 @@ export function onFanModeChange(fn: () => void): () => void {
 /** Lage der Haltehand (linker Controller) im Tischsystem; `active` nur mit sichtbarem Controller. */
 export const handAnchor: { active: boolean; x: number; y: number; z: number; headX: number; headZ: number } = { active: false, x: 0, y: 0, z: 0, headX: 0, headZ: 0 };
 
-/** Der Fächer hängt an der Hand, wenn gewählt, Controller da und die Hand über der Tischplatte angehoben ist. */
-export function fanAttached(selected: FanMode, active: boolean, handY: number, tableTop: number, lift = 0.15): boolean {
-  return selected === 'hand' && active && handY > tableTop + lift;
-}
-
-/** Drehung um die Hochachse, damit die Kartenvorderseiten (+z) zum Kopf zeigen. */
-export function fanYaw(hand: [number, number], head: [number, number]): number {
-  return Math.atan2(head[0] - hand[0], head[1] - hand[1]);
-}
+/**
+ * Reine Rechnung (wann der Fächer an der Hand hängt, Drehung zum Kopf) liegt seit HUD H3 (#1806, Entscheidung 6) in
+ * `@brett-und-blatt/hud/light`; die Leiste der Welten nutzt dieselbe.
+ */
+export { fanAttached, fanYaw } from '@brett-und-blatt/hud/light';

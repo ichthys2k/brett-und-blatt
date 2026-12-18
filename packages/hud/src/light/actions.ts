@@ -117,16 +117,19 @@ export const DEFAULT_BINDINGS: readonly InputBinding[] = [
   // LT zuerst: Hinweise und Tastenleiste nennen LT (H2), B wirkt weiter mit.
   b('secondary', 'gamepad', 'pad:lt'),
   b('secondary', 'gamepad', 'pad:b'),
-  b('secondary', 'xr-controller', 'xr:right-grip'),
+  // VR (H3 #1806): Sekundär auf B rechts, damit der Griff rechts dem Hecht gehört.
+  b('secondary', 'xr-controller', 'xr:b'),
   b('secondary', 'xr-hand', 'hand:pinch-left'),
   b('jump', 'keyboard', 'key:Space'),
   b('jump', 'touch', 'touch:jump'),
   b('jump', 'gamepad', 'pad:a'),
   b('jump', 'xr-controller', 'xr:a'),
-  // Hecht (Aktionsknopf der Bewegung): `X` (Welten ohne Modus-Aktion nehmen auch `C`), Daumenknopf „Hecht“, Gamepad X; in VR noch keiner.
+  // Hecht (Aktionsknopf der Bewegung): `X` (Welten ohne Modus-Aktion nehmen auch `C`), Daumenknopf „Hecht“, Gamepad X,
+  // VR-Controller Griff rechts (H3 #1806). Mit VR-Händen gibt es keinen (Teleport statt Springen, Sprinten und Hecht).
   b('hecht', 'keyboard', 'key:KeyX'),
   b('hecht', 'touch', 'touch:hecht'),
   b('hecht', 'gamepad', 'pad:x'),
+  b('hecht', 'xr-controller', 'xr:right-grip'),
   b('bag', 'keyboard', 'key:KeyB'),
   b('bag', 'touch', 'touch:bag'),
   b('bag', 'gamepad', 'pad:y'),
@@ -258,6 +261,11 @@ const OTHER_NAMES: Readonly<Record<string, string>> = {
   'xr:left-stick-press': 'Stick links drücken',
   'xr:right-stick-press': 'Stick rechts drücken',
   'xr:menu': 'Menütaste',
+  'xr:a': 'A',
+  'xr:b': 'B',
+  'xr:x': 'X',
+  'xr:y': 'Y',
+  'xr:right-stick-y': 'Stick rechts hoch und runter',
   'hand:pinch-right': 'Kneifen rechts',
   'hand:pinch-left': 'Kneifen links',
   'hand:palm-face': 'Handfläche zum Gesicht',

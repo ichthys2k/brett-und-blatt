@@ -130,6 +130,8 @@ export interface InputSourcesSnapshot {
     primaryHeld?: boolean;
     secondaryHeld?: boolean;
     sprintHeld?: boolean;
+    /** Hecht (Aktionsknopf der Bewegung), mit HUD auf dem Griff rechts (H3 #1806). */
+    actionHeld?: boolean;
     xrMoveMode?: XrMoveMode;
     xrTurnMode?: XrTurnMode;
     snapTurner?: SnapTurner;
@@ -254,7 +256,7 @@ export function combineInputSources(
   const jumpPressed = Boolean(kb?.jumpQueued || tch?.jumpQueued || (jumpHeld && !prevEdge.jumpHeld));
   const primaryPressed = Boolean(kb?.primaryQueued || ptr?.primaryQueued || tch?.primaryQueued || (primaryHeld && !prevEdge.primaryHeld));
   const secondaryPressed = Boolean(kb?.secondaryQueued || ptr?.secondaryQueued || tch?.secondaryQueued || (secondaryHeld && !prevEdge.secondaryHeld));
-  const actionHeld = Boolean(kb?.actionHeld || tch?.actionHeld || pad?.actionHeld);
+  const actionHeld = Boolean(kb?.actionHeld || tch?.actionHeld || pad?.actionHeld || xr?.actionHeld);
   const actionPressed = Boolean(kb?.actionQueued || tch?.actionQueued || (actionHeld && !prevEdge.actionHeld));
   const sprintHeld = Boolean(kb?.sprintHeld || tch?.sprintHeld || pad?.sprintHeld || xr?.sprintHeld);
 

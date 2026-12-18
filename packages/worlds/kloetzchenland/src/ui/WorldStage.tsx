@@ -86,10 +86,16 @@ import {
   type WorldContextMetrics,
   type WorldNetChannelMode,
   type WorldRoomBridge,
+  WorldVrBridge,
+  WorldVrButton,
+  createWorldVrStore,
+  useWorldVrPresenting,
+  type WorldVrStore,
 } from '@brett-und-blatt/welt3d';
 import { ownReactionClip, VOXEL_BLOCK_DEFS, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import type { XrHudProps } from '@brett-und-blatt/hud/xr';
 import {
   BoxGeometry,
   Color,
@@ -320,6 +326,11 @@ export interface KloetzchenStageProps {
   onTouchAction?: (id: string) => void;
   /** Ein HUD-Fenster ist offen: Laufen, Blick und Bauen ruhen (Abschnitt 3.3). */
   inputSuspended?: boolean;
+  /** VR-Sitzung (H3 #1806): Renderer-Brücke für den Knopf „In VR betreten“ und das HUD in VR. */
+  vrStore?: WorldVrStore;
+  xrHud?: KloetzchenXrHud | null;
+  /** Name des anvisierten Blocks für den Zielrahmen in VR. */
+  aimLabel?: string | null;
 }
 
 /** Handlungen der Bühne, die Knöpfe außerhalb der Leinwand auslösen. */
@@ -371,6 +382,12 @@ const TOUCH_ACTIONS_BAUEN = [
 /** Controller in Klötzchenland (H2 #1805): RT/LT bauen ab und setzen, L3 sprintet, das Steuerkreuz gehört dem HUD. */
 const PAD_LAYOUT = { hud: true, dpad: 'hud' as const };
 
+/** VR-HUD (H3 #1806): nur in einer laufenden XR-Sitzung nachgeladen (Leitplanke 10). */
+const XrHudLazy = lazy(() => import('@brett-und-blatt/hud/xr').then((m) => ({ default: m.XrHud })));
+
+/** Was die Ansicht dem VR-HUD gibt; Zielrahmen und Strahl-Fang ergänzt die Bühne. */
+export type KloetzchenXrHud = Omit<XrHudProps, 'marker' | 'onCapture'>;
+
 interface KloetzchenSceneControllerProps {
   docRef: RefObject<KloetzchenDocument>;
   gridRef: RefObject<VoxelWorldGrid>;
@@ -392,6 +409,8 @@ interface KloetzchenSceneControllerProps {
   cameraTargetRef: RefObject<WorldCameraTarget>;
   comfortVignetteRef: RefObject<number | null>;
   targetHighlightRef: RefObject<LineSegments | null>;
+  /** Zielrahmen des VR-HUD (H3 #1806): folgt dem Ziel; in VR ersetzt er den Rahmen der Welt. */
+  vrMarkerRef: RefObject<Group | null>;
   transportRef: RefObject<MeshHostTransport<KloetzchenNetEvent, KloetzchenNetSnapshot> | null>;
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
   remoteEmotes: RemoteEmotes;
@@ -424,6 +443,7 @@ function KloetzchenSceneController({
   cameraTargetRef,
   comfortVignetteRef,
   targetHighlightRef,
+  vrMarkerRef,
   transportRef,
   getRemotePoseRef,
   remoteEmotes,
@@ -590,13 +610,19 @@ function KloetzchenSceneController({
     );
 
     const hl = targetHighlightRef.current;
+    const marker = vrMarkerRef.current;
+    const aimed = Boolean(hit && canBuildHereRef.current);
     if (hl) {
-      if (hit && canBuildHereRef.current) {
-        hl.visible = true;
+      if (hit && aimed) {
+        hl.visible = !marker;
         hl.position.set(hit.blockPos[0] + 0.5, hit.blockPos[1] + 0.5, hit.blockPos[2] + 0.5);
       } else {
         hl.visible = false;
       }
+    }
+    if (marker) {
+      marker.visible = aimed;
+      if (hit && aimed) marker.position.set(hit.blockPos[0] + 0.5, hit.blockPos[1] + 0.5, hit.blockPos[2] + 0.5);
     }
 
     if (kreislauf) {
@@ -966,6 +992,9 @@ export function KloetzchenStage({
   touchActions,
   onTouchAction,
   inputSuspended = false,
+  vrStore,
+  xrHud = null,
+  aimLabel = null,
 }: KloetzchenStageProps) {
   const streaming = useMemo(() => {
     if (typeof window === 'undefined') return false;
@@ -1009,6 +1038,10 @@ export function KloetzchenStage({
   const [chunkMeshes, setChunkMeshes] = useState<Record<string, ChunkMeshData>>({});
   const dioramaGroupRef = useRef<Group | null>(null);
   const targetHighlightRef = useRef<LineSegments | null>(null);
+  const vrMarkerRef = useRef<Group | null>(null);
+  const ownVrStore = useMemo(() => createWorldVrStore(), []);
+  const vr = vrStore ?? ownVrStore;
+  const vrPresenting = useWorldVrPresenting(vr);
   const comfortVignetteRef = useRef<number | null>(0);
   const onYawBumpRef = useRef<((deltaYaw: number) => void) | null>(null);
 
@@ -1594,6 +1627,7 @@ export function KloetzchenStage({
           cameraTargetRef={cameraTargetRef}
           comfortVignetteRef={comfortVignetteRef}
           targetHighlightRef={targetHighlightRef}
+          vrMarkerRef={vrMarkerRef}
           transportRef={transportRef}
           getRemotePoseRef={getRemotePoseRef}
           remoteEmotes={remoteEmotes}
@@ -1606,6 +1640,16 @@ export function KloetzchenStage({
           onRequestRenderFrame={() => {}}
           onYawBumpRef={onYawBumpRef}
         />
+        <WorldVrBridge store={vr} />
+        {vrPresenting && xrHud && (
+          <Suspense fallback={null}>
+            <XrHudLazy
+              {...xrHud}
+              onCapture={(hand, captured) => manager.setXrCapture(hand, captured)}
+              marker={{ parent: dioramaGroupRef.current, ref: vrMarkerRef, label: aimLabel }}
+            />
+          </Suspense>
+        )}
       </Canvas>
 
 
@@ -1974,6 +2018,50 @@ export function KloetzchenWorldView({
   }, [hudMode]);
   const legend = useMemo(() => legendEntries(KLOETZCHEN_HUD, hudMode, device), [hudMode, device]);
 
+  // VR (H3 #1806): dieselben Daten als Tafeln im Raum – Fächer an der Haltehand, Anzeige-Tafel, Beutel und Reaktionen.
+  const vrStore = useMemo(() => createWorldVrStore(), []);
+  const bagSource = kreislaufBridge ? beutelContainer : BAUKASTEN;
+  const xrHud = useMemo<KloetzchenXrHud>(
+    () => ({
+      spec: KLOETZCHEN_HUD,
+      mode: hudMode,
+      view: vrEgoComfort ? 'ego' : 'diorama',
+      hotbar: { slots: hotbarSlots, selected: selectedSlot, onSelect: setSelectedSlot, hideCounts: !kreislaufBridge },
+      info: { goal, feed: feed.lines },
+      bag: {
+        title: kreislaufBridge ? 'Beutel' : 'Baukasten',
+        hint: `Wählen legt auf Platz ${selectedSlot + 1}`,
+        tiles: bagSource.slots.flatMap((stack) => {
+          if (!stack) return [];
+          const def = KLOETZCHEN_ITEMS.find((i) => i.id === stack.item);
+          return [{ id: stack.item, label: def?.name ?? stack.item, count: kreislaufBridge ? stack.count : null, color: def?.icon.kind === 'swatch' ? def.icon.color : null, active: leiste[selectedSlot] === stack.item }];
+        }),
+        onPick: (item) => assignSlot(selectedSlot, item),
+      },
+      reactions: hasReactions
+        ? {
+            tiles: reactionChoices.map((c) => ({ id: c.id, label: c.label, disabled: Boolean(c.locked) })),
+            onPick: (id) => {
+              onReactionPick?.(id);
+              setRadialOpen(false);
+            },
+          }
+        : null,
+      open: bagOpen ? 'bag' : radialOpen ? 'radial' : null,
+      onOpen: (next) => {
+        setBagOpen(next === 'bag');
+        setRadialOpen(next === 'radial');
+      },
+      onAction: onHudAction,
+      onToolStep: (dir) => setSelectedSlot((selectedSlot + dir + leiste.length) % leiste.length),
+      onFeedback: (kind) => {
+        if (kind === 'select') onSound?.('stein-setzen');
+      },
+      leftHanded: hudPrefs.leftHanded,
+    }),
+    [hudMode, vrEgoComfort, hotbarSlots, selectedSlot, setSelectedSlot, kreislaufBridge, goal, feed.lines, bagSource, leiste, assignSlot, hasReactions, reactionChoices, onReactionPick, bagOpen, radialOpen, onHudAction, onSound, hudPrefs.leftHanded],
+  );
+
   // Zeilen, die stehen bleiben, solange der Anlass besteht: Spieltisch in der Nähe, im Wasser, Bauvorlage in der Hand.
   const { pin } = feed;
   useEffect(() => {
@@ -2080,6 +2168,7 @@ export function KloetzchenWorldView({
             >
               VR
             </button>
+            <WorldVrButton store={vrStore} className="kzl-btn" onEnter={() => setCameraMode('vrDiorama')} onError={(m) => showNotice(m, 'warning')} />
           </div>
 
           {cameraMode === 'vrDiorama' && (
@@ -2248,6 +2337,9 @@ export function KloetzchenWorldView({
           touchActions={touchActions}
           onTouchAction={onHudAction}
           inputSuspended={windowOpen || katalogOffen}
+          vrStore={vrStore}
+          xrHud={xrHud}
+          aimLabel={hud.aimingBlock}
         />
         <HudRoot
           spec={KLOETZCHEN_HUD}

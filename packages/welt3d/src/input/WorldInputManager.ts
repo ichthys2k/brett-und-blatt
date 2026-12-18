@@ -139,6 +139,7 @@ export class WorldInputManager {
   private prevTool = { lb: false, rb: false };
   /** Ein HUD-Fenster ist offen: Tastatur und Controller gehören dem Fenster, die Figur steht. */
   private suspended = false;
+  private xrCapture: { left: boolean; right: boolean } = { left: false, right: false };
   /** Nach einem Fenster: Controller-Tasten zählen erst wieder, wenn alle losgelassen sind. */
   private padLatch = false;
   private wheel = 0;
@@ -320,6 +321,14 @@ export class WorldInputManager {
   }
 
   /**
+   * Strahl einer Hand liegt auf einer HUD-Tafel (H3 #1806): ihr Abzug wählt dort und baut nicht zugleich in der Welt ab.
+   * Bleibt gesetzt, bis die Tafel den Strahl wieder freigibt.
+   */
+  setXrCapture(hand: 'left' | 'right', captured: boolean): void {
+    this.xrCapture[hand] = captured;
+  }
+
+  /**
    * Hält die Figur an, solange ein HUD-Fenster offen ist (H2 #1805): Tastatur und Controller bedienen dann das Fenster
    * (A nimmt auf statt zu springen, B schließt statt zu setzen). Gedrückte Tasten werden vergessen.
    */
@@ -405,6 +414,7 @@ export class WorldInputManager {
           primaryHeld: boolean;
           secondaryHeld: boolean;
           sprintHeld: boolean;
+          actionHeld: boolean;
           xrMoveMode: XrMoveMode;
           xrTurnMode: XrTurnMode;
           snapTurner: SnapTurner;
@@ -419,9 +429,15 @@ export class WorldInputManager {
       let xrPrimary = false;
       let xrSecondary = false;
       let xrSprint = false;
+      let xrAction = false;
       const dead = this.options.deadzone;
+      // Mit HUD (H3 #1806): Griff rechts = Hecht, X links gehört dem HUD (Modus), Y links dem Beutel; der Abzug einer Hand,
+      // deren Strahl gerade auf einer HUD-Tafel liegt, wirkt nicht in der Welt (`setXrCapture`).
+      const hud = Boolean(this.options.padLayout?.hud);
 
       for (const src of xrSession.inputSources) {
+        // Offenes HUD-Fenster: die Figur ruht wie bei Tastatur und Controller.
+        if (this.suspended) continue;
         const axes = src.gamepad?.axes;
         const buttons = src.gamepad?.buttons;
         if (src.handedness === 'left') {
@@ -430,14 +446,15 @@ export class WorldInputManager {
             xrMoveY = applyDeadzone(axes[3] ?? 0, dead);
           }
           if (xrBtn(buttons, 1)) xrSprint = true;
-          if (xrBtn(buttons, 4)) xrSecondary = true;
+          if (!hud && xrBtn(buttons, 4)) xrSecondary = true;
         } else if (src.handedness === 'right') {
           if (axes && axes.length >= 3) {
             xrTurnX = applyDeadzone(axes[2] ?? 0, dead);
           }
-          if (xrBtn(buttons, 0)) xrPrimary = true;
+          if (xrBtn(buttons, 0) && !this.xrCapture.right) xrPrimary = true;
           if (xrBtn(buttons, 4)) xrJump = true;
           if (xrBtn(buttons, 5)) xrSecondary = true;
+          if (hud && xrBtn(buttons, 1)) xrAction = true;
         }
       }
 
@@ -448,6 +465,7 @@ export class WorldInputManager {
         primaryHeld: xrPrimary,
         secondaryHeld: xrSecondary,
         sprintHeld: xrSprint,
+        actionHeld: xrAction,
         xrMoveMode: this.options.xrMoveMode,
         xrTurnMode: this.options.xrTurnMode,
         snapTurner: this.snapTurner,

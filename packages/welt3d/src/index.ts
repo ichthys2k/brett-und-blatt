@@ -33,6 +33,17 @@ export {
 } from './input/TouchSticks';
 export { WorldCameraRig, prefersReducedMotion, type WorldCameraRigProps } from './camera/WorldCameraRig';
 export {
+  WorldVrBridge,
+  WorldVrButton,
+  createWorldVrStore,
+  enterWorldVr,
+  exitWorldVr,
+  useWorldVrPresenting,
+  useWorldVrSupported,
+  type WorldVrButtonProps,
+  type WorldVrStore,
+} from './xr/WorldVr';
+export {
   AvatarRig3D,
   createAvatarRigRuntime,
   disposeAvatarRigRuntime,

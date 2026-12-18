@@ -5,7 +5,7 @@ import type { RecipeDef } from './recipes';
 
 /*
  * Spezifikation und Layout (Abschnitt 2.4). Eine Welt beschreibt ihr HUD als `HudSpec` in `src/hud.ts`; sie baut es nicht selbst.
- * `placeWidgets`, `hudForm` und `DEFAULT_LAYOUTS` stehen in `place.ts` (H1, Fernseher H2); `DEFAULT_PANELS` folgt in H3.
+ * `placeWidgets`, `hudForm` und `DEFAULT_LAYOUTS` stehen in `place.ts` (H1, Fernseher H2); `DEFAULT_PANELS` in `panels.ts` (H3).
  * H2 (#1805) ergänzt `radialButton` (Knopf für das Radialmenü, z. B. Reaktionen) und `keyLegend` (Tastenleiste).
  */
 
@@ -64,19 +64,30 @@ export interface HudLayout {
   places: readonly HudPlacement[];
 }
 
-/** VR: Tafeln im Raum statt Bildschirmzonen. */
+/** Ansicht in VR (H3 #1806): Ego/Verfolger (Figur in Lebensgröße) oder Tisch-Diorama (`vrDiorama`). */
+export type XrView = 'ego' | 'diorama';
+
+/** VR: Tafeln im Raum statt Bildschirmzonen (Abschnitt 3.5, H3 #1806). */
 export interface HudPanel3D {
   widget: HudWidgetKind | 'containerWindow';
-  /** Tischkante des Dioramas, mitlaufend vor dem Körper, Haltehand. */
+  /** Tischkante des Dioramas (raumfest), mitlaufend vor dem Körper (folgt träge), Haltehand. Es gibt bewusst kein kopffestes Anbringen. */
   mount: 'diorama-edge' | 'body' | 'hand';
   /** m; Strahl 0,8–3, direkt 0,42–0,46. */
   distance: number;
   /** Grad unter der Augenlinie (10–35). */
   below: number;
-  /** Grad seitlich (−45..45). */
+  /** Grad seitlich (−45..45), positiv = rechts. */
   side: number;
-  /** m; ergibt mit `distance` mindestens 2,5°. */
+  /** m; ergibt mit `distance` mindestens 2,5° (Strahl) bzw. mindestens 3,2 cm (direkt). Bei Anzeigen die Zeilenhöhe. */
   slotSize: number;
+  /** m; Abstand zwischen zwei Zielen (Standard `XR_MIN_GAP`, 12 mm). */
+  gap?: number;
+  /** Nur in dieser Ansicht; fehlt = in beiden. */
+  view?: XrView;
+  /** Wann die Tafel erscheint: immer, mit der Handflächen-Geste der Haltehand, auf Knopfdruck (z. B. Beutel). Pflicht bei `mount: 'hand'` (nicht `always`). */
+  trigger?: 'always' | 'palm' | 'button';
+  /** Neigung zum Betrachter in Grad (Dioramakante 30–40); Standard: senkrecht zur Blicklinie. */
+  tilt?: number;
 }
 
 export interface HudSpec {
@@ -96,7 +107,7 @@ export interface HudSpec {
   widgets: readonly HudWidgetKind[];
   /** Nur Abweichungen von `DEFAULT_LAYOUTS` (H1). */
   layouts?: readonly HudLayout[];
-  /** Nur Abweichungen von `DEFAULT_PANELS` (H3). */
+  /** Nur Abweichungen von `DEFAULT_PANELS` (H3): ersetzt den Eintrag mit gleichem Baustein, gleicher Befestigung und Ansicht. */
   panels?: readonly HudPanel3D[];
   /** Schnellverschieben: wohin geht ein Stapel aus welchem Behälter (Reihenfolge = Vorrang). */
   transfer: readonly { from: ContainerId | '*'; to: readonly ContainerId[] }[];
