@@ -84,6 +84,8 @@ export type Route =
   | { name: 'playground'; code?: string; fallback?: true }
   /** Bewegungslabor (#1759 M0): Parcours mit Messlatten für Sprung und Lauf, unverlinkt über #/bewegungslabor. */
   | { name: 'movementLab' }
+  /** Brezelbach 3D: alle 3D-Spiele mit offenen Runden, über #/3d. */
+  | { name: 'threeD' }
   /** Hindernisrennen für bis zu 64 Läufer, unverlinkt über #/rumpelpfad[/<code>]. */
   | { name: 'obstacleRace'; code?: string; fallback?: true }
   /** Echtzeit-2D/3D-Welten (#1611, W6 #1618), vor W9 per Direktlink über #/welt/<worldId>[/<code>]. */
@@ -175,6 +177,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'demo') return { name: 'demo' };
   if (parts[0] === 'questbuch') return params.seite ? { name: 'quests', tab: params.seite } : { name: 'quests' };
   if (parts[0] === 'bewegungslabor') return { name: 'movementLab' };
+  if (parts[0] === '3d') return { name: 'threeD' };
   if (parts[0] === 'rumpelpfad') {
     return {
       name: 'obstacleRace',
@@ -286,6 +289,8 @@ export const paths = {
   quests: '#/questbuch',
   /** Bewegungslabor (#1759 M0). */
   movementLab: '#/bewegungslabor',
+  /** Brezelbach 3D: alle 3D-Spiele. */
+  threeD: '#/3d',
   /** Echtzeit-3D-Spielwiese (#1615, #1616). */
   obstacleRace: '#/rumpelpfad',
   obstacleRaceRoom: (code: string, options?: { fallback?: boolean }) =>

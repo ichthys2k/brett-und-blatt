@@ -370,6 +370,8 @@ export interface RoomSnapshot {
   tavern?: true;
   /** Als Welt angelegt (#1669). */
   world?: true;
+  /** Offene Runde eines 3D-Spiels (Kennung wie `OpenRoomListing.hub`). */
+  hub?: string;
   /** Stand der Welt (#1672): Startwert, Gäste-Baurecht und Block-Änderungen `[cx, cy, cz, idx, block]`. */
   worldState?: { seed: string | null; allowGuests: boolean; deltas: number[][] };
 }
@@ -447,6 +449,8 @@ export class Room {
   private tavern = false;
   /** Als Welt angelegt (#1669): größere Raumgröße für Echtzeit-Welten. */
   private worldRoom = false;
+  /** Kennung des 3D-Spiels, unter der der Raum in der offenen Liste steht (Brezelbach 3D); null = keine 3D-Runde. */
+  private hub: string | null = null;
   private tavernReports = new TavernReports();
   /** Offene Begegnungsanfragen (#1585): flüchtig, nicht Teil von Spielstand oder Sicherung. */
   private encounters: EncounterState = emptyEncounters();
@@ -468,6 +472,16 @@ export class Room {
     this.worldRoom = true;
   }
 
+  /** Schaltet den Sprachchat von Anfang an frei (private 3D-Räume); die Raumleitung kann ihn wieder abschalten. */
+  allowVoice(): void {
+    if (!this.lobby.isPublic) this.lobby.voice = true;
+  }
+
+  /** Meldet den Raum als offene Runde eines 3D-Spiels (Welt, Rumpelpfad, Spielwiese); bleibt beim Speichern erhalten. */
+  makeHub(hub: string): void {
+    this.hub = hub;
+  }
+
   /** Wie viele Mitglieder der Raum fasst. */
   private capacity(): number {
     if (this.tavern) return TAVERN_CAPACITY;
@@ -483,6 +497,11 @@ export class Room {
   /** Anwesende Mitglieder (für die Zuweisung einer freien Taverne). */
   presentCount(): number {
     return [...this.members.values()].filter((m) => m.disconnectedAt === null).length;
+  }
+
+  /** Taverne oder Welt: Meldungen blenden Personen zeitweise aus (#916, #1869). */
+  private moderated(): boolean {
+    return this.tavern || this.worldRoom;
   }
 
   isTavern(): boolean {
@@ -763,6 +782,7 @@ export class Room {
    */
   publicListing(): OpenRoomListing | null {
     if (!this.lobby.isPublic) return null;
+    if (this.hub) return this.hubListing();
     if (!this.lobby.gameId) return null;
     const module = this.deps.findGame(this.lobby.gameId);
     if (!module) return null;
@@ -796,6 +816,29 @@ export class Room {
     };
   }
 
+  /** Eintrag einer offenen 3D-Runde: gezählt werden die verbundenen Mitglieder, `gameName` ergänzt die Oberfläche. */
+  private hubListing(): OpenRoomListing | null {
+    const hub = this.hub;
+    if (!hub) return null;
+    const connected = [...this.members.values()].filter((m) => m.disconnectedAt === null).length;
+    const capacity = this.capacity();
+    if (connected === 0 || connected >= capacity) return null;
+    const host = this.hostId ? this.members.get(this.hostId) : undefined;
+    return {
+      code: this.code,
+      gameId: `3d:${hub}`,
+      gameName: hub,
+      gameEmoji: '🧊',
+      hostName: host?.name ?? 'Anonym',
+      hostAvatar: host?.avatar ?? '🎲',
+      totalSeats: capacity,
+      filledSeats: connected,
+      hub,
+      createdAt: this.createdAt,
+      updatedAt: this.lastActivity,
+    };
+  }
+
   snapshot(): RoomSnapshot {
     const game = this.game;
     return {
@@ -821,6 +864,7 @@ export class Room {
       ...(this.voiceMuted.size > 0 ? { voiceMuted: [...this.voiceMuted] } : {}),
       ...(this.tavern ? { tavern: true as const } : {}),
       ...(this.worldRoom ? { world: true as const } : {}),
+      ...(this.hub ? { hub: this.hub } : {}),
       ...(this.worldRoom && (this.worldDeltas.size > 0 || this.worldSeed !== null || !this.worldAllowGuests)
         ? { worldState: { seed: this.worldSeed, allowGuests: this.worldAllowGuests, deltas: [...this.worldDeltas.values()] } }
         : {}),
@@ -849,6 +893,7 @@ export class Room {
     room.voiceReported = snapshot.voiceReported ?? null;
     room.tavern = snapshot.tavern === true;
     room.worldRoom = snapshot.world === true;
+    room.hub = snapshot.hub ?? null;
     if (snapshot.worldState) {
       room.worldSeed = snapshot.worldState.seed;
       room.worldAllowGuests = snapshot.worldState.allowGuests;
@@ -996,7 +1041,13 @@ export class Room {
         return;
       }
       if ((message.type === 'react' || message.type === 'say') && this.tavernReports.hiddenUntil(member.id, this.deps.now()) !== null) return;
-    } else if (message.type === 'reportMember') return deny();
+    } else if (message.type === 'reportMember') {
+      // Welt-Räume (#1869): gleiche Regel wie in der Taverne, zwei Meldende blenden eine Person zehn Minuten aus.
+      const target = this.members.get(message.member);
+      if (!this.worldRoom || !target || target.id === member.id) return deny();
+      if (this.tavernReports.report(member.id, target.id, this.deps.now())) this.broadcastRoom();
+      return;
+    }
     if (message.type === 'gather') {
       // Nur in privaten Räumen und nur die Raumleitung (Lehrkraft, Gastgeber).
       if (this.tavern || this.lobby.isPublic || member.id !== this.hostId) return deny();
@@ -2125,7 +2176,7 @@ export class Room {
     const now = this.deps.now();
     const peer = this.members.get(message.peer);
     if (!peer || peer.id === member.id || !encounterKind(message.kind)) return deny();
-    const hidden = (id: string) => this.tavern && this.tavernReports.hiddenUntil(id, now) !== null;
+    const hidden = (id: string) => this.moderated() && this.tavernReports.hiddenUntil(id, now) !== null;
     const sendTo = (id: string, out: ServerMessage) => {
       for (const connection of this.members.get(id)?.connections ?? []) this.deps.send(connection, out);
     };
@@ -2157,7 +2208,7 @@ export class Room {
   }
 
   private hiddenField(id: string): { hiddenUntil?: number } {
-    if (!this.tavern) return {};
+    if (!this.moderated()) return {};
     const until = this.tavernReports.hiddenUntil(id, this.deps.now());
     return until === null ? {} : { hiddenUntil: until };
   }
@@ -2401,7 +2452,7 @@ export class Room {
     }
     if (!this.worldConnections.has(connectionId)) return;
     const now = this.deps.now();
-    if (this.tavern && this.tavernReports.hiddenUntil(member.id, now) !== null) return;
+    if (this.moderated() && this.tavernReports.hiddenUntil(member.id, now) !== null) return;
     const limits = this.worldLimits.get(connectionId) ?? { pose: -WORLD_POSE_INTERVAL_MS, farAt: -WORLD_FAR_POSE_INTERVAL_MS, events: [] };
     this.worldLimits.set(connectionId, limits);
     if (message.type === 'worldPose') {
