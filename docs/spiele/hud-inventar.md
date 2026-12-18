@@ -556,6 +556,7 @@ Für jede Etappe gilt vor dem Hochladen: `corepack pnpm check` grün, betroffene
 - [ ] `hudContractChecks` (Punkte 1–7, 9, 10) und die Tests aus 2.7 (ohne Layout).
 - [ ] `packages/worlds/kloetzchenland/src/hud.ts` und `test/hud.test.ts`; `kreislauf.ts` rechnet über den Kern, `kreislauf.test.ts` unverändert grün; gespeicherte Beutel `v: 1` werden gelesen.
 - [ ] `tests/welten-repo.test.ts`: Welt mit `hud.ts` muss `hudContractChecks` ausführen.
+- [ ] Pass-Block `inventar` (neu) mit Abgleich wie die übrigen Pass-Blöcke; gemeinsame Item-Kennungen für weltübergreifende Gegenstände festgelegt (Entscheidung 4 in Abschnitt 9).
 
 Prüfen: `corepack pnpm exec vitest run packages/hud packages/worlds/kloetzchenland tests/welten-repo.test.ts`, `corepack pnpm check`.
 
@@ -606,15 +607,15 @@ Prüfen: `corepack pnpm check`, `node scripts/welt-rauchtest.mjs sammelfieber`, 
 
 ---
 
-## 9. Offene Fragen an Cornelius
+## 9. Entscheidungen von Cornelius (früher: offene Fragen)
 
-1. **Wie viele Behälter trägt ein Kind?** Vorschlag: genau einer (Beutel) plus Leiste; Ausrüstung und Truhen nur in Welten, die sie brauchen.
+1. **Wie viele Behälter trägt ein Kind?** Vorschlag: genau einer (Beutel) plus Leiste; Ausrüstung und Truhen nur in Welten, die sie brauchen. **Entschieden (Cornelius, 18.12.2026): Ein Beutel plus Leiste; Ausrüstung und Truhen nur in Welten, die sie brauchen.**
 2. **Platz oder Gewicht?** Vorschlag: nur Platz; für kleine Kinder der Zählbeutel (`pouch`), der nie voll wird. Soll Klötzchenland beim Zählbeutel bleiben oder feste Plätze bekommen? **Entschieden (Cornelius, 18.12.2026): Klötzchenland behält den Zählbeutel; feste Plätze nur in Welten, die sie brauchen.**
-3. **Knöpfe am Handy frei verschiebbar oder feste Layouts?** Vorschlag für H2: feste Layouts mit Größe (klein, mittel, groß) und Linkshänder-Schalter; freies Verschieben erst später, weil es eine eigene Bearbeiten-Ansicht und Prüfungen gegen Überlappung braucht.
-4. **Inventar weltübergreifend über den Spielerpass?** Vorschlag: nein; je Welt eigenes Inventar, lokal gespeichert. Weltübergreifend nur, was es schon gibt (Teile der Spielfigur, Stempel). Serverseitig nur hinter `welten-speichern`.
-5. **Taste `B` für den Beutel** (Klötzchenland verliert „`B` = Setzen“) und **`C` für den Moduswechsel** – einverstanden, oder andere Tasten? `E` und `Q` sind durch „drehen“ belegt, `i` durch die Großansicht.
-6. **VR-Teile:** Soll die Rechnung aus `apps/xr/src/hand-fan.ts` in ein Paket umziehen (dann nutzt die Taverne sie von dort), oder wird sie für die Welten kopiert? Und: eigene schlanke Tafeln mit Canvas-Text oder `@react-three/uikit` (in `welten-engine.md` als Möglichkeit genannt, braucht Eintrag in `THIRD_PARTY.md`)?
-7. **Gamepad:** RT/LT künftig Benutzen/Sekundär statt Sprint, Sprint auf L3 – das stößt sich mit „L3 = Zeiger ein/aus“ aus dem Styleguide. Welche Taste gibt nach?
-8. **Rechtsklick bleibt Großansicht** (Plattformregel), Teilen läuft überall über die Mengenleiste. Oder soll im Inventar doch der genreübliche Rechtsklick „halber Stapel“ gelten?
-9. **Ablegen in die Welt** (`allowDrop`): grundsätzlich aus, je Welt einschaltbar – oder ganz weglassen, bis eine Welt es braucht (Tauschen zwischen Kindern)?
-10. **Zielspiel und Strategie:** Bleibt es bei gewaltfreien Fassungen (Leitplanke 5), und soll die Strategie-Probe in Sammelfieber wirklich Bots befehligen oder lieber eine eigene kleine Welt bekommen?
+3. **Knöpfe am Handy frei verschiebbar oder feste Layouts?** Vorschlag für H2: feste Layouts mit Größe (klein, mittel, groß) und Linkshänder-Schalter; freies Verschieben erst später, weil es eine eigene Bearbeiten-Ansicht und Prüfungen gegen Überlappung braucht. **Entschieden (Cornelius, 18.12.2026): Feste Layouts mit Größe (klein, mittel, groß) und Linkshänder-Schalter in H2; freies Verschieben später.**
+4. **Inventar weltübergreifend über den Spielerpass?** Vorschlag: nein; je Welt eigenes Inventar, lokal gespeichert. Weltübergreifend nur, was es schon gibt (Teile der Spielfigur, Stempel). Serverseitig nur hinter `welten-speichern`. **Entschieden (Cornelius, 18.12.2026): Ja, das Inventar wandert über den Spielerpass mit (abweichend vom Vorschlag). Folge: eigener Pass-Block für das Inventar (neu), Abgleich wie bei den übrigen Pass-Blöcken; serverseitige Speicherung weiter nur hinter `welten-speichern`. Welche Gegenstände weltübergreifend gelten (gemeinsame Item-Kennungen) und wie Welten sie einordnen, klärt H0.**
+5. **Taste `B` für den Beutel** (Klötzchenland verliert „`B` = Setzen“) und **`C` für den Moduswechsel** – einverstanden, oder andere Tasten? `E` und `Q` sind durch „drehen“ belegt, `i` durch die Großansicht. **Entschieden (Cornelius, 18.12.2026): `B` = Beutel, `C` = Moduswechsel.**
+6. **VR-Teile:** Soll die Rechnung aus `apps/xr/src/hand-fan.ts` in ein Paket umziehen (dann nutzt die Taverne sie von dort), oder wird sie für die Welten kopiert? Und: eigene schlanke Tafeln mit Canvas-Text oder `@react-three/uikit` (in `welten-engine.md` als Möglichkeit genannt, braucht Eintrag in `THIRD_PARTY.md`)? **Entschieden (Cornelius, 18.12.2026): Die Rechnung aus `apps/xr/src/hand-fan.ts` zieht nach `packages/hud`, die Taverne nutzt sie von dort; eigene schlanke Tafeln mit Canvas-Text, keine neue Fremdbibliothek.**
+7. **Gamepad:** RT/LT künftig Benutzen/Sekundär statt Sprint, Sprint auf L3 – das stößt sich mit „L3 = Zeiger ein/aus“ aus dem Styleguide. Welche Taste gibt nach? **Entschieden (Cornelius, 18.12.2026): RT/LT = Benutzen/Sekundär, Sprint auf L3; „Zeiger ein/aus“ aus dem Styleguide bekommt eine andere Taste (in H2 festlegen und im Styleguide nachziehen).**
+8. **Rechtsklick bleibt Großansicht** (Plattformregel), Teilen läuft überall über die Mengenleiste. Oder soll im Inventar doch der genreübliche Rechtsklick „halber Stapel“ gelten? **Entschieden (Cornelius, 18.12.2026): Rechtsklick bleibt Großansicht; Teilen überall über die Mengenleiste „1 · Hälfte · Alle“.**
+9. **Ablegen in die Welt** (`allowDrop`): grundsätzlich aus, je Welt einschaltbar – oder ganz weglassen, bis eine Welt es braucht (Tauschen zwischen Kindern)? **Entschieden (Cornelius, 18.12.2026): Ablegen in die Welt grundsätzlich aus, je Welt über `allowDrop` einschaltbar.**
+10. **Zielspiel und Strategie:** Bleibt es bei gewaltfreien Fassungen (Leitplanke 5), und soll die Strategie-Probe in Sammelfieber wirklich Bots befehligen oder lieber eine eigene kleine Welt bekommen? **Entschieden (Cornelius, 18.12.2026): Gewaltfrei; die Strategie-Probe läuft in Sammelfieber (Bots auswählen und schicken).**
