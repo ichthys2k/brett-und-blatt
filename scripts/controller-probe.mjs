@@ -154,12 +154,15 @@ try {
   // 4b. Fenster (#619–#622): Die Anleitung öffnet mit Fokus im Fenster, B schließt sie, die Partie bleibt.
   await page.locator('button[aria-label="Anleitung anzeigen"]').first().focus();
   await pressPad(0);
-  await page.waitForTimeout(300);
+  // Auf langsamen CI-Läufern braucht das Fenster mehr als 300 ms: bis zu 3 s auf den Fokus im Fenster warten.
+  await page
+    .waitForFunction(() => Boolean(document.activeElement?.closest('[aria-modal="true"]')), null, { timeout: 3000 })
+    .catch(() => {});
   if (!(await page.evaluate(() => Boolean(document.activeElement?.closest('[aria-modal="true"]'))))) {
     throw new Error('Das Fenster der Anleitung sollte den Fokus bekommen');
   }
   await pressPad(1);
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => document.querySelectorAll('[aria-modal="true"]').length === 0, null, { timeout: 3000 }).catch(() => {});
   const afterModal = await page.evaluate(() => ({ open: document.querySelectorAll('[aria-modal="true"]').length, hash: location.hash }));
   if (afterModal.open !== 0 || !afterModal.hash.startsWith('#/partie')) {
     throw new Error(`B sollte die Anleitung schließen und in der Partie bleiben: ${JSON.stringify(afterModal)}`);
