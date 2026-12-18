@@ -24,10 +24,12 @@ export type PartyClientMessage =
   | { type: 'rtc'; to: string; signal: RtcSignal }
   /** Leitung: Spiel wählen (`null` = keins). */
   | { type: 'pick'; game: string | null }
-  /** Leitung: Alle gehen in diesen Spielraum (den die Leitung zuvor angelegt hat). */
-  | { type: 'go'; room: string }
+  /** Leitung: Alle gehen in diesen Raum (den die Leitung zuvor angelegt hat); mit `world` in diese 3D-Welt (#1879). */
+  | { type: 'go'; room: string; world?: string }
   /** Leitung: Zurück zur Bühne. Auch jede Person darf für sich zurückkehren, ohne dass sich etwas ändert. */
   | { type: 'stage' }
+  /** Leitung: Ruhemodus (#1880): Sprache für alle aus, bis die Leitung ihn beendet (Unterricht, Ansagen). */
+  | { type: 'quiet'; on: boolean }
   | { type: 'reportVoice'; member: string }
   | { type: 'releaseVoice'; member: string }
   | { type: 'kick'; member: string }
@@ -46,6 +48,10 @@ export interface PartyView {
   game: string | null;
   /** Spielraum, in dem die Party gerade spielt, `null` auf der Bühne. */
   room: string | null;
+  /** Kennung der 3D-Welt, wenn der Raum eine Welt ist (#1879). */
+  world?: string;
+  /** Ruhemodus: niemand spricht. */
+  quiet?: true;
   members: PartyMember[];
 }
 
@@ -53,7 +59,7 @@ export type PartyServerMessage =
   | ({ type: 'party' } & PartyView)
   | { type: 'rtc'; from: string; signal: RtcSignal }
   /** Alle gehen in diesen Spielraum. */
-  | { type: 'go'; room: string; game: string | null }
+  | { type: 'go'; room: string; game: string | null; world?: string }
   | { type: 'error'; message: string; fatal?: boolean };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -85,10 +91,12 @@ export function parsePartyMessage(raw: string): PartyClientMessage | null {
       return m.game === null || (typeof m.game === 'string' && GAME_ID.test(m.game)) ? { type: 'pick', game: m.game } : null;
     case 'go': {
       const room = typeof m.room === 'string' ? parseRoomCode(m.room) : null;
-      return room ? { type: 'go', room } : null;
+      return room ? { type: 'go', room, ...(typeof m.world === 'string' && GAME_ID.test(m.world) ? { world: m.world } : {}) } : null;
     }
     case 'stage':
       return { type: 'stage' };
+    case 'quiet':
+      return typeof m.on === 'boolean' ? { type: 'quiet', on: m.on } : null;
     case 'leave':
       return { type: 'leave' };
     case 'reportVoice':
@@ -115,6 +123,8 @@ export interface PartySnapshot {
   leader: string | null;
   game: string | null;
   room: string | null;
+  world?: string | null;
+  quiet?: boolean;
   members: Stored[];
   /** Ab diesem Zeitpunkt (ms) darf die Party gelöscht werden; `null`, solange jemand da ist. */
   expiresAt: number | null;
@@ -136,6 +146,8 @@ export class Party {
   private leader: string | null = null;
   private game: string | null = null;
   private room: string | null = null;
+  private world: string | null = null;
+  private quiet = false;
   private expiresAt: number | null = null;
 
   constructor(
@@ -149,12 +161,14 @@ export class Party {
     party.leader = snapshot.leader;
     party.game = snapshot.game;
     party.room = snapshot.room;
+    party.world = snapshot.world ?? null;
+    party.quiet = snapshot.quiet === true;
     party.expiresAt = snapshot.expiresAt;
     return party;
   }
 
   snapshot(): PartySnapshot {
-    return { code: this.code, leader: this.leader, game: this.game, room: this.room, members: [...this.members.values()], expiresAt: this.expiresAt };
+    return { code: this.code, leader: this.leader, game: this.game, room: this.room, world: this.world, quiet: this.quiet, members: [...this.members.values()], expiresAt: this.expiresAt };
   }
 
   /** Wann der Wecker die Party löschen soll; `null`, solange jemand verbunden ist. */
@@ -206,6 +220,7 @@ export class Party {
     const isLeader = id === this.leader;
     switch (message.type) {
       case 'voice':
+        if (message.on && this.quiet) return this.fail(connection, 'Die Leitung hat den Ruhemodus eingeschaltet.');
         if (message.on && this.members.get(id)?.voiceMuted) return this.fail(connection, 'Du bist im Sprachchat stumm geschaltet.');
         if (message.on) this.voice.add(id);
         else this.voice.delete(id);
@@ -223,12 +238,19 @@ export class Party {
       case 'go':
         if (!isLeader) return this.fail(connection, 'Das darf nur die Leitung.');
         this.room = message.room;
+        this.world = message.world ?? null;
         this.broadcast();
-        for (const conn of this.connections.keys()) this.deps.send(conn, { type: 'go', room: message.room, game: this.game });
+        for (const conn of this.connections.keys()) this.deps.send(conn, { type: 'go', room: message.room, game: this.game, ...(message.world ? { world: message.world } : {}) });
         return;
       case 'stage':
         if (!isLeader) return;
         this.room = null;
+        this.world = null;
+        return this.broadcast();
+      case 'quiet':
+        if (!isLeader) return this.fail(connection, 'Das darf nur die Leitung.');
+        this.quiet = message.on;
+        if (message.on) this.voice.clear();
         return this.broadcast();
       case 'reportVoice': {
         const target = this.members.get(message.member);
@@ -336,7 +358,7 @@ export class Party {
         ...(m.voiceMuted ? { voiceMuted: true as const } : {}),
         ...(m.id === this.leader ? { leader: true as const } : {}),
       }));
-    return { code: this.code, you, leader: this.leader ?? '', game: this.game, room: this.room, members };
+    return { code: this.code, you, leader: this.leader ?? '', game: this.game, room: this.room, ...(this.world ? { world: this.world } : {}), ...(this.quiet ? { quiet: true as const } : {}), members };
   }
 
   private broadcast(): void {

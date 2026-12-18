@@ -75,9 +75,30 @@ class PartyService {
     for (const listener of this.listeners) listener();
   }
 
+  private hiddenAt: number | null = null;
+
+  /**
+   * Handys pausieren das Mikrofon, wenn die Seite im Hintergrund war (#1880): Beim Zurückkommen nach mehr als fünf
+   * Sekunden wird es neu geholt, die Party selbst bleibt bestehen.
+   */
+  private onVisible = (): void => {
+    if (document.visibilityState === 'hidden') {
+      this.hiddenAt = Date.now();
+      return;
+    }
+    const away = this.hiddenAt === null ? 0 : Date.now() - this.hiddenAt;
+    this.hiddenAt = null;
+    if (away < 5000 || !this.voice?.getState().joined || !window.matchMedia?.('(pointer: coarse)').matches) return;
+    const voice = this.voice;
+    const muted = voice.getState().muted;
+    voice.leave();
+    void voice.join().then(() => voice.setMuted(muted));
+  };
+
   /** Beim Start der App: die Party vom letzten Mal wieder aufnehmen. */
   restore(): void {
     const code = readItem(CODE_KEY);
+    document.addEventListener('visibilitychange', this.onVisible);
     if (code && GAME_SERVER && !this.state.code) this.join(code);
   }
 
@@ -188,7 +209,7 @@ class PartyService {
     if (message.type === 'go') {
       const view = this.state.view;
       // Die Leitung ist schon im Raum (sie hat ihn angelegt); alle anderen folgen kurz danach.
-      if (view && view.you !== view.leader) window.setTimeout(() => navigate(paths.room(message.room)), FOLLOW_DELAY_MS);
+      if (view && view.you !== view.leader) window.setTimeout(() => navigate(message.world ? paths.worldRoom(message.world, message.room) : paths.room(message.room)), FOLLOW_DELAY_MS);
       return;
     }
     this.ensureVoice(message);
@@ -201,7 +222,7 @@ class PartyService {
   private followStage(view: PartyView): void {
     const previous = this.lastRoom;
     this.lastRoom = view.room;
-    if (previous && !view.room && window.location.hash.startsWith(paths.room(previous))) navigate(paths.online);
+    if (previous && !view.room && window.location.hash.includes(encodeURIComponent(previous))) navigate(paths.party);
   }
 
   private ensureVoice(view: PartyView): void {
@@ -223,7 +244,7 @@ class PartyService {
     if (!view || !this.mesh || !this.voice) return;
     const mine = view.members.find((m) => m.id === view.you);
     // Wer gemeldet wurde, ist stumm, bis die Leitung freigibt.
-    if (mine?.voiceMuted && this.voice.getState().joined) this.voice.stopByRoom();
+    if ((mine?.voiceMuted || view.quiet) && this.voice.getState().joined) this.voice.stopByRoom();
     this.mesh.setPeers(peerWishes(view.members, view.you, false, this.voice.getState().joined));
   }
 
@@ -247,6 +268,10 @@ class PartyService {
   release(member: string): void {
     this.send({ type: 'releaseVoice', member });
   }
+  /** Nur die Leitung: Ruhemodus ein oder aus (#1880). */
+  setQuiet(on: boolean): void {
+    this.send({ type: 'quiet', on });
+  }
   kick(member: string): void {
     this.send({ type: 'kick', member });
   }
@@ -260,6 +285,22 @@ class PartyService {
     const room = await createRoom({ isPublic: false });
     this.send({ type: 'go', room });
     navigate(paths.room(room));
+  }
+
+  /**
+   * Nur die Leitung: einen Raum melden, den sie schon angelegt hat und in dem sie ist (etwa einen privaten
+   * 3D-Welt-Raum, #1879); die Party folgt. Öffentliche Räume meldet niemand: dorthin geht die Party nicht mit.
+   */
+  announce(room: string, world?: string): void {
+    const view = this.state.view;
+    if (!view || view.you !== view.leader) return;
+    this.send({ type: 'go', room, ...(world ? { world } : {}) });
+  }
+
+  /** Ist man gerade Leitung einer Party? Dann soll ein neu angelegter privater Raum die Party mitnehmen. */
+  leads(): boolean {
+    const view = this.state.view;
+    return this.state.status === 'open' && view !== null && view.you === view.leader;
   }
 
   /** Nur die Leitung: zurück zur Bühne, alle im Spielraum gehen mit. */

@@ -24,6 +24,7 @@ import { loadWorldUi, worldInfoById, type WorldUiComponent } from '../../lib/wor
 import { ConsoleFrame, WORLD_RETURN_KEY } from '../ConsoleFrame';
 import { WorldReactions, useReactionChoices } from './WorldReactions';
 import { useKlassenLauf } from './KlassenLauf';
+import { party } from '../../lib/party';
 import type { WorldReaction } from '@brett-und-blatt/welt3d/light';
 
 function parseWorldRoomInput(raw: string): string | null {
@@ -179,6 +180,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
     try {
       const isPublic = await askRoomPublic();
       const nextCode = await createRoom({ isPublic, world: true, hub: worldId, voice: !isPublic });
+      // Die Party (#1879) geht mit, aber nur in einen privaten Raum.
+      if (!isPublic && party.leads()) party.announce(nextCode, worldId);
       navigate(paths.worldRoom(worldId, nextCode, forceFallback ? { fallback: true } : undefined));
     } catch {
       await askAlert({

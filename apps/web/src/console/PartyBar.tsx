@@ -110,6 +110,7 @@ function PartyDialog({ onClose }: { onClose: () => void }) {
       {state.status === 'connecting' && <KnsBanner tone="info">{t('party.connecting')}</KnsBanner>}
       {state.error && <KnsBanner tone="warning">{state.error}</KnsBanner>}
       {voice.error && <KnsBanner tone="warning">{voice.error}</KnsBanner>}
+      {view?.quiet && <KnsBanner tone="info">{t('party.quietNow')}</KnsBanner>}
       <KnsSection>
         <KnsActionRow
           label={t('party.stage')}
@@ -196,6 +197,11 @@ function PartyDialog({ onClose }: { onClose: () => void }) {
           ) : (
             <KnsActionRow label={t('party.playTogether')} action="→" variant="primary" disabled={busy} onAction={() => void go()} />
           )}
+        </KnsSection>
+      )}
+      {amLeader && (
+        <KnsSection hint={t('party.quietHint')}>
+          <KnsActionRow label={view?.quiet ? t('party.quietOff') : t('party.quietOn')} action="→" onAction={() => party.setQuiet(!view?.quiet)} />
         </KnsSection>
       )}
       <KnsSection>

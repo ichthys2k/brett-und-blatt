@@ -150,3 +150,35 @@ describe('Party: Spielfigur (#1878)', () => {
     expect(parsePartyMessage(JSON.stringify({ type: 'hello', key: 'schluessel-nummer-0001', name: 'A', figure: 'quatsch' }))).toEqual({ type: 'hello', key: 'schluessel-nummer-0001', name: 'A' });
   });
 });
+
+describe('Party: 3D-Welten (#1879)', () => {
+  it('die Leitung schickt die Party in einen Welt-Raum', () => {
+    const t = setup();
+    t.join('a', 1);
+    t.join('b', 2);
+    t.party.receive('a', JSON.stringify({ type: 'go', room: '🐶🐱🦊🐻', world: 'kloetzchenland' }));
+    expect(t.sent.b!.some((m) => m.type === 'go' && m.world === 'kloetzchenland')).toBe(true);
+    expect(t.last('b').world).toBe('kloetzchenland');
+    t.party.receive('a', JSON.stringify({ type: 'stage' }));
+    expect(t.last('b').world).toBeUndefined();
+  });
+});
+
+describe('Party: Ruhemodus (#1880)', () => {
+  it('die Leitung schaltet die Sprache für alle aus und wieder frei', () => {
+    const t = setup();
+    t.join('a', 1);
+    t.join('b', 2);
+    t.party.receive('b', JSON.stringify({ type: 'voice', on: true }));
+    t.party.receive('b', JSON.stringify({ type: 'quiet', on: true }));
+    expect(t.last('a').quiet).toBeUndefined();
+    t.party.receive('a', JSON.stringify({ type: 'quiet', on: true }));
+    expect(t.last('b').quiet).toBe(true);
+    expect(t.last('b').members.some((m) => m.voice)).toBe(false);
+    t.party.receive('b', JSON.stringify({ type: 'voice', on: true }));
+    expect(t.last('b').members.some((m) => m.voice)).toBe(false);
+    t.party.receive('a', JSON.stringify({ type: 'quiet', on: false }));
+    t.party.receive('b', JSON.stringify({ type: 'voice', on: true }));
+    expect(t.last('a').members.find((m) => m.voice)).toBeTruthy();
+  });
+});

@@ -41,6 +41,7 @@ export function ConsoleParty() {
       <KnsPage title={`👥 ${t('party.stageTitle')}`} subtitle={t('party.stageSub')}>
         {state.error && <KnsBanner tone="warning">{state.error}</KnsBanner>}
         {state.voice.error && <KnsBanner tone="warning">{state.voice.error}</KnsBanner>}
+        {view?.quiet && <KnsBanner tone="info">{t('party.quietNow')}</KnsBanner>}
         {inParty ? (
           <>
             <ol className="bub-party-stage" aria-label={t('party.members', { n: view.members.length, max: PARTY_MAX_MEMBERS })}>
@@ -79,6 +80,11 @@ export function ConsoleParty() {
                     }}
                   />
                 )}
+              </KnsSection>
+            )}
+            {amLeader && (
+              <KnsSection hint={t('party.quietHint')}>
+                <KnsActionRow label={view.quiet ? t('party.quietOff') : t('party.quietOn')} action="→" onAction={() => party.setQuiet(!view.quiet)} />
               </KnsSection>
             )}
             <KnsSection>
