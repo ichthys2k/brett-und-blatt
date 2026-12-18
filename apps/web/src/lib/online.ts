@@ -32,11 +32,11 @@ export function onlineErrorKey(error: unknown): 'online.tooMany' | 'online.serve
 }
 
 /** `hub`: Kennung eines 3D-Spiels (Welt-Id oder `rumpelpfad`); öffentliche Räume mit Kennung stehen in der Liste offener Runden. */
-export async function createRoom(options?: { isPublic?: boolean; world?: boolean; hub?: string }): Promise<string> {
+export async function createRoom(options?: { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean }): Promise<string> {
   const response = await fetch(`${GAME_SERVER}/rooms`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ isPublic: options?.isPublic ?? true, ...(options?.world ? { world: true } : {}), ...(options?.hub ? { hub: options.hub } : {}) }),
+    body: JSON.stringify({ isPublic: options?.isPublic ?? true, ...(options?.world ? { world: true } : {}), ...(options?.hub ? { hub: options.hub } : {}), ...(options?.voice ? { voice: true } : {}) }),
   });
   if (response.status === 429) throw new TooManyAttemptsError();
   if (!response.ok) throw new Error(`Server antwortet mit ${response.status}`);

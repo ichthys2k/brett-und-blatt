@@ -6,6 +6,8 @@ import type { WorldCameraMode, WorldNetChannelMode } from '@brett-und-blatt/welt
 import { Suspense, lazy, useCallback, useMemo, useState } from 'react';
 import { useFigure } from '../../lib/figureStore';
 import { GAME_SERVER, createRoom, useRoomConnection } from '../../lib/online';
+import { askRoomPublic } from '../../lib/dreiD';
+import { RoomVoice } from '../../components/RoomVoice';
 import { navigate, pageAddress, paths } from '../../lib/router';
 import { storage, type Profile } from '../../lib/storage';
 import { ConsoleFrame } from '../ConsoleFrame';
@@ -112,7 +114,8 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
     if (!GAME_SERVER || roomBusy) return;
     setRoomBusy(true);
     try {
-      const nextCode = await createRoom({ isPublic: true, world: true, hub: 'rumpelpfad' });
+      const isPublic = await askRoomPublic();
+      const nextCode = await createRoom({ isPublic, world: true, hub: 'rumpelpfad', voice: !isPublic });
       navigate(paths.obstacleRaceRoom(nextCode, forceFallback ? { fallback: true } : undefined));
     } catch {
       await askAlert({ title: 'Online-Raum nicht erreichbar', text: 'Der Spieleserver hat nicht geantwortet. Bitte Verbindung prüfen und erneut versuchen.' });
@@ -163,6 +166,7 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
 
   return (
     <ConsoleFrame tab={null}>
+      {code && GAME_SERVER && <RoomVoice connection={connection} state={roomState} />}
       <div className="rmp-shell">
         <header className="rmp-hud" aria-label="Rumpelpfad-Steuerung">
           <div className="rmp-row">

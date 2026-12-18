@@ -888,12 +888,14 @@ export default {
       let isPublic = true;
       let world = false;
       let hub: string | undefined;
+      let voice = false;
       try {
-        const body = (await request.json()) as { isPublic?: boolean; world?: boolean; hub?: string };
+        const body = (await request.json()) as { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean };
         if (typeof body?.isPublic === 'boolean') isPublic = body.isPublic;
         // Welt-Raum (#1669): nur als privater Raum, damit die große Runde nicht in der offenen Liste landet.
         if (typeof body?.hub === 'string' && /^[a-z0-9-]{1,32}$/.test(body.hub)) hub = body.hub;
         if (body?.world === true && (!isPublic || hub)) world = true;
+        if (body?.voice === true && !isPublic) voice = true;
       } catch {
         // Leerer Body: Standard beibehalten
       }
@@ -902,7 +904,7 @@ export default {
         const code = randomRoomCode(randomInt);
         // Die Codes der öffentlichen Tavernen sind reserviert (#916).
         if (isTavernCode(code)) continue;
-        if (await roomStub(env, code).create(code, isPublic, world, hub)) return json({ code }, 201, cors);
+        if (await roomStub(env, code).create(code, isPublic, world, hub, voice)) return json({ code }, 201, cors);
       }
       return json({ error: 'busy' }, 503, cors);
     }
@@ -1765,11 +1767,12 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /** Legt den Raum an. false, wenn es ihn unter diesem Code schon gibt. */
-  async create(code: string, isPublic = true, world = false, hub?: string): Promise<boolean> {
+  async create(code: string, isPublic = true, world = false, hub?: string, voice = false): Promise<boolean> {
     if (this.room) return false;
     this.room = new Room(code, this.deps(), isPublic);
     if (world) this.room.makeWorld();
     if (hub) this.room.makeHub(hub);
+    if (voice) this.room.allowVoice();
     await this.persist();
     return true;
   }

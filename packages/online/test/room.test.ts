@@ -2116,3 +2116,15 @@ describe('Echtzeit-Welten / WorldNet (#1616)', () => {
   });
 });
 
+
+describe('Sprachchat in privaten 3D-Räumen', () => {
+  it('allowVoice schaltet den Sprachchat nur in privaten Räumen frei', () => {
+    const env = setup();
+    const priv = new Room('🦊🍎🚀🎉', env.deps, false);
+    priv.allowVoice();
+    expect(priv.snapshot().lobby.voice).toBe(true);
+    const pub = new Room('🦊🍎🚀🎈', env.deps, true);
+    pub.allowVoice();
+    expect(pub.snapshot().lobby.voice).toBeUndefined();
+  });
+});

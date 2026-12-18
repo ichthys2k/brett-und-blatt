@@ -801,7 +801,7 @@ export function RumpelStage({
         bridge,
         localMemberId: you,
         serverUrl: iceServerUrl,
-        forceFallback: Boolean(forceFallback),
+        forceFallback: Boolean(forceFallback) || latestRoomRef.current?.world === true,
         plausibility: { bounds: RUMPEL_BOUNDS },
         pushGuard: new WorldPushGuard(),
         localPositionProvider: () => playerPoseRef.current.pos,

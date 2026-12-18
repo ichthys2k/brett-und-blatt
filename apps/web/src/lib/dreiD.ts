@@ -1,3 +1,4 @@
+import { askConfirm } from '@brett-und-blatt/ui';
 import type { OpenRoomListing } from '@brett-und-blatt/online';
 import { paths } from './router';
 import { publishedWorlds, worldGenreLabel, worldSymbol } from './worlds';
@@ -41,4 +42,14 @@ export function withHubNames(room: OpenRoomListing): OpenRoomListing {
   if (!room.hub) return room;
   const game = threeDGames().find((g) => g.id === room.hub);
   return game ? { ...room, gameName: game.name, gameEmoji: game.symbol } : room;
+}
+
+/** Fragt beim Eröffnen eines 3D-Raums, ob er in der Liste offener Runden stehen soll. Esc und „Privat“ geben `false`. */
+export async function askRoomPublic(): Promise<boolean> {
+  return askConfirm({
+    title: 'Wer darf mitspielen?',
+    text: 'Öffentlich: Der Raum steht in der Liste offener Runden, ohne Sprachchat. Privat: nur mit Code oder Link, mit Sprachchat.',
+    action: 'Öffentlich',
+    cancel: 'Privat',
+  });
 }

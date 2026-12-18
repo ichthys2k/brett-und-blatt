@@ -469,6 +469,11 @@ export class Room {
     this.worldRoom = true;
   }
 
+  /** Schaltet den Sprachchat von Anfang an frei (private 3D-Räume); die Raumleitung kann ihn wieder abschalten. */
+  allowVoice(): void {
+    if (!this.lobby.isPublic) this.lobby.voice = true;
+  }
+
   /** Meldet den Raum als offene Runde eines 3D-Spiels (Welt, Rumpelpfad, Spielwiese); bleibt beim Speichern erhalten. */
   makeHub(hub: string): void {
     this.hub = hub;
