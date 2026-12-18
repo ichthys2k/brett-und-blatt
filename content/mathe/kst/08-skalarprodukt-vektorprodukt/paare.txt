@@ -1,0 +1,30 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-08-paare","name":"Mathe Kursstufe – Skalarprodukt und Vektorprodukt (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1792) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:kst-08:p-skp-formel	Brett & Blatt::Mathe::Skalarprodukt und Vektorprodukt	\(\vec{a} \cdot \vec{b}\) in Komponenten	\(a_1 b_1 + a_2 b_2 + a_3 b_3\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-08:p-skp-ergebnis	Brett & Blatt::Mathe::Skalarprodukt und Vektorprodukt	Art des Ergebnisses beim Skalarprodukt	Zahl (Skalar)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-08:p-kp-ergebnis	Brett & Blatt::Mathe::Skalarprodukt und Vektorprodukt	Art des Ergebnisses beim Vektorprodukt	Vektor	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-08:p-orthogonal	Brett & Blatt::Mathe::Skalarprodukt und Vektorprodukt	\(\vec{a} \cdot \vec{b} = 0\)	Die Vektoren sind orthogonal	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-08:p-selbst	Brett & Blatt::Mathe::Skalarprodukt und Vektorprodukt	\(\vec{a} \cdot \vec{a}\)	\(|\vec{a}|^2\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-08:p-laenge	Brett & Blatt::Mathe::Skalarprodukt und Vektorprodukt	\(|\vec{v}|\) mit dem Skalarprodukt	\(\sqrt{\vec{v} \cdot \vec{v}}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-08:p-cos	Brett & Blatt::Mathe::Skalarprodukt und Vektorprodukt	\(\cos\varphi\)	\(\dfrac{\vec{a} \cdot \vec{b}}{|\vec{a}|\,|\vec{b}|}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-08:p-spitz	Brett & Blatt::Mathe::Skalarprodukt und Vektorprodukt	Skalarprodukt größer als 0	Spitzer Winkel	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-08:p-stumpf	Brett & Blatt::Mathe::Skalarprodukt und Vektorprodukt	Skalarprodukt kleiner als 0	Stumpfer Winkel	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-08:p-cos60	Brett & Blatt::Mathe::Skalarprodukt und Vektorprodukt	\(\cos\varphi = \frac{1}{2}\)	\(\varphi = 60^\circ\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-08:p-cos135	Brett & Blatt::Mathe::Skalarprodukt und Vektorprodukt	\(\cos\varphi = -\frac{\sqrt{2}}{2}\)	\(\varphi = 135^\circ\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-08:p-senkrecht	Brett & Blatt::Mathe::Skalarprodukt und Vektorprodukt	Lage von \(\vec{a} \times \vec{b}\) zu \(\vec{a}\) und \(\vec{b}\)	Senkrecht auf beiden	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-08:p-anti	Brett & Blatt::Mathe::Skalarprodukt und Vektorprodukt	\(\vec{b} \times \vec{a}\)	\(-(\vec{a} \times \vec{b})\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-08:p-parallel	Brett & Blatt::Mathe::Skalarprodukt und Vektorprodukt	\(\vec{a} \times \vec{b} = \vec{0}\)	Die Vektoren sind parallel	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-08:p-parallelogramm	Brett & Blatt::Mathe::Skalarprodukt und Vektorprodukt	\(|\vec{a} \times \vec{b}|\)	Flächeninhalt des Parallelogramms	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-08:p-dreieck	Brett & Blatt::Mathe::Skalarprodukt und Vektorprodukt	\(\frac{1}{2}\,|\vec{AB} \times \vec{AC}|\)	Flächeninhalt des Dreiecks	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-08:p-sinus	Brett & Blatt::Mathe::Skalarprodukt und Vektorprodukt	\(|\vec{a}|\,|\vec{b}|\sin\varphi\)	\(|\vec{a} \times \vec{b}|\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-08:p-spat	Brett & Blatt::Mathe::Skalarprodukt und Vektorprodukt	\((\vec{a} \times \vec{b}) \cdot \vec{c}\)	Spatprodukt	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-08:p-spatvolumen	Brett & Blatt::Mathe::Skalarprodukt und Vektorprodukt	\(|(\vec{a} \times \vec{b}) \cdot \vec{c}|\)	Volumen des Spats	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-08:p-pyramide	Brett & Blatt::Mathe::Skalarprodukt und Vektorprodukt	\(\frac{1}{6}\,|(\vec{a} \times \vec{b}) \cdot \vec{c}|\)	Volumen der dreiseitigen Pyramide	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-08:p-komplanar	Brett & Blatt::Mathe::Skalarprodukt und Vektorprodukt	Spatprodukt gleich 0	Die Vektoren sind komplanar	fach::mathe klasse::12 klasse::13 niveau::e

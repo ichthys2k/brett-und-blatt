@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"kst-02-begriffe","name":"Mathe Kursstufe – Euler-Zahl und e-Funktion (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1792) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:kst-02:b-euler-zahl	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	Euler'sche Zahl	Die irrationale Zahl \(e \approx 2{,}718\), Basis der natürlichen Exponentialfunktion.	Basis<br>2,718<br>irrational<br>Exponentialfunktion<br>Napier	\(e \approx 2{,}71828\)		Zahl e	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:b-e-funktion	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	e-Funktion	Die Exponentialfunktion mit der Basis \(e\), also \(f(x) = e^x\); sie ist gleich ihrer Ableitung.	Ableitung<br>Basis<br>Eulersche Zahl<br>wächst<br>Potenz	\(f(x) = e^x\)		natürliche Exponentialfunktion	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:b-ln	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	natürlicher Logarithmus	Die Umkehrfunktion der e-Funktion; \(\ln a\) ist die Lösung von \(e^x = a\).	Umkehrfunktion<br>Basis e<br>Logarithmus<br>Hochzahl<br>lg	\(\ln(e^3) = 3\)		ln	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:b-asymptote	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	Asymptote	Eine Gerade, der sich der Graph beliebig nahe annähert, ohne sie zu erreichen.	Gerade<br>nähert<br>Grenzwert<br>unendlich<br>waagrecht	\(f(x) = e^x\) hat die Asymptote \(y = 0\).			fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:b-kettenregel	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	Kettenregel	Regel zum Ableiten verketteter Funktionen: innere Ableitung mal äußere Ableitung.	innere<br>äußere<br>Verkettung<br>Funktion<br>Klammer	\((e^{2x})' = 2e^{2x}\)			fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:b-stammfunktion	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	Stammfunktion	Eine Funktion \(F\), deren Ableitung \(f\) ist: \(F' = f\).	Ableitung<br>Aufleiten<br>Integral<br>Konstante<br>C	\(F(x) = e^x\) für \(f(x) = e^x\)		Aufleitung	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:b-wachstum	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	exponentielles Wachstum	Ein Bestand nimmt in gleichen Zeitspannen um denselben Faktor zu.	Faktor<br>Prozent<br>Zunahme<br>Bestand<br>Zeit	\(N(t) = N_0 e^{kt}\) mit \(k &gt; 0\)			fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:b-zerfall	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	exponentieller Zerfall	Ein Bestand nimmt in gleichen Zeitspannen um denselben Faktor ab; bei \(e^{kt}\) ist \(k &lt; 0\).	Abnahme<br>Faktor<br>Halbwertszeit<br>Bestand<br>kleiner	\(N(t) = N_0 e^{-0{,}1t}\)			fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:b-wachstumsrate	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	Änderungsrate	Die momentane Änderung eines Bestands pro Zeiteinheit; mathematisch die Ableitung \(N'(t)\).	Ableitung<br>Zeit<br>momentan<br>Steigung<br>pro	\(N(t) = e^{0{,}2t}\) hat \(N'(0) = 0{,}2\)			fach::mathe klasse::12 klasse::13 niveau::e

@@ -79,6 +79,56 @@ describe('Sprechtext für den Vorleser (#1432)', () => {
     expect(mathToSpeech('\\(A(1|b|3)\\)')).not.toContain('Betrag');
   });
 
+  it('Vektorprodukt, Skalarprodukt, Pfeil-Vektor (Kursstufe)', () => {
+    const cases: [string, string][] = [
+      ['\\(\\vec{a} \\times \\vec{b}\\)', 'Vektor a Kreuz Vektor b'],
+      ['\\(2 \\times 3\\)', 'zwei mal drei'],
+      ['\\(\\vec{a} \\circ \\vec{b}\\)', 'Vektor a mal Vektor b'],
+      ['\\(\\overrightarrow{AB}\\)', 'Vektor A B'],
+    ];
+    for (const [input, speech] of cases) expect(mathToSpeech(input), input).toBe(speech);
+  });
+
+  it('Integral, Grenzwert, Zahlbereiche und Mengen', () => {
+    const cases: [string, string][] = [
+      ['\\(\\int_a^b f(x)\\,dx\\)', 'Integral von a bis b f(x) d x'],
+      ['\\(\\int_{0}^{2} x\\,dx\\)', 'Integral von null bis zwei x d x'],
+      ['\\(\\int f(x)\\,dx\\)', 'Integral f(x) d x'],
+      ['\\(\\lim_{x\\to\\infty} f(x)\\)', 'Limes für x gegen unendlich f(x)'],
+      ['\\(x \\to -\\infty\\) und \\(\\pm 2\\)', 'x gegen minus unendlich und plus minus zwei'],
+      ['x → ∞', 'x gegen unendlich'],
+      ['\\(\\mathbb{R}\\setminus\\{0\\}\\)', 'die reellen Zahlen ohne die Menge null'],
+      ['\\(\\{x \\mid x>2\\}\\)', 'die Menge x mit x größer als zwei'],
+      ['\\(A \\cap B\\)', 'A geschnitten mit B'],
+      ['\\(P(A \\mid B)\\)', 'P(A unter der Bedingung B)'],
+    ];
+    for (const [input, speech] of cases) expect(mathToSpeech(input), input).toBe(speech);
+  });
+
+  it('Griechische Buchstaben und Winkelfunktionen', () => {
+    expect(mathToSpeech('\\(\\cos \\varphi\\) und \\(\\sin\\alpha\\)')).toBe('Kosinus phi und Sinus alpha');
+    expect(mathToSpeech('\\(\\mu\\) und \\(\\sigma\\) und μ und σ')).toBe('mü und sigma und mü und sigma');
+  });
+
+  it('Ableitungsstrich, Indizes, Betrag und „t“ nach Zahlen', () => {
+    const cases: [string, string][] = [
+      ["\\(f'(x)\\)", 'f Strich von x'],
+      ["\\(f''(x)\\)", 'f zwei Strich von x'],
+      ["\\(u'v\\)", 'u Strich v'],
+      ['\\(P_A(B)\\)', 'P A von B'],
+      ['\\(P_{\\text{krank}}(T)\\)', 'P krank von T'],
+      ['\\(e^{-0{,}5t}\\)', 'e hoch minus null Komma fünf t'],
+      ['\\(2t\\)', 'zwei t'],
+      ['\\(|x-2|\\)', 'Betrag von x minus zwei'],
+      ['\\(|2x+1| + 3\\)', 'Betrag von zwei x plus eins, plus drei'],
+    ];
+    for (const [input, speech] of cases) expect(mathToSpeech(input), input).toBe(speech);
+    expect(mathToSpeech("\\((e^x)' = e^{kx}\\)")).toBe('(e hoch x) Strich ist gleich e hoch kx');
+    expect(mathToSpeech('x³/3 und \\(e^{\\ln(a)}\\)')).toBe('x hoch drei geteilt durch drei und e hoch ln(a)');
+    expect(mathToSpeech('2 t und 5 m')).toBe('zwei Tonnen und fünf Meter');
+    expect(mathToSpeech('\\(A(1|2x|3)\\)')).not.toContain('Betrag');
+  });
+
   it('Rechenzeichen, Lücken und Klammern', () => {
     expect(mathToSpeech('6 · _ = 48')).toBe('sechs mal Lücke ist gleich achtundvierzig');
     expect(mathToSpeech('68 : 7 = _ Rest 5. Welche Zahl gehört in die Lücke?')).toBe('achtundsechzig geteilt durch sieben ist gleich Lücke Rest fünf. Welche Zahl gehört in die Lücke?');

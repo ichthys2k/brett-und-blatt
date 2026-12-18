@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"kst-01-merkkaesten","name":"Mathe Kursstufe – Produkt- und Kettenregel (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1792) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:kst-01:mk-produktregel	Brett & Blatt::Mathe::Produkt- und Kettenregel	Für \(f(x) = u(x) \cdot v(x)\) gilt \(f'(x) = {{c1::u'(x) \cdot v(x)}} + {{c2::u(x) \cdot v'(x)}}\). Die Ableitungen dürfen {{c3::nicht}} einfach multipliziert werden. Man braucht die Regel, wenn zwei Faktoren mit {{c4::x}} auftreten.	Produktregel	\((x^2 \cdot (x+3))' = 2x(x+3) + x^2 \cdot 1 = 3x^2 + 6x\)			fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-01:mk-kettenregel	Brett & Blatt::Mathe::Produkt- und Kettenregel	Bei \(f(x) = u(v(x))\) gilt \(f'(x) = {{c1::u'(v(x))}} \cdot {{c2::v'(x)}}\): äußere Ableitung mal {{c3::innere Ableitung}}. Die innere Ableitung zu vergessen heißt: das {{c4::Nachdifferenzieren}} vergessen.	Kettenregel	\(((x^2+1)^3)' = 3(x^2+1)^2 \cdot 2x\)			fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-01:mk-kette-linear	Brett & Blatt::Mathe::Produkt- und Kettenregel	Für \(f(x) = (ax + b)^n\) gilt \(f'(x) = {{c1::n \cdot a}} \cdot (ax + b)^{{{c2::n - 1}}}\). Der Faktor \(a\) ist die {{c3::innere Ableitung}}. Beim Einsetzen von \(x_0\) berechnet man zuerst {{c4::\(a x_0 + b\)}}.	Kettenregel mit linearer innerer Funktion	\(((2x+5)^3)' = 6(2x+5)^2\)			fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-01:mk-quotientenregel	Brett & Blatt::Mathe::Produkt- und Kettenregel	Für \(f(x) = \frac{u(x)}{v(x)}\) gilt \(f'(x) = \frac{{{c1::u'v}} {{c2::-}} {{c3::uv'}}}{{{c4::v^2}}}\). Die Reihenfolge im Zähler ist wichtig, im Nenner steht das {{c4::Quadrat}} des Nenners.	Quotientenregel	\(\left(\frac{x}{x+2}\right)' = \frac{(x+2) - x}{(x+2)^2} = \frac{2}{(x+2)^2}\)			fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-01:mk-extrempunkte	Brett & Blatt::Mathe::Produkt- und Kettenregel	Schritte zu Extrempunkten: \(f'\) bilden (mit {{c1::Produkt- oder Kettenregel}}), \(f'(x) = {{c2::0}}\) lösen, am {{c3::Vorzeichenwechsel}} von \(f'\) Hoch- oder Tiefpunkt erkennen, zuletzt den \(y\)-Wert mit {{c4::\(f(x_0)\)}} berechnen.	Extrempunkte bestimmen	\(f(x) = x(x-6)^2\): \(f'(x) = 3(x-6)(x-2)\), Hochpunkt bei \(x = 2\), \(f(2) = 32\).			fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-01:mk-tangente-regeln	Brett & Blatt::Mathe::Produkt- und Kettenregel	Die Tangente im Punkt mit \(x_0\) hat die Steigung \(m = {{c1::f'(x_0)}}\) und die Gleichung \(y = {{c2::m(x - x_0)}} + {{c3::f(x_0)}}\). Die Ableitung bildet man bei verketteten Funktionen mit der {{c4::Kettenregel}}.	Tangente mit Ketten- und Produktregel	\(f(x) = (x+1)^2\), \(x_0 = 1\): \(m = 4\), \(y = 4(x-1) + 4 = 4x\).			fach::mathe klasse::12 klasse::13 niveau::e

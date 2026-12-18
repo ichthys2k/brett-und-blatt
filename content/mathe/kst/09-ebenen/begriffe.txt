@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"kst-09-begriffe","name":"Mathe Kursstufe – Ebenen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1792) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:kst-09:b-spannvektoren	Brett & Blatt::Mathe::Ebenen	Spannvektoren	Zwei Vektoren, die in der Ebene verlaufen und keine Vielfachen voneinander sind; sie geben in der Parameterform die beiden Richtungen an.	Richtung<br>Ebene<br>Vektor<br>nicht parallel<br>Parameter	\(\vec{u}, \vec{v}\) in \(\vec{x} = \vec{a} + r\vec{u} + s\vec{v}\)		Richtungsvektoren der Ebene	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:b-stuetzvektor	Brett & Blatt::Mathe::Ebenen	Stützvektor	Der Ortsvektor eines festen Punkts der Ebene; die Parameterform startet dort.	Ortsvektor<br>Punkt<br>Ebene<br>Anfang<br>fest	\(\vec{a}\) in der Parameterform		Aufpunkt	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:b-normalenvektor	Brett & Blatt::Mathe::Ebenen	Normalenvektor	Ein Vektor ungleich dem Nullvektor, der senkrecht auf der Ebene steht, also auf jedem Vektor, der in der Ebene liegt.	senkrecht<br>Ebene<br>Vektor<br>orthogonal<br>Lot	Jedes Vielfache (außer 0) taugt ebenfalls		Normale	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:b-parameterform	Brett & Blatt::Mathe::Ebenen	Parameterform	Die Darstellung einer Ebene als Stützvektor plus Vielfache zweier Spannvektoren mit den beiden Parametern r und s.	Stützvektor<br>Spannvektor<br>Parameter<br>Ebene<br>Gleichung	\(\vec{x} = \vec{a} + r\vec{u} + s\vec{v}\)		Parametergleichung	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:b-normalenform	Brett & Blatt::Mathe::Ebenen	Normalenform	Die Darstellung einer Ebene durch einen Punkt und einen Normalenvektor: Jeder Verbindungsvektor zum Stützpunkt steht senkrecht auf n.	Normalenvektor<br>Skalarprodukt<br>null<br>senkrecht<br>Gleichung	\((\vec{x} - \vec{a}) \cdot \vec{n} = 0\)		Normalengleichung	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:b-koordinatenform	Brett & Blatt::Mathe::Ebenen	Koordinatenform	Die Darstellung einer Ebene als lineare Gleichung in den Koordinaten; die Beiwerte sind die Komponenten eines Normalenvektors.	Gleichung<br>Koordinaten<br>linear<br>Beiwert<br>x₁	\(n_1x_1 + n_2x_2 + n_3x_3 = d\)		Koordinatengleichung	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:b-kreuzprodukt	Brett & Blatt::Mathe::Ebenen	Kreuzprodukt	Eine Rechenvorschrift, die aus zwei Vektoren einen dritten macht, der auf beiden senkrecht steht; das Ergebnis liefert einen Normalenvektor der aufgespannten Ebene.	senkrecht<br>Vektor<br>Normalenvektor<br>Spannvektoren<br>multiplizieren	\(\vec{u} \times \vec{v}\); Vertauschen ändert das Vorzeichen		Vektorprodukt	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:b-spurpunkt-ebene	Brett & Blatt::Mathe::Ebenen	Spurpunkt einer Ebene	Ein Schnittpunkt der Ebene mit einer Koordinatenachse; man erhält ihn, indem man die beiden anderen Koordinaten null setzt.	Achse<br>Schnittpunkt<br>Koordinate<br>null<br>Ebene	Auf der x₂-Achse gilt x₁ = x₃ = 0		Achsenschnittpunkt	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:b-achsenabschnittsform	Brett & Blatt::Mathe::Ebenen	Achsenabschnittsform	Eine Gleichung der Ebene, an der man die Schnittpunkte mit den Koordinatenachsen direkt ablesen kann.	Achse<br>Abschnitt<br>Schnittpunkt<br>Nenner<br>Koordinatenform	\(\frac{x_1}{a} + \frac{x_2}{b} + \frac{x_3}{c} = 1\)			fach::mathe klasse::12 klasse::13 niveau::e

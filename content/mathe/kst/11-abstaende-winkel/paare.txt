@@ -1,0 +1,29 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-11-paare","name":"Mathe Kursstufe – Abstände und Winkel (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1792) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:kst-11:p-hnf	Brett & Blatt::Mathe::Abstände und Winkel	Hesse'sche Normalenform von \(\vec{n} \cdot \vec{x} = d\)	\(\frac{\vec{n} \cdot \vec{x} - d}{|\vec{n}|} = 0\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-11:p-abst-pe	Brett & Blatt::Mathe::Abstände und Winkel	Abstand Punkt–Ebene	\(\frac{|\vec{n} \cdot \vec{p} - d|}{|\vec{n}|}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-11:p-abst-pg	Brett & Blatt::Mathe::Abstände und Winkel	Abstand Punkt–Gerade	\(\frac{|\overrightarrow{AP} \times \vec{u}|}{|\vec{u}|}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-11:p-abst-wg	Brett & Blatt::Mathe::Abstände und Winkel	Abstand windschiefer Geraden	\(\frac{|\overrightarrow{AB} \cdot (\vec{u} \times \vec{v})|}{|\vec{u} \times \vec{v}|}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-11:p-cos-gg	Brett & Blatt::Mathe::Abstände und Winkel	Schnittwinkel zweier Geraden	\(\cos \varphi = \frac{|\vec{u} \cdot \vec{v}|}{|\vec{u}| \cdot |\vec{v}|}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-11:p-sin-ge	Brett & Blatt::Mathe::Abstände und Winkel	Schnittwinkel Gerade–Ebene	\(\sin \varphi = \frac{|\vec{u} \cdot \vec{n}|}{|\vec{u}| \cdot |\vec{n}|}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-11:p-cos-ee	Brett & Blatt::Mathe::Abstände und Winkel	Schnittwinkel zweier Ebenen	\(\cos \varphi = \frac{|\vec{n}_1 \cdot \vec{n}_2|}{|\vec{n}_1| \cdot |\vec{n}_2|}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-11:p-lotgerade	Brett & Blatt::Mathe::Abstände und Winkel	Lotgerade von P auf E	\(\vec{x} = \vec{p} + t \cdot \vec{n}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-11:p-par-ge	Brett & Blatt::Mathe::Abstände und Winkel	Gerade g parallel zur Ebene E	\(\vec{u} \cdot \vec{n} = 0\) (und A nicht in E)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-11:p-senk-ge	Brett & Blatt::Mathe::Abstände und Winkel	Gerade g senkrecht zur Ebene E	\(\vec{u}\) ist ein Vielfaches von \(\vec{n}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-11:p-in-e	Brett & Blatt::Mathe::Abstände und Winkel	Punkt P liegt in E	Der Zähler \(\vec{n} \cdot \vec{p} - d\) ist 0	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-11:p-abst-pee	Brett & Blatt::Mathe::Abstände und Winkel	Abstand paralleler Ebenen	Abstand eines Punkts der einen von der anderen Ebene	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-11:p-windschief	Brett & Blatt::Mathe::Abstände und Winkel	windschiefe Geraden	nicht parallel und ohne gemeinsamen Punkt	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-11:p-lotfuss	Brett & Blatt::Mathe::Abstände und Winkel	Lotfußpunkt	Schnittpunkt der Lotgeraden mit der Ebene	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-11:p-spitz	Brett & Blatt::Mathe::Abstände und Winkel	Schnittwinkel (Wertebereich)	spitzer Winkel von 0° bis 90°	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-11:p-cos60	Brett & Blatt::Mathe::Abstände und Winkel	\(\cos 60°\)	\(\frac{1}{2}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-11:p-cos45	Brett & Blatt::Mathe::Abstände und Winkel	\(\cos 45°\)	\(\frac{\sqrt{2}}{2}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-11:p-cos30	Brett & Blatt::Mathe::Abstände und Winkel	\(\cos 30°\)	\(\frac{\sqrt{3}}{2}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-11:p-laenge-n	Brett & Blatt::Mathe::Abstände und Winkel	Länge von \((2|3|6)\)	7	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-11:p-laenge-m	Brett & Blatt::Mathe::Abstände und Winkel	Länge von \((1|2|2)\)	3	fach::mathe klasse::12 klasse::13 niveau::e

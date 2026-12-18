@@ -1,0 +1,27 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-09-paare","name":"Mathe Kursstufe – Ebenen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1792) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:kst-09:p-para	Brett & Blatt::Mathe::Ebenen	\(\vec{x} = \vec{a} + r\vec{u} + s\vec{v}\)	Parameterform einer Ebene	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:p-normal	Brett & Blatt::Mathe::Ebenen	\((\vec{x} - \vec{a}) \cdot \vec{n} = 0\)	Normalenform	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:p-koord	Brett & Blatt::Mathe::Ebenen	\(n_1x_1 + n_2x_2 + n_3x_3 = d\)	Koordinatenform	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:p-achsen	Brett & Blatt::Mathe::Ebenen	\(\frac{x_1}{a} + \frac{x_2}{b} + \frac{x_3}{c} = 1\)	Achsenabschnittsform	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:p-nv	Brett & Blatt::Mathe::Ebenen	Normalenvektor einer Ebene	Steht senkrecht auf allen Vektoren der Ebene	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:p-spann	Brett & Blatt::Mathe::Ebenen	Spannvektoren einer Ebene	Liegen in der Ebene und sind keine Vielfachen voneinander	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:p-kreuz	Brett & Blatt::Mathe::Ebenen	\(\vec{u} \times \vec{v}\)	Ein Normalenvektor der von u und v aufgespannten Ebene	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:p-parallel	Brett & Blatt::Mathe::Ebenen	Normalenvektoren zweier Ebenen sind Vielfache	Die Ebenen sind parallel oder identisch	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:p-senkrecht	Brett & Blatt::Mathe::Ebenen	Skalarprodukt der Normalenvektoren ist 0	Die Ebenen stehen senkrecht aufeinander	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:p-dreipunkte	Brett & Blatt::Mathe::Ebenen	Ebene durch A, B und C	Stützpunkt A, Spannvektoren \(\overrightarrow{AB}\) und \(\overrightarrow{AC}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:p-pp-koord	Brett & Blatt::Mathe::Ebenen	Punktprobe in Koordinatenform	Koordinaten einsetzen und die Gleichung prüfen	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:p-pp-param	Brett & Blatt::Mathe::Ebenen	Punktprobe in Parameterform	Gleichungssystem für r und s lösen und die dritte Gleichung prüfen	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:p-spur2	Brett & Blatt::Mathe::Ebenen	Schnittpunkt mit der x₂-Achse	x₁ = 0 und x₃ = 0 setzen	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:p-d	Brett & Blatt::Mathe::Ebenen	Rechte Seite d der Koordinatenform	\(d = \vec{n} \cdot \vec{a}\) (Normalenvektor mal Punkt der Ebene)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:p-d0	Brett & Blatt::Mathe::Ebenen	Koordinatenform mit d = 0	Die Ebene geht durch den Ursprung	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:p-x3	Brett & Blatt::Mathe::Ebenen	Ebene x₃ = 2	Parallel zur x₁x₂-Ebene im Abstand 2	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:p-spurbsp	Brett & Blatt::Mathe::Ebenen	2x₁ + 3x₂ + 6x₃ = 6	Achsenschnittpunkte (3|0|0), (0|2|0) und (0|0|1)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-09:p-umwandlung	Brett & Blatt::Mathe::Ebenen	Parameterform in Koordinatenform umwandeln	Normalenvektor als Kreuzprodukt, dann den Stützpunkt einsetzen	fach::mathe klasse::12 klasse::13 niveau::e

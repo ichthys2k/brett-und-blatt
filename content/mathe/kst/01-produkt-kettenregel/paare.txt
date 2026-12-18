@@ -1,0 +1,28 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-01-paare","name":"Mathe Kursstufe – Produkt- und Kettenregel (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1792) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:kst-01:p-kette1	Brett & Blatt::Mathe::Produkt- und Kettenregel	\(f(x) = (3x+1)^2\)	\(f'(x) = 6(3x+1)\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-01:p-kette2	Brett & Blatt::Mathe::Produkt- und Kettenregel	\(f(x) = (2x-5)^3\)	\(f'(x) = 6(2x-5)^2\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-01:p-kette3	Brett & Blatt::Mathe::Produkt- und Kettenregel	\(f(x) = (x^2+1)^2\)	\(f'(x) = 4x(x^2+1)\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-01:p-kette4	Brett & Blatt::Mathe::Produkt- und Kettenregel	\(f(x) = (x-4)^5\)	\(f'(x) = 5(x-4)^4\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-01:p-kette5	Brett & Blatt::Mathe::Produkt- und Kettenregel	\(f(x) = \sqrt{2x+1}\)	\(f'(x) = \frac{1}{\sqrt{2x+1}}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-01:p-kette6	Brett & Blatt::Mathe::Produkt- und Kettenregel	\(f(x) = \frac{1}{2x+1}\)	\(f'(x) = -\frac{2}{(2x+1)^2}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-01:p-produkt1	Brett & Blatt::Mathe::Produkt- und Kettenregel	\(f(x) = x \cdot (x+1)\)	\(f'(x) = 2x + 1\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-01:p-produkt2	Brett & Blatt::Mathe::Produkt- und Kettenregel	\(f(x) = x^2 \cdot (x-1)\)	\(f'(x) = 3x^2 - 2x\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-01:p-produkt3	Brett & Blatt::Mathe::Produkt- und Kettenregel	\(f(x) = x^3 \cdot (x+2)\)	\(f'(x) = 4x^3 + 6x^2\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-01:p-quotient1	Brett & Blatt::Mathe::Produkt- und Kettenregel	\(f(x) = \frac{x}{x+1}\)	\(f'(x) = \frac{1}{(x+1)^2}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-01:p-quotient2	Brett & Blatt::Mathe::Produkt- und Kettenregel	\(f(x) = \frac{x}{x+2}\)	\(f'(x) = \frac{2}{(x+2)^2}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-01:p-regel-produkt	Brett & Blatt::Mathe::Produkt- und Kettenregel	Produktregel	\(u'v + uv'\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-01:p-regel-kette	Brett & Blatt::Mathe::Produkt- und Kettenregel	Kettenregel	\(f'(g(x)) \cdot g'(x)\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-01:p-regel-quotient	Brett & Blatt::Mathe::Produkt- und Kettenregel	Quotientenregel	\(\frac{u'v - uv'}{v^2}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-01:p-extrem-notwendig	Brett & Blatt::Mathe::Produkt- und Kettenregel	notwendige Bedingung für eine Extremstelle	\(f'(x_0) = 0\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-01:p-hochpunkt	Brett & Blatt::Mathe::Produkt- und Kettenregel	Hochpunkt (Vorzeichen von \(f'\))	von \(+\) nach \(-\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-01:p-tiefpunkt	Brett & Blatt::Mathe::Produkt- und Kettenregel	Tiefpunkt (Vorzeichen von \(f'\))	von \(-\) nach \(+\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-01:p-stelle	Brett & Blatt::Mathe::Produkt- und Kettenregel	\(f'(3)\) für \(f(x) = (x-2)^2\)	2	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-01:p-extrem-beispiel	Brett & Blatt::Mathe::Produkt- und Kettenregel	Extremstellen von \(f(x) = x(x-6)^2\)	\(x = 2\) und \(x = 6\)	fach::mathe klasse::12 klasse::13 niveau::e

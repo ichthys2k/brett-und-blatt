@@ -1,0 +1,27 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-02-paare","name":"Mathe Kursstufe – Euler-Zahl und e-Funktion (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1792) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:kst-02:p-1	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	\(\left(e^x\right)'\)	\(e^x\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:p-2	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	\(\left(e^{2x}\right)'\)	\(2e^{2x}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:p-3	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	\(\left(e^{5x}\right)'\)	\(5e^{5x}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:p-4	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	\(\left(e^{-x}\right)'\)	\(-e^{-x}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:p-5	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	\(\left(3e^{4x}\right)'\)	\(12e^{4x}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:p-6	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	Stammfunktion von \(e^{2x}\)	\(\frac{1}{2}e^{2x}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:p-7	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	Stammfunktion von \(6e^{3x}\)	\(2e^{3x}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:p-8	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	Stammfunktion von \(3e^x\)	\(3e^x\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:p-9	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	\(e^0\)	1	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:p-10	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	\(e^1\)	\(e\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:p-11	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	\(\ln\left(e^4\right)\)	4	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:p-12	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	\(\ln(1)\)	0	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:p-13	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	Asymptote von \(e^x + 4\) für \(x \to -\infty\)	\(y = 4\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:p-14	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	Asymptote von \(e^{-x} - 2\) für \(x \to \infty\)	\(y = -2\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:p-15	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	\(e^2 \cdot e^3\)	\(e^5\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:p-16	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	\(\left(e^2\right)^3\)	\(e^6\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:p-17	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	\(e^x = 7\)	\(x = \ln 7\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:p-18	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	Bestand \(N_0e^{kt}\) mit \(k &lt; 0\)	Zerfall	fach::mathe klasse::12 klasse::13 niveau::e
