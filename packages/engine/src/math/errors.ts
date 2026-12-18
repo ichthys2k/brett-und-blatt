@@ -1937,6 +1937,20 @@ export const ERROR_RULES: Readonly<Record<string, ErrorRuleInfo>> = {
   'exponent-vertauscht': { label: 'Basis und Exponent vertauscht', topics: ['Kombinatorik'] },
   'sektoren-gleich': { label: 'Alle Sektoren des Glücksrads als gleich wahrscheinlich angesehen', topics: ['Wahrscheinlichkeit'] },
   'nur-ein-pasch': { label: 'Beim Gegenereignis nur ein Paar gleicher Augenzahlen gezählt', topics: ['Wahrscheinlichkeit'] },
+  // Stellenwert-Material und Zahlenstrahl (#1778)
+  'nachbar-links': { label: 'Eine Marke zu weit links gesetzt (um eins verzählt)', topics: ['Zahlen'] },
+  'nachbar-rechts': { label: 'Eine Marke zu weit rechts gesetzt (um eins verzählt)', topics: ['Zahlen'] },
+  'nachbar-zehner': { label: 'Auf den Zehner vor der Zahl gesetzt, die Einer vergessen', topics: ['Zahlen'] },
+  'nachbar-hunderter': { label: 'Auf den Hunderter vor der Zahl gesetzt, die Zehner vergessen', topics: ['Zahlen'] },
+  'nur-zehner': { label: 'Nur die Zehnerstange gelegt, die Einer vergessen', topics: ['Zahlen'] },
+  'einer-ignoriert': { label: 'Die Einer nicht mitgezählt', topics: ['Zahlen'] },
+  'einer-vergessen': { label: 'Die Einer nicht mitgezählt', topics: ['Zahlen'] },
+  'null-vergessen': { label: 'Eine leere Spalte (Null) nicht beachtet', topics: ['Zahlen'] },
+  'tausender-vergessen': { label: 'Die Tausender nicht mitgezählt', topics: ['Zahlen'] },
+  'zehner-ungebuendelt': { label: 'Beim Bündeln nur gezählt, nicht mit dem Stellenwert gerechnet (Zehner als Einer)', topics: ['Zahlen'] },
+  'nicht-gebuendelt': { label: 'Beim Bündeln Plättchen statt ihres Werts gezählt', topics: ['Zahlen'] },
+  'abgerundet-immer': { label: 'Beim Runden immer abgerundet', topics: ['Runden'] },
+  'aufgerundet-immer': { label: 'Beim Runden immer aufgerundet', topics: ['Runden'] },
 };
 
 export interface CompiledErrorRule {

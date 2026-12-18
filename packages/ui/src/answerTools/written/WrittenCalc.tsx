@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { writtenLayout, type WrittenLayout } from '@brett-und-blatt/engine';
+import { writtenLayout, type WrittenAnswerTool, type WrittenLayout } from '@brett-und-blatt/engine';
 import { useInputIntent } from '../../input/InputContext';
 import { findNextFocusTarget } from '../../input/spatialNav';
 import type { AnswerToolProps } from '../types';
@@ -39,22 +39,29 @@ export interface WrittenCalcProps extends AnswerToolProps {
   autoFocus?: boolean;
   /** Zuschauen: Schritte laufen von selbst (Standard: nein, mit „Abspielen“ startbar). */
   autoPlay?: boolean;
+  /** Wird bei jeder falschen Eingabe gerufen (mit der Fehlerkennung aus `errors.ts`, wenn erkennbar) – für Übungen (#1777); „noch leer“ zählt nicht. */
+  onMistake?: (error?: string) => void;
 }
 
 const OP_SIGNS = { add: '+', sub: '−', mul: '·', div: ':' } as const;
 const taskText = (layout: WrittenLayout): string => layout.task.operands.join(` ${OP_SIGNS[layout.task.op]} `);
 
-export function WrittenCalc({ tool, onSubmit, disabled = false, settings, mode = 'guided', autoFocus = true, autoPlay = false }: WrittenCalcProps) {
+export function WrittenCalc(props: WrittenCalcProps) {
+  // Nur für Aufgaben des schriftlichen Rechnens (das Register ruft es nur dafür).
+  return props.tool.kind === 'schriftlich' ? <WrittenCalcFor {...props} tool={props.tool} /> : null;
+}
+
+function WrittenCalcFor({ tool, onSubmit, disabled = false, settings, mode = 'guided', autoFocus = true, autoPlay = false, onMistake }: Omit<WrittenCalcProps, 'tool'> & { tool: WrittenAnswerTool }) {
   const layout = useMemo(() => {
     const task = tool.task;
     return writtenLayout(task.op === 'sub' && settings?.subtractionMethod ? { ...task, method: settings.subtractionMethod } : task);
   }, [tool, settings?.subtractionMethod]);
   // Neue Aufgabe, neues Verfahren oder neuer Modus: von vorn (die Eltern geben der Komponente dafür einen Schlüssel, hier zur Sicherheit).
   const key = `${taskText(layout)}|${layout.task.method ?? ''}|${mode}`;
-  return <Calc key={key} layout={layout} mode={mode} onSubmit={onSubmit} disabled={disabled} autoFocus={autoFocus} autoPlay={autoPlay} />;
+  return <Calc key={key} layout={layout} mode={mode} onSubmit={onSubmit} disabled={disabled} autoFocus={autoFocus} autoPlay={autoPlay} onMistake={onMistake} />;
 }
 
-function Calc({ layout, mode, onSubmit, disabled, autoFocus, autoPlay }: { layout: WrittenLayout; mode: WrittenMode; onSubmit: (answer: string) => void; disabled: boolean; autoFocus: boolean; autoPlay: boolean }) {
+function Calc({ layout, mode, onSubmit, disabled, autoFocus, autoPlay, onMistake }: { layout: WrittenLayout; mode: WrittenMode; onSubmit: (answer: string) => void; disabled: boolean; autoFocus: boolean; autoPlay: boolean; onMistake?: (error?: string) => void }) {
   const [state, setState] = useState<CalcState>(() => initialCalcState(layout, mode));
   const [playing, setPlaying] = useState(autoPlay);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -78,6 +85,13 @@ function Calc({ layout, mode, onSubmit, disabled, autoFocus, autoPlay }: { layou
     sent.current = true;
     onSubmit(text);
   };
+
+  // Falsche Eingaben melden (jede Rückmeldung ist ein neues Objekt, also zählt jede einmal).
+  const mistakeRef = useRef(onMistake);
+  mistakeRef.current = onMistake;
+  useEffect(() => {
+    if (state.feedback?.kind === 'wrong') mistakeRef.current?.(state.feedback.error);
+  }, [state.feedback]);
 
   useEffect(() => {
     if (autoFocus) rootRef.current?.focus({ preventScroll: true });

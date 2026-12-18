@@ -93,7 +93,7 @@ export function PrintSection({ entries }: { entries: readonly TopicEntry[] }) {
 }
 
 /** Vollbild-Schicht mit Druckknopf; beim Drucken bleibt nur sie sichtbar. */
-function PrintLayer({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function PrintLayer({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);

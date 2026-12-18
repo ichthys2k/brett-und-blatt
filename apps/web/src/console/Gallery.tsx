@@ -30,6 +30,8 @@ import {
   KnsTile,
   KnsToggleRow,
   KnsToolbar,
+  NumberLineLazy,
+  PlaceValueLazy,
   WRITTEN_MODES,
   WrittenCalcLazy,
   type WrittenMode,
@@ -616,6 +618,80 @@ function Written() {
   );
 }
 
+const PLACE_VALUE_EXAMPLES = {
+  legen: "stellenwert(legen; 347)",
+  buendeln: "stellenwert(buendeln; 0; 0; 3; 14)",
+  buendelnDrei: "stellenwert(buendeln; 0; 2; 13; 15)",
+} as const;
+
+/** Antwort-Werkzeug „Stellenwert-Material“ (#1778): Zahl legen und Plättchen bündeln. */
+function PlaceValueDemo() {
+  const [kind, setKind] = useState<keyof typeof PLACE_VALUE_EXAMPLES>("legen");
+  const [answer, setAnswer] = useState<string | null>(null);
+  const spec = PLACE_VALUE_EXAMPLES[kind];
+  const tool = parseAnswerTool(spec)!;
+  return (
+    <>
+      <KnsSection title="Aufgabe" hint="Stellenwerttafel mit Plättchen; die Antwort ist die dargestellte Zahl.">
+        <KnsChoiceRow
+          label="Aufgabe"
+          value={kind}
+          onChange={(value) => { setKind(value); setAnswer(null); }}
+          choices={[
+            { value: "legen", label: "Zahl legen (347)" },
+            { value: "buendeln", label: "Bündeln (3 Z, 14 E)" },
+            { value: "buendelnDrei", label: "Bündeln (2 H, 13 Z, 15 E)" },
+          ]}
+        />
+      </KnsSection>
+      <KnsSection title="PlaceValue" hint={`Aufgabe: ${spec}`}>
+        <div className="p-4">
+          <PlaceValueLazy spec={spec} tool={tool} autoFocus={false} onSubmit={setAnswer} />
+          {answer !== null && <p role="status">Abgegebene Antwort: {answer}</p>}
+        </div>
+      </KnsSection>
+    </>
+  );
+}
+
+const NUMBER_LINE_EXAMPLES = {
+  einordnen: "zahlenstrahl(einordnen; 0; 100; 10; 70)",
+  einordnenFein: "zahlenstrahl(einordnen; 300; 400; 10; 340)",
+  runden: "zahlenstrahl(runden; 300; 400; 10; 347)",
+  rundenHunderter: "zahlenstrahl(runden; 0; 1000; 100; 640)",
+} as const;
+
+/** Antwort-Werkzeug „Zahlenstrahl“ (#1778): Zahl einordnen und runden. */
+function NumberLineDemo() {
+  const [kind, setKind] = useState<keyof typeof NUMBER_LINE_EXAMPLES>("einordnen");
+  const [answer, setAnswer] = useState<string | null>(null);
+  const spec = NUMBER_LINE_EXAMPLES[kind];
+  const tool = parseAnswerTool(spec)!;
+  return (
+    <>
+      <KnsSection title="Aufgabe" hint="Marker ziehen, tippen oder mit Pfeilen setzen; die Antwort ist die gewählte Zahl.">
+        <KnsChoiceRow
+          label="Aufgabe"
+          value={kind}
+          onChange={(value) => { setKind(value); setAnswer(null); }}
+          choices={[
+            { value: "einordnen", label: "Einordnen (0 bis 100)" },
+            { value: "einordnenFein", label: "Einordnen (300 bis 400)" },
+            { value: "runden", label: "Runden auf Zehner" },
+            { value: "rundenHunderter", label: "Runden auf Hunderter" },
+          ]}
+        />
+      </KnsSection>
+      <KnsSection title="NumberLine" hint={`Aufgabe: ${spec}`}>
+        <div className="p-4">
+          <NumberLineLazy spec={spec} tool={tool} autoFocus={false} onSubmit={setAnswer} />
+          {answer !== null && <p role="status">Abgegebene Antwort: {answer}</p>}
+        </div>
+      </KnsSection>
+    </>
+  );
+}
+
 /** Schauseite der Bausteine in der Konsolen-Oberfläche. */
 export function Gallery() {
   const [category, setCategory] = useState<CategoryId>("knoepfe");
@@ -638,7 +714,13 @@ export function Gallery() {
           {category === "meldungen" && <Notices />}
           {category === "formular" && <Form />}
           {category === "tisch" && <Table />}
-          {category === "rechnen" && <Written />}
+          {category === "rechnen" && (
+            <>
+              <Written />
+              <PlaceValueDemo />
+              <NumberLineDemo />
+            </>
+          )}
         </KnsSplit>
       </KnsPage>
     </ConsoleFrame>
