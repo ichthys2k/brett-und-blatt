@@ -1,4 +1,4 @@
-import { figureClipFor, type FigureClip, type FigureKey, type FigureSpec } from '@brett-und-blatt/engine';
+import { applyGait, figureClipFor, type FigureClip, type FigureGait, type FigureKey, type FigureSpec } from '@brett-und-blatt/engine';
 import { useEffect, type CSSProperties, useId, useMemo, useRef } from 'react';
 import { FIGURE_VIEWS, figureSvg, type FigureView } from './figureSvg';
 import { figureReduced } from './calm';
@@ -32,6 +32,8 @@ export interface PlayerFigureProps {
   pet?: boolean;
   /** Abspielgeschwindigkeit (#1585, Stufe B, Tänze im Takt): Vorgabe 1, geklemmt auf 0,5 bis 2, unbrauchbare Werte zählen als 1. */
   rate?: number;
+  /** Gangart (#1585, Stufe B, aus `figureGait`): wirkt nur bei Geh- und Lauf-Clips, die als Schleife (`loop`) laufen. */
+  gait?: FigureGait;
   /** Auch bei „Bewegung reduzieren“ abspielen (nur auf ausdrücklichen Knopfdruck). */
   force?: boolean;
   label?: string;
@@ -70,6 +72,14 @@ export function showKeyframes(from: number, to: number, rise = 0): Keyframe[] {
   const at = (offset: number, opacity: number, y = 0): Keyframe => ({ offset: Math.min(1, Math.max(0, offset)), opacity, transform: `translate(0px, ${y}px)` });
   const frames = [at(0, from <= 0 ? 1 : 0), at(from, from <= 0 ? 1 : 0), at(from + fade, 1), at(to - fade, 1, -rise), at(to, to >= 1 ? 1 : 0, -rise), at(1, to >= 1 ? 1 : 0, -rise)];
   return frames.filter((frame, i) => i === 0 || (frame.offset as number) >= (frames[i - 1]!.offset as number));
+}
+
+/** Der Clip, wie er läuft: als Schleife, wenn `loop` gesetzt ist; die Gangart wirkt nur dann und nur bei Geh-/Lauf-Clips. */
+export function playedClip(name: string, loop: boolean, gait?: FigureGait): FigureClip | undefined {
+  const named = figureClipFor(name);
+  if (!named || !loop) return named;
+  const looped = { ...named, loops: Infinity };
+  return gait ? applyGait(looped, gait) : looped;
 }
 
 const animatable = (element: Element): element is Element & { animate: Element['animate'] } => typeof (element as Element & { animate?: unknown }).animate === 'function';
@@ -132,7 +142,7 @@ export function scheduleFigureEvents(clip: FigureClip, onEvent: (name: string) =
   };
 }
 
-export function PlayerFigure({ spec, view = 'all', size = 160, clip: wanted = 'stehen', play: replay = 0, loop = false, idle = false, who = 'both', person, pet, force, rate, label, className, gaze, onDone, onEvent }: PlayerFigureProps) {
+export function PlayerFigure({ spec, view = 'all', size = 160, clip: wanted = 'stehen', play: replay = 0, loop = false, idle = false, who = 'both', person, pet, force, rate, gait, label, className, gaze, onDone, onEvent }: PlayerFigureProps) {
   const idling = useFigureIdle({ active: idle && wanted === 'stehen', who: who === 'pet' ? 'pet' : 'person' });
   const idleNow = idle && wanted === 'stehen';
   const clip = idleNow ? idling.clip : wanted;
@@ -154,8 +164,7 @@ export function PlayerFigure({ spec, view = 'all', size = 160, clip: wanted = 's
   }, [speed]);
   useEffect(() => {
     const root = ref.current;
-    const named = figureClipFor(clip);
-    const found = named && loop ? { ...named, loops: Infinity } : named;
+    const found = playedClip(clip, loop, gait);
     if (!root || !found || (reduced() && !force)) return;
     const running = playFigureClip(root, found, who);
     runningRef.current = running;
@@ -170,7 +179,7 @@ export function PlayerFigure({ spec, view = 'all', size = 160, clip: wanted = 's
       runningRef.current = [];
       for (const animation of running) animation.cancel();
     };
-  }, [markup, clip, play, loop, who, force]);
+  }, [markup, clip, play, loop, who, force, gait]);
   // Blinzeln: Eine ruhende Figur schließt alle 3–6 s kurz die Augen (das Gesicht `zu` blendet über das normale ein).
   const resting = idle && clip === 'stehen' && who !== 'pet';
   useEffect(() => {
