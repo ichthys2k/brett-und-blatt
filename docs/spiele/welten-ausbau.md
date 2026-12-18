@@ -172,7 +172,7 @@ Kürzel `WA-…` (Welten-Ausbau), Issue-Titel in der Form „Welten: …“.
 
 **Werkzeuge.**
 - Drei Arten: **Spitzhacke** (Stein, Pflaster, Erz, Backstein), **Axt** (Holz, Planken, Fachwerk), **Schaufel** (Erde, Gras, Sand, Schnee); je drei Stufen Holz, Stein, Erz. Faktor auf `SWING_POWER`: Hand 1, Holz 1,5, Stein 2, Erz 3 – nur für die passende Blockgruppe.
-- **Keine Haltbarkeit (Empfehlung).** Die HUD-Leitplanke 2 verbietet Abnutzung, die zerstört. Varianten zur Entscheidung: (a) gar keine Abnutzung; (b) „Werkzeug ruht aus“: nach 64 Schlägen fällt es für 20 s auf Handtempo und zeigt „verschnauft“ (kein Verlust, keine Reparatur nötig) – Drucksprache vermeiden; (c) Abnutzung mit Reparatur an der Werkbank ohne Verlust. Plan setzt (a) um, (b) als Schalter vorbereitbar.
+- **Abnutzung mit verlustfreier Reparatur (Entscheidung Cornelius, 18.12.2026).** Werkzeuge nutzen sich ab (sichtbare Stufen, nie Zerbrechen, nie Verlust); an der Werkbank werden sie ohne Kosten oder gegen einfache Funde repariert. Das lockert die HUD-Leitplanke 2 („keine Haltbarkeit, die Dinge zerstört“) nur dort, wo nichts zerstört wird; die Leitplanke in `hud-inventar.md` wird bei der Umsetzung entsprechend präzisiert. Keine Drucksprache („gleich kaputt“), nur „braucht Pflege“.
 - `hardnessOf` bleibt; neu `toolGroupOf(blockId)` und `miningPower(tool, blockId)` in `kreislauf.ts`; `stepMining` nimmt das gehaltene Werkzeug.
 - Werkzeuge sind **Gegenstände** im Beutel (`ItemDef` mit `tags: ['werkzeug']`, `maxStack: 1`), keine Blöcke; das HUD kennt das (`hud-inventar.md` 2.2, zu prüfen, ob `maxStack: 1` im Zählbeutel sauber geht – sonst Werkzeuge als eigener Behälter `werkzeuge` mit 3 Plätzen). Leisten-Platz: Werkzeug wird automatisch passend gewählt („Auto-Werkzeug“, Kinderfreundlich, Schalter), alternativ ein fester Platz.
 - Hand-Darstellung: `heldBlock.ts`/`AvatarRig3D.tsx` zeigen heute einen Block; für Werkzeuge ein einfaches Klötzchen-Modell (3–4 Quader, kein GLB nötig).
@@ -428,7 +428,7 @@ Begründung kurz: Abhängigkeiten zuerst (N, I1 vor E), dann das, was Kinder am 
 
 ## 6. Offene Entscheidungen für Cornelius
 
-1. **Haltbarkeit von Werkzeugen:** gar keine (Empfehlung), „Werkzeug ruht kurz aus“ oder Abnutzung mit verlustfreier Reparatur?
+1. **Haltbarkeit von Werkzeugen:** *entschieden (18.12.)*: Abnutzung mit verlustfreier Reparatur.
 2. **Wasser:** abgeleitetes Gleichgewicht ohne Netzverkehr (Empfehlung) oder echter, serverseitig getakteter Wasserfluss?
 3. **Helligkeit:** Wie dunkel darf es nachts und in Höhlen werden (Vorschlag Untergrenze 0,22, Schalter „Nacht heller“)?
 4. **Behälter-Name:** „Kiste“ statt „Truhe“, um die Leitplanke „keine Truhen“ nicht zu verwässern – einverstanden?
