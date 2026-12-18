@@ -12,6 +12,9 @@ import {
   characterConfigFor,
   createCharacterMotionState,
   isDiving,
+  isDucking,
+  isRolling,
+  isShimmying,
   isPushImmune,
   isStaggered,
   separationOffset,
@@ -110,6 +113,8 @@ export interface LaborStageProps {
   forceTouch: boolean;
   resetNonce: number;
   profile: CharacterProfileId;
+  /** Doppelsprung als Fähigkeit (#1831, Standard aus); an: keine Zeitnahme, denn die Aufzeichnung kennt ihn nicht. */
+  doubleJump: boolean;
   groundMarker: boolean;
   plumb: boolean;
   /** Zähler für die Test-Schaltfläche „Stoß auslösen“ (Stoß auf die eigene Figur) und „Dummy zurück“. */
@@ -148,13 +153,16 @@ function wrapAngle(a: number): number {
 
 /** Kurzbezeichnung eines besonderen Bewegungszustands für die Messleiste. */
 function motionLabel(s: CharacterMotionState): string {
-  if (s.ledge?.mode === 'hang') return 'Kante: hängt';
+  if (s.ledge?.mode === 'hang') return isShimmying(s) ? 'Kante: hangelt' : 'Kante: hängt';
   if (s.ledge?.mode === 'mantle') return 'Kante: Hochziehen';
   if (s.ladder?.active) return 'Leiter';
   if (s.swim?.mode === 'dive') return 'Tauchen';
   if (s.swim?.mode === 'swim') return 'Schwimmen';
   if (s.glide?.mode === 'fly') return 'Fliegen';
   if (s.glide?.mode === 'glide') return 'Gleiten';
+  if (isRolling(s)) return 'Rolle';
+  if (isDucking(s)) return Math.hypot(s.vel[0], s.vel[2]) > 0.15 ? 'Kriechen' : 'Ducken';
+  if (s.doubleJump && !s.grounded && s.doubleJump.ms > 0) return 'Doppelsprung';
   if (isDiving(s)) return 'Hecht';
   if (isStaggered(s)) return 'Stolpern';
   if (isPushImmune(s)) return 'Erholung';
@@ -317,6 +325,8 @@ function LaborController({
         // Stick vor/zurück steuert auf der Leiter auf/ab, unabhängig von der Kamera.
         climbAxis: sample.input.move[1],
       }),
+      // Ducken (#1831): nicht Teil der Aufzeichnung, deshalb gilt die Duck-Taste nicht während der Zeitnahme.
+      crouchHeld: sample.input.crouchHeld === true && runCtl.current.run.phase !== 'running',
     } as CharacterMoveInput;
 
     const phys = physicsStateRef.current;
@@ -410,6 +420,7 @@ export function LaborStage({
   forceTouch,
   resetNonce,
   profile,
+  doubleJump,
   groundMarker,
   plumb,
   pushNonce,
@@ -462,8 +473,9 @@ export function LaborStage({
       platforms: LABOR_PLATFORMS,
       sensors: LABOR_SENSORS,
       profile,
+      ...(doubleJump ? { doubleJump: true } : {}),
     }),
-    [profile],
+    [profile, doubleJump],
   );
 
   useEffect(() => {
@@ -500,7 +512,7 @@ export function LaborStage({
     jumpMeter.reset();
     playerPoseRef.current = { pos: [...LABOR_SPAWN], vel: [0, 0, 0], yaw: Math.PI / 2, grounded: false, action: null };
     manager.setLookAngles(0, 0);
-  }, [resetNonce, profile, manager, jumpMeter, recorder, ghostRecorder]);
+  }, [resetNonce, profile, doubleJump, manager, jumpMeter, recorder, ghostRecorder]);
 
   // Geist: die beste eigene Aufzeichnung dieser Strecke (nur zwischen den Läufen gewechselt, nicht mitten im Lauf).
   useEffect(() => {
@@ -517,6 +529,8 @@ export function LaborStage({
     (info: WorldStepInfo) => {
       frictionRef.current = info.surface?.friction ?? null;
       const ctl = runCtl.current;
+      // Mit Doppelsprung gibt es keine Zeitnahme: die Aufzeichnung kennt ihn nicht (Läufe müssen wiederholbar bleiben).
+      if (doubleJump) return;
       if (ctl.run.phase === 'finished') return;
       recorder.push(info.input);
       ghostRecorder.push(info.state.pos);
@@ -535,7 +549,7 @@ export function LaborStage({
         });
       }
     },
-    [recorder, ghostRecorder, level, profile],
+    [recorder, ghostRecorder, level, profile, doubleJump],
   );
 
   // Test-Schaltfläche „Stoß auslösen“: ein Stoß des Dummys auf die eigene Figur (vorwärts, mittlere Stärke).
@@ -588,7 +602,7 @@ export function LaborStage({
         />
 
         <WorldPhysics
-          key={`${resetNonce}-${profile}`}
+          key={`${resetNonce}-${profile}-${doubleJump ? 'dj' : 'ein'}`}
           options={physicsOptions}
           inputRef={inputRef}
           stateRef={physicsStateRef}
@@ -698,6 +712,7 @@ export function LaborStage({
         actions={[
           { id: 'jump', label: 'Sprung' },
           { id: 'action', label: 'Hecht' },
+          { id: 'crouch', label: 'Ducken' },
         ]}
         {...(forceTouch ? { forceShow: true } : {})}
       />
