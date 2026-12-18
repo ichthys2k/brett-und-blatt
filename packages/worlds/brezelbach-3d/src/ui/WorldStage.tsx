@@ -576,6 +576,7 @@ function Brezel3dController({
       pose.pos = [phys.pos[0], phys.pos[1], phys.pos[2]];
       pose.vel = paused ? [0, 0, 0] : [phys.vel[0], phys.vel[1], phys.vel[2]];
       pose.grounded = phys.grounded;
+      pose.motion = phys;
       pose.clip = ownReactionClip(reactionRef.current, Date.now(), {
         speedXZ: Math.hypot(pose.vel[0], pose.vel[2]),
         grounded: pose.grounded,
