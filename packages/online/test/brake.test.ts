@@ -55,6 +55,14 @@ describe('Gemeinsame Bremse (#321)', () => {
     expect(BRAKE_RULES.code.perHour).toBe(60);
   });
 
+  it('bremst anonymes Anlegen von Speicher, große Pakete knapper (SRV-A-5)', () => {
+    expect(BRAKE_GLOBAL_RULES.upload).toBeDefined();
+    expect(BRAKE_GLOBAL_RULES.uploadPackage).toBeDefined();
+    expect(BRAKE_RULES.uploadPackage.perHour).toBeLessThan(BRAKE_RULES.upload.perHour);
+    // Eine Klasse mit 30 Kindern und je zehn neuen Kennungen passt in eine Stunde.
+    expect(BRAKE_RULES.upload.perHour).toBeGreaterThanOrEqual(30 * 10);
+  });
+
   it('hat für alle zusammen höhere Grenzen als für einen Absender', () => {
     for (const [kind, global] of Object.entries(BRAKE_GLOBAL_RULES)) {
       const own = BRAKE_RULES[kind as keyof typeof BRAKE_RULES];
@@ -70,19 +78,23 @@ describe('Absender für die Bremse', () => {
     expect(senderKey(' 203.0.113.7 ')).toBe('203.0.113.7');
   });
 
-  it('fasst IPv6-Adressen auf ihr /64-Netz zusammen', () => {
+  it('fasst IPv6-Adressen auf ihr /56-Netz zusammen (SRV-A-4)', () => {
     const a = senderKey('2001:db8:1234:5678:aaaa:bbbb:cccc:dddd');
-    expect(a).toBe('2001:db8:1234:5678::/64');
+    expect(a).toBe('2001:db8:1234:5600::/56');
     expect(senderKey('2001:0DB8:1234:5678::1')).toBe(a);
     expect(senderKey('2001:db8:1234:5678:0:0:0:ffff')).toBe(a);
-    expect(senderKey('2001:db8:1234:5679::1')).not.toBe(a);
+    // Andere /64-Netze desselben /56 zählen zusammen, ein anderes /56 nicht.
+    expect(senderKey('2001:db8:1234:5679::1')).toBe(a);
+    expect(senderKey('2001:db8:1234:56ff::1')).toBe(a);
+    expect(senderKey('2001:db8:1234:5778::1')).not.toBe(a);
   });
 
   it('versteht Kurzschreibweisen mit :: an jeder Stelle', () => {
-    expect(senderKey('2001:db8::1')).toBe('2001:db8:0:0::/64');
-    expect(senderKey('::1')).toBe('0:0:0:0::/64');
-    expect(senderKey('fe80::1%eth0')).toBe('fe80:0:0:0::/64');
-    expect(senderKey('2001:db8:0:1::192.0.2.1')).toBe('2001:db8:0:1::/64');
+    expect(senderKey('2001:db8::1')).toBe('2001:db8:0:0::/56');
+    expect(senderKey('::1')).toBe('0:0:0:0::/56');
+    expect(senderKey('fe80::1%eth0')).toBe('fe80:0:0:0::/56');
+    expect(senderKey('2001:db8:0:1::192.0.2.1')).toBe('2001:db8:0:0::/56');
+    expect(senderKey('2001:db8:0:ab01::1')).toBe('2001:db8:0:ab00::/56');
   });
 
   it('kommt mit fehlenden oder kaputten Adressen zurecht', () => {

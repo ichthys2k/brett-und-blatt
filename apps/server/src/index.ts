@@ -643,25 +643,39 @@ async function brakeMiss(env: Env, request: Request, kind: BrakeKind): Promise<v
  * Anlegen (#321): zählt je Absender und für alle zusammen und lässt nur durch, solange beide Grenzen frei sind.
  * Gibt die Antwort `429` zurück oder null, wenn es weitergehen darf.
  */
-async function brakeTake(env: Env, request: Request, kind: 'createRoom' | 'create', headers: Record<string, string>): Promise<Response | null> {
+async function brakeTake(env: Env, request: Request, kind: CreateBrakeKind, headers: Record<string, string>): Promise<Response | null> {
+  const seconds = await brakeTakeSeconds(env, request, kind);
+  return seconds ? rateLimited(seconds, headers) : null;
+}
+
+type CreateBrakeKind = 'createRoom' | 'create' | 'upload' | 'uploadPackage';
+
+/** Wie `brakeTake`, aber nur die Wartezeit in Sekunden (0: es darf weitergehen), etwa für den Briefkasten. */
+async function brakeTakeSeconds(env: Env, request: Request, kind: CreateBrakeKind): Promise<number> {
   const sender = senderOf(request);
   const memo = memoWait(kind, sender) || memoWait(kind, BRAKE_GLOBAL_SENDER);
-  if (memo) return rateLimited(memo, headers);
+  if (memo) return memo;
   const own = await attemptStub(env, sender).take(kind, false);
   if (own) {
     memoBlock(kind, sender, own);
-    return rateLimited(own, headers);
+    return own;
   }
   if (BRAKE_GLOBAL_RULES[kind]) {
     const all = await attemptStub(env, BRAKE_GLOBAL_SENDER).take(kind, true);
     if (all) {
       memoBlock(kind, BRAKE_GLOBAL_SENDER, all);
       console.log(JSON.stringify({ bremse: 'global', art: kind, sekunden: all, am: new Date().toISOString() }));
-      return rateLimited(all, headers);
+      return all;
     }
   }
-  return null;
+  return 0;
 }
+
+/**
+ * Interner Status der Speicher-Objekte (nie an Clients): Die Kennung gibt es noch nicht, und Anlegen war nicht erlaubt.
+ * Der Worker zählt dann das Neuanlegen in der Bremse (Audit SRV-A-5) und fragt mit Erlaubnis noch einmal.
+ */
+const NEEDS_CREATE = 428;
 
 function tournamentStub(env: Env, code: string): DurableObjectStub<TournamentRoom> {
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.TOURNAMENTS : env.TOURNAMENTS.jurisdiction('eu');
@@ -791,12 +805,20 @@ async function handlePublicLibrary(request: Request, url: URL, env: Env, cors: R
   return json(result, result.error ? 409 : 201, noStore);
 }
 
-/** Legt ein verschlüsseltes Paket in R2 ab; das Schreibgeheimnis verwaltet das Durable Object der Kennung. */
-async function putPackage(request: Request, env: Env, id: string, secret: string | null, headers: Record<string, string>): Promise<Response> {
+/**
+ * Legt ein verschlüsseltes Paket in R2 ab; das Schreibgeheimnis verwaltet das Durable Object der Kennung. `brake`: Neuanlegen
+ * zählt die Bremse (anonymes `/pakete/…`, Audit SRV-A-5); der Werkzeug-Zugang einer Klasse ist schon ausgewiesen.
+ */
+async function putPackage(request: Request, env: Env, id: string, secret: string | null, headers: Record<string, string>, brake = false): Promise<Response> {
   const stub = packageStub(env, id);
   const length = Number(request.headers.get('Content-Length'));
   if (!validPackageSize(length) || !request.body) return json({ error: 'size' }, length > 0 ? 413 : 400, headers);
-  const allowed = await stub.authorize(secret);
+  let allowed = await stub.authorize(secret, !brake);
+  if (allowed === NEEDS_CREATE) {
+    const braked = await brakeTake(env, request, 'uploadPackage', headers);
+    if (braked) return braked;
+    allowed = await stub.authorize(secret, true);
+  }
   if (allowed !== 200) return json({}, allowed, headers);
   await env.PACKAGES.put(id, request.body, { httpMetadata: { contentType: 'application/octet-stream' } });
   const stored = await env.PACKAGES.head(id);
@@ -1005,7 +1027,7 @@ export default {
       // Einwerfen und Lob schützt die Unterschrift, Lesen verrät nur Passbild und Dorfstand (Home Assistant, ohne `Origin`);
       // alles andere nur von den eigenen Seiten.
       if (mailbox.action !== 'einwerfen' && mailbox.action !== 'lob' && mailbox.action !== 'lesen' && !originAllowed(request, env)) return json({ ok: false, error: 'origin' }, 403, noStore);
-      const result = await handleMailbox(mailbox.action, mailbox.id, await request.text(), { key: env.BACKZEIT_KEY, passOn: featureOn(env, 'briefkasten-pass'), store: () => redeemStub(env), limiter: () => attemptStub(env, request) });
+      const result = await handleMailbox(mailbox.action, mailbox.id, await request.text(), { key: env.BACKZEIT_KEY, passOn: featureOn(env, 'briefkasten-pass'), store: () => redeemStub(env), limiter: () => attemptStub(env, request), createBrake: () => brakeTakeSeconds(env, request, 'upload') });
       return json(result.reply, result.status, result.retryAfter ? { ...noStore, 'Retry-After': String(result.retryAfter) } : noStore);
     }
 
@@ -1240,7 +1262,13 @@ export default {
       if (request.method === 'PUT') {
         const data = parseFriendWrite(await readJson(request, FRIEND_DATA_MAX + 256));
         if (!data) return json({ error: 'body' }, 400, noStore);
-        await friendStub(env, friendShard(slot)).write(slot, data);
+        const board = friendStub(env, friendShard(slot));
+        // Ein neues Fach zählt die Bremse (Audit SRV-A-5), das Überschreiben des eigenen nicht.
+        if (!(await board.write(slot, data, false))) {
+          const braked = await brakeTake(env, request, 'upload', noStore);
+          if (braked) return braked;
+          await board.write(slot, data, true);
+        }
         return json({ ok: true }, 200, noStore);
       }
       if (request.method === 'DELETE') {
@@ -1258,9 +1286,10 @@ export default {
       const id = backup[1]!;
       if (!BACKUP_ID_PATTERN.test(id)) return json({ error: 'id' }, 404, cors);
       const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      // Fehlversuche je Absender zählen: Spielercodes sind kurz und dürfen nicht durchprobiert werden – beim Lesen (GET)
+      // wie beim Lesen über einen Konflikt (PUT mit falschem Stand, Audit SRV-A-8).
+      const limiter = attemptStub(env, request);
       if (request.method === 'GET') {
-        // Fehlversuche je Absender zählen: Spielercodes sind kurz und dürfen nicht durchprobiert werden.
-        const limiter = attemptStub(env, request);
         { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
         const stored = await backupStub(env, id).load();
         if (!stored) {
@@ -1280,9 +1309,23 @@ export default {
         } catch {
           return json({ error: 'body' }, 400, noStore);
         }
-        const result = await backupStub(env, id).save(body);
+        { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
+        const vault = backupStub(env, id);
+        let result = await vault.save(body, false);
+        if (result.status === NEEDS_CREATE) {
+          // Eine neue Sicherung zählt die Bremse fürs Anlegen (Audit SRV-A-5), das Fortschreiben einer bestehenden nicht.
+          const braked = await brakeTake(env, request, 'upload', noStore);
+          if (braked) return braked;
+          result = await vault.save(body, true);
+        }
+        if (result.status === NEEDS_CREATE) return json({ error: 'busy' }, 503, noStore);
         if (result.status === 200) return json({ rev: result.stored.rev }, 200, noStore);
-        if (result.status === 409) return json(result.current ? { data: result.current.data, rev: result.current.rev } : { rev: 0 }, 409, noStore);
+        if (result.status === 409) {
+          // Konflikt ohne Sicherung: ein Lesen ins Leere wie ein GET mit 404, zählt also als Fehlversuch. Die Erweiterung
+          // stößt darauf höchstens einmal je Pass (sie legt den Block danach an).
+          if (!result.current) await limiter.miss();
+          return json(result.current ? { data: result.current.data, rev: result.current.rev } : { rev: 0 }, 409, noStore);
+        }
         if (result.status === 410) return json({ error: 'revoked' }, 410, noStore);
         return json({ error: result.error }, 400, noStore);
       }
@@ -1465,7 +1508,18 @@ export default {
       } catch {
         return json({ error: 'body' }, 400, noStore);
       }
-      const status = share[2] ? (request.method === 'POST' ? await stub.remove(body) : 405) : request.method === 'PUT' ? await stub.write(body) : 405;
+      let status: number;
+      if (share[2]) status = request.method === 'POST' ? await stub.remove(body) : 405;
+      else if (request.method !== 'PUT') status = 405;
+      else {
+        // Neuanlegen zählt die Bremse (Audit SRV-A-5), Ersetzen eines bestehenden Schnappschusses nicht.
+        status = await stub.write(body, false);
+        if (status === NEEDS_CREATE) {
+          const braked = await brakeTake(env, request, 'upload', noStore);
+          if (braked) return braked;
+          status = await stub.write(body, true);
+        }
+      }
       return json({}, status, noStore);
     }
 
@@ -1496,7 +1550,7 @@ export default {
         return json({}, status, noStore);
       }
       if (request.method !== 'PUT') return json({}, 405, cors);
-      return putPackage(request, env, id, secret, noStore);
+      return putPackage(request, env, id, secret, noStore, true);
     }
 
     // Werkzeug-Zugang einer Klasse (#1145): für Programme der Klassenleitung, ohne Webseite und deshalb ohne `Origin`. Ausweis ist allein
@@ -1540,6 +1594,9 @@ export default {
         if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
         const body = await readJson(request, 2048);
         if (!body) return json({ error: 'body' }, 400, noStore);
+        // Jede Kopplung ist ein neues Objekt (Audit SRV-A-5).
+        const braked = await brakeTake(env, request, 'upload', noStore);
+        if (braked) return braked;
         for (let attempt = 0; attempt < 5; attempt++) {
           const code = randomPairingCode();
           const token = randomToken(24);
@@ -2362,9 +2419,11 @@ export class BackupVault extends DurableObject<Env> {
     return stored;
   }
 
-  async save(body: unknown): Promise<ReturnType<typeof applyBackupPut>> {
+  /** Schreibt einen Stand; ohne `mayCreate` legt es keine neue Sicherung an (`NEEDS_CREATE`). */
+  async save(body: unknown, mayCreate = true): Promise<ReturnType<typeof applyBackupPut> | { status: typeof NEEDS_CREATE }> {
     const current = (await this.ctx.storage.get<StoredBackup>('backup')) ?? null;
     const result = applyBackupPut(current, body, Date.now());
+    if (result.status === 200 && !current && !mayCreate) return { status: NEEDS_CREATE };
     if (result.status === 200) await this.touch(result.stored);
     return result;
   }
@@ -2396,10 +2455,12 @@ export class PassShare extends DurableObject<Env> {
     return record.data;
   }
 
-  /** Anlegen oder Ersetzen; gibt den HTTP-Status zurück. */
-  async write(body: unknown): Promise<number> {
-    const current = (await this.ctx.storage.get<ShareRecord>('share')) ?? null;
-    const result = await putShare(current && !isExpired(current, Date.now()) ? current : null, body, Date.now());
+  /** Anlegen oder Ersetzen; gibt den HTTP-Status zurück. Ohne `mayCreate` legt es nichts an (`NEEDS_CREATE`). */
+  async write(body: unknown, mayCreate = true): Promise<number> {
+    const stored = (await this.ctx.storage.get<ShareRecord>('share')) ?? null;
+    const current = stored && !isExpired(stored, Date.now()) ? stored : null;
+    if (!current && !mayCreate) return NEEDS_CREATE;
+    const result = await putShare(current, body, Date.now());
     if (result.status !== 200) return result.status;
     await this.put(result.record);
     return 200;
@@ -2446,9 +2507,11 @@ export class PackageShare extends DurableObject<Env> {
     return record.size;
   }
 
-  /** Darf mit diesem Geheimnis geschrieben werden? */
-  async authorize(secret: string | null): Promise<number> {
-    return authorizePackage(await this.record(), secret);
+  /** Darf mit diesem Geheimnis geschrieben werden? Ohne `mayCreate` gilt eine neue Kennung als `NEEDS_CREATE`. */
+  async authorize(secret: string | null, mayCreate = true): Promise<number> {
+    const record = await this.record();
+    if (!record && !mayCreate) return NEEDS_CREATE;
+    return authorizePackage(record, secret);
   }
 
   /** Nach dem Hochladen: Eintrag anlegen oder ersetzen. */
@@ -3379,10 +3442,8 @@ export class RedeemLedger extends DurableObject<Env> {
   /** Täglich: verwaiste Briefkästen löschen; solange noch welche da sind, morgen wieder. */
   override async alarm(): Promise<void> {
     const now = Date.now();
-    const boxes = await this.ctx.storage.list<MailboxState>({ prefix: 'box:' });
-    const stale = [...boxes].filter(([, state]) => mailboxExpired(state, now)).map(([key]) => key);
-    if (stale.length) await this.ctx.storage.delete(stale);
-    if (boxes.size > stale.length) await this.ctx.storage.setAlarm(now + 24 * 60 * 60 * 1000);
+    const kept = await sweepStale<MailboxState>(this.ctx.storage, 'box:', (state) => mailboxExpired(state, now));
+    if (kept) await this.ctx.storage.setAlarm(now + 24 * 60 * 60 * 1000);
   }
 }
 
@@ -3432,9 +3493,12 @@ export class FriendBoard extends DurableObject<Env> {
     return out;
   }
 
-  async write(slot: string, data: string): Promise<void> {
+  /** Schreibt das Fach; ohne `mayCreate` nur, wenn es schon da ist (false: nicht geschrieben). */
+  async write(slot: string, data: string, mayCreate = true): Promise<boolean> {
+    if (!mayCreate && (await this.ctx.storage.get<FriendEntry>(`fach:${slot}`)) === undefined) return false;
     await this.ctx.storage.put(`fach:${slot}`, { data, at: Date.now() } satisfies FriendEntry);
     if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
+    return true;
   }
 
   async remove(slot: string): Promise<void> {
@@ -3443,10 +3507,8 @@ export class FriendBoard extends DurableObject<Env> {
 
   override async alarm(): Promise<void> {
     const now = Date.now();
-    const all = await this.ctx.storage.list<FriendEntry>({ prefix: 'fach:' });
-    const stale = [...all].filter(([, entry]) => isFriendEntryStale(entry, now)).map(([key]) => key);
-    for (let i = 0; i < stale.length; i += 128) await this.ctx.storage.delete(stale.slice(i, i + 128));
-    if (all.size > stale.length) await this.ctx.storage.setAlarm(now + 24 * 60 * 60 * 1000);
+    const kept = await sweepStale<FriendEntry>(this.ctx.storage, 'fach:', (entry) => isFriendEntryStale(entry, now));
+    if (kept) await this.ctx.storage.setAlarm(now + 24 * 60 * 60 * 1000);
   }
 }
 
@@ -3505,6 +3567,23 @@ export class PassPairing extends DurableObject<Env> {
 
   override async alarm(): Promise<void> {
     await this.ctx.storage.deleteAll();
+  }
+}
+
+/**
+ * Löscht abgelaufene Einträge mit diesem Präfix seitenweise (Audit SRV-A-5: nie alles auf einmal in den Speicher laden;
+ * `delete` nimmt höchstens 128 Schlüssel). Gibt zurück, ob danach noch Einträge übrig sind.
+ */
+async function sweepStale<T>(storage: DurableObjectStorage, prefix: string, stale: (value: T) => boolean): Promise<boolean> {
+  let startAfter: string | undefined;
+  let kept = false;
+  for (;;) {
+    const page = await storage.list<T>({ prefix, limit: 1000, ...(startAfter ? { startAfter } : {}) });
+    const gone = [...page].filter(([, value]) => stale(value)).map(([key]) => key);
+    for (let i = 0; i < gone.length; i += 128) await storage.delete(gone.slice(i, i + 128));
+    if (page.size > gone.length) kept = true;
+    if (page.size < 1000) return kept;
+    startAfter = [...page.keys()].pop();
   }
 }
 
