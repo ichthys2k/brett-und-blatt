@@ -4488,3 +4488,91 @@
 .bub-world-klassenliste-list [data-me] {
   font-weight: 700;
 }
+
+/* Party-Leiste und Party-Fenster (#1876) */
+:root[data-shell='console'] .bub-party-pill {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--kns-line, rgba(255, 255, 255, 0.2));
+  background: var(--kns-surface, #1d2433);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+:root[data-shell='console'][data-kns-layout='portrait'] .bub-party-pill {
+  bottom: 84px;
+}
+:root[data-shell='console'] .bub-party-pill-members {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+:root[data-shell='console'] .bub-party-dot {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  font-size: 18px;
+  line-height: 1;
+}
+:root[data-shell='console'] .bub-party-dot[data-speaking] {
+  border-color: var(--kns-accent, #6fd36f);
+}
+:root[data-shell='console'] .bub-party-dot[data-off] {
+  opacity: 0.4;
+}
+:root[data-shell='console'] .bub-party-code {
+  margin: 0;
+  font-size: 2.2rem;
+  letter-spacing: 0.15em;
+  text-align: center;
+}
+:root[data-shell='console'] .bub-party-members {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:root[data-shell='console'] .bub-party-member {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+}
+:root[data-shell='console'] .bub-party-member[data-speaking] {
+  border-color: var(--kns-accent, #6fd36f);
+}
+:root[data-shell='console'] .bub-party-face {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 50%;
+  font-size: 26px;
+}
+:root[data-shell='console'] .bub-party-name {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+:root[data-shell='console'] .bub-party-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
