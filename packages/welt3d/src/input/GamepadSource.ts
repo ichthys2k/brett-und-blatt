@@ -1,6 +1,8 @@
 /*
  * Gamepad-/Controller-Abfrage für Echtzeit-Welten (#1611, W1 #1613).
  * Kompatibel mit Standard-Mapping (Xbox, PlayStation, Steam Deck, Nintendo Switch).
+ * Mit HUD (H2 #1805, `GamepadLayout.hud`): RT benutzt, LT ist sekundär (wie B), Sprint liegt auf L3; Y bleibt frei für den
+ * Beutel, X gehört allein dem Hecht (Aktionsknopf, #1762/#1822). Ohne HUD wie bisher (X benutzt und hechtet, Y, LT, RT, L3 sprinten). `dpad: 'hud'` lässt das Steuerkreuz die Figur nicht bewegen.
  */
 import { DEFAULT_STICK_DEADZONE, applyDeadzone } from '../light/inputMath';
 
@@ -25,7 +27,7 @@ export interface GamepadReading {
   readonly primaryHeld: boolean;
   readonly secondaryHeld: boolean;
   readonly sprintHeld: boolean;
-  /** Aktionsknopf (#1762): X, teilt sich die Taste mit `primaryHeld`, das ein Spiel nutzen kann. */
+  /** Aktionsknopf (#1762): X; ohne HUD teilt er sich die Taste mit `primaryHeld`, mit HUD nicht (Benutzen liegt dann auf RT). */
   readonly actionHeld: boolean;
   readonly prevToolHeld: boolean;
   readonly nextToolHeld: boolean;
@@ -46,6 +48,12 @@ export const EMPTY_GAMEPAD_READING: GamepadReading = {
   nextToolHeld: false,
 };
 
+/** Belegung je Welt: mit HUD und ob das Steuerkreuz die Figur bewegt (`HudMode.dpad`). */
+export interface GamepadLayout {
+  hud?: boolean;
+  dpad?: 'move' | 'hud';
+}
+
 function isPressed(buttons: readonly GamepadButtonLike[] | undefined, index: number, analogThreshold = 0.35): boolean {
   const btn = buttons?.[index];
   if (!btn) return false;
@@ -57,7 +65,8 @@ function isPressed(buttons: readonly GamepadButtonLike[] | undefined, index: num
 export function readGamepadSnapshot(
   pad: GamepadLike | null | undefined,
   deadzone = DEFAULT_STICK_DEADZONE,
-  /** Knopf für den Aktionsknopf (Standard 2 = X); eine Welt, in der X schon `primaryHeld` ist, legt ihn z. B. auf R3 (11). */
+  layout: GamepadLayout = {},
+  /** Knopf für den Aktionsknopf (Standard 2 = X, #1824); eine Welt ohne HUD, in der X schon `primaryHeld` ist, kann ihn z. B. auf R3 (11) legen. */
   actionButton = 2,
 ): GamepadReading {
   if (!pad || !pad.connected) return EMPTY_GAMEPAD_READING;
@@ -66,8 +75,9 @@ export function readGamepadSnapshot(
   // Stick nach oben ist negativ -> vorwärts (`moveZ`) positiv.
   const stickZ = -applyDeadzone(pad.axes[1] ?? 0, deadzone);
 
-  const dpadX = (isPressed(pad.buttons, 15) ? 1 : 0) - (isPressed(pad.buttons, 14) ? 1 : 0);
-  const dpadZ = (isPressed(pad.buttons, 12) ? 1 : 0) - (isPressed(pad.buttons, 13) ? 1 : 0);
+  const dpadMoves = layout.dpad !== 'hud';
+  const dpadX = dpadMoves ? (isPressed(pad.buttons, 15) ? 1 : 0) - (isPressed(pad.buttons, 14) ? 1 : 0) : 0;
+  const dpadZ = dpadMoves ? (isPressed(pad.buttons, 12) ? 1 : 0) - (isPressed(pad.buttons, 13) ? 1 : 0) : 0;
 
   let moveX = Math.max(-1, Math.min(1, stickX + dpadX));
   let moveZ = Math.max(-1, Math.min(1, stickZ + dpadZ));
@@ -80,6 +90,7 @@ export function readGamepadSnapshot(
   const lookX = applyDeadzone(pad.axes[2] ?? 0, deadzone);
   const lookY = -applyDeadzone(pad.axes[3] ?? 0, deadzone);
 
+  const hud = layout.hud === true;
   return {
     connected: true,
     moveX: moveX === 0 ? 0 : moveX,
@@ -87,9 +98,9 @@ export function readGamepadSnapshot(
     lookX: lookX === 0 ? 0 : lookX,
     lookY: lookY === 0 ? 0 : lookY,
     jumpHeld: isPressed(pad.buttons, 0), // A
-    secondaryHeld: isPressed(pad.buttons, 1), // B
-    primaryHeld: isPressed(pad.buttons, 2), // X
-    sprintHeld: isPressed(pad.buttons, 3) || isPressed(pad.buttons, 6) || isPressed(pad.buttons, 7) || isPressed(pad.buttons, 10),
+    secondaryHeld: isPressed(pad.buttons, 1) || (hud && isPressed(pad.buttons, 6)), // B (mit HUD auch LT)
+    primaryHeld: hud ? isPressed(pad.buttons, 7) : isPressed(pad.buttons, 2), // mit HUD RT, sonst X
+    sprintHeld: hud ? isPressed(pad.buttons, 10) : isPressed(pad.buttons, 3) || isPressed(pad.buttons, 6) || isPressed(pad.buttons, 7) || isPressed(pad.buttons, 10),
     actionHeld: isPressed(pad.buttons, actionButton), // Standard X
     prevToolHeld: isPressed(pad.buttons, 4), // LB
     nextToolHeld: isPressed(pad.buttons, 5), // RB
@@ -97,14 +108,14 @@ export function readGamepadSnapshot(
 }
 
 /** Fragt das erste verbundene Gamepad im Browser ab (sicher ohne `navigator`). */
-export function pollFirstGamepad(deadzone = DEFAULT_STICK_DEADZONE, actionButton = 2): GamepadReading {
+export function pollFirstGamepad(deadzone = DEFAULT_STICK_DEADZONE, layout: GamepadLayout = {}, actionButton = 2): GamepadReading {
   if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') {
     return EMPTY_GAMEPAD_READING;
   }
   const pads = navigator.getGamepads();
   if (!pads) return EMPTY_GAMEPAD_READING;
   for (const pad of pads) {
-    if (pad && pad.connected) return readGamepadSnapshot(pad, deadzone, actionButton);
+    if (pad && pad.connected) return readGamepadSnapshot(pad, deadzone, layout, actionButton);
   }
   return EMPTY_GAMEPAD_READING;
 }

@@ -104,8 +104,8 @@ export function readGamepadRawState(pad: GamepadSnapshot, deadzone = 0.25): RawG
   if (ry < -0.35 || (pad.buttons[BTN.LT]?.value ?? 0) > 0.5) activeIntents.add('scrollUp');
   if (ry > 0.35 || (pad.buttons[BTN.RT]?.value ?? 0) > 0.5) activeIntents.add('scrollDown');
 
-  // Soft-Cursor umschalten über L3 oder Select
-  if (isPressed(BTN.L3) || isPressed(BTN.SELECT)) activeIntents.add('toggleCursor');
+  // Soft-Cursor umschalten über R3 (seit HUD H2 #1805: L3 ist in den Welten Sprinten, Select die Karte)
+  if (isPressed(BTN.R3)) activeIntents.add('toggleCursor');
 
   const anyStick = lx !== 0 || ly !== 0 || rx !== 0 || ry !== 0;
 

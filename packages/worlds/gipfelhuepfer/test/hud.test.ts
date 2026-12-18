@@ -16,15 +16,21 @@ describe('HudSpec von Gipfelhüpfer', () => {
     expect(GIPFEL_HUD.modes[0]!.dpad).toBe('move');
   });
 
-  it('Hinweis für das Rätseltor folgt der Eingabe (F, Linksklick, Aktion, X)', () => {
+  it('Hinweis für das Rätseltor folgt der Eingabe (F, Linksklick, Aktion, RT)', () => {
     expect(hintFor(GIPFEL_HUD, 'use', 'keyboard')).toBe('Drücke F');
     expect(hintFor(GIPFEL_HUD, 'use', 'mouse')).toBe('Linksklick');
     expect(hintFor(GIPFEL_HUD, 'use', 'touch')).toBe('Tippe auf „Aktion“');
-    expect(hintFor(GIPFEL_HUD, 'use', 'gamepad')).toBe('Drücke X');
+    expect(hintFor(GIPFEL_HUD, 'use', 'gamepad')).toBe('Drücke RT');
   });
 
   it('Kamera wechseln liegt auf R und V, kein Neustart auf R (Doppelbelegung behoben)', () => {
     const keys = bindingsFor(GIPFEL_HUD, 'laufen', 'keyboard').filter((b) => b.action === 'secondary').map((b) => b.input);
     expect(keys).toEqual(expect.arrayContaining(['key:KeyR', 'key:KeyV']));
+  });
+
+  it('Hecht auf X, Gamepad-X und Daumenknopf (Bewegungskern #1822)', () => {
+    expect(hintFor(GIPFEL_HUD, 'hecht', 'keyboard')).toBe('Drücke X');
+    expect(hintFor(GIPFEL_HUD, 'hecht', 'gamepad')).toBe('Drücke X');
+    expect(GIPFEL_HUD.modes[0]!.touchActions).toEqual(['jump', 'hecht', 'use']);
   });
 });

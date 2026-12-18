@@ -30,6 +30,8 @@ export interface InventoryGridProps {
   emptyText?: string;
   /** Anzahlen ausblenden (Baukasten ohne Vorrat). */
   hideCounts?: boolean;
+  /** Startziel des Fensters (`data-bub-autofocus`): dieser Platz, sonst der erste belegte. */
+  autoFocus?: boolean | number;
 }
 
 /** Nächster Platz in Pfeilrichtung nach Lage auf dem Bildschirm (räumliche Navigation). */
@@ -56,7 +58,7 @@ function neighbour(from: HTMLElement, key: string): HTMLElement | null {
   return best;
 }
 
-export function InventoryGrid({ container, items, categories, label, held, onSlot, onQuick, filter, emptyText = 'Hier liegt nichts.', hideCounts = false }: InventoryGridProps) {
+export function InventoryGrid({ container, items, categories, label, held, onSlot, onQuick, filter, emptyText = 'Hier liegt nichts.', hideCounts = false, autoFocus = false }: InventoryGridProps) {
   const inspect = useInspect();
   const lastTap = useRef<{ index: number; at: number } | null>(null);
   const cells = container.slots
@@ -67,6 +69,10 @@ export function InventoryGrid({ container, items, categories, label, held, onSlo
   if (cells.length === 0 || (container.form === 'pouch' && cells.every((c) => !c.stack))) {
     return <KnsEmpty className="hud-grid-empty" title={emptyText} />;
   }
+
+  // Startziel für Steuerkreuz und Tastatur: der zuletzt benutzte Platz, sonst der erste belegte (H2 #1805).
+  const startIndex =
+    autoFocus === false ? -1 : typeof autoFocus === 'number' && cells.some((c) => c.index === autoFocus) ? autoFocus : (cells.find((c) => c.stack)?.index ?? cells[0]!.index);
 
   const keyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (!event.key.startsWith('Arrow')) return;
@@ -101,7 +107,18 @@ export function InventoryGrid({ container, items, categories, label, held, onSlo
           onKeyDown: keyDown,
         });
         return (
-          <button key={index} type="button" {...props} data-hud-cell={String(index)} data-item={stack?.item} aria-label={speech} aria-pressed={isHeld} onClick={click}>
+          <button
+            key={index}
+            type="button"
+            {...props}
+            {...(index === startIndex ? { 'data-bub-autofocus': '' } : {})}
+            data-hud-cell={String(index)}
+            data-hud-container={container.id}
+            data-item={stack?.item}
+            aria-label={speech}
+            aria-pressed={isHeld}
+            onClick={click}
+          >
             <HudIconView icon={def?.icon} />
             {stack && <span className="hud-cell-name">{name}</span>}
             {stack && !hideCounts && (

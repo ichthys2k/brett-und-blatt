@@ -16,6 +16,19 @@ export interface WorldReaction {
 }
 
 /**
+ * Ein Eintrag des Reaktionsrads für Welten mit eigenem HUD (H2 #1805): Die Web-App reicht die acht Reaktionen des Rads
+ * samt Sperre herein, die Welt zeigt sie in ihrem Radialmenü und meldet die Wahl mit `onReactionPick(id)` zurück.
+ */
+export interface WorldReactionChoice {
+  id: string;
+  label: string;
+  /** Noch gesperrt (Zähler wie im Pass) oder kurze Pause nach der letzten Reaktion. */
+  locked: boolean;
+  /** Warum gesperrt (für Vorleser und Anzeige). */
+  note?: string;
+}
+
+/**
  * Der Clip, den die eigene Figur gerade als Reaktion spielt, sonst `null`. Läuft die Figur los, springt oder fällt sie,
  * endet die Reaktion sofort.
  */

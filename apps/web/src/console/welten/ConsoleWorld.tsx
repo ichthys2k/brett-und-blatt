@@ -20,7 +20,7 @@ import { sound } from '../../lib/sound';
 import { storage, type Profile } from '../../lib/storage';
 import { loadWorldUi, worldInfoById, type WorldUiComponent } from '../../lib/worlds';
 import { ConsoleFrame, WORLD_RETURN_KEY } from '../ConsoleFrame';
-import { WorldReactions } from './WorldReactions';
+import { WorldReactions, useReactionChoices } from './WorldReactions';
 import { useKlassenLauf } from './KlassenLauf';
 import type { WorldReaction } from '@brett-und-blatt/welt3d/light';
 
@@ -110,6 +110,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   const [roomBusy, setRoomBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [reaction, setReaction] = useState<WorldReaction | null>(null);
+  // Welten mit HUD zeigen die Reaktionen in ihrem Radialmenü (H2 #1805), die übrigen bekommen den Knopf unten links.
+  const reactions = useReactionChoices(setReaction);
   const klassenLauf = useKlassenLauf(worldId);
 
   const profile = useMemo<Profile | null>(() => {
@@ -286,9 +288,10 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         canSaveToServer={canSaveToServer}
         canOnline={Boolean(GAME_SERVER)}
         reaction={reaction}
+        {...(info.hud ? { reactionChoices: reactions.choices, onReactionPick: reactions.pick } : {})}
         {...(klassenLauf.hooks ?? {})}
       />
-      <WorldReactions onReact={setReaction} />
+      {!info.hud && <WorldReactions onReact={setReaction} />}
       {klassenLauf.panel}
     </ConsoleFrame>
   );

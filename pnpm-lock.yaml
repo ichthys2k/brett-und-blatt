@@ -767,6 +767,9 @@ importers:
       '@brett-und-blatt/game-wolves-sheep':
         specifier: workspace:*
         version: link:../../packages/games/wolves-sheep
+      '@brett-und-blatt/hud':
+        specifier: workspace:*
+        version: link:../../packages/hud
       '@brett-und-blatt/online':
         specifier: workspace:*
         version: link:../../packages/online
@@ -1855,10 +1858,19 @@ importers:
       '@brett-und-blatt/ui':
         specifier: workspace:*
         version: link:../ui
+      '@react-three/fiber':
+        specifier: 9.8.1
+        version: 9.8.1(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.186.1)
+      three:
+        specifier: 0.186.1
+        version: 0.186.1
     devDependencies:
       '@brett-und-blatt/quests':
         specifier: workspace:*
         version: link:../quests
+      '@types/three':
+        specifier: 0.186.0
+        version: 0.186.0
       react:
         specifier: ^19.3.1
         version: 19.3.1

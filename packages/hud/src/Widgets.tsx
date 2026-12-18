@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useInspect } from '@brett-und-blatt/ui';
 import { HudIconView } from './HudIconView';
 import { useHud } from './HudRoot';
-import { bindingsFor, inputLabel, type ActionDef, type HudSpec, type InputDevice } from './light';
+import { bindingsFor, inputShortLabel, type ActionDef, type HudSpec, type InputDevice } from './light';
 
 /*
  * Kleine Bausteine des HUD (Abschnitt 5): Ereignisband, Statusleisten, Zielanzeige, Fadenkreuz und die Knöpfe für Beutel,
@@ -177,7 +177,7 @@ export function keyHint(spec: Pick<HudSpec, 'actions' | 'bindings'>, mode: strin
   const dev: InputDevice | null = device === 'mouse' ? 'keyboard' : device === 'touch' ? null : device;
   if (!dev) return null;
   const binding = bindingsFor(spec, mode, dev).find((b) => b.action === action && !b.input.startsWith('touch:'));
-  return binding ? inputLabel(binding.input) : null;
+  return binding ? inputShortLabel(binding.input) : null;
 }
 
 /**

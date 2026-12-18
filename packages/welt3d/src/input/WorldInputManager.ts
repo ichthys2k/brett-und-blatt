@@ -13,7 +13,7 @@ import {
   type XrMoveMode,
   type XrTurnMode,
 } from '../light/inputMath';
-import { pollFirstGamepad, type GamepadButtonLike, type GamepadReading } from './GamepadSource';
+import { EMPTY_GAMEPAD_READING, pollFirstGamepad, type GamepadButtonLike, type GamepadLayout, type GamepadReading } from './GamepadSource';
 
 export interface XRInputSourceLike {
   readonly handedness?: string;
@@ -36,10 +36,12 @@ export interface WorldInputManagerOptions {
   xrMoveMode?: XrMoveMode;
   xrTurnMode?: XrTurnMode;
   gamepadProvider?: () => GamepadReading;
-  /** Gamepad-Knopf für den Aktionsknopf (Standard 2 = X; 11 = R3, wenn X schon `primary` ist). */
+  /** Gamepad-Knopf für den Aktionsknopf (Standard 2 = X; z. B. 11 = R3 in einer Welt ohne HUD, wenn X schon `primary` ist). Mit HUD bleibt X frei, R3 schaltet dort den Zeiger. */
   gamepadActionButton?: number;
   onResetView?: () => void;
   onToolStep?: (delta: -1 | 1) => void;
+  /** Belegung des Controllers (H2 #1805): mit HUD RT/LT benutzen, Sprint auf L3; Steuerkreuz für das HUD. */
+  padLayout?: GamepadLayout;
 }
 
 interface KeyboardEventLike {
@@ -137,6 +139,11 @@ export class WorldInputManager {
   };
 
   private prevTool = { lb: false, rb: false };
+  /** Ein HUD-Fenster ist offen: Tastatur und Controller gehören dem Fenster, die Figur steht. */
+  private suspended = false;
+  private xrCapture: { left: boolean; right: boolean } = { left: false, right: false };
+  /** Nach einem Fenster: Controller-Tasten zählen erst wieder, wenn alle losgelassen sind. */
+  private padLatch = false;
   private wheel = 0;
   private wheelAt = 0;
 
@@ -152,6 +159,7 @@ export class WorldInputManager {
       ...(options.gamepadProvider !== undefined ? { gamepadProvider: options.gamepadProvider } : {}),
       ...(options.onResetView !== undefined ? { onResetView: options.onResetView } : {}),
       ...(options.onToolStep !== undefined ? { onToolStep: options.onToolStep } : {}),
+      ...(options.padLayout !== undefined ? { padLayout: options.padLayout } : {}),
     };
   }
 
@@ -163,7 +171,7 @@ export class WorldInputManager {
 
     const onKeyDown = (ev: unknown) => {
       const e = ev as KeyboardEventLike;
-      if (isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (this.suspended || isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
       this.keys.add(e.code);
       if (!e.repeat) {
         if (e.code === 'Space') this.keyQueued.jump = true;
@@ -314,6 +322,31 @@ export class WorldInputManager {
     }
   }
 
+  /**
+   * Strahl einer Hand liegt auf einer HUD-Tafel (H3 #1806): ihr Abzug wählt dort und baut nicht zugleich in der Welt ab.
+   * Bleibt gesetzt, bis die Tafel den Strahl wieder freigibt.
+   */
+  setXrCapture(hand: 'left' | 'right', captured: boolean): void {
+    this.xrCapture[hand] = captured;
+  }
+
+  /**
+   * Hält die Figur an, solange ein HUD-Fenster offen ist (H2 #1805): Tastatur und Controller bedienen dann das Fenster
+   * (A nimmt auf statt zu springen, B schließt statt zu setzen). Gedrückte Tasten werden vergessen.
+   */
+  setSuspended(suspended: boolean): void {
+    if (this.suspended === suspended) return;
+    this.suspended = suspended;
+    // Nach dem Schließen zählt eine noch gehaltene Taste (B schloss das Fenster) nicht als neuer Druck.
+    this.padLatch = !suspended;
+    this.keys.clear();
+    this.keyQueued = { jump: false, primary: false, secondary: false, action: false, emote: null };
+  }
+
+  isSuspended(): boolean {
+    return this.suspended;
+  }
+
   triggerEmote(emote: string | null): void {
     this.keyQueued.emote = emote;
   }
@@ -360,9 +393,16 @@ export class WorldInputManager {
     const kbMoveZ = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
     const kbTurnYaw = (k.has('KeyQ') ? 1 : 0) - (k.has('KeyE') ? 1 : 0);
 
-    const pad = this.options.gamepadProvider
-      ? this.options.gamepadProvider()
-      : pollFirstGamepad(this.options.deadzone, this.options.gamepadActionButton);
+    let pad = this.suspended
+      ? EMPTY_GAMEPAD_READING
+      : this.options.gamepadProvider
+        ? this.options.gamepadProvider()
+        : pollFirstGamepad(this.options.deadzone, this.options.padLayout, this.options.gamepadActionButton);
+    if (this.padLatch) {
+      const anyHeld = pad.jumpHeld || pad.primaryHeld || pad.secondaryHeld || pad.actionHeld || pad.prevToolHeld || pad.nextToolHeld;
+      if (anyHeld) pad = { ...pad, jumpHeld: false, primaryHeld: false, secondaryHeld: false, actionHeld: false, prevToolHeld: false, nextToolHeld: false };
+      else this.padLatch = false;
+    }
 
     if (pad.prevToolHeld && !this.prevTool.lb) this.options.onToolStep?.(-1);
     if (pad.nextToolHeld && !this.prevTool.rb) this.options.onToolStep?.(1);
@@ -376,6 +416,7 @@ export class WorldInputManager {
           primaryHeld: boolean;
           secondaryHeld: boolean;
           sprintHeld: boolean;
+          actionHeld: boolean;
           xrMoveMode: XrMoveMode;
           xrTurnMode: XrTurnMode;
           snapTurner: SnapTurner;
@@ -390,9 +431,15 @@ export class WorldInputManager {
       let xrPrimary = false;
       let xrSecondary = false;
       let xrSprint = false;
+      let xrAction = false;
       const dead = this.options.deadzone;
+      // Mit HUD (H3 #1806): Griff rechts = Hecht, X links gehört dem HUD (Modus), Y links dem Beutel; der Abzug einer Hand,
+      // deren Strahl gerade auf einer HUD-Tafel liegt, wirkt nicht in der Welt (`setXrCapture`).
+      const hud = Boolean(this.options.padLayout?.hud);
 
       for (const src of xrSession.inputSources) {
+        // Offenes HUD-Fenster: die Figur ruht wie bei Tastatur und Controller.
+        if (this.suspended) continue;
         const axes = src.gamepad?.axes;
         const buttons = src.gamepad?.buttons;
         if (src.handedness === 'left') {
@@ -401,14 +448,15 @@ export class WorldInputManager {
             xrMoveY = applyDeadzone(axes[3] ?? 0, dead);
           }
           if (xrBtn(buttons, 1)) xrSprint = true;
-          if (xrBtn(buttons, 4)) xrSecondary = true;
+          if (!hud && xrBtn(buttons, 4)) xrSecondary = true;
         } else if (src.handedness === 'right') {
           if (axes && axes.length >= 3) {
             xrTurnX = applyDeadzone(axes[2] ?? 0, dead);
           }
-          if (xrBtn(buttons, 0)) xrPrimary = true;
+          if (xrBtn(buttons, 0) && !this.xrCapture.right) xrPrimary = true;
           if (xrBtn(buttons, 4)) xrJump = true;
           if (xrBtn(buttons, 5)) xrSecondary = true;
+          if (hud && xrBtn(buttons, 1)) xrAction = true;
         }
       }
 
@@ -419,6 +467,7 @@ export class WorldInputManager {
         primaryHeld: xrPrimary,
         secondaryHeld: xrSecondary,
         sprintHeld: xrSprint,
+        actionHeld: xrAction,
         xrMoveMode: this.options.xrMoveMode,
         xrTurnMode: this.options.xrTurnMode,
         snapTurner: this.snapTurner,

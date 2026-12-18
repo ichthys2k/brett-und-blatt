@@ -9,6 +9,7 @@ import { defOf, type HudSpec, type ItemDef, type ResolvedSlot } from './light';
  * Schnellleiste (Abschnitt 5, `Hotbar`): höchstens neun Plätze, gewählter Platz mit Rahmen und `aria-pressed`, Ziffer oben
  * links bei Tastatur und Maus, Anzahl unten rechts, Name des gewählten Gegenstands darüber. Im Spiel nimmt die Leiste keinen
  * DOM-Fokus (Leertaste und Enter gehören der Welt, Abschnitt 4.3); passt sie nicht ganz, wird der Rest gewischt.
+ * Am Fernseher mit Controller stehen „LB“ und „RB“ an den Enden (H2 #1805, Abschnitt 3.4; Platz rechnet `placeWidgets` ein).
  */
 
 export interface HotbarProps {
@@ -39,6 +40,7 @@ export function Hotbar({ slots, selected, onSelect, label, showKeys, visible, in
   const shown = Math.max(1, Math.min(slots.length, visible ?? hud.rects.hotbar?.slots ?? slots.length));
   const keys = showKeys ?? (hud.device === 'keyboard' || hud.device === 'mouse');
   const current = slots[selected];
+  const shoulders = !inWindow && hud.form === 'tv' && hud.device === 'gamepad';
 
   // Gewählten Platz in den sichtbaren Bereich schieben (ohne die Seite zu rollen).
   useEffect(() => {
@@ -66,6 +68,12 @@ export function Hotbar({ slots, selected, onSelect, label, showKeys, visible, in
         <div className="hud-hotbar-name" aria-hidden="true">
           {name}
         </div>
+      )}
+      <div className="hud-hotbar-row">
+      {shoulders && (
+        <kbd className="hud-key hud-hotbar-shoulder" aria-hidden="true">
+          LB
+        </kbd>
       )}
       <div ref={track} className="hud-hotbar-track" style={{ '--hud-visible': shown } as CSSProperties} data-hud-visible={shown}>
         {slots.map((slot) => {
@@ -101,6 +109,12 @@ export function Hotbar({ slots, selected, onSelect, label, showKeys, visible, in
             </button>
           );
         })}
+      </div>
+      {shoulders && (
+        <kbd className="hud-key hud-hotbar-shoulder" aria-hidden="true">
+          RB
+        </kbd>
+      )}
       </div>
     </div>
   );

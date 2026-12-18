@@ -1,11 +1,16 @@
 import { CardInspectProvider } from '@brett-und-blatt/ui';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { hudForm, layoutFor, placeWidgets, type HudForm, type HudInsets, type HudSpec, type HudWidgetKind, type InputDevice, type PlacedWidget } from './light';
+import { hudForm, layoutFor, placeWidgets, type HudForm, type HudInsets, type HudPrefs, type HudSpec, type HudWidgetKind, type InputDevice, type PlacedWidget } from './light';
+import { useHudPrefs } from './prefsStore';
 
 /*
  * Wurzel des HUD (H1 #1804, Abschnitt 5): legt die Zonen nach `placeWidgets` über die Bühne, stellt die Großansicht
  * (`CardInspectProvider`) und einen Ansage-Bereich (`aria-live="polite"`, höchstens eine Ansage je 500 ms). Die Bausteine
  * bekommen fertige Daten von der Welt; die Wurzel liest den Weltzustand nie und rendert nur bei Größenwechsel neu.
+ *
+ * H2 (#1805): Die Layout-Einstellung des Geräts (Größe, Linkshänder; `useHudPrefs`) fließt in die Aufstellung, am Fernseher
+ * gilt die Aufstellung `tv` (Rand 60 px). `onPlaced` meldet der Welt die Zonen der Touch-Steuerung (Sticks, Daumengruppe),
+ * damit `WorldTouchControls` genau dort liegt und nichts vom HUD überdeckt. Die Tastenleiste entfällt bei Fingerbedienung.
  */
 
 export interface HudContextValue {
@@ -14,10 +19,23 @@ export interface HudContextValue {
   device: InputDevice;
   /** Lage der Bausteine; fehlt ein Baustein, hatte er keinen Platz. */
   rects: Partial<Record<HudWidgetKind, PlacedWidget>>;
+  /** Linkshänder-Aufstellung (gespiegelt). */
+  mirrored: boolean;
+  /** Größenfaktor der Touch-Steuerung (klein 0,85, mittel 1, groß 1,2). */
+  factor: number;
   announce: (text: string) => void;
 }
 
-const HudContext = createContext<HudContextValue>({ form: 'desktop', device: 'mouse', rects: {}, announce: () => undefined });
+const HudContext = createContext<HudContextValue>({ form: 'desktop', device: 'mouse', rects: {}, mirrored: false, factor: 1, announce: () => undefined });
+
+/** Was die Welt für ihre Touch-Steuerung braucht (`HudRootProps.onPlaced`). */
+export interface HudPlacement {
+  form: HudForm;
+  mirrored: boolean;
+  factor: number;
+  prefs: HudPrefs;
+  rects: Partial<Record<HudWidgetKind, PlacedWidget>>;
+}
 
 export function useHud(): HudContextValue {
   return useContext(HudContext);
@@ -111,15 +129,20 @@ export interface HudRootProps {
   touch: boolean;
   /** Sicherheitsrand zusätzlich zu 12 px (z. B. Aussparungen des Geräts). */
   safe?: Partial<HudInsets>;
+  /** Daumenknöpfe der Touch-Gruppe (1–3; Standard: `touchActions` des Modus). */
+  touchButtons?: number;
+  /** Lage der Bausteine nach jeder neuen Aufstellung (Touch-Zonen für `WorldTouchControls`). */
+  onPlaced?: (placement: HudPlacement) => void;
   /** Fenster (z. B. `ContainerWindow`); liegen über den Zonen. */
   children?: ReactNode;
   className?: string;
 }
 
-export function HudRoot({ spec, mode, widgets, touch, safe, children, className = '' }: HudRootProps) {
+export function HudRoot({ spec, mode, widgets, touch, safe, touchButtons, onPlaced, children, className = '' }: HudRootProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0, fontScale: 1 });
   const device = useInputDevice();
+  const [prefs] = useHudPrefs();
   const { text, announce } = useAnnouncer();
 
   useLayoutEffect(() => {
@@ -140,13 +163,16 @@ export function HudRoot({ spec, mode, widgets, touch, safe, children, className 
     const id = spec.modes.find((m) => m.id === mode)?.hotbar;
     return spec.hotbars.find((h) => h.id === id)?.slots.length ?? 9;
   }, [spec, mode]);
+  const buttons = touchButtons ?? Math.max(1, spec.modes.find((m) => m.id === mode)?.touchActions?.length ?? 3);
+  // Bei Fingerbedienung keine Tastenleiste (Abschnitt 4.3): ihr Platz bleibt frei.
+  const shownWidgets = useMemo(() => (touch || device === 'touch' ? spec.widgets.filter((w) => w !== 'keyLegend') : spec.widgets), [spec.widgets, touch, device]);
 
   const pointer = device === 'touch' || coarsePointer() ? 'coarse' : device === 'gamepad' ? 'none' : 'fine';
   const form = hudForm(size.width, size.height, pointer);
   const placed = useMemo(() => {
     if (size.width === 0 || size.height === 0) return null;
-    return placeWidgets(layoutFor(spec, form), size.width, size.height, safe ?? {}, size.fontScale, { widgets: spec.widgets, hotbarSlots, touch });
-  }, [spec, form, size, safe, hotbarSlots, touch]);
+    return placeWidgets(layoutFor(spec, form), size.width, size.height, safe ?? {}, size.fontScale, { widgets: shownWidgets, hotbarSlots, touch, prefs, touchButtons: buttons });
+  }, [spec, form, size, safe, hotbarSlots, touch, shownWidgets, prefs, buttons]);
 
   const rects = useMemo(() => {
     const out: Partial<Record<HudWidgetKind, PlacedWidget>> = {};
@@ -154,16 +180,24 @@ export function HudRoot({ spec, mode, widgets, touch, safe, children, className 
     return out;
   }, [placed]);
 
-  const value = useMemo<HudContextValue>(() => ({ form, device, rects, announce }), [form, device, rects, announce]);
+  const mirrored = placed?.mirrored ?? false;
+  const factor = placed?.factor ?? 1;
+  const value = useMemo<HudContextValue>(() => ({ form, device, rects, mirrored, factor, announce }), [form, device, rects, mirrored, factor, announce]);
+
+  const placedRef = useRef(onPlaced);
+  placedRef.current = onPlaced;
+  useEffect(() => {
+    if (placed) placedRef.current?.({ form: placed.form, mirrored: placed.mirrored, factor: placed.factor, prefs, rects });
+  }, [placed, prefs, rects]);
 
   return (
     <HudContext.Provider value={value}>
       <CardInspectProvider>
-        <div ref={ref} className={`hud-root ${className}`.trim()} data-hud-form={form} data-hud-device={device} data-hud-mode={mode}>
+        <div ref={ref} className={`hud-root ${className}`.trim()} data-hud-form={form} data-hud-device={device} data-hud-mode={mode} data-hud-mirrored={mirrored ? '1' : undefined}>
           {(Object.keys(widgets) as HudWidgetKind[]).map((kind) => {
             const rect = rects[kind];
             const content = widgets[kind];
-            if (!rect || !content || !spec.widgets.includes(kind)) return null;
+            if (!rect || !content || !shownWidgets.includes(kind)) return null;
             const style: CSSProperties = { left: rect.x, top: rect.y, width: rect.width, height: rect.height };
             if (rect.slotSize) (style as Record<string, string | number>)['--hud-slot'] = `${rect.slotSize}px`;
             return (

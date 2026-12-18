@@ -79,12 +79,13 @@ Namen nach dem Xbox-Schema („Standard-Gamepad“); auf dem Steam Deck sind die
 | **LB / RB** (`[` `]`, Bild↑ Bild↓) | Reiter wechseln | Bereich wechseln (Spielfeld ↔ Menü) |
 | **Start ☰** | Schnellzugriff (#638) | Menü der Partie öffnen und schließen |
 | rechter Stick, LT / RT | Seite rollen | Spielfeld rollen |
-| L3 / Select | Zeiger ein/aus (Notlösung) | Zeiger ein/aus |
+| R3 | Zeiger ein/aus (Notlösung; bis HUD H2 #1805 L3/Select, in den Welten ist L3 Sprinten) | Zeiger ein/aus |
 
 Regeln dazu:
 - Zu jedem Kurzbefehl (X, Y) gibt es irgendwo einen sichtbaren Knopf mit derselben Wirkung.
 - Eine Partie verlässt man nur über das Menü (Start), nie versehentlich.
 - Die Tastenleiste nennt höchstens fünf Einträge, die wichtigsten zuerst, mit kurzen Verben („Öffnen“, „Zurück“, „Suche“).
+- In den Welten mit HUD (Klötzchenland, Gipfelhüpfer) gilt die Belegung aus [`hud-inventar.md`](hud-inventar.md) Abschnitt 4.2 (A Springen, X Hecht, RT/LT Benutzen/Sekundär, L3 Sprinten, Y Beutel, Steuerkreuz für HUD-Aktionen; X ist seit #1822 nicht mehr zugleich Benutzen); B, LB/RB und A wirken dort nur in offenen Fenstern, die Welt verlässt man über Start (seit H2 #1805).
 
 ## 6. Bausteine
 
