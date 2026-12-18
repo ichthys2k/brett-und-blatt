@@ -108,6 +108,44 @@ export type WorldWireMessage<Event = unknown, Snapshot = unknown> =
   | { k: 'q' }
   | { k: 'h'; m: string; e: number };
 
+/** Größte Stoßstärke (m/s) auf dem Draht (#1763, M4); spiegelt `DEFAULT_PUSH_CONFIG.maxStrength` der Physik. */
+export const MAX_PUSH_STRENGTH = 9;
+
+/**
+ * Stoß als Welt-Ereignis (#1763, M4): `to` = Opfer, `d` = waagerechte Richtung (normiert), `s` = Stärke in m/s,
+ * `q` = laufende Nummer des Absenders. Der Absender steht nie im Inhalt, sondern kommt vom Transport (nicht fälschbar).
+ */
+export interface WorldPushPayload {
+  t: 'push';
+  to: string;
+  d: [number, number];
+  s: number;
+  q: number;
+}
+
+const round4 = (n: number): number => Math.round((Number.isFinite(n) ? n : 0) * 10_000) / 10_000;
+
+export function encodePushPayload(push: { toId: string; dir: readonly [number, number]; strength: number; seq: number }): WorldPushPayload {
+  return { t: 'push', to: push.toId, d: [round4(push.dir[0]), round4(push.dir[1])], s: round4(push.strength), q: Math.trunc(push.seq) >>> 0 };
+}
+
+/** `true`, wenn der Inhalt eines Ereignisses ein Stoß sein will (Form wird erst von `decodePushPayload` geprüft). */
+export function isPushPayload(payload: unknown): boolean {
+  return typeof payload === 'object' && payload !== null && !Array.isArray(payload) && (payload as { t?: unknown }).t === 'push';
+}
+
+/** Prüft die Form eines fremden Stoßes strikt; Ungültiges ergibt `null`. */
+export function decodePushPayload(payload: unknown): { toId: string; dir: [number, number]; strength: number; seq: number } | null {
+  if (!isPushPayload(payload)) return null;
+  const p = payload as Record<string, unknown>;
+  const d = p.d;
+  if (typeof p.to !== 'string' || p.to.length === 0 || p.to.length > 40) return null;
+  if (!Array.isArray(d) || d.length !== 2 || !d.every((n) => typeof n === 'number' && Number.isFinite(n))) return null;
+  if (typeof p.s !== 'number' || !Number.isFinite(p.s) || p.s <= 0) return null;
+  if (!Number.isInteger(p.q) || (p.q as number) < 0 || (p.q as number) > MAX_POSE_SEQ) return null;
+  return { toId: p.to, dir: [d[0] as number, d[1] as number], strength: p.s, seq: p.q as number };
+}
+
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 function hasUnsafeKeysOrValues(value: unknown, depth = 0): boolean {

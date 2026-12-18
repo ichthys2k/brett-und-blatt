@@ -92,6 +92,8 @@ const PRECISE_CONFIG = {
   /** Erholung (ms) nach der Hechtphase: die Steuerung wirkt nur mit diesem Anteil. */
   diveRecoverMs: 200,
   diveRecoverControl: 0.25,
+  /** Stolpern (#1763, M4): so viel Steuerung bleibt in der Stolperphase (Anteil der Beschleunigung); Sprung und Hecht sind gesperrt. */
+  staggerControl: 0.3,
   /** Kante greifen: Kantenoberkante muss `ledgeMinReach` bis `ledgeMaxReach` (m) über den Füßen liegen (Hüfte bis Hand über dem Kopf). */
   ledgeMinReach: 0.4,
   ledgeMaxReach: 1.3,
@@ -377,6 +379,47 @@ export function createDiveMotion(): DiveMotion {
   return { active: false, activeMs: 0, recoverMs: 0, cooldownMs: 0, dir: [0, 1] };
 }
 
+/**
+ * Stolpern nach einem Stoß (#1763, M4). Kein Schaden: nur kurz eingeschränkte Steuerung (`staggerMs`), danach eine
+ * Erholung (`recoverMs`) mit voller Steuerung, in der kein weiterer Stoß wirkt (Unverwundbarkeit).
+ */
+export interface StaggerMotion {
+  /** Restzeit (ms) der Stolperphase (Steuerung stark eingeschränkt). */
+  staggerMs: number;
+  /** Restzeit (ms) der Erholung (volle Steuerung, aber noch immun gegen Stöße). */
+  recoverMs: number;
+}
+
+export function createStaggerMotion(): StaggerMotion {
+  return { staggerMs: 0, recoverMs: 0 };
+}
+
+/** `true`, solange die Figur stolpert (Steuerung eingeschränkt). */
+export function isStaggered(state: Pick<CharacterMotionState, 'stagger'>): boolean {
+  return (state.stagger?.staggerMs ?? 0) > 0;
+}
+
+/** `true` in Stolperphase und Erholung: weitere Stöße wirken nicht. */
+export function isPushImmune(state: Pick<CharacterMotionState, 'stagger'>): boolean {
+  return (state.stagger?.staggerMs ?? 0) > 0 || (state.stagger?.recoverMs ?? 0) > 0;
+}
+
+/** Lässt die Stolperzeiten um `dtMs` ablaufen; `undefined`, wenn nichts mehr läuft (Feld entfällt dann). */
+export function tickStagger(stagger: StaggerMotion | undefined, dtMs: number): StaggerMotion | undefined {
+  if (!stagger) return undefined;
+  let { staggerMs, recoverMs } = stagger;
+  if (staggerMs > 0) {
+    staggerMs = Math.max(0, staggerMs - dtMs);
+    if (staggerMs < 1e-6) {
+      staggerMs = 0;
+    }
+  } else {
+    recoverMs = Math.max(0, recoverMs - dtMs);
+  }
+  if (staggerMs <= 0 && recoverMs <= 0) return undefined;
+  return { staggerMs, recoverMs };
+}
+
 export type LedgeMode = 'none' | 'hang' | 'mantle';
 
 /** Kanten-Zustand (#1762, M3): Hängen und Hochziehen in fester Schrittzahl. */
@@ -441,6 +484,8 @@ export interface CharacterMotionState {
   ledge?: LedgeMotion;
   /** Leiter (#1762); fehlt bei älteren Zuständen. */
   ladder?: LadderMotion;
+  /** Stolpern nach einem Stoß (#1763); fehlt, solange die Figur nicht gestoßen wurde. */
+  stagger?: StaggerMotion;
 }
 
 const finite = (n: number | undefined, fallback = 0): number => (typeof n === 'number' && Number.isFinite(n) ? n : fallback);
@@ -662,8 +707,13 @@ export function stepCharacterVelocity(
     mz /= moveLen;
   }
 
+  // Stolpern (#1763): Zeiten ablaufen lassen; in der Stolperphase sind Sprung und Hecht gesperrt.
+  const stagger = tickStagger(prev.stagger, dtMs);
+  const staggered = (stagger?.staggerMs ?? 0) > 0;
+  if (staggered && (input.jumpPressed || input.actionPressed)) input = { ...input, jumpPressed: false, actionPressed: false };
+
   const climbing = stepClimb(prev, input, env, cfg, safeDt, mx, mz);
-  if (climbing) return climbing;
+  if (climbing) return stagger ? { ...climbing, state: { ...climbing.state, stagger } } : climbing;
 
   // Hecht (#1762): Zeiten fortschreiben. Die Hechtphase endet in einer Erholung mit eingeschränkter Steuerung.
   const divePrev = prev.dive ?? createDiveMotion();
@@ -679,7 +729,7 @@ export function stepCharacterVelocity(
   }
   const recovering = dive.activeMs <= 0 && dive.recoverMs > 0;
 
-  const maxSpeed = input.sprintHeld ? cfg.sprintSpeed : cfg.walkSpeed;
+  const maxSpeed = input.sprintHeld && !staggered ? cfg.sprintSpeed : cfg.walkSpeed;
   const hasMove = moveLen > 0.01;
   if (hasMove) {
     const f = normalize2(mx, mz);
@@ -688,7 +738,7 @@ export function stepCharacterVelocity(
   const surface = prev.grounded ? sanitizeSurface(env.surface) : null;
   const friction = surface?.friction ?? 1;
   const baseAccel = prev.grounded ? (hasMove ? cfg.groundAccel : cfg.groundDecel) * friction : hasMove ? cfg.airAccel : cfg.airDecel;
-  const accel = recovering ? baseAccel * cfg.diveRecoverControl : baseAccel;
+  const accel = (recovering ? baseAccel * cfg.diveRecoverControl : baseAccel) * (staggered ? cfg.staggerControl : 1);
 
   // Wand-Mechaniken (#1761): Zustand fortschreiben und Wandkontakt aufnehmen.
   const wallPrev = prev.wall ?? createWallMotion(cfg.wallRunBudgetMs);
@@ -839,6 +889,7 @@ export function stepCharacterVelocity(
       dive,
       ledge: { ...createLedgeMotion(), cooldownMs: Math.max(0, (prev.ledge?.cooldownMs ?? 0) - dtMs) },
       ladder: { ...createLadderMotion(), cooldownMs: Math.max(0, (prev.ladder?.cooldownMs ?? 0) - dtMs) },
+      ...(stagger ? { stagger } : {}),
     },
     desiredDelta,
     jumped,
@@ -949,6 +1000,7 @@ export function finishCharacterMotion(
     ...(dive ? { dive } : {}),
     ...(preState.ledge ? { ledge: preState.ledge } : {}),
     ...(preState.ladder ? { ladder: preState.ladder } : {}),
+    ...(preState.stagger ? { stagger: preState.stagger } : {}),
   };
 }
 

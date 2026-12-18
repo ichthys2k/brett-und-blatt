@@ -7,8 +7,19 @@ import type { FigureSpec } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import {
   WorldPhysics,
+  advanceFixedSteps,
+  applyPush,
+  characterConfigFor,
+  createCharacterMotionState,
   isDiving,
+  isPushImmune,
+  isStaggered,
+  separationOffset,
+  stepOnFlatGround,
+  FIXED_STEP,
   type CharacterMotionState,
+  type PushEvent,
+  type PushNeighbor,
   type CharacterMoveInput,
   type CharacterProfileId,
   type WorldPhysicsOptions,
@@ -57,8 +68,10 @@ export interface LaborHudSnapshot {
   y: number;
   lastJump: JumpReading | null;
   goalReached: boolean;
-  /** Besonderer Bewegungszustand (Hecht, Kante, Hochziehen, Leiter) oder leer. */
+  /** Besonderer Bewegungszustand (Hecht, Kante, Hochziehen, Leiter, Stolpern) oder leer. */
   mode: string;
+  /** Zustand des Übungs-Dummys (#1763): „steht“, „stolpert“ oder „erholt sich“. */
+  dummy: string;
 }
 
 export interface LaborStageProps {
@@ -70,9 +83,24 @@ export interface LaborStageProps {
   profile: CharacterProfileId;
   groundMarker: boolean;
   plumb: boolean;
+  /** Zähler für die Test-Schaltfläche „Stoß auslösen“ (Stoß auf die eigene Figur) und „Dummy zurück“. */
+  pushNonce: number;
+  dummyNonce: number;
   onCameraChange: (mode: WorldCameraMode) => void;
   onReset: () => void;
   onHudUpdate: (hud: LaborHudSnapshot) => void;
+}
+
+/** Kennungen und Ort des Übungs-Dummys (#1763): steht auf dem ebenen Startboden und lässt sich schubsen. */
+export const LABOR_SELF_ID = 'ich';
+export const LABOR_DUMMY_ID = 'dummy';
+export const LABOR_DUMMY_HOME: readonly [number, number, number] = [3, 0, 0];
+const DUMMY_LIMITS = { minX: -3.4, maxX: 7, maxAbsZ: 3.4 } as const;
+
+function dummyLabel(s: CharacterMotionState): string {
+  if (isStaggered(s)) return 'stolpert';
+  if (isPushImmune(s)) return 'erholt sich';
+  return 'steht';
 }
 
 const NEUTRAL_INPUT: CharacterMoveInput = { moveX: 0, moveZ: 0, jumpHeld: false, jumpPressed: false, sprintHeld: false, actionPressed: false, climbAxis: 0 };
@@ -90,7 +118,13 @@ function motionLabel(s: CharacterMotionState): string {
   if (s.ledge?.mode === 'mantle') return 'Kante: Hochziehen';
   if (s.ladder?.active) return 'Leiter';
   if (isDiving(s)) return 'Hecht';
+  if (isStaggered(s)) return 'Stolpern';
+  if (isPushImmune(s)) return 'Erholung';
   return '';
+}
+
+function createDummy(): CharacterMotionState {
+  return { ...createCharacterMotionState([...LABOR_DUMMY_HOME]), grounded: true };
 }
 
 function RampMesh({ ramp }: { ramp: LaborRamp }) {
@@ -164,6 +198,9 @@ interface ControllerProps {
   cameraTargetRef: RefObject<WorldCameraTarget>;
   goalReachedRef: RefObject<boolean>;
   jumpMeter: JumpMeter;
+  neighborsRef: RefObject<readonly PushNeighbor[] | null>;
+  dummyStateRef: RefObject<CharacterMotionState>;
+  dummyMeshRef: RefObject<Group | null>;
   onHudUpdate: (hud: LaborHudSnapshot) => void;
 }
 
@@ -176,8 +213,13 @@ function LaborController({
   cameraTargetRef,
   goalReachedRef,
   jumpMeter,
+  neighborsRef,
+  dummyStateRef,
+  dummyMeshRef,
   onHudUpdate,
 }: ControllerProps) {
+  const dummyAccRef = useRef(0);
+  const dummyConfig = useMemo(() => characterConfigFor('precise'), []);
   const prevPhysicsRef = useRef<CharacterMotionState | null>(null);
   const latchedJumpRef = useRef(false);
   const latchedActionRef = useRef(false);
@@ -211,6 +253,29 @@ function LaborController({
 
     const phys = physicsStateRef.current;
     const pose = playerPoseRef.current;
+
+    // Übungs-Dummy: derselbe Bewegungskern im festen Schritt, ohne Steuerung; schiebt sich sanft von der Figur weg.
+    const advance = advanceFixedSteps(dummyAccRef.current, dt);
+    dummyAccRef.current = advance.accumulator;
+    for (let i = 0; i < advance.steps; i += 1) {
+      let d = stepOnFlatGround(dummyStateRef.current, { moveX: 0, moveZ: 0, jumpHeld: false, jumpPressed: false }, dummyConfig, 0);
+      if (phys) {
+        const nudge = separationOffset(LABOR_DUMMY_ID, d.pos, [{ id: LABOR_SELF_ID, pos: phys.pos }], FIXED_STEP);
+        d = { ...d, pos: [d.pos[0] + nudge[0], d.pos[1], d.pos[2] + nudge[1]] };
+      }
+      const x = Math.max(DUMMY_LIMITS.minX, Math.min(DUMMY_LIMITS.maxX, d.pos[0]));
+      const z = Math.max(-DUMMY_LIMITS.maxAbsZ, Math.min(DUMMY_LIMITS.maxAbsZ, d.pos[2]));
+      dummyStateRef.current = { ...d, pos: [x, d.pos[1], z] };
+    }
+    const dummy = dummyStateRef.current;
+    neighborsRef.current = [{ id: LABOR_DUMMY_ID, pos: dummy.pos, vel: dummy.vel }];
+    const mesh = dummyMeshRef.current;
+    if (mesh) {
+      mesh.position.set(dummy.pos[0], dummy.pos[1] + 0.7, dummy.pos[2]);
+      // Stolpern: leicht nach hinten gekippt, in der Erholung wieder aufrecht.
+      mesh.rotation.z = isStaggered(dummy) ? -0.35 : 0;
+    }
+
     if (phys) {
       pose.pos = [phys.pos[0], phys.pos[1], phys.pos[2]];
       pose.vel = [phys.vel[0], phys.vel[1], phys.vel[2]];
@@ -241,6 +306,7 @@ function LaborController({
         lastJump: jumpMeter.last,
         goalReached: goalReachedRef.current,
         mode: phys ? motionLabel(phys) : '',
+        dummy: dummyLabel(dummy),
       });
     }
   });
@@ -257,10 +323,16 @@ export function LaborStage({
   profile,
   groundMarker,
   plumb,
+  pushNonce,
+  dummyNonce,
   onCameraChange,
   onReset,
   onHudUpdate,
 }: LaborStageProps) {
+  const neighborsRef = useRef<readonly PushNeighbor[] | null>(null);
+  const incomingPushRef = useRef<PushEvent[]>([]);
+  const dummyStateRef = useRef<CharacterMotionState>(createDummy());
+  const dummyMeshRef = useRef<Group | null>(null);
   const stageHostRef = useRef<HTMLDivElement>(null);
   const terrainGroupRef = useRef<Group>(null);
   const obstaclesRef = useRef<readonly Object3D[] | null>(null);
@@ -281,6 +353,7 @@ export function LaborStage({
   const physicsOptions = useMemo<WorldPhysicsOptions>(
     () => ({
       spawn: [LABOR_SPAWN[0], LABOR_SPAWN[1], LABOR_SPAWN[2]],
+      selfId: LABOR_SELF_ID,
       colliders: buildLaborStaticColliders(),
       platforms: LABOR_PLATFORMS,
       sensors: LABOR_SENSORS,
@@ -321,6 +394,20 @@ export function LaborStage({
     manager.setLookAngles(0, 0);
   }, [resetNonce, profile, manager, jumpMeter]);
 
+  // Test-Schaltfläche „Stoß auslösen“: ein Stoß des Dummys auf die eigene Figur (vorwärts, mittlere Stärke).
+  useEffect(() => {
+    if (pushNonce > 0) incomingPushRef.current.push({ fromId: LABOR_DUMMY_ID, toId: LABOR_SELF_ID, dir: [1, 0], strength: 6, seq: pushNonce });
+  }, [pushNonce]);
+
+  useEffect(() => {
+    dummyStateRef.current = createDummy();
+  }, [dummyNonce, resetNonce]);
+
+  // Treffer der eigenen Figur auf den Dummy: das Opfer (hier der Dummy) wendet den Impuls selbst an.
+  const handlePush = useCallback((push: PushEvent) => {
+    if (push.toId === LABOR_DUMMY_ID) dummyStateRef.current = applyPush(dummyStateRef.current, push).state;
+  }, []);
+
   const handleSensorEvent = useCallback((ev: WorldSensorEvent) => {
     if (ev.kind === 'goal') goalReachedRef.current = true;
   }, []);
@@ -347,6 +434,9 @@ export function LaborStage({
           cameraTargetRef={cameraTargetRef}
           goalReachedRef={goalReachedRef}
           jumpMeter={jumpMeter}
+          neighborsRef={neighborsRef}
+          dummyStateRef={dummyStateRef}
+          dummyMeshRef={dummyMeshRef}
           onHudUpdate={onHudUpdate}
         />
 
@@ -357,6 +447,9 @@ export function LaborStage({
           stateRef={physicsStateRef}
           platformRefs={platformRefs}
           onSensorEvent={handleSensorEvent}
+          neighborsRef={neighborsRef}
+          incomingPushRef={incomingPushRef}
+          onPush={handlePush}
         />
 
         <WorldCameraRig
@@ -410,6 +503,13 @@ export function LaborStage({
             </mesh>
           </group>
         ))}
+
+        <group ref={dummyMeshRef} name="bwl-dummy" position={[LABOR_DUMMY_HOME[0], 0.7, LABOR_DUMMY_HOME[2]]}>
+          <mesh>
+            <capsuleGeometry args={[0.28, 0.84, 4, 12]} />
+            <meshToonMaterial color="#e2745b" />
+          </mesh>
+        </group>
 
         <AvatarRig3D
           spec={playerFigure}

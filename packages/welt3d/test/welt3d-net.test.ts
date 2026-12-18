@@ -13,7 +13,11 @@ import {
   WORLD_POSE_FLAG_SPRINT,
   WORLD_POSE_FLAG_WAVE,
   WorldMessageBudget,
+  WorldPushGuard,
   clipIdToIndex,
+  decodePushPayload,
+  encodePushPayload,
+  isPushPayload,
   decodeWorldPose,
   decodeWorldWireMessage,
   electWorldHost,
@@ -657,5 +661,143 @@ describe('MeshHostTransport mit Room + RtcMesh (#1616)', () => {
 
     trA.dispose();
     trB.dispose();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 5. Stöße zwischen Spielern (#1763, M4): Drahtformat, Plausibilitätswächter, Weg über Raum und Transport
+
+describe('Stoß-Ereignis (#1763)', () => {
+  const ok = { t: 'push', to: 'b', d: [0, 1], s: 6, q: 1 } as const;
+
+  it('encodiert und decodiert einen Stoß strikt', () => {
+    const wire = encodePushPayload({ toId: 'b', dir: [0.123456, 0.992345], strength: 6.00004, seq: 3 });
+    expect(wire).toEqual({ t: 'push', to: 'b', d: [0.1235, 0.9923], s: 6, q: 3 });
+    expect(decodePushPayload(wire)).toEqual({ toId: 'b', dir: [0.1235, 0.9923], strength: 6, seq: 3 });
+    expect(isPushPayload(wire)).toBe(true);
+    expect(isPushPayload({ type: 'emote' })).toBe(false);
+    for (const bad of [
+      { ...ok, to: '' },
+      { ...ok, d: [1] },
+      { ...ok, d: [Number.NaN, 0] },
+      { ...ok, s: 0 },
+      { ...ok, s: '6' },
+      { ...ok, q: 1.5 },
+      { ...ok, q: -1 },
+      null,
+      [],
+    ]) {
+      expect(decodePushPayload(bad)).toBeNull();
+    }
+  });
+
+  it('Wächter lehnt zu weit entfernte, zu starke, zu schnell wiederholte und alte Stöße ab', () => {
+    const guard = new WorldPushGuard();
+    const base = { localMemberId: 'b', senderPos: [0, 0, 0] as const, victimPos: [0, 0, 1] as const, nowMs: 10_000 };
+    expect(guard.check('a', ok, base)).toEqual({ ok: true });
+    // zu schnell wiederholt (Absender), danach (Opfer) erst nach beiden Abklingzeiten
+    expect(guard.check('a', { ...ok, q: 2 }, { ...base, nowMs: 10_200 })).toEqual({ ok: false, reason: 'senderRate' });
+    expect(guard.check('c', { ...ok, q: 1 }, { ...base, nowMs: 10_300 })).toEqual({ ok: false, reason: 'victimRate' });
+    expect(guard.check('a', { ...ok, q: 2 }, { ...base, nowMs: 11_000 })).toEqual({ ok: true });
+    // alte oder doppelte Nummer
+    expect(guard.check('a', { ...ok, q: 2 }, { ...base, nowMs: 12_000 })).toEqual({ ok: false, reason: 'staleSeq' });
+    // zu stark
+    expect(guard.check('a', { ...ok, q: 3, s: 9.5 }, { ...base, nowMs: 13_000 })).toEqual({ ok: false, reason: 'tooStrong' });
+    // zu weit entfernt (waagerecht und senkrecht)
+    expect(guard.check('a', { ...ok, q: 3 }, { ...base, victimPos: [0, 0, 4], nowMs: 14_000 })).toEqual({ ok: false, reason: 'tooFar' });
+    expect(guard.check('a', { ...ok, q: 3 }, { ...base, victimPos: [0, 5, 1], nowMs: 14_000 })).toEqual({ ok: false, reason: 'tooFar' });
+    // Opfer unbekannt, falsches Ziel, ungültige Richtung
+    expect(guard.check('a', { ...ok, q: 3 }, { ...base, senderPos: null, nowMs: 14_000 })).toEqual({ ok: false, reason: 'unknownPosition' });
+    expect(guard.check('a', { ...ok, q: 3, to: 'x' }, { ...base, nowMs: 14_000 })).toEqual({ ok: false, reason: 'wrongTarget' });
+    expect(guard.check('a', { ...ok, q: 3, d: [3, 4] }, { ...base, nowMs: 14_000 })).toEqual({ ok: false, reason: 'malformed' });
+    // abgelehnte Stöße verbrauchen nichts: Nummer 3 geht danach noch
+    expect(guard.check('a', { ...ok, q: 3 }, { ...base, nowMs: 15_000 })).toEqual({ ok: true });
+  });
+
+  function pushRig() {
+    const rig = makeRoomRig();
+    rig.room.makeWorld(); // Welt-Raum: der Server prüft Stöße vor dem Weiterleiten mit
+    const a = rig.join('c1', 'Anna');
+    const b = rig.join('c2', 'Ben');
+    let aRoom!: RoomMessage;
+    let bRoom!: RoomMessage;
+    a.onRoom((r) => (aRoom = r));
+    b.onRoom((r) => (bRoom = r));
+    let victimPos: [number, number, number] = [0, 0, 1];
+    const trA = new MeshHostTransport<unknown>({ bridge: a.bridge, localMemberId: a.memberId, forceFallback: true, now: rig.now });
+    const trB = new MeshHostTransport<unknown>({
+      bridge: b.bridge,
+      localMemberId: b.memberId,
+      forceFallback: true,
+      now: rig.now,
+      pushGuard: new WorldPushGuard(),
+      localPositionProvider: () => victimPos,
+    });
+    trA.syncRoom(aRoom);
+    trB.syncRoom(bRoom);
+    const got: unknown[] = [];
+    trB.onEvent((_from, ev) => got.push(ev));
+    const sendPose = (pos: [number, number, number], seq: number) => {
+      rig.advance(120);
+      trA.sendPose({ seat: 0, pos, vel: [0, 0, 0], yaw: 0, clip: 'stehen', flags: 1, seq });
+    };
+    return { rig, a, b, trA, trB, got, sendPose, setVictim: (p: [number, number, number]) => (victimPos = p) };
+  }
+
+  it('leitet einen plausiblen Stoß an das Opfer weiter, ohne Wächter oder bei Fälschung nicht', () => {
+    const { rig, b, trA, trB, got, sendPose } = pushRig();
+    sendPose([0, 0, 0], 1);
+    const push = encodePushPayload({ toId: b.memberId, dir: [0, 1], strength: 6, seq: 1 });
+    trA.sendEventTo(b.memberId, push);
+    expect(got).toEqual([push]);
+
+    // Zu schnell hinterher: der Raum (300 ms) bzw. der Wächter lässt ihn nicht durch.
+    rig.advance(100);
+    trA.sendEventTo(b.memberId, encodePushPayload({ toId: b.memberId, dir: [0, 1], strength: 6, seq: 2 }));
+    expect(got).toHaveLength(1);
+
+    // Zu stark: der Raum verwirft ihn schon.
+    rig.advance(2000);
+    trA.sendEventTo(b.memberId, { ...encodePushPayload({ toId: b.memberId, dir: [0, 1], strength: 6, seq: 3 }), s: 50 });
+    expect(got).toHaveLength(1);
+
+    // Ohne gerichtetes Ziel (an alle) lehnt der Raum Stöße ab.
+    trA.sendEvent(encodePushPayload({ toId: b.memberId, dir: [0, 1], strength: 6, seq: 4 }));
+    expect(got).toHaveLength(1);
+    trA.dispose();
+    trB.dispose();
+  });
+
+  it('Opfer-Transport verwirft Stöße, wenn der Absender zu weit weg ist oder kein Wächter eingerichtet ist', () => {
+    const { rig, b, trA, trB, got, sendPose, setVictim } = pushRig();
+    sendPose([0, 0, 0], 1);
+    setVictim([0, 0, 6]);
+    trA.sendEventTo(b.memberId, encodePushPayload({ toId: b.memberId, dir: [0, 1], strength: 6, seq: 1 }));
+    expect(got).toHaveLength(0);
+
+    // Ein Transport ohne Wächter nimmt gar keine Stöße an.
+    const rig2 = makeRoomRig();
+    rig2.room.makeWorld();
+    const a2 = rig2.join('c1', 'Anna');
+    const b2 = rig2.join('c2', 'Ben');
+    let a2Room!: RoomMessage;
+    let b2Room!: RoomMessage;
+    a2.onRoom((r) => (a2Room = r));
+    b2.onRoom((r) => (b2Room = r));
+    const t1 = new MeshHostTransport<unknown>({ bridge: a2.bridge, localMemberId: a2.memberId, forceFallback: true, now: rig2.now });
+    const t2 = new MeshHostTransport<unknown>({ bridge: b2.bridge, localMemberId: b2.memberId, forceFallback: true, now: rig2.now });
+    t1.syncRoom(a2Room);
+    t2.syncRoom(b2Room);
+    const got2: unknown[] = [];
+    t2.onEvent((_f, ev) => got2.push(ev));
+    rig2.advance(120);
+    t1.sendPose({ seat: 0, pos: [0, 0, 0], vel: [0, 0, 0], yaw: 0, clip: 'stehen', flags: 1, seq: 1 });
+    t1.sendEventTo(b2.memberId, encodePushPayload({ toId: b2.memberId, dir: [0, 1], strength: 6, seq: 1 }));
+    expect(got2).toHaveLength(0);
+    // Andere Ereignisse laufen unverändert.
+    t1.sendEventTo(b2.memberId, { type: 'emote', by: a2.memberId, id: 'winken' });
+    expect(got2).toHaveLength(1);
+    rig.advance(0);
+    for (const t of [trA, trB, t1, t2]) t.dispose();
   });
 });

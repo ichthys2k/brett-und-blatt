@@ -37,6 +37,16 @@ import {
   type WorldSensorSpec,
   type WorldStaticColliderSpec,
 } from './characterLight';
+import {
+  applyPush,
+  createPushSender,
+  detectPushHits,
+  separationOffset,
+  tickPushSender,
+  type PushEvent,
+  type PushNeighbor,
+  type PushSenderState,
+} from './pushLight';
 
 export interface WorldPhysicsOptions {
   spawn?: Vec3;
@@ -46,11 +56,15 @@ export interface WorldPhysicsOptions {
   /** Bewegungsprofil des Levels (Standard `precise`); `character` überschreibt einzelne Werte. */
   profile?: CharacterProfileId;
   character?: Partial<CharacterPhysicsConfig>;
+  /** Kennung der eigenen Figur für Stöße (#1763, M4); ohne sie erkennt die Simulation keine Treffer. */
+  selfId?: string;
 }
 
 export interface WorldPhysicsStepResult {
   state: CharacterMotionState;
   events: WorldSensorEvent[];
+  /** Stöße, die die eigene Figur in diesem Schritt ausgelöst hat (an die Opfer zu senden). */
+  pushes: PushEvent[];
   platformPositions: ReadonlyMap<string, Vec3>;
 }
 
@@ -117,6 +131,9 @@ export class WorldPhysicsSimulation {
   private readonly windById = new Map<string, Vec3>();
   private activeSensors = new Set<string>();
   private state: CharacterMotionState;
+  private readonly selfId: string | null;
+  private pushSender: PushSenderState = createPushSender();
+  private pendingPushes: PushEvent[] = [];
   private elapsedSec = 0;
   private disposed = false;
 
@@ -125,6 +142,7 @@ export class WorldPhysicsSimulation {
     this.centerOffsetY = this.config.halfHeight + this.config.radius;
     const spawn: Vec3 = options.spawn ? [...options.spawn] : [0, 0, 0];
     this.state = createCharacterMotionState(spawn);
+    this.selfId = options.selfId ?? null;
 
     this.world = new RAPIER.World({ x: 0, y: 0, z: 0 });
     this.world.timestep = 1 / 60;
@@ -202,9 +220,20 @@ export class WorldPhysicsSimulation {
     return new WorldPhysicsSimulation(options);
   }
 
-  step(input: CharacterMoveInput, dt: number): WorldPhysicsStepResult {
+  /** Merkt einen Stoß auf die eigene Figur vor; er wirkt zu Beginn des nächsten Schritts (`applyPush`). */
+  queuePush(push: PushEvent): void {
+    if (this.disposed || this.pendingPushes.length >= 8) return;
+    this.pendingPushes.push(push);
+  }
+
+  step(input: CharacterMoveInput, dt: number, neighbors: readonly PushNeighbor[] = []): WorldPhysicsStepResult {
     if (this.disposed) {
-      return { state: this.state, events: [], platformPositions: this.getPlatformPositions() };
+      return { state: this.state, events: [], pushes: [], platformPositions: this.getPlatformPositions() };
+    }
+    // Stöße anderer Spieler: Das Opfer wendet den Impuls selbst an.
+    if (this.pendingPushes.length > 0) {
+      for (const push of this.pendingPushes) this.state = applyPush(this.state, push).state;
+      this.pendingPushes = [];
     }
     const safeDt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 1 / 60;
     this.elapsedSec += safeDt;
@@ -251,9 +280,11 @@ export class WorldPhysicsSimulation {
       platformRide[2] + velStep.rideDelta[2],
     ];
 
-    const desiredX = velStep.desiredDelta[0] + rideDelta[0];
+    // Weiche Spielerkollision: sanftes Auseinanderschieben (kein Rapier-Körper), nicht Teil der Geschwindigkeit.
+    const nudge = this.selfId && neighbors.length > 0 ? separationOffset(this.selfId, this.state.pos, neighbors, safeDt) : ([0, 0] as const);
+    const desiredX = velStep.desiredDelta[0] + rideDelta[0] + nudge[0];
     const desiredY = velStep.desiredDelta[1] + rideDelta[1];
-    const desiredZ = velStep.desiredDelta[2] + rideDelta[2];
+    const desiredZ = velStep.desiredDelta[2] + rideDelta[2] + nudge[1];
 
     // 3. Rapier CharacterController-Auflösung (Sensoren blockieren nie physisch).
     this.controller.computeColliderMovement(
@@ -396,8 +427,18 @@ export class WorldPhysicsSimulation {
     this.activeSensors = hitNow;
     this.state = nextState;
 
+    // Stöße an Nahen erkennen (Hecht oder Kontakt); Abklingzeit des Absenders läuft im festen Schritt.
+    let pushes: PushEvent[] = [];
+    this.pushSender = tickPushSender(this.pushSender, safeDt * 1000);
+    if (this.selfId && neighbors.length > 0) {
+      const hit = detectPushHits(this.selfId, nextState, neighbors, this.pushSender);
+      this.pushSender = hit.sender;
+      pushes = hit.events;
+    }
+
     return {
       state: this.state,
+      pushes,
       events,
       platformPositions: this.getPlatformPositions(),
     };
@@ -560,6 +601,12 @@ export interface WorldPhysicsProps {
   /** Optionale IDs statischer Collider, die aktuell deaktiviert bleiben (z. B. geschlossene Brücken/Abkürzungen). */
   disabledColliderIds?: readonly string[];
   paused?: boolean;
+  /** Nahe Figuren (Posen aus dem Weltstand) für Stoßerkennung und weiche Kollision (#1763); Kennung in `options.selfId`. */
+  neighborsRef?: RefObject<readonly PushNeighbor[] | null>;
+  /** Eingehende Stöße (Opfer-Seite): Einträge werden im nächsten Schritt angewendet und aus der Liste genommen. */
+  incomingPushRef?: RefObject<PushEvent[] | null>;
+  /** Stöße, die die eigene Figur ausgelöst hat (an die Opfer senden). */
+  onPush?: (push: PushEvent) => void;
 }
 
 const NEUTRAL_MOVE_INPUT: CharacterMoveInput = {
@@ -579,11 +626,16 @@ export function WorldPhysics({
   onSensorEvent,
   disabledColliderIds,
   paused = false,
+  neighborsRef,
+  incomingPushRef,
+  onPush,
 }: WorldPhysicsProps) {
   const simRef = useRef<WorldPhysicsSimulation | null>(null);
   const accRef = useRef(0);
   const onSensorRef = useRef(onSensorEvent);
   onSensorRef.current = onSensorEvent;
+  const onPushRef = useRef(onPush);
+  onPushRef.current = onPush;
   const disabledRef = useRef(disabledColliderIds);
   disabledRef.current = disabledColliderIds;
   const prevDisabledRef = useRef<Set<string>>(new Set());
@@ -591,6 +643,7 @@ export function WorldPhysics({
   const optionsKey = JSON.stringify({
     spawn: options.spawn,
     profile: options.profile,
+    selfId: options.selfId,
     character: options.character,
     platforms: options.platforms,
     sensors: options.sensors,
@@ -647,7 +700,14 @@ export function WorldPhysics({
       const raw = inputRef.current ?? NEUTRAL_MOVE_INPUT;
       // Sprungflanke nur im ersten Schritt eines Bildes, sonst würde sie mehrfach gezählt.
       const inp = i === 0 || !(raw.jumpPressed || raw.actionPressed) ? raw : { ...raw, jumpPressed: false, actionPressed: false };
-      const res = sim.step(inp, FIXED_STEP);
+      const incoming = incomingPushRef?.current;
+      if (incoming && incoming.length > 0) {
+        for (const push of incoming.splice(0)) sim.queuePush(push);
+      }
+      const res = sim.step(inp, FIXED_STEP, neighborsRef?.current ?? undefined);
+      if (res.pushes.length > 0 && onPushRef.current) {
+        for (const push of res.pushes) onPushRef.current(push);
+      }
       if (stateRef) stateRef.current = res.state;
       if (platformRefs?.current) {
         for (const [id, p] of res.platformPositions) {

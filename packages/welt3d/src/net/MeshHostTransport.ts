@@ -9,6 +9,7 @@ import { RtcMesh, type PeerWish } from '@brett-und-blatt/rtc';
 import {
   DEFAULT_WORLD_PLAUSIBILITY,
   WorldMessageBudget,
+  WorldPushGuard,
   resolveHostTransition,
   validateWorldEvent,
   validateWorldPose,
@@ -22,8 +23,10 @@ import {
 } from './interpolation';
 import {
   MAX_EVENT_MESSAGE_BYTES,
+  decodePushPayload,
   decodeWorldPose,
   decodeWorldWireMessage,
+  isPushPayload,
   encodeWorldPose,
   encodeWorldWireMessage,
   isNewerSeq,
@@ -68,6 +71,12 @@ export interface MeshHostTransportOptions<Event = unknown, Snapshot = unknown> {
   allowBuild?: boolean;
   eventFilter?: (senderId: string, event: Event, hostMemberId: string | null) => boolean;
   snapshotProvider?: WorldNetSnapshotProvider<Snapshot>;
+  /**
+   * Stöße (#1763, M4): Prüfer und Lieferant der eigenen Position. Ohne beides verwirft der Transport eingehende
+   * Stoß-Ereignisse (sicherer Standard); mit beiden wendet er die Plausibilitätsprüfung an und reicht Gültiges weiter.
+   */
+  pushGuard?: WorldPushGuard;
+  localPositionProvider?: () => readonly [number, number, number] | null;
   now?: () => number;
 }
 
@@ -89,6 +98,8 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
   private allowBuild: boolean;
   private readonly eventFilter?: (senderId: string, event: Event, hostMemberId: string | null) => boolean;
   private snapshotProvider?: WorldNetSnapshotProvider<Snapshot>;
+  private pushGuard: WorldPushGuard | undefined;
+  private localPositionProvider: (() => readonly [number, number, number] | null) | undefined;
   private localSeat: number;
 
   private budget: WorldMessageBudget;
@@ -138,6 +149,8 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
     this.allowBuild = options.allowBuild ?? false;
     this.eventFilter = options.eventFilter;
     this.snapshotProvider = options.snapshotProvider;
+    this.pushGuard = options.pushGuard;
+    this.localPositionProvider = options.localPositionProvider;
     this.budget = new WorldMessageBudget(options.eventRateLimit ?? 30, 40);
     this.registry = new RemotePoseRegistry(options.interpolation);
 
@@ -282,6 +295,7 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
       this.lastPoseAtByPeer.delete(id);
       this.lastEventSeqByPeer.delete(id);
       this.budget.forget(id);
+      this.pushGuard?.forget(id);
       this.registry.remove(id);
       for (const h of this.leaveHandlers) h(id);
     }
@@ -473,6 +487,7 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
     this.rtc.close();
     this.registry.clear();
     this.budget.clear();
+    this.pushGuard?.clear();
     this.poseHandlers.clear();
     this.eventHandlers.clear();
     this.snapshotHandlers.clear();
@@ -600,6 +615,18 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
         maxBytes: MAX_EVENT_MESSAGE_BYTES,
       });
       if (!check.ok) return;
+      if (isPushPayload(wire.p)) {
+        // Stoß: nur das Opfer nimmt ihn an; Form, Entfernung, Stärke und Raten prüft der Wächter.
+        const push = decodePushPayload(wire.p);
+        if (!push || !this.pushGuard || !this.localPositionProvider) return;
+        const sender = this.registry.sample(from, nowMs);
+        const verdict = this.pushGuard.check(
+          from,
+          { to: push.toId, d: push.dir, s: push.strength, q: push.seq },
+          { localMemberId: this.localMemberId, senderPos: sender?.pos ?? null, victimPos: this.localPositionProvider(), nowMs },
+        );
+        if (!verdict.ok) return;
+      }
       if (this.eventFilter && !this.eventFilter(from, wire.p, this._hostMemberId)) return;
       this.lastEventSeqByPeer.set(from, wire.s);
       for (const h of this.eventHandlers) h(from, wire.p);
