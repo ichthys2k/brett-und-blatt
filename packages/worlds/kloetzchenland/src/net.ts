@@ -11,7 +11,7 @@ import {
   type WorldNetChannelMode,
 } from '@brett-und-blatt/welt3d/light';
 import { isEmoteId } from './emotes';
-import { isValidKisteEvent, type KisteNetEvent } from './kiste';
+import { isValidKisteEvent, type KisteDiagnostics, type KisteNetEvent } from './kiste';
 import { isValidSharedState, type SharedState } from '@brett-und-blatt/hud/light';
 import { KLOETZCHEN_HUD } from './hud';
 import { isDayPhase } from './tageszeit';
@@ -84,6 +84,8 @@ export interface KloetzchenNetDiagnostics {
   deltaCount: number;
   rev: number;
   remotePlayers: Readonly<Record<string, KloetzchenRemoteDiagnostics>>;
+  /** Gemeinsame Kiste (H4 #1807), nur im Raum. */
+  kiste?: KisteDiagnostics;
 }
 
 const isActorId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 48;
