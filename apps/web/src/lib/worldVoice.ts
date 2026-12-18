@@ -1,0 +1,29 @@
+import type { VoiceChat, VoiceState } from '@brett-und-blatt/rtc';
+import { useFeature } from './features';
+import type { RoomConnection, RoomState } from './online';
+import { GAME_SERVER } from './server';
+import { useVoiceAllowed } from './voiceAllowed';
+import { useVoice } from './voice';
+
+/**
+ * Sprache in Welt-Räumen (#1873): Steuerung für Bühne und Menü an einer Stelle. Nur mit dem Schalter `weltsprache` (Server und
+ * Oberfläche), in privaten Räumen und auf Geräten, auf denen Eltern bzw. Lehrkraft Sprache erlaubt haben (`voiceAllowed`).
+ * Ohne Schalter oder im öffentlichen Raum ist `offered` falsch und es entsteht weder eine Verbindung noch ein Bedienelement.
+ */
+export interface WorldVoiceControl {
+  /** Schalter an, privater Raum mit Server: Das Menü wird angeboten. */
+  offered: boolean;
+  /** Auf diesem Gerät erlaubt (Elternschalter); sonst nur ein Hinweis statt des Menüs. */
+  allowed: boolean;
+  voice: VoiceChat | null;
+  voiceState: VoiceState;
+}
+
+export function useWorldVoice(connection: RoomConnection | null, state: RoomState | null): WorldVoiceControl {
+  const feature = useFeature('weltsprache');
+  const allowed = useVoiceAllowed();
+  const room = state?.status === 'open' ? state.room : null;
+  const offered = feature && Boolean(GAME_SERVER) && room !== null && room !== undefined && room.voiceOff !== 'public' && room.voiceOff !== 'feature';
+  const { voice, voiceState } = useVoice(connection, offered && allowed ? state : null);
+  return { offered, allowed, voice, voiceState };
+}

@@ -65,6 +65,11 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   onCreateGroupRoom?: () => Promise<string | null>;
   /** Betritt einen Raum mit Code (für die Gruppe); der Code erscheint nie auf dem Bildschirm. */
   onEnterRoom?: (code: string) => void;
+  /**
+   * Sprache im Raum (#1873): nur gesetzt, wenn Sprache erlaubt ist (Schalter `weltsprache`, privater Raum, Elternschalter). Die Welt zeigt
+   * dann „Stumm“ in der Personenkarte; `silenced` sind die für mich stummen Mitglieder.
+   */
+  voice?: { silenced: readonly string[]; onSilence: (id: string, on: boolean) => void };
 }
 
 export type WorldUiComponent = ComponentType<WorldUiComponentProps>;

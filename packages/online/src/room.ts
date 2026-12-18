@@ -273,6 +273,11 @@ export interface RoomDeps {
   worldChecks?: boolean;
   /** Welt-Räume (#1672): Stand der Welt im Raum halten und Nachzüglern liefern. Fehlt oder `true`: an; `false`: aus. */
   worldState?: boolean;
+  /**
+   * Sprache in Welt-Räumen (#1873, Schalter `weltsprache` aus `features.ts`): nur bei `true` gibt es dort Sprachchat. Fehlt oder
+   * `false`: aus (lieber zu wenig als zu viel). Räume ohne Welt (Partien) sind davon nicht betroffen.
+   */
+  worldVoice?: boolean;
   /** Bedenkzeit der Bots je Stufe – auf dem Server eventuell knapper. */
   botBudgetMs?: Partial<Record<BotLevel, number>>;
   /** Mindest-Bedenkzeit der Bots in rundenbasierten Spielen (`SessionDeps.botPauseMs`); fehlt: ohne Pause. */
@@ -1072,7 +1077,15 @@ export class Room {
       // Welt-Räume (#1869): gleiche Regel wie in der Taverne, zwei Meldende blenden eine Person zehn Minuten aus.
       const target = this.members.get(message.member);
       if (!this.worldRoom || !target || target.id === member.id) return deny();
-      if (this.tavernReports.report(member.id, target.id, this.deps.now())) this.broadcastRoom();
+      if (this.tavernReports.report(member.id, target.id, this.deps.now())) {
+        // Gemeldete Personen sind auch stumm (#1873), bis die Raumleitung sie freigibt (wie `reportVoice`); gespeichert wird nur, wer stumm ist.
+        if (this.isVoiceMember(target) && !this.voiceOff()) {
+          this.voiceMuted.add(target.id);
+          for (const connection of target.connections) if (this.voiceConnections.delete(connection)) this.reportFlags(connection);
+          this.deps.changed?.();
+        }
+        this.broadcastRoom();
+      }
       return;
     }
     if (message.type === 'gather') {
@@ -2337,8 +2350,9 @@ export class Room {
   }
 
   /** Warum der Sprachchat gerade nicht geht – oder null. */
-  private voiceOff(): 'public' | 'closed' | 'reported' | null {
+  private voiceOff(): 'public' | 'closed' | 'reported' | 'feature' | null {
     if (this.lobby.isPublic) return 'public';
+    if (this.worldRoom && this.deps.worldVoice !== true) return 'feature';
     if (!this.lobby.voice) return 'closed';
     return this.voiceReported === this.rounds ? 'reported' : null;
   }
@@ -2381,7 +2395,7 @@ export class Room {
       const set = message.type === 'xr' ? this.xrConnections : this.voiceConnections;
       if (message.type === 'voice' && message.on && this.voiceOff()) {
         const why = this.voiceOff();
-        return this.error(connectionId, 'notAllowed', why === 'public' ? 'Sprachchat gibt es nur in privaten Räumen.' : why === 'closed' ? 'Die Raumleitung hat den Sprachchat nicht eingeschaltet.' : 'Der Sprachchat ist für diese Runde abgeschaltet.');
+        return this.error(connectionId, 'notAllowed', why === 'public' ? 'Sprachchat gibt es nur in privaten Räumen.' : why === 'feature' ? 'Sprache in Welten ist noch nicht freigeschaltet.' : why === 'closed' ? 'Die Raumleitung hat den Sprachchat nicht eingeschaltet.' : 'Der Sprachchat ist für diese Runde abgeschaltet.');
       }
       if (message.type === 'voice' && message.on && this.voiceMuted.has(member.id)) {
         return this.error(connectionId, 'notAllowed', 'Du wurdest gemeldet und bist stumm, bis die Raumleitung dich freigibt.');
@@ -2398,6 +2412,7 @@ export class Room {
       // Nur die Raumleitung erlaubt Sprache für ihren privaten Raum (Entscheidung vom 16.11.2026, keine Altersabfrage).
       if (member.id !== this.hostId) return this.error(connectionId, 'notAllowed', 'Das darf nur die Raumleitung.');
       if (message.allowed && this.lobby.isPublic) return this.error(connectionId, 'notAllowed', 'Sprachchat gibt es nur in privaten Räumen.');
+      if (message.allowed && this.voiceOff() === 'feature') return this.error(connectionId, 'notAllowed', 'Sprache in Welten ist noch nicht freigeschaltet.');
       if ((this.lobby.voice ?? false) === message.allowed) return;
       if (message.allowed) this.lobby.voice = true;
       else {

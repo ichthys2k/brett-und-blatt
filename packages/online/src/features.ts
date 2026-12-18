@@ -59,6 +59,11 @@ export const FEATURES = {
     detail: 'Bestzeiten (mit Aufzeichnung der Eingaben) werden je Klasse und Strecke mit dem Namen der Klassenkarte gespeichert und nur den Mitgliedern der Klasse gezeigt; die Leitung muss Ranglisten zusätzlich einschalten. Datenschutztext: Freigabe ausstehend.',
     issues: [1765],
   },
+  weltsprache: {
+    label: 'Sprache (Nahsprachchat) in privaten Welt-Räumen',
+    detail: 'In privaten Räumen mit Raumcode (Klötzchenland, Rumpelpfad u. a.) kann die Raumleitung Sprache erlauben: Stimmen laufen direkt zwischen den Geräten, nur im Nahbereich der Figuren, per Tastendruck zum Sprechen, ohne Aufzeichnung. Unter 14 nur mit Elternschalter am Gerät. Nie in öffentlichen Welten und im Dorf. Datenschutztext: Freigabe ausstehend.',
+    issues: [1873, 1865],
+  },
 } as const satisfies Record<string, { label: string; detail: string; issues: readonly number[] }>;
 
 export type Feature = keyof typeof FEATURES;

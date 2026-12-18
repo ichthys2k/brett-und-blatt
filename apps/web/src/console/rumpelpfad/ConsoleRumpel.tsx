@@ -8,6 +8,7 @@ import { useFigure } from '../../lib/figureStore';
 import { GAME_SERVER, createRoom, useRoomConnection } from '../../lib/online';
 import { askRoomPublic } from '../../lib/dreiD';
 import { RoomVoice } from '../../components/RoomVoice';
+import { useWorldVoice } from '../../lib/worldVoice';
 import { navigate, pageAddress, paths } from '../../lib/router';
 import { storage, type Profile } from '../../lib/storage';
 import { ConsoleFrame } from '../ConsoleFrame';
@@ -98,6 +99,7 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
     return { name: 'Gast', avatar: AVATARS[0]! };
   }, [code]);
   const [roomState, connection] = useRoomConnection(code ?? '', profile);
+  const voiceControl = useWorldVoice(connection, roomState);
 
   const handleReset = useCallback(() => setResetNonce((n) => n + 1), []);
 
@@ -166,7 +168,7 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
 
   return (
     <ConsoleFrame tab={null}>
-      {code && GAME_SERVER && <RoomVoice connection={connection} state={roomState} />}
+      {code && GAME_SERVER && <RoomVoice connection={connection} state={roomState} control={voiceControl} />}
       <div className="rmp-shell">
         <header className="rmp-hud" aria-label="Rumpelpfad-Steuerung">
           <div className="rmp-row">

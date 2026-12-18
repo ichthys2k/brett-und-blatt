@@ -14,6 +14,7 @@ import { loadCollection } from '../../lib/library';
 import { GAME_SERVER, createRoom, onlineErrorKey, useRoomConnection } from '../../lib/online';
 import { askRoomPublic } from '../../lib/dreiD';
 import { RoomVoice } from '../../components/RoomVoice';
+import { useWorldVoice } from '../../lib/worldVoice';
 import { setPendingRoomGame } from '../../lib/pendingRoomGame';
 import { t } from '../../i18n';
 import { pageAddress, navigate, paths } from '../../lib/router';
@@ -132,6 +133,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
     () => (rawRoomState?.room && hiddenPeers.size > 0 ? { ...rawRoomState, room: withHiddenMembers(rawRoomState.room, hiddenPeers) } : rawRoomState),
     [rawRoomState, hiddenPeers],
   );
+  // Sprache in privaten Welt-Räumen (#1873): nur mit Schalter `weltsprache` und Elternschalter dieses Geräts.
+  const voiceControl = useWorldVoice(connection, roomState);
 
   useEffect(() => {
     if (!info || !webgl) return;
@@ -325,6 +328,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         canOnline={Boolean(GAME_SERVER)}
         reaction={reaction}
         {...(info.hud ? { reactionChoices: reactions.choices, onReactionPick: reactions.pick } : {})}
+        {...(voiceControl.voice ? { voice: { silenced: voiceControl.voiceState.silenced, onSilence: (id: string, on: boolean) => voiceControl.voice?.silence(id, on) } } : {})}
         {...(klassenLauf.hooks ?? {})}
       />
       {publicDorf && rawRoomState?.room && (
@@ -338,7 +342,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         />
       )}
       {!info.hud && <WorldReactions onReact={setReaction} />}
-      {code && GAME_SERVER && <RoomVoice connection={connection} state={roomState} />}
+      {code && GAME_SERVER && <RoomVoice connection={connection} state={roomState} control={voiceControl} />}
       {klassenLauf.panel}
     </ConsoleFrame>
   );
