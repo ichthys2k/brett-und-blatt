@@ -7,11 +7,11 @@
 #deck column:2
 #tags column:5
 #bub paket:{"id":"ph11-08-paare","name":"Physik Klasse 11 – Reale und idealisierte Bewegungen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:physik:ph11-08:p-stein-feder	Brett & Blatt::Physik::Reale Bewegungen	Hammer und Feder fallen im Vakuum	Beide berühren gleichzeitig den Boden	fach::physik klasse::11
+bub:physik:ph11-08:p-stein-feder	Brett & Blatt::Physik::Reale Bewegungen	Hammer und Feder fallen im Vakuum	Kein Unterschied trotz verschiedener Masse	fach::physik klasse::11
 bub:physik:ph11-08:p-fallschirm	Brett & Blatt::Physik::Reale Bewegungen	Springer sinkt mit konstantem Tempo	Luftwiderstand gleicht die Gewichtskraft aus	fach::physik klasse::11
-bub:physik:ph11-08:p-regen	Brett & Blatt::Physik::Reale Bewegungen	Regentropfen schlagen mit mäßigem Tempo auf	Luftwiderstand begrenzt die Geschwindigkeit	fach::physik klasse::11
+bub:physik:ph11-08:p-regen	Brett & Blatt::Physik::Reale Bewegungen	Regentropfen schlagen mit mäßigem Tempo auf	Ohne Luft wären sie aus 1 km Höhe etwa 140 m/s schnell	fach::physik klasse::11
 bub:physik:ph11-08:p-tischkante	Brett & Blatt::Physik::Reale Bewegungen	Kugel rollt von der Tischkante	Waagerechte Geschwindigkeit bleibt erhalten	fach::physik klasse::11
-bub:physik:ph11-08:p-gleichzeitig	Brett & Blatt::Physik::Reale Bewegungen	Eine Kugel fällt, eine wird waagerecht geworfen	Beide sind gleichzeitig am Boden	fach::physik klasse::11
+bub:physik:ph11-08:p-gleichzeitig	Brett & Blatt::Physik::Reale Bewegungen	Eine Kugel fällt, eine wird waagerecht geworfen	Gleiche Fallzeit trotz waagerechtem Anstoß	fach::physik klasse::11
 bub:physik:ph11-08:p-parabel	Brett & Blatt::Physik::Reale Bewegungen	Bahn eines waagerecht geworfenen Balls	Parabel	fach::physik klasse::11
 bub:physik:ph11-08:p-arme	Brett & Blatt::Physik::Reale Bewegungen	Springer breitet die Arme aus	Fläche und Luftwiderstand wachsen	fach::physik klasse::11
 bub:physik:ph11-08:p-wurfweite	Brett & Blatt::Physik::Reale Bewegungen	Doppeltes Abwurftempo bei gleicher Höhe	Doppelte Wurfweite	fach::physik klasse::11

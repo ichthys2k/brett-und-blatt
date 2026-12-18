@@ -7,13 +7,13 @@
 #deck column:2
 #tags column:5
 #bub paket:{"id":"ph11-07-paare","name":"Physik Klasse 11 – Newtons Prinzipien und Impuls (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:physik:ph11-07:p-impuls-formel	Brett & Blatt::Physik::Newtons Prinzipien und Impuls	Formel für den Impuls	p = m · v	fach::physik klasse::11
-bub:physik:ph11-07:p-impuls-einheit	Brett & Blatt::Physik::Newtons Prinzipien und Impuls	Einheit des Impulses	kg·m/s	fach::physik klasse::11
-bub:physik:ph11-07:p-grundgesetz	Brett & Blatt::Physik::Newtons Prinzipien und Impuls	Newtons zweites Gesetz als Gleichung	F = m · a	fach::physik klasse::11
-bub:physik:ph11-07:p-kraft-impuls	Brett & Blatt::Physik::Newtons Prinzipien und Impuls	Kraft als Impulsänderung je Zeit	F = Δp / Δt	fach::physik klasse::11
+bub:physik:ph11-07:p-impuls-formel	Brett & Blatt::Physik::Newtons Prinzipien und Impuls	Geschwindigkeit aus Impuls und Masse	\(v = \frac{p}{m}\)	fach::physik klasse::11
+bub:physik:ph11-07:p-impuls-einheit	Brett & Blatt::Physik::Newtons Prinzipien und Impuls	Einheit des Kraftstoßes F · Δt	N·s (gleich kg·m/s)	fach::physik klasse::11
+bub:physik:ph11-07:p-grundgesetz	Brett & Blatt::Physik::Newtons Prinzipien und Impuls	Newtons zweites Gesetz als Gleichung	\(F = m \cdot a\)	fach::physik klasse::11
+bub:physik:ph11-07:p-kraft-impuls	Brett & Blatt::Physik::Newtons Prinzipien und Impuls	Kraft als Impulsänderung je Zeit	\(F = \frac{\Delta p}{\Delta t}\)	fach::physik klasse::11
 bub:physik:ph11-07:p-traegheit	Brett & Blatt::Physik::Newtons Prinzipien und Impuls	Trägheitsprinzip in einem Satz	Ohne resultierende Kraft bleibt der Bewegungszustand erhalten	fach::physik klasse::11
 bub:physik:ph11-07:p-wechselwirkung	Brett & Blatt::Physik::Newtons Prinzipien und Impuls	Wechselwirkungsprinzip in einem Satz	Kraft und Gegenkraft sind gleich groß, entgegengesetzt und greifen an verschiedenen Körpern an	fach::physik klasse::11
 bub:physik:ph11-07:p-newton-einheit	Brett & Blatt::Physik::Newtons Prinzipien und Impuls	Die Einheit 1 N in Basiseinheiten	kg·m/s²	fach::physik klasse::11
 bub:physik:ph11-07:p-kraft-null	Brett & Blatt::Physik::Newtons Prinzipien und Impuls	Resultierende Kraft null: Beschleunigung	Null, der Bewegungszustand ändert sich nicht	fach::physik klasse::11
-bub:physik:ph11-07:p-kraftstoss	Brett & Blatt::Physik::Newtons Prinzipien und Impuls	Impulsänderung bei konstanter Kraft	Δp = F · Δt	fach::physik klasse::11
-bub:physik:ph11-07:p-beschleunigung	Brett & Blatt::Physik::Newtons Prinzipien und Impuls	Beschleunigung aus Kraft und Masse	a = F / m	fach::physik klasse::11
+bub:physik:ph11-07:p-kraftstoss	Brett & Blatt::Physik::Newtons Prinzipien und Impuls	Impulsänderung bei konstanter Kraft	\(\Delta p = F \cdot \Delta t\)	fach::physik klasse::11
+bub:physik:ph11-07:p-beschleunigung	Brett & Blatt::Physik::Newtons Prinzipien und Impuls	Beschleunigung aus Kraft und Masse	\(a = \frac{F}{m}\)	fach::physik klasse::11

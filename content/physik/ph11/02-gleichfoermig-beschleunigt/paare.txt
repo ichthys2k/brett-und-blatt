@@ -13,7 +13,7 @@ bub:physik:ph11-02:p-s-at2	Brett & Blatt::Physik::Gleichförmige und gleichmäß
 bub:physik:ph11-02:p-einheit	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	Einheit der Beschleunigung	m/s²	fach::physik klasse::11
 bub:physik:ph11-02:p-1-ms2	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	1 m/s²	Geschwindigkeitszuwachs von 1 m/s in jeder Sekunde	fach::physik klasse::11
 bub:physik:ph11-02:p-gleichfoermig-a	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	gleichförmige Bewegung	Beschleunigung gleich null	fach::physik klasse::11
-bub:physik:ph11-02:p-zeit-doppelt-weg	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	Start aus der Ruhe, Zeit verdoppelt	Weg vervierfacht	fach::physik klasse::11
-bub:physik:ph11-02:p-zeit-doppelt-v	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	Start aus der Ruhe, Zeit verdoppelt, Geschwindigkeit	Geschwindigkeit verdoppelt	fach::physik klasse::11
+bub:physik:ph11-02:p-zeit-doppelt-weg	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	Start aus der Ruhe, Zeit verdreifacht	Weg neunmal so groß	fach::physik klasse::11
+bub:physik:ph11-02:p-zeit-doppelt-v	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	Start aus der Ruhe, Zeit verdoppelt	Geschwindigkeit verdoppelt	fach::physik klasse::11
 bub:physik:ph11-02:p-mittlere-v	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	mittlere Geschwindigkeit beim Start aus der Ruhe	Hälfte der Endgeschwindigkeit	fach::physik klasse::11
-bub:physik:ph11-02:p-bremsweg	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	Anfangsgeschwindigkeit verdoppelt, Bremsweg	viermal so lang	fach::physik klasse::11
+bub:physik:ph11-02:p-bremsweg	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	Anfangsgeschwindigkeit beim Bremsen verdoppelt	Bremsweg vervierfacht	fach::physik klasse::11

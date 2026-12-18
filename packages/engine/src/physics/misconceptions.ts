@@ -2087,7 +2087,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   },
   'kin-a-negativ-rueckwaerts': {
     label: 'Negative Beschleunigung heißt, dass der Körper rückwärts fährt',
-    explanation: 'Das Vorzeichen der Beschleunigung gibt die Richtung der Geschwindigkeitsänderung an. Ein bremsendes Fahrzeug hat negatives \\(a\\) und fährt dabei vorwärts.',
+    explanation: 'Das Vorzeichen der Beschleunigung gibt die Richtung der Geschwindigkeitsänderung an. Ein bremsendes Fahrzeug hat bei positiv gezählter Fahrtrichtung negatives \\(a\\) und fährt dabei vorwärts.',
     topic: 'Kinematik',
     grade: 11,
   },
@@ -2106,6 +2106,12 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   'kin-tacho-mittel': {
     label: 'Der Tacho zeigt die mittlere Geschwindigkeit seit dem Start',
     explanation: 'Der Tacho zeigt die Momentangeschwindigkeit. Die mittlere Geschwindigkeit ist Gesamtstrecke durch Gesamtzeit.',
+    topic: 'Kinematik',
+    grade: 11,
+  },
+  'kin-v-a-vertauscht': {
+    label: 'Geschwindigkeit und Beschleunigung werden verwechselt',
+    explanation: 'Die Geschwindigkeit ist die Änderungsrate des Orts (\\(v = \\frac{\\Delta s}{\\Delta t}\\)), die Beschleunigung die Änderungsrate der Geschwindigkeit (\\(a = \\frac{\\Delta v}{\\Delta t}\\)).',
     topic: 'Kinematik',
     grade: 11,
   },
@@ -2147,7 +2153,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   },
   'gb-t-quadrat-vergessen': {
     label: 'Beim Weg beschleunigter Bewegung muss die Zeit nicht quadriert werden',
-    explanation: 'In s = ½·a·t² geht die Zeit quadratisch ein. Wer das Quadrat vergisst, rechnet wie bei einer gleichförmigen Bewegung.',
+    explanation: 'In s = ½·a·t² geht die Zeit quadratisch ein. Wer das Quadrat vergisst, erhält die Einheit m/s statt m, also gar keine Strecke.',
     topic: 'Gleichförmige und gleichmäßig beschleunigte Bewegung',
     grade: 11,
   },
@@ -2484,6 +2490,12 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   'luftwiderstand-konstant': {
     label: 'Der Luftwiderstand ist beim Fallen immer gleich groß',
     explanation: 'Der Luftwiderstand wächst mit der Geschwindigkeit. Deshalb ändert sich die resultierende Kraft während des Falls und wird irgendwann null.',
+    topic: 'Reale Bewegungen',
+    grade: 11,
+  },
+  'fall-luft-alle-gleich': {
+    label: 'Auch in Luft fallen alle Körper gleich schnell',
+    explanation: 'Gleich schnell fallen alle Körper nur ohne Luftwiderstand. In Luft bremst der Luftwiderstand einen Körper mit kleiner Gewichtskraft im Verhältnis stärker, deshalb fällt er langsamer.',
     topic: 'Reale Bewegungen',
     grade: 11,
   },

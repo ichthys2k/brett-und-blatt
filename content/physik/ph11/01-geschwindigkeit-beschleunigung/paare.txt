@@ -14,6 +14,6 @@ bub:physik:ph11-01:p-v-at	Brett & Blatt::Physik::Geschwindigkeit und Beschleunig
 bub:physik:ph11-01:p-einheit-v	Brett & Blatt::Physik::Geschwindigkeit und Beschleunigung	m/s	Einheit der Geschwindigkeit	fach::physik klasse::11
 bub:physik:ph11-01:p-einheit-a	Brett & Blatt::Physik::Geschwindigkeit und Beschleunigung	m/s²	Einheit der Beschleunigung	fach::physik klasse::11
 bub:physik:ph11-01:p-vt-steigung	Brett & Blatt::Physik::Geschwindigkeit und Beschleunigung	Steigung im v-t-Diagramm	Beschleunigung	fach::physik klasse::11
-bub:physik:ph11-01:p-4-s	Brett & Blatt::Physik::Geschwindigkeit und Beschleunigung	2 s lang beschleunigt: Strecke \(s\); 4 s lang: Strecke	vierfach so groß wie \(s\)	fach::physik klasse::11
-bub:physik:ph11-01:p-bremsen	Brett & Blatt::Physik::Geschwindigkeit und Beschleunigung	Bremsen in Fahrtrichtung	Negative Beschleunigung	fach::physik klasse::11
+bub:physik:ph11-01:p-4-s	Brett & Blatt::Physik::Geschwindigkeit und Beschleunigung	Aus der Ruhe gleichmäßig beschleunigt: nach 2 s die Strecke \(s\), nach 4 s	vierfach so groß wie \(s\)	fach::physik klasse::11
+bub:physik:ph11-01:p-bremsen	Brett & Blatt::Physik::Geschwindigkeit und Beschleunigung	Bremsen bei Fahrt in Zählrichtung	Negative Beschleunigung	fach::physik klasse::11
 bub:physik:ph11-01:p-tacho	Brett & Blatt::Physik::Geschwindigkeit und Beschleunigung	Anzeige des Tachos	Momentangeschwindigkeit	fach::physik klasse::11
