@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek10-10-paare","name":"Mathe Klasse 10 – Mehrstufige Zufallsexperimente und Erwartungswert (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1782) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek10-10:p-pfad	Brett & Blatt::Mathe::Mehrstufige Zufallsexperimente und Erwartungswert	Wahrscheinlichkeiten entlang eines Pfades	Produktregel (multiplizieren)	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-10:p-summe	Brett & Blatt::Mathe::Mehrstufige Zufallsexperimente und Erwartungswert	Mehrere Pfade zu einem Ereignis	Summenregel (addieren)	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-10:p-aeste	Brett & Blatt::Mathe::Mehrstufige Zufallsexperimente und Erwartungswert	Wahrscheinlichkeiten an den Ästen eines Knotens	Summe ist 1	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-10:p-mindestens	Brett & Blatt::Mathe::Mehrstufige Zufallsexperimente und Erwartungswert	Mindestens ein Treffer	\(1 - P(\text{kein Treffer})\)	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-10:p-ohne	Brett & Blatt::Mathe::Mehrstufige Zufallsexperimente und Erwartungswert	Ziehen ohne Zurücklegen	Nenner der nächsten Stufe sinkt um 1	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-10:p-mit	Brett & Blatt::Mathe::Mehrstufige Zufallsexperimente und Erwartungswert	Ziehen mit Zurücklegen	Jede Stufe hat dieselben Wahrscheinlichkeiten	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-10:p-muenze3	Brett & Blatt::Mathe::Mehrstufige Zufallsexperimente und Erwartungswert	Münze dreimal werfen: Anzahl der Pfade	\(2^3 = 8\)	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-10:p-wuerfel2	Brett & Blatt::Mathe::Mehrstufige Zufallsexperimente und Erwartungswert	Zwei Würfel: Anzahl der Ergebnispaare	\(6 \cdot 6 = 36\)	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-10:p-schloss	Brett & Blatt::Mathe::Mehrstufige Zufallsexperimente und Erwartungswert	Schloss mit 4 Rädchen zu je 10 Ziffern	\(10^4 = 10\,000\) Einstellungen	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-10:p-reihenfolge	Brett & Blatt::Mathe::Mehrstufige Zufallsexperimente und Erwartungswert	Drei von 5 Kindern nacheinander auswählen	\(5 \cdot 4 \cdot 3 = 60\) Möglichkeiten	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-10:p-ew-wuerfel	Brett & Blatt::Mathe::Mehrstufige Zufallsexperimente und Erwartungswert	Erwartungswert beim Würfel (Augenzahl als Gewinn)	\(3{,}5\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-10:p-ew-formel	Brett & Blatt::Mathe::Mehrstufige Zufallsexperimente und Erwartungswert	\(E(X)\)	\(x_1 \cdot p_1 + x_2 \cdot p_2 + \cdots\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-10:p-ew-muenze	Brett & Blatt::Mathe::Mehrstufige Zufallsexperimente und Erwartungswert	Münze, Zahl bringt 1 €, Wappen 0 €: Erwartungswert	\(0{,}50\) €	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-10:p-fair	Brett & Blatt::Mathe::Mehrstufige Zufallsexperimente und Erwartungswert	Erwartungswert des Gewinns ist 0	Faires Spiel	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-10:p-np	Brett & Blatt::Mathe::Mehrstufige Zufallsexperimente und Erwartungswert	\(n\) Versuche mit Trefferwahrscheinlichkeit \(p\)	Erwartungswert \(n \cdot p\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-10:p-verlust	Brett & Blatt::Mathe::Mehrstufige Zufallsexperimente und Erwartungswert	Erwartungswert des Gewinns ist negativ	Auf Dauer Verlust für den Spieler	fach::mathe klasse::10 niveau::e

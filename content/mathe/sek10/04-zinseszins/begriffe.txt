@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek10-04-begriffe","name":"Mathe Klasse 10 – Zinseszins (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1782) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek10-04:b-zinseszins	Brett & Blatt::Mathe::Zinseszins	Zinseszins	Zinsen, die im nächsten Jahr selbst wieder Zinsen bringen, weil sie dem Kapital gutgeschrieben wurden.	Zinsen<br>mitverzinsen<br>Kapital<br>Jahr<br>Zinssatz	Gegenteil: einfache Verzinsung			fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-04:b-anfangskapital	Brett & Blatt::Mathe::Zinseszins	Anfangskapital	Der Geldbetrag, der zu Beginn angelegt wird und auf den die Verzinsung startet.	Start<br>Geld<br>anlegen<br>Konto<br>Betrag	Formelzeichen \(K_0\)		Startkapital	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-04:b-endkapital	Brett & Blatt::Mathe::Zinseszins	Endkapital	Das Guthaben am Ende der Laufzeit, also Anfangskapital samt aller gutgeschriebenen Zinsen.	Ende<br>Guthaben<br>Laufzeit<br>Zinsen<br>Konto	Formelzeichen \(K_n\)			fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-04:b-zinssatz	Brett & Blatt::Mathe::Zinseszins	Zinssatz	Prozentzahl, die angibt, welchen Anteil des Kapitals man in einem Jahr als Zinsen bekommt.	Prozent<br>Zinsen<br>Jahr<br>Bank<br>Anteil	Formelzeichen \(p\,\%\)			fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-04:b-zinsfaktor	Brett & Blatt::Mathe::Zinseszins	Zinsfaktor	Zahl, mit der man das Kapital multipliziert, um es um ein Jahr weiterzuverzinsen: 1 plus der Zinssatz als Dezimalzahl.	multiplizieren<br>Prozent<br>Zinssatz<br>plus<br>Wachstum	Formelzeichen \(q\)		Wachstumsfaktor	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-04:b-laufzeit	Brett & Blatt::Mathe::Zinseszins	Laufzeit	Die Zahl der Jahre, über die ein Geldbetrag angelegt oder verzinst wird.	Dauer<br>Jahre<br>Zeit<br>Anlage<br>Länge	Formelzeichen \(n\); steht im Exponenten			fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-04:b-gutschrift	Brett & Blatt::Mathe::Zinseszins	Zinsgutschrift	Die Zinsen, die die Bank am Ende des Jahres dem Konto hinzufügt.	Bank<br>Zinsen<br>Konto<br>Jahresende<br>hinzufügen	Sie erhöht das Kapital fürs nächste Jahr			fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-04:b-einfache-zinsen	Brett & Blatt::Mathe::Zinseszins	einfache Verzinsung	Die Zinsen werden jedes Jahr nur vom Anfangskapital berechnet und nicht mitverzinst.	Zinseszins<br>Zinsen<br>nur<br>Anfangskapital<br>jedes Jahr	Das Kapital wächst gleichmäßig			fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-04:b-exponentiell	Brett & Blatt::Mathe::Zinseszins	exponentielles Wachstum	Wachstum, bei dem eine Größe in jedem Schritt mit demselben Faktor multipliziert wird.	Faktor<br>multiplizieren<br>schnell<br>Potenz<br>wachsen	Der Graph steigt immer steiler			fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-04:b-aufzinsen	Brett & Blatt::Mathe::Zinseszins	Aufzinsen	Ein Kapital durch Verzinsen auf einen späteren, höheren Wert bringen; dazu multipliziert man mit \(q^n\).	Zukunft<br>Kapital<br>Zinsen<br>wachsen<br>später	Gegenteil: Abzinsen (zurückrechnen)			fach::mathe klasse::10 niveau::e
