@@ -4436,3 +4436,35 @@
   gap: var(--kns-u);
   margin-top: calc(2 * var(--kns-u));
 }
+
+/* Reaktionsrad in 3D-Welten (#1585): schwebender Knopf links, Liste klappt nach unten auf. */
+.bub-world-reactions {
+  position: fixed;
+  left: 0.75rem;
+  top: 50%;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  transform: translateY(-50%);
+}
+.bub-world-reactions-toggle,
+.bub-world-reactions-item {
+  min-height: 2.75rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--color-line, rgb(255 255 255 / 0.25));
+  border-radius: 999px;
+  background: rgb(20 20 28 / 0.72);
+  color: #fff;
+  font-size: 0.9rem;
+  backdrop-filter: blur(6px);
+}
+.bub-world-reactions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.bub-world-reactions-item:disabled {
+  opacity: 0.45;
+}
