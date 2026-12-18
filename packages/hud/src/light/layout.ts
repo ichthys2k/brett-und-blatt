@@ -1,6 +1,6 @@
 import type { ActionDef, Hotbar, HudMode, InputBinding } from './actions';
 import type { ContainerDef } from './containers';
-import type { ContainerId, ItemDef } from './items';
+import type { ActionId, ContainerId, ItemDef } from './items';
 import type { RecipeDef } from './recipes';
 
 /*
@@ -90,6 +90,16 @@ export interface HudPanel3D {
   tilt?: number;
 }
 
+/** Eine Befehlskarte (Abschnitt 5, H4): Seiten wie Reiter, je Seite höchstens neun Aktionen (Raster 3 × 3). */
+export interface CommandCardDef {
+  id: string;
+  label: string;
+  pages: readonly { id: string; label: string; commands: readonly ActionId[] }[];
+}
+
+/** Höchstzahl der Befehle je Seite einer Befehlskarte. */
+export const MAX_CARD_COMMANDS = 9;
+
 export interface HudSpec {
   /** `WorldInfo.id` (gleich dem Ordnernamen der Welt). */
   world: string;
@@ -98,7 +108,11 @@ export interface HudSpec {
   containers: readonly ContainerDef[];
   hotbars: readonly Hotbar[];
   recipes?: readonly RecipeDef[];
+  /** Stationen (H4): Tags aus `RecipeDef.station` mit Namen für Rezeptbuch und Vorleser („An der Werkbank“). */
+  stations?: readonly { id: string; label: string }[];
   actions: readonly ActionDef[];
+  /** Befehlskarten (H4): je Seite höchstens neun Befehle im Raster 3 × 3; ein Modus nennt seine Karte in `commandCard`. */
+  commandCards?: readonly CommandCardDef[];
   /** Weltspezifische Zusätze zu `DEFAULT_BINDINGS` (Abschnitt 4); gleiche Eingabe ersetzt die Grundbelegung. */
   bindings: readonly InputBinding[];
   /** `modes[0]` ist der Startmodus. */

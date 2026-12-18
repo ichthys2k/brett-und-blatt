@@ -11,6 +11,9 @@ import {
   type WorldNetChannelMode,
 } from '@brett-und-blatt/welt3d/light';
 import { isEmoteId } from './emotes';
+import { isValidKisteEvent, type KisteNetEvent } from './kiste';
+import { isValidSharedState, type SharedState } from '@brett-und-blatt/hud/light';
+import { KLOETZCHEN_HUD } from './hud';
 import { isDayPhase } from './tageszeit';
 import {
   DEFAULT_KLOETZCHEN_SEED,
@@ -47,13 +50,17 @@ export type KloetzchenNetEvent =
   | { type: 'reset'; seed: string; by: string }
   | { type: 'emote'; id: string; by: string }
   /** Tageszeit der Raumleitung (#1714): Phase 0..1, nur von ihr. */
-  | { type: 'tag'; phase: number; by: string };
+  | { type: 'tag'; phase: number; by: string }
+  /** Gemeinsame Kiste (HUD H4 #1807): Umschlag eines Gasts an die Raumleitung bzw. neuer Stand von ihr. */
+  | KisteNetEvent;
 
 export interface KloetzchenNetSnapshot {
   rev: number;
   seed: string;
   allowGuestsBuild: boolean;
   deltas: VoxelDeltaTuple[];
+  /** Gemeinsame Kiste der Raumleitung (H4 #1807): Nachzügler bekommen sie mit dem Snapshot. */
+  kiste?: SharedState;
 }
 
 export interface KloetzchenRemoteDiagnostics {
@@ -90,12 +97,13 @@ export function hasKloetzchenBuildPermission(
   return allowGuestsBuild || actorId === hostMemberId;
 }
 
-export function snapshotFromKloetzchenDoc(doc: KloetzchenDocument): KloetzchenNetSnapshot {
+export function snapshotFromKloetzchenDoc(doc: KloetzchenDocument, kiste?: SharedState): KloetzchenNetSnapshot {
   return {
     rev: Math.max(1, Math.trunc(doc.rev)),
     seed: doc.seed,
     allowGuestsBuild: doc.allowGuestsBuild,
     deltas: doc.deltas.map((d) => [d[0], d[1], d[2], d[3], d[4]] as const),
+    ...(kiste ? { kiste } : {}),
   };
 }
 
@@ -110,6 +118,7 @@ export function isValidKloetzchenEvent(
   if (!isActorId(ev.by) || ev.by !== senderId) return false;
 
   if (ev.type === 'emote') return isEmoteId(ev.id);
+  if (ev.type === 'kiste-zug' || ev.type === 'kiste') return isValidKisteEvent(ev, senderId, hostMemberId);
 
   if (ev.type === 'tag') {
     if (hostMemberId !== null && senderId !== hostMemberId) return false;
@@ -193,6 +202,8 @@ export function applyKloetzchenEvent(
       return event.deltas.reduce((d, delta) => appendDeltaToDoc(d, delta), doc);
     case 'emote':
     case 'tag':
+    case 'kiste-zug':
+    case 'kiste':
       return doc;
   }
 }
@@ -204,6 +215,7 @@ export function isValidKloetzchenSnapshot(raw: unknown): raw is KloetzchenNetSna
   if (typeof obj.seed !== 'string' || obj.seed.length === 0 || obj.seed.length > 48) return false;
   if (typeof obj.allowGuestsBuild !== 'boolean') return false;
   if (!Array.isArray(obj.deltas) || obj.deltas.length > MAX_KLOETZCHEN_DELTAS) return false;
+  if (obj.kiste !== undefined && !isValidSharedState(KLOETZCHEN_HUD, obj.kiste)) return false;
   return obj.deltas.every((d) => isValidVoxelDelta(d, STREAMING_VOXEL_WORLD_BOUNDS));
 }
 
