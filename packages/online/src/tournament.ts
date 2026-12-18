@@ -84,6 +84,12 @@ export interface TournamentDeps {
   ruleVersion?(gameId: string): number | undefined;
 }
 
+/**
+ * Nach dem Ende lassen sich nur fertige Ergebnisse berichtigen (SRV-C-7): Nach einem vorzeitigen Ende zählen
+ * offene Partien nicht mehr (#1643), sie werden auch nicht mehr entschieden.
+ */
+const TOURNAMENT_OVER = 'Das Turnier ist beendet; offene Partien werden nicht mehr entschieden.';
+
 export class Tournament {
   private constructor(
     private s: TournamentSnapshot,
@@ -232,6 +238,11 @@ export class Tournament {
 
   markSeriesReported(): void {
     if (this.s.series) this.s.series.reportedAt = this.deps.now();
+  }
+
+  /** Nach einer Berichtigung im beendeten Turnier meldet es sein Ergebnis neu; die Serie ersetzt den Eintrag (SRV-C-7). */
+  private reportSeriesAgain(): void {
+    if (this.s.phase === 'finished' && this.s.series?.reportedAt !== undefined) delete this.s.series.reportedAt;
   }
 
   /** Das Ergebnis für die Serie; die Kennungen der Teilnehmer gibt es getrennt, der Server macht daraus die Kurzform `key`. */
@@ -522,12 +533,14 @@ export class Tournament {
     if (!this.isLeader(token)) return 'Das darf nur die Leitung.';
     const match = this.match(matchId);
     if (!match || match.status === 'waiting') return 'Diese Partie steht noch nicht fest.';
+    if (this.s.phase === 'finished' && match.status !== 'done') return TOURNAMENT_OVER;
     if (!this.mayChange(match)) return 'Daran hängen schon weitere Partien.';
     if (winner === 'draw' && this.needsWinner(match)) return 'Im K.-o.-Spiel braucht es einen Sieger.';
     match.status = 'open';
     match.roomCode = null;
     this.decide(match, winner === 'draw' ? { winner: null, draw: true, walkover: false, byLeader: true } : winner === 'none' ? { winner: null, draw: false, walkover: true, byLeader: true } : { winner, draw: false, walkover: true, byLeader: true });
     this.settle();
+    this.reportSeriesAgain();
     this.touch();
     return null;
   }
@@ -653,6 +666,7 @@ export class Tournament {
     if (!isLocal(this.s)) return 'Online meldet der Spielraum das Ergebnis.';
     const match = this.match(matchId);
     if (!match || match.status === 'waiting' || match.slots.some((slot) => !slot.player)) return 'Diese Partie steht noch nicht fest.';
+    if (this.s.phase === 'finished' && match.status !== 'done') return TOURNAMENT_OVER;
     if (match.outcome?.bye) return 'Ein Freilos hat kein Ergebnis.';
     if (!this.mayChange(match)) return 'Daran hängen schon weitere Partien.';
     // Best of N vor Ort: Der Stand in gewonnenen Partien muss zur Begegnung passen.
@@ -665,6 +679,7 @@ export class Tournament {
     if (typeof outcome === 'string') return outcome;
     this.decide(match, outcome);
     this.settle();
+    this.reportSeriesAgain();
     this.touch();
     return null;
   }
@@ -677,6 +692,7 @@ export class Tournament {
     if (isLocal(this.s) ? !this.mayEnter(token) : !this.isLeader(token)) return isLocal(this.s) ? 'Das dürfen nur Leitung und Helfer.' : 'Das darf nur die Leitung.';
     const table = this.table(tableId);
     if (!table) return 'Diesen Tisch gibt es nicht.';
+    if (this.s.phase === 'finished' && table.status !== 'done') return TOURNAMENT_OVER;
     const n = table.seats.length;
     let places = entry.places;
     if (entry.scores) {
@@ -689,6 +705,7 @@ export class Tournament {
     table.roomCode = null;
     decideTable(this.s, table, places, this.deps.now(), { ...(entry.scores ? { scores: entry.scores } : {}), byLeader: true });
     this.settle();
+    this.reportSeriesAgain();
     this.touch();
     return null;
   }

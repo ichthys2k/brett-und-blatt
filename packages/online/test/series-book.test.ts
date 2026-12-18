@@ -194,6 +194,23 @@ describe('Turnier und Serie', () => {
     expect(t.seriesDue()).toBe(false);
   });
 
+  it('eine Berichtigung nach dem Ende meldet das Ergebnis der Serie neu (SRV-C-7)', () => {
+    const local: TournamentSettings = { name: 'Abend', gameId: '', format: 'knockout', time: 'normal', days: 1, thirdPlace: false, mode: 'local', sport: 'Darts', result: 'winner' };
+    const t = Tournament.create('ABCD2345', 'seed-1', local, { token: LEADER, name: 'L' }, tdeps);
+    t.addEntrants(LEADER, ['Anna', 'Ben', 'Cem', 'Dina']);
+    t.attachSeries(LEADER, 'SERUE234', 'KEY22222');
+    expect(t.start(LEADER)).toBeNull();
+    for (let round = 0; round < 6 && t.view(LEADER).phase !== 'finished'; round++) {
+      for (const m of t.view(LEADER).matches.filter((x) => !x.outcome && x.slots.every((s) => s.player))) expect(t.enterResult(LEADER, m.id, { winner: 0 })).toBeNull();
+    }
+    t.markSeriesReported();
+    const final = t.view(LEADER).matches.at(-1)!;
+    const before = t.seriesSource()!.entry.ranking;
+    expect(t.enterResult(LEADER, final.id, { winner: 1 })).toBeNull();
+    expect(t.seriesDue()).toBe(true);
+    expect(t.seriesSource()!.entry.ranking).not.toEqual(before);
+  });
+
   it('Nachrichten werden gelesen', () => {
     expect(parseTournamentMessage(JSON.stringify({ type: 'attachSeries', link: 'SERUE234-KEY22222' }))).toEqual({ type: 'attachSeries', link: 'SERUE234-KEY22222' });
     expect(parseTournamentMessage(JSON.stringify({ type: 'attachSeries' }))).toBeNull();
