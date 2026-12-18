@@ -66,3 +66,27 @@ export function countLearnAnswers(input: {
     }
   }
 }
+
+/** Kennung der Herkunft „Karteikasten“ im Ereignis (`packId`); keine Paketkennung, kein Stoff. */
+export const KARTEIKASTEN_PACK = 'karteikasten';
+
+/** Das Ereignis für eine Karte im Karteikasten: nur bei „gewusst“ (Bewertung 2 bis 4), sonst keines. Rein. */
+export function karteikastenEvent(packName: string, ease: number, at: number): QuestEvent | null {
+  if (ease < 2) return null;
+  const topic = topicKey(packName);
+  return { kind: 'answerCorrect', at, packId: KARTEIKASTEN_PACK, ...(topic ? { topic } : {}) };
+}
+
+/**
+ * Zählt eine gewusste Karte des Karteikastens (Planantwort, nicht „Üben“) für den eigenen Pass. Ein Gast zählt nichts; es wird nur
+ * der Zähler samt Themen-Schlüssel gespeichert.
+ */
+export function countKarteikastenAnswer(packName: string, ease: number, at = Date.now()): void {
+  if (passBook.activeIsGuest()) return;
+  try {
+    const event = karteikastenEvent(packName, ease, at);
+    if (event) countQuestEvents(null, [event]);
+  } catch {
+    // Quests sind eine Zugabe und dürfen das Lernen nie stören.
+  }
+}

@@ -18,7 +18,7 @@ vi.stubGlobal('window', {
 vi.mock('../apps/web/src/lib/playerPass', () => ({ passSyncSoon: () => undefined }));
 vi.mock('../apps/web/src/lib/chronikStore', () => ({ rememberReplay: () => undefined }));
 
-const { answerEventsFor, countLearnAnswers, learnAnswerTargets } = await import('../apps/web/src/lib/questLearning');
+const { answerEventsFor, countLearnAnswers, countKarteikastenAnswer, karteikastenEvent, learnAnswerTargets } = await import('../apps/web/src/lib/questLearning');
 const { BUILTIN_QUESTS } = await import('../apps/web/src/lib/questCatalog');
 const { QUESTS_KEY, loadQuests, takeCompletedQuests } = await import('../apps/web/src/lib/questStore');
 const { createPassBook } = await import('../apps/web/src/lib/passes');
@@ -42,9 +42,9 @@ describe('Quest answerCorrect aus Lernstoff (#1667)', () => {
     takeCompletedQuests();
   });
 
-  it('die zwei Lern-Quests bestehen die Vertragsprüfungen und tragen keinen Druck', () => {
+  it('die Lern-Quests bestehen die Vertragsprüfungen und tragen keinen Druck', () => {
     const defs = BUILTIN_QUESTS.filter((q) => q.id.startsWith('lernen:'));
-    expect(defs.map((q) => q.id)).toEqual(['lernen:richtige-antworten', 'lernen:themen']);
+    expect(defs.map((q) => q.id)).toEqual(['lernen:richtige-antworten', 'lernen:themen', 'lernen:25-antworten', 'lernen:5-themen', 'lernen:karteikasten']);
     for (const check of questContractChecks(defs)) check.run();
     expect(byId('lernen:themen').goals[0]!.distinct).toBe('topic');
   });
@@ -160,5 +160,24 @@ describe('Quest answerCorrect aus Lernstoff (#1667)', () => {
     expect(mergeQuestStates(b, a)).toEqual(merged);
     // Mit dem nächsten Ereignis ist die Quest (3 Themen) fertig, auch wenn kein Gerät allein drei hatte.
     expect(applyQuestEvent(merged, defs, ev('eins')).completed).toEqual(['lernen:themen']);
+  });
+
+  it('Karteikasten (#1656): nur gewusste Karten zählen, mit Themen-Schlüssel, ohne Stoff', () => {
+    expect(karteikastenEvent('Mathe 6::01 Brüche', 1, 5)).toBeNull();
+    const ev = karteikastenEvent('Mathe 6::01 Brüche', 3, 5)!;
+    expect(ev).toEqual({ kind: 'answerCorrect', at: 5, packId: 'karteikasten', topic: topicKey('Mathe 6::01 Brüche') });
+    for (let i = 0; i < 12; i++) countKarteikastenAnswer('Mathe 6::01 Brüche', 2, 10 + i);
+    countKarteikastenAnswer('Mathe 6::01 Brüche', 1, 99);
+    const state = loadQuests();
+    expect(state.progress['lernen:karteikasten']).toEqual({ karten: { n: 10 } });
+    expect(state.done['lernen:karteikasten']).toBeDefined();
+    // Karteikasten-Karten zählen auch für die allgemeinen Antwort-Quests.
+    expect(state.done['lernen:richtige-antworten']).toBeDefined();
+  });
+
+  it('Karteikasten (#1656): ein Gast zählt nichts', () => {
+    memoryBook().createNew({ name: '', avatar: '', hasCode: false }, { guest: true });
+    countKarteikastenAnswer('A', 3, 1);
+    expect(data.get(QUESTS_KEY)).toBeUndefined();
   });
 });

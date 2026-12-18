@@ -129,6 +129,21 @@ describe('Quest-Stand je Pass (#1650)', () => {
     expect(countWorldEvent('kloetzchenland', 'mined', 400)).toEqual([]);
   });
 
+  it('Welt-Ereignisse aus Gipfelhüpfer und Brezelbach 3D zählen (#1657)', () => {
+    expect(countWorldEvent('gipfelhuepfer', 'goal', 100)).toEqual(['welt:gipfelhuepfer:ziel']);
+    for (let i = 0; i < 9; i++) countWorldEvent('gipfelhuepfer', 'star', 110 + i);
+    countWorldEvent('gipfelhuepfer', 'checkpoint', 120);
+    expect(countWorldEvent('gipfelhuepfer', 'star', 130)).toEqual(['welt:gipfelhuepfer:sterne']);
+    expect(countWorldEvent('brezelbach-3d', 'built', 140)).toEqual(['welt:brezelbach-3d:erstes']);
+    for (let i = 0; i < 3; i++) countWorldEvent('brezelbach-3d', 'built', 150 + i);
+    expect(countWorldEvent('brezelbach-3d', 'built', 160)).toEqual(['welt:brezelbach-3d:bauen']);
+    // Sammelfieber ist Entwurf: `delivered` zählt für keine Quest.
+    expect(countWorldEvent('sammelfieber', 'delivered', 170)).toEqual([]);
+    const state = loadQuests();
+    expect(state.done['welt:gipfelhuepfer:ziel']).toBe(100);
+    expect(state.done['welt:brezelbach-3d:bauen']).toBe(160);
+  });
+
   it('ein Gast zählt in der Welt nicht (#1668)', () => {
     memoryBook().createNew({ name: '', avatar: '', hasCode: false }, { guest: true });
     expect(countWorldEvent('kloetzchenland', 'mined', 100)).toEqual([]);
