@@ -13,6 +13,7 @@ import {
   KNOCK_TTL_MS,
   MAX_KNOCKS,
   MAX_DISPLAYS,
+  MAX_CONNECTIONS_PER_MEMBER,
   MAX_MEMBERS,
   MAX_WORLD_MEMBERS,
   PROTOCOL_VERSION,
@@ -248,6 +249,55 @@ describe('Nachrichten vom Browser', () => {
     expect(parseClientMessage('{"type":"selfDestruct"}')).toBeNull();
     expect(parseClientMessage(`{"type":"say","phrase":"${'x'.repeat(20_000)}"}`)).toBeNull();
   });
+
+  it('verwirft aufgeblähte Züge, normale Züge bleiben (SRV-B-06)', () => {
+    expect(parseClientMessage(JSON.stringify({ type: 'move', version: 3, move: { from: 'e2', to: 'e4' } }))).toEqual({ type: 'move', version: 3, move: { from: 'e2', to: 'e4' } });
+    expect(parseClientMessage(JSON.stringify({ type: 'move', version: 3, move: { from: 'e2', to: 'e4', junk: 'x'.repeat(15_500) } }))).toBeNull();
+  });
+});
+
+describe('Speichern nur bei Änderungen (SRV-B-02)', () => {
+  it('abgewiesene Nachrichten lösen kein Speichern aus, angenommene schon', () => {
+    const env = setup();
+    let saves = 0;
+    env.deps.changed = () => void saves++;
+    const anna = env.client('anna');
+    const ben = env.client('ben');
+    anna.hello();
+    ben.hello();
+    saves = 0;
+    // Ben leitet nicht: Spiel wählen, Starten, Plätze umstellen werden abgewiesen.
+    for (let i = 0; i < 20; i++) {
+      ben.send({ type: 'setGame', gameId: 'tic-tac-toe' });
+      ben.send({ type: 'start' });
+      ben.send({ type: 'setSeat', index: 0, seat: 'open' });
+      ben.send({ type: 'setName', name: '', avatar: '🦊' });
+    }
+    expect(ben.last('error')).toBeTruthy();
+    expect(saves).toBe(0);
+    anna.send({ type: 'setGame', gameId: 'tic-tac-toe' });
+    expect(saves).toBe(1);
+  });
+});
+
+describe('Obergrenzen für Verbindungen (SRV-B-14)', () => {
+  it('je Mitglied höchstens MAX_CONNECTIONS_PER_MEMBER, je Raum begrenzt', () => {
+    const env = setup();
+    const tabs = Array.from({ length: MAX_CONNECTIONS_PER_MEMBER + 1 }, (_, i) => env.client(`tab${i}`, 'gleiche-kennung-0123456789', 'anna'));
+    for (const tab of tabs) tab.hello();
+    expect(tabs[MAX_CONNECTIONS_PER_MEMBER - 1]!.last('welcome')).toBeTruthy();
+    const extra = tabs[MAX_CONNECTIONS_PER_MEMBER]!;
+    expect(extra.last('welcome')).toBeUndefined();
+    expect(extra.last('error')?.code).toBe('roomFull');
+    expect(env.closed.has(`tab${MAX_CONNECTIONS_PER_MEMBER}`)).toBe(true);
+    // Ein erneutes hello auf einer schon angemeldeten Verbindung zählt nicht doppelt.
+    tabs[0]!.hello();
+    expect(tabs[0]!.all().filter((m) => m.type === 'welcome')).toHaveLength(2);
+    let n = 0;
+    while (env.room.acceptsConnection()) env.room.connect(`leer${n++}`);
+    expect(n).toBeGreaterThan(MAX_MEMBERS);
+    expect(n).toBeLessThan(MAX_MEMBERS * 3 + 20);
+  });
 });
 
 describe('Teams in der Lobby', () => {
@@ -464,6 +514,13 @@ describe('Raum und Lobby', () => {
     expect(anna.room().phase).toBe('playing');
     expect(JSON.stringify(anna.game())).not.toContain('GEHEIM');
     expect(anna.game().options.lern).toBe(JSON.stringify({ n: 'Hauptstädte', k: 'pair', c: 2 }));
+    // Auch nach Partieende nicht (SRV-B-01): kein Nachspielen mit dem ganzen Stoff.
+    anna.send({ type: 'resign' });
+    expect(ben.game().result).not.toBeNull();
+    for (const c of [anna, ben]) {
+      expect(c.game().replay ?? null).toBeNull();
+      expect(JSON.stringify(c.all())).not.toContain('GEHEIM');
+    }
   });
 
   it('wer einen Platz wechselt, gibt den alten frei', () => {
@@ -1306,6 +1363,30 @@ describe('Tisch-Bildschirm (#100)', () => {
     const extra = display(env, 'zu-viel');
     expect(extra.last('error')?.code).toBe('roomFull');
     expect(env.closed.has('zu-viel')).toBe(true);
+  });
+
+  it('Fremde Bildschirme sperren das Beamer-Fenster der Leitung nicht aus, Entfernte kommen nicht als Bildschirm zurück (SRV-B-04)', () => {
+    const env = setup();
+    const anna = env.client('anna');
+    const ben = env.client('ben');
+    anna.hello();
+    ben.hello();
+    for (let i = 0; i < MAX_DISPLAYS; i++) display(env, `fremd-${i}`);
+    const own = env.client('beamer');
+    own.send({ type: 'display', protocol: PROTOCOL_VERSION, token: anna.token });
+    expect(own.last('welcome')?.leader).toBe(anna.last('welcome')?.you);
+    expect(env.closed.has('fremd-0')).toBe(true);
+    expect(anna.room().displays).toBe(MAX_DISPLAYS);
+    // Ben mit Beamer-Fenster wird entfernt: beides ist weg, und auch als Bildschirm kommt er nicht wieder.
+    const bensScreen = env.client('ben-tisch');
+    env.closed.delete('fremd-1');
+    bensScreen.send({ type: 'display', protocol: PROTOCOL_VERSION, token: ben.token });
+    anna.send({ type: 'kick', memberId: ben.last('welcome')!.you });
+    expect(env.closed.has('ben-tisch')).toBe(true);
+    const again = env.client('ben-tisch-2');
+    again.send({ type: 'display', protocol: PROTOCOL_VERSION, token: ben.token });
+    expect(again.last('kicked')).toBeDefined();
+    expect(again.last('welcome')).toBeUndefined();
   });
 
   it('zählt nicht für die Mindestzahl an Menschen', () => {

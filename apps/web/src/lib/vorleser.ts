@@ -116,12 +116,14 @@ let currentUtterance: SpeechSynthesisUtterance | null = null;
 
 // Beendet das gerade laufende Teilstück einer Folge, ohne dass es auf die Browserstimme ausweicht.
 let abortPart: (() => void) | null = null;
+/** Kennung der laufenden Sprechfolge: Ein neuer Aufruf (oder `stopSpeech`) macht eine ältere ungültig. */
+let sequenceToken: symbol | null = null;
 
 export function stopSpeech(): void {
   duckMusic(false);
   highlightRun++;
   clearSpokenHighlight();
-  (speakMathSequence as any)._token = null;
+  sequenceToken = null;
   const abort = abortPart;
   abortPart = null;
   abort?.();
@@ -208,13 +210,13 @@ export async function speakMathSequence(texts: string[], opts: { volume?: number
   stopSpeech();
   // Sequenz-Token, damit ein neuer Aufruf eine alte Sequenz stoppt.
   const token = Symbol('speech');
-  (speakMathSequence as any)._token = token;
+  sequenceToken = token;
   for (const { spoken, index } of parts) {
-    if ((speakMathSequence as any)._token !== token) return false;
+    if (sequenceToken !== token) return false;
     showHighlight([texts[index]]);
     opts.onPart?.(index);
     const ok = await playSpokenAsync(spoken, volume);
-    if ((speakMathSequence as any)._token !== token) return false;
+    if (sequenceToken !== token) return false;
     void ok;
   }
   // Nur das reguläre Ende meldet „fertig“; bei einem Abbruch spricht schon die nächste Folge.

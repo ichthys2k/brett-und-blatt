@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AVATARS, AVATAR_SOUNDS, MAX_NAME_LENGTH, ROOM_EMOJIS, cleanAvatar, cleanName, parseRoomCode, randomRoomCode } from '../src';
+import { AVATARS, AVATAR_SOUNDS, MAX_NAME_LENGTH, ROOM_EMOJIS, cleanAvatar, cleanName, logCode, parseRoomCode, randomRoomCode } from '../src';
 
 describe('Raumcodes', () => {
   it('16 verschiedene Emojis aus je einem Zeichen', () => {
@@ -68,5 +68,15 @@ describe('Spitznamen', () => {
     expect(cleanAvatar('🐼')).toBe('🐼');
     expect(cleanAvatar('🦄')).toBe('🦄');
     expect(cleanAvatar('💩')).toBe(AVATARS[0]);
+  });
+});
+
+describe('logCode (SRV-A-13)', () => {
+  it('lässt nur die ersten zwei Zeichen eines Codes im Protokoll', () => {
+    expect(logCode('🦊🍀☀️🎲🐢🌙')).toBe('🦊🍀…');
+    expect(logCode('☀️🍀🎲🐢🌙🦊')).toBe('☀🍀…');
+    expect(logCode('ABCD-EFGH')).toBe('AB…');
+    expect(logCode('🦊')).toBe('…');
+    expect(logCode('🦊🍀☀️🎲🐢🌙')).not.toContain('🌙');
   });
 });

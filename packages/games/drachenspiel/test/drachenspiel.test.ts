@@ -35,6 +35,22 @@ function createTestMinion(overrides: Partial<Minion> & { id: string; cardId: str
   };
 }
 
+describe('Drachenspiel – verdeckte Deckwahl (SPL-3-9)', () => {
+  it('zeigt das gewählte Haus des anderen erst, wenn beide gewählt haben', () => {
+    const start = gameModule.setup(2, { deckSelection: 'inGame', mulligan: 'off' }, 'wahl');
+    expect(start.phase).toBe('deckSelection');
+    const first = gameModule.applyMove(start, 0, { type: 'chooseDeck', deck: 'forest' });
+    const view1 = gameModule.playerView(first.state, 1);
+    expect(view1.players[0].deckTheme).toBeNull();
+    expect(view1.players[0].power).toBeNull();
+    expect(gameModule.playerView(first.state, 'spectator').players[0].deckTheme).toBeNull();
+    expect(gameModule.playerView(first.state, 0).players[0].deckTheme).toBe('forest');
+    expect(first.events.map((e) => gameModule.eventView!(e, 1))).not.toContainEqual(expect.objectContaining({ deck: 'forest' }));
+    const both = gameModule.applyMove(first.state, 1, { type: 'chooseDeck', deck: 'sea' });
+    expect(gameModule.playerView(both.state, 1).players[0].deckTheme).toBe('forest');
+  });
+});
+
 describe('Drachenspiel – Fähigkeiten und Regeln', () => {
   it('Taunt (Beschützer) zwingt zum Angriff auf den Beschützer', () => {
     let state = gameModule.setup(2, { deckSelection: 'forest', mulligan: 'off' }, 'taunt-test');

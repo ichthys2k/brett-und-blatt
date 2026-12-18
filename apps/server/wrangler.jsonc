@@ -69,8 +69,8 @@
     "ALLOWED_ORIGINS": "https://spiele.lipponer.de,https://vr.spiele.lipponer.de,https://brett-und-blatt-vr.pages.dev,chrome-extension://cbnfjkinggiijogddkkhieelmklbkegk",
     // Räume liegen in der EU. Der lokale Testserver kann das nicht und überschreibt es mit "none".
     "ROOM_JURISDICTION": "eu",
-    // Freigabepflichtige Schulfunktionen (#1359, Liste in packages/online/src/features.ts): leer = alle aus, bis die
-    // Datenschutz-Freigabe für Schulen da ist. Einschalten nur hier (Namen durch Komma, z. B. "auswertung,fotos", oder "alle")
+    // Freigabepflichtige Schulfunktionen (#1359, Liste in packages/online/src/features.ts): nur freigegebene Schalter an (derzeit
+    // briefkasten-pass, Freigabe 14.12.2026, #1715), alles Übrige aus, bis die Datenschutz-Freigabe da ist. Einschalten nur hier (Namen durch Komma, z. B. "auswertung,fotos", oder "alle")
     // und per Deploy – Variablen aus dem Dashboard überschreibt jeder Deploy. Der lokale Server (`dev`) setzt "alle".
     "FREIGABEN": "briefkasten-pass"
     // Web Push (#242): VAPID_PUBLIC_KEY und VAPID_SUBJECT setzt die CI aus den GitHub-Variablen gleichen Namens, der private

@@ -24,7 +24,8 @@ export function createBotRunner(minThinkMs = 450): BotRunner & { dispose(): void
     if (typeof Worker === 'undefined') return null;
     try {
       worker = new Worker(new URL('../bot.worker.ts', import.meta.url), { type: 'module' });
-    } catch {
+    } catch (error) {
+      console.warn('Bot-Worker konnte nicht gestartet werden.', error);
       return null;
     }
     worker.onmessage = (event: MessageEvent<Reply>) => {

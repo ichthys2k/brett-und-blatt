@@ -4,6 +4,7 @@ import { meta } from './meta';
 import {
   applyMove,
   currentPlayers,
+  eventView,
   hintOf,
   learnOption,
   learningReport,
@@ -140,6 +141,7 @@ export const gameModule: GameModule<HangmanState, HangmanMove> = {
   legalMoves,
   applyMove,
   playerView,
+  eventView,
   describeMove,
   result,
   bots: [hangmanBot],

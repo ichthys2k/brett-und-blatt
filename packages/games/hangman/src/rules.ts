@@ -317,23 +317,39 @@ export function playerView(full: HangmanState, viewer: SeatId | 'spectator'): Ha
     };
   }
 
+  // Alle spielen dieselbe Wortliste: Fertige Wörter fremder Bretter bleiben verborgen, solange der Betrachter
+  // (Zuschauer: der langsamste Platz) diese Runde noch vor sich hat und die Partie läuft – sonst könnte er die Lösung abschreiben (SPL-1-1).
+  const roundOf = (b: WordBoardState) => (b.done ? Infinity : b.roundIndex);
+  const own = typeof viewer === 'number' ? state.boards[viewer] : undefined;
+  const viewerRound = result(state) ? Infinity : own ? roundOf(own) : Math.min(...state.boards.map(roundOf));
+  const anonymize = (masked: string) => [...masked].map((ch) => (ch === '_' || ch === ' ' || ch === '-' ? ch : '•')).join('');
+
   return {
     ...state,
     secretWords: [],
     displayWords: [],
     boards: state.boards.map((b, idx) => {
-      if (idx === viewer || b.done) return b;
-      const anonymizedMask = [...b.maskedWord]
-        .map((ch) => (ch === '_' || ch === ' ' || ch === '-' ? ch : '•'))
-        .join('');
+      if (idx === viewer) return b;
+      const lastWord = b.lastWord && viewerRound >= b.lastWord.round ? b.lastWord : null;
+      if (b.done) return viewerRound === Infinity ? b : { ...b, maskedWord: anonymize(b.maskedWord), lastWord };
       return {
         ...b,
-        maskedWord: anonymizedMask,
+        maskedWord: anonymize(b.maskedWord),
         guessedLetters: [],
         wrongLetters: [],
+        lastWord,
       };
     }),
   };
+}
+
+/** Das gelöste oder verlorene Wort erfährt nur, wer es geraten hat; die anderen sehen es über ihre Sicht (SPL-1-1). */
+export function eventView(event: GameEvent, viewer: SeatId | 'spectator'): GameEvent {
+  if ((event.type === 'wordWon' || event.type === 'wordLost') && event.seat !== viewer) {
+    const { word: _word, ...rest } = event;
+    return rest as GameEvent;
+  }
+  return event;
 }
 
 /** Zählt, wie viele Buchstaben im aktuellen `maskedWord` bereits aufgedeckt sind. */

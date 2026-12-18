@@ -2,19 +2,6 @@
  * Runden- und Serienverwaltung für Stichspiele (Skat, Schafkopf, Doppelkopf).
  */
 
-export interface SeriesConfig {
-  totalGames: number;
-  totalPlayers: number;
-  activePlayersPerGame: number; // 3 bei Skat, 4 bei Schafkopf/Doppelkopf
-}
-
-export interface SeriesPlayerScore {
-  player: number;
-  score: number;
-  gamesWon: number;
-  gamesLost: number;
-}
-
 /**
  * Ermittelt den nächsten Geber im Uhrzeigersinn.
  */

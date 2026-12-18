@@ -31,10 +31,6 @@ export function describeMove(_view: SkatState, move: SkatMove): string {
       return `${declarationText(move.declaration)} ansagen`;
     case 'play':
       return `${cardName(move.card)} spielen`;
-    case 'concede':
-      return 'Spiel verloren geben';
-    case 'claimRest':
-      return 'Rest beanspruchen';
     case 'nextGame':
       return 'Nächstes Spiel';
   }

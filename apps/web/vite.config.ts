@@ -100,7 +100,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'quartett-bilder',
-              expiration: { maxEntries: 400, purgeOnQuotaError: true },
+              expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
               cacheableResponse: { statuses: [200] },
             },
           },
@@ -109,7 +109,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'tiere',
-              expiration: { maxEntries: 400, purgeOnQuotaError: true },
+              expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
               cacheableResponse: { statuses: [200] },
             },
           },
@@ -118,7 +118,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'stammtisch',
-              expiration: { maxEntries: 500, purgeOnQuotaError: true },
+              expiration: { maxEntries: 500, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
               cacheableResponse: { statuses: [200] },
             },
           },
@@ -127,7 +127,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'avatare',
-              expiration: { maxEntries: 200, purgeOnQuotaError: true },
+              expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
               cacheableResponse: { statuses: [200] },
             },
           },
@@ -139,7 +139,8 @@ export default defineConfig({
             options: {
               cacheName: 'vorleser',
               expiration: { maxEntries: 3000, purgeOnQuotaError: true },
-              cacheableResponse: { statuses: [200] },
+              // <audio> ohne crossorigin lädt „no-cors“: die Antwort ist undurchsichtig (Status 0) und wäre sonst nie gespeichert worden.
+              cacheableResponse: { statuses: [0, 200] },
             },
           },
           {
@@ -151,17 +152,17 @@ export default defineConfig({
             options: {
               cacheName: 'enten-rallye',
               rangeRequests: true,
-              expiration: { maxEntries: 40, purgeOnQuotaError: true },
+              expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
               cacheableResponse: { statuses: [200] },
             },
           },
           {
             // Gegner-Porträts im Narrenhof (rund 200 kleine WebP-Bilder): erst beim ersten Anblick speichern.
-            urlPattern: ({ url }) => url.pathname.endsWith('.webp'),
+            urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.endsWith('.webp'),
             handler: 'CacheFirst',
             options: {
               cacheName: 'portraets',
-              expiration: { maxEntries: 300, purgeOnQuotaError: true },
+              expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
               cacheableResponse: { statuses: [200] },
             },
           },
@@ -170,7 +171,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'musik',
-              expiration: { maxEntries: 8, purgeOnQuotaError: true },
+              expiration: { maxEntries: 8, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
               cacheableResponse: { statuses: [200] },
             },
           },

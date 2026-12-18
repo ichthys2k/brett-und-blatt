@@ -304,6 +304,17 @@ describe('Option lern', () => {
     }
   });
 
+  it('liefert bei wiederholtem Dekodieren gleiche, aber unabhängige Werte (Zwischenspeicher, PKG-4)', () => {
+    const text = encodeLearnOption({ name: 'Paare', kind: 'pair', items: [{ kind: 'pair', id: 'p1', a: 'A', b: 'B' }] });
+    const first = decodeLearnOption(text)!;
+    first.items.length = 0;
+    const second = decodeLearnOption(text)!;
+    expect(second.items).toHaveLength(1);
+    expect(decodeLearnOption(text)).toEqual(second);
+    expect(decodeLearnOption('{')).toBeNull();
+    expect(decodeLearnOption('{')).toBeNull();
+  });
+
   it('bleibt unter der Höchstlänge und weist Unbrauchbares ab', () => {
     const many = Array.from({ length: 300 }, (_, i) => ({ kind: 'pair' as const, id: `n${i}`, a: `Frage ${i} ${'x'.repeat(80)}`, b: `Antwort ${i}` }));
     const text = encodeLearnOption({ name: 'Viel', kind: 'pair', items: many });

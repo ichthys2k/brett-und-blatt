@@ -1,3 +1,4 @@
+import { parseServerMessage } from './serverMessage';
 import { Tournament, parseSeriesLink, applyTournamentMessage, type PointRules, type TournamentClientMessage, type TournamentSettings, type TournamentSnapshot, type TournamentView } from '@brett-und-blatt/online';
 import { GAME_SERVER } from './server';
 import { storage, type Profile } from './storage';
@@ -199,7 +200,8 @@ function replay(serverCode: string, profile: Profile, log: LeaderMessage[], seri
     };
     ws.onmessage = (event) => {
       if (typeof event.data !== 'string' || event.data === 'pong') return;
-      const message = JSON.parse(event.data) as { type: string; message?: string };
+      const message = parseServerMessage<{ type: string; message?: string }>(event.data);
+      if (!message) return;
       if (message.type !== 'error' && message.type !== 'tournament') return;
       responses++;
       if (message.type === 'error') {

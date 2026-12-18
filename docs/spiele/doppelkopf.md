@@ -37,14 +37,18 @@ Fehlfarben: Kreuz und Pik mit Ass, 10, König, 9; Herz mit Ass, König, 9. Bei z
 
 - „Re“ bzw. „Kontra“ ist erlaubt, solange man noch mindestens 11 Karten hat.
 - Danach jeweils eine Karte später: „keine 90“, „keine 60“, „keine 30“, „schwarz“.
-- Ansagen sind **jederzeit innerhalb dieser Fenster** möglich, auch wenn man gerade nicht am Zug ist.
+- Erwiderung (TSR 6.4.4): Auf eine An- oder Absage darf die Gegenpartei „Re“ bzw. „Kontra“ noch mit einer Karte weniger sagen; danach darf diese Partei nicht mehr absagen, wenn die Erwiderung als Erstansage zu spät gewesen wäre.
+- Bei einer Hochzeit erst nach dem Klärungsstich; ist das der 2. (3.) Stich, verringert sich die nötige Kartenzahl um 1 (2).
+- Umsetzung: Ansagen werden **am eigenen Zug vor der Karte** angeboten (mehrere nacheinander, so lassen sich Stufen überspringen). Die Fristen hängen nur an der eigenen Kartenzahl, die sich allein durch eigene Züge ändert; der späteste erlaubte Zeitpunkt liegt daher immer am eigenen Zug. Ansagen außerhalb der Reihe bräuchten einen „Passen“-Zug für jeden Platz bei jeder Karte (Bots, Uhren, Hot-Seat-Übergabe) und sind bewusst nicht umgesetzt.
 
 **Wertung**
 
-- Gewonnen +1, dazu je +1 für keine 90, keine 60, keine 30, schwarz.
-- Ansage Re +2, Kontra +2, jede Absage +1.
-- „Gegen die Alten“ +1, wenn Kontra das Normalspiel gewinnt.
-- Sonderpunkte im Normalspiel: Fuchs gefangen (Karo-Ass des Gegners), Doppelkopf (Stich mit mindestens 40 Augen), Karlchen (Kreuz-Bube macht den letzten Stich).
+- Gewinnschwellen (TSR 7.1): ohne Ansage Re 121, Kontra 120; nur „Kontra“ angesagt: Re 120, Kontra 121. Mit eigener Absage braucht man 151 / 181 / 211 Augen bzw. alle Stiche, die Gegenpartei gewinnt dann schon mit 90 / 60 / 30 Augen bzw. einem Stich. Verfehlen beide ihre Absage, gewinnt keine Partei (TSR 7.1.3): Es zählen nur „unter 90“ usw., die Punkte gegen Absagen und die Sonderpunkte.
+- Gewonnen +1, dazu je +1 für unter 90, unter 60, unter 30, schwarz gespielt.
+- Ansage Re +2, Kontra +2 (für den Gewinner, gleich wer angesagt hat), jede Absage beider Parteien +1.
+- Je +1 für 120 Augen gegen „keine 90“, 90 gegen „keine 60“, 60 gegen „keine 30“, 30 gegen „schwarz“.
+- Sonderpunkte (Normalspiel und Hochzeit mit Partner, aus den Stichen mit den endgültigen Parteien): „Gegen die Alten“ (Kontra gewinnt), Fuchs gefangen (Karo-Ass des Gegners), Doppelkopf (Stich mit mindestens 40 Augen), Karlchen (Kreuz-Bube macht den letzten Stich). Sie werden gegeneinander und mit dem Spielwert verrechnet.
+- Stille Hochzeit und Hochzeit ohne Partner werden wie ein Solo abgerechnet (dreifach, ohne Sonderpunkte).
 
 **Vorbehalte** (vor dem ersten Stich fragt jeder reihum „gesund“ oder „Vorbehalt“)
 
@@ -55,7 +59,7 @@ Fehlfarben: Kreuz und Pik mit Ass, 10, König, 9; Herz mit Ass, König, 9. Bei z
   - Farbsoli Kreuz, Pik, Herz, Karo: Dulle, Damen, Buben, dann die gewählte Farbe.
   - Fleischloser: kein Trumpf.
 - Der Solist spielt gegen drei. Seine Wertung zählt dreifach, Sonderpunkte gibt es nicht.
-- Rangfolge der Vorbehalte nach TSR: Solo vor Hochzeit; bei Gleichrang entscheidet die Sitzfolge.
+- Rangfolge der Vorbehalte nach TSR: Solo vor Hochzeit; bei Gleichrang entscheidet die Sitzfolge. Umsetzung: Wählt der erste Vorbehalt eine Hochzeit, dürfen die weiteren Vorbehalte (die nur ein Solo sein können) noch ihr Solo wählen.
 
 ## Optionen in der Lobby
 
@@ -81,7 +85,7 @@ type DokoMove =
   | { type: 'play'; card: Card };
 ```
 
-- **Ansagen außerhalb der Reihe:** Während `play` liefert `currentPlayers` den Spieler am Zug (für `play`) **und** alle, die gerade ansagen dürfen (für `announce`). Die Schnittstelle unterstützt das schon. Ansagen haben keine Uhr: Wer nichts sagt, sagt nichts an.
+- **Ansagen:** nur am eigenen Zug vor der Karte (Begründung unter „Ansagen und Absagen“). Ansagen haben keine eigene Uhr.
 - **Zustand:** Hände, Teamzugehörigkeit (geheim), öffentlich bekannte Teamzugehörigkeiten, Vorbehalte, Vertrag, Ansagen mit Kartenstand, Stiche, Sonderpunkte, Serienliste, Pflichtsolo-Konto je Spieler.
 - **Geheim (`playerView`):**
   - Jeder sieht die eigene Hand und kennt damit sein eigenes Team.
@@ -123,7 +127,7 @@ type DokoMove =
 ## Hot-Seat und Online
 
 - **Hot-Seat-Vereinfachung:** Ansagen nur, wenn man selbst am Zug ist. Außerhalb der Reihe müsste man die eigene Hand sehen, und die liegt hinter dem Übergabe-Bildschirm.
-- **Online:** Ansagen außerhalb der Reihe sind voll möglich. Der Server legt die Reihenfolge fest, falls Ansage und Karte gleichzeitig ankommen.
+- **Online:** wie Hot-Seat nur am eigenen Zug (siehe „Ansagen und Absagen“); ein späterer Ausbau mit Ansagen außerhalb der Reihe bräuchte einen Passen-Zug je Platz.
 
 ## Tests
 
@@ -144,6 +148,8 @@ type DokoMove =
 - `packages/games/doppelkopf/src/ui/index.tsx`: Vorbehaltsabfrage („Gesund“ / „Vorbehalt“), Solo-Auswahl, Ansage-Knöpfe vor Kartenausspielung, Anzeige der bekannten Re-Mitglieder, `TrickTable` und Abrechnung.
 - Server-Integration in `apps/server/src/games.ts` für Online-Partien.
 - **Pflichtsolo (31.10.2026, W-003, `ruleVersion` 3):** Option „Pflichtsolo“. Das erste Solo eines Spielers in der Serie ist sein Pflichtsolo: Der Solist kommt heraus, das Spiel zählt nicht als Spiel der Serie und der Geber gibt noch einmal (`mandatoryDone`, `contract.mandatory`). Weitere Soli sind Lustsoli (Vorhand kommt heraus, zählen normal). Ein fälliges Pflichtsolo hat Vorrang vor früheren Vorbehalten. **Vorführung:** Bleiben nicht mehr Spiele übrig, als Spieler ein Pflichtsolo schulden, entfällt die Vorbehaltsabfrage und der erste Schuldner ab Vorhand muss ein Solo wählen (`forcedSeat`, ohne Hochzeit). Die Serie endet erst, wenn alle Pflichtsoli gespielt sind (am 5er-Tisch notfalls mit einem Nachspiel, wenn der Schuldner gerade gibt). Der Bot zieht sein Pflichtsolo mit einer brauchbaren Hand früher (Schwelle −2, ab 7 Trümpfen) und wählt bei der Vorführung das beste Solo. Oberfläche: Pflichtsolo-Stand mit Häkchen, Hinweis bei der Vorführung, „Solo offen/✓“ im Spieler-Chip.
+
+- **An- und Absagen, Wertung nach TSR (18.12.2026, `ruleVersion` 5):** Absagen „keine 90“ bis „schwarz“ mit Fristen und Erwiderung (`announcementOptions`, `announcementOffset`), Gewinnschwellen und Spielwert nach TSR 7 (`scoreGame`), Sonderpunkte am Spielende aus den Stichen (`specialPoints`, auch bei der Hochzeit mit Partner), Solo vor Hochzeit. Zusammenfassung mit `calls`, `extra` und `noWinner`. Tests: `packages/games/doppelkopf/test/ansagen-wertung.test.ts`.
 
 ## Offene Punkte
 
