@@ -1,0 +1,27 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek10-01-paare","name":"Mathe Klasse 10 – Potenzen mit rationalen Exponenten (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1782) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek10-01:p-w8	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	\(8^{\frac{1}{3}}\)	2	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:p-w25	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	\(25^{\frac{1}{2}}\)	5	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:p-w16	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	\(16^{\frac{3}{4}}\)	8	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:p-w4	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	\(4^{-\frac{1}{2}}\)	\(\frac{1}{2}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:p-w27	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	\(27^{\frac{2}{3}}\)	9	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:p-g1	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	\(a^{\frac{1}{n}}\)	\(\sqrt[n]{a}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:p-g2	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	\(a^{\frac{m}{n}}\)	\(\sqrt[n]{a^m}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:p-g3	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	\(a^{-\frac{m}{n}}\)	\(\frac{1}{\sqrt[n]{a^m}}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:p-g4	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	\(x^{\frac{1}{2}}\)	\(\sqrt{x}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:p-f1	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	\(f(x) = x^2\)	Normalparabel durch \((2|4)\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:p-f2	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	\(f(x) = x^3\)	Punktsymmetrie zum Ursprung, steigt überall	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:p-f3	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	\(f(x) = x^4\)	Achsensymmetrie zur \(y\)-Achse, durch \((2|16)\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:p-f4	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	\(f(x) = x^{-1}\)	Hyperbel in Quadrant I und III	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:p-f5	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	\(f(x) = x^{-2}\)	Hyperbel, nur oberhalb der \(x\)-Achse	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:p-f6	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	\(f(x) = \sqrt{x}\)	Definitionsmenge: \(x \ge 0\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:p-u1	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	Umkehrfunktion von \(x^3\) (\(x \ge 0\))	\(x^{\frac{1}{3}}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:p-u2	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	Umkehrfunktion von \(x^2\) (\(x \ge 0\))	Wurzelfunktion, Spiegelung an \(y = x\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:p-s1	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	Punkte, die alle \(x^n\) gemeinsam haben	\((0|0)\) und \((1|1)\)	fach::mathe klasse::10 niveau::e

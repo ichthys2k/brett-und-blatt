@@ -59,6 +59,7 @@ import {
   type WorldNetChannelMode,
   type WorldRoomBridge,
 } from '@brett-und-blatt/welt3d';
+import { ownReactionClip, type WorldReaction } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
@@ -277,6 +278,8 @@ export interface KloetzchenStageProps {
     snapTurn: (dir: 1 | -1) => void;
     rebuildFromDoc: (nextDoc: KloetzchenDocument) => void;
   } | null>;
+  /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
+  reaction?: WorldReaction | null;
 }
 
 /**
@@ -317,6 +320,8 @@ interface KloetzchenSceneControllerProps {
   charStateRef: RefObject<VoxelCharacterState>;
   playerPoseRef: RefObject<AvatarPoseRefState>;
   playerClipRef: RefObject<string>;
+  /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
+  reaction?: WorldReaction | null;
   cameraTargetRef: RefObject<WorldCameraTarget>;
   comfortVignetteRef: RefObject<number | null>;
   targetHighlightRef: RefObject<LineSegments | null>;
@@ -347,6 +352,7 @@ function KloetzchenSceneController({
   charStateRef,
   playerPoseRef,
   playerClipRef,
+  reaction = null,
   cameraTargetRef,
   comfortVignetteRef,
   targetHighlightRef,
@@ -363,6 +369,8 @@ function KloetzchenSceneController({
   onYawBumpRef,
 }: KloetzchenSceneControllerProps) {
   const { gl, scene } = useThree();
+  const reactionRef = useRef(reaction);
+  reactionRef.current = reaction;
   const tickRef = useRef(0);
   const clockRef = useRef(0);
   const lastPoseSentRef = useRef(-Infinity);
@@ -425,6 +433,10 @@ function KloetzchenSceneController({
     pose.pos = [nextChar.pos[0], nextChar.pos[1], nextChar.pos[2]];
     pose.vel = [nextChar.vel[0], nextChar.vel[1], nextChar.vel[2]];
     pose.grounded = nextChar.grounded || nextChar.inWater;
+    pose.clip = ownReactionClip(reactionRef.current, Date.now(), {
+      speedXZ: Math.hypot(pose.vel[0], pose.vel[2]),
+      grounded: pose.grounded,
+    });
 
     const speedXZ = Math.hypot(nextChar.vel[0], nextChar.vel[2]);
     if (cameraMode === 'first' || (cameraMode === 'vrDiorama' && vrEgoComfort)) {
@@ -827,6 +839,7 @@ export function KloetzchenStage({
   onSelectSlot,
   onNotice,
   actionTriggerRef,
+  reaction = null,
 }: KloetzchenStageProps) {
   const streaming = useMemo(() => {
     if (typeof window === 'undefined') return false;
@@ -1434,6 +1447,7 @@ export function KloetzchenStage({
           charStateRef={charStateRef}
           playerPoseRef={playerPoseRef}
           playerClipRef={playerClipRef}
+          reaction={reaction}
           cameraTargetRef={cameraTargetRef}
           comfortVignetteRef={comfortVignetteRef}
           targetHighlightRef={targetHighlightRef}
@@ -1512,6 +1526,8 @@ export interface KloetzchenWorldViewProps {
   onOpenGame?: (gameId: string, mode?: 'local' | 'online') => void;
   /** Ob Online-Partien möglich sind (es gibt einen Spieleserver). */
   canOnline?: boolean;
+  /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
+  reaction?: WorldReaction | null;
 }
 
 const KREISLAUF_SWITCH_KEY = 'brett-und-blatt:kreislauf';
@@ -1582,6 +1598,7 @@ export function KloetzchenWorldView({
   onGameEvent,
   onOpenGame,
   canOnline = false,
+  reaction = null,
 }: KloetzchenWorldViewProps) {
   const [doc, setDoc] = useState<KloetzchenDocument>(() =>
     code ? createStarterKloetzchenDoc() : loadStoredKloetzchenDoc(),
@@ -2003,6 +2020,7 @@ export function KloetzchenWorldView({
           onSelectSlot={setSelectedSlot}
           onNotice={showNotice}
           actionTriggerRef={actionTriggerRef}
+          reaction={reaction}
         />
         {notice && (
           <div className="kzl-toast" role="status">

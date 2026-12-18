@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek10-03-begriffe","name":"Mathe Klasse 10 – Exponentielles Wachstum und Zerfall (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1782) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek10-03:b-exponentielles-wachstum	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Exponentielles Wachstum	Ein Wert wird in gleichen Zeitschritten immer mit demselben Faktor größer als 1 multipliziert.	Faktor<br>Prozent<br>multiplizieren<br>schneller<br>Zeit	z. B. Bakterien, die sich jede Stunde verdoppeln			fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-03:b-exponentieller-zerfall	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Exponentieller Zerfall	Ein Wert wird in gleichen Zeitschritten immer mit demselben Faktor zwischen 0 und 1 multipliziert; er nimmt ab, wird aber nie null.	abnehmen<br>Faktor<br>Hälfte<br>weniger<br>radioaktiv	z. B. Restmenge eines Stoffes		Exponentielle Abnahme	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-03:b-wachstumsfaktor	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Wachstumsfaktor	Die Zahl, mit der der Wert in jedem Zeitschritt multipliziert wird; bei \(p\) % Wachstum ist sie \(1 + \frac{p}{100}\).	Prozent<br>Basis<br>multiplizieren<br>Schritt<br>Anfangswert	bei +5 % gilt \(b = 1{,}05\)			fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-03:b-anfangswert	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Anfangswert	Der Wert zu Beginn, also bei \(x = 0\); in \(f(x) = a \cdot b^x\) ist er die Zahl \(a\).	Start<br>y-Achse<br>null<br>Beginn<br>Faktor	Der Graph schneidet die y-Achse bei \((0\,|\,a)\).		Startwert	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-03:b-exponentialfunktion	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Exponentialfunktion	Eine Funktion der Form \(f(x) = a \cdot b^x\), bei der die Variable im Exponenten steht.	Potenz<br>Hochzahl<br>Basis<br>Wachstum<br>Graph	z. B. \(f(x) = 3 \cdot 1{,}5^x\)			fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-03:b-verdopplungszeit	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Verdopplungszeit	Die Zeitspanne, nach der sich ein exponentiell wachsender Wert verdoppelt hat.	doppelt<br>zweimal<br>Zeit<br>wachsen<br>Bakterien	Bei Verdopplungszeit 3 Stunden hat sich der Wert nach 9 Stunden verachtfacht.			fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-03:b-halbwertszeit	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Halbwertszeit	Die Zeitspanne, nach der von einem zerfallenden Stoff nur noch die Hälfte übrig ist.	halb<br>Zerfall<br>radioaktiv<br>Zeit<br>Hälfte	Nach drei Halbwertszeiten ist noch ein Achtel vorhanden.			fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-03:b-zinseszins	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Zinseszins	Zinsen, die selbst wieder mit verzinst werden, sodass das Kapital exponentiell wächst.	Zinsen<br>Bank<br>Kapital<br>verzinst<br>Jahre	\(K_n = K_0 \cdot q^n\)			fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-03:b-lineares-wachstum	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Lineares Wachstum	Ein Wert nimmt in jedem Zeitschritt um dieselbe Zahl zu, nicht um denselben Faktor.	gleich<br>Gerade<br>konstant<br>dazu<br>Steigung	z. B. jede Woche 2 cm		Additives Wachstum	fach::mathe klasse::10 niveau::g niveau::m niveau::e

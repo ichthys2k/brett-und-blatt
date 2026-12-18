@@ -1,0 +1,399 @@
+/*
+ * Daten des Parcours „Bewegungslabor“ unter `#/bewegungslabor` (#1759 M0): Messlatten zum Abstimmen
+ * des Spielgefühls. Frei von three.js, React und Rapier, damit alles ohne WebGL testbar ist.
+ * Der Weg läuft entlang +X über einen Boden (Oberkante y = 0, Breite 8 m); jenseits davon ist Leere
+ * (Sensor „tief“ setzt zum letzten Rastplatz zurück, ohne Schaden).
+ * Abschnitte: Stufen (0,5 / 1 / 1,5 / 2 m), Treppe, Schrägen (30° und 50°), Lücken (1–5 m), bewegte Plattform,
+ * Oberflächen (Eis, Förderband vorwärts und rückwärts, Trampolin mit Messlatte, Rückenwind, Aufwind; #1760 M1),
+ * Wände (hohe Wand zum Rutschen, zwei parallele Wände im Abstand 2,5 m für Wandsprung-Ketten, Wandlauf-Wand,
+ * Wand ohne Wandsprung; #1761 M2).
+ */
+import {
+  ICE_FRICTION,
+  type CharacterProfileId,
+  type SurfaceProps,
+  type WorldPlatformSpec,
+  type WorldSensorSpec,
+  type WallTags,
+  type WorldStaticColliderSpec,
+} from '@brett-und-blatt/physik3d/character';
+import type { Vec3 } from '@brett-und-blatt/welt3d/light';
+
+export const LABOR_WORLD_ID = 'bewegungslabor';
+export const LABOR_SPAWN: Vec3 = [0, 0.08, 0];
+/** Standardprofil des Parcours; im Labor umschaltbar. */
+export const LABOR_DEFAULT_PROFILE: CharacterProfileId = 'precise';
+/** Halbe Breite (Z) von Boden und Hindernissen. */
+export const LABOR_HALF_WIDTH = 4;
+
+export interface LaborBlock {
+  id: string;
+  /** Beschriftung auf der Messlatte (leer = ohne Schild). */
+  label?: string;
+  center: Vec3;
+  size: Vec3;
+  color: string;
+  /** Oberfläche (Eis, Band, Trampolin); fehlt sie, ist der Block normaler Boden. */
+  surface?: SurfaceProps;
+  /** Wand-Tags (Wandlauf bzw. kein Wandsprung); fehlen sie, ist es eine gewöhnliche Wand oder Boden. */
+  wall?: WallTags;
+  /** Ort des Schilds, wenn es nicht über dem Block stehen soll (z. B. bei hohen Wänden). */
+  labelAt?: Vec3;
+}
+
+export interface LaborRamp {
+  id: string;
+  label: string;
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+  color: string;
+}
+
+const FLOOR = '#d7c5a5';
+const BAR = '#d9a441';
+const STAIR = '#c4aa82';
+
+/** Boden-Abschnitte (Oberkante y = 0). Lücken liegen zwischen den Teilstücken. */
+function floor(id: string, x0: number, x1: number): LaborBlock {
+  return { id, center: [(x0 + x1) / 2, -0.5, 0], size: [x1 - x0, 1, LABOR_HALF_WIDTH * 2], color: FLOOR };
+}
+
+/** Stufen-Messlatten: Höhe in Metern, jeweils 1,5 m tief. */
+export const LABOR_STEP_HEIGHTS: readonly number[] = [0.5, 1, 1.5, 2];
+export const LABOR_STEP_X: readonly number[] = [8, 12, 16, 20];
+
+/** Lücken-Messlatten: Breite in Metern (Teilstück davor und danach je ≥ 3 m). */
+export const LABOR_GAP_WIDTHS: readonly number[] = [1, 2, 3, 4, 5];
+export const LABOR_GAP_START_X = 60;
+
+function buildGapFloors(): { floors: LaborBlock[]; gaps: { width: number; x0: number; x1: number }[]; endX: number } {
+  const floors: LaborBlock[] = [];
+  const gaps: { width: number; x0: number; x1: number }[] = [];
+  let x = LABOR_GAP_START_X;
+  floors.push(floor('gap-pad-0', x - 4, x));
+  for (const [i, width] of LABOR_GAP_WIDTHS.entries()) {
+    gaps.push({ width, x0: x, x1: x + width });
+    x += width;
+    floors.push(floor(`gap-pad-${i + 1}`, x, x + 4));
+    x += 4;
+  }
+  return { floors, gaps, endX: x };
+}
+
+const GAPS = buildGapFloors();
+export const LABOR_GAPS = GAPS.gaps;
+/** Ende der letzten Lücken-Insel; danach beginnt die bewegte Plattform. */
+export const LABOR_GAP_END_X = GAPS.endX;
+
+function buildStairs(): LaborBlock[] {
+  const out: LaborBlock[] = [];
+  const riser = 0.2;
+  const tread = 0.5;
+  const n = 8;
+  const x0 = 24;
+  for (let i = 0; i < n; i += 1) {
+    const h = riser * (i + 1);
+    out.push({ id: `stair-up-${i + 1}`, center: [x0 + tread * (i + 0.5), h / 2, 0], size: [tread, h, LABOR_HALF_WIDTH * 2], color: STAIR });
+  }
+  const top = riser * n;
+  out.push({ id: 'stair-top', label: 'Treppe', center: [x0 + tread * n + 0.5, top / 2, 0], size: [1, top, LABOR_HALF_WIDTH * 2], color: STAIR });
+  for (let i = 0; i < n; i += 1) {
+    const h = riser * (n - i);
+    out.push({ id: `stair-down-${i + 1}`, center: [x0 + tread * n + 1 + tread * (i + 0.5), h / 2, 0], size: [tread, h, LABOR_HALF_WIDTH * 2], color: STAIR });
+  }
+  return out;
+}
+
+/** Schrägen: 30° (steigbar) und 50° (zu steil, rutscht ab). Anstieg je 1,5 m. */
+export const LABOR_RAMP_RISE = 1.5;
+export const LABOR_RAMPS: readonly LaborRamp[] = [
+  { id: 'ramp30-up', label: '30°', x0: 38, x1: 38 + LABOR_RAMP_RISE / Math.tan((30 * Math.PI) / 180), y0: 0, y1: LABOR_RAMP_RISE, color: '#b78b56' },
+  { id: 'ramp30-down', label: '', x0: 43.6, x1: 43.6 + LABOR_RAMP_RISE / Math.tan((30 * Math.PI) / 180), y0: LABOR_RAMP_RISE, y1: 0, color: '#b78b56' },
+  { id: 'ramp50-up', label: '50°', x0: 52, x1: 52 + LABOR_RAMP_RISE / Math.tan((50 * Math.PI) / 180), y0: 0, y1: LABOR_RAMP_RISE, color: '#a8744a' },
+  { id: 'ramp50-down', label: '', x0: 55.2, x1: 55.2 + LABOR_RAMP_RISE / Math.tan((50 * Math.PI) / 180), y0: LABOR_RAMP_RISE, y1: 0, color: '#a8744a' },
+];
+
+/** Flache Oberseite zwischen Auf- und Abstieg zweier Rampen. */
+function plateauBetween(id: string, up: LaborRamp, down: LaborRamp): LaborBlock {
+  return {
+    id,
+    center: [(up.x1 + down.x0) / 2, LABOR_RAMP_RISE / 2, 0],
+    size: [down.x0 - up.x1, LABOR_RAMP_RISE, LABOR_HALF_WIDTH * 2],
+    color: '#c4aa82',
+  };
+}
+
+/* ---- Oberflächen-Abschnitt (#1760 M1) hinter der bewegten Plattform ---- */
+
+/** Bandgeschwindigkeit der Förderbänder (m/s). */
+export const LABOR_CONVEYOR_SPEED = 3;
+/** Trampolin: Absprunggeschwindigkeit (m/s); Messlatte steht 5 m hoch, nur mit gehaltener Sprungtaste erreichbar. */
+export const LABOR_BOUNCE_SPEED = 14;
+export const LABOR_LEDGE_HEIGHT = 5;
+/** Rückenwind am Boden (m/s²) und Aufwind im Schacht (m/s², Schwerkraft 24). */
+export const LABOR_TAILWIND = 40;
+export const LABOR_UPDRAFT = 40;
+
+function buildSurfaceSection(): { blocks: LaborBlock[]; sensors: WorldSensorSpec[]; endX: number } {
+  const blocks: LaborBlock[] = [];
+  const sensors: WorldSensorSpec[] = [];
+  let x = LABOR_GAP_END_X + 10;
+  const W = LABOR_HALF_WIDTH * 2;
+  /** Fügt einen Bodenstreifen (Oberkante y = 0) ab `x` an; `surface` macht ihn zur besonderen Oberfläche. */
+  const strip = (id: string, length: number, color: string, label?: string, surface?: SurfaceProps): number => {
+    blocks.push({
+      id,
+      ...(label ? { label } : {}),
+      center: [x + length / 2, -0.5, 0],
+      size: [length, 1, W],
+      color,
+      ...(surface ? { surface } : {}),
+    });
+    const from = x;
+    x += length;
+    return from;
+  };
+  strip('surf-pad-start', 4, FLOOR);
+  sensors.push({ id: 'cp-oberflaechen', kind: 'checkpoint', position: [x - 1.5, 0.9, 0], half: [0.8, 0.9, 4], tag: 'oberflaechen' });
+  strip('surf-eis', 10, '#bfe6f2', 'Eis', { friction: ICE_FRICTION });
+  strip('surf-pad-1', 4, FLOOR);
+  strip('surf-band-vor', 8, '#7c8a99', 'Band →', { conveyor: [LABOR_CONVEYOR_SPEED, 0] });
+  strip('surf-pad-2', 3, FLOOR);
+  strip('surf-band-rueck', 8, '#8b7c99', 'Band ←', { conveyor: [-LABOR_CONVEYOR_SPEED, 0] });
+  strip('surf-pad-3', 3, FLOOR);
+  const trampX = strip('surf-trampolin', 3, '#e0558a', 'Trampolin', { bounce: LABOR_BOUNCE_SPEED });
+  // Messlatte: ein 5 m hoher Absatz seitlich vom Weg (z 1,5 bis 4), gut erreichbar nur mit gehaltener Sprungtaste.
+  blocks.push({
+    id: 'surf-absatz',
+    label: `${LABOR_LEDGE_HEIGHT} m`,
+    center: [trampX + 6, LABOR_LEDGE_HEIGHT / 2, 2.75],
+    size: [3, LABOR_LEDGE_HEIGHT, 2.5],
+    color: BAR,
+  });
+  strip('surf-pad-4', 8, FLOOR);
+  const windX = x;
+  strip('surf-wind', 10, FLOOR, 'Rückenwind');
+  sensors.push({
+    id: 'wind-rueckenwind',
+    kind: 'wind',
+    position: [windX + 5, 1.5, 0],
+    half: [5, 1.5, LABOR_HALF_WIDTH],
+    wind: [LABOR_TAILWIND, 0, 0],
+    tag: 'rueckenwind',
+  });
+  strip('surf-pad-5', 4, FLOOR);
+  const shaftX = x;
+  strip('surf-aufwind', 4, FLOOR, 'Aufwind');
+  sensors.push({
+    id: 'wind-aufwind',
+    kind: 'wind',
+    position: [shaftX + 2, 4, 0],
+    half: [1.6, 4, 1.6],
+    wind: [0, LABOR_UPDRAFT, 0],
+    tag: 'aufwind',
+  });
+  strip('surf-pad-6', 6, FLOOR);
+  return { blocks, sensors, endX: x };
+}
+
+const SURFACES = buildSurfaceSection();
+
+/* ---- Wand-Abschnitt (#1761 M2) hinter den Oberflächen ---- */
+
+/** Abstand der beiden parallelen Wände der Wandsprung-Kette (lichte Weite in m). */
+export const LABOR_CHAIN_GAP = 2.5;
+export const LABOR_WALL_HEIGHT = 8;
+export const LABOR_CHAIN_HEIGHT = 14;
+const WALL_COLOR = '#b9a37a';
+const WALL_RUN_COLOR = '#79b58a';
+const WALL_NOJUMP_COLOR = '#c4685f';
+
+function buildWallSection(startX: number): { blocks: LaborBlock[]; sensors: WorldSensorSpec[]; endX: number } {
+  const blocks: LaborBlock[] = [];
+  const sensors: WorldSensorSpec[] = [];
+  let x = startX;
+  const W = LABOR_HALF_WIDTH * 2;
+  const strip = (id: string, length: number): number => {
+    blocks.push({ id, center: [x + length / 2, -0.5, 0], size: [length, 1, W], color: FLOOR });
+    const from = x;
+    x += length;
+    return from;
+  };
+  /** Wand mit Fläche bei z = ±`face` (Außenkante am Rand des Bodens), Länge `len` ab `x0`. */
+  const wall = (id: string, x0: number, len: number, height: number, side: 1 | -1, color: string, tags?: WallTags, label?: string): void => {
+    blocks.push({
+      id,
+      ...(label ? { label, labelAt: [x0 + len / 2, 1.4, side * 2.6] as Vec3 } : {}),
+      center: [x0 + len / 2, height / 2, side * (LABOR_HALF_WIDTH - 0.5)],
+      size: [len, height, 1],
+      color,
+      ...(tags ? { wall: tags } : {}),
+    });
+  };
+  strip('wand-pad-start', 4);
+  sensors.push({ id: 'cp-waende', kind: 'checkpoint', position: [x - 1.5, 0.9, 0], half: [0.8, 0.9, 4], tag: 'waende' });
+  // 1. Hohe Wand zum Rutschen (Wandrutschen und Wandsprung überall).
+  const s1 = strip('wand-boden-rutschen', 8);
+  wall('wand-rutschen', s1 + 1, 6, LABOR_WALL_HEIGHT, 1, WALL_COLOR, undefined, 'Rutschen');
+  strip('wand-pad-1', 3);
+  // 2. Kette: zwei parallele Wände im Abstand 2,5 m, der Weg führt durch den Gang dazwischen.
+  const s2 = strip('wand-boden-kette', 10);
+  const off = LABOR_CHAIN_GAP / 2 + 0.5;
+  for (const side of [-1, 1] as const) {
+    blocks.push({
+      id: `wand-kette-${side > 0 ? 'rechts' : 'links'}`,
+      ...(side > 0 ? { label: 'Kette', labelAt: [s2 + 5, 1.4, 0] as Vec3 } : {}),
+      center: [s2 + 5, LABOR_CHAIN_HEIGHT / 2, side * off],
+      size: [6, LABOR_CHAIN_HEIGHT, 1],
+      color: WALL_COLOR,
+    });
+  }
+  strip('wand-pad-2', 3);
+  // 3. Wandlauf-Wand (Tag wallRun), 10 m lang.
+  const s3 = strip('wand-boden-lauf', 14);
+  wall('wand-lauf', s3 + 2, 10, LABOR_WALL_HEIGHT, 1, WALL_RUN_COLOR, { run: true }, 'Wandlauf');
+  strip('wand-pad-3', 3);
+  // 4. Wand ohne Wandsprung (Tag noWallJump): kein Rutschen, kein Wandsprung, kein Wandlauf.
+  const s4 = strip('wand-boden-keinsprung', 8);
+  wall('wand-keinsprung', s4 + 1, 6, LABOR_WALL_HEIGHT, 1, WALL_NOJUMP_COLOR, { noJump: true }, 'Kein Wandsprung');
+  strip('wand-pad-end', 6);
+  return { blocks, sensors, endX: x };
+}
+
+const WALLS = buildWallSection(SURFACES.endX);
+/** Ende des Wand-Abschnitts und damit des Parcours. */
+export const LABOR_END_X = WALLS.endX;
+/** Windzonen (Sensoren der Art `wind`) zum Einzeichnen. */
+export const LABOR_WIND_ZONES: readonly WorldSensorSpec[] = SURFACES.sensors.filter((s) => s.kind === 'wind');
+
+export const LABOR_BLOCKS: readonly LaborBlock[] = [
+  floor('floor-main', -6, LABOR_GAP_START_X),
+  ...LABOR_STEP_HEIGHTS.map(
+    (h, i): LaborBlock => ({
+      id: `step-${h}`,
+      label: `${h} m`,
+      center: [LABOR_STEP_X[i]!, h / 2, 0],
+      size: [1.5, h, LABOR_HALF_WIDTH * 2],
+      color: BAR,
+    }),
+  ),
+  ...buildStairs(),
+  plateauBetween('plateau-30', LABOR_RAMPS[0]!, LABOR_RAMPS[1]!),
+  plateauBetween('plateau-50', LABOR_RAMPS[2]!, LABOR_RAMPS[3]!),
+  ...GAPS.floors.slice(1),
+  ...SURFACES.blocks,
+  ...WALLS.blocks,
+];
+
+/** Bewegte Plattform über der letzten Lücke (Hin- und Herfahrt, 10 m). */
+export const LABOR_PLATFORMS: readonly WorldPlatformSpec[] = [
+  {
+    id: 'plat-labor',
+    size: [3, 0.4, 3.2],
+    start: [LABOR_GAP_END_X + 1.6, -0.2, 0],
+    end: [LABOR_GAP_END_X + 8.4, -0.2, 0],
+    speed: 1.6,
+    pauseSec: 0.6,
+    phase: 0,
+  },
+];
+
+export const LABOR_SENSORS: readonly WorldSensorSpec[] = [
+  { id: 'cp-start', kind: 'checkpoint', position: [0, 0.9, 0], half: [1, 0.9, 4], tag: 'start' },
+  { id: 'cp-treppe', kind: 'checkpoint', position: [22.5, 0.9, 0], half: [0.8, 0.9, 4], tag: 'treppe' },
+  { id: 'cp-schraegen', kind: 'checkpoint', position: [36, 0.9, 0], half: [0.8, 0.9, 4], tag: 'schraegen' },
+  { id: 'cp-luecken', kind: 'checkpoint', position: [LABOR_GAP_START_X - 2, 0.9, 0], half: [0.8, 0.9, 4], tag: 'luecken' },
+  ...SURFACES.sensors,
+  ...WALLS.sensors,
+  { id: 'goal-labor', kind: 'goal', position: [LABOR_END_X - 2, 1.2, 0], half: [1.2, 1.2, 3], tag: 'ziel' },
+  { id: 'hazard-void', kind: 'hazard', position: [LABOR_END_X / 2, -6, 0], half: [LABOR_END_X, 1.5, 40], tag: 'tief' },
+];
+
+/** Keilnetz einer Rampe (geschlossen, für Rapier-TriMesh und Darstellung). */
+export function buildLaborRampTrimesh(ramp: LaborRamp): { vertices: Float32Array; indices: Uint32Array } {
+  const { x0, x1, y0, y1 } = ramp;
+  const yBase = -0.5;
+  const zMin = -LABOR_HALF_WIDTH;
+  const zMax = LABOR_HALF_WIDTH;
+  const vertices = new Float32Array([
+    x0, yBase, zMin, x1, yBase, zMin, x1, y1, zMin, x0, y0, zMin,
+    x0, yBase, zMax, x1, yBase, zMax, x1, y1, zMax, x0, y0, zMax,
+  ]);
+  // Gegen den Uhrzeigersinn von außen gesehen (wie die Rampe der Spielwiese).
+  const indices = new Uint32Array([
+    3, 7, 6, 3, 6, 2, 0, 1, 2, 0, 2, 3, 5, 4, 7, 5, 7, 6, 4, 0, 3, 4, 3, 7, 1, 5, 6, 1, 6, 2, 4, 5, 1, 4, 1, 0,
+  ]);
+  return { vertices, indices };
+}
+
+/** Neigung einer Rampe in Grad (zur Anzeige und für Tests). */
+export function laborRampAngleDeg(ramp: LaborRamp): number {
+  return (Math.atan2(Math.abs(ramp.y1 - ramp.y0), ramp.x1 - ramp.x0) * 180) / Math.PI;
+}
+
+export function buildLaborStaticColliders(): WorldStaticColliderSpec[] {
+  return [
+    ...LABOR_BLOCKS.map(
+      (b): WorldStaticColliderSpec => ({
+        kind: 'cuboid',
+        id: b.id,
+        position: [b.center[0], b.center[1], b.center[2]],
+        half: [b.size[0] / 2, b.size[1] / 2, b.size[2] / 2],
+        ...(b.surface ? { surface: b.surface } : {}),
+        ...(b.wall ? { wall: b.wall } : {}),
+      }),
+    ),
+    ...LABOR_RAMPS.map((r): WorldStaticColliderSpec => ({ kind: 'trimesh', id: r.id, ...buildLaborRampTrimesh(r) })),
+  ];
+}
+
+/** Messwerte des letzten Sprungs. */
+export interface JumpReading {
+  /** Höhe über dem Absprungpunkt in Metern. */
+  height: number;
+  /** Strecke zwischen Absprung und Landung (waagerecht) in Metern. */
+  distance: number;
+}
+
+/**
+ * Misst Sprünge aus dem Verlauf von Bodenkontakt und Position (reine Logik, ohne Rapier):
+ * Absprung = Übergang Boden -> Luft, Landung = Übergang Luft -> Boden.
+ */
+export class JumpMeter {
+  last: JumpReading | null = null;
+  private airborne = false;
+  /** Letzter Standpunkt am Boden = Absprungpunkt. */
+  private from: Vec3 = [0, 0, 0];
+  private peak = 0;
+
+  update(grounded: boolean, pos: Vec3): JumpReading | null {
+    if (grounded && !this.airborne) {
+      this.from = [pos[0], pos[1], pos[2]];
+    } else if (!grounded && !this.airborne) {
+      this.airborne = true;
+      this.peak = pos[1];
+    } else if (!grounded) {
+      this.peak = Math.max(this.peak, pos[1]);
+    } else if (grounded && this.airborne) {
+      this.airborne = false;
+      const start = this.from;
+      this.from = [pos[0], pos[1], pos[2]];
+      const reading = {
+        height: Math.max(0, this.peak - start[1]),
+        distance: Math.hypot(pos[0] - start[0], pos[2] - start[2]),
+      };
+      // Kleine Hüpfer (Kante, Treppe) zählen nicht als Sprung.
+      if (reading.height >= 0.15 || reading.distance >= 0.6) this.last = reading;
+    }
+    return this.last;
+  }
+
+  reset(): void {
+    this.last = null;
+    this.airborne = false;
+    this.peak = 0;
+    this.from = [0, 0, 0];
+  }
+}

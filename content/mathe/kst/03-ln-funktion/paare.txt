@@ -1,0 +1,28 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-03-paare","name":"Mathe Kursstufe – Natürlicher Logarithmus und ln-Funktion (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1792) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:kst-03:p-ln-e	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	\(\ln(e)\)	1	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-03:p-ln-1	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	\(\ln(1)\)	0	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-03:p-ln-e3	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	\(\ln(e^3)\)	3	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-03:p-exp-ln5	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	\(e^{\ln(5)}\)	\(5\) (die Zahl selbst)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-03:p-produkt	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	\(\ln(6)\) als Summe	\(\ln(2) + \ln(3)\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-03:p-quotient	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	\(\ln\left(\frac{2}{5}\right)\)	\(\ln(2) - \ln(5)\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-03:p-potenz	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	\(\ln(x^4)\) für \(x > 0\)	\(4 \cdot \ln(x)\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-03:p-wurzel	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	\(\ln(\sqrt{x})\)	\(\frac{1}{2} \cdot \ln(x)\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-03:p-kehrwert	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	\(\ln\left(\frac{1}{x}\right)\)	\(-\ln(x)\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-03:p-ableitung	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	Ableitung von \(f(x) = \ln(x)\)	\(f'(x) = \frac{1}{x}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-03:p-ableitung-x2	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	Ableitung von \(f(x) = \ln(x^2)\)	\(f'(x) = \frac{2}{x}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-03:p-exp-gleichung	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	\(e^x = 7\)	\(x = \ln(7)\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-03:p-ln-gleichung	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	\(\ln(x) = 2\)	\(x = e^2\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-03:p-definitionsbereich	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	Definitionsbereich von \(\ln\)	\(x > 0\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-03:p-wertebereich	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	Wertebereich von \(\ln\)	\(\mathbb{R}\), alle reellen Zahlen	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-03:p-nullstelle	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	Nullstelle von \(\ln\)	\(x = 1\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-03:p-asymptote	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	Senkrechte Asymptote von \(\ln\)	\(x = 0\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-03:p-umkehr-exp	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	Umkehrfunktion von \(e^x\)	\(\ln(x)\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-03:p-umkehr-ln	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	Umkehrfunktion von \(\ln(x)\)	\(e^x\)	fach::mathe klasse::12 klasse::13 niveau::e

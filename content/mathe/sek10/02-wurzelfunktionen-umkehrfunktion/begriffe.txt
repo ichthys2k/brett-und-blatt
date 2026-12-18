@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek10-02-begriffe","name":"Mathe Klasse 10 – Wurzelfunktionen und Umkehrfunktion (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1782) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek10-02:b-wurzelfunktion	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Wurzelfunktion	Eine Funktion, bei der die Variable x im Radikanden steht, zum Beispiel \(f(x) = \sqrt{x}\).	Wurzel<br>Funktion<br>Graph<br>Radikand<br>Parabel	Ihr Graph ist ein halber, liegender Parabelast			fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:b-umkehrfunktion	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Umkehrfunktion	Die Funktion, die zu jedem Funktionswert den ursprünglichen x-Wert zurückgibt; sie macht f rückgängig.	rückgängig<br>Funktion<br>vertauschen<br>x<br>y	Schreibweise \(f^{-1}\); nicht mit dem Kehrwert verwechseln		Inverse Funktion	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:b-umkehrbar	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	umkehrbar	Eigenschaft einer Funktion, bei der jeder y-Wert höchstens einmal angenommen wird.	eindeutig<br>y-Wert<br>einmal<br>Umkehrung<br>Funktion	Streng monotone Funktionen sind umkehrbar		Injektiv	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:b-monoton	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	streng monoton	Eine Funktion, deren Werte mit wachsendem x immer weiter steigen (oder immer weiter fallen).	steigen<br>fallen<br>wachsen<br>Graph<br>immer	\(\sqrt{x}\) ist streng monoton steigend		Streng monoton wachsend	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:b-definitionsbereich	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Definitionsbereich	Die Menge aller x-Werte, die man in die Funktion einsetzen darf.	einsetzen<br>erlaubt<br>x-Werte<br>Menge<br>Funktion	Bei \(\sqrt{x - 2}\): \(x \geq 2\)		Definitionsmenge	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:b-wertebereich	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Wertebereich	Die Menge aller y-Werte, die die Funktion annimmt.	y-Werte<br>Funktionswerte<br>Menge<br>annehmen<br>Ergebnisse	Bei \(\sqrt{x} + 1\): \(y \geq 1\)		Wertemenge	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:b-winkelhalbierende	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Winkelhalbierende (y = x)	Die Gerade, die den Ursprung mit allen Punkten verbindet, deren Koordinaten gleich sind; an ihr werden f und \(f^{-1}\) gespiegelt.	Gerade<br>Spiegelachse<br>Ursprung<br>gleich<br>Koordinaten	Gleichung \(y = x\), Steigung 1		Erste Winkelhalbierende	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:b-startpunkt	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Startpunkt	Der Punkt, an dem der Graph einer Wurzelfunktion beginnt; bei \(\sqrt{x - b} + c\) ist es \((b | c)\).	Anfang<br>Graph<br>Punkt<br>Wurzel<br>beginnt	Von dort aus läuft der Graph nur nach rechts		Anfangspunkt	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:b-kubikwurzel	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Kubikwurzel	Die Zahl, die mit sich selbst dreimal malgenommen den Radikanden ergibt; Umkehrung von \(x^3\).	dritte<br>Wurzel<br>hoch drei<br>Zahl<br>Umkehrung	\(\sqrt[3]{8} = 2\), denn \(2^3 = 8\)		Dritte Wurzel	fach::mathe klasse::10 niveau::e

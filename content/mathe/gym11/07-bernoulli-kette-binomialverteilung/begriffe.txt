@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym11-07-begriffe","name":"Mathe Klasse 11 – Bernoulli-Ketten und Binomialverteilung (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1789) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym11-07:b-bernoulli-experiment	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Bernoulli-Experiment	Zufallsversuch mit nur zwei möglichen Ausgängen, Treffer und Niete.	Zufall<br>zwei<br>Treffer<br>Niete<br>Versuch	Treffer mit Wahrscheinlichkeit \(p\), Niete mit \(1-p\)			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:b-bernoulli-kette	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Bernoulli-Kette	n-malige, unabhängige Wiederholung desselben Bernoulli-Experiments mit gleichbleibender Trefferwahrscheinlichkeit.	Wiederholung<br>unabhängig<br>Versuch<br>Länge<br>Treffer	Länge n, Trefferwahrscheinlichkeit p			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:b-trefferwahrscheinlichkeit	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Trefferwahrscheinlichkeit	Wahrscheinlichkeit p, mit der ein einzelner Versuch zum Treffer führt.	Erfolg<br>Wahrscheinlichkeit<br>Versuch<br>Anteil<br>Prozent	Gegenwahrscheinlichkeit \(1-p\)		\(p\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:b-binomialverteilung	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Binomialverteilung	Verteilung der Trefferzahl X in einer Bernoulli-Kette der Länge n mit Trefferwahrscheinlichkeit p.	Trefferzahl<br>Kette<br>Formel<br>Zufallsgröße<br>Verteilung	\(X \sim B(n; p)\)		\(B(n; p)\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:b-binomialkoeffizient	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Binomialkoeffizient	Anzahl der Möglichkeiten, k Treffer auf n Stellen zu verteilen; gelesen „n über k“.	Pfade<br>Anzahl<br>Pascal<br>Fakultät<br>Reihenfolge	\(\frac{n!}{k!\,(n-k)!}\)		n über k	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:b-formel-von-bernoulli	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Formel von Bernoulli	Gleichung für die Wahrscheinlichkeit genau k Treffer: Pfadzahl mal Wahrscheinlichkeit eines Pfades.	Binomial<br>Treffer<br>Pfade<br>Formel<br>genau	\(P(X=k) = \frac{n!}{k!\,(n-k)!} \cdot p^k \cdot (1-p)^{n-k}\)			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:b-kumulierte-wahrscheinlichkeit	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Kumulierte Wahrscheinlichkeit	Wahrscheinlichkeit, dass die Zufallsgröße höchstens einen bestimmten Wert annimmt: \(P(X \leq k)\).	höchstens<br>Summe<br>addieren<br>Verteilung<br>Wert	Summe der Einzelwahrscheinlichkeiten von 0 bis k		Verteilungsfunktion	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:b-gegenereignis	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Gegenereignis	Ereignis, das genau dann eintritt, wenn das ursprüngliche Ereignis nicht eintritt; seine Wahrscheinlichkeit ergänzt die des Ereignisses zu 1.	Komplement<br>nicht<br>Ereignis<br>eins<br>Wahrscheinlichkeit	„Mindestens ein Treffer“ ↔ „kein Treffer“		\(\overline{A}\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:b-pascalsches-dreieck	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Pascalsches Dreieck	Zahlenschema, in dem jede Zahl die Summe der beiden darüberstehenden ist; seine Zeilen enthalten die Binomialkoeffizienten.	Dreieck<br>Summe<br>Zahlen<br>Zeile<br>Pascal	Zeile n: \(1, n, \dots, n, 1\)			fach::mathe klasse::11 niveau::e

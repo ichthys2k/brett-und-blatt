@@ -53,7 +53,7 @@ export function splitMath(text: string): MathPart[] {
 
 const SYMBOLS: Record<string, string> = {
   cdot: '·', times: '×', div: ':', pm: '±', mp: '∓', le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠', approx: '≈', pi: 'π',
-  infty: '∞', degree: '°', circ: '°', to: '→', rightarrow: '→', Rightarrow: '⇒', implies: '⇒', leftarrow: '←', square: '□', Box: '□',
+  infty: '∞', degree: '°', circ: '°', prime: '′', setminus: '∖', varphi: 'φ', phi: 'φ', mu: 'μ', sigma: 'σ', theta: 'θ', lambda: 'λ', omega: 'ω', epsilon: 'ε', varepsilon: 'ε', rho: 'ρ', to: '→', rightarrow: '→', Rightarrow: '⇒', implies: '⇒', leftarrow: '←', square: '□', Box: '□',
   euro: '€', percent: '%', lt: '<', gt: '>', alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', Delta: 'Δ', varnothing: '∅', emptyset: '∅',
   mid: '∣', in: '∈', notin: '∉', subset: '⊂', cup: '∪', cap: '∩', angle: '∠', perp: '⊥', parallel: '∥', triangle: '△', ldots: '…', dots: '…', cdots: '⋯',
 };
@@ -84,7 +84,14 @@ export interface TexHooks {
   frac?: (num: string, den: string, mixed: boolean) => string;
   /** Überstrich (`\overline`) mit umgesetztem Inhalt; `before` ist der Text davor. */
   overline?: (inner: string, before: string) => string;
+  /** Vektorpfeil (`\vec{AB}`) mit umgesetztem Inhalt. */
+  vec?: (inner: string) => string;
+  /** Spaltenvektor (Matrix mit einer Spalte) aus bereits umgesetzten Einträgen. */
+  vector?: (cells: string[]) => string;
 }
+
+const BLACKBOARD: Record<string, string> = { R: 'ℝ', N: 'ℕ', Z: 'ℤ', Q: 'ℚ', C: 'ℂ' };
+const MATRIX_ENVS = new Set(['pmatrix', 'bmatrix', 'Bmatrix', 'vmatrix', 'Vmatrix', 'matrix', 'smallmatrix']);
 
 /** Eine Formel als lesbarer Text: `\frac{3}{4}` → `3/4`, `2\frac{1}{3}` → `2 1/3`, `\cdot` → `·`, `x^2` → `x²`. */
 export function texToPlain(tex: string, hooks: TexHooks = {}): string {
@@ -117,13 +124,37 @@ export function texToPlain(tex: string, hooks: TexHooks = {}): string {
         const a = group(tex, skipSpace(tex, i));
         i = a.end;
         out += name.startsWith('text') || name === 'mbox' ? a.inner : texToPlain(a.inner, hooks);
+      } else if (name === 'begin' || name === 'end') {
+        const a = group(tex, skipSpace(tex, i));
+        i = a.end;
+        const env = a.inner.trim();
+        if (name === 'begin' && MATRIX_ENVS.has(env)) {
+          const close = tex.indexOf(`\\end{${env}}`, i);
+          const body = close < 0 ? tex.slice(i) : tex.slice(i, close);
+          i = close < 0 ? tex.length : close;
+          const rows = body
+            .split('\\\\')
+            .map((r) => r.split('&').map((c) => texToPlain(c, hooks)))
+            .filter((r) => r.some((c) => c));
+          if (rows.length && rows.every((r) => r.length === 1)) {
+            const cells = rows.map((r) => r[0]!);
+            out += hooks.vector ? hooks.vector(cells) : `(${cells.join(' | ')})`;
+          } else out += `(${rows.map((r) => r.join(', ')).join(' | ')})`;
+        }
       } else if (name === 'left' || name === 'right' || name === 'big' || name === 'Big' || name === 'bigl' || name === 'bigr' || name === 'displaystyle' || name === 'limits') {
         // nur Größe: weglassen, die Klammer selbst folgt
-      } else if (name === 'overline' || name === 'underline' || name === 'vec' || name === 'hat' || name === 'bar') {
+      } else if (name === 'mathbb') {
         const a = group(tex, skipSpace(tex, i));
         i = a.end;
         const inner = texToPlain(a.inner, hooks);
-        out += name === 'overline' && hooks.overline ? hooks.overline(inner, out) : inner;
+        out += BLACKBOARD[inner] ?? inner;
+      } else if (name === 'overline' || name === 'underline' || name === 'vec' || name === 'overrightarrow' || name === 'hat' || name === 'bar') {
+        const a = group(tex, skipSpace(tex, i));
+        i = a.end;
+        const inner = texToPlain(a.inner, hooks);
+        if (name === 'overline' && hooks.overline) out += hooks.overline(inner, out);
+        else if ((name === 'vec' || name === 'overrightarrow') && hooks.vec) out += hooks.vec(inner);
+        else out += inner;
       } else if (name === ',' || name === ';' || name === ':' || name === ' ' || name === 'quad' || name === 'qquad' || name === '!') {
         out += name === '!' ? '' : ' ';
       } else if (name === '{' || name === '}' || name === '%' || name === '$' || name === '&' || name === '#' || name === '_') {

@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"kst-02-merkkaesten","name":"Mathe Kursstufe – Euler-Zahl und e-Funktion (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1792) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:kst-02:mk-euler	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	Die Euler'sche Zahl \(e\) ist irrational mit \(e \approx {{c1::2{,}718}}\). Die Funktion \(f(x) = e^x\) heißt {{c2::natürliche Exponentialfunktion}}; ihre Umkehrfunktion ist {{c3::\(\ln x\)}}. Es gilt \(e^0 = {{c4::1}}\).	Euler-Zahl und e-Funktion	\(\ln(e) = 1\), \(e^0 = 1\), \(e^1 = e\).			fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:mk-ableiten	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	Die e-Funktion ist ihre eigene {{c1::Ableitung}}: \((e^x)' = {{c2::e^x}}\). Mit innerer Funktion gilt \((e^{kx})' = {{c3::k \cdot e^{kx}}}\) (Kettenregel); die e-Funktion ist nie {{c4::0}}.	Ableitung von e^x und e^(kx)	\((3e^{2x})' = 6e^{2x}\).			fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:mk-integral	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	Stammfunktionen: \(\int e^x\,dx = {{c1::e^x + C}}\) und \(\int e^{kx}\,dx = {{c2::\frac{1}{k}e^{kx} + C}}\) für \(k \neq 0\). Probe: {{c3::Ableiten}} der Stammfunktion ergibt wieder die Funktion.	Stammfunktion von e^(kx)	\(\int 6e^{2x}\,dx = 3e^{2x} + C\).			fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:mk-eigenschaften	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	Der Graph von \(f(x) = e^x\) verläuft stets {{c1::oberhalb}} der \(x\)-Achse, ist streng monoton {{c2::steigend}} und hat keine Nullstelle. Für \(x \to -\infty\) nähert er sich der Asymptote {{c3::\(y = 0\)}}; er schneidet die \(y\)-Achse bei {{c4::\((0\,|\,1)\)}}.	Eigenschaften des Graphen	Bei \(f(x) = e^x + 2\) ist die Asymptote \(y = 2\).			fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:mk-gleichung	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	Aus \(e^{u} = e^{v}\) folgt {{c1::\(u = v\)}}. Für \(e^x = a\) mit \(a &gt; 0\) ist \(x = {{c2::\ln a}}\); für \(a \le 0\) gibt es {{c3::keine}} Lösung. Mit \(\ln\) löst man auch \(e^{kx} = a\) nach \(x\) auf: \(x = {{c4::\frac{\ln a}{k}}}\).	Gleichungen mit e	\(e^{2x} = e^{6} \Rightarrow x = 3\).			fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-02:mk-wachstum	Brett & Blatt::Mathe::Euler-Zahl und e-Funktion	Beschreibt \(N(t) = N_0 e^{kt}\) einen Bestand, dann ist \(N_0\) der {{c1::Anfangsbestand}}. Für \(k &gt; 0\) liegt {{c2::Wachstum}} vor, für \(k &lt; 0\) {{c3::Zerfall}}. Die Änderungsrate ist {{c4::\(N'(t) = k \cdot N(t)\)}}, also proportional zum Bestand.	Wachstum und Zerfall mit e	\(N(t) = 200e^{0{,}1t}\) wächst anfangs mit \(20\) pro Zeiteinheit.			fach::mathe klasse::12 klasse::13 niveau::e

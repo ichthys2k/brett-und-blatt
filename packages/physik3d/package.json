@@ -11,7 +11,8 @@
     "./knock": "./src/knock.ts",
     "./colliders": "./src/colliders.ts",
     "./dice": "./src/dice.ts",
-    "./character": "./src/characterLight.ts"
+    "./character": "./src/characterLight.ts",
+    "./replay": "./src/replayLight.ts"
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",

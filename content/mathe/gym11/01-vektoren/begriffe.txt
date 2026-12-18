@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym11-01-begriffe","name":"Mathe Klasse 11 – Vektoren (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1789) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym11-01:b-vektor	Brett & Blatt::Mathe::Vektoren	Vektor	Eine Größe mit Länge und Richtung; man stellt sie als Pfeil dar und gibt sie durch Komponenten an (Pfeilklasse aller gleich langen, gleich gerichteten Pfeile).	Pfeil<br>Richtung<br>Länge<br>Verschiebung<br>Komponenten	\(\vec{v} = \begin{pmatrix} 2 \\ -1 \\ 3 \end{pmatrix}\)		Pfeilklasse	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:b-ortsvektor	Brett & Blatt::Mathe::Vektoren	Ortsvektor	Der Pfeil vom Koordinatenursprung zu einem Punkt; seine Komponenten sind die Koordinaten des Punktes.	Ursprung<br>Punkt<br>Pfeil<br>Koordinaten<br>Lage	\(P(3|1|2)\) hat den Ortsvektor \(\vec{p} = (3|1|2)\)		Positionsvektor	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:b-verbindungsvektor	Brett & Blatt::Mathe::Vektoren	Verbindungsvektor	Der Vektor, der den Weg von einem Punkt zu einem anderen beschreibt; man bildet ihn als Ortsvektor des Endpunkts minus Ortsvektor des Anfangspunkts.	Spitze<br>Fuß<br>zwei Punkte<br>minus<br>Pfeil	\(\vec{AB} = \vec{b} - \vec{a}\)		Differenzvektor	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:b-gegenvektor	Brett & Blatt::Mathe::Vektoren	Gegenvektor	Der Vektor, der gleich lang wie ein gegebener Vektor ist, aber in die entgegengesetzte Richtung zeigt; alle Komponenten haben das umgekehrte Vorzeichen.	entgegengesetzt<br>Vorzeichen<br>minus<br>umkehren<br>Richtung	\(\vec{BA} = -\vec{AB}\)		inverser Vektor	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:b-betrag	Brett & Blatt::Mathe::Vektoren	Betrag eines Vektors	Die Länge des zugehörigen Pfeils; man berechnet sie als Wurzel aus der Summe der Komponentenquadrate.	Länge<br>Wurzel<br>Quadrate<br>Norm<br>Pythagoras	\(\left|(2|3|6)\right| = 7\)		Länge eines Vektors, Norm	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:b-einheitsvektor	Brett & Blatt::Mathe::Vektoren	Einheitsvektor	Ein Vektor mit dem Betrag 1; teilt man einen Vektor durch seinen Betrag, erhält man den Einheitsvektor gleicher Richtung.	eins<br>Betrag<br>Länge<br>normieren<br>teilen	\(\frac{1}{5}(3|4)\) hat die Länge 1		normierter Vektor	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:b-kollinear	Brett & Blatt::Mathe::Vektoren	kollineare Vektoren	Vektoren, die parallel zueinander sind, also Vielfache voneinander; sie liegen auf parallelen Geraden.	parallel<br>Vielfaches<br>Gerade<br>Faktor<br>Richtung	\((1|-2|3)\) und \((2|-4|6)\)		parallele Vektoren	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:b-linear-abhaengig	Brett & Blatt::Mathe::Vektoren	linear abhängig	Vektoren heißen linear abhängig, wenn sich mindestens einer aus den übrigen durch Vervielfachen und Addieren erzeugen lässt; zwei Vektoren sind es genau dann, wenn sie kollinear sind.	Vielfaches<br>erzeugen<br>Kombination<br>Ebene<br>parallel	Drei Vektoren in einer Ebene		komplanar (bei drei Vektoren)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:b-teilverhaeltnis	Brett & Blatt::Mathe::Vektoren	Teilverhältnis	Das Verhältnis der beiden Teilstrecken, in die ein Punkt eine Strecke teilt; \(AT : TB = p : q\) bedeutet, dass \(T\) um \(\frac{p}{p+q}\) der Strecke von \(A\) entfernt liegt.	Strecke<br>teilen<br>Verhältnis<br>Anteil<br>Teilpunkt	\(AT : TB = 1 : 2\) heißt \(\vec{AT} = \frac{1}{3}\vec{AB}\)		Teilungsverhältnis	fach::mathe klasse::11 niveau::e
