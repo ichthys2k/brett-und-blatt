@@ -4488,3 +4488,69 @@
 .bub-world-klassenliste-list [data-me] {
   font-weight: 700;
 }
+
+/* Rätsel und Schlösser im Quest-Buch (#1770) */
+:root[data-shell='console'] .kns-riddle,
+:root[data-shell='console'] .kns-riddle-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kns-gap);
+}
+
+/* Karten des Spielers: Inhalt mit Innenabstand statt Zeilen. */
+:root[data-shell='console'] .kns-riddle-card .kns-section-body {
+  gap: var(--kns-gap);
+  padding: var(--kns-gap);
+}
+
+:root[data-shell='console'] .kns-riddle-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kns-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root[data-shell='console'] .kns-riddle-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(1 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-riddle-form .kns-field {
+  width: 100%;
+}
+
+:root[data-shell='console'] .kns-riddle-form .kns-input {
+  width: 100%;
+  max-width: calc(60 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-riddle-solved,
+:root[data-shell='console'] .kns-riddle-slip,
+:root[data-shell='console'] .kns-riddle-by,
+:root[data-shell='console'] .kns-riddle-progress,
+:root[data-shell='console'] .kns-riddle-note {
+  margin: 0;
+}
+
+:root[data-shell='console'] .kns-riddle-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(1.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-riddle a.kns-button {
+  text-decoration: none;
+}
+
+:root[data-shell='console'] .kns-riddle-edit-task {
+  border-top: 1px solid var(--color-line);
+}
+
+:root[data-shell='console'] .kns-riddle-action {
+  align-self: flex-start;
+  margin: var(--kns-gap);
+}

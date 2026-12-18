@@ -116,6 +116,18 @@ Kein Feld für Serien, Strafen, Verfall von Belohnungen oder Zufall. `questContr
 
 **Offen:** Q2 (ab Q2.4) bis Q7 (#1654 bis #1659) sind `status: Idee`. Insbesondere zahlt Q1 keine eigenen Belohnungen aus; das kommt mit Q2. Familie (Q3), Lern-Quests (Q4) und Welten (Q5) bauen auf den Ereignissen aus Q1 auf.
 
+## Zahlenschloss, Wortschloss und Rätselketten (#1770, 18.12.2026)
+
+Eigener Nachbau der Idee „digitale Schlösser für Escape-Räume“, kein fremder Code.
+
+- **Schloss:** Zahlenschloss (Ziffern) oder Wortschloss (Buchstaben A–Z), 3 bis 6 Rädchen. Jede Stelle des Codes gehört zu einer Aufgabe (Lernaufgabe, Rätsel); die richtige Antwort verrät diese Ziffer bzw. diesen Buchstaben („Dein Zettel“). Der Code ist die Folge der Teile in Aufgaben-Reihenfolge. Bei Vorlagen aus Mathe-Paketen ist der Teil die letzte Ziffer der Lösung.
+- **Kette:** 1 bis 5 Schlösser, sie gehen der Reihe nach auf. Reine Logik und Tests in `packages/quests/src/lock.ts`; Oberfläche im Quest-Buch auf der Seite „Rätsel“ (`?seite=raetsel`), Baustein `KnsCodeLock` (`packages/ui/src/konsole`).
+- **Keine Strafen:** falsche Antworten und falsche Codes bekommen einen freundlichen Hinweis (`wrongCodeHint`); keine Uhr, keine Fehlversuche-Zähler, nichts wird gesperrt. `chainContractChecks` prüft Ketten wie `questContractChecks` die Quests (inklusive Drucktexten); „Zeit läuft“, „tickt“, „game over“ gelten als Druck.
+- **Selbst bauen:** Lehrkräfte und Eltern legen Ketten im Editor an (Titel, „von …“ als Kennzeichnung, Schlösser, Aufgaben, Lösungen, Teile). Die Lösungen bleiben auf dem Gerät (`brett-und-blatt:raetsel`).
+- **Teilen ohne Server:** `encodeChain` macht daraus einen Text `1~…`, der im Link steht (`#/questbuch?seite=raetsel&kette=…`) und per `LinkDialog` als QR-Code gezeigt wird. Im Link stehen nur Prüfsummen der Lösungen und Codes (mit der Kette als Salz) und mit der Prüfsumme versiegelte Teile. **Das ist kein echter Schutz:** Wer den Text liest und Antworten durchprobiert, findet sie (kleine Zahlen sofort). Es verhindert nur das Ablesen. Eingaben werden ohne Leerzeichen und Groß-/Kleinschreibung verglichen, Zahlen mit Komma oder Punkt; Brüche sind keine gleichwertige Schreibweise von Dezimalzahlen (dafür im Editor mit `|` mehrere Antworten angeben). Höchstens etwa 1800 Zeichen, damit der QR-Code lesbar bleibt.
+- **Eingebaute Escape-Quest:** „Die verschlossene Backstube“ (`raetsel:backstube`, Bäckerin Gans): Hintertür (Zahlenschloss, 3 Aufgaben aus `gs3-01`), Vorratskammer (4 Aufgaben aus `gs3-05`), Ofen (Wortschloss BROT, vier Rätsel). Ereignis `lockOpened` je Schloss; Belohnung: Wahl aus drei Figurenteilen (kein Zufall, nichts zu kaufen). Neutral, nicht klassenabhängig; weitere eingebaute Ketten kommen über `builtinChain` in `apps/web/src/lib/escapeQuests.ts`.
+- **Offen:** (1) Truhe oder Tür im 3D-Welt Klötzchenland: bräuchte ein Objekt mit Interaktion in `WorldStage.tsx`, einen Dialog und eine Lösung für Mitspieler im Raum; bewusst nicht gebaut, `KnsCodeLock` ist als Fenster dafür geeignet. (2) Vergebene Ketten (Lehrkraft, Eltern) erscheinen noch nicht als Quests im Quest-Buch „Offen“; sie stehen nur auf der Seite „Rätsel“ (Q6). (3) Auswertung je Kind an die Lehrkraft nur hinter `FREIGABEN`, nicht gebaut. (4) Der Stand einer Kette liegt nur auf dem Gerät, nicht im Pass.
+
 ## Phasen und Issues## Phasen und Issues
 
 Vorhaben #1648 mit Unter-Issues (Q1.1 #1649, Q1.2 #1650, Q1.3 #1651, Q1.4 #1652, Q1.5 #1653, Q2 #1654, Q3 #1655, Q4 #1656, Q5 #1657, Q6 #1658, Q7 #1659). Q1 wird sofort umgesetzt (freigegeben von Cornelius am 17.12.2026), alles danach steht auf `status: Idee`.

@@ -251,6 +251,23 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     source: 'builtin',
     goals: [{ id: 'erstes', text: 'Baue 1 Gebäude in Brezelbach 3D', match: { kind: 'worldEvent', worldId: 'brezelbach-3d', name: 'built' }, target: 1 }],
   },
+  // Rätselkette (#1770): „Die verschlossene Backstube“ mit drei Schlössern (Aufgaben aus Mathe-Paketen der Klasse 3 und Wortschloss);
+  // gezählt wird jedes aufgegangene Schloss (`lockOpened`), nie ein Fehlversuch. Teile der Preisstufen schlicht und schön, die sonst keine Quest vergibt.
+  {
+    id: 'raetsel:backstube',
+    title: 'Die verschlossene Backstube',
+    text: 'Bäckerin Gans hat sich die Backstube zugeschlossen und die Schlüssel verlegt. Löse die Aufgaben, finde die Codes und öffne drei Schlösser, ganz in deinem Tempo.',
+    giver: 'Bäckerin Gans',
+    source: 'builtin',
+    order: 'sequence',
+    goals: [
+      { id: 'schloss-1', text: 'Öffne das erste Schloss (die Hintertür)', match: { kind: 'lockOpened', chainId: 'backstube', lock: 1 }, target: 1 },
+      { id: 'schloss-2', text: 'Öffne das zweite Schloss (die Vorratskammer)', match: { kind: 'lockOpened', chainId: 'backstube', lock: 2 }, target: 1 },
+      { id: 'schloss-3', text: 'Öffne das dritte Schloss (den Ofen)', match: { kind: 'lockOpened', chainId: 'backstube', lock: 3 }, target: 1 },
+    ],
+    rewardChoice: true,
+    rewards: [{ kind: 'figurePart', part: 'haare:stoppel' }, { kind: 'figurePart', part: 'haare:seitlich' }, { kind: 'figurePart', part: 'haare:wuschel' }],
+  },
 ];
 
 const sources = new Set<QuestSource>();

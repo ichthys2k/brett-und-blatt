@@ -19,7 +19,7 @@ import { xrPanelProblems } from './panels';
  */
 
 /** Wörter, die Druck machen (gleiche Liste wie `PRESSURE_WORDS` in `packages/quests`, der Test hält beide gleich). */
-export const HUD_PRESSURE_WORDS = ['nur noch', 'verlierst', 'verpasst', 'letzte chance', 'beeil', 'verfällt', 'verfaellt', 'countdown'] as const;
+export const HUD_PRESSURE_WORDS = ['nur noch', 'verlierst', 'verpasst', 'letzte chance', 'beeil', 'verfällt', 'verfaellt', 'countdown', 'zeit läuft', 'tickt', 'abgelaufen', 'game over', 'versagt'] as const;
 
 const EMOJI = /\p{Extended_Pictographic}/u;
 

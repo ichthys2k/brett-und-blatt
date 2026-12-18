@@ -22,3 +22,18 @@ export function splitMode(width: number, height: number): 'side' | 'top' {
 export function stepperValue(value: number, min: number, max: number, delta: number): number {
   return Math.min(max, Math.max(min, value + delta));
 }
+
+/** Zeichen der Rädchen eines Code-Schlosses: Ziffern bzw. die Buchstaben A–Z (#1770). */
+export const LOCK_DIGITS = '0123456789';
+export const LOCK_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+/** Dreht das Rädchen `index` eines Code-Schlosses um `delta` Rasten (umlaufend); unbekannte Zeichen zählen als erstes. */
+export function turnCode(kind: 'zahl' | 'wort', value: string, index: number, delta: number): string {
+  const symbols = kind === 'zahl' ? LOCK_DIGITS : LOCK_LETTERS;
+  const chars = [...value];
+  if (!Number.isInteger(index) || index < 0 || index >= chars.length) return value;
+  const at = Math.max(0, symbols.indexOf(chars[index]!.toUpperCase()));
+  const n = symbols.length;
+  chars[index] = symbols[(((at + Math.trunc(delta)) % n) + n) % n]!;
+  return chars.join('');
+}

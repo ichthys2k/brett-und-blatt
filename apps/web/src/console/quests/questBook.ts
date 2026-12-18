@@ -8,7 +8,7 @@ import { paths } from '../../lib/router';
  * Nichts davon verändert den Quest-Stand.
  */
 
-export const QUEST_PAGES = ['open', 'stamps', 'done'] as const;
+export const QUEST_PAGES = ['open', 'raetsel', 'stamps', 'done'] as const;
 export type QuestPage = (typeof QUEST_PAGES)[number];
 
 /** Die Seite aus der Adresse (`?seite=…`); unbekannt oder fehlend: Offen. */
@@ -90,4 +90,17 @@ export function questWorldHref(entry: Pick<QuestEntry, 'def' | 'view'>): string 
   if (entry.view.status !== 'open') return null;
   const worldId = questWorldId(entry.def);
   return worldId ? paths.world(worldId) : null;
+}
+
+/** Die Rätselkette einer Quest: die Kennung aus dem ersten Ziel mit `lockOpened` (#1770); sonst `null`. */
+export function questChainId(def: Pick<QuestDef, 'goals'>): string | null {
+  for (const goal of def.goals) if (goal.match.kind === 'lockOpened') return goal.match.chainId;
+  return null;
+}
+
+/** Adresse „Zu den Schlössern“: nur bei offenen Quests mit Rätselkette; sonst `null`. */
+export function questLockHref(entry: Pick<QuestEntry, 'def' | 'view'>): string | null {
+  if (entry.view.status !== 'open') return null;
+  const id = questChainId(entry.def);
+  return id ? paths.riddle(id) : null;
 }

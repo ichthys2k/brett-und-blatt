@@ -15,7 +15,9 @@ export type QuestEvent =
   /** `topic`: Schlüssel des Themas aus `topicKey` (nie der Stoff selbst, nie die Frage oder Antwort). */
   | { kind: 'answerCorrect'; at: number; packId?: string; topic?: string }
   | { kind: 'worldEvent'; at: number; worldId: string; name: string; count?: number }
-  | { kind: 'familyConfirmed'; at: number; questId: string };
+  | { kind: 'familyConfirmed'; at: number; questId: string }
+  /** Ein Schloss einer Rätselkette ist aufgegangen (#1770); `lock` zählt ab 1. Nie ein Fehlversuch, nie eine Zeit. */
+  | { kind: 'lockOpened'; at: number; chainId: string; lock: number };
 
 export type BotLevel = 'easy' | 'medium' | 'hard';
 
@@ -32,7 +34,8 @@ export type GoalMatch =
     }
   | { kind: 'answerCorrect'; packId?: string; topic?: string }
   | { kind: 'worldEvent'; worldId?: string; name: string }
-  | { kind: 'familyConfirmed' };
+  | { kind: 'familyConfirmed' }
+  | { kind: 'lockOpened'; chainId: string; lock?: number };
 
 export interface QuestGoal {
   /** Eindeutig innerhalb der Quest. */
