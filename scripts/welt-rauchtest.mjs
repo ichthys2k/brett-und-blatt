@@ -246,7 +246,11 @@ try {
 
     if (target === 'brezelbach-3d') {
       const beforeBuildScore = await page.evaluate(() => window.__worldContext?.player?.score ?? 0);
-      await page.locator('[data-build-type="fass"]').click();
+      // Befehlskarte (H4 #1807): bis zur Seite mit dem Fass blättern, dann wählen.
+      for (let i = 0; i < 6 && (await page.locator('[data-build-type="fass"]').count()) === 0; i += 1) {
+        await page.locator('[data-hud-card-step="1"]').click();
+      }
+      await page.locator('[data-build-type="fass"] button').click();
       await page.keyboard.press('KeyE');
       await page.waitForFunction(
         (expected) => (window.__worldContext?.player?.score ?? 0) > expected,
