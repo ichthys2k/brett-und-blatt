@@ -182,7 +182,7 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
               return (
                 <li key={`world:${world.id}`}>
                   <KnsTile
-                    href={paths.world(world.id)}
+                    href={world.id === 'dorf' ? paths.dorf : paths.world(world.id)}
                     variant="link"
                     art={worldSymbol(world)}
                     title={world.name}

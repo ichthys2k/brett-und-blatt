@@ -1,6 +1,6 @@
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import { learnItemsOf, type LearnItem } from '@brett-und-blatt/engine';
-import { AVATARS, parseRoomCode } from '@brett-und-blatt/online';
+import { AVATARS, DORF_CAPACITY, parseRoomCode } from '@brett-und-blatt/online';
 import { KnsEmpty, KnsPage, askAlert, askText, loadLearnMappings } from '@brett-und-blatt/ui';
 import { BUILDINGS, owned, stageNow } from '@brett-und-blatt/brezelbach';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -20,6 +20,7 @@ import { sound } from '../../lib/sound';
 import { storage, type Profile } from '../../lib/storage';
 import { loadWorldUi, worldInfoById, type WorldUiComponent } from '../../lib/worlds';
 import { ConsoleFrame, WORLD_RETURN_KEY } from '../ConsoleFrame';
+import { DorfPanel, withHiddenMembers } from '../dorf/DorfPanel';
 import { WorldReactions, useReactionChoices } from './WorldReactions';
 import { useKlassenLauf } from './KlassenLauf';
 import type { WorldReaction } from '@brett-und-blatt/welt3d/light';
@@ -121,7 +122,14 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
     return { name: 'Gast', avatar: AVATARS[0]! };
   }, [code]);
 
-  const [roomState, connection] = useRoomConnection(code ?? '', profile);
+  const [rawRoomState, connection] = useRoomConnection(code ?? '', profile);
+  // Öffentliches Dorf (#1837): lokal ausgeblendete Leute zählen für die Bühne als ausgeblendet.
+  const [hiddenPeers, setHiddenPeers] = useState<ReadonlySet<string>>(new Set());
+  const publicDorf = rawRoomState?.room?.dorf === true;
+  const roomState = useMemo(
+    () => (rawRoomState?.room && hiddenPeers.size > 0 ? { ...rawRoomState, room: withHiddenMembers(rawRoomState.room, hiddenPeers) } : rawRoomState),
+    [rawRoomState, hiddenPeers],
+  );
 
   useEffect(() => {
     if (!info || !webgl) return;
@@ -274,7 +282,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         onBack={handleBack}
         onCreateRoom={GAME_SERVER ? handleCreateRoom : undefined}
         onJoinRoom={GAME_SERVER ? handleJoinRoom : undefined}
-        onCopyRoom={handleCopyRoom}
+        onCopyRoom={publicDorf ? undefined : handleCopyRoom}
         onLeaveRoom={handleLeaveRoom}
         roomBusy={roomBusy}
         copied={copied}
@@ -291,6 +299,16 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         {...(info.hud ? { reactionChoices: reactions.choices, onReactionPick: reactions.pick } : {})}
         {...(klassenLauf.hooks ?? {})}
       />
+      {publicDorf && rawRoomState?.room && (
+        <DorfPanel
+          room={rawRoomState.room}
+          you={rawRoomState.you}
+          capacity={DORF_CAPACITY}
+          connection={connection}
+          hidden={hiddenPeers}
+          onToggleHidden={(id) => setHiddenPeers((prev) => (prev.has(id) ? new Set([...prev].filter((x) => x !== id)) : new Set([...prev, id])))}
+        />
+      )}
       {!info.hud && <WorldReactions onReact={setReaction} />}
       {klassenLauf.panel}
     </ConsoleFrame>

@@ -61,3 +61,12 @@ describe('Welten-Routing & Lazy-Katalog (#1618, #1621)', () => {
     expect(featuresFromEnv('welten-speichern').has('welten-speichern')).toBe(true);
   });
 });
+
+describe('Öffentliches Dorf (D1, #1837)', () => {
+  it('parst #/dorf und kennt den Pfad', async () => {
+    const { parseRoute, paths } = await import('../src/lib/router');
+    expect(parseRoute('#/dorf')).toEqual({ name: 'dorf' });
+    expect(paths.dorf).toBe('#/dorf');
+    expect(parseRoute('#/welt/dorf/ABCD')).toMatchObject({ name: 'world', worldId: 'dorf' });
+  });
+});

@@ -28,6 +28,7 @@ import {
   timePresetsOf,
 } from '@brett-und-blatt/engine';
 import { cleanAvatar, cleanName, crestField, figureField, setCrest, setFigure, setFrame } from './names';
+import { DORF_CAPACITY } from './dorf';
 import { TAVERN_CAPACITY, TavernReports, tavernName } from './tavern';
 import { WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
 import type { RoomReport } from './tournament';
@@ -365,6 +366,8 @@ export interface RoomSnapshot {
   voiceMuted?: string[];
   /** Öffentliche Taverne (#916). */
   tavern?: true;
+  /** Öffentliches Dorf (#1837). */
+  dorf?: true;
   /** Als Welt angelegt (#1669). */
   world?: true;
   /** Stand der Welt (#1672): Startwert, Gäste-Baurecht und Block-Änderungen `[cx, cy, cz, idx, block]`. */
@@ -442,6 +445,8 @@ export class Room {
   private muted = false;
   /** Öffentliche Taverne (#916): Fantasienamen, keine Leitungsrechte über andere, Melden mit Folgen. */
   private tavern = false;
+  /** Öffentliches Dorf (#1837): wie die Taverne Fantasienamen und Melden statt Leitungsrechte, dazu Welt-Raum mit 32 Plätzen. */
+  private dorf = false;
   /** Als Welt angelegt (#1669): größere Raumgröße für Echtzeit-Welten. */
   private worldRoom = false;
   private tavernReports = new TavernReports();
@@ -468,6 +473,7 @@ export class Room {
   /** Wie viele Mitglieder der Raum fasst. */
   private capacity(): number {
     if (this.tavern) return TAVERN_CAPACITY;
+    if (this.dorf) return DORF_CAPACITY;
     return this.worldRoom ? MAX_WORLD_MEMBERS : MAX_MEMBERS;
   }
 
@@ -475,6 +481,22 @@ export class Room {
   makeTavern(): void {
     this.tavern = true;
     this.lobby.isPublic = true;
+  }
+
+  /** Macht den Raum zum öffentlichen Dorf (#1837); Welt-Raum, öffentlich, bleibt beim Speichern erhalten. */
+  makeDorf(): void {
+    this.dorf = true;
+    this.worldRoom = true;
+    this.lobby.isPublic = true;
+  }
+
+  isDorf(): boolean {
+    return this.dorf;
+  }
+
+  /** Raum, in dem sich Fremde begegnen (Taverne, Dorf): Fantasienamen, keine Leitungsrechte, Melden. */
+  private get strangers(): boolean {
+    return this.tavern || this.dorf;
   }
 
   /** Anwesende Mitglieder (für die Zuweisung einer freien Taverne). */
@@ -817,6 +839,7 @@ export class Room {
       ...(this.voiceReported !== null ? { voiceReported: this.voiceReported } : {}),
       ...(this.voiceMuted.size > 0 ? { voiceMuted: [...this.voiceMuted] } : {}),
       ...(this.tavern ? { tavern: true as const } : {}),
+      ...(this.dorf ? { dorf: true as const } : {}),
       ...(this.worldRoom ? { world: true as const } : {}),
       ...(this.worldRoom && (this.worldDeltas.size > 0 || this.worldSeed !== null || !this.worldAllowGuests)
         ? { worldState: { seed: this.worldSeed, allowGuests: this.worldAllowGuests, deltas: [...this.worldDeltas.values()] } }
@@ -845,6 +868,7 @@ export class Room {
     room.match = snapshot.match ?? null;
     room.voiceReported = snapshot.voiceReported ?? null;
     room.tavern = snapshot.tavern === true;
+    room.dorf = snapshot.dorf === true;
     room.worldRoom = snapshot.world === true;
     if (snapshot.worldState) {
       room.worldSeed = snapshot.worldState.seed;
@@ -931,7 +955,7 @@ export class Room {
         id,
         token: message.token,
         // Taverne: Fantasiename statt eigenem Namen (#916).
-        name: this.tavern ? tavernName(cleanAvatar(message.avatar), id) : name,
+        name: this.strangers ? tavernName(cleanAvatar(message.avatar), id) : name,
         avatar: cleanAvatar(message.avatar),
         ...crestField(message.crest),
         ...frameField(message.frame),
@@ -954,7 +978,7 @@ export class Room {
       }
     } else if (this.mayRename(member)) {
       // Beim Wiederkommen gilt der Name aus dem Profil – außer die Raumleitung hat ihn festgelegt.
-      member.name = this.tavern ? tavernName(cleanAvatar(message.avatar), member.id) : name;
+      member.name = this.strangers ? tavernName(cleanAvatar(message.avatar), member.id) : name;
       member.avatar = cleanAvatar(message.avatar);
       setCrest(member, message.crest);
       setFrame(member, message.frame);
@@ -983,8 +1007,8 @@ export class Room {
   private handle(connectionId: string, member: Member, message: ClientMessage): void {
     const isHost = member.id === this.hostId;
     const deny = () => this.error(connectionId, 'notAllowed', 'Das ist gerade nicht möglich.');
-    if (this.tavern) {
-      // Öffentliche Taverne (#916): niemand hat Rechte über andere Fremde; Melden statt Entfernen.
+    if (this.strangers) {
+      // Öffentliche Taverne (#916), öffentliches Dorf (#1837): niemand hat Rechte über andere Fremde; Melden statt Entfernen.
       if (message.type === 'kick' || message.type === 'renameMember' || message.type === 'setNamesLocked' || message.type === 'setPublic') return deny();
       if (message.type === 'reportMember') {
         const target = this.members.get(message.member);
@@ -996,7 +1020,7 @@ export class Room {
     } else if (message.type === 'reportMember') return deny();
     if (message.type === 'gather') {
       // Nur in privaten Räumen und nur die Raumleitung (Lehrkraft, Gastgeber).
-      if (this.tavern || this.lobby.isPublic || member.id !== this.hostId) return deny();
+      if (this.strangers || this.lobby.isPublic || member.id !== this.hostId) return deny();
       const now = this.deps.now();
       if (now - this.lastGatherAt < GATHER_INTERVAL_MS) return;
       this.lastGatherAt = now;
@@ -1021,7 +1045,7 @@ export class Room {
         const name = cleanName(message.name);
         if (!name) return this.error(connectionId, 'badName', 'Bitte einen anderen Spitznamen wählen.');
         member.avatar = cleanAvatar(message.avatar);
-        member.name = this.tavern ? tavernName(member.avatar, member.id) : name;
+        member.name = this.strangers ? tavernName(member.avatar, member.id) : name;
         setCrest(member, message.crest);
         setFrame(member, message.frame);
         setFigure(member, message.figure);
@@ -2071,7 +2095,7 @@ export class Room {
     const match = this.match
       ? { tournament: this.match.config.tournament, label: this.match.config.label, noShow: this.match.noShow !== null, ...(series ? { series: { bestOf: series.bestOf, score: this.seriesScoreBySeat(series), next: series.nextAt, done: series.winner !== undefined } } : {}) }
       : undefined;
-    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
+    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
   }
 
   /** Muss ein Neuer anklopfen (#1120)? Nur in privaten Räumen mit Raumleitung, nicht in Taverne und Turnierpartien. */
@@ -2122,7 +2146,7 @@ export class Room {
     const now = this.deps.now();
     const peer = this.members.get(message.peer);
     if (!peer || peer.id === member.id || !encounterKind(message.kind)) return deny();
-    const hidden = (id: string) => this.tavern && this.tavernReports.hiddenUntil(id, now) !== null;
+    const hidden = (id: string) => this.strangers && this.tavernReports.hiddenUntil(id, now) !== null;
     const sendTo = (id: string, out: ServerMessage) => {
       for (const connection of this.members.get(id)?.connections ?? []) this.deps.send(connection, out);
     };
@@ -2154,7 +2178,7 @@ export class Room {
   }
 
   private hiddenField(id: string): { hiddenUntil?: number } {
-    if (!this.tavern) return {};
+    if (!this.strangers) return {};
     const until = this.tavernReports.hiddenUntil(id, this.deps.now());
     return until === null ? {} : { hiddenUntil: until };
   }
@@ -2398,7 +2422,7 @@ export class Room {
     }
     if (!this.worldConnections.has(connectionId)) return;
     const now = this.deps.now();
-    if (this.tavern && this.tavernReports.hiddenUntil(member.id, now) !== null) return;
+    if (this.strangers && this.tavernReports.hiddenUntil(member.id, now) !== null) return;
     const limits = this.worldLimits.get(connectionId) ?? { pose: -WORLD_POSE_INTERVAL_MS, farAt: -WORLD_FAR_POSE_INTERVAL_MS, events: [] };
     this.worldLimits.set(connectionId, limits);
     if (message.type === 'worldPose') {
