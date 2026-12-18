@@ -2,6 +2,7 @@ import type { ActionDef, Hotbar, HudMode, InputBinding } from './actions';
 import type { ContainerDef } from './containers';
 import type { ActionId, ContainerId, ItemDef } from './items';
 import type { RecipeDef } from './recipes';
+import type { SelectionDef } from './select';
 
 /*
  * Spezifikation und Layout (Abschnitt 2.4). Eine Welt beschreibt ihr HUD als `HudSpec` in `src/hud.ts`; sie baut es nicht selbst.
@@ -113,10 +114,14 @@ export interface HudSpec {
   actions: readonly ActionDef[];
   /** Befehlskarten (H4): je Seite höchstens neun Befehle im Raster 3 × 3; ein Modus nennt seine Karte in `commandCard`. */
   commandCards?: readonly CommandCardDef[];
+  /** Auswahl von Einheiten (H5 #1808): Auswahlanzeige, Kontrollgruppen, Kreisauswahl am Controller; Pflicht mit dem Baustein `selection`. */
+  selection?: SelectionDef;
   /** Weltspezifische Zusätze zu `DEFAULT_BINDINGS` (Abschnitt 4); gleiche Eingabe ersetzt die Grundbelegung. */
   bindings: readonly InputBinding[];
   /** `modes[0]` ist der Startmodus. */
   modes: readonly HudMode[];
+  /** Zeilen der Statusleisten (1–3, Standard 1; H5 #1808): bestimmt die Höhe des Bausteins `status`. */
+  statusBars?: number;
   /** Welche Bausteine die Welt überhaupt benutzt. */
   widgets: readonly HudWidgetKind[];
   /** Nur Abweichungen von `DEFAULT_LAYOUTS` (H1). */
