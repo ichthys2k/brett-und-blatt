@@ -9,6 +9,9 @@
 // 5. Sammelfieber (#1713): Host simuliert Bots, Gast sieht sie bewegt und den gemeinsamen Vorrat steigen,
 //    Host-Wechsel (Host schließt) – der neue Host führt die Bots weiter, der andere sieht sie weiterhin.
 //    Nur dieses Szenario: `--nur sammelfieber`.
+// 6. Gemeinsame Kiste in Klötzchenland (HUD H4 #1807): Gast B legt aus seinem Beutel in die Kiste der Raumleitung A
+//    (Umschalt-Klick im Beutelfenster), beide sehen denselben bestätigten Stand; Nachzügler C bekommt die Kiste im
+//    Snapshot. Nur dieses Szenario: `--nur kiste`.
 //
 //   node scripts/welt-net-probe.mjs
 //   node scripts/welt-net-probe.mjs --server http://127.0.0.1:8787 --web http://127.0.0.1:5173
@@ -177,8 +180,10 @@ const summary = {
   p2p: null,
   fallback: null,
   sammelfieber: null,
+  kiste: null,
 };
 const onlySammel = argValue('--nur') === 'sammelfieber';
+const onlyKiste = argValue('--nur') === 'kiste';
 
 async function openSammel(context, url, label) {
   const page = await context.newPage();
@@ -286,7 +291,83 @@ async function sammelfieberScenario() {
   }
 }
 
+async function openKloetzchen(context, url, label, beutel) {
+  const page = await context.newPage();
+  attachListeners(page, label, errors);
+  // Alter Beutel (v: 1) wird beim Start ins Inventar des Passes übernommen (wie im Welt-Rauchtest).
+  await page.goto(`${webBase}/`);
+  await page.evaluate((b) => localStorage.setItem('brett-und-blatt:kloetzchenland:kreislauf', JSON.stringify({ v: 1, beutel: b })), beutel);
+  await page.goto(url);
+  await page.locator('[data-world-stage="kloetzchenland"] canvas').waitFor({ timeout: 30_000 });
+  await page.waitForFunction(() => (window.__worldContext?.tick ?? 0) > 5, null, { timeout: 30_000 });
+  return page;
+}
+
+const kisteOf = (page) => page.evaluate(() => window.__worldNet?.kiste ?? null);
+const kisteCount = (kiste, item) => (kiste?.slots ?? []).reduce((n, s) => n + (s && s.item === item ? s.count : 0), 0);
+
+async function kisteScenario() {
+  const ctxA = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const ctxB = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const ctxC = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  try {
+    const pageA = await openKloetzchen(ctxA, `${webBase}/#/welt/kloetzchenland`, 'KA', { holz: 6 });
+    await pageA.locator('[data-action="create-room"]').click();
+    await pageA.waitForFunction(
+      () => window.location.hash.startsWith('#/welt/kloetzchenland/') && window.__worldNet?.isHost === true && window.__worldNet?.kiste?.role === 'raumleitung',
+      null,
+      { timeout: 25_000 },
+    );
+    const roomUrl = `${webBase}/${await pageA.evaluate(() => window.location.hash)}`;
+    const pageB = await openKloetzchen(ctxB, roomUrl, 'KB', { stein: 4 });
+    await pageB
+      .waitForFunction(() => window.__worldNet?.kiste?.role === 'gast' && (window.__worldNet?.peers?.length ?? 0) >= 1, null, { timeout: 25_000 })
+      .catch(async (err) => {
+        console.error('Kisten-Diagnose:', JSON.stringify({ a: await kisteOf(pageA), b: await kisteOf(pageB), errors }, null, 2));
+        throw err;
+      });
+
+    // B öffnet den Beutel und legt die Steine per Umschalt-Klick in die gemeinsame Kiste.
+    await pageB.keyboard.press('KeyB');
+    await pageB.locator('[data-hud-container="kiste"]').first().waitFor({ timeout: 10_000 });
+    await pageB.locator('[data-hud-container="beutel"][data-item="stein"]').click({ modifiers: ['Shift'] });
+    await pageA
+      .waitForFunction(() => (window.__worldNet?.kiste?.slots ?? []).some((s) => s && s.item === 'stein' && s.count === 4), null, { timeout: 15_000 })
+      .catch(async (err) => {
+        console.error('Kisten-Diagnose:', JSON.stringify({ a: await kisteOf(pageA), b: await kisteOf(pageB), errors }, null, 2));
+        throw err;
+      });
+    await pageB.waitForFunction(() => window.__worldNet?.kiste?.pending === 0 && (window.__worldNet?.kiste?.slots ?? []).some((s) => s && s.item === 'stein'), null, { timeout: 15_000 });
+    const beutelB = await pageB.locator('[data-hud-container="beutel"][data-item="stein"]').count();
+    assert(beutelB === 0, 'Kiste: Die Steine liegen nach dem Hineinlegen noch im Beutel von B');
+
+    // Nachzügler C bekommt die Kiste mit dem Snapshot der Welt.
+    const pageC = await openKloetzchen(ctxC, roomUrl, 'KC', {});
+    await pageC
+      .waitForFunction(() => (window.__worldNet?.kiste?.slots ?? []).some((s) => s && s.item === 'stein' && s.count === 4), null, { timeout: 25_000 })
+      .catch(async (err) => {
+        console.error('Kisten-Diagnose:', JSON.stringify({ a: await kisteOf(pageA), c: await kisteOf(pageC), errors }, null, 2));
+        throw err;
+      });
+    const [kA, kB, kC] = await Promise.all([kisteOf(pageA), kisteOf(pageB), kisteOf(pageC)]);
+    assert(kisteCount(kA, 'stein') === 4 && kisteCount(kB, 'stein') === 4 && kisteCount(kC, 'stein') === 4, 'Kiste: Stände weichen ab');
+    summary.kiste = { host: kA.role, guest: kB.role, lateJoiner: kC.role, stein: { a: kisteCount(kA, 'stein'), b: kisteCount(kB, 'stein'), c: kisteCount(kC, 'stein') }, rev: kA.rev };
+  } finally {
+    await ctxA.close().catch(() => {});
+    await ctxB.close().catch(() => {});
+    await ctxC.close().catch(() => {});
+  }
+}
+
 try {
+  if (onlyKiste) {
+    await kisteScenario();
+    assert(errors.length === 0, `Browser-Fehler aufgetreten: ${errors.join(' | ')}`);
+    console.log(JSON.stringify(summary, null, 2));
+    await browser.close();
+    stopChildren();
+    process.exit(0);
+  }
   if (onlySammel) {
     await sammelfieberScenario();
     assert(errors.length === 0, `Browser-Fehler aufgetreten: ${errors.join(' | ')}`);
@@ -497,6 +578,7 @@ try {
   await ctxE.close();
 
   await sammelfieberScenario();
+  await kisteScenario();
 
   assert(errors.length === 0, `Browser-Fehler aufgetreten: ${errors.join(' | ')}`);
   console.log(JSON.stringify(summary, null, 2));

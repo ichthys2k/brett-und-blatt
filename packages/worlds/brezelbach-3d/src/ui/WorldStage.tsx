@@ -15,6 +15,22 @@ import {
   type LearnItem,
 } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
+import {
+  CommandCard,
+  EventFeed,
+  HudRoot,
+  KeyLegend,
+  StatusBars,
+  TouchCluster,
+  useEventFeed,
+  useHudKeys,
+  useHudPad,
+  useInputDevice,
+  type CardCommand,
+  type HudPlacement,
+  type StatusBar,
+} from '@brett-und-blatt/hud';
+import { legendEntries, type ActionDef } from '@brett-und-blatt/hud/light';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import {
   WorldPhysics,
@@ -59,8 +75,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import { Light, type Group, type Object3D } from 'three';
 import {
   BREZEL3D_CATALOG,
-  CATEGORY_LABELS,
   ISLAND_GRID_SIZE,
+  MAX_PLACED_ITEMS,
   TILE_SIZE,
   buildAreaForStage,
   buildingSpecById,
@@ -68,9 +84,9 @@ import {
   gridToWorldCenter,
   normalizeRot,
   worldToGridCell,
-  type VillageCategory,
   type VillageRot,
 } from '../catalog';
+import { BREZEL3D_CARD, BREZEL3D_HUD, TOOL_ACTIONS, buildAction, buildTypeOf, type ToolAction } from '../hud';
 import { meta } from '../meta';
 import {
   BREZEL3D_WORLD_BOUNDS,
@@ -280,6 +296,18 @@ function buildTaskQuestion(items: readonly LearnItem[], attempt: number): Villag
   };
 }
 
+/** Teuerstes Bauwerk: volle Sterne-Leiste heißt „alles bezahlbar“. */
+const MAX_BUILD_COST = Math.max(...BREZEL3D_CATALOG.map((s) => s.cost));
+
+/** Daumenknöpfe aus der HudSpec; der dritte heißt in der Bauansicht „Drehen“, sonst „Kamera“ (wie bisher). */
+function thumbActions(cameraMode: WorldCameraMode): ActionDef[] {
+  const mode = BREZEL3D_HUD.modes.find((m) => m.id === (cameraMode === 'third' ? 'spazieren' : 'bauen'))!;
+  return mode.touchActions
+    .map((id) => BREZEL3D_HUD.actions.find((a) => a.id === id))
+    .filter((a): a is ActionDef => Boolean(a))
+    .map((a) => (a.id === 'secondary' ? { ...a, label: cameraMode === 'topdown' ? 'Drehen' : 'Kamera', verb: cameraMode === 'topdown' ? 'Drehen' : 'Kamera' } : a));
+}
+
 const CAMERA_LABELS: Readonly<Record<WorldCameraMode, string>> = {
   topdown: 'Bauansicht',
   third: 'Spaziergang',
@@ -288,12 +316,6 @@ const CAMERA_LABELS: Readonly<Record<WorldCameraMode, string>> = {
   side25d: '2.5D-Seite',
 };
 
-const TOOL_LABELS: Readonly<Record<BuildTool, string>> = {
-  build: 'Bauen',
-  rotate: 'Drehen',
-  move: 'Versetzen',
-  remove: 'Abreißen',
-};
 
 const NEUTRAL_CHAR_INPUT: CharacterMoveInput = {
   moveX: 0,
@@ -781,6 +803,10 @@ export interface Brezel3dStageProps {
   reaction?: WorldReaction | null;
   /** Hänge für Start und Ende des Brezel-Lieferlaufs (#1824); fehlt die Angabe, bleibt die Zeit nur auf dem Gerät. */
   runHooks?: WorldRunHooks;
+  /** Lage der Touch-Steuerung aus der HUD-Aufstellung (H4 #1807). */
+  touchPlacement?: HudPlacement | null;
+  /** LB/RB und Mausrad: Auswahl auf der Befehlskarte weiterschieben (H4 #1807). */
+  onToolStep?: (delta: -1 | 1) => void;
 }
 
 export function Brezel3dStage({
@@ -814,6 +840,8 @@ export function Brezel3dStage({
   onSyncTriggerRef,
   reaction = null,
   runHooks,
+  touchPlacement = null,
+  onToolStep,
 }: Brezel3dStageProps) {
   const stageHostRef = useRef<HTMLDivElement>(null);
   const dioramaGroupRef = useRef<Group>(null);
@@ -1043,7 +1071,15 @@ export function Brezel3dStage({
     syncRemoteAvatars(room, you);
   }, [roomState?.room, you, syncRemoteAvatars]);
 
-  const manager = useMemo(() => new WorldInputManager(), []);
+  const toolStepRef = useRef(onToolStep);
+  toolStepRef.current = onToolStep;
+  const manager = useMemo(() => new WorldInputManager({ onToolStep: (delta) => toolStepRef.current?.(delta) }), []);
+  const pressThumb = useCallback(
+    (action: ActionDef, down: boolean) => {
+      if (action.worldInput) manager.setTouchButton(action.worldInput, down);
+    },
+    [manager],
+  );
 
   // Uhr-Abgleich mit dem Raum (Mehlkahn und Mühlenflügel nach Serverzeit) und Zeitnahme „Brezel-Lieferlauf“ (nur lokale Bestzeit).
   const { platformClockRef, nowMs } = useServerClock(connection && you ? connection : null);
@@ -1080,14 +1116,8 @@ export function Brezel3dStage({
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return;
       if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
       if (paused) return;
-      if (ev.code === 'KeyV') {
-        const idx = meta.cameras.indexOf(cameraMode);
-        onCameraChange(meta.cameras[(idx + 1) % meta.cameras.length] ?? 'topdown');
-      } else if (ev.code === 'Digit1') onCameraChange('topdown');
-      else if (ev.code === 'Digit2') onCameraChange('third');
-      else if (ev.code === 'Digit3') onCameraChange('vrDiorama');
-      else if (ev.code === 'KeyQ') onRotateAction();
-      else if (ev.code === 'KeyE') triggerAtPlayer();
+      // Kamera (V), Ausrichtung (Q) und die Ziffern der Befehlskarte laufen über das HUD (`useHudKeys`, H4 #1807).
+      if (ev.code === 'KeyE') triggerAtPlayer();
       else if (ev.code === 'Escape') onCancelMove();
     };
     window.addEventListener('keydown', onKey);
@@ -1096,7 +1126,7 @@ export function Brezel3dStage({
       detach();
       el.removeEventListener('pointerup', onPointerUpMouse, { capture: true });
     };
-  }, [manager, paused, cameraMode, onCameraChange, onRotateAction, onCancelMove, triggerAtPlayer]);
+  }, [manager, paused, onCancelMove, triggerAtPlayer]);
 
   useEffect(() => {
     if (villageGroupRef.current) obstaclesRef.current = [villageGroupRef.current];
@@ -1346,6 +1376,26 @@ export function Brezel3dStage({
           { id: 'secondary', label: cameraMode === 'topdown' ? 'Drehen' : 'Kamera' },
         ]}
         {...(forceTouch ? { forceShow: true } : {})}
+        {...(touchPlacement
+          ? {
+              // Zonen aus der HUD-Aufstellung (H4 #1807); Blick-Stick nur im Spaziergang, sonst wischen.
+              zones: {
+                ...(touchPlacement.rects.touchMove ? { move: touchPlacement.rects.touchMove } : {}),
+                ...(touchPlacement.rects.touchLook && cameraMode === 'third' ? { look: touchPlacement.rects.touchLook } : {}),
+                ...(touchPlacement.rects.touchActions ? { actions: touchPlacement.rects.touchActions } : {}),
+              },
+              mirrored: touchPlacement.mirrored,
+              swipeLook: cameraMode === 'third' && !touchPlacement.rects.touchLook,
+              cluster: (
+                <TouchCluster
+                  actions={thumbActions(cameraMode)}
+                  onPress={pressThumb}
+                  mirrored={touchPlacement.mirrored}
+                  factor={touchPlacement.factor}
+                />
+              ),
+            }
+          : {})}
       />
       <LieferlaufPanel view={lauf.view} onStart={lauf.start} onCancel={lauf.cancel} />
     </div>
@@ -1402,15 +1452,12 @@ export function Brezel3dWorldView({
   const [forceTouch, setForceTouch] = useState(false);
   const [topdownZoom, setTopdownZoom] = useState(1.0);
   const [dioramaSpin, setDioramaSpin] = useState(0);
-  const [paletteOpen, setPaletteOpen] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
-  );
-  const [category, setCategory] = useState<VillageCategory | 'alle'>('alle');
+  // Seite der Befehlskarte (H4 #1807): eine je Kategorie aus `catalog.ts` und die Werkzeug-Seite.
+  const [cardPage, setCardPage] = useState<string>(BREZEL3D_CARD.pages[0]!.id);
   const [tool, setTool] = useState<BuildTool>('build');
   const [selectedTypeId, setSelectedTypeId] = useState<string>('haus-giebel');
   const [buildRot, setBuildRot] = useState<VillageRot>(0);
   const [movingItemId, setMovingItemId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [hud, setHud] = useState<Brezel3dHudSnapshot>(INITIAL_HUD);
 
   const [learnItems, setLearnItems] = useState<LearnItem[]>([]);
@@ -1426,15 +1473,12 @@ export function Brezel3dWorldView({
   }, [brezelbachBuildings, classVillage]);
   const buildArea = brezelbachStage === undefined ? undefined : buildAreaForStage(brezelbachStage);
 
-  const showNotice = useCallback((msg: string) => {
-    setNotice(msg);
-  }, []);
-
-  useEffect(() => {
-    if (!notice) return;
-    const t = window.setTimeout(() => setNotice(null), 2600);
-    return () => window.clearTimeout(t);
-  }, [notice]);
+  // --- HUD (H4 #1807): Befehlskarte, Statusleisten, Ereignisband und Tastenleiste aus `@brett-und-blatt/hud` ---
+  const device = useInputDevice();
+  const feed = useEventFeed();
+  const { push, pin } = feed;
+  const [placement, setPlacement] = useState<HudPlacement | null>(null);
+  const showNotice = useCallback((msg: string) => push(msg), [push]);
 
   useEffect(() => {
     if (!loadLearnItems) return;
@@ -1642,10 +1686,132 @@ export function Brezel3dWorldView({
     [currentTask, commitDoc, onSound, showNotice],
   );
 
-  const filteredCatalog = useMemo(
-    () => (category === 'alle' ? BREZEL3D_CATALOG : BREZEL3D_CATALOG.filter((s) => s.category === category)),
-    [category],
+  const hudMode = cameraMode === 'third' ? 'spazieren' : 'bauen';
+  const touchShown = forceTouch || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
+
+  const cycleCamera = useCallback(() => {
+    setCameraMode((mode) => meta.cameras[(meta.cameras.indexOf(mode) + 1) % meta.cameras.length] ?? 'topdown');
+  }, []);
+  const chooseTool = useCallback((next: BuildTool) => {
+    setTool(next);
+    setMovingItemId(null);
+  }, []);
+  const chooseBuilding = useCallback((typeId: string) => {
+    setSelectedTypeId(typeId);
+    setTool('build');
+    setMovingItemId(null);
+  }, []);
+
+  /** Befehl der Karte (Antippen, Klick, Ziffer): Bauwerk oder Werkzeug wählen, Ausrichtung drehen, Ansicht wechseln. */
+  const handleCommand = useCallback(
+    (action: string) => {
+      const typeId = buildTypeOf(action);
+      if (typeId) chooseBuilding(typeId);
+      else if (action === TOOL_ACTIONS.rotate) chooseTool('rotate');
+      else if (action === TOOL_ACTIONS.move) chooseTool('move');
+      else if (action === TOOL_ACTIONS.remove) chooseTool('remove');
+      else if (action === 'drehen') handleRotateAction();
+      else if (action === 'kamera') cycleCamera();
+    },
+    [chooseBuilding, chooseTool, handleRotateAction, cycleCamera],
   );
+
+  /** Gewählter Befehl der Karte (Bauwerk beim Bauen, sonst das Werkzeug). */
+  const selectedAction = tool === 'build' ? buildAction(selectedTypeId) : TOOL_ACTIONS[tool];
+  // Controller und Mausrad: Auswahl über alle Seiten weiterschieben (Bauwerke, dann Werkzeuge); die Seite folgt.
+  const handleToolStep = useCallback(
+    (delta: -1 | 1) => {
+      const list = BREZEL3D_CARD.pages.flatMap((page) => page.commands.filter((c) => buildTypeOf(c) || Object.values(TOOL_ACTIONS).includes(c as ToolAction)).map((c) => ({ page: page.id, action: c })));
+      const at = list.findIndex((x) => x.action === selectedAction);
+      const next = list[(at + delta + list.length) % list.length]!;
+      setCardPage(next.page);
+      handleCommand(next.action);
+    },
+    [selectedAction, handleCommand],
+  );
+
+  const hudAction = useCallback(
+    (id: string) => {
+      if (id === 'drehen') handleRotateAction();
+      else if (id === 'kamera') cycleCamera();
+    },
+    [handleRotateAction, cycleCamera],
+  );
+  const pageCommands = useMemo(() => BREZEL3D_CARD.pages.find((p) => p.id === cardPage)?.commands ?? [], [cardPage]);
+  useHudKeys({
+    spec: BREZEL3D_HUD,
+    mode: hudMode,
+    onSlot: (index) => {
+      const action = pageCommands[index];
+      if (action) handleCommand(action);
+    },
+    onAction: hudAction,
+    enabled: !taskOpen,
+  });
+  // Controller: LB/RB wählen auf der Karte, B, A und das Steuerkreuz bleiben in der Welt; im Aufgabenfenster bedient die
+  // Plattform das Fenster (A wählt, B schließt).
+  useHudPad({ spec: BREZEL3D_HUD, mode: hudMode, onAction: hudAction, enabled: !taskOpen });
+
+  const commands = useMemo<CardCommand[]>(
+    () =>
+      pageCommands.map((action): CardCommand => {
+        const def = BREZEL3D_HUD.actions.find((a) => a.id === action)!;
+        const typeId = buildTypeOf(action);
+        if (typeId) {
+          const spec = buildingSpecById(typeId)!;
+          const cost = effectiveBuildCost(spec, doc.mode, unlockedIds);
+          const price = doc.mode === 'kreativ' || cost === 0 ? 'frei' : cost === 1 ? '1 Stern' : `${cost} Sterne`;
+          const note = [`${spec.gridSize[0]}×${spec.gridSize[1]} Felder`, price, unlockedIds.has(spec.id) ? 'aus Brezelbach' : null].filter(Boolean).join(', ');
+          return { action, label: spec.name, icon: def.icon, note, pressed: selectedAction === action, data: { 'build-type': spec.id } };
+        }
+        const note = action === 'drehen' ? `jetzt ${buildRot * 90}°` : action === 'kamera' ? `jetzt ${CAMERA_LABELS[cameraMode]}` : undefined;
+        return { action, label: def.label, icon: def.icon, ...(note ? { note } : {}), pressed: selectedAction === action, data: { 'b3d-command': action } };
+      }),
+    [pageCommands, doc.mode, unlockedIds, selectedAction, buildRot, cameraMode],
+  );
+  const selectedIndex = device === 'gamepad' ? pageCommands.indexOf(selectedAction) : -1;
+
+  // Gewählte Bauweise steht im Ereignisband (die Knöpfe der Karte tragen nur Symbole).
+  useEffect(() => {
+    const typeName = buildingSpecById(selectedTypeId)?.name ?? 'Bauwerk';
+    const text =
+      tool === 'build'
+        ? `Bauen: ${typeName}, Ausrichtung ${buildRot * 90}°`
+        : tool === 'move'
+          ? movingItemId
+            ? `Versetzen: Zielfeld wählen, Ausrichtung ${buildRot * 90}°`
+            : 'Versetzen: Gebäude wählen'
+          : tool === 'rotate'
+            ? 'Drehen: Gebäude antippen'
+            : 'Abreißen: Gebäude antippen';
+    pin('auswahl', { text, tone: 'info' });
+  }, [tool, selectedTypeId, buildRot, movingItemId, pin]);
+  useEffect(() => {
+    if (!code) {
+      pin('raum', null);
+      return;
+    }
+    const text =
+      roomState?.status === 'open'
+        ? `${hud.isHost ? 'Raumleitung' : canBuildHere ? 'Mitbauen' : 'Gast, nur ansehen'} · ${(hud.peerCount ?? 0) + 1} im Raum · ${netModeLabel(hud.netMode)}`
+        : roomState?.status === 'gone'
+          ? 'Raum nicht gefunden'
+          : 'Verbinde …';
+    pin('raum', { text, tone: roomState?.status === 'gone' ? 'warning' : 'info' });
+  }, [code, roomState?.status, hud.isHost, hud.peerCount, hud.netMode, canBuildHere, pin]);
+  useEffect(() => {
+    pin('technik', hud.physicsReady && hud.warnings.length === 0 ? null : { text: hud.physicsReady ? hud.warnings[0]! : 'Physik lädt …', tone: hud.physicsReady ? 'warning' : 'info' });
+  }, [hud.physicsReady, hud.warnings, pin]);
+
+  const statusBars = useMemo<StatusBar[]>(
+    () => [
+      { id: 'bauwerke', label: 'Bauwerke', value: doc.items.length, max: MAX_PLACED_ITEMS, tone: 'neutral' },
+      // Volle Leiste: genug Sterne für das teuerste Bauwerk.
+      ...(doc.mode === 'baukasse' ? [{ id: 'sterne', label: 'Sterne', value: doc.stars, max: Math.max(doc.stars, MAX_BUILD_COST), tone: 'good' as const }] : []),
+    ],
+    [doc.items.length, doc.mode, doc.stars],
+  );
+  const legend = useMemo(() => legendEntries(BREZEL3D_HUD, hudMode, device), [hudMode, device]);
 
   return (
     <div className="b3d-shell">
@@ -1669,42 +1835,6 @@ export function Brezel3dWorldView({
                 {CAMERA_LABELS[mode]}
               </button>
             ))}
-          </div>
-
-          <div className="b3d-group" role="group" aria-label="Werkzeuge">
-            {(['build', 'rotate', 'move', 'remove'] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                className="b3d-btn"
-                data-tool={t}
-                aria-pressed={tool === t}
-                onClick={() => {
-                  setTool(t);
-                  setMovingItemId(null);
-                }}
-              >
-                {TOOL_LABELS[t]}
-              </button>
-            ))}
-            <button
-              type="button"
-              className="b3d-btn"
-              data-action="rotate-preview"
-              onClick={handleRotateAction}
-              title="Ausrichtung um 90 Grad drehen (Q)"
-            >
-              Drehen {buildRot * 90}°
-            </button>
-            <button
-              type="button"
-              className="b3d-btn"
-              data-palette-toggle="1"
-              aria-pressed={paletteOpen}
-              onClick={() => setPaletteOpen((o) => !o)}
-            >
-              Palette
-            </button>
           </div>
 
           <div className="b3d-group" role="group" aria-label="Optionen">
@@ -1827,29 +1957,6 @@ export function Brezel3dWorldView({
           )}
         </div>
 
-        <div className="b3d-stats" aria-live="polite">
-          <span className="b3d-stat b3d-stat-strong">Bauwerke: {doc.items.length}</span>
-          {doc.mode === 'baukasse' && <span className="b3d-stat b3d-stat-strong">Sterne: {doc.stars}</span>}
-          {unlockedIds.size > 0 && (
-            <span className="b3d-stat">Brezelbach-Freischaltungen: {unlockedIds.size}</span>
-          )}
-          <span className="b3d-stat">Clip: {hud.clip}</span>
-          {code && (
-            <span className="b3d-stat b3d-stat-strong">
-              {roomState?.status === 'open'
-                ? `${hud.isHost ? 'Host' : canBuildHere ? 'Mitbauer' : 'Gast (nur ansehen)'} · Spieler: ${(hud.peerCount ?? 0) + 1} · ${netModeLabel(hud.netMode)}`
-                : roomState?.status === 'gone'
-                  ? 'Raum nicht gefunden'
-                  : 'Verbinde...'}
-            </span>
-          )}
-          <span className="b3d-stat">FPS: {hud.fps}</span>
-          <span className="b3d-stat">Aufrufe: {hud.drawCalls}</span>
-          <span className="b3d-stat">Dreiecke: {hud.triangles}</span>
-          <span className="b3d-stat">Lichter: {hud.lights}</span>
-          {!hud.physicsReady && <span className="b3d-stat">Physik lädt...</span>}
-          {hud.warnings.length > 0 && <span className="b3d-stat b3d-stat-warn">{hud.warnings[0]}</span>}
-        </div>
       </header>
 
       <div className="b3d-viewport">
@@ -1890,65 +1997,32 @@ export function Brezel3dWorldView({
           onSyncTriggerRef={syncTriggerRef}
           reaction={reaction}
           {...(runHooks ? { runHooks } : {})}
+          touchPlacement={placement}
+          onToolStep={handleToolStep}
         />
 
-        {paletteOpen && (
-          <aside className="b3d-palette" aria-label="Bau-Palette">
-            <div className="b3d-palette-head">
-              <span>Dorf-Baukasten</span>
-              <button type="button" className="b3d-cat-btn" onClick={() => setPaletteOpen(false)}>
-                Schließen
-              </button>
-            </div>
-            <div className="b3d-cats" role="group" aria-label="Kategorien">
-              {(['alle', 'haus', 'markt', 'natur', 'deko', 'weg'] as const).map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  className="b3d-cat-btn"
-                  aria-pressed={category === cat}
-                  onClick={() => setCategory(cat)}
-                >
-                  {CATEGORY_LABELS[cat]}
-                </button>
-              ))}
-            </div>
-            <div className="b3d-catalog-list">
-              {filteredCatalog.map((spec) => {
-                const isSelected = selectedTypeId === spec.id && tool === 'build';
-                const cost = effectiveBuildCost(spec, doc.mode, unlockedIds);
-                const isBrezelbachUnlocked = unlockedIds.has(spec.id);
-                return (
-                  <button
-                    key={spec.id}
-                    type="button"
-                    className="b3d-item-btn"
-                    data-build-type={spec.id}
-                    aria-pressed={isSelected}
-                    onClick={() => {
-                      setSelectedTypeId(spec.id);
-                      setTool('build');
-                      setMovingItemId(null);
-                    }}
-                  >
-                    <span className="b3d-item-title">{spec.name}</span>
-                    <span className="b3d-item-meta">
-                      <span>{spec.gridSize[0]}×{spec.gridSize[1]}</span>
-                      <span>{doc.mode === 'kreativ' ? 'Frei' : cost === 0 ? 'Frei' : `${cost} Sterne`}</span>
-                      {isBrezelbachUnlocked && <span className="b3d-item-unlock">Brezelbach</span>}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </aside>
-        )}
-
-        {notice && (
-          <div className="b3d-toast" role="status">
-            {notice}
-          </div>
-        )}
+        <HudRoot
+          spec={BREZEL3D_HUD}
+          mode={hudMode}
+          touch={touchShown}
+          onPlaced={setPlacement}
+          widgets={{
+            commandCard: (
+              <CommandCard
+                label={BREZEL3D_CARD.label}
+                commands={commands}
+                onCommand={handleCommand}
+                pages={BREZEL3D_CARD.pages}
+                page={cardPage}
+                onPage={setCardPage}
+                selected={selectedIndex >= 0 ? selectedIndex : null}
+              />
+            ),
+            status: <StatusBars bars={statusBars} />,
+            feed: <EventFeed lines={feed.lines} />,
+            keyLegend: <KeyLegend entries={legend} />,
+          }}
+        />
 
         {taskOpen && currentTask && (
           <div className="b3d-overlay" role="dialog" aria-modal="true" aria-label="Dorfaufgabe für Baukasse-Sterne">
@@ -1974,7 +2048,7 @@ export function Brezel3dWorldView({
                   </button>
                 ))}
               </div>
-              {taskFeedback && <p className="b3d-stat-warn">{taskFeedback}</p>}
+              {taskFeedback && <p className="b3d-task-hinweis">{taskFeedback}</p>}
               <div className="b3d-group" style={{ justifyContent: 'flex-end' }}>
                 <button
                   type="button"
