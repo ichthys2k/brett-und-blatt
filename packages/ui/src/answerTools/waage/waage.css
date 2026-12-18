@@ -1,0 +1,141 @@
+/* Waage (#1779): Gleichung als Waage, Gleichungszeilen und Umformknöpfe. Alle Klassen tragen den Präfix bub-wg. */
+.bub-wg {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  outline: none;
+}
+.bub-wg-scale {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 0.3rem;
+  align-items: end;
+  padding: 0.5rem;
+  border: 2px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+.bub-wg-pan {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.2rem;
+  padding: 0.4rem 0.5rem;
+  border: 3px solid var(--color-ink);
+  border-top: 0;
+  border-radius: 0 0 2.2rem 2.2rem;
+  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.bub-wg-beam {
+  align-self: center;
+  padding-inline: 0.2rem;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--color-accent);
+}
+.bub-wg-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  border: 2px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-surface);
+  list-style: none;
+}
+.bub-wg-line {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  justify-content: space-between;
+  min-height: 1.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.bub-wg-line[data-current] .bub-wg-eq {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+.bub-wg-op {
+  min-width: 4.5rem;
+  padding-left: 0.5rem;
+  border-left: 2px solid var(--color-line);
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.bub-wg-stepper {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: center;
+}
+.bub-wg-step {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.bub-wg-n {
+  min-width: 3rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.bub-wg-ops {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.bub-wg-op-btn {
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 0.2rem;
+  justify-content: center;
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.bub-wg-op-btn[data-kind='swap'] {
+  font-size: 0.8rem;
+  white-space: normal;
+  line-height: 1.1;
+}
+.bub-wg-message {
+  min-height: 3.1em;
+  margin: 0;
+  padding: 0.45rem 0.7rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface));
+  font-size: 0.95rem;
+  line-height: 1.4;
+  text-align: center;
+}
+.bub-wg-message[data-kind='hint'] {
+  background: color-mix(in srgb, var(--color-warning) 12%, var(--color-surface));
+}
+.bub-wg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: center;
+}
+.bub-wg-actions > .bub-game-button {
+  min-height: 44px;
+  min-width: 6rem;
+}
+.bub-wg-loading {
+  padding: 1rem;
+  text-align: center;
+  color: var(--color-muted);
+}
