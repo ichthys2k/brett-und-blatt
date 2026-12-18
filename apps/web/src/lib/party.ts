@@ -7,6 +7,7 @@ import { PARTY_MAX_MEMBERS, type PartyMember, type PartyServerMessage, type Part
 import { RtcMesh, VoiceChat, peerWishes, type VoiceState } from '@brett-und-blatt/rtc';
 import { useSyncExternalStore } from 'react';
 import { createRoom, GAME_SERVER } from './online';
+import { figureForRoom } from './figureStore';
 import { navigate, paths } from './router';
 import { storage } from './storage';
 
@@ -133,7 +134,7 @@ class PartyService {
       opened = true;
       this.retries = 0;
       const profile = storage.loadProfile();
-      ws.send(JSON.stringify({ type: 'hello', key: partyKey(), name: profile?.name || 'Gast', avatar: profile?.avatar ?? '' }));
+      ws.send(JSON.stringify({ type: 'hello', key: partyKey(), name: profile?.name || 'Gast', avatar: profile?.avatar ?? '', ...(figureForRoom() ? { figure: figureForRoom() } : {}) }));
     };
     ws.onmessage = (event) => {
       if (typeof event.data === 'string') this.receive(JSON.parse(event.data) as PartyServerMessage);

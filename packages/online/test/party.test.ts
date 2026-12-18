@@ -144,3 +144,9 @@ describe('Party (#1875)', () => {
     expect(parsePartyMessage('{"type":"pick","game":"../x"}')).toBeNull();
   });
 });
+
+describe('Party: Spielfigur (#1878)', () => {
+  it('zeigt die Figur nur, wenn sie gültig ist und im Raum gezeigt werden soll', () => {
+    expect(parsePartyMessage(JSON.stringify({ type: 'hello', key: 'schluessel-nummer-0001', name: 'A', figure: 'quatsch' }))).toEqual({ type: 'hello', key: 'schluessel-nummer-0001', name: 'A' });
+  });
+});

@@ -5,7 +5,7 @@ import { Avatar } from '../components/Avatar';
 import { t } from '../i18n';
 import { GAME_SERVER } from '../lib/online';
 import { party, usePartyState } from '../lib/party';
-import { useRoute } from '../lib/router';
+import { navigate, paths, useRoute } from '../lib/router';
 import { ConsoleEmojiKeypad } from './ConsoleCodeEntry';
 
 /*
@@ -110,6 +110,16 @@ function PartyDialog({ onClose }: { onClose: () => void }) {
       {state.status === 'connecting' && <KnsBanner tone="info">{t('party.connecting')}</KnsBanner>}
       {state.error && <KnsBanner tone="warning">{state.error}</KnsBanner>}
       {voice.error && <KnsBanner tone="warning">{voice.error}</KnsBanner>}
+      <KnsSection>
+        <KnsActionRow
+          label={t('party.stage')}
+          action="→"
+          onAction={() => {
+            navigate(paths.party);
+            onClose();
+          }}
+        />
+      </KnsSection>
       <KnsSection title={t('party.code')} hint={t('party.codeHint')}>
         <p className="bub-party-code bub-roomcode" aria-label={t('party.code')}>
           {state.code}

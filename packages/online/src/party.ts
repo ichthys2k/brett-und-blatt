@@ -7,7 +7,7 @@
  * Rein und ohne Anbieterbindung wie `Room`: der Worker reicht Verbindungen und Nachrichten durch und sorgt
  * für Speicher und Wecker.
  */
-import { MAX_NAME_LENGTH, cleanAvatar, cleanName } from './names';
+import { MAX_NAME_LENGTH, cleanAvatar, cleanName, figureField } from './names';
 import { parseRoomCode } from './codes';
 import { parseRtcSignal, type MemberInfo, type RtcSignal } from './protocol';
 
@@ -19,7 +19,7 @@ export const PARTY_IDLE_MS = 15 * 60_000;
 export const PARTY_KEY_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
 
 export type PartyClientMessage =
-  | { type: 'hello'; key: string; name: string; avatar?: string }
+  | { type: 'hello'; key: string; name: string; avatar?: string; figure?: string }
   | { type: 'voice'; on: boolean }
   | { type: 'rtc'; to: string; signal: RtcSignal }
   /** Leitung: Spiel wählen (`null` = keins). */
@@ -73,7 +73,7 @@ export function parsePartyMessage(raw: string): PartyClientMessage | null {
   switch (m.type) {
     case 'hello':
       return typeof m.key === 'string' && PARTY_KEY_PATTERN.test(m.key) && typeof m.name === 'string' && m.name.length <= 80
-        ? { type: 'hello', key: m.key, name: m.name, ...(typeof m.avatar === 'string' ? { avatar: m.avatar.slice(0, 16) } : {}) }
+        ? { type: 'hello', key: m.key, name: m.name, ...(typeof m.avatar === 'string' ? { avatar: m.avatar.slice(0, 16) } : {}), ...figureField(m.figure) }
         : null;
     case 'voice':
       return typeof m.on === 'boolean' ? { type: 'voice', on: m.on } : null;
@@ -105,6 +105,7 @@ interface Stored {
   key: string;
   name: string;
   avatar: string;
+  figure?: string;
   voiceMuted: boolean;
   joinedAt: number;
 }
@@ -260,12 +261,14 @@ export class Party {
         this.deps.close(connection);
         return;
       }
-      member = { id: this.deps.randomId(), key: message.key, name, avatar: cleanAvatar(message.avatar ?? ''), voiceMuted: false, joinedAt: this.deps.now() };
+      member = { id: this.deps.randomId(), key: message.key, name, avatar: cleanAvatar(message.avatar ?? ''), ...(message.figure ? { figure: message.figure } : {}), voiceMuted: false, joinedAt: this.deps.now() };
       this.members.set(member.id, member);
       this.leader ??= member.id;
     } else {
       member.name = name;
       if (message.avatar) member.avatar = cleanAvatar(message.avatar);
+      if (message.figure) member.figure = message.figure;
+      else delete member.figure;
       // Ein zweites Gerät derselben Person ersetzt das erste.
       const older = this.connectionOf(member.id);
       if (older && older !== connection) {
@@ -327,6 +330,7 @@ export class Party {
         id: m.id,
         name: m.name,
         avatar: m.avatar,
+        ...(m.figure ? { figure: m.figure } : {}),
         connected: connected.includes(m.id),
         ...(this.voice.has(m.id) ? { voice: true as const } : {}),
         ...(m.voiceMuted ? { voiceMuted: true as const } : {}),
