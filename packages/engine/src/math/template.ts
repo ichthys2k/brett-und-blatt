@@ -34,7 +34,6 @@ import { parseErrorRules, type CompiledErrorRule } from './errors';
 import { checkFigureShape, figureCode } from './figures';
 import { answerToolCode, answerToolError, checkToolShape, splitToolCall } from './tools';
 import type { AnswerToolName } from './tools';
-import type { WrittenOp } from './written';
 import { checkCondition, evalExpr, evalSurd, exprVariables, parseCondition, parseExpr, type Condition, type Expr } from './expr';
 import { approxRational, formatSurd, surd, surdEq, surdToNumber, surdToTex, type Surd } from './surd';
 import { add, cmp, COMPARISON_SIGNS, formatRational, GROUP_SEPARATOR, MathError, mul, NUMBER_FORMATS, numberTextToTex, parseRational, fractionToTex, rat, sub, toNumber as ratToNumber, type NumberFormat, type Rational } from './rational';
@@ -82,8 +81,8 @@ export interface CompiledTemplate {
   errors: CompiledErrorRule[];
   /** Bild (#1190): Name der Zeichnung und ihre Werte als Ausdrücke. */
   figure?: { name: string; args: Expr[] };
-  /** Antwort-Werkzeug (#1775): Name, Rechenart und die Zahlen als Ausdrücke. */
-  tool?: { name: AnswerToolName; op: WrittenOp; args: Expr[] };
+  /** Antwort-Werkzeug (#1775): Name, Rechenart bzw. Art (Wort) und die Zahlen als Ausdrücke. */
+  tool?: { name: AnswerToolName; word: string; args: Expr[] };
 }
 
 export interface TaskInstance {
@@ -242,13 +241,13 @@ function parseFigureField(text: string): { name: string; args: Expr[] } | null {
 }
 
 /** Feld „Werkzeug“ (#1775): `name(rechenart; ausdruck; …)`; leer ergibt null. */
-function parseToolField(text: string): { name: AnswerToolName; op: WrittenOp; args: Expr[] } | null {
+function parseToolField(text: string): { name: AnswerToolName; word: string; args: Expr[] } | null {
   const t = text.replace(/<br\s*\/?>/gi, ' ').trim();
   if (!t) return null;
   const call = splitToolCall(t);
-  if (!call) throw new MathError(`Werkzeug „${t}“: erwartet z. B. schriftlich(minus; a; b)`);
+  if (!call) throw new MathError(`Werkzeug „${t}“: erwartet z. B. schriftlich(minus; a; b) oder stellenwert(legen; n)`);
   const shape = checkToolShape(call.name, call.args);
-  return { name: shape.name, op: shape.op, args: shape.numbers.map((a) => parseExpr(a)) };
+  return { name: shape.name, word: shape.word, args: shape.numbers.map((a) => parseExpr(a)) };
 }
 
 function sampleVar(v: VarSpec, rng: Rng, scope: Record<string, Rational>): Rational {
@@ -324,8 +323,8 @@ export function instantiate(template: CompiledTemplate, rng: Rng, tries = 200): 
           if (v.d !== 1 || v.n < 0) throw new MathError('Werkzeug: nur ganze Zahlen ab 0');
           return v.n;
         });
-        tool = answerToolCode(template.tool.name, template.tool.op, numbers);
-        // Zahlen, die sich nicht schriftlich rechnen lassen (z. B. Minuend kleiner als Subtrahend), verwirft diese Belegung.
+        tool = answerToolCode(template.tool.name, template.tool.word, numbers);
+        // Zahlen, mit denen das Werkzeug nicht arbeiten kann (z. B. Minuend kleiner als Subtrahend), verwirft diese Belegung.
         const problem = answerToolError(tool);
         if (problem) throw new MathError(problem);
       }

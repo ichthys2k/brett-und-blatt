@@ -93,8 +93,26 @@ export {
   type WrittenLayout,
 } from './written';
 export {
+  MAX_PLACE_VALUE,
+  MAX_TILES,
+  PLACE_LETTERS,
+  PLACE_NAMES,
+  STELLENWERT_MODES,
+  ZAHLENSTRAHL_MODES,
+  firstUnbundled,
+  isBundled,
+  placeValueOf,
+  roundToStep,
+  stripPositions,
+  type NumberLineTask,
+  type PlaceValueTask,
+  type StellenwertMode,
+  type ZahlenstrahlMode,
+} from './numberTools';
+export {
   ANSWER_TOOLS,
   WRITTEN_OP_WORDS,
+  writtenToolCode,
   answerToolCode,
   answerToolError,
   answerToolHasRemainder,
@@ -104,6 +122,9 @@ export {
   splitToolCall,
   type AnswerTool,
   type AnswerToolName,
+  type NumberLineAnswerTool,
+  type PlaceValueAnswerTool,
+  type WrittenAnswerTool,
 } from './tools';
 export {
   DEFAULT_SUBTRACTION_METHOD,

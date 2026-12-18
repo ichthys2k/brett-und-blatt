@@ -1,0 +1,151 @@
+/* Zahlenstrahl (#1778): Strahl, Marken und Marker. Alle Klassen tragen den Präfix bub-nl. */
+.bub-nl {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+}
+.bub-nl-track {
+  position: relative;
+  min-height: 7rem;
+  padding-inline: 1.6rem;
+  border: 2px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-surface);
+  cursor: pointer;
+  outline: none;
+  touch-action: pan-y;
+  user-select: none;
+}
+.bub-nl-track:focus-visible {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
+.bub-nl-scale {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 1.6rem;
+}
+.bub-nl-line {
+  position: absolute;
+  top: 4.2rem;
+  right: -0.4rem;
+  left: -0.4rem;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-ink);
+}
+.bub-nl-mark {
+  position: absolute;
+  top: 3.7rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+}
+.bub-nl-tick {
+  width: 3px;
+  height: 1.1rem;
+  background: var(--color-ink);
+}
+.bub-nl-label {
+  margin-top: 0.15rem;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bub-nl-given {
+  position: absolute;
+  top: 0.3rem;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+}
+.bub-nl-given-label {
+  padding: 0.05rem 0.4rem;
+  border-radius: 6px;
+  background: var(--color-ink);
+  color: var(--color-surface);
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.bub-nl-given-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-top: 0.2rem;
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+.bub-nl-marker {
+  position: absolute;
+  top: 0.2rem;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+  transition: left 0.12s ease-out;
+}
+.bub-nl[data-mode='runden'] .bub-nl-marker {
+  top: 1.9rem;
+}
+.bub-nl-marker-value {
+  padding: 0.1rem 0.5rem;
+  border-radius: 8px;
+  background: var(--color-accent);
+  color: var(--color-surface);
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.bub-nl-marker-arrow {
+  width: 0;
+  height: 0;
+  border-top: 0.6rem solid var(--color-accent);
+  border-right: 0.45rem solid transparent;
+  border-left: 0.45rem solid transparent;
+}
+.bub-nl-controls,
+.bub-nl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: center;
+}
+.bub-nl-btn {
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 0.8rem;
+  font-weight: 700;
+}
+.bub-nl-actions > .bub-game-button {
+  min-height: 44px;
+  min-width: 6rem;
+}
+.bub-nl-message {
+  min-height: 3.1em;
+  margin: 0;
+  padding: 0.45rem 0.7rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface));
+  font-size: 0.95rem;
+  line-height: 1.4;
+  text-align: center;
+}
+.bub-nl-loading {
+  padding: 1rem;
+  text-align: center;
+  color: var(--color-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bub-nl-marker {
+    transition: none;
+  }
+}

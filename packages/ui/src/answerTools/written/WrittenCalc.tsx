@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { writtenLayout, type WrittenLayout } from '@brett-und-blatt/engine';
+import { writtenLayout, type WrittenAnswerTool, type WrittenLayout } from '@brett-und-blatt/engine';
 import { useInputIntent } from '../../input/InputContext';
 import { findNextFocusTarget } from '../../input/spatialNav';
 import type { AnswerToolProps } from '../types';
@@ -46,7 +46,12 @@ export interface WrittenCalcProps extends AnswerToolProps {
 const OP_SIGNS = { add: '+', sub: '−', mul: '·', div: ':' } as const;
 const taskText = (layout: WrittenLayout): string => layout.task.operands.join(` ${OP_SIGNS[layout.task.op]} `);
 
-export function WrittenCalc({ tool, onSubmit, disabled = false, settings, mode = 'guided', autoFocus = true, autoPlay = false, onMistake }: WrittenCalcProps) {
+export function WrittenCalc(props: WrittenCalcProps) {
+  // Nur für Aufgaben des schriftlichen Rechnens (das Register ruft es nur dafür).
+  return props.tool.kind === 'schriftlich' ? <WrittenCalcFor {...props} tool={props.tool} /> : null;
+}
+
+function WrittenCalcFor({ tool, onSubmit, disabled = false, settings, mode = 'guided', autoFocus = true, autoPlay = false, onMistake }: Omit<WrittenCalcProps, 'tool'> & { tool: WrittenAnswerTool }) {
   const layout = useMemo(() => {
     const task = tool.task;
     return writtenLayout(task.op === 'sub' && settings?.subtractionMethod ? { ...task, method: settings.subtractionMethod } : task);

@@ -9,7 +9,7 @@ const SPEC = 'schriftlich(minus; 532; 278)';
 /** Ein Test-Werkzeug: ein Knopf, der die Antwort abgibt. */
 function TestTool({ spec, tool, onSubmit, disabled }: AnswerToolProps) {
   return (
-    <button type="button" className="test-tool" data-spec={spec} data-op={tool.task.op} disabled={disabled} onClick={() => onSubmit('254')}>
+    <button type="button" className="test-tool" data-spec={spec} data-op={tool.kind === 'schriftlich' ? tool.task.op : tool.kind} disabled={disabled} onClick={() => onSubmit('254')}>
       Werkzeug
     </button>
   );
