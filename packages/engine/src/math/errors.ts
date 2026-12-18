@@ -106,6 +106,7 @@ export const ERROR_RULES: Readonly<Record<string, ErrorRuleInfo>> = {
   'potenz-vor-faktor': { label: 'Faktor mitpotenziert (3x² als (3x)²)', topics: ['Terme'] },
   'reihenfolge-subtraktion': { label: 'Bei „vermindert um“ falsch herum subtrahiert', topics: ['Terme'] },
   'eine-seite': { label: 'Nur eine Seite der Gleichung umgeformt', topics: ['Gleichungen'] },
+  'waage-nicht-geteilt': { label: 'Gleichung beim Umformen nicht durch die Zahl vor x geteilt (2x = 8 → x = 8)', topics: ['Gleichungen'] },
   'seitenwechsel-vorzeichen': { label: 'Beim Seitenwechsel das Vorzeichen nicht geändert', topics: ['Gleichungen'] },
   'koeffizient-subtrahiert': { label: 'Koeffizient subtrahiert statt dividiert (3x = 18 → x = 15)', topics: ['Gleichungen'] },
   'rueckwaerts-reihenfolge': { label: 'Beim Rückwärtsrechnen die Schritte in falscher Reihenfolge umgekehrt', topics: ['Gleichungen'] },

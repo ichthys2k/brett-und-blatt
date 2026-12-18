@@ -1,6 +1,9 @@
 import { lazy, Suspense } from 'react';
 import { registerAnswerTool } from './registry';
 import type { AnswerToolProps } from './types';
+import type { LineProps } from './gerade/Line';
+import type { MalkreuzProps } from './malkreuz/Malkreuz';
+import type { ScaleProps } from './waage/Scale';
 import type { NumberLineProps } from './zahlenstrahl/NumberLine';
 import type { PlaceValueProps } from './stellenwert/PlaceValue';
 import type { WrittenCalcProps } from './written/WrittenCalc';
@@ -47,3 +50,40 @@ export function NumberLineLazy(props: NumberLineProps) {
 
 registerAnswerTool('stellenwert', (props: AnswerToolProps) => <PlaceValueLazy {...props} />);
 registerAnswerTool('zahlenstrahl', (props: AnswerToolProps) => <NumberLineLazy {...props} />);
+
+const MalkreuzInner = lazy(() => import('./malkreuz/Malkreuz').then((m) => ({ default: m.Malkreuz })));
+
+/** „Malkreuz“ (#1779), nachgeladen. */
+export function MalkreuzLazy(props: MalkreuzProps) {
+  return (
+    <Suspense fallback={<div className="bub-mk-loading" role="status">Malkreuz wird geladen …</div>}>
+      <MalkreuzInner key={props.spec} {...props} />
+    </Suspense>
+  );
+}
+
+const ScaleInner = lazy(() => import('./waage/Scale').then((m) => ({ default: m.Scale })));
+
+/** „Waage“ (#1779), nachgeladen. */
+export function ScaleLazy(props: ScaleProps) {
+  return (
+    <Suspense fallback={<div className="bub-wg-loading" role="status">Waage wird geladen …</div>}>
+      <ScaleInner key={props.spec} {...props} />
+    </Suspense>
+  );
+}
+
+const LineInner = lazy(() => import('./gerade/Line').then((m) => ({ default: m.Line })));
+
+/** „Gerade zeichnen“ (#1779), nachgeladen. */
+export function LineLazy(props: LineProps) {
+  return (
+    <Suspense fallback={<div className="bub-gz-loading" role="status">Koordinatengitter wird geladen …</div>}>
+      <LineInner key={props.spec} {...props} />
+    </Suspense>
+  );
+}
+
+registerAnswerTool('malkreuz', (props: AnswerToolProps) => <MalkreuzLazy {...props} />);
+registerAnswerTool('waage', (props: AnswerToolProps) => <ScaleLazy {...props} />);
+registerAnswerTool('gerade', (props: AnswerToolProps) => <LineLazy {...props} />);

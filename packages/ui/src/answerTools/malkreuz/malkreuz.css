@@ -1,0 +1,108 @@
+/* Malkreuz (#1779): Felder für die Teilprodukte und die Summe. Alle Klassen tragen den Präfix bub-mk. */
+.bub-mk {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+}
+.bub-mk-board {
+  display: grid;
+  gap: 0.35rem;
+  align-items: stretch;
+  padding: 0.5rem;
+  border: 2px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+.bub-mk-corner,
+.bub-mk-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.bub-mk-corner {
+  color: var(--color-muted);
+}
+.bub-mk-top {
+  border-bottom: 3px solid var(--color-ink);
+}
+.bub-mk-left {
+  border-right: 3px solid var(--color-ink);
+  padding-right: 0.4rem;
+}
+.bub-mk-cell {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.3rem 0.4rem;
+  border: 2px solid var(--color-line);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.bub-mk-cell:focus-visible {
+  border-color: var(--color-accent);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
+.bub-mk-cell[data-status='ok'] {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface));
+  font-weight: 700;
+}
+.bub-mk-cell[data-status='bad'] {
+  border-color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 10%, var(--color-surface));
+}
+.bub-mk-cell:disabled {
+  opacity: 0.5;
+}
+.bub-mk-sum {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+.bub-mk-sum-input {
+  width: 7rem;
+}
+.bub-mk-message {
+  min-height: 3.1em;
+  margin: 0;
+  padding: 0.45rem 0.7rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface));
+  font-size: 0.95rem;
+  line-height: 1.4;
+  text-align: center;
+}
+.bub-mk-message[data-kind='hint'] {
+  background: color-mix(in srgb, var(--color-danger) 12%, var(--color-surface));
+}
+.bub-mk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: center;
+}
+.bub-mk-actions > .bub-game-button {
+  min-height: 44px;
+  min-width: 6rem;
+}
+.bub-mk-loading {
+  padding: 1rem;
+  text-align: center;
+  color: var(--color-muted);
+}
