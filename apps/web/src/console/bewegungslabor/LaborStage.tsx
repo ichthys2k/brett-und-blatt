@@ -15,6 +15,21 @@ import {
   isPushImmune,
   isStaggered,
   separationOffset,
+  GhostRecorder,
+  RunRecorder,
+  createRun,
+  decodeGhost,
+  decodeReplay,
+  encodeGhost,
+  ghostAt,
+  ghostStepAtX,
+  quantizeRunInput,
+  runMs,
+  runStepsToMs,
+  stepRun,
+  type GhostTrack,
+  type RunState,
+  type StoredRun,
   stepOnFlatGround,
   FIXED_STEP,
   type CharacterMotionState,
@@ -24,6 +39,7 @@ import {
   type CharacterProfileId,
   type WorldPhysicsOptions,
   type WorldSensorEvent,
+  type WorldStepInfo,
 } from '@brett-und-blatt/physik3d';
 import {
   AvatarRig3D,
@@ -57,6 +73,7 @@ import {
   type JumpReading,
   type LaborRamp,
 } from './laborCourse';
+import { LABOR_RUN_CONFIG, laborLevelId, type LaborRunResult } from './lauf';
 
 export interface LaborHudSnapshot {
   physicsReady: boolean;
@@ -72,6 +89,16 @@ export interface LaborHudSnapshot {
   mode: string;
   /** Zustand des Übungs-Dummys (#1763): „steht“, „stolpert“ oder „erholt sich“. */
   dummy: string;
+  /** Zeitnahme (#1765): Phase, Zeit in ms, erreichte Checkpoints, Rücksprünge. */
+  runPhase: RunState['phase'];
+  runMs: number;
+  runCheckpoints: number;
+  runRespawns: number;
+  /** Bestzeit des Geists in ms (null ohne Geist) und Abstand an dieser Stelle (negativ = vorn). */
+  ghostMs: number | null;
+  ghostDeltaMs: number | null;
+  /** Das Ziel wurde berührt, aber Checkpoints fehlten. */
+  goalBlocked: boolean;
 }
 
 export interface LaborStageProps {
@@ -86,6 +113,11 @@ export interface LaborStageProps {
   /** Zähler für die Test-Schaltfläche „Stoß auslösen“ (Stoß auf die eigene Figur) und „Dummy zurück“. */
   pushNonce: number;
   dummyNonce: number;
+  /** Beste eigene Aufzeichnung dieser Strecke (Geist) und ob der Geist gezeigt wird. */
+  bestRun: StoredRun | null;
+  ghostOn: boolean;
+  onRunStart: (level: string) => void;
+  onRunFinish: (result: LaborRunResult) => void;
   onCameraChange: (mode: WorldCameraMode) => void;
   onReset: () => void;
   onHudUpdate: (hud: LaborHudSnapshot) => void;
@@ -121,6 +153,15 @@ function motionLabel(s: CharacterMotionState): string {
   if (isStaggered(s)) return 'Stolpern';
   if (isPushImmune(s)) return 'Erholung';
   return '';
+}
+
+/** Abstand zum Geist an der aktuellen Stelle in ms (negativ = vor dem Geist); nur während des Laufs. */
+function ghostDelta(ctl: RunControl): number | null {
+  if (!ctl.ghost || ctl.run.phase !== 'running' || !ctl.ghostOn) return null;
+  const x = ctl.lastX;
+  const step = ghostStepAtX(ctl.ghost, x);
+  if (step === null) return null;
+  return runMs(ctl.run) - runStepsToMs(Math.max(0, step - ctl.ghostLead));
 }
 
 function createDummy(): CharacterMotionState {
@@ -201,7 +242,21 @@ interface ControllerProps {
   neighborsRef: RefObject<readonly PushNeighbor[] | null>;
   dummyStateRef: RefObject<CharacterMotionState>;
   dummyMeshRef: RefObject<Group | null>;
+  ghostMeshRef: RefObject<Group | null>;
+  runCtl: RefObject<RunControl>;
   onHudUpdate: (hud: LaborHudSnapshot) => void;
+}
+
+/** Zeitnahme und Geist der Bühne (#1765); wird von `onStep` (feste Schritte) und vom Bildtakt gelesen. */
+interface RunControl {
+  run: RunState;
+  ghost: GhostTrack | null;
+  /** Schritte vor dem Start der Uhr in der Aufzeichnung des Geists. */
+  ghostLead: number;
+  ghostMs: number | null;
+  ghostOn: boolean;
+  /** Letzte waagerechte Lage (x) für den Abstand zum Geist. */
+  lastX: number;
 }
 
 function LaborController({
@@ -216,6 +271,8 @@ function LaborController({
   neighborsRef,
   dummyStateRef,
   dummyMeshRef,
+  ghostMeshRef,
+  runCtl,
   onHudUpdate,
 }: ControllerProps) {
   const dummyAccRef = useRef(0);
@@ -240,16 +297,19 @@ function LaborController({
     if (sample.input.jumpPressed) latchedJumpRef.current = true;
     if (sample.input.actionPressed) latchedActionRef.current = true;
     const move = projectMoveToWorld(sample.input.move, cameraMode, sample.input.lookYaw);
+    // Auf die Auflösung der Aufzeichnung gerundet (#1765): so rechnet die Physik genau mit dem, was gespeichert wird.
     inputRef.current = {
-      moveX: move.x,
-      moveZ: move.z,
-      jumpHeld: sample.input.jumpHeld,
-      jumpPressed: latchedJumpRef.current,
-      sprintHeld: sample.input.sprintHeld,
-      actionPressed: latchedActionRef.current,
-      // Stick vor/zurück steuert auf der Leiter auf/ab, unabhängig von der Kamera.
-      climbAxis: sample.input.move[1],
-    };
+      ...quantizeRunInput({
+        moveX: move.x,
+        moveZ: move.z,
+        jumpHeld: sample.input.jumpHeld,
+        jumpPressed: latchedJumpRef.current,
+        sprintHeld: sample.input.sprintHeld,
+        actionPressed: latchedActionRef.current,
+        // Stick vor/zurück steuert auf der Leiter auf/ab, unabhängig von der Kamera.
+        climbAxis: sample.input.move[1],
+      }),
+    } as CharacterMoveInput;
 
     const phys = physicsStateRef.current;
     const pose = playerPoseRef.current;
@@ -268,12 +328,23 @@ function LaborController({
       dummyStateRef.current = { ...d, pos: [x, d.pos[1], z] };
     }
     const dummy = dummyStateRef.current;
-    neighborsRef.current = [{ id: LABOR_DUMMY_ID, pos: dummy.pos, vel: dummy.vel }];
+    // Während der Zeitnahme gibt es den Dummy nicht: sonst wäre ein Lauf aus den Eingaben allein nicht wiederholbar (#1765).
+    const running = runCtl.current.run.phase === 'running';
+    neighborsRef.current = running ? null : [{ id: LABOR_DUMMY_ID, pos: dummy.pos, vel: dummy.vel }];
     const mesh = dummyMeshRef.current;
     if (mesh) {
+      mesh.visible = !running;
       mesh.position.set(dummy.pos[0], dummy.pos[1] + 0.7, dummy.pos[2]);
       // Stolpern: leicht nach hinten gekippt, in der Erholung wieder aufrecht.
       mesh.rotation.z = isStaggered(dummy) ? -0.35 : 0;
+    }
+
+    const ctl = runCtl.current;
+    const ghostMesh = ghostMeshRef.current;
+    if (ghostMesh) {
+      const g = ctl.ghostOn && ctl.ghost ? ghostAt(ctl.ghost, ctl.ghostLead + ctl.run.steps) : null;
+      ghostMesh.visible = g !== null;
+      if (g) ghostMesh.position.set(g.pos[0], g.pos[1] + 0.7, g.pos[2]);
     }
 
     if (phys) {
@@ -307,6 +378,13 @@ function LaborController({
         goalReached: goalReachedRef.current,
         mode: phys ? motionLabel(phys) : '',
         dummy: dummyLabel(dummy),
+        runPhase: ctl.run.phase,
+        runMs: runMs(ctl.run),
+        runCheckpoints: ctl.run.reached + 1,
+        runRespawns: ctl.run.respawns,
+        ghostMs: ctl.ghost ? ctl.ghostMs : null,
+        ghostDeltaMs: ghostDelta(ctl),
+        goalBlocked: ctl.run.goalBlocked,
       });
     }
   });
@@ -325,10 +403,24 @@ export function LaborStage({
   plumb,
   pushNonce,
   dummyNonce,
+  bestRun,
+  ghostOn,
+  onRunStart,
+  onRunFinish,
   onCameraChange,
   onReset,
   onHudUpdate,
 }: LaborStageProps) {
+  const level = laborLevelId(profile);
+  const runCtl = useRef<RunControl>({ run: createRun(LABOR_SPAWN), ghost: null, ghostLead: 0, ghostMs: null, ghostOn, lastX: LABOR_SPAWN[0] });
+  const recorder = useMemo(() => new RunRecorder(), []);
+  const ghostRecorder = useMemo(() => new GhostRecorder(), []);
+  const ghostMeshRef = useRef<Group | null>(null);
+  const onRunStartRef = useRef(onRunStart);
+  onRunStartRef.current = onRunStart;
+  const onRunFinishRef = useRef(onRunFinish);
+  onRunFinishRef.current = onRunFinish;
+  runCtl.current.ghostOn = ghostOn;
   const neighborsRef = useRef<readonly PushNeighbor[] | null>(null);
   const incomingPushRef = useRef<PushEvent[]>([]);
   const dummyStateRef = useRef<CharacterMotionState>(createDummy());
@@ -389,14 +481,53 @@ export function LaborStage({
   useEffect(() => {
     goalReachedRef.current = false;
     physicsStateRef.current = null;
+    runCtl.current.run = createRun(LABOR_SPAWN);
+    runCtl.current.lastX = LABOR_SPAWN[0];
+    recorder.reset();
+    ghostRecorder.start(LABOR_SPAWN);
     jumpMeter.reset();
     playerPoseRef.current = { pos: [...LABOR_SPAWN], vel: [0, 0, 0], yaw: Math.PI / 2, grounded: false, action: null };
     manager.setLookAngles(0, 0);
-  }, [resetNonce, profile, manager, jumpMeter]);
+  }, [resetNonce, profile, manager, jumpMeter, recorder, ghostRecorder]);
+
+  // Geist: die beste eigene Aufzeichnung dieser Strecke (nur zwischen den Läufen gewechselt, nicht mitten im Lauf).
+  useEffect(() => {
+    const ctl = runCtl.current;
+    const track = bestRun ? decodeGhost(bestRun.ghost) : null;
+    const decoded = bestRun ? decodeReplay(bestRun.replay) : null;
+    ctl.ghost = track && decoded ? track : null;
+    ctl.ghostLead = decoded?.lead ?? 0;
+    ctl.ghostMs = bestRun?.ms ?? null;
+  }, [bestRun, resetNonce]);
+
+  // Zeitnahme: nach jedem festen Schritt aufzeichnen und auswerten (#1765).
+  const handleStep = useCallback(
+    (info: WorldStepInfo) => {
+      const ctl = runCtl.current;
+      if (ctl.run.phase === 'finished') return;
+      recorder.push(info.input);
+      ghostRecorder.push(info.state.pos);
+      ctl.lastX = info.state.pos[0];
+      const before = ctl.run.phase;
+      ctl.run = stepRun(ctl.run, LABOR_RUN_CONFIG, { input: info.input, pos: info.state.pos, events: info.events });
+      if (before === 'ready' && ctl.run.phase === 'running') onRunStartRef.current(level);
+      if (ctl.run.phase === 'finished') {
+        onRunFinishRef.current({
+          level,
+          ms: runMs(ctl.run),
+          respawns: ctl.run.respawns,
+          replay: recorder.encode({ level, profile, lead: ctl.run.lead }),
+          ghost: encodeGhost(ghostRecorder.track()),
+          checkpoints: LABOR_RUN_CONFIG.checkpoints,
+        });
+      }
+    },
+    [recorder, ghostRecorder, level, profile],
+  );
 
   // Test-Schaltfläche „Stoß auslösen“: ein Stoß des Dummys auf die eigene Figur (vorwärts, mittlere Stärke).
   useEffect(() => {
-    if (pushNonce > 0) incomingPushRef.current.push({ fromId: LABOR_DUMMY_ID, toId: LABOR_SELF_ID, dir: [1, 0], strength: 6, seq: pushNonce });
+    if (pushNonce > 0 && runCtl.current.run.phase !== 'running') incomingPushRef.current.push({ fromId: LABOR_DUMMY_ID, toId: LABOR_SELF_ID, dir: [1, 0], strength: 6, seq: pushNonce });
   }, [pushNonce]);
 
   useEffect(() => {
@@ -437,6 +568,8 @@ export function LaborStage({
           neighborsRef={neighborsRef}
           dummyStateRef={dummyStateRef}
           dummyMeshRef={dummyMeshRef}
+          ghostMeshRef={ghostMeshRef}
+          runCtl={runCtl}
           onHudUpdate={onHudUpdate}
         />
 
@@ -450,6 +583,7 @@ export function LaborStage({
           neighborsRef={neighborsRef}
           incomingPushRef={incomingPushRef}
           onPush={handlePush}
+          onStep={handleStep}
         />
 
         <WorldCameraRig
@@ -508,6 +642,13 @@ export function LaborStage({
           <mesh>
             <capsuleGeometry args={[0.28, 0.84, 4, 12]} />
             <meshToonMaterial color="#e2745b" />
+          </mesh>
+        </group>
+
+        <group ref={ghostMeshRef} name="bwl-geist" visible={false}>
+          <mesh>
+            <capsuleGeometry args={[0.28, 0.84, 4, 12]} />
+            <meshBasicMaterial color="#6fb7ff" transparent opacity={0.35} depthWrite={false} />
           </mesh>
         </group>
 

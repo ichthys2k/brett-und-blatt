@@ -54,6 +54,11 @@ export const FEATURES = {
     detail: 'Gespeicherte eigene Welten, Dörfer und Voxel-Bauwerke werden serverseitig abgelegt und geräteübergreifend geteilt. Ohne Schalter bleiben alle Welten lokal im Browser und als flüchtige Online-Runden spielbar. Datenschutztext: Freigabe ausstehend.',
     issues: [1611, 1621],
   },
+  'speedrun-liste': {
+    label: 'Bestenliste der Speedruns innerhalb einer Klasse',
+    detail: 'Bestzeiten (mit Aufzeichnung der Eingaben) werden je Klasse und Strecke mit dem Namen der Klassenkarte gespeichert und nur den Mitgliedern der Klasse gezeigt; die Leitung muss Ranglisten zusätzlich einschalten. Datenschutztext: Freigabe ausstehend.',
+    issues: [1765],
+  },
 } as const satisfies Record<string, { label: string; detail: string; issues: readonly number[] }>;
 
 export type Feature = keyof typeof FEATURES;
@@ -104,6 +109,10 @@ export function classFeatureBlocked(body: Record<string, unknown>, state: { scho
       if (body.learning === true || body.dueCards === true) return need('auswertung');
       if (typeof body.aiPerWeek === 'number' && body.aiPerWeek > 0) return need('ki-schueler');
       return null;
+    case 'runStart':
+    case 'runSubmit':
+    case 'runBoard':
+      return need('speedrun-liste');
     case 'passes':
     case 'setPasses':
       return need('mitleitung');

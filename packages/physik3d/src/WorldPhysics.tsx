@@ -602,6 +602,13 @@ export class WorldPhysicsSimulation {
   }
 }
 
+/** Was `WorldPhysicsProps.onStep` nach jedem festen Schritt bekommt. */
+export interface WorldStepInfo {
+  input: CharacterMoveInput;
+  state: CharacterMotionState;
+  events: readonly WorldSensorEvent[];
+}
+
 export interface WorldPhysicsProps {
   options: WorldPhysicsOptions;
   inputRef: RefObject<CharacterMoveInput | null>;
@@ -621,6 +628,8 @@ export interface WorldPhysicsProps {
   platformClockRef?: RefObject<(() => number | undefined) | null>;
   /** Zielpunkt zum Zurücksetzen (Korrektur des Raums); wird im nächsten Schritt angewendet und geleert. */
   teleportRef?: RefObject<Vec3 | null>;
+  /** Wird nach jedem festen Schritt gerufen (Zeitnahme und Aufzeichnung, #1765): die tatsächlich verwendete Eingabe, der neue Zustand und die Ereignisse. */
+  onStep?: (info: WorldStepInfo) => void;
 }
 
 const NEUTRAL_MOVE_INPUT: CharacterMoveInput = {
@@ -645,6 +654,7 @@ export function WorldPhysics({
   onPush,
   platformClockRef,
   teleportRef,
+  onStep,
 }: WorldPhysicsProps) {
   const simRef = useRef<WorldPhysicsSimulation | null>(null);
   const accRef = useRef(0);
@@ -652,6 +662,8 @@ export function WorldPhysics({
   onSensorRef.current = onSensorEvent;
   const onPushRef = useRef(onPush);
   onPushRef.current = onPush;
+  const onStepRef = useRef(onStep);
+  onStepRef.current = onStep;
   const disabledRef = useRef(disabledColliderIds);
   disabledRef.current = disabledColliderIds;
   const prevDisabledRef = useRef<Set<string>>(new Set());
@@ -739,6 +751,7 @@ export function WorldPhysics({
       if (res.events.length > 0 && onSensorRef.current) {
         for (const ev of res.events) onSensorRef.current(ev);
       }
+      onStepRef.current?.({ input: inp, state: res.state, events: res.events });
     }
   });
 

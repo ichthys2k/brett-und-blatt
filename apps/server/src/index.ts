@@ -43,6 +43,12 @@ import {
   BACKUP_TTL_MS,
   CLASS_TTL_MS,
   addClassPack,
+  SPEEDRUN_LEVELS,
+  checkRunSubmission,
+  mayUseRuns,
+  recordRun,
+  runBoard,
+  type RunStore,
   announceClassRoom,
   closeClassRoom,
   aggregateDue,
@@ -1320,7 +1326,9 @@ export default {
         if (text.length > 70_000) return json({ error: 'size' }, 413, noStore);
         body = JSON.parse(text) as Record<string, unknown>;
         // Nur der verschlüsselte Lernstand (Aktion `progress`) darf groß sein.
-        if (text.length > 4000 && body.action !== 'progress' && body.action !== 'setPasses') return json({ error: 'size' }, 413, noStore);
+        if (text.length > 4000 && body.action !== 'progress' && body.action !== 'setPasses' && body.action !== 'runSubmit') return json({ error: 'size' }, 413, noStore);
+        // Speedrun-Meldung (#1765): Aufzeichnung höchstens 32 000 Zeichen.
+        if (text.length > 36_000 && body.action === 'runSubmit') return json({ error: 'size' }, 413, noStore);
       } catch {
         return json({ error: 'body' }, 400, noStore);
       }
@@ -2648,7 +2656,10 @@ export class ClassRoom extends DurableObject<Env> {
         break;
       case 'leave':
         outcome = leaveClass(state, token);
-        if ('ok' in outcome && typeof token === 'string') await this.ctx.storage.delete([`progress:${token}`, `due:${token}`]);
+        if ('ok' in outcome && typeof token === 'string') {
+          await this.ctx.storage.delete([`progress:${token}`, `due:${token}`, `runstart:${token}`]);
+          await this.dropRuns(token);
+        }
         break;
       case 'accept':
       case 'reject':
@@ -2657,7 +2668,10 @@ export class ClassRoom extends DurableObject<Env> {
       case 'remove': {
         const gone = Object.entries(state.members).find(([, m]) => m.id === body.id)?.[0];
         outcome = removeMember(state, token, body.id);
-        if ('ok' in outcome && gone) await this.ctx.storage.delete([`progress:${gone}`, `due:${gone}`]);
+        if ('ok' in outcome && gone) {
+          await this.ctx.storage.delete([`progress:${gone}`, `due:${gone}`, `runstart:${gone}`]);
+          await this.dropRuns(gone);
+        }
         break;
       }
       case 'lead': {
@@ -2754,6 +2768,31 @@ export class ClassRoom extends DurableObject<Env> {
         if ('ok' in outcome) await this.ctx.storage.put(`due:${token}`, { at: now, cards });
         break;
       }
+      // Speedrun-Bestenliste (#1765, Schalter `speedrun-liste`, nur Mitglieder und nur mit eingeschalteter Rangliste der Leitung).
+      case 'runStart':
+      case 'runSubmit':
+      case 'runBoard': {
+        const allowed = mayUseRuns(state, token);
+        if ('error' in allowed) return reply(403, { error: allowed.error });
+        const key = token as string;
+        const level = typeof body.level === 'string' && SPEEDRUN_LEVELS[body.level] ? body.level : null;
+        if (!level) return reply(400, { error: 'Diese Strecke gibt es nicht.' });
+        if (body.action === 'runStart') {
+          // Die Serverzeit des Starts: der Server vertraut keiner behaupteten Zeit, die länger dauert als er seither gewartet hat.
+          await this.ctx.storage.put(`runstart:${key}`, { level, at: now });
+          return reply(200, { ok: true, at: now });
+        }
+        const store = (await this.ctx.storage.get<RunStore>(`run:${level}`)) ?? {};
+        if (body.action === 'runBoard') return reply(200, { board: runBoard(state, store, level, key) });
+        const started = await this.ctx.storage.get<{ level: string; at: number }>(`runstart:${key}`);
+        const checked = checkRunSubmission(body, started && started.level === level ? started.at : null, now);
+        if ('error' in checked) return reply(409, { error: checked.error });
+        // Ein Start gilt für genau einen Lauf.
+        await this.ctx.storage.delete(`runstart:${key}`);
+        const improved = recordRun(store, key, checked.run, now);
+        if (improved) await this.ctx.storage.put(`run:${level}`, store);
+        return reply(200, { improved, board: runBoard(state, store, level, key) });
+      }
       case 'dueCards': {
         if (!mayDissolve(state, token)) return reply(403, { error: 'Das darf nur die Leitung.' });
         const stored = await this.ctx.storage.list<{ at: number; cards: string[] }>({ prefix: 'due:' });
@@ -2785,6 +2824,16 @@ export class ClassRoom extends DurableObject<Env> {
     pruneClassTools(state);
     await this.save(state);
     return reply(200, { view: classView(state, token, now, blocked) });
+  }
+
+  /** Löscht alle Bestzeiten eines Geräts (Mitglied geht oder wird entfernt, #1765). */
+  private async dropRuns(token: string): Promise<void> {
+    const stores = await this.ctx.storage.list<RunStore>({ prefix: 'run:' });
+    for (const [key, store] of stores) {
+      if (!store[token]) continue;
+      delete store[token];
+      await this.ctx.storage.put(key, store);
+    }
   }
 
   /** Mitleitungen aus der Schule, die dort keine Lehrkraft mehr sind (#743): öffentliche Kennungen. Ohne Schule oder ohne solche Leitungen kostet es nichts. */
