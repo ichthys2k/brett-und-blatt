@@ -130,6 +130,9 @@ export const WORLD_STATE_BATCH = 250;
 /** Welt-Räume (#1672): So selten wird der Stand höchstens gespeichert. */
 export const WORLD_STATE_SAVE_MS = 5000;
 export const WORLD_DELTA_MAX_CY = 3;
+/** Welt-Räume (#1763, M4): Stöße zwischen Spielern: größte Stärke (m/s) und frühester Abstand zweier Stöße eines Absenders (ms). */
+export const WORLD_PUSH_MAX_STRENGTH = 9;
+export const WORLD_PUSH_MIN_INTERVAL_MS = 300;
 
 /**
  * Prüft ein Bau-Ereignis einer Welt (Klötzchenland-Format `{k:'e', p:{type, by, …}}`) für den Absender.
@@ -141,6 +144,7 @@ export function worldEventAllowed(
   senderId: string,
   hostId: string | null,
   allowGuests: boolean,
+  directed = true,
 ): boolean {
   let wire: unknown;
   try {
@@ -154,6 +158,19 @@ export function worldEventAllowed(
   const ev = msg.p;
   if (!ev || typeof ev !== 'object' || Array.isArray(ev)) return false;
   const e = ev as Record<string, unknown>;
+  // Stoß (#1763, M4): nur an ein Opfer gerichtet, Form und Stärke geprüft; Abstand und Wirkung prüft das Opfer.
+  if (e.t === 'push') {
+    const d = e.d;
+    return (
+      directed &&
+      typeof e.to === 'string' &&
+      e.to !== senderId &&
+      Array.isArray(d) && d.length === 2 && d.every((n) => typeof n === 'number' && Number.isFinite(n)) &&
+      Math.abs(Math.hypot(d[0] as number, d[1] as number) - 1) <= 0.1 &&
+      typeof e.s === 'number' && e.s > 0 && e.s <= WORLD_PUSH_MAX_STRENGTH &&
+      Number.isInteger(e.q)
+    );
+  }
   if (e.type === 'deltas') return false; // Stapel schickt nur der Server selbst
   // Emotes (#1689): nur eine kurze Kennung, nie Freitext; der Absender muss stimmen.
   if (e.type === 'emote') return e.by === senderId && typeof e.id === 'string' && /^[a-z]{1,12}$/.test(e.id);
@@ -395,7 +412,7 @@ export class Room {
   private worldDeltas = new Map<string, number[]>();
   private worldSavedAt = 0;
   private worldDirty = false;
-  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[] }>();
+  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; pushAt?: number }>();
   /** Letzte bekannte Lage (x, z) je Mitglied in Welt-Räumen (#1670), nur im Speicher. */
   private worldPositions = new Map<string, readonly [number, number]>();
   private hostId: string | null = null;
@@ -2400,7 +2417,11 @@ export class Room {
     if (limits.events.length >= WORLD_EVENTS_PER_SECOND) return;
     limits.events.push(now);
     if (this.worldRoom && this.deps.worldChecks !== false) {
-      if (!worldEventAllowed(message.payload, member.id, this.hostId, this.worldAllowGuests)) return;
+      if (!worldEventAllowed(message.payload, member.id, this.hostId, this.worldAllowGuests, message.to !== undefined)) return;
+      if (message.payload.includes('"push"') && /"t":"push"/.test(message.payload)) {
+        if (limits.pushAt !== undefined && now - limits.pushAt < WORLD_PUSH_MIN_INTERVAL_MS) return;
+        limits.pushAt = now;
+      }
       this.noteWorldRights(message.payload, member.id);
       this.noteWorldState(message.payload, now);
     }

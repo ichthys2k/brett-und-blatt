@@ -67,6 +67,8 @@ export {
   type MeshHostTransportOptions,
   type WorldRoomBridge,
 } from './net/MeshHostTransport';
+export { DEFAULT_WORLD_PUSH_GUARD, WorldPushGuard, type PushValidationResult, type WorldPushGuardConfig } from './net/authority';
+export { MAX_PUSH_STRENGTH, decodePushPayload, encodePushPayload, isPushPayload, type WorldPushPayload } from './net/protocol';
 export {
   ChunkMesh,
   VoxelMesherPool,

@@ -30,6 +30,7 @@ const INITIAL_HUD: LaborHudSnapshot = {
   lastJump: null,
   goalReached: false,
   mode: '',
+  dummy: 'steht',
 };
 
 const PROFILE_LABELS: Readonly<Record<CharacterProfileId, string>> = {
@@ -47,6 +48,8 @@ export function ConsoleLabor() {
   const [profile, setProfile] = useState<CharacterProfileId>(LABOR_DEFAULT_PROFILE);
   const [groundMarker, setGroundMarker] = useState(true);
   const [plumb, setPlumb] = useState(false);
+  const [pushNonce, setPushNonce] = useState(0);
+  const [dummyNonce, setDummyNonce] = useState(0);
   const [hud, setHud] = useState<LaborHudSnapshot>(INITIAL_HUD);
 
   const handleReset = useCallback(() => {
@@ -119,6 +122,12 @@ export function ConsoleLabor() {
               <button type="button" className="spw-btn" aria-pressed={forceTouch} onClick={() => setForceTouch((v) => !v)}>
                 Touch
               </button>
+              <button type="button" className="spw-btn" data-action="push-test" onClick={() => setPushNonce((n) => n + 1)}>
+                Stoß auslösen
+              </button>
+              <button type="button" className="spw-btn" data-action="dummy-reset" onClick={() => setDummyNonce((n) => n + 1)}>
+                Dummy zurück
+              </button>
               <button type="button" className="spw-btn spw-btn-accent" onClick={handleReset}>
                 Neu starten
               </button>
@@ -144,6 +153,9 @@ export function ConsoleLabor() {
               )}
             </span>
             {hud.mode && <span className="spw-stat">{hud.mode}</span>}
+            <span className="spw-stat">
+              Dummy: <strong>{hud.dummy}</strong>
+            </span>
             {hud.goalReached && <span className="spw-stat spw-stat-goal">Ziel erreicht</span>}
             {!hud.physicsReady && <span className="spw-stat">Physik lädt...</span>}
           </div>
@@ -160,6 +172,8 @@ export function ConsoleLabor() {
               profile={profile}
               groundMarker={groundMarker}
               plumb={plumb}
+              pushNonce={pushNonce}
+              dummyNonce={dummyNonce}
               onCameraChange={setCameraMode}
               onReset={handleReset}
               onHudUpdate={setHud}

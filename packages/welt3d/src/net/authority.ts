@@ -4,7 +4,7 @@
  * Frei von three.js, React, Rapier, DOM und WebRTC.
  */
 import type { WorldPosePacket } from '../light/types';
-import { MAX_EVENT_MESSAGE_BYTES, WORLD_CLIP_IDS, isNewerSeq } from './protocol';
+import { MAX_EVENT_MESSAGE_BYTES, MAX_PUSH_STRENGTH, WORLD_CLIP_IDS, isNewerSeq, type WorldPushPayload } from './protocol';
 
 export interface WorldNetMemberInfo {
   id: string;
@@ -259,4 +259,76 @@ export function validateWorldEvent(
     return { ok: false, reason: 'tooLarge' };
   }
   return { ok: true };
+}
+
+export interface WorldPushGuardConfig {
+  /** Größte Stärke (m/s); mehr wird abgelehnt (nicht gekappt). */
+  maxStrength: number;
+  /** Größter waagerechter Abstand Absender–Opfer (m) und Höhenunterschied; großzügig wegen Latenz und Interpolation. */
+  maxDistance: number;
+  maxVertical: number;
+  /** Mindestabstand (ms) zwischen zwei Stößen desselben Absenders bzw. auf dasselbe Opfer (etwas unter den Regelwerten, Netzjitter). */
+  senderCooldownMs: number;
+  victimCooldownMs: number;
+}
+
+export const DEFAULT_WORLD_PUSH_GUARD: WorldPushGuardConfig = {
+  maxStrength: MAX_PUSH_STRENGTH,
+  maxDistance: 2.5,
+  maxVertical: 2.2,
+  senderCooldownMs: 400,
+  victimCooldownMs: 900,
+};
+
+export type PushValidationResult =
+  | { ok: true }
+  | { ok: false; reason: 'malformed' | 'wrongTarget' | 'staleSeq' | 'tooStrong' | 'unknownPosition' | 'tooFar' | 'senderRate' | 'victimRate' };
+
+/**
+ * Plausibilitätsprüfung für Stöße (#1763, M4). Hält je Absender die letzte Nummer und Zeit sowie je Opfer die letzte
+ * Zeit; abgelehnte Stöße verändern nichts. Der Host oder jeder Empfänger prüft nur und leitet weiter, die Wirkung
+ * rechnet das Opfer selbst (Client-Autorität).
+ */
+export class WorldPushGuard {
+  private lastSeqBySender = new Map<string, number>();
+  private lastAtBySender = new Map<string, number>();
+  private lastAtByVictim = new Map<string, number>();
+
+  constructor(readonly config: WorldPushGuardConfig = DEFAULT_WORLD_PUSH_GUARD) {}
+
+  check(
+    senderId: string,
+    push: Pick<WorldPushPayload, 'to' | 's' | 'q'> & { d: readonly [number, number] },
+    ctx: { localMemberId: string; senderPos: readonly [number, number, number] | null; victimPos: readonly [number, number, number] | null; nowMs: number },
+  ): PushValidationResult {
+    const cfg = this.config;
+    const len = Math.hypot(push.d[0], push.d[1]);
+    if (!Number.isFinite(len) || Math.abs(len - 1) > 0.1 || !Number.isFinite(push.s) || push.s <= 0) return { ok: false, reason: 'malformed' };
+    if (push.to !== ctx.localMemberId || push.to === senderId) return { ok: false, reason: 'wrongTarget' };
+    if (!isNewerSeq(push.q, this.lastSeqBySender.get(senderId))) return { ok: false, reason: 'staleSeq' };
+    if (push.s > cfg.maxStrength) return { ok: false, reason: 'tooStrong' };
+    if (!ctx.senderPos || !ctx.victimPos) return { ok: false, reason: 'unknownPosition' };
+    const dist = Math.hypot(ctx.senderPos[0] - ctx.victimPos[0], ctx.senderPos[2] - ctx.victimPos[2]);
+    if (!(dist <= cfg.maxDistance) || !(Math.abs(ctx.senderPos[1] - ctx.victimPos[1]) <= cfg.maxVertical)) return { ok: false, reason: 'tooFar' };
+    const lastSender = this.lastAtBySender.get(senderId);
+    if (lastSender !== undefined && ctx.nowMs - lastSender < cfg.senderCooldownMs) return { ok: false, reason: 'senderRate' };
+    const lastVictim = this.lastAtByVictim.get(push.to);
+    if (lastVictim !== undefined && ctx.nowMs - lastVictim < cfg.victimCooldownMs) return { ok: false, reason: 'victimRate' };
+    this.lastSeqBySender.set(senderId, push.q);
+    this.lastAtBySender.set(senderId, ctx.nowMs);
+    this.lastAtByVictim.set(push.to, ctx.nowMs);
+    return { ok: true };
+  }
+
+  forget(memberId: string): void {
+    this.lastSeqBySender.delete(memberId);
+    this.lastAtBySender.delete(memberId);
+    this.lastAtByVictim.delete(memberId);
+  }
+
+  clear(): void {
+    this.lastSeqBySender.clear();
+    this.lastAtBySender.clear();
+    this.lastAtByVictim.clear();
+  }
 }
