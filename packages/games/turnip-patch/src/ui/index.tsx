@@ -6,7 +6,7 @@
  */
 import { useId, useLayoutEffect, useRef, type SVGProps } from 'react';
 import type { GameEvent, SeatId } from '@brett-und-blatt/engine';
-import type { FigureSpec } from '@brett-und-blatt/engine';
+import { figureGait, type FigureSpec } from '@brett-und-blatt/engine';
 import { FitBox, PlayerFigure, useFigureWalk, useLatestEvent, type BoardProps, type GameUi, useInspectProps, type WalkPoint } from '@brett-und-blatt/ui';
 import {
   BOARD_HEIGHT,
@@ -203,7 +203,7 @@ function Hare({ seat, pet, motion = PET_STILL }: { seat: SeatId; pet?: FigureSpe
         <foreignObject x="-32" y="-52" width="64" height="64" style={{ overflow: 'visible' }}>
           <div className="rub-pet-lean" style={{ transform: `rotate(${motion.lean}deg)` }}>
             <div className={motion.clip === 'laufen' ? 'rub-pet-trab' : undefined}>
-              <PlayerFigure spec={pet} view="pet" who="pet" person={false} size={64} clip={motion.clip} loop={motion.loop} idle={motion.idle} />
+              <PlayerFigure spec={pet} view="pet" who="pet" person={false} size={64} clip={motion.clip} loop={motion.loop} idle={motion.idle} gait={figureGait(pet)} />
             </div>
           </div>
         </foreignObject>
