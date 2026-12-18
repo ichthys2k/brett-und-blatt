@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { CLIENT_PARAM, FRIEND_DATA_MAX, MessageBudget, PROTOCOL_VERSION, accessFor, friendShard, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, type Access, type FriendEntry } from '@brett-und-blatt/online';
+import { CLIENT_PARAM, FRIEND_DATA_MAX, MessageBudget, PROTOCOL_VERSION, accessFor, friendShard, logCode, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, type Access, type FriendEntry } from '@brett-und-blatt/online';
 import { exchangeCode } from './oidc';
 import { handleRedeem } from './redeem';
 import { handleMailbox, type DepositOutcome } from './mailbox';
@@ -1088,7 +1088,7 @@ export default {
         const code = parseOrgCode(decodeURIComponent(operatorDesk[3]));
         if (!code || typeof body.blocked !== 'boolean') return json({ error: 'code' }, 400, noStore);
         const done = await orgStub(env, code).setBlocked(body.blocked);
-        console.log(JSON.stringify({ betreiber: 'org-sperre', ziel: code, gesperrt: body.blocked, am: new Date().toISOString(), ok: done }));
+        console.log(JSON.stringify({ betreiber: 'org-sperre', ziel: logCode(code), gesperrt: body.blocked, am: new Date().toISOString(), ok: done }));
         return json({ ok: done }, done ? 200 : 404, noStore);
       }
       const id = operatorDesk[2]!;
@@ -1145,7 +1145,8 @@ export default {
         done = await classStub(env, code).operatorDissolve();
       }
       // Ohne den Schlüssel: Spur im Protokoll, was wann gelöscht wurde.
-      console.log(JSON.stringify({ betreiber: operator[1], ziel: target, am: new Date().toISOString(), geloescht: done }));
+      // Klassen- und Schulcodes sind zugleich der Zugang: nur gekürzt ins Protokoll (Audit SRV-A-13).
+      console.log(JSON.stringify({ betreiber: operator[1], ziel: operator[1] === 'klasse' || operator[1] === 'org' ? logCode(target) : target, am: new Date().toISOString(), geloescht: done }));
       return json({ ok: done }, done ? 200 : 404, { ...cors, 'Cache-Control': 'no-store' });
     }
 
