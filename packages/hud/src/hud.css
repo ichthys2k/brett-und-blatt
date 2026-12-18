@@ -19,7 +19,9 @@
 .hud-window,
 .hud-thumbs,
 .hud-recipes,
-.hud-card {
+.hud-card,
+.hud-selection,
+.hud-select-layer {
   --hud-panel: color-mix(in srgb, var(--color-surface, #fffaf0) 90%, transparent);
   --hud-line: var(--color-line, #d5c8b1);
   --hud-accent: var(--color-accent, #2f6c3d);
@@ -1044,4 +1046,189 @@
   font-size: 0.8em;
   opacity: 0.75;
   pointer-events: none;
+}
+
+/* --- H5 (#1808): Auswahlanzeige, Kontrollgruppen, Minikarte, Auswahl-Ebene, Zielname --- */
+
+.hud-selection {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: var(--hud-radius);
+  background: var(--hud-panel);
+  border: 1px solid var(--hud-line);
+  pointer-events: auto;
+}
+
+.hud-selection-units {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+
+.hud-selection-label {
+  font-weight: 800;
+}
+
+.hud-selection-unit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  padding: 0 0.35em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--hud-accent) 16%, transparent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-selection-unit .hud-icon {
+  width: 1em;
+  height: 1em;
+}
+
+.hud-selection-empty,
+.hud-selection-more {
+  opacity: 0.75;
+}
+
+.hud-selection-groups {
+  display: flex;
+  gap: 4px;
+}
+
+.hud-group,
+:root[data-shell='console'] .hud-group {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 2px solid var(--hud-line);
+  border-radius: calc(var(--hud-radius) * 0.8);
+  background: var(--color-surface, #fffaf0);
+  color: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hud-group-key {
+  font-weight: 800;
+}
+
+.hud-group-count {
+  font-size: 0.75em;
+}
+
+.hud-group[data-count]:not([data-count='0']) {
+  border-color: var(--hud-accent);
+}
+
+.hud-group-storing,
+:root[data-shell='console'] .hud-group-storing {
+  border-style: dashed;
+  border-color: var(--hud-accent);
+}
+
+.hud-group-store .hud-group-key {
+  font-size: 0.85em;
+}
+
+.hud-group:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.hud-zone-minimap {
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+
+.hud-minimap,
+:root[data-shell='console'] .hud-minimap {
+  display: block;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 2px solid var(--hud-line, #d5c8b1);
+  border-radius: var(--hud-radius, 10px);
+  background: color-mix(in srgb, var(--color-surface, #fffaf0) 82%, #8fc27a 18%);
+  overflow: hidden;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.hud-minimap-canvas {
+  display: block;
+}
+
+.hud-map-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6em;
+}
+
+.hud-map-hint {
+  margin: 0;
+  text-align: center;
+}
+
+.hud-select-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.hud-select-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.hud-select-shape rect,
+.hud-select-shape polygon {
+  fill: color-mix(in srgb, var(--hud-accent) 18%, transparent);
+  stroke: var(--hud-accent);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.hud-target-tag {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, calc(-100% - 10px));
+  padding: 0.1em 0.5em;
+  border-radius: 999px;
+  background: var(--color-surface, #fffaf0);
+  border: 2px solid var(--color-line, #d5c8b1);
+  color: var(--color-ink, #1f2a33);
+  font-size: var(--kns-text-s, 1rem);
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.hud-target-tag-selected {
+  border-color: var(--color-accent, #2f6c3d);
+}
+
+.hud-target-tag-command {
+  border-style: dashed;
+  border-color: var(--color-accent, #2f6c3d);
 }

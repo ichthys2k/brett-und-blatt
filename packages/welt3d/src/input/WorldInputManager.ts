@@ -42,6 +42,8 @@ export interface WorldInputManagerOptions {
   onToolStep?: (delta: -1 | 1) => void;
   /** Belegung des Controllers (H2 #1805): mit HUD RT/LT benutzen, Sprint auf L3; Steuerkreuz für das HUD. */
   padLayout?: GamepadLayout;
+  /** Tasten für den Hecht (Standard `KeyX` und `KeyC`); eine Welt mit HUD-Modus auf `C` nimmt nur `KeyX` (H5 #1808). */
+  hechtKeys?: readonly string[];
 }
 
 interface KeyboardEventLike {
@@ -75,6 +77,9 @@ export interface PointerElementLike extends EventTargetLike {
   setPointerCapture?(pointerId: number): void;
   releasePointerCapture?(pointerId: number): void;
 }
+
+/** Hecht-Tasten ohne eigene Wahl der Welt. */
+const DEFAULT_HECHT_KEYS: readonly string[] = ['KeyX', 'KeyC'];
 
 /** Größere Einzelbewegungen (Pixel) gelten als Browser-Ausreißer. */
 export const MAX_MOVEMENT_JUMP = 600;
@@ -161,7 +166,12 @@ export class WorldInputManager {
       ...(options.onResetView !== undefined ? { onResetView: options.onResetView } : {}),
       ...(options.onToolStep !== undefined ? { onToolStep: options.onToolStep } : {}),
       ...(options.padLayout !== undefined ? { padLayout: options.padLayout } : {}),
+      ...(options.hechtKeys !== undefined ? { hechtKeys: options.hechtKeys } : {}),
     };
+  }
+
+  private hechtKeys(): readonly string[] {
+    return this.options.hechtKeys ?? DEFAULT_HECHT_KEYS;
   }
 
   /** Verbindet Canvas/Szene und Fenster-Tastaturereignisse ohne React-Neurendern. */
@@ -178,7 +188,7 @@ export class WorldInputManager {
         if (e.code === 'Space') this.keyQueued.jump = true;
         else if (e.code === 'KeyF' || e.code === 'Enter') this.keyQueued.primary = true;
         else if (e.code === 'KeyR') this.keyQueued.secondary = true;
-        else if (e.code === 'KeyX' || e.code === 'KeyC') this.keyQueued.action = true;
+        else if (this.hechtKeys().includes(e.code)) this.keyQueued.action = true;
         else if (e.code === 'Backspace') this.options.onResetView?.();
       }
     };
@@ -491,7 +501,7 @@ export class WorldInputManager {
           secondaryHeld: k.has('KeyR'),
           secondaryQueued: this.keyQueued.secondary,
           sprintHeld: k.has('ShiftLeft') || k.has('ShiftRight'),
-          actionHeld: k.has('KeyX') || k.has('KeyC'),
+          actionHeld: this.hechtKeys().some((code) => k.has(code)),
           actionQueued: this.keyQueued.action,
           crouchHeld: k.has('KeyZ'),
           emote: this.keyQueued.emote,
