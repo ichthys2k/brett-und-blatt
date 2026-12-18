@@ -1,0 +1,620 @@
+# HUD und Inventar für die 3D-Welten (genreübergreifend)
+
+Stand: 18.12.2026 · Vorhaben [#1802](https://github.com/ichthys2k/brett-und-blatt/issues/1802) · Unter-Issues H0–H5: [#1803](https://github.com/ichthys2k/brett-und-blatt/issues/1803)–[#1808](https://github.com/ichthys2k/brett-und-blatt/issues/1808) (`status: Idee`) · baut auf [`welten-engine.md`](welten-engine.md) (#1611), [`konsole-styleguide.md`](konsole-styleguide.md) (#607/#635/#665) und [`quests.md`](quests.md) (#1648) auf · Grobplan: Claude-Doc „HUD und Inventar“ (https://claude.ai/artifact/Wi8wHMpCHUSXZ9Eij8fQsn)
+
+Diese Datei ist die verbindliche Spezifikation für die Umsetzung. **Bestand** heißt: liegt heute im Repo (mit Pfad). **(neu)** heißt: gibt es noch nicht und entsteht in der genannten Etappe. Jede Etappe wird erst nach Freigabe (`status: Ready`) durch Cornelius umgesetzt.
+
+---
+
+## 1. Ziel, Bestand und Leitplanken
+
+### Ziel
+
+Ein gemeinsames HUD mit Inventar für alle Echtzeit-Welten unter `packages/worlds/*`: Leiste, Behälterfenster, Herstellen, Befehle, Statusanzeigen. Es trägt Jump'n'Run, Bauen, Rollenspiel, Fabrikbau, Zielspiel und Echtzeitstrategie und ist mit Maus und Tastatur, Finger, Controller und in VR gleich gut bedienbar. Eine Welt beschreibt ihr HUD als Daten (`HudSpec`), sie baut es nicht selbst.
+
+### Bestand, auf dem das HUD aufsetzt
+
+| Bereich | Dateien | Was heute gilt |
+|---|---|---|
+| Eingabe der Welten | `packages/welt3d/src/input/WorldInputManager.ts`, `GamepadSource.ts`, `TouchSticks.tsx`, `touch-controls.css`, `light/inputMath.ts` | `WorldInput` kennt nur `move`, `lookDelta`, `jump`, `primary`, `secondary`, `sprint`, `emote`. Tastatur: WASD/Pfeile, `Q`/`E` drehen, Leertaste, `F`/Enter primär, `R` sekundär, Rücktaste Blick zurück. Gamepad: A Sprung, X primär, B sekundär, Y/LT/RT/L3 Sprint, LB/RB `onToolStep`, Steuerkreuz bewegt mit. Touch: Sticks 112 px (98 px bis 540 px Breite), höchstens drei Knöpfe (`MAX_TOUCH_ACTIONS`), 56 px, Sprung 64 px. |
+| Welt-Schnittstelle | `packages/welt3d/src/light/types.ts` (`WorldModule`, `WorldInfo`, `WORLD_GENRES`), `light/testing.ts` (`worldContractChecks`), `tests/welten-repo.test.ts` | Vier Genres (`jump-and-run`, `builder`, `voxel`, `adventure`); HUD und Inventar kommen in der Schnittstelle nicht vor. |
+| HUD je Welt | `packages/worlds/{kloetzchenland,gipfelhuepfer,brezelbach-3d,sammelfieber}/src/ui/WorldStage.tsx` (1200–2100 Zeilen) | Jede Welt baut Kopfzeile, Statistik, Meldung, Fenster und Leiste selbst (Klassen `kzl-`, `gpf-`, `b3d-`, `sfv-`). Vierfach derselbe Aufbau `…-hud`, `…-stats`, `…-stat`, `…-modal`, `…-toast`. |
+| Inventar | `packages/worlds/kloetzchenland/src/kreislauf.ts` | `Beutel` = `Partial<Record<ItemKey, number>>` (Zählbeutel, höchstens 9999 je Art), `RECIPES`, `canCraft`, `craft`, `collectDrops`, `placeFromBeutel`; gespeichert lokal unter `brett-und-blatt:kloetzchenland:kreislauf`. Der Beutel ist **nicht** Teil des Weltzustands und wird nicht abgeglichen (`KloetzchenNetEvent` kennt nur Blöcke, Rechte, Emotes, Tageszeit). |
+| Leiste | `kloetzchenland/src/ui/WorldStage.tsx` (`kzl-hotbar`, `kzl-slot`) | Knöpfe je Block aus `PLACEABLE_VOXEL_BLOCKS` mit Anzahl; Ziffern 1–9 und LB/RB wählen, `B` setzt, `K` Vorlagenkatalog, `R` dreht die Vorlage, `T` öffnet das Tischspiel. |
+| VR-Bedienmuster | `apps/xr/src/hand-fan.ts` (`fanAttached`, `fanYaw`, `handAnchor`), `scene/WristMenu.tsx`, `GestureWheel.tsx` (DOM-Rad, Radius 72 px, Taste `G`), `haptics.ts` (`pulse`, fünf Muster), `controllers.ts` (`ensureControllers`), `scene/ui3d` | Liegen in der **App** `apps/xr` (Taverne). Die Welten laufen in der Web-App unter `#/welt/<id>`; die Taverne verlinkt nur dorthin (`world-portal.ts`). VR in Welten ist die WebXR-Sitzung von `welt3d` (`gl.xr`, `manager.sample(dt, xrSession)`). |
+| Konsolen-Bausteine | `packages/ui/src/konsole/` (`KnsDialog`, `KnsSheet`, `KnsSubTabs`, `KnsIconButton`, `KnsToolbar`, `KnsStepperRow`, `KnsBanner`, `KnsEmpty`, `askConfirm`), `konsole.css` | Maße `--kns-*`, Ziele ab 44 px, Fokusregeln, Tastenleiste; `data-input-mode` an `<html>` kennt die zuletzt benutzte Eingabe. |
+| Großansicht | `packages/ui/src/inspect/CardInspect.tsx` (`CardInspectProvider`, `useInspectProps`, `InspectContent`) | Schweben 300 ms, Rechtsklick, Taste `i`, langes Drücken 450 ms. Eigene Zoom-Fenster sind verboten. |
+| Leistung | `apps/xr/src/perf.ts` (`PERF_BUDGET`: 72 Bilder/s, 150 000 Dreiecke, 100 Zeichenaufrufe, 4 Lichter je Auge) | `scripts/welt-rauchtest.mjs` prüft die Welten dagegen. |
+
+### Leitplanken (verbindlich, geprüft durch `hudContractChecks`, soweit maschinell prüfbar)
+
+1. **Kinder zuerst.** Höchstens neun Plätze in einer Leiste, höchstens drei Aktionsknöpfe im Daumenbereich, Text nie kleiner als `--kns-text-s` (18 px bei 1280 px). Jeder Gegenstand hat einen Namen in Klartext; Zahlen stehen an der Sache, nicht in Tabellen.
+2. **Nichts geht verloren.** Ein voller Behälter lehnt ab und sagt es („Beutel voll“); der Gegenstand bleibt, wo er war. Es gibt kein stilles Vernichten, keinen Verlust beim Zurücksetzen zum Checkpoint, keine Haltbarkeit, die Dinge zerstört (Abnutzung nur, wenn eine Welt sie ausdrücklich will und reparieren kann).
+3. **Keine Kaufmechanik.** `ItemDef` hat kein Preisfeld in echter Währung, keine Seltenheitsstufen mit Zufall, keine Truhen, keine Zeitangebote. Belohnungen folgen `quests.md` (Auswahl steht vorher fest, nur vorhandene Währungen).
+4. **Kein Druck.** Keine blinkenden Mangelanzeigen, keine Countdowns bis zum Verfall, keine Ranglisten unter Kindern. Die Drucktext-Liste von `questContractChecks` gilt auch für HUD-Texte.
+5. **Gewaltfrei.** „Shooter“ heißt hier Zielspiel (Wasserspritze, Farbkleckse, Zielscheiben). Statusleisten zeigen Ausdauer, Wasser, Farbe; wer „getroffen“ ist, läuft heim (Kinderregel aus `welten-engine.md` 6.1).
+6. **Barrierefreiheit.** Alles ist ohne Ziehen, ohne Halten und ohne Zeitdruck bedienbar (Antippen statt Ziehen ist der Grundweg). Jeder Platz hat einen Vorleser-Text („Platz 3: Holz, 12 Stück“), Zustandswechsel werden angesagt (`aria-live="polite"`). Farbe ist nie das einzige Merkmal (Anzahl, Rahmenform, Text). `prefers-reduced-motion` schaltet Flug-, Wackel- und Pulsbewegung ab. Erhöhter Kontrast und Schriftgröße des Browsers wirken, weil nur `--color-*` und `--kns-*` benutzt werden. Linkshänder-Schalter spiegelt die Daumenzonen.
+7. **Datenschutz.** Inventar liegt lokal (Gerät bzw. Pass-Block). Speicherung auf dem Server nur hinter dem vorhandenen Schalter `welten-speichern` (`packages/online/src/features.ts`, `featureOn`/`useFeature`); ein Inventar je Kind, das Lehrkraft oder Familie einsehen könnte, bräuchte einen eigenen Schalter in `FREIGABEN` und Cornelius' Wort.
+8. **Leistungsbudget.** DOM-HUD: kein `setState` je Bild; Anzeigen aus der Simulation höchstens 4 Hz (wie Sammelfieber) oder bei Ereignis. VR-HUD je Auge: höchstens 8 Zeichenaufrufe, 2 000 Dreiecke, 0 Lichter, ein Symbol-Atlas, Texttexturen nur bei Änderung neu. Beides zählt in `PERF_BUDGET` mit.
+9. **Ohne Emoji.** `packages/hud` und die HUD-Dateien der Welten bleiben emoji-frei (`tests/emoji-frei.test.ts`, Baseline 0 für Welten); Symbole kommen aus der Symbolschrift (`packages/ui/src/icons`) oder als Farbfeld bzw. Bild.
+10. **Lazy-Grenze.** `@brett-und-blatt/hud/light` importiert weder `react` noch `three` noch DOM; der React-Teil wird nur mit der Welt geladen, der VR-Teil nur in der XR-Sitzung.
+
+---
+
+## 2. Kern: Typen und reine Funktionen
+
+### 2.1 Paketgrenzen (neu)
+
+```
+packages/hud/                         (neu, H0)
+  src/light/   items.ts containers.ts intents.ts recipes.ts actions.ts layout.ts testing.ts index.ts
+  src/         Hotbar.tsx InventoryGrid.tsx ContainerWindow.tsx …  hud.css  index.ts     (H1–H5)
+  src/xr/      HudPanel3D.tsx HandBar.tsx handFan.ts                                    (H3)
+  exports: "./light" · "." · "./xr"
+packages/worlds/<id>/src/hud.ts       (neu je Welt, Export "./hud": die HudSpec)
+```
+
+- `./light` hängt von keinem anderen Paket ab außer `@brett-und-blatt/engine` (Seed-Zufall für Tests). Es kennt `welt3d` nicht, damit es später auch 2D-Spielen dienen kann.
+- `WorldModule` bleibt unverändert. Die Welt legt ihre Behälter in den eigenen `State` und ruft die reinen Funktionen in `step` bzw. `applyRemoteEvent` auf. Die `HudSpec` steht daneben in `hud.ts`, so wie `tisch.ts` neben dem `GameModule` steht.
+- `tests/welten-repo.test.ts` bekommt eine Regel (neu): Wer `src/hud.ts` hat, führt `hudContractChecks` wirklich aus (gleiche Erkennung wie bei `worldContractChecks`).
+
+### 2.2 Gegenstände und Behälter
+
+```ts
+export type ItemId = string;        // /^[a-z0-9-]{1,40}$/, eindeutig je Welt
+export type ContainerId = string;   // z. B. 'beutel', 'leiste', 'truhe:12,4,-3', 'korb:m1'
+export type ActionId = string;
+
+export type HudIcon =
+  | { kind: 'swatch'; color: string }        // Farbfeld (heute kzl-swatch)
+  | { kind: 'glyph'; name: string }          // Symbolschrift aus packages/ui/src/icons
+  | { kind: 'image'; src: string };          // WebP; nie größer gezeigt als die Datei
+
+export interface ItemDef {
+  id: ItemId;
+  name: string;                 // Einzahl, deutsch: 'Planke'
+  plural?: string;              // 'Planken'; sonst name
+  text?: string;                // ein Satz für die Großansicht
+  category: string;             // Reiter im Behälterfenster (HudSpec.categories)
+  icon: HudIcon;
+  maxStack: number;             // 1 = nicht stapelbar; Standard 99
+  tags?: readonly string[];     // 'block', 'werkzeug', 'futter' – für Platzfilter und Schnellverschieben
+  use?: ActionId;               // Aktion, wenn der Gegenstand in der Leiste gewählt und benutzt wird
+  keep?: boolean;               // darf weder weggelegt noch verbraucht werden (Auftragsgegenstand)
+}
+
+export interface ItemStack {
+  item: ItemId;
+  count: number;                // 1..maxStack
+  /** Nur wenn eine Welt Zustände braucht (Farbe, Füllstand). Stapel verschmelzen nur bei gleichem state. */
+  state?: Readonly<Record<string, string | number>>;
+}
+
+export interface Container {
+  id: ContainerId;
+  /** 'grid' = feste Plätze; 'pouch' = Zählbeutel: wird nie voll, sortiert sich selbst (heutiger `Beutel`). */
+  form: 'grid' | 'pouch';
+  slots: (ItemStack | null)[];  // Länge fest bei 'grid'
+  accepts?: readonly string[];  // nur Gegenstände mit einem dieser Tags
+  owner: { kind: 'player'; id: string } | { kind: 'team'; id: string } | { kind: 'world' };
+  /** Wer über Änderungen entscheidet (Abschnitt 2.5). */
+  authority: 'local' | 'host';
+  rev: number;                  // zählt jede Änderung; Grundlage für Abgleich
+}
+
+export interface SlotRef { container: ContainerId; index: number }
+```
+
+Begründungen:
+- **Platz statt Gewicht.** Plätze sind sichtbar und zählbar; Gewicht ist eine unsichtbare Rechnung und für Grundschulkinder schwer vorherzusehen. `pouch` deckt den heutigen Zählbeutel ab: Klötzchenland zieht ohne Regeländerung um, und kleine Kinder erleben nie „voll“.
+- **`state` statt Unterarten.** Wenige Welten brauchen Zustände; ohne `state` bleibt der Stapel ein Zahlenpaar und der Spielstand klein.
+- **Reines JSON, keine Klassen.** Wie Spielstände der Brettspiele: speicherbar, vergleichbar, über `WorldModule.snapshot` verschickbar.
+
+### 2.3 Leiste, Aktionen, Eingaben, Modi
+
+```ts
+/** Zwei Arten von Plätzen (wie in Factorio): echt = dort liegt der Stapel; virtuell = Verweis oder Knopf. */
+export type SlotKind = 'real' | 'virtual';
+
+export type HotbarSlot =
+  | { kind: 'real'; ref: SlotRef }            // zeigt genau diesen Platz eines Behälters
+  | { kind: 'item'; item: ItemId }            // virtuell: Abkürzung auf eine Art; Anzahl = Summe aus `counts`
+  | { kind: 'action'; action: ActionId }      // virtuell: Knopf (Bauwerk, Befehl, Zauber, Werkzeug ohne Verbrauch)
+  | null;
+
+export interface Hotbar {
+  id: string;
+  label: string;                               // Vorleser: 'Blockauswahl'
+  slots: HotbarSlot[];                         // 1..9
+  counts?: readonly ContainerId[];             // Behälter, aus denen 'item'-Plätze zählen und verbrauchen
+  editable: boolean;                           // darf das Kind Plätze selbst belegen?
+}
+
+export interface ActionDef {
+  id: ActionId;
+  label: string;                               // 'Beutel', 'Setzen', 'Sammeln gehen'
+  verb: string;                                // Tastenleiste, höchstens 12 Zeichen
+  icon: HudIcon;
+  group: 'use' | 'build' | 'command' | 'inventory' | 'view' | 'social' | 'menu';
+  /** Reicht die Aktion als `WorldInput`-Feld durch statt als Ereignis (halten möglich). */
+  worldInput?: 'primary' | 'secondary' | 'jump' | 'sprint';
+  hold?: boolean;                              // wirkt, solange gehalten (Schürfen)
+  danger?: boolean;                            // fragt über askConfirm nach
+}
+
+export type InputDevice = 'keyboard' | 'mouse' | 'touch' | 'gamepad' | 'xr-controller' | 'xr-hand';
+
+export interface InputBinding {
+  action: ActionId;
+  device: InputDevice;
+  /** 'key:KeyB' · 'mouse:left' · 'wheel:up' · 'pad:rt' · 'xr:right-trigger' · 'hand:pinch-right' · 'touch:slot-2' */
+  input: string;
+  gesture?: 'press' | 'hold' | 'double';       // Standard 'press'
+  modes?: readonly string[];                   // nur in diesen Modi; sonst überall
+}
+
+export interface HudMode {
+  id: string;                                  // 'laufen', 'bauen', 'befehlen'
+  label: string;
+  hotbar?: string;                             // welche Leiste unten liegt
+  commandCard?: string;                        // welche Befehlskarte rechts liegt
+  touchActions: readonly ActionId[];           // Daumenknöpfe, höchstens MAX_TOUCH_ACTIONS (3)
+  pointer: 'locked' | 'free';                  // Mausfang (Ego) oder freier Zeiger (Bauen, Strategie)
+  crosshair: 'none' | 'dot' | 'target';
+  dpad: 'move' | 'hud';                        // Steuerkreuz bewegt die Figur oder bedient das HUD
+}
+```
+
+Begründungen:
+- **Eine Aktions-Tabelle.** Jede Bedienung ist eine `ActionDef`; Tasten, Knöpfe und VR-Gesten sind nur Bindungen darauf. Die Tastenleiste und alle Hinweise („Drücke B“) entstehen aus der Tabelle und der zuletzt benutzten Eingabe (`data-input-mode`), nie als fester Text in der Welt.
+- **`worldInput` als Brücke.** `WorldInputManager` bleibt die einzige Quelle für Bewegung und gehaltene Tasten. Das HUD verbraucht nur diskrete Aktionen (über `useInputIntent`) und meldet Daumenknöpfe über `setTouchButton`.
+- **Modi tauschen Leisten.** Ein Modus ändert, was unten liegt und was die drei Daumenknöpfe tun, nicht die Lage der Knöpfe. Das Kind lernt die Plätze einmal.
+
+### 2.4 Spezifikation und Layout
+
+```ts
+export type HudForm = 'phone-portrait' | 'phone-landscape' | 'desktop' | 'tv' | 'xr';
+export type HudAnchor = 'top-left' | 'top' | 'top-right' | 'left' | 'center' | 'right' | 'bottom-left' | 'bottom' | 'bottom-right';
+export type HudWidgetKind =
+  | 'hotbar' | 'status' | 'feed' | 'minimap' | 'selection' | 'commandCard' | 'crosshair'
+  | 'touchMove' | 'touchLook' | 'touchActions' | 'bagButton' | 'modeButton' | 'menuButton' | 'goal';
+
+export interface HudPlacement {
+  widget: HudWidgetKind;
+  anchor: HudAnchor;
+  /** Versatz vom Anker als Anteil der kürzeren Bildschirmkante (0..0,5), zusätzlich zum Sicherheitsrand. */
+  dx: number;
+  dy: number;
+  scale?: number;                              // 0,8..1,4; Ziele bleiben trotzdem >= 44 px
+  hidden?: boolean;
+}
+
+export interface HudLayout { form: HudForm; places: readonly HudPlacement[] }
+
+/** VR: Tafeln im Raum statt Bildschirmzonen. */
+export interface HudPanel3D {
+  widget: HudWidgetKind | 'containerWindow';
+  mount: 'diorama-edge' | 'body' | 'hand';     // Tischkante des Dioramas, mitlaufend vor dem Körper, Haltehand
+  distance: number;                            // m; Strahl 0,8–3, direkt 0,42–0,46
+  below: number;                               // Grad unter der Augenlinie (10–35)
+  side: number;                                // Grad seitlich (−45..45)
+  slotSize: number;                            // m; ergibt mit distance mindestens 2,5°
+}
+
+export interface RecipeDef {
+  id: string;
+  name: string;
+  needs: readonly { item: ItemId; count: number }[];
+  makes: readonly { item: ItemId; count: number }[];
+  seconds?: number;                            // 0/fehlt = sofort; sonst Warteschlange (H4)
+  station?: string;                            // Tag eines Behälters/Bauwerks, an dem es geht
+}
+
+export interface HudSpec {
+  world: string;                               // WorldInfo.id
+  items: readonly ItemDef[];
+  categories: readonly { id: string; label: string }[];
+  containers: readonly { id: ContainerId; label: string; form: 'grid' | 'pouch'; size: number; accepts?: readonly string[]; authority: 'local' | 'host' }[];
+  hotbars: readonly Hotbar[];
+  recipes?: readonly RecipeDef[];
+  actions: readonly ActionDef[];
+  bindings: readonly InputBinding[];           // weltspezifische Zusätze zu DEFAULT_BINDINGS (Abschnitt 4)
+  modes: readonly HudMode[];                   // modes[0] ist der Startmodus
+  widgets: readonly HudWidgetKind[];           // welche Bausteine die Welt überhaupt benutzt
+  layouts?: readonly HudLayout[];              // nur Abweichungen von DEFAULT_LAYOUTS
+  panels?: readonly HudPanel3D[];              // nur Abweichungen von DEFAULT_PANELS
+  /** Schnellverschieben: wohin geht ein Stapel aus welchem Behälter (Reihenfolge = Vorrang). */
+  transfer: readonly { from: ContainerId | '*'; to: readonly ContainerId[] }[];
+  allowDrop: boolean;                          // Ablegen in die Welt erlaubt (Standard false)
+}
+```
+
+Layout ist Daten: Anker plus Anteil plus Sicherheitsrand. Dadurch gibt es **eine** Rechnung `placeWidgets(layout, width, height, safeInsets, fontScale)` (rein, getestet, wie `tableLayout` und `knsLayout`), und verschobene Knöpfe am Handy sind nur ein gespeichertes `HudLayout` des Kindes (Abschnitt 9, Frage 3).
+
+### 2.5 Zugvorschläge (Mehrspieler)
+
+Inventar ist Spielzustand. Niemand ändert Behälter direkt; jede Bedienung erzeugt einen Zugvorschlag (`HudIntent`), und `applyIntent` ist die einzige Funktion, die Behälter verändert. Dieselbe Funktion läuft beim Gast (Vorhersage) und bei der Raumleitung bzw. auf dem Server (Entscheidung).
+
+```ts
+export type HudIntent =
+  | { type: 'move'; from: SlotRef; to: SlotRef; count?: number }       // count fehlt = ganzer Stapel; tauscht bei fremder Art
+  | { type: 'quick'; from: SlotRef; count?: number }                   // Schnellverschieben nach HudSpec.transfer
+  | { type: 'take'; from: ContainerId; item: ItemId; count: number }   // aus einem Zählbeutel nach Art
+  | { type: 'drop'; from: SlotRef; count: number }                     // nur bei allowDrop
+  | { type: 'craft'; recipe: string; times: number; from: readonly ContainerId[]; to: ContainerId }
+  | { type: 'cancelCraft'; job: number }
+  | { type: 'sort'; container: ContainerId }
+  | { type: 'consume'; from: readonly ContainerId[]; item: ItemId; count: number; reason: string }  // stellt die Welt, nie die Oberfläche
+  | { type: 'grant'; to: readonly ContainerId[]; stacks: readonly ItemStack[]; reason: string };    // ebenso (Fund, Belohnung)
+
+export interface IntentEnvelope { seq: number; by: string; base: Readonly<Record<ContainerId, number>>; intent: HudIntent }
+
+export type IntentRefusal = 'unknown' | 'forbidden' | 'empty' | 'full' | 'missing' | 'stale' | 'kept' | 'filter';
+export type HudEvent =
+  | { kind: 'moved'; item: ItemId; count: number; from: ContainerId; to: ContainerId }
+  | { kind: 'crafted'; recipe: string; times: number }
+  | { kind: 'gained' | 'spent' | 'dropped'; item: ItemId; count: number }
+  | { kind: 'refused'; reason: IntentRefusal };
+export type IntentResult =
+  | { ok: true; containers: Readonly<Record<ContainerId, Container>>; events: HudEvent[] }
+  | { ok: false; reason: IntentRefusal };
+```
+
+Regeln:
+- **`authority: 'local'`** (eigener Beutel, eigene Leiste): Das Gerät wendet sofort an. Die Raumleitung prüft erst die Wirkung in der Welt (Block setzen, Bauwerk bauen), wie heute über `validateWorldEvent` und die serverseitige Bauprüfung (#1671). So bleibt das Umsortieren ohne Verzögerung.
+- **`authority: 'host'`** (Truhe, Teamvorrat, Werkbank): Der Gast schickt den Umschlag über `WorldNetTransport.sendEvent`, zeigt die Vorhersage und nimmt sie bei Ablehnung zurück. Die Raumleitung wendet in Eingangsreihenfolge an und schickt das Ergebnis mit neuem `rev`. Bei `base`-Stand älter als der aktuelle prüft sie neu; passt es nicht mehr, kommt `stale`.
+- `consume` und `grant` darf nur die Weltlogik erzeugen (in `step`), nie ein Client über das Netz; `validateIntentFromPeer` (neu, H4) lehnt sie ab.
+- Doppelte Umschläge (gleiche `by` und `seq`) wirken einmal. Zählt gegen `WorldMessageBudget`.
+- **„In der Hand“ ist kein Zustand.** Ein aufgenommener Stapel ist nur eine Auswahl der Oberfläche (`SlotRef` plus Menge); verschoben wird erst beim Ablegen in einem Schritt. Schließt das Fenster, ist nichts unterwegs und nichts verloren.
+- Quests: Die Welt übersetzt ausgewählte `HudEvent`s in ihre Welt-Ereignisse (Klötzchenland heute `mined`, `placed`, `crafted`); `packages/hud` kennt `packages/quests` nicht.
+
+### 2.6 Reine Funktionen (`@brett-und-blatt/hud/light`, neu)
+
+| Funktion | Regel |
+|---|---|
+| `createContainer(def, owner)` | Leerer Behälter aus der Spezifikation. |
+| `countOf(containers, item)` · `freeSpaceFor(container, defs, item)` | Summe über Behälter; wie viele Stück noch passen (`pouch`: unbegrenzt bis 9999). |
+| `addStacks(containers, defs, stacks)` | Füllt zuerst angebrochene Stapel derselben Art (kleinster Index zuerst), dann leere Plätze; gibt den Rest zurück, der nicht passt. Verändert nichts, wenn `all: true` und ein Rest bliebe. |
+| `removeItems(containers, item, count)` | Nimmt vom letzten Platz zuerst (hält die Leiste vorn stabil); `null`, wenn zu wenig da ist. |
+| `moveStack(containers, defs, from, to, count?)` | Ziel leer: ablegen. Gleiche Art und gleicher `state`: verschmelzen bis `maxStack`, Rest bleibt. Andere Art und ganzer Stapel: tauschen. Andere Art und Teilmenge: abgelehnt (`full`). Filter `accepts` und `keep` gelten. |
+| `splitStack(stack, count)` | Teilt in zwei Stapel; `count` 1..`count−1`. Hilfen `half(n) = ceil(n/2)`. |
+| `mergeStacks(a, b, maxStack)` | `[verschmolzen, rest]`; nur bei gleicher Art und gleichem `state`. |
+| `quickTransfer(containers, defs, spec, from, count?)` | Sucht in `spec.transfer` die erste Regel für den Quellbehälter und läuft deren Ziele in Reihenfolge durch; je Ziel wie `addStacks`. Passt nicht alles, bleibt der Rest liegen (kein Fehler, Ereignis `moved` mit der bewegten Menge). Gibt es keine Regel: abgelehnt. |
+| `sortContainer(container, defs, spec)` | Verschmilzt gleiche Stapel, ordnet nach Kategorie, dann nach Reihenfolge in `spec.items`. `pouch` ist immer sortiert. |
+| `canCraft(containers, from, recipe, times)` | Genug Zutaten in den genannten Behältern und (bei `station`) eine passende Station. |
+| `craft(containers, defs, recipe, times, from, to)` | Alles oder nichts: nimmt Zutaten, legt das Ergebnis ab; passt es nicht, `full` und nichts ändert sich. |
+| `stepCraftQueue(queue, dt)` (H4) | Zählt Sekunden herunter; fertige Aufträge erzeugen `grant`. |
+| `applyIntent(containers, defs, spec, envelope)` | Einzige verändernde Funktion; gibt `IntentResult`. |
+| `resolveHotbar(hotbar, containers, defs)` | Je Platz: Symbol, Anzahl, `disabled` (Anzahl 0), Vorleser-Text. |
+| `bindingsFor(spec, mode, device)` · `hintFor(spec, action, device)` | Wirksame Belegung eines Modus; Hinweistext nach zuletzt benutzter Eingabe. |
+| `placeWidgets(layout, w, h, safe, fontScale)` · `hudForm(w, h, input, xr)` | Rechtecke je Baustein; Wahl der Form (nutzt `knsLayout` für hoch/quer, `tv` ab 1600 px ohne feinen Zeiger). |
+| `beutelToContainer` · `containerToBeutel` | Brücke für `kreislauf.ts` (H0). |
+
+### 2.7 Testplan
+
+`packages/hud/test/` (neu), läuft ohne DOM:
+- **Einzelregeln:** je Funktion die Grenzfälle der Tabelle (voller Stapel, Tausch, Filter, `keep`, Teilmenge auf fremde Art, `pouch` gegen `grid`, `maxStack: 1`).
+- **Erhaltung:** 500 zufällige Zugvorschläge mit dem Seed-Zufall der Engine; nach jedem Schritt ist die Summe je Art gleich (außer bei `craft`, `grant`, `consume`, `drop`, dort genau um die erklärte Menge), kein Platz über `maxStack`, keine Anzahl unter 1, Zustand bleibt gültiges JSON.
+- **Ablehnung lässt alles gleich:** jeder abgelehnte Vorschlag gibt den identischen Zustand zurück (Vergleich über kanonisches JSON).
+- **Gleichstand:** dieselbe Folge von Umschlägen ergibt bei Gast und Raumleitung denselben Zustand; doppelte und veraltete Umschläge ändern nichts.
+- **Belegung:** `bindingsFor` hat je Modus und Gerät keine doppelt belegte Eingabe; `hintFor` liefert für jede Aktion einen Text.
+- **Layout:** `placeWidgets` an den Prüfgrößen 390 × 844, 360 × 640, 844 × 390, 1280 × 800, 1920 × 1080 ohne Überlappung, innerhalb des Sicherheitsrands, Ziele ab 44 px; bei 200 % Schrift ebenso.
+- **Klötzchenland:** `packages/worlds/kloetzchenland/test/kreislauf.test.ts` bleibt unverändert grün (H0).
+
+### 2.8 Vertragsprüfung `hudContractChecks(spec, options?)` (neu, `@brett-und-blatt/hud/light`)
+
+Aufruf je Welt in `test/hud.test.ts`: `for (const check of hudContractChecks(hudSpec)) it(check.name, check.run)`.
+
+1. Kennungen gültig und eindeutig (Gegenstände, Behälter, Leisten, Aktionen, Modi, Rezepte); `world` gleich Ordnername.
+2. Jeder Gegenstand hat Namen, Kategorie aus `categories`, Symbol, ganzzahliges `maxStack` ≥ 1; Texte ohne Emoji und ohne Wörter der Drucktext-Liste.
+3. Rezepte nennen nur bekannte Gegenstände; kein Rezeptkreis vermehrt Dinge aus dem Nichts (Zutatenwert gegen Ergebnis über alle Kreise).
+4. Jede Leiste hat 1–9 Plätze; jeder Verweis zeigt auf Vorhandenes; `transfer` nennt nur vorhandene Behälter und führt nicht im Kreis auf sich selbst.
+5. Jede Aktion ist auf **jedem** Gerät erreichbar: über eine Bindung oder über einen sichtbaren Baustein (Leistenplatz, Befehlskarte, Daumenknopf, Menü). Zu jedem Kurzbefehl gibt es einen sichtbaren Knopf (Styleguide Abschnitt 5).
+6. Keine doppelt belegte Eingabe je Modus und Gerät; gesperrte Eingaben bleiben frei (Esc, Start, `i`, Tab, F-Tasten, alles mit Strg/Alt/Meta).
+7. Jeder Modus hat höchstens drei `touchActions`; gefährliche Aktionen (`danger`) liegen nie im Daumenbereich.
+8. Layouts aller fünf Formen bestehen die Layout-Prüfung aus 2.7; VR-Tafeln liegen in 0,8–3 m (Strahl) oder 0,42–0,46 m (direkt), Plätze mindestens 2,5° groß, keine Tafel mit `mount: 'hand'` ohne Auslösegeste.
+9. Erhaltung, Ablehnung und Gleichstand aus 2.7 mit den Behältern und Rezepten dieser Welt.
+10. Vorleser: `resolveHotbar` liefert für jeden Platz einen nicht leeren, je Leiste eindeutigen Text.
+
+---
+
+## 3. Bildschirm-Zonen je Gerät
+
+Sicherheitsrand überall: `max(12 px, env(safe-area-inset-*))`, im Konsolenrahmen zusätzlich `--kns-gutter`. Maße in px gelten bei 16 px Grundschrift; `u` = `--kns-u`.
+
+### 3.1 Handy hoch (390 × 844, Prüfgröße auch 360 × 640)
+
+```
++--------------------------------------+  Rand 12 px
+| [Menü]  Ziel: 2/3 Holz      [Karte]  |  Kopf 48 px: menuButton, goal, minimap (72 px, antippen vergrößert)
+| Ausdauer ======--                    |  status: höchstens 2 Leisten, 8 px hoch, Beschriftung 14 px daneben
+|                                      |
+|               Welt                   |  frei: Wischen = Umsehen
+|                 +                    |  crosshair (nur Ego)
+|                                      |
+| Holz +2                              |  feed: links, höchstens 3 Zeilen, nimmt nie den Fokus
+|                                      |
+|  [1][2][3][4][5][6]        [Beutel]  |  hotbar: 6 sichtbare Plätze je 48 px, Abstand 6 px; Rest über Wischen/Beutel
+|                             [Modus]  |
+|  ( Stick )            (B)   (A)      |  touchMove 98 px links; touchActions: 56 px, Sprung 64 px
+|   Daumen links      (C)   Daumen re. |  Daumenzone: Viertelkreis 200 px um die untere Ecke
++--------------------------------------+
+```
+
+- Alles, was oft gedrückt wird, liegt im unteren Drittel innerhalb von 200 px um eine untere Ecke. Das obere Drittel zeigt nur an (Ausnahme: Menü, Karte).
+- Die Leiste liegt über den Sticks, nicht zwischen ihnen; sechs Plätze sind sichtbar, Plätze 7–9 erreicht man durch Wischen auf der Leiste.
+- Behälterfenster kommen als `KnsSheet` von unten (höchstens 85 % Höhe); Sticks und Daumenknöpfe sind solange ausgeblendet.
+
+### 3.2 Handy quer (844 × 390)
+
+```
++------------------------------------------------------------------------------+
+| [Menü] Ausdauer ====--        Ziel: 2/3 Holz                 [Karte 64 px]   |  Kopf 40 px
+| Holz +2                                                                      |
+|                                   +                                [Beutel]  |
+|                                                                    [Modus]   |
+| ( Stick )        [1][2][3][4][5][6][7][8]              ( Blick )  (B) (A)    |
+|  98–112 px        hotbar: 8 × 44 px, mittig unten       Stick       (C)      |
++------------------------------------------------------------------------------+
+```
+
+- Mittelstreifen unten zwischen den Sticks: 844 − 2 × 12 − 112 − etwa 290 (Blick-Stick und Knöpfe) ≈ 420 px; das reicht für 8 Plätze je 44 px mit 6 px Abstand. Eine neunte Stelle fällt hier weg bzw. wird gewischt.
+- Befehlskarte und Auswahlfeld (Strategie, Bauen) ersetzen im Modus mit `pointer: 'free'` den Blick-Stick: Karte rechts unten 3 × 2 Knöpfe je 48 px.
+
+### 3.3 Desktop (ab 1000 px, Maus und Tastatur; Maßstab 1280 × 800, u = 8 px)
+
+```
++----------------------------------------------------------------------------------+
+| Ausdauer ======--   Wasser ====----              Ziel 2/3      [Karte 20 u]     |  status oben links, minimap oben rechts
+| Holz +2                                                                          |
+| Planke +4                           +                                            |
+|                                                                                  |
+| [Auswahl: 3 Helfer]                                              [Befehlskarte]  |  selection unten links, commandCard unten rechts (3 × 3, je 7 u)
+|                  [1][2][3][4][5][6][7][8][9]   [Beutel B] [Modus C]              |  hotbar mittig unten: 9 × 7 u (56 px), Ziffer oben links im Platz
+|  WASD Laufen · B Beutel · F Benutzen                                             |  Tastenleiste (höchstens 5 Einträge, aus der Aktions-Tabelle)
++----------------------------------------------------------------------------------+
+```
+
+- Behälterfenster als `KnsDialog` Größe `m` (80 u) bzw. zwei Behälter nebeneinander in Größe `l` (110 u); die Welt läuft dahinter weiter (kein Anhalten im Mehrspieler), der Mausfang wird gelöst.
+- Mit feinem Zeiger wächst `u` ab 1280 px nur langsam (Styleguide Abschnitt 2); Plätze bleiben damit bei 56–70 px.
+
+### 3.4 Fernseher und Controller (1920 × 1080, u = 12 px; Steam Deck 1280 × 800)
+
+```
++----------------------------------------------------------------------------------+
+|   Rand 5 u (60 px) rundum, nichts Wichtiges außerhalb                            |
+|   Ausdauer ========--                                   Ziel 2/3   [Karte 20 u]  |
+|                                      +                                           |
+|                                                                                  |
+|            LB  [1][2][3][4][5][6][7][8][9]  RB                                   |  hotbar: 9 × 7 u (84 px); LB/RB als Zeichen an den Enden
+|   A Springen · X Benutzen · Y Beutel · Start Menü                                |  Tastenleiste 6 u, immer sichtbar bei Controller
++----------------------------------------------------------------------------------+
+```
+
+- Kein Zeiger nötig: im Spiel wählen LB/RB den Platz; im Fenster trägt genau ein Platz den Fokusrahmen (`outline: 0.5u`), räumliche Navigation wie in der Konsole.
+- Text mindestens 2,25 u (27 px), Anzahl im Platz 2,5 u; Minikarte und Auswahlfeld halten 1,5 u Innenabstand, damit der Fokusrahmen nie abgeschnitten wird.
+
+### 3.5 VR (WebXR-Sitzung von `welt3d`, Meta Quest)
+
+```
+Ansicht von oben (Ego/3rd)                    Ansicht von der Seite
+                                              Augenlinie ------------------------------
+        [Status]   [Ziel]                          Status/Ziel: 1,6 m weit, 10° unter der Linie, je 20° seitlich
+           \         /                             (nur Anzeige, folgt träge, nie mittig im Blick)
+            \       /
+   [Behälterfenster 1,2 m]                         Fenster: 1,2 m weit, 15–30° unter der Linie, Platz 6 cm (2,9°)
+             (Kopf)                                Leiste an der Haltehand: Fächer aus bis zu 9 Plätzen,
+   Haltehand: [1][2][3]… Fächer                    Platz 4 cm, 0,42–0,46 m vom Auge, Antippen mit der anderen Hand
+                                              Boden -----------------------------------
+Diorama (vrDiorama): Leiste, Befehlskarte und Ziel liegen als Tafeln an der vorderen Tischkante
+(mount 'diorama-edge', 0,5–0,7 m weit, 30–40° geneigt, Platz 4,5 cm), wie die Bedienleiste eines Brettspiels.
+```
+
+- **Strahl** für alles zwischen 0,8 und 3 m, Ziele mindestens 2,5–3° (bei 1,2 m: 5,2–6,3 cm). **Direktes Antippen** nur bei 0,42–0,46 m, Ziele mindestens 3,2 cm mit 0,8 cm Abstand.
+- **Nichts klebt am Handgelenk.** Die Handleiste erscheint nur, wenn die Haltehand angehoben und zum Gesicht gedreht ist (Rechnung wie `fanAttached`/`fanYaw` und `stepPalm` in `apps/xr`), und verschwindet beim Wegdrehen. Das Behälterfenster wird mit einer Taste (Y bzw. Menütaste links) vor den Körper gestellt, bleibt dort stehen und folgt erst, wenn man sich mehr als 1,5 m entfernt oder 60° wegdreht.
+- Status und Ziel sind nie kopffest; sie folgen träge (0,3 s) am Rand des Blickfelds. Kein HUD-Element liegt näher als 0,4 m oder in der Bildmitte.
+- Fadenkreuz in VR entfällt; gezielt wird mit dem Controller-Strahl, das Ziel bekommt einen Rahmen in der Welt (Baustein `TargetMarker`, Abschnitt 5).
+
+---
+
+## 4. Interaktionsmodell je Eingabe
+
+### 4.1 Grundmodell (für alle Geräte gleich)
+
+1. **Auswählen:** Ein Platz der Leiste ist gewählt (Rahmen). Benutzen wirkt mit dem gewählten Gegenstand.
+2. **Verschieben in zwei Schritten:** Platz wählen (er „liegt in der Hand“: Rahmen pulsiert, Vorleser „Holz, 12 Stück, aufgenommen“), dann Zielplatz wählen. Ziehen mit Maus oder Finger ist nur eine Abkürzung für dieselben zwei Schritte.
+3. **Teilen über die Mengenleiste:** Liegt ein Stapel mit mehr als einem Stück in der Hand, erscheint am Fensterrand „1 · Hälfte · Alle“ mit − und + (Stepper). Das ist auf jedem Gerät derselbe Weg; es gibt keine geheime Geste fürs Teilen.
+4. **Schnellverschieben:** ein eigener Kurzbefehl je Gerät und immer ein sichtbarer Knopf „Rüberlegen“ am aufgenommenen Stapel. Wohin, bestimmt `HudSpec.transfer`.
+5. **Großansicht** bleibt Plattformregel (`CardInspect`): Schweben 300 ms, Rechtsklick, `i`, langes Drücken 450 ms, Controller X. Deshalb ist Rechtsklick **nicht** „Stapel teilen“.
+6. **Wegwerfen** gibt es nur bei `allowDrop`: der Gegenstand wird in die Welt gelegt (aufhebbar), nie gelöscht. Mit `keep` gesperrt.
+7. **Abbrechen** (Esc, B, Tippen daneben) legt die Auswahl ab; es ist nichts unterwegs.
+
+### 4.2 Tastenbelegung (`DEFAULT_BINDINGS`, neu; Welten ergänzen nur)
+
+| Handlung | Maus + Tastatur | Touch | Gamepad | VR-Controller | VR-Hände |
+|---|---|---|---|---|---|
+| Laufen, Umsehen | WASD/Pfeile, Maus (Bestand) | Sticks, Wischen (Bestand) | Sticks (Bestand) | Sticks, Teleport (Bestand) | Teleport-Geste (Bestand) |
+| Benutzen (primär) | Linksklick, `F`, Enter (Bestand) | Daumenknopf A | X und **RT** (neu) | Abzug rechts | Kneifen rechts |
+| Sekundär (Abbauen, Abbrechen) | Rechtsklick kurz, `R` (Bestand) | Daumenknopf B | B und **LT** (neu) | Griff rechts bzw. B | Kneifen links |
+| Springen | Leertaste | Daumenknopf (64 px) | A | A | – (Teleport) |
+| Platz in der Leiste wählen | `1`–`9`, **Mausrad** (neu) | Platz antippen, Leiste wischen | LB/RB (Bestand `onToolStep`) | Stick rechts hoch/runter bzw. Fächer antippen | Fächer antippen |
+| Beutel öffnen/schließen | **`B`** (neu, siehe 7.1) | Knopf „Beutel“ | **Y** (neu) | Y (links) | Handfläche zum Gesicht, Knopf „Beutel“ |
+| Modus wechseln | **`C`** (neu) | Knopf „Modus“ | Steuerkreuz hoch (bei `dpad: 'hud'`) | X (links) | Knopf am Fächer |
+| Radialmenü | **`G`** halten (wie `GestureWheel`) | Knopf lange halten oder antippen | Steuerkreuz runter halten + Stick | Stick links drücken + neigen | Faust öffnen (H3 klären) |
+| Karte groß | **`M`** (neu) | Karte antippen | Select | – (Tafel ansehen) | – |
+| Menü der Welt | Esc | Knopf „Menü“ | Start (Styleguide) | Menütaste | Menü am Fenster |
+| **Im Behälterfenster** | | | | | |
+| Fokus bewegen | Maus, Pfeile | – | Steuerkreuz/Stick links | Strahl | Finger |
+| Aufnehmen / Ablegen | Linksklick, Enter | Antippen | A | Abzug | Antippen bzw. Kneifen |
+| Menge ändern | Mausrad, `−`/`+` | Stepper antippen | LT / RT | Stick rechts links/rechts | Stepper antippen |
+| Schnellverschieben | Umschalt + Klick | Doppeltippen | Y | Griff + Abzug | Knopf „Rüberlegen“ |
+| Großansicht | Schweben, Rechtsklick, `i` | lange drücken | X | Strahl 1 s ruhen | Finger 1 s ruhen |
+| Reiter wechseln | `[` `]`, Bild↑/↓ | Reiter antippen | LB / RB | Reiter anstrahlen | Reiter antippen |
+| Suchen | Tippen ins Suchfeld | Suchfeld | Suchfeld mit A (Bildschirmtastatur) | – (Reiter genügen) | – |
+| Herstellen | Rezept wählen, Enter | Rezept antippen, „Herstellen“ | A auf Rezept, A auf „Herstellen“ | Abzug | Antippen |
+| Ablegen in die Welt | `X` (nur `allowDrop`) | Knopf „Hinlegen“ | R3 | Stapel aus dem Fenster ziehen | ebenso |
+| Schließen | Esc, `B` | Tippen daneben, „Schließen“ | B | B | Fenster wegdrehen bzw. „Schließen“ |
+| **Strategie (H5)** | | | | | |
+| Auswählen, Rahmen | Klick, Ziehen | Tippen, Zwei-Finger-Rahmen bzw. Knopf „Alle hier“ | A, A halten = Kreis wächst | Strahl + Abzug, halten = Kreis | Kneifen |
+| Befehl am Ziel | Rechtsklick lang bzw. Befehlskarte | Befehlskarte, dann Ziel antippen | X auf Ziel | Abzug auf Ziel | Kneifen auf Ziel |
+| Gruppe merken / rufen | Umschalt + `1`–`5` / `1`–`5` | Gruppenknöpfe am Auswahlfeld | Steuerkreuz links/rechts | Fächerplätze | Fächerplätze |
+
+Dafür nötige Änderungen am Bestand (alle neu, H1/H2): `GamepadSource.ts` liest RT/LT als primär/sekundär statt Sprint (Sprint bleibt auf Y **nur**, wenn die Welt kein HUD hat, sonst auf L3); das Steuerkreuz bewegt die Figur nur noch bei `dpad: 'move'`; `WorldInputManager` bekommt Mausrad (`wheel`) für `onToolStep`. Zu klären ist die Doppelbelegung von L3 (Styleguide: „Zeiger ein/aus“, `GamepadSource`: Sprint), siehe Abschnitt 9.
+
+### 4.3 Fokus und Rückmeldung
+
+- **Fokus:** Beim Öffnen liegt er auf dem zuletzt benutzten Platz dieses Fensters, sonst auf dem ersten belegten. Nach dem Schließen liegt er wieder auf dem Auslöser; im Spiel gibt es keinen DOM-Fokus auf der Leiste (sonst fängt sie Leertaste und Enter ab), die Leiste ist `role="group"` mit `aria-pressed` je Platz wie heute `kzl-hotbar`.
+- **Eingabewechsel:** Hinweise und Tastenleiste folgen `data-input-mode`; ein Wechsel tauscht nur die Zeichen, nie die Lage der Bausteine. Die Daumenknöpfe erscheinen bei `pointer: coarse` und verschwinden, sobald ein Controller benutzt wird.
+- **Ton** (nur vorhandene Klänge über `onSound`, neue nur nach Auswahl durch Cornelius): Aufnehmen und Ablegen leise (`stein-setzen`), Herstellen fertig, Ablehnung dumpf. Kein Ton beim bloßen Überfahren.
+- **Haptik:** In VR die fünf Muster aus `apps/xr/src/haptics.ts` (`hover` beim Überfahren, `select` beim Aufnehmen, `move` beim Ablegen, `error` bei Ablehnung); am Gamepad dieselben Stärken über `vibrationActuator`, am Handy kein Vibrieren (stört im Unterricht). Abschaltbar wie in der Taverne.
+- **Sichtbar:** Ablehnung zeigt einen Satz im Ereignisband („Der Beutel ist voll.“) und schüttelt den Platz kurz (entfällt bei `prefers-reduced-motion`); nie ein Fenster, das den Zug blockiert.
+- **Ansage:** Jede erfolgreiche Handlung sagt ein kurzer Satz an (`aria-live="polite"`), höchstens einer je 500 ms.
+
+---
+
+## 5. Bausteine-Katalog (alle neu, `packages/hud/src/`)
+
+CSS: Klassen der Bausteine beginnen mit `hud-` und stehen in `packages/hud/src/hud.css`; Welten behalten ihren eigenen Präfix nur für wirklich Eigenes. Farben nur `--color-*`, Maße nur `--kns-*` (mit Rückfallwerten, falls eine Welt ohne Konsolenrahmen läuft). Knöpfe tragen zusätzlich `bub-game-button`, Fenster `bub-game-panel` (Styleguide Abschnitt 15). Schauseite: neuer Abschnitt „HUD“ auf `#/bausteine`.
+
+| Baustein | Props (Skizze) | Baut auf | Etappe |
+|---|---|---|---|
+| `HudRoot` | `spec`, `form`, `mode`, `children` – legt Zonen nach `placeWidgets` an, stellt `CardInspectProvider` und den Ansage-Bereich | `useViewportSize`, `knsLayout` | H1 |
+| `Hotbar` | `slots: ResolvedSlot[]`, `selected`, `onSelect(index)`, `label`, `showKeys` | `KnsToolbar`-Muster, `aria-pressed` | H1 |
+| `InventoryGrid` | `container`, `defs`, `columns`, `held: SlotRef \| null`, `onSlot(ref)`, `filter?` | räumliche Navigation der Konsole | H1 |
+| `ContainerWindow` | `containers: ContainerId[]`, `tabs` (aus `categories`), `search`, `onIntent(intent)`, `onClose` | `KnsDialog` (quer) bzw. `KnsSheet` (hoch), `KnsSubTabs`, `KnsField`, `KnsEmpty` | H1 |
+| `AmountBar` (Mengenleiste) | `max`, `value`, `onChange`, `onQuick` | `KnsStepperRow` | H1 |
+| `ItemInspect` | `item: ItemDef`, `count?` → `InspectContent` (Titel, Zeilen, Werte) | `useInspectProps` aus `CardInspect`; keine eigene Lupe | H1 |
+| `EventFeed` | `lines: { id; text; tone }[]`, höchstens 3 sichtbar, 4 s | Regeln von `KnsBanner`/`Notices` (nimmt nie den Fokus) | H1 |
+| `StatusBars` | `bars: { id; label; value; max; tone }[]`, höchstens 3 | `role="meter"` | H1 |
+| `GoalChip` | `title`, `lines: { label; have; need }[]` (Form von `GoalStatus`) | – | H1 |
+| `Crosshair` / `TargetMarker` | `kind`, `active`, `label?` (Name des Ziels als Text daneben) | DOM-Punkt bzw. 3D-Rahmen | H1 / H3 |
+| `TouchCluster` | `actions: ActionDef[]` (≤ 3), `onPress(action, down)`, `mirrored` | `WorldTouchControls` (Bestand) wird erweitert, nicht ersetzt | H2 |
+| `RadialMenu` | `items: { action; label; icon }[]` (4–8), `open`, `onPick`, `onClose` | Geometrie von `GestureWheel` (Radius 72 px, Ziffern), neu als Baustein | H2 |
+| `LayoutPicker` | `layouts`, `value`, `onChange` (klein/mittel/groß, Linkshänder) | `KnsChoiceRow`, `KnsToggleRow` | H2 |
+| `KeyLegend` | `entries` aus `bindingsFor` (≤ 5) | Tastenleiste der Konsole | H2 |
+| `HudPanel3D`, `HandBar` | `panel: HudPanel3D`, `children` als Platzliste; Text auf Canvas-Textur | `handFan.ts` (aus `apps/xr/src/hand-fan.ts` übernommene Rechnung) | H3 |
+| `RecipeBook` | `recipes`, `canCraft(recipe)`, `onCraft(recipe, times)`, `queue?` | `KnsList`, `AmountBar` | H4 |
+| `CommandCard` | `commands: { action; label; icon; disabled?; reason? }[]` (≤ 9, Raster 3 × 3) | `KnsIconButton` | H4 |
+| `Minimap` | `points: { id; kind; x; z }[]`, `bounds`, `onExpand` | Canvas, 4 Hz; Daten aus `WorldContext.nearbyObjects` | H5 |
+| `SelectionPanel` | `selected: { id; name; icon; bars? }[]`, `groups`, `onGroup` | `KnsSeatRow`-Muster | H5 |
+
+Regeln für alle: Jeder Baustein nimmt fertige Daten und meldet Wünsche (`onIntent`, `onSelect`); keiner ändert Behälter selbst und keiner liest den Weltzustand. Gesperrte Befehle nennen den Grund im Vorleser-Text und in der Großansicht („Es fehlen 2 Holz“).
+
+---
+
+## 6. Genre-Profile (Beispiel-HudSpecs)
+
+| Profil | Modi | Bausteine | Behälter und Leisten | Besonderheit |
+|---|---|---|---|---|
+| **Jump'n'Run** (Gipfelhüpfer) | `laufen` | `StatusBars` (keine oder Ausdauer), `GoalChip` (Sterne, Zeit), `EventFeed` | keine Behälter; keine Leiste | `dpad: 'move'`, Daumenknöpfe Sprung und Aktion; kleinstes HUD. |
+| **Bauen** (Klötzchenland) | `laufen`, `bauen` | `Hotbar`, `ContainerWindow` mit `RecipeBook`, `GoalChip`, `Crosshair`, `RadialMenu` (Emotes) | `beutel` (`pouch`, lokal), Leiste aus `item`-Plätzen (virtuell, zählt aus dem Beutel) | Modus `bauen` legt den Vorlagenkatalog als zweite Leiste unter. |
+| **Aufbau** (Brezelbach 3D) | `spazieren`, `bauen` | `CommandCard` (Bauwerke nach Kategorie), `StatusBars` (Sterne der Baukasse), `EventFeed`, `Minimap` (später) | kein Beutel; Leiste aus `action`-Plätzen (Bauwerke sind Knöpfe, keine Gegenstände) | `pointer: 'free'`, `crosshair: 'none'`; in VR Tafeln an der Dioramakante. |
+| **Rollenspiel** (noch keine Welt) | `laufen`, `reden` | `Hotbar` (echte Plätze), `ContainerWindow` (Beutel + Ausrüstung mit `accepts`), `StatusBars`, `GoalChip`, `EventFeed`, `Minimap` | `beutel` (`grid`, 20 Plätze), `ausruestung` (`grid`, 4 Plätze, Filter), Leiste = erste Zeile des Beutels (`real`) | Auftragsgegenstände `keep`; Händler als zweiter Behälter mit Tausch gegen vorhandene Währung, nie Kauf. |
+| **Fabrik** (noch keine Welt) | `laufen`, `bauen`, `leitungen` | `Hotbar` (virtuelle `item`-Plätze), `ContainerWindow` (Maschine: Eingang, Ausgang), `RecipeBook` mit Warteschlange, `CommandCard`, `Minimap` | `beutel` (`grid`), je Maschine zwei Behälter (`authority: 'host'`) | `transfer`: Beutel → Eingang der offenen Maschine, Ausgang → Beutel. |
+| **Zielspiel** (noch keine Welt) | `laufen`, `zielen` | `Crosshair`/`TargetMarker`, `StatusBars` (Wasser, Farbe), `Hotbar` (2–4 Werkzeuge), `EventFeed`, `Minimap` | `werkzeuge` (`grid`, 4), Vorrat als `pouch` | Gewaltfrei (Leitplanke 5); RT benutzt, LT zielt; in VR ohne Fadenkreuz. |
+| **Echtzeitstrategie** (Probe in Sammelfieber) | `befehlen`, `bauen` | `SelectionPanel`, `CommandCard`, `Minimap`, `StatusBars` (Vorrat), `EventFeed` | Teamvorrat (`pouch`, `owner: team`, `host`); keine Leiste, Kontrollgruppen 1–5 | `pointer: 'free'`, `dpad: 'hud'`; am Controller Kreisauswahl statt Rahmen. |
+
+`WORLD_GENRES` in `packages/welt3d/src/light/types.ts` kennt heute nur vier Werte. Neue Genres (`rpg`, `factory`, `aim`, `strategy`) kommen erst mit der jeweiligen Welt dazu; die HudSpec hängt nicht am Genre.
+
+---
+
+## 7. Migration der vier Welten
+
+### 7.1 Klötzchenland (H0 Kern, H1 Oberfläche)
+
+- **H0:** `kreislauf.ts` behält seine Exporte, rechnet aber über `hud/light`: `ITEM_NAMES`/`ITEM_KEYS` werden zur `ItemDef`-Tabelle in `src/hud.ts` (neu), `RECIPES` zu `RecipeDef`, `canCraft`/`craft`/`collectDrops`/`placeFromBeutel` zu dünnen Hüllen um `applyIntent` (`craft`, `grant`, `consume`). `Beutel` bleibt als Typ der Hülle (`beutelToContainer`). Speicherformat `v: 1` wird weiter gelesen; die Zähler `gesammelt`, `gebastelt`, `gesetzt` sind Zielstatistik und bleiben im Kreislauf, nicht im Inventar.
+- **H1:** `kzl-hotbar`/`kzl-slot`/`kzl-swatch`, `KreislaufPanel` (`kzl-kreis-*`), `kzl-crosshair`, `kzl-toast` und der eigene Ziffern-Handler in `WorldStage.tsx` entfallen zugunsten von `Hotbar`, `ContainerWindow` + `RecipeBook`, `Crosshair`, `EventFeed`, `GoalChip`. `onToolStep` bleibt die Quelle für LB/RB und bekommt das Mausrad.
+- **Tastenkonflikt:** `B` bedeutet heute „Setzen vor der Figur“; künftig öffnet `B` den Beutel, Setzen bleibt auf Rechtsklick/`R` bzw. Daumenknopf. `K` (Vorlagenkatalog), `R` (Vorlage drehen), `T` (Tischspiel) bleiben als weltspezifische Bindungen.
+- **Mehrspieler:** Der Beutel bleibt `authority: 'local'`; gesetzte Blöcke prüft weiter die Raumleitung bzw. der Server (#1671). Gemeinsame Truhen sind kein Teil von H0/H1.
+
+### 7.2 Gipfelhüpfer (H1)
+
+Kein Inventar. `gpf-hud`, `gpf-stats`, `gpf-stat*`, `gpf-prompt-banner`, `gpf-feedback` werden zu `GoalChip`, `StatusBars` und `EventFeed`; das Rätselfenster (`gpf-modal`, `bub-game-panel`) und die Rangliste bleiben Sache der Welt. Die HudSpec hat einen Modus, keine Leiste, `dpad: 'move'`. Zweck der Probe: Das HUD darf einer Welt ohne Inventar nichts aufzwingen.
+
+### 7.3 Brezelbach 3D (H4)
+
+`b3d-palette` (`b3d-cats`, `b3d-catalog-list`, `b3d-item-btn`, `b3d-item-unlock`) wird zur `CommandCard` mit Reitern aus `catalog.ts`; die 19 Bauwerke sind `ActionDef`s, keine Gegenstände. Die Sterne der Baukasse erscheinen als `StatusBars`-Wert, die Aufgabenkarte (`b3d-task-grid`) bleibt. **Tastenkonflikt:** `1`/`2`/`3` wechseln heute die Kamera; künftig wählen Ziffern Plätze der Befehlskarte, die Kamera bleibt auf `V`. `Q` (Ausrichtung drehen) kollidiert mit „drehen“ aus `WorldInputManager` nur in `third` und wird im Modus `bauen` als Bindung geführt.
+
+### 7.4 Sammelfieber (H5, Probe)
+
+Die Traglast (`CARRY_CAP` = 4) wird als Behälter `korb` (`grid`, 4 Plätze, nur Anzeige) geführt, der gemeinsame Vorrat als `StatusBars`-Wert. Probe für Strategie: ein Modus `befehlen`, in dem man die eigenen Bots (`b0` …) auswählt und mit zwei Befehlen schickt („Sammeln gehen“, „Zum Korb“); `SelectionPanel`, `CommandCard` und `Minimap` (Sammelstücke, Korb, Figuren aus `buildSammelContext`). Befehle sind Welt-Ereignisse der Raumleitung (Bots gehören dem Host, #1713). `sfv-hud`, `sfv-stats`, `sfv-select` entfallen.
+
+### 7.5 Was insgesamt wegfällt
+
+Vier eigene Kopf- und Statistikzeilen (`…-hud`, `…-stats`, `…-stat`, `…-stat-strong`, `…-stat-warn`), vier Meldungsarten (`…-toast`, `…-feedback`), eigene Tastatur-Handler für Ziffern in zwei Welten, die Leiste und das Beutelfeld von Klötzchenland, die Palette von Brezelbach 3D. Erwartung: jede `WorldStage.tsx` wird um 150–400 Zeilen kürzer; gemessen wird in H1 an Klötzchenland.
+
+---
+
+## 8. Etappen H0–H5
+
+Für jede Etappe gilt vor dem Hochladen: `corepack pnpm check` grün, betroffene Welten im Welt-Rauchtest, Änderung im Browser angesehen; kein Push nach `main` ohne „deploy“.
+
+### H0 – Kern (Größe M)
+
+- [ ] `packages/hud` angelegt (Arbeitsbereich, `exports` `./light`), in `scripts/ci-umfang.mjs` und `tests/ci-umfang.test.ts` eingetragen; `./light` ohne `react`, `three`, DOM (Test wie `welt3d-light.test.ts`).
+- [ ] Typen aus 2.2–2.5 und Funktionen aus 2.6 bis einschließlich `applyIntent`, `resolveHotbar`, `bindingsFor`, `hintFor`.
+- [ ] `hudContractChecks` (Punkte 1–7, 9, 10) und die Tests aus 2.7 (ohne Layout).
+- [ ] `packages/worlds/kloetzchenland/src/hud.ts` und `test/hud.test.ts`; `kreislauf.ts` rechnet über den Kern, `kreislauf.test.ts` unverändert grün; gespeicherte Beutel `v: 1` werden gelesen.
+- [ ] `tests/welten-repo.test.ts`: Welt mit `hud.ts` muss `hudContractChecks` ausführen.
+
+Prüfen: `corepack pnpm exec vitest run packages/hud packages/worlds/kloetzchenland tests/welten-repo.test.ts`, `corepack pnpm check`.
+
+### H1 – Leiste und Inventarfenster (Größe L)
+
+- [ ] `HudRoot`, `Hotbar`, `InventoryGrid`, `ContainerWindow` (Reiter, Suche), `AmountBar`, `ItemInspect` über `CardInspect`, `EventFeed`, `StatusBars`, `GoalChip`, `Crosshair`; `hud.css` mit Präfix `hud-`.
+- [ ] `placeWidgets` mit `DEFAULT_LAYOUTS` für Desktop und beide Handy-Formen (Grundaufstellung), Layout-Prüfung in `hudContractChecks` (Punkt 8 ohne VR).
+- [ ] Ziffern, Mausrad, Antippen, `B`, Umschalt-Klick, Doppeltippen; Hinweise nach `data-input-mode`.
+- [ ] Klötzchenland und Gipfelhüpfer umgezogen (7.1, 7.2); alte Klassen und Handler entfernt; Vorleser-Texte und Ansagen geprüft.
+- [ ] Schauseite `#/bausteine` zeigt den Abschnitt „HUD“.
+
+Prüfen: `corepack pnpm check`, `corepack pnpm build`, `node scripts/welt-rauchtest.mjs kloetzchenland gipfelhuepfer` (Desktop und Handy, `PERF_BUDGET`), `node scripts/konsole-gesamtprobe.mjs` (Schauseite: Breite, Ziele ab 44 px, Namen, Fokus).
+
+### H2 – Handy und Controller (Größe L)
+
+- [ ] `TouchCluster` (Erweiterung von `WorldTouchControls`), `RadialMenu`, `LayoutPicker` (Größe, Linkshänder), `KeyLegend`.
+- [ ] `GamepadSource.ts`: RT/LT, `dpad`-Schalter; Fenster vollständig mit Steuerkreuz und A bedienbar (Fokus, LB/RB Reiter, LT/RT Menge, Y Schnellverschieben, X Großansicht, B schließen).
+- [ ] `DEFAULT_LAYOUTS` für `tv`; Daumenzonen-Regeln (200 px, höchstens 3 Knöpfe) in der Layout-Prüfung.
+- [ ] Gewählte Layout-Einstellung je Gerät gespeichert (lokal, kein Pass-Block).
+
+Prüfen: `corepack pnpm check`, `node scripts/welt-rauchtest.mjs`, `node scripts/controller-probe.mjs` und `node scripts/konsole-gesamtprobe.mjs` (um die Welten-HUD-Fälle erweitert, neu), Bilder in 390 × 844, 844 × 390, 1280 × 800, 1920 × 1080.
+
+### H3 – VR (Größe L)
+
+- [ ] `packages/hud/src/xr/`: `HudPanel3D`, `HandBar`, `TargetMarker`; `handFan.ts` als reine Rechnung (aus `apps/xr/src/hand-fan.ts` übernommen, dort wiederverwendet statt kopiert, siehe Frage 6).
+- [ ] `DEFAULT_PANELS` für Ego/3rd und `vrDiorama`; VR-Teil der Layout-Prüfung (Abstände, Winkelgrößen, Auslösegeste).
+- [ ] Strahl und direktes Antippen, Haptik wie `apps/xr/src/haptics.ts`; kein kopffestes Element.
+- [ ] HUD-Anteil je Auge höchstens 8 Zeichenaufrufe und 2 000 Dreiecke; Welt bleibt in `PERF_BUDGET`.
+
+Prüfen: `corepack pnpm check`, `corepack pnpm exec vitest run packages/hud tests/xr-faecher.test.ts tests/xr-leistung.test.ts`, Messung im Quest-Nachbau. Dafür gibt es heute nur `RAUCHTEST_CHROMIUM=/usr/bin/chromium node apps/xr/test/leistung.mjs` für die Taverne; für Welten entsteht in H3 eine entsprechende Messung (neu, als Erweiterung von `scripts/welt-rauchtest.mjs` oder eigenes Skript). Geräteprüfung auf der Quest 3 durch Cornelius.
+
+### H4 – Bauen und Herstellen (Größe L)
+
+- [ ] `RecipeBook` mit Warteschlange (`stepCraftQueue`, `cancelCraft`), `CommandCard`, Stationen (`RecipeDef.station`).
+- [ ] Behälter mit `authority: 'host'`: Umschläge über `WorldNetTransport`, Vorhersage und Rücknahme, `validateIntentFromPeer`, Zählung im `WorldMessageBudget`; Gleichstand-Test mit zwei Teilnehmern.
+- [ ] Brezelbach 3D umgezogen (7.3); Klötzchenland-Basteln über `RecipeBook`.
+- [ ] Rezeptkreis-Prüfung (Punkt 3 von `hudContractChecks`) aktiv.
+
+Prüfen: `corepack pnpm check`, `node scripts/welt-rauchtest.mjs brezelbach-3d kloetzchenland`, `node scripts/welt-net-probe.mjs` (zwei Geräte, Nachzügler bekommt Behälter im Snapshot).
+
+### H5 – Strategie und Kampf (Größe L)
+
+- [ ] `SelectionPanel`, `Minimap`, Kontrollgruppen, Rahmen- und Kreisauswahl, Befehle am Ziel; `TargetMarker` mit Zielname.
+- [ ] Probe in Sammelfieber (7.4): Bots auswählen und schicken, auf allen fünf Eingaben.
+- [ ] Genre-Profile aus Abschnitt 6 als geprüfte Beispiel-Spezifikationen in `packages/hud/test/` (jede besteht `hudContractChecks`).
+
+Prüfen: `corepack pnpm check`, `node scripts/welt-rauchtest.mjs sammelfieber`, `node scripts/welt-net-probe.mjs`, Controller-Probe.
+
+---
+
+## 9. Offene Fragen an Cornelius
+
+1. **Wie viele Behälter trägt ein Kind?** Vorschlag: genau einer (Beutel) plus Leiste; Ausrüstung und Truhen nur in Welten, die sie brauchen.
+2. **Platz oder Gewicht?** Vorschlag: nur Platz; für kleine Kinder der Zählbeutel (`pouch`), der nie voll wird. Soll Klötzchenland beim Zählbeutel bleiben oder feste Plätze bekommen? **Entschieden (Cornelius, 18.12.2026): Klötzchenland behält den Zählbeutel; feste Plätze nur in Welten, die sie brauchen.**
+3. **Knöpfe am Handy frei verschiebbar oder feste Layouts?** Vorschlag für H2: feste Layouts mit Größe (klein, mittel, groß) und Linkshänder-Schalter; freies Verschieben erst später, weil es eine eigene Bearbeiten-Ansicht und Prüfungen gegen Überlappung braucht.
+4. **Inventar weltübergreifend über den Spielerpass?** Vorschlag: nein; je Welt eigenes Inventar, lokal gespeichert. Weltübergreifend nur, was es schon gibt (Teile der Spielfigur, Stempel). Serverseitig nur hinter `welten-speichern`.
+5. **Taste `B` für den Beutel** (Klötzchenland verliert „`B` = Setzen“) und **`C` für den Moduswechsel** – einverstanden, oder andere Tasten? `E` und `Q` sind durch „drehen“ belegt, `i` durch die Großansicht.
+6. **VR-Teile:** Soll die Rechnung aus `apps/xr/src/hand-fan.ts` in ein Paket umziehen (dann nutzt die Taverne sie von dort), oder wird sie für die Welten kopiert? Und: eigene schlanke Tafeln mit Canvas-Text oder `@react-three/uikit` (in `welten-engine.md` als Möglichkeit genannt, braucht Eintrag in `THIRD_PARTY.md`)?
+7. **Gamepad:** RT/LT künftig Benutzen/Sekundär statt Sprint, Sprint auf L3 – das stößt sich mit „L3 = Zeiger ein/aus“ aus dem Styleguide. Welche Taste gibt nach?
+8. **Rechtsklick bleibt Großansicht** (Plattformregel), Teilen läuft überall über die Mengenleiste. Oder soll im Inventar doch der genreübliche Rechtsklick „halber Stapel“ gelten?
+9. **Ablegen in die Welt** (`allowDrop`): grundsätzlich aus, je Welt einschaltbar – oder ganz weglassen, bis eine Welt es braucht (Tauschen zwischen Kindern)?
+10. **Zielspiel und Strategie:** Bleibt es bei gewaltfreien Fassungen (Leitplanke 5), und soll die Strategie-Probe in Sammelfieber wirklich Bots befehligen oder lieber eine eigene kleine Welt bekommen?
