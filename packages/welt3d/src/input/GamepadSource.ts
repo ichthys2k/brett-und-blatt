@@ -54,7 +54,12 @@ function isPressed(buttons: readonly GamepadButtonLike[] | undefined, index: num
 }
 
 /** Liest einen angeschlossenen Controller nach W3C-Standard-Gamepad-Belegung aus. */
-export function readGamepadSnapshot(pad: GamepadLike | null | undefined, deadzone = DEFAULT_STICK_DEADZONE): GamepadReading {
+export function readGamepadSnapshot(
+  pad: GamepadLike | null | undefined,
+  deadzone = DEFAULT_STICK_DEADZONE,
+  /** Knopf für den Aktionsknopf (Standard 2 = X); eine Welt, in der X schon `primaryHeld` ist, legt ihn z. B. auf R3 (11). */
+  actionButton = 2,
+): GamepadReading {
   if (!pad || !pad.connected) return EMPTY_GAMEPAD_READING;
 
   const stickX = applyDeadzone(pad.axes[0] ?? 0, deadzone);
@@ -85,21 +90,21 @@ export function readGamepadSnapshot(pad: GamepadLike | null | undefined, deadzon
     secondaryHeld: isPressed(pad.buttons, 1), // B
     primaryHeld: isPressed(pad.buttons, 2), // X
     sprintHeld: isPressed(pad.buttons, 3) || isPressed(pad.buttons, 6) || isPressed(pad.buttons, 7) || isPressed(pad.buttons, 10),
-    actionHeld: isPressed(pad.buttons, 2), // X
+    actionHeld: isPressed(pad.buttons, actionButton), // Standard X
     prevToolHeld: isPressed(pad.buttons, 4), // LB
     nextToolHeld: isPressed(pad.buttons, 5), // RB
   };
 }
 
 /** Fragt das erste verbundene Gamepad im Browser ab (sicher ohne `navigator`). */
-export function pollFirstGamepad(deadzone = DEFAULT_STICK_DEADZONE): GamepadReading {
+export function pollFirstGamepad(deadzone = DEFAULT_STICK_DEADZONE, actionButton = 2): GamepadReading {
   if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') {
     return EMPTY_GAMEPAD_READING;
   }
   const pads = navigator.getGamepads();
   if (!pads) return EMPTY_GAMEPAD_READING;
   for (const pad of pads) {
-    if (pad && pad.connected) return readGamepadSnapshot(pad, deadzone);
+    if (pad && pad.connected) return readGamepadSnapshot(pad, deadzone, actionButton);
   }
   return EMPTY_GAMEPAD_READING;
 }

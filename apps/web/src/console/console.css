@@ -4468,3 +4468,23 @@
 .bub-world-reactions-item:disabled {
   opacity: 0.45;
 }
+
+/* Klassenliste in 3D-Welten (#1824): schwebendes Fenster rechts oben, nur mit Schalter und Klasse. */
+.bub-world-klassenliste {
+  position: fixed;
+  right: 0.75rem;
+  top: 4.5rem;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.4rem;
+  max-width: min(22rem, calc(100vw - 1.5rem));
+}
+.bub-world-klassenliste-list {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+.bub-world-klassenliste-list [data-me] {
+  font-weight: 700;
+}
