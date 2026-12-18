@@ -6,3 +6,4 @@ export type { AnswerToolComponent, AnswerToolProps, AnswerToolSettings } from '.
 export { WrittenCalcLazy };
 export { WRITTEN_MODES, type WrittenMode } from './written/writtenModel';
 export type { WrittenCalcProps } from './written/WrittenCalc';
+export { ANSWER_TOOL_SETTINGS_KEY, effectiveMethod, loadAnswerToolSettings, mergeToolSettings, resetAnswerToolSettingsCache, saveSubtractionMethod, useAnswerToolSettings } from './settings';

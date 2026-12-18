@@ -108,7 +108,7 @@ export function consoleScreen(route: Route): ReactElement | null {
     case 'learn':
       return later(<ConsoleLearn />);
     case 'learnHub':
-      return later(<ConsoleLearnHub key={route.part} part={route.part} />);
+      return later(<ConsoleLearnHub key={`${route.part}:${route.practice ?? ''}`} part={route.part} practice={route.practice} />);
     case 'learning':
       return later(<ConsoleLearnPack key={route.source} source={route.source} />);
     case 'packView':

@@ -266,3 +266,13 @@ Stand 18.12.2026.
 - **Auswahl-Modus:** bewusst nicht umgesetzt. Beim Tippen ist `typed` ein Merkmal des ganzen Spielstands (Zugarten, Sicht ohne Antworten, Joker); pro Frage umzuschalten hieße, Zugliste, `isLegal`, Sicht, Bots und Joker in Quiz-Hülle, Wissensrad und Schatzleiter anzufassen. Aufgaben mit Werkzeug gehören daher in Läufe mit `antworten=tippen`.
 - **Division mit Rest:** Format `rest` der Vorlage. Lösung = zwei Ausdrücke „Quotient; Rest“ (z. B. `q; r` mit `a = q · d + r` und Bedingung `r < d`), Antwort „105 R 4“, ohne Rest („r = 0“) nur „105“. `checkTypedAnswer` akzeptiert „105 R 4“, „105 R4“, „105 Rest 4“, „105 r 4“ (ohne Rest auch „105 R 0“). `TaskInstance.remainder`; Falschantworten (`trapAnswers`, `nearbyAnswers` mit Rest) behalten das Format; `restAnswerText`.
 - **Inhalte:** je zwei neue Vorlagen mit Werkzeug in `gs3/05`, `gs3/06`, `gs4/04`, `gs4/05` und `gs4/06` (dort auch mit Rest); die Spalte „Werkzeug“ steht dafür in diesen fünf Dateien.
+
+### Übungsseite „Rechnen“ und Subtraktionsverfahren (#1777)
+
+Stand 18.12.2026.
+- **Seite:** `#/lernstoff/rechnen` (Unterreiter „Rechnen“): Übung anlegen, Vorschau, Teilen (Link und QR), Arbeitsblatt und Lösungsblatt zum Drucken (Raster aus `writtenLayout`, Lösungsblatt im gewählten Verfahren). Geteilte Übung: `#/lernstoff/rechnen?u=<Text>`, ohne Hub-Reiter.
+- **Link:** `encodePractice` (Text aus elf Teilen, Version 1, keine Lösungen, kein Server); `decodePractice` nimmt nur gültige Texte an. „Je Kind andere Zahlen“ mischt den Seed mit einer Gerätekennung (`brett-und-blatt:rechnen-kennung`).
+- **Auswertung** nur auf dem Gerät: gleich richtig (keine falsche Eingabe, nicht nur zugeschaut), mit Hilfe, häufigste Fehlerart (`errorRuleLabel`); erledigte Übungen als kurze Liste (`brett-und-blatt:rechnen-erledigt`). Jede richtige Aufgabe zählt als Quest-Ereignis `answerCorrect` (`packId: rechnen`).
+- **Subtraktionsverfahren:** (a) persönlich (`brett-und-blatt:antwortwerkzeug`, Auswahl auf dem Reiter „Rechnen“; `AnswerInput` liest sie, deshalb gilt sie in allen Lernspielen), (b) in der Übung festgelegt und im Link (gilt vor (a)), sonst Standard „Abziehen mit Entbündeln“. **(c) Klasse/Familienrat: offen.** Eine Klasseneinstellung bräuchte ein neues Feld im Klassenprotokoll (`packages/online`, Server) und ist hier nicht umgesetzt.
+- **Offen:** Auswahl in den Optionen (Kategorien dort sind übersetzt); Erweiterung auf weitere Werkzeuge (#1776 bis #1780).
+
