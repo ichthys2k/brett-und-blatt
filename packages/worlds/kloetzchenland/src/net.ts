@@ -63,7 +63,8 @@ export type KloetzchenNetEvent =
   /** Stapel von Änderungen vom Client (Vorlagen, später Bauwerkzeuge), höchstens `KLOETZCHEN_BAU_MAX`. */
   | { type: 'bau'; deltas: VoxelDeltaTuple[]; by: string; v?: number }
   | { type: 'deltas'; deltas: VoxelDeltaTuple[]; by: string }
-  | { type: 'setRights'; allowGuestsBuild: boolean; by: string }
+  /** Bau-Rechte der Gäste; `guestTools` (3.E, #1845): auch die Bauwerkzeuge (Stufe „großbauen“), fehlt = nein. */
+  | { type: 'setRights'; allowGuestsBuild: boolean; guestTools?: boolean; by: string }
   | { type: 'reset'; seed: string; by: string }
   | { type: 'emote'; id: string; by: string }
   /** Fester Schnellsatz (#1868): nur die Nummer aus dem Katalog, nie Text. */
@@ -79,6 +80,8 @@ export interface KloetzchenNetSnapshot {
   rev: number;
   seed: string;
   allowGuestsBuild: boolean;
+  /** Gäste dürfen die Bauwerkzeuge benutzen (3.E, #1845); fehlt = nein. */
+  guestTools?: true;
   deltas: VoxelDeltaTuple[];
   /**
    * WA-I1 (#1844): Die Änderungen passten nicht in eine Nachricht und fehlen deshalb (`deltas` leer). Der Empfänger
@@ -146,6 +149,7 @@ export function snapshotFromKloetzchenDoc(doc: KloetzchenDocument, kiste?: Share
     rev: Math.max(1, Math.trunc(doc.rev)),
     seed: doc.seed,
     allowGuestsBuild: doc.allowGuestsBuild,
+    ...(doc.guestTools ? { guestTools: true as const } : {}),
     deltas: fits ? doc.deltas.map(copyDelta) : [],
     ...(fits ? {} : { blocksOmitted: true as const }),
     ...(kiste ? { kiste } : {}),
@@ -182,7 +186,7 @@ export function isValidKloetzchenEvent(
 
   if (ev.type === 'setRights') {
     if (hostMemberId !== null && senderId !== hostMemberId) return false;
-    return typeof ev.allowGuestsBuild === 'boolean';
+    return typeof ev.allowGuestsBuild === 'boolean' && (ev.guestTools === undefined || typeof ev.guestTools === 'boolean');
   }
 
   if (ev.type === 'reset') {
@@ -249,12 +253,17 @@ export function applyKloetzchenEvent(
   }
 
   switch (event.type) {
-    case 'setRights':
+    case 'setRights': {
+      const { guestTools: _old, ...rest } = doc;
+      void _old;
       return {
-        ...doc,
+        ...rest,
         rev: doc.rev + 1,
         allowGuestsBuild: event.allowGuestsBuild,
+        // Ein älterer Stand ohne Feld setzt die Werkzeuge zurück (sicherer Standard „bauen“).
+        ...(event.guestTools === true && event.allowGuestsBuild ? { guestTools: true as const } : {}),
       };
+    }
     case 'reset':
       return {
         ...createStarterKloetzchenDoc(event.seed || DEFAULT_KLOETZCHEN_SEED),
@@ -288,6 +297,7 @@ export function isValidKloetzchenSnapshot(raw: unknown): raw is KloetzchenNetSna
   if (typeof obj.rev !== 'number' || !Number.isInteger(obj.rev) || obj.rev < 1) return false;
   if (typeof obj.seed !== 'string' || obj.seed.length === 0 || obj.seed.length > 48) return false;
   if (typeof obj.allowGuestsBuild !== 'boolean') return false;
+  if (obj.guestTools !== undefined && obj.guestTools !== true) return false;
   if (!Array.isArray(obj.deltas) || obj.deltas.length > MAX_KLOETZCHEN_DELTAS) return false;
   if (obj.kiste !== undefined && !isValidSharedState(KLOETZCHEN_HUD, obj.kiste, [KISTE_ID])) return false;
   if (obj.kisten !== undefined && !isValidKisten(obj.kisten)) return false;
@@ -306,6 +316,7 @@ export function mergeKloetzchenSnapshot(
     rev: incoming.rev,
     seed: incoming.seed,
     allowGuestsBuild: incoming.allowGuestsBuild,
+    ...(incoming.guestTools ? { guestTools: true as const } : {}),
     // Ohne Blöcke (zu groß für eine Nachricht): die eigenen behalten, im Welt-Raum kommen sie je Chunk vom Server.
     deltas: incoming.blocksOmitted ? current.deltas.map(copyDelta) : incoming.deltas.map(copyDelta),
     ...(kisten && Object.keys(kisten).length > 0 ? { kisten } : {}),

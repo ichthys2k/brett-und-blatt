@@ -213,6 +213,12 @@ export const KLOETZCHEN_HUD: HudSpec = {
     // Benutzen (#1843): Tür, Zauntor und Falltür öffnen und schließen. Steht im Ereignisband, sobald man auf so einen Block
     // schaut; dazu Rechtsklick auf den Block, `O`, am Controller A (beim Blick auf den Block, sonst Springen) bzw. Select.
     { id: 'benutzen', label: 'Benutzen', verb: 'Benutzen', icon: { kind: 'glyph', name: 'hand' }, group: 'use', prompt: true },
+    // Bauwerkzeuge (3.E, #1845): nur im Modus „Großbauen“ (Schalter `?bauen=1`); Knöpfe stehen im Ereignisband.
+    { id: 'werkzeug', label: 'Bauwerkzeug wählen', verb: 'Werkzeug', icon: { kind: 'glyph', name: 'winkel' }, group: 'build', prompt: true },
+    { id: 'ausfuehren', label: 'Bauwerkzeug ausführen', verb: 'Ausführen', icon: { kind: 'glyph', name: 'haken-einfach' }, group: 'build', prompt: true },
+    { id: 'rueckgaengig', label: 'Rückgängig', verb: 'Zurück', icon: { kind: 'glyph', name: 'zurueck' }, group: 'build', prompt: true },
+    { id: 'wiederholen', label: 'Wiederholen', verb: 'Wieder', icon: { kind: 'glyph', name: 'weiter' }, group: 'build', prompt: true },
+    { id: 'aufheben', label: 'Rahmen aufheben', verb: 'Aufheben', icon: { kind: 'glyph', name: 'kreuz' }, group: 'build', prompt: true },
     { id: 'tisch', label: 'Tischspiel öffnen', verb: 'Tischspiel', icon: { kind: 'glyph', name: 'wuerfel' }, group: 'social', prompt: true },
     { id: 'radial', label: 'Reaktionen', verb: 'Reaktionen', icon: { kind: 'glyph', name: 'winken' }, group: 'social' },
     { id: 'menu', label: 'Einstellungen', verb: 'Menü', icon: { kind: 'glyph', name: 'menue' }, group: 'menu' },
@@ -226,15 +232,30 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { action: 'drehen', device: 'keyboard', input: 'key:KeyV', modes: ['bauen'] },
     { action: 'drehen', device: 'gamepad', input: 'pad:dpad-left', modes: ['bauen'] },
     { action: 'benutzen', device: 'keyboard', input: 'key:KeyO' },
-    { action: 'benutzen', device: 'gamepad', input: 'pad:select' },
+    { action: 'benutzen', device: 'gamepad', input: 'pad:select', modes: ['laufen', 'bauen'] },
     { action: 'tisch', device: 'keyboard', input: 'key:KeyT' },
-    { action: 'tisch', device: 'gamepad', input: 'pad:dpad-right' },
+    { action: 'tisch', device: 'gamepad', input: 'pad:dpad-right', modes: ['laufen', 'bauen'] },
+    // Großbauen (3.E, #1845): N Werkzeugrad, L ausführen, U rückgängig, H wiederholen, Rücktaste hebt den Rahmen auf.
+    // Controller: Steuerkreuz runter Werkzeugrad, rechts ausführen, links rückgängig, Select wiederholen, B hebt auf
+    // (Setzen bleibt auf LT); Ecken setzt „Setzen“ (Rechtsklick, R, LT, Daumenknopf, VR B).
+    { action: 'werkzeug', device: 'keyboard', input: 'key:KeyN', modes: ['werkzeuge'] },
+    { action: 'ausfuehren', device: 'keyboard', input: 'key:KeyL', modes: ['werkzeuge'] },
+    { action: 'rueckgaengig', device: 'keyboard', input: 'key:KeyU', modes: ['werkzeuge'] },
+    { action: 'wiederholen', device: 'keyboard', input: 'key:KeyH', modes: ['werkzeuge'] },
+    { action: 'aufheben', device: 'keyboard', input: 'key:Backspace', modes: ['werkzeuge'] },
+    { action: 'werkzeug', device: 'gamepad', input: 'pad:dpad-down', modes: ['werkzeuge'] },
+    { action: 'ausfuehren', device: 'gamepad', input: 'pad:dpad-right', modes: ['werkzeuge'] },
+    { action: 'rueckgaengig', device: 'gamepad', input: 'pad:dpad-left', modes: ['werkzeuge'] },
+    { action: 'wiederholen', device: 'gamepad', input: 'pad:select', modes: ['werkzeuge'] },
+    { action: 'aufheben', device: 'gamepad', input: 'pad:b', modes: ['werkzeuge'] },
   ],
   // Drei Daumenknöpfe je Modus (wie die Bühne vor der HUD-Aufstellung): „laufen“ Springen, Hecht, Abbauen; „bauen“
   // Springen, Setzen, Abbauen. Tischspiel und Drehen stehen als Knopf im Ereignisband, sobald sie möglich sind.
   modes: [
     { id: 'laufen', label: 'Laufen', hotbar: 'leiste', touchActions: ['jump', 'hecht', 'use'], pointer: 'locked', crosshair: 'dot', dpad: 'hud' },
     { id: 'bauen', label: 'Bauen', hotbar: 'leiste', touchActions: ['jump', 'secondary', 'use'], pointer: 'locked', crosshair: 'dot', dpad: 'hud' },
+    // Großbauen (3.E, #1845): „Setzen“ setzt die Ecken des Rahmens bzw. das Ziel der Kopie; erreichbar nur mit Schalter.
+    { id: 'werkzeuge', label: 'Großbauen', hotbar: 'leiste', touchActions: ['jump', 'secondary', 'use'], pointer: 'locked', crosshair: 'target', dpad: 'hud' },
   ],
   widgets: ['hotbar', 'goal', 'crosshair', 'feed', 'touchMove', 'touchLook', 'touchActions', 'bagButton', 'modeButton', 'menuButton', 'radialButton', 'keyLegend'],
   // Schnellverschieben zwischen Beutel und gemeinsamer Kiste (nur im Raum sichtbar); allein legt „Rüberlegen“ auf die Leiste.

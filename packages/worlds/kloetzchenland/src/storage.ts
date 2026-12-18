@@ -46,6 +46,11 @@ export interface KloetzchenDocument {
   rev: number;
   seed: string;
   allowGuestsBuild: boolean;
+  /**
+   * Bauwerkzeuge (3.E, #1845): Gäste dürfen auch großbauen (Stufe „großbauen“); fehlt = nur „bauen“. Gilt nur im Raum,
+   * wird nicht lokal gespeichert.
+   */
+  guestTools?: true;
   deltas: VoxelDeltaTuple[];
   /** Inhalt der gefüllten Kisten, Schlüssel „x,y,z“ der Blockzelle; fehlt, solange keine Kiste Inhalt hat. */
   kisten?: KistenInhalt;
@@ -88,9 +93,13 @@ export function cloneKloetzchenDoc(doc: KloetzchenDocument): KloetzchenDocument 
     rev: doc.rev,
     seed: doc.seed,
     allowGuestsBuild: doc.allowGuestsBuild,
+    ...guestToolsField(doc),
     deltas: doc.deltas.map((d) => (d[5] ? ([d[0], d[1], d[2], d[3], d[4], d[5]] as const) : ([d[0], d[1], d[2], d[3], d[4]] as const))),
   };
 }
+
+/** Recht „großbauen“ der Gäste übernehmen (fehlt, wenn aus). */
+export const guestToolsField = (doc: Pick<KloetzchenDocument, 'guestTools'>): { guestTools?: true } => (doc.guestTools ? { guestTools: true } : {});
 
 const copyDelta = (d: VoxelDeltaTuple): VoxelDeltaTuple => (d[5] ? [d[0], d[1], d[2], d[3], d[4], d[5]] : [d[0], d[1], d[2], d[3], d[4]]);
 const cellKey = (d: VoxelDeltaTuple): string => `${d[0]},${d[1]},${d[2]}:${d[3]}`;
@@ -108,6 +117,7 @@ export function appendDeltaToDoc(
     rev: doc.rev + 1,
     seed: doc.seed,
     allowGuestsBuild: doc.allowGuestsBuild,
+    ...guestToolsField(doc),
     deltas: filtered,
   };
 }
@@ -116,7 +126,7 @@ export function appendDeltaToDoc(
 export function appendDeltasToDoc(doc: KloetzchenDocument, deltas: readonly VoxelDeltaTuple[]): KloetzchenDocument {
   if (deltas.length === 0) return doc;
   if (deltas.length === 1) return appendDeltaToDoc(doc, deltas[0]!);
-  return { ...kistenFields(doc.kisten), rev: doc.rev + 1, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild, deltas: mergeDeltaLists(doc.deltas, deltas) };
+  return { ...kistenFields(doc.kisten), rev: doc.rev + 1, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild, ...guestToolsField(doc), deltas: mergeDeltaLists(doc.deltas, deltas) };
 }
 
 /** Ältere und neuere Änderungen zusammenführen; je Zelle gilt die neuere, die Reihenfolge bleibt „älteste zuerst“. */

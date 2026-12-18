@@ -28,7 +28,7 @@ describe('Bauvorlagen (#1640)', () => {
 
   it('lassen sich viermal drehen und kommen wieder an', () => {
     const v = vorlageById('fachwerk-mittel')!;
-    const key = (l: readonly (readonly number[])[]) => l.map((b) => b.join(',')).sort().join('|');
+    const key = (l: readonly (readonly (number | undefined)[])[]) => l.map((b) => b.join(',')).sort().join('|');
     const viermal = drehe({ ...v, ...drehe(v, 1) }, 3);
     expect(key(viermal.bloecke)).toBe(key(v.bloecke));
     expect(drehe(v, 1).groesse).toEqual([v.groesse[2], v.groesse[1], v.groesse[0]]);

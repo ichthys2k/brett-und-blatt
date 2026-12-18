@@ -51,6 +51,16 @@ import {
   ChunkMesh,
   vorlageInWelt,
   type Vorlage,
+  BauVerlauf,
+  bauZelleSetzen,
+  placementMeta,
+  shapeOf,
+  umkehrZellen,
+  type Auswahl,
+  type BauAenderung,
+  type BauLeser,
+  type BauPunkt,
+  type BauZelle,
   DEFAULT_VOXEL_WORLD_BOUNDS,
   MeshHostTransport,
   STREAMING_VOXEL_WORLD_BOUNDS,
@@ -158,6 +168,21 @@ import { KISTE_NOTICE_FULL, applyKistenLocal, containerOfSlots, kistenKeyOf } fr
 import { createKistenNet, type KistenAccess } from '../kistenNet';
 import { assignLeiste, isLeisteItem, LEISTE_ITEMS, loadKreislaufWithInventory, loadLeiste, onBeutelChange, sameBeutel, saveKreislaufWithInventory, saveLeiste } from '../inventar';
 import { MiningFx } from './miningFx';
+import {
+  BAUWERKZEUGE_SWITCH_KEY,
+  BAU_WERKZEUGE,
+  BUILD_LEVEL_LABELS,
+  BUILD_LEVEL_NOTICES,
+  BauSitzung,
+  bauSchutz,
+  bauwerkzeugeEnabled,
+  bloeckeText,
+  buildLevelOf,
+  hasKloetzchenToolPermission,
+  nextBuildLevel,
+  rightsOfLevel,
+  type BauWerkzeug,
+} from '../bauwerkzeuge';
 import { FORMEN_SWITCH_KEY, formenEnabled, isFormItem, planBreakExtras, planPlacement, planUse, operateLabel, type FormCell } from '../formen';
 import { WorldAnimals } from './WorldAnimals';
 import { animalsEnabled, ANIMALS_SWITCH_KEY } from '../tiere';
@@ -367,6 +392,14 @@ export interface KloetzchenStageProps {
   placeItem: ItemKey | null;
   /** HUD-Modus: bestimmt die drei Daumenknöpfe (Laufen: Hecht, Bauen: Setzen). */
   buildMode?: boolean;
+  /**
+   * Bauwerkzeuge (3.E, #1845): Modus „Großbauen“. „Setzen“ baut dann nicht, sondern ruft `onToolSecondary` (Ecke setzen
+   * bzw. Ziel der Kopie); `selection` zeigt den Rahmen als Drahtrahmen; `onBauDone` meldet jeden fertigen Vorgang.
+   */
+  toolMode?: boolean;
+  onToolSecondary?: () => void;
+  selection?: Auswahl | null;
+  onBauDone?: (kind: BauVorgang, geaendert: BauAenderung[], fremd: number) => void;
   canBuildHere: boolean;
   /** Startpunkt `[x, z]` (Klötzchenland: Dorfplatz bei 8, 8; Dorf Brezelbach: südlich vom Brunnen). */
   spawn?: readonly [number, number];
@@ -419,8 +452,25 @@ export interface KloetzchenStageProps {
   onSocialChange?: () => void;
 }
 
+/** Art eines Bau-Vorgangs der Warteschlange: neuer Schritt, Rückgängig, Wiederholen (3.E, #1845). */
+export type BauVorgang = 'neu' | 'rueck' | 'wieder';
+
+/** Was die Bauwerkzeuge von der Bühne brauchen (3.E, #1845). */
+export interface KloetzchenBauAccess {
+  /** Anvisierter Block (Zelle), Zelle davor, Blockart und Blickwinkel; `null` ohne Ziel in Reichweite. */
+  aim: () => { block: BauPunkt; place: BauPunkt; blockId: number; yaw: number } | null;
+  read: BauLeser;
+  /** Ist der Kisteninhalt an diesem Ort nicht leer? */
+  hasContent: (x: number, y: number, z: number) => boolean;
+  /** Zellen nach und nach setzen (online in Stapeln zu 64 im erlaubten Tempo); `false`, solange noch ein Vorgang läuft. */
+  run: (cells: readonly BauZelle[], kind: BauVorgang) => boolean;
+  busy: () => boolean;
+}
+
 /** Handlungen der Bühne, die Knöpfe außerhalb der Leinwand auslösen. */
 export interface KloetzchenActions {
+  /** Bauwerkzeuge (3.E, #1845). */
+  bau: KloetzchenBauAccess;
   interact: (kind: 'break' | 'place') => void;
   /** Tür, Zauntor oder Falltür im Blick öffnen bzw. schließen (#1843). */
   use: () => void;
@@ -983,7 +1033,10 @@ function VoxelSceneContent({
   bubbleLayer,
   bandLayer,
   pointMarks,
+  selection = null,
 }: {
+  /** Rahmen der Bauwerkzeuge (3.E, #1845), als Drahtrahmen in einem Zeichenaufruf. */
+  selection?: Auswahl | null;
   minLight: number;
   bubbleLayer: PhraseBubbleLayerProps;
   bandLayer: GroupBandLayerProps;
@@ -1036,6 +1089,35 @@ function VoxelSceneContent({
       (highlightObj.material as LineBasicMaterial).dispose();
     };
   }, [highlightObj, targetHighlightRef]);
+
+  // Rahmen der Bauwerkzeuge: ein Würfel aus Kanten, verschoben und gestreckt auf die Auswahl (ein Zeichenaufruf).
+  const selectionObj = useMemo(() => {
+    const box = new BoxGeometry(1, 1, 1);
+    const edges = new EdgesGeometry(box);
+    box.dispose();
+    const lines = new LineSegments(edges, new LineBasicMaterial({ color: '#f4d35e' }));
+    lines.visible = false;
+    lines.renderOrder = 6;
+    return lines;
+  }, []);
+  useEffect(
+    () => () => {
+      selectionObj.geometry.dispose();
+      (selectionObj.material as LineBasicMaterial).dispose();
+    },
+    [selectionObj],
+  );
+  useEffect(() => {
+    if (!selection) {
+      selectionObj.visible = false;
+      return;
+    }
+    const [x0, y0, z0] = selection.min;
+    const [x1, y1, z1] = selection.max;
+    selectionObj.position.set((x0 + x1 + 1) / 2, (y0 + y1 + 1) / 2, (z0 + z1 + 1) / 2);
+    selectionObj.scale.set(x1 - x0 + 1.04, y1 - y0 + 1.04, z1 - z0 + 1.04);
+    selectionObj.visible = true;
+  }, [selection, selectionObj]);
 
   const effectiveCamera: WorldCameraMode =
     cameraMode === 'vrDiorama' && vrEgoComfort ? 'first' : cameraMode;
@@ -1099,6 +1181,7 @@ function VoxelSceneContent({
         ))}
 
         <primitive object={highlightObj} />
+        <primitive object={selectionObj} />
         {animals && <WorldAnimals gridRef={gridRef} playerPoseRef={playerPoseRef} quality={quality} />}
         {miningFx && <primitive object={miningFx.group} />}
         <PointMarkLayer marks={pointMarks} />
@@ -1289,6 +1372,10 @@ export function KloetzchenStage({
   placeBlockId,
   placeItem,
   buildMode = false,
+  toolMode = false,
+  onToolSecondary,
+  selection = null,
+  onBauDone,
   canBuildHere,
   spawn: spawnXZ = DEFAULT_SPAWN,
   worldId = meta.id,
@@ -1673,9 +1760,23 @@ export function KloetzchenStage({
   );
 
   /** Warteschlange der Bauvorlage: Online Stapel zu 64 Blöcken (`bau`, Rate 120 Blöcke/s des Servers), allein schneller. */
-  const stempelQueueRef = useRef<{ x: number; y: number; z: number; block: number }[]>([]);
+  const stempelQueueRef = useRef<BauZelle[]>([]);
   const stempelStepRef = useRef<() => void>(() => undefined);
   const stempelLastBauRef = useRef(0);
+  /** Laufender Vorgang der Warteschlange (Vorlage oder Bauwerkzeug, 3.E): was wirklich geändert wurde, für Rückgängig. */
+  const bauOpRef = useRef<{ kind: BauVorgang; geaendert: BauAenderung[]; fremd: number } | null>(null);
+  const toolModeRef = useRef(toolMode);
+  toolModeRef.current = toolMode;
+  const onToolSecondaryRef = useRef(onToolSecondary);
+  onToolSecondaryRef.current = onToolSecondary;
+  const onBauDoneRef = useRef(onBauDone);
+  onBauDoneRef.current = onBauDone;
+  /** Spieltisch, Türen und Kisten mit Inhalt fasst weder Vorlage noch Bauwerkzeug an (3.E, nichts geht verloren). */
+  const bauSchutzRef = useRef(bauSchutz((x, y, z) => Boolean(kistenRef.current?.hasContent(kistenKeyOf([x, y, z])))));
+  const bauRead = useCallback<BauLeser>((x, y, z) => {
+    const grid = gridRef.current;
+    return [grid.getBlock(x, y, z), grid.getMeta(x, y, z)];
+  }, []);
 
   /** Mehrere Zellen auf einmal setzen (Tür, Formblöcke, #1843): ein Delta allein als `delta`, mehrere als Stapel `bau`. */
   const applyCells = useCallback(
@@ -1778,6 +1879,11 @@ export function KloetzchenStage({
         return;
       }
 
+      // Großbauen (3.E, #1845): „Setzen“ setzt eine Ecke des Rahmens bzw. das Ziel der Kopie, baut selbst nichts.
+      if (toolModeRef.current && onToolSecondaryRef.current) {
+        onToolSecondaryRef.current();
+        return;
+      }
       // Rechtsklick auf Tür, Zauntor oder Falltür benutzt sie, statt davor zu bauen (#1843).
       if (!vorlagenWahl.vorlage && operateAtPlayer()) return;
 
@@ -1793,6 +1899,7 @@ export function KloetzchenStage({
           return;
         }
         stempelQueueRef.current = vorlageInWelt(vorlagenWahl.vorlage, vorlagenWahl.viertel, targetCell[0], targetCell[1], targetCell[2]);
+        bauOpRef.current = { kind: 'neu', geaendert: [], fremd: 0 };
         onNotice(`Baue: ${vorlagenWahl.vorlage.name}`);
         onSound?.('stein-setzen');
         onGameEvent?.('placed');
@@ -1909,6 +2016,38 @@ export function KloetzchenStage({
   const sendPhraseRef = useRef<(id: number) => void>(() => undefined);
   useEffect(() => {
     actionTriggerRef.current = {
+      bau: {
+        aim: () => {
+          const grid = gridRef.current;
+          const pos = charStateRef.current.pos;
+          const { yaw, pitch } = cameraTargetRef.current;
+          const hit = computeTargetBlockForPlayer(pos, yaw, pitch, grid.blockQuery());
+          if (!hit) {
+            // Ohne Block im Blick: die freie Zelle vor der Figur (wie beim Setzen), damit Ecken auch in der Luft gehen.
+            const cell = findSafeFallbackPlaceCell(grid, pos, yaw, pitch);
+            if (!cell) return null;
+            return { block: [cell[0], cell[1], cell[2]], place: [cell[0], cell[1], cell[2]], blockId: grid.getBlock(cell[0], cell[1], cell[2]), yaw };
+          }
+          const b = hit.blockPos;
+          const p = hit.placePos;
+          return { block: [b[0], b[1], b[2]], place: [p[0], p[1], p[2]], blockId: hit.blockId, yaw };
+        },
+        read: bauRead,
+        hasContent: (x, y, z) => Boolean(kistenRef.current?.hasContent(kistenKeyOf([x, y, z]))),
+        run: (cells, kind) => {
+          if (stempelQueueRef.current.length > 0) return false;
+          if (!canBuildHereRef.current) return false;
+          if (cells.length === 0) {
+            onBauDoneRef.current?.(kind, [], 0);
+            return true;
+          }
+          stempelQueueRef.current = [...cells];
+          bauOpRef.current = { kind, geaendert: [], fremd: 0 };
+          if (cells.length > 0) onSound?.('stein-setzen');
+          return true;
+        },
+        busy: () => stempelQueueRef.current.length > 0,
+      },
       emote: (id) => sendEmoteRef.current(id),
       phrase: (id) => sendPhraseRef.current(id),
       social: socialActions,
@@ -1928,7 +2067,7 @@ export function KloetzchenStage({
     return () => {
       actionTriggerRef.current = null;
     };
-  }, [actionTriggerRef, interactAtPlayer, onNotice, rebuildFromDoc, operateAtPlayer, socialActions]);
+  }, [actionTriggerRef, bauRead, interactAtPlayer, onNotice, onSound, rebuildFromDoc, operateAtPlayer, socialActions]);
 
   stempelStepRef.current = () => {
     const queue = stempelQueueRef.current;
@@ -1941,13 +2080,20 @@ export function KloetzchenStage({
     const budget = online ? KLOETZCHEN_BAU_MAX : 60;
     const batch: VoxelDeltaTuple[] = [];
     const dirtyAll: ChunkCoord[] = [];
+    const op = bauOpRef.current;
     for (let n = 0; n < budget && queue.length > 0; n += 1) {
       const next = queue.shift()!;
-      if (grid.getBlock(next.x, next.y, next.z) === BLOCK_TABLE) continue;
-      const res = grid.setBlock(next.x, next.y, next.z, next.block);
-      if (!res) continue;
-      dirtyAll.push(...res.dirty);
-      batch.push(res.delta);
+      // Gleiche Regeln wie `wendeBauZellenAn`: nur, was noch erwartet aussieht und nicht geschützt ist (3.E).
+      const r = bauZelleSetzen(next, bauRead, (x, y, z, block, meta) => {
+        const res = grid.setBlock(x, y, z, block, meta);
+        if (!res) return false;
+        dirtyAll.push(...res.dirty);
+        batch.push(res.delta);
+        return true;
+      }, { geschuetzt: bauSchutzRef.current });
+      if (r === 'fremd') {
+        if (op) op.fremd += 1;
+      } else if (r && op) op.geaendert.push(r);
     }
     if (batch.length > 0) {
       stempelLastBauRef.current = now;
@@ -1957,7 +2103,11 @@ export function KloetzchenStage({
       const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
       onDocumentChanged(nextDoc, ev);
     }
-    if (queue.length === 0) onNotice('Fertig gebaut!', 'success');
+    if (queue.length === 0) {
+      onNotice(op?.kind === 'rueck' ? 'Zurückgenommen.' : 'Fertig gebaut!', 'success');
+      bauOpRef.current = null;
+      if (op) onBauDoneRef.current?.(op.kind, op.geaendert, op.fremd);
+    }
   };
   useEffect(() => {
     const timer = window.setInterval(() => stempelStepRef.current(), 40);
@@ -2300,6 +2450,7 @@ export function KloetzchenStage({
           chunkMeshes={chunkList}
           dioramaGroupRef={dioramaGroupRef}
           targetHighlightRef={targetHighlightRef}
+          selection={selection}
           cameraMode={cameraMode}
           vrEgoComfort={vrEgoComfort}
           cameraTargetRef={cameraTargetRef}
@@ -2523,7 +2674,7 @@ export function KloetzchenWorldView({
   // Schnellleiste und Beutel über das HUD (H1 #1804): neun Plätze aus `hud.ts`, Belegung je Gerät.
   const [selectedSlot, setSelectedSlotRaw] = useState(0);
   const [leiste, setLeiste] = useState<ItemKey[]>(() => loadLeiste());
-  const [hudMode, setHudMode] = useState<'laufen' | 'bauen'>('laufen');
+  const [hudMode, setHudMode] = useState<'laufen' | 'bauen' | 'werkzeuge'>('laufen');
   const hudModeRef = useRef(hudMode);
   hudModeRef.current = hudMode;
   const [bagOpen, setBagOpen] = useState(false);
@@ -2552,6 +2703,14 @@ export function KloetzchenWorldView({
   const dayNight = useMemo(() => readStoredSwitch(DAY_NIGHT_SWITCH_KEY, dayNightEnabled), []);
   const voxelLightOn = useMemo(() => readStoredSwitch(LIGHT_SWITCH_KEY, lightEnabled), []);
   const formenOn = useMemo(() => readStoredSwitch(FORMEN_SWITCH_KEY, formenEnabled), []);
+  // Bauwerkzeuge (3.E, #1845): nur mit Schalter `?bauen=1`; Sitzung (Ecken, Werkzeug, Kopie) und Verlauf je Spieler.
+  const bauOn = useMemo(() => readStoredSwitch(BAUWERKZEUGE_SWITCH_KEY, bauwerkzeugeEnabled), []);
+  const bauSitzung = useMemo(() => new BauSitzung(), []);
+  const bauVerlauf = useMemo(() => new BauVerlauf(), []);
+  const [bauTick, setBauTick] = useState(0);
+  const bauChanged = useCallback(() => setBauTick((n) => n + 1), []);
+  const [bauRadOpen, setBauRadOpen] = useState(false);
+  const canToolsRef = useRef(false);
   const BAUKASTEN = formenOn ? BAUKASTEN_FORMEN : BAUKASTEN_OHNE_FORMEN;
   // „Nacht heller“ (#1842): je Gerät gespeichert, hebt die Mindesthelligkeit an.
   const [nightBrighter, setNightBrighterState] = useState(() => {
@@ -2581,15 +2740,22 @@ export function KloetzchenWorldView({
   }, []);
   /** Modus „bauen“ öffnet den Vorlagenkatalog (Abschnitt 6), „laufen“ legt die Vorlage weg. */
   const toggleMode = useCallback(() => {
-    const next = hudModeRef.current === 'laufen' ? 'bauen' : 'laufen';
+    // Mit Bauwerkzeugen (3.E): Laufen → Bauen → Großbauen → Laufen; sonst Laufen ⇄ Bauen.
+    const cur = hudModeRef.current;
+    const next = cur === 'laufen' ? 'bauen' : cur === 'bauen' && canToolsRef.current ? 'werkzeuge' : 'laufen';
     setHudMode(next);
-    if (next === 'laufen') {
+    if (cur === 'werkzeuge') {
+      bauSitzung.aufheben();
+      setBauRadOpen(false);
+      bauChanged();
+    }
+    if (next === 'laufen' || next === 'werkzeuge') {
       setVorlageState(null);
       setKatalogOffen(false);
     } else if (katalogOn) {
       setKatalogOffen(true);
     }
-  }, [katalogOn]);
+  }, [katalogOn, bauSitzung, bauChanged]);
   const kreislaufOn = useMemo(() => {
     // In der Lobby (Dorf) wird nicht geschürft oder gebastelt
     if (typeof window === 'undefined' || variant.lobby) return false;
@@ -2743,6 +2909,17 @@ export function KloetzchenWorldView({
   const startXZ = useMemo(() => (variant.lobby ? startFromSearch() : null) ?? variant.spawn, [variant]);
   const lobbyBuild = useMemo(() => !variant.lobby || lobbyBuildEnabled(), [variant]);
   const canBuildHere = lobbyBuild && (!code || hasKloetzchenBuildPermission(doc.allowGuestsBuild, youId, hostId));
+  // Bauwerkzeuge nur mit Schalter, nie im Dorf, und im Raum nur für Raumleitung oder Gäste mit Stufe „großbauen“.
+  const canTools = bauOn && !variant.lobby && canBuildHere && (!code || hasKloetzchenToolPermission(doc, youId, code ? hostId : null));
+  canToolsRef.current = canTools;
+  useEffect(() => {
+    if (canTools || hudMode !== 'werkzeuge') return;
+    setHudMode('bauen');
+    bauSitzung.aufheben();
+    setBauRadOpen(false);
+    bauChanged();
+    showNotice('Die Bauwerkzeuge sind gerade nicht freigegeben.', 'info');
+  }, [canTools, hudMode, bauSitzung, bauChanged, showNotice]);
   const forceTouch = typeof window !== 'undefined' && (window.location.hash.includes('touch=1') || window.location.search.includes('touch=1'));
 
   // Ruhiger Hinweis (Statusbereich des HUD, ohne Drucksprache), sobald 90 % der Änderungen belegt sind; einmal je Sitzung.
@@ -2796,15 +2973,25 @@ export function KloetzchenWorldView({
 
   const handleToggleGuestRights = useCallback(() => {
     if (!isHost) return;
-    const nextAllow = !docRef.current.allowGuestsBuild;
+    // Drei Stufen mit Bauwerkzeugen (3.E): nur schauen → bauen → Bauwerkzeuge; ohne Schalter nur schauen ⇄ bauen.
+    const level = nextBuildLevel(buildLevelOf(docRef.current), bauOn && !variant.lobby);
+    const rights = rightsOfLevel(level);
+    const { guestTools: _old, ...rest } = docRef.current;
+    void _old;
     const nextDoc: KloetzchenDocument = {
-      ...docRef.current,
+      ...rest,
       rev: docRef.current.rev + 1,
-      allowGuestsBuild: nextAllow,
+      allowGuestsBuild: rights.allowGuestsBuild,
+      ...(rights.guestTools ? { guestTools: true as const } : {}),
     };
-    handleDocumentChanged(nextDoc, { type: 'setRights', allowGuestsBuild: nextAllow, by: youId });
-    showNotice(nextAllow ? 'Gäste dürfen jetzt mitbauen.' : 'Nur Raumleitung darf jetzt bauen.');
-  }, [handleDocumentChanged, isHost, showNotice, youId]);
+    handleDocumentChanged(nextDoc, {
+      type: 'setRights',
+      allowGuestsBuild: rights.allowGuestsBuild,
+      ...(rights.guestTools ? { guestTools: true } : {}),
+      by: youId,
+    });
+    showNotice(BUILD_LEVEL_NOTICES[level]);
+  }, [bauOn, handleDocumentChanged, isHost, showNotice, variant.lobby, youId]);
 
   // --- HUD (H1 #1804): Leiste, Beutel, Modus, Ziel, Fadenkreuz und Ereignisband aus `@brett-und-blatt/hud` ---
   const placeItem: ItemKey | null = leiste[selectedSlot] ?? null;
@@ -2999,6 +3186,108 @@ export function KloetzchenWorldView({
     },
     [kisteOpenKey, kistenNet, kreislaufBridge, kisteRefusal, handleDocumentChanged],
   );
+  // --- Bauwerkzeuge (3.E, #1845): Rahmen, Werkzeug, Vorschau und Verlauf; die Bühne setzt die Zellen nach und nach ---
+  const inRoom = Boolean(code);
+  const bauSelection = useMemo(() => {
+    void bauTick;
+    return hudMode === 'werkzeuge' ? bauSitzung.anzeige(inRoom) : null;
+  }, [bauTick, hudMode, bauSitzung, inRoom]);
+  const bauPlan = useCallback(
+    (ziel: BauPunkt | null) => {
+      const bau = actionTriggerRef.current?.bau;
+      if (!bau) return;
+      const yaw = bau.aim()?.yaw ?? 0;
+      // Gewählter Block der Leiste, ausgerichtet wie beim Setzen (Förderband, Treppe …); kostenfrei wie die Vorlagen.
+      const block = facingBlock(placeBlockId, yaw);
+      const r = bauSitzung.plane({ read: bau.read, block, meta: placementMeta(shapeOf(block), yaw), inRoom, schutz: bauSchutz(bau.hasContent), ziel });
+      if (!r.ok) showNotice(r.reason, 'warning');
+      else if (r.vorhaben.werkzeug === 'kopieren') showNotice(`${r.vorhaben.text} Jetzt „Einfügen“ wählen.`, 'success');
+      else showNotice(`${r.vorhaben.text} Noch einmal „Ausführen“ zum Bauen.`);
+      bauChanged();
+    },
+    [bauChanged, bauSitzung, inRoom, placeBlockId, showNotice],
+  );
+  const bauSecondary = useCallback(() => {
+    const bau = actionTriggerRef.current?.bau;
+    if (!bau) return;
+    const aim = bau.aim();
+    if (!aim) {
+      showNotice('Kein Block in Reichweite.', 'warning');
+      return;
+    }
+    if (bauSitzung.werkzeug === 'einfuegen') {
+      bauPlan(aim.place);
+      return;
+    }
+    showNotice(bauSitzung.setzeEcke(aim.block, aim.blockId, inRoom));
+    bauChanged();
+  }, [bauChanged, bauPlan, bauSitzung, inRoom, showNotice]);
+  const bauActionRef = useRef<(id: string) => void>(() => undefined);
+  bauActionRef.current = (id: string) => {
+    const bau = actionTriggerRef.current?.bau;
+    if (!bau) return;
+    if (id === 'aufheben') {
+      bauSitzung.aufheben();
+      showNotice('Rahmen aufgehoben.');
+      bauChanged();
+      return;
+    }
+    if (bau.busy()) {
+      showNotice('Es wird noch gebaut – gleich geht es weiter.', 'warning');
+      return;
+    }
+    if (id === 'ausfuehren') {
+      const v = bauSitzung.vorhaben;
+      if (v) {
+        if (bau.run(v.zellen, 'neu')) {
+          bauSitzung.vorhaben = null;
+          onGameEvent?.('placed');
+        } else showNotice('Bauen ist hier gerade nicht erlaubt.', 'warning');
+      } else if (bauSitzung.werkzeug === 'drehen' || bauSitzung.werkzeug === 'spiegeln') {
+        bauPickRef.current(bauSitzung.werkzeug);
+        return;
+      } else bauPlan(bauSitzung.werkzeug === 'einfuegen' ? (bau.aim()?.place ?? null) : null);
+      bauChanged();
+      return;
+    }
+    const step = id === 'rueckgaengig' ? bauVerlauf.nimmRueckgaengig() : bauVerlauf.nimmWiederholen();
+    if (!step) {
+      showNotice(id === 'rueckgaengig' ? 'Nichts zum Rückgängigmachen.' : 'Nichts zum Wiederholen.');
+      return;
+    }
+    if (!bau.run(umkehrZellen(step), id === 'rueckgaengig' ? 'rueck' : 'wieder')) {
+      // Nicht angenommen: Schritt bleibt, wo er war.
+      if (id === 'rueckgaengig') bauVerlauf.nachWiederholen(step);
+      else bauVerlauf.nachRueckgaengig(step);
+      showNotice('Bauen ist hier gerade nicht erlaubt.', 'warning');
+    }
+    bauChanged();
+  };
+  const bauPickRef = useRef<(id: BauWerkzeug) => void>(() => undefined);
+  bauPickRef.current = (id: BauWerkzeug) => {
+    setBauRadOpen(false);
+    if (id === 'drehen' || id === 'spiegeln') {
+      showNotice(id === 'drehen' ? bauSitzung.dreheAblage() : bauSitzung.spiegeleAblage());
+      if (bauSitzung.ablage) bauSitzung.werkzeug = 'einfuegen';
+    } else {
+      bauSitzung.werkzeug = id;
+      bauSitzung.vorhaben = null;
+      const t = BAU_WERKZEUGE.find((w) => w.id === id)!;
+      showNotice(`Werkzeug: ${t.label}. ${t.note}`);
+    }
+    bauChanged();
+  };
+  const onBauDone = useCallback(
+    (kind: 'neu' | 'rueck' | 'wieder', geaendert: BauAenderung[], fremd: number) => {
+      if (kind === 'neu') bauVerlauf.neu(geaendert);
+      else if (kind === 'rueck') bauVerlauf.nachRueckgaengig(geaendert);
+      else bauVerlauf.nachWiederholen(geaendert);
+      if (fremd > 0) showNotice(`${bloeckeText(fremd)} ${fremd === 1 ? 'blieb' : 'blieben'} stehen – dort hat jemand weitergebaut, oder ${fremd === 1 ? 'er ist' : 'sie sind'} geschützt.`, 'info');
+      bauChanged();
+    },
+    [bauChanged, bauVerlauf, showNotice],
+  );
+
   const haveInBeutel = useCallback((item: string) => countOf(kreislaufState.beutel, item as ItemKey), [kreislaufState.beutel]);
 
   const hasReactions = (reactionChoices.length > 0 && Boolean(onReactionPick)) || Boolean(connection);
@@ -3013,6 +3302,10 @@ export function KloetzchenWorldView({
         if (vorlagenWahl.vorlage) setViertel((q) => (q + 1) % 4);
       } else if (id === 'benutzen') {
         actionTriggerRef.current?.use();
+      } else if (id === 'werkzeug') {
+        if (hudModeRef.current === 'werkzeuge') setBauRadOpen((open) => !open);
+      } else if (id === 'ausfuehren' || id === 'rueckgaengig' || id === 'wiederholen' || id === 'aufheben') {
+        if (hudModeRef.current === 'werkzeuge') bauActionRef.current(id);
       } else if (id === 'tisch') {
         const g = tableGameRef.current;
         if (g && onOpenGameRef.current) onOpenGameRef.current(g.game);
@@ -3020,7 +3313,7 @@ export function KloetzchenWorldView({
     },
     [toggleMode, hasReactions],
   );
-  const windowOpen = bagOpen || radialOpen || menuOpen || social !== null || kisteOpenKey !== null;
+  const windowOpen = bagOpen || radialOpen || menuOpen || social !== null || kisteOpenKey !== null || bauRadOpen;
   useHudKeys({
     spec: KLOETZCHEN_HUD,
     mode: hudMode,
@@ -3132,6 +3425,67 @@ export function KloetzchenWorldView({
         : null,
     );
   }, [device, pin, viertel, vorlage]);
+
+  // Großbauen (3.E): Zeile mit Stand und Knöpfen, solange der Modus läuft (Handy, Maus und VR-Strahl tippen sie an).
+  useEffect(() => {
+    void bauTick;
+    if (hudMode !== 'werkzeuge') {
+      pin('bauwerkzeug', null);
+      pin('bauverlauf', null);
+      return;
+    }
+    const k = (action: string) => keyHint(KLOETZCHEN_HUD, 'werkzeuge', action, device);
+    const label = (text: string, action: string) => (k(action) ? `${text} (${k(action)})` : text);
+    const tool = BAU_WERKZEUGE.find((w) => w.id === bauSitzung.werkzeug)!;
+    const run = (id: string) => () => bauActionRef.current(id);
+    const v = bauSitzung.vorhaben;
+    const s = bauSitzung.auswahl(inRoom);
+    const text = v
+      ? `Vorschau: ${v.text}`
+      : bauSitzung.werkzeug === 'einfuegen'
+        ? bauSitzung.ablage
+          ? `Einfügen: Kopie aus ${bloeckeText(bauSitzung.ablage.bloecke.length)}, ${bauSitzung.viertel * 90}° – schau auf den Platz und setze`
+          : 'Einfügen: erst etwas kopieren'
+        : s
+          ? `Rahmen ${s.max[0] - s.min[0] + 1} × ${s.max[1] - s.min[1] + 1} × ${s.max[2] - s.min[2] + 1}`
+          : bauSitzung.ecke1
+            ? 'Ecke 1 gesetzt – jetzt die gegenüberliegende Ecke setzen'
+            : `Großbauen: zwei Ecken setzen (${hintFor(KLOETZCHEN_HUD, 'secondary', device, 'werkzeuge')})`;
+    pin('bauwerkzeug', {
+      text,
+      actions: v
+        ? [
+            { label: label('Ja, ausführen', 'ausfuehren'), onPress: run('ausfuehren'), data: { 'bau-ausfuehren': '' } },
+            {
+              label: 'Abbrechen',
+              onPress: () => {
+                bauSitzung.vorhaben = null;
+                bauChanged();
+              },
+              data: { 'bau-abbrechen': '' },
+            },
+          ]
+        : [
+            { label: label(tool.label, 'werkzeug'), onPress: () => setBauRadOpen(true), data: { 'bau-werkzeug': '' } },
+            { label: label('Ausführen', 'ausfuehren'), onPress: run('ausfuehren'), data: { 'bau-ausfuehren': '' } },
+          ],
+    });
+    // Eine Zeile trägt höchstens zwei Knöpfe: Rückgängig und Wiederholen stehen darunter, sobald es etwas gibt.
+    const undo = bauVerlauf.kannRueckgaengig;
+    const redo = bauVerlauf.kannWiederholen;
+    pin(
+      'bauverlauf',
+      undo || redo
+        ? {
+            text: undo ? `Eigene Schritte: ${bauVerlauf.schritte}` : 'Zurückgenommen',
+            actions: [
+              ...(undo ? [{ label: label('Rückgängig', 'rueckgaengig'), onPress: run('rueckgaengig'), data: { 'bau-rueckgaengig': '' } }] : []),
+              ...(redo ? [{ label: label('Wiederholen', 'wiederholen'), onPress: run('wiederholen'), data: { 'bau-wiederholen': '' } }] : []),
+            ],
+          }
+        : null,
+    );
+  }, [bauChanged, bauSitzung, bauTick, bauVerlauf, device, hudMode, inRoom, pin]);
 
   return (
     <div
@@ -3301,7 +3655,7 @@ export function KloetzchenWorldView({
                       aria-pressed={doc.allowGuestsBuild}
                       onClick={handleToggleGuestRights}
                     >
-                      {doc.allowGuestsBuild ? 'Gäste: bauen erlaubt' : 'Gäste: nur schauen'}
+                      {BUILD_LEVEL_LABELS[buildLevelOf(doc)]}
                     </button>
                   )}
                   {onCopyRoom && (
@@ -3381,7 +3735,11 @@ export function KloetzchenWorldView({
           slotCount={leiste.length}
           placeBlockId={placeBlockId}
           placeItem={placeItem}
-          buildMode={hudMode === 'bauen'}
+          buildMode={hudMode !== 'laufen'}
+          toolMode={hudMode === 'werkzeuge'}
+          onToolSecondary={bauSecondary}
+          selection={bauSelection}
+          onBauDone={onBauDone}
           canBuildHere={canBuildHere}
           spawn={startXZ}
           worldId={variant.id}
@@ -3435,15 +3793,29 @@ export function KloetzchenWorldView({
               />
             ),
             bagButton: <HudActionButton spec={KLOETZCHEN_HUD} mode={hudMode} action={actionOf('bag')} pressed={bagOpen} onPress={() => setBagOpen((open) => !open)} />,
-            modeButton: <HudActionButton spec={KLOETZCHEN_HUD} mode={hudMode} action={actionOf('mode')} label="Bauen" pressed={hudMode === 'bauen'} onPress={toggleMode} />,
+            modeButton: <HudActionButton spec={KLOETZCHEN_HUD} mode={hudMode} action={actionOf('mode')} label={hudMode === 'werkzeuge' ? 'Großbauen' : 'Bauen'} pressed={hudMode !== 'laufen'} onPress={toggleMode} />,
             goal: goal ? <GoalChip title={goal.title} lines={goal.lines} /> : null,
             crosshair: crosshairOn ? <Crosshair label={hud.aimingBlock} active={Boolean(hud.aimingBlock)} /> : null,
             feed: <EventFeed lines={feed.lines} />,
             radialButton: hasReactions ? <HudActionButton spec={KLOETZCHEN_HUD} mode={hudMode} action={actionOf('radial')} pressed={radialOpen} onPress={() => setRadialOpen((open) => !open)} /> : null,
             menuButton: <HudActionButton spec={KLOETZCHEN_HUD} mode={hudMode} action={actionOf('menu')} pressed={menuOpen} onPress={() => setMenuOpen((open) => !open)} />,
-            keyLegend: <KeyLegend entries={legend} />,
+            // Im Großbauen nennen die Knöpfe im Ereignisband ihre Tasten selbst; die Tastenleiste machte dort Platz (3.E).
+            keyLegend: hudMode === 'werkzeuge' ? null : <KeyLegend entries={legend} />,
           }}
         >
+          {bauRadOpen && (
+            <RadialMenu
+              title="Bauwerkzeuge"
+              items={BAU_WERKZEUGE.map((w) => ({
+                id: w.id,
+                label: w.label,
+                note: w.note,
+                disabled: (w.id === 'einfuegen' || w.id === 'drehen' || w.id === 'spiegeln') && !bauSitzung.ablage,
+              }))}
+              onPick={(id) => bauPickRef.current(id as BauWerkzeug)}
+              onClose={() => setBauRadOpen(false)}
+            />
+          )}
           {radialOpen && hasReactions && (
             <RadialMenu
               title="Reaktionen"
