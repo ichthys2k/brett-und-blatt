@@ -499,6 +499,12 @@ export function configureClass(state: ClassState, token: unknown, change: { name
 }
 
 export const mayDissolve = (state: ClassState, token: unknown): boolean => validToken(token) && state.members[token]?.lead === true;
+
+/** Ist dieses Gerät eine Mitleitung, die die Lehrkraft-Rolle in der Schule verloren hat (#743)? Dann ruhen alle Leitungsrechte (SRV-A-7). */
+export const isBlockedLead = (state: ClassState, token: unknown, blocked: readonly string[]): boolean => {
+  const member = validToken(token) ? state.members[token] : undefined;
+  return !!member && member.lead === true && blocked.includes(member.id);
+};
 export const isClassExpired = (state: ClassState, now: number): boolean => now >= state.lastActive + CLASS_TTL_MS;
 
 /** Was die Karten zeigen dürfen; ist Brezelbach abgeschaltet (#856), fehlt auch der Brezelbach-Abschnitt. */
@@ -1060,6 +1066,7 @@ export function classLoginList(state: ClassState): { name: string; members: { lo
 /** Wie lange ein Anmeldewunsch gilt: so lange wie der Kopplungsvorgang (#732). */
 export const LOGIN_REQUEST_TTL_MS = 3 * 60 * 1000;
 export const LOGIN_REQUEST_MAX = 10;
+export const LOGIN_REQUEST_PER_CHILD = 3;
 const PAIRING_PATTERN = /^[A-HJ-NP-Z2-9]{6}$/;
 
 /** Offene, noch frische Anmeldewünsche mit Name und Bild des Kindes; die neuesten zuerst. */
@@ -1074,12 +1081,14 @@ export function liveLoginRequests(state: ClassState, now: number): { login: stri
     .sort((a, b) => b.at - a.at);
 }
 
-/** Ein Klassengerät bittet um Anmeldung (#735). Öffentlich (nur mit Klassencode), daher klein gehalten: je Kind ein Wunsch, höchstens zehn. */
+/** Ein Klassengerät bittet um Anmeldung (#735). Öffentlich (nur mit Klassencode), daher klein gehalten: je Kind höchstens drei Wünsche (ein fremder Wunsch verdrängt nie den echten, SRV-A-11), insgesamt zehn. */
 export function askLogin(state: ClassState, login: unknown, pairing: unknown, now: number): Outcome {
   if (typeof login !== 'string' || !Object.values(state.members).some((m) => m.login === login)) return fail('Dieses Kind gibt es in der Klasse nicht.');
   if (typeof pairing !== 'string' || !PAIRING_PATTERN.test(pairing)) return fail('Ungültiger Code.');
-  const live = (state.loginRequests ?? []).filter((r) => now < r.at + LOGIN_REQUEST_TTL_MS && r.login !== login);
-  if (live.length >= LOGIN_REQUEST_MAX) return fail('Gerade warten zu viele Anmeldungen. Bitte gleich noch einmal.');
+  // Derselbe Kopplungscode erneuert nur seinen Wunsch; ein anderer Code kommt dazu, statt den vorhandenen zu ersetzen.
+  const live = (state.loginRequests ?? []).filter((r) => now < r.at + LOGIN_REQUEST_TTL_MS && !(r.login === login && r.pairing === pairing));
+  const ofChild = live.filter((r) => r.login === login);
+  if (live.length >= LOGIN_REQUEST_MAX || ofChild.length >= LOGIN_REQUEST_PER_CHILD) return fail('Gerade warten zu viele Anmeldungen. Bitte gleich noch einmal.');
   state.loginRequests = [...live, { login, pairing, at: now }];
   return ok;
 }

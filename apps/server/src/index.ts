@@ -110,6 +110,7 @@ import {
   isClassExpired,
   joinClass,
   leaveClass,
+  isBlockedLead,
   mayDissolve,
   putCard,
   setClassGoal,
@@ -2737,6 +2738,10 @@ export class ClassRoom extends DurableObject<Env> {
     if (off) return reply(403, { error: FEATURE_OFF_MESSAGE, feature: off });
     // Mitleitungen aus der Schule (#743): wer die Rolle dort verloren hat, bekommt keine Ausweise mehr.
     const blocked = await this.blockedLeads(state);
+    // Mit der Rolle ruhen auch alle übrigen Leitungsrechte (SRV-A-7); ansehen und die Klasse verlassen bleibt möglich.
+    if (isBlockedLead(state, token, blocked) && body.action !== 'view' && body.action !== 'leave') {
+      return reply(403, { error: 'Deine Leitungsrechte ruhen: Du bist keine Lehrkraft der Schule mehr.' });
+    }
     switch (body.action) {
       case 'view':
         return reply(200, { view: classView(state, token, now, blocked) });
