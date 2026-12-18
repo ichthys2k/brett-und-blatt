@@ -1,8 +1,10 @@
-import { buildChunkMeshData, type ChunkNeighborSlices } from './greedyMesher';
+import { buildLitChunkMeshData, type ChunkMeshOptions, type ChunkNeighborSlices } from './greedyMesher';
+import type { ChunkLightRegion } from './light';
 import type { ChunkData } from '../light/types';
 
 /*
  * Web Worker für asynchrones Voxel-Greedy-Meshing (#1611, W8 #1620).
+ * Mit Lichtbereich (`region`, 3 × 3 × 3 Chunks, #1842) rechnet er zuerst das Licht und meshet dann mit `aLight`.
  * Überträgt erzeugte Vertex-/Index-Puffer per Zero-Copy Transferable zurück.
  */
 
@@ -12,13 +14,15 @@ export interface MesherWorkerRequest {
   revision: number;
   chunk: ChunkData;
   neighbors?: ChunkNeighborSlices;
+  region?: ChunkLightRegion | null;
+  options?: ChunkMeshOptions;
 }
 
 export interface MesherWorkerResponse {
   jobId: number;
   key: string;
   revision: number;
-  meshData: ReturnType<typeof buildChunkMeshData>;
+  meshData: ReturnType<typeof buildLitChunkMeshData>;
 }
 
 const workerScope = typeof self !== 'undefined' ? (self as unknown as {
@@ -29,21 +33,11 @@ const workerScope = typeof self !== 'undefined' ? (self as unknown as {
 if (workerScope && typeof workerScope.postMessage === 'function') {
   workerScope.onmessage = (ev: MessageEvent<MesherWorkerRequest>) => {
     const req = ev.data;
-    const meshData = buildChunkMeshData(req.chunk, req.neighbors);
-    const transfers: Transferable[] = [
-      meshData.opaque.positions.buffer,
-      meshData.opaque.normals.buffer,
-      meshData.opaque.tileUvs.buffer,
-      meshData.opaque.tileRects.buffer,
-      meshData.opaque.colors.buffer,
-      meshData.opaque.indices.buffer,
-      meshData.water.positions.buffer,
-      meshData.water.normals.buffer,
-      meshData.water.tileUvs.buffer,
-      meshData.water.tileRects.buffer,
-      meshData.water.colors.buffer,
-      meshData.water.indices.buffer,
-    ];
+    const meshData = buildLitChunkMeshData(req.chunk, req.neighbors, req.region, req.options);
+    const transfers: Transferable[] = [];
+    for (const sub of [meshData.opaque, meshData.water]) {
+      transfers.push(sub.positions.buffer, sub.normals.buffer, sub.tileUvs.buffer, sub.tileRects.buffer, sub.colors.buffer, sub.lights.buffer, sub.indices.buffer);
+    }
     workerScope.postMessage(
       {
         jobId: req.jobId,

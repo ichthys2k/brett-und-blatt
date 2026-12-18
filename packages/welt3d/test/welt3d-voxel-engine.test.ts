@@ -20,6 +20,9 @@ import {
   serializeVoxelDeltas,
   stepVoxelCharacter,
   wouldBlockOverlapPlayer,
+  buildLitChunkMeshData,
+  collectLightRegion,
+  enumerateChunkCoords,
   type ChunkData,
 } from '@brett-und-blatt/welt3d/light';
 import { VoxelMesherPool } from '@brett-und-blatt/welt3d';
@@ -273,5 +276,54 @@ describe('Delta-Tupel mit Zustand (WA-N)', () => {
     expect(dirty.length).toBeGreaterThan(0);
     const [lx, ly, lz] = indexToLocal(idx);
     expect(grid.getBlock(lx, CHUNK_SIZE + ly, lz)).toBe(BLOCK_STONE);
+  });
+});
+
+describe('Licht im Mesher (#1842)', () => {
+  it('liefert ohne Lichtfeld aLight = (1, 0) je Ecke und verschmilzt wie bisher', () => {
+    const chunk = makeEmptyChunk(0, 0, 0);
+    for (let z = 0; z < CHUNK_SIZE; z += 1) for (let x = 0; x < CHUNK_SIZE; x += 1) chunk.blocks[chunkIndex(x, 4, z)] = BLOCK_STONE;
+    const mesh = buildChunkMeshData(chunk);
+    expect(mesh.opaque.lights.length).toBe((mesh.opaque.positions.length / 3) * 2);
+    for (let i = 0; i < mesh.opaque.lights.length; i += 2) {
+      expect(mesh.opaque.lights[i]).toBe(1);
+      expect(mesh.opaque.lights[i + 1]).toBe(0);
+    }
+    expect(mesh.opaque.quadCount).toBe(6);
+  });
+
+  it('liefert mit Licht aLight im Bereich 0..1 und wächst auf der Startwelt um höchstens 50 % Dreiecke', () => {
+    const grid = new VoxelWorldGrid('kloetzchenland', DEFAULT_VOXEL_WORLD_BOUNDS);
+    let plain = 0;
+    let lit = 0;
+    let darker = 0;
+    for (const coord of enumerateChunkCoords(DEFAULT_VOXEL_WORLD_BOUNDS)) {
+      const chunk = grid.getChunk(coord)!;
+      const region = collectLightRegion(coord, (c) => grid.getChunk(c), DEFAULT_VOXEL_WORLD_BOUNDS.minCy, DEFAULT_VOXEL_WORLD_BOUNDS.maxCy);
+      const neighbors = {
+        px: grid.getChunk([coord[0] + 1, coord[1], coord[2]])?.blocks ?? null,
+        nx: grid.getChunk([coord[0] - 1, coord[1], coord[2]])?.blocks ?? null,
+        py: grid.getChunk([coord[0], coord[1] + 1, coord[2]])?.blocks ?? null,
+        ny: grid.getChunk([coord[0], coord[1] - 1, coord[2]])?.blocks ?? null,
+        pz: grid.getChunk([coord[0], coord[1], coord[2] + 1])?.blocks ?? null,
+        nz: grid.getChunk([coord[0], coord[1], coord[2] - 1])?.blocks ?? null,
+      };
+      const a = buildChunkMeshData(chunk, neighbors);
+      const b = buildLitChunkMeshData(chunk, neighbors, region);
+      plain += a.opaque.triangleCount + a.water.triangleCount;
+      lit += b.opaque.triangleCount + b.water.triangleCount;
+      for (const sub of [b.opaque, b.water]) {
+        expect(sub.lights.length).toBe((sub.positions.length / 3) * 2);
+        for (const v of sub.lights) {
+          expect(v).toBeGreaterThanOrEqual(0);
+          expect(v).toBeLessThanOrEqual(1);
+        }
+        for (let i = 0; i < sub.lights.length; i += 2) if (sub.lights[i]! < 1) darker += 1;
+      }
+    }
+    const growth = lit / plain - 1;
+    console.info(`[licht] Dreiecke Startwelt: ohne Licht ${plain}, mit Licht ${lit} (+${(growth * 100).toFixed(1)} %)`);
+    expect(darker).toBeGreaterThan(0); // Schatten unter Bäumen, Dächern und in Höhlen
+    expect(growth).toBeLessThanOrEqual(0.5);
   });
 });

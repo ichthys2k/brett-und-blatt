@@ -9,6 +9,15 @@ import {
   getVoxelFaceAppearance,
   type VoxelFaceDir,
 } from './chunks';
+import {
+  LIGHT_MAX,
+  computeChunkLight,
+  lightFieldHash,
+  lightFieldIndex,
+  neighborSlicesFromRegion,
+  type ChunkLightField,
+  type ChunkLightRegion,
+} from './light';
 
 /*
  * Greedy Mesher mit Face-Culling, Vertex-AO und Block-Atlas-UVs (#1611, W8 #1620).
@@ -31,6 +40,8 @@ export interface GreedySubMeshBuffers {
   tileUvs: Float32Array;
   tileRects: Float32Array;
   colors: Float32Array;
+  /** Licht je Ecke (#1842): Himmel und Block, je 0..1; ohne Lichtfeld überall (1, 0) wie bisher. */
+  lights: Float32Array;
   indices: Uint32Array;
   quadCount: number;
   triangleCount: number;
@@ -41,11 +52,27 @@ export interface ChunkMeshData {
   revision: number;
   opaque: GreedySubMeshBuffers;
   water: GreedySubMeshBuffers;
+  /** Fingerabdruck des Lichtfelds, aus dem gebaut wurde (nur mit Licht). */
+  lightHash?: number;
+  /** Dauer der Lichtrechnung in Millisekunden (nur mit Licht, zum Messen). */
+  lightMs?: number;
+}
+
+/** Wie fein Licht in den Verschmelzungsschlüssel eingeht: 16 Stufen (genau) oder 8 (weniger Dreiecke). */
+export interface ChunkMeshOptions {
+  lightLevels?: 16 | 8;
 }
 
 const ATLAS_LAYOUT = computeBlockAtlasLayout(BLOCK_ATLAS_TILES);
 
 const AO_CURVE = [0.56, 0.72, 0.87, 1] as const;
+/** Ecken einer Fläche in (u, v): gleiche Reihenfolge wie beim AO. */
+const LIGHT_CORNERS = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+] as const;
 
 interface FaceSpec {
   dir: VoxelFaceDir;
@@ -100,6 +127,7 @@ class MeshAcc {
   tuv: number[] = [];
   trect: number[] = [];
   col: number[] = [];
+  lit: number[] = [];
   idx: number[] = [];
   quadCount = 0;
 
@@ -118,6 +146,7 @@ class MeshAcc {
     tint: readonly [number, number, number],
     shade: number,
     ao: readonly [number, number, number, number],
+    light: readonly [number, number, number, number, number, number, number, number],
   ): void {
     const base = this.pos.length / 3;
     const pts = [p0, p1, p2, p3] as const;
@@ -137,6 +166,7 @@ class MeshAcc {
       this.tuv.push(uv[0], uv[1]);
       this.trect.push(u0, v0, uSize, vSize);
       this.col.push(tint[0] * k, tint[1] * k, tint[2] * k);
+      this.lit.push(light[i * 2]!, light[i * 2 + 1]!);
     }
 
     // Diagonale anhand der AO-Helligkeit kippen, damit keine Schattenartefakte entstehen
@@ -155,6 +185,7 @@ class MeshAcc {
       tileUvs: new Float32Array(this.tuv),
       tileRects: new Float32Array(this.trect),
       colors: new Float32Array(this.col),
+      lights: new Float32Array(this.lit),
       indices: new Uint32Array(this.idx),
       quadCount: this.quadCount,
       triangleCount: this.idx.length / 3,
@@ -169,9 +200,15 @@ function greedyLayer(
   face: (typeof FACES)[number],
   waterPass: boolean,
   worldOffset: readonly [number, number, number],
+  light: ChunkLightField | null,
+  lightLevels: number,
 ): void {
   const maskKey = new Array<string | null>(CHUNK_SIZE * CHUNK_SIZE).fill(null);
   const maskAo = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE * 4);
+  // Je Ecke ein Code aus AO und Lichtstufen; gleiche Codes = gleiches Aussehen, nur dann wird verschmolzen.
+  const maskCode = new Uint16Array(CHUNK_SIZE * CHUNK_SIZE * 4);
+  const maskLight = new Float32Array(CHUNK_SIZE * CHUNK_SIZE * 8);
+  const lightStep = LIGHT_MAX / (lightLevels - 1);
   const maskMeta = new Map<string, {
     u0: number;
     v0: number;
@@ -257,7 +294,56 @@ function greedyLayer(
         maskAo[cellIdx * 4 + 2] = ao2;
         maskAo[cellIdx * 4 + 3] = ao3;
 
-        const key = `${app.tile}:${app.tint[0]},${app.tint[1]},${app.tint[2]}:${ao0}${ao1}${ao2}${ao3}`;
+        // Licht je Ecke: Mittel der (bis zu) vier nicht undurchsichtigen Zellen vor der Fläche, wie beim AO.
+        const aos = [ao0, ao1, ao2, ao3];
+        for (let k = 0; k < 4; k += 1) {
+          let skyQ = lightLevels - 1;
+          let blkQ = 0;
+          if (light) {
+            const [du, dv] = LIGHT_CORNERS[k]!;
+            const pA = [nCoord[0]!, nCoord[1]!, nCoord[2]!];
+            pA[face.uAxis] += du * face.uSign;
+            const pB = [nCoord[0]!, nCoord[1]!, nCoord[2]!];
+            pB[face.vAxis] += dv * face.vSign;
+            const pC = [pA[0]!, pA[1]!, pA[2]!];
+            pC[face.vAxis] += dv * face.vSign;
+            const cell = light[lightFieldIndex(nCoord[0]!, nCoord[1]!, nCoord[2]!)]!;
+            let skySum = cell >> 4;
+            let blkSum = cell & 15;
+            let n = 1;
+            const oA = isOpaqueAt(blocks, neighbors, pA[0]!, pA[1]!, pA[2]!);
+            const oB = isOpaqueAt(blocks, neighbors, pB[0]!, pB[1]!, pB[2]!);
+            if (!oA) {
+              const v = light[lightFieldIndex(pA[0]!, pA[1]!, pA[2]!)]!;
+              skySum += v >> 4;
+              blkSum += v & 15;
+              n += 1;
+            }
+            if (!oB) {
+              const v = light[lightFieldIndex(pB[0]!, pB[1]!, pB[2]!)]!;
+              skySum += v >> 4;
+              blkSum += v & 15;
+              n += 1;
+            }
+            if (!(oA && oB) && !isOpaqueAt(blocks, neighbors, pC[0]!, pC[1]!, pC[2]!)) {
+              const v = light[lightFieldIndex(pC[0]!, pC[1]!, pC[2]!)]!;
+              skySum += v >> 4;
+              blkSum += v & 15;
+              n += 1;
+            }
+            skyQ = Math.round(skySum / n / lightStep);
+            blkQ = Math.round(blkSum / n / lightStep);
+          }
+          maskCode[cellIdx * 4 + k] = aos[k]! | (skyQ << 2) | (blkQ << 6);
+          maskLight[cellIdx * 8 + k * 2] = (skyQ * lightStep) / LIGHT_MAX;
+          maskLight[cellIdx * 8 + k * 2 + 1] = (blkQ * lightStep) / LIGHT_MAX;
+        }
+        const c0 = maskCode[cellIdx * 4]!;
+        const c1 = maskCode[cellIdx * 4 + 1]!;
+        const c2 = maskCode[cellIdx * 4 + 2]!;
+        const c3 = maskCode[cellIdx * 4 + 3]!;
+
+        const key = `${app.tile}:${app.tint[0]},${app.tint[1]},${app.tint[2]}:${c0}.${c1}.${c2}.${c3}`;
         maskKey[cellIdx] = key;
         if (!maskMeta.has(key)) {
           maskMeta.set(key, {
@@ -285,10 +371,10 @@ function greedyLayer(
 
         let w = 1;
         const aoBase = (v * CHUNK_SIZE + u) * 4;
-        const ao0 = maskAo[aoBase]!;
-        const ao1 = maskAo[aoBase + 1]!;
-        const ao2 = maskAo[aoBase + 2]!;
-        const ao3 = maskAo[aoBase + 3]!;
+        const ao0 = maskCode[aoBase]!;
+        const ao1 = maskCode[aoBase + 1]!;
+        const ao2 = maskCode[aoBase + 2]!;
+        const ao3 = maskCode[aoBase + 3]!;
 
         if (ao0 === ao1 && ao3 === ao2) {
           while (u + w < CHUNK_SIZE && maskKey[v * CHUNK_SIZE + u + w] === key) {
@@ -340,6 +426,7 @@ function greedyLayer(
             maskAo[aoBase + 2]!,
             maskAo[aoBase + 3]!,
           ],
+          Array.from(maskLight.subarray(aoBase * 2, aoBase * 2 + 8)) as unknown as readonly [number, number, number, number, number, number, number, number],
         );
 
         for (let dv = 0; dv < h; dv += 1) {
@@ -357,7 +444,10 @@ function greedyLayer(
 export function buildChunkMeshData(
   chunk: ChunkData,
   neighbors?: ChunkNeighborSlices,
+  light: ChunkLightField | null = null,
+  options: ChunkMeshOptions = {},
 ): ChunkMeshData {
+  const lightLevels = options.lightLevels ?? 16;
   const opaqueAcc = new MeshAcc();
   const waterAcc = new MeshAcc();
   const worldOffset: [number, number, number] = [
@@ -367,8 +457,8 @@ export function buildChunkMeshData(
   ];
 
   for (const face of FACES) {
-    greedyLayer(opaqueAcc, chunk.blocks, neighbors, face, false, worldOffset);
-    greedyLayer(waterAcc, chunk.blocks, neighbors, face, true, worldOffset);
+    greedyLayer(opaqueAcc, chunk.blocks, neighbors, face, false, worldOffset, light, lightLevels);
+    greedyLayer(waterAcc, chunk.blocks, neighbors, face, true, worldOffset, light, lightLevels);
   }
 
   return {
@@ -378,3 +468,24 @@ export function buildChunkMeshData(
     water: waterAcc.freeze(),
   };
 }
+
+/**
+ * Baut einen Chunk mit Licht (#1842): rechnet das Lichtfeld aus dem 3 × 3 × 3-Bereich und meshet mit `aLight`.
+ * Ohne Bereich wie bisher (volles Himmelslicht). So arbeiten Worker und Sync-Rückfall gleich.
+ */
+export function buildLitChunkMeshData(
+  chunk: ChunkData,
+  neighbors: ChunkNeighborSlices | undefined,
+  region: ChunkLightRegion | null | undefined,
+  options: ChunkMeshOptions = {},
+): ChunkMeshData {
+  if (!region) return buildChunkMeshData(chunk, neighbors, null, options);
+  const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const field = computeChunkLight(region);
+  const t1 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const mesh = buildChunkMeshData(chunk, neighborSlicesFromRegion(region), field, options);
+  mesh.lightHash = lightFieldHash(field);
+  mesh.lightMs = t1 - t0;
+  return mesh;
+}
+

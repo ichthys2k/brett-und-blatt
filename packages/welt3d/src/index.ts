@@ -89,6 +89,7 @@ export {
   type ChunkMeshProps,
   type VoxelChunkMaterials,
   type VoxelMesherPoolOptions,
+  type VoxelMeshRequestOptions,
 } from './voxel/ChunkMesh';
 export {
   createHeldBlockAttachment,

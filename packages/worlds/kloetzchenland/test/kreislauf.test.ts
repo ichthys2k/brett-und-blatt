@@ -115,8 +115,8 @@ describe('Funde, Basteln, Ziel', () => {
     expect(s2.beutel).toMatchObject({ holz: 0, pflaster: 0, fachwerk: 2 });
     expect(s2.gebastelt.fachwerk).toBe(2);
     expect(craft(s2, 'unbekannt')).toBeNull();
-    // 10 Bau-Rezepte, Werkbank und neun Werkzeuge (#1841)
-    expect(RECIPES.length).toBe(20);
+    // 10 Bau-Rezepte, Werkbank und neun Werkzeuge (#1841), zwei Leuchtblöcke (#1842)
+    expect(RECIPES.length).toBe(22);
   });
 
   it('Setzen braucht einen Fund im Beutel', () => {

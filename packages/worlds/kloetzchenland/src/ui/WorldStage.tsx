@@ -40,7 +40,7 @@ import {
   type HudPlacement,
 } from '@brett-und-blatt/hud';
 import { beutelToContainer, hintFor, legendEntries, resolveHotbar, type ActionDef, type HudIntent, type IntentRefusal, type SlotRef } from '@brett-und-blatt/hud/light';
-import { askConfirm, KnsButton, KnsDialog, type SoundName } from '@brett-und-blatt/ui';
+import { askConfirm, KnsButton, KnsDialog, KnsToggleRow, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
   type HeldToolSpec,
@@ -95,7 +95,7 @@ import {
   useWorldVrPresenting,
   type WorldVrStore,
 } from '@brett-und-blatt/welt3d';
-import { ownReactionClip, VOXEL_BLOCK_DEFS, WorldMessageBudget, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
+import { CHUNK_SIZE, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, WorldMessageBudget, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
@@ -149,6 +149,7 @@ import { assignLeiste, isLeisteItem, LEISTE_ITEMS, loadKreislaufWithInventory, l
 import { MiningFx } from './miningFx';
 import { WorldAnimals } from './WorldAnimals';
 import { animalsEnabled, ANIMALS_SWITCH_KEY } from '../tiere';
+import { LIGHT_SWITCH_KEY, NIGHT_BRIGHTER_KEY, lightEnabled, minLightOf } from '../licht';
 import {
   DAY_NIGHT_SWITCH_KEY,
   DAY_SYNC_INTERVAL_MS,
@@ -359,6 +360,8 @@ export interface KloetzchenStageProps {
   xrHud?: KloetzchenXrHud | null;
   /** Name des anvisierten Blocks für den Zielrahmen in VR. */
   aimLabel?: string | null;
+  /** „Nacht heller“ aus den Welt-Einstellungen (#1842): hebt die Mindesthelligkeit an. */
+  nightBrighter?: boolean;
 }
 
 /** Handlungen der Bühne, die Knöpfe außerhalb der Leinwand auslösen. */
@@ -873,7 +876,9 @@ function VoxelSceneContent({
   daySync,
   animals,
   gridRef,
+  minLight,
 }: {
+  minLight: number;
   dayNight: boolean;
   daySync: DaySync;
   animals: boolean;
@@ -897,6 +902,10 @@ function VoxelSceneContent({
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
 }) {
   const materials = useBlockAtlasTexture('#cde9fb', streaming ? STREAM_FOG : undefined);
+  useEffect(() => {
+    materials.opaque.uniforms.uMinLight!.value = minLight;
+    materials.water.uniforms.uMinLight!.value = minLight;
+  }, [materials, minLight]);
 
   const highlightObj = useMemo(() => {
     const box = new BoxGeometry(1.01, 1.01, 1.01);
@@ -1055,6 +1064,7 @@ export function KloetzchenStage({
   vrStore,
   xrHud = null,
   aimLabel = null,
+  nightBrighter = false,
 }: KloetzchenStageProps) {
   const streaming = useMemo(() => {
     if (typeof window === 'undefined') return false;
@@ -1078,6 +1088,7 @@ export function KloetzchenStage({
   }, []);
   const dayNight = useMemo(() => readSwitch(DAY_NIGHT_SWITCH_KEY, dayNightEnabled), [readSwitch]);
   const animals = useMemo(() => readSwitch(ANIMALS_SWITCH_KEY, animalsEnabled), [readSwitch]);
+  const voxelLight = useMemo(() => readSwitch(LIGHT_SWITCH_KEY, lightEnabled), [readSwitch]);
   const ownDaySync = useMemo(() => new DaySync(), []);
   const daySync = daySyncProp ?? ownDaySync;
   const ownEmoteRef = useRef<{ action: string; until: number } | null>(null);
@@ -1198,7 +1209,9 @@ export function KloetzchenStage({
     );
   }, []);
 
-  const meshChunkList = useCallback((coords: readonly ChunkCoord[]) => {
+  /** Fingerabdruck des Lichts je gezeichnetem Chunk (#1842): Nachbarn ohne neues Licht werden nicht neu gebaut. */
+  const lightHashRef = useRef(new Map<string, number>());
+  const meshChunkList = useCallback((coords: readonly ChunkCoord[], lightOnly = false) => {
     const pool = poolRef.current;
     const grid = gridRef.current;
     if (!pool) return;
@@ -1209,14 +1222,48 @@ export function KloetzchenStage({
       seen.add(key);
       const chunk = grid.getChunk(coord);
       if (!chunk) continue;
-      pool.requestMesh(chunk, neighborSlicesOf(grid, coord), (meshData) => {
-        setChunkMeshes((prev) => ({
-          ...prev,
-          [key]: meshData,
-        }));
-      });
+      const region = voxelLight ? collectLightRegion(coord, (c) => grid.getChunk(c), grid.bounds.minCy, grid.bounds.maxCy) : null;
+      const known = lightHashRef.current.get(key);
+      if (lightOnly && known === undefined) continue;
+      pool.requestMesh(
+        chunk,
+        neighborSlicesOf(grid, coord),
+        (meshData) => {
+          if (meshData.lightHash !== undefined) lightHashRef.current.set(key, meshData.lightHash);
+          setChunkMeshes((prev) => ({
+            ...prev,
+            [key]: meshData,
+          }));
+        },
+        { region, ...(lightOnly && known !== undefined ? { unlessLightHash: known } : {}) },
+      );
     }
-  }, []);
+  }, [voxelLight]);
+
+  /**
+   * Nach Blockänderungen: die betroffenen Chunks neu bauen und, mit Licht, die Nachbarn in Lichtreichweite prüfen.
+   * Neu gebaut wird von denen nur, wessen Licht sich wirklich ändert (Abgleich im Worker über den Fingerabdruck).
+   */
+  const meshAfterDeltas = useCallback(
+    (dirty: readonly ChunkCoord[], deltas: readonly VoxelDeltaTuple[]) => {
+      meshChunkList(dirty);
+      if (!voxelLight || deltas.length === 0) return;
+      const grid = gridRef.current;
+      const done = new Set(dirty.map((c) => chunkKey(c)));
+      const extra = new Map<string, ChunkCoord>();
+      for (const [cx, cy, cz, idx] of deltas) {
+        const wx = cx * CHUNK_SIZE + (idx & 15);
+        const wz = cz * CHUNK_SIZE + ((idx >> 4) & 15);
+        const wy = cy * CHUNK_SIZE + ((idx >> 8) & 15);
+        for (const c of lightCandidateChunks(wx, wy, wz, grid.bounds)) {
+          const k = chunkKey(c);
+          if (!done.has(k)) extra.set(k, c);
+        }
+      }
+      if (extra.size > 0) meshChunkList([...extra.values()], true);
+    },
+    [meshChunkList, voxelLight],
+  );
 
   const rebuildFromDoc = useCallback(
     (nextDoc: KloetzchenDocument) => {
@@ -1251,7 +1298,10 @@ export function KloetzchenStage({
         st.queue = streamWanted(cx, cz).filter((c) => !st.meshed.has(chunkKey(c)));
         const removed = grid.evict((c) => streamKeeps(c, cx, cz));
         if (removed.length > 0) {
-          for (const c of removed) st.meshed.delete(chunkKey(c));
+          for (const c of removed) {
+            st.meshed.delete(chunkKey(c));
+            lightHashRef.current.delete(chunkKey(c));
+          }
           setChunkMeshes((prev) => {
             const next: Record<string, ChunkMeshData> = {};
             for (const [k, v] of Object.entries(prev)) if (st.meshed.has(k)) next[k] = v;
@@ -1266,6 +1316,10 @@ export function KloetzchenStage({
         if (st.meshed.has(key) || !streamKeeps(c, st.cx, st.cz)) continue;
         // Nachbarn laden, damit die Außenflächen des Chunks richtig weggelassen werden.
         grid.ensureChunk(c);
+        // Mit Licht braucht die Rechnung alle 26 Nachbarn (3 × 3 × 3, #1842).
+        if (voxelLight) {
+          for (let dz = -1; dz <= 1; dz += 1) for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) grid.ensureChunk([c[0] + dx, c[1] + dy, c[2] + dz]);
+        }
         for (const n of [
           [c[0] + 1, c[1], c[2]],
           [c[0] - 1, c[1], c[2]],
@@ -1281,7 +1335,7 @@ export function KloetzchenStage({
         budget -= 1;
       }
     },
-    [meshChunkList, streaming],
+    [meshChunkList, streaming, voxelLight],
   );
 
   // Mesher-Pool aufbauen und alle 18 Start-Chunks meshen
@@ -1367,7 +1421,7 @@ export function KloetzchenStage({
             onNotice(`Gefunden: ${drops.map((d) => `${d.count}× ${ITEM_NAMES[d.item]}`).join(', ')}`, 'success');
           }
         }
-        meshChunkList(res.dirty);
+        meshAfterDeltas(res.dirty, [res.delta]);
         const ev: KloetzchenNetEvent = { type: 'delta', delta: res.delta, by: actor, requiresBuildRight: true };
         const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
         onSound?.('stein-fallen');
@@ -1405,14 +1459,14 @@ export function KloetzchenStage({
         const next = placeFromBeutel(kreislauf.stateRef.current, itemKey);
         if (next) kreislauf.onChange(next);
       }
-      meshChunkList(res.dirty);
+      meshAfterDeltas(res.dirty, [res.delta]);
       const ev: KloetzchenNetEvent = { type: 'delta', delta: res.delta, by: actor, requiresBuildRight: true };
       const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
       onSound?.('stein-setzen');
       onGameEvent?.('placed');
       onDocumentChanged(nextDoc, ev);
     },
-    [docRef, kreislauf, meshChunkList, onDocumentChanged, onGameEvent, onNotice, onSound],
+    [docRef, kreislauf, meshAfterDeltas, onDocumentChanged, onGameEvent, onNotice, onSound],
   );
 
   const sendEmoteRef = useRef<(id: string) => void>(() => undefined);
@@ -1455,7 +1509,7 @@ export function KloetzchenStage({
     }
     if (batch.length > 0) {
       stempelLastBauRef.current = now;
-      meshChunkList(dirtyAll);
+      meshAfterDeltas(dirtyAll, batch);
       const ev: KloetzchenNetEvent = { type: 'bau', deltas: batch, by: youIdRef.current, v: KLOETZCHEN_BLOCK_FORMAT };
       const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
       onDocumentChanged(nextDoc, ev);
@@ -1553,9 +1607,9 @@ export function KloetzchenStage({
         const nextDoc = applyKloetzchenEvent(docRef.current, ev, transport.hostMemberId);
         if (ev.type === 'delta') {
           const dirty = gridRef.current.applyDelta(ev.delta);
-          meshChunkList(dirty);
+          meshAfterDeltas(dirty, [ev.delta]);
         } else if (ev.type === 'deltas' || ev.type === 'bau') {
-          meshChunkList(gridRef.current.applyDeltas(ev.deltas));
+          meshAfterDeltas(gridRef.current.applyDeltas(ev.deltas), ev.deltas);
         } else if (ev.type === 'reset') {
           rebuildFromDoc(nextDoc);
         } else if (ev.type === 'setRights') {
@@ -1634,7 +1688,7 @@ export function KloetzchenStage({
     docRef,
     forceFallback,
     iceServerUrl,
-    meshChunkList,
+    meshAfterDeltas,
     rebuildFromDoc,
     remoteEmotes,
     showEmote,
@@ -1717,6 +1771,7 @@ export function KloetzchenStage({
           daySync={daySync}
           animals={animals}
           gridRef={gridRef}
+          minLight={minLightOf(nightBrighter)}
         />
         <KloetzchenSceneController
           docRef={docRef}
@@ -1893,6 +1948,23 @@ export function KloetzchenWorldView({
   const [viertel, setViertel] = useState(0);
   const katalogOn = useMemo(() => katalogEnabled(), []);
   const dayNight = useMemo(() => readStoredSwitch(DAY_NIGHT_SWITCH_KEY, dayNightEnabled), []);
+  const voxelLightOn = useMemo(() => readStoredSwitch(LIGHT_SWITCH_KEY, lightEnabled), []);
+  // „Nacht heller“ (#1842): je Gerät gespeichert, hebt die Mindesthelligkeit an.
+  const [nightBrighter, setNightBrighterState] = useState(() => {
+    try {
+      return typeof window !== 'undefined' && window.localStorage.getItem(NIGHT_BRIGHTER_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setNightBrighter = useCallback((on: boolean) => {
+    setNightBrighterState(on);
+    try {
+      window.localStorage.setItem(NIGHT_BRIGHTER_KEY, on ? '1' : '0');
+    } catch {
+      // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
+    }
+  }, []);
   const daySync = useMemo(() => new DaySync(), []);
   const device = useInputDevice();
   const feed = useEventFeed();
@@ -2555,6 +2627,7 @@ export function KloetzchenWorldView({
           vrStore={vrStore}
           xrHud={xrHud}
           aimLabel={hud.aimingBlock}
+          nightBrighter={nightBrighter}
         />
         <HudRoot
           spec={KLOETZCHEN_HUD}
@@ -2597,6 +2670,14 @@ export function KloetzchenWorldView({
           {menuOpen && (
             <KnsDialog title="Einstellungen" onClose={() => setMenuOpen(false)} className="kzl-menue bub-game-panel" data-kzl-menue="">
               <LayoutPicker value={hudPrefs} onChange={setHudPrefs} />
+              {(voxelLightOn || dayNight) && (
+                <KnsToggleRow
+                  label="Nacht heller"
+                  hint="Höhlen und Nächte werden nie ganz dunkel; so wird es noch etwas heller."
+                  checked={nightBrighter}
+                  onChange={setNightBrighter}
+                />
+              )}
             </KnsDialog>
           )}
           {bagOpen && (

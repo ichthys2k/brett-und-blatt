@@ -121,7 +121,8 @@ describe('Werkbank und Rezepte (#1841)', () => {
   const stocked = (beutel: Record<string, number>) => ({ ...createKreislaufState(), beutel });
 
   it('Werkbank ist ein angehängter, baubarer und abbaubarer Block', () => {
-    expect(BLOCK_WERKBANK).toBe(VOXEL_BLOCK_DEFS.length - 1);
+    expect(BLOCK_WERKBANK).toBe(39);
+    expect(VOXEL_BLOCK_DEFS.length).toBeGreaterThan(BLOCK_WERKBANK);
     expect(VOXEL_BLOCK_DEFS[BLOCK_WERKBANK]).toMatchObject({ key: 'werkbank', solid: true, placeable: true });
     expect(Number.isFinite(hardnessOf(BLOCK_WERKBANK))).toBe(true);
     expect(dropsOf(BLOCK_WERKBANK, [0, 0, 0])).toEqual([{ item: 'werkbank', count: 1 }]);

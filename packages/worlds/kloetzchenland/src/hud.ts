@@ -31,7 +31,9 @@ export type ItemKey =
   | 'eis'
   | 'pilz'
   | 'band'
-  | 'leiter';
+  | 'leiter'
+  | 'leuchtstein'
+  | 'gluehpilz';
 
 const swatch = (key: string, fallback: string) => ({ kind: 'swatch' as const, color: VOXEL_BLOCK_DEFS.find((b) => b.key === key)?.handColor ?? fallback });
 
@@ -83,6 +85,8 @@ export const KLOETZCHEN_ITEMS: readonly (ItemDef & { id: ItemKey })[] = [
   item('band', 'Förderband', 'gebaut', 'Trägt dich weiter, in die Richtung, in die du beim Setzen schaust.', '#6e6a74'),
   item('leiter', 'Leiterblock', 'gebaut', 'Davorstehen und nach vorn steuern: du kletterst hoch.', '#b98a52'),
   item('werkbank', 'Werkbank', 'gebaut', 'Hier bastelst du Werkzeuge und machst sie wieder wie neu. Stell sie auf und bleib in der Nähe.', '#7a5230'),
+  item('leuchtstein', 'Leuchtstein', 'gebaut', 'Leuchtet hell und warm, aus Erz und Glas. Macht Höhlen und Nächte hell.', '#f4d35e'),
+  item('gluehpilz', 'Glühpilz', 'gebaut', 'Leuchtet sanft bläulich, aus einem Sprungpilz und Erz. Federt nicht.', '#8fd3f4'),
   ...TOOL_ITEMS,
 ];
 
@@ -112,6 +116,9 @@ export const KLOETZCHEN_RECIPES: readonly RecipeDef[] = [
   { id: 'band', name: 'Förderband', needs: [{ item: 'planken', count: 2 }, { item: 'pflaster', count: 1 }], makes: [{ item: 'band', count: 2 }] },
   { id: 'leiter', name: 'Leiterblock', needs: [{ item: 'planken', count: 2 }, { item: 'zweig', count: 1 }], makes: [{ item: 'leiter', count: 2 }] },
   { id: 'werkbank', name: 'Werkbank', needs: [{ item: 'planken', count: 4 }], makes: [{ item: 'werkbank', count: 1 }] },
+  // Leuchtblöcke (#1842)
+  { id: 'leuchtstein', name: 'Leuchtstein', needs: [{ item: 'erz', count: 1 }, { item: 'glas', count: 1 }], makes: [{ item: 'leuchtstein', count: 2 }] },
+  { id: 'gluehpilz', name: 'Glühpilz', needs: [{ item: 'pilz', count: 1 }, { item: 'erz', count: 1 }], makes: [{ item: 'gluehpilz', count: 2 }] },
   ...TOOL_RECIPES,
   { id: 'rasen', name: 'Rasen', needs: [{ item: 'erde', count: 1 }, { item: 'zweig', count: 1 }], makes: [{ item: 'gras', count: 2 }] },
 ];

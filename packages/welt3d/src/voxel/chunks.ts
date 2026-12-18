@@ -67,6 +67,9 @@ export const BLOCK_BAND_NORD = 37; // -Z
 export const BLOCK_LEITER = 38;
 /** Werkbank (Welten-Ausbau 3.D, #1841): Station für Werkzeug-Rezepte und Reparatur. */
 export const BLOCK_WERKBANK = 39;
+/** Leuchtblöcke (Welten-Ausbau 3.A, #1842): Leuchtstein (Licht 15) und Glühpilz (Licht 8). */
+export const BLOCK_LEUCHTSTEIN = 40;
+export const BLOCK_GLUEHPILZ = 41;
 
 /** Block-Kennung (0 = Luft); gültig sind die Einträge von `VOXEL_BLOCK_DEFS`. */
 export type VoxelBlockId = number;
@@ -92,6 +95,13 @@ export interface VoxelBlockDef {
   surface?: VoxelSurface;
   /** Kletterbar (Leiter): wer seitlich davor steht und nach vorn steuert, steigt hoch. */
   climbable?: boolean;
+  /** Eigenes Licht 0..15 (Laterne 14, Leuchtstein 15); Rechnung in `light.ts` (#1842). */
+  emits?: number;
+  /**
+   * Licht geht hindurch, mit dieser zusätzlichen Dämpfung je Block (0 = klar wie Luft). Nicht undurchsichtige Blöcke
+   * (Glas, Wasser) lassen Licht immer durch; bei undurchsichtigen (Laub) schaltet erst `lightPass` das Durchlassen ein.
+   */
+  lightPass?: number;
 }
 
 /** Eigenschaften einer Blockoberfläche: Eis `friction`, Pilz `bounce`, Förderband `conveyor`. */
@@ -220,6 +230,7 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
     liquid: true,
     opaque: false,
     placeable: true,
+    lightPass: 1,
   },
   {
     id: BLOCK_LEAF,
@@ -232,6 +243,7 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
     liquid: false,
     opaque: true,
     placeable: true,
+    lightPass: 1,
   },
   {
     id: BLOCK_SAND,
@@ -333,6 +345,7 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
     liquid: false,
     opaque: true,
     placeable: false,
+    emits: 14,
   },
   {
     // Wegweiser im Dorf (#1640): Schild auf einem Pfosten am Platz, nicht baubar.
@@ -624,6 +637,34 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
     liquid: false,
     opaque: true,
     placeable: true,
+  },
+  {
+    // Leuchtstein (#1842): hellste Lichtquelle. Bis eigene Kacheln da sind, warm getönter Marmor.
+    id: BLOCK_LEUCHTSTEIN,
+    key: 'leuchtstein',
+    name: 'Leuchtstein',
+    tile: 'marmor',
+    tint: [1, 0.9, 0.52],
+    handColor: '#f4d35e',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+    emits: 15,
+  },
+  {
+    // Glühpilz (#1842): sanftes Licht für Höhlen, kein Sprungpilz (keine Federung). Bis eigene Kacheln da sind, bläulich getönter Pilz.
+    id: BLOCK_GLUEHPILZ,
+    key: 'gluehpilz',
+    name: 'Glühpilz',
+    tile: 'pilz',
+    tint: [0.62, 0.86, 1],
+    handColor: '#8fd3f4',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+    emits: 8,
   },
 ];
 

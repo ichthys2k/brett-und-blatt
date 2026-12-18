@@ -22,6 +22,8 @@ import {
   BLOCK_STONE,
   BLOCK_WATER,
   BLOCK_WERKBANK,
+  BLOCK_LEUCHTSTEIN,
+  BLOCK_GLUEHPILZ,
   BLOCK_WOOD,
 } from '@brett-und-blatt/welt3d/light';
 import {
@@ -100,6 +102,8 @@ const HARDNESS: Readonly<Record<number, number>> = {
   [BLOCK_BAND_NORD]: 0.8,
   [BLOCK_LEITER]: 0.6,
   [BLOCK_WERKBANK]: 1.2,
+  [BLOCK_LEUCHTSTEIN]: 0.8,
+  [BLOCK_GLUEHPILZ]: 0.5,
   [BLOCK_WATER]: Number.POSITIVE_INFINITY,
   [BLOCK_AIR]: Number.POSITIVE_INFINITY,
 };
@@ -147,6 +151,8 @@ const BLOCK_ITEM: Readonly<Record<number, ItemKey>> = {
   [BLOCK_BAND_NORD]: 'band',
   [BLOCK_LEITER]: 'leiter',
   [BLOCK_WERKBANK]: 'werkbank',
+  [BLOCK_LEUCHTSTEIN]: 'leuchtstein',
+  [BLOCK_GLUEHPILZ]: 'gluehpilz',
 };
 
 /** Fundstück → Block-ID zum Setzen. */
@@ -170,6 +176,8 @@ export const ITEM_BLOCK: Readonly<Partial<Record<ItemKey, number>>> = {
   band: BLOCK_BAND_OST,
   leiter: BLOCK_LEITER,
   werkbank: BLOCK_WERKBANK,
+  leuchtstein: BLOCK_LEUCHTSTEIN,
+  gluehpilz: BLOCK_GLUEHPILZ,
 };
 
 /** Förderbänder laufen in Blickrichtung des Setzenden (`yaw`: vorwärts = (−sin, −cos)); alle anderen Blöcke bleiben unverändert. */
