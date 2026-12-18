@@ -162,7 +162,7 @@ export function legalMoves(state: GoState, actor: Actor): GoMove[] {
 export function isLegal(state: GoState, actor: Actor, move: GoMove): boolean {
   if (actor === 'system') return false;
   if (move.type === 'resign') return move.seat === actor && state.phase !== 'over';
-  if (move.type === 'loadSgf') return typeof move.sgf === 'string' && move.sgf.trim().length > 0;
+  if (move.type === 'loadSgf') return canLoadSgf(state, move.sgf);
   if (!currentPlayers(state).includes(actor)) return false;
   switch (move.type) {
     case 'place':
@@ -176,6 +176,25 @@ export function isLegal(state: GoState, actor: Actor, move: GoMove): boolean {
       return state.phase === 'scoring';
     default:
       return false;
+  }
+}
+
+/** Höchstlänge einer SGF-Partie (wie die Option `sgf`). */
+export const SGF_MAX_LENGTH = 8000;
+
+/**
+ * Eine SGF-Partie laden darf man nur vor dem ersten Zug (wie die Option `sgf` beim Einrichten) – mitten in der Partie
+ * könnte, wer am Zug ist, sonst eine gewonnene Stellung einspielen (SPL-1-2). Die Datei muss sich auch laden lassen,
+ * damit `applyMove` nach erlaubtem `isLegal` nicht wirft.
+ */
+function canLoadSgf(state: GoState, sgf: unknown): boolean {
+  if (typeof sgf !== 'string' || sgf.trim().length === 0 || sgf.length > SGF_MAX_LENGTH) return false;
+  if (state.phase !== 'play' || state.record.length > 0 || state.passes > 0) return false;
+  try {
+    loadFromSgf(sgf);
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -351,13 +370,17 @@ export function toSgf(state: GoState, names: [string, string] = ['Schwarz', 'Wei
   return `${head}${moves.join('')})`;
 }
 
+const KOMI_LIMIT = 100;
+
 /** Liest Brettgröße, Komi, Vorgabe und Züge aus einer SGF-Datei (Hauptvariante). */
 export function parseSgf(sgf: string): { size: number; komi: number; handicapStones: number[]; moves: number[] } {
   const prop = (name: string) => new RegExp(`(?:^|[;\\s\\]])${name}((?:\\[(?:[^\\]\\\\]|\\\\.)*\\])+)`).exec(sgf)?.[1];
   const values = (raw: string | undefined) => (raw ? [...raw.matchAll(/\[((?:[^\]\\]|\\.)*)\]/g)].map((m) => m[1]!) : []);
   const size = Number(values(prop('SZ'))[0] ?? 19);
   const toPoint = (v: string) => (v.length < 2 || (v === 'tt' && size <= 19) ? -1 : SGF_LETTERS.indexOf(v[1]!) * size + SGF_LETTERS.indexOf(v[0]!));
-  const komi = Number(values(prop('KM'))[0] ?? 0);
+  // Komi nur in vernünftigen Grenzen; Unlesbares zählt als 0.
+  const rawKomi = Number(values(prop('KM'))[0] ?? 0);
+  const komi = Number.isFinite(rawKomi) ? Math.max(-KOMI_LIMIT, Math.min(KOMI_LIMIT, rawKomi)) : 0;
   const handicapStones = values(prop('AB')).map(toPoint);
   const moves = [...sgf.matchAll(/;\s*[BW]\[([a-z]{0,2})\]/g)].map((m) => toPoint(m[1]!));
   return { size, komi, handicapStones, moves };
