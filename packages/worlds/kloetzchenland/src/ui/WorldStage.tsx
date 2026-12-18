@@ -1160,6 +1160,7 @@ export function KloetzchenStage({
   const manager = useMemo(
     () =>
       new WorldInputManager({
+        gamepadActionButton: 11,
         onToolStep: (dir) => {
           const n = Math.max(1, slotCountRef.current);
           onSelectSlot((selectedSlotRef.current + dir + n) % n);

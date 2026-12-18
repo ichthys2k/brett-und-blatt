@@ -2,7 +2,7 @@ import { WorldPhysicsSimulation } from '@brett-und-blatt/physik3d';
 import { FIXED_STEP, type CharacterMotionState } from '@brett-und-blatt/physik3d/character';
 import { RunRecorder, createRun, decodeReplay, quantizeRunInput, runMs, stepRun, type RunEvent } from '@brett-und-blatt/physik3d/run';
 import { platformPositionAt } from '@brett-und-blatt/physik3d/time';
-import { createCheckpointProgress, reachCheckpoint } from '@brett-und-blatt/online';
+import { DEFAULT_WORLD_MOVEMENT_LIMITS, SPEEDRUN_LEVELS, createCheckpointProgress, reachCheckpoint } from '@brett-und-blatt/online';
 import { describe, expect, it } from 'vitest';
 import {
   GIPFEL_COURSES,
@@ -331,6 +331,23 @@ describe('Speedrun und Fahnen-Reihenfolge', () => {
     }
     expect(gipfelRunConfig(GIPFEL_COURSES.brezelgipfel).maxSkip).toBe(1);
     expect(gipfelRunConfig(MEISTERPFAD).maxSkip).toBe(0);
+  });
+
+  it('der Server kennt jeden Kurs (#1824): gleiche Fahnen, gleiche Abkürzung, Mindestzeit nie über der Strecke bei Höchsttempo', () => {
+    for (const id of GIPFEL_COURSE_ORDER) {
+      const course = GIPFEL_COURSES[id];
+      const rule = SPEEDRUN_LEVELS[gipfelLevelId(id)];
+      expect(rule, id).toBeDefined();
+      expect(rule!.profile).toBe('precise');
+      expect([...rule!.checkpoints]).toEqual(courseCheckpointOrder(course));
+      expect(rule!.maxSkip ?? 0).toBe(course.checkpointMaxSkip ?? 0);
+      // Luftlinie Start bis Ziel (3 m Zielfläche abgezogen); der Meisterpfad hat Rück- und Aufwind, dort gilt ein höheres Tempo.
+      const meters = Math.hypot(course.goalPos[0] - course.spawn[0], course.goalPos[2] - course.spawn[2]) - 3;
+      const speed = id === 'meisterpfad' ? 20 : DEFAULT_WORLD_MOVEMENT_LIMITS.maxHorizontalSpeed;
+      expect(rule!.minMs, id).toBeLessThanOrEqual((meters / speed) * 1000);
+      expect(rule!.fastMs).toBeGreaterThan(rule!.minMs);
+    }
+    expect(Object.keys(SPEEDRUN_LEVELS).filter((k) => k.startsWith('gipfel-')).length).toBe(GIPFEL_COURSE_ORDER.length);
   });
 
   it('die Fahnen-Reihenfolge der Zeitnahme entspricht reachCheckpoint der Plausibilität', () => {

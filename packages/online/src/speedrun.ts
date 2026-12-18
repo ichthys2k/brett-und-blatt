@@ -24,9 +24,23 @@ export interface SpeedrunLevel {
   maxMs: number;
   /** Checkpoints der Strecke in Reihenfolge (ohne Start), wie die Sensoren im Level heißen. */
   checkpoints: readonly string[];
+  /**
+   * Abkürzungen: so viele Checkpoints darf ein Lauf je Schritt auslassen (wie `RunConfig.maxSkip` der Zeitnahme; Standard 0).
+   * Der letzte Checkpoint muss immer gemeldet werden.
+   */
+  maxSkip?: number;
 }
 
 const LABOR_CHECKPOINTS = ['cp-treppe', 'cp-schraegen', 'cp-luecken', 'cp-oberflaechen', 'cp-waende', 'cp-bewegung'] as const;
+
+const gipfel = (checkpoints: readonly string[], minMs: number, fastMs: number, maxMs: number, maxSkip = 0): SpeedrunLevel => ({
+  profile: 'precise',
+  minMs,
+  fastMs,
+  maxMs,
+  checkpoints,
+  ...(maxSkip > 0 ? { maxSkip } : {}),
+});
 
 /**
  * Bekannte Strecken. `apps/web/test/lauf.test.ts` stellt sicher, dass die Checkpoints zum Parcours passen und `minMs` nicht über der
@@ -35,7 +49,38 @@ const LABOR_CHECKPOINTS = ['cp-treppe', 'cp-schraegen', 'cp-luecken', 'cp-oberfl
 export const SPEEDRUN_LEVELS: Readonly<Record<string, SpeedrunLevel>> = {
   'bewegungslabor-precise': { profile: 'precise', minMs: 24_000, fastMs: 30_000, maxMs: 10 * 60_000, checkpoints: LABOR_CHECKPOINTS },
   'bewegungslabor-soft': { profile: 'soft', minMs: 24_000, fastMs: 30_000, maxMs: 10 * 60_000, checkpoints: LABOR_CHECKPOINTS },
+  // Gipfelhüpfer-Kurse (#1824): Kennung `gipfel-<kurs>-precise`, Fahnen wie in `courseCheckpointOrder`. `minMs` ist die Luftlinie
+  // Start bis Ziel (abzüglich 3 m Zielfläche) bei 12 m/s, abgerundet; der Meisterpfad hat Rückenwind und Aufwind, dort gilt 20 m/s.
+  'gipfel-wiesenpfad-precise': gipfel(['wp-cp-1'], 2_000, 5_000, 10 * 60_000),
+  'gipfel-brueckenschlucht-precise': gipfel(['bs-cp-1-flag', 'bs-cp-2-flag'], 2_200, 6_000, 10 * 60_000),
+  'gipfel-wolkenstiege-precise': gipfel(['ws-cp-1', 'ws-cp-2'], 1_700, 5_000, 10 * 60_000),
+  // Die Rätseltor-Abkürzung überspringt eine Fahne (`checkpointMaxSkip: 1`).
+  'gipfel-brezelgipfel-precise': gipfel(['bg-cp-1', 'bg-cp-2'], 800, 3_000, 10 * 60_000, 1),
+  'gipfel-meisterpfad-precise': gipfel(
+    ['mp-cp-1', 'mp-cp-2', 'mp-cp-3', 'mp-cp-4', 'mp-cp-5', 'mp-cp-6', 'mp-cp-7', 'mp-cp-8', 'mp-cp-9', 'mp-cp-10', 'mp-cp-11'],
+    10_000,
+    25_000,
+    15 * 60_000,
+  ),
+  // Brezel-Lieferlauf in Brezelbach 3D (#1824): drei Haltepunkte, das Ziel stoppt die Uhr; 47 m Weg über die Haltepunkte.
+  'brezelbach-3d-lieferlauf': { profile: 'precise', minMs: 3_000, fastMs: 9_000, maxMs: 10 * 60_000, checkpoints: ['cp-liefer-teich', 'cp-liefer-backstube', 'cp-liefer-muehle'] },
 };
+
+/**
+ * Passt die gemeldete Fahnenliste zur Strecke? Ohne Abkürzungen genau die Liste der Strecke; mit `maxSkip` darf ein Lauf
+ * Fahnen auslassen (je Schritt höchstens `maxSkip`), muss aber die letzte melden, in Reihenfolge und ohne Doppelte.
+ */
+export function checkpointsMatch(level: Pick<SpeedrunLevel, 'checkpoints' | 'maxSkip'>, reported: unknown): boolean {
+  if (!Array.isArray(reported)) return false;
+  const skip = level.maxSkip ?? 0;
+  let at = -1;
+  for (const id of reported) {
+    const idx = level.checkpoints.indexOf(id as string);
+    if (idx <= at || idx - at - 1 > skip) return false;
+    at = idx;
+  }
+  return at === level.checkpoints.length - 1;
+}
 
 export const RUN_REPLAY_MAX_CHARS = 32_000;
 /** Der gemeldete Start gilt höchstens so lange (Serverzeit). */
@@ -117,8 +162,7 @@ export function checkRunSubmission(body: Record<string, unknown>, startedAt: num
   const ms = body.ms;
   if (typeof ms !== 'number' || !Number.isInteger(ms) || ms < level.minMs) return { error: 'Diese Zeit ist nicht möglich.' };
   if (ms > level.maxMs) return { error: 'Dieser Lauf dauerte zu lange.' };
-  const checkpoints = body.checkpoints;
-  if (!Array.isArray(checkpoints) || checkpoints.length !== level.checkpoints.length || checkpoints.some((c, i) => c !== level.checkpoints[i])) return { error: 'Es fehlen Checkpoints.' };
+  if (!checkpointsMatch(level, body.checkpoints)) return { error: 'Es fehlen Checkpoints.' };
   const respawns = body.respawns === undefined ? 0 : body.respawns;
   if (typeof respawns !== 'number' || !Number.isInteger(respawns) || respawns < 0 || respawns > RUN_MAX_RESPAWNS) return { error: 'Ungültiger Lauf.' };
   const summary = summarizeReplay(body.replay);

@@ -21,6 +21,7 @@ import { storage, type Profile } from '../../lib/storage';
 import { loadWorldUi, worldInfoById, type WorldUiComponent } from '../../lib/worlds';
 import { ConsoleFrame, WORLD_RETURN_KEY } from '../ConsoleFrame';
 import { WorldReactions } from './WorldReactions';
+import { useKlassenLauf } from './KlassenLauf';
 import type { WorldReaction } from '@brett-und-blatt/welt3d/light';
 
 function parseWorldRoomInput(raw: string): string | null {
@@ -109,6 +110,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   const [roomBusy, setRoomBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [reaction, setReaction] = useState<WorldReaction | null>(null);
+  const klassenLauf = useKlassenLauf(worldId);
 
   const profile = useMemo<Profile | null>(() => {
     if (!code) return null;
@@ -284,8 +286,10 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         canSaveToServer={canSaveToServer}
         canOnline={Boolean(GAME_SERVER)}
         reaction={reaction}
+        {...(klassenLauf.hooks ?? {})}
       />
       <WorldReactions onReact={setReaction} />
+      {klassenLauf.panel}
     </ConsoleFrame>
   );
 }
