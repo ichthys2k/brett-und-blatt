@@ -181,6 +181,43 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     source: 'builtin',
     goals: [{ id: 'bauen', text: 'Setze 10 Blöcke im Klötzchenland', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'placed' }, target: 10 }],
   },
+  // Welten (Q5.3, #1657): Gipfelhüpfer (`goal`, `star`, `checkpoint`) und Brezelbach 3D (`built`) melden eigene Aktionen wie Klötzchenland; Sammelfieber ist noch Entwurf, daher ohne Quest.
+  {
+    id: 'welt:gipfelhuepfer:ziel',
+    title: 'Oben angekommen',
+    text: 'Der Hofnarr hüpft selbst am liebsten über Stock und Stein. Lauf im Gipfelhüpfer eine Strecke bis ins Ziel, ganz ohne Eile.',
+    giver: 'Der Hofnarr',
+    source: 'builtin',
+    goals: [{ id: 'ziel', text: 'Erreiche 1 Ziel im Gipfelhüpfer', match: { kind: 'worldEvent', worldId: 'gipfelhuepfer', name: 'goal' }, target: 1 }],
+    rewardChoice: true,
+    rewards: [{ kind: 'figurePart', part: 'schuhe:stiefel' }, { kind: 'figurePart', part: 'extra:rucksack' }, { kind: 'figurePart', part: 'hut:bandana' }],
+  },
+  {
+    id: 'welt:gipfelhuepfer:sterne',
+    title: 'Sterne am Wegesrand',
+    text: 'Krämerin Fuchs zählt gern Glitzerndes. Sammle auf deinen Wegen im Gipfelhüpfer ein paar Sterne ein.',
+    giver: 'Krämerin Fuchs',
+    source: 'builtin',
+    goals: [{ id: 'sterne', text: 'Sammle 10 Sterne im Gipfelhüpfer', match: { kind: 'worldEvent', worldId: 'gipfelhuepfer', name: 'star' }, target: 10 }],
+  },
+  {
+    id: 'welt:brezelbach-3d:bauen',
+    title: 'Ein Dorf wächst',
+    text: 'Der Abt freut sich über jedes neue Dach. Stelle in Brezelbach 3D ein paar Gebäude auf, wo sie dir gefallen.',
+    giver: 'Der Abt',
+    source: 'builtin',
+    goals: [{ id: 'bauen', text: 'Baue 5 Gebäude in Brezelbach 3D', match: { kind: 'worldEvent', worldId: 'brezelbach-3d', name: 'built' }, target: 5 }],
+    rewardChoice: true,
+    rewards: [{ kind: 'figurePart', part: 'hut:blumen' }, { kind: 'figurePart', part: 'unten:latz' }, { kind: 'figurePart', part: 'extra:halsband' }],
+  },
+  {
+    id: 'welt:brezelbach-3d:erstes',
+    title: 'Das erste Haus',
+    text: 'Baumeister Biber sucht noch einen Platz für die nächste Brücke. Setze in Brezelbach 3D dein erstes Gebäude.',
+    giver: 'Baumeister Biber',
+    source: 'builtin',
+    goals: [{ id: 'erstes', text: 'Baue 1 Gebäude in Brezelbach 3D', match: { kind: 'worldEvent', worldId: 'brezelbach-3d', name: 'built' }, target: 1 }],
+  },
 ];
 
 const sources = new Set<QuestSource>();

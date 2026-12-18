@@ -162,6 +162,8 @@ export interface Brezel3dWorldViewProps {
   roomBusy?: boolean;
   copied?: boolean;
   onSound?: (name: SoundName) => void;
+  /** Echte eigene Aktionen (`built`); die Web-App zählt sie für Quests (#1657), die Welt kennt das Quest-Paket nicht. */
+  onGameEvent?: (name: string) => void;
   loadLearnItems?: () => Promise<LearnItem[]>;
   brezelbachBuildings?: Readonly<Record<string, number>>;
   /** Stadtstufe von Brezelbach 0–4: bestimmt das bebaubare Land (`buildAreaForStage`); ohne Angabe ist alles offen. */
@@ -1230,6 +1232,7 @@ export function Brezel3dWorldView({
   roomBusy = false,
   copied = false,
   onSound,
+  onGameEvent,
   loadLearnItems,
   brezelbachBuildings,
   brezelbachStage,
@@ -1335,6 +1338,7 @@ export function Brezel3dWorldView({
           return;
         }
         onSound?.('stein-setzen');
+        onGameEvent?.('built');
         commitDoc(res.doc, { type: 'place', item: res.item, by: actor, requiresBuildRight: true });
         showNotice(`${buildingSpecById(res.item.typeId)?.name ?? 'Bauwerk'} platziert`);
         return;
@@ -1403,7 +1407,7 @@ export function Brezel3dWorldView({
         showNotice(`${buildingSpecById(target.typeId)?.name ?? 'Bauwerk'} entfernt`);
       }
     },
-    [tool, selectedTypeId, buildRot, movingItemId, unlockedIds, buildArea, youId, hostId, commitDoc, showNotice, onSound],
+    [tool, selectedTypeId, buildRot, movingItemId, unlockedIds, buildArea, youId, hostId, commitDoc, showNotice, onSound, onGameEvent],
   );
 
   const handleRotateAction = useCallback(() => {
