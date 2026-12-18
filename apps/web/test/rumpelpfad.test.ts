@@ -1,5 +1,6 @@
 import { WorldPhysicsSimulation } from '@brett-und-blatt/physik3d';
 import { FIXED_STEP, type CharacterMoveInput } from '@brett-und-blatt/physik3d/character';
+import { sampleMovingPlatform } from '@brett-und-blatt/physik3d/light';
 import type { PushNeighbor } from '@brett-und-blatt/physik3d/push';
 import { describe, expect, it } from 'vitest';
 import { CONSOLE_TABS, ROUTES_WITHOUT_PLACE } from '../src/console/consoleTabs';
@@ -335,5 +336,22 @@ describe('Rumpelpfad: Route', () => {
   it('steht ohne Platz im Menü (Werkzeugseite)', () => {
     expect(ROUTES_WITHOUT_PLACE).toContain('obstacleRace');
     expect(CONSOLE_TABS.length).toBeGreaterThan(0);
+  });
+});
+
+describe('Rumpelpfad: bewegte Plattformen', () => {
+  it('nehmen eine stehende Figur ohne Rutschen mit (Hin- und Rückweg)', async () => {
+    const spec = RUMPEL_PLATFORMS[1]!;
+    const t0 = 100;
+    const s = await sim([sampleMovingPlatform(spec, t0)[0], 0.3, 0]);
+    let t = t0;
+    const rel: number[] = [];
+    for (let i = 0; i < 480; i += 1) {
+      t += FIXED_STEP;
+      const r = s.step(IDLE, FIXED_STEP, [], t);
+      if (i >= 30) rel.push(r.state.pos[0] - sampleMovingPlatform(spec, t)[0]);
+    }
+    // Nach der Landung bleibt der Abstand zur Plattformmitte konstant, die Figur fährt in jedem Schritt mit.
+    expect(Math.max(...rel) - Math.min(...rel)).toBeLessThan(0.02);
   });
 });
