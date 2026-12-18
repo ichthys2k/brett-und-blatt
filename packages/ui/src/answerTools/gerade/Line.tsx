@@ -29,6 +29,7 @@ function Plane({ tool, onSubmit, disabled = false, autoFocus = true }: Omit<Line
   const [cursor, setCursor] = useState<GridPoint>({ x: 0, y: 0 });
   const svgRef = useRef<SVGSVGElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const sent = useRef(false);
 
   useEffect(() => {
@@ -71,15 +72,23 @@ function Plane({ tool, onSubmit, disabled = false, autoFocus = true }: Omit<Line
     else if (e.key === ' ' || e.key === 'Enter') (handled(), e.key === 'Enter' && points.length === 2 ? submit() : place(cursor));
   };
 
-  // Steuerkreuz: den Zeiger bewegen, solange das Gitter den Fokus hat; A setzt den Punkt.
+  // Steuerkreuz: den Zeiger bewegen, solange das Gitter den Fokus hat; A setzt den Punkt. Am Rand des Gitters zieht der Fokus weiter,
+  // und B (Zurück) verlässt das Gitter zu den Knöpfen darunter (zuerst „Abgeben“, wenn es bereit ist) – sonst bliebe der Fokus im Gitter hängen.
   useInputIntent((intent, source) => {
     if (disabled || document.activeElement !== gridRef.current) return false;
-    if (intent === 'left') move(-1, 0);
-    else if (intent === 'right') move(1, 0);
-    else if (intent === 'up') move(0, 1);
-    else if (intent === 'down') move(0, -1);
-    else if (intent === 'confirm' && source === 'gamepad') place(cursor);
-    else return false;
+    const room = { left: cursor.x > -LINE_RANGE, right: cursor.x < LINE_RANGE, up: cursor.y < LINE_RANGE, down: cursor.y > -LINE_RANGE };
+    if (intent === 'left' || intent === 'right' || intent === 'up' || intent === 'down') {
+      if (!room[intent]) return false;
+      if (intent === 'left') move(-1, 0);
+      else if (intent === 'right') move(1, 0);
+      else if (intent === 'up') move(0, 1);
+      else move(0, -1);
+    } else if (intent === 'confirm' && source === 'gamepad') place(cursor);
+    else if (intent === 'cancel' && source === 'gamepad') {
+      const next = rootRef.current?.querySelector<HTMLElement>(canSubmit ? '.bub-gz-actions .bub-game-primary' : '.bub-gz-set');
+      if (!next) return false;
+      next.focus({ preventScroll: false });
+    } else return false;
     return true;
   });
 
@@ -89,7 +98,7 @@ function Plane({ tool, onSubmit, disabled = false, autoFocus = true }: Omit<Line
   const here = points.some((pt) => samePoint(pt, cursor));
   const message = lineHint(task, points);
   return (
-    <div className="bub-gz" aria-label="Gerade zeichnen">
+    <div ref={rootRef} className="bub-gz" aria-label="Gerade zeichnen">
       <p className="bub-gz-equation">
         Gerade <strong>{lineEquation(task)}</strong>
       </p>

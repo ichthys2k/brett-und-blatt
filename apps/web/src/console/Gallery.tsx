@@ -748,6 +748,8 @@ const SCALE_EXAMPLES = {
   ganz: "waage(2; 3; 1; 5)",
   minus: "waage(3; -5; -2; 20)",
   bruch: "waage(2; 3; 0; 6)",
+  klammer: "waage(klammer; 2; 3; 14)",
+  klammerBeide: "waage(klammer; 3; -2; 2; 1)",
 } as const;
 
 /** Antwort-Werkzeug „Waage“ (#1779): Gleichung durch Umformen auf beiden Seiten lösen. */
@@ -760,6 +762,7 @@ function ScaleDemo() {
     <>
       <KnsSection title="Aufgabe" hint="Zahl einstellen, Umformung tippen (gilt für beide Seiten); steht x = Zahl da, gibt Abgeben die Lösung ab.">
         <KnsChoiceRow
+          mode="inline"
           label="Aufgabe"
           value={kind}
           onChange={(value) => { setKind(value); setAnswer(null); }}
@@ -767,6 +770,8 @@ function ScaleDemo() {
             { value: "ganz", label: "2x + 3 = x + 5" },
             { value: "minus", label: "3x − 5 = 20 − 2x" },
             { value: "bruch", label: "2x + 3 = 6 (Bruch)" },
+            { value: "klammer", label: "2(x + 3) = 14 (Klammer)" },
+            { value: "klammerBeide", label: "3(x − 2) = 2(x + 1) (zwei Klammern)" },
           ]}
         />
       </KnsSection>
@@ -784,6 +789,8 @@ const LINE_EXAMPLES = {
   steigend: "gerade(2; -1)",
   fallend: "gerade(-1; 3)",
   waagerecht: "gerade(0; 2)",
+  bruch: "gerade(1/2; 1)",
+  bruchFallend: "gerade(-2/3; 1)",
 } as const;
 
 /** Antwort-Werkzeug „Gerade zeichnen“ (#1779): zwei Punkte im Koordinatengitter setzen. */
@@ -796,6 +803,7 @@ function LineDemo() {
     <>
       <KnsSection title="Aufgabe" hint="Zwei Punkte setzen (tippen oder Zeiger bewegen). Liegen beide auf der Geraden, ist die Antwort die Steigung m, sonst die gezeichnete Gleichung.">
         <KnsChoiceRow
+          mode="inline"
           label="Aufgabe"
           value={kind}
           onChange={(value) => { setKind(value); setAnswer(null); }}
@@ -803,6 +811,8 @@ function LineDemo() {
             { value: "steigend", label: "y = 2x − 1" },
             { value: "fallend", label: "y = −x + 3" },
             { value: "waagerecht", label: "y = 2 (waagerecht)" },
+            { value: "bruch", label: "y = ½x + 1 (Bruch)" },
+            { value: "bruchFallend", label: "y = −⅔x + 1 (Bruch)" },
           ]}
         />
       </KnsSection>

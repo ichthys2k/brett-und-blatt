@@ -135,6 +135,35 @@ describe('Gerade: Gitter', () => {
   });
 });
 
+describe('Waage mit Klammern und Gerade mit Bruch (#1811)', () => {
+  it('mit Klammer geht zuerst nur „Klammer ausmultiplizieren“ (und Tauschen); danach die übrigen Umformungen', () => {
+    const task = wg('waage(klammer; 2; 3; 14)').task;
+    const start: ScaleLines = [{ state: scaleStart(task) }];
+    const state = currentState(start);
+    expect(opAllowed('expand', 2, state)).toBe(true);
+    expect(opAllowed('swap', 2, state)).toBe(true);
+    for (const kind of ['add', 'sub', 'mul', 'div', 'addx', 'subx', 'neg'] as const) expect(opAllowed(kind, 3, state), kind).toBe(false);
+    expect(pushOp(start, makeOp('sub', 3))).toBeNull();
+    const open = pushOp(start, makeOp('expand', 2))!;
+    expect(currentState(open).left.paren).toBeUndefined();
+    expect(opAllowed('expand', 2, currentState(open))).toBe(false);
+    expect(opAllowed('sub', 3, currentState(open))).toBe(true);
+  });
+
+  it('zeigt die Gleichung mit Klammern und den Knopf „Klammer ausmultiplizieren“ nur bei Klammer-Aufgaben', () => {
+    const spec = 'waage(klammer; 2; 3; 14)';
+    const html = renderToStaticMarkup(<Scale spec={spec} tool={wg(spec)} onSubmit={() => {}} autoFocus={false} />);
+    expect(html).toContain('aria-label="Waage: links 2(x + 3), rechts 14"');
+    expect(html).toContain('aria-label="Die Klammern ausmultiplizieren"');
+    expect(renderToStaticMarkup(<Scale spec="waage(2; 3; 1; 5)" tool={wg('waage(2; 3; 1; 5)')} onSubmit={() => {}} autoFocus={false} />)).not.toContain('ausmultiplizieren');
+  });
+
+  it('Gerade mit gebrochener Steigung: Gleichung mit Bruch', () => {
+    const html = renderToStaticMarkup(<Line spec="gerade(1/2; 1)" tool={gz('gerade(1/2; 1)')} onSubmit={() => {}} autoFocus={false} />);
+    expect(html).toContain('y = (1/2)x + 1');
+  });
+});
+
 describe('Anmeldung', () => {
   it('die drei Werkzeuge sind angemeldet; AnswerInput zeigt statt des Eingabefelds das Werkzeug', () => {
     for (const spec of ['malkreuz(23; 14)', 'waage(2; 3; 1; 5)', 'gerade(2; -1)']) {

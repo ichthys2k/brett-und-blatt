@@ -326,6 +326,8 @@ export function instantiate(template: CompiledTemplate, rng: Rng, tries = 200): 
             if (text.startsWith('≈')) throw new MathError('Werkzeug: nur endliche Dezimalzahlen');
             return text;
           }
+          // Gerade (#1811): die Steigung darf ein Bruch sein, geschrieben „z/n“.
+          if (template.tool!.name === 'gerade' && v.d !== 1 && template.tool!.args[0] === a) return `${v.n}/${v.d}`;
           if (v.d !== 1 || (v.n < 0 && !SIGNED_TOOLS.includes(template.tool!.name))) throw new MathError(`Werkzeug: nur ganze Zahlen ${SIGNED_TOOLS.includes(template.tool!.name) ? '' : 'ab 0'}`.trim());
           return v.n;
         });

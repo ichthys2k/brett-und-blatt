@@ -18,13 +18,16 @@
  *   zahlenstrahl(runden; von; bis; schritt; zahl)                Marker zur nächsten Marke ziehen
  *   malkreuz(a; b)                 Malkreuz zur halbschriftlichen Multiplikation (#1779): Teilprodukte, dann Summe; Antwort a · b
  *   waage(a; b; c; d)              Gleichung a·x + b = c·x + d durch Umformen lösen (Zahlen auch negativ); Antwort x
+ *   waage(klammer; a; b; c)        Gleichung a(x + b) = c; erster Schritt „Klammer ausmultiplizieren“ (#1811); Antwort x
+ *   waage(klammer; a; b; c; d)     Gleichung a(x + b) = c(x + d)
  *   gerade(m; b)                   zwei Punkte der Geraden y = m·x + b setzen (m, b auch negativ); Antwort m, bei falschen Punkten die gezeichnete Gleichung
+ *   gerade(z/n; b)                 dasselbe mit gebrochener Steigung (z. B. gerade(1/2; 1)); Antwort „1/2“ (#1811)
  * (Einzelheiten und Grenzen in `numberTools.ts`.)
  * Die fertige Aufgabe trägt den Aufruf mit eingesetzten Zahlen, z. B. `schriftlich(minus; 532; 278)` (`parseAnswerTool` liest ihn).
  * Die Lösung steht nie darin – sie bestimmt `answerToolResult` aus den Zahlen, nur auf dem Gerät.
  */
 import { buildCross, crossResult, type CrossTask } from './multiplyTools';
-import { buildLine, buildScale, lineResult, scaleResult, type LineTask, type ScaleTask } from './algebraTools';
+import { buildLine, buildScale, lineResult, SCALE_PAREN_WORD, scaleResult, type LineTask, type ScaleTask } from './algebraTools';
 import {
   buildNumberLine,
   buildPlaceValue,
@@ -125,6 +128,11 @@ function arity(name: AnswerToolName, word: string): [number, number] {
 export function checkToolShape(name: string, args: readonly string[]): { name: AnswerToolName; word: string; numbers: string[] } {
   if (!(ANSWER_TOOLS as readonly string[]).includes(name)) throw new MathError(`Werkzeug „${name}“ gibt es nicht (${ANSWER_TOOLS.join(', ')})`);
   const tool = name as AnswerToolName;
+  if (tool === 'waage' && args[0]?.toLowerCase() === SCALE_PAREN_WORD) {
+    const numbers = args.slice(1);
+    if (numbers.length < 3 || numbers.length > 4) throw new MathError(`Werkzeug waage(klammer; …): 3 oder 4 Zahlen erwartet (a(x + b) = c bzw. a(x + b) = c(x + d)), nicht ${numbers.length}`);
+    return { name: tool, word: SCALE_PAREN_WORD, numbers };
+  }
   if (WORDLESS.includes(tool)) {
     const [min, max] = arity(tool, '');
     if (args.length < min || args.length > max) throw new MathError(`Werkzeug ${tool}: genau ${min} Zahlen erwartet, nicht ${args.length}`);
@@ -164,6 +172,14 @@ function buildTool(spec: string): AnswerTool | string {
   }
   const signed = SIGNED_TOOLS.includes(shape.name);
   const written = shape.name === 'schriftlich';
+  if (shape.name === 'gerade' && /^-?\d{1,9}\/\d{1,9}$/.test(shape.numbers[0] ?? '')) {
+    // Gebrochene Steigung: gerade(z/n; b)
+    const [z, n] = shape.numbers[0]!.split('/').map(Number) as [number, number];
+    if (n === 0) return 'Werkzeug gerade: Der Nenner der Steigung darf nicht 0 sein.';
+    if (!/^-?\d{1,9}$/.test(shape.numbers[1] ?? '')) return 'Werkzeug gerade: Der Achsenabschnitt ist eine ganze Zahl.';
+    const task = buildLine([z, Number(shape.numbers[1])], n);
+    return typeof task === 'string' ? task : { kind: 'gerade', task };
+  }
   if (written) {
     if (!shape.numbers.every((n) => WRITTEN_NUMBER.test(n))) return `Werkzeug schriftlich: nur Zahlen ab 0 mit höchstens neun Ziffern und höchstens ${MAX_DECIMALS} Nachkommastellen (Komma).`;
   } else if (!shape.numbers.every((n) => (signed ? /^-?\d{1,9}$/ : /^\d{1,9}$/).test(n))) return `Werkzeug ${shape.name}: nur ganze Zahlen ${signed ? '' : 'ab 0 '}mit höchstens neun Stellen.`;
@@ -173,7 +189,7 @@ function buildTool(spec: string): AnswerTool | string {
     return typeof task === 'string' ? task : { kind: 'malkreuz', task };
   }
   if (shape.name === 'waage') {
-    const task = buildScale(numbers);
+    const task = buildScale(numbers, shape.word);
     return typeof task === 'string' ? task : { kind: 'waage', task };
   }
   if (shape.name === 'gerade') {

@@ -25,8 +25,9 @@
   border-color: var(--color-accent);
 }
 .bub-wcalc-paper {
-  /* Kästchengröße: so groß, dass das Blatt in die Breite passt (26 bis 48 px); --wc-eff = Zahl der Spalten (leere zählen weniger). */
-  --wc-size: clamp(26px, calc((100cqw - 1.3rem) / var(--wc-eff, 6)), 48px);
+  /* Kästchengröße: so groß, dass das Blatt in die Breite passt (20 bis 48 px); --wc-eff = Zahl der Spalten (leere zählen weniger).
+     Breite Divisionen (Dezimalzahlen, bis 13 Spalten) schrumpfen bis 20 px, damit sie am Handy ohne Wischen passen; darunter scrollt das Blatt. */
+  --wc-size: clamp(20px, calc((100cqw - 1.3rem - 4px) / var(--wc-eff, 6)), 48px);
   position: relative;
   display: grid;
   width: max-content;
@@ -66,7 +67,7 @@
 .bub-wcalc-small {
   align-items: flex-start;
   padding-top: 8%;
-  font-size: calc(var(--wc-size) * 0.4);
+  font-size: max(10px, calc(var(--wc-size) * 0.4));
   font-weight: 700;
 }
 .bub-wcalc-carry,
