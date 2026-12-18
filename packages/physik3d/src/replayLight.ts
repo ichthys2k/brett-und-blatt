@@ -25,6 +25,8 @@ export type ReplayInput = Pick<CharacterMoveInput, 'moveX' | 'moveZ' | 'jumpHeld
   actionPressed?: boolean;
   /** Senkrechte Leitersteuerung (#1762). */
   climbAxis?: number;
+  /** Duck-Taste gehalten (Ducken, Kriechen, Rolle; #1831). */
+  crouchHeld?: boolean;
 };
 
 export interface ReplayOptions {

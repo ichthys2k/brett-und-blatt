@@ -76,6 +76,8 @@ export type Route =
   | { name: 'figures' }
   /** Demo der 3D-Welt-Funktionen (17.12.2026), nur für die Abnahme, unverlinkt. */
   | { name: 'demo' }
+  /** Eingang ins öffentliche Dorf Brezelbach (#1837): ohne Raumcode, der Server weist eine Instanz mit freiem Platz zu. */
+  | { name: 'dorf' }
   /** Quest-Buch (#1652, Vorhaben #1648): Seiten Offen, Stempel und Pokale, Geschafft (`?seite=…`), Unterreiter „Quest-Buch“ im Pass. */
   | { name: 'quests'; tab?: string; chain?: string }
   /** Echtzeit-3D-Spielwiese (#1615, #1616, #1587 Phase 6), unverlinkt über #/spielwiese[/<code>]. */
@@ -172,6 +174,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'kulissen') return { name: 'backdrops' };
   if (parts[0] === 'figuren') return { name: 'figures' };
   if (parts[0] === 'demo') return { name: 'demo' };
+  if (parts[0] === 'dorf') return { name: 'dorf' };
   if (parts[0] === 'questbuch') {
     // `kette`: eine eingebaute Rätselkette (Kennung) oder eine geteilte (Text aus `encodeChain`, #1770); sie gehört auf die Seite „Rätsel“.
     const chain = params.kette ? params.kette.slice(0, 2500) : undefined;
@@ -286,6 +289,8 @@ export const paths = {
   /** Prüfstand der Spielfiguren (#1579). */
   figures: '#/figuren',
   demo: '#/demo',
+  /** Eingang ins öffentliche Dorf (#1837). */
+  dorf: '#/dorf',
   /** Quest-Buch (#1652). */
   quests: '#/questbuch',
   /** Rätselkette (#1770): eingebaute Kennung oder der Text einer geteilten Kette; Seite „Rätsel“ des Quest-Buchs. */
