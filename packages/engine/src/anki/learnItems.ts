@@ -309,8 +309,6 @@ const ROLES = {
   },
 } as const satisfies Record<LearnKind, Record<string, readonly string[]>>;
 
-export type LearnRole<K extends LearnKind> = keyof (typeof ROLES)[K] & string;
-
 /** Die Rollen einer Lernart (für den Dialog „Was ist was?“), z. B. Quizfrage: question, correct, wrong1 … */
 export const learnRoles = (kind: LearnKind): string[] => Object.keys(ROLES[kind]);
 
@@ -561,13 +559,6 @@ export function learnItemsOf(col: AnkiCollection, deckIds?: readonly number[], m
     if (item) items.push(item);
   }
   return items;
-}
-
-/** Wie viele Einträge je Lernart (für Abzeichen wie „30 Paare · 12 Auswahlfragen“). */
-export function learnKindCounts(items: readonly LearnItem[]): Partial<Record<LearnKind, number>> {
-  const counts: Partial<Record<LearnKind, number>> = {};
-  for (const item of items) counts[item.kind] = (counts[item.kind] ?? 0) + 1;
-  return counts;
 }
 
 // ---------------------------------------------------------------- Falschantworten
