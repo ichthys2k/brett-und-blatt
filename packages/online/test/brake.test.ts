@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BRAKE_GLOBAL_RULES, BRAKE_HOUR_MS, BRAKE_MINUTE_MS, BRAKE_RULES, brakeCount, brakeWait, senderKey, type BrakeRule, type BrakeState } from '../src/brake';
+import { BRAKE_DAY_MS, BRAKE_GLOBAL_RULES, BRAKE_HOUR_MS, BRAKE_MINUTE_MS, BRAKE_RULES, brakeCount, brakeWait, senderKey, type BrakeRule, type BrakeState } from '../src/brake';
 
 function countTimes(n: number, at: (i: number) => number, start: BrakeState | null = null): BrakeState | null {
   let state = start;
@@ -25,7 +25,7 @@ describe('Gemeinsame Bremse (#321)', () => {
   it('beginnt die Minute neu, behält aber die Stunde', () => {
     const state = countTimes(5, () => 0);
     const next = brakeCount(state, BRAKE_MINUTE_MS);
-    expect(next).toEqual({ minuteSince: BRAKE_MINUTE_MS, minuteCount: 1, hourSince: 0, hourCount: 6 });
+    expect(next).toMatchObject({ minuteSince: BRAKE_MINUTE_MS, minuteCount: 1, hourSince: 0, hourCount: 6 });
   });
 
   it('sperrt nach der Stundengrenze bis zum Ende der Stunde, auch wenn jede Minute frei wäre', () => {
@@ -34,7 +34,22 @@ describe('Gemeinsame Bremse (#321)', () => {
     const now = 10 * BRAKE_MINUTE_MS;
     expect(brakeWait(state, rule, now)).toBe((BRAKE_HOUR_MS - now) / 1000);
     expect(brakeWait(state, rule, BRAKE_HOUR_MS)).toBe(0);
-    expect(brakeCount(state, BRAKE_HOUR_MS)).toEqual({ minuteSince: BRAKE_HOUR_MS, minuteCount: 1, hourSince: BRAKE_HOUR_MS, hourCount: 1 });
+    expect(brakeCount(state, BRAKE_HOUR_MS)).toMatchObject({ minuteSince: BRAKE_HOUR_MS, minuteCount: 1, hourSince: BRAKE_HOUR_MS, hourCount: 1 });
+  });
+
+  it('bremst ungezieltes Raten von Raumcodes auch über den Tag (SRV-B-08)', () => {
+    const rule = BRAKE_RULES.room;
+    expect(rule.perDay).toBeDefined();
+    // Jede Stunde knapp unter der Stundengrenze, gleichmäßig über die Minuten verteilt.
+    const perHour = rule.perHour - 1;
+    const state = countTimes(rule.perDay!, (i) => Math.floor(i / perHour) * BRAKE_HOUR_MS + (i % perHour) * Math.ceil(BRAKE_MINUTE_MS / rule.perMinute));
+    const now = Math.ceil(rule.perDay! / perHour) * BRAKE_HOUR_MS;
+    expect(brakeWait(state, rule, now)).toBe((BRAKE_DAY_MS - now) / 1000);
+    expect(brakeWait(state, rule, BRAKE_DAY_MS)).toBe(0);
+    // Ältere Zustände ohne Tagesfenster gelten als frei und beginnen es neu.
+    const old: BrakeState = { minuteSince: 0, minuteCount: 1, hourSince: 0, hourCount: 1 };
+    expect(brakeWait(old, rule, 1000)).toBe(0);
+    expect(brakeCount(old, 1000)).toMatchObject({ daySince: 1000, dayCount: 1 });
   });
 
   it('lässt eine Schulklasse hinter einer Adresse spielen', () => {

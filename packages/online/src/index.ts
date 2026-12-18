@@ -10,6 +10,7 @@ export {
   MATCH_ARRIVAL_MS,
   MATCH_AWAY_MS,
   MAX_DISPLAYS,
+  MAX_CONNECTIONS_PER_MEMBER,
   MAX_MEMBERS,
   MAX_WORLD_MEMBERS,
   ROOM_TTL_MS,
@@ -44,7 +45,7 @@ export {
   type ConnectionFlags,
 } from './room';
 export { serverBotRunner } from './server-bots';
-export { CLIENT_BURST, CLIENT_ID_PATTERN, CLIENT_PARAM, CLIENT_PER_SECOND, MessageBudget, accessFor, parseClientId, type Access } from './access';
+export { CLIENT_BURST, CLIENT_ID_PATTERN, CLIENT_PARAM, CLIENT_PER_SECOND, MessageBudget, WEB_BURST, WEB_PER_SECOND, accessFor, budgetFor, parseClientId, type Access } from './access';
 export { OnlineSession, extrapolateClock, seatConfigs, type OnlineSessionDeps } from './client';
 export {
   OPEN_ROOM_MAX_AGE_MS,
@@ -60,7 +61,7 @@ export * from './account';
 export * from './pairing';
 export * from './friends';
 export * from './share';
-export { BRAKE_GLOBAL_RULES, BRAKE_GLOBAL_SENDER, BRAKE_HOUR_MS, BRAKE_MINUTE_MS, BRAKE_RULES, brakeCount, brakeWait, senderKey, type BrakeKind, type BrakeRule, type BrakeState } from './brake';
+export { BRAKE_DAY_MS, BRAKE_GLOBAL_RULES, BRAKE_GLOBAL_SENDER, BRAKE_HOUR_MS, BRAKE_MINUTE_MS, BRAKE_RULES, brakeCount, brakeWait, senderKey, type BrakeKind, type BrakeRule, type BrakeState } from './brake';
 export { LEAD_GRANTABLE, ORG_ROLES, ROLE_CAPABILITIES, canGrantRole, isOrgRole, orgCapabilities, orgRoleOfLegacy, ownFieldsOnly, type LegacyTournamentRole, type OrgRole } from './org-roles';
 export { CAPABILITIES, can, roomCapabilities, tournamentCapabilities, type Capability, type TournamentRole } from './capabilities';
 export * from './classroom';
@@ -77,7 +78,7 @@ export * from './series-book';
 export * from './package-share';
 export * from './push';
 export * from './webpush';
-export { DEADLINE_LEAD_MS, PUSH_SENDS_PER_RUN, claimSilently, newTournamentPushState, nextPushWakeup, planTournamentPush, pushApplies, pushStateFromJSON, pushStateToJSON, runTournamentPush, type PushNotice, type TournamentPushState } from './tournament/push';
+export { DEADLINE_LEAD_MS, PUSH_SENDS_PER_RUN, PUSH_SENT_MAX, claimSilently, newTournamentPushState, nextPushWakeup, planTournamentPush, pruneSent, pushApplies, pushStateFromJSON, pushStateToJSON, runTournamentPush, type PushNotice, type TournamentPushState } from './tournament/push';
 export { TTL_TURN_S, deliverTurnPush } from './room-push';
 export * from './tavern';
 export * from './ai-quota';

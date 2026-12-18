@@ -33,19 +33,24 @@ export interface BrakeRule {
   perMinute: number;
   /** Höchstens so viele je Stunde. */
   perHour: number;
+  /** Höchstens so viele je Tag (optional, SRV-B-08). */
+  perDay?: number;
 }
 
 export const BRAKE_MINUTE_MS = 60 * 1000;
 export const BRAKE_HOUR_MS = 60 * 60 * 1000;
+export const BRAKE_DAY_MS = 24 * BRAKE_HOUR_MS;
 
 /**
  * Grenzen je Absender. Rechnung für die Raumcodes (16⁴ = 65 536): Mit 120 Fehlversuchen je Stunde braucht ein
  * Absender für einen von fünf gleichzeitig offenen privaten Räumen im Mittel über 100 Stunden – länger, als
- * ein Raum lebt. Die Spielercodes behalten ihre 60 je Stunde (#112).
+ * ein Raum lebt. Wer *irgendeinen* Raum sucht, trifft bei N offenen Räumen etwa jeden 65 536/N-ten Versuch
+ * (SRV-B-08); deshalb zusätzlich höchstens 300 Fehlversuche je Tag: bei 500 offenen Räumen rund zwei Treffer
+ * am Tag statt zwanzig. Die Spielercodes behalten ihre 60 je Stunde (#112).
  */
 export const BRAKE_RULES: Readonly<Record<BrakeKind, BrakeRule>> = {
   code: { perMinute: 15, perHour: 60 },
-  room: { perMinute: 15, perHour: 120 },
+  room: { perMinute: 15, perHour: 120, perDay: 300 },
   createRoom: { perMinute: 40, perHour: 240 },
   create: { perMinute: 10, perHour: 30 },
   // Eine Schulklasse legt beim ersten Abgleich je Kind mehrere Sicherungen und Freundes-Fächer an; das muss hindurchpassen.
@@ -73,13 +78,17 @@ export interface BrakeState {
   minuteCount: number;
   hourSince: number;
   hourCount: number;
+  /** Tagesfenster (SRV-B-08); fehlt in älteren Zuständen. */
+  daySince?: number;
+  dayCount?: number;
 }
 
 /** Sekunden, bis wieder etwas geht; 0 heißt frei. */
 export function brakeWait(state: BrakeState | null, rule: BrakeRule, now: number): number {
   if (!state) return 0;
   let until = 0;
-  if (now < state.hourSince + BRAKE_HOUR_MS && state.hourCount >= rule.perHour) until = state.hourSince + BRAKE_HOUR_MS;
+  if (rule.perDay !== undefined && state.daySince !== undefined && now < state.daySince + BRAKE_DAY_MS && (state.dayCount ?? 0) >= rule.perDay) until = state.daySince + BRAKE_DAY_MS;
+  else if (now < state.hourSince + BRAKE_HOUR_MS && state.hourCount >= rule.perHour) until = state.hourSince + BRAKE_HOUR_MS;
   else if (now < state.minuteSince + BRAKE_MINUTE_MS && state.minuteCount >= rule.perMinute) until = state.minuteSince + BRAKE_MINUTE_MS;
   return until > now ? Math.ceil((until - now) / 1000) : 0;
 }
@@ -88,11 +97,14 @@ export function brakeWait(state: BrakeState | null, rule: BrakeRule, now: number
 export function brakeCount(state: BrakeState | null, now: number): BrakeState {
   const minuteFresh = !state || now >= state.minuteSince + BRAKE_MINUTE_MS;
   const hourFresh = !state || now >= state.hourSince + BRAKE_HOUR_MS;
+  const dayFresh = !state || state.daySince === undefined || now >= state.daySince + BRAKE_DAY_MS;
   return {
     minuteSince: minuteFresh ? now : state.minuteSince,
     minuteCount: minuteFresh ? 1 : state.minuteCount + 1,
     hourSince: hourFresh ? now : state.hourSince,
     hourCount: hourFresh ? 1 : state.hourCount + 1,
+    daySince: dayFresh ? now : state.daySince!,
+    dayCount: dayFresh ? 1 : (state.dayCount ?? 0) + 1,
   };
 }
 
