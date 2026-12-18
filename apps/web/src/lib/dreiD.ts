@@ -29,7 +29,7 @@ export function threeDGames(): ThreeDGame[] {
       name: w.name,
       symbol: worldSymbol(w),
       meta: `${worldGenreLabel(w)} · ${w.players.min}–${w.players.max} Spieler`,
-      href: paths.world(w.id),
+      href: w.id === 'dorf' ? paths.dorf : paths.world(w.id),
       online: true,
     })),
     { id: RUMPELPFAD_ID, name: 'Rumpelpfad', symbol: '≋', meta: '3D-Hindernisrennen · 1–64 Spieler', href: paths.obstacleRace, online: true },
