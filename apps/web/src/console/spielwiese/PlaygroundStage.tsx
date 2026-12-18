@@ -119,7 +119,7 @@ export interface PlaygroundStageProps {
   onHudUpdate: (hud: PlaygroundHudSnapshot) => void;
 }
 
-interface RemoteMemberAvatar {
+export interface RemoteMemberAvatar {
   id: string;
   name: string;
   spec: FigureSpec;
@@ -140,7 +140,7 @@ function wrapAngle(a: number): number {
   return r;
 }
 
-function approachAngle(current: number, target: number, alpha: number): number {
+export function approachAngle(current: number, target: number, alpha: number): number {
   const diff = wrapAngle(target - current);
   return wrapAngle(current + diff * Math.min(1, Math.max(0, alpha)));
 }
@@ -171,16 +171,19 @@ function FarFigure({ id, poseRef }: { id: string; poseRef: RefObject<AvatarPoseR
  * Mitspieler mit Detailstufe nach Abstand (`lodAssign`, #1764, M5): bis 25 m volle Figur (höchstens so viele, wie das
  * Zeichenbudget zulässt), bis 80 m einfache Kapsel, darüber unsichtbar. Die Stufen aktualisieren sich alle 0,5 s.
  */
-function RemoteFigures({
+export function RemoteFigures({
   members,
   getRemotePoseRef,
   playerPoseRef,
   quality,
+  maxFull,
 }: {
   members: readonly RemoteMemberAvatar[];
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
   playerPoseRef: RefObject<AvatarPoseRefState>;
   quality: Figure3dQuality;
+  /** Obergrenze für volle Figuren (die nächsten); alle weiteren erscheinen vereinfacht. Ohne Angabe gilt nur das Budget der Detailstufen. */
+  maxFull?: number;
 }) {
   const [details, setDetails] = useState<ReadonlyMap<string, FigureDetail>>(new Map());
   const sigRef = useRef('');
@@ -195,7 +198,11 @@ function RemoteFigures({
       const p = getRemotePoseRef(m.id).current.pos;
       return { id: m.id, distance: Math.hypot(p[0] - me[0], p[1] - me[1], p[2] - me[2]) };
     });
-    const next = lodAssign(figures);
+    const next = new Map(lodAssign(figures));
+    if (maxFull !== undefined) {
+      const nearestFull = figures.filter((f) => next.get(f.id) === 'full').sort((a, b) => a.distance - b.distance);
+      for (const f of nearestFull.slice(Math.max(0, maxFull))) next.set(f.id, 'simple');
+    }
     const sig = members.map((m) => `${m.id}:${next.get(m.id)}`).join('|');
     if (sig === sigRef.current) return;
     sigRef.current = sig;
@@ -225,7 +232,7 @@ function RemoteFigures({
   );
 }
 
-function hashMemberSeed(id: string): number {
+export function hashMemberSeed(id: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < id.length; i += 1) {
     h = Math.imul(h ^ id.charCodeAt(i), 0x01000193);
@@ -233,7 +240,7 @@ function hashMemberSeed(id: string): number {
   return h >>> 0;
 }
 
-function resolveRemoteFigureSpec(figureText: string | undefined, name: string, id: string): FigureSpec {
+export function resolveRemoteFigureSpec(figureText: string | undefined, name: string, id: string): FigureSpec {
   if (figureText) {
     const parsed = parsePlayerFigure(figureText);
     if (parsed) return parsed;

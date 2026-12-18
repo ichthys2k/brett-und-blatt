@@ -46,6 +46,7 @@ const ConsoleConnect = lazy(() => import('./brezelbach/ConsoleConnect').then((m)
 const ConsoleFigures = lazy(() => import('./figuren/ConsoleFigures').then((m) => ({ default: m.ConsoleFigures })));
 const ConsoleDemo = lazy(() => import('./demo/ConsoleDemo').then((m) => ({ default: m.ConsoleDemo })));
 const ConsoleBackdrops = lazy(() => import('./kulissen/ConsoleBackdrops').then((m) => ({ default: m.ConsoleBackdrops })));
+const ConsoleRumpel = lazy(() => import('./rumpelpfad/ConsoleRumpel').then((m) => ({ default: m.ConsoleRumpel })));
 const ConsoleLabor = lazy(() => import('./bewegungslabor/ConsoleLabor').then((m) => ({ default: m.ConsoleLabor })));
 const ConsolePlayground = lazy(() => import('./spielwiese/ConsolePlayground').then((m) => ({ default: m.ConsolePlayground })));
 const ConsoleWorld = lazy(() => import('./welten/ConsoleWorld').then((m) => ({ default: m.ConsoleWorld })));
@@ -79,6 +80,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleDemo />);
     case 'movementLab':
       return later(<ConsoleLabor />);
+    case 'obstacleRace':
+      return later(<ConsoleRumpel code={route.code} forceFallback={route.fallback === true} />);
     case 'playground':
       return later(<ConsolePlayground code={route.code} forceFallback={route.fallback === true} />);
     case 'world':
