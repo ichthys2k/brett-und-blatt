@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerToolError, answerToolHasRemainder, answerToolResult, checkTypedAnswer, compileTemplate, decodeLearnOption, encodeLearnOption, learnItemsOf, contentPackCollection, readContentPack, learnPackFromText, learnPackToText, BUB_TASK_FIELDS, instantiateMany, parseAnswerTool, Rng, taskInstances, templateProblem, type ChoiceItem, type TaskItem } from '../src';
+import { answerToolError, answerToolHasRemainder, answerToolResult, checkTypedAnswer, compileTemplate, nearbyAnswers, trapAnswers, decodeLearnOption, encodeLearnOption, learnItemsOf, contentPackCollection, readContentPack, learnPackFromText, learnPackToText, BUB_TASK_FIELDS, instantiateMany, parseAnswerTool, Rng, taskInstances, templateProblem, type ChoiceItem, type TaskItem } from '../src';
 
 /* Antwort-Werkzeuge (#1775): Feld „Werkzeug“ der Aufgabenvorlage, Lesen, Ergebnis, Durchreichen. */
 
@@ -99,5 +99,53 @@ describe('Feld „Werkzeug“ in Inhaltsdateien', () => {
     expect(items[0]!.kind).toBe('task');
     // Ein ungültiges Werkzeug macht die Vorlage unbrauchbar (wie ein ungültiges Bild).
     expect(learnItemsOf(contentPackCollection(readContentPack(learnPackToText(data('schriftlich(hoch; a; b)')))))).toEqual([]);
+  });
+});
+
+describe('Division mit Rest (Format rest, #1776)', () => {
+  const DIV: TaskItem = {
+    kind: 'task',
+    prompt: 'Rechne {a} : {d}.',
+    variables: 'd: 3..9; q: 100..400; r: 0..8; a = q * d + r',
+    solution: 'q; r',
+    format: 'rest',
+    conditions: 'r < d',
+    errors: 'rest-vergessen = q',
+    tool: 'schriftlich(geteilt; a; d)',
+  } as unknown as TaskItem;
+
+  it('liefert „q R r“, ohne Rest nur „q“, und das Werkzeug stimmt damit überein', () => {
+    const tasks = instantiateMany(compileTemplate(DIV), Rng.fromSeed('t', 'rest'), 60);
+    expect(tasks.some((t) => / R /.test(t.answer))).toBe(true);
+    expect(tasks.some((t) => !/ R /.test(t.answer))).toBe(true);
+    for (const task of tasks) {
+      expect(checkTypedAnswer(answerToolResult(parseAnswerTool(task.tool!)!), task.answer)).toBe(true);
+      expect(task.answer).toMatch(/^\d+( R \d+)?$/);
+    }
+  });
+
+  it('verlangt zwei Ausdrücke', () => {
+    expect(templateProblem({ ...DIV, solution: 'q' }, Rng.fromSeed('t', 'c'))).toMatch(/Quotient; Rest/);
+  });
+
+  it('akzeptiert die üblichen Schreibweisen', () => {
+    for (const ok of ['105 R 4', '105 R4', '105 Rest 4', '105 r 4', '105r4', ' 105  R  4 ']) expect(checkTypedAnswer(ok, '105 R 4'), ok).toBe(true);
+    for (const bad of ['105', '105 R 5', '104 R 4', 'R 4', '4 R 105', '105,4']) expect(checkTypedAnswer(bad, '105 R 4'), bad).toBe(false);
+    expect(checkTypedAnswer('105', '105')).toBe(true);
+    expect(checkTypedAnswer('105 R 0', '105')).toBe(true);
+    expect(checkTypedAnswer('105 R 1', '105')).toBe(false);
+  });
+
+  it('bietet Falschantworten im Format der Lösung', () => {
+    const t = compileTemplate(DIV);
+    const task = instantiateMany(t, Rng.fromSeed('t', 'near'), 40).find((x) => / R /.test(x.answer))!;
+    const near = nearbyAnswers(task.value, task.format, Rng.fromSeed('t', 'n2'), 3, undefined, task.remainder);
+    expect(near).toHaveLength(3);
+    for (const w of near) {
+      expect(w).toMatch(/^\d+( R \d+)?$/);
+      expect(w).not.toBe(task.answer);
+      expect(checkTypedAnswer(w, task.answer)).toBe(false);
+    }
+    for (const trap of trapAnswers(t, task)) expect(trap.text).not.toBe(task.answer);
   });
 });

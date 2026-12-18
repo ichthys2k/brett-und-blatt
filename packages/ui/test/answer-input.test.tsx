@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { answerToolComponent, AnswerInput, registerAnswerTool, unregisterAnswerTool, type AnswerToolProps } from '../src';
 
@@ -15,6 +15,8 @@ function TestTool({ spec, tool, onSubmit, disabled }: AnswerToolProps) {
   );
 }
 
+// Das mitgelieferte Werkzeug (#1776) ist beim Import angemeldet; die Tests prüfen mit ihren eigenen.
+beforeEach(() => unregisterAnswerTool('schriftlich'));
 afterEach(() => unregisterAnswerTool('schriftlich'));
 
 describe('AnswerInput', () => {

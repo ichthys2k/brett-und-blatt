@@ -7,6 +7,7 @@
  *    Trennen mit Semikolon (oder Komma mit Leerzeichen; „2,5“ ist eine Dezimalzahl).
  *  - Gleichungen und Geradengleichungen: `y=2x+3` ist gleich `y = 3 + 2·x` und (ohne `strict`) `2y=4x+6`; mit `strict` muss die linke
  *    Seite die der Lösung sein und nur die rechte Seite gleichwertig.
+ *  - Division mit Rest (#1776): `105 R 4` ist gleich `105 R4`, `105 Rest 4`, `105 r 4`; ohne Rest zählt auch `105 R 0`.
  *  - Terme: `a²+2ab+b²` ist gleich `(a+b)^2`; mit `strict` darf keine Klammer stehen, wo die Lösung keine hat (ausmultiplizieren).
  * Jede neue Form kommt zur bisherigen Prüfung hinzu: Was früher zählte, zählt weiter.
  */
@@ -17,6 +18,8 @@ import { hasUnsimplifiedRoot, surdEq, surdToNumber, type Surd } from './surd';
 import { equationsEqual, looksLikeTerm, termsEqual } from './term';
 
 const ROOT = /√|sqrt|wurzel/i;
+/** Zahl mit Rest: „105 R 4“, „105 R4“, „105 Rest 4“, „105 r 4“. */
+const REST = /^(\d+)\s*(?:rest|r)\.?\s*(\d+)$/i;
 
 /** Liest eine Wurzelzahl, wie sie getippt wird („3√2“, „3*sqrt(2)“, „√2/2“, „8^(1/3)“); null, wenn nicht exakt als a·√b lesbar. */
 export function parseSurdAnswer(text: string): Surd | null {
@@ -108,6 +111,12 @@ function tupleParts(text: string): string[] | null {
 export function checkTypedAnswer(input: string, correctText: string, strict = false): boolean {
   if (!input.trim()) return false;
   const correct = mathToPlain(correctText).trim();
+
+  // Division mit Rest (#1776): „105 R 4“; ohne Rest zählt auch „105 R 0“
+  const wantRest = REST.exec(correct);
+  const gotRest = REST.exec(input.trim());
+  if (wantRest) return !!gotRest && Number(gotRest[1]) === Number(wantRest[1]) && Number(gotRest[2]) === Number(wantRest[2]);
+  if (gotRest && Number(gotRest[2]) === 0 && /^\d+$/.test(correct)) return checkNumberAnswer(gotRest[1]!, correct, strict);
   const legacy = () => checkNumberAnswer(input, correctText, strict);
 
   // Lösungsmenge
