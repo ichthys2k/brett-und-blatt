@@ -247,3 +247,14 @@
   background: color-mix(in srgb, var(--color-surface) 94%, transparent);
   font-weight: 600;
 }
+
+/* Schmal: oben rechts steht die Befehlskarte (H4 #1807); der Lieferlauf rückt nach links über den Bewegen-Stick. */
+@media (max-width: 720px) {
+  .b3d-lauf {
+    top: auto;
+    right: auto;
+    left: 0.65rem;
+    bottom: 9rem;
+    align-items: flex-start;
+  }
+}

@@ -891,6 +891,12 @@
   padding: var(--kns-u, 8px);
   border: 2px solid var(--hud-line);
   border-radius: var(--hud-radius);
+  /* Bleibt unten im Fenster stehen, auch wenn die Rezeptliste lang ist und weiter oben gewählt wurde. */
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--color-surface, #fffaf0);
+  box-shadow: 0 -6px 14px rgb(0 0 0 / 0.12);
 }
 
 .hud-recipe-detail-text {
@@ -996,6 +1002,8 @@
   position: relative;
   display: flex;
   justify-content: center;
+  /* Symbolgröße folgt der Knopfbreite (48 px am Handy, 56 am Desktop, 72 am Fernseher). */
+  container-type: inline-size;
 }
 
 .hud-command .hud-command-button {
@@ -1017,8 +1025,8 @@
 }
 
 .hud-command .hud-icon {
-  width: 60%;
-  height: 60%;
+  width: 55cqi;
+  height: 55cqi;
 }
 
 .hud-command-key {
