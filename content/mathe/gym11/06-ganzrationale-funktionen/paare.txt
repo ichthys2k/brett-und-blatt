@@ -1,0 +1,28 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym11-06-paare","name":"Mathe Klasse 11 – Ganzrationale Funktionen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1789) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym11-06:p-grad	Brett & Blatt::Mathe::Ganzrationale Funktionen	Grad von \(3x^5 - x^2 + 7\)	5	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:p-leit	Brett & Blatt::Mathe::Ganzrationale Funktionen	Leitkoeffizient von \(3x^5 - x^2 + 7\)	3	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:p-gerade-pos	Brett & Blatt::Mathe::Ganzrationale Funktionen	Enden bei geradem Grad und \(a_n &gt; 0\)	beide nach oben	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:p-gerade-neg	Brett & Blatt::Mathe::Ganzrationale Funktionen	Enden bei geradem Grad und \(a_n &lt; 0\)	beide nach unten	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:p-ungerade-pos	Brett & Blatt::Mathe::Ganzrationale Funktionen	Enden bei ungeradem Grad und \(a_n &gt; 0\)	links unten, rechts oben	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:p-ungerade-neg	Brett & Blatt::Mathe::Ganzrationale Funktionen	Enden bei ungeradem Grad und \(a_n &lt; 0\)	links oben, rechts unten	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:p-sym-achse	Brett & Blatt::Mathe::Ganzrationale Funktionen	Nur gerade Exponenten	Symmetrie zur y-Achse	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:p-sym-punkt	Brett & Blatt::Mathe::Ganzrationale Funktionen	Nur ungerade Exponenten	Punktsymmetrie zum Ursprung	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:p-faktor-4	Brett & Blatt::Mathe::Ganzrationale Funktionen	Nullstelle \(x_0 = 4\)	Linearfaktor \((x - 4)\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:p-faktor-m2	Brett & Blatt::Mathe::Ganzrationale Funktionen	Nullstelle \(x_0 = -2\)	Linearfaktor \((x + 2)\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:p-nullstellen	Brett & Blatt::Mathe::Ganzrationale Funktionen	Nullstellen von \(x(x - 3)(x + 1)\)	\(-1\), 0 und 3	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:p-doppelt	Brett & Blatt::Mathe::Ganzrationale Funktionen	Doppelte Nullstelle	Graph berührt die x-Achse	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:p-einfach	Brett & Blatt::Mathe::Ganzrationale Funktionen	Einfache Nullstelle	Graph schneidet die x-Achse mit Vorzeichenwechsel	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:p-max-nullstellen	Brett & Blatt::Mathe::Ganzrationale Funktionen	Höchstzahl der Nullstellen bei Grad 4	4	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:p-subst	Brett & Blatt::Mathe::Ganzrationale Funktionen	Substitution bei \(x^4 - 5x^2 + 4 = 0\)	\(z = x^2\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:p-rueck-pos	Brett & Blatt::Mathe::Ganzrationale Funktionen	\(z = 9\) zurücksubstituiert	\(x = 3\) oder \(x = -3\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:p-rueck-neg	Brett & Blatt::Mathe::Ganzrationale Funktionen	\(z = -4\) zurücksubstituiert	keine reelle Lösung	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:p-bedingungen	Brett & Blatt::Mathe::Ganzrationale Funktionen	Funktion 4. Grades eindeutig bestimmen	fünf Gleichungen	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:p-division	Brett & Blatt::Mathe::Ganzrationale Funktionen	\((x^2 - 1) : (x - 1)\)	\(x + 1\)	fach::mathe klasse::11 niveau::e

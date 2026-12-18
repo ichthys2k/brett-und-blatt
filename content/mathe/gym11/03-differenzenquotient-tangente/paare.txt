@@ -1,0 +1,29 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym11-03-paare","name":"Mathe Klasse 11 – Differenzenquotient und Tangente (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1789) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym11-03:p-sekante	Brett & Blatt::Mathe::Differenzenquotient und Tangente	Sekante	Gerade durch zwei Punkte des Graphen	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:p-tangente	Brett & Blatt::Mathe::Differenzenquotient und Tangente	Tangente in P	Gerade mit der Steigung \(f'(x_0)\) durch P	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:p-normale	Brett & Blatt::Mathe::Differenzenquotient und Tangente	Normale in P	Gerade senkrecht zur Tangente durch P	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:p-dq	Brett & Blatt::Mathe::Differenzenquotient und Tangente	Differenzenquotient	\(\frac{f(x_1) - f(x_0)}{x_1 - x_0}\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:p-dq-h	Brett & Blatt::Mathe::Differenzenquotient und Tangente	Differenzenquotient mit h	\(\frac{f(x_0 + h) - f(x_0)}{h}\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:p-ableitung-def	Brett & Blatt::Mathe::Differenzenquotient und Tangente	Ableitung \(f'(x_0)\) als Grenzwert	\(\lim_{h \to 0}\frac{f(x_0 + h) - f(x_0)}{h}\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:p-f-strich	Brett & Blatt::Mathe::Differenzenquotient und Tangente	geometrische Bedeutung von \(f'(x_0)\)	Steigung der Tangente in P	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:p-sekantensteigung	Brett & Blatt::Mathe::Differenzenquotient und Tangente	Steigung einer Sekante	mittlere Änderungsrate	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:p-waagerecht	Brett & Blatt::Mathe::Differenzenquotient und Tangente	\(f'(x_0) = 0\)	waagerechte Tangente	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:p-steigt	Brett & Blatt::Mathe::Differenzenquotient und Tangente	\(f'(x_0) &gt; 0\)	Graph steigt bei \(x_0\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:p-faellt	Brett & Blatt::Mathe::Differenzenquotient und Tangente	\(f'(x_0) &lt; 0\)	Graph fällt bei \(x_0\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:p-normalensteigung	Brett & Blatt::Mathe::Differenzenquotient und Tangente	Normalensteigung \(m_n\)	\(-\frac{1}{m_t}\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:p-tangentengleichung	Brett & Blatt::Mathe::Differenzenquotient und Tangente	Tangentengleichung	\(y = f'(x_0)(x - x_0) + f(x_0)\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:p-x2-2	Brett & Blatt::Mathe::Differenzenquotient und Tangente	\(f(x) = x^2\): \(f'(2)\)	\(4\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:p-x2-minus3	Brett & Blatt::Mathe::Differenzenquotient und Tangente	\(f(x) = x^2\): \(f'(-3)\)	\(-6\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:p-x3-2	Brett & Blatt::Mathe::Differenzenquotient und Tangente	\(f(x) = x^3\): \(f'(2)\)	\(12\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:p-mittlere-x2	Brett & Blatt::Mathe::Differenzenquotient und Tangente	mittlere Änderungsrate von \(x^2\) auf \([0; 5]\)	\(5\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:p-tangente-x2-eins	Brett & Blatt::Mathe::Differenzenquotient und Tangente	Tangente an \(x^2\) bei \(x_0 = 1\)	\(y = 2x - 1\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:p-tangente-x2-drei	Brett & Blatt::Mathe::Differenzenquotient und Tangente	Tangente an \(x^2\) bei \(x_0 = 3\)	\(y = 6x - 9\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:p-normale-x2-eins	Brett & Blatt::Mathe::Differenzenquotient und Tangente	Steigung der Normale an \(x^2\) bei \(x_0 = 1\)	\(-\frac{1}{2}\)	fach::mathe klasse::11 niveau::e

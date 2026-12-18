@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym11-06-begriffe","name":"Mathe Klasse 11 – Ganzrationale Funktionen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1789) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym11-06:b-ganzrationale-funktion	Brett & Blatt::Mathe::Ganzrationale Funktionen	ganzrationale Funktion	Eine Funktion, die sich als Summe von Vielfachen von Potenzen \(x^n\) mit \(n = 0, 1, 2, \dots\) schreiben lässt.	Polynom<br>Potenz<br>Summe<br>Exponent<br>Funktion	Auch Polynomfunktion; Geraden und Parabeln gehören dazu		Polynomfunktion	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:b-grad	Brett & Blatt::Mathe::Ganzrationale Funktionen	Grad	Der höchste Exponent von x in der Funktionsgleichung mit von null verschiedenem Beiwert.	Exponent<br>höchster<br>Potenz<br>x<br>Funktion	\(x^5 - x\) hat Grad 5			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:b-leitkoeffizient	Brett & Blatt::Mathe::Ganzrationale Funktionen	Leitkoeffizient	Der Beiwert der höchsten Potenz; sein Vorzeichen bestimmt mit dem Grad das Verhalten für große \(|x|\).	Beiwert<br>höchste<br>Potenz<br>Vorzeichen<br>Faktor	Bei \(-3x^4 + x\) ist es \(-3\)		Höchster Koeffizient	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:b-nullstelle	Brett & Blatt::Mathe::Ganzrationale Funktionen	Nullstelle	Eine Stelle \(x_0\), an der der Funktionswert null ist, also \(f(x_0) = 0\).	null<br>Schnittpunkt<br>x-Achse<br>Funktionswert<br>Lösung	Der Graph trifft dort die x-Achse		Wurzel eines Polynoms	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:b-linearfaktor	Brett & Blatt::Mathe::Ganzrationale Funktionen	Linearfaktor	Ein Faktor der Form \((x - x_0)\); er gehört genau zur Nullstelle \(x_0\).	Faktor<br>Nullstelle<br>linear<br>Klammer<br>abspalten	Zu \(x_0 = 5\) gehört \((x - 5)\)			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:b-vielfachheit	Brett & Blatt::Mathe::Ganzrationale Funktionen	Vielfachheit	Wie oft ein Linearfaktor im Funktionsterm vorkommt; bei gerader Vielfachheit berührt der Graph die x-Achse nur.	Nullstelle<br>Faktor<br>oft<br>Exponent<br>berühren	\((x - 2)^3\): dreifache Nullstelle bei 2		Ordnung der Nullstelle	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:b-polynomdivision	Brett & Blatt::Mathe::Ganzrationale Funktionen	Polynomdivision	Ein schriftliches Verfahren, ein Polynom durch ein anderes zu teilen; es dient vor allem dazu, einen Linearfaktor abzuspalten.	teilen<br>Polynom<br>schriftlich<br>Quotient<br>Rest	Ähnlich der schriftlichen Division von Zahlen			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:b-substitution	Brett & Blatt::Mathe::Ganzrationale Funktionen	Substitution	Das Ersetzen eines Terms durch eine neue Variable, um eine Gleichung zu vereinfachen, etwa \(z = x^2\) bei \(x^4 - 5x^2 + 4 = 0\).	ersetzen<br>Variable<br>Term<br>z<br>Gleichung	Danach muss zurücksubstituiert werden			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-06:b-steckbrief	Brett & Blatt::Mathe::Ganzrationale Funktionen	Steckbriefaufgabe	Eine Aufgabe, in der eine Funktion aus gegebenen Eigenschaften (Punkte, Nullstellen, Symmetrie) bestimmt werden soll.	Eigenschaften<br>Funktion<br>bestimmen<br>Bedingungen<br>Gleichungssystem	Ansatz mit Unbekannten, dann Gleichungssystem lösen		Rekonstruktion einer Funktion	fach::mathe klasse::11 niveau::e

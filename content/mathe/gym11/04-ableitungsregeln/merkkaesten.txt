@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym11-04-merkkaesten","name":"Mathe Klasse 11 – Ableitungsregeln (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1789) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym11-04:mk-potenzregel	Brett & Blatt::Mathe::Ableitungsregeln	Für \(f(x) = x^n\) gilt \(f'(x) = {{c1::n}} \cdot x^{{{c2::n - 1}}}\). Die Ableitung einer Konstanten ist {{c3::0}}, die Ableitung von \(x\) ist {{c4::1}}.	Potenzregel	\((x^5)' = 5x^4\), \((x)' = 1\), \((8)' = 0\).			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-04:mk-faktor-summe	Brett & Blatt::Mathe::Ableitungsregeln	Ein konstanter Faktor bleibt stehen: \((c \cdot f)' = c \cdot {{c1::f'}}\). Eine Summe wird {{c2::gliedweise}} abgeleitet: \((f + g)' = {{c3::f' + g'}}\). Ein konstanter Summand hat die Ableitung {{c4::0}}.	Faktor- und Summenregel	\((4x^3 + 7)' = 12x^2\).			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-04:mk-ganzrational	Brett & Blatt::Mathe::Ableitungsregeln	Bei einer ganzrationalen Funktion leitet man jedes Glied einzeln ab: Ein konstanter Faktor {{c1::bleibt}} als Faktor erhalten, die Hochzahl wird als {{c2::Faktor}} dazumultipliziert und sinkt um {{c3::1}}. Der Grad der Ableitung ist um {{c4::1}} kleiner.	Ganzrationale Funktionen ableiten	\(f(x) = 2x^3 - 4x^2 + x - 5\) hat \(f'(x) = 6x^2 - 8x + 1\).			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-04:mk-wurzel-kehrwert	Brett & Blatt::Mathe::Ableitungsregeln	Vor dem Ableiten schreibt man Wurzeln und Brüche als Potenz: \(\sqrt{x} = x^{{{c1::\frac{1}{2}}}}\) und \(\frac{1}{x^n} = x^{{{c2::-n}}}\). Damit gilt \((\sqrt{x})' = {{c3::\frac{1}{2\sqrt{x}}}}\) und \(\left(\frac{1}{x}\right)' = {{c4::-\frac{1}{x^2}}}\).	Wurzel und Kehrwert als Potenz	\(\frac{1}{x^3} = x^{-3}\), also \(f'(x) = -3x^{-4} = -\frac{3}{x^4}\).			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-04:mk-stelle-steigung	Brett & Blatt::Mathe::Ableitungsregeln	Der Wert \(f'(x_0)\) ist die {{c1::Steigung der Tangente}} im Punkt \((x_0 | f(x_0))\). Ist er positiv, {{c2::steigt}} der Graph dort, ist er negativ, {{c3::fällt}} er. Bei \(f'(x_0) = 0\) liegt eine {{c4::waagrechte Tangente}} vor.	Ableitung an einer Stelle und Steigung	Für \(f(x) = x^2 - 4x\) ist \(f'(3) = 2\): Der Graph steigt bei \(x = 3\); \(f'(2) = 0\): waagrechte Tangente.			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-04:mk-tangente	Brett & Blatt::Mathe::Ableitungsregeln	Die Tangente an \(f\) im Punkt \((x_0 | f(x_0))\) hat die Gleichung \(y = {{c1::f'(x_0)}} \cdot (x - x_0) + {{c2::f(x_0)}}\). Schritte: Ableitung bilden, an der Stelle \(x_0\) einsetzen (Steigung), {{c3::Funktionswert}} berechnen, in die Gleichung einsetzen und {{c4::vereinfachen}}.	Gleichung der Tangente	\(f(x) = x^2\), \(x_0 = 2\): \(y = 4(x - 2) + 4 = 4x - 4\).			fach::mathe klasse::11 niveau::e

@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym11-05-begriffe","name":"Mathe Klasse 11 – Funktionsuntersuchung (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1789) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym11-05:b-monotonie	Brett & Blatt::Mathe::Funktionsuntersuchung	Monotonie	Das Steigen oder Fallen einer Funktion: Sie ist streng monoton steigend, wenn größere x-Werte immer größere Funktionswerte liefern.	steigen<br>fallen<br>Graph<br>Ableitung<br>Richtung	Auf einem Intervall sagt das Vorzeichen von \(f'\) alles		Steigungsverhalten	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:b-stationaer	Brett & Blatt::Mathe::Funktionsuntersuchung	Stationäre Stelle	Eine Stelle \(x_0\), an der die Ableitung null ist: \(f'(x_0) = 0\); die Tangente ist waagerecht.	Ableitung<br>null<br>Tangente<br>waagerecht<br>Steigung	Mögliche Extrem- oder Sattelstelle		Waagerechte Tangente	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:b-extremstelle	Brett & Blatt::Mathe::Funktionsuntersuchung	Extremstelle	Eine Stelle, an der f einen lokal größten oder kleinsten Funktionswert hat.	Maximum<br>Minimum<br>Gipfel<br>Tal<br>Ableitung	Der Funktionswert dort heißt Extremwert, der Punkt Extrempunkt		Lokales Extremum	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:b-hochpunkt	Brett & Blatt::Mathe::Funktionsuntersuchung	Hochpunkt	Ein Extrempunkt, in dem der Graph von steigend zu fallend wechselt; f hat dort ein lokales Maximum.	Gipfel<br>Maximum<br>höchster<br>steigen<br>fallen	\(f' = 0\), \(f'' &lt; 0\) oder Vorzeichenwechsel + nach −		Maximum	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:b-tiefpunkt	Brett & Blatt::Mathe::Funktionsuntersuchung	Tiefpunkt	Ein Extrempunkt, in dem der Graph von fallend zu steigend wechselt; f hat dort ein lokales Minimum.	Tal<br>Minimum<br>niedrigster<br>steigen<br>fallen	\(f' = 0\), \(f'' &gt; 0\) oder Vorzeichenwechsel − nach +		Minimum	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:b-wendepunkt	Brett & Blatt::Mathe::Funktionsuntersuchung	Wendepunkt	Ein Punkt des Graphen, an dem sich die Krümmung ändert, von Linkskurve zu Rechtskurve oder umgekehrt.	Krümmung<br>Links<br>Rechts<br>Kurve<br>Wechsel	\(f'' = 0\) mit Vorzeichenwechsel von \(f''\)		Wendestelle	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:b-sattelpunkt	Brett & Blatt::Mathe::Funktionsuntersuchung	Sattelpunkt	Ein Wendepunkt mit waagerechter Tangente; die Steigung wechselt dort nicht das Vorzeichen.	Wendepunkt<br>waagerecht<br>Tangente<br>Extrempunkt<br>Terrassenpunkt	Beispiel: Ursprung bei \(x^3\)		Terrassenpunkt	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:b-kruemmung	Brett & Blatt::Mathe::Funktionsuntersuchung	Krümmung	Beschreibt, wie sich die Steigung ändert: wächst sie, ist der Graph linksgekrümmt, fällt sie, rechtsgekrümmt.	Kurve<br>Links<br>Rechts<br>zweite Ableitung<br>Biegung	Vorzeichen von \(f''\) gibt die Richtung		Krümmungsverhalten	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:b-zielfunktion	Brett & Blatt::Mathe::Funktionsuntersuchung	Zielfunktion	Die Funktion einer Variablen, deren größten oder kleinsten Wert ein Extremalproblem sucht.	Extremalproblem<br>Maximum<br>Minimum<br>Nebenbedingung<br>Variable	Entsteht durch Einsetzen der Nebenbedingung		Funktion zum Optimieren	fach::mathe klasse::11 niveau::e
