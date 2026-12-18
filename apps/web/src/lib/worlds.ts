@@ -53,6 +53,8 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   canSaveToServer?: boolean;
   /** Dorf-Tisch (#1640): öffnet das Spiel mit dieser id; die Web-App merkt sich den Rückweg ins Dorf. */
   onOpenGame?: (gameId: string, mode?: 'local' | 'online') => void;
+  /** Treffpunkt-Tafel (L5 #1872): öffnet eines der festen Ziele der Welt (Rumpelpfad, Bibliothek). */
+  onOpenPortal?: (portal: 'rumpelpfad' | 'bibliothek') => void;
   /** Ob am Dorf-Tisch auch „Online mit Freunden“ angeboten wird. */
   canOnline?: boolean;
   /** Eigene Figuren-Reaktion (#1585): Die Bühne spielt sie bei der eigenen Figur; die Welt sendet den Clip an alle. */

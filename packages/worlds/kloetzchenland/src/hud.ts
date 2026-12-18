@@ -108,19 +108,23 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { id: 'mode', label: 'Laufen oder Bauen', verb: 'Modus', icon: { kind: 'glyph', name: 'kreislauf' }, group: 'view' },
     { id: 'drehen', label: 'Vorlage drehen', verb: 'Drehen', icon: { kind: 'glyph', name: 'wiederholen' }, group: 'build', prompt: true },
     { id: 'tisch', label: 'Tischspiel öffnen', verb: 'Tischspiel', icon: { kind: 'glyph', name: 'wuerfel' }, group: 'social', prompt: true },
+    { id: 'sitzen', label: 'Hinsetzen oder aufstehen', verb: 'Hinsetzen', icon: { kind: 'glyph', name: 'flamme' }, group: 'social', prompt: true },
     { id: 'radial', label: 'Reaktionen', verb: 'Reaktionen', icon: { kind: 'glyph', name: 'winken' }, group: 'social' },
     { id: 'menu', label: 'Einstellungen', verb: 'Menü', icon: { kind: 'glyph', name: 'menue' }, group: 'menu' },
   ],
   // Belegung (H2 #1805): `B` Beutel, `C` (und `K`) Modus, `G` Reaktionen, `R` bleibt Setzen; die Vorlage dreht `V` (früher `R`,
   // das dreifach belegt war: Setzen, Reaktionen, Drehen). `X` und Gamepad-X sind der Hecht (Bewegung hat Vorrang, #1822),
   // Abbauen liegt am Controller auf RT, Setzen auf LT. Am Controller bedient das Steuerkreuz das HUD (`dpad: 'hud'`):
-  // hoch Modus, runter Reaktionen, links Drehen (Modus „bauen“), rechts Tischspiel.
+  // hoch Modus, runter Reaktionen, links Drehen (Modus „bauen“) bzw. Hinsetzen (Modus „laufen“, L5), rechts Tischspiel.
   bindings: [
     { action: 'mode', device: 'keyboard', input: 'key:KeyK' },
     { action: 'drehen', device: 'keyboard', input: 'key:KeyV', modes: ['bauen'] },
     { action: 'drehen', device: 'gamepad', input: 'pad:dpad-left', modes: ['bauen'] },
     { action: 'tisch', device: 'keyboard', input: 'key:KeyT' },
     { action: 'tisch', device: 'gamepad', input: 'pad:dpad-right' },
+    // Sitzplätze am Lagerfeuer (L5 #1872): `E`, am Controller Steuerkreuz links (im Modus „bauen“ dreht es die Vorlage).
+    { action: 'sitzen', device: 'keyboard', input: 'key:KeyE' },
+    { action: 'sitzen', device: 'gamepad', input: 'pad:dpad-left', modes: ['laufen'] },
   ],
   // Drei Daumenknöpfe je Modus (wie die Bühne vor der HUD-Aufstellung): „laufen“ Springen, Hecht, Abbauen; „bauen“
   // Springen, Setzen, Abbauen. Tischspiel und Drehen stehen als Knopf im Ereignisband, sobald sie möglich sind.
