@@ -100,6 +100,10 @@ typedef struct {
   u8 declarer_eyes;
   u8 opponent_eyes;
 
+  u8 laufende;      /* gezählte Laufende der spielenden Partei (countLaufende) */
+  u8 party_tricks;  /* Stiche der spielenden Partei */
+  u8 tricks_done;   /* gespielte Stiche */
+
   s16 scores[4];
   u8 bidding_winner_type;
   Zufall rng;
@@ -169,6 +173,34 @@ static void schafkopf_karten_verteilen(SchafkopfState *s) {
   memset(s->current_trick, 0, sizeof(s->current_trick));
   s->declarer_eyes = 0;
   s->opponent_eyes = 0;
+  s->laufende = 0;
+  s->party_tricks = 0;
+  s->tricks_done = 0;
+}
+
+/* Rufbar (callableSuits): keine eigene Sau und mindestens eine Farbkarte (kein Ober/Unter) der Farbe. */
+static u8 schafkopf_rufbar(const SchafkopfState *s, u8 p, u8 suit) {
+  u8 i, c, r;
+  u8 has_sau = 0;
+  u8 has_colour = 0;
+  for (i = 0; i < s->hand_n[p]; i++) {
+    c = s->hands[p][i];
+    if (c / 13 != suit) continue;
+    r = c % 13;
+    if (r == 0) has_sau = 1;
+    else if (r != 10) {
+      if (r != 11) has_colour = 1;
+    }
+  }
+  if (has_sau) return 0;
+  return has_colour;
+}
+
+static u8 schafkopf_irgendwas_rufbar(const SchafkopfState *s, u8 p) {
+  if (schafkopf_rufbar(s, p, FARBE_C)) return 1;
+  if (schafkopf_rufbar(s, p, FARBE_S)) return 1;
+  if (schafkopf_rufbar(s, p, FARBE_D)) return 1;
+  return 0;
 }
 
 static void schafkopf_setup(u8 *stand, const u8 *opt, u8 seats, const char *seed) {
@@ -255,8 +287,11 @@ static u16 schafkopf_zuege(const u8 *stand, Zug *liste) {
     /* Passen (0) */
     liste[anzahl].n = 1; liste[anzahl].b[0] = 0; anzahl++;
     /* Spiele ansagen (1, typ) - Standard: Sauspiel (0), Wenz (1), Solo (2) */
-    u8 t;
+    u8 t, rufbar;
+    rufbar = schafkopf_irgendwas_rufbar(s, p);
     for (t = 0; t <= 2; t++) {
+      /* Sauspiel nur mit rufbarer Sau */
+      if (t == SCHAFKOPF_SAUSPIEL && !rufbar) continue;
       liste[anzahl].n = 2; liste[anzahl].b[0] = 1; liste[anzahl].b[1] = t; anzahl++;
     }
     return anzahl;
@@ -268,22 +303,11 @@ static u16 schafkopf_zuege(const u8 *stand, Zug *liste) {
        * Regel: Spieler muss mindestens eine Karte dieser Farbe haben, darf die Sau aber nicht selbst haben!
        */
       u8 suits[3] = {FARBE_C, FARBE_S, FARBE_D};
-      u8 si;
-      u8 hn = s->hand_n[p];
+      u8 si, ok;
       for (si = 0; si < 3; si++) {
         u8 suit = suits[si];
-        u8 sau_karte = suit * 13; /* Ass */
-        u8 has_sau = 0;
-        u8 has_other = 0;
-        u8 i;
-        for (i = 0; i < hn; i++) {
-          u8 c = s->hands[p][i];
-          if ((c % 52) / 13 == suit) {
-            if (c == sau_karte) has_sau = 1;
-            else has_other = 1;
-          }
-        }
-        if (!has_sau && has_other) {
+        ok = schafkopf_rufbar(s, p, suit);
+        if (ok) {
           liste[anzahl].n = 5; liste[anzahl].b[0] = 2; liste[anzahl].b[1] = SCHAFKOPF_SAUSPIEL;
           liste[anzahl].b[2] = suit; liste[anzahl].b[3] = FARBE_H; liste[anzahl].b[4] = 0;
           anzahl++;
@@ -404,8 +428,18 @@ static void schafkopf_finish_game(SchafkopfState *s) {
   }
 
   u16 base_val = is_sauspiel ? 10 : 50;
-  u8 schneider = (!s->contract_tout && (s->opponent_eyes <= 30 || s->declarer_eyes <= 30)) ? 10 : 0;
-  u16 game_pts = (base_val + schneider) * (s->contract_tout ? 2 : 1) * s->multiplier;
+  /* Zuschläge je 10: Laufende, Schneider (Verlierer ≤ 30 Augen), Schwarz (Verlierer ohne Stich) */
+  u16 bonus = 10 * (u16)s->laufende;
+  if (!s->contract_tout) {
+    if (won) {
+      if (s->opponent_eyes <= 30) bonus += 10;
+      if (s->party_tricks == s->tricks_done) bonus += 10;
+    } else {
+      if (s->declarer_eyes <= 30) bonus += 10;
+      if (s->party_tricks == 0) bonus += 10;
+    }
+  }
+  u16 game_pts = (base_val + bonus) * (s->contract_tout ? 2 : 1) * s->multiplier;
 
   if (is_sauspiel) {
     u8 p;
@@ -430,6 +464,69 @@ static void schafkopf_finish_game(SchafkopfState *s) {
   s->phase = PHASE_SCHAFKOPF_ROUND_OVER;
 }
 
+/* Gehört die Karte zu den Anfangshänden der spielenden Partei? (Hände sind beim Ansagen noch voll) */
+static u8 schafkopf_bei_partei(const SchafkopfState *s, u8 karte) {
+  u8 i, p;
+  p = s->declarer_seat;
+  for (i = 0; i < s->hand_n[p]; i++) {
+    if (s->hands[p][i] == karte) return 1;
+  }
+  p = s->partner_seat;
+  if (p == KEIN) return 0;
+  for (i = 0; i < s->hand_n[p]; i++) {
+    if (s->hands[p][i] == karte) return 1;
+  }
+  return 0;
+}
+
+/* countLaufende: lückenlos höchste Trümpfe „mit“ oder „ohne“, ab 3 (Wenz und Geier ab 2). */
+static void schafkopf_laufende_zaehlen(SchafkopfState *s) {
+  StichVertrag v = schafkopf_vertrag(s);
+  const u8 *deck = s->sheet ? SCHAFKOPF_DECK_SHORT : SCHAFKOPF_DECK_LONG;
+  u8 deck_size = s->sheet ? 24 : 32;
+  u8 trumpf[16];
+  u16 staerke[16];
+  u8 n = 0, i, j, c, t, mit, anzahl, minimum, drin;
+  u16 st, tw;
+  s->laufende = 0;
+  if (s->contract_type == SCHAFKOPF_RAMSCH) return;
+  if (s->contract_type == SCHAFKOPF_BETTEL) return;
+  for (i = 0; i < deck_size; i++) {
+    c = deck[i];
+    t = stich_ist_trumpf(c, &v);
+    if (!t) continue;
+    st = stich_karte_staerke(c, &v);
+    trumpf[n] = c;
+    staerke[n] = st;
+    n++;
+  }
+  if (n == 0) return;
+  /* absteigend nach Stärke sortieren */
+  for (i = 1; i < n; i++) {
+    c = trumpf[i];
+    st = staerke[i];
+    j = i;
+    while (j > 0) {
+      tw = staerke[j - 1];
+      if (tw >= st) break;
+      trumpf[j] = trumpf[j - 1];
+      staerke[j] = tw;
+      j--;
+    }
+    trumpf[j] = c;
+    staerke[j] = st;
+  }
+  mit = schafkopf_bei_partei(s, trumpf[0]);
+  anzahl = 0;
+  while (anzahl < n) {
+    drin = schafkopf_bei_partei(s, trumpf[anzahl]);
+    if (drin != mit) break;
+    anzahl++;
+  }
+  minimum = (s->contract_type == SCHAFKOPF_WENZ || s->contract_type == SCHAFKOPF_GEIER) ? 2 : 3;
+  if (anzahl >= minimum) s->laufende = anzahl;
+}
+
 static u8 schafkopf_ziehen(u8 *stand, const Zug *zug) {
   SchafkopfState *s = (SchafkopfState *)stand;
   u8 typ = zug->b[0];
@@ -452,6 +549,7 @@ static u8 schafkopf_ziehen(u8 *stand, const Zug *zug) {
     if (s->bidding_turn >= 4) {
       /* Bieten beendet */
       if (s->bids_n == 0) {
+        s->bidding_turn = 3; /* wie die Web-App: ohne Gebot bleibt der Zähler stehen */
         if (s->if_all_pass) {
           /* Ramsch */
           s->phase = PHASE_SCHAFKOPF_PLAY;
@@ -505,6 +603,7 @@ static u8 schafkopf_ziehen(u8 *stand, const Zug *zug) {
         }
       }
 
+      schafkopf_laufende_zaehlen(s);
       s->phase = PHASE_SCHAFKOPF_PLAY;
       s->leader_seat = (s->dealer_seat + 1) % 4;
       return KLANG_SETZEN;
@@ -558,8 +657,10 @@ static u8 schafkopf_ziehen(u8 *stand, const Zug *zug) {
                   stich_augen(s->current_trick[3].karte);
 
       u8 is_decl_party = (winner == s->declarer_seat || (s->contract_type == SCHAFKOPF_SAUSPIEL && winner == s->partner_seat));
+      s->tricks_done++;
       if (is_decl_party) {
         s->declarer_eyes += points;
+        s->party_tricks++;
       } else {
         s->opponent_eyes += points;
       }
@@ -707,6 +808,11 @@ static u16 schafkopf_ausgeben(const u8 *stand, u8 *puffer) {
 
   puffer[p++] = s->declarer_eyes;
   puffer[p++] = s->opponent_eyes;
+  for (i = 0; i < 4; i++) {
+    u16 v = (u16)s->scores[i];
+    puffer[p++] = v & 0xff;
+    puffer[p++] = v >> 8;
+  }
 
   for (i = 0; i < 4; i++) {
     puffer[p++] = s->rng.s[i] & 0xff;

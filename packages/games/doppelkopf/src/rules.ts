@@ -78,6 +78,12 @@ export interface DokoSummary {
   mandatory?: boolean;
   /** Wurde der Solist vorgeführt (musste spielen, weil die Serie sonst zu Ende ginge)? */
   forced?: boolean;
+  /** Keine Partei hat ihr abgesagtes Ziel erreicht (TSR 7.1.3); `points` zählt dann aus Sicht von Re. */
+  noWinner?: boolean;
+  /** Ansagen und Absagen des Spiels (ab ruleVersion 5). */
+  calls?: { team: 're' | 'kontra'; call: DokoAnnouncement }[];
+  /** Sonderpunkte je Partei inklusive „Gegen die Alten“ (nur Normalspiel und Hochzeit mit Partner). */
+  extra?: { re: number; kontra: number };
 }
 
 export interface DokoState {
@@ -108,7 +114,8 @@ export interface DokoState {
   hochzeitTrickCount: number;
 
   // Ansagen je Team
-  announcements: { seat: number; team: 're' | 'kontra'; call: DokoAnnouncement }[];
+  /** `late`: Re/Kontra nur als Erwiderung rechtzeitig, danach keine Absagen dieser Partei (TSR 6.4.4). */
+  announcements: { seat: number; team: 're' | 'kontra'; call: DokoAnnouncement; late?: boolean }[];
 
   // Stichspiel
   currentTrick: Trick;
@@ -117,7 +124,7 @@ export interface DokoState {
   kontraEyes: number;
   leaderSeat: number;
 
-  // Sonderpunkte im Normalspiel
+  // Sonderpunkte (werden am Spielende aus den Stichen berechnet)
   reExtraPoints: number;
   kontraExtraPoints: number;
 
@@ -326,24 +333,8 @@ export function legalMoves(state: DokoState, actor: Actor): DokoMove[] {
     const hand = state.hands[player] || [];
     const handCount = hand.length;
 
-    // 1. Ansagen prüfen
-    const isRe = state.reTeam.includes(player);
-    const myTeam: 're' | 'kontra' = isRe ? 're' : 'kontra';
-    const hasAnnouncedTeam = state.announcements.some((a) => a.team === myTeam);
-
-    if (handCount >= 11 && !hasAnnouncedTeam) {
-      moves.push({ type: 'announce', call: isRe ? 're' : 'kontra' });
-    }
-    if (handCount >= 10 && hasAnnouncedTeam && !state.announcements.some((a) => a.team === myTeam && a.call === 'no90')) {
-      moves.push({ type: 'announce', call: 'no90' });
-    }
-    if (
-      handCount >= 9 &&
-      state.announcements.some((a) => a.team === myTeam && a.call === 'no90') &&
-      !state.announcements.some((a) => a.team === myTeam && a.call === 'no60')
-    ) {
-      moves.push({ type: 'announce', call: 'no60' });
-    }
+    // 1. Ansagen und Absagen (Fristen nach TSR 6, siehe `announcementOptions`)
+    for (const call of announcementOptions(state, player)) moves.push({ type: 'announce', call });
 
     // 2. Karte spielen
     const contract = getContract(state);
@@ -356,6 +347,52 @@ export function legalMoves(state: DokoState, actor: Actor): DokoMove[] {
   }
 
   return [];
+}
+
+// =============================================================================
+// Ansagen und Absagen (DDV-Turnierspielregeln, Abschnitt 6)
+// =============================================================================
+
+/** Mindestzahl Karten auf der Hand für eine An- bzw. Absage (TSR 6.2.2, 6.3.4). */
+export const CALL_MIN_CARDS: Record<DokoAnnouncement, number> = { re: 11, kontra: 11, no90: 10, no60: 9, no30: 8, schwarz: 7 };
+
+/** Die Absagen in ihrer Reihenfolge; jede schließt die vorigen ein. */
+export const ABSAGEN: DokoAnnouncement[] = ['no90', 'no60', 'no30', 'schwarz'];
+
+/**
+ * Verschiebung der Fristen: Bei einer Hochzeit sind Ansagen erst nach dem Klärungsstich erlaubt;
+ * ist das der 2. (3.) Stich, verringert sich die nötige Kartenzahl um 1 (2) (TSR 4.4.4, 6.4.2).
+ * `null` heißt: noch keine Ansage möglich.
+ */
+export function announcementOffset(state: DokoState): number | null {
+  if (state.contract.type !== 'hochzeit') return 0;
+  if (state.reTeam.length >= 2) return Math.max(0, state.hochzeitTrickCount - 1);
+  return state.hochzeitTrickCount >= 3 ? 2 : null;
+}
+
+/**
+ * Erlaubte An- und Absagen eines Platzes. Fristen hängen nur an der eigenen Kartenzahl, die sich
+ * allein durch eigene Züge ändert; deshalb genügt es, sie am eigenen Zug anzubieten (vor der
+ * Karte, mehrere nacheinander möglich): Der späteste erlaubte Zeitpunkt liegt immer dort.
+ * - Re/Kontra mit mindestens 11 Karten, als Erwiderung mit einer Karte weniger, als die letzte
+ *   An- oder Absage der Gegenpartei brauchte (TSR 6.4.4).
+ * - Absagen nur nach eigener rechtzeitiger Ansage, stufenweise (Überspringen = mehrere Absagen
+ *   im selben Zug, solange die Frist der übersprungenen Stufe läuft, TSR 6.4.3).
+ */
+export function announcementOptions(state: DokoState, player: number): DokoAnnouncement[] {
+  const offset = announcementOffset(state);
+  if (offset === null) return [];
+  const cards = (state.hands[player] || []).length + offset;
+  const team: 're' | 'kontra' = state.reTeam.includes(player) ? 're' : 'kontra';
+  const mine = state.announcements.filter((a) => a.team === team);
+  const theirs = state.announcements.filter((a) => a.team !== team);
+  if (mine.length === 0) {
+    const replyMin = theirs.length > 0 ? Math.min(...theirs.map((a) => CALL_MIN_CARDS[a.call])) - 1 : Infinity;
+    return cards >= CALL_MIN_CARDS[team] || cards >= replyMin ? [team] : [];
+  }
+  if (mine.some((a) => a.late)) return [];
+  const next = ABSAGEN[mine.filter((a) => ABSAGEN.includes(a.call)).length];
+  return next !== undefined && cards >= CALL_MIN_CARDS[next] ? [next] : [];
 }
 
 export function getContract(state: DokoState): TrickContract {
@@ -412,6 +449,11 @@ function applyDokoMove(state: DokoState, move: DokoMove, player: number): DokoSt
 
   if (move.type === 'chooseContract' && state.phase === 'chooseSolo') {
     const isHochzeit = move.contract.type === 'hochzeit';
+    // Solo vor Hochzeit (TSR 5): Wählt der Erste eine Hochzeit, dürfen die weiteren Vorbehalte
+    // (die nur ein Solo sein können, denn nur einer hält beide Kreuz-Damen) noch ihr Solo spielen.
+    if (isHochzeit && state.reservations.length > 1) {
+      return { ...state, reservations: state.reservations.slice(1) };
+    }
     const soloist = move.contract.soloist;
     const mandatory = !isHochzeit && soloist !== undefined && owingSolo(state).includes(soloist);
     const contract: DokoContract = mandatory ? { ...move.contract, mandatory: true } : move.contract;
@@ -430,9 +472,11 @@ function applyDokoMove(state: DokoState, move: DokoMove, player: number): DokoSt
   if (move.type === 'announce' && state.phase === 'play') {
     const isRe = state.reTeam.includes(player);
     const myTeam: 're' | 'kontra' = isRe ? 're' : 'kontra';
+    const cards = (state.hands[player] || []).length + (announcementOffset(state) ?? 0);
+    const late = !ABSAGEN.includes(move.call) && cards < CALL_MIN_CARDS[move.call];
     return {
       ...state,
-      announcements: [...state.announcements, { seat: player, team: myTeam, call: move.call }],
+      announcements: [...state.announcements, { seat: player, team: myTeam, call: move.call, ...(late ? { late: true } : {}) }],
       revealedRe: isRe ? Array.from(new Set([...state.revealedRe, player])) : state.revealedRe,
     };
   }
@@ -451,7 +495,7 @@ function handlePlayCard(state: DokoState, card: CardId, player: number): DokoSta
   const nextHands = { ...state.hands, [player]: nextHand };
 
   // Wenn Kreuz-Dame im Normalspiel gespielt wird, wird der Spieler öffentlich als Re bekannt
-  const revealedRe =
+  let revealedRe =
     state.contract.type === 'normal' && cardSuit(card) === 'C' && cardRank(card) === 12
       ? Array.from(new Set([...state.revealedRe, player]))
       : state.revealedRe;
@@ -476,41 +520,16 @@ function handlePlayCard(state: DokoState, card: CardId, player: number): DokoSta
   let hochzeitTrickCount = state.hochzeitTrickCount;
   if (state.contract.type === 'hochzeit' && state.hochzeitSeat !== null && reTeam.length === 1) {
     hochzeitTrickCount++;
-    if (winnerSeat !== state.hochzeitSeat) {
+    // Nur in den ersten drei Stichen wird ein Partner gefunden, sonst spielt der Hochzeiter allein gegen drei.
+    if (winnerSeat !== state.hochzeitSeat && hochzeitTrickCount <= 3) {
       reTeam.push(winnerSeat);
-    } else if (hochzeitTrickCount === 3) {
-      // Hochzeiter spielt allein gegen 3
+      revealedRe = Array.from(new Set([...revealedRe, state.hochzeitSeat, winnerSeat]));
     }
   }
 
   const isReWinner = reTeam.includes(winnerSeat);
   const nextReEyes = state.reEyes + (isReWinner ? points : 0);
   const nextKontraEyes = state.kontraEyes + (!isReWinner ? points : 0);
-
-  // Sonderpunkte prüfen (nur im Normalspiel)
-  let reExtra = state.reExtraPoints;
-  let kontraExtra = state.kontraExtraPoints;
-
-  if (state.contract.type === 'normal') {
-    // 1. Fuchs gefangen (Karo-Ass eines Gegners)
-    for (const pc of nextTrick) {
-      if (cardSuit(pc.card) === 'D' && cardRank(pc.card) === 1) {
-        const isFuchsRe = state.reTeam.includes(pc.player);
-        if (isFuchsRe && !isReWinner) kontraExtra++;
-        if (!isFuchsRe && isReWinner) reExtra++;
-      }
-    }
-    // 2. Doppelkopf (Stich mit mindestens 40 Augen)
-    if (points >= 40) {
-      if (isReWinner) reExtra++;
-      else kontraExtra++;
-    }
-    // 3. Karlchen (Kreuz-Bube macht den letzten Stich = 12. Stich)
-    if (state.completedTricks.length === 11 && cardSuit(winnerSlot.card) === 'C' && cardRank(winnerSlot.card) === 11) {
-      if (isReWinner) reExtra++;
-      else kontraExtra++;
-    }
-  }
 
   const nextCompleted = [
     ...state.completedTricks,
@@ -527,8 +546,7 @@ function handlePlayCard(state: DokoState, card: CardId, player: number): DokoSta
       kontraEyes: nextKontraEyes,
       reTeam,
       revealedRe,
-      reExtraPoints: reExtra,
-      kontraExtraPoints: kontraExtra,
+      hochzeitTrickCount,
     });
   }
 
@@ -543,39 +561,112 @@ function handlePlayCard(state: DokoState, card: CardId, player: number): DokoSta
     reTeam,
     revealedRe,
     hochzeitTrickCount,
-    reExtraPoints: reExtra,
-    kontraExtraPoints: kontraExtra,
   };
+}
+
+type Party = 're' | 'kontra';
+
+/**
+ * Sonderpunkte (TSR 7.2.3) aus den Stichen mit den endgültigen Parteien: Fuchs (Karo-Ass der
+ * Gegenpartei) gefangen, Doppelkopf (Stich ab 40 Augen), Karlchen (Kreuz-Bube macht den letzten Stich).
+ * So zählen bei einer Hochzeit auch die Stiche vor dem Klärungsstich für die richtige Partei.
+ */
+export function specialPoints(tricks: DokoState['completedTricks'], reTeam: readonly number[]): Record<Party, number> {
+  const extra: Record<Party, number> = { re: 0, kontra: 0 };
+  const party = (seat: number): Party => (reTeam.includes(seat) ? 're' : 'kontra');
+  tricks.forEach((t, i) => {
+    const w = party(t.winner);
+    for (const pc of t.cards) {
+      if (cardSuit(pc.card) === 'D' && cardRank(pc.card) === 1 && party(pc.player) !== w) extra[w]++;
+    }
+    if (t.points >= 40) extra[w]++;
+    const winning = t.cards.find((pc) => pc.player === t.winner)?.card;
+    if (i === 11 && winning !== undefined && cardSuit(winning) === 'C' && cardRank(winning) === 11) extra[w]++;
+  });
+  return extra;
+}
+
+/** Stand der An- und Absagen einer Partei: angesagt? Stufe der Absage 0 (keine) bis 4 (schwarz). */
+function callLevel(state: DokoState, team: Party): { announced: boolean; level: number } {
+  const own = state.announcements.filter((a) => a.team === team);
+  return { announced: own.length > 0, level: Math.max(0, ...own.map((a) => ABSAGEN.indexOf(a.call) + 1)) };
+}
+
+/** Augen, die eine Partei gegen eine Absage der Gegenpartei mindestens braucht (TSR 7.1.1): 90, 60, 30, ein Stich. */
+const AGAINST_TO_WIN = [0, 90, 60, 30, 0];
+/** Augen für den Zusatzpunkt „gegen Absage erreicht“ (TSR 7.2.2 e/f): 120, 90, 60, 30. */
+const AGAINST_BONUS = [0, 120, 90, 60, 30];
+
+/**
+ * Wertung nach den DDV-Turnierspielregeln (Abschnitt 7). Liefert den Spielwert aus Sicht von Re
+ * (positiv: Re bekommt Punkte), den Gewinner (oder `null`, wenn keine Partei ihr Ziel erreicht hat)
+ * und die Sonderpunkte.
+ */
+export function scoreGame(state: DokoState): { winner: Party | null; value: number; extra: Record<Party, number> | null } {
+  const isSolo = state.contract.type !== 'normal' && state.contract.type !== 'hochzeit';
+  // Stille Hochzeit und Hochzeit ohne Partner werden wie ein Solo abgerechnet (TSR 4.4.3, 7.2.4).
+  const teamGame = !isSolo && state.reTeam.length === 2;
+  const eyes: Record<Party, number> = { re: state.reEyes, kontra: state.kontraEyes };
+  const tricks: Record<Party, number> = { re: 0, kontra: 0 };
+  for (const t of state.completedTricks) tricks[state.reTeam.includes(t.winner) ? 're' : 'kontra']++;
+  const calls: Record<Party, { announced: boolean; level: number }> = { re: callLevel(state, 're'), kontra: callLevel(state, 'kontra') };
+  const other = (p: Party): Party => (p === 're' ? 'kontra' : 're');
+
+  /** Hat die Partei ihr eigenes Absage-Ziel (151, 181, 211 Augen, alle Stiche) erreicht? */
+  const fulfils = (p: Party, level: number) => (level === 4 ? tricks[other(p)] === 0 : eyes[p] >= [0, 151, 181, 211][level]!);
+  const wins = (p: Party): boolean => {
+    const own = calls[p].level;
+    const opp = calls[other(p)].level;
+    if (own > 0) return fulfils(p, own);
+    if (opp > 0) return opp === 4 ? tricks[p] > 0 : eyes[p] >= AGAINST_TO_WIN[opp]!;
+    const onlyKontra = calls.kontra.announced && !calls.re.announced;
+    if (p === 're') return eyes.re >= (onlyKontra ? 120 : 121);
+    return eyes.kontra >= (onlyKontra ? 121 : 120);
+  };
+  const winner: Party | null = wins('re') ? 're' : wins('kontra') ? 'kontra' : null;
+
+  /** „unter 90/60/30 gespielt“, „schwarz gespielt“ für die Partei p gegen die andere. */
+  const under = (p: Party) => {
+    const o = other(p);
+    return Number(eyes[o] < 90) + Number(eyes[o] < 60) + Number(eyes[o] < 30) + Number(tricks[o] === 0);
+  };
+  /** „120 gegen keine 90“ usw.: Zusatzpunkte gegen die Absagen der Gegenpartei. */
+  const against = (p: Party) => {
+    let n = 0;
+    for (let j = 1; j <= calls[other(p)].level; j++) if (eyes[p] >= AGAINST_BONUS[j]!) n++;
+    return n;
+  };
+  const points = (p: Party): number => {
+    if (winner === null) return under(p) + against(p);
+    if (winner !== p) return against(p);
+    return 1 + under(p) + (calls.re.announced ? 2 : 0) + (calls.kontra.announced ? 2 : 0) + calls.re.level + calls.kontra.level + against(p);
+  };
+  let value = points('re') - points('kontra');
+
+  let extra: Record<Party, number> | null = null;
+  if (teamGame) {
+    extra = specialPoints(state.completedTricks, state.reTeam);
+    if (winner === 'kontra') extra.kontra++; // Gegen die Alten
+    value += extra.re - extra.kontra;
+  }
+  return { winner, value, extra };
 }
 
 function finishGame(state: DokoState): DokoState {
   const isSolo = state.contract.type !== 'normal' && state.contract.type !== 'hochzeit';
-  const soloist = state.contract.soloist;
+  // Ein einzelner Re-Spieler (stille Hochzeit, Hochzeit ohne Partner) spielt wie ein Solist: dreifach, nullsumme.
+  const lone = !isSolo && state.reTeam.length === 1;
+  const soloist = state.contract.soloist ?? (lone ? state.reTeam[0] : undefined);
 
-  // Hat Re gewonnen?
-  // Basis: Re braucht 121, Kontra 120
-  const won = state.reEyes >= 121;
+  const { winner, value, extra } = scoreGame(state);
+  const won = winner === 're';
   const scoreDiffs: Record<number, number> = {};
   for (const s of state.activeSeats) scoreDiffs[s] = 0;
 
-  let points = 1; // Basisgewinn
-  if (won && state.announcements.some((a) => a.team === 're')) points += 2;
-  if (!won && state.announcements.some((a) => a.team === 'kontra')) points += 2;
-  if (!won && state.contract.type === 'normal') points += 1; // Gegen die Alten
-
-  if (!isSolo) {
-    points += won ? state.reExtraPoints : state.kontraExtraPoints;
-  }
-
-  if (isSolo && soloist !== undefined) {
-    for (const s of state.activeSeats) {
-      scoreDiffs[s] = s === soloist ? (won ? 3 * points : -3 * points) : won ? -points : points;
-    }
+  if ((isSolo || lone) && soloist !== undefined) {
+    for (const s of state.activeSeats) scoreDiffs[s] = s === soloist ? 3 * value : -value;
   } else {
-    for (const s of state.activeSeats) {
-      const isRe = state.reTeam.includes(s);
-      scoreDiffs[s] = (won && isRe) || (!won && !isRe) ? points : -points;
-    }
+    for (const s of state.activeSeats) scoreDiffs[s] = state.reTeam.includes(s) ? value : -value;
   }
 
   const nextScores = { ...state.scores };
@@ -590,8 +681,12 @@ function finishGame(state: DokoState): DokoState {
     reEyes: state.reEyes,
     kontraEyes: state.kontraEyes,
     won,
-    points,
+    // Spielwert aus Sicht der Gewinner (bei „keine Partei gewinnt“ aus Sicht von Re).
+    points: winner === 'kontra' ? -value : value,
     scorePerPlayer: scoreDiffs,
+    calls: state.announcements.map((a) => ({ team: a.team, call: a.call })),
+    ...(winner === null ? { noWinner: true } : {}),
+    ...(extra ? { extra: { ...extra } } : {}),
     ...(state.contract.mandatory ? { mandatory: true } : {}),
     ...(state.forcedSeat != null ? { forced: true } : {}),
   };
@@ -601,6 +696,8 @@ function finishGame(state: DokoState): DokoState {
     phase: 'roundOver',
     scores: nextScores,
     history: [...state.history, summary],
+    reExtraPoints: extra?.re ?? 0,
+    kontraExtraPoints: extra?.kontra ?? 0,
     ...(state.contract.mandatory && soloist !== undefined
       ? { mandatoryDone: [...(state.mandatoryDone ?? []), soloist] }
       : {}),

@@ -105,6 +105,11 @@ export const schafkopf: SpielAdapter<SchafkopfState, SchafkopfMove> = {
 
     bytes.push(s.declarerEyes);
     bytes.push(s.opponentEyes);
+    for (let seat = 0; seat < 4; seat++) {
+      const v = (s.scores[seat] ?? 0) & 0xffff;
+      bytes.push(v & 0xff);
+      bytes.push(v >> 8);
+    }
 
     for (let i = 0; i < 4; i++) {
       const v = s.dealRng[i] ?? 0;

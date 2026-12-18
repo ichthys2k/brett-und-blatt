@@ -1577,7 +1577,8 @@ export function playerView(state: SorterState, seat: SeatId | 'spectator'): Sort
     fx: [0, 0, 0, 0],
   } as RunState['rng'];
   // Duell-Punkte der anderen bleiben bis zur Abrechnung geheim – außer mit dem Spion.
-  const spy = seat === 'spectator' || !!state.runs[seat]?.mods.some((m) => m.key === 'spy' && !m.spent);
+  // Zuschauer sehen sie nicht: Sonst holte sich ein Spieler sie über eine zweite Verbindung (SPL-3-10).
+  const spy = seat !== 'spectator' && !!state.runs[seat]?.mods.some((m) => m.key === 'spy' && !m.spent);
   const duel =
     state.duel && !spy
       ? {

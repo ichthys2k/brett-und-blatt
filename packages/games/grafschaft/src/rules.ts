@@ -585,7 +585,8 @@ export function playerView(state: GrafschaftState, seat: SeatId | 'spectator'): 
 
   // Maskierte Quests für gegnerische Plätze
   const playerQuests = state.playerQuests.map((qList, s) => {
-    if (viewerSeat === null || s === viewerSeat) {
+    // Zuschauer sehen keine fremden Aufträge (SPL-1-3), sonst verriete eine zweite Verbindung sie.
+    if (viewerSeat !== null && s === viewerSeat) {
       return qList;
     }
     return qList.map(() => HIDDEN_QUEST);

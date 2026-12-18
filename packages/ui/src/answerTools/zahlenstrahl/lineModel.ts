@@ -32,9 +32,6 @@ export const labelEvery = (task: NumberLineTask): number => Math.max(1, Math.cei
 /** Die Stelle auf dem Strahl zu einem Anteil der Breite (Tippen und Ziehen). */
 export const valueAt = (task: NumberLineTask, fractionOfWidth: number): number => snapTo(task, task.from + Math.min(1, Math.max(0, fractionOfWidth)) * (task.to - task.from));
 
-/** Ist der Marker schon bei der richtigen Marke (nur zum Runden)? Für Hinweise. */
-export const isNearestMark = (task: NumberLineTask, value: number): boolean => value === roundToStep(task.number, task.step);
-
 /** Der Hinweis unter dem Strahl. */
 export function lineMessage(task: NumberLineTask, value: number, moved: boolean): string {
   if (task.mode === 'runden') {

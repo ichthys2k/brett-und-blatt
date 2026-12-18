@@ -91,6 +91,21 @@ describe('POST /briefkasten/<Kennung>/…', () => {
     expect(await handleMailbox('binden', BOX, keyBody(DEVICE), deps)).toMatchObject({ status: 404, reply: { error: 'aus' } });
   });
 
+  it('Verbinden zählt die Bremse fürs Anlegen und hält bei Sperre an (SRV-A-5)', async () => {
+    const { deps, boxes } = fakeDeps();
+    let wait = 0;
+    let taken = 0;
+    deps.createBrake = async () => {
+      if (!wait) taken++;
+      return wait;
+    };
+    expect(await handleMailbox('binden', BOX, keyBody(DEVICE), deps)).toEqual({ status: 200, reply: { ok: true } });
+    expect(taken).toBe(1);
+    wait = 120;
+    expect(await handleMailbox('binden', 'cd'.repeat(16), keyBody(DEVICE), deps)).toEqual({ status: 429, reply: { ok: false, error: 'rate' }, retryAfter: 120 });
+    expect(boxes.has('cd'.repeat(16))).toBe(false);
+  });
+
   it('erstes Verbinden gewinnt; das Geschwisterkind hört „schon verbunden“', async () => {
     const { deps, misses } = fakeDeps();
     expect(await handleMailbox('binden', BOX, keyBody(DEVICE), deps)).toEqual({ status: 200, reply: { ok: true } });

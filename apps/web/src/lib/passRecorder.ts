@@ -190,6 +190,7 @@ export function albumSeat(seats: readonly SeatConfig[], online?: { yourSeat: num
 /** Trägt Funde eines Kapitels ins Album des aktiven Passes ein. */
 export function saveFinds(chapter: string, total: number, ids: readonly string[]): void {
   if (ids.length === 0) return;
+  let changed = false;
   passBook.updateStored(null, ALBUM_KEY, (raw) => {
     let album = sanitizeAlbum(null);
     try {
@@ -197,8 +198,13 @@ export function saveFinds(chapter: string, total: number, ids: readonly string[]
     } catch {
       // kaputtes Album: neu anfangen
     }
-    return JSON.stringify(recordFinds(album, chapter, total, ids, Date.now()));
+    const next = recordFinds(album, chapter, total, ids, Date.now());
+    // Nichts Neues (`recordFinds` gibt dasselbe Objekt zurück): nichts schreiben und nicht abgleichen (WEB-L-1).
+    if (next === album && raw !== null) return raw;
+    changed = true;
+    return JSON.stringify(next);
   });
+  if (!changed) return;
   passSyncSoon();
   notifyRecordListeners();
 }
@@ -308,9 +314,10 @@ export function usePassRecorder(options: {
   // Sammelalbum (#148): Funde nach jeder Änderung (und einmal beim Öffnen des Tisches).
   const wantsAlbum = Boolean(album?.finds) && !online?.display;
   const yourSeat = online?.yourSeat;
+  const isOnline = Boolean(online); // nur der Wahrheitswert zählt: das Objekt selbst wird in Play bei jedem Zeichnen neu gebaut (WEB-L-1)
   useEffect(() => {
     if (!album?.finds || !wantsAlbum) return;
-    const seat = albumSeat(session.config.seats, online ? { yourSeat: yourSeat ?? null } : undefined);
+    const seat = albumSeat(session.config.seats, isOnline ? { yourSeat: yourSeat ?? null } : undefined);
     if (seat === null) return;
     let total: number | null = null;
     const look = (events: readonly import('@brett-und-blatt/engine').GameEvent[]) => {
@@ -325,7 +332,7 @@ export function usePassRecorder(options: {
     };
     look([]);
     return session.subscribe((change) => look(change.events));
-  }, [session, album, wantsAlbum, gameId, yourSeat, online]);
+  }, [session, album, wantsAlbum, gameId, yourSeat, isOnline]);
   // Klostergarten (#1015): gezogene Pflanzen ins Pflanzen-Album des Hofs, einmal je Partie und nur für den eigenen Platz.
   const gardenDone = useRef<string | null>(null);
   useEffect(() => {

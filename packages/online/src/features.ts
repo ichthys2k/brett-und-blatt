@@ -1,7 +1,7 @@
 /*
  * Freigabepflichtige Schulfunktionen (#1359, Hintergrund #1180): Was für den Schuleinsatz eine Datenschutz-Freigabe braucht,
  * ist fertig gebaut, in Produktion aber ausgeschaltet, bis die Freigabe da ist. Diese Liste ist die einzige Stelle, die die
- * Schalter kennt; der Server liest sie aus der Variablen `FREIGABEN` (`apps/server/wrangler.jsonc`, Produktion leer = alles aus,
+ * Schalter kennt; der Server liest sie aus der Variablen `FREIGABEN` (`apps/server/wrangler.jsonc`, Produktion nur freigegebene Schalter, derzeit `briefkasten-pass`,
  * lokal `alle`), der Browser fragt sie über `GET /freigaben` ab und blendet Ausgeschaltetes aus.
  *
  * Ohne Schalter bleiben: Spiele gegen Bots, Räume mit Fantasienamen, der private Lernen-Hub und Klassen mit Pseudonym-Ausweisen
@@ -46,7 +46,7 @@ export const FEATURES = {
   },
   'briefkasten-pass': {
     label: 'Passbild, Dorfstand und Lob über den Backzeit-Briefkasten',
-    detail: 'Die App meldet Passbild und Brezelbach-Stand an den verbundenen Briefkasten, die Hausautomation liest beides; Eltern schicken unterschriebenes Lob. Datenschutztext: Freigabe ausstehend.',
+    detail: 'Die App meldet Passbild und Brezelbach-Stand an den verbundenen Briefkasten, die Hausautomation liest beides; Eltern schicken unterschriebenes Lob. Freigegeben am 14.12.2026 (#1715), in Produktion an.',
     issues: [1575, 1576, 1577, 1578],
   },
   'welten-speichern': {
@@ -141,6 +141,16 @@ export function testCodesFromEnv(value: string | undefined): ReadonlySet<string>
 export function featureOnFor(features: Features, testCodes: ReadonlySet<string>, feature: Feature, codes: readonly (string | null | undefined)[] = []): boolean {
   if (features.has(feature)) return true;
   return codes.some((code) => typeof code === 'string' && code.length > 0 && testCodes.has(normalizeFeatureCode(code)));
+}
+
+/**
+ * Wie `featureOnFor`, aber über die Testliste nur, wenn *jeder* genannte Code darauf steht (Audit SRV-A-6): Wo eine Klasse und
+ * eine Schule zusammenkommen, darf ein bekannter Testcode nicht die Funktion für eine fremde Schule oder Klasse freischalten.
+ * Ohne Codes gilt nur der globale Schalter.
+ */
+export function featureOnForAll(features: Features, testCodes: ReadonlySet<string>, feature: Feature, codes: readonly (string | null | undefined)[]): boolean {
+  if (features.has(feature)) return true;
+  return codes.length > 0 && codes.every((code) => typeof code === 'string' && code.length > 0 && testCodes.has(normalizeFeatureCode(code)));
 }
 
 /** Antwort von `POST /freigaben`: globale Schalter und die der gefragten Codes, die auf der Testliste stehen. */

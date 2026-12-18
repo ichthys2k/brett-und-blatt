@@ -409,3 +409,15 @@ describe('marketplace: Bot', () => {
     for (const guild of GUILDS) for (const f of guild.fields) expect(priceOf(f)).toBe(guild.prices[guild.fields.indexOf(f as never)]);
   });
 });
+
+describe('Zugvergleich unabhängig von der Schlüsselreihenfolge (Audit SPL-4-11)', () => {
+  it('ein Zug mit umgekehrter Schlüsselreihenfolge gilt als erlaubt', () => {
+    const state = gameModule.setup(2, {}, 'reihenfolge') as never;
+    const seat = gameModule.currentPlayers(state)[0] as number;
+    const moves = gameModule.legalMoves(state, seat) as Record<string, unknown>[];
+    const move = moves.find((m) => Object.keys(m).length > 1) ?? moves[0]!;
+    const reversed = Object.fromEntries(Object.entries(move).reverse());
+    expect(gameModule.isLegal!(state, seat, reversed as never)).toBe(true);
+    expect(() => gameModule.applyMove(state, seat, reversed as never)).not.toThrow();
+  });
+});

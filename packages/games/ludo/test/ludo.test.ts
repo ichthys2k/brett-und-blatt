@@ -350,3 +350,33 @@ describe('Option „Dreimal Sechs“ (freie Figurenwahl)', () => {
     expect(passed.sixStreak).toBe(0);
   });
 });
+
+describe('Überschießen ohne genaues Einrücken (Audit SPL-3-11)', () => {
+  function prepared(pieces: LudoState['pieces'][number], dice: number): LudoState {
+    const s = gameModule.setup(2, { exactGoal: 'off' }, 'x') as LudoState;
+    s.pieces[0] = pieces;
+    s.phase = 'move';
+    s.dice = dice;
+    s.rollsLeft = 0;
+    return s;
+  }
+
+  it('keine zwei Figuren auf demselben Zielfeld, kein Leerzug im letzten Feld', () => {
+    const s = prepared(
+      [{ area: 'goal', index: 3 }, { area: 'track', index: 39 }, { area: 'home', index: 2 }, { area: 'home', index: 3 }],
+      5,
+    );
+    const moves = gameModule.legalMoves(s, 0) as LudoMove[];
+    expect(moves.filter((m) => m.type === 'move')).toEqual([]);
+  });
+
+  it('Überschießen aufs freie letzte Feld bleibt erlaubt', () => {
+    const s = prepared(
+      [{ area: 'goal', index: 0 }, { area: 'track', index: 39 }, { area: 'home', index: 2 }, { area: 'home', index: 3 }],
+      5,
+    );
+    const moves = gameModule.legalMoves(s, 0) as LudoMove[];
+    expect(moves.some((m) => m.type === 'move' && m.pieceIndex === 0)).toBe(true);
+    expect(moves.some((m) => m.type === 'move' && m.pieceIndex === 1)).toBe(true);
+  });
+});
