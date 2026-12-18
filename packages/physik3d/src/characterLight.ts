@@ -7,6 +7,10 @@
  * Wand-Mechaniken (#1761, M2): Wandrutschen, Wandsprung (mit Steuersperre, Wand-Coyote, Sprungpuffer, Ketten) und
  * Wandlauf (Zeitbudget, Kontakt-Assist). Die Wand kommt als `CharacterEnvironment.wall` (Normale und Tags) aus der
  * Physik; die Logik hier bleibt rein und deterministisch.
+ * Hecht, Kante und Leiter (#1762, M3): Aktionsknopf `actionPressed` löst einen Hechtsprung/Dash aus (Abklingzeit, danach
+ * kurze Erholung, Zustand `dive` meldet den aktiven Hecht auch für den Stoß in M4). Fallend greift die Figur eine Kante
+ * (`CharacterEnvironment.ledge` aus der Physik; Zustand `ledge`: hängen, dann Hochziehen in fester Schrittzahl) und
+ * klettert in Leiter-Zonen (`CharacterEnvironment.ladder`, Steuerung über `climbAxis`, ohne Schwerkraft).
  */
 import type { Vec3 } from './colliders';
 
@@ -77,6 +81,43 @@ const PRECISE_CONFIG = {
   wallRunUpSpeed: 4.5,
   /** Wandlauf: leichter Druck gegen die Wand (m/s), damit der Kontakt hält (Kontakt-Assist). */
   wallRunStickSpeed: 1.2,
+  /** Hecht (#1762): waagerechtes Tempo (m/s) und Dauer (ms) der Hechtphase, in der die Steuerung gesperrt ist. */
+  diveSpeed: 10,
+  diveActiveMs: 250,
+  /** Hecht am Boden: Aufwärtsimpuls (m/s); in der Luft hebt er die Aufwärtsgeschwindigkeit mindestens auf diesen Wert. */
+  diveGroundUpSpeed: 4.2,
+  diveAirUpSpeed: 2,
+  /** Abklingzeit (ms) ab Beginn des Hechts, bis der nächste möglich ist. */
+  diveCooldownMs: 600,
+  /** Erholung (ms) nach der Hechtphase: die Steuerung wirkt nur mit diesem Anteil. */
+  diveRecoverMs: 200,
+  diveRecoverControl: 0.25,
+  /** Kante greifen: Kantenoberkante muss `ledgeMinReach` bis `ledgeMaxReach` (m) über den Füßen liegen (Hüfte bis Hand über dem Kopf). */
+  ledgeMinReach: 0.4,
+  ledgeMaxReach: 1.3,
+  /** Greifen nur beim Fallen: Aufwärtsgeschwindigkeit höchstens so hoch (m/s). */
+  ledgeMaxRiseSpeed: 0.5,
+  /** Hängen: Fußpunkt liegt so tief (m) unter der Kantenoberkante, Abstand der Kapselachse zur Wand (m). */
+  ledgeHangDrop: 1.2,
+  ledgeHangGap: 0.06,
+  /** Einrasttempo beim Greifen (m/s). */
+  ledgeSnapSpeed: 12,
+  /** Hängen: frühestens nach so vielen Schritten lässt die Rückwärtssteuerung los; nach `ledgeAutoSteps` zieht sich die Figur selbst hoch. */
+  ledgeMinHangSteps: 6,
+  ledgeAutoSteps: 30,
+  /** Hochziehen: feste Dauer in Schritten (24 = 0,4 s). */
+  ledgeMantleSteps: 24,
+  /** Nach Loslassen oder Hochziehen: so lange (ms) wird keine Kante gegriffen. */
+  ledgeRegrabMs: 400,
+  /** Leiter: Steiggeschwindigkeit (m/s), Mindestausschlag zum Anfassen, Absprung (nach oben, von der Leiter weg) und Sperre (ms). */
+  ladderSpeed: 3,
+  ladderAttachAxis: 0.5,
+  ladderJumpUpSpeed: 6.5,
+  ladderJumpOutSpeed: 3.5,
+  ladderRegrabMs: 300,
+  /** Oben aus der Leiter heraus: kleiner Hüpfer auf die Kante (nach oben und zur Wand hin, m/s). */
+  ladderTopHopUpSpeed: 5,
+  ladderTopHopInSpeed: 2,
   snapToGroundDistance: 0.25,
   controllerOffset: 0.01,
 } as const;
@@ -146,13 +187,15 @@ export interface WallContact {
   run?: boolean;
   /** Tag `noWallJump`: an dieser Wand gibt es weder Rutschen noch Wandsprung noch Wandlauf. */
   noJump?: boolean;
+  /** Tag `noLedge`: an dieser Wand wird keine Kante gegriffen. */
+  noLedge?: boolean;
 }
 
 /** Wandkontakt zählt nur bei fast senkrechter Fläche (|ny| unter dieser Schwelle). */
 export const WALL_MAX_NORMAL_Y = 0.3;
 
 /** Macht aus einer Kontaktnormalen einen Wandkontakt; `null`, wenn die Fläche keine Wand ist. */
-export function wallContactFromNormal(normal: Vec3, tags: { run?: boolean; noJump?: boolean } = {}): WallContact | null {
+export function wallContactFromNormal(normal: Vec3, tags: { run?: boolean; noJump?: boolean; noLedge?: boolean } = {}): WallContact | null {
   const len = Math.hypot(normal[0], normal[1], normal[2]);
   if (!(len > 1e-6) || Math.abs(normal[1] / len) >= WALL_MAX_NORMAL_Y) return null;
   const h = Math.hypot(normal[0], normal[2]);
@@ -161,6 +204,7 @@ export function wallContactFromNormal(normal: Vec3, tags: { run?: boolean; noJum
     normal: [normal[0] / h, 0, normal[2] / h],
     ...(tags.run ? { run: true } : {}),
     ...(tags.noJump ? { noJump: true } : {}),
+    ...(tags.noLedge ? { noLedge: true } : {}),
   };
 }
 
@@ -174,6 +218,28 @@ export interface CharacterEnvironment {
   wind?: Vec3 | null;
   /** Wand, an der die Figur im letzten Schritt (in der Luft) anlag (`null`/fehlt = keine). */
   wall?: WallContact | null;
+  /** Greifbare Kante vor der Figur (nur in der Luft und fallend ermittelt; `null`/fehlt = keine). */
+  ledge?: LedgeContact | null;
+  /** Leiter-Zone, in der die Figur steht (`null`/fehlt = keine). */
+  ladder?: LadderContact | null;
+}
+
+/**
+ * Greifbare Kante (#1762, M3): Die Physik hat vor der Figur eine Wand mit begehbarer Oberseite gefunden.
+ * Reine Entscheidung (Höhenfenster, Fallen, Sperre) fällt in `stepCharacterVelocity`.
+ */
+export interface LedgeContact {
+  /** Waagerechte Wandnormale, zeigt von der Wand zur Figur. */
+  normal: Vec3;
+  /** Höhe der begehbaren Oberseite (Welt-y). */
+  top: number;
+  /** Abstand der Kapselachse zur Wandfläche (m, waagerecht). */
+  dist: number;
+}
+
+/** Leiter-Zone (Sensor `trigger_ladder_*`): `normal` zeigt waagerecht von der Leiterwand weg (fehlt = Seil/Ranke ohne Wand). */
+export interface LadderContact {
+  normal?: Vec3;
 }
 
 /** Begrenzt Oberflächenwerte auf sinnvolle Bereiche; Unbrauchbares entfällt. */
@@ -213,7 +279,7 @@ export function slopeSlideAccel(normal: Vec3, gravity: number, factor: number, m
   return [gravity * ny * nx * factor, gravity * ny * nz * factor];
 }
 
-export type WorldSensorKind = 'goal' | 'checkpoint' | 'spring' | 'hazard' | 'gate' | 'collectible' | 'trigger' | 'wind';
+export type WorldSensorKind = 'goal' | 'checkpoint' | 'spring' | 'hazard' | 'gate' | 'collectible' | 'trigger' | 'wind' | 'ladder';
 
 export interface WorldSensorSpec {
   id: string;
@@ -225,6 +291,8 @@ export interface WorldSensorSpec {
   boost?: number;
   /** Nur `kind: 'wind'`: Beschleunigung (m/s²), die im Volumen auf die Figur wirkt (Sensor löst kein Ereignis aus). */
   wind?: Vec3;
+  /** Nur `kind: 'ladder'`: waagerechte Richtung von der Leiterwand weg (für Absprung und Hüpfer oben). */
+  normal?: Vec3;
 }
 
 export interface WorldSensorEvent {
@@ -250,6 +318,8 @@ export interface WorldPlatformSpec {
 export interface WallTags {
   run?: boolean;
   noJump?: boolean;
+  /** Tag `noLedge`: an dieser Wand wird keine Kante gegriffen (#1762). */
+  noLedge?: boolean;
 }
 
 export type WorldStaticColliderSpec =
@@ -262,6 +332,10 @@ export interface CharacterMoveInput {
   jumpHeld: boolean;
   jumpPressed: boolean;
   sprintHeld?: boolean;
+  /** Flanke des Aktionsknopfes (#1762): Hecht, an der Kante/Leiter Loslassen. */
+  actionPressed?: boolean;
+  /** Senkrechte Steuerung für Leitern (-1 = zurück/ab, 1 = vor/auf), unabhängig von der Kamera (Stick vor/zurück). */
+  climbAxis?: number;
 }
 
 export type WallMode = 'none' | 'slide' | 'run';
@@ -285,6 +359,70 @@ export function createWallMotion(runBudgetMs: number = PRECISE_CONFIG.wallRunBud
   return { normal: [0, 0, 0], run: false, noJump: false, coyoteMs: 0, lockMs: 0, runMs: runBudgetMs, mode: 'none' };
 }
 
+/** Hecht-Zustand (#1762, M3); `active` meldet einen laufenden Hecht (Basis für den Stoß in M4). */
+export interface DiveMotion {
+  /** `true`, solange die Hechtphase läuft (Steuerung gesperrt, Tempo fest). */
+  active: boolean;
+  /** Restzeit (ms) der Hechtphase. */
+  activeMs: number;
+  /** Restzeit (ms) der Erholung nach dem Hecht (eingeschränkte Steuerung). */
+  recoverMs: number;
+  /** Restzeit (ms) bis zum nächsten möglichen Hecht. */
+  cooldownMs: number;
+  /** Waagerechte Richtung des (letzten) Hechts bzw. Blickrichtung für den nächsten, normiert. */
+  dir: [number, number];
+}
+
+export function createDiveMotion(): DiveMotion {
+  return { active: false, activeMs: 0, recoverMs: 0, cooldownMs: 0, dir: [0, 1] };
+}
+
+export type LedgeMode = 'none' | 'hang' | 'mantle';
+
+/** Kanten-Zustand (#1762, M3): Hängen und Hochziehen in fester Schrittzahl. */
+export interface LedgeMotion {
+  mode: LedgeMode;
+  /** Wandnormale (von der Wand weg). */
+  normal: Vec3;
+  /** Fußpunkt beim Hängen. */
+  anchor: Vec3;
+  /** Fußpunkt zu Beginn des Hochziehens und am Ende (auf der Kante). */
+  from: Vec3;
+  land: Vec3;
+  /** Schritte im aktuellen Modus (Hängen bzw. Hochziehen). */
+  steps: number;
+  /** Restzeit (ms), in der keine Kante gegriffen wird. */
+  cooldownMs: number;
+}
+
+export function createLedgeMotion(): LedgeMotion {
+  return { mode: 'none', normal: [0, 0, 0], anchor: [0, 0, 0], from: [0, 0, 0], land: [0, 0, 0], steps: 0, cooldownMs: 0 };
+}
+
+/** Leiter-Zustand (#1762, M3). */
+export interface LadderMotion {
+  /** `true`, solange die Figur an der Leiter hängt (keine Schwerkraft). */
+  active: boolean;
+  /** Richtung von der Leiterwand weg (waagerecht, kann `[0,0,0]` sein). */
+  normal: Vec3;
+  /** Restzeit (ms), in der die Leiter nicht wieder angefasst wird (nach Absprung/Loslassen). */
+  cooldownMs: number;
+}
+
+export function createLadderMotion(): LadderMotion {
+  return { active: false, normal: [0, 0, 0], cooldownMs: 0 };
+}
+
+/** `true`, wenn die Figur gerade hechtet (Hechtphase läuft). */
+export function isDiving(state: Pick<CharacterMotionState, 'dive'>): boolean {
+  return state.dive?.active === true;
+}
+
+/** `true`, wenn die Figur an einer Kante hängt oder sich hochzieht. */
+export function isOnLedge(state: Pick<CharacterMotionState, 'ledge'>): boolean {
+  return !!state.ledge && state.ledge.mode !== 'none';
+}
+
 export interface CharacterMotionState {
   /** Fußpunkt der Figur im Weltkoordinatensystem. */
   pos: Vec3;
@@ -297,6 +435,12 @@ export interface CharacterMotionState {
   standingPlatformId: string | null;
   /** Wand-Mechaniken (Rutschen, Wandsprung, Wandlauf); fehlt bei älteren Zuständen. */
   wall?: WallMotion;
+  /** Hecht (#1762); fehlt bei älteren Zuständen. */
+  dive?: DiveMotion;
+  /** Kante (#1762); fehlt bei älteren Zuständen. */
+  ledge?: LedgeMotion;
+  /** Leiter (#1762); fehlt bei älteren Zuständen. */
+  ladder?: LadderMotion;
 }
 
 const finite = (n: number | undefined, fallback = 0): number => (typeof n === 'number' && Number.isFinite(n) ? n : fallback);
@@ -319,11 +463,185 @@ export function createCharacterMotionState(spawn: Vec3 = [0, 0, 0]): CharacterMo
     checkpoint: [...s],
     standingPlatformId: null,
     wall: createWallMotion(),
+    dive: createDiveMotion(),
+    ledge: createLedgeMotion(),
+    ladder: createLadderMotion(),
   };
+}
+
+const normalize2 = (x: number, z: number): [number, number] | null => {
+  const l = Math.hypot(x, z);
+  return l > 1e-6 ? [x / l, z / l] : null;
+};
+
+/** Fußpunkt beim Hochziehen nach `steps` von `total` Schritten: erst senkrecht an der Wand hoch (60 %), dann auf die Kante. */
+export function mantlePosition(ledge: Pick<LedgeMotion, 'from' | 'land'>, steps: number, total: number): Vec3 {
+  const p = Math.max(0, Math.min(1, total > 0 ? steps / total : 1));
+  const rise = Math.min(1, p / 0.6);
+  const over = Math.max(0, Math.min(1, (p - 0.6) / 0.4));
+  const { from, land } = ledge;
+  return [from[0] + (land[0] - from[0]) * over, from[1] + (land[1] - from[1]) * rise, from[2] + (land[2] - from[2]) * over];
+}
+
+/** Legt Hang-Punkt und Landepunkt für eine gegriffene Kante fest (Fußpunkte). */
+function planLedge(pos: Vec3, contact: LedgeContact, cfg: CharacterPhysicsConfig): LedgeMotion {
+  const n = normalize2(contact.normal[0], contact.normal[2]) ?? [0, 1];
+  const toWall = contact.dist - (cfg.radius + cfg.ledgeHangGap);
+  const anchor: Vec3 = [pos[0] - n[0] * toWall, contact.top - cfg.ledgeHangDrop, pos[2] - n[1] * toWall];
+  // Wandfläche liegt `dist` von der Achse entfernt; gelandet wird `radius + 0,2` hinter der Kante.
+  const inward = contact.dist + cfg.radius + 0.2;
+  const land: Vec3 = [pos[0] - n[0] * inward, contact.top + 0.03, pos[2] - n[1] * inward];
+  return { mode: 'hang', normal: [n[0], 0, n[1]], anchor, from: [...anchor], land, steps: 0, cooldownMs: 0 };
+}
+
+/** Ergebnis eines festen Schritts der Bewegungsrechnung (vor der Kollisionsauflösung). */
+export interface CharacterStepResult {
+  state: CharacterMotionState;
+  desiredDelta: Vec3;
+  jumped: boolean;
+  wallJumped: boolean;
+  /** Ein Hecht hat in diesem Schritt begonnen (die Figur verlässt dabei ggf. den Boden). */
+  dived: boolean;
+  rideDelta: Vec3;
+}
+
+const clamp1 = (n: number): number => Math.max(-1, Math.min(1, n));
+
+/** Setzt die Hecht-Zeiten ohne aktiven Hecht fort (Abklingzeit und Erholung laufen weiter). */
+function idleDive(dive: DiveMotion | undefined, dtMs: number): DiveMotion {
+  const d = dive ?? createDiveMotion();
+  return { active: false, activeMs: 0, recoverMs: Math.max(0, d.recoverMs - dtMs), cooldownMs: Math.max(0, d.cooldownMs - dtMs), dir: d.dir };
+}
+
+function clampLen(v: Vec3, max: number): Vec3 {
+  const l = Math.hypot(v[0], v[1], v[2]);
+  if (l <= max || l < 1e-9) return v;
+  const k = max / l;
+  return [v[0] * k, v[1] * k, v[2] * k];
+}
+
+const sub3 = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+
+/**
+ * Kante und Leiter (#1762, M3): Hängen, Hochziehen, Greifen, Leiter anfassen/steigen/verlassen.
+ * Liefert `null`, wenn die Figur weder hängt noch klettert noch greift; dann läuft die normale Bewegung.
+ */
+function stepClimb(
+  prev: CharacterMotionState,
+  input: CharacterMoveInput,
+  env: CharacterEnvironment,
+  cfg: CharacterPhysicsConfig,
+  safeDt: number,
+  mx: number,
+  mz: number,
+): CharacterStepResult | null {
+  const dtMs = safeDt * 1000;
+  const ledgePrev = prev.ledge ?? createLedgeMotion();
+  const ladderPrev = prev.ladder ?? createLadderMotion();
+  const axis = clamp1(finite(input.climbAxis));
+  const action = !!input.actionPressed;
+  const jumpBufferMs = input.jumpPressed ? cfg.jumpBufferMs : Math.max(0, prev.jumpBufferMs - dtMs);
+  const ledgeCool = Math.max(0, ledgePrev.cooldownMs - dtMs);
+  const ladderCool = Math.max(0, ladderPrev.cooldownMs - dtMs);
+  const dive = idleDive(prev.dive, dtMs);
+
+  const out = (patch: Partial<CharacterMotionState>, delta: Vec3, jumped = false): CharacterStepResult => ({
+    state: {
+      ...prev,
+      pos: [...prev.pos],
+      vel: [0, 0, 0],
+      checkpoint: [...prev.checkpoint],
+      jumpBufferMs,
+      dive,
+      ledge: { ...createLedgeMotion(), cooldownMs: ledgeCool },
+      ladder: { ...createLadderMotion(), cooldownMs: ladderCool },
+      ...patch,
+    },
+    desiredDelta: delta,
+    jumped,
+    wallJumped: false,
+    dived: false,
+    rideDelta: [0, 0, 0],
+  });
+  const airborne = { grounded: false, coyoteMs: 0, standingPlatformId: null } as const;
+
+  // 1. An der Kante hängen oder sich hochziehen.
+  if (ledgePrev.mode === 'hang') {
+    const steps = ledgePrev.steps + 1;
+    const away = mx * ledgePrev.normal[0] + mz * ledgePrev.normal[2];
+    if (action || (steps >= cfg.ledgeMinHangSteps && away > 0.5)) {
+      // Loslassen (Aktion oder Rückwärtssteuerung): fallen lassen, kurze Greifsperre.
+      return out({ ...airborne, jumpBufferMs: 0, ledge: { ...createLedgeMotion(), cooldownMs: cfg.ledgeRegrabMs } }, [0, 0, 0]);
+    }
+    if (jumpBufferMs > 0 || steps >= cfg.ledgeAutoSteps) {
+      const mantle: LedgeMotion = { ...ledgePrev, mode: 'mantle', from: [...prev.pos], steps: 1, cooldownMs: 0 };
+      const target = mantlePosition(mantle, 1, cfg.ledgeMantleSteps);
+      return out({ ...airborne, jumpBufferMs: 0, ledge: mantle }, sub3(target, prev.pos));
+    }
+    const delta = clampLen(sub3(ledgePrev.anchor, prev.pos), cfg.ledgeSnapSpeed * safeDt);
+    return out({ ...airborne, ledge: { ...ledgePrev, steps } }, delta);
+  }
+  if (ledgePrev.mode === 'mantle') {
+    const steps = ledgePrev.steps + 1;
+    const target = mantlePosition(ledgePrev, steps, cfg.ledgeMantleSteps);
+    const done = steps >= cfg.ledgeMantleSteps;
+    return out(
+      { ...airborne, jumpBufferMs: 0, ledge: done ? { ...createLedgeMotion(), cooldownMs: cfg.ledgeRegrabMs } : { ...ledgePrev, steps } },
+      sub3(target, prev.pos),
+    );
+  }
+
+  // 2. Leiter anfassen (Zone, Steuerung vor/zurück) und an ihr klettern.
+  let ladder: LadderMotion | null = ladderPrev.active ? ladderPrev : null;
+  if (!ladder && env.ladder && ladderCool <= 0 && !input.jumpPressed && (axis >= cfg.ladderAttachAxis || (!prev.grounded && axis <= -cfg.ladderAttachAxis))) {
+    const n = env.ladder.normal ? normalize2(env.ladder.normal[0], env.ladder.normal[2]) : null;
+    ladder = { active: true, normal: n ? [n[0], 0, n[1]] : [0, 0, 0], cooldownMs: 0 };
+  }
+  if (ladder) {
+    const n = ladder.normal;
+    const off = { ...createLadderMotion(), cooldownMs: cfg.ladderRegrabMs };
+    if (jumpBufferMs > 0) {
+      // Absprung: kleiner Satz von der Leiter weg und nach oben.
+      const vel: Vec3 = [n[0] * cfg.ladderJumpOutSpeed, cfg.ladderJumpUpSpeed - cfg.gravity * safeDt, n[2] * cfg.ladderJumpOutSpeed];
+      return out({ vel, ...airborne, jumpBufferMs: 0, jumpCutApplied: false, ladder: off }, [vel[0] * safeDt, vel[1] * safeDt, vel[2] * safeDt], true);
+    }
+    if (action) return out({ ...airborne, ladder: off }, [0, 0, 0]);
+    if (!env.ladder) {
+      // Zone verlassen: oben mit einem Hüpfer auf die Kante, sonst einfach fallen.
+      if (axis > 0.1) {
+        const vel: Vec3 = [-n[0] * cfg.ladderTopHopInSpeed, cfg.ladderTopHopUpSpeed - cfg.gravity * safeDt, -n[2] * cfg.ladderTopHopInSpeed];
+        return out({ vel, ...airborne, jumpCutApplied: true, ladder: { ...createLadderMotion(), cooldownMs: cfg.ladderRegrabMs } }, [vel[0] * safeDt, vel[1] * safeDt, vel[2] * safeDt]);
+      }
+      return out({ ...airborne, ladder: off }, [0, 0, 0]);
+    }
+    if (!(prev.grounded && axis < -0.1)) {
+      const vy = Math.abs(axis) < 0.15 ? 0 : axis * cfg.ladderSpeed;
+      const stay = prev.grounded && vy <= 0;
+      return out(
+        { vel: [0, vy, 0], grounded: stay, coyoteMs: 0, standingPlatformId: stay ? prev.standingPlatformId : null, jumpBufferMs: 0, jumpCutApplied: true, ladder: { ...ladder, cooldownMs: 0 } },
+        [0, vy * safeDt, 0],
+      );
+    }
+    // Unten angekommen und weiter nach unten gesteuert: absteigen und normal weiterlaufen.
+  }
+
+  // 3. Kante greifen: fallend, Kante im Höhenfenster, nicht von der Wand weg gesteuert.
+  const contact = env.ledge;
+  if (contact && !prev.grounded && ledgeCool <= 0 && prev.vel[1] <= cfg.ledgeMaxRiseSpeed && Number.isFinite(contact.top) && Number.isFinite(contact.dist)) {
+    const reach = contact.top - prev.pos[1];
+    const away = mx * contact.normal[0] + mz * contact.normal[2];
+    if (reach >= cfg.ledgeMinReach && reach <= cfg.ledgeMaxReach && away < 0.3) {
+      const plan = planLedge(prev.pos, contact, cfg);
+      const delta = clampLen(sub3(plan.anchor, prev.pos), cfg.ledgeSnapSpeed * safeDt);
+      return out({ ...airborne, ledge: plan }, delta);
+    }
+  }
+  return null;
 }
 
 /**
  * Berechnet die Zielgeschwindigkeit inkl. Coyote Time, Jump Buffering, variabler Sprunghöhe und Luftkontrolle.
+ * Seit M3 (#1762) auch Hecht (`actionPressed`), Kante (hängen, hochziehen) und Leiter (`climbAxis`).
  */
 export function stepCharacterVelocity(
   prev: CharacterMotionState,
@@ -331,7 +649,7 @@ export function stepCharacterVelocity(
   dt: number,
   config: Partial<CharacterPhysicsConfig> = {},
   env: CharacterEnvironment = {},
-): { state: CharacterMotionState; desiredDelta: Vec3; jumped: boolean; wallJumped: boolean; rideDelta: Vec3 } {
+): CharacterStepResult {
   const cfg = { ...DEFAULT_CHARACTER_CONFIG, ...config };
   const safeDt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 0;
   const dtMs = safeDt * 1000;
@@ -344,11 +662,33 @@ export function stepCharacterVelocity(
     mz /= moveLen;
   }
 
+  const climbing = stepClimb(prev, input, env, cfg, safeDt, mx, mz);
+  if (climbing) return climbing;
+
+  // Hecht (#1762): Zeiten fortschreiben. Die Hechtphase endet in einer Erholung mit eingeschränkter Steuerung.
+  const divePrev = prev.dive ?? createDiveMotion();
+  const dive: DiveMotion = { ...divePrev, dir: [...divePrev.dir], cooldownMs: Math.max(0, divePrev.cooldownMs - dtMs) };
+  if (divePrev.activeMs > 0) {
+    dive.activeMs = Math.max(0, divePrev.activeMs - dtMs);
+    if (dive.activeMs < 1e-6) {
+      dive.activeMs = 0;
+      dive.recoverMs = cfg.diveRecoverMs;
+    }
+  } else {
+    dive.recoverMs = Math.max(0, divePrev.recoverMs - dtMs);
+  }
+  const recovering = dive.activeMs <= 0 && dive.recoverMs > 0;
+
   const maxSpeed = input.sprintHeld ? cfg.sprintSpeed : cfg.walkSpeed;
   const hasMove = moveLen > 0.01;
+  if (hasMove) {
+    const f = normalize2(mx, mz);
+    if (f) dive.dir = f;
+  }
   const surface = prev.grounded ? sanitizeSurface(env.surface) : null;
   const friction = surface?.friction ?? 1;
-  const accel = prev.grounded ? (hasMove ? cfg.groundAccel : cfg.groundDecel) * friction : hasMove ? cfg.airAccel : cfg.airDecel;
+  const baseAccel = prev.grounded ? (hasMove ? cfg.groundAccel : cfg.groundDecel) * friction : hasMove ? cfg.airAccel : cfg.airDecel;
+  const accel = recovering ? baseAccel * cfg.diveRecoverControl : baseAccel;
 
   // Wand-Mechaniken (#1761): Zustand fortschreiben und Wandkontakt aufnehmen.
   const wallPrev = prev.wall ?? createWallMotion(cfg.wallRunBudgetMs);
@@ -396,6 +736,31 @@ export function stepCharacterVelocity(
   let standingPlatformId = prev.standingPlatformId;
   let jumped = false;
   let wallJumped = false;
+  let dived = false;
+
+  // Hecht beginnen: Aktionsflanke, Abklingzeit vorbei, kein Hecht läuft.
+  if (input.actionPressed && dive.cooldownMs <= 0 && dive.activeMs <= 0) {
+    if (!hasMove) {
+      const f = normalize2(finite(prev.vel[0]), finite(prev.vel[2]));
+      if (f && Math.hypot(prev.vel[0], prev.vel[2]) > 0.5) dive.dir = f;
+    }
+    dive.activeMs = cfg.diveActiveMs;
+    dive.recoverMs = 0;
+    dive.cooldownMs = cfg.diveCooldownMs;
+    dived = true;
+    vy = grounded || coyoteMs > 0 ? cfg.diveGroundUpSpeed : Math.max(vy, cfg.diveAirUpSpeed);
+    grounded = false;
+    coyoteMs = 0;
+    jumpBufferMs = 0;
+    jumpCutApplied = true;
+    standingPlatformId = null;
+  }
+  dive.active = dive.activeMs > 0;
+  if (dive.active) {
+    // Hechtphase: Tempo und Richtung fest, die Steuerung lenkt nicht.
+    vx = dive.dir[0] * cfg.diveSpeed;
+    vz = dive.dir[1] * cfg.diveSpeed;
+  }
 
   if (jumpBufferMs > 0 && (grounded || coyoteMs > 0)) {
     vy = cfg.jumpSpeed;
@@ -420,6 +785,12 @@ export function stepCharacterVelocity(
     jumpBufferMs = 0;
     jumpCutApplied = false;
     wallJumped = true;
+    // Ein Wandsprung beendet den Hecht.
+    if (dive.active) {
+      dive.active = false;
+      dive.activeMs = 0;
+      dive.recoverMs = cfg.diveRecoverMs;
+    }
   } else if (!input.jumpHeld && vy > 0 && !jumpCutApplied) {
     vy *= cfg.jumpCutMultiplier;
     jumpCutApplied = true;
@@ -429,7 +800,7 @@ export function stepCharacterVelocity(
   vy = Math.max(-cfg.maxFallSpeed, vy - cfg.gravity * safeDt);
 
   // Wandrutschen und Wandlauf: nur in der Luft, nahe an der Wand und gegen sie gesteuert.
-  if (!grounded && !wallJumped && !locked && wall.coyoteMs > 0 && !wall.noJump) {
+  if (!grounded && !wallJumped && !locked && wall.coyoteMs > 0 && !wall.noJump && !dive.active) {
     const towardWall = -(mx * wall.normal[0] + mz * wall.normal[2]);
     if (towardWall > 0.3) {
       if (wall.run && wall.runMs > 0) {
@@ -465,10 +836,14 @@ export function stepCharacterVelocity(
       checkpoint: [...prev.checkpoint],
       standingPlatformId,
       wall,
+      dive,
+      ledge: { ...createLedgeMotion(), cooldownMs: Math.max(0, (prev.ledge?.cooldownMs ?? 0) - dtMs) },
+      ladder: { ...createLadderMotion(), cooldownMs: Math.max(0, (prev.ladder?.cooldownMs ?? 0) - dtMs) },
     },
     desiredDelta,
     jumped,
     wallJumped,
+    dived,
     rideDelta,
   };
 }
@@ -542,7 +917,25 @@ export function finishCharacterMotion(
     }
   }
 
-  const grounded = jumped ? false : computedGrounded;
+  // Hecht: an einer Wand angestoßen (kaum noch Tempo) endet die Hechtphase.
+  let dive = preState.dive;
+  if (dive?.active && Math.hypot(vx, vz) < PRECISE_CONFIG.diveSpeed * 0.5) {
+    dive = { ...dive, active: false, activeMs: 0, recoverMs: PRECISE_CONFIG.diveRecoverMs };
+  }
+  // Hängen und Hochziehen führt die Rechnung selbst (kein Boden, keine Eigengeschwindigkeit).
+  if (isOnLedge(preState)) {
+    return {
+      ...preState,
+      pos: [actualPos[0], actualPos[1], actualPos[2]],
+      vel: [0, 0, 0],
+      grounded: false,
+      coyoteMs: 0,
+      standingPlatformId: null,
+    };
+  }
+  // An der Leiter bestimmt die Steuerung die Höhe: steigend ist die Figur nie am Boden.
+  const ladderUp = !!preState.ladder?.active && preState.vel[1] > 0.05;
+  const grounded = jumped ? false : ladderUp ? false : computedGrounded;
   return {
     pos: [actualPos[0], actualPos[1], actualPos[2]],
     vel: [vx, vy, vz],
@@ -553,6 +946,9 @@ export function finishCharacterMotion(
     checkpoint: [...preState.checkpoint],
     standingPlatformId: grounded ? standingPlatformId : null,
     ...(preState.wall ? { wall: preState.wall } : {}),
+    ...(dive ? { dive } : {}),
+    ...(preState.ledge ? { ledge: preState.ledge } : {}),
+    ...(preState.ladder ? { ladder: preState.ladder } : {}),
   };
 }
 
@@ -634,6 +1030,9 @@ export function applySensorOutcome(
           jumpCutApplied: false,
           standingPlatformId: null,
           wall: createWallMotion(cfg.wallRunBudgetMs),
+          dive: createDiveMotion(),
+          ledge: createLedgeMotion(),
+          ladder: createLadderMotion(),
         },
         event: { ...baseEvent, action: 'respawn' },
       };

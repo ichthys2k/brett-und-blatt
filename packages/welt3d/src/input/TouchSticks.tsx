@@ -11,7 +11,7 @@ export const MAX_TOUCH_ACTIONS = 3;
 export const TOUCH_STICK_RADIUS = 44;
 
 export interface TouchActionSpec {
-  id: 'jump' | 'primary' | 'secondary' | 'sprint';
+  id: 'jump' | 'primary' | 'secondary' | 'action' | 'sprint';
   label: string;
 }
 
@@ -102,6 +102,7 @@ export function WorldTouchControls({
       manager.setTouchButton('jump', false);
       manager.setTouchButton('primary', false);
       manager.setTouchButton('secondary', false);
+      manager.setTouchButton('action', false);
       manager.setTouchButton('sprint', false);
     },
     [manager],

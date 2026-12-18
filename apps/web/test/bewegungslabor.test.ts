@@ -7,6 +7,12 @@ import {
   LABOR_CHAIN_GAP,
   LABOR_CHAIN_HEIGHT,
   LABOR_CONVEYOR_SPEED,
+  LABOR_DIVE_GAP,
+  LABOR_DIVE_GAP_RANGE,
+  LABOR_LADDER_ZONES,
+  LABOR_LADDER_ZONE_HEIGHT,
+  LABOR_LEDGE_BLOCK_HEIGHTS,
+  LABOR_TOWER_HEIGHT,
   LABOR_DEFAULT_PROFILE,
   LABOR_GAPS,
   LABOR_END_X,
@@ -301,7 +307,8 @@ describe('Bewegungslabor: Wände', () => {
   it('Rutschen: an der hohen Wand fällt die Figur höchstens mit 35 % der Maximalfallgeschwindigkeit', async () => {
     const b = block('wand-rutschen');
     const s = await sim(b.center[0]!);
-    s.teleport([b.center[0]!, 7, 2.6]);
+    // Start unter der Reichweite der Oberkante (8 m), sonst greift die Figur die Kante (M3).
+    s.teleport([b.center[0]!, 5.5, 2.6]);
     let minVy = 0;
     for (let i = 0; i < 80; i += 1) {
       const st = s.step({ ...NEUTRAL, moveZ: 1 }, FIXED_STEP).state;
@@ -369,6 +376,134 @@ describe('Bewegungslabor: Wände', () => {
     }
     expect(wandsprung).toBe(false);
     expect(minVy).toBeLessThan(-28 * 0.35 - 1);
+  });
+});
+
+/* ---- Hecht, Kanten und Leiter (#1762 M3) ---- */
+
+interface MoveRun {
+  steps: number;
+  sprint?: boolean;
+  /** Springt am Boden bei diesem x (Sprungtaste bleibt 40 Schritte gedrückt). */
+  jumpAtX?: number;
+  /** Hecht so viele Schritte nach dem Absprung (Aktionsflanke). */
+  diveAfter?: number;
+  /** Abbruch, sobald erfüllt. */
+  until?: (s: { pos: readonly number[]; grounded: boolean }) => boolean;
+}
+
+function runMove(s: WorldPhysicsSimulation, o: MoveRun) {
+  let jumped = -1;
+  let maxY = -Infinity;
+  let reached = false;
+  for (let i = 0; i < o.steps; i += 1) {
+    const cur = s.getState();
+    const press = o.jumpAtX !== undefined && jumped < 0 && cur.grounded && cur.pos[0] >= o.jumpAtX;
+    if (press) jumped = i;
+    const held = jumped >= 0 && i - jumped < 40;
+    const dive = o.diveAfter !== undefined && jumped >= 0 && i - jumped === o.diveAfter;
+    const next = s.step(
+      { moveX: 1, moveZ: 0, jumpHeld: held, jumpPressed: press, sprintHeld: o.sprint ?? false, actionPressed: dive },
+      FIXED_STEP,
+    ).state;
+    maxY = Math.max(maxY, next.pos[1]);
+    if (o.until?.(next)) {
+      reached = true;
+      break;
+    }
+    if (next.pos[1] < -1.5) break;
+  }
+  return { state: s.getState(), maxY, reached };
+}
+
+describe('Bewegungslabor: Hecht, Kanten und Leiter', () => {
+  it('Daten: Hecht-Lücke, zwei Kantenblöcke knapp über Sprunghöhe, Block ohne Kante, Leiterturm mit Zone; Ziel dahinter', () => {
+    expect(LABOR_DIVE_GAP).toBe(6);
+    expect(LABOR_DIVE_GAP_RANGE.x1 - LABOR_DIVE_GAP_RANGE.x0).toBeCloseTo(LABOR_DIVE_GAP, 6);
+    expect(LABOR_LEDGE_BLOCK_HEIGHTS).toEqual([2.2, 2.6]);
+    for (const h of LABOR_LEDGE_BLOCK_HEIGHTS) {
+      expect(block(`bew-kante-${h}`).size[1]).toBe(h);
+      expect(h).toBeGreaterThan(1.76); // höher als jeder Sprung
+    }
+    expect(block('bew-kante-keine').wall).toEqual({ noLedge: true });
+    expect(block('bew-kante-keine').size[1]).toBe(LABOR_LEDGE_BLOCK_HEIGHTS[0]);
+    expect(block('bew-leiter-turm').size[1]).toBe(LABOR_TOWER_HEIGHT);
+    expect(LABOR_LADDER_ZONES).toHaveLength(1);
+    const zone = LABOR_LADDER_ZONES[0]!;
+    expect(zone.kind).toBe('ladder');
+    expect(zone.normal).toEqual([-1, 0, 0]);
+    expect(zone.position[1] + zone.half[1]).toBeCloseTo(LABOR_LADDER_ZONE_HEIGHT, 6);
+    expect(zone.position[1] + zone.half[1]).toBeGreaterThan(LABOR_TOWER_HEIGHT); // ragt über die Kante
+    // Die Zone liegt vor der linken Turmwand.
+    expect(zone.position[0] + zone.half[0]).toBeCloseTo(left(block('bew-leiter-turm')), 6);
+    const goal = LABOR_SENSORS.find((s) => s.kind === 'goal')!;
+    expect(goal.position[0]).toBeGreaterThan(left(block('bew-leiter-turm')));
+    expect(goal.position[0]).toBeLessThan(LABOR_END_X);
+    // Der Abschnitt beginnt direkt hinter den Wänden; Bodenstreifen schließen aneinander an (außer an der Lücke).
+    expect(left(block('bew-pad-start'))).toBeCloseTo(left(block('wand-pad-end')) + block('wand-pad-end').size[0], 6);
+    const gapRight = left(block('bew-dive-pad-1'));
+    expect(gapRight - (left(block('bew-dive-pad-0')) + block('bew-dive-pad-0').size[0])).toBeCloseTo(LABOR_DIVE_GAP, 6);
+    // Die Collider tragen das Tag.
+    expect(buildLaborStaticColliders().find((c) => c.id === 'bew-kante-keine')).toMatchObject({ wall: { noLedge: true } });
+  });
+
+  it('Hecht-Lücke 6 m: Sprint-Sprung allein scheitert, Sprung plus Hecht in der Luft gelingt (auch gehend)', async () => {
+    const x0 = LABOR_DIVE_GAP_RANGE.x0;
+    const cross = async (o: Partial<MoveRun>) =>
+      runMove(await sim(x0 - 4), {
+        steps: 220,
+        jumpAtX: x0 - 0.1,
+        until: (s) => s.grounded && s.pos[0] > LABOR_DIVE_GAP_RANGE.x1 + 0.3 && s.pos[1] > -0.1,
+        ...o,
+      }).reached;
+    expect(await cross({ sprint: true })).toBe(false);
+    expect(await cross({ sprint: true, diveAfter: 8 })).toBe(true);
+    expect(await cross({ sprint: false, diveAfter: 6 })).toBe(true);
+    expect(await cross({ sprint: true, diveAfter: 20 })).toBe(true);
+  });
+
+  it('Kantenblöcke: 2,2 m und 2,6 m sind per Sprung nicht zu erreichen, mit Kante greifen und Hochziehen schon', async () => {
+    for (const h of LABOR_LEDGE_BLOCK_HEIGHTS) {
+      const b = block(`bew-kante-${h}`);
+      const s = await sim(left(b) - 3);
+      const r = runMove(s, {
+        steps: 260,
+        jumpAtX: left(b) - 0.6,
+        until: (st) => st.grounded && Math.abs(st.pos[1] - h) < 0.1,
+      });
+      expect(r.reached).toBe(true);
+    }
+  });
+
+  it('Block mit noLedge: gleiche Höhe, aber die Figur greift keine Kante', async () => {
+    const b = block('bew-kante-keine');
+    const s = await sim(left(b) - 3);
+    s.teleport([left(b) - 3, 0.08, b.center[2]!]);
+    const r = runMove(s, { steps: 200, jumpAtX: left(b) - 0.6 });
+    expect(r.maxY).toBeLessThan(LABOR_LEDGE_BLOCK_HEIGHTS[0]! - 0.3);
+    expect(r.state.pos[1]).toBeLessThan(0.1);
+  });
+
+  it('Leiterturm: hinaufklettern mit Stick vor und oben auf den Turm hüpfen', async () => {
+    const turm = block('bew-leiter-turm');
+    const zone = LABOR_LADDER_ZONES[0]!;
+    const s = await sim(zone.position[0]);
+    for (let i = 0; i < 8; i += 1) s.step(NEUTRAL, FIXED_STEP);
+    let top = false;
+    for (let i = 0; i < 400 && !top; i += 1) {
+      const st = s.step({ ...NEUTRAL, climbAxis: 1 }, FIXED_STEP).state;
+      if (st.grounded && Math.abs(st.pos[1] - LABOR_TOWER_HEIGHT) < 0.1 && st.pos[0] > left(turm)) top = true;
+    }
+    expect(top).toBe(true);
+  });
+
+  it('Lauf über Hecht-Lücke und Kante ist wiederholbar', async () => {
+    const lauf = async () => {
+      const x0 = LABOR_DIVE_GAP_RANGE.x0;
+      const s = await sim(x0 - 4);
+      return runMove(s, { steps: 120, jumpAtX: x0 - 0.1, sprint: true, diveAfter: 8 }).state;
+    };
+    expect(await lauf()).toEqual(await lauf());
   });
 });
 

@@ -7,6 +7,7 @@ import type { FigureSpec } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import {
   WorldPhysics,
+  isDiving,
   type CharacterMotionState,
   type CharacterMoveInput,
   type CharacterProfileId,
@@ -34,6 +35,7 @@ import {
   JumpMeter,
   LABOR_BLOCKS,
   LABOR_END_X,
+  LABOR_LADDER_ZONES,
   LABOR_PLATFORMS,
   LABOR_RAMPS,
   LABOR_SENSORS,
@@ -55,6 +57,8 @@ export interface LaborHudSnapshot {
   y: number;
   lastJump: JumpReading | null;
   goalReached: boolean;
+  /** Besonderer Bewegungszustand (Hecht, Kante, Hochziehen, Leiter) oder leer. */
+  mode: string;
 }
 
 export interface LaborStageProps {
@@ -71,13 +75,22 @@ export interface LaborStageProps {
   onHudUpdate: (hud: LaborHudSnapshot) => void;
 }
 
-const NEUTRAL_INPUT: CharacterMoveInput = { moveX: 0, moveZ: 0, jumpHeld: false, jumpPressed: false, sprintHeld: false };
+const NEUTRAL_INPUT: CharacterMoveInput = { moveX: 0, moveZ: 0, jumpHeld: false, jumpPressed: false, sprintHeld: false, actionPressed: false, climbAxis: 0 };
 
 function wrapAngle(a: number): number {
   let r = a;
   while (r > Math.PI) r -= Math.PI * 2;
   while (r <= -Math.PI) r += Math.PI * 2;
   return r;
+}
+
+/** Kurzbezeichnung eines besonderen Bewegungszustands für die Messleiste. */
+function motionLabel(s: CharacterMotionState): string {
+  if (s.ledge?.mode === 'hang') return 'Kante: hängt';
+  if (s.ledge?.mode === 'mantle') return 'Kante: Hochziehen';
+  if (s.ladder?.active) return 'Leiter';
+  if (isDiving(s)) return 'Hecht';
+  return '';
 }
 
 function RampMesh({ ramp }: { ramp: LaborRamp }) {
@@ -167,6 +180,7 @@ function LaborController({
 }: ControllerProps) {
   const prevPhysicsRef = useRef<CharacterMotionState | null>(null);
   const latchedJumpRef = useRef(false);
+  const latchedActionRef = useRef(false);
   const hudTimerRef = useRef(0);
 
   useFrame((_, rawDt) => {
@@ -177,10 +191,12 @@ function LaborController({
     if (latest !== prevPhysicsRef.current) {
       prevPhysicsRef.current = latest;
       latchedJumpRef.current = false;
+      latchedActionRef.current = false;
       if (latest) jumpMeter.update(latest.grounded, latest.pos);
     }
     const sample = manager.sample(dt);
     if (sample.input.jumpPressed) latchedJumpRef.current = true;
+    if (sample.input.actionPressed) latchedActionRef.current = true;
     const move = projectMoveToWorld(sample.input.move, cameraMode, sample.input.lookYaw);
     inputRef.current = {
       moveX: move.x,
@@ -188,6 +204,9 @@ function LaborController({
       jumpHeld: sample.input.jumpHeld,
       jumpPressed: latchedJumpRef.current,
       sprintHeld: sample.input.sprintHeld,
+      actionPressed: latchedActionRef.current,
+      // Stick vor/zurück steuert auf der Leiter auf/ab, unabhängig von der Kamera.
+      climbAxis: sample.input.move[1],
     };
 
     const phys = physicsStateRef.current;
@@ -221,6 +240,7 @@ function LaborController({
         y: pose.pos[1],
         lastJump: jumpMeter.last,
         goalReached: goalReachedRef.current,
+        mode: phys ? motionLabel(phys) : '',
       });
     }
   });
@@ -368,6 +388,13 @@ export function LaborStage({
           </mesh>
         ))}
 
+        {LABOR_LADDER_ZONES.map((z) => (
+          <mesh key={z.id} name={z.id} position={z.position}>
+            <boxGeometry args={[z.half[0] * 2, z.half[1] * 2, z.half[2] * 2]} />
+            <meshBasicMaterial color="#c99a5b" transparent opacity={0.28} depthWrite={false} />
+          </mesh>
+        ))}
+
         {LABOR_PLATFORMS.map((plat) => (
           <group
             key={plat.id}
@@ -399,7 +426,10 @@ export function LaborStage({
       <WorldTouchControls
         manager={manager}
         showLookStick={cameraMode === 'third' || cameraMode === 'first'}
-        actions={[{ id: 'jump', label: 'Sprung' }]}
+        actions={[
+          { id: 'jump', label: 'Sprung' },
+          { id: 'action', label: 'Hecht' },
+        ]}
         {...(forceTouch ? { forceShow: true } : {})}
       />
     </div>

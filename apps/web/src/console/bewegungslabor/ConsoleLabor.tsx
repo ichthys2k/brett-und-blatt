@@ -14,7 +14,7 @@ import type { LaborHudSnapshot } from './LaborStage';
 
 /*
  * Bewegungslabor `#/bewegungslabor` (#1759 M0): Parcours mit Messlatten (Stufen, Treppe, Schrägen,
- * Lücken, bewegte Plattform, Oberflächen, Wind und Wände) zum Abstimmen von Sprung und Lauf, mit umschaltbarem Bewegungsprofil
+ * Lücken, bewegte Plattform, Oberflächen, Wind, Wände, Hecht-Lücke, Kanten und Leiter) zum Abstimmen von Sprung und Lauf, mit umschaltbarem Bewegungsprofil
  * und Bodenkreis als Tiefenhilfe. Werkzeugseite für Entwurf und Abnahme (wie `#/spielwiese`),
  * daher unverlinkt, ohne i18n-Schlüssel. `three` und `physik3d` laden erst über `React.lazy`.
  */
@@ -29,6 +29,7 @@ const INITIAL_HUD: LaborHudSnapshot = {
   y: 0,
   lastJump: null,
   goalReached: false,
+  mode: '',
 };
 
 const PROFILE_LABELS: Readonly<Record<CharacterProfileId, string>> = {
@@ -142,6 +143,7 @@ export function ConsoleLabor() {
                 'noch keiner'
               )}
             </span>
+            {hud.mode && <span className="spw-stat">{hud.mode}</span>}
             {hud.goalReached && <span className="spw-stat spw-stat-goal">Ziel erreicht</span>}
             {!hud.physicsReady && <span className="spw-stat">Physik lädt...</span>}
           </div>
