@@ -3557,7 +3557,14 @@ interface TournamentAttachment {
   token: string | null;
   name?: string;
   avatar?: string;
+  /** Absender für die Bremse bei Einmalcodes (SRV-C-6); fehlt bei älteren Verbindungen. */
+  sender?: string;
 }
+
+/** Nachrichten mit Einmalcodes: Fehlversuche zählen je Absender (SRV-C-6). */
+const TOURNAMENT_CODE_MESSAGES: ReadonlySet<string> = new Set(['takeLeader', 'claim', 'helper']);
+/** Höchstens so viele gemerkte Organisationsrollen je Turnier (SRV-B-17). */
+const TOURNAMENT_ORG_CACHE_MAX = 500;
 
 /**
  * Ein Turnier als Durable Object (in der EU): hält Stand und Stichtage, legt für jede Partie
@@ -3705,6 +3712,8 @@ export class TournamentRoom extends DurableObject<Env> {
   /** Web Push (#242): Abos, Spam-Schutz und gesendete Meldungen; liegt unter dem eigenen Schlüssel `push`, nicht im Turnier-Stand. */
   private pushState: TournamentPushState | null = null;
   private pushSenderCache: PushSender | null = null;
+  /** Ratenbegrenzung je Verbindung (SRV-B-17); nur im Speicher, beim Aufwachen frisch. */
+  private budgets = new WeakMap<WebSocket, { budget: MessageBudget; warnedAt: number }>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -3733,13 +3742,26 @@ export class TournamentRoom extends DurableObject<Env> {
     if (this.tournament?.report(match, room, report)) await this.changed();
   }
 
-  override async fetch(): Promise<Response> {
+  override async fetch(request: Request): Promise<Response> {
     if (!this.tournament) return new Response('Dieses Turnier gibt es nicht (mehr).', { status: 404 });
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair) as [WebSocket, WebSocket];
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ token: null } satisfies TournamentAttachment);
+    server.serializeAttachment({ token: null, sender: senderOf(request) } satisfies TournamentAttachment);
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  /** Ratenbegrenzung je Verbindung (SRV-B-17): verwirft zu schnelle Nachrichten, meldet es höchstens einmal je Sekunde. */
+  private withinBudget(ws: WebSocket): boolean {
+    const now = Date.now();
+    let entry = this.budgets.get(ws);
+    if (!entry) this.budgets.set(ws, (entry = { budget: new MessageBudget(now), warnedAt: 0 }));
+    if (entry.budget.take(now)) return true;
+    if (now - entry.warnedAt >= 1000) {
+      entry.warnedAt = now;
+      this.sendTo(ws, { type: 'error', message: 'Zu viele Nachrichten – bitte langsamer.' });
+    }
+    return false;
   }
 
   /** Holt die Rollen aus der Organisation des Turniers für diese Kennungen (höchstens alle 15 Sekunden je Kennung). */
@@ -3753,6 +3775,8 @@ export class TournamentRoom extends DurableObject<Env> {
       const cached = this.orgCache.get(token);
       if (!cached || now - cached.at > 15_000) {
         const roles = await orgRolesOf(this.env, org, token);
+        // Nicht unbegrenzt wachsen (SRV-B-17): Jede neue Kennung im hello landet hier.
+        if (this.orgCache.size >= TOURNAMENT_ORG_CACHE_MAX) this.orgCache.clear();
         this.orgCache.set(token, { roles, at: now });
       }
       t.setOrgRoles(token, this.orgCache.get(token)!.roles);
@@ -3762,6 +3786,7 @@ export class TournamentRoom extends DurableObject<Env> {
   override async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
     const t = this.tournament;
     if (!t || typeof raw !== 'string') return;
+    if (!this.withinBudget(ws)) return;
     const message = parseTournamentMessage(raw, { allowLocal: allowLocalPush(this.env) });
     if (!message) return this.sendTo(ws, { type: 'error', message: 'Unbekannte Nachricht.' });
     if (message.type === 'hello') {
@@ -3776,9 +3801,26 @@ export class TournamentRoom extends DurableObject<Env> {
     await this.loadOrgRoles([token]);
     if (message.type === 'attachSeries' || message.type === 'detachSeries') return this.handleSeries(ws, t, token, message);
     if (message.type === 'pushSubscribe' || message.type === 'pushUnsubscribe') return this.handlePush(ws, t, token, message);
+    // Einmalcodes (Übergabe, Gerätewechsel, Helfer): Fehlversuche zählen je Absender (SRV-C-6).
+    const sender = (ws.deserializeAttachment() as TournamentAttachment).sender;
+    const withCode = TOURNAMENT_CODE_MESSAGES.has(message.type) && sender !== undefined;
+    if (withCode) {
+      const wait = memoWait('code', sender) || (await attemptStub(this.env, sender).wait('code'));
+      if (wait) {
+        memoBlock('code', sender, wait);
+        return this.sendTo(ws, { type: 'error', message: 'Zu viele Versuche von diesem Anschluss. Bitte etwas warten und dann noch einmal versuchen.' });
+      }
+    }
     const result = applyTournamentMessage(t, { token, name: name ?? '', avatar: avatar ?? '' }, message);
     if (result.kind === 'delete') return this.deleteTournament(t);
-    if (result.kind === 'error') return this.sendTo(ws, { type: 'error', message: result.message });
+    if (result.kind === 'error') {
+      if (withCode) {
+        await attemptStub(this.env, sender).miss('code');
+        // Der Zähler der Übergabe steht im Turnierstand; ohne Speichern begänne er nach dem Schlafen von vorn.
+        if (message.type === 'takeLeader') await this.ctx.storage.put('tournament', t.snapshot());
+      }
+      return this.sendTo(ws, { type: 'error', message: result.message });
+    }
     if (result.claim) this.sendTo(ws, { type: 'claimCode', player: result.claim.player, code: result.claim.code });
     if (result.leaderCode) this.sendTo(ws, { type: 'leaderCode', code: result.leaderCode.code, expiresAt: result.leaderCode.expiresAt });
     await this.changed();
