@@ -41,3 +41,40 @@ export interface DorfPortal {
   /** Kurzzeile fürs Schild, z. B. „3D-Jump’n’Run · 2 Spielende in offenen Runden“. */
   text: string;
 }
+
+/**
+ * Ort im Dorf mit Nähe-Anzeige (D4 #1905): Mitte, Radius in Blöcken, optional Höhenbereich der Füße. `emotes` sind feste
+ * Emotes aus `emotes.ts` (Knöpfe senden sie wie das Rad, mit Abkühlzeit); alles Weitere meldet die Bühne an die Web-App.
+ */
+export interface DorfPlace {
+  id: string;
+  name: string;
+  at: readonly [number, number];
+  radius: number;
+  minY?: number;
+  maxY?: number;
+  text?: string;
+  emotes?: readonly { id: string; label: string }[];
+}
+
+/** Auskunft der Web-App zu einem Ort: Zeile fürs Schild und Knöpfe; `onPlaceAction` führt sie aus. */
+export interface DorfPlaceInfo {
+  text?: string;
+  actions: readonly { id: string; label: string }[];
+}
+
+/** Der nächste Ort, an dem man steht (Mitte + 0,5 wie bei Tischen; Höhe der Füße `y` begrenzt `minY`/`maxY`). */
+export function nearestPlace(places: readonly DorfPlace[], x: number, y: number, z: number): DorfPlace | null {
+  let best: DorfPlace | null = null;
+  let bestD = Infinity;
+  for (const p of places) {
+    if (p.minY !== undefined && y < p.minY) continue;
+    if (p.maxY !== undefined && y >= p.maxY) continue;
+    const d = (x - (p.at[0] + 0.5)) ** 2 + (z - (p.at[1] + 0.5)) ** 2;
+    if (d <= p.radius * p.radius && d < bestD) {
+      bestD = d;
+      best = p;
+    }
+  }
+  return best;
+}

@@ -49,6 +49,7 @@ import {
   PORTALE,
   RATHAUS,
   SCHWARZES_BRETT,
+  SPIEGEL,
   SPAWN,
   SPIELHAEUSER,
   STAENDE,
@@ -318,6 +319,12 @@ function paintMarket(m: Malbrett): void {
   m.fill(sb[0] + 1, SCHWARZES_BRETT.unten, sb[1], sb[2] - 1, SCHWARZES_BRETT.oben, sb[3], BLOCK_SIGN);
   m.fill(sb[0], SCHWARZES_BRETT.unten, sb[1], sb[0], SCHWARZES_BRETT.oben, sb[1], BLOCK_SIGN);
   m.fill(sb[2], SCHWARZES_BRETT.unten, sb[3], sb[2], SCHWARZES_BRETT.oben, sb[3], BLOCK_SIGN);
+  // Spiegel (D4): zwei Marmorsäulen mit Glas dazwischen, davor eine freie Fläche
+  const sp = SPIEGEL.box;
+  m.fill(sp[0], GROUND_Y + 1, sp[1], sp[0], SPIEGEL.oben + 1, sp[3], BLOCK_MARMOR);
+  m.fill(sp[2], GROUND_Y + 1, sp[1], sp[2], SPIEGEL.oben + 1, sp[3], BLOCK_MARMOR);
+  m.fill(sp[0] + 1, SPIEGEL.unten, sp[1], sp[2] - 1, SPIEGEL.oben, sp[3], BLOCK_GLASS);
+  m.fill(sp[0], SPIEGEL.oben + 1, sp[1], sp[2], SPIEGEL.oben + 1, sp[3], BLOCK_MARMOR);
 }
 
 function paintBrettgasse(m: Malbrett): void {

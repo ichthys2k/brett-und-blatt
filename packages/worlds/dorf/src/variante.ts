@@ -1,5 +1,5 @@
 import type { KloetzchenVariant } from '@brett-und-blatt/world-kloetzchenland';
-import { DORF_PORTAL_SITES, DORF_SEED, DORF_TABLE_SITES, SPAWN, zoneAt } from './karte';
+import { DORF_ORTE, DORF_PORTAL_SITES, DORF_SEED, DORF_TABLE_SITES, SPAWN, zoneAt } from './karte';
 import { meta } from './meta';
 import { dorfTische } from './tische';
 
@@ -19,6 +19,7 @@ export const DORF_VARIANT: KloetzchenVariant = {
   tableSites: DORF_TABLE_SITES,
   tables: dorfTische(),
   portalSites: DORF_PORTAL_SITES,
+  places: DORF_ORTE,
   tableRooms: true,
   zoneAt,
   schutzblase: true,

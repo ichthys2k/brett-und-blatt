@@ -5,7 +5,7 @@
  * 9er-Bauliste, lokale Persistenz und `WorldNet` mit Baurechten.
  */
 import { createPushSender, detectPushHits, tickPushSender, type PushEvent, type PushNeighbor } from '@brett-und-blatt/physik3d/push';
-import { tablesEnabled, type DorfPortal } from '../dorfTische';
+import { nearestPlace, tablesEnabled, type DorfPlaceInfo, type DorfPortal } from '../dorfTische';
 import { clearReturnSpot, onBackToSpawn, peekReturnSpot, saveReturnSpot } from '../dorfOrt';
 import { bubbleBlocksPush, bubbleDistance, bubbleOpacity, getBubblePref, inBubble, subscribeBubblePref } from '../schutzblase';
 import { KLOETZCHEN_VARIANT, lobbyBuildEnabled, nearestSiteIndex, startFromSearch, type KloetzchenVariant } from '../variante';
@@ -2159,6 +2159,10 @@ export interface KloetzchenWorldViewProps {
   portals?: readonly DorfPortal[];
   /** Hindurchgehen: die Web-App navigiert zum Ziel (die Bühne merkt sich vorher den Ort). */
   onUsePortal?: (portalId: string) => void;
+  /** Orte (D4 #1905, nur mit `variant.places`): Auskunft und Knöpfe der Web-App zu einem Ort; fehlt sie, zeigt der Ort nur seine feste Zeile und Emotes. */
+  placeInfo?: (placeId: string) => DorfPlaceInfo | null;
+  /** Knopf eines Orts gedrückt (die Web-App öffnet Spiegel, Questbuch, Laden …; die Bühne merkt sich vorher den Ort). */
+  onPlaceAction?: (placeId: string, actionId: string) => void;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
   /** Reaktionen des eigenen Rads für das Radialmenü (H2 #1805, Taste G). */
@@ -2220,6 +2224,8 @@ export function KloetzchenWorldView({
   onSitAtTable,
   portals,
   onUsePortal,
+  placeInfo,
+  onPlaceAction,
   reaction = null,
   reactionChoices = [],
   onReactionPick,
@@ -2374,6 +2380,8 @@ export function KloetzchenWorldView({
   portalHereRef.current = portalHere;
   const onUsePortalRef = useRef(onUsePortal);
   onUsePortalRef.current = onUsePortal;
+  // Orte (D4 #1905): Nähe zu Bühne, Spiegel, Rathaus, Brett und Ständen; Podest oben/unten über die Höhe der Füße.
+  const placeHere = useMemo(() => (variant.places ? nearestPlace(variant.places, hud.pos[0], hud.pos[1], hud.pos[2]) : null), [hud.pos, variant]);
   const zoneName = variant.zoneAt ? variant.zoneAt(hud.pos[0], hud.pos[2]) : null;
   const tableGameRef = useRef(tableGame);
   tableGameRef.current = tableGame;
@@ -2751,6 +2759,19 @@ export function KloetzchenWorldView({
       actions: [{ label: key ? `Hindurchgehen (${key})` : 'Hindurchgehen', onPress: () => { rememberSpot(); onUsePortal(portalHere.id); }, data: { 'dorf-portal': portalHere.id } }],
     });
   }, [device, hudMode, onUsePortal, pin, portalHere, rememberSpot, tableGame]);
+  useEffect(() => {
+    if (!placeHere || tableGame || portalHere) {
+      pin('ort', null);
+      return;
+    }
+    const info = placeInfo?.(placeHere.id) ?? null;
+    const text = info?.text ?? placeHere.text ?? placeHere.name;
+    const actions = [
+      ...(placeHere.emotes ?? []).map((e) => ({ label: e.label, onPress: () => actionTriggerRef.current?.emote(e.id), data: { 'dorf-emote': e.id } })),
+      ...(info?.actions ?? []).map((a) => ({ label: a.label, onPress: () => { rememberSpot(); onPlaceAction?.(placeHere.id, a.id); }, data: { 'dorf-ort': placeHere.id, 'dorf-ort-aktion': a.id } })),
+    ];
+    pin('ort', { text, ...(actions.length > 0 ? { actions } : {}) });
+  }, [onPlaceAction, pin, placeHere, placeInfo, portalHere, rememberSpot, tableGame]);
   useEffect(() => {
     pin('wasser', hud.inWater ? { text: `Im Wasser – ${hintFor(KLOETZCHEN_HUD, 'jump', device, hudMode)} zum Auftauchen` } : null);
   }, [device, hud.inWater, hudMode, pin]);

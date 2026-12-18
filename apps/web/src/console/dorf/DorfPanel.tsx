@@ -5,6 +5,7 @@ import { KnsButton } from '@brett-und-blatt/ui';
 import { getBubblePref, setBubblePref, subscribeBubblePref } from '../../../../../packages/worlds/kloetzchenland/src/schutzblase';
 import { requestBackToSpawn } from '../../../../../packages/worlds/kloetzchenland/src/dorfOrt';
 import type { BoardEntry } from '../../lib/dorfTische';
+import type { HeuteZeile } from '../../lib/dorfMarkt';
 import { useState, useSyncExternalStore } from 'react';
 import type { RoomConnection } from '../../lib/online';
 
@@ -23,6 +24,9 @@ export function DorfPanel({
   tables = [],
   onJoinBoard,
   onSit,
+  heute = [],
+  heuteOpen = false,
+  onHeuteToggle,
 }: {
   room: RoomMessage;
   you: string | null;
@@ -36,6 +40,10 @@ export function DorfPanel({
   tables?: readonly { game: string; name: string; rubrik: string; text: string }[];
   onJoinBoard?: (code: string) => void;
   onSit?: (game: string) => void;
+  /** Marktrufer „Heute“ (D4 #1905): nur lesen. `heuteOpen` steuert die Liste von außen (Schwarzes Brett öffnet sie). */
+  heute?: readonly HeuteZeile[];
+  heuteOpen?: boolean;
+  onHeuteToggle?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [boardOpen, setBoardOpen] = useState(false);
@@ -57,6 +65,20 @@ export function DorfPanel({
         <KnsButton variant="quiet" aria-expanded={boardOpen} onClick={() => setBoardOpen(!boardOpen)} data-testid="dorf-brett">
           {board.length > 0 ? `Schwarzes Brett (${board.length} offen)` : 'Schwarzes Brett'}
         </KnsButton>
+      )}
+      {heute.length > 0 && (
+        <KnsButton variant="quiet" aria-expanded={heuteOpen} onClick={() => onHeuteToggle?.()} data-testid="dorf-heute">
+          Heute im Dorf
+        </KnsButton>
+      )}
+      {heuteOpen && heute.length > 0 && (
+        <ul className="kns-dorf-list kns-dorf-heute" data-testid="dorf-heute-liste" aria-label="Heute im Dorf">
+          {heute.map((z) => (
+            <li key={z.id}>
+              <strong>{z.label}:</strong> {z.text}
+            </li>
+          ))}
+        </ul>
       )}
       {boardOpen && (
         <ul className="kns-dorf-list kns-dorf-brett" data-testid="dorf-brett-liste" aria-label="Schwarzes Brett: offene Tische">

@@ -21,7 +21,8 @@ import {
   standableAt,
   zoneAt,
 } from '../src/index';
-import { RATHAUS, TAVERNE, SPIELHAEUSER } from '../src/karte';
+import { DORF_ORTE, PODEST_OBEN_Y, RATHAUS, SPIEGEL, STAND_KATEGORIEN, TAVERNE, SPIELHAEUSER } from '../src/karte';
+import { nearestPlace } from '../../kloetzchenland/src/dorfTische';
 
 const solid = (id: number): boolean => getVoxelBlockDef(id).solid;
 const spawnCell = { x: SPAWN[0], y: GROUND_Y + 1, z: SPAWN[1] };
@@ -195,5 +196,44 @@ describe('Dorfkarte: begehbar (#1836)', () => {
     let free = 0;
     for (let z = -12; z <= 27; z += 1) for (let x = -12; x <= 27; x += 1) if (canStand(x, z)) free += 1;
     expect(free).toBeGreaterThan(900);
+  });
+});
+
+describe('Dorfkarte: Orte des Marktplatzes (D4 #1905)', () => {
+  it('hat eindeutige Orte; jeder Stand hat Ort und Kategorie', () => {
+    expect(new Set(DORF_ORTE.map((o) => o.id)).size).toBe(DORF_ORTE.length);
+    for (const s of STAENDE) {
+      expect(DORF_ORTE.some((o) => o.id === `stand-${s.id}`), s.id).toBe(true);
+      expect(STAND_KATEGORIEN[s.id], s.id).toBeTruthy();
+    }
+  });
+
+  it('erreicht zu Fuß den Standplatz an jedem Ort und liegt dort in Reichweite von dessen Schild', () => {
+    for (const o of DORF_ORTE) {
+      const fuss = o.minY !== undefined ? GROUND_Y + 3 : GROUND_Y + 1;
+      const cands: [number, number][] = [];
+      for (let dx = -3; dx <= 3; dx += 1) for (let dz = -3; dz <= 3; dz += 1) cands.push([o.at[0] + dx, o.at[1] + dz]);
+      const ok = cands.some(([x, z]) => canStandAt(x, fuss, z) && nearestPlace(DORF_ORTE, x + 0.5, fuss, z + 0.5)?.id === o.id);
+      expect(ok, o.id).toBe(true);
+    }
+  });
+
+  it('trennt Podest oben und unten über die Höhe der Füße', () => {
+    expect(PODEST_OBEN_Y).toBe(GROUND_Y + 3);
+    expect(nearestPlace(DORF_ORTE, -5.5, PODEST_OBEN_Y, 15.5)?.id).toBe('buehne-auf');
+    expect(nearestPlace(DORF_ORTE, -1.5, GROUND_Y + 1, 15.5)?.id).toBe('buehne');
+    expect(nearestPlace(DORF_ORTE, 60, GROUND_Y + 1, 60)).toBeNull();
+  });
+
+  it('nutzt für die Bühne nur feste Emotes', async () => {
+    const { EMOTE_IDS } = await import('../../kloetzchenland/src/emotes');
+    for (const o of DORF_ORTE) for (const e of o.emotes ?? []) expect(EMOTE_IDS, e.id).toContain(e.id);
+  });
+
+  it('stellt den Spiegel als Rahmen mit Glas auf und erreicht ihn von Süden', () => {
+    const [x0, , x2] = SPIEGEL.box;
+    expect(solid(dorfBlockAt(x0, GROUND_Y + 1, SPIEGEL.box[1]))).toBe(true);
+    expect(dorfBlockAt((x0 + x2) / 2, SPIEGEL.unten, SPIEGEL.box[1])).not.toBe(BLOCK_AIR);
+    expect(canStand((x0 + x2) / 2, SPIEGEL.box[1] + 2)).toBe(true);
   });
 });

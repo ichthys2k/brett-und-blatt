@@ -1,0 +1,70 @@
+import type { GameInfo } from '@brett-und-blatt/engine';
+import type { HeraldToday } from './heraldToday';
+// Reine Datei ohne Abhängigkeiten: die Web-App führt die Welten nicht als Paket.
+import { STAND_KATEGORIEN } from '../../../../packages/worlds/dorf/src/karte';
+
+/*
+ * Marktplatz-Leben im Dorf (D4 #1905), reine Logik ohne Oberfläche: der „Marktrufer“ (Zeilen „Heute“ für Panel und
+ * Schwarzes Brett) und die Auskunft zu den Orten (Spiegel, Rathaus, Brett, Marktstände). Nur lesen und öffnen;
+ * es wird nichts gesendet, getauscht oder gekauft (Handel unter Spielern ist offen, Entscheidung steht aus).
+ */
+
+export interface HeuteQuellen {
+  /** Tagesauftrag des Ausrufers oder `null`, solange er nicht freigeschaltet ist. */
+  herald: Pick<HeraldToday, 'order' | 'paid'> | null;
+  /** Neueste Spiele (höchstens drei, neueste zuerst). */
+  neu: readonly string[];
+  /** Tische von heute: „Mühle (Brettspiele)“. */
+  tische: readonly string[];
+  /** Portale von heute (Namen der Ziele). */
+  portale: readonly string[];
+}
+
+export interface HeuteZeile {
+  id: 'auftrag' | 'neu' | 'tische' | 'portale';
+  label: string;
+  text: string;
+}
+
+/** Die Zeilen „Heute im Dorf“; leere Quellen entfallen. */
+export function heuteZeilen(q: HeuteQuellen): HeuteZeile[] {
+  const out: HeuteZeile[] = [];
+  if (q.herald) out.push({ id: 'auftrag', label: 'Tagesauftrag', text: q.herald.paid ? 'Heute schon erledigt, danke!' : q.herald.order.task });
+  if (q.neu.length > 0) out.push({ id: 'neu', label: 'Neue Spiele', text: q.neu.join(', ') });
+  if (q.tische.length > 0) out.push({ id: 'tische', label: 'An den Tischen', text: q.tische.join(', ') });
+  if (q.portale.length > 0) out.push({ id: 'portale', label: 'Portale', text: q.portale.join(', ') });
+  return out;
+}
+
+/** Die drei jüngsten fertigen, angebotenen Spiele nach `releaseDates.json` (ohne Datum: nicht dabei). */
+export function neuesteSpiele(infos: readonly Pick<GameInfo, 'id' | 'name' | 'draft' | 'unlisted'>[], dates: Readonly<Record<string, string>>, n = 3): string[] {
+  return infos
+    .filter((g) => !g.draft && !g.unlisted && dates[g.id])
+    .sort((a, b) => dates[b.id]!.localeCompare(dates[a.id]!) || a.name.localeCompare(b.name, 'de'))
+    .slice(0, n)
+    .map((g) => g.name);
+}
+
+/** Eine Zeile fürs Schild („Heute: Tagesauftrag … · Neu: …“). */
+export function heuteKurz(zeilen: readonly HeuteZeile[]): string {
+  const t = zeilen.filter((z) => z.id === 'auftrag' || z.id === 'neu').map((z) => `${z.id === 'neu' ? 'Neu' : z.label}: ${z.text}`);
+  return t.length > 0 ? `Heute – ${t.join(' · ')}` : 'Heute gibt es keine Neuigkeiten.';
+}
+
+export interface OrtAuskunft {
+  text?: string;
+  actions: readonly { id: string; label: string }[];
+}
+
+/** Auskunft zu einem Ort; `null` für Orte, die nur die Bühne selbst betreffen (Podest). */
+export function ortAuskunft(placeId: string, zeilen: readonly HeuteZeile[]): OrtAuskunft | null {
+  if (placeId === 'spiegel') return { text: 'Spiegel: So sehen dich die anderen. Nur für dich, es wird nichts gesendet.', actions: [{ id: 'spiegel', label: 'Mich ansehen' }] };
+  if (placeId === 'rathaus') return { text: 'Rathaus: Hier steht dein Quest- und Stempelbuch.', actions: [{ id: 'questbuch', label: 'Quest- und Stempelbuch' }] };
+  if (placeId === 'brett') return { text: `Schwarzes Brett: ${heuteKurz(zeilen)}`, actions: [{ id: 'heute', label: 'Heute lesen' }] };
+  if (placeId.startsWith('stand-')) {
+    const k = STAND_KATEGORIEN[placeId.slice('stand-'.length)];
+    if (!k) return null;
+    return { text: `Auslage: ${k.name} (nur ansehen, ein Tausch unter Spielern gibt es nicht)`, actions: [{ id: `laden:${k.slot}`, label: `${k.name} ansehen` }] };
+  }
+  return null;
+}

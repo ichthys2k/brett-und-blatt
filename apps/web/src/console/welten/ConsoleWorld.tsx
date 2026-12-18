@@ -3,7 +3,7 @@ import { learnItemsOf, type LearnItem } from '@brett-und-blatt/engine';
 import { AVATARS, DORF_CAPACITY, parseRoomCode } from '@brett-und-blatt/online';
 import { KnsEmpty, KnsPage, askAlert, askText, loadLearnMappings } from '@brett-und-blatt/ui';
 import { BUILDINGS, owned, stageNow } from '@brett-und-blatt/brezelbach';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { useFeature } from '../../lib/features';
 import { useFigure } from '../../lib/figureStore';
 import { loadBrezelbach } from '../../lib/brezelbachStore';
@@ -16,6 +16,11 @@ import { GAME_SERVER, createRoom, onlineErrorKey, useRoomConnection, watchOpenRo
 import { dorfTische } from '../../../../../packages/worlds/dorf/src/tische';
 import { boardEntries, pickOpenRoom, pickRunningRoom, tableStatus } from '../../lib/dorfTische';
 import { askRoomPublic, threeDGames } from '../../lib/dreiD';
+import { heuteZeilen, neuesteSpiele, ortAuskunft } from '../../lib/dorfMarkt';
+import { heraldToday } from '../../lib/heraldToday';
+import { currentSeasonEvent } from '../../lib/seasonEvent';
+import releaseDates from '../../lib/releaseDates.json';
+import { gameInfos } from '../../lib/modules';
 import { portalSlot, portalText, portalZiele, portalZuordnung } from '../../lib/dorfPortale';
 import { RoomVoice } from '../../components/RoomVoice';
 import { setPendingRoomGame } from '../../lib/pendingRoomGame';
@@ -30,6 +35,8 @@ import { DorfPanel, withHiddenMembers } from '../dorf/DorfPanel';
 import { WorldReactions, useReactionChoices } from './WorldReactions';
 import { useKlassenLauf } from './KlassenLauf';
 import type { WorldReaction } from '@brett-und-blatt/welt3d/light';
+
+const ConsoleFigure = lazy(() => import('../pass/ConsoleFigure').then((m) => ({ default: m.ConsoleFigure })));
 
 function parseWorldRoomInput(raw: string): string | null {
   const trimmed = raw.trim();
@@ -112,6 +119,9 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   }, [code]);
   const [webgl] = useState(() => canUseWebGL());
   useWorldPlayCredit(webgl && !!info);
+  // Spiegel und Marktstände (D4 #1905): lokale Garderobe bzw. Auslage des Figuren-Ladens, nichts davon geht an andere.
+  const [figureDialog, setFigureDialog] = useState<{ start: string; shop: boolean } | null>(null);
+  const [heuteOpen, setHeuteOpen] = useState(false);
   const [WorldUi, setWorldUi] = useState<WorldUiComponent | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [roomBusy, setRoomBusy] = useState(false);
@@ -243,6 +253,40 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       navigate(target.href);
     },
     [connection, portalGames],
+  );
+  /** Marktrufer „Heute“ (D4 #1905): Tagesauftrag, jüngste Spiele, Tische und Portale; nur lesend, einmal beim Betreten berechnet. */
+  const heute = useMemo(
+    () =>
+      worldId === 'dorf'
+        ? heuteZeilen({
+            herald: heraldToday(loadBrezelbach(), Date.now(), currentSeasonEvent()),
+            neu: neuesteSpiele(gameInfos, releaseDates),
+            tische: dorfTische().map((tisch) => `${tisch.name}${tisch.rubrik ? ` (${tisch.rubrik})` : ''}`),
+            portale: portalGames.map((g) => g.name),
+          })
+        : [],
+    [worldId, portalGames],
+  );
+  const placeInfo = useCallback((placeId: string) => ortAuskunft(placeId, heute), [heute]);
+  const placeAction = useCallback(
+    (placeId: string, actionId: string) => {
+      const remember = () => {
+        try {
+          sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+        } catch {
+          /* ohne Speicher kein Rückweg */
+        }
+      };
+      if (actionId === 'spiegel') setFigureDialog({ start: 'haare', shop: false });
+      else if (actionId.startsWith('laden:')) setFigureDialog({ start: actionId.slice('laden:'.length), shop: true });
+      else if (actionId === 'heute') setHeuteOpen(true);
+      else if (actionId === 'questbuch' && placeId === 'rathaus') {
+        remember();
+        connection?.leave();
+        navigate(paths.quests);
+      }
+    },
+    [connection],
   );
   const board = useMemo(() => (tableRooms && openRooms ? boardEntries(openRooms) : []), [openRooms, tableRooms]);
   const boardTables = useMemo(
@@ -394,6 +438,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         canOnline={Boolean(GAME_SERVER)}
         {...(tableRooms ? { tableStatus: tableStatusFor, onSitAtTable: sitAtTable } : {})}
         {...(portals.length > 0 ? { portals, onUsePortal: usePortal } : {})}
+        {...(worldId === 'dorf' ? { placeInfo, onPlaceAction: placeAction } : {})}
         reaction={reaction}
         {...(info.hud ? { reactionChoices: reactions.choices, onReactionPick: reactions.pick } : {})}
         {...(klassenLauf.hooks ?? {})}
@@ -416,9 +461,17 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
             connection?.leave();
             navigate(paths.room(roomCode));
           }}
+          heute={heute}
+          heuteOpen={heuteOpen}
+          onHeuteToggle={() => setHeuteOpen((v) => !v)}
           hidden={hiddenPeers}
           onToggleHidden={(id) => setHiddenPeers((prev) => (prev.has(id) ? new Set([...prev].filter((x) => x !== id)) : new Set([...prev, id])))}
         />
+      )}
+      {figureDialog && (
+        <Suspense fallback={null}>
+          <ConsoleFigure name={profile?.name ?? storage.loadProfile()?.name ?? 'Gast'} start={figureDialog.start} shop={figureDialog.shop} onClose={() => setFigureDialog(null)} />
+        </Suspense>
       )}
       {!info.hud && <WorldReactions onReact={setReaction} />}
       {code && GAME_SERVER && <RoomVoice connection={connection} state={roomState} />}

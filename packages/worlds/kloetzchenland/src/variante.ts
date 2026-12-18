@@ -1,4 +1,4 @@
-import { DORF_TISCHE, type DorfTisch } from './dorfTische';
+import { DORF_TISCHE, type DorfPlace, type DorfTisch } from './dorfTische';
 import { DEFAULT_KLOETZCHEN_SEED, KLOETZCHEN_STORAGE_KEY } from './storage';
 
 /*
@@ -27,6 +27,8 @@ export interface KloetzchenVariant {
   tables: readonly DorfTisch[];
   /** Portale (D3 #1897): Plätze `[x, z]` der Torbögen; die Ziele reicht die Web-App als `portals` in gleicher Reihenfolge. */
   portalSites?: readonly (readonly [number, number])[];
+  /** Orte mit Nähe-Anzeige (D4 #1905): Bühne, Spiegel, Rathaus, Schwarzes Brett, Marktstände. */
+  places?: readonly DorfPlace[];
   /** Ortsname an einer Stelle (Kopfzeile), falls die Welt Orte kennt. */
   zoneAt?: (x: number, z: number) => string;
   resetTitle: string;
