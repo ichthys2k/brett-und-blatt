@@ -96,7 +96,7 @@ import {
   useWorldVrPresenting,
   type WorldVrStore,
 } from '@brett-und-blatt/welt3d';
-import { ownReactionClip, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
+import { ownReactionClip, type WorldReaction, type WorldReactionChoice, type WorldRunFinish } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
@@ -221,6 +221,9 @@ export interface GipfelWorldViewProps {
   /** Reaktionen des eigenen Rads für das Radialmenü (H2 #1805, Taste G, am Controller Y). */
   reactionChoices?: readonly WorldReactionChoice[];
   onReactionPick?: (id: string) => void;
+  /** Start und Ende eines Einzellaufs für die Klassen-Bestenliste (#1824); im Raum und bei ungültiger Zeitnahme wird nichts gemeldet. */
+  onRunStart?: (level: string) => void;
+  onRunFinish?: (run: WorldRunFinish) => void;
 }
 
 /** Controller (H2 #1805): RT/LT wie X/B, L3 sprintet; das Steuerkreuz bewegt hier weiter die Figur (`dpad: 'move'`). */
@@ -926,6 +929,8 @@ export interface GipfelStageProps {
   onUnlockStateChange: (unlockedGates: string[], activeSwitches: string[], finishes: GipfelFinishRecord[]) => void;
   /** Der Lauf wurde im Ziel beendet; `ms` zählt feste Schritte, `valid` heißt: alle Fahnen erreicht, Zeitnahme gültig. */
   onFinishRun: (result: GipfelRunResult) => void;
+  /** Die Uhr eines Laufs beginnt (nur für die Klassen-Bestenliste, #1824). */
+  onRunStart?: (level: string) => void;
   onHostCourseSwitch: (courseId: GipfelCourseId) => void;
   onSound?: (name: SoundName) => void;
   /** Echte eigene Aktionen (`goal`, `star`, `checkpoint`); die Web-App zählt sie für Quests (#1657), die Welt kennt das Quest-Paket nicht. */
@@ -967,6 +972,7 @@ export function GipfelStage({
   onOpenGatePrompt,
   onUnlockStateChange,
   onFinishRun,
+  onRunStart,
   onHostCourseSwitch,
   onSound,
   onGameEvent,
@@ -1046,6 +1052,8 @@ export function GipfelStage({
   });
   const onFinishRunRef = useRef(onFinishRun);
   onFinishRunRef.current = onFinishRun;
+  const onRunStartRef = useRef(onRunStart);
+  onRunStartRef.current = onRunStart;
   const snapshotRevRef = useRef(0);
   const finishesRef = useRef<GipfelFinishRecord[]>([]);
 
@@ -1508,7 +1516,9 @@ export function GipfelStage({
       if (ctl.run.phase === 'finished') return;
       recorder.push(info.input);
       ghostRecorder.push(info.state.pos);
+      const wasReady = ctl.run.phase === 'ready';
       ctl.run = stepRun(ctl.run, runConfig, { input: info.input, pos: info.state.pos, events: info.events });
+      if (wasReady && ctl.run.phase !== 'ready') onRunStartRef.current?.(level);
       const touchedGoal = info.events.some((e) => e.kind === 'goal');
       if (touchedGoal && ctl.run.phase !== 'finished' && !goalReachedRef.current) {
         // Ziel berührt, aber Fahnen fehlen: der Kurs gilt als geschafft, die Zeit zählt nicht für die Bestzeit.
@@ -2018,6 +2028,8 @@ export function GipfelWorldView({
   reaction = null,
   reactionChoices = [],
   onReactionPick,
+  onRunStart,
+  onRunFinish,
 }: GipfelWorldViewProps) {
   const [courseId, setCourseId] = useState<GipfelCourseId>('wiesenpfad');
   const course = GIPFEL_COURSES[courseId];
@@ -2146,8 +2158,11 @@ export function GipfelWorldView({
         setIsNewRecord(false);
       }
       setShowFinishModal(true);
+      if (run.valid && !connection) {
+        onRunFinish?.({ level: run.level, ms: run.ms, respawns: run.respawns, replay: run.replay, checkpoints: gipfelRunConfig(course).checkpoints });
+      }
     },
-    [bestRun, connection],
+    [bestRun, connection, course, onRunFinish],
   );
 
   const handleOpenGatePrompt = useCallback((gate: GipfelRiddleGateSpec) => {
@@ -2414,6 +2429,7 @@ export function GipfelWorldView({
           onOpenGatePrompt={handleOpenGatePrompt}
           onUnlockStateChange={handleUnlockStateChange}
           onFinishRun={handleFinishRun}
+          {...(onRunStart && !connection ? { onRunStart } : {})}
           onHostCourseSwitch={(id) => {
             if (isGipfelCourseId(id)) selectCourse(id, false);
           }}

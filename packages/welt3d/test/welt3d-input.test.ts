@@ -401,6 +401,9 @@ describe('welt3d H2 (#1805): Controller-Belegung mit HUD und Fenster', () => {
 
   it("Steuerkreuz bewegt die Figur nur ohne `dpad: 'hud'`", () => {
     expect(readGamepadSnapshot(padWith([12]), 0.15, { hud: true, dpad: 'hud' }).moveZ).toBe(0);
+    // `gamepadActionButton` (#1824) bleibt neben der HUD-Belegung wählbar; Standard ist X.
+    expect(readGamepadSnapshot(padWith([11]), 0.15, {}, 11)).toMatchObject({ actionHeld: true, primaryHeld: false });
+    expect(readGamepadSnapshot(padWith([2]), 0.15, {}, 11)).toMatchObject({ actionHeld: false, primaryHeld: true });
     expect(readGamepadSnapshot(padWith([12]), 0.15, { hud: true, dpad: 'move' }).moveZ).toBe(1);
     expect(readGamepadSnapshot(padWith([15]), 0.15).moveX).toBe(1);
   });

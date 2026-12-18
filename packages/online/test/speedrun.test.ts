@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { configureClass, createClass, joinClass, leaveClass, removeMember, type ClassState } from '../src/classroom';
 import { ALL_FEATURES, NO_FEATURES, classFeatureBlocked, featuresFromEnv } from '../src/features';
-import { RUN_BOARD_SIZE, RUN_START_MAX_AGE_MS, SPEEDRUN_LEVELS, checkRunSubmission, mayUseRuns, recordRun, runBoard, summarizeReplay, type RunStore } from '../src/speedrun';
+import { RUN_BOARD_SIZE, checkpointsMatch, RUN_START_MAX_AGE_MS, SPEEDRUN_LEVELS, checkRunSubmission, mayUseRuns, recordRun, runBoard, summarizeReplay, type RunStore } from '../src/speedrun';
 
 /* Klassen-Bestenliste der Speedruns (#1765, M6): Plausibilität, Sichtbarkeit nur in der Klasse, Schalter. */
 
@@ -179,5 +179,40 @@ describe('Bestenliste nur in der Klasse', () => {
     // Der Speicher gehört je Klasse zum eigenen Durable Object; selbst mit fremdem Speicher zeigt die Sicht nur eigene Mitglieder.
     expect(runBoard(b, store, LEVEL, T(50)).entries).toEqual([]);
     expect(mayUseRuns(a, T(50))).toHaveProperty('error');
+  });
+});
+
+describe('Strecken der Welten (#1824)', () => {
+  it('jede Strecke hat ein gültiges Format, ein echtes Zeitfenster und eine Aufzeichnung, die angenommen wird', () => {
+    const now = 2_000_000;
+    for (const [id, level] of Object.entries(SPEEDRUN_LEVELS)) {
+      expect(id, id).toMatch(/^[a-z0-9][a-z0-9-]{0,39}$/);
+      expect(level.minMs, id).toBeGreaterThan(0);
+      expect(level.fastMs, id).toBeGreaterThan(level.minMs);
+      expect(level.maxMs, id).toBeGreaterThan(level.fastMs);
+      const ms = level.fastMs + 1_000;
+      const steps = Math.round((ms * 3) / 50);
+      const body = { level: id, ms, respawns: 0, checkpoints: [...level.checkpoints], replay: replay(id, steps + 20, 20, level.profile === 'soft' ? 1 : 0) };
+      const res = checkRunSubmission(body, now - ms, now);
+      expect(res, id).toHaveProperty('ok', true);
+      expect(checkRunSubmission({ ...body, ms: level.minMs - 1 }, now - ms, now), id).toHaveProperty('error');
+    }
+  });
+
+  it('Abkürzungen: nur Strecken mit maxSkip dürfen Fahnen auslassen, die letzte bleibt Pflicht', () => {
+    const brezel = SPEEDRUN_LEVELS['gipfel-brezelgipfel-precise']!;
+    expect(brezel.maxSkip).toBe(1);
+    expect(checkpointsMatch(brezel, ['bg-cp-1', 'bg-cp-2'])).toBe(true);
+    expect(checkpointsMatch(brezel, ['bg-cp-2'])).toBe(true);
+    expect(checkpointsMatch(brezel, ['bg-cp-1'])).toBe(false);
+    expect(checkpointsMatch(brezel, ['bg-cp-2', 'bg-cp-1'])).toBe(false);
+    expect(checkpointsMatch(brezel, [])).toBe(false);
+    const bruecke = SPEEDRUN_LEVELS['gipfel-brueckenschlucht-precise']!;
+    expect(checkpointsMatch(bruecke, ['bs-cp-2-flag'])).toBe(false);
+    const mp = SPEEDRUN_LEVELS['gipfel-meisterpfad-precise']!;
+    expect(checkpointsMatch(mp, mp.checkpoints.slice(1))).toBe(false);
+    // Je Schritt höchstens `maxSkip`: zwei Auslassungen hintereinander gehen auch mit Abkürzung nicht.
+    expect(checkpointsMatch({ checkpoints: ['a', 'b', 'c', 'd'], maxSkip: 1 }, ['a', 'c', 'd'])).toBe(true);
+    expect(checkpointsMatch({ checkpoints: ['a', 'b', 'c', 'd'], maxSkip: 1 }, ['a', 'd'])).toBe(false);
   });
 });

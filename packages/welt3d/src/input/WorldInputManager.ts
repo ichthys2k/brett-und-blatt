@@ -36,6 +36,8 @@ export interface WorldInputManagerOptions {
   xrMoveMode?: XrMoveMode;
   xrTurnMode?: XrTurnMode;
   gamepadProvider?: () => GamepadReading;
+  /** Gamepad-Knopf für den Aktionsknopf (Standard 2 = X; z. B. 11 = R3 in einer Welt ohne HUD, wenn X schon `primary` ist). Mit HUD bleibt X frei, R3 schaltet dort den Zeiger. */
+  gamepadActionButton?: number;
   onResetView?: () => void;
   onToolStep?: (delta: -1 | 1) => void;
   /** Belegung des Controllers (H2 #1805): mit HUD RT/LT benutzen, Sprint auf L3; Steuerkreuz für das HUD. */
@@ -395,7 +397,7 @@ export class WorldInputManager {
       ? EMPTY_GAMEPAD_READING
       : this.options.gamepadProvider
         ? this.options.gamepadProvider()
-        : pollFirstGamepad(this.options.deadzone, this.options.padLayout);
+        : pollFirstGamepad(this.options.deadzone, this.options.padLayout, this.options.gamepadActionButton);
     if (this.padLatch) {
       const anyHeld = pad.jumpHeld || pad.primaryHeld || pad.secondaryHeld || pad.actionHeld || pad.prevToolHeld || pad.nextToolHeld;
       if (anyHeld) pad = { ...pad, jumpHeld: false, primaryHeld: false, secondaryHeld: false, actionHeld: false, prevToolHeld: false, nextToolHeld: false };

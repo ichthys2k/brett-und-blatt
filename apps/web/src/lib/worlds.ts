@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import type { FigureSpec, LearnItem } from '@brett-und-blatt/engine';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import type { SoundName } from '@brett-und-blatt/ui';
-import type { WorldInfo, WorldReaction, WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
+import type { WorldInfo, WorldReaction, WorldReactionChoice, WorldRunHooks } from '@brett-und-blatt/welt3d/light';
 
 /*
  * Entdeckungs- und Lazy-Lademodul für Echtzeit-2D/3D-Welten unter `packages/worlds/*`
@@ -26,7 +26,7 @@ export interface WorldRoomConnectionLike {
   leave?(): void;
 }
 
-export interface WorldUiComponentProps {
+export interface WorldUiComponentProps extends WorldRunHooks {
   playerFigure: FigureSpec;
   code?: string;
   roomState?: WorldRoomStateLike | null;

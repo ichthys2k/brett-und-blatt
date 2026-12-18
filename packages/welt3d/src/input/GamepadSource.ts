@@ -62,7 +62,13 @@ function isPressed(buttons: readonly GamepadButtonLike[] | undefined, index: num
 }
 
 /** Liest einen angeschlossenen Controller nach W3C-Standard-Gamepad-Belegung aus. */
-export function readGamepadSnapshot(pad: GamepadLike | null | undefined, deadzone = DEFAULT_STICK_DEADZONE, layout: GamepadLayout = {}): GamepadReading {
+export function readGamepadSnapshot(
+  pad: GamepadLike | null | undefined,
+  deadzone = DEFAULT_STICK_DEADZONE,
+  layout: GamepadLayout = {},
+  /** Knopf für den Aktionsknopf (Standard 2 = X, #1824); eine Welt ohne HUD, in der X schon `primaryHeld` ist, kann ihn z. B. auf R3 (11) legen. */
+  actionButton = 2,
+): GamepadReading {
   if (!pad || !pad.connected) return EMPTY_GAMEPAD_READING;
 
   const stickX = applyDeadzone(pad.axes[0] ?? 0, deadzone);
@@ -95,21 +101,21 @@ export function readGamepadSnapshot(pad: GamepadLike | null | undefined, deadzon
     secondaryHeld: isPressed(pad.buttons, 1) || (hud && isPressed(pad.buttons, 6)), // B (mit HUD auch LT)
     primaryHeld: hud ? isPressed(pad.buttons, 7) : isPressed(pad.buttons, 2), // mit HUD RT, sonst X
     sprintHeld: hud ? isPressed(pad.buttons, 10) : isPressed(pad.buttons, 3) || isPressed(pad.buttons, 6) || isPressed(pad.buttons, 7) || isPressed(pad.buttons, 10),
-    actionHeld: isPressed(pad.buttons, 2), // X
+    actionHeld: isPressed(pad.buttons, actionButton), // Standard X
     prevToolHeld: isPressed(pad.buttons, 4), // LB
     nextToolHeld: isPressed(pad.buttons, 5), // RB
   };
 }
 
 /** Fragt das erste verbundene Gamepad im Browser ab (sicher ohne `navigator`). */
-export function pollFirstGamepad(deadzone = DEFAULT_STICK_DEADZONE, layout: GamepadLayout = {}): GamepadReading {
+export function pollFirstGamepad(deadzone = DEFAULT_STICK_DEADZONE, layout: GamepadLayout = {}, actionButton = 2): GamepadReading {
   if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') {
     return EMPTY_GAMEPAD_READING;
   }
   const pads = navigator.getGamepads();
   if (!pads) return EMPTY_GAMEPAD_READING;
   for (const pad of pads) {
-    if (pad && pad.connected) return readGamepadSnapshot(pad, deadzone, layout);
+    if (pad && pad.connected) return readGamepadSnapshot(pad, deadzone, layout, actionButton);
   }
   return EMPTY_GAMEPAD_READING;
 }

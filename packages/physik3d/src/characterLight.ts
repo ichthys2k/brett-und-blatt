@@ -11,6 +11,11 @@
  * kurze Erholung, Zustand `dive` meldet den aktiven Hecht auch für den Stoß in M4). Fallend greift die Figur eine Kante
  * (`CharacterEnvironment.ledge` aus der Physik; Zustand `ledge`: hängen, dann Hochziehen in fester Schrittzahl) und
  * klettert in Leiter-Zonen (`CharacterEnvironment.ladder`, Steuerung über `climbAxis`, ohne Schwerkraft).
+ * Schwimmen, Tauchen, Gleiten, Fliegen (#1823): Wasserzone (`CharacterEnvironment.water`, Oberflächenhöhe) -> `swim`
+ * (an der Oberfläche, Sprung hüpft heraus) und `dive` (unter Wasser: Auftrieb, Dämpfung, Luftvorrat nur als Wert);
+ * Gleiter-Zone (`env.glide`): in der Luft mit gehaltener Sprungtaste fallend gleiten (`glide`); Auftriebszone
+ * (`env.fly`): schweben und fliegen (`fly`). Alles rein rechnerisch, ohne Rapier; ohne diese Umgebungsfelder
+ * bleibt die Bewegung unverändert (Läufe bleiben wiederholbar).
  */
 import type { Vec3 } from './colliders';
 
@@ -120,6 +125,45 @@ const PRECISE_CONFIG = {
   /** Oben aus der Leiter heraus: kleiner Hüpfer auf die Kante (nach oben und zur Wand hin, m/s). */
   ladderTopHopUpSpeed: 5,
   ladderTopHopInSpeed: 2,
+  /** Wasser (#1823): ab dieser Tiefe (m, Wasserspiegel über den Füßen) schwimmt die Figur, flacher watet sie normal. */
+  waterWadeDepth: 0.45,
+  /** Schwimmen: Füße schweben so tief (m) unter dem Spiegel; tiefer als `waterDiveDepth` ist es Tauchen (Rückkehr erst über `waterSurfaceDepth`). */
+  waterFloatDepth: 1,
+  waterDiveDepth: 1.25,
+  waterSurfaceDepth: 1.05,
+  /** Waagerechtes Tempo (m/s) beim Schwimmen, Schwimmen mit Sprint und Tauchen; Beschleunigung und Dämpfung (m/s²). */
+  waterSwimSpeed: 2.6,
+  waterSprintSpeed: 3.6,
+  waterDiveSwimSpeed: 2.2,
+  waterAccel: 12,
+  waterDrag: 8,
+  /** Senkrecht: Beschleunigung (m/s²), stärkere Bremsung beim Eintauchen mit Tempo, Federkraft zur Schwimmhöhe, höchste Auftauchgeschwindigkeit an der Oberfläche, Tempo beim Auf-/Abtauchen, sanfter Auftrieb beim Tauchen (alles m/s). */
+  waterVerticalAccel: 14,
+  waterImpactAccel: 60,
+  waterBuoyGain: 6,
+  waterRiseSpeed: 1.5,
+  waterVerticalSpeed: 2.2,
+  waterBuoyancySpeed: 0.5,
+  /** Hüpfen aus dem Wasser (Sprung an der Oberfläche, m/s) und Sperre (ms), in der das Wasser nicht wieder fängt. */
+  waterJumpSpeed: 9,
+  waterRegrabMs: 350,
+  /** Luftvorrat beim Tauchen (ms) und Auffüllen über Wasser (Vielfaches der Echtzeit). Nur ein Wert, ohne Folgen. */
+  airMaxMs: 20000,
+  airRefillFactor: 4,
+  /** Gleiten: Sinkgeschwindigkeit (m/s), Bremse (m/s²), Vorwärtstempo mit und ohne Lenken (m/s), Beschleunigung (m/s²). */
+  glideFallSpeed: 2.2,
+  glideBrake: 40,
+  glideSpeed: 6.5,
+  glideMinSpeed: 3.5,
+  glideAccel: 8,
+  /** Fliegen in Auftriebszonen: Tempo (m/s), Beschleunigung und Dämpfung (m/s²), Steigen (Sprung gehalten), langsames Sinken, Sinkflug (Steuerung zurück) (m/s), senkrechte Beschleunigung (m/s²). */
+  flySpeed: 5.5,
+  flyAccel: 10,
+  flyDrag: 3,
+  flyUpSpeed: 4,
+  flySinkSpeed: 1.2,
+  flyDownSpeed: 3,
+  flyVerticalAccel: 14,
   snapToGroundDistance: 0.25,
   controllerOffset: 0.01,
 } as const;
@@ -224,6 +268,17 @@ export interface CharacterEnvironment {
   ledge?: LedgeContact | null;
   /** Leiter-Zone, in der die Figur steht (`null`/fehlt = keine). */
   ladder?: LadderContact | null;
+  /** Wasserzone, in der die Figur steht (`null`/fehlt = keine; #1823). */
+  water?: WaterContact | null;
+  /** Gleiter erlaubt (Gleitzone oder Fähigkeit); gleiten nur in der Luft mit gehaltener Sprungtaste (#1823). */
+  glide?: boolean | null;
+  /** Auftriebszone (Aufwind-Röhre, Wolkenreich): schweben und fliegen (#1823). */
+  fly?: boolean | null;
+}
+
+/** Wasserzone (Sensor `trigger_water_*`, #1823): `surfaceY` ist die Höhe des Wasserspiegels (Welt-y). */
+export interface WaterContact {
+  surfaceY: number;
 }
 
 /**
@@ -281,7 +336,7 @@ export function slopeSlideAccel(normal: Vec3, gravity: number, factor: number, m
   return [gravity * ny * nx * factor, gravity * ny * nz * factor];
 }
 
-export type WorldSensorKind = 'goal' | 'checkpoint' | 'spring' | 'hazard' | 'gate' | 'collectible' | 'trigger' | 'wind' | 'ladder';
+export type WorldSensorKind = 'goal' | 'checkpoint' | 'spring' | 'hazard' | 'gate' | 'collectible' | 'trigger' | 'wind' | 'ladder' | 'water' | 'glide' | 'fly';
 
 export interface WorldSensorSpec {
   id: string;
@@ -456,6 +511,34 @@ export function createLadderMotion(): LadderMotion {
   return { active: false, normal: [0, 0, 0], cooldownMs: 0 };
 }
 
+/** Schwimm-Zustand (#1823): an der Oberfläche (`swim`) oder unter Wasser (`dive`; nicht der Hecht `DiveMotion`). */
+export type SwimMode = 'none' | 'swim' | 'dive';
+
+export interface SwimMotion {
+  mode: SwimMode;
+  /** Luftvorrat (ms, 0 bis `airMaxMs`); sinkt unter Wasser, füllt sich darüber. Nur ein Wert, keine Folgen für die Figur. */
+  airMs: number;
+  /** Restzeit (ms), in der das Wasser nach dem Herausspringen nicht wieder fängt. */
+  cooldownMs: number;
+}
+
+/** Gleit-Zustand (#1823): `glide` = gleiten mit gehaltener Sprungtaste, `fly` = fliegen in einer Auftriebszone. */
+export type GlideMode = 'none' | 'glide' | 'fly';
+
+export interface GlideMotion {
+  mode: GlideMode;
+}
+
+/** `true`, wenn die Figur schwimmt (an der Oberfläche) oder taucht. */
+export function isInWater(state: Pick<CharacterMotionState, 'swim'>): boolean {
+  return !!state.swim && state.swim.mode !== 'none';
+}
+
+/** `true`, wenn die Figur gleitet oder fliegt. */
+export function isGliding(state: Pick<CharacterMotionState, 'glide'>): boolean {
+  return !!state.glide && state.glide.mode !== 'none';
+}
+
 /** `true`, wenn die Figur gerade hechtet (Hechtphase läuft). */
 export function isDiving(state: Pick<CharacterMotionState, 'dive'>): boolean {
   return state.dive?.active === true;
@@ -486,6 +569,10 @@ export interface CharacterMotionState {
   ladder?: LadderMotion;
   /** Stolpern nach einem Stoß (#1763); fehlt, solange die Figur nicht gestoßen wurde. */
   stagger?: StaggerMotion;
+  /** Schwimmen und Tauchen (#1823); fehlt, solange die Figur nicht im Wasser war. */
+  swim?: SwimMotion;
+  /** Gleiten und Fliegen (#1823); fehlt, solange die Figur weder gleitet noch fliegt. */
+  glide?: GlideMotion;
 }
 
 const finite = (n: number | undefined, fallback = 0): number => (typeof n === 'number' && Number.isFinite(n) ? n : fallback);
@@ -590,8 +677,8 @@ function stepClimb(
   const ladderCool = Math.max(0, ladderPrev.cooldownMs - dtMs);
   const dive = idleDive(prev.dive, dtMs);
 
-  const out = (patch: Partial<CharacterMotionState>, delta: Vec3, jumped = false): CharacterStepResult => ({
-    state: {
+  const out = (patch: Partial<CharacterMotionState>, delta: Vec3, jumped = false): CharacterStepResult => {
+    const state: CharacterMotionState = {
       ...prev,
       pos: [...prev.pos],
       vel: [0, 0, 0],
@@ -601,13 +688,14 @@ function stepClimb(
       ledge: { ...createLedgeMotion(), cooldownMs: ledgeCool },
       ladder: { ...createLadderMotion(), cooldownMs: ladderCool },
       ...patch,
-    },
-    desiredDelta: delta,
-    jumped,
-    wallJumped: false,
-    dived: false,
-    rideDelta: [0, 0, 0],
-  });
+    };
+    // Schwimmen und Gleiten enden an Kante und Leiter; die Sperrzeit und der Luftvorrat laufen weiter.
+    const swim = idleSwim(prev.swim, dtMs, cfg);
+    if (swim) state.swim = swim;
+    else delete state.swim;
+    delete state.glide;
+    return { state, desiredDelta: delta, jumped, wallJumped: false, dived: false, rideDelta: [0, 0, 0] };
+  };
   const airborne = { grounded: false, coyoteMs: 0, standingPlatformId: null } as const;
 
   // 1. An der Kante hängen oder sich hochziehen.
@@ -672,7 +760,7 @@ function stepClimb(
 
   // 3. Kante greifen: fallend, Kante im Höhenfenster, nicht von der Wand weg gesteuert.
   const contact = env.ledge;
-  if (contact && !prev.grounded && ledgeCool <= 0 && prev.vel[1] <= cfg.ledgeMaxRiseSpeed && Number.isFinite(contact.top) && Number.isFinite(contact.dist)) {
+  if (contact && !prev.grounded && ledgeCool <= 0 && prev.swim?.mode !== 'dive' && prev.vel[1] <= cfg.ledgeMaxRiseSpeed && Number.isFinite(contact.top) && Number.isFinite(contact.dist)) {
     const reach = contact.top - prev.pos[1];
     const away = mx * contact.normal[0] + mz * contact.normal[2];
     if (reach >= cfg.ledgeMinReach && reach <= cfg.ledgeMaxReach && away < 0.3) {
@@ -682,6 +770,93 @@ function stepClimb(
     }
   }
   return null;
+}
+
+/** Setzt Sperrzeit und Luftvorrat außerhalb des Wassers fort; `undefined`, wenn nichts mehr läuft (Feld entfällt dann). */
+function idleSwim(swim: SwimMotion | undefined, dtMs: number, cfg: CharacterPhysicsConfig): SwimMotion | undefined {
+  if (!swim) return undefined;
+  const airMs = Math.min(cfg.airMaxMs, finite(swim.airMs, cfg.airMaxMs) + dtMs * cfg.airRefillFactor);
+  const cooldownMs = Math.max(0, swim.cooldownMs - dtMs);
+  if (cooldownMs <= 0 && airMs >= cfg.airMaxMs) return undefined;
+  return { mode: 'none', airMs, cooldownMs };
+}
+
+/**
+ * Schwimmen und Tauchen (#1823): In einer Wasserzone, die tiefer als `waterWadeDepth` reicht, hat die Figur keine
+ * Schwerkraft. `swim`: Füße schweben `waterFloatDepth` unter dem Spiegel (Feder), Stick bewegt, Rückwärts-Stick
+ * (`climbAxis` < 0) sinkt, Sprung hüpft heraus. `dive` (tiefer als `waterDiveDepth`): Sprungtaste oder Stick vor steigt,
+ * Stick zurück sinkt, sonst trägt ein sanfter Auftrieb; Bewegung wird gedämpft. Liefert `null` außerhalb des Wassers.
+ */
+function stepWater(
+  prev: CharacterMotionState,
+  input: CharacterMoveInput,
+  env: CharacterEnvironment,
+  cfg: CharacterPhysicsConfig,
+  safeDt: number,
+  mx: number,
+  mz: number,
+): CharacterStepResult | null {
+  const water = env.water;
+  if (!water || !Number.isFinite(water.surfaceY)) return null;
+  const dtMs = safeDt * 1000;
+  const swimPrev = prev.swim;
+  if (Math.max(0, (swimPrev?.cooldownMs ?? 0) - dtMs) > 0) return null;
+  const depth = water.surfaceY - prev.pos[1];
+  if (depth < cfg.waterWadeDepth) return null;
+
+  const prevMode = swimPrev?.mode ?? 'none';
+  const mode: 'swim' | 'dive' = prevMode === 'dive' ? (depth < cfg.waterSurfaceDepth ? 'swim' : 'dive') : depth > cfg.waterDiveDepth ? 'dive' : 'swim';
+  const axis = clamp1(finite(input.climbAxis));
+  const wantUp = !!input.jumpHeld || axis > 0.3;
+  const wantDown = axis < -0.3 && !wantUp;
+  const hasMove = Math.hypot(mx, mz) > 0.01;
+  const pvx = finite(prev.vel[0]);
+  const pvy = finite(prev.vel[1]);
+  const pvz = finite(prev.vel[2]);
+
+  const hop = mode === 'swim' && !!input.jumpPressed;
+  const baseSpeed = mode === 'dive' ? cfg.waterDiveSwimSpeed : input.sprintHeld ? cfg.waterSprintSpeed : cfg.waterSwimSpeed;
+  const hAccel = (hasMove ? cfg.waterAccel : cfg.waterDrag) * safeDt;
+  const vx = approach(pvx, mx * baseSpeed, hAccel);
+  const vz = approach(pvz, mz * baseSpeed, hAccel);
+
+  let vy: number;
+  if (hop) {
+    vy = cfg.waterJumpSpeed - cfg.gravity * safeDt;
+  } else {
+    let target: number;
+    if (mode === 'swim') {
+      target = wantDown
+        ? -cfg.waterVerticalSpeed
+        : Math.max(-cfg.waterRiseSpeed, Math.min(cfg.waterRiseSpeed, (water.surfaceY - cfg.waterFloatDepth - prev.pos[1]) * cfg.waterBuoyGain));
+    } else {
+      target = wantUp ? cfg.waterVerticalSpeed : wantDown ? -cfg.waterVerticalSpeed : cfg.waterBuoyancySpeed;
+    }
+    vy = approach(pvy, target, (Math.abs(pvy) > 3 ? cfg.waterImpactAccel : cfg.waterVerticalAccel) * safeDt);
+  }
+
+  const airPrev = finite(swimPrev?.airMs, cfg.airMaxMs);
+  const airMs = mode === 'dive' ? Math.max(0, airPrev - dtMs) : Math.min(cfg.airMaxMs, airPrev + dtMs * cfg.airRefillFactor);
+  const swim: SwimMotion = hop ? { mode: 'none', airMs, cooldownMs: cfg.waterRegrabMs } : { mode, airMs, cooldownMs: 0 };
+  const vel: Vec3 = [vx, vy, vz];
+  const state: CharacterMotionState = {
+    ...prev,
+    pos: [...prev.pos],
+    vel,
+    grounded: false,
+    coyoteMs: 0,
+    jumpBufferMs: 0,
+    jumpCutApplied: !hop,
+    checkpoint: [...prev.checkpoint],
+    standingPlatformId: null,
+    wall: createWallMotion(cfg.wallRunBudgetMs),
+    dive: idleDive(prev.dive, dtMs),
+    ledge: { ...createLedgeMotion(), cooldownMs: Math.max(0, (prev.ledge?.cooldownMs ?? 0) - dtMs) },
+    ladder: { ...createLadderMotion(), cooldownMs: Math.max(0, (prev.ladder?.cooldownMs ?? 0) - dtMs) },
+    swim,
+  };
+  delete state.glide;
+  return { state, desiredDelta: [vx * safeDt, vy * safeDt, vz * safeDt], jumped: hop, wallJumped: false, dived: false, rideDelta: [0, 0, 0] };
 }
 
 /**
@@ -714,6 +889,14 @@ export function stepCharacterVelocity(
 
   const climbing = stepClimb(prev, input, env, cfg, safeDt, mx, mz);
   if (climbing) return stagger ? { ...climbing, state: { ...climbing.state, stagger } } : climbing;
+
+  // Schwimmen und Tauchen (#1823): in einer Wasserzone gelten eigene Regeln statt Schwerkraft und Sprung.
+  const swimming = stepWater(prev, input, env, cfg, safeDt, mx, mz);
+  if (swimming) {
+    if (stagger) swimming.state.stagger = stagger;
+    else delete swimming.state.stagger;
+    return swimming;
+  }
 
   // Hecht (#1762): Zeiten fortschreiben. Die Hechtphase endet in einer Erholung mit eingeschränkter Steuerung.
   const divePrev = prev.dive ?? createDiveMotion();
@@ -846,11 +1029,38 @@ export function stepCharacterVelocity(
     jumpCutApplied = true;
   }
 
-  if (wind) vy += finite(wind[1]) * safeDt;
-  vy = Math.max(-cfg.maxFallSpeed, vy - cfg.gravity * safeDt);
+  // Gleiten und Fliegen (#1823): nur in der Luft, nicht im Hecht, nicht nach Sprung oder Wandsprung dieses Schritts.
+  let glideMode: GlideMode = 'none';
+  const airFree = !grounded && !jumped && !wallJumped && !dive.active;
+  if (airFree && env.fly) {
+    glideMode = 'fly';
+    const flyAxis = clamp1(finite(input.climbAxis));
+    vx = approach(finite(prev.vel[0]), mx * cfg.flySpeed, (hasMove ? cfg.flyAccel : cfg.flyDrag) * safeDt);
+    vz = approach(finite(prev.vel[2]), mz * cfg.flySpeed, (hasMove ? cfg.flyAccel : cfg.flyDrag) * safeDt);
+    const target = input.jumpHeld ? cfg.flyUpSpeed : flyAxis < -0.3 ? -cfg.flyDownSpeed : -cfg.flySinkSpeed;
+    vy = approach(vy, target, cfg.flyVerticalAccel * safeDt);
+    jumpCutApplied = true;
+  } else if (airFree && env.glide && input.jumpHeld && vy <= 0 && !(wall.coyoteMs > 0 && !wall.noJump)) {
+    glideMode = 'glide';
+    // Steuerung nach vorn: gelenkt wird mit dem Stick, ohne Stick trägt die Figur in Blickrichtung weiter.
+    const heading = hasMove ? ([mx, mz] as [number, number]) : dive.dir;
+    const speed = hasMove ? cfg.glideSpeed * Math.min(1, moveLen) : cfg.glideMinSpeed;
+    const hLen = Math.hypot(heading[0], heading[1]) || 1;
+    vx = approach(finite(prev.vel[0]), (heading[0] / hLen) * speed, cfg.glideAccel * safeDt);
+    vz = approach(finite(prev.vel[2]), (heading[1] / hLen) * speed, cfg.glideAccel * safeDt);
+    jumpCutApplied = true;
+  }
+
+  if (glideMode === 'fly') {
+    // Schwebend: keine Schwerkraft, `vy` folgt der Steuerung.
+  } else {
+    if (wind) vy += finite(wind[1]) * safeDt;
+    vy = Math.max(-cfg.maxFallSpeed, vy - cfg.gravity * safeDt);
+    if (glideMode === 'glide' && vy < -cfg.glideFallSpeed) vy = approach(vy, -cfg.glideFallSpeed, cfg.glideBrake * safeDt);
+  }
 
   // Wandrutschen und Wandlauf: nur in der Luft, nahe an der Wand und gegen sie gesteuert.
-  if (!grounded && !wallJumped && !locked && wall.coyoteMs > 0 && !wall.noJump && !dive.active) {
+  if (!grounded && !wallJumped && !locked && wall.coyoteMs > 0 && !wall.noJump && !dive.active && glideMode === 'none') {
     const towardWall = -(mx * wall.normal[0] + mz * wall.normal[2]);
     if (towardWall > 0.3) {
       if (wall.run && wall.runMs > 0) {
@@ -875,6 +1085,7 @@ export function stepCharacterVelocity(
     surface?.conveyor && grounded && !jumped ? [surface.conveyor[0] * safeDt, 0, surface.conveyor[1] * safeDt] : [0, 0, 0];
 
   const desiredDelta: Vec3 = [vx * safeDt, vy * safeDt, vz * safeDt];
+  const idleSwimState = idleSwim(prev.swim, dtMs, cfg);
   return {
     state: {
       pos: [...prev.pos],
@@ -890,6 +1101,8 @@ export function stepCharacterVelocity(
       ledge: { ...createLedgeMotion(), cooldownMs: Math.max(0, (prev.ledge?.cooldownMs ?? 0) - dtMs) },
       ladder: { ...createLadderMotion(), cooldownMs: Math.max(0, (prev.ladder?.cooldownMs ?? 0) - dtMs) },
       ...(stagger ? { stagger } : {}),
+      ...(idleSwimState ? { swim: idleSwimState } : {}),
+      ...(glideMode !== 'none' ? { glide: { mode: glideMode } } : {}),
     },
     desiredDelta,
     jumped,
@@ -1001,6 +1214,8 @@ export function finishCharacterMotion(
     ...(preState.ledge ? { ledge: preState.ledge } : {}),
     ...(preState.ladder ? { ladder: preState.ladder } : {}),
     ...(preState.stagger ? { stagger: preState.stagger } : {}),
+    ...(preState.swim ? { swim: preState.swim } : {}),
+    ...(preState.glide ? { glide: preState.glide } : {}),
   };
 }
 
@@ -1070,9 +1285,8 @@ export function applySensorOutcome(
         event: { ...baseEvent, action: 'boost' },
       };
 
-    case 'hazard':
-      return {
-        state: {
+    case 'hazard': {
+      const respawned: CharacterMotionState = {
           ...state,
           pos: [state.checkpoint[0], state.checkpoint[1], state.checkpoint[2]],
           vel: [0, 0, 0],
@@ -1085,9 +1299,11 @@ export function applySensorOutcome(
           dive: createDiveMotion(),
           ledge: createLedgeMotion(),
           ladder: createLadderMotion(),
-        },
-        event: { ...baseEvent, action: 'respawn' },
       };
+      delete respawned.swim;
+      delete respawned.glide;
+      return { state: respawned, event: { ...baseEvent, action: 'respawn' } };
+    }
 
     default:
       return {
