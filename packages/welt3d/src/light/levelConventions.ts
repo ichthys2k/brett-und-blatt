@@ -132,7 +132,25 @@ export interface LevelLight {
   active: boolean;
 }
 
+/** Bewegungsprofil eines Levels (#1759 M0); entspricht `CharacterProfileId` der Physik, bleibt hier ohne Abhängigkeit. */
+export type LevelCharacterProfile = 'precise' | 'soft';
+
+/**
+ * Liest das Bewegungsprofil aus den Zusatzdaten der Szene (Blender: eigene Eigenschaft `characterProfile`
+ * bzw. `profil` an der Szene). Fehlt sie oder ist sie unbekannt, gilt das Standardprofil `precise`.
+ */
+export function parseLevelCharacterProfile(userData: unknown): LevelCharacterProfile {
+  if (userData && typeof userData === 'object') {
+    const d = userData as Record<string, unknown>;
+    const v = d.characterProfile ?? d.profil;
+    if (v === 'soft' || v === 'precise') return v;
+  }
+  return 'precise';
+}
+
 export interface ParsedLevelMeta {
+  /** Bewegungsprofil des Levels; Standard `precise` (optional im Level). */
+  characterProfile?: LevelCharacterProfile;
   boxColliders: LevelBoxCollider[];
   meshColliders: LevelMeshCollider[];
   spawns: LevelSpawn[];

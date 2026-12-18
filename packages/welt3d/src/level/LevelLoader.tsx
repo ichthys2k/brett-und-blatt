@@ -17,6 +17,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {
   LEVEL_LIGHT_BUDGET,
   checkLevelBudget,
+  parseLevelCharacterProfile,
   parseLevelNodeName,
   type LevelBudgetLimits,
   type ParsedLevelMeta,
@@ -147,6 +148,7 @@ export function extractLevelFromScene(root: Object3D, options: ExtractLevelOptio
   root.updateMatrixWorld(true);
 
   const meta: ParsedLevelMeta = {
+    characterProfile: parseLevelCharacterProfile(root.userData),
     boxColliders: [],
     meshColliders: [],
     spawns: [],

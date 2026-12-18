@@ -1,0 +1,14 @@
+/*
+ * Bewegungslabor `#/bewegungslabor` (#1759 M0): nutzt die Rahmen- und Knopfstile der Spielwiese
+ * (`spw-`, Datei `spielwiese.css`); hier nur die Messwerte-Leiste (Präfix `bwl-`).
+ */
+.bwl-measure {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.bwl-measure strong {
+  font-variant-numeric: tabular-nums;
+}

@@ -8,7 +8,31 @@ import type { Vec3 } from './colliders';
 export const COYOTE_TIME_MS = 120;
 export const JUMP_BUFFER_MS = 120;
 
-export const DEFAULT_CHARACTER_CONFIG = {
+/** Fester Simulationsschritt (60 Hz, #1759 M0): Grundlage für wiederholbare Bewegung. */
+export const FIXED_STEP = 1 / 60;
+/** Höchstzahl fester Schritte je Bild; mehr Rückstand wird verworfen (kein Spiral-of-Death). */
+export const MAX_STEPS_PER_FRAME = 5;
+
+/**
+ * Füllt den Zeit-Akkumulator mit der Bilddauer und liefert, wie viele feste Schritte nun zu rechnen sind.
+ * Höchstens `MAX_STEPS_PER_FRAME`; bleibt dann noch Rückstand, wird er verworfen. Rein und deterministisch.
+ */
+export function advanceFixedSteps(accumulator: number, frameDt: number): { accumulator: number; steps: number } {
+  const acc0 = Number.isFinite(accumulator) && accumulator > 0 ? accumulator : 0;
+  const frame = Number.isFinite(frameDt) && frameDt > 0 ? Math.min(frameDt, 0.25) : 0;
+  let acc = acc0 + frame;
+  let steps = 0;
+  while (acc + 1e-9 >= FIXED_STEP && steps < MAX_STEPS_PER_FRAME) {
+    acc -= FIXED_STEP;
+    steps += 1;
+  }
+  if (acc < 0) acc = 0;
+  if (acc + 1e-9 >= FIXED_STEP) acc = 0; // Rückstand verwerfen
+  return { accumulator: acc, steps };
+}
+
+/** Profil „präzise“ (Standard): hohe Schwerkraft, starke Luftkontrolle, wenig Trägheit. */
+const PRECISE_CONFIG = {
   radius: 0.28,
   halfHeight: 0.42,
   walkSpeed: 4.2,
@@ -33,8 +57,40 @@ export const DEFAULT_CHARACTER_CONFIG = {
 } as const;
 
 export type CharacterPhysicsConfig = {
-  -readonly [K in keyof typeof DEFAULT_CHARACTER_CONFIG]: number;
+  -readonly [K in keyof typeof PRECISE_CONFIG]: number;
 };
+
+export type CharacterProfileId = 'precise' | 'soft';
+
+/** Profil „weich“: weniger Luftkontrolle, mehr Trägheit und Nachrutschen am Boden. */
+const SOFT_CONFIG: CharacterPhysicsConfig = {
+  ...PRECISE_CONFIG,
+  groundAccel: 14,
+  groundDecel: 9,
+  airAccel: 7,
+  airDecel: 1.5,
+};
+
+/** Wählbare Bewegungsprofile; `precise` ist der Standard und entspricht `DEFAULT_CHARACTER_CONFIG`. */
+export const CHARACTER_PROFILES: Readonly<Record<CharacterProfileId, CharacterPhysicsConfig>> = {
+  precise: { ...PRECISE_CONFIG },
+  soft: SOFT_CONFIG,
+};
+
+export const DEFAULT_CHARACTER_PROFILE: CharacterProfileId = 'precise';
+
+/** Liest eine Profilkennung aus Leveldaten; Unbekanntes ergibt das Standardprofil. */
+export function parseCharacterProfile(value: unknown): CharacterProfileId {
+  return value === 'soft' || value === 'precise' ? value : DEFAULT_CHARACTER_PROFILE;
+}
+
+/** Vollständige Konfiguration eines Profils (Kopie, frei anpassbar). */
+export function characterConfigFor(profile: CharacterProfileId | undefined): CharacterPhysicsConfig {
+  return { ...CHARACTER_PROFILES[parseCharacterProfile(profile)] };
+}
+
+/** Standardkonfiguration = Profil `precise`. */
+export const DEFAULT_CHARACTER_CONFIG = PRECISE_CONFIG;
 
 export type WorldSensorKind = 'goal' | 'checkpoint' | 'spring' | 'hazard' | 'gate' | 'collectible' | 'trigger';
 

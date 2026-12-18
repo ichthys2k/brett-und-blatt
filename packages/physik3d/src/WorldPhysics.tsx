@@ -8,8 +8,10 @@ import { useEffect, useRef, type RefObject } from 'react';
 import type { Object3D } from 'three';
 import type { ColliderSpec, Vec3 } from './colliders';
 import {
-  DEFAULT_CHARACTER_CONFIG,
+  FIXED_STEP,
+  advanceFixedSteps,
   applySensorOutcome,
+  characterConfigFor,
   createCharacterMotionState,
   finishCharacterMotion,
   sampleMovingPlatform,
@@ -17,6 +19,7 @@ import {
   type CharacterMotionState,
   type CharacterMoveInput,
   type CharacterPhysicsConfig,
+  type CharacterProfileId,
   type WorldPlatformSpec,
   type WorldSensorEvent,
   type WorldSensorSpec,
@@ -28,6 +31,8 @@ export interface WorldPhysicsOptions {
   colliders?: readonly (ColliderSpec | WorldStaticColliderSpec)[];
   platforms?: readonly WorldPlatformSpec[];
   sensors?: readonly WorldSensorSpec[];
+  /** Bewegungsprofil des Levels (Standard `precise`); `character` überschreibt einzelne Werte. */
+  profile?: CharacterProfileId;
   character?: Partial<CharacterPhysicsConfig>;
 }
 
@@ -91,7 +96,7 @@ export class WorldPhysicsSimulation {
   private disposed = false;
 
   private constructor(options: WorldPhysicsOptions) {
-    this.config = { ...DEFAULT_CHARACTER_CONFIG, ...options.character };
+    this.config = { ...characterConfigFor(options.profile), ...options.character };
     this.centerOffsetY = this.config.halfHeight + this.config.radius;
     const spawn: Vec3 = options.spawn ? [...options.spawn] : [0, 0, 0];
     this.state = createCharacterMotionState(spawn);
@@ -344,7 +349,6 @@ export interface WorldPhysicsProps {
   onSensorEvent?: (event: WorldSensorEvent) => void;
   /** Optionale IDs statischer Collider, die aktuell deaktiviert bleiben (z. B. geschlossene Brücken/Abkürzungen). */
   disabledColliderIds?: readonly string[];
-  timeStep?: number;
   paused?: boolean;
 }
 
@@ -364,7 +368,6 @@ export function WorldPhysics({
   platformRefs,
   onSensorEvent,
   disabledColliderIds,
-  timeStep = 1 / 60,
   paused = false,
 }: WorldPhysicsProps) {
   const simRef = useRef<WorldPhysicsSimulation | null>(null);
@@ -377,6 +380,7 @@ export function WorldPhysics({
 
   const optionsKey = JSON.stringify({
     spawn: options.spawn,
+    profile: options.profile,
     character: options.character,
     platforms: options.platforms,
     sensors: options.sensors,
@@ -425,14 +429,15 @@ export function WorldPhysics({
   useFrame((_, dt) => {
     const sim = simRef.current;
     if (!sim || paused) return;
-    const stepDt = Number.isFinite(timeStep) && timeStep > 0 ? timeStep : 1 / 60;
-    const clampedFrame = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.25) : 0;
-    accRef.current += clampedFrame;
+    // Fester 60-Hz-Schritt (#1759 M0): gleiche Eingaben ergeben unabhängig von der Bildrate denselben Lauf.
+    const advance = advanceFixedSteps(accRef.current, dt);
+    accRef.current = advance.accumulator;
 
-    let substeps = 0;
-    while (accRef.current + 1e-12 >= stepDt && substeps < 5) {
-      const inp = inputRef.current ?? NEUTRAL_MOVE_INPUT;
-      const res = sim.step(inp, stepDt);
+    for (let i = 0; i < advance.steps; i += 1) {
+      const raw = inputRef.current ?? NEUTRAL_MOVE_INPUT;
+      // Sprungflanke nur im ersten Schritt eines Bildes, sonst würde sie mehrfach gezählt.
+      const inp = i === 0 || !raw.jumpPressed ? raw : { ...raw, jumpPressed: false };
+      const res = sim.step(inp, FIXED_STEP);
       if (stateRef) stateRef.current = res.state;
       if (platformRefs?.current) {
         for (const [id, p] of res.platformPositions) {
@@ -443,11 +448,9 @@ export function WorldPhysics({
       if (res.events.length > 0 && onSensorRef.current) {
         for (const ev of res.events) onSensorRef.current(ev);
       }
-      accRef.current = Math.max(0, accRef.current - stepDt);
-      substeps += 1;
     }
-    if (accRef.current >= stepDt) accRef.current %= stepDt;
   });
+
 
   return null;
 }

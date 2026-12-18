@@ -79,6 +79,8 @@ export type Route =
   | { name: 'quests'; tab?: string }
   /** Echtzeit-3D-Spielwiese (#1615, #1616, #1587 Phase 6), unverlinkt über #/spielwiese[/<code>]. */
   | { name: 'playground'; code?: string; fallback?: true }
+  /** Bewegungslabor (#1759 M0): Parcours mit Messlatten für Sprung und Lauf, unverlinkt über #/bewegungslabor. */
+  | { name: 'movementLab' }
   /** Echtzeit-2D/3D-Welten (#1611, W6 #1618), vor W9 per Direktlink über #/welt/<worldId>[/<code>]. */
   | { name: 'world'; worldId: string; code?: string; fallback?: true }
   /** Plattenjahr-Scanner für gedruckte Karten (#1112, unverlinkt); `track` aus einem Kartenlink `#/plattenjahr/k/<Kennung>`. */
@@ -163,6 +165,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'figuren') return { name: 'figures' };
   if (parts[0] === 'demo') return { name: 'demo' };
   if (parts[0] === 'questbuch') return params.seite ? { name: 'quests', tab: params.seite } : { name: 'quests' };
+  if (parts[0] === 'bewegungslabor') return { name: 'movementLab' };
   if (parts[0] === 'spielwiese') {
     return {
       name: 'playground',
@@ -262,6 +265,8 @@ export const paths = {
   demo: '#/demo',
   /** Quest-Buch (#1652). */
   quests: '#/questbuch',
+  /** Bewegungslabor (#1759 M0). */
+  movementLab: '#/bewegungslabor',
   /** Echtzeit-3D-Spielwiese (#1615, #1616). */
   playground: '#/spielwiese',
   playgroundRoom: (code: string, options?: { fallback?: boolean }) =>
