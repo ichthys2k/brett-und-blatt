@@ -67,7 +67,7 @@ export function ConsoleQuestBook({ tab }: { tab?: string }) {
   const open = openEntries(entries);
   const done = doneEntries(entries, state.done);
   return (
-    <ConsoleFrame tab="pass">
+    <ConsoleFrame tab="learn">
       <div className="kns-page kns-quest-book">
         <header className="kns-page-head">
           <div className="kns-page-heading">

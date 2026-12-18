@@ -51,7 +51,7 @@ export function ConsoleFigures() {
   const entries = FIGURE_CATALOG.filter((entry) => entry.tier === tier);
   const webgl = useState(() => canUseWebGL())[0];
   return (
-    <ConsoleFrame tab="pass">
+    <ConsoleFrame tab="me">
       <KnsPage title="Spielfiguren" subtitle="Prüfstand der Bewegungen für Kind und Tier (#1579, #1583)">
         <div className="kns-fig-tiers">
           {([1, 2, 3, 4, 5] as FigureTier[]).map((value) => (

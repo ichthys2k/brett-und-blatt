@@ -30,7 +30,7 @@ export function ConsoleOrg({ code, invite }: { code: string; invite?: string }) 
   const { view, missing, error, setError, busy, act } = useOrg(code);
   const [tab, setTab] = useState<Tab>('overview');
   const page = (content: React.ReactNode, title = 'Verein oder Schule', subtitle?: string) => (
-    <ConsoleFrame tab="online">
+    <ConsoleFrame tab="together">
       <KnsPage title={`🏛️ ${title}`} subtitle={subtitle} className="kns-tournament">
         {content}
         {error && (

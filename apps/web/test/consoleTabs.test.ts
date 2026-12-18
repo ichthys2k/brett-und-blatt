@@ -6,21 +6,26 @@ import { CONSOLE_TABS, ROUTES_WITHOUT_PLACE, neighborTab, placeForRoute, tabForR
 describe('Navigation der Konsole (#614, #638)', () => {
   it('ordnet Routen Haupt- und Unterreitern zu', () => {
     expect(placeForRoute('menu')).toEqual({ tab: 'start', sub: null });
-    expect(placeForRoute('home')).toEqual({ tab: 'library', sub: 'games' });
-    expect(placeForRoute('setup')).toEqual({ tab: 'library', sub: 'games' });
-    expect(placeForRoute('learning')).toEqual({ tab: 'library', sub: 'learn' });
-    expect(placeForRoute('helpers')).toEqual({ tab: 'library', sub: 'helpers' });
-    expect(placeForRoute('room')).toEqual({ tab: 'online', sub: 'play' });
-    expect(placeForRoute('board')).toEqual({ tab: 'online', sub: 'board' });
-    expect(placeForRoute('series')).toEqual({ tab: 'online', sub: 'tournaments' });
-    expect(placeForRoute('class')).toEqual({ tab: 'online', sub: 'classes' });
-    expect(placeForRoute('org')).toEqual({ tab: 'online', sub: 'orgs' });
-    expect(placeForRoute('passView')).toEqual({ tab: 'pass', sub: 'pass' });
-    expect(placeForRoute('account')).toEqual({ tab: 'pass', sub: 'account' });
-    expect(placeForRoute('sound')).toEqual({ tab: 'options', sub: null });
-    expect(placeForRoute('imprint')).toEqual({ tab: 'options', sub: null });
+    expect(placeForRoute('home')).toEqual({ tab: 'play', sub: 'games' });
+    expect(placeForRoute('home', 'worlds')).toEqual({ tab: 'play', sub: 'worlds' });
+    expect(placeForRoute('home', 'card')).toEqual({ tab: 'play', sub: 'games' });
+    expect(placeForRoute('setup')).toEqual({ tab: 'play', sub: 'games' });
+    expect(placeForRoute('helpers')).toEqual({ tab: 'play', sub: 'helpers' });
+    expect(placeForRoute('learning')).toEqual({ tab: 'learn', sub: 'learn' });
+    expect(placeForRoute('quests')).toEqual({ tab: 'learn', sub: 'quests' });
+    expect(placeForRoute('class')).toEqual({ tab: 'learn', sub: 'classes' });
+    expect(placeForRoute('room')).toEqual({ tab: 'together', sub: 'play' });
+    expect(placeForRoute('board')).toEqual({ tab: 'together', sub: 'board' });
+    expect(placeForRoute('series')).toEqual({ tab: 'together', sub: 'tournaments' });
+    expect(placeForRoute('org')).toEqual({ tab: 'together', sub: 'orgs' });
+    expect(placeForRoute('passView')).toEqual({ tab: 'me', sub: 'pass' });
+    expect(placeForRoute('account')).toEqual({ tab: 'me', sub: 'account' });
+    expect(placeForRoute('redeem')).toEqual({ tab: 'me', sub: 'account' });
+    expect(placeForRoute('sound')).toEqual({ tab: 'me', sub: 'options' });
+    expect(placeForRoute('apps')).toEqual({ tab: 'me', sub: 'about' });
+    expect(placeForRoute('imprint')).toEqual({ tab: 'me', sub: 'about' });
     expect(placeForRoute('play')).toBeNull();
-    expect(tabForRoute('tournament')).toBe('online');
+    expect(tabForRoute('tournament')).toBe('together');
     expect(tabForRoute('display')).toBeNull();
   });
 
@@ -41,18 +46,18 @@ describe('Navigation der Konsole (#614, #638)', () => {
     expect(new Set(all).size).toBe(all.length);
   });
 
-  it('fünf Hauptreiter mit ihren Pfaden', () => {
-    expect(CONSOLE_TABS.map((tab) => tab.id)).toEqual(['start', 'library', 'online', 'pass', 'options']);
-    expect(CONSOLE_TABS.map((tab) => tab.path)).toEqual(['#/', '#/einzelspieler', '#/online', '#/pass', '#/ton']);
+  it('fünf Hauptreiter nach Absicht mit ihren Pfaden, je höchstens fünf Unterreiter', () => {
+    expect(CONSOLE_TABS.map((tab) => tab.id)).toEqual(['start', 'play', 'learn', 'together', 'me']);
+    expect(CONSOLE_TABS.map((tab) => tab.path)).toEqual(['#/', '#/einzelspieler', '#/lernen', '#/online', '#/pass']);
+    for (const tab of CONSOLE_TABS) expect(tab.sub.length, tab.id).toBeLessThanOrEqual(5);
   });
 
   it('Nachbarn ohne Umlauf, von null aus Start', () => {
-    expect(neighborTab('start', 1)).toBe('library');
-    expect(neighborTab('library', -1)).toBe('start');
+    expect(neighborTab('start', 1)).toBe('play');
+    expect(neighborTab('play', -1)).toBe('start');
     expect(neighborTab('start', -1)).toBe('start');
-    expect(neighborTab('online', 1)).toBe('pass');
-    expect(neighborTab('pass', 1)).toBe('options');
-    expect(neighborTab('options', 1)).toBe('options');
+    expect(neighborTab('together', 1)).toBe('me');
+    expect(neighborTab('me', 1)).toBe('me');
     expect(neighborTab(null, 1)).toBe('start');
     expect(neighborTab(null, -1)).toBe('start');
   });

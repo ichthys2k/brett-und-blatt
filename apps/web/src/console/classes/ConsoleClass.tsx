@@ -112,7 +112,7 @@ export function ConsoleClass({ code }: { code: string }) {
     );
   }
   return (
-    <ConsoleFrame tab="online">
+    <ConsoleFrame tab="learn">
       <KnsPage title={`🎒 ${title}`} subtitle={view?.me ? `${view.members.length} Mitglieder${view.lead ? ' · Du leitest' : ''}` : undefined} className="kns-tournament">
         {content}
         {message && (

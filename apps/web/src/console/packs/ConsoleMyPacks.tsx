@@ -67,7 +67,7 @@ export function ConsoleMyPacks() {
   };
   const close = () => setDialog(null);
   return (
-    <ConsoleFrame tab="library">
+    <ConsoleFrame tab="learn">
       <KnsPage title="Meine Pakete" subtitle="Eigene Paare und Anki-Pakete für Lernen und Spiele.">
         <div className="kns-tournament-actions">
           <KnsButton variant="primary" size="l" data-kns-autofocus="" onClick={() => setDialog('newPair')}>

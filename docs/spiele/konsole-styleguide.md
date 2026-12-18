@@ -89,7 +89,7 @@ Regeln dazu:
 
 ## 6. Bausteine
 
-**Kopfleiste** (`--kns-bar` hoch): links der Schriftzug, daneben die Reiter Start · Bibliothek · Online · Optionen (aktiver Reiter unterstrichen in `--color-accent`), rechts Avatar und Name des Passes, Controller-Zeichen mit Anzahl, Uhrzeit.
+**Kopfleiste** (`--kns-bar` hoch): links der Schriftzug, daneben die Reiter Start · Spielen · Lernen · Gemeinsam · Ich (seit #1881, nach Absicht geschnitten; höchstens fünf Unterreiter je Reiter; aktiver Reiter unterstrichen in `--color-accent`), rechts Avatar und Name des Passes, Controller-Zeichen mit Anzahl, Uhrzeit.
 
 **Spielkachel** (`GameTile`, 28 u × 19 u): Hintergrund Kulisse oder Fläche; mittig Wappen (11 u hoch) oder Emoji; unten Name und Spielerzahl; oben rechts ★ bei Lieblingsspielen; oben links das Abzeichen der Controller-Eignung. Die ganze Kachel ist ein Link.
 

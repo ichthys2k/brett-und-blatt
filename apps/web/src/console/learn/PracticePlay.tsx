@@ -16,7 +16,7 @@ export function PracticePlay({ code }: { code: string }) {
   const spec = useMemo(() => decodePractice(code), [code]);
   if (!spec) {
     return (
-      <ConsoleFrame tab="library">
+      <ConsoleFrame tab="learn">
         <KnsPage title="Rechenübung">
           <KnsBanner tone="danger" title="Dieser Link geht nicht">Die Übung lässt sich nicht lesen. Bitte frag nach einem neuen Link oder QR-Code.</KnsBanner>
           <KnsSection>
@@ -50,7 +50,7 @@ function Run({ code, spec }: { code: string; spec: PracticeSpec }) {
 
   if (tasks.length === 0) {
     return (
-      <ConsoleFrame tab="library">
+      <ConsoleFrame tab="learn">
         <KnsPage title="Rechenübung">
           <KnsBanner tone="warning" title="Keine Aufgaben">Aus dieser Übung lassen sich keine Aufgaben machen.</KnsBanner>
         </KnsPage>
@@ -78,7 +78,7 @@ function Run({ code, spec }: { code: string; spec: PracticeSpec }) {
 
   const subtitle = `${PRACTICE_OP_LABELS[spec.op]} · ${PRACTICE_MODE_LABELS[spec.mode]}${spec.op === 'sub' ? ` · ${SUBTRACTION_METHOD_LABELS[method]}` : ''}`;
   return (
-    <ConsoleFrame tab="library">
+    <ConsoleFrame tab="learn">
       <KnsPage title="Rechenübung" subtitle={subtitle}>
         {!finished && task && tool ? (
           <section className="bub-rp-play" aria-label={`Aufgabe ${index + 1} von ${tasks.length}`}>

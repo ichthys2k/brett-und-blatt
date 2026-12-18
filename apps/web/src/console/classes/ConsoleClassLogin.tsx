@@ -161,7 +161,7 @@ function ClassFaces({ code }: { code: string }) {
 export function ConsoleClassLogin({ code: raw, school }: { code?: string; school?: string }) {
   const code = raw ? parseClassCode(raw) : null;
   const org = school ? parseOrgCode(school) : null;
-  return <ConsoleFrame tab="pass">{org ? <SchoolClasses org={org} /> : code ? <ClassFaces code={code} /> : <ChooseClass />}</ConsoleFrame>;
+  return <ConsoleFrame tab="me">{org ? <SchoolClasses org={org} /> : code ? <ClassFaces code={code} /> : <ChooseClass />}</ConsoleFrame>;
 }
 
 /** Schulgerät (#744): Klassen der Schule; das Gerät merkt sich die Schule. Danach wie gewohnt Gesicht und Bilder. */
@@ -246,7 +246,7 @@ export function ConsoleRescueOpen({ code: raw }: { code: string }) {
     };
   }, [raw]);
   return (
-    <ConsoleFrame tab="pass">
+    <ConsoleFrame tab="me">
       <KnsPage title={t('rescueLogin.pageTitle')}>
         {!found && !error && <KnsEmpty icon="⏳" title={t('classLogin.loading')} />}
         {error && <KnsBanner tone="danger">{error}</KnsBanner>}

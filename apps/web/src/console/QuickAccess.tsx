@@ -63,7 +63,7 @@ export function QuickAccess({ onClose }: { onClose: () => void }) {
       <KnsSection>
         {running && <KnsLinkRow label={t('console.quick.resume')} href={paths.play} onClick={onClose} data-bub-autofocus="" />}
         {publishedWorlds.length > 0 && (
-          <KnsLinkRow label="Welten & Abenteuer" href={`${paths.library}?rubrik=worlds`} value={`${publishedWorlds.length}`} onClick={onClose} />
+          <KnsLinkRow label="Welten & Abenteuer" href={`${paths.home}?filter=worlds`} value={`${publishedWorlds.length}`} onClick={onClose} />
         )}
         <KnsLinkRow label={t('console.quick.pass')} href={paths.pass} value={profile?.name ?? t('console.quick.noPass')} onClick={onClose} />
         <KnsLinkRow label={t('console.quick.options')} href={paths.sound} onClick={onClose} />

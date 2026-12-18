@@ -40,7 +40,7 @@ export function ConsoleTournaments() {
 
   if (!GAME_SERVER || !profile) {
     return (
-      <ConsoleFrame tab="online">
+      <ConsoleFrame tab="together">
         <KnsPage title={t('console.tournaments.title')}>
           {!GAME_SERVER ? (
             <KnsEmpty icon="🏆" title={t('online.unavailable')} />
@@ -66,7 +66,7 @@ export function ConsoleTournaments() {
   };
 
   return (
-    <ConsoleFrame tab="online">
+    <ConsoleFrame tab="together">
       <KnsPage
         title={t('console.tournaments.title')}
         subtitle={t('tournament.hint')}
