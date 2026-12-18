@@ -11,6 +11,7 @@ export * from './cameraMath';
 export * from './anim';
 export * from './reaction';
 export * from './levelConventions';
+export * from './groundMarker';
 export {
   LoopbackWorldNetHub,
   type WorldNetChannelMode,
