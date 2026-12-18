@@ -14,6 +14,11 @@ export const AI_STUDENT_WEEKLY_MAX = 3;
 /** Plattform-Modell und seine Preise je Token (Millionstel Dollar): 0,10 $ Eingabe und 0,50 $ Ausgabe je Million Token. */
 export const AI_PLATFORM_MODEL = 'claude-haiku-5-5';
 export const AI_PRICE_MICROS = { input: 0.1, output: 0.5 } as const;
+/** Ab so vielen Eingabe-Token gilt beim Plattform-Modell die Langkontext-Stufe (fünffacher Preis, SRV-A-10). */
+export const AI_LONG_CONTEXT_TOKENS = 100_000;
+export const AI_LONG_CONTEXT_FACTOR = 5;
+/** Vorab verbuchte Höchstkosten je Anfrage (16 000 Ausgabe-Token plus Eingabe mit Foto), damit gleichzeitige Anfragen das Budget nicht überziehen (SRV-A-10). */
+export const AI_RESERVE_MICROS = 20_000;
 
 export interface AiQuotaState {
   /** Monat in UTC, z. B. `2026-11`; mit einem neuen Monat beginnt alles von vorn. */
@@ -58,8 +63,11 @@ export function checkAiQuota(state: AiQuotaState, who: AiWho, budgetMicros: numb
 }
 
 /** Kosten einer Antwort aus den Token-Zahlen des Anbieters (aufgerundet). */
-export const aiCostMicros = (usage: { input_tokens?: number | null; output_tokens?: number | null; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null }): number =>
-  Math.ceil(((usage.input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0)) * AI_PRICE_MICROS.input + (usage.output_tokens ?? 0) * AI_PRICE_MICROS.output);
+export const aiCostMicros = (usage: { input_tokens?: number | null; output_tokens?: number | null; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null }): number => {
+  const input = (usage.input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0);
+  const factor = input > AI_LONG_CONTEXT_TOKENS ? AI_LONG_CONTEXT_FACTOR : 1;
+  return Math.ceil((input * AI_PRICE_MICROS.input + (usage.output_tokens ?? 0) * AI_PRICE_MICROS.output) * factor);
+};
 
 /** Verbucht eine erfolgreiche Anfrage. */
 export function recordAiUse(state: AiQuotaState, who: Pick<AiWho, 'key' | 'period'>, costMicros: number): AiQuotaState {

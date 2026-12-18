@@ -7,7 +7,7 @@ import { ackNotes, addNote, applyReport, decideBind, decideRedeem, depositCode, 
 import Anthropic from '@anthropic-ai/sdk';
 import { AI_MAX_CARDS, AI_TOPIC_MAX, isAiMode, learnJob, sanitizeMix } from '@brett-und-blatt/engine';
 import { FEATURE_OFF_MESSAGE, classFeatureBlocked, featureOnFor, featureOnForAll, featuresAnswer, featuresFromEnv, featuresMessage, testCodesFromEnv, type Feature } from '@brett-und-blatt/online';
-import { AI_PLATFORM_MODEL, aiCodeAllowed, aiCostMicros, allowedOrgsFromEnv, budgetFromEnv, checkAiQuota, classAiAllowance, orgAiAllowance, recordAiUse, rollAiQuota, teacherLimitFromEnv, usedBy, type AiCheck, type AiQuotaState, type AiWho } from '@brett-und-blatt/online';
+import { AI_PLATFORM_MODEL, AI_RESERVE_MICROS, aiCodeAllowed, aiCostMicros, allowedOrgsFromEnv, budgetFromEnv, checkAiQuota, classAiAllowance, orgAiAllowance, recordAiUse, rollAiQuota, teacherLimitFromEnv, usedBy, type AiCheck, type AiQuotaState, type AiWho } from '@brett-und-blatt/online';
 import {
   FLOW_TTL_MS,
   TICKET_TTL_MS,
@@ -529,11 +529,12 @@ async function handleAi(request: Request, env: Env, cors: Record<string, string>
   // Fotos nur für Lehrkräfte (Entscheidung: Schüler zunächst nur mit Thema), nur JPEG aus `aiImage.ts`.
   const image = route.type === 'school' && featureOn(env, 'fotos', route.code) && typeof body.image === 'string' && body.image.length <= AI_IMAGE_MAX_CHARS && /^[A-Za-z0-9+/]+=*$/.test(body.image) ? body.image : null;
   if (!kind || (!topic.trim() && !image)) return json({ error: 'Lernart und Thema fehlen.' }, 400, noStore);
-  const check = (await stub.begin(JSON.stringify({ who: route.who, budget }))) as AiCheck;
+  const check = (await stub.begin(JSON.stringify({ who: route.who, budget, reserve: AI_RESERVE_MICROS }))) as AiCheck;
   if (check === 'budget') return json({ error: 'Das KI-Budget von Brett & Blatt ist für diesen Monat aufgebraucht. Mit einem eigenen Schlüssel geht es weiter.' }, 429, noStore);
   if (check === 'limit') return json({ error: route.who.period === 'week' ? 'Deine KI-Anfragen für diese Woche sind aufgebraucht.' : 'Deine KI-Anfragen für diesen Monat sind aufgebraucht. Mit einem eigenen Schlüssel geht es weiter.' }, 429, noStore);
   const { system, user, schema } = learnJob({ mode: kind, mix: sanitizeMix(body.mix), topic, level, count, image: image !== null });
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 90_000, ...(env.ANTHROPIC_BASE_URL ? { baseURL: env.ANTHROPIC_BASE_URL } : {}) });
+  let settled = false;
   try {
     const message = await client.messages.create({
       model: AI_PLATFORM_MODEL,
@@ -542,13 +543,15 @@ async function handleAi(request: Request, env: Env, cors: Record<string, string>
       messages: [{ role: 'user', content: image ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image } }, { type: 'text', text: user }] : user }],
       output_config: { effort: 'low', format: { type: 'json_schema', schema } },
     });
-    await stub.finish(JSON.stringify({ cost: aiCostMicros(message.usage) }));
+    await stub.finish(JSON.stringify({ cost: aiCostMicros(message.usage), reserve: AI_RESERVE_MICROS }));
+    settled = true;
     if (message.stop_reason === 'refusal') return json({ error: 'Die KI hat diese Anfrage abgelehnt. Thema umformulieren und noch einmal versuchen.' }, 422, noStore);
     if (message.stop_reason === 'max_tokens') return json({ error: 'Die Antwort war zu lang. Bitte weniger Karten auf einmal erzeugen.' }, 422, noStore);
     const text = message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('');
     return json({ text, used: (JSON.parse(await stub.usage(JSON.stringify([route.who]))) as { used: number[] }).used[0] ?? 0, limit: route.who.limit }, 200, noStore);
   } catch (error) {
-    await stub.refund(JSON.stringify({ who: route.who }));
+    // Erst nach dem Verbuchen der echten Kosten gibt es nichts mehr zurückzubuchen (SRV-A-10).
+    if (!settled) await stub.refund(JSON.stringify({ who: route.who, reserve: AI_RESERVE_MICROS }));
     const status = error instanceof Anthropic.APIError ? error.status : undefined;
     return json({ error: status === 429 || status === 529 ? 'Die KI ist gerade ausgelastet. Bitte gleich noch einmal versuchen.' : 'Die KI ist gerade nicht erreichbar. Bitte später noch einmal versuchen.' }, 502, noStore);
   }
@@ -3523,22 +3526,24 @@ export class AiBudget extends DurableObject<Env> {
   }
 
   async begin(json: string): Promise<AiCheck> {
-    const { who, budget } = JSON.parse(json) as { who: AiWho; budget: number };
+    const { who, budget, reserve } = JSON.parse(json) as { who: AiWho; budget: number; reserve?: number };
     const state = await this.load();
     const check = checkAiQuota(state, who, budget);
-    if (check === 'ok') await this.ctx.storage.put('quota', recordAiUse(state, who, 0));
+    // Die Höchstkosten werden vorab verbucht; `finish` verrechnet sie mit den echten Kosten.
+    if (check === 'ok') await this.ctx.storage.put('quota', recordAiUse(state, who, Math.max(0, reserve ?? 0)));
     return check;
   }
 
   async finish(json: string): Promise<void> {
-    const { cost } = JSON.parse(json) as { cost: number };
+    const { cost, reserve } = JSON.parse(json) as { cost: number; reserve?: number };
     const state = await this.load();
-    await this.ctx.storage.put('quota', { ...state, spentMicros: state.spentMicros + Math.max(0, Math.round(cost)) });
+    await this.ctx.storage.put('quota', { ...state, spentMicros: Math.max(0, state.spentMicros + Math.max(0, Math.round(cost)) - Math.max(0, reserve ?? 0)) });
   }
 
   async refund(json: string): Promise<void> {
-    const { who } = JSON.parse(json) as { who: AiWho };
-    const state = await this.load();
+    const { who, reserve } = JSON.parse(json) as { who: AiWho; reserve?: number };
+    const loaded = await this.load();
+    const state = { ...loaded, spentMicros: Math.max(0, loaded.spentMicros - Math.max(0, reserve ?? 0)) };
     const counts = { ...(who.period === 'month' ? state.monthly : state.weekly) };
     counts[who.key] = Math.max(0, (counts[who.key] ?? 0) - 1);
     await this.ctx.storage.put('quota', who.period === 'month' ? { ...state, monthly: counts } : { ...state, weekly: counts });
