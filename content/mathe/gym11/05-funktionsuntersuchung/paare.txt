@@ -1,0 +1,27 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym11-05-paare","name":"Mathe Klasse 11 – Funktionsuntersuchung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1789) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym11-05:p-steigt	Brett & Blatt::Mathe::Funktionsuntersuchung	\(f'(x) &gt; 0\) auf einem Intervall	f steigt streng monoton	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:p-faellt	Brett & Blatt::Mathe::Funktionsuntersuchung	\(f'(x) &lt; 0\) auf einem Intervall	f fällt streng monoton	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:p-hoch	Brett & Blatt::Mathe::Funktionsuntersuchung	\(f'(x_0) = 0\), \(f'\) wechselt von + nach −	Hochpunkt	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:p-tief	Brett & Blatt::Mathe::Funktionsuntersuchung	\(f'(x_0) = 0\), \(f'\) wechselt von − nach +	Tiefpunkt	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:p-sattel	Brett & Blatt::Mathe::Funktionsuntersuchung	\(f'(x_0) = 0\) ohne Vorzeichenwechsel	Sattelpunkt (kein Extremum)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:p-rechts	Brett & Blatt::Mathe::Funktionsuntersuchung	\(f''(x) &lt; 0\)	Rechtskurve (rechtsgekrümmt)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:p-links	Brett & Blatt::Mathe::Funktionsuntersuchung	\(f''(x) &gt; 0\)	Linkskurve (linksgekrümmt)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:p-wende	Brett & Blatt::Mathe::Funktionsuntersuchung	\(f''(x_0) = 0\) mit Krümmungswechsel	Wendepunkt	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:p-x3	Brett & Blatt::Mathe::Funktionsuntersuchung	Warum hat \(f(x) = x^3\) bei \(x = 0\) kein Extremum?	\(f'(x) = 3x^2 \geq 0\) wechselt das Vorzeichen nicht	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:p-parabel-t	Brett & Blatt::Mathe::Funktionsuntersuchung	Tiefpunkt von \(x^2 - 6x\)	\(T(3 | -9)\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:p-parabel-h	Brett & Blatt::Mathe::Funktionsuntersuchung	Hochpunkt von \(-x^2 + 4x\)	\(H(2 | 4)\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:p-kubik-h	Brett & Blatt::Mathe::Funktionsuntersuchung	Hochpunkt von \(x^3 - 3x\)	\(H(-1 | 2)\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:p-kubik-t	Brett & Blatt::Mathe::Funktionsuntersuchung	Tiefpunkt von \(x^3 - 3x\)	\(T(1 | -2)\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:p-kubik-w	Brett & Blatt::Mathe::Funktionsuntersuchung	Wendestelle von \(x^3 - 3x\)	\(x = 0\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:p-x4	Brett & Blatt::Mathe::Funktionsuntersuchung	Warum hat \(f(x) = x^4\) bei \(x = 0\) einen Tiefpunkt, obwohl \(f''(0) = 0\)?	\(f'(x) = 4x^3\) wechselt von − nach +	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:p-notw	Brett & Blatt::Mathe::Funktionsuntersuchung	notwendige Bedingung für eine Extremstelle	\(f'(x_0) = 0\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:p-hinr-wende	Brett & Blatt::Mathe::Funktionsuntersuchung	hinreichende Bedingung für eine Wendestelle	\(f''(x_0) = 0\) und \(f'''(x_0) \neq 0\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-05:p-rechteck	Brett & Blatt::Mathe::Funktionsuntersuchung	Rechteck mit Umfang 20 cm, größte Fläche	Quadrat mit Seite 5 cm (25 cm²)	fach::mathe klasse::11 niveau::e

@@ -110,9 +110,18 @@ const K_CLOSE = '\uE005';
 const INT = /^[−-]?\d+$/;
 const toInt = (s: string): number => Number(s.replace('−', '-'));
 
+/** Vorbereitung der Formel: Gradzeichen und Betragsstriche um eine einzelne Größe (`|\vec{v}|` → „Betrag von …“; Punkte wie `A(1|b|3)` bleiben). */
+const speechTexPrepare = (tex: string): string =>
+  tex
+    .replace(/\^\s*\{?\s*\\circ\s*\}?/g, '°')
+    .replace(/\\(?:left|right)\s*\||\\[lr]vert/g, '|')
+    .replace(/(?<![\p{L}\d|])\|\s*(\\vec\s*\{[^{}|]*\}|\p{L})\s*\|(?![\p{L}\d|])/gu, '\\text{ Betrag von }$1');
+
 /** Formel → Text mit Bruch- und Periodenmarken; der Textschritt spricht dann alles zusammen. */
 const texToSpeechPlain = (tex: string): string =>
-  texToPlain(tex.replace(/\^\s*\{?\s*\\circ\s*\}?/g, '°'), {
+  texToPlain(speechTexPrepare(tex), {
+    vector: (cells) => ` Vektor ${cells.join(', ')} `,
+    vec: (inner) => (inner === '0' ? ' Nullvektor ' : ` Vektor ${/^[A-Z]{2,}$/.test(inner) ? inner.split('').join(' ') : inner} `),
     frac: (num, den, mixed) => (mixed ? ' und ' : '') + F_OPEN + num.trim() + F_SEP + den.trim() + F_CLOSE,
     overline: (inner, before) => (/[\d,]$/.test(before) && /^\d+$/.test(inner) ? PERIOD + inner : ` Strecke ${inner.split('').join(' ')} `),
   }).replace(/(?<=[\p{L}\d)\s])-(?=[\p{L}\d(\s])/gu, '−');

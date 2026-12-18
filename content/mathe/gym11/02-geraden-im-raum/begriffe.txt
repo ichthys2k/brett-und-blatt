@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym11-02-begriffe","name":"Mathe Klasse 11 – Geraden im Raum (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1789) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym11-02:b-stuetzvektor	Brett & Blatt::Mathe::Geraden im Raum	Stützvektor	Der Ortsvektor eines festen Punkts der Geraden; er legt fest, wo die Gerade liegt.	Ortsvektor<br>Punkt<br>Gerade<br>Anfang<br>fest	\(\vec{a}\) in \(\vec{x} = \vec{a} + t \cdot \vec{u}\)		Aufpunkt	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:b-richtungsvektor	Brett & Blatt::Mathe::Geraden im Raum	Richtungsvektor	Ein Vektor, der die Richtung der Geraden angibt; jedes Vielfache (außer 0) tut es auch.	Pfeil<br>Gerade<br>Vielfaches<br>Richtung<br>Vektor	\(\vec{u}\) in \(\vec{x} = \vec{a} + t \cdot \vec{u}\)			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:b-parameter	Brett & Blatt::Mathe::Geraden im Raum	Parameter	Die Variable t in der Parametergleichung; jeder Wert von t liefert genau einen Punkt der Geraden.	Zahl<br>Buchstabe t<br>Punkt<br>Gleichung<br>variabel	t = 0 gibt den Stützpunkt			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:b-parametergleichung	Brett & Blatt::Mathe::Geraden im Raum	Parametergleichung	Die Darstellung einer Geraden als Stützvektor plus Vielfaches des Richtungsvektors.	Gerade<br>Gleichung<br>Parameter<br>Stütz<br>Richtung	\(\vec{x} = \vec{a} + t \cdot \vec{u}\)		Punkt-Richtungs-Form	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:b-punktprobe	Brett & Blatt::Mathe::Geraden im Raum	Punktprobe	Die Rechnung, die klärt, ob ein Punkt auf einer Geraden liegt: Gleichsetzen und prüfen, ob ein t alle Koordinaten erfüllt.	Punkt<br>Gerade<br>liegen<br>prüfen<br>Gleichung	Drei Gleichungen für ein t			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:b-spurpunkt	Brett & Blatt::Mathe::Geraden im Raum	Spurpunkt	Der Schnittpunkt einer Geraden mit einer Koordinatenebene.	Ebene<br>Gerade<br>Schnitt<br>Koordinate<br>Null	x₃ = 0 für die x₁x₂-Ebene		Durchstoßpunkt	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:b-windschief	Brett & Blatt::Mathe::Geraden im Raum	Windschief	Zwei Geraden sind windschief, wenn sie weder parallel sind noch einen gemeinsamen Punkt haben.	parallel<br>Schnittpunkt<br>Raum<br>Geraden<br>aneinander vorbei	Gibt es nur im Raum, nicht in der Ebene			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:b-echt-parallel	Brett & Blatt::Mathe::Geraden im Raum	Echt parallele Geraden	Geraden mit Vielfachen als Richtungsvektoren, die keinen Punkt gemeinsam haben.	Richtung<br>Vielfaches<br>gemeinsam<br>Abstand<br>identisch	Gleiche Richtung, Stützpunkt nicht auf der anderen Geraden			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:b-schnittpunkt	Brett & Blatt::Mathe::Geraden im Raum	Schnittpunkt zweier Geraden	Der Punkt, der auf beiden Geraden liegt; er ergibt sich aus dem Gleichsetzen der beiden Geradengleichungen.	gemeinsam<br>Punkt<br>Geraden<br>gleichsetzen<br>kreuzen	Parameterwert in eine der beiden Gleichungen einsetzen			fach::mathe klasse::11 niveau::e

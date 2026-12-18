@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym11-03-merkkaesten","name":"Mathe Klasse 11 – Differenzenquotient und Tangente (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1789) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym11-03:mk-mittlere-rate	Brett & Blatt::Mathe::Differenzenquotient und Tangente	Die mittlere Änderungsrate von f im Intervall \([x_0; x_1]\) ist {{c1::\(\frac{f(x_1) - f(x_0)}{x_1 - x_0}\)}}. Sie gibt die Steigung der {{c2::Sekante}} durch \(P(x_0 | f(x_0))\) und \(Q(x_1 | f(x_1))\) an.	Mittlere Änderungsrate	\(f(x) = x^2\) auf \([1; 3]\): \(\frac{9 - 1}{3 - 1} = 4\).			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:mk-differenzenquotient-h	Brett & Blatt::Mathe::Differenzenquotient und Tangente	Mit \(x_1 = x_0 + h\) wird aus dem Differenzenquotienten {{c1::\(\frac{f(x_0 + h) - f(x_0)}{h}\)}} (mit {{c2::\(h \neq 0\)}}). Er ist die Steigung der {{c3::Sekante}} durch \(P\) und den Punkt bei \(x_0 + h\).	Differenzenquotient mit h	\(f(x) = x^2\): \(\frac{(x_0 + h)^2 - x_0^2}{h} = 2x_0 + h\).			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:mk-ableitung-stelle	Brett & Blatt::Mathe::Differenzenquotient und Tangente	Die Ableitung an der Stelle \(x_0\) ist der Grenzwert \(f'(x_0)\) = {{c1::\(\lim_{h \to 0}\)}} {{c2::\(\frac{f(x_0 + h) - f(x_0)}{h}\)}}. Geometrisch ist \(f'(x_0)\) die Steigung der {{c3::Tangente}} im Punkt \(P(x_0 | f(x_0))\).	Ableitung an einer Stelle	\(f(x) = x^2\): \(2x_0 + h \to 2x_0\), also \(f'(3) = 6\).			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:mk-h-methode	Brett & Blatt::Mathe::Differenzenquotient und Tangente	h-Methode in drei Schritten: 1. {{c1::Differenzenquotient aufstellen}}, 2. {{c2::Zähler vereinfachen und durch \(h\) kürzen}}, 3. {{c3::\(h\) gegen 0 gehen lassen}}.	h-Methode	\(f(x) = x^2 - x\): \(\frac{2x_0 h + h^2 - h}{h} = 2x_0 + h - 1 \to 2x_0 - 1\).			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:mk-tangentengleichung	Brett & Blatt::Mathe::Differenzenquotient und Tangente	Die Tangente im Punkt \(P(x_0 | f(x_0))\) hat die Gleichung \(y = m(x - x_0) + f(x_0)\) mit der Steigung \(m =\) {{c1::\(f'(x_0)\)}}. Setzt man \(y = mx + c\) an, so ist \(c =\) {{c2::\(f(x_0) - m \cdot x_0\)}}; die Gerade geht durch den {{c3::Berührpunkt}} \(P\).	Tangentengleichung	\(f(x) = x^2\), \(x_0 = 3\): \(m = 6\), \(c = 9 - 18 = -9\), also \(y = 6x - 9\).			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-03:mk-normale	Brett & Blatt::Mathe::Differenzenquotient und Tangente	Die Normale in \(P\) steht {{c1::senkrecht}} auf der Tangente und geht durch {{c2::denselben Punkt \(P\)}}. Für die Steigungen gilt \(m_t \cdot m_n =\) {{c3::\(-1\)}}, also \(m_n = -\frac{1}{m_t}\) (nur für \(m_t \neq 0\)).	Normale	\(f(x) = x^2\), \(x_0 = 1\): \(m_t = 2\), \(m_n = -\frac{1}{2}\), also \(y = -\frac{1}{2}x + \frac{3}{2}\).			fach::mathe klasse::11 niveau::e
