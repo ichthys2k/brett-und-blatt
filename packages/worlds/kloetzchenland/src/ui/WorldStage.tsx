@@ -5,7 +5,9 @@
  * 9er-Bauliste, lokale Persistenz und `WorldNet` mit Baurechten.
  */
 import { createPushSender, detectPushHits, tickPushSender, type PushEvent, type PushNeighbor } from '@brett-und-blatt/physik3d/push';
-import { DORF_TISCHE, tablesEnabled } from '../dorfTische';
+import { tablesEnabled } from '../dorfTische';
+import { bubbleBlocksPush, bubbleDistance, bubbleOpacity, getBubblePref, inBubble, subscribeBubblePref } from '../schutzblase';
+import { KLOETZCHEN_VARIANT, lobbyBuildEnabled, nearestSiteIndex, startFromSearch, type KloetzchenVariant } from '../variante';
 import { useVollbildMaus, vollbildMausEnabled } from './vollbildMaus';
 import { katalogEnabled, vorlagenWahl } from './vorlagenWahl';
 import { VorlagenKatalog } from './VorlagenKatalog';
@@ -70,7 +72,6 @@ import {
   createVoxelCharacterState,
   enumerateChunkCoords,
   getVoxelBlockDef,
-  nearestTableSite,
   raycastVoxel,
   stepVoxelMotionFrame,
   useBlockAtlasTexture,
@@ -312,6 +313,14 @@ export interface KloetzchenStageProps {
   /** HUD-Modus: bestimmt die drei Daumenknöpfe (Laufen: Hecht, Bauen: Setzen). */
   buildMode?: boolean;
   canBuildHere: boolean;
+  /** Startpunkt `[x, z]` (Klötzchenland: Dorfplatz bei 8, 8; Dorf Brezelbach: südlich vom Brunnen). */
+  spawn?: readonly [number, number];
+  /** Welt-id im Szenenkontext (Standard `kloetzchenland`). */
+  worldId?: string;
+  /** Lobby (Dorf Brezelbach): Bauen ist aus, die Meldung sagt es. */
+  lobby?: boolean;
+  /** Schutzblase an (#1837, öffentliches Dorf): Fremde in der Nähe durchsichtig, kein Stolpern, keine Emotes. */
+  bubble?: boolean;
   kreislauf?: KreislaufBridge | null;
   connection?: KloetzchenRoomConnection | null;
   roomState?: KloetzchenRoomInfo | null;
@@ -418,6 +427,8 @@ interface KloetzchenSceneControllerProps {
   hasLocalPet: boolean;
   selectedSlotRef: RefObject<number>;
   canBuildHereRef: RefObject<boolean>;
+  /** Welt-id im `window.__worldContext` (Klötzchenland oder Dorf, #1836). */
+  worldId: string;
   youIdRef: RefObject<string>;
   charStateRef: RefObject<VoxelCharacterState>;
   /** Eingehende Stöße anderer Spieler (vom Transport gefüllt, im nächsten Schritt angewendet). */
@@ -436,6 +447,9 @@ interface KloetzchenSceneControllerProps {
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
   remoteEmotes: RemoteEmotes;
   ownEmoteRef: RefObject<{ action: string; until: number } | null>;
+  /** Schutzblase an (#1837): nur im öffentlichen Dorf mit eingeschaltetem Gerätewert. */
+  bubbleRef: RefObject<boolean>;
+  getRemoteFadeRef: (id: string) => RefObject<number>;
   kreislauf: KreislaufBridge | null;
   onStream?: (px: number, pz: number) => void;
   onSound?: (name: SoundName) => void;
@@ -455,6 +469,7 @@ function KloetzchenSceneController({
   hasLocalPet,
   selectedSlotRef,
   canBuildHereRef,
+  worldId,
   youIdRef,
   charStateRef,
   incomingPushRef,
@@ -470,6 +485,8 @@ function KloetzchenSceneController({
   getRemotePoseRef,
   remoteEmotes,
   ownEmoteRef,
+  bubbleRef,
+  getRemoteFadeRef,
   kreislauf,
   onStream,
   onSound,
@@ -549,6 +566,8 @@ function KloetzchenSceneController({
     const incoming = incomingPushRef.current;
     while (incoming && incoming.length > 0) {
       const push = incoming.shift()!;
+      // Schutzblase (#1837): Stolpern wirkt nicht auf dich.
+      if (bubbleBlocksPush(bubbleRef.current)) continue;
       charNow = applyVoxelPush(charNow, push).state;
     }
     const transportNow = transportRef.current;
@@ -576,7 +595,8 @@ function KloetzchenSceneController({
       pushSenderRef.current = tickPushSender(pushSenderRef.current, dt * 1000);
       const hits = detectPushHits(selfId, nextChar.motion, neighborsRef.current, pushSenderRef.current);
       pushSenderRef.current = hits.sender;
-      for (const push of hits.events) transportNow.sendEventTo(push.toId, encodePushPayload(push) as unknown as KloetzchenNetEvent);
+      // Schutzblase (#1837): Stolpern wirkt nicht von dir (die Gegenseite verwirft es ohnehin, wenn ihre Blase an ist).
+      if (!bubbleBlocksPush(bubbleRef.current)) for (const push of hits.events) transportNow.sendEventTo(push.toId, encodePushPayload(push) as unknown as KloetzchenNetEvent);
     }
     charStateRef.current = nextChar;
     onStream?.(nextChar.pos[0], nextChar.pos[2]);
@@ -706,16 +726,19 @@ function KloetzchenSceneController({
       const remoteDiag: Record<string, KloetzchenRemoteDiagnostics> = {};
       const neighbors: PushNeighbor[] = [];
       for (const [id, remote] of sampled) {
-        if (Math.hypot(remote.pos[0] - pose.pos[0], remote.pos[2] - pose.pos[2]) <= PUSH_NEIGHBOR_RADIUS) {
+        if (!bubbleBlocksPush(bubbleRef.current) && Math.hypot(remote.pos[0] - pose.pos[0], remote.pos[2] - pose.pos[2]) <= PUSH_NEIGHBOR_RADIUS) {
           neighbors.push({ id, pos: [remote.pos[0], remote.pos[1], remote.pos[2]], vel: [remote.vel[0], remote.vel[1], remote.vel[2]] });
         }
         const ref = getRemotePoseRef(id);
+        const bubbleOn = bubbleRef.current;
+        const dist = bubbleDistance(remote.pos, pose.pos);
+        getRemoteFadeRef(id).current = bubbleOpacity(dist, bubbleOn);
         ref.current = {
           pos: remote.pos,
           vel: remote.vel,
           yaw: remote.yaw,
           grounded: remote.grounded,
-          action: remoteEmotes.actionFor(id, Date.now()) ?? remote.action,
+          action: (inBubble(dist, bubbleOn) ? null : remoteEmotes.actionFor(id, Date.now())) ?? remote.action,
           clip: remote.clip,
         };
         remoteDiag[id] = {
@@ -784,6 +807,7 @@ function KloetzchenSceneController({
           grounded: pose.grounded,
         },
         metrics,
+        worldId,
       ),
     );
 
@@ -836,6 +860,7 @@ function VoxelSceneContent({
   streaming,
   remoteMembers,
   getRemotePoseRef,
+  getRemoteFadeRef,
   dayNight,
   daySync,
   animals,
@@ -863,6 +888,7 @@ function VoxelSceneContent({
   streaming: boolean;
   remoteMembers: readonly RemoteMemberAvatar[];
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
+  getRemoteFadeRef: (id: string) => RefObject<number>;
 }) {
   const materials = useBlockAtlasTexture('#cde9fb', streaming ? STREAM_FOG : undefined);
 
@@ -965,6 +991,7 @@ function VoxelSceneContent({
             spec={member.spec}
             poseRef={getRemotePoseRef(member.id)}
             quality={quality}
+            fadeRef={getRemoteFadeRef(member.id)}
           />
         ))}
         <VoiceMarks selfPoseRef={playerPoseRef} memberIds={remoteMembers.map((m) => m.id)} getPoseRef={getRemotePoseRef} />
@@ -1038,6 +1065,8 @@ function DayPartBadge({ daySync }: { daySync: DaySync }) {
   );
 }
 
+const DEFAULT_SPAWN: readonly [number, number] = [8, 8];
+
 export function KloetzchenStage({
   doc,
   kiste = null,
@@ -1054,6 +1083,10 @@ export function KloetzchenStage({
   placeItem,
   buildMode = false,
   canBuildHere,
+  spawn: spawnXZ = DEFAULT_SPAWN,
+  worldId = meta.id,
+  lobby = false,
+  bubble = false,
   kreislauf = null,
   connection,
   roomState,
@@ -1136,7 +1169,7 @@ export function KloetzchenStage({
   const comfortVignetteRef = useRef<number | null>(0);
   const onYawBumpRef = useRef<((deltaYaw: number) => void) | null>(null);
 
-  const initialSpawn = useMemo(() => gridRef.current.findSpawnPoint(8, 8), []);
+  const initialSpawn = useMemo(() => gridRef.current.findSpawnPoint(spawnXZ[0], spawnXZ[1]), []);
   const incomingPushRef = useRef<PushEvent[]>([]);
   const charStateRef = useRef<VoxelCharacterState>(
     createVoxelCharacterState([initialSpawn[0], initialSpawn[1], initialSpawn[2]]),
@@ -1162,6 +1195,8 @@ export function KloetzchenStage({
   slotCountRef.current = slotCount;
   const placeRef = useRef({ blockId: placeBlockId, item: placeItem });
   placeRef.current = { blockId: placeBlockId, item: placeItem };
+  const lobbyRef = useRef(lobby);
+  lobbyRef.current = lobby;
   const canBuildHereRef = useRef(canBuildHere);
   canBuildHereRef.current = canBuildHere;
 
@@ -1173,6 +1208,17 @@ export function KloetzchenStage({
   const kisteRef = useRef<KisteNet | null>(kiste);
   kisteRef.current = kiste;
   const remotePoseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
+  const remoteFadeRefs = useRef(new Map<string, RefObject<number>>());
+  const getRemoteFadeRef = useCallback((id: string): RefObject<number> => {
+    let ref = remoteFadeRefs.current.get(id);
+    if (!ref) {
+      ref = { current: 1 };
+      remoteFadeRefs.current.set(id, ref);
+    }
+    return ref;
+  }, []);
+  const bubbleRef = useRef(bubble);
+  bubbleRef.current = bubble;
   const [remoteMembers, setRemoteMembers] = useState<readonly RemoteMemberAvatar[]>([]);
   const lastRemoteSigRef = useRef('');
   const latestRoomRef = useRef<RoomMessage | null>(null);
@@ -1218,7 +1264,10 @@ export function KloetzchenStage({
     remoteNamesRef.current = new Map(visiblePeers.map((m) => [m.id, m.name]));
     const activeIds = new Set(visiblePeers.map((m) => m.id));
     for (const key of [...remotePoseRefs.current.keys()]) {
-      if (!activeIds.has(key)) remotePoseRefs.current.delete(key);
+      if (!activeIds.has(key)) {
+        remotePoseRefs.current.delete(key);
+        remoteFadeRefs.current.delete(key);
+      }
     }
     setRemoteMembers(
       visiblePeers.map((m) => ({
@@ -1335,11 +1384,11 @@ export function KloetzchenStage({
           onSelectSlot((selectedSlotRef.current + dir + n) % n);
         },
         onResetView: () => {
-          const spawn = gridRef.current.findSpawnPoint(8, 8);
+          const spawn = gridRef.current.findSpawnPoint(spawnXZ[0], spawnXZ[1]);
           charStateRef.current = createVoxelCharacterState([spawn[0], spawn[1], spawn[2]]);
         },
       }),
-    [onSelectSlot],
+    [onSelectSlot, spawnXZ],
   );
 
   useEffect(() => {
@@ -1368,7 +1417,7 @@ export function KloetzchenStage({
         return;
       }
       if (!canBuildHereRef.current) {
-        onNotice('Nur die Raumleitung darf gerade bauen.', 'warning');
+        onNotice(lobbyRef.current ? 'Im Dorf wird nicht gebaut – hier trifft man sich.' : 'Nur die Raumleitung darf gerade bauen.', 'warning');
         return;
       }
       const grid = gridRef.current;
@@ -1550,6 +1599,9 @@ export function KloetzchenStage({
           return;
         }
         if (ev.type === 'emote') {
+          // Schutzblase (#1837): Emotes aus der Nähe werden nicht gezeigt (weder Hinweis noch Bewegung).
+          const near = bubbleRef.current && inBubble(bubbleDistance(getRemotePoseRef(from).current.pos, playerPoseRef.current.pos), true);
+          if (near) return;
           // Ausgeblendete Personen und der Ruhemodus: fremde Emotes entfallen ganz (#1868/#1869).
           if (hiddenRef.current.has(from) || calmRef.current) return;
           const text = emoteText(remoteNamesRef.current.get(from) ?? 'Jemand', ev.id);
@@ -1757,6 +1809,7 @@ export function KloetzchenStage({
           streaming={streaming}
           remoteMembers={remoteMembers}
           getRemotePoseRef={getRemotePoseRef}
+          getRemoteFadeRef={getRemoteFadeRef}
           dayNight={dayNight}
           daySync={daySync}
           animals={animals}
@@ -1773,6 +1826,7 @@ export function KloetzchenStage({
           hasLocalPet={hasLocalPet}
           selectedSlotRef={selectedSlotRef}
           canBuildHereRef={canBuildHereRef}
+          worldId={worldId}
           youIdRef={youIdRef}
           charStateRef={charStateRef}
           incomingPushRef={incomingPushRef}
@@ -1788,6 +1842,8 @@ export function KloetzchenStage({
           getRemotePoseRef={getRemotePoseRef}
           remoteEmotes={remoteEmotes}
           ownEmoteRef={ownEmoteRef}
+          bubbleRef={bubbleRef}
+          getRemoteFadeRef={getRemoteFadeRef}
           kreislauf={kreislauf}
           onStream={streaming ? onStream : undefined}
           onSound={onSound}
@@ -1838,6 +1894,8 @@ export function KloetzchenStage({
 }
 
 export interface KloetzchenWorldViewProps {
+  /** Ausprägung der Bühne (Standard Klötzchenland; „Dorf Brezelbach“ liefert die feste Karte, #1836). */
+  variant?: KloetzchenVariant;
   playerFigure?: FigureSpec;
   code?: string;
   roomState?: KloetzchenRoomInfo | null;
@@ -1890,6 +1948,7 @@ function coarsePointer(): boolean {
 }
 
 export function KloetzchenWorldView({
+  variant: variantProp,
   playerFigure = DEFAULT_FIGURE,
   code,
   roomState,
@@ -1911,8 +1970,12 @@ export function KloetzchenWorldView({
   reactionChoices = [],
   onReactionPick,
 }: KloetzchenWorldViewProps) {
+  const variant = variantProp ?? KLOETZCHEN_VARIANT;
+  // Schutzblase (#1837): nur Ausprägungen, die sie kennen, nur in einem öffentlichen Raum, und mit dem Gerätewert.
+  const bubblePref = useSyncExternalStore(subscribeBubblePref, getBubblePref, () => true);
+  const bubble = variant.schutzblase === true && roomState?.room?.dorf === true && bubblePref;
   const [doc, setDoc] = useState<KloetzchenDocument>(() =>
-    code ? createStarterKloetzchenDoc() : loadStoredKloetzchenDoc(),
+    code ? createStarterKloetzchenDoc(variant.seed, variant.allowGuestsBuild) : loadStoredKloetzchenDoc(variant),
   );
   const docRef = useRef(doc);
   docRef.current = doc;
@@ -1971,7 +2034,8 @@ export function KloetzchenWorldView({
     }
   }, [katalogOn]);
   const kreislaufOn = useMemo(() => {
-    if (typeof window === 'undefined') return false;
+    // In der Lobby (Dorf) wird nicht geschürft oder gebastelt
+    if (typeof window === 'undefined' || variant.lobby) return false;
     let stored: string | null = null;
     try {
       stored = window.localStorage.getItem(KREISLAUF_SWITCH_KEY);
@@ -1979,7 +2043,7 @@ export function KloetzchenWorldView({
       stored = null;
     }
     return kreislaufEnabled(window.location, stored);
-  }, []);
+  }, [variant]);
   const [kreislaufState, setKreislaufState] = useState<KreislaufState>(() => {
     if (!kreislaufOn) return createKreislaufState();
     // Beutel aus dem Pass-Block `inventar` (HUD H0, #1803), Zielzähler aus dem bisherigen Schlüssel.
@@ -2037,9 +2101,10 @@ export function KloetzchenWorldView({
 
   const tableGame = useMemo(() => {
     if (!tablesEnabled()) return null;
-    const i = nearestTableSite(hud.pos[0], hud.pos[2]);
-    return i === null ? null : (DORF_TISCHE[i] ?? null);
-  }, [hud.pos]);
+    const i = nearestSiteIndex(variant.tableSites, hud.pos[0], hud.pos[2]);
+    return i === null ? null : (variant.tables[i] ?? null);
+  }, [hud.pos, variant]);
+  const zoneName = variant.zoneAt ? variant.zoneAt(hud.pos[0], hud.pos[2]) : null;
   const tableGameRef = useRef(tableGame);
   tableGameRef.current = tableGame;
   const onOpenGameRef = useRef(onOpenGame);
@@ -2061,7 +2126,9 @@ export function KloetzchenWorldView({
   const people = useMemo(() => worldPeople(roomForPeople, roomState?.you ?? null, Date.now()), [roomForPeople, roomState?.you]);
 
   const isHost = !code || youId === hostId;
-  const canBuildHere = !code || hasKloetzchenBuildPermission(doc.allowGuestsBuild, youId, hostId);
+  const startXZ = useMemo(() => (variant.lobby ? startFromSearch() : null) ?? variant.spawn, [variant]);
+  const lobbyBuild = useMemo(() => !variant.lobby || lobbyBuildEnabled(), [variant]);
+  const canBuildHere = lobbyBuild && (!code || hasKloetzchenBuildPermission(doc.allowGuestsBuild, youId, hostId));
   const forceTouch = typeof window !== 'undefined' && (window.location.hash.includes('touch=1') || window.location.search.includes('touch=1'));
 
   const handleDocumentChanged = useCallback(
@@ -2069,14 +2136,14 @@ export function KloetzchenWorldView({
       docRef.current = nextDoc;
       setDoc(nextDoc);
       if (!code || isHost) {
-        saveStoredKloetzchenDoc(nextDoc);
+        saveStoredKloetzchenDoc(nextDoc, variant);
       }
       if (syncEvent) {
         const win = window as unknown as { __kloetzchenSendEvent?: (ev: KloetzchenNetEvent) => void };
         win.__kloetzchenSendEvent?.(syncEvent);
       }
     },
-    [code, isHost],
+    [code, isHost, variant],
   );
 
   const handleResetWorld = useCallback(async () => {
@@ -2085,13 +2152,13 @@ export function KloetzchenWorldView({
       return;
     }
     const ok = await askConfirm({
-      title: 'Klötzchenland zurücksetzen?',
-      text: 'Dadurch werden alle gesetzten und abgebauten Blöcke auf die Startlandschaft zurückgesetzt.',
+      title: variant.resetTitle,
+      text: variant.resetText,
       action: 'Zurücksetzen',
     });
     if (!ok) return;
     const fresh = {
-      ...createStarterKloetzchenDoc(docRef.current.seed),
+      ...createStarterKloetzchenDoc(docRef.current.seed, docRef.current.allowGuestsBuild),
       rev: docRef.current.rev + 1,
       allowGuestsBuild: docRef.current.allowGuestsBuild,
     };
@@ -2333,7 +2400,7 @@ export function KloetzchenWorldView({
     <div
       ref={shellRef}
       className="kzl-shell"
-      data-world-stage={meta.id}
+      data-world-stage={variant.id}
       data-camera-mode={cameraMode}
       data-fullscreen={vm.vollbild ? '1' : undefined}
     >
@@ -2342,7 +2409,12 @@ export function KloetzchenWorldView({
           <button type="button" className="kzl-btn" onClick={onBack}>
             Zurück
           </button>
-          <h1 className="kzl-title">{meta.name}</h1>
+          <h1 className="kzl-title">{variant.name}</h1>
+          {zoneName && (
+            <span className="kzl-zone" data-testid="kzl-zone" aria-live="polite">
+              {zoneName}
+            </span>
+          )}
 
           {vmEnabled && (
             <div className="kzl-group" role="group" aria-label="Ansicht und Maus">
@@ -2513,14 +2585,16 @@ export function KloetzchenWorldView({
 
         <div className="kzl-bar kzl-bar-welt">
           {dayNight && <DayPartBadge daySync={daySync} />}
-          <div className="kzl-group" role="group" aria-label="Bauen">
-            <button type="button" className="kzl-btn kzl-btn-action kzl-nur-maus" data-action="place-block" disabled={!canBuildHere} onClick={() => actionTriggerRef.current?.interact('place')}>
-              Setzen
-            </button>
-            <button type="button" className="kzl-btn kzl-btn-danger kzl-nur-maus" data-action="break-block" disabled={!canBuildHere} onClick={() => actionTriggerRef.current?.interact('break')}>
-              Abbauen
-            </button>
-          </div>
+          {!variant.lobby && (
+            <div className="kzl-group" role="group" aria-label="Bauen">
+              <button type="button" className="kzl-btn kzl-btn-action kzl-nur-maus" data-action="place-block" disabled={!canBuildHere} onClick={() => actionTriggerRef.current?.interact('place')}>
+                Setzen
+              </button>
+              <button type="button" className="kzl-btn kzl-btn-danger kzl-nur-maus" data-action="break-block" disabled={!canBuildHere} onClick={() => actionTriggerRef.current?.interact('break')}>
+                Abbauen
+              </button>
+            </div>
+          )}
           {connection && (
             <div className="kzl-group" role="group" aria-label="Sagen und Leute">
               <button type="button" className="kzl-btn" data-action="social-menu" onClick={() => setSocial('main')}>
@@ -2562,6 +2636,10 @@ export function KloetzchenWorldView({
           placeItem={placeItem}
           buildMode={hudMode === 'bauen'}
           canBuildHere={canBuildHere}
+          spawn={startXZ}
+          worldId={variant.id}
+          lobby={variant.lobby}
+          bubble={bubble}
           kreislauf={kreislaufBridge}
           kiste={kisteNet}
           connection={connection}

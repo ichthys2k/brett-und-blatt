@@ -266,6 +266,15 @@
   font-size: 0.8rem;
   font-weight: 700;
 }
+/* Ortsname der Welt mit festen Orten (Dorf Brezelbach, #1836) */
+.kzl-zone {
+  padding: 0.2rem 0.6rem;
+  border-radius: 0.5rem;
+  background: #f3ead2;
+  color: #3f2a18;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
 @media (pointer: coarse) {
   /* Auf dem Handy liegen Setzen und Abbauen auf den Daumenknöpfen der Welt. */
   .kzl-nur-maus {

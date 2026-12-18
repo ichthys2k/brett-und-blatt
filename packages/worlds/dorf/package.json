@@ -1,0 +1,25 @@
+{
+  "name": "@brett-und-blatt/world-dorf",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Dorf Brezelbach (#1836, D0): feste Voxel-Welt als Lobby mit Marktplatz, Rathaus, Taverne, Spielvierteln, Stadtmauer und Ländereien; baut auf Klötzchenland (Bühne, Netz, Tageszeit, Emotes) auf.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./meta": "./src/meta.ts",
+    "./karte": "./src/karte.ts",
+    "./ui": "./src/ui/index.tsx"
+  },
+  "dependencies": {
+    "@brett-und-blatt/engine": "workspace:*",
+    "@brett-und-blatt/welt3d": "workspace:*",
+    "@brett-und-blatt/world-kloetzchenland": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "react": "^19.3.1"
+  }
+}
