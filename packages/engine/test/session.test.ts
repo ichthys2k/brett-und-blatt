@@ -385,3 +385,20 @@ describe('Bedenkpause der Bots (delayMs)', () => {
     session.dispose();
   });
 });
+
+describe('Züge vom Netz (SPL-1-6, SPL-2-2)', () => {
+  it('ein kaputter Zug gilt als nicht erlaubt, auch wenn isLegal dabei wirft', () => {
+    const strict: GameModule<NimState, NimMove> = { ...nim, isLegal: (s, actor, move) => actor === s.turn && move.take >= 1 && move.take <= 3 };
+    const session = new LocalSession(strict, { gameId: 'nim', seats: [{ kind: 'human', name: 'A' }, { kind: 'human', name: 'B' }], options: {}, seed: 's', time: { kind: 'none' } }, { botRunner: inlineBotRunner([strict]) });
+    expect(session.submit(0, null as unknown as NimMove)).toBe(false);
+    expect(session.submit(0, { take: 1 })).toBe(true);
+  });
+
+  it('Bot-Züge (quizBot) darf kein Mensch schicken', () => {
+    type M = NimMove | { type: 'quizBot'; level: 'hard' };
+    const withBotMove = { ...nim, isLegal: (s: NimState, actor: number | 'system', move: M) => actor === s.turn && ('type' in move || (move.take >= 1 && move.take <= 3)), applyMove: (s: NimState, actor: number | 'system', move: M) => nim.applyMove(s, actor, 'type' in move ? { take: 1 } : move) } as unknown as GameModule<NimState, M>;
+    const session = new LocalSession(withBotMove, { gameId: 'nim', seats: [{ kind: 'human', name: 'A' }, { kind: 'human', name: 'B' }], options: {}, seed: 's', time: { kind: 'none' } }, { botRunner: inlineBotRunner([withBotMove]) });
+    expect(session.submit(0, { type: 'quizBot', level: 'hard' })).toBe(false);
+    expect(session.log).toHaveLength(0);
+  });
+});
