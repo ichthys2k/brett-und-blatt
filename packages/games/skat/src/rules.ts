@@ -60,8 +60,6 @@ export type SkatMove =
   | { type: 'discard'; cards: [CardId, CardId] }
   | { type: 'declare'; declaration: SkatDeclaration }
   | { type: 'play'; card: CardId }
-  | { type: 'concede' }
-  | { type: 'claimRest' }
   | { type: 'nextGame' };
 
 export interface GameSummary {
@@ -95,7 +93,7 @@ export interface SkatState {
   highestBid: number;
 
   // Reiz-Details
-  biddingStage: 'mh_vh' | 'hh_winner' | 'done';
+  biddingStage: 'mh_vh' | 'hh_winner' | 'vh_only' | 'done';
   biddingSpeaker: number; // seat der aktuell handeln muss
   biddingListener: number; // seat des Partners im Reiz-Dialog
   biddingAwaitingAnswer: boolean; // true wenn Listener gefragt ist ("Ja" oder "Passe")
@@ -511,14 +509,6 @@ function applySkatMove(state: SkatState, move: SkatMove, player: number): SkatSt
     };
   }
 
-  if (move.type === 'concede' && state.phase === 'play' && player === state.declarerSeat) {
-    return finishGame(state, { conceded: true });
-  }
-
-  if (move.type === 'claimRest' && state.phase === 'play' && player === state.declarerSeat) {
-    return finishGame(state, { claimed: true });
-  }
-
   if (move.type === 'play' && state.phase === 'play') {
     return handlePlayCard(state, move.card, player);
   }
@@ -578,15 +568,43 @@ function handleBiddingMove(state: SkatState, move: SkatMove, player: number): Sk
     }
   }
 
+  // Mittel- und Hinterhand haben gepasst: Vorhand darf das Spiel noch mit 18 übernehmen (ISkO).
+  if (state.biddingStage === 'vh_only') {
+    if (move.type === 'hold') {
+      return {
+        ...state,
+        phase: 'skatDecision',
+        declarerSeat: vh,
+        highestBid: 18,
+        currentBidValue: 18,
+        biddingStage: 'done',
+        biddingAwaitingAnswer: false,
+      };
+    }
+    if (move.type === 'pass') {
+      return { ...state, phase: 'passedOut', passedSeats: [...state.passedSeats, player] };
+    }
+  }
+
   if (state.biddingStage === 'hh_winner') {
     if (move.type === 'pass') {
       const passed = [...state.passedSeats, player];
+      if (!state.biddingAwaitingAnswer && state.highestBid === 0 && state.passedSeats.includes(mh)) {
+        return {
+          ...state,
+          passedSeats: passed,
+          biddingStage: 'vh_only',
+          biddingSpeaker: vh,
+          biddingListener: vh,
+          biddingAwaitingAnswer: true,
+        };
+      }
       // Wenn der Sprecher (HH) passt: Der Listener ist der Sieger!
       // Wenn der Listener (der frühere Sieger) passt: Der Sprecher (HH) ist der Sieger!
       const winner = state.biddingAwaitingAnswer ? hh : state.biddingListener;
 
       // Haben alle drei gepasst? (Eingepasst)
-      if (passed.length >= 3 || (passed.includes(mh) && passed.includes(hh) && state.highestBid === 0)) {
+      if (passed.length >= 3) {
         return {
           ...state,
           phase: 'passedOut',
@@ -696,7 +714,7 @@ function handlePlayCard(state: SkatState, card: CardId, player: number): SkatSta
 
 function finishGame(
   state: SkatState,
-  shortcut?: { conceded?: boolean; claimed?: boolean; nullLost?: boolean },
+  shortcut?: { nullLost?: boolean },
 ): SkatState {
   const declarer = state.declarerSeat ?? state.activeSeats[0];
   const decl = state.declaration || { gameType: 'grand' as const };
@@ -716,11 +734,8 @@ function finishGame(
   let won = false;
   let overbid = false;
 
-  if (shortcut?.conceded || shortcut?.nullLost) {
+  if (shortcut?.nullLost) {
     won = false;
-  } else if (shortcut?.claimed) {
-    won = true;
-    declarerEyes = 120;
   } else if (decl.gameType === 'null') {
     won = state.declarerTricksCount === 0;
   } else {
@@ -731,8 +746,14 @@ function finishGame(
     }
   }
 
-  const schneiderMade = opponentEyes <= 30;
-  const schwarzMade = state.completedTricks.every((t) => t.winner === declarer);
+  // Gewonnen: Schneider/Schwarz der Gegner zählt. Verloren: „Schneider/Schwarz verloren“ des Alleinspielers
+  // (höchstens 30 Augen bzw. kein Stich) erhöht den Verlustwert ebenso um eine Stufe (SPL-4-3).
+  const played = state.completedTricks.length > 0;
+  const schneiderMade = opponentEyes <= 30 || (!won && played && declarerEyes <= 30);
+  const schwarzMade =
+    played &&
+    (state.completedTricks.every((t) => t.winner === declarer) ||
+      (!won && state.completedTricks.every((t) => t.winner !== declarer)));
 
   const gameValue = calculateGameValue(decl, allCards, { schneiderMade, schwarzMade });
 
@@ -883,6 +904,12 @@ export function playerView(state: SkatState, seat: SeatId | 'spectator'): SkatSt
 
 export function sampleHidden(view: SkatState, seat: SeatId, rng: Rng): SkatState {
   const knownCards = new Set<CardId>();
+  // Auch offen liegende fremde Hände (Ouvert) sind bekannt und dürfen nicht noch einmal verteilt werden.
+  for (const s of view.activeSeats) {
+    for (const c of view.hands[s] || []) {
+      if (c !== 'back') knownCards.add(c);
+    }
+  }
   for (const c of view.hands[seat] || []) {
     if (c !== 'back') knownCards.add(c);
   }
