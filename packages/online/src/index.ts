@@ -1,6 +1,7 @@
 export * from './protocol';
 export * from './worldPlausibility';
 export * from './phrases';
+export * from './social';
 export { ROOM_CODE_LENGTH, ROOM_EMOJIS, parseRoomCode, randomRoomCode } from './codes';
 export { MAX_NAME_LENGTH, cleanAvatar, cleanName } from './names';
 export {
@@ -80,6 +81,7 @@ export * from './webpush';
 export { DEADLINE_LEAD_MS, PUSH_SENDS_PER_RUN, claimSilently, newTournamentPushState, nextPushWakeup, planTournamentPush, pushApplies, pushStateFromJSON, pushStateToJSON, runTournamentPush, type PushNotice, type TournamentPushState } from './tournament/push';
 export { TTL_TURN_S, deliverTurnPush } from './room-push';
 export * from './tavern';
+export * from './dorf';
 export * from './ai-quota';
 export * from './features';
 export * from './redeem';

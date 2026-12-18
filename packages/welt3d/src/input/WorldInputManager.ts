@@ -141,6 +141,7 @@ export class WorldInputManager {
     actionHeld: false,
     actionQueued: false,
     sprintHeld: false,
+    crouchHeld: false,
   };
 
   private prevTool = { lb: false, rb: false };
@@ -314,7 +315,7 @@ export class WorldInputManager {
     this.touchState.lookY = Number.isFinite(y) ? y : 0;
   }
 
-  setTouchButton(button: 'jump' | 'primary' | 'secondary' | 'action' | 'sprint', pressed: boolean): void {
+  setTouchButton(button: 'jump' | 'primary' | 'secondary' | 'action' | 'sprint' | 'crouch', pressed: boolean): void {
     if (button === 'jump') {
       if (pressed && !this.touchState.jumpHeld) this.touchState.jumpQueued = true;
       this.touchState.jumpHeld = pressed;
@@ -329,6 +330,8 @@ export class WorldInputManager {
       this.touchState.actionHeld = pressed;
     } else if (button === 'sprint') {
       this.touchState.sprintHeld = pressed;
+    } else if (button === 'crouch') {
+      this.touchState.crouchHeld = pressed;
     }
   }
 
@@ -393,6 +396,7 @@ export class WorldInputManager {
       actionHeld: false,
       actionQueued: false,
       sprintHeld: false,
+      crouchHeld: false,
     };
   }
 
@@ -499,6 +503,7 @@ export class WorldInputManager {
           sprintHeld: k.has('ShiftLeft') || k.has('ShiftRight'),
           actionHeld: this.hechtKeys().some((code) => k.has(code)),
           actionQueued: this.keyQueued.action,
+          crouchHeld: k.has('KeyZ'),
           emote: this.keyQueued.emote,
         },
         pointer: {
@@ -519,6 +524,7 @@ export class WorldInputManager {
           actionHeld: this.touchState.actionHeld,
           actionQueued: this.touchState.actionQueued,
           sprintHeld: this.touchState.sprintHeld,
+          crouchHeld: this.touchState.crouchHeld,
         },
         gamepad: pad.connected
           ? {
@@ -531,6 +537,7 @@ export class WorldInputManager {
               secondaryHeld: pad.secondaryHeld,
               sprintHeld: pad.sprintHeld,
               actionHeld: pad.actionHeld,
+              crouchHeld: pad.crouchHeld ?? false,
             }
           : undefined,
         xr: xrData,

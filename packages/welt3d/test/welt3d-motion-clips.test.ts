@@ -175,3 +175,52 @@ describe('welt3d #1819: neue Clips im Katalog und im Pose-Paket', () => {
     expect(figureClipFor('fliegen', 'pet')!.id).toBe('fliegen');
   });
 });
+
+describe('welt3d #1831: Ducken, Kriechen, Rolle, Doppelsprung und Hangeln aus dem Zustand', () => {
+  const cases: [string, MotionClipState, Parameters<typeof clipForMotion>[1], string | null][] = [
+    ['Ducken im Stand', { ...base, crouch: { ducking: true } }, {}, 'ducken'],
+    ['Kriechen: geduckt und in Bewegung', { ...base, vel: [1.5, 0, 0], crouch: { ducking: true } }, {}, 'kriechen'],
+    ['Rolle', { ...base, vel: [6, 0, 0], crouch: { ducking: true, rollMs: 400 } }, {}, 'rollen'],
+    ['Rolle geht vor Landen', { ...base, crouch: { ducking: true, rollMs: 400 } }, { landRemainingMs: 120 }, 'rollen'],
+    ['Landen ohne Rolle', base, { landRemainingMs: 120 }, 'landen'],
+    ['Doppelsprung in der Luft', { ...base, grounded: false, vel: [0, 3, 0], doubleJump: { ms: 300 } }, {}, 'doppelsprung'],
+    ['Doppelsprung abgelaufen: Springen', { ...base, grounded: false, vel: [0, 3, 0], doubleJump: { ms: 0 } }, {}, 'springen'],
+    ['Hangeln an der Kante', { ...base, grounded: false, ledge: { mode: 'hang', shimmy: -1.6 } }, {}, 'hangeln'],
+    ['Kante ohne Seitenbewegung', { ...base, grounded: false, ledge: { mode: 'hang', shimmy: 0 } }, {}, 'kante_greifen'],
+    ['Eingabefeld überschreibt: Ducken aus', { ...base, crouch: { ducking: true } }, { crouch: false }, null],
+    ['Eingabefeld überschreibt: Rolle', base, { rollMs: 200 }, 'rollen'],
+    ['Eingabefeld überschreibt: Hangeln aus', { ...base, grounded: false, ledge: { mode: 'hang', shimmy: 1 } }, { hangMove: false }, 'kante_greifen'],
+  ];
+  for (const [name, state, input, expected] of cases) {
+    it(name, () => expect(clipForMotion(state, input)).toBe(expected));
+  }
+
+  it('Bewegung reduzieren: keine Rolle und kein Doppelsprung-Wirbel, Ducken bleibt', () => {
+    expect(clipForMotion({ ...base, crouch: { ducking: true, rollMs: 300 } }, { reducedMotion: true })).toBe('ducken');
+    expect(clipForMotion({ ...base, grounded: false, vel: [0, 3, 0], doubleJump: { ms: 300 } }, { reducedMotion: true })).toBe('springen');
+  });
+
+  it('der Zustand des echten Bewegungskerns passt in die strukturellen Typen', async () => {
+    const { replayInputs } = await import('@brett-und-blatt/physik3d/replay');
+    const sprint = Array.from({ length: 40 }, () => ({ moveX: 0, moveZ: 1, jumpHeld: false, jumpPressed: false, sprintHeld: true }));
+    const roll = replayInputs([...sprint, ...sprint.map((i) => ({ ...i, crouchHeld: true }))]);
+    expect(clipForMotion(roll.trail[40]!)).toBe('rollen');
+    const duck = replayInputs([...sprint.slice(0, 10), ...sprint.slice(0, 40).map(() => ({ moveX: 0, moveZ: 1, jumpHeld: false, jumpPressed: false, crouchHeld: true }))]);
+    expect(clipForMotion(duck.final)).toBe('kriechen');
+    const jumps = Array.from({ length: 60 }, (_, i) => ({ moveX: 0, moveZ: 0, jumpHeld: true, jumpPressed: i === 2 || i === 20 }));
+    const dj = replayInputs(jumps, { env: { doubleJump: true } });
+    expect(clipForMotion(dj.trail[21]!)).toBe('doppelsprung');
+  });
+});
+
+describe('Neigung des Rumpfs (Rückmeldung Cornelius 18.12.2026)', () => {
+  it('Hecht, Kriechen, Schwimmen, Tauchen, Gleiten, Fliegen und Rollen kippen den Rumpf nach vorn (rx ≤ 0 am Rumpf)', () => {
+    for (const id of ['hecht', 'kriechen', 'schwimmen', 'tauchen', 'gleiten', 'fliegen', 'rollen']) {
+      const clip = figureClip(id);
+      expect(clip, id).toBeTruthy();
+      const rxs = (clip!.tracks.body ?? []).map((key) => key.rx ?? 0);
+      expect(Math.min(...rxs), id).toBeLessThan(0);
+      expect(Math.max(...rxs), id).toBeLessThanOrEqual(0);
+    }
+  });
+});

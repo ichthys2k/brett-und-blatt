@@ -4,7 +4,7 @@
 // Springen, alle Kameramodi, Kurse, Leistungsbudget (`PERF_BUDGET`) sowie `window.__worldContext`.
 //
 //   corepack pnpm --filter @brett-und-blatt/web build
-//   node scripts/welt-rauchtest.mjs [spielwiese | gipfelhuepfer | brezelbach-3d | kloetzchenland | sammelfieber]
+//   node scripts/welt-rauchtest.mjs [spielwiese | gipfelhuepfer | brezelbach-3d | kloetzchenland | sammelfieber | dorf]
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -21,7 +21,7 @@ const camerasToCheck = isPlayground
   ? ['first', 'side25d', 'topdown', 'vrDiorama', 'third']
   : target === 'brezelbach-3d'
     ? ['third', 'vrDiorama', 'topdown']
-    : target === 'kloetzchenland'
+    : target === 'kloetzchenland' || target === 'dorf'
       ? ['third', 'vrDiorama', 'first']
       : target === 'sammelfieber'
         ? ['third', 'vrDiorama', 'topdown']
@@ -119,7 +119,7 @@ function assert(cond, msg) {
 }
 
 /** Welten mit HUD (`WorldInfo.hud`, H2 #1805): Touch-Steuerung aus der HUD-Aufstellung, Reaktionen im Radialmenü. */
-const hudWorld = target === 'kloetzchenland' || target === 'gipfelhuepfer' || target === 'sammelfieber';
+const hudWorld = target === 'kloetzchenland' || target === 'dorf' || target === 'gipfelhuepfer' || target === 'sammelfieber';
 const JUMP_SELECTOR = '.w3d-touch-btn-jump, .hud-thumb[data-hud-thumb="jump"]';
 const TOUCH_BUTTON_SELECTOR = '.w3d-touch-btn, .hud-thumb';
 
@@ -252,7 +252,7 @@ try {
     assert(startCtx && startCtx.player, 'Desktop: __worldContext.player fehlt');
     assert(startCtx.worldId === expectedWorldId, `Desktop: unerwartete worldId=${startCtx.worldId}`);
 
-    if (target === 'kloetzchenland') {
+    if (target === 'kloetzchenland' || target === 'dorf') {
       // Schnellleiste aus hud.ts (#1804): Platz 3 ist Fachwerk.
       await page.locator('[data-hud-slot="3"]').click();
     } else {
@@ -260,7 +260,7 @@ try {
     }
     // Sammelfieber: nach links (−x) laufen. Rechts vom Startplatz stehen je nach Zufallsfeld Drehbalken oder Schiebetor;
     // ein Stoß lässt die Figur 600 ms stolpern, und in dieser Zeit zählt kein Sprung (#1808, in etwa jedem vierten Feld).
-    const walkKey = isPlayground || target === 'kloetzchenland' ? 'KeyW' : target === 'sammelfieber' ? 'KeyA' : 'KeyD';
+    const walkKey = isPlayground || target === 'kloetzchenland' || target === 'dorf' ? 'KeyW' : target === 'sammelfieber' ? 'KeyA' : 'KeyD';
     await page.keyboard.down(walkKey);
     const walkClips = new Set();
     for (let i = 0; i < 9; i += 1) {
@@ -451,8 +451,8 @@ try {
     const cx = stickBox.x + stickBox.width / 2;
     const cy = stickBox.y + stickBox.height / 2;
     // Sammelfieber wie am Desktop nach links (Hindernisse rechts vom Start, siehe oben).
-    const dragDx = isPlayground || target === 'kloetzchenland' ? 0 : target === 'sammelfieber' ? -36 : 36;
-    const dragDy = isPlayground || target === 'kloetzchenland' ? -36 : 0;
+    const dragDx = isPlayground || target === 'kloetzchenland' || target === 'dorf' ? 0 : target === 'sammelfieber' ? -36 : 36;
+    const dragDy = isPlayground || target === 'kloetzchenland' || target === 'dorf' ? -36 : 0;
     await page.mouse.move(cx, cy);
     await page.mouse.down();
     await page.mouse.move(cx + dragDx, cy + dragDy, { steps: 6 });

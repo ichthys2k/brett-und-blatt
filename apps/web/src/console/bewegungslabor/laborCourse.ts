@@ -10,6 +10,9 @@
  * (Tag `noLedge`) und ein Leiterturm mit Leiter-Zone (#1762 M3). Zuletzt Wasser und Luft (#1823): ein Becken zum
  * Schwimmen, Tauchen und Herausspringen, eine 8 m breite Gleiter-Lücke (Sprung, Taste halten) und eine Auftriebssäule
  * (Sprungtaste steigt) mit einer hohen Plattform daneben – als Bonus hinter dem Ziel, außerhalb der Zeitnahme.
+ * Dahinter der zweite Bonus (#1831): ein Kriech-Tunnel mit niedriger Decke (Ducken, Kriechen, Rolle), ein 3,3 m hoher
+ * Block für den Doppelsprung (Schalter „Doppelsprung“ im Labor; ohne ihn bleibt er unerreichbar, der Weg führt daran
+ * vorbei) und ein Kantenblock zum Hangeln (an der Kante hängend seitlich bewegen).
  */
 import {
   ICE_FRICTION,
@@ -443,15 +446,95 @@ function buildWaterAirSection(startX: number): {
   return { blocks, sensors, endX: x, pool: { x0: poolX0, x1: poolX0 + LABOR_POOL_LENGTH }, glideGap: { x0: gapX0, x1: gapX1 }, flyX: { x0: flyX0, x1: flyX1 } };
 }
 
-/** Ende des gewerteten Laufs (Ziel); Wasser und Luft liegen als Bonus dahinter und zählen nicht zur Zeitnahme. */
+/* ---- Ducken, Doppelsprung und Hangeln (#1831) hinter Wasser und Luft ---- */
+
+/** Kriech-Tunnel: Länge (m) und Höhe der Deckenunterseite über dem Boden (m); die stehende Figur ist 1,4 m, die geduckte 0,8 m hoch. */
+export const LABOR_CRAWL_LENGTH = 7;
+export const LABOR_CRAWL_CLEARANCE = 1;
+/** Block für den Doppelsprung: Höhe (m); ein Sprung (≈ 1,8 m) samt Kante greifen (höchstens ≈ 3,1 m) reicht nicht, der Doppelsprung schon. Er steht auf der einen Hälfte, auf der anderen führt der Weg vorbei. */
+export const LABOR_DOUBLEJUMP_HEIGHT = 3.3;
+/** Kantenblock zum Hangeln: Höhe (m, greifbar wie die Kantenblöcke des Hecht-Abschnitts). */
+export const LABOR_HANG_HEIGHT = 2.4;
+
+function buildDuckSection(startX: number): {
+  blocks: LaborBlock[];
+  sensors: WorldSensorSpec[];
+  endX: number;
+  crawl: { x0: number; x1: number };
+  doubleJumpBlockId: string;
+  hangBlockId: string;
+} {
+  const blocks: LaborBlock[] = [];
+  const sensors: WorldSensorSpec[] = [];
+  let x = startX;
+  const W = LABOR_HALF_WIDTH * 2;
+  const strip = (id: string, length: number, label?: string): number => {
+    blocks.push({ id, ...(label ? { label } : {}), center: [x + length / 2, -0.5, 0], size: [length, 1, W], color: FLOOR });
+    const from = x;
+    x += length;
+    return from;
+  };
+  strip('dk-pad-start', 8);
+  sensors.push({ id: 'cp-ducken', kind: 'checkpoint', position: [x - 1.5, 0.9, 0], half: [0.8, 0.9, 4], tag: 'ducken' });
+  // 1. Kriech-Tunnel: niedrige Decke über dem ganzen Weg; geduckt (Taste halten) kommt man hindurch, im Sprint mit einer Rolle schneller.
+  strip('dk-pad-0', 6, 'Ducken: Taste halten');
+  const crawlX0 = x;
+  strip('dk-tunnel-boden', LABOR_CRAWL_LENGTH);
+  blocks.push({
+    id: 'dk-tunnel-decke',
+    label: 'Kriechen und Rolle',
+    labelAt: [crawlX0 + LABOR_CRAWL_LENGTH / 2, LABOR_CRAWL_CLEARANCE + 1.2, 0],
+    center: [crawlX0 + LABOR_CRAWL_LENGTH / 2, LABOR_CRAWL_CLEARANCE + 0.25, 0],
+    size: [LABOR_CRAWL_LENGTH, 0.5, W],
+    color: '#8d7a5c',
+  });
+  const crawlX1 = x;
+  strip('dk-pad-1', 6);
+  // 2. Doppelsprung-Block auf der einen Hälfte (z < 0); der Weg führt auf der anderen vorbei.
+  strip('dk-pad-2', 4, 'Doppelsprung (Schalter oben)');
+  const djX = x;
+  strip('dk-dj-boden', 5);
+  blocks.push({
+    id: 'dk-doppelsprung-block',
+    label: `${LABOR_DOUBLEJUMP_HEIGHT.toString().replace('.', ',')} m`,
+    center: [djX + 2.5, LABOR_DOUBLEJUMP_HEIGHT / 2, -LABOR_HALF_WIDTH / 2],
+    size: [2, LABOR_DOUBLEJUMP_HEIGHT, LABOR_HALF_WIDTH],
+    color: BAR,
+  });
+  sensors.push({ id: 'cp-doppelsprung', kind: 'checkpoint', position: [djX + 2.5, LABOR_DOUBLEJUMP_HEIGHT + 0.9, -LABOR_HALF_WIDTH / 2], half: [0.8, 0.9, 1.5], tag: 'doppelsprung' });
+  strip('dk-pad-3', 6);
+  // 3. Kantenblock über die ganze Breite: greifen, an der Kante entlang hangeln, hochziehen.
+  strip('dk-pad-4', 4, 'Hangeln: an der Kante seitlich');
+  const hangX = x;
+  blocks.push({
+    id: 'dk-hang-block',
+    label: `${LABOR_HANG_HEIGHT.toString().replace('.', ',')} m`,
+    center: [hangX + 1.5, LABOR_HANG_HEIGHT / 2, 0],
+    size: [3, LABOR_HANG_HEIGHT, W],
+    color: BAR,
+  });
+  x += 3;
+  sensors.push({ id: 'cp-hangeln', kind: 'checkpoint', position: [hangX + 1.5, LABOR_HANG_HEIGHT + 0.9, 0], half: [0.8, 0.9, 3], tag: 'hangeln' });
+  strip('dk-pad-end', 8);
+  return { blocks, sensors, endX: x, crawl: { x0: crawlX0, x1: crawlX1 }, doubleJumpBlockId: 'dk-doppelsprung-block', hangBlockId: 'dk-hang-block' };
+}
+
+/** Ende des gewerteten Laufs (Ziel); Wasser und Luft sowie Ducken, Doppelsprung und Hangeln liegen als Bonus dahinter und zählen nicht zur Zeitnahme. */
 export const LABOR_RUN_END_X = MOVES.endX;
 const WATERAIR = buildWaterAirSection(MOVES.endX);
+const DUCK = buildDuckSection(WATERAIR.endX);
 /** Becken (x von/bis), Gleiter-Lücke und Auftriebssäule des Abschnitts Wasser und Luft. */
 export const LABOR_POOL_RANGE = WATERAIR.pool;
 export const LABOR_GLIDE_GAP_RANGE = WATERAIR.glideGap;
 export const LABOR_FLY_RANGE = WATERAIR.flyX;
-/** Ende des Abschnitts Wasser und Luft und damit des Parcours (hinter dem Ziel). */
-export const LABOR_END_X = WATERAIR.endX;
+/** Ende des Abschnitts Wasser und Luft (hinter dem Ziel); danach folgt der Abschnitt Ducken, Doppelsprung und Hangeln. */
+export const LABOR_WATERAIR_END_X = WATERAIR.endX;
+/** Kriech-Tunnel (x von/bis) sowie Kennungen des Doppelsprung-Blocks und des Hang-Blocks. */
+export const LABOR_CRAWL_RANGE = DUCK.crawl;
+export const LABOR_DOUBLEJUMP_BLOCK_ID = DUCK.doubleJumpBlockId;
+export const LABOR_HANG_BLOCK_ID = DUCK.hangBlockId;
+/** Ende des Parcours (hinter dem Ziel). */
+export const LABOR_END_X = DUCK.endX;
 /** Wasserbecken, Gleit- und Auftriebszonen (Sensoren) zum Einzeichnen. */
 export const LABOR_WATER_ZONES: readonly WorldSensorSpec[] = WATERAIR.sensors.filter((s) => s.kind === 'water');
 export const LABOR_AIR_ZONES: readonly WorldSensorSpec[] = WATERAIR.sensors.filter((s) => s.kind === 'glide' || s.kind === 'fly');
@@ -479,6 +562,7 @@ export const LABOR_BLOCKS: readonly LaborBlock[] = [
   ...WALLS.blocks,
   ...MOVES.blocks,
   ...WATERAIR.blocks,
+  ...DUCK.blocks,
 ];
 
 /** Bewegte Plattform über der letzten Lücke (Hin- und Herfahrt, 10 m). */
@@ -503,6 +587,7 @@ export const LABOR_SENSORS: readonly WorldSensorSpec[] = [
   ...WALLS.sensors,
   ...MOVES.sensors,
   ...WATERAIR.sensors,
+  ...DUCK.sensors,
   { id: 'goal-labor', kind: 'goal', position: [LABOR_RUN_END_X - 2, 1.2, 0], half: [1.2, 1.2, 3], tag: 'ziel' },
   { id: 'hazard-void', kind: 'hazard', position: [LABOR_END_X / 2, -6, 0], half: [LABOR_END_X, 1.5, 40], tag: 'tief' },
 ];
