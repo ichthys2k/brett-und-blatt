@@ -499,6 +499,11 @@ export class Room {
     return [...this.members.values()].filter((m) => m.disconnectedAt === null).length;
   }
 
+  /** Taverne oder Welt: Meldungen blenden Personen zeitweise aus (#916, #1869). */
+  private moderated(): boolean {
+    return this.tavern || this.worldRoom;
+  }
+
   isTavern(): boolean {
     return this.tavern;
   }
@@ -1036,7 +1041,13 @@ export class Room {
         return;
       }
       if ((message.type === 'react' || message.type === 'say') && this.tavernReports.hiddenUntil(member.id, this.deps.now()) !== null) return;
-    } else if (message.type === 'reportMember') return deny();
+    } else if (message.type === 'reportMember') {
+      // Welt-Räume (#1869): gleiche Regel wie in der Taverne, zwei Meldende blenden eine Person zehn Minuten aus.
+      const target = this.members.get(message.member);
+      if (!this.worldRoom || !target || target.id === member.id) return deny();
+      if (this.tavernReports.report(member.id, target.id, this.deps.now())) this.broadcastRoom();
+      return;
+    }
     if (message.type === 'gather') {
       // Nur in privaten Räumen und nur die Raumleitung (Lehrkraft, Gastgeber).
       if (this.tavern || this.lobby.isPublic || member.id !== this.hostId) return deny();
@@ -2165,7 +2176,7 @@ export class Room {
     const now = this.deps.now();
     const peer = this.members.get(message.peer);
     if (!peer || peer.id === member.id || !encounterKind(message.kind)) return deny();
-    const hidden = (id: string) => this.tavern && this.tavernReports.hiddenUntil(id, now) !== null;
+    const hidden = (id: string) => this.moderated() && this.tavernReports.hiddenUntil(id, now) !== null;
     const sendTo = (id: string, out: ServerMessage) => {
       for (const connection of this.members.get(id)?.connections ?? []) this.deps.send(connection, out);
     };
@@ -2197,7 +2208,7 @@ export class Room {
   }
 
   private hiddenField(id: string): { hiddenUntil?: number } {
-    if (!this.tavern) return {};
+    if (!this.moderated()) return {};
     const until = this.tavernReports.hiddenUntil(id, this.deps.now());
     return until === null ? {} : { hiddenUntil: until };
   }
@@ -2441,7 +2452,7 @@ export class Room {
     }
     if (!this.worldConnections.has(connectionId)) return;
     const now = this.deps.now();
-    if (this.tavern && this.tavernReports.hiddenUntil(member.id, now) !== null) return;
+    if (this.moderated() && this.tavernReports.hiddenUntil(member.id, now) !== null) return;
     const limits = this.worldLimits.get(connectionId) ?? { pose: -WORLD_POSE_INTERVAL_MS, farAt: -WORLD_FAR_POSE_INTERVAL_MS, events: [] };
     this.worldLimits.set(connectionId, limits);
     if (message.type === 'worldPose') {
