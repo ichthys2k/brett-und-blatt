@@ -43,11 +43,14 @@ import {
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
+  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
   Group,
+  InstancedMesh,
   Light,
+  Matrix4,
   Mesh,
   MeshToonMaterial,
   SRGBColorSpace,
@@ -241,11 +244,15 @@ const TILE_MATERIALS = {
   warn: new MeshToonMaterial({ color: '#e8503a' }),
 };
 
+const TILE_GEOMETRY = new BoxGeometry(RUMPEL_TILES[0]!.size[0], RUMPEL_TILES[0]!.size[1], RUMPEL_TILES[0]!.size[2]);
+
 /** Alle Hindernisse, die sich mit der Zeit bewegen: Drehbalken, Klopfer, Bröckelplatten, Gatter. */
 function Obstacles({ clock, gateRef }: { clock: Clock; gateRef: RefObject<Mesh | null> }) {
   const barRefs = useRef<(Group | null)[]>([]);
   const pistonRefs = useRef<(Mesh | null)[]>([]);
-  const tileRefs = useRef<(Mesh | null)[]>([]);
+  const solidRef = useRef<InstancedMesh | null>(null);
+  const warnRef = useRef<InstancedMesh | null>(null);
+  const matrix = useMemo(() => new Matrix4(), []);
 
   useFrame(() => {
     const now = clock.nowMs();
@@ -257,13 +264,21 @@ function Obstacles({ clock, gateRef }: { clock: Clock; gateRef: RefObject<Mesh |
       const m = pistonRefs.current[i];
       if (m) m.position.z = pistonZ(p, now);
     });
-    RUMPEL_TILES.forEach((t, i) => {
-      const m = tileRefs.current[i];
-      if (!m) return;
+    // Platten gebündelt: eine Instanzgruppe für feste, eine für warnende (statt je Platte ein Zeichenaufruf).
+    let solid = 0;
+    let warn = 0;
+    for (const t of RUMPEL_TILES) {
       const st = tileState(t, now);
-      m.visible = st !== 'gone';
-      m.material = st === 'warn' ? TILE_MATERIALS.warn : TILE_MATERIALS.solid;
-    });
+      if (st === 'gone') continue;
+      matrix.makeTranslation(t.center[0], t.center[1], t.center[2]);
+      if (st === 'warn') warnRef.current?.setMatrixAt(warn++, matrix);
+      else solidRef.current?.setMatrixAt(solid++, matrix);
+    }
+    for (const [mesh, n] of [[solidRef.current, solid], [warnRef.current, warn]] as const) {
+      if (!mesh) continue;
+      mesh.count = n;
+      mesh.instanceMatrix.needsUpdate = true;
+    }
     const gate = gateRef.current;
     if (gate) gate.visible = roundAt(now, clock.origin()).phase === 'countdown';
   });
@@ -296,18 +311,8 @@ function Obstacles({ clock, gateRef }: { clock: Clock; gateRef: RefObject<Mesh |
           <meshToonMaterial color={p.color} />
         </mesh>
       ))}
-      {RUMPEL_TILES.map((t, i) => (
-        <mesh
-          key={t.id}
-          ref={(m) => {
-            tileRefs.current[i] = m;
-          }}
-          position={[t.center[0], t.center[1], t.center[2]]}
-          material={TILE_MATERIALS.solid}
-        >
-          <boxGeometry args={[t.size[0], t.size[1], t.size[2]]} />
-        </mesh>
-      ))}
+      <instancedMesh ref={solidRef} args={[TILE_GEOMETRY, TILE_MATERIALS.solid, RUMPEL_TILES.length]} frustumCulled={false} />
+      <instancedMesh ref={warnRef} args={[TILE_GEOMETRY, TILE_MATERIALS.warn, RUMPEL_TILES.length]} frustumCulled={false} />
       {RUMPEL_BLOCKS.filter((b) => b.dynamic).map((b) => (
         <mesh key={b.id} ref={gateRef} position={[b.center[0], b.center[1], b.center[2]]}>
           <boxGeometry args={[b.size[0], b.size[1], b.size[2]]} />
@@ -1052,7 +1057,7 @@ export function RumpelStage({
           </mesh>
 
           <AvatarRig3D spec={playerFigure} poseRef={playerPoseRef} clipRef={playerClipRef} hidePerson={cameraMode === 'first'} quality={quality} showPet outline={false} />
-          <RemoteFigures members={allRemote} getRemotePoseRef={getRemotePoseRef} playerPoseRef={playerPoseRef} quality="einfach" maxFull={MAX_FULL_FIGURES} instanced />
+          <RemoteFigures members={allRemote} getRemotePoseRef={getRemotePoseRef} playerPoseRef={playerPoseRef} quality="einfach" maxFull={MAX_FULL_FIGURES} instanced hidePets />
         </group>
       </Canvas>
 

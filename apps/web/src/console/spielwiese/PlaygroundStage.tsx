@@ -221,6 +221,7 @@ export function RemoteFigures({
   quality,
   maxFull,
   instanced = false,
+  hidePets = false,
 }: {
   members: readonly RemoteMemberAvatar[];
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
@@ -230,6 +231,8 @@ export function RemoteFigures({
   maxFull?: number;
   /** Einfache Fernfiguren gebündelt zeichnen (`FarCrowd`); aus, damit die Spielwiese unverändert bleibt. */
   instanced?: boolean;
+  /** Passtiere der Fernfiguren weglassen (spart Zeichenaufrufe). */
+  hidePets?: boolean;
 }) {
   const [details, setDetails] = useState<ReadonlyMap<string, FigureDetail>>(new Map());
   const sigRef = useRef('');
@@ -277,7 +280,7 @@ export function RemoteFigures({
             spec={member.spec}
             poseRef={getRemotePoseRef(member.id)}
             quality={quality}
-            showPet={member.spec.pet.kind !== 'keins'}
+            showPet={!hidePets && member.spec.pet.kind !== 'keins'}
             outline={false}
             seed={hashMemberSeed(member.id)}
           />
