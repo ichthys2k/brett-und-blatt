@@ -47,3 +47,18 @@ export {
 } from './variante';
 export { DORF_TISCHE, tablesEnabled, type DorfTisch } from './dorfTische';
 export type { KloetzchenStoreProfile } from './storage';
+export {
+  BUBBLE_CORE,
+  BUBBLE_MIN_OPACITY,
+  BUBBLE_RADIUS,
+  BUBBLE_STORAGE_KEY,
+  bubbleBlocksPush,
+  bubbleDistance,
+  bubbleOpacity,
+  getBubblePref,
+  inBubble,
+  readBubblePref,
+  setBubblePref,
+  subscribeBubblePref,
+  writeBubblePref,
+} from './schutzblase';

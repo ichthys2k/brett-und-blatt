@@ -4516,6 +4516,17 @@
   background: color-mix(in srgb, Canvas 92%, transparent);
   color: CanvasText;
 }
+.kns-dorf-bubble {
+  padding: 0.5rem;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, Canvas 92%, transparent);
+  color: CanvasText;
+}
+.kns-dorf-hint {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  opacity: 0.8;
+}
 .kns-dorf-person {
   display: flex;
   align-items: center;

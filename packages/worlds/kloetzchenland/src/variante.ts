@@ -29,6 +29,8 @@ export interface KloetzchenVariant {
   zoneAt?: (x: number, z: number) => string;
   resetTitle: string;
   resetText: string;
+  /** Kennt die Schutzblase (#1837): wirkt nur in einem öffentlichen Raum (`room.dorf`) und mit eingeschaltetem Gerätewert. */
+  schutzblase?: boolean;
 }
 
 export const KLOETZCHEN_VARIANT: KloetzchenVariant = {

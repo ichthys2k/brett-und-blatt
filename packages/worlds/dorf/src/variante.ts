@@ -19,6 +19,7 @@ export const DORF_VARIANT: KloetzchenVariant = {
   tableSites: VOXEL_TABLE_SITES,
   tables: DORF_TISCHE,
   zoneAt,
+  schutzblase: true,
   resetTitle: 'Dorf zurücksetzen?',
   resetText: 'Das Dorf ist eine feste Karte; zurückgesetzt wird nur der gespeicherte Stand dieses Geräts.',
 };

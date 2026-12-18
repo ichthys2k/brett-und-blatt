@@ -6,6 +6,7 @@
  */
 import { createPushSender, detectPushHits, tickPushSender, type PushEvent, type PushNeighbor } from '@brett-und-blatt/physik3d/push';
 import { tablesEnabled } from '../dorfTische';
+import { bubbleBlocksPush, bubbleDistance, bubbleOpacity, getBubblePref, inBubble, subscribeBubblePref } from '../schutzblase';
 import { KLOETZCHEN_VARIANT, lobbyBuildEnabled, nearestSiteIndex, startFromSearch, type KloetzchenVariant } from '../variante';
 import { useVollbildMaus, vollbildMausEnabled } from './vollbildMaus';
 import { katalogEnabled, vorlagenWahl } from './vorlagenWahl';
@@ -94,7 +95,7 @@ import {
 } from '@brett-und-blatt/welt3d';
 import { ownReactionClip, VOXEL_BLOCK_DEFS, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
 import {
   BoxGeometry,
@@ -306,6 +307,8 @@ export interface KloetzchenStageProps {
   worldId?: string;
   /** Lobby (Dorf Brezelbach): Bauen ist aus, die Meldung sagt es. */
   lobby?: boolean;
+  /** Schutzblase an (#1837, öffentliches Dorf): Fremde in der Nähe durchsichtig, kein Stolpern, keine Emotes. */
+  bubble?: boolean;
   kreislauf?: KreislaufBridge | null;
   connection?: KloetzchenRoomConnection | null;
   roomState?: KloetzchenRoomInfo | null;
@@ -423,6 +426,9 @@ interface KloetzchenSceneControllerProps {
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
   remoteEmotes: RemoteEmotes;
   ownEmoteRef: RefObject<{ action: string; until: number } | null>;
+  /** Schutzblase an (#1837): nur im öffentlichen Dorf mit eingeschaltetem Gerätewert. */
+  bubbleRef: RefObject<boolean>;
+  getRemoteFadeRef: (id: string) => RefObject<number>;
   kreislauf: KreislaufBridge | null;
   onStream?: (px: number, pz: number) => void;
   onSound?: (name: SoundName) => void;
@@ -457,6 +463,8 @@ function KloetzchenSceneController({
   getRemotePoseRef,
   remoteEmotes,
   ownEmoteRef,
+  bubbleRef,
+  getRemoteFadeRef,
   kreislauf,
   onStream,
   onSound,
@@ -536,6 +544,8 @@ function KloetzchenSceneController({
     const incoming = incomingPushRef.current;
     while (incoming && incoming.length > 0) {
       const push = incoming.shift()!;
+      // Schutzblase (#1837): Stolpern wirkt nicht auf dich.
+      if (bubbleBlocksPush(bubbleRef.current)) continue;
       charNow = applyVoxelPush(charNow, push).state;
     }
     const transportNow = transportRef.current;
@@ -563,7 +573,8 @@ function KloetzchenSceneController({
       pushSenderRef.current = tickPushSender(pushSenderRef.current, dt * 1000);
       const hits = detectPushHits(selfId, nextChar.motion, neighborsRef.current, pushSenderRef.current);
       pushSenderRef.current = hits.sender;
-      for (const push of hits.events) transportNow.sendEventTo(push.toId, encodePushPayload(push) as unknown as KloetzchenNetEvent);
+      // Schutzblase (#1837): Stolpern wirkt nicht von dir (die Gegenseite verwirft es ohnehin, wenn ihre Blase an ist).
+      if (!bubbleBlocksPush(bubbleRef.current)) for (const push of hits.events) transportNow.sendEventTo(push.toId, encodePushPayload(push) as unknown as KloetzchenNetEvent);
     }
     charStateRef.current = nextChar;
     onStream?.(nextChar.pos[0], nextChar.pos[2]);
@@ -693,16 +704,19 @@ function KloetzchenSceneController({
       const remoteDiag: Record<string, KloetzchenRemoteDiagnostics> = {};
       const neighbors: PushNeighbor[] = [];
       for (const [id, remote] of sampled) {
-        if (Math.hypot(remote.pos[0] - pose.pos[0], remote.pos[2] - pose.pos[2]) <= PUSH_NEIGHBOR_RADIUS) {
+        if (!bubbleBlocksPush(bubbleRef.current) && Math.hypot(remote.pos[0] - pose.pos[0], remote.pos[2] - pose.pos[2]) <= PUSH_NEIGHBOR_RADIUS) {
           neighbors.push({ id, pos: [remote.pos[0], remote.pos[1], remote.pos[2]], vel: [remote.vel[0], remote.vel[1], remote.vel[2]] });
         }
         const ref = getRemotePoseRef(id);
+        const bubbleOn = bubbleRef.current;
+        const dist = bubbleDistance(remote.pos, pose.pos);
+        getRemoteFadeRef(id).current = bubbleOpacity(dist, bubbleOn);
         ref.current = {
           pos: remote.pos,
           vel: remote.vel,
           yaw: remote.yaw,
           grounded: remote.grounded,
-          action: remoteEmotes.actionFor(id, Date.now()) ?? remote.action,
+          action: (inBubble(dist, bubbleOn) ? null : remoteEmotes.actionFor(id, Date.now())) ?? remote.action,
           clip: remote.clip,
         };
         remoteDiag[id] = {
@@ -823,6 +837,7 @@ function VoxelSceneContent({
   streaming,
   remoteMembers,
   getRemotePoseRef,
+  getRemoteFadeRef,
   dayNight,
   daySync,
   animals,
@@ -848,6 +863,7 @@ function VoxelSceneContent({
   streaming: boolean;
   remoteMembers: readonly RemoteMemberAvatar[];
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
+  getRemoteFadeRef: (id: string) => RefObject<number>;
 }) {
   const materials = useBlockAtlasTexture('#cde9fb', streaming ? STREAM_FOG : undefined);
 
@@ -948,6 +964,7 @@ function VoxelSceneContent({
             spec={member.spec}
             poseRef={getRemotePoseRef(member.id)}
             quality={quality}
+            fadeRef={getRemoteFadeRef(member.id)}
           />
         ))}
       </group>
@@ -989,6 +1006,7 @@ export function KloetzchenStage({
   spawn: spawnXZ = DEFAULT_SPAWN,
   worldId = meta.id,
   lobby = false,
+  bubble = false,
   kreislauf = null,
   connection,
   roomState,
@@ -1098,6 +1116,17 @@ export function KloetzchenStage({
 
   const transportRef = useRef<MeshHostTransport<KloetzchenNetEvent, KloetzchenNetSnapshot> | null>(null);
   const remotePoseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
+  const remoteFadeRefs = useRef(new Map<string, RefObject<number>>());
+  const getRemoteFadeRef = useCallback((id: string): RefObject<number> => {
+    let ref = remoteFadeRefs.current.get(id);
+    if (!ref) {
+      ref = { current: 1 };
+      remoteFadeRefs.current.set(id, ref);
+    }
+    return ref;
+  }, []);
+  const bubbleRef = useRef(bubble);
+  bubbleRef.current = bubble;
   const [remoteMembers, setRemoteMembers] = useState<readonly RemoteMemberAvatar[]>([]);
   const lastRemoteSigRef = useRef('');
   const latestRoomRef = useRef<RoomMessage | null>(null);
@@ -1143,7 +1172,10 @@ export function KloetzchenStage({
     remoteNamesRef.current = new Map(visiblePeers.map((m) => [m.id, m.name]));
     const activeIds = new Set(visiblePeers.map((m) => m.id));
     for (const key of [...remotePoseRefs.current.keys()]) {
-      if (!activeIds.has(key)) remotePoseRefs.current.delete(key);
+      if (!activeIds.has(key)) {
+        remotePoseRefs.current.delete(key);
+        remoteFadeRefs.current.delete(key);
+      }
     }
     setRemoteMembers(
       visiblePeers.map((m) => ({
@@ -1472,6 +1504,9 @@ export function KloetzchenStage({
           return;
         }
         if (ev.type === 'emote') {
+          // Schutzblase (#1837): Emotes aus der Nähe werden nicht gezeigt (weder Hinweis noch Bewegung).
+          const near = bubbleRef.current && inBubble(bubbleDistance(getRemotePoseRef(from).current.pos, playerPoseRef.current.pos), true);
+          if (near) return;
           const text = emoteText(remoteNamesRef.current.get(from) ?? 'Jemand', ev.id);
           if (text) showEmote(text);
           remoteEmotes.start(from, ev.id, Date.now());
@@ -1621,6 +1656,7 @@ export function KloetzchenStage({
           streaming={streaming}
           remoteMembers={remoteMembers}
           getRemotePoseRef={getRemotePoseRef}
+          getRemoteFadeRef={getRemoteFadeRef}
           dayNight={dayNight}
           daySync={daySync}
           animals={animals}
@@ -1651,6 +1687,8 @@ export function KloetzchenStage({
           getRemotePoseRef={getRemotePoseRef}
           remoteEmotes={remoteEmotes}
           ownEmoteRef={ownEmoteRef}
+          bubbleRef={bubbleRef}
+          getRemoteFadeRef={getRemoteFadeRef}
           kreislauf={kreislauf}
           onStream={streaming ? onStream : undefined}
           onSound={onSound}
@@ -1770,6 +1808,9 @@ export function KloetzchenWorldView({
   onReactionPick,
 }: KloetzchenWorldViewProps) {
   const variant = variantProp ?? KLOETZCHEN_VARIANT;
+  // Schutzblase (#1837): nur Ausprägungen, die sie kennen, nur in einem öffentlichen Raum, und mit dem Gerätewert.
+  const bubblePref = useSyncExternalStore(subscribeBubblePref, getBubblePref, () => true);
+  const bubble = variant.schutzblase === true && roomState?.room?.dorf === true && bubblePref;
   const [doc, setDoc] = useState<KloetzchenDocument>(() =>
     code ? createStarterKloetzchenDoc(variant.seed, variant.allowGuestsBuild) : loadStoredKloetzchenDoc(variant),
   );
@@ -2355,6 +2396,7 @@ export function KloetzchenWorldView({
           spawn={startXZ}
           worldId={variant.id}
           lobby={variant.lobby}
+          bubble={bubble}
           kreislauf={kreislaufBridge}
           connection={connection}
           roomState={roomState}
