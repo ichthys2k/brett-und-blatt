@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek9-06-begriffe","name":"Mathe Klasse 9 – Parabel und Gerade (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, Klasse 9/10) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-06:b-schnittpunkt	Brett & Blatt::Mathe::Parabel und Gerade	Schnittpunkt	Punkt, den zwei Graphen gemeinsam haben; seine Koordinaten erfüllen beide Gleichungen.	gemeinsam<br>Graph<br>Punkt<br>Gleichung<br>Koordinaten	Man erhält ihn durch Gleichsetzen			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:b-gleichsetzen	Brett & Blatt::Mathe::Parabel und Gerade	Gleichsetzen	Verfahren, bei dem man die beiden Funktionsterme gleich groß setzt, um die x-Koordinaten der Schnittpunkte zu finden.	Terme<br>gleich<br>Gleichung<br>x-Wert<br>Schnitt	Aus \(x^2 = 2x + 3\) wird \(x^2 − 2x − 3 = 0\)			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:b-sekante	Brett & Blatt::Mathe::Parabel und Gerade	Sekante	Gerade, die eine Parabel in genau zwei Punkten schneidet.	zwei<br>Gerade<br>Parabel<br>schneiden<br>Punkte	Die Diskriminante ist positiv			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:b-tangente	Brett & Blatt::Mathe::Parabel und Gerade	Tangente	Gerade, die eine Parabel in genau einem Punkt berührt.	berühren<br>eins<br>Gerade<br>Punkt<br>Parabel	Die Diskriminante ist null			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:b-passante	Brett & Blatt::Mathe::Parabel und Gerade	Passante	Gerade, die an einer Parabel vorbeiläuft, ohne sie zu schneiden oder zu berühren.	vorbei<br>keinen<br>Gerade<br>Parabel<br>Abstand	Die Diskriminante ist negativ			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:b-diskriminante	Brett & Blatt::Mathe::Parabel und Gerade	Diskriminante	Wert unter der Wurzel der Lösungsformel; er entscheidet, wie viele Lösungen die quadratische Gleichung hat.	Wurzel<br>Lösungsformel<br>Anzahl<br>Lösungen<br>D	Bei \(x^2 + px + q = 0\) ist \(D = p^2 − 4q\)			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:b-beruehrpunkt	Brett & Blatt::Mathe::Parabel und Gerade	Berührpunkt	Der einzige gemeinsame Punkt einer Tangente und einer Parabel.	Tangente<br>einzig<br>Punkt<br>berühren<br>Parabel	Dort ist \(D = 0\)			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:b-lage	Brett & Blatt::Mathe::Parabel und Gerade	Lage von Gerade und Parabel	Die drei Möglichkeiten, wie eine Gerade zu einer Parabel liegen kann: Sekante, Tangente oder Passante.	drei<br>Möglichkeiten<br>Gerade<br>Parabel<br>Anzahl	Zwei, ein oder kein Schnittpunkt			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:b-normalparabel	Brett & Blatt::Mathe::Parabel und Gerade	Normalparabel	Graph der Funktion \(y = x^2\); sie ist nach oben geöffnet und ihr Scheitel liegt im Ursprung.	Quadrat<br>Scheitel<br>Ursprung<br>geöffnet<br>Graph	Alle anderen Parabeln kann man aus ihr verschieben, strecken oder spiegeln			fach::mathe klasse::9 niveau::m niveau::e

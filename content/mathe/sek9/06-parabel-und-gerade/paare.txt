@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek9-06-paare","name":"Mathe Klasse 9 – Parabel und Gerade (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, Klasse 9/10) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-06:p-sekante	Brett & Blatt::Mathe::Parabel und Gerade	zwei Schnittpunkte	Sekante	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:p-tangente	Brett & Blatt::Mathe::Parabel und Gerade	berührt in genau einem Punkt	Tangente	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:p-passante	Brett & Blatt::Mathe::Parabel und Gerade	kein gemeinsamer Punkt	Passante	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:p-d-pos	Brett & Blatt::Mathe::Parabel und Gerade	\(D > 0\)	zwei Lösungen	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:p-d-null	Brett & Blatt::Mathe::Parabel und Gerade	\(D = 0\)	eine Lösung	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:p-d-neg	Brett & Blatt::Mathe::Parabel und Gerade	\(D < 0\)	keine Lösung	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:p-gleichsetzen	Brett & Blatt::Mathe::Parabel und Gerade	Schnittpunkte berechnen	Terme gleichsetzen	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:p-d-formel	Brett & Blatt::Mathe::Parabel und Gerade	Diskriminante von \(x^2 + px + q = 0\)	\(p^2 − 4q\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:p-bsp1	Brett & Blatt::Mathe::Parabel und Gerade	\(x^2 = 2x + 3\)	\(x = −1\) oder \(x = 3\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:p-bsp2	Brett & Blatt::Mathe::Parabel und Gerade	\(x^2 = 4x − 4\)	\(x = 2\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:p-bsp3	Brett & Blatt::Mathe::Parabel und Gerade	\(x^2 = −1\)	keine Lösung	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:p-beruehr	Brett & Blatt::Mathe::Parabel und Gerade	\(y = 2x − 1\) und \(y = x^2\)	Berührpunkt \((1|1)\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:p-y-wert	Brett & Blatt::Mathe::Parabel und Gerade	y-Koordinate des Schnittpunkts	x-Wert einsetzen	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:p-wurzel	Brett & Blatt::Mathe::Parabel und Gerade	\(x^2 = 16\)	\(x = 4\) oder \(x = −4\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:p-d-bsp	Brett & Blatt::Mathe::Parabel und Gerade	\(x^2 − 6x + 5 = 0\)	\(D = 16\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:p-tangente-c	Brett & Blatt::Mathe::Parabel und Gerade	\(y = 2x + c\) berührt \(y = x^2\)	\(c = −1\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-06:p-vieta-m	Brett & Blatt::Mathe::Parabel und Gerade	Schnitt bei \(x = −1\) und \(x = 3\)	\(m = 2\)	fach::mathe klasse::9 niveau::e

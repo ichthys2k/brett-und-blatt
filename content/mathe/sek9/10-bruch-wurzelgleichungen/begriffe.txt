@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek9-10-begriffe","name":"Mathe Klasse 9 – Bruch- und Wurzelgleichungen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1731) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-10:b-bruchgleichung	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Bruchgleichung	Eine Gleichung, in der die gesuchte Zahl x im Nenner eines Bruchs steht.	Bruch<br>Nenner<br>Gleichung<br>x<br>teilen	z. B. \(\frac{3}{x+1} = 2\)			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:b-definitionsmenge	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Definitionsmenge	Die Menge aller Zahlen, die man für x einsetzen darf, ohne dass ein Term sinnlos wird.	erlaubt<br>Zahlen<br>einsetzen<br>Nenner<br>Menge	Bei \(\frac{1}{x-2}\): alle reellen Zahlen außer 2		Definitionsbereich	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:b-hauptnenner	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Hauptnenner	Der kleinste gemeinsame Nenner mehrerer Brüche, mit dem man die Gleichung multipliziert.	gleichnamig<br>Nenner<br>kleinste<br>Vielfaches<br>erweitern	Für \(\frac{1}{2} + \frac{1}{3}\) ist es 6			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:b-wurzelgleichung	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Wurzelgleichung	Eine Gleichung, in der die gesuchte Zahl x unter einem Wurzelzeichen steht.	Wurzel<br>Radikand<br>Gleichung<br>quadrieren<br>x	z. B. \(\sqrt{x+3} = 4\)			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:b-radikand	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Radikand	Der Term unter dem Wurzelzeichen; er darf nicht negativ sein.	Wurzel<br>unter<br>Zeichen<br>Zahl<br>negativ	In \(\sqrt{x-5}\) ist es \(x - 5\)			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:b-aequivalenzumformung	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Äquivalenzumformung	Eine Umformung, bei der sich die Lösungsmenge nicht ändert.	gleich<br>Lösungen<br>umformen<br>Gleichung<br>erlaubt	Addieren auf beiden Seiten; Quadrieren gehört nicht dazu		Gleichwertige Umformung	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:b-quadrieren	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Quadrieren	Beide Seiten einer Gleichung mit sich selbst malnehmen, um die Wurzel aufzulösen.	hoch 2<br>Wurzel<br>beide Seiten<br>mal sich selbst<br>auflösen	Bei \(\sqrt{x} = 3\) wird \(x = 9\)			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:b-probe	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Probe	Das Einsetzen einer errechneten Lösung in die ursprüngliche Gleichung, um sie zu prüfen.	einsetzen<br>prüfen<br>Lösung<br>Gleichung<br>kontrollieren	Pflicht nach dem Quadrieren			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:b-scheinloesung	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Scheinlösung	Eine Zahl, die beim Umformen als Lösung herauskommt, die ursprüngliche Gleichung aber nicht erfüllt oder nicht erlaubt ist.	falsch<br>Probe<br>Lösung<br>Nenner null<br>quadrieren	Entsteht beim Quadrieren oder wenn ein Nenner null würde		Scheinlösungen	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:b-loesungsmenge	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Lösungsmenge	Die Menge aller Zahlen aus der Definitionsmenge, die die Gleichung erfüllen.	Lösungen<br>alle<br>Menge<br>erfüllen<br>Gleichung	Schreibweise \(\mathbb{L} = \{2\}\); leer: \(\mathbb{L} = \{\}\)			fach::mathe klasse::9 niveau::e

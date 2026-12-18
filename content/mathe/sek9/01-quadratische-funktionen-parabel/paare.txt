@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek9-01-paare","name":"Mathe Klasse 9 – Quadratische Funktionen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-01:p-x2	Brett & Blatt::Mathe::Quadratische Funktionen	\(y = x^2\)	Normalparabel mit Scheitel \(S(0|0)\)	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-01:p-oben	Brett & Blatt::Mathe::Quadratische Funktionen	\(y = x^2 + 3\)	Normalparabel, um 3 nach oben verschoben	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-01:p-unten	Brett & Blatt::Mathe::Quadratische Funktionen	\(y = x^2 − 2\)	Normalparabel, um 2 nach unten verschoben	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-01:p-rechts	Brett & Blatt::Mathe::Quadratische Funktionen	\(y = (x − 4)^2\)	Normalparabel, um 4 nach rechts verschoben	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-01:p-links	Brett & Blatt::Mathe::Quadratische Funktionen	\(y = (x + 1)^2\)	Normalparabel, um 1 nach links verschoben	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-01:p-spiegel	Brett & Blatt::Mathe::Quadratische Funktionen	\(y = −x^2\)	Normalparabel, an der x-Achse gespiegelt	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-01:p-eng	Brett & Blatt::Mathe::Quadratische Funktionen	\(y = 3x^2\)	enger als die Normalparabel (gestreckt)	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-01:p-weit	Brett & Blatt::Mathe::Quadratische Funktionen	\(y = \frac{1}{2}x^2\)	weiter als die Normalparabel (gestaucht)	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-01:p-s1	Brett & Blatt::Mathe::Quadratische Funktionen	\(y = (x − 1)^2 + 2\)	Scheitel \(S(1|2)\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-01:p-s2	Brett & Blatt::Mathe::Quadratische Funktionen	\(y = (x + 3)^2 − 1\)	Scheitel \(S(−3|−1)\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-01:p-s3	Brett & Blatt::Mathe::Quadratische Funktionen	\(y = (x − 2)^2 − 5\)	Scheitel \(S(2|−5)\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-01:p-achse	Brett & Blatt::Mathe::Quadratische Funktionen	Symmetrieachse von \(y = (x − 5)^2 + 1\)	\(x = 5\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-01:p-null1	Brett & Blatt::Mathe::Quadratische Funktionen	Nullstellen von \(y = x^2 − 9\)	\(x = 3\) und \(x = −3\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-01:p-null2	Brett & Blatt::Mathe::Quadratische Funktionen	Nullstellen von \(y = x^2 + 1\)	keine	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-01:p-neg	Brett & Blatt::Mathe::Quadratische Funktionen	Größter y-Wert von \(y = −(x − 1)^2 + 4\)	\(4\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-01:p-pos	Brett & Blatt::Mathe::Quadratische Funktionen	Symmetrieachse von \(y = (x + 2)^2 − 3\)	\(x = −2\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-01:p-wert	Brett & Blatt::Mathe::Quadratische Funktionen	\(f(−4)\) bei \(f(x) = x^2\)	\(16\)	fach::mathe klasse::9 niveau::g niveau::m niveau::e

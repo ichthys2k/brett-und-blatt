@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek9-02-merkkaesten","name":"Mathe Klasse 9 – Scheitelform und Nullstellen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1731) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-02:mk-scheitelform	Brett & Blatt::Mathe::Scheitelform und Nullstellen	Die Scheitelform lautet {{c1::\(f(x) = a(x − d)^2 + e\)}}. Der Scheitel ist {{c2::\(S(d|e)\)}}. Bei \((x + 3)\) ist \(d = {{c3::−3}}\), denn \((x + 3) = (x − (−3))\).	Scheitelform	\(f(x) = 2(x + 1)^2 − 4\) hat den Scheitel \(S(−1|−4)\).			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:mk-a-wirkung	Brett & Blatt::Mathe::Scheitelform und Nullstellen	Der Faktor \(a\) bestimmt die Form: Für \(a > 0\) ist die Parabel {{c1::nach oben}} geöffnet, für \(a &lt; 0\) {{c2::nach unten}}. Ist \(|a| &gt; 1\), wird sie {{c3::schmaler}}, ist \(|a| &lt; 1\), wird sie {{c4::breiter}} als die Normalparabel.	Wirkung des Faktors a	\(f(x) = −0{,}5(x − 1)^2\) ist breiter als die Normalparabel und nach unten geöffnet.			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:mk-nullprodukt	Brett & Blatt::Mathe::Scheitelform und Nullstellen	Ein Produkt ist {{c1::null}}, wenn {{c2::mindestens ein Faktor}} null ist. Darum setzt man bei der Linearfaktorform jeden {{c3::Faktor einzeln}} gleich null und erhält die Nullstellen.	Satz vom Nullprodukt	\((x − 2)(x + 5) = 0\) ergibt \(x = 2\) oder \(x = −5\).			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:mk-linearfaktor	Brett & Blatt::Mathe::Scheitelform und Nullstellen	Die Linearfaktorform ist \(f(x) = a(x − x_1)(x − x_2)\). Dabei sind \(x_1\) und \(x_2\) die {{c1::Nullstellen}}. Der Faktor {{c2::\(a\)}} ändert die Nullstellen nicht, nur die Öffnung und die Breite. Der y-Achsenabschnitt ist {{c3::\(a \cdot x_1 \cdot x_2\)}}.	Linearfaktordarstellung	\(f(x) = 2(x − 1)(x − 3)\) hat die Nullstellen 1 und 3 und den y-Achsenabschnitt 6.			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:mk-mitte	Brett & Blatt::Mathe::Scheitelform und Nullstellen	Der Scheitel liegt {{c1::in der Mitte}} zwischen den Nullstellen: \(x_S = {{c2::\frac{x_1 + x_2}{2}}}\). Die {{c3::Symmetrieachse}} geht durch diese Stelle; die y-Koordinate erhält man durch Einsetzen.	Scheitel zwischen den Nullstellen	Nullstellen −1 und 5: \(x_S = 2\), \(f(2) = (2 + 1)(2 − 5) = −9\), also \(S(2|−9)\).			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:mk-ergaenzung	Brett & Blatt::Mathe::Scheitelform und Nullstellen	Quadratische Ergänzung: Aus \(x^2 + px + q\) wird \((x + {{c1::\frac{p}{2}}})^2 + q − {{c2::\left(\frac{p}{2}\right)^2}}\). Man {{c3::halbiert}} also das Mittelglied, quadriert und gleicht die Zahl wieder aus.	Quadratische Ergänzung	\(x^2 + 6x + 4 = (x + 3)^2 − 9 + 4 = (x + 3)^2 − 5\)			fach::mathe klasse::9 niveau::e

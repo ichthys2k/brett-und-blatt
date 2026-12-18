@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek9-08-begriffe","name":"Mathe Klasse 9 – Kegel und Kugel (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-08:b-kegel	Brett & Blatt::Mathe::Kegel und Kugel	Kegel	Körper mit einem Kreis als Grundfläche und einer Spitze, die senkrecht über dem Mittelpunkt des Kreises liegt (gerader Kegel).	rund<br>Spitze<br>Eistüte<br>Körper<br>Kreis	Eine Spitztüte oder ein Verkehrshütchen hat diese Form	"<img src=""figur-kegel-3-4.svg"">"		fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-08:b-grundkreis	Brett & Blatt::Mathe::Kegel und Kugel	Grundkreis	Der Kreis, auf dem der Kegel steht; sein Radius ist der Radius des Kegels.	Kegel<br>Boden<br>Radius<br>Kreis<br>unten	Gemessen wird sein Radius r			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-08:b-spitze	Brett & Blatt::Mathe::Kegel und Kugel	Spitze	Der Punkt des Kegels, der am weitesten vom Grundkreis entfernt liegt.	Kegel<br>oben<br>Punkt<br>Ende<br>Hut	Von hier läuft die Mantellinie zum Rand			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-08:b-hoehe	Brett & Blatt::Mathe::Kegel und Kugel	Höhe des Kegels	Der senkrechte Abstand der Spitze zur Ebene des Grundkreises, er trifft den Mittelpunkt des Kreises.	Kegel<br>senkrecht<br>Abstand<br>Spitze<br>Mittelpunkt	Meist mit h bezeichnet			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-08:b-mantellinie	Brett & Blatt::Mathe::Kegel und Kugel	Mantellinie	Strecke von der Spitze zu einem Punkt auf dem Rand des Grundkreises.	Kegel<br>Spitze<br>Rand<br>schräg<br>Hypotenuse	Meist mit s bezeichnet; \(s = \sqrt{r^2 + h^2}\)			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-08:b-kegelmantel	Brett & Blatt::Mathe::Kegel und Kugel	Kegelmantel	Die gekrümmte Außenfläche des Kegels ohne den Grundkreis; abgewickelt ein Kreissektor.	Kegel<br>Fläche<br>außen<br>abwickeln<br>Sektor	\(M = \pi r s\)			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-08:b-kugel	Brett & Blatt::Mathe::Kegel und Kugel	Kugel	Körper, dessen Oberfläche aus allen Punkten besteht, die von einem Mittelpunkt genau gleich weit entfernt sind.	rund<br>Ball<br>Mittelpunkt<br>Radius<br>Körper	Ein Fußball oder eine Murmel	"<img src=""figur-kugel-3.svg"">"		fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-08:b-halbkugel	Brett & Blatt::Mathe::Kegel und Kugel	Halbkugel	Eine der beiden gleichen Hälften, in die ein ebener Schnitt durch den Mittelpunkt eine Kugel teilt.	Kugel<br>halb<br>Schale<br>Schnitt<br>Hälfte	Eine Schüssel hat meist diese Form			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-08:b-rotationskoerper	Brett & Blatt::Mathe::Kegel und Kugel	Rotationskörper	Körper, der entsteht, wenn man eine ebene Figur um eine Gerade dreht.	drehen<br>Achse<br>Körper<br>Zylinder<br>Figur	Ein rechtwinkliges Dreieck, um eine Kathete gedreht, ergibt einen Kegel			fach::mathe klasse::9 niveau::m niveau::e

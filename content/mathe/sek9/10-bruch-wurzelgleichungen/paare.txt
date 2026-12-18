@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek9-10-paare","name":"Mathe Klasse 9 – Bruch- und Wurzelgleichungen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1731) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-10:p-d5	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	\(\frac{3}{x-5}\) ist nicht definiert für	\(x = 5\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:p-dm2	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	\(\frac{1}{x+2}\) ist nicht definiert für	\(x = -2\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:p-d3	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	\(\frac{4}{2x-6}\) ist nicht definiert für	\(x = 3\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:p-wd4	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Definitionsbereich von \(\sqrt{x-4}\)	\(x \geq 4\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:p-wdm1	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Definitionsbereich von \(\sqrt{x+1}\)	\(x \geq -1\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:p-b12	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Löse \(\frac{12}{x} = 4\)	\(\mathbb{L} = \{3\}\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:p-b15	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Löse \(\frac{15}{x} = 3\)	\(\mathbb{L} = \{5\}\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:p-b8	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Löse \(\frac{8}{x+1} = 4\)	\(\mathbb{L} = \{1\}\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:p-w36	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Löse \(\sqrt{x} = 6\)	\(\mathbb{L} = \{36\}\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:p-w81	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Löse \(\sqrt{x} = 9\)	\(\mathbb{L} = \{81\}\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:p-w8	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Löse \(\sqrt{x+1} = 3\)	\(\mathbb{L} = \{8\}\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:p-w18	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Löse \(\sqrt{x-2} = 4\)	\(\mathbb{L} = \{18\}\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:p-wneg	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Löse \(\sqrt{x} = -4\)	\(\mathbb{L} = \{\}\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:p-s-bruch	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Scheinlösung von \(\frac{x}{x-2} = \frac{2}{x-2}\)	\(x = 2\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:p-s-wurzel	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Scheinlösung von \(\sqrt{x+2} = x\)	\(x = -1\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:p-hn-zahl	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Hauptnenner von \(\frac{1}{4} + \frac{1}{6}\)	12	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:p-hn-term	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Hauptnenner von \(\frac{1}{x} + \frac{1}{x+1}\)	\(x(x+1)\)	fach::mathe klasse::9 niveau::e

@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek9-02-begriffe","name":"Mathe Klasse 9 – Scheitelform und Nullstellen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1731) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-02:b-scheitel	Brett & Blatt::Mathe::Scheitelform und Nullstellen	Scheitel	Der höchste oder tiefste Punkt einer Parabel; dort ändert sie ihre Richtung.	Parabel<br>Punkt<br>tief<br>hoch<br>S	Bei der Normalparabel (0|0)			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:b-scheitelform	Brett & Blatt::Mathe::Scheitelform und Nullstellen	Scheitelform	Schreibweise \(f(x) = a(x − d)^2 + e\) einer quadratischen Funktion, an der man den Scheitel direkt ablesen kann.	Scheitel<br>Klammer<br>quadrat<br>ablesen<br>Gleichung	Scheitel \(S(d|e)\)			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:b-symmetrieachse	Brett & Blatt::Mathe::Scheitelform und Nullstellen	Symmetrieachse	Senkrechte Gerade durch den Scheitel; sie teilt die Parabel in zwei spiegelbildlich gleiche Hälften.	spiegeln<br>Mitte<br>senkrecht<br>Scheitel<br>Hälfte	Gleichung \(x = d\)			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:b-normalparabel	Brett & Blatt::Mathe::Scheitelform und Nullstellen	Normalparabel	Der Graph von \(f(x) = x^2\) mit dem Scheitel im Ursprung, nach oben geöffnet.	x²<br>Quadrat<br>Ursprung<br>Funktion<br>Graph	Alle anderen Parabeln entstehen durch Strecken, Spiegeln und Verschieben			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:b-normalform	Brett & Blatt::Mathe::Scheitelform und Nullstellen	Normalform	Schreibweise \(f(x) = ax^2 + bx + c\) einer quadratischen Funktion; \(c\) ist der y-Achsenabschnitt.	ausmultipliziert<br>Gleichung<br>quadratisch<br>Schnittpunkt<br>Summe	Z. B. \(x^2 − 6x + 5\)			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:b-nullstelle	Brett & Blatt::Mathe::Scheitelform und Nullstellen	Nullstelle	Ein x-Wert, an dem der Funktionswert null ist; dort schneidet oder berührt der Graph die x-Achse.	x-Achse<br>Schnittpunkt<br>null<br>Funktion<br>Graph	\(f(x) = 0\)			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:b-linearfaktorform	Brett & Blatt::Mathe::Scheitelform und Nullstellen	Linearfaktordarstellung	Schreibweise \(f(x) = a(x − x_1)(x − x_2)\), bei der man die Nullstellen \(x_1\) und \(x_2\) direkt ablesen kann.	Faktor<br>Klammer<br>Nullstellen<br>Produkt<br>zerlegt	Auch Faktorform		Linearfaktorform	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:b-nullprodukt	Brett & Blatt::Mathe::Scheitelform und Nullstellen	Satz vom Nullprodukt	Ein Produkt ist genau dann null, wenn mindestens ein Faktor null ist.	mal<br>Faktor<br>null<br>Produkt<br>Gleichung	Daraus folgen die Nullstellen der Linearfaktorform			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:b-ergaenzung	Brett & Blatt::Mathe::Scheitelform und Nullstellen	Quadratische Ergänzung	Verfahren, bei dem man eine Zahl addiert und wieder abzieht, um ein vollständiges Quadrat zu erhalten und so die Scheitelform zu finden.	binomische Formel<br>halbieren<br>Scheitelform<br>Mittelglied<br>Quadrat	Das Mittelglied halbieren und quadrieren			fach::mathe klasse::9 niveau::e

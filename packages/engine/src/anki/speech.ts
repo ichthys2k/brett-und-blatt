@@ -5,6 +5,7 @@
  * Der Sprechtext ist zugleich der Schlüssel der vorab erzeugten Audiodateien: gleiche Ausgabe heißt gleiche Datei.
  */
 
+import { replaceClozes } from './clozeParse';
 import { hasMath, splitMath, texToPlain } from './math';
 
 const ONES = ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf', 'dreizehn', 'vierzehn', 'fünfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn'];
@@ -152,7 +153,7 @@ function money(euro: number, cent: number): string {
   return cent ? `${e} ${numberToWords(cent)}` : e;
 }
 
-const SUPER: Record<string, string> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-' };
+const SUPER: Record<string, string> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', 'ⁿ': 'n' };
 const OPERATOR = /[+−·×:=<>≤≥≠≈]|(?<=\s)-(?=\s)/;
 
 /** Spricht Klartext (Formeln schon als Marken). */
@@ -160,7 +161,7 @@ function speakPlain(input: string, context: string): string {
   let t = input
     .replace(/[\u00a0\u2009\u202f]/g, ' ')
     // Lückentext-Markup von Anki: {{c1::Antwort::Hinweis}} → Antwort
-    .replace(/\{\{c\d+::([\s\S]*?)(?:::[\s\S]*?)?\}\}/g, '$1')
+    .replace(/[\s\S]+/, (x) => replaceClozes(x, (c) => c.answer))
     .replace(/<=/g, '≤')
     .replace(/>=/g, '≥')
     // Abkürzungen ausschreiben; sonst liest die Stimme „z. B.“ als „zehn B.“
@@ -196,7 +197,7 @@ function speakPlain(input: string, context: string): string {
     // Tausendergruppen „1 000 000“, „340 085“, „1 102,50“ zusammenziehen
     .replace(/(?<![\d,])\d{1,3}(?: \d{3})+(?!\d)/g, (m) => m.replace(/ /g, ''))
     // „^2“ aus Klartext-Formeln und hochgestellte Ziffern einheitlich
-    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (m) => '^' + [...m].map((c) => SUPER[c]).join(''));
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻ⁿ]+/g, (m) => '^' + [...m].map((c) => SUPER[c]).join(''));
 
   // Brüche aus Formeln
   t = t.replace(new RegExp(`${F_OPEN}([^${F_OPEN}${F_CLOSE}]*)${F_SEP}([^${F_OPEN}${F_CLOSE}]*)${F_CLOSE}`, 'g'), (_m, num: string, den: string) =>
@@ -248,13 +249,16 @@ function speakPlain(input: string, context: string): string {
   if (/Verhältnis|Maßstab/i.test(context)) t = t.replace(/(?<![\d,])(\d+)\s*:\s*(\d+)(?!\d|,\d)/g, (_m, a: string, b: string) => `${numberToWords(+a)} zu ${numberToWords(+b)}`);
   // Zahl mit Einheit (auch „cm^2“)
   t = t.replace(/(?<![\d,])(\d+(?:,\d+)?)\s*(km|dm|cm|mm|m)\^([23])(?![\p{L}\d])/gu, (_m, n: string, u: string, p: string) => `${n} ${u}${p === '2' ? '²' : '³'}`);
-  t = t.replace(new RegExp(`(?<![\\d,])(\\d+(?:,\\d+)?)\\s*(${UNIT_RE})(?![\\p{L}\\d²³])`, 'gu'), (_m, n: string, u: string) => amount(n, UNITS[u]!));
+  t = t.replace(new RegExp(`(?<![\\d,^]|\\^-)(\\d+(?:,\\d+)?)\\s*(${UNIT_RE})(?![\\p{L}\\d²³])`, 'gu'), (_m, n: string, u: string) => amount(n, UNITS[u]!));
   // Einheit ohne Zahl nach „in“ („Wie viel Draht braucht man (in cm)?“)
   t = t.replace(/(?<![\p{L}\d])(km|dm|cm|mm|m)\^([23])(?![\d])/gu, (_m, u: string, p: string) => UNITS[u + (p === '2' ? '²' : '³')]!.many);
   t = t.replace(new RegExp(`(?<=\\b(?:in|viele?|welche|Einheit)\\s)(${UNIT_RE})(?![\\p{L}\\d²³^])`, 'gu'), (u) => UNITS[u]!.many);
   // Einheit ohne Zahl davor (z. B. in „Wie viel cm²?“)
   t = t.replace(/(?<![\p{L}\d])(km|dm|cm|mm|m)([²³])(?![\p{L}\d])/gu, (m) => UNITS[m]?.many ?? m);
 
+  // Hochzahl als Klammerausdruck („a^(m + n)“) oder negative Variable („a^-n“)
+  t = t.replace(/\^\(([^()\d][^()]*|\d[^()]*[^()\d][^()]*)\)/g, (_m, inner: string) => ` hoch ${inner} `);
+  t = t.replace(/\^-([a-zA-Z])(?![\p{L}])/gu, (_m, v: string) => ` hoch minus ${v} `);
   // Potenzen
   t = t.replace(/\^\(?(-?\d+)\)?/g, (_m, p: string) => ` hoch ${numberToWords(toInt(p))} `);
   // Hochzahl als Buchstabe (2^x, a^n)

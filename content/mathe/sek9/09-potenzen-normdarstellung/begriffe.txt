@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek9-09-begriffe","name":"Mathe Klasse 9 – Potenzen und Normdarstellung (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, Paket sek9-09) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-09:b-potenz	Brett & Blatt::Mathe::Potenzen und Normdarstellung	Potenz	Kurzschreibweise für ein Produkt aus gleichen Faktoren; sie besteht aus Basis und Exponent.	Hochzahl<br>Faktoren<br>Basis<br>mal<br>hoch	z. B. \(2^4 = 2 \cdot 2 \cdot 2 \cdot 2 = 16\)			fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-09:b-basis	Brett & Blatt::Mathe::Potenzen und Normdarstellung	Basis	Die Zahl, die in einer Potenz immer wieder mit sich selbst multipliziert wird.	Grundzahl<br>Potenz<br>unten<br>Faktor<br>Exponent	In \(5^3\) ist 5 die Basis		Grundzahl	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-09:b-exponent	Brett & Blatt::Mathe::Potenzen und Normdarstellung	Exponent	Zahl, die angibt, wie oft die Basis als Faktor vorkommt; bei negativem Wert gilt der Kehrwert.	Hochzahl<br>Potenz<br>oben<br>Basis<br>Anzahl	In \(5^3\) ist 3 der Exponent		Hochzahl	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-09:b-zehnerpotenz	Brett & Blatt::Mathe::Potenzen und Normdarstellung	Zehnerpotenz	Potenz mit der Basis 10; sie beschreibt, wie viele Nullen oder Nachkommastellen eine Zahl hat.	zehn<br>Basis<br>Nullen<br>Potenz<br>hoch	\(10^6\) ist eine Million			fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-09:b-normdarstellung	Brett & Blatt::Mathe::Potenzen und Normdarstellung	Normdarstellung	Schreibweise \(a \cdot 10^n\) mit einem Faktor zwischen 1 und 10, mit der man sehr große und sehr kleine Zahlen kurz notiert.	wissenschaftlich<br>Zehnerpotenz<br>Komma<br>groß<br>Faktor	\(0{,}00042 = 4{,}2 \cdot 10^{-4}\)		wissenschaftliche Schreibweise	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-09:b-negativer-exponent	Brett & Blatt::Mathe::Potenzen und Normdarstellung	negativer Exponent	Hochzahl mit Minuszeichen. Sie bedeutet den Kehrwert der Potenz; die Zahl wird dadurch nicht negativ.	Kehrwert<br>Minus<br>Hochzahl<br>Bruch<br>klein	\(3^{-2} = \frac{1}{9}\)			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-09:b-potenzgesetz	Brett & Blatt::Mathe::Potenzen und Normdarstellung	Potenzgesetz	Rechenregel, die sagt, wie man Potenzen mit gleicher Basis oder gleichem Exponenten zusammenfasst.	Regel<br>Exponenten<br>addieren<br>Basis<br>vereinfachen	\(a^m \cdot a^n = a^{m+n}\)		Potenzgesetze	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-09:b-groessenordnung	Brett & Blatt::Mathe::Potenzen und Normdarstellung	Größenordnung	Grobe Angabe einer Zahl durch die nächstliegende Zehnerpotenz, um Größen schnell zu vergleichen.	Zehnerpotenz<br>ungefähr<br>Schätzung<br>Exponent<br>Vergleich	Ein Haar ist etwa \(10^{-4}\) m dick			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-09:b-einheitenvorsatz	Brett & Blatt::Mathe::Potenzen und Normdarstellung	Einheitenvorsatz	Vorsilbe vor einer Maßeinheit, die für eine bestimmte Zehnerpotenz steht.	Vorsilbe<br>Kilo<br>Milli<br>Einheit<br>Zehnerpotenz	Kilo \(= 10^3\), Milli \(= 10^{-3}\)		Vorsilbe	fach::mathe klasse::9 niveau::g niveau::m niveau::e
