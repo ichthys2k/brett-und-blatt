@@ -451,7 +451,7 @@ function handlePlayCard(state: DokoState, card: CardId, player: number): DokoSta
   const nextHands = { ...state.hands, [player]: nextHand };
 
   // Wenn Kreuz-Dame im Normalspiel gespielt wird, wird der Spieler öffentlich als Re bekannt
-  const revealedRe =
+  let revealedRe =
     state.contract.type === 'normal' && cardSuit(card) === 'C' && cardRank(card) === 12
       ? Array.from(new Set([...state.revealedRe, player]))
       : state.revealedRe;
@@ -476,10 +476,10 @@ function handlePlayCard(state: DokoState, card: CardId, player: number): DokoSta
   let hochzeitTrickCount = state.hochzeitTrickCount;
   if (state.contract.type === 'hochzeit' && state.hochzeitSeat !== null && reTeam.length === 1) {
     hochzeitTrickCount++;
-    if (winnerSeat !== state.hochzeitSeat) {
+    // Nur in den ersten drei Stichen wird ein Partner gefunden, sonst spielt der Hochzeiter allein gegen drei.
+    if (winnerSeat !== state.hochzeitSeat && hochzeitTrickCount <= 3) {
       reTeam.push(winnerSeat);
-    } else if (hochzeitTrickCount === 3) {
-      // Hochzeiter spielt allein gegen 3
+      revealedRe = Array.from(new Set([...revealedRe, state.hochzeitSeat, winnerSeat]));
     }
   }
 
@@ -550,7 +550,9 @@ function handlePlayCard(state: DokoState, card: CardId, player: number): DokoSta
 
 function finishGame(state: DokoState): DokoState {
   const isSolo = state.contract.type !== 'normal' && state.contract.type !== 'hochzeit';
-  const soloist = state.contract.soloist;
+  // Ein einzelner Re-Spieler (stille Hochzeit, Hochzeit ohne Partner) spielt wie ein Solist: dreifach, nullsumme.
+  const lone = !isSolo && state.reTeam.length === 1;
+  const soloist = state.contract.soloist ?? (lone ? state.reTeam[0] : undefined);
 
   // Hat Re gewonnen?
   // Basis: Re braucht 121, Kontra 120
@@ -567,7 +569,7 @@ function finishGame(state: DokoState): DokoState {
     points += won ? state.reExtraPoints : state.kontraExtraPoints;
   }
 
-  if (isSolo && soloist !== undefined) {
+  if ((isSolo || lone) && soloist !== undefined) {
     for (const s of state.activeSeats) {
       scoreDiffs[s] = s === soloist ? (won ? 3 * points : -3 * points) : won ? -points : points;
     }
