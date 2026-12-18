@@ -376,6 +376,16 @@ export function buildGipfelContext(input: GipfelContextInput): WorldContext {
     });
   }
 
+  for (const l of input.course.ladders ?? []) {
+    objects.push({ id: l.id, kind: 'trigger', pos: roundVec3(l.pos), dist: r3(dist3(input.playerPos, l.pos)) });
+  }
+  for (const w of input.course.windZones ?? []) {
+    objects.push({ id: w.id, kind: 'trigger', pos: roundVec3(w.pos), dist: r3(dist3(input.playerPos, w.pos)) });
+  }
+  for (const b of input.course.bars ?? []) {
+    objects.push({ id: b.id, kind: 'trigger', pos: roundVec3(b.pos), dist: r3(dist3(input.playerPos, b.pos)) });
+  }
+
   objects.push({
     id: `${input.course.id}-goal`,
     kind: 'goal',

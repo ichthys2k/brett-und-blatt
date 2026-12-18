@@ -20,12 +20,16 @@ import {
   WORLD_POSE_FLAG_SPRINT,
   WORLD_POSE_FLAG_WAVE,
   WorldCameraRig,
+  WorldPushGuard,
   WorldInputManager,
   WorldTouchControls,
   advanceFixedLoop,
   buildVoxelBoxes,
   createFixedLoop,
+  decodePushPayload,
   emptyWorldInput,
+  encodePushPayload,
+  isPushPayload,
   type AvatarPoseRefState,
   type BuiltVoxelObject,
   type FixedLoopState,
@@ -50,6 +54,7 @@ import {
   buildDecorBoxes,
   buildField,
   buildGroundBoxes,
+  buildMechanicBoxes,
   buildObstacleBoxes,
   type Field,
 } from '../field';
@@ -68,19 +73,23 @@ import {
   mergeSammelSnapshot,
   snapshotFromState,
   type SammelNetSnapshot,
+  type SammelWireEvent,
 } from '../net';
 import {
   adoptBots,
+  applyIncomingShove,
   applySammelEvent,
   carriedValue,
   dropBots,
   isBotId,
   createSammelState,
+  itemSpot,
   resetRound,
   worldModule,
   type SammelEvent,
   type SammelState,
 } from '../world';
+import { SammelMechanics } from './Mechanics';
 import './sammelfieber.css';
 
 function writeWindowWorldContext(ctx?: WorldContext): void {
@@ -222,7 +231,7 @@ interface ControllerProps {
   cameraTargetRef: RefObject<WorldCameraTarget>;
   brezelInstRef: RefObject<InstancedMesh | null>;
   goldInstRef: RefObject<InstancedMesh | null>;
-  transportRef: RefObject<MeshHostTransport<SammelEvent, SammelNetSnapshot> | null>;
+  transportRef: RefObject<MeshHostTransport<SammelWireEvent, SammelNetSnapshot> | null>;
   snapshotRevRef: RefObject<number>;
   field: Field;
   onHudUpdate: (hud: SammelHudSnapshot) => void;
@@ -262,6 +271,7 @@ function SammelController({
   reactionRef.current = reaction;
   const latchJumpRef = useRef(false);
   const latchPrimaryRef = useRef(false);
+  const latchActionRef = useRef(false);
   const clockRef = useRef(0);
   const hudTimerRef = useRef(0);
   const fpsRef = useRef({ frames: 0, sec: 0, fps: 60 });
@@ -289,11 +299,21 @@ function SammelController({
     if (sample.input.secondaryPressed) onCycleCamera();
     if (sample.input.jumpPressed) latchJumpRef.current = true;
     if (sample.input.primaryPressed) latchPrimaryRef.current = true;
+    if (sample.input.actionPressed) latchActionRef.current = true;
 
     const transport = transportRef.current;
     const actor = transport?.localMemberId ?? 'p0';
     let state = stateRef.current;
     if (state.camera !== cameraMode) state = { ...state, camera: cameraMode };
+
+    // Figuren anderer Geräte: für weiche Kollision und Stöße (Hecht, Anrennen) zählen ihre interpolierten Posen.
+    const remoteSamples = transport ? transport.sampleRemotePoses(Date.now()) : null;
+    if (remoteSamples) {
+      state = {
+        ...state,
+        neighbors: [...remoteSamples].map(([id, r]) => ({ id, pos: [r.pos[0], r.pos[1], r.pos[2]], vel: [r.vel[0], r.vel[1], r.vel[2]] })),
+      };
+    }
 
     const result = advanceFixedLoop(loopRef.current, dt, (fixedDt) => {
       const input: WorldInput = {
@@ -302,9 +322,11 @@ function SammelController({
         jumpPressed: latchJumpRef.current,
         primaryPressed: latchPrimaryRef.current,
         secondaryPressed: false,
+        actionPressed: latchActionRef.current,
       };
       latchJumpRef.current = false;
       latchPrimaryRef.current = false;
+      latchActionRef.current = false;
       const step = worldModule.step(state, new Map([['p0', input]]), fixedDt);
       state = step.state;
       for (const ev of step.events) {
@@ -322,6 +344,16 @@ function SammelController({
             snapshotRevRef.current += 1;
             transport.sendEvent(ev);
           }
+        } else if (ev.type === 'drop') {
+          // Gestolpert: das Stück liegt wieder auf dem Feld; alle anderen erfahren, wo.
+          const hostedBot = Boolean(transport?.isHost) && isBotId(ev.by);
+          if (transport && (ev.by === 'p0' || hostedBot)) {
+            snapshotRevRef.current += 1;
+            transport.sendEvent(ev.by === 'p0' ? { ...ev, by: actor } : ev);
+          }
+        } else if (ev.type === 'shove') {
+          // Eine Figur eines anderen Geräts getroffen: das Opfer rechnet den Stoß selbst (Raum und Transport prüfen ihn).
+          transport?.sendEventTo(ev.to, encodePushPayload({ toId: ev.to, dir: ev.dir, strength: ev.strength, seq: ev.seq }));
         } else if (ev.type === 'finish') {
           onSound?.('sieg');
           if (transport?.isHost) transport.sendEvent({ ...ev, by: actor });
@@ -401,8 +433,10 @@ function SammelController({
     let bi = 0;
     let gi = 0;
     for (const it of field.items) {
-      const alive = state.items.find((s) => s.id === it.id)?.alive ?? false;
-      dummy.position.set(it.x, 0.55 + Math.sin(clockRef.current * 3 + it.x) * 0.1, it.z);
+      const st = state.items.find((s) => s.id === it.id);
+      const alive = st?.alive ?? false;
+      const spot = (st && itemSpot(field, st)) ?? { x: it.x, z: it.z, y: it.y ?? 0 };
+      dummy.position.set(spot.x, spot.y + 0.55 + Math.sin(clockRef.current * 3 + it.x) * 0.1, spot.z);
       dummy.rotation.set(it.kind === 'brezel' ? Math.PI / 2 : 0, clockRef.current * 2.1, 0);
       dummy.scale.setScalar(alive ? 1 : 0);
       dummy.updateMatrix();
@@ -425,7 +459,7 @@ function SammelController({
         lastClipSentRef.current = clipNow;
         transport.sendPose({ seat: 0, pos: local.pos, vel: local.vel, yaw: local.yaw, clip: clipNow, flags, seq: 0 });
       }
-      for (const [id, remote] of transport.sampleRemotePoses(Date.now())) {
+      for (const [id, remote] of remoteSamples ?? []) {
         const ref = getRemotePoseRef(id);
         ref.current = { pos: remote.pos, vel: remote.vel, yaw: remote.yaw, grounded: remote.grounded, action: remote.action, clip: remote.clip };
         remotes.push({ id, pos: remote.pos, clip: remote.clip });
@@ -552,7 +586,7 @@ export function SammelStage({
   const field = useMemo(() => buildField(seed), [seed]);
 
   const online = Boolean(connection);
-  const transportRef = useRef<MeshHostTransport<SammelEvent, SammelNetSnapshot> | null>(null);
+  const transportRef = useRef<MeshHostTransport<SammelWireEvent, SammelNetSnapshot> | null>(null);
   // Online ändert eine neue Bot-Zahl nur über „Neue Runde“ (resetNonce), damit eine Host-Übernahme nichts zurücksetzt.
   const stateKey = `${seed}|${online ? 'online' : bots}|${resetNonce}`;
   const stateKeyRef = useRef('');
@@ -653,18 +687,36 @@ export function SammelStage({
         onWorldPose: (handler) => connection.onWorldPose((m) => handler({ from: m.from, packet: m.packet })),
         onWorldEvent: (handler) => connection.onWorldEvent((m) => handler({ from: m.from, payload: m.payload })),
       };
-      const transport = new MeshHostTransport<SammelEvent, SammelNetSnapshot>({
+      const transport = new MeshHostTransport<SammelWireEvent, SammelNetSnapshot>({
         bridge,
         localMemberId: you,
         serverUrl: iceServerUrl,
         forceFallback: Boolean(forceFallback),
         plausibility: { bounds: SAMMEL_WORLD_BOUNDS },
         eventFilter: (from, event, hostId) => isAcceptableSammelEvent(from, event, hostId),
+        // Stöße: der Wächter prüft Form, Entfernung, Stärke und Takt, bevor sie das Opfer erreichen.
+        pushGuard: new WorldPushGuard(),
+        localPositionProvider: () => stateRef.current.players.find((p) => p.id === 'p0')?.pos ?? null,
         snapshotProvider: () => snapshotFromState(stateRef.current, snapshotRevRef.current),
       });
       transportRef.current = transport;
 
-      const offEvent = transport.onEvent((_from, ev) => {
+      const offEvent = transport.onEvent((from, ev) => {
+        if (isPushPayload(ev)) {
+          // Ein anderer Spieler hat mich geschubst: ich rechne den Stoß selbst (Stolpern, ggf. ein Stück fallen lassen).
+          const push = decodePushPayload(ev);
+          if (!push || push.toId !== transport.localMemberId) return;
+          const hit = applyIncomingShove(stateRef.current, 'p0', { fromId: from, dir: push.dir, strength: push.strength });
+          if (!hit.applied) return;
+          stateRef.current = hit.state;
+          for (const out of hit.events) {
+            if (out.type === 'drop') {
+              snapshotRevRef.current += 1;
+              transport.sendEvent({ ...out, by: transport.localMemberId });
+            }
+          }
+          return;
+        }
         if (!isValidSammelEvent(ev)) return;
         if (ev.type === 'reset') {
           ghostsRef.current.clear();
@@ -789,7 +841,7 @@ export function SammelStage({
   );
 
   const terrainBoxes = useMemo(
-    () => [...buildGroundBoxes(), ...buildObstacleBoxes(field), ...buildDecorBoxes(field)],
+    () => [...buildGroundBoxes(), ...buildObstacleBoxes(field), ...buildMechanicBoxes(field), ...buildDecorBoxes(field)],
     [field],
   );
 
@@ -859,6 +911,9 @@ export function SammelStage({
           <group ref={terrainGroupRef} name="sfv-terrain">
             <VoxelGroup id="sfv-gelaende" boxes={terrainBoxes} />
           </group>
+
+          {/* Bewegte Teile: Drehbalken, Schiebetor, Bandpfeile, Aufwind */}
+          <SammelMechanics field={field} stateRef={stateRef} />
 
           {/* Korb in der Mitte */}
           <group name="sfv-korb">
@@ -932,7 +987,7 @@ export function SammelStage({
         showLookStick={cameraMode === 'third'}
         actions={[
           { id: 'jump', label: 'Sprung' },
-          { id: 'primary', label: 'Winken' },
+          { id: 'action', label: 'Hecht' },
           { id: 'secondary', label: 'Kamera' },
         ]}
         {...(forceTouch ? { forceShow: true } : {})}

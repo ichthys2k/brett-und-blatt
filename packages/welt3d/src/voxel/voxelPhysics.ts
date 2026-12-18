@@ -23,6 +23,8 @@ export interface VoxelCharacterState {
   inWater: boolean;
   coyoteTimer: number;
   jumpBufferTimer: number;
+  /** Zustand der erweiterten Bewegung (`stepVoxelMotion`: Hecht, Wand, Kante, Leiter, Stolpern); fehlt in älteren Ständen. */
+  motion?: import('@brett-und-blatt/physik3d/character').CharacterMotionState;
 }
 
 export interface VoxelCharacterConfig {

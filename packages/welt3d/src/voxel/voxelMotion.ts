@@ -1,0 +1,398 @@
+import {
+  FIXED_STEP,
+  advanceFixedSteps,
+  applyBounce,
+  characterConfigFor,
+  createCharacterMotionState,
+  createLadderMotion,
+  finishCharacterMotion,
+  isOnLedge,
+  stepCharacterVelocity,
+  wallContactFromNormal,
+  type CharacterEnvironment,
+  type CharacterMotionState,
+  type CharacterPhysicsConfig,
+  type LadderContact,
+  type LedgeContact,
+  type SurfaceProps,
+  type WallContact,
+} from '@brett-und-blatt/physik3d/character';
+import { applyPush, separationOffset, type PushEvent, type PushNeighbor } from '@brett-und-blatt/physik3d/push';
+import type { WorldInput } from '../light/types';
+import { getVoxelBlockDef } from './chunks';
+import { stepVoxelCharacter, type VoxelBlockQuery, type VoxelCharacterState } from './voxelPhysics';
+
+/*
+ * Bewegung in der Blockwelt mit dem Kern der Charakterphysik (Welten M7, Klötzchenland):
+ * fester 60-Hz-Schritt, Coyote-Zeit, Sprungpuffer, variable Sprunghöhe, Wandrutschen und Wandsprung, Hecht, Kante greifen,
+ * Leiter, Stolpern und die Oberflächen der Blöcke (Eis, Sprungpilz, Förderband). Die Rechnung (`stepCharacterVelocity`,
+ * `finishCharacterMotion`, `applyBounce`) ist dieselbe wie in `WorldPhysics`, nur die Kollision läuft gegen das Block-
+ * raster (AABB-Sweep, kein Rapier). Frei von three, React und DOM (`./light`).
+ */
+
+type Vec3 = [number, number, number];
+type RVec3 = readonly [number, number, number];
+
+const EPS = 1e-4;
+
+/** Bewegungswerte in der Blockwelt: Profil „präzise“ mit den Maßen der Blockfigur (0,6 m breit, 1,65 m hoch). */
+export const VOXEL_MOTION_CONFIG: Readonly<CharacterPhysicsConfig> = {
+  ...characterConfigFor('precise'),
+  radius: 0.3,
+  walkSpeed: 5.2,
+  sprintSpeed: 7.6,
+  // 1,6 m Sprunghöhe: über einen Block, aber nicht über zwei
+  jumpSpeed: 8.8,
+};
+
+/** Eingabe eines festen Schritts: wie `WorldInput`, dazu die Aktionsflanke (Hecht). */
+export type VoxelMotionInput = Pick<WorldInput, 'move' | 'sprintHeld' | 'jumpPressed' | 'jumpHeld'> & { actionPressed?: boolean };
+
+export interface VoxelMotionOptions {
+  config?: Partial<CharacterPhysicsConfig>;
+  /** Eigene Kennung und Nahe für die weiche Kollision zwischen Spielern (`separationOffset`). */
+  selfId?: string;
+  neighbors?: readonly PushNeighbor[];
+}
+
+export interface VoxelMotionResult {
+  state: VoxelCharacterState;
+  jumped: boolean;
+  dived: boolean;
+  wallJumped: boolean;
+  /** Vom Sprungpilz abgeprallt. */
+  bounced: boolean;
+}
+
+export const BODY_HEIGHT = 1.65;
+const WALL_PROBE = 0.07;
+const DIRS: readonly (readonly [number, number])[] = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
+
+const solidAt = (getBlock: VoxelBlockQuery, x: number, y: number, z: number): boolean => getVoxelBlockDef(getBlock(x, y, z)).solid;
+
+function isBodyInWater(x: number, y: number, z: number, getBlock: VoxelBlockQuery): boolean {
+  const bx = Math.floor(x);
+  const bz = Math.floor(z);
+  return getVoxelBlockDef(getBlock(bx, Math.floor(y + 0.15), bz)).liquid || getVoxelBlockDef(getBlock(bx, Math.floor(y + 0.9), bz)).liquid;
+}
+
+function collides(x: number, y: number, z: number, r: number, h: number, getBlock: VoxelBlockQuery): boolean {
+  const x0 = Math.floor(x - r + EPS);
+  const x1 = Math.floor(x + r - EPS);
+  const y0 = Math.floor(y + EPS);
+  const y1 = Math.floor(y + h - EPS);
+  const z0 = Math.floor(z - r + EPS);
+  const z1 = Math.floor(z + r - EPS);
+  for (let bz = z0; bz <= z1; bz += 1) {
+    for (let by = y0; by <= y1; by += 1) {
+      for (let bx = x0; bx <= x1; bx += 1) {
+        if (solidAt(getBlock, bx, by, bz)) return true;
+      }
+    }
+  }
+  return false;
+}
+
+export interface VoxelSweepResult {
+  pos: Vec3;
+  /** Beim Abwärtsbewegen auf Boden gestoßen. */
+  grounded: boolean;
+  hitCeiling: boolean;
+  hitX: boolean;
+  hitZ: boolean;
+}
+
+/** AABB-Sweep in der Reihenfolge Y, X, Z (wie `stepVoxelCharacter`), die Körper bleibt bündig an Blockflächen. */
+export function sweepVoxelBody(pos: RVec3, delta: RVec3, radius: number, height: number, getBlock: VoxelBlockQuery): VoxelSweepResult {
+  let [px, py, pz] = pos;
+  let grounded = false;
+  let hitCeiling = false;
+  let hitX = false;
+  let hitZ = false;
+
+  const nextY = py + delta[1];
+  if (!collides(px, nextY, pz, radius, height, getBlock)) {
+    py = nextY;
+  } else if (delta[1] < 0) {
+    grounded = true;
+    const snapped = Math.floor(nextY + EPS) + 1;
+    py = collides(px, snapped, pz, radius, height, getBlock) ? py : snapped;
+  } else if (delta[1] > 0) {
+    hitCeiling = true;
+    const snapped = Math.floor(nextY + height - EPS) - height;
+    py = collides(px, snapped, pz, radius, height, getBlock) ? py : snapped;
+  }
+
+  const nextX = px + delta[0];
+  if (!collides(nextX, py, pz, radius, height, getBlock)) {
+    px = nextX;
+  } else {
+    hitX = true;
+    const snapped = delta[0] > 0 ? Math.floor(nextX + radius - EPS) - radius : Math.floor(nextX - radius + EPS) + 1 + radius;
+    if (!collides(snapped, py, pz, radius, height, getBlock)) px = snapped;
+  }
+
+  const nextZ = pz + delta[2];
+  if (!collides(px, py, nextZ, radius, height, getBlock)) {
+    pz = nextZ;
+  } else {
+    hitZ = true;
+    const snapped = delta[2] > 0 ? Math.floor(nextZ + radius - EPS) - radius : Math.floor(nextZ - radius + EPS) + 1 + radius;
+    if (!collides(px, py, snapped, radius, height, getBlock)) pz = snapped;
+  }
+  return { pos: [px, py, pz], grounded, hitCeiling, hitX, hitZ };
+}
+
+/** Oberfläche des Blocks, auf dem die Figur steht (Block unter der Mitte, sonst unter einer Ecke); `null` ohne besondere Eigenschaft. */
+export function voxelSurfaceUnder(pos: RVec3, radius: number, getBlock: VoxelBlockQuery): SurfaceProps | null {
+  const y = Math.floor(pos[1] - 0.05);
+  const at = (x: number, z: number) => getVoxelBlockDef(getBlock(Math.floor(x), y, Math.floor(z)));
+  const centre = at(pos[0], pos[2]);
+  if (centre.solid) return (centre.surface as SurfaceProps | undefined) ?? null;
+  const k = radius * 0.8;
+  for (const [dx, dz] of [
+    [k, k],
+    [-k, k],
+    [k, -k],
+    [-k, -k],
+  ] as const) {
+    const def = at(pos[0] + dx, pos[2] + dz);
+    if (def.solid) return (def.surface as SurfaceProps | undefined) ?? null;
+  }
+  return null;
+}
+
+/** Wand neben der Figur (nur in der Luft): bevorzugt die Wand, gegen die gesteuert wird; Leiterblöcke zählen nicht. */
+export function voxelWallContact(pos: RVec3, radius: number, steer: readonly [number, number], getBlock: VoxelBlockQuery): WallContact | null {
+  let best: WallContact | null = null;
+  let bestScore = Number.NEGATIVE_INFINITY;
+  for (const [dx, dz] of DIRS) {
+    const bx = Math.floor(pos[0] + dx * (radius + WALL_PROBE));
+    const bz = Math.floor(pos[2] + dz * (radius + WALL_PROBE));
+    let touches = false;
+    for (const off of [0.4, 1.0]) {
+      const def = getVoxelBlockDef(getBlock(bx, Math.floor(pos[1] + off), bz));
+      if (def.solid && !def.climbable) touches = true;
+    }
+    if (!touches) continue;
+    const contact = wallContactFromNormal([-dx, 0, -dz]);
+    if (!contact) continue;
+    const score = steer[0] * dx + steer[1] * dz;
+    if (score > bestScore) {
+      bestScore = score;
+      best = contact;
+    }
+  }
+  return best;
+}
+
+/** Greifbare Kante vor der Figur in Richtung der Wand: oben freier Platz für den Körper (zwei Blöcke). */
+export function voxelLedgeContact(pos: RVec3, radius: number, wall: WallContact | null, getBlock: VoxelBlockQuery, minReach = 0.4, maxReach = 1.3): LedgeContact | null {
+  if (!wall) return null;
+  const dx = -wall.normal[0];
+  const dz = -wall.normal[2];
+  const px = pos[0] + dx * (radius + WALL_PROBE);
+  const pz = pos[2] + dz * (radius + WALL_PROBE);
+  const bx = Math.floor(px);
+  const bz = Math.floor(pz);
+  const top = Math.floor(pos[1] + maxReach);
+  const low = Math.floor(pos[1] + minReach - 1);
+  for (let cy = top; cy >= low; cy -= 1) {
+    const here = getVoxelBlockDef(getBlock(bx, cy, bz));
+    if (!here.solid || here.climbable) continue;
+    if (solidAt(getBlock, bx, cy + 1, bz) || solidAt(getBlock, bx, cy + 2, bz)) return null;
+    const surface = cy + 1;
+    if (surface - pos[1] < minReach || surface - pos[1] > maxReach) return null;
+    const plane = dx > 0 ? bx : dx < 0 ? bx + 1 : 0;
+    const planeZ = dz > 0 ? bz : dz < 0 ? bz + 1 : 0;
+    const dist = dx !== 0 ? Math.abs(plane - pos[0]) : Math.abs(planeZ - pos[2]);
+    return { normal: [wall.normal[0], 0, wall.normal[2]], top: surface, dist };
+  }
+  return null;
+}
+
+/** Leiter-Zone: ein kletterbarer Block seitlich neben dem Körper (Höhe Füße bis Kopf); `prefer` ist die bisherige Leiter-Richtung. */
+export function voxelLadderContact(pos: RVec3, radius: number, getBlock: VoxelBlockQuery, prefer?: RVec3): LadderContact | null {
+  const climbableAt = (dx: number, dz: number): boolean => {
+    const bx = Math.floor(pos[0] + dx * (radius + 0.08));
+    const bz = Math.floor(pos[2] + dz * (radius + 0.08));
+    for (let y = Math.floor(pos[1] + 0.05); y <= Math.floor(pos[1] + 1.0); y += 1) {
+      if (getVoxelBlockDef(getBlock(bx, y, bz)).climbable) return true;
+    }
+    return false;
+  };
+  if (prefer && (prefer[0] !== 0 || prefer[2] !== 0) && climbableAt(-prefer[0], -prefer[2])) return { normal: [prefer[0], 0, prefer[2]] };
+  for (const [dx, dz] of DIRS) {
+    if (climbableAt(dx, dz)) return { normal: [-dx, 0, -dz] };
+  }
+  return null;
+}
+
+/** Motion-Zustand aus dem sichtbaren Teil (Lage, Tempo) des Figurenzustands; fehlt `motion`, entsteht ein frischer. */
+function motionOf(prev: VoxelCharacterState): CharacterMotionState {
+  const base = prev.motion ?? createCharacterMotionState([prev.pos[0], prev.pos[1], prev.pos[2]]);
+  return { ...base, pos: [prev.pos[0], prev.pos[1], prev.pos[2]], vel: [prev.vel[0], prev.vel[1], prev.vel[2]], grounded: prev.grounded };
+}
+
+function withMotion(motion: CharacterMotionState, inWater: boolean): VoxelCharacterState {
+  return {
+    pos: [motion.pos[0], motion.pos[1], motion.pos[2]],
+    vel: [motion.vel[0], motion.vel[1], motion.vel[2]],
+    grounded: motion.grounded,
+    inWater,
+    coyoteTimer: motion.coyoteMs / 1000,
+    jumpBufferTimer: motion.jumpBufferMs / 1000,
+    motion,
+  };
+}
+
+/** Ein fester Schritt (`dt` ≈ 1/60) der Bewegung in der Blockwelt. Rein und deterministisch. */
+export function stepVoxelMotion(
+  prev: VoxelCharacterState,
+  input: VoxelMotionInput,
+  cameraYaw: number,
+  dt: number,
+  getBlock: VoxelBlockQuery,
+  options: VoxelMotionOptions = {},
+): VoxelMotionResult {
+  const safeDt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 0;
+  const none = { jumped: false, dived: false, wallJumped: false, bounced: false } as const;
+  if (safeDt === 0) return { state: prev, ...none };
+  const cfg: CharacterPhysicsConfig = { ...VOXEL_MOTION_CONFIG, ...options.config };
+  const motion = motionOf(prev);
+  const climbing = !!motion.ladder?.active;
+
+  // Im Wasser gilt das Schwimmen (wie bisher); Hecht, Kante und Leiter ruhen.
+  if (!climbing && isBodyInWater(prev.pos[0], prev.pos[1], prev.pos[2], getBlock)) {
+    const swim = stepVoxelCharacter({ ...prev, grounded: false }, input, cameraYaw, safeDt, getBlock, { radius: cfg.radius, height: BODY_HEIGHT });
+    const next: CharacterMotionState = {
+      ...motion,
+      pos: [swim.pos[0], swim.pos[1], swim.pos[2]],
+      vel: [swim.vel[0], swim.vel[1], swim.vel[2]],
+      grounded: false,
+      coyoteMs: 0,
+      jumpBufferMs: 0,
+      jumpCutApplied: true,
+      standingPlatformId: null,
+      ladder: createLadderMotion(),
+      ledge: motion.ledge ? { ...motion.ledge, mode: 'none' } : motion.ledge,
+    };
+    return { state: withMotion(next, true), ...none };
+  }
+
+  const rawX = Number.isFinite(input.move[0]) ? Math.max(-1, Math.min(1, input.move[0])) : 0;
+  const rawZ = Number.isFinite(input.move[1]) ? Math.max(-1, Math.min(1, input.move[1])) : 0;
+  const mag = Math.hypot(rawX, rawZ);
+  const mx = mag > 1 ? rawX / mag : rawX;
+  const mz = mag > 1 ? rawZ / mag : rawZ;
+  const cosY = Math.cos(cameraYaw);
+  const sinY = Math.sin(cameraYaw);
+  // input.move[1] > 0 = vorwärts; in Weltrichtung (Kamera-vorwärts = (-sin, -cos))
+  const dirX = cosY * mx - sinY * mz;
+  const dirZ = -sinY * mx - cosY * mz;
+
+  // Umgebung aus Lage und Block-Raster (statt Rapier-Kontakten)
+  const radius = cfg.radius;
+  const airborne = !motion.grounded;
+  const wall = airborne ? voxelWallContact(motion.pos, radius, [dirX, dirZ], getBlock) : null;
+  const ledgeFree = airborne && !isOnLedge(motion) && (motion.ledge?.cooldownMs ?? 0) <= 0 && !motion.ladder?.active && motion.vel[1] <= cfg.ledgeMaxRiseSpeed;
+  const env: CharacterEnvironment = {
+    surface: motion.grounded ? voxelSurfaceUnder(motion.pos, radius, getBlock) : null,
+    wall,
+    ledge: ledgeFree ? voxelLedgeContact(motion.pos, radius, wall, getBlock, cfg.ledgeMinReach, cfg.ledgeMaxReach) : null,
+    ladder: isOnLedge(motion) ? null : voxelLadderContact(motion.pos, radius, getBlock, motion.ladder?.active ? motion.ladder.normal : undefined),
+  };
+
+  const velStep = stepCharacterVelocity(
+    motion,
+    {
+      moveX: dirX,
+      moveZ: dirZ,
+      jumpHeld: input.jumpHeld,
+      jumpPressed: input.jumpPressed,
+      sprintHeld: input.sprintHeld,
+      actionPressed: !!input.actionPressed,
+      climbAxis: rawZ,
+    },
+    safeDt,
+    cfg,
+    env,
+  );
+  const launched = velStep.jumped || velStep.dived;
+
+  const nudge = options.selfId && options.neighbors && options.neighbors.length > 0 ? separationOffset(options.selfId, motion.pos, options.neighbors, safeDt) : ([0, 0] as const);
+  const rideDelta = velStep.rideDelta;
+  const desired: Vec3 = [velStep.desiredDelta[0] + rideDelta[0] + nudge[0], velStep.desiredDelta[1] + rideDelta[1], velStep.desiredDelta[2] + rideDelta[2] + nudge[1]];
+
+  const sweep = sweepVoxelBody(motion.pos, desired, radius, BODY_HEIGHT, getBlock);
+  const actual: Vec3 = [sweep.pos[0] - motion.pos[0], sweep.pos[1] - motion.pos[1], sweep.pos[2] - motion.pos[2]];
+  const hanging = isOnLedge(velStep.state);
+  let next = finishCharacterMotion(velStep.state, sweep.pos, actual, sweep.grounded && !hanging, launched, safeDt, null, cfg.coyoteTimeMs, rideDelta);
+
+  // Sprungpilz: nur bei einer Landung aus der Luft (Fallgeschwindigkeit vor dem Auftreffen).
+  let bounced = false;
+  if (next.grounded && !motion.grounded) {
+    const surface = voxelSurfaceUnder(next.pos, radius, getBlock);
+    if (surface?.bounce) {
+      const result = applyBounce(next, surface, -velStep.state.vel[1], input.jumpHeld, cfg);
+      next = result.state;
+      bounced = result.bounced;
+    }
+  }
+  return { state: withMotion(next, false), jumped: velStep.jumped, dived: velStep.dived, wallJumped: velStep.wallJumped, bounced };
+}
+
+export interface VoxelFixedResult {
+  state: VoxelCharacterState;
+  /** Rest des Zeit-Akkumulators (Sekunden) für das nächste Bild. */
+  accumulator: number;
+  steps: number;
+  jumped: boolean;
+  dived: boolean;
+  wallJumped: boolean;
+  bounced: boolean;
+}
+
+/**
+ * Ein Bild mit festem Schritt: `advanceFixedSteps` zerlegt die Bilddauer in 60-Hz-Schritte, Flanken (Sprung, Aktion) wirken nur im
+ * ersten Schritt des Bildes.
+ */
+export function stepVoxelMotionFrame(
+  prev: VoxelCharacterState,
+  accumulator: number,
+  input: VoxelMotionInput,
+  cameraYaw: number,
+  frameDt: number,
+  getBlock: VoxelBlockQuery,
+  options: VoxelMotionOptions = {},
+): VoxelFixedResult {
+  const adv = advanceFixedSteps(accumulator, frameDt);
+  let state = prev;
+  let jumped = false;
+  let dived = false;
+  let wallJumped = false;
+  let bounced = false;
+  for (let i = 0; i < adv.steps; i += 1) {
+    const stepInput: VoxelMotionInput = i === 0 ? input : { ...input, jumpPressed: false, actionPressed: false };
+    const r = stepVoxelMotion(state, stepInput, cameraYaw, FIXED_STEP, getBlock, options);
+    state = r.state;
+    jumped ||= r.jumped;
+    dived ||= r.dived;
+    wallJumped ||= r.wallJumped;
+    bounced ||= r.bounced;
+  }
+  return { state, accumulator: adv.accumulator, steps: adv.steps, jumped, dived, wallJumped, bounced };
+}
+
+
+
+/** Wendet einen Stoß eines anderen Spielers auf die eigene Figur an (das Opfer rechnet selbst); wirkt nicht bei Immunität, Kante oder Leiter. */
+export function applyVoxelPush(state: VoxelCharacterState, push: Pick<PushEvent, 'dir' | 'strength'>): { state: VoxelCharacterState; applied: boolean } {
+  const result = applyPush(motionOf(state), push);
+  return result.applied ? { state: withMotion(result.state, state.inWater), applied: true } : { state, applied: false };
+}

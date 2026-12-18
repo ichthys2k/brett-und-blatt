@@ -7,11 +7,12 @@ import { getGipfelCourse, isGipfelCourseId, type GipfelCourseId } from './course
  * Frei von `three`, React, Rapier und DOM.
  */
 
+/** Grenzen für die Plausibilitätsprüfung von Posen; der Meisterpfad reicht in x bis etwa 196 m und in y bis 20 m. */
 export const GIPFEL_WORLD_BOUNDS: WorldBounds = {
   minX: -64,
-  maxX: 64,
-  minY: -16,
-  maxY: 48,
+  maxX: 256,
+  minY: -24,
+  maxY: 64,
   minZ: -64,
   maxZ: 64,
 };

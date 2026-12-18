@@ -43,6 +43,7 @@ describe('Gipfelhüpfer Vertragsprüfungen (worldContractChecks)', () => {
     extraOptions: [
       { course: 'wiesenpfad', riddles: '1' },
       { course: 'wolkenstiege', riddles: '1', camera: 'third' },
+      { course: 'meisterpfad', riddles: '0', camera: 'side25d' },
     ],
   })) {
     it(check.name, check.run);
@@ -50,8 +51,8 @@ describe('Gipfelhüpfer Vertragsprüfungen (worldContractChecks)', () => {
 });
 
 describe('Gipfelhüpfer Kurse, Voxel-Geometrie & Budget', () => {
-  it('prüft alle 4 Kurse auf z-fighting-freie Baupläne, Sensoren und <= 3 Draw Calls je Mesh-Gruppe', () => {
-    expect(GIPFEL_COURSE_ORDER).toEqual(['wiesenpfad', 'brueckenschlucht', 'wolkenstiege', 'brezelgipfel']);
+  it('prüft alle 5 Kurse auf z-fighting-freie Baupläne, Sensoren und <= 3 Draw Calls je Mesh-Gruppe', () => {
+    expect(GIPFEL_COURSE_ORDER).toEqual(['wiesenpfad', 'brueckenschlucht', 'wolkenstiege', 'brezelgipfel', 'meisterpfad']);
 
     for (const id of GIPFEL_COURSE_ORDER) {
       const course = getGipfelCourse(id);
@@ -86,7 +87,7 @@ describe('Gipfelhüpfer Kurse, Voxel-Geometrie & Budget', () => {
       }
 
       const colliders = buildCourseStaticColliders(course);
-      expect(colliders.length).toBe(course.blocks.length + course.bridges.length);
+      expect(colliders.length).toBe(course.blocks.length + course.bridges.length + (course.ramps?.length ?? 0));
 
       const sensors = buildCourseSensors(course, { riddlesEnabled: true });
       expect(sensors.some((s) => s.kind === 'goal')).toBe(true);

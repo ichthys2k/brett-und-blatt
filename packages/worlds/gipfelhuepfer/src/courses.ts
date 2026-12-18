@@ -1,4 +1,10 @@
-import type { WorldPlatformSpec, WorldSensorSpec, WorldStaticColliderSpec } from '@brett-und-blatt/physik3d/character';
+import {
+  type SurfaceProps,
+  type WallTags,
+  type WorldPlatformSpec,
+  type WorldSensorSpec,
+  type WorldStaticColliderSpec,
+} from '@brett-und-blatt/physik3d/character';
 import {
   voxelCloud,
   voxelFence,
@@ -15,18 +21,24 @@ import {
   type WorldCameraMode,
 } from '@brett-und-blatt/welt3d/light';
 
+import { MEISTERPFAD } from './meisterpfad';
+
 /*
- * Vier handgebaute Jump'n'Run-Kurse für „Gipfelhüpfer“ (#1611, W6 #1618).
+ * Fünf handgebaute Jump'n'Run-Kurse für „Gipfelhüpfer“ (#1611, W6 #1618; Bewegungskern M0–M6, Vorhaben #1758).
  * Alle Geometrie- und Kollisionsdaten sind rein deterministisch ohne `three`, React oder Rapier.
+ * Der fünfte Kurs „Meisterpfad“ (`src/meisterpfad.ts`) zeigt jede Mechanik des Bewegungskerns: Eis, Förderbänder, Trampolin,
+ * Rutsche, Windzonen, Wandrutschen/-sprung, Wandlauf, Kanten, Leiter, Hecht-Lücke sowie bewegte Plattformen und Drehbalken
+ * als Funktion der Serverzeit. Kinderregeln bleiben: kein Schaden, kein Leben-Verlieren, Sturz = sanfter Rücksprung.
  */
 
-export type GipfelCourseId = 'wiesenpfad' | 'brueckenschlucht' | 'wolkenstiege' | 'brezelgipfel';
+export type GipfelCourseId = 'wiesenpfad' | 'brueckenschlucht' | 'wolkenstiege' | 'brezelgipfel' | 'meisterpfad';
 
 export const GIPFEL_COURSE_ORDER: readonly GipfelCourseId[] = [
   'wiesenpfad',
   'brueckenschlucht',
   'wolkenstiege',
   'brezelgipfel',
+  'meisterpfad',
 ];
 
 export interface GipfelStaticBlock {
@@ -36,6 +48,12 @@ export interface GipfelStaticBlock {
   /** Abmessungen [Breite, Höhe, Tiefe]. */
   size: Vec3;
   theme: VoxelPlatformTheme;
+  /** Volltonfarbe statt Voxel-Podest (für Eis, Bänder, Trampolin, Kletterwände), damit man die Oberfläche erkennt. */
+  look?: string;
+  /** Oberflächen-Tag des Bewegungskerns (Eis, Förderband, Trampolin, Rutsche). */
+  surface?: SurfaceProps;
+  /** Wand-Tags des Bewegungskerns (Wandlauf, kein Wandsprung, keine Kante). */
+  wall?: WallTags;
 }
 
 export interface GipfelBridgeBlock extends GipfelStaticBlock {
@@ -86,6 +104,73 @@ export interface GipfelStarSpec {
   pos: Vec3;
 }
 
+/** Windzone (Sensor `wind`): Beschleunigung in m/s² im Volumen, löst kein Ereignis aus. */
+export interface GipfelWindSpec {
+  id: string;
+  pos: Vec3;
+  half: Vec3;
+  wind: Vec3;
+}
+
+/** Leiter-Zone (Sensor `ladder`), `normal` zeigt von der Leiterwand weg. */
+export interface GipfelLadderSpec {
+  id: string;
+  pos: Vec3;
+  half: Vec3;
+  normal: Vec3;
+}
+
+/**
+ * Drehbalken als Funktion der Serverzeit (`rotatingBarAngle`): Drehpunkt `pos` (Oberkante des Bodens), halbe Länge,
+ * Umlaufzeit, Drehrichtung. Berührung wirft die Figur zurück und lässt sie kurz stolpern, ohne Schaden.
+ */
+export interface GipfelBarSpec {
+  id: string;
+  pos: Vec3;
+  half: number;
+  periodMs: number;
+  dir: 1 | -1;
+  offsetMs?: number;
+}
+
+/** Rutsche oder Schräge als Keil entlang x (aufsteigend oder abfallend) über die Tiefe z0 bis z1. */
+export interface GipfelRampSpec {
+  id: string;
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+  z0: number;
+  z1: number;
+  /** Unterkante des Keils (y). */
+  base: number;
+  color: string;
+  surface?: SurfaceProps;
+}
+
+/** Hinweisschild über einer Stelle (z. B. „Hecht!“). */
+export interface GipfelSignSpec {
+  id: string;
+  pos: Vec3;
+  text: string;
+}
+
+/** Alle Mechaniken des Bewegungskerns, die ein Kurs zeigen kann (aus den Daten abgeleitet, siehe `courseFeatures`). */
+export type GipfelFeature =
+  | 'ice'
+  | 'conveyor'
+  | 'bounce'
+  | 'slide'
+  | 'wind'
+  | 'wallJump'
+  | 'wallRun'
+  | 'noWallJump'
+  | 'ledge'
+  | 'ladder'
+  | 'diveGap'
+  | 'movingPlatform'
+  | 'bar';
+
 export interface GipfelDecoItem {
   id: string;
   pos: Vec3;
@@ -117,6 +202,21 @@ export interface GipfelCourseSpec {
   riddleGates: readonly GipfelRiddleGateSpec[];
   coopSwitches: readonly GipfelCoopSwitchSpec[];
   deco: readonly GipfelDecoItem[];
+  /** Windzonen, Leitern, Drehbalken, Rutschen, Schilder (alle optional). */
+  windZones?: readonly GipfelWindSpec[];
+  ladders?: readonly GipfelLadderSpec[];
+  bars?: readonly GipfelBarSpec[];
+  ramps?: readonly GipfelRampSpec[];
+  signs?: readonly GipfelSignSpec[];
+  /** Wandsprung-Schächte: zwei Wände im Abstand `x1 - x0` (m), Boden `floor`, Wandhöhen (nur Anzeige und Prüfung). */
+  shafts?: readonly { id: string; x0: number; x1: number; floor: number; top: number }[];
+  /** Hecht-Lücken (nur Anzeige und Prüfung): von Kante zu Kante auf gleicher Höhe. */
+  diveGaps?: readonly { id: string; from: Vec3; to: Vec3 }[];
+  /**
+   * Wie viele Checkpoints beim Speedrun ausgelassen werden dürfen (Abkürzungen über Rätseltor oder Koop-Brücke
+   * überspringen eine Fahne). Der letzte Checkpoint muss immer erreicht werden.
+   */
+  checkpointMaxSkip?: number;
 }
 
 function block(id: string, x: number, topY: number, z: number, w: number, h: number, d: number, theme: VoxelPlatformTheme): GipfelStaticBlock {
@@ -138,6 +238,7 @@ function bridge(
 }
 
 export const GIPFEL_COURSES: Readonly<Record<GipfelCourseId, GipfelCourseSpec>> = {
+  meisterpfad: MEISTERPFAD,
   // -------------------------------------------------------------------------
   // Kurs 1: Wiesenpfad (2.5D-Einstieg, sanfte Sprünge, 1 Sprungfeder, 5 Sterne)
   wiesenpfad: {
@@ -155,7 +256,8 @@ export const GIPFEL_COURSES: Readonly<Record<GipfelCourseId, GipfelCourseSpec>> 
     dioramaDistance: 24,
     blocks: [
       block('wp-start', -14.0, 0.0, 0, 5.2, 1.4, 4.2, 'wiese'),
-      block('wp-step-1', -8.8, 0.65, 0, 3.2, 1.2, 3.6, 'wiese'),
+      // Sanftes Eis (Reibung 0,35) macht die erste Stufe rutschiger, ohne Gefahr.
+      { ...block('wp-step-1', -8.8, 0.65, 0, 3.2, 1.2, 3.6, 'schnee'), look: '#cfeaf4', surface: { friction: 0.35 } },
       block('wp-step-2', -3.6, 1.35, 0, 3.4, 1.2, 3.6, 'holz'),
       block('wp-cp-pod', 1.8, 1.9, 0, 4.0, 1.4, 4.0, 'wiese'),
       block('wp-high-1', 7.4, 4.0, 0, 4.0, 1.2, 3.8, 'stein'),
@@ -208,7 +310,8 @@ export const GIPFEL_COURSES: Readonly<Record<GipfelCourseId, GipfelCourseSpec>> 
     dioramaDistance: 27,
     blocks: [
       block('bs-start', -15.8, 0.0, 0, 4.6, 1.6, 4.0, 'stein'),
-      block('bs-mid-1', -6.2, 0.8, 0, 3.6, 1.4, 3.6, 'holz'),
+      // Langsames Förderband zum Ziel hin (1,5 m/s) trägt über die Mitte.
+      { ...block('bs-mid-1', -6.2, 0.8, 0, 3.6, 1.4, 3.6, 'holz'), look: '#7c8a99', surface: { conveyor: [1.5, 0] } },
       block('bs-cp-1', -1.2, 3.4, 0, 3.8, 1.3, 3.8, 'stein'),
       block('bs-cp-2', 6.4, 2.2, 0, 4.2, 1.4, 3.8, 'wiese'),
       block('bs-top-1', 12.2, 5.2, 0, 3.2, 1.2, 3.6, 'holz'),
@@ -370,6 +473,8 @@ export const GIPFEL_COURSES: Readonly<Record<GipfelCourseId, GipfelCourseSpec>> 
       { id: 'bg-spring-2', pos: [7.8, 3.8, -2.0], boost: 13.0 },
       { id: 'bg-spring-3', pos: [-3.4, 5.6, -4.7], boost: 13.5 },
     ],
+    // Die Rätseltor-Abkürzung überspringt die Fahne im Osten.
+    checkpointMaxSkip: 1,
     checkpoints: [
       { id: 'bg-cp-1', pos: [8.2, 3.8, 0.2] },
       { id: 'bg-cp-2', pos: [-4.4, 5.6, -6.6] },
@@ -423,7 +528,13 @@ export const GIPFEL_COURSES: Readonly<Record<GipfelCourseId, GipfelCourseSpec>> 
 };
 
 export function isGipfelCourseId(id: string | undefined): id is GipfelCourseId {
-  return id === 'wiesenpfad' || id === 'brueckenschlucht' || id === 'wolkenstiege' || id === 'brezelgipfel';
+  return (
+    id === 'wiesenpfad' ||
+    id === 'brueckenschlucht' ||
+    id === 'wolkenstiege' ||
+    id === 'brezelgipfel' ||
+    id === 'meisterpfad'
+  );
 }
 
 export function getGipfelCourse(id?: string): GipfelCourseSpec {
@@ -431,7 +542,20 @@ export function getGipfelCourse(id?: string): GipfelCourseSpec {
   return GIPFEL_COURSES.wiesenpfad;
 }
 
-/** Statische Collider (feste Blöcke + schaltbare Brücken-Collider über `disabledColliderIds`). */
+/** Keilnetz einer Rutsche oder Schräge (geschlossen, für Rapier-TriMesh und Darstellung). */
+export function buildRampTrimesh(ramp: GipfelRampSpec): { vertices: Float32Array; indices: Uint32Array } {
+  const { x0, x1, y0, y1, z0, z1, base } = ramp;
+  const vertices = new Float32Array([
+    x0, base, z0, x1, base, z0, x1, y1, z0, x0, y0, z0,
+    x0, base, z1, x1, base, z1, x1, y1, z1, x0, y0, z1,
+  ]);
+  const indices = new Uint32Array([
+    3, 7, 6, 3, 6, 2, 0, 1, 2, 0, 2, 3, 5, 4, 7, 5, 7, 6, 4, 0, 3, 4, 3, 7, 1, 5, 6, 1, 6, 2, 4, 5, 1, 4, 1, 0,
+  ]);
+  return { vertices, indices };
+}
+
+/** Statische Collider (feste Blöcke + schaltbare Brücken-Collider über `disabledColliderIds` + Rutschen). */
 export function buildCourseStaticColliders(course: GipfelCourseSpec): WorldStaticColliderSpec[] {
   const out: WorldStaticColliderSpec[] = [];
   for (const b of course.blocks) {
@@ -440,6 +564,8 @@ export function buildCourseStaticColliders(course: GipfelCourseSpec): WorldStati
       id: b.id,
       position: [...b.center],
       half: [b.size[0] * 0.5, b.size[1] * 0.5, b.size[2] * 0.5],
+      ...(b.surface ? { surface: b.surface } : {}),
+      ...(b.wall ? { wall: b.wall } : {}),
     });
   }
   for (const br of course.bridges) {
@@ -450,7 +576,48 @@ export function buildCourseStaticColliders(course: GipfelCourseSpec): WorldStati
       half: [br.size[0] * 0.5, br.size[1] * 0.5, br.size[2] * 0.5],
     });
   }
+  for (const r of course.ramps ?? []) {
+    out.push({ kind: 'trimesh', id: r.id, ...buildRampTrimesh(r), ...(r.surface ? { surface: r.surface } : {}) });
+  }
   return out;
+}
+
+/** Reihenfolge der Checkpoints des Kurses (Streckenreihenfolge, ohne Start) für Speedrun und Plausibilität. */
+export function courseCheckpointOrder(course: GipfelCourseSpec): string[] {
+  return course.checkpoints.map((c) => c.id);
+}
+
+/** Mechaniken des Bewegungskerns, die der Kurs laut Daten zeigt. */
+export function courseFeatures(course: GipfelCourseSpec): Set<GipfelFeature> {
+  const f = new Set<GipfelFeature>();
+  const surfaces = [...course.blocks.map((b) => b.surface), ...course.platforms.map((p) => p.surface), ...(course.ramps ?? []).map((r) => r.surface)];
+  for (const sf of surfaces) {
+    if (!sf) continue;
+    if (sf.friction !== undefined && sf.friction < 0.5 && !sf.slide) f.add('ice');
+    if (sf.conveyor) f.add('conveyor');
+    if (sf.bounce) f.add('bounce');
+    if (sf.slide) f.add('slide');
+  }
+  if ((course.windZones ?? []).length > 0) f.add('wind');
+  for (const b of course.blocks) {
+    if (b.wall?.run) f.add('wallRun');
+    if (b.wall?.noJump) f.add('noWallJump');
+  }
+  if ((course.ladders ?? []).length > 0) f.add('ladder');
+  if ((course.diveGaps ?? []).length > 0) f.add('diveGap');
+  if (course.platforms.length > 0) f.add('movingPlatform');
+  if ((course.bars ?? []).length > 0) f.add('bar');
+  if ((course.shafts ?? []).length > 0) f.add('wallJump');
+  // Kante: aneinanderstoßende Blöcke, die 2 bis 3 m höher sind (nur mit Kante greifen und Hochziehen erreichbar).
+  for (const a of course.blocks) {
+    for (const b of course.blocks) {
+      if (a === b) continue;
+      const touching = Math.abs(b.center[0] - b.size[0] / 2 - (a.center[0] + a.size[0] / 2)) < 0.01;
+      const rise = b.center[1] + b.size[1] / 2 - (a.center[1] + a.size[1] / 2);
+      if (touching && rise >= 2 && rise <= 3) f.add('ledge');
+    }
+  }
+  return f;
 }
 
 /** Alle Sensorzonen eines Kurses (Checkpoints, Sprungfedern, Sterne, Tore, Schalter, Fallzone, Ziel). */
@@ -510,6 +677,13 @@ export function buildCourseSensors(
     });
   }
 
+  for (const w of course.windZones ?? []) {
+    out.push({ id: w.id, kind: 'wind', position: [...w.pos], half: [...w.half], wind: [...w.wind] });
+  }
+  for (const l of course.ladders ?? []) {
+    out.push({ id: l.id, kind: 'ladder', position: [...l.pos], half: [...l.half], normal: [...l.normal] });
+  }
+
   out.push({
     id: `${course.id}-goal`,
     kind: 'goal',
@@ -532,6 +706,10 @@ export function buildCourseSensors(
 export function buildCourseTerrainBoxes(course: GipfelCourseSpec): VoxelBox[] {
   const boxes: VoxelBox[] = [];
   for (const b of course.blocks) {
+    if (b.look) {
+      boxes.push({ at: [...b.center], size: [...b.size], color: b.look, outline: false });
+      continue;
+    }
     const bp = voxelPlatform({
       id: b.id,
       width: b.size[0],

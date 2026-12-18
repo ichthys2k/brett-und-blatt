@@ -15,9 +15,11 @@ export const meta: WorldInfo = {
   cameras: ['topdown', 'third', 'vrDiorama'],
   vrCamera: 'vrDiorama',
   howToPlay: [
-    'Lauf mit WASD oder den Pfeiltasten bzw. dem linken Stick über die Wiese und sammle Brezeln ein; goldene Brezeln zählen dreifach.',
+    'Lauf mit WASD, den Pfeiltasten oder dem linken Stick über die Wiese und sammle Brezeln ein; goldene Brezeln zählen dreifach. Mit Shift sprintest du.',
     'Du trägst höchstens vier Brezeln. Bring sie zum Korb in der Mitte, dann landen sie im gemeinsamen Vorrat des Teams.',
-    'Die Leertaste oder der Sprungknopf hüpft über den Weg; E oder der Aktionsknopf winkt deinem Team zu.',
+    'Leertaste oder Sprungknopf: Halte sie länger für einen höheren Sprung; kurz vor der Landung gedrückt, springst du sofort wieder ab. X, C oder der Hecht-Knopf macht einen Hechtsprung – damit schubst du andere Spieler, ohne ihnen wehzutun. F winkt deinem Team zu.',
+    'Auf dem Eis rutschst du, Förderbänder tragen dich mit (das Wechselband dreht im Takt um), das Sprungfeld schleudert dich hoch und der Aufwind trägt dich zum Turm. Auf dem Turm liegen zwei goldene Brezeln: Klettere an der Leiter hoch (Stick nach vorn), greife die Kante im Sprung oder lass dich vom Sprungfeld und vom Aufwind hinaufwerfen.',
+    'Der Drehbalken und das Schiebetor werfen dich nur zurück; spring drüber oder warte den Takt ab. Wer stolpert, lässt höchstens eine Brezel fallen – sie liegt dann wieder auf dem Feld, nichts geht verloren.',
     'Nach drei Minuten zählt der gemeinsame Vorrat: Je mehr, desto mehr Sterne gibt es für alle.',
     'Allein oder mit wenigen Leuten helfen dir Bots beim Sammeln; online spielt ihr zu zweit bis zu acht im selben Raum.',
   ],
