@@ -28,7 +28,7 @@ Die Weltlogik kommt ohne `three`, DOM und Rapier aus (Boden ist flach, Hindernis
 
 ### Bots
 
-Bots (`b0`, `b1` …) sind Teil des Spielstands und entscheiden zustandslos und deterministisch (`botDirection`): nächstes freies Sammelstück ansteuern (jedes Stück nur von einem Bot gleichzeitig), mit vollem Korb, weit entferntem Rest oder knapper Zeit zum Korb laufen, Bäumen seitlich ausweichen. Im Solo-Modus stellt das HUD 0 bis 7 Bots ein (Standard 1, damit die Zeichenaufrufe unter `PERF_BUDGET` bleiben). **Online-Bots (#1713):** Im Online-Raum simuliert nur der Host die Bots (Auswahl „Bots“ nur beim Host; Änderung = neue Runde für alle). Siehe „Bots im Online-Raum“ unten.
+Bots (`b0`, `b1` …) sind Teil des Spielstands und entscheiden zustandslos und deterministisch (`botDirection`): nächstes freies Sammelstück ansteuern (jedes Stück nur von einem Bot gleichzeitig), mit vollem Korb, weit entferntem Rest oder knapper Zeit zum Korb laufen, Bäumen seitlich ausweichen. Im Solo-Modus stellt das HUD 0 bis 7 Bots ein (Standard 1, damit die Zeichenaufrufe unter `PERF_BUDGET` bleiben). **Online-Bots (#1713):** Im Online-Raum simuliert nur der Host die Bots (Auswahl „Bots“ nur beim Host; Änderung = neue Runde für alle). Siehe „Bots im Online-Raum“ unten. Seit H5 (#1808) geht ein Auftrag eines Menschen vor (`SammelPlayerState.order`): „Zum Korb“ bis zum Korb, „Sammeln am Punkt“ nur im Umkreis von 6 m um den Punkt.
 
 ### Mehrspieler über WorldNet
 
@@ -44,19 +44,21 @@ Jede Figur wird nur auf ihrem eigenen Gerät simuliert; Posen laufen über den K
 
 ## 3. Steuerung
 
-| Plattform | Bewegen | Hüpfen / Aktion | Kamera |
-|---|---|---|---|
-| Desktop | `WASD` oder Pfeile, Umschalt = schneller | `Leertaste` / `E` (Winken) | `1`/`2`/`3` oder `V`, rechte Maustaste dreht in der 3D-Verfolgersicht |
-| Handy | linker Touch-Stick | Knöpfe Sprung, Winken, Kamera (je mindestens 56 px) | Knopf „Kamera“ |
-| Gamepad | linker Stick | `A` Sprung, `X` Winken, `B` Kamera | – |
-| VR | `vrDiorama`: stabiler Tischblick auf die Insel (kein Mitfahren der Kamera) | – | – |
+| Plattform | Bewegen | Hüpfen / Aktion | Kamera | Befehlen (H5 #1808) |
+|---|---|---|---|---|
+| Desktop | `WASD` oder Pfeile, Umschalt = schneller | `Leertaste` Sprung, `X` Hecht, `F` Winken, `G` Reaktionen | `V`, `R` oder Rechtsklick (im Laufen) | `C` Modus; Rahmen ziehen, Klick wählt, Rechtsklick schickt zum Sammelpunkt; `Q` frei sammeln, `E` zum Korb, `H` bei mir, `T` alle, `N` in der Nähe; `1`–`4` Gruppe rufen, Umschalt + `1`–`4` merken; `M` Karte |
+| Handy | linker Touch-Stick | Daumenknöpfe Sprung, Hecht, Kamera (im Befehlen ohne Kamera) | Knopf „Kamera“ | Modusknopf; Lasso zeichnen, Antippen wählt, Antippen auf Boden schickt; Befehlskarte; Gruppenknöpfe und „Merken“; Minikarte öffnet die große Karte |
+| Gamepad | linker Stick | `A` Sprung, `X` Hecht, `RT` Winken, `Y` Reaktionen | `LT` bzw. `B` (im Laufen) | `LB` Modus; Steuerkreuz hoch alle, runter bei mir, rechts nächste Gruppe; `RB` in der Nähe, `Y` frei sammeln, `B` zum Korb; Select Karte |
+| VR | `vrDiorama`: stabiler Tischblick auf die Insel (kein Mitfahren der Kamera) | – | – | noch kein HUD in VR |
+
+Das HUD kommt aus `@brett-und-blatt/hud` (`src/hud.ts`, `SAMMEL_HUD`, Spezifikation `hud-inventar.md` 7.4): Statusleisten Vorrat (bis zum nächsten Stern) und Korb, Ereignisband mit fester Zeile für Zeit und Sterne, Minikarte (Brezeln, Korb, du, Helfer, Mitspieler, Sammelpunkt), im Befehlen Auswahlfeld mit vier Kontrollgruppen und Befehlskarte. Aufträge an Bots (`world.ts`: `SammelOrder`, `applyBotOrders`, `ORDER_AREA`) gehen online als Ereignis `command` an den Host, der die Bots simuliert (#1713); die Bot-Meldung trägt den Auftrag zurück. Alles bleibt gewaltfrei: Helfer sammeln und bringen, niemand kämpft.
 
 Eintrag in `apps/web/src/lib/controllerGrades.json` (`direct`, wie die anderen Welten). `releaseDates.json` kommt erst, wenn `draft` entfällt.
 
 ## 4. Prüfung
 
 - `corepack pnpm exec vitest run packages/worlds/sammelfieber`
-- `corepack pnpm --filter @brett-und-blatt/web build`, danach `RAUCHTEST_CHROMIUM=/usr/bin/chromium node scripts/welt-rauchtest.mjs sammelfieber` (Desktop und Handy, Laufen, Hüpfen, Kameras, `PERF_BUDGET`).
+- `corepack pnpm --filter @brett-und-blatt/web build`, danach `RAUCHTEST_CHROMIUM=/usr/bin/chromium node scripts/welt-rauchtest.mjs sammelfieber` (Desktop und Handy, Laufen, Hüpfen, Befehlen, Kameras, `PERF_BUDGET`).
 
 ## 5. Offen für die Freigabe
 
