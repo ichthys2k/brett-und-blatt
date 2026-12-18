@@ -152,8 +152,13 @@ try {
   }
 
   // 4b. Fenster (#619–#622): Die Anleitung öffnet mit Fokus im Fenster, B schließt sie, die Partie bleibt.
+  // Erst warten, bis das Menü zu ist und seinen Fokus zurückgegeben hat; sonst landet A auf langsamen
+  // CI-Läufern auf dem Menüknopf statt auf der Anleitung.
+  await page.waitForFunction(() => !document.activeElement?.closest('[data-focus-zone="play-menu"]'), null, { timeout: 3000 }).catch(() => {});
+  await page.waitForTimeout(300);
   await page.locator('button[aria-label="Anleitung anzeigen"]').first().focus();
-  await pressPad(0);
+  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Anleitung anzeigen', null, { timeout: 3000 });
+  await pressVirtualPad(page, 0, 250, 120);
   // Auf langsamen CI-Läufern braucht das Fenster mehr als 300 ms: bis zu 3 s auf den Fokus im Fenster warten.
   await page
     .waitForFunction(() => Boolean(document.activeElement?.closest('[aria-modal="true"]')), null, { timeout: 3000 })
@@ -161,7 +166,7 @@ try {
   if (!(await page.evaluate(() => Boolean(document.activeElement?.closest('[aria-modal="true"]'))))) {
     const diag = await page.evaluate(() => ({
       modals: document.querySelectorAll('[aria-modal="true"]').length,
-      active: document.activeElement?.outerHTML.slice(0, 160) ?? null,
+      active: document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent?.slice(0, 60) ?? null,
       buttons: document.querySelectorAll('button[aria-label="Anleitung anzeigen"]').length,
       mode: document.documentElement.dataset.inputMode ?? null,
       hash: location.hash,
