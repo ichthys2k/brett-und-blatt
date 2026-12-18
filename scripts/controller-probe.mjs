@@ -337,7 +337,10 @@ try {
     await pressWorld(12); // Steuerkreuz hoch
     if ((await until(selected, (n) => n >= 1)) < 1) throw new Error('Sammelfieber: Steuerkreuz hoch sollte alle Helfer wählen');
     await pressWorld(1); // B
-    if (!/zum Korb/.test(await until(feedText, (t) => /zum Korb/.test(t)))) throw new Error(`Sammelfieber: B sollte die Helfer zum Korb schicken (${(await feedText()).slice(0, 160)})`);
+    // Am Auftrag der Helfer prüfen (2 = zum Korb), nicht nur am Ereignisband: Dort verdrängt auf langsamen Läufern
+    // die Warnung zu vieler Zeichenaufrufe die Meldung.
+    const sentToKorb = () => page.evaluate(() => /zum Korb/.test(document.querySelector('.hud-feed')?.textContent ?? '') || (window.__sammelHelpers ?? []).some((h) => h.order === 2));
+    if (!(await until(sentToKorb, Boolean))) throw new Error(`Sammelfieber: B sollte die Helfer zum Korb schicken (${(await feedText()).slice(0, 160)}; ${JSON.stringify(await page.evaluate(() => (window.__sammelHelpers ?? []).map((h) => h.order)))})`);
     if (!(await inSammel())) throw new Error('Sammelfieber: B im Befehlen hat die Welt verlassen');
     const camera = await page.evaluate(() => window.__worldContext?.camera);
     if (camera !== 'topdown') throw new Error(`Sammelfieber: B im Befehlen sollte die Kamera nicht wechseln (${camera})`);
