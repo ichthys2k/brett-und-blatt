@@ -149,6 +149,35 @@ describe('Ansage über den Knopf', () => {
   });
 });
 
+describe('Skat in der Sicht (SPL-4-2)', () => {
+  const start: any = gameModule.setup(3, resolveOptions(gameModule), 'skat-sicht');
+  const decision = { ...start, phase: 'skatDecision', declarerSeat: 1, highestBid: 18, currentBidValue: 18 };
+
+  it('bleibt vor der Entscheidung und im Handspiel verdeckt', () => {
+    expect(gameModule.playerView(decision, 1).skat).toEqual(['back', 'back']);
+    let state: any = gameModule.applyMove(decision, 1, { type: 'playHand' }).state;
+    expect(gameModule.playerView(state, 1).skat).toEqual(['back', 'back']);
+    state = gameModule.applyMove(state, 1, { type: 'declare', declaration: { gameType: 'grand', hand: true } } as SkatMove).state;
+    expect(state.phase).toBe('play');
+    expect(gameModule.playerView(state, 1).skat).toEqual(['back', 'back']);
+  });
+
+  it('zeigt ihn dem Alleinspieler nach dem Aufnehmen, den anderen nicht', () => {
+    let state: any = gameModule.applyMove(decision, 1, { type: 'takeSkat' }).state;
+    expect(gameModule.playerView(state, 1).skat).toEqual(decision.skat);
+    expect(gameModule.playerView(state, 0).skat).toEqual(['back', 'back']);
+    const [first, second] = state.hands[1];
+    state = gameModule.applyMove(state, 1, { type: 'discard', cards: [first, second] } as SkatMove).state;
+    expect(gameModule.playerView(state, 1).skat).toEqual([first, second]);
+    expect(gameModule.playerView(state, 2).skat).toEqual(['back', 'back']);
+  });
+
+  it('ein Drücken ohne Karten ist nicht erlaubt und wirft nicht (SPL-2-4)', () => {
+    const state: any = gameModule.applyMove(decision, 1, { type: 'takeSkat' }).state;
+    expect(gameModule.isLegal!(state, 1, { type: 'discard' } as unknown as SkatMove)).toBe(false);
+  });
+});
+
 describe('Skat-Bot: Hand und Schneider', () => {
   /** Stellt dem Bot auf Platz `seat` ein bestimmtes Blatt hin, er hat das Reizen mit 18 gewonnen. */
   function decision(hand: string[], level: 'medium' | 'hard' = 'hard') {

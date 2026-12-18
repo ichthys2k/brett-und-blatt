@@ -860,11 +860,12 @@ export function playerView(state: SkatState, seat: SeatId | 'spectator'): SkatSt
     }
   }
 
+  // Den Skat kennt der Alleinspieler erst, wenn er ihn aufgenommen hat (Drücken, danach gedrückte Karten); vor der
+  // Entscheidung „Hand spielen“ und im ganzen Handspiel bleibt er verdeckt (SPL-4-2), für alle anderen bis zum Ende.
+  const skatTaken = isDeclarer && (state.phase === 'discard' || state.discardedCards.length > 0);
   let visibleSkat = state.skat;
-  if (state.phase !== 'roundOver' && state.phase !== 'passedOut') {
-    if (!isDeclarer || state.phase === 'bidding' || (state.phase === 'declare' && state.declaration?.hand)) {
-      visibleSkat = ['back', 'back'];
-    }
+  if (state.phase !== 'roundOver' && state.phase !== 'passedOut' && !skatTaken) {
+    visibleSkat = ['back', 'back'];
   }
 
   const declarerEyes = state.countEyes || state.phase === 'roundOver' ? state.declarerEyes : 0;
