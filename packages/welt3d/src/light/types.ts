@@ -53,6 +53,8 @@ export interface WorldInput {
   sprintHeld: boolean;
   /** Flanke des Aktionsknopfes (#1762, M3): Hecht, an Kante oder Leiter loslassen. Fehlt bei älteren Quellen (= `false`). */
   actionPressed?: boolean;
+  /** Duck-Taste gehalten (#1831): Ducken, Kriechen, Rolle. Tastatur `Z` (physische Taste links unten; auf deutscher Tastatur mit `Y` beschriftet), Gamepad `B` oder rechter Stick-Klick, Touch-Knopf „Ducken“. Fehlt bei älteren Quellen (= `false`). */
+  crouchHeld?: boolean;
   /** Optionaler Clip-Wunsch für Schicht `'oben'` (z. B. `'winken'`). */
   emote?: string | null;
 }
@@ -107,6 +109,7 @@ export function clampWorldInput(input: Partial<WorldInput>): WorldInput {
     secondaryPressed: Boolean(input.secondaryPressed),
     sprintHeld: Boolean(input.sprintHeld),
     actionPressed: Boolean(input.actionPressed),
+    crouchHeld: Boolean(input.crouchHeld),
     emote: typeof input.emote === 'string' && input.emote.length > 0 ? input.emote : null,
   };
 }

@@ -105,7 +105,7 @@ export function ConsoleHome() {
               return (
                 <li key={`worlds:${world.id}`}>
                   <KnsTile
-                    href={paths.world(world.id)}
+                    href={world.id === 'dorf' ? paths.dorf : paths.world(world.id)}
                     variant="link"
                     art={worldSymbol(world)}
                     title={world.name}
