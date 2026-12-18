@@ -341,7 +341,11 @@ export function takeLinkedCode(): string | null {
   if (!match) return null;
   const cleaned = hash.replace(/([?&])(?:ausweis|sicherung)=[^&]*&?/, '$1').replace(/[?&]$/, '');
   window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${cleaned}`);
-  return decodeURIComponent(match[1]!);
+  try {
+    return decodeURIComponent(match[1]!);
+  } catch {
+    return match[1]!;
+  }
 }
 
 /** Abmelden auf einem geteilten Gerät. Das Gerät bekommt danach eine frische Kennung. */

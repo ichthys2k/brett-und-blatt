@@ -177,6 +177,9 @@ function sanitizeGame(value: unknown): PlayedGame | null {
   };
 }
 
+/** Schlüssel, die nie als Kennung gelten dürfen (Prototype Pollution, WEB-S-1). */
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 /** Macht aus fremden Daten ein gültiges Buch. */
 export function sanitizeBook(value: unknown): Book {
   const book = emptyBook();
@@ -189,9 +192,9 @@ export function sanitizeBook(value: unknown): Book {
   }
   if (counts && typeof counts === 'object') {
     for (const [deviceId, games] of Object.entries(counts as Record<string, unknown>).slice(0, 20)) {
-      if (!/^[\w-]{2,60}$/.test(deviceId) || !games || typeof games !== 'object') continue;
+      if (!/^[\w-]{2,60}$/.test(deviceId) || UNSAFE_KEYS.has(deviceId) || !games || typeof games !== 'object') continue;
       for (const [gameId, buckets] of Object.entries(games as Record<string, unknown>).slice(0, 80)) {
-        if (!GAME_PATTERN.test(gameId) || !buckets || typeof buckets !== 'object') continue;
+        if (!GAME_PATTERN.test(gameId) || UNSAFE_KEYS.has(gameId) || !buckets || typeof buckets !== 'object') continue;
         for (const [key, counter] of Object.entries(buckets as Record<string, unknown>).slice(0, 20)) {
           const [mode, level] = key.split('/');
           if (!MODES.includes(mode as Mode) || (level !== '-' && !LEVELS.includes(level as BotLevel))) continue;
@@ -227,7 +230,9 @@ export function mergeBooks(remote: Book, local: Book): Book {
   const counts: Counts = {};
   for (const source of [remote.counts, local.counts]) {
     for (const [deviceId, games] of Object.entries(source)) {
+      if (UNSAFE_KEYS.has(deviceId)) continue;
       for (const [gameId, buckets] of Object.entries(games)) {
+        if (UNSAFE_KEYS.has(gameId)) continue;
         for (const [key, counter] of Object.entries(buckets)) {
           const target = ((counts[deviceId] ??= {})[gameId] ??= {});
           const old = target[key];

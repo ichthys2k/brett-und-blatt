@@ -238,6 +238,8 @@ export function ConsoleRescueOpen({ code: raw }: { code: string }) {
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let alive = true;
+    // Der Rettungscode öffnet den ganzen Pass: sofort aus Adresszeile und Verlauf nehmen (WEB-S-5), der Wert steckt im Prop.
+    if (window.location.hash.startsWith('#/rettung/')) window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${paths.pass}`);
     openRescue(raw)
       .then((result) => alive && setFound(result))
       .catch((failure) => alive && setError(isPassError(failure) ? failure.message : t('classLogin.failed')));

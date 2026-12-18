@@ -21,4 +21,11 @@ describe('Content-Security-Policy der gebauten App', () => {
     // Anthropic läuft über das SDK mit seiner Standardadresse.
     expect(Object.keys(AI_PROVIDER_ORIGINS).sort()).toEqual([...AI_PROVIDERS].sort());
   });
+  it('erlaubt dem Vorleser, Audio vom Spieleserver zu laden (WEB-S-3)', () => {
+    vi.stubEnv('VITE_GAME_SERVER', 'https://spiele.example/');
+    const tags = (csp().transformIndexHtml as () => { attrs: { content: string } }[])();
+    vi.unstubAllEnvs();
+    const media = tags[0]!.attrs.content.split('; ').find((d) => d.startsWith('media-src '))!;
+    expect(media.split(' ')).toContain('https://spiele.example');
+  });
 });

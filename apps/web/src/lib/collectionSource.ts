@@ -1,6 +1,7 @@
 import { emptyCollection, type AnkiCollection } from '@brett-und-blatt/engine';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { checkMediaFile, figureMediaSvg, mediaFileName } from '@brett-und-blatt/engine';
+import { stripImageMetadata } from './ai/aiImage';
 import { loadMedia, loadPack, putMedia, updatePackCollection } from './ankiStore';
 import { loadCollection, saveCollection } from './library';
 
@@ -100,7 +101,7 @@ export function useSource(id: string): Source {
       const problem = checkMediaFile(file.name, file.size, used);
       if (problem) return { error: problem };
       try {
-        const bytes = new Uint8Array(await file.arrayBuffer());
+        const bytes = await stripImageMetadata(file, file.name);
         const { name, existing } = mediaFileName(file.name, bytes, media);
         if (!existing) {
           await putMedia(id, name, bytes);

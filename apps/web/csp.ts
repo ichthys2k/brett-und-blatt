@@ -16,9 +16,12 @@ export function csp(): Plugin {
       const server = process.env.VITE_GAME_SERVER?.replace(/\/+$/, '');
       // Dazu die KI-Anbieter für „Mit KI erzeugen“ mit eigenem Schlüssel (#1053, #1151): nur Verbindungen, keine Skripte oder Bilder.
       const connect = ["'self'", 'blob:', 'data:', ...Object.values(AI_PROVIDER_ORIGINS)];
+      // Der Vorleser (#1444) spielt Dateien vom Spieleserver über <audio>: dafür braucht auch media-src den Ursprung (WEB-S-3).
+      const media = ["'self'", 'blob:', 'data:'];
       if (server) {
         const origin = new URL(server).origin;
         connect.push(origin, origin.replace(/^http/, 'ws'));
+        media.push(origin);
       }
       const policy = [
         "default-src 'self'",
@@ -27,7 +30,7 @@ export function csp(): Plugin {
         // React setzt Stile als Attribute; Tailwind liefert eigene Dateien.
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' blob: data:",
-        "media-src 'self' blob: data:",
+        `media-src ${media.join(' ')}`,
         "font-src 'self' data:",
         `connect-src ${connect.join(' ')}`,
         // Bots laufen im Web Worker; der Service Worker kommt aus derselben Quelle.
