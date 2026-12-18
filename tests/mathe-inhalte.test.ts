@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerToolError, answerToolHasRemainder, answerToolResult, checkTypedAnswer, compileTemplate, contentPackCollection, instantiateMany, parseAnswerTool, fieldHtml, fieldText, figureFileName, figureSvg, learnItemsOf, learnPackFromText, learnPackToText, readContentPack, Rng, templateExample, templateProblem, type LearnPackData } from '../packages/engine/src';
+import { answerToolError, answerToolResult, checkTypedAnswer, compileTemplate, contentPackCollection, instantiateMany, parseAnswerTool, fieldHtml, fieldText, figureFileName, figureSvg, learnItemsOf, learnPackFromText, learnPackToText, readContentPack, Rng, templateExample, templateProblem, type LearnPackData } from '../packages/engine/src';
 
 /*
  * Mathe-Inhalte (#1131, #1132, Unterordner seit #1189): Jede Aufgabenvorlage unter `content/mathe/` (auch in Unterordnern) liefert Aufgaben, und ihre Felder „Beispiel“ und
@@ -65,7 +65,7 @@ describe('Mathe-Inhalte (#1131)', () => {
             expect(task.tool, `${row.guid}: Aufgabe trägt das Werkzeug`).toBeDefined();
             expect(answerToolError(task.tool!), `${row.guid}: ${task.tool}`).toBeNull();
             const tool = parseAnswerTool(task.tool!)!;
-            if (!answerToolHasRemainder(tool)) expect(checkTypedAnswer(answerToolResult(tool), task.answer, task.strict), `${row.guid}: ${task.tool} → ${answerToolResult(tool)} statt ${task.answer}`).toBe(true);
+            expect(checkTypedAnswer(answerToolResult(tool), task.answer, task.strict), `${row.guid}: ${task.tool} → ${answerToolResult(tool)} statt ${task.answer}`).toBe(true);
           }
         }
       }

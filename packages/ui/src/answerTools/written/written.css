@@ -1,0 +1,179 @@
+/* Schriftlich rechnen (#1776): Karopapier, Kästchen und Ziffernblock. Alle Klassen tragen den Präfix bub-wcalc. */
+.bub-wcalc {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  outline: none;
+}
+.bub-wcalc-loading {
+  padding: 1rem;
+  text-align: center;
+  color: var(--color-muted);
+}
+.bub-wcalc-scroll {
+  overflow-x: auto;
+  padding: 0.4rem;
+  border: 2px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+.bub-wcalc:focus-visible .bub-wcalc-scroll {
+  border-color: var(--color-accent);
+}
+.bub-wcalc-paper {
+  /* Kästchengröße: so groß, dass das Blatt in die Breite passt (26 bis 48 px); --wc-eff = Zahl der Spalten (leere zählen weniger). */
+  --wc-size: clamp(26px, calc((100cqw - 1.3rem) / var(--wc-eff, 6)), 48px);
+  position: relative;
+  display: grid;
+  width: max-content;
+  margin-inline: auto;
+}
+.bub-wcalc-karo {
+  border: 1px solid color-mix(in srgb, var(--color-line) 75%, transparent);
+  pointer-events: none;
+}
+.bub-wcalc-cell {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: calc(var(--wc-size) * 0.62);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.bub-wcalc-written {
+  color: var(--color-accent);
+}
+.bub-wcalc-operator,
+.bub-wcalc-equals {
+  color: var(--color-muted);
+}
+/* Kleine Notizen (Übertrag, Entbündeln) in derselben Kästchenhöhe, oben. */
+.bub-wcalc-small {
+  align-items: flex-start;
+  padding-top: 8%;
+  font-size: calc(var(--wc-size) * 0.4);
+  font-weight: 700;
+}
+.bub-wcalc-carry,
+.bub-wcalc-regroup {
+  color: color-mix(in srgb, var(--color-accent) 80%, var(--color-ink));
+}
+.bub-wcalc-slot {
+  border: 2px dashed color-mix(in srgb, var(--color-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 6%, transparent);
+}
+button.bub-wcalc-slot {
+  cursor: pointer;
+}
+.bub-wcalc-current {
+  border: 2px solid var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 25%, transparent);
+}
+.bub-wcalc-cell:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.bub-wcalc-struck {
+  color: var(--color-muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--color-danger);
+  text-decoration-thickness: 3px;
+}
+.bub-wcalc-marked {
+  border: 2px solid var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 14%, transparent);
+  animation: bub-wcalc-shake 0.3s;
+}
+.bub-wcalc-caret {
+  width: 2px;
+  height: 55%;
+  background: var(--color-accent);
+  animation: bub-wcalc-blink 1s steps(2, start) infinite;
+}
+.bub-wcalc-line {
+  z-index: 2;
+  align-self: start;
+  height: 0;
+  margin-top: -1px;
+  border-top: 3px solid var(--color-ink);
+  border-radius: 2px;
+  pointer-events: none;
+}
+.bub-wcalc-message {
+  min-height: 3.1em;
+  margin: 0;
+  padding: 0.45rem 0.7rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface));
+  font-size: 0.95rem;
+  line-height: 1.4;
+  text-align: center;
+}
+.bub-wcalc-message[data-kind='hint'] {
+  background: color-mix(in srgb, var(--color-danger) 12%, var(--color-surface));
+}
+.bub-wcalc-pad {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  justify-content: center;
+  max-width: 21rem;
+  margin-inline: auto;
+}
+.bub-wcalc-key {
+  flex: 0 0 calc((100% - 5 * 0.3rem) / 6);
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  padding-inline: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.bub-wcalc-ok {
+  flex-grow: 1;
+}
+.bub-wcalc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: center;
+}
+.bub-wcalc-actions > .bub-game-button {
+  min-height: 44px;
+  min-width: 6rem;
+}
+@keyframes bub-wcalc-blink {
+  to {
+    visibility: hidden;
+  }
+}
+@keyframes bub-wcalc-shake {
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bub-wcalc-marked,
+  .bub-wcalc-caret {
+    animation: none;
+  }
+}
