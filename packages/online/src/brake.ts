@@ -19,7 +19,9 @@ export type BrakeKind =
   /** Neue Räume (`POST /rooms`). */
   | 'createRoom'
   /** Neue Turniere, Klassen und Serien. */
-  | 'create';
+  | 'create'
+  /** TURN-Zugangsdaten (`GET /rtc/ice`, Audit SRV-B-09): jeder Abruf kostet einen Aufruf bei Cloudflare. */
+  | 'ice';
 
 export interface BrakeRule {
   /** Höchstens so viele je Minute. */
@@ -41,6 +43,7 @@ export const BRAKE_RULES: Readonly<Record<BrakeKind, BrakeRule>> = {
   room: { perMinute: 15, perHour: 120 },
   createRoom: { perMinute: 40, perHour: 240 },
   create: { perMinute: 10, perHour: 30 },
+  ice: { perMinute: 6, perHour: 40 },
 };
 
 /**
