@@ -86,6 +86,8 @@ export interface InputSourcesSnapshot {
     sprintHeld?: boolean;
     actionHeld?: boolean;
     actionQueued?: boolean;
+    /** Duck-Taste gehalten (#1831). */
+    crouchHeld?: boolean;
     emote?: string | null;
   };
   pointer?: {
@@ -108,6 +110,7 @@ export interface InputSourcesSnapshot {
     sprintHeld?: boolean;
     actionHeld?: boolean;
     actionQueued?: boolean;
+    crouchHeld?: boolean;
   };
   gamepad?: {
     moveX?: number;
@@ -120,6 +123,7 @@ export interface InputSourcesSnapshot {
     secondaryHeld?: boolean;
     sprintHeld?: boolean;
     actionHeld?: boolean;
+    crouchHeld?: boolean;
   };
   xr?: {
     /** Rohe XR-Stickachsen: `move[0]` = rechts (+1), `move[1]` = vor (-1). */
@@ -258,6 +262,7 @@ export function combineInputSources(
   const secondaryPressed = Boolean(kb?.secondaryQueued || ptr?.secondaryQueued || tch?.secondaryQueued || (secondaryHeld && !prevEdge.secondaryHeld));
   const actionHeld = Boolean(kb?.actionHeld || tch?.actionHeld || pad?.actionHeld || xr?.actionHeld);
   const actionPressed = Boolean(kb?.actionQueued || tch?.actionQueued || (actionHeld && !prevEdge.actionHeld));
+  const crouchHeld = Boolean(kb?.crouchHeld || tch?.crouchHeld || pad?.crouchHeld);
   const sprintHeld = Boolean(kb?.sprintHeld || tch?.sprintHeld || pad?.sprintHeld || xr?.sprintHeld);
 
   const input = clampWorldInput({
@@ -270,6 +275,7 @@ export function combineInputSources(
     secondaryPressed,
     sprintHeld,
     actionPressed,
+    crouchHeld,
     emote: kb?.emote ?? null,
   });
 

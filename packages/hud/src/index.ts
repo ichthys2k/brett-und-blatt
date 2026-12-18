@@ -37,3 +37,6 @@ export { LayoutPicker } from './LayoutPicker';
 export { KeyLegend } from './KeyLegend';
 export { useHudPad, modalOpen, type HudPadOptions } from './useHudPad';
 export { loadHudPrefs, saveHudPrefs, useHudPrefs } from './prefsStore';
+export { SelectionPanel, type SelectionPanelProps, type SelectionUnitView } from './SelectionPanel';
+export { Minimap, MinimapWindow, type MinimapProps, type MinimapWindowProps } from './Minimap';
+export { SelectionLayer, TargetTag, type SelectionLayerProps } from './SelectionLayer';
