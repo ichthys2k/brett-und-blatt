@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { classProgressCsv, csvCell } from '../src/lib/classStatsCsv';
+import type { ProgressPayload } from '../src/lib/classLearning';
+
+const payload = (learned: number): ProgressPayload => ({ v: 1, at: 1, packs: [{ id: 'p1', cards: 20, learned, review: 2, due: 3, lapses: 4, answers7: 5, streak: 2, weak: [] }] });
+
+describe('CSV der Klassenauswertung (#1902)', () => {
+  it('eine Zeile je Kind und Paket, nach Namen sortiert, mit BOM und Semikolon', () => {
+    const csv = classProgressCsv('6c', [{ name: 'Zoe', data: payload(10) }, { name: 'Anna', data: payload(5) }, { name: 'Ohne', data: null }], () => 'Brüche');
+    const lines = csv.replace('\uFEFF', '').trim().split('\r\n');
+    expect(csv.startsWith('\uFEFF')).toBe(true);
+    expect(lines).toHaveLength(3);
+    expect(lines[1]).toBe('6c;Anna;Brüche;20;5;25;3;5;4;2');
+    expect(lines[2]).toBe('6c;Zoe;Brüche;20;10;50;3;5;4;2');
+  });
+  it('schützt vor Formeln und maskiert Trennzeichen', () => {
+    expect(csvCell('=1+1')).toBe("'=1+1");
+    expect(csvCell('-x')).toBe("'-x");
+    expect(csvCell('a;b')).toBe('"a;b"');
+    expect(csvCell('sag "hi"')).toBe('"sag ""hi"""');
+    expect(csvCell(42)).toBe('42');
+  });
+  it('Kinder ohne lesbaren Stand (keine Zustimmung) kommen nicht vor', () => {
+    expect(classProgressCsv('6c', [{ name: 'Ohne', data: null }], () => 'x').trim().split('\r\n')).toHaveLength(1);
+  });
+});
