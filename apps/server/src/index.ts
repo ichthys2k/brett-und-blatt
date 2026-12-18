@@ -3714,6 +3714,8 @@ export class TournamentRoom extends DurableObject<Env> {
   private pushSenderCache: PushSender | null = null;
   /** Ratenbegrenzung je Verbindung (SRV-B-17); nur im Speicher, beim Aufwachen frisch. */
   private budgets = new WeakMap<WebSocket, { budget: MessageBudget; warnedAt: number }>();
+  /** Partien, deren Spielraum gerade angelegt wird (SRV-C-8): Während des Aufrufs kann schon die nächste Nachricht kommen. */
+  private creatingRooms = new Set<string>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -3971,9 +3973,15 @@ export class TournamentRoom extends DurableObject<Env> {
     if (!t) return;
     let retry = false;
     for (const request of t.pendingRooms()) {
-      const code = await this.createMatchRoom({ tournament: t.snapshot().code, match: request.match, gameId: request.gameId, time: request.time, options: request.options, tokens: request.tokens, label: request.label, ...(request.bestOf ? { bestOf: request.bestOf } : {}), ...(request.teams ? { teams: request.teams } : {}) });
-      if (code) t.roomCreated(request.match, code);
-      else retry = true;
+      if (this.creatingRooms.has(request.match)) continue;
+      this.creatingRooms.add(request.match);
+      try {
+        const code = await this.createMatchRoom({ tournament: t.snapshot().code, match: request.match, gameId: request.gameId, time: request.time, options: request.options, tokens: request.tokens, label: request.label, ...(request.bestOf ? { bestOf: request.bestOf } : {}), ...(request.teams ? { teams: request.teams } : {}) });
+        if (code) t.roomCreated(request.match, code);
+        else retry = true;
+      } finally {
+        this.creatingRooms.delete(request.match);
+      }
     }
     if (!(await this.reportSeries(t)) && t.seriesDue()) retry = true;
     await this.ctx.storage.put('tournament', t.snapshot());
