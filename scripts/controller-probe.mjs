@@ -159,7 +159,14 @@ try {
     .waitForFunction(() => Boolean(document.activeElement?.closest('[aria-modal="true"]')), null, { timeout: 3000 })
     .catch(() => {});
   if (!(await page.evaluate(() => Boolean(document.activeElement?.closest('[aria-modal="true"]'))))) {
-    throw new Error('Das Fenster der Anleitung sollte den Fokus bekommen');
+    const diag = await page.evaluate(() => ({
+      modals: document.querySelectorAll('[aria-modal="true"]').length,
+      active: document.activeElement?.outerHTML.slice(0, 160) ?? null,
+      buttons: document.querySelectorAll('button[aria-label="Anleitung anzeigen"]').length,
+      mode: document.documentElement.dataset.inputMode ?? null,
+      hash: location.hash,
+    }));
+    throw new Error(`Das Fenster der Anleitung sollte den Fokus bekommen: ${JSON.stringify(diag)}`);
   }
   await pressPad(1);
   await page.waitForFunction(() => document.querySelectorAll('[aria-modal="true"]').length === 0, null, { timeout: 3000 }).catch(() => {});
