@@ -4121,6 +4121,12 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
     topic: 'Schwingungen und Federpendel (Basis)',
     grade: 12,
   },
+  'bf02-t-proportional-zu-1-durch-d': {
+    label: 'Die Periodendauer eines Federpendels ist umgekehrt proportional zur Federkonstante',
+    explanation: 'In T = 2π·√(m/D) steht die Federkonstante unter der Wurzel. Eine viermal so harte Feder halbiert die Periodendauer deshalb nur, statt sie auf ein Viertel zu verkürzen.',
+    topic: 'Schwingungen und Federpendel (Basis)',
+    grade: 12,
+  },
   'bf03-lichtjahr-zeit': {
     label: 'Ein Lichtjahr ist eine Zeitspanne',
     explanation: 'Ein Lichtjahr ist eine Längeneinheit: die Strecke, die Licht im Vakuum in einem Jahr zurücklegt, rund 9,5 Billionen Kilometer.',
@@ -4165,7 +4171,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   },
   'bf04-ordnung-winkel-proportional': {
     label: 'Der Beugungswinkel ist proportional zur Ordnung des Maximums',
-    explanation: 'Nach n·λ = g·sin α ist nicht der Winkel, sondern sin α proportional zur Ordnung n. Bei größeren Winkeln wächst der Winkel langsamer als n.',
+    explanation: 'Nach n·λ = g·sin α ist nicht der Winkel, sondern sin α proportional zur Ordnung n. Bei größeren Winkeln wächst der Winkel schneller als n (sin α = 0,4 gibt etwa 24 Grad, sin α = 0,8 etwa 53 Grad).',
     topic: 'Wellenoptik (Basis)',
     grade: 12,
   },
@@ -4189,7 +4195,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   },
   'bf04-zwei-farben-gleiche-stellen': {
     label: 'Verschiedene Farben haben ihre Maxima an denselben Stellen',
-    explanation: 'Die Lage der Maxima hängt von der Wellenlänge ab. Rotes und blaues Licht haben daher unterschiedliche Streifenabstände; nur das Zentralmaximum fällt zusammen.',
+    explanation: 'Die Lage der Maxima hängt von der Wellenlänge ab. Rotes und blaues Licht haben daher unterschiedliche Streifenabstände; sicher zusammen fällt nur das Zentralmaximum, höhere Ordnungen höchstens vereinzelt.',
     topic: 'Wellenoptik (Basis)',
     grade: 12,
   },
@@ -4249,7 +4255,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   },
   'bf05-photonen-summieren': {
     label: 'Viele rote Photonen können ihre Energien auf ein Elektron addieren, wenn das Licht hell genug ist',
-    explanation: 'Bei gewöhnlichen Lichtquellen löst höchstens ein Photon je Elektron aus. Reicht seine Energie nicht, hilft eine größere Zahl solcher Photonen nicht.',
+    explanation: 'Bei gewöhnlichen Lichtquellen nimmt ein Elektron die Energie nur eines Photons auf. Reicht diese nicht, hilft eine größere Zahl solcher Photonen nicht.',
     topic: 'Quantenphysik und Materie',
     grade: 12,
   },
@@ -4285,7 +4291,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   },
   'bf05-deutung-aendert-messung': {
     label: 'Je nach Deutung ergeben dieselben Versuche andere Messwerte',
-    explanation: 'Die Deutungen betreffen die Sprechweise über die Rechnungen. Die Vorhersagen für Messwerte stimmen bei den gängigen Deutungen überein.',
+    explanation: 'Die Deutungen betreffen, was hinter den Rechnungen steckt. Die Vorhersagen für Messwerte stimmen bei den gängigen Deutungen überein.',
     topic: 'Quantenphysik und Materie',
     grade: 12,
   },
@@ -4441,7 +4447,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   },
   'bf07-dunkel-antimaterie': {
     label: 'Dunkle Materie ist Antimaterie',
-    explanation: 'Antimaterie sendet beim Zerstrahlen mit Materie Licht aus und wäre dadurch auffällig. Dunkle Materie zeigt sich dagegen nur über ihre Schwerkraft.',
+    explanation: 'Antimaterie sendet beim Zerstrahlen mit Materie Gammastrahlung aus und wäre dadurch auffällig. Dunkle Materie zeigt sich dagegen nur über ihre Schwerkraft.',
     topic: 'Universum und Galaxien',
     grade: 12,
   },
@@ -4483,7 +4489,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   },
   'bf08-protostern-fusion-sofort': {
     label: 'Beim Zusammenziehen der Gaswolke läuft sofort Fusion',
-    explanation: 'Die Fusion beginnt erst, wenn das Gas im Kern durch das Zusammenziehen auf einige Millionen Kelvin aufgeheizt ist. Davor ist es ein Protostern.',
+    explanation: 'Die Fusion beginnt erst, wenn das Gas im Kern durch das Zusammenziehen auf rund zehn Millionen Kelvin aufgeheizt ist. Davor ist es ein Protostern.',
     topic: 'Astrophysik – Sterne',
     grade: 12,
   },
@@ -4519,7 +4525,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   },
   'bf08-sonne-explodiert': {
     label: 'Die Sonne wird am Ende als Supernova explodieren',
-    explanation: 'Die Sonne hat dafür zu wenig Masse. Sie wird zum Roten Riesen, stößt ihre Hülle ab und bleibt als Weißer Zwerg.',
+    explanation: 'Die Sonne hat dafür zu wenig Masse. Sie wird zum Roten Riesen, stößt ihre Hülle ab und bleibt als Weißer Zwerg übrig.',
     topic: 'Astrophysik – Sterne',
     grade: 12,
   },
@@ -4585,7 +4591,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   },
   'bnt503-form-aendert-masse': {
     label: 'Wenn man die Form eines Körpers ändert, ändert sich seine Masse',
-    explanation: 'Formt man Knete um, bleibt ihre Masse gleich. Es ändert sich nur, wie viel Platz sie braucht, und damit ihre Dichte als Ganzes.',
+    explanation: 'Formt man Knete um, bleiben ihre Masse und ihr Volumen gleich. Formt man sie zu einer hohlen Schale, nimmt die Schale mit der Luft darin mehr Platz im Wasser ein und kann deshalb schwimmen.',
     topic: 'Dichte',
     grade: 5,
   },
