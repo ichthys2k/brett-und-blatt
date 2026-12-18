@@ -43,6 +43,7 @@ import {
   type WorldNetChannelMode,
   type WorldRoomBridge,
 } from '@brett-und-blatt/welt3d';
+import { ownReactionClip, type WorldReaction } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Light, Mesh, type Group, type Object3D } from 'three';
@@ -155,6 +156,8 @@ export interface GipfelWorldViewProps {
   /** Echte eigene Aktionen (`goal`, `star`, `checkpoint`); die Web-App zählt sie für Quests (#1657), die Welt kennt das Quest-Paket nicht. */
   onGameEvent?: (name: string) => void;
   loadLearnItems?: () => Promise<LearnItem[]>;
+  /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
+  reaction?: WorldReaction | null;
 }
 
 const CAMERA_LABELS: Readonly<Record<WorldCameraMode, string>> = {
@@ -278,6 +281,8 @@ interface ControllerProps {
   physicsStateRef: RefObject<CharacterMotionState | null>;
   playerPoseRef: RefObject<AvatarPoseRefState>;
   playerClipRef: RefObject<string>;
+  /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
+  reaction?: WorldReaction | null;
   ghostPoseRef: RefObject<AvatarPoseRefState>;
   cameraTargetRef: RefObject<WorldCameraTarget>;
   platformRefs: RefObject<Map<string, Object3D>>;
@@ -311,6 +316,7 @@ function GipfelController({
   physicsStateRef,
   playerPoseRef,
   playerClipRef,
+  reaction = null,
   ghostPoseRef,
   cameraTargetRef,
   platformRefs,
@@ -332,6 +338,8 @@ function GipfelController({
   onSwitchExpired,
 }: ControllerProps) {
   const { gl, scene } = useThree();
+  const reactionRef = useRef(reaction);
+  reactionRef.current = reaction;
   const prevPhysicsRef = useRef<CharacterMotionState | null>(null);
   const latchedJumpRef = useRef(false);
   const actionUntilRef = useRef<{ action: string; until: number } | null>(null);
@@ -414,6 +422,10 @@ function GipfelController({
       pose.pos = [phys.pos[0], phys.pos[1], phys.pos[2]];
       pose.vel = paused ? [0, 0, 0] : [phys.vel[0], phys.vel[1], phys.vel[2]];
       pose.grounded = phys.grounded;
+      pose.clip = ownReactionClip(reactionRef.current, Date.now(), {
+        speedXZ: Math.hypot(pose.vel[0], pose.vel[2]),
+        grounded: pose.grounded,
+      });
 
       const speedXZ = Math.hypot(pose.vel[0], pose.vel[2]);
       if (speedXZ > 0.2) {
@@ -673,6 +685,8 @@ export interface GipfelStageProps {
   onSound?: (name: SoundName) => void;
   /** Echte eigene Aktionen (`goal`, `star`, `checkpoint`); die Web-App zählt sie für Quests (#1657), die Welt kennt das Quest-Paket nicht. */
   onGameEvent?: (name: string) => void;
+  /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
+  reaction?: WorldReaction | null;
 }
 
 export function GipfelStage({
@@ -702,6 +716,7 @@ export function GipfelStage({
   onHostCourseSwitch,
   onSound,
   onGameEvent,
+  reaction = null,
 }: GipfelStageProps) {
   const stageHostRef = useRef<HTMLDivElement>(null);
   const dioramaGroupRef = useRef<Group>(null);
@@ -1233,6 +1248,7 @@ export function GipfelStage({
           physicsStateRef={physicsStateRef}
           playerPoseRef={playerPoseRef}
           playerClipRef={playerClipRef}
+          reaction={reaction}
           ghostPoseRef={ghostPoseRef}
           cameraTargetRef={cameraTargetRef}
           platformRefs={platformRefs}
@@ -1518,6 +1534,7 @@ export function GipfelWorldView({
   onSound,
   onGameEvent,
   loadLearnItems,
+  reaction = null,
 }: GipfelWorldViewProps) {
   const [courseId, setCourseId] = useState<GipfelCourseId>('wiesenpfad');
   const course = GIPFEL_COURSES[courseId];
@@ -1857,6 +1874,7 @@ export function GipfelWorldView({
           }}
           onSound={onSound}
           {...(onGameEvent ? { onGameEvent } : {})}
+          reaction={reaction}
         />
 
         {nearGate && !activeGate && (

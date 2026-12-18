@@ -20,6 +20,8 @@ import { sound } from '../../lib/sound';
 import { storage, type Profile } from '../../lib/storage';
 import { loadWorldUi, worldInfoById, type WorldUiComponent } from '../../lib/worlds';
 import { ConsoleFrame, WORLD_RETURN_KEY } from '../ConsoleFrame';
+import { WorldReactions } from './WorldReactions';
+import type { WorldReaction } from '@brett-und-blatt/welt3d/light';
 
 function parseWorldRoomInput(raw: string): string | null {
   const trimmed = raw.trim();
@@ -106,6 +108,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   const [loadError, setLoadError] = useState<string | null>(null);
   const [roomBusy, setRoomBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [reaction, setReaction] = useState<WorldReaction | null>(null);
 
   const profile = useMemo<Profile | null>(() => {
     if (!code) return null;
@@ -280,7 +283,9 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         classVillage={code ? classTotals : undefined}
         canSaveToServer={canSaveToServer}
         canOnline={Boolean(GAME_SERVER)}
+        reaction={reaction}
       />
+      <WorldReactions onReact={setReaction} />
     </ConsoleFrame>
   );
 }

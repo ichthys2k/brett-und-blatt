@@ -45,6 +45,7 @@ import {
   type WorldNetChannelMode,
   type WorldRoomBridge,
 } from '@brett-und-blatt/welt3d';
+import { ownReactionClip, type WorldReaction } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Light, type Group, type Object3D } from 'three';
@@ -168,6 +169,8 @@ export interface Brezel3dWorldViewProps {
   brezelbachBuildings?: Readonly<Record<string, number>>;
   /** Stadtstufe von Brezelbach 0–4: bestimmt das bebaubare Land (`buildAreaForStage`); ohne Angabe ist alles offen. */
   brezelbachStage?: number;
+  /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
+  reaction?: WorldReaction | null;
   /** Klassen-Dorf (#1749): Punktzahl der Klasse aus Klassenkarten-Summen; schaltet Gebäude im Klassenraum frei. */
   classVillage?: { stamps: number; residents: number };
 }
@@ -427,6 +430,8 @@ interface ControllerProps {
   physicsStateRef: RefObject<CharacterMotionState | null>;
   playerPoseRef: RefObject<AvatarPoseRefState>;
   playerClipRef: RefObject<string>;
+  /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
+  reaction?: WorldReaction | null;
   cameraTargetRef: RefObject<WorldCameraTarget>;
   transportRef: RefObject<MeshHostTransport<Brezel3dNetEvent, Brezel3dNetSnapshot> | null>;
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
@@ -446,6 +451,7 @@ function Brezel3dController({
   physicsStateRef,
   playerPoseRef,
   playerClipRef,
+  reaction = null,
   cameraTargetRef,
   transportRef,
   getRemotePoseRef,
@@ -455,6 +461,8 @@ function Brezel3dController({
   onCameraChange,
 }: ControllerProps) {
   const { gl, scene } = useThree();
+  const reactionRef = useRef(reaction);
+  reactionRef.current = reaction;
   const prevPhysicsRef = useRef<CharacterMotionState | null>(null);
   const latchedJumpRef = useRef(false);
   const actionUntilRef = useRef<{ action: string; until: number } | null>(null);
@@ -523,6 +531,10 @@ function Brezel3dController({
       pose.pos = [phys.pos[0], phys.pos[1], phys.pos[2]];
       pose.vel = paused ? [0, 0, 0] : [phys.vel[0], phys.vel[1], phys.vel[2]];
       pose.grounded = phys.grounded;
+      pose.clip = ownReactionClip(reactionRef.current, Date.now(), {
+        speedXZ: Math.hypot(pose.vel[0], pose.vel[2]),
+        grounded: pose.grounded,
+      });
 
       const speedXZ = Math.hypot(pose.vel[0], pose.vel[2]);
       if (speedXZ > 0.2) {
@@ -698,6 +710,8 @@ export interface Brezel3dStageProps {
   onDocumentSynced: (nextDoc: VillageDocument) => void;
   onHostRightsChange: (allowGuestsBuild: boolean) => void;
   onSyncTriggerRef: RefObject<((ev: Brezel3dNetEvent) => void) | null>;
+  /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
+  reaction?: WorldReaction | null;
 }
 
 export function Brezel3dStage({
@@ -729,6 +743,7 @@ export function Brezel3dStage({
   onDocumentSynced,
   onHostRightsChange,
   onSyncTriggerRef,
+  reaction = null,
 }: Brezel3dStageProps) {
   const stageHostRef = useRef<HTMLDivElement>(null);
   const dioramaGroupRef = useRef<Group>(null);
@@ -1094,6 +1109,7 @@ export function Brezel3dStage({
           physicsStateRef={physicsStateRef}
           playerPoseRef={playerPoseRef}
           playerClipRef={playerClipRef}
+          reaction={reaction}
           cameraTargetRef={cameraTargetRef}
           transportRef={transportRef}
           getRemotePoseRef={getRemotePoseRef}
@@ -1237,6 +1253,7 @@ export function Brezel3dWorldView({
   brezelbachBuildings,
   brezelbachStage,
   classVillage,
+  reaction = null,
 }: Brezel3dWorldViewProps) {
   const [doc, setDoc] = useState<VillageDocument>(() => loadStoredVillage());
   const docRef = useRef<VillageDocument>(doc);
@@ -1733,6 +1750,7 @@ export function Brezel3dWorldView({
             showNotice(allow ? 'Raumleitung erlaubt das Mitbauen.' : 'Raumleitung baut jetzt allein.');
           }}
           onSyncTriggerRef={syncTriggerRef}
+          reaction={reaction}
         />
 
         {paletteOpen && (

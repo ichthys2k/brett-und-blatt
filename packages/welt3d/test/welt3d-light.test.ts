@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_MAX_FRAME_DT,
+  WORLD_REACTION_MS,
+  ownReactionClip,
   DEFAULT_MAX_SUBSTEPS,
   FIXED_DT_WEB,
   FIXED_DT_XR,
@@ -204,5 +206,21 @@ describe('welt3d/light: Import-Reinheit', () => {
       expect(src, file).not.toMatch(/from\s+['"](?:three|react|@react-three|@dimforge\/rapier)/);
       expect(code, file).not.toMatch(/\b(?:window|document)\b/);
     }
+  });
+});
+
+describe('ownReactionClip (#1585)', () => {
+  const r = { clip: 'winken', at: 1000 };
+  it('spielt die Reaktion kurz, im Stehen', () => {
+    expect(ownReactionClip(r, 1500, { speedXZ: 0, grounded: true })).toBe('winken');
+  });
+  it('endet nach der Laufzeit, beim Loslaufen und in der Luft', () => {
+    expect(ownReactionClip(r, 1000 + WORLD_REACTION_MS + 1, { speedXZ: 0, grounded: true })).toBeNull();
+    expect(ownReactionClip(r, 1500, { speedXZ: 3, grounded: true })).toBeNull();
+    expect(ownReactionClip(r, 1500, { speedXZ: 0, grounded: false })).toBeNull();
+  });
+  it('ohne Reaktion oder mit Zeit vor dem Auslösen nichts', () => {
+    expect(ownReactionClip(null, 1500, { speedXZ: 0, grounded: true })).toBeNull();
+    expect(ownReactionClip(r, 500, { speedXZ: 0, grounded: true })).toBeNull();
   });
 });
