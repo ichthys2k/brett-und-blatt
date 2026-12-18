@@ -23,6 +23,14 @@ export function protocolSupported(version: number): boolean {
 /** Größte erlaubte Nachricht vom Browser in Zeichen – schützt den Server vor Datenmüll. */
 export const MAX_MESSAGE_LENGTH = 16_000;
 
+/**
+ * Größter erlaubter Zug in Zeichen (als JSON, SRV-B-06). Der Zug landet in Zugliste, Speicher und
+ * Nachspielen; Spiele mit eigenem `isLegal` prüfen nur ihre Felder, Zusatzfelder kämen sonst ungekürzt
+ * mit. Die größten echten Züge (Scrabble mit sieben Steinen, Flotte bei Schiffe versenken, Quiz-Hülle)
+ * bleiben unter 400 Zeichen.
+ */
+export const MAX_MOVE_LENGTH = 2_000;
+
 /** Höchstens so viele Plätze am Tisch, auch wenn ein Spiel mehr erlaubt (Bingo: bis 30). */
 export const MAX_SEATS = 30;
 
@@ -577,7 +585,7 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
     case 'acceptAllJoins':
       return { type: m.type };
     case 'move':
-      return isInt(m.version) && 'move' in m ? { type: 'move', version: m.version, move: m.move } : null;
+      return isInt(m.version) && 'move' in m && m.move !== undefined && JSON.stringify(m.move).length <= MAX_MOVE_LENGTH ? { type: 'move', version: m.version, move: m.move } : null;
     case 'react':
       if (!isString(m.emoji, 20)) return null;
       // Eine ungültige Kennung verwirft nur die Bewegung, das Emoji bleibt.

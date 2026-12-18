@@ -247,6 +247,11 @@ describe('Nachrichten vom Browser', () => {
     expect(parseClientMessage('{"type":"selfDestruct"}')).toBeNull();
     expect(parseClientMessage(`{"type":"say","phrase":"${'x'.repeat(20_000)}"}`)).toBeNull();
   });
+
+  it('verwirft aufgeblähte Züge, normale Züge bleiben (SRV-B-06)', () => {
+    expect(parseClientMessage(JSON.stringify({ type: 'move', version: 3, move: { from: 'e2', to: 'e4' } }))).toEqual({ type: 'move', version: 3, move: { from: 'e2', to: 'e4' } });
+    expect(parseClientMessage(JSON.stringify({ type: 'move', version: 3, move: { from: 'e2', to: 'e4', junk: 'x'.repeat(15_500) } }))).toBeNull();
+  });
 });
 
 describe('Speichern nur bei Änderungen (SRV-B-02)', () => {
