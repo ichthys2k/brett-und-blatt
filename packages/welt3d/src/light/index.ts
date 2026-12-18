@@ -9,6 +9,7 @@ export * from './testing';
 export * from './inputMath';
 export * from './cameraMath';
 export * from './anim';
+export * from './motionClips';
 export * from './reaction';
 export * from './levelConventions';
 export * from './groundMarker';

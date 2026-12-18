@@ -1,0 +1,188 @@
+/*
+ * Rumpelpfad `#/rumpelpfad`: Präfix `rmp-`, nutzt die Konsolen-Farbvariablen und füllt den
+ * verfügbaren Bereich ohne Seiten-Überbreite auf Handy und Desktop.
+ */
+
+:root[data-shell='console'] .kns-main:has(> .rmp-shell) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.rmp-shell {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  background: var(--color-bg);
+  color: var(--color-ink);
+}
+
+.rmp-hud {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.45rem 0.75rem;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-line);
+  z-index: 2;
+}
+
+.rmp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.rmp-title {
+  margin: 0 0.35rem 0 0;
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rmp-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.rmp-btn {
+  min-height: 36px;
+  padding: 0.25rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-line);
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.rmp-btn[aria-pressed='true'],
+.rmp-btn-accent {
+  background: var(--color-accent);
+  color: #fffaf0;
+  border-color: var(--color-accent);
+}
+
+.rmp-code {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 0.55rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-line);
+  background: var(--color-bg);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.rmp-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.78rem;
+  color: var(--color-muted);
+}
+
+.rmp-stat {
+  white-space: nowrap;
+}
+
+.rmp-stat-strong {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.rmp-stat-warn {
+  color: #b43c2a;
+  font-weight: 700;
+}
+
+.rmp-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 260px;
+  width: 100%;
+  overflow: hidden;
+}
+
+.rmp-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  touch-action: none;
+}
+
+.rmp-loading {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: 0.95rem;
+}
+
+/* Rundenanzeige über der Bühne */
+.rmp-banner {
+  position: absolute;
+  top: 0.6rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  padding: 0.35rem 1rem;
+  border-radius: 999px;
+  background: rgba(40, 28, 16, 0.78);
+  color: #fffaf0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  pointer-events: none;
+  text-align: center;
+  max-width: 92%;
+}
+
+.rmp-board {
+  position: absolute;
+  top: 3.4rem;
+  right: 0.6rem;
+  z-index: 3;
+  width: min(15rem, 46%);
+  padding: 0.45rem 0.6rem;
+  border-radius: 10px;
+  background: rgba(255, 250, 235, 0.92);
+  color: #3b2a18;
+  font-size: 0.8rem;
+  pointer-events: none;
+}
+
+.rmp-board h2 {
+  margin: 0 0 0.25rem;
+  font-size: 0.85rem;
+}
+
+.rmp-board ol {
+  margin: 0;
+  padding-left: 1.3rem;
+}
+
+.rmp-board li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.rmp-board li[data-me='true'] {
+  font-weight: 800;
+}

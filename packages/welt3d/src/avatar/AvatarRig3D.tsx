@@ -22,10 +22,12 @@ import {
   figureAnimToMix,
   stepFigureAnim,
   stepPetFollow,
+  type FigureAnimInput,
   type FigureAnimState,
   type PetFollowConfig,
   type PetFollowState,
 } from '../light/anim';
+import type { MotionClipState } from '../light/motionClips';
 import type { Vec3 } from '../light/types';
 import { prefersReducedMotion } from '../camera/WorldCameraRig';
 import {
@@ -42,6 +44,9 @@ export interface AvatarPoseRefState {
   action?: string | null;
   /** Optional vorgegebener Haupt-Clip aus dem Netz (`WorldNet`, #1616). */
   clip?: string | null;
+  /** Zustand des Bewegungskerns (#1819); wählt Hecht, Kante, Leiter, Wand, Eis, Fallen, Ducken u. a. (`clipForMotion`). */
+  motion?: MotionClipState | null;
+  motionInput?: FigureAnimInput['motionInput'];
 }
 
 export interface AvatarRigRuntimeOptions {
@@ -212,6 +217,8 @@ export function stepAvatarRigRuntime(runtime: AvatarRigRuntime, pose: AvatarPose
       action: pose.action ?? null,
       reducedMotion: runtime.reducedMotion,
       ...(personClip ? { forcedClip: personClip } : {}),
+      ...(pose.motion ? { motion: pose.motion } : {}),
+      ...(pose.motionInput ? { motionInput: pose.motionInput } : {}),
     },
     dtMs,
   );
