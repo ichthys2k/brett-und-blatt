@@ -58,6 +58,13 @@ export const BLOCK_MARMOR = 29;
 export const BLOCK_LEHM = 30;
 export const BLOCK_MOOS = 31;
 export const BLOCK_EIS = 32;
+/** Bewegungs-Blöcke (Welten M7): Sprungpilz, Förderbänder (Laufrichtung auf der Oberseite) und Leiter. */
+export const BLOCK_PILZ = 33;
+export const BLOCK_BAND_OST = 34; // +X
+export const BLOCK_BAND_WEST = 35; // -X
+export const BLOCK_BAND_SUED = 36; // +Z
+export const BLOCK_BAND_NORD = 37; // -Z
+export const BLOCK_LEITER = 38;
 
 /** Block-Kennung (0 = Luft); gültig sind die Einträge von `VOXEL_BLOCK_DEFS`. */
 export type VoxelBlockId = number;
@@ -79,7 +86,25 @@ export interface VoxelBlockDef {
   liquid: boolean;
   opaque: boolean;
   placeable: boolean;
+  /** Oberflächen-Eigenschaft beim Daraufstehen (gleiche Form wie `SurfaceProps` der Charakterphysik). */
+  surface?: VoxelSurface;
+  /** Kletterbar (Leiter): wer seitlich davor steht und nach vorn steuert, steigt hoch. */
+  climbable?: boolean;
 }
+
+/** Eigenschaften einer Blockoberfläche: Eis `friction`, Pilz `bounce`, Förderband `conveyor`. */
+export interface VoxelSurface {
+  /** Faktor auf Boden-Beschleunigen und -Bremsen (1 = normal). */
+  friction?: number;
+  /** Bandtempo `[vx, vz]` in m/s. */
+  conveyor?: readonly [number, number];
+  /** Absprunggeschwindigkeit (m/s) beim Landen von oben. */
+  bounce?: number;
+}
+
+/** Tempo der Förderbänder (m/s) und Absprung des Sprungpilzes (m/s, ≈ 3,5 Blöcke Höhe). */
+export const VOXEL_BAND_SPEED = 2.6;
+export const VOXEL_PILZ_BOUNCE = 13;
 
 export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
   {
@@ -487,8 +512,140 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
     liquid: false,
     opaque: true,
     placeable: true,
+    surface: { friction: 0.15 },
+  },
+  {
+    id: 33,
+    key: 'pilz',
+    name: 'Sprungpilz',
+    tile: 'pilz',
+    topTile: 'pilz',
+    sideTile: 'pilz',
+    bottomTile: 'dunkelholz',
+    tint: [1, 1, 1],
+    handColor: '#d9503f',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+    surface: { bounce: VOXEL_PILZ_BOUNCE },
+  },
+  {
+    id: 34,
+    key: 'band-ost',
+    name: 'Förderband Ost',
+    tile: 'band-ost',
+    topTile: 'band-ost',
+    sideTile: 'dunkelholz',
+    bottomTile: 'dunkelholz',
+    tint: [1, 1, 1],
+    handColor: '#6e6a74',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+    surface: { conveyor: [VOXEL_BAND_SPEED, 0] },
+  },
+  {
+    id: 35,
+    key: 'band-west',
+    name: 'Förderband West',
+    tile: 'band-west',
+    topTile: 'band-west',
+    sideTile: 'dunkelholz',
+    bottomTile: 'dunkelholz',
+    tint: [1, 1, 1],
+    handColor: '#6e6a74',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+    surface: { conveyor: [-VOXEL_BAND_SPEED, 0] },
+  },
+  {
+    id: 36,
+    key: 'band-sued',
+    name: 'Förderband Süd',
+    tile: 'band-sued',
+    topTile: 'band-sued',
+    sideTile: 'dunkelholz',
+    bottomTile: 'dunkelholz',
+    tint: [1, 1, 1],
+    handColor: '#6e6a74',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+    surface: { conveyor: [0, VOXEL_BAND_SPEED] },
+  },
+  {
+    id: 37,
+    key: 'band-nord',
+    name: 'Förderband Nord',
+    tile: 'band-nord',
+    topTile: 'band-nord',
+    sideTile: 'dunkelholz',
+    bottomTile: 'dunkelholz',
+    tint: [1, 1, 1],
+    handColor: '#6e6a74',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+    surface: { conveyor: [0, -VOXEL_BAND_SPEED] },
+  },
+  {
+    id: 38,
+    key: 'leiter',
+    name: 'Leiterblock',
+    tile: 'leiter',
+    tint: [1, 1, 1],
+    handColor: '#b98a52',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+    climbable: true,
   },
 ];
+
+
+/**
+ * Spielplatz (Welten M7): Erlebnis-Ecke östlich vom Dorf mit Eisteich, Pilzwiese, Förderbändern und Leiterturm.
+ * Nur in neu erzeugten Weltteilen: der Grundriss (x, z, Breite, Tiefe) liegt außerhalb von Dorf und Häusern, gespeicherte
+ * Änderungen (Deltas) gelten weiter und gewinnen vor den Blöcken des Spielplatzes.
+ */
+export const VOXEL_PLAYGROUND = { x: 21, z: 3, w: 10, d: 12 } as const;
+const PLAYGROUND_MIN_FLOOR = VOXEL_WATER_LEVEL + 2;
+const PLAYGROUND_MAX_FLOOR = 13;
+/** Höhe (Blöcke) über dem Spielplatzboden, die freigeräumt wird. */
+const PLAYGROUND_CLEAR = 9;
+
+/**
+ * Oberste Bodenschicht (Gras) des Spielplatzes: Höhe des Geländes direkt westlich der Mitte (vom Dorf her bündig begehbar),
+ * begrenzt, damit er immer trocken liegt.
+ */
+export function playgroundFloorY(seedHash: number): number {
+  const west = terrainColumnHeight(VOXEL_PLAYGROUND.x - 1, VOXEL_PLAYGROUND.z + (VOXEL_PLAYGROUND.d >> 1), seedHash);
+  return Math.max(PLAYGROUND_MIN_FLOOR, Math.min(PLAYGROUND_MAX_FLOOR, west));
+}
+
+/** Block des Spielplatzes an (dx, dy, dz) relativ zur Westnordecke; `dy` 0 = Bodenschicht (Gras). */
+export function playgroundBlockAt(dx: number, dy: number, dz: number): VoxelBlockId {
+  if (dy < 0) return BLOCK_DIRT;
+  // Eisteich (5 × 6): bündig im Boden
+  if (dx <= 4 && dz <= 5) return dy === 0 ? BLOCK_EIS : BLOCK_AIR;
+  // Pilzwiese: Schachbrett aus Sprungpilzen, dahinter ein gelbes Podest in 3 m Höhe
+  if (dx >= 6 && dz <= 4) return dy === 0 && (dx + dz) % 2 === 0 ? BLOCK_PILZ : dy === 0 ? BLOCK_GRASS : BLOCK_AIR;
+  if (dx >= 6 && dz >= 5 && dz <= 6 && dy === 2) return BLOCK_WOLLE_GELB;
+  // Förderbänder: Ost-Bahn und West-Bahn, dazwischen Gras
+  if (dx <= 4 && dz === 8) return dy === 0 ? BLOCK_BAND_OST : BLOCK_AIR;
+  if (dx <= 4 && dz === 10) return dy === 0 ? BLOCK_BAND_WEST : BLOCK_AIR;
+  // Leiterturm: 2 × 2 Planken, sechs hoch, davor die Leiterspalte
+  if (dx >= 7 && dx <= 8 && dz >= 8 && dz <= 9) return dy === 0 ? BLOCK_GRASS : dy <= 6 ? BLOCK_PLANKS : BLOCK_AIR;
+  if (dx === 7 && dz === 10) return dy === 0 ? BLOCK_GRASS : dy <= 6 ? BLOCK_LEITER : BLOCK_AIR;
+  return dy === 0 ? BLOCK_GRASS : BLOCK_AIR;
+}
 
 /** Plätze der Spieltische im Dorf (x, z) in Blöcken, nahe dem Startpunkt (8, 8). */
 export const VOXEL_TABLE_SITES: readonly (readonly [number, number])[] = [
@@ -838,6 +995,7 @@ export function generateVoxelChunk(
   coord: ChunkCoord,
   seed: string | number = 'kloetzchenland',
   bounds: VoxelWorldBounds = DEFAULT_VOXEL_WORLD_BOUNDS,
+  options: { playground?: boolean } = {},
 ): ChunkData {
   const seedHash = typeof seed === 'number' ? seed >>> 0 : hashVoxelSeed(seed);
   const blocks = new Uint8Array(CHUNK_VOLUME);
@@ -1012,7 +1170,28 @@ export function generateVoxelChunk(
     put(ground + 3, BLOCK_AIR);
   }
 
+  if (options.playground !== false) applyPlayground(blocks, baseX, baseY, baseZ, seedHash);
+
   return { coord, blocks, revision: 1 };
+}
+
+/** Setzt den Spielplatz (Boden einebnen, Bau aufsetzen, Platz darüber freiräumen) in einen Chunk. */
+function applyPlayground(blocks: Uint8Array, baseX: number, baseY: number, baseZ: number, seedHash: number): void {
+  const pg = VOXEL_PLAYGROUND;
+  if (pg.x + pg.w <= baseX || pg.x >= baseX + CHUNK_SIZE || pg.z + pg.d <= baseZ || pg.z >= baseZ + CHUNK_SIZE) return;
+  const floorY = playgroundFloorY(seedHash);
+  for (let dz = 0; dz < pg.d; dz += 1) {
+    for (let dx = 0; dx < pg.w; dx += 1) {
+      const wx = pg.x + dx;
+      const wz = pg.z + dz;
+      if (wx < baseX || wx >= baseX + CHUNK_SIZE || wz < baseZ || wz >= baseZ + CHUNK_SIZE) continue;
+      for (let rel = -floorY + 1; rel <= PLAYGROUND_CLEAR; rel += 1) {
+        const wy = floorY + rel;
+        if (wy < baseY || wy >= baseY + CHUNK_SIZE || wy <= 0) continue;
+        blocks[chunkIndex(wx - baseX, wy - baseY, wz - baseZ)] = playgroundBlockAt(dx, rel, dz);
+      }
+    }
+  }
 }
 
 /** Hält eine begrenzte Voxel-Welt aus 16×16×16-Chunks plus angewandte Deltas. */

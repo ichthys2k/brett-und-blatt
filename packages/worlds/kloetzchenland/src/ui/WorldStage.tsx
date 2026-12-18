@@ -4,6 +4,7 @@
  * Ego-/3rd-Person-/VR-Diorama + optionalen VR-Ego-Komfort, `AvatarRig3D` mit Hand-Block,
  * 9er-Bauliste, lokale Persistenz und `WorldNet` mit Baurechten.
  */
+import { createPushSender, detectPushHits, tickPushSender, type PushEvent, type PushNeighbor } from '@brett-und-blatt/physik3d/push';
 import { DORF_TISCHE, tablesEnabled } from '../dorfTische';
 import { useVollbildMaus, vollbildMausEnabled } from './vollbildMaus';
 import { katalogEnabled, vorlagenWahl } from './vorlagenWahl';
@@ -49,6 +50,11 @@ import {
   DEFAULT_VOXEL_WORLD_BOUNDS,
   MeshHostTransport,
   STREAMING_VOXEL_WORLD_BOUNDS,
+  WorldPushGuard,
+  applyVoxelPush,
+  decodePushPayload,
+  encodePushPayload,
+  isPushPayload,
   PLACEABLE_VOXEL_BLOCKS,
   WORLD_POSE_FLAG_GROUNDED,
   WORLD_POSE_FLAG_PET,
@@ -65,7 +71,7 @@ import {
   getVoxelBlockDef,
   nearestTableSite,
   raycastVoxel,
-  stepVoxelCharacter,
+  stepVoxelMotionFrame,
   useBlockAtlasTexture,
   wouldBlockOverlapPlayer,
   type AvatarPoseRefState,
@@ -107,6 +113,7 @@ import {
   countOf,
   dropsOf,
   ITEM_BLOCK,
+  facingBlock,
   placeFromBeutel,
   stepMining,
   targetKey,
@@ -284,6 +291,8 @@ export interface KloetzchenStageProps {
   /** Block, den „Setzen“ legt (aus dem gewählten Leistenplatz), und sein Fundstück im Beutel. */
   placeBlockId: number;
   placeItem: ItemKey | null;
+  /** HUD-Modus: bestimmt die drei Daumenknöpfe (Laufen: Hecht, Bauen: Setzen). */
+  buildMode?: boolean;
   canBuildHere: boolean;
   kreislauf?: KreislaufBridge | null;
   connection?: KloetzchenRoomConnection | null;
@@ -340,8 +349,20 @@ interface RemoteMemberAvatar {
   spec: FigureSpec;
 }
 
-/** Ohne HUD-Aufstellung (erster Frame): die drei Knöpfe von früher. */
-const TOUCH_ACTIONS = [
+/** Nahe Spieler (Meter), die für Stöße und weiche Kollision zählen. */
+const PUSH_NEIGHBOR_RADIUS = 8;
+
+/**
+ * Ohne HUD-Aufstellung (erster Frame) dieselben drei Daumenknöpfe wie `touchActions` der Modi in `KLOETZCHEN_HUD`:
+ * im Modus „Laufen“ Sprung, Hecht und Abbauen, im Modus „Bauen“ Sprung, Setzen und Abbauen. Das Hecht-Zeichen ist der
+ * Aktionsknopf aus M3 (#1762).
+ */
+const TOUCH_ACTIONS_LAUFEN = [
+  { id: 'jump' as const, label: 'Sprung' },
+  { id: 'action' as const, label: 'Hecht' },
+  { id: 'primary' as const, label: 'Abbauen' },
+];
+const TOUCH_ACTIONS_BAUEN = [
   { id: 'jump' as const, label: 'Sprung' },
   { id: 'secondary' as const, label: 'Setzen' },
   { id: 'primary' as const, label: 'Abbauen' },
@@ -362,6 +383,8 @@ interface KloetzchenSceneControllerProps {
   canBuildHereRef: RefObject<boolean>;
   youIdRef: RefObject<string>;
   charStateRef: RefObject<VoxelCharacterState>;
+  /** Eingehende Stöße anderer Spieler (vom Transport gefüllt, im nächsten Schritt angewendet). */
+  incomingPushRef: RefObject<PushEvent[]>;
   playerPoseRef: RefObject<AvatarPoseRefState>;
   playerClipRef: RefObject<string>;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
@@ -394,6 +417,7 @@ function KloetzchenSceneController({
   canBuildHereRef,
   youIdRef,
   charStateRef,
+  incomingPushRef,
   playerPoseRef,
   playerClipRef,
   reaction = null,
@@ -425,6 +449,18 @@ function KloetzchenSceneController({
   const manualYawOffsetRef = useRef(0);
   const vignettePulseRef = useRef(0);
   const fpsAccRef = useRef({ frames: 0, sec: 0, fps: 60 });
+  const stepAccRef = useRef(0);
+  // `C` gehört im HUD dem Moduswechsel (Laufen/Bauen); der Hecht läuft hier nur über `X`, Touch und Gamepad.
+  const modeKeyAtRef = useRef(-Infinity);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'KeyC' && !e.repeat) modeKeyAtRef.current = performance.now();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, []);
+  const pushSenderRef = useRef(createPushSender());
+  const neighborsRef = useRef<PushNeighbor[]>([]);
 
   useEffect(() => {
     const cleanup = manager.attach(gl.domElement, window);
@@ -463,13 +499,36 @@ function KloetzchenSceneController({
     const viewPitch = sample.lookPitch;
 
     const grid = gridRef.current;
-    const nextChar = stepVoxelCharacter(
-      charStateRef.current,
-      sample.input,
+    // Stöße anderer Spieler: das Opfer rechnet selbst (Stolpern 0,6 s, kein Schaden).
+    let charNow = charStateRef.current;
+    const incoming = incomingPushRef.current;
+    while (incoming && incoming.length > 0) {
+      const push = incoming.shift()!;
+      charNow = applyVoxelPush(charNow, push).state;
+    }
+    const transportNow = transportRef.current;
+    const selfId = transportNow?.localMemberId || youIdRef.current || undefined;
+    // Fester 60-Hz-Schritt (Welten M7): Coyote, Sprungpuffer, Hecht, Wand, Kante, Leiter, Eis, Pilz, Band.
+    const modeKeyJustPressed = performance.now() - modeKeyAtRef.current < 120;
+    const motionInput = modeKeyJustPressed && sample.input.actionPressed ? { ...sample.input, actionPressed: false } : sample.input;
+    const frame = stepVoxelMotionFrame(
+      charNow,
+      stepAccRef.current,
+      motionInput,
       viewYaw,
       dt,
       (wx, wy, wz) => grid.getBlock(wx, wy, wz),
+      selfId ? { selfId, neighbors: neighborsRef.current } : {},
     );
+    stepAccRef.current = frame.accumulator;
+    const nextChar = frame.state;
+    if (frame.bounced) onSound?.('stein-setzen');
+    if (transportNow && selfId && nextChar.motion) {
+      pushSenderRef.current = tickPushSender(pushSenderRef.current, dt * 1000);
+      const hits = detectPushHits(selfId, nextChar.motion, neighborsRef.current, pushSenderRef.current);
+      pushSenderRef.current = hits.sender;
+      for (const push of hits.events) transportNow.sendEventTo(push.toId, encodePushPayload(push) as unknown as KloetzchenNetEvent);
+    }
     charStateRef.current = nextChar;
     onStream?.(nextChar.pos[0], nextChar.pos[2]);
 
@@ -589,7 +648,11 @@ function KloetzchenSceneController({
       const sampled = transport.sampleRemotePoses(Date.now());
       const statusMap = new Map(transport.getPeerStatuses().map((s) => [s.memberId, s.mode]));
       const remoteDiag: Record<string, KloetzchenRemoteDiagnostics> = {};
+      const neighbors: PushNeighbor[] = [];
       for (const [id, remote] of sampled) {
+        if (Math.hypot(remote.pos[0] - pose.pos[0], remote.pos[2] - pose.pos[2]) <= PUSH_NEIGHBOR_RADIUS) {
+          neighbors.push({ id, pos: [remote.pos[0], remote.pos[1], remote.pos[2]], vel: [remote.vel[0], remote.vel[1], remote.vel[2]] });
+        }
         const ref = getRemotePoseRef(id);
         ref.current = {
           pos: remote.pos,
@@ -608,6 +671,8 @@ function KloetzchenSceneController({
           mode: statusMap.get(id) ?? 'offline',
         };
       }
+
+      neighborsRef.current = neighbors;
 
       const docNow = docRef.current;
       writeWindowWorldNet({
@@ -873,6 +938,7 @@ export function KloetzchenStage({
   slotCount,
   placeBlockId,
   placeItem,
+  buildMode = false,
   canBuildHere,
   kreislauf = null,
   connection,
@@ -940,6 +1006,7 @@ export function KloetzchenStage({
   const onYawBumpRef = useRef<((deltaYaw: number) => void) | null>(null);
 
   const initialSpawn = useMemo(() => gridRef.current.findSpawnPoint(8, 8), []);
+  const incomingPushRef = useRef<PushEvent[]>([]);
   const charStateRef = useRef<VoxelCharacterState>(
     createVoxelCharacterState([initialSpawn[0], initialSpawn[1], initialSpawn[2]]),
   );
@@ -1223,7 +1290,7 @@ export function KloetzchenStage({
         onGameEvent?.('placed');
         return;
       }
-      const chosenId = placeRef.current.blockId;
+      const chosenId = facingBlock(placeRef.current.blockId, yaw);
       const itemKey = kreislauf ? placeRef.current.item : null;
       if (kreislauf && itemKey && countOf(kreislauf.stateRef.current.beutel, itemKey) < 1) {
         onNotice(`Kein ${ITEM_NAMES[itemKey]} im Beutel – schürfe oder bastle erst welches.`, 'warning');
@@ -1328,13 +1395,24 @@ export function KloetzchenStage({
         forceFallback: Boolean(forceFallback) || latestRoomRef.current?.world === true,
         allowBuild: docRef.current.allowGuestsBuild,
         plausibility: { bounds: KLOETZCHEN_WORLD_BOUNDS },
+        // Stöße (#1763) prüft der Transport selbst (Wächter, Abstand zur eigenen Lage); hier nur durchlassen.
+        pushGuard: new WorldPushGuard(),
+        localPositionProvider: () => playerPoseRef.current.pos,
         eventFilter: (from, ev, hostId) =>
-          isValidKloetzchenEvent(ev, from, hostId, docRef.current.allowGuestsBuild),
+          isPushPayload(ev) || isValidKloetzchenEvent(ev, from, hostId, docRef.current.allowGuestsBuild),
         snapshotProvider: () => snapshotFromKloetzchenDoc(docRef.current),
       });
       transportRef.current = transport;
 
       const offEvent = transport.onEvent((from, ev) => {
+        if (isPushPayload(ev)) {
+          // Der Absender kommt vom Transport (nicht fälschbar); das Opfer wendet den Stoß selbst an.
+          const push = decodePushPayload(ev);
+          if (push && push.toId === transport.localMemberId && incomingPushRef.current.length < 8) {
+            incomingPushRef.current.push({ fromId: from, toId: push.toId, dir: push.dir, strength: push.strength, seq: push.seq });
+          }
+          return;
+        }
         if (ev.type === 'emote') {
           const text = emoteText(remoteNamesRef.current.get(from) ?? 'Jemand', ev.id);
           if (text) showEmote(text);
@@ -1502,6 +1580,7 @@ export function KloetzchenStage({
           canBuildHereRef={canBuildHereRef}
           youIdRef={youIdRef}
           charStateRef={charStateRef}
+          incomingPushRef={incomingPushRef}
           playerPoseRef={playerPoseRef}
           playerClipRef={playerClipRef}
           reaction={reaction}
@@ -1525,7 +1604,7 @@ export function KloetzchenStage({
 
       <WorldTouchControls
         manager={manager}
-        actions={TOUCH_ACTIONS}
+        actions={buildMode ? TOUCH_ACTIONS_BAUEN : TOUCH_ACTIONS_LAUFEN}
         {...(forceTouch ? { forceShow: true } : {})}
         {...(touchPlacement
           ? {
@@ -2141,6 +2220,7 @@ export function KloetzchenWorldView({
           slotCount={leiste.length}
           placeBlockId={placeBlockId}
           placeItem={placeItem}
+          buildMode={hudMode === 'bauen'}
           canBuildHere={canBuildHere}
           kreislauf={kreislaufBridge}
           connection={connection}

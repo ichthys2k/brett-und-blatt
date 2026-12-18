@@ -35,6 +35,12 @@ export const BLOCK_ATLAS_TILES = [
   'lehm',
   'moos',
   'eis',
+  'pilz',
+  'band-ost',
+  'band-west',
+  'band-sued',
+  'band-nord',
+  'leiter',
 ] as const;
 
 export type BlockAtlasTileId = (typeof BLOCK_ATLAS_TILES)[number];

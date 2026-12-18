@@ -1,5 +1,5 @@
 import { parseRoomCode } from '@brett-und-blatt/online';
-import type { WorldBounds } from '@brett-und-blatt/welt3d/light';
+import { isPushPayload, type WorldBounds, type WorldPushPayload } from '@brett-und-blatt/welt3d/light';
 import { ARENA_HALF, ITEM_COUNT, ROUND_DURATION_MS } from './field';
 import { isBotId, starsFor, type BotSeed, type SammelBotWire, type SammelEvent, type SammelState } from './world';
 
@@ -17,13 +17,22 @@ export const SAMMEL_WORLD_BOUNDS: WorldBounds = {
   maxZ: ARENA_HALF + 3,
 };
 
+/** Alles, was über das Welt-Ereignis-Netz läuft: Sammelfieber-Ereignisse und Stöße (Format `WorldPushPayload`). */
+export type SammelWireEvent = SammelEvent | WorldPushPayload;
+
 export interface SammelNetSnapshot {
   rev: number;
   elapsedMs: number;
   teamScore: number;
-  /** `[Kennung, lebt (0/1), Wartezeit bis zum Nachwachsen in ms]` je Sammelstück. */
-  items: [string, number, number][];
+  /**
+   * `[Kennung, lebt (0/1), Wartezeit bis zum Nachwachsen in ms]` je Sammelstück; ein fallen gelassenes Stück trägt
+   * zusätzlich `x, z, y` (Fundort und Standhöhe).
+   */
+  items: ([string, number, number] | [string, number, number, number, number, number])[];
 }
+
+const inBounds = (x: unknown, z: unknown): boolean =>
+  typeof x === 'number' && typeof z === 'number' && Number.isFinite(x) && Number.isFinite(z) && Math.abs(x) <= ARENA_HALF + 1 && Math.abs(z) <= ARENA_HALF + 1;
 
 const isActorId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 48;
 
@@ -49,6 +58,17 @@ export function isValidSammelEvent(event: unknown): event is SammelEvent {
       return typeof ev.teamScore === 'number' && Number.isFinite(ev.teamScore) && ev.teamScore >= 0 && ev.teamScore <= 1000 && typeof ev.stars === 'number';
     case 'reset':
       return true;
+    case 'drop':
+      return (
+        typeof ev.itemId === 'string' &&
+        /^i\d{1,3}$/.test(ev.itemId) &&
+        Number(ev.itemId.slice(1)) < ITEM_COUNT &&
+        inBounds(ev.x, ev.z) &&
+        typeof ev.y === 'number' &&
+        Number.isFinite(ev.y) &&
+        ev.y >= 0 &&
+        ev.y <= 6
+      );
     case 'bots':
       return Array.isArray(ev.list) && ev.list.length <= 7 && ev.list.every(isValidBotWire);
     default:
@@ -61,7 +81,11 @@ export function snapshotFromState(state: SammelState, rev: number): SammelNetSna
     rev: Math.max(0, Math.trunc(rev)),
     elapsedMs: Math.round(state.elapsedMs),
     teamScore: state.teamScore,
-    items: state.items.map((i) => [i.id, i.alive ? 1 : 0, i.alive ? 0 : Math.max(0, Math.round(i.respawnAtMs - state.elapsedMs))]),
+    items: state.items.map((i) =>
+      i.at
+        ? ([i.id, i.alive ? 1 : 0, 0, i.at[0], i.at[1], i.y ?? 0] as [string, number, number, number, number, number])
+        : ([i.id, i.alive ? 1 : 0, i.alive ? 0 : Math.max(0, Math.round(i.respawnAtMs - state.elapsedMs))] as [string, number, number]),
+    ),
   };
 }
 
@@ -73,10 +97,14 @@ export function isValidSammelSnapshot(snapshot: unknown): snapshot is SammelNetS
   if (typeof s.teamScore !== 'number' || !Number.isInteger(s.teamScore) || s.teamScore < 0 || s.teamScore > 1000) return false;
   if (!Array.isArray(s.items) || s.items.length > ITEM_COUNT) return false;
   for (const entry of s.items) {
-    if (!Array.isArray(entry) || entry.length !== 3) return false;
+    if (!Array.isArray(entry) || (entry.length !== 3 && entry.length !== 6)) return false;
     if (typeof entry[0] !== 'string' || !/^i\d{1,3}$/.test(entry[0])) return false;
     if (entry[1] !== 0 && entry[1] !== 1) return false;
     if (typeof entry[2] !== 'number' || !Number.isFinite(entry[2]) || entry[2] < 0 || entry[2] > 60_000) return false;
+    if (entry.length === 6) {
+      if (!inBounds(entry[3], entry[4])) return false;
+      if (typeof entry[5] !== 'number' || !Number.isFinite(entry[5]) || entry[5] < 0 || entry[5] > 6) return false;
+    }
   }
   return true;
 }
@@ -93,10 +121,16 @@ export function mergeSammelSnapshot(state: SammelState, snapshot: SammelNetSnaps
     items: state.items.map((it) => {
       const row = snapshot.items.find((r) => r[0] === it.id);
       if (!row) return { ...it };
+      if (row.length === 6) return { id: it.id, alive: row[1] === 1, respawnAtMs: 0, at: [row[3], row[4]], y: row[5], pickAtMs: 0 };
       return { id: it.id, alive: row[1] === 1, respawnAtMs: snapshot.elapsedMs + row[2] };
     }),
     players: state.players.map((p) => ({ ...p, carry: [...p.carry] })),
   };
+}
+
+/** `true` für einen Stoß-Inhalt (Form `WorldPushPayload`); die Form prüft der Transport strenger. */
+export function isSammelPushWire(event: unknown): event is WorldPushPayload {
+  return isPushPayload(event);
 }
 
 /** Extrahiert einen 4-Zeichen-Raumcode aus direkter Eingabe oder einem `#/welt/.../<code>`-Link. */
@@ -207,7 +241,9 @@ export function ghostsToSeeds(ghosts: ReadonlyMap<string, BotGhost>): BotSeed[] 
  * Wer darf was schicken? Bot-Ereignisse, Bot-Posen, Rundenende und Neustart nur der Host;
  * Menschen melden nur Abholen und Abliefern unter ihrer eigenen Kennung.
  */
-export function isAcceptableSammelEvent(from: string, event: unknown, hostMemberId: string | null): event is SammelEvent {
+export function isAcceptableSammelEvent(from: string, event: unknown, hostMemberId: string | null): event is SammelWireEvent {
+  // Stöße prüfen Raum und Opfer-Transport (Wächter); hier genügt die Form.
+  if (isSammelPushWire(event)) return true;
   if (!isValidSammelEvent(event)) return false;
   const fromHost = hostMemberId !== null && from === hostMemberId;
   switch (event.type) {
@@ -217,6 +253,9 @@ export function isAcceptableSammelEvent(from: string, event: unknown, hostMember
       return fromHost;
     case 'pickup':
     case 'deliver':
+    case 'drop':
       return isBotId(event.by) ? fromHost : event.by === from;
+    default:
+      return false;
   }
 }

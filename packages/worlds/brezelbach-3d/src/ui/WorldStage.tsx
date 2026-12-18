@@ -20,6 +20,8 @@ import {
   WorldPhysics,
   type CharacterMotionState,
   type CharacterMoveInput,
+  type PushEvent,
+  type PushNeighbor,
   type WorldPhysicsOptions,
 } from '@brett-und-blatt/physik3d';
 import { getFigureModel } from '@brett-und-blatt/tisch3d/catalog';
@@ -31,11 +33,17 @@ import {
   WORLD_POSE_FLAG_GROUNDED,
   WORLD_POSE_FLAG_PET,
   WORLD_POSE_FLAG_SPRINT,
+  WORLD_POSE_FLAG_TELEPORT,
   WORLD_POSE_FLAG_WAVE,
+  GroundMarker,
   WorldCameraRig,
   WorldInputManager,
+  WorldPushGuard,
   WorldTouchControls,
   buildVoxelBoxes,
+  decodePushPayload,
+  encodePushPayload,
+  isPushPayload,
   type AvatarPoseRefState,
   type BuiltVoxelObject,
   type WorldCameraMode,
@@ -103,6 +111,17 @@ import {
   type VillageDocument,
 } from '../village';
 import { buildBrezel3dContext, projectBrezel3dMove } from '../world';
+import { ERLEBNIS_PLATFORMS, ERLEBNIS_SENSORS, buildErlebnisColliders } from '../erlebnis';
+import {
+  ErlebnisLifts,
+  ErlebnisSigns,
+  ErlebnisStatics,
+  ErlebnisZones,
+  LieferlaufPanel,
+  MillSails,
+  useLieferlauf,
+  useServerClock,
+} from './ErlebnisStreifen';
 import './brezelbach-3d.css';
 
 function writeWindowWorldContext(ctx?: WorldContext): void {
@@ -130,6 +149,8 @@ export interface Brezel3dRoomConnection {
   onRtc(listener: (message: { from: string; signal: RtcSignal }) => void): () => void;
   onWorldPose(listener: (message: { from: string; packet: string }) => void): () => void;
   onWorldEvent(listener: (message: { from: string; payload: string }) => void): () => void;
+  /** Antwort auf `{type:'ping'}` mit der Serverzeit (Uhr-Abgleich für Mehlkahn und Mühlenflügel); fehlt sie, gilt die eigene Zeit. */
+  onPong?(listener: (serverNow: number) => void): () => void;
   leave?(): void;
 }
 
@@ -277,7 +298,16 @@ const NEUTRAL_CHAR_INPUT: CharacterMoveInput = {
   jumpHeld: false,
   jumpPressed: false,
   sprintHeld: false,
+  actionPressed: false,
+  climbAxis: 0,
 };
+
+/** Posen von Figuren innerhalb dieser Entfernung (m) gehen als Nachbarn in die Physik (Hecht 1,1 m, Kontakt 0,7 m). */
+const NEIGHBOR_RADIUS = 8;
+/** Springt die eigene Figur in einem Bild weiter als so viel (m), war es ein Rücksprung oder Neustart (kein Höchsttempo-Fehler). */
+const TELEPORT_DETECT_METERS = 4;
+/** So lange (s) bleibt das Sprung-Flag in den Posen gesetzt, damit mindestens ein Paket den Raum erreicht. */
+const TELEPORT_FLAG_SECONDS = 0.5;
 
 function wrapAngle(a: number): number {
   let r = a;
@@ -435,6 +465,8 @@ interface ControllerProps {
   cameraTargetRef: RefObject<WorldCameraTarget>;
   transportRef: RefObject<MeshHostTransport<Brezel3dNetEvent, Brezel3dNetSnapshot> | null>;
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
+  /** Nahe Mitspieler für Schubsen und weiche Kollision (nur online mit mehreren Spielern gefüllt). */
+  neighborsRef: RefObject<readonly PushNeighbor[] | null>;
   onHudUpdate: (hud: Brezel3dHudSnapshot) => void;
   onPrimaryAction: () => void;
   onSecondaryAction: () => void;
@@ -455,6 +487,7 @@ function Brezel3dController({
   cameraTargetRef,
   transportRef,
   getRemotePoseRef,
+  neighborsRef,
   onHudUpdate,
   onPrimaryAction,
   onSecondaryAction,
@@ -465,6 +498,9 @@ function Brezel3dController({
   reactionRef.current = reaction;
   const prevPhysicsRef = useRef<CharacterMotionState | null>(null);
   const latchedJumpRef = useRef(false);
+  const latchedActionRef = useRef(false);
+  const lastFramePosRef = useRef<[number, number, number]>([...DEFAULT_VILLAGE_SPAWN]);
+  const teleportUntilRef = useRef(-1);
   const actionUntilRef = useRef<{ action: string; until: number } | null>(null);
   const tickRef = useRef(0);
   const animClockRef = useRef(0);
@@ -496,16 +532,20 @@ function Brezel3dController({
     if (latestPhys !== prevPhysicsRef.current) {
       prevPhysicsRef.current = latestPhys;
       latchedJumpRef.current = false;
+      latchedActionRef.current = false;
     }
 
     const sample = manager.sample(dt);
     if (!paused) {
-      if (sample.input.primaryPressed) {
+      // Am Gamepad teilen sich „Primär“ und „Aktion“ die Taste X: dann gilt nur der Hecht, nicht auch noch Bauen.
+      if (sample.input.primaryPressed && !sample.input.actionPressed) {
         onPrimaryAction();
         actionUntilRef.current = { action: 'winken', until: animClockRef.current + 0.7 };
       }
       if (sample.input.secondaryPressed) {
-        onSecondaryAction();
+        // Bauansicht: Drehen (wie bisher); im Spaziergang und im Diorama schaltet derselbe Knopf die Kamera weiter.
+        if (cameraMode === 'topdown') onSecondaryAction();
+        else onCameraChange(meta.cameras[(meta.cameras.indexOf(cameraMode) + 1) % meta.cameras.length] ?? 'topdown');
       }
     }
 
@@ -513,6 +553,7 @@ function Brezel3dController({
       inputRef.current = { ...NEUTRAL_CHAR_INPUT };
     } else {
       if (sample.input.jumpPressed) latchedJumpRef.current = true;
+      if (sample.input.actionPressed) latchedActionRef.current = true;
       const worldMove = projectBrezel3dMove(sample.input.move, cameraMode, sample.input.lookYaw);
       inputRef.current = {
         moveX: worldMove.x,
@@ -520,6 +561,10 @@ function Brezel3dController({
         jumpHeld: sample.input.jumpHeld,
         jumpPressed: latchedJumpRef.current,
         sprintHeld: sample.input.sprintHeld,
+        // Hecht (Aktionsknopf, X/C); an Kante und Leiter lässt derselbe Knopf los.
+        actionPressed: latchedActionRef.current,
+        // Stick vor/zurück steuert auf der Leiter auf/ab, unabhängig von der Kamera.
+        climbAxis: sample.input.move[1],
       };
     }
 
@@ -556,6 +601,17 @@ function Brezel3dController({
       pitch: Math.max(-0.9, Math.min(0.85, sample.lookPitch)),
     };
 
+    // Sprung der eigenen Figur (Rücksprung, Lieferlauf-Start): Raum und Empfänger prüfen dafür kein Höchsttempo.
+    if (phys) {
+      const last = lastFramePosRef.current;
+      if (Math.hypot(pose.pos[0] - last[0], pose.pos[1] - last[1], pose.pos[2] - last[2]) > TELEPORT_DETECT_METERS) {
+        teleportUntilRef.current = animClockRef.current + TELEPORT_FLAG_SECONDS;
+      }
+      last[0] = pose.pos[0];
+      last[1] = pose.pos[1];
+      last[2] = pose.pos[2];
+    }
+
     const transport = transportRef.current;
     const remotePlayersForContext: { id: string; pos: readonly [number, number, number] }[] = [];
     if (transport) {
@@ -564,6 +620,7 @@ function Brezel3dController({
       if (sample.input.sprintHeld) flags |= WORLD_POSE_FLAG_SPRINT;
       if (pose.action === 'winken') flags |= WORLD_POSE_FLAG_WAVE;
       if (hasLocalPet) flags |= WORLD_POSE_FLAG_PET;
+      if (animClockRef.current < teleportUntilRef.current) flags |= WORLD_POSE_FLAG_TELEPORT;
 
       const moving = Math.hypot(pose.vel[0], pose.vel[1], pose.vel[2]) > 0.05;
       const changed = clipNow !== lastClipSentRef.current || flags !== lastFlagsSentRef.current;
@@ -586,6 +643,7 @@ function Brezel3dController({
       const sampled = transport.sampleRemotePoses(Date.now());
       const statusMap = new Map(transport.getPeerStatuses().map((s) => [s.memberId, s.mode]));
       const remoteDiag: Record<string, Brezel3dRemoteDiagnostics> = {};
+      const neighbors: PushNeighbor[] = [];
       for (const [id, remote] of sampled) {
         const ref = getRemotePoseRef(id);
         ref.current = {
@@ -597,6 +655,9 @@ function Brezel3dController({
           clip: remote.clip,
         };
         remotePlayersForContext.push({ id, pos: remote.pos });
+        if (Math.hypot(remote.pos[0] - pose.pos[0], remote.pos[2] - pose.pos[2]) <= NEIGHBOR_RADIUS) {
+          neighbors.push({ id, pos: [remote.pos[0], remote.pos[1], remote.pos[2]], vel: [remote.vel[0], remote.vel[1], remote.vel[2]] });
+        }
         remoteDiag[id] = {
           pos: [remote.pos[0], remote.pos[1], remote.pos[2]],
           clip: remote.clip,
@@ -606,6 +667,8 @@ function Brezel3dController({
           mode: statusMap.get(id) ?? 'offline',
         };
       }
+
+      neighborsRef.current = neighbors;
 
       const currentDoc = docRef.current;
       writeWindowWorldNet({
@@ -772,6 +835,13 @@ export function Brezel3dStage({
 
   const transportRef = useRef<MeshHostTransport<Brezel3dNetEvent, Brezel3dNetSnapshot> | null>(null);
   const remotePoseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
+  // Erlebnisstreifen (Bewegungskern M0 bis M6): Stöße, Rücksetzen, Mehlkahn, Boden für den Bodenkreis.
+  const neighborsRef = useRef<readonly PushNeighbor[] | null>(null);
+  const incomingPushRef = useRef<PushEvent[] | null>([]);
+  const teleportRef = useRef<[number, number, number] | null>(null);
+  const platformRefs = useRef(new Map<string, Object3D>());
+  const groundGroupRef = useRef<Group>(null);
+  const groundObstaclesRef = useRef<readonly Object3D[] | null>(null);
 
   const getRemotePoseRef = useCallback((id: string): RefObject<AvatarPoseRefState> => {
     let ref = remotePoseRefs.current.get(id);
@@ -882,12 +952,24 @@ export function Brezel3dStage({
         forceFallback: Boolean(forceFallback),
         allowBuild: docRef.current.allowGuestsBuild,
         plausibility: { bounds: BREZEL3D_WORLD_BOUNDS },
-        eventFilter: (from, ev, hostId) => isValidBrezel3dEvent(ev, from, hostId, docRef.current.allowGuestsBuild),
+        // Stöße (Hecht gegen Mitspieler, gewaltfrei) prüft der Transport selbst; hier nur durchlassen.
+        pushGuard: new WorldPushGuard(),
+        localPositionProvider: () => playerPoseRef.current.pos,
+        eventFilter: (from, ev, hostId) => isPushPayload(ev) || isValidBrezel3dEvent(ev, from, hostId, docRef.current.allowGuestsBuild),
         snapshotProvider: () => snapshotFromVillage(docRef.current),
       });
       transportRef.current = transport;
 
       const offEvent = transport.onEvent((from, ev) => {
+        if (isPushPayload(ev)) {
+          // Der Absender kommt vom Transport (nicht fälschbar); das Opfer wendet den Stoß selbst an.
+          const push = decodePushPayload(ev);
+          if (push && push.toId === transport.localMemberId) {
+            const queue = incomingPushRef.current;
+            if (queue && queue.length < 8) queue.push({ fromId: from, toId: push.toId, dir: push.dir, strength: push.strength, seq: push.seq });
+          }
+          return;
+        }
         const current = docRef.current;
         const nextDoc = applyBrezel3dEvent(current, ev, from, transport.hostMemberId);
         if (!nextDoc) return;
@@ -922,7 +1004,13 @@ export function Brezel3dStage({
         syncNow(connection.getState().room);
       });
 
+      // Meldet der Raum eine unplausible eigene Pose, geht es auf die letzte gültige Lage zurück (kein Strafsystem).
+      const offCorrection = transport.onCorrection((restore) => {
+        teleportRef.current = [restore[0], restore[1], restore[2]];
+      });
+
       cleanup = () => {
+        offCorrection();
         offConn();
         offEvent();
         offSnapshot();
@@ -949,6 +1037,16 @@ export function Brezel3dStage({
   }, [roomState?.room, you, syncRemoteAvatars]);
 
   const manager = useMemo(() => new WorldInputManager(), []);
+
+  // Uhr-Abgleich mit dem Raum (Mehlkahn und Mühlenflügel nach Serverzeit) und Zeitnahme „Brezel-Lieferlauf“ (nur lokale Bestzeit).
+  const { platformClockRef, nowMs } = useServerClock(connection && you ? connection : null);
+  const lauf = useLieferlauf(teleportRef);
+  const handleSensorEvent = lauf.handleSensorEvent;
+
+  // Eigener Stoß: nur an das Opfer schicken (gerichtetes Ereignis); Prüfung und Wirkung übernehmen Raum und Opfer.
+  const handleOwnPush = useCallback((push: PushEvent) => {
+    transportRef.current?.sendEventTo(push.toId, encodePushPayload(push) as unknown as Brezel3dNetEvent);
+  }, []);
 
   // Aktionsziel vor der Figur für Tastatur/Gamepad/Touch (Mausklicks gehen gezielt über R3F-Raycast)
   const triggerAtPlayer = useCallback(() => {
@@ -995,6 +1093,7 @@ export function Brezel3dStage({
 
   useEffect(() => {
     if (villageGroupRef.current) obstaclesRef.current = [villageGroupRef.current];
+    if (groundGroupRef.current) groundObstaclesRef.current = [groundGroupRef.current];
   }, []);
 
   useEffect(
@@ -1023,7 +1122,8 @@ export function Brezel3dStage({
     playerPoseRef.current.pos = [...safeSpawn];
     return {
       spawn: [safeSpawn[0], safeSpawn[1], safeSpawn[2]],
-      colliders: buildVillageColliders(doc.items),
+      colliders: [...buildVillageColliders(doc.items), ...buildErlebnisColliders()],
+      platforms: ERLEBNIS_PLATFORMS,
       sensors: [
         {
           id: 'b3d-water-hazard',
@@ -1031,11 +1131,16 @@ export function Brezel3dStage({
           position: [0, -3.5, 0],
           half: [45, 1.5, 45],
         },
+        ...ERLEBNIS_SENSORS,
       ],
+      // Bewegungsprofil ausdrücklich „präzise“: sofortiges Anlaufen und Bremsen, volle Luftkontrolle (wie im Bewegungslabor).
+      profile: 'precise',
+      // Kennung für Stöße (Hecht gegen Mitspieler); ohne Raum bleibt sie weg, dann gibt es nichts zu schubsen.
+      ...(you ? { selfId: you } : {}),
     };
     // `colliderKey` erfasst alle kollidierenden Gebäude exakt; `doc.items` nur im Synchronisationsfall.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [colliderKey]);
+  }, [colliderKey, you]);
 
   const previewTarget = useMemo(() => {
     if (paused) return null;
@@ -1113,6 +1218,7 @@ export function Brezel3dStage({
           cameraTargetRef={cameraTargetRef}
           transportRef={transportRef}
           getRemotePoseRef={getRemotePoseRef}
+          neighborsRef={neighborsRef}
           onHudUpdate={onHudUpdate}
           onPrimaryAction={triggerAtPlayer}
           onSecondaryAction={onRotateAction}
@@ -1120,10 +1226,18 @@ export function Brezel3dStage({
         />
 
         <WorldPhysics
-          key={colliderKey}
+          key={`${colliderKey}|${you ?? ''}`}
           options={physicsOptions}
           inputRef={inputRef}
           stateRef={physicsStateRef}
+          platformRefs={platformRefs}
+          onSensorEvent={handleSensorEvent}
+          onStep={lauf.handleStep}
+          neighborsRef={neighborsRef}
+          incomingPushRef={incomingPushRef}
+          onPush={handleOwnPush}
+          platformClockRef={platformClockRef}
+          teleportRef={teleportRef}
           paused={paused}
         />
 
@@ -1150,7 +1264,14 @@ export function Brezel3dStage({
 
         <group ref={dioramaGroupRef}>
           <group rotation={[0, cameraMode === 'vrDiorama' ? (dioramaSpin * Math.PI) / 2 : 0, 0]}>
-            <IslandTerrainMesh />
+            <group ref={groundGroupRef} name="b3d-ground">
+              <IslandTerrainMesh />
+              <ErlebnisStatics />
+            </group>
+            <ErlebnisSigns />
+            <ErlebnisZones />
+            <ErlebnisLifts platformRefs={platformRefs} />
+            <MillSails nowMs={nowMs} />
 
             {/* Unsichtbare Bau-Klickfläche über dem 16×16-Inselraster */}
             <mesh
@@ -1191,6 +1312,7 @@ export function Brezel3dStage({
               showPet={true}
               outline={false}
             />
+            <GroundMarker poseRef={playerPoseRef} obstaclesRef={groundObstaclesRef} enabled={cameraMode === 'third'} plumb />
 
             {remoteMembers.map((member) => (
               <AvatarRig3D
@@ -1212,11 +1334,13 @@ export function Brezel3dStage({
         showLookStick={cameraMode === 'third'}
         actions={[
           { id: 'jump', label: 'Sprung' },
-          { id: 'primary', label: 'Aktion' },
-          { id: 'secondary', label: 'Drehen' },
+          { id: 'action', label: 'Hecht' },
+          // Bauansicht: Drehen wie bisher; im Spaziergang schaltet der dritte Knopf die Kamera weiter.
+          { id: 'secondary', label: cameraMode === 'topdown' ? 'Drehen' : 'Kamera' },
         ]}
         {...(forceTouch ? { forceShow: true } : {})}
       />
+      <LieferlaufPanel view={lauf.view} onStart={lauf.start} onCancel={lauf.cancel} />
     </div>
   );
 }

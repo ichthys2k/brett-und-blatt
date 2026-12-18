@@ -21,11 +21,11 @@ import {
   type WorldModule,
 } from '@brett-und-blatt/welt3d/light';
 import {
-  ISLAND_HALF_SPAN,
   buildingSpecById,
   effectiveFootprint,
   gridToWorldCenter,
 } from './catalog';
+import { ERLEBNIS_BLOCKS, isPlayableGround } from './erlebnis';
 import { meta } from './meta';
 import { applyBrezel3dEvent, type Brezel3dNetEvent } from './net';
 import {
@@ -83,6 +83,10 @@ function parseMode(raw: unknown): BuildMode {
 
 function buildAabbs(doc: VillageDocument): Aabb[] {
   const list: Aabb[] = [{ cx: 0, cy: -0.6, cz: 0, hx: 17, hy: 0.6, hz: 17 }];
+  // Erlebnisstreifen (Boden, Mühle, Turm, Schacht): feste Blöcke ohne Oberflächen-Wirkung.
+  for (const b of ERLEBNIS_BLOCKS) {
+    list.push({ cx: b.center[0], cy: b.center[1], cz: b.center[2], hx: b.size[0] / 2, hy: b.size[1] / 2, hz: b.size[2] / 2 });
+  }
   for (const it of doc.items) {
     const spec = buildingSpecById(it.typeId);
     if (!spec || spec.walkable) continue;
@@ -316,6 +320,8 @@ export const worldModule: WorldModule<Brezel3dState, Brezel3dNetEvent, Brezel3dS
         jumpHeld: Boolean(raw?.jumpHeld),
         jumpPressed: Boolean(raw?.jumpPressed),
         sprintHeld: Boolean(raw?.sprintHeld),
+        actionPressed: Boolean(raw?.actionPressed),
+        climbAxis: Number.isFinite(raw?.move[1]) ? (raw?.move[1] as number) : 0,
       };
       const velStep = stepCharacterVelocity(player.motion, moveInput, safeDt);
       const moved = movePure(player.motion, velStep.desiredDelta, aabbs);
@@ -330,11 +336,7 @@ export const worldModule: WorldModule<Brezel3dState, Brezel3dNetEvent, Brezel3dS
         DEFAULT_CHARACTER_CONFIG.coyoteTimeMs,
         [0, 0, 0],
       );
-      if (
-        nextMotion.pos[1] < -4 ||
-        Math.abs(nextMotion.pos[0]) > ISLAND_HALF_SPAN + 2 ||
-        Math.abs(nextMotion.pos[2]) > ISLAND_HALF_SPAN + 2
-      ) {
+      if (nextMotion.pos[1] < -4 || !isPlayableGround(nextMotion.pos[0], nextMotion.pos[2], -1)) {
         const safe = findSafePlayerSpot(next.doc.items, DEFAULT_VILLAGE_SPAWN);
         nextMotion = {
           ...nextMotion,
