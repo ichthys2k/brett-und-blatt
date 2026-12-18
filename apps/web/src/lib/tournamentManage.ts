@@ -1,4 +1,4 @@
-import type { TournamentSettings, TournamentView } from '@brett-und-blatt/online';
+import { FORMATS, type TournamentSettings, type TournamentView } from '@brett-und-blatt/online';
 import { seriesStandings, type PointScheme, type SeriesRow } from './series';
 import { storage, type KnownTournament, type Profile, type TournamentTemplate } from './storage';
 import { offerAccountOnOnlineUse } from './playerPass';
@@ -97,7 +97,10 @@ export function nextPhaseRanking(view: TournamentView) {
 }
 
 /** Wahlmöglichkeiten „die besten N“ für die nächste Phase. */
-export const nextPhaseChoices = (ranked: number) => [2, 3, 4, 6, 8, 12, 16, 24, 32].filter((n) => n < ranked);
+export const nextPhaseChoices = (ranked: number, format?: NextPhaseFormat) => [2, 3, 4, 6, 8, 12, 16, 24, 32].filter((n) => n < ranked && n >= (format ? FORMATS[format].minPlayers : 2));
+
+/** Formen, die mit so vielen Teilnehmenden überhaupt startbar sind. */
+export const nextPhaseFormats = (ranked: number): NextPhaseFormat[] => NEXT_PHASE_FORMATS.filter((f) => FORMATS[f].minPlayers <= ranked);
 
 /**
  * Die Besten dieser Phase werden in der Reihenfolge der Rangliste die Teilnehmer eines neuen Turniers vor Ort;

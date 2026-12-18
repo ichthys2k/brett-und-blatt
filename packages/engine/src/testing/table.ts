@@ -101,6 +101,13 @@ export function checkTable(spec: TableSpec, moves: readonly unknown[], offTable:
   for (const o of spec.objects) {
     if (o.kind === 'card' && o.face && (typeof o.face.center !== 'string' || typeof o.face.corner !== 'string')) fail(`Karte ${o.id} hat ein unvollständiges Bild${at}`);
   }
+  // Gleiche Karten-IDs in der Hand machen die erste Karte unwählbar (ANK-7).
+  const handIds = new Set<string>();
+  for (const o of spec.objects) {
+    if (o.kind !== 'card' || o.spot.zone !== 'hand') continue;
+    if (handIds.has(o.id)) fail(`Karte ${o.id} liegt doppelt in der Hand${at}`);
+    handIds.add(o.id);
+  }
   const used = new Set<number>();
   const paths = new Set<string>();
   for (const a of spec.actions) {

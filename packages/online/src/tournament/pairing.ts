@@ -33,7 +33,9 @@ export function groupCountFor(players: number): number {
 
 /** Runden im Schweizer System wie im Plan: 8 → 5, 16 → 6, 32 → 7, nie mehr als Gegner da sind. */
 export function swissRoundsFor(players: number): number {
-  return Math.min(players - 1, Math.ceil(Math.log2(players)) + 2);
+  // Bei 5 und 6 Spielern wäre n-1 ein vollständiges Jeder-gegen-jeden, das die Paarung ohne Vorausschau oft nicht ohne Wiederholung schafft.
+  const cap = players === 5 || players === 6 ? players - 2 : players - 1;
+  return Math.min(cap, Math.ceil(Math.log2(players)) + 2);
 }
 
 /** Jeder gegen jeden nach dem Kreisverfahren; die Heimseite wechselt. */
@@ -118,12 +120,6 @@ export function pairKey(a: string, b: string): string {
 
 /** Paart nach Tabellenstand ohne Wiederholung (mit Rücksetzen); bei ungerader Zahl das Freilos für den Letzten ohne Freilos. */
 export function swissPairing(ranked: readonly string[], played: ReadonlySet<string>, hadBye: ReadonlySet<string>): { pairs: [string, string][]; bye: string | null } {
-  let list = [...ranked];
-  let bye: string | null = null;
-  if (list.length % 2 === 1) {
-    bye = [...list].reverse().find((p) => !hadBye.has(p)) ?? list[list.length - 1]!;
-    list = list.filter((p) => p !== bye);
-  }
   const search = (rest: string[]): [string, string][] | null => {
     if (rest.length === 0) return [];
     const [first, ...others] = rest;
@@ -134,10 +130,22 @@ export function swissPairing(ranked: readonly string[], played: ReadonlySet<stri
     }
     return null;
   };
-  // Geht es ohne Wiederholung nicht (viele Rückzüge), wird der Reihe nach gepaart.
-  const pairs = search(list) ?? list.flatMap((p, i) => (i % 2 === 0 ? [[p, list[i + 1]!] as [string, string]] : []));
-  return { pairs, bye };
+  if (ranked.length % 2 === 0) {
+    // Geht es ohne Wiederholung nicht (viele Rückzüge), wird der Reihe nach gepaart.
+    return { pairs: search([...ranked]) ?? sequentialPairs([...ranked]), bye: null };
+  }
+  // Ungerade Zahl: Das Freilos bekommt der Letzte ohne Freilos, dessen Rest sich ohne Wiederholung paaren lässt; sonst der Reihe nach.
+  const candidates = [...ranked].reverse();
+  const order = [...candidates.filter((p) => !hadBye.has(p)), ...candidates.filter((p) => hadBye.has(p))];
+  for (const bye of order) {
+    const pairs = search(ranked.filter((p) => p !== bye));
+    if (pairs) return { pairs, bye };
+  }
+  const bye = order[0]!;
+  return { pairs: sequentialPairs(ranked.filter((p) => p !== bye)), bye };
 }
+
+const sequentialPairs = (list: string[]): [string, string][] => list.flatMap((p, i) => (i % 2 === 0 ? [[p, list[i + 1]!] as [string, string]] : []));
 
 export const winnerOf = (match: string): MatchSlot => ({ player: null, from: { kind: 'winner', match } });
 export const loserOf = (match: string): MatchSlot => ({ player: null, from: { kind: 'loser', match } });
