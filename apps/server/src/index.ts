@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { CLIENT_PARAM, FRIEND_DATA_MAX, MessageBudget, PROTOCOL_VERSION, accessFor, friendShard, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, type Access, type FriendEntry } from '@brett-und-blatt/online';
+import { CLIENT_PARAM, FRIEND_DATA_MAX, MessageBudget, PROTOCOL_VERSION, accessFor, budgetFor, friendShard, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, type Access, type FriendEntry } from '@brett-und-blatt/online';
 import { exchangeCode } from './oidc';
 import { handleRedeem } from './redeem';
 import { handleMailbox, type DepositOutcome } from './mailbox';
@@ -1929,15 +1929,15 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /**
-   * Ratenbegrenzung für Clients ohne Webseite (#334). Die Web-App bleibt unbegrenzt wie bisher.
-   * Zu schnelle Nachrichten werden verworfen; eine Fehlermeldung geht höchstens einmal je Sekunde hinaus.
+   * Ratenbegrenzung je Verbindung (#334, SRV-B-02): Clients ohne Webseite knapp, die Web-App großzügig
+   * (ihr `Origin` lässt sich von Skripten fälschen). Zu schnelle Nachrichten werden verworfen; eine
+   * Fehlermeldung geht höchstens einmal je Sekunde hinaus.
    */
   private withinBudget(ws: WebSocket): boolean {
     const attachment = ws.deserializeAttachment() as Attachment;
-    if (!attachment.client) return true;
     const now = Date.now();
     let budget = this.budgets.get(attachment.id);
-    if (!budget) this.budgets.set(attachment.id, (budget = { budget: new MessageBudget(now), warnedAt: 0 }));
+    if (!budget) this.budgets.set(attachment.id, (budget = { budget: budgetFor(attachment, now), warnedAt: 0 }));
     if (budget.budget.take(now)) return true;
     if (now - budget.warnedAt >= 1000) {
       budget.warnedAt = now;

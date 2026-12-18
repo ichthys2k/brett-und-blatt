@@ -452,6 +452,8 @@ export class Room {
   private encounters: EncounterState = emptyEncounters();
   /** Letzter Aufruf „alle an die Plätze“ (#916), gegen Dauerfeuer. */
   private lastGatherAt = -Infinity;
+  /** Wurde die gerade bearbeitete Nachricht abgewiesen, ohne etwas zu ändern? (SRV-B-02) */
+  private rejected = false;
 
   constructor(
     readonly code: string,
@@ -645,15 +647,21 @@ export class Room {
       // Beamer-Fenster der Raumleitung (#1399): Lobby-Arbeit im Namen des Mitglieds; ob es noch leitet, prüft `handle`.
       const leader = this.members.get(this.displayLeaders.get(connectionId) ?? '');
       if (!leader || !(DISPLAY_LEADER_MESSAGES as readonly string[]).includes(message.type)) return this.error(connectionId, 'notAllowed', 'Ein Tisch-Bildschirm kann nur zuschauen.');
-      this.handle(connectionId, leader, message);
-      this.deps.changed?.();
+      this.handleAndSave(connectionId, leader, message);
       return;
     }
     if (message.type === 'hello') return this.hello(connectionId, message);
     const member = this.memberOf(connectionId);
     if (!member) return this.error(connectionId, 'notReady', 'Erst anmelden.');
+    this.handleAndSave(connectionId, member, message);
+  }
+
+  /** Bearbeitet eine Nachricht und speichert nur, wenn sie nicht abgewiesen wurde (SRV-B-02). */
+  private handleAndSave(connectionId: string, member: Member, message: ClientMessage): void {
+    this.rejected = false;
     this.handle(connectionId, member, message);
-    this.deps.changed?.();
+    if (!this.rejected) this.deps.changed?.();
+    this.rejected = false;
   }
 
   /** Prüft, ob der Raum als Fernpartie läuft (Bedenkzeit >= 12h oder Option correspondence). */
@@ -985,7 +993,7 @@ export class Room {
 
   private handle(connectionId: string, member: Member, message: ClientMessage): void {
     const isHost = member.id === this.hostId;
-    const deny = () => this.error(connectionId, 'notAllowed', 'Das ist gerade nicht möglich.');
+    const deny = () => this.reject(connectionId, 'notAllowed', 'Das ist gerade nicht möglich.');
     if (this.tavern) {
       // Öffentliche Taverne (#916): niemand hat Rechte über andere Fremde; Melden statt Entfernen.
       if (message.type === 'kick' || message.type === 'renameMember' || message.type === 'setNamesLocked' || message.type === 'setPublic') return deny();
@@ -1020,9 +1028,9 @@ export class Room {
     }
     switch (message.type) {
       case 'setName': {
-        if (!this.mayRename(member)) return this.error(connectionId, 'notAllowed', 'Die Spielleitung hat die Namen festgelegt.');
+        if (!this.mayRename(member)) return this.reject(connectionId, 'notAllowed', 'Die Spielleitung hat die Namen festgelegt.');
         const name = cleanName(message.name);
-        if (!name) return this.error(connectionId, 'badName', 'Bitte einen anderen Spitznamen wählen.');
+        if (!name) return this.reject(connectionId, 'badName', 'Bitte einen anderen Spitznamen wählen.');
         member.avatar = cleanAvatar(message.avatar);
         member.name = this.tavern ? tavernName(member.avatar, member.id) : name;
         setCrest(member, message.crest);
@@ -1275,8 +1283,8 @@ export class Room {
         if (this.seatOf(member.id) !== null || this.lobby.seats.some((s) => s.kind === 'human' && s.memberId === member.id)) return deny();
         if (!this.joinOffered()) return deny();
         if (member.join) return;
-        if ((member.declinedUntil ?? 0) > this.deps.now()) return this.error(connectionId, 'notAllowed', 'Bitte warte einen Moment, bevor du noch einmal fragst.');
-        if ([...this.members.values()].filter((m) => m.join).length >= MAX_JOIN_QUEUE) return this.error(connectionId, 'notAllowed', 'Es warten schon genug Anfragen.');
+        if ((member.declinedUntil ?? 0) > this.deps.now()) return this.reject(connectionId, 'notAllowed', 'Bitte warte einen Moment, bevor du noch einmal fragst.');
+        if ([...this.members.values()].filter((m) => m.join).length >= MAX_JOIN_QUEUE) return this.reject(connectionId, 'notAllowed', 'Es warten schon genug Anfragen.');
         member.join = 'asking';
         member.joinAt = this.deps.now();
         return this.broadcastRoom();
@@ -1320,16 +1328,16 @@ export class Room {
         const seat = this.seatOf(member.id);
         const session = this.game?.session;
         if (!session || seat === null) return deny();
-        if (this.game?.takeBack?.pending) return this.error(connectionId, 'notAllowed', 'Erst wird über das Zurücknehmen abgestimmt.');
+        if (this.game?.takeBack?.pending) return this.reject(connectionId, 'notAllowed', 'Erst wird über das Zurücknehmen abgestimmt.');
         if (message.version !== this.gameVersion() && !this.stillValid(seat, message.version)) {
-          this.error(connectionId, 'staleMove', 'Der Spielstand hat sich inzwischen geändert.');
+          this.reject(connectionId, 'staleMove', 'Der Spielstand hat sich inzwischen geändert.');
           return this.sendGame(connectionId, []);
         }
         if (!session.submit(seat, message.move)) {
           // Mit älterer Version angenommen, aber jetzt nicht mehr möglich: Jemand anderes war schneller
           // (z. B. bei Ligretto auf denselben Stapel) – das ist kein Fehler des Spielers.
-          if (message.version !== this.gameVersion()) return this.error(connectionId, 'tooLate', 'Zu spät – jemand war schneller.');
-          return this.error(connectionId, 'illegalMove', 'Dieser Zug ist nicht erlaubt.');
+          if (message.version !== this.gameVersion()) return this.reject(connectionId, 'tooLate', 'Zu spät – jemand war schneller.');
+          return this.reject(connectionId, 'illegalMove', 'Dieser Zug ist nicht erlaubt.');
         }
         return;
       }
@@ -2235,6 +2243,15 @@ export class Room {
 
   private error(connectionId: string, code: ErrorCode, message: string): void {
     this.deps.send(connectionId, { type: 'error', code, message });
+  }
+
+  /**
+   * Abweisung einer Nachricht, bevor sie etwas geändert hat (SRV-B-02): `receive` speichert danach
+   * nicht. Nur dort verwenden, wo vor der Antwort nichts am Raum verändert wurde.
+   */
+  private reject(connectionId: string, code: ErrorCode, message: string): void {
+    this.rejected = true;
+    this.error(connectionId, code, message);
   }
 
   /** Ist das Mitglied gerade mit mindestens einer Brille da? */

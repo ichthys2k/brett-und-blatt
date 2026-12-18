@@ -249,6 +249,30 @@ describe('Nachrichten vom Browser', () => {
   });
 });
 
+describe('Speichern nur bei Änderungen (SRV-B-02)', () => {
+  it('abgewiesene Nachrichten lösen kein Speichern aus, angenommene schon', () => {
+    const env = setup();
+    let saves = 0;
+    env.deps.changed = () => void saves++;
+    const anna = env.client('anna');
+    const ben = env.client('ben');
+    anna.hello();
+    ben.hello();
+    saves = 0;
+    // Ben leitet nicht: Spiel wählen, Starten, Plätze umstellen werden abgewiesen.
+    for (let i = 0; i < 20; i++) {
+      ben.send({ type: 'setGame', gameId: 'tic-tac-toe' });
+      ben.send({ type: 'start' });
+      ben.send({ type: 'setSeat', index: 0, seat: 'open' });
+      ben.send({ type: 'setName', name: '', avatar: '🦊' });
+    }
+    expect(ben.last('error')).toBeTruthy();
+    expect(saves).toBe(0);
+    anna.send({ type: 'setGame', gameId: 'tic-tac-toe' });
+    expect(saves).toBe(1);
+  });
+});
+
 describe('Teams in der Lobby', () => {
   it('zeigt Teams im Wechsel, lässt sie wechseln und mischen und gibt sie dem Spiel mit', () => {
     const env = setup();
