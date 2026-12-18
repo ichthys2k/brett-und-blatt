@@ -1,13 +1,20 @@
 import {
   BLOCK_AIR,
+  BLOCK_BAND_NORD,
+  BLOCK_BAND_OST,
+  BLOCK_BAND_SUED,
+  BLOCK_BAND_WEST,
   BLOCK_BRICK,
   BLOCK_COBBLE,
   BLOCK_GLASS,
   BLOCK_ORE,
   BLOCK_DIRT,
+  BLOCK_EIS,
   BLOCK_GRASS,
   BLOCK_HALF_TIMBER,
   BLOCK_LEAF,
+  BLOCK_LEITER,
+  BLOCK_PILZ,
   BLOCK_PLANKS,
   BLOCK_ROOF,
   BLOCK_SAND,
@@ -73,6 +80,13 @@ const HARDNESS: Readonly<Record<number, number>> = {
   [BLOCK_BRICK]: 1.6,
   [BLOCK_GLASS]: 0.4,
   [BLOCK_ORE]: 2.6,
+  [BLOCK_EIS]: 0.5,
+  [BLOCK_PILZ]: 0.5,
+  [BLOCK_BAND_OST]: 0.8,
+  [BLOCK_BAND_WEST]: 0.8,
+  [BLOCK_BAND_SUED]: 0.8,
+  [BLOCK_BAND_NORD]: 0.8,
+  [BLOCK_LEITER]: 0.6,
   [BLOCK_WATER]: Number.POSITIVE_INFINITY,
   [BLOCK_AIR]: Number.POSITIVE_INFINITY,
 };
@@ -107,6 +121,13 @@ const BLOCK_ITEM: Readonly<Record<number, ItemKey>> = {
   [BLOCK_BRICK]: 'backstein',
   [BLOCK_GLASS]: 'glas',
   [BLOCK_ORE]: 'erz',
+  [BLOCK_EIS]: 'eis',
+  [BLOCK_PILZ]: 'pilz',
+  [BLOCK_BAND_OST]: 'band',
+  [BLOCK_BAND_WEST]: 'band',
+  [BLOCK_BAND_SUED]: 'band',
+  [BLOCK_BAND_NORD]: 'band',
+  [BLOCK_LEITER]: 'leiter',
 };
 
 /** Fundstück → Block-ID zum Setzen. */
@@ -125,7 +146,20 @@ export const ITEM_BLOCK: Readonly<Partial<Record<ItemKey, number>>> = {
   backstein: BLOCK_BRICK,
   glas: BLOCK_GLASS,
   erz: BLOCK_ORE,
+  eis: BLOCK_EIS,
+  pilz: BLOCK_PILZ,
+  band: BLOCK_BAND_OST,
+  leiter: BLOCK_LEITER,
 };
+
+/** Förderbänder laufen in Blickrichtung des Setzenden (`yaw`: vorwärts = (−sin, −cos)); alle anderen Blöcke bleiben unverändert. */
+export function facingBlock(blockId: number, yaw: number): number {
+  if (blockId !== BLOCK_BAND_OST) return blockId;
+  const fx = -Math.sin(yaw);
+  const fz = -Math.cos(yaw);
+  if (Math.abs(fx) >= Math.abs(fz)) return fx >= 0 ? BLOCK_BAND_OST : BLOCK_BAND_WEST;
+  return fz >= 0 ? BLOCK_BAND_SUED : BLOCK_BAND_NORD;
+}
 
 export function itemOfBlock(blockId: number): ItemKey | null {
   return BLOCK_ITEM[blockId] ?? null;

@@ -23,7 +23,11 @@ export type ItemKey =
   | 'planken'
   | 'backstein'
   | 'glas'
-  | 'erz';
+  | 'erz'
+  | 'eis'
+  | 'pilz'
+  | 'band'
+  | 'leiter';
 
 const swatch = (key: string, fallback: string) => ({ kind: 'swatch' as const, color: VOXEL_BLOCK_DEFS.find((b) => b.key === key)?.handColor ?? fallback });
 
@@ -48,6 +52,10 @@ export const KLOETZCHEN_ITEMS: readonly (ItemDef & { id: ItemKey })[] = [
   item('backstein', 'Backstein', 'gebaut', 'Gebrannte Erde mit Pflaster.'),
   item('glas', 'Glas', 'gebaut', 'Durchsichtig, aus Sand.'),
   item('erz', 'Erz', 'natur', 'Glänzt im Fels.'),
+  item('eis', 'Eis', 'gebaut', 'Rutschig wie ein zugefrorener Teich, aus Schnee gebastelt.', '#a8d8f0'),
+  item('pilz', 'Sprungpilz', 'gebaut', 'Federt dich hoch hinaus; mit gedrückter Sprungtaste noch höher.', '#d9503f'),
+  item('band', 'Förderband', 'gebaut', 'Trägt dich weiter, in die Richtung, in die du beim Setzen schaust.', '#6e6a74'),
+  item('leiter', 'Leiterblock', 'gebaut', 'Davorstehen und nach vorn steuern: du kletterst hoch.', '#b98a52'),
 ];
 
 export const KLOETZCHEN_RECIPES: readonly RecipeDef[] = [
@@ -56,6 +64,10 @@ export const KLOETZCHEN_RECIPES: readonly RecipeDef[] = [
   { id: 'planken', name: 'Planken', needs: [{ item: 'holz', count: 1 }], makes: [{ item: 'planken', count: 2 }] },
   { id: 'backstein', name: 'Backstein', needs: [{ item: 'erde', count: 2 }, { item: 'pflaster', count: 1 }], makes: [{ item: 'backstein', count: 2 }] },
   { id: 'glas', name: 'Glas', needs: [{ item: 'sand', count: 3 }], makes: [{ item: 'glas', count: 2 }] },
+  { id: 'eis', name: 'Eis', needs: [{ item: 'schnee', count: 3 }], makes: [{ item: 'eis', count: 2 }] },
+  { id: 'pilz', name: 'Sprungpilz', needs: [{ item: 'laub', count: 2 }, { item: 'erde', count: 1 }], makes: [{ item: 'pilz', count: 1 }] },
+  { id: 'band', name: 'Förderband', needs: [{ item: 'planken', count: 2 }, { item: 'pflaster', count: 1 }], makes: [{ item: 'band', count: 2 }] },
+  { id: 'leiter', name: 'Leiterblock', needs: [{ item: 'planken', count: 2 }, { item: 'zweig', count: 1 }], makes: [{ item: 'leiter', count: 2 }] },
   { id: 'rasen', name: 'Rasen', needs: [{ item: 'erde', count: 1 }, { item: 'zweig', count: 1 }], makes: [{ item: 'gras', count: 2 }] },
 ];
 

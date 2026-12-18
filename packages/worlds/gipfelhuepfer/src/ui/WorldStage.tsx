@@ -15,25 +15,53 @@ import {
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import {
+  FIXED_STEP,
+  GhostRecorder,
+  RunRecorder,
   WorldPhysics,
+  createRun,
+  decodeGhost,
+  decodeReplay,
+  encodeGhost,
+  formatRunDelta,
+  formatRunTime,
+  ghostAt,
+  ghostStepAtX,
+  isDiving,
+  isPushImmune,
+  isStaggered,
+  quantizeRunInput,
+  runMs,
+  runStepsToMs,
+  stepRun,
   type CharacterMotionState,
   type CharacterMoveInput,
+  type GhostTrack,
+  type PushEvent,
+  type PushNeighbor,
+  type RunState,
+  type StoredRun,
   type WorldPhysicsOptions,
   type WorldSensorEvent,
+  type WorldStepInfo,
 } from '@brett-und-blatt/physik3d';
 import { EventFeed, GoalChip, HudRoot, StatusBars, useEventFeed, useInputDevice } from '@brett-und-blatt/hud';
 import { hintFor } from '@brett-und-blatt/hud/light';
 import { MathText, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
+  GroundMarker,
   MeshHostTransport,
+  ServerClock,
   WORLD_POSE_FLAG_CHEER,
   WORLD_POSE_FLAG_GROUNDED,
   WORLD_POSE_FLAG_PET,
   WORLD_POSE_FLAG_SPRINT,
+  WORLD_POSE_FLAG_TELEPORT,
   WORLD_POSE_FLAG_WAVE,
   WorldCameraRig,
   WorldInputManager,
+  WorldPushGuard,
   WorldTouchControls,
   buildVoxelBoxes,
   type AvatarPoseRefState,
@@ -44,11 +72,15 @@ import {
   type WorldContextMetrics,
   type WorldNetChannelMode,
   type WorldRoomBridge,
+  decodePushPayload,
+  encodePushPayload,
+  isPushPayload,
+  prefersReducedMotion,
 } from '@brett-und-blatt/welt3d';
 import { ownReactionClip, type WorldReaction } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { Light, Mesh, type Group, type Object3D } from 'three';
+import { BufferAttribute, BufferGeometry, CanvasTexture, Light, Mesh, SRGBColorSpace, type Group, type Object3D } from 'three';
 import {
   GIPFEL_COURSE_ORDER,
   GIPFEL_COURSES,
@@ -56,24 +88,18 @@ import {
   buildCourseSensors,
   buildCourseStaticColliders,
   buildCourseTerrainBoxes,
+  buildRampTrimesh,
   isGipfelCourseId,
   projectGipfelMove,
+  type GipfelBarSpec,
   type GipfelCourseId,
   type GipfelCourseSpec,
+  type GipfelRampSpec,
   type GipfelRiddleGateSpec,
 } from '../courses';
-import {
-  appendGhostSample,
-  finishGhostRun,
-  ghostStorageKey,
-  isBetterGhostRun,
-  parseGhostRun,
-  sampleGhostPose,
-  serializeGhostRun,
-  type GhostRun,
-  type GhostSampleTuple,
-} from '../ghost';
 import { GIPFEL_HUD } from '../hud';
+import { discardLegacyGhost, gipfelLevelId, gipfelRunConfig, loadBestRun, saveBestRun } from '../lauf';
+import { BAR_HEIGHT, BAR_WIDTH, gipfelBarAngle, gipfelBarPush } from '../mechanics';
 import { meta } from '../meta';
 import {
   GIPFEL_WORLD_BOUNDS,
@@ -119,6 +145,8 @@ export interface GipfelRoomConnection {
   onRtc(listener: (message: { from: string; signal: RtcSignal }) => void): () => void;
   onWorldPose(listener: (message: { from: string; packet: string }) => void): () => void;
   onWorldEvent(listener: (message: { from: string; payload: string }) => void): () => void;
+  /** Antwort auf `{type:'ping'}` mit der Serverzeit (Uhr-Abgleich für Drehbalken und Plattformen). */
+  onPong?(listener: (serverNow: number) => void): () => void;
   leave?(): void;
 }
 
@@ -130,6 +158,15 @@ export interface GipfelHudSnapshot {
   grounded: boolean;
   goalReached: boolean;
   finishedMs: number | null;
+  /** Zeitnahme (feste 60-Hz-Schritte): Phase, Fahnen, Rücksprünge, Bestzeit des Geists und Abstand (negativ = vorn). */
+  runPhase: RunState['phase'];
+  runCheckpoints: number;
+  runRespawns: number;
+  ghostMs: number | null;
+  ghostDeltaMs: number | null;
+  goalBlocked: boolean;
+  /** Besonderer Bewegungszustand (Hecht, Kante, Leiter, Stolpern) oder leer. */
+  mode: string;
   fps: number;
   drawCalls: number;
   triangles: number;
@@ -177,6 +214,8 @@ const NEUTRAL_CHAR_INPUT: CharacterMoveInput = {
   jumpHeld: false,
   jumpPressed: false,
   sprintHeld: false,
+  actionPressed: false,
+  climbAxis: 0,
 };
 
 const BRIDGE_COLORS: Record<string, string> = {
@@ -223,22 +262,6 @@ function formatDurationMs(ms: number | null | undefined): string {
   return `${mins}:${rem}`;
 }
 
-function loadStoredGhost(courseId: GipfelCourseId): GhostRun | null {
-  try {
-    return parseGhostRun(localStorage.getItem(ghostStorageKey(courseId)));
-  } catch {
-    return null;
-  }
-}
-
-function saveStoredGhost(courseId: GipfelCourseId, run: GhostRun): void {
-  try {
-    localStorage.setItem(ghostStorageKey(courseId), serializeGhostRun(run));
-  } catch {
-    // Speicher evtl. voll oder privat blockiert.
-  }
-}
-
 function netModeLabel(mode: WorldNetChannelMode | undefined): string {
   if (mode === 'webrtc') return 'P2P';
   if (mode === 'fallback') return 'WS-Fallback';
@@ -272,6 +295,123 @@ function CourseDecoMesh({ course }: { course: GipfelCourseSpec }) {
   return built ? <primitive object={built.group} /> : null;
 }
 
+function RampMesh({ ramp }: { ramp: GipfelRampSpec }) {
+  const geometry = useMemo(() => {
+    const data = buildRampTrimesh(ramp);
+    const geo = new BufferGeometry();
+    geo.setAttribute('position', new BufferAttribute(data.vertices, 3));
+    geo.setIndex(new BufferAttribute(data.indices, 1));
+    geo.computeVertexNormals();
+    return geo;
+  }, [ramp]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return (
+    <mesh geometry={geometry} name={ramp.id}>
+      <meshToonMaterial color={ramp.color} />
+    </mesh>
+  );
+}
+
+/** Hinweisschild über einer Mechanik (Canvas-Textur, ein Zeichenaufruf je Schild). */
+function SignLabel({ text, position }: { text: string; position: [number, number, number] }) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 96;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = 'rgba(255,250,235,0.92)';
+      ctx.fillRect(0, 0, 256, 96);
+      ctx.strokeStyle = '#6e4726';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, 250, 90);
+      ctx.fillStyle = '#3b2a18';
+      ctx.font = 'bold 42px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(mathToPlain(text), 128, 50, 236);
+    }
+    const t = new CanvasTexture(canvas);
+    t.colorSpace = SRGBColorSpace;
+    return t;
+  }, [text]);
+  useEffect(() => () => texture.dispose(), [texture]);
+  return (
+    <sprite position={position} scale={[1.7, 0.64, 1]}>
+      <spriteMaterial map={texture} depthWrite={false} />
+    </sprite>
+  );
+}
+
+/** Zeit für Drehbalken und Plattformen: online die geschätzte Serverzeit, allein die Zeit der gerechneten Schritte (wiederholbar). */
+type TimeSource = () => number;
+
+interface BarMeshProps {
+  bar: GipfelBarSpec;
+  clock: RefObject<TimeSource>;
+}
+
+/** Drehbalken: stellt sich je Bild nach der gemeinsamen Zeit; Hindernis ohne Schaden. */
+function BarMesh({ bar, clock }: BarMeshProps) {
+  const groupRef = useRef<Group>(null);
+  useFrame(() => {
+    const g = groupRef.current;
+    if (g) g.rotation.y = -gipfelBarAngle(bar, clock.current());
+  });
+  return (
+    <group position={[bar.pos[0], bar.pos[1], bar.pos[2]]}>
+      <mesh position={[0, 0.2, 0]}>
+        <cylinderGeometry args={[0.35, 0.45, 0.4, 10]} />
+        <meshToonMaterial color="#6d4c2f" />
+      </mesh>
+      <group ref={groupRef}>
+        <mesh position={[0, BAR_HEIGHT / 2, 0]}>
+          <boxGeometry args={[bar.half * 2, BAR_HEIGHT, BAR_WIDTH]} />
+          <meshToonMaterial color="#d2563b" />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+/** Zeitnahme und Geist der Bühne (wie im Bewegungslabor): wird von `onStep` (feste Schritte) und vom Bildtakt gelesen. */
+export interface RunControl {
+  run: RunState;
+  ghost: GhostTrack | null;
+  /** Schritte vor dem Start der Uhr in der Aufzeichnung des Geists. */
+  ghostLead: number;
+  ghostMs: number | null;
+  ghostOn: boolean;
+  /** Letzte waagerechte Lage (x) für den Abstand zum Geist. */
+  lastX: number;
+  /** Gerechnete feste Schritte seit dem Neustart (Zeit der Drehbalken allein). */
+  stepCount: number;
+}
+
+/** Abstand zum Geist an der aktuellen Stelle in ms (negativ = vor dem Geist); nur während des Laufs. */
+function ghostDelta(ctl: RunControl): number | null {
+  if (!ctl.ghost || ctl.run.phase !== 'running' || !ctl.ghostOn) return null;
+  const step = ghostStepAtX(ctl.ghost, ctl.lastX);
+  if (step === null) return null;
+  return runMs(ctl.run) - runStepsToMs(Math.max(0, step - ctl.ghostLead));
+}
+
+/** Kurzbezeichnung eines besonderen Bewegungszustands für Anzeige und Agenten-Kontext. */
+function motionLabel(s: CharacterMotionState): string {
+  if (s.ledge?.mode === 'hang') return 'Kante: hängt';
+  if (s.ledge?.mode === 'mantle') return 'Kante: Hochziehen';
+  if (s.ladder?.active) return 'Leiter';
+  if (isDiving(s)) return 'Hecht';
+  if (isStaggered(s)) return 'Stolpern';
+  if (isPushImmune(s)) return 'Erholung';
+  return '';
+}
+
+/** Radius (m), in dem Mitspieler als Nachbarn für Stöße und weiche Kollision gelten. */
+const NEIGHBOR_RADIUS = 8;
+const TELEPORT_DETECT_METERS = 4;
+const TELEPORT_FLAG_SECONDS = 0.5;
+
 interface ControllerProps {
   course: GipfelCourseSpec;
   manager: WorldInputManager;
@@ -279,7 +419,13 @@ interface ControllerProps {
   hasLocalPet: boolean;
   riddlesEnabled: boolean;
   paused: boolean;
-  bestGhost: GhostRun | null;
+  /** Der Geist der Bestzeit wird gezeigt (nur allein, nicht im Online-Raum). */
+  ghostActive: boolean;
+  runCtl: RefObject<RunControl>;
+  barClock: RefObject<TimeSource>;
+  selfId: string;
+  neighborsRef: RefObject<readonly PushNeighbor[] | null>;
+  incomingPushRef: RefObject<PushEvent[] | null>;
   inputRef: RefObject<CharacterMoveInput>;
   physicsStateRef: RefObject<CharacterMotionState | null>;
   playerPoseRef: RefObject<AvatarPoseRefState>;
@@ -294,8 +440,6 @@ interface ControllerProps {
   unlockedGatesRef: RefObject<Set<string>>;
   activeSwitchesRef: RefObject<Map<string, number>>;
   goalReachedRef: RefObject<boolean>;
-  ghostSamplesRef: RefObject<GhostSampleTuple[]>;
-  simTimeMsRef: RefObject<number>;
   finishesRef: RefObject<GipfelFinishRecord[]>;
   transportRef: RefObject<MeshHostTransport<GipfelNetEvent, GipfelNetSnapshot> | null>;
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
@@ -314,7 +458,12 @@ function GipfelController({
   hasLocalPet,
   riddlesEnabled,
   paused,
-  bestGhost,
+  ghostActive,
+  runCtl,
+  barClock,
+  selfId,
+  neighborsRef,
+  incomingPushRef,
   inputRef,
   physicsStateRef,
   playerPoseRef,
@@ -328,8 +477,6 @@ function GipfelController({
   unlockedGatesRef,
   activeSwitchesRef,
   goalReachedRef,
-  ghostSamplesRef,
-  simTimeMsRef,
   finishesRef,
   transportRef,
   getRemotePoseRef,
@@ -355,7 +502,11 @@ function GipfelController({
   const lastPoseSentRef = useRef(-1);
   const lastClipSentRef = useRef('');
   const lastFlagsSentRef = useRef(-1);
-  const finishedMsRef = useRef<number | null>(null);
+  const latchedActionRef = useRef(false);
+  const lastFramePosRef = useRef<[number, number, number]>([...course.spawn]);
+  const teleportUntilRef = useRef(0);
+  const barPushSeqRef = useRef(0);
+  const barCooldownRef = useRef(0);
 
   useEffect(() => {
     let lights = 0;
@@ -378,6 +529,7 @@ function GipfelController({
     if (latestPhys !== prevPhysicsRef.current) {
       prevPhysicsRef.current = latestPhys;
       latchedJumpRef.current = false;
+      latchedActionRef.current = false;
     }
 
     const sample = manager.sample(dt);
@@ -389,14 +541,22 @@ function GipfelController({
       inputRef.current = { ...NEUTRAL_CHAR_INPUT };
     } else {
       if (sample.input.jumpPressed) latchedJumpRef.current = true;
+      // Der Aktionsknopf ist der Hecht (X/C, Gamepad X, Touch „Hecht“); steht man am Rätseltor, gehört X dem Tor (teilt sich die Taste).
+      if (sample.input.actionPressed && !(sample.input.primaryPressed && nearGateIdRef.current)) latchedActionRef.current = true;
       const worldMove = projectGipfelMove(sample.input.move, cameraMode, sample.input.lookYaw);
+      // Auf die Auflösung der Aufzeichnung gerundet: so rechnet die Physik genau mit dem, was gespeichert wird (Geist, Bestzeit).
       inputRef.current = {
-        moveX: worldMove.x,
-        moveZ: worldMove.z,
-        jumpHeld: sample.input.jumpHeld,
-        jumpPressed: latchedJumpRef.current,
-        sprintHeld: sample.input.sprintHeld,
-      };
+        ...quantizeRunInput({
+          moveX: worldMove.x,
+          moveZ: worldMove.z,
+          jumpHeld: sample.input.jumpHeld,
+          jumpPressed: latchedJumpRef.current,
+          sprintHeld: sample.input.sprintHeld,
+          actionPressed: latchedActionRef.current,
+          // Stick vor/zurück steigt und sinkt auf der Leiter, unabhängig von der Kamera.
+          climbAxis: sample.input.move[1],
+        }),
+      } as CharacterMoveInput;
     }
 
     const phys = physicsStateRef.current;
@@ -406,11 +566,6 @@ function GipfelController({
     if (phys) {
       if (!paused) {
         tickRef.current += 1;
-        if (!goalReachedRef.current) {
-          simTimeMsRef.current += dt * 1000;
-        } else if (finishedMsRef.current === null) {
-          finishedMsRef.current = Math.round(simTimeMsRef.current);
-        }
 
         // Koop-Schalter-Haltezeit lokal herunterzählen
         const nowSec = performance.now() / 1000;
@@ -470,28 +625,50 @@ function GipfelController({
         actionUntilRef.current = null;
         pose.action = null;
       }
+    }
 
-      if (!paused && !goalReachedRef.current) {
-        appendGhostSample(
-          ghostSamplesRef.current,
-          simTimeMsRef.current,
-          pose.pos,
-          pose.yaw,
-          playerClipRef.current || 'stehen',
-        );
+    // Drehbalken: berührt die Figur einen, bekommt sie einen Stoß (kurzes Stolpern, kein Schaden).
+    if (phys && !paused && (course.bars?.length ?? 0) > 0) {
+      barCooldownRef.current = Math.max(0, barCooldownRef.current - dt);
+      if (barCooldownRef.current === 0) {
+        const hit = gipfelBarPush(course.bars ?? [], phys.pos, barClock.current());
+        if (hit && !isStaggered(phys) && !isPushImmune(phys)) {
+          barPushSeqRef.current += 1;
+          barCooldownRef.current = 1;
+          incomingPushRef.current?.push({ fromId: `bar:${hit.source}`, toId: selfId, dir: hit.dir, strength: hit.strength, seq: barPushSeqRef.current });
+        }
       }
     }
 
-    // Bestzeit-Geist im Solo-Modus animieren
-    if (bestGhost) {
-      const sampledGhost = sampleGhostPose(bestGhost, simTimeMsRef.current);
-      if (sampledGhost) {
+    // Sprung der eigenen Figur (Checkpoint, Neustart, Rücksprung) markieren: Raum und Empfänger prüfen dafür kein Höchsttempo.
+    if (phys) {
+      const last = lastFramePosRef.current;
+      if (Math.hypot(pose.pos[0] - last[0], pose.pos[1] - last[1], pose.pos[2] - last[2]) > TELEPORT_DETECT_METERS) {
+        teleportUntilRef.current = animClockRef.current + TELEPORT_FLAG_SECONDS;
+      }
+      last[0] = pose.pos[0];
+      last[1] = pose.pos[1];
+      last[2] = pose.pos[2];
+    }
+
+    // Geist der Bestzeit: dieselbe Spur wie im Bewegungslabor (10 Hz, im festen Schritt der Uhr).
+    const ctl = runCtl.current;
+    if (ghostActive && ctl.ghostOn && ctl.ghost) {
+      const step = ctl.ghostLead + ctl.run.steps;
+      const g = ghostAt(ctl.ghost, step);
+      const before = ghostAt(ctl.ghost, Math.max(0, step - 6));
+      if (g) {
+        const vx = before ? (g.pos[0] - before.pos[0]) / 0.1 : 0;
+        const vy = before ? (g.pos[1] - before.pos[1]) / 0.1 : 0;
+        const vz = before ? (g.pos[2] - before.pos[2]) / 0.1 : 0;
+        const speed = Math.hypot(vx, vz);
+        const airborne = Math.abs(vy) > 1.2;
         ghostPoseRef.current = {
-          pos: sampledGhost.pos,
-          vel: [0, 0, 0],
-          yaw: sampledGhost.yaw,
-          grounded: sampledGhost.clip !== 'springen' && sampledGhost.clip !== 'fallen',
-          clip: sampledGhost.clip,
+          pos: g.pos,
+          vel: [vx, vy, vz],
+          yaw: g.yaw,
+          grounded: !airborne,
+          clip: airborne ? (vy > 0 ? 'springen' : 'fallen') : speed > 3 ? 'laufen' : speed > 0.3 ? 'gehen' : 'stehen',
           action: null,
         };
       }
@@ -526,6 +703,7 @@ function GipfelController({
       if (pose.action === 'winken') flags |= WORLD_POSE_FLAG_WAVE;
       else if (pose.action === 'jubeln') flags |= WORLD_POSE_FLAG_CHEER;
       if (hasLocalPet) flags |= WORLD_POSE_FLAG_PET;
+      if (animClockRef.current < teleportUntilRef.current) flags |= WORLD_POSE_FLAG_TELEPORT;
 
       const moving = Math.hypot(pose.vel[0], pose.vel[1], pose.vel[2]) > 0.05;
       const changed = clipNow !== lastClipSentRef.current || flags !== lastFlagsSentRef.current;
@@ -548,6 +726,7 @@ function GipfelController({
       const sampled = transport.sampleRemotePoses(Date.now());
       const statusMap = new Map(transport.getPeerStatuses().map((s) => [s.memberId, s.mode]));
       const remoteDiag: Record<string, GipfelRemoteDiagnostics> = {};
+      const neighbors: PushNeighbor[] = [];
       for (const [id, remote] of sampled) {
         const ref = getRemotePoseRef(id);
         ref.current = {
@@ -559,6 +738,9 @@ function GipfelController({
           clip: remote.clip,
         };
         remotePlayersForContext.push({ id, pos: remote.pos });
+        if (Math.hypot(remote.pos[0] - pose.pos[0], remote.pos[2] - pose.pos[2]) <= NEIGHBOR_RADIUS) {
+          neighbors.push({ id, pos: [remote.pos[0], remote.pos[1], remote.pos[2]], vel: [remote.vel[0], remote.vel[1], remote.vel[2]] });
+        }
         remoteDiag[id] = {
           pos: [remote.pos[0], remote.pos[1], remote.pos[2]],
           clip: remote.clip,
@@ -568,6 +750,8 @@ function GipfelController({
           mode: statusMap.get(id) ?? 'offline',
         };
       }
+
+      neighborsRef.current = neighbors;
 
       writeWindowWorldNet({
         localMemberId: transport.localMemberId,
@@ -622,7 +806,7 @@ function GipfelController({
           unlockedGates: unlockedGatesRef.current,
           activeSwitches: new Set(activeSwitchesRef.current.keys()),
           platformPositions: platMap,
-          ...(bestGhost && !transport ? { ghostPos: ghostPoseRef.current.pos } : {}),
+          ...(ghostActive && !transport && ctl.ghost ? { ghostPos: ghostPoseRef.current.pos } : {}),
           ...(remotePlayersForContext.length > 0 ? { remotePlayers: remotePlayersForContext } : {}),
           metrics,
         }),
@@ -635,11 +819,18 @@ function GipfelController({
       onHudUpdate({
         score: collectedRef.current.size,
         totalStars: course.stars.length,
-        elapsedMs: Math.round(simTimeMsRef.current),
+        elapsedMs: runMs(ctl.run),
         clip: playerClipRef.current || 'stehen',
         grounded: pose.grounded,
         goalReached: goalReachedRef.current,
-        finishedMs: finishedMsRef.current,
+        finishedMs: ctl.run.phase === 'finished' ? runMs(ctl.run) : null,
+        runPhase: ctl.run.phase,
+        runCheckpoints: ctl.run.reached + 1,
+        runRespawns: ctl.run.respawns,
+        ghostMs: ctl.ghost ? ctl.ghostMs : null,
+        ghostDeltaMs: ghostDelta(ctl),
+        goalBlocked: ctl.run.goalBlocked,
+        mode: phys ? motionLabel(phys) : '',
         fps: metrics.fps,
         drawCalls: metrics.drawCalls,
         triangles: metrics.triangles,
@@ -660,6 +851,17 @@ function GipfelController({
   return null;
 }
 
+/** Ergebnis eines Laufs bis ins Ziel. */
+export interface GipfelRunResult {
+  level: string;
+  ms: number;
+  respawns: number;
+  /** Aufzeichnung der Eingaben und Geisterspur (nur gültig, wenn die Zeitnahme komplett war). */
+  replay: string;
+  ghost: string;
+  valid: boolean;
+}
+
 export interface GipfelStageProps {
   course: GipfelCourseSpec;
   playerFigure: FigureSpec;
@@ -669,7 +871,11 @@ export interface GipfelStageProps {
   forceTouch: boolean;
   resetNonce: number;
   paused: boolean;
-  bestGhost: GhostRun | null;
+  /** Beste eigene Aufzeichnung dieses Kurses (Geist) und ob der Geist gezeigt wird. */
+  bestRun: StoredRun | null;
+  ghostOn: boolean;
+  /** Bodenkreis unter der Figur als Tiefenhilfe (vor allem in der Seitenansicht). */
+  groundMarker: boolean;
   unlockedGateIds: readonly string[];
   activeSwitchIds: readonly string[];
   connection?: GipfelRoomConnection | null;
@@ -683,7 +889,8 @@ export interface GipfelStageProps {
   onNearGateChange: (gate: GipfelRiddleGateSpec | null) => void;
   onOpenGatePrompt: (gate: GipfelRiddleGateSpec) => void;
   onUnlockStateChange: (unlockedGates: string[], activeSwitches: string[], finishes: GipfelFinishRecord[]) => void;
-  onFinishRun: (ghostRun: GhostRun) => void;
+  /** Der Lauf wurde im Ziel beendet; `ms` zählt feste Schritte, `valid` heißt: alle Fahnen erreicht, Zeitnahme gültig. */
+  onFinishRun: (result: GipfelRunResult) => void;
   onHostCourseSwitch: (courseId: GipfelCourseId) => void;
   onSound?: (name: SoundName) => void;
   /** Echte eigene Aktionen (`goal`, `star`, `checkpoint`); die Web-App zählt sie für Quests (#1657), die Welt kennt das Quest-Paket nicht. */
@@ -701,7 +908,9 @@ export function GipfelStage({
   forceTouch,
   resetNonce,
   paused,
-  bestGhost,
+  bestRun,
+  ghostOn,
+  groundMarker,
   unlockedGateIds,
   activeSwitchIds,
   connection = null,
@@ -759,10 +968,35 @@ export function GipfelStage({
   const activatedCheckpointsRef = useRef(new Set<string>());
   const [activatedCheckpoints, setActivatedCheckpoints] = useState<readonly string[]>([]);
   const goalReachedRef = useRef(false);
-  const ghostSamplesRef = useRef<GhostSampleTuple[]>([
-    [0, course.spawn[0], course.spawn[1], course.spawn[2], Math.PI * 0.5, 0],
-  ]);
-  const simTimeMsRef = useRef(0);
+  const level = gipfelLevelId(course.id);
+  const runConfig = useMemo(() => gipfelRunConfig(course), [course]);
+  const runCtl = useRef<RunControl>({
+    run: createRun(course.spawn),
+    ghost: null,
+    ghostLead: 0,
+    ghostMs: null,
+    ghostOn,
+    lastX: course.spawn[0],
+    stepCount: 0,
+  });
+  runCtl.current.ghostOn = ghostOn;
+  const recorder = useMemo(() => new RunRecorder(), []);
+  const ghostRecorder = useMemo(() => new GhostRecorder(), []);
+  const neighborsRef = useRef<readonly PushNeighbor[] | null>(null);
+  const incomingPushRef = useRef<PushEvent[] | null>([]);
+  const teleportRef = useRef<[number, number, number] | null>(null);
+  const serverClockRef = useRef(new ServerClock());
+  const platformClockRef = useRef<(() => number | undefined) | null>(() => {
+    const clock = serverClockRef.current;
+    return clock.synced ? clock.serverTimeMs(Date.now()) / 1000 : undefined;
+  });
+  // Drehbalken laufen online nach der Serverzeit, allein nach der Zeit der gerechneten Schritte.
+  const barClock = useRef<TimeSource>(() => {
+    const clock = serverClockRef.current;
+    return clock.synced && transportRef.current ? clock.serverTimeMs(Date.now()) : runCtl.current.stepCount * FIXED_STEP * 1000;
+  });
+  const onFinishRunRef = useRef(onFinishRun);
+  onFinishRunRef.current = onFinishRun;
   const snapshotRevRef = useRef(0);
   const finishesRef = useRef<GipfelFinishRecord[]>([]);
 
@@ -854,8 +1088,13 @@ export function GipfelStage({
     goalReachedRef.current = false;
     finishesRef.current = [];
     snapshotRevRef.current += 1;
-    simTimeMsRef.current = 0;
-    ghostSamplesRef.current = [[0, course.spawn[0], course.spawn[1], course.spawn[2], Math.PI * 0.5, 0]];
+    runCtl.current.run = createRun(course.spawn);
+    runCtl.current.lastX = course.spawn[0];
+    runCtl.current.stepCount = 0;
+    recorder.reset();
+    ghostRecorder.start(course.spawn);
+    neighborsRef.current = null;
+    incomingPushRef.current = [];
     physicsStateRef.current = null;
     playerPoseRef.current = {
       pos: [...course.spawn],
@@ -874,7 +1113,7 @@ export function GipfelStage({
       action: null,
     };
     pushStateUp();
-  }, [course.spawn, pushStateUp]);
+  }, [course.spawn, pushStateUp, recorder, ghostRecorder]);
 
   const applyNetEvent = useCallback(
     (ev: GipfelNetEvent) => {
@@ -953,7 +1192,10 @@ export function GipfelStage({
         serverUrl: iceServerUrl,
         forceFallback: Boolean(forceFallback),
         plausibility: { bounds: GIPFEL_WORLD_BOUNDS },
-        eventFilter: (_from, event) => isValidGipfelEvent(event),
+        // Stöße prüft der Transport selbst (Wächter, Abstand zur eigenen Lage); hier nur durchlassen.
+        pushGuard: new WorldPushGuard(),
+        localPositionProvider: () => playerPoseRef.current.pos,
+        eventFilter: (_from, event) => isPushPayload(event) || isValidGipfelEvent(event),
         snapshotProvider: () => {
           const p: GipfelSharedProgress = {
             courseId: courseIdRef.current,
@@ -967,7 +1209,16 @@ export function GipfelStage({
       });
       transportRef.current = transport;
 
-      const offEvent = transport.onEvent((_from, ev) => {
+      const offEvent = transport.onEvent((from, ev) => {
+        if (isPushPayload(ev)) {
+          // Der Absender kommt vom Transport (nicht fälschbar); das Opfer wendet den Stoß selbst an.
+          const push = decodePushPayload(ev);
+          if (push && push.toId === transport.localMemberId) {
+            const queue = incomingPushRef.current;
+            if (queue && queue.length < 8) queue.push({ fromId: from, toId: push.toId, dir: push.dir, strength: push.strength, seq: push.seq });
+          }
+          return;
+        }
         if (!isValidGipfelEvent(ev)) return;
         if (ev.type === 'course') remoteCourseTargetRef.current = ev.courseId;
         applyNetEventRef.current(ev);
@@ -995,6 +1246,38 @@ export function GipfelStage({
         pushStateUp();
       });
 
+      // Der Raum meldet eine unplausible eigene Pose: auf die letzte gültige Lage zurück (kein Strafsystem).
+      const offCorrection = transport.onCorrection((restore) => {
+        teleportRef.current = [restore[0], restore[1], restore[2]];
+      });
+
+      // Uhr-Abgleich: Ping/Pong zum Raum, geglättet in `ServerClock` (Plattformen und Drehbalken laufen nach der Serverzeit).
+      const clock = serverClockRef.current;
+      clock.reset();
+      const pingsSent: number[] = [];
+      const offPong =
+        connection.onPong?.((serverNow) => {
+          const sentAt = pingsSent.shift();
+          if (sentAt !== undefined) clock.addSample(sentAt, serverNow, Date.now());
+        }) ?? (() => {});
+      const ping = () => {
+        if (pingsSent.length > 4) pingsSent.length = 0;
+        pingsSent.push(Date.now());
+        connection.send({ type: 'ping' });
+      };
+      let pingCount = 0;
+      let slowTimer: number | undefined;
+      ping();
+      const pingTimer = window.setInterval(() => {
+        pingCount += 1;
+        ping();
+        // Anfangs dichter (schnell genaue Schätzung), danach alle 5 s.
+        if (pingCount === 8) {
+          window.clearInterval(pingTimer);
+          slowTimer = window.setInterval(ping, 5000);
+        }
+      }, 600);
+
       let lastSyncedRoom: RoomMessage | null = null;
       const syncNow = (room: RoomMessage | null) => {
         if (!room || room === lastSyncedRoom) return;
@@ -1011,6 +1294,10 @@ export function GipfelStage({
       });
 
       cleanup = () => {
+        window.clearInterval(pingTimer);
+        window.clearInterval(slowTimer);
+        offPong();
+        offCorrection();
         offConn();
         offEvent();
         offSnapshot();
@@ -1097,14 +1384,90 @@ export function GipfelStage({
     [],
   );
 
+  // Eigene Kennung für Stöße: im Raum die Mitglieds-Kennung, allein „ich“.
+  const selfId = you ?? 'ich';
+
   const physicsOptions = useMemo<WorldPhysicsOptions>(
     () => ({
       spawn: [course.spawn[0], course.spawn[1], course.spawn[2]],
       colliders: buildCourseStaticColliders(course),
       platforms: course.platforms,
       sensors: buildCourseSensors(course, { riddlesEnabled }),
+      // Das Spielgefühl ist ausdrücklich das Profil „präzise“ (Coyote, Sprungpuffer, Sprint, Hecht, Kante, Leiter, Wände).
+      profile: 'precise',
+      selfId,
     }),
-    [course, riddlesEnabled],
+    [course, riddlesEnabled, selfId],
+  );
+
+  // Geist: die beste eigene Aufzeichnung dieses Kurses (nur zwischen den Läufen gewechselt).
+  useEffect(() => {
+    const ctl = runCtl.current;
+    const track = bestRun ? decodeGhost(bestRun.ghost) : null;
+    const decoded = bestRun ? decodeReplay(bestRun.replay) : null;
+    ctl.ghost = track && decoded ? track : null;
+    ctl.ghostLead = decoded?.lead ?? 0;
+    ctl.ghostMs = bestRun?.ms ?? null;
+  }, [bestRun, resetNonce, course.id]);
+
+  // Eigener Stoß: nur an das Opfer schicken (gerichtetes Ereignis); Prüfung und Wirkung übernehmen Raum und Opfer.
+  const handleOwnPush = useCallback((push: PushEvent) => {
+    transportRef.current?.sendEventTo(push.toId, encodePushPayload(push) as unknown as GipfelNetEvent);
+  }, []);
+
+  // Ziel erreicht (einmal je Lauf): Zieleinlauf melden, Ton, Quest-Ereignis. `ms` zählt feste Schritte.
+  const roomMembersRef = useRef(roomState?.room?.members);
+  roomMembersRef.current = roomState?.room?.members;
+  const completeGoal = useCallback(
+    (durationMs: number) => {
+      if (goalReachedRef.current) return;
+      goalReachedRef.current = true;
+      const transport = transportRef.current;
+      const actor = transport?.localMemberId ?? 'local';
+      const stars = collectedRef.current.size;
+      onSound?.('sieg');
+      onGameEvent?.('goal');
+      const myName = roomMembersRef.current?.find((m) => m.id === actor)?.name ?? 'Hüpfer';
+      finishesRef.current = [
+        ...finishesRef.current.filter((f) => f.by !== actor),
+        { by: actor, name: myName, timeMs: durationMs, stars },
+      ].sort((a, b) => a.timeMs - b.timeMs || b.stars - a.stars);
+      snapshotRevRef.current += 1;
+      transport?.sendEvent({ type: 'finish', courseId: course.id, timeMs: durationMs, stars, name: myName, by: actor });
+      pushStateUp();
+    },
+    [course.id, onGameEvent, onSound, pushStateUp],
+  );
+
+  // Zeitnahme: nach jedem festen Schritt aufzeichnen und auswerten (wie im Bewegungslabor).
+  const handleStep = useCallback(
+    (info: WorldStepInfo) => {
+      const ctl = runCtl.current;
+      ctl.stepCount += 1;
+      ctl.lastX = info.state.pos[0];
+      if (ctl.run.phase === 'finished') return;
+      recorder.push(info.input);
+      ghostRecorder.push(info.state.pos);
+      ctl.run = stepRun(ctl.run, runConfig, { input: info.input, pos: info.state.pos, events: info.events });
+      const touchedGoal = info.events.some((e) => e.kind === 'goal');
+      if (touchedGoal && ctl.run.phase !== 'finished' && !goalReachedRef.current) {
+        // Ziel berührt, aber Fahnen fehlen: der Kurs gilt als geschafft, die Zeit zählt nicht für die Bestzeit.
+        completeGoal(Math.max(100, runStepsToMs(ctl.stepCount)));
+        onFinishRunRef.current({ level, ms: Math.max(100, runStepsToMs(ctl.stepCount)), respawns: ctl.run.respawns, replay: '', ghost: '', valid: false });
+      }
+      if (ctl.run.phase === 'finished') {
+        completeGoal(Math.max(100, runMs(ctl.run)));
+        onFinishRunRef.current({
+          level,
+          ms: runMs(ctl.run),
+          respawns: ctl.run.respawns,
+          replay: recorder.encode({ level, profile: 'precise', lead: ctl.run.lead }),
+          ghost: encodeGhost(ghostRecorder.track()),
+          valid: true,
+        });
+      }
+    },
+    [recorder, ghostRecorder, runConfig, level, completeGoal],
   );
 
   const disabledColliderIds = useMemo(() => {
@@ -1163,37 +1526,9 @@ export function GipfelStage({
             pushStateUp();
           }
         }
-      } else if (ev.kind === 'goal') {
-        if (!goalReachedRef.current) {
-          goalReachedRef.current = true;
-          const durationMs = Math.max(100, Math.round(simTimeMsRef.current));
-          const stars = collectedRef.current.size;
-          const pose = playerPoseRef.current;
-          const run = finishGhostRun(course.id, ghostSamplesRef.current, durationMs, stars, pose.pos, pose.yaw);
-          onSound?.('sieg');
-          onGameEvent?.('goal');
-          onFinishRun(run);
-
-          const myName =
-            roomState?.room?.members.find((m) => m.id === actor)?.name ?? 'Hüpfer';
-          finishesRef.current = [
-            ...finishesRef.current.filter((f) => f.by !== actor),
-            { by: actor, name: myName, timeMs: durationMs, stars },
-          ].sort((a, b) => a.timeMs - b.timeMs || b.stars - a.stars);
-          snapshotRevRef.current += 1;
-          transport?.sendEvent({
-            type: 'finish',
-            courseId: course.id,
-            timeMs: durationMs,
-            stars,
-            name: myName,
-            by: actor,
-          });
-          pushStateUp();
-        }
       }
     },
-    [course, onFinishRun, onGameEvent, onSound, pushStateUp, roomState?.room?.members],
+    [course, onGameEvent, onSound, pushStateUp],
   );
 
   // Wenn im übergeordneten Komponenten-State ein Tor entsperrt wurde, an Transport melden
@@ -1214,7 +1549,7 @@ export function GipfelStage({
   }, [unlockedGateIds, course.id]);
 
   const hasLocalPet = playerFigure.pet.kind !== 'keins';
-  const showGhost = Boolean(bestGhost) && remoteMembers.length === 0;
+  const showGhost = Boolean(bestRun) && ghostOn && remoteMembers.length === 0 && !connection;
 
   return (
     <div
@@ -1246,7 +1581,12 @@ export function GipfelStage({
           hasLocalPet={hasLocalPet}
           riddlesEnabled={riddlesEnabled}
           paused={paused}
-          bestGhost={showGhost ? bestGhost : null}
+          ghostActive={showGhost}
+          runCtl={runCtl}
+          barClock={barClock}
+          selfId={selfId}
+          neighborsRef={neighborsRef}
+          incomingPushRef={incomingPushRef}
           inputRef={inputRef}
           physicsStateRef={physicsStateRef}
           playerPoseRef={playerPoseRef}
@@ -1260,8 +1600,6 @@ export function GipfelStage({
           unlockedGatesRef={unlockedGatesRef}
           activeSwitchesRef={activeSwitchesRef}
           goalReachedRef={goalReachedRef}
-          ghostSamplesRef={ghostSamplesRef}
-          simTimeMsRef={simTimeMsRef}
           finishesRef={finishesRef}
           transportRef={transportRef}
           getRemotePoseRef={getRemotePoseRef}
@@ -1282,6 +1620,12 @@ export function GipfelStage({
           onSensorEvent={handleSensorEvent}
           disabledColliderIds={disabledColliderIds}
           paused={paused}
+          neighborsRef={neighborsRef}
+          incomingPushRef={incomingPushRef}
+          onPush={handleOwnPush}
+          platformClockRef={platformClockRef}
+          teleportRef={teleportRef}
+          onStep={handleStep}
         />
 
         <WorldCameraRig
@@ -1341,6 +1685,52 @@ export function GipfelStage({
               </mesh>
             );
           })}
+
+          {/* Rutschen (Trimesh-Collider, gleiche Form wie im Kern) */}
+          {(course.ramps ?? []).map((r) => (
+            <RampMesh key={r.id} ramp={r} />
+          ))}
+
+          {/* Windzonen (Aufwind und Rückenwind): leicht durchscheinende Quader */}
+          {(course.windZones ?? []).map((w) => (
+            <mesh key={w.id} name={w.id} position={w.pos}>
+              <boxGeometry args={[w.half[0] * 2, w.half[1] * 2, w.half[2] * 2]} />
+              <meshBasicMaterial color={w.wind[1] > 0 ? '#9fe0ff' : '#bfe9c8'} transparent opacity={0.16} depthWrite={false} />
+            </mesh>
+          ))}
+
+          {/* Leitern: Holme und Sprossen an der Leiterwand */}
+          {(course.ladders ?? []).map((l) => {
+            const rungs = Math.max(2, Math.round(l.half[1] * 2 / 0.4));
+            return (
+              <group key={l.id} position={[l.pos[0] - l.normal[0] * l.half[0] + l.normal[0] * 0.06, l.pos[1], l.pos[2]]}>
+                <mesh position={[0, 0, -0.5]}>
+                  <boxGeometry args={[0.1, l.half[1] * 2, 0.1]} />
+                  <meshToonMaterial color="#8a5a2b" />
+                </mesh>
+                <mesh position={[0, 0, 0.5]}>
+                  <boxGeometry args={[0.1, l.half[1] * 2, 0.1]} />
+                  <meshToonMaterial color="#8a5a2b" />
+                </mesh>
+                {Array.from({ length: rungs }, (_, i) => (
+                  <mesh key={i} position={[0, -l.half[1] + (i + 0.5) * ((l.half[1] * 2) / rungs), 0]}>
+                    <boxGeometry args={[0.08, 0.07, 1.1]} />
+                    <meshToonMaterial color="#b98445" />
+                  </mesh>
+                ))}
+              </group>
+            );
+          })}
+
+          {/* Drehbalken (Lage nach Serverzeit) */}
+          {(course.bars ?? []).map((b) => (
+            <BarMesh key={b.id} bar={b} clock={barClock} />
+          ))}
+
+          {/* Hinweisschilder */}
+          {(course.signs ?? []).map((sg) => (
+            <SignLabel key={sg.id} text={sg.text} position={[sg.pos[0], sg.pos[1], sg.pos[2]]} />
+          ))}
 
           {/* Sprungfedern */}
           {course.springs.map((sp) => (
@@ -1475,6 +1865,8 @@ export function GipfelStage({
             />
           )}
 
+          <GroundMarker poseRef={playerPoseRef} obstaclesRef={obstaclesRef} enabled={groundMarker} plumb={false} />
+
           {/* Online-Mitspieler */}
           {remoteMembers.map((member) => (
             <AvatarRig3D
@@ -1495,8 +1887,8 @@ export function GipfelStage({
         showLookStick={cameraMode === 'third'}
         actions={[
           { id: 'jump', label: 'Sprung' },
+          { id: 'action', label: 'Hecht' },
           { id: 'primary', label: 'Aktion' },
-          { id: 'secondary', label: 'Kamera' },
         ]}
         {...(forceTouch ? { forceShow: true } : {})}
       />
@@ -1505,6 +1897,13 @@ export function GipfelStage({
 }
 
 const INITIAL_HUD: GipfelHudSnapshot = {
+  runPhase: 'ready',
+  runCheckpoints: 0,
+  runRespawns: 0,
+  ghostMs: null,
+  ghostDeltaMs: null,
+  goalBlocked: false,
+  mode: '',
   score: 0,
   totalStars: GIPFEL_COURSES.wiesenpfad.stars.length,
   elapsedMs: 0,
@@ -1552,7 +1951,15 @@ export function GipfelWorldView({
     totalStars: course.stars.length,
   });
 
-  const [bestGhost, setBestGhost] = useState<GhostRun | null>(() => loadStoredGhost(courseId));
+  // Bestzeit und Geist je Kurs (lokal, Aufzeichnung der Eingaben); eine Geisterspur des alten Formats wird verworfen.
+  const [bestRun, setBestRun] = useState<StoredRun | null>(() => {
+    discardLegacyGhost(courseId);
+    return loadBestRun(gipfelLevelId(courseId));
+  });
+  const [ghostOn, setGhostOn] = useState(true);
+  // Bodenkreis als Tiefenhilfe: Standard an (besonders in der Seitenansicht), abschaltbar.
+  const [groundMarker, setGroundMarker] = useState(true);
+  const [lastRunValid, setLastRunValid] = useState(true);
   const [unlockedGates, setUnlockedGates] = useState<string[]>([]);
   const [activeSwitches, setActiveSwitches] = useState<string[]>([]);
   const [finishes, setFinishes] = useState<GipfelFinishRecord[]>([]);
@@ -1594,7 +2001,8 @@ export function GipfelWorldView({
       const next = GIPFEL_COURSES[nextId];
       setCourseId(nextId);
       setCameraMode(next.defaultCamera);
-      setBestGhost(loadStoredGhost(nextId));
+      discardLegacyGhost(nextId);
+      setBestRun(loadBestRun(gipfelLevelId(nextId)));
       setUnlockedGates([]);
       setActiveSwitches([]);
       setFinishes([]);
@@ -1643,19 +2051,22 @@ export function GipfelWorldView({
   );
 
   const handleFinishRun = useCallback(
-    (run: GhostRun) => {
-      setLastFinishMs(run.durationMs);
-      const better = isBetterGhostRun(run, bestGhost);
+    (run: GipfelRunResult) => {
+      setLastFinishMs(run.ms);
+      setLastRunValid(run.valid);
+      // Bestzeit und Geist nur allein (online hängen Drehbalken und Plattformen an der Serverzeit) und nur bei gültiger Zeitnahme.
+      const better = run.valid && !connection && (!bestRun || run.ms < bestRun.ms);
       if (better) {
-        saveStoredGhost(course.id, run);
-        setBestGhost(run);
+        const stored: StoredRun = { v: 1, ms: run.ms, at: Date.now(), replay: run.replay, ghost: run.ghost, respawns: run.respawns };
+        saveBestRun(run.level, stored);
+        setBestRun(stored);
         setIsNewRecord(true);
       } else {
         setIsNewRecord(false);
       }
       setShowFinishModal(true);
     },
-    [bestGhost, course.id],
+    [bestRun, connection],
   );
 
   const handleOpenGatePrompt = useCallback((gate: GipfelRiddleGateSpec) => {
@@ -1729,7 +2140,13 @@ export function GipfelWorldView({
   useEffect(() => {
     pin('physik', hud.physicsReady ? null : { text: 'Physik lädt …' });
   }, [hud.physicsReady, pin]);
-  const timeNote = `Zeit ${formatDurationMs(hud.finishedMs ?? hud.elapsedMs)}${bestGhost && !code ? ` · Bestzeit ${formatDurationMs(bestGhost.durationMs)}` : ''}`;
+  const showBest = Boolean(bestRun) && !code;
+  const deltaNote = hud.ghostDeltaMs !== null && ghostOn && showBest ? ` · Geist ${formatRunDelta(hud.ghostDeltaMs)} s` : '';
+  const timeNote = `Zeit ${hud.runPhase === 'ready' ? 'startet beim Loslaufen' : formatRunTime(hud.finishedMs ?? hud.elapsedMs)}${showBest && bestRun ? ` · Bestzeit ${formatRunTime(bestRun.ms)}` : ''}${deltaNote}${hud.mode ? ` · ${hud.mode}` : ''}`;
+  // Hinweis, wenn das Ziel berührt wurde, aber Fahnen auf dem Weg fehlen (Zeitnahme gilt dann nicht).
+  useEffect(() => {
+    pin('fahnen', hud.goalBlocked && hud.runPhase !== 'finished' ? { text: 'Im Ziel! Für die Zeit fehlen noch Fahnen auf dem Weg.' } : null);
+  }, [hud.goalBlocked, hud.runPhase, pin]);
 
   return (
     <div className="gpf-shell">
@@ -1789,6 +2206,25 @@ export function GipfelWorldView({
               onClick={() => setQuality((q) => (q === 'einfach' ? 'schoen' : 'einfach'))}
             >
               {quality === 'schoen' ? 'Figur: Rund' : 'Figur: Hart'}
+            </button>
+            <button
+              type="button"
+              className="gpf-btn"
+              data-option="geist"
+              aria-pressed={ghostOn}
+              disabled={!bestRun}
+              onClick={() => setGhostOn((v) => !v)}
+            >
+              Geist
+            </button>
+            <button
+              type="button"
+              className="gpf-btn"
+              data-option="bodenkreis"
+              aria-pressed={groundMarker}
+              onClick={() => setGroundMarker((v) => !v)}
+            >
+              Bodenkreis
             </button>
             <button
               type="button"
@@ -1864,7 +2300,9 @@ export function GipfelWorldView({
           forceTouch={forceTouch}
           resetNonce={resetNonce}
           paused={Boolean(activeGate)}
-          bestGhost={bestGhost}
+          bestRun={bestRun}
+          ghostOn={ghostOn}
+          groundMarker={groundMarker}
           unlockedGateIds={unlockedGates}
           activeSwitchIds={activeSwitches}
           connection={connection}
@@ -1949,13 +2387,14 @@ export function GipfelWorldView({
               </div>
               <div>
                 <p>
-                  Laufzeit: <strong>{formatDurationMs(lastFinishMs)}</strong> · Sterne:{' '}
+                  Laufzeit: <strong>{formatRunTime(lastFinishMs ?? 0)}</strong> · Sterne:{' '}
                   <strong>
                     {hud.score} / {hud.totalStars}
                   </strong>
                 </p>
-                {bestGhost && !code && (
-                  <p>Gespeicherte Bestzeit für diesen Kurs: {formatDurationMs(bestGhost.durationMs)} (Geist folgt beim nächsten Lauf).</p>
+                {!lastRunValid && <p>Für eine Bestzeit fehlen noch Fahnen auf dem Weg.</p>}
+                {bestRun && !code && (
+                  <p>Gespeicherte Bestzeit für diesen Kurs: {formatRunTime(bestRun.ms)} (Geist folgt beim nächsten Lauf).</p>
                 )}
               </div>
               {finishes.length > 0 && (
