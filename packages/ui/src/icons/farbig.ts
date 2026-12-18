@@ -87,6 +87,28 @@ export const ITEM_ICONS = {
 
 export type ItemIconName = keyof typeof ITEM_ICONS;
 
+/** Gruppen der Motivliste (#1909) mit der ersten Kennung je Gruppe; die Gruppe reicht bis zur nächsten. */
+const GROUP_STARTS: readonly (readonly [string, ItemIconName])[] = [
+  ['Rohstoffe', 'holz'],
+  ['Lebensmittel', 'brezel'],
+  ['Baustoffe', 'planken'],
+  ['Werkzeuge', 'hammer'],
+  ['Behälter', 'beutel'],
+  ['Werte', 'muenze'],
+  ['Befehle', 'befehl-sammeln'],
+];
+
+/** Motive nach Gruppen, in Reihenfolge der Motivliste. */
+export function itemIconGroups(): { group: string; names: ItemIconName[] }[] {
+  const keys = Object.keys(ITEM_ICONS) as ItemIconName[];
+  return GROUP_STARTS.map(([group, start], i) => {
+    const from = keys.indexOf(start);
+    const next = GROUP_STARTS[i + 1];
+    const to = next ? keys.indexOf(next[1]) : keys.length;
+    return { group, names: keys.slice(from, to) };
+  });
+}
+
 const FILES = import.meta.glob<string>('./farbig/*.svg', { eager: true, query: '?no-inline', import: 'default' });
 
 /** Gibt es ein farbiges Mini-Icon mit dieser Kennung? */
