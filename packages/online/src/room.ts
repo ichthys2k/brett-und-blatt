@@ -724,9 +724,7 @@ export class Room {
       if (this.phase === 'lobby' && !this.match.noShow) times.push(this.createdAt + MATCH_ARRIVAL_MS);
       if (this.match.series?.nextAt != null) times.push(this.match.series.nextAt);
       if (this.phase === 'playing') {
-        for (const member of this.members.values()) {
-          if (member.disconnectedAt !== null && this.seatOf(member.id) !== null) times.push(member.disconnectedAt + MATCH_AWAY_MS);
-        }
+        for (const { member } of this.awayMatchSeats(null)) times.push(member.disconnectedAt! + MATCH_AWAY_MS);
       }
       return Math.min(...times);
     }
@@ -1420,16 +1418,32 @@ export class Room {
       return;
     }
     if (this.phase !== 'playing') return;
+    // Nur Plätze, die noch aufgeben können (SRV-B-05): Wer am Tisch schon ausgeschieden ist, bleibt sonst
+    // ewig „fällig“ und der Wecker liefe im Dauertakt. Sind mehrere weg, scheidet zuerst aus, wer zuerst
+    // gegangen ist (SRV-B-18) – nicht, wer zufällig früher beigetreten war.
+    for (const { member, seat } of this.awayMatchSeats(now)) {
+      const session = this.game?.session;
+      if (this.phase !== 'playing' || !session?.canResign(seat)) continue;
+      // Wer in einer Serie wegbleibt, verliert die ganze Begegnung.
+      const side = this.match!.config.tokens.indexOf(member.token);
+      if (this.match!.series && (side === 0 || side === 1)) forfeitSeries(this.match!.series, side);
+      session.resign(seat);
+    }
+  }
+
+  /** Getrennte Mitglieder einer laufenden Turnierpartie, die noch aufgeben können, früheste zuerst. */
+  private awayMatchSeats(now: number | null): { member: Member; seat: SeatId }[] {
+    const session = this.game?.session;
+    if (!session) return [];
+    const away: { member: Member; seat: SeatId; since: number }[] = [];
     for (const member of this.members.values()) {
       const seat = this.seatOf(member.id);
-      if (seat !== null && member.disconnectedAt !== null && now - member.disconnectedAt >= MATCH_AWAY_MS) {
-        // Wer in einer Serie wegbleibt, verliert die ganze Begegnung.
-        const side = this.match!.config.tokens.indexOf(member.token);
-        if (this.match!.series && (side === 0 || side === 1)) forfeitSeries(this.match!.series, side);
-        this.game?.session.resign(seat);
-        break;
-      }
+      const since = member.disconnectedAt;
+      if (seat === null || since === null || !session.canResign(seat)) continue;
+      if (now !== null && now - since < MATCH_AWAY_MS) continue;
+      away.push({ member, seat, since });
     }
+    return away.sort((a, b) => a.since - b.since);
   }
 
   // -------------------------------------------------------------------------
