@@ -391,7 +391,12 @@ function roundDetail(view: SchafkopfState): string {
   const early = played < total ? ` – entschieden nach ${played} von ${total} Stichen` : '';
   if (last.contract.gameType === 'bettel') return last.won ? 'Kein einziger Stich – Bettel gewonnen.' : `Der Spieler hat einen Stich gemacht${early}.`;
   if (last.contract.tout) return last.won ? 'Alle Stiche – Tout gewonnen.' : `Die Gegner haben einen Stich gemacht${early}.`;
-  return `Augen: ${last.declarerEyes} : ${last.opponentEyes}`;
+  const extras = [
+    last.schwarz ? 'Schwarz' : last.schneider ? 'Schneider' : null,
+    last.laufende ? `${last.laufende} Laufende` : null,
+    last.gamePoints ? `${last.gamePoints} Punkte` : null,
+  ].filter(Boolean);
+  return `Augen: ${last.declarerEyes} : ${last.opponentEyes}${extras.length > 0 ? ` • ${extras.join(' • ')}` : ''}`;
 }
 
 function formatSuitName(suit: Suit): string {

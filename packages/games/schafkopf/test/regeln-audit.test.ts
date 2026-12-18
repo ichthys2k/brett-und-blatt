@@ -147,3 +147,76 @@ describe('sampleHidden Rufsau (SPL-4-5)', () => {
     }
   });
 });
+
+describe('Laufende und Schwarz in der Wertung (SPL-4-8)', () => {
+  /** Fertiges Spiel aus erfundenen Stichen: Platz 0 spielt, Ausgang über Augen und Stichsieger. */
+  function finished(contract: SchafkopfState['contract'], declarerHand: CardId[], declarerEyes: number, partyTricks: number, partner: number | null = null): SchafkopfState {
+    const s = setup(4, {}, 'wertung');
+    const rest = createSchafkopfDeck(s.sheet).filter((x) => !declarerHand.includes(x));
+    const initialHands = { 0: declarerHand, 1: rest.slice(0, 8), 2: rest.slice(8, 16), 3: rest.slice(16, 24) };
+    const tricks = Array.from({ length: 7 }, (_, i) => ({ winner: i < partyTricks ? 0 : 1, cards: [], points: 0 }));
+    const state = {
+      ...s,
+      phase: 'play',
+      contract,
+      declarerSeat: 0,
+      partnerSeat: partner,
+      initialHands,
+      multiplier: 1,
+      declarerEyes,
+      opponentEyes: 120 - declarerEyes,
+      completedTricks: tricks,
+      currentTrick: [],
+      leaderSeat: 0,
+      hands: { 0: [c('H', 7)], 1: [c('H', 8)], 2: [c('H', 9)], 3: [c('H', 10)] },
+    } as SchafkopfState;
+    // Letzter Stich: Herz-Zehn von Platz 3 sticht im Solo/Sauspiel (Herz Trumpf) nur, wenn nichts Höheres liegt.
+    let t = state;
+    const winner = partyTricks > 7 ? 0 : 3;
+    t = { ...t, hands: { 0: [winner === 0 ? c('C', 12) : c('H', 7)], 1: [c('H', 8)], 2: [c('H', 9)], 3: [c('H', 10)] } };
+    for (const p of [0, 1, 2, 3]) t = applyMove(t, p, { type: 'play', card: t.hands[p]![0]! }).state;
+    return t;
+  }
+  const solo = { gameType: 'solo' as const, trumpSuit: 'H' as const };
+
+  it('drei Laufende „mit“ im Herz-Solo zählen 3 × 10 dazu', () => {
+    const hand = [c('C', 12), c('S', 12), c('H', 12), c('C', 1), c('S', 1), c('D', 1), c('C', 10), c('S', 10)];
+    const s = finished(solo, hand, 80, 4);
+    const last = s.history.at(-1)!;
+    expect(last.won).toBe(true);
+    expect(last.laufende).toBe(3);
+    expect(last.gamePoints).toBe(50 + 30);
+    expect(last.scorePerPlayer[0]).toBe(240);
+  });
+
+  it('Laufende „ohne“: fehlen der Partei die drei höchsten Trümpfe, zählen sie ebenso', () => {
+    const hand = [c('D', 12), c('C', 11), c('S', 11), c('H', 11), c('D', 11), c('H', 1), c('H', 10), c('H', 13)];
+    const s = finished(solo, hand, 70, 4);
+    expect(s.history.at(-1)!.laufende).toBe(3);
+  });
+
+  it('zwei Laufende zählen im Solo nicht, im Wenz schon', () => {
+    const hand = [c('C', 12), c('S', 12), c('D', 12), c('C', 1), c('S', 1), c('D', 1), c('C', 10), c('S', 10)];
+    expect(finished(solo, hand, 80, 4).history.at(-1)!.laufende).toBe(0);
+    const wenzHand = [c('C', 11), c('S', 11), c('D', 11), c('C', 1), c('S', 1), c('D', 1), c('C', 10), c('S', 10)];
+    expect(finished({ gameType: 'wenz' }, wenzHand, 80, 4).history.at(-1)!.laufende).toBe(2);
+  });
+
+  it('Sauspiel: Laufende von Spieler und Partner zusammen', () => {
+    const hand = [c('C', 12), c('S', 12), c('D', 7), c('C', 7), c('S', 7), c('D', 8), c('C', 8), c('S', 8)];
+    const s0 = finished({ gameType: 'sauspiel', calledSuit: 'S' }, hand, 70, 4, 2);
+    // Ob Platz 2 die Herz-Ober hält, hängt von der erfundenen Verteilung ab; nachrechnen.
+    const party = new Set([...hand, ...s0.initialHands[2]!]);
+    const expected = party.has(c('H', 12)) ? (party.has(c('D', 12)) ? 4 : 3) : 0;
+    expect(s0.history.at(-1)!.laufende).toBe(expected);
+  });
+
+  it('Schwarz: alle Stiche bringen Schneider und Schwarz', () => {
+    const hand = [c('D', 12), c('D', 7), c('D', 8), c('D', 9), c('C', 7), c('C', 8), c('S', 7), c('S', 8)];
+    const s = finished({ gameType: 'sauspiel', calledSuit: 'S' }, hand, 120, 8, null);
+    const last = s.history.at(-1)!;
+    expect(last.schneider).toBe(true);
+    expect(last.schwarz).toBe(true);
+    expect(last.gamePoints).toBe(10 + 10 + 10 + 10 * (last.laufende ?? 0));
+  });
+});

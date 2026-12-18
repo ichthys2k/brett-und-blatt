@@ -75,6 +75,13 @@ export interface SchafkopfSummary {
   opponentEyes: number;
   won: boolean;
   scorePerPlayer: Record<number, number>;
+  /** Gezählte Laufende (mit oder ohne, ab ruleVersion 6; 0 = unter der Mindestzahl). */
+  laufende?: number;
+  /** Schneider bzw. Schwarz in der Wertung (ab ruleVersion 6). */
+  schneider?: boolean;
+  schwarz?: boolean;
+  /** Wert je Gegenspieler vor dem Solo-Faktor. */
+  gamePoints?: number;
 }
 
 export interface SchafkopfState {
@@ -603,6 +610,34 @@ function handlePlayCard(state: SchafkopfState, card: CardId, player: number): Sc
   };
 }
 
+/** Mindestzahl Laufender je Spielart: Wenz und Geier ab 2, sonst ab 3. */
+export function minLaufende(gameType: SchafkopfGameType): number {
+  return gameType === 'wenz' || gameType === 'geier' ? 2 : 3;
+}
+
+/**
+ * Laufende: die lückenlos höchsten Trümpfe, die eine Partei zu Spielbeginn hielt („mit“), bzw. die
+ * ihr fehlten („ohne“) – gezählt wird ab der Mindestzahl, sonst 0. Die spielende Partei ist der
+ * Spieler mit seinem Partner (Sauspiel) bzw. der Solist.
+ */
+export function countLaufende(state: SchafkopfState): number {
+  const gameType = state.contract?.gameType;
+  if (!gameType || gameType === 'ramsch' || gameType === 'bettel') return 0;
+  const contract = getContract(state);
+  const trumps = createSchafkopfDeck(state.sheet)
+    .filter((c) => contract.isTrump(c))
+    .sort((a, b) => contract.cardPower(b) - contract.cardPower(a));
+  const party = new Set<CardId>();
+  for (const seat of [state.declarerSeat, state.partnerSeat]) {
+    if (seat !== null) for (const c of state.initialHands[seat] ?? []) party.add(c);
+  }
+  if (trumps.length === 0) return 0;
+  const withTop = party.has(trumps[0]!);
+  let n = 0;
+  while (n < trumps.length && party.has(trumps[n]!) === withTop) n++;
+  return n >= minLaufende(gameType) ? n : 0;
+}
+
 function finishGame(state: SchafkopfState): SchafkopfState {
   const isRamsch = state.contract?.gameType === 'ramsch';
   const declarer = state.declarerSeat ?? 0;
@@ -610,6 +645,10 @@ function finishGame(state: SchafkopfState): SchafkopfState {
   const isSauspiel = state.contract?.gameType === 'sauspiel';
 
   let won = false;
+  let laufende = 0;
+  let schneider = false;
+  let schwarz = false;
+  let gamePoints = 0;
   const scoreDiffs: Record<number, number> = { 0: 0, 1: 0, 2: 0, 3: 0 };
 
   if (isRamsch) {
@@ -642,10 +681,15 @@ function finishGame(state: SchafkopfState): SchafkopfState {
     else won = state.declarerEyes >= 61;
     const baseVal = isSauspiel ? 10 : 50;
 
-    // Laufende ab 3 im Sauspiel/Solo, ab 2 bei Wenz
-    const laufendeBonus = 0; // Standard 0 für Basistarif
-    const schneiderBonus = !bettel && !tout && (state.opponentEyes <= 30 || state.declarerEyes <= 30) ? 10 : 0;
-    const gamePoints = (baseVal + laufendeBonus + schneiderBonus) * (tout ? 2 : 1) * state.multiplier;
+    // Zuschläge je 10: jeder Laufende (ab 3, Wenz und Geier ab 2), Schneider (Verlierer ≤ 30 Augen),
+    // Schwarz (Verlierer ohne Stich, zusätzlich zum Schneider). Bettel kennt keine Zuschläge,
+    // beim Tout zählen nur die Laufenden (und das Ganze doppelt).
+    laufende = bettel ? 0 : countLaufende(state);
+    const partyTricks = state.completedTricks.filter((t) => t.winner === declarer || (partner !== null && t.winner === partner)).length;
+    schneider = !bettel && !tout && (won ? state.opponentEyes <= 30 : state.declarerEyes <= 30);
+    schwarz = !bettel && !tout && (won ? partyTricks === state.completedTricks.length : partyTricks === 0);
+    const bonus = 10 * (laufende + Number(schneider) + Number(schwarz));
+    gamePoints = (baseVal + bonus) * (tout ? 2 : 1) * state.multiplier;
 
     if (isSauspiel) {
       for (let s = 0; s < 4; s++) {
@@ -681,6 +725,7 @@ function finishGame(state: SchafkopfState): SchafkopfState {
     opponentEyes: state.opponentEyes,
     won,
     scorePerPlayer: scoreDiffs,
+    ...(isRamsch ? {} : { laufende, schneider, schwarz, gamePoints }),
   };
 
   return {
