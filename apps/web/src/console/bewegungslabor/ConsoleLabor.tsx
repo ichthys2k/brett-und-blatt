@@ -1,8 +1,12 @@
 import { canUseWebGL, figure3dQuality, type Figure3dQuality } from '@brett-und-blatt/figur3d/light';
+import type { RunBoard } from '@brett-und-blatt/online';
 import type { CharacterProfileId } from '@brett-und-blatt/physik3d/character';
+import { formatRunDelta, formatRunTime, type StoredRun } from '@brett-und-blatt/physik3d/run';
 import { KnsEmpty, KnsPage } from '@brett-und-blatt/ui';
 import type { WorldCameraMode } from '@brett-und-blatt/welt3d/light';
-import { Suspense, lazy, useCallback, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { classData, loadClasses } from '../../lib/classes';
+import { useFeature } from '../../lib/features';
 import { useFigure } from '../../lib/figureStore';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
@@ -10,6 +14,7 @@ import { PLAYGROUND_CAMERA_LABELS, PLAYGROUND_CAMERA_MODES } from '../spielwiese
 import '../spielwiese/spielwiese.css';
 import './bewegungslabor.css';
 import { LABOR_DEFAULT_PROFILE } from './laborCourse';
+import { laborLevelId, loadBestRun, saveBestRun, type LaborRunResult } from './lauf';
 import type { LaborHudSnapshot } from './LaborStage';
 
 /*
@@ -31,6 +36,13 @@ const INITIAL_HUD: LaborHudSnapshot = {
   goalReached: false,
   mode: '',
   dummy: 'steht',
+  runPhase: 'ready',
+  runMs: 0,
+  runCheckpoints: 0,
+  runRespawns: 0,
+  ghostMs: null,
+  ghostDeltaMs: null,
+  goalBlocked: false,
 };
 
 const PROFILE_LABELS: Readonly<Record<CharacterProfileId, string>> = {
@@ -51,6 +63,70 @@ export function ConsoleLabor() {
   const [pushNonce, setPushNonce] = useState(0);
   const [dummyNonce, setDummyNonce] = useState(0);
   const [hud, setHud] = useState<LaborHudSnapshot>(INITIAL_HUD);
+  const level = laborLevelId(profile);
+  const [bestRun, setBestRun] = useState<StoredRun | null>(() => loadBestRun(laborLevelId(LABOR_DEFAULT_PROFILE)));
+  const [ghostOn, setGhostOn] = useState(true);
+  const [lastRun, setLastRun] = useState<{ ms: number; best: boolean } | null>(null);
+  // Klassen-Bestenliste (#1765): nur mit Schalter `speedrun-liste`, nur in einer Klasse; der Server prüft Mitgliedschaft und Vorgabe der Leitung.
+  const classes = useMemo(() => loadClasses(), []);
+  const [classCode, setClassCode] = useState<string | null>(classes[0]?.code ?? null);
+  const listOn = useFeature('speedrun-liste', classCode);
+  const [board, setBoard] = useState<RunBoard | null>(null);
+  const [boardNote, setBoardNote] = useState('');
+  const listActive = listOn && classCode !== null;
+
+  useEffect(() => {
+    setBestRun(loadBestRun(level));
+    setLastRun(null);
+  }, [level]);
+
+  const loadBoard = useCallback(async () => {
+    if (!listActive || !classCode) return;
+    const reply = await classData<{ board?: RunBoard; error?: string }>(classCode, 'runBoard', { level });
+    if (reply?.board) {
+      setBoard(reply.board);
+      setBoardNote('');
+    } else {
+      setBoard(null);
+      setBoardNote(reply?.error ?? 'Die Liste ist gerade nicht erreichbar (oder die Leitung hat Ranglisten ausgeschaltet).');
+    }
+  }, [listActive, classCode, level]);
+
+  useEffect(() => {
+    void loadBoard();
+  }, [loadBoard]);
+
+  const handleRunStart = useCallback(() => {
+    // Die Serverzeit des Starts melden; ohne Verbindung läuft der Lauf trotzdem, nur die Klassenliste bekommt ihn dann nicht.
+    if (listActive && classCode) void classData(classCode, 'runStart', { level });
+  }, [listActive, classCode, level]);
+
+  const handleRunFinish = useCallback(
+    (result: LaborRunResult) => {
+      const better = !bestRun || result.ms < bestRun.ms;
+      setLastRun({ ms: result.ms, best: better });
+      if (better) {
+        const stored: StoredRun = { v: 1, ms: result.ms, at: Date.now(), replay: result.replay, ghost: result.ghost, respawns: result.respawns };
+        saveBestRun(result.level, stored);
+        setBestRun(stored);
+      }
+      if (listActive && classCode && (better || !board?.mine || result.ms < board.mine.ms)) {
+        void classData<{ board?: RunBoard; error?: string }>(classCode, 'runSubmit', {
+          level: result.level,
+          ms: result.ms,
+          respawns: result.respawns,
+          replay: result.replay,
+          checkpoints: result.checkpoints,
+        }).then((reply) => {
+          if (reply?.board) {
+            setBoard(reply.board);
+            setBoardNote('');
+          } else setBoardNote(reply?.error ?? 'Die Zeit konnte der Klasse nicht gemeldet werden.');
+        });
+      }
+    },
+    [bestRun, listActive, classCode, board],
+  );
 
   const handleReset = useCallback(() => {
     setResetNonce((n) => n + 1);
@@ -128,6 +204,9 @@ export function ConsoleLabor() {
               <button type="button" className="spw-btn" data-action="dummy-reset" onClick={() => setDummyNonce((n) => n + 1)}>
                 Dummy zurück
               </button>
+              <button type="button" className="spw-btn" data-action="ghost" aria-pressed={ghostOn} disabled={!bestRun} onClick={() => setGhostOn((v) => !v)}>
+                Geist
+              </button>
               <button type="button" className="spw-btn spw-btn-accent" onClick={handleReset}>
                 Neu starten
               </button>
@@ -157,9 +236,59 @@ export function ConsoleLabor() {
               Dummy: <strong>{hud.dummy}</strong>
             </span>
             {hud.goalReached && <span className="spw-stat spw-stat-goal">Ziel erreicht</span>}
+            <span className="spw-stat" data-run={hud.runPhase}>
+              Zeit: <strong>{hud.runPhase === 'ready' ? 'bereit' : formatRunTime(hud.runMs)}</strong>
+              {hud.runPhase === 'finished' && ' (Ziel)'}
+            </span>
+            <span className="spw-stat">
+              Bestzeit: <strong>{bestRun ? formatRunTime(bestRun.ms) : '–'}</strong>
+              {lastRun?.best && hud.runPhase === 'finished' && ' (neu!)'}
+            </span>
+            {ghostOn && hud.ghostDeltaMs !== null && (
+              <span className="spw-stat">
+                Geist: <strong>{formatRunDelta(hud.ghostDeltaMs)}</strong> s
+              </span>
+            )}
+            <span className="spw-stat">
+              Checkpoints: <strong>{hud.runCheckpoints}</strong>
+              {hud.runRespawns > 0 && ` · Rücksprünge: ${hud.runRespawns}`}
+            </span>
+            {hud.goalBlocked && hud.runPhase === 'running' && <span className="spw-stat">Ziel zählt erst nach allen Checkpoints</span>}
             {!hud.physicsReady && <span className="spw-stat">Physik lädt...</span>}
           </div>
         </header>
+
+        {listActive && (
+          <section className="spw-stats bwl-board" aria-label="Bestenliste der Klasse" data-board>
+            <span className="spw-stat">
+              <strong>Klassenliste</strong>
+              {classes.length > 1 && (
+                <select aria-label="Klasse" value={classCode ?? ''} onChange={(e) => setClassCode(e.target.value)}>
+                  {classes.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </span>
+            {board && board.entries.length > 0 ? (
+              board.entries.map((e) => (
+                <span key={e.id} className="spw-stat" data-me={e.me || undefined}>
+                  {e.rank}. {e.avatar} {e.name}: <strong>{formatRunTime(e.ms)}</strong>
+                  {e.suspicious && ' (wird geprüft)'}
+                </span>
+              ))
+            ) : (
+              <span className="spw-stat">{boardNote || 'Noch keine Zeit in der Klasse.'}</span>
+            )}
+            {board?.mine && board.mine.rank > board.entries.length && (
+              <span className="spw-stat">
+                Du: Platz {board.mine.rank}, <strong>{formatRunTime(board.mine.ms)}</strong>
+              </span>
+            )}
+          </section>
+        )}
 
         <div className="spw-viewport">
           <Suspense fallback={<div className="spw-loading">Bewegungslabor wird geladen...</div>}>
@@ -174,6 +303,10 @@ export function ConsoleLabor() {
               plumb={plumb}
               pushNonce={pushNonce}
               dummyNonce={dummyNonce}
+              bestRun={bestRun}
+              ghostOn={ghostOn}
+              onRunStart={handleRunStart}
+              onRunFinish={handleRunFinish}
               onCameraChange={setCameraMode}
               onReset={handleReset}
               onHudUpdate={setHud}

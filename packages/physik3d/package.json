@@ -14,7 +14,8 @@
     "./character": "./src/characterLight.ts",
     "./replay": "./src/replayLight.ts",
     "./push": "./src/pushLight.ts",
-    "./time": "./src/timeLight.ts"
+    "./time": "./src/timeLight.ts",
+    "./run": "./src/runLight.ts"
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",
