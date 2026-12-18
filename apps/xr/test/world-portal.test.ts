@@ -5,7 +5,7 @@ import { WORLD_PORTAL_BOARD, WORLD_PORTAL_ENTRIES, worldPortalUrl } from '../src
 
 describe('VR-Taverne Welten-Portal (#1621)', () => {
   it('bietet die drei freigegebenen 3D-Welten an', () => {
-    expect(WORLD_PORTAL_ENTRIES.map((e) => e.id)).toEqual(['gipfelhuepfer', 'brezelbach-3d', 'kloetzchenland', 'sammelfieber']);
+    expect(WORLD_PORTAL_ENTRIES.map((e) => e.id)).toEqual(['gipfelhuepfer', 'brezelbach-3d', 'kloetzchenland', 'sammelfieber', 'dorf']);
   });
 
   it('baut Welt-Links ohne und mit gültigem 4-Bilder-Raumcode', () => {

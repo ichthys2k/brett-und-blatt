@@ -83,6 +83,8 @@ export interface OpenRoomListing {
   tournament?: boolean;
   /** Die Partie läuft schon: Zuschauer können anfragen, ob sie ab der nächsten Runde mitspielen dürfen (#299). */
   running?: boolean;
+  /** Offene Runde eines 3D-Spiels (Welt-Kennung, `rumpelpfad`, `spielwiese`); `gameName` ist dann nur die Kennung, den Namen kennt die Oberfläche. */
+  hub?: string;
   /** Prüfsumme eines aktiven Anki-Kartensets (falls Raum benutzerdefinierte Karten nutzt) */
   cardCatalogChecksum?: string;
 }
@@ -361,6 +363,8 @@ export interface RoomMessage {
   voiceOff?: 'public' | 'closed' | 'reported';
   /** Öffentliche Taverne (#916): Fantasienamen, keine Leitungsrechte über andere; Posen nur über den Umweg-Server (TURN). */
   tavern?: true;
+  /** Öffentliches Dorf (#1837): Fantasienamen, keine Leitungsrechte über andere, keine Sprache, Welt-Raum mit höchstens 32 Plätzen. */
+  dorf?: true;
   /** Als Welt-Raum angelegt (#1669): bis zu 64 Mitglieder, Posen nur an Nahe (#1670); Clients nutzen dort nur den Server-Weg. */
   world?: true;
   /** Wer gerade anklopft (#1120) – nur in privaten Räumen; die Raumleitung lässt herein oder nicht. */

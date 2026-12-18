@@ -5,6 +5,7 @@ import { paths } from '../lib/router';
 
 /** Ziel einer offenen Runde: Turnier-Ausschreibungen führen zum Turnier, sonst in den Raum. */
 export function openRoomHref(room: OpenRoomListing): string {
+  if (room.hub) return room.hub === 'rumpelpfad' ? paths.obstacleRaceRoom(room.code) : paths.worldRoom(room.hub, room.code);
   return room.tournament ? paths.tournament(room.code) : paths.room(room.code);
 }
 

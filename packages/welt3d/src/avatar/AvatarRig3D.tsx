@@ -67,6 +67,8 @@ export interface AvatarRigRuntimeOptions {
   tintColor?: string;
   /** Optionale Block-/Werkzeugfarbe am rechten Hand-Knochen (`foreArmR`). */
   heldBlockColor?: string | null;
+  /** Materialien eigens anlegen, damit `setAvatarRigFade` die Deckkraft je Bild ändern kann (Schutzblase, #1837). */
+  fadeable?: boolean;
 }
 
 export interface AvatarRigRuntime {
@@ -80,6 +82,8 @@ export interface AvatarRigRuntime {
   reducedMotion: boolean;
   petConfig: PetFollowConfig;
   clonedMaterials: Material[];
+  /** Zuletzt gesetzte Deckkraft (nur mit `fadeable`). */
+  fade?: number;
   heldBlock: HeldBlockHandle;
 }
 
@@ -89,10 +93,10 @@ function measureFit(figure: Figure3d, scale: number): [number, number, number] {
   return [-centre.x * scale, -figure.bounds.min.y * scale, -centre.z * scale];
 }
 
-function applyAppearanceOverride(root: Group, opacity: number, tintColor?: string): Material[] {
+function applyAppearanceOverride(root: Group, opacity: number, tintColor?: string, force = false): Material[] {
   const isTransparent = Number.isFinite(opacity) && opacity < 0.999;
   const hasTint = typeof tintColor === 'string' && tintColor.length > 0;
-  if (!isTransparent && !hasTint) return [];
+  if (!isTransparent && !hasTint && !force) return [];
 
   const clampedOpacity = Math.max(0.05, Math.min(1, opacity));
   const tint = hasTint ? new Color(tintColor) : null;
@@ -149,7 +153,7 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
   person.root.scale.setScalar(scale);
   person.root.position.set(personOffset[0], personOffset[1], personOffset[2]);
 
-  const clonedMaterials: Material[] = applyAppearanceOverride(person.root, opacity, tintColor);
+  const clonedMaterials: Material[] = applyAppearanceOverride(person.root, opacity, tintColor, options.fadeable === true);
 
   const personGroup = new Group();
   personGroup.name = 'welt3d-avatar-person';
@@ -169,7 +173,7 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
       const petOffset = measureFit(builtPet, scale);
       builtPet.root.scale.setScalar(scale);
       builtPet.root.position.set(petOffset[0], petOffset[1], petOffset[2]);
-      clonedMaterials.push(...applyAppearanceOverride(builtPet.root, opacity, tintColor));
+      clonedMaterials.push(...applyAppearanceOverride(builtPet.root, opacity, tintColor, options.fadeable === true));
       petFollow = createPetFollowState(initialPos, initialYaw, petConfig);
       petGroup = new Group();
       petGroup.name = 'welt3d-avatar-pet';
@@ -260,6 +264,22 @@ export function stepAvatarRigRuntime(runtime: AvatarRigRuntime, pose: AvatarPose
   }
 }
 
+/**
+ * Setzt die Deckkraft (0..1) einer Runtime, die mit `fadeable` gebaut wurde. Unter 1 wird durchsichtig gezeichnet
+ * (ohne Tiefenschreiben), bei 1 wieder voll deckend. Ändert nichts, wenn der Wert gleich blieb.
+ */
+export function setAvatarRigFade(runtime: AvatarRigRuntime, fade: number): void {
+  const a = Number.isFinite(fade) ? Math.max(0, Math.min(1, fade)) : 1;
+  if (runtime.fade === a) return;
+  runtime.fade = a;
+  const solid = a >= 0.999;
+  for (const mat of runtime.clonedMaterials) {
+    mat.transparent = !solid;
+    mat.opacity = a;
+    mat.depthWrite = solid;
+  }
+}
+
 export function disposeAvatarRigRuntime(runtime: AvatarRigRuntime): void {
   runtime.heldBlock.dispose();
   for (const mat of runtime.clonedMaterials) mat.dispose();
@@ -286,6 +306,8 @@ export interface AvatarRig3DProps {
   opacity?: number;
   tintColor?: string;
   heldBlockColor?: string | null;
+  /** Deckkraft je Bild (0..1) aus einem Ref, ohne Neuaufbau; die Figur wird dafür mit eigenen Materialien gebaut (#1837). */
+  fadeRef?: RefObject<number>;
 }
 
 export function AvatarRig3D({
@@ -305,7 +327,9 @@ export function AvatarRig3D({
   opacity,
   tintColor,
   heldBlockColor,
+  fadeRef,
 }: AvatarRig3DProps) {
+  const fadeable = fadeRef !== undefined;
   const containerRef = useRef<Group>(null);
   const runtimeRef = useRef<AvatarRigRuntime | null>(null);
   const specText = serializePlayerFigure(spec);
@@ -327,6 +351,7 @@ export function AvatarRig3D({
       ...(opacity !== undefined ? { opacity } : {}),
       ...(tintColor !== undefined ? { tintColor } : {}),
       ...(heldBlockColor !== undefined ? { heldBlockColor } : {}),
+      ...(fadeable ? { fadeable } : {}),
       ...(initial ? { initialPos: initial.pos, initialYaw: initial.yaw } : {}),
     });
     runtime.personGroup.visible = !hidePerson;
@@ -344,7 +369,7 @@ export function AvatarRig3D({
     };
     // `spec` steckt vollständig in `specText`; `hidePerson`/`heldBlockColor` schalten ohne Neuaufbau.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [specText, height, showPet, quality, head, bot, outline, reducedMotion, seed, opacity, tintColor]);
+  }, [specText, height, showPet, quality, head, bot, outline, reducedMotion, seed, opacity, tintColor, fadeable]);
 
   useEffect(() => {
     if (runtimeRef.current) runtimeRef.current.personGroup.visible = !hidePerson;
@@ -360,6 +385,7 @@ export function AvatarRig3D({
     const pose = poseRef.current;
     if (!runtime || !pose) return;
     runtime.personGroup.visible = !hidePerson;
+    if (fadeRef) setAvatarRigFade(runtime, fadeRef.current ?? 1);
     stepAvatarRigRuntime(runtime, pose, dt);
     if (clipRef) clipRef.current = runtime.personAnim.clip;
   });

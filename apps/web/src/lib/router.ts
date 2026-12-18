@@ -76,12 +76,16 @@ export type Route =
   | { name: 'figures' }
   /** Demo der 3D-Welt-Funktionen (17.12.2026), nur für die Abnahme, unverlinkt. */
   | { name: 'demo' }
+  /** Eingang ins öffentliche Dorf Brezelbach (#1837): ohne Raumcode, der Server weist eine Instanz mit freiem Platz zu. */
+  | { name: 'dorf' }
   /** Quest-Buch (#1652, Vorhaben #1648): Seiten Offen, Stempel und Pokale, Geschafft (`?seite=…`), Unterreiter „Quest-Buch“ im Pass. */
   | { name: 'quests'; tab?: string }
   /** Echtzeit-3D-Spielwiese (#1615, #1616, #1587 Phase 6), unverlinkt über #/spielwiese[/<code>]. */
   | { name: 'playground'; code?: string; fallback?: true }
   /** Bewegungslabor (#1759 M0): Parcours mit Messlatten für Sprung und Lauf, unverlinkt über #/bewegungslabor. */
   | { name: 'movementLab' }
+  /** Brezelbach 3D: alle 3D-Spiele mit offenen Runden, über #/3d. */
+  | { name: 'threeD' }
   /** Hindernisrennen für bis zu 64 Läufer, unverlinkt über #/rumpelpfad[/<code>]. */
   | { name: 'obstacleRace'; code?: string; fallback?: true }
   /** Echtzeit-2D/3D-Welten (#1611, W6 #1618), vor W9 per Direktlink über #/welt/<worldId>[/<code>]. */
@@ -191,8 +195,10 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'kulissen') return { name: 'backdrops' };
   if (parts[0] === 'figuren') return { name: 'figures' };
   if (parts[0] === 'demo') return { name: 'demo' };
+  if (parts[0] === 'dorf') return { name: 'dorf' };
   if (parts[0] === 'questbuch') return params.seite ? { name: 'quests', tab: params.seite } : { name: 'quests' };
   if (parts[0] === 'bewegungslabor') return { name: 'movementLab' };
+  if (parts[0] === '3d') return { name: 'threeD' };
   if (parts[0] === 'rumpelpfad') {
     return {
       name: 'obstacleRace',
@@ -299,10 +305,14 @@ export const paths = {
   /** Prüfstand der Spielfiguren (#1579). */
   figures: '#/figuren',
   demo: '#/demo',
+  /** Eingang ins öffentliche Dorf (#1837). */
+  dorf: '#/dorf',
   /** Quest-Buch (#1652). */
   quests: '#/questbuch',
   /** Bewegungslabor (#1759 M0). */
   movementLab: '#/bewegungslabor',
+  /** Brezelbach 3D: alle 3D-Spiele. */
+  threeD: '#/3d',
   /** Echtzeit-3D-Spielwiese (#1615, #1616). */
   obstacleRace: '#/rumpelpfad',
   obstacleRaceRoom: (code: string, options?: { fallback?: boolean }) =>

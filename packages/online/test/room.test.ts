@@ -1841,6 +1841,28 @@ describe('Welt-Räume für bis zu 64 Spieler (#1669)', () => {
     const plain = setup();
     expect(plain.room.snapshot().world).toBeUndefined();
   });
+
+  it('listet öffentliche 3D-Runden mit Kennung und wächst mit den Mitgliedern', () => {
+    const env = setup();
+    env.room.makeWorld();
+    env.room.makeHub('gipfelhuepfer');
+    expect(env.room.publicListing()).toBeNull();
+    env.client('a').hello();
+    const listing = env.room.publicListing();
+    expect(listing?.hub).toBe('gipfelhuepfer');
+    expect(listing?.filledSeats).toBe(1);
+    expect(listing?.totalSeats).toBe(MAX_WORLD_MEMBERS);
+    const restored = Room.restore(JSON.parse(JSON.stringify(env.room.snapshot())), env.deps);
+    expect(restored.snapshot().hub).toBe('gipfelhuepfer');
+  });
+
+  it('zeigt eine volle 3D-Runde nicht mehr in der Liste', () => {
+    const env = setup();
+    env.room.makeWorld();
+    env.room.makeHub('rumpelpfad');
+    fill(env, MAX_WORLD_MEMBERS);
+    expect(env.room.publicListing()).toBeNull();
+  });
 });
 
 describe('Posen nur an Nahe in Welt-Räumen (#1670)', () => {
@@ -2175,3 +2197,15 @@ describe('Echtzeit-Welten / WorldNet (#1616)', () => {
   });
 });
 
+
+describe('Sprachchat in privaten 3D-Räumen', () => {
+  it('allowVoice schaltet den Sprachchat nur in privaten Räumen frei', () => {
+    const env = setup();
+    const priv = new Room('🦊🍎🚀🎉', env.deps, false);
+    priv.allowVoice();
+    expect(priv.snapshot().lobby.voice).toBe(true);
+    const pub = new Room('🦊🍎🚀🎈', env.deps, true);
+    pub.allowVoice();
+    expect(pub.snapshot().lobby.voice).toBeUndefined();
+  });
+});
