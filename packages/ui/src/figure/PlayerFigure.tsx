@@ -1,4 +1,4 @@
-import { applyGait, figureClipFor, sampleFigureClip, settlePose, SETTLE_MS, type FigureBone, type FigureClip, type FigureGait, type FigureKey, type FigurePose, type FigureSpec } from '@brett-und-blatt/engine';
+import { applyGait, figureClipFor, figureMount, sampleFigureClip, settlePose, SETTLE_MS, type FigureBone, type FigureClip, type FigureGait, type FigureKey, type FigurePose, type FigureSpec } from '@brett-und-blatt/engine';
 import { useEffect, type CSSProperties, useId, useMemo, useRef } from 'react';
 import { FIGURE_VIEWS, figureSvg, type FigureView } from './figureSvg';
 import { figureReduced } from './calm';
@@ -21,6 +21,8 @@ export interface PlayerFigureProps {
   clip?: string;
   /** Zählt hoch, um denselben Clip noch einmal abzuspielen. */
   play?: number;
+  /** Sitz- oder Fahrzeugart (`sessel`, `sattel`, `boot`, `wagen`, `schulter`, #1585): Ohne ausdrücklichen `clip` spielt die Figur deren Bewegung (`mountedClip`). */
+  mount?: string;
   /** Clip endlos wiederholen, z. B. `laufen`, solange die Figur unterwegs ist (#1583). */
   loop?: boolean;
   /** Leerlauf (#1583): Steht die Figur (`clip` = `stehen`), spielt sie ab und zu eine kleine Bewegung. */
@@ -72,6 +74,12 @@ export function showKeyframes(from: number, to: number, rise = 0): Keyframe[] {
   const at = (offset: number, opacity: number, y = 0): Keyframe => ({ offset: Math.min(1, Math.max(0, offset)), opacity, transform: `translate(0px, ${y}px)` });
   const frames = [at(0, from <= 0 ? 1 : 0), at(from, from <= 0 ? 1 : 0), at(from + fade, 1), at(to - fade, 1, -rise), at(to, to >= 1 ? 1 : 0, -rise), at(1, to >= 1 ? 1 : 0, -rise)];
   return frames.filter((frame, i) => i === 0 || (frame.offset as number) >= (frames[i - 1]!.offset as number));
+}
+
+/** Name des Clips: Ohne ausdrücklichen Clip (`stehen` ist die Vorgabe) gibt eine Sitz-/Fahrzeugart ihre Bewegung vor. */
+export function mountedClip(clip: string, mount: string | undefined, who: 'both' | 'person' | 'pet' = 'both'): string {
+  if (mount === undefined || clip !== 'stehen') return clip;
+  return figureMount(mount, who === 'pet' ? 'pet' : 'person').clip;
 }
 
 /** Der Clip, wie er läuft: als Schleife, wenn `loop` gesetzt ist; die Gangart wirkt nur dann und nur bei Geh-/Lauf-Clips. */
@@ -180,7 +188,8 @@ export function scheduleFigureEvents(clip: FigureClip, onEvent: (name: string) =
   };
 }
 
-export function PlayerFigure({ spec, view = 'all', size = 160, clip: wanted = 'stehen', play: replay = 0, loop = false, idle = false, who = 'both', person, pet, force, rate, gait, label, className, gaze, onDone, onEvent }: PlayerFigureProps) {
+export function PlayerFigure({ spec, view = 'all', size = 160, clip: wantedClip = 'stehen', mount, play: replay = 0, loop = false, idle = false, who = 'both', person, pet, force, rate, gait, label, className, gaze, onDone, onEvent }: PlayerFigureProps) {
+  const wanted = mountedClip(wantedClip, mount, who);
   const idling = useFigureIdle({ active: idle && wanted === 'stehen', who: who === 'pet' ? 'pet' : 'person' });
   const idleNow = idle && wanted === 'stehen';
   const clip = idleNow ? idling.clip : wanted;
