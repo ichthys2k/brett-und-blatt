@@ -69,7 +69,8 @@ export function VorlagenKatalog({ aktiv, onWaehlen, onSchliessen }: VorlagenKata
     return VORLAGEN.filter((v) => (q ? v.name.toLowerCase().includes(q) : v.kategorie === kategorie));
   }, [kategorie, suche]);
   return (
-    <div className="kzl-katalog" role="dialog" aria-label="Bauvorlagen-Katalog">
+    // Fenster über der Bühne (`aria-modal`): Fokus, Steuerkreuz und B laufen wie bei jedem Konsolen-Fenster (H2 #1805).
+    <div className="kzl-katalog" role="dialog" aria-modal="true" aria-label="Bauvorlagen-Katalog">
       <div className="kzl-katalog-kopf">
         <strong>Bauvorlagen ({VORLAGEN.length})</strong>
         <input

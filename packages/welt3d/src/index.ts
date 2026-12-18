@@ -12,6 +12,7 @@ export {
   pollFirstGamepad,
   readGamepadSnapshot,
   type GamepadButtonLike,
+  type GamepadLayout,
   type GamepadLike,
   type GamepadReading,
 } from './input/GamepadSource';
@@ -27,9 +28,21 @@ export {
   TOUCH_STICK_RADIUS,
   WorldTouchControls,
   type TouchActionSpec,
+  type TouchZone,
   type WorldTouchControlsProps,
 } from './input/TouchSticks';
 export { WorldCameraRig, prefersReducedMotion, type WorldCameraRigProps } from './camera/WorldCameraRig';
+export {
+  WorldVrBridge,
+  WorldVrButton,
+  createWorldVrStore,
+  enterWorldVr,
+  exitWorldVr,
+  useWorldVrPresenting,
+  useWorldVrSupported,
+  type WorldVrButtonProps,
+  type WorldVrStore,
+} from './xr/WorldVr';
 export {
   AvatarRig3D,
   createAvatarRigRuntime,

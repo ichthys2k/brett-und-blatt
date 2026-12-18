@@ -4,18 +4,22 @@
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-or-later",
-  "description": "HUD und Inventar für die Welten (#1802; H0 #1803, H1 #1804): Typen, Behälter, Zugvorschläge, Belegung, Aufstellung und Vertragsprüfung unter ./light (ohne React); React-Bausteine unter . (nur mit der Welt geladen); Speicher des Pass-Blocks unter ./store",
+  "description": "HUD und Inventar für die Welten (#1802; H0 #1803, H1 #1804, H3 #1806): Typen, Behälter, Zugvorschläge, Belegung, Aufstellung, VR-Tafeln und Vertragsprüfung unter ./light (ohne React); React-Bausteine unter . (nur mit der Welt geladen); VR-Tafeln, Handfächer und Zielrahmen unter ./xr (three, nur in der XR-Sitzung); Speicher des Pass-Blocks unter ./store",
   "exports": {
     ".": "./src/index.ts",
     "./light": "./src/light/index.ts",
+    "./xr": "./src/xr/index.ts",
     "./store": "./src/store.ts"
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",
-    "@brett-und-blatt/ui": "workspace:*"
+    "@brett-und-blatt/ui": "workspace:*",
+    "@react-three/fiber": "9.8.1",
+    "three": "0.186.1"
   },
   "devDependencies": {
     "@brett-und-blatt/quests": "workspace:*",
+    "@types/three": "0.186.0",
     "react": "^19.3.1"
   },
   "peerDependencies": {

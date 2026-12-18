@@ -30,6 +30,11 @@ export interface WorldInfo {
   unlisted?: boolean;
   /** Verknüpft serverseitige Weltspeicherung in W9 mit dem Schul-Schalter (`#1359`). */
   requiresServerSaveFeature?: boolean;
+  /**
+   * Die Welt zeichnet ihr HUD mit `@brett-und-blatt/hud` (#1802). Die Web-App blendet dann ihren eigenen Reaktionsknopf aus
+   * und reicht die Reaktionen als `reactionChoices` an das Radialmenü der Welt (H2 #1805).
+   */
+  hud?: boolean;
 }
 
 /** Plattformunabhängiger Eingabezustand pro Simulationsschritt (60/72 Hz). */

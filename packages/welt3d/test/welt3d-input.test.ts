@@ -425,15 +425,14 @@ describe('welt3d #1831: Duck-Taste', () => {
     expect(manager.sample(1 / 60).input.crouchHeld).toBe(false);
   });
 
-  it('Gamepad: B (Taste 1) und Klick auf den rechten Stick (Taste 11) ducken, sonst nichts', () => {
+  it('Gamepad: B (Taste 1) duckt, sonst nichts (R3 gehört der Konsole)', () => {
     const pad = (pressed: number[]): GamepadLike => ({
       connected: true,
       axes: [0, 0, 0, 0],
       buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: pressed.includes(i) })),
     });
     expect(readGamepadSnapshot(pad([1])).crouchHeld).toBe(true);
-    expect(readGamepadSnapshot(pad([11])).crouchHeld).toBe(true);
-    for (const b of [0, 2, 3, 10]) expect(readGamepadSnapshot(pad([b])).crouchHeld).toBe(false);
+    for (const b of [0, 2, 3, 10, 11]) expect(readGamepadSnapshot(pad([b])).crouchHeld).toBe(false);
     expect(EMPTY_GAMEPAD_READING.crouchHeld).toBe(false);
     let held = false;
     const { manager } = setup(() => ({ ...EMPTY_GAMEPAD_READING, connected: true, crouchHeld: held }));
@@ -454,5 +453,56 @@ describe('welt3d #1831: Duck-Taste', () => {
     const tsx = nodeFs.readFileSync(new URL('../src/input/TouchSticks.tsx', import.meta.url), 'utf8');
     expect(tsx).toContain("'crouch'");
     expect(tsx).toContain('MAX_TOUCH_ACTIONS = 3');
+  });
+});
+
+describe('welt3d H2 (#1805): Controller-Belegung mit HUD und Fenster', () => {
+  const padWith = (pressed: readonly number[]): GamepadLike => ({
+    connected: true,
+    axes: [0, 0, 0, 0],
+    buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: pressed.includes(i), value: pressed.includes(i) ? 1 : 0 })),
+  });
+
+  it('mit HUD: RT benutzt, LT ist sekundär, L3 sprintet, X hechtet nur, Y nicht mehr', () => {
+    const hud = { hud: true } as const;
+    expect(readGamepadSnapshot(padWith([7]), 0.15, hud)).toMatchObject({ primaryHeld: true, sprintHeld: false });
+    expect(readGamepadSnapshot(padWith([6]), 0.15, hud)).toMatchObject({ secondaryHeld: true, sprintHeld: false });
+    expect(readGamepadSnapshot(padWith([10]), 0.15, hud).sprintHeld).toBe(true);
+    expect(readGamepadSnapshot(padWith([3]), 0.15, hud).sprintHeld).toBe(false);
+    // X ist mit HUD nur der Hecht (#1822), nicht mehr zugleich Benutzen.
+    expect(readGamepadSnapshot(padWith([2]), 0.15, hud)).toMatchObject({ actionHeld: true, primaryHeld: false });
+    // Ohne HUD bleibt alles wie bisher (Brezelbach 3D, Sammelfieber).
+    expect(readGamepadSnapshot(padWith([3]), 0.15).sprintHeld).toBe(true);
+    expect(readGamepadSnapshot(padWith([7]), 0.15)).toMatchObject({ primaryHeld: false, sprintHeld: true });
+    expect(readGamepadSnapshot(padWith([2]), 0.15)).toMatchObject({ actionHeld: true, primaryHeld: true });
+  });
+
+  it("Steuerkreuz bewegt die Figur nur ohne `dpad: 'hud'`", () => {
+    expect(readGamepadSnapshot(padWith([12]), 0.15, { hud: true, dpad: 'hud' }).moveZ).toBe(0);
+    // `gamepadActionButton` (#1824) bleibt neben der HUD-Belegung wählbar; Standard ist X.
+    expect(readGamepadSnapshot(padWith([11]), 0.15, {}, 11)).toMatchObject({ actionHeld: true, primaryHeld: false });
+    expect(readGamepadSnapshot(padWith([2]), 0.15, {}, 11)).toMatchObject({ actionHeld: false, primaryHeld: true });
+    expect(readGamepadSnapshot(padWith([12]), 0.15, { hud: true, dpad: 'move' }).moveZ).toBe(1);
+    expect(readGamepadSnapshot(padWith([15]), 0.15).moveX).toBe(1);
+  });
+
+  it('setSuspended: Fenster offen hält alles an, eine beim Schließen gehaltene Taste zählt nicht als Druck', () => {
+    let reading = { ...EMPTY_GAMEPAD_READING, connected: true };
+    const manager = new WorldInputManager({ gamepadProvider: () => reading });
+    reading = { ...reading, moveZ: 1, secondaryHeld: true };
+    manager.setSuspended(true);
+    expect(manager.isSuspended()).toBe(true);
+    let input = manager.sample(1 / 60).input;
+    expect(input.move).toEqual([0, 0]);
+    expect(input.secondaryPressed).toBe(false);
+    // B schließt das Fenster und ist noch gedrückt: kein Setzen.
+    manager.setSuspended(false);
+    input = manager.sample(1 / 60).input;
+    expect(input.secondaryPressed).toBe(false);
+    expect(input.move[1]).toBeGreaterThan(0);
+    reading = { ...reading, secondaryHeld: false };
+    manager.sample(1 / 60);
+    reading = { ...reading, secondaryHeld: true };
+    expect(manager.sample(1 / 60).input.secondaryPressed).toBe(true);
   });
 });

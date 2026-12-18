@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import type { FigureSpec, LearnItem } from '@brett-und-blatt/engine';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import type { SoundName } from '@brett-und-blatt/ui';
-import type { WorldInfo, WorldReaction, WorldRunHooks } from '@brett-und-blatt/welt3d/light';
+import type { WorldInfo, WorldReaction, WorldReactionChoice, WorldRunHooks } from '@brett-und-blatt/welt3d/light';
 
 /*
  * Entdeckungs- und Lazy-Lademodul für Echtzeit-2D/3D-Welten unter `packages/worlds/*`
@@ -57,6 +57,10 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   canOnline?: boolean;
   /** Eigene Figuren-Reaktion (#1585): Die Bühne spielt sie bei der eigenen Figur; die Welt sendet den Clip an alle. */
   reaction?: WorldReaction | null;
+  /** Reaktionen des eigenen Rads für Welten mit HUD (`WorldInfo.hud`): die Welt zeigt sie im Radialmenü (H2 #1805). */
+  reactionChoices?: readonly WorldReactionChoice[];
+  /** Wahl aus dem Radialmenü der Welt; die Web-App setzt daraus `reaction`. */
+  onReactionPick?: (id: string) => void;
 }
 
 export type WorldUiComponent = ComponentType<WorldUiComponentProps>;

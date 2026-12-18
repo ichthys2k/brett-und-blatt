@@ -10,6 +10,9 @@
  * Mit `--partie` (#677, Phase 2 P12) statt der Reiter jede Partie: Spiel starten (`?autostart=1`) und Breite,
  * Ziele ab 44 px am Spieltisch (Kopfzeile, Leisten, Fenster, Aktionsknöpfe `bub-game-button`; Felder und Steine des
  * Spielbretts misst `scripts/controller-audit.mjs`), Namen aller Bedienelemente und Konsolenfehler prüfen.
+ * Ohne `--partie` kommt zu den Reitern das HUD von Klötzchenland (H2 #1805): Ziele ab 44 px und Namen im HUD, in den
+ * Daumenknöpfen und im offenen Beutel; mit Controller öffnet Y den Beutel, der Fokus steht sichtbar auf einem Platz,
+ * das Steuerkreuz bleibt im Fenster, B schließt es und die Welt bleibt offen.
  * Nach `corepack pnpm build`:
  *
  *   node scripts/konsole-gesamtprobe.mjs                        # alle Reiter
@@ -52,7 +55,11 @@ const server = http.createServer((req, res) => {
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const baseUrl = `http://127.0.0.1:${server.address().port}`;
-const browser = await chromium.launch(process.env.RAUCHTEST_CHROMIUM ? { executablePath: process.env.RAUCHTEST_CHROMIUM } : {});
+// Software-WebGL wie im Welt-Rauchtest: die HUD-Probe öffnet eine 3D-Welt.
+const browser = await chromium.launch({
+  ...(process.env.RAUCHTEST_CHROMIUM ? { executablePath: process.env.RAUCHTEST_CHROMIUM } : {}),
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+});
 
 /** Alle Plätze der Navigation (`console/consoleTabs.ts`) und dazu Spielseite und Rechtliches. */
 const PAGES = [
@@ -118,8 +125,12 @@ const TARGETS = gameMode
   ? (process.argv.includes('--stichprobe') ? SAMPLE : gameArgs.length ? gameArgs : playableGames()).map((id) => [`Partie ${id}`, `#/neu/${id}?autostart=1`])
   : PAGES;
 
+/** Welten mit HUD (H2 #1805): geprüft wird nur, was zum HUD gehört (Kopfzeile der Welt misst der Welt-Rauchtest). */
+const WORLD_TARGETS = gameMode ? [] : [['Welt Klötzchenland (HUD)', '#/welt/kloetzchenland']];
+const HUD_SCOPE = '.hud-root, [data-hud-window], [data-hud-radial], .hud-thumbs';
+
 /** Prüft die geladene Seite im Browser; gibt Befunde als Texte zurück. */
-function inspect({ minTarget, game }) {
+function inspect({ minTarget, game, scope }) {
   const found = [];
   // In der Partie zählen für die Zielgröße nur Bedienelemente außerhalb des Spielbretts (`main.bub-table`)
   // und die gemeinsamen Aktionsknöpfe der Spiele.
@@ -158,7 +169,9 @@ function inspect({ minTarget, game }) {
     return img?.getAttribute('alt')?.trim() ?? '';
   };
   const describe = (el) => `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''} „${nameOf(el).slice(0, 30)}“`;
-  const controls = [...document.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea, [role="tab"], [role="switch"], [tabindex="0"]')].filter(visible);
+  const controls = [...document.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea, [role="tab"], [role="switch"], [tabindex="0"]')]
+    .filter(visible)
+    .filter((el) => !scope || el.closest(scope));
   const small = [];
   const unnamed = [];
   for (const el of controls) {
@@ -246,6 +259,54 @@ try {
           for (const line of found) console.log(`    ${line}`);
         }
       }
+      for (const [label, hash] of WORLD_TARGETS) {
+        errors.length = 0;
+        const found = [];
+        try {
+          await page.evaluate(() => localStorage.setItem('brett-und-blatt:kloetzchenland:kreislauf', JSON.stringify({ v: 1, beutel: { holz: 3, fachwerk: 5, erde: 2 } })));
+          await page.goto(`${baseUrl}/${hash}`, { waitUntil: 'networkidle' });
+          await page.waitForSelector('[data-world-stage] canvas', { timeout: 30000 });
+          await page.waitForFunction(() => (window.__worldContext?.tick ?? 0) > 5, null, { timeout: 30000 });
+          await page.waitForTimeout(400);
+          found.push(...(await page.evaluate(inspect, { minTarget: MIN_TARGET, game: false, scope: HUD_SCOPE })));
+          if (mode === 'controller') {
+            await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
+            await pressPad(page, 3); // Y: Beutel
+            await page.waitForSelector('[data-hud-window]', { timeout: 5000 });
+            await page.waitForTimeout(300);
+            const inCell = await page.evaluate(() => Boolean(document.activeElement?.closest('[data-hud-window] [data-hud-cell]')));
+            if (!inCell) found.push(`Y: Fokus steht nicht auf einem Platz des Beutels (${await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 80))})`);
+            for (const btn of [15, 13, 14, 12]) {
+              await pressPad(page, btn);
+              const off = await page.evaluate(focusVisible);
+              if (off) found.push(`${off} (Beutel, Taste ${btn})`);
+              if (!(await page.evaluate(() => Boolean(document.activeElement?.closest('[data-hud-window]'))))) found.push(`Fokus hat den Beutel verlassen (Taste ${btn})`);
+            }
+            found.push(...(await page.evaluate(inspect, { minTarget: MIN_TARGET, game: false, scope: HUD_SCOPE })).map((f) => `Beutel: ${f}`));
+            await pressPad(page, 1); // B
+            await page.waitForTimeout(300);
+            const after = await page.evaluate(() => ({ open: Boolean(document.querySelector('[data-hud-window]')), hash: location.hash }));
+            if (after.open || !after.hash.startsWith('#/welt/')) found.push(`B sollte den Beutel schließen und in der Welt bleiben: ${JSON.stringify(after)}`);
+            await pressPad(page, 1); // B ohne Fenster: die Welt bleibt
+            await page.waitForTimeout(300);
+            if (!(await page.evaluate(() => location.hash.startsWith('#/welt/')))) found.push('B ohne Fenster hat die Welt verlassen');
+          } else {
+            await page.locator('[data-hud-action="bag"]').click();
+            await page.waitForSelector('[data-hud-window]', { timeout: 5000 });
+            await page.waitForTimeout(300);
+            found.push(...(await page.evaluate(inspect, { minTarget: MIN_TARGET, game: false, scope: HUD_SCOPE })).map((f) => `Beutel: ${f}`));
+          }
+        } catch (err) {
+          throw new Error(`${label} (${width}×${height}, ${mode}): ${err.message}`, { cause: err });
+        }
+        for (const message of errors) found.push(`Konsolenfehler: ${message.slice(0, 160)}`);
+        results.push({ size: `${width}×${height}`, mode, page: label, found });
+        if (found.length) {
+          problems += found.length;
+          console.log(`✗ ${width}×${height} ${mode} ${label}`);
+          for (const line of found) console.log(`    ${line}`);
+        }
+      }
       await context.close();
     }
   }
@@ -255,9 +316,9 @@ try {
 }
 
 if (jsonFile) fs.writeFileSync(jsonFile, JSON.stringify(results, null, 2));
-const checked = SIZES.length * 2 * TARGETS.length;
+const checked = SIZES.length * 2 * (TARGETS.length + WORLD_TARGETS.length);
 if (problems > 0) {
   console.error(`Gesamtprobe: ${problems} Befunde auf ${checked} Seitenaufrufen.`);
   process.exit(1);
 }
-console.log(`✓ Gesamtprobe erfolgreich (${TARGETS.length} ${gameMode ? 'Partien' : 'Seiten'} × ${SIZES.length} Größen × Controller und Finger = ${checked} Aufrufe).`);
+console.log(`✓ Gesamtprobe erfolgreich (${TARGETS.length + WORLD_TARGETS.length} ${gameMode ? 'Partien' : 'Seiten'} × ${SIZES.length} Größen × Controller und Finger = ${checked} Aufrufe).`);

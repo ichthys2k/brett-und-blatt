@@ -6,7 +6,7 @@ Maschinelle Vorsortierung, wie gut sich jedes fertige Spiel allein mit dem Contr
 |---|---|
 | `direct` | Steuerkreuz und A genügen im Bedienmodus „Standard“ |
 | `carousel` | nur über den Bedienmodus „Erlaubte Züge“ (Karussell) |
-| `cursor` | weder noch; nur mit dem Zeiger (L3/Select) oder gar nicht |
+| `cursor` | weder noch; nur mit dem Zeiger (R3) oder gar nicht |
 
 ## Verfahren
 

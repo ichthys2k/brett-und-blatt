@@ -45,8 +45,22 @@ import {
   type WorldSensorEvent,
   type WorldStepInfo,
 } from '@brett-und-blatt/physik3d';
-import { EventFeed, GoalChip, HudRoot, StatusBars, useEventFeed, useInputDevice } from '@brett-und-blatt/hud';
-import { hintFor } from '@brett-und-blatt/hud/light';
+import {
+  EventFeed,
+  GoalChip,
+  HudActionButton,
+  HudRoot,
+  KeyLegend,
+  RadialMenu,
+  StatusBars,
+  TouchCluster,
+  useEventFeed,
+  useHudKeys,
+  useHudPad,
+  useInputDevice,
+  type HudPlacement,
+} from '@brett-und-blatt/hud';
+import { hintFor, legendEntries, type ActionDef } from '@brett-und-blatt/hud/light';
 import { MathText, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
@@ -76,10 +90,16 @@ import {
   encodePushPayload,
   isPushPayload,
   prefersReducedMotion,
+  WorldVrBridge,
+  WorldVrButton,
+  createWorldVrStore,
+  useWorldVrPresenting,
+  type WorldVrStore,
 } from '@brett-und-blatt/welt3d';
-import { ownReactionClip, type WorldReaction, type WorldRunFinish } from '@brett-und-blatt/welt3d/light';
+import { ownReactionClip, type WorldReaction, type WorldReactionChoice, type WorldRunFinish } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import type { XrHudProps } from '@brett-und-blatt/hud/xr';
 import { BufferAttribute, BufferGeometry, CanvasTexture, Light, Mesh, SRGBColorSpace, type Group, type Object3D } from 'three';
 import {
   GIPFEL_COURSE_ORDER,
@@ -100,6 +120,7 @@ import {
 import { GIPFEL_HUD } from '../hud';
 import { discardLegacyGhost, gipfelLevelId, gipfelRunConfig, loadBestRun, saveBestRun } from '../lauf';
 import { BAR_HEIGHT, BAR_WIDTH, gipfelBarAngle, gipfelBarPush } from '../mechanics';
+import { DEFAULT_STOMP_CONFIG, enemyPoseAt, firstEnemyContact, type EnemySpec } from '@brett-und-blatt/physik3d/stomp';
 import { meta } from '../meta';
 import {
   GIPFEL_WORLD_BOUNDS,
@@ -198,10 +219,23 @@ export interface GipfelWorldViewProps {
   loadLearnItems?: () => Promise<LearnItem[]>;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
+  /** Reaktionen des eigenen Rads für das Radialmenü (H2 #1805, Taste G, am Controller Y). */
+  reactionChoices?: readonly WorldReactionChoice[];
+  onReactionPick?: (id: string) => void;
   /** Start und Ende eines Einzellaufs für die Klassen-Bestenliste (#1824); im Raum und bei ungültiger Zeitnahme wird nichts gemeldet. */
   onRunStart?: (level: string) => void;
   onRunFinish?: (run: WorldRunFinish) => void;
 }
+
+/** Controller (H2 #1805): RT/LT wie X/B, L3 sprintet; das Steuerkreuz bewegt hier weiter die Figur (`dpad: 'move'`). */
+const PAD_LAYOUT = { hud: true, dpad: 'move' as const };
+
+/** VR-HUD (H3 #1806): nur in einer laufenden XR-Sitzung nachgeladen (Leitplanke 10). */
+const XrHudLazy = lazy(() => import('@brett-und-blatt/hud/xr').then((m) => ({ default: m.XrHud })));
+
+/** Was die Ansicht dem VR-HUD gibt; den Strahl-Fang ergänzt die Bühne. */
+export type GipfelXrHud = Omit<XrHudProps, 'marker' | 'onCapture'>;
+const GIPFEL_THUMBS = (GIPFEL_HUD.modes[0]!.touchActions ?? []).map((id) => GIPFEL_HUD.actions.find((a) => a.id === id)).filter((a): a is ActionDef => Boolean(a));
 
 const CAMERA_LABELS: Readonly<Record<WorldCameraMode, string>> = {
   side25d: '2.5D-Seite',
@@ -377,6 +411,150 @@ function BarMesh({ bar, clock }: BarMeshProps) {
   );
 }
 
+/** Gegner, die gerade fehlen (platt gesprungen): Kennung → Zeit (in `TimeSource`-Millisekunden), bis zu der sie fehlen. */
+type DefeatedMap = Map<string, number>;
+
+const ENEMY_FLAT_MS = 450;
+
+interface EnemyMeshProps {
+  enemy: EnemySpec;
+  clock: RefObject<TimeSource>;
+  defeated: RefObject<DefeatedMap>;
+}
+
+/**
+ * Eigene Gegnerfiguren aus Grundformen: Moosbrummer (mooskugelig, läuft), Flatterkäfer (schwebt, Flügel schlagen) und
+ * Igelbürste (dunkel mit Stacheln). Lage nach der gemeinsamen Zeit; nach dem Draufspringen wird der Gegner kurz platt und fehlt dann.
+ */
+function EnemyMesh({ enemy, clock, defeated }: EnemyMeshProps) {
+  const groupRef = useRef<Group>(null);
+  const bodyRef = useRef<Group>(null);
+  const wingRef = useRef<Group>(null);
+  useFrame(() => {
+    const g = groupRef.current;
+    const body = bodyRef.current;
+    if (!g || !body) return;
+    const now = clock.current();
+    const until = defeated.current.get(enemy.id);
+    const gone = until !== undefined && until > now && until - now <= DEFAULT_STOMP_CONFIG.respawnMs;
+    const sinceDefeat = gone ? DEFAULT_STOMP_CONFIG.respawnMs - (until - now) : Infinity;
+    if (gone && sinceDefeat > ENEMY_FLAT_MS) {
+      g.visible = false;
+      return;
+    }
+    g.visible = true;
+    const pose = enemyPoseAt(enemy, now);
+    g.position.set(pose.pos[0], pose.pos[1], pose.pos[2]);
+    g.rotation.y = pose.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+    // Platt: schnell in die Breite, dann weg. Sonst ein leichtes Wippen im Schritt.
+    const flat = gone ? Math.min(1, sinceDefeat / 120) : 0;
+    const bob = gone ? 0 : enemy.kind === 'flyer' ? 0 : Math.abs(Math.sin(now / 160)) * 0.06;
+    body.scale.set(1 + flat * 0.5, 1 - flat * 0.8, 1 + flat * 0.5);
+    body.position.y = bob;
+    if (wingRef.current) wingRef.current.rotation.z = Math.sin(now / 45) * 0.7;
+  });
+  if (enemy.kind === 'spiky') {
+    return (
+      <group ref={groupRef}>
+        <group ref={bodyRef}>
+          <mesh position={[0, 0.38, 0]} scale={[1, 0.75, 1.15]}>
+            <sphereGeometry args={[0.42, 12, 10]} />
+            <meshToonMaterial color="#4b3f55" />
+          </mesh>
+          {[-0.3, -0.1, 0.1, 0.3].flatMap((x) =>
+            [-0.22, 0.22].map((z) => (
+              <mesh key={`${x}-${z}`} position={[x * 0.9, 0.68, z]} rotation={[z * 0.9, 0, -x * 1.1]}>
+                <coneGeometry args={[0.07, 0.3, 5]} />
+                <meshToonMaterial color="#e6d9a8" />
+              </mesh>
+            )),
+          )}
+          <mesh position={[0.4, 0.34, 0.14]}>
+            <sphereGeometry args={[0.06, 8, 6]} />
+            <meshToonMaterial color="#ffffff" />
+          </mesh>
+          <mesh position={[0.4, 0.34, -0.14]}>
+            <sphereGeometry args={[0.06, 8, 6]} />
+            <meshToonMaterial color="#ffffff" />
+          </mesh>
+        </group>
+      </group>
+    );
+  }
+  if (enemy.kind === 'flyer') {
+    return (
+      <group ref={groupRef}>
+        <group ref={bodyRef} position={[0, 0.4, 0]}>
+          <mesh scale={[1.05, 0.8, 0.9]}>
+            <sphereGeometry args={[0.34, 12, 10]} />
+            <meshToonMaterial color="#e0a23b" />
+          </mesh>
+          <mesh position={[0.1, 0.02, 0]} scale={[0.5, 0.78, 0.92]}>
+            <sphereGeometry args={[0.35, 10, 8]} />
+            <meshToonMaterial color="#3a2f26" />
+          </mesh>
+          <group ref={wingRef}>
+            <mesh position={[-0.05, 0.3, 0.24]} rotation={[0.4, 0, 0]} scale={[1, 0.15, 1]}>
+              <sphereGeometry args={[0.3, 8, 6]} />
+              <meshToonMaterial color="#cfe9f5" transparent opacity={0.85} />
+            </mesh>
+            <mesh position={[-0.05, 0.3, -0.24]} rotation={[-0.4, 0, 0]} scale={[1, 0.15, 1]}>
+              <sphereGeometry args={[0.3, 8, 6]} />
+              <meshToonMaterial color="#cfe9f5" transparent opacity={0.85} />
+            </mesh>
+          </group>
+          <mesh position={[0.32, 0.06, 0.12]}>
+            <sphereGeometry args={[0.07, 8, 6]} />
+            <meshToonMaterial color="#ffffff" />
+          </mesh>
+          <mesh position={[0.32, 0.06, -0.12]}>
+            <sphereGeometry args={[0.07, 8, 6]} />
+            <meshToonMaterial color="#ffffff" />
+          </mesh>
+        </group>
+      </group>
+    );
+  }
+  return (
+    <group ref={groupRef}>
+      <group ref={bodyRef}>
+        <mesh position={[0, 0.4, 0]} scale={[1, 0.85, 1]}>
+          <sphereGeometry args={[0.46, 12, 10]} />
+          <meshToonMaterial color="#6f9a54" />
+        </mesh>
+        <mesh position={[-0.05, 0.62, 0]} scale={[1, 0.5, 1.05]}>
+          <sphereGeometry args={[0.42, 10, 8]} />
+          <meshToonMaterial color="#8cbc6a" />
+        </mesh>
+        <mesh position={[0.4, 0.46, 0.15]}>
+          <sphereGeometry args={[0.09, 8, 6]} />
+          <meshToonMaterial color="#ffffff" />
+        </mesh>
+        <mesh position={[0.4, 0.46, -0.15]}>
+          <sphereGeometry args={[0.09, 8, 6]} />
+          <meshToonMaterial color="#ffffff" />
+        </mesh>
+        <mesh position={[0.47, 0.46, 0.15]}>
+          <sphereGeometry args={[0.04, 6, 6]} />
+          <meshToonMaterial color="#1f2a1a" />
+        </mesh>
+        <mesh position={[0.47, 0.46, -0.15]}>
+          <sphereGeometry args={[0.04, 6, 6]} />
+          <meshToonMaterial color="#1f2a1a" />
+        </mesh>
+        <mesh position={[0.05, 0.06, 0.22]}>
+          <boxGeometry args={[0.26, 0.12, 0.16]} />
+          <meshToonMaterial color="#5c4a33" />
+        </mesh>
+        <mesh position={[0.05, 0.06, -0.22]}>
+          <boxGeometry args={[0.26, 0.12, 0.16]} />
+          <meshToonMaterial color="#5c4a33" />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
 /** Zeitnahme und Geist der Bühne (wie im Bewegungslabor): wird von `onStep` (feste Schritte) und vom Bildtakt gelesen. */
 export interface RunControl {
   run: RunState;
@@ -426,6 +604,9 @@ interface ControllerProps {
   ghostActive: boolean;
   runCtl: RefObject<RunControl>;
   barClock: RefObject<TimeSource>;
+  enemyDefeatedRef: RefObject<DefeatedMap>;
+  bounceRef: RefObject<number | null>;
+  onStomp: () => void;
   selfId: string;
   neighborsRef: RefObject<readonly PushNeighbor[] | null>;
   incomingPushRef: RefObject<PushEvent[] | null>;
@@ -464,6 +645,9 @@ function GipfelController({
   ghostActive,
   runCtl,
   barClock,
+  enemyDefeatedRef,
+  bounceRef,
+  onStomp,
   selfId,
   neighborsRef,
   incomingPushRef,
@@ -510,6 +694,7 @@ function GipfelController({
   const teleportUntilRef = useRef(0);
   const barPushSeqRef = useRef(0);
   const barCooldownRef = useRef(0);
+  const enemyCooldownRef = useRef(0);
 
   useEffect(() => {
     let lights = 0;
@@ -535,7 +720,8 @@ function GipfelController({
       latchedActionRef.current = false;
     }
 
-    const sample = manager.sample(dt);
+    const xrSession = gl.xr.isPresenting ? gl.xr.getSession() : null;
+    const sample = manager.sample(dt, xrSession as never);
     if (sample.input.secondaryPressed && !paused) {
       onCycleCamera();
     }
@@ -544,7 +730,8 @@ function GipfelController({
       inputRef.current = { ...NEUTRAL_CHAR_INPUT };
     } else {
       if (sample.input.jumpPressed) latchedJumpRef.current = true;
-      // Der Aktionsknopf ist der Hecht (X/C, Gamepad X, Touch „Hecht“); steht man am Rätseltor, gehört X dem Tor (teilt sich die Taste).
+      // Der Aktionsknopf ist der Hecht (X/C, Gamepad X, Touch „Hecht“). Das Rätseltor hängt an „Aktion“ (F, Linksklick, Gamepad RT);
+      // fällt beides zusammen, gewinnt am Tor das Tor.
       if (sample.input.actionPressed && !(sample.input.primaryPressed && nearGateIdRef.current)) latchedActionRef.current = true;
       const worldMove = projectGipfelMove(sample.input.move, cameraMode, sample.input.lookYaw);
       // Auf die Auflösung der Aufzeichnung gerundet: so rechnet die Physik genau mit dem, was gespeichert wird (Geist, Bestzeit).
@@ -641,6 +828,27 @@ function GipfelController({
           barCooldownRef.current = 1;
           incomingPushRef.current?.push({ fromId: `bar:${hit.source}`, toId: selfId, dir: hit.dir, strength: hit.strength, seq: barPushSeqRef.current });
         }
+      }
+    }
+
+    // Gegner: Draufspringen platt sie und federt die Figur ab; ein Seitentreffer (oder eine Igelbürste) stößt sanft weg.
+    if (phys && !paused && (course.enemies?.length ?? 0) > 0) {
+      enemyCooldownRef.current = Math.max(0, enemyCooldownRef.current - dt);
+      const now = barClock.current();
+      const missing = new Set<string>();
+      for (const [id, until] of enemyDefeatedRef.current) {
+        if (until > now && until - now <= DEFAULT_STOMP_CONFIG.respawnMs) missing.add(id);
+        else enemyDefeatedRef.current.delete(id);
+      }
+      const hit = firstEnemyContact(course.enemies ?? [], missing, now, phys.pos, phys.vel, inputRef.current.jumpHeld);
+      if (hit?.kind === 'stomp') {
+        enemyDefeatedRef.current.set(hit.enemyId, now + DEFAULT_STOMP_CONFIG.respawnMs);
+        bounceRef.current = hit.bounce;
+        onStomp();
+      } else if (hit?.kind === 'bump' && enemyCooldownRef.current === 0 && !isStaggered(phys) && !isPushImmune(phys)) {
+        barPushSeqRef.current += 1;
+        enemyCooldownRef.current = 1;
+        incomingPushRef.current?.push({ fromId: `enemy:${hit.enemyId}`, toId: selfId, dir: hit.dir, strength: hit.strength, seq: barPushSeqRef.current });
       }
     }
 
@@ -903,6 +1111,13 @@ export interface GipfelStageProps {
   onGameEvent?: (name: string) => void;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
+  /** Aufstellung des HUD (H2 #1805): Zonen für Sticks und Daumengruppe. */
+  touchPlacement?: HudPlacement | null;
+  /** Ein Fenster der Welt ist offen (Radialmenü): Laufen und Springen ruhen. */
+  inputSuspended?: boolean;
+  /** VR-Sitzung (H3 #1806): Renderer-Brücke für den Knopf „In VR betreten“ und das HUD in VR. */
+  vrStore?: WorldVrStore;
+  xrHud?: GipfelXrHud | null;
 }
 
 export function GipfelStage({
@@ -936,7 +1151,14 @@ export function GipfelStage({
   onSound,
   onGameEvent,
   reaction = null,
+  touchPlacement = null,
+  inputSuspended = false,
+  vrStore,
+  xrHud = null,
 }: GipfelStageProps) {
+  const ownVrStore = useMemo(() => createWorldVrStore(), []);
+  const vr = vrStore ?? ownVrStore;
+  const vrPresenting = useWorldVrPresenting(vr);
   const stageHostRef = useRef<HTMLDivElement>(null);
   const dioramaGroupRef = useRef<Group>(null);
   const terrainGroupRef = useRef<Group>(null);
@@ -992,6 +1214,13 @@ export function GipfelStage({
   const neighborsRef = useRef<readonly PushNeighbor[] | null>(null);
   const incomingPushRef = useRef<PushEvent[] | null>([]);
   const teleportRef = useRef<[number, number, number] | null>(null);
+  const bounceRef = useRef<number | null>(null);
+  const enemyDefeatedRef = useRef<DefeatedMap>(new Map());
+  useEffect(() => {
+    enemyDefeatedRef.current.clear();
+    bounceRef.current = null;
+  }, [course.id, resetNonce]);
+  const handleStomp = useCallback(() => onSound?.('treffer'), [onSound]);
   const serverClockRef = useRef(new ServerClock());
   const platformClockRef = useRef<(() => number | undefined) | null>(() => {
     const clock = serverClockRef.current;
@@ -1349,9 +1578,20 @@ export function GipfelStage({
   const manager = useMemo(
     () =>
       new WorldInputManager({
+        padLayout: PAD_LAYOUT,
         onResetView: () => onReset(),
       }),
     [onReset],
+  );
+
+  useEffect(() => {
+    manager.setSuspended(inputSuspended);
+  }, [manager, inputSuspended]);
+  const pressThumb = useCallback(
+    (action: ActionDef, down: boolean) => {
+      if (action.worldInput) manager.setTouchButton(action.worldInput, down);
+    },
+    [manager],
   );
 
   useEffect(() => {
@@ -1595,6 +1835,9 @@ export function GipfelStage({
           ghostActive={showGhost}
           runCtl={runCtl}
           barClock={barClock}
+          enemyDefeatedRef={enemyDefeatedRef}
+          bounceRef={bounceRef}
+          onStomp={handleStomp}
           selfId={selfId}
           neighborsRef={neighborsRef}
           incomingPushRef={incomingPushRef}
@@ -1636,6 +1879,7 @@ export function GipfelStage({
           onPush={handleOwnPush}
           platformClockRef={platformClockRef}
           teleportRef={teleportRef}
+          bounceRef={bounceRef}
           onStep={handleStep}
         />
 
@@ -1736,6 +1980,11 @@ export function GipfelStage({
           {/* Drehbalken (Lage nach Serverzeit) */}
           {(course.bars ?? []).map((b) => (
             <BarMesh key={b.id} bar={b} clock={barClock} />
+          ))}
+
+          {/* Gegner (Lage nach gemeinsamer Zeit) */}
+          {(course.enemies ?? []).map((e) => (
+            <EnemyMesh key={e.id} enemy={e} clock={barClock} defeated={enemyDefeatedRef} />
           ))}
 
           {/* Hinweisschilder */}
@@ -1891,6 +2140,12 @@ export function GipfelStage({
             />
           ))}
         </group>
+        <WorldVrBridge store={vr} />
+        {vrPresenting && xrHud && (
+          <Suspense fallback={null}>
+            <XrHudLazy {...xrHud} onCapture={(hand, captured) => manager.setXrCapture(hand, captured)} />
+          </Suspense>
+        )}
       </Canvas>
 
       <WorldTouchControls
@@ -1902,6 +2157,19 @@ export function GipfelStage({
           { id: 'primary', label: 'Aktion' },
         ]}
         {...(forceTouch ? { forceShow: true } : {})}
+        {...(touchPlacement
+          ? {
+              // Zonen aus der HUD-Aufstellung (H2 #1805); Blick-Stick nur in der Verfolger-Kamera, sonst wischen.
+              zones: {
+                ...(touchPlacement.rects.touchMove ? { move: touchPlacement.rects.touchMove } : {}),
+                ...(touchPlacement.rects.touchLook && cameraMode === 'third' ? { look: touchPlacement.rects.touchLook } : {}),
+                ...(touchPlacement.rects.touchActions ? { actions: touchPlacement.rects.touchActions } : {}),
+              },
+              mirrored: touchPlacement.mirrored,
+              swipeLook: cameraMode === 'third' && !touchPlacement.rects.touchLook,
+              cluster: <TouchCluster actions={GIPFEL_THUMBS} onPress={pressThumb} mirrored={touchPlacement.mirrored} factor={touchPlacement.factor} />,
+            }
+          : {})}
       />
     </div>
   );
@@ -1948,6 +2216,8 @@ export function GipfelWorldView({
   onGameEvent,
   loadLearnItems,
   reaction = null,
+  reactionChoices = [],
+  onReactionPick,
   onRunStart,
   onRunFinish,
 }: GipfelWorldViewProps) {
@@ -2137,6 +2407,21 @@ export function GipfelWorldView({
   const feed = useEventFeed();
   const { pin, push } = feed;
   const touchShown = forceTouch || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
+  // H2 (#1805): Radialmenü der Reaktionen, Tastenleiste und Lage der Touch-Steuerung aus dem HUD.
+  const [radialOpen, setRadialOpen] = useState(false);
+  const [placement, setPlacement] = useState<HudPlacement | null>(null);
+  const hasReactions = reactionChoices.length > 0 && Boolean(onReactionPick);
+  const onHudAction = useCallback(
+    (id: string) => {
+      if (id === 'radial' && hasReactions) setRadialOpen((open) => !open);
+    },
+    [hasReactions],
+  );
+  useHudKeys({ spec: GIPFEL_HUD, mode: 'laufen', onAction: onHudAction, enabled: !radialOpen && !activeGate });
+  useHudPad({ spec: GIPFEL_HUD, mode: 'laufen', onAction: onHudAction, enabled: !radialOpen && !activeGate });
+  const legend = useMemo(() => legendEntries(GIPFEL_HUD, 'laufen', device), [device]);
+  // VR (H3 #1806): Anzeige-Tafel an der Tischkante (Ziel, Sterne, Ereignisband mit Knöpfen) und Reaktionen als Fenster-Tafel.
+  const vrStore = useMemo(() => createWorldVrStore(), []);
   const lastScoreRef = useRef(hud.score);
   useEffect(() => {
     if (hud.score > lastScoreRef.current) push(`Stern gefunden: ${hud.score} von ${hud.totalStars}`, 'success');
@@ -2204,6 +2489,7 @@ export function GipfelWorldView({
                 {CAMERA_LABELS[mode]}
               </button>
             ))}
+            <WorldVrButton store={vrStore} className="gpf-btn" onEnter={() => setCameraMode('vrDiorama')} onError={(m) => push(m, 'warning')} />
           </div>
 
           <div className="gpf-group" role="group" aria-label="Optionen">
@@ -2340,18 +2626,63 @@ export function GipfelWorldView({
           onSound={onSound}
           {...(onGameEvent ? { onGameEvent } : {})}
           reaction={reaction}
+          touchPlacement={placement}
+          inputSuspended={radialOpen}
+          vrStore={vrStore}
+          xrHud={{
+            spec: GIPFEL_HUD,
+            mode: 'laufen',
+            view: 'diorama',
+            info: {
+              goal: { title: `Ziel: Gipfel ${course.name}`, ...(timeNote ? { note: timeNote } : {}) },
+              bars: [{ id: 'sterne', label: 'Sterne', value: hud.score, max: hud.totalStars, tone: 'good' }],
+              feed: feed.lines,
+            },
+            reactions: hasReactions
+              ? {
+                  tiles: reactionChoices.map((c) => ({ id: c.id, label: c.label, disabled: Boolean(c.locked) })),
+                  onPick: (id) => {
+                    onReactionPick?.(id);
+                    setRadialOpen(false);
+                  },
+                }
+              : null,
+            open: radialOpen ? 'radial' : null,
+            onOpen: (next) => setRadialOpen(next === 'radial'),
+            onAction: onHudAction,
+            onFeedback: (kind) => {
+              if (kind === 'select') onSound?.('stein-setzen');
+            },
+          }}
         />
 
         <HudRoot
           spec={GIPFEL_HUD}
           mode="laufen"
           touch={touchShown}
+          onPlaced={setPlacement}
           widgets={{
             goal: <GoalChip title={`Ziel: Gipfel ${course.name}`} note={timeNote} />,
             status: <StatusBars bars={[{ id: 'sterne', label: 'Sterne', value: hud.score, max: hud.totalStars, tone: 'good' }]} />,
             feed: <EventFeed lines={feed.lines} />,
+            radialButton: hasReactions ? (
+              <HudActionButton spec={GIPFEL_HUD} mode="laufen" action={GIPFEL_HUD.actions.find((a) => a.id === 'radial')} pressed={radialOpen} onPress={() => setRadialOpen((open) => !open)} />
+            ) : null,
+            keyLegend: <KeyLegend entries={legend} />,
           }}
-        />
+        >
+          {radialOpen && hasReactions && (
+            <RadialMenu
+              title="Reaktionen"
+              items={reactionChoices.map((c) => ({ id: c.id, label: c.label, disabled: c.locked, ...(c.note ? { note: c.note } : {}) }))}
+              onPick={(id) => {
+                onReactionPick?.(id);
+                setRadialOpen(false);
+              }}
+              onClose={() => setRadialOpen(false)}
+            />
+          )}
+        </HudRoot>
 
         {activeGate && currentRiddle && (
           <div className="gpf-overlay" role="dialog" aria-modal="true" aria-label={activeGate.label}>

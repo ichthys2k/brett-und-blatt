@@ -3,7 +3,7 @@ import { useDirectGamepad, useInputContext, useInputIntent } from './InputContex
 
 /**
  * Optionaler virtueller Zeiger (C8) als Fallback für freie Zeichen-/Sonderflächen.
- * Wird über L3 oder Select ein- und ausgeschaltet.
+ * Wird über R3 (rechten Stick drücken) ein- und ausgeschaltet (seit HUD H2 #1805).
  */
 export function SoftCursor() {
   const ctx = useInputContext();

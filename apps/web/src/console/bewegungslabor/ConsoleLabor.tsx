@@ -261,7 +261,7 @@ export function ConsoleLabor() {
             {doubleJump && <span className="spw-stat">Doppelsprung an: keine Zeitnahme</span>}
             {!hud.physicsReady && <span className="spw-stat">Physik lädt...</span>}
             <span className="spw-stat" data-hint="ducken">
-              Ducken (Bonus hinter dem Ziel, nicht in der Zeitnahme): <strong>Z</strong> (Taste links unten, auf deutscher Tastatur Y), Gamepad <strong>B</strong> oder <strong>R3</strong>, Handy „Ducken“. Halten = Ducken und Kriechen; im Sprint oder kurz vor der Landung = Rolle.
+              Ducken (Bonus hinter dem Ziel, nicht in der Zeitnahme): <strong>Z</strong> (Taste links unten, auf deutscher Tastatur Y), Gamepad <strong>B</strong>, Handy „Ducken“. Halten = Ducken und Kriechen; im Sprint oder kurz vor der Landung = Rolle.
             </span>
           </div>
         </header>

@@ -118,6 +118,54 @@ function assert(cond, msg) {
   if (!cond) throw new Error(msg);
 }
 
+/** Welten mit HUD (`WorldInfo.hud`, H2 #1805): Touch-Steuerung aus der HUD-Aufstellung, Reaktionen im Radialmenü. */
+const hudWorld = target === 'kloetzchenland' || target === 'gipfelhuepfer';
+const JUMP_SELECTOR = '.w3d-touch-btn-jump, .hud-thumb[data-hud-thumb="jump"]';
+const TOUCH_BUTTON_SELECTOR = '.w3d-touch-btn, .hud-thumb';
+
+/**
+ * Nichts vom HUD liegt über Sticks und Daumenknöpfen, kein Ziel unter 44 px, jeder Knopf hat einen Namen, und der
+ * Reaktionsknopf der Web-App fehlt (er lag früher über Band und Sternen, H1-Befund).
+ */
+async function checkHudTouch(page, label) {
+  const report = await page.evaluate(() => {
+    const box = (el) => {
+      const r = el.getBoundingClientRect();
+      // Plätze der Leiste außerhalb ihres sichtbaren Ausschnitts (gewischt) sind abgeschnitten.
+      const track = el.closest('.hud-hotbar-track');
+      if (!track || track === el) return { x: r.left, y: r.top, w: r.width, h: r.height };
+      const t = track.getBoundingClientRect();
+      const x = Math.max(r.left, t.left);
+      const y = Math.max(r.top, t.top);
+      return { x, y, w: Math.max(0, Math.min(r.right, t.right) - x), h: Math.max(0, Math.min(r.bottom, t.bottom) - y) };
+    };
+    const visible = (el) => {
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none';
+    };
+    const touch = [...document.querySelectorAll('.w3d-touch-stick, .hud-thumb')].filter(visible).map((el) => ({ name: el.getAttribute('aria-label') || el.className, ...box(el) }));
+    const hud = [...document.querySelectorAll('.hud-zone button, .hud-zone .hud-feed-line, .hud-zone .hud-goal, .hud-zone .hud-status, .hud-zone .hud-hotbar-track')]
+      .filter(visible)
+      .map((el) => ({ name: el.getAttribute('aria-label') || el.className, ...box(el) }));
+    const hit = (a, b) => a.w > 0 && a.h > 0 && b.w > 0 && b.h > 0 && a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
+    const overlaps = [];
+    for (const t of touch) for (const h of hud) if (hit(t, h)) overlaps.push(`${t.name} ↔ ${h.name}`);
+    const small = [...document.querySelectorAll('.hud-zone button, .hud-thumb')].filter(visible).filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width < 43.5 || r.height < 43.5;
+    }).map((el) => el.getAttribute('aria-label') || el.className);
+    const nameless = [...document.querySelectorAll('.hud-zone button, .hud-thumb')].filter((el) => !(el.getAttribute('aria-label') || el.textContent || '').trim()).length;
+    return { touch: touch.length, overlaps, small, nameless, reactions: document.querySelectorAll('.bub-world-reactions').length };
+  });
+  assert(report.touch >= 2, `${label}: Touch-Steuerung fehlt (${report.touch})`);
+  assert(report.overlaps.length === 0, `${label}: HUD überdeckt die Touch-Steuerung: ${report.overlaps.join(' | ')}`);
+  assert(report.small.length === 0, `${label}: Ziele unter 44 px: ${report.small.join(', ')}`);
+  assert(report.nameless === 0, `${label}: ${report.nameless} Knöpfe ohne Namen`);
+  assert(report.reactions === 0, `${label}: Reaktionsknopf der Web-App liegt in einer HUD-Welt`);
+  return report;
+}
+
 await waitForServer();
 
 const executablePath = resolveChromium();
@@ -307,11 +355,11 @@ try {
     assert(overflow <= 1, `Handy-Überbreite: ${overflow} px`);
 
     const stick = page.locator('.w3d-touch-stick-move');
-    const jumpBtn = page.locator('.w3d-touch-btn-jump');
+    const jumpBtn = page.locator(JUMP_SELECTOR).first();
     await stick.waitFor({ state: 'visible', timeout: 10_000 });
     await jumpBtn.waitFor({ state: 'visible', timeout: 10_000 });
 
-    const touchButtonCount = await page.locator('.w3d-touch-btn').count();
+    const touchButtonCount = await page.locator(TOUCH_BUTTON_SELECTOR).count();
     assert(touchButtonCount <= 3, `Handy: mehr als 3 Aktionsknöpfe (${touchButtonCount})`);
 
     const startCtx = await page.evaluate(() => window.__worldContext);
@@ -359,6 +407,8 @@ try {
     }
     assert(maxY > baseY + 0.1 || sawAir, `Handy: Touch-Sprung nicht erkannt (maxY=${maxY.toFixed(3)})`);
 
+    if (hudWorld) summary.mobileHud = await checkHudTouch(page, 'Handy hoch');
+
     const csp = await page.evaluate(() => window.__csp ?? []);
     assert(csp.length === 0, `Handy CSP-Verletzung: ${csp.join(' | ')}`);
     assert(errors.length === 0, `Handy Konsolen-/Seitenfehler: ${errors.join(' | ')}`);
@@ -372,6 +422,28 @@ try {
       metrics: afterTouchMove.metrics,
     };
     await context.close();
+  }
+
+  // 3. HUD-Welten im Querformat (844 × 390) und als Linkshänder (H2 #1805): Aufstellung ohne Überdeckung.
+  if (hudWorld) {
+    for (const leftHanded of [false, true]) {
+      const context = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+      await context.addInitScript((lh) => {
+        window.localStorage.setItem('brett-und-blatt:hud-layout', JSON.stringify({ size: lh ? 'gross' : 'mittel', leftHanded: lh }));
+      }, leftHanded);
+      const { page, errors } = await openWorldPage(context);
+      await page.locator(JUMP_SELECTOR).first().waitFor({ state: 'visible', timeout: 10_000 });
+      await page.waitForTimeout(300);
+      const label = leftHanded ? 'Handy quer, Linkshänder, groß' : 'Handy quer';
+      const report = await checkHudTouch(page, label);
+      if (leftHanded) {
+        const jump = await page.locator(JUMP_SELECTOR).first().boundingBox();
+        assert(jump && jump.x + jump.width / 2 < 844 / 2, `${label}: Sprungknopf liegt nicht links`);
+      }
+      assert(errors.length === 0, `${label}: Konsolen-/Seitenfehler: ${errors.join(' | ')}`);
+      summary[leftHanded ? 'landscapeLeftHud' : 'landscapeHud'] = report;
+      await context.close();
+    }
   }
 
   console.log(JSON.stringify(summary, null, 2));

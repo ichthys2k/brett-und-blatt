@@ -8,7 +8,7 @@ export const meta: WorldInfo = {
   id: 'gipfelhuepfer',
   name: 'Gipfelhüpfer',
   description:
-    '2.5D- und 3D-Jump\'n\'Run über fünf Brezelbacher Kurse (der Meisterpfad zeigt alle Bewegungs-Mechaniken) mit Geist-Bestzeit, Koop-Schaltern, optionalen Rätseltoren und VR-Diorama.',
+    '2.5D- und 3D-Jump\'n\'Run über sechs Brezelbacher Kurse (der Meisterpfad zeigt alle Bewegungs-Mechaniken, der Hüpfhain Gegner zum Draufspringen) mit Geist-Bestzeit, Koop-Schaltern, optionalen Rätseltoren und VR-Diorama.',
   genre: 'jump-and-run',
   players: { min: 1, max: 8 },
   cameras: ['side25d', 'third', 'vrDiorama'],
@@ -18,7 +18,8 @@ export const meta: WorldInfo = {
     'Leertaste, A oder der Sprungknopf springt: kurz antippen hüpft flach, Halten springt hoch. In der Luft greift die Figur Kanten (hängen, hochziehen) und rutscht oder springt an Wänden ab.',
     'X oder C, Gamepad-X und der Knopf „Hecht“ lassen dich nach vorn hechten, am Boden und in der Luft; mit W bzw. dem Stick nach vorn steigst du Leitern hinauf. Kinderregel: Wer abrutscht, springt sanft zum letzten Checkpoint zurück.',
     'Eis, Förderbänder, Trampoline, Rutschen und Windzonen verändern den Lauf; Drehbalken lassen dich nur kurz stolpern. Im Online-Raum kannst du Mitspielende anhechten – sie stolpern kurz, ohne Schaden.',
-    'Die Zeit läuft im festen 60-Hz-Schritt vom ersten Schritt bis ins Ziel, alle Fahnen müssen in Reihenfolge erreicht sein. Deine Bestzeit bleibt auf dem Gerät, ihr Geist läuft beim nächsten Mal mit; Lern-Rätseltore (Taste E) öffnen Abkürzungen.',
+    'Die Zeit läuft im festen 60-Hz-Schritt vom ersten Schritt bis ins Ziel, alle Fahnen müssen in Reihenfolge erreicht sein. Deine Bestzeit bleibt auf dem Gerät, ihr Geist läuft beim nächsten Mal mit; Lern-Rätseltore (Taste F oder Linksklick, am Gamepad RT, am Handy der Knopf „Aktion“) öffnen Abkürzungen.',
   ],
   draft: false,
+  hud: true,
 };

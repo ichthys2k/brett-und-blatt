@@ -7,16 +7,22 @@ import {
   Hotbar,
   HudActionButton,
   HudRoot,
+  KeyLegend,
+  LayoutPicker,
+  RadialMenu,
   StatusBars,
+  TouchCluster,
   useEventFeed,
+  useHudPrefs,
 } from '@brett-und-blatt/hud';
-import { applyIntent, createContainer, resolveHotbar, type Containers, type HudIntent, type HudSpec, type ItemId } from '@brett-und-blatt/hud/light';
+import { applyIntent, createContainer, hudSizeFactor, legendEntries, resolveHotbar, type Containers, type HudIntent, type HudSpec, type ItemId } from '@brett-und-blatt/hud/light';
 import { KnsButton, KnsSection } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 
 /*
  * Abschnitt „HUD“ der Schauseite (#1804, H1): die React-Bausteine aus `@brett-und-blatt/hud` mit Beispieldaten. Wird erst
  * beim Öffnen des Reiters nachgeladen, damit das Startbündel nicht wächst. Die Texte sind Beispiele.
+ * H2 (#1805): dazu Tastenleiste, Daumengruppe, Radialmenü und die Layout-Einstellung des Geräts.
  */
 
 const SPEC: HudSpec = {
@@ -93,6 +99,8 @@ export default function GalleryHud() {
     else feed.push('Geht hier nicht.', 'warning');
   };
   const actionOf = (id: string) => SPEC.actions.find((a) => a.id === id)!;
+  const [prefs, setPrefs] = useHudPrefs();
+  const [radial, setRadial] = useState(false);
   return (
     <>
       <KnsSection title="HudRoot" hint="Setzt die Bausteine nach placeWidgets in Zonen; Fenster liegen darüber. Ziffern 1–6 wählen, Umschalt-Klick im Fenster verschiebt.">
@@ -139,6 +147,43 @@ export default function GalleryHud() {
       <KnsSection title="AmountBar" hint="Menge beim Verschieben: 1, Hälfte, Alle und Feinschritt; Mausrad ändert die Zahl.">
         <div className="p-4">
           <AmountBar max={24} value={amount} onChange={setAmount} />
+        </div>
+      </KnsSection>
+      <KnsSection title="KeyLegend" hint="Höchstens fünf Tasten der zuletzt benutzten Eingabe; am Handy keine.">
+        <div className="p-4 flex flex-col gap-2">
+          <KeyLegend entries={legendEntries(SPEC, 'laufen', 'keyboard')} />
+          <KeyLegend entries={legendEntries(SPEC, 'laufen', 'gamepad')} />
+        </div>
+      </KnsSection>
+      <KnsSection title="TouchCluster und LayoutPicker" hint="Bis zu drei Daumenknöpfe in der Ecke (200 px); Größe und Linkshänder gelten für dieses Gerät.">
+        <div className="p-4">
+          <LayoutPicker value={prefs} onChange={setPrefs} />
+          <div style={{ position: 'relative', height: 220, marginTop: 12, borderRadius: 12, background: 'linear-gradient(#bfe3f2, #8fc48a)' }}>
+            <TouchCluster
+              actions={[actionOf('use'), actionOf('bag'), actionOf('mode')]}
+              mirrored={prefs.leftHanded}
+              factor={hudSizeFactor(prefs.size)}
+              onPress={(action, down) => {
+                if (down) feed.push(`${action.label} gedrückt`);
+              }}
+            />
+          </div>
+        </div>
+      </KnsSection>
+      <KnsSection title="RadialMenu" hint="Vier bis acht Einträge im Kreis; Ziffern, Steuerkreuz und A wählen, B oder Esc schließt.">
+        <div className="p-4">
+          <KnsButton onClick={() => setRadial(true)}>Reaktionen öffnen</KnsButton>
+          {radial && (
+            <RadialMenu
+              title="Reaktionen"
+              items={['Winken', 'Jubeln', 'Klatschen', 'Tanzen', 'Verbeugen', 'Daumen hoch'].map((label, i) => ({ id: `r${i}`, label, disabled: i === 5, ...(i === 5 ? { note: 'noch gesperrt' } : {}) }))}
+              onPick={(id) => {
+                feed.push(`Gewählt: ${id}`);
+                setRadial(false);
+              }}
+              onClose={() => setRadial(false)}
+            />
+          )}
         </div>
       </KnsSection>
     </>

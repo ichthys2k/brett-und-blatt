@@ -1,6 +1,6 @@
 # HUD und Inventar für die 3D-Welten (genreübergreifend)
 
-Stand: 18.12.2026 · **H0 und H1 umgesetzt** (Kern `packages/hud`, Pass-Block `inventar`, Klötzchenland-Beutel darüber; React-Bausteine, `placeWidgets`, Klötzchenland und Gipfelhüpfer umgezogen; Abweichungen in 8, H0 und H1) · Vorhaben [#1802](https://github.com/ichthys2k/brett-und-blatt/issues/1802) · Unter-Issues H0–H5: [#1803](https://github.com/ichthys2k/brett-und-blatt/issues/1803)–[#1808](https://github.com/ichthys2k/brett-und-blatt/issues/1808) (`status: Idee`) · baut auf [`welten-engine.md`](welten-engine.md) (#1611), [`konsole-styleguide.md`](konsole-styleguide.md) (#607/#635/#665) und [`quests.md`](quests.md) (#1648) auf · Grobplan: Claude-Doc „HUD und Inventar“ (https://claude.ai/artifact/Wi8wHMpCHUSXZ9Eij8fQsn)
+Stand: 18.12.2026 · **H0–H3 umgesetzt** (Kern `packages/hud`, Pass-Block `inventar`, Klötzchenland-Beutel darüber; React-Bausteine, `placeWidgets`, Klötzchenland und Gipfelhüpfer umgezogen; Daumengruppe, Radialmenü, Tastenleiste, Aufstellung je Gerät, Fernseher und Controller im Fenster; VR-Tafeln, Handfächer und Zielrahmen unter `@brett-und-blatt/hud/xr`, VR-Einstieg in Klötzchenland und Gipfelhüpfer; Abweichungen in 8, H0–H3) · Vorhaben [#1802](https://github.com/ichthys2k/brett-und-blatt/issues/1802) · Unter-Issues H0–H5: [#1803](https://github.com/ichthys2k/brett-und-blatt/issues/1803)–[#1808](https://github.com/ichthys2k/brett-und-blatt/issues/1808) (`status: Idee`) · baut auf [`welten-engine.md`](welten-engine.md) (#1611), [`konsole-styleguide.md`](konsole-styleguide.md) (#607/#635/#665) und [`quests.md`](quests.md) (#1648) auf · Grobplan: Claude-Doc „HUD und Inventar“ (https://claude.ai/artifact/Wi8wHMpCHUSXZ9Eij8fQsn)
 
 Diese Datei ist die verbindliche Spezifikation für die Umsetzung. **Bestand** heißt: liegt heute im Repo (mit Pfad). **(neu)** heißt: gibt es noch nicht und entsteht in der genannten Etappe. Jede Etappe wird erst nach Freigabe (`status: Ready`) durch Cornelius umgesetzt.
 
@@ -387,7 +387,7 @@ Sicherheitsrand überall: `max(12 px, env(safe-area-inset-*))`, im Konsolenrahme
 |                                      +                                           |
 |                                                                                  |
 |            LB  [1][2][3][4][5][6][7][8][9]  RB                                   |  hotbar: 9 × 7 u (84 px); LB/RB als Zeichen an den Enden
-|   A Springen · X Benutzen · Y Beutel · Start Menü                                |  Tastenleiste 6 u, immer sichtbar bei Controller
+|   A Springen · X Hecht · RT Benutzen · LT Sekundär · Start Menü                  |  Tastenleiste 6 u, immer sichtbar bei Controller
 +----------------------------------------------------------------------------------+
 ```
 
@@ -434,15 +434,19 @@ Diorama (vrDiorama): Leiste, Befehlskarte und Ziel liegen als Tafeln an der vord
 | Handlung | Maus + Tastatur | Touch | Gamepad | VR-Controller | VR-Hände |
 |---|---|---|---|---|---|
 | Laufen, Umsehen | WASD/Pfeile, Maus (Bestand) | Sticks, Wischen (Bestand) | Sticks (Bestand) | Sticks, Teleport (Bestand) | Teleport-Geste (Bestand) |
-| Benutzen (primär) | Linksklick, `F`, Enter (Bestand) | Daumenknopf A | X und **RT** (neu) | Abzug rechts | Kneifen rechts |
-| Sekundär (Abbauen, Abbrechen) | Rechtsklick kurz, `R` (Bestand) | Daumenknopf B | B und **LT** (neu) | Griff rechts bzw. B | Kneifen links |
+| Benutzen (primär) | Linksklick, `F`, Enter (Bestand) | Daumenknopf A | **RT** (mit HUD; ohne HUD weiter X) | Abzug rechts | Kneifen rechts |
+| Sekundär (Abbauen, Abbrechen) | Rechtsklick kurz, `R` (Bestand) | Daumenknopf B | B und **LT** (neu) | B (seit H3) | Kneifen links |
 | Springen | Leertaste | Daumenknopf (64 px) | A | A | – (Teleport) |
+| Schwimmen, Tauchen, Gleiten, Fliegen (#1823; keine neue Taste) | Leertaste **halten** = gleiten bzw. steigen (im Wasser antippen hüpft heraus), `S`/Pfeil runter sinkt | Sprungknopf halten, Stick zurück sinkt | A halten, Stick links zurück sinkt | A halten, Stick zurück | – (Teleport) |
+| Hecht (Aktionsknopf der Bewegung, #1762/#1822) | **`X`** (Welten ohne Modus-Aktion auch `C`) | Daumenknopf „Hecht“ | X | Griff rechts (seit H3) | – |
 | Platz in der Leiste wählen | `1`–`9`, **Mausrad** (neu) | Platz antippen, Leiste wischen | LB/RB (Bestand `onToolStep`) | Stick rechts hoch/runter bzw. Fächer antippen | Fächer antippen |
 | Beutel öffnen/schließen | **`B`** (neu, siehe 7.1) | Knopf „Beutel“ | **Y** (neu) | Y (links) | Handfläche zum Gesicht, Knopf „Beutel“ |
 | Modus wechseln | **`C`** (neu) | Knopf „Modus“ | Steuerkreuz hoch (bei `dpad: 'hud'`) | X (links) | Knopf am Fächer |
-| Radialmenü | **`G`** halten (wie `GestureWheel`) | Knopf lange halten oder antippen | Steuerkreuz runter halten + Stick | Stick links drücken + neigen | Faust öffnen (H3 klären) |
+| Radialmenü (Reaktionen) | **`G`** drücken; Wahl, Ziffer 1–8, `G` oder Esc schließt (nichts halten, Leitplanke 6; H2) | Knopf „Reaktionen“ antippen | Steuerkreuz runter (bei `dpad: 'hud'`; Gipfelhüpfer: Y), Steuerkreuz + A wählt, B schließt | Stick links drücken + neigen | Faust öffnen (H3 klären) |
+| Sprinten | Umschalt (Bestand) | – | **L3** (mit HUD; ohne HUD weiter Y, LT, RT oder L3) | – | – |
 | Karte groß | **`M`** (neu) | Karte antippen | Select | – (Tafel ansehen) | – |
 | Menü der Welt | Esc | Knopf „Menü“ | Start (Styleguide) | Menütaste | Menü am Fenster |
+| Zeiger der Konsole ein/aus | – | – | **R3** (Plattform, seit H2; früher L3/Select) | – | – |
 | **Im Behälterfenster** | | | | | |
 | Fokus bewegen | Maus, Pfeile | – | Steuerkreuz/Stick links | Strahl | Finger |
 | Aufnehmen / Ablegen | Linksklick, Enter | Antippen | A | Abzug | Antippen bzw. Kneifen |
@@ -452,14 +456,14 @@ Diorama (vrDiorama): Leiste, Befehlskarte und Ziel liegen als Tafeln an der vord
 | Reiter wechseln | `[` `]`, Bild↑/↓ | Reiter antippen | LB / RB | Reiter anstrahlen | Reiter antippen |
 | Suchen | Tippen ins Suchfeld | Suchfeld | Suchfeld mit A (Bildschirmtastatur) | – (Reiter genügen) | – |
 | Herstellen | Rezept wählen, Enter | Rezept antippen, „Herstellen“ | A auf Rezept, A auf „Herstellen“ | Abzug | Antippen |
-| Ablegen in die Welt | `X` (nur `allowDrop`) | Knopf „Hinlegen“ | R3 | Stapel aus dem Fenster ziehen | ebenso |
+| Ablegen in die Welt | Knopf „Hinlegen“ (`X` gehört dem Hecht) | Knopf „Hinlegen“ | Knopf „Hinlegen“ mit A (R3 gehört seit H2 dem Zeiger) | Stapel aus dem Fenster ziehen | ebenso |
 | Schließen | Esc, `B` | Tippen daneben, „Schließen“ | B | B | Fenster wegdrehen bzw. „Schließen“ |
 | **Strategie (H5)** | | | | | |
 | Auswählen, Rahmen | Klick, Ziehen | Tippen, Zwei-Finger-Rahmen bzw. Knopf „Alle hier“ | A, A halten = Kreis wächst | Strahl + Abzug, halten = Kreis | Kneifen |
 | Befehl am Ziel | Rechtsklick lang bzw. Befehlskarte | Befehlskarte, dann Ziel antippen | X auf Ziel | Abzug auf Ziel | Kneifen auf Ziel |
 | Gruppe merken / rufen | Umschalt + `1`–`5` / `1`–`5` | Gruppenknöpfe am Auswahlfeld | Steuerkreuz links/rechts | Fächerplätze | Fächerplätze |
 
-Dafür nötige Änderungen am Bestand (alle neu, H1/H2): `GamepadSource.ts` liest RT/LT als primär/sekundär statt Sprint (Sprint bleibt auf Y **nur**, wenn die Welt kein HUD hat, sonst auf L3); das Steuerkreuz bewegt die Figur nur noch bei `dpad: 'move'`; `WorldInputManager` bekommt Mausrad (`wheel`) für `onToolStep`. Zu klären ist die Doppelbelegung von L3 (Styleguide: „Zeiger ein/aus“, `GamepadSource`: Sprint), siehe Abschnitt 9.
+Umgesetzt in H1/H2: `GamepadSource.ts` liest mit HUD (`GamepadLayout.hud`) RT/LT als primär/sekundär, X nur als Hecht (`actionHeld`, seit dem Abgleich mit #1822 nicht mehr zugleich primär) und Sprint nur noch auf L3; ohne HUD (Brezelbach 3D, Sammelfieber) bleibt alles beim Alten. Das Steuerkreuz bewegt die Figur nur bei `dpad: 'move'`, sonst löst es die HUD-Aktionen des Modus aus (`bindingsFor` lässt Steuerkreuz-Bindungen bei `dpad: 'move'` weg). `WorldInputManager` blättert mit dem Mausrad (`onToolStep`). „Zeiger ein/aus“ liegt seit H2 auf **R3** (`packages/ui/src/input/gamepadMapping.ts`, Styleguide 5); R3 ist für Welten reserviert (`isReservedInput`). **Klötzchenland** (H2): `R` setzt immer, Drehen der Vorlage liegt auf **`V`** (Modus „bauen“, am Controller Steuerkreuz links), Reaktionen auf **`G`** (vorher war `R` dreifach belegt), `T` bzw. Steuerkreuz rechts öffnet den Tisch, `C`/`K` bzw. Steuerkreuz hoch wechselt den Modus, `X` bzw. Gamepad-X ist der Hecht (Bewegungskern #1822; `C` hechtet dort nicht). `B` öffnet nur den Beutel und setzt nicht. **Abgleich mit #1824/#1827 (18.12.2026):** Die allgemeine Option `WorldInputManagerOptions.gamepadActionButton` (vierter Parameter von `readGamepadSnapshot`/`pollFirstGamepad`, Standard 2 = X) bleibt für Welten ohne HUD, in denen X noch `primary` ist; Klötzchenland setzt sie nicht, weil dort RT abbaut und R3 den Zeiger schaltet – der Hecht bleibt am Controller **X**. Schwimmen, Tauchen, Gleiten und Fliegen (#1823) brauchen keine eigene Taste: Sie lesen nur `jumpHeld`/`jumpPressed` und die Stickachse (`climbAxis`), damit das Aufzeichnungsformat der Läufe gleich bleibt; daher keine neuen Einträge in `DEFAULT_BINDINGS`, HudSpecs, Tastenleisten oder Daumenzonen. Der Aktionsknopf (Hecht) tut im Wasser nichts.
 
 ### 4.3 Fokus und Rückmeldung
 
@@ -489,8 +493,8 @@ CSS: Klassen der Bausteine beginnen mit `hud-` und stehen in `packages/hud/src/h
 | `GoalChip` | `title`, `lines: { label; have; need }[]` (Form von `GoalStatus`) | – | H1 |
 | `Crosshair` / `TargetMarker` | `kind`, `active`, `label?` (Name des Ziels als Text daneben) | DOM-Punkt bzw. 3D-Rahmen | H1 / H3 |
 | `TouchCluster` | `actions: ActionDef[]` (≤ 3), `onPress(action, down)`, `mirrored` | `WorldTouchControls` (Bestand) wird erweitert, nicht ersetzt | H2 |
-| `RadialMenu` | `items: { action; label; icon }[]` (4–8), `open`, `onPick`, `onClose` | Geometrie von `GestureWheel` (Radius 72 px, Ziffern), neu als Baustein | H2 |
-| `LayoutPicker` | `layouts`, `value`, `onChange` (klein/mittel/groß, Linkshänder) | `KnsChoiceRow`, `KnsToggleRow` | H2 |
+| `RadialMenu` | `title`, `items: { id; label; icon?; disabled?; note? }[]` (4–8), `onPick`, `onClose` (offen = eingehängt) | Geometrie von `GestureWheel` (Radius ab 72 px, Ziffern; `radialLayout`), Fenster mit `aria-modal` | H2 |
+| `LayoutPicker` | `value: HudPrefs`, `onChange` (klein/mittel/groß, Linkshänder) | `KnsChoiceRow`, `KnsToggleRow`; Speicher `useHudPrefs` | H2 |
 | `KeyLegend` | `entries` aus `bindingsFor` (≤ 5) | Tastenleiste der Konsole | H2 |
 | `HudPanel3D`, `HandBar` | `panel: HudPanel3D`, `children` als Platzliste; Text auf Canvas-Textur | `handFan.ts` (aus `apps/xr/src/hand-fan.ts` übernommene Rechnung) | H3 |
 | `RecipeBook` | `recipes`, `canCraft(recipe)`, `onCraft(recipe, times)`, `queue?` | `KnsList`, `AmountBar` | H4 |
@@ -588,21 +592,44 @@ Prüfen: `corepack pnpm check`, `corepack pnpm build`, `node scripts/welt-raucht
 
 ### H2 – Handy und Controller (Größe L)
 
-- [ ] `TouchCluster` (Erweiterung von `WorldTouchControls`), `RadialMenu`, `LayoutPicker` (Größe, Linkshänder), `KeyLegend`.
-- [ ] `GamepadSource.ts`: RT/LT, `dpad`-Schalter; Fenster vollständig mit Steuerkreuz und A bedienbar (Fokus, LB/RB Reiter, LT/RT Menge, Y Schnellverschieben, X Großansicht, B schließen).
-- [ ] `DEFAULT_LAYOUTS` für `tv`; Daumenzonen-Regeln (200 px, höchstens 3 Knöpfe) in der Layout-Prüfung.
-- [ ] Gewählte Layout-Einstellung je Gerät gespeichert (lokal, kein Pass-Block).
+- [x] `TouchCluster` (Erweiterung von `WorldTouchControls`), `RadialMenu`, `LayoutPicker` (Größe, Linkshänder), `KeyLegend`.
+- [x] `GamepadSource.ts`: RT/LT, `dpad`-Schalter; Fenster vollständig mit Steuerkreuz und A bedienbar (Fokus, LB/RB Reiter, LT/RT Menge, Y Schnellverschieben, X Großansicht, B schließen).
+- [x] `DEFAULT_LAYOUTS` für `tv`; Daumenzonen-Regeln (200 px, höchstens 3 Knöpfe) in der Layout-Prüfung.
+- [x] Gewählte Layout-Einstellung je Gerät gespeichert (lokal, kein Pass-Block).
+- [x] Befunde aus H1 behoben: Daumenknöpfe über dem Blick-Stick, Reaktionsknopf der Web-App außerhalb des HUD, `R` dreifach belegt.
+
+Umgesetzt (18.12.2026, Chronik): Abweichungen und Ergänzungen gegenüber der Spezifikation:
+- **Leichter Teil:** `light/prefs.ts` (`HudPrefs`, Schlüssel `brett-und-blatt:hud-layout`, `parseHudPrefs`, Faktor klein 0,85 / mittel 1 / groß 1,2), `light/radial.ts` (`radialLayout`), in `place.ts` `thumbCluster` (erster Knopf 64 px in der Ecke, zweiter daneben, dritter darüber), `mirrorLayout`, `thumbProblems`, `HUD_TV_SAFE` (60 px), `THUMB_RADIUS` (200), `THUMB_MAX_BUTTONS` (3); in `actions.ts` `PAD_INPUTS`, `legendEntries` (höchstens 5), `inputShortLabel` (Steuerkreuz als Pfeil), `isDpadInput`, `ActionDef.prompt` (Knopf im Ereignisband zählt als sichtbar). Neue Bausteine `radialButton` und `keyLegend`. Die Größe wirkt nur auf Sticks und Daumenknöpfe; Leiste, Knöpfe und Text folgen weiter der Schriftgröße.
+- **Aufstellungen:** `tv` mit eigenem Rand 60 px (Form `tv` ab 1600 px Breite ohne feinen Zeiger, also mit Controller), LB/RB an den Enden der Leiste. Handy hoch: kein Blick-Stick, Umsehen durch Wischen auf der freien Fläche (`WorldTouchControls.swipeLook`), Beutel, Modus und Reaktionen als Säule am rechten Rand. Handy quer: Blick-Stick links neben der Daumengruppe, bei niedriger Bühne (Kopfzeilen über der Welt) weiter zur Mitte; Reaktionen, Modus und Beutel als Reihe oben rechts (außerhalb der Daumenzone); das Band ist quer höchstens 240 px breit. Neue Prüfgröße 844 × 300 (so viel bleibt in der Web-App unter den Kopfzeilen), dort bis 150 % Schrift. Sticks weichen nicht mehr aus, sondern nehmen ihren nächsten Ausweichplatz oder entfallen (dann Wischen). Punkt 8 von `hudContractChecks` prüft alle Größen und Linkshänder bei 100 % und 200 % Schrift und an den Touch-Prüfgrößen die Daumenzone (jeder Daumenknopf und der Bewegen-Stick innerhalb von 200 px um ihre Ecke, dort höchstens drei Knöpfe einschließlich Beutel, Modus, Menü, Reaktionen).
+- **Touch-Steuerung:** `HudRoot.onPlaced` meldet der Welt die Zonen; `WorldTouchControls` (welt3d) nimmt `zones`, `cluster` (`TouchCluster`), `mirrored`, `stickSize` und `swipeLook`. Die Daumenknöpfe zeigen nur das Symbol (Name im Vorleser-Text und `title`), weil „Abbauen“ in 56 px nicht lesbar passt.
+- **Controller in der Welt:** `useHudPad` liest die HUD-Tasten des Modus (Y Beutel, Steuerkreuz bei `dpad: 'hud'`) und hält, solange kein Fenster offen ist, die Absichten der Plattform von der Seite fern: Vorher verließ B die Welt (`history.back`), LB/RB wechselten die Reiter der Konsole, A drückte Knöpfe hinter der Bühne. Start bleibt der Schnellzugriff. `WorldInputManager.setSuspended` hält die Figur an, solange ein Fenster offen ist; eine beim Schließen noch gehaltene Taste zählt nicht als neuer Druck. Brezelbach 3D und Sammelfieber (H4/H5) behalten ihre Belegung und den alten Weg.
+- **Fenster mit dem Controller:** Fokus startet auf dem zuletzt benutzten Platz (sonst dem ersten belegten), LB/RB Reiter, LT/RT Menge in der Hand, Y Schnellverschieben (aufgenommener oder fokussierter Stapel), X Großansicht und B Schließen über die Plattform; Tastenzeile unten im Fenster. Am Fernseher und mit Controller deutlicher Fokusring.
+- **Zeiger ein/aus auf R3** (Entscheidung 7): `packages/ui/src/input/gamepadMapping.ts`, Styleguide 5, `docs/steam-deck.md`, `konsole-eignung.md`; R3 ist für Welten reserviert.
+- **Reaktionen:** Welten mit `WorldInfo.hud` bekommen die Reaktionen als `reactionChoices` und melden die Wahl mit `onReactionPick`; die Web-App blendet ihren Knopf „Reaktionen“ (`apps/web/src/console/welten/WorldReactions.tsx`, jetzt mit `useReactionChoices`) dort aus. In Klötzchenland: `G`, Steuerkreuz runter oder Knopf; in Gipfelhüpfer: `G`, Y oder Knopf (Steuerkreuz bewegt dort die Figur).
+- **Klötzchenland:** `R` setzt immer, Drehen auf `V` (Modus „bauen“, Steuerkreuz links, Knopf im Ereignisband statt in der Kopfzeile), Tisch auf `T`/Steuerkreuz rechts, Modus `C`/`K`/Steuerkreuz hoch, Einstellungen (Knopf „Menü“) mit `LayoutPicker`. Die Tastenleiste der Plattform weicht in Welten der des HUD.
+- **Abgleich mit dem Bewegungskern (#1822):** Hecht, Wandsprung, Kantengreifen und Leitern bleiben unverändert. Der Hecht ist die Standardaktion `hecht` (`worldInput: 'action'`, `X`, Daumenknopf „Hecht“, Gamepad X); Benutzen liegt am Controller deshalb nur auf RT (X ist keine Zweitbelegung mehr), `B` ist in Klötzchenland nur Beutel. Daumenknöpfe Klötzchenland: „laufen“ Sprung, Hecht, Abbauen; „bauen“ Sprung, Setzen, Abbauen (Drehen über `V`, Steuerkreuz links oder das Ereignisband). Gipfelhüpfer: Sprung, Hecht, Aktion (Kamera über die Kopfzeile, `V`/`R` oder LT). Punkt 5 von `hudContractChecks` lässt den Hecht in VR aus, bis die WebXR-Eingabe einen Aktionsknopf hat (H3).
+- **Proben:** `scripts/controller-probe.mjs` spielt Klötzchenland nur mit dem Controller (Beutel, Reiter, Menge, Schnellverschieben, Radialmenü, B/LB/RB ohne Fenster); `scripts/konsole-gesamtprobe.mjs` prüft das HUD von Klötzchenland in vier Größen mit Controller und Finger (Ziele, Namen, Fokus im Beutel); `scripts/welt-rauchtest.mjs` prüft in HUD-Welten, dass nichts vom HUD über Sticks und Daumenknöpfen liegt, hoch, quer und als Linkshänder in „groß“. Die Proben starten Chromium jetzt mit Software-WebGL.
+- **Offen für später:** Bei 844 × 300 und 200 % Schrift passen Ziel, Band und Leiste nicht zugleich (dann hilft Vollbild); die Kopfzeilen über der Welt bleiben bis zu einer eigenen Etappe. Mit dem Controller erreicht man die Kopfzeile der Welt (Kamera, Raum) nur über den Zeiger (R3) oder Start. Freies Verschieben der Knöpfe bleibt nach Entscheidung 3 für später.
 
 Prüfen: `corepack pnpm check`, `node scripts/welt-rauchtest.mjs`, `node scripts/controller-probe.mjs` und `node scripts/konsole-gesamtprobe.mjs` (um die Welten-HUD-Fälle erweitert, neu), Bilder in 390 × 844, 844 × 390, 1280 × 800, 1920 × 1080.
 
 ### H3 – VR (Größe L)
 
-- [ ] `packages/hud/src/xr/`: `HudPanel3D`, `HandBar`, `TargetMarker`; `handFan.ts` als reine Rechnung (aus `apps/xr/src/hand-fan.ts` übernommen, dort wiederverwendet statt kopiert, siehe Frage 6).
-- [ ] `DEFAULT_PANELS` für Ego/3rd und `vrDiorama`; VR-Teil der Layout-Prüfung (Abstände, Winkelgrößen, Auslösegeste).
-- [ ] Strahl und direktes Antippen, Haptik wie `apps/xr/src/haptics.ts`; kein kopffestes Element.
-- [ ] HUD-Anteil je Auge höchstens 8 Zeichenaufrufe und 2 000 Dreiecke; Welt bleibt in `PERF_BUDGET`.
+- [x] `packages/hud/src/xr/`: `HudPanel3D`, `HandBar`, `TargetMarker`; `handFan.ts` als reine Rechnung (aus `apps/xr/src/hand-fan.ts` übernommen, dort wiederverwendet statt kopiert, siehe Frage 6).
+- [x] `DEFAULT_PANELS` für Ego/3rd und `vrDiorama`; VR-Teil der Layout-Prüfung (Abstände, Winkelgrößen, Auslösegeste).
+- [x] Strahl und direktes Antippen, Haptik wie `apps/xr/src/haptics.ts`; kein kopffestes Element.
+- [x] HUD-Anteil je Auge höchstens 8 Zeichenaufrufe und 2 000 Dreiecke; Welt bleibt in `PERF_BUDGET`.
 
 Prüfen: `corepack pnpm check`, `corepack pnpm exec vitest run packages/hud tests/xr-faecher.test.ts tests/xr-leistung.test.ts`, Messung im Quest-Nachbau. Dafür gibt es heute nur `RAUCHTEST_CHROMIUM=/usr/bin/chromium node apps/xr/test/leistung.mjs` für die Taverne; für Welten entsteht in H3 eine entsprechende Messung (neu, als Erweiterung von `scripts/welt-rauchtest.mjs` oder eigenes Skript). Geräteprüfung auf der Quest 3 durch Cornelius.
+
+Umgesetzt (18.12.2026, Chronik): Abweichungen und Ergänzungen gegenüber der Spezifikation:
+- **Leichter Teil:** `light/panels.ts` (`DEFAULT_PANELS`, `panelsFor`, `panelProblems`, `xrPanelProblems`, `panelPose`, `needsFollow`, `xrHudDrawEstimate`, Grenzwerte `XR_*`), `light/handFan.ts` (`fanAttached`/`fanYaw` aus `apps/xr/src/hand-fan.ts`, dort nur noch weitergereicht; dazu `fanSlots`, `palmNormal`, `facingDot`, `stepPalmGesture` mit lockereren Schwellen als das Handgelenk-Menü der Taverne: 0,55/0,3, 250 ms), `light/haptics.ts` (die fünf Muster der Taverne, `apps/xr/src/haptics.ts` liest sie von hier). `HudPanel3D` hat neu `gap`, `view`, `trigger` (`always`/`palm`/`button`, Pflicht an der Hand) und `tilt`. Punkt 8 von `hudContractChecks` prüft für `ego` und `diorama` Abstände, Winkelgrößen, Lage unter der Augenlinie, Abstand der Ziele, Auslösegeste und die geschätzten Zeichenaufrufe.
+- **Zeichnen (`@brett-und-blatt/hud/xr`, three und R3F, keine neue Fremdbibliothek):** Tafeln als Canvas-Textur (`surface.ts`, 1400 px/m, höchstens 1024 px), `HudPanel3D`, `InfoPanel3D`, `WindowPanel3D`, `HandBar` (Fächer und drei Knöpfe Beutel/Modus/Reaktionen als eine Geometrie mit einem Atlas), `TargetMarker` (Kantenrahmen und Name), `XrHud` als Hülle mit Strahlen. `XrPointerHub` legt Strahlen aus `frame.getPose` je Bild selbst an (die `connected`-Ereignisse von three kommen vor dem Nachladen der Hülle), Abzug wählt, Antippen mit der Fingerspitze (1,5 cm, erneut ab 3,5 cm), Haptik beim Überfahren und Wählen. Ein vom HUD gefangener rechter Abzug wirkt nicht in der Welt (`WorldInputManager.setXrCapture`).
+- **Aufstellung:** Die Dioramakante liegt 0,8 m statt 0,5–0,7 m vom Auge, damit sie im Strahlbereich bleibt. Das Behälterfenster steht 15° (statt 20°) unter der Linie, damit es den Fächer an der Kante nicht verdeckt. Ziel, Status und Ereignisband teilen sich eine Tafel, Beutel und Reaktionen die Fenster-Tafel. Im Diorama liegt der Fächer an der Tischkante, solange die Hand unten ist, und springt mit der Handflächen-Geste an die Hand (wie der Kartenfächer der Taverne).
+- **Eingabe:** Sekundär liegt in VR auf B, der Hecht auf dem rechten Griff (`WorldInputManager` mit `padLayout.hud`; `inputMath` kennt `xr.actionHeld`). Punkt 5 lässt den Hecht nur noch für VR-Hände aus. Y Beutel, X Modus, Stick links drücken Reaktionen, Stick rechts hoch/runter Platz.
+- **Welten:** `WorldVrButton`, `WorldVrBridge` und `enterWorldVr` neu in `welt3d` (`src/xr/WorldVr.tsx`); Klötzchenland (Ansicht `diorama`, mit Ego-Komfort `ego`; Beutel wählt in den gewählten Platz, Zielrahmen statt Markierung) und Gipfelhüpfer (Ziel, Sterne, Ereignisband, Reaktionen; reicht jetzt die XR-Sitzung an `manager.sample` weiter). Die Hülle wird erst in der VR-Sitzung nachgeladen.
+- **Messung:** `node scripts/welt-vr-messung.mjs [ids] [--json <Datei>] [--bilder <Ordner>]` (nach `corepack pnpm build`, Quest-3-Nachbau IWER): betritt VR, prüft Fächer an der Hand und an der Kante, Beutel per Y, Strahlwahl in den Platz, Reaktionen; HUD je Auge (alle Objekte unter `userData.hud = 'root'`) und Welt je Auge gegen `XR_HUD_BUDGET` bzw. `PERF_BUDGET`. Stand: Klötzchenland HUD 4–5 Aufrufe / 26–28 Dreiecke, Welt 56–58 / 32 310; Gipfelhüpfer HUD 3–4 / 2–4, Welt 6–8 / 904.
+- **Offen:** Das Rätselfenster von Gipfelhüpfer ist in VR nicht zu sehen (DOM); Gipfelhüpfer wirkt im Diorama sehr groß (Bestand des Dioramas); der Zielrahmen erscheint in der Messung nicht (kein Ziel im Strahl), geschätzt 7 Aufrufe mit Rahmen. Handgesten (Faust für Reaktionen) bleiben offen.
 
 ### H4 – Bauen und Herstellen (Größe L)
 

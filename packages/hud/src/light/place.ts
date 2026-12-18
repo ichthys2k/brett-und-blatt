@@ -1,4 +1,5 @@
-import type { HudForm, HudLayout, HudPlacement, HudSpec, HudWidgetKind } from './layout';
+import type { HudAnchor, HudForm, HudLayout, HudPlacement, HudSpec, HudWidgetKind } from './layout';
+import { DEFAULT_HUD_PREFS, hudSizeFactor, type HudPrefs } from './prefs';
 
 /*
  * Lage der Bausteine auf dem Bildschirm (Abschnitt 2.4 und 3, H1 #1804): eine reine Rechnung `placeWidgets` aus Anker,
@@ -6,6 +7,8 @@ import type { HudForm, HudLayout, HudPlacement, HudSpec, HudWidgetKind } from '.
  * Rechnung garantiert: Bausteine überlappen nie, bleiben im Sicherheitsrand und Ziele sind mindestens 44 px groß.
  * Stößt ein Baustein an einen schon gesetzten, gibt die Leiste zuerst Plätze ab (der Rest wird gewischt) und rückt
  * dann wie jeder andere Baustein von seinem Anker weg; findet er keinen Platz, entfällt er (`missing`).
+ * H2 (#1805): Größe klein/mittel/groß und Linkshänder (`HudPrefs`), Fernseher-Aufstellung, Daumenknöpfe als Gruppe
+ * (`thumbCluster`) und die Daumenzonen-Regeln (`thumbProblems`: 200 px um die untere Ecke, höchstens drei Knöpfe).
  */
 
 export interface HudInsets {
@@ -44,10 +47,20 @@ export interface PlaceOptions {
   touch?: boolean;
   /** Zeilen in den Statusleisten (Standard 1). */
   statusBars?: number;
+  /** Größe und Linkshänder (Standard: mittel, rechts). */
+  prefs?: HudPrefs;
+  /** Daumenknöpfe in der Gruppe rechts unten (1–3, Standard 3). */
+  touchButtons?: number;
+  /** Blick-Stick sichtbar (nur mit `touch`; Standard: wenn die Aufstellung ihn führt). */
+  lookStick?: boolean;
 }
 
 export interface PlaceResult {
   form: HudForm;
+  /** Linkshänder: Aufstellung gespiegelt (die Daumenknöpfe liegen links unten). */
+  mirrored: boolean;
+  /** Faktor der Größe (klein 0,85, mittel 1, groß 1,2). */
+  factor: number;
   rects: PlacedWidget[];
   /** Bausteine, die keinen freien Platz fanden. */
   missing: HudWidgetKind[];
@@ -59,6 +72,12 @@ export const HUD_SAFE_MIN = 12;
 export const HUD_MIN_TARGET = 44;
 /** Wenigstens so viele Plätze der Leiste bleiben sichtbar, bevor sie ausweicht. */
 export const HUD_MIN_VISIBLE_SLOTS = 3;
+/** Rand rundum am Fernseher (5 u bei 1920 px, Abschnitt 3.4). */
+export const HUD_TV_SAFE = 60;
+/** Daumenzone: Viertelkreis mit diesem Halbmesser um jede untere Ecke (Abschnitt 3.1). */
+export const THUMB_RADIUS = 200;
+/** Höchstens so viele Aktionsknöpfe in einer Daumenzone (Leitplanke 1). */
+export const THUMB_MAX_BUTTONS = 3;
 /** Abstand zwischen zwei Bausteinen. */
 const GAP = 8;
 const SLOT_GAP = 6;
@@ -68,6 +87,58 @@ const STEP = 4;
 
 /** Bausteine, die nur Platz für die Touch-Steuerung der Welt (`WorldTouchControls`) freihalten. */
 export const TOUCH_RESERVED: readonly HudWidgetKind[] = ['touchMove', 'touchLook', 'touchActions'];
+
+/** Ein Daumenknopf: Mittelpunkt von der unteren Ecke der Gruppe aus (nach innen gemessen) und Halbmesser, in px. */
+export interface ThumbButton {
+  cx: number;
+  cy: number;
+  r: number;
+}
+
+/**
+ * Lage der Daumenknöpfe (`TouchCluster`): der erste (Springen, 64 px) sitzt in der Ecke, der zweite (56 px) daneben zur
+ * Bildmitte hin, der dritte darüber. Alle liegen bei jeder Größe innerhalb von 200 px um die Ecke.
+ */
+export function thumbCluster(count: number, factor = 1): { width: number; height: number; buttons: ThumbButton[] } {
+  const n = Math.max(1, Math.min(THUMB_MAX_BUTTONS, Math.round(count)));
+  const pad = 8;
+  const r0 = Math.max(HUD_MIN_TARGET / 2, Math.round(32 * factor));
+  const r1 = Math.max(HUD_MIN_TARGET / 2, Math.round(28 * factor));
+  const c0 = pad + r0;
+  const d = r0 + r1 + 10;
+  const buttons: ThumbButton[] = [{ cx: c0, cy: c0, r: r0 }];
+  if (n >= 2) buttons.push({ cx: c0 + d, cy: c0, r: r1 });
+  if (n >= 3) buttons.push({ cx: c0, cy: c0 + d, r: r1 });
+  return { width: n >= 2 ? c0 + d + r1 + pad : 2 * c0, height: n >= 3 ? c0 + d + r1 + pad : 2 * c0, buttons };
+}
+
+/** Kantenlänge eines Sticks (Bestand `WorldTouchControls`: 112 px, bis 540 px Breite 98 px) mit Faktor. */
+export function stickSize(width: number, factor = 1): number {
+  return Math.round((width <= 540 ? 98 : 112) * factor);
+}
+
+const MIRROR: Readonly<Record<HudAnchor, HudAnchor>> = {
+  'top-left': 'top-right',
+  top: 'top',
+  'top-right': 'top-left',
+  left: 'right',
+  center: 'center',
+  right: 'left',
+  'bottom-left': 'bottom-right',
+  bottom: 'bottom',
+  'bottom-right': 'bottom-left',
+};
+
+/** Linkshänder: links und rechts tauschen (Daumenzonen gespiegelt, Abschnitt 1 Leitplanke 6); mittige Versätze kehren sich um. */
+export function mirrorLayout(layout: HudLayout): HudLayout {
+  return {
+    form: layout.form,
+    places: layout.places.map((place) => {
+      const centred = place.anchor === 'top' || place.anchor === 'center' || place.anchor === 'bottom';
+      return { ...place, anchor: MIRROR[place.anchor], dx: centred && place.dx !== 0 ? -place.dx : place.dx };
+    }),
+  };
+}
 
 /** Kantenlänge eines Leistenplatzes je Form (Abschnitt 3). */
 export const HUD_SLOT_SIZE: Readonly<Record<HudForm, number>> = {
@@ -84,6 +155,7 @@ export const HUD_SLOT_SIZE: Readonly<Record<HudForm, number>> = {
  * für hoch und quer ist dieselbe.
  */
 export function hudForm(width: number, height: number, pointer: 'fine' | 'coarse' | 'none' = 'fine', xr = false): HudForm {
+  // Fernseher: großer Bildschirm ohne feinen Zeiger (Controller, Fernbedienung, große Tafel).
   if (xr) return 'xr';
   if (width >= 1600 && pointer !== 'fine') return 'tv';
   if (height > width && width < 1000) return 'phone-portrait';
@@ -94,9 +166,11 @@ export function hudForm(width: number, height: number, pointer: 'fine' | 'coarse
 const p = (widget: HudWidgetKind, anchor: HudPlacement['anchor'], dx = 0, dy = 0, hidden = false): HudPlacement => (hidden ? { widget, anchor, dx, dy, hidden } : { widget, anchor, dx, dy });
 
 /**
- * Grundaufstellungen (H1: Desktop und beide Handy-Formen; Fernseher folgt in H2 und nutzt bis dahin die Desktop-Aufstellung).
- * Reihenfolge = Vorrang beim Ausweichen; Knöpfe und Leiste unten rücken über die Daumenzonen. Der Blick-Stick liegt im
- * Daumenbereich rechts mit drin (`touchActions`).
+ * Grundaufstellungen je Form (H1: Desktop und Handy, H2: Fernseher, Blick-Stick und Daumenzonen). Reihenfolge = Vorrang
+ * beim Ausweichen. Auf dem Handy liegen links der Bewegen-Stick, rechts die Daumenknöpfe in der Ecke; quer liegt der
+ * Blick-Stick daneben zur Mitte hin, hoch wird gewischt. Beutel, Modus und Reaktionen liegen außerhalb der Daumenzonen
+ * (höchstens drei Knöpfe darin).
+ * Linkshänder spiegeln die Aufstellung (`mirrorLayout`).
  */
 export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
   desktop: {
@@ -104,18 +178,41 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
     places: [
       p('touchMove', 'bottom-left'),
       p('touchActions', 'bottom-right'),
-      p('touchLook', 'bottom-right', 0, 0, true),
+      p('touchLook', 'bottom-right', 0.3),
       p('crosshair', 'center'),
       p('menuButton', 'top-left'),
       p('goal', 'top'),
       p('minimap', 'top-right'),
       p('status', 'top-left', 0, 0.08),
       p('hotbar', 'bottom'),
+      p('keyLegend', 'bottom-left'),
       p('modeButton', 'bottom-right'),
       p('bagButton', 'bottom-right', 0, 0.08),
+      p('radialButton', 'left'),
       p('commandCard', 'bottom-right', 0, 0.18),
-      p('selection', 'bottom-left'),
-      p('feed', 'bottom-left', 0, 0.1),
+      p('selection', 'bottom-left', 0, 0.1),
+      p('feed', 'bottom-left', 0, 0.12),
+    ],
+  },
+  tv: {
+    form: 'tv',
+    places: [
+      p('touchMove', 'bottom-left'),
+      p('touchActions', 'bottom-right'),
+      p('touchLook', 'bottom-right', 0.3),
+      p('crosshair', 'center'),
+      p('menuButton', 'top-left'),
+      p('goal', 'top'),
+      p('minimap', 'top-right'),
+      p('status', 'top-left', 0, 0.08),
+      p('hotbar', 'bottom'),
+      p('keyLegend', 'bottom-left'),
+      p('modeButton', 'bottom-right'),
+      p('bagButton', 'bottom-right', 0, 0.08),
+      p('radialButton', 'left'),
+      p('commandCard', 'bottom-right', 0, 0.2),
+      p('selection', 'bottom-left', 0, 0.12),
+      p('feed', 'bottom-left', 0, 0.14),
     ],
   },
   'phone-portrait': {
@@ -123,14 +220,22 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
     places: [
       p('touchMove', 'bottom-left'),
       p('touchActions', 'bottom-right'),
-      p('touchLook', 'bottom-right', 0, 0, true),
+      // Hochformat: kein Blick-Stick, Umsehen durch Wischen auf der freien Fläche (Abschnitt 3.1).
+      p('touchLook', 'bottom-left', 0.282, 0, true),
       p('crosshair', 'center'),
       p('menuButton', 'top-left'),
       p('minimap', 'top-right'),
       p('goal', 'top'),
-      p('modeButton', 'bottom-right'),
-      p('bagButton', 'bottom-right'),
       p('hotbar', 'bottom-left'),
+      // Knöpfe als Säule am rechten Rand, weit über der Daumengruppe (nicht neben dem Fadenkreuz).
+      p('bagButton', 'right'),
+      p('bagButton', 'right', 0, -0.2),
+      p('modeButton', 'right', 0, -0.15),
+      p('modeButton', 'right', 0.2, -0.2),
+      p('radialButton', 'right', 0, -0.3),
+      p('radialButton', 'right', 0.2),
+      p('radialButton', 'top-right', 0, 0.22),
+      p('keyLegend', 'bottom', 0, 0, true),
       p('status', 'top-left', 0, 0.15),
       p('feed', 'top-left', 0, 0.16),
       p('commandCard', 'bottom-right', 0, 0.5),
@@ -142,26 +247,34 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
     places: [
       p('touchMove', 'bottom-left'),
       p('touchActions', 'bottom-right'),
-      p('touchLook', 'bottom-right', 0, 0, true),
+      p('touchLook', 'bottom-right', 0.46),
+      // Niedrige Bühne (Kopfzeilen über der Welt): weiter links, damit der Stick unten neben der Daumengruppe bleibt.
+      p('touchLook', 'bottom', 0.5),
       p('crosshair', 'center'),
       p('menuButton', 'top-left'),
       p('minimap', 'top-right'),
       p('goal', 'top'),
       p('status', 'top-left', 0.15),
-      p('hotbar', 'bottom-left', 0.42),
-      p('bagButton', 'bottom-right'),
-      p('modeButton', 'bottom-right'),
+      p('status', 'top-left', 0, 0.2),
+      p('hotbar', 'bottom-left', 0.5),
+      // Reaktionen, Modus und Beutel als Reihe oben rechts: außerhalb der Daumenzone auch bei niedriger Bühne.
+      p('radialButton', 'top-right'),
+      p('modeButton', 'top-right', 0.2),
+      p('bagButton', 'top-right', 0.4),
+      p('bagButton', 'right', 0, -0.15),
+      p('keyLegend', 'bottom', 0, 0, true),
       p('feed', 'top-left', 0, 0.16),
       // Ausweichplätze, wenn links oben kein Platz bleibt (große Schrift).
       p('feed', 'top-right', 0, 0.16),
       p('feed', 'top', 0, 0.16),
+      p('feed', 'top', -0.4, 0.3),
       p('commandCard', 'right', 0, -0.3),
       p('selection', 'top-left', 0, 0.2),
     ],
   },
 };
 
-/** Wirksame Aufstellung einer Form: eigene der Welt, sonst die Grundaufstellung (Fernseher bis H2 wie Desktop). */
+/** Wirksame Aufstellung einer Form: eigene der Welt, sonst die Grundaufstellung. */
 export function layoutFor(spec: Pick<HudSpec, 'layouts'> | undefined, form: HudForm): HudLayout {
   const own = spec?.layouts?.find((l) => l.form === form);
   if (own) return own;
@@ -182,11 +295,16 @@ export function feedLinesFor(form: HudForm): number {
   return form === 'phone-landscape' ? 2 : 3;
 }
 
+/** Breite der Zeichen „LB“/„RB“ an den Enden der Leiste am Fernseher (Abschnitt 3.4). */
+function shoulderWidth(form: HudForm, slot: number): number {
+  return form === 'tv' ? Math.round(slot * 0.6) + SLOT_GAP : 0;
+}
+
 function hotbarSize(form: HudForm, slots: number, text: number): Size {
   const slot = HUD_SLOT_SIZE[form];
   const n = Math.max(1, slots);
   return {
-    width: n * slot + (n - 1) * SLOT_GAP + 2 * SLOT_PAD,
+    width: n * slot + (n - 1) * SLOT_GAP + 2 * SLOT_PAD + 2 * shoulderWidth(form, slot),
     // Platz für den Namen des gewählten Gegenstands über der Leiste.
     height: slot + 2 * SLOT_PAD + Math.round(text * 1.35),
     target: slot,
@@ -197,18 +315,26 @@ function hotbarSize(form: HudForm, slots: number, text: number): Size {
 
 function sizeOf(widget: HudWidgetKind, form: HudForm, w: number, m: HudInsets, fontScale: number, options: PlaceOptions, slots: number): Size {
   const phone = form === 'phone-portrait' || form === 'phone-landscape';
+  const f = hudSizeFactor(options.prefs?.size);
   const text = (phone ? 16 : form === 'tv' ? 27 : 18) * fontScale;
   const inner = w - m.left - m.right;
+  // Die Größe (klein, mittel, groß) wirkt auf die Touch-Steuerung: Sticks und Daumenknöpfe.
   const button = phone ? 48 : form === 'tv' ? 72 : 56;
   switch (widget) {
     case 'hotbar':
       return hotbarSize(form, slots, text);
     case 'bagButton':
     case 'modeButton':
+    case 'radialButton':
       // Auf dem Handy nur Symbol mit Vorleser-Namen, sonst Symbol, Wort und Taste.
       return phone ? { width: button, height: button, target: button } : { width: Math.round(button + text * 7.5), height: button, target: button };
     case 'menuButton':
       return { width: button, height: button, target: button };
+    case 'keyLegend': {
+      // Tastenleiste: höchstens fünf Einträge in zwei Zeilen links unten (nur Anzeige).
+      const line = Math.round(text * 1.45) + 6;
+      return { width: Math.min(form === 'tv' ? 420 : 380, Math.round(inner * 0.32)), height: 2 * line + 8, target: 0 };
+    }
     case 'goal':
       return { width: Math.min(phone ? 320 : 560, inner - 2 * (button + GAP)), height: Math.round(text * 1.3 * 2 + 12), target: 0 };
     case 'status':
@@ -217,7 +343,10 @@ function sizeOf(widget: HudWidgetKind, form: HudForm, w: number, m: HudInsets, f
       // `slots` ist hier die Zeilenzahl: Der Feed gibt wie die Leiste zuerst Zeilen ab, bevor er ausweicht.
       const lines = Math.max(1, slots);
       const line = Math.max(HUD_MIN_TARGET, Math.round(text * 1.6)) + 4;
-      return { width: Math.min(phone ? 300 : 380, inner), height: lines * line + 8, target: HUD_MIN_TARGET, lines };
+      // Im Hochformat bleibt rechts Platz für die Knopfsäule (Beutel, Modus, Reaktionen).
+      // Quer neben der Zielanzeige (links von ihr) bleiben etwa 240 px.
+      const width = form === 'phone-portrait' ? Math.min(300, inner - (button + GAP)) : form === 'phone-landscape' ? Math.min(240, inner) : Math.min(380, inner);
+      return { width, height: lines * line + 8, target: HUD_MIN_TARGET, lines };
     }
     case 'crosshair':
       return { width: 32, height: 32, target: 0 };
@@ -225,18 +354,17 @@ function sizeOf(widget: HudWidgetKind, form: HudForm, w: number, m: HudInsets, f
       const size = phone ? 72 : 160;
       return { width: size, height: size, target: size };
     }
-    case 'touchMove': {
-      // Stick der Welt (112 px, bis 540 px Breite 98 px) mit 16 px Rand: Reservierung ab dem Sicherheitsrand.
-      const size = (w <= 540 ? 98 : 112) + 4;
+    case 'touchMove':
+    case 'touchLook': {
+      // Stick der Welt mit 4 px Rand: Reservierung ab dem Sicherheitsrand.
+      const size = stickSize(w, f) + 4;
       return { width: size, height: size, target: size };
     }
     case 'touchActions': {
-      // Daumenknöpfe (56 px, Sprung 64 px) und ggf. Blick-Stick: im Hochformat zwei Reihen, quer eine.
-      if (form === 'phone-portrait') return { width: Math.max(0, Math.min(270, inner - 116 - GAP)), height: 136, target: 56 };
-      return { width: Math.min(300, Math.round(w * 0.4)), height: 124, target: 56 };
+      // Daumenknöpfe als Gruppe in der Ecke (`thumbCluster`).
+      const cluster = thumbCluster(options.touchButtons ?? THUMB_MAX_BUTTONS, f);
+      return { width: cluster.width, height: cluster.height, target: Math.min(...cluster.buttons.map((b) => 2 * b.r)) };
     }
-    case 'touchLook':
-      return { width: 124, height: 124, target: 112 };
     case 'commandCard':
       return { width: 3 * button + 2 * SLOT_GAP, height: 2 * button + SLOT_GAP, target: button };
     case 'selection':
@@ -282,76 +410,85 @@ export function safeMargins(safe: Partial<HudInsets> = {}): HudInsets {
 /**
  * Rechtecke je Baustein für eine Fläche `width` × `height` (px). `fontScale` ist die Schriftgröße des Browsers geteilt
  * durch 16 px; Textbausteine wachsen mit, Ziele bleiben mindestens 44 px. Bausteine ohne freien Platz stehen in `missing`.
+ * Am Fernseher gilt rundum mindestens der Rand `HUD_TV_SAFE`.
  */
 export function placeWidgets(layout: HudLayout, width: number, height: number, safe: Partial<HudInsets> = {}, fontScale = 1, options: PlaceOptions = {}): PlaceResult {
-  const m = safeMargins(safe);
+  const prefs = options.prefs ?? DEFAULT_HUD_PREFS;
+  const tv = layout.form === 'tv';
+  const m = safeMargins(tv ? { top: Math.max(HUD_TV_SAFE, safe.top ?? 0), right: Math.max(HUD_TV_SAFE, safe.right ?? 0), bottom: Math.max(HUD_TV_SAFE, safe.bottom ?? 0), left: Math.max(HUD_TV_SAFE, safe.left ?? 0) } : safe);
   const fs = Math.max(0.5, fontScale);
+  const lay = prefs.leftHanded ? mirrorLayout(layout) : layout;
   const wanted = options.widgets ? new Set(options.widgets) : null;
-  const order = [...layout.places].filter((place) => !place.hidden && (!wanted || wanted.has(place.widget)));
-  // Touch-Reservierungen zuerst; ohne Touch-Steuerung entfallen sie.
-  const touch = order.filter((place) => TOUCH_RESERVED.includes(place.widget));
-  const rest = order.filter((place) => !TOUCH_RESERVED.includes(place.widget));
-  const queue = options.touch ? [...touch, ...rest] : rest;
+  const lookShown = options.lookStick ?? true;
+  const order = [...lay.places].filter((place) => !place.hidden && (!wanted || wanted.has(place.widget)) && (place.widget !== 'touchLook' || lookShown));
+  // Touch-Reservierungen zuerst (dazu das Fadenkreuz, das nie ausweicht); ohne Touch-Steuerung entfallen sie.
+  const first = (place: HudPlacement) => TOUCH_RESERVED.includes(place.widget) || place.widget === 'crosshair';
+  const touch = order.filter(first).sort((a, b) => Number(b.widget === 'crosshair') - Number(a.widget === 'crosshair'));
+  const rest = order.filter((place) => !first(place));
+  const queue = options.touch ? [...touch, ...rest] : [...touch.filter((place) => place.widget === 'crosshair'), ...rest];
   const rects: PlacedWidget[] = [];
   const missing: HudWidgetKind[] = [];
   const allSlots = Math.max(1, Math.min(9, options.hotbarSlots ?? 9));
   // Mehrere Einträge desselben Bausteins sind Ausweichplätze in dieser Reihenfolge.
   const groups = new Map<HudWidgetKind, HudPlacement[]>();
   for (const place of queue) groups.set(place.widget, [...(groups.get(place.widget) ?? []), place]);
+  const placeOptions = { ...options, prefs };
   for (const [widget, places] of groups) {
     let found: PlacedWidget | null = null;
     for (const place of places) {
-      found = placeOne(place, layout.form, width, height, m, fs, options, allSlots, rects);
+      found = placeOne(place, layout.form, width, height, m, fs, placeOptions, allSlots, rects);
       if (found) break;
     }
     if (found) rects.push(found);
     else missing.push(widget);
   }
-  return { form: layout.form, rects, missing };
+  return { form: layout.form, mirrored: prefs.leftHanded, factor: hudSizeFactor(prefs.size), rects, missing };
 }
 
 function placeOne(place: HudPlacement, form: HudForm, width: number, height: number, m: HudInsets, fs: number, options: PlaceOptions, allSlots: number, rects: readonly PlacedWidget[]): PlacedWidget | null {
-  {
-    const scale = Math.min(1.4, Math.max(0.8, place.scale ?? 1));
-    const free = (r: HudRect) => inside(r, width, height, m) && rects.every((o) => !overlaps(grow(r, GAP / 2), grow(o, GAP / 2)));
-    let found: PlacedWidget | null = null;
-    const minSlots = Math.min(allSlots, HUD_MIN_VISIBLE_SLOTS);
-    const maxLines = feedLinesFor(form);
-    const tries =
-      place.widget === 'hotbar'
-        ? Array.from({ length: allSlots - minSlots + 1 }, (_, i) => allSlots - i)
-        : place.widget === 'feed'
-          ? Array.from({ length: maxLines }, (_, i) => maxLines - i)
-          : [allSlots];
-    // Erst ohne Ausweichen mit weniger Plätzen versuchen (Leiste), dann ausweichen.
-    for (let shift = 0; !found && shift <= height; shift += STEP) {
-      for (const slots of tries) {
-        const size = sizeOf(place.widget, form, width, m, fs, options, slots);
-        const scaled = { width: size.width * (size.target ? Math.max(1, scale) : scale), height: size.height * (size.target ? Math.max(1, scale) : scale) };
-        const r = anchored(place, scaled, width, height, m, shift);
-        if (size.width <= 0 || size.height <= 0) break;
-        if (free(r)) {
-          found = { widget: place.widget, ...r, target: size.target > 0, targetSize: Math.round(size.target * Math.max(1, scale)) };
-          if (size.slots !== undefined) {
-            found.slots = size.slots;
-            found.slotSize = size.slotSize!;
-          }
-          if (size.lines !== undefined) found.lines = size.lines;
-          break;
+  const scale = Math.min(1.4, Math.max(0.8, place.scale ?? 1));
+  const free = (r: HudRect) => inside(r, width, height, m) && rects.every((o) => !overlaps(grow(r, GAP / 2), grow(o, GAP / 2)));
+  let found: PlacedWidget | null = null;
+  const minSlots = Math.min(allSlots, HUD_MIN_VISIBLE_SLOTS);
+  const maxLines = feedLinesFor(form);
+  const tries =
+    place.widget === 'hotbar'
+      ? Array.from({ length: allSlots - minSlots + 1 }, (_, i) => allSlots - i)
+      : place.widget === 'feed'
+        ? Array.from({ length: maxLines }, (_, i) => maxLines - i)
+        : [allSlots];
+  // Erst ohne Ausweichen mit weniger Plätzen versuchen (Leiste), dann ausweichen.
+  for (let shift = 0; !found && shift <= height; shift += STEP) {
+    for (const slots of tries) {
+      const size = sizeOf(place.widget, form, width, m, fs, options, slots);
+      const scaled = { width: size.width * (size.target ? Math.max(1, scale) : scale), height: size.height * (size.target ? Math.max(1, scale) : scale) };
+      const r = anchored(place, scaled, width, height, m, shift);
+      if (size.width <= 0 || size.height <= 0) break;
+      if (free(r)) {
+        found = { widget: place.widget, ...r, target: size.target > 0, targetSize: Math.round(size.target * Math.max(1, scale)) };
+        if (size.slots !== undefined) {
+          found.slots = size.slots;
+          found.slotSize = size.slotSize!;
         }
+        if (size.lines !== undefined) found.lines = size.lines;
+        break;
       }
-      // Anzeigen in der Mitte (Fadenkreuz) weichen nicht aus.
-      if (place.anchor === 'center') break;
     }
-    return found;
+    // Anzeigen in der Mitte (Fadenkreuz) weichen nicht aus, Sticks auch nicht (ein Stick oben ist keiner für den Daumen):
+    // passt ein Stick nicht, gilt sein nächster Ausweichplatz, sonst entfällt er (Umsehen durch Wischen).
+    if (place.anchor === 'center' || place.widget === 'touchLook' || place.widget === 'touchMove') break;
   }
+  return found;
 }
 
 /** Prüfgrößen der Layout-Prüfung (Abschnitt 2.7) je Form mit Sicherheitsrand; Touch nur auf dem Handy. */
-export const LAYOUT_PROBES: readonly { form: HudForm; width: number; height: number; safe: Partial<HudInsets>; touch: boolean }[] = [
+export const LAYOUT_PROBES: readonly { form: HudForm; width: number; height: number; safe: Partial<HudInsets>; touch: boolean; fonts?: readonly number[] }[] = [
   { form: 'phone-portrait', width: 390, height: 844, safe: { top: 47, bottom: 34 }, touch: true },
   { form: 'phone-portrait', width: 360, height: 640, safe: {}, touch: true },
   { form: 'phone-landscape', width: 844, height: 390, safe: { left: 47, right: 47, bottom: 21 }, touch: true },
+  // In der Web-App bleiben unter den Kopfzeilen im Querformat nur etwa 300 px (H2 #1805); bei 200 % Schrift reicht das
+  // nicht für Ziel, Band und Leiste zugleich (dann hilft Vollbild), geprüft wird bis 150 %.
+  { form: 'phone-landscape', width: 844, height: 300, safe: {}, touch: true, fonts: [1, 1.5] },
   { form: 'desktop', width: 1280, height: 800, safe: {}, touch: false },
   { form: 'desktop', width: 1920, height: 1080, safe: {}, touch: false },
   { form: 'tv', width: 1920, height: 1080, safe: { top: 60, right: 60, bottom: 60, left: 60 }, touch: false },
@@ -376,6 +513,58 @@ export function layoutProblems(result: PlaceResult, width: number, height: numbe
     }
   }
   for (const widget of result.missing) if (wanted.includes(widget)) problems.push(`${where}: kein Platz für ${widget}`);
+  return problems;
+}
+
+/** Aktionsknöpfe, die in der Daumenzone mitzählen (Sticks und die Leiste zählen nicht: sie wählen, sie lösen nichts aus). */
+const THUMB_COUNTED: readonly HudWidgetKind[] = ['bagButton', 'modeButton', 'menuButton', 'radialButton', 'commandCard'];
+
+function distanceToRect(px: number, py: number, r: HudRect): number {
+  const dx = Math.max(r.x - px, 0, px - (r.x + r.width));
+  const dy = Math.max(r.y - py, 0, py - (r.y + r.height));
+  return Math.hypot(dx, dy);
+}
+
+/**
+ * Daumenzonen-Regeln (H2 #1805, Abschnitt 3.1, Leitplanke 1) für eine Aufstellung mit Touch-Steuerung: Jeder Daumenknopf
+ * und der Bewegen-Stick liegen ganz im Viertelkreis von 200 px um ihre untere Ecke des Sicherheitsrands; in jeder
+ * Daumenzone liegen höchstens drei Aktionsknöpfe (Daumenknöpfe plus Knöpfe wie Beutel oder Modus, die hineinragen).
+ */
+export function thumbProblems(result: PlaceResult, width: number, height: number, safe: Partial<HudInsets>, touchButtons = THUMB_MAX_BUTTONS): string[] {
+  const m = result.form === 'tv' ? safeMargins({ top: HUD_TV_SAFE, right: HUD_TV_SAFE, bottom: HUD_TV_SAFE, left: HUD_TV_SAFE, ...safe }) : safeMargins(safe);
+  const where = `${result.form} ${width}×${height}${result.mirrored ? ' links' : ''} ×${result.factor}`;
+  const problems: string[] = [];
+  const bottom = height - m.bottom;
+  const corners = { left: { x: m.left, y: bottom }, right: { x: width - m.right, y: bottom } };
+  const counts = { left: 0, right: 0 };
+  const cluster = result.rects.find((r) => r.widget === 'touchActions');
+  if (cluster) {
+    const side = result.mirrored ? 'left' : 'right';
+    const c = corners[side];
+    const geo = thumbCluster(touchButtons, result.factor);
+    for (const b of geo.buttons) {
+      // Mittelpunkt in Bildschirmkoordinaten: von der unteren Ecke der Gruppe nach innen.
+      const x = side === 'right' ? cluster.x + cluster.width - b.cx : cluster.x + b.cx;
+      const y = cluster.y + cluster.height - b.cy;
+      const reach = Math.hypot(x - c.x, y - c.y) + b.r;
+      if (reach > THUMB_RADIUS + 0.5) problems.push(`${where}: Daumenknopf liegt ${Math.round(reach)} px von der Ecke (höchstens ${THUMB_RADIUS})`);
+    }
+    counts[side] += geo.buttons.length;
+  }
+  const move = result.rects.find((r) => r.widget === 'touchMove');
+  if (move) {
+    const c = corners[result.mirrored ? 'right' : 'left'];
+    const r = Math.min(move.width, move.height) / 2;
+    const reach = Math.hypot(move.x + move.width / 2 - c.x, move.y + move.height / 2 - c.y) + r;
+    if (reach > THUMB_RADIUS + 0.5) problems.push(`${where}: Bewegen-Stick liegt ${Math.round(reach)} px von der Ecke`);
+  }
+  for (const r of result.rects) {
+    if (!THUMB_COUNTED.includes(r.widget)) continue;
+    for (const side of ['left', 'right'] as const) if (distanceToRect(corners[side].x, corners[side].y, r) < THUMB_RADIUS) counts[side] += 1;
+  }
+  for (const side of ['left', 'right'] as const) {
+    if (counts[side] > THUMB_MAX_BUTTONS) problems.push(`${where}: ${counts[side]} Knöpfe in der Daumenzone ${side === 'left' ? 'links' : 'rechts'} (höchstens ${THUMB_MAX_BUTTONS})`);
+  }
   return problems;
 }
 

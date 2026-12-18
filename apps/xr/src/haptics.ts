@@ -5,35 +5,18 @@
  * nicht, deshalb antworten alle verbundenen Controller (leicht genug, um nicht zu stören).
  */
 
-export type HapticKind = 'hover' | 'select' | 'move' | 'turn' | 'error';
+import { XR_HAPTIC_PATTERNS, XR_HOVER_MIN_GAP_MS, XR_VIBRATION_STORE, type XrHapticKind, type XrHapticPulse } from '@brett-und-blatt/hud/light';
 
-/** Stärke (0–1) und Dauer (ms) je Impuls; ein Muster ist eine Folge von Impulsen mit Pausen. */
-export interface Pulse {
-  strength: number;
-  ms: number;
-  /** Pause bis zum nächsten Impuls des Musters. */
-  gap?: number;
-}
+export type HapticKind = XrHapticKind;
+export type Pulse = XrHapticPulse;
 
-export const PATTERNS: Record<HapticKind, Pulse[]> = {
-  hover: [{ strength: 0.12, ms: 15 }],
-  select: [{ strength: 0.35, ms: 35 }],
-  move: [{ strength: 0.7, ms: 80 }],
-  turn: [
-    { strength: 0.45, ms: 60, gap: 70 },
-    { strength: 0.45, ms: 60 },
-  ],
-  error: [
-    { strength: 0.8, ms: 40, gap: 50 },
-    { strength: 0.8, ms: 40, gap: 50 },
-    { strength: 0.8, ms: 40 },
-  ],
-};
+/** Muster je Ereignis; seit HUD H3 (#1806) gemeinsam mit den VR-Tafeln der Welten in `@brett-und-blatt/hud/light`. */
+export const PATTERNS = XR_HAPTIC_PATTERNS;
 
 /** Hover-Impulse höchstens so oft, damit schnelles Überfahren nicht brummt. */
-const HOVER_MIN_GAP_MS = 90;
+const HOVER_MIN_GAP_MS = XR_HOVER_MIN_GAP_MS;
 
-const STORE = 'brett-und-blatt-xr-vibration';
+const STORE = XR_VIBRATION_STORE;
 let enabled = readEnabled();
 let lastHover = 0;
 let sessionOf: () => XRSession | null = () => null;

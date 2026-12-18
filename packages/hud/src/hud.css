@@ -13,9 +13,10 @@
   color: var(--color-ink, #1f2a33);
 }
 
-/* Fenster liegen außerhalb der Wurzel (Dialog), brauchen dieselben Farben. */
+/* Fenster und Daumenknöpfe liegen außerhalb der Wurzel (Dialog, Touch-Ebene der Welt), brauchen dieselben Farben. */
 .hud-root,
-.hud-window {
+.hud-window,
+.hud-thumbs {
   --hud-panel: color-mix(in srgb, var(--color-surface, #fffaf0) 90%, transparent);
   --hud-line: var(--color-line, #d5c8b1);
   --hud-accent: var(--color-accent, #2f6c3d);
@@ -100,6 +101,14 @@
   align-items: flex-start;
   gap: 2px;
   width: 100%;
+  min-width: 0;
+}
+
+.hud-hotbar-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
   min-width: 0;
 }
 
@@ -611,6 +620,223 @@
 
 .hud-window-hotbar .hud-slot {
   --hud-slot: 52px;
+}
+
+/* --- H2 (#1805): Tastenleiste, Daumengruppe, Radialmenü, Aufstellung, Fernseher --- */
+
+.hud-zone-keyLegend {
+  align-items: flex-end;
+}
+
+.hud-zone-radialButton {
+  justify-content: flex-end;
+}
+
+.hud-legend,
+.hud-window-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3em 0.9em;
+  margin: 0;
+  padding: 0.3em 0.7em;
+  border-radius: var(--hud-radius);
+  background: var(--hud-panel);
+  color: var(--color-ink, #1f2a33);
+  font-size: var(--kns-text-s, 1rem);
+}
+
+.hud-window-legend {
+  margin-top: 0.75em;
+  background: transparent;
+  padding: 0;
+}
+
+.hud-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  white-space: nowrap;
+}
+
+.hud-legend-verb {
+  font-weight: 600;
+}
+
+/* Daumengruppe (TouchCluster): Lage aus `thumbCluster`, Knöpfe rund, der erste groß in der Ecke. */
+.hud-thumbs {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.hud-thumbs[data-mirrored='1'] {
+  right: auto;
+  left: 0;
+}
+
+.hud-thumb {
+  position: absolute;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1em;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: var(--kns-text-s, 1rem);
+  line-height: 1.1;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  opacity: 0.92;
+}
+
+.hud-thumb .hud-icon {
+  width: 46%;
+  height: 46%;
+}
+
+/* Springen zeigt nach oben. */
+.hud-thumb[data-hud-thumb='jump'] .hud-icon {
+  transform: rotate(-90deg);
+}
+
+.hud-thumb-main {
+  background: var(--hud-accent);
+  color: var(--hud-accent-ink);
+}
+
+/* Gegen die Grundform der Spielknöpfe (`bub-game-button`): rund, ohne Innenabstand, kleine Beschriftung. */
+:root .hud-thumbs .hud-thumb.bub-game-button {
+  gap: 0;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 0.8rem;
+  line-height: 1.05;
+}
+
+:root .hud-thumbs .hud-thumb-main.bub-game-button {
+  border-color: var(--hud-accent);
+  background: var(--hud-accent);
+  color: var(--hud-accent-ink);
+}
+
+:root .hud-radial .hud-radial-item.bub-game-button,
+:root .hud-radial .hud-radial-close.bub-game-button {
+  min-height: 44px;
+  padding: 0.2em 0.4em;
+  font-size: var(--kns-text-s, 1rem);
+}
+
+:root .hud-radial .hud-radial-close.bub-game-button {
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.4em;
+}
+
+.hud-thumb-pressed {
+  transform: scale(0.94);
+  opacity: 1;
+}
+
+/* Radialmenü: Fenster mit Einträgen im Kreis */
+.hud-radial-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+}
+
+.hud-radial-shade {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, #000 35%, transparent);
+}
+
+.hud-radial {
+  --hud-radius: calc(1.25 * var(--kns-u, 8px));
+  position: relative;
+  max-width: 100vw;
+  max-height: 100vh;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-surface, #fffaf0) 88%, transparent);
+  color: var(--color-ink, #1f2a33);
+  outline: none;
+}
+
+.hud-radial-item,
+.hud-radial-close {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.2em 0.4em;
+  border-radius: var(--hud-radius);
+  font-weight: 700;
+  font-size: var(--kns-text-s, 1rem);
+  line-height: 1.15;
+  text-align: center;
+}
+
+.hud-radial-close {
+  border-radius: 50%;
+  font-size: 1.4em;
+}
+
+.hud-radial-key {
+  position: absolute;
+  top: 2px;
+  left: 6px;
+  font-size: 0.75em;
+  opacity: 0.7;
+}
+
+.hud-radial-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-radial-item:disabled {
+  opacity: 0.5;
+}
+
+.hud-layout-picker {
+  display: grid;
+  gap: 0.5em;
+}
+
+/* Fernseher (Abschnitt 3.5): deutlicher Fokusring für den Controller */
+.hud-root[data-hud-form='tv'] .hud-slot:focus-visible,
+.hud-root[data-hud-form='tv'] .hud-action:focus-visible,
+:root[data-input-mode='gamepad'] .hud-cell:focus-visible,
+:root[data-input-mode='gamepad'] .hud-tab:focus-visible,
+:root[data-input-mode='gamepad'] .hud-radial-item:focus-visible {
+  outline: calc(0.5 * var(--kns-u, 8px)) solid var(--color-focus, var(--hud-accent));
+  outline-offset: 3px;
+}
+
+.hud-hotbar-shoulder {
+  align-self: center;
+  flex: none;
+  font-size: 0.85em;
+  opacity: 0.85;
+}
+
+/* In den Welten weicht die Tastenleiste der Plattform der Tastenleiste des HUD. */
+:root:has([data-world-stage] .hud-root) .bub-prompt-bar {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
