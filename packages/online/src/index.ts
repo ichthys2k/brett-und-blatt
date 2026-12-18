@@ -78,7 +78,7 @@ export * from './series-book';
 export * from './package-share';
 export * from './push';
 export * from './webpush';
-export { DEADLINE_LEAD_MS, PUSH_SENDS_PER_RUN, claimSilently, newTournamentPushState, nextPushWakeup, planTournamentPush, pushApplies, pushStateFromJSON, pushStateToJSON, runTournamentPush, type PushNotice, type TournamentPushState } from './tournament/push';
+export { DEADLINE_LEAD_MS, PUSH_SENDS_PER_RUN, PUSH_SENT_MAX, claimSilently, newTournamentPushState, nextPushWakeup, planTournamentPush, pruneSent, pushApplies, pushStateFromJSON, pushStateToJSON, runTournamentPush, type PushNotice, type TournamentPushState } from './tournament/push';
 export { TTL_TURN_S, deliverTurnPush } from './room-push';
 export * from './tavern';
 export * from './ai-quota';
