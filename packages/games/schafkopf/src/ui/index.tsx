@@ -186,7 +186,7 @@ export function SchafkopfBoard({
       {view.phase === 'doubling' && legalMoves.length > 0 && (
         <div className="p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-300 dark:border-rose-800 rounded-xl flex items-center justify-between">
           <span className="text-sm font-medium text-rose-900 dark:text-rose-200">
-            Möchtest du stoßen (Wert verdoppeln)?
+            {view.retour ? 'Retour: Möchtest du zurückstoßen (Wert noch einmal verdoppeln)?' : 'Möchtest du stoßen (Wert verdoppeln)?'}
           </span>
           <div className="flex gap-2">
             <button
