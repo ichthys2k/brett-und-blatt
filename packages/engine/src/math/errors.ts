@@ -2002,6 +2002,7 @@ export const ERROR_RULES: Readonly<Record<string, ErrorRuleInfo>> = {
   'reihe-strom-teilt': { label: 'Strom in der Reihenschaltung auf die Lampen aufgeteilt', topics: ['Physik'] },
   'reihe-strom-addiert': { label: 'Strom in der Reihenschaltung verdoppelt statt gleich gelassen', topics: ['Physik'] },
   'reihe-widerstand-vergessen': { label: 'Widerstand der zweiten Lampe in der Reihenschaltung vergessen', topics: ['Physik'] },
+  'reihe-wie-parallel': { label: 'Reihenschaltung wie eine Parallelschaltung gerechnet (Ströme der Lampen addiert)', topics: ['Physik'] },
   'ausfall-strom-null': { label: 'Nach dem Ausfall eines Zweigs den Gesamtstrom auf null gesetzt', topics: ['Physik'] },
   'parallel-strom-halbiert': { label: 'Nach dem Ausfall eines Zweigs den Gesamtstrom halbiert statt den Zweigstrom abzuziehen', topics: ['Physik'] },
   // Physik: Fehlvorstellungen (#1859), Katalog in `physics/misconceptions.ts`

@@ -208,7 +208,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   },
   'gleichfoermig-gleich-geradlinig': {
     label: 'Gleichförmig heißt nur, dass der Körper geradeaus fährt',
-    explanation: 'Gleichförmig bedeutet, dass die Geschwindigkeit nach Betrag und Richtung gleich bleibt: In gleichen Zeiten werden gleiche Strecken zurückgelegt. Auch auf einer geraden Bahn kann ein Körper schneller oder langsamer werden.',
+    explanation: 'Gleichförmig bedeutet, dass die Geschwindigkeit gleich groß bleibt: In gleichen Zeiten werden gleiche Strecken zurückgelegt. Auch auf einer geraden Bahn kann ein Körper schneller oder langsamer werden.',
     topic: 'Bewegung und Kräfte',
     grade: 7,
   },

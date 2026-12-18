@@ -9,7 +9,7 @@
 #bub paket:{"id":"ph8-05-paare","name":"Physik Klasse 8 – Licht und Reflexion (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
 bub:physik:ph8-05:p-sonne	Brett & Blatt::Physik::Licht und Reflexion	Sonne	Lichtquelle: erzeugt selbst Licht	fach::physik klasse::8 niveau::g niveau::m niveau::e
 bub:physik:ph8-05:p-mond	Brett & Blatt::Physik::Licht und Reflexion	Mond	Nur beleuchtet: wirft Sonnenlicht zurück	fach::physik klasse::8 niveau::g niveau::m niveau::e
-bub:physik:ph8-05:p-schwarzer-stoff	Brett & Blatt::Physik::Licht und Reflexion	schwarzer Stoff in der Sonne	absorbiert viel Licht und wird warm	fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-05:p-schwarzer-stoff	Brett & Blatt::Physik::Licht und Reflexion	schwarzer Stoff in der Sonne	absorbiert viel Licht und wird warm	fach::physik klasse::8 niveau::g niveau::m niveau::e
 bub:physik:ph8-05:p-raue-wand	Brett & Blatt::Physik::Licht und Reflexion	raue Wand	streut das Licht in viele Richtungen	fach::physik klasse::8 niveau::g niveau::m niveau::e
 bub:physik:ph8-05:p-glatter-spiegel	Brett & Blatt::Physik::Licht und Reflexion	glatter Spiegel	reflektiert das Licht gerichtet	fach::physik klasse::8 niveau::g niveau::m niveau::e
 bub:physik:ph8-05:p-einfallswinkel	Brett & Blatt::Physik::Licht und Reflexion	Einfallswinkel 30 Grad	Reflexionswinkel 30 Grad	fach::physik klasse::8 niveau::g niveau::m niveau::e
