@@ -1004,6 +1004,24 @@ function decodeEntry(kind: LearnKind, entry: unknown): LearnItem | null {
  */
 export function decodeLearnOption(text: unknown, minItems = 1): LearnOptionValue | null {
   if (typeof text !== 'string' || text.length === 0 || text.length > LEARN_OPTION_MAX) return null;
+  // Kleiner Zwischenspeicher: Raum-Infos dekodieren dieselbe Option immer wieder, samt Prüfung aller Vorlagen (PKG-4).
+  const cacheKey = `${minItems}|${text}`;
+  const cached = decodeCache.get(cacheKey);
+  if (cached !== undefined) {
+    decodeCache.delete(cacheKey);
+    decodeCache.set(cacheKey, cached);
+    return cached === null ? null : structuredClone(cached);
+  }
+  const decoded = decodeLearnOptionUncached(text, minItems);
+  decodeCache.set(cacheKey, decoded === null ? null : structuredClone(decoded));
+  if (decodeCache.size > DECODE_CACHE_MAX) decodeCache.delete(decodeCache.keys().next().value as string);
+  return decoded;
+}
+
+const DECODE_CACHE_MAX = 8;
+const decodeCache = new Map<string, LearnOptionValue | null>();
+
+function decodeLearnOptionUncached(text: string, minItems: number): LearnOptionValue | null {
   let value: unknown;
   try {
     value = JSON.parse(text);
