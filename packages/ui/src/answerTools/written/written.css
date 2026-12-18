@@ -177,3 +177,31 @@ button.bub-wcalc-slot {
     animation: none;
   }
 }
+
+/* Dezimalzahlen (#1780): Das Komma sitzt als eigenes Zeichen rechts unten auf der Kästchenlinie, nie in einer eigenen Spalte. */
+.bub-wcalc-dot {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  justify-self: end;
+  transform: translateX(50%);
+  color: var(--color-ink);
+  font-size: calc(var(--wc-size) * 0.62);
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+}
+.bub-wcalc-dot-result {
+  color: var(--color-accent);
+}
+/* Graue, ergänzte Endnull: steht schon da, das Kind muss sie nicht schreiben. */
+.bub-wcalc-zero {
+  color: color-mix(in srgb, var(--color-muted) 70%, transparent);
+  font-weight: 500;
+}
+/* Anzahl der Nachkommastellen bzw. Verschiebung des Kommas: kleine Notiz. */
+.bub-wcalc-places {
+  color: color-mix(in srgb, var(--color-accent) 80%, var(--color-ink));
+}

@@ -14,6 +14,7 @@ import {
   pressKey,
   selectCell,
   submitText,
+  visibleCommas,
   visibleLines,
   writtenAnswer,
   type CalcState,
@@ -218,5 +219,104 @@ describe('Anmeldung', () => {
     expect(answerToolComponent(SUB)).not.toBeNull();
     const html = renderToStaticMarkup(<AnswerInput onSubmit={() => {}} tool={SUB} />);
     expect(html).not.toContain('aria-label="Ziffernblock"');
+  });
+});
+
+describe('Dezimalzahlen (#1780)', () => {
+  const DECIMAL = ['schriftlich(plus; 3,75; 12,4)', 'schriftlich(minus; 17,1; 7,22)', 'schriftlich(mal; 3,75; 1,2)', 'schriftlich(mal; 0,3; 0,2)', 'schriftlich(geteilt; 7,5; 5)', 'schriftlich(geteilt; 0,75; 4)', 'schriftlich(geteilt; 3,6; 0,4)', 'schriftlich(geteilt-dezimal; 7; 4)'];
+
+  it('geführt: alle Aufgaben mit den erwarteten Eingaben (auch „,“) bis zur Antwort mit Komma', () => {
+    for (const spec of DECIMAL) {
+      for (const method of spec.includes('minus') ? (['abziehen-entbuendeln', 'ergaenzen-erweitern', 'abziehen-erweitern', 'ergaenzen-entbuendeln'] as const) : [undefined]) {
+        const l = layoutOf(spec, method);
+        let s = initialCalcState(l, 'guided');
+        for (const st of l.steps) {
+          s = type(l, 'guided', s, st.expected);
+          expect(s.feedback, `${spec} ${st.expected}`).toBeNull();
+        }
+        expect(isFinished(l, s, 'guided'), spec).toBe(true);
+        expect(submitText(l, s, 'guided')).toBe(l.result);
+      }
+    }
+  });
+
+  it('Kommas erscheinen: die der Zahlen gleich, das im Ergebnis nach der letzten Nachkommastelle', () => {
+    const l = layoutOf('schriftlich(plus; 3,75; 12,4)');
+    let s = initialCalcState(l, 'guided');
+    expect(visibleCommas(l, s, 'guided')).toHaveLength(2);
+    s = type(l, 'guided', s, l.steps[0]!.expected); // Hundertstel
+    expect(visibleCommas(l, s, 'guided')).toHaveLength(2);
+    s = type(l, 'guided', s, l.steps[1]!.expected); // Zehntel
+    expect(visibleCommas(l, s, 'guided')).toHaveLength(3);
+    expect(visibleCommas(l, initialCalcState(l, 'free'), 'free')).toHaveLength(2);
+  });
+
+  it('die graue Endnull steht von Anfang an da und ist keine Eingabe', () => {
+    const l = layoutOf('schriftlich(plus; 3,75; 12,4)');
+    const view = cellViews(l, initialCalcState(l, 'guided'), 'guided').find((v) => v.cell.pad)!;
+    expect(view.visible).toBe(true);
+    expect(view.text).toBe('0');
+    expect(view.slot).toBe(false);
+    expect(l.steps.some((st) => st.cellId === view.cell.id)).toBe(false);
+  });
+
+  it('Multiplikation: falsche Stellenzahl gibt den Hinweis, Eingabe „,“ ist nur erlaubt, wenn ein Komma erwartet wird', () => {
+    const l = layoutOf('schriftlich(mal; 3,75; 1,2)');
+    let s = initialCalcState(l, 'guided');
+    for (const st of l.steps.slice(0, -1)) s = type(l, 'guided', s, st.expected);
+    s = type(l, 'guided', s, '2');
+    expect(s.feedback).toMatchObject({ kind: 'wrong', error: 'nachkommastellen-gezaehlt' });
+    expect(feedbackText(s.feedback!)).toMatch(/Nachkommastellen/);
+    expect(pressKey(l, initialCalcState(l, 'guided'), 'guided', ',').entry).toBe('');
+    const div = layoutOf('schriftlich(geteilt; 7,5; 5)');
+    expect(pressKey(div, initialCalcState(div, 'guided'), 'guided', ',')).not.toBeNull();
+  });
+
+  it('Allein: die Antwort entsteht aus den Kästchen, bei der Multiplikation setzt die Stellenzahl des Kindes das Komma', () => {
+    const l = layoutOf('schriftlich(mal; 3,75; 1,2)');
+    const values = Object.fromEntries(l.steps.map((st) => [st.cellId, st.expected]));
+    expect(writtenAnswer(l, values)).toBe('4,500');
+    const places = l.steps.find((st) => st.kind === 'places')!;
+    expect(writtenAnswer(l, { ...values, [places.cellId]: '2' })).toBe('45,00');
+    expect(writtenAnswer(l, { ...values, [places.cellId]: '' })).toBe('4500');
+    const small = layoutOf('schriftlich(mal; 0,3; 0,2)');
+    expect(writtenAnswer(small, Object.fromEntries(small.steps.map((st) => [st.cellId, st.expected])))).toBe('0,06');
+
+    const add = layoutOf('schriftlich(plus; 3,75; 12,4)');
+    expect(writtenAnswer(add, Object.fromEntries(add.steps.map((st) => [st.cellId, st.expected])))).toBe('16,15');
+    const sub = layoutOf('schriftlich(minus; 0,5; 0,25)', 'ergaenzen-entbuendeln');
+    expect(writtenAnswer(sub, Object.fromEntries(sub.steps.map((st) => [st.cellId, st.expected])))).toBe('0,25');
+    const div = layoutOf('schriftlich(geteilt; 0,75; 4)');
+    expect(writtenAnswer(div, Object.fromEntries(div.steps.map((st) => [st.cellId, st.expected])))).toBe('0,1875');
+    expect(writtenAnswer(layoutOf('schriftlich(geteilt; 3,6; 0,4)'), {})).toBe('');
+  });
+
+  it('Allein: Prüfen findet die falsche Kommastelle', () => {
+    const l = layoutOf('schriftlich(geteilt; 3,6; 0,4)');
+    const values = Object.fromEntries(l.steps.map((st) => [st.cellId, st.expected]));
+    const s = checkAll(l, { ...initialCalcState(l, 'free'), values: { ...values, [l.steps[0]!.cellId]: '0' } });
+    expect(s.feedback).toMatchObject({ kind: 'wrong', error: 'komma-nicht-verschoben' });
+    expect(feedbackText(s.feedback!)).toMatch(/ganze Zahl/);
+  });
+
+  it('die umgeformte Aufgabe der Division durch eine Dezimalzahl erscheint erst nach dem Verschieben', () => {
+    const l = layoutOf('schriftlich(geteilt; 3,6; 0,4)');
+    let s = initialCalcState(l, 'guided');
+    const hidden = (st: CalcState) => cellViews(l, st, 'guided').filter((v) => v.cell.auto && v.cell.role === 'digit' && v.visible).length;
+    expect(hidden(s)).toBe(0);
+    s = type(l, 'guided', s, '1');
+    expect(hidden(s)).toBe(3);
+  });
+
+  it('wird gezeichnet: Kommas, graue Null, Taste „,“ und Beschriftung mit Komma', () => {
+    const add = renderToStaticMarkup(<WrittenCalc spec="schriftlich(plus; 3,75; 12,4)" tool={parseAnswerTool('schriftlich(plus; 3,75; 12,4)') as WrittenAnswerTool} onSubmit={() => {}} mode="guided" />);
+    expect(add).toContain('bub-wcalc-dot');
+    expect(add).toContain('bub-wcalc-zero');
+    expect(add).toContain('3,75 + 12,4');
+    expect(add).not.toContain('aria-label="Komma"');
+    const div = renderToStaticMarkup(<WrittenCalc spec="schriftlich(geteilt; 7,5; 5)" tool={parseAnswerTool('schriftlich(geteilt; 7,5; 5)') as WrittenAnswerTool} onSubmit={() => {}} mode="guided" />);
+    expect(div).toContain('aria-label="Komma"');
+    const plain = renderToStaticMarkup(<WrittenCalc spec="schriftlich(plus; 12; 30)" tool={parseAnswerTool('schriftlich(plus; 12; 30)') as WrittenAnswerTool} onSubmit={() => {}} mode="guided" />);
+    expect(plain).not.toContain('bub-wcalc-dot');
   });
 });

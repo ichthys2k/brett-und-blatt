@@ -572,14 +572,25 @@ const WRITTEN_EXAMPLES = {
   geteiltRest: "schriftlich(geteilt; 844; 8)",
 } as const;
 
+/** Dezimalzahlen (#1780): Komma unter Komma, Nachkommastellen zählen, Komma im Ergebnis, Teiler mit Komma. */
+const WRITTEN_DECIMAL_EXAMPLES = {
+  plus: "schriftlich(plus; 3,75; 12,4)",
+  minus: "schriftlich(minus; 17,1; 7,22)",
+  mal: "schriftlich(mal; 3,75; 1,2)",
+  geteilt: "schriftlich(geteilt; 0,75; 4)",
+  geteiltDezimal: "schriftlich(geteilt; 3,6; 0,4)",
+} as const;
+
 /** Antwort-Werkzeug „Schriftlich rechnen“ (#1776): alle vier Rechenarten, die Verfahren der Subtraktion und die drei Modi. */
 function Written() {
   const [op, setOp] = useState<"plus" | "minus" | "mal" | "geteilt">("minus");
   const [rest, setRest] = useState(true);
+  const [decimal, setDecimal] = useState(false);
+  const [decimalDivisor, setDecimalDivisor] = useState(false);
   const [method, setMethod] = useState<SubtractionMethod>("abziehen-entbuendeln");
   const [mode, setMode] = useState<WrittenMode>("guided");
   const [answer, setAnswer] = useState<string | null>(null);
-  const spec = op === "geteilt" && rest ? WRITTEN_EXAMPLES.geteiltRest : WRITTEN_EXAMPLES[op];
+  const spec = decimal ? (op === "geteilt" && decimalDivisor ? WRITTEN_DECIMAL_EXAMPLES.geteiltDezimal : WRITTEN_DECIMAL_EXAMPLES[op]) : op === "geteilt" && rest ? WRITTEN_EXAMPLES.geteiltRest : WRITTEN_EXAMPLES[op];
   const tool = parseAnswerTool(spec)!;
   return (
     <>
@@ -595,7 +606,9 @@ function Written() {
             { value: "geteilt", label: "Division" },
           ]}
         />
-        {op === "geteilt" && <KnsToggleRow label="Mit Rest" hint="844 : 8 = 105 R 4" checked={rest} onChange={(value) => { setRest(value); setAnswer(null); }} />}
+        <KnsToggleRow label="Dezimalzahlen" hint="3,75 + 12,4: Komma unter Komma, graue Endnullen; bei mal zählt das Kind die Nachkommastellen" checked={decimal} onChange={(value) => { setDecimal(value); setAnswer(null); }} />
+        {op === "geteilt" && !decimal && <KnsToggleRow label="Mit Rest" hint="844 : 8 = 105 R 4" checked={rest} onChange={(value) => { setRest(value); setAnswer(null); }} />}
+        {op === "geteilt" && decimal && <KnsToggleRow label="Teiler mit Komma" hint="3,6 : 0,4: erst das Komma verschieben, dann 36 : 4" checked={decimalDivisor} onChange={(value) => { setDecimalDivisor(value); setAnswer(null); }} />}
         {op === "minus" && (
           <KnsChoiceRow
             label="Verfahren"
