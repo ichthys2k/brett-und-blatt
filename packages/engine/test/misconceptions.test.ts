@@ -23,7 +23,7 @@ const HEAD = '#separator:tab\n#html:true\n#notetype:Brett & Blatt: Quizfrage\n#d
 const quiz = (columns: string[], rows: string[][]): string => `${HEAD}#columns:guid\t${columns.join('\t')}\n#guid column:1\n${rows.map((r) => r.join('\t')).join('\n')}\n`;
 
 describe('Katalog der Fehlvorstellungen', () => {
-  it('hat mindestens 25 Einträge mit Kennung, Kurztext, Erklärung, Thema und Klasse 7–11', () => {
+  it('hat mindestens 25 Einträge mit Kennung, Kurztext, Erklärung, Thema und Klasse 5–13', () => {
     expect(MISCONCEPTION_IDS.length).toBeGreaterThanOrEqual(25);
     for (const id of MISCONCEPTION_IDS) {
       const m = MISCONCEPTIONS[id]!;
@@ -32,7 +32,7 @@ describe('Katalog der Fehlvorstellungen', () => {
       expect(m.explanation.trim().length, `${id}: Erklärung`).toBeGreaterThan(40);
       expect(m.explanation, `${id}: Erklärung ist keine bloße Wiederholung des Kurztexts`).not.toBe(m.label);
       expect(m.topic.trim(), `${id}: Thema`).not.toBe('');
-      expect(m.grade, `${id}: Klasse`).toBeGreaterThanOrEqual(7);
+      expect(m.grade, `${id}: Klasse`).toBeGreaterThanOrEqual(5);
       expect(m.grade, `${id}: Klasse`).toBeLessThanOrEqual(13);
     }
   });

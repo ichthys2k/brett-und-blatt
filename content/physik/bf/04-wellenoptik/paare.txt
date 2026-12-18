@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"bf-04-paare","name":"Physik Basisfach – Wellenoptik Basis (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bf-04:p-einfach-kleiner-d	Brett & Blatt::Physik::Wellenoptik Basis	Doppelspalt mit kleinerem Spaltabstand	Weiter auseinanderliegende helle Streifen	fach::physik klasse::12 klasse::13
+bub:physik:bf-04:p-schirm-doppelt	Brett & Blatt::Physik::Wellenoptik Basis	Schirmabstand verdoppelt	Streifenabstand verdoppelt	fach::physik klasse::12 klasse::13
+bub:physik:bf-04:p-rot-blau-streifen	Brett & Blatt::Physik::Wellenoptik Basis	Rotes statt blaues Licht am Doppelspalt	Größerer Streifenabstand	fach::physik klasse::12 klasse::13
+bub:physik:bf-04:p-mehr-striche	Brett & Blatt::Physik::Wellenoptik Basis	Gitter mit mehr Strichen je Millimeter	Größerer Winkel der Maxima	fach::physik klasse::12 klasse::13
+bub:physik:bf-04:p-gleichung	Brett & Blatt::Physik::Wellenoptik Basis	Gittergleichung	n · λ = g · sin α	fach::physik klasse::12 klasse::13
+bub:physik:bf-04:p-gu-gitter	Brett & Blatt::Physik::Wellenoptik Basis	Gangunterschied benachbarter Gitterspalte	Δs = g · sin α	fach::physik klasse::12 klasse::13
+bub:physik:bf-04:p-hoechste-ordnung	Brett & Blatt::Physik::Wellenoptik Basis	Höchste Ordnung am Gitter	Größte ganze Zahl bis g : λ	fach::physik klasse::12 klasse::13
+bub:physik:bf-04:p-spektrum-rand	Brett & Blatt::Physik::Wellenoptik Basis	Äußerer Rand eines Gitterspektrums	Rot, die größte Wellenlänge	fach::physik klasse::12 klasse::13
+bub:physik:bf-04:p-laser-gitter	Brett & Blatt::Physik::Wellenoptik Basis	Laserlicht am Gitter	Scharfe Punkte in einer Farbe	fach::physik klasse::12 klasse::13
+bub:physik:bf-04:p-spektrometer	Brett & Blatt::Physik::Wellenoptik Basis	Aufgabe eines Gitterspektrometers	Licht nach Wellenlängen auffächern	fach::physik klasse::12 klasse::13

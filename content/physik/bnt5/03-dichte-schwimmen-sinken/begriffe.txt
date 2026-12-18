@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"bnt5-03-begriffe","name":"Physik Klasse 5 – Dichte, Schwimmen und Sinken (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bnt5-03:b-masse	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Masse	Eine Größe, die sagt, wie viel Stoff in einem Körper steckt. Man misst sie in Gramm oder Kilogramm.	wiegen<br>Gramm<br>Kilogramm<br>schwer<br>Waage	Hängt nicht vom Ort ab			fach::physik klasse::5
+bub:physik:bnt5-03:b-volumen	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Volumen	Die Größe, die sagt, wie viel Platz ein Körper einnimmt.	Platz<br>Liter<br>Raum<br>groß<br>Milliliter	Man misst es zum Beispiel mit dem Messzylinder			fach::physik klasse::5
+bub:physik:bnt5-03:b-dichte	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Dichte	Sie sagt, wie viel Masse ein Stoff bei gleichem Platz hat. Stoffe mit großer Dichte sind bei gleicher Größe schwerer.	Masse<br>Volumen<br>schwer<br>Stoff<br>Platz	Eisen hat mehr davon als Holz			fach::physik klasse::5
+bub:physik:bnt5-03:b-waage	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Waage	Ein Messgerät, mit dem man die Masse bestimmt.	wiegen<br>Gramm<br>Masse<br>Gewicht<br>Kilogramm	In der Küche steht oft eine			fach::physik klasse::5
+bub:physik:bnt5-03:b-messzylinder	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Messzylinder	Ein hohes Glas mit Skala, mit dem man das Volumen von Flüssigkeiten misst.	Milliliter<br>Volumen<br>Glas<br>Skala<br>Wasser	Hat eine lange schmale Form			fach::physik klasse::5
+bub:physik:bnt5-03:b-milliliter	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Milliliter	Eine Einheit für das Volumen. 1000 davon sind ein Liter.	Liter<br>Volumen<br>ml<br>Einheit<br>Wasser	Eine kleine Einheit für Flüssigkeiten			fach::physik klasse::5
+bub:physik:bnt5-03:b-gramm	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Gramm	Eine Einheit für die Masse. 1000 davon sind ein Kilogramm.	Masse<br>g<br>Kilogramm<br>Einheit<br>wiegen	Eine Büroklammer hat etwa eins			fach::physik klasse::5
+bub:physik:bnt5-03:b-verdraengen	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	verdrängen	Ein Körper schiebt beim Eintauchen Wasser zur Seite, weil er selbst Platz braucht.	Wasser<br>Platz<br>Stein<br>eintauchen<br>Messzylinder	Nutzt man, um das Volumen unregelmäßiger Körper zu bestimmen			fach::physik klasse::5
+bub:physik:bnt5-03:b-schwimmen	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	schwimmen	Ein Körper bleibt an der Oberfläche einer Flüssigkeit.	Wasser<br>oben<br>Holz<br>Boot<br>Oberfläche	Die Dichte des Körpers ist kleiner als die der Flüssigkeit			fach::physik klasse::5
+bub:physik:bnt5-03:b-sinken	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	sinken	Ein Körper geht in der Flüssigkeit nach unten bis zum Boden.	Wasser<br>Boden<br>Stein<br>unten<br>Eisen	Die Dichte des Körpers ist größer als die der Flüssigkeit			fach::physik klasse::5
+bub:physik:bnt5-03:b-schweben	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	schweben	Ein Körper bleibt mitten in der Flüssigkeit, ohne zu steigen oder zu sinken.	Wasser<br>Fisch<br>Mitte<br>oben<br>unten	Zwischen Schwimmen und Sinken			fach::physik klasse::5
+bub:physik:bnt5-03:b-tauchtank	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Tauchtank	Ein Behälter im U-Boot, den man mit Wasser oder Luft füllen kann.	U-Boot<br>Wasser<br>Luft<br>tauchen<br>Behälter	Damit ändert das U-Boot seine Dichte			fach::physik klasse::5
+bub:physik:bnt5-03:b-hohlraum	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Hohlraum	Ein Teil eines Körpers, der nur mit Luft gefüllt ist.	Luft<br>leer<br>Schiff<br>innen<br>hohl	Macht einen Körper insgesamt weniger dicht			fach::physik klasse::5
+bub:physik:bnt5-03:b-stoff	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Stoff	Das Material, aus dem ein Körper besteht, zum Beispiel Holz oder Eisen.	Material<br>Eisen<br>Holz<br>Körper<br>bestehen	Seine Dichte ist eine feste Eigenschaft			fach::physik klasse::5

@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"bf-03-begriffe","name":"Physik Basisfach – Wellen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bf-03:b-frequenz	Brett & Blatt::Physik::Wellen	Frequenz	Anzahl der Schwingungen je Sekunde; Einheit Hertz.	Hertz<br>Sekunde<br>Anzahl<br>Schwingung<br>Takt	Kehrwert der Periodendauer			fach::physik klasse::12 klasse::13
+bub:physik:bf-03:b-periodendauer	Brett & Blatt::Physik::Wellen	Periodendauer	Zeit, die eine vollständige Schwingung dauert.	Zeit<br>Sekunde<br>Schwingung<br>Dauer<br>Kehrwert	Wird mit einem großen T bezeichnet			fach::physik klasse::12 klasse::13
+bub:physik:bf-03:b-schwingungsbauch	Brett & Blatt::Physik::Wellen	Schwingungsbauch	Ort einer stehenden Welle, an dem die Teilchen mit größter Amplitude schwingen.	Knoten<br>Maximum<br>Amplitude<br>stehend<br>Bauch	Liegt genau zwischen zwei Orten der Ruhe			fach::physik klasse::12 klasse::13
+bub:physik:bf-03:b-superposition	Brett & Blatt::Physik::Wellen	Superposition	Ungestörte Überlagerung von Wellen, bei der sich die Auslenkungen addieren.	Überlagerung<br>Summe<br>Auslenkung<br>Wellen<br>addieren	Nach dem Treffen laufen die Wellen unverändert weiter			fach::physik klasse::12 klasse::13
+bub:physik:bf-03:b-reflexion	Brett & Blatt::Physik::Wellen	Reflexion	Zurückwerfen einer Welle an einer Grenzfläche.	zurück<br>Spiegel<br>Grenzfläche<br>Echo<br>Welle	Ein Radarsignal nutzt sie, um Entfernungen zu messen			fach::physik klasse::12 klasse::13
+bub:physik:bf-03:b-brechung	Brett & Blatt::Physik::Wellen	Brechung	Richtungsänderung einer Welle beim Übergang in ein Medium mit anderer Ausbreitungsgeschwindigkeit.	Richtung<br>Medium<br>Übergang<br>Geschwindigkeit<br>Knick	Ohne sie funktionierten keine Linsenfernrohre			fach::physik klasse::12 klasse::13
+bub:physik:bf-03:b-lichtjahr	Brett & Blatt::Physik::Wellen	Lichtjahr	Längeneinheit: die Strecke, die Licht im Vakuum in einem Jahr zurücklegt.	Strecke<br>Jahr<br>Länge<br>Zeit<br>Vakuum	Trotz der Zeitangabe im Wort wird damit ein Abstand gemessen			fach::physik klasse::12 klasse::13
+bub:physik:bf-03:b-lichtgeschwindigkeit	Brett & Blatt::Physik::Wellen	Lichtgeschwindigkeit	Ausbreitungsgeschwindigkeit aller elektromagnetischen Wellen im Vakuum, etwa 300 000 Kilometer je Sekunde.	schnell<br>Vakuum<br>Konstante<br>300000<br>Tempo	Wird meist mit dem Buchstaben c abgekürzt			fach::physik klasse::12 klasse::13
+bub:physik:bf-03:b-radiowellen	Brett & Blatt::Physik::Wellen	Radiowellen	Elektromagnetische Wellen mit der größten Wellenlänge im Spektrum, von Zentimetern bis Kilometern.	Funk<br>Antenne<br>Sender<br>Radio<br>Spektrum	Radioteleskope fangen sie von fernen Galaxien auf			fach::physik klasse::12 klasse::13
+bub:physik:bf-03:b-infrarot	Brett & Blatt::Physik::Wellen	Infrarotstrahlung	Elektromagnetische Strahlung mit größerer Wellenlänge als rotes Licht; wird als Wärme empfunden.	Wärme<br>rot<br>Licht<br>unsichtbar<br>Spektrum	Wärmebildkameras zeigen sie			fach::physik klasse::12 klasse::13
+bub:physik:bf-03:b-ultraviolett	Brett & Blatt::Physik::Wellen	Ultraviolettstrahlung	Elektromagnetische Strahlung mit höherer Frequenz als violettes Licht; bräunt und schädigt die Haut.	violett<br>Haut<br>Sonnenbrand<br>unsichtbar<br>Licht	Die Ozonschicht hält einen Teil der Sonnenstrahlung dieser Art zurück			fach::physik klasse::12 klasse::13
+bub:physik:bf-03:b-roentgen	Brett & Blatt::Physik::Wellen	Röntgenstrahlung	Energiereiche elektromagnetische Strahlung mit sehr kleiner Wellenlänge, die Gewebe durchdringt.	Knochen<br>Arzt<br>Durchleuchtung<br>Strahlung<br>Wilhelm	Die Atmosphäre schirmt sie aus dem All ab			fach::physik klasse::12 klasse::13
+bub:physik:bf-03:b-gamma	Brett & Blatt::Physik::Wellen	Gammastrahlung	Elektromagnetische Strahlung mit der größten Frequenz im Spektrum.	Strahlung<br>Frequenz<br>Spektrum<br>energiereich<br>Kern	Entsteht unter anderem bei Prozessen im Atomkern und in kosmischen Quellen			fach::physik klasse::12 klasse::13

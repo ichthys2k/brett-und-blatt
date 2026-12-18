@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"bf-02-merkkaesten","name":"Physik Basisfach – Schwingungen und Federpendel (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bf-02:mk-feder	Brett & Blatt::Physik::Schwingungen und Federpendel (Basis)	Beim Federpendel hängt die Periodendauer von {{c1::der Masse}} und {{c2::der Federkonstante}} ab: \(T =\) {{c3::\(2\pi\sqrt{\frac{m}{D}}\)}}. Von der {{c4::Amplitude}} hängt sie nicht ab.	Periodendauer des Federpendels				fach::physik klasse::12 klasse::13
+bub:physik:bf-02:mk-messen	Brett & Blatt::Physik::Schwingungen und Federpendel (Basis)	Zum Messen stoppt man die Zeit \(t\) für {{c1::mehrere}} Schwingungen und teilt durch die Anzahl \(n\): \(T =\) {{c2::\(\frac{t}{n}\)}}. Die Frequenz ist \(f =\) {{c3::\(\frac{n}{t}\)}} und hat die Einheit {{c4::Hertz}}.	Schwingungen messen				fach::physik klasse::12 klasse::13
+bub:physik:bf-02:mk-kraft	Brett & Blatt::Physik::Schwingungen und Federpendel (Basis)	Die rücktreibende Kraft der Feder ist {{c1::proportional}} zur Auslenkung: \(F =\) {{c2::\(D \cdot s\)}}. Sie ist im {{c3::Umkehrpunkt}} am größten und in der {{c4::Ruhelage}} null. In einer vollen Schwingung legt der Körper den Weg von vier Amplituden zurück.	Kraft und Weg				fach::physik klasse::12 klasse::13
+bub:physik:bf-02:mk-schwingkreis	Brett & Blatt::Physik::Schwingungen und Federpendel (Basis)	Ein Schwingkreis besteht aus {{c1::Spule}} und {{c2::Kondensator}}. Die Energie pendelt zwischen dem {{c3::elektrischen Feld}} des Kondensators und dem {{c4::Magnetfeld}} der Spule, der Strom wechselt periodisch die Richtung. Durch den Widerstand nimmt die Schwingung mit der Zeit ab.	Schwingkreis (qualitativ)				fach::physik klasse::12 klasse::13

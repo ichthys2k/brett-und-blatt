@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"bf-05-merkkaesten","name":"Physik Basisfach – Quantenphysik und Materie (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bf-05:mk-einzelnachweis	Brett & Blatt::Physik::Quantenphysik und Materie	Ein einzelnes Quant wird {{c1::an einem Ort des Schirms}} nachgewiesen. Vorhersagen lässt sich nur die {{c2::Wahrscheinlichkeit}} für die verschiedenen Orte. Viele Nachweise zeigen diese {{c3::Verteilung}} als {{c4::Interferenzmuster}}.	Einzelnachweis und Verteilung	Nach 20 Elektronen sieht man verstreute Punkte, nach 100 000 deutliche Streifen.			fach::physik klasse::12 klasse::13
+bub:physik:bf-05:mk-fotoeffekt	Brett & Blatt::Physik::Quantenphysik und Materie	Ein Photon überträgt seine {{c1::ganze Energie}} an ein Elektron. Elektronen treten nur aus, wenn h·f {{c2::größer als die Austrittsarbeit}} ist. Die Zahl der Elektronen hängt von der {{c3::Intensität}} ab, ihre größte Bewegungsenergie von der {{c4::Frequenz}}.	Fotoeffekt im Photonenbild	Rotes Licht löst bei Zink auch mit sehr hoher Intensität keine Elektronen aus, schwaches UV-Licht schon.			fach::physik klasse::12 klasse::13
+bub:physik:bf-05:mk-realitaet-lokalitaet	Brett & Blatt::Physik::Quantenphysik und Materie	Bei verschränkten Quanten sind die Ergebnisse {{c1::korreliert}}, jedes einzelne ist aber {{c2::nicht steuerbar}}; Nachrichten schneller als das Licht sind damit {{c3::nicht möglich}}. Einfache lokale Modelle mit vorher festgelegten Ergebnissen sind durch Experimente {{c4::ausgeschlossen}}; wie man das deutet, ist {{c5::Sache der Deutung}}.	Realität und Lokalität	Verschiedene Deutungen ziehen verschiedene Folgerungen, sagen aber dieselben Messwerte voraus.			fach::physik klasse::12 klasse::13
+bub:physik:bf-05:mk-spektren-niveaus	Brett & Blatt::Physik::Quantenphysik und Materie	Heißes verdünntes Gas zeigt ein {{c1::Linienspektrum}} (Emission), weißes Licht durch kaltes Gas ein Spektrum mit {{c2::dunklen Linien}} (Absorption). Die Linien liegen bei einer Photonenenergie, die dem {{c3::Abstand zweier Niveaus}} entspricht, und sind für jede {{c4::Atomsorte}} typisch.	Spektren und Energieniveaus	Aus den Linien im Sonnenlicht lässt sich schließen, welche Stoffe in der Sonnenatmosphäre vorkommen.			fach::physik klasse::12 klasse::13

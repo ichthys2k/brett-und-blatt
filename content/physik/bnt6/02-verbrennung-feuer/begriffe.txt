@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"bnt6-02-begriffe","name":"Physik BNT Klasse 6 – Verbrennung und Feuer (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bnt6-02:b-verbrennung	Brett & Blatt::Physik::Verbrennung und Feuer	Verbrennung	Ein Stoff verbindet sich mit Sauerstoff und gibt dabei Wärme und Licht ab.	Feuer<br>Flamme<br>brennen<br>Kerze<br>Holz	Setzt gespeicherte Energie frei			fach::physik klasse::6
+bub:physik:bnt6-02:b-brennstoff	Brett & Blatt::Physik::Verbrennung und Feuer	Brennstoff	Ein Stoff, der brennen kann, zum Beispiel Holz, Wachs oder Gas.	Holz<br>Kohle<br>Gas<br>Feuer<br>brennen	Eine der drei Bedingungen für ein Feuer			fach::physik klasse::6
+bub:physik:bnt6-02:b-sauerstoff	Brett & Blatt::Physik::Verbrennung und Feuer	Sauerstoff	Ein Gas in der Luft, das beim Verbrennen mit dem Brennstoff reagiert.	Luft<br>atmen<br>Gas<br>O2<br>Flamme	Etwa ein Fünftel der Luft			fach::physik klasse::6
+bub:physik:bnt6-02:b-zuendtemperatur	Brett & Blatt::Physik::Verbrennung und Feuer	Zündtemperatur	Die Temperatur, ab der ein Stoff von selbst zu brennen beginnt.	heiß<br>Feuer<br>Flamme<br>Gradzahl<br>entzünden	Für jeden Stoff anders			fach::physik klasse::6
+bub:physik:bnt6-02:b-flammtemperatur	Brett & Blatt::Physik::Verbrennung und Feuer	Flammtemperatur	Die Temperatur in der Flamme.	heiß<br>Feuer<br>Zündung<br>Kerze<br>Gradzahl	Meist weit höher als die Temperatur, bei der Stoffe zu brennen beginnen			fach::physik klasse::6
+bub:physik:bnt6-02:b-dreieck	Brett & Blatt::Physik::Verbrennung und Feuer	Verbrennungsdreieck	Das Bild für die drei Bedingungen eines Feuers: Brennstoff, Sauerstoff und Zündtemperatur.	Feuer<br>drei<br>Ecke<br>Bedingung<br>Flamme	Fehlt eine Ecke, geht das Feuer aus			fach::physik klasse::6
+bub:physik:bnt6-02:b-docht	Brett & Blatt::Physik::Verbrennung und Feuer	Docht	Der Faden in einer Kerze, an dem das geschmolzene Wachs aufsteigt.	Kerze<br>Wachs<br>Faden<br>brennen<br>Flamme	Er saugt die Flüssigkeit nach oben			fach::physik klasse::6
+bub:physik:bnt6-02:b-loeschen	Brett & Blatt::Physik::Verbrennung und Feuer	Löschen	Ein Feuer beenden, indem man ihm Brennstoff, Sauerstoff oder die nötige Hitze nimmt.	Wasser<br>Feuer<br>Flamme<br>Feuerwehr<br>aus	Es gibt drei Wege			fach::physik klasse::6
+bub:physik:bnt6-02:b-loeschdecke	Brett & Blatt::Physik::Verbrennung und Feuer	Löschdecke	Eine feuerfeste Decke, die ein kleines Feuer erstickt.	Decke<br>Feuer<br>Sauerstoff<br>Küche<br>Stoff	Hängt oft in der Küche			fach::physik klasse::6
+bub:physik:bnt6-02:b-fettbrand	Brett & Blatt::Physik::Verbrennung und Feuer	Fettbrand	Ein Brand von heißem Fett oder Öl, zum Beispiel in einer Pfanne.	Pfanne<br>Öl<br>Küche<br>Wasser<br>Herd	Nie mit Wasser behandeln			fach::physik klasse::6
+bub:physik:bnt6-02:b-feuerloescher	Brett & Blatt::Physik::Verbrennung und Feuer	Feuerlöscher	Ein Gerät mit Löschmittel, mit dem man kleine Brände bekämpft.	Feuer<br>löschen<br>Schaum<br>Pulver<br>Flasche	Hängt im Flur und in Schulen			fach::physik klasse::6
+bub:physik:bnt6-02:b-rauchmelder	Brett & Blatt::Physik::Verbrennung und Feuer	Rauchmelder	Ein Gerät an der Decke, das bei Rauch einen lauten Warnton abgibt.	Rauch<br>Alarm<br>Decke<br>piepen<br>Brand	Weckt Schlafende im Ernstfall		Brandmelder	fach::physik klasse::6
+bub:physik:bnt6-02:b-brandschutz	Brett & Blatt::Physik::Verbrennung und Feuer	Brandschutz	Alle Maßnahmen, die Brände verhindern oder Menschen im Brandfall schützen.	Feuer<br>Schutz<br>Brand<br>Löscher<br>Rettung	Dazu gehören Fluchtwege und Übungen			fach::physik klasse::6
+bub:physik:bnt6-02:b-notruf	Brett & Blatt::Physik::Verbrennung und Feuer	Notruf	Der Anruf unter der 112, mit dem man Feuerwehr und Rettung ruft.	112<br>Telefon<br>Feuerwehr<br>Hilfe<br>Anruf	Ruhig sagen, wer, was, wo und wie viele			fach::physik klasse::6

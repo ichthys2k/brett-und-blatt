@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"bnt5-01-merkkaesten","name":"Physik Klasse 5 – Materialien und Stoffe trennen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bnt5-01:mk-magnet	Brett & Blatt::Physik::Materialien und Stoffe trennen	Ein Magnet zieht nur {{c1::ferromagnetische}} Stoffe an, vor allem {{c2::Eisen}}. {{c3::Aluminium}} und {{c4::Kupfer}} sind Metalle, aber nicht ferromagnetisch. Deshalb kann man mit einem Magneten Eisen von anderen Stoffen trennen.	Magnettrennung	Auf dem Schrottplatz hebt ein Elektromagnet Stahlteile hoch, Aluminium bleibt liegen.			fach::physik klasse::5
+bub:physik:bnt5-01:mk-leiter	Brett & Blatt::Physik::Materialien und Stoffe trennen	Ein Stoff leitet den Strom, wenn die Lampe im Stromkreis {{c1::leuchtet}}. Metalle sind {{c2::Leiter}}, Holz, Gummi und Glas sind {{c3::Nichtleiter}}. Ob ein Stoff den Strom leitet, hat nichts damit zu tun, ob er {{c4::magnetisch}} ist.	Leiter und Nichtleiter	Kupfer leitet den Strom sehr gut, wird aber nicht vom Magneten angezogen.			fach::physik klasse::5
+bub:physik:bnt5-01:mk-schwimm	Brett & Blatt::Physik::Materialien und Stoffe trennen	Ob ein Stoff im Wasser {{c1::schwimmt}} oder {{c2::sinkt}}, hängt vom {{c3::Stoff}} ab und nicht von der {{c4::Größe}} des Stücks. Holz und Kork schwimmen, Eisen und Stein sinken.	Schwimmtrennung	Ein großes Stück Kork schwimmt, eine kleine Stahlkugel sinkt.			fach::physik klasse::5
+bub:physik:bnt5-01:mk-verbund	Brett & Blatt::Physik::Materialien und Stoffe trennen	Ein {{c1::Verbundstoff}} besteht aus mehreren Stoffen, die {{c2::fest}} verbunden sind. Zum Recyceln muss man sie erst {{c3::trennen}}. Wertstoffe wie {{c4::Papier}} und Glas sammelt man {{c5::getrennt}}.	Verbundstoffe und Recycling	Ein Getränkekarton besteht aus Pappe, Kunststoff und Aluminium.			fach::physik klasse::5

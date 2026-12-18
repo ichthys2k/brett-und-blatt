@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"bnt5-01-begriffe","name":"Physik Klasse 5 – Materialien und Stoffe trennen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bnt5-01:b-verbundstoff	Brett & Blatt::Physik::Materialien und Stoffe trennen	Verbundstoff	Ein Material aus mehreren fest verbundenen Stoffen, zum Beispiel ein Getränkekarton.	Material<br>Schicht<br>Karton<br>Pappe<br>Mehrere	Kommt oft im Verpackungsmüll vor			fach::physik klasse::5
+bub:physik:bnt5-01:b-wertstoff	Brett & Blatt::Physik::Materialien und Stoffe trennen	Wertstoff	Ein Abfallstoff, aus dem neue Rohstoffe gewonnen werden können.	Müll<br>Recycling<br>Papier<br>Glas<br>Rohstoff	Wird getrennt gesammelt			fach::physik klasse::5
+bub:physik:bnt5-01:b-leitfaehig	Brett & Blatt::Physik::Materialien und Stoffe trennen	leitend	So nennt man einen Stoff, durch den ein elektrischer Strom fließen kann.	Strom<br>Metall<br>Kupfer<br>Lampe<br>Kabel	Gilt für alle Stoffe, bei denen der Prüfaufbau funktioniert		Leiter	fach::physik klasse::5
+bub:physik:bnt5-01:b-nichtleiter	Brett & Blatt::Physik::Materialien und Stoffe trennen	Nichtleiter	Ein Stoff, durch den kein elektrischer Strom fließen kann.	Strom<br>Gummi<br>Plastik<br>Isolator<br>Lampe	Kabel sind damit ummantelt		Isolator	fach::physik klasse::5
+bub:physik:bnt5-01:b-ferro	Brett & Blatt::Physik::Materialien und Stoffe trennen	ferromagnetisch	So nennt man einen Stoff, den ein Magnet anzieht, zum Beispiel Eisen.	Magnet<br>Eisen<br>Nickel<br>anziehen<br>Metall	Nur wenige Metalle gehören dazu			fach::physik klasse::5
+bub:physik:bnt5-01:b-magnet	Brett & Blatt::Physik::Materialien und Stoffe trennen	Magnet	Ein Körper, der Eisen anziehen kann.	Eisen<br>anziehen<br>Pol<br>Kompass<br>Metall	Hat zwei Enden mit unterschiedlicher Wirkung			fach::physik klasse::5
+bub:physik:bnt5-01:b-eisen	Brett & Blatt::Physik::Materialien und Stoffe trennen	Eisen	Ein Metall, das vom Magneten angezogen wird und im Wasser sinkt.	Magnet<br>Rost<br>Nagel<br>Metall<br>Stahl	Wird zu Stahl verarbeitet			fach::physik klasse::5
+bub:physik:bnt5-01:b-stromkreis	Brett & Blatt::Physik::Materialien und Stoffe trennen	Stromkreis	Ein geschlossener Weg aus Batterie, Kabeln und Lampe, in dem Strom fließen kann.	Batterie<br>Lampe<br>Kabel<br>Schalter<br>Strom	Ist er an einer Stelle unterbrochen, passiert nichts mehr			fach::physik klasse::5
+bub:physik:bnt5-01:b-trennverfahren	Brett & Blatt::Physik::Materialien und Stoffe trennen	Trennverfahren	Eine Methode, um ein Gemisch in seine Stoffe zu zerlegen.	Gemisch<br>Magnet<br>Sieb<br>Wasser<br>Stoffe	Es gibt mehrere, zum Beispiel Auslesen			fach::physik klasse::5
+bub:physik:bnt5-01:b-gemisch	Brett & Blatt::Physik::Materialien und Stoffe trennen	Gemisch	Mehrere Stoffe, die zusammen vorliegen, aber nicht fest verbunden sind.	Stoffe<br>trennen<br>Sand<br>mischen<br>Müll	Zum Beispiel Müsli oder Kies mit Feilspänen			fach::physik klasse::5
+bub:physik:bnt5-01:b-auslesen	Brett & Blatt::Physik::Materialien und Stoffe trennen	Auslesen	Ein Trennverfahren, bei dem man einzelne Teile von Hand heraussucht.	Hand<br>Sortieren<br>Müsli<br>Rosinen<br>Teile	Funktioniert nur bei gut sichtbaren Teilen			fach::physik klasse::5
+bub:physik:bnt5-01:b-schwimmtrennung	Brett & Blatt::Physik::Materialien und Stoffe trennen	Schwimmtrennung	Ein Trennverfahren, bei dem Stoffe im Wasser nach Schwimmen und Sinken getrennt werden.	Wasser<br>schwimmen<br>sinken<br>Holz<br>Sand	Man schüttet das Gemisch in eine Wanne			fach::physik klasse::5
+bub:physik:bnt5-01:b-recycling	Brett & Blatt::Physik::Materialien und Stoffe trennen	Recycling	Die Wiederverwertung von Abfallstoffen, damit aus ihnen neue Dinge entstehen.	Müll<br>Wertstoff<br>Papier<br>Glas<br>wiederverwenden	Dazu muss man erst sortieren			fach::physik klasse::5
+bub:physik:bnt5-01:b-aluminium	Brett & Blatt::Physik::Materialien und Stoffe trennen	Aluminium	Ein leichtes Metall, das den Strom leitet, aber nicht vom Magneten angezogen wird.	Metall<br>Dose<br>Folie<br>leicht<br>Magnet	Wird in Getränkekartons als dünne Schicht verwendet			fach::physik klasse::5
