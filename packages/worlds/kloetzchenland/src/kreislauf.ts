@@ -16,12 +16,23 @@ import {
   BLOCK_WATER,
   BLOCK_WOOD,
 } from '@brett-und-blatt/welt3d/light';
+import {
+  applyIntent,
+  beutelToContainer,
+  canCraft as hudCanCraft,
+  containerToBeutel,
+  type HudIntent,
+  type RecipeDef,
+} from '@brett-und-blatt/hud/light';
+import { BEUTEL_ID, KLOETZCHEN_HUD, KLOETZCHEN_ITEMS, KLOETZCHEN_RECIPES, type ItemKey } from './hud';
 
 /*
  * Spielkreislauf für Klötzchenland (#1637): Schürfen im Rhythmus (Schläge, Risse, Splitter),
  * Funde im Beutel, kleine Rezepte und ein Ziel in drei Schritten.
  * Reine Logik ohne three, React und DOM; die Oberfläche zeigt sie nur an.
  * Zufall nur über einen Hash der Blockposition – keine versteckten Zufallsquellen.
+ * Seit H0 des HUD-Vorhabens (#1803) rechnen Beutel, Basteln und Setzen über `@brett-und-blatt/hud/light`
+ * (`applyIntent` mit `grant`, `craft`, `consume`); `Beutel` bleibt der Typ dieser Hülle.
  */
 
 /**
@@ -39,43 +50,12 @@ export const CRACK_HEAL_AFTER = 1.2;
 /** Anzahl sichtbarer Rissstufen (0 = kein Riss). */
 export const CRACK_STAGES = 10;
 
-/** Schlüssel der Fundstücke: Blockschlüssel plus `zweig`. */
-export type ItemKey =
-  | 'gras'
-  | 'erde'
-  | 'stein'
-  | 'holz'
-  | 'pflaster'
-  | 'fachwerk'
-  | 'dachziegel'
-  | 'laub'
-  | 'zweig'
-  | 'sand'
-  | 'schnee'
-  | 'planken'
-  | 'backstein'
-  | 'glas'
-  | 'erz';
+export type { ItemKey } from './hud';
 
-export const ITEM_NAMES: Readonly<Record<ItemKey, string>> = {
-  gras: 'Gras',
-  erde: 'Erde',
-  stein: 'Stein',
-  holz: 'Holz',
-  pflaster: 'Pflaster',
-  fachwerk: 'Fachwerk',
-  dachziegel: 'Dach',
-  laub: 'Laub',
-  zweig: 'Zweig',
-  sand: 'Sand',
-  schnee: 'Schnee',
-  planken: 'Planken',
-  backstein: 'Backstein',
-  glas: 'Glas',
-  erz: 'Erz',
-};
+/** Namen der Fundstücke (aus der Gegenstandstabelle der HudSpec, `src/hud.ts`). */
+export const ITEM_NAMES: Readonly<Record<ItemKey, string>> = Object.fromEntries(KLOETZCHEN_ITEMS.map((i) => [i.id, i.name])) as Record<ItemKey, string>;
 
-export const ITEM_KEYS = Object.keys(ITEM_NAMES) as ItemKey[];
+export const ITEM_KEYS: ItemKey[] = KLOETZCHEN_ITEMS.map((i) => i.id);
 
 /** Härte in Sekunden bei bloßer Hand; `Infinity` = nicht schürfbar. */
 const HARDNESS: Readonly<Record<number, number>> = {
@@ -191,14 +171,28 @@ export interface Recipe {
   makes: { item: ItemKey; count: number };
 }
 
-export const RECIPES: readonly Recipe[] = [
-  { id: 'fachwerk', name: 'Fachwerk', needs: { holz: 1, pflaster: 1 }, makes: { item: 'fachwerk', count: 2 } },
-  { id: 'dach', name: 'Dach', needs: { erde: 2, zweig: 1 }, makes: { item: 'dachziegel', count: 2 } },
-  { id: 'planken', name: 'Planken', needs: { holz: 1 }, makes: { item: 'planken', count: 2 } },
-  { id: 'backstein', name: 'Backstein', needs: { erde: 2, pflaster: 1 }, makes: { item: 'backstein', count: 2 } },
-  { id: 'glas', name: 'Glas', needs: { sand: 3 }, makes: { item: 'glas', count: 2 } },
-  { id: 'rasen', name: 'Rasen', needs: { erde: 1, zweig: 1 }, makes: { item: 'gras', count: 2 } },
-];
+export const RECIPES: readonly Recipe[] = KLOETZCHEN_RECIPES.map((r) => ({
+  id: r.id,
+  name: r.name,
+  needs: Object.fromEntries(r.needs.map((n) => [n.item, n.count])) as Beutel,
+  makes: { item: r.makes[0]!.item as ItemKey, count: r.makes[0]!.count },
+}));
+
+function recipeDef(recipe: Recipe): RecipeDef {
+  return {
+    id: recipe.id,
+    name: recipe.name,
+    needs: (Object.entries(recipe.needs) as [ItemKey, number][]).filter(([, n]) => n > 0).map(([item, count]) => ({ item, count })),
+    makes: [recipe.makes],
+  };
+}
+
+/** Wendet einen Zugvorschlag auf den Beutel an (über den HUD-Kern); `null`, wenn er abgelehnt wird. Arten mit 0 bleiben stehen. */
+function viaHud(beutel: Beutel, intent: HudIntent): Beutel | null {
+  const spec = KLOETZCHEN_HUD;
+  const result = applyIntent({ [BEUTEL_ID]: beutelToContainer(beutel, spec.items) }, spec.items, spec, { seq: 0, by: 'ich', base: {}, intent });
+  return result.ok ? (containerToBeutel(result.containers[BEUTEL_ID]!, beutel) as Beutel) : null;
+}
 
 export interface MiningState {
   /** Schlüssel des Ziels (`x,y,z`) oder `null`, wenn nichts bearbeitet wird. */
@@ -305,40 +299,39 @@ export function countOf(b: Beutel, item: ItemKey): number {
   return b[item] ?? 0;
 }
 
-/** Fundstücke nach einem gebrochenen Block einsammeln. */
+/**
+ * Fundstücke nach einem gebrochenen Block einsammeln (`grant`). Jeder Fund zählt fürs Ziel; in den Beutel kommt er, solange
+ * dort Platz ist (bis 9999 je Art) – ein voller Platz lehnt nur diesen Fund ab, nie die anderen.
+ */
 export function collectDrops(state: KreislaufState, drops: readonly Drop[]): KreislaufState {
   let beutel = state.beutel;
   let gesammelt = state.gesammelt;
   for (const d of drops) {
-    beutel = addTo(beutel, d.item, d.count);
+    if (!(d.count > 0)) continue;
+    beutel = viaHud(beutel, { type: 'grant', to: [BEUTEL_ID], stacks: [{ item: d.item, count: d.count }], reason: 'fund' }) ?? beutel;
     gesammelt = addTo(gesammelt, d.item, d.count);
   }
   return { ...state, beutel, gesammelt };
 }
 
 export function canCraft(state: KreislaufState, recipe: Recipe): boolean {
-  return (Object.entries(recipe.needs) as [ItemKey, number][]).every(([k, n]) => countOf(state.beutel, k) >= n);
+  return hudCanCraft({ [BEUTEL_ID]: beutelToContainer(state.beutel, KLOETZCHEN_ITEMS) }, [BEUTEL_ID], recipeDef(recipe));
 }
 
+/** Basteln im Beutel (`craft`, alles oder nichts). */
 export function craft(state: KreislaufState, recipeId: string): KreislaufState | null {
   const recipe = RECIPES.find((r) => r.id === recipeId);
-  if (!recipe || !canCraft(state, recipe)) return null;
-  let beutel = { ...state.beutel };
-  for (const [k, n] of Object.entries(recipe.needs) as [ItemKey, number][]) {
-    beutel = addTo(beutel, k, -n);
-  }
-  beutel = addTo(beutel, recipe.makes.item, recipe.makes.count);
+  if (!recipe) return null;
+  const beutel = viaHud(state.beutel, { type: 'craft', recipe: recipe.id, times: 1, from: [BEUTEL_ID], to: BEUTEL_ID });
+  if (!beutel) return null;
   return { ...state, beutel, gebastelt: addTo(state.gebastelt, recipe.makes.item, recipe.makes.count) };
 }
 
-/** Beim Setzen einen Block aus dem Beutel nehmen; `null`, wenn keiner da ist. */
+/** Beim Setzen einen Block aus dem Beutel nehmen (`consume`); `null`, wenn keiner da ist. */
 export function placeFromBeutel(state: KreislaufState, item: ItemKey): KreislaufState | null {
-  if (countOf(state.beutel, item) < 1) return null;
-  return {
-    ...state,
-    beutel: addTo(state.beutel, item, -1),
-    gesetzt: addTo(state.gesetzt, item, 1),
-  };
+  const beutel = viaHud(state.beutel, { type: 'consume', from: [BEUTEL_ID], item, count: 1, reason: 'setzen' });
+  if (!beutel) return null;
+  return { ...state, beutel, gesetzt: addTo(state.gesetzt, item, 1) };
 }
 
 export interface GoalLine {

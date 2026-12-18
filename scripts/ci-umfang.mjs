@@ -13,6 +13,7 @@
 //   Browser-Rauchtest.
 // - Ein gemeinsames Paket (`packages/engine`, `packages/ui`, …) betrifft alle Pakete, die es
 //   (auch über Umwege) nutzen – bei Engine und Baukasten also alle Spiele.
+//   Der HUD-Kern (`packages/hud`, #1803) betrifft so die Welten mit HUD und die Web-App (Pass-Block `inventar`).
 // - Die Web-App (`apps/web`) betrifft den Rauchtest aller Spiele und die Konsolen-Proben.
 // - Inhalte (`content/<ordner>`) betreffen jedes Paket, dessen Quelltext den Ordner nennt.
 // - Doku (`docs/`, `*.md`, Issue-Vorlagen, `.agent/`) betrifft nur die Repo-Tests unter `tests/`.

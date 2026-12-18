@@ -1,6 +1,6 @@
 # HUD und Inventar für die 3D-Welten (genreübergreifend)
 
-Stand: 18.12.2026 · Vorhaben [#1802](https://github.com/ichthys2k/brett-und-blatt/issues/1802) · Unter-Issues H0–H5: [#1803](https://github.com/ichthys2k/brett-und-blatt/issues/1803)–[#1808](https://github.com/ichthys2k/brett-und-blatt/issues/1808) (`status: Idee`) · baut auf [`welten-engine.md`](welten-engine.md) (#1611), [`konsole-styleguide.md`](konsole-styleguide.md) (#607/#635/#665) und [`quests.md`](quests.md) (#1648) auf · Grobplan: Claude-Doc „HUD und Inventar“ (https://claude.ai/artifact/Wi8wHMpCHUSXZ9Eij8fQsn)
+Stand: 18.12.2026 · **H0 umgesetzt** (Kern `packages/hud`, Pass-Block `inventar`, Klötzchenland-Beutel darüber; Abweichungen in 8, H0) · Vorhaben [#1802](https://github.com/ichthys2k/brett-und-blatt/issues/1802) · Unter-Issues H0–H5: [#1803](https://github.com/ichthys2k/brett-und-blatt/issues/1803)–[#1808](https://github.com/ichthys2k/brett-und-blatt/issues/1808) (`status: Idee`) · baut auf [`welten-engine.md`](welten-engine.md) (#1611), [`konsole-styleguide.md`](konsole-styleguide.md) (#607/#635/#665) und [`quests.md`](quests.md) (#1648) auf · Grobplan: Claude-Doc „HUD und Inventar“ (https://claude.ai/artifact/Wi8wHMpCHUSXZ9Eij8fQsn)
 
 Diese Datei ist die verbindliche Spezifikation für die Umsetzung. **Bestand** heißt: liegt heute im Repo (mit Pfad). **(neu)** heißt: gibt es noch nicht und entsteht in der genannten Etappe. Jede Etappe wird erst nach Freigabe (`status: Ready`) durch Cornelius umgesetzt.
 
@@ -551,12 +551,19 @@ Für jede Etappe gilt vor dem Hochladen: `corepack pnpm check` grün, betroffene
 
 ### H0 – Kern (Größe M)
 
-- [ ] `packages/hud` angelegt (Arbeitsbereich, `exports` `./light`), in `scripts/ci-umfang.mjs` und `tests/ci-umfang.test.ts` eingetragen; `./light` ohne `react`, `three`, DOM (Test wie `welt3d-light.test.ts`).
-- [ ] Typen aus 2.2–2.5 und Funktionen aus 2.6 bis einschließlich `applyIntent`, `resolveHotbar`, `bindingsFor`, `hintFor`.
-- [ ] `hudContractChecks` (Punkte 1–7, 9, 10) und die Tests aus 2.7 (ohne Layout).
-- [ ] `packages/worlds/kloetzchenland/src/hud.ts` und `test/hud.test.ts`; `kreislauf.ts` rechnet über den Kern, `kreislauf.test.ts` unverändert grün; gespeicherte Beutel `v: 1` werden gelesen.
-- [ ] `tests/welten-repo.test.ts`: Welt mit `hud.ts` muss `hudContractChecks` ausführen.
-- [ ] Pass-Block `inventar` (neu) mit Abgleich wie die übrigen Pass-Blöcke; gemeinsame Item-Kennungen für weltübergreifende Gegenstände festgelegt (Entscheidung 4 in Abschnitt 9).
+- [x] `packages/hud` angelegt (Arbeitsbereich, `exports` `./light`), in `scripts/ci-umfang.mjs` und `tests/ci-umfang.test.ts` eingetragen; `./light` ohne `react`, `three`, DOM (Test wie `welt3d-light.test.ts`).
+- [x] Typen aus 2.2–2.5 und Funktionen aus 2.6 bis einschließlich `applyIntent`, `resolveHotbar`, `bindingsFor`, `hintFor`.
+- [x] `hudContractChecks` (Punkte 1–7, 9, 10) und die Tests aus 2.7 (ohne Layout).
+- [x] `packages/worlds/kloetzchenland/src/hud.ts` und `test/hud.test.ts`; `kreislauf.ts` rechnet über den Kern, `kreislauf.test.ts` unverändert grün; gespeicherte Beutel `v: 1` werden gelesen.
+- [x] `tests/welten-repo.test.ts`: Welt mit `hud.ts` muss `hudContractChecks` ausführen.
+- [x] Pass-Block `inventar` (neu) mit Abgleich wie die übrigen Pass-Blöcke; gemeinsame Item-Kennungen für weltübergreifende Gegenstände festgelegt (Entscheidung 4 in Abschnitt 9).
+
+Umgesetzt (18.12.2026, Chronik): Abweichungen und Ergänzungen gegenüber der Spezifikation:
+- **Pass-Block `inventar`:** `@brett-und-blatt/hud/light` (`pass.ts`) speichert kein Bestandsbild, sondern je Bereich und Gerät nur wachsende Zähler „bekommen/abgegeben“ (wie Hof und Brezelbach); Zusammenführen je Zähler das Maximum. Bereiche: je Welt die Welt-id, für die gemeinsamen Kennungen `SHARED_ITEMS` (holz, stein, erde, sand, schnee, laub, zweig, planken, backstein, glas, erz) der Bereich `gemeinsam`; eine Welt, die eine dieser Kennungen führt, muss sie gleich nennen (Punkt 2 von `hudContractChecks`). Gleichzeitiger Verbrauch auf zwei Geräten kann die Rohsumme unter 0 drücken; der nächste Fund gleicht das zuerst aus. Speicher im Browser unter `./store` (`brett-und-blatt:inventar`, pass-gebunden); ein Gast schreibt nichts. Ein alter Klötzchenland-Beutel wird einmal in den gerade aktiven Pass übernommen.
+- **Zusätzliche Funktionen:** `applyEnvelope`/`createIntentSession` (doppelte Umschläge), `baseOf`, `transferTargets`, `inputLabel`, `isReservedInput`, `TOUCH_WIDGETS` (feste Touch-Knöpfe gelten nur mit ihrem Baustein), Standardaktionen `use`, `secondary`, `jump`, `bag`, `mode`, `radial`, `map`, `menu` mit `DEFAULT_BINDINGS`; das Menü der Welt liegt nur auf dem sichtbaren Knopf (Esc und Start gehören der Plattform).
+- **Signaturen:** `addStacks`/`removeItems`/`countOf` nehmen eine Behälterliste (Reihenfolge = Vorrang), `canCraft`/`craft` zusätzlich die Stationen in Reichweite, `resolveHotbar` die Aktionen (für Knopf-Plätze), `hintFor` den Modus.
+- **Punkt 3** (Rezeptkreis) ist schon aktiv: Kreise mit Produkt Ergebnis/Zutat > 1 je Kante werden abgelehnt (vorsichtig, mehrere Zutaten zählen einzeln). **Punkt 5:** Maus und Tastatur zählen als eine Bedienung; mit VR-Händen ersetzt Teleport Springen und Sprinten.
+- **Klötzchenland:** Die Leiste der HudSpec hat neun Plätze (holz, planken, fachwerk, dachziegel, pflaster, backstein, glas, erde, sand); die heutige Leiste mit allen setzbaren Blöcken bleibt bis H1. Ein voller Beutel (9999 je Art) lehnt nur diesen Fund ab; fürs Ziel zählt er trotzdem.
 
 Prüfen: `corepack pnpm exec vitest run packages/hud packages/worlds/kloetzchenland tests/welten-repo.test.ts`, `corepack pnpm check`.
 

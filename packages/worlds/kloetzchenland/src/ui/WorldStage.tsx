@@ -76,7 +76,6 @@ import {
 import {
   ITEM_KEYS,
   ITEM_NAMES,
-  KREISLAUF_STORAGE_KEY,
   RECIPES,
   canCraft,
   collectDrops,
@@ -84,8 +83,6 @@ import {
   createKreislaufState,
   goalOf,
   kreislaufEnabled,
-  parseKreislauf,
-  serializeKreislauf,
   countOf,
   dropsOf,
   itemKeyOfBlock,
@@ -96,6 +93,7 @@ import {
   type KloetzchenGameEvent,
   type KreislaufState,
 } from '../kreislauf';
+import { loadKreislaufWithInventory, onBeutelChange, sameBeutel, saveKreislaufWithInventory } from '../inventar';
 import { MiningFx } from './miningFx';
 import { WorldAnimals } from './WorldAnimals';
 import { animalsEnabled, ANIMALS_SWITCH_KEY } from '../tiere';
@@ -1648,11 +1646,8 @@ export function KloetzchenWorldView({
   }, []);
   const [kreislaufState, setKreislaufState] = useState<KreislaufState>(() => {
     if (!kreislaufOn) return createKreislaufState();
-    try {
-      return parseKreislauf(window.localStorage.getItem(KREISLAUF_STORAGE_KEY));
-    } catch {
-      return createKreislaufState();
-    }
+    // Beutel aus dem Pass-Block `inventar` (HUD H0, #1803), Zielzähler aus dem bisherigen Schlüssel.
+    return loadKreislaufWithInventory();
   });
   const kreislaufBridge = useMemo<KreislaufBridge | null>(() => {
     if (!kreislaufOn) return null;
@@ -1668,15 +1663,23 @@ export function KloetzchenWorldView({
   useEffect(() => {
     if (!kreislaufBridge) return;
     kreislaufBridge.onChange = (next) => {
+      const before = kreislaufBridge.stateRef.current;
       kreislaufBridge.stateRef.current = next;
       setKreislaufState(next);
-      try {
-        window.localStorage.setItem(KREISLAUF_STORAGE_KEY, serializeKreislauf(next));
-      } catch {
-        /* Speicher voll oder gesperrt: der Beutel lebt dann nur bis zum Neuladen */
-      }
+      saveKreislaufWithInventory(before, next);
     };
-    return () => kreislaufBridge.fx.dispose();
+    // Neuer Beutel aus dem Abgleich des Spielerpasses oder einem anderen Tab.
+    const stopInventory = onBeutelChange((beutel) => {
+      const current = kreislaufBridge.stateRef.current;
+      if (sameBeutel(current.beutel, beutel)) return;
+      const next = { ...current, beutel };
+      kreislaufBridge.stateRef.current = next;
+      setKreislaufState(next);
+    });
+    return () => {
+      stopInventory();
+      kreislaufBridge.fx.dispose();
+    };
   }, [kreislaufBridge]);
   const [notice, setNotice] = useState<string | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
