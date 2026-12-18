@@ -155,6 +155,7 @@ import {
   type StoredTournamentSnapshot,
   BRAKE_GLOBAL_RULES,
   BRAKE_GLOBAL_SENDER,
+  BRAKE_DAY_MS,
   BRAKE_HOUR_MS,
   BRAKE_RULES,
   brakeCount,
@@ -3517,8 +3518,11 @@ export class AttemptLimiter extends DurableObject<Env> {
   private async count(kind: BrakeKind, state: BrakeState | null): Promise<void> {
     const now = Date.now();
     await this.ctx.storage.put(`brake:${kind}`, brakeCount(state, now));
-    // Nach einer Stunde ohne Zählung ist jedes Fenster abgelaufen: Dann darf alles weg.
-    await this.ctx.storage.setAlarm(now + BRAKE_HOUR_MS);
+    // Nach einer Stunde (bei Arten mit Tagesgrenze einem Tag) ohne Zählung ist jedes Fenster abgelaufen:
+    // Dann darf alles weg. Ein schon später gestellter Wecker bleibt (SRV-B-08).
+    const until = now + (BRAKE_RULES[kind].perDay !== undefined ? BRAKE_DAY_MS : BRAKE_HOUR_MS);
+    const current = await this.ctx.storage.getAlarm();
+    if (current === null || current < until) await this.ctx.storage.setAlarm(until);
   }
 
   /** Sekunden bis zum Ende einer Sperre (0: frei). Ohne Angabe: Fehlversuche bei Codes. */

@@ -60,7 +60,7 @@ export * from './account';
 export * from './pairing';
 export * from './friends';
 export * from './share';
-export { BRAKE_GLOBAL_RULES, BRAKE_GLOBAL_SENDER, BRAKE_HOUR_MS, BRAKE_MINUTE_MS, BRAKE_RULES, brakeCount, brakeWait, senderKey, type BrakeKind, type BrakeRule, type BrakeState } from './brake';
+export { BRAKE_DAY_MS, BRAKE_GLOBAL_RULES, BRAKE_GLOBAL_SENDER, BRAKE_HOUR_MS, BRAKE_MINUTE_MS, BRAKE_RULES, brakeCount, brakeWait, senderKey, type BrakeKind, type BrakeRule, type BrakeState } from './brake';
 export { LEAD_GRANTABLE, ORG_ROLES, ROLE_CAPABILITIES, canGrantRole, isOrgRole, orgCapabilities, orgRoleOfLegacy, ownFieldsOnly, type LegacyTournamentRole, type OrgRole } from './org-roles';
 export { CAPABILITIES, can, roomCapabilities, tournamentCapabilities, type Capability, type TournamentRole } from './capabilities';
 export * from './classroom';
