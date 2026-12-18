@@ -22,6 +22,8 @@ export const MATCH_MIN_TIME_MS = 24 * 60 * 60 * 1000;
 export const DAY_MS = 24 * 60 * 60 * 1000;
 /** Nach dem Ende bleibt das Turnier so lange sichtbar, dann wird es gelöscht. */
 export const TOURNAMENT_KEEP_MS = 30 * DAY_MS;
+/** So lange ohne Aktivität steht eine Ausschreibung in „Offene Runden“ (SRV-C-5); das Turnier selbst bleibt länger. */
+export const TOURNAMENT_LISTING_IDLE_MS = 7 * DAY_MS;
 /** Ligen laufen über Monate: ein Jahr nach der letzten Aktivität. */
 export const LEAGUE_KEEP_MS = 365 * DAY_MS;
 export const TOURNAMENT_NAME_LENGTH = 40;

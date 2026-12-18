@@ -34,6 +34,7 @@ import {
   LEAGUE_ONLINE_MAX_PLAYERS,
   TOURNAMENT_MAX_PLAYERS,
   TOURNAMENT_KEEP_MS,
+  TOURNAMENT_LISTING_IDLE_MS,
   type MatchOutcome,
   type MatchScore,
   type MatchSide,
@@ -810,11 +811,13 @@ export class Tournament {
   // Zeit
 
   /** Erledigt fällige Stichtage und räumt ab. Sagt, ob sich etwas geändert hat. */
+  /** Erledigt Fälliges; sagt, ob sich der Stand geändert hat (dann muss gespeichert werden, SRV-C-5). */
   tick(): boolean {
     if (this.s.phase !== 'running') return false;
-    const before = JSON.stringify(this.s.matches);
+    // Ganzer Stand, nicht nur die Partien: Auch Tische und Rundenstarts können sich ändern.
+    const before = JSON.stringify(this.s);
     this.settle();
-    const changed = before !== JSON.stringify(this.s.matches) || this.s.phase !== 'running';
+    const changed = before !== JSON.stringify(this.s);
     if (changed) this.touch();
     return changed;
   }
@@ -836,6 +839,8 @@ export class Tournament {
   /** Karte für „Offene Runden“: nur öffentlich und nur, solange man sich einschreiben kann. */
   publicListing(): OpenRoomListing | null {
     if (this.s.phase !== 'signup' || this.s.settings.isPublic === false || isLocal(this.s)) return null;
+    // Vergessene Ausschreibungen fallen nach einer Woche ohne Aktivität aus der Liste (SRV-C-5).
+    if (this.deps.now() - this.s.lastActivity >= TOURNAMENT_LISTING_IDLE_MS) return null;
     return {
       code: this.s.code,
       gameId: this.s.settings.gameId,

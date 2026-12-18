@@ -3963,12 +3963,15 @@ export class TournamentRoom extends DurableObject<Env> {
     const t = this.tournament;
     if (!t) return;
     if (Date.now() >= t.expiresAt()) return this.deleteTournament(t, 'Turnier beendet');
-    t.tick();
-    await this.changed();
+    // Nur speichern und rundsenden, wenn sich etwas geändert hat (SRV-C-5); Wecker, Hinweise und Verzeichnis laufen immer.
+    await this.changed(t.tick());
   }
 
-  /** Räume anlegen, speichern, Wecker stellen, allen den neuen Stand schicken. */
-  private async changed(): Promise<void> {
+  /**
+   * Räume anlegen, speichern, Wecker stellen, allen den neuen Stand schicken. Mit `dirty = false` (Wecker ohne
+   * Änderung) wird nur gespeichert und rundgesendet, wenn hier ein Raum angelegt oder die Serie bedient wurde.
+   */
+  private async changed(dirty = true): Promise<void> {
     const t = this.tournament;
     if (!t) return;
     let retry = false;
@@ -3977,14 +3980,17 @@ export class TournamentRoom extends DurableObject<Env> {
       this.creatingRooms.add(request.match);
       try {
         const code = await this.createMatchRoom({ tournament: t.snapshot().code, match: request.match, gameId: request.gameId, time: request.time, options: request.options, tokens: request.tokens, label: request.label, ...(request.bestOf ? { bestOf: request.bestOf } : {}), ...(request.teams ? { teams: request.teams } : {}) });
-        if (code) t.roomCreated(request.match, code);
-        else retry = true;
+        if (code) {
+          t.roomCreated(request.match, code);
+          dirty = true;
+        } else retry = true;
       } finally {
         this.creatingRooms.delete(request.match);
       }
     }
-    if (!(await this.reportSeries(t)) && t.seriesDue()) retry = true;
-    await this.ctx.storage.put('tournament', t.snapshot());
+    if (await this.reportSeries(t)) dirty = true;
+    else if (t.seriesDue()) retry = true;
+    if (dirty) await this.ctx.storage.put('tournament', t.snapshot());
     let wake = retry ? Date.now() + 30_000 : t.nextWakeup();
     if (this.pushConfigured() && (await this.loadPush()).book.size > 0) {
       // Erinnerung an die Frist (#242): der Wecker muss auch dann klingeln, wenn sonst nichts ansteht.
@@ -3992,8 +3998,10 @@ export class TournamentRoom extends DurableObject<Env> {
       this.ctx.waitUntil(this.deliverPush(t));
     }
     await this.ctx.storage.setAlarm(Math.max(wake, Date.now() + 1000));
-    await this.loadOrgRoles(this.ctx.getWebSockets().map((ws) => (ws.deserializeAttachment() as TournamentAttachment).token));
-    for (const ws of this.ctx.getWebSockets()) this.sendView(ws);
+    if (dirty) {
+      await this.loadOrgRoles(this.ctx.getWebSockets().map((ws) => (ws.deserializeAttachment() as TournamentAttachment).token));
+      for (const ws of this.ctx.getWebSockets()) this.sendView(ws);
+    }
     await this.syncRegistry(t);
   }
 
