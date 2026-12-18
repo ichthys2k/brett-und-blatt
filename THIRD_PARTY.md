@@ -858,3 +858,7 @@ Im Lernen-Hub verweist „Erklärt bei Serlo“ zu den mitgelieferten Mathe-Them
 ## H5P (Import von `.h5p`-Dateien)
 
 Der Import im Dialog „Aus Anki-Text importieren“ liest das offene Dateiformat **H5P** (https://h5p.org, Bibliothek MIT-Lizenz) mit eigenem Code (`packages/engine/src/h5p/`); H5P-Bibliotheken werden nicht eingebunden und nichts aus den Dateien wird ausgeführt. Die Inhalte importierter Dateien behalten ihre Lizenz; Autor und Lizenz aus `h5p.json` landen im Feld „Quelle“ bzw. im Bericht.
+
+## MathLive (Formeleditor)
+
+Der Formeleditor für Terme und Formeln (`packages/ui/src/answerTools/formel/`, #1893) nutzt **MathLive** (https://mathlive.io, `mathlive` 0.111.4) unter der **MIT-Lizenz**. Copyright (c) 2017 - present Arno Gourdol. Der vollständige Lizenztext liegt im npm-Paket (`LICENSE.txt`). Die Bibliothek wird nur bei Bedarf nachgeladen; Schriften sind die des Pakets `katex`.
