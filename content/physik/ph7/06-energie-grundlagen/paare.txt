@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph7-06-paare","name":"Physik Klasse 7 – Energie – Formen und Erhaltung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph7-06:p-wasserkocher	Brett & Blatt::Physik::Energie – Formen und Erhaltung	Wasserkocher	elektrische Energie → thermische Energie	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-06:p-dynamo	Brett & Blatt::Physik::Energie – Formen und Erhaltung	Fahrraddynamo	Bewegungsenergie → elektrische Energie	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-06:p-solarzelle	Brett & Blatt::Physik::Energie – Formen und Erhaltung	Solarzelle	Strahlungsenergie → elektrische Energie	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-06:p-stausee	Brett & Blatt::Physik::Energie – Formen und Erhaltung	Wasser im hoch gelegenen Stausee	speichert Lageenergie	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-06:p-auto	Brett & Blatt::Physik::Energie – Formen und Erhaltung	fahrendes Auto	hat Bewegungsenergie	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-06:p-suppe	Brett & Blatt::Physik::Energie – Formen und Erhaltung	heiße Suppe	hat viel thermische Energie	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-06:p-brot	Brett & Blatt::Physik::Energie – Formen und Erhaltung	Brot	speichert chemische Energie	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-06:p-bremse	Brett & Blatt::Physik::Energie – Formen und Erhaltung	Fahrradbremse	Bewegungsenergie → thermische Energie	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-06:p-gluehlampe	Brett & Blatt::Physik::Energie – Formen und Erhaltung	Glühlampe	elektrische Energie → vor allem thermische Energie, wenig Licht	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-06:p-erhaltung	Brett & Blatt::Physik::Energie – Formen und Erhaltung	Energieerhaltung	Gesamtenergie bleibt bei jedem Vorgang gleich	fach::physik klasse::7 niveau::g niveau::m niveau::e

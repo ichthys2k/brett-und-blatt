@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph7-07-merkkaesten","name":"Physik Klasse 7 – Wärmeübertragung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph7-07:mk-richtung	Brett & Blatt::Physik::Wärmeübertragung	Wärme fließt von selbst immer vom {{c1::wärmeren}} zum {{c2::kälteren}} Körper, bis beide {{c3::dieselbe Temperatur}} haben. Es gibt keine strömende {{c4::Kälte}}; ein Körper fühlt sich kalt an, wenn er der Haut {{c5::Wärme}} entzieht.	Wärme fließt vom Warmen zum Kalten	Heiße Tasse und kühle Luft: Die Wärme geht von der Tasse in die Luft, nie umgekehrt.			fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-07:mk-arten	Brett & Blatt::Physik::Wärmeübertragung	Es gibt drei Arten der Wärmeübertragung: {{c1::Wärmeleitung}} im Stoff von Teilchen zu Teilchen, {{c2::Wärmeströmung}} durch bewegte Flüssigkeiten und Gase und {{c3::Wärmestrahlung}}, die keinen Stoff braucht und auch durch das {{c4::Vakuum}} geht.	Die drei Übertragungsarten	Löffel im Topf: Leitung; Heizkörper: Strömung; Sonne: Strahlung.			fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-07:mk-leiter	Brett & Blatt::Physik::Wärmeübertragung	Metalle sind gute {{c1::Wärmeleiter}}, Holz, Styropor und {{c2::Luft}} sind schlechte. Ein Metallstück fühlt sich kälter an als Holz, obwohl beide dieselbe {{c3::Temperatur}} haben, weil es der Hand schneller {{c4::Wärme}} entzieht.	Gute und schlechte Wärmeleiter	Im Winter zeigt ein Geländer aus Metall dasselbe Thermometer wie ein Holzbalken, fühlt sich aber kälter an.			fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-07:mk-daemmung	Brett & Blatt::Physik::Wärmeübertragung	Dämmstoffe leiten Wärme {{c1::schlecht}}, oft weil sie viel eingeschlossene {{c2::Luft}} enthalten. Eine Dämmung bremst den {{c3::Wärmestrom}} von innen nach außen und hält die {{c4::Wärme}} drinnen. Ein Pullover erzeugt keine Wärme.	Dämmen heißt Wärme bremsen	Eine Thermoskanne bremst Leitung und Strömung durch Vakuum, Strahlung durch Spiegelung.			fach::physik klasse::7 niveau::g niveau::m niveau::e

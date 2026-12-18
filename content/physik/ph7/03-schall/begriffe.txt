@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"ph7-03-begriffe","name":"Physik Klasse 7 – Schall (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph7-03:b-schallquelle	Brett & Blatt::Physik::Schall	Schallquelle	Ein schwingender Körper, der Schall aussendet.	Ton<br>Sender<br>Lautsprecher<br>Geräusch<br>erzeugen	Auch Sender genannt: Saite, Stimmband, Membran		Sender	fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:b-schallempfaenger	Brett & Blatt::Physik::Schall	Schallempfänger	Etwas, das Schall aufnehmen kann, zum Beispiel das Ohr oder ein Mikrofon.	Ohr<br>hören<br>Mikrofon<br>aufnehmen<br>Sender	Das Gegenstück zur Schallquelle		Empfänger	fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:b-schwingung	Brett & Blatt::Physik::Schall	Schwingung	Eine sich wiederholende Hin-und-Her-Bewegung um eine Ruhelage.	schwingen<br>hin und her<br>Pendel<br>wackeln<br>Bewegung	Jeder Ton geht auf Schwingungen zurück			fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:b-medium	Brett & Blatt::Physik::Schall	Ausbreitungsmedium	Der Stoff, in dem sich der Schall von der Quelle zum Empfänger ausbreitet.	Luft<br>Stoff<br>Wasser<br>Träger<br>Überträger	Ohne Stoff kein Schall		Stoff	fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:b-vakuum	Brett & Blatt::Physik::Schall	Vakuum	Ein Raum ohne Stoff, also ohne Teilchen.	leer<br>Luft<br>Weltall<br>Raum<br>Nichts	Hier breitet sich Schall nicht aus, Licht schon		luftleerer Raum	fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:b-schallgeschwindigkeit	Brett & Blatt::Physik::Schall	Schallgeschwindigkeit	Die Geschwindigkeit, mit der sich der Schall in einem Stoff ausbreitet. In Luft sind es etwa 340 m/s.	schnell<br>Luft<br>340<br>Tempo<br>Laufzeit	In festen Stoffen am größten, in Gasen am kleinsten			fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:b-echo	Brett & Blatt::Physik::Schall	Echo	Schall, der an einer Fläche zurückgeworfen wird und deutlich später noch einmal zu hören ist.	zurück<br>Wand<br>Berg<br>Ruf<br>wiederholen	Der Schall legt Hin- und Rückweg zurück			fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:b-lautstaerke	Brett & Blatt::Physik::Schall	Lautstärke	Wie laut ein Ton wahrgenommen wird. Sie hängt mit der Amplitude zusammen.	laut<br>leise<br>Dezibel<br>Volumen<br>Amplitude	Wird in Dezibel angegeben			fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:b-dezibel	Brett & Blatt::Physik::Schall	Dezibel	Die Einheit, in der man die Lautstärke angibt, Zeichen dB.	dB<br>Lautstärke<br>Einheit<br>Lärm<br>messen	Dauerhaft hohe Werte schaden dem Gehör			fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:b-tonhoehe	Brett & Blatt::Physik::Schall	Tonhöhe	Wie hoch oder tief ein Ton klingt. Sie hängt mit der Frequenz zusammen.	hoch<br>tief<br>Frequenz<br>Ton<br>Klang	Nicht mit der Lautstärke verwechseln			fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:b-amplitude	Brett & Blatt::Physik::Schall	Amplitude	Die größte Auslenkung einer Schwingung aus der Ruhelage.	Auslenkung<br>Schwingung<br>groß<br>Höhe<br>Lautstärke	Größere Amplitude, lauterer Ton			fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:b-frequenz	Brett & Blatt::Physik::Schall	Frequenz	Wie viele Schwingungen in einer Sekunde stattfinden, gemessen in Hertz (Hz).	Hertz<br>Schwingungen<br>Sekunde<br>Tonhöhe<br>pro	Größere Frequenz, höherer Ton			fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:b-ultraschall	Brett & Blatt::Physik::Schall	Ultraschall	Schall mit so hoher Frequenz (über etwa 20 000 Hz), dass Menschen ihn nicht hören.	Fledermaus<br>hoch<br>unhörbar<br>Echolot<br>Frequenz	Wird zum Beispiel beim Echolot und in der Medizin genutzt			fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:b-hoerschaden	Brett & Blatt::Physik::Schall	Hörschaden	Eine bleibende Schädigung des Gehörs, etwa durch Dauerlärm oder zu laute Kopfhörer.	Lärm<br>Ohr<br>laut<br>taub<br>Schwerhörigkeit	Gehörschutz und Pausen beugen vor		Lärmschaden	fach::physik klasse::7 niveau::e
