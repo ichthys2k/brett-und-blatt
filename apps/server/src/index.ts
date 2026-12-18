@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { CLIENT_PARAM, FRIEND_DATA_MAX, MessageBudget, PROTOCOL_VERSION, accessFor, friendShard, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, type Access, type FriendEntry } from '@brett-und-blatt/online';
+import { CLIENT_PARAM, FRIEND_DATA_MAX, Party, PARTY_IDLE_MS, type PartyServerMessage, type PartySnapshot, MessageBudget, PROTOCOL_VERSION, accessFor, friendShard, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, type Access, type FriendEntry } from '@brett-und-blatt/online';
 import { exchangeCode } from './oidc';
 import { handleRedeem } from './redeem';
 import { handleMailbox, type DepositOutcome } from './mailbox';
@@ -293,6 +293,8 @@ import {
 
 interface Env {
   ROOMS: DurableObjectNamespace<GameRoom>;
+  /** Partys (#1875): dauerhafte Kreise neben den Spielräumen, Vermittlung für den Sprachchat. */
+  PARTIES: DurableObjectNamespace<PartyRoom>;
   LOBBY_REGISTRY: DurableObjectNamespace<LobbyRegistry>;
   BACKUPS: DurableObjectNamespace<BackupVault>;
   ATTEMPTS: DurableObjectNamespace<AttemptLimiter>;
@@ -406,6 +408,11 @@ function randomSeed(): string {
 function roomStub(env: Env, code: string): DurableObjectStub<GameRoom> {
   // Kein stilles Ausweichen: Ohne ausdrückliches "none" werden Räume immer in der EU angelegt.
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.ROOMS : env.ROOMS.jurisdiction('eu');
+  return namespace.get(namespace.idFromName(code));
+}
+
+function partyStub(env: Env, code: string): DurableObjectStub<PartyRoom> {
+  const namespace = env.ROOM_JURISDICTION === 'none' ? env.PARTIES : env.PARTIES.jurisdiction('eu');
   return namespace.get(namespace.idFromName(code));
 }
 
@@ -1724,6 +1731,39 @@ export default {
       return json(result, result.status, noStore);
     }
 
+    // Party (#1875): legen (POST) und betreten (GET mit WebSocket-Upgrade). Der Party-Raum vermittelt nur.
+    if (url.pathname === '/parties' && request.method === 'POST') {
+      if (!roomAccess(request, url, env)) return json({ error: 'origin' }, 403, cors);
+      const braked = await brakeTake(env, request, 'createRoom', cors);
+      if (braked) return braked;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const code = randomRoomCode(randomInt);
+        if (await partyStub(env, code).create(code)) return json({ code }, 201, cors);
+      }
+      return json({ error: 'busy' }, 503, cors);
+    }
+
+    const partyMatch = /^\/parties\/([^/]+)$/.exec(url.pathname);
+    if (partyMatch && request.method === 'GET') {
+      const code = parseRoomCode(decodeURIComponent(partyMatch[1]!));
+      if (!code) return json({ error: 'code' }, 404, cors);
+      const access = roomAccess(request, url, env);
+      if (request.headers.get('Upgrade') !== 'websocket') {
+        if (!access) return json({ error: 'origin' }, 403, cors);
+        const blockedFor = await brakeWaitFor(env, request, 'room');
+        if (blockedFor) return rateLimited(blockedFor, cors);
+        const exists = await partyStub(env, code).exists();
+        if (!exists) await brakeMiss(env, request, 'room');
+        return json({ exists }, 200, { ...cors, 'Cache-Control': 'no-store' });
+      }
+      if (!access) return new Response('Origin nicht erlaubt', { status: 403 });
+      const blockedFor = await brakeWaitFor(env, request, 'room');
+      if (blockedFor) return new Response('Zu viele Versuche von diesem Anschluss. Bitte etwas warten.', { status: 429, headers: { 'Retry-After': String(blockedFor) } });
+      const response = await partyStub(env, code).fetch(forwardWithAccess(request, access));
+      if (response.status === 404) await brakeMiss(env, request, 'room');
+      return response;
+    }
+
     const match = /^\/rooms\/([^/]+)$/.exec(url.pathname);
     if (match && request.method === 'GET') {
       const code = parseRoomCode(decodeURIComponent(match[1]!));
@@ -2140,6 +2180,135 @@ function boardDeps(room: (code: string) => { gameId: string } | undefined, keepA
  * kosten nichts) und bekommen bei jeder Änderung die ganze Liste. Veraltete Einträge
  * (> 60 min ohne Meldung) räumt ein Wecker ab.
  */
+/**
+ * Eine Party als Durable Object (#1875): dünner Adapter um `Party` aus `packages/online`. Verbindungen bleiben beim
+ * Schlafen offen; beim Aufwachen wird die Party aus dem Schnappschuss aufgebaut und die Verbindungen werden wieder
+ * zugeordnet. Ohne verbundene Person löscht der Wecker sie nach `PARTY_IDLE_MS`.
+ */
+export class PartyRoom extends DurableObject<Env> {
+  private party: Party | null = null;
+  private budgets = new Map<string, MessageBudget>();
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    ctx.blockConcurrencyWhile(async () => {
+      const snapshot = await ctx.storage.get<PartySnapshot>('party');
+      if (!snapshot) return;
+      this.party = Party.restore(snapshot, this.deps());
+      for (const ws of ctx.getWebSockets()) {
+        const attachment = ws.deserializeAttachment() as { id: string; memberId: string | null; voice?: boolean };
+        this.party.reattach(attachment.id, attachment.memberId);
+        if (attachment.memberId && attachment.voice) this.party.restoreVoice(attachment.memberId, true);
+      }
+    });
+  }
+
+  async create(code: string): Promise<boolean> {
+    if (this.party) return false;
+    this.party = new Party(code, this.deps());
+    // Eine Party, der niemand beitritt, räumt der Wecker bald weg.
+    await this.ctx.storage.put('party', this.party.snapshot());
+    await this.ctx.storage.setAlarm(Date.now() + PARTY_IDLE_MS);
+    return true;
+  }
+
+  async exists(): Promise<boolean> {
+    return this.party !== null;
+  }
+
+  override async fetch(): Promise<Response> {
+    if (!this.party) return new Response('Diese Party gibt es nicht (mehr).', { status: 404 });
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair) as [WebSocket, WebSocket];
+    const id = crypto.randomUUID();
+    this.ctx.acceptWebSocket(server);
+    server.serializeAttachment({ id, memberId: null });
+    this.party.connect(id);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    const party = this.party;
+    if (!party || typeof message !== 'string') return;
+    const attachment = ws.deserializeAttachment() as { id: string; memberId: string | null; voice?: boolean };
+    let budget = this.budgets.get(attachment.id);
+    if (!budget) this.budgets.set(attachment.id, (budget = new MessageBudget(Date.now(), 120, 30)));
+    if (!budget.take(Date.now())) return;
+    party.receive(attachment.id, message);
+    const memberId = party.memberOf(attachment.id);
+    const voice = memberId ? party.isVoice(memberId) : false;
+    if (memberId !== attachment.memberId || voice !== Boolean(attachment.voice)) ws.serializeAttachment({ id: attachment.id, memberId, voice });
+    await this.save();
+  }
+
+  override async webSocketClose(ws: WebSocket): Promise<void> {
+    await this.dropped(ws);
+  }
+
+  override async webSocketError(ws: WebSocket): Promise<void> {
+    await this.dropped(ws);
+  }
+
+  private async dropped(ws: WebSocket): Promise<void> {
+    const attachment = ws.deserializeAttachment() as { id: string } | null;
+    if (!attachment || !this.party) return;
+    this.budgets.delete(attachment.id);
+    this.party.disconnect(attachment.id);
+    await this.save();
+  }
+
+  override async alarm(): Promise<void> {
+    const party = this.party;
+    if (!party) return;
+    if (party.expired()) {
+      this.party = null;
+      await this.ctx.storage.deleteAll();
+      return;
+    }
+    await this.ctx.storage.setAlarm(party.expiry() ?? Date.now() + PARTY_IDLE_MS);
+  }
+
+  private async save(): Promise<void> {
+    if (!this.party) return;
+    await this.ctx.storage.put('party', this.party.snapshot());
+    const expiry = this.party.expiry();
+    if (expiry !== null) await this.ctx.storage.setAlarm(Math.max(expiry, Date.now() + 1000));
+  }
+
+  private deps() {
+    return {
+      now: () => Date.now(),
+      randomId: () => crypto.randomUUID().replace(/-/g, '').slice(0, 8),
+      send: (connection: string, message: PartyServerMessage) => {
+        for (const ws of this.ctx.getWebSockets()) {
+          const attachment = ws.deserializeAttachment() as { id: string } | null;
+          if (attachment?.id === connection) {
+            try {
+              ws.send(JSON.stringify(message));
+            } catch {
+              // Verbindung schon weg: die Schließmeldung räumt auf.
+            }
+            return;
+          }
+        }
+      },
+      close: (connection: string) => {
+        for (const ws of this.ctx.getWebSockets()) {
+          const attachment = ws.deserializeAttachment() as { id: string } | null;
+          if (attachment?.id === connection) {
+            try {
+              ws.close(1000, 'Party');
+            } catch {
+              // schon geschlossen
+            }
+            return;
+          }
+        }
+      },
+    };
+  }
+}
+
 export class LobbyRegistry extends DurableObject<Env> {
   private directory = new OpenRoomDirectory();
   private board = this.makeBoard();

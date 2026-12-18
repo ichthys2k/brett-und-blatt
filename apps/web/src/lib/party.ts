@@ -1,0 +1,319 @@
+/**
+ * Party-Dienst (#1876): hält die Verbindung zur Party, den Sprachchat und den gemeinsamen Spielwechsel. Er liegt
+ * über dem Router (kein React-Bauteil, nur ein Modul mit Zustand), darum bleibt die Stimme bei jedem
+ * Seiten- und Spielwechsel bestehen. Spielräume kennen die Party nicht.
+ */
+import { PARTY_MAX_MEMBERS, type PartyMember, type PartyServerMessage, type PartyView } from '@brett-und-blatt/online';
+import { RtcMesh, VoiceChat, peerWishes, type VoiceState } from '@brett-und-blatt/rtc';
+import { useSyncExternalStore } from 'react';
+import { createRoom, GAME_SERVER } from './online';
+import { figureForRoom } from './figureStore';
+import { navigate, paths } from './router';
+import { storage } from './storage';
+
+export type PartyStatus = 'none' | 'connecting' | 'open' | 'gone' | 'full' | 'kicked';
+
+export interface PartyState {
+  code: string | null;
+  status: PartyStatus;
+  view: PartyView | null;
+  error: string | null;
+  voice: VoiceState;
+}
+
+const CODE_KEY = 'brett-und-blatt:party';
+const KEY_KEY = 'brett-und-blatt:party-schluessel';
+/** Verzögerung, mit der die anderen dem Gehen der Leitung folgen: Die Leitung soll zuerst im Raum sein und dort die Leitung werden. */
+const FOLLOW_DELAY_MS = 1500;
+const NO_VOICE: VoiceState = { joined: false, muted: false, silenced: [], speaking: [], error: null };
+
+function readItem(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function writeItem(key: string, value: string | null): void {
+  try {
+    if (value === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, value);
+  } catch {
+    // Speicher gesperrt: die Party gilt dann nur bis zum Neuladen.
+  }
+}
+
+let memoryKey: string | null = null;
+/** Eigene Kennung für Partys; getrennt von der Gerätekennung der Spielräume. */
+function partyKey(): string {
+  const saved = readItem(KEY_KEY);
+  if (saved && /^[A-Za-z0-9_-]{16,64}$/.test(saved)) return saved;
+  memoryKey ??= Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+  writeItem(KEY_KEY, memoryKey);
+  return memoryKey;
+}
+
+class PartyService {
+  state: PartyState = { code: null, status: 'none', view: null, error: null, voice: NO_VOICE };
+  private listeners = new Set<() => void>();
+  private ws: WebSocket | null = null;
+  private retries = 0;
+  private retryTimer: number | undefined;
+  private mesh: RtcMesh | null = null;
+  private voice: VoiceChat | null = null;
+  private stopVoiceWatch: (() => void) | null = null;
+  private lastRoom: string | null = null;
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+  getState = (): PartyState => this.state;
+
+  private set(change: Partial<PartyState>): void {
+    this.state = { ...this.state, ...change };
+    for (const listener of this.listeners) listener();
+  }
+
+  private hiddenAt: number | null = null;
+
+  /**
+   * Handys pausieren das Mikrofon, wenn die Seite im Hintergrund war (#1880): Beim Zurückkommen nach mehr als fünf
+   * Sekunden wird es neu geholt, die Party selbst bleibt bestehen.
+   */
+  private onVisible = (): void => {
+    if (document.visibilityState === 'hidden') {
+      this.hiddenAt = Date.now();
+      return;
+    }
+    const away = this.hiddenAt === null ? 0 : Date.now() - this.hiddenAt;
+    this.hiddenAt = null;
+    if (away < 5000 || !this.voice?.getState().joined || !window.matchMedia?.('(pointer: coarse)').matches) return;
+    const voice = this.voice;
+    const muted = voice.getState().muted;
+    voice.leave();
+    void voice.join().then(() => voice.setMuted(muted));
+  };
+
+  /** Beim Start der App: die Party vom letzten Mal wieder aufnehmen. */
+  restore(): void {
+    const code = readItem(CODE_KEY);
+    document.addEventListener('visibilitychange', this.onVisible);
+    if (code && GAME_SERVER && !this.state.code) this.join(code);
+  }
+
+  async create(): Promise<string> {
+    const response = await fetch(`${GAME_SERVER}/parties`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    if (!response.ok) throw new Error(String(response.status));
+    const { code } = (await response.json()) as { code: string };
+    this.join(code);
+    return code;
+  }
+
+  join(code: string): void {
+    if (!GAME_SERVER) return;
+    this.close();
+    writeItem(CODE_KEY, code);
+    this.retries = 0;
+    this.lastRoom = null;
+    this.set({ code, status: 'connecting', view: null, error: null });
+    this.connect();
+  }
+
+  /** Die Party verlassen: Sprache aus, Verbindung zu, nichts bleibt gemerkt. */
+  leave(): void {
+    this.send({ type: 'leave' });
+    this.close();
+    writeItem(CODE_KEY, null);
+    this.set({ code: null, status: 'none', view: null, error: null, voice: NO_VOICE });
+  }
+
+  private close(): void {
+    window.clearTimeout(this.retryTimer);
+    this.stopVoiceWatch?.();
+    this.stopVoiceWatch = null;
+    this.voice?.dispose();
+    this.mesh?.close();
+    this.voice = null;
+    this.mesh = null;
+    const ws = this.ws;
+    this.ws = null;
+    ws?.close();
+  }
+
+  send(message: unknown): void {
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(message));
+  }
+
+  private connect(): void {
+    const code = this.state.code;
+    if (!code || !GAME_SERVER) return;
+    const ws = new WebSocket(`${GAME_SERVER.replace(/^http/, 'ws')}/parties/${encodeURIComponent(code)}`);
+    this.ws = ws;
+    let opened = false;
+    ws.onopen = () => {
+      opened = true;
+      this.retries = 0;
+      const profile = storage.loadProfile();
+      ws.send(JSON.stringify({ type: 'hello', key: partyKey(), name: profile?.name || 'Gast', avatar: profile?.avatar ?? '', ...(figureForRoom() ? { figure: figureForRoom() } : {}) }));
+    };
+    ws.onmessage = (event) => {
+      if (typeof event.data === 'string') this.receive(JSON.parse(event.data) as PartyServerMessage);
+    };
+    ws.onclose = () => {
+      if (this.ws !== ws) return;
+      this.ws = null;
+      if (this.state.status === 'full' || this.state.status === 'kicked') return;
+      if (!opened) {
+        void fetch(`${GAME_SERVER}/parties/${encodeURIComponent(code)}`).then(
+          async (response) => {
+            const exists = response.ok && ((await response.json()) as { exists?: boolean }).exists;
+            if (exists) this.retry();
+            else this.gone();
+          },
+          () => this.retry(),
+        );
+        return;
+      }
+      this.retry();
+    };
+  }
+
+  private gone(): void {
+    this.close();
+    writeItem(CODE_KEY, null);
+    this.set({ status: 'gone', view: null, voice: NO_VOICE });
+  }
+
+  private retry(): void {
+    if (!this.state.code) return;
+    this.set({ status: 'connecting' });
+    const delay = Math.min(15_000, 1000 * 2 ** this.retries++);
+    this.retryTimer = window.setTimeout(() => this.connect(), delay);
+  }
+
+  private receive(message: PartyServerMessage): void {
+    if (message.type === 'rtc') {
+      void this.mesh?.handle(message.from, message.signal);
+      return;
+    }
+    if (message.type === 'error') {
+      if (message.fatal) {
+        const kicked = !message.message.includes('voll');
+        this.close();
+        writeItem(CODE_KEY, null);
+        this.set({ status: kicked ? 'kicked' : 'full', error: message.message, view: null, voice: NO_VOICE });
+      } else this.set({ error: message.message });
+      return;
+    }
+    if (message.type === 'go') {
+      const view = this.state.view;
+      // Die Leitung ist schon im Raum (sie hat ihn angelegt); alle anderen folgen kurz danach.
+      if (view && view.you !== view.leader) window.setTimeout(() => navigate(message.world ? paths.worldRoom(message.world, message.room) : paths.room(message.room)), FOLLOW_DELAY_MS);
+      return;
+    }
+    this.ensureVoice(message);
+    this.set({ status: 'open', view: message, error: null });
+    this.syncPeers();
+    this.followStage(message);
+  }
+
+  /** Kommt die Party zurück auf die Bühne, wer noch im Spielraum steht, geht mit. */
+  private followStage(view: PartyView): void {
+    const previous = this.lastRoom;
+    this.lastRoom = view.room;
+    if (previous && !view.room && window.location.hash.includes(encodeURIComponent(previous))) navigate(paths.party);
+  }
+
+  private ensureVoice(view: PartyView): void {
+    if (this.mesh) return;
+    const send = (message: unknown) => this.send(message);
+    const mesh = new RtcMesh(send, view.you, { onAudio: (from, stream) => this.voice?.remoteAudio(from, stream) });
+    const voice = new VoiceChat(mesh, view.you, (on) => this.send({ type: 'voice', on }));
+    void mesh.loadIceServers(GAME_SERVER!);
+    this.mesh = mesh;
+    this.voice = voice;
+    this.stopVoiceWatch = voice.subscribe(() => {
+      this.set({ voice: voice.getState() });
+      this.syncPeers();
+    });
+  }
+
+  private syncPeers(): void {
+    const view = this.state.view;
+    if (!view || !this.mesh || !this.voice) return;
+    const mine = view.members.find((m) => m.id === view.you);
+    // Wer gemeldet wurde, ist stumm, bis die Leitung freigibt.
+    if ((mine?.voiceMuted || view.quiet) && this.voice.getState().joined) this.voice.stopByRoom();
+    this.mesh.setPeers(peerWishes(view.members, view.you, false, this.voice.getState().joined));
+  }
+
+  // --- Sprache ---------------------------------------------------------------------------------------------------
+
+  joinVoice(): void {
+    void this.voice?.join();
+  }
+  leaveVoice(): void {
+    this.voice?.leave();
+  }
+  setMuted(muted: boolean): void {
+    this.voice?.setMuted(muted);
+  }
+  silence(id: string, silenced: boolean): void {
+    this.voice?.silence(id, silenced);
+  }
+  report(member: string): void {
+    this.send({ type: 'reportVoice', member });
+  }
+  release(member: string): void {
+    this.send({ type: 'releaseVoice', member });
+  }
+  /** Nur die Leitung: Ruhemodus ein oder aus (#1880). */
+  setQuiet(on: boolean): void {
+    this.send({ type: 'quiet', on });
+  }
+  kick(member: string): void {
+    this.send({ type: 'kick', member });
+  }
+
+  // --- Spielwechsel ----------------------------------------------------------------------------------------------
+
+  /** Nur die Leitung: einen privaten Spielraum anlegen, selbst hineingehen, die Party folgt. */
+  async go(): Promise<void> {
+    const view = this.state.view;
+    if (!view || view.you !== view.leader) return;
+    const room = await createRoom({ isPublic: false });
+    this.send({ type: 'go', room });
+    navigate(paths.room(room));
+  }
+
+  /**
+   * Nur die Leitung: einen Raum melden, den sie schon angelegt hat und in dem sie ist (etwa einen privaten
+   * 3D-Welt-Raum, #1879); die Party folgt. Öffentliche Räume meldet niemand: dorthin geht die Party nicht mit.
+   */
+  announce(room: string, world?: string): void {
+    const view = this.state.view;
+    if (!view || view.you !== view.leader) return;
+    this.send({ type: 'go', room, ...(world ? { world } : {}) });
+  }
+
+  /** Ist man gerade Leitung einer Party? Dann soll ein neu angelegter privater Raum die Party mitnehmen. */
+  leads(): boolean {
+    const view = this.state.view;
+    return this.state.status === 'open' && view !== null && view.you === view.leader;
+  }
+
+  /** Nur die Leitung: zurück zur Bühne, alle im Spielraum gehen mit. */
+  stage(): void {
+    this.send({ type: 'stage' });
+  }
+}
+
+export const party = new PartyService();
+
+export function usePartyState(): PartyState {
+  return useSyncExternalStore(party.subscribe, party.getState);
+}
+
+export const PARTY_SIZE = PARTY_MAX_MEMBERS;
+export type { PartyMember };
