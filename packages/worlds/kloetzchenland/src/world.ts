@@ -18,6 +18,7 @@ import {
   type VoxelBlockQuery,
   stepFigureAnim,
   stepVoxelMotion,
+  terrainForSeed,
   worldToChunkCoord,
   wouldBlockOverlapPlayer,
   type ChunkCoord,
@@ -94,7 +95,17 @@ function buildDeltaOverlay(deltas: readonly VoxelDeltaTuple[]): Map<string, numb
 function makeBlockLookup(
   baseChunks: Map<string, ChunkData>,
   overlay: Map<string, number>,
+  seed?: string,
 ): (wx: number, wy: number, wz: number) => number {
+  // Feste Karte (Dorf Brezelbach): Grundblock kommt aus der Landschaft, nicht aus den Standard-Chunks
+  const fixed = terrainForSeed(seed);
+  if (fixed) {
+    return (wx: number, wy: number, wz: number) => {
+      const { coord, idx } = worldToChunkCoord(wx, wy, wz);
+      const over = overlay.get(`${chunkKey(coord)}:${idx}`);
+      return over !== undefined ? over : fixed.blockAt(wx, wy, wz);
+    };
+  }
   return (wx: number, wy: number, wz: number) => {
     const { coord, idx } = worldToChunkCoord(wx, wy, wz);
     const key = chunkKey(coord);
@@ -269,6 +280,7 @@ export function buildKloetzchenContext(
   state: Pick<KloetzchenState, 'tick' | 'camera' | 'doc'>,
   player: { pos: Vec3; vel: Vec3; clip: string; grounded: boolean },
   metrics?: WorldContext['metrics'],
+  worldId: string = meta.id,
 ): WorldContext {
   const px = player.pos[0];
   const py = player.pos[1];
@@ -291,7 +303,7 @@ export function buildKloetzchenContext(
     .slice(0, 14);
 
   return {
-    worldId: meta.id,
+    worldId,
     camera: state.camera,
     tick: state.tick,
     player: {
@@ -312,9 +324,10 @@ export const worldModule: WorldModule<KloetzchenState, KloetzchenNetEvent, Kloet
   setup(seats, options, seed) {
     const cleanSeed = typeof seed === 'string' && seed.trim().length > 0 ? seed.trim() : DEFAULT_KLOETZCHEN_SEED;
     const doc = createStarterKloetzchenDoc(cleanSeed);
-    const baseChunks = getCachedBaseChunks(doc.seed);
-    const getBlock = makeBlockLookup(baseChunks, new Map());
-    const spawn = findSpawnFromLookup(getBlock, 8, 8);
+    const baseChunks = terrainForSeed(doc.seed) ? new Map<string, ChunkData>() : getCachedBaseChunks(doc.seed);
+    const getBlock = makeBlockLookup(baseChunks, new Map(), doc.seed);
+    const spawnXZ = terrainForSeed(doc.seed)?.spawn ?? ([8, 8] as const);
+    const spawn = findSpawnFromLookup(getBlock, spawnXZ[0], spawnXZ[1]);
     const camera = parseCamera(options.camera);
     const count = Math.max(meta.players.min, Math.min(meta.players.max, Math.trunc(seats)));
 
@@ -345,9 +358,9 @@ export const worldModule: WorldModule<KloetzchenState, KloetzchenNetEvent, Kloet
   step(prev, inputs, dt) {
     const safeDt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.25) : 0;
     let doc = prev.doc;
-    const baseChunks = getCachedBaseChunks(doc.seed);
+    const baseChunks = terrainForSeed(doc.seed) ? new Map<string, ChunkData>() : getCachedBaseChunks(doc.seed);
     const overlay = buildDeltaOverlay(doc.deltas);
-    const getBlock = makeBlockLookup(baseChunks, overlay);
+    const getBlock = makeBlockLookup(baseChunks, overlay, doc.seed);
     const events: KloetzchenNetEvent[] = [];
     const nextPlayers: KloetzchenPlayerState[] = [];
 

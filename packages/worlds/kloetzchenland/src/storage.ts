@@ -28,12 +28,19 @@ export interface KloetzchenDocument {
   deltas: VoxelDeltaTuple[];
 }
 
-export function createStarterKloetzchenDoc(seed = DEFAULT_KLOETZCHEN_SEED): KloetzchenDocument {
+/** Angaben einer Ausprägung (Klötzchenland, Dorf …) für frische und gespeicherte Stände. */
+export interface KloetzchenStoreProfile {
+  storageKey: string;
+  seed: string;
+  allowGuestsBuild: boolean;
+}
+
+export function createStarterKloetzchenDoc(seed = DEFAULT_KLOETZCHEN_SEED, allowGuestsBuild = true): KloetzchenDocument {
   return {
     v: 1,
     rev: 1,
     seed: seed.trim() || DEFAULT_KLOETZCHEN_SEED,
-    allowGuestsBuild: true,
+    allowGuestsBuild,
     deltas: [],
   };
 }
@@ -89,21 +96,22 @@ export function serializeKloetzchenDoc(doc: KloetzchenDocument): string {
   });
 }
 
-export function parseKloetzchenDoc(raw: string | null | undefined): KloetzchenDocument {
-  if (!raw || typeof raw !== 'string') return createStarterKloetzchenDoc();
+export function parseKloetzchenDoc(raw: string | null | undefined, profile?: Pick<KloetzchenStoreProfile, 'seed' | 'allowGuestsBuild'>): KloetzchenDocument {
+  const fallback = (): KloetzchenDocument => createStarterKloetzchenDoc(profile?.seed, profile?.allowGuestsBuild);
+  if (!raw || typeof raw !== 'string') return fallback();
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return createStarterKloetzchenDoc();
+      return fallback();
     }
     const seed =
       typeof parsed.seed === 'string' && parsed.seed.trim().length > 0 && parsed.seed.length <= 48
         ? parsed.seed.trim()
-        : DEFAULT_KLOETZCHEN_SEED;
+        : (profile?.seed ?? DEFAULT_KLOETZCHEN_SEED);
     const rev = typeof parsed.rev === 'number' && Number.isFinite(parsed.rev) && parsed.rev >= 1
       ? Math.trunc(parsed.rev)
       : 1;
-    const allowGuestsBuild = typeof parsed.allowGuestsBuild === 'boolean' ? parsed.allowGuestsBuild : true;
+    const allowGuestsBuild = typeof parsed.allowGuestsBuild === 'boolean' ? parsed.allowGuestsBuild : (profile?.allowGuestsBuild ?? true);
     const deltas = parseVoxelDeltas(
       JSON.stringify(parsed.deltas ?? []),
       STREAMING_VOXEL_WORLD_BOUNDS,
@@ -117,23 +125,24 @@ export function parseKloetzchenDoc(raw: string | null | undefined): KloetzchenDo
       deltas,
     };
   } catch {
-    return createStarterKloetzchenDoc();
+    return fallback();
   }
 }
 
-export function loadStoredKloetzchenDoc(): KloetzchenDocument {
-  if (typeof window === 'undefined') return createStarterKloetzchenDoc();
+export function loadStoredKloetzchenDoc(profile?: KloetzchenStoreProfile): KloetzchenDocument {
+  const fresh = (): KloetzchenDocument => createStarterKloetzchenDoc(profile?.seed, profile?.allowGuestsBuild);
+  if (typeof window === 'undefined') return fresh();
   try {
-    return parseKloetzchenDoc(window.localStorage.getItem(KLOETZCHEN_STORAGE_KEY));
+    return parseKloetzchenDoc(window.localStorage.getItem(profile?.storageKey ?? KLOETZCHEN_STORAGE_KEY), profile);
   } catch {
-    return createStarterKloetzchenDoc();
+    return fresh();
   }
 }
 
-export function saveStoredKloetzchenDoc(doc: KloetzchenDocument): void {
+export function saveStoredKloetzchenDoc(doc: KloetzchenDocument, profile?: Pick<KloetzchenStoreProfile, 'storageKey'>): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(KLOETZCHEN_STORAGE_KEY, serializeKloetzchenDoc(doc));
+    window.localStorage.setItem(profile?.storageKey ?? KLOETZCHEN_STORAGE_KEY, serializeKloetzchenDoc(doc));
   } catch {
     // Speicherlimit oder privater Modus
   }

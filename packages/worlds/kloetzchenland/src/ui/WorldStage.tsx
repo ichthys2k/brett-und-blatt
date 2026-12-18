@@ -5,7 +5,9 @@
  * 9er-Bauliste, lokale Persistenz und `WorldNet` mit Baurechten.
  */
 import { createPushSender, detectPushHits, tickPushSender, type PushEvent, type PushNeighbor } from '@brett-und-blatt/physik3d/push';
-import { DORF_TISCHE, tablesEnabled } from '../dorfTische';
+import { tablesEnabled } from '../dorfTische';
+import { bubbleBlocksPush, bubbleDistance, bubbleOpacity, getBubblePref, inBubble, subscribeBubblePref } from '../schutzblase';
+import { KLOETZCHEN_VARIANT, lobbyBuildEnabled, nearestSiteIndex, startFromSearch, type KloetzchenVariant } from '../variante';
 import { useVollbildMaus, vollbildMausEnabled } from './vollbildMaus';
 import { katalogEnabled, vorlagenWahl } from './vorlagenWahl';
 import { VorlagenKatalog } from './VorlagenKatalog';
@@ -71,7 +73,6 @@ import {
   createVoxelCharacterState,
   enumerateChunkCoords,
   getVoxelBlockDef,
-  nearestTableSite,
   raycastVoxel,
   isUsableBlock,
   stepVoxelMotionFrame,
@@ -107,11 +108,14 @@ import {
   EdgesGeometry,
   LineBasicMaterial,
   LineSegments,
+  DoubleSide,
   Vector3,
   type AmbientLight,
   type DirectionalLight,
   type Group,
   type HemisphereLight,
+  type Mesh,
+  type MeshBasicMaterial,
 } from 'three';
 import {
   ITEM_NAMES,
@@ -162,12 +166,14 @@ import {
   dayPartName,
   skyAt,
 } from '../tageszeit';
-import { EMOTES, EMOTE_ANIM_MS, RemoteEmotes, emoteById, emoteReady, emoteText } from '../emotes';
+import { EMOTES, RemoteEmotes, emoteById, emoteDuration, emoteReady, emoteText, emotesAvailable } from '../emotes';
+import { POINT_MAX, PointMarks, pointTarget } from '../zeigen';
+import { GROUP_COLOR_LOOK, Zusammen, bandText, type Effect, type SocialCtx } from '../zusammen';
 import { BUBBLE_MAX, PhraseBubbles, phraseReady } from '../phrasen';
 import { readCalmMode, writeCalmMode } from '../phrasen';
 import { isHiddenFor, toggleHidden, worldPeople } from '../personen';
-import { SozialMenue, type SocialView } from './SozialMenue';
-import { phraseText } from '@brett-und-blatt/online';
+import { EinladungsLeiste, SozialMenue, type SocialView, type ZusammenActions } from './SozialMenue';
+import { isSocialType, phraseText } from '@brett-und-blatt/online';
 import {
   STREAM_CHUNKS_PER_FRAME,
   STREAM_FOG,
@@ -351,6 +357,14 @@ export interface KloetzchenStageProps {
   /** HUD-Modus: bestimmt die drei Daumenknöpfe (Laufen: Hecht, Bauen: Setzen). */
   buildMode?: boolean;
   canBuildHere: boolean;
+  /** Startpunkt `[x, z]` (Klötzchenland: Dorfplatz bei 8, 8; Dorf Brezelbach: südlich vom Brunnen). */
+  spawn?: readonly [number, number];
+  /** Welt-id im Szenenkontext (Standard `kloetzchenland`). */
+  worldId?: string;
+  /** Lobby (Dorf Brezelbach): Bauen ist aus, die Meldung sagt es. */
+  lobby?: boolean;
+  /** Schutzblase an (#1837, öffentliches Dorf): Fremde in der Nähe durchsichtig, kein Stolpern, keine Emotes. */
+  bubble?: boolean;
   kreislauf?: KreislaufBridge | null;
   connection?: KloetzchenRoomConnection | null;
   roomState?: KloetzchenRoomInfo | null;
@@ -388,6 +402,10 @@ export interface KloetzchenStageProps {
   hiddenIds?: ReadonlySet<string>;
   /** Ruhemodus (#1868): fremde Blasen und Emotes entfallen. */
   calm?: boolean;
+  /** Highfive und Gruppe (#1870/#1871): Zustand der Ansicht; ohne Angabe führt die Bühne ihren eigenen. */
+  zusammen?: Zusammen;
+  /** Der Zustand von Highfive oder Gruppe hat sich geändert (Oberfläche neu zeichnen). */
+  onSocialChange?: () => void;
 }
 
 /** Handlungen der Bühne, die Knöpfe außerhalb der Leinwand auslösen. */
@@ -401,6 +419,16 @@ export interface KloetzchenActions {
   emote: (id: string) => void;
   /** Festen Schnellsatz senden (nur im Raum, #1868). */
   phrase: (id: number) => void;
+  /** Highfive und Gruppe (#1870/#1871): Einladungen, Zustimmung, Verlassen; Gründe erscheinen als Hinweis. */
+  social: {
+    highfive: (id: string) => void;
+    highfiveNearest: () => void;
+    acceptHighfive: (id: string) => void;
+    inviteGroup: (id: string) => void;
+    acceptGroup: (id: string) => void;
+    leaveGroup: () => void;
+    offerRoom: (code: string) => void;
+  };
 }
 
 /**
@@ -468,6 +496,8 @@ interface KloetzchenSceneControllerProps {
   hasLocalPet: boolean;
   selectedSlotRef: RefObject<number>;
   canBuildHereRef: RefObject<boolean>;
+  /** Welt-id im `window.__worldContext` (Klötzchenland oder Dorf, #1836). */
+  worldId: string;
   youIdRef: RefObject<string>;
   charStateRef: RefObject<VoxelCharacterState>;
   /** Eingehende Stöße anderer Spieler (vom Transport gefüllt, im nächsten Schritt angewendet). */
@@ -486,6 +516,9 @@ interface KloetzchenSceneControllerProps {
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
   remoteEmotes: RemoteEmotes;
   ownEmoteRef: RefObject<{ action: string; until: number } | null>;
+  /** Schutzblase an (#1837): nur im öffentlichen Dorf mit eingeschaltetem Gerätewert. */
+  bubbleRef: RefObject<boolean>;
+  getRemoteFadeRef: (id: string) => RefObject<number>;
   kreislauf: KreislaufBridge | null;
   onStream?: (px: number, pz: number) => void;
   onSound?: (name: SoundName) => void;
@@ -507,6 +540,7 @@ function KloetzchenSceneController({
   hasLocalPet,
   selectedSlotRef,
   canBuildHereRef,
+  worldId,
   youIdRef,
   charStateRef,
   incomingPushRef,
@@ -522,6 +556,8 @@ function KloetzchenSceneController({
   getRemotePoseRef,
   remoteEmotes,
   ownEmoteRef,
+  bubbleRef,
+  getRemoteFadeRef,
   kreislauf,
   onStream,
   onSound,
@@ -604,6 +640,8 @@ function KloetzchenSceneController({
     const incoming = incomingPushRef.current;
     while (incoming && incoming.length > 0) {
       const push = incoming.shift()!;
+      // Schutzblase (#1837): Stolpern wirkt nicht auf dich.
+      if (bubbleBlocksPush(bubbleRef.current)) continue;
       charNow = applyVoxelPush(charNow, push).state;
     }
     const transportNow = transportRef.current;
@@ -633,7 +671,8 @@ function KloetzchenSceneController({
       pushSenderRef.current = tickPushSender(pushSenderRef.current, dt * 1000);
       const hits = detectPushHits(selfId, nextChar.motion, neighborsRef.current, pushSenderRef.current);
       pushSenderRef.current = hits.sender;
-      for (const push of hits.events) transportNow.sendEventTo(push.toId, encodePushPayload(push) as unknown as KloetzchenNetEvent);
+      // Schutzblase (#1837): Stolpern wirkt nicht von dir (die Gegenseite verwirft es ohnehin, wenn ihre Blase an ist).
+      if (!bubbleBlocksPush(bubbleRef.current)) for (const push of hits.events) transportNow.sendEventTo(push.toId, encodePushPayload(push) as unknown as KloetzchenNetEvent);
     }
     charStateRef.current = nextChar;
     onStream?.(nextChar.pos[0], nextChar.pos[2]);
@@ -781,16 +820,19 @@ function KloetzchenSceneController({
       const remoteDiag: Record<string, KloetzchenRemoteDiagnostics> = {};
       const neighbors: PushNeighbor[] = [];
       for (const [id, remote] of sampled) {
-        if (Math.hypot(remote.pos[0] - pose.pos[0], remote.pos[2] - pose.pos[2]) <= PUSH_NEIGHBOR_RADIUS) {
+        if (!bubbleBlocksPush(bubbleRef.current) && Math.hypot(remote.pos[0] - pose.pos[0], remote.pos[2] - pose.pos[2]) <= PUSH_NEIGHBOR_RADIUS) {
           neighbors.push({ id, pos: [remote.pos[0], remote.pos[1], remote.pos[2]], vel: [remote.vel[0], remote.vel[1], remote.vel[2]] });
         }
         const ref = getRemotePoseRef(id);
+        const bubbleOn = bubbleRef.current;
+        const dist = bubbleDistance(remote.pos, pose.pos);
+        getRemoteFadeRef(id).current = bubbleOpacity(dist, bubbleOn);
         ref.current = {
           pos: remote.pos,
           vel: remote.vel,
           yaw: remote.yaw,
           grounded: remote.grounded,
-          action: remoteEmotes.actionFor(id, Date.now()) ?? remote.action,
+          action: (inBubble(dist, bubbleOn) ? null : remoteEmotes.actionFor(id, Date.now())) ?? remote.action,
           clip: remote.clip,
         };
         remoteDiag[id] = {
@@ -859,6 +901,7 @@ function KloetzchenSceneController({
           grounded: pose.grounded,
         },
         metrics,
+        worldId,
       ),
     );
 
@@ -914,15 +957,20 @@ function VoxelSceneContent({
   streaming,
   remoteMembers,
   getRemotePoseRef,
+  getRemoteFadeRef,
   dayNight,
   daySync,
   animals,
   gridRef,
   minLight,
   bubbleLayer,
+  bandLayer,
+  pointMarks,
 }: {
   minLight: number;
   bubbleLayer: PhraseBubbleLayerProps;
+  bandLayer: GroupBandLayerProps;
+  pointMarks: PointMarks;
   dayNight: boolean;
   daySync: DaySync;
   animals: boolean;
@@ -944,6 +992,7 @@ function VoxelSceneContent({
   streaming: boolean;
   remoteMembers: readonly RemoteMemberAvatar[];
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
+  getRemoteFadeRef: (id: string) => RefObject<number>;
 }) {
   const materials = useBlockAtlasTexture('#cde9fb', streaming ? STREAM_FOG : undefined);
   useEffect(() => {
@@ -1025,6 +1074,7 @@ function VoxelSceneContent({
       />
 
       <PhraseBubbleLayer {...bubbleLayer} />
+      <GroupBandLayer {...bandLayer} />
 
       <group ref={dioramaGroupRef}>
         {chunkMeshes.map((mesh) => (
@@ -1034,6 +1084,7 @@ function VoxelSceneContent({
         <primitive object={highlightObj} />
         {animals && <WorldAnimals gridRef={gridRef} playerPoseRef={playerPoseRef} quality={quality} />}
         {miningFx && <primitive object={miningFx.group} />}
+        <PointMarkLayer marks={pointMarks} />
 
         <AvatarRig3D
           spec={playerFigure}
@@ -1051,6 +1102,7 @@ function VoxelSceneContent({
             spec={member.spec}
             poseRef={getRemotePoseRef(member.id)}
             quality={quality}
+            fadeRef={getRemoteFadeRef(member.id)}
           />
         ))}
         <VoiceMarks selfPoseRef={playerPoseRef} memberIds={remoteMembers.map((m) => m.id)} getPoseRef={getRemotePoseRef} />
@@ -1110,6 +1162,84 @@ function PhraseBubbleLayer({ bubbles, poseOf, ownId, hiddenRef, calmRef, overlay
   return null;
 }
 
+interface GroupBandLayerProps {
+  zusammenRef: RefObject<Zusammen>;
+  poseOf: (id: string) => readonly [number, number, number] | null;
+  ownId: string | null;
+  hiddenRef: RefObject<ReadonlySet<string>>;
+  overlayRef: RefObject<HTMLDivElement | null>;
+}
+
+/**
+ * Schiebt das Namensband der eigenen Gruppe über die Köpfe ihrer Mitglieder (#1871). Es gibt nur diese eine Gruppe, die
+ * andere Gruppen sieht niemand; ausgeblendete Personen bekommen kein Band, die eigene Figur trägt keins (sie sieht es
+ * in der Kopfzeile).
+ */
+function GroupBandLayer({ zusammenRef, poseOf, ownId, hiddenRef, overlayRef }: GroupBandLayerProps) {
+  const camera = useThree((st) => st.camera);
+  const size = useThree((st) => st.size);
+  const v = useMemo(() => new Vector3(), []);
+  useFrame(() => {
+    const root = overlayRef.current;
+    if (!root) return;
+    const g = zusammenRef.current?.group ?? null;
+    const members = g ? g.members.filter((m) => m !== ownId && !(hiddenRef.current ?? NO_HIDDEN).has(m)) : [];
+    for (let i = 0; i < root.children.length; i += 1) {
+      const slot = root.children[i] as HTMLElement;
+      const id = members[i];
+      const p = id ? poseOf(id) : null;
+      if (!g || !p) {
+        if (slot.style.display !== 'none') slot.style.display = 'none';
+        continue;
+      }
+      v.set(p[0], p[1] + 2.05, p[2]).project(camera);
+      if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) {
+        if (slot.style.display !== 'none') slot.style.display = 'none';
+        continue;
+      }
+      const text = bandText(g);
+      if (slot.textContent !== text) slot.textContent = text;
+      const look = GROUP_COLOR_LOOK[g.color];
+      slot.style.background = look.bg;
+      slot.style.color = look.fg;
+      slot.style.display = '';
+      slot.style.transform = `translate(${((v.x * 0.5 + 0.5) * size.width).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * size.height).toFixed(1)}px) translate(-50%, -100%)`;
+    }
+  });
+  return null;
+}
+
+/** Zeigt die Zeigemarken der Emote „Zeigen“ als Ring am Boden (#1870); höchstens `POINT_MAX`, nur Lagen. */
+function PointMarkLayer({ marks }: { marks: PointMarks }) {
+  const refs = useRef<(Mesh | null)[]>([]);
+  useFrame(() => {
+    const list = marks.size === 0 ? [] : marks.visible(Date.now());
+    for (let i = 0; i < POINT_MAX; i += 1) {
+      const m = refs.current[i];
+      if (!m) continue;
+      const p = list[i];
+      if (!p) {
+        if (m.visible) m.visible = false;
+        continue;
+      }
+      m.visible = true;
+      m.position.set(p.x, p.y + 0.04, p.z);
+      m.scale.setScalar(0.8 + 0.5 * Math.sin(p.age * Math.PI * 3) ** 2);
+      (m.material as MeshBasicMaterial).opacity = Math.max(0, 1 - p.age);
+    }
+  });
+  return (
+    <>
+      {Array.from({ length: POINT_MAX }, (_, i) => (
+        <mesh key={i} ref={(el) => { refs.current[i] = el; }} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={4}>
+          <ringGeometry args={[0.32, 0.5, 24]} />
+          <meshBasicMaterial color="#ffd23f" transparent depthWrite={false} side={DoubleSide} />
+        </mesh>
+      ))}
+    </>
+  );
+}
+
 /** Zeigt die Tageszeit als Wort (nur mit Tag-Nacht-Schalter); alle 10 s neu gelesen. */
 function DayPartBadge({ daySync }: { daySync: DaySync }) {
   const [name, setName] = useState(() => dayPartName(daySync.phase(Date.now())));
@@ -1123,6 +1253,8 @@ function DayPartBadge({ daySync }: { daySync: DaySync }) {
     </span>
   );
 }
+
+const DEFAULT_SPAWN: readonly [number, number] = [8, 8];
 
 export function KloetzchenStage({
   doc,
@@ -1140,6 +1272,10 @@ export function KloetzchenStage({
   placeItem,
   buildMode = false,
   canBuildHere,
+  spawn: spawnXZ = DEFAULT_SPAWN,
+  worldId = meta.id,
+  lobby = false,
+  bubble = false,
   kreislauf = null,
   connection,
   roomState,
@@ -1165,6 +1301,8 @@ export function KloetzchenStage({
   nightBrighter = false,
   hiddenIds = NO_HIDDEN,
   calm = false,
+  zusammen: zusammenProp,
+  onSocialChange,
 }: KloetzchenStageProps) {
   const streaming = useMemo(() => {
     if (typeof window === 'undefined') return false;
@@ -1202,6 +1340,14 @@ export function KloetzchenStage({
   const calmRef = useRef(calm);
   calmRef.current = calm;
   const bubbleOverlayRef = useRef<HTMLDivElement>(null);
+  const bandOverlayRef = useRef<HTMLDivElement>(null);
+  const ownZusammen = useMemo(() => new Zusammen(), []);
+  const zusammen = zusammenProp ?? ownZusammen;
+  const zusammenRef = useRef(zusammen);
+  zusammenRef.current = zusammen;
+  const onSocialChangeRef = useRef(onSocialChange);
+  onSocialChangeRef.current = onSocialChange;
+  const pointMarks = useMemo(() => new PointMarks(), []);
   const remoteNamesRef = useRef(new Map<string, string>());
   // Emote-Hinweise laufen über das Ereignisband des HUD (H1 #1804).
   const onNoticeRef = useRef(onNotice);
@@ -1224,7 +1370,7 @@ export function KloetzchenStage({
   const comfortVignetteRef = useRef<number | null>(0);
   const onYawBumpRef = useRef<((deltaYaw: number) => void) | null>(null);
 
-  const initialSpawn = useMemo(() => gridRef.current.findSpawnPoint(8, 8), []);
+  const initialSpawn = useMemo(() => gridRef.current.findSpawnPoint(spawnXZ[0], spawnXZ[1]), []);
   const incomingPushRef = useRef<PushEvent[]>([]);
   const charStateRef = useRef<VoxelCharacterState>(
     createVoxelCharacterState([initialSpawn[0], initialSpawn[1], initialSpawn[2]]),
@@ -1250,6 +1396,8 @@ export function KloetzchenStage({
   slotCountRef.current = slotCount;
   const placeRef = useRef({ blockId: placeBlockId, item: placeItem });
   placeRef.current = { blockId: placeBlockId, item: placeItem };
+  const lobbyRef = useRef(lobby);
+  lobbyRef.current = lobby;
   const canBuildHereRef = useRef(canBuildHere);
   canBuildHereRef.current = canBuildHere;
 
@@ -1261,6 +1409,17 @@ export function KloetzchenStage({
   const kisteRef = useRef<KisteNet | null>(kiste);
   kisteRef.current = kiste;
   const remotePoseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
+  const remoteFadeRefs = useRef(new Map<string, RefObject<number>>());
+  const getRemoteFadeRef = useCallback((id: string): RefObject<number> => {
+    let ref = remoteFadeRefs.current.get(id);
+    if (!ref) {
+      ref = { current: 1 };
+      remoteFadeRefs.current.set(id, ref);
+    }
+    return ref;
+  }, []);
+  const bubbleRef = useRef(bubble);
+  bubbleRef.current = bubble;
   const [remoteMembers, setRemoteMembers] = useState<readonly RemoteMemberAvatar[]>([]);
   const lastRemoteSigRef = useRef('');
   const latestRoomRef = useRef<RoomMessage | null>(null);
@@ -1306,7 +1465,10 @@ export function KloetzchenStage({
     remoteNamesRef.current = new Map(visiblePeers.map((m) => [m.id, m.name]));
     const activeIds = new Set(visiblePeers.map((m) => m.id));
     for (const key of [...remotePoseRefs.current.keys()]) {
-      if (!activeIds.has(key)) remotePoseRefs.current.delete(key);
+      if (!activeIds.has(key)) {
+        remotePoseRefs.current.delete(key);
+        remoteFadeRefs.current.delete(key);
+      }
     }
     setRemoteMembers(
       visiblePeers.map((m) => ({
@@ -1466,11 +1628,11 @@ export function KloetzchenStage({
           onSelectSlot((selectedSlotRef.current + dir + n) % n);
         },
         onResetView: () => {
-          const spawn = gridRef.current.findSpawnPoint(8, 8);
+          const spawn = gridRef.current.findSpawnPoint(spawnXZ[0], spawnXZ[1]);
           charStateRef.current = createVoxelCharacterState([spawn[0], spawn[1], spawn[2]]);
         },
       }),
-    [onSelectSlot],
+    [onSelectSlot, spawnXZ],
   );
 
   useEffect(() => {
@@ -1548,7 +1710,7 @@ export function KloetzchenStage({
         return;
       }
       if (!canBuildHereRef.current) {
-        onNotice('Nur die Raumleitung darf gerade bauen.', 'warning');
+        onNotice(lobbyRef.current ? 'Im Dorf wird nicht gebaut – hier trifft man sich.' : 'Nur die Raumleitung darf gerade bauen.', 'warning');
         return;
       }
       const grid = gridRef.current;
@@ -1632,12 +1794,91 @@ export function KloetzchenStage({
     [applyCells, kreislauf, onGameEvent, onNotice, onSound, operateAtPlayer],
   );
 
+  // Highfive und Gruppe (#1870/#1871): der Zustandsautomat `Zusammen` liefert Wirkungen, die Bühne führt sie aus.
+  const isHiddenId = useCallback((id: string) => {
+    const m = latestRoomRef.current?.members.find((x) => x.id === id);
+    return isHiddenFor(hiddenRef.current, { id, hiddenUntil: m?.hiddenUntil ?? null }, Date.now());
+  }, []);
+  const socialCtx = useCallback(
+    (): SocialCtx => ({
+      now: Date.now(),
+      own: youIdRef.current,
+      hidden: isHiddenId,
+      calm: calmRef.current,
+      distance: (id) => {
+        const there = remotePoseRefs.current.get(id)?.current?.pos;
+        const here = playerPoseRef.current.pos;
+        return there ? Math.hypot(there[0] - here[0], there[2] - here[2]) : null;
+      },
+      name: (id) => remoteNamesRef.current.get(id) ?? 'Jemand',
+    }),
+    [isHiddenId],
+  );
+  const runSocial = useCallback((effects: readonly Effect[]) => {
+    for (const e of effects) {
+      if (e.kind === 'send') transportRef.current?.sendEventTo(e.event.to, e.event);
+      else if (e.kind === 'gesture') ownEmoteRef.current = { action: e.action, until: Date.now() + e.ms };
+      else onNoticeRef.current(e.text, 'info');
+    }
+    onSocialChangeRef.current?.();
+  }, []);
+  const socialInvite = useCallback(
+    (run: (z: Zusammen, c: SocialCtx) => { ok: boolean; reason?: string; effects?: readonly Effect[] }) => {
+      const r = run(zusammenRef.current, socialCtx());
+      if (r.ok) runSocial(r.effects ?? []);
+      else onNoticeRef.current(r.reason ?? 'Das geht gerade nicht.', 'warning');
+    },
+    [runSocial, socialCtx],
+  );
+  const socialActions = useMemo<KloetzchenActions['social']>(
+    () => ({
+      highfive: (id) => socialInvite((z, c) => z.inviteHighfive(id, c)),
+      highfiveNearest: () =>
+        socialInvite((z, c) => {
+          const ids = [...remotePoseRefs.current.keys()];
+          const id = z.nearest(ids, c);
+          return id ? z.inviteHighfive(id, c) : { ok: false, reason: 'Niemand ist nah genug für ein Highfive (3 Schritte).' };
+        }),
+      acceptHighfive: (id) => runSocial(zusammenRef.current.acceptHighfive(id, socialCtx())),
+      inviteGroup: (id) => socialInvite((z, c) => z.inviteGroup(id, c)),
+      acceptGroup: (id) => runSocial(zusammenRef.current.acceptGroup(id, socialCtx())),
+      leaveGroup: () => runSocial(zusammenRef.current.leaveGroup(socialCtx())),
+      offerRoom: (code) => runSocial(zusammenRef.current.offerRoom(code, socialCtx())),
+    }),
+    [runSocial, socialCtx, socialInvite],
+  );
+  /** Zielmarke am Boden vor einer Person (nur Lage, nie Text). */
+  const markPoint = useCallback(
+    (memberId: string, pose: { pos: readonly [number, number, number]; yaw: number } | undefined) => {
+      if (!pose) return;
+      const grid = gridRef.current;
+      const t = pointTarget([pose.pos[0], pose.pos[1], pose.pos[2]], pose.yaw, (x, y, z) => grid.getBlock(x, y, z) !== BLOCK_AIR);
+      pointMarks.add({ memberId, ...t, at: Date.now() });
+    },
+    [pointMarks],
+  );
+  // Raumwechsel und Zeit: wer nicht mehr da ist, scheidet aus der Gruppe aus; Abgelaufenes verschwindet.
+  useEffect(() => {
+    const room = roomState?.room ?? null;
+    if (!you || !room) return;
+    const present = new Set(room.members.filter((m) => m.connected && Boolean(m.world)).map((m) => m.id));
+    const fx = zusammenRef.current.sync(present, socialCtx());
+    if (fx.length > 0) runSocial(fx);
+  }, [roomState?.room, you, runSocial, socialCtx]);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (zusammenRef.current.expire(Date.now())) onSocialChangeRef.current?.();
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const sendEmoteRef = useRef<(id: string) => void>(() => undefined);
   const sendPhraseRef = useRef<(id: number) => void>(() => undefined);
   useEffect(() => {
     actionTriggerRef.current = {
       emote: (id) => sendEmoteRef.current(id),
       phrase: (id) => sendPhraseRef.current(id),
+      social: socialActions,
       interact: (kind) => {
         if (kind === 'break') playerPoseRef.current.action = 'werfen';
         else playerPoseRef.current.action = 'zeigen';
@@ -1654,7 +1895,7 @@ export function KloetzchenStage({
     return () => {
       actionTriggerRef.current = null;
     };
-  }, [actionTriggerRef, interactAtPlayer, onNotice, rebuildFromDoc, operateAtPlayer]);
+  }, [actionTriggerRef, interactAtPlayer, onNotice, rebuildFromDoc, operateAtPlayer, socialActions]);
 
   stempelStepRef.current = () => {
     const queue = stempelQueueRef.current;
@@ -1758,11 +1999,20 @@ export function KloetzchenStage({
           return;
         }
         if (ev.type === 'emote') {
+          // Schutzblase (#1837): Emotes aus der Nähe werden nicht gezeigt (weder Hinweis noch Bewegung).
+          const near = bubbleRef.current && inBubble(bubbleDistance(getRemotePoseRef(from).current.pos, playerPoseRef.current.pos), true);
+          if (near) return;
           // Ausgeblendete Personen und der Ruhemodus: fremde Emotes entfallen ganz (#1868/#1869).
           if (hiddenRef.current.has(from) || calmRef.current) return;
           const text = emoteText(remoteNamesRef.current.get(from) ?? 'Jemand', ev.id);
           if (text) showEmote(text);
           remoteEmotes.start(from, ev.id, Date.now());
+          if (emoteById(ev.id)?.marker) markPoint(from, remotePoseRefs.current.get(from)?.current);
+          return;
+        }
+        if (isSocialType(ev.type)) {
+          // Einladungen und Gruppe (#1870/#1871): gerichtet; `Zusammen` ignoriert Ausgeblendete und den Ruhemodus.
+          runSocial(zusammenRef.current.receive(from, ev, socialCtx()));
           return;
         }
         if (ev.type === 'phrase') {
@@ -1872,6 +2122,9 @@ export function KloetzchenStage({
     remoteEmotes,
     bubbles,
     showEmote,
+    markPoint,
+    runSocial,
+    socialCtx,
     syncRemoteAvatars,
     you,
   ]);
@@ -1886,13 +2139,18 @@ export function KloetzchenStage({
       const def = emoteById(id);
       const now = Date.now();
       if (!def || !you || !emoteReady(lastEmoteAtRef.current, now)) return;
+      if (def.needsPet && playerFigure.pet.kind === 'keins') {
+        showEmote('Du hast kein Passtier zum Streicheln.');
+        return;
+      }
       lastEmoteAtRef.current = now;
-      ownEmoteRef.current = { action: def.action, until: now + EMOTE_ANIM_MS };
+      ownEmoteRef.current = { action: def.action, until: now + emoteDuration(def) };
+      if (def.marker) markPoint(you, playerPoseRef.current);
       transportRef.current?.sendEvent({ type: 'emote', id, by: you });
       const text = emoteText('Du', id);
       if (text) showEmote(text);
     },
-    [showEmote, you],
+    [markPoint, playerFigure.pet.kind, showEmote, you],
   );
   sendEmoteRef.current = sendEmote;
 
@@ -1980,12 +2238,15 @@ export function KloetzchenStage({
           streaming={streaming}
           remoteMembers={remoteMembers}
           getRemotePoseRef={getRemotePoseRef}
+          getRemoteFadeRef={getRemoteFadeRef}
           dayNight={dayNight}
           daySync={daySync}
           animals={animals}
           gridRef={gridRef}
           minLight={minLightOf(nightBrighter)}
           bubbleLayer={{ bubbles, poseOf, ownId: you, hiddenRef, calmRef, overlayRef: bubbleOverlayRef }}
+          bandLayer={{ zusammenRef, poseOf, ownId: you, hiddenRef, overlayRef: bandOverlayRef }}
+          pointMarks={pointMarks}
         />
         <KloetzchenSceneController
           docRef={docRef}
@@ -1997,6 +2258,7 @@ export function KloetzchenStage({
           hasLocalPet={hasLocalPet}
           selectedSlotRef={selectedSlotRef}
           canBuildHereRef={canBuildHereRef}
+          worldId={worldId}
           youIdRef={youIdRef}
           charStateRef={charStateRef}
           incomingPushRef={incomingPushRef}
@@ -2012,6 +2274,8 @@ export function KloetzchenStage({
           getRemotePoseRef={getRemotePoseRef}
           remoteEmotes={remoteEmotes}
           ownEmoteRef={ownEmoteRef}
+          bubbleRef={bubbleRef}
+          getRemoteFadeRef={getRemoteFadeRef}
           kreislauf={kreislauf}
           onStream={streaming ? onStream : undefined}
           onSound={onSound}
@@ -2040,6 +2304,13 @@ export function KloetzchenStage({
         ))}
       </div>
 
+      {/* Namensbänder der eigenen Gruppe (#1871): nur Farbe und Symbol aus festen Listen, höchstens acht Plätze. */}
+      <div className="kzl-baender" ref={bandOverlayRef} aria-hidden="true">
+        {Array.from({ length: 8 }, (_, i) => (
+          <div key={i} className="kzl-band" style={{ display: 'none' }} />
+        ))}
+      </div>
+
       <WorldTouchControls
         manager={manager}
         actions={buildMode ? TOUCH_ACTIONS_BAUEN : TOUCH_ACTIONS_LAUFEN}
@@ -2063,6 +2334,8 @@ export function KloetzchenStage({
 }
 
 export interface KloetzchenWorldViewProps {
+  /** Ausprägung der Bühne (Standard Klötzchenland; „Dorf Brezelbach“ liefert die feste Karte, #1836). */
+  variant?: KloetzchenVariant;
   playerFigure?: FigureSpec;
   code?: string;
   roomState?: KloetzchenRoomInfo | null;
@@ -2088,6 +2361,13 @@ export interface KloetzchenWorldViewProps {
   /** Reaktionen des eigenen Rads für das Radialmenü (H2 #1805, Taste G). */
   reactionChoices?: readonly WorldReactionChoice[];
   onReactionPick?: (id: string) => void;
+  /**
+   * Gruppen-Raum (#1871): legt einen privaten Welt-Raum an und gibt seinen Code zurück, ohne ihn zu betreten
+   * (`null` bei Fehlern). Fehlt die Funktion (kein Server), gibt es den Knopf „Eigenen Raum öffnen“ nicht.
+   */
+  onCreateGroupRoom?: () => Promise<string | null>;
+  /** Betritt den Raum mit diesem Code (für die Gruppe); der Code erscheint nie auf dem Bildschirm. */
+  onEnterRoom?: (code: string) => void;
 }
 
 /** Form und Farbe des Werkzeugs in der Hand. */
@@ -2123,6 +2403,7 @@ function coarsePointer(): boolean {
 }
 
 export function KloetzchenWorldView({
+  variant: variantProp,
   playerFigure = DEFAULT_FIGURE,
   code,
   roomState,
@@ -2143,9 +2424,15 @@ export function KloetzchenWorldView({
   reaction = null,
   reactionChoices = [],
   onReactionPick,
+  onCreateGroupRoom,
+  onEnterRoom,
 }: KloetzchenWorldViewProps) {
+  const variant = variantProp ?? KLOETZCHEN_VARIANT;
+  // Schutzblase (#1837): nur Ausprägungen, die sie kennen, nur in einem öffentlichen Raum, und mit dem Gerätewert.
+  const bubblePref = useSyncExternalStore(subscribeBubblePref, getBubblePref, () => true);
+  const bubble = variant.schutzblase === true && roomState?.room?.dorf === true && bubblePref;
   const [doc, setDoc] = useState<KloetzchenDocument>(() =>
-    code ? createStarterKloetzchenDoc() : loadStoredKloetzchenDoc(),
+    code ? createStarterKloetzchenDoc(variant.seed, variant.allowGuestsBuild) : loadStoredKloetzchenDoc(variant),
   );
   const docRef = useRef(doc);
   docRef.current = doc;
@@ -2169,6 +2456,10 @@ export function KloetzchenWorldView({
   // Schnellsätze, Leute, Ruhemodus (L1/L2 #1868/#1869): Ruhemodus bleibt im Browser, Ausblenden gilt nur für diese Sitzung.
   const [social, setSocial] = useState<SocialView>(null);
   const [calm, setCalmState] = useState(() => readCalmMode(typeof window === 'undefined' ? null : window.localStorage));
+  // Highfive und Gruppe (#1870/#1871): der Zustand lebt außerhalb von React, `socialTick` zeichnet bei Änderungen neu.
+  const zusammen = useMemo(() => new Zusammen(), []);
+  const [socialTick, setSocialTick] = useState(0);
+  const onSocialChange = useCallback(() => setSocialTick((n) => n + 1), []);
   const [hiddenPeople, setHiddenPeople] = useState<ReadonlySet<string>>(() => new Set());
   const [reportedPeople, setReportedPeople] = useState<ReadonlySet<string>>(() => new Set());
   const setCalm = useCallback((on: boolean) => {
@@ -2223,7 +2514,8 @@ export function KloetzchenWorldView({
     }
   }, [katalogOn]);
   const kreislaufOn = useMemo(() => {
-    if (typeof window === 'undefined') return false;
+    // In der Lobby (Dorf) wird nicht geschürft oder gebastelt
+    if (typeof window === 'undefined' || variant.lobby) return false;
     let stored: string | null = null;
     try {
       stored = window.localStorage.getItem(KREISLAUF_SWITCH_KEY);
@@ -2231,7 +2523,7 @@ export function KloetzchenWorldView({
       stored = null;
     }
     return kreislaufEnabled(window.location, stored);
-  }, []);
+  }, [variant]);
   const [kreislaufState, setKreislaufState] = useState<KreislaufState>(() => {
     if (!kreislaufOn) return createKreislaufState();
     // Beutel aus dem Pass-Block `inventar` (HUD H0, #1803), Zielzähler aus dem bisherigen Schlüssel.
@@ -2295,9 +2587,10 @@ export function KloetzchenWorldView({
 
   const tableGame = useMemo(() => {
     if (!tablesEnabled()) return null;
-    const i = nearestTableSite(hud.pos[0], hud.pos[2]);
-    return i === null ? null : (DORF_TISCHE[i] ?? null);
-  }, [hud.pos]);
+    const i = nearestSiteIndex(variant.tableSites, hud.pos[0], hud.pos[2]);
+    return i === null ? null : (variant.tables[i] ?? null);
+  }, [hud.pos, variant]);
+  const zoneName = variant.zoneAt ? variant.zoneAt(hud.pos[0], hud.pos[2]) : null;
   const tableGameRef = useRef(tableGame);
   tableGameRef.current = tableGame;
   const onOpenGameRef = useRef(onOpenGame);
@@ -2318,8 +2611,61 @@ export function KloetzchenWorldView({
   const roomForPeople = roomState?.room ?? null;
   const people = useMemo(() => worldPeople(roomForPeople, roomState?.you ?? null, Date.now()), [roomForPeople, roomState?.you]);
 
+  const nameOfPerson = useCallback((id: string) => (id === youId ? 'Du' : (roomForPeople?.members.find((m) => m.id === id)?.name ?? 'Jemand')), [roomForPeople, youId]);
+  const isHiddenPerson = useCallback(
+    (id: string) => {
+      const m = roomForPeople?.members.find((x) => x.id === id);
+      return isHiddenFor(hiddenPeople, { id, hiddenUntil: m?.hiddenUntil ?? null }, Date.now());
+    },
+    [hiddenPeople, roomForPeople],
+  );
+  const zusammenActions = useMemo<ZusammenActions>(() => {
+    const act = () => actionTriggerRef.current?.social;
+    return {
+      highfive: (id) => act()?.highfive(id),
+      highfiveNearest: () => act()?.highfiveNearest(),
+      acceptHighfive: (id) => act()?.acceptHighfive(id),
+      declineHighfive: (id) => {
+        zusammen.declineHighfive(id);
+        onSocialChange();
+      },
+      inviteGroup: (id) => act()?.inviteGroup(id),
+      acceptGroup: (id) => act()?.acceptGroup(id),
+      declineGroup: (id) => {
+        zusammen.declineGroup(id);
+        onSocialChange();
+      },
+      leaveGroup: () => act()?.leaveGroup(),
+      ...(onCreateGroupRoom && onEnterRoom
+        ? {
+            openGroupRoom: () => {
+              void onCreateGroupRoom().then((roomCode) => {
+                if (!roomCode) return;
+                // Der Code geht nur gerichtet an die anderen Mitglieder; danach tritt die Leitung des Angebots selbst bei.
+                act()?.offerRoom(roomCode);
+                window.setTimeout(() => onEnterRoom(roomCode), 700);
+              });
+            },
+          }
+        : {}),
+      enterGroupRoom: () => {
+        const offer = zusammen.roomOffer;
+        if (!offer || !onEnterRoom) return;
+        zusammen.clearRoomOffer();
+        onSocialChange();
+        onEnterRoom(offer.code);
+      },
+      dismissGroupRoom: () => {
+        zusammen.clearRoomOffer();
+        onSocialChange();
+      },
+    };
+  }, [onCreateGroupRoom, onEnterRoom, onSocialChange, zusammen]);
+
   const isHost = !code || youId === hostId;
-  const canBuildHere = !code || hasKloetzchenBuildPermission(doc.allowGuestsBuild, youId, hostId);
+  const startXZ = useMemo(() => (variant.lobby ? startFromSearch() : null) ?? variant.spawn, [variant]);
+  const lobbyBuild = useMemo(() => !variant.lobby || lobbyBuildEnabled(), [variant]);
+  const canBuildHere = lobbyBuild && (!code || hasKloetzchenBuildPermission(doc.allowGuestsBuild, youId, hostId));
   const forceTouch = typeof window !== 'undefined' && (window.location.hash.includes('touch=1') || window.location.search.includes('touch=1'));
 
   // Ruhiger Hinweis (Statusbereich des HUD, ohne Drucksprache), sobald 90 % der Änderungen belegt sind; einmal je Sitzung.
@@ -2335,14 +2681,14 @@ export function KloetzchenWorldView({
       docRef.current = nextDoc;
       setDoc(nextDoc);
       if (!code || isHost) {
-        saveStoredKloetzchenDoc(nextDoc);
+        saveStoredKloetzchenDoc(nextDoc, variant);
       }
       if (syncEvent) {
         const win = window as unknown as { __kloetzchenSendEvent?: (ev: KloetzchenNetEvent) => void };
         win.__kloetzchenSendEvent?.(syncEvent);
       }
     },
-    [code, isHost],
+    [code, isHost, variant],
   );
 
   const handleResetWorld = useCallback(async () => {
@@ -2351,13 +2697,13 @@ export function KloetzchenWorldView({
       return;
     }
     const ok = await askConfirm({
-      title: 'Klötzchenland zurücksetzen?',
-      text: 'Dadurch werden alle gesetzten und abgebauten Blöcke auf die Startlandschaft zurückgesetzt.',
+      title: variant.resetTitle,
+      text: variant.resetText,
       action: 'Zurücksetzen',
     });
     if (!ok) return;
     const fresh = {
-      ...createStarterKloetzchenDoc(docRef.current.seed),
+      ...createStarterKloetzchenDoc(docRef.current.seed, docRef.current.allowGuestsBuild),
       rev: docRef.current.rev + 1,
       allowGuestsBuild: docRef.current.allowGuestsBuild,
     };
@@ -2639,7 +2985,7 @@ export function KloetzchenWorldView({
     <div
       ref={shellRef}
       className="kzl-shell"
-      data-world-stage={meta.id}
+      data-world-stage={variant.id}
       data-camera-mode={cameraMode}
       data-fullscreen={vm.vollbild ? '1' : undefined}
     >
@@ -2648,7 +2994,12 @@ export function KloetzchenWorldView({
           <button type="button" className="kzl-btn" onClick={onBack}>
             Zurück
           </button>
-          <h1 className="kzl-title">{meta.name}</h1>
+          <h1 className="kzl-title">{variant.name}</h1>
+          {zoneName && (
+            <span className="kzl-zone" data-testid="kzl-zone" aria-live="polite">
+              {zoneName}
+            </span>
+          )}
 
           {vmEnabled && (
             <div className="kzl-group" role="group" aria-label="Ansicht und Maus">
@@ -2819,14 +3170,16 @@ export function KloetzchenWorldView({
 
         <div className="kzl-bar kzl-bar-welt">
           {dayNight && <DayPartBadge daySync={daySync} />}
-          <div className="kzl-group" role="group" aria-label="Bauen">
-            <button type="button" className="kzl-btn kzl-btn-action kzl-nur-maus" data-action="place-block" disabled={!canBuildHere} onClick={() => actionTriggerRef.current?.interact('place')}>
-              Setzen
-            </button>
-            <button type="button" className="kzl-btn kzl-btn-danger kzl-nur-maus" data-action="break-block" disabled={!canBuildHere} onClick={() => actionTriggerRef.current?.interact('break')}>
-              Abbauen
-            </button>
-          </div>
+          {!variant.lobby && (
+            <div className="kzl-group" role="group" aria-label="Bauen">
+              <button type="button" className="kzl-btn kzl-btn-action kzl-nur-maus" data-action="place-block" disabled={!canBuildHere} onClick={() => actionTriggerRef.current?.interact('place')}>
+                Setzen
+              </button>
+              <button type="button" className="kzl-btn kzl-btn-danger kzl-nur-maus" data-action="break-block" disabled={!canBuildHere} onClick={() => actionTriggerRef.current?.interact('break')}>
+                Abbauen
+              </button>
+            </div>
+          )}
           {connection && (
             <div className="kzl-group" role="group" aria-label="Sagen und Leute">
               <button type="button" className="kzl-btn" data-action="social-menu" onClick={() => setSocial('main')}>
@@ -2835,13 +3188,23 @@ export function KloetzchenWorldView({
               <button type="button" className="kzl-btn" data-action="calm-mode" aria-pressed={calm} onClick={() => setCalm(!calm)}>
                 {calm ? 'Ruhemodus: an' : 'Ruhemodus'}
               </button>
+              {zusammen.group && (
+                <>
+                  <span className="kzl-gruppenband" data-kzl-gruppenband="" style={{ background: GROUP_COLOR_LOOK[zusammen.group.color].bg, color: GROUP_COLOR_LOOK[zusammen.group.color].fg }}>
+                    {bandText(zusammen.group)}
+                  </span>
+                  <button type="button" className="kzl-btn" data-action="gruppe-verlassen-kopf" onClick={zusammenActions.leaveGroup}>
+                    Gruppe verlassen
+                  </button>
+                </>
+              )}
             </div>
           )}
           {connection && (
             <details className="kzl-emotes">
               <summary className="kzl-btn kzl-emotes-summary">Emotes</summary>
               <div className="kzl-emotes-list" role="group" aria-label="Emotes">
-                {EMOTES.map((e) => (
+                {emotesAvailable(playerFigure.pet.kind !== 'keins').map((e) => (
                   <button key={e.id} type="button" className="kzl-emote-btn" data-action={`emote-${e.id}`} onClick={() => actionTriggerRef.current?.emote(e.id)}>
                     {e.label}
                   </button>
@@ -2868,6 +3231,10 @@ export function KloetzchenWorldView({
           placeItem={placeItem}
           buildMode={hudMode === 'bauen'}
           canBuildHere={canBuildHere}
+          spawn={startXZ}
+          worldId={variant.id}
+          lobby={variant.lobby}
+          bubble={bubble}
           kreislauf={kreislaufBridge}
           kiste={kisteNet}
           connection={connection}
@@ -2894,6 +3261,8 @@ export function KloetzchenWorldView({
           nightBrighter={nightBrighter}
           hiddenIds={hiddenPeople}
           calm={calm}
+          zusammen={zusammen}
+          onSocialChange={onSocialChange}
         />
         <HudRoot
           spec={KLOETZCHEN_HUD}
@@ -2946,6 +3315,12 @@ export function KloetzchenWorldView({
             people={people}
             hidden={hiddenPeople}
             reported={reportedPeople}
+            onEmote={(id) => actionTriggerRef.current?.emote(id)}
+            hasPet={playerFigure.pet.kind !== 'keins'}
+            zusammen={zusammen}
+            version={socialTick}
+            own={roomState?.you ?? null}
+            actions={zusammenActions}
             onToggleHidden={(id) => setHiddenPeople((cur) => toggleHidden(cur, id))}
             onReport={(id) => {
               // Melden (#1869): eine feste Nachricht ohne Text an den Server; für mich ist die Person danach ausgeblendet.
@@ -2954,6 +3329,7 @@ export function KloetzchenWorldView({
               setHiddenPeople((cur) => (cur.has(id) ? cur : toggleHidden(cur, id)));
             }}
           />
+          {connection && <EinladungsLeiste zusammen={zusammen} version={socialTick} nameOf={nameOfPerson} isHidden={isHiddenPerson} actions={zusammenActions} />}
           {menuOpen && (
             <KnsDialog title="Einstellungen" onClose={() => setMenuOpen(false)} className="kzl-menue bub-game-panel" data-kzl-menue="">
               <LayoutPicker value={hudPrefs} onChange={setHudPrefs} />

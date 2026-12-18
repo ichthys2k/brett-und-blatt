@@ -1,6 +1,7 @@
 import { CHUNK_SIZE, CHUNK_VOLUME, type ChunkCoord, type ChunkData } from '../light/types';
 import type { BlockAtlasTileId } from './atlas';
 import { hashVoxelSeed } from './generators';
+import { terrainForSeed } from './terrain';
 
 /*
  * Voxel-Chunk-Verwaltung & deterministischer Seed-Terrain-Generator (#1611, W8 #1620).
@@ -1105,6 +1106,8 @@ export function generateVoxelChunk(
   bounds: VoxelWorldBounds = DEFAULT_VOXEL_WORLD_BOUNDS,
   options: { playground?: boolean } = {},
 ): ChunkData {
+  const fixed = terrainForSeed(seed);
+  if (fixed) return fixed.generate(coord);
   const seedHash = typeof seed === 'number' ? seed >>> 0 : hashVoxelSeed(seed);
   const blocks = new Uint8Array(CHUNK_VOLUME);
   const [cx, cy, cz] = coord;

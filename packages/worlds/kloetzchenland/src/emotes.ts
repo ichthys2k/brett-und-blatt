@@ -11,6 +11,12 @@ export interface EmoteDef {
   verb: string;
   /** Animationsaktion der Figur (siehe `resolveWorldActionClip`). */
   action: string;
+  /** So lange läuft die Aktion (Millisekunden); ohne Angabe `EMOTE_ANIM_MS`. Schleifen wie Tanzen und Sitzen brauchen mehr. */
+  ms?: number;
+  /** Setzt zusätzlich eine kurze Markierung am Boden in Blickrichtung (L3 #1870). */
+  marker?: true;
+  /** Gibt es nur mit Passtier (der Hinweis gilt dem eigenen Tier). */
+  needsPet?: true;
 }
 
 export const EMOTES: readonly EmoteDef[] = [
@@ -19,7 +25,28 @@ export const EMOTES: readonly EmoteDef[] = [
   { id: 'danke', label: 'Danke', verb: 'sagt Danke', action: 'zeigen' },
   { id: 'hilfe', label: 'Hilfe', verb: 'braucht Hilfe', action: 'zeigen' },
   { id: 'bauen', label: 'Los, bauen', verb: 'will bauen', action: 'werfen' },
+  // L3 (#1870): Tanzen, Hinsetzen, Klatschen, Zeigen, Verbeugen, Streicheln; alle Clips gibt es schon im Katalog der Figuren.
+  { id: 'tanzen', label: 'Tanzen', verb: 'tanzt', action: 'tanzen_1', ms: 3600 },
+  { id: 'sitzen', label: 'Hinsetzen', verb: 'setzt sich hin', action: 'sitzen', ms: 3000 },
+  { id: 'klatschen', label: 'Klatschen', verb: 'klatscht', action: 'klatschen' },
+  { id: 'zeigen', label: 'Zeigen', verb: 'zeigt etwas', action: 'zeigen', marker: true },
+  { id: 'verbeugen', label: 'Verbeugen', verb: 'verbeugt sich', action: 'verbeugen' },
+  { id: 'streicheln', label: 'Streicheln', verb: 'streichelt das Passtier', action: 'streicheln', needsPet: true },
 ];
+
+/** Die Emotes der ersten Auswahl (L1) und die neuen aus L3, getrennt für zwei Räder zu je höchstens acht Einträgen. */
+export const EMOTES_BASIC: readonly EmoteDef[] = EMOTES.slice(0, 5);
+export const EMOTES_MORE: readonly EmoteDef[] = EMOTES.slice(5);
+
+/** Welche Emotes stehen zur Wahl? Das Streicheln nur mit Passtier. */
+export function emotesAvailable(hasPet: boolean): readonly EmoteDef[] {
+  return EMOTES.filter((e) => !e.needsPet || hasPet);
+}
+
+/** Dauer der Aktion eines Emotes (Millisekunden). */
+export function emoteDuration(e: EmoteDef): number {
+  return e.ms ?? EMOTE_ANIM_MS;
+}
 
 export const EMOTE_IDS: readonly string[] = EMOTES.map((e) => e.id);
 
@@ -58,7 +85,7 @@ export class RemoteEmotes {
   start(memberId: string, emoteId: string, nowMs: number): boolean {
     const e = emoteById(emoteId);
     if (!e) return false;
-    this.active.set(memberId, { action: e.action, until: nowMs + EMOTE_ANIM_MS });
+    this.active.set(memberId, { action: e.action, until: nowMs + emoteDuration(e) });
     return true;
   }
 

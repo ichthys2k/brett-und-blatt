@@ -42,3 +42,28 @@ export {
 } from './world';
 export type { KloetzchenGameEvent } from './kreislauf';
 export { FORM_NOTICE_BLOCKED, FORM_NOTICE_DOOR_ROOM, doorPartner, planBreakExtras, planPlacement, planUse, operateLabel, type FormCell, type FormPlan, type FormWorld } from './formen';
+export {
+  KLOETZCHEN_VARIANT,
+  LOBBY_BUILD_SWITCH_KEY,
+  lobbyBuildEnabled,
+  nearestSiteIndex,
+  startFromSearch,
+  type KloetzchenVariant,
+} from './variante';
+export { DORF_TISCHE, tablesEnabled, type DorfTisch } from './dorfTische';
+export type { KloetzchenStoreProfile } from './storage';
+export {
+  BUBBLE_CORE,
+  BUBBLE_MIN_OPACITY,
+  BUBBLE_RADIUS,
+  BUBBLE_STORAGE_KEY,
+  bubbleBlocksPush,
+  bubbleDistance,
+  bubbleOpacity,
+  getBubblePref,
+  inBubble,
+  readBubblePref,
+  setBubblePref,
+  subscribeBubblePref,
+  writeBubblePref,
+} from './schutzblase';

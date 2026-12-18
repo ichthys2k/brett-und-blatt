@@ -11,13 +11,18 @@ export interface MotionClipState {
   grounded: boolean;
   wall?: { mode: 'none' | 'slide' | 'run' };
   dive?: { active: boolean };
-  ledge?: { mode: 'none' | 'hang' | 'mantle' };
+  /** `shimmy` (m/s, ≠ 0): Hangeln seitlich an der Kante (#1831). */
+  ledge?: { mode: 'none' | 'hang' | 'mantle'; shimmy?: number };
   ladder?: { active: boolean };
   stagger?: { staggerMs: number };
   /** Schwimmen an der Oberfläche oder Tauchen (#1823). */
   swim?: { mode: 'none' | 'swim' | 'dive' };
   /** Gleiten mit gehaltener Sprungtaste oder Fliegen in einer Auftriebszone (#1823). */
   glide?: { mode: 'none' | 'glide' | 'fly' };
+  /** Ducken, Kriechen und Rolle (#1831): `ducking` = niedrige Haltung, `rollMs` = Restzeit der Rolle. */
+  crouch?: { ducking: boolean; rollMs?: number };
+  /** Doppelsprung (#1831): `ms` = Restzeit der Doppelsprung-Bewegung. */
+  doubleJump?: { ms: number };
 }
 
 export interface MotionClipInput {
@@ -27,15 +32,15 @@ export interface MotionClipInput {
   steering?: boolean;
   /** Restzeit (ms) des Landens (`FigureAnimState.landRemainingMs`). */
   landRemainingMs?: number;
-  /** Zweiter Sprung in der Luft: Restzeit (ms) der Doppelsprung-Bewegung; > 0 zeigt den Clip. */
+  /** Zweiter Sprung in der Luft: Restzeit (ms) der Doppelsprung-Bewegung; > 0 zeigt den Clip. Fehlt das Feld, gilt `state.doubleJump.ms` (#1831); ein Wert hier überschreibt. */
   doubleJumpMs?: number;
-  /** Duck-Taste gehalten (am Boden). */
+  /** Duck-Taste gehalten (am Boden). Fehlt das Feld, gilt `state.crouch.ducking` (#1831); ein Wert hier überschreibt. */
   crouch?: boolean;
-  /** Kriechen: geduckt und in Bewegung. */
+  /** Kriechen: geduckt und in Bewegung. Fehlt das Feld, folgt es aus dem Ducken und dem Tempo; ein Wert hier überschreibt. */
   crawl?: boolean;
-  /** Rolle (z. B. nach Sprung mit Schwung): Restzeit (ms). */
+  /** Rolle (z. B. nach Sprung mit Schwung): Restzeit (ms). Fehlt das Feld, gilt `state.crouch.rollMs`; ein Wert hier überschreibt. */
   rollMs?: number;
-  /** Waagerechtes Hangeln (Stange, Seil): Figur hängt und bewegt sich. */
+  /** Waagerechtes Hangeln (Stange, Seil): Figur hängt und bewegt sich. An der Kante folgt es aus `state.ledge.shimmy`; ein Wert hier überschreibt. */
   hangMove?: boolean;
   /** „Bewegung reduzieren“: nur die ruhigen, notwendigen Zustände. */
   reducedMotion?: boolean;
@@ -54,8 +59,9 @@ const WALK_SPEED = 0.15;
 /**
  * Wählt den Clip zum Zustand des Bewegungskerns oder `null` (normale Fortbewegung: stehen, gehen, laufen, Leerlauf).
  * Vorrang: Stolpern > Hecht > Hochziehen/Kante > Leiter > Schwimmen/Tauchen (Wasser geht vor Springen und Fallen) >
- * Wandlauf/Wandrutschen > Gleiten/Fliegen > Ausrutschen > Doppelsprung > Springen/Fallen > Landen > Rolle >
- * Kriechen/Ducken. Bei „Bewegung reduzieren“ fliegt die Figur nicht (flattern), sondern gleitet ruhig.
+ * Wandlauf/Wandrutschen > Gleiten/Fliegen > Ausrutschen > Doppelsprung > Springen/Fallen > Rolle > Landen >
+ * Kriechen/Ducken. Doppelsprung, Rolle, Ducken, Kriechen und Hangeln folgen aus dem Zustand (`doubleJump`, `crouch`,
+ * `ledge.shimmy`, #1831); die Eingabefelder `doubleJumpMs`, `rollMs`, `crouch`, `crawl`, `hangMove` überschreiben sie. Bei „Bewegung reduzieren“ fliegt die Figur nicht (flattern), sondern gleitet ruhig.
  */
 export function clipForMotion(state: MotionClipState, input: MotionClipInput = {}): string | null {
   const reduced = Boolean(input.reducedMotion);
@@ -65,7 +71,7 @@ export function clipForMotion(state: MotionClipState, input: MotionClipInput = {
   if (!reduced && (state.stagger?.staggerMs ?? 0) > 0) return 'stolpern';
   if (!reduced && state.dive?.active) return 'hecht';
   if (state.ledge?.mode === 'mantle') return 'hochziehen';
-  if (state.ledge?.mode === 'hang') return 'kante_greifen';
+  if (state.ledge?.mode === 'hang') return (input.hangMove ?? Math.abs(state.ledge.shimmy ?? 0) > 0) ? 'hangeln' : 'kante_greifen';
   if (state.ladder?.active) {
     if (input.hangMove) return 'hangeln';
     return Math.abs(vy) > MOTION_CLIMB_MIN_SPEED ? 'klettern' : 'kante_greifen';
@@ -83,12 +89,14 @@ export function clipForMotion(state: MotionClipState, input: MotionClipInput = {
     return 'ausrutschen';
   }
   if (!state.grounded) {
-    if ((input.doubleJumpMs ?? 0) > 0 && !reduced) return 'doppelsprung';
+    if ((input.doubleJumpMs ?? state.doubleJump?.ms ?? 0) > 0 && !reduced) return 'doppelsprung';
     return vy > JUMP_UP_VEL ? 'springen' : 'fallen';
   }
+  // Die Rolle geht vor dem Landen: sie beginnt unmittelbar nach der Landung.
+  if ((input.rollMs ?? state.crouch?.rollMs ?? 0) > 0 && !reduced) return 'rollen';
   if ((input.landRemainingMs ?? 0) > 0 && !reduced) return 'landen';
-  if ((input.rollMs ?? 0) > 0 && !reduced) return 'rollen';
-  if (input.crawl && hSpeed >= WALK_SPEED) return 'kriechen';
-  if (input.crouch) return 'ducken';
+  const crouching = input.crouch ?? state.crouch?.ducking ?? false;
+  if ((input.crawl ?? (crouching && hSpeed >= WALK_SPEED)) && hSpeed >= WALK_SPEED) return 'kriechen';
+  if (crouching) return 'ducken';
   return null;
 }
