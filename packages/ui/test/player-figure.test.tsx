@@ -1,7 +1,7 @@
-import { DEFAULT_FIGURE, FIGURE_FACES, FIGURE_FX, FIGURE_ITEMS, FIGURE_PART_SLOTS, FIGURE_PETS, FIGURE_PIVOTS, figureClip, figureFromSeed, withFigureValue } from '@brett-und-blatt/engine';
+import { FIGURE_GAITS, DEFAULT_FIGURE, FIGURE_FACES, FIGURE_FX, FIGURE_ITEMS, FIGURE_PART_SLOTS, FIGURE_PETS, FIGURE_PIVOTS, figureClip, figureFromSeed, withFigureValue } from '@brett-und-blatt/engine';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { PlayerFigure, clampFigureRate, clipKeyframes, figureSvg, scheduleFigureEvents, showKeyframes } from '../src';
+import { PlayerFigure, clampFigureRate, playedClip, clipKeyframes, figureSvg, scheduleFigureEvents, showKeyframes } from '../src';
 
 describe('Geschwindigkeit (#1585, Stufe B)', () => {
   it('klemmt auf 0,5 bis 2 und nimmt bei Unbrauchbarem 1', () => {
@@ -96,5 +96,23 @@ describe('Spielfigur zeichnen (#1579)', () => {
     expect(looking).toContain('--gaze-ms:150ms');
     expect(renderToStaticMarkup(<PlayerFigure spec={DEFAULT_FIGURE} />)).not.toContain('style="--gaze');
     expect(renderToStaticMarkup(<PlayerFigure spec={DEFAULT_FIGURE} gaze={{ x: 9, y: NaN }} />)).toContain('--gaze-x:1;--gaze-y:0;');
+  });
+});
+
+describe('Gangart an der Figur (#1585, Stufe B)', () => {
+  const gait = FIGURE_GAITS.find((g) => g.id === 'gemuetlich')!;
+
+  it('wirkt nur bei Schleifen von Geh- und Lauf-Clips', () => {
+    const plain = playedClip('gehen', true)!;
+    const shaped = playedClip('gehen', true, gait)!;
+    expect(shaped.ms).toBeCloseTo(plain.ms / gait.tempo);
+    expect(shaped.loops).toBe(Infinity);
+    expect(playedClip('gehen', false, gait)).toEqual(figureClip('gehen'));
+    expect(playedClip('jubeln', true, gait)!.ms).toBe(playedClip('jubeln', true)!.ms);
+    expect(playedClip('gibt-es-nicht', true, gait)).toBeUndefined();
+  });
+
+  it('die Eigenschaft verändert die Zeichnung nicht', () => {
+    expect(renderToStaticMarkup(<PlayerFigure spec={DEFAULT_FIGURE} clip="gehen" loop gait={gait} />)).toBe(renderToStaticMarkup(<PlayerFigure spec={DEFAULT_FIGURE} clip="gehen" loop />));
   });
 });
