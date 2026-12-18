@@ -346,12 +346,19 @@ export class WorldPhysicsSimulation {
       platformRide[1] + velStep.rideDelta[1],
       platformRide[2] + velStep.rideDelta[2],
     ];
+    // Die Plattform nimmt die Figur fest mit: Der Körper wird um ihren Weg verschoben, bevor die Steuerung aufgelöst wird.
+    // Lief die Mitnahme durch den Charakter-Kontroller, blieb die Figur auf der bewegten Fläche in manchen Schritten stehen
+    // (der Kontroller löste die Bewegung auf der gerade verschobenen Fläche zu null auf) und rutschte nach hinten.
+    if (platformRide[0] !== 0 || platformRide[1] !== 0 || platformRide[2] !== 0) {
+      const t0 = this.charBody.translation();
+      this.charBody.setTranslation({ x: t0.x + platformRide[0], y: t0.y + platformRide[1], z: t0.z + platformRide[2] }, true);
+    }
 
     // Weiche Spielerkollision: sanftes Auseinanderschieben (kein Rapier-Körper), nicht Teil der Geschwindigkeit.
     const nudge = this.selfId && neighbors.length > 0 ? separationOffset(this.selfId, this.state.pos, neighbors, safeDt) : ([0, 0] as const);
-    const desiredX = velStep.desiredDelta[0] + rideDelta[0] + nudge[0];
-    const desiredY = velStep.desiredDelta[1] + rideDelta[1];
-    const desiredZ = velStep.desiredDelta[2] + rideDelta[2] + nudge[1];
+    const desiredX = velStep.desiredDelta[0] + velStep.rideDelta[0] + nudge[0];
+    const desiredY = velStep.desiredDelta[1] + velStep.rideDelta[1];
+    const desiredZ = velStep.desiredDelta[2] + velStep.rideDelta[2] + nudge[1];
 
     // 3. Rapier CharacterController-Auflösung (Sensoren blockieren nie physisch).
     this.controller.computeColliderMovement(
@@ -394,7 +401,7 @@ export class WorldPhysicsSimulation {
     let nextState = finishCharacterMotion(
       velStep.state,
       actualFootPos,
-      [moved.x, moved.y, moved.z],
+      [moved.x + platformRide[0], moved.y + platformRide[1], moved.z + platformRide[2]],
       grounded,
       launched,
       safeDt,
