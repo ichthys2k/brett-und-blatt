@@ -155,8 +155,8 @@ const TELEPORT_DETECT_METERS = 4;
 const TELEPORT_FLAG_SECONDS = 0.5;
 /** Mindestabstand (s) zwischen zwei Treffern durch Hindernisse. */
 const HIT_COOLDOWN_SECONDS = 0.45;
-/** Gemessen: eine volle Fernfigur mit Passtier kostet gut 40 Zeichenaufrufe, deshalb nur die nächsten vier voll (Rest als Kapsel). */
-const MAX_FULL_FIGURES = 4;
+/** Gemessen: eine volle Fernfigur mit Passtier kostet gut 40 Zeichenaufrufe, deshalb nur die nächsten zwei voll (Rest als gebündelte Kapseln). */
+const MAX_FULL_FIGURES = 2;
 /** Blickwinkel, bei dem „vorwärts“ die Laufrichtung +X ist (Vorwärts = (−sin, −cos) in der XZ-Ebene). */
 const COURSE_LOOK_YAW = -Math.PI / 2;
 
@@ -1052,7 +1052,7 @@ export function RumpelStage({
           </mesh>
 
           <AvatarRig3D spec={playerFigure} poseRef={playerPoseRef} clipRef={playerClipRef} hidePerson={cameraMode === 'first'} quality={quality} showPet outline={false} />
-          <RemoteFigures members={allRemote} getRemotePoseRef={getRemotePoseRef} playerPoseRef={playerPoseRef} quality="einfach" maxFull={MAX_FULL_FIGURES} />
+          <RemoteFigures members={allRemote} getRemotePoseRef={getRemotePoseRef} playerPoseRef={playerPoseRef} quality="einfach" maxFull={MAX_FULL_FIGURES} instanced />
         </group>
       </Canvas>
 

@@ -29,11 +29,11 @@ Hindernisse sind reine Funktionen der Serverzeit (`sweeperAngle`, `pistonZ`, `ti
 
 - Raum: Welt-Raum mit bis zu 64 Mitgliedern (#1669), Posen nur an Nahe (#1670). Startplatz = Rang der eigenen Kennung unter allen (`slotIndexFor`), also für alle verschieden und ohne Absprache.
 - **Testmenge** (Knopf oder `#/rumpelpfad?geister=63`): 15, 31 oder 63 Geister laufen die Strecke ab (`crowdPose`), damit sich 64 Läufer auch allein ansehen lassen. Geister sind keine Hindernisse für andere und ignorieren Hindernisse.
-- Detailstufen: `RemoteFigures` hat jetzt `maxFull`; hier sind höchstens die nächsten vier Fernfiguren voll gezeichnet.
+- Detailstufen: `RemoteFigures` hat `maxFull` (hier die nächsten zwei Fernfiguren voll) und `instanced` (alle übrigen als gebündelte Kapseln, `FarCrowd`, höchstens sechs Zeichenaufrufe).
 
 ## Messwerte (Chromium mit Software-Rendering, nur Richtwerte)
 
-Eine volle Fernfigur mit Passtier kostet etwa **40 Zeichenaufrufe**, nicht 12 wie `LOD_FULL_DRAW_COST` annimmt (`packages/welt3d/src/net/lod.ts`). Ohne Begrenzung: 534 Aufrufe bei 64 Läufern am Start; mit `maxFull = 4`: etwa 350. Das Budget von 100 Aufrufen wird bei 64 sichtbaren Figuren trotzdem überschritten (die HUD-Zeile warnt). Offene Ausbauten: einfache Fernfiguren als `InstancedMesh` (ein Aufruf je Farbe statt je Figur), `LOD_FULL_DRAW_COST` auf den gemessenen Wert, Passtiere der Fernfiguren weglassen.
+Eine volle Fernfigur mit Passtier kostet etwa **40 Zeichenaufrufe**, nicht 12 wie `LOD_FULL_DRAW_COST` annimmt (`packages/welt3d/src/net/lod.ts`). Ohne Begrenzung: 534 Aufrufe bei 64 Läufern am Start; mit `maxFull = 2` und gebündelten Kapseln: etwa 210. Das Budget von 100 wird trotzdem überschritten (die HUD-Zeile warnt). Offene Ausbauten: `LOD_FULL_DRAW_COST` auf den gemessenen Wert, Passtiere der Fernfiguren weglassen, Platten und Plattformen bündeln.
 
 ## Prüfen
 
