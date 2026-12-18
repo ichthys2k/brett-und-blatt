@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SERIES_KEEP_MS, SERIES_MAX_TOURNAMENTS, SeriesBook, Tournament, parseSeriesLink, parseTournamentMessage, seriesStandings, type SeriesEntry, type TournamentSettings } from '../src';
+import { SERIES_KEEP_MS, SERIES_MAX_CHARS, SERIES_MAX_TOURNAMENTS, SERIES_REPORT_ATTEMPTS, SERIES_RETRY_MAX_MS, SERIES_RETRY_MS, SeriesBook, Tournament, parseSeriesLink, parseTournamentMessage, seriesStandings, type SeriesEntry, type TournamentSettings } from '../src';
 
 /** Serien auf dem Server (#205). */
 
@@ -252,5 +252,38 @@ describe('Serie einer Gruppe (#231)', () => {
     plain.setOrgRoles(LEAD, ['lead']);
     expect(plain.mayManage(LEAD)).toBe(false);
     expect(plain.view(LEAD).org).toBeUndefined();
+  });
+});
+
+describe('Größe und Wiederholung (SRV-C-10)', () => {
+  it('lehnt eine Meldung ab, die die Serie zu groß machen würde, ohne den Stand zu ändern', () => {
+    const b = book();
+    const key = b.snapshot().linkKey;
+    const big = (code: string): SeriesEntry => ({
+      ...entry(code, Array.from({ length: 200 }, (_, i) => `Spielerin ${i} mit langem Namen`), 10),
+      matches: Array.from({ length: 2500 }, (_, i) => ({ stage: i % 9, id: `m-${code}-${i}`, slots: [{ player: `p${i % 200}` }, { player: `p${(i + 1) % 200}` }], outcome: { winner: 0, draw: false } })),
+    });
+    let accepted = 0;
+    let error: string | null = null;
+    for (let i = 0; i < SERIES_MAX_TOURNAMENTS && !error; i++) {
+      error = b.report(key, big(`T${i}`));
+      if (!error) accepted++;
+    }
+    expect(error).toMatch(/voll/);
+    expect(accepted).toBeGreaterThan(0);
+    expect(b.snapshot().entries).toHaveLength(accepted);
+    expect(JSON.stringify(b.snapshot().entries).length).toBeLessThanOrEqual(SERIES_MAX_CHARS);
+  });
+
+  it('das Turnier wiederholt eine gescheiterte Meldung mit wachsendem Abstand und gibt irgendwann auf', () => {
+    const t = Tournament.create('ABCD2345', 'seed-1', { name: 'Cup', gameId: 'chess', format: 'knockout', time: 'normal', days: 3, thirdPlace: false }, { token: LEADER, name: 'L' }, { now: () => clock.now, randomClaim: () => 'NEUCODE1' });
+    t.attachSeries(LEADER, 'SERUE234', 'KEY22222');
+    const delays: (number | null)[] = [];
+    for (let i = 0; i < SERIES_REPORT_ATTEMPTS; i++) delays.push(t.seriesFailed());
+    expect(delays[0]).toBe(SERIES_RETRY_MS);
+    expect(delays[1]).toBe(2 * SERIES_RETRY_MS);
+    expect(Math.max(...(delays.filter((d) => d !== null) as number[]))).toBeLessThanOrEqual(SERIES_RETRY_MAX_MS);
+    expect(delays.at(-1)).toBeNull();
+    expect(t.seriesLink()?.reportedAt).toBeDefined();
   });
 });

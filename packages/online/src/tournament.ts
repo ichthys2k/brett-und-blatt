@@ -89,6 +89,11 @@ export interface TournamentDeps {
  * Nach dem Ende lassen sich nur fertige Ergebnisse berichtigen (SRV-C-7): Nach einem vorzeitigen Ende zählen
  * offene Partien nicht mehr (#1643), sie werden auch nicht mehr entschieden.
  */
+/** Meldung an die Serie (SRV-C-10): erster Wiederholversuch nach 30 s, dann doppelt so lange, höchstens 1 h, 12 Versuche. */
+export const SERIES_RETRY_MS = 30_000;
+export const SERIES_RETRY_MAX_MS = 60 * 60 * 1000;
+export const SERIES_REPORT_ATTEMPTS = 12;
+
 /** Höchstens so viele entfernte Kennungen merkt sich ein Turnier (SRV-C-3). */
 const TOURNAMENT_REMOVED_MAX = 200;
 
@@ -241,7 +246,25 @@ export class Tournament {
   }
 
   markSeriesReported(): void {
-    if (this.s.series) this.s.series.reportedAt = this.deps.now();
+    if (this.s.series) {
+      this.s.series.reportedAt = this.deps.now();
+      delete this.s.series.failures;
+    }
+  }
+
+  /**
+   * Die Serie war nicht erreichbar (SRV-C-10): Wartezeit bis zum nächsten Versuch, wachsend von 30 Sekunden
+   * bis zu einer Stunde; nach `SERIES_REPORT_ATTEMPTS` Fehlschlägen gibt das Turnier auf (null).
+   */
+  seriesFailed(): number | null {
+    const series = this.s.series;
+    if (!series) return null;
+    series.failures = (series.failures ?? 0) + 1;
+    if (series.failures >= SERIES_REPORT_ATTEMPTS) {
+      this.markSeriesReported();
+      return null;
+    }
+    return Math.min(SERIES_RETRY_MAX_MS, SERIES_RETRY_MS * 2 ** (series.failures - 1));
   }
 
   /** Nach einer Berichtigung im beendeten Turnier meldet es sein Ergebnis neu; die Serie ersetzt den Eintrag (SRV-C-7). */

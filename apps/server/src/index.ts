@@ -3920,8 +3920,15 @@ export class TournamentRoom extends DurableObject<Env> {
     return this.changed();
   }
 
-  /** Meldet ein beendetes Turnier an seine Serie; bei Fehlern wird beim nächsten Wecken erneut versucht. */
+  /** Nächster Versuch, die Serie zu erreichen (SRV-C-10); null, wenn keiner ansteht. */
+  private seriesRetryAt: number | null = null;
+
+  /**
+   * Meldet ein beendetes Turnier an seine Serie. `true`: Der Stand hat sich geändert (gemeldet, abgelehnt oder
+   * Fehlversuch gezählt). Bei Fehlern versucht es der Wecker mit wachsendem Abstand erneut (`seriesRetryAt`, SRV-C-10).
+   */
   private async reportSeries(t: Tournament): Promise<boolean> {
+    this.seriesRetryAt = null;
     const link = t.seriesLink();
     if (!link || !t.seriesDue()) return false;
     const source = t.seriesSource();
@@ -3935,7 +3942,9 @@ export class TournamentRoom extends DurableObject<Env> {
       return true;
     } catch (err) {
       console.error('Serie nicht erreichbar:', err);
-      return false;
+      const delay = t.seriesFailed();
+      if (delay !== null) this.seriesRetryAt = Date.now() + delay;
+      return true;
     }
   }
 
@@ -3989,9 +3998,9 @@ export class TournamentRoom extends DurableObject<Env> {
       }
     }
     if (await this.reportSeries(t)) dirty = true;
-    else if (t.seriesDue()) retry = true;
     if (dirty) await this.ctx.storage.put('tournament', t.snapshot());
     let wake = retry ? Date.now() + 30_000 : t.nextWakeup();
+    if (this.seriesRetryAt !== null) wake = Math.min(wake, this.seriesRetryAt);
     if (this.pushConfigured() && (await this.loadPush()).book.size > 0) {
       // Erinnerung an die Frist (#242): der Wecker muss auch dann klingeln, wenn sonst nichts ansteht.
       wake = Math.min(wake, nextPushWakeup(t.snapshot(), Date.now()) ?? Infinity);
