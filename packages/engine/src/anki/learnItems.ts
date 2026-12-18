@@ -1,3 +1,4 @@
+import { findClozes, replaceClozes } from './clozeParse';
 import { fractionToTex } from '../math/rational';
 import { compileTemplate, instantiateMany, nearbyAnswers, speechParts, templateProblem, trapAnswers, type CompiledTemplate, type TaskInstance } from '../math/template';
 import { MathError, toNumber as ratToNumber } from '../math/rational';
@@ -513,16 +514,16 @@ const clozeLead = (item: ClozeItem): string => (item.title ? `${item.title}: ` :
 /** Lücken eines Lückentexts (`{{c1::Antwort::Hinweis}}`, nicht verschachtelt). */
 export function clozeGaps(text: string): ClozeGap[] {
   const gaps: ClozeGap[] = [];
-  for (const m of text.matchAll(/\{\{c(\d+)::([\s\S]*?)(?:::([\s\S]*?))?\}\}/g)) {
-    const answer = m[2]!.trim();
-    if (answer) gaps.push({ n: Number(m[1]), answer, ...(m[3]?.trim() ? { hint: m[3].trim() } : {}) });
+  for (const m of findClozes(text)) {
+    const answer = m.answer.trim();
+    if (answer) gaps.push({ n: m.n, answer, ...(m.hint?.trim() ? { hint: m.hint.trim() } : {}) });
   }
   return gaps;
 }
 
 /** Der Lückentext mit verdeckter Lücke `n` (als „…“ bzw. „[Hinweis]“), alle anderen Lücken aufgedeckt. */
 export function clozeQuestion(text: string, n: number): string {
-  return text.replace(/\{\{c(\d+)::([\s\S]*?)(?:::([\s\S]*?))?\}\}/g, (_, k: string, answer: string, hint?: string) => (Number(k) === n ? (hint?.trim() ? `[${hint.trim()}]` : '…') : answer));
+  return replaceClozes(text, (c) => (c.n === n ? (c.hint?.trim() ? `[${c.hint.trim()}]` : '…') : c.answer));
 }
 
 /**

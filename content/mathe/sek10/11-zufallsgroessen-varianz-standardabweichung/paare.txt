@@ -1,0 +1,27 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek10-11-paare","name":"Mathe Klasse 10 – Zufallsgrößen, Varianz und Standardabweichung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1782) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek10-11:p-zufallsgroesse	Brett & Blatt::Mathe::Zufallsgrößen, Varianz und Standardabweichung	Zufallsgröße X	Ordnet jedem Ergebnis eine Zahl zu	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-11:p-summe-eins	Brett & Blatt::Mathe::Zufallsgrößen, Varianz und Standardabweichung	Summe aller Wahrscheinlichkeiten einer Verteilung	1	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-11:p-erwartungswert	Brett & Blatt::Mathe::Zufallsgrößen, Varianz und Standardabweichung	Erwartungswert	\(E(X) = \sum x_i \cdot p_i\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-11:p-varianz	Brett & Blatt::Mathe::Zufallsgrößen, Varianz und Standardabweichung	Varianz	\(Var(X) = \sum (x_i - \mu)^2 \cdot p_i\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-11:p-sd	Brett & Blatt::Mathe::Zufallsgrößen, Varianz und Standardabweichung	Standardabweichung	\(\sigma = \sqrt{Var(X)}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-11:p-verschiebung	Brett & Blatt::Mathe::Zufallsgrößen, Varianz und Standardabweichung	Verschiebungssatz	\(Var(X) = E(X^2) - (E(X))^2\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-11:p-fair	Brett & Blatt::Mathe::Zufallsgrößen, Varianz und Standardabweichung	Faires Spiel	Erwartungswert des Gewinns ist 0	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-11:p-wuerfel-e	Brett & Blatt::Mathe::Zufallsgrößen, Varianz und Standardabweichung	Erwartungswert beim Würfeln	3,5	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-11:p-muenze-e	Brett & Blatt::Mathe::Zufallsgrößen, Varianz und Standardabweichung	Erwartungswert der Wappenzahl bei 10 Münzwürfen	5	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-11:p-binomial-e	Brett & Blatt::Mathe::Zufallsgrößen, Varianz und Standardabweichung	Erwartungswert bei n = 50 und p = 0,2	10	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-11:p-binomial-sd	Brett & Blatt::Mathe::Zufallsgrößen, Varianz und Standardabweichung	Standardabweichung bei n = 100 und p = 0,2	4	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-11:p-var-9	Brett & Blatt::Mathe::Zufallsgrößen, Varianz und Standardabweichung	Standardabweichung bei Varianz 49	7	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-11:p-sd-5	Brett & Blatt::Mathe::Zufallsgrößen, Varianz und Standardabweichung	Varianz bei Standardabweichung 5	25	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-11:p-lin-e	Brett & Blatt::Mathe::Zufallsgrößen, Varianz und Standardabweichung	E(3X + 2) bei E(X) = 4	14	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-11:p-lin-sd	Brett & Blatt::Mathe::Zufallsgrößen, Varianz und Standardabweichung	\(\sigma(3X + 2)\) bei \(\sigma(X) = 4\)	12	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-11:p-einheit	Brett & Blatt::Mathe::Zufallsgrößen, Varianz und Standardabweichung	Einheit der Varianz bei X in Metern	Quadratmeter	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-11:p-streuung-null	Brett & Blatt::Mathe::Zufallsgrößen, Varianz und Standardabweichung	Zufallsgröße mit Standardabweichung 0	Nimmt nur einen Wert an	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-11:p-lage	Brett & Blatt::Mathe::Zufallsgrößen, Varianz und Standardabweichung	Das beschreibt der Erwartungswert einer Verteilung	ihre Lage (den langfristigen Mittelwert)	fach::mathe klasse::10 niveau::e

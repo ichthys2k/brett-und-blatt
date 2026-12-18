@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek10-01-begriffe","name":"Mathe Klasse 10 – Potenzen mit rationalen Exponenten (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1782) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek10-01:b-wurzelexponent	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	Wurzelexponent	Die Zahl, die angibt, die wievielte Wurzel gezogen wird; sie steht im Nenner der rationalen Hochzahl.	Index<br>Wurzel<br>Nenner<br>dritte<br>Zahl	In \(\sqrt[3]{a}\) ist 3 der Wurzelexponent		Index	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:b-radikand	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	Radikand	Die Zahl oder der Term unter dem Wurzelzeichen, aus dem die Wurzel gezogen wird.	Wurzelzeichen<br>darunter<br>Wurzel<br>Term<br>ziehen	In \(\sqrt{x+1}\) ist \(x+1\) der Radikand			fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:b-rationale-hochzahl	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	rationaler Exponent	Hochzahl in Bruchform \(\frac{m}{n}\); der Nenner bestimmt die Wurzel, der Zähler die Potenz.	Bruch<br>Hochzahl<br>Wurzel<br>Zähler<br>Nenner	\(a^{\frac{2}{3}} = \sqrt[3]{a^2}\)		Bruch als Hochzahl	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:b-potenzfunktion	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	Potenzfunktion	Funktion der Form \(f(x) = x^n\), bei der die Variable in der Basis steht und die Hochzahl fest ist.	Hochzahl<br>Variable<br>Basis<br>Graph<br>x	\(f(x) = x^3\)		Potenzfunktionen	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:b-wurzelfunktion	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	Wurzelfunktion	Funktion \(f(x) = \sqrt{x}\) (auch \(x^{\frac{1}{2}}\)); sie ist nur für nicht negative \(x\) erklärt.	Quadratwurzel<br>Umkehrung<br>Parabel<br>Definitionsmenge<br>Ast	Punkte \((4|2)\) und \((9|3)\)		Quadratwurzelfunktion	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:b-hyperbel	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	Hyperbel	Graph einer Funktion \(x^{-n}\) mit zwei getrennten Ästen und den Koordinatenachsen als Asymptoten.	Kehrwert<br>Asymptote<br>zwei Äste<br>Bruch<br>Achsen	\(f(x) = \frac{1}{x}\)			fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:b-achsensymmetrie	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	Achsensymmetrie	Der Graph geht beim Spiegeln an einer Achse in sich über; bei Potenzfunktionen mit geradem Exponenten ist es die \(y\)-Achse.	spiegeln<br>Achse<br>gerade<br>Faltlinie<br>y-Achse	\(f(-x) = f(x)\)		Symmetrie zur y-Achse	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:b-punktsymmetrie	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	Punktsymmetrie	Der Graph geht bei einer Drehung um 180° um den Ursprung in sich über; Potenzfunktionen mit ungeradem Exponenten haben sie.	drehen<br>Ursprung<br>ungerade<br>180<br>Mittelpunkt	\(f(-x) = -f(x)\)		Symmetrie zum Ursprung	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-01:b-umkehrfunktion	Brett & Blatt::Mathe::Potenzen mit rationalen Exponenten	Umkehrfunktion	Funktion, die jedem Funktionswert wieder das zugehörige \(x\) zuordnet; ihr Graph liegt gespiegelt an \(y = x\).	rückgängig<br>spiegeln<br>Winkelhalbierende<br>Gegenstück<br>Funktion	\(\sqrt{x}\) macht \(x^2\) (für \(x \ge 0\)) rückgängig			fach::mathe klasse::10 niveau::e

@@ -1,7 +1,7 @@
 import { FIGURE_GAITS, DEFAULT_FIGURE, FIGURE_FACES, FIGURE_FX, FIGURE_ITEMS, FIGURE_PART_SLOTS, FIGURE_PETS, FIGURE_PIVOTS, figureClip, figureFromSeed, withFigureValue } from '@brett-und-blatt/engine';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { PlayerFigure, clampFigureRate, playedClip, clipKeyframes, figureSvg, scheduleFigureEvents, showKeyframes } from '../src';
+import { PlayerFigure, clampFigureRate, mountedClip, playedClip, settleTracks, clipKeyframes, figureSvg, scheduleFigureEvents, showKeyframes } from '../src';
 
 describe('Geschwindigkeit (#1585, Stufe B)', () => {
   it('klemmt auf 0,5 bis 2 und nimmt bei Unbrauchbarem 1', () => {
@@ -114,5 +114,37 @@ describe('Gangart an der Figur (#1585, Stufe B)', () => {
 
   it('die Eigenschaft verändert die Zeichnung nicht', () => {
     expect(renderToStaticMarkup(<PlayerFigure spec={DEFAULT_FIGURE} clip="gehen" loop gait={gait} />)).toBe(renderToStaticMarkup(<PlayerFigure spec={DEFAULT_FIGURE} clip="gehen" loop />));
+  });
+});
+
+describe('Nachschwingen', () => {
+  it('einmalige Clips liefern Schlüsselbilder von der letzten Pose in die Ruhe, Schleifen keine', () => {
+    const tracks = settleTracks(playedClip('jubeln', false)!);
+    for (const frames of Object.values(tracks)) {
+      expect(frames!.length).toBeGreaterThan(2);
+      expect(frames![0]!.offset).toBe(0);
+      expect(frames![frames!.length - 1]!.offset).toBe(1);
+      expect(frames![frames!.length - 1]!.transform).toBe('translate(0px, 0px) rotate(0deg) scale(1, 1)');
+    }
+    expect(settleTracks(playedClip('gehen', true)!)).toEqual({});
+  });
+});
+
+describe('Sitz- und Fahrzeugart (#1585, Stufe B)', () => {
+  it('gibt ohne ausdrücklichen Clip die Bewegung der Art vor', () => {
+    expect(mountedClip('stehen', 'sattel')).toBe('reiten');
+    expect(mountedClip('stehen', 'boot')).toBe('lenken');
+    expect(mountedClip('stehen', 'quatsch')).toBe('sitzen');
+  });
+
+  it('lässt einen ausdrücklichen Clip und fehlende Art unberührt', () => {
+    expect(mountedClip('jubeln', 'sattel')).toBe('jubeln');
+    expect(mountedClip('stehen', undefined)).toBe('stehen');
+  });
+
+  it('ändert das Markup ohne mount nicht', () => {
+    const spec = figureFromSeed('Anna');
+    expect(renderToStaticMarkup(<PlayerFigure spec={spec} />)).toBe(renderToStaticMarkup(<PlayerFigure spec={spec} mount={undefined} />));
+    expect(() => renderToStaticMarkup(<PlayerFigure spec={spec} mount="sattel" />)).not.toThrow();
   });
 });

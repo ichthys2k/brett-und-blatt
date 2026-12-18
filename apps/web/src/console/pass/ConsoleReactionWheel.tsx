@@ -1,6 +1,6 @@
-import { figureReaction, FIGURE_REACTIONS, reactionClip, reactionUnlock, type FigureSpec } from '@brett-und-blatt/engine';
+import { figureReaction, FIGURE_REACTIONS, reactionClip, reactionUnlock, unlockedDances, type FigureSpec } from '@brett-und-blatt/engine';
 import { KnsButton, KnsDialog, KnsToggleRow, PlayerFigure, figureReduced } from '@brett-und-blatt/ui';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { saveFigureCalm, useFigureCalm } from '../../lib/figureCalmStore';
 import { useDanceRate } from '../../lib/danceRate';
@@ -27,6 +27,8 @@ export function ConsoleReactionWheel({ spec, name, speak, onClose }: { spec: Fig
   const [editing, setEditing] = useState(false);
   const [slot, setSlot] = useState(0);
   const [shown, setShown] = useState('');
+  const danceN = useRef(0);
+  const dances = useMemo(() => unlockedDances(progress), [progress]);
   const say = (text: string) => {
     if (speak) speakMathText(text, { force: true });
   };
@@ -70,9 +72,12 @@ export function ConsoleReactionWheel({ spec, name, speak, onClose }: { spec: Fig
                   say(t('figure.wheel.slotN', { n: index + 1 }));
                   return;
                 }
-                setShown(reaction.label);
-                say(reaction.label);
-                if (!reducedMotion()) setClip((current) => ({ id: reactionClip(id), n: current.n + 1 }));
+                // „Tanzen“ wechselt reihum durch die freigeschalteten Tänze und nennt, welcher gerade dran ist.
+                const dance = id === 'tanzen' && dances.length > 1 ? dances[danceN.current++ % dances.length] : undefined;
+                const text = dance ? `${reaction.label} ${dances.indexOf(dance) + 1}/${dances.length}` : reaction.label;
+                setShown(text);
+                say(text);
+                if (!reducedMotion()) setClip((current) => ({ id: dance ?? reactionClip(id), n: current.n + 1 }));
               }}
             >
               <span className="kns-rrad-no" aria-hidden="true">

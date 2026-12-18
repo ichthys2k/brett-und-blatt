@@ -15,6 +15,7 @@ import { tableGrab } from '../table-grab';
 import { Floating, type SeatInfo } from './Seats';
 import type { Signal } from '../net';
 import { EMOTE_CLIP } from '../controller-fingers';
+import { emoteForSignal } from '../reaction-emote';
 import { PHRASE_TEXT } from '../catalog';
 import { blendedSeatAngle, tableFrame, worldToTableBlended } from '../table-frame';
 import type { AvatarInput } from './Avatar';
@@ -133,7 +134,8 @@ function Figure({ pose, angle: seatAngle, info, memberId, signals, voiceLevel, b
   // Gesten (T5): jüngste Reaktion dieser Person → Bewegung des Avatars und schwebendes Emoji.
   const own = signals.filter((s) => s.from === memberId);
   const latest = [...own].reverse().find((s) => s.kind === 'react');
-  const emote = latest && EMOTE_CLIP[latest.value] ? { clip: EMOTE_CLIP[latest.value]!, at: latest.at } : null;
+  const wheel = latest ? emoteForSignal(latest.clip) : null;
+  const emote = latest && wheel ? { ...wheel, at: latest.at } : latest && EMOTE_CLIP[latest.value] ? { clip: EMOTE_CLIP[latest.value]!, at: latest.at } : null;
   const worldHead = useMemo(() => new Vector3(), []);
   useEffect(() => () => void remoteHeads.delete(memberId), [memberId]);
   // Figur kommt mit dem ersten Paket; ändert sie sich, wird neu gezeichnet.

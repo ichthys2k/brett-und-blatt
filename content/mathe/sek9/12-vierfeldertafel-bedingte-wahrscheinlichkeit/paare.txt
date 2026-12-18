@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek9-12-paare","name":"Mathe Klasse 9 – Vierfeldertafel und bedingte Wahrscheinlichkeit (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1731) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-12:p-zeile	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	Zeile A, Spalte B	Feld „A und B“	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-12:p-randsumme	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	Summe der Zeile A	\(P(A)\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-12:p-gegen	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	\(P(A) = 0{,}3\)	\(P(\overline{A}) = 0{,}7\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-12:p-gegen2	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	\(P(\overline{B}) = 0{,}45\)	\(P(B) = 0{,}55\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-12:p-gesamt	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	Feld unten rechts	Gesamt (1 bzw. 100 %)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-12:p-bedingt-formel	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	\(P_B(A)\)	\(\frac{P(A \cap B)}{P(B)}\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-12:p-bedingt-lesart	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	\(P(A|B)\) gelesen	A unter der Bedingung B	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-12:p-bedingt-nenner	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	Nenner bei \(P_A(B)\)	Summe der Zeile A	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-12:p-bedingt-zahl	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	\(P(A \cap B) = 0{,}2\), \(P(B) = 0{,}4\)	\(P_B(A) = 0{,}5\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-12:p-bedingt-bruch	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	30 von 50 Personen in Spalte B haben A	\(P_B(A) = \frac{3}{5}\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-12:p-pfad	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	\(P(A) \cdot P_A(B)\)	\(P(A \cap B)\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-12:p-pfad-zahl	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	40 % mal 25 %	10 %	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-12:p-pfad-zahl2	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	50 % mal 30 %	15 %	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-12:p-unabh	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	\(P(A \cap B) = P(A) \cdot P(B)\)	A und B sind unabhängig	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-12:p-unabh-zahl	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	\(0{,}5 \cdot 0{,}4\)	\(P(A \cap B)\) bei unabhängigen A und B mit \(P(A) = 0{,}5\), \(P(B) = 0{,}4\) ist 0,2	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-12:p-unabh-bedingt	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	Bei Unabhängigkeit: \(P_B(A)\)	\(P(A)\) – die Bedingung ändert nichts	fach::mathe klasse::9 niveau::e

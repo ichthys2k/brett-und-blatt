@@ -1,0 +1,28 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek9-05-paare","name":"Mathe Klasse 9 – Anwendungen und Optimierung mit Parabeln (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, Paket sek9/05) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-05:p-s1	Brett & Blatt::Mathe::Anwendungen und Optimierung mit Parabeln	\(f(x) = (x − 2)^2 + 3\)	\(S(2|3)\)	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-05:p-s2	Brett & Blatt::Mathe::Anwendungen und Optimierung mit Parabeln	\(f(x) = (x + 1)^2 − 4\)	\(S(−1|−4)\)	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-05:p-s3	Brett & Blatt::Mathe::Anwendungen und Optimierung mit Parabeln	\(f(x) = −(x − 3)^2 + 5\)	\(S(3|5)\), Maximum 5	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-05:p-s4	Brett & Blatt::Mathe::Anwendungen und Optimierung mit Parabeln	\(f(x) = (x − 4)^2 + 1\)	Minimum 1 bei \(x = 4\)	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-05:p-nach-oben	Brett & Blatt::Mathe::Anwendungen und Optimierung mit Parabeln	\(a > 0\)	Parabel nach oben geöffnet, Scheitelpunkt ist Minimum	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-05:p-nach-unten	Brett & Blatt::Mathe::Anwendungen und Optimierung mit Parabeln	\(a < 0\)	Parabel nach unten geöffnet, Scheitelpunkt ist Maximum	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-05:p-hoechster	Brett & Blatt::Mathe::Anwendungen und Optimierung mit Parabeln	Höchster Punkt der Flugbahn	Scheitelpunkt der Parabel	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-05:p-bruecke-mitte	Brett & Blatt::Mathe::Anwendungen und Optimierung mit Parabeln	Bogen \(y = −0{,}25x^2 + 4\), Höhe in der Mitte	4 m	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-05:p-bruecke-breite	Brett & Blatt::Mathe::Anwendungen und Optimierung mit Parabeln	Bogen \(y = −0{,}25x^2 + 4\), Breite am Boden	8 m	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-05:p-erg1	Brett & Blatt::Mathe::Anwendungen und Optimierung mit Parabeln	\(x^2 + 6x\) quadratisch ergänzt	\((x + 3)^2 − 9\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-05:p-erg2	Brett & Blatt::Mathe::Anwendungen und Optimierung mit Parabeln	\(x^2 − 4x\) quadratisch ergänzt	\((x − 2)^2 − 4\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-05:p-wurf	Brett & Blatt::Mathe::Anwendungen und Optimierung mit Parabeln	\(h(t) = −5t^2 + 20t\): Zeit des höchsten Punkts	\(t = 2\) s	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-05:p-fall	Brett & Blatt::Mathe::Anwendungen und Optimierung mit Parabeln	\(h(t) = 45 − 5t^2\): Aufprall nach	3 s	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-05:p-umfang	Brett & Blatt::Mathe::Anwendungen und Optimierung mit Parabeln	Rechteck mit Umfang 16 m: größte Fläche	16 m² (Quadrat 4 m × 4 m)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-05:p-summe	Brett & Blatt::Mathe::Anwendungen und Optimierung mit Parabeln	Summe 10: größtes Produkt	25	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-05:p-wand	Brett & Blatt::Mathe::Anwendungen und Optimierung mit Parabeln	16 m Zaun an einer Wand: größte Fläche	32 m²	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-05:p-gewinn	Brett & Blatt::Mathe::Anwendungen und Optimierung mit Parabeln	\(G(x) = −x^2 + 8x − 7\): größter Gewinn	9	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-05:p-differenz	Brett & Blatt::Mathe::Anwendungen und Optimierung mit Parabeln	Differenz 4: kleinstes Produkt	−4	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-05:p-zielfunktion	Brett & Blatt::Mathe::Anwendungen und Optimierung mit Parabeln	Funktion, die man maximieren oder minimieren will	Zielfunktion	fach::mathe klasse::9 niveau::m niveau::e

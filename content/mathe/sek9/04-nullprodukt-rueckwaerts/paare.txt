@@ -1,0 +1,27 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek9-04-paare","name":"Mathe Klasse 9 – Nullprodukt und Rückwärtsaufgaben (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, Paket Klasse 9) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-04:p-s1	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	\((x − 2)(x + 5) = 0\)	\(L = \{−5; 2\}\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:p-s2	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	\(x(x − 5) = 0\)	\(x = 0\) oder \(x = 5\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:p-s3	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	\((x + 1)(x + 6) = 0\)	\(x = −1\) oder \(x = −6\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:p-s4	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	\((2x − 6)(x − 1) = 0\)	\(x = 3\) oder \(x = 1\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:p-s5	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	\(x^2 − 16 = 0\)	\(x = 4\) oder \(x = −4\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:p-s6	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	\(x^2 + 8x = 0\)	\(x = 0\) oder \(x = −8\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:p-s7	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	Nullstellen 1 und 5, \(a = 1\)	\(f(x) = (x − 1)(x − 5)\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:p-s8	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	Nullstellen −2 und 3, \(a = 1\)	\(f(x) = (x + 2)(x − 3)\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:p-s9	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	Nullstellen 4 und 4	\((x − 4)^2 = 0\) (doppelte Lösung)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:p-s10	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	\((x − 3)(x − 2)\) ausmultipliziert	\(x^2 − 5x + 6\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:p-s11	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	\((x + 3)(x − 7)\) ausmultipliziert	\(x^2 − 4x − 21\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:p-s12	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	Lösungen 2 und 6	\(x^2 − 8x + 12 = 0\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:p-s13	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	Lösungen −1 und 4	\(x^2 − 3x − 4 = 0\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:p-s14	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	\(x^2 + 7x + 12 = 0\): Summe der Lösungen	\(−7\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:p-s15	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	\(x^2 + 7x + 12 = 0\): Produkt der Lösungen	\(12\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:p-s16	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	Nullstellen −4 und 2: Scheitel bei	\(x = −1\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:p-s17	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	Linearfaktor \(x + 9\)	Nullstelle \(−9\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:p-s18	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	Linearfaktor \(3x − 12\)	Nullstelle \(4\)	fach::mathe klasse::9 niveau::e

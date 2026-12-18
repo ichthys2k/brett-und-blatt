@@ -1,4 +1,4 @@
-import { applyGait, figureClipFor, type FigureClip, type FigureGait, type FigureKey, type FigureSpec } from '@brett-und-blatt/engine';
+import { applyGait, figureClipFor, figureMount, sampleFigureClip, settlePose, SETTLE_MS, type FigureBone, type FigureClip, type FigureGait, type FigureKey, type FigurePose, type FigureSpec } from '@brett-und-blatt/engine';
 import { useEffect, type CSSProperties, useId, useMemo, useRef } from 'react';
 import { FIGURE_VIEWS, figureSvg, type FigureView } from './figureSvg';
 import { figureReduced } from './calm';
@@ -21,6 +21,8 @@ export interface PlayerFigureProps {
   clip?: string;
   /** Zählt hoch, um denselben Clip noch einmal abzuspielen. */
   play?: number;
+  /** Sitz- oder Fahrzeugart (`sessel`, `sattel`, `boot`, `wagen`, `schulter`, #1585): Ohne ausdrücklichen `clip` spielt die Figur deren Bewegung (`mountedClip`). */
+  mount?: string;
   /** Clip endlos wiederholen, z. B. `laufen`, solange die Figur unterwegs ist (#1583). */
   loop?: boolean;
   /** Leerlauf (#1583): Steht die Figur (`clip` = `stehen`), spielt sie ab und zu eine kleine Bewegung. */
@@ -74,12 +76,56 @@ export function showKeyframes(from: number, to: number, rise = 0): Keyframe[] {
   return frames.filter((frame, i) => i === 0 || (frame.offset as number) >= (frames[i - 1]!.offset as number));
 }
 
+/** Name des Clips: Ohne ausdrücklichen Clip (`stehen` ist die Vorgabe) gibt eine Sitz-/Fahrzeugart ihre Bewegung vor. */
+export function mountedClip(clip: string, mount: string | undefined, who: 'both' | 'person' | 'pet' = 'both'): string {
+  if (mount === undefined || clip !== 'stehen') return clip;
+  return figureMount(mount, who === 'pet' ? 'pet' : 'person').clip;
+}
+
 /** Der Clip, wie er läuft: als Schleife, wenn `loop` gesetzt ist; die Gangart wirkt nur dann und nur bei Geh-/Lauf-Clips. */
 export function playedClip(name: string, loop: boolean, gait?: FigureGait): FigureClip | undefined {
   const named = figureClipFor(name);
   if (!named || !loop) return named;
   const looped = { ...named, loops: Infinity };
   return gait ? applyGait(looped, gait) : looped;
+}
+
+/** Anzahl der Zwischenbilder des Nachschwingens. */
+const SETTLE_STEPS = 8;
+const GROUND: FigurePose = { phase: 0, done: true, bones: {}, face: null, fx: [], hold: null };
+const NEAR_REST = 0.05;
+
+/**
+ * Nachschwingen (#1585, Stufe B): Schlüsselbilder je Gelenk von der letzten Pose eines einmaligen Clips federnd in die
+ * Grundhaltung (`settlePose`, `SETTLE_MS`). Gelenke, die der Clip in Ruhe verlassen hat, fehlen; ohne Auslenkung (Schleife,
+ * Clip endet in Ruhe) bleibt die Liste leer.
+ */
+export function settleTracks(clip: FigureClip): Partial<Record<FigureBone, Keyframe[]>> {
+  if (!Number.isFinite(clip.ms * clip.loops)) return {};
+  const last = sampleFigureClip(clip, clip.ms * clip.loops);
+  const steps = Array.from({ length: SETTLE_STEPS + 1 }, (_, i) => ({ at: i / SETTLE_STEPS, pose: settlePose(last, GROUND, (SETTLE_MS * i) / SETTLE_STEPS) }));
+  const tracks: Partial<Record<FigureBone, Keyframe[]>> = {};
+  for (const [bone, value] of Object.entries(last.bones) as [FigureBone, NonNullable<FigurePose['bones'][FigureBone]>][]) {
+    if (Math.abs(value.rot) + Math.abs(value.x) + Math.abs(value.y) + Math.abs(value.sx - 1) * 10 + Math.abs(value.sy - 1) * 10 < NEAR_REST) continue;
+    tracks[bone] = clipKeyframes(steps.map(({ at, pose }) => ({ at, ...pose.bones[bone] })));
+  }
+  return tracks;
+}
+
+/** Spielt das Nachschwingen auf den Gelenk-Gruppen unter `root`; gibt die laufenden Animationen zurück. */
+export function settleFigure(root: Element, clip: FigureClip, who: 'both' | 'person' | 'pet' = 'both'): Animation[] {
+  const running: Animation[] = [];
+  const parts: ['person' | 'pet', FigureClip][] = [];
+  if (who !== 'pet') parts.push(['person', clip]);
+  if (who !== 'person') parts.push(['pet', figureClipFor(clip.id, 'pet') ?? clip]);
+  for (const [owner, played] of parts) {
+    for (const [bone, frames] of Object.entries(settleTracks(played))) {
+      for (const element of root.querySelectorAll(`[data-who="${owner}"][data-bone="${bone}"]`)) {
+        if (animatable(element)) running.push(element.animate(frames, { duration: SETTLE_MS, easing: 'linear' }));
+      }
+    }
+  }
+  return running;
 }
 
 const animatable = (element: Element): element is Element & { animate: Element['animate'] } => typeof (element as Element & { animate?: unknown }).animate === 'function';
@@ -142,7 +188,8 @@ export function scheduleFigureEvents(clip: FigureClip, onEvent: (name: string) =
   };
 }
 
-export function PlayerFigure({ spec, view = 'all', size = 160, clip: wanted = 'stehen', play: replay = 0, loop = false, idle = false, who = 'both', person, pet, force, rate, gait, label, className, gaze, onDone, onEvent }: PlayerFigureProps) {
+export function PlayerFigure({ spec, view = 'all', size = 160, clip: wantedClip = 'stehen', mount, play: replay = 0, loop = false, idle = false, who = 'both', person, pet, force, rate, gait, label, className, gaze, onDone, onEvent }: PlayerFigureProps) {
+  const wanted = mountedClip(wantedClip, mount, who);
   const idling = useFigureIdle({ active: idle && wanted === 'stehen', who: who === 'pet' ? 'pet' : 'person' });
   const idleNow = idle && wanted === 'stehen';
   const clip = idleNow ? idling.clip : wanted;
@@ -172,9 +219,20 @@ export function PlayerFigure({ spec, view = 'all', size = 160, clip: wanted = 's
     if (start !== 1) for (const animation of running) animation.playbackRate = start;
     const stopEvents = scheduleFigureEvents(start === 1 ? found : { ...found, ms: found.ms / start }, (name) => event.current?.(name));
     let cancelled = false;
-    if (Number.isFinite(found.loops) && running[0]) running[0].finished.then(() => !cancelled && done.current?.(), () => undefined);
+    let settling: Animation[] = [];
+    if (Number.isFinite(found.loops) && running[0]) {
+      running[0].finished.then(
+        () => {
+          if (cancelled) return;
+          if (!reduced()) settling = settleFigure(root, found, who);
+          done.current?.();
+        },
+        () => undefined,
+      );
+    }
     return () => {
       cancelled = true;
+      for (const animation of settling) animation.cancel();
       stopEvents();
       runningRef.current = [];
       for (const animation of running) animation.cancel();

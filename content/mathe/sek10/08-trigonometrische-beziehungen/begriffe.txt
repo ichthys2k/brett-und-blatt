@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek10-08-begriffe","name":"Mathe Klasse 10 – Trigonometrische Beziehungen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1782) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek10-08:b-trig-pythagoras	Brett & Blatt::Mathe::Trigonometrische Beziehungen	Trigonometrischer Pythagoras	Die Gleichung \(\sin^2\alpha + \cos^2\alpha = 1\), die für jeden spitzen Winkel gilt.	Sinus<br>Kosinus<br>Quadrat<br>Summe<br>eins	\(\sin^2\alpha + \cos^2\alpha = 1\)			fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:b-komplementwinkel	Brett & Blatt::Mathe::Trigonometrische Beziehungen	Komplementwinkel	Der Winkel, der einen spitzen Winkel zu 90° ergänzt, im rechtwinkligen Dreieck der andere spitze Winkel.	ergänzen<br>90<br>Winkel<br>spitz<br>Dreieck	\(\beta = 90^\circ - \alpha\)			fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:b-gegenkathete	Brett & Blatt::Mathe::Trigonometrische Beziehungen	Gegenkathete	Die Kathete, die dem betrachteten spitzen Winkel gegenüberliegt.	Kathete<br>gegenüber<br>Winkel<br>Dreieck<br>Seite	Für α ist es die Seite a.			fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:b-ankathete	Brett & Blatt::Mathe::Trigonometrische Beziehungen	Ankathete	Die Kathete, die am betrachteten spitzen Winkel anliegt (neben der Hypotenuse).	Kathete<br>anliegen<br>Winkel<br>Dreieck<br>Seite	Für α ist es die Seite b.			fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:b-hypotenuse	Brett & Blatt::Mathe::Trigonometrische Beziehungen	Hypotenuse	Die längste Seite im rechtwinkligen Dreieck, sie liegt dem rechten Winkel gegenüber.	Kathete<br>längste<br>rechter Winkel<br>Dreieck<br>Seite	Seite c			fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:b-tangens-quotient	Brett & Blatt::Mathe::Trigonometrische Beziehungen	Tangens als Quotient	Der Tangens ist Sinus geteilt durch Kosinus, die Hypotenuse kürzt sich heraus.	Sinus<br>Kosinus<br>teilen<br>Bruch<br>Steigung	\(\tan\alpha = \frac{\sin\alpha}{\cos\alpha}\)			fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:b-seitenverhaeltnis	Brett & Blatt::Mathe::Trigonometrische Beziehungen	Seitenverhältnis	Der Quotient zweier Seitenlängen; sin, cos und tan sind solche Verhältnisse und hängen nur vom Winkel ab.	Quotient<br>Bruch<br>Seiten<br>Winkel<br>teilen	Zum Beispiel \(\frac{a}{c}\)			fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:b-gleichung-allgemeingueltig	Brett & Blatt::Mathe::Trigonometrische Beziehungen	Allgemeingültige Gleichung	Eine Gleichung, die für alle erlaubten Einsetzungen stimmt, hier für jeden spitzen Winkel.	Gleichung<br>immer<br>jeder<br>Winkel<br>stimmen	Beispiel: \(\sin^2\alpha + \cos^2\alpha = 1\)		Identität	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:b-quadrieren	Brett & Blatt::Mathe::Trigonometrische Beziehungen	Quadrieren vor dem Abziehen	Beim Berechnen von cos α aus sin α wird der Sinus erst quadriert und dann von 1 abgezogen, danach zieht man die Wurzel.	Quadrat<br>Wurzel<br>abziehen<br>Eins<br>Sinus	\(\cos\alpha = \sqrt{1 - \sin^2\alpha}\)			fach::mathe klasse::10 niveau::e

@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek10-02-paare","name":"Mathe Klasse 10 – Wurzelfunktionen und Umkehrfunktion (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1782) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek10-02:p-def	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Definitionsbereich von \(\sqrt{x}\)	\(x \geq 0\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:p-wert	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Wertebereich von \(\sqrt{x}\)	\(y \geq 0\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:p-def-versch	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Definitionsbereich von \(\sqrt{x + 4}\)	\(x \geq -4\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:p-wert-versch	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Wertebereich von \(\sqrt{x} + 1\)	\(y \geq 1\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:p-start	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Startpunkt von \(\sqrt{x - 3} + 2\)	\(S(3 | 2)\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:p-quadrat	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Umkehrfunktion von \(x^2\) mit \(x \geq 0\)	\(\sqrt{x}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:p-wurzel	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Umkehrfunktion von \(\sqrt{x}\)	\(x^2\) mit \(x \geq 0\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:p-linear	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Umkehrfunktion von \(2x + 6\)	\(\frac{x}{2} - 3\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:p-plus	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Umkehrfunktion von \(x + 5\)	\(x - 5\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:p-kubik	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Umkehrfunktion von \(x^3\)	\(\sqrt[3]{x}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:p-kehrwert	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Umkehrfunktion von \(\frac{1}{x}\)	\(\frac{1}{x}\) (sie ist ihre eigene Umkehrung)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:p-spiegel	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Der Graph von \(f^{-1}\) entsteht durch	Spiegelung an \(y = x\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:p-punkt	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	\((2 | 5)\) liegt auf f; auf \(f^{-1}\) liegt	\((5 | 2)\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:p-verkettung	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	\(f^{-1}(f(x))\)	\(x\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:p-schnitt	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Schnittpunkte von f und \(f^{-1}\) (f steigend) liegen auf	der Geraden \(y = x\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:p-sqrt-gerade	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	\(\sqrt{x} = x\) hat die Lösungen	\(x = 0\) und \(x = 1\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:p-faktor	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	\(f(x) = 3\sqrt{x}\) hat gegenüber \(\sqrt{x}\)	den dreifachen Wert an jeder Stelle	fach::mathe klasse::10 niveau::e

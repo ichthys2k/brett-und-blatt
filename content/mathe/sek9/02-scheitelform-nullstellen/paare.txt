@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek9-02-paare","name":"Mathe Klasse 9 – Scheitelform und Nullstellen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1731) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-02:p-s1	Brett & Blatt::Mathe::Scheitelform und Nullstellen	\(f(x) = (x − 2)^2 + 3\)	\(S(2|3)\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:p-s2	Brett & Blatt::Mathe::Scheitelform und Nullstellen	\(f(x) = (x + 1)^2 − 4\)	\(S(−1|−4)\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:p-s3	Brett & Blatt::Mathe::Scheitelform und Nullstellen	\(f(x) = −(x − 5)^2 + 2\)	\(S(5|2)\), nach unten geöffnet	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:p-s4	Brett & Blatt::Mathe::Scheitelform und Nullstellen	\(f(x) = 2(x + 4)^2\)	\(S(−4|0)\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:p-n1	Brett & Blatt::Mathe::Scheitelform und Nullstellen	\(f(x) = (x − 4)(x + 2)\)	\(x = 4\) und \(x = −2\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:p-n2	Brett & Blatt::Mathe::Scheitelform und Nullstellen	\(f(x) = 2(x + 3)(x − 1)\)	\(x = −3\) und \(x = 1\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:p-n3	Brett & Blatt::Mathe::Scheitelform und Nullstellen	\(f(x) = x^2 − 4\)	\(x = 2\) und \(x = −2\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:p-n4	Brett & Blatt::Mathe::Scheitelform und Nullstellen	\(f(x) = (x − 6)^2\)	Eine Nullstelle \(x = 6\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:p-m1	Brett & Blatt::Mathe::Scheitelform und Nullstellen	Nullstellen 1 und 5	Scheitel bei \(x = 3\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:p-m2	Brett & Blatt::Mathe::Scheitelform und Nullstellen	Nullstellen −2 und 4	Scheitel bei \(x = 1\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:p-a1	Brett & Blatt::Mathe::Scheitelform und Nullstellen	\(a > 0\)	Nach oben geöffnet, Scheitel ist tiefster Punkt	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:p-a2	Brett & Blatt::Mathe::Scheitelform und Nullstellen	\(a < 0\)	Nach unten geöffnet, Scheitel ist höchster Punkt	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:p-a3	Brett & Blatt::Mathe::Scheitelform und Nullstellen	\(|a| > 1\)	Schmaler als die Normalparabel	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:p-a4	Brett & Blatt::Mathe::Scheitelform und Nullstellen	\(0 < |a| < 1\)	Breiter als die Normalparabel	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:p-f1	Brett & Blatt::Mathe::Scheitelform und Nullstellen	\((x − 1)(x − 5)\)	\(x^2 − 6x + 5\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-02:p-e1	Brett & Blatt::Mathe::Scheitelform und Nullstellen	\(x^2 + 6x + 4\)	\((x + 3)^2 − 5\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-02:p-e2	Brett & Blatt::Mathe::Scheitelform und Nullstellen	\(x^2 − 8x + 3\)	\((x − 4)^2 − 13\)	fach::mathe klasse::9 niveau::e

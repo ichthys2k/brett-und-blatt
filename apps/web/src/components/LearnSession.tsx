@@ -7,6 +7,7 @@ import { bakeNoteFor, creditLearningRound, type BakeResult } from '../lib/brezel
 import { dueInfo, type Learner } from '../lib/learner';
 import { speakMathHtml, stopSpeech } from '../lib/vorleser';
 import { useSoundSettings } from '../lib/sound';
+import { countKarteikastenAnswer } from '../lib/questLearning';
 
 /** Die Lernrunde (Karte, Antwort, Bewertung); auch in der Konsole unverändert, wie eine Partie (#649). */
 export function Session({ learner, media, deck, now, refreshNow, practice, onStop }: { learner: Learner; media: (name: string) => string | null; deck: number | 'all'; now: number; refreshNow: () => void; practice: ApkgCard[] | null; onStop: () => void }) {
@@ -64,6 +65,7 @@ export function Session({ learner, media, deck, now, refreshNow, practice, onSto
         setDone((n) => n + 1);
       } else {
         setLeechNote(learner.answer(current, answer, Date.now() - since.current).leech);
+        countKarteikastenAnswer(learner.name, answer);
         refreshNow();
       }
     },

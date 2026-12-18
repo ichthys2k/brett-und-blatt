@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek10-02-merkkaesten","name":"Mathe Klasse 10 – Wurzelfunktionen und Umkehrfunktion (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1782) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek10-02:mk-wurzelfunktion	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Die Wurzelfunktion \(f(x) = \sqrt{x}\) hat den Definitionsbereich {{c1::\(x \geq 0\)}} und den Wertebereich {{c2::\(y \geq 0\)}}. Ihr Graph beginnt im {{c3::Ursprung}} und steigt immer {{c4::flacher}}.	Die Wurzelfunktion	\(\sqrt{9} = 3\), \(\sqrt{16} = 4\): Von 9 bis 16 wächst die Wurzel nur um 1.			fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:mk-verschiebung	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Der Graph von \(f(x) = \sqrt{x - b} + c\) beginnt im Punkt {{c1::\((b | c)\)}}. Es gilt: Definitionsbereich {{c2::\(x \geq b\)}}, Wertebereich {{c3::\(y \geq c\)}}.	Verschobene Wurzelfunktion	\(f(x) = \sqrt{x + 2} - 1\): Start bei \((-2 | -1)\), also \(x \geq -2\) und \(y \geq -1\).			fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:mk-umkehrbar	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Eine Funktion ist {{c1::umkehrbar}}, wenn jeder y-Wert {{c2::höchstens einmal}} angenommen wird. Jede {{c3::streng monotone}} Funktion ist umkehrbar.	Wann gibt es eine Umkehrfunktion?	\(f(x) = x^2\) ist auf \(\mathbb{R}\) nicht umkehrbar (4 kommt bei 2 und \(-2\)), auf \(x \geq 0\) aber schon.			fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:mk-bestimmen	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Umkehrfunktion bestimmen: 1. {{c1::nach x auflösen}}, 2. die Variablen {{c2::x und y vertauschen}}, 3. den {{c3::Definitionsbereich}} aus dem Wertebereich von f ablesen.	Umkehrfunktion bestimmen	\(f(x) = 2x + 6\): \(x = \frac{y - 6}{2}\), also \(f^{-1}(x) = \frac{x}{2} - 3\).			fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:mk-spiegelung	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Der Graph von \(f^{-1}\) entsteht durch {{c1::Spiegelung}} des Graphen von f an der Geraden {{c2::\(y = x\)}}. Aus dem Punkt \((a | b)\) wird der Punkt {{c3::\((b | a)\)}}.	Spiegelung an der Winkelhalbierenden	\(f(x) = x^2\) mit \(x \geq 0\): \((2 | 4)\) auf f, \((4 | 2)\) auf \(f^{-1} = \sqrt{x}\).			fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-02:mk-verkettung	Brett & Blatt::Mathe::Wurzelfunktionen und Umkehrfunktion	Wendet man f und \(f^{-1}\) nacheinander an, kommt man zurück: \(f^{-1}(f(x)) = {{c1::x}}\). Die Wurzel ist die Umkehrfunktion des {{c2::Quadrierens}} für \(x \geq 0\), die dritte Wurzel die Umkehrfunktion von {{c3::\(x^3\)}}.	Funktion und Umkehrfunktion	\(\sqrt{5^2} = 5\) und \(\sqrt[3]{2^3} = 2\).			fach::mathe klasse::10 niveau::e

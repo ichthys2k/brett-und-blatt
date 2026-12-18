@@ -152,6 +152,8 @@ export interface GipfelWorldViewProps {
   roomBusy?: boolean;
   copied?: boolean;
   onSound?: (name: SoundName) => void;
+  /** Echte eigene Aktionen (`goal`, `star`, `checkpoint`); die Web-App zählt sie für Quests (#1657), die Welt kennt das Quest-Paket nicht. */
+  onGameEvent?: (name: string) => void;
   loadLearnItems?: () => Promise<LearnItem[]>;
 }
 
@@ -669,6 +671,8 @@ export interface GipfelStageProps {
   onFinishRun: (ghostRun: GhostRun) => void;
   onHostCourseSwitch: (courseId: GipfelCourseId) => void;
   onSound?: (name: SoundName) => void;
+  /** Echte eigene Aktionen (`goal`, `star`, `checkpoint`); die Web-App zählt sie für Quests (#1657), die Welt kennt das Quest-Paket nicht. */
+  onGameEvent?: (name: string) => void;
 }
 
 export function GipfelStage({
@@ -697,6 +701,7 @@ export function GipfelStage({
   onFinishRun,
   onHostCourseSwitch,
   onSound,
+  onGameEvent,
 }: GipfelStageProps) {
   const stageHostRef = useRef<HTMLDivElement>(null);
   const dioramaGroupRef = useRef<Group>(null);
@@ -1112,6 +1117,7 @@ export function GipfelStage({
           activatedCheckpointsRef.current.add(ev.sensorId);
           setActivatedCheckpoints([...activatedCheckpointsRef.current]);
           onSound?.('stein-heraus');
+          onGameEvent?.('checkpoint');
         }
       } else if (ev.kind === 'spring') {
         onSound?.('muehle');
@@ -1122,6 +1128,7 @@ export function GipfelStage({
           collectedRef.current.add(ev.sensorId);
           snapshotRevRef.current += 1;
           onSound?.('paar');
+          onGameEvent?.('star');
           transport?.sendEvent({ type: 'star', courseId: course.id, starId: ev.sensorId, by: actor });
         }
       } else if (ev.kind === 'trigger') {
@@ -1146,6 +1153,7 @@ export function GipfelStage({
           const pose = playerPoseRef.current;
           const run = finishGhostRun(course.id, ghostSamplesRef.current, durationMs, stars, pose.pos, pose.yaw);
           onSound?.('sieg');
+          onGameEvent?.('goal');
           onFinishRun(run);
 
           const myName =
@@ -1167,7 +1175,7 @@ export function GipfelStage({
         }
       }
     },
-    [course, onFinishRun, onSound, pushStateUp, roomState?.room?.members],
+    [course, onFinishRun, onGameEvent, onSound, pushStateUp, roomState?.room?.members],
   );
 
   // Wenn im übergeordneten Komponenten-State ein Tor entsperrt wurde, an Transport melden
@@ -1508,6 +1516,7 @@ export function GipfelWorldView({
   roomBusy = false,
   copied = false,
   onSound,
+  onGameEvent,
   loadLearnItems,
 }: GipfelWorldViewProps) {
   const [courseId, setCourseId] = useState<GipfelCourseId>('wiesenpfad');
@@ -1847,6 +1856,7 @@ export function GipfelWorldView({
             if (isGipfelCourseId(id)) selectCourse(id, false);
           }}
           onSound={onSound}
+          {...(onGameEvent ? { onGameEvent } : {})}
         />
 
         {nearGate && !activeGate && (

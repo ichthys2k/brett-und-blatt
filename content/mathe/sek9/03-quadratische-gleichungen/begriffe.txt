@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek9-03-begriffe","name":"Mathe Klasse 9 – Quadratische Gleichungen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1731) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-03:b-quadratische-gleichung	Brett & Blatt::Mathe::Quadratische Gleichungen	quadratische Gleichung	Gleichung, in der die Unbekannte höchstens in der zweiten Potenz vorkommt, die zweite Potenz aber tatsächlich auftritt.	x hoch zwei<br>Gleichung<br>Parabel<br>Potenz<br>Unbekannte	\(x^2 - 5x + 6 = 0\)			fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-03:b-normalform	Brett & Blatt::Mathe::Quadratische Gleichungen	Normalform	Schreibweise einer quadratischen Gleichung, bei der \(x^2\) den Faktor 1 hat und rechts null steht.	Standard<br>Faktor eins<br>rechts<br>null<br>umformen	\(x^2 + px + q = 0\)			fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-03:b-nullprodukt	Brett & Blatt::Mathe::Quadratische Gleichungen	Satz vom Nullprodukt	Ein Produkt ist genau dann null, wenn mindestens einer seiner Faktoren null ist.	Produkt<br>Faktor<br>null<br>mal<br>Klammer	\((x - 2)(x + 3) = 0\) gibt \(x = 2\) oder \(x = -3\)			fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-03:b-ausklammern	Brett & Blatt::Mathe::Quadratische Gleichungen	Ausklammern	Einen gemeinsamen Faktor aller Summanden vor eine Klammer schreiben.	Faktor<br>Klammer<br>gemeinsam<br>Summand<br>vor	\(x^2 - 5x = x(x - 5)\)			fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-03:b-pq-formel	Brett & Blatt::Mathe::Quadratische Gleichungen	p-q-Formel	Lösungsformel für quadratische Gleichungen in Normalform.	Normalform<br>Lösung<br>Wurzel<br>p halbieren<br>Formel	\(x = -\frac{p}{2} \pm \sqrt{\left(\frac{p}{2}\right)^2 - q}\)			fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-03:b-diskriminante	Brett & Blatt::Mathe::Quadratische Gleichungen	Diskriminante	Der Term unter der Wurzel in der Lösungsformel; sein Vorzeichen verrät, wie viele Lösungen es gibt.	Wurzel<br>Anzahl<br>Lösungen<br>Vorzeichen<br>D	\(D = \left(\frac{p}{2}\right)^2 - q\)			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-03:b-loesungsmenge	Brett & Blatt::Mathe::Quadratische Gleichungen	Lösungsmenge	Die Menge aller Zahlen, die eine Gleichung wahr machen.	Menge<br>alle<br>Lösungen<br>Zahlen<br>L	\(L = \{-3; 2\}\); bei keiner Lösung \(L = \{\}\)			fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-03:b-doppelte-loesung	Brett & Blatt::Mathe::Quadratische Gleichungen	doppelte Lösung	Der Fall \(D = 0\): Die beiden Lösungen fallen zu einer einzigen zusammen.	gleich<br>zwei<br>eine<br>zusammen<br>Null	\(x^2 - 6x + 9 = 0\) hat nur \(x = 3\)			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-03:b-abc-formel	Brett & Blatt::Mathe::Quadratische Gleichungen	Lösungsformel (a-b-c-Formel)	Formel für die allgemeine Form \(ax^2 + bx + c = 0\) mit \(a \ne 0\).	allgemein<br>Koeffizient<br>2a<br>Wurzel<br>Formel	\(x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}\)			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-03:b-vieta	Brett & Blatt::Mathe::Quadratische Gleichungen	Satz von Vieta	Für \(x^2 + px + q = 0\) gilt: Die Summe der Lösungen ist \(-p\), ihr Produkt ist \(q\).	Summe<br>Produkt<br>Lösungen<br>p<br>q	Lösungen 2 und 5: \(p = -7\), \(q = 10\)			fach::mathe klasse::9 niveau::e

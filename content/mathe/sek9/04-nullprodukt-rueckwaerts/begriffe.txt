@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek9-04-begriffe","name":"Mathe Klasse 9 – Nullprodukt und Rückwärtsaufgaben (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, Paket Klasse 9) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-04:b-nullprodukt	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	Satz vom Nullprodukt	Aussage, dass ein Produkt nur dann null sein kann, wenn mindestens einer seiner Faktoren null ist.	Faktor<br>Produkt<br>null<br>Lösung<br>Gleichung	Grundlage für das Lösen faktorisierter Gleichungen		Nullproduktsatz	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:b-linearfaktor	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	Linearfaktor	Klammerausdruck der Form \(x − a\), in dem x nur mit der Hochzahl 1 vorkommt und der bei \(x = a\) null wird.	Klammer<br>Faktor<br>x<br>linear<br>Nullstelle	Zum Beispiel \(x − 3\)			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:b-faktorform	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	Faktorform	Schreibweise eines Terms als Produkt, bei der man die Nullstellen sofort ablesen kann.	Produkt<br>Klammern<br>Nullstellen<br>Term<br>zerlegt	Zum Beispiel \(f(x) = (x − 1)(x + 2)\)		Produktform<br>Nullstellenform	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:b-nullstelle	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	Nullstelle	Stelle x, an der der Funktionswert 0 ist; der Graph schneidet oder berührt dort die x-Achse.	x-Achse<br>Funktionswert<br>null<br>Schnittpunkt<br>Graph	Bei \(f(x) = x − 4\) ist 4 die Nullstelle			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:b-ausklammern	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	Ausklammern	Umformen einer Summe in ein Produkt, indem man einen gemeinsamen Faktor vor die Klammer zieht.	Faktor<br>Klammer<br>Summe<br>Produkt<br>gemeinsam	\(x^2 + 3x = x(x + 3)\)			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:b-vieta	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	Satz von Vieta	Aussage über die Lösungen von \(x^2 + px + q = 0\): Ihre Summe ist \(−p\), ihr Produkt ist \(q\).	Summe<br>Produkt<br>Lösungen<br>p<br>q	Hilft, die zweite Lösung aus der ersten zu bestimmen			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:b-loesungsmenge	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	Lösungsmenge	Menge aller Zahlen, die eine Gleichung wahr machen.	Menge<br>Gleichung<br>Zahlen<br>wahr<br>Lösungen	Zum Beispiel \(L = \{−3; 2\}\)			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-04:b-scheitelpunkt	Brett & Blatt::Mathe::Nullprodukt und Rückwärtsaufgaben	Scheitelpunkt	Höchster oder tiefster Punkt einer Parabel; er liegt auf ihrer Symmetrieachse.	Parabel<br>höchster<br>tiefster<br>Symmetrie<br>Punkt	Liegt zwischen den beiden Nullstellen		Scheitel	fach::mathe klasse::9 niveau::e

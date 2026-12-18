@@ -1,0 +1,28 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek9-13-paare","name":"Mathe Klasse 9 – Kenngrößen, Boxplot und Streuung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1731) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-13:p-spannweite	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Spannweite	Maximum − Minimum	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:p-qa	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Quartilsabstand	\(Q_3 - Q_1\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:p-box	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Länge der Box im Boxplot	Quartilsabstand	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:p-strich	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Strich in der Box	Median	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:p-whisker	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Enden der Linien im Boxplot	Minimum und Maximum	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:p-anteil-box	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Anteil der Daten in der Box	etwa 50 %	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:p-anteil-unter	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Anteil der Daten unter \(Q_1\)	etwa 25 %	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:p-median-5	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Median von 2, 4, 6, 8, 10	6	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:p-median-4	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Median von 1, 3, 5, 7	4	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:p-spann	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Spannweite von 5, 9, 12, 20	15	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:p-q1-sieben	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	\(Q_1\) von 10, 20, 30, 40, 50, 60, 70	20	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:p-q3-sieben	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	\(Q_3\) von 10, 20, 30, 40, 50, 60, 70	60	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:p-q1-vier	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	\(Q_1\) von 2, 4, 6, 8	3	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:p-q3-vier	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	\(Q_3\) von 2, 4, 6, 8	7	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:p-qa-sieben	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Quartilsabstand von 10, 20, 30, 40, 50, 60, 70	40	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:p-mw	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Mittelwert von 2, 4, 6, 8	5	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:p-streuung	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Streuung	Wie weit die Werte auseinanderliegen	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:p-ausreisser	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Ausreißer	Wert weit weg von den übrigen	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:p-histogramm	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Säulenhöhe im Histogramm	Häufigkeit der Klasse	fach::mathe klasse::9 niveau::e

@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek10-09-begriffe","name":"Mathe Klasse 10 – Sinusfunktion und periodische Vorgänge (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1782) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek10-09:b-periodischer-vorgang	Brett & Blatt::Mathe::Sinusfunktion und periodische Vorgänge	Periodischer Vorgang	Ein Vorgang, bei dem sich der Verlauf nach einem festen Abstand immer wieder genauso wiederholt.	wiederholen<br>Abstand<br>regelmäßig<br>Schwingung<br>Periode	Gezeiten, Pendel, Riesenrad			fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-09:b-sinusfunktion	Brett & Blatt::Mathe::Sinusfunktion und periodische Vorgänge	Sinusfunktion	Funktion f(x) = sin(x), deren Graph eine gleichmäßige Wellenlinie zwischen −1 und 1 ist.	Welle<br>Kurve<br>sin<br>schwingen<br>Winkel	\(f(x) = \sin(x)\)		Sinuskurve	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-09:b-amplitude	Brett & Blatt::Mathe::Sinusfunktion und periodische Vorgänge	Amplitude	Abstand zwischen der Mittellage und dem höchsten Punkt der Schwingung.	Höhe<br>Mittellinie<br>Hochpunkt<br>Ausschlag<br>Faktor	Bei \(f(x) = a \cdot \sin(x)\) ist es der Betrag von a.		Schwingungsweite	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-09:b-periode	Brett & Blatt::Mathe::Sinusfunktion und periodische Vorgänge	Periode	Kleinster Abstand in x-Richtung, nach dem sich der Graph genau wiederholt.	Wiederholung<br>Länge<br>Welle<br>360°<br>Abstand	Sinus: 360° bzw. \(2\pi\)		Periodenlänge, Schwingungsdauer	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-09:b-frequenz	Brett & Blatt::Mathe::Sinusfunktion und periodische Vorgänge	Frequenz	Anzahl der Perioden pro Zeiteinheit, also der Kehrwert der Periode.	Schwingungen<br>Sekunde<br>Kehrwert<br>Takt<br>Hertz	\(f = \frac{1}{T}\)		Schwingungszahl	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-09:b-mittellage	Brett & Blatt::Mathe::Sinusfunktion und periodische Vorgänge	Mittellage	Waagerechte Gerade in der Mitte zwischen Hoch- und Tiefpunkten einer Sinuskurve.	Mitte<br>Mittellinie<br>Gerade<br>Verschiebung<br>waagerecht	Bei \(f(x) = \sin(x) + c\) liegt sie bei y = c.		Mittellinie, Ruhelage	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-09:b-verschiebung	Brett & Blatt::Mathe::Sinusfunktion und periodische Vorgänge	Phasenverschiebung	Verschiebung des Graphen in x-Richtung, zum Beispiel bei sin(x − d).	Verschiebung<br>links<br>rechts<br>x-Richtung<br>Argument	sin(x − 30°) liegt 30° weiter rechts.		Verschiebung nach rechts oder links	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-09:b-bogenmass	Brett & Blatt::Mathe::Sinusfunktion und periodische Vorgänge	Bogenmaß	Winkelmaß, das den Winkel als Länge des zugehörigen Bogens am Einheitskreis angibt.	Winkel<br>Einheitskreis<br>π<br>Radiant<br>Bogen	180° entspricht \(\pi\).		Radiant	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-09:b-einheitskreis	Brett & Blatt::Mathe::Sinusfunktion und periodische Vorgänge	Einheitskreis	Kreis mit Radius 1 um den Ursprung, an dem man sin und cos als Koordinaten eines Punkts ablesen kann.	Radius<br>Kreis<br>Koordinaten<br>Ursprung<br>Punkt	Der Sinus ist die Höhe des Punkts.			fach::mathe klasse::10 niveau::g niveau::m niveau::e

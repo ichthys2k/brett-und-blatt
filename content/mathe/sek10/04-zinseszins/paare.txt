@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek10-04-paare","name":"Mathe Klasse 10 – Zinseszins (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1782) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek10-04:p-s4	Brett & Blatt::Mathe::Zinseszins	Zinssatz 4 %	\(q = 1{,}04\)	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-04:p-s25	Brett & Blatt::Mathe::Zinseszins	Zinssatz 2,5 %	\(q = 1{,}025\)	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-04:p-s05	Brett & Blatt::Mathe::Zinseszins	Zinssatz 0,5 %	\(q = 1{,}005\)	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-04:p-abn5	Brett & Blatt::Mathe::Zinseszins	Abnahme um 5 %	\(q = 0{,}95\)	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-04:p-q107	Brett & Blatt::Mathe::Zinseszins	Zinsfaktor \(1{,}07\)	7 % Zinsen	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-04:p-q1015	Brett & Blatt::Mathe::Zinseszins	Zinsfaktor \(1{,}015\)	1,5 % Zinsen	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-04:p-endkapital	Brett & Blatt::Mathe::Zinseszins	Endkapital	\(K_n = K_0 \cdot q^n\)	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-04:p-anfang	Brett & Blatt::Mathe::Zinseszins	Anfangskapital	\(K_0 = K_n : q^n\)	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-04:p-satz	Brett & Blatt::Mathe::Zinseszins	Zinsfaktor aus Endkapital	\(q = \sqrt[n]{K_n : K_0}\)	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-04:p-zinsen	Brett & Blatt::Mathe::Zinseszins	Zinsen insgesamt	\(K_n - K_0\)	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-04:p-b1	Brett & Blatt::Mathe::Zinseszins	1000 € zu 5 % für 2 Jahre	1102,50 €	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-04:p-b2	Brett & Blatt::Mathe::Zinseszins	2000 € zu 3 % für 2 Jahre	2121,80 €	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-04:p-b3	Brett & Blatt::Mathe::Zinseszins	1000 € zu 10 % für 3 Jahre	1331,00 €	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-04:p-b4	Brett & Blatt::Mathe::Zinseszins	500 € zu 4 % für 2 Jahre	540,80 €	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-04:p-zz	Brett & Blatt::Mathe::Zinseszins	Zinseszins	Zinsen werden mitverzinst	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-04:p-ez	Brett & Blatt::Mathe::Zinseszins	einfache Verzinsung	Zinsen nur vom Anfangskapital	fach::mathe klasse::10 niveau::g niveau::m niveau::e
