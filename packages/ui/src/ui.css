@@ -2847,3 +2847,34 @@ body:has(.bub-dragging) .bub-inspect-float {
   pointer-events: none;
   line-height: 0;
 }
+
+/* Leiste der Mitglieder über dem 3D-Tisch, aus der die Reaktionsfiguren aufsteigen (#1585). */
+.bub-t3d-reactions {
+  position: absolute;
+  inset-inline: 0.5rem;
+  top: 3.5rem;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  pointer-events: none;
+}
+.bub-t3d-reaction-slot {
+  position: relative;
+  display: inline-block;
+  min-width: 3.5rem;
+  padding-top: 3.25rem;
+  text-align: center;
+}
+.bub-t3d-reaction-name {
+  display: inline-block;
+  max-width: 6rem;
+  overflow: hidden;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: rgb(20 20 28 / 0.6);
+  color: #fff;
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

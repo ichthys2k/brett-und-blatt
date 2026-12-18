@@ -27,6 +27,7 @@ import { useInputSettings } from '../lib/inputSettings';
 import { AfterGameBar } from '../components/AfterGameBar';
 import { Ceremony } from '../components/Ceremony';
 import { SeatReactionFigure } from '../components/SeatReactionFigure';
+import { Table3DReactions } from '../components/Table3DReactions';
 import { companionNode, seatFigureSpec, useCompanionsOn, useSeatReactions } from '../lib/companions';
 import { seatMood } from '../lib/moodClips';
 import { Notes } from '../components/Notes';
@@ -1076,6 +1077,8 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           />
         )}
         {table3D ? (
+          <>
+          <Table3DReactions seats={seats} memberIds={online?.memberIds} figures={online?.figures} />
           <Suspense fallback={<p className="bub-3d-loading">3D-Tisch wird geladen …</p>}>
             <Table3D
               gameId={info.id}
@@ -1093,6 +1096,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
               }}
             />
           </Suspense>
+          </>
         ) : (
         <ui.Board
           view={session.view(viewer)}
