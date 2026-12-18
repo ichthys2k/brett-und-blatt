@@ -8,4 +8,5 @@ export * from './diceLight';
 export * from './characterLight';
 export * from './replayLight';
 export * from './pushLight';
+export * from './timeLight';
 export { Knockable, type KnockableProps } from './Knockable';

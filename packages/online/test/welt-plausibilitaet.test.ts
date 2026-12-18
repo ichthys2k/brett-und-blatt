@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DEFAULT_WORLD_MOVEMENT_LIMITS,
+  PROTOCOL_VERSION,
+  Room,
+  WORLD_POSE_FLAG_TELEPORT,
+  WorldMotionTracker,
+  createCheckpointProgress,
+  reachCheckpoint,
+  worldEventAllowed,
+  worldPoseMotion,
+  type ClientMessage,
+  type RoomDeps,
+  type ServerMessage,
+} from '../src';
+
+/* Plausibilität eigener Posen (#1764, M5): Höchsttempo, Teleportsprünge, Checkpoint-Reihenfolge. */
+
+describe('WorldMotionTracker', () => {
+  it('lässt Laufen, Hecht, Sprungfeder und freien Fall mit Reserve durch', () => {
+    const t = new WorldMotionTracker();
+    expect(t.check([0, 1, 0], 0, 0).ok).toBe(true);
+    // Hecht 10 m/s über 50 ms
+    expect(t.check([0.5, 1, 0], 0, 50).ok).toBe(true);
+    // 20-Hz-Fall mit 28 m/s: 1,4 m je Paket
+    expect(t.check([0.5, -0.4, 0], 0, 100).ok).toBe(true);
+    // Sprungfeder 14,5 m/s aufwärts
+    expect(t.check([0.5, 0.35, 0], 0, 150).ok).toBe(true);
+  });
+
+  it('verwirft Teleportsprünge ohne Flag und nennt die letzte gültige Lage', () => {
+    const t = new WorldMotionTracker();
+    t.check([1, 2, 3], 0, 1000);
+    const r = t.check([40, 2, 3], 0, 1050);
+    expect(r).toEqual({ ok: false, reason: 'tooFast', restore: [1, 2, 3] });
+    // die nächste glaubwürdige Pose gilt wieder (keine Sperre)
+    expect(t.check([1.3, 2, 3], 0, 1100).ok).toBe(true);
+  });
+
+  it('erlaubt einen Sprung mit Flag höchstens alle 2 Sekunden; Wiederholungen des Flags am Ziel bleiben gültig', () => {
+    const t = new WorldMotionTracker();
+    t.check([0, 0, 0], 0, 0);
+    expect(t.check([30, 5, 0], WORLD_POSE_FLAG_TELEPORT, 100).ok).toBe(true);
+    expect(t.check([30.2, 5, 0], WORLD_POSE_FLAG_TELEPORT, 150).ok).toBe(true);
+    const again = t.check([60, 5, 0], WORLD_POSE_FLAG_TELEPORT, 600);
+    expect(again.ok).toBe(false);
+    expect(again.ok === false && again.reason).toBe('tooFast');
+    expect(t.check([60, 5, 0], WORLD_POSE_FLAG_TELEPORT, 2200).ok).toBe(true);
+  });
+
+  it('rechnet längere Lücken großzügiger, aber nicht unbegrenzt', () => {
+    const t = new WorldMotionTracker();
+    t.check([0, 0, 0], 0, 0);
+    expect(t.check([40, 0, 0], 0, 4000).ok).toBe(true); // 4 s: bis 72 + 1,5 m
+    const t2 = new WorldMotionTracker();
+    t2.check([0, 0, 0], 0, 0);
+    expect(t2.check([200, 0, 0], 0, 60_000).ok).toBe(false); // Lücke zählt höchstens 5 s
+  });
+
+  it('weist nicht-endliche Werte ab', () => {
+    const t = new WorldMotionTracker();
+    expect(t.check([Number.NaN, 0, 0], 0, 0).ok).toBe(false);
+  });
+
+  it('liest Lage und Flags aus dem Paket', () => {
+    expect(worldPoseMotion('[0,1.5,2,3,0,0,0,0,0,33,7]')).toEqual({ pos: [1.5, 2, 3], flags: 33 });
+    expect(worldPoseMotion('kaputt')).toBeNull();
+    expect(DEFAULT_WORLD_MOVEMENT_LIMITS.teleportMinIntervalMs).toBe(2000);
+  });
+});
+
+describe('Checkpoint-Reihenfolge', () => {
+  const course = ['a', 'b', 'c'];
+  it('erlaubt den nächsten, den selben und frühere, lehnt Überspringen und Unbekanntes ab', () => {
+    let p = createCheckpointProgress(course);
+    const first = reachCheckpoint(p, 'a');
+    expect(first.ok && first.advanced).toBe(true);
+    p = first.progress;
+    expect(reachCheckpoint(p, 'c').ok).toBe(false);
+    const again = reachCheckpoint(p, 'a');
+    expect(again.ok && again.advanced).toBe(false);
+    const b = reachCheckpoint(p, 'b');
+    expect(b.ok && b.progress.reached).toBe(1);
+    expect(reachCheckpoint(p, 'x')).toMatchObject({ ok: false, reason: 'unknown' });
+    expect(reachCheckpoint(p, 'c', 1).ok).toBe(true);
+  });
+});
+
+describe('Welt-Raum: unplausible Posen', () => {
+  function setup() {
+    let time = 1_000_000;
+    const inbox = new Map<string, ServerMessage[]>();
+    const deps: RoomDeps = {
+      now: () => time,
+      findGame: () => undefined,
+      botRunner: { run: async () => null } as unknown as RoomDeps['botRunner'],
+      randomSeed: () => 'SEED',
+      send: (c, m) => inbox.set(c, [...(inbox.get(c) ?? []), JSON.parse(JSON.stringify(m)) as ServerMessage]),
+      close: () => undefined,
+    };
+    const room = new Room('🦊🍎🚀🎈', deps, true);
+    room.makeWorld();
+    const client = (id: string) => {
+      room.connect(id);
+      const send = (m: ClientMessage | Record<string, unknown>) => room.receive(id, JSON.stringify(m));
+      send({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊' });
+      send({ type: 'world', on: true });
+      return { send, all: () => inbox.get(id) ?? [] };
+    };
+    return { client, advance: (ms: number) => (time += ms) };
+  }
+  const pose = (x: number, y: number, z: number, flags = 0, seq = 1) => `[0,${x},${y},${z},0,0,0,0,0,${flags},${seq}]`;
+
+  it('verwirft den Sprung, reicht ihn nicht weiter und meldet dem Absender die letzte gültige Lage', () => {
+    const env = setup();
+    const anna = env.client('anna');
+    const ben = env.client('ben');
+    anna.send({ type: 'worldPose', packet: pose(0, 1, 0) });
+    env.advance(100);
+    anna.send({ type: 'worldPose', packet: pose(80, 1, 0, 0, 2) });
+    const seen = ben.all().filter((m) => m.type === 'worldPose');
+    expect(seen).toHaveLength(1); // nur die erste
+    const fix = anna.all().filter((m) => m.type === 'worldEvent');
+    expect(fix).toHaveLength(1);
+    expect(JSON.parse((fix[0] as { payload: string }).payload)).toEqual({ k: 'c', p: [0, 1, 0] });
+    env.advance(100);
+    anna.send({ type: 'worldPose', packet: pose(0.4, 1, 0, 0, 3) });
+    expect(ben.all().filter((m) => m.type === 'worldPose')).toHaveLength(2);
+  });
+
+  it('lässt einen Sprung mit Flag durch; Clients dürfen kein Zurücksetzen vortäuschen', () => {
+    const env = setup();
+    const anna = env.client('anna');
+    const ben = env.client('ben');
+    anna.send({ type: 'worldPose', packet: pose(0, 1, 0) });
+    env.advance(100);
+    anna.send({ type: 'worldPose', packet: pose(80, 1, 0, WORLD_POSE_FLAG_TELEPORT, 2) });
+    expect(ben.all().filter((m) => m.type === 'worldPose')).toHaveLength(2);
+    expect(worldEventAllowed(JSON.stringify({ k: 'c', p: [0, 0, 0] }), 'm1', null, true, true)).toBe(false);
+  });
+});

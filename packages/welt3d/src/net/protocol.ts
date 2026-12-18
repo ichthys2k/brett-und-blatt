@@ -8,14 +8,18 @@
  * Events, Snapshot-Übertragungen und Nachzügler-Anfragen.
  */
 import { FIGURE_CATALOG } from '@brett-und-blatt/engine';
+import { WORLD_POSE_FLAG_TELEPORT } from '@brett-und-blatt/online';
 import type { WorldPosePacket } from '../light/types';
+
+/** Erlaubter Sprung (Checkpoint, Neustart, #1764): Empfänger und Raum prüfen dafür kein Höchsttempo. */
+export { WORLD_POSE_FLAG_TELEPORT };
 
 export const WORLD_POSE_FLAG_GROUNDED = 1 << 0;
 export const WORLD_POSE_FLAG_SPRINT = 1 << 1;
 export const WORLD_POSE_FLAG_WAVE = 1 << 2;
 export const WORLD_POSE_FLAG_CHEER = 1 << 3;
 export const WORLD_POSE_FLAG_PET = 1 << 4;
-export const WORLD_POSE_FLAGS_MASK = 0x1f;
+export const WORLD_POSE_FLAGS_MASK = 0x3f;
 
 export const MAX_POSE_PACKET_BYTES = 256;
 export const MAX_EVENT_MESSAGE_BYTES = 8_000;
@@ -106,7 +110,9 @@ export type WorldWireMessage<Event = unknown, Snapshot = unknown> =
   | { k: 'e'; s: number; p: Event }
   | { k: 's'; r: number; d: Snapshot }
   | { k: 'q' }
-  | { k: 'h'; m: string; e: number };
+  | { k: 'h'; m: string; e: number }
+  /** Zurücksetzen (#1764, M5): nur der Raum sendet es an den Absender einer unplausiblen Pose; Ziel ist die letzte gültige Lage. */
+  | { k: 'c'; p: [number, number, number] };
 
 /** Größte Stoßstärke (m/s) auf dem Draht (#1763, M4); spiegelt `DEFAULT_PUSH_CONFIG.maxStrength` der Physik. */
 export const MAX_PUSH_STRENGTH = 9;
@@ -203,6 +209,11 @@ export function decodeWorldWireMessage<Event = unknown, Snapshot = unknown>(
   if (msg.k === 's') {
     if (!Number.isInteger(msg.r) || (msg.r as number) < 0 || !('d' in msg)) return null;
     return { k: 's', r: msg.r as number, d: msg.d as Snapshot };
+  }
+  if (msg.k === 'c') {
+    const p = msg.p;
+    if (!Array.isArray(p) || p.length !== 3 || !p.every((n) => typeof n === 'number' && Number.isFinite(n))) return null;
+    return { k: 'c', p: [p[0] as number, p[1] as number, p[2] as number] };
   }
   if (msg.k === 'h') {
     if (typeof msg.m !== 'string' || msg.m.length === 0 || msg.m.length > 40) return null;

@@ -1,4 +1,5 @@
 export * from './protocol';
+export * from './worldPlausibility';
 export { ROOM_CODE_LENGTH, ROOM_EMOJIS, parseRoomCode, randomRoomCode } from './codes';
 export { MAX_NAME_LENGTH, cleanAvatar, cleanName } from './names';
 export {
