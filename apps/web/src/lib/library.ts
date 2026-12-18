@@ -1,4 +1,5 @@
 import { reportStorageFull } from './storageFull';
+import { parseStored } from './damagedBackup';
 import { LIBRARY_KEY } from '@brett-und-blatt/ui';
 import { collectionFromStored, compactCollection, deletePack as deleteDeckPack, emptyCollection, idFromSeed, packIdOf, packsOf, rowsFromText, sanitizeLibrary, savePackRows, textFromRows, type AnkiCollection, type UserPack } from '@brett-und-blatt/engine';
 import { moveShare } from './packShare';
@@ -14,7 +15,7 @@ export { LIBRARY_KEY };
 
 export function loadCollection(): AnkiCollection {
   try {
-    const raw = JSON.parse(window.localStorage.getItem(LIBRARY_KEY) ?? 'null');
+    const raw = parseStored(LIBRARY_KEY, window.localStorage.getItem(LIBRARY_KEY));
     const col = collectionFromStored(raw);
     // Die frühere Liste von Paketen wird einmal umgestellt und gleich im neuen Format gespeichert; geteilte Pakete behalten ihren Link.
     if (Array.isArray(raw)) {
