@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-04-paare","name":"Mathe Kursstufe – Gebrochenrationale Funktionen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1792) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:kst-04:p-pol	Brett & Blatt::Mathe::Gebrochenrationale Funktionen	Nenner null, Zähler nicht null	Polstelle	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-04:p-hebbar	Brett & Blatt::Mathe::Gebrochenrationale Funktionen	Nenner und Zähler null, nach dem Kürzen Nenner nicht mehr null	hebbare Lücke	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-04:p-nullstelle	Brett & Blatt::Mathe::Gebrochenrationale Funktionen	Zähler null, Nenner nicht null	Nullstelle von \(f\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-04:p-pol-vzw	Brett & Blatt::Mathe::Gebrochenrationale Funktionen	\(\frac{1}{x-3}\) bei \(x = 3\)	Polstelle mit Vorzeichenwechsel	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-04:p-pol-ohne	Brett & Blatt::Mathe::Gebrochenrationale Funktionen	\(\frac{1}{(x-3)^2}\) bei \(x = 3\)	Polstelle ohne Vorzeichenwechsel	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-04:p-hebbar-bsp	Brett & Blatt::Mathe::Gebrochenrationale Funktionen	\(\frac{x^2-9}{x-3}\) bei \(x = 3\)	hebbare Lücke mit Fortsetzungswert 6	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-04:p-grad-kleiner	Brett & Blatt::Mathe::Gebrochenrationale Funktionen	Zählergrad &lt; Nennergrad	waagerechte Asymptote \(y = 0\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-04:p-grad-gleich	Brett & Blatt::Mathe::Gebrochenrationale Funktionen	Zählergrad = Nennergrad	waagerechte Asymptote \(y\) = Quotient der Leitkoeffizienten	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-04:p-grad-plus1	Brett & Blatt::Mathe::Gebrochenrationale Funktionen	Zählergrad = Nennergrad + 1	schiefe Asymptote	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-04:p-grad-mehr	Brett & Blatt::Mathe::Gebrochenrationale Funktionen	Zählergrad &gt; Nennergrad + 1	keine Gerade als Asymptote	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-04:p-limes-quotient	Brett & Blatt::Mathe::Gebrochenrationale Funktionen	\(\lim_{x\to\infty} \frac{3x^2}{x^2+1}\)	3	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-04:p-limes-null	Brett & Blatt::Mathe::Gebrochenrationale Funktionen	\(\lim_{x\to\infty} \frac{4}{x}\)	0	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-04:p-abl-kehrwert	Brett & Blatt::Mathe::Gebrochenrationale Funktionen	\(\left(\frac{1}{x}\right)'\)	\(-\frac{1}{x^2}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-04:p-abl-quadrat	Brett & Blatt::Mathe::Gebrochenrationale Funktionen	\(\left(\frac{1}{x^2}\right)'\)	\(-\frac{2}{x^3}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-04:p-schief-bsp	Brett & Blatt::Mathe::Gebrochenrationale Funktionen	Asymptote von \(\frac{x^2+1}{x}\)	\(y = x\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-04:p-kuerzen	Brett & Blatt::Mathe::Gebrochenrationale Funktionen	\(\frac{x^2-1}{x-1}\) vereinfacht (für \(x \neq 1\))	\(x+1\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-04:p-quotientenregel	Brett & Blatt::Mathe::Gebrochenrationale Funktionen	Quotientenregel	\(\frac{u'v - uv'}{v^2}\)	fach::mathe klasse::12 klasse::13 niveau::e

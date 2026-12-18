@@ -1,0 +1,28 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-05-paare","name":"Mathe Kursstufe – Integral und Hauptsatz (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1792) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:kst-05:p-x2	Brett & Blatt::Mathe::Integral und Hauptsatz	\(\int x^2\,dx\)	\(\frac{1}{3}x^3 + C\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-05:p-x3	Brett & Blatt::Mathe::Integral und Hauptsatz	\(\int x^3\,dx\)	\(\frac{1}{4}x^4 + C\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-05:p-x4	Brett & Blatt::Mathe::Integral und Hauptsatz	\(\int x^4\,dx\)	\(\frac{1}{5}x^5 + C\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-05:p-6x2	Brett & Blatt::Mathe::Integral und Hauptsatz	\(\int 6x^2\,dx\)	\(2x^3 + C\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-05:p-8x3	Brett & Blatt::Mathe::Integral und Hauptsatz	\(\int 8x^3\,dx\)	\(2x^4 + C\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-05:p-5	Brett & Blatt::Mathe::Integral und Hauptsatz	\(\int 5\,dx\)	\(5x + C\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-05:p-x	Brett & Blatt::Mathe::Integral und Hauptsatz	\(\int x\,dx\)	\(\frac{1}{2}x^2 + C\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-05:p-x-2	Brett & Blatt::Mathe::Integral und Hauptsatz	\(\int x^{-2}\,dx\)	\(-\frac{1}{x} + C\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-05:p-i-x	Brett & Blatt::Mathe::Integral und Hauptsatz	\(\int_0^2 x\,dx\)	\(2\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-05:p-i-x2	Brett & Blatt::Mathe::Integral und Hauptsatz	\(\int_0^3 x^2\,dx\)	\(9\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-05:p-i-2x	Brett & Blatt::Mathe::Integral und Hauptsatz	\(\int_1^2 2x\,dx\)	\(3\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-05:p-i-3x2	Brett & Blatt::Mathe::Integral und Hauptsatz	\(\int_0^1 3x^2\,dx\)	\(1\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-05:p-i-x3	Brett & Blatt::Mathe::Integral und Hauptsatz	\(\int_0^2 x^3\,dx\)	\(4\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-05:p-i-sym	Brett & Blatt::Mathe::Integral und Hauptsatz	\(\int_{-1}^{1} x^3\,dx\)	\(0\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-05:p-i-konst	Brett & Blatt::Mathe::Integral und Hauptsatz	\(\int_1^3 4\,dx\)	\(8\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-05:p-hauptsatz-j	Brett & Blatt::Mathe::Integral und Hauptsatz	\(J'(x) = f(x)\)	Hauptsatz der Differential- und Integralrechnung	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-05:p-bestimmt-f	Brett & Blatt::Mathe::Integral und Hauptsatz	\(F(b) - F(a)\)	bestimmtes Integral von \(a\) bis \(b\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-05:p-mittel	Brett & Blatt::Mathe::Integral und Hauptsatz	\(\frac{1}{b-a}\int_a^b f(x)\,dx\)	Mittelwert von \(f\) auf \([a; b]\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-05:p-bestand	Brett & Blatt::Mathe::Integral und Hauptsatz	\(B(0) + \int_0^t f(s)\,ds\)	Bestand zur Zeit \(t\)	fach::mathe klasse::12 klasse::13 niveau::e

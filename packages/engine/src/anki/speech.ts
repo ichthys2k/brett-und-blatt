@@ -110,12 +110,83 @@ const K_CLOSE = '\uE005';
 const INT = /^[−-]?\d+$/;
 const toInt = (s: string): number => Number(s.replace('−', '-'));
 
-/** Vorbereitung der Formel: Gradzeichen und Betragsstriche um eine einzelne Größe (`|\vec{v}|` → „Betrag von …“; Punkte wie `A(1|b|3)` bleiben). */
-const speechTexPrepare = (tex: string): string =>
-  tex
+// Ziffer direkt vor einem einzelnen Buchstaben („2t“, „0,5t“) ist ein Produkt, keine Einheit: die Marke verhindert „zwei Tonnen“
+const VAR_SEP = '\uE006';
+/** Eine `{…}`-Gruppe mit höchstens einer Verschachtelung, ein Befehl oder ein einzelnes Zeichen (Grenzen von Integral und Limes). */
+const ARG = String.raw`(\{(?:[^{}]|\{[^{}]*\})*\}|\\[a-zA-Z]+|[^\s{\\])`;
+const VEC_END = String.raw`(?:\\(?:vec|overrightarrow)\s*\{[^{}]*\}|\\end\{[bpvBV]?matrix\})`;
+const inText = (s: string): string => `\\text{ ${s} }`;
+const unbrace = (a: string): string => (a.startsWith('{') ? a.slice(1, -1) : a);
+
+/** Betragsstriche: öffnend nach Anfang, Operator oder Klammer, schließend vor Ende, Operator oder Klammer – Koordinaten wie `A(1|b|3)` bleiben. */
+const ABS_BAR = new RegExp(
+  String.raw`(?<=(?:^|[(=+\-−·<>≤≥,{\[]|\\cdot|\\[lg]eq?|\\pm)\s*)\|([^|]+?)\|(?=\s*(?:$|[)=+\-−·<>≤≥,.;^\]}]|\\cdot|\\[lg]eq?|\\pm|\\text|\\,|\\quad))`,
+  'gu',
+);
+
+/** Vorbereitung der Formel: Gradzeichen, Betragsstriche, Integrale, Grenzwerte, Mengen, Striche und Indizes. */
+const speechTexPrepare = (tex: string): string => {
+  let t = tex
     .replace(/\^\s*\{?\s*\\circ\s*\}?/g, '°')
     .replace(/\\(?:left|right)\s*\||\\[lr]vert/g, '|')
-    .replace(/(?<![\p{L}\d|])\|\s*(\\vec\s*\{[^{}|]*\}|\p{L})\s*\|(?![\p{L}\d|])/gu, '\\text{ Betrag von }$1');
+    .replace(/(?<![\p{L}\d|])\|\s*(\\vec\s*\{[^{}|]*\}|\p{L})\s*\|(?![\p{L}\d|])/gu, '\\text{ Betrag von }$1')
+    .replace(ABS_BAR, (_m, inner: string) => `\\text{ Betrag von }${inner.trim()}\\text{ , }`);
+
+  // Integral mit und ohne Grenzen, „dx“ als „d x“
+  const hasInt = /\\int(?![a-zA-Z])/.test(t);
+  t = t
+    .replace(new RegExp(String.raw`\\int\s*_\s*${ARG}\s*\^\s*${ARG}`, 'g'), (_m, a: string, b: string) => `${inText('Integral von')}{${unbrace(a)}}${inText('bis')}{${unbrace(b)}} `)
+    .replace(/\\int(?![a-zA-Z])/g, inText('Integral'));
+  if (hasInt) t = t.replace(/(?:\\,|\\;|\s)\s*d([a-zA-Z])(?![a-zA-Z])/g, (_m, v: string) => ` ${inText('d')}${v}`);
+  // Grenzwert: „lim_{x→∞}“ → „Limes für x gegen unendlich“
+  t = t.replace(new RegExp(String.raw`\\lim\s*_\s*${ARG}`, 'g'), (_m, a: string) => `${inText('Limes für')}{${unbrace(a).replace(/\\(?:to|rightarrow)\b/g, inText('gegen'))}} `);
+  t = t
+    .replace(/\\(?:to|rightarrow)(?=\s*[-−]?\s*\\infty)/g, inText('gegen'))
+    .replace(/[-−]\s*\\infty\b/g, inText('minus unendlich'))
+    .replace(/\\infty\b/g, inText('unendlich'));
+
+  // Zahlbereiche, Mengen, Verknüpfungen
+  t = t
+    .replace(/\\mathbb\s*\{\s*([RNZQC])\s*\}/g, (_m, c: string) => inText({ R: 'die reellen Zahlen', N: 'die natürlichen Zahlen', Z: 'die ganzen Zahlen', Q: 'die rationalen Zahlen', C: 'die komplexen Zahlen' }[c]!))
+    .replace(/\\setminus\b/g, inText('ohne'))
+    .replace(/\\cap\b/g, inText('geschnitten mit'))
+    .replace(/\\cup\b/g, inText('vereinigt mit'));
+  // „\mid“: in Mengenschreibweise „mit“, in P(A \mid B) „unter der Bedingung“
+  for (let prev = ''; prev !== t; ) {
+    prev = t;
+    t = t.replace(/(\\\{[^{}]*?)\\mid\b/, `$1${inText('mit')}`).replace(/(\([^()]*?)\\mid\b/, `$1${inText('unter der Bedingung')}`);
+  }
+  // Skalarprodukt „a ∘ b“ und Vektorprodukt „a × b“
+  t = t.replace(new RegExp(String.raw`(${VEC_END})\s*\\circ\s*`, 'g'), `$1${inText('mal')}`);
+  t = t.replace(/\\times\b/g, (m, offset: number, whole: string) => {
+    const before = whole.slice(0, offset).trimEnd().slice(-1);
+    const after = whole.slice(offset + m.length).trimStart()[0] ?? '';
+    return /[\d,]/.test(before) || /\d/.test(after) ? m : inText('Kreuz');
+  });
+
+  // Winkelfunktionen: „cos φ“ statt „cosφ“
+  t = t.replace(/\\(sin|cos|tan)(?![a-zA-Z])/g, (_m, f: string) => inText({ sin: 'Sinus', cos: 'Kosinus', tan: 'Tangens' }[f]!));
+
+  // Ableitungsstrich: „f'(x)“ → „f Strich von x“, „f''“ → „f zwei Strich“, „u'v“ → „u Strich v“
+  const strich = (n: number): string => (n === 1 ? 'Strich' : `${numberToWords(n)} Strich`);
+  t = t.replace(/(\p{L})\s*\^\s*\{?\s*\\prime\s*\}?/gu, `$1'`);
+  t = t.replace(/(\p{L})((?:'|′){1,3})(?:\(([^()+·*/=<>]*)\))?/gu, (_m, l: string, marks: string, arg: string | undefined) =>
+    `${l}${inText(strich(marks.length) + (arg !== undefined ? ' von' : ''))}${arg ?? ''} `,
+  );
+
+  t = t.replace(/\)\s*((?:'|′){1,3})/g, (_m, marks: string) => `)${inText(strich(marks.length))}`);
+
+  // Indizes aus Buchstaben und Wörtern („P_A(B)“ → „P A von B“); Indexziffern bleiben als Tiefzahl
+  t = t.replace(new RegExp(String.raw`_\s*${ARG}(?:\s*\(([^()]*)\))?`, 'g'), (m, a: string, arg: string | undefined) => {
+    const inner = unbrace(a).trim();
+    if (/^\d+$/.test(inner)) return m;
+    const von = arg !== undefined ? `${inText('von')}${arg} ` : '';
+    return ` ${/^[\d,\s]+$/.test(inner) ? inner.replace(/[,\s]+/g, ' ') : inner} ${von}`;
+  });
+
+  // „2t“ ist ein Produkt, keine Einheit
+  return t.replace(/(\d)(?=[a-zA-Z](?![a-zA-Z]))/g, `$1${VAR_SEP}`);
+};
 
 /** Formel → Text mit Bruch- und Periodenmarken; der Textschritt spricht dann alles zusammen. */
 const texToSpeechPlain = (tex: string): string =>
@@ -162,6 +233,7 @@ function money(euro: number, cent: number): string {
   return cent ? `${e} ${numberToWords(cent)}` : e;
 }
 
+const GREEK: Record<string, string> = { α: 'alpha', β: 'beta', γ: 'gamma', δ: 'delta', Δ: 'Delta', ε: 'epsilon', θ: 'theta', λ: 'lambda', μ: 'mü', ρ: 'rho', σ: 'sigma', φ: 'phi', ω: 'omega' };
 const SUPER: Record<string, string> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', 'ⁿ': 'n' };
 const OPERATOR = /[+−·×:=<>≤≥≠≈]|(?<=\s)-(?=\s)/;
 
@@ -227,7 +299,7 @@ function speakPlain(input: string, context: string): string {
     return `${frac} ${frac.startsWith('ein ') ? un.one : un.many}`;
   });
   // Brüche im Klartext „3/4“ (nicht Datum oder Pfad)
-  t = t.replace(/(?<![\d/.])(\d+)\/(\d+)(?![\d/])/g, (_m, a: string, b: string) => ` ${fractionToWords(+a, +b)} `);
+  t = t.replace(/(?<![\d/.^])(\d+)\/(\d+)(?![\d/])/g, (_m, a: string, b: string) => ` ${fractionToWords(+a, +b)} `);
 
   // Uhrzeiten
   t = t.replace(/(?<![\d,])(\d{1,2}):(\d{2})\s*Uhr\b/g, (_m, h: string, m: string) => `${+h === 1 ? 'ein' : numberToWords(+h)} Uhr${+m ? ' ' + numberToWords(+m) : ''}`);
@@ -260,18 +332,18 @@ function speakPlain(input: string, context: string): string {
   t = t.replace(/(?<![\d,])(\d+(?:,\d+)?)\s*(km|dm|cm|mm|m)\^([23])(?![\p{L}\d])/gu, (_m, n: string, u: string, p: string) => `${n} ${u}${p === '2' ? '²' : '³'}`);
   t = t.replace(new RegExp(`(?<![\\d,^]|\\^-)(\\d+(?:,\\d+)?)\\s*(${UNIT_RE})(?![\\p{L}\\d²³])`, 'gu'), (_m, n: string, u: string) => amount(n, UNITS[u]!));
   // Einheit ohne Zahl nach „in“ („Wie viel Draht braucht man (in cm)?“)
-  t = t.replace(/(?<![\p{L}\d])(km|dm|cm|mm|m)\^([23])(?![\d])/gu, (_m, u: string, p: string) => UNITS[u + (p === '2' ? '²' : '³')]!.many);
+  t = t.replace(/(?<![\p{L}\d])(km|dm|cm|mm|m)\^([23])(?![\d\p{L}])/gu, (_m, u: string, p: string) => UNITS[u + (p === '2' ? '²' : '³')]!.many);
   t = t.replace(new RegExp(`(?<=\\b(?:in|viele?|welche|Einheit)\\s)(${UNIT_RE})(?![\\p{L}\\d²³^])`, 'gu'), (u) => UNITS[u]!.many);
   // Einheit ohne Zahl davor (z. B. in „Wie viel cm²?“)
   t = t.replace(/(?<![\p{L}\d])(km|dm|cm|mm|m)([²³])(?![\p{L}\d])/gu, (m) => UNITS[m]?.many ?? m);
 
   // Hochzahl als Klammerausdruck („a^(m + n)“) oder negative Variable („a^-n“)
-  t = t.replace(/\^\(([^()\d][^()]*|\d[^()]*[^()\d][^()]*)\)/g, (_m, inner: string) => ` hoch ${inner} `);
+  t = t.replace(/\^\(((?:[^()]|\([^()]*\))*)\)/g, (m, inner: string) => (/^-?\d+$/.test(inner.trim()) ? m : ` hoch ${inner.replace(/^-/, 'minus ')} `));
   t = t.replace(/\^-([a-zA-Z])(?![\p{L}])/gu, (_m, v: string) => ` hoch minus ${v} `);
   // Potenzen
-  t = t.replace(/\^\(?(-?\d+)\)?/g, (_m, p: string) => ` hoch ${numberToWords(toInt(p))} `);
+  t = t.replace(/\^(?:\((-?\d+)\)|(-?\d+))/g, (_m, p1: string | undefined, p2: string | undefined) => ` hoch ${numberToWords(toInt(p1 ?? p2!))} `);
   // Hochzahl als Buchstabe (2^x, a^n)
-  t = t.replace(/\^\s*([a-zA-Z])(?![\p{L}])/gu, (_m, v: string) => ` hoch ${v} `);
+  t = t.replace(/\^\s*([a-zA-Z]{1,3})(?![\p{L}])/gu, (_m, v: string) => ` hoch ${v} `);
 
   // Klammern nur, wenn darin gerechnet wird
   t = t.replace(/\(([^()]*)\)/g, (m, inner: string) => (OPERATOR.test(inner) && /[\d\p{L}]/u.test(inner) && !/\p{L}{3,}/u.test(inner) ? ` ${K_OPEN} ${inner} ${K_CLOSE} ` : m));
@@ -294,6 +366,21 @@ function speakPlain(input: string, context: string): string {
   t = t
     .replace(/\s*\+\s*/g, ' plus ')
     .replace(/\s*[·×]\s*/g, ' mal ')
+    .replace(/\s*±\s*/g, ' plus minus ')
+    .replace(/\s*∓\s*/g, ' minus plus ')
+    // Mengen, Zahlbereiche und Grenzwerte
+    .replace(/\s*→\s*(?=[−-]?\s*∞)/g, ' gegen ')
+    .replace(/[−-]\s*∞/g, ' minus unendlich ')
+    .replace(/∞/g, ' unendlich ')
+    .replace(/\s*∩\s*/g, ' geschnitten mit ')
+    .replace(/\s*∪\s*/g, ' vereinigt mit ')
+    .replace(/\s*∖\s*/g, ' ohne ')
+    .replace(/\s*∉\s*/g, ' ist kein Element von ')
+    .replace(/\s*∈\s*/g, ' ist Element von ')
+    .replace(/\s*⊂\s*/g, ' ist Teilmenge von ')
+    .replace(/∅/g, ' leere Menge ')
+    .replace(/ℝ/g, ' die reellen Zahlen ')
+    .replace(/ℂ/g, ' die komplexen Zahlen ')
     .replace(/\s*≈\s*/g, ' ist ungefähr ')
     .replace(/\s*≠\s*/g, ' ist ungleich ')
     .replace(/\s*≤\s*/g, ' ist kleiner oder gleich ')
@@ -312,6 +399,8 @@ function speakPlain(input: string, context: string): string {
     .replace(/(?<=[\p{L}\d)])\s*\/\s*(?=[\p{L}\d(])/gu, ' geteilt durch ')
     .replace(/√\s*/g, ' Wurzel aus ')
     .replace(/π/g, ' Pi ')
+    .replace(/∫/g, ' Integral ')
+    .replace(/[αβγδΔεθλμρσφω]/g, (c) => ` ${GREEK[c]} `)
     // Geteilt: Doppelpunkt zwischen Zahlen, Buchstaben, Lücken oder Klammern (nicht am Satzende „Rechne:“)
     .replace(/(?<=(?:^|[^\p{L}])\p{L}|[\d)\uE005]|Lücke)\s*:\s*(?=[\d(\uE004]|Lücke|\p{L}(?!\p{L}))/gu, ' geteilt durch ')
     // Minus: Strich zwischen Leerzeichen, Gedankenstrich-Minus oder vor einer Zahl
@@ -353,6 +442,7 @@ function speakPlain(input: string, context: string): string {
   return t
     .replace(/\(\s+/g, '(')
     .replace(/\s+\)/g, ')')
+    .replace(new RegExp(VAR_SEP, 'g'), ' ')
     .replace(/\s+([,.!?;:])/g, '$1')
     .replace(/,\s*([,.!?;:])/g, '$1')
     .replace(/,\s*$/g, '')
@@ -369,6 +459,7 @@ function speakPlain(input: string, context: string): string {
  * hat es Vorrang und wird gar nicht erst durch diese Funktion geschickt.
  */
 export function mathToSpeech(text: string): string {
+  text = replaceClozes(text, (c) => c.answer);
   const plain = hasMath(text) ? splitMath(text).map((p) => ('tex' in p ? ` ${texToSpeechPlain(p.tex)} ` : p.text)).join('') : text;
   return speakPlain(plain, text);
 }

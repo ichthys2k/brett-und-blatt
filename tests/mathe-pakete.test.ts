@@ -22,8 +22,8 @@ const FILES: Record<string, string> = {
   schaetzen: 'Brett & Blatt: Schätzfrage',
 };
 
-/** Stufen: Grundschule 1–4, Sekundarstufe I (G/M) 5–10, Gymnasium (E) 5–13. */
-const STUFE = /^(gs[1-4]|sek(?:[5-9]|10)|gym(?:[5-9]|1[0-3]))$/;
+/** Stufen: Grundschule 1–4, Sekundarstufe I (G/M) 5–10, Gymnasium (E) 5–11, Kursstufe (E, Klasse 12/13). */
+const STUFE = /^(gs[1-4]|sek(?:[5-9]|10)|gym(?:[5-9]|1[0-3])|kst)$/;
 const THEMA = /^(\d{2})-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const tagValues = (tags: readonly string[], name: string): string[] => tags.filter((t) => t.toLowerCase().startsWith(`${name}::`)).map((t) => t.slice(name.length + 2).toLowerCase());
@@ -68,18 +68,18 @@ describe('Mathe-Pakete je Klasse und Thema (#1189)', () => {
       const parts = path.split('/');
       expect(parts.length, `${path}: genau content/mathe/<stufe>/<nn>-<thema>/<datei>.txt`).toBe(4);
       const [, stufe, thema, datei] = parts as [string, string, string, string];
-      expect(stufe, `${path}: Stufe gs1–gs4, sek5–sek10 oder gym5–gym13`).toMatch(STUFE);
+      expect(stufe, `${path}: Stufe gs1–gs4, sek5–sek10, gym5–gym13 oder kst`).toMatch(STUFE);
       expect(thema, `${path}: Themenordner „<nn>-<kurzname>“ in Kleinbuchstaben ohne Umlaute`).toMatch(THEMA);
       expect(Object.keys(FILES), `${path}: Dateiname`).toContain(datei);
       const nn = THEMA.exec(thema)![1]!;
-      const klasse = stufe.replace(/\D/g, '');
+      const klasse = stufe === 'kst' ? '12' : stufe.replace(/\D/g, '');
       const art = stufe.replace(/\d/g, '');
 
       const data = learnPackFromText(TEXTS[path]!, path);
       expect(data.notetype, `${path}: Notiztyp`).toBe(FILES[datei]);
       const meta = data.meta.paket as { id?: string; name?: string; license?: string } | undefined;
       expect(meta?.id, `${path}: #bub paket mit id`).toMatch(new RegExp(`^${stufe}-${nn}-`));
-      expect(meta?.name, `${path}: Paketname`).toMatch(new RegExp(`^Mathe Klasse ${klasse} – `));
+      expect(meta?.name, `${path}: Paketname`).toMatch(new RegExp(stufe === 'kst' ? '^Mathe Kursstufe – ' : `^Mathe Klasse ${klasse} – `));
       expect(meta?.license, `${path}: Lizenz`).toBe('CC-BY-SA-4.0');
       expect(data.rows.length, `${path}: mindestens eine Notiz`).toBeGreaterThan(0);
 
@@ -98,7 +98,7 @@ describe('Mathe-Pakete je Klasse und Thema (#1189)', () => {
           const erlaubt = Number(klasse) >= 8 ? ['g', 'm', 'e'] : ['g', 'm'];
           for (const n of niveaus) expect(erlaubt, `${where}: Sekundarstufe nur ${erlaubt.join('/')}`).toContain(n);
         }
-        if (art === 'gym') expect(niveaus, `${where}: Gymnasium niveau::e`).toEqual(['e']);
+        if (art === 'gym' || art === 'kst') expect(niveaus, `${where}: Gymnasium niveau::e`).toEqual(['e']);
       }
     });
   }

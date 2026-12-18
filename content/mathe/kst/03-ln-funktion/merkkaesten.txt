@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"kst-03-merkkaesten","name":"Mathe Kursstufe – Natürlicher Logarithmus und ln-Funktion (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1792) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:kst-03:mk-umkehr	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	Der natürliche Logarithmus ist die {{c1::Umkehrfunktion}} von \(e^x\): Es gilt \(\ln(e^x) = {{c2::x}}\) für alle reellen \(x\) und \(e^{\ln(x)} = {{c3::x}}\) für \(x > {{c4::0}}\).	Umkehrfunktion von \(e^x\)	\(\ln(e^5) = 5\), \(e^{\ln(3)} = 3\).			fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-03:mk-sonderwerte	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	Besondere Werte: \(\ln(1) = {{c1::0}}\), \(\ln(e) = {{c2::1}}\). Der Graph schneidet die \(x\)-Achse bei {{c3::\(x = 1\)}}; die \(y\)-Achse ist eine {{c4::senkrechte Asymptote}}.	Besondere Werte und Nullstelle	\(\ln(e^2) = 2\), \(\ln\left(\frac{1}{e}\right) = -1\).			fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-03:mk-gesetze	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	Logarithmengesetze für \(a, b > 0\): \(\ln(a \cdot b) = {{c1::\ln(a) + \ln(b)}}\), \(\ln\left(\frac{a}{b}\right) = {{c2::\ln(a) - \ln(b)}}\), \(\ln(a^k) = {{c3::k \cdot \ln(a)}}\).	Logarithmengesetze	\(\ln(12) = \ln(3) + \ln(4)\), \(\ln(8) = 3 \cdot \ln(2)\).			fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-03:mk-bereiche	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	Der Definitionsbereich von \(\ln(x)\) ist \(x > {{c1::0}}\), der Wertebereich ist {{c2::ganz \(\mathbb{R}\)}}. Umgekehrt hat \(e^x\) den Wertebereich \(y > {{c3::0}}\) und den Definitionsbereich {{c4::ganz \(\mathbb{R}\)}}.	Definitions- und Wertebereich	\(\ln(x - 3)\) ist nur für \(x > 3\) definiert.			fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-03:mk-gleichungen	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	Exponentialgleichung: Aus \(e^x = a\) mit \(a > 0\) folgt \(x = {{c1::\ln(a)}}\). Logarithmusgleichung: Aus \(\ln(x) = a\) folgt \(x = {{c2::e^a}}\). Bei \(\ln\)-Gleichungen prüft man am Ende, ob die Lösung im {{c3::Definitionsbereich}} liegt.	Gleichungen lösen	\(e^{2x} = 7 \Rightarrow x = \frac{\ln(7)}{2}\).			fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-03:mk-ableitung	Brett & Blatt::Mathe::Natürlicher Logarithmus und ln-Funktion	Für \(x > 0\) gilt \((\ln(x))' = {{c1::\frac{1}{x}}}\). Bei \(\ln(u(x))\) liefert die {{c2::Kettenregel}}: \((\ln(u(x)))' = \frac{{{c3::u'(x)}}}{u(x)}\). Die Steigung des Graphen wird nach rechts immer {{c4::kleiner}}.	Ableitung von ln	\((\ln(x^2 + 1))' = \frac{2x}{x^2 + 1}\).			fach::mathe klasse::12 klasse::13 niveau::e

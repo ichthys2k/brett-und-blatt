@@ -1,0 +1,28 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-06-paare","name":"Mathe Kursstufe – Flächen und Rotationsvolumen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1792) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:kst-06:p-positiv	Brett & Blatt::Mathe::Flächen und Rotationsvolumen	\(f \ge 0\) auf \([a; b]\): Flächeninhalt	\(\int_a^b f(x)\,dx\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-06:p-negativ	Brett & Blatt::Mathe::Flächen und Rotationsvolumen	\(f \le 0\) auf \([a; b]\): Flächeninhalt	\(-\int_a^b f(x)\,dx\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-06:p-integral-vzw	Brett & Blatt::Mathe::Flächen und Rotationsvolumen	Integral bei Vorzeichenwechsel von f	orientierter Flächeninhalt (Bilanz)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-06:p-flaeche-vzw	Brett & Blatt::Mathe::Flächen und Rotationsvolumen	Flächeninhalt bei Vorzeichenwechsel von f	Summe der Beträge der Teilintegrale	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-06:p-teilen	Brett & Blatt::Mathe::Flächen und Rotationsvolumen	Stellen zum Aufteilen eines Intervalls	Nullstellen von f	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-06:p-grenzen	Brett & Blatt::Mathe::Flächen und Rotationsvolumen	Grenzen der Fläche zwischen zwei Graphen	Schnittstellen von f und g	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-06:p-schnitt-suchen	Brett & Blatt::Mathe::Flächen und Rotationsvolumen	Schnittstellen bestimmen	\(f(x) = g(x)\) nach 0 umstellen und lösen	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-06:p-zwischen	Brett & Blatt::Mathe::Flächen und Rotationsvolumen	Fläche zwischen f (oben) und g (unten)	\(\int_a^b \big(f(x) - g(x)\big)\,dx\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-06:p-differenz	Brett & Blatt::Mathe::Flächen und Rotationsvolumen	Differenzfunktion von f und g	\(d(x) = f(x) - g(x)\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-06:p-rotation	Brett & Blatt::Mathe::Flächen und Rotationsvolumen	Rotationsvolumen um die x-Achse	\(\pi\int_a^b f(x)^2\,dx\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-06:p-querschnitt	Brett & Blatt::Mathe::Flächen und Rotationsvolumen	Querschnitt des Körpers an der Stelle x	Kreis mit dem Radius \(|f(x)|\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-06:p-zylinder	Brett & Blatt::Mathe::Flächen und Rotationsvolumen	\(f(x) = c\) rotiert über \([0; h]\)	Zylinder mit \(V = \pi c^2 h\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-06:p-kegel	Brett & Blatt::Mathe::Flächen und Rotationsvolumen	\(f(x) = mx\) rotiert über \([0; h]\)	Kegel mit \(V = \frac{1}{3}\pi m^2 h^3\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-06:p-kugel	Brett & Blatt::Mathe::Flächen und Rotationsvolumen	\(f(x) = \sqrt{r^2 - x^2}\) rotiert über \([-r; r]\)	Kugel mit \(V = \frac{4}{3}\pi r^3\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-06:p-kubik-integral	Brett & Blatt::Mathe::Flächen und Rotationsvolumen	\(\int_{-1}^{1} x^3\,dx\)	0	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-06:p-kubik-flaeche	Brett & Blatt::Mathe::Flächen und Rotationsvolumen	Flächeninhalt zwischen \(x^3\) und der x-Achse über \([-1; 1]\)	\(\frac{1}{2}\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-06:p-uneig-konv	Brett & Blatt::Mathe::Flächen und Rotationsvolumen	\(\int_1^\infty \frac{1}{x^2}\,dx\)	1	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-06:p-uneig-div	Brett & Blatt::Mathe::Flächen und Rotationsvolumen	\(\int_1^\infty \frac{1}{x}\,dx\)	divergiert (kein endlicher Wert)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-06:p-uneig-def	Brett & Blatt::Mathe::Flächen und Rotationsvolumen	Uneigentliches Integral \(\int_a^\infty f(x)\,dx\)	Grenzwert von \(\int_a^b f(x)\,dx\) für \(b \to \infty\)	fach::mathe klasse::12 klasse::13 niveau::e
