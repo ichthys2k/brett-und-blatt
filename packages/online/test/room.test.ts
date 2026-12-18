@@ -1357,6 +1357,30 @@ describe('Tisch-Bildschirm (#100)', () => {
     expect(env.closed.has('zu-viel')).toBe(true);
   });
 
+  it('Fremde Bildschirme sperren das Beamer-Fenster der Leitung nicht aus, Entfernte kommen nicht als Bildschirm zurück (SRV-B-04)', () => {
+    const env = setup();
+    const anna = env.client('anna');
+    const ben = env.client('ben');
+    anna.hello();
+    ben.hello();
+    for (let i = 0; i < MAX_DISPLAYS; i++) display(env, `fremd-${i}`);
+    const own = env.client('beamer');
+    own.send({ type: 'display', protocol: PROTOCOL_VERSION, token: anna.token });
+    expect(own.last('welcome')?.leader).toBe(anna.last('welcome')?.you);
+    expect(env.closed.has('fremd-0')).toBe(true);
+    expect(anna.room().displays).toBe(MAX_DISPLAYS);
+    // Ben mit Beamer-Fenster wird entfernt: beides ist weg, und auch als Bildschirm kommt er nicht wieder.
+    const bensScreen = env.client('ben-tisch');
+    env.closed.delete('fremd-1');
+    bensScreen.send({ type: 'display', protocol: PROTOCOL_VERSION, token: ben.token });
+    anna.send({ type: 'kick', memberId: ben.last('welcome')!.you });
+    expect(env.closed.has('ben-tisch')).toBe(true);
+    const again = env.client('ben-tisch-2');
+    again.send({ type: 'display', protocol: PROTOCOL_VERSION, token: ben.token });
+    expect(again.last('kicked')).toBeDefined();
+    expect(again.last('welcome')).toBeUndefined();
+  });
+
   it('zählt nicht für die Mindestzahl an Menschen', () => {
     const env = setup();
     const anna = env.client('anna');

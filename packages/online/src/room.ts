@@ -906,14 +906,26 @@ export class Room {
       return this.deps.close(connectionId);
     }
     if (this.connections.get(connectionId)) return this.error(connectionId, 'notAllowed', 'Diese Verbindung gehört schon zu einem Mitglied.');
-    if (!this.displays.has(connectionId) && this.displays.size >= MAX_DISPLAYS) {
-      this.error(connectionId, 'roomFull', 'Es sind schon genug Tisch-Bildschirme verbunden.');
+    // Wer entfernt wurde, kommt auch nicht als Bildschirm wieder herein (SRV-B-04).
+    if (message.token && this.kicked.has(message.token)) {
+      this.deps.send(connectionId, { type: 'kicked' });
       return this.deps.close(connectionId);
+    }
+    // Mit dem Token eines Mitglieds (Beamer-Fenster aus demselben Browser) darf der Bildschirm für es Lobby-Arbeit tun.
+    const leader = message.token ? this.tokens.get(message.token) : undefined;
+    if (!this.displays.has(connectionId) && this.displays.size >= MAX_DISPLAYS) {
+      // Das Fenster eines Mitglieds geht vor: Fremde Bildschirme ohne Kennung sollen den Beamer nicht aussperren (SRV-B-04).
+      const anonymous = leader ? [...this.displays].find((id) => !this.displayLeaders.has(id)) : undefined;
+      if (anonymous === undefined) {
+        this.error(connectionId, 'roomFull', 'Es sind schon genug Tisch-Bildschirme verbunden.');
+        return this.deps.close(connectionId);
+      }
+      this.error(anonymous, 'roomFull', 'Ein anderer Tisch-Bildschirm hat übernommen.');
+      this.deps.close(anonymous);
+      this.disconnect(anonymous);
     }
     this.displays.add(connectionId);
     this.protocols.set(connectionId, message.protocol);
-    // Mit dem Token eines Mitglieds (Beamer-Fenster aus demselben Browser) darf der Bildschirm für es Lobby-Arbeit tun.
-    const leader = message.token && !this.kicked.has(message.token) ? this.tokens.get(message.token) : undefined;
     if (leader) this.displayLeaders.set(connectionId, leader);
     else this.displayLeaders.delete(connectionId);
     this.deps.send(connectionId, { type: 'welcome', protocol: PROTOCOL_VERSION, you: DISPLAY_MEMBER, serverNow: this.deps.now(), ...(leader ? { leader } : {}) });
@@ -1270,6 +1282,15 @@ export class Room {
         for (const connection of target.connections) {
           this.deps.send(connection, { type: 'kicked' });
           this.deps.close(connection);
+          this.connections.delete(connection);
+        }
+        // Auch Tisch-Bildschirme, die mit der Kennung des Entfernten angemeldet sind (SRV-B-04).
+        for (const [connection, leader] of [...this.displayLeaders]) {
+          if (leader !== target.id) continue;
+          this.deps.send(connection, { type: 'kicked' });
+          this.deps.close(connection);
+          this.displays.delete(connection);
+          this.displayLeaders.delete(connection);
           this.connections.delete(connection);
         }
         return this.removeMember(target);
