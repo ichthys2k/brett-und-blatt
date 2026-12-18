@@ -16,6 +16,10 @@
  * Gleiter-Zone (`env.glide`): in der Luft mit gehaltener Sprungtaste fallend gleiten (`glide`); Auftriebszone
  * (`env.fly`): schweben und fliegen (`fly`). Alles rein rechnerisch, ohne Rapier; ohne diese Umgebungsfelder
  * bleibt die Bewegung unverändert (Läufe bleiben wiederholbar).
+ * Ducken, Kriechen, Rolle, Doppelsprung, Hangeln (#1831): Eingabe `crouchHeld` (am Boden gehalten = Ducken, bewegt =
+ * Kriechen, kurz vor der Landung oder im Sprint = Rolle von 700 ms), Doppelsprung als Fähigkeit (`env.doubleJump`,
+ * Standard aus) und seitliches Hangeln am Kantenhang (`LedgeMotion.shimmy`). Die Zustände `crouch` und `doubleJump`
+ * fehlen, solange nichts davon gilt; ohne die neuen Eingabe- und Umgebungsfelder bleibt jeder Lauf unverändert.
  */
 import type { Vec3 } from './colliders';
 
@@ -164,6 +168,20 @@ const PRECISE_CONFIG = {
   flySinkSpeed: 1.2,
   flyDownSpeed: 3,
   flyVerticalAccel: 14,
+  /** Ducken (#1831): Tempo (m/s) in Hockstellung (auch Kriechen) und halbe Höhe des Mittelstücks der Kapsel (Gesamthöhe 0,8 m statt 1,4 m). */
+  crouchSpeed: 2,
+  crouchHalfHeight: 0.12,
+  /** Rolle: Dauer (ms), Tempo zu Beginn und am Ende (m/s), Mindesttempo für die Sprint-Rolle und Puffer (ms): Duck-Taste so kurz vor der Landung gehalten löst die Rolle aus. */
+  rollMs: 700,
+  rollSpeed: 7,
+  rollEndSpeed: 3,
+  rollMinSpeed: 4.8,
+  rollBufferMs: 200,
+  /** Doppelsprung (nur mit `env.doubleJump`): Absprunggeschwindigkeit (m/s) und Dauer (ms) der Doppelsprung-Bewegung. */
+  doubleJumpSpeed: 8.2,
+  doubleJumpClipMs: 600,
+  /** Hangeln: Tempo (m/s) seitlich an der Kante. */
+  ledgeShimmySpeed: 1.6,
   snapToGroundDistance: 0.25,
   controllerOffset: 0.01,
 } as const;
@@ -274,6 +292,10 @@ export interface CharacterEnvironment {
   glide?: boolean | null;
   /** Auftriebszone (Aufwind-Röhre, Wolkenreich): schweben und fliegen (#1823). */
   fly?: boolean | null;
+  /** Doppelsprung erlaubt (Fähigkeit, Standard aus; #1831): ein zweiter Sprung in der Luft je Luftphase. */
+  doubleJump?: boolean | null;
+  /** Über der geduckten Figur ist kein Platz zum Aufstehen (aus der Physik, #1831): sie bleibt geduckt. */
+  lowCeiling?: boolean | null;
 }
 
 /** Wasserzone (Sensor `trigger_water_*`, #1823): `surfaceY` ist die Höhe des Wasserspiegels (Welt-y). */
@@ -393,6 +415,8 @@ export interface CharacterMoveInput {
   actionPressed?: boolean;
   /** Senkrechte Steuerung für Leitern (-1 = zurück/ab, 1 = vor/auf), unabhängig von der Kamera (Stick vor/zurück). */
   climbAxis?: number;
+  /** Duck-Taste gehalten (#1831): am Boden Ducken/Kriechen, im Sprint oder kurz vor der Landung die Rolle. Nicht Teil der Lauf-Aufzeichnung. */
+  crouchHeld?: boolean;
 }
 
 export type WallMode = 'none' | 'slide' | 'run';
@@ -491,6 +515,8 @@ export interface LedgeMotion {
   steps: number;
   /** Restzeit (ms), in der keine Kante gegriffen wird. */
   cooldownMs: number;
+  /** Hangeln (#1831): Tempo (m/s, vorzeichenbehaftet) entlang der Kante; fehlt, solange die Figur nicht seitlich hangelt. */
+  shimmy?: number;
 }
 
 export function createLedgeMotion(): LedgeMotion {
@@ -527,6 +553,39 @@ export type GlideMode = 'none' | 'glide' | 'fly';
 
 export interface GlideMotion {
   mode: GlideMode;
+}
+
+/**
+ * Ducken, Kriechen und Rolle (#1831). `ducking` meldet die niedrige Haltung (Ducken, Kriechen, Rolle; die Kapsel ist
+ * dann niedriger), `rollMs` die Restzeit der Rolle, `rollDir` ihre Richtung, `rollBufferMs` den Puffer: Duck-Taste in
+ * der Luft gehalten löst bei der Landung eine Rolle aus. Das Feld fehlt, solange nichts davon gilt.
+ */
+export interface CrouchMotion {
+  ducking: boolean;
+  rollMs: number;
+  rollDir: [number, number];
+  rollBufferMs: number;
+}
+
+/** Doppelsprung (#1831): `used` = in dieser Luftphase schon gesprungen, `ms` = Restzeit der Doppelsprung-Bewegung. Fehlt am Boden und ohne Doppelsprung. */
+export interface DoubleJumpMotion {
+  used: boolean;
+  ms: number;
+}
+
+/** `true`, wenn die Figur geduckt ist (Ducken, Kriechen oder Rolle). */
+export function isDucking(state: Pick<CharacterMotionState, 'crouch'>): boolean {
+  return state.crouch?.ducking === true;
+}
+
+/** `true`, solange eine Rolle läuft. */
+export function isRolling(state: Pick<CharacterMotionState, 'crouch'>): boolean {
+  return (state.crouch?.rollMs ?? 0) > 0;
+}
+
+/** `true`, wenn die Figur seitlich an der Kante hangelt. */
+export function isShimmying(state: Pick<CharacterMotionState, 'ledge'>): boolean {
+  return state.ledge?.mode === 'hang' && Math.abs(state.ledge.shimmy ?? 0) > 0;
 }
 
 /** `true`, wenn die Figur schwimmt (an der Oberfläche) oder taucht. */
@@ -573,6 +632,10 @@ export interface CharacterMotionState {
   swim?: SwimMotion;
   /** Gleiten und Fliegen (#1823); fehlt, solange die Figur weder gleitet noch fliegt. */
   glide?: GlideMotion;
+  /** Ducken, Kriechen, Rolle (#1831); fehlt, solange die Duck-Taste nie gedrückt wurde und keine Rolle läuft. */
+  crouch?: CrouchMotion;
+  /** Doppelsprung (#1831); fehlt am Boden und solange der Doppelsprung nicht erlaubt oder genutzt ist. */
+  doubleJump?: DoubleJumpMotion;
 }
 
 const finite = (n: number | undefined, fallback = 0): number => (typeof n === 'number' && Number.isFinite(n) ? n : fallback);
@@ -635,6 +698,8 @@ export interface CharacterStepResult {
   /** Ein Hecht hat in diesem Schritt begonnen (die Figur verlässt dabei ggf. den Boden). */
   dived: boolean;
   rideDelta: Vec3;
+  /** Ein Doppelsprung hat in diesem Schritt begonnen (`jumped` ist dann ebenfalls gesetzt; #1831). */
+  doubleJumped?: boolean;
 }
 
 const clamp1 = (n: number): number => Math.max(-1, Math.min(1, n));
@@ -694,13 +759,23 @@ function stepClimb(
     if (swim) state.swim = swim;
     else delete state.swim;
     delete state.glide;
+    // Kante und Leiter beenden Ducken, Rolle und Doppelsprung (ein neuer Griff gibt den Doppelsprung wieder frei).
+    delete state.crouch;
+    delete state.doubleJump;
     return { state, desiredDelta: delta, jumped, wallJumped: false, dived: false, rideDelta: [0, 0, 0] };
   };
   const airborne = { grounded: false, coyoteMs: 0, standingPlatformId: null } as const;
 
   // 1. An der Kante hängen oder sich hochziehen.
   if (ledgePrev.mode === 'hang') {
-    const steps = ledgePrev.steps + 1;
+    // Hangeln (#1831): seitlicher Stick entlang der Kante verschiebt Haltepunkt und Landepunkt, solange die Physik hier
+    // noch eine Kante meldet (`env.ledge`). Währenddessen zählt die Hängezeit nicht (kein Hochziehen von selbst).
+    const tx = -ledgePrev.normal[2];
+    const tz = ledgePrev.normal[0];
+    const lateral = mx * tx + mz * tz;
+    const shimmySign = env.ledge && Math.abs(lateral) > 0.3 ? Math.sign(lateral) : 0;
+    const shimmySpeed = shimmySign * Math.min(1, Math.abs(lateral)) * cfg.ledgeShimmySpeed;
+    const steps = shimmySign !== 0 ? ledgePrev.steps : ledgePrev.steps + 1;
     const away = mx * ledgePrev.normal[0] + mz * ledgePrev.normal[2];
     if (action || (steps >= cfg.ledgeMinHangSteps && away > 0.5)) {
       // Loslassen (Aktion oder Rückwärtssteuerung): fallen lassen, kurze Greifsperre.
@@ -708,11 +783,20 @@ function stepClimb(
     }
     if (jumpBufferMs > 0 || steps >= cfg.ledgeAutoSteps) {
       const mantle: LedgeMotion = { ...ledgePrev, mode: 'mantle', from: [...prev.pos], steps: 1, cooldownMs: 0 };
+      delete mantle.shimmy;
       const target = mantlePosition(mantle, 1, cfg.ledgeMantleSteps);
       return out({ ...airborne, jumpBufferMs: 0, ledge: mantle }, sub3(target, prev.pos));
     }
+    if (shimmySign !== 0) {
+      const shift = shimmySpeed * safeDt;
+      const move = (p: Vec3): Vec3 => [p[0] + tx * shift, p[1], p[2] + tz * shift];
+      const ledge: LedgeMotion = { ...ledgePrev, steps, anchor: move(ledgePrev.anchor), land: move(ledgePrev.land), shimmy: shimmySpeed };
+      return out({ ...airborne, ledge }, clampLen(sub3(ledge.anchor, prev.pos), cfg.ledgeSnapSpeed * safeDt));
+    }
+    const hold: LedgeMotion = { ...ledgePrev, steps };
+    delete hold.shimmy;
     const delta = clampLen(sub3(ledgePrev.anchor, prev.pos), cfg.ledgeSnapSpeed * safeDt);
-    return out({ ...airborne, ledge: { ...ledgePrev, steps } }, delta);
+    return out({ ...airborne, ledge: hold }, delta);
   }
   if (ledgePrev.mode === 'mantle') {
     const steps = ledgePrev.steps + 1;
@@ -856,7 +940,60 @@ function stepWater(
     swim,
   };
   delete state.glide;
+  delete state.crouch;
+  delete state.doubleJump;
   return { state, desiredDelta: [vx * safeDt, vy * safeDt, vz * safeDt], jumped: hop, wallJumped: false, dived: false, rideDelta: [0, 0, 0] };
+}
+
+/** Zwischenergebnis von Ducken, Kriechen und Rolle für einen Schritt (#1831). */
+interface CrouchStep {
+  ducking: boolean;
+  rollMs: number;
+  rollDir: [number, number];
+  rollBufferMs: number;
+}
+
+/**
+ * Ducken, Kriechen und Rolle (#1831), Entscheidung für einen Schritt. `null`, solange die Duck-Taste nie gedrückt wurde
+ * (dann bleibt alles unverändert). Ducken nur am Boden, solange die Taste gehalten wird; die Rolle beginnt im Sprint
+ * (Taste frisch gedrückt, Tempo ab `rollMinSpeed`) oder bei der Landung, wenn die Taste kurz davor in der Luft gehalten
+ * wurde (Puffer `rollBufferMs`, nur in Bewegung). Unter einer niedrigen Decke (`env.lowCeiling`) bleibt die Figur geduckt.
+ */
+function planCrouch(
+  prev: CharacterMotionState,
+  input: CharacterMoveInput,
+  env: CharacterEnvironment,
+  cfg: CharacterPhysicsConfig,
+  dtMs: number,
+  moveDir: [number, number] | null,
+  held: boolean,
+): CrouchStep | null {
+  const c = prev.crouch;
+  if (!held && !c) return null;
+  const grounded = prev.grounded;
+  const vx = finite(prev.vel[0]);
+  const vz = finite(prev.vel[2]);
+  const hSpeed = Math.hypot(vx, vz);
+  let rollMs = grounded ? Math.max(0, (c?.rollMs ?? 0) - dtMs) : 0;
+  if (rollMs < 1e-6) rollMs = 0;
+  let rollDir: [number, number] = c ? [c.rollDir[0], c.rollDir[1]] : [0, 1];
+  let rollBufferMs = grounded ? (c?.rollBufferMs ?? 0) : held ? cfg.rollBufferMs : Math.max(0, (c?.rollBufferMs ?? 0) - dtMs);
+  // Gegen eine Wand gerollt (kaum noch Tempo): die Rolle endet.
+  if (rollMs > 0 && cfg.rollMs - rollMs > 100 && hSpeed < 1.5) rollMs = 0;
+  if (grounded && rollMs <= 0) {
+    const moving = moveDir !== null || hSpeed >= 1;
+    const fromAir = rollBufferMs > 0 && moving;
+    const sprintRoll = held && !!input.sprintHeld && hSpeed >= cfg.rollMinSpeed && !c?.ducking;
+    if (fromAir || sprintRoll) {
+      rollMs = cfg.rollMs;
+      rollDir = moveDir ?? normalize2(vx, vz) ?? [prev.dive?.dir[0] ?? 0, prev.dive?.dir[1] ?? 1];
+    }
+  }
+  if (grounded) rollBufferMs = 0;
+  let ducking = rollMs > 0 || (held && grounded);
+  if (!ducking && c?.ducking && env.lowCeiling) ducking = true;
+  if (!ducking && rollMs <= 0 && rollBufferMs <= 0) return null;
+  return { ducking, rollMs, rollDir, rollBufferMs };
 }
 
 /**
@@ -898,6 +1035,10 @@ export function stepCharacterVelocity(
     return swimming;
   }
 
+  // Ducken, Kriechen und Rolle (#1831): ohne Duck-Taste und ohne früheren Zustand entfällt alles.
+  const crouchStep = planCrouch(prev, input, env, cfg, dtMs, normalize2(mx, mz), !!input.crouchHeld && !staggered);
+  const rolling = (crouchStep?.rollMs ?? 0) > 0;
+
   // Hecht (#1762): Zeiten fortschreiben. Die Hechtphase endet in einer Erholung mit eingeschränkter Steuerung.
   const divePrev = prev.dive ?? createDiveMotion();
   const dive: DiveMotion = { ...divePrev, dir: [...divePrev.dir], cooldownMs: Math.max(0, divePrev.cooldownMs - dtMs) };
@@ -912,7 +1053,7 @@ export function stepCharacterVelocity(
   }
   const recovering = dive.activeMs <= 0 && dive.recoverMs > 0;
 
-  const maxSpeed = input.sprintHeld && !staggered ? cfg.sprintSpeed : cfg.walkSpeed;
+  const maxSpeed = crouchStep?.ducking && !rolling ? cfg.crouchSpeed : input.sprintHeld && !staggered ? cfg.sprintSpeed : cfg.walkSpeed;
   const hasMove = moveLen > 0.01;
   if (hasMove) {
     const f = normalize2(mx, mz);
@@ -947,6 +1088,14 @@ export function stepCharacterVelocity(
   let vx = locked ? finite(prev.vel[0]) : approach(finite(prev.vel[0]), mx * maxSpeed, accel * safeDt);
   let vz = locked ? finite(prev.vel[2]) : approach(finite(prev.vel[2]), mz * maxSpeed, accel * safeDt);
 
+  // Rolle: feste Richtung, Tempo fällt von `rollSpeed` auf `rollEndSpeed`; die Steuerung lenkt nicht.
+  if (crouchStep && rolling) {
+    const p = 1 - crouchStep.rollMs / cfg.rollMs;
+    const speed = cfg.rollSpeed + (cfg.rollEndSpeed - cfg.rollSpeed) * Math.max(0, Math.min(1, p));
+    vx = crouchStep.rollDir[0] * speed;
+    vz = crouchStep.rollDir[1] * speed;
+  }
+
   // Rutsche: Hangabtrieb entlang der Neigung.
   if (surface?.slide && env.groundNormal) {
     const [ax, az] = slopeSlideAccel(env.groundNormal, cfg.gravity, surface.slide, cfg.slideMinAngle);
@@ -970,6 +1119,11 @@ export function stepCharacterVelocity(
   let jumped = false;
   let wallJumped = false;
   let dived = false;
+  let doubleJumped = false;
+  // Doppelsprung (#1831): am Boden frei, in der Luft läuft die Restzeit der Bewegung ab.
+  const djPrev = prev.doubleJump;
+  const djUsedPrev = prev.grounded ? false : (djPrev?.used ?? false);
+  const djMsPrev = prev.grounded ? 0 : Math.max(0, (djPrev?.ms ?? 0) - dtMs);
 
   // Hecht beginnen: Aktionsflanke, Abklingzeit vorbei, kein Hecht läuft.
   if (input.actionPressed && dive.cooldownMs <= 0 && dive.activeMs <= 0) {
@@ -1024,6 +1178,13 @@ export function stepCharacterVelocity(
       dive.activeMs = 0;
       dive.recoverMs = cfg.diveRecoverMs;
     }
+  } else if (env.doubleJump && input.jumpPressed && !grounded && coyoteMs <= 0 && !djUsedPrev && !dive.active) {
+    // Doppelsprung: ein zweiter Sprung in der Luft, nur als Fähigkeit; Wandsprung und Bodensprung gehen vor.
+    vy = cfg.doubleJumpSpeed;
+    jumpBufferMs = 0;
+    jumpCutApplied = false;
+    jumped = true;
+    doubleJumped = true;
   } else if (!input.jumpHeld && vy > 0 && !jumpCutApplied) {
     vy *= cfg.jumpCutMultiplier;
     jumpCutApplied = true;
@@ -1086,6 +1247,18 @@ export function stepCharacterVelocity(
 
   const desiredDelta: Vec3 = [vx * safeDt, vy * safeDt, vz * safeDt];
   const idleSwimState = idleSwim(prev.swim, dtMs, cfg);
+  // Ducken, Kriechen, Rolle: Sprung, Hecht und Wandsprung beenden die Rolle und das Ducken (außer unter einer Decke).
+  let crouchOut: CrouchMotion | undefined;
+  if (crouchStep) {
+    const launch = jumped || dived || wallJumped;
+    const ducking = launch ? !!env.lowCeiling && crouchStep.ducking : crouchStep.ducking;
+    const rollMs = launch ? 0 : crouchStep.rollMs;
+    if (ducking || rollMs > 0 || crouchStep.rollBufferMs > 0) {
+      crouchOut = { ducking, rollMs, rollDir: crouchStep.rollDir, rollBufferMs: crouchStep.rollBufferMs };
+    }
+  }
+  const djUsed = doubleJumped || djUsedPrev;
+  const djMs = doubleJumped ? cfg.doubleJumpClipMs : djMsPrev;
   return {
     state: {
       pos: [...prev.pos],
@@ -1103,12 +1276,15 @@ export function stepCharacterVelocity(
       ...(stagger ? { stagger } : {}),
       ...(idleSwimState ? { swim: idleSwimState } : {}),
       ...(glideMode !== 'none' ? { glide: { mode: glideMode } } : {}),
+      ...(crouchOut ? { crouch: crouchOut } : {}),
+      ...(djUsed || djMs > 0 ? { doubleJump: { used: djUsed, ms: djMs } } : {}),
     },
     desiredDelta,
     jumped,
     wallJumped,
     dived,
     rideDelta,
+    ...(doubleJumped ? { doubleJumped: true } : {}),
   };
 }
 
@@ -1188,8 +1364,21 @@ export function finishCharacterMotion(
   }
   // Hängen und Hochziehen führt die Rechnung selbst (kein Boden, keine Eigengeschwindigkeit).
   if (isOnLedge(preState)) {
+    // Hangeln (#1831): Stößt die Figur seitlich an, folgt der Haltepunkt ihr (sonst liefe er davon).
+    let ledge = preState.ledge;
+    if (ledge && ledge.mode === 'hang' && ledge.shimmy) {
+      const shift = (actualPos[0] - ledge.anchor[0]) * -ledge.normal[2] + (actualPos[2] - ledge.anchor[2]) * ledge.normal[0];
+      const tx = -ledge.normal[2] * shift;
+      const tz = ledge.normal[0] * shift;
+      ledge = {
+        ...ledge,
+        anchor: [ledge.anchor[0] + tx, ledge.anchor[1], ledge.anchor[2] + tz],
+        land: [ledge.land[0] + tx, ledge.land[1], ledge.land[2] + tz],
+      };
+    }
     return {
       ...preState,
+      ...(ledge ? { ledge } : {}),
       pos: [actualPos[0], actualPos[1], actualPos[2]],
       vel: [0, 0, 0],
       grounded: false,
@@ -1216,6 +1405,8 @@ export function finishCharacterMotion(
     ...(preState.stagger ? { stagger: preState.stagger } : {}),
     ...(preState.swim ? { swim: preState.swim } : {}),
     ...(preState.glide ? { glide: preState.glide } : {}),
+    ...(preState.crouch ? { crouch: preState.crouch } : {}),
+    ...(preState.doubleJump ? { doubleJump: preState.doubleJump } : {}),
   };
 }
 
@@ -1302,6 +1493,8 @@ export function applySensorOutcome(
       };
       delete respawned.swim;
       delete respawned.glide;
+      delete respawned.crouch;
+      delete respawned.doubleJump;
       return { state: respawned, event: { ...baseEvent, action: 'respawn' } };
     }
 

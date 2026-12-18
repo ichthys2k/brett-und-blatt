@@ -27,6 +27,8 @@ export interface GamepadReading {
   readonly sprintHeld: boolean;
   /** Aktionsknopf (#1762): X, teilt sich die Taste mit `primaryHeld`, das ein Spiel nutzen kann. */
   readonly actionHeld: boolean;
+  /** Duck-Taste (#1831): B oder Klick auf den rechten Stick (R3); fehlt bei eigenen Lesern (= `false`). */
+  readonly crouchHeld?: boolean;
   readonly prevToolHeld: boolean;
   readonly nextToolHeld: boolean;
 }
@@ -42,6 +44,7 @@ export const EMPTY_GAMEPAD_READING: GamepadReading = {
   secondaryHeld: false,
   sprintHeld: false,
   actionHeld: false,
+  crouchHeld: false,
   prevToolHeld: false,
   nextToolHeld: false,
 };
@@ -91,6 +94,7 @@ export function readGamepadSnapshot(
     primaryHeld: isPressed(pad.buttons, 2), // X
     sprintHeld: isPressed(pad.buttons, 3) || isPressed(pad.buttons, 6) || isPressed(pad.buttons, 7) || isPressed(pad.buttons, 10),
     actionHeld: isPressed(pad.buttons, actionButton), // Standard X
+    crouchHeld: isPressed(pad.buttons, 1) || isPressed(pad.buttons, 11), // B oder R3
     prevToolHeld: isPressed(pad.buttons, 4), // LB
     nextToolHeld: isPressed(pad.buttons, 5), // RB
   };
