@@ -8,7 +8,7 @@ import { FILTER_TABS, PLAYER_COUNTS, libraryGames, loadPlayerCount, parseFilter,
 import { mathPresetsFor } from '../lib/mathPresets';
 import { games } from '../lib/registry';
 import { paths } from '../lib/router';
-import { filterWorlds, publishedWorlds, worldGenreLabel, worldSymbol } from '../lib/worlds';
+import { filterWorlds, publishedWorlds } from '../lib/worlds';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { ConsoleFrame } from './ConsoleFrame';
 import { rootFontScale } from './useKnsLayout';
@@ -176,24 +176,20 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
           />
         ) : (
           <KnsGrid>
-            {worldsList.map((world, index) => {
-              const released = filter === 'newest' && !query.trim() ? releaseDateText(world.id) : undefined;
-              const meta = [worldGenreLabel(world), `${world.players.min}–${world.players.max} Spieler`, released].filter(Boolean).join(' · ');
-              return (
-                <li key={`world:${world.id}`}>
-                  <KnsTile
-                    href={world.id === 'dorf' ? paths.dorf : paths.world(world.id)}
-                    variant="link"
-                    art={worldSymbol(world)}
-                    title={world.name}
-                    meta={meta}
-                    data-kns-id={`world:${world.id}`}
-                    data-kns-autofocus={index === 0 ? '' : undefined}
-                    aria-label={`${world.name}. ${meta}`}
-                  />
-                </li>
-              );
-            })}
+            {worldsList.length > 0 && (
+              <li key="threeD">
+                <KnsTile
+                  href={paths.threeD}
+                  variant="link"
+                  art="◈"
+                  title="Brezelbach 3D"
+                  meta={`${worldsList.length + 2} Spiele in 3D · online mitspielen`}
+                  data-kns-id="threeD"
+                  data-kns-autofocus=""
+                  aria-label="Brezelbach 3D. Alle 3D-Spiele, mit offenen Online-Runden"
+                />
+              </li>
+            )}
             {list.map((info, index) => (
               <li key={info.id}>
                 <GameTile info={info} href={paths.setup(info.id)} favorite={favorites.includes(info.id)} grade={controllerGrade(info.id)} released={filter === 'newest' && !query.trim() ? releaseDateText(info.id) : undefined} autoFocus={worldsList.length === 0 && index === 0} />

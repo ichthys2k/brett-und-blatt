@@ -4,6 +4,7 @@ import type { Route } from '../lib/router';
 import { ConsoleGame } from './ConsoleGame';
 import { ConsoleHome } from './ConsoleHome';
 import { ConsoleLibrary } from './ConsoleLibrary';
+import { ConsoleThreeD } from './dreiD/ConsoleThreeD';
 import { ConsoleApps } from './ConsoleApps';
 import { ConsoleBoard } from './ConsoleBoard';
 import { ConsoleFriends } from './ConsoleFriends';
@@ -81,6 +82,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleDorf />);
     case 'demo':
       return later(<ConsoleDemo />);
+    case 'threeD':
+      return <ConsoleThreeD />;
     case 'movementLab':
       return later(<ConsoleLabor />);
     case 'obstacleRace':

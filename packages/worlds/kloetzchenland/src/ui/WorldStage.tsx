@@ -93,6 +93,7 @@ import {
   createWorldVrStore,
   useWorldVrPresenting,
   type WorldVrStore,
+  VoiceMarks,
 } from '@brett-und-blatt/welt3d';
 import { ownReactionClip, VOXEL_BLOCK_DEFS, WorldMessageBudget, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -975,6 +976,7 @@ function VoxelSceneContent({
             fadeRef={getRemoteFadeRef(member.id)}
           />
         ))}
+        <VoiceMarks selfPoseRef={playerPoseRef} memberIds={remoteMembers.map((m) => m.id)} getPoseRef={getRemotePoseRef} />
       </group>
     </>
   );

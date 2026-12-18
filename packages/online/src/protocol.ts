@@ -75,6 +75,8 @@ export interface OpenRoomListing {
   tournament?: boolean;
   /** Die Partie läuft schon: Zuschauer können anfragen, ob sie ab der nächsten Runde mitspielen dürfen (#299). */
   running?: boolean;
+  /** Offene Runde eines 3D-Spiels (Welt-Kennung, `rumpelpfad`, `spielwiese`); `gameName` ist dann nur die Kennung, den Namen kennt die Oberfläche. */
+  hub?: string;
   /** Prüfsumme eines aktiven Anki-Kartensets (falls Raum benutzerdefinierte Karten nutzt) */
   cardCatalogChecksum?: string;
 }

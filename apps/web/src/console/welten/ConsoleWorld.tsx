@@ -12,6 +12,8 @@ import { useWorldPlayCredit } from '../../lib/worldPlayCredit';
 import { loadSources } from '../../lib/learnSources';
 import { loadCollection } from '../../lib/library';
 import { GAME_SERVER, createRoom, onlineErrorKey, useRoomConnection } from '../../lib/online';
+import { askRoomPublic } from '../../lib/dreiD';
+import { RoomVoice } from '../../components/RoomVoice';
 import { setPendingRoomGame } from '../../lib/pendingRoomGame';
 import { t } from '../../i18n';
 import { pageAddress, navigate, paths } from '../../lib/router';
@@ -183,7 +185,10 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
     if (!GAME_SERVER || roomBusy) return;
     setRoomBusy(true);
     try {
-      const nextCode = await createRoom({ isPublic: false, world: true });
+      // Das Dorf hat seine öffentlichen Instanzen unter `#/dorf`; ein eigener Raum hier ist immer privat und ohne Liste/Sprache.
+      const isDorf = worldId === 'dorf';
+      const isPublic = isDorf ? false : await askRoomPublic();
+      const nextCode = await createRoom(isDorf ? { isPublic: false, world: true } : { isPublic, world: true, hub: worldId, voice: !isPublic });
       navigate(paths.worldRoom(worldId, nextCode, forceFallback ? { fallback: true } : undefined));
     } catch {
       await askAlert({
@@ -310,6 +315,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         />
       )}
       {!info.hud && <WorldReactions onReact={setReaction} />}
+      {code && GAME_SERVER && <RoomVoice connection={connection} state={roomState} />}
       {klassenLauf.panel}
     </ConsoleFrame>
   );
