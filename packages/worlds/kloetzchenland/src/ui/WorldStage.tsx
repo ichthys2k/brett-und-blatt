@@ -74,7 +74,9 @@ import {
   enumerateChunkCoords,
   getVoxelBlockDef,
   raycastVoxel,
+  isContainerBlock,
   isUsableBlock,
+  BLOCK_KISTE,
   stepVoxelMotionFrame,
   useBlockAtlasTexture,
   wouldBlockOverlapPlayer,
@@ -152,6 +154,8 @@ import {
 import { BEUTEL_ID, KLOETZCHEN_HUD, KLOETZCHEN_ITEMS } from '../hud';
 import { STATION_WERKBANK, TOOL_KEYS, TOOL_TIER_COLORS, needsRepair, toolParts } from '../werkzeug';
 import { createKisteNet, KISTE_STORAGE_KEY, type KisteNet } from '../kiste';
+import { KISTE_NOTICE_FULL, applyKistenLocal, containerOfSlots, kistenKeyOf } from '../kisten';
+import { createKistenNet, type KistenAccess } from '../kistenNet';
 import { assignLeiste, isLeisteItem, LEISTE_ITEMS, loadKreislaufWithInventory, loadLeiste, onBeutelChange, sameBeutel, saveKreislaufWithInventory, saveLeiste } from '../inventar';
 import { MiningFx } from './miningFx';
 import { FORMEN_SWITCH_KEY, formenEnabled, isFormItem, planBreakExtras, planPlacement, planUse, operateLabel, type FormCell } from '../formen';
@@ -208,6 +212,7 @@ import {
   kloetzchenNearlyFull,
   loadStoredKloetzchenDoc,
   saveStoredKloetzchenDoc,
+  withKisteInDoc,
   type KloetzchenDocument,
 } from '../storage';
 import {
@@ -341,6 +346,8 @@ export interface KloetzchenStageProps {
   doc: KloetzchenDocument;
   /** Gemeinsame Kiste im Raum (H4 #1807); die Bühne verbindet sie mit dem Welt-Transport. */
   kiste?: KisteNet | null;
+  /** Kisten als Blöcke (3.C, #1843): Netz im Raum, Inhaltsabfrage und Öffnen des Fensters; die Bühne verbindet das Netz mit dem Transport. */
+  kisten?: KistenAccess | null;
   docRef: RefObject<KloetzchenDocument>;
   playerFigure: FigureSpec;
   cameraMode: WorldCameraMode;
@@ -513,6 +520,7 @@ interface KloetzchenSceneControllerProps {
   vrMarkerRef: RefObject<Group | null>;
   transportRef: RefObject<MeshHostTransport<KloetzchenNetEvent, KloetzchenNetSnapshot> | null>;
   kisteRef: RefObject<KisteNet | null>;
+  kistenRef: RefObject<KistenAccess | null>;
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
   remoteEmotes: RemoteEmotes;
   ownEmoteRef: RefObject<{ action: string; until: number } | null>;
@@ -553,6 +561,7 @@ function KloetzchenSceneController({
   vrMarkerRef,
   transportRef,
   kisteRef,
+  kistenRef,
   getRemotePoseRef,
   remoteEmotes,
   ownEmoteRef,
@@ -727,7 +736,7 @@ function KloetzchenSceneController({
       grid.blockQuery(),
       false,
     );
-    usableAimRef.current = Boolean(hit && hit.distance <= USE_REACH && canBuildHereRef.current && isUsableBlock(hit.blockId));
+    usableAimRef.current = Boolean(hit && hit.distance <= USE_REACH && canBuildHereRef.current && (isUsableBlock(hit.blockId) || isContainerBlock(hit.blockId)));
 
     const hl = targetHighlightRef.current;
     const marker = vrMarkerRef.current;
@@ -746,9 +755,12 @@ function KloetzchenSceneController({
     }
 
     if (kreislauf) {
+      // Eine Kiste mit Inhalt lässt sich nicht abbauen („Erst ausräumen“, 3.C): gar nicht erst schlagen.
+      const fullKiste = Boolean(hit && hit.blockId === BLOCK_KISTE && kistenRef.current?.hasContent(kistenKeyOf(hit.blockPos)));
       const mineTarget =
-        hit && canBuildHereRef.current ? { key: targetKey(hit.blockPos), blockId: hit.blockId } : null;
+        hit && canBuildHereRef.current && !fullKiste ? { key: targetKey(hit.blockPos), blockId: hit.blockId } : null;
       const tap = kreislauf.tapRef.current || sample.input.primaryPressed;
+      if (fullKiste && tap && canBuildHereRef.current) kreislauf.onToolNotice(KISTE_NOTICE_FULL);
       kreislauf.tapRef.current = false;
       const held = sample.edge.primaryHeld;
       const tool = kreislauf.autoTool && mineTarget ? autoTool(kreislauf.stateRef.current.beutel, mineTarget.blockId) : null;
@@ -861,6 +873,7 @@ function KloetzchenSceneController({
         rev: docNow.rev,
         remotePlayers: remoteDiag,
         ...(kisteRef.current ? { kiste: kisteRef.current.diagnostics() } : {}),
+        ...(kistenRef.current?.net ? { kisten: kistenRef.current.net.activeCount() } : {}),
       });
     }
 
@@ -1259,6 +1272,7 @@ const DEFAULT_SPAWN: readonly [number, number] = [8, 8];
 export function KloetzchenStage({
   doc,
   kiste = null,
+  kisten = null,
   docRef,
   playerFigure,
   cameraMode,
@@ -1408,6 +1422,8 @@ export function KloetzchenStage({
   const transportRef = useRef<MeshHostTransport<KloetzchenNetEvent, KloetzchenNetSnapshot> | null>(null);
   const kisteRef = useRef<KisteNet | null>(kiste);
   kisteRef.current = kiste;
+  const kistenRef = useRef<KistenAccess | null>(kisten);
+  kistenRef.current = kisten;
   const remotePoseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
   const remoteFadeRefs = useRef(new Map<string, RefObject<number>>());
   const getRemoteFadeRef = useCallback((id: string): RefObject<number> => {
@@ -1686,6 +1702,11 @@ export function KloetzchenStage({
     const grid = gridRef.current;
     const pos = charStateRef.current.pos;
     const hit = computeTargetBlockForPlayer(pos, cameraTargetRef.current.yaw, cameraTargetRef.current.pitch, grid.blockQuery(), USE_REACH);
+    if (hit && isContainerBlock(hit.blockId)) {
+      // Kiste: Fenster mit Beutel und Inhalt öffnen (3.C); der Inhalt liegt im Dokument bzw. beim Raumleiter.
+      kistenRef.current?.open(kistenKeyOf(hit.blockPos));
+      return true;
+    }
     if (!hit || !isUsableBlock(hit.blockId)) return false;
     const bodies: (readonly [number, number, number])[] = [[pos[0], pos[1], pos[2]]];
     for (const ref of remotePoseRefs.current.values()) {
@@ -1729,6 +1750,10 @@ export function KloetzchenStage({
           return;
         }
         const [bx, by, bz] = hit.blockPos;
+        if (hit.blockId === BLOCK_KISTE && kistenRef.current?.hasContent(kistenKeyOf(hit.blockPos))) {
+          onNotice(KISTE_NOTICE_FULL, 'warning');
+          return;
+        }
         // Eine Tür geht ganz: die zweite Hälfte wird mit Luft (ein Fund für die ganze Tür, #1843).
         const extras = planBreakExtras(grid, bx, by, bz);
         const deltas = applyCells([{ x: bx, y: by, z: bz, block: BLOCK_AIR, meta: 0 }, ...extras]);
@@ -1988,6 +2013,7 @@ export function KloetzchenStage({
       });
       transportRef.current = transport;
       const kisteNet = kisteRef.current;
+      const kistenNet = kistenRef.current?.net ?? null;
 
       const offEvent = transport.onEvent((from, ev) => {
         if (isPushPayload(ev)) {
@@ -2030,7 +2056,11 @@ export function KloetzchenStage({
           return;
         }
         if (ev.type === 'kiste-zug' || ev.type === 'kiste') {
-          kisteNet?.receive(from, ev);
+          if (ev.pos === undefined) kisteNet?.receive(from, ev);
+          else if (!transport.isHost || gridRef.current.getBlock(ev.pos[0], ev.pos[1], ev.pos[2]) === BLOCK_KISTE) {
+            // Kiste als Block: die Raumleitung nimmt nur Umschläge für Orte an, an denen wirklich eine Kiste steht.
+            kistenNet?.receive(from, ev);
+          }
           return;
         }
         const nextDoc = applyKloetzchenEvent(docRef.current, ev, transport.hostMemberId);
@@ -2056,6 +2086,7 @@ export function KloetzchenStage({
         rebuildFromDoc(nextDoc);
         onDocumentChangedRef.current(nextDoc);
         if (snap.kiste) kisteNet?.receiveSnapshot(snap.kiste);
+        kistenNet?.receiveSnapshot();
       });
 
       // Tageszeit (#1714): Die Raumleitung schickt ihre Phase regelmäßig, bei jedem Neuen und beim Wechsel.
@@ -2068,9 +2099,10 @@ export function KloetzchenStage({
       const offHost = transport.onHostChange(() => {
         sendDay();
         kisteNet?.hostChanged();
+        kistenNet?.hostChanged();
       });
       // Gemeinsame Kiste (H4): offene Umschläge ohne Bescheid regelmäßig erneut schicken.
-      const kisteTimer = kisteNet ? window.setInterval(() => kisteNet.tick(Date.now()), 500) : null;
+      const kisteTimer = kisteNet || kistenNet ? window.setInterval(() => { kisteNet?.tick(Date.now()); kistenNet?.tick(Date.now()); }, 500) : null;
       const offJoin = transport.onPeerJoin((id) => sendDay(id));
       const dayTimer = dayNight ? window.setInterval(() => sendDay(), DAY_SYNC_INTERVAL_MS) : null;
 
@@ -2085,6 +2117,7 @@ export function KloetzchenStage({
       const initialRoom = connection.getState().room ?? latestRoomRef.current;
       syncNow(initialRoom);
       kisteNet?.attach(transport);
+      kistenNet?.attach(transport);
 
       const offConn = connection.subscribe(() => {
         syncNow(connection.getState().room);
@@ -2096,6 +2129,7 @@ export function KloetzchenStage({
         if (dayTimer !== null) window.clearInterval(dayTimer);
         if (kisteTimer !== null) window.clearInterval(kisteTimer);
         kisteNet?.attach(null);
+        kistenNet?.attach(null);
         offConn();
         offEvent();
         offSnapshot();
@@ -2271,6 +2305,7 @@ export function KloetzchenStage({
           vrMarkerRef={vrMarkerRef}
           transportRef={transportRef}
           kisteRef={kisteRef}
+          kistenRef={kistenRef}
           getRemotePoseRef={getRemotePoseRef}
           remoteEmotes={remoteEmotes}
           ownEmoteRef={ownEmoteRef}
@@ -2847,6 +2882,76 @@ export function KloetzchenWorldView({
     },
     [kisteNet, kreislaufBridge, kisteRefusal],
   );
+  // --- Kisten als Blöcke (3.C, #1843): Inhalt im Dokument (`kisten`), im Raum entscheidet die Raumleitung ---
+  const [kisteOpenKey, setKisteOpenKey] = useState<string | null>(null);
+  const kistenNet = useMemo(() => {
+    if (!kreislaufOn || !connection) return null;
+    return createKistenNet({
+      budget: new WorldMessageBudget(8, 12),
+      load: (key) => docRef.current.kisten?.[key],
+      onChange: (key, slots) => {
+        const next = withKisteInDoc(docRef.current, key, slots);
+        docRef.current = next;
+        handleDocumentChanged(next);
+      },
+    });
+    // `handleDocumentChanged` hängt nur an Raum und Rolle; das Netz entsteht je Verbindung neu.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kreislaufOn, connection]);
+  const kistenVersion = useSyncExternalStore(
+    useCallback((listener: () => void) => kistenNet?.subscribe(listener) ?? (() => undefined), [kistenNet]),
+    () => kistenNet?.version() ?? 0,
+    () => 0,
+  );
+  const kistenAccess = useMemo<KistenAccess>(
+    () => ({
+      net: kistenNet,
+      hasContent: (key) => (kistenNet ? kistenNet.hasContent(key) : Object.hasOwn(docRef.current.kisten ?? {}, key)),
+      open: (key) => {
+        if (!kreislaufBridge) showNotice('Die Kiste öffnest du im Spielmodus mit Beutel.', 'info');
+        else setKisteOpenKey(key);
+      },
+    }),
+    [kistenNet, kreislaufBridge, showNotice],
+  );
+  const kisteBlockView = useMemo(() => {
+    if (!kisteOpenKey) return null;
+    void kistenVersion;
+    return kistenNet?.view(kisteOpenKey) ?? containerOfSlots(doc.kisten?.[kisteOpenKey], kistenNet ? 'host' : 'local');
+  }, [kisteOpenKey, kistenNet, kistenVersion, doc.kisten]);
+  useEffect(() => {
+    if (!kistenNet || !kreislaufBridge) return;
+    kistenNet.onGive = (stacks, ok, reason) => {
+      if (stacks.length > 0) kreislaufBridge.onChange(receiveIntoBeutel(kreislaufBridge.stateRef.current, stacks));
+      if (!ok) kisteRefusal(reason);
+    };
+    return () => {
+      kistenNet.onGive = null;
+    };
+  }, [kistenNet, kreislaufBridge, kisteRefusal]);
+  const handleKistenIntent = useCallback(
+    (intent: HudIntent) => {
+      if (!kisteOpenKey || !kreislaufBridge) return;
+      const state = kreislaufBridge.stateRef.current;
+      if (kistenNet) {
+        const r = kistenNet.submit(kisteOpenKey, intent, state.beutel);
+        if (r.ok) kreislaufBridge.onChange(withBeutel(state, r.beutel));
+        else if (r.reason !== 'empty') kisteRefusal(r.reason);
+        return;
+      }
+      // Allein: Behälter mit `authority: 'local'`, Umlagern über `applyIntent` (hud-inventar.md 2.5).
+      const r = applyKistenLocal(docRef.current.kisten, kisteOpenKey, state.beutel, intent);
+      if (!r.ok) {
+        if (r.reason !== 'empty') kisteRefusal(r.reason);
+        return;
+      }
+      kreislaufBridge.onChange(withBeutel(state, r.beutel));
+      const next = withKisteInDoc(docRef.current, kisteOpenKey, r.kisten[kisteOpenKey] ?? []);
+      docRef.current = next;
+      handleDocumentChanged(next);
+    },
+    [kisteOpenKey, kistenNet, kreislaufBridge, kisteRefusal, handleDocumentChanged],
+  );
   const haveInBeutel = useCallback((item: string) => countOf(kreislaufState.beutel, item as ItemKey), [kreislaufState.beutel]);
 
   const hasReactions = (reactionChoices.length > 0 && Boolean(onReactionPick)) || Boolean(connection);
@@ -2868,7 +2973,7 @@ export function KloetzchenWorldView({
     },
     [toggleMode, hasReactions],
   );
-  const windowOpen = bagOpen || radialOpen || menuOpen || social !== null;
+  const windowOpen = bagOpen || radialOpen || menuOpen || social !== null || kisteOpenKey !== null;
   useHudKeys({
     spec: KLOETZCHEN_HUD,
     mode: hudMode,
@@ -3237,6 +3342,7 @@ export function KloetzchenWorldView({
           bubble={bubble}
           kreislauf={kreislaufBridge}
           kiste={kisteNet}
+          kisten={kistenAccess}
           connection={connection}
           roomState={roomState}
           iceServerUrl={iceServerUrl}
@@ -3342,6 +3448,18 @@ export function KloetzchenWorldView({
                 />
               )}
             </KnsDialog>
+          )}
+          {kisteOpenKey && kisteBlockView && kreislaufBridge && (
+            <ContainerWindow
+              title="Kiste"
+              spec={KLOETZCHEN_HUD}
+              containers={[
+                { container: beutelContainer, label: 'Beutel', emptyText: 'Beutel leer – halte Abbauen auf Bäumen und Steinen.' },
+                { container: kisteBlockView, label: 'Kiste', emptyText: kistenNet ? 'Noch leer – lege etwas für alle im Raum hinein.' : 'Noch leer – lege etwas hinein.' },
+              ]}
+              onIntent={handleKistenIntent}
+              onClose={() => setKisteOpenKey(null)}
+            />
           )}
           {bagOpen && (
             <ContainerWindow

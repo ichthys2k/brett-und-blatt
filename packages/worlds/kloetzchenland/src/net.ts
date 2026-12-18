@@ -15,7 +15,8 @@ import type { SocialEvent } from './zusammen';
 import { isEmoteId } from './emotes';
 import { isValidKisteEvent, type KisteDiagnostics, type KisteNetEvent } from './kiste';
 import { isValidSharedState, type SharedState } from '@brett-und-blatt/hud/light';
-import { KLOETZCHEN_HUD } from './hud';
+import { KISTE_ID, KLOETZCHEN_HUD } from './hud';
+import { isValidKisten, parseKisten, type KistenInhalt } from './kisten';
 import { isDayPhase } from './tageszeit';
 import {
   DEFAULT_KLOETZCHEN_SEED,
@@ -80,6 +81,8 @@ export interface KloetzchenNetSnapshot {
   deltas: VoxelDeltaTuple[];
   /** Gemeinsame Kiste der Raumleitung (H4 #1807): Nachzügler bekommen sie mit dem Snapshot. */
   kiste?: SharedState;
+  /** Inhalt der gefüllten Kisten als Blöcke (3.C, #1843), Schlüssel „x,y,z“; fehlt ohne gefüllte Kiste. */
+  kisten?: KistenInhalt;
 }
 
 export interface KloetzchenRemoteDiagnostics {
@@ -105,6 +108,8 @@ export interface KloetzchenNetDiagnostics {
   remotePlayers: Readonly<Record<string, KloetzchenRemoteDiagnostics>>;
   /** Gemeinsame Kiste (H4 #1807), nur im Raum. */
   kiste?: KisteDiagnostics;
+  /** Kisten als Blöcke im Raum (3.C, #1843): wie viele Kisten gerade verwaltet werden. */
+  kisten?: number;
 }
 
 /** Wahr, wenn das Ereignis von einem neueren Blockformat stammt als dieser Client versteht. */
@@ -132,6 +137,7 @@ export function snapshotFromKloetzchenDoc(doc: KloetzchenDocument, kiste?: Share
     allowGuestsBuild: doc.allowGuestsBuild,
     deltas: doc.deltas.map(copyDelta),
     ...(kiste ? { kiste } : {}),
+    ...(doc.kisten && Object.keys(doc.kisten).length > 0 ? { kisten: structuredClone(doc.kisten) } : {}),
   };
 }
 
@@ -271,7 +277,8 @@ export function isValidKloetzchenSnapshot(raw: unknown): raw is KloetzchenNetSna
   if (typeof obj.seed !== 'string' || obj.seed.length === 0 || obj.seed.length > 48) return false;
   if (typeof obj.allowGuestsBuild !== 'boolean') return false;
   if (!Array.isArray(obj.deltas) || obj.deltas.length > MAX_KLOETZCHEN_DELTAS) return false;
-  if (obj.kiste !== undefined && !isValidSharedState(KLOETZCHEN_HUD, obj.kiste)) return false;
+  if (obj.kiste !== undefined && !isValidSharedState(KLOETZCHEN_HUD, obj.kiste, [KISTE_ID])) return false;
+  if (obj.kisten !== undefined && !isValidKisten(obj.kisten)) return false;
   return obj.deltas.every((d) => isValidVoxelDelta(d, STREAMING_VOXEL_WORLD_BOUNDS));
 }
 
@@ -280,11 +287,13 @@ export function mergeKloetzchenSnapshot(
   incoming: KloetzchenNetSnapshot,
 ): KloetzchenDocument {
   if (incoming.rev < current.rev) return current;
+  const kisten = incoming.kisten ? parseKisten(incoming.kisten) : undefined;
   return {
-    v: 1,
+    v: kisten && Object.keys(kisten).length > 0 ? 2 : 1,
     rev: incoming.rev,
     seed: incoming.seed,
     allowGuestsBuild: incoming.allowGuestsBuild,
     deltas: incoming.deltas.map(copyDelta),
+    ...(kisten && Object.keys(kisten).length > 0 ? { kisten } : {}),
   };
 }

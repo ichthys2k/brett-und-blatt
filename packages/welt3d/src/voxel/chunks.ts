@@ -84,6 +84,8 @@ export const BLOCK_ZAUN_HOLZ = 50;
 export const BLOCK_ZAUNTOR_HOLZ = 51;
 export const BLOCK_TUER_HOLZ = 52;
 export const BLOCK_FALLTUER_HOLZ = 53;
+/** Kiste (Welten-Ausbau 3.C, #1843): ganzer Block mit Inhalt (9 Plätze), den die Welt in einer eigenen Liste hält; kein Zustand im `meta`. */
+export const BLOCK_KISTE = 54;
 
 /** Block-Kennung (0 = Luft); gültig sind die Einträge von `VOXEL_BLOCK_DEFS`. */
 export type VoxelBlockId = number;
@@ -124,6 +126,8 @@ export interface VoxelBlockDef {
   lightPass?: number;
   /** Form (#1843); fehlt = ganzer Würfel. */
   shape?: VoxelShape;
+  /** Behälterblock (Kiste, #1843): „Benutzen“ öffnet ein Fenster mit Inhalt, den die Welt außerhalb der Chunks hält. */
+  container?: true;
 }
 
 /** Eigenschaften einer Blockoberfläche: Eis `friction`, Pilz `bounce`, Förderband `conveyor`. */
@@ -689,6 +693,20 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
     emits: 8,
   },
   ...shapeBlockDefs(),
+  {
+    // Kiste (#1843): ganzer Block mit der vorhandenen Kachel „dunkelholz“ (keine neuen Bilder), dunkler getönt als der Dunkelholzblock.
+    id: BLOCK_KISTE,
+    key: 'kiste',
+    name: 'Kiste',
+    tile: 'dunkelholz',
+    tint: [0.86, 0.72, 0.58],
+    handColor: '#7a5230',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+    container: true,
+  },
 ];
 
 /**

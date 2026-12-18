@@ -37,6 +37,7 @@ import {
   BLOCK_ZAUNTOR_HOLZ,
   BLOCK_TUER_HOLZ,
   BLOCK_FALLTUER_HOLZ,
+  BLOCK_KISTE,
 } from '@brett-und-blatt/welt3d/light';
 import {
   applyIntent,
@@ -129,6 +130,7 @@ const HARDNESS: Readonly<Record<number, number>> = {
   [BLOCK_ZAUNTOR_HOLZ]: 0.7,
   [BLOCK_TUER_HOLZ]: 0.8,
   [BLOCK_FALLTUER_HOLZ]: 0.7,
+  [BLOCK_KISTE]: 0.9,
   [BLOCK_WATER]: Number.POSITIVE_INFINITY,
   [BLOCK_AIR]: Number.POSITIVE_INFINITY,
 };
@@ -190,6 +192,7 @@ const BLOCK_ITEM: Readonly<Record<number, ItemKey>> = {
   [BLOCK_ZAUNTOR_HOLZ]: 'zauntor-holz',
   [BLOCK_TUER_HOLZ]: 'tuer-holz',
   [BLOCK_FALLTUER_HOLZ]: 'falltuer-holz',
+  [BLOCK_KISTE]: 'kiste',
 };
 
 /** Fundstück → Block-ID zum Setzen. */
@@ -227,6 +230,7 @@ export const ITEM_BLOCK: Readonly<Partial<Record<ItemKey, number>>> = {
   'zauntor-holz': BLOCK_ZAUNTOR_HOLZ,
   'tuer-holz': BLOCK_TUER_HOLZ,
   'falltuer-holz': BLOCK_FALLTUER_HOLZ,
+  kiste: BLOCK_KISTE,
 };
 
 /** Förderbänder laufen in Blickrichtung des Setzenden (`yaw`: vorwärts = (−sin, −cos)); alle anderen Blöcke bleiben unverändert. */

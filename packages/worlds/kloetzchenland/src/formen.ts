@@ -2,6 +2,7 @@ import {
   BLOCK_AIR,
   META_OPEN,
   META_TOP,
+  isContainerBlock,
   isUsableBlock,
   metaOpen,
   metaTop,
@@ -46,6 +47,7 @@ export const FORM_ITEM_KEYS: readonly string[] = [
   'zauntor-holz',
   'tuer-holz',
   'falltuer-holz',
+  'kiste',
 ];
 
 export function isFormItem(key: string): boolean {
@@ -167,6 +169,7 @@ export function planUse(world: FormWorld, x: number, y: number, z: number, bodie
 /** Kurzer Text fürs Ereignisband beim Blick auf einen benutzbaren Block. */
 export function operateLabel(world: FormWorld, x: number, y: number, z: number): string | null {
   const id = world.getBlock(x, y, z);
+  if (isContainerBlock(id)) return 'Kiste: öffnen';
   if (!isUsableBlock(id)) return null;
   const open = metaOpen(world.getMeta(x, y, z));
   const shape = shapeOf(id);

@@ -23,6 +23,7 @@ import {
   BLOCK_ZAUNTOR_HOLZ,
   BLOCK_TUER_HOLZ,
   BLOCK_FALLTUER_HOLZ,
+  BLOCK_KISTE,
 } from '@brett-und-blatt/welt3d/light';
 
 /*
@@ -74,6 +75,7 @@ const GROUPS: Readonly<Record<number, ToolKind>> = {
   [BLOCK_ZAUNTOR_HOLZ]: 'axt',
   [BLOCK_TUER_HOLZ]: 'axt',
   [BLOCK_FALLTUER_HOLZ]: 'axt',
+  [BLOCK_KISTE]: 'axt',
   [BLOCK_GRASS]: 'schaufel',
   [BLOCK_DIRT]: 'schaufel',
   [BLOCK_SAND]: 'schaufel',

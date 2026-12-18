@@ -145,6 +145,47 @@ export const WORLD_BLOCKS_BURST = 500;
 export const WORLD_PUSH_MAX_STRENGTH = 9;
 export const WORLD_PUSH_MIN_INTERVAL_MS = 300;
 
+/** Welt-Räume (Kisten als Blöcke, #1843): Plätze je Kiste, Höchstzahl je Platz und wie viele Kisten der Raum hält. */
+export const WORLD_KISTE_SLOTS = 9;
+export const WORLD_KISTE_STACK_MAX = 99;
+export const WORLD_KISTEN_MAX = 256;
+/** Behälter-Kennung der Kiste als Block (`KISTENBLOCK_ID` im Klötzchenland). */
+const WORLD_KISTE_CONTAINER = 'kistenblock';
+
+/** Ort einer Kiste: drei ganze Zahlen im Weltraum (waagerecht ±1024, Höhe 0..64). */
+function worldKistePos(v: unknown): string | null {
+  const int = (n: unknown, min: number, max: number): n is number => typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max;
+  return Array.isArray(v) && v.length === 3 && int(v[0], -1024, 1024) && int(v[1], 0, 64) && int(v[2], -1024, 1024) ? `${v[0]},${v[1]},${v[2]}` : null;
+}
+
+/**
+ * Behälter der Kiste aus einem `kiste`-Stand der Raumleitung: nur der eine Behälter `kistenblock`, höchstens 9 Plätze, je Platz
+ * eine Art (kurze Kennung) mit 1..99 Stück, ohne Zustand. Gibt eine bereinigte Kopie zurück oder `null`.
+ */
+export function worldKisteContainer(state: unknown): { id: string; form: 'grid'; slots: ({ item: string; count: number } | null)[]; owner: { kind: 'world' }; authority: 'host'; rev: number } | null {
+  if (!state || typeof state !== 'object' || Array.isArray(state)) return null;
+  const containers = (state as { containers?: unknown }).containers;
+  if (!containers || typeof containers !== 'object' || Array.isArray(containers)) return null;
+  const ids = Object.keys(containers);
+  if (ids.length !== 1 || ids[0] !== WORLD_KISTE_CONTAINER) return null;
+  const c = (containers as Record<string, unknown>)[WORLD_KISTE_CONTAINER] as { slots?: unknown; rev?: unknown } | null;
+  if (!c || typeof c !== 'object' || !Array.isArray(c.slots) || c.slots.length > WORLD_KISTE_SLOTS) return null;
+  if (typeof c.rev !== 'number' || !Number.isInteger(c.rev) || c.rev < 0 || c.rev > Number.MAX_SAFE_INTEGER) return null;
+  const slots: ({ item: string; count: number } | null)[] = [];
+  for (const raw of c.slots) {
+    if (raw === null) {
+      slots.push(null);
+      continue;
+    }
+    const r = raw as { item?: unknown; count?: unknown };
+    if (!r || typeof r !== 'object' || typeof r.item !== 'string' || !/^[a-z0-9][a-z0-9:,.-]{0,39}$/.test(r.item)) return null;
+    if (typeof r.count !== 'number' || !Number.isInteger(r.count) || r.count < 1 || r.count > WORLD_KISTE_STACK_MAX) return null;
+    slots.push({ item: r.item, count: r.count });
+  }
+  while (slots.length < WORLD_KISTE_SLOTS) slots.push(null);
+  return { id: WORLD_KISTE_CONTAINER, form: 'grid', slots, owner: { kind: 'world' }, authority: 'host', rev: c.rev };
+}
+
 /**
  * Prüft ein Bau-Ereignis einer Welt (Klötzchenland-Format `{k:'e', p:{type, by, …}}`) für den Absender.
  * `allowGuests` ist der zuletzt vom Raumleiter gemeldete Stand. Liefert `false`, wenn der Server es verwerfen soll.
@@ -184,6 +225,15 @@ export function worldEventAllowed(
     );
   }
   if (e.type === 'deltas') return false; // Stapel schickt nur der Server selbst
+  // Kisten als Blöcke (#1843): Absender stimmt, Ort im Weltraum. Den Stand schickt nur die Raumleitung (nur der Behälter
+  // `kistenblock`, höchstens 9 Plätze, je Platz höchstens 99); ein Gast schickt seinen Zug gerichtet an die Raumleitung.
+  if ((e.type === 'kiste' || e.type === 'kiste-zug') && e.pos !== undefined) {
+    if (e.by !== senderId || worldKistePos(e.pos) === null) return false;
+    if (e.type === 'kiste-zug') return directed && !!e.msg && typeof e.msg === 'object' && !Array.isArray(e.msg);
+    if (hostId !== null && senderId !== hostId) return false;
+    const sync = e.sync as { state?: unknown } | null;
+    return !!sync && typeof sync === 'object' && worldKisteContainer(sync.state) !== null;
+  }
   // Emotes (#1689): nur eine kurze Kennung, nie Freitext; der Absender muss stimmen.
   if (e.type === 'emote') return e.by === senderId && typeof e.id === 'string' && /^[a-z]{1,12}$/.test(e.id);
   // Schnellsätze (#1867): nur die Nummer eines Satzes aus der festen Liste, an alle in der Nähe, nie gerichtet.
@@ -406,7 +456,7 @@ export interface RoomSnapshot {
   /** Offene Runde eines 3D-Spiels (Kennung wie `OpenRoomListing.hub`). */
   hub?: string;
   /** Stand der Welt (#1672): Startwert, Gäste-Baurecht und Block-Änderungen `[cx, cy, cz, idx, block]`. */
-  worldState?: { seed: string | null; allowGuests: boolean; deltas: number[][] };
+  worldState?: { seed: string | null; allowGuests: boolean; deltas: number[][]; kisten?: Record<string, NonNullable<ReturnType<typeof worldKisteContainer>>> };
 }
 
 /**
@@ -450,6 +500,8 @@ export class Room {
   private worldAllowGuests = true;
   private worldSeed: string | null = null;
   private worldDeltas = new Map<string, number[]>();
+  /** Kisten als Blöcke (#1843): Behälter je Ort „x,y,z“, zuletzt von der Raumleitung gemeldet. */
+  private worldKisten = new Map<string, NonNullable<ReturnType<typeof worldKisteContainer>>>();
   private worldSavedAt = 0;
   private worldDirty = false;
   private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; blocks?: { tokens: number; at: number }; pushAt?: number; phrases?: number[]; social?: number[]; invites?: number[]; motion?: WorldMotionTracker }>();
@@ -918,8 +970,15 @@ export class Room {
       ...(this.dorf ? { dorf: true as const } : {}),
       ...(this.worldRoom ? { world: true as const } : {}),
       ...(this.hub ? { hub: this.hub } : {}),
-      ...(this.worldRoom && (this.worldDeltas.size > 0 || this.worldSeed !== null || !this.worldAllowGuests)
-        ? { worldState: { seed: this.worldSeed, allowGuests: this.worldAllowGuests, deltas: [...this.worldDeltas.values()] } }
+      ...(this.worldRoom && (this.worldDeltas.size > 0 || this.worldKisten.size > 0 || this.worldSeed !== null || !this.worldAllowGuests)
+        ? {
+            worldState: {
+              seed: this.worldSeed,
+              allowGuests: this.worldAllowGuests,
+              deltas: [...this.worldDeltas.values()],
+              ...(this.worldKisten.size > 0 ? { kisten: Object.fromEntries(this.worldKisten) } : {}),
+            },
+          }
         : {}),
     };
   }
@@ -952,6 +1011,10 @@ export class Room {
       room.worldSeed = snapshot.worldState.seed;
       room.worldAllowGuests = snapshot.worldState.allowGuests;
       for (const d of snapshot.worldState.deltas) room.worldDeltas.set(`${d[0]},${d[1]},${d[2]},${d[3]}`, d);
+      for (const [key, c] of Object.entries(snapshot.worldState.kisten ?? {})) {
+        const clean = worldKisteContainer({ containers: { [WORLD_KISTE_CONTAINER]: c } });
+        if (clean && room.worldKisten.size < WORLD_KISTEN_MAX && /^-?\d+,\d+,-?\d+$/.test(key)) room.worldKisten.set(key, clean);
+      }
     }
     room.voiceMuted = new Set(snapshot.voiceMuted ?? []);
     const now = deps.now();
@@ -2614,7 +2677,7 @@ export class Room {
   /** Hält Block-Änderungen und Startwert der Welt im Raum fest (#1672); gespeichert höchstens alle `WORLD_STATE_SAVE_MS`. */
   private noteWorldState(payload: string, now: number): void {
     if (this.deps.worldState === false || !payload.includes('"e"')) return;
-    let p: { type?: unknown; seed?: unknown; delta?: unknown; deltas?: unknown } | undefined;
+    let p: { type?: unknown; seed?: unknown; delta?: unknown; deltas?: unknown; pos?: unknown; sync?: unknown } | undefined;
     try {
       const wire = JSON.parse(payload) as { k?: unknown; p?: typeof p };
       p = wire.k === 'e' ? wire.p : undefined;
@@ -2625,6 +2688,15 @@ export class Room {
     if (p.type === 'reset' && typeof p.seed === 'string') {
       this.worldSeed = p.seed;
       this.worldDeltas.clear();
+      this.worldKisten.clear();
+    } else if (p.type === 'kiste' && p.pos !== undefined) {
+      // Kiste als Block (#1843): den bestätigten Stand der Raumleitung festhalten (leer = Eintrag entfällt).
+      const key = worldKistePos(p.pos);
+      const c = worldKisteContainer((p.sync as { state?: unknown } | null)?.state);
+      if (key === null || !c) return;
+      if (c.slots.every((s) => s === null)) this.worldKisten.delete(key);
+      else if (this.worldKisten.has(key) || this.worldKisten.size < WORLD_KISTEN_MAX) this.worldKisten.set(key, c);
+      else return;
     } else if ((p.type === 'delta' && Array.isArray(p.delta)) || (p.type === 'bau' && Array.isArray(p.deltas))) {
       const list = p.type === 'bau' ? (p.deltas as number[][]) : [p.delta as number[]];
       for (const d of list) {
@@ -2656,7 +2728,7 @@ export class Room {
     if (!hostId || hostId === member.id) return;
     const host = this.members.get(hostId);
     if (host && [...host.connections].some((c) => this.worldConnections.has(c))) return;
-    if (this.worldSeed === null && this.worldDeltas.size === 0 && this.worldAllowGuests) return;
+    if (this.worldSeed === null && this.worldDeltas.size === 0 && this.worldKisten.size === 0 && this.worldAllowGuests) return;
     let seq = 1;
     const send = (p: Record<string, unknown>) =>
       this.deps.send(connectionId, { type: 'worldEvent', from: hostId, payload: JSON.stringify({ k: 'e', s: seq++, p }) });
@@ -2664,6 +2736,11 @@ export class Room {
     if (!this.worldAllowGuests) send({ type: 'setRights', allowGuestsBuild: false, by: hostId });
     const all = [...this.worldDeltas.values()];
     for (let i = 0; i < all.length; i += WORLD_STATE_BATCH) send({ type: 'deltas', deltas: all.slice(i, i + WORLD_STATE_BATCH), by: hostId });
+    // Kisten als Blöcke (#1843): der letzte Stand je Ort, im Namen der Raumleitung.
+    for (const [key, c] of this.worldKisten) {
+      const [x, y, z] = key.split(',').map(Number);
+      send({ type: 'kiste', pos: [x, y, z], sync: { state: { containers: { [WORLD_KISTE_CONTAINER]: c }, seen: {}, acks: {} } }, by: hostId });
+    }
   }
 
   /** Merkt sich, ob der Raumleiter das Mitbauen erlaubt (aus seinem `setRights`). */

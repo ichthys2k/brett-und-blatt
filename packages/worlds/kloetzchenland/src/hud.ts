@@ -34,6 +34,7 @@ export type ItemKey =
   | 'leiter'
   | 'leuchtstein'
   | 'gluehpilz'
+  | 'kiste'
   | FormItemKey;
 
 /** Formblöcke (#1843): Schlüssel gleich dem Blockschlüssel. */
@@ -117,6 +118,7 @@ export const KLOETZCHEN_ITEMS: readonly (ItemDef & { id: ItemKey })[] = [
   item('zauntor-holz', 'Zauntor', 'gebaut', 'Ein Tor im Zaun. Mit „Benutzen“ auf und zu.'),
   item('tuer-holz', 'Tür', 'gebaut', 'Zwei Blöcke hoch. Mit „Benutzen“ auf und zu; offen geht man einfach hindurch.'),
   item('falltuer-holz', 'Falltür', 'gebaut', 'Eine Klappe im Boden oder an der Decke. Mit „Benutzen“ auf und zu.'),
+  item('kiste', 'Kiste', 'gebaut', 'Mit „Benutzen“ öffnest du sie: neun Plätze zum Aufbewahren. Abbauen geht erst, wenn sie leer ist.', '#7a5230'),
   ...TOOL_ITEMS,
 ];
 
@@ -161,6 +163,7 @@ export const KLOETZCHEN_RECIPES: readonly RecipeDef[] = [
   { id: 'zaun-holz', name: 'Zaun', needs: [{ item: 'planken', count: 2 }, { item: 'zweig', count: 2 }], makes: [{ item: 'zaun-holz', count: 4 }] },
   { id: 'zauntor-holz', name: 'Zauntor', needs: [{ item: 'planken', count: 2 }, { item: 'zweig', count: 1 }], makes: [{ item: 'zauntor-holz', count: 1 }] },
   { id: 'tuer-holz', name: 'Tür', needs: [{ item: 'planken', count: 4 }], makes: [{ item: 'tuer-holz', count: 2 }] },
+  { id: 'kiste', name: 'Kiste', needs: [{ item: 'planken', count: 8 }], makes: [{ item: 'kiste', count: 1 }] },
   { id: 'falltuer-holz', name: 'Falltür', needs: [{ item: 'planken', count: 3 }], makes: [{ item: 'falltuer-holz', count: 2 }] },
   ...TOOL_RECIPES,
   { id: 'rasen', name: 'Rasen', needs: [{ item: 'erde', count: 1 }, { item: 'zweig', count: 1 }], makes: [{ item: 'gras', count: 2 }] },
@@ -171,6 +174,9 @@ export const BEUTEL_ID = 'beutel';
 /** Gemeinsame Kiste im Raum (H4 #1807): feste Plätze, die Raumleitung entscheidet (`authority: 'host'`). */
 export const KISTE_ID = 'kiste';
 export const KISTE_SIZE = 12;
+/** Kiste als Block (3.C, #1843): je Kisten-Position ein Behälter mit 9 Plätzen und höchstens 99 je Platz (`maxStack`). */
+export const KISTENBLOCK_ID = 'kistenblock';
+export const KISTENBLOCK_SIZE = 9;
 
 export const KLOETZCHEN_HUD: HudSpec = {
   world: 'kloetzchenland',
@@ -183,6 +189,7 @@ export const KLOETZCHEN_HUD: HudSpec = {
   containers: [
     { id: BEUTEL_ID, label: 'Beutel', form: 'pouch', size: KLOETZCHEN_ITEMS.length, authority: 'local' },
     { id: KISTE_ID, label: 'Gemeinsame Kiste', form: 'grid', size: KISTE_SIZE, authority: 'host' },
+    { id: KISTENBLOCK_ID, label: 'Kiste', form: 'grid', size: KISTENBLOCK_SIZE, authority: 'host' },
   ],
   hotbars: [
     {
@@ -232,8 +239,9 @@ export const KLOETZCHEN_HUD: HudSpec = {
   widgets: ['hotbar', 'goal', 'crosshair', 'feed', 'touchMove', 'touchLook', 'touchActions', 'bagButton', 'modeButton', 'menuButton', 'radialButton', 'keyLegend'],
   // Schnellverschieben zwischen Beutel und gemeinsamer Kiste (nur im Raum sichtbar); allein legt „Rüberlegen“ auf die Leiste.
   transfer: [
-    { from: BEUTEL_ID, to: [KISTE_ID] },
+    { from: BEUTEL_ID, to: [KISTE_ID, KISTENBLOCK_ID] },
     { from: KISTE_ID, to: [BEUTEL_ID] },
+    { from: KISTENBLOCK_ID, to: [BEUTEL_ID] },
   ],
   allowDrop: false,
 };

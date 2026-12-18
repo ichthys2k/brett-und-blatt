@@ -1,3 +1,4 @@
+import { parseKisten, withKiste, type KistenInhalt, type KisteSlots } from './kisten';
 import {
   STREAMING_VOXEL_WORLD_BOUNDS,
   parseVoxelDeltas,
@@ -21,12 +22,29 @@ export function kloetzchenNearlyFull(deltaCount: number): boolean {
 export const MAX_KLOETZCHEN_CHARS = 24_000;
 
 export interface KloetzchenDocument {
-  v: 1;
+  /** 1 = Blöcke; 2 = zusätzlich `kisten` (3.C, #1843). Ein Dokument ohne gefüllte Kisten wird weiter als 1 gespeichert. */
+  v: 1 | 2;
   rev: number;
   seed: string;
   allowGuestsBuild: boolean;
   deltas: VoxelDeltaTuple[];
+  /** Inhalt der gefüllten Kisten, Schlüssel „x,y,z“ der Blockzelle; fehlt, solange keine Kiste Inhalt hat. */
+  kisten?: KistenInhalt;
 }
+
+/** Dokument mit diesem Kisteninhalt (`rev` +1); leere Kisten fallen aus der Liste, ohne Kisten bleibt es ein v1-Dokument. */
+export function withKisteInDoc(doc: KloetzchenDocument, key: string, slots: KisteSlots): KloetzchenDocument {
+  const kisten = withKiste(doc.kisten, key, slots);
+  const { kisten: _old, ...rest } = doc;
+  void _old;
+  return Object.keys(kisten).length > 0 ? { ...rest, v: 2, rev: doc.rev + 1, kisten } : { ...rest, v: 1, rev: doc.rev + 1 };
+}
+
+/** Kisten mit anderem Inhalt übernehmen (Schnappschuss aus dem Raum); Dokument sonst unverändert. */
+function kistenFields(kisten: KistenInhalt | undefined): { v: 1 | 2; kisten?: KistenInhalt } {
+  return kisten && Object.keys(kisten).length > 0 ? { v: 2, kisten } : { v: 1 };
+}
+
 
 /** Angaben einer Ausprägung (Klötzchenland, Dorf …) für frische und gespeicherte Stände. */
 export interface KloetzchenStoreProfile {
@@ -47,7 +65,7 @@ export function createStarterKloetzchenDoc(seed = DEFAULT_KLOETZCHEN_SEED, allow
 
 export function cloneKloetzchenDoc(doc: KloetzchenDocument): KloetzchenDocument {
   return {
-    v: 1,
+    ...kistenFields(doc.kisten ? structuredClone(doc.kisten) : undefined),
     rev: doc.rev,
     seed: doc.seed,
     allowGuestsBuild: doc.allowGuestsBuild,
@@ -66,7 +84,7 @@ export function appendDeltaToDoc(
     filtered.splice(0, filtered.length - MAX_KLOETZCHEN_DELTAS);
   }
   return {
-    v: 1,
+    ...kistenFields(doc.kisten),
     rev: doc.rev + 1,
     seed: doc.seed,
     allowGuestsBuild: doc.allowGuestsBuild,
@@ -76,24 +94,15 @@ export function appendDeltaToDoc(
 
 export function serializeKloetzchenDoc(doc: KloetzchenDocument): string {
   const deltas = doc.deltas.slice(-MAX_KLOETZCHEN_DELTAS);
+  const head = { ...kistenFields(doc.kisten), rev: doc.rev, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild };
+  // Kisten gehen vor und sparen nichts an den Blöcken ein: ihr Platz kommt zur Grenze hinzu (nichts geht verloren).
+  const limit = MAX_KLOETZCHEN_CHARS + (head.kisten ? JSON.stringify(head.kisten).length : 0);
   while (deltas.length > 0) {
-    const payload = JSON.stringify({
-      v: 1,
-      rev: doc.rev,
-      seed: doc.seed,
-      allowGuestsBuild: doc.allowGuestsBuild,
-      deltas,
-    });
-    if (payload.length <= MAX_KLOETZCHEN_CHARS) return payload;
+    const payload = JSON.stringify({ ...head, deltas });
+    if (payload.length <= limit) return payload;
     deltas.splice(0, Math.max(1, Math.floor(deltas.length * 0.25)));
   }
-  return JSON.stringify({
-    v: 1,
-    rev: doc.rev,
-    seed: doc.seed,
-    allowGuestsBuild: doc.allowGuestsBuild,
-    deltas: [],
-  });
+  return JSON.stringify({ ...head, deltas: [] });
 }
 
 export function parseKloetzchenDoc(raw: string | null | undefined, profile?: Pick<KloetzchenStoreProfile, 'seed' | 'allowGuestsBuild'>): KloetzchenDocument {
@@ -117,8 +126,10 @@ export function parseKloetzchenDoc(raw: string | null | undefined, profile?: Pic
       STREAMING_VOXEL_WORLD_BOUNDS,
       MAX_KLOETZCHEN_DELTAS,
     );
+    // Version 1 kennt keine Kisten; ein v1-Dokument lädt wie bisher, ein v2-Dokument bringt seine Kisten mit.
+    const kisten = parseKisten(parsed.kisten);
     return {
-      v: 1,
+      ...kistenFields(kisten),
       rev,
       seed,
       allowGuestsBuild,

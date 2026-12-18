@@ -117,7 +117,8 @@ describe('Funde, Basteln, Ziel', () => {
     expect(craft(s2, 'unbekannt')).toBeNull();
     // 10 Bau-Rezepte, Werkbank und neun Werkzeuge (#1841), zwei Leuchtblöcke (#1842)
     // Dazu zwölf Formblöcke (#1843): je Material Halbstufe und Treppe, Zaun, Zauntor, Tür, Falltür.
-    expect(RECIPES.length).toBe(34);
+    // Dazu die Kiste (3.C): 8 Planken.
+    expect(RECIPES.length).toBe(35);
   });
 
   it('Setzen braucht einen Fund im Beutel', () => {

@@ -82,6 +82,17 @@ export function isUsableBlock(blockId: number): boolean {
   return s === 'door' || s === 'gate' || s === 'trapdoor';
 }
 
+const CONTAINER_BLOCKS: readonly boolean[] = (() => {
+  const out: boolean[] = new Array(256).fill(false);
+  for (const def of VOXEL_BLOCK_DEFS) out[def.id] = def.container === true;
+  return out;
+})();
+
+/** Behälterblock (Kiste): „Benutzen“ öffnet ein Fenster mit Inhalt. */
+export function isContainerBlock(blockId: number): boolean {
+  return CONTAINER_BLOCKS[blockId & 255] === true;
+}
+
 const P = 1 / 16;
 /** Dicke von Tür und Falltür. */
 const THIN = 3 * P;
