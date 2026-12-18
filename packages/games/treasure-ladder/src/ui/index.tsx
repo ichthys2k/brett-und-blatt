@@ -4,7 +4,7 @@ import { groupLearningReport, laneIndexOf, type LadderGroupView } from '../group
 import { isGroup, type LadderView } from '../module';
 import type { CSSProperties } from 'react';
 import { askConfirm, type BoardProps, type GameUi, isMathFigure, LearnFigure, math } from '@brett-und-blatt/ui';
-import { LearnPicker, TypedAnswer } from '@brett-und-blatt/ui';
+import { AnswerInput, LearnPicker } from '@brett-und-blatt/ui';
 import {
   LIFELINE_NAMES,
   LIFELINE_ORDER,
@@ -133,7 +133,7 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
         )}
 
         {view.typed && !revealed ? (
-          <TypedAnswer disabled={!canMove({ type: 'typed', text: '?' })} onSubmit={(text) => onMove({ type: 'typed', text })} signs={q.signs} />
+          <AnswerInput disabled={!canMove({ type: 'typed', text: '?' })} onSubmit={(text) => onMove({ type: 'typed', text })} signs={q.signs} tool={q.tool} />
         ) : (
         <div className="sl-options" role="group" aria-label="Antworten">
           {q.options.map((text, index) => {

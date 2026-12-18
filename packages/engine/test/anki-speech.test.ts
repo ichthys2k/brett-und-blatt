@@ -117,7 +117,7 @@ describe('Sprechtext für alle Mathe-Pakete (#1432)', async () => {
       const lines = source.split('\n');
       const columns = (lines.find((l) => l.startsWith('#columns:')) ?? '').slice(9).split('\t');
       // Nur, was Kinder hören: bei Vorlagen die ausgerechneten Beispiele, nicht Variablen, Bedingungen und Fehlerregeln
-      const spoken = new Set(path.includes('vorlagen') ? ['Beispiel', 'Beispiel-Lösung', 'Erklärung'] : columns.filter((c) => !['guid', 'Stapel', 'Tags', 'Bild', 'Quelle', 'Tabuwörter', 'Stufe', 'Schwierigkeit', 'Kategorie', 'Beispiel-Bild'].includes(c)));
+      const spoken = new Set(path.includes('vorlagen') ? ['Beispiel', 'Beispiel-Lösung', 'Erklärung'] : columns.filter((c) => !['guid', 'Stapel', 'Tags', 'Bild', 'Quelle', 'Tabuwörter', 'Stufe', 'Schwierigkeit', 'Kategorie', 'Beispiel-Bild', 'Werkzeug'].includes(c)));
       for (const line of lines) {
         if (!line.startsWith('bub:')) continue;
         line.split('\t').forEach((field, i) => {

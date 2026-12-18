@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contentPackCollection, fieldHtml, fieldText, figureFileName, figureSvg, learnItemsOf, learnPackFromText, learnPackToText, readContentPack, Rng, templateExample, templateProblem, type LearnPackData } from '../packages/engine/src';
+import { answerToolError, answerToolHasRemainder, answerToolResult, checkTypedAnswer, compileTemplate, contentPackCollection, instantiateMany, parseAnswerTool, fieldHtml, fieldText, figureFileName, figureSvg, learnItemsOf, learnPackFromText, learnPackToText, readContentPack, Rng, templateExample, templateProblem, type LearnPackData } from '../packages/engine/src';
 
 /*
  * Mathe-Inhalte (#1131, #1132, Unterordner seit #1189): Jede Aufgabenvorlage unter `content/mathe/` (auch in Unterordnern) liefert Aufgaben, und ihre Felder „Beispiel“ und
@@ -18,10 +18,10 @@ async function writeContent(path: string, text: string): Promise<void> {
   fs.writeFileSync(new URL(`../content/${path}.txt`, import.meta.url), text);
 }
 
-/** Felder der Vorlage für die Engine; „Bild“ ist das zwölfte Feld (#1190). */
+/** Felder der Vorlage für die Engine; „Bild“ ist das zwölfte Feld (#1190), „Werkzeug“ das vierzehnte (#1775, in Dateien optional). */
 const sourceOf = (fields: readonly string[]) => {
   const [prompt, variables, solution, format, conditions, errors] = fields.map(fieldText);
-  return { prompt: prompt!, variables: variables!, solution: solution!, format: format!, conditions: conditions!, errors: errors!, figure: fieldText(fields[11] ?? '') };
+  return { prompt: prompt!, variables: variables!, solution: solution!, format: format!, conditions: conditions!, errors: errors!, figure: fieldText(fields[11] ?? ''), tool: fieldText(fields[13] ?? '') };
 };
 
 const example = (fields: readonly string[], guid: string) => templateExample(sourceOf(fields), Rng.fromSeed(guid, 'beispiel'));
@@ -58,6 +58,16 @@ describe('Mathe-Inhalte (#1131)', () => {
           expect(row.fields[12] ?? '', `${row.guid}: Beispiel-Bild`).toBe(exampleImage(ex.figure));
         }
         if (ex.figure) expect(figureSvg(ex.figure), `${row.guid}: Bild zeichnet`).toContain('<svg');
+        // Werkzeug (#1775): leer oder gültig, und seine Antwort ist die Lösung der Vorlage.
+        const source = sourceOf(row.fields);
+        if (source.tool) {
+          for (const task of instantiateMany(compileTemplate(source), Rng.fromSeed(row.guid, 'werkzeug'), 20)) {
+            expect(task.tool, `${row.guid}: Aufgabe trägt das Werkzeug`).toBeDefined();
+            expect(answerToolError(task.tool!), `${row.guid}: ${task.tool}`).toBeNull();
+            const tool = parseAnswerTool(task.tool!)!;
+            if (!answerToolHasRemainder(tool)) expect(checkTypedAnswer(answerToolResult(tool), task.answer, task.strict), `${row.guid}: ${task.tool} → ${answerToolResult(tool)} statt ${task.answer}`).toBe(true);
+          }
+        }
       }
       if (WRITE) await writeContent(path, learnPackToText(next));
       // Die Lernschicht liest jede Notiz als Aufgabenvorlage.

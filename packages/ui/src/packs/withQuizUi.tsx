@@ -4,7 +4,7 @@ import type { BoardProps, GameUi } from '../types';
 import { math } from '../math/MathText';
 import { isMathFigure, LearnFigure } from '../math/LearnFigure';
 import { LearnPicker } from './LearnPicker';
-import { TypedAnswer } from './TypedAnswer';
+import { AnswerInput } from '../answerTools/AnswerInput';
 import { speakUiSequence, speakUiTask, speechMode } from '../speech';
 
 /*
@@ -60,7 +60,7 @@ function QuizPanel({ question, onAnswer, onType, disabled, takeLead, onFeedbackS
         </div>
         {question.image && <QuestionImage image={question.image} />}
         <p className="bub-quiz-question bub-speaking-target" data-speaking={asking || undefined}>{math(question.question)}</p>
-        <TypedAnswer disabled={disabled} onSubmit={onType} signs={question.signs} />
+        <AnswerInput disabled={disabled} onSubmit={onType} signs={question.signs} tool={question.tool} />
       </section>
     );
   return (

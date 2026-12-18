@@ -9,7 +9,7 @@ import { WHEEL_LEARN_MIN, learningReport } from '../rules';
  */
 import type { SeatId } from '@brett-und-blatt/engine';
 import { type BoardProps, Die3D, FitBox, type GameUi, math, useInspect, useInspectProps, useRollCounter } from '@brett-und-blatt/ui';
-import { answerPartKind, answerSpeechParts, isMathFigure, LearnFigure, LearnPicker, optionOfPart, questionSpeechParts, SpeakButton, TypedAnswer, useSpokenParts } from '@brett-und-blatt/ui';
+import { answerPartKind, answerSpeechParts, isMathFigure, LearnFigure, LearnPicker, optionOfPart, questionSpeechParts, SpeakButton, AnswerInput, useSpokenParts } from '@brett-und-blatt/ui';
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { BOARD, HUB } from '../board';
 import { categoryName, describeMove, fieldLabel } from '../describe';
@@ -246,7 +246,7 @@ function QuestionCard({
           </p>
         ))}
       {question && view.typed ? (
-        <TypedAnswer disabled={!canAnswer} onSubmit={(text) => onMove({ type: 'typed', text })} signs={question.signs} />
+        <AnswerInput disabled={!canAnswer} onSubmit={(text) => onMove({ type: 'typed', text })} signs={question.signs} tool={question.tool} />
       ) : question ? (
         <div className="wr-answers">
           {question.options.map((option, i) => {

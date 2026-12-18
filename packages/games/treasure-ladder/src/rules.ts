@@ -90,6 +90,8 @@ export interface LadderQuestionView {
   prompt: string;
   emojis?: string;
   image?: string;
+  /** Antwort-Werkzeug (#1775): beim Tippen statt des Eingabefelds; ohne Lösung. */
+  tool?: string;
   category: string;
   /** Die vier Antworten in gemischter Reihenfolge. */
   options: string[];
@@ -247,6 +249,7 @@ export function toView(raw: LadderQuestion, rng: Rng): LadderQuestionView {
     prompt: raw.prompt,
     ...(raw.emojis ? { emojis: raw.emojis } : {}),
     ...(raw.image ? { image: raw.image } : {}),
+    ...(raw.tool ? { tool: raw.tool } : {}),
     category: raw.category,
     options: perm.map((index) => raw.options[index]!),
     correct: perm.indexOf(0),
@@ -605,6 +608,7 @@ function sampleOwn(view: QuestionFlow, removed: readonly number[], rng: Rng): Pi
     prompt: current.prompt,
     ...(current.emojis ? { emojis: current.emojis } : {}),
     ...(current.image ? { image: current.image } : {}),
+    ...(current.tool ? { tool: current.tool } : {}),
     options: [current.options[correct]!, ...current.options.filter((_, i) => i !== correct)] as unknown as readonly [string, string, string, string],
     info: current.info,
     category: current.category,

@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+import { answerToolError, answerToolHasRemainder, answerToolResult, checkTypedAnswer, compileTemplate, decodeLearnOption, encodeLearnOption, learnItemsOf, contentPackCollection, readContentPack, learnPackFromText, learnPackToText, BUB_TASK_FIELDS, instantiateMany, parseAnswerTool, Rng, taskInstances, templateProblem, type ChoiceItem, type TaskItem } from '../src';
+
+/* Antwort-Werkzeuge (#1775): Feld „Werkzeug“ der Aufgabenvorlage, Lesen, Ergebnis, Durchreichen. */
+
+const MINUS: TaskItem = { kind: 'task', id: 'w1', prompt: '{a} − {b}', variables: 'b: 100..400; a: 401..999', solution: 'a - b', tool: 'schriftlich(minus; a; b)' };
+
+describe('parseAnswerTool', () => {
+  it('liest die vier Rechenarten', () => {
+    expect(parseAnswerTool('schriftlich(plus; 12; 30; 4)')).toEqual({ kind: 'schriftlich', task: { op: 'add', operands: [12, 30, 4] } });
+    expect(parseAnswerTool('schriftlich(minus; 532; 278)')).toEqual({ kind: 'schriftlich', task: { op: 'sub', operands: [532, 278] } });
+    expect(parseAnswerTool('schriftlich(mal; 352; 23)')?.task.op).toBe('mul');
+    expect(parseAnswerTool('Schriftlich(geteilt; 844; 8)')?.task).toEqual({ op: 'div', operands: [844, 8] });
+  });
+
+  it('lehnt Unbekanntes und Ungültiges ab', () => {
+    for (const bad of ['', 'zauber(plus; 1; 2)', 'schriftlich(hoch; 2; 3)', 'schriftlich(plus; 1)', 'schriftlich(minus; 3; 5)', 'schriftlich(geteilt; 8; 0)', 'schriftlich(plus; a; 2)', 'schriftlich(plus; 1,5; 2)', 'schriftlich(plus; 1; 2', 'x'.repeat(300)]) {
+      expect(parseAnswerTool(bad), bad).toBeNull();
+      expect(answerToolError(bad), bad).not.toBeNull();
+    }
+    expect(answerToolError('schriftlich(minus; 532; 278)')).toBeNull();
+  });
+});
+
+describe('answerToolResult', () => {
+  it('liefert das Ergebnis des Verfahrens', () => {
+    expect(answerToolResult(parseAnswerTool('schriftlich(minus; 532; 278)')!)).toBe('254');
+    expect(answerToolResult(parseAnswerTool('schriftlich(plus; 12; 30; 4)')!)).toBe('46');
+    expect(answerToolResult(parseAnswerTool('schriftlich(mal; 352; 23)')!)).toBe('8096');
+    const rest = parseAnswerTool('schriftlich(geteilt; 844; 8)')!;
+    expect(answerToolResult(rest)).toBe('105 R 4');
+    expect(answerToolHasRemainder(rest)).toBe(true);
+    expect(answerToolHasRemainder(parseAnswerTool('schriftlich(geteilt; 840; 8)')!)).toBe(false);
+  });
+});
+
+describe('Vorlage mit Werkzeug', () => {
+  it('setzt die Zahlen ein, und das Ergebnis des Werkzeugs ist die Lösung', () => {
+    const tasks = instantiateMany(compileTemplate(MINUS), Rng.fromSeed('t', 'a'), 30);
+    expect(tasks.length).toBe(30);
+    for (const task of tasks) {
+      expect(task.tool).toMatch(/^schriftlich\(minus; \d+; \d+\)$/);
+      expect(checkTypedAnswer(answerToolResult(parseAnswerTool(task.tool!)!), task.answer)).toBe(true);
+    }
+  });
+
+  it('verwirft Belegungen, die sich nicht schriftlich rechnen lassen', () => {
+    // a kann kleiner als b sein: solche Belegungen fallen weg, es bleiben nur gültige Aufgaben.
+    const mixed: TaskItem = { ...MINUS, variables: 'a: 1..20; b: 1..20', solution: 'a - b' };
+    const tasks = instantiateMany(compileTemplate(mixed), Rng.fromSeed('t', 'b'), 30);
+    expect(tasks.every((t) => parseAnswerTool(t.tool!) !== null)).toBe(true);
+  });
+
+  it('meldet Fehler im Feld auf Deutsch', () => {
+    expect(templateProblem({ ...MINUS, tool: 'schriftlich(minus; a)' }, Rng.fromSeed('t', 'c'))).toMatch(/Zahlen/);
+    expect(templateProblem({ ...MINUS, tool: 'schriftlich(hoch; a; b)' }, Rng.fromSeed('t', 'c'))).toMatch(/plus, minus, mal oder geteilt/);
+    expect(templateProblem({ ...MINUS, tool: 'zauber(plus; a; b)' }, Rng.fromSeed('t', 'c'))).toMatch(/gibt es nicht/);
+    expect(templateProblem({ ...MINUS, tool: 'schriftlich(minus; a; q)' }, Rng.fromSeed('t', 'c'))).toMatch(/unbekannte Variable/);
+    expect(templateProblem({ ...MINUS, tool: '' }, Rng.fromSeed('t', 'c'))).toBeNull();
+    expect(templateProblem(MINUS, Rng.fromSeed('t', 'c'))).toBeNull();
+  });
+
+  it('ohne Werkzeug tragen die Aufgaben keins', () => {
+    const { tool: _tool, ...plain } = MINUS;
+    expect(instantiateMany(compileTemplate(plain), Rng.fromSeed('t', 'd'), 5).every((t) => t.tool === undefined)).toBe(true);
+  });
+});
+
+describe('Werkzeug durch die Lernschicht', () => {
+  it('taskInstances trägt das Werkzeug, die Option `lern` reicht es durch und prüft es', () => {
+    const instances = taskInstances(MINUS, Rng.fromSeed('t', 'e'));
+    expect(instances.every((i) => i.task.tool?.startsWith('schriftlich(minus;'))).toBe(true);
+    const item: ChoiceItem = { kind: 'choice', id: 'c1', question: '532 − 278', correct: '254', wrong: ['244', '264', '354'], tool: 'schriftlich(minus; 532; 278)' };
+    const decoded = decodeLearnOption(encodeLearnOption({ name: 'x', kind: 'choice', items: [item] }));
+    expect((decoded!.items[0] as ChoiceItem).tool).toBe('schriftlich(minus; 532; 278)');
+    // Ein unbrauchbares Werkzeug fällt weg, die Frage bleibt.
+    const bad = decodeLearnOption(encodeLearnOption({ name: 'x', kind: 'choice', items: [{ ...item, tool: 'schriftlich(minus; 3; 5)' }] }));
+    expect((bad!.items[0] as ChoiceItem).tool).toBeUndefined();
+    expect(bad!.items[0]!.id).toBe('c1');
+  });
+});
+
+describe('Feld „Werkzeug“ in Inhaltsdateien', () => {
+  const row = (guid: string, tool: string) => ({ guid, fields: BUB_TASK_FIELDS.map((name) => ({ Vorlage: '{a} − {b}', Variablen: 'b: 100..400<br>a: 401..999', Lösung: 'a - b', Werkzeug: tool })[name as 'Vorlage'] ?? '') });
+  const data = (tool: string) => ({ notetype: 'Brett & Blatt: Aufgabenvorlage', deck: 'Test', meta: {}, rows: [row('bub:test:1', tool)] });
+
+  it('ohne Werkzeug bleibt die Spalte weg (ältere Dateien bleiben unverändert), mit Werkzeug steht sie am Ende', () => {
+    const plain = learnPackToText(data(''));
+    expect(plain.split('\n').find((l) => l.startsWith('#columns'))).not.toContain('Werkzeug');
+    expect(learnPackToText(learnPackFromText(plain))).toBe(plain);
+    const withTool = learnPackToText(data('schriftlich(minus; a; b)'));
+    expect(withTool.split('\n').find((l) => l.startsWith('#columns'))).toMatch(/Beispiel-Bild\tWerkzeug$/);
+    expect(learnPackToText(learnPackFromText(withTool))).toBe(withTool);
+  });
+
+  it('die Lernschicht liest das Werkzeug als Feld der Aufgabenvorlage und prüft es', () => {
+    const items = learnItemsOf(contentPackCollection(readContentPack(learnPackToText(data('schriftlich(minus; a; b)')))));
+    expect((items[0] as TaskItem).tool).toBe('schriftlich(minus; a; b)');
+    expect(items[0]!.kind).toBe('task');
+    // Ein ungültiges Werkzeug macht die Vorlage unbrauchbar (wie ein ungültiges Bild).
+    expect(learnItemsOf(contentPackCollection(readContentPack(learnPackToText(data('schriftlich(hoch; a; b)')))))).toEqual([]);
+  });
+});

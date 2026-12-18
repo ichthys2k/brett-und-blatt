@@ -442,7 +442,7 @@ function CreatePart() {
   const [copied, setCopied] = useState(false);
   const fieldNames = nt.flds.map((f) => f.name);
   // Aufgabenvorlage (#1127): Beispiel und Beispiel-Lösung rechnet Brett & Blatt selbst aus, damit die Karte auch in Anki etwas zeigt.
-  const taskSource = kind === 'task' ? { prompt: values.Vorlage ?? '', variables: values.Variablen ?? '', solution: values['Lösung'] ?? '', format: values.Format ?? '', conditions: values.Bedingungen ?? '', errors: values.Fehler ?? '', figure: values.Bild ?? '' } : null;
+  const taskSource = kind === 'task' ? { prompt: values.Vorlage ?? '', variables: values.Variablen ?? '', solution: values['Lösung'] ?? '', format: values.Format ?? '', conditions: values.Bedingungen ?? '', errors: values.Fehler ?? '', figure: values.Bild ?? '', tool: values.Werkzeug ?? '' } : null;
   const taskError = taskSource && taskSource.prompt.trim() ? templateProblem(taskSource, Rng.fromSeed('vorschau', 'vorlage')) : null;
   const example = taskSource && !taskError && taskSource.prompt.trim() ? templateExample(taskSource, Rng.fromSeed(taskSource.prompt, 'beispiel')) : null;
   const shown = example ? { ...values, Beispiel: example.prompt, 'Beispiel-Lösung': example.answer } : values;

@@ -74,3 +74,33 @@ export {
   hasUnsimplifiedRoot,
 } from './surd';
 export { parseTerm, toPoly, polyToString, normalForm, termsEqual, equationsEqual, looksLikeTerm, type Poly, type TermAst } from './term';
+export {
+  writtenLayout,
+  checkWrittenStep,
+  validateWrittenTask,
+  SUBTRACTION_METHODS,
+  type WrittenOp,
+  type SubtractionMethod,
+  type WrittenTask,
+  type WrittenPlace,
+  type WrittenRole,
+  type WrittenCell,
+  type WrittenStepKind,
+  type WrittenTrap,
+  type WrittenStep,
+  type WrittenLine,
+  type WrittenLayout,
+} from './written';
+export {
+  ANSWER_TOOLS,
+  WRITTEN_OP_WORDS,
+  answerToolCode,
+  answerToolError,
+  answerToolHasRemainder,
+  answerToolResult,
+  checkToolShape,
+  parseAnswerTool,
+  splitToolCall,
+  type AnswerTool,
+  type AnswerToolName,
+} from './tools';
