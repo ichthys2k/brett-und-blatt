@@ -370,6 +370,13 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     setHint(move);
     setHintMissing(move === null);
   };
+  // Y = „Tipp“ am Spieltisch (#1882, Tastenregel: Y ist die Zusatzaktion des Ortes); der Knopf 💡 bleibt der sichtbare Weg.
+  const canHint = Boolean(info.hints) && actingSeat !== undefined && !result && handoverSeat === null;
+  useInputIntent((intent) => {
+    if (intent !== 'secondary' || !canHint) return false;
+    void askHint();
+    return true;
+  }, 5);
 
   // Deutlich zeigen, wenn ein Mensch an diesem Gerät dran ist (nur bei Spielen, in denen reihum gezogen wird).
   const concealed = !result && (ui.concealTurns?.(publicView) ?? false);
@@ -623,7 +630,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             ]
           : [
               { key: 'A', label: t('play.prompt.select') },
-              { key: 'B', label: t('play.prompt.cancel') },
+              ...(canHint ? [{ key: 'Y', label: t('play.hint') }] : [{ key: 'B', label: t('play.prompt.cancel') }]),
               { key: 'X', label: t('play.prompt.inspect') },
               { key: 'LB/RB', label: t('play.prompt.zone') },
               { key: '☰', label: t('play.prompt.menu') },
