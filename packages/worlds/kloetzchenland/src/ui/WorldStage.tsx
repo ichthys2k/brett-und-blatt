@@ -76,6 +76,7 @@ import {
   wouldBlockOverlapPlayer,
   type AvatarPoseRefState,
   type ChunkCoord,
+  type VoxelDeltaTuple,
   type ChunkMeshData,
   type ChunkNeighborSlices,
   type Vec3,
@@ -153,8 +154,12 @@ import {
 } from '../streaming';
 import { meta } from '../meta';
 import {
+  KLOETZCHEN_BAU_MAX,
+  KLOETZCHEN_BLOCK_FORMAT,
+  KLOETZCHEN_NEWER_WORLD_NOTICE,
   KLOETZCHEN_WORLD_BOUNDS,
   applyKloetzchenEvent,
+  isNewerKloetzchenEvent,
   hasKloetzchenBuildPermission,
   isValidKloetzchenEvent,
   isValidKloetzchenSnapshot,
@@ -166,7 +171,9 @@ import {
   type KloetzchenRemoteDiagnostics,
 } from '../net';
 import {
+  KLOETZCHEN_NEARLY_FULL_NOTICE,
   createStarterKloetzchenDoc,
+  kloetzchenNearlyFull,
   loadStoredKloetzchenDoc,
   saveStoredKloetzchenDoc,
   type KloetzchenDocument,
@@ -206,6 +213,9 @@ function approachAngle(current: number, target: number, alpha: number): number {
   const diff = Math.atan2(Math.sin(target - current), Math.cos(target - current));
   return current + diff * Math.min(1, alpha);
 }
+
+/** Abstand zweier Bau-Stapel online: 64 Blöcke bei 120 Blöcken je Sekunde (Server `WORLD_BLOCKS_PER_SECOND`), mit Reserve. */
+const STEMPEL_BAU_INTERVAL_MS = 550;
 
 function neighborSlicesOf(grid: VoxelWorldGrid, coord: ChunkCoord): ChunkNeighborSlices {
   const [cx, cy, cz] = coord;
@@ -1264,9 +1274,10 @@ export function KloetzchenStage({
     [manager],
   );
 
-  /** Warteschlange der Bauvorlage: Online höchstens ein Block je 40 ms (Ratenbremse 30/s), allein schneller. */
+  /** Warteschlange der Bauvorlage: Online Stapel zu 64 Blöcken (`bau`, Rate 120 Blöcke/s des Servers), allein schneller. */
   const stempelQueueRef = useRef<{ x: number; y: number; z: number; block: number }[]>([]);
   const stempelStepRef = useRef<() => void>(() => undefined);
+  const stempelLastBauRef = useRef(0);
 
   const interactAtPlayer = useCallback(
     (kind: 'break' | 'place', force = false) => {
@@ -1375,15 +1386,26 @@ export function KloetzchenStage({
   stempelStepRef.current = () => {
     const queue = stempelQueueRef.current;
     if (queue.length === 0) return;
+    const online = Boolean(transportRef.current);
+    const now = Date.now();
+    // Online ein Stapel zu 64 Blöcken (`bau`) im erlaubten Tempo (120 Blöcke/s), allein bis zu 60 je Schritt.
+    if (online && now - stempelLastBauRef.current < STEMPEL_BAU_INTERVAL_MS) return;
     const grid = gridRef.current;
-    const budget = transportRef.current ? 1 : 60;
+    const budget = online ? KLOETZCHEN_BAU_MAX : 60;
+    const batch: VoxelDeltaTuple[] = [];
+    const dirtyAll: ChunkCoord[] = [];
     for (let n = 0; n < budget && queue.length > 0; n += 1) {
       const next = queue.shift()!;
       if (grid.getBlock(next.x, next.y, next.z) === BLOCK_TABLE) continue;
       const res = grid.setBlock(next.x, next.y, next.z, next.block);
       if (!res) continue;
-      meshChunkList(res.dirty);
-      const ev: KloetzchenNetEvent = { type: 'delta', delta: res.delta, by: youIdRef.current, requiresBuildRight: true };
+      dirtyAll.push(...res.dirty);
+      batch.push(res.delta);
+    }
+    if (batch.length > 0) {
+      stempelLastBauRef.current = now;
+      meshChunkList(dirtyAll);
+      const ev: KloetzchenNetEvent = { type: 'bau', deltas: batch, by: youIdRef.current, v: KLOETZCHEN_BLOCK_FORMAT };
       const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
       onDocumentChanged(nextDoc, ev);
     }
@@ -1439,8 +1461,15 @@ export function KloetzchenStage({
         // Stöße (#1763) prüft der Transport selbst (Wächter, Abstand zur eigenen Lage); hier nur durchlassen.
         pushGuard: new WorldPushGuard(),
         localPositionProvider: () => playerPoseRef.current.pos,
-        eventFilter: (from, ev, hostId) =>
-          isPushPayload(ev) || isValidKloetzchenEvent(ev, from, hostId, docRef.current.allowGuestsBuild),
+        eventFilter: (from, ev, hostId) => {
+          if (isPushPayload(ev)) return true;
+          // Ereignis aus einem neueren Blockformat: nicht still abweichen, sondern zum Neuladen raten.
+          if (isNewerKloetzchenEvent(ev)) {
+            onNoticeRef.current(KLOETZCHEN_NEWER_WORLD_NOTICE, 'warning');
+            return false;
+          }
+          return isValidKloetzchenEvent(ev, from, hostId, docRef.current.allowGuestsBuild);
+        },
         snapshotProvider: () => snapshotFromKloetzchenDoc(docRef.current),
       });
       transportRef.current = transport;
@@ -1469,7 +1498,7 @@ export function KloetzchenStage({
         if (ev.type === 'delta') {
           const dirty = gridRef.current.applyDelta(ev.delta);
           meshChunkList(dirty);
-        } else if (ev.type === 'deltas') {
+        } else if (ev.type === 'deltas' || ev.type === 'bau') {
           meshChunkList(gridRef.current.applyDeltas(ev.deltas));
         } else if (ev.type === 'reset') {
           rebuildFromDoc(nextDoc);
@@ -1889,8 +1918,16 @@ export function KloetzchenWorldView({
   const canBuildHere = !code || hasKloetzchenBuildPermission(doc.allowGuestsBuild, youId, hostId);
   const forceTouch = typeof window !== 'undefined' && (window.location.hash.includes('touch=1') || window.location.search.includes('touch=1'));
 
+  // Ruhiger Hinweis (Statusbereich des HUD, ohne Drucksprache), sobald 90 % der Änderungen belegt sind; einmal je Sitzung.
+  const nearlyFullShownRef = useRef(false);
+  const feedRef = useRef(feed);
+  feedRef.current = feed;
   const handleDocumentChanged = useCallback(
     (nextDoc: KloetzchenDocument, syncEvent?: KloetzchenNetEvent) => {
+      if (!nearlyFullShownRef.current && kloetzchenNearlyFull(nextDoc.deltas.length)) {
+        nearlyFullShownRef.current = true;
+        feedRef.current.push(KLOETZCHEN_NEARLY_FULL_NOTICE, 'info');
+      }
       docRef.current = nextDoc;
       setDoc(nextDoc);
       if (!code || isHost) {

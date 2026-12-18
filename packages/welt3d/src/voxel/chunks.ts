@@ -766,8 +766,11 @@ export function nearestTableSite(x: number, z: number, radius = 2.6): number | n
 
 export const PLACEABLE_VOXEL_BLOCKS: readonly VoxelBlockDef[] = VOXEL_BLOCK_DEFS.filter((b) => b.placeable);
 
-/** Kompaktes Chunk-Delta `[cx, cy, cz, idx, blockType]` für WorldNet & Persistenz. */
-export type VoxelDeltaTuple = readonly [number, number, number, number, number];
+/**
+ * Kompaktes Chunk-Delta `[cx, cy, cz, idx, blockType]` für WorldNet & Persistenz, optional mit Zustand `meta` (0..255,
+ * z. B. Tür offen, Treppe gedreht). Ein 5er-Tupel bedeutet `meta = 0`.
+ */
+export type VoxelDeltaTuple = readonly [number, number, number, number, number, number?];
 
 export interface VoxelWorldBounds {
   minCx: number;
@@ -1411,8 +1414,8 @@ export function isValidVoxelDelta(
   raw: unknown,
   bounds: VoxelWorldBounds = DEFAULT_VOXEL_WORLD_BOUNDS,
 ): raw is VoxelDeltaTuple {
-  if (!Array.isArray(raw) || raw.length !== 5) return false;
-  const [cx, cy, cz, idx, block] = raw;
+  if (!Array.isArray(raw) || (raw.length !== 5 && raw.length !== 6)) return false;
+  const [cx, cy, cz, idx, block, meta] = raw;
   if (
     typeof cx !== 'number' ||
     typeof cy !== 'number' ||
@@ -1443,6 +1446,7 @@ export function isValidVoxelDelta(
   }
   if (idx < 0 || idx >= CHUNK_VOLUME) return false;
   if (!isValidVoxelBlockId(block)) return false;
+  if (raw.length === 6 && !(typeof meta === 'number' && Number.isInteger(meta) && meta >= 0 && meta <= 255)) return false;
   const [, ly] = indexToLocal(idx);
   if (cy * CHUNK_SIZE + ly <= 0) return false;
   return true;
@@ -1465,7 +1469,8 @@ export function parseVoxelDeltas(
     for (const item of parsed) {
       if (out.length >= maxDeltas) break;
       if (isValidVoxelDelta(item, bounds)) {
-        out.push([item[0], item[1], item[2], item[3], item[4]]);
+        // Das 6. Element (Zustand) bleibt nur, wenn es nicht 0 ist.
+        out.push(item[5] ? [item[0], item[1], item[2], item[3], item[4], item[5]] : [item[0], item[1], item[2], item[3], item[4]]);
       }
     }
     return out;

@@ -40,8 +40,20 @@ export const KLOETZCHEN_WORLD_BOUNDS: WorldBounds = {
   maxZ: WORLD_MAX_Z,
 };
 
+/**
+ * Version des Blockformats im Netz (WA-N). 1 = Kennungen bis 255, Deltas mit 5 oder 6 Zahlen, Ereignis `bau`.
+ * Ein Ereignis mit größerem `v` stammt von einem neueren Stand; der Empfänger zeigt dann
+ * `KLOETZCHEN_NEWER_WORLD_NOTICE` statt still abzuweichen.
+ */
+export const KLOETZCHEN_BLOCK_FORMAT = 1;
+export const KLOETZCHEN_NEWER_WORLD_NOTICE = 'Bitte neu laden, die Welt ist neuer.';
+/** Ein Bau-Stapel trägt höchstens so viele Änderungen (wie `WORLD_BAU_MAX_DELTAS` im Server). */
+export const KLOETZCHEN_BAU_MAX = 64;
+
 export type KloetzchenNetEvent =
-  | { type: 'delta'; delta: VoxelDeltaTuple; by: string; requiresBuildRight?: true }
+  | { type: 'delta'; delta: VoxelDeltaTuple; by: string; requiresBuildRight?: true; v?: number }
+  /** Stapel von Änderungen vom Client (Vorlagen, später Bauwerkzeuge), höchstens `KLOETZCHEN_BAU_MAX`. */
+  | { type: 'bau'; deltas: VoxelDeltaTuple[]; by: string; v?: number }
   | { type: 'deltas'; deltas: VoxelDeltaTuple[]; by: string }
   | { type: 'setRights'; allowGuestsBuild: boolean; by: string }
   | { type: 'reset'; seed: string; by: string }
@@ -79,6 +91,13 @@ export interface KloetzchenNetDiagnostics {
   remotePlayers: Readonly<Record<string, KloetzchenRemoteDiagnostics>>;
 }
 
+/** Wahr, wenn das Ereignis von einem neueren Blockformat stammt als dieser Client versteht. */
+export function isNewerKloetzchenEvent(event: unknown): boolean {
+  if (!event || typeof event !== 'object' || Array.isArray(event)) return false;
+  const v = (event as Record<string, unknown>).v;
+  return typeof v === 'number' && Number.isFinite(v) && v > KLOETZCHEN_BLOCK_FORMAT;
+}
+
 const isActorId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 48;
 
 export function hasKloetzchenBuildPermission(
@@ -95,8 +114,13 @@ export function snapshotFromKloetzchenDoc(doc: KloetzchenDocument): KloetzchenNe
     rev: Math.max(1, Math.trunc(doc.rev)),
     seed: doc.seed,
     allowGuestsBuild: doc.allowGuestsBuild,
-    deltas: doc.deltas.map((d) => [d[0], d[1], d[2], d[3], d[4]] as const),
+    deltas: doc.deltas.map(copyDelta),
   };
+}
+
+/** Kopie eines Deltas; das 6. Element (Zustand) bleibt nur, wenn es nicht 0 ist. */
+function copyDelta(d: VoxelDeltaTuple): VoxelDeltaTuple {
+  return d[5] ? [d[0], d[1], d[2], d[3], d[4], d[5]] : [d[0], d[1], d[2], d[3], d[4]];
 }
 
 export function isValidKloetzchenEvent(
@@ -108,6 +132,8 @@ export function isValidKloetzchenEvent(
   if (!event || typeof event !== 'object' || Array.isArray(event)) return false;
   const ev = event as Record<string, unknown>;
   if (!isActorId(ev.by) || ev.by !== senderId) return false;
+  if (ev.v !== undefined && (typeof ev.v !== 'number' || !Number.isInteger(ev.v) || ev.v < 1)) return false;
+  if (isNewerKloetzchenEvent(ev)) return false; // neueres Format: nicht still anwenden (siehe `isNewerKloetzchenEvent`)
 
   if (ev.type === 'emote') return isEmoteId(ev.id);
 
@@ -133,6 +159,16 @@ export function isValidKloetzchenEvent(
       Array.isArray(ev.deltas) &&
       ev.deltas.length > 0 &&
       ev.deltas.length <= KLOETZCHEN_DELTA_BATCH &&
+      ev.deltas.every((d) => isValidKloetzchenDelta(d))
+    );
+  }
+
+  if (ev.type === 'bau') {
+    if (!hasKloetzchenBuildPermission(allowGuestsBuild, senderId, hostMemberId)) return false;
+    return (
+      Array.isArray(ev.deltas) &&
+      ev.deltas.length > 0 &&
+      ev.deltas.length <= KLOETZCHEN_BAU_MAX &&
       ev.deltas.every((d) => isValidKloetzchenDelta(d))
     );
   }
@@ -190,6 +226,7 @@ export function applyKloetzchenEvent(
     case 'delta':
       return appendDeltaToDoc(doc, event.delta);
     case 'deltas':
+    case 'bau':
       return event.deltas.reduce((d, delta) => appendDeltaToDoc(d, delta), doc);
     case 'emote':
     case 'tag':
@@ -217,6 +254,6 @@ export function mergeKloetzchenSnapshot(
     rev: incoming.rev,
     seed: incoming.seed,
     allowGuestsBuild: incoming.allowGuestsBuild,
-    deltas: incoming.deltas.map((d) => [d[0], d[1], d[2], d[3], d[4]] as const),
+    deltas: incoming.deltas.map(copyDelta),
   };
 }

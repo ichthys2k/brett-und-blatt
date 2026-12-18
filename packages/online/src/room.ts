@@ -131,6 +131,13 @@ export const WORLD_STATE_BATCH = 250;
 /** Welt-Räume (#1672): So selten wird der Stand höchstens gespeichert. */
 export const WORLD_STATE_SAVE_MS = 5000;
 export const WORLD_DELTA_MAX_CY = 3;
+/** Welt-Räume (WA-N): Block-Kennungen unter dieser Zahl sind erlaubt (Platz der `Uint8Array`-Chunks). */
+export const WORLD_BLOCK_ID_LIMIT = 256;
+/** Welt-Räume (WA-N): Ein Bau-Stapel (`bau`) trägt höchstens so viele Änderungen. */
+export const WORLD_BAU_MAX_DELTAS = 64;
+/** Welt-Räume (WA-N): Bau-Änderungen (Blöcke) je Sekunde und Verbindung; Spitze für eine große Vorlage. */
+export const WORLD_BLOCKS_PER_SECOND = 120;
+export const WORLD_BLOCKS_BURST = 500;
 /** Welt-Räume (#1763, M4): Stöße zwischen Spielern: größte Stärke (m/s) und frühester Abstand zweier Stöße eines Absenders (ms). */
 export const WORLD_PUSH_MAX_STRENGTH = 9;
 export const WORLD_PUSH_MIN_INTERVAL_MS = 300;
@@ -176,19 +183,39 @@ export function worldEventAllowed(
   if (e.type === 'deltas') return false; // Stapel schickt nur der Server selbst
   // Emotes (#1689): nur eine kurze Kennung, nie Freitext; der Absender muss stimmen.
   if (e.type === 'emote') return e.by === senderId && typeof e.id === 'string' && /^[a-z]{1,12}$/.test(e.id);
-  if (e.type !== 'delta' && e.type !== 'setRights' && e.type !== 'reset') return true;
+  if (e.type !== 'delta' && e.type !== 'bau' && e.type !== 'setRights' && e.type !== 'reset') return true;
   if (e.by !== senderId) return false;
-  if (e.type !== 'delta') return hostId === null || senderId === hostId;
+  if (e.type !== 'delta' && e.type !== 'bau') return hostId === null || senderId === hostId;
   if (!allowGuests && hostId !== null && senderId !== hostId) return false;
-  const d = e.delta;
-  if (!Array.isArray(d) || d.length !== 5) return false;
-  const [cx, cy, cz, idx, block] = d as unknown[];
+  if (e.type === 'bau') {
+    const list = e.deltas;
+    return Array.isArray(list) && list.length > 0 && list.length <= WORLD_BAU_MAX_DELTAS && list.every(worldDeltaValid);
+  }
+  return worldDeltaValid(e.delta);
+}
+
+/** Ein Block-Delta `[cx, cy, cz, idx, block]` oder mit Zustand `[…, meta]` (5 oder 6 Ganzzahlen, im Wertebereich). */
+function worldDeltaValid(d: unknown): boolean {
+  if (!Array.isArray(d) || (d.length !== 5 && d.length !== 6)) return false;
+  const [cx, cy, cz, idx, block, meta] = d as unknown[];
   const int = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
   return (
     int(cx) && int(cy) && int(cz) && int(idx) && int(block) &&
     Math.abs(cx) <= WORLD_DELTA_MAX_CHUNK && Math.abs(cz) <= WORLD_DELTA_MAX_CHUNK &&
-    cy >= 0 && cy <= WORLD_DELTA_MAX_CY && idx >= 0 && idx < 4096 && block >= 0 && block < 64
+    cy >= 0 && cy <= WORLD_DELTA_MAX_CY && idx >= 0 && idx < 4096 && block >= 0 && block < WORLD_BLOCK_ID_LIMIT &&
+    (d.length === 5 || (int(meta) && meta >= 0 && meta <= 255))
   );
+}
+
+/** Wie viele Bau-Änderungen ein Welt-Ereignis trägt (0 für alle anderen Ereignisse); für die Rate in Blöcken. */
+function worldBauCost(payload: string): number {
+  if (!payload.includes('"bau"')) return 0;
+  try {
+    const p = (JSON.parse(payload) as { k?: unknown; p?: { type?: unknown; deltas?: unknown } }).p;
+    return p?.type === 'bau' && Array.isArray(p.deltas) ? Math.max(1, p.deltas.length) : 0;
+  } catch {
+    return 0;
+  }
 }
 
 /** Turnierpartie: So lange wartet der Raum darauf, dass beide Gegner erscheinen. */
@@ -414,7 +441,7 @@ export class Room {
   private worldDeltas = new Map<string, number[]>();
   private worldSavedAt = 0;
   private worldDirty = false;
-  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; pushAt?: number; motion?: WorldMotionTracker }>();
+  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; blocks?: { tokens: number; at: number }; pushAt?: number; motion?: WorldMotionTracker }>();
   /** Letzte bekannte Lage (x, z) je Mitglied in Welt-Räumen (#1670), nur im Speicher. */
   private worldPositions = new Map<string, readonly [number, number]>();
   private hostId: string | null = null;
@@ -2416,9 +2443,19 @@ export class Room {
       }
       return;
     }
-    limits.events = limits.events.filter((t) => now - t < 1000);
-    if (limits.events.length >= WORLD_EVENTS_PER_SECOND) return;
-    limits.events.push(now);
+    const bauCost = worldBauCost(message.payload);
+    if (bauCost > 0) {
+      // Bau-Stapel zählen in Blöcken (WA-N): Eimer mit Spitze, füllt sich mit `WORLD_BLOCKS_PER_SECOND`.
+      const bucket = (limits.blocks ??= { tokens: WORLD_BLOCKS_BURST, at: now });
+      bucket.tokens = Math.min(WORLD_BLOCKS_BURST, bucket.tokens + ((now - bucket.at) / 1000) * WORLD_BLOCKS_PER_SECOND);
+      bucket.at = now;
+      if (bucket.tokens < bauCost) return;
+      bucket.tokens -= bauCost;
+    } else {
+      limits.events = limits.events.filter((t) => now - t < 1000);
+      if (limits.events.length >= WORLD_EVENTS_PER_SECOND) return;
+      limits.events.push(now);
+    }
     if (this.worldRoom && this.deps.worldChecks !== false) {
       if (!worldEventAllowed(message.payload, member.id, this.hostId, this.worldAllowGuests, message.to !== undefined)) return;
       if (message.payload.includes('"push"') && /"t":"push"/.test(message.payload)) {
@@ -2468,7 +2505,7 @@ export class Room {
   /** Hält Block-Änderungen und Startwert der Welt im Raum fest (#1672); gespeichert höchstens alle `WORLD_STATE_SAVE_MS`. */
   private noteWorldState(payload: string, now: number): void {
     if (this.deps.worldState === false || !payload.includes('"e"')) return;
-    let p: { type?: unknown; seed?: unknown; delta?: unknown } | undefined;
+    let p: { type?: unknown; seed?: unknown; delta?: unknown; deltas?: unknown } | undefined;
     try {
       const wire = JSON.parse(payload) as { k?: unknown; p?: typeof p };
       p = wire.k === 'e' ? wire.p : undefined;
@@ -2479,14 +2516,17 @@ export class Room {
     if (p.type === 'reset' && typeof p.seed === 'string') {
       this.worldSeed = p.seed;
       this.worldDeltas.clear();
-    } else if (p.type === 'delta' && Array.isArray(p.delta)) {
-      const d = p.delta as number[];
-      const key = `${d[0]},${d[1]},${d[2]},${d[3]}`;
-      this.worldDeltas.delete(key);
-      this.worldDeltas.set(key, [d[0]!, d[1]!, d[2]!, d[3]!, d[4]!]);
-      if (this.worldDeltas.size > WORLD_STATE_MAX_DELTAS) {
-        const oldest = this.worldDeltas.keys().next().value;
-        if (oldest !== undefined) this.worldDeltas.delete(oldest);
+    } else if ((p.type === 'delta' && Array.isArray(p.delta)) || (p.type === 'bau' && Array.isArray(p.deltas))) {
+      const list = p.type === 'bau' ? (p.deltas as number[][]) : [p.delta as number[]];
+      for (const d of list) {
+        const key = `${d[0]},${d[1]},${d[2]},${d[3]}`;
+        this.worldDeltas.delete(key);
+        // Das 6. Element (Zustand) nur, wenn es nicht 0 ist: so bleiben alte 5er-Stände gleich.
+        this.worldDeltas.set(key, d[5] ? [d[0]!, d[1]!, d[2]!, d[3]!, d[4]!, d[5]] : [d[0]!, d[1]!, d[2]!, d[3]!, d[4]!]);
+        if (this.worldDeltas.size > WORLD_STATE_MAX_DELTAS) {
+          const oldest = this.worldDeltas.keys().next().value;
+          if (oldest !== undefined) this.worldDeltas.delete(oldest);
+        }
       }
     } else if (p.type !== 'setRights') return;
     this.worldDirty = true;

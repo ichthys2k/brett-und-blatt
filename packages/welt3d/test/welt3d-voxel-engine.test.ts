@@ -14,6 +14,7 @@ import {
   emptyWorldInput,
   generateVoxelChunk,
   indexToLocal,
+  isValidVoxelDelta,
   parseVoxelDeltas,
   raycastVoxel,
   serializeVoxelDeltas,
@@ -231,5 +232,46 @@ describe('welt3d Voxel-Chunk-Engine (#1620)', () => {
       [0, 0, 0, idx, BLOCK_DIRT],
     ]);
     expect(parseVoxelDeltas(tainted)).toEqual([[0, 0, 0, idx, BLOCK_DIRT]]);
+  });
+});
+
+describe('Delta-Tupel mit Zustand (WA-N)', () => {
+  const idx = chunkIndex(4, 9, 12);
+
+  it('akzeptiert 5er-Tupel (alte Stände) und 6er-Tupel mit meta 0..255', () => {
+    expect(isValidVoxelDelta([0, 0, 0, idx, BLOCK_STONE])).toBe(true);
+    expect(isValidVoxelDelta([0, 0, 0, idx, BLOCK_STONE, 0])).toBe(true);
+    expect(isValidVoxelDelta([0, 0, 0, idx, BLOCK_STONE, 255])).toBe(true);
+  });
+
+  it('weist ungültiges meta und falsche Längen ab', () => {
+    expect(isValidVoxelDelta([0, 0, 0, idx, BLOCK_STONE, 256])).toBe(false);
+    expect(isValidVoxelDelta([0, 0, 0, idx, BLOCK_STONE, -1])).toBe(false);
+    expect(isValidVoxelDelta([0, 0, 0, idx, BLOCK_STONE, 1.5])).toBe(false);
+    expect(isValidVoxelDelta([0, 0, 0, idx, BLOCK_STONE, '1'])).toBe(false);
+    expect(isValidVoxelDelta([0, 0, 0, idx, BLOCK_STONE, 1, 2])).toBe(false);
+    expect(isValidVoxelDelta([0, 0, 0, idx])).toBe(false);
+  });
+
+  it('parseVoxelDeltas behält meta ungleich 0 und lässt 5er-Stände unverändert', () => {
+    const raw = JSON.stringify([
+      [0, 0, 0, idx, BLOCK_STONE],
+      [0, 0, 0, idx + 1, BLOCK_DIRT, 7],
+      [0, 0, 0, idx + 2, BLOCK_DIRT, 0],
+      [0, 0, 0, idx + 3, BLOCK_DIRT, 300],
+    ]);
+    expect(parseVoxelDeltas(raw)).toEqual([
+      [0, 0, 0, idx, BLOCK_STONE],
+      [0, 0, 0, idx + 1, BLOCK_DIRT, 7],
+      [0, 0, 0, idx + 2, BLOCK_DIRT],
+    ]);
+  });
+
+  it('das Gitter nimmt 6er-Deltas an und setzt den Block', () => {
+    const grid = new VoxelWorldGrid('seed');
+    const dirty = grid.applyDelta([0, 1, 0, idx, BLOCK_STONE, 3]);
+    expect(dirty.length).toBeGreaterThan(0);
+    const [lx, ly, lz] = indexToLocal(idx);
+    expect(grid.getBlock(lx, CHUNK_SIZE + ly, lz)).toBe(BLOCK_STONE);
   });
 });

@@ -14,7 +14,11 @@ export {
   type KloetzchenDocument,
 } from './storage';
 export {
+  KLOETZCHEN_BAU_MAX,
+  KLOETZCHEN_BLOCK_FORMAT,
+  KLOETZCHEN_NEWER_WORLD_NOTICE,
   KLOETZCHEN_WORLD_BOUNDS,
+  isNewerKloetzchenEvent,
   applyKloetzchenEvent,
   hasKloetzchenBuildPermission,
   isValidKloetzchenEvent,
