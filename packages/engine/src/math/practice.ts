@@ -5,9 +5,14 @@
  *
  * Schreibweise des Texts: Teile mit „.“ getrennt – `1.<Rechenart>.<Summanden>.<von-bis>.<von-bis>.<Bedingung>.<Anzahl>.<Modus>.<Verfahren>.<je Kind>.<Seed>`,
  * z. B. `1.p.2.100-999.100-999.e.10.g.-.0.k3x9a2`. Beim Teilen steht nie eine Lösung darin, die Aufgaben entstehen auf dem Gerät.
+ *
+ * Dezimalzahlen (#1780): Ein zwölfter Teil `<Stellen><e|v>` (z. B. `2e`, `3v`) schaltet Dezimalzahlen mit bis zu so vielen Nachkommastellen ein;
+ * `e` heißt alle Zahlen haben genau so viele, `v` jede zufällig 0 bis so viele (verschieden viele, wie bei „3,75 + 12,4“). Fehlt der Teil, sind es
+ * ganze Zahlen (alte Links bleiben gültig). Die Zahlenbereiche zählen dann die Ziffern ohne Komma (3-stellig und 2 Stellen: 1,00 bis 9,99).
+ * Division mit Dezimalzahlen geht immer bis zum Ende auf (Nullen anhängen, kein Rest); ein Dezimal-Teiler kommt nur bei `v` vor (0,2 bis 0,9).
  */
 import { Rng } from '../random';
-import { SUBTRACTION_METHODS, validateWrittenTask, type SubtractionMethod, type WrittenOp, type WrittenTask } from './written';
+import { decimalText, scaleToCommon, SUBTRACTION_METHODS, validateWrittenTask, writtenDecimals, type SubtractionMethod, type WrittenOp, type WrittenTask } from './written';
 
 export type PracticeMode = 'watch' | 'guided' | 'free';
 /** Addition/Subtraktion: Übertrag bzw. Entbündeln in keiner, genau einer oder mehreren Spalten (oder egal). */
@@ -37,10 +42,15 @@ export interface PracticeSpec {
   /** Jedes Kind bekommt andere Zahlen (der Seed wird auf dem Gerät mit einer Kennung des Geräts gemischt). */
   perChild: boolean;
   seed: string;
+  /** Dezimalzahlen (#1780): höchstens so viele Nachkommastellen (0 = ganze Zahlen). */
+  decimals: number;
+  /** Bei Dezimalzahlen: jede Zahl hat zufällig 0 bis `decimals` Stellen statt genau `decimals`. */
+  mixedDecimals: boolean;
 }
 
 export const PRACTICE_MAX_NUMBER = 999_999;
 export const PRACTICE_MAX_COUNT = 30;
+export const PRACTICE_MAX_DECIMALS = 3;
 export const DEFAULT_SUBTRACTION_METHOD: SubtractionMethod = 'abziehen-entbuendeln';
 
 export const SUBTRACTION_METHOD_LABELS: Readonly<Record<SubtractionMethod, string>> = {
@@ -76,24 +86,27 @@ export function normalizePractice(spec: PracticeSpec): PracticeSpec {
   let b = normRange(spec.b);
   if (op === 'div') b = { min: Math.max(2, b.min), max: Math.max(2, b.max) };
   const method = op === 'sub' && spec.method && SUBTRACTION_METHODS.includes(spec.method) ? spec.method : undefined;
+  const decimals = clampInt(spec.decimals ?? 0, 0, PRACTICE_MAX_DECIMALS);
   return {
     op,
     terms: op === 'add' ? clampInt(spec.terms, 2, 4) : 2,
     a,
     b,
     carry: op === 'add' || op === 'sub' ? spec.carry : 'any',
-    remainder: op === 'div' ? spec.remainder : 'any',
+    remainder: op === 'div' && decimals === 0 ? spec.remainder : 'any',
     count: clampInt(spec.count, 1, PRACTICE_MAX_COUNT),
     mode: spec.mode,
     ...(method ? { method } : {}),
     perChild: spec.perChild === true,
     seed: spec.seed,
+    decimals,
+    mixedDecimals: decimals > 0 && spec.mixedDecimals === true,
   };
 }
 
 /** Die Spalten, in denen beim Addieren ein Übertrag entsteht bzw. beim Subtrahieren entbündelt wird. */
 export function carryColumns(task: WrittenTask): number {
-  const ops = task.operands;
+  const ops = task.op === 'add' || task.op === 'sub' ? scaleToCommon(task).scaled : task.operands;
   if (task.op === 'add') {
     let carry = 0;
     let cols = 0;
@@ -122,25 +135,61 @@ const carryOk = (carry: PracticeCarry, cols: number): boolean => carry === 'any'
 
 const between = (rng: Rng, r: PracticeRange): number => r.min + rng.int(r.max - r.min + 1);
 
+/** Aufgabe mit Dezimalzahlen: `places` je Zahl; ohne Stellen bleibt `decimals` weg. */
+const withDecimals = (op: WrittenOp, operands: number[], places: number[]): WrittenTask => ({ op, operands, ...(places.some((p) => p > 0) ? { decimals: places } : {}) });
+
 /** Ein Versuch, eine Aufgabe zu ziehen; null, wenn die Bedingungen verfehlt wurden. */
 function draw(spec: PracticeSpec, rng: Rng): WrittenTask | null {
+  const dec = spec.decimals > 0;
+  const placesOf = (): number => (!dec ? 0 : spec.mixedDecimals ? rng.int(spec.decimals + 1) : spec.decimals);
   let task: WrittenTask;
   switch (spec.op) {
-    case 'add':
-      task = { op: 'add', operands: [between(rng, spec.a), ...Array.from({ length: spec.terms - 1 }, () => between(rng, spec.b))] };
+    case 'add': {
+      const operands = [between(rng, spec.a), ...Array.from({ length: spec.terms - 1 }, () => between(rng, spec.b))];
+      const places = operands.map(placesOf);
+      if (dec && places.every((p) => p === 0)) return null;
+      task = dec ? withDecimals('add', operands, places) : { op: 'add', operands };
       break;
+    }
     case 'sub': {
       const x = between(rng, spec.a);
       const y = between(rng, spec.b);
-      task = { op: 'sub', operands: [Math.max(x, y), Math.min(x, y)] };
+      if (!dec) {
+        task = { op: 'sub', operands: [Math.max(x, y), Math.min(x, y)] };
+        break;
+      }
+      const dx = placesOf();
+      const dy = placesOf();
+      if (dx === 0 && dy === 0) return null;
+      const P = Math.max(dx, dy);
+      const [big, small] = x * 10 ** (P - dx) >= y * 10 ** (P - dy) ? [[x, dx], [y, dy]] : [[y, dy], [x, dx]];
+      task = withDecimals('sub', [big![0]!, small![0]!], [big![1]!, small![1]!]);
       break;
     }
-    case 'mul':
-      task = { op: 'mul', operands: [between(rng, spec.a), between(rng, spec.b)] };
+    case 'mul': {
+      const operands = [between(rng, spec.a), between(rng, spec.b)];
+      const places = [placesOf(), placesOf()];
+      if (dec && places.every((p) => p === 0)) return null;
+      task = dec ? withDecimals('mul', operands, places) : { op: 'mul', operands };
       break;
+    }
     default: {
       const divisor = between(rng, spec.b);
       let dividend: number;
+      if (dec) {
+        // Mit Dezimalzahlen geht die Division immer ganz auf; bei der Hälfte der Aufgaben ist der Dividend ein Vielfaches des Teilers.
+        const dd = placesOf();
+        const dv = spec.mixedDecimals ? rng.int(2) : 0;
+        if (rng.int(2) === 0) {
+          const lo = Math.ceil(Math.max(spec.a.min, divisor) / divisor);
+          const hi = Math.floor(spec.a.max / divisor);
+          if (hi < lo) return null;
+          dividend = divisor * (lo + rng.int(hi - lo + 1));
+        } else dividend = between(rng, spec.a);
+        task = withDecimals('div', [dividend, divisor], [dd, dv]);
+        if (dd === 0 && dv === 0) task = { op: 'div', operands: [dividend, divisor], exact: true };
+        break;
+      }
       if (spec.remainder === 'none') {
         const lo = Math.ceil(Math.max(spec.a.min, divisor) / divisor);
         const hi = Math.floor(spec.a.max / divisor);
@@ -179,7 +228,7 @@ export function generatePractice(input: PracticeSpec, personal = ''): PracticeTa
   while (tasks.length < spec.count && attempts-- > 0) {
     const task = draw(spec, rng);
     if (!task) continue;
-    const key = task.operands.join(',');
+    const key = `${task.operands.join(',')}|${(task.decimals ?? []).join(',')}`;
     if (seen.has(key)) continue;
     seen.add(key);
     tasks.push(task);
@@ -187,10 +236,11 @@ export function generatePractice(input: PracticeSpec, personal = ''): PracticeTa
   return { tasks, shortfall: spec.count - tasks.length };
 }
 
-/** Der Aufruf, wie ihn das Antwort-Werkzeug liest, z. B. `schriftlich(minus; 532; 278)`. */
+/** Der Aufruf, wie ihn das Antwort-Werkzeug liest, z. B. `schriftlich(minus; 532; 278)` oder `schriftlich(plus; 3,75; 12,4)`. */
 export function practiceToolSpec(task: WrittenTask): string {
-  const word = { add: 'plus', sub: 'minus', mul: 'mal', div: 'geteilt' }[task.op];
-  return `schriftlich(${[word, ...task.operands].join('; ')})`;
+  const word = { add: 'plus', sub: 'minus', mul: 'mal', div: task.exact ? 'geteilt-dezimal' : 'geteilt' }[task.op];
+  const dec = writtenDecimals(task);
+  return `schriftlich(${[word, ...task.operands.map((n, i) => decimalText(n, dec[i]!))].join('; ')})`;
 }
 
 // ---------------------------------------------------------------- Link-Text
@@ -218,7 +268,9 @@ export function encodePractice(input: PracticeSpec): string {
   const s = normalizePractice(input);
   const extra = s.op === 'div' ? REMAINDER_CODES[s.remainder] : CARRY_CODES[s.carry];
   const method = s.method ? String(SUBTRACTION_METHODS.indexOf(s.method)) : '-';
-  return ['1', OP_CODES[s.op], s.terms, `${s.a.min}-${s.a.max}`, `${s.b.min}-${s.b.max}`, extra, s.count, MODE_CODES[s.mode], method, s.perChild ? '1' : '0', s.seed.replace(/[^a-z0-9]/g, '').slice(0, 12) || 'x'].join('.');
+  const parts: (string | number)[] = ['1', OP_CODES[s.op], s.terms, `${s.a.min}-${s.a.max}`, `${s.b.min}-${s.b.max}`, extra, s.count, MODE_CODES[s.mode], method, s.perChild ? '1' : '0', s.seed.replace(/[^a-z0-9]/g, '').slice(0, 12) || 'x'];
+  if (s.decimals > 0) parts.push(`${s.decimals}${s.mixedDecimals ? 'v' : 'e'}`);
+  return parts.join('.');
 }
 
 const RANGE = /^(\d{1,6})-(\d{1,6})$/;
@@ -227,7 +279,9 @@ const RANGE = /^(\d{1,6})-(\d{1,6})$/;
 export function decodePractice(code: string): PracticeSpec | null {
   if (typeof code !== 'string' || code.length > 120) return null;
   const parts = code.split('.');
-  if (parts.length !== 11 || parts[0] !== '1') return null;
+  if ((parts.length !== 11 && parts.length !== 12) || parts[0] !== '1') return null;
+  const decimalsC = parts[11];
+  if (decimalsC !== undefined && !/^[1-3][ev]$/.test(decimalsC)) return null;
   const [, opC, termsC, aC, bC, extraC, countC, modeC, methodC, childC, seed] = parts as [string, string, string, string, string, string, string, string, string, string, string];
   const op = OPS.get(opC);
   const mode = MODES.get(modeC);
@@ -258,6 +312,8 @@ export function decodePractice(code: string): PracticeSpec | null {
     ...(method ? { method } : {}),
     perChild: childC === '1',
     seed,
+    decimals: decimalsC ? Number(decimalsC[0]) : 0,
+    mixedDecimals: decimalsC?.[1] === 'v',
   };
   // Nur Links annehmen, die genau so entstehen könnten (keine umgedrehten Bereiche, keine Zahlen außerhalb der Grenzen).
   if (spec.a.min > spec.a.max || spec.b.min > spec.b.max || spec.a.max > PRACTICE_MAX_NUMBER || spec.b.max > PRACTICE_MAX_NUMBER) return null;
@@ -277,4 +333,6 @@ export const PRACTICE_DEFAULT: PracticeSpec = {
   mode: 'guided',
   perChild: false,
   seed: 'start1',
+  decimals: 0,
+  mixedDecimals: false,
 };

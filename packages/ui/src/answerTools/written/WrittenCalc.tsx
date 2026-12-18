@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { writtenLayout, type WrittenAnswerTool, type WrittenLayout } from '@brett-und-blatt/engine';
+import { writtenLayout, writtenTaskText, type WrittenAnswerTool, type WrittenLayout } from '@brett-und-blatt/engine';
 import { useInputIntent } from '../../input/InputContext';
 import { findNextFocusTarget } from '../../input/spatialNav';
 import type { AnswerToolProps } from '../types';
@@ -10,6 +10,7 @@ import {
   checkAll,
   confirmKey,
   eraseKey,
+  expectsComma,
   expectsRemainder,
   feedbackText,
   initialCalcState,
@@ -18,6 +19,7 @@ import {
   pressKey,
   selectCell,
   submitText,
+  visibleCommas,
   visibleLines,
   type CalcState,
   type WrittenMode,
@@ -43,8 +45,7 @@ export interface WrittenCalcProps extends AnswerToolProps {
   onMistake?: (error?: string) => void;
 }
 
-const OP_SIGNS = { add: '+', sub: '−', mul: '·', div: ':' } as const;
-const taskText = (layout: WrittenLayout): string => layout.task.operands.join(` ${OP_SIGNS[layout.task.op]} `);
+const taskText = (layout: WrittenLayout): string => writtenTaskText(layout.task);
 
 export function WrittenCalc(props: WrittenCalcProps) {
   // Nur für Aufgaben des schriftlichen Rechnens (das Register ruft es nur dafür).
@@ -68,8 +69,10 @@ function Calc({ layout, mode, onSubmit, disabled, autoFocus, autoPlay, onMistake
   const sent = useRef(false);
   const views = cellViews(layout, state, mode);
   const lines = visibleLines(layout, state, mode);
+  const commas = visibleCommas(layout, state, mode);
   const finished = isFinished(layout, state, mode);
   const remainder = expectsRemainder(layout);
+  const comma = expectsComma(layout);
   const free = mode === 'free';
 
   const apply = (f: (s: CalcState) => CalcState) => {
@@ -152,7 +155,7 @@ function Calc({ layout, mode, onSubmit, disabled, autoFocus, autoPlay, onMistake
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.ctrlKey || e.metaKey || e.altKey || disabled) return;
     const onButton = e.target instanceof HTMLElement && e.target.tagName === 'BUTTON' && !e.target.hasAttribute('data-wcell');
-    if (/^\d$/.test(e.key) || (remainder && e.key.toLowerCase() === 'r')) {
+    if (/^\d$/.test(e.key) || (remainder && e.key.toLowerCase() === 'r') || (comma && (e.key === ',' || e.key === '.'))) {
       e.preventDefault();
       press(e.key);
     } else if (e.key === 'Backspace' || e.key === 'Delete') {
@@ -184,7 +187,7 @@ function Calc({ layout, mode, onSubmit, disabled, autoFocus, autoPlay, onMistake
   else if (state.checked) message = 'Alles richtig! Gib deine Antwort ab.';
   else message = 'Schreibe die Ziffern in die Kästchen. Wähle ein Kästchen mit Tippen oder den Pfeiltasten, „OK“ springt weiter.';
 
-  const keys = [...'1234567890', ...(remainder ? ['R'] : [])];
+  const keys = [...'1234567890', ...(remainder ? ['R'] : []), ...(comma ? [','] : [])];
   const padVisible = mode !== 'watch' && !(mode === 'guided' && finished);
 
   return (
@@ -198,7 +201,7 @@ function Calc({ layout, mode, onSubmit, disabled, autoFocus, autoPlay, onMistake
             .filter((v) => v.visible)
             .map((v) => {
               const { cell } = v;
-              const className = ['bub-wcalc-cell', `bub-wcalc-${cell.role}`, cell.small ? 'bub-wcalc-small' : '', cell.given ? 'bub-wcalc-given' : 'bub-wcalc-written', v.slot ? 'bub-wcalc-slot' : '', v.current ? 'bub-wcalc-current' : '', v.struck ? 'bub-wcalc-struck' : '', v.marked ? 'bub-wcalc-marked' : ''].filter(Boolean).join(' ');
+              const className = ['bub-wcalc-cell', `bub-wcalc-${cell.role}`, cell.small ? 'bub-wcalc-small' : '', cell.given ? 'bub-wcalc-given' : 'bub-wcalc-written', cell.pad ? 'bub-wcalc-zero' : '', v.slot ? 'bub-wcalc-slot' : '', v.current ? 'bub-wcalc-current' : '', v.struck ? 'bub-wcalc-struck' : '', v.marked ? 'bub-wcalc-marked' : ''].filter(Boolean).join(' ');
               const place = { gridRow: cell.row + 1, gridColumn: cell.col + 1 };
               if (free && v.slot) {
                 return (
@@ -214,6 +217,11 @@ function Calc({ layout, mode, onSubmit, disabled, autoFocus, autoPlay, onMistake
                 </span>
               );
             })}
+          {commas.map((c, i) => (
+            <span key={`m${i}`} className={`bub-wcalc-dot${c.result ? ' bub-wcalc-dot-result' : ''}`} aria-hidden="true" style={{ gridRow: c.row + 1, gridColumn: c.col + 1 }}>
+              ,
+            </span>
+          ))}
           {lines.map((l, i) => (
             <span key={`l${i}`} className="bub-wcalc-line" aria-hidden="true" style={{ gridRow: l.row + 1, gridColumn: `${l.fromCol + 1} / ${l.toCol + 2}` }} />
           ))}
@@ -225,7 +233,7 @@ function Calc({ layout, mode, onSubmit, disabled, autoFocus, autoPlay, onMistake
       {padVisible && (
         <div className="bub-wcalc-pad" role="group" aria-label="Ziffernblock">
           {keys.map((k) => (
-            <button key={k} type="button" className="bub-game-button bub-wcalc-key" disabled={disabled} onClick={() => press(k)} aria-label={k === 'R' ? 'Rest' : k}>
+            <button key={k} type="button" className="bub-game-button bub-wcalc-key" disabled={disabled} onClick={() => press(k)} aria-label={k === 'R' ? 'Rest' : k === ',' ? 'Komma' : k}>
               {k}
             </button>
           ))}

@@ -1,4 +1,4 @@
-import { PRACTICE_OP_LABELS, SUBTRACTION_METHOD_LABELS, writtenLayout, type PracticeSpec, type SubtractionMethod, type WrittenLayout, type WrittenTask } from '@brett-und-blatt/engine';
+import { PRACTICE_OP_LABELS, SUBTRACTION_METHOD_LABELS, writtenLayout, writtenTaskText, type PracticeSpec, type SubtractionMethod, type WrittenLayout, type WrittenTask } from '@brett-und-blatt/engine';
 import { useMemo, type CSSProperties } from 'react';
 
 /*
@@ -17,15 +17,22 @@ function Grid({ layout, solved, extraRows }: { layout: WrittenLayout; solved: bo
   const rows = layout.rows + extraRows;
   const style = { gridTemplateColumns: widths.map((w) => `${SIZE * w}mm`).join(' '), gridTemplateRows: `repeat(${rows}, ${SIZE}mm)` } as CSSProperties;
   return (
-    <div className="bub-rp-raster" style={style} role="img" aria-label={`Raster für ${layout.task.operands.join(' ')}`}>
+    <div className="bub-rp-raster" style={style} role="img" aria-label={`Raster für ${writtenTaskText(layout.task)}`}>
       {Array.from({ length: rows * layout.cols }, (_, i) => (
         <span key={`k${i}`} className="bub-rp-karo" style={{ gridRow: Math.floor(i / layout.cols) + 1, gridColumn: (i % layout.cols) + 1 }} />
       ))}
       {layout.cells
         .filter((c) => solved || c.given)
         .map((c) => (
-          <span key={c.id} className={`bub-rp-zelle${c.small ? ' bub-rp-klein' : ''}${solved && struck.has(c.id) ? ' bub-rp-weg' : ''}`} style={{ gridRow: c.row + 1, gridColumn: c.col + 1 }}>
+          <span key={c.id} className={`bub-rp-zelle${c.small ? ' bub-rp-klein' : ''}${c.pad ? ' bub-rp-null' : ''}${solved && struck.has(c.id) ? ' bub-rp-weg' : ''}`} style={{ gridRow: c.row + 1, gridColumn: c.col + 1 }}>
             {c.text}
+          </span>
+        ))}
+      {layout.commas
+        .filter((k) => solved || k.step === undefined)
+        .map((k, i) => (
+          <span key={`m${i}`} className="bub-rp-komma" style={{ gridRow: k.row + 1, gridColumn: k.col + 1 }}>
+            ,
           </span>
         ))}
       {solved &&
@@ -70,6 +77,8 @@ const CSS = `
 .bub-rp-karo{border:.2mm solid #9db3c9}
 .bub-rp-zelle{display:flex;align-items:center;justify-content:center;font:600 14pt/1 ui-monospace,monospace;position:relative;z-index:1}
 .bub-rp-klein{font-size:8pt;font-weight:500;color:#333;align-items:flex-start;justify-content:flex-end}
+.bub-rp-null{color:#888;font-weight:400}
+.bub-rp-komma{align-self:end;justify-self:end;transform:translate(50%,0);z-index:2;font:800 16pt/.55 ui-monospace,monospace}
 .bub-rp-weg::after{content:'';position:absolute;left:12%;right:12%;top:50%;border-top:.4mm solid #000;transform:rotate(-25deg)}
 .bub-rp-strich{align-self:start;border-top:.5mm solid #000;z-index:1}
 `;

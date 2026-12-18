@@ -1,4 +1,4 @@
-import { checkWrittenStep, errorRuleLabel, type WrittenCell, type WrittenLayout, type WrittenPlace } from '@brett-und-blatt/engine';
+import { checkWrittenStep, errorRuleLabel, type WrittenCell, type WrittenComma, type WrittenLayout, type WrittenPlace } from '@brett-und-blatt/engine';
 
 /*
  * Zustand und Regeln des schriftlichen Rechnens auf Karopapier (#1776), ohne Oberfläche: Die Komponente `WrittenCalc` zeichnet nur, was
@@ -104,6 +104,11 @@ export function visibleLines(layout: WrittenLayout, state: CalcState, mode: Writ
   return layout.lines.filter((l) => l.step === undefined || stepDone(layout, state, mode, l.step));
 }
 
+/** Kommas der Dezimalzahlen, die jetzt zu sehen sind (die ohne `step` von Anfang an, die anderen nach ihrem Schritt). */
+export function visibleCommas(layout: WrittenLayout, state: CalcState, mode: WrittenMode): WrittenComma[] {
+  return layout.commas.filter((c) => c.step === undefined || stepDone(layout, state, mode, c.step));
+}
+
 /** Wie viele Zeichen passen in das Kästchen des Schritts? Kleine Notizen („10“) zwei, sonst eins. */
 export function maxLength(layout: WrittenLayout, cell: WrittenCell): number {
   const i = stepOfCell(layout, cell.id);
@@ -115,12 +120,17 @@ export function expectsRemainder(layout: WrittenLayout): boolean {
   return layout.steps.some((s) => s.expected.toUpperCase() === 'R');
 }
 
+/** Erwartet ein Schritt ein Komma (Division mit Dezimalzahlen)? Dann zeigt der Ziffernblock die Taste „,“. */
+export function expectsComma(layout: WrittenLayout): boolean {
+  return layout.steps.some((s) => s.expected === ',');
+}
+
 const isDigit = (key: string): boolean => /^\d$/.test(key);
 
 /** Eine Taste (Ziffer oder „R“) drücken. */
 export function pressKey(layout: WrittenLayout, state: CalcState, mode: WrittenMode, rawKey: string): CalcState {
-  const key = rawKey.toUpperCase();
-  if (mode === 'watch' || (!isDigit(key) && key !== 'R')) return state;
+  const key = rawKey === '.' ? ',' : rawKey.toUpperCase();
+  if (mode === 'watch' || (!isDigit(key) && key !== 'R' && !(key === ',' && expectsComma(layout)))) return state;
   if (mode === 'guided') {
     const step = layout.steps[state.step];
     if (!step) return state;
@@ -202,17 +212,34 @@ export function allCorrect(layout: WrittenLayout, state: CalcState): boolean {
   return layout.steps.every((s, i) => checkWrittenStep(layout, i, state.values[s.cellId] ?? '').ok);
 }
 
-/** Allein: Was das Kind in der Ergebniszeile geschrieben hat, als Antworttext („163“, „105 R 4“); leer, wenn noch nichts dasteht. */
+/** Allein: Was das Kind in der Ergebniszeile geschrieben hat, als Antworttext („163“, „16,15“, „105 R 4“); leer, wenn noch nichts dasteht. */
 export function writtenAnswer(layout: WrittenLayout, values: Readonly<Record<string, string>>): string {
   const byCol = (cells: WrittenCell[]) => cells.sort((a, b) => a.col - b.col).map((c) => values[c.id] ?? '').join('');
   const stripZeros = (digits: string) => digits.replace(/^0+(?=\d)/, '');
   const of = (...roles: WrittenCell['role'][]) => layout.cells.filter((c) => !c.given && roles.includes(c.role) && c.step !== undefined && !c.auto);
-  if (layout.task.op !== 'div') return stripZeros(byCol(of('result')));
-  const quotient = stripZeros(byCol(of('quotient')));
-  const letterId = layout.steps.find((st) => st.expected.toUpperCase() === 'R')?.cellId;
-  const rest = byCol(of('remainder'));
-  const hasR = letterId ? (values[letterId] ?? '').toUpperCase() === 'R' : false;
-  return [quotient, hasR || rest ? 'R' : '', rest].filter(Boolean).join(' ');
+  if (layout.task.op === 'div') {
+    const quotient = stripZeros(byCol(of('quotient', 'comma')));
+    const letterId = layout.steps.find((st) => st.expected.toUpperCase() === 'R')?.cellId;
+    const rest = byCol(of('remainder'));
+    const hasR = letterId ? (values[letterId] ?? '').toUpperCase() === 'R' : false;
+    return [quotient, hasR || rest ? 'R' : '', rest].filter(Boolean).join(' ');
+  }
+  const cells = of('result').sort((a, b) => a.col - b.col);
+  const digits = cells.map((c) => values[c.id] ?? '');
+  const resultCommas = layout.commas.filter((c) => c.result);
+  if (layout.task.op === 'mul' && resultCommas.length > 0) {
+    // Multiplikation: Das Komma setzt die Zahl der Nachkommastellen, die das Kind geschrieben hat.
+    const placesId = layout.steps.find((st) => st.kind === 'places')?.cellId;
+    const places = Number(placesId ? (values[placesId] ?? '') : '');
+    const all = digits.join('');
+    if (!all) return '';
+    if (!Number.isInteger(places) || places <= 0) return stripZeros(all);
+    const padded = all.padStart(places + 1, '0');
+    return `${padded.slice(0, padded.length - places)},${padded.slice(padded.length - places)}`;
+  }
+  // Addition und Subtraktion: Das Komma steht an der vorgegebenen Stelle (unter den Kommas der Zahlen).
+  const out = cells.map((c, i) => `${digits[i]}${resultCommas.some((k) => k.col === c.col) && digits[i] ? ',' : ''}`).join('');
+  return stripZeros(out);
 }
 
 /** Die Antwort, die am Ende abgegeben wird: Geführt und Zuschauen das richtige Ergebnis, Allein die Ergebniszeile des Kindes. */
@@ -225,7 +252,7 @@ export function isFinished(layout: WrittenLayout, state: CalcState, mode: Writte
   return mode !== 'free' && state.step >= layout.steps.length;
 }
 
-const PLACE_NAMES: Record<WrittenPlace, string> = { E: 'Einer', Z: 'Zehner', H: 'Hunderter', T: 'Tausender', ZT: 'Zehntausender', HT: 'Hunderttausender', M: 'Millionen', ZM: 'Zehnmillionen', HM: 'Hundertmillionen' };
+const PLACE_NAMES: Record<WrittenPlace, string> = { E: 'Einer', Z: 'Zehner', H: 'Hunderter', T: 'Tausender', ZT: 'Zehntausender', HT: 'Hunderttausender', M: 'Millionen', ZM: 'Zehnmillionen', HM: 'Hundertmillionen', d1: 'Zehntel', d2: 'Hundertstel', d3: 'Tausendstel', d4: 'Zehntausendstel' };
 const ROLE_NAMES: Record<WrittenCell['role'], string> = {
   digit: 'Ziffer',
   operator: 'Zeichen',
@@ -239,6 +266,8 @@ const ROLE_NAMES: Record<WrittenCell['role'], string> = {
   difference: 'Differenz',
   'bring-down': 'Heruntergeholte Ziffer',
   remainder: 'Rest',
+  comma: 'Komma',
+  places: 'Anzahl der Stellen',
 };
 
 /** Name des Kästchens für Screenreader, z. B. „Zehner, Ergebnis“ (ohne Stelle: „Teilprodukt, Zeile 2“). */
@@ -255,6 +284,10 @@ const HINTS: Record<string, string> = {
   'einmaleins-fehler': 'Schau noch einmal im Einmaleins nach.',
   'null-im-quotienten': 'Passt der Teiler nicht hinein, schreibst du eine 0 ins Ergebnis.',
   'rest-zu-gross': 'Der Rest muss kleiner sein als der Teiler.',
+  'nachkommastellen-gezaehlt': 'Zähle die Nachkommastellen beider Zahlen zusammen: Jede Stelle hinter dem Komma zählt, bei beiden Faktoren.',
+  'komma-vergessen': 'Das Komma darf nicht fehlen: Zähle die Nachkommastellen beider Zahlen.',
+  'komma-nicht-verschoben': 'Der Teiler soll eine ganze Zahl werden: Schiebe das Komma in beiden Zahlen nach rechts.',
+  'komma-nur-einmal-verschoben': 'Schiebe das Komma so oft, bis der Teiler eine ganze Zahl ist – in beiden Zahlen gleich weit.',
 };
 
 /** Der Hinweis zu einer Rückmeldung, kindgerecht; bei unbekannter Fehlerart mit dem Namen aus `errors.ts`. */

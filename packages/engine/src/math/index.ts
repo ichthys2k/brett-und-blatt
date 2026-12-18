@@ -79,6 +79,11 @@ export {
   writtenLayout,
   checkWrittenStep,
   validateWrittenTask,
+  writtenTaskText,
+  writtenDecimals,
+  isDecimalTask,
+  decimalText,
+  MAX_DECIMALS,
   SUBTRACTION_METHODS,
   type WrittenOp,
   type SubtractionMethod,
@@ -90,6 +95,7 @@ export {
   type WrittenTrap,
   type WrittenStep,
   type WrittenLine,
+  type WrittenComma,
   type WrittenLayout,
 } from './written';
 export {
@@ -179,6 +185,7 @@ export {
   DEFAULT_SUBTRACTION_METHOD,
   PRACTICE_DEFAULT,
   PRACTICE_MAX_COUNT,
+  PRACTICE_MAX_DECIMALS,
   PRACTICE_MAX_NUMBER,
   PRACTICE_MODE_LABELS,
   PRACTICE_OP_LABELS,

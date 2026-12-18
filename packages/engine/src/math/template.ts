@@ -36,7 +36,7 @@ import { answerToolCode, answerToolError, checkToolShape, SIGNED_TOOLS, splitToo
 import type { AnswerToolName } from './tools';
 import { checkCondition, evalExpr, evalSurd, exprVariables, parseCondition, parseExpr, type Condition, type Expr } from './expr';
 import { approxRational, formatSurd, surd, surdEq, surdToNumber, surdToTex, type Surd } from './surd';
-import { add, cmp, COMPARISON_SIGNS, formatRational, GROUP_SEPARATOR, MathError, mul, NUMBER_FORMATS, numberTextToTex, parseRational, fractionToTex, rat, sub, toNumber as ratToNumber, type NumberFormat, type Rational } from './rational';
+import { add, cmp, COMPARISON_SIGNS, formatDecimal, formatRational, GROUP_SEPARATOR, MathError, mul, NUMBER_FORMATS, numberTextToTex, parseRational, fractionToTex, rat, sub, toNumber as ratToNumber, type NumberFormat, type Rational } from './rational';
 import { splitMath } from '../anki/math';
 
 export interface TaskTemplateSource {
@@ -318,8 +318,14 @@ export function instantiate(template: CompiledTemplate, rng: Rng, tries = 200): 
       const figure = template.figure ? figureCode({ name: template.figure.name, args: template.figure.args.map((a) => ratToNumber(evalExpr(a, scope))) }) : undefined;
       let tool: string | undefined;
       if (template.tool) {
-        const numbers = template.tool.args.map((a) => {
+        const numbers = template.tool.args.map((a): number | string => {
           const v = evalExpr(a, scope);
+          // Schriftliches Rechnen (#1780) nimmt auch endliche Dezimalzahlen (mit Komma), alle anderen Werkzeuge nur ganze Zahlen.
+          if (template.tool!.name === 'schriftlich' && v.d !== 1 && v.n >= 0) {
+            const text = formatDecimal(v);
+            if (text.startsWith('≈')) throw new MathError('Werkzeug: nur endliche Dezimalzahlen');
+            return text;
+          }
           if (v.d !== 1 || (v.n < 0 && !SIGNED_TOOLS.includes(template.tool!.name))) throw new MathError(`Werkzeug: nur ganze Zahlen ${SIGNED_TOOLS.includes(template.tool!.name) ? '' : 'ab 0'}`.trim());
           return v.n;
         });

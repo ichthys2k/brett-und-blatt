@@ -5,6 +5,7 @@ import {
   newPracticeSeed,
   normalizePractice,
   PRACTICE_MAX_COUNT,
+  PRACTICE_MAX_DECIMALS,
   PRACTICE_MODE_LABELS,
   PRACTICE_OP_LABELS,
   SUBTRACTION_METHOD_LABELS,
@@ -16,6 +17,7 @@ import {
   type PracticeSpec,
   type SubtractionMethod,
   type WrittenOp,
+  writtenTaskText,
 } from '@brett-und-blatt/engine';
 import { KnsActionRow, KnsBanner, KnsChoiceRow, KnsEmpty, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsStepperRow, KnsTextRow, KnsToggleRow, saveSubtractionMethod, useAnswerToolSettings } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useState } from 'react';
@@ -78,6 +80,7 @@ const CARRY_CHOICES = (word: string): { value: PracticeCarry; label: string }[] 
   { value: 'one', label: `${word} in einer Spalte` },
   { value: 'many', label: `${word} in mehreren Spalten` },
 ];
+const DECIMAL_CHOICES = [{ value: '0', label: 'Ganze Zahlen' }, ...Array.from({ length: PRACTICE_MAX_DECIMALS }, (_, i) => ({ value: String(i + 1), label: i === 0 ? 'Bis 1 Nachkommastelle' : `Bis ${i + 1} Nachkommastellen` }))];
 const REMAINDER_CHOICES: { value: PracticeRemainder; label: string }[] = [
   { value: 'any', label: 'Egal' },
   { value: 'none', label: 'Ohne Rest' },
@@ -125,8 +128,23 @@ export function PracticePart() {
         ) : (
           <RangeRows key={`b${spec.op}`} label={secondLabel} value={spec.b} onChange={(b) => set({ b })} />
         )}
+        <KnsChoiceRow
+          label="Dezimalzahlen"
+          hint="Komma unter Komma, Komma setzen nach dem Zählen der Nachkommastellen. Die Zahlenbereiche zählen die Ziffern ohne Komma (3-stellig mit 2 Stellen: 1,00 bis 9,99)."
+          value={String(norm.decimals)}
+          choices={DECIMAL_CHOICES}
+          onChange={(v) => set({ decimals: Number(v) })}
+        />
+        {norm.decimals > 0 && (
+          <KnsToggleRow
+            label="Verschieden viele Nachkommastellen"
+            hint={spec.op === 'div' ? 'Auch der Teiler darf eine Dezimalzahl sein (Komma erst verschieben).' : 'Wie 3,75 + 12,4: fehlende Endnullen ergänzen, Komma unter Komma.'}
+            checked={norm.mixedDecimals}
+            onChange={(mixedDecimals) => set({ mixedDecimals })}
+          />
+        )}
         {(spec.op === 'add' || spec.op === 'sub') && <KnsChoiceRow label={spec.op === 'add' ? 'Übertrag' : 'Entbündeln'} value={spec.carry} choices={CARRY_CHOICES(spec.op === 'add' ? 'Übertrag' : 'Entbündeln')} onChange={(carry) => set({ carry })} />}
-        {spec.op === 'div' && <KnsChoiceRow label="Rest" value={spec.remainder} choices={REMAINDER_CHOICES} onChange={(remainder) => set({ remainder })} />}
+        {spec.op === 'div' && norm.decimals === 0 && <KnsChoiceRow label="Rest" value={spec.remainder} choices={REMAINDER_CHOICES} onChange={(remainder) => set({ remainder })} />}
         <KnsStepperRow label="Anzahl Aufgaben" value={spec.count} min={1} max={PRACTICE_MAX_COUNT} onChange={(count) => set({ count })} />
         <KnsChoiceRow label="Modus" hint="Zuschauen: Schritt für Schritt vorgerechnet. Geführt: Frage für Frage. Allein: das Kind füllt das Raster selbst aus." value={spec.mode} choices={MODES} onChange={(mode: PracticeMode) => set({ mode })} />
         {spec.op === 'sub' && (
@@ -146,7 +164,7 @@ export function PracticePart() {
         {tasks.length > 0 ? (
           <KnsList>
             {tasks.map((t, i) => (
-              <KnsListItem key={t.operands.join()} title={`${i + 1})  ${t.operands.join({ add: ' + ', sub: ' − ', mul: ' · ', div: ' : ' }[t.op])}`} />
+              <KnsListItem key={`${t.operands.join()}|${(t.decimals ?? []).join()}`} title={`${i + 1})  ${writtenTaskText(t)}`} />
             ))}
           </KnsList>
         ) : (

@@ -8,6 +8,10 @@
  *   schriftlich(minus; a; b)       Minuend, Subtrahend (das Verfahren wählt später die Lehrkraft, es steht nicht im Feld)
  *   schriftlich(mal; a; b)
  *   schriftlich(geteilt; a; b)
+ *   schriftlich(geteilt-dezimal; a; b)   Division, die bis zum Ende aufgeht (Nullen anhängen) statt mit Rest, auch bei ganzen Zahlen (7 : 4 = 1,75)
+ *   Dezimalzahlen (#1780): Die Zahlen des Werkzeugs „schriftlich“ dürfen bis zu vier Nachkommastellen haben, das Komma ist der Dezimaltrenner:
+ *   schriftlich(plus; 3,75; 12,4), schriftlich(mal; 3,75; 1,2), schriftlich(geteilt; 0,36; 0,4). Eine Vorlage schreibt wie immer Ausdrücke
+ *   (`schriftlich(plus; a; b)`); die Aufgabe trägt dann die Zahlen mit Komma. Die Nachkommastellen entscheidet der Wert (3,5 → eine Stelle).
  *   stellenwert(legen; zahl)       Stellenwerttafel mit Plättchen (#1778): Zahl legen
  *   stellenwert(buendeln; T; H; Z; E)   vorgelegte Plättchen bündeln
  *   zahlenstrahl(einordnen; von; bis; schritt; zahl[; raster])   Marker auf den Platz der Zahl setzen
@@ -36,7 +40,7 @@ import {
   type ZahlenstrahlMode,
 } from './numberTools';
 import { MathError } from './rational';
-import { validateWrittenTask, writtenLayout, type WrittenOp, type WrittenTask } from './written';
+import { MAX_DECIMALS, validateWrittenTask, writtenLayout, type WrittenOp, type WrittenTask } from './written';
 
 /** Namen der bekannten Werkzeuge. */
 export const ANSWER_TOOLS = ['schriftlich', 'stellenwert', 'zahlenstrahl', 'malkreuz', 'waage', 'gerade'] as const;
@@ -56,8 +60,11 @@ const WORDLESS: readonly AnswerToolName[] = ['malkreuz', 'waage', 'gerade'];
 export const SIGNED_TOOLS: readonly AnswerToolName[] = ['waage', 'gerade'];
 
 /** Rechenzeichen im Feld → Rechenart des schriftlichen Verfahrens. */
-export const WRITTEN_OP_WORDS: Readonly<Record<string, WrittenOp>> = { plus: 'add', minus: 'sub', mal: 'mul', geteilt: 'div' };
+export const WRITTEN_OP_WORDS: Readonly<Record<string, WrittenOp>> = { plus: 'add', minus: 'sub', mal: 'mul', geteilt: 'div', 'geteilt-dezimal': 'div' };
 const OP_WORD: Readonly<Record<WrittenOp, string>> = { add: 'plus', sub: 'minus', mul: 'mal', div: 'geteilt' };
+const EXACT_DIVISION_WORD = 'geteilt-dezimal';
+/** Eine Zahl des Werkzeugs „schriftlich“: ganz oder mit Komma und bis zu vier Nachkommastellen. */
+const WRITTEN_NUMBER = new RegExp(`^\\d{1,9}(,\\d{1,${MAX_DECIMALS}})?$`);
 
 /** Der Beispielaufruf je Werkzeug für Fehlermeldungen. */
 const EXAMPLES: Readonly<Record<AnswerToolName, string>> = {
@@ -136,12 +143,12 @@ export function checkToolShape(name: string, args: readonly string[]): { name: A
 }
 
 /** Der Aufruf mit fertigen Zahlen, wie ihn die Aufgabe trägt, z. B. `schriftlich(minus; 532; 278)`. */
-export function answerToolCode(name: AnswerToolName, word: string, numbers: readonly number[]): string {
+export function answerToolCode(name: AnswerToolName, word: string, numbers: readonly (number | string)[]): string {
   return `${name}(${[...(word ? [word] : []), ...numbers].join('; ')})`;
 }
 
 /** Wie `answerToolCode` für schriftliches Rechnen mit der Rechenart. */
-export const writtenToolCode = (op: WrittenOp, numbers: readonly number[]): string => answerToolCode('schriftlich', OP_WORD[op], numbers);
+export const writtenToolCode = (op: WrittenOp, numbers: readonly (number | string)[], exact = false): string => answerToolCode('schriftlich', op === 'div' && exact ? EXACT_DIVISION_WORD : OP_WORD[op], numbers);
 
 /** Baut die Aufgabe aus einem fertig eingesetzten Aufruf; eine Meldung, wenn sie nicht taugt (Zahlen nur ganz, ab 0, höchstens neun Stellen). */
 function buildTool(spec: string): AnswerTool | string {
@@ -156,8 +163,11 @@ function buildTool(spec: string): AnswerTool | string {
     throw e;
   }
   const signed = SIGNED_TOOLS.includes(shape.name);
-  if (!shape.numbers.every((n) => (signed ? /^-?\d{1,9}$/ : /^\d{1,9}$/).test(n))) return `Werkzeug ${shape.name}: nur ganze Zahlen ${signed ? '' : 'ab 0 '}mit höchstens neun Stellen.`;
-  const numbers = shape.numbers.map(Number);
+  const written = shape.name === 'schriftlich';
+  if (written) {
+    if (!shape.numbers.every((n) => WRITTEN_NUMBER.test(n))) return `Werkzeug schriftlich: nur Zahlen ab 0 mit höchstens neun Ziffern und höchstens ${MAX_DECIMALS} Nachkommastellen (Komma).`;
+  } else if (!shape.numbers.every((n) => (signed ? /^-?\d{1,9}$/ : /^\d{1,9}$/).test(n))) return `Werkzeug ${shape.name}: nur ganze Zahlen ${signed ? '' : 'ab 0 '}mit höchstens neun Stellen.`;
+  const numbers = shape.numbers.map((n) => Number(n.replace(',', '')));
   if (shape.name === 'malkreuz') {
     const task = buildCross(numbers);
     return typeof task === 'string' ? task : { kind: 'malkreuz', task };
@@ -178,7 +188,13 @@ function buildTool(spec: string): AnswerTool | string {
     const task = buildNumberLine(shape.word as ZahlenstrahlMode, numbers);
     return typeof task === 'string' ? task : { kind: 'zahlenstrahl', task };
   }
-  const task: WrittenTask = { op: WRITTEN_OP_WORDS[shape.word]!, operands: numbers };
+  const decimals = shape.numbers.map((n) => (n.includes(',') ? n.length - n.indexOf(',') - 1 : 0));
+  const task: WrittenTask = {
+    op: WRITTEN_OP_WORDS[shape.word]!,
+    operands: numbers,
+    ...(decimals.some((d) => d > 0) ? { decimals } : {}),
+    ...(shape.word === EXACT_DIVISION_WORD ? { exact: true } : {}),
+  };
   return validateWrittenTask(task) ?? { kind: 'schriftlich', task };
 }
 
@@ -212,5 +228,5 @@ export function answerToolResult(tool: AnswerTool): string {
 
 /** Hat die Aufgabe einen Rest (nur Division)? Dann muss die Vorlage das Format `rest` haben. */
 export function answerToolHasRemainder(tool: AnswerTool): boolean {
-  return tool.kind === 'schriftlich' && tool.task.op === 'div' && tool.task.operands[0]! % tool.task.operands[1]! !== 0;
+  return tool.kind === 'schriftlich' && tool.task.op === 'div' && !tool.task.exact && !(tool.task.decimals ?? []).some((d) => d > 0) && tool.task.operands[0]! % tool.task.operands[1]! !== 0;
 }
