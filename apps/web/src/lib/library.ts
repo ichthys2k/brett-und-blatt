@@ -1,3 +1,4 @@
+import { reportStorageFull } from './storageFull';
 import { LIBRARY_KEY } from '@brett-und-blatt/ui';
 import { collectionFromStored, compactCollection, deletePack as deleteDeckPack, emptyCollection, idFromSeed, packIdOf, packsOf, rowsFromText, sanitizeLibrary, savePackRows, textFromRows, type AnkiCollection, type UserPack } from '@brett-und-blatt/engine';
 import { moveShare } from './packShare';
@@ -30,7 +31,8 @@ export function saveCollection(col: AnkiCollection): void {
   try {
     window.localStorage.setItem(LIBRARY_KEY, JSON.stringify(compactCollection(col)));
   } catch {
-    // ohne Speicher gilt die Bibliothek nur bis zum Neuladen
+    // Speicher voll oder gesperrt: der neue Stand geht verloren (kein Zwischenspeicher), das wird gemeldet.
+    reportStorageFull();
   }
   passSyncSoon();
 }

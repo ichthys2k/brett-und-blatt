@@ -24,14 +24,20 @@ const ID_MAX = 100;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** Endliche Zahl ≥ 0, sonst 0. */
+/** Obergrenzen (PKG-12): weit über allem, was man spielend erreicht, aber so klein, dass nichts zu Infinity/NaN überläuft. */
+const AMOUNT_MAX = 1e30;
+const COUNT_MAX = 1e12;
+/** Stück je Gebäude: Der Preis wächst mit 1,12^n und liefe darüber (n ≈ 6000) in Infinity. */
+const BOUGHT_MAX = 5_000;
+
+/** Endliche Zahl ≥ 0 (höchstens `AMOUNT_MAX`), sonst 0. */
 function amount(value: unknown): number {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.min(value, AMOUNT_MAX) : 0;
 }
 
-/** Ganze Zahl ≥ 0, sonst 0. */
+/** Ganze Zahl ≥ 0 (höchstens `COUNT_MAX`), sonst 0. */
 function count(value: unknown): number {
-  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : 0;
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? Math.min(value, COUNT_MAX) : 0;
 }
 
 const validId = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= ID_MAX;
@@ -62,7 +68,7 @@ function sanitizeLedger(raw: unknown): DeviceLedger {
     if (bakes.length > 0) ledger.bakes = bakes.slice(-BAKES_KEPT);
   }
   if (isRecord(raw.bought)) {
-    for (const [id, n] of Object.entries(raw.bought)) if (isBuildingId(id) && count(n) > 0) ledger.bought[id as BuildingId] = count(n);
+    for (const [id, n] of Object.entries(raw.bought)) if (isBuildingId(id) && count(n) > 0) ledger.bought[id as BuildingId] = Math.min(BOUGHT_MAX, count(n));
   }
   if (isRecord(raw.days)) {
     for (const [day, log] of Object.entries(raw.days)) if (DAY.test(day)) ledger.days[day] = sanitizeDay(log);
@@ -198,7 +204,7 @@ function sanitizeKept(raw: unknown): Kept | undefined {
   if (!isRecord(raw)) return undefined;
   const kept: Kept = { earned: amount(raw.earned), clicks: count(raw.clicks), bought: {}, upgrades: {}, guilds: {} };
   if (isRecord(raw.bought)) {
-    for (const [id, n] of Object.entries(raw.bought)) if (isBuildingId(id) && count(n) > 0) kept.bought[id as BuildingId] = count(n);
+    for (const [id, n] of Object.entries(raw.bought)) if (isBuildingId(id) && count(n) > 0) kept.bought[id as BuildingId] = Math.min(BOUGHT_MAX, count(n));
   }
   if (isRecord(raw.upgrades)) {
     for (const [id, n] of Object.entries(raw.upgrades)) if (isUpgradeId(id) && count(n) > 0) kept.upgrades[id] = 1;

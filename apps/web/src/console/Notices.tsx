@@ -8,6 +8,7 @@ import { checkNotice, type RewardNotice } from '../lib/rewards';
 import { activeQuestDefs } from '../lib/questCatalog';
 import { loadQuests, onQuestCompleted, takeCompletedQuests } from '../lib/questStore';
 import { navigate, paths, useRoute } from '../lib/router';
+import { dismissStorageFull, useStorageFull } from '../lib/storageFull';
 
 /** Höchstens so viele Meldungen gleichzeitig; weitere warten, bis eine geschlossen ist. */
 export const NOTICES_MAX = 3;
@@ -27,6 +28,15 @@ function useAnnounceOnce(text: string | null) {
     said.current = text;
     ctx?.announce(text);
   }, [text, ctx]);
+}
+
+function StorageFullNotice() {
+  useAnnounceOnce(t('storage.full'));
+  return (
+    <KnsBanner tone="danger" title={t('storage.full.title')} onClose={dismissStorageFull}>
+      <p>{t('storage.full')}</p>
+    </KnsBanner>
+  );
 }
 
 function UpdateNotice() {
@@ -144,6 +154,7 @@ function useQuestNotices(): { titles: string[]; close: (title: string) => void }
 export function ConsoleNotices() {
   const route = useRoute();
   const updateReady = useUpdateReady();
+  const storageFull = useStorageFull();
   const [reward, setReward] = useState<RewardNotice | null>(null);
   const mission = unseenSummary(useMissionRewards());
   const missionKey = mission.ids.join(',');
@@ -156,6 +167,7 @@ export function ConsoleNotices() {
   }, []);
 
   const notices: ReactElement[] = [];
+  if (storageFull) notices.push(<StorageFullNotice key="storage-full" />);
   if (updateReady) notices.push(<UpdateNotice key="update" />);
   if (mission.count > 0 && missionClosed !== missionKey && MISSION_ROUTES.has(route.name)) notices.push(<MissionNotice key="mission" minutes={mission.minutes} onClose={() => setMissionClosed(missionKey)} />);
   for (const title of quests.titles) notices.push(<QuestNotice key={`quest:${title}`} title={title} onClose={() => quests.close(title)} />);

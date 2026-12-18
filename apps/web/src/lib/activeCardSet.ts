@@ -175,7 +175,16 @@ export function useChangedCatalog(gameId: string | null | undefined, catalog: Cu
     let cancelled = false;
     setChanged(null);
     if (!gameId || !catalog || !CARD_SET_GAMES[gameId]) return;
-    void catalogOptionFor(gameId, catalog).then((json) => !cancelled && setChanged(json ? (JSON.parse(json) as CustomCardCatalog) : null));
+    void catalogOptionFor(gameId, catalog)
+      .then((json) => {
+        if (cancelled) return;
+        try {
+          setChanged(json ? (JSON.parse(json) as CustomCardCatalog) : null);
+        } catch {
+          setChanged(null); // unlesbarer Katalog: kein Hinweis (WEB-K-7)
+        }
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };

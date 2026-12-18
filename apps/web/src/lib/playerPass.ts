@@ -58,6 +58,7 @@ function writePass(pass: PlayerPass): void {
   const removed = mergeRemoved(storage.loadRemovedTournaments(), pass.removed);
   storage.saveRemovedTournaments(removed);
   for (const item of storage.loadTournaments()) if (!survivesRemoval(item, removed)) storage.forgetTournament(item.code);
+  // Noch einmal: `forgetTournament` setzt selbst einen Löschvermerk mit „jetzt“, hier gilt aber der gemergte Stand.
   storage.saveRemovedTournaments(removed);
   const known = storage.loadTournaments();
   for (const item of [...(pass.tournaments ?? [])].reverse()) if (!known.some((k) => k.code === item.code) && survivesRemoval(item, removed)) storage.rememberTournament({ ...item, at: item.at ?? 1 });
@@ -83,6 +84,9 @@ function ensurePassKey(): string | null {
 }
 
 let passTimer: ReturnType<typeof setTimeout> | null = null;
+/** Läuft gerade ein Abgleich? Ein neuer Anlass währenddessen merkt sich nur „danach noch einmal“ (WEB-L-11). */
+let passSyncRunning = false;
+let passSyncAgain = false;
 
 /**
  * Abgleich in Kürze: erst der Ausweis (bringt womöglich den gemeinsamen Passschlüssel), dann alle Blöcke des Passes.
@@ -93,6 +97,11 @@ export function passSyncSoon(delayMs = 1500): void {
   if (passTimer) clearTimeout(passTimer);
   passTimer = setTimeout(() => {
     passTimer = null;
+    if (passSyncRunning) {
+      passSyncAgain = true;
+      return;
+    }
+    passSyncRunning = true;
     void (async () => {
       await syncNow(passBlock);
       const key = ensurePassKey();
@@ -102,7 +111,15 @@ export function passSyncSoon(delayMs = 1500): void {
       if (pass.code) await updatePlayerLock(passServer, pass.code, pass).catch(() => undefined);
       await syncNow(passBlock);
       await syncPassBlocks(storage.loadPassKey() ?? key, passServer);
-    })().catch(() => undefined);
+    })()
+      .catch(() => undefined)
+      .finally(() => {
+        passSyncRunning = false;
+        if (passSyncAgain) {
+          passSyncAgain = false;
+          passSyncSoon(delayMs);
+        }
+      });
   }, delayMs);
 }
 
@@ -341,7 +358,11 @@ export function takeLinkedCode(): string | null {
   if (!match) return null;
   const cleaned = hash.replace(/([?&])(?:ausweis|sicherung)=[^&]*&?/, '$1').replace(/[?&]$/, '');
   window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${cleaned}`);
-  return decodeURIComponent(match[1]!);
+  try {
+    return decodeURIComponent(match[1]!);
+  } catch {
+    return match[1]!;
+  }
 }
 
 /** Abmelden auf einem geteilten Gerät. Das Gerät bekommt danach eine frische Kennung. */
