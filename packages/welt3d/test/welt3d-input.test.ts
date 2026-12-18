@@ -281,6 +281,24 @@ describe('welt3d #1762 M3: Aktionsknopf', () => {
     manager.detach();
   });
 
+  it('Tastatur: eigene Hecht-Tasten (H5 #1808) – mit nur X bleibt C frei für den HUD-Modus', () => {
+    const win = new FakeEmitter();
+    const elEmitter = new FakeEmitter();
+    const el: PointerElementLike = {
+      addEventListener: elEmitter.addEventListener.bind(elEmitter),
+      removeEventListener: elEmitter.removeEventListener.bind(elEmitter),
+      ownerDocument: { pointerLockElement: null, defaultView: win },
+    };
+    const manager = new WorldInputManager({ gamepadProvider: () => EMPTY_GAMEPAD_READING, hechtKeys: ['KeyX'] });
+    manager.attach(el, win);
+    win.emit('keydown', { code: 'KeyC', target: null, repeat: false });
+    expect(manager.sample(1 / 60).input.actionPressed).toBe(false);
+    win.emit('keyup', { code: 'KeyC' });
+    win.emit('keydown', { code: 'KeyX', target: null, repeat: false });
+    expect(manager.sample(1 / 60).input.actionPressed).toBe(true);
+    manager.detach();
+  });
+
   it('Touch: Knopf „action“ gibt genau eine Flanke je Druck; zurückgesetzt nach reset()', () => {
     const { manager } = setup();
     manager.setTouchButton('action', true);
@@ -375,6 +393,84 @@ describe('welt3d #1804 H1: Mausrad blättert durch die Leiste', () => {
     const ev = wheel(100);
     el.emit('wheel', ev);
     expect(ev.preventDefault).not.toHaveBeenCalled();
+  });
+});
+
+describe('welt3d #1831: Duck-Taste', () => {
+  const setup = (gamepad: () => ReturnType<typeof readGamepadSnapshot> = () => EMPTY_GAMEPAD_READING) => {
+    const win = new FakeEmitter();
+    const elEmitter = new FakeEmitter();
+    const el: PointerElementLike = {
+      addEventListener: elEmitter.addEventListener.bind(elEmitter),
+      removeEventListener: elEmitter.removeEventListener.bind(elEmitter),
+      ownerDocument: { pointerLockElement: null, defaultView: win },
+    };
+    const manager = new WorldInputManager({ gamepadProvider: gamepad });
+    manager.attach(el, win);
+    return { win, manager };
+  };
+
+  it('Tastatur: Z gedrückt halten ist die Duck-Taste; Kamera (V), Aktion (X/C), Sprint und Sprung bleiben unberührt', () => {
+    const { win, manager } = setup();
+    expect(manager.sample(1 / 60).input.crouchHeld).toBe(false);
+    win.emit('keydown', { code: 'KeyZ', target: null, repeat: false });
+    const a = manager.sample(1 / 60).input;
+    expect(a.crouchHeld).toBe(true);
+    expect(a.actionPressed).toBe(false);
+    expect(a.jumpPressed).toBe(false);
+    expect(manager.sample(1 / 60).input.crouchHeld).toBe(true); // gehalten
+    win.emit('keyup', { code: 'KeyZ' });
+    expect(manager.sample(1 / 60).input.crouchHeld).toBe(false);
+    for (const code of ['KeyV', 'KeyX', 'KeyC', 'ShiftLeft', 'Space', 'KeyE', 'KeyF', 'KeyR']) {
+      win.emit('keydown', { code, target: null, repeat: false });
+      expect(manager.sample(1 / 60).input.crouchHeld).toBe(false);
+      win.emit('keyup', { code });
+    }
+    win.emit('keydown', { code: 'KeyZ', target: { tagName: 'INPUT' }, repeat: false });
+    expect(manager.sample(1 / 60).input.crouchHeld).toBe(false);
+    manager.detach();
+  });
+
+  it('Touch: Knopf „crouch“ wird gehalten und nach reset() gelöst', () => {
+    const { manager } = setup();
+    manager.setTouchButton('crouch', true);
+    expect(manager.sample(1 / 60).input.crouchHeld).toBe(true);
+    expect(manager.sample(1 / 60).input.crouchHeld).toBe(true);
+    manager.setTouchButton('crouch', false);
+    expect(manager.sample(1 / 60).input.crouchHeld).toBe(false);
+    manager.setTouchButton('crouch', true);
+    manager.reset();
+    expect(manager.sample(1 / 60).input.crouchHeld).toBe(false);
+  });
+
+  it('Gamepad: B (Taste 1) duckt, sonst nichts (R3 gehört der Konsole)', () => {
+    const pad = (pressed: number[]): GamepadLike => ({
+      connected: true,
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: pressed.includes(i) })),
+    });
+    expect(readGamepadSnapshot(pad([1])).crouchHeld).toBe(true);
+    for (const b of [0, 2, 3, 10, 11]) expect(readGamepadSnapshot(pad([b])).crouchHeld).toBe(false);
+    expect(EMPTY_GAMEPAD_READING.crouchHeld).toBe(false);
+    let held = false;
+    const { manager } = setup(() => ({ ...EMPTY_GAMEPAD_READING, connected: true, crouchHeld: held }));
+    expect(manager.sample(1 / 60).input.crouchHeld).toBe(false);
+    held = true;
+    expect(manager.sample(1 / 60).input.crouchHeld).toBe(true);
+  });
+
+  it('eigene Gamepad-Leser ohne das Feld ducken nie; combineInputSources führt alle Quellen zusammen', () => {
+    const { manager } = setup(() => ({ ...EMPTY_GAMEPAD_READING, connected: true }));
+    expect(manager.sample(1 / 60).input.crouchHeld).toBe(false);
+    expect(combineInputSources({}, createInputEdgeState(), 1 / 60).input.crouchHeld).toBe(false);
+    expect(combineInputSources({ touch: { crouchHeld: true } }, createInputEdgeState(), 1 / 60).input.crouchHeld).toBe(true);
+    expect(combineInputSources({ gamepad: { crouchHeld: true } }, createInputEdgeState(), 1 / 60).input.crouchHeld).toBe(true);
+  });
+
+  it('Touch-Steuerung kennt den Knopf „crouch“ und bleibt bei höchstens 3 Knöpfen', () => {
+    const tsx = nodeFs.readFileSync(new URL('../src/input/TouchSticks.tsx', import.meta.url), 'utf8');
+    expect(tsx).toContain("'crouch'");
+    expect(tsx).toContain('MAX_TOUCH_ACTIONS = 3');
   });
 });
 

@@ -19,7 +19,7 @@ import type { LaborHudSnapshot } from './LaborStage';
 
 /*
  * Bewegungslabor `#/bewegungslabor` (#1759 M0): Parcours mit Messlatten (Stufen, Treppe, Schrägen,
- * Lücken, bewegte Plattform, Oberflächen, Wind, Wände, Hecht-Lücke, Kanten, Leiter, Becken, Gleiter-Lücke und Auftriebssäule) zum Abstimmen von Sprung und Lauf, mit umschaltbarem Bewegungsprofil
+ * Lücken, bewegte Plattform, Oberflächen, Wind, Wände, Hecht-Lücke, Kanten, Leiter, Becken, Gleiter-Lücke, Auftriebssäule, Kriech-Tunnel, Doppelsprung-Block und Hangel-Kante) zum Abstimmen von Sprung und Lauf, mit umschaltbarem Bewegungsprofil
  * und Bodenkreis als Tiefenhilfe. Werkzeugseite für Entwurf und Abnahme (wie `#/spielwiese`),
  * daher unverlinkt, ohne i18n-Schlüssel. `three` und `physik3d` laden erst über `React.lazy`.
  */
@@ -58,6 +58,7 @@ export function ConsoleLabor() {
   const [forceTouch, setForceTouch] = useState(false);
   const [resetNonce, setResetNonce] = useState(0);
   const [profile, setProfile] = useState<CharacterProfileId>(LABOR_DEFAULT_PROFILE);
+  const [doubleJump, setDoubleJump] = useState(false);
   const [groundMarker, setGroundMarker] = useState(true);
   const [plumb, setPlumb] = useState(false);
   const [pushNonce, setPushNonce] = useState(0);
@@ -204,6 +205,9 @@ export function ConsoleLabor() {
               <button type="button" className="spw-btn" data-action="dummy-reset" onClick={() => setDummyNonce((n) => n + 1)}>
                 Dummy zurück
               </button>
+              <button type="button" className="spw-btn" data-action="double-jump" aria-pressed={doubleJump} onClick={() => setDoubleJump((v) => !v)}>
+                Doppelsprung
+              </button>
               <button type="button" className="spw-btn" data-action="ghost" aria-pressed={ghostOn} disabled={!bestRun} onClick={() => setGhostOn((v) => !v)}>
                 Geist
               </button>
@@ -254,7 +258,11 @@ export function ConsoleLabor() {
               {hud.runRespawns > 0 && ` · Rücksprünge: ${hud.runRespawns}`}
             </span>
             {hud.goalBlocked && hud.runPhase === 'running' && <span className="spw-stat">Ziel zählt erst nach allen Checkpoints</span>}
+            {doubleJump && <span className="spw-stat">Doppelsprung an: keine Zeitnahme</span>}
             {!hud.physicsReady && <span className="spw-stat">Physik lädt...</span>}
+            <span className="spw-stat" data-hint="ducken">
+              Ducken (Bonus hinter dem Ziel, nicht in der Zeitnahme): <strong>Z</strong> (Taste links unten, auf deutscher Tastatur Y), Gamepad <strong>B</strong>, Handy „Ducken“. Halten = Ducken und Kriechen; im Sprint oder kurz vor der Landung = Rolle.
+            </span>
           </div>
         </header>
 
@@ -299,6 +307,7 @@ export function ConsoleLabor() {
               forceTouch={forceTouch}
               resetNonce={resetNonce}
               profile={profile}
+              doubleJump={doubleJump}
               groundMarker={groundMarker}
               plumb={plumb}
               pushNonce={pushNonce}

@@ -22,6 +22,9 @@ import { saveInputSettings, useInputSettings } from './lib/inputSettings';
 import { useActiveLook } from './lib/look';
 import './lib/shell';
 import { ConsoleNotices } from './console/Notices';
+import { PartyBar } from './console/PartyBar';
+import { party } from './lib/party';
+import { useEffect } from 'react';
 import { ConsoleErrorBoundary } from './console/ConsoleState';
 import { consoleScreen } from './console/screens';
 import { classicScreen } from './screens/classicScreen';
@@ -31,6 +34,8 @@ export function App() {
   useFriendsPublisher();
   // Backzeit aus den Hausaufträgen: Briefkasten abholen und wartende Gutscheine einlösen, sobald Netz und Tagesration es erlauben.
   useBackzeitWatch();
+  // Party (#1876): die Party vom letzten Mal wieder aufnehmen; die Stimme bleibt dann über alle Seiten bestehen.
+  useEffect(() => party.restore(), []);
   const cosmetics = useActiveCardCosmetics(useActiveLook());
   const inputSettings = useInputSettings();
   return (
@@ -41,6 +46,7 @@ export function App() {
         <ModalFocusManager />
         <ScanOverlay />
         <Screen />
+        <PartyBar />
         <SnowField />
         <RewardFx />
         <VirtualKeyboard />

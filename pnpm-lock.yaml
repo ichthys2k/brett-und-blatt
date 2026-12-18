@@ -2153,6 +2153,9 @@ importers:
       '@brett-und-blatt/figur3d':
         specifier: workspace:*
         version: link:../../figur3d
+      '@brett-und-blatt/hud':
+        specifier: workspace:*
+        version: link:../../hud
       '@brett-und-blatt/online':
         specifier: workspace:*
         version: link:../../online
