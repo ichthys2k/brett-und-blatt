@@ -112,6 +112,14 @@ describe('Abgleich und Bereinigung', () => {
     expect(mergeHof(a, a)).toEqual(a);
   });
 
+  it('Beete mit gleichem Zeitstempel: dasselbe Ergebnis in beiden Richtungen (PKG-9)', () => {
+    const base = createHof();
+    const a: HofState = { ...base, plots: { '0': { plant: 'weizen', at: 5 } } };
+    const b: HofState = { ...base, plots: { '0': { plant: 'moehre', at: 5 } } } as HofState;
+    expect(mergeHof(a, b)).toEqual(mergeHof(b, a));
+    expect(mergeHof(mergeHof(a, b), a)).toEqual(mergeHof(a, b));
+  });
+
   it('Beete: die jüngste Änderung gewinnt, in beiden Richtungen', () => {
     const base = sow(wet(), 'a', 0, 'weizen', NOW);
     const later = sow(water(base, 'a', 0, NOW + MIN), 'a', 1, 'honig', NOW + 2 * MIN);

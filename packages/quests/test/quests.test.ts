@@ -148,6 +148,18 @@ describe('applyQuestEvent', () => {
     expect(s.progress['erste-schritte'].g.n).toBe(1);
   });
 
+  it('requires: der Nachfolger zählt erst ab dem nächsten Ereignis, gleich in welcher Reihenfolge (PKG-8)', () => {
+    const goal = { id: 'g', text: 'Eine Partie', match: { kind: 'gameFinished' }, target: 1 } as const;
+    const a = quest({ id: 'a', goals: [goal] });
+    const b = quest({ id: 'b', goals: [goal], requires: ['a'] });
+    for (const defs of [[a, b], [b, a]]) {
+      const first = applyQuestEvent(emptyQuestState(), defs, game('x'));
+      expect(first.completed).toEqual(['a']);
+      expect(first.state.progress.b).toBeUndefined();
+      expect(applyQuestEvent(first.state, defs, game('x')).completed).toEqual(['b']);
+    }
+  });
+
   it('window: nur im Zeitraum, abgeschlossene bleiben', () => {
     const def = quest({ id: 'fenster', window: { from: T, until: T + 100 } });
     expect(applyQuestEvent(emptyQuestState(), [def], game('a', { at: T - 1 })).state.progress.fenster).toBeUndefined();

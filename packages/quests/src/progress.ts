@@ -105,11 +105,11 @@ export function applyQuestEvent(state: QuestState, defs: readonly QuestDef[], ev
   const progress: QuestState['progress'] = { ...state.progress };
   const done = { ...state.done };
   const completed: string[] = [];
-  const current: QuestState = { ...state, done };
+  // Vorgänger zählen nur, wenn sie schon vor diesem Ereignis fertig waren: Der Nachfolger beginnt erst mit dem nächsten (unabhängig von der Listenreihenfolge, PKG-8).
 
   for (const def of defs) {
     if (done[def.id] !== undefined) continue;
-    if (!requiresMet(def, current) || !inWindow(def, event.at)) continue;
+    if (!requiresMet(def, state) || !inWindow(def, event.at)) continue;
     // Eine Bestätigung von zu Hause gilt nur der Quest, für die sie gegeben wurde.
     if (event.kind === 'familyConfirmed' && event.questId !== def.id) continue;
 
