@@ -48,7 +48,7 @@ import {
 } from '@brett-und-blatt/welt3d';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { BufferAttribute, BufferGeometry, CapsuleGeometry, Group, Light, Mesh, MeshToonMaterial, type Object3D } from 'three';
+import { BufferAttribute, BufferGeometry, CapsuleGeometry, Group, InstancedMesh, Light, Matrix4, Mesh, MeshToonMaterial, type Object3D } from 'three';
 import type { RoomConnection, RoomState } from '../../lib/online';
 import {
   PLAYGROUND_CAMERA_MODES,
@@ -119,7 +119,7 @@ export interface PlaygroundStageProps {
   onHudUpdate: (hud: PlaygroundHudSnapshot) => void;
 }
 
-interface RemoteMemberAvatar {
+export interface RemoteMemberAvatar {
   id: string;
   name: string;
   spec: FigureSpec;
@@ -140,7 +140,7 @@ function wrapAngle(a: number): number {
   return r;
 }
 
-function approachAngle(current: number, target: number, alpha: number): number {
+export function approachAngle(current: number, target: number, alpha: number): number {
   const diff = wrapAngle(target - current);
   return wrapAngle(current + diff * Math.min(1, Math.max(0, alpha)));
 }
@@ -168,19 +168,68 @@ function FarFigure({ id, poseRef }: { id: string; poseRef: RefObject<AvatarPoseR
 }
 
 /**
+ * Alle einfachen Fernfiguren gebündelt: je Farbe ein `InstancedMesh` (höchstens 6 Zeichenaufrufe statt einer je Figur).
+ * Die Lage liest jede Instanz je Bild aus der Pose der Figur.
+ */
+function FarCrowd({ ids, getRemotePoseRef }: { ids: readonly string[]; getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState> }) {
+  const meshRefs = useRef<(InstancedMesh | null)[]>([]);
+  const matrix = useMemo(() => new Matrix4(), []);
+  const capacity = 64;
+  useFrame(() => {
+    const counts = FAR_FIGURE_MATERIALS.map(() => 0);
+    for (const id of ids) {
+      const bucket = hashMemberSeed(id) % FAR_FIGURE_MATERIALS.length;
+      const mesh = meshRefs.current[bucket];
+      const n = counts[bucket]!;
+      if (!mesh || n >= capacity) continue;
+      const p = getRemotePoseRef(id).current.pos;
+      matrix.makeTranslation(p[0], p[1] + FAR_FIGURE_CENTER_Y, p[2]);
+      mesh.setMatrixAt(n, matrix);
+      counts[bucket] = n + 1;
+    }
+    FAR_FIGURE_MATERIALS.forEach((_, i) => {
+      const mesh = meshRefs.current[i];
+      if (!mesh) return;
+      mesh.count = counts[i]!;
+      mesh.instanceMatrix.needsUpdate = true;
+    });
+  });
+  return (
+    <>
+      {FAR_FIGURE_MATERIALS.map((material, i) => (
+        <instancedMesh
+          key={i}
+          ref={(m) => {
+            meshRefs.current[i] = m;
+          }}
+          args={[FAR_FIGURE_GEOMETRY, material, capacity]}
+          frustumCulled={false}
+        />
+      ))}
+    </>
+  );
+}
+
+/**
  * Mitspieler mit Detailstufe nach Abstand (`lodAssign`, #1764, M5): bis 25 m volle Figur (höchstens so viele, wie das
  * Zeichenbudget zulässt), bis 80 m einfache Kapsel, darüber unsichtbar. Die Stufen aktualisieren sich alle 0,5 s.
  */
-function RemoteFigures({
+export function RemoteFigures({
   members,
   getRemotePoseRef,
   playerPoseRef,
   quality,
+  maxFull,
+  instanced = false,
 }: {
   members: readonly RemoteMemberAvatar[];
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
   playerPoseRef: RefObject<AvatarPoseRefState>;
   quality: Figure3dQuality;
+  /** Obergrenze für volle Figuren (die nächsten); alle weiteren erscheinen vereinfacht. Ohne Angabe gilt nur das Budget der Detailstufen. */
+  maxFull?: number;
+  /** Einfache Fernfiguren gebündelt zeichnen (`FarCrowd`); aus, damit die Spielwiese unverändert bleibt. */
+  instanced?: boolean;
 }) {
   const [details, setDetails] = useState<ReadonlyMap<string, FigureDetail>>(new Map());
   const sigRef = useRef('');
@@ -195,20 +244,33 @@ function RemoteFigures({
       const p = getRemotePoseRef(m.id).current.pos;
       return { id: m.id, distance: Math.hypot(p[0] - me[0], p[1] - me[1], p[2] - me[2]) };
     });
-    const next = lodAssign(figures);
+    const next = new Map(lodAssign(figures));
+    if (maxFull !== undefined) {
+      const nearestFull = figures.filter((f) => next.get(f.id) === 'full').sort((a, b) => a.distance - b.distance);
+      for (const f of nearestFull.slice(Math.max(0, maxFull))) next.set(f.id, 'simple');
+    }
     const sig = members.map((m) => `${m.id}:${next.get(m.id)}`).join('|');
     if (sig === sigRef.current) return;
     sigRef.current = sig;
     setDetails(next);
   });
 
+  const simpleIds: string[] = [];
+  if (instanced) {
+    for (const member of members) {
+      const d = details.get(member.id) ?? (members.length <= 8 ? 'full' : 'simple');
+      if (d === 'simple') simpleIds.push(member.id);
+    }
+  }
+
   return (
     <>
+      {instanced && <FarCrowd ids={simpleIds} getRemotePoseRef={getRemotePoseRef} />}
       {members.map((member) => {
         // Vor der ersten Verteilung gilt „voll“ (wenige Spieler), damit nichts aufpoppt.
         const detail = details.get(member.id) ?? (members.length <= 8 ? 'full' : 'simple');
         if (detail === 'hidden') return null;
-        if (detail === 'simple') return <FarFigure key={member.id} id={member.id} poseRef={getRemotePoseRef(member.id)} />;
+        if (detail === 'simple') return instanced ? null : <FarFigure key={member.id} id={member.id} poseRef={getRemotePoseRef(member.id)} />;
         return (
           <AvatarRig3D
             key={member.id}
@@ -225,7 +287,7 @@ function RemoteFigures({
   );
 }
 
-function hashMemberSeed(id: string): number {
+export function hashMemberSeed(id: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < id.length; i += 1) {
     h = Math.imul(h ^ id.charCodeAt(i), 0x01000193);
@@ -233,7 +295,7 @@ function hashMemberSeed(id: string): number {
   return h >>> 0;
 }
 
-function resolveRemoteFigureSpec(figureText: string | undefined, name: string, id: string): FigureSpec {
+export function resolveRemoteFigureSpec(figureText: string | undefined, name: string, id: string): FigureSpec {
   if (figureText) {
     const parsed = parsePlayerFigure(figureText);
     if (parsed) return parsed;
