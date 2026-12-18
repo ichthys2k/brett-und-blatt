@@ -73,4 +73,37 @@ describe('Chunk-Streaming des Voxel-Gitters (#1639)', () => {
     expect(small.chunks.size).toBe(18);
     expect(small.streaming).toBe(false);
   });
+  it('Landschaften (3.F, #1847): Version 2 erzeugt Chunks höchstens 1,5-mal so lang wie Version 1', () => {
+    // 7 × 7 Chunk-Türme fern vom Start (nur Biome), abwechselnd gemessen, frische Seeds; Median von 12 Läufen.
+    const ratios: number[] = [];
+    for (const [ox, oz] of [[10, -20], [-25, 5], [5, 20]] as const) {
+      const coords: [number, number, number][] = [];
+      for (let cx = ox; cx < ox + 7; cx += 1) for (let cz = oz; cz < oz + 7; cz += 1) for (let cy = 0; cy <= 1; cy += 1) coords.push([cx, cy, cz]);
+      const time = (gen: 1 | 2, seed: string): number => {
+        const t = performance.now();
+        for (const c of coords) generateVoxelChunk(c, seed, STREAMING_VOXEL_WORLD_BOUNDS, { gen });
+        return performance.now() - t;
+      };
+      for (let i = 0; i < 3; i += 1) {
+        time(1, `warm${i}`);
+        time(2, `warm${i}`);
+      }
+      const one: number[] = [];
+      const two: number[] = [];
+      for (let i = 0; i < 12; i += 1) {
+        one.push(time(1, `mess${ox}:${i}`));
+        two.push(time(2, `mess${ox}:${i}`));
+      }
+      one.sort((a, b) => a - b);
+      two.sort((a, b) => a - b);
+      ratios.push(two[6]! / one[6]!);
+    }
+    ratios.sort((a, b) => a - b);
+    const ratio = ratios[1]!;
+    // Ausgabe für den Bericht (Mittelwert über die drei Gegenden)
+    console.info(`Chunk-Erzeugung Version 2 / Version 1: ${ratio.toFixed(2)}`);
+    // In der CI laufen viele Prüfungen gleichzeitig; dort nur eine grobe Grenze, gemessen wird mit WELT_MESSUNG=1.
+    const strict = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.WELT_MESSUNG === '1';
+    expect(ratio).toBeLessThanOrEqual(strict ? 1.5 : 2.5);
+  });
 });

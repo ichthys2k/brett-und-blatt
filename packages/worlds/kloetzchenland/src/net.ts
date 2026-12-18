@@ -25,8 +25,14 @@ import {
   appendDeltaToDoc,
   appendDeltasToDoc,
   createStarterKloetzchenDoc,
+  genField,
   type KloetzchenDocument,
 } from './storage';
+
+/** `reset`-Ereignis für ein frisches Dokument; Version 2 trägt `gen` und das Blockformat (ältere Stände laden neu). */
+export function resetEventOf(doc: Pick<KloetzchenDocument, 'seed' | 'gen'>, by: string): Extract<KloetzchenNetEvent, { type: 'reset' }> {
+  return doc.gen === 2 ? { type: 'reset', seed: doc.seed, by, gen: 2, v: KLOETZCHEN_BLOCK_FORMAT } : { type: 'reset', seed: doc.seed, by };
+}
 
 /*
  * Reines Multiplayer-, Plausibilitäts-, Anti-Griefing- & Delta-Snapshot-Modell für „Klötzchenland“ (#1620).
@@ -51,10 +57,11 @@ export const KLOETZCHEN_WORLD_BOUNDS: WorldBounds = {
 /**
  * Version des Blockformats im Netz (WA-N). 1 = Kennungen bis 255, Deltas mit 5 oder 6 Zahlen, Ereignis `bau`.
  * 2 = Blockformen (#1843): Kennungen 42–53 mit Zustand im 6. Element (Richtung, oben, offen).
+ * 3 = Landschaften (3.F, #1847): Kaktus (55) und Generator-Version `gen` in `reset` und Schnappschuss.
  * Ein Ereignis mit größerem `v` stammt von einem neueren Stand; der Empfänger zeigt dann
  * `KLOETZCHEN_NEWER_WORLD_NOTICE` statt still abzuweichen.
  */
-export const KLOETZCHEN_BLOCK_FORMAT = 2;
+export const KLOETZCHEN_BLOCK_FORMAT = 3;
 export const KLOETZCHEN_NEWER_WORLD_NOTICE = 'Bitte neu laden, die Welt ist neuer.';
 /** Ein Bau-Stapel trägt höchstens so viele Änderungen (wie `WORLD_BAU_MAX_DELTAS` im Server). */
 export const KLOETZCHEN_BAU_MAX = 64;
@@ -66,7 +73,8 @@ export type KloetzchenNetEvent =
   | { type: 'deltas'; deltas: VoxelDeltaTuple[]; by: string }
   /** Bau-Rechte der Gäste; `guestTools` (3.E, #1845): auch die Bauwerkzeuge (Stufe „großbauen“), fehlt = nein. */
   | { type: 'setRights'; allowGuestsBuild: boolean; guestTools?: boolean; by: string }
-  | { type: 'reset'; seed: string; by: string }
+  /** Neue Welt; `gen` 2 = Landschaften (3.F), fehlt = Version 1. Mit `gen` trägt das Ereignis `v`, damit ältere Stände neu laden. */
+  | { type: 'reset'; seed: string; by: string; gen?: 2; v?: number }
   | { type: 'emote'; id: string; by: string }
   /** Fester Schnellsatz (#1868): nur die Nummer aus dem Katalog, nie Text. */
   | { type: 'phrase'; id: number; by: string }
@@ -97,6 +105,8 @@ export interface KloetzchenNetSnapshot {
   kisten?: KistenInhalt;
   /** Gezähmte Tiere (3.G, #1846); fehlt ohne gezähmte Tiere. */
   tiere?: TameState;
+  /** Generator-Version (3.F, #1847); fehlt = 1. */
+  gen?: 2;
 }
 
 export interface KloetzchenRemoteDiagnostics {
@@ -160,6 +170,7 @@ export function snapshotFromKloetzchenDoc(doc: KloetzchenDocument, kiste?: Share
     ...(kiste ? { kiste } : {}),
     ...(doc.kisten && Object.keys(doc.kisten).length > 0 ? { kisten: structuredClone(doc.kisten) } : {}),
     ...tiereField(doc.tiere ? structuredClone(doc.tiere) : undefined),
+    ...genField(doc),
   };
 }
 
@@ -205,7 +216,7 @@ export function isValidKloetzchenEvent(
 
   if (ev.type === 'reset') {
     if (hostMemberId !== null && senderId !== hostMemberId) return false;
-    return typeof ev.seed === 'string' && ev.seed.length > 0 && ev.seed.length <= 48;
+    return typeof ev.seed === 'string' && ev.seed.length > 0 && ev.seed.length <= 48 && (ev.gen === undefined || ev.gen === 2);
   }
 
   if (ev.type === 'deltas') {
@@ -280,7 +291,7 @@ export function applyKloetzchenEvent(
     }
     case 'reset':
       return {
-        ...createStarterKloetzchenDoc(event.seed || DEFAULT_KLOETZCHEN_SEED),
+        ...createStarterKloetzchenDoc(event.seed || DEFAULT_KLOETZCHEN_SEED, true, event.gen === 2 ? 2 : 1),
         rev: doc.rev + 1,
         allowGuestsBuild: doc.allowGuestsBuild,
       };
@@ -324,6 +335,7 @@ export function isValidKloetzchenSnapshot(raw: unknown): raw is KloetzchenNetSna
   if (obj.kiste !== undefined && !isValidSharedState(KLOETZCHEN_HUD, obj.kiste, [KISTE_ID])) return false;
   if (obj.kisten !== undefined && !isValidKisten(obj.kisten)) return false;
   if (obj.tiere !== undefined && !isValidTameState(obj.tiere)) return false;
+  if (obj.gen !== undefined && obj.gen !== 2) return false;
   if (obj.blocksOmitted !== undefined && (obj.blocksOmitted !== true || obj.deltas.length > 0)) return false;
   return obj.deltas.every((d) => isValidVoxelDelta(d, STREAMING_VOXEL_WORLD_BOUNDS));
 }
@@ -345,5 +357,7 @@ export function mergeKloetzchenSnapshot(
     ...(kisten && Object.keys(kisten).length > 0 ? { kisten } : {}),
     // Tiere kommen mit dem Schnappschuss der Raumleitung; ein Stand ohne Feld (älterer Client) behält die eigenen.
     ...tiereField(incoming.tiere !== undefined ? parseTameState(incoming.tiere) : current.tiere),
+    // Die Welt der Raumleitung bestimmt das Gelände; ohne Feld ist es Version 1.
+    ...genField(incoming),
   };
 }

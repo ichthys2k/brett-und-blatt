@@ -65,6 +65,7 @@ import {
   MeshHostTransport,
   STREAMING_VOXEL_WORLD_BOUNDS,
   WorldPushGuard,
+  terrainForSeed,
   applyVoxelPush,
   decodePushPayload,
   encodePushPayload,
@@ -242,6 +243,7 @@ import {
   isValidKloetzchenEvent,
   isValidKloetzchenSnapshot,
   mergeKloetzchenSnapshot,
+  resetEventOf,
   snapshotFromKloetzchenDoc,
   type KloetzchenNetDiagnostics,
   type KloetzchenNetEvent,
@@ -255,6 +257,7 @@ import {
   KLOETZCHEN_STORAGE_FULL_NOTICE,
   appendDeltasToDoc,
   createStarterKloetzchenDoc,
+  genOfDoc,
   kloetzchenNearlyFull,
   loadStoredKloetzchenDoc,
   saveStoredKloetzchenDoc,
@@ -266,6 +269,7 @@ import {
   computeTargetBlockForPlayer,
   lookDirectionFromYawPitch,
 } from '../world';
+import { fundAt, fundText, landschaftenEnabled, loadFunde, saveFunde, withFund } from '../landschaften';
 import './kloetzchenland.css';
 
 function writeWindowWorldContext(ctx?: WorldContext): void {
@@ -1505,8 +1509,8 @@ export function KloetzchenStage({
   const showEmote = useCallback((text: string) => onNoticeRef.current(text, 'info'), []);
   const gridRef = useRef<VoxelWorldGrid>(
     streaming
-      ? new VoxelWorldGrid(doc.seed, STREAMING_VOXEL_WORLD_BOUNDS, doc.deltas, { streaming: true })
-      : new VoxelWorldGrid(doc.seed, DEFAULT_VOXEL_WORLD_BOUNDS, doc.deltas),
+      ? new VoxelWorldGrid(doc.seed, STREAMING_VOXEL_WORLD_BOUNDS, doc.deltas, { streaming: true, gen: genOfDoc(doc) })
+      : new VoxelWorldGrid(doc.seed, DEFAULT_VOXEL_WORLD_BOUNDS, doc.deltas, { gen: genOfDoc(doc) }),
   );
   const streamRef = useRef({ cx: Number.NaN, cz: Number.NaN, queue: [] as ChunkCoord[], meshed: new Set<string>() });
   const poolRef = useRef<VoxelMesherPool | null>(null);
@@ -1703,6 +1707,7 @@ export function KloetzchenStage({
       if (streaming) {
         gridRef.current = new VoxelWorldGrid(nextDoc.seed, STREAMING_VOXEL_WORLD_BOUNDS, nextDoc.deltas, {
           streaming: true,
+          gen: genOfDoc(nextDoc),
         });
         const st = streamRef.current;
         st.cx = Number.NaN;
@@ -1712,7 +1717,7 @@ export function KloetzchenStage({
         setChunkMeshes({});
         return;
       }
-      gridRef.current = new VoxelWorldGrid(nextDoc.seed, DEFAULT_VOXEL_WORLD_BOUNDS, nextDoc.deltas);
+      gridRef.current = new VoxelWorldGrid(nextDoc.seed, DEFAULT_VOXEL_WORLD_BOUNDS, nextDoc.deltas, { gen: genOfDoc(nextDoc) });
       meshChunkList(enumerateChunkCoords(DEFAULT_VOXEL_WORLD_BOUNDS));
     },
     [meshChunkList, streaming],
@@ -2838,8 +2843,10 @@ export function KloetzchenWorldView({
   // Schutzblase (#1837): nur Ausprägungen, die sie kennen, nur in einem öffentlichen Raum, und mit dem Gerätewert.
   const bubblePref = useSyncExternalStore(subscribeBubblePref, getBubblePref, () => true);
   const bubble = variant.schutzblase === true && roomState?.room?.dorf === true && bubblePref;
+  // Landschaften (3.F, #1847): neue Welten der Version 2 nur mit Schalter und nie auf einer festen Karte (Dorf).
+  const freshGen: 1 | 2 = useMemo(() => (!terrainForSeed(variant.seed) && landschaftenEnabled() ? 2 : 1), [variant.seed]);
   const [doc, setDoc] = useState<KloetzchenDocument>(() =>
-    code ? createStarterKloetzchenDoc(variant.seed, variant.allowGuestsBuild) : loadStoredKloetzchenDoc(variant),
+    code ? createStarterKloetzchenDoc(variant.seed, variant.allowGuestsBuild, freshGen) : loadStoredKloetzchenDoc(variant, freshGen),
   );
   const docRef = useRef(doc);
   docRef.current = doc;
@@ -3141,14 +3148,15 @@ export function KloetzchenWorldView({
     });
     if (!ok) return;
     const fresh = {
-      ...createStarterKloetzchenDoc(docRef.current.seed, docRef.current.allowGuestsBuild),
+      // Eine Welt behält beim Zurücksetzen ihre Version; mit Schalter wird sie zur Landschaft.
+      ...createStarterKloetzchenDoc(docRef.current.seed, docRef.current.allowGuestsBuild, freshGen === 2 ? 2 : genOfDoc(docRef.current)),
       rev: docRef.current.rev + 1,
       allowGuestsBuild: docRef.current.allowGuestsBuild,
     };
     actionTriggerRef.current?.rebuildFromDoc(fresh);
-    handleDocumentChanged(fresh, { type: 'reset', seed: fresh.seed, by: youId });
+    handleDocumentChanged(fresh, resetEventOf(fresh, youId));
     showNotice('Startlandschaft wiederhergestellt.');
-  }, [code, handleDocumentChanged, isHost, showNotice, youId]);
+  }, [code, freshGen, handleDocumentChanged, isHost, showNotice, youId]);
 
   const handleToggleGuestRights = useCallback(() => {
     if (!isHost) return;
@@ -3321,8 +3329,22 @@ export function KloetzchenWorldView({
       net: kistenNet,
       hasContent: (key) => (kistenNet ? kistenNet.hasContent(key) : Object.hasOwn(docRef.current.kisten ?? {}, key)),
       open: (key) => {
-        if (!kreislaufBridge) showNotice('Die Kiste öffnest du im Spielmodus mit Beutel.', 'info');
-        else setKisteOpenKey(key);
+        if (!kreislaufBridge) {
+          showNotice('Die Kiste öffnest du im Spielmodus mit Beutel.', 'info');
+          return;
+        }
+        // Höhlenfund (3.F): fester Inhalt, einmal je Spieler; die Merkliste liegt auf dem Gerät.
+        const pos = key.split(',').map(Number) as [number, number, number];
+        const fund = pos.length === 3 && pos.every(Number.isInteger) ? fundAt(docRef.current, pos) : null;
+        if (fund) {
+          const taken = loadFunde();
+          if (!taken.includes(fund.key)) {
+            kreislaufBridge.onChange(receiveIntoBeutel(kreislaufBridge.stateRef.current, fund.stacks));
+            saveFunde(withFund(taken, fund.key));
+            showNotice(fundText(fund.stacks, ITEM_NAMES), 'success');
+          }
+        }
+        setKisteOpenKey(key);
       },
     }),
     [kistenNet, kreislaufBridge, showNotice],

@@ -35,6 +35,7 @@ export type ItemKey =
   | 'leuchtstein'
   | 'gluehpilz'
   | 'kiste'
+  | 'kaktus'
   | FormItemKey;
 
 /** Formblöcke (#1843): Schlüssel gleich dem Blockschlüssel. */
@@ -119,6 +120,7 @@ export const KLOETZCHEN_ITEMS: readonly (ItemDef & { id: ItemKey })[] = [
   item('tuer-holz', 'Tür', 'gebaut', 'Zwei Blöcke hoch. Mit „Benutzen“ auf und zu; offen geht man einfach hindurch.'),
   item('falltuer-holz', 'Falltür', 'gebaut', 'Eine Klappe im Boden oder an der Decke. Mit „Benutzen“ auf und zu.'),
   item('kiste', 'Kiste', 'gebaut', 'Mit „Benutzen“ öffnest du sie: neun Plätze zum Aufbewahren. Abbauen geht erst, wenn sie leer ist.', '#7a5230'),
+  item('kaktus', 'Kaktus', 'natur', 'Wächst in der Wüste. Pikst nicht, sieht nur so aus.', '#5f9e4a'),
   ...TOOL_ITEMS,
 ];
 

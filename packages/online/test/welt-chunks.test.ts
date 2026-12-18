@@ -306,4 +306,23 @@ describe('Welt-Raum: Migration und eigener Speicher', () => {
     anna.wire({ type: 'reset', by: anna.me(), seed: 'neu' });
     expect([...env.room.takeWorldChunkWrites()]).toEqual([[`${WORLD_CHUNK_STORAGE_PREFIX}0,1,0`, null]]);
   });
+
+  it('hält die Generator-Version aus dem Zurücksetzen (3.F, #1847) und gibt sie Nachzüglern weiter', () => {
+    const env = setup();
+    const anna = env.client('anna');
+    anna.wire({ type: 'reset', by: anna.me(), seed: 'land', gen: 2, v: 3 });
+    expect(env.room.snapshot().worldState).toMatchObject({ seed: 'land', gen: 2 });
+    const again = Room.restore(JSON.parse(JSON.stringify(env.room.snapshot())) as RoomSnapshot, env.deps);
+    expect(again.snapshot().worldState?.gen).toBe(2);
+    // Die Raumleitung geht aus der Welt: ein Neuer bekommt das Zurücksetzen mit Version und Blockformat
+    anna.send({ type: 'world', on: false });
+    const ben = env.client('ben');
+    const reset = ben.events().map((e) => JSON.parse(e.payload) as { p: Record<string, unknown> }).find((w) => w.p.type === 'reset');
+    expect(reset?.p).toMatchObject({ seed: 'land', gen: 2, v: 3 });
+    // Ein Zurücksetzen ohne Version ist wieder Version 1
+    env.advance(200);
+    anna.send({ type: 'world', on: true });
+    anna.wire({ type: 'reset', by: anna.me(), seed: 'alt' });
+    expect(env.room.snapshot().worldState?.gen).toBeUndefined();
+  });
 });

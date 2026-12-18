@@ -471,7 +471,7 @@ export interface RoomSnapshot {
    * Stand der Welt (#1672): Startwert, Gäste-Baurecht, Kisten und Block-Änderungen. Seit WA-I1 je Chunk als Abbild
    * (`chunks`, nur ohne eigenen Speicher des Adapters); `deltas` `[cx, cy, cz, idx, block]` lesen nur noch alte Stände.
    */
-  worldState?: { seed: string | null; allowGuests: boolean; deltas?: number[][]; chunks?: Record<string, number[]>; kisten?: Record<string, NonNullable<ReturnType<typeof worldKisteContainer>>> };
+  worldState?: { seed: string | null; allowGuests: boolean; gen?: 2; deltas?: number[][]; chunks?: Record<string, number[]>; kisten?: Record<string, NonNullable<ReturnType<typeof worldKisteContainer>>> };
 }
 
 /**
@@ -514,6 +514,8 @@ export class Room {
   /** Welt-Räume (#1671): zuletzt gemeldetes Baurecht für Gäste (Standard: erlaubt, wie im Startdokument). */
   private worldAllowGuests = true;
   private worldSeed: string | null = null;
+  /** Generator-Version der Welt (3.F, #1847) aus dem letzten `reset`; `null` = Version 1. */
+  private worldGen: 2 | null = null;
   /** Block-Änderungen je Chunk (WA-I1, #1844). */
   private worldChunks = new WorldChunkStore();
   /** Eimer für Chunk-Anfragen je Mitglied (WA-I1). */
@@ -993,6 +995,7 @@ export class Room {
             worldState: {
               seed: this.worldSeed,
               allowGuests: this.worldAllowGuests,
+              ...(this.worldGen === 2 ? { gen: 2 as const } : {}),
               ...(this.worldChunks.size > 0 && !this.deps.worldChunksApart ? { chunks: this.worldChunks.toRecord() } : {}),
               ...(this.worldKisten.size > 0 ? { kisten: Object.fromEntries(this.worldKisten) } : {}),
             },
@@ -1027,6 +1030,7 @@ export class Room {
     room.hub = snapshot.hub ?? null;
     if (snapshot.worldState) {
       room.worldSeed = snapshot.worldState.seed;
+      room.worldGen = snapshot.worldState.gen === 2 ? 2 : null;
       room.worldAllowGuests = snapshot.worldState.allowGuests;
       room.restoreWorldState(snapshot.worldState);
       for (const [key, c] of Object.entries(snapshot.worldState.kisten ?? {})) {
@@ -2696,7 +2700,7 @@ export class Room {
   /** Hält Block-Änderungen und Startwert der Welt im Raum fest (#1672); gespeichert höchstens alle `WORLD_STATE_SAVE_MS`. */
   private noteWorldState(payload: string, now: number, notify?: (payload: string) => void): void {
     if (this.deps.worldState === false || !payload.includes('"e"')) return;
-    let p: { type?: unknown; seed?: unknown; delta?: unknown; deltas?: unknown; pos?: unknown; sync?: unknown } | undefined;
+    let p: { type?: unknown; seed?: unknown; gen?: unknown; delta?: unknown; deltas?: unknown; pos?: unknown; sync?: unknown } | undefined;
     try {
       const wire = JSON.parse(payload) as { k?: unknown; p?: typeof p };
       p = wire.k === 'e' ? wire.p : undefined;
@@ -2706,6 +2710,7 @@ export class Room {
     if (!p) return;
     if (p.type === 'reset' && typeof p.seed === 'string') {
       this.worldSeed = p.seed;
+      this.worldGen = p.gen === 2 ? 2 : null;
       this.worldChunks.clear();
       this.worldKisten.clear();
     } else if (p.type === 'kiste' && p.pos !== undefined) {
@@ -2743,7 +2748,8 @@ export class Room {
     let seq = 1;
     const send = (p: Record<string, unknown>) =>
       this.deps.send(connectionId, { type: 'worldEvent', from: hostId, payload: JSON.stringify({ k: 'e', s: seq++, p }) });
-    if (this.worldSeed !== null) send({ type: 'reset', seed: this.worldSeed, by: hostId });
+    // Landschaften (3.F): mit Generator-Version und Blockformat 3, damit ältere Stände neu laden statt abzuweichen.
+    if (this.worldSeed !== null) send({ type: 'reset', seed: this.worldSeed, by: hostId, ...(this.worldGen === 2 ? { gen: 2, v: 3 } : {}) });
     if (!this.worldAllowGuests) send({ type: 'setRights', allowGuestsBuild: false, by: hostId });
     // Alte Stapel für Clients ohne Chunk-Anfrage, die nächsten Änderungen zuerst; neue Clients fragen je Chunk (WA-I1).
     const all = this.worldChunks.nearestDeltas(this.worldPositions.get(member.id) ?? null, WORLD_STATE_MAX_DELTAS);

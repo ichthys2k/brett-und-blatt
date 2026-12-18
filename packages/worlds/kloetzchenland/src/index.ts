@@ -7,6 +7,7 @@ export {
   appendDeltaToDoc,
   cloneKloetzchenDoc,
   createStarterKloetzchenDoc,
+  genOfDoc,
   loadStoredKloetzchenDoc,
   parseKloetzchenDoc,
   saveStoredKloetzchenDoc,
@@ -24,6 +25,7 @@ export {
   isValidKloetzchenEvent,
   isValidKloetzchenSnapshot,
   mergeKloetzchenSnapshot,
+  resetEventOf,
   snapshotFromKloetzchenDoc,
   type KloetzchenNetDiagnostics,
   type KloetzchenNetEvent,
@@ -67,3 +69,9 @@ export {
   subscribeBubblePref,
   writeBubblePref,
 } from './schutzblase';
+export {
+  FUND_INHALT,
+  LANDSCHAFTEN_SWITCH_KEY,
+  fundAt,
+  landschaftenEnabled,
+} from './landschaften';

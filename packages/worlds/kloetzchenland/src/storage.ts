@@ -60,7 +60,17 @@ export interface KloetzchenDocument {
    * ein älterer Stand liest das Dokument ohne dieses Feld weiter (keine neue Version nötig).
    */
   tiere?: TameState;
+  /**
+   * Generator-Version (3.F, #1847): 2 = Landschaften mit Biomen und Fundorten. Fehlt = 1 (alle älteren Welten); eine
+   * Welt behält ihre Version für immer, damit gespeicherte Änderungen auf dem Gelände bleiben, auf dem sie gebaut wurden.
+   */
+  gen?: 2;
 }
+
+/** Generator-Version eines Dokuments (fehlt = 1). */
+export const genOfDoc = (doc: Pick<KloetzchenDocument, 'gen'>): 1 | 2 => (doc.gen === 2 ? 2 : 1);
+/** Feld `gen` übernehmen (fehlt bei Version 1, damit alte Dokumente zeichengleich bleiben). */
+export const genField = (doc: Pick<KloetzchenDocument, 'gen'>): { gen?: 2 } => (doc.gen === 2 ? { gen: 2 } : {});
 
 /** Dokument mit diesem Kisteninhalt (`rev` +1); leere Kisten fallen aus der Liste, ohne Kisten bleibt es ein v1-Dokument. */
 export function withKisteInDoc(doc: KloetzchenDocument, key: string, slots: KisteSlots): KloetzchenDocument {
@@ -83,12 +93,13 @@ export interface KloetzchenStoreProfile {
   allowGuestsBuild: boolean;
 }
 
-export function createStarterKloetzchenDoc(seed = DEFAULT_KLOETZCHEN_SEED, allowGuestsBuild = true): KloetzchenDocument {
+export function createStarterKloetzchenDoc(seed = DEFAULT_KLOETZCHEN_SEED, allowGuestsBuild = true, gen: 1 | 2 = 1): KloetzchenDocument {
   return {
     v: 1,
     rev: 1,
     seed: seed.trim() || DEFAULT_KLOETZCHEN_SEED,
     allowGuestsBuild,
+    ...(gen === 2 ? { gen: 2 as const } : {}),
     deltas: [],
   };
 }
@@ -101,6 +112,7 @@ export function cloneKloetzchenDoc(doc: KloetzchenDocument): KloetzchenDocument 
     allowGuestsBuild: doc.allowGuestsBuild,
     ...guestToolsField(doc),
     ...tiereField(doc.tiere ? structuredClone(doc.tiere) : undefined),
+    ...genField(doc),
     deltas: doc.deltas.map((d) => (d[5] ? ([d[0], d[1], d[2], d[3], d[4], d[5]] as const) : ([d[0], d[1], d[2], d[3], d[4]] as const))),
   };
 }
@@ -126,6 +138,7 @@ export function appendDeltaToDoc(
     allowGuestsBuild: doc.allowGuestsBuild,
     ...guestToolsField(doc),
     ...tiereField(doc.tiere),
+    ...genField(doc),
     deltas: filtered,
   };
 }
@@ -134,7 +147,7 @@ export function appendDeltaToDoc(
 export function appendDeltasToDoc(doc: KloetzchenDocument, deltas: readonly VoxelDeltaTuple[]): KloetzchenDocument {
   if (deltas.length === 0) return doc;
   if (deltas.length === 1) return appendDeltaToDoc(doc, deltas[0]!);
-  return { ...kistenFields(doc.kisten), rev: doc.rev + 1, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild, ...guestToolsField(doc), ...tiereField(doc.tiere), deltas: mergeDeltaLists(doc.deltas, deltas) };
+  return { ...kistenFields(doc.kisten), rev: doc.rev + 1, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild, ...guestToolsField(doc), ...tiereField(doc.tiere), ...genField(doc), deltas: mergeDeltaLists(doc.deltas, deltas) };
 }
 
 /** Ältere und neuere Änderungen zusammenführen; je Zelle gilt die neuere, die Reihenfolge bleibt „älteste zuerst“. */
@@ -181,7 +194,7 @@ function unfoldChunks(raw: unknown): VoxelDeltaTuple[] {
  * zusammengefasst als Chunk-Abbilder (`chunks`, dann `v: 3`). Früher fielen die ältesten hier still weg.
  */
 export function serializeKloetzchenDoc(doc: KloetzchenDocument): string {
-  const head = { ...kistenFields(doc.kisten), rev: doc.rev, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild, ...tiereField(doc.tiere) };
+  const head = { ...kistenFields(doc.kisten), rev: doc.rev, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild, ...tiereField(doc.tiere), ...genField(doc) };
   // Kisten und Tiere gehen vor und sparen nichts an den Blöcken ein: ihr Platz kommt zur Grenze hinzu (nichts geht verloren).
   const limit = MAX_KLOETZCHEN_CHARS + (head.kisten ? JSON.stringify(head.kisten).length : 0) + (head.tiere ? JSON.stringify(head.tiere).length : 0);
   let start = Math.max(0, doc.deltas.length - MAX_KLOETZCHEN_DELTAS);
@@ -221,12 +234,14 @@ export function parseKloetzchenDoc(raw: string | null | undefined, profile?: Pic
     const kisten = parseKisten(parsed.kisten);
     // Gezähmte Tiere (3.G): fehlen in älteren Dokumenten; Ungültiges fällt still heraus, die Blöcke laden trotzdem.
     const tiere = parseTameState(parsed.tiere);
+    // Generator-Version (3.F): nur 2 wird übernommen, alles andere (fehlt, unbekannt) bleibt Version 1.
     return {
       ...kistenFields(kisten),
       rev,
       seed,
       allowGuestsBuild,
       ...tiereField(tiere),
+      ...(parsed.gen === 2 ? { gen: 2 as const } : {}),
       deltas,
     };
   } catch {
@@ -234,11 +249,14 @@ export function parseKloetzchenDoc(raw: string | null | undefined, profile?: Pic
   }
 }
 
-export function loadStoredKloetzchenDoc(profile?: KloetzchenStoreProfile): KloetzchenDocument {
-  const fresh = (): KloetzchenDocument => createStarterKloetzchenDoc(profile?.seed, profile?.allowGuestsBuild);
+/** Lädt den gespeicherten Stand; ohne Stand eine frische Welt (mit `freshGen` 2: Landschaften, 3.F). */
+export function loadStoredKloetzchenDoc(profile?: KloetzchenStoreProfile, freshGen: 1 | 2 = 1): KloetzchenDocument {
+  const fresh = (): KloetzchenDocument => createStarterKloetzchenDoc(profile?.seed, profile?.allowGuestsBuild, freshGen);
   if (typeof window === 'undefined') return fresh();
   try {
-    return parseKloetzchenDoc(window.localStorage.getItem(profile?.storageKey ?? KLOETZCHEN_STORAGE_KEY), profile);
+    const raw = window.localStorage.getItem(profile?.storageKey ?? KLOETZCHEN_STORAGE_KEY);
+    if (raw === null) return fresh();
+    return parseKloetzchenDoc(raw, profile);
   } catch {
     return fresh();
   }
