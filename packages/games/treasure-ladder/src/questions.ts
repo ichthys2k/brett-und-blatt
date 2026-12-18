@@ -26,6 +26,8 @@ export interface LadderQuestion {
   emojis?: string;
   /** Bilddateiname aus dem Kompendium (z. B. `orte-eiffelturm.webp`), sonst leer. */
   image?: string;
+  /** Antwort-Werkzeug (#1775) mit eingesetzten Zahlen, nur bei eigenem Stoff. */
+  tool?: string;
   /** Vier Antworten, die erste ist richtig. */
   options: readonly [string, string, string, string];
   /** Erklärung nach der Auflösung. */
@@ -71,6 +73,7 @@ export function ladderQuestionsFromLearn(items: readonly ChoiceItem[]): LadderQu
       prompt: item.question || 'Was zeigt das Bild?',
       ...(emojis ? { emojis } : {}),
       ...(image ? { image } : {}),
+      ...(item.tool ? { tool: item.tool } : {}),
       options: [item.correct, item.wrong[0]!, item.wrong[1]!, item.wrong[2]!] as const,
       info: item.info ?? '',
       ...(item.source ? { link: item.source } : {}),

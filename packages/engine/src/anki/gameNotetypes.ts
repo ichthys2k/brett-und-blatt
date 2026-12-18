@@ -1144,8 +1144,13 @@ export const BUB_FACT_BOX_FIELDS = ['Merksatz', 'Titel', 'Beispiel', 'Bild', 'Qu
 /** Aufgabenvorlage (#1127): Mathe-Aufgaben mit neuen Zahlen je Runde; Beispiel und Beispiel-Lösung zeigen die Karte in Anki. */
 export const BUB_TASK_NOTETYPE_ID = 1_600_000_002_011;
 export const BUB_TASK_NOTETYPE_NAME = 'Brett & Blatt: Aufgabenvorlage';
-/** „Bild“ und „Beispiel-Bild“ (#1190) stehen hinten, damit ältere Notizen mit elf Feldern gültig bleiben. */
-export const BUB_TASK_FIELDS = ['Vorlage', 'Variablen', 'Lösung', 'Format', 'Bedingungen', 'Fehler', 'Erklärung', 'Stufe', 'Thema', 'Beispiel', 'Beispiel-Lösung', 'Bild', 'Beispiel-Bild'] as const;
+/**
+ * „Bild“ und „Beispiel-Bild“ (#1190) stehen hinten, damit ältere Notizen mit elf Feldern gültig bleiben; „Werkzeug“ (#1775) steht ganz
+ * hinten. Es ist ein *optionales* Endfeld (`BUB_TASK_OPTIONAL_TAIL`): Inhaltsdateien dürfen die Spalte weglassen.
+ */
+export const BUB_TASK_FIELDS = ['Vorlage', 'Variablen', 'Lösung', 'Format', 'Bedingungen', 'Fehler', 'Erklärung', 'Stufe', 'Thema', 'Beispiel', 'Beispiel-Lösung', 'Bild', 'Beispiel-Bild', 'Werkzeug'] as const;
+/** So viele Felder am Ende der Aufgabenvorlage dürfen in Inhaltsdateien fehlen (sie sind dann leer; geschrieben werden sie nur, wenn eine Notiz sie füllt). */
+export const BUB_TASK_OPTIONAL_TAIL = 1;
 
 const LEARN_CSS = `.card {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;

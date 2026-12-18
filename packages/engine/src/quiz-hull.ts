@@ -24,6 +24,8 @@ export interface QuizQuestion {
   id: string;
   question: string;
   image?: string;
+  /** Antwort-Werkzeug (#1775) mit eingesetzten Zahlen: Beim Tippen zeigt die Oberfläche es statt des Eingabefelds. Keine Lösung darin. */
+  tool?: string;
   /** Vier (oder weniger) Antworten in gemischter Reihenfolge. */
   options: string[];
   /** Index der richtigen Antwort; in der Sicht −1. */
@@ -116,6 +118,7 @@ function questionsFromOption(options: Options, rng: Rng): { name: string; questi
         id: item.id,
         question: item.question,
         ...(item.image ? { image: item.image } : {}),
+        ...(item.tool ? { tool: item.tool } : {}),
         options: order.map((i) => answers[i]!),
         correct: order.indexOf(0),
         ...(item.info ? { info: item.info } : {}),

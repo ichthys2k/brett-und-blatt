@@ -21,12 +21,17 @@
  * - Fehler (#1128): je Zeile `kennung = Ausdruck`, z. B. `nenner-addiert = (a+b)/(2*n)` (Katalog in `errors.ts`).
  * - Bild (#1190): eine Zeichnung mit Ausdrücken, z. B. `uhr(h; m)` oder `zehnerfeld(a)` (Katalog in `figures.ts`); die Aufgabe trägt dann
  *   `figure` = `figur:uhr(3; 45)`.
+ * - Werkzeug (#1775): ein Antwort-Werkzeug statt des Eingabefelds, z. B. `schriftlich(minus; a; b)` (siehe `tools.ts`); die Aufgabe trägt dann
+ *   `tool` = `schriftlich(minus; 532; 278)`. Fehlt es, bleibt es beim Eingabefeld.
  * Funktionen in Ausdrücken: ggT, kgV, min, max, abs, ganz, rund, sgn (Vorzeichen −1, 0, 1), vergleich(a; b) (−1, 0, 1; #1387)
  * (Werte mit „;“ oder „, “ trennen).
  */
 import type { Rng } from '../random';
 import { parseErrorRules, type CompiledErrorRule } from './errors';
 import { checkFigureShape, figureCode } from './figures';
+import { answerToolCode, answerToolError, checkToolShape, splitToolCall } from './tools';
+import type { AnswerToolName } from './tools';
+import type { WrittenOp } from './written';
 import { checkCondition, evalExpr, evalSurd, exprVariables, parseCondition, parseExpr, type Condition, type Expr } from './expr';
 import { approxRational, formatSurd, surd, surdEq, surdToNumber, surdToTex, type Surd } from './surd';
 import { add, cmp, COMPARISON_SIGNS, formatRational, GROUP_SEPARATOR, MathError, mul, NUMBER_FORMATS, numberTextToTex, parseRational, fractionToTex, rat, sub, toNumber as ratToNumber, type NumberFormat, type Rational } from './rational';
@@ -41,6 +46,8 @@ export interface TaskTemplateSource {
   errors?: string;
   /** Bild (#1190), z. B. `uhr(h; m)`. */
   figure?: string;
+  /** Antwort-Werkzeug (#1775), z. B. `schriftlich(minus; a; b)`. */
+  tool?: string;
 }
 
 type VarSpec =
@@ -70,6 +77,8 @@ export interface CompiledTemplate {
   errors: CompiledErrorRule[];
   /** Bild (#1190): Name der Zeichnung und ihre Werte als Ausdrücke. */
   figure?: { name: string; args: Expr[] };
+  /** Antwort-Werkzeug (#1775): Name, Rechenart und die Zahlen als Ausdrücke. */
+  tool?: { name: AnswerToolName; op: WrittenOp; args: Expr[] };
 }
 
 export interface TaskInstance {
@@ -87,6 +96,8 @@ export interface TaskInstance {
   scope: Record<string, Rational>;
   /** Erzeugtes Bild (#1190) als Code, z. B. `figur:uhr(3; 45)`. */
   figure?: string;
+  /** Antwort-Werkzeug (#1775) mit eingesetzten Zahlen, z. B. `schriftlich(minus; 532; 278)`. */
+  tool?: string;
 }
 
 /** Zeilen bzw. durch „;“ getrennte Teile, außer „;“ in Klammern (Funktionswerte). */
@@ -191,7 +202,9 @@ export function compileTemplate(source: TaskTemplateSource): CompiledTemplate {
   const strict = formatText.endsWith('!');
   const figure = parseFigureField(source.figure ?? '');
   if (figure) for (const arg of figure.args) known(arg, 'Bild');
-  return { source, vars, solution, format: parseFormat(formatText.replace(/!$/, ''), 'Format'), strict, conditions, placeholders, errors, ...(figure ? { figure } : {}) };
+  const tool = parseToolField(source.tool ?? '');
+  if (tool) for (const arg of tool.args) known(arg, 'Werkzeug');
+  return { source, vars, solution, format: parseFormat(formatText.replace(/!$/, ''), 'Format'), strict, conditions, placeholders, errors, ...(figure ? { figure } : {}), ...(tool ? { tool } : {}) };
 }
 
 /** Feld „Bild“: `name(ausdruck; ausdruck …)`; leer ergibt null. */
@@ -204,6 +217,16 @@ function parseFigureField(text: string): { name: string; args: Expr[] } | null {
   const args = splitStatements(m[2]!).map((a) => parseExpr(a));
   checkFigureShape(name, args.length);
   return { name, args };
+}
+
+/** Feld „Werkzeug“ (#1775): `name(rechenart; ausdruck; …)`; leer ergibt null. */
+function parseToolField(text: string): { name: AnswerToolName; op: WrittenOp; args: Expr[] } | null {
+  const t = text.replace(/<br\s*\/?>/gi, ' ').trim();
+  if (!t) return null;
+  const call = splitToolCall(t);
+  if (!call) throw new MathError(`Werkzeug „${t}“: erwartet z. B. schriftlich(minus; a; b)`);
+  const shape = checkToolShape(call.name, call.args);
+  return { name: shape.name, op: shape.op, args: shape.numbers.map((a) => parseExpr(a)) };
 }
 
 function sampleVar(v: VarSpec, rng: Rng, scope: Record<string, Rational>): Rational {
@@ -270,7 +293,19 @@ export function instantiate(template: CompiledTemplate, rng: Rng, tries = 200): 
       }
       prompt += template.source.prompt.slice(last);
       const figure = template.figure ? figureCode({ name: template.figure.name, args: template.figure.args.map((a) => ratToNumber(evalExpr(a, scope))) }) : undefined;
-      return { prompt: texifyFractions(prompt.trim()), value, answer: root ? formatSurd(root) : formatRational(value, template.format), format: template.format, strict: template.strict, scope, ...(root ? { surd: root } : {}), ...(figure ? { figure } : {}) };
+      let tool: string | undefined;
+      if (template.tool) {
+        const numbers = template.tool.args.map((a) => {
+          const v = evalExpr(a, scope);
+          if (v.d !== 1 || v.n < 0) throw new MathError('Werkzeug: nur ganze Zahlen ab 0');
+          return v.n;
+        });
+        tool = answerToolCode(template.tool.name, template.tool.op, numbers);
+        // Zahlen, die sich nicht schriftlich rechnen lassen (z. B. Minuend kleiner als Subtrahend), verwirft diese Belegung.
+        const problem = answerToolError(tool);
+        if (problem) throw new MathError(problem);
+      }
+      return { prompt: texifyFractions(prompt.trim()), value, answer: root ? formatSurd(root) : formatRational(value, template.format), format: template.format, strict: template.strict, scope, ...(root ? { surd: root } : {}), ...(figure ? { figure } : {}), ...(tool ? { tool } : {}) };
     } catch (e) {
       if (!(e instanceof MathError)) throw e;
     }
@@ -373,10 +408,10 @@ export function templateProblem(source: TaskTemplateSource, rng: Rng): string | 
 }
 
 /** Ein festes Beispiel (immer dasselbe für denselben `seed`) für die Felder „Beispiel“ und „Beispiel-Lösung“; null bei Fehlern. */
-export function templateExample(source: TaskTemplateSource, rng: Rng): { prompt: string; answer: string; figure?: string } | null {
+export function templateExample(source: TaskTemplateSource, rng: Rng): { prompt: string; answer: string; figure?: string; tool?: string } | null {
   try {
     const task = instantiate(compileTemplate(source), rng, 500);
-    return task ? { prompt: task.prompt, answer: fractionToTex(task.answer), ...(task.figure ? { figure: task.figure } : {}) } : null;
+    return task ? { prompt: task.prompt, answer: fractionToTex(task.answer), ...(task.figure ? { figure: task.figure } : {}), ...(task.tool ? { tool: task.tool } : {}) } : null;
   } catch (e) {
     if (e instanceof MathError) return null;
     throw e;

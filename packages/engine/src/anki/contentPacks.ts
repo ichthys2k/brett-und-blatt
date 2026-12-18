@@ -5,6 +5,8 @@ import {
   BUB_QUIZ_FIELDS,
   BUB_TERM_FIELDS,
   ALL_BUB_NOTETYPES,
+  BUB_TASK_NOTETYPE_NAME,
+  BUB_TASK_OPTIONAL_TAIL,
 } from './gameNotetypes';
 import { idFromSeed } from './ids';
 import { fieldHtml, fieldList, fieldText, listHtml } from './learnItems';
@@ -60,6 +62,9 @@ const NOTETYPES = [...stockNotetypes(), ...ALL_BUB_NOTETYPES];
 const META_LINE = /^#bub ([a-z]+):(.*)$/;
 const MOD = 1_764_000_000; // fester Zeitstempel (Sekunden), damit dieselbe Datei dieselbe Sammlung ergibt
 
+/** Wie viele Felder am Ende eines Notiztyps in Inhaltsdateien fehlen dürfen (#1775): bisher nur „Werkzeug“ der Aufgabenvorlage. */
+const optionalTail = (nt: AnkiNotetype): number => (nt.name === BUB_TASK_NOTETYPE_NAME ? BUB_TASK_OPTIONAL_TAIL : 0);
+
 export const notetypeByName = (name: string): AnkiNotetype | undefined => NOTETYPES.find((nt) => nt.name === name);
 
 const deckId = (name: string): number => idFromSeed(`deck:${name}`);
@@ -87,7 +92,9 @@ export function readContentPack(text: string, where = 'Inhaltsdatei'): ContentPa
   const special = new Set([h.guidColumn, h.deckColumn, h.tagsColumn].filter((n): n is number => !!n));
   const fieldColumns: number[] = [];
   for (let c = 1; c <= file.columnCount; c++) if (!special.has(c)) fieldColumns.push(c);
-  if (fieldColumns.length !== notetype.flds.length) throw new ContentPackError(`${where}: ${fieldColumns.length} Feldspalten, der Notiztyp „${notetype.name}“ hat ${notetype.flds.length} Felder`);
+  if (fieldColumns.length > notetype.flds.length || fieldColumns.length < notetype.flds.length - optionalTail(notetype)) {
+    throw new ContentPackError(`${where}: ${fieldColumns.length} Feldspalten, der Notiztyp „${notetype.name}“ hat ${notetype.flds.length} Felder`);
+  }
   if (h.columns) {
     const names = fieldColumns.map((c) => h.columns![c - 1]);
     if (names.some((n, i) => n !== notetype.flds[i]!.name)) throw new ContentPackError(`${where}: #columns passt nicht zu den Feldern von „${notetype.name}“`);
@@ -110,7 +117,7 @@ export function readContentPack(text: string, where = 'Inhaltsdatei'): ContentPa
     seen.add(guid);
     const deckName = h.deckColumn ? row[h.deckColumn - 1]!.trim() || h.deck! : h.deck!;
     const tags = h.tagsColumn ? row[h.tagsColumn - 1]!.split(/\s+/).filter(Boolean) : [];
-    return { id: idFromSeed(guid), guid, mid: notetype.id, did: deckFor(deckName).id, mod: MOD, tags, fields: fieldColumns.map((c) => row[c - 1] ?? '') };
+    return { id: idFromSeed(guid), guid, mid: notetype.id, did: deckFor(deckName).id, mod: MOD, tags, fields: notetype.flds.map((_, i) => (fieldColumns[i] === undefined ? '' : (row[fieldColumns[i]! - 1] ?? ''))) };
   });
   return { meta, notetype, deck: h.deck, notes, decks: [...decks.values()] };
 }
@@ -184,14 +191,17 @@ export function writeContentPack(options: { notetype: string; deck: string; meta
   if (!nt) throw new ContentPackError(`unbekannter Notiztyp „${options.notetype}“`);
   const withDeck = options.rows.some((r) => r.deck && r.deck !== options.deck);
   const withTags = options.rows.some((r) => r.tags?.length);
-  const columns = ['guid', ...(withDeck ? ['Stapel'] : []), ...nt.flds.map((f) => f.name), ...(withTags ? ['Tags'] : [])];
+  // Leere optionale Endfelder (#1775) bleiben weg, damit ältere Dateien dieselben bleiben.
+  let written = nt.flds.length;
+  for (let i = optionalTail(nt); i > 0 && written > 0 && options.rows.every((r) => !(r.fields[written - 1] ?? '')); i--) written--;
+  const columns = ['guid', ...(withDeck ? ['Stapel'] : []), ...nt.flds.slice(0, written).map((f) => f.name), ...(withTags ? ['Tags'] : [])];
   const lines = ['#separator:tab', '#html:true', `#notetype:${nt.name}`, `#deck:${options.deck}`, `#columns:${columns.join('\t')}`, '#guid column:1'];
   if (withDeck) lines.push('#deck column:2');
   if (withTags) lines.push(`#tags column:${columns.length}`);
   for (const [key, value] of Object.entries(options.meta ?? {})) if (value !== undefined) lines.push(`#bub ${key}:${JSON.stringify(value)}`);
   for (const row of options.rows) {
     if (row.fields.length !== nt.flds.length) throw new ContentPackError(`${row.guid}: ${row.fields.length} Felder statt ${nt.flds.length}`);
-    const cells = [row.guid, ...(withDeck ? [row.deck ?? options.deck] : []), ...row.fields.map((f, i) => (options.html?.[i] ? f : fieldHtml(f))), ...(withTags ? [(row.tags ?? []).join(' ')] : [])];
+    const cells = [row.guid, ...(withDeck ? [row.deck ?? options.deck] : []), ...row.fields.slice(0, written).map((f, i) => (options.html?.[i] ? f : fieldHtml(f))), ...(withTags ? [(row.tags ?? []).join(' ')] : [])];
     lines.push(cells.map(quote).join(DELIMITER_CHAR.tab));
   }
   return `${lines.join('\n')}\n`;

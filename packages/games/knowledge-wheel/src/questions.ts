@@ -39,6 +39,8 @@ export interface WheelQuestion {
   strict?: boolean;
   /** Optionaler Bilddateiname aus dem Kompendium oder Emoji-Hinweis. */
   image?: string;
+  /** Antwort-Werkzeug (#1775) mit eingesetzten Zahlen, nur bei eigenem Stoff. */
+  tool?: string;
 }
 
 let catalog: readonly WheelQuestion[] = [];

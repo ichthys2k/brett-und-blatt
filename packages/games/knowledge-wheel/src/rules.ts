@@ -34,6 +34,8 @@ export interface CurrentQuestion {
   text: string;
   /** Optionales Bild (Dateiname im Kompendium) oder Emoji-Hinweis zur Frage. */
   image?: string;
+  /** Antwort-Werkzeug (#1775): beim Tippen statt des Eingabefelds; ohne Lösung. */
+  tool?: string;
   /** Die vier Antworten in gemischter Reihenfolge. */
   options: string[];
   /** Index der richtigen Antwort; in der Sicht `-1`, bis geantwortet ist. */
@@ -220,6 +222,7 @@ export function wheelPoolFromLearn(items: readonly ChoiceItem[], name: string): 
       info: item.info ?? '',
       ...(item.source ? { source: item.source } : {}),
       ...(item.image ? { image: item.image } : {}),
+      ...(item.tool ? { tool: item.tool } : {}),
       ...(item.strict ? { strict: true } : {}),
     });
   });
@@ -401,6 +404,7 @@ function drawQuestion(state: KnowledgeWheelState, category: number, finale: bool
       difficulty: raw.difficulty,
       text: raw.question,
       ...(raw.image ? { image: raw.image } : {}),
+      ...(raw.tool ? { tool: raw.tool } : {}),
       options: order.map((i) => raw.options[i]!),
       correct: order.indexOf(0),
       finale,
