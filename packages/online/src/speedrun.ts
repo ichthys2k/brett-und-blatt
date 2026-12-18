@@ -62,6 +62,8 @@ export const SPEEDRUN_LEVELS: Readonly<Record<string, SpeedrunLevel>> = {
     25_000,
     15 * 60_000,
   ),
+  // Hüpfhain (Gegner zum Draufspringen): 147,5 m Luftlinie, abzüglich Zielfläche 144,5 m bei 12 m/s = 12,0 s.
+  'gipfel-huepfhain-precise': gipfel(['hh-cp-1', 'hh-cp-2', 'hh-cp-3', 'hh-cp-4'], 11_000, 30_000, 10 * 60_000),
   // Brezel-Lieferlauf in Brezelbach 3D (#1824): drei Haltepunkte, das Ziel stoppt die Uhr; 47 m Weg über die Haltepunkte.
   'brezelbach-3d-lieferlauf': { profile: 'precise', minMs: 3_000, fastMs: 9_000, maxMs: 10 * 60_000, checkpoints: ['cp-liefer-teich', 'cp-liefer-backstube', 'cp-liefer-muehle'] },
 };
