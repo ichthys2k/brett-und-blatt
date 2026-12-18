@@ -9,6 +9,15 @@ import {
   RemotePoseRegistry,
   WORLD_POSE_FLAG_CHEER,
   WORLD_POSE_FLAG_GROUNDED,
+  WORLD_POSE_FLAG_TELEPORT,
+  LOD_DRAW_BUDGET,
+  LOD_FULL_DISTANCE,
+  LOD_HIDDEN_DISTANCE,
+  LOD_MIN_FULL,
+  estimateDrawCalls,
+  fullDetailBudget,
+  lodAssign,
+  lodFor,
   WORLD_POSE_FLAG_PET,
   WORLD_POSE_FLAG_SPRINT,
   WORLD_POSE_FLAG_WAVE,
@@ -799,5 +808,84 @@ describe('Stoß-Ereignis (#1763)', () => {
     expect(got2).toHaveLength(1);
     rig.advance(0);
     for (const t of [trA, trB, t1, t2]) t.dispose();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// M5 (#1764): Plausibilität eigener Posen, Zurücksetzen, Fernfiguren-Detailstufe
+
+describe('Plausibilität und Zurücksetzen (#1764)', () => {
+  const pose = (pos: [number, number, number], seq: number, flags = 1): WorldPosePacket => ({ seat: 0, pos, vel: [0, 0, 0], yaw: 0, clip: 'stehen', flags, seq });
+
+  it('Raum verwirft den Sprung, der Absender erhält die letzte gültige Lage, der andere sieht ihn nie', () => {
+    const rig = makeRoomRig();
+    rig.room.makeWorld();
+    const a = rig.join('c1', 'Anna');
+    const b = rig.join('c2', 'Ben');
+    let aRoom!: RoomMessage;
+    let bRoom!: RoomMessage;
+    a.onRoom((r) => (aRoom = r));
+    b.onRoom((r) => (bRoom = r));
+    const t1 = new MeshHostTransport<unknown>({ bridge: a.bridge, localMemberId: a.memberId, forceFallback: true, now: rig.now });
+    const t2 = new MeshHostTransport<unknown>({ bridge: b.bridge, localMemberId: b.memberId, forceFallback: true, now: rig.now });
+    t1.syncRoom(aRoom);
+    t2.syncRoom(bRoom);
+    const fixes: (readonly number[])[] = [];
+    t1.onCorrection((p) => fixes.push([...p]));
+    const seenByB: WorldPosePacket[] = [];
+    t2.onPose((_f, p) => seenByB.push(p));
+
+    rig.advance(120);
+    t1.sendPose(pose([0, 1, 0], 1));
+    rig.advance(120);
+    t1.sendPose(pose([60, 1, 0], 2)); // Teleport ohne Flag
+    expect(fixes).toEqual([[0, 1, 0]]);
+    expect(seenByB.map((p) => p.pos[0])).toEqual([0]);
+
+    // Mit Flag (Checkpoint) geht der Sprung durch.
+    rig.advance(120);
+    t1.sendPose(pose([60, 1, 0], 3, 1 | WORLD_POSE_FLAG_TELEPORT));
+    expect(seenByB.map((p) => p.pos[0])).toEqual([0, 60]);
+    expect(fixes).toHaveLength(1);
+    for (const t of [t1, t2]) t.dispose();
+  });
+
+  it('Empfänger verwirft Sprünge selbst (ohne Raum-Prüfung), erlaubt aber den Sprung mit Flag', () => {
+    const prev = { packet: pose([0, 1, 0], 1), receivedAtMs: 1000 };
+    expect(validateWorldPose(pose([30, 1, 0], 2), prev, 1050).ok).toBe(false);
+    expect(validateWorldPose(pose([30, 1, 0], 2, 1 | WORLD_POSE_FLAG_TELEPORT), prev, 1050).ok).toBe(true);
+    expect(decodeWorldPose(encodeWorldPose(pose([1, 1, 1], 3, 1 | WORLD_POSE_FLAG_TELEPORT)))?.flags).toBe(1 | WORLD_POSE_FLAG_TELEPORT);
+  });
+
+  it('Zurücksetzen auf dem Draht: Form strikt', () => {
+    expect(decodeWorldWireMessage('{"k":"c","p":[1,2,3]}')).toEqual({ k: 'c', p: [1, 2, 3] });
+    expect(decodeWorldWireMessage('{"k":"c","p":[1,2]}')).toBeNull();
+    expect(decodeWorldWireMessage('{"k":"c","p":[1,2,"x"]}')).toBeNull();
+  });
+});
+
+describe('Fernfiguren-Detailstufe (#1764)', () => {
+  it('lodFor: voll bis 25 m, einfach bis 80 m, danach weg', () => {
+    expect(lodFor(3, 10)).toBe('full');
+    expect(lodFor(LOD_FULL_DISTANCE, 10)).toBe('full');
+    expect(lodFor(LOD_FULL_DISTANCE + 0.1, 10)).toBe('simple');
+    expect(lodFor(LOD_HIDDEN_DISTANCE, 10)).toBe('simple');
+    expect(lodFor(LOD_HIDDEN_DISTANCE + 1, 10)).toBe('hidden');
+    expect(lodFor(Number.NaN, 10)).toBe('hidden');
+  });
+
+  it('bei 64 Figuren bleibt das Zeichenaufruf-Budget gewahrt, die nächsten sind voll', () => {
+    const figs = Array.from({ length: 64 }, (_, i) => ({ id: `m${i}`, distance: 1 + i * 0.3 }));
+    const assign = lodAssign(figs);
+    expect(estimateDrawCalls(assign)).toBeLessThanOrEqual(LOD_DRAW_BUDGET);
+    const full = [...assign.entries()].filter(([, d]) => d === 'full').map(([id]) => id);
+    expect(full.length).toBe(fullDetailBudget(64));
+    expect(full.length).toBeGreaterThanOrEqual(LOD_MIN_FULL);
+    expect(assign.get('m0')).toBe('full');
+    expect(assign.get('m63')).toBe('simple'); // 19,9 m, aber außerhalb des Budgets
+    // Wenige Figuren bleiben alle voll.
+    expect(fullDetailBudget(6)).toBe(6);
+    // Weit entfernte verschwinden.
+    expect(lodAssign([{ id: 'x', distance: 200 }]).get('x')).toBe('hidden');
   });
 });

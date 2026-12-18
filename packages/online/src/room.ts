@@ -29,6 +29,7 @@ import {
 } from '@brett-und-blatt/engine';
 import { cleanAvatar, cleanName, crestField, figureField, setCrest, setFigure, setFrame } from './names';
 import { TAVERN_CAPACITY, TavernReports, tavernName } from './tavern';
+import { WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
 import type { RoomReport } from './tournament';
 import { SERIES_PAUSE_MS, forfeitSeries, newSeries, recordSeriesGame, type SeriesState } from './tournament/best-of';
 import {
@@ -154,6 +155,7 @@ export function worldEventAllowed(
   }
   if (!wire || typeof wire !== 'object' || Array.isArray(wire)) return false;
   const msg = wire as Record<string, unknown>;
+  if (msg.k === 'c') return false; // Zurücksetzen schickt nur der Server selbst
   if (msg.k !== 'e') return true;
   const ev = msg.p;
   if (!ev || typeof ev !== 'object' || Array.isArray(ev)) return false;
@@ -412,7 +414,7 @@ export class Room {
   private worldDeltas = new Map<string, number[]>();
   private worldSavedAt = 0;
   private worldDirty = false;
-  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; pushAt?: number }>();
+  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; pushAt?: number; motion?: WorldMotionTracker }>();
   /** Letzte bekannte Lage (x, z) je Mitglied in Welt-Räumen (#1670), nur im Speicher. */
   private worldPositions = new Map<string, readonly [number, number]>();
   private hostId: string | null = null;
@@ -2402,6 +2404,7 @@ export class Room {
     if (message.type === 'worldPose') {
       if (now - limits.pose < WORLD_POSE_INTERVAL_MS) return;
       limits.pose = now;
+      if (this.worldRoom && this.deps.worldChecks !== false && !this.worldPoseplausible(member, message.packet, limits, connectionId, now)) return;
       if (this.worldRoom) return this.relayWorldPose(member, message.packet, limits, now);
       for (const other of this.members.values()) {
         if (other.id === member.id) continue;
@@ -2443,6 +2446,23 @@ export class Room {
         }
       }
     }
+  }
+
+  /**
+   * Welt-Räume (#1764, M5): prüft Höchsttempo und Sprünge der Pose gegen die letzte gültige. Bei einem Verstoß wird die
+   * Pose nicht weitergereicht; der Absender bekommt ein Zurücksetz-Ereignis (`{k:'c', p:[x,y,z]}`, nur der Server
+   * sendet es) mit der letzten gültigen Lage. Unlesbare Pakete bleiben unberührt (wie bisher).
+   */
+  private worldPoseplausible(member: Member, packet: string, limits: { motion?: WorldMotionTracker }, connectionId: string, now: number): boolean {
+    const motion = worldPoseMotion(packet);
+    if (!motion) return true;
+    const tracker = (limits.motion ??= new WorldMotionTracker());
+    const verdict = tracker.check(motion.pos, motion.flags, now);
+    if (verdict.ok) return true;
+    if (verdict.restore) {
+      this.deps.send(connectionId, { type: 'worldEvent', from: member.id, payload: JSON.stringify({ k: 'c', p: verdict.restore.map((n) => Math.round(n * 1000) / 1000) }) });
+    }
+    return false;
   }
 
   /** Hält Block-Änderungen und Startwert der Welt im Raum fest (#1672); gespeichert höchstens alle `WORLD_STATE_SAVE_MS`. */

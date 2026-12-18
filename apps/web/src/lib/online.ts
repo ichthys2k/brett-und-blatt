@@ -193,6 +193,8 @@ export class RoomConnection {
   /** Echtzeit-Welten (#1616): WebSocket-Rückfall für Posen und Ereignisse, nicht im Zustand. */
   private worldPoseListeners = new Set<(message: Extract<ServerMessage, { type: 'worldPose' }>) => void>();
   private worldEventListeners = new Set<(message: Extract<ServerMessage, { type: 'worldEvent' }>) => void>();
+  /** Uhr-Abgleich der Welten (#1764): Antworten auf `{type:'ping'}` mit der Serverzeit. */
+  private pongListeners = new Set<(serverNow: number) => void>();
   /** Spielnachricht, die eintraf, während die Regeln noch geladen werden. */
   private pendingGame: GameMessage | null = null;
   private loadingGame: string | null = null;
@@ -230,6 +232,12 @@ export class RoomConnection {
   onWorldPose = (listener: (message: Extract<ServerMessage, { type: 'worldPose' }>) => void): (() => void) => {
     this.worldPoseListeners.add(listener);
     return () => this.worldPoseListeners.delete(listener);
+  };
+
+  /** Echtzeit-Welten (#1764): Serverzeit aus Antworten auf `ping` (für die Uhr-Synchronisation) abonnieren. */
+  onPong = (listener: (serverNow: number) => void): (() => void) => {
+    this.pongListeners.add(listener);
+    return () => this.pongListeners.delete(listener);
   };
 
   /** Echtzeit-Welten (#1616): verlässlichen Welt-Ereignis-Rückfall abonnieren. */
@@ -411,6 +419,7 @@ export class RoomConnection {
         if (!message.enabled) void this.reportPush();
         return;
       case 'pong':
+        for (const listener of this.pongListeners) listener(message.serverNow);
         return;
       case 'rtc':
         for (const listener of this.rtcListeners) listener(message);

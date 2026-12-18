@@ -9,6 +9,8 @@ import type { RoomMessage } from '@brett-und-blatt/online';
 import {
   WorldPhysics,
   type CharacterMotionState,
+  type PushEvent,
+  type PushNeighbor,
   type CharacterMoveInput,
   type WorldPhysicsOptions,
   type WorldSensorEvent,
@@ -20,10 +22,18 @@ import {
   WORLD_POSE_FLAG_GROUNDED,
   WORLD_POSE_FLAG_PET,
   WORLD_POSE_FLAG_SPRINT,
+  WORLD_POSE_FLAG_TELEPORT,
   WORLD_POSE_FLAG_WAVE,
+  ServerClock,
   WorldCameraRig,
   WorldInputManager,
+  WorldPushGuard,
   WorldTouchControls,
+  decodePushPayload,
+  encodePushPayload,
+  isPushPayload,
+  lodAssign,
+  type FigureDetail,
   buildVoxelBlueprint,
   buildVoxelBoxes,
   prefersReducedMotion,
@@ -38,7 +48,7 @@ import {
 } from '@brett-und-blatt/welt3d';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { BufferAttribute, BufferGeometry, Group, Light, Mesh, type Object3D } from 'three';
+import { BufferAttribute, BufferGeometry, CapsuleGeometry, Group, Light, Mesh, MeshToonMaterial, type Object3D } from 'three';
 import type { RoomConnection, RoomState } from '../../lib/online';
 import {
   PLAYGROUND_CAMERA_MODES,
@@ -135,6 +145,86 @@ function approachAngle(current: number, target: number, alpha: number): number {
   return wrapAngle(current + diff * Math.min(1, Math.max(0, alpha)));
 }
 
+/** Gemeinsame Geometrie und wenige Stoffe für alle Fernfiguren (#1764): je Figur ein Zeichenaufruf, keine Animation. */
+const FAR_FIGURE_GEOMETRY = new CapsuleGeometry(0.28, 0.84, 2, 6);
+const FAR_FIGURE_COLORS = ['#d9694a', '#4a8fd9', '#58b368', '#d9b34a', '#9a6ad9', '#d96aa8'] as const;
+const FAR_FIGURE_MATERIALS = FAR_FIGURE_COLORS.map((color) => new MeshToonMaterial({ color }));
+const FAR_FIGURE_CENTER_Y = 0.7;
+/** So oft (s) werden die Detailstufen neu verteilt; die Stufe ändert sich nur in diesen Takten (kein Flackern). */
+const LOD_UPDATE_SECONDS = 0.5;
+
+function FarFigure({ id, poseRef }: { id: string; poseRef: RefObject<AvatarPoseRefState> }) {
+  const groupRef = useRef<Group>(null);
+  const material = FAR_FIGURE_MATERIALS[hashMemberSeed(id) % FAR_FIGURE_MATERIALS.length]!;
+  useFrame(() => {
+    const p = poseRef.current.pos;
+    groupRef.current?.position.set(p[0], p[1] + FAR_FIGURE_CENTER_Y, p[2]);
+  });
+  return (
+    <group ref={groupRef}>
+      <mesh geometry={FAR_FIGURE_GEOMETRY} material={material} />
+    </group>
+  );
+}
+
+/**
+ * Mitspieler mit Detailstufe nach Abstand (`lodAssign`, #1764, M5): bis 25 m volle Figur (höchstens so viele, wie das
+ * Zeichenbudget zulässt), bis 80 m einfache Kapsel, darüber unsichtbar. Die Stufen aktualisieren sich alle 0,5 s.
+ */
+function RemoteFigures({
+  members,
+  getRemotePoseRef,
+  playerPoseRef,
+  quality,
+}: {
+  members: readonly RemoteMemberAvatar[];
+  getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
+  playerPoseRef: RefObject<AvatarPoseRefState>;
+  quality: Figure3dQuality;
+}) {
+  const [details, setDetails] = useState<ReadonlyMap<string, FigureDetail>>(new Map());
+  const sigRef = useRef('');
+  const accRef = useRef(LOD_UPDATE_SECONDS);
+
+  useFrame((_, dt) => {
+    accRef.current += dt;
+    if (accRef.current < LOD_UPDATE_SECONDS) return;
+    accRef.current = 0;
+    const me = playerPoseRef.current.pos;
+    const figures = members.map((m) => {
+      const p = getRemotePoseRef(m.id).current.pos;
+      return { id: m.id, distance: Math.hypot(p[0] - me[0], p[1] - me[1], p[2] - me[2]) };
+    });
+    const next = lodAssign(figures);
+    const sig = members.map((m) => `${m.id}:${next.get(m.id)}`).join('|');
+    if (sig === sigRef.current) return;
+    sigRef.current = sig;
+    setDetails(next);
+  });
+
+  return (
+    <>
+      {members.map((member) => {
+        // Vor der ersten Verteilung gilt „voll“ (wenige Spieler), damit nichts aufpoppt.
+        const detail = details.get(member.id) ?? (members.length <= 8 ? 'full' : 'simple');
+        if (detail === 'hidden') return null;
+        if (detail === 'simple') return <FarFigure key={member.id} id={member.id} poseRef={getRemotePoseRef(member.id)} />;
+        return (
+          <AvatarRig3D
+            key={member.id}
+            spec={member.spec}
+            poseRef={getRemotePoseRef(member.id)}
+            quality={quality}
+            showPet={member.spec.pet.kind !== 'keins'}
+            outline={false}
+            seed={hashMemberSeed(member.id)}
+          />
+        );
+      })}
+    </>
+  );
+}
+
 function hashMemberSeed(id: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < id.length; i += 1) {
@@ -214,8 +304,17 @@ interface ControllerProps {
   goalReachedRef: RefObject<boolean>;
   transportRef: RefObject<MeshHostTransport<PlaygroundWorldEvent, PlaygroundWorldSnapshot> | null>;
   getRemotePoseRef: (id: string) => RefObject<AvatarPoseRefState>;
+  /** Posen der Nahen für Stoßerkennung und weiche Kollision (#1764, M5). */
+  neighborsRef: RefObject<readonly PushNeighbor[] | null>;
   onHudUpdate: (hud: PlaygroundHudSnapshot) => void;
 }
+
+/** Posen von Figuren innerhalb dieser Entfernung (m) gehen als Nachbarn in die Physik (Hecht 1,1 m, Kontakt 0,7 m). */
+const NEIGHBOR_RADIUS = 8;
+/** Springt die eigene Figur in einem Bild weiter als so viel (m), war es ein Checkpoint, Neustart oder Absturz-Rücksprung. */
+const TELEPORT_DETECT_METERS = 4;
+/** So lange (s) bleibt das Sprung-Flag in den Posen gesetzt, damit mindestens ein Paket den Raum erreicht. */
+const TELEPORT_FLAG_SECONDS = 0.5;
 
 function PlaygroundController({
   manager,
@@ -233,11 +332,13 @@ function PlaygroundController({
   goalReachedRef,
   transportRef,
   getRemotePoseRef,
+  neighborsRef,
   onHudUpdate,
 }: ControllerProps) {
   const { gl, scene } = useThree();
   const prevPhysicsRef = useRef<CharacterMotionState | null>(null);
   const latchedJumpRef = useRef(false);
+  const latchedActionRef = useRef(false);
   const playerActionUntilRef = useRef<{ action: string; until: number } | null>(null);
   const tickRef = useRef(0);
   const timeRef = useRef(0);
@@ -247,6 +348,8 @@ function PlaygroundController({
   const lastPoseSentTimeRef = useRef(-1);
   const lastSentClipRef = useRef('');
   const lastSentFlagsRef = useRef(-1);
+  const lastFramePosRef = useRef<[number, number, number]>([...PLAYGROUND_SPAWN]);
+  const teleportUntilRef = useRef(-1);
 
   useEffect(() => {
     let lights = 0;
@@ -265,10 +368,12 @@ function PlaygroundController({
     if (latestPhys !== prevPhysicsRef.current) {
       prevPhysicsRef.current = latestPhys;
       latchedJumpRef.current = false;
+      latchedActionRef.current = false;
     }
 
     const sample = manager.sample(dt);
     if (sample.input.jumpPressed) latchedJumpRef.current = true;
+    if (sample.input.actionPressed) latchedActionRef.current = true;
     if (sample.input.primaryPressed) {
       playerActionUntilRef.current = { action: 'winken', until: timeRef.current + 1.1 };
     } else if (sample.input.secondaryPressed) {
@@ -282,6 +387,7 @@ function PlaygroundController({
       jumpHeld: sample.input.jumpHeld,
       jumpPressed: latchedJumpRef.current,
       sprintHeld: sample.input.sprintHeld,
+      actionPressed: latchedActionRef.current,
     };
 
     // 2. Physikstand übernehmen (sobald Rapier WASM bereit ist).
@@ -337,6 +443,17 @@ function PlaygroundController({
     npcPoseRef.current.yaw = npcDist < PLAYGROUND_NPC.greetDistance ? approachAngle(npcPoseRef.current.yaw, npcFacing, dt * 5) : PLAYGROUND_NPC.yaw;
     npcPoseRef.current.action = npcDist < PLAYGROUND_NPC.greetDistance ? 'winken' : null;
 
+    // Sprung der eigenen Figur (Checkpoint, Neustart, Rücksprung) markieren: Raum und Empfänger prüfen dafür kein Höchsttempo.
+    if (phys) {
+      const last = lastFramePosRef.current;
+      if (Math.hypot(pose.pos[0] - last[0], pose.pos[1] - last[1], pose.pos[2] - last[2]) > TELEPORT_DETECT_METERS) {
+        teleportUntilRef.current = timeRef.current + TELEPORT_FLAG_SECONDS;
+      }
+      last[0] = pose.pos[0];
+      last[1] = pose.pos[1];
+      last[2] = pose.pos[2];
+    }
+
     // 4. WorldNet: eigene Pose senden (20 Hz aktiv / 4 Hz Stillstand) und Remote-Avatare interpolieren.
     const transport = transportRef.current;
     const remotePlayersForContext: { id: string; pos: readonly [number, number, number] }[] = [];
@@ -347,6 +464,7 @@ function PlaygroundController({
       if (pose.action === 'winken') flags |= WORLD_POSE_FLAG_WAVE;
       else if (pose.action === 'jubeln') flags |= WORLD_POSE_FLAG_CHEER;
       if (hasLocalPet) flags |= WORLD_POSE_FLAG_PET;
+      if (timeRef.current < teleportUntilRef.current) flags |= WORLD_POSE_FLAG_TELEPORT;
 
       const moving = Math.hypot(pose.vel[0], pose.vel[1], pose.vel[2]) > 0.05;
       const changed = clipNow !== lastSentClipRef.current || flags !== lastSentFlagsRef.current;
@@ -370,6 +488,7 @@ function PlaygroundController({
       const sampled = transport.sampleRemotePoses(nowMs);
       const statusMap = new Map(transport.getPeerStatuses().map((s) => [s.memberId, s.mode]));
       const remoteDiag: Record<string, PlaygroundRemoteDiagnostics> = {};
+      const neighbors: PushNeighbor[] = [];
       for (const [id, remote] of sampled) {
         const ref = getRemotePoseRef(id);
         ref.current = {
@@ -381,6 +500,9 @@ function PlaygroundController({
           clip: remote.clip,
         };
         remotePlayersForContext.push({ id, pos: remote.pos });
+        if (Math.hypot(remote.pos[0] - pose.pos[0], remote.pos[2] - pose.pos[2]) <= NEIGHBOR_RADIUS) {
+          neighbors.push({ id, pos: [remote.pos[0], remote.pos[1], remote.pos[2]], vel: [remote.vel[0], remote.vel[1], remote.vel[2]] });
+        }
         remoteDiag[id] = {
           pos: [remote.pos[0], remote.pos[1], remote.pos[2]],
           clip: remote.clip,
@@ -390,6 +512,8 @@ function PlaygroundController({
           mode: statusMap.get(id) ?? 'offline',
         };
       }
+
+      neighborsRef.current = neighbors;
 
       window.__worldNet = {
         localMemberId: transport.localMemberId,
@@ -523,6 +647,15 @@ export function PlaygroundStage({
   const snapshotRevRef = useRef(1);
 
   const transportRef = useRef<MeshHostTransport<PlaygroundWorldEvent, PlaygroundWorldSnapshot> | null>(null);
+  // Stöße und Serverzeit (#1764, M5)
+  const neighborsRef = useRef<readonly PushNeighbor[] | null>(null);
+  const incomingPushRef = useRef<PushEvent[] | null>([]);
+  const teleportRef = useRef<[number, number, number] | null>(null);
+  const serverClockRef = useRef(new ServerClock());
+  const platformClockRef = useRef<(() => number | undefined) | null>(() => {
+    const clock = serverClockRef.current;
+    return clock.synced ? clock.serverTimeMs(Date.now()) / 1000 : undefined;
+  });
   const remotePoseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
   const [remoteMembers, setRemoteMembers] = useState<readonly RemoteMemberAvatar[]>([]);
   const lastRemoteSigRef = useRef('');
@@ -612,7 +745,10 @@ export function PlaygroundStage({
         serverUrl: iceServerUrl,
         forceFallback: Boolean(forceFallback),
         plausibility: { bounds: PLAYGROUND_WORLD_BOUNDS },
-        eventFilter: (_from, event) => isValidPlaygroundEvent(event),
+        // Stöße (#1763) prüft der Transport selbst (Wächter, Abstand zur eigenen Lage); hier nur durchlassen.
+        pushGuard: new WorldPushGuard(),
+        localPositionProvider: () => playerPoseRef.current.pos,
+        eventFilter: (_from, event) => isPushPayload(event) || isValidPlaygroundEvent(event),
         snapshotProvider: () => ({
           collected: [...collectedRef.current].sort(),
           goalBy: goalByRef.current,
@@ -626,7 +762,16 @@ export function PlaygroundStage({
         goalBy: goalByRef.current,
       });
 
-      const offEvent = transport.onEvent((_from, event) => {
+      const offEvent = transport.onEvent((from, event) => {
+        if (isPushPayload(event)) {
+          // Der Absender kommt vom Transport (nicht fälschbar); das Opfer wendet den Stoß selbst an.
+          const push = decodePushPayload(event);
+          if (push && push.toId === transport.localMemberId) {
+            const queue = incomingPushRef.current;
+            if (queue && queue.length < 8) queue.push({ fromId: from, toId: push.toId, dir: push.dir, strength: push.strength, seq: push.seq });
+          }
+          return;
+        }
         if (!isValidPlaygroundEvent(event)) return;
         const state = progress();
         if (applyPlaygroundEvent(state, event)) {
@@ -646,6 +791,37 @@ export function PlaygroundStage({
         snapshotRevRef.current = Math.max(snapshotRevRef.current, snapshot.rev);
       });
 
+      // Der Raum meldet eine unplausible eigene Pose: auf die letzte gültige Lage zurück (kein Strafsystem).
+      const offCorrection = transport.onCorrection((restore) => {
+        teleportRef.current = [restore[0], restore[1], restore[2]];
+      });
+
+      // Uhr-Abgleich: Ping/Pong zum Raum, geglättet in `ServerClock` (Hindernisse laufen auf der Serverzeit).
+      const clock = serverClockRef.current;
+      clock.reset();
+      const pingsSent: number[] = [];
+      const offPong = connection.onPong((serverNow) => {
+        const sentAt = pingsSent.shift();
+        if (sentAt !== undefined) clock.addSample(sentAt, serverNow, Date.now());
+      });
+      const ping = () => {
+        if (pingsSent.length > 4) pingsSent.length = 0;
+        pingsSent.push(Date.now());
+        connection.send({ type: 'ping' });
+      };
+      let pingCount = 0;
+      ping();
+      const pingTimer = window.setInterval(() => {
+        pingCount += 1;
+        ping();
+        // Anfangs dichter (schnell genaue Schätzung), danach alle 5 s.
+        if (pingCount === 8) {
+          window.clearInterval(pingTimer);
+          slowTimer = window.setInterval(ping, 5000);
+        }
+      }, 600);
+      let slowTimer: number | undefined;
+
       let lastSyncedRoom: RoomMessage | null = null;
       const syncNow = (room: RoomMessage | null) => {
         if (!room || room === lastSyncedRoom) return;
@@ -662,6 +838,10 @@ export function PlaygroundStage({
       });
 
       cleanup = () => {
+        window.clearInterval(pingTimer);
+        window.clearInterval(slowTimer);
+        offPong();
+        offCorrection();
         offConn();
         offEvent();
         offSnapshot();
@@ -708,9 +888,15 @@ export function PlaygroundStage({
       colliders: buildPlaygroundStaticColliders(),
       platforms: PLAYGROUND_PLATFORMS,
       sensors: PLAYGROUND_SENSORS,
+      ...(you ? { selfId: you } : {}),
     }),
-    [],
+    [you],
   );
+
+  // Eigener Stoß: nur an das Opfer schicken (gerichtetes Ereignis); Prüfung und Wirkung übernehmen Raum und Opfer.
+  const handleOwnPush = useCallback((push: PushEvent) => {
+    transportRef.current?.sendEventTo(push.toId, encodePushPayload(push) as unknown as PlaygroundWorldEvent);
+  }, []);
 
   // Eingabemanager an die Spielfläche und Kurztasten (V, 1–5, R) binden.
   useEffect(() => {
@@ -829,6 +1015,7 @@ export function PlaygroundStage({
           goalReachedRef={goalReachedRef}
           transportRef={transportRef}
           getRemotePoseRef={getRemotePoseRef}
+          neighborsRef={neighborsRef}
           onHudUpdate={onHudUpdate}
         />
 
@@ -839,6 +1026,11 @@ export function PlaygroundStage({
           stateRef={physicsStateRef}
           platformRefs={platformRefs}
           onSensorEvent={handleSensorEvent}
+          neighborsRef={neighborsRef}
+          incomingPushRef={incomingPushRef}
+          onPush={handleOwnPush}
+          platformClockRef={platformClockRef}
+          teleportRef={teleportRef}
         />
 
         <WorldCameraRig
@@ -932,18 +1124,13 @@ export function PlaygroundStage({
             outline={false}
           />
 
-          {/* Mitspieler aus WorldNet (#1616) mit synchronisiertem Clip & Passtier */}
-          {remoteMembers.map((member) => (
-            <AvatarRig3D
-              key={member.id}
-              spec={member.spec}
-              poseRef={getRemotePoseRef(member.id)}
-              quality="einfach"
-              showPet={member.spec.pet.kind !== 'keins'}
-              outline={false}
-              seed={hashMemberSeed(member.id)}
-            />
-          ))}
+          {/* Mitspieler aus WorldNet (#1616) mit synchronisiertem Clip & Passtier; Fernfiguren vereinfacht (#1764) */}
+          <RemoteFigures
+            members={remoteMembers}
+            getRemotePoseRef={getRemotePoseRef}
+            playerPoseRef={playerPoseRef}
+            quality="einfach"
+          />
 
           {/* Begrüßender Wirt-NPC */}
           <AvatarRig3D
@@ -963,6 +1150,7 @@ export function PlaygroundStage({
         actions={[
           { id: 'jump', label: 'Sprung' },
           { id: 'primary', label: 'Winken' },
+          { id: 'action', label: 'Hecht' },
         ]}
         {...(forceTouch ? { forceShow: true } : {})}
       />
