@@ -8,15 +8,25 @@ import { useEffect, useRef, type RefObject } from 'react';
 import type { Object3D } from 'three';
 import type { ColliderSpec, Vec3 } from './colliders';
 import {
-  DEFAULT_CHARACTER_CONFIG,
+  FIXED_STEP,
+  advanceFixedSteps,
+  applyBounce,
   applySensorOutcome,
+  characterConfigFor,
   createCharacterMotionState,
   finishCharacterMotion,
   sampleMovingPlatform,
+  sanitizeSurface,
   stepCharacterVelocity,
+  wallContactFromNormal,
+  type CharacterEnvironment,
   type CharacterMotionState,
   type CharacterMoveInput,
   type CharacterPhysicsConfig,
+  type CharacterProfileId,
+  type SurfaceProps,
+  type WallContact,
+  type WallTags,
   type WorldPlatformSpec,
   type WorldSensorEvent,
   type WorldSensorSpec,
@@ -28,6 +38,8 @@ export interface WorldPhysicsOptions {
   colliders?: readonly (ColliderSpec | WorldStaticColliderSpec)[];
   platforms?: readonly WorldPlatformSpec[];
   sensors?: readonly WorldSensorSpec[];
+  /** Bewegungsprofil des Levels (Standard `precise`); `character` überschreibt einzelne Werte. */
+  profile?: CharacterProfileId;
   character?: Partial<CharacterPhysicsConfig>;
 }
 
@@ -85,13 +97,22 @@ export class WorldPhysicsSimulation {
   private readonly platformByHandle = new Map<number, string>();
   private readonly sensorByHandle = new Map<number, WorldSensorSpec>();
   private readonly staticColliderById = new Map<string, RAPIER.Collider>();
+  /** Oberflächen (Eis, Band, Trampolin, Rutsche) je Collider-Handle (#1760 M1). */
+  private readonly surfaceByHandle = new Map<number, SurfaceProps>();
+  /** Wand-Tags (Wandlauf, kein Wandsprung) je Collider-Handle (#1761 M2). */
+  private readonly wallTagsByHandle = new Map<number, WallTags>();
+  private wall: WallContact | null = null;
+  private surface: SurfaceProps | null = null;
+  private groundNormal: Vec3 | null = null;
+  private wind: Vec3 | null = null;
+  private readonly windById = new Map<string, Vec3>();
   private activeSensors = new Set<string>();
   private state: CharacterMotionState;
   private elapsedSec = 0;
   private disposed = false;
 
   private constructor(options: WorldPhysicsOptions) {
-    this.config = { ...DEFAULT_CHARACTER_CONFIG, ...options.character };
+    this.config = { ...characterConfigFor(options.profile), ...options.character };
     this.centerOffsetY = this.config.halfHeight + this.config.radius;
     const spawn: Vec3 = options.spawn ? [...options.spawn] : [0, 0, 0];
     this.state = createCharacterMotionState(spawn);
@@ -107,6 +128,10 @@ export class WorldPhysicsSimulation {
         if (desc) {
           const col = this.world.createCollider(desc, fixedBody);
           if (spec.id) this.staticColliderById.set(spec.id, col);
+          const surface = sanitizeSurface('surface' in spec ? spec.surface : undefined);
+          if (surface) this.surfaceByHandle.set(col.handle, surface);
+          const wall = 'wall' in spec ? spec.wall : undefined;
+          if (wall && (wall.run || wall.noJump)) this.wallTagsByHandle.set(col.handle, wall);
         }
       }
     }
@@ -123,6 +148,8 @@ export class WorldPhysicsSimulation {
       );
       this.platforms.set(p.id, { spec: p, body, colliderHandle: col.handle, pos: startPos });
       this.platformByHandle.set(col.handle, p.id);
+      const surface = sanitizeSurface(p.surface);
+      if (surface) this.surfaceByHandle.set(col.handle, surface);
     }
 
     // Trigger-/Sensor-Zonen.
@@ -137,6 +164,7 @@ export class WorldPhysicsSimulation {
         }
         const col = this.world.createCollider(desc, sensorBody);
         this.sensorByHandle.set(col.handle, s);
+        if (s.kind === 'wind' && s.wind && s.wind.every((n) => Number.isFinite(n))) this.windById.set(s.id, s.wind);
       }
     }
 
@@ -186,9 +214,16 @@ export class WorldPhysicsSimulation {
     }
 
     // 2. Sprung-/Lauf-Mathe inkl. Plattform-Mitnahme aufaddieren.
-    const velStep = stepCharacterVelocity(this.state, input, safeDt, this.config);
+    const env: CharacterEnvironment = { surface: this.surface, groundNormal: this.groundNormal, wind: this.wind, wall: this.wall };
+    const velStep = stepCharacterVelocity(this.state, input, safeDt, this.config, env);
     const activePlatformId = this.state.grounded && !velStep.jumped ? this.state.standingPlatformId : null;
-    const rideDelta: Vec3 = activePlatformId ? (platformDeltas.get(activePlatformId) ?? [0, 0, 0]) : [0, 0, 0];
+    const platformRide: Vec3 = activePlatformId ? (platformDeltas.get(activePlatformId) ?? [0, 0, 0]) : [0, 0, 0];
+    // Plattform- und Förderbandmitnahme wirken gleich: Bewegung, die nicht aus der Steuerung stammt.
+    const rideDelta: Vec3 = [
+      platformRide[0] + velStep.rideDelta[0],
+      platformRide[1] + velStep.rideDelta[1],
+      platformRide[2] + velStep.rideDelta[2],
+    ];
 
     const desiredX = velStep.desiredDelta[0] + rideDelta[0];
     const desiredY = velStep.desiredDelta[1] + rideDelta[1];
@@ -213,17 +248,20 @@ export class WorldPhysicsSimulation {
     // 4. Steht die Figur auf einer bewegten Plattform?
     const grounded = this.controller.computedGrounded();
     let standingPlatformId: string | null = null;
+    let nextSurface: SurfaceProps | null = null;
+    let nextNormal: Vec3 | null = null;
     if (grounded && !velStep.jumped) {
       const count = this.controller.numComputedCollisions();
       for (let i = 0; i < count; i += 1) {
         const collision = this.controller.computedCollision(i);
         if (!collision?.collider) continue;
         if (collision.normal1.y > 0.5) {
-          const pid = this.platformByHandle.get(collision.collider.handle);
-          if (pid) {
-            standingPlatformId = pid;
-            break;
-          }
+          const handle = collision.collider.handle;
+          nextSurface = this.surfaceByHandle.get(handle) ?? null;
+          nextNormal = [collision.normal1.x, collision.normal1.y, collision.normal1.z];
+          const pid = this.platformByHandle.get(handle);
+          if (pid) standingPlatformId = pid;
+          break;
         }
       }
     }
@@ -240,6 +278,13 @@ export class WorldPhysicsSimulation {
       this.config.coyoteTimeMs,
       rideDelta,
     );
+    // Trampolin: nur bei einer Landung aus der Luft (Fallgeschwindigkeit vor dem Auftreffen).
+    if (nextSurface?.bounce && !this.state.grounded && nextState.grounded) {
+      nextState = applyBounce(nextState, nextSurface, -velStep.state.vel[1], input.jumpHeld, this.config).state;
+    }
+    this.surface = nextState.grounded ? nextSurface : null;
+    this.groundNormal = nextState.grounded ? nextNormal : null;
+    this.wall = nextState.grounded ? null : this.detectWall(nextCenterX, nextCenterY, nextCenterZ);
 
     // 5. Sensor-Überlappungen auswerten (`enter`-Flanke).
     const events: WorldSensorEvent[] = [];
@@ -262,7 +307,24 @@ export class WorldPhysicsSimulation {
         RAPIER.QueryFilterFlags.EXCLUDE_SOLIDS,
       );
 
+      // Windzonen: Beschleunigung gilt im nächsten Schritt, solange die Figur im Volumen steht.
+      let wx = 0;
+      let wy = 0;
+      let wz = 0;
+      let inWind = false;
+      for (const id of hitNow) {
+        const w = this.windById.get(id);
+        if (w) {
+          wx += w[0];
+          wy += w[1];
+          wz += w[2];
+          inWind = true;
+        }
+      }
+      this.wind = inWind ? [wx, wy, wz] : null;
+
       for (const spec of overlapping) {
+        if (spec.kind === 'wind') continue;
         const applied = applySensorOutcome(nextState, spec, this.config);
         nextState = applied.state;
         events.push(applied.event);
@@ -277,6 +339,10 @@ export class WorldPhysicsSimulation {
           );
           this.world.step();
           hitNow.clear();
+          this.wind = null;
+          this.surface = null;
+          this.groundNormal = null;
+          this.wall = null;
           break;
         }
       }
@@ -292,6 +358,46 @@ export class WorldPhysicsSimulation {
     };
   }
 
+  /**
+   * Wandkontakt der Kapsel: Kontaktnormalen der letzten Bewegung (|y| < 0,3 = Wand); fehlt dort ein Treffer
+   * (Bewegung null, Steuerung weg von der Wand), prüfen vier kurze seitliche Shape-Casts.
+   */
+  private detectWall(cx: number, cy: number, cz: number): WallContact | null {
+    const count = this.controller.numComputedCollisions();
+    for (let i = 0; i < count; i += 1) {
+      const collision = this.controller.computedCollision(i);
+      if (!collision?.collider) continue;
+      const tags = this.wallTagsByHandle.get(collision.collider.handle);
+      const wall = wallContactFromNormal([collision.normal1.x, collision.normal1.y, collision.normal1.z], tags);
+      if (wall) return wall;
+    }
+    const probe = this.config.controllerOffset * 2.5;
+    const dirs: Vec3[] = [
+      [1, 0, 0],
+      [-1, 0, 0],
+      [0, 0, 1],
+      [0, 0, -1],
+    ];
+    for (const d of dirs) {
+      const hit = this.world.castShape(
+        { x: cx, y: cy, z: cz },
+        IDENTITY_ROT,
+        { x: d[0], y: d[1], z: d[2] },
+        this.charShape,
+        0,
+        probe,
+        true,
+        RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+        undefined,
+        this.charCollider,
+      );
+      if (!hit) continue;
+      const wall = wallContactFromNormal([-d[0], 0, -d[2]], this.wallTagsByHandle.get(hit.collider.handle));
+      if (wall) return wall;
+    }
+    return null;
+  }
+
   teleport(pos: Vec3): void {
     if (this.disposed) return;
     this.state = {
@@ -301,6 +407,10 @@ export class WorldPhysicsSimulation {
       grounded: false,
       standingPlatformId: null,
     };
+    this.surface = null;
+    this.groundNormal = null;
+    this.wind = null;
+    this.wall = null;
     this.charBody.setTranslation({ x: pos[0], y: pos[1] + this.centerOffsetY, z: pos[2] }, true);
     this.world.step();
   }
@@ -331,6 +441,9 @@ export class WorldPhysicsSimulation {
     this.platforms.clear();
     this.platformByHandle.clear();
     this.sensorByHandle.clear();
+    this.surfaceByHandle.clear();
+    this.wallTagsByHandle.clear();
+    this.windById.clear();
     this.staticColliderById.clear();
     this.activeSensors.clear();
   }
@@ -344,7 +457,6 @@ export interface WorldPhysicsProps {
   onSensorEvent?: (event: WorldSensorEvent) => void;
   /** Optionale IDs statischer Collider, die aktuell deaktiviert bleiben (z. B. geschlossene Brücken/Abkürzungen). */
   disabledColliderIds?: readonly string[];
-  timeStep?: number;
   paused?: boolean;
 }
 
@@ -364,7 +476,6 @@ export function WorldPhysics({
   platformRefs,
   onSensorEvent,
   disabledColliderIds,
-  timeStep = 1 / 60,
   paused = false,
 }: WorldPhysicsProps) {
   const simRef = useRef<WorldPhysicsSimulation | null>(null);
@@ -377,6 +488,7 @@ export function WorldPhysics({
 
   const optionsKey = JSON.stringify({
     spawn: options.spawn,
+    profile: options.profile,
     character: options.character,
     platforms: options.platforms,
     sensors: options.sensors,
@@ -425,14 +537,15 @@ export function WorldPhysics({
   useFrame((_, dt) => {
     const sim = simRef.current;
     if (!sim || paused) return;
-    const stepDt = Number.isFinite(timeStep) && timeStep > 0 ? timeStep : 1 / 60;
-    const clampedFrame = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.25) : 0;
-    accRef.current += clampedFrame;
+    // Fester 60-Hz-Schritt (#1759 M0): gleiche Eingaben ergeben unabhängig von der Bildrate denselben Lauf.
+    const advance = advanceFixedSteps(accRef.current, dt);
+    accRef.current = advance.accumulator;
 
-    let substeps = 0;
-    while (accRef.current + 1e-12 >= stepDt && substeps < 5) {
-      const inp = inputRef.current ?? NEUTRAL_MOVE_INPUT;
-      const res = sim.step(inp, stepDt);
+    for (let i = 0; i < advance.steps; i += 1) {
+      const raw = inputRef.current ?? NEUTRAL_MOVE_INPUT;
+      // Sprungflanke nur im ersten Schritt eines Bildes, sonst würde sie mehrfach gezählt.
+      const inp = i === 0 || !raw.jumpPressed ? raw : { ...raw, jumpPressed: false };
+      const res = sim.step(inp, FIXED_STEP);
       if (stateRef) stateRef.current = res.state;
       if (platformRefs?.current) {
         for (const [id, p] of res.platformPositions) {
@@ -443,11 +556,9 @@ export function WorldPhysics({
       if (res.events.length > 0 && onSensorRef.current) {
         for (const ev of res.events) onSensorRef.current(ev);
       }
-      accRef.current = Math.max(0, accRef.current - stepDt);
-      substeps += 1;
     }
-    if (accRef.current >= stepDt) accRef.current %= stepDt;
   });
+
 
   return null;
 }

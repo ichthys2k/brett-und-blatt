@@ -40,6 +40,7 @@ export {
   type AvatarRigRuntime,
   type AvatarRigRuntimeOptions,
 } from './avatar/AvatarRig3D';
+export { GroundMarker, type GroundMarkerProps } from './avatar/GroundMarker';
 export {
   LevelLoader,
   extractLevelFromScene,

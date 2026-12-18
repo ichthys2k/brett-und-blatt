@@ -37,6 +37,7 @@ import {
   type WorldNetChannelMode,
   type WorldRoomBridge,
 } from '@brett-und-blatt/welt3d';
+import { ownReactionClip, type WorldReaction } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Light, Object3D as ThreeObject3D, type Group, type InstancedMesh, type Object3D } from 'three';
@@ -229,6 +230,8 @@ interface ControllerProps {
   onCameraChange: (mode: WorldCameraMode) => void;
   onSound?: ((name: SoundName) => void) | undefined;
   onGameEvent?: ((name: string) => void) | undefined;
+  /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
+  reaction?: WorldReaction | null;
 }
 
 function SammelController({
@@ -237,6 +240,7 @@ function SammelController({
   stateRef,
   loopRef,
   localPoseRef,
+  reaction = null,
   getBotPoseRef,
   ghostsRef,
   onBotIds,
@@ -254,6 +258,8 @@ function SammelController({
   onGameEvent,
 }: ControllerProps) {
   const { gl, scene } = useThree();
+  const reactionRef = useRef(reaction);
+  reactionRef.current = reaction;
   const latchJumpRef = useRef(false);
   const latchPrimaryRef = useRef(false);
   const clockRef = useRef(0);
@@ -334,6 +340,11 @@ function SammelController({
       lp.yaw = local.yaw;
       lp.grounded = local.grounded;
       lp.action = local.anim.overClip;
+      // Eigene Reaktion (#1585): ersetzt den Clip der Figur; der Clip wird unten mitgesendet.
+      lp.clip = ownReactionClip(reactionRef.current, Date.now(), {
+        speedXZ: Math.hypot(local.vel[0], local.vel[2]),
+        grounded: local.grounded,
+      });
       cameraTargetRef.current = {
         pos: lp.pos,
         vel: lp.vel,
@@ -404,7 +415,7 @@ function SammelController({
     // WorldNet: eigene Pose senden, fremde Posen übernehmen
     const remotes: { id: string; pos: readonly [number, number, number]; clip: string }[] = [];
     if (transport && local) {
-      const clipNow = local.anim.clip;
+      const clipNow = localPoseRef.current.clip || local.anim.clip;
       let flags = local.grounded ? WORLD_POSE_FLAG_GROUNDED : 0;
       if (sample.input.sprintHeld) flags |= WORLD_POSE_FLAG_SPRINT;
       if (local.anim.overClip === 'winken') flags |= WORLD_POSE_FLAG_WAVE;
@@ -504,6 +515,8 @@ export interface SammelStageProps {
   onHudUpdate: (hud: SammelHudSnapshot) => void;
   onSound?: (name: SoundName) => void;
   onGameEvent?: (name: string) => void;
+  /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
+  reaction?: WorldReaction | null;
 }
 
 interface RemoteMemberAvatar {
@@ -530,6 +543,7 @@ export function SammelStage({
   onHudUpdate,
   onSound,
   onGameEvent,
+  reaction = null,
 }: SammelStageProps) {
   const stageHostRef = useRef<HTMLDivElement>(null);
   const dioramaGroupRef = useRef<Group>(null);
@@ -823,6 +837,7 @@ export function SammelStage({
           onCameraChange={onCameraChange}
           onSound={onSound}
           onGameEvent={onGameEvent}
+          reaction={reaction}
         />
 
         <WorldCameraRig
@@ -942,6 +957,8 @@ export interface SammelWorldViewProps {
   copied?: boolean;
   onSound?: (name: SoundName) => void;
   onGameEvent?: (name: string) => void;
+  /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
+  reaction?: WorldReaction | null;
 }
 
 const BOT_CHOICES = [0, 1, 2, 3, 5, 7] as const;
@@ -962,6 +979,7 @@ export function SammelWorldView({
   copied = false,
   onSound,
   onGameEvent,
+  reaction = null,
 }: SammelWorldViewProps) {
   const [cameraMode, setCameraMode] = useState<WorldCameraMode>('topdown');
   const [quality, setQuality] = useState<Figure3dQuality>('einfach');
@@ -1144,6 +1162,7 @@ export function SammelWorldView({
           onHudUpdate={setHud}
           {...(onSound ? { onSound } : {})}
           {...(onGameEvent ? { onGameEvent } : {})}
+          reaction={reaction}
         />
 
         {done && !dismissedResult && (
