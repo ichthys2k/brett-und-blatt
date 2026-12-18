@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek9-10-merkkaesten","name":"Mathe Klasse 9 – Bruch- und Wurzelgleichungen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1731) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-10:mk-definitionsmenge	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Bei einer Bruchgleichung darf der {{c1::Nenner}} nie {{c2::null}} werden. Alle Zahlen, die ihn zu null machen, schließt man aus: Die übrigen bilden die {{c3::Definitionsmenge}} \(\mathbb{D}\).	Definitionsmenge	\(\frac{3}{x-2} = 1\): Nenner null bei \(x = 2\), also \(\mathbb{D} = \mathbb{R} \setminus \{2\}\).			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:mk-bruch-vorgehen	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Bruchgleichung lösen: erst die {{c1::Definitionsmenge}} bestimmen, dann mit dem {{c2::Hauptnenner}} multiplizieren, die entstehende Gleichung lösen und am Ende prüfen, ob die Lösung in der {{c3::Definitionsmenge}} liegt.	Bruchgleichung lösen	\(\frac{6}{x+1} = 3\), \(x \neq -1\): \(6 = 3(x+1)\), also \(x = 1\); \(1 \neq -1\), also gültig.			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:mk-bruch-schein	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Macht eine errechnete Zahl einen {{c1::Nenner}} zu null, gehört sie nicht zur Definitionsmenge. Sie ist eine {{c2::Scheinlösung}} und fällt aus der {{c3::Lösungsmenge}} heraus.	Scheinlösung bei Brüchen	\(\frac{x}{x-2} = \frac{2}{x-2}\) führt auf \(x = 2\); das ist verboten, also \(\mathbb{L} = \{\}\).			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:mk-wurzel-isolieren	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Eine Wurzelgleichung löst man, indem man die Wurzel {{c1::isoliert}} (allein auf eine Seite bringt) und dann beide Seiten {{c2::quadriert}}. Der Radikand muss {{c3::nicht negativ}} sein.	Wurzelgleichung lösen	\(\sqrt{x+3} + 2 = 6\) wird zu \(\sqrt{x+3} = 4\), dann \(x + 3 = 16\), also \(x = 13\).			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:mk-quadrieren	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Quadrieren ist {{c1::keine Äquivalenzumformung}}: Aus \(a = b\) folgt \(a^2 = b^2\), aber aus \(a^2 = b^2\) folgt nicht \(a = b\), denn auch \(a = {{c2::-b}}\) passt. Deshalb kann eine {{c3::Scheinlösung}} entstehen.	Warum Scheinlösungen entstehen	\(\sqrt{x} = -2\) wird zu \(x = 4\), aber \(\sqrt{4} = 2 \neq -2\).			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-10:mk-probe	Brett & Blatt::Mathe::Bruch- und Wurzelgleichungen	Bei Wurzelgleichungen ist die {{c1::Probe}} Pflicht: Die Lösung wird in die {{c2::ursprüngliche}} Gleichung eingesetzt, nicht in die quadrierte. Besteht sie die Probe nicht, ist sie eine {{c3::Scheinlösung}}.	Probe	\(\sqrt{x+2} = x\) führt auf \(x = 2\) und \(x = -1\). Probe: \(\sqrt{4} = 2\) stimmt, aber \(\sqrt{1} = 1 \neq -1\); nur \(x = 2\) besteht.			fach::mathe klasse::9 niveau::e

@@ -1,0 +1,28 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek9-03-paare","name":"Mathe Klasse 9 – Quadratische Gleichungen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1731) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-03:p-x2-36	Brett & Blatt::Mathe::Quadratische Gleichungen	\(x^2 = 36\)	\(L = \{-6; 6\}\)	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-03:p-x2-neg	Brett & Blatt::Mathe::Quadratische Gleichungen	\(x^2 = -4\)	keine reelle Lösung	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-03:p-x2-0	Brett & Blatt::Mathe::Quadratische Gleichungen	\(x^2 = 0\)	genau eine Lösung: \(x = 0\)	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-03:p-ausklammern	Brett & Blatt::Mathe::Quadratische Gleichungen	\(x^2 - 5x = 0\)	\(x = 0\) oder \(x = 5\)	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-03:p-faktoren	Brett & Blatt::Mathe::Quadratische Gleichungen	\((x - 2)(x + 3) = 0\)	\(x = 2\) oder \(x = -3\)	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-03:p-pq-2-4	Brett & Blatt::Mathe::Quadratische Gleichungen	\(x^2 - 6x + 8 = 0\)	\(x = 2\) oder \(x = 4\)	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-03:p-pq-neg	Brett & Blatt::Mathe::Quadratische Gleichungen	\(x^2 + 4x + 3 = 0\)	\(x = -3\) oder \(x = -1\)	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-03:p-pq-doppelt	Brett & Blatt::Mathe::Quadratische Gleichungen	\(x^2 - 6x + 9 = 0\)	eine (doppelte) Lösung: \(x = 3\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-03:p-pq-keine	Brett & Blatt::Mathe::Quadratische Gleichungen	\(x^2 + 2x + 5 = 0\)	keine Lösung, da \(D = -4\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-03:p-d-positiv	Brett & Blatt::Mathe::Quadratische Gleichungen	\(D > 0\)	zwei verschiedene Lösungen	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-03:p-d-null	Brett & Blatt::Mathe::Quadratische Gleichungen	\(D = 0\)	genau eine Lösung	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-03:p-d-negativ	Brett & Blatt::Mathe::Quadratische Gleichungen	\(D < 0\)	keine reelle Lösung bei der Gleichung	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-03:p-normalform	Brett & Blatt::Mathe::Quadratische Gleichungen	Normalform	\(x^2 + px + q = 0\)	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-03:p-pq-formel	Brett & Blatt::Mathe::Quadratische Gleichungen	p-q-Formel	\(x = -\frac{p}{2} \pm \sqrt{\left(\frac{p}{2}\right)^2 - q}\)	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-03:p-d-pq	Brett & Blatt::Mathe::Quadratische Gleichungen	Diskriminante (p-q-Form)	\(D = \left(\frac{p}{2}\right)^2 - q\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-03:p-d-abc	Brett & Blatt::Mathe::Quadratische Gleichungen	Diskriminante (a-b-c-Form)	\(D = b^2 - 4ac\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-03:p-abc-formel	Brett & Blatt::Mathe::Quadratische Gleichungen	Lösungsformel für \(ax^2 + bx + c = 0\)	\(x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-03:p-vieta-summe	Brett & Blatt::Mathe::Quadratische Gleichungen	Satz von Vieta: \(x_1 + x_2\)	\(-p\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-03:p-vieta-produkt	Brett & Blatt::Mathe::Quadratische Gleichungen	Satz von Vieta: \(x_1 \cdot x_2\)	\(q\)	fach::mathe klasse::9 niveau::e

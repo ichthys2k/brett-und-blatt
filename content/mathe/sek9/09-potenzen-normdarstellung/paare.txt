@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek9-09-paare","name":"Mathe Klasse 9 – Potenzen und Normdarstellung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, Paket sek9-09) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-09:p-z3	Brett & Blatt::Mathe::Potenzen und Normdarstellung	\(10^2\)	100	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-09:p-z6	Brett & Blatt::Mathe::Potenzen und Normdarstellung	\(10^6\)	eine Million	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-09:p-z9	Brett & Blatt::Mathe::Potenzen und Normdarstellung	\(10^9\)	eine Milliarde	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-09:p-z0	Brett & Blatt::Mathe::Potenzen und Normdarstellung	\(10^0\)	1	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-09:p-zm2	Brett & Blatt::Mathe::Potenzen und Normdarstellung	\(10^{-2}\)	0,01	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-09:p-zm4	Brett & Blatt::Mathe::Potenzen und Normdarstellung	\(10^{-4}\)	0,0001	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-09:p-n1	Brett & Blatt::Mathe::Potenzen und Normdarstellung	\(3{,}4 \cdot 10^5\)	340 000	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-09:p-n2	Brett & Blatt::Mathe::Potenzen und Normdarstellung	\(2{,}5 \cdot 10^{-3}\)	0,0025	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-09:p-n3	Brett & Blatt::Mathe::Potenzen und Normdarstellung	7 200 000 000	\(7{,}2 \cdot 10^9\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-09:p-n4	Brett & Blatt::Mathe::Potenzen und Normdarstellung	0,000 08	\(8 \cdot 10^{-5}\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-09:p-g1	Brett & Blatt::Mathe::Potenzen und Normdarstellung	\(a^m \cdot a^n\)	\(a^{m+n}\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-09:p-g2	Brett & Blatt::Mathe::Potenzen und Normdarstellung	\(a^m : a^n\)	\(a^{m-n}\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-09:p-g3	Brett & Blatt::Mathe::Potenzen und Normdarstellung	\((a^m)^n\)	\(a^{m \cdot n}\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-09:p-g4	Brett & Blatt::Mathe::Potenzen und Normdarstellung	\(a^{-n}\)	\(\frac{1}{a^n}\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-09:p-v1	Brett & Blatt::Mathe::Potenzen und Normdarstellung	Kilo	\(10^3\) (tausend)	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-09:p-v2	Brett & Blatt::Mathe::Potenzen und Normdarstellung	Milli	\(10^{-3}\) (Tausendstel)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-09:p-v3	Brett & Blatt::Mathe::Potenzen und Normdarstellung	Mikro	\(10^{-6}\) (Millionstel)	fach::mathe klasse::9 niveau::m niveau::e

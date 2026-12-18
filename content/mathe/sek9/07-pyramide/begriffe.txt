@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek9-07-begriffe","name":"Mathe Klasse 9 – Pyramide (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, Klasse-9-Pakete) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-07:b-pyramide	Brett & Blatt::Mathe::Pyramide	Pyramide	Körper mit einem Vieleck als Grundfläche und dreieckigen Seitenflächen, die sich in einer Spitze treffen.	Körper<br>Spitze<br>Dreieck<br>Grundfläche<br>Ägypten	Cheops-Pyramide, Zeltdach			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:b-grundflaeche	Brett & Blatt::Mathe::Pyramide	Grundfläche	Das Vieleck, auf dem die Pyramide steht.	unten<br>Vieleck<br>Quadrat<br>Boden<br>Fläche	Beim Quader gibt es zwei davon, bei der Pyramide nur eine			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:b-spitze	Brett & Blatt::Mathe::Pyramide	Spitze	Der Punkt, in dem sich alle Seitenflächen einer Pyramide treffen.	oben<br>Ecke<br>Dreieck<br>Punkt<br>Seitenfläche	Liegt bei der geraden Pyramide senkrecht über der Mitte der Grundfläche			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:b-hoehe	Brett & Blatt::Mathe::Pyramide	Höhe der Pyramide	Senkrechter Abstand der Spitze von der Grundfläche.	senkrecht<br>Spitze<br>Abstand<br>Grundfläche<br>Länge	Kommt in der Volumenformel vor			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:b-seitenhoehe	Brett & Blatt::Mathe::Pyramide	Seitenhöhe	Höhe einer dreieckigen Seitenfläche: Strecke von der Mitte einer Grundkante zur Spitze.	Seitenfläche<br>Mitte<br>Spitze<br>Dreieck<br>Höhe	Hypotenuse im Dreieck mit Höhe und halber Kante			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:b-seitenkante	Brett & Blatt::Mathe::Pyramide	Seitenkante	Kante von einer Ecke der Grundfläche zur Spitze der Pyramide.	Ecke<br>Spitze<br>Kante<br>Grundkante<br>Verbindung	Bei der quadratischen Pyramide gibt es vier gleich lange			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:b-mantel	Brett & Blatt::Mathe::Pyramide	Mantelfläche	Alle Seitenflächen einer Pyramide zusammen, ohne die Grundfläche.	Seitenflächen<br>Dreiecke<br>Oberfläche<br>ohne<br>Grundfläche	Oberfläche = Grundfläche + Mantel			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:b-gerade	Brett & Blatt::Mathe::Pyramide	Gerade Pyramide	Pyramide, deren Spitze senkrecht über dem Mittelpunkt der Grundfläche liegt.	Spitze<br>Mittelpunkt<br>senkrecht<br>symmetrisch<br>schief	Bei quadratischer Grundfläche sind alle Seitenflächen gleich groß			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:b-netz	Brett & Blatt::Mathe::Pyramide	Netz einer Pyramide	Ausgebreitete Seitenflächen und Grundfläche in einer Ebene, die sich zur Pyramide falten lassen.	Faltvorlage<br>Papier<br>abwickeln<br>ausbreiten<br>falten	Bei der quadratischen Pyramide: ein Quadrat mit vier Dreiecken			fach::mathe klasse::9 niveau::m niveau::e

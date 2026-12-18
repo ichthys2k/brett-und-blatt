@@ -1,0 +1,30 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek9-07-paare","name":"Mathe Klasse 9 – Pyramide (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, Klasse-9-Pakete) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-07:p-volumen	Brett & Blatt::Mathe::Pyramide	Volumen der Pyramide	\(V = \frac{1}{3} \cdot G \cdot h\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:p-mantel	Brett & Blatt::Mathe::Pyramide	Mantelfläche (quadratische Pyramide)	\(M = 2 \cdot a \cdot h_s\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:p-oberflaeche	Brett & Blatt::Mathe::Pyramide	Oberfläche (quadratische Pyramide)	\(O = a^2 + 2 \cdot a \cdot h_s\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:p-seitenhoehe-formel	Brett & Blatt::Mathe::Pyramide	Seitenhöhe (quadratische Pyramide)	\(h_s = \sqrt{h^2 + \left(\frac{a}{2}\right)^2}\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:p-seitenkante-formel	Brett & Blatt::Mathe::Pyramide	Seitenkante (quadratische Pyramide)	\(s = \sqrt{h^2 + \frac{a^2}{2}}\)	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-07:p-hoehe-formel	Brett & Blatt::Mathe::Pyramide	Höhe aus Volumen und Grundfläche	\(h = \frac{3V}{G}\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:p-v-6-9	Brett & Blatt::Mathe::Pyramide	Quadrat, Kante 6 cm, Höhe 9 cm: Volumen	108 cm³	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:p-v-10-12	Brett & Blatt::Mathe::Pyramide	Quadrat, Kante 10 cm, Höhe 12 cm: Volumen	400 cm³	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:p-v-3-5	Brett & Blatt::Mathe::Pyramide	Quadrat, Kante 3 cm, Höhe 5 cm: Volumen	15 cm³	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:p-m-8-5	Brett & Blatt::Mathe::Pyramide	Kante 8 cm, Seitenhöhe 5 cm: Mantel	80 cm²	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:p-o-6-5	Brett & Blatt::Mathe::Pyramide	Kante 6 cm, Seitenhöhe 5 cm: Oberfläche	96 cm²	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:p-m-10-13	Brett & Blatt::Mathe::Pyramide	Kante 10 cm, Seitenhöhe 13 cm: Mantel	260 cm²	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:p-hs-6-4	Brett & Blatt::Mathe::Pyramide	Kante 6 cm, Höhe 4 cm: Seitenhöhe	5 cm	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:p-hoehe-10-13	Brett & Blatt::Mathe::Pyramide	Kante 10 cm, Seitenhöhe 13 cm: Höhe	12 cm	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:p-hs-16-15	Brett & Blatt::Mathe::Pyramide	Kante 16 cm, Höhe 15 cm: Seitenhöhe	17 cm	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:p-diagonale	Brett & Blatt::Mathe::Pyramide	Halbe Diagonale eines Quadrats mit Kante 2 cm	\(\sqrt{2}\) cm	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:p-ecken	Brett & Blatt::Mathe::Pyramide	Ecken einer quadratischen Pyramide	5	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:p-kanten	Brett & Blatt::Mathe::Pyramide	Kanten einer quadratischen Pyramide	8	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:p-hoehe-def	Brett & Blatt::Mathe::Pyramide	Senkrechter Abstand der Spitze von der Grundfläche	Höhe	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:p-hs-def	Brett & Blatt::Mathe::Pyramide	Strecke von der Spitze zur Mitte einer Grundkante	Seitenhöhe	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-07:p-sk-def	Brett & Blatt::Mathe::Pyramide	Strecke von der Spitze zu einer Ecke der Grundfläche	Seitenkante	fach::mathe klasse::9 niveau::m niveau::e

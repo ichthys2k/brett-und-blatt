@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek9-13-begriffe","name":"Mathe Klasse 9 – Kenngrößen, Boxplot und Streuung (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1731) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-13:b-kenngroesse	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Kenngröße	Einzelne Zahl, die einen Datensatz beschreibt, zum Beispiel Mittelwert, Median oder Spannweite.	Zahl<br>Daten<br>beschreiben<br>Wert<br>Statistik	Lagemaße und Streumaße			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:b-streuung	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Streuung	Maß dafür, wie weit die Werte eines Datensatzes auseinanderliegen.	Abstand<br>Werte<br>Mitte<br>verteilt<br>Spannweite	Gleicher Mittelwert, aber unterschiedliche Streuung möglich			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:b-spannweite	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Spannweite	Unterschied zwischen dem größten und dem kleinsten Wert.	Maximum<br>Minimum<br>Differenz<br>Abstand<br>größter	Maximum − Minimum			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:b-quartil	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Quartil	Wert, der die geordneten Daten in Viertel teilt; das untere Quartil schneidet etwa das erste, das obere etwa das letzte Viertel ab.	Viertel<br>Median<br>geordnet<br>unteres<br>oberes	\(Q_1\) und \(Q_3\)		unteres und oberes Quartil	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:b-quartilsabstand	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Quartilsabstand	Abstand zwischen oberem und unterem Quartil; er misst die Streuung der mittleren Hälfte der Daten.	Box<br>Differenz<br>Quartile<br>Hälfte<br>Streuung	\(Q_3 - Q_1\)		Interquartilsabstand	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:b-boxplot	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Boxplot	Diagramm aus Box und zwei Linien, das fünf Kennwerte eines Datensatzes auf einen Blick zeigt.	Kasten<br>Diagramm<br>Quartile<br>Median<br>Whisker	Minimum, \(Q_1\), Median, \(Q_3\), Maximum		Kastendiagramm	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:b-fuenf-werte	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Fünf-Werte-Zusammenfassung	Die fünf Zahlen Minimum, unteres Quartil, Median, oberes Quartil und Maximum, aus denen man einen Boxplot zeichnet.	fünf<br>Boxplot<br>Kennwerte<br>Quartil<br>Minimum	Genau diese Werte stehen im Boxplot			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:b-ausreisser	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Ausreißer	Wert, der sehr weit von den übrigen Werten entfernt liegt.	weit<br>Wert<br>abweichend<br>extrem<br>Mittelwert	Verändert den Mittelwert stark, den Median kaum			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-13:b-histogramm	Brett & Blatt::Mathe::Kenngrößen, Boxplot und Streuung	Histogramm	Säulendiagramm, in dem die Daten in gleich breite Klassen eingeteilt sind und die Höhe jeder Säule die Anzahl der Werte der Klasse zeigt.	Klassen<br>Säulen<br>Häufigkeit<br>Diagramm<br>Balken	Die Säulen berühren sich			fach::mathe klasse::9 niveau::e

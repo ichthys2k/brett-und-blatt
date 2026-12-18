@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek9-06-merkkaesten","name":"Mathe Klasse 9 – Parabel und Gerade (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, Klasse 9/10) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-06:mk-gleichsetzen	Brett & Blatt::Mathe::Parabel und Gerade	Die x-Koordinaten der Schnittpunkte von Parabel und Gerade findet man durch {{c1::Gleichsetzen}} der Funktionsterme. Dann bringt man alles auf eine Seite und löst die {{c2::quadratische}} Gleichung. Die y-Koordinate erhält man durch {{c3::Einsetzen}} in eine der beiden Gleichungen.	Schnittpunkte berechnen	\(x^2 = x + 2\) ergibt \(x^2 − x − 2 = 0\), also \(x = −1\) oder \(x = 2\). Eingesetzt: \(y = 1\) bzw. \(y = 4\).			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:mk-lagen	Brett & Blatt::Mathe::Parabel und Gerade	Eine Gerade kann eine Parabel in {{c1::zwei}} Punkten schneiden (Sekante), in {{c2::einem}} Punkt berühren (Tangente) oder {{c3::keinen}} Punkt mit ihr gemeinsam haben (Passante).	Lage von Gerade und Parabel	Die Gerade \(y = −1\) ist zur Normalparabel eine Passante, die \(x\)-Achse eine Tangente, \(y = 1\) eine Sekante.			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:mk-diskriminante	Brett & Blatt::Mathe::Parabel und Gerade	Die Gleichung \(x^2 + px + q = 0\) hat die Diskriminante \(D = {{c1::p^2 − 4q}}\). Bei \(D > 0\) gibt es {{c2::zwei}} Lösungen, bei \(D = 0\) genau {{c3::eine}}, bei \(D < 0\) {{c4::keine}}.	Diskriminante	\(x^2 − 6x + 5 = 0\): \(D = 36 − 20 = 16 > 0\), also zwei Lösungen.			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:mk-pq	Brett & Blatt::Mathe::Parabel und Gerade	Die {{c1::p-q-Formel}} löst \(x^2 + px + q = 0\) mit \(x = {{c2::−\frac{p}{2} \pm \sqrt{\left(\frac{p}{2}\right)^2 − q}}}\). Das Vorzeichen von \(p\) wird {{c3::umgedreht}}.	p-q-Formel	\(x^2 − 3x − 4 = 0\): \(x = 1{,}5 \pm \sqrt{2{,}25 + 4} = 1{,}5 \pm 2{,}5\), also \(4\) und \(−1\).			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-06:mk-tangente	Brett & Blatt::Mathe::Parabel und Gerade	Eine Gerade ist Tangente an eine Parabel, wenn die Gleichung nach dem Gleichsetzen genau {{c1::eine}} Lösung hat, also \(D = {{c2::0}}\). Die Lösung ist die x-Koordinate des {{c3::Berührpunkts}}.	Tangente finden	\(y = 4x − 4\) berührt \(y = x^2\): \(x^2 − 4x + 4 = 0\), \(D = 0\), Berührpunkt \((2|4)\).			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-06:mk-normalparabel	Brett & Blatt::Mathe::Parabel und Gerade	Für die Normalparabel \(y = x^2\) und die Gerade durch die Punkte mit den x-Koordinaten \(x_1\) und \(x_2\) gilt: Die Steigung ist {{c1::\(x_1 + x_2\)}} und der y-Achsenabschnitt {{c2::\(−x_1 \cdot x_2\)}} (Satz von Vieta).	Gerade durch zwei Parabelpunkte	Punkte bei \(x = −1\) und \(x = 3\): \(m = 2\), \(c = 3\), also \(y = 2x + 3\).			fach::mathe klasse::9 niveau::e

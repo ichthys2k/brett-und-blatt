@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek9-01-begriffe","name":"Mathe Klasse 9 – Quadratische Funktionen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-01:b-quadratische-funktion	Brett & Blatt::Mathe::Quadratische Funktionen	quadratische Funktion	Funktion, bei der \(x\) höchstens in der zweiten Potenz vorkommt und \(x^2\) wirklich dabei ist; ihr Graph ist eine Parabel.	Parabel<br>Quadrat<br>Potenz<br>Gleichung<br>x²	z. B. \(y = 2x^2 − 3\)			fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-01:b-parabel	Brett & Blatt::Mathe::Quadratische Funktionen	Parabel	Symmetrische, offene Kurve, die der Graph einer quadratischen Funktion ist.	Kurve<br>Graph<br>Scheitel<br>quadratisch<br>Bogen	Kann nach oben oder nach unten geöffnet sein			fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-01:b-normalparabel	Brett & Blatt::Mathe::Quadratische Funktionen	Normalparabel	Die Parabel zu \(y = x^2\); ihr Scheitel liegt im Ursprung.	Ursprung<br>x²<br>Standard<br>Scheitel<br>Parabel	Alle anderen Parabeln dieser Art entstehen aus ihr	"<img src=""figur-graph-m4-4-m2-8-2-1-0-0.svg"">"		fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-01:b-scheitel	Brett & Blatt::Mathe::Quadratische Funktionen	Scheitel	Tiefster bzw. höchster Punkt einer Parabel; dort dreht sie um.	Spitze<br>Punkt<br>tiefster<br>höchster<br>Umkehr	Bei der Normalparabel \(S(0|0)\)		Scheitelpunkt	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-01:b-symmetrieachse	Brett & Blatt::Mathe::Quadratische Funktionen	Symmetrieachse	Senkrechte Gerade durch den Scheitel; an ihr gespiegelt, fällt die Parabel auf sich selbst.	spiegeln<br>senkrecht<br>Mitte<br>Gerade<br>Scheitel	Bei \(y = (x − 3)^2\) ist es die Gerade \(x = 3\)			fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-01:b-scheitelform	Brett & Blatt::Mathe::Quadratische Funktionen	Scheitelform	Schreibweise \(y = a(x − d)^2 + e\), an der man den Scheitel \(S(d|e)\) sofort abliest.	Klammer<br>Scheitel<br>ablesen<br>d<br>e	Das Vorzeichen in der Klammer ist umgekehrt zur Verschiebung			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-01:b-streckfaktor	Brett & Blatt::Mathe::Quadratische Funktionen	Streckfaktor	Zahl \(a\) vor dem Quadrat; sie macht die Parabel enger oder weiter und bei negativem Vorzeichen nach unten geöffnet.	a<br>eng<br>weit<br>Faktor<br>Öffnung	\(|a| > 1\) enger, \(0 < |a| < 1\) weiter		Öffnungsfaktor	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-01:b-nullstelle	Brett & Blatt::Mathe::Quadratische Funktionen	Nullstelle	x-Wert, bei dem der y-Wert null ist; dort schneidet oder berührt die Parabel die x-Achse.	null<br>Schnittpunkt<br>x-Achse<br>y<br>gleich	Eine Parabel hat null, eine oder zwei Nullstellen			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-01:b-spiegelung	Brett & Blatt::Mathe::Quadratische Funktionen	Spiegelung an der x-Achse	Aus \(y = f(x)\) wird \(y = −f(x)\): Die Parabel wird umgeklappt und öffnet sich nach unten.	umklappen<br>Vorzeichen<br>nach unten<br>Achse<br>minus	\(y = x^2\) wird zu \(y = −x^2\)			fach::mathe klasse::9 niveau::m niveau::e

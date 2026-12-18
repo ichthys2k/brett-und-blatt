@@ -1,0 +1,27 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek9-11-paare","name":"Mathe Klasse 9 – Sinus, Kosinus, Tangens (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-11:p-sin	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	Sinus	Gegenkathete durch Hypotenuse	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-11:p-cos	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	Kosinus	Ankathete durch Hypotenuse	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-11:p-tan	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	Tangens	Gegenkathete durch Ankathete	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-11:p-3-5	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	Gegenkathete 3, Hypotenuse 5	sin α = \(\frac{3}{5}\)	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-11:p-4-5	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	Ankathete 4, Hypotenuse 5	cos α = \(\frac{4}{5}\)	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-11:p-3-4	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	Gegenkathete 3, Ankathete 4	tan α = \(\frac{3}{4}\)	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-11:p-a-c	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	\(a = c \cdot \sin\alpha\)	Gegenkathete aus Hypotenuse	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-11:p-b-c	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	\(b = c \cdot \cos\alpha\)	Ankathete aus Hypotenuse	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-11:p-a-b	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	\(a = b \cdot \tan\alpha\)	Gegenkathete aus Ankathete	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-11:p-deg	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	Taschenrechner für Winkel in Grad	Modus DEG	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-11:p-beta	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	\(\beta\), wenn α bekannt ist	\(90^\circ - \alpha\)	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-11:p-arcsin	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	Winkel zu einem Sinuswert	\(\sin^{-1}\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-11:p-sin30	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	sin 30°	\(\frac{1}{2}\)	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-11:p-tan45	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	tan 45°	1	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-11:p-steigung	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	Steigung 100 %	Winkel 45°	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-11:p-hoehenwinkel	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	Höhenwinkel wird gemessen gegen	die Waagerechte	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-11:p-eins	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	\(\sin^2\alpha + \cos^2\alpha\)	ergibt immer 1	fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-11:p-tan-sin	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	\(\frac{\sin\alpha}{\cos\alpha}\)	ist der Tangens von α	fach::mathe klasse::9 niveau::e

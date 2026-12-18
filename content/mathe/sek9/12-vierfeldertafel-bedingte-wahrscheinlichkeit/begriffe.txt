@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek9-12-begriffe","name":"Mathe Klasse 9 – Vierfeldertafel und bedingte Wahrscheinlichkeit (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1731) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-12:b-vierfeldertafel	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	Vierfeldertafel	Tabelle mit zwei Zeilen und zwei Spalten, die zwei Merkmale gemeinsam erfasst; am Rand stehen die Summen.	Tabelle<br>Merkmal<br>Zeile<br>Spalte<br>Summe	Hat vier innere Felder und Randsummen			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-12:b-ereignis	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	Ereignis	Ergebnis oder Gruppe von Ergebnissen eines Zufallsversuchs, nach dem man fragen kann.	Versuch<br>Ergebnis<br>Zufall<br>Menge<br>eintreten	z. B. „Die Person fährt Rad“			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-12:b-gegenereignis	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	Gegenereignis	Ereignis, das genau dann eintritt, wenn das ursprüngliche Ereignis nicht eintritt; seine Wahrscheinlichkeit ist \(1 - P(A)\).	Gegenteil<br>nicht<br>eins<br>Rest<br>komplementär	Schreibweise \(\overline{A}\)		Komplement	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-12:b-schnitt	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	Schnittereignis „A und B“	Ereignis, bei dem A und B beide eintreten; in der Tafel das Feld, in dem Zeile A und Spalte B sich kreuzen.	beide<br>gemeinsam<br>zugleich<br>und<br>Feld	Schreibweise \(A \cap B\)			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-12:b-randsumme	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	Randsumme	Summe der beiden Felder einer Zeile oder Spalte der Vierfeldertafel; sie steht am Rand.	Summe<br>Rand<br>Zeile<br>Spalte<br>addieren	Gibt \(P(A)\) bzw. \(P(B)\) an			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-12:b-bedingt	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	Bedingte Wahrscheinlichkeit	Wahrscheinlichkeit eines Ereignisses, wenn man schon weiß, dass ein anderes eingetreten ist; \(P_B(A) = \frac{P(A \cap B)}{P(B)}\).	Bedingung<br>wenn<br>vorausgesetzt<br>Nenner<br>eingeschränkt	Schreibweise \(P_B(A)\) oder \(P(A|B)\)			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-12:b-bedingung	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	Bedingung	Das schon bekannte Ereignis, auf das man sich beschränkt; seine Zeile oder Spalte der Tafel bildet die neue Gesamtheit.	wissen<br>Voraussetzung<br>Einschränkung<br>bekannt<br>Strich	Steht hinter dem senkrechten Strich			fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-12:b-unabhaengig	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	Stochastische Unabhängigkeit	Zwei Ereignisse sind unabhängig, wenn das Eintreten des einen die Wahrscheinlichkeit des anderen nicht ändert; dann gilt \(P(A \cap B) = P(A) \cdot P(B)\).	Produkt<br>beeinflussen<br>Einfluss<br>unabhängig<br>Schnitt	Test über das Produkt			fach::mathe klasse::9 niveau::e
+bub:mathe:sek9-12:b-pfadregel	Brett & Blatt::Mathe::Vierfeldertafel und bedingte Wahrscheinlichkeit	Pfadregel	Die Wahrscheinlichkeit eines Pfades im Baumdiagramm ist das Produkt der Wahrscheinlichkeiten entlang des Pfades.	Baumdiagramm<br>multiplizieren<br>Ast<br>Pfad<br>Stufe	Zweite Stufe sind bedingte Wahrscheinlichkeiten			fach::mathe klasse::9 niveau::m niveau::e

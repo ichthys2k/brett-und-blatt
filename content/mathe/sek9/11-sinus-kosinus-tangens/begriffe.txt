@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek9-11-begriffe","name":"Mathe Klasse 9 – Sinus, Kosinus, Tangens (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek9-11:b-sinus	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	Sinus (sin)	Verhältnis von Gegenkathete zu Hypotenuse für einen spitzen Winkel im rechtwinkligen Dreieck.	Gegenkathete<br>Hypotenuse<br>Verhältnis<br>Winkel<br>teilen	\(\sin\alpha = \frac{a}{c}\)			fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-11:b-kosinus	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	Kosinus (cos)	Verhältnis von Ankathete zu Hypotenuse für einen spitzen Winkel im rechtwinkligen Dreieck.	Ankathete<br>Hypotenuse<br>Verhältnis<br>Winkel<br>teilen	\(\cos\alpha = \frac{b}{c}\)		Cosinus	fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-11:b-tangens	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	Tangens (tan)	Verhältnis von Gegenkathete zu Ankathete für einen spitzen Winkel im rechtwinkligen Dreieck.	Gegenkathete<br>Ankathete<br>Verhältnis<br>Winkel<br>Steigung	\(\tan\alpha = \frac{a}{b}\)			fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-11:b-gegenkathete	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	Gegenkathete	Die Kathete, die dem betrachteten spitzen Winkel gegenüberliegt.	Kathete<br>gegenüber<br>Winkel<br>Dreieck<br>Seite	Für α ist es a, für β ist es b			fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-11:b-ankathete	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	Ankathete	Die Kathete, die am betrachteten spitzen Winkel anliegt (neben der Hypotenuse).	Kathete<br>anliegend<br>Winkel<br>Dreieck<br>Seite	Für α ist es b, für β ist es a			fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-11:b-hypotenuse	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	Hypotenuse	Die längste Seite im rechtwinkligen Dreieck, gegenüber dem rechten Winkel.	längste<br>Seite<br>rechter Winkel<br>gegenüber<br>Dreieck	Sie gehört bei Sinus und Kosinus immer in den Nenner			fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-11:b-umkehrfunktion	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	Umkehrfunktion (sin⁻¹, cos⁻¹, tan⁻¹)	Rechenweg vom Verhältniswert zurück zum Winkel; auf dem Taschenrechner meist über die Zweit-Taste zu sin, cos und tan.	Winkel<br>Taschenrechner<br>zurück<br>Verhältnis<br>Taste	\(\sin^{-1}(0{,}5) = 30^\circ\)		Arkussinus, Arkuskosinus, Arkustangens	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-11:b-gradmass	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	Gradmaß (DEG)	Einstellung des Taschenrechners, bei der Winkel in Grad gelesen werden; für die Schulgeometrie nötig.	Taschenrechner<br>Einstellung<br>Winkel<br>Grad<br>Modus	Bei falscher Einstellung (RAD) kommen falsche Werte heraus			fach::mathe klasse::9 niveau::g niveau::m niveau::e
+bub:mathe:sek9-11:b-hoehenwinkel	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	Höhenwinkel	Winkel zwischen der Waagerechten und der Blickrichtung zu einem Punkt, der höher liegt.	Blick<br>Waagerechte<br>Winkel<br>hoch<br>Turm	Typisch bei Turm- und Baumhöhen		Erhebungswinkel	fach::mathe klasse::9 niveau::m niveau::e
+bub:mathe:sek9-11:b-steigungswinkel	Brett & Blatt::Mathe::Sinus, Kosinus, Tangens	Steigungswinkel	Winkel, unter dem eine Strecke oder Straße gegen die Waagerechte ansteigt.	Steigung<br>Straße<br>Winkel<br>Waagerechte<br>ansteigen	\(\tan\alpha\) ist die Steigung als Verhältnis			fach::mathe klasse::9 niveau::m niveau::e
