@@ -353,6 +353,9 @@ interface Game {
 }
 
 /** Alles, was ein Raum zum Weiterleben braucht – reines JSON, zum Speichern auf dem Server. */
+/** Wie viele entfernte Kennungen ein Raum höchstens merkt. */
+export const KICKED_MAX = 200;
+
 export interface RoomSnapshot {
   version: 1;
   code: string;
@@ -1358,6 +1361,8 @@ export class Room {
         const target = this.members.get(message.memberId);
         if (!isHost || !target || target.id === member.id) return deny();
         this.kicked.add(target.token);
+        // Die Liste steht im Schnappschuss: nur die jüngsten Entfernten merken (SRV-B-20).
+        while (this.kicked.size > KICKED_MAX) this.kicked.delete(this.kicked.values().next().value as string);
         for (const connection of target.connections) {
           this.deps.send(connection, { type: 'kicked' });
           this.deps.close(connection);

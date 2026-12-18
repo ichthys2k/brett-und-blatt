@@ -2156,7 +2156,9 @@ export class GameRoom extends DurableObject<Env> {
       room.markMatchReported();
     } catch (err) {
       console.error('Turnier nicht erreichbar:', err);
-      await this.ctx.storage.setAlarm(Date.now() + 60_000);
+      // Einen früheren Wecker (z. B. Pause einer Best-of-Serie) nicht nach hinten schieben (SRV-C-14).
+      const existing = await this.ctx.storage.getAlarm();
+      await this.ctx.storage.setAlarm(existing !== null && existing < Date.now() + 60_000 ? existing : Date.now() + 60_000);
     }
   }
 
