@@ -9,6 +9,8 @@ export * from './recipes';
 export * from './actions';
 export * from './layout';
 export * from './place';
+export * from './prefs';
+export * from './radial';
 export * from './intents';
 export * from './pass';
 export * from './testing';

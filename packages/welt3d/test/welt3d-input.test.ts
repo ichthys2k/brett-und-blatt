@@ -377,3 +377,48 @@ describe('welt3d #1804 H1: Mausrad blättert durch die Leiste', () => {
     expect(ev.preventDefault).not.toHaveBeenCalled();
   });
 });
+
+describe('welt3d H2 (#1805): Controller-Belegung mit HUD und Fenster', () => {
+  const padWith = (pressed: readonly number[]): GamepadLike => ({
+    connected: true,
+    axes: [0, 0, 0, 0],
+    buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: pressed.includes(i), value: pressed.includes(i) ? 1 : 0 })),
+  });
+
+  it('mit HUD: RT benutzt, LT ist sekundär, L3 sprintet, Y nicht mehr', () => {
+    const hud = { hud: true } as const;
+    expect(readGamepadSnapshot(padWith([7]), 0.15, hud)).toMatchObject({ primaryHeld: true, sprintHeld: false });
+    expect(readGamepadSnapshot(padWith([6]), 0.15, hud)).toMatchObject({ secondaryHeld: true, sprintHeld: false });
+    expect(readGamepadSnapshot(padWith([10]), 0.15, hud).sprintHeld).toBe(true);
+    expect(readGamepadSnapshot(padWith([3]), 0.15, hud).sprintHeld).toBe(false);
+    // Ohne HUD bleibt alles wie bisher (Brezelbach 3D, Sammelfieber).
+    expect(readGamepadSnapshot(padWith([3]), 0.15).sprintHeld).toBe(true);
+    expect(readGamepadSnapshot(padWith([7]), 0.15)).toMatchObject({ primaryHeld: false, sprintHeld: true });
+  });
+
+  it("Steuerkreuz bewegt die Figur nur ohne `dpad: 'hud'`", () => {
+    expect(readGamepadSnapshot(padWith([12]), 0.15, { hud: true, dpad: 'hud' }).moveZ).toBe(0);
+    expect(readGamepadSnapshot(padWith([12]), 0.15, { hud: true, dpad: 'move' }).moveZ).toBe(1);
+    expect(readGamepadSnapshot(padWith([15]), 0.15).moveX).toBe(1);
+  });
+
+  it('setSuspended: Fenster offen hält alles an, eine beim Schließen gehaltene Taste zählt nicht als Druck', () => {
+    let reading = { ...EMPTY_GAMEPAD_READING, connected: true };
+    const manager = new WorldInputManager({ gamepadProvider: () => reading });
+    reading = { ...reading, moveZ: 1, secondaryHeld: true };
+    manager.setSuspended(true);
+    expect(manager.isSuspended()).toBe(true);
+    let input = manager.sample(1 / 60).input;
+    expect(input.move).toEqual([0, 0]);
+    expect(input.secondaryPressed).toBe(false);
+    // B schließt das Fenster und ist noch gedrückt: kein Setzen.
+    manager.setSuspended(false);
+    input = manager.sample(1 / 60).input;
+    expect(input.secondaryPressed).toBe(false);
+    expect(input.move[1]).toBeGreaterThan(0);
+    reading = { ...reading, secondaryHeld: false };
+    manager.sample(1 / 60);
+    reading = { ...reading, secondaryHeld: true };
+    expect(manager.sample(1 / 60).input.secondaryPressed).toBe(true);
+  });
+});

@@ -21,8 +21,22 @@ import {
   type WorldPhysicsOptions,
   type WorldSensorEvent,
 } from '@brett-und-blatt/physik3d';
-import { EventFeed, GoalChip, HudRoot, StatusBars, useEventFeed, useInputDevice } from '@brett-und-blatt/hud';
-import { hintFor } from '@brett-und-blatt/hud/light';
+import {
+  EventFeed,
+  GoalChip,
+  HudActionButton,
+  HudRoot,
+  KeyLegend,
+  RadialMenu,
+  StatusBars,
+  TouchCluster,
+  useEventFeed,
+  useHudKeys,
+  useHudPad,
+  useInputDevice,
+  type HudPlacement,
+} from '@brett-und-blatt/hud';
+import { hintFor, legendEntries, type ActionDef } from '@brett-und-blatt/hud/light';
 import { MathText, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
@@ -45,7 +59,7 @@ import {
   type WorldNetChannelMode,
   type WorldRoomBridge,
 } from '@brett-und-blatt/welt3d';
-import { ownReactionClip, type WorldReaction } from '@brett-und-blatt/welt3d/light';
+import { ownReactionClip, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Light, Mesh, type Group, type Object3D } from 'three';
@@ -161,7 +175,14 @@ export interface GipfelWorldViewProps {
   loadLearnItems?: () => Promise<LearnItem[]>;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
+  /** Reaktionen des eigenen Rads für das Radialmenü (H2 #1805, Taste G, am Controller Y). */
+  reactionChoices?: readonly WorldReactionChoice[];
+  onReactionPick?: (id: string) => void;
 }
+
+/** Controller (H2 #1805): RT/LT wie X/B, L3 sprintet; das Steuerkreuz bewegt hier weiter die Figur (`dpad: 'move'`). */
+const PAD_LAYOUT = { hud: true, dpad: 'move' as const };
+const GIPFEL_THUMBS = (GIPFEL_HUD.modes[0]!.touchActions ?? []).map((id) => GIPFEL_HUD.actions.find((a) => a.id === id)).filter((a): a is ActionDef => Boolean(a));
 
 const CAMERA_LABELS: Readonly<Record<WorldCameraMode, string>> = {
   side25d: '2.5D-Seite',
@@ -690,6 +711,10 @@ export interface GipfelStageProps {
   onGameEvent?: (name: string) => void;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
+  /** Aufstellung des HUD (H2 #1805): Zonen für Sticks und Daumengruppe. */
+  touchPlacement?: HudPlacement | null;
+  /** Ein Fenster der Welt ist offen (Radialmenü): Laufen und Springen ruhen. */
+  inputSuspended?: boolean;
 }
 
 export function GipfelStage({
@@ -720,6 +745,8 @@ export function GipfelStage({
   onSound,
   onGameEvent,
   reaction = null,
+  touchPlacement = null,
+  inputSuspended = false,
 }: GipfelStageProps) {
   const stageHostRef = useRef<HTMLDivElement>(null);
   const dioramaGroupRef = useRef<Group>(null);
@@ -1053,9 +1080,20 @@ export function GipfelStage({
   const manager = useMemo(
     () =>
       new WorldInputManager({
+        padLayout: PAD_LAYOUT,
         onResetView: () => onReset(),
       }),
     [onReset],
+  );
+
+  useEffect(() => {
+    manager.setSuspended(inputSuspended);
+  }, [manager, inputSuspended]);
+  const pressThumb = useCallback(
+    (action: ActionDef, down: boolean) => {
+      if (action.worldInput) manager.setTouchButton(action.worldInput, down);
+    },
+    [manager],
   );
 
   useEffect(() => {
@@ -1499,6 +1537,19 @@ export function GipfelStage({
           { id: 'secondary', label: 'Kamera' },
         ]}
         {...(forceTouch ? { forceShow: true } : {})}
+        {...(touchPlacement
+          ? {
+              // Zonen aus der HUD-Aufstellung (H2 #1805); Blick-Stick nur in der Verfolger-Kamera, sonst wischen.
+              zones: {
+                ...(touchPlacement.rects.touchMove ? { move: touchPlacement.rects.touchMove } : {}),
+                ...(touchPlacement.rects.touchLook && cameraMode === 'third' ? { look: touchPlacement.rects.touchLook } : {}),
+                ...(touchPlacement.rects.touchActions ? { actions: touchPlacement.rects.touchActions } : {}),
+              },
+              mirrored: touchPlacement.mirrored,
+              swipeLook: cameraMode === 'third' && !touchPlacement.rects.touchLook,
+              cluster: <TouchCluster actions={GIPFEL_THUMBS} onPress={pressThumb} mirrored={touchPlacement.mirrored} factor={touchPlacement.factor} />,
+            }
+          : {})}
       />
     </div>
   );
@@ -1538,6 +1589,8 @@ export function GipfelWorldView({
   onGameEvent,
   loadLearnItems,
   reaction = null,
+  reactionChoices = [],
+  onReactionPick,
 }: GipfelWorldViewProps) {
   const [courseId, setCourseId] = useState<GipfelCourseId>('wiesenpfad');
   const course = GIPFEL_COURSES[courseId];
@@ -1710,6 +1763,19 @@ export function GipfelWorldView({
   const feed = useEventFeed();
   const { pin, push } = feed;
   const touchShown = forceTouch || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
+  // H2 (#1805): Radialmenü der Reaktionen, Tastenleiste und Lage der Touch-Steuerung aus dem HUD.
+  const [radialOpen, setRadialOpen] = useState(false);
+  const [placement, setPlacement] = useState<HudPlacement | null>(null);
+  const hasReactions = reactionChoices.length > 0 && Boolean(onReactionPick);
+  const onHudAction = useCallback(
+    (id: string) => {
+      if (id === 'radial' && hasReactions) setRadialOpen((open) => !open);
+    },
+    [hasReactions],
+  );
+  useHudKeys({ spec: GIPFEL_HUD, mode: 'laufen', onAction: onHudAction, enabled: !radialOpen && !activeGate });
+  useHudPad({ spec: GIPFEL_HUD, mode: 'laufen', onAction: onHudAction, enabled: !radialOpen && !activeGate });
+  const legend = useMemo(() => legendEntries(GIPFEL_HUD, 'laufen', device), [device]);
   const lastScoreRef = useRef(hud.score);
   useEffect(() => {
     if (hud.score > lastScoreRef.current) push(`Stern gefunden: ${hud.score} von ${hud.totalStars}`, 'success');
@@ -1885,18 +1951,37 @@ export function GipfelWorldView({
           onSound={onSound}
           {...(onGameEvent ? { onGameEvent } : {})}
           reaction={reaction}
+          touchPlacement={placement}
+          inputSuspended={radialOpen}
         />
 
         <HudRoot
           spec={GIPFEL_HUD}
           mode="laufen"
           touch={touchShown}
+          onPlaced={setPlacement}
           widgets={{
             goal: <GoalChip title={`Ziel: Gipfel ${course.name}`} note={timeNote} />,
             status: <StatusBars bars={[{ id: 'sterne', label: 'Sterne', value: hud.score, max: hud.totalStars, tone: 'good' }]} />,
             feed: <EventFeed lines={feed.lines} />,
+            radialButton: hasReactions ? (
+              <HudActionButton spec={GIPFEL_HUD} mode="laufen" action={GIPFEL_HUD.actions.find((a) => a.id === 'radial')} pressed={radialOpen} onPress={() => setRadialOpen((open) => !open)} />
+            ) : null,
+            keyLegend: <KeyLegend entries={legend} />,
           }}
-        />
+        >
+          {radialOpen && hasReactions && (
+            <RadialMenu
+              title="Reaktionen"
+              items={reactionChoices.map((c) => ({ id: c.id, label: c.label, disabled: c.locked, ...(c.note ? { note: c.note } : {}) }))}
+              onPick={(id) => {
+                onReactionPick?.(id);
+                setRadialOpen(false);
+              }}
+              onClose={() => setRadialOpen(false)}
+            />
+          )}
+        </HudRoot>
 
         {activeGate && currentRiddle && (
           <div className="gpf-overlay" role="dialog" aria-modal="true" aria-label={activeGate.label}>

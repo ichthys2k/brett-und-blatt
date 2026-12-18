@@ -5,7 +5,8 @@ import type { RecipeDef } from './recipes';
 
 /*
  * Spezifikation und Layout (Abschnitt 2.4). Eine Welt beschreibt ihr HUD als `HudSpec` in `src/hud.ts`; sie baut es nicht selbst.
- * `placeWidgets`, `hudForm` und `DEFAULT_LAYOUTS` stehen in `place.ts` (H1); `DEFAULT_PANELS` folgt in H3.
+ * `placeWidgets`, `hudForm` und `DEFAULT_LAYOUTS` stehen in `place.ts` (H1, Fernseher H2); `DEFAULT_PANELS` folgt in H3.
+ * H2 (#1805) ergänzt `radialButton` (Knopf für das Radialmenü, z. B. Reaktionen) und `keyLegend` (Tastenleiste).
  */
 
 export type HudForm = 'phone-portrait' | 'phone-landscape' | 'desktop' | 'tv' | 'xr';
@@ -24,6 +25,8 @@ export type HudWidgetKind =
   | 'bagButton'
   | 'modeButton'
   | 'menuButton'
+  | 'radialButton'
+  | 'keyLegend'
   | 'goal';
 
 export const HUD_WIDGETS: readonly HudWidgetKind[] = [
@@ -40,6 +43,8 @@ export const HUD_WIDGETS: readonly HudWidgetKind[] = [
   'bagButton',
   'modeButton',
   'menuButton',
+  'radialButton',
+  'keyLegend',
   'goal',
 ];
 

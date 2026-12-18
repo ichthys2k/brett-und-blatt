@@ -1,4 +1,4 @@
-import { KnsButton, KnsDialog, KnsField } from '@brett-und-blatt/ui';
+import { KnsButton, KnsDialog, KnsField, useInputIntent } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { AmountBar } from './AmountBar';
 import { Hotbar } from './Hotbar';
@@ -11,6 +11,10 @@ import { defOf, transferTargets, type Container, type ContainerId, type HudInten
  * Leiste als Ablageziel. Verschieben in zwei Schritten (aufnehmen, ablegen), Teilen über die Mengenleiste, Schnellverschieben
  * über Umschalt-Klick, Doppeltippen oder den Knopf am aufgenommenen Stapel. „In der Hand“ ist nur eine Auswahl der Oberfläche:
  * Schließen legt nichts ab und verliert nichts. Auf dem Handy kommt das Fenster als Blatt von unten (`KnsDialog` im Hochformat).
+ *
+ * Controller (H2 #1805): Steuerkreuz bewegt den Fokus über die Plätze, A nimmt auf und legt ab, LB/RB wechseln die Reiter,
+ * LT/RT ändern die Menge in der Hand, Y verschiebt schnell, X zeigt die Großansicht, B schließt. Der Fokus startet auf dem
+ * zuletzt benutzten Platz (sonst dem ersten belegten); eine Tastenzeile unten nennt die Belegung.
  */
 
 export interface ContainerWindowHotbar {
@@ -44,6 +48,18 @@ interface Held {
 }
 
 const ALL = 'alle';
+
+/** Zuletzt benutzter Platz je Behälter (Startziel beim nächsten Öffnen, nur für diese Sitzung). */
+const lastSlot = new Map<ContainerId, number>();
+
+/** Platz unter dem Fokus (Steuerkreuz) als `SlotRef`. */
+function focusedSlot(): SlotRef | null {
+  if (typeof document === 'undefined') return null;
+  const el = document.activeElement instanceof HTMLElement ? document.activeElement.closest<HTMLElement>('[data-hud-cell]') : null;
+  const container = el?.dataset.hudContainer;
+  const index = Number(el?.dataset.hudCell);
+  return el && container && Number.isInteger(index) ? { container, index } : null;
+}
 
 function stackAt(containers: ContainerWindowProps['containers'], ref: SlotRef): ItemStack | null {
   return containers.find((c) => c.container.id === ref.container)?.container.slots[ref.index] ?? null;
@@ -79,6 +95,7 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
   };
 
   const onSlot = (ref: SlotRef) => {
+    lastSlot.set(ref.container, ref.index);
     const stack = stackAt(containers, ref);
     const form = containers.find((c) => c.container.id === ref.container)?.container.form;
     if (!held) {
@@ -122,6 +139,40 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
     hotbar.onSelect(index);
   };
 
+  const stepTab = (step: number) => {
+    const i = tabs.findIndex((t) => t.id === tab);
+    setTab(tabs[(i + step + tabs.length) % tabs.length]!.id);
+    // Verschwindet der Platz unter dem Fokus (anderer Reiter), steht der Fokus danach auf dem ersten Platz.
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      const win = document.querySelector<HTMLElement>('[data-hud-window]');
+      if (!win || (active instanceof HTMLElement && active !== win && win.contains(active))) return;
+      (win.querySelector<HTMLElement>('[data-hud-cell]') ?? win.querySelector<HTMLElement>('[data-hud-tab][aria-selected="true"]'))?.focus({ preventScroll: true });
+    });
+  };
+
+  // Controller im Fenster: Reiter, Menge und Schnellverschieben (Fokus, A, X und B macht die Plattform).
+  useInputIntent((intent, source) => {
+    if (source !== 'gamepad') return false;
+    if (intent === 'zonePrev' || intent === 'zoneNext') {
+      stepTab(intent === 'zonePrev' ? -1 : 1);
+      return true;
+    }
+    if (intent === 'scrollUp' || intent === 'scrollDown') {
+      if (!held || !heldStack) return false;
+      const max = containers.find((c) => c.container.id === held.ref.container)?.hideCounts ? 1 : heldStack.count;
+      setHeld({ ...held, count: Math.max(1, Math.min(max, held.count + (intent === 'scrollDown' ? 1 : -1))) });
+      return true;
+    }
+    if (intent === 'secondary') {
+      const ref = focusedSlot() ?? held?.ref ?? null;
+      if (!ref || !stackAt(containers, ref) || !canQuick(ref)) return true;
+      runQuick(ref, held && held.ref.container === ref.container && held.ref.index === ref.index ? held.count : undefined);
+      return true;
+    }
+    return false;
+  }, 10);
+
   const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
     const inField = /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
@@ -134,8 +185,7 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
     const step = event.key === '[' || event.key === 'PageUp' ? -1 : event.key === ']' || event.key === 'PageDown' ? 1 : 0;
     if (step !== 0) {
       event.preventDefault();
-      const i = tabs.findIndex((t) => t.id === tab);
-      setTab(tabs[(i + step + tabs.length) % tabs.length]!.id);
+      stepTab(step);
       return;
     }
     if (held && heldStack && (event.key === '-' || event.key === '+')) {
@@ -160,7 +210,7 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
         </KnsField>
       </div>
       <div className={`hud-window-grids${two ? ' hud-window-two' : ''}`}>
-        {containers.map(({ container, label, emptyText, hideCounts }) => (
+        {containers.map(({ container, label, emptyText, hideCounts }, part) => (
           <section key={container.id} className="hud-window-part" aria-label={label}>
             {two && <h3 className="hud-window-part-title">{label}</h3>}
             <InventoryGrid
@@ -173,6 +223,7 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
               {...(canQuick({ container: container.id, index: 0 }) ? { onQuick: (ref: SlotRef) => runQuick(ref) } : {})}
               filter={filter}
               hideCounts={hideCounts ?? false}
+              autoFocus={part === 0 ? (lastSlot.get(container.id) ?? true) : false}
               emptyText={needle || tab !== ALL ? 'Nichts gefunden.' : (emptyText ?? 'Hier liegt nichts.')}
             />
           </section>
@@ -218,6 +269,21 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
         </div>
       )}
       {children}
+      {hud.device === 'gamepad' && (
+        <p className="hud-window-legend" aria-hidden="true">
+          {[
+            ['A', held ? 'Ablegen' : 'Aufnehmen'],
+            ['Y', 'Schnell'],
+            ['LB/RB', 'Reiter'],
+            ...(held ? [['LT/RT', 'Menge']] : [['X', 'Ansehen']]),
+            ['B', 'Schließen'],
+          ].map(([key, verb]) => (
+            <span key={key} className="hud-legend-item">
+              <kbd className="hud-key">{key}</kbd> <span className="hud-legend-verb">{verb}</span>
+            </span>
+          ))}
+        </p>
+      )}
     </KnsDialog>
   );
 }

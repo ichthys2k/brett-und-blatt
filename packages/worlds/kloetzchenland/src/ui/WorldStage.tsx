@@ -16,9 +16,29 @@ import {
 } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
-import { ContainerWindow, Crosshair, EventFeed, GoalChip, Hotbar, HudActionButton, HudRoot, keyHint, useEventFeed, useHudKeys, useInputDevice, type FeedTone } from '@brett-und-blatt/hud';
-import { beutelToContainer, hintFor, resolveHotbar } from '@brett-und-blatt/hud/light';
-import { askConfirm, KnsButton, type SoundName } from '@brett-und-blatt/ui';
+import {
+  ContainerWindow,
+  Crosshair,
+  EventFeed,
+  GoalChip,
+  Hotbar,
+  HudActionButton,
+  HudRoot,
+  KeyLegend,
+  LayoutPicker,
+  RadialMenu,
+  TouchCluster,
+  keyHint,
+  useEventFeed,
+  useHudKeys,
+  useHudPad,
+  useHudPrefs,
+  useInputDevice,
+  type FeedTone,
+  type HudPlacement,
+} from '@brett-und-blatt/hud';
+import { beutelToContainer, hintFor, legendEntries, resolveHotbar, type ActionDef } from '@brett-und-blatt/hud/light';
+import { askConfirm, KnsButton, KnsDialog, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
   BLOCK_AIR,
@@ -61,7 +81,7 @@ import {
   type WorldNetChannelMode,
   type WorldRoomBridge,
 } from '@brett-und-blatt/welt3d';
-import { ownReactionClip, VOXEL_BLOCK_DEFS, type WorldReaction } from '@brett-und-blatt/welt3d/light';
+import { ownReactionClip, VOXEL_BLOCK_DEFS, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
@@ -283,6 +303,14 @@ export interface KloetzchenStageProps {
   reaction?: WorldReaction | null;
   /** Uhr der Tageszeit; die Ansicht zeigt daraus den Tagesabschnitt in der Kopfzeile. */
   daySync?: DaySync;
+  /** Aufstellung des HUD (H2 #1805): Zonen für Sticks und Daumengruppe, Linkshänder, Größe. */
+  touchPlacement?: HudPlacement | null;
+  /** Daumenknöpfe des aktuellen Modus (`touchActions` aus `KLOETZCHEN_HUD`). */
+  touchActions?: readonly ActionDef[];
+  /** Daumenknopf ohne Welt-Eingabe (z. B. Drehen) wurde gedrückt. */
+  onTouchAction?: (id: string) => void;
+  /** Ein HUD-Fenster ist offen: Laufen, Blick und Bauen ruhen (Abschnitt 3.3). */
+  inputSuspended?: boolean;
 }
 
 /** Handlungen der Bühne, die Knöpfe außerhalb der Leinwand auslösen. */
@@ -312,11 +340,15 @@ interface RemoteMemberAvatar {
   spec: FigureSpec;
 }
 
+/** Ohne HUD-Aufstellung (erster Frame): die drei Knöpfe von früher. */
 const TOUCH_ACTIONS = [
   { id: 'jump' as const, label: 'Sprung' },
   { id: 'secondary' as const, label: 'Setzen' },
   { id: 'primary' as const, label: 'Abbauen' },
 ];
+
+/** Controller in Klötzchenland (H2 #1805): RT/LT bauen ab und setzen, L3 sprintet, das Steuerkreuz gehört dem HUD. */
+const PAD_LAYOUT = { hud: true, dpad: 'hud' as const };
 
 interface KloetzchenSceneControllerProps {
   docRef: RefObject<KloetzchenDocument>;
@@ -857,6 +889,10 @@ export function KloetzchenStage({
   actionTriggerRef,
   reaction = null,
   daySync: daySyncProp,
+  touchPlacement = null,
+  touchActions,
+  onTouchAction,
+  inputSuspended = false,
 }: KloetzchenStageProps) {
   const streaming = useMemo(() => {
     if (typeof window === 'undefined') return false;
@@ -1093,6 +1129,7 @@ export function KloetzchenStage({
   const manager = useMemo(
     () =>
       new WorldInputManager({
+        padLayout: PAD_LAYOUT,
         onToolStep: (dir) => {
           const n = Math.max(1, slotCountRef.current);
           onSelectSlot((selectedSlotRef.current + dir + n) % n);
@@ -1103,6 +1140,20 @@ export function KloetzchenStage({
         },
       }),
     [onSelectSlot],
+  );
+
+  useEffect(() => {
+    manager.setSuspended(inputSuspended);
+  }, [manager, inputSuspended]);
+
+  const onTouchActionRef = useRef(onTouchAction);
+  onTouchActionRef.current = onTouchAction;
+  const pressThumb = useCallback(
+    (action: ActionDef, down: boolean) => {
+      if (action.worldInput) manager.setTouchButton(action.worldInput, down);
+      else if (down) onTouchActionRef.current?.(action.id);
+    },
+    [manager],
   );
 
   /** Warteschlange der Bauvorlage: Online höchstens ein Block je 40 ms (Ratenbremse 30/s), allein schneller. */
@@ -1476,6 +1527,19 @@ export function KloetzchenStage({
         manager={manager}
         actions={TOUCH_ACTIONS}
         {...(forceTouch ? { forceShow: true } : {})}
+        {...(touchPlacement
+          ? {
+              // Zonen aus der HUD-Aufstellung: Sticks und Daumengruppe liegen nie unter Leiste, Band oder Knöpfen.
+              zones: {
+                ...(touchPlacement.rects.touchMove ? { move: touchPlacement.rects.touchMove } : {}),
+                ...(touchPlacement.rects.touchLook ? { look: touchPlacement.rects.touchLook } : {}),
+                ...(touchPlacement.rects.touchActions ? { actions: touchPlacement.rects.touchActions } : {}),
+              },
+              mirrored: touchPlacement.mirrored,
+              swipeLook: !touchPlacement.rects.touchLook,
+              ...(touchActions ? { cluster: <TouchCluster actions={touchActions} onPress={pressThumb} mirrored={touchPlacement.mirrored} factor={touchPlacement.factor} /> } : {}),
+            }
+          : {})}
       />
     </div>
   );
@@ -1504,6 +1568,9 @@ export interface KloetzchenWorldViewProps {
   canOnline?: boolean;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
+  /** Reaktionen des eigenen Rads für das Radialmenü (H2 #1805, Taste G). */
+  reactionChoices?: readonly WorldReactionChoice[];
+  onReactionPick?: (id: string) => void;
 }
 
 const KREISLAUF_SWITCH_KEY = 'brett-und-blatt:kreislauf';
@@ -1547,6 +1614,8 @@ export function KloetzchenWorldView({
   onOpenGame,
   canOnline = false,
   reaction = null,
+  reactionChoices = [],
+  onReactionPick,
 }: KloetzchenWorldViewProps) {
   const [doc, setDoc] = useState<KloetzchenDocument>(() =>
     code ? createStarterKloetzchenDoc() : loadStoredKloetzchenDoc(),
@@ -1567,6 +1636,11 @@ export function KloetzchenWorldView({
   const hudModeRef = useRef(hudMode);
   hudModeRef.current = hudMode;
   const [bagOpen, setBagOpen] = useState(false);
+  // H2 (#1805): Radialmenü der Reaktionen, Einstellungen (Aufstellung) und Lage der Touch-Steuerung aus dem HUD.
+  const [radialOpen, setRadialOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [placement, setPlacement] = useState<HudPlacement | null>(null);
+  const [hudPrefs, setHudPrefs] = useHudPrefs();
   const [katalogOffen, setKatalogOffen] = useState(false);
   const [vorlage, setVorlageState] = useState<Vorlage | null>(null);
   const [viertel, setViertel] = useState(0);
@@ -1773,9 +1847,13 @@ export function KloetzchenWorldView({
     [kreislaufBridge, onGameEvent, onSound, showNotice],
   );
 
+  const hasReactions = reactionChoices.length > 0 && Boolean(onReactionPick);
   const onHudAction = useCallback(
     (id: string) => {
       if (id === 'bag') setBagOpen((open) => !open);
+      else if (id === 'radial') {
+        if (hasReactions) setRadialOpen((open) => !open);
+      } else if (id === 'menu') setMenuOpen((open) => !open);
       else if (id === 'mode') toggleMode();
       else if (id === 'drehen') {
         if (vorlagenWahl.vorlage) setViertel((q) => (q + 1) % 4);
@@ -1784,8 +1862,9 @@ export function KloetzchenWorldView({
         if (g && onOpenGameRef.current) onOpenGameRef.current(g.game);
       }
     },
-    [toggleMode],
+    [toggleMode, hasReactions],
   );
+  const windowOpen = bagOpen || radialOpen || menuOpen;
   useHudKeys({
     spec: KLOETZCHEN_HUD,
     mode: hudMode,
@@ -1793,13 +1872,21 @@ export function KloetzchenWorldView({
       if (index < leiste.length) setSelectedSlot(index);
     },
     onAction: onHudAction,
-    enabled: !bagOpen,
+    enabled: !windowOpen,
   });
+  // Controller: Y Beutel, Steuerkreuz Modus/Reaktionen/Drehen/Tisch; B, A und LB/RB bleiben in der Welt (H2 #1805).
+  useHudPad({ spec: KLOETZCHEN_HUD, mode: hudMode, onAction: onHudAction, enabled: !windowOpen });
 
-  // Beutel offen: Mausfang lösen (Abschnitt 3.3), die Welt läuft dahinter weiter.
+  // Fenster offen: Mausfang lösen (Abschnitt 3.3), die Welt läuft dahinter weiter.
   useEffect(() => {
-    if (bagOpen && typeof document !== 'undefined' && document.pointerLockElement) document.exitPointerLock();
-  }, [bagOpen]);
+    if (windowOpen && typeof document !== 'undefined' && document.pointerLockElement) document.exitPointerLock();
+  }, [windowOpen]);
+
+  const touchActions = useMemo(() => {
+    const ids = KLOETZCHEN_HUD.modes.find((m) => m.id === hudMode)?.touchActions ?? [];
+    return ids.map((id) => actionOf(id)).filter((a): a is ActionDef => Boolean(a));
+  }, [hudMode]);
+  const legend = useMemo(() => legendEntries(KLOETZCHEN_HUD, hudMode, device), [hudMode, device]);
 
   // Zeilen, die stehen bleiben, solange der Anlass besteht: Spieltisch in der Nähe, im Wasser, Bauvorlage in der Hand.
   const { pin } = feed;
@@ -1822,7 +1909,16 @@ export function KloetzchenWorldView({
   }, [device, hud.inWater, hudMode, pin]);
   useEffect(() => {
     const key = keyHint(KLOETZCHEN_HUD, 'bauen', 'drehen', device);
-    pin('vorlage', vorlage ? { text: `Vorlage: ${vorlage.name}, ${viertel * 90}°${key ? ` – ${key} dreht` : ''}` } : null);
+    pin(
+      'vorlage',
+      vorlage
+        ? {
+            text: `Vorlage: ${vorlage.name}, ${viertel * 90}°`,
+            // Drehen steht als Knopf im Band (statt in der Kopfzeile, H2 #1805).
+            actions: [{ label: key ? `Drehen (${key})` : 'Drehen', onPress: () => setViertel((q) => (q + 1) % 4), data: { 'vorlage-drehen': '' } }],
+          }
+        : null,
+    );
   }, [device, pin, viertel, vorlage]);
 
   return (
@@ -2015,11 +2111,6 @@ export function KloetzchenWorldView({
             <button type="button" className="kzl-btn kzl-btn-danger kzl-nur-maus" data-action="break-block" disabled={!canBuildHere} onClick={() => actionTriggerRef.current?.interact('break')}>
               Abbauen
             </button>
-            {katalogOn && vorlage && (
-              <button type="button" className="kzl-btn" data-action="vorlage-drehen" onClick={() => setViertel((q) => (q + 1) % 4)}>
-                Drehen
-              </button>
-            )}
           </div>
           {connection && (
             <details className="kzl-emotes">
@@ -2066,11 +2157,16 @@ export function KloetzchenWorldView({
           actionTriggerRef={actionTriggerRef}
           reaction={reaction}
           daySync={daySync}
+          touchPlacement={placement}
+          touchActions={touchActions}
+          onTouchAction={onHudAction}
+          inputSuspended={windowOpen || katalogOffen}
         />
         <HudRoot
           spec={KLOETZCHEN_HUD}
           mode={hudMode}
           touch={touchShown}
+          onPlaced={setPlacement}
           widgets={{
             hotbar: (
               <Hotbar
@@ -2088,8 +2184,27 @@ export function KloetzchenWorldView({
             goal: goal ? <GoalChip title={goal.title} lines={goal.lines} /> : null,
             crosshair: crosshairOn ? <Crosshair label={hud.aimingBlock} active={Boolean(hud.aimingBlock)} /> : null,
             feed: <EventFeed lines={feed.lines} />,
+            radialButton: hasReactions ? <HudActionButton spec={KLOETZCHEN_HUD} mode={hudMode} action={actionOf('radial')} pressed={radialOpen} onPress={() => setRadialOpen((open) => !open)} /> : null,
+            menuButton: <HudActionButton spec={KLOETZCHEN_HUD} mode={hudMode} action={actionOf('menu')} pressed={menuOpen} onPress={() => setMenuOpen((open) => !open)} />,
+            keyLegend: <KeyLegend entries={legend} />,
           }}
         >
+          {radialOpen && hasReactions && (
+            <RadialMenu
+              title="Reaktionen"
+              items={reactionChoices.map((c) => ({ id: c.id, label: c.label, disabled: c.locked, ...(c.note ? { note: c.note } : {}) }))}
+              onPick={(id) => {
+                onReactionPick?.(id);
+                setRadialOpen(false);
+              }}
+              onClose={() => setRadialOpen(false)}
+            />
+          )}
+          {menuOpen && (
+            <KnsDialog title="Einstellungen" onClose={() => setMenuOpen(false)} className="kzl-menue bub-game-panel" data-kzl-menue="">
+              <LayoutPicker value={hudPrefs} onChange={setHudPrefs} />
+            </KnsDialog>
+          )}
           {bagOpen && (
             <ContainerWindow
               title={kreislaufBridge ? 'Beutel' : 'Baukasten'}

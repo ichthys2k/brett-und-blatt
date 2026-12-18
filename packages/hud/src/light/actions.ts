@@ -38,6 +38,11 @@ export interface ActionDef {
   hold?: boolean;
   /** Fragt über `askConfirm` nach. */
   danger?: boolean;
+  /**
+   * Erscheint als Knopf im Ereignisband, sobald sie möglich ist (z. B. „Spielen“ am Spieltisch, „Rätsel lösen“ am Tor).
+   * Zählt damit als sichtbarer Knopf (Punkt 5 von `hudContractChecks`), wenn die Welt den Baustein `feed` benutzt.
+   */
+  prompt?: boolean;
 }
 
 export type InputDevice = 'keyboard' | 'mouse' | 'touch' | 'gamepad' | 'xr-controller' | 'xr-hand';
@@ -124,9 +129,10 @@ export const DEFAULT_BINDINGS: readonly InputBinding[] = [
   b('mode', 'gamepad', 'pad:dpad-up'),
   b('mode', 'xr-controller', 'xr:x'),
   b('mode', 'xr-hand', 'hand:fan-mode'),
-  b('radial', 'keyboard', 'key:KeyG', 'hold'),
+  // Radialmenü: Drücken öffnet, Drücken oder Wahl schließt (ohne Halten, Leitplanke 6; H2 #1805).
+  b('radial', 'keyboard', 'key:KeyG'),
   b('radial', 'touch', 'touch:radial'),
-  b('radial', 'gamepad', 'pad:dpad-down', 'hold'),
+  b('radial', 'gamepad', 'pad:dpad-down'),
   b('radial', 'xr-controller', 'xr:left-stick-press'),
   b('map', 'keyboard', 'key:KeyM'),
   b('map', 'touch', 'touch:minimap'),
@@ -136,10 +142,33 @@ export const DEFAULT_BINDINGS: readonly InputBinding[] = [
   b('menu', 'xr-hand', 'hand:panel-menu'),
 ];
 
-/** Eingaben, die der Plattform gehören (Esc, Start, `i`, Tab, F-Tasten, alles mit Strg/Alt/Meta) und keine Welt belegen darf. */
+/**
+ * Tasten des Standard-Gamepads (W3C „standard“) als Eingabe-Namen der Bindungen, Index = Tastennummer. Start und Home
+ * gehören der Plattform; R3 schaltet seit H2 (#1805) den Zeiger der Konsole ein und aus (früher L3, das jetzt Sprint ist).
+ */
+export const PAD_INPUTS: readonly string[] = [
+  'pad:a',
+  'pad:b',
+  'pad:x',
+  'pad:y',
+  'pad:lb',
+  'pad:rb',
+  'pad:lt',
+  'pad:rt',
+  'pad:select',
+  'pad:start',
+  'pad:l3',
+  'pad:r3',
+  'pad:dpad-up',
+  'pad:dpad-down',
+  'pad:dpad-left',
+  'pad:dpad-right',
+];
+
+/** Eingaben, die der Plattform gehören (Esc, Start, R3 = Zeiger, `i`, Tab, F-Tasten, alles mit Strg/Alt/Meta) und keine Welt belegen darf. */
 export function isReservedInput(input: string): boolean {
   if (/^key:.*(?:Control|Ctrl|Alt|Meta|Shift\+|\+)/.test(input)) return true;
-  return /^key:(?:Escape|Tab|KeyI|F\d{1,2})$/.test(input) || input === 'pad:start' || input === 'pad:home';
+  return /^key:(?:Escape|Tab|KeyI|F\d{1,2})$/.test(input) || input === 'pad:start' || input === 'pad:home' || input === 'pad:r3';
 }
 
 /** Baustein, der einen festen Touch-Knopf der Grundbelegung zeigt. */
@@ -147,7 +176,7 @@ export const TOUCH_WIDGETS: Readonly<Record<string, HudWidgetKind>> = {
   'touch:action-a': 'touchActions',
   'touch:action-b': 'touchActions',
   'touch:jump': 'touchActions',
-  'touch:radial': 'touchActions',
+  'touch:radial': 'radialButton',
   'touch:bag': 'bagButton',
   'touch:mode': 'modeButton',
   'touch:menu': 'menuButton',
@@ -158,17 +187,25 @@ function inMode(binding: InputBinding, mode: string): boolean {
   return !binding.modes || binding.modes.includes(mode);
 }
 
+/** Steuerkreuz-Eingabe? Sie wirkt nur in Modi mit `dpad: 'hud'`; bei `dpad: 'move'` läuft die Figur damit. */
+export function isDpadInput(input: string): boolean {
+  return input.startsWith('pad:dpad-');
+}
+
 /**
  * Wirksame Belegung eines Modus auf einem Gerät: Grundbelegung der Aktionen, die die Welt führt, dann ihre eigenen Bindungen.
- * Belegt die Welt eine Eingabe selbst, ersetzt das die Grundbelegung dieser Eingabe (z. B. `R` = Vorlage drehen im Modus „bauen“).
+ * Belegt die Welt eine Eingabe selbst, ersetzt das die Grundbelegung dieser Eingabe (z. B. `V` = Vorlage drehen im Modus „bauen“).
+ * In Modi mit `dpad: 'move'` entfallen alle Steuerkreuz-Bindungen (dort bewegt das Steuerkreuz die Figur).
  */
-export function bindingsFor(spec: Pick<HudSpec, 'actions' | 'bindings'> & Partial<Pick<HudSpec, 'widgets'>>, mode: string, device: InputDevice): InputBinding[] {
+export function bindingsFor(spec: Pick<HudSpec, 'actions' | 'bindings'> & Partial<Pick<HudSpec, 'widgets' | 'modes'>>, mode: string, device: InputDevice): InputBinding[] {
   const known = new Set(spec.actions.map((a) => a.id));
-  const own = spec.bindings.filter((x) => x.device === device && inMode(x, mode) && known.has(x.action));
+  const dpadMoves = spec.modes?.find((m) => m.id === mode)?.dpad === 'move';
+  const usable = (x: InputBinding) => !(dpadMoves && isDpadInput(x.input));
+  const own = spec.bindings.filter((x) => x.device === device && inMode(x, mode) && known.has(x.action) && usable(x));
   const taken = new Set(own.map((x) => x.input));
   // Feste Touch-Knöpfe gibt es nur, wenn die Welt den Baustein dazu benutzt.
   const shown = (x: InputBinding) => !spec.widgets || !TOUCH_WIDGETS[x.input] || spec.widgets.includes(TOUCH_WIDGETS[x.input]!);
-  const defaults = DEFAULT_BINDINGS.filter((x) => x.device === device && known.has(x.action) && !taken.has(x.input) && shown(x));
+  const defaults = DEFAULT_BINDINGS.filter((x) => x.device === device && known.has(x.action) && !taken.has(x.input) && shown(x) && usable(x));
   return [...defaults, ...own];
 }
 
@@ -218,6 +255,14 @@ const OTHER_NAMES: Readonly<Record<string, string>> = {
 };
 
 /** Lesbarer Name einer Eingabe ('key:KeyB' → 'B', 'pad:rt' → 'RT'). */
+/**
+ * Kurzes Tastenzeichen für Knöpfe und die Tastenleiste (H2 #1805): Steuerkreuz als Pfeil (`↓`), sonst wie `inputLabel`.
+ * Ganze Sätze („Drücke Steuerkreuz runter“) bleiben bei `hintFor`.
+ */
+export function inputShortLabel(input: string): string {
+  return input.startsWith('pad:dpad-') ? LEGEND_NAMES[input]! : inputLabel(input);
+}
+
 export function inputLabel(input: string): string {
   if (OTHER_NAMES[input]) return OTHER_NAMES[input];
   const [kind, rest = ''] = input.split(':', 2) as [string, string | undefined];
@@ -247,6 +292,54 @@ export function hintFor(spec: Pick<HudSpec, 'actions' | 'bindings' | 'modes'>, a
   if (binding.gesture === 'double') return `${name} zweimal`;
   if (device === 'mouse' || device === 'xr-hand') return name;
   return `Drücke ${name}`;
+}
+
+/** Kurze Tastennamen für die Tastenleiste (`KeyLegend`). */
+const LEGEND_NAMES: Readonly<Record<string, string>> = {
+  'pad:dpad-up': '↑',
+  'pad:dpad-down': '↓',
+  'pad:dpad-left': '←',
+  'pad:dpad-right': '→',
+  'mouse:left': 'Linksklick',
+  'mouse:right': 'Rechtsklick',
+};
+
+export interface LegendEntry {
+  /** Tastenzeichen: 'B', 'Leertaste', 'RT'. */
+  key: string;
+  /** Verb der Aktion (höchstens 12 Zeichen). */
+  verb: string;
+  action: ActionId | null;
+}
+
+/** Höchstens so viele Einträge zeigt die Tastenleiste (Styleguide Abschnitt 5). */
+export const KEY_LEGEND_MAX = 5;
+
+/** Vorrang in der Tastenleiste: Springen, Benutzen, Sekundär, Beutel, Modus, Radialmenü, dann die übrigen. */
+const LEGEND_ORDER = ['jump', 'use', 'secondary', 'bag', 'mode', 'radial'];
+
+/**
+ * Einträge der Tastenleiste (`KeyLegend`) aus der Belegung des Modus für die zuletzt benutzte Eingabe: am Gamepad die
+ * wichtigsten Aktionen und „Start Menü“, an Tastatur und Maus „WASD Laufen“ und die wichtigsten Aktionen; am Handy keine.
+ */
+export function legendEntries(spec: Pick<HudSpec, 'actions' | 'bindings'> & Partial<Pick<HudSpec, 'widgets' | 'modes'>>, mode: string, device: InputDevice, max = KEY_LEGEND_MAX): LegendEntry[] {
+  if (device === 'touch' || device === 'xr-controller' || device === 'xr-hand') return [];
+  const pad = device === 'gamepad';
+  const dev: InputDevice = pad ? 'gamepad' : 'keyboard';
+  const out: LegendEntry[] = pad ? [] : [{ key: 'WASD', verb: 'Laufen', action: null }];
+  const rank = (id: ActionId) => (LEGEND_ORDER.includes(id) ? LEGEND_ORDER.indexOf(id) : LEGEND_ORDER.length);
+  const actions = [...spec.actions].sort((a, b) => rank(a.id) - rank(b.id));
+  const room = Math.max(0, max - (pad ? 1 : 0));
+  for (const a of actions) {
+    if (out.length >= room) break;
+    // An der Tastatur zählt die Maus mit (Linksklick benutzt), wenn die Taste fehlt.
+    const all = [...bindingsFor(spec, mode, dev), ...(pad ? [] : bindingsFor(spec, mode, 'mouse'))];
+    const binding = all.find((x) => x.action === a.id && !x.input.startsWith('touch:'));
+    if (!binding) continue;
+    out.push({ key: LEGEND_NAMES[binding.input] ?? inputLabel(binding.input), verb: a.verb, action: a.id });
+  }
+  if (pad) out.push({ key: 'Start', verb: 'Menü', action: null });
+  return out.slice(0, max);
 }
 
 export interface ResolvedSlot {

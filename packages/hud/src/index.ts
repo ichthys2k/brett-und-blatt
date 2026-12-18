@@ -5,7 +5,7 @@
  */
 import './hud.css';
 
-export { HudRoot, HUD_ANNOUNCE_GAP_MS, useHud, useInputDevice, type HudContextValue, type HudRootProps } from './HudRoot';
+export { HudRoot, HUD_ANNOUNCE_GAP_MS, useHud, useInputDevice, type HudContextValue, type HudPlacement, type HudRootProps } from './HudRoot';
 export { Hotbar, type HotbarProps } from './Hotbar';
 export { InventoryGrid, HUD_DOUBLE_TAP_MS, type InventoryGridProps } from './InventoryGrid';
 export { ContainerWindow, type ContainerWindowHotbar, type ContainerWindowProps } from './ContainerWindow';
@@ -29,3 +29,9 @@ export {
   type StatusBar,
 } from './Widgets';
 export { useHudKeys, type HudKeyOptions } from './useHudKeys';
+export { TouchCluster, type TouchClusterProps } from './TouchCluster';
+export { RadialMenu, type RadialItem, type RadialMenuProps } from './RadialMenu';
+export { LayoutPicker } from './LayoutPicker';
+export { KeyLegend } from './KeyLegend';
+export { useHudPad, modalOpen, type HudPadOptions } from './useHudPad';
+export { loadHudPrefs, saveHudPrefs, useHudPrefs } from './prefsStore';

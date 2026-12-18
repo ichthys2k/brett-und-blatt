@@ -21,4 +21,5 @@ export const meta: WorldInfo = {
     'Optional öffnen Lern-Rätseltore (Taste E oder Aktionsknopf) schnelle Abkürzungen; im Online-Raum öffnen blaue Schalter Koop-Brücken.',
   ],
   draft: false,
+  hud: true,
 };

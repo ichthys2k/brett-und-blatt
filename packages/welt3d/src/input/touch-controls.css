@@ -28,8 +28,39 @@
   left: max(1rem, env(safe-area-inset-left));
 }
 
+/* Blick-Stick über den Knöpfen rechts (H2 #1805: daneben lag er unter breiten Knöpfen). */
 .w3d-touch-stick-look {
-  right: max(10.5rem, calc(env(safe-area-inset-right) + 9.5rem));
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 64px + 0.75rem);
+}
+
+/* Linkshänder ohne Zonen: Seiten tauschen. */
+.w3d-touch-layer[data-mirrored='1'] .w3d-touch-stick-move {
+  left: auto;
+  right: max(1rem, env(safe-area-inset-right));
+}
+.w3d-touch-layer[data-mirrored='1'] .w3d-touch-stick-look {
+  right: auto;
+  left: max(1rem, env(safe-area-inset-left));
+}
+.w3d-touch-layer[data-mirrored='1'] .w3d-touch-actions {
+  right: auto;
+  left: max(1rem, env(safe-area-inset-left));
+  flex-direction: row;
+}
+
+/* Knopfgruppe einer Welt mit HUD (`TouchCluster`): Lage kommt aus der Aufstellung. */
+.w3d-touch-cluster {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* Wischen = Umsehen (Handy hoch): unter dem HUD, über der Bühne. */
+.w3d-touch-swipe {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  touch-action: none;
 }
 
 .w3d-touch-knob {
@@ -94,10 +125,6 @@
     height: 98px;
   }
 
-  .w3d-touch-stick-look {
-    right: max(9rem, calc(env(safe-area-inset-right) + 8.5rem));
-  }
-
   .w3d-touch-actions {
     flex-wrap: wrap-reverse;
     justify-content: flex-start;
@@ -108,5 +135,12 @@
   .w3d-touch-btn {
     padding: 0 0.7rem;
     font-size: 0.82rem;
+  }
+}
+
+/* Mit Maus gibt es kein Wischen: Klicks erreichen die Bühne. */
+@media (pointer: fine) {
+  .w3d-touch-swipe {
+    pointer-events: none;
   }
 }

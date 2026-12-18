@@ -37,7 +37,7 @@ Brett & Blatt hat eine zweite Oberfläche für Controller, Handhelds und Fernseh
 | **LB / RB** | Reiter wechseln | Bereich wechseln (Spielfeld ↔ Menü) |
 | **Start ☰** | Schnellzugriff (Lautstärke, Musik, Pass, Weiterspielen) | Menü der Partie öffnen und schließen |
 | rechter Stick, LT / RT | Seite rollen | Spielfeld rollen |
-| L3 / Select | Zeiger ein/aus (Notlösung) | Zeiger ein/aus |
+| R3 | Zeiger ein/aus (Notlösung; bis HUD H2 #1805 L3/Select, in den Welten ist L3 Sprinten) | Zeiger ein/aus |
 
 Eine Partie verlässt man über das Menü (Start) und den Knopf „Zum Menü“. In der Bibliothek zeigt ein Abzeichen auf jeder Kachel, wie gut das Spiel mit dem Controller geht: 🎮 direkt, 🎮↔ über die Zugliste (Optionen → Bedienmodus „Erlaubte Züge“), 🖱️ nur mit Zeiger.
 
@@ -45,7 +45,7 @@ Eine Partie verlässt man über das Menü (Start) und den Knopf „Zum Menü“.
 
 - **Texteingaben** (Kategorien-Sprint, Schätzmeister, Wort-Spiele, Namen) laufen über die Bildschirmtastatur: A auf dem Feld öffnet sie, ✓ übernimmt, B schließt. Das ist langsamer als mit einer echten Tastatur.
 - **Echtzeitspiele** wie Fix gefunden!, Ligretto, Speed und die Enten-Rallye sind mit dem Steuerkreuz im Nachteil.
-- Die Messwerte je Spiel stehen in [`spiele/konsole-eignung.md`](spiele/konsole-eignung.md). Wo etwas fehlt, hilft der Zeiger (L3 oder Select).
+- Die Messwerte je Spiel stehen in [`spiele/konsole-eignung.md`](spiele/konsole-eignung.md). Wo etwas fehlt, hilft der Zeiger (R3, rechten Stick drücken).
 
 ## 6. Fernseher und andere Handhelds
 

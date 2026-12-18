@@ -52,6 +52,19 @@ import {
   layoutProblems,
   layoutShapeProblems,
   placeWidgets,
+  HUD_PREFS_KEY,
+  HUD_TV_SAFE,
+  KEY_LEGEND_MAX,
+  PAD_INPUTS,
+  RADIAL_MIN_RADIUS,
+  THUMB_RADIUS,
+  hudSizeFactor,
+  legendEntries,
+  mirrorLayout,
+  parseHudPrefs,
+  radialLayout,
+  thumbCluster,
+  thumbProblems,
 } from '../src/light';
 
 const nodeFs = (
@@ -422,7 +435,7 @@ describe('Aufstellung (Abschnitt 2.7, placeWidgets)', () => {
   it('alle Grundaufstellungen passen an allen Prüfgrößen bei 100 % und 200 % Schrift', () => {
     const widgets = ['hotbar', 'bagButton', 'modeButton', 'goal', 'feed', 'crosshair', 'touchMove', 'touchActions'] as const;
     for (const probe of LAYOUT_PROBES) {
-      for (const fontScale of [1, 2]) {
+      for (const fontScale of probe.fonts ?? [1, 2]) {
         const result = placeWidgets(layoutFor(undefined, probe.form), probe.width, probe.height, probe.safe, fontScale, { widgets: [...widgets], touch: probe.touch });
         const wanted = widgets.filter((w) => probe.touch || (w !== 'touchMove' && w !== 'touchActions'));
         expect(layoutProblems(result, probe.width, probe.height, probe.safe, wanted), `${probe.form} ${probe.width}×${probe.height} ${fontScale}`).toEqual([]);
@@ -437,8 +450,10 @@ describe('Aufstellung (Abschnitt 2.7, placeWidgets)', () => {
     expect(bar.slots).toBeLessThan(9);
     expect(bar.slots).toBeGreaterThanOrEqual(3);
     for (const r of narrow.rects) if (r.target) expect(r.targetSize).toBeGreaterThanOrEqual(HUD_MIN_TARGET);
-    const low = placeWidgets(layoutFor(undefined, 'phone-landscape'), 844, 340, {}, 2, { widgets: ['goal', 'status', 'feed', 'touchMove', 'touchActions'], touch: true });
-    expect(low.rects.find((r) => r.widget === 'feed')?.lines).toBe(1);
+    const low = placeWidgets(layoutFor(undefined, 'phone-portrait'), 360, 480, {}, 2, { widgets: ['goal', 'status', 'feed', 'hotbar', 'touchMove', 'touchActions'], touch: true });
+    const lines = low.rects.find((r) => r.widget === 'feed')?.lines ?? 0;
+    expect(lines).toBeGreaterThanOrEqual(1);
+    expect(lines).toBeLessThan(3);
   });
 
   it('ohne Touch entfallen die Daumenzonen; zu kleine Fläche meldet fehlende Bausteine', () => {
@@ -459,6 +474,104 @@ describe('Aufstellung (Abschnitt 2.7, placeWidgets)', () => {
     expect(() => check.run()).toThrow(/kein Platz|Versatz/);
     const shape: HudSpec = { ...spec, layouts: [{ form: 'desktop', places: [{ widget: 'hotbar', anchor: 'bottom-left', dx: 0.9, dy: 0 }] }] };
     expect(() => hudContractChecks(shape).find((c) => c.name.startsWith('HUD 8'))!.run()).toThrow(/Versatz/);
+  });
+});
+
+describe('Handy und Controller (H2 #1805)', () => {
+  it('Layout-Einstellung je Gerät: unbekannte Werte fallen auf mittel und rechts zurück', () => {
+    expect(HUD_PREFS_KEY).toBe('brett-und-blatt:hud-layout');
+    expect(parseHudPrefs(JSON.stringify({ size: 'gross', leftHanded: true }))).toEqual({ size: 'gross', leftHanded: true });
+    expect(parseHudPrefs({ size: 'riesig', leftHanded: 'ja' })).toEqual({ size: 'mittel', leftHanded: false });
+    expect(parseHudPrefs('kaputt')).toEqual({ size: 'mittel', leftHanded: false });
+    expect(parseHudPrefs(null)).toEqual({ size: 'mittel', leftHanded: false });
+    expect([hudSizeFactor('klein'), hudSizeFactor('mittel'), hudSizeFactor('gross')]).toEqual([0.85, 1, 1.2]);
+  });
+
+  it('Daumengruppe: höchstens drei Knöpfe ab 44 px, alle innerhalb von 200 px um die Ecke', () => {
+    for (const factor of [0.85, 1, 1.2]) {
+      for (const count of [1, 2, 3]) {
+        const geo = thumbCluster(count, factor);
+        expect(geo.buttons).toHaveLength(count);
+        for (const b of geo.buttons) {
+          expect(2 * b.r).toBeGreaterThanOrEqual(HUD_MIN_TARGET);
+          expect(Math.hypot(b.cx, b.cy) + b.r).toBeLessThanOrEqual(THUMB_RADIUS);
+        }
+      }
+    }
+    expect(thumbCluster(5).buttons).toHaveLength(3);
+  });
+
+  it('Linkshänder spiegelt die Aufstellung, die Daumengruppe liegt dann links unten', () => {
+    const layout = DEFAULT_LAYOUTS['phone-landscape']!;
+    const mirrored = mirrorLayout(layout);
+    expect(mirrored.places.find((pl) => pl.widget === 'touchActions')!.anchor).toBe('bottom-left');
+    expect(mirrored.places.find((pl) => pl.widget === 'touchMove')!.anchor).toBe('bottom-right');
+    expect(mirrorLayout(mirrored)).toEqual(layout);
+    const widgets = ['hotbar', 'feed', 'touchMove', 'touchLook', 'touchActions', 'bagButton'] as const;
+    const result = placeWidgets(layout, 844, 390, {}, 1, { widgets: [...widgets], touch: true, prefs: { size: 'mittel', leftHanded: true } });
+    expect(result.mirrored).toBe(true);
+    const cluster = result.rects.find((r) => r.widget === 'touchActions')!;
+    expect(cluster.x).toBe(12);
+    expect(thumbProblems(result, 844, 390, {}, 3)).toEqual([]);
+  });
+
+  it('Daumenzone meldet zu viele Knöpfe in der Ecke', () => {
+    const crowded = { form: 'phone-portrait' as const, places: [...DEFAULT_LAYOUTS['phone-portrait']!.places.filter((pl) => pl.widget !== 'bagButton'), { widget: 'bagButton' as const, anchor: 'bottom-right' as const, dx: 0, dy: 0.42 }] };
+    const result = placeWidgets(crowded, 390, 844, {}, 1, { widgets: ['touchMove', 'touchActions', 'bagButton'], touch: true });
+    expect(thumbProblems(result, 390, 844, {}, 3).join()).toMatch(/Daumen/);
+  });
+
+  it('Fernseher: Rand mindestens 60 px, die Größe ändert dort nichts', () => {
+    const widgets = ['hotbar', 'bagButton', 'goal', 'feed', 'keyLegend', 'crosshair'] as const;
+    const result = placeWidgets(layoutFor(undefined, 'tv'), 1920, 1080, {}, 1, { widgets: [...widgets] });
+    expect(result.missing).toEqual([]);
+    for (const r of result.rects) {
+      expect(r.x).toBeGreaterThanOrEqual(HUD_TV_SAFE);
+      expect(r.y).toBeGreaterThanOrEqual(HUD_TV_SAFE);
+      expect(r.x + r.width).toBeLessThanOrEqual(1920 - HUD_TV_SAFE);
+      expect(r.y + r.height).toBeLessThanOrEqual(1080 - HUD_TV_SAFE);
+    }
+    const big = placeWidgets(layoutFor(undefined, 'tv'), 1920, 1080, {}, 1, { widgets: [...widgets], prefs: { size: 'gross', leftHanded: false } });
+    expect(big.rects.find((r) => r.widget === 'hotbar')).toEqual(result.rects.find((r) => r.widget === 'hotbar'));
+  });
+
+  it('Radialmenü: vier bis acht Einträge im Kreis, Abstand ohne Überlappung', () => {
+    for (const count of [4, 6, 8]) {
+      const geo = radialLayout(count);
+      expect(geo.points).toHaveLength(count);
+      expect(geo.radius).toBeGreaterThanOrEqual(RADIAL_MIN_RADIUS);
+      for (let i = 0; i < count; i++) {
+        const a = geo.points[i]!;
+        const b = geo.points[(i + 1) % count]!;
+        const apart = Math.abs(a.x - b.x) >= geo.item.width || Math.abs(a.y - b.y) >= geo.item.height;
+        expect(apart, `${count}: ${i}`).toBe(true);
+      }
+    }
+    expect(radialLayout(12).points).toHaveLength(8);
+  });
+
+  it('Tastenleiste: höchstens fünf Einträge der zuletzt benutzten Eingabe, am Handy keine', () => {
+    const probe: HudSpec = { ...spec, modes: [{ ...spec.modes[0]!, dpad: 'hud' }], actions: [...spec.actions, { id: 'mode', label: 'Modus', verb: 'Modus', icon: { kind: 'glyph', name: 'kreislauf' }, group: 'view' }] };
+    const pad = legendEntries(probe, 'laufen', 'gamepad');
+    expect(pad.length).toBeLessThanOrEqual(KEY_LEGEND_MAX);
+    expect(pad.map((e) => `${e.key} ${e.verb}`)).toEqual(expect.arrayContaining(['A Springen', 'Y Beutel']));
+    const keys = legendEntries(probe, 'laufen', 'keyboard');
+    expect(keys[0]).toMatchObject({ key: 'WASD', verb: 'Laufen' });
+    expect(keys.map((e) => e.key)).toContain('B');
+    expect(legendEntries(probe, 'laufen', 'touch')).toEqual([]);
+  });
+
+  it('Steuerkreuz-Bindungen gelten nur bei dpad: hud; R3 gehört der Plattform (Zeiger)', () => {
+    const withMode: HudSpec = { ...spec, actions: [...spec.actions, { id: 'mode', label: 'Modus', verb: 'Modus', icon: { kind: 'glyph', name: 'kreislauf' }, group: 'view' }] };
+    expect(bindingsFor(withMode, 'laufen', 'gamepad').some((b) => b.input.startsWith('pad:dpad-'))).toBe(false);
+    const hud: HudSpec = { ...withMode, modes: [{ ...withMode.modes[0]!, dpad: 'hud' }] };
+    expect(bindingsFor(hud, 'laufen', 'gamepad').find((b) => b.input === 'pad:dpad-up')?.action).toBe('mode');
+    expect(isReservedInput('pad:r3')).toBe(true);
+    expect(isReservedInput('pad:l3')).toBe(false);
+    expect(PAD_INPUTS[11]).toBe('pad:r3');
+    expect(PAD_INPUTS[10]).toBe('pad:l3');
+    expect(DEFAULT_BINDINGS.find((b) => b.action === 'radial' && b.device === 'keyboard')).toMatchObject({ input: 'key:KeyG' });
+    expect(DEFAULT_BINDINGS.filter((b) => b.action === 'radial').every((b) => (b.gesture ?? 'press') === 'press')).toBe(true);
   });
 });
 

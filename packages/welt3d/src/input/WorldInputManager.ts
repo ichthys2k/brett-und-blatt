@@ -13,7 +13,7 @@ import {
   type XrMoveMode,
   type XrTurnMode,
 } from '../light/inputMath';
-import { pollFirstGamepad, type GamepadButtonLike, type GamepadReading } from './GamepadSource';
+import { EMPTY_GAMEPAD_READING, pollFirstGamepad, type GamepadButtonLike, type GamepadLayout, type GamepadReading } from './GamepadSource';
 
 export interface XRInputSourceLike {
   readonly handedness?: string;
@@ -38,6 +38,8 @@ export interface WorldInputManagerOptions {
   gamepadProvider?: () => GamepadReading;
   onResetView?: () => void;
   onToolStep?: (delta: -1 | 1) => void;
+  /** Belegung des Controllers (H2 #1805): mit HUD RT/LT benutzen, Sprint auf L3; Steuerkreuz für das HUD. */
+  padLayout?: GamepadLayout;
 }
 
 interface KeyboardEventLike {
@@ -135,6 +137,10 @@ export class WorldInputManager {
   };
 
   private prevTool = { lb: false, rb: false };
+  /** Ein HUD-Fenster ist offen: Tastatur und Controller gehören dem Fenster, die Figur steht. */
+  private suspended = false;
+  /** Nach einem Fenster: Controller-Tasten zählen erst wieder, wenn alle losgelassen sind. */
+  private padLatch = false;
   private wheel = 0;
   private wheelAt = 0;
 
@@ -150,6 +156,7 @@ export class WorldInputManager {
       ...(options.gamepadProvider !== undefined ? { gamepadProvider: options.gamepadProvider } : {}),
       ...(options.onResetView !== undefined ? { onResetView: options.onResetView } : {}),
       ...(options.onToolStep !== undefined ? { onToolStep: options.onToolStep } : {}),
+      ...(options.padLayout !== undefined ? { padLayout: options.padLayout } : {}),
     };
   }
 
@@ -161,7 +168,7 @@ export class WorldInputManager {
 
     const onKeyDown = (ev: unknown) => {
       const e = ev as KeyboardEventLike;
-      if (isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (this.suspended || isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
       this.keys.add(e.code);
       if (!e.repeat) {
         if (e.code === 'Space') this.keyQueued.jump = true;
@@ -312,6 +319,23 @@ export class WorldInputManager {
     }
   }
 
+  /**
+   * Hält die Figur an, solange ein HUD-Fenster offen ist (H2 #1805): Tastatur und Controller bedienen dann das Fenster
+   * (A nimmt auf statt zu springen, B schließt statt zu setzen). Gedrückte Tasten werden vergessen.
+   */
+  setSuspended(suspended: boolean): void {
+    if (this.suspended === suspended) return;
+    this.suspended = suspended;
+    // Nach dem Schließen zählt eine noch gehaltene Taste (B schloss das Fenster) nicht als neuer Druck.
+    this.padLatch = !suspended;
+    this.keys.clear();
+    this.keyQueued = { jump: false, primary: false, secondary: false, action: false, emote: null };
+  }
+
+  isSuspended(): boolean {
+    return this.suspended;
+  }
+
   triggerEmote(emote: string | null): void {
     this.keyQueued.emote = emote;
   }
@@ -358,9 +382,16 @@ export class WorldInputManager {
     const kbMoveZ = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
     const kbTurnYaw = (k.has('KeyQ') ? 1 : 0) - (k.has('KeyE') ? 1 : 0);
 
-    const pad = this.options.gamepadProvider
-      ? this.options.gamepadProvider()
-      : pollFirstGamepad(this.options.deadzone);
+    let pad = this.suspended
+      ? EMPTY_GAMEPAD_READING
+      : this.options.gamepadProvider
+        ? this.options.gamepadProvider()
+        : pollFirstGamepad(this.options.deadzone, this.options.padLayout);
+    if (this.padLatch) {
+      const anyHeld = pad.jumpHeld || pad.primaryHeld || pad.secondaryHeld || pad.actionHeld || pad.prevToolHeld || pad.nextToolHeld;
+      if (anyHeld) pad = { ...pad, jumpHeld: false, primaryHeld: false, secondaryHeld: false, actionHeld: false, prevToolHeld: false, nextToolHeld: false };
+      else this.padLatch = false;
+    }
 
     if (pad.prevToolHeld && !this.prevTool.lb) this.options.onToolStep?.(-1);
     if (pad.nextToolHeld && !this.prevTool.rb) this.options.onToolStep?.(1);

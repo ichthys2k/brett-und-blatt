@@ -86,22 +86,28 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { id: 'jump', label: 'Springen', verb: 'Springen', icon: { kind: 'glyph', name: 'pfeil-lang' }, group: 'use', worldInput: 'jump' },
     { id: 'bag', label: 'Beutel', verb: 'Beutel', icon: { kind: 'glyph', name: 'rucksack' }, group: 'inventory' },
     { id: 'mode', label: 'Laufen oder Bauen', verb: 'Modus', icon: { kind: 'glyph', name: 'kreislauf' }, group: 'view' },
-    { id: 'drehen', label: 'Vorlage drehen', verb: 'Drehen', icon: { kind: 'glyph', name: 'wiederholen' }, group: 'build' },
-    { id: 'tisch', label: 'Tischspiel öffnen', verb: 'Tischspiel', icon: { kind: 'glyph', name: 'wuerfel' }, group: 'social' },
+    { id: 'drehen', label: 'Vorlage drehen', verb: 'Drehen', icon: { kind: 'glyph', name: 'wiederholen' }, group: 'build', prompt: true },
+    { id: 'tisch', label: 'Tischspiel öffnen', verb: 'Tischspiel', icon: { kind: 'glyph', name: 'wuerfel' }, group: 'social', prompt: true },
+    { id: 'radial', label: 'Reaktionen', verb: 'Reaktionen', icon: { kind: 'glyph', name: 'winken' }, group: 'social' },
+    { id: 'menu', label: 'Einstellungen', verb: 'Menü', icon: { kind: 'glyph', name: 'menue' }, group: 'menu' },
   ],
-  // `B` öffnet künftig den Beutel (Entscheidung 5); Setzen bleibt auf Rechtsklick und `R`, im Modus „bauen“ dreht `R` die Vorlage.
+  // Belegung (H2 #1805): `B` Beutel, `C` (und `K`) Modus, `G` Reaktionen, `R` bleibt Setzen; die Vorlage dreht `V` (früher `R`,
+  // das dreifach belegt war: Setzen, Reaktionen, Drehen). Am Controller bedient das Steuerkreuz das HUD (`dpad: 'hud'`):
+  // hoch Modus, runter Reaktionen, links Drehen (Modus „bauen“), rechts Tischspiel.
   bindings: [
     { action: 'mode', device: 'keyboard', input: 'key:KeyK' },
-    { action: 'drehen', device: 'keyboard', input: 'key:KeyR', modes: ['bauen'] },
+    { action: 'drehen', device: 'keyboard', input: 'key:KeyV', modes: ['bauen'] },
     { action: 'drehen', device: 'gamepad', input: 'pad:dpad-left', modes: ['bauen'] },
     { action: 'tisch', device: 'keyboard', input: 'key:KeyT' },
     { action: 'tisch', device: 'gamepad', input: 'pad:dpad-right' },
   ],
+  // Drei Daumenknöpfe je Modus: Springen bleibt, „bauen“ tauscht Abbauen gegen Drehen. Tischspiel und Drehen stehen
+  // zusätzlich als Knopf im Ereignisband, sobald sie möglich sind.
   modes: [
-    { id: 'laufen', label: 'Laufen', hotbar: 'leiste', touchActions: ['use', 'secondary', 'tisch'], pointer: 'locked', crosshair: 'dot', dpad: 'move' },
-    { id: 'bauen', label: 'Bauen', hotbar: 'leiste', touchActions: ['use', 'secondary', 'drehen'], pointer: 'locked', crosshair: 'dot', dpad: 'move' },
+    { id: 'laufen', label: 'Laufen', hotbar: 'leiste', touchActions: ['jump', 'use', 'secondary'], pointer: 'locked', crosshair: 'dot', dpad: 'hud' },
+    { id: 'bauen', label: 'Bauen', hotbar: 'leiste', touchActions: ['jump', 'secondary', 'drehen'], pointer: 'locked', crosshair: 'dot', dpad: 'hud' },
   ],
-  widgets: ['hotbar', 'goal', 'crosshair', 'feed', 'touchMove', 'touchLook', 'touchActions', 'bagButton', 'modeButton', 'menuButton'],
+  widgets: ['hotbar', 'goal', 'crosshair', 'feed', 'touchMove', 'touchLook', 'touchActions', 'bagButton', 'modeButton', 'menuButton', 'radialButton', 'keyLegend'],
   transfer: [],
   allowDrop: false,
 };

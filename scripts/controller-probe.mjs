@@ -2,6 +2,9 @@
  * Browser-Probe für die Controller-Bedienung (#533):
  * Startet eine gebaute Web-App mit gemocktem `navigator.getGamepads()` und prüft
  * Startseite, Optionen (#/ton) und Schach-Partie ohne Maus.
+ * Seit HUD H2 (#1805) auch eine Welt: Klötzchenland mit Beutel (Y), Steuerkreuz und A im Fenster, LB/RB Reiter,
+ * LT/RT Menge, Y Schnellverschieben, B schließt; B und LB/RB ohne Fenster verlassen die Welt nicht, Steuerkreuz runter
+ * öffnet die Reaktionen.
  */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -38,7 +41,11 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const { port } = server.address();
 const baseUrl = `http://127.0.0.1:${port}`;
 
-const browser = await chromium.launch(process.env.RAUCHTEST_CHROMIUM ? { executablePath: process.env.RAUCHTEST_CHROMIUM } : {});
+// Software-WebGL wie im Welt-Rauchtest (Teil 6 öffnet eine 3D-Welt).
+const browser = await chromium.launch({
+  ...(process.env.RAUCHTEST_CHROMIUM ? { executablePath: process.env.RAUCHTEST_CHROMIUM } : {}),
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+});
 
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
@@ -172,10 +179,95 @@ try {
   if (old.shell !== 'console' || !old.frame || old.stored !== null) throw new Error(`Die Konsole sollte immer gelten und „Klassisch“ vergessen sein: ${JSON.stringify(old)}`);
   await oldPage.close();
 
+  // 6. Welt mit HUD (H2 #1805): Klötzchenland nur mit dem Controller.
+  await page.evaluate(() => {
+    localStorage.setItem('brett-und-blatt:kloetzchenland:kreislauf', JSON.stringify({ v: 1, beutel: { holz: 3, fachwerk: 5, erde: 2 } }));
+  });
+  await page.goto(`${baseUrl}/#/welt/kloetzchenland`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-world-stage] canvas', { timeout: 25000 });
+  await page.waitForFunction(() => (window.__worldContext?.tick ?? 0) > 5, null, { timeout: 25000 });
+  await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
+  const inWorld = () => page.evaluate(() => location.hash.startsWith('#/welt/kloetzchenland'));
+  const selectedSlot = () => page.evaluate(() => document.querySelector('.hud-root [data-hud-slot][aria-pressed="true"]')?.getAttribute('data-hud-slot'));
+  const focusInfo = () => page.evaluate(() => ({ cell: document.activeElement?.getAttribute('data-hud-cell') ?? null, item: document.activeElement?.getAttribute('data-item') ?? null }));
+
+  // B, LB/RB ohne Fenster: in der Welt bleiben; LB/RB wechseln den Platz der Leiste.
+  await pressPad(1);
+  if (!(await inWorld())) throw new Error('Welt: B ohne Fenster hat die Welt verlassen');
+  const slotBefore = await selectedSlot();
+  await pressPad(5); // RB
+  await page.waitForTimeout(150);
+  if (!(await inWorld())) throw new Error('Welt: RB hat die Welt verlassen (Reiter der Konsole)');
+  const slotAfter = await selectedSlot();
+  if (slotAfter === slotBefore) throw new Error(`Welt: RB sollte den Platz der Leiste wechseln (${slotBefore} → ${slotAfter})`);
+  await pressPad(4); // LB
+  await page.waitForTimeout(150);
+  if ((await selectedSlot()) !== slotBefore) throw new Error('Welt: LB sollte zum vorigen Platz zurück');
+  if (!(await page.locator('.hud-legend').isVisible())) throw new Error('Welt: Tastenleiste des HUD fehlt im Controller-Modus');
+
+  // Y öffnet den Beutel, Fokus auf einem belegten Platz.
+  await pressPad(3);
+  await page.waitForSelector('[data-hud-window]', { timeout: 5000 });
+  await page.waitForTimeout(250);
+  const first = await focusInfo();
+  if (first.cell === null || !first.item) throw new Error(`Welt: Fokus sollte auf einem belegten Platz stehen (${JSON.stringify(first)})`);
+  await pressPad(15); // rechts
+  const second = await focusInfo();
+  if (second.cell === null || second.cell === first.cell) throw new Error(`Welt: Steuerkreuz sollte den Fokus im Beutel bewegen (${JSON.stringify(first)} → ${JSON.stringify(second)})`);
+  // RB/LB: Reiter
+  const tab = () => page.evaluate(() => document.querySelector('[data-hud-window] [data-hud-tab][aria-selected="true"]')?.getAttribute('data-hud-tab'));
+  const tab0 = await tab();
+  await pressPad(5);
+  const tab1 = await tab();
+  if (tab1 === tab0) throw new Error(`Welt: RB sollte den Reiter wechseln (${tab0})`);
+  await pressPad(4);
+  if ((await tab()) !== tab0) throw new Error('Welt: LB sollte zum vorigen Reiter zurück');
+  if (!(await inWorld())) throw new Error('Welt: LB/RB im Beutel hat die Welt verlassen');
+  // A nimmt auf, LT verringert die Menge, Y legt schnell auf die Leiste.
+  await page.evaluate(() => document.querySelector('[data-hud-window] [data-item="fachwerk"]')?.focus());
+  await pressPad(0);
+  await page.waitForSelector('.hud-held', { timeout: 3000 });
+  const heldText = () => page.locator('.hud-held-text').innerText();
+  if (!/5 Stück/.test(await heldText())) throw new Error(`Welt: A sollte den ganzen Stapel aufnehmen (${await heldText()})`);
+  await pressPad(6); // LT
+  if (!/4 Stück/.test(await heldText())) throw new Error(`Welt: LT sollte die Menge verringern (${await heldText()})`);
+  await pressPad(7); // RT
+  if (!/5 Stück/.test(await heldText())) throw new Error(`Welt: RT sollte die Menge erhöhen (${await heldText()})`);
+  await pressPad(3); // Y
+  await page.waitForTimeout(150);
+  if (await page.locator('.hud-held').count()) throw new Error('Welt: Y sollte schnell verschieben und die Hand leeren');
+  const slotItem = await page.evaluate(() => document.querySelector('.hud-root [data-hud-slot][aria-pressed="true"]')?.getAttribute('aria-label'));
+  if (!/Fachwerk/.test(slotItem ?? '')) throw new Error(`Welt: Fachwerk sollte auf dem gewählten Platz liegen (${slotItem})`);
+  // Ziele ab 44 px und Namen im Fenster
+  const windowProblems = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-hud-window] button, [data-hud-window] input')]
+      .filter((el) => el.getBoundingClientRect().width > 0)
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width < 43.5 || r.height < 43.5 || !(el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || '').trim();
+      })
+      .map((el) => `${el.className} ${Math.round(el.getBoundingClientRect().width)}×${Math.round(el.getBoundingClientRect().height)}`),
+  );
+  if (windowProblems.length) throw new Error(`Welt: Ziele unter 44 px oder ohne Namen im Beutel: ${windowProblems.join('; ')}`);
+  // B schließt, die Welt bleibt.
+  await pressPad(1);
+  await page.waitForTimeout(250);
+  if (await page.locator('[data-hud-window]').count()) throw new Error('Welt: B sollte den Beutel schließen');
+  if (!(await inWorld())) throw new Error('Welt: B im Beutel hat die Welt verlassen');
+  // Steuerkreuz runter: Reaktionen (Radialmenü), Fokus auf dem ersten Eintrag, B schließt.
+  await pressPad(13);
+  await page.waitForSelector('[data-hud-radial]', { timeout: 3000 });
+  await page.waitForTimeout(250);
+  if (!(await page.evaluate(() => Boolean(document.activeElement?.closest('[data-hud-radial]'))))) throw new Error('Welt: Fokus sollte im Radialmenü stehen');
+  await pressPad(1);
+  await page.waitForTimeout(250);
+  if (await page.locator('[data-hud-radial]').count()) throw new Error('Welt: B sollte das Radialmenü schließen');
+  if (!(await inWorld())) throw new Error('Welt: B im Radialmenü hat die Welt verlassen');
+
   if (errors.length > 0) {
     throw new Error(`Browser-Fehler: ${errors.join('; ')}`);
   }
-  console.log('✓ Controller-Browser-Probe erfolgreich (Optionen, Schieberegler, Bibliothek, Schach-Karussell, Tic-Tac-Toe mit Steuerkreuz, Fenster, nur noch Konsole).');
+  console.log('✓ Controller-Browser-Probe erfolgreich (Optionen, Schieberegler, Bibliothek, Schach-Karussell, Tic-Tac-Toe mit Steuerkreuz, Fenster, nur noch Konsole, Welt mit HUD).');
 } finally {
   await browser.close();
   server.close();

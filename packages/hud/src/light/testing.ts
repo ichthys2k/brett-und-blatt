@@ -5,11 +5,13 @@ import { applyEnvelope, applyIntent, baseOf, createIntentSession, type HudIntent
 import { CONTAINER_ID_PATTERN, ID_PATTERN, POUCH_MAX, stackLimit, defOf, type Container, type ContainerId, type Containers, type ItemId } from './items';
 import type { HudSpec } from './layout';
 import { SHARED_ITEMS } from './pass';
-import { LAYOUT_PROBES, TOUCH_RESERVED, layoutFor, layoutProblems, layoutShapeProblems, placeWidgets } from './place';
+import { LAYOUT_PROBES, TOUCH_RESERVED, layoutFor, layoutProblems, layoutShapeProblems, placeWidgets, thumbProblems } from './place';
+import { HUD_PREF_VARIANTS } from './prefs';
 
 /*
  * Vertragsprüfung je Welt (Abschnitt 2.8): `for (const check of hudContractChecks(hudSpec)) it(check.name, check.run)`.
- * Punkte 1–10; Punkt 8 prüft in H1 die Bildschirm-Aufstellungen, den VR-Teil (Tafeln, Winkelgrößen) ergänzt H3.
+ * Punkte 1–10; Punkt 8 prüft die Bildschirm-Aufstellungen (H1) mit allen Größen, Linkshänder und Daumenzonen (H2);
+ * den VR-Teil (Tafeln, Winkelgrößen) ergänzt H3.
  */
 
 /** Wörter, die Druck machen (gleiche Liste wie `PRESSURE_WORDS` in `packages/quests`, der Test hält beide gleich). */
@@ -52,12 +54,14 @@ function checkText(where: string, text: string | undefined): void {
   if (bad.length > 0) fail(`${where}: Druckwort ${bad.join(', ')} in „${text}“`);
 }
 
-/** Aktion sichtbar auf dem Bildschirm (Leistenplatz, Daumenknopf, Beutel-/Modus-/Menüknopf, Befehlskarte)? */
+/** Aktion sichtbar auf dem Bildschirm (Leistenplatz, Daumenknopf, Beutel-/Modus-/Menü-/Radialknopf, Befehlskarte, Knopf im Ereignisband)? */
 function visiblePlace(spec: HudSpec, action: ActionDef): string | null {
   if (spec.hotbars.some((h) => h.slots.some((s) => s?.kind === 'action' && s.action === action.id))) return 'hotbar';
   if (spec.modes.some((m) => m.touchActions.includes(action.id))) return 'touchActions';
   if (action.id === 'bag' && spec.widgets.includes('bagButton')) return 'bagButton';
   if (action.id === 'mode' && spec.widgets.includes('modeButton')) return 'modeButton';
+  if (action.id === 'radial' && spec.widgets.includes('radialButton')) return 'radialButton';
+  if (action.prompt && spec.widgets.includes('feed')) return 'feed';
   if (action.group === 'menu' && spec.widgets.includes('menuButton')) return 'menuButton';
   if ((action.group === 'command' || action.group === 'build') && spec.widgets.includes('commandCard')) return 'commandCard';
   return null;
@@ -305,17 +309,29 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
       },
     },
     {
-      name: 'HUD 8: Aufstellungen ohne Überlappung, im Sicherheitsrand, Ziele ab 44 px (Handy hoch und quer, Desktop, Fernseher; 100 % und 200 % Schrift)',
+      name: 'HUD 8: Aufstellungen ohne Überlappung, im Sicherheitsrand, Ziele ab 44 px, Daumenzonen (Handy hoch und quer, Desktop, Fernseher; 100 % und 200 % Schrift; klein, mittel, groß; Linkshänder)',
       run: () => {
         for (const layout of spec.layouts ?? []) for (const problem of layoutShapeProblems(layout)) fail(problem);
         // VR-Tafeln (DEFAULT_PANELS) prüft H3.
         const wanted = spec.widgets.filter((w) => !TOUCH_RESERVED.includes(w));
         const slots = Math.max(1, ...spec.hotbars.map((h) => h.slots.length));
+        const touchButtons = Math.max(1, ...spec.modes.map((m) => m.touchActions.length));
+        const thumbs = spec.widgets.includes('touchActions') || spec.widgets.includes('touchMove');
         for (const probe of LAYOUT_PROBES) {
-          for (const fontScale of [1, 2]) {
-            const result = placeWidgets(layoutFor(spec, probe.form), probe.width, probe.height, probe.safe, fontScale, { widgets: spec.widgets, hotbarSlots: slots, touch: probe.touch });
-            const problems = layoutProblems(result, probe.width, probe.height, probe.safe, wanted);
-            if (problems.length > 0) fail(`${problems[0]} (Schrift ${fontScale * 100} %)`);
+          for (const fontScale of probe.fonts ?? [1, 2]) {
+            for (const prefs of HUD_PREF_VARIANTS) {
+              const result = placeWidgets(layoutFor(spec, probe.form), probe.width, probe.height, probe.safe, fontScale, {
+                widgets: spec.widgets,
+                hotbarSlots: slots,
+                touch: probe.touch,
+                prefs,
+                touchButtons,
+                lookStick: spec.widgets.includes('touchLook'),
+              });
+              const problems = layoutProblems(result, probe.width, probe.height, probe.safe, wanted);
+              if (probe.touch && thumbs) problems.push(...thumbProblems(result, probe.width, probe.height, probe.safe, touchButtons));
+              if (problems.length > 0) fail(`${problems[0]} (Schrift ${fontScale * 100} %, Größe ${prefs.size}${prefs.leftHanded ? ', Linkshänder' : ''})`);
+            }
           }
         }
       },
