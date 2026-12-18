@@ -163,6 +163,12 @@ export function HudRoot({ spec, mode, widgets, touch, safe, touchButtons, onPlac
     const id = spec.modes.find((m) => m.id === mode)?.hotbar;
     return spec.hotbars.find((h) => h.id === id)?.slots.length ?? 9;
   }, [spec, mode]);
+  // Befehlskarte des Modus (H4): Befehle der vollsten Seite und Seitenzahl bestimmen ihre Größe.
+  const card = useMemo(() => {
+    const id = spec.modes.find((m) => m.id === mode)?.commandCard;
+    const def = spec.commandCards?.find((c) => c.id === id) ?? spec.commandCards?.[0];
+    return def ? { slots: Math.max(1, ...def.pages.map((p) => p.commands.length)), pages: def.pages.length } : null;
+  }, [spec, mode]);
   const buttons = touchButtons ?? Math.max(1, spec.modes.find((m) => m.id === mode)?.touchActions?.length ?? 3);
   // Bei Fingerbedienung keine Tastenleiste (Abschnitt 4.3): ihr Platz bleibt frei.
   const shownWidgets = useMemo(() => (touch || device === 'touch' ? spec.widgets.filter((w) => w !== 'keyLegend') : spec.widgets), [spec.widgets, touch, device]);
@@ -171,8 +177,15 @@ export function HudRoot({ spec, mode, widgets, touch, safe, touchButtons, onPlac
   const form = hudForm(size.width, size.height, pointer);
   const placed = useMemo(() => {
     if (size.width === 0 || size.height === 0) return null;
-    return placeWidgets(layoutFor(spec, form), size.width, size.height, safe ?? {}, size.fontScale, { widgets: shownWidgets, hotbarSlots, touch, prefs, touchButtons: buttons });
-  }, [spec, form, size, safe, hotbarSlots, touch, shownWidgets, prefs, buttons]);
+    return placeWidgets(layoutFor(spec, form), size.width, size.height, safe ?? {}, size.fontScale, {
+      widgets: shownWidgets,
+      hotbarSlots,
+      touch,
+      prefs,
+      touchButtons: buttons,
+      ...(card ? { commandSlots: card.slots, commandPages: card.pages } : {}),
+    });
+  }, [spec, form, size, safe, hotbarSlots, touch, shownWidgets, prefs, buttons, card]);
 
   const rects = useMemo(() => {
     const out: Partial<Record<HudWidgetKind, PlacedWidget>> = {};

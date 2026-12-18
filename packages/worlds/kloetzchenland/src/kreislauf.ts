@@ -404,13 +404,25 @@ export function missingOf(state: KreislaufState, recipe: Recipe, stations: reado
   return out;
 }
 
-/** Basteln im Beutel (`craft`, alles oder nichts); Rezepte mit Station nur mit passender Station in `stations`. */
-export function craft(state: KreislaufState, recipeId: string, stations: readonly string[] = []): KreislaufState | null {
+/** Basteln im Beutel (`craft`, alles oder nichts); Rezepte mit Station nur mit passender Station in `stations`; `times` mehrmals auf einmal (Rezeptbuch, H4). */
+export function craft(state: KreislaufState, recipeId: string, stations: readonly string[] = [], times = 1): KreislaufState | null {
   const recipe = RECIPES.find((r) => r.id === recipeId);
   if (!recipe || alreadyOwned(state, recipe)) return null;
-  const beutel = viaHud(state.beutel, { type: 'craft', recipe: recipe.id, times: 1, from: [BEUTEL_ID], to: BEUTEL_ID }, stations);
+  const beutel = viaHud(state.beutel, { type: 'craft', recipe: recipe.id, times, from: [BEUTEL_ID], to: BEUTEL_ID }, stations);
   if (!beutel) return null;
-  return { ...state, beutel, gebastelt: addTo(state.gebastelt, recipe.makes.item, recipe.makes.count) };
+  return { ...state, beutel, gebastelt: addTo(state.gebastelt, recipe.makes.item, recipe.makes.count * times) };
+}
+
+/** Beutel nach einem Umschlag mit der gemeinsamen Kiste (H4): zählt weder als Fund noch als gesetzt. */
+export function withBeutel(state: KreislaufState, beutel: Beutel): KreislaufState {
+  return { ...state, beutel };
+}
+
+/** Zurückgegebenes aus der Kiste in den Beutel legen (Rest beim Hineinlegen, Genommenes beim Herausnehmen). */
+export function receiveIntoBeutel(state: KreislaufState, stacks: readonly { item: string; count: number }[]): KreislaufState {
+  let beutel = state.beutel;
+  for (const s of stacks) beutel = viaHud(beutel, { type: 'grant', to: [BEUTEL_ID], stacks: [{ item: s.item, count: s.count }], reason: 'kiste' }) ?? beutel;
+  return { ...state, beutel };
 }
 
 /** Ein Schlag mit dem Werkzeug: zählt die Abnutzung hoch (nur Anzeige, wirkt sich nicht auf die Kraft aus). */
