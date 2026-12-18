@@ -371,6 +371,7 @@ function SammelController({
       lp.vel = [local.vel[0], local.vel[1], local.vel[2]];
       lp.yaw = local.yaw;
       lp.grounded = local.grounded;
+      lp.motion = { ...local.motion, vel: local.vel, grounded: local.grounded };
       lp.action = local.anim.overClip;
       // Eigene Reaktion (#1585): ersetzt den Clip der Figur; der Clip wird unten mitgesendet.
       lp.clip = ownReactionClip(reactionRef.current, Date.now(), {
