@@ -46,8 +46,8 @@ const doneIds = () => Object.keys(loadQuests().done).sort();
 describe('Eingebaute Quests (#1664)', () => {
   for (const check of questContractChecks(BUILTIN_QUESTS)) it(check.name, check.run);
 
-  it('es sind einundzwanzig (zwölf aus Q2.1, zwei aus Q4.1, drei aus Q5.1, vier aus Q5.3), alle eingebaut', () => {
-    expect(BUILTIN_QUESTS).toHaveLength(21);
+  it('es sind vierundzwanzig (zwölf aus Q2.1, fünf aus Q4.1 und #1656, drei aus Q5.1, vier aus Q5.3), alle eingebaut', () => {
+    expect(BUILTIN_QUESTS).toHaveLength(24);
     expect(BUILTIN_QUESTS.every((q) => q.source === 'builtin' && !q.binding)).toBe(true);
   });
 
@@ -79,10 +79,10 @@ describe('Eingebaute Quests (#1664)', () => {
     }
   });
 
-  it('Welt-Quests (Q5.3): Belohnung nur als Wahl dreier verschiedener Teile der Stufe schlicht, die sonst keine Quest vergibt', () => {
+  it('Welt- und Lern-Quests (Q5.3, #1656): Belohnung nur als Wahl dreier verschiedener Teile der Stufe schlicht, die sonst keine Quest vergibt', () => {
     const all = BUILTIN_QUESTS.flatMap((q) => (q.rewards ?? []).flatMap((r) => (r.kind === 'figurePart' ? [r.part] : [])));
     expect(new Set(all).size).toBe(all.length);
-    for (const quest of BUILTIN_QUESTS.filter((q) => q.id.startsWith('welt:') && q.rewards)) {
+    for (const quest of BUILTIN_QUESTS.filter((q) => (q.id.startsWith('welt:') || q.id.startsWith('lernen:')) && q.rewards)) {
       expect(quest.rewardChoice).toBe(true);
       expect(quest.rewards).toHaveLength(3);
       for (const r of quest.rewards!) {
