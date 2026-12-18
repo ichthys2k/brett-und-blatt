@@ -20,7 +20,7 @@ import {
   pickZoneEntryTarget,
   type MoveCarouselItem,
 } from '@brett-und-blatt/ui';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import type { AlbumSpec } from '@brett-und-blatt/ui';
 import { avatarLargeUrl } from '../lib/avatarArt';
 import { useInputSettings } from '../lib/inputSettings';
@@ -64,6 +64,9 @@ import { seatIdentity } from '../lib/seatIdentity';
 import { chosenFrame } from '../lib/avatarFrameStore';
 import { crestForRoom } from '../lib/crestText';
 import { useWakeLock } from '../lib/useWakeLock';
+
+/** Kartenset-Angaben, die manche Spiele in ihrer Sicht oder den Optionen mitführen (nur zum Anzeigen im Kartenset-Fenster). */
+type CardSetView = Pick<ComponentProps<typeof CustomCardsOverlay>, 'customCards' | 'customMods' | 'customCardSet'> & { cardCatalogChecksum?: unknown };
 
 /** 3D-Modus (Tisch-Baukasten S2, #965): erst beim Einschalten geladen. */
 const Table3D = lazy(() => import('../components/table3d/Table3D'));
@@ -359,9 +362,11 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const publicView = session.view('spectator');
   // Lokal wie online steht das Kartenset als geprüfter JSON-Text in den Optionen (#270).
   const customCatalog = sanitizeCustomCardCatalog((session.config.options as Record<string, unknown> | undefined)?.customCardCatalog) ?? undefined;
+  const cardSetView = publicView as CardSetView | null | undefined;
+  const checksumOf = (value: CardSetView | null | undefined): string | undefined => (typeof value?.cardCatalogChecksum === 'string' ? value.cardCatalogChecksum : undefined);
   const cardCatalogChecksum =
-    ((publicView as any)?.cardCatalogChecksum as string | undefined) ??
-    ((session.config.options as any)?.cardCatalogChecksum as string | undefined) ??
+    checksumOf(cardSetView) ??
+    checksumOf(session.config.options as CardSetView | undefined) ??
     (customCatalog?.checksum || undefined);
 
   const askHint = async () => {
@@ -1149,9 +1154,9 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           <CustomCardsOverlay
             checksum={cardCatalogChecksum}
             catalog={customCatalog}
-            customCards={(publicView as any)?.customCards}
-            customMods={(publicView as any)?.customMods}
-            customCardSet={(publicView as any)?.customCardSet}
+            customCards={cardSetView?.customCards}
+            customMods={cardSetView?.customMods}
+            customCardSet={cardSetView?.customCardSet}
             onClose={() => setShowCustomCards(false)}
           />
         )}

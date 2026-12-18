@@ -108,11 +108,11 @@ export function passSyncSoon(delayMs = 1500): void {
       if (!key) return;
       // Der Ausweis trägt den Schlüssel zu den anderen Geräten, ein neu erzeugter muss also dorthin.
       const pass = readPass();
-      if (pass.code) await updatePlayerLock(passServer, pass.code, pass).catch(() => undefined);
+      if (pass.code) await updatePlayerLock(passServer, pass.code, pass).catch(warnSync('Ausweis-Schloss aktualisieren'));
       await syncNow(passBlock);
       await syncPassBlocks(storage.loadPassKey() ?? key, passServer);
     })()
-      .catch(() => undefined)
+      .catch(warnSync('Pass abgleichen'))
       .finally(() => {
         passSyncRunning = false;
         if (passSyncAgain) {
@@ -123,6 +123,11 @@ export function passSyncSoon(delayMs = 1500): void {
   }, delayMs);
 }
 
+/** Sicherungsfehler bleiben für Spieler still (der nächste Anlass versucht es wieder), stehen aber in der Konsole (WEB-L-12). */
+const warnSync = (what: string) => (error: unknown) => {
+  console.warn(`Pass: ${what} ist gescheitert.`, error);
+};
+
 /** Ergebnis von `hasPassLock` je Spielercode in dieser Sitzung (#749). */
 const lockChecked = new Map<string, boolean>();
 
@@ -131,14 +136,14 @@ export function passChanged(): void {
   syncPassEntry();
   const pass = readPass();
   const secrets = storage.loadLockSecrets();
-  if (pass.code && secrets) void savePassLock(passServer, pass.code, secrets, pass).catch(() => undefined);
+  if (pass.code && secrets) void savePassLock(passServer, pass.code, secrets, pass).catch(warnSync('Schloss sichern'));
   else if (pass.code) {
     // Gibt es das Schloss schon (dieses Gerät kam über den Rettungscode), darf der Ausweis nicht ohne PIN daneben liegen.
     const code = pass.code;
     // Einmal je Sitzung nachsehen (#749): „kein Schloss“ zählt beim Server als Fehlversuch.
     const checked = lockChecked.get(code);
     const exists = checked !== undefined ? Promise.resolve(checked) : hasPassLock(passServer, code).then((found) => (lockChecked.set(code, found), found));
-    void exists.then((found) => (found ? undefined : updatePlayerLock(passServer, code, pass))).catch(() => undefined);
+    void exists.then((found) => (found ? undefined : updatePlayerLock(passServer, code, pass))).catch(warnSync('Schloss prüfen'));
   }
   passSyncSoon();
 }

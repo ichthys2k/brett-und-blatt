@@ -114,8 +114,8 @@ describe('Abgleich und Bereinigung', () => {
 
   it('Beete mit gleichem Zeitstempel: dasselbe Ergebnis in beiden Richtungen (PKG-9)', () => {
     const base = createHof();
-    const a: HofState = { ...base, plots: { '0': { plant: 'weizen', at: 5 } } };
-    const b: HofState = { ...base, plots: { '0': { plant: 'moehre', at: 5 } } } as HofState;
+    const a: HofState = { ...base, plots: { '0': { plant: PLANTS[0]!.id, at: 5 } } };
+    const b: HofState = { ...base, plots: { '0': { plant: PLANTS[1]!.id, at: 5 } } };
     expect(mergeHof(a, b)).toEqual(mergeHof(b, a));
     expect(mergeHof(mergeHof(a, b), a)).toEqual(mergeHof(a, b));
   });
