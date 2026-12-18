@@ -32,8 +32,8 @@ export interface ActionDef {
   verb: string;
   icon: HudIcon;
   group: 'use' | 'build' | 'command' | 'inventory' | 'view' | 'social' | 'menu';
-  /** Reicht die Aktion als `WorldInput`-Feld durch statt als Ereignis (halten möglich). */
-  worldInput?: 'primary' | 'secondary' | 'jump' | 'sprint';
+  /** Reicht die Aktion als `WorldInput`-Feld durch statt als Ereignis (halten möglich); `action` ist der Hecht (M3 #1762). */
+  worldInput?: 'primary' | 'secondary' | 'jump' | 'sprint' | 'action';
   /** Wirkt, solange gehalten (Schürfen). */
   hold?: boolean;
   /** Fragt über `askConfirm` nach. */
@@ -89,6 +89,7 @@ export const STANDARD_ACTIONS = {
   use: 'use',
   secondary: 'secondary',
   jump: 'jump',
+  hecht: 'hecht',
   bag: 'bag',
   mode: 'mode',
   radial: 'radial',
@@ -98,27 +99,34 @@ export const STANDARD_ACTIONS = {
 
 const b = (action: ActionId, device: InputDevice, input: string, gesture?: InputBinding['gesture']): InputBinding => (gesture ? { action, device, input, gesture } : { action, device, input });
 
-/** Grundbelegung (Abschnitt 4.2); Welten ergänzen nur. Menü der Welt liegt auf dem sichtbaren Knopf, Esc und Start gehören der Plattform. */
+/**
+ * Grundbelegung (Abschnitt 4.2); Welten ergänzen nur. Menü der Welt liegt auf dem sichtbaren Knopf, Esc und Start gehören der Plattform.
+ * X gehört auf Tastatur und Gamepad dem Hecht (Bewegungskern, #1762/#1822); Benutzen liegt am Controller deshalb nur auf RT.
+ */
 export const DEFAULT_BINDINGS: readonly InputBinding[] = [
   b('use', 'keyboard', 'key:KeyF'),
   b('use', 'keyboard', 'key:Enter'),
   b('use', 'mouse', 'mouse:left'),
   b('use', 'touch', 'touch:action-a'),
-  b('use', 'gamepad', 'pad:x'),
   b('use', 'gamepad', 'pad:rt'),
   b('use', 'xr-controller', 'xr:right-trigger'),
   b('use', 'xr-hand', 'hand:pinch-right'),
   b('secondary', 'keyboard', 'key:KeyR'),
   b('secondary', 'mouse', 'mouse:right'),
   b('secondary', 'touch', 'touch:action-b'),
-  b('secondary', 'gamepad', 'pad:b'),
+  // LT zuerst: Hinweise und Tastenleiste nennen LT (H2), B wirkt weiter mit.
   b('secondary', 'gamepad', 'pad:lt'),
+  b('secondary', 'gamepad', 'pad:b'),
   b('secondary', 'xr-controller', 'xr:right-grip'),
   b('secondary', 'xr-hand', 'hand:pinch-left'),
   b('jump', 'keyboard', 'key:Space'),
   b('jump', 'touch', 'touch:jump'),
   b('jump', 'gamepad', 'pad:a'),
   b('jump', 'xr-controller', 'xr:a'),
+  // Hecht (Aktionsknopf der Bewegung): `X` (Welten ohne Modus-Aktion nehmen auch `C`), Daumenknopf „Hecht“, Gamepad X; in VR noch keiner.
+  b('hecht', 'keyboard', 'key:KeyX'),
+  b('hecht', 'touch', 'touch:hecht'),
+  b('hecht', 'gamepad', 'pad:x'),
   b('bag', 'keyboard', 'key:KeyB'),
   b('bag', 'touch', 'touch:bag'),
   b('bag', 'gamepad', 'pad:y'),
@@ -176,6 +184,7 @@ export const TOUCH_WIDGETS: Readonly<Record<string, HudWidgetKind>> = {
   'touch:action-a': 'touchActions',
   'touch:action-b': 'touchActions',
   'touch:jump': 'touchActions',
+  'touch:hecht': 'touchActions',
   'touch:radial': 'radialButton',
   'touch:bag': 'bagButton',
   'touch:mode': 'modeButton',
@@ -315,8 +324,8 @@ export interface LegendEntry {
 /** Höchstens so viele Einträge zeigt die Tastenleiste (Styleguide Abschnitt 5). */
 export const KEY_LEGEND_MAX = 5;
 
-/** Vorrang in der Tastenleiste: Springen, Benutzen, Sekundär, Beutel, Modus, Radialmenü, dann die übrigen. */
-const LEGEND_ORDER = ['jump', 'use', 'secondary', 'bag', 'mode', 'radial'];
+/** Vorrang in der Tastenleiste: Springen, Hecht, Benutzen, Sekundär, Beutel, Modus, Radialmenü, dann die übrigen. */
+const LEGEND_ORDER = ['jump', 'hecht', 'use', 'secondary', 'bag', 'mode', 'radial'];
 
 /**
  * Einträge der Tastenleiste (`KeyLegend`) aus der Belegung des Modus für die zuletzt benutzte Eingabe: am Gamepad die

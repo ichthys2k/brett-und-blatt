@@ -204,6 +204,9 @@ try {
   await page.waitForTimeout(150);
   if ((await selectedSlot()) !== slotBefore) throw new Error('Welt: LB sollte zum vorigen Platz zurück');
   if (!(await page.locator('.hud-legend').isVisible())) throw new Error('Welt: Tastenleiste des HUD fehlt im Controller-Modus');
+  // Belegung nach dem Abgleich mit dem Bewegungskern (#1822): X ist der Hecht, Abbauen liegt nur auf RT.
+  const legendText = (await page.locator('.hud-legend').innerText()).replace(/\s+/g, ' ');
+  if (!/X Hecht/.test(legendText) || !/RT Abbauen/.test(legendText) || !/LT Setzen/.test(legendText) || /X Abbauen/.test(legendText)) throw new Error(`Welt: Tastenleiste sollte „X Hecht“, „RT Abbauen“ und „LT Setzen“ zeigen (${legendText})`);
 
   // Y öffnet den Beutel, Fokus auf einem belegten Platz.
   await pressPad(3);

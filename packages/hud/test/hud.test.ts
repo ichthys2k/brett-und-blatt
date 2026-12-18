@@ -317,7 +317,7 @@ describe('Belegung und Leiste', () => {
   it('hintFor liefert für jede Aktion und jedes Gerät einen Text', () => {
     for (const a of spec.actions) for (const d of INPUT_DEVICES) expect(hintFor(spec, a.id, d)).not.toBe('');
     expect(hintFor(spec, 'use', 'mouse')).toBe('Linksklick');
-    expect(hintFor(spec, 'use', 'gamepad')).toBe('Drücke X');
+    expect(hintFor(spec, 'use', 'gamepad')).toBe('Drücke RT');
     expect(hintFor(spec, 'jump', 'keyboard')).toBe('Drücke Leertaste');
     expect(inputLabel('pad:dpad-up')).toBe('Steuerkreuz hoch');
   });

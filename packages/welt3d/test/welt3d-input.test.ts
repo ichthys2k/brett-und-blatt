@@ -385,15 +385,18 @@ describe('welt3d H2 (#1805): Controller-Belegung mit HUD und Fenster', () => {
     buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: pressed.includes(i), value: pressed.includes(i) ? 1 : 0 })),
   });
 
-  it('mit HUD: RT benutzt, LT ist sekundär, L3 sprintet, Y nicht mehr', () => {
+  it('mit HUD: RT benutzt, LT ist sekundär, L3 sprintet, X hechtet nur, Y nicht mehr', () => {
     const hud = { hud: true } as const;
     expect(readGamepadSnapshot(padWith([7]), 0.15, hud)).toMatchObject({ primaryHeld: true, sprintHeld: false });
     expect(readGamepadSnapshot(padWith([6]), 0.15, hud)).toMatchObject({ secondaryHeld: true, sprintHeld: false });
     expect(readGamepadSnapshot(padWith([10]), 0.15, hud).sprintHeld).toBe(true);
     expect(readGamepadSnapshot(padWith([3]), 0.15, hud).sprintHeld).toBe(false);
+    // X ist mit HUD nur der Hecht (#1822), nicht mehr zugleich Benutzen.
+    expect(readGamepadSnapshot(padWith([2]), 0.15, hud)).toMatchObject({ actionHeld: true, primaryHeld: false });
     // Ohne HUD bleibt alles wie bisher (Brezelbach 3D, Sammelfieber).
     expect(readGamepadSnapshot(padWith([3]), 0.15).sprintHeld).toBe(true);
     expect(readGamepadSnapshot(padWith([7]), 0.15)).toMatchObject({ primaryHeld: false, sprintHeld: true });
+    expect(readGamepadSnapshot(padWith([2]), 0.15)).toMatchObject({ actionHeld: true, primaryHeld: true });
   });
 
   it("Steuerkreuz bewegt die Figur nur ohne `dpad: 'hud'`", () => {

@@ -96,6 +96,7 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { id: 'use', label: 'Abbauen', verb: 'Abbauen', icon: { kind: 'glyph', name: 'werkzeug' }, group: 'use', worldInput: 'primary', hold: true },
     { id: 'secondary', label: 'Setzen', verb: 'Setzen', icon: { kind: 'glyph', name: 'mauer' }, group: 'build', worldInput: 'secondary' },
     { id: 'jump', label: 'Springen', verb: 'Springen', icon: { kind: 'glyph', name: 'pfeil-lang' }, group: 'use', worldInput: 'jump' },
+    { id: 'hecht', label: 'Hecht', verb: 'Hecht', icon: { kind: 'glyph', name: 'vorspulen' }, group: 'use', worldInput: 'action' },
     { id: 'bag', label: 'Beutel', verb: 'Beutel', icon: { kind: 'glyph', name: 'rucksack' }, group: 'inventory' },
     { id: 'mode', label: 'Laufen oder Bauen', verb: 'Modus', icon: { kind: 'glyph', name: 'kreislauf' }, group: 'view' },
     { id: 'drehen', label: 'Vorlage drehen', verb: 'Drehen', icon: { kind: 'glyph', name: 'wiederholen' }, group: 'build', prompt: true },
@@ -104,7 +105,8 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { id: 'menu', label: 'Einstellungen', verb: 'Menü', icon: { kind: 'glyph', name: 'menue' }, group: 'menu' },
   ],
   // Belegung (H2 #1805): `B` Beutel, `C` (und `K`) Modus, `G` Reaktionen, `R` bleibt Setzen; die Vorlage dreht `V` (früher `R`,
-  // das dreifach belegt war: Setzen, Reaktionen, Drehen). Am Controller bedient das Steuerkreuz das HUD (`dpad: 'hud'`):
+  // das dreifach belegt war: Setzen, Reaktionen, Drehen). `X` und Gamepad-X sind der Hecht (Bewegung hat Vorrang, #1822),
+  // Abbauen liegt am Controller auf RT, Setzen auf LT. Am Controller bedient das Steuerkreuz das HUD (`dpad: 'hud'`):
   // hoch Modus, runter Reaktionen, links Drehen (Modus „bauen“), rechts Tischspiel.
   bindings: [
     { action: 'mode', device: 'keyboard', input: 'key:KeyK' },
@@ -113,11 +115,11 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { action: 'tisch', device: 'keyboard', input: 'key:KeyT' },
     { action: 'tisch', device: 'gamepad', input: 'pad:dpad-right' },
   ],
-  // Drei Daumenknöpfe je Modus: Springen bleibt, „bauen“ tauscht Abbauen gegen Drehen. Tischspiel und Drehen stehen
-  // zusätzlich als Knopf im Ereignisband, sobald sie möglich sind.
+  // Drei Daumenknöpfe je Modus (wie die Bühne vor der HUD-Aufstellung): „laufen“ Springen, Hecht, Abbauen; „bauen“
+  // Springen, Setzen, Abbauen. Tischspiel und Drehen stehen als Knopf im Ereignisband, sobald sie möglich sind.
   modes: [
-    { id: 'laufen', label: 'Laufen', hotbar: 'leiste', touchActions: ['jump', 'use', 'secondary'], pointer: 'locked', crosshair: 'dot', dpad: 'hud' },
-    { id: 'bauen', label: 'Bauen', hotbar: 'leiste', touchActions: ['jump', 'secondary', 'drehen'], pointer: 'locked', crosshair: 'dot', dpad: 'hud' },
+    { id: 'laufen', label: 'Laufen', hotbar: 'leiste', touchActions: ['jump', 'hecht', 'use'], pointer: 'locked', crosshair: 'dot', dpad: 'hud' },
+    { id: 'bauen', label: 'Bauen', hotbar: 'leiste', touchActions: ['jump', 'secondary', 'use'], pointer: 'locked', crosshair: 'dot', dpad: 'hud' },
   ],
   widgets: ['hotbar', 'goal', 'crosshair', 'feed', 'touchMove', 'touchLook', 'touchActions', 'bagButton', 'modeButton', 'menuButton', 'radialButton', 'keyLegend'],
   transfer: [],

@@ -562,7 +562,8 @@ function GipfelController({
       inputRef.current = { ...NEUTRAL_CHAR_INPUT };
     } else {
       if (sample.input.jumpPressed) latchedJumpRef.current = true;
-      // Der Aktionsknopf ist der Hecht (X/C, Gamepad X, Touch „Hecht“); steht man am Rätseltor, gehört X dem Tor (teilt sich die Taste).
+      // Der Aktionsknopf ist der Hecht (X/C, Gamepad X, Touch „Hecht“). Das Rätseltor hängt an „Aktion“ (F, Linksklick, Gamepad RT);
+      // fällt beides zusammen, gewinnt am Tor das Tor.
       if (sample.input.actionPressed && !(sample.input.primaryPressed && nearGateIdRef.current)) latchedActionRef.current = true;
       const worldMove = projectGipfelMove(sample.input.move, cameraMode, sample.input.lookYaw);
       // Auf die Auflösung der Aufzeichnung gerundet: so rechnet die Physik genau mit dem, was gespeichert wird (Geist, Bestzeit).

@@ -29,7 +29,7 @@ Stand: 18.12.2026 (Neubau auf dem Bewegungskern, Vorhaben #1758) (umgesetzt in `
 |---|---|---|---|---|
 | **Desktop** | `A`/`D` oder `←`/`→` (`3D`: zusätzlich `W`/`S`/`↑`/`↓`) | Rechte Maustaste ziehen, `Q`/`E` | `Leertaste` (variable Sprunghöhe), `Shift` = Sprint, `X`/`C` = Hecht (in der Luft), `W`/`↑` an der Leiter = klettern, `E` / Linksklick = Rätseltor oder Winken | `1` / `2` / `3` oder `V` (`side25d`, `third`, `vrDiorama`) |
 | **Handy / Tablet** | Linker Touch-Stick (`WorldTouchControls`) | Rechter Touch-Stick (nur in `3D-Verfolger`) | Große Knöpfe ≥ 56 × 56 px: **Sprung**, **Hecht**, **Aktion** (Rätseltor) | Kopfzeile oder HUD |
-| **Gamepad** | Linker Stick / Steuerkreuz | Rechter Stick | `A` = Springen, `X` = Hecht bzw. Rätseltor am Tor, Schultertaste = Sprint, Stick vor = Leiter | HUD |
+| **Gamepad** | Linker Stick / Steuerkreuz | Rechter Stick | `A` = Springen, `X` = Hecht, `RT` = Rätseltor, `Y` = Reaktionen, `L3` = Sprint (HUD H2 #1805), Stick vor = Leiter | HUD |
 | **Meta Quest 3 (VR)** | Linker Stick / physisch bewegen | 30°-Snap-Turn | `A` / Trigger = Springen & Aktion | Automatisch `vrDiorama` (Miniaturberg auf Tischhöhe, kein Motion Sickness) |
 
 ---

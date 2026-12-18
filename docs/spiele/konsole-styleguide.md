@@ -85,7 +85,7 @@ Regeln dazu:
 - Zu jedem Kurzbefehl (X, Y) gibt es irgendwo einen sichtbaren Knopf mit derselben Wirkung.
 - Eine Partie verlässt man nur über das Menü (Start), nie versehentlich.
 - Die Tastenleiste nennt höchstens fünf Einträge, die wichtigsten zuerst, mit kurzen Verben („Öffnen“, „Zurück“, „Suche“).
-- In den Welten mit HUD (Klötzchenland, Gipfelhüpfer) gilt die Belegung aus [`hud-inventar.md`](hud-inventar.md) Abschnitt 4.2 (RT/LT Benutzen/Sekundär, L3 Sprinten, Y Beutel, Steuerkreuz für HUD-Aktionen); B, LB/RB und A wirken dort nur in offenen Fenstern, die Welt verlässt man über Start (seit H2 #1805).
+- In den Welten mit HUD (Klötzchenland, Gipfelhüpfer) gilt die Belegung aus [`hud-inventar.md`](hud-inventar.md) Abschnitt 4.2 (A Springen, X Hecht, RT/LT Benutzen/Sekundär, L3 Sprinten, Y Beutel, Steuerkreuz für HUD-Aktionen; X ist seit #1822 nicht mehr zugleich Benutzen); B, LB/RB und A wirken dort nur in offenen Fenstern, die Welt verlässt man über Start (seit H2 #1805).
 
 ## 6. Bausteine
 

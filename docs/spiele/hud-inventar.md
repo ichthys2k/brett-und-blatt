@@ -387,7 +387,7 @@ Sicherheitsrand überall: `max(12 px, env(safe-area-inset-*))`, im Konsolenrahme
 |                                      +                                           |
 |                                                                                  |
 |            LB  [1][2][3][4][5][6][7][8][9]  RB                                   |  hotbar: 9 × 7 u (84 px); LB/RB als Zeichen an den Enden
-|   A Springen · X Benutzen · Y Beutel · Start Menü                                |  Tastenleiste 6 u, immer sichtbar bei Controller
+|   A Springen · X Hecht · RT Benutzen · LT Sekundär · Start Menü                  |  Tastenleiste 6 u, immer sichtbar bei Controller
 +----------------------------------------------------------------------------------+
 ```
 
@@ -434,9 +434,10 @@ Diorama (vrDiorama): Leiste, Befehlskarte und Ziel liegen als Tafeln an der vord
 | Handlung | Maus + Tastatur | Touch | Gamepad | VR-Controller | VR-Hände |
 |---|---|---|---|---|---|
 | Laufen, Umsehen | WASD/Pfeile, Maus (Bestand) | Sticks, Wischen (Bestand) | Sticks (Bestand) | Sticks, Teleport (Bestand) | Teleport-Geste (Bestand) |
-| Benutzen (primär) | Linksklick, `F`, Enter (Bestand) | Daumenknopf A | X und **RT** (neu) | Abzug rechts | Kneifen rechts |
+| Benutzen (primär) | Linksklick, `F`, Enter (Bestand) | Daumenknopf A | **RT** (mit HUD; ohne HUD weiter X) | Abzug rechts | Kneifen rechts |
 | Sekundär (Abbauen, Abbrechen) | Rechtsklick kurz, `R` (Bestand) | Daumenknopf B | B und **LT** (neu) | Griff rechts bzw. B | Kneifen links |
 | Springen | Leertaste | Daumenknopf (64 px) | A | A | – (Teleport) |
+| Hecht (Aktionsknopf der Bewegung, #1762/#1822) | **`X`** (Welten ohne Modus-Aktion auch `C`) | Daumenknopf „Hecht“ | X | – (noch keiner, H3) | – |
 | Platz in der Leiste wählen | `1`–`9`, **Mausrad** (neu) | Platz antippen, Leiste wischen | LB/RB (Bestand `onToolStep`) | Stick rechts hoch/runter bzw. Fächer antippen | Fächer antippen |
 | Beutel öffnen/schließen | **`B`** (neu, siehe 7.1) | Knopf „Beutel“ | **Y** (neu) | Y (links) | Handfläche zum Gesicht, Knopf „Beutel“ |
 | Modus wechseln | **`C`** (neu) | Knopf „Modus“ | Steuerkreuz hoch (bei `dpad: 'hud'`) | X (links) | Knopf am Fächer |
@@ -454,14 +455,14 @@ Diorama (vrDiorama): Leiste, Befehlskarte und Ziel liegen als Tafeln an der vord
 | Reiter wechseln | `[` `]`, Bild↑/↓ | Reiter antippen | LB / RB | Reiter anstrahlen | Reiter antippen |
 | Suchen | Tippen ins Suchfeld | Suchfeld | Suchfeld mit A (Bildschirmtastatur) | – (Reiter genügen) | – |
 | Herstellen | Rezept wählen, Enter | Rezept antippen, „Herstellen“ | A auf Rezept, A auf „Herstellen“ | Abzug | Antippen |
-| Ablegen in die Welt | `X` (nur `allowDrop`) | Knopf „Hinlegen“ | Knopf „Hinlegen“ mit A (R3 gehört seit H2 dem Zeiger) | Stapel aus dem Fenster ziehen | ebenso |
+| Ablegen in die Welt | Knopf „Hinlegen“ (`X` gehört dem Hecht) | Knopf „Hinlegen“ | Knopf „Hinlegen“ mit A (R3 gehört seit H2 dem Zeiger) | Stapel aus dem Fenster ziehen | ebenso |
 | Schließen | Esc, `B` | Tippen daneben, „Schließen“ | B | B | Fenster wegdrehen bzw. „Schließen“ |
 | **Strategie (H5)** | | | | | |
 | Auswählen, Rahmen | Klick, Ziehen | Tippen, Zwei-Finger-Rahmen bzw. Knopf „Alle hier“ | A, A halten = Kreis wächst | Strahl + Abzug, halten = Kreis | Kneifen |
 | Befehl am Ziel | Rechtsklick lang bzw. Befehlskarte | Befehlskarte, dann Ziel antippen | X auf Ziel | Abzug auf Ziel | Kneifen auf Ziel |
 | Gruppe merken / rufen | Umschalt + `1`–`5` / `1`–`5` | Gruppenknöpfe am Auswahlfeld | Steuerkreuz links/rechts | Fächerplätze | Fächerplätze |
 
-Umgesetzt in H1/H2: `GamepadSource.ts` liest mit HUD (`GamepadLayout.hud`) RT/LT als primär/sekundär und Sprint nur noch auf L3; ohne HUD (Brezelbach 3D, Sammelfieber) bleibt alles beim Alten. Das Steuerkreuz bewegt die Figur nur bei `dpad: 'move'`, sonst löst es die HUD-Aktionen des Modus aus (`bindingsFor` lässt Steuerkreuz-Bindungen bei `dpad: 'move'` weg). `WorldInputManager` blättert mit dem Mausrad (`onToolStep`). „Zeiger ein/aus“ liegt seit H2 auf **R3** (`packages/ui/src/input/gamepadMapping.ts`, Styleguide 5); R3 ist für Welten reserviert (`isReservedInput`). **Klötzchenland** (H2): `R` setzt immer, Drehen der Vorlage liegt auf **`V`** (Modus „bauen“, am Controller Steuerkreuz links), Reaktionen auf **`G`** (vorher war `R` dreifach belegt), `T` bzw. Steuerkreuz rechts öffnet den Tisch, `C`/`K` bzw. Steuerkreuz hoch wechselt den Modus.
+Umgesetzt in H1/H2: `GamepadSource.ts` liest mit HUD (`GamepadLayout.hud`) RT/LT als primär/sekundär, X nur als Hecht (`actionHeld`, seit dem Abgleich mit #1822 nicht mehr zugleich primär) und Sprint nur noch auf L3; ohne HUD (Brezelbach 3D, Sammelfieber) bleibt alles beim Alten. Das Steuerkreuz bewegt die Figur nur bei `dpad: 'move'`, sonst löst es die HUD-Aktionen des Modus aus (`bindingsFor` lässt Steuerkreuz-Bindungen bei `dpad: 'move'` weg). `WorldInputManager` blättert mit dem Mausrad (`onToolStep`). „Zeiger ein/aus“ liegt seit H2 auf **R3** (`packages/ui/src/input/gamepadMapping.ts`, Styleguide 5); R3 ist für Welten reserviert (`isReservedInput`). **Klötzchenland** (H2): `R` setzt immer, Drehen der Vorlage liegt auf **`V`** (Modus „bauen“, am Controller Steuerkreuz links), Reaktionen auf **`G`** (vorher war `R` dreifach belegt), `T` bzw. Steuerkreuz rechts öffnet den Tisch, `C`/`K` bzw. Steuerkreuz hoch wechselt den Modus, `X` bzw. Gamepad-X ist der Hecht (Bewegungskern #1822; `C` hechtet dort nicht). `B` öffnet nur den Beutel und setzt nicht.
 
 ### 4.3 Fokus und Rückmeldung
 
@@ -604,7 +605,8 @@ Umgesetzt (18.12.2026, Chronik): Abweichungen und Ergänzungen gegenüber der Sp
 - **Fenster mit dem Controller:** Fokus startet auf dem zuletzt benutzten Platz (sonst dem ersten belegten), LB/RB Reiter, LT/RT Menge in der Hand, Y Schnellverschieben (aufgenommener oder fokussierter Stapel), X Großansicht und B Schließen über die Plattform; Tastenzeile unten im Fenster. Am Fernseher und mit Controller deutlicher Fokusring.
 - **Zeiger ein/aus auf R3** (Entscheidung 7): `packages/ui/src/input/gamepadMapping.ts`, Styleguide 5, `docs/steam-deck.md`, `konsole-eignung.md`; R3 ist für Welten reserviert.
 - **Reaktionen:** Welten mit `WorldInfo.hud` bekommen die Reaktionen als `reactionChoices` und melden die Wahl mit `onReactionPick`; die Web-App blendet ihren Knopf „Reaktionen“ (`apps/web/src/console/welten/WorldReactions.tsx`, jetzt mit `useReactionChoices`) dort aus. In Klötzchenland: `G`, Steuerkreuz runter oder Knopf; in Gipfelhüpfer: `G`, Y oder Knopf (Steuerkreuz bewegt dort die Figur).
-- **Klötzchenland:** `R` setzt immer, Drehen auf `V` (Modus „bauen“, Steuerkreuz links, Daumenknopf im Modus „bauen“, Knopf im Ereignisband statt in der Kopfzeile), Tisch auf `T`/Steuerkreuz rechts, Modus `C`/`K`/Steuerkreuz hoch, Einstellungen (Knopf „Menü“) mit `LayoutPicker`. Die Tastenleiste der Plattform weicht in Welten der des HUD.
+- **Klötzchenland:** `R` setzt immer, Drehen auf `V` (Modus „bauen“, Steuerkreuz links, Knopf im Ereignisband statt in der Kopfzeile), Tisch auf `T`/Steuerkreuz rechts, Modus `C`/`K`/Steuerkreuz hoch, Einstellungen (Knopf „Menü“) mit `LayoutPicker`. Die Tastenleiste der Plattform weicht in Welten der des HUD.
+- **Abgleich mit dem Bewegungskern (#1822):** Hecht, Wandsprung, Kantengreifen und Leitern bleiben unverändert. Der Hecht ist die Standardaktion `hecht` (`worldInput: 'action'`, `X`, Daumenknopf „Hecht“, Gamepad X); Benutzen liegt am Controller deshalb nur auf RT (X ist keine Zweitbelegung mehr), `B` ist in Klötzchenland nur Beutel. Daumenknöpfe Klötzchenland: „laufen“ Sprung, Hecht, Abbauen; „bauen“ Sprung, Setzen, Abbauen (Drehen über `V`, Steuerkreuz links oder das Ereignisband). Gipfelhüpfer: Sprung, Hecht, Aktion (Kamera über die Kopfzeile, `V`/`R` oder LT). Punkt 5 von `hudContractChecks` lässt den Hecht in VR aus, bis die WebXR-Eingabe einen Aktionsknopf hat (H3).
 - **Proben:** `scripts/controller-probe.mjs` spielt Klötzchenland nur mit dem Controller (Beutel, Reiter, Menge, Schnellverschieben, Radialmenü, B/LB/RB ohne Fenster); `scripts/konsole-gesamtprobe.mjs` prüft das HUD von Klötzchenland in vier Größen mit Controller und Finger (Ziele, Namen, Fokus im Beutel); `scripts/welt-rauchtest.mjs` prüft in HUD-Welten, dass nichts vom HUD über Sticks und Daumenknöpfen liegt, hoch, quer und als Linkshänder in „groß“. Die Proben starten Chromium jetzt mit Software-WebGL.
 - **Offen für später:** Bei 844 × 300 und 200 % Schrift passen Ziel, Band und Leiste nicht zugleich (dann hilft Vollbild); die Kopfzeilen über der Welt bleiben bis zu einer eigenen Etappe. Mit dem Controller erreicht man die Kopfzeile der Welt (Kamera, Raum) nur über den Zeiger (R3) oder Start. Freies Verschieben der Knöpfe bleibt nach Entscheidung 3 für später.
 

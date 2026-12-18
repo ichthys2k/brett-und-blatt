@@ -10,8 +10,9 @@ Kindgerechte Mini-Voxel-Welt im Minecraft-/Roblox-Stil als eigenes Workspace-Pak
 
 ## Steuerung, Kameras & Bauliste
 - **Drei Kameramodi:** Ego-Perspektive (`first`, Standard mit Fadenkreuz), 3rd-Person (`third` mit Figur, Passtier und Hand-Block) sowie `vrDiorama` (Tisch drehen + optionaler **VR-Ego-Komfortschalter** mit 30°-Snap-Turn und Komfort-Vignette über `comfortVignetteRef`).
-- **Desktop:** `WASD`/Pfeile laufen, `Leertaste` springen / im Wasser auftauchen, `Shift` sprinten, `1–9` Blocktyp wählen, Linksklick/`F`/`Abbauen` Block entfernen, Rechtsklick/`R`/`B`/`Setzen` Block platzieren, `Q`/`E` oder Ziehen mit rechter Maustaste drehen den Blick.
-- **Handy / Tablet (`390×844`):** Unten volle 9er-Bauliste mit Setzen/Abbauen-Knöpfen, auf dem Spielfeld linker Touch-Stick + max. 3 große Aktionsknöpfe (`Sprung`, `Setzen`, `Abbauen`), null Überbreite.
+- **Desktop:** `WASD`/Pfeile laufen, `Leertaste` springen / im Wasser auftauchen, `Shift` sprinten, `X` Hecht (#1822; an Leiter und Kante loslassen), `1–9` oder Mausrad Blocktyp wählen, Linksklick/`F` Block entfernen, Rechtsklick/`R` Block platzieren, `Q`/`E` oder Ziehen mit rechter Maustaste drehen den Blick; `B` Beutel, `C`/`K` Modus Laufen/Bauen, `V` Vorlage drehen, `G` Reaktionen, `T` Spieltisch (HUD H2 #1805).
+- **Controller:** linker Stick laufen, rechter Stick schauen, `A` springen, `X` Hecht, `RT` abbauen, `LT` setzen, `L3` sprinten, `LB`/`RB` Blocktyp, `Y` Beutel, Steuerkreuz hoch Modus, runter Reaktionen, links Vorlage drehen, rechts Spieltisch; Start Menü.
+- **Handy / Tablet (`390×844`):** Unten die 9er-Bauliste, auf dem Spielfeld linker Touch-Stick (Umsehen durch Wischen oder Blick-Stick) und höchstens 3 Daumenknöpfe aus der HUD-Aufstellung: im Modus Laufen `Sprung`, `Hecht`, `Abbauen`, im Modus Bauen `Sprung`, `Setzen`, `Abbauen`; Beutel, Modus und Reaktionen als eigene Knöpfe außerhalb der Daumenzone, null Überbreite.
 
 ## Speichern & Online-Mehrspieler (2–8 Spieler)
 - **Lokal (`storage.ts`):** Speichert Seed, Baurechte und kompakte Block-Deltas `[cx, cy, cz, idx, blockType]` (`<= 24 000` Zeichen) unter `brett-und-blatt:welt:kloetzchenland:v1`.

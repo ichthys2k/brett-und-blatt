@@ -267,8 +267,10 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
           const inHotbar = visible === 'hotbar';
           for (const device of INPUT_DEVICES) {
             // Maus und Tastatur sind am Desktop eine Bedienung (Abschnitt 4.2); mit VR-Händen ersetzt Teleport Springen und Sprinten.
+            // Den Hecht gibt es in VR noch nicht (die WebXR-Eingabe kennt keinen Aktionsknopf, H3).
             const partners: InputDevice[] = device === 'mouse' || device === 'keyboard' ? ['keyboard', 'mouse'] : [device];
             if (device === 'xr-hand' && (a.worldInput === 'jump' || a.worldInput === 'sprint')) continue;
+            if ((device === 'xr-hand' || device === 'xr-controller') && a.worldInput === 'action') continue;
             const bound = spec.modes.some((m) => partners.some((d) => bindingsFor(spec, m.id, d).some((x) => x.action === a.id)));
             // Das Menü öffnen Esc und Start immer (sie gehören der Plattform).
             const reachable = bound || inHotbar || a.group === 'menu' || (visible !== null && POINTER_DEVICES.includes(device));

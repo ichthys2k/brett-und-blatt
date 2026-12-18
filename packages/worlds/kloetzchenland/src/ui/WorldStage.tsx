@@ -452,6 +452,9 @@ function KloetzchenSceneController({
   const stepAccRef = useRef(0);
   // `C` gehört im HUD dem Moduswechsel (Laufen/Bauen); der Hecht läuft hier nur über `X`, Touch und Gamepad.
   const modeKeyAtRef = useRef(-Infinity);
+  // Sprung- und Hechtflanken warten auf den nächsten festen Schritt: in einem Bild ohne Schritt (kurzes Bild, hohe Bildrate)
+  // gingen sie sonst verloren, und ein kurzes Antippen bliebe ohne Sprung.
+  const pendingEdgesRef = useRef({ jump: false, action: false });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'KeyC' && !e.repeat) modeKeyAtRef.current = performance.now();
@@ -510,7 +513,10 @@ function KloetzchenSceneController({
     const selfId = transportNow?.localMemberId || youIdRef.current || undefined;
     // Fester 60-Hz-Schritt (Welten M7): Coyote, Sprungpuffer, Hecht, Wand, Kante, Leiter, Eis, Pilz, Band.
     const modeKeyJustPressed = performance.now() - modeKeyAtRef.current < 120;
-    const motionInput = modeKeyJustPressed && sample.input.actionPressed ? { ...sample.input, actionPressed: false } : sample.input;
+    const pending = pendingEdgesRef.current;
+    pending.jump ||= sample.input.jumpPressed;
+    pending.action ||= Boolean(sample.input.actionPressed) && !modeKeyJustPressed;
+    const motionInput = { ...sample.input, jumpPressed: pending.jump, actionPressed: pending.action };
     const frame = stepVoxelMotionFrame(
       charNow,
       stepAccRef.current,
@@ -521,6 +527,7 @@ function KloetzchenSceneController({
       selfId ? { selfId, neighbors: neighborsRef.current } : {},
     );
     stepAccRef.current = frame.accumulator;
+    if (frame.steps > 0) pendingEdgesRef.current = { jump: false, action: false };
     const nextChar = frame.state;
     if (frame.bounced) onSound?.('stein-setzen');
     if (transportNow && selfId && nextChar.motion) {

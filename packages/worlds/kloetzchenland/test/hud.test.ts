@@ -22,7 +22,7 @@ describe('HudSpec von Klötzchenland', () => {
     expect(drop).toEqual({ ok: false, reason: 'forbidden' });
   });
 
-  it('B öffnet den Beutel, R setzt immer, V dreht beim Bauen, G öffnet die Reaktionen (H2 #1805)', () => {
+  it('B öffnet den Beutel, R setzt immer, X hechtet, V dreht beim Bauen, G öffnet die Reaktionen (H2 #1805)', () => {
     const laufen = bindingsFor(KLOETZCHEN_HUD, 'laufen', 'keyboard');
     const bauen = bindingsFor(KLOETZCHEN_HUD, 'bauen', 'keyboard');
     expect(laufen.find((b) => b.input === 'key:KeyB')?.action).toBe('bag');
@@ -31,6 +31,9 @@ describe('HudSpec von Klötzchenland', () => {
     expect(bauen.find((b) => b.input === 'key:KeyV')?.action).toBe('drehen');
     expect(laufen.find((b) => b.input === 'key:KeyV')).toBeUndefined();
     expect(laufen.find((b) => b.input === 'key:KeyG')?.action).toBe('radial');
+    expect(laufen.find((b) => b.input === 'key:KeyX')?.action).toBe('hecht');
+    expect(bauen.find((b) => b.input === 'key:KeyX')?.action).toBe('hecht');
+    expect(laufen.filter((b) => b.input === 'key:KeyB').map((b) => b.action)).toEqual(['bag']);
     // Keine Taste ist im selben Modus doppelt belegt.
     for (const list of [laufen, bauen]) {
       const inputs = list.filter((b) => (b.gesture ?? 'press') === 'press').map((b) => b.input);
@@ -41,7 +44,7 @@ describe('HudSpec von Klötzchenland', () => {
     expect(hintFor(KLOETZCHEN_HUD, 'tisch', 'touch')).toBe('Tippe auf „Tischspiel öffnen“');
   });
 
-  it('am Controller bedient das Steuerkreuz das HUD, RT/LT bauen ab und setzen (H2 #1805)', () => {
+  it('am Controller bedient das Steuerkreuz das HUD, RT/LT bauen ab und setzen, X hechtet (H2 #1805, #1822)', () => {
     const laufen = bindingsFor(KLOETZCHEN_HUD, 'laufen', 'gamepad');
     const bauen = bindingsFor(KLOETZCHEN_HUD, 'bauen', 'gamepad');
     expect(laufen.find((b) => b.input === 'pad:dpad-up')?.action).toBe('mode');
@@ -51,6 +54,15 @@ describe('HudSpec von Klötzchenland', () => {
     expect(laufen.find((b) => b.input === 'pad:rt')?.action).toBe('use');
     expect(laufen.find((b) => b.input === 'pad:lt')?.action).toBe('secondary');
     expect(laufen.find((b) => b.input === 'pad:y')?.action).toBe('bag');
+    for (const list of [laufen, bauen]) {
+      expect(list.filter((b) => b.input === 'pad:x').map((b) => b.action)).toEqual(['hecht']);
+      expect(list.filter((b) => b.action === 'use').map((b) => b.input)).toEqual(['pad:rt']);
+    }
+  });
+
+  it('Daumenknöpfe je Modus: Laufen Sprung, Hecht, Abbauen; Bauen Sprung, Setzen, Abbauen (#1822)', () => {
+    expect(KLOETZCHEN_HUD.modes.find((m) => m.id === 'laufen')?.touchActions).toEqual(['jump', 'hecht', 'use']);
+    expect(KLOETZCHEN_HUD.modes.find((m) => m.id === 'bauen')?.touchActions).toEqual(['jump', 'secondary', 'use']);
   });
 
   it('die Leiste zählt aus dem Beutel und sagt jeden Platz an', () => {

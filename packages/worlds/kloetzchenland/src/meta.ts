@@ -20,6 +20,7 @@ export const meta: WorldInfo = {
     'Im Spielplatz östlich vom Dorf gibt es Eis (rutschig), Sprungpilze (federn hoch, mit gedrückter Sprungtaste noch höher), Förderbänder und einen Leiterturm: vor einen Leiterblock stellen und nach vorn steuern, dann kletterst du; Sprung springt ab, X lässt los. Diese Blöcke kannst du auch selbst basteln.',
     'Wenn du im Hecht oder im Lauf in eine andere Figur stößt, stolpert sie kurz – ohne Schaden, nur ein kleines Stolpern.',
     'Linksklick (oder F) baut den anvisierten Block ab; Rechtsklick (oder R) setzt deinen gewählten Block direkt an die freie Seite; Q/E oder Rechtsziehen drehen den Blick. B öffnet den Beutel, C wechselt zwischen Laufen und Bauen, V dreht eine Bauvorlage, G öffnet die Reaktionen.',
+    'Am Controller: A springt, X hechtet, RT baut ab, LT setzt, L3 rennt, LB/RB wählen den Block, Y öffnet den Beutel; Steuerkreuz hoch wechselt den Modus, runter öffnet die Reaktionen, links dreht die Vorlage, rechts öffnet den Spieltisch. Am Handy liegen im Modus Laufen Sprung, Hecht und Abbauen unter dem Daumen, im Modus Bauen Sprung, Setzen und Abbauen.',
     'Wechsle jederzeit zwischen Ego-Ansicht, 3rd-Person mit Figur samt Passtier und VR-Ansicht (mit optionalem VR-Ego-Komfort via 30°-Drehung und Vignette).',
     'Im Online-Raum entscheidet die Raumleitung live, ob Gäste mitbauen dürfen – alle Blockänderungen werden kompakt als Chunks-Deltas synchronisiert.',
   ],

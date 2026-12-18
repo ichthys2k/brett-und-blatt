@@ -1,8 +1,8 @@
 /*
  * Gamepad-/Controller-Abfrage für Echtzeit-Welten (#1611, W1 #1613).
  * Kompatibel mit Standard-Mapping (Xbox, PlayStation, Steam Deck, Nintendo Switch).
- * Mit HUD (H2 #1805, `GamepadLayout.hud`): RT benutzt (wie X), LT ist sekundär (wie B), Sprint liegt auf L3; Y bleibt frei
- * für den Beutel. Ohne HUD wie bisher (Y, LT, RT, L3 sprinten). `dpad: 'hud'` lässt das Steuerkreuz die Figur nicht bewegen.
+ * Mit HUD (H2 #1805, `GamepadLayout.hud`): RT benutzt, LT ist sekundär (wie B), Sprint liegt auf L3; Y bleibt frei für den
+ * Beutel, X gehört allein dem Hecht (Aktionsknopf, #1762/#1822). Ohne HUD wie bisher (X benutzt und hechtet, Y, LT, RT, L3 sprinten). `dpad: 'hud'` lässt das Steuerkreuz die Figur nicht bewegen.
  */
 import { DEFAULT_STICK_DEADZONE, applyDeadzone } from '../light/inputMath';
 
@@ -27,7 +27,7 @@ export interface GamepadReading {
   readonly primaryHeld: boolean;
   readonly secondaryHeld: boolean;
   readonly sprintHeld: boolean;
-  /** Aktionsknopf (#1762): X, teilt sich die Taste mit `primaryHeld`, das ein Spiel nutzen kann. */
+  /** Aktionsknopf (#1762): X; ohne HUD teilt er sich die Taste mit `primaryHeld`, mit HUD nicht (Benutzen liegt dann auf RT). */
   readonly actionHeld: boolean;
   readonly prevToolHeld: boolean;
   readonly nextToolHeld: boolean;
@@ -93,7 +93,7 @@ export function readGamepadSnapshot(pad: GamepadLike | null | undefined, deadzon
     lookY: lookY === 0 ? 0 : lookY,
     jumpHeld: isPressed(pad.buttons, 0), // A
     secondaryHeld: isPressed(pad.buttons, 1) || (hud && isPressed(pad.buttons, 6)), // B (mit HUD auch LT)
-    primaryHeld: isPressed(pad.buttons, 2) || (hud && isPressed(pad.buttons, 7)), // X (mit HUD auch RT)
+    primaryHeld: hud ? isPressed(pad.buttons, 7) : isPressed(pad.buttons, 2), // mit HUD RT, sonst X
     sprintHeld: hud ? isPressed(pad.buttons, 10) : isPressed(pad.buttons, 3) || isPressed(pad.buttons, 6) || isPressed(pad.buttons, 7) || isPressed(pad.buttons, 10),
     actionHeld: isPressed(pad.buttons, 2), // X
     prevToolHeld: isPressed(pad.buttons, 4), // LB
