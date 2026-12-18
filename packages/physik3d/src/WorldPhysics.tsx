@@ -26,6 +26,7 @@ import {
   type CharacterMotionState,
   type LadderContact,
   type LedgeContact,
+  type WaterContact,
   type CharacterMoveInput,
   type CharacterPhysicsConfig,
   type CharacterProfileId,
@@ -61,6 +62,8 @@ export interface WorldPhysicsOptions {
   character?: Partial<CharacterPhysicsConfig>;
   /** Kennung der eigenen Figur für Stöße (#1763, M4); ohne sie erkennt die Simulation keine Treffer. */
   selfId?: string;
+  /** Gleiter immer erlaubt (Fähigkeit statt Gleitzone, #1823): mit gehaltener Sprungtaste fallend gleiten. */
+  glider?: boolean;
 }
 
 export interface WorldPhysicsStepResult {
@@ -128,6 +131,12 @@ export class WorldPhysicsSimulation {
   private ledge: LedgeContact | null = null;
   private ladder: LadderContact | null = null;
   private readonly ladderById = new Map<string, LadderContact>();
+  /** Wasser-, Gleit- und Auftriebszonen (#1823): Spiegelhöhe je Wasserzone bzw. Zonenart je Kennung. */
+  private water: WaterContact | null = null;
+  private readonly waterById = new Map<string, WaterContact>();
+  private readonly zoneKindById = new Map<string, 'glide' | 'fly'>();
+  private glide = false;
+  private fly = false;
   private surface: SurfaceProps | null = null;
   /** Oberfläche unter der Figur nach dem letzten Schritt (`null` in der Luft); für Animation wie Ausrutschen auf Eis (#1819). */
   get groundSurface(): SurfaceProps | null {
@@ -143,8 +152,10 @@ export class WorldPhysicsSimulation {
   private pendingPushes: PushEvent[] = [];
   private elapsedSec = 0;
   private disposed = false;
+  private readonly glider: boolean;
 
   private constructor(options: WorldPhysicsOptions) {
+    this.glider = !!options.glider;
     this.config = { ...characterConfigFor(options.profile), ...options.character };
     this.centerOffsetY = this.config.halfHeight + this.config.radius;
     const spawn: Vec3 = options.spawn ? [...options.spawn] : [0, 0, 0];
@@ -199,6 +210,8 @@ export class WorldPhysicsSimulation {
         const col = this.world.createCollider(desc, sensorBody);
         this.sensorByHandle.set(col.handle, s);
         if (s.kind === 'wind' && s.wind && s.wind.every((n) => Number.isFinite(n))) this.windById.set(s.id, s.wind);
+        if (s.kind === 'water') this.waterById.set(s.id, { surfaceY: s.position[1] + s.half[1] });
+        if (s.kind === 'glide' || s.kind === 'fly') this.zoneKindById.set(s.id, s.kind);
         if (s.kind === 'ladder') this.ladderById.set(s.id, { ...(s.normal && s.normal.every((n) => Number.isFinite(n)) ? { normal: s.normal } : {}) });
       }
     }
@@ -274,6 +287,9 @@ export class WorldPhysicsSimulation {
       wall: this.wall,
       ledge: this.ledge,
       ladder: this.ladder,
+      water: this.water,
+      glide: this.glide || this.glider,
+      fly: this.fly,
     };
     const velStep = stepCharacterVelocity(this.state, input, safeDt, this.config, env);
     // Sprung und Hecht lösen die Figur vom Boden.
@@ -411,8 +427,23 @@ export class WorldPhysicsSimulation {
       }
       this.ladder = ladder;
 
+      // Wasser (höchster Spiegel gewinnt), Gleit- und Auftriebszonen (#1823): gelten im nächsten Schritt.
+      let water: WaterContact | null = null;
+      let glide = false;
+      let fly = false;
+      for (const id of hitNow) {
+        const w = this.waterById.get(id);
+        if (w && (!water || w.surfaceY > water.surfaceY)) water = w;
+        const z = this.zoneKindById.get(id);
+        if (z === 'glide') glide = true;
+        else if (z === 'fly') fly = true;
+      }
+      this.water = water;
+      this.glide = glide;
+      this.fly = fly;
+
       for (const spec of overlapping) {
-        if (spec.kind === 'wind' || spec.kind === 'ladder') continue;
+        if (spec.kind === 'wind' || spec.kind === 'ladder' || spec.kind === 'water' || spec.kind === 'glide' || spec.kind === 'fly') continue;
         const applied = applySensorOutcome(nextState, spec, this.config);
         nextState = applied.state;
         events.push(applied.event);
@@ -433,6 +464,9 @@ export class WorldPhysicsSimulation {
           this.wall = null;
           this.ledge = null;
           this.ladder = null;
+          this.water = null;
+          this.glide = false;
+          this.fly = false;
           break;
         }
       }
@@ -561,8 +595,13 @@ export class WorldPhysicsSimulation {
       ledge: createLedgeMotion(),
       ladder: createLadderMotion(),
     };
+    delete this.state.swim;
+    delete this.state.glide;
     this.ledge = null;
     this.ladder = null;
+    this.water = null;
+    this.glide = false;
+    this.fly = false;
     this.surface = null;
     this.groundNormal = null;
     this.wind = null;
@@ -601,6 +640,8 @@ export class WorldPhysicsSimulation {
     this.wallTagsByHandle.clear();
     this.windById.clear();
     this.ladderById.clear();
+    this.waterById.clear();
+    this.zoneKindById.clear();
     this.staticColliderById.clear();
     this.activeSensors.clear();
   }

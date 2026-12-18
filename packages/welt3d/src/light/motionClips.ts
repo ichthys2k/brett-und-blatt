@@ -14,6 +14,10 @@ export interface MotionClipState {
   ledge?: { mode: 'none' | 'hang' | 'mantle' };
   ladder?: { active: boolean };
   stagger?: { staggerMs: number };
+  /** Schwimmen an der Oberfläche oder Tauchen (#1823). */
+  swim?: { mode: 'none' | 'swim' | 'dive' };
+  /** Gleiten mit gehaltener Sprungtaste oder Fliegen in einer Auftriebszone (#1823). */
+  glide?: { mode: 'none' | 'glide' | 'fly' };
 }
 
 export interface MotionClipInput {
@@ -49,8 +53,9 @@ const WALK_SPEED = 0.15;
 
 /**
  * Wählt den Clip zum Zustand des Bewegungskerns oder `null` (normale Fortbewegung: stehen, gehen, laufen, Leerlauf).
- * Vorrang: Stolpern > Hecht > Hochziehen/Kante > Leiter > Wandlauf/Wandrutschen > Ausrutschen > Doppelsprung >
- * Springen/Fallen > Landen > Rolle > Kriechen/Ducken.
+ * Vorrang: Stolpern > Hecht > Hochziehen/Kante > Leiter > Schwimmen/Tauchen (Wasser geht vor Springen und Fallen) >
+ * Wandlauf/Wandrutschen > Gleiten/Fliegen > Ausrutschen > Doppelsprung > Springen/Fallen > Landen > Rolle >
+ * Kriechen/Ducken. Bei „Bewegung reduzieren“ fliegt die Figur nicht (flattern), sondern gleitet ruhig.
  */
 export function clipForMotion(state: MotionClipState, input: MotionClipInput = {}): string | null {
   const reduced = Boolean(input.reducedMotion);
@@ -65,9 +70,13 @@ export function clipForMotion(state: MotionClipState, input: MotionClipInput = {
     if (input.hangMove) return 'hangeln';
     return Math.abs(vy) > MOTION_CLIMB_MIN_SPEED ? 'klettern' : 'kante_greifen';
   }
+  if (state.swim?.mode === 'dive') return 'tauchen';
+  if (state.swim?.mode === 'swim') return 'schwimmen';
   if (!state.grounded) {
     if (state.wall?.mode === 'run' && !reduced) return 'wandlauf';
     if (state.wall?.mode === 'slide') return 'wandrutschen';
+    if (state.glide?.mode === 'fly') return reduced ? 'gleiten' : 'fliegen';
+    if (state.glide?.mode === 'glide') return 'gleiten';
   }
   const friction = input.surfaceFriction;
   if (!reduced && state.grounded && typeof friction === 'number' && friction < MOTION_SLIP_MAX_FRICTION && !input.steering && hSpeed >= MOTION_SLIP_MIN_SPEED) {

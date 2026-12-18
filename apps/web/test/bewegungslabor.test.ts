@@ -9,6 +9,14 @@ import {
   LABOR_CONVEYOR_SPEED,
   LABOR_DIVE_GAP,
   LABOR_DIVE_GAP_RANGE,
+  LABOR_AIR_ZONES,
+  LABOR_FLY_PERCH_HEIGHT,
+  LABOR_FLY_RANGE,
+  LABOR_GLIDE_GAP,
+  LABOR_GLIDE_GAP_RANGE,
+  LABOR_POOL_DEPTH,
+  LABOR_POOL_RANGE,
+  LABOR_WATER_ZONES,
   LABOR_LADDER_ZONES,
   LABOR_LADDER_ZONE_HEIGHT,
   LABOR_LEDGE_BLOCK_HEIGHTS,
@@ -502,6 +510,99 @@ describe('Bewegungslabor: Hecht, Kanten und Leiter', () => {
       const x0 = LABOR_DIVE_GAP_RANGE.x0;
       const s = await sim(x0 - 4);
       return runMove(s, { steps: 120, jumpAtX: x0 - 0.1, sprint: true, diveAfter: 8 }).state;
+    };
+    expect(await lauf()).toEqual(await lauf());
+  });
+});
+
+/* ---- Wasser und Luft (#1823) ---- */
+
+describe('Bewegungslabor: Wasser und Luft', () => {
+  const nothing = { moveX: 0, moveZ: 0, jumpHeld: false, jumpPressed: false } as const;
+
+  it('Daten: Becken mit Spiegel auf 0, Gleit-Zone über der Lücke, Auftriebssäule neben der hohen Plattform; Ziel dahinter', () => {
+    expect(LABOR_WATER_ZONES).toHaveLength(1);
+    const w = LABOR_WATER_ZONES[0]!;
+    expect(w.position[1] + w.half[1]).toBeCloseTo(0, 6);
+    expect(w.half[1] * 2).toBeCloseTo(LABOR_POOL_DEPTH, 6);
+    expect(LABOR_AIR_ZONES.map((z) => z.kind)).toEqual(['glide', 'fly']);
+    expect(LABOR_GLIDE_GAP_RANGE.x1 - LABOR_GLIDE_GAP_RANGE.x0).toBeCloseTo(LABOR_GLIDE_GAP, 6);
+    // Bonus hinter dem Ziel: außerhalb der Zeitnahme (Ziel und Checkpoints der Strecke bleiben wie sie waren).
+    const goal = LABOR_SENSORS.find((s) => s.kind === 'goal')!;
+    expect(goal.position[0]).toBeLessThan(LABOR_POOL_RANGE.x0);
+    expect(LABOR_FLY_RANGE.x1).toBeLessThan(LABOR_END_X);
+    expect(LABOR_POOL_RANGE.x0).toBeGreaterThan(left(block('bew-pad-end')));
+    expect(LABOR_SENSORS.filter((s) => s.kind === 'checkpoint' && s.position[0] > goal.position[0]).map((s) => s.id)).toEqual(['cp-wasser', 'cp-gleiter']);
+  });
+
+  it('Becken: hineinspringen, schwimmen, tauchen und am anderen Ufer heraus', async () => {
+    const s = await sim(LABOR_POOL_RANGE.x0 - 3);
+    for (let i = 0; i < 8; i += 1) s.step(nothing, FIXED_STEP);
+    let swam = false;
+    let dove = false;
+    let out = false;
+    for (let i = 0; i < 900 && !out; i += 1) {
+      const st = s.getState();
+      // Erst ins Wasser laufen, mittendrin kurz abtauchen, dann zum rechten Ufer.
+      const mid = st.pos[0] > (LABOR_POOL_RANGE.x0 + LABOR_POOL_RANGE.x1) / 2 - 1 && st.pos[0] < (LABOR_POOL_RANGE.x0 + LABOR_POOL_RANGE.x1) / 2 + 1;
+      const n = s.step({ ...nothing, moveX: 1, climbAxis: mid && !dove ? -1 : 0 }, FIXED_STEP).state;
+      if (n.swim?.mode === 'swim') swam = true;
+      if (n.swim?.mode === 'dive') dove = true;
+      if (n.grounded && n.pos[0] > LABOR_POOL_RANGE.x1 + 0.5 && n.pos[1] > -0.05) out = true;
+    }
+    expect(swam).toBe(true);
+    expect(dove).toBe(true);
+    expect(out).toBe(true);
+  });
+
+  it('Gleiter-Lücke 8 m: Sprint-Sprung allein scheitert, mit gehaltener Sprungtaste (Gleiten) gelingt sie', async () => {
+    const x0 = LABOR_GLIDE_GAP_RANGE.x0;
+    const cross = async (hold: number) => {
+      const s = await sim(x0 - 4);
+      let jumped = -1;
+      let glided = false;
+      for (let i = 0; i < 300; i += 1) {
+        const cur = s.getState();
+        const press = jumped < 0 && cur.grounded && cur.pos[0] >= x0 - 0.1;
+        if (press) jumped = i;
+        const held = jumped >= 0 && i - jumped < hold;
+        const n = s.step({ moveX: 1, moveZ: 0, jumpHeld: held, jumpPressed: press, sprintHeld: true }, FIXED_STEP).state;
+        if (n.glide?.mode === 'glide') glided = true;
+        if (n.grounded && n.pos[0] > LABOR_GLIDE_GAP_RANGE.x1 + 0.3 && n.pos[1] > -0.1) return { reached: true, glided };
+        if (n.pos[1] < -1.5) break;
+      }
+      return { reached: false, glided };
+    };
+    const short = await cross(12);
+    expect(short.reached).toBe(false);
+    expect(short.glided).toBe(false);
+    const long = await cross(200);
+    expect(long.glided).toBe(true);
+    expect(long.reached).toBe(true);
+  });
+
+  it('Auftriebssäule: mit gehaltener Sprungtaste steigen und auf die hohe Plattform fliegen', async () => {
+    const s = await sim(LABOR_FLY_RANGE.x0 - 1);
+    for (let i = 0; i < 8; i += 1) s.step(nothing, FIXED_STEP);
+    let flew = false;
+    let onPerch = false;
+    for (let i = 0; i < 700 && !onPerch; i += 1) {
+      const st = s.getState();
+      // Zuerst nach oben (Sprungtaste), über der Plattformhöhe nach vorn.
+      const high = st.pos[1] > LABOR_FLY_PERCH_HEIGHT + 0.8;
+      const n = s.step({ moveX: high || st.pos[0] < LABOR_FLY_RANGE.x0 + 1 ? 1 : 0, moveZ: 0, jumpHeld: !high || st.pos[0] < LABOR_FLY_RANGE.x1, jumpPressed: i === 8 }, FIXED_STEP).state;
+      if (n.glide?.mode === 'fly') flew = true;
+      if (n.grounded && Math.abs(n.pos[1] - LABOR_FLY_PERCH_HEIGHT) < 0.1) onPerch = true;
+    }
+    expect(flew).toBe(true);
+    expect(onPerch).toBe(true);
+  });
+
+  it('Lauf durch Becken und über die Gleiter-Lücke ist wiederholbar', async () => {
+    const lauf = async () => {
+      const s = await sim(LABOR_POOL_RANGE.x0 - 3);
+      for (let i = 0; i < 240; i += 1) s.step({ ...nothing, moveX: 1, climbAxis: i > 60 && i < 90 ? -1 : 0 }, FIXED_STEP);
+      return s.getState();
     };
     expect(await lauf()).toEqual(await lauf());
   });
