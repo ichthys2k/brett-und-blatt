@@ -8,12 +8,12 @@
 #tags column:5
 #bub paket:{"id":"ph10-04-paare","name":"Physik Klasse 10 – Treibhauseffekt (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
 bub:physik:ph10-04:p-ir-erde	Brett & Blatt::Physik::Treibhauseffekt	Strahlungsart, in der die Erde Energie ins All abgibt	Infrarotstrahlung (Wärmestrahlung)	fach::physik klasse::10 niveau::m niveau::e
-bub:physik:ph10-04:p-sonne-licht	Brett & Blatt::Physik::Treibhauseffekt	Strahlung der Sonne, die den größten Teil ihrer Energie liefert	Vor allem sichtbares Licht, dazu Infrarot und UV	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-04:p-sonne-licht	Brett & Blatt::Physik::Treibhauseffekt	Bereich, in dem die Sonne am stärksten strahlt	Sichtbares Licht (daneben viel Infrarot, etwas UV)	fach::physik klasse::10 niveau::m niveau::e
 bub:physik:ph10-04:p-schnee	Brett & Blatt::Physik::Treibhauseffekt	Albedo von frischem Schnee	Hoch, etwa 80 Prozent	fach::physik klasse::10 niveau::m niveau::e
 bub:physik:ph10-04:p-wald	Brett & Blatt::Physik::Treibhauseffekt	Albedo von dunklem Wald	Niedrig, etwa 10 Prozent	fach::physik klasse::10 niveau::m niveau::e
-bub:physik:ph10-04:p-meer	Brett & Blatt::Physik::Treibhauseffekt	Albedo von offenem Meerwasser	Sehr niedrig, etwa 5 bis 10 Prozent	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-04:p-meer	Brett & Blatt::Physik::Treibhauseffekt	Albedo von offenem Meerwasser	Sehr niedrig, etwa 6 Prozent	fach::physik klasse::10 niveau::m niveau::e
 bub:physik:ph10-04:p-ohne	Brett & Blatt::Physik::Treibhauseffekt	Mittlere Temperatur der Erde ohne Treibhauseffekt	Etwa −18 °C	fach::physik klasse::10 niveau::m niveau::e
 bub:physik:ph10-04:p-mit	Brett & Blatt::Physik::Treibhauseffekt	Mittlere Temperatur der Erde mit natürlichem Treibhauseffekt	Etwa 15 °C	fach::physik klasse::10 niveau::m niveau::e
-bub:physik:ph10-04:p-gross	Brett & Blatt::Physik::Treibhauseffekt	Größere Wellenlänge: Ultraviolett oder Infrarot	Infrarot	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-04:p-gross	Brett & Blatt::Physik::Treibhauseffekt	Kleinere Wellenlänge: Ultraviolett oder Infrarot	Ultraviolett	fach::physik klasse::10 niveau::m niveau::e
 bub:physik:ph10-04:p-anthropogen	Brett & Blatt::Physik::Treibhauseffekt	Anthropogen	Vom Menschen verursacht	fach::physik klasse::10 niveau::m niveau::e
 bub:physik:ph10-04:p-quelle	Brett & Blatt::Physik::Treibhauseffekt	Hauptquelle des zusätzlichen Kohlenstoffdioxids	Verbrennen von Kohle, Erdöl und Erdgas	fach::physik klasse::10 niveau::m niveau::e

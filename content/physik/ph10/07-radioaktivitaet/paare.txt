@@ -10,9 +10,9 @@
 bub:physik:ph10-07:p-alpha	Brett & Blatt::Physik::Radioaktivität	Besteht aus Heliumkernen	α-Strahlung	fach::physik klasse::10 niveau::m niveau::e
 bub:physik:ph10-07:p-beta	Brett & Blatt::Physik::Radioaktivität	Besteht aus schnellen Elektronen	β-Strahlung	fach::physik klasse::10 niveau::m niveau::e
 bub:physik:ph10-07:p-gamma	Brett & Blatt::Physik::Radioaktivität	Elektromagnetische Strahlung ohne Masse	γ-Strahlung	fach::physik klasse::10 niveau::m niveau::e
-bub:physik:ph10-07:p-papier	Brett & Blatt::Physik::Radioaktivität	Wird schon von einem Blatt Papier gestoppt	Strahlung mit der kürzesten Reichweite	fach::physik klasse::10 niveau::m niveau::e
-bub:physik:ph10-07:p-aluminium	Brett & Blatt::Physik::Radioaktivität	Durchdringt Papier, wird von einigen Millimetern Aluminium gestoppt	Strahlung aus Elektronen	fach::physik klasse::10 niveau::m niveau::e
-bub:physik:ph10-07:p-blei	Brett & Blatt::Physik::Radioaktivität	Wird erst von dicken Schichten aus Blei oder Beton stark geschwächt	Strahlung mit dem größten Durchdringungsvermögen	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-07:p-papier	Brett & Blatt::Physik::Radioaktivität	Hält α-Strahlung auf	Ein Blatt Papier	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-07:p-aluminium	Brett & Blatt::Physik::Radioaktivität	Hält β-Strahlung auf	Einige Millimeter Aluminium	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-07:p-blei	Brett & Blatt::Physik::Radioaktivität	Schwächt γ-Strahlung stark	Eine dicke Schicht aus Blei oder Beton	fach::physik klasse::10 niveau::m niveau::e
 bub:physik:ph10-07:p-einheit	Brett & Blatt::Physik::Radioaktivität	Einheit der Aktivität	Becquerel (Bq)	fach::physik klasse::10 niveau::m niveau::e
 bub:physik:ph10-07:p-bq	Brett & Blatt::Physik::Radioaktivität	1 Bq	Ein Zerfall pro Sekunde	fach::physik klasse::10 niveau::m niveau::e
 bub:physik:ph10-07:p-drei-hwz	Brett & Blatt::Physik::Radioaktivität	Nach drei Halbwertszeiten noch übrig	Ein Achtel der Kerne	fach::physik klasse::10 niveau::m niveau::e

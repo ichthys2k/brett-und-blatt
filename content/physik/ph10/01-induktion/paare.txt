@@ -9,11 +9,11 @@
 #bub paket:{"id":"ph10-01-paare","name":"Physik Klasse 10 – Induktion (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
 bub:physik:ph10-01:p-ruhe	Brett & Blatt::Physik::Induktion	Ein Magnet steckt ruhig in einer Spule	Keine Induktionsspannung	fach::physik klasse::10 niveau::m niveau::e
 bub:physik:ph10-01:p-hinein	Brett & Blatt::Physik::Induktion	Ein Magnet wird in eine Spule hineingeschoben	Kurz entsteht eine Spannung	fach::physik klasse::10 niveau::m niveau::e
-bub:physik:ph10-01:p-windungen	Brett & Blatt::Physik::Induktion	Spule mit 600 statt 200 Windungen, sonst alles gleich	Größere Induktionsspannung	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-01:p-windungen	Brett & Blatt::Physik::Induktion	Spule mit 600 statt 200 Windungen, sonst alles gleich	Größere Induktionsspannung bei gleich langer Dauer	fach::physik klasse::10 niveau::m niveau::e
 bub:physik:ph10-01:p-schneller	Brett & Blatt::Physik::Induktion	Magnet doppelt so schnell durch dieselbe Spule bewegt	Größere Induktionsspannung bei kürzerer Dauer	fach::physik klasse::10 niveau::m niveau::e
 bub:physik:ph10-01:p-ampel	Brett & Blatt::Physik::Induktion	Fahrraddynamo bei stehendem Rad	Lampe bleibt dunkel	fach::physik klasse::10 niveau::m niveau::e
 bub:physik:ph10-01:p-umwandlung	Brett & Blatt::Physik::Induktion	Energieumwandlung im Dynamo	Bewegungsenergie wird zu elektrischer Energie	fach::physik klasse::10 niveau::m niveau::e
 bub:physik:ph10-01:p-kurbeln	Brett & Blatt::Physik::Induktion	Energiequelle des Lichts beim Handdynamo	Muskelarbeit beim Kurbeln	fach::physik klasse::10 niveau::m niveau::e
-bub:physik:ph10-01:p-windungen-wirkung	Brett & Blatt::Physik::Induktion	Mehr Windungen bei gleicher Bewegung wirken auf …	die Spannung, nicht auf die Energie	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-01:p-windungen-wirkung	Brett & Blatt::Physik::Induktion	Abgegebene elektrische Energie im Vergleich zur aufgewendeten Bewegungsenergie	höchstens gleich groß, meist kleiner	fach::physik klasse::10 niveau::m niveau::e
 bub:physik:ph10-01:p-messen	Brett & Blatt::Physik::Induktion	Gerät, das die induzierte Spannung anzeigt	Voltmeter	fach::physik klasse::10 niveau::m niveau::e
 bub:physik:ph10-01:p-name	Brett & Blatt::Physik::Induktion	Entstehen einer Spannung durch ein sich änderndes Magnetfeld	Induktion	fach::physik klasse::10 niveau::m niveau::e

@@ -1052,7 +1052,7 @@ export const PHYSICS_FIGURES: Record<string, PhysicsFigureDef> = {
       pos(N0!, BIG, 'Anfangswert');
     },
     draw: drawDecay,
-    alt: ([T, N0]) => `Zerfallskurve: Anfangswert N₀ = ${de(N0!)}, Halbwertszeit T = ${de(T!)}; die Kurve fällt über fünf Halbwertszeiten exponentiell ab`,
+    alt: ([T, N0]) => `Zerfallskurve: Anfangswert N₀ = ${de(N0!)}; die Kurve fällt exponentiell ab`,
   },
   atommodell: {
     label: 'Atommodell',

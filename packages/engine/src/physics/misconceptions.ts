@@ -1534,7 +1534,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   },
   'ind-windungen-energie': {
     label: 'Mit mehr Windungen gewinnt man mehr Energie, als man hineinsteckt',
-    explanation: 'Mehr Windungen vergrößern die Spannung, nicht die Energie. Die abgegebene elektrische Energie stammt aus der aufgewendeten Bewegungsenergie und ist höchstens so groß wie diese.',
+    explanation: 'Mehr Windungen vergrößern die Spannung, schaffen aber keine Energie. Die abgegebene elektrische Energie stammt aus der aufgewendeten Bewegungsenergie und ist höchstens so groß wie diese.',
     topic: 'Induktion',
     grade: 10,
   },

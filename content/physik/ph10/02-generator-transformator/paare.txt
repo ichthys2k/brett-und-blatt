@@ -16,4 +16,4 @@ bub:physik:ph10-02:p-mah	Brett & Blatt::Physik::Generator und Transformator	Anga
 bub:physik:ph10-02:p-hochspannung	Brett & Blatt::Physik::Generator und Transformator	Vorteil von Hochspannung im Stromnetz	Kleine Stromstärke und dadurch kleine Verluste	fach::physik klasse::10 niveau::m niveau::e
 bub:physik:ph10-02:p-dynamo	Brett & Blatt::Physik::Generator und Transformator	Dynamo am Fahrrad	Wandelt die Drehung des Rades in elektrische Energie um	fach::physik klasse::10 niveau::m niveau::e
 bub:physik:ph10-02:p-ladegeraet	Brett & Blatt::Physik::Generator und Transformator	Handy-Ladegerät	Macht aus 230 V Wechselspannung eine kleine Gleichspannung	fach::physik klasse::10 niveau::e
-bub:physik:ph10-02:p-primaerspule	Brett & Blatt::Physik::Generator und Transformator	Spule, an die der Transformator die Netzspannung bekommt	Primärspule	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-02:p-primaerspule	Brett & Blatt::Physik::Generator und Transformator	Spule des Transformators, an der die Eingangsspannung anliegt	Primärspule	fach::physik klasse::10 niveau::m niveau::e
