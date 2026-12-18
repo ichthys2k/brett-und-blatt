@@ -22,6 +22,7 @@ import {
   DEFAULT_KLOETZCHEN_SEED,
   MAX_KLOETZCHEN_DELTAS,
   appendDeltaToDoc,
+  appendDeltasToDoc,
   createStarterKloetzchenDoc,
   type KloetzchenDocument,
 } from './storage';
@@ -79,6 +80,11 @@ export interface KloetzchenNetSnapshot {
   seed: string;
   allowGuestsBuild: boolean;
   deltas: VoxelDeltaTuple[];
+  /**
+   * WA-I1 (#1844): Die Änderungen passten nicht in eine Nachricht und fehlen deshalb (`deltas` leer). Der Empfänger
+   * behält seine Blöcke; im Welt-Raum holt er sie je Chunk beim Server (`chunkNet.ts`).
+   */
+  blocksOmitted?: true;
   /** Gemeinsame Kiste der Raumleitung (H4 #1807): Nachzügler bekommen sie mit dem Snapshot. */
   kiste?: SharedState;
   /** Inhalt der gefüllten Kisten als Blöcke (3.C, #1843), Schlüssel „x,y,z“; fehlt ohne gefüllte Kiste. */
@@ -130,12 +136,18 @@ export function hasKloetzchenBuildPermission(
   return allowGuestsBuild || actorId === hostMemberId;
 }
 
+/** Ab so vielen Zeichen Änderungen schickt die Raumleitung den Schnappschuss ohne Blöcke (Nachricht höchstens 8 000). */
+export const KLOETZCHEN_SNAPSHOT_DELTA_CHARS = 6_000;
+
 export function snapshotFromKloetzchenDoc(doc: KloetzchenDocument, kiste?: SharedState): KloetzchenNetSnapshot {
+  // Zu viele Änderungen für eine Nachricht: Startwert, Rechte und Kisten trotzdem schicken (früher kam gar nichts an).
+  const fits = doc.deltas.length <= MAX_KLOETZCHEN_DELTAS && JSON.stringify(doc.deltas).length <= KLOETZCHEN_SNAPSHOT_DELTA_CHARS;
   return {
     rev: Math.max(1, Math.trunc(doc.rev)),
     seed: doc.seed,
     allowGuestsBuild: doc.allowGuestsBuild,
-    deltas: doc.deltas.map(copyDelta),
+    deltas: fits ? doc.deltas.map(copyDelta) : [],
+    ...(fits ? {} : { blocksOmitted: true as const }),
     ...(kiste ? { kiste } : {}),
     ...(doc.kisten && Object.keys(doc.kisten).length > 0 ? { kisten: structuredClone(doc.kisten) } : {}),
   };
@@ -253,7 +265,7 @@ export function applyKloetzchenEvent(
       return appendDeltaToDoc(doc, event.delta);
     case 'deltas':
     case 'bau':
-      return event.deltas.reduce((d, delta) => appendDeltaToDoc(d, delta), doc);
+      return appendDeltasToDoc(doc, event.deltas);
     case 'emote':
     case 'phrase':
     case 'highfive':
@@ -279,6 +291,7 @@ export function isValidKloetzchenSnapshot(raw: unknown): raw is KloetzchenNetSna
   if (!Array.isArray(obj.deltas) || obj.deltas.length > MAX_KLOETZCHEN_DELTAS) return false;
   if (obj.kiste !== undefined && !isValidSharedState(KLOETZCHEN_HUD, obj.kiste, [KISTE_ID])) return false;
   if (obj.kisten !== undefined && !isValidKisten(obj.kisten)) return false;
+  if (obj.blocksOmitted !== undefined && (obj.blocksOmitted !== true || obj.deltas.length > 0)) return false;
   return obj.deltas.every((d) => isValidVoxelDelta(d, STREAMING_VOXEL_WORLD_BOUNDS));
 }
 
@@ -293,7 +306,8 @@ export function mergeKloetzchenSnapshot(
     rev: incoming.rev,
     seed: incoming.seed,
     allowGuestsBuild: incoming.allowGuestsBuild,
-    deltas: incoming.deltas.map(copyDelta),
+    // Ohne Blöcke (zu groß für eine Nachricht): die eigenen behalten, im Welt-Raum kommen sie je Chunk vom Server.
+    deltas: incoming.blocksOmitted ? current.deltas.map(copyDelta) : incoming.deltas.map(copyDelta),
     ...(kisten && Object.keys(kisten).length > 0 ? { kisten } : {}),
   };
 }

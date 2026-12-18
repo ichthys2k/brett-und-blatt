@@ -6,6 +6,8 @@ import {
   WORLD_POSE_FLAG_TELEPORT,
   WorldMotionTracker,
   createCheckpointProgress,
+  decodeWorldChunk,
+  worldChunkDeltas,
   reachCheckpoint,
   worldEventAllowed,
   worldPoseMotion,
@@ -244,7 +246,7 @@ describe('Welt-Raum: Rate in Blöcken und Weltstand mit bau (WA-N)', () => {
       type: 'worldEvent',
       payload: JSON.stringify({ k: 'e', s: 1, p: { type: 'bau', by, deltas: [[0, 1, 0, 1, 70], [0, 1, 0, 2, 71, 9], [0, 1, 0, 3, 72, 0]] } }),
     });
-    const stored = env.room.snapshot().worldState?.deltas;
-    expect(stored).toEqual([[0, 1, 0, 1, 70], [0, 1, 0, 2, 71, 9], [0, 1, 0, 3, 72]]);
+    const runs = env.room.snapshot().worldState?.chunks?.['0,1,0'];
+    expect(worldChunkDeltas([0, 1, 0], decodeWorldChunk(runs)!)).toEqual([[0, 1, 0, 1, 70], [0, 1, 0, 2, 71, 9], [0, 1, 0, 3, 72]]);
   });
 });

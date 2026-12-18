@@ -1,23 +1,42 @@
 import { parseKisten, withKiste, type KistenInhalt, type KisteSlots } from './kisten';
 import {
   STREAMING_VOXEL_WORLD_BOUNDS,
+  isValidVoxelDelta,
   parseVoxelDeltas,
   type VoxelDeltaTuple,
 } from '@brett-und-blatt/welt3d/light';
+import { WORLD_CHUNKS_MAX, decodeWorldChunk, encodeWorldChunk, parseWorldChunkKey, worldCellValue, worldChunkDeltas, worldChunkKey } from '@brett-und-blatt/online';
 
 /*
  * Lokale Persistenz und Dokumentmodell für „Klötzchenland“ (#1611, W8 #1620).
- * Speichert ausschließlich Seed + kompakte Block-Deltas (`<= 24 000` Zeichen) im localStorage.
+ * Speichert Seed + kompakte Block-Deltas im localStorage: die jüngsten als Liste (`<= 24 000` Zeichen, höchstens 2048),
+ * ältere seit WA-I1 (#1844) zusammengefasst als Chunk-Abbilder (`chunks`, gleiche Kodierung wie der Raum-Speicher).
+ * Im Speicher des Geräts hält das Dokument alle Änderungen; nichts wird mehr still verworfen.
  */
 
 export const KLOETZCHEN_STORAGE_KEY = 'brett-und-blatt:welt:kloetzchenland:v1';
 export const DEFAULT_KLOETZCHEN_SEED = 'kloetzchenland-1';
+/** So viele jüngste Änderungen stehen als Liste im Speicher und höchstens in einem Schnappschuss; ältere als Chunk-Abbild. */
 export const MAX_KLOETZCHEN_DELTAS = 2048;
-/** Ab so vielen Änderungen (90 %) zeigt die Oberfläche einen ruhigen Hinweis (WA-N). */
-export const KLOETZCHEN_NEARLY_FULL_DELTAS = Math.floor(MAX_KLOETZCHEN_DELTAS * 0.9);
-export const KLOETZCHEN_NEARLY_FULL_NOTICE = 'Diese Welt ist fast voll. Ältere Änderungen werden zusammengefasst.';
-export function kloetzchenNearlyFull(deltaCount: number): boolean {
-  return deltaCount >= KLOETZCHEN_NEARLY_FULL_DELTAS;
+/** Richtwert für geänderte Chunks einer Welt (wie im Raum, `WORLD_CHUNKS_MAX`). */
+export const KLOETZCHEN_MAX_CHUNKS = WORLD_CHUNKS_MAX;
+/** Ab so vielen geänderten Chunks (90 %) zeigt die Oberfläche einen ruhigen Hinweis (WA-N, angepasst in WA-I1). */
+export const KLOETZCHEN_NEARLY_FULL_CHUNKS = Math.floor(KLOETZCHEN_MAX_CHUNKS * 0.9);
+export const KLOETZCHEN_NEARLY_FULL_NOTICE = 'Diese Welt ist fast voll. Baue am besten dort weiter, wo du schon gebaut hast.';
+/** Der Raum hält keine neuen Gegenden mehr (Hinweis des Servers `welt-voll`, Stufe `voll`). */
+export const KLOETZCHEN_FULL_NOTICE = 'Diese Welt ist voll. Neue Bauten in weiteren Gegenden bleiben im Raum nicht erhalten.';
+/** Der Speicher dieses Geräts nimmt die Welt nicht mehr ganz auf. */
+export const KLOETZCHEN_STORAGE_FULL_NOTICE = 'Diese Welt passt nicht mehr ganz in den Speicher dieses Geräts.';
+
+/** Anzahl geänderter Chunks eines Dokuments. */
+export function kloetzchenChunkCount(doc: Pick<KloetzchenDocument, 'deltas'>): number {
+  const seen = new Set<number>();
+  for (const d of doc.deltas) seen.add(((d[0] + 128) * 16 + d[1]) * 256 + (d[2] + 128));
+  return seen.size;
+}
+
+export function kloetzchenNearlyFull(doc: Pick<KloetzchenDocument, 'deltas'>): boolean {
+  return kloetzchenChunkCount(doc) >= KLOETZCHEN_NEARLY_FULL_CHUNKS;
 }
 export const MAX_KLOETZCHEN_CHARS = 24_000;
 
@@ -73,16 +92,17 @@ export function cloneKloetzchenDoc(doc: KloetzchenDocument): KloetzchenDocument 
   };
 }
 
+const copyDelta = (d: VoxelDeltaTuple): VoxelDeltaTuple => (d[5] ? [d[0], d[1], d[2], d[3], d[4], d[5]] : [d[0], d[1], d[2], d[3], d[4]]);
+const cellKey = (d: VoxelDeltaTuple): string => `${d[0]},${d[1]},${d[2]}:${d[3]}`;
+
+/** Eine Änderung anhängen; eine ältere an derselben Zelle entfällt. Ohne Obergrenze (WA-I1): nichts geht verloren. */
 export function appendDeltaToDoc(
   doc: KloetzchenDocument,
   delta: VoxelDeltaTuple,
 ): KloetzchenDocument {
-  const key = `${delta[0]},${delta[1]},${delta[2]}:${delta[3]}`;
-  const filtered = doc.deltas.filter((d) => `${d[0]},${d[1]},${d[2]}:${d[3]}` !== key);
-  filtered.push(delta[5] ? [delta[0], delta[1], delta[2], delta[3], delta[4], delta[5]] : [delta[0], delta[1], delta[2], delta[3], delta[4]]);
-  if (filtered.length > MAX_KLOETZCHEN_DELTAS) {
-    filtered.splice(0, filtered.length - MAX_KLOETZCHEN_DELTAS);
-  }
+  const [cx, cy, cz, idx] = delta;
+  const filtered = doc.deltas.filter((d) => d[3] !== idx || d[0] !== cx || d[1] !== cy || d[2] !== cz);
+  filtered.push(copyDelta(delta));
   return {
     ...kistenFields(doc.kisten),
     rev: doc.rev + 1,
@@ -92,17 +112,67 @@ export function appendDeltaToDoc(
   };
 }
 
+/** Viele Änderungen auf einmal anhängen (Stapel, Chunks aus dem Raum): in einem Durchgang statt je Änderung. */
+export function appendDeltasToDoc(doc: KloetzchenDocument, deltas: readonly VoxelDeltaTuple[]): KloetzchenDocument {
+  if (deltas.length === 0) return doc;
+  if (deltas.length === 1) return appendDeltaToDoc(doc, deltas[0]!);
+  return { ...kistenFields(doc.kisten), rev: doc.rev + 1, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild, deltas: mergeDeltaLists(doc.deltas, deltas) };
+}
+
+/** Ältere und neuere Änderungen zusammenführen; je Zelle gilt die neuere, die Reihenfolge bleibt „älteste zuerst“. */
+function mergeDeltaLists(older: readonly VoxelDeltaTuple[], newer: readonly VoxelDeltaTuple[]): VoxelDeltaTuple[] {
+  const map = new Map<string, VoxelDeltaTuple>();
+  for (const d of older) map.set(cellKey(d), d);
+  for (const d of newer) {
+    const key = cellKey(d);
+    map.delete(key);
+    map.set(key, copyDelta(d));
+  }
+  return [...map.values()];
+}
+
+/** Ältere Änderungen zu Chunk-Abbildern zusammenfassen (Schlüssel „cx,cy,cz“ → Lauflängen). */
+function foldIntoChunks(deltas: readonly VoxelDeltaTuple[]): Record<string, number[]> {
+  const chunks = new Map<string, Map<number, number>>();
+  for (const d of deltas) {
+    const key = worldChunkKey(d[0], d[1], d[2]);
+    let cells = chunks.get(key);
+    if (!cells) chunks.set(key, (cells = new Map()));
+    cells.set(d[3], worldCellValue(d[4], d[5] ?? 0));
+  }
+  const out: Record<string, number[]> = {};
+  for (const [key, cells] of chunks) out[key] = encodeWorldChunk(cells);
+  return out;
+}
+
+/** Chunk-Abbilder aus dem Speicher wieder als Änderungen; Ungültiges entfällt. */
+function unfoldChunks(raw: unknown): VoxelDeltaTuple[] {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return [];
+  const out: VoxelDeltaTuple[] = [];
+  for (const [key, runs] of Object.entries(raw as Record<string, unknown>)) {
+    const coord = parseWorldChunkKey(key);
+    const cells = coord ? decodeWorldChunk(runs) : null;
+    if (!coord || !cells) continue;
+    for (const d of worldChunkDeltas(coord, cells)) if (isValidVoxelDelta(d, STREAMING_VOXEL_WORLD_BOUNDS)) out.push(d);
+  }
+  return out;
+}
+
+/**
+ * Text für den Speicher: die jüngsten Änderungen als Liste (höchstens 2048 und `MAX_KLOETZCHEN_CHARS`), alle älteren
+ * zusammengefasst als Chunk-Abbilder (`chunks`, dann `v: 3`). Früher fielen die ältesten hier still weg.
+ */
 export function serializeKloetzchenDoc(doc: KloetzchenDocument): string {
-  const deltas = doc.deltas.slice(-MAX_KLOETZCHEN_DELTAS);
   const head = { ...kistenFields(doc.kisten), rev: doc.rev, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild };
   // Kisten gehen vor und sparen nichts an den Blöcken ein: ihr Platz kommt zur Grenze hinzu (nichts geht verloren).
   const limit = MAX_KLOETZCHEN_CHARS + (head.kisten ? JSON.stringify(head.kisten).length : 0);
-  while (deltas.length > 0) {
-    const payload = JSON.stringify({ ...head, deltas });
-    if (payload.length <= limit) return payload;
-    deltas.splice(0, Math.max(1, Math.floor(deltas.length * 0.25)));
+  let start = Math.max(0, doc.deltas.length - MAX_KLOETZCHEN_DELTAS);
+  while (start < doc.deltas.length && JSON.stringify({ ...head, deltas: doc.deltas.slice(start) }).length > limit) {
+    start += Math.max(1, Math.floor((doc.deltas.length - start) * 0.25));
   }
-  return JSON.stringify({ ...head, deltas: [] });
+  const recent = doc.deltas.slice(start);
+  if (start === 0) return JSON.stringify({ ...head, deltas: recent });
+  return JSON.stringify({ ...head, v: 3, chunks: foldIntoChunks(doc.deltas.slice(0, start)), deltas: recent });
 }
 
 export function parseKloetzchenDoc(raw: string | null | undefined, profile?: Pick<KloetzchenStoreProfile, 'seed' | 'allowGuestsBuild'>): KloetzchenDocument {
@@ -121,11 +191,14 @@ export function parseKloetzchenDoc(raw: string | null | undefined, profile?: Pic
       ? Math.trunc(parsed.rev)
       : 1;
     const allowGuestsBuild = typeof parsed.allowGuestsBuild === 'boolean' ? parsed.allowGuestsBuild : (profile?.allowGuestsBuild ?? true);
-    const deltas = parseVoxelDeltas(
+    const recent = parseVoxelDeltas(
       JSON.stringify(parsed.deltas ?? []),
       STREAMING_VOXEL_WORLD_BOUNDS,
       MAX_KLOETZCHEN_DELTAS,
     );
+    // v3 (WA-I1): ältere Änderungen als Chunk-Abbilder vor die jüngsten; v1/v2 haben keine und laden wie bisher.
+    const older = unfoldChunks(parsed.chunks);
+    const deltas = older.length > 0 ? mergeDeltaLists(older, recent) : recent;
     // Version 1 kennt keine Kisten; ein v1-Dokument lädt wie bisher, ein v2-Dokument bringt seine Kisten mit.
     const kisten = parseKisten(parsed.kisten);
     return {
@@ -150,11 +223,14 @@ export function loadStoredKloetzchenDoc(profile?: KloetzchenStoreProfile): Kloet
   }
 }
 
-export function saveStoredKloetzchenDoc(doc: KloetzchenDocument, profile?: Pick<KloetzchenStoreProfile, 'storageKey'>): void {
-  if (typeof window === 'undefined') return;
+/** Speichert das Dokument; `false`, wenn der Speicher des Geräts es nicht aufnimmt (voll oder privater Modus). */
+export function saveStoredKloetzchenDoc(doc: KloetzchenDocument, profile?: Pick<KloetzchenStoreProfile, 'storageKey'>): boolean {
+  if (typeof window === 'undefined') return true;
   try {
     window.localStorage.setItem(profile?.storageKey ?? KLOETZCHEN_STORAGE_KEY, serializeKloetzchenDoc(doc));
+    return true;
   } catch {
-    // Speicherlimit oder privater Modus
+    // Speicherlimit oder privater Modus: der alte Stand bleibt, die Oberfläche zeigt einen Hinweis.
+    return false;
   }
 }

@@ -52,6 +52,28 @@ export {
   type RoomSnapshot,
   type ConnectionFlags,
 } from './room';
+export {
+  WORLD_CHUNKS_MAX,
+  WORLD_CHUNKS_NEARLY_FULL,
+  WORLD_CHUNK_BATCH_CHARS,
+  WORLD_CHUNK_CELLS,
+  WORLD_CHUNK_REQUEST_MAX,
+  WORLD_CHUNK_STORAGE_PREFIX,
+  WorldChunkStore,
+  decodeWorldChunk,
+  encodeWorldChunk,
+  packWorldChunkPieces,
+  parseWorldChunkKey,
+  splitWorldChunk,
+  worldCellValue,
+  worldChunkDeltas,
+  worldChunkKey,
+  worldChunkMessage,
+  worldChunkPieceCells,
+  type WorldChunkNotice,
+  type WorldChunkPiece,
+  type WorldChunkRuns,
+} from './worldChunks';
 export { serverBotRunner } from './server-bots';
 export { CLIENT_BURST, CLIENT_ID_PATTERN, CLIENT_PARAM, CLIENT_PER_SECOND, MessageBudget, accessFor, parseClientId, type Access } from './access';
 export { OnlineSession, extrapolateClock, seatConfigs, type OnlineSessionDeps } from './client';

@@ -28,6 +28,7 @@ import {
   WORLD_POSE_MAX,
   WORLD_STATE_BATCH,
   WORLD_STATE_MAX_DELTAS,
+  decodeWorldChunk,
   parseClientMessage,
   worldPosePosition,
   type ClientMessage,
@@ -1969,7 +1970,7 @@ describe('Weltstand im Raum (#1672)', () => {
     expect(events(ben).length).toBe(0);
   });
 
-  it('merkt sich Neustart und Rechte, hält höchstens 2048 und überlebt die Wiederherstellung', () => {
+  it('merkt sich Neustart und Rechte, hält alle Änderungen je Chunk und überlebt die Wiederherstellung', () => {
     const { env, anna, annaId, events } = setup3();
     anna.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 1, p: { type: 'reset', by: annaId, seed: 'neu' } }) });
     anna.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 2, p: { type: 'setRights', by: annaId, allowGuestsBuild: false } }) });
@@ -1980,9 +1981,13 @@ describe('Weltstand im Raum (#1672)', () => {
     const snap = JSON.parse(JSON.stringify(env.room.snapshot()));
     expect(snap.worldState.seed).toBe('neu');
     expect(snap.worldState.allowGuests).toBe(false);
-    expect(snap.worldState.deltas.length).toBe(WORLD_STATE_MAX_DELTAS);
+    // Seit WA-I1 (#1844) geht nichts mehr verloren: alle Zellen stehen im Chunk-Abbild.
+    const cells = (st: { chunks?: Record<string, number[]> } | undefined) => Object.values(st?.chunks ?? {}).reduce((n, r) => n + (decodeWorldChunk(r)?.size ?? 0), 0);
+    expect(snap.worldState.deltas).toBeUndefined();
+    // (Eine Änderung fällt der Rate von 10 Ereignissen je Sekunde neben Neustart und Rechten zum Opfer.)
+    expect(cells(snap.worldState)).toBe(WORLD_STATE_MAX_DELTAS + 19);
     const restored = Room.restore(snap, env.deps);
-    expect(restored.snapshot().worldState?.deltas.length).toBe(WORLD_STATE_MAX_DELTAS);
+    expect(cells(restored.snapshot().worldState)).toBe(WORLD_STATE_MAX_DELTAS + 19);
     void events;
   });
 

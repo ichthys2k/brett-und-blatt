@@ -7,6 +7,7 @@ import { ackNotes, addNote, applyReport, decideBind, decideRedeem, depositCode, 
 import Anthropic from '@anthropic-ai/sdk';
 import { AI_MAX_CARDS, AI_TOPIC_MAX, isAiMode, learnJob, sanitizeMix } from '@brett-und-blatt/engine';
 import { FEATURE_OFF_MESSAGE, classFeatureBlocked, featureOnFor, featuresAnswer, featuresFromEnv, featuresMessage, testCodesFromEnv, type Feature } from '@brett-und-blatt/online';
+import { WORLD_CHUNK_STORAGE_PREFIX } from '@brett-und-blatt/online';
 import { AI_PLATFORM_MODEL, aiCodeAllowed, aiCostMicros, allowedOrgsFromEnv, budgetFromEnv, checkAiQuota, classAiAllowance, orgAiAllowance, recordAiUse, rollAiQuota, teacherLimitFromEnv, usedBy, type AiCheck, type AiQuotaState, type AiWho } from '@brett-und-blatt/online';
 import {
   FLOW_TTL_MS,
@@ -1775,6 +1776,8 @@ export class GameRoom extends DurableObject<Env> {
       const snapshot = await ctx.storage.get<RoomSnapshot>('room');
       if (!snapshot) return;
       this.room = Room.restore(snapshot, this.deps());
+      // Welt-Räume (WA-I1): Chunk-Abbilder liegen unter eigenen Schlüsseln; sie gehen alten Delta-Listen im Schnappschuss vor.
+      if (snapshot.world) this.room.restoreWorldChunks(await ctx.storage.list({ prefix: WORLD_CHUNK_STORAGE_PREFIX }));
       for (const ws of ctx.getWebSockets()) {
         const attachment = ws.deserializeAttachment() as Attachment;
         this.sockets.set(attachment.id, ws);
@@ -2015,6 +2018,7 @@ export class GameRoom extends DurableObject<Env> {
       changed: () => void this.persist(),
       worldChecks: this.env.WELT_PRUEFUNG !== '0',
       worldState: this.env.WELT_STAND !== '0',
+      worldChunksApart: true,
       // Brille, Sprachchat und Echtzeit-Welt (#351, #352, #1616) hängen an der Verbindung, damit sie das Schlafen des Raums überstehen.
       flagsChanged: (id, flags) => {
         const ws = this.sockets.get(id);
@@ -2061,11 +2065,25 @@ export class GameRoom extends DurableObject<Env> {
   private async persist(): Promise<void> {
     const room = this.room;
     if (!room) return;
+    await this.writeWorldChunks(room);
     await this.ctx.storage.put('room', room.snapshot());
     const wake = room.nextWakeup();
     if (wake !== null) await this.ctx.storage.setAlarm(Math.max(wake, Date.now() + 50));
     await this.syncRegistry();
     await this.reportMatch();
+  }
+
+  /**
+   * Welt-Räume (WA-I1): geänderte Chunk-Abbilder vor dem Schnappschuss schreiben, je Aufruf höchstens 128 Schlüssel
+   * (Grenze des Durable-Object-Speichers); ein Abbild ist höchstens etwa 32 KB groß (unter 128 KiB je Wert).
+   */
+  private async writeWorldChunks(room: Room): Promise<void> {
+    const writes = room.takeWorldChunkWrites();
+    if (writes.size === 0) return;
+    const puts = [...writes].filter((e): e is [string, string] => e[1] !== null);
+    const deletes = [...writes].filter((e) => e[1] === null).map(([key]) => key);
+    for (let i = 0; i < puts.length; i += 128) await this.ctx.storage.put(Object.fromEntries(puts.slice(i, i + 128)));
+    for (let i = 0; i < deletes.length; i += 128) await this.ctx.storage.delete(deletes.slice(i, i + 128));
   }
 
   /** Meldet das Ergebnis einer Turnierpartie. Klappt das nicht, versucht es der Wecker erneut. */

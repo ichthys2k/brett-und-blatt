@@ -33,6 +33,7 @@ import { PHRASE_RADIUS, isPhraseId, phraseTake } from './phrases';
 import { inSocialRange, isSocialType, socialEventValid, socialInviteTake, socialKindOf, socialRadius, socialReplyTake, SOCIAL_INVITE_TYPES } from './social';
 import { TAVERN_CAPACITY, TavernReports, tavernName } from './tavern';
 import { WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
+import { WORLD_CHUNK_STORAGE_PREFIX, WorldChunkStore, worldChunkMessage, worldChunkNoticePayload, worldChunkReplyPayload, worldChunkRequestTake } from './worldChunks';
 import type { RoomReport } from './tournament';
 import { SERIES_PAUSE_MS, forfeitSeries, newSeries, recordSeriesGame, type SeriesState } from './tournament/best-of';
 import {
@@ -127,7 +128,10 @@ export function worldPosePosition(packet: string): readonly [number, number] | n
 }
 /** Welt-Räume (#1671): Größte erlaubte Chunk-Koordinate (Weltrand ±32 plus Spielraum) und Höhe in Chunks. */
 export const WORLD_DELTA_MAX_CHUNK = 64;
-/** Welt-Räume (#1672): So viele Block-Änderungen hält der Raum höchstens (wie das Dokument im Client). */
+/**
+ * Welt-Räume (#1672): So viele Block-Änderungen bekommt ein Nachzügler höchstens als alte Stapel `deltas` (für Clients
+ * ohne Chunk-Anfrage). Der Raum selbst hält seit WA-I1 (#1844) alle Änderungen je Chunk (`worldChunks.ts`).
+ */
 export const WORLD_STATE_MAX_DELTAS = 2048;
 /** Welt-Räume (#1672): Größe eines Stapels beim Nachliefern (muss in eine Nachricht von 8000 Zeichen passen). */
 export const WORLD_STATE_BATCH = 250;
@@ -350,6 +354,11 @@ export interface RoomDeps {
   worldChecks?: boolean;
   /** Welt-Räume (#1672): Stand der Welt im Raum halten und Nachzüglern liefern. Fehlt oder `true`: an; `false`: aus. */
   worldState?: boolean;
+  /**
+   * Welt-Räume (WA-I1): Der Adapter speichert die Chunk-Abbilder selbst, getrennt vom Schnappschuss
+   * (`takeWorldChunkWrites`, `restoreWorldChunks`). Fehlt: die Abbilder stehen im Schnappschuss (`worldState.chunks`).
+   */
+  worldChunksApart?: boolean;
   /** Bedenkzeit der Bots je Stufe – auf dem Server eventuell knapper. */
   botBudgetMs?: Partial<Record<BotLevel, number>>;
   /** Mindest-Bedenkzeit der Bots in rundenbasierten Spielen (`SessionDeps.botPauseMs`); fehlt: ohne Pause. */
@@ -455,8 +464,11 @@ export interface RoomSnapshot {
   world?: true;
   /** Offene Runde eines 3D-Spiels (Kennung wie `OpenRoomListing.hub`). */
   hub?: string;
-  /** Stand der Welt (#1672): Startwert, Gäste-Baurecht und Block-Änderungen `[cx, cy, cz, idx, block]`. */
-  worldState?: { seed: string | null; allowGuests: boolean; deltas: number[][]; kisten?: Record<string, NonNullable<ReturnType<typeof worldKisteContainer>>> };
+  /**
+   * Stand der Welt (#1672): Startwert, Gäste-Baurecht, Kisten und Block-Änderungen. Seit WA-I1 je Chunk als Abbild
+   * (`chunks`, nur ohne eigenen Speicher des Adapters); `deltas` `[cx, cy, cz, idx, block]` lesen nur noch alte Stände.
+   */
+  worldState?: { seed: string | null; allowGuests: boolean; deltas?: number[][]; chunks?: Record<string, number[]>; kisten?: Record<string, NonNullable<ReturnType<typeof worldKisteContainer>>> };
 }
 
 /**
@@ -499,7 +511,10 @@ export class Room {
   /** Welt-Räume (#1671): zuletzt gemeldetes Baurecht für Gäste (Standard: erlaubt, wie im Startdokument). */
   private worldAllowGuests = true;
   private worldSeed: string | null = null;
-  private worldDeltas = new Map<string, number[]>();
+  /** Block-Änderungen je Chunk (WA-I1, #1844). */
+  private worldChunks = new WorldChunkStore();
+  /** Eimer für Chunk-Anfragen je Mitglied (WA-I1). */
+  private worldChunkBuckets = new Map<string, { tokens: number; at: number }>();
   /** Kisten als Blöcke (#1843): Behälter je Ort „x,y,z“, zuletzt von der Raumleitung gemeldet. */
   private worldKisten = new Map<string, NonNullable<ReturnType<typeof worldKisteContainer>>>();
   private worldSavedAt = 0;
@@ -970,12 +985,12 @@ export class Room {
       ...(this.dorf ? { dorf: true as const } : {}),
       ...(this.worldRoom ? { world: true as const } : {}),
       ...(this.hub ? { hub: this.hub } : {}),
-      ...(this.worldRoom && (this.worldDeltas.size > 0 || this.worldKisten.size > 0 || this.worldSeed !== null || !this.worldAllowGuests)
+      ...(this.worldRoom && (this.worldChunks.size > 0 || this.worldKisten.size > 0 || this.worldSeed !== null || !this.worldAllowGuests)
         ? {
             worldState: {
               seed: this.worldSeed,
               allowGuests: this.worldAllowGuests,
-              deltas: [...this.worldDeltas.values()],
+              ...(this.worldChunks.size > 0 && !this.deps.worldChunksApart ? { chunks: this.worldChunks.toRecord() } : {}),
               ...(this.worldKisten.size > 0 ? { kisten: Object.fromEntries(this.worldKisten) } : {}),
             },
           }
@@ -1010,7 +1025,7 @@ export class Room {
     if (snapshot.worldState) {
       room.worldSeed = snapshot.worldState.seed;
       room.worldAllowGuests = snapshot.worldState.allowGuests;
-      for (const d of snapshot.worldState.deltas) room.worldDeltas.set(`${d[0]},${d[1]},${d[2]},${d[3]}`, d);
+      room.restoreWorldState(snapshot.worldState);
       for (const [key, c] of Object.entries(snapshot.worldState.kisten ?? {})) {
         const clean = worldKisteContainer({ containers: { [WORLD_KISTE_CONTAINER]: c } });
         if (clean && room.worldKisten.size < WORLD_KISTEN_MAX && /^-?\d+,\d+,-?\d+$/.test(key)) room.worldKisten.set(key, clean);
@@ -2570,6 +2585,7 @@ export class Room {
     if (!this.worldConnections.has(connectionId)) return;
     const now = this.deps.now();
     if (this.moderated() && this.tavernReports.hiddenUntil(member.id, now) !== null) return;
+    if (message.type === 'worldEvent' && this.worldRoom && this.answerWorldChunks(connectionId, member, message.payload, now)) return;
     const limits = this.worldLimits.get(connectionId) ?? { pose: -WORLD_POSE_INTERVAL_MS, farAt: -WORLD_FAR_POSE_INTERVAL_MS, events: [] };
     this.worldLimits.set(connectionId, limits);
     if (message.type === 'worldPose') {
@@ -2620,7 +2636,7 @@ export class Room {
         if (radius !== null && message.to !== undefined && !inSocialRange(this.worldPositions.get(member.id), this.worldPositions.get(message.to), radius)) return;
       }
       this.noteWorldRights(message.payload, member.id);
-      this.noteWorldState(message.payload, now);
+      this.noteWorldState(message.payload, now, (payload) => this.deps.send(connectionId, { type: 'worldEvent', from: member.id, payload }));
     }
     if (message.to !== undefined) {
       const target = this.members.get(message.to);
@@ -2675,7 +2691,7 @@ export class Room {
   }
 
   /** Hält Block-Änderungen und Startwert der Welt im Raum fest (#1672); gespeichert höchstens alle `WORLD_STATE_SAVE_MS`. */
-  private noteWorldState(payload: string, now: number): void {
+  private noteWorldState(payload: string, now: number, notify?: (payload: string) => void): void {
     if (this.deps.worldState === false || !payload.includes('"e"')) return;
     let p: { type?: unknown; seed?: unknown; delta?: unknown; deltas?: unknown; pos?: unknown; sync?: unknown } | undefined;
     try {
@@ -2687,7 +2703,7 @@ export class Room {
     if (!p) return;
     if (p.type === 'reset' && typeof p.seed === 'string') {
       this.worldSeed = p.seed;
-      this.worldDeltas.clear();
+      this.worldChunks.clear();
       this.worldKisten.clear();
     } else if (p.type === 'kiste' && p.pos !== undefined) {
       // Kiste als Block (#1843): den bestätigten Stand der Raumleitung festhalten (leer = Eintrag entfällt).
@@ -2698,17 +2714,9 @@ export class Room {
       else if (this.worldKisten.has(key) || this.worldKisten.size < WORLD_KISTEN_MAX) this.worldKisten.set(key, c);
       else return;
     } else if ((p.type === 'delta' && Array.isArray(p.delta)) || (p.type === 'bau' && Array.isArray(p.deltas))) {
-      const list = p.type === 'bau' ? (p.deltas as number[][]) : [p.delta as number[]];
-      for (const d of list) {
-        const key = `${d[0]},${d[1]},${d[2]},${d[3]}`;
-        this.worldDeltas.delete(key);
-        // Das 6. Element (Zustand) nur, wenn es nicht 0 ist: so bleiben alte 5er-Stände gleich.
-        this.worldDeltas.set(key, d[5] ? [d[0]!, d[1]!, d[2]!, d[3]!, d[4]!, d[5]] : [d[0]!, d[1]!, d[2]!, d[3]!, d[4]!]);
-        if (this.worldDeltas.size > WORLD_STATE_MAX_DELTAS) {
-          const oldest = this.worldDeltas.keys().next().value;
-          if (oldest !== undefined) this.worldDeltas.delete(oldest);
-        }
-      }
+      // Je Chunk festhalten (WA-I1): kein stilles Verwerfen; über `WORLD_CHUNKS_MAX` hinaus ein ruhiger Hinweis.
+      const notice = this.worldChunks.apply(p.type === 'bau' ? (p.deltas as number[][]) : [p.delta as number[]]);
+      if (notice) notify?.(worldChunkNoticePayload(notice));
     } else if (p.type !== 'setRights') return;
     this.worldDirty = true;
     if (now - this.worldSavedAt >= WORLD_STATE_SAVE_MS) {
@@ -2728,19 +2736,59 @@ export class Room {
     if (!hostId || hostId === member.id) return;
     const host = this.members.get(hostId);
     if (host && [...host.connections].some((c) => this.worldConnections.has(c))) return;
-    if (this.worldSeed === null && this.worldDeltas.size === 0 && this.worldKisten.size === 0 && this.worldAllowGuests) return;
+    if (this.worldSeed === null && this.worldChunks.size === 0 && this.worldKisten.size === 0 && this.worldAllowGuests) return;
     let seq = 1;
     const send = (p: Record<string, unknown>) =>
       this.deps.send(connectionId, { type: 'worldEvent', from: hostId, payload: JSON.stringify({ k: 'e', s: seq++, p }) });
     if (this.worldSeed !== null) send({ type: 'reset', seed: this.worldSeed, by: hostId });
     if (!this.worldAllowGuests) send({ type: 'setRights', allowGuestsBuild: false, by: hostId });
-    const all = [...this.worldDeltas.values()];
+    // Alte Stapel für Clients ohne Chunk-Anfrage, die nächsten Änderungen zuerst; neue Clients fragen je Chunk (WA-I1).
+    const all = this.worldChunks.nearestDeltas(this.worldPositions.get(member.id) ?? null, WORLD_STATE_MAX_DELTAS);
     for (let i = 0; i < all.length; i += WORLD_STATE_BATCH) send({ type: 'deltas', deltas: all.slice(i, i + WORLD_STATE_BATCH), by: hostId });
     // Kisten als Blöcke (#1843): der letzte Stand je Ort, im Namen der Raumleitung.
     for (const [key, c] of this.worldKisten) {
       const [x, y, z] = key.split(',').map(Number);
       send({ type: 'kiste', pos: [x, y, z], sync: { state: { containers: { [WORLD_KISTE_CONTAINER]: c }, seen: {}, acks: {} } }, by: hostId });
     }
+  }
+
+  /**
+   * Chunk-Anfragen (WA-I1): `chunk?` beantwortet der Raum selbst – auch wenn die Raumleitung da ist – mit den
+   * genannten Chunks, die nächsten zuerst; `chunk` und `welt-voll` schickt nur der Server (verworfen). `true`, wenn
+   * die Nachricht damit erledigt ist.
+   */
+  private answerWorldChunks(connectionId: string, member: Member, payload: string, now: number): boolean {
+    const msg = worldChunkMessage(payload);
+    if (!msg) return false;
+    if (msg.kind === 'server' || this.deps.worldState === false || msg.keys.length === 0) return true;
+    const bucket = this.worldChunkBuckets.get(member.id) ?? { tokens: Infinity, at: now };
+    this.worldChunkBuckets.set(member.id, bucket);
+    if (!worldChunkRequestTake(bucket, now)) return true;
+    for (const list of this.worldChunks.reply(msg.keys, this.worldPositions.get(member.id) ?? null)) {
+      this.deps.send(connectionId, { type: 'worldEvent', from: member.id, payload: worldChunkReplyPayload(list) });
+    }
+    return true;
+  }
+
+  /** Übernimmt den Weltstand eines Schnappschusses; alte Delta-Listen werden zu Chunk-Abbildern (Migration, WA-I1). */
+  private restoreWorldState(state: NonNullable<RoomSnapshot['worldState']>): void {
+    if (Array.isArray(state.deltas) && state.deltas.length > 0) this.worldChunks.apply(state.deltas, true);
+    for (const [key, runs] of Object.entries(state.chunks ?? {})) this.worldChunks.load(key, runs);
+  }
+
+  /** Adapter mit eigenem Speicher (WA-I1): übernimmt gespeicherte Abbilder (`chunk:<cx>,<cy>,<cz>` → Lauflängen). */
+  restoreWorldChunks(entries: Iterable<[string, unknown]>): void {
+    for (const [key, value] of entries) {
+      const bare = key.startsWith(WORLD_CHUNK_STORAGE_PREFIX) ? key.slice(WORLD_CHUNK_STORAGE_PREFIX.length) : key;
+      this.worldChunks.load(bare, value);
+    }
+  }
+
+  /** Adapter mit eigenem Speicher (WA-I1): seit dem letzten Aufruf geänderte Abbilder unter ihrem Speicherschlüssel (`null` = löschen). */
+  takeWorldChunkWrites(): Map<string, string | null> {
+    const out = new Map<string, string | null>();
+    for (const [key, value] of this.worldChunks.takeWrites()) out.set(WORLD_CHUNK_STORAGE_PREFIX + key, value);
+    return out;
   }
 
   /** Merkt sich, ob der Raumleiter das Mitbauen erlaubt (aus seinem `setRights`). */

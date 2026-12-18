@@ -242,5 +242,44 @@ for (let i = 0; i < 80; i++) cli.send({ type: 'ping' });
 check((await tooFast) !== null, 'zu viele Nachrichten eines fremden Clients werden gebremst');
 cli.close();
 
+// Welt-Raum (WA-I1, #1844): der Raum hält Bauten je Chunk und liefert sie auf Anfrage, die nächsten zuerst.
+const worldCreated = await fetch(`${base}/rooms`, {
+  method: 'POST',
+  headers: { Origin: origin, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ isPublic: false, world: true }),
+});
+const { code: worldCode } = await worldCreated.json();
+const builder = await client(worldCode, 'Baumeisterin');
+builder.send({ type: 'world', on: true });
+const bauStapel = (cx, from) => Array.from({ length: 64 }, (_, i) => [cx, 1, 0, from + i, 3]);
+let bauSeq = 1;
+for (const cx of [5, 0, 2]) {
+  for (const from of [0, 64]) {
+    builder.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: bauSeq++, p: { type: 'bau', by: builder.you, deltas: bauStapel(cx, from) } }) });
+  }
+}
+await new Promise((r) => setTimeout(r, 300));
+const visitor = await client(worldCode, 'Gast');
+visitor.send({ type: 'world', on: true });
+const chunkAnswers = [];
+const allChunks = new Promise((resolve) => {
+  const started = Date.now();
+  const tick = setInterval(() => {
+    chunkAnswers.splice(0, chunkAnswers.length, ...visitor.messages.filter((m) => m.type === 'worldEvent' && m.from === visitor.you && m.payload.includes('"chunk"')));
+    const cells = chunkAnswers.flatMap((m) => JSON.parse(m.payload).p.list).reduce((n, piece) => n + piece.r.reduce((a, v, i) => (i % 2 === 0 && piece.r[i + 1] !== -1 ? a + v : a), 0), 0);
+    if (cells >= 384 || Date.now() - started > 5000) {
+      clearInterval(tick);
+      resolve(cells);
+    }
+  }, 50);
+});
+visitor.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 0, p: { type: 'chunk?', by: visitor.you, c: [[0, 1, 0], [2, 1, 0], [5, 1, 0], [9, 1, 9]] } }) });
+const chunkCells = await allChunks;
+check(chunkCells === 384, `Welt-Raum liefert Bauten je Chunk auf Anfrage (#1844): ${chunkCells} Zellen`);
+const order = chunkAnswers.flatMap((m) => JSON.parse(m.payload).p.list.map((piece) => piece.c[0]));
+check(order.join(',') === '0,2,5' && chunkAnswers.every((m) => m.payload.length < 8000), `Chunks kommen (ohne bekannte Lage in der angefragten Reihenfolge) in Stapeln unter 8 000 Zeichen: ${order.join(",")}`);
+builder.close();
+visitor.close();
+
 console.log(failures === 0 ? '\nAlles in Ordnung.' : `\n${failures} Prüfung(en) fehlgeschlagen.`);
 process.exit(failures === 0 ? 0 : 1);

@@ -206,8 +206,12 @@ import {
   type KloetzchenNetSnapshot,
   type KloetzchenRemoteDiagnostics,
 } from '../net';
+import { CHUNK_REQUEST_INTERVAL_MS, ChunkFetcher, parseServerChunkMessage, type ServerChunkMessage } from '../chunkNet';
 import {
+  KLOETZCHEN_FULL_NOTICE,
   KLOETZCHEN_NEARLY_FULL_NOTICE,
+  KLOETZCHEN_STORAGE_FULL_NOTICE,
+  appendDeltasToDoc,
   createStarterKloetzchenDoc,
   kloetzchenNearlyFull,
   loadStoredKloetzchenDoc,
@@ -1420,6 +1424,8 @@ export function KloetzchenStage({
   youIdRef.current = you ?? 'lokal';
 
   const transportRef = useRef<MeshHostTransport<KloetzchenNetEvent, KloetzchenNetSnapshot> | null>(null);
+  /** Welt-Räume (WA-I1): fragt geladene Chunks beim Server an; `null` außerhalb von Welt-Räumen. */
+  const chunkFetchRef = useRef<ChunkFetcher | null>(null);
   const kisteRef = useRef<KisteNet | null>(kiste);
   kisteRef.current = kiste;
   const kistenRef = useRef<KistenAccess | null>(kisten);
@@ -1617,6 +1623,7 @@ export function KloetzchenStage({
           grid.ensureChunk(n);
         }
         st.meshed.add(key);
+        chunkFetchRef.current?.want([c]);
         meshChunkList([c]);
         budget -= 1;
       }
@@ -1684,6 +1691,7 @@ export function KloetzchenStage({
       }
       if (deltas.length === 0) return deltas;
       meshAfterDeltas(dirtyAll, deltas);
+      chunkFetchRef.current?.noteLocal(deltas);
       const actor = youIdRef.current;
       const ev: KloetzchenNetEvent =
         deltas.length === 1
@@ -1944,6 +1952,7 @@ export function KloetzchenStage({
     if (batch.length > 0) {
       stempelLastBauRef.current = now;
       meshAfterDeltas(dirtyAll, batch);
+      chunkFetchRef.current?.noteLocal(batch);
       const ev: KloetzchenNetEvent = { type: 'bau', deltas: batch, by: youIdRef.current, v: KLOETZCHEN_BLOCK_FORMAT };
       const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
       onDocumentChanged(nextDoc, ev);
@@ -1982,12 +1991,38 @@ export function KloetzchenStage({
     const timer = window.setTimeout(() => {
       if (cancelled) return;
 
+      // Welt-Räume (WA-I1, #1844): Chunks je Bedarf beim Server holen; Antworten tragen die eigene Kennung als Absender.
+      const fetcher = latestRoomRef.current?.world === true ? new ChunkFetcher() : null;
+      chunkFetchRef.current = fetcher;
+      const wantLoaded = () => fetcher?.want([...gridRef.current.chunks.values()].map((c) => c.coord));
+      const onServerChunks = (msg: ServerChunkMessage) => {
+        if (msg.kind === 'notice') {
+          onNoticeRef.current(msg.notice === 'voll' ? KLOETZCHEN_FULL_NOTICE : KLOETZCHEN_NEARLY_FULL_NOTICE, 'info');
+          return;
+        }
+        const deltas = fetcher?.accept(msg.deltas) ?? [];
+        if (deltas.length === 0) return;
+        meshAfterDeltas(gridRef.current.applyDeltas(deltas), deltas);
+        onDocumentChangedRef.current(appendDeltasToDoc(docRef.current, deltas));
+      };
       const bridge: WorldRoomBridge = {
         send: (msg) => connection.send(msg),
         onRtc: (handler) => connection.onRtc((m) => handler({ from: m.from, signal: m.signal })),
         onWorldPose: (handler) => connection.onWorldPose((m) => handler({ from: m.from, packet: m.packet })),
-        onWorldEvent: (handler) => connection.onWorldEvent((m) => handler({ from: m.from, payload: m.payload })),
+        onWorldEvent: (handler) =>
+          connection.onWorldEvent((m) => {
+            const own = fetcher && m.from === you ? parseServerChunkMessage(m.payload) : null;
+            if (own) onServerChunks(own);
+            else handler({ from: m.from, payload: m.payload });
+          }),
       };
+      const chunkTimer = fetcher
+        ? window.setInterval(() => {
+            const payload = fetcher.takeRequest(you);
+            if (payload) connection.send({ type: 'worldEvent', payload });
+          }, CHUNK_REQUEST_INTERVAL_MS)
+        : null;
+      wantLoaded();
 
       const transport = new MeshHostTransport<KloetzchenNetEvent, KloetzchenNetSnapshot>({
         bridge,
@@ -2071,6 +2106,8 @@ export function KloetzchenStage({
           meshAfterDeltas(gridRef.current.applyDeltas(ev.deltas), ev.deltas);
         } else if (ev.type === 'reset') {
           rebuildFromDoc(nextDoc);
+          fetcher?.reset();
+          wantLoaded();
         } else if (ev.type === 'setRights') {
           transport.setAllowBuild(nextDoc.allowGuestsBuild);
           onHostRightsChangeRef.current(nextDoc.allowGuestsBuild);
@@ -2084,6 +2121,9 @@ export function KloetzchenStage({
         transport.setAllowBuild(nextDoc.allowGuestsBuild);
         onHostRightsChangeRef.current(nextDoc.allowGuestsBuild);
         rebuildFromDoc(nextDoc);
+        // Der Server hält den neuesten Stand je Chunk: nach dem Schnappschuss neu anfragen (WA-I1).
+        fetcher?.reset();
+        wantLoaded();
         onDocumentChangedRef.current(nextDoc);
         if (snap.kiste) kisteNet?.receiveSnapshot(snap.kiste);
         kistenNet?.receiveSnapshot();
@@ -2128,6 +2168,8 @@ export function KloetzchenStage({
         offJoin();
         if (dayTimer !== null) window.clearInterval(dayTimer);
         if (kisteTimer !== null) window.clearInterval(kisteTimer);
+        if (chunkTimer !== null) window.clearInterval(chunkTimer);
+        if (chunkFetchRef.current === fetcher) chunkFetchRef.current = null;
         kisteNet?.attach(null);
         kistenNet?.attach(null);
         offConn();
@@ -2705,18 +2747,23 @@ export function KloetzchenWorldView({
 
   // Ruhiger Hinweis (Statusbereich des HUD, ohne Drucksprache), sobald 90 % der Änderungen belegt sind; einmal je Sitzung.
   const nearlyFullShownRef = useRef(false);
+  const storageFullShownRef = useRef(false);
   const feedRef = useRef(feed);
   feedRef.current = feed;
   const handleDocumentChanged = useCallback(
     (nextDoc: KloetzchenDocument, syncEvent?: KloetzchenNetEvent) => {
-      if (!nearlyFullShownRef.current && kloetzchenNearlyFull(nextDoc.deltas.length)) {
+      if (!nearlyFullShownRef.current && kloetzchenNearlyFull(nextDoc)) {
         nearlyFullShownRef.current = true;
         feedRef.current.push(KLOETZCHEN_NEARLY_FULL_NOTICE, 'info');
       }
       docRef.current = nextDoc;
       setDoc(nextDoc);
       if (!code || isHost) {
-        saveStoredKloetzchenDoc(nextDoc, variant);
+        // Passt die Welt nicht mehr in den Speicher des Geräts: einmal ruhig sagen statt still zu verlieren (WA-I1).
+        if (!saveStoredKloetzchenDoc(nextDoc, variant) && !storageFullShownRef.current) {
+          storageFullShownRef.current = true;
+          feedRef.current.push(KLOETZCHEN_STORAGE_FULL_NOTICE, 'info');
+        }
       }
       if (syncEvent) {
         const win = window as unknown as { __kloetzchenSendEvent?: (ev: KloetzchenNetEvent) => void };
