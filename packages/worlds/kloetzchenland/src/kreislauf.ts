@@ -352,13 +352,25 @@ export function canCraft(state: KreislaufState, recipe: Recipe): boolean {
   return hudCanCraft({ [BEUTEL_ID]: beutelToContainer(state.beutel, KLOETZCHEN_ITEMS) }, [BEUTEL_ID], recipeDef(recipe));
 }
 
-/** Basteln im Beutel (`craft`, alles oder nichts). */
-export function craft(state: KreislaufState, recipeId: string): KreislaufState | null {
+/** Basteln im Beutel (`craft`, alles oder nichts); `times` mehrmals auf einmal (Rezeptbuch, H4). */
+export function craft(state: KreislaufState, recipeId: string, times = 1): KreislaufState | null {
   const recipe = RECIPES.find((r) => r.id === recipeId);
   if (!recipe) return null;
-  const beutel = viaHud(state.beutel, { type: 'craft', recipe: recipe.id, times: 1, from: [BEUTEL_ID], to: BEUTEL_ID });
+  const beutel = viaHud(state.beutel, { type: 'craft', recipe: recipe.id, times, from: [BEUTEL_ID], to: BEUTEL_ID });
   if (!beutel) return null;
-  return { ...state, beutel, gebastelt: addTo(state.gebastelt, recipe.makes.item, recipe.makes.count) };
+  return { ...state, beutel, gebastelt: addTo(state.gebastelt, recipe.makes.item, recipe.makes.count * times) };
+}
+
+/** Beutel nach einem Umschlag mit der gemeinsamen Kiste (H4): zählt weder als Fund noch als gesetzt. */
+export function withBeutel(state: KreislaufState, beutel: Beutel): KreislaufState {
+  return { ...state, beutel };
+}
+
+/** Zurückgegebenes aus der Kiste in den Beutel legen (Rest beim Hineinlegen, Genommenes beim Herausnehmen). */
+export function receiveIntoBeutel(state: KreislaufState, stacks: readonly { item: string; count: number }[]): KreislaufState {
+  let beutel = state.beutel;
+  for (const s of stacks) beutel = viaHud(beutel, { type: 'grant', to: [BEUTEL_ID], stacks: [{ item: s.item, count: s.count }], reason: 'kiste' }) ?? beutel;
+  return { ...state, beutel };
 }
 
 /** Beim Setzen einen Block aus dem Beutel nehmen (`consume`); `null`, wenn keiner da ist. */

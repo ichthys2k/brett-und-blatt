@@ -80,25 +80,7 @@
   cursor: not-allowed;
 }
 
-.b3d-stats {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.48rem;
-  font-size: 0.77rem;
-  color: var(--color-muted);
-}
-
-.b3d-stat {
-  white-space: nowrap;
-}
-
-.b3d-stat-strong {
-  color: var(--color-ink);
-  font-weight: 700;
-}
-
-.b3d-stat-warn {
+.b3d-task-hinweis {
   color: #b43c2a;
   font-weight: 700;
 }
@@ -130,125 +112,6 @@
   height: 100%;
   outline: none;
   touch-action: none;
-}
-
-.b3d-palette {
-  position: absolute;
-  left: 0.65rem;
-  top: 0.65rem;
-  bottom: 0.65rem;
-  z-index: 3;
-  width: min(232px, calc(100% - 1.3rem));
-  display: flex;
-  flex-direction: column;
-  gap: 0.42rem;
-  padding: 0.55rem;
-  border-radius: 12px;
-  border: 1px solid var(--color-line);
-  background: color-mix(in srgb, var(--color-surface) 93%, transparent);
-  box-shadow: 0 8px 24px rgba(34, 22, 10, 0.16);
-  overflow: hidden;
-}
-
-.b3d-palette-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.35rem;
-  font-size: 0.86rem;
-  font-weight: 700;
-}
-
-.b3d-cats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.22rem;
-}
-
-.b3d-cat-btn {
-  padding: 0.16rem 0.42rem;
-  border-radius: 6px;
-  border: 1px solid var(--color-line);
-  background: var(--color-bg);
-  color: var(--color-ink);
-  font: inherit;
-  font-size: 0.74rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.b3d-cat-btn[aria-pressed='true'] {
-  background: var(--color-accent);
-  color: #fffaf0;
-  border-color: var(--color-accent);
-}
-
-.b3d-catalog-list {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 0.28rem;
-  padding-right: 0.15rem;
-}
-
-.b3d-item-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.12rem;
-  padding: 0.38rem 0.5rem;
-  border-radius: 8px;
-  border: 1px solid var(--color-line);
-  background: var(--color-bg);
-  color: var(--color-ink);
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-}
-
-.b3d-item-btn[aria-pressed='true'] {
-  border-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-bg));
-  box-shadow: inset 0 0 0 1px var(--color-accent);
-}
-
-.b3d-item-title {
-  font-size: 0.82rem;
-  font-weight: 700;
-}
-
-.b3d-item-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  font-size: 0.72rem;
-  color: var(--color-muted);
-}
-
-.b3d-item-unlock {
-  color: #2f7a38;
-  font-weight: 700;
-}
-
-.b3d-toast {
-  position: absolute;
-  left: 50%;
-  bottom: 0.75rem;
-  transform: translateX(-50%);
-  z-index: 4;
-  padding: 0.38rem 0.75rem;
-  border-radius: 999px;
-  border: 1px solid var(--color-line);
-  background: color-mix(in srgb, var(--color-surface) 94%, transparent);
-  font-size: 0.8rem;
-  font-weight: 600;
-  max-width: calc(100% - 1.5rem);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  pointer-events: none;
 }
 
 .b3d-overlay {
@@ -321,19 +184,6 @@
     font-size: 0.74rem;
   }
 
-  .b3d-stats {
-    gap: 0.34rem;
-    font-size: 0.7rem;
-  }
-
-  .b3d-palette {
-    left: 0.45rem;
-    right: 0.45rem;
-    bottom: auto;
-    width: auto;
-    max-height: 46%;
-  }
-
   .b3d-task-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -396,4 +246,15 @@
   border: 1px solid var(--color-line);
   background: color-mix(in srgb, var(--color-surface) 94%, transparent);
   font-weight: 600;
+}
+
+/* Schmal: oben rechts steht die Befehlskarte (H4 #1807); der Lieferlauf rückt nach links über den Bewegen-Stick. */
+@media (max-width: 720px) {
+  .b3d-lauf {
+    top: auto;
+    right: auto;
+    left: 0.65rem;
+    bottom: 9rem;
+    align-items: flex-start;
+  }
 }
