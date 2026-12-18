@@ -411,6 +411,8 @@ function Board({
 }
 
 export const gameUi: GameUi<HangmanState, HangmanMove> = {
+  /** Tastatur-Kürzel dieses Spiels (Anleitungsfenster, #1887). */
+  keys: [{ keys: 'A bis Z', label: 'Buchstaben raten' }],
   Board,
   // Eigener Lernstoff (#795): Begriffe mit Erklärung, Antworten an den Karteikasten.
   SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="term" min={HANGMAN_LEARN_MIN} />,

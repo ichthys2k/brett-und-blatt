@@ -1132,6 +1132,7 @@ const de = {
   'phrase.again': 'Nochmal?',
   'phrase.wow': 'Wow!',
   'phrase.grr': 'Grr!',
+  'howto.keys': 'Tastatur',
   'howto.title': 'So geht’s',
   'howto.open': 'Anleitung anzeigen',
   'console.tabs': 'Bereiche',
