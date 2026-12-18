@@ -1094,6 +1094,14 @@ export class Room {
     if (this.strangers) {
       // Öffentliche Taverne (#916), öffentliches Dorf (#1837): niemand hat Rechte über andere Fremde; Melden statt Entfernen.
       if (message.type === 'kick' || message.type === 'renameMember' || message.type === 'setNamesLocked' || message.type === 'setPublic') return deny();
+      // Audit SRV-B-11: Auch die erste Person (Raumleitung) greift nicht in fremde Plätze oder Anfragen ein.
+      if (message.type === 'unseat' || message.type === 'placeMember' || message.type === 'answerJoin' || message.type === 'acceptAllJoins' || message.type === 'fillSeats') return deny();
+      if (message.type === 'setSeat') {
+        const taken = this.lobby.seats[message.index];
+        if (taken?.kind === 'human' && taken.memberId !== null) return deny();
+      }
+      if (message.type === 'setSeatCount' && this.lobby.seats.slice(message.count).some((s) => s.kind === 'human' && s.memberId !== null && s.memberId !== member.id)) return deny();
+      if (message.type === 'toLobby' && this.phase === 'playing' && (this.game?.seatMembers ?? []).some((id) => id !== null && id !== member.id)) return deny();
       if (message.type === 'reportMember') {
         const target = this.members.get(message.member);
         if (!target || target.id === member.id) return deny();

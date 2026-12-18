@@ -93,6 +93,39 @@ describe('Öffentliche Taverne (T9)', () => {
     expect(a.room().voiceOff).toBe('public');
   });
 
+  it('die Raumleitung hat keine Gewalt über fremde Plätze und Anfragen (Audit SRV-B-11)', () => {
+    const env = setup();
+    const a = env.client('a');
+    const b = env.client('b');
+    a.hello();
+    b.hello();
+    const bId = b.me().you;
+    const before = (env.inbox.get('a') ?? []).filter((m) => m.type === 'error').length;
+    for (const m of [
+      { type: 'unseat', index: 0 },
+      { type: 'placeMember', memberId: bId, index: 0 },
+      { type: 'answerJoin', memberId: bId, ok: false },
+      { type: 'acceptAllJoins' },
+      { type: 'fillSeats' },
+    ]) a.send(m);
+    expect(a.errors().length - before).toBe(5);
+    // Eigener Platz geht weiter (hier ohne Spiel: Fehler nur wegen fehlendem Platz, nicht wegen der Taverne).
+    const lobby = (env.room as unknown as { lobby: { seats: unknown[] } }).lobby;
+    lobby.seats = [{ kind: 'human', memberId: bId }, { kind: 'human', memberId: null }];
+    const errors = a.errors().length;
+    a.send({ type: 'setSeat', index: 0, seat: 'open' });
+    expect(a.errors().length).toBe(errors + 1);
+    expect((lobby.seats[0] as { memberId: string }).memberId).toBe(bId);
+    a.send({ type: 'takeSeat', index: 1 });
+    expect(a.errors().length).toBe(errors + 1);
+    expect((lobby.seats[1] as { memberId: string }).memberId).toBe(a.me().you);
+    a.send({ type: 'leaveSeat' });
+    expect((lobby.seats[1] as { memberId: string | null }).memberId).toBeNull();
+    // Verkleinern würde b vom Platz werfen.
+    a.send({ type: 'setSeatCount', count: 0 });
+    expect(a.errors().length).toBe(errors + 2);
+  });
+
   it('höchstens 16 Personen', () => {
     const env = setup();
     for (let i = 0; i < TAVERN_CAPACITY; i += 1) env.client(`p${i}`).hello();
