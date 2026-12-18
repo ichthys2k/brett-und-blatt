@@ -264,7 +264,7 @@ function collectCaptures(
         landR += dr;
         landC += dc;
       }
-      const continuing = perLanding.filter((part) => part.some((r) => r.captures.length > nextCaptured.length));
+      const continuing = perLanding.filter((part) => part.some((r) => (r.captures?.length ?? 0) > nextCaptured.length));
       for (const part of continuing.length > 0 ? continuing : perLanding) results.push(...part);
     }
   }
