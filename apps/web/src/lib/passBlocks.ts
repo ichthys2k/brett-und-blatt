@@ -30,6 +30,9 @@ import { loadHomeNotes, mergeHomeNoteLists, sameHomeNoteLists, sanitizeHomeNoteL
 import type { HomeNote } from './mailboxCore';
 import { mergeQuestStatesForSync, sameQuestState, sanitizeQuestState, type QuestState } from '@brett-und-blatt/quests';
 import { loadQuests, saveQuests } from './questStore';
+import { mergeInventoryBooks, sameInventoryBook, sanitizeInventoryBook, type InventoryBook } from '@brett-und-blatt/hud/light';
+import { loadInventoryBook, onInventoryBookChange, saveInventoryBook, setInventoryWritable } from '@brett-und-blatt/hud/store';
+import { passBook } from './passes';
 import { AI_KEYS_KEY, aiBlockOf, applyAiBlock, loadAiSettings, mergeAiBlocks, onAiSettingsChange, saveAiSettings, sameAiBlocks, sanitizeAiBlock, type AiPassBlock } from './ai/aiKeys';
 
 
@@ -324,6 +327,19 @@ export function registerWebPassBlocks(): void {
     merge: (remote, local) => mergeQuestStatesForSync(sanitizeQuestState(remote), sanitizeQuestState(local)),
     same: (a, b) => sameQuestState(sanitizeQuestState(a), sanitizeQuestState(b)),
   });
+  // Inventar der Welten (HUD H0, #1803): je Bereich und Gerät nur wachsende Zähler, je Zähler gilt das Maximum; nichts geht verloren.
+  // Bleibt beim Pass (verschlüsselt), geht weder an Lehrkraft noch an Familie.
+  registerPassBlock<InventoryBook>({
+    name: 'inventar',
+    read: () => loadInventoryBook(),
+    write: (book) => saveInventoryBook(sanitizeInventoryBook(book)),
+    sanitize: sanitizeInventoryBook,
+    merge: (remote, local) => mergeInventoryBooks(sanitizeInventoryBook(remote), sanitizeInventoryBook(local)),
+    same: (a, b) => sameInventoryBook(sanitizeInventoryBook(a), sanitizeInventoryBook(b)),
+  });
+  onInventoryBookChange(() => passSyncSoon());
+  // Ein Gast zeichnet nichts auf (#558), auch kein Inventar.
+  setInventoryWritable(() => !passBook.activeIsGuest());
   // Eigene KI-Schlüssel (#1053): nur mit „Im Spielerpass mitnehmen“; je Anbieter gewinnt die jüngere Änderung, Löschen wandert mit.
   registerPassBlock<AiPassBlock>({
     name: 'ki',

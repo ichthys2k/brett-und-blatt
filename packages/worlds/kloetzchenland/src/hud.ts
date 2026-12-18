@@ -1,0 +1,107 @@
+import type { HudSpec, ItemDef, RecipeDef } from '@brett-und-blatt/hud/light';
+import { VOXEL_BLOCK_DEFS } from '@brett-und-blatt/welt3d/light';
+
+/*
+ * HUD von Klötzchenland als Daten (HUD-Vorhaben #1802, H0 #1803; Spezifikation docs/spiele/hud-inventar.md, 6 und 7.1).
+ * Ein Zählbeutel (`pouch`, Entscheidung 2), eine Leiste aus virtuellen Plätzen, die aus dem Beutel zählen, sechs kleine
+ * Rezepte. `kreislauf.ts` rechnet über diese Tabelle und `@brett-und-blatt/hud/light`; die Oberfläche zieht in H1 um.
+ */
+
+/** Schlüssel der Fundstücke: Blockschlüssel plus `zweig`. */
+export type ItemKey =
+  | 'gras'
+  | 'erde'
+  | 'stein'
+  | 'holz'
+  | 'pflaster'
+  | 'fachwerk'
+  | 'dachziegel'
+  | 'laub'
+  | 'zweig'
+  | 'sand'
+  | 'schnee'
+  | 'planken'
+  | 'backstein'
+  | 'glas'
+  | 'erz';
+
+const swatch = (key: string, fallback: string) => ({ kind: 'swatch' as const, color: VOXEL_BLOCK_DEFS.find((b) => b.key === key)?.handColor ?? fallback });
+
+function item(id: ItemKey, name: string, category: 'natur' | 'gebaut', text: string, color = '#8a6a48'): ItemDef & { id: ItemKey } {
+  return { id, name, category, text, icon: swatch(id, color), maxStack: 99, tags: id === 'zweig' ? ['zutat'] : ['block'] };
+}
+
+/** Fundstücke in der Reihenfolge des Beutels. */
+export const KLOETZCHEN_ITEMS: readonly (ItemDef & { id: ItemKey })[] = [
+  item('gras', 'Gras', 'natur', 'Ein Block Wiese.'),
+  item('erde', 'Erde', 'natur', 'Bleibt übrig, wenn du Gras oder Erde abbaust.'),
+  item('stein', 'Stein', 'natur', 'Fester Fels.'),
+  item('holz', 'Holz', 'natur', 'Aus Baumstämmen; daraus werden Planken und Fachwerk.'),
+  item('pflaster', 'Pflaster', 'gebaut', 'Bleibt übrig, wenn du Stein abbaust.'),
+  item('fachwerk', 'Fachwerk', 'gebaut', 'Wand für dein Häuschen, gebastelt aus Holz und Pflaster.'),
+  item('dachziegel', 'Dach', 'gebaut', 'Dachziegel, gebastelt aus Erde und einem Zweig.'),
+  item('laub', 'Laub', 'natur', 'Blätter aus der Baumkrone.'),
+  item('zweig', 'Zweig', 'natur', 'Steckt manchmal im Laub.', '#7a5230'),
+  item('sand', 'Sand', 'natur', 'Daraus wird Glas.'),
+  item('schnee', 'Schnee', 'natur', 'Weiß und kühl.'),
+  item('planken', 'Planken', 'gebaut', 'Gesägtes Holz.'),
+  item('backstein', 'Backstein', 'gebaut', 'Gebrannte Erde mit Pflaster.'),
+  item('glas', 'Glas', 'gebaut', 'Durchsichtig, aus Sand.'),
+  item('erz', 'Erz', 'natur', 'Glänzt im Fels.'),
+];
+
+export const KLOETZCHEN_RECIPES: readonly RecipeDef[] = [
+  { id: 'fachwerk', name: 'Fachwerk', needs: [{ item: 'holz', count: 1 }, { item: 'pflaster', count: 1 }], makes: [{ item: 'fachwerk', count: 2 }] },
+  { id: 'dach', name: 'Dach', needs: [{ item: 'erde', count: 2 }, { item: 'zweig', count: 1 }], makes: [{ item: 'dachziegel', count: 2 }] },
+  { id: 'planken', name: 'Planken', needs: [{ item: 'holz', count: 1 }], makes: [{ item: 'planken', count: 2 }] },
+  { id: 'backstein', name: 'Backstein', needs: [{ item: 'erde', count: 2 }, { item: 'pflaster', count: 1 }], makes: [{ item: 'backstein', count: 2 }] },
+  { id: 'glas', name: 'Glas', needs: [{ item: 'sand', count: 3 }], makes: [{ item: 'glas', count: 2 }] },
+  { id: 'rasen', name: 'Rasen', needs: [{ item: 'erde', count: 1 }, { item: 'zweig', count: 1 }], makes: [{ item: 'gras', count: 2 }] },
+];
+
+/** Kennung des Zählbeutels. */
+export const BEUTEL_ID = 'beutel';
+
+export const KLOETZCHEN_HUD: HudSpec = {
+  world: 'kloetzchenland',
+  items: KLOETZCHEN_ITEMS,
+  categories: [
+    { id: 'natur', label: 'Funde' },
+    { id: 'gebaut', label: 'Gebastelt' },
+  ],
+  containers: [{ id: BEUTEL_ID, label: 'Beutel', form: 'pouch', size: KLOETZCHEN_ITEMS.length, authority: 'local' }],
+  hotbars: [
+    {
+      id: 'leiste',
+      label: 'Blockauswahl',
+      slots: (['holz', 'planken', 'fachwerk', 'dachziegel', 'pflaster', 'backstein', 'glas', 'erde', 'sand'] as const).map((id) => ({ kind: 'item' as const, item: id })),
+      counts: [BEUTEL_ID],
+      editable: true,
+    },
+  ],
+  recipes: KLOETZCHEN_RECIPES,
+  actions: [
+    { id: 'use', label: 'Abbauen', verb: 'Abbauen', icon: { kind: 'glyph', name: 'werkzeug' }, group: 'use', worldInput: 'primary', hold: true },
+    { id: 'secondary', label: 'Setzen', verb: 'Setzen', icon: { kind: 'glyph', name: 'mauer' }, group: 'build', worldInput: 'secondary' },
+    { id: 'jump', label: 'Springen', verb: 'Springen', icon: { kind: 'glyph', name: 'pfeil-lang' }, group: 'use', worldInput: 'jump' },
+    { id: 'bag', label: 'Beutel', verb: 'Beutel', icon: { kind: 'glyph', name: 'rucksack' }, group: 'inventory' },
+    { id: 'mode', label: 'Laufen oder Bauen', verb: 'Modus', icon: { kind: 'glyph', name: 'kreislauf' }, group: 'view' },
+    { id: 'drehen', label: 'Vorlage drehen', verb: 'Drehen', icon: { kind: 'glyph', name: 'wiederholen' }, group: 'build' },
+    { id: 'tisch', label: 'Tischspiel öffnen', verb: 'Tischspiel', icon: { kind: 'glyph', name: 'wuerfel' }, group: 'social' },
+  ],
+  // `B` öffnet künftig den Beutel (Entscheidung 5); Setzen bleibt auf Rechtsklick und `R`, im Modus „bauen“ dreht `R` die Vorlage.
+  bindings: [
+    { action: 'mode', device: 'keyboard', input: 'key:KeyK' },
+    { action: 'drehen', device: 'keyboard', input: 'key:KeyR', modes: ['bauen'] },
+    { action: 'drehen', device: 'gamepad', input: 'pad:dpad-left', modes: ['bauen'] },
+    { action: 'tisch', device: 'keyboard', input: 'key:KeyT' },
+    { action: 'tisch', device: 'gamepad', input: 'pad:dpad-right' },
+  ],
+  modes: [
+    { id: 'laufen', label: 'Laufen', hotbar: 'leiste', touchActions: ['use', 'secondary', 'tisch'], pointer: 'locked', crosshair: 'dot', dpad: 'move' },
+    { id: 'bauen', label: 'Bauen', hotbar: 'leiste', touchActions: ['use', 'secondary', 'drehen'], pointer: 'locked', crosshair: 'dot', dpad: 'move' },
+  ],
+  widgets: ['hotbar', 'goal', 'crosshair', 'feed', 'touchMove', 'touchLook', 'touchActions', 'bagButton', 'modeButton', 'menuButton'],
+  transfer: [],
+  allowDrop: false,
+};

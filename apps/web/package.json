@@ -17,6 +17,7 @@
     "@brett-und-blatt/figur3d": "workspace:*",
     "@brett-und-blatt/engine": "workspace:*",
     "@brett-und-blatt/hof": "workspace:*",
+    "@brett-und-blatt/hud": "workspace:*",
     "@brett-und-blatt/online": "workspace:*",
     "@brett-und-blatt/physik3d": "workspace:*",
     "@brett-und-blatt/quests": "workspace:*",

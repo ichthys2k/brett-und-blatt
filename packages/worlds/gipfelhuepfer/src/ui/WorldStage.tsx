@@ -21,6 +21,8 @@ import {
   type WorldPhysicsOptions,
   type WorldSensorEvent,
 } from '@brett-und-blatt/physik3d';
+import { EventFeed, GoalChip, HudRoot, StatusBars, useEventFeed, useInputDevice } from '@brett-und-blatt/hud';
+import { hintFor } from '@brett-und-blatt/hud/light';
 import { MathText, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
@@ -71,6 +73,7 @@ import {
   type GhostRun,
   type GhostSampleTuple,
 } from '../ghost';
+import { GIPFEL_HUD } from '../hud';
 import { meta } from '../meta';
 import {
   GIPFEL_WORLD_BOUNDS,
@@ -1067,7 +1070,7 @@ export function GipfelStage({
       else if (ev.code === 'Digit1' && !paused) onCameraChange('side25d');
       else if (ev.code === 'Digit2' && !paused) onCameraChange('third');
       else if (ev.code === 'Digit3' && !paused) onCameraChange('vrDiorama');
-      else if (ev.code === 'KeyR' && !paused) onReset();
+      // `R` wechselt über `WorldInputManager` die Kamera (sekundär); Neustart nur über den Knopf (H1 #1804: keine Doppelbelegung).
     };
     window.addEventListener('keydown', onKey);
     return () => {
@@ -1702,10 +1705,36 @@ export function GipfelWorldView({
     return GIPFEL_COURSE_ORDER[(idx + 1) % GIPFEL_COURSE_ORDER.length]!;
   }, [courseId]);
 
+  // --- HUD (H1 #1804): Zielanzeige, Sterne und Ereignisband aus `@brett-und-blatt/hud`; Rätselfenster bleibt Sache der Welt ---
+  const device = useInputDevice();
+  const feed = useEventFeed();
+  const { pin, push } = feed;
+  const touchShown = forceTouch || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
+  const lastScoreRef = useRef(hud.score);
+  useEffect(() => {
+    if (hud.score > lastScoreRef.current) push(`Stern gefunden: ${hud.score} von ${hud.totalStars}`, 'success');
+    lastScoreRef.current = hud.score;
+  }, [hud.score, hud.totalStars, push]);
+  useEffect(() => {
+    if (!nearGate || activeGate) {
+      pin('tor', null);
+      return;
+    }
+    const hint = hintFor(GIPFEL_HUD, 'use', device);
+    pin('tor', {
+      text: `${nearGate.label}: Abkürzung öffnen? ${hint}`,
+      actions: [{ label: 'Rätsel lösen', onPress: () => handleOpenGatePrompt(nearGate), data: { 'gipfel-tor': nearGate.id } }],
+    });
+  }, [activeGate, device, handleOpenGatePrompt, nearGate, pin]);
+  useEffect(() => {
+    pin('physik', hud.physicsReady ? null : { text: 'Physik lädt …' });
+  }, [hud.physicsReady, pin]);
+  const timeNote = `Zeit ${formatDurationMs(hud.finishedMs ?? hud.elapsedMs)}${bestGhost && !code ? ` · Bestzeit ${formatDurationMs(bestGhost.durationMs)}` : ''}`;
+
   return (
     <div className="gpf-shell">
-      <header className="gpf-hud" aria-label="Gipfelhüpfer-Steuerung">
-        <div className="gpf-hud-row">
+      <header className="gpf-kopf" aria-label="Gipfelhüpfer-Steuerung">
+        <div className="gpf-kopf-zeile">
           <button type="button" className="gpf-btn" onClick={onBack}>
             Zurück
           </button>
@@ -1800,6 +1829,13 @@ export function GipfelWorldView({
                   <span className="gpf-room-code" aria-label="Raumcode">
                     {code}
                   </span>
+                  <span className="gpf-netz" role="status">
+                    {roomState?.status === 'open'
+                      ? `${hud.isHost ? 'Host' : 'Mitspieler'} · Spieler: ${(hud.peerCount ?? 0) + 1} · ${netModeLabel(hud.netMode)}`
+                      : roomState?.status === 'gone'
+                        ? 'Raum nicht gefunden'
+                        : 'Verbinde …'}
+                  </span>
                   {onCopyRoom && (
                     <button type="button" className="gpf-btn" data-action="copy-room" onClick={onCopyRoom}>
                       {copied ? 'Kopiert!' : 'Link kopieren'}
@@ -1816,32 +1852,6 @@ export function GipfelWorldView({
           )}
         </div>
 
-        <div className="gpf-stats" aria-live="polite">
-          <span className="gpf-stat gpf-stat-strong">
-            Sterne: {hud.score} / {hud.totalStars}
-          </span>
-          <span className="gpf-stat">Zeit: {formatDurationMs(hud.finishedMs ?? hud.elapsedMs)}</span>
-          {bestGhost && !code && (
-            <span className="gpf-stat">Bestzeit: {formatDurationMs(bestGhost.durationMs)} (Geist aktiv)</span>
-          )}
-          <span className="gpf-stat">Clip: {hud.clip}</span>
-          <span className="gpf-stat">{hud.grounded ? 'Boden' : 'Luft'}</span>
-          {code && (
-            <span className="gpf-stat gpf-stat-strong">
-              {roomState?.status === 'open'
-                ? `${hud.isHost ? 'Host' : 'Mitspieler'} · Spieler: ${(hud.peerCount ?? 0) + 1} · ${netModeLabel(hud.netMode)}`
-                : roomState?.status === 'gone'
-                  ? 'Raum nicht gefunden'
-                  : 'Verbinde...'}
-            </span>
-          )}
-          <span className="gpf-stat">FPS: {hud.fps}</span>
-          <span className="gpf-stat">Aufrufe: {hud.drawCalls}</span>
-          <span className="gpf-stat">Dreiecke: {hud.triangles}</span>
-          <span className="gpf-stat">Lichter: {hud.lights}</span>
-          {!hud.physicsReady && <span className="gpf-stat">Physik lädt...</span>}
-          {hud.warnings.length > 0 && <span className="gpf-stat gpf-stat-warn">{hud.warnings[0]}</span>}
-        </div>
       </header>
 
       <div className="gpf-viewport">
@@ -1877,18 +1887,16 @@ export function GipfelWorldView({
           reaction={reaction}
         />
 
-        {nearGate && !activeGate && (
-          <div className="gpf-prompt-banner" role="status">
-            <span>{nearGate.label}: Abkürzung öffnen?</span>
-            <button
-              type="button"
-              className="bub-game-button bub-game-button-primary"
-              onClick={() => handleOpenGatePrompt(nearGate)}
-            >
-              Rätsel lösen (E)
-            </button>
-          </div>
-        )}
+        <HudRoot
+          spec={GIPFEL_HUD}
+          mode="laufen"
+          touch={touchShown}
+          widgets={{
+            goal: <GoalChip title={`Ziel: Gipfel ${course.name}`} note={timeNote} />,
+            status: <StatusBars bars={[{ id: 'sterne', label: 'Sterne', value: hud.score, max: hud.totalStars, tone: 'good' }]} />,
+            feed: <EventFeed lines={feed.lines} />,
+          }}
+        />
 
         {activeGate && currentRiddle && (
           <div className="gpf-overlay" role="dialog" aria-modal="true" aria-label={activeGate.label}>

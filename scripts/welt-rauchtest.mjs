@@ -148,7 +148,8 @@ try {
     assert(startCtx.worldId === expectedWorldId, `Desktop: unerwartete worldId=${startCtx.worldId}`);
 
     if (target === 'kloetzchenland') {
-      await page.locator('[data-block-slot="3"]').click();
+      // Schnellleiste aus hud.ts (#1804): Platz 3 ist Fachwerk.
+      await page.locator('[data-hud-slot="3"]').click();
     } else {
       await page.locator(stageSelector).click();
     }
@@ -214,8 +215,18 @@ try {
       );
       summary.builtAndReloaded = { beforeBuildScore, afterBuildScore };
     } else if (target === 'kloetzchenland') {
+      // Seit dem Kreislauf setzt nur, was im Beutel liegt: einen alten Beutel (v: 1) hinterlegen und neu laden. Das prüft
+      // zugleich die einmalige Übernahme ins Inventarbuch des Passes (#1803).
+      await page.evaluate(() => {
+        window.localStorage.setItem('brett-und-blatt:kloetzchenland:kreislauf', JSON.stringify({ v: 1, beutel: { fachwerk: 5 } }));
+      });
+      await page.reload();
+      await page.locator(`${stageSelector} canvas`).waitFor({ timeout: 25_000 });
+      await page.waitForFunction(() => (window.__worldContext?.tick ?? 0) > 5, null, { timeout: 25_000 });
       const beforeBuildScore = await page.evaluate(() => window.__worldContext?.player?.score ?? 0);
-      await page.locator('[data-block-slot="3"]').click();
+      await page.locator('[data-hud-slot="3"]').click();
+      const slotText = await page.locator('[data-hud-slot="3"]').getAttribute('aria-label');
+      assert(/\b5\b/.test(slotText ?? ''), `Desktop: Beutel nicht übernommen (Platz 3: ${slotText})`);
       await page.locator('[data-action="place-block"]').click();
       await page.waitForFunction(
         (expected) => (window.__worldContext?.player?.score ?? 0) > expected,

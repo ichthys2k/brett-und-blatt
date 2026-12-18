@@ -1,0 +1,146 @@
+import {
+  AmountBar,
+  ContainerWindow,
+  Crosshair,
+  EventFeed,
+  GoalChip,
+  Hotbar,
+  HudActionButton,
+  HudRoot,
+  StatusBars,
+  useEventFeed,
+} from '@brett-und-blatt/hud';
+import { applyIntent, createContainer, resolveHotbar, type Containers, type HudIntent, type HudSpec, type ItemId } from '@brett-und-blatt/hud/light';
+import { KnsButton, KnsSection } from '@brett-und-blatt/ui';
+import { useState } from 'react';
+
+/*
+ * Abschnitt „HUD“ der Schauseite (#1804, H1): die React-Bausteine aus `@brett-und-blatt/hud` mit Beispieldaten. Wird erst
+ * beim Öffnen des Reiters nachgeladen, damit das Startbündel nicht wächst. Die Texte sind Beispiele.
+ */
+
+const SPEC: HudSpec = {
+  world: 'schauseite',
+  items: [
+    { id: 'holz', name: 'Holz', category: 'stoffe', icon: { kind: 'swatch', color: '#9b6d3f' }, maxStack: 64 },
+    { id: 'stein', name: 'Stein', category: 'stoffe', icon: { kind: 'swatch', color: '#8b9097' }, maxStack: 64 },
+    { id: 'glas', name: 'Glas', category: 'stoffe', icon: { kind: 'swatch', color: '#9fd3e0' }, maxStack: 64 },
+    { id: 'schaufel', name: 'Schaufel', category: 'werkzeug', icon: { kind: 'glyph', name: 'werkzeug' }, maxStack: 1 },
+    { id: 'brief', name: 'Brief an Oma', category: 'auftrag', icon: { kind: 'glyph', name: 'brief-eingang' }, maxStack: 1, keep: true },
+  ],
+  categories: [
+    { id: 'stoffe', label: 'Stoffe' },
+    { id: 'werkzeug', label: 'Werkzeug' },
+    { id: 'auftrag', label: 'Aufträge' },
+  ],
+  containers: [
+    { id: 'beutel', label: 'Beutel', form: 'grid', size: 12, authority: 'local' },
+    { id: 'kiste', label: 'Kiste', form: 'grid', size: 8, authority: 'local' },
+  ],
+  hotbars: [
+    {
+      id: 'leiste',
+      label: 'Schnellleiste',
+      slots: [
+        { kind: 'real', ref: { container: 'beutel', index: 0 } },
+        { kind: 'real', ref: { container: 'beutel', index: 1 } },
+        { kind: 'real', ref: { container: 'beutel', index: 2 } },
+        { kind: 'real', ref: { container: 'beutel', index: 3 } },
+        { kind: 'action', action: 'bag' },
+        null,
+      ],
+      editable: false,
+    },
+  ],
+  actions: [
+    { id: 'use', label: 'Benutzen', verb: 'Benutzen', icon: { kind: 'glyph', name: 'hand' }, group: 'use', worldInput: 'primary' },
+    { id: 'bag', label: 'Beutel', verb: 'Beutel', icon: { kind: 'glyph', name: 'rucksack' }, group: 'inventory' },
+    { id: 'mode', label: 'Bauen', verb: 'Bauen', icon: { kind: 'glyph', name: 'werkzeug' }, group: 'build' },
+  ],
+  bindings: [],
+  modes: [{ id: 'laufen', label: 'Laufen', hotbar: 'leiste', touchActions: ['use'], pointer: 'locked', crosshair: 'dot', dpad: 'move' }],
+  widgets: ['hotbar', 'bagButton', 'modeButton', 'goal', 'status', 'feed', 'crosshair'],
+  transfer: [
+    { from: 'beutel', to: ['kiste'] },
+    { from: 'kiste', to: ['beutel'] },
+  ],
+  allowDrop: false,
+};
+
+const ME = { kind: 'player' as const, id: 'schau' };
+
+function startContainers(): Containers {
+  const beutel = createContainer(SPEC.containers[0]!, ME);
+  const kiste = createContainer(SPEC.containers[1]!, ME);
+  const fill = (slots: typeof beutel.slots, items: [ItemId, number][]) => items.forEach(([item, count], i) => (slots[i] = { item, count }));
+  fill(beutel.slots, [['holz', 24], ['stein', 40], ['glas', 7], ['schaufel', 1], ['brief', 1]]);
+  fill(kiste.slots, [['stein', 64], ['holz', 12]]);
+  return { beutel, kiste };
+}
+
+export default function GalleryHud() {
+  const [containers, setContainers] = useState<Containers>(startContainers);
+  const [selected, setSelected] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState(12);
+  const feed = useEventFeed();
+  const [seq, setSeq] = useState(1);
+  const slots = resolveHotbar(SPEC.hotbars[0]!, containers, SPEC.items, SPEC.actions);
+  const onIntent = (intent: HudIntent) => {
+    const result = applyIntent(containers, SPEC.items, SPEC, { seq, by: ME.id, base: {}, intent });
+    setSeq((n) => n + 1);
+    if (result.ok) setContainers(result.containers);
+    else feed.push('Geht hier nicht.', 'warning');
+  };
+  const actionOf = (id: string) => SPEC.actions.find((a) => a.id === id)!;
+  return (
+    <>
+      <KnsSection title="HudRoot" hint="Setzt die Bausteine nach placeWidgets in Zonen; Fenster liegen darüber. Ziffern 1–6 wählen, Umschalt-Klick im Fenster verschiebt.">
+        <div className="p-4">
+          <div style={{ position: 'relative', height: 420, borderRadius: 12, overflow: 'hidden', background: 'linear-gradient(#bfe3f2, #8fc48a)' }}>
+            <HudRoot
+              spec={SPEC}
+              mode="laufen"
+              touch={false}
+              widgets={{
+                hotbar: <Hotbar slots={slots} selected={selected} onSelect={setSelected} label="Schnellleiste" items={SPEC.items} categories={SPEC.categories} />,
+                bagButton: <HudActionButton spec={SPEC} mode="laufen" action={actionOf('bag')} pressed={open} onPress={() => setOpen((o) => !o)} />,
+                modeButton: <HudActionButton spec={SPEC} mode="laufen" action={actionOf('mode')} onPress={() => feed.push('Bauen gewählt')} />,
+                goal: <GoalChip title="Brücke bauen" lines={[{ label: 'Holz', have: 24, need: 30 }, { label: 'Stein', have: 40, need: 20 }]} />,
+                status: <StatusBars bars={[{ id: 'wasser', label: 'Wasser', value: 6, max: 10, tone: 'water' }]} />,
+                feed: <EventFeed lines={feed.lines} />,
+                crosshair: <Crosshair active label="Baum" />,
+              }}
+            >
+              {open && (
+                <ContainerWindow
+                  title="Beutel und Kiste"
+                  spec={SPEC}
+                  containers={[
+                    { container: containers.beutel!, label: 'Beutel' },
+                    { container: containers.kiste!, label: 'Kiste' },
+                  ]}
+                  onIntent={onIntent}
+                  onClose={() => setOpen(false)}
+                  hotbar={{ slots, label: 'Schnellleiste', selected, onSelect: setSelected }}
+                />
+              )}
+            </HudRoot>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <KnsButton onClick={() => setOpen(true)}>Beutel öffnen</KnsButton>
+            <KnsButton onClick={() => feed.push('Stern gefunden', 'success')}>Meldung</KnsButton>
+            <KnsButton onClick={() => feed.pin('tor', { text: 'Rätseltor in der Nähe', actions: [{ label: 'Rätsel lösen', onPress: () => feed.pin('tor', null) }] })}>
+              Angeheftete Zeile
+            </KnsButton>
+          </div>
+        </div>
+      </KnsSection>
+      <KnsSection title="AmountBar" hint="Menge beim Verschieben: 1, Hälfte, Alle und Feinschritt; Mausrad ändert die Zahl.">
+        <div className="p-4">
+          <AmountBar max={24} value={amount} onChange={setAmount} />
+        </div>
+      </KnsSection>
+    </>
+  );
+}

@@ -40,7 +40,7 @@ import {
   type WrittenMode,
 } from "@brett-und-blatt/ui";
 import { parseAnswerTool, type SubtractionMethod } from "@brett-und-blatt/engine";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { paths } from "../lib/router";
 import { ConsoleFrame } from "./ConsoleFrame";
 import { consoleArt } from './consoleArt';
@@ -60,7 +60,11 @@ const CATEGORIES = [
   { id: "formular", label: "Formular", icon: "✏️" },
   { id: "tisch", label: "Spieltisch", icon: "🎲" },
   { id: "rechnen", label: "Rechnen", icon: "✏️" },
+  { id: "hud", label: "HUD", icon: "▦" },
 ] as const;
+
+// HUD-Bausteine der Welten (#1804): erst beim Öffnen des Reiters laden, damit das Startbündel nicht wächst.
+const GalleryHud = lazy(() => import("./GalleryHud"));
 
 type CategoryId = (typeof CATEGORIES)[number]["id"];
 
@@ -848,6 +852,11 @@ export function Gallery() {
           {category === "meldungen" && <Notices />}
           {category === "formular" && <Form />}
           {category === "tisch" && <Table />}
+          {category === "hud" && (
+            <Suspense fallback={<p className="p-4">Lädt …</p>}>
+              <GalleryHud />
+            </Suspense>
+          )}
           {category === "rechnen" && (
             <>
               <Written />

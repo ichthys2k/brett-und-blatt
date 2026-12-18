@@ -1,0 +1,621 @@
+/*
+ * HUD der Welten (#1802, H1 #1804): Präfix `hud-` für alle Bausteine aus packages/hud. Farben nur `--color-*`, Maße
+ * `--kns-*` mit Rückfallwerten (Welten laufen auch ohne Konsolenrahmen). Text nie kleiner als `--kns-text-s`.
+ * Die Lage der Zonen rechnet `placeWidgets` (px); das CSS füllt nur die Zone.
+ */
+
+.hud-root {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  font-size: var(--kns-text-s, 1rem);
+  color: var(--color-ink, #1f2a33);
+}
+
+/* Fenster liegen außerhalb der Wurzel (Dialog), brauchen dieselben Farben. */
+.hud-root,
+.hud-window {
+  --hud-panel: color-mix(in srgb, var(--color-surface, #fffaf0) 90%, transparent);
+  --hud-line: var(--color-line, #d5c8b1);
+  --hud-accent: var(--color-accent, #2f6c3d);
+  --hud-accent-ink: var(--color-accent-ink, #fff);
+  --hud-radius: calc(1.25 * var(--kns-u, 8px));
+}
+
+.hud-zone {
+  position: absolute;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  pointer-events: none;
+}
+
+.hud-zone button,
+.hud-zone [role='group'] button {
+  pointer-events: auto;
+}
+
+.hud-zone-hotbar {
+  align-items: flex-end;
+}
+
+.hud-zone-crosshair {
+  align-items: center;
+  justify-content: center;
+}
+
+.hud-zone-goal {
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.hud-zone-feed {
+  align-items: flex-start;
+}
+
+.hud-zone-bagButton,
+.hud-zone-modeButton,
+.hud-zone-menuButton {
+  justify-content: flex-end;
+}
+
+/* Bildschirmleser-Ansage (sichtbar nur für den Vorleser) */
+.hud-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Symbole */
+.hud-icon {
+  display: inline-block;
+  flex: none;
+  width: 1.6em;
+  height: 1.6em;
+}
+
+.hud-swatch {
+  border-radius: 6px;
+  border: 2px solid rgb(0 0 0 / 0.35);
+  box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.15);
+}
+
+.hud-icon-empty {
+  border: 2px dashed var(--hud-line);
+  border-radius: 6px;
+}
+
+.hud-image {
+  object-fit: contain;
+}
+
+/* Schnellleiste */
+.hud-hotbar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+}
+
+.hud-hotbar-name {
+  min-height: 1.35em;
+  max-width: 100%;
+  padding: 0 0.5em;
+  border-radius: 999px;
+  background: var(--hud-panel);
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-hotbar-name:empty {
+  visibility: hidden;
+}
+
+.hud-hotbar-track {
+  --hud-gap: 6px;
+  display: flex;
+  gap: var(--hud-gap);
+  padding: 4px;
+  max-width: calc(var(--hud-visible, 9) * var(--hud-slot, 56px) + (var(--hud-visible, 9) - 1) * var(--hud-gap) + 8px);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: var(--hud-radius);
+  background: color-mix(in srgb, var(--color-ink, #1f2a33) 45%, transparent);
+  pointer-events: auto;
+  overscroll-behavior: contain;
+}
+
+.hud-hotbar-track::-webkit-scrollbar {
+  display: none;
+}
+
+.hud-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--hud-slot, 56px);
+  height: var(--hud-slot, 56px);
+  padding: 0;
+  border: 3px solid transparent;
+  border-radius: calc(var(--hud-radius) * 0.8);
+  background: var(--color-surface, #fffaf0);
+  color: var(--color-ink, #1f2a33);
+  font: inherit;
+  cursor: pointer;
+  scroll-snap-align: start;
+  touch-action: manipulation;
+}
+
+.hud-slot .hud-icon {
+  width: 55%;
+  height: 55%;
+}
+
+.hud-slot-selected {
+  border-color: var(--hud-accent);
+  outline: 3px solid var(--color-surface, #fffaf0);
+  outline-offset: -6px;
+}
+
+/* Leerer Vorrat: blasser und gestrichelt (nicht nur über Farbe) */
+.hud-slot-empty {
+  background: color-mix(in srgb, var(--color-surface, #fffaf0) 70%, transparent);
+  border-style: dashed;
+  border-color: var(--hud-line);
+}
+
+.hud-slot-empty.hud-slot-selected {
+  border-color: var(--hud-accent);
+}
+
+.hud-slot-empty .hud-icon {
+  opacity: 0.45;
+}
+
+.hud-slot-key,
+.hud-slot-count {
+  position: absolute;
+  line-height: 1;
+  font-weight: 800;
+  font-size: 0.8em;
+}
+
+.hud-slot-key {
+  top: 3px;
+  left: 4px;
+  opacity: 0.75;
+}
+
+.hud-slot-count {
+  right: 3px;
+  bottom: 3px;
+  padding: 1px 3px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-surface, #fffaf0) 85%, transparent);
+}
+
+.hud-hotbar-window .hud-hotbar-track {
+  background: transparent;
+  padding: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.hud-hotbar-target .hud-slot {
+  border-style: dashed;
+  border-color: var(--hud-accent);
+}
+
+/* Knöpfe Beutel, Modus, Menü */
+.hud-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  width: 100%;
+  height: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.75em;
+  border-radius: var(--hud-radius);
+  font-weight: 700;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.hud-action-compact {
+  padding: 0;
+}
+
+.hud-action-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-key {
+  min-width: 1.5em;
+  padding: 0 0.3em;
+  border: 1px solid currentColor;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 0.85em;
+  line-height: 1.3;
+  opacity: 0.85;
+}
+
+/* Ereignisband */
+.hud-feed {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.hud-feed-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4em 0.6em;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.2em 0.7em;
+  border-radius: var(--hud-radius);
+  background: var(--hud-panel);
+  border: 1px solid var(--hud-line);
+  line-height: 1.3;
+  font-weight: 600;
+  animation: hud-feed-in 180ms ease-out;
+}
+
+.hud-feed-success {
+  border-left: 5px solid var(--hud-accent);
+}
+
+.hud-feed-warning {
+  border-left: 5px solid var(--color-danger, #b43c2a);
+}
+
+.hud-feed-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 1.3em;
+  height: 1.3em;
+  border-radius: 50%;
+  background: var(--color-danger, #b43c2a);
+  color: var(--color-surface, #fff);
+  font-weight: 800;
+}
+
+.hud-feed-action {
+  min-height: 44px;
+  pointer-events: auto;
+}
+
+@keyframes hud-feed-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Statusleisten */
+.hud-status {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: var(--hud-radius);
+  background: var(--hud-panel);
+  width: 100%;
+}
+
+.hud-bar {
+  display: grid;
+  grid-template-columns: auto minmax(40px, 1fr) auto;
+  align-items: center;
+  gap: 0.5em;
+  font-weight: 700;
+}
+
+.hud-bar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-ink, #1f2a33) 18%, transparent);
+  overflow: hidden;
+}
+
+.hud-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--hud-accent);
+}
+
+.hud-bar-water .hud-bar-fill {
+  background: #2f7fb8;
+}
+
+.hud-bar-good .hud-bar-fill {
+  background: #c99a1a;
+}
+
+/* Zielanzeige */
+.hud-goal {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-width: 100%;
+  padding: 0.25em 0.8em;
+  border-radius: var(--hud-radius);
+  background: var(--hud-panel);
+  border: 1px solid var(--hud-line);
+  line-height: 1.3;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.hud-goal-title {
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-goal-lines {
+  display: flex;
+  /* Was nicht in die Zeile passt, rutscht in eine verborgene zweite Zeile statt halb abgeschnitten zu werden;
+     die Großansicht zeigt alles. */
+  flex-wrap: wrap;
+  line-height: 1.3;
+  max-height: 1.3em;
+  gap: 0 0.7em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.hud-goal-done {
+  text-decoration: line-through;
+  opacity: 0.75;
+}
+
+.hud-goal-note {
+  opacity: 0.85;
+}
+
+/* Fadenkreuz */
+.hud-crosshair {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.hud-crosshair-mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+}
+
+.hud-crosshair-mark::before,
+.hud-crosshair-mark::after {
+  content: '';
+  position: absolute;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.55);
+}
+
+.hud-crosshair-mark::before {
+  left: 8px;
+  top: 0;
+  width: 2px;
+  height: 18px;
+}
+
+.hud-crosshair-mark::after {
+  top: 8px;
+  left: 0;
+  width: 18px;
+  height: 2px;
+}
+
+.hud-crosshair-target .hud-crosshair-mark {
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+
+.hud-crosshair-label {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 16px);
+  transform: translateX(-50%);
+  padding: 0 0.45em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-ink, #1f2a33) 65%, transparent);
+  color: #fff;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Behälterfenster */
+.hud-window .kns-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.5 * var(--kns-u, 8px));
+}
+
+.hud-window-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--kns-u, 8px) calc(2 * var(--kns-u, 8px));
+}
+
+.hud-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hud-tab {
+  min-height: 44px;
+  padding: 0 0.9em;
+  border: 2px solid var(--hud-line);
+  border-radius: 999px;
+  background: var(--color-surface, #fffaf0);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hud-tab[aria-selected='true'] {
+  border-color: var(--hud-accent);
+  background: var(--hud-accent);
+  color: var(--hud-accent-ink);
+}
+
+.hud-search {
+  flex: 1 1 12em;
+  min-width: 10em;
+}
+
+.hud-window-grids {
+  display: grid;
+  gap: calc(2 * var(--kns-u, 8px));
+}
+
+.hud-window-two {
+  grid-template-columns: repeat(auto-fit, minmax(16em, 1fr));
+}
+
+.hud-window-part-title {
+  margin: 0 0 0.3em;
+  font-size: 1em;
+}
+
+.hud-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr));
+  gap: 6px;
+}
+
+.hud-cell {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5em;
+  min-height: 56px;
+  padding: 0.35em 0.6em;
+  border: 2px solid var(--hud-line);
+  border-radius: calc(var(--hud-radius) * 0.8);
+  background: var(--color-surface, #fffaf0);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hud-cell-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.hud-cell-count {
+  position: absolute;
+  right: 6px;
+  bottom: 2px;
+  font-weight: 800;
+  font-size: 0.85em;
+}
+
+.hud-cell-held {
+  border-color: var(--hud-accent);
+  border-width: 3px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--hud-accent) 35%, transparent);
+  animation: hud-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes hud-pulse {
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--hud-accent) 20%, transparent);
+  }
+}
+
+.hud-grid-empty {
+  padding: var(--kns-u, 8px) 0;
+}
+
+.hud-held {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kns-u, 8px);
+  padding: var(--kns-u, 8px);
+  border: 2px dashed var(--hud-accent);
+  border-radius: var(--hud-radius);
+}
+
+.hud-held-text {
+  margin: 0;
+  font-weight: 600;
+}
+
+.hud-held-actions,
+.hud-amount-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kns-u, 8px);
+}
+
+.hud-amount {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hud-amount-preset {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.hud-amount-preset[aria-pressed='true'] {
+  outline: 3px solid var(--hud-accent);
+  outline-offset: 1px;
+}
+
+.hud-window-hotbar {
+  padding-top: var(--kns-u, 8px);
+  border-top: 1px solid var(--hud-line);
+}
+
+.hud-window-hotbar .hud-slot {
+  --hud-slot: 52px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-feed-line,
+  .hud-cell-held {
+    animation: none;
+  }
+}
