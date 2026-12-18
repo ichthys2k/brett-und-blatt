@@ -1,0 +1,27 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek10-03-paare","name":"Mathe Klasse 10 – Exponentielles Wachstum und Zerfall (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1782) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek10-03:p-p01	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Wachstum um 5 %	Faktor 1,05	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-03:p-p02	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Abnahme um 5 %	Faktor 0,95	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-03:p-p03	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Wachstum um 12 %	Faktor 1,12	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-03:p-p04	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Abnahme um 20 %	Faktor 0,8	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-03:p-p05	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Wachstum um 100 %	Faktor 2	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-03:p-p06	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Faktor 1,5	Zunahme um 50 %	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-03:p-p07	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Faktor 0,75	Abnahme um 25 %	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-03:p-p08	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Immer gleich viel dazu	lineares Wachstum	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-03:p-p09	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Immer derselbe Prozentsatz	exponentielles Wachstum	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-03:p-p10	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Basis größer als 1	der Wert wächst	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-03:p-p11	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Basis zwischen 0 und 1	der Wert fällt	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-03:p-p12	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Verdopplungszeit	Faktor 2 je Zeitspanne	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-03:p-p13	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Halbwertszeit	Faktor 0,5 je Zeitspanne	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-03:p-p14	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Kapital 100 €, 5 %, 2 Jahre	\(100 \cdot 1{,}05^2\)	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-03:p-p15	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	\(f(x) = 3 \cdot 2^x\), \(f(0)\)	3	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-03:p-p16	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	\(f(x) = 3 \cdot 2^x\), \(f(2)\)	12	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-03:p-p17	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	Exponentialfunktion mit \(a &gt; 0\)	hat keine Nullstelle	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-03:p-p18	Brett & Blatt::Mathe::Exponentielles Wachstum und Zerfall	\(2^{-3}\)	\(\frac{1}{8}\)	fach::mathe klasse::10 niveau::e

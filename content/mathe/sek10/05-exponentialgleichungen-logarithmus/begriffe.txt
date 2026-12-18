@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek10-05-begriffe","name":"Mathe Klasse 10 – Exponentialgleichungen und Logarithmus (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1782) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek10-05:b-exponentialgleichung	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	Exponentialgleichung	Gleichung, in der die Unbekannte im Exponenten einer Potenz steht.	Hochzahl<br>Unbekannte<br>Potenz<br>Gleichung<br>oben	z. B. \(2^{x} = 16\)		Gleichung mit Unbekannter im Exponenten	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-05:b-logarithmus	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	Logarithmus	Der Exponent, mit dem man eine Basis potenzieren muss, um eine bestimmte Zahl zu erhalten.	Exponent<br>Hochzahl<br>Basis<br>log<br>Potenz	z. B. \(\log_{2}(8) = 3\)		Log	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-05:b-basis	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	Basis des Logarithmus	Die Zahl, die man potenziert; sie steht beim Logarithmus tiefgestellt und muss positiv und ungleich 1 sein.	Grundzahl<br>tiefgestellt<br>Logarithmus<br>unten<br>Exponent	In \(\log_{5}(25)\) ist 5 die Basis		Grundzahl	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-05:b-numerus	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	Numerus	Die Zahl in der Klammer eines Logarithmus, deren Exponent gesucht wird; sie muss positiv sein.	Klammer<br>Logarithmus<br>Argument<br>Wert<br>positiv	In \(\log_{5}(25)\) ist 25 der Numerus		Argument	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-05:b-zehnerlogarithmus	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	Zehnerlogarithmus	Logarithmus zur Basis 10; er steht auf dem Taschenrechner als Taste log oder lg.	Zehn<br>Basis<br>Taste<br>Taschenrechner<br>lg	\(\lg(1000) = 3\)		lg	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-05:b-natuerlicher-logarithmus	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	Natürlicher Logarithmus	Logarithmus zur Eulerschen Zahl \(e \approx 2{,}718\); er steht auf dem Taschenrechner als Taste ln.	Euler<br>Basis<br>Taste<br>e<br>Taschenrechner	\(\ln(e) = 1\)		ln	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-05:b-wachstumsfaktor	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	Wachstumsfaktor	Zahl, mit der sich ein Wert in jedem gleichen Zeitschritt multipliziert; bei Zerfall ist sie kleiner als 1.	Zeitschritt<br>Basis<br>multipliziert<br>Wachstum<br>exponentiell	Verdopplung: Faktor 2			fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-05:b-verdopplungszeit	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	Verdopplungszeit	Zeit, nach der sich ein exponentiell wachsender Wert verdoppelt hat.	Doppelt<br>Zeit<br>Wachstum<br>zwei<br>Zeitspanne	Bakterien: jede Stunde doppelt so viele			fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-05:b-halbwertszeit	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	Halbwertszeit	Zeit, nach der von einem zerfallenden Stoff nur noch die Hälfte übrig ist.	Hälfte<br>Zerfall<br>Zeit<br>halbieren<br>Rest	Nach zwei Halbwertszeiten ist noch ein Viertel übrig			fach::mathe klasse::10 niveau::e

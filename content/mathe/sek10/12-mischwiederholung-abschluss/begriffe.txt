@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"sek10-12-begriffe","name":"Mathe Klasse 10 – Mischwiederholung Abschluss (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1782) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek10-12:b-grundwert	Brett & Blatt::Mathe::Mischwiederholung Abschluss	Grundwert	Das Ganze, von dem man Prozente nimmt; es entspricht 100 %.	Ganze<br>100 %<br>Prozent<br>Basis<br>Anteil	Beim Rabatt der alte Preis			fach::mathe klasse::10 niveau::g niveau::m
+bub:mathe:sek10-12:b-prozentsatz	Brett & Blatt::Mathe::Mischwiederholung Abschluss	Prozentsatz	Zahl vor dem Prozentzeichen; sie gibt an, wie viele Hundertstel des Ganzen gemeint sind.	Prozent<br>Hundertstel<br>Anteil<br>Zeichen<br>p	Auch als Bruch oder Dezimalzahl schreibbar			fach::mathe klasse::10 niveau::g niveau::m
+bub:mathe:sek10-12:b-zinssatz	Brett & Blatt::Mathe::Mischwiederholung Abschluss	Zinssatz	Prozentsatz, der angibt, wie viel Zinsen man für ein Jahr auf das Kapital bekommt.	Zinsen<br>Jahr<br>Kapital<br>Prozent<br>Bank	Meist als „p. a.“ (pro Jahr) angegeben			fach::mathe klasse::10 niveau::g niveau::m
+bub:mathe:sek10-12:b-gleichungssystem	Brett & Blatt::Mathe::Mischwiederholung Abschluss	Gleichungssystem	Zwei Gleichungen mit zwei Unbekannten, die gleichzeitig gelten sollen.	Gleichung<br>zwei<br>Unbekannte<br>x und y<br>gemeinsam	Die Lösung ist ein Zahlenpaar			fach::mathe klasse::10 niveau::m
+bub:mathe:sek10-12:b-nullstelle	Brett & Blatt::Mathe::Mischwiederholung Abschluss	Nullstelle	x-Wert, bei dem der Funktionswert null ist; dort schneidet der Graph die x-Achse.	null<br>x-Achse<br>Schnittpunkt<br>Funktion<br>y	Man setzt \(y = 0\)			fach::mathe klasse::10 niveau::m
+bub:mathe:sek10-12:b-hypotenuse	Brett & Blatt::Mathe::Mischwiederholung Abschluss	Hypotenuse	Längste Seite eines rechtwinkligen Dreiecks; sie liegt dem rechten Winkel gegenüber.	Dreieck<br>rechtwinklig<br>längste<br>Kathete<br>gegenüber	Im Satz des Pythagoras die Seite \(c\)			fach::mathe klasse::10 niveau::g niveau::m
+bub:mathe:sek10-12:b-wahrscheinlichkeit	Brett & Blatt::Mathe::Mischwiederholung Abschluss	Wahrscheinlichkeit	Zahl zwischen 0 und 1, die angibt, wie sicher ein Ereignis eintritt.	Zufall<br>Chance<br>Ereignis<br>Bruch<br>sicher	0 heißt unmöglich, 1 heißt sicher			fach::mathe klasse::10 niveau::g niveau::m
+bub:mathe:sek10-12:b-median	Brett & Blatt::Mathe::Mischwiederholung Abschluss	Median	Mittlerer Wert einer der Größe nach geordneten Datenliste.	Mitte<br>sortiert<br>Daten<br>Mittelwert<br>Liste	Bei gerader Anzahl: Mittel der beiden mittleren Werte			fach::mathe klasse::10 niveau::g niveau::m
+bub:mathe:sek10-12:b-spannweite	Brett & Blatt::Mathe::Mischwiederholung Abschluss	Spannweite	Unterschied zwischen dem größten und dem kleinsten Wert einer Datenliste.	Maximum<br>Minimum<br>Differenz<br>Daten<br>Abstand	Zeigt, wie weit die Werte streuen			fach::mathe klasse::10 niveau::g niveau::m
+bub:mathe:sek10-12:b-scheitelpunkt	Brett & Blatt::Mathe::Mischwiederholung Abschluss	Scheitelpunkt	Höchster oder tiefster Punkt einer Parabel.	Parabel<br>Spitze<br>tiefster<br>höchster<br>Scheitelform	In \(y = (x − d)^2 + e\) ist es \(S(d|e)\)			fach::mathe klasse::10 niveau::m

@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek10-12-paare","name":"Mathe Klasse 10 – Mischwiederholung Abschluss (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1782) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek10-12:p-rabatt	Brett & Blatt::Mathe::Mischwiederholung Abschluss	10 % von 250 €	25 €	fach::mathe klasse::10 niveau::g niveau::m
+bub:mathe:sek10-12:p-rabatt-preis	Brett & Blatt::Mathe::Mischwiederholung Abschluss	50 € nach 20 % Rabatt	40 €	fach::mathe klasse::10 niveau::g niveau::m
+bub:mathe:sek10-12:p-zins	Brett & Blatt::Mathe::Mischwiederholung Abschluss	Zinsen für 1 000 € zu 2 % in einem Jahr	20 €	fach::mathe klasse::10 niveau::g niveau::m
+bub:mathe:sek10-12:p-gleichung1	Brett & Blatt::Mathe::Mischwiederholung Abschluss	\(3x = 15\)	\(x = 5\)	fach::mathe klasse::10 niveau::g niveau::m
+bub:mathe:sek10-12:p-gleichung2	Brett & Blatt::Mathe::Mischwiederholung Abschluss	\(2x − 5 = 9\)	\(x = 7\)	fach::mathe klasse::10 niveau::g niveau::m
+bub:mathe:sek10-12:p-funktion	Brett & Blatt::Mathe::Mischwiederholung Abschluss	\(y = 3x − 2\) bei \(x = 2\)	\(y = 4\)	fach::mathe klasse::10 niveau::g niveau::m
+bub:mathe:sek10-12:p-nullstelle	Brett & Blatt::Mathe::Mischwiederholung Abschluss	Nullstelle von \(y = 2x − 8\)	\(x = 4\)	fach::mathe klasse::10 niveau::m
+bub:mathe:sek10-12:p-scheitel	Brett & Blatt::Mathe::Mischwiederholung Abschluss	Scheitelpunkt von \(y = (x − 2)^2 + 3\)	\(S(2|3)\)	fach::mathe klasse::10 niveau::m
+bub:mathe:sek10-12:p-pyth1	Brett & Blatt::Mathe::Mischwiederholung Abschluss	Katheten 3 und 4	Hypotenuse 5	fach::mathe klasse::10 niveau::g niveau::m
+bub:mathe:sek10-12:p-pyth2	Brett & Blatt::Mathe::Mischwiederholung Abschluss	Katheten 5 und 12	Hypotenuse 13	fach::mathe klasse::10 niveau::g niveau::m
+bub:mathe:sek10-12:p-wuerfel	Brett & Blatt::Mathe::Mischwiederholung Abschluss	Würfel: Augenzahl größer als 4	\(\frac{1}{3}\)	fach::mathe klasse::10 niveau::g niveau::m
+bub:mathe:sek10-12:p-muenze	Brett & Blatt::Mathe::Mischwiederholung Abschluss	Münze: zweimal Zahl	\(\frac{1}{4}\)	fach::mathe klasse::10 niveau::g niveau::m
+bub:mathe:sek10-12:p-mittel	Brett & Blatt::Mathe::Mischwiederholung Abschluss	Mittelwert von 4, 6 und 11	7	fach::mathe klasse::10 niveau::g niveau::m
+bub:mathe:sek10-12:p-median	Brett & Blatt::Mathe::Mischwiederholung Abschluss	Median von 2, 5 und 9	Der mittlere Wert 5	fach::mathe klasse::10 niveau::g niveau::m
+bub:mathe:sek10-12:p-spann	Brett & Blatt::Mathe::Mischwiederholung Abschluss	Spannweite von 4, 9 und 15	11	fach::mathe klasse::10 niveau::g niveau::m
+bub:mathe:sek10-12:p-kreisd	Brett & Blatt::Mathe::Mischwiederholung Abschluss	Winkel für 50 % im Kreisdiagramm	\(180°\)	fach::mathe klasse::10 niveau::g niveau::m
+bub:mathe:sek10-12:p-pp	Brett & Blatt::Mathe::Mischwiederholung Abschluss	Anteil steigt von 20 % auf 25 %	Um 5 Prozentpunkte	fach::mathe klasse::10 niveau::g niveau::m
