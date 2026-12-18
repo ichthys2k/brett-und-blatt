@@ -1,0 +1,27 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym11-07-paare","name":"Mathe Klasse 11 – Bernoulli-Ketten und Binomialverteilung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1789) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym11-07:p-bernoulli-ausgaenge	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Bernoulli-Experiment	Zwei mögliche Ausgänge: Treffer oder Niete	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:p-kette	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Bernoulli-Kette der Länge n	n unabhängige Wiederholungen mit festem p	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:p-pfadzahl	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Pfade mit genau k Treffern	n über k	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:p-pfadprodukt	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Wahrscheinlichkeit eines Pfades mit k Treffern	\(p^k \cdot (1-p)^{n-k}\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:p-bernoulli	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	\(P(X=k)\) bei Binomialverteilung	\(\frac{n!}{k!\,(n-k)!} \cdot p^k \cdot (1-p)^{n-k}\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:p-fakultaet	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	n über 2	\(\frac{n(n-1)}{2}\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:p-symmetrie	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	n über (n − k)	n über k	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:p-pascal-summe	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Summe der Zeile n im Pascalschen Dreieck	\(2^n\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:p-n-ueber-null	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	n über 0	1	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:p-mindestens-eins	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	\(P(X \geq 1)\)	\(1 - (1-p)^n\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:p-kein-treffer	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	\(P(X = 0)\)	\((1-p)^n\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:p-alle-treffer	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	\(P(X = n)\)	\(p^n\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:p-hoechstens	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	\(P(X \leq k)\)	Summe von \(P(X=0)\) bis \(P(X=k)\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:p-mindestens-k	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	\(P(X \geq k)\)	\(1 - P(X \leq k-1)\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:p-erwartungswert	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Erwartungswert von B(n; p)	\(n \cdot p\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:p-varianz	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Varianz von B(n; p)	\(n \cdot p \cdot (1-p)\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:p-sigma	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Standardabweichung von B(n; p)	\(\sqrt{n \cdot p \cdot (1-p)}\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:p-gipfel	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Gipfel des Säulendiagramms	In der Nähe von \(n \cdot p\)	fach::mathe klasse::11 niveau::e

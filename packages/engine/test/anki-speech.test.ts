@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decimalToWords, fractionToWords, mathToSpeech, numberToWords, ordinalToWords, speechBlocks } from '../src';
+import { decimalToWords, fractionToWords, mathToSpeech, numberToWords, ordinalToWords, speechBlocks, texToPlain } from '../src';
 
 describe('Sprechtext für den Vorleser (#1432)', () => {
   it('Zahlwörter', () => {
@@ -63,6 +63,20 @@ describe('Sprechtext für den Vorleser (#1432)', () => {
       ['\\(L = \\{0\\}\\)', 'L ist gleich die Menge null'],
     ];
     for (const [input, speech] of cases) expect(mathToSpeech(input), input).toBe(speech);
+  });
+
+  it('Vektoren', () => {
+    const cases: [string, string][] = [
+      ['\\(\\begin{pmatrix} 1 \\\\ -2 \\\\ 3 \\end{pmatrix}\\)', 'Vektor eins, minus zwei, drei'],
+      ['\\(\\begin{pmatrix} 2 \\\\ t \\\\ 4 \\end{pmatrix}\\)', 'Vektor zwei, t, vier'],
+      ['\\(\\vec{AB}\\) und \\(\\vec{0}\\) und \\(\\vec{a}\\)', 'Vektor A B und Nullvektor und Vektor a'],
+      ['\\(\\vec{AB} = \\begin{pmatrix} 3 \\\\ 4 \\end{pmatrix}\\)', 'Vektor A B ist gleich Vektor drei, vier'],
+      ['\\(|\\vec{v}|\\) und \\(|v|\\)', 'Betrag von Vektor v und Betrag von v'],
+    ];
+    for (const [input, speech] of cases) expect(mathToSpeech(input), input).toBe(speech);
+    expect(texToPlain('\\begin{pmatrix} 1 \\\\ -2 \\\\ 3 \\end{pmatrix}')).toBe('(1 | -2 | 3)');
+    expect(texToPlain('\\vec{AB}')).toBe('AB');
+    expect(mathToSpeech('\\(A(1|b|3)\\)')).not.toContain('Betrag');
   });
 
   it('Rechenzeichen, Lücken und Klammern', () => {

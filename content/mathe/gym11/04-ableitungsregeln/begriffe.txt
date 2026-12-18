@@ -1,0 +1,18 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"gym11-04-begriffe","name":"Mathe Klasse 11 – Ableitungsregeln (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1789) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym11-04:b-ableitungsfunktion	Brett & Blatt::Mathe::Ableitungsregeln	Ableitungsfunktion	Die Funktion \(f'\), die jeder Stelle \(x\) die Steigung des Graphen von \(f\) an dieser Stelle zuordnet.	Steigung<br>Funktion<br>Tangente<br>Punkt<br>f Strich	\(f(x) = x^2 \Rightarrow f'(x) = 2x\)		Ableitung	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-04:b-potenzregel	Brett & Blatt::Mathe::Ableitungsregeln	Potenzregel	Regel zum Ableiten von Potenzen: Der Exponent wird zum Faktor, und der Exponent sinkt um 1.	Exponent<br>Faktor<br>eins<br>Hochzahl<br>runter	\((x^n)' = n \cdot x^{n-1}\)		Regel für Potenzen	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-04:b-faktorregel	Brett & Blatt::Mathe::Ableitungsregeln	Faktorregel	Ein konstanter Faktor bleibt beim Ableiten erhalten; nur der Rest der Funktion wird abgeleitet.	Zahl<br>vor<br>bleibt<br>konstant<br>mal	\((3x^4)' = 3 \cdot 4x^3 = 12x^3\)		Regel für konstante Faktoren	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-04:b-summenregel	Brett & Blatt::Mathe::Ableitungsregeln	Summenregel	Eine Summe oder Differenz von Funktionen wird gliedweise abgeleitet.	Summe<br>Glied<br>plus<br>einzeln<br>Differenz	\((x^3 + x^2)' = 3x^2 + 2x\)		Gliedweise Ableitung	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-04:b-ganzrationale-funktion	Brett & Blatt::Mathe::Ableitungsregeln	ganzrationale Funktion	Funktion, die sich als Summe von Potenzen \(a_n x^n\) mit ganzen Hochzahlen \(n \ge 0\) schreiben lässt; man nennt sie auch Polynomfunktion.	Polynom<br>Summe<br>Potenzen<br>Hochzahl<br>Grad	\(f(x) = 2x^3 - 4x^2 + x - 5\)		Polynomfunktion	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-04:b-tangente	Brett & Blatt::Mathe::Ableitungsregeln	Tangente	Gerade, die den Graphen in einem Punkt berührt und dort dieselbe Steigung hat wie der Graph.	Gerade<br>berühren<br>Steigung<br>Kurve<br>Punkt	Tangente an \(f(x) = x^2\) in \((1|1)\): \(y = 2x - 1\)			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-04:b-beruehrpunkt	Brett & Blatt::Mathe::Ableitungsregeln	Berührpunkt	Der Punkt \(P(x_0 | f(x_0))\) des Graphen, in dem die Tangente gezeichnet wird.	Tangente<br>Punkt<br>Graph<br>Stelle<br>treffen	\(P(2|4)\) auf dem Graphen von \(x^2\)		Tangentenpunkt	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-04:b-tangentensteigung	Brett & Blatt::Mathe::Ableitungsregeln	Tangentensteigung	Steigung der Tangente im Berührpunkt; sie ist gleich dem Wert \(f'(x_0)\) der Ableitung an der Stelle \(x_0\).	Ableitung<br>Steigung<br>Stelle<br>Tangente<br>Wert	Für \(f(x) = x^2\) ist \(f'(3) = 6\).		Steigung des Graphen an einer Stelle	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-04:b-waagrechte-tangente	Brett & Blatt::Mathe::Ableitungsregeln	waagrechte Tangente	Tangente mit Steigung 0; dort gilt \(f'(x_0) = 0\).	parallel<br>x-Achse<br>Null<br>horizontal<br>Steigung	\(f(x) = x^2 - 4x\): \(f'(2) = 0\)		horizontale Tangente	fach::mathe klasse::11 niveau::e

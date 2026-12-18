@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym11-07-merkkaesten","name":"Mathe Klasse 11 – Bernoulli-Ketten und Binomialverteilung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1789) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym11-07:mk-bernoulli-kette	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Ein {{c1::Bernoulli-Experiment}} hat nur zwei Ausgänge: {{c2::Treffer}} mit der Wahrscheinlichkeit \(p\) und {{c3::Niete}} mit \(1-p\). Eine {{c4::Bernoulli-Kette}} der Länge n besteht aus n unabhängigen Wiederholungen mit gleichbleibendem \(p\).	Bernoulli-Experiment und Kette	Dreimal würfeln, Treffer = Sechs: \(n = 3\), \(p = \frac{1}{6}\).			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:mk-binomialkoeffizient	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Der {{c1::Binomialkoeffizient}} „n über k“ \(= \frac{n!}{k!\,(n-k)!}\) zählt die {{c2::Pfade}} mit genau k Treffern. Es gilt „n über k“ = „n über {{c3::n − k}}“, und die Zeile n des {{c4::Pascalschen Dreiecks}} summiert sich zu \(2^n\).	Binomialkoeffizient	\(n = 4\), \(k = 2\): \(\frac{4!}{2!\,2!} = 6\) Pfade.			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:mk-bernoulli-formel	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Formel von Bernoulli: \(P(X = k) = \) {{c1::Pfadzahl}} \(\cdot\) {{c2::\(p^k \cdot (1-p)^{n-k}\)}}. Die Pfadzahl ist {{c3::n über k}}. Entlang eines Pfades werden Wahrscheinlichkeiten {{c4::multipliziert}}.	Formel von Bernoulli	Münze, n = 4, genau 2-mal Zahl: \(6 \cdot \left(\frac{1}{2}\right)^4 = \frac{3}{8}\).			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:mk-kumuliert	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Eine {{c1::kumulierte}} Wahrscheinlichkeit \(P(X \leq k)\) ist die {{c2::Summe}} der Einzelwahrscheinlichkeiten von 0 bis k. „Mindestens k“ rechnet man über das {{c3::Gegenereignis}}: \(P(X \geq k) = 1 - P(X \leq\) {{c4::k − 1}}\()\).	Höchstens und mindestens	\(P(X \geq 3) = 1 - P(X \leq 2)\).			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:mk-erwartungswert-sigma	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Für binomialverteilte X gilt \(E(X) = \) {{c1::\(n \cdot p\)}}, \(Var(X) = \) {{c2::\(n \cdot p \cdot (1-p)\)}} und \(\sigma = \) {{c3::Wurzel aus der Varianz}}. Die Streuung ist bei \(p = \) {{c4::0,5}} am größten.	Erwartungswert und Streuung	\(n = 100\), \(p = 0{,}2\): \(E = 20\), \(\sigma = \sqrt{16} = 4\).			fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-07:mk-histogramm	Brett & Blatt::Mathe::Bernoulli-Ketten und Binomialverteilung	Das Säulendiagramm der Binomialverteilung hat seinen {{c1::Gipfel}} in der Nähe von \(n \cdot p\). Bei \(p = 0{,}5\) ist es {{c2::symmetrisch}}, bei kleinem p {{c3::nach rechts auslaufend}}. Alle Säulenhöhen ergeben zusammen {{c4::1}}.	Histogramm lesen	\(n = 10\), \(p = 0{,}3\): höchste Säule bei \(k = 3\).			fach::mathe klasse::11 niveau::e

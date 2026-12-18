@@ -1,0 +1,29 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym11-01-paare","name":"Mathe Klasse 11 – Vektoren (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1789) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym11-01:p-ortsvektor	Brett & Blatt::Mathe::Vektoren	Ortsvektor von \(P\)	Pfeil von \(O\) nach \(P\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:p-verbindung	Brett & Blatt::Mathe::Vektoren	\(\vec{AB}\) aus Ortsvektoren	\(\vec{b} - \vec{a}\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:p-gegenvektor	Brett & Blatt::Mathe::Vektoren	\(\vec{BA}\)	\(-\vec{AB}\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:p-nullvektor	Brett & Blatt::Mathe::Vektoren	\(\vec{AB} + \vec{BA}\)	Nullvektor	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:p-kette	Brett & Blatt::Mathe::Vektoren	\(\vec{AB} + \vec{BC}\)	\(\vec{AC}\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:p-verbindung-wert	Brett & Blatt::Mathe::Vektoren	\(A(1|2|3)\), \(B(4|6|3)\): \(\vec{AB}\)	\(\begin{pmatrix} 3 \\ 4 \\ 0 \end{pmatrix}\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:p-vielfaches	Brett & Blatt::Mathe::Vektoren	\(3 \cdot \begin{pmatrix} 1 \\ -2 \\ 2 \end{pmatrix}\)	\(\begin{pmatrix} 3 \\ -6 \\ 6 \end{pmatrix}\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:p-betrag-3-4	Brett & Blatt::Mathe::Vektoren	\(\left|\begin{pmatrix} 3 \\ 4 \end{pmatrix}\right|\)	5	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:p-betrag-1-2-2	Brett & Blatt::Mathe::Vektoren	\(\left|\begin{pmatrix} 1 \\ 2 \\ 2 \end{pmatrix}\right|\)	3	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:p-betrag-2-3-6	Brett & Blatt::Mathe::Vektoren	\(\left|\begin{pmatrix} 2 \\ 3 \\ 6 \end{pmatrix}\right|\)	7	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:p-betrag-5-12	Brett & Blatt::Mathe::Vektoren	\(\left|\begin{pmatrix} 0 \\ 5 \\ 12 \end{pmatrix}\right|\)	13	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:p-einheitsvektor	Brett & Blatt::Mathe::Vektoren	Vektor mit Betrag 1	Einheitsvektor	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:p-mittelpunkt-formel	Brett & Blatt::Mathe::Vektoren	Mittelpunkt von \(\overline{AB}\)	\(\frac{1}{2}(\vec{a} + \vec{b})\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:p-mittelpunkt-wert	Brett & Blatt::Mathe::Vektoren	Mitte von \(A(2|0)\) und \(B(6|4)\)	\(M(4|2)\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:p-parallelogramm	Brett & Blatt::Mathe::Vektoren	Parallelogramm \(ABCD\)	\(\vec{AB} = \vec{DC}\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:p-parallelogramm-ecke	Brett & Blatt::Mathe::Vektoren	\(A(0|0)\), \(B(4|1)\), \(C(5|4)\): Ecke \(D\)	\(D(1|3)\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:p-teil-1-2	Brett & Blatt::Mathe::Vektoren	\(AT : TB = 1 : 2\)	\(\vec{AT} = \frac{1}{3}\,\vec{AB}\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:p-teil-2-3	Brett & Blatt::Mathe::Vektoren	\(AT : TB = 2 : 3\)	\(\vec{AT} = \frac{2}{5}\,\vec{AB}\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:p-kollinear-ja	Brett & Blatt::Mathe::Vektoren	\(\begin{pmatrix} 2 \\ -4 \\ 6 \end{pmatrix}\) und \(\begin{pmatrix} -1 \\ 2 \\ -3 \end{pmatrix}\)	kollinear (Faktor \(-\frac{1}{2}\))	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-01:p-kollinear-nein	Brett & Blatt::Mathe::Vektoren	\(\begin{pmatrix} 1 \\ 2 \\ 3 \end{pmatrix}\) und \(\begin{pmatrix} 2 \\ 4 \\ 7 \end{pmatrix}\)	nicht kollinear	fach::mathe klasse::11 niveau::e

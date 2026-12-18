@@ -1,4 +1,4 @@
-import { addDeck, deckSummaries, exportTextFile, importTextFile, learnCards, parseTextFile, suggestImport, type DuplicateMode, type TextImportLog, type TextImportOptions } from '@brett-und-blatt/engine';
+import { ALL_BUB_NOTETYPES, addDeck, convertH5p, deckSummaries, exportTextFile, importTextFile, learnCards, parseTextFile, suggestImport, type DuplicateMode, type TextImportLog, type TextImportOptions } from '@brett-und-blatt/engine';
 import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsField, KnsInfoRow, KnsSection, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { exportApkg } from '../../lib/ankiPackage';
@@ -21,7 +21,8 @@ const FILE_MAX = 5 * 1024 * 1024;
 const DELIMITER_NAME = { tab: 'Tabulator', pipe: 'Senkrechtstrich', semicolon: 'Semikolon', colon: 'Doppelpunkt', comma: 'Komma', space: 'Leerzeichen' } as const;
 
 export function ConsoleTextImport({ onClose }: { onClose: () => void }) {
-  const [col] = useState(loadCollection);
+  const [col, setCol] = useState(loadCollection);
+  const [h5pReport, setH5pReport] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +42,21 @@ export function ConsoleTextImport({ onClose }: { onClose: () => void }) {
     if (!chosen) return;
     if (chosen.size > FILE_MAX) return setError('Die Datei ist zu groß (höchstens 5 MB).');
     setError(null);
+    if (/\.h5p$/i.test(chosen.name)) {
+      try {
+        const { unzipSync } = await import('fflate');
+        const result = convertH5p(unzipSync(new Uint8Array(await chosen.arrayBuffer())), `H5P::${chosen.name.replace(/\.h5p$/i, '')}`);
+        // Die Notiztypen von Brett & Blatt (Quizfrage u. a.) müssen in der Sammlung stehen, sonst findet der Import sie nicht.
+        setCol((c) => ({ ...c, notetypes: [...c.notetypes, ...ALL_BUB_NOTETYPES.filter((n) => !c.notetypes.some((x) => x.id === n.id))] }));
+        setH5pReport(`${result.notes} Karten aus „${result.title}“${result.license ? ` (${result.license})` : ''}.${result.skipped.length ? ` Übersprungen: ${result.skipped.map((x) => `${x.title}: ${x.reason}`).join('; ')}.` : ''}`);
+        setText(result.notes ? result.text : '');
+      } catch {
+        setH5pReport(null);
+        setError('Diese H5P-Datei konnte nicht gelesen werden.');
+      }
+      return;
+    }
+    setH5pReport(null);
     setText(await chosen.text());
   };
   const notetype = opts ? col.notetypes.find((nt) => nt.id === opts.notetypeId) : undefined;
@@ -78,8 +94,8 @@ export function ConsoleTextImport({ onClose }: { onClose: () => void }) {
       }
     >
       <KnsSection hint="Text oder CSV im Format des Anki-Text-Imports: eine Karte je Zeile, Felder durch Tabulator, Semikolon oder Komma getrennt. Kopfzeilen wie #separator:tab gelten. Für längere Texte ist eine echte Tastatur empfohlen.">
-        <KnsActionRow label="Datei wählen (.txt, .csv, .tsv)" action="📂 Auswählen" onAction={() => input.current?.click()} />
-        <input ref={input} type="file" hidden accept=".txt,.csv,.tsv,text/plain,text/csv,text/tab-separated-values" onChange={(event) => void pick(event.target.files?.[0])} />
+        <KnsActionRow label="Datei wählen (.txt, .csv, .tsv, .h5p)" action="📂 Auswählen" onAction={() => input.current?.click()} />
+        <input ref={input} type="file" hidden accept=".txt,.csv,.tsv,.h5p,text/plain,text/csv,text/tab-separated-values" onChange={(event) => void pick(event.target.files?.[0])} />
         <div className="kns-row kns-row-wide">
           <KnsField label="… oder Text einfügen">
             <textarea rows={6} className="kns-mono" value={text} placeholder={'house\tHaus\ndog\tHund'} onChange={(event) => setText(event.target.value)} />
@@ -87,6 +103,7 @@ export function ConsoleTextImport({ onClose }: { onClose: () => void }) {
         </div>
       </KnsSection>
       {error && <KnsBanner tone="danger">{error}</KnsBanner>}
+      {h5pReport && <KnsBanner tone={text ? 'info' : 'warning'} title="H5P-Bericht">{h5pReport}</KnsBanner>}
       {file && opts && notetype && (
         <>
           <KnsSection title={`${file.rows.length} Zeilen, ${file.columnCount} Spalten`} hint={`Trennzeichen: ${DELIMITER_NAME[file.delimiter]} · ${file.isHtml ? 'mit HTML' : 'ohne HTML (Text wird maskiert)'}`}>

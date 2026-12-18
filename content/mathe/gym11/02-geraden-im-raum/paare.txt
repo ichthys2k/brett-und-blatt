@@ -1,0 +1,27 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"gym11-02-paare","name":"Mathe Klasse 11 – Geraden im Raum (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1789) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:gym11-02:p-para	Brett & Blatt::Mathe::Geraden im Raum	\(\vec{x} = \vec{a} + t \cdot \vec{u}\)	Parametergleichung einer Geraden	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:p-ab	Brett & Blatt::Mathe::Geraden im Raum	Richtungsvektor durch A und B	\(\overrightarrow{AB} = \vec{b} - \vec{a}\)	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:p-t0	Brett & Blatt::Mathe::Geraden im Raum	Parameter t = 0	Der Stützpunkt der Geraden	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:p-t1	Brett & Blatt::Mathe::Geraden im Raum	Parameter t = 1 bei \(\vec{x} = \vec{a} + t \cdot \overrightarrow{AB}\)	Der Punkt B	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:p-thalb	Brett & Blatt::Mathe::Geraden im Raum	Parameter \(t = \frac{1}{2}\) bei \(\vec{x} = \vec{a} + t \cdot \overrightarrow{AB}\)	Die Mitte der Strecke AB	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:p-probe	Brett & Blatt::Mathe::Geraden im Raum	Punktprobe	Drei Gleichungen für einen Parameter t	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:p-spur12	Brett & Blatt::Mathe::Geraden im Raum	Spurpunkt in der x₁x₂-Ebene	Koordinate x₃ gleich 0 setzen	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:p-spur13	Brett & Blatt::Mathe::Geraden im Raum	Spurpunkt in der x₁x₃-Ebene	Koordinate x₂ gleich 0 setzen	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:p-spur23	Brett & Blatt::Mathe::Geraden im Raum	Spurpunkt in der x₂x₃-Ebene	Koordinate x₁ gleich 0 setzen	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:p-vielfach	Brett & Blatt::Mathe::Geraden im Raum	Richtungsvektoren sind Vielfache	Geraden parallel oder identisch	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:p-keinvielfach	Brett & Blatt::Mathe::Geraden im Raum	Richtungsvektoren sind keine Vielfachen	Geraden schneiden sich oder sind windschief	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:p-identisch	Brett & Blatt::Mathe::Geraden im Raum	Parallel, und der Stützpunkt liegt auf der anderen Geraden	Identische Geraden	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:p-echtpara	Brett & Blatt::Mathe::Geraden im Raum	Parallel, und der Stützpunkt liegt nicht auf der anderen Geraden	Echt parallele Geraden	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:p-windschief	Brett & Blatt::Mathe::Geraden im Raum	Nicht parallel, und das Gleichungssystem hat keine Lösung	Windschiefe Geraden	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:p-schnitt	Brett & Blatt::Mathe::Geraden im Raum	Nicht parallel, und das Gleichungssystem hat genau eine Lösung	Schneidende Geraden	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:p-lagen	Brett & Blatt::Mathe::Geraden im Raum	Anzahl möglicher Lagen zweier Geraden im Raum	Vier	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:p-ebene	Brett & Blatt::Mathe::Geraden im Raum	Lage, die es nur im Raum gibt	Windschief	fach::mathe klasse::11 niveau::e
+bub:mathe:gym11-02:p-betrag	Brett & Blatt::Mathe::Geraden im Raum	Länge der Strecke AB	\(\sqrt{d_1^2 + d_2^2 + d_3^2}\) mit \(d_i = b_i - a_i\)	fach::mathe klasse::11 niveau::e
