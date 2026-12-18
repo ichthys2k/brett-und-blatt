@@ -62,11 +62,13 @@ import {
   JumpMeter,
   LABOR_BLOCKS,
   LABOR_END_X,
+  LABOR_AIR_ZONES,
   LABOR_LADDER_ZONES,
   LABOR_PLATFORMS,
   LABOR_RAMPS,
   LABOR_SENSORS,
   LABOR_SPAWN,
+  LABOR_WATER_ZONES,
   LABOR_WIND_ZONES,
   buildLaborRampTrimesh,
   buildLaborStaticColliders,
@@ -149,6 +151,10 @@ function motionLabel(s: CharacterMotionState): string {
   if (s.ledge?.mode === 'hang') return 'Kante: hängt';
   if (s.ledge?.mode === 'mantle') return 'Kante: Hochziehen';
   if (s.ladder?.active) return 'Leiter';
+  if (s.swim?.mode === 'dive') return 'Tauchen';
+  if (s.swim?.mode === 'swim') return 'Schwimmen';
+  if (s.glide?.mode === 'fly') return 'Fliegen';
+  if (s.glide?.mode === 'glide') return 'Gleiten';
   if (isDiving(s)) return 'Hecht';
   if (isStaggered(s)) return 'Stolpern';
   if (isPushImmune(s)) return 'Erholung';
@@ -627,6 +633,20 @@ export function LaborStage({
           <mesh key={z.id} name={z.id} position={z.position}>
             <boxGeometry args={[z.half[0] * 2, z.half[1] * 2, z.half[2] * 2]} />
             <meshBasicMaterial color="#c99a5b" transparent opacity={0.28} depthWrite={false} />
+          </mesh>
+        ))}
+
+        {LABOR_WATER_ZONES.map((z) => (
+          <mesh key={z.id} name={z.id} position={z.position}>
+            <boxGeometry args={[z.half[0] * 2, z.half[1] * 2, z.half[2] * 2]} />
+            <meshBasicMaterial color="#4aa8d8" transparent opacity={0.35} depthWrite={false} />
+          </mesh>
+        ))}
+
+        {LABOR_AIR_ZONES.map((z) => (
+          <mesh key={z.id} name={z.id} position={z.position}>
+            <boxGeometry args={[z.half[0] * 2, z.half[1] * 2, z.half[2] * 2]} />
+            <meshBasicMaterial color={z.kind === 'fly' ? '#ffffff' : '#ffe9a8'} transparent opacity={0.16} depthWrite={false} />
           </mesh>
         ))}
 

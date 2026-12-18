@@ -7,7 +7,9 @@
  * Oberflächen (Eis, Förderband vorwärts und rückwärts, Trampolin mit Messlatte, Rückenwind, Aufwind; #1760 M1),
  * Wände (hohe Wand zum Rutschen, zwei parallele Wände im Abstand 2,5 m für Wandsprung-Ketten, Wandlauf-Wand,
  * Wand ohne Wandsprung; #1761 M2), Hecht-Lücke, Kantenblöcke (knapp über Sprunghöhe) mit einem Block ohne Kante
- * (Tag `noLedge`) und ein Leiterturm mit Leiter-Zone (#1762 M3).
+ * (Tag `noLedge`) und ein Leiterturm mit Leiter-Zone (#1762 M3). Zuletzt Wasser und Luft (#1823): ein Becken zum
+ * Schwimmen, Tauchen und Herausspringen, eine 8 m breite Gleiter-Lücke (Sprung, Taste halten) und eine Auftriebssäule
+ * (Sprungtaste steigt) mit einer hohen Plattform daneben – als Bonus hinter dem Ziel, außerhalb der Zeitnahme.
  */
 import {
   ICE_FRICTION,
@@ -349,8 +351,110 @@ function buildMoveSection(startX: number): {
 const MOVES = buildMoveSection(WALLS.endX);
 /** Lücke des Hecht-Abschnitts (x von/bis). */
 export const LABOR_DIVE_GAP_RANGE = MOVES.gap;
-/** Ende des Bewegungs-Abschnitts und damit des Parcours. */
-export const LABOR_END_X = MOVES.endX;
+
+/* ---- Wasser und Luft (#1823) hinter dem Leiterturm ---- */
+
+/** Becken: Länge (m) und Tiefe (m, Wasserspiegel auf Höhe 0, Beckenboden darunter). */
+export const LABOR_POOL_LENGTH = 14;
+export const LABOR_POOL_DEPTH = 2.4;
+/** Gleiter-Lücke: Breite (m); mit Sprint-Sprung allein nicht zu überwinden, mit Gleiten (Taste im Sprung halten) schon. */
+export const LABOR_GLIDE_GAP = 8;
+/** Auftriebssäule: Grundfläche (m, x und z), Höhe der Zone (m) und Höhe der Plattform daneben (m). */
+export const LABOR_FLY_SIZE: readonly [number, number] = [6, 8];
+export const LABOR_FLY_ZONE_HEIGHT = 10;
+export const LABOR_FLY_PERCH_HEIGHT = 6;
+
+function buildWaterAirSection(startX: number): {
+  blocks: LaborBlock[];
+  sensors: WorldSensorSpec[];
+  endX: number;
+  pool: { x0: number; x1: number };
+  glideGap: { x0: number; x1: number };
+  flyX: { x0: number; x1: number };
+} {
+  const blocks: LaborBlock[] = [];
+  const sensors: WorldSensorSpec[] = [];
+  let x = startX;
+  const W = LABOR_HALF_WIDTH * 2;
+  const strip = (id: string, length: number, label?: string): number => {
+    blocks.push({ id, ...(label ? { label } : {}), center: [x + length / 2, -0.5, 0], size: [length, 1, W], color: FLOOR });
+    const from = x;
+    x += length;
+    return from;
+  };
+  strip('wl-pad-start', 8);
+  sensors.push({ id: 'cp-wasser', kind: 'checkpoint', position: [x - 1.5, 0.9, 0], half: [0.8, 0.9, 4], tag: 'wasser' });
+  // 1. Becken: zwei Ufer (Oberkante y = 0) und ein Beckenboden darunter. Der Spiegel liegt auf y = 0, die Kante des
+  // Ufers ist greifbar (Hochziehen) oder mit einem Sprung an der Oberfläche zu erreichen.
+  const bank = (id: string, x0: number, label?: string): void => {
+    blocks.push({ id, ...(label ? { label } : {}), center: [x0 + 2, -1.5, 0], size: [4, 3, W], color: FLOOR });
+  };
+  bank('wl-ufer-links', x, 'Schwimmen und Tauchen');
+  x += 4;
+  const poolX0 = x;
+  blocks.push({ id: 'wl-beckenboden', center: [x + LABOR_POOL_LENGTH / 2, -LABOR_POOL_DEPTH - 0.5, 0], size: [LABOR_POOL_LENGTH, 1, W], color: '#9fc7d6' });
+  x += LABOR_POOL_LENGTH;
+  bank('wl-ufer-rechts', x);
+  x += 4;
+  sensors.push({
+    id: 'wasser-becken',
+    kind: 'water',
+    position: [poolX0 + LABOR_POOL_LENGTH / 2, -LABOR_POOL_DEPTH / 2, 0],
+    half: [LABOR_POOL_LENGTH / 2, LABOR_POOL_DEPTH / 2, LABOR_HALF_WIDTH],
+    tag: 'becken',
+  });
+  strip('wl-pad-1', 6);
+  sensors.push({ id: 'cp-gleiter', kind: 'checkpoint', position: [x - 1.5, 0.9, 0], half: [0.8, 0.9, 4], tag: 'gleiter' });
+  // 2. Gleiter-Lücke: die Gleit-Zone reicht über die Lücke und 2 m davor und dahinter, hoch genug für Sprung und Flug.
+  strip('wl-gleit-pad-0', 4, 'Gleiter: Sprung, Taste halten');
+  const gapX0 = x;
+  x += LABOR_GLIDE_GAP;
+  const gapX1 = x;
+  strip('wl-gleit-pad-1', 6);
+  sensors.push({
+    id: 'gleiter-zone',
+    kind: 'glide',
+    position: [(gapX0 + gapX1) / 2, 4, 0],
+    half: [LABOR_GLIDE_GAP / 2 + 2, 6, LABOR_HALF_WIDTH],
+    tag: 'gleiter',
+  });
+  // 3. Auftriebssäule: Zone über dem Boden, daneben eine hohe Plattform; mit gehaltener Sprungtaste steigen, dann nach vorn.
+  strip('wl-flug-pad-0', 4, 'Aufwind: Sprungtaste halten');
+  const flyX0 = x;
+  strip('wl-flug-boden', LABOR_FLY_SIZE[0]);
+  const flyX1 = x;
+  sensors.push({
+    id: 'auftrieb-saeule',
+    kind: 'fly',
+    position: [(flyX0 + flyX1) / 2, LABOR_FLY_ZONE_HEIGHT / 2, 0],
+    half: [LABOR_FLY_SIZE[0] / 2, LABOR_FLY_ZONE_HEIGHT / 2, LABOR_FLY_SIZE[1] / 2],
+    tag: 'auftrieb',
+  });
+  // Die Plattform beginnt 1 m vor dem Ende der Zone: oben wird sie von der Säule aus erreicht, ohne hinaufzuspringen.
+  blocks.push({
+    id: 'wl-flug-plattform',
+    label: `${LABOR_FLY_PERCH_HEIGHT} m`,
+    center: [flyX1 + 2, LABOR_FLY_PERCH_HEIGHT / 2, 0],
+    size: [6, LABOR_FLY_PERCH_HEIGHT, W],
+    color: BAR,
+  });
+  strip('wl-flug-unter', 6);
+  strip('wl-pad-end', 8);
+  return { blocks, sensors, endX: x, pool: { x0: poolX0, x1: poolX0 + LABOR_POOL_LENGTH }, glideGap: { x0: gapX0, x1: gapX1 }, flyX: { x0: flyX0, x1: flyX1 } };
+}
+
+/** Ende des gewerteten Laufs (Ziel); Wasser und Luft liegen als Bonus dahinter und zählen nicht zur Zeitnahme. */
+export const LABOR_RUN_END_X = MOVES.endX;
+const WATERAIR = buildWaterAirSection(MOVES.endX);
+/** Becken (x von/bis), Gleiter-Lücke und Auftriebssäule des Abschnitts Wasser und Luft. */
+export const LABOR_POOL_RANGE = WATERAIR.pool;
+export const LABOR_GLIDE_GAP_RANGE = WATERAIR.glideGap;
+export const LABOR_FLY_RANGE = WATERAIR.flyX;
+/** Ende des Abschnitts Wasser und Luft und damit des Parcours (hinter dem Ziel). */
+export const LABOR_END_X = WATERAIR.endX;
+/** Wasserbecken, Gleit- und Auftriebszonen (Sensoren) zum Einzeichnen. */
+export const LABOR_WATER_ZONES: readonly WorldSensorSpec[] = WATERAIR.sensors.filter((s) => s.kind === 'water');
+export const LABOR_AIR_ZONES: readonly WorldSensorSpec[] = WATERAIR.sensors.filter((s) => s.kind === 'glide' || s.kind === 'fly');
 /** Leiter-Zonen (Sensoren der Art `ladder`) zum Einzeichnen. */
 export const LABOR_LADDER_ZONES: readonly WorldSensorSpec[] = MOVES.sensors.filter((s) => s.kind === 'ladder');
 /** Windzonen (Sensoren der Art `wind`) zum Einzeichnen. */
@@ -374,6 +478,7 @@ export const LABOR_BLOCKS: readonly LaborBlock[] = [
   ...SURFACES.blocks,
   ...WALLS.blocks,
   ...MOVES.blocks,
+  ...WATERAIR.blocks,
 ];
 
 /** Bewegte Plattform über der letzten Lücke (Hin- und Herfahrt, 10 m). */
@@ -397,7 +502,8 @@ export const LABOR_SENSORS: readonly WorldSensorSpec[] = [
   ...SURFACES.sensors,
   ...WALLS.sensors,
   ...MOVES.sensors,
-  { id: 'goal-labor', kind: 'goal', position: [LABOR_END_X - 2, 1.2, 0], half: [1.2, 1.2, 3], tag: 'ziel' },
+  ...WATERAIR.sensors,
+  { id: 'goal-labor', kind: 'goal', position: [LABOR_RUN_END_X - 2, 1.2, 0], half: [1.2, 1.2, 3], tag: 'ziel' },
   { id: 'hazard-void', kind: 'hazard', position: [LABOR_END_X / 2, -6, 0], half: [LABOR_END_X, 1.5, 40], tag: 'tief' },
 ];
 

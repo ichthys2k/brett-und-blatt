@@ -726,6 +726,97 @@ export const FIGURE_CLIPS: readonly FigureClip[] = [
     },
     face: [{ from: 0, to: 1, face: 'angestrengt' }],
   },
+  {
+    // Schwimmen und Tauchen, Gleiten und Fliegen (#1823): Schleifen, solange die Figur im Wasser oder in der Luft trägt.
+    id: 'schwimmen',
+    label: 'schwimmen',
+    ms: 1400,
+    loops: Infinity,
+    layer: 'ganz',
+    forward: REACH_LEGS,
+    tracks: {
+      body: [k(0, { y: 8, rx: 62, rot: -3 }), k(0.5, { y: 5, rx: 62, rot: 3 }), k(1, { y: 8, rx: 62, rot: -3 })],
+      armR: [k(0, { rot: -172 }), k(0.5, { rot: -40 }), k(1, { rot: -172 })],
+      armL: [k(0, { rot: 40 }), k(0.5, { rot: 172 }), k(1, { rot: 40 })],
+      foreArmR: [k(0, { rot: -6 }), k(0.5, { rot: 30 }), k(1, { rot: -6 })],
+      foreArmL: [k(0, { rot: -30 }), k(0.5, { rot: 6 }), k(1, { rot: -30 })],
+      legL: [k(0, { rot: 10 }), k(0.25, { rot: -6 }), k(0.5, { rot: 10 }), k(0.75, { rot: -6 }), k(1, { rot: 10 })],
+      legR: [k(0, { rot: -6 }), k(0.25, { rot: 10 }), k(0.5, { rot: -6 }), k(0.75, { rot: 10 }), k(1, { rot: -6 })],
+      shinL: [k(0, { rot: 10 }), k(0.5, { rot: 2 }), k(1, { rot: 10 })],
+      shinR: [k(0, { rot: -2 }), k(0.5, { rot: -10 }), k(1, { rot: -2 })],
+      head: [k(0, { y: -2, rx: -40, rot: -4 }), k(0.5, { y: -2, rx: -40, rot: 4 }), k(1, { y: -2, rx: -40, rot: -4 })],
+      tail: swing(14),
+    },
+    events: [{ at: 0, name: 'zug' }, { at: 0.5, name: 'zug' }],
+    face: [{ from: 0, to: 1, face: 'froh' }],
+  },
+  {
+    id: 'tauchen',
+    label: 'tauchen',
+    ms: 2000,
+    loops: Infinity,
+    layer: 'ganz',
+    pet: 'schwimmen',
+    forward: REACH_LEGS,
+    tracks: {
+      body: [k(0, { y: 6, rx: 78, rot: -2 }), k(0.5, { y: 0, rx: 78, rot: 2 }), k(1, { y: 6, rx: 78, rot: -2 })],
+      armR: [k(0, { rot: -165 }), k(0.5, { rot: -135 }), k(1, { rot: -165 })],
+      armL: [k(0, { rot: 135 }), k(0.5, { rot: 165 }), k(1, { rot: 135 })],
+      foreArmR: still({ rot: -4 }),
+      foreArmL: still({ rot: 4 }),
+      legL: [k(0, { rot: 14 }), k(0.5, { rot: -4 }), k(1, { rot: 14 })],
+      legR: [k(0, { rot: -4 }), k(0.5, { rot: 14 }), k(1, { rot: -4 })],
+      shinL: [k(0, { rot: 18 }), k(0.5, { rot: 4 }), k(1, { rot: 18 })],
+      shinR: [k(0, { rot: -4 }), k(0.5, { rot: -18 }), k(1, { rot: -4 })],
+      head: still({ y: -2, rx: -20 }),
+      tail: swing(10),
+    },
+    face: [{ from: 0, to: 1, face: 'zu' }],
+  },
+  {
+    id: 'gleiten',
+    label: 'gleiten',
+    ms: 1600,
+    loops: Infinity,
+    layer: 'ganz',
+    pet: 'fliegen',
+    tracks: {
+      body: [k(0, { y: -4, rx: 28, rot: -3 }), k(0.5, { y: 0, rx: 28, rot: 3 }), k(1, { y: -4, rx: 28, rot: -3 })],
+      armR: [k(0, { rot: -98 }), k(0.5, { rot: -88 }), k(1, { rot: -98 })],
+      armL: [k(0, { rot: 88 }), k(0.5, { rot: 98 }), k(1, { rot: 88 })],
+      foreArmR: still({ rot: -4 }),
+      foreArmL: still({ rot: 4 }),
+      legL: [k(0, { rot: 5 }), k(0.5, { rot: 8 }), k(1, { rot: 5 })],
+      legR: [k(0, { rot: -8 }), k(0.5, { rot: -5 }), k(1, { rot: -8 })],
+      shinL: still({ rot: 10 }),
+      shinR: still({ rot: -10 }),
+      head: [k(0, { rot: -3 }), k(0.5, { rot: 3 }), k(1, { rot: -3 })],
+      tail: swing(12),
+    },
+    face: [{ from: 0, to: 1, face: 'froh' }],
+  },
+  {
+    id: 'fliegen',
+    label: 'fliegen',
+    ms: 1000,
+    loops: Infinity,
+    layer: 'ganz',
+    tracks: {
+      body: [k(0, { y: -6, rx: 55 }), k(0.5, { y: 2, rx: 55 }), k(1, { y: -6, rx: 55 })],
+      armR: [k(0, { rot: -150 }), k(0.5, { rot: -62 }), k(1, { rot: -150 })],
+      armL: [k(0, { rot: 150 }), k(0.5, { rot: 62 }), k(1, { rot: 150 })],
+      foreArmR: [k(0, { rot: -8 }), k(0.5, { rot: 12 }), k(1, { rot: -8 })],
+      foreArmL: [k(0, { rot: 8 }), k(0.5, { rot: -12 }), k(1, { rot: 8 })],
+      legL: [k(0, { rot: 6 }), k(0.5, { rot: 12 }), k(1, { rot: 6 })],
+      legR: [k(0, { rot: -12 }), k(0.5, { rot: -6 }), k(1, { rot: -12 })],
+      shinL: still({ rot: 12 }),
+      shinR: still({ rot: -12 }),
+      head: still({ y: -2, rx: -25 }),
+      tail: swing(18),
+    },
+    events: [{ at: 0.5, name: 'schlag' }],
+    face: [{ from: 0, to: 1, face: 'froh' }],
+  },
 ];
 
 /** Leerlauf (#1583): Was eine Figur ab und zu spielt, wenn sie nichts zu tun hat (dazwischen `stehen`). */
@@ -803,6 +894,7 @@ schnueffeln 5 schnüffeln>schauen | buddeln 5 buddeln>schauen | maennchen 5 Män
 umschauen 4 umschauen | gaehnen 4 gähnen | strecken 4 strecken | kratzen 4 am_Kopf_kratzen
 schulter 5 auf_der_Schulter_sitzen>stehen | folgen 5 folgen>gehen | zusammenrollen 5 zusammengerollt_schlafen>schlafen | fliegen 5 fliegen>huepfen | funken 5 Funken_pusten>staunen
 ausrutschen 2 ausrutschen>stehen | hecht 2 Hecht>stehen | stolpern 2 stolpern>stehen | wandlauf 2 Wandlauf>stehen | kante_greifen 2 an_der_Kante_hängen>stehen
+gleiten 2 gleiten>fallen
 `;
 
 /** Alle Bewegungen für alle Genres; Spiele rufen sie über `figureClipFor` ab. */
