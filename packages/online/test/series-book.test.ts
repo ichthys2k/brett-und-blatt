@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SERIES_KEEP_MS, SERIES_MAX_TOURNAMENTS, SeriesBook, Tournament, parseSeriesLink, parseTournamentMessage, seriesStandings, type SeriesEntry, type TournamentSettings } from '../src';
+import { SERIES_KEEP_MS, SERIES_MAX_TOURNAMENTS, SeriesBook, Tournament, parseSeriesLink, parseTournamentMessage, seriesCsv, seriesStandings, type SeriesEntry, type TournamentSettings } from '../src';
 
 /** Serien auf dem Server (#205). */
 
@@ -235,5 +235,14 @@ describe('Serie einer Gruppe (#231)', () => {
     plain.setOrgRoles(LEAD, ['lead']);
     expect(plain.mayManage(LEAD)).toBe(false);
     expect(plain.view(LEAD).org).toBeUndefined();
+  });
+});
+
+describe('seriesCsv (SRV-C-11)', () => {
+  it('entschärft Namen, die ein Tabellenprogramm als Formel läse', () => {
+    const csv = seriesCsv([{ name: '=HYPERLINK("x")', tournaments: 1, points: 10, best: 1, elo: 1200 }, { name: 'Lea', tournaments: 1, points: 5, best: 2, elo: 1190 }]);
+    const lines = csv.split('\n');
+    expect(lines[1]).toBe('"1";"\'=HYPERLINK(""x"")";"1";"10";"1";"1200"');
+    expect(lines[2]).toContain('"Lea"');
   });
 });

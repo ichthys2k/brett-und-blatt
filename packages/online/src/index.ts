@@ -1,7 +1,7 @@
 export * from './protocol';
 export * from './worldPlausibility';
 export * from './phrases';
-export { ROOM_CODE_LENGTH, ROOM_EMOJIS, parseRoomCode, randomRoomCode } from './codes';
+export { ROOM_CODE_LENGTH, ROOM_EMOJIS, logCode, parseRoomCode, randomRoomCode } from './codes';
 export { MAX_NAME_LENGTH, cleanAvatar, cleanName } from './names';
 export {
   AWAY_AFTER_DISCONNECT_MS,
