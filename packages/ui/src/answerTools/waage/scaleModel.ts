@@ -17,8 +17,14 @@ export const MAX_STEP = 20;
 
 export const currentState = (lines: ScaleLines): ScaleState => lines[lines.length - 1]!.state;
 
-/** Darf dieser Schritt mit der gewählten Zahl gewählt werden? (Mal und Teilen mit 1 ändern nichts.) */
-export function opAllowed(kind: ScaleOpKind, n: number): boolean {
+/** Steht noch eine Klammer da? Dann geht nur „Klammer ausmultiplizieren“ (und Seiten tauschen). */
+export const hasParen = (state: ScaleState): boolean => Boolean(state.left.paren || state.right.paren);
+
+/** Darf dieser Schritt mit der gewählten Zahl gewählt werden? (Mal und Teilen mit 1 ändern nichts; mit Klammer erst ausmultiplizieren.) */
+export function opAllowed(kind: ScaleOpKind, n: number, state?: ScaleState): boolean {
+  const open = state ? hasParen(state) : false;
+  if (kind === 'expand') return open;
+  if (open) return kind === 'swap';
   if (kind === 'mul' || kind === 'div') return n >= 2;
   return true;
 }
