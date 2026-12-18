@@ -473,7 +473,7 @@ export type ErrorCode = 'badMessage' | 'protocol' | 'notAllowed' | 'roomFull' | 
 // ---------------------------------------------------------------------------
 // Prüfen eingehender Nachrichten: Alles vom Browser ist erst einmal unbekannt.
 
-function parseRtcSignal(v: unknown): RtcSignal | null {
+export function parseRtcSignal(v: unknown): RtcSignal | null {
   if (!isRecord(v)) return null;
   if ((v.kind === 'offer' || v.kind === 'answer') && isString(v.sdp, RTC_SDP_MAX)) return { kind: v.kind, sdp: v.sdp };
   if (v.kind === 'ice' && isString(v.candidate, RTC_CANDIDATE_MAX)) {
