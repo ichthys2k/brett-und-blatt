@@ -105,30 +105,38 @@ export function applyQuestEvent(state: QuestState, defs: readonly QuestDef[], ev
   const progress: QuestState['progress'] = { ...state.progress };
   const done = { ...state.done };
   const completed: string[] = [];
-  // Vorgänger zählen nur, wenn sie schon vor diesem Ereignis fertig waren: Der Nachfolger beginnt erst mit dem nächsten (unabhängig von der Listenreihenfolge, PKG-8).
+  const current: QuestState = { ...state, done };
 
-  for (const def of defs) {
-    if (done[def.id] !== undefined) continue;
-    if (!requiresMet(def, state) || !inWindow(def, event.at)) continue;
-    // Eine Bestätigung von zu Hause gilt nur der Quest, für die sie gegeben wurde.
-    if (event.kind === 'familyConfirmed' && event.questId !== def.id) continue;
+  // Ein Ereignis zählt für einen Nachfolger mit, wenn es den Vorgänger gerade abschließt. Damit das nicht von der Reihenfolge der Liste
+  // abhängt, laufen die Durchgänge, bis nichts Neues mehr dazukommt (PKG-8); jede Quest sieht das Ereignis höchstens einmal.
+  const seen = new Set<string>();
+  for (let again = true; again; ) {
+    again = false;
+    for (const def of defs) {
+      if (done[def.id] !== undefined || seen.has(def.id)) continue;
+      if (!requiresMet(def, current) || !inWindow(def, event.at)) continue;
+      seen.add(def.id);
+      // Eine Bestätigung von zu Hause gilt nur der Quest, für die sie gegeben wurde.
+      if (event.kind === 'familyConfirmed' && event.questId !== def.id) continue;
 
-    const goals = { ...(progress[def.id] ?? {}) };
-    let changed = false;
-    // Bei `sequence` zählt nur das erste unerfüllte Ziel.
-    const first = def.order === 'sequence' ? def.goals.find((g) => (goals[g.id]?.n ?? 0) < g.target) : undefined;
-    for (const goal of def.goals) {
-      if (def.order === 'sequence' && goal !== first) continue;
-      const next = countGoal(goal, event, goals[goal.id] ?? { n: 0 });
-      if (!next) continue;
-      goals[goal.id] = next;
-      changed = true;
-    }
-    if (changed) progress[def.id] = goals;
+      const goals = { ...(progress[def.id] ?? {}) };
+      let changed = false;
+      // Bei `sequence` zählt nur das erste unerfüllte Ziel.
+      const first = def.order === 'sequence' ? def.goals.find((g) => (goals[g.id]?.n ?? 0) < g.target) : undefined;
+      for (const goal of def.goals) {
+        if (def.order === 'sequence' && goal !== first) continue;
+        const next = countGoal(goal, event, goals[goal.id] ?? { n: 0 });
+        if (!next) continue;
+        goals[goal.id] = next;
+        changed = true;
+      }
+      if (changed) progress[def.id] = goals;
 
-    if (def.goals.length > 0 && def.goals.every((g) => (goals[g.id]?.n ?? 0) >= g.target)) {
-      done[def.id] = event.at;
-      completed.push(def.id);
+      if (def.goals.length > 0 && def.goals.every((g) => (goals[g.id]?.n ?? 0) >= g.target)) {
+        done[def.id] = event.at;
+        completed.push(def.id);
+      }
+      if (done[def.id] !== undefined) again = true;
     }
   }
   return { state: { ...state, progress, done }, completed };
