@@ -1,3 +1,4 @@
+import { withHubNames } from './dreiD';
 import { OnlineSession, PROTOCOL_VERSION, type AfterGameInfo, type ClientMessage, type GameMessage, type OpenRoomListing, type OpenRoomsMessage, type Reaction, type RoomMessage, type ServerMessage } from '@brett-und-blatt/online';
 import { ENCOUNTER_TTL_MS, encounterKind } from '@brett-und-blatt/engine';
 import { figureReduced, type SoundName } from '@brett-und-blatt/ui';
@@ -30,11 +31,12 @@ export function onlineErrorKey(error: unknown): 'online.tooMany' | 'online.serve
   return error instanceof TooManyAttemptsError ? 'online.tooMany' : 'online.serverError';
 }
 
-export async function createRoom(options?: { isPublic?: boolean; world?: boolean }): Promise<string> {
+/** `hub`: Kennung eines 3D-Spiels (Welt-Id oder `rumpelpfad`); öffentliche Räume mit Kennung stehen in der Liste offener Runden. */
+export async function createRoom(options?: { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean }): Promise<string> {
   const response = await fetch(`${GAME_SERVER}/rooms`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ isPublic: options?.isPublic ?? true, ...(options?.world ? { world: true } : {}) }),
+    body: JSON.stringify({ isPublic: options?.isPublic ?? true, ...(options?.world ? { world: true } : {}), ...(options?.hub ? { hub: options.hub } : {}), ...(options?.voice ? { voice: true } : {}) }),
   });
   if (response.status === 429) throw new TooManyAttemptsError();
   if (!response.ok) throw new Error(`Server antwortet mit ${response.status}`);
@@ -115,7 +117,7 @@ export function watchOpenRooms(onRooms: (rooms: OpenRoomListing[]) => void): () 
 /** Offene Runden live; null, solange noch keine Liste angekommen ist. */
 export function useOpenRooms(): OpenRoomListing[] | null {
   const [rooms, setRooms] = useState<OpenRoomListing[] | null>(null);
-  useEffect(() => watchOpenRooms(setRooms), []);
+  useEffect(() => watchOpenRooms((list) => setRooms(list.map(withHubNames))), []);
   return rooms;
 }
 

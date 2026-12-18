@@ -94,6 +94,7 @@ import {
   createWorldVrStore,
   useWorldVrPresenting,
   type WorldVrStore,
+  VoiceMarks,
 } from '@brett-und-blatt/welt3d';
 import { CHUNK_SIZE, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, WorldMessageBudget, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -105,6 +106,7 @@ import {
   EdgesGeometry,
   LineBasicMaterial,
   LineSegments,
+  Vector3,
   type AmbientLight,
   type DirectionalLight,
   type Group,
@@ -159,6 +161,11 @@ import {
   skyAt,
 } from '../tageszeit';
 import { EMOTES, EMOTE_ANIM_MS, RemoteEmotes, emoteById, emoteReady, emoteText } from '../emotes';
+import { BUBBLE_MAX, PhraseBubbles, phraseReady } from '../phrasen';
+import { readCalmMode, writeCalmMode } from '../phrasen';
+import { isHiddenFor, toggleHidden, worldPeople } from '../personen';
+import { SozialMenue, type SocialView } from './SozialMenue';
+import { phraseText } from '@brett-und-blatt/online';
 import {
   STREAM_CHUNKS_PER_FRAME,
   STREAM_FOG,
@@ -362,6 +369,10 @@ export interface KloetzchenStageProps {
   aimLabel?: string | null;
   /** „Nacht heller“ aus den Welt-Einstellungen (#1842): hebt die Mindesthelligkeit an. */
   nightBrighter?: boolean;
+  /** Für mich ausgeblendete Personen (#1869): Figur, Emotes und Blasen entfallen, nur lokal. */
+  hiddenIds?: ReadonlySet<string>;
+  /** Ruhemodus (#1868): fremde Blasen und Emotes entfallen. */
+  calm?: boolean;
 }
 
 /** Handlungen der Bühne, die Knöpfe außerhalb der Leinwand auslösen. */
@@ -371,6 +382,8 @@ export interface KloetzchenActions {
   rebuildFromDoc: (nextDoc: KloetzchenDocument) => void;
   /** Festes Emote senden (nur im Raum, #1714). */
   emote: (id: string) => void;
+  /** Festen Schnellsatz senden (nur im Raum, #1868). */
+  phrase: (id: number) => void;
 }
 
 /**
@@ -400,6 +413,8 @@ interface RemoteMemberAvatar {
 
 /** Nahe Spieler (Meter), die für Stöße und weiche Kollision zählen. */
 const PUSH_NEIGHBOR_RADIUS = 8;
+
+const NO_HIDDEN: ReadonlySet<string> = new Set();
 
 /**
  * Ohne HUD-Aufstellung (erster Frame) dieselben drei Daumenknöpfe wie `touchActions` der Modi in `KLOETZCHEN_HUD`:
@@ -877,8 +892,10 @@ function VoxelSceneContent({
   animals,
   gridRef,
   minLight,
+  bubbleLayer,
 }: {
   minLight: number;
+  bubbleLayer: PhraseBubbleLayerProps;
   dayNight: boolean;
   daySync: DaySync;
   animals: boolean;
@@ -980,6 +997,8 @@ function VoxelSceneContent({
         }}
       />
 
+      <PhraseBubbleLayer {...bubbleLayer} />
+
       <group ref={dioramaGroupRef}>
         {chunkMeshes.map((mesh) => (
           <ChunkMesh key={chunkKey(mesh.coord)} meshData={mesh} materials={materials} />
@@ -1007,9 +1026,61 @@ function VoxelSceneContent({
             quality={quality}
           />
         ))}
+        <VoiceMarks selfPoseRef={playerPoseRef} memberIds={remoteMembers.map((m) => m.id)} getPoseRef={getRemotePoseRef} />
       </group>
     </>
   );
+}
+
+interface PhraseBubbleLayerProps {
+  bubbles: PhraseBubbles;
+  poseOf: (id: string) => readonly [number, number, number] | null;
+  ownId: string | null;
+  hiddenRef: RefObject<ReadonlySet<string>>;
+  calmRef: RefObject<boolean>;
+  overlayRef: RefObject<HTMLDivElement | null>;
+}
+
+/** Schiebt die Blasen-Elemente über die Köpfe der Sprechenden (Projektion je Bild, ohne React-Zustand). */
+function PhraseBubbleLayer({ bubbles, poseOf, ownId, hiddenRef, calmRef, overlayRef }: PhraseBubbleLayerProps) {
+  const camera = useThree((st) => st.camera);
+  const size = useThree((st) => st.size);
+  const v = useMemo(() => new Vector3(), []);
+  useFrame(() => {
+    const root = overlayRef.current;
+    if (!root) return;
+    const now = Date.now();
+    const mine = ownId ? poseOf(ownId) : null;
+    const list = bubbles.size === 0 ? [] : bubbles.visible(now, {
+      pos: (id) => {
+        const p = poseOf(id);
+        return p ? [p[0], p[2]] : null;
+      },
+      from: mine ? [mine[0], mine[2]] : [0, 0],
+      hidden: hiddenRef.current ?? NO_HIDDEN,
+      calm: calmRef.current === true,
+      own: ownId,
+    });
+    for (let i = 0; i < root.children.length; i += 1) {
+      const slot = root.children[i] as HTMLElement;
+      const b = list[i];
+      const p = b ? poseOf(b.memberId) : null;
+      if (!b || !p) {
+        if (slot.style.display !== 'none') slot.style.display = 'none';
+        continue;
+      }
+      v.set(p[0], p[1] + 2.35, p[2]).project(camera);
+      if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) {
+        if (slot.style.display !== 'none') slot.style.display = 'none';
+        continue;
+      }
+      if (slot.textContent !== b.text) slot.textContent = b.text;
+      slot.style.display = '';
+      slot.style.opacity = b.age > 3000 ? String(Math.max(0, (3500 - b.age) / 500)) : '1';
+      slot.style.transform = `translate(${((v.x * 0.5 + 0.5) * size.width).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * size.height).toFixed(1)}px) translate(-50%, -100%)`;
+    }
+  });
+  return null;
 }
 
 /** Zeigt die Tageszeit als Wort (nur mit Tag-Nacht-Schalter); alle 10 s neu gelesen. */
@@ -1065,6 +1136,8 @@ export function KloetzchenStage({
   xrHud = null,
   aimLabel = null,
   nightBrighter = false,
+  hiddenIds = NO_HIDDEN,
+  calm = false,
 }: KloetzchenStageProps) {
   const streaming = useMemo(() => {
     if (typeof window === 'undefined') return false;
@@ -1094,6 +1167,14 @@ export function KloetzchenStage({
   const ownEmoteRef = useRef<{ action: string; until: number } | null>(null);
   const remoteEmotes = useMemo(() => new RemoteEmotes(), []);
   const lastEmoteAtRef = useRef<number | null>(null);
+  // Schnellsätze und Personenkarte (#1868/#1869): Blasen, Ruhemodus und lokal ausgeblendete Personen.
+  const bubbles = useMemo(() => new PhraseBubbles(), []);
+  const lastPhraseAtRef = useRef<number | null>(null);
+  const hiddenRef = useRef<ReadonlySet<string>>(hiddenIds);
+  hiddenRef.current = hiddenIds;
+  const calmRef = useRef(calm);
+  calmRef.current = calm;
+  const bubbleOverlayRef = useRef<HTMLDivElement>(null);
   const remoteNamesRef = useRef(new Map<string, string>());
   // Emote-Hinweise laufen über das Ereignisband des HUD (H1 #1804).
   const onNoticeRef = useRef(onNotice);
@@ -1190,7 +1271,7 @@ export function KloetzchenStage({
         m.id !== youId &&
         m.connected &&
         Boolean(m.world) &&
-        !(typeof m.hiddenUntil === 'number' && m.hiddenUntil > nowMs),
+        !isHiddenFor(hiddenRef.current, m, nowMs),
     );
     const sig = visiblePeers.map((m) => `${m.id}:${m.name}:${m.figure ?? ''}`).join('|');
     if (sig === lastRemoteSigRef.current) return;
@@ -1470,9 +1551,11 @@ export function KloetzchenStage({
   );
 
   const sendEmoteRef = useRef<(id: string) => void>(() => undefined);
+  const sendPhraseRef = useRef<(id: number) => void>(() => undefined);
   useEffect(() => {
     actionTriggerRef.current = {
       emote: (id) => sendEmoteRef.current(id),
+      phrase: (id) => sendPhraseRef.current(id),
       interact: (kind) => {
         if (kind === 'break') playerPoseRef.current.action = 'werfen';
         else playerPoseRef.current.action = 'zeigen';
@@ -1590,9 +1673,20 @@ export function KloetzchenStage({
           return;
         }
         if (ev.type === 'emote') {
+          // Ausgeblendete Personen und der Ruhemodus: fremde Emotes entfallen ganz (#1868/#1869).
+          if (hiddenRef.current.has(from) || calmRef.current) return;
           const text = emoteText(remoteNamesRef.current.get(from) ?? 'Jemand', ev.id);
           if (text) showEmote(text);
           remoteEmotes.start(from, ev.id, Date.now());
+          return;
+        }
+        if (ev.type === 'phrase') {
+          // Nur die Nummer kommt an; der Text stammt aus dem Katalog (#1868).
+          if (hiddenRef.current.has(from) || calmRef.current) return;
+          const text = phraseText(ev.id);
+          if (text === null) return;
+          bubbles.add(from, ev.id, Date.now());
+          showEmote(`${remoteNamesRef.current.get(from) ?? 'Jemand'}: ${text}`);
           return;
         }
         if (ev.type === 'tag') {
@@ -1691,6 +1785,7 @@ export function KloetzchenStage({
     meshAfterDeltas,
     rebuildFromDoc,
     remoteEmotes,
+    bubbles,
     showEmote,
     syncRemoteAvatars,
     you,
@@ -1715,6 +1810,39 @@ export function KloetzchenStage({
     [showEmote, you],
   );
   sendEmoteRef.current = sendEmote;
+
+  /** Eigener fester Schnellsatz (#1868): Nummer ins Netz, Blase und Hinweis lokal, Abkühlzeit wie beim Emote. */
+  const sendPhrase = useCallback(
+    (id: number) => {
+      const text = phraseText(id);
+      const now = Date.now();
+      if (text === null || !you || !phraseReady(lastPhraseAtRef.current, now)) return;
+      lastPhraseAtRef.current = now;
+      bubbles.add(you, id, now);
+      transportRef.current?.sendEvent({ type: 'phrase', id, by: you });
+      showEmote(`Du: ${text}`);
+    },
+    [bubbles, showEmote, you],
+  );
+  sendPhraseRef.current = sendPhrase;
+
+  // Person lokal aus- oder eingeblendet: Figuren sofort neu abgleichen, ihre Blasen und Emotes verschwinden.
+  useEffect(() => {
+    for (const id of hiddenIds) {
+      bubbles.forget(id);
+      remoteEmotes.forget(id);
+    }
+    lastRemoteSigRef.current = '';
+    syncRemoteAvatars(latestRoomRef.current, you);
+  }, [hiddenIds, bubbles, remoteEmotes, syncRemoteAvatars, you]);
+
+  const poseOf = useCallback(
+    (id: string): readonly [number, number, number] | null => {
+      if (id === you) return playerPoseRef.current.pos;
+      return remotePoseRefs.current.get(id)?.current?.pos ?? null;
+    },
+    [you],
+  );
 
   // Reiche ausgehende Events direkt weiter, sobald `onDocumentChanged` mit Event aufgerufen wird
   useEffect(() => {
@@ -1772,6 +1900,7 @@ export function KloetzchenStage({
           animals={animals}
           gridRef={gridRef}
           minLight={minLightOf(nightBrighter)}
+          bubbleLayer={{ bubbles, poseOf, ownId: you, hiddenRef, calmRef, overlayRef: bubbleOverlayRef }}
         />
         <KloetzchenSceneController
           docRef={docRef}
@@ -1818,6 +1947,12 @@ export function KloetzchenStage({
         )}
       </Canvas>
 
+      {/* Blasen über den Köpfen (#1868): nur Katalogtexte, höchstens sechs Plätze, per useFrame verschoben. */}
+      <div className="kzl-blasen" ref={bubbleOverlayRef} aria-hidden="true">
+        {Array.from({ length: BUBBLE_MAX }, (_, i) => (
+          <div key={i} className="kzl-blase" style={{ display: 'none' }} />
+        ))}
+      </div>
 
       <WorldTouchControls
         manager={manager}
@@ -1876,6 +2011,8 @@ function toolHandSpec(key: ToolKey): HeldToolSpec {
 }
 
 const KREISLAUF_SWITCH_KEY = 'brett-und-blatt:kreislauf';
+/** Eintrag im Reaktionsrad, der das Rad „Sagen und Leute“ öffnet (#1868). */
+const SOCIAL_ITEM = 'social:open';
 
 const HOTBAR = KLOETZCHEN_HUD.hotbars[0]!;
 const actionOf = (id: string) => KLOETZCHEN_HUD.actions.find((a) => a.id === id);
@@ -1941,6 +2078,15 @@ export function KloetzchenWorldView({
   // H2 (#1805): Radialmenü der Reaktionen, Einstellungen (Aufstellung) und Lage der Touch-Steuerung aus dem HUD.
   const [radialOpen, setRadialOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  // Schnellsätze, Leute, Ruhemodus (L1/L2 #1868/#1869): Ruhemodus bleibt im Browser, Ausblenden gilt nur für diese Sitzung.
+  const [social, setSocial] = useState<SocialView>(null);
+  const [calm, setCalmState] = useState(() => readCalmMode(typeof window === 'undefined' ? null : window.localStorage));
+  const [hiddenPeople, setHiddenPeople] = useState<ReadonlySet<string>>(() => new Set());
+  const [reportedPeople, setReportedPeople] = useState<ReadonlySet<string>>(() => new Set());
+  const setCalm = useCallback((on: boolean) => {
+    setCalmState(on);
+    writeCalmMode(typeof window === 'undefined' ? null : window.localStorage, on);
+  }, []);
   const [placement, setPlacement] = useState<HudPlacement | null>(null);
   const [hudPrefs, setHudPrefs] = useHudPrefs();
   const [katalogOffen, setKatalogOffen] = useState(false);
@@ -2077,6 +2223,9 @@ export function KloetzchenWorldView({
     if (!members || members.length === 0) return youId;
     return members[0]!.id;
   }, [roomState?.room?.members, youId]);
+
+  const roomForPeople = roomState?.room ?? null;
+  const people = useMemo(() => worldPeople(roomForPeople, roomState?.you ?? null, Date.now()), [roomForPeople, roomState?.you]);
 
   const isHost = !code || youId === hostId;
   const canBuildHere = !code || hasKloetzchenBuildPermission(doc.allowGuestsBuild, youId, hostId);
@@ -2263,7 +2412,7 @@ export function KloetzchenWorldView({
   );
   const haveInBeutel = useCallback((item: string) => countOf(kreislaufState.beutel, item as ItemKey), [kreislaufState.beutel]);
 
-  const hasReactions = reactionChoices.length > 0 && Boolean(onReactionPick);
+  const hasReactions = (reactionChoices.length > 0 && Boolean(onReactionPick)) || Boolean(connection);
   const onHudAction = useCallback(
     (id: string) => {
       if (id === 'bag') setBagOpen((open) => !open);
@@ -2280,7 +2429,7 @@ export function KloetzchenWorldView({
     },
     [toggleMode, hasReactions],
   );
-  const windowOpen = bagOpen || radialOpen || menuOpen;
+  const windowOpen = bagOpen || radialOpen || menuOpen || social !== null;
   useHudKeys({
     spec: KLOETZCHEN_HUD,
     mode: hudMode,
@@ -2324,7 +2473,7 @@ export function KloetzchenWorldView({
         }),
         onPick: (item) => assignSlot(selectedSlot, item),
       },
-      reactions: hasReactions
+      reactions: reactionChoices.length > 0 && onReactionPick
         ? {
             tiles: reactionChoices.map((c) => ({ id: c.id, label: c.label, disabled: Boolean(c.locked) })),
             onPick: (id) => {
@@ -2574,6 +2723,16 @@ export function KloetzchenWorldView({
             </button>
           </div>
           {connection && (
+            <div className="kzl-group" role="group" aria-label="Sagen und Leute">
+              <button type="button" className="kzl-btn" data-action="social-menu" onClick={() => setSocial('main')}>
+                Sagen und Leute
+              </button>
+              <button type="button" className="kzl-btn" data-action="calm-mode" aria-pressed={calm} onClick={() => setCalm(!calm)}>
+                {calm ? 'Ruhemodus: an' : 'Ruhemodus'}
+              </button>
+            </div>
+          )}
+          {connection && (
             <details className="kzl-emotes">
               <summary className="kzl-btn kzl-emotes-summary">Emotes</summary>
               <div className="kzl-emotes-list" role="group" aria-label="Emotes">
@@ -2628,6 +2787,8 @@ export function KloetzchenWorldView({
           xrHud={xrHud}
           aimLabel={hud.aimingBlock}
           nightBrighter={nightBrighter}
+          hiddenIds={hiddenPeople}
+          calm={calm}
         />
         <HudRoot
           spec={KLOETZCHEN_HUD}
@@ -2659,14 +2820,35 @@ export function KloetzchenWorldView({
           {radialOpen && hasReactions && (
             <RadialMenu
               title="Reaktionen"
-              items={reactionChoices.map((c) => ({ id: c.id, label: c.label, disabled: c.locked, ...(c.note ? { note: c.note } : {}) }))}
+              items={[
+                ...reactionChoices.slice(0, connection ? 7 : 8).map((c) => ({ id: c.id, label: c.label, disabled: c.locked, ...(c.note ? { note: c.note } : {}) })),
+                ...(connection ? [{ id: SOCIAL_ITEM, label: 'Sagen und Leute' }] : []),
+              ]}
               onPick={(id) => {
-                onReactionPick?.(id);
                 setRadialOpen(false);
+                if (id === SOCIAL_ITEM) setSocial('main');
+                else onReactionPick?.(id);
               }}
               onClose={() => setRadialOpen(false)}
             />
           )}
+          <SozialMenue
+            view={social}
+            setView={setSocial}
+            calm={calm}
+            onToggleCalm={() => setCalm(!calm)}
+            onPhrase={(id) => actionTriggerRef.current?.phrase(id)}
+            people={people}
+            hidden={hiddenPeople}
+            reported={reportedPeople}
+            onToggleHidden={(id) => setHiddenPeople((cur) => toggleHidden(cur, id))}
+            onReport={(id) => {
+              // Melden (#1869): eine feste Nachricht ohne Text an den Server; für mich ist die Person danach ausgeblendet.
+              connection?.send({ type: 'reportMember', member: id });
+              setReportedPeople((cur) => new Set(cur).add(id));
+              setHiddenPeople((cur) => (cur.has(id) ? cur : toggleHidden(cur, id)));
+            }}
+          />
           {menuOpen && (
             <KnsDialog title="Einstellungen" onClose={() => setMenuOpen(false)} className="kzl-menue bub-game-panel" data-kzl-menue="">
               <LayoutPicker value={hudPrefs} onChange={setHudPrefs} />
