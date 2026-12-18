@@ -119,7 +119,7 @@ function assert(cond, msg) {
 }
 
 /** Welten mit HUD (`WorldInfo.hud`, H2 #1805): Touch-Steuerung aus der HUD-Aufstellung, Reaktionen im Radialmenü. */
-const hudWorld = target === 'kloetzchenland' || target === 'gipfelhuepfer';
+const hudWorld = target === 'kloetzchenland' || target === 'gipfelhuepfer' || target === 'sammelfieber';
 const JUMP_SELECTOR = '.w3d-touch-btn-jump, .hud-thumb[data-hud-thumb="jump"]';
 const TOUCH_BUTTON_SELECTOR = '.w3d-touch-btn, .hud-thumb';
 
@@ -166,6 +166,63 @@ async function checkHudTouch(page, label) {
   return report;
 }
 
+
+/** Helfer mit Lage, Last und Auftrag (`window.__sammelHelpers`, viermal je Sekunde aus der Bühne). */
+async function helperPositions(page) {
+  await page.waitForFunction(() => (window.__sammelHelpers ?? []).length > 0, null, { timeout: 5_000 }).catch(() => {});
+  return page.evaluate(() => window.__sammelHelpers ?? []);
+}
+
+async function until(page, fn, arg, timeout, message) {
+  await page.waitForFunction(fn, arg, { timeout }).catch(() => {
+    throw new Error(message);
+  });
+}
+
+/**
+ * Strategie-Probe in Sammelfieber (H5 #1808): C wechselt ins Befehlen, T wählt alle Helfer, E schickt sie zum Korb (sie laufen
+ * zur Mitte), danach Rahmen mit der Maus über die Bühne, Rechtsklick auf den Boden setzt einen Sammelpunkt mit Zielschild,
+ * Umschalt+1 merkt Gruppe 1, C führt zurück ins Laufen.
+ */
+async function checkSammelStrategy(page) {
+  const helpers = await helperPositions(page);
+  assert(helpers.length >= 1, `Strategie: kein Helfer im Kontext (${JSON.stringify(helpers)})`);
+  await page.keyboard.press('KeyC');
+  await until(page, () => document.querySelector('[data-hud-select-layer]') !== null && document.querySelector('[data-hud-card]') !== null, null, 5_000, 'Strategie: C öffnet das Befehlen nicht (Auswahl-Ebene oder Befehlskarte fehlt)');
+  await until(page, () => window.__worldContext?.camera === 'topdown', null, 5_000, 'Strategie: Befehlen schaltet nicht in die Draufsicht');
+  await page.keyboard.press('KeyT');
+  await until(page, (n) => Number(document.querySelector('[data-hud-selection]')?.getAttribute('data-hud-selection')) === n, helpers.length, 3_000, 'Strategie: T wählt nicht alle Helfer');
+  await page.keyboard.press('KeyE');
+  // Zum Korb: der erste Helfer erreicht die Mitte (Korb-Halbmesser 3,2 m) und hält dort kurz.
+  await until(
+    page,
+    () => (window.__sammelHelpers ?? []).some((h) => Math.hypot(h.x, h.z) < 4.5),
+    null,
+    15_000,
+    'Strategie: „Zum Korb“ (E) führt keinen Helfer zur Mitte',
+  );
+  await page.keyboard.press('KeyT');
+  await until(page, () => document.querySelector('[data-hud-selection]')?.getAttribute('data-hud-selection') === '0', null, 3_000, 'Strategie: T hebt die Auswahl nicht auf');
+  // Rahmen über die ganze Bühne (Maus): der Helfer an der Mitte ist in der Draufsicht zu sehen.
+  const layer = await page.locator('[data-hud-select-layer]').boundingBox();
+  assert(layer, 'Strategie: Auswahl-Ebene ohne Größe');
+  await page.mouse.move(layer.x + 8, layer.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(layer.x + layer.width - 8, layer.y + layer.height - 8, { steps: 8 });
+  await page.mouse.up();
+  await until(page, () => Number(document.querySelector('[data-hud-selection]')?.getAttribute('data-hud-selection')) >= 1, null, 3_000, 'Strategie: Rahmen mit der Maus wählt keinen Helfer');
+  const boxed = Number(await page.locator('[data-hud-selection]').getAttribute('data-hud-selection'));
+  // Rechtsklick auf den Boden: Sammelpunkt mit Zielschild.
+  await page.mouse.click(layer.x + layer.width * 0.3, layer.y + layer.height * 0.5, { button: 'right' });
+  await until(page, () => document.querySelector('[data-hud-target-tag]') !== null, null, 3_000, 'Strategie: Rechtsklick zeigt kein Zielschild');
+  // Gruppe merken (Umschalt+1) und den Knopf der Gruppe prüfen.
+  await page.keyboard.press('Shift+Digit1');
+  await until(page, () => Number(document.querySelector('[data-hud-group="1"]')?.getAttribute('data-count')) >= 1, null, 3_000, 'Strategie: Umschalt+1 merkt keine Gruppe');
+  await page.keyboard.press('KeyC');
+  await until(page, () => document.querySelector('[data-hud-select-layer]') === null && document.querySelector('[data-hud-card]') === null, null, 3_000, 'Strategie: C führt nicht zurück ins Laufen');
+  return { helpers: helpers.length, boxed };
+}
+
 await waitForServer();
 
 const executablePath = resolveChromium();
@@ -201,7 +258,9 @@ try {
     } else {
       await page.locator(stageSelector).click();
     }
-    const walkKey = isPlayground || target === 'kloetzchenland' ? 'KeyW' : 'KeyD';
+    // Sammelfieber: nach links (−x) laufen. Rechts vom Startplatz stehen je nach Zufallsfeld Drehbalken oder Schiebetor;
+    // ein Stoß lässt die Figur 600 ms stolpern, und in dieser Zeit zählt kein Sprung (#1808, in etwa jedem vierten Feld).
+    const walkKey = isPlayground || target === 'kloetzchenland' ? 'KeyW' : target === 'sammelfieber' ? 'KeyA' : 'KeyD';
     await page.keyboard.down(walkKey);
     const walkClips = new Set();
     for (let i = 0; i < 9; i += 1) {
@@ -313,6 +372,8 @@ try {
       summary.builtAndReloaded = { beforeBuildScore, afterBuildScore };
     }
 
+    if (target === 'sammelfieber') summary.strategy = await checkSammelStrategy(page);
+
     // Unterstützte Kameramodi prüfen
     for (const mode of camerasToCheck) {
       await page.locator(`[data-camera="${mode}"]`).click();
@@ -389,7 +450,8 @@ try {
 
     const cx = stickBox.x + stickBox.width / 2;
     const cy = stickBox.y + stickBox.height / 2;
-    const dragDx = isPlayground || target === 'kloetzchenland' ? 0 : 36;
+    // Sammelfieber wie am Desktop nach links (Hindernisse rechts vom Start, siehe oben).
+    const dragDx = isPlayground || target === 'kloetzchenland' ? 0 : target === 'sammelfieber' ? -36 : 36;
     const dragDy = isPlayground || target === 'kloetzchenland' ? -36 : 0;
     await page.mouse.move(cx, cy);
     await page.mouse.down();
@@ -429,6 +491,17 @@ try {
     assert(maxY > baseY + 0.1 || sawAir, `Handy: Touch-Sprung nicht erkannt (maxY=${maxY.toFixed(3)})`);
 
     if (hudWorld) summary.mobileHud = await checkHudTouch(page, 'Handy hoch');
+    if (target === 'sammelfieber') {
+      // Befehlen am Finger (H5 #1808): Modusknopf, „Alle“ auf der Befehlskarte, „Zum Korb“; danach dieselbe Prüfung der Aufstellung.
+      await page.locator('[data-hud-action="mode"]').tap();
+      await page.locator('[data-hud-command="alle"] button').waitFor({ state: 'visible', timeout: 5_000 });
+      await page.locator('[data-hud-command="alle"] button').tap();
+      await until(page, () => Number(document.querySelector('[data-hud-selection]')?.getAttribute('data-hud-selection')) >= 1, null, 3_000, 'Handy: „Alle“ wählt keinen Helfer');
+      await page.locator('[data-hud-command="korb"] button').tap();
+      await until(page, () => /zum Korb/.test(document.querySelector('.hud-feed')?.textContent ?? ''), null, 3_000, 'Handy: „Zum Korb“ meldet nichts im Ereignisband');
+      summary.mobileCommand = await checkHudTouch(page, 'Handy hoch, Befehlen');
+      await page.locator('[data-hud-action="mode"]').tap();
+    }
 
     const csp = await page.evaluate(() => window.__csp ?? []);
     assert(csp.length === 0, `Handy CSP-Verletzung: ${csp.join(' | ')}`);

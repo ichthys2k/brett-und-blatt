@@ -1,7 +1,7 @@
 import { parseRoomCode } from '@brett-und-blatt/online';
 import { isPushPayload, type WorldBounds, type WorldPushPayload } from '@brett-und-blatt/welt3d/light';
 import { ARENA_HALF, ITEM_COUNT, ROUND_DURATION_MS } from './field';
-import { isBotId, starsFor, type BotSeed, type SammelBotWire, type SammelEvent, type SammelState } from './world';
+import { isBotId, orderCode, starsFor, type BotSeed, type SammelBotWire, type SammelEvent, type SammelState } from './world';
 
 /*
  * Reines Netzwerkmodell für den Online-Modus von „Sammelfieber“ (#1690): Plausibilitätsgrenzen,
@@ -71,6 +71,16 @@ export function isValidSammelEvent(event: unknown): event is SammelEvent {
       );
     case 'bots':
       return Array.isArray(ev.list) && ev.list.length <= 7 && ev.list.every(isValidBotWire);
+    case 'command':
+      return (
+        Array.isArray(ev.bots) &&
+        ev.bots.length >= 1 &&
+        ev.bots.length <= 7 &&
+        ev.bots.every((id) => typeof id === 'string' && isBotId(id)) &&
+        new Set(ev.bots).size === ev.bots.length &&
+        (ev.order === 'auto' || ev.order === 'sammeln' || ev.order === 'korb') &&
+        (ev.at === undefined || (Array.isArray(ev.at) && ev.at.length === 2 && inBounds(ev.at[0], ev.at[1])))
+      );
     default:
       return false;
   }
@@ -161,9 +171,10 @@ export const BOT_EXTRAPOLATE_MAX_MS = 600;
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 export function isValidBotWire(entry: unknown): entry is SammelBotWire {
-  if (!Array.isArray(entry) || entry.length !== 7 || !entry.every(finite)) return false;
-  const [idx, x, z, yaw, vx, vz, carry] = entry as number[];
+  if (!Array.isArray(entry) || (entry.length !== 7 && entry.length !== 8) || !entry.every(finite)) return false;
+  const [idx, x, z, yaw, vx, vz, carry, order = 0] = entry as number[];
   return (
+    (order === 0 || order === 1 || order === 2) &&
     Number.isInteger(idx!) &&
     idx! >= 0 &&
     idx! <= 6 &&
@@ -188,7 +199,7 @@ export function botsToWire(state: SammelState): SammelBotWire[] {
   const out: SammelBotWire[] = [];
   for (const p of state.players) {
     if (!p.bot || !isBotId(p.id)) continue;
-    out.push([Number(p.id.slice(1)), r2(p.pos[0]), r2(p.pos[2]), r2(p.yaw), r2(p.vel[0]), r2(p.vel[2]), p.carry.length]);
+    out.push([Number(p.id.slice(1)), r2(p.pos[0]), r2(p.pos[2]), r2(p.yaw), r2(p.vel[0]), r2(p.vel[2]), p.carry.length, orderCode(p.order)]);
   }
   return out;
 }
@@ -202,6 +213,8 @@ export interface BotGhost {
   vx: number;
   vz: number;
   carry: number;
+  /** Auftrag nach Meldung des Hosts (0 frei, 1 sammeln am Punkt, 2 zum Korb). */
+  order: number;
   atMs: number;
   shownX: number;
   shownZ: number;
@@ -210,11 +223,11 @@ export interface BotGhost {
 /** Übernimmt eine Bot-Meldung des Hosts; nicht mehr genannte Bots verschwinden. */
 export function applyBotWire(ghosts: Map<string, BotGhost>, list: readonly SammelBotWire[], nowMs: number): void {
   const seen = new Set<string>();
-  for (const [idx, x, z, yaw, vx, vz, carry] of list) {
+  for (const [idx, x, z, yaw, vx, vz, carry, order = 0] of list) {
     const id = `b${idx}`;
     seen.add(id);
     const old = ghosts.get(id);
-    ghosts.set(id, { id, x, z, yaw, vx, vz, carry, atMs: nowMs, shownX: old?.shownX ?? x, shownZ: old?.shownZ ?? z });
+    ghosts.set(id, { id, x, z, yaw, vx, vz, carry, order, atMs: nowMs, shownX: old?.shownX ?? x, shownZ: old?.shownZ ?? z });
   }
   for (const id of [...ghosts.keys()]) if (!seen.has(id)) ghosts.delete(id);
 }
@@ -239,7 +252,7 @@ export function ghostsToSeeds(ghosts: ReadonlyMap<string, BotGhost>): BotSeed[] 
 
 /**
  * Wer darf was schicken? Bot-Ereignisse, Bot-Posen, Rundenende und Neustart nur der Host;
- * Menschen melden nur Abholen und Abliefern unter ihrer eigenen Kennung.
+ * Menschen melden nur Abholen, Abliefern und Aufträge an Bots unter ihrer eigenen Kennung.
  */
 export function isAcceptableSammelEvent(from: string, event: unknown, hostMemberId: string | null): event is SammelWireEvent {
   // Stöße prüfen Raum und Opfer-Transport (Wächter); hier genügt die Form.
@@ -251,6 +264,9 @@ export function isAcceptableSammelEvent(from: string, event: unknown, hostMember
     case 'finish':
     case 'reset':
       return fromHost;
+    // Aufträge an Bots darf jeder Mensch geben, aber nur unter seiner eigenen Kennung (H5 #1808).
+    case 'command':
+      return event.by === from;
     case 'pickup':
     case 'deliver':
     case 'drop':

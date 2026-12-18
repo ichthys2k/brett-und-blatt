@@ -11,6 +11,48 @@ import {
   type FigureSpec,
 } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
+import {
+  CommandCard,
+  EventFeed,
+  HudActionButton,
+  HudRoot,
+  KeyLegend,
+  Minimap,
+  MinimapWindow,
+  RadialMenu,
+  SelectionLayer,
+  SelectionPanel,
+  StatusBars,
+  TargetTag,
+  TouchCluster,
+  useEventFeed,
+  useHudKeys,
+  useHudPad,
+  useInputDevice,
+  type CardCommand,
+  type HudPlacement,
+  type SelectionUnitView,
+  type StatusBar,
+} from '@brett-und-blatt/hud';
+import {
+  createSelection,
+  cycleSelection,
+  legendEntries,
+  pressGroup,
+  pruneSelection,
+  selectIds,
+  selectionSpeech,
+  unitAt,
+  unitsInCircle,
+  unitsInLasso,
+  unitsInRect,
+  type ActionDef,
+  type MinimapBounds,
+  type MinimapPoint,
+  type ScreenPoint,
+  type SelectableUnit,
+  type SelectionState,
+} from '@brett-und-blatt/hud/light';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import type { SoundName } from '@brett-und-blatt/ui';
 import {
@@ -41,10 +83,23 @@ import {
   type WorldNetChannelMode,
   type WorldRoomBridge,
 } from '@brett-und-blatt/welt3d';
-import { ownReactionClip, type WorldReaction } from '@brett-und-blatt/welt3d/light';
+import { ownReactionClip, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { Light, Object3D as ThreeObject3D, type Group, type InstancedMesh, type Object3D } from 'three';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import {
+  Light,
+  Object3D as ThreeObject3D,
+  Plane,
+  Raycaster,
+  Vector2,
+  Vector3,
+  type Camera,
+  type Group,
+  type InstancedMesh,
+  type Mesh,
+  type Object3D,
+} from 'three';
+import { SAMMEL_CIRCLE, SAMMEL_COMMANDS, SAMMEL_GROUPS, SAMMEL_HUD } from '../hud';
 import {
   ARENA_HALF,
   BASE_RADIUS,
@@ -77,6 +132,7 @@ import {
 } from '../net';
 import {
   adoptBots,
+  applyBotOrders,
   applyIncomingShove,
   applySammelEvent,
   carriedValue,
@@ -84,6 +140,7 @@ import {
   isBotId,
   createSammelState,
   itemSpot,
+  orderCode,
   resetRound,
   worldModule,
   type SammelEvent,
@@ -241,6 +298,8 @@ interface ControllerProps {
   onGameEvent?: ((name: string) => void) | undefined;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
+  /** Im Befehlen gehört B (am Controller zugleich Sekundär) dem Befehl „Zum Korb“: kein Kamerawechsel über Sekundär. */
+  secondaryCamera?: boolean;
 }
 
 function SammelController({
@@ -265,6 +324,7 @@ function SammelController({
   onCameraChange,
   onSound,
   onGameEvent,
+  secondaryCamera = true,
 }: ControllerProps) {
   const { gl, scene } = useThree();
   const reactionRef = useRef(reaction);
@@ -296,7 +356,7 @@ function SammelController({
     if (gl.xr.isPresenting && cameraMode !== 'vrDiorama') onCameraChange('vrDiorama');
 
     const sample = manager.sample(dt);
-    if (sample.input.secondaryPressed) onCycleCamera();
+    if (sample.input.secondaryPressed && secondaryCamera) onCycleCamera();
     if (sample.input.jumpPressed) latchJumpRef.current = true;
     if (sample.input.primaryPressed) latchPrimaryRef.current = true;
     if (sample.input.actionPressed) latchActionRef.current = true;
@@ -532,6 +592,122 @@ function SammelController({
   return null;
 }
 
+/** Ein Helfer (Bot) für Auswahl, Karte und Befehle (H5 #1808). */
+export interface SammelHelper {
+  id: string;
+  name: string;
+  x: number;
+  z: number;
+  carry: number;
+  /** 0 frei, 1 sammeln am Punkt, 2 zum Korb. */
+  order: number;
+}
+
+/** Was die Oberfläche (Auswahl, Karte, Befehle) von der Bühne braucht; die Bühne füllt es (H5 #1808). */
+export interface SammelStageApi {
+  helpers(): SammelHelper[];
+  self(): { x: number; z: number } | null;
+  /** Bildschirmpunkt (px relativ zur Bühne) eines Weltpunkts, `null` hinter der Kamera. */
+  toScreen(x: number, z: number): ScreenPoint | null;
+  /** Bodenpunkt unter einem Bildschirmpunkt. */
+  groundAt(sx: number, sy: number): [number, number] | null;
+  mapPoints(): MinimapPoint[];
+  /** Auftrag an Helfer: allein und als Host sofort, als Gast an den Host. */
+  command(ids: readonly string[], order: 'auto' | 'sammeln' | 'korb', at?: readonly [number, number]): void;
+}
+
+/** Befehlsziel am Boden (Kreuz und Ring), sichtbar bis `until` (ms, `Date.now()`). */
+export interface SammelMarker {
+  x: number;
+  z: number;
+  until: number;
+}
+
+/** Name eines Helfers: „Helfer 1“ für `b0`. */
+export const helperName = (id: string): string => `Helfer ${Number(id.slice(1)) + 1}`;
+
+const ORDER_NOTES = ['sammelt frei', 'sammelt am Punkt', 'bringt zum Korb'] as const;
+/** Kurzer Zustand eines Helfers für Auswahlfeld und Zielschild. */
+export function helperNote(h: Pick<SammelHelper, 'carry' | 'order'>): string {
+  return `${ORDER_NOTES[h.order] ?? ORDER_NOTES[0]}, trägt ${h.carry}`;
+}
+
+/** Hält Kamera und Größe der Leinwand für die Umrechnung Welt ↔ Bildschirm bereit. */
+function SammelProjector({ projRef }: { projRef: RefObject<{ camera: Camera; width: number; height: number } | null> }) {
+  const { camera, size } = useThree();
+  useFrame(() => {
+    projRef.current = { camera, width: size.width, height: size.height };
+  });
+  return null;
+}
+
+const RING_SLOTS = 7;
+
+/**
+ * Ringe unter den ausgewählten Helfern (eine Instanz-Gruppe) und das Befehlsziel am Boden, nur im Befehlen: zusammen höchstens
+ * zwei Zeichenaufrufe, damit das Budget (100) auch in der VR-Ansicht hält.
+ */
+function SelectionMarks({
+  active,
+  selectedRef,
+  markerRef,
+  getBotPoseRef,
+}: {
+  active: boolean;
+  selectedRef: RefObject<readonly string[]>;
+  markerRef: RefObject<SammelMarker | null>;
+  getBotPoseRef: (id: string) => RefObject<AvatarPoseRefState>;
+}) {
+  const rings = useRef<InstancedMesh>(null);
+  const marker = useRef<Mesh>(null);
+  const dummy = useMemo(() => new ThreeObject3D(), []);
+  useFrame(({ clock }) => {
+    const ids = active ? (selectedRef.current ?? []) : [];
+    const inst = rings.current;
+    if (inst) {
+      for (let i = 0; i < RING_SLOTS; i += 1) {
+        const id = ids[i];
+        if (id) {
+          const pose = getBotPoseRef(id).current;
+          dummy.position.set(pose.pos[0], pose.pos[1] + 0.06, pose.pos[2]);
+          dummy.scale.setScalar(1);
+        } else {
+          dummy.position.set(0, -10, 0);
+          dummy.scale.setScalar(0);
+        }
+        dummy.rotation.set(-Math.PI / 2, 0, 0);
+        dummy.updateMatrix();
+        inst.setMatrixAt(i, dummy.matrix);
+      }
+      inst.instanceMatrix.needsUpdate = true;
+      inst.visible = ids.length > 0;
+    }
+    const m = markerRef.current;
+    const g = marker.current;
+    if (g) {
+      g.visible = active && Boolean(m && m.until > Date.now());
+      if (m && g.visible) {
+        g.position.set(m.x, 0.08, m.z);
+        g.scale.setScalar(1 + Math.sin(clock.elapsedTime * 6) * 0.08);
+      }
+    }
+  });
+  return (
+    <group name="sfv-auswahl">
+      <instancedMesh ref={rings} args={[undefined, undefined, RING_SLOTS]} frustumCulled={false} visible={false}>
+        <ringGeometry args={[0.55, 0.75, 20]} />
+        <meshBasicMaterial color="#d2562f" />
+      </instancedMesh>
+      <mesh ref={marker} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
+        <ringGeometry args={[0.7, 1.15, 24]} />
+        <meshBasicMaterial color="#2f6c3d" />
+      </mesh>
+    </group>
+  );
+}
+
+const r2 = (n: number): number => Math.round(n * 100) / 100;
+
 export interface SammelStageProps {
   seed: string;
   bots: number;
@@ -552,7 +728,39 @@ export interface SammelStageProps {
   onGameEvent?: (name: string) => void;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
+  /** HUD (H5 #1808): Modus, Lage der Touch-Steuerung, offenes Fenster, Brücke zur Oberfläche. */
+  hudMode?: 'laufen' | 'befehlen';
+  touchPlacement?: HudPlacement | null;
+  inputSuspended?: boolean;
+  apiRef?: RefObject<SammelStageApi | null>;
+  selectedRef?: RefObject<readonly string[]>;
+  markerRef?: RefObject<SammelMarker | null>;
+  /** Auswahl-Ebene und Zielschild über der Welt (nur im Befehlen). */
+  overlay?: ReactNode;
 }
+
+/**
+ * Korbplatz (Achteck aus drei flachen Platten, leicht gestaffelt gegen Flimmern), Korb, Pfahl und Fähnchen als Teil des
+ * zusammengefassten Geländes (kein eigener Zeichenaufruf statt vier): Eine Figur kostet rund 40 Zeichenaufrufe, mit eigener
+ * Figur und einem Bot lag die Bühne je nach Zufallsfeld knapp über dem Budget von 100 (#1808).
+ */
+const KORB_R = BASE_RADIUS - 0.2;
+const KORB_BOXES = [
+  { at: [0, 0.015, 0] as [number, number, number], size: [KORB_R * 2, 0.03, KORB_R * 0.82] as [number, number, number], color: '#f3d9a0', outline: false },
+  { at: [0, 0.02, 0] as [number, number, number], size: [KORB_R * 0.82, 0.04, KORB_R * 2] as [number, number, number], color: '#f3d9a0', outline: false },
+  { at: [0, 0.025, 0] as [number, number, number], size: [KORB_R * 1.42, 0.05, KORB_R * 1.42] as [number, number, number], color: '#f3d9a0', outline: false },
+  { at: [0, 0.4, 0] as [number, number, number], size: [1.2, 0.8, 1.2] as [number, number, number], color: '#a4682f', outline: false },
+  { at: [0, 1.1, 0] as [number, number, number], size: [0.08, 1.4, 0.08] as [number, number, number], color: '#6d4c2f', outline: false },
+  { at: [0.28, 1.5, 0] as [number, number, number], size: [0.5, 0.32, 0.05] as [number, number, number], color: '#d2562f', outline: false },
+];
+
+const PAD_LAYOUT_LAUFEN = { hud: true, dpad: 'move' as const };
+const PAD_LAYOUT_BEFEHLEN = { hud: true, dpad: 'hud' as const };
+const thumbsFor = (mode: string): ActionDef[] =>
+  (SAMMEL_HUD.modes.find((m) => m.id === mode)?.touchActions ?? [])
+    .map((id) => SAMMEL_HUD.actions.find((a) => a.id === id))
+    .filter((a): a is ActionDef => Boolean(a));
+const MAP_BOUNDS: MinimapBounds = { minX: -ARENA_HALF, maxX: ARENA_HALF, minZ: -ARENA_HALF, maxZ: ARENA_HALF };
 
 interface RemoteMemberAvatar {
   id: string;
@@ -579,6 +787,13 @@ export function SammelStage({
   onSound,
   onGameEvent,
   reaction = null,
+  hudMode = 'laufen',
+  touchPlacement = null,
+  inputSuspended = false,
+  apiRef,
+  selectedRef,
+  markerRef,
+  overlay = null,
 }: SammelStageProps) {
   const stageHostRef = useRef<HTMLDivElement>(null);
   const dioramaGroupRef = useRef<Group>(null);
@@ -803,27 +1018,118 @@ export function SammelStage({
     if (t?.isHost) t.sendEvent({ type: 'reset', by: t.localMemberId });
   }, [resetNonce]);
 
-  const manager = useMemo(() => new WorldInputManager({ onResetView: () => onRestartRef.current() }), []);
+  // Controller mit HUD (H5 #1808): RT/LT benutzen und Kamera, X Hecht, LB Modus; im Befehlen gehört das Steuerkreuz den
+  // Befehlen. `C` wechselt den Modus, der Hecht liegt deshalb auf der Tastatur nur auf `X`.
+  const manager = useMemo(
+    () => new WorldInputManager({ padLayout: PAD_LAYOUT_LAUFEN, hechtKeys: ['KeyX'], onResetView: () => onRestartRef.current() }),
+    [],
+  );
+  useEffect(() => {
+    manager.setConfig({ padLayout: hudMode === 'befehlen' ? PAD_LAYOUT_BEFEHLEN : PAD_LAYOUT_LAUFEN });
+  }, [manager, hudMode]);
+  useEffect(() => {
+    manager.setSuspended(inputSuspended);
+  }, [manager, inputSuspended]);
+  const pressThumb = useCallback(
+    (action: ActionDef, down: boolean) => {
+      if (action.worldInput) manager.setTouchButton(action.worldInput, down);
+    },
+    [manager],
+  );
 
   useEffect(() => {
     const el = stageHostRef.current;
     if (!el) return;
     const detach = manager.attach(el);
+    // Kamera wechseln liegt zusätzlich auf `V` (Rechtsklick und `R` meldet `WorldInputManager` als Sekundär).
     const onKey = (ev: KeyboardEvent) => {
       const target = ev.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return;
-      if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey || manager.isSuspended()) return;
       if (ev.code === 'KeyV') onCycleCamera();
-      else if (ev.code === 'Digit1') onCameraChange('topdown');
-      else if (ev.code === 'Digit2') onCameraChange('third');
-      else if (ev.code === 'Digit3') onCameraChange('vrDiorama');
     };
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
       detach();
     };
-  }, [manager, onCameraChange, onCycleCamera]);
+  }, [manager, onCycleCamera]);
+
+  // Brücke zur Oberfläche (H5 #1808): Helfer, Karte, Umrechnung Welt ↔ Bildschirm und Befehle.
+  const projRef = useRef<{ camera: Camera; width: number; height: number } | null>(null);
+  useEffect(() => {
+    if (!apiRef) return undefined;
+    const v = new Vector3();
+    const ray = new Raycaster();
+    const ground = new Plane(new Vector3(0, 1, 0), 0);
+    const ndc = new Vector2();
+    const hit = new Vector3();
+    const helpers = (): SammelHelper[] => {
+      const state = stateRef.current;
+      const simulated = state.players.filter((p) => p.bot);
+      if (simulated.length > 0 || !transportRef.current) {
+        return simulated.map((p) => ({ id: p.id, name: helperName(p.id), x: p.pos[0], z: p.pos[2], carry: p.carry.length, order: orderCode(p.order) }));
+      }
+      return [...ghostsRef.current.values()]
+        .sort((a, b) => (a.id < b.id ? -1 : 1))
+        .map((g) => ({ id: g.id, name: helperName(g.id), x: g.shownX, z: g.shownZ, carry: g.carry, order: g.order }));
+    };
+    const self = () => {
+      const me = stateRef.current.players.find((p) => p.id === 'p0');
+      return me ? { x: me.pos[0], z: me.pos[2] } : null;
+    };
+    apiRef.current = {
+      helpers,
+      self,
+      toScreen(x, z) {
+        const proj = projRef.current;
+        if (!proj) return null;
+        v.set(x, 0.6, z).project(proj.camera);
+        if (v.z > 1 || v.z < -1) return null;
+        return { x: ((v.x + 1) / 2) * proj.width, y: ((1 - v.y) / 2) * proj.height };
+      },
+      groundAt(sx, sy) {
+        const proj = projRef.current;
+        if (!proj || proj.width <= 0 || proj.height <= 0) return null;
+        ndc.set((sx / proj.width) * 2 - 1, -(sy / proj.height) * 2 + 1);
+        ray.setFromCamera(ndc, proj.camera);
+        if (!ray.ray.intersectPlane(ground, hit)) return null;
+        const lim = ARENA_HALF - 0.5;
+        return [r2(Math.max(-lim, Math.min(lim, hit.x))), r2(Math.max(-lim, Math.min(lim, hit.z)))];
+      },
+      mapPoints() {
+        const state = stateRef.current;
+        const sel = new Set(selectedRef?.current ?? []);
+        const points: MinimapPoint[] = [{ id: 'korb', kind: 'goal', x: 0, z: 0 }];
+        for (const st of state.items) {
+          if (!st.alive) continue;
+          const spot = itemSpot(field, st);
+          if (spot) points.push({ id: st.id, kind: 'item', x: spot.x, z: spot.z });
+        }
+        for (const h of helpers()) points.push({ id: h.id, kind: sel.has(h.id) ? 'selected' : 'unit', x: h.x, z: h.z });
+        for (const [id, ref] of remotePoseRefs.current) points.push({ id, kind: 'player', x: ref.current.pos[0], z: ref.current.pos[2] });
+        const m = markerRef?.current;
+        if (m && m.until > Date.now()) points.push({ id: 'ziel', kind: 'target', x: m.x, z: m.z });
+        const me = self();
+        if (me) points.push({ id: 'p0', kind: 'self', x: me.x, z: me.z });
+        return points;
+      },
+      command(ids, order, at) {
+        if (ids.length === 0) return;
+        const state = stateRef.current;
+        if (state.players.some((p) => p.bot)) {
+          stateRef.current = applyBotOrders(state, ids, order, at);
+          return;
+        }
+        const t = transportRef.current;
+        if (!t) return;
+        t.sendEvent({ type: 'command', by: t.localMemberId, bots: [...ids], order, ...(at ? { at: [r2(at[0]), r2(at[1])] as [number, number] } : {}) });
+      },
+    };
+    return () => {
+      apiRef.current = null;
+    };
+  }, [apiRef, field, markerRef, selectedRef]);
 
   useEffect(() => {
     if (terrainGroupRef.current) obstaclesRef.current = [terrainGroupRef.current];
@@ -842,7 +1148,7 @@ export function SammelStage({
   );
 
   const terrainBoxes = useMemo(
-    () => [...buildGroundBoxes(), ...buildObstacleBoxes(field), ...buildMechanicBoxes(field), ...buildDecorBoxes(field)],
+    () => [...buildGroundBoxes(), ...buildObstacleBoxes(field), ...buildMechanicBoxes(field), ...buildDecorBoxes(field), ...KORB_BOXES],
     [field],
   );
 
@@ -891,7 +1197,11 @@ export function SammelStage({
           onSound={onSound}
           onGameEvent={onGameEvent}
           reaction={reaction}
+          secondaryCamera={hudMode === 'laufen'}
         />
+
+        <SammelProjector projRef={projRef} />
+        {selectedRef && markerRef && <SelectionMarks active={hudMode === 'befehlen'} selectedRef={selectedRef} markerRef={markerRef} getBotPoseRef={getBotPoseRef} />}
 
         <WorldCameraRig
           mode={cameraMode}
@@ -917,25 +1227,6 @@ export function SammelStage({
           <SammelMechanics field={field} stateRef={stateRef} />
 
           {/* Korb in der Mitte */}
-          <group name="sfv-korb">
-            <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-              <circleGeometry args={[BASE_RADIUS - 0.2, 24]} />
-              <meshToonMaterial color="#f3d9a0" />
-            </mesh>
-            <mesh position={[0, 0.4, 0]}>
-              <cylinderGeometry args={[0.7, 0.55, 0.8, 10]} />
-              <meshToonMaterial color="#a4682f" />
-            </mesh>
-            <mesh position={[0, 1.1, 0]}>
-              <boxGeometry args={[0.08, 1.4, 0.08]} />
-              <meshToonMaterial color="#6d4c2f" />
-            </mesh>
-            <mesh position={[0.28, 1.5, 0]}>
-              <boxGeometry args={[0.5, 0.32, 0.05]} />
-              <meshToonMaterial color="#d2562f" />
-            </mesh>
-          </group>
-
           {/* Sammelstücke: zwei Instanz-Gruppen halten die Zeichenaufrufe niedrig */}
           <instancedMesh
             key={`brezeln-${seed}`}
@@ -983,19 +1274,34 @@ export function SammelStage({
         </group>
       </Canvas>
 
+      {overlay}
+
       <WorldTouchControls
         manager={manager}
-        showLookStick={cameraMode === 'third'}
+        showLookStick={cameraMode === 'third' && !touchPlacement}
         actions={[
           { id: 'jump', label: 'Sprung' },
           { id: 'action', label: 'Hecht' },
           { id: 'secondary', label: 'Kamera' },
         ]}
         {...(forceTouch ? { forceShow: true } : {})}
+        {...(touchPlacement
+          ? {
+              // Zonen aus der HUD-Aufstellung (H5 #1808); Blick-Stick gibt es nicht, in der Verfolger-Kamera wird gewischt.
+              zones: {
+                ...(touchPlacement.rects.touchMove ? { move: touchPlacement.rects.touchMove } : {}),
+                ...(touchPlacement.rects.touchActions ? { actions: touchPlacement.rects.touchActions } : {}),
+              },
+              mirrored: touchPlacement.mirrored,
+              swipeLook: cameraMode === 'third' && hudMode === 'laufen',
+              cluster: <TouchCluster actions={thumbsFor(hudMode)} onPress={pressThumb} mirrored={touchPlacement.mirrored} factor={touchPlacement.factor} />,
+            }
+          : {})}
       />
     </div>
   );
 }
+
 
 export interface SammelWorldViewProps {
   playerFigure: FigureSpec;
@@ -1015,9 +1321,20 @@ export interface SammelWorldViewProps {
   onGameEvent?: (name: string) => void;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
+  /** Reaktionen des eigenen Rads für das Radialmenü (H5 #1808, Taste G, am Controller Y im Laufen). */
+  reactionChoices?: readonly WorldReactionChoice[];
+  onReactionPick?: (id: string) => void;
 }
 
 const BOT_CHOICES = [0, 1, 2, 3, 5, 7] as const;
+type SammelMode = 'laufen' | 'befehlen';
+type Order = 'auto' | 'sammeln' | 'korb';
+
+const MODE_ACTION = SAMMEL_HUD.actions.find((a) => a.id === 'mode');
+const RADIAL_ACTION = SAMMEL_HUD.actions.find((a) => a.id === 'radial');
+const CARD = SAMMEL_HUD.commandCards![0]!;
+const NEEDS_SELECTION: ReadonlySet<string> = new Set([SAMMEL_COMMANDS.auto, SAMMEL_COMMANDS.korb, SAMMEL_COMMANDS.hierher]);
+const MAP_NAMES = { unit: 'Helfer', selected: 'ausgewählte Helfer', item: 'Brezeln', goal: 'Korb', player: 'Mitspieler', target: 'Sammelpunkt' } as const;
 
 export function SammelWorldView({
   playerFigure,
@@ -1036,6 +1353,8 @@ export function SammelWorldView({
   onSound,
   onGameEvent,
   reaction = null,
+  reactionChoices = [],
+  onReactionPick,
 }: SammelWorldViewProps) {
   const [cameraMode, setCameraMode] = useState<WorldCameraMode>('topdown');
   const [quality, setQuality] = useState<Figure3dQuality>('einfach');
@@ -1050,7 +1369,7 @@ export function SammelWorldView({
   const seedRef = useRef(`solo-${Math.floor(Math.random() * 1e6)}`);
   const seed = online ? `raum-${code}` : `${seedRef.current}-${resetNonce}`;
 
-  // Nach einer Host-Übernahme zeigt die Auswahl die Bots, die der neue Host weiterführt.
+  // Nach einer Host-Übernahme zeigt die Anzeige die Bots, die der neue Host weiterführt.
   const wasHostRef = useRef<boolean | undefined>(undefined);
   useEffect(() => {
     if (hud.isHost === undefined) return;
@@ -1068,54 +1387,328 @@ export function SammelWorldView({
     setCameraMode((prev) => meta.cameras[(meta.cameras.indexOf(prev) + 1) % meta.cameras.length] ?? 'topdown');
   }, []);
 
+  const stepBots = (delta: -1 | 1) => {
+    const index = BOT_CHOICES.indexOf(botCount as (typeof BOT_CHOICES)[number]);
+    const next = BOT_CHOICES[Math.max(0, Math.min(BOT_CHOICES.length - 1, (index < 0 ? 1 : index) + delta))]!;
+    if (next === botCount) return;
+    setBotCount(next);
+    handleRestart();
+  };
+
   const remainingMs = Math.max(0, ROUND_DURATION_MS - hud.elapsedMs);
   const done = hud.phase === 'done';
   const canRestart = !online || hud.isHost !== false;
 
+  // --- HUD (H5 #1808): Statusleisten, Ereignisband, Minikarte, Auswahl, Befehlskarte, Modus und Reaktionen ---
+  const device = useInputDevice();
+  const feed = useEventFeed();
+  const { pin, push } = feed;
+  const touchShown = forceTouch || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
+  const [mode, setMode] = useState<SammelMode>('laufen');
+  const [radialOpen, setRadialOpen] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [placement, setPlacement] = useState<HudPlacement | null>(null);
+  const [selection, setSelection] = useState<SelectionState>(() => createSelection(SAMMEL_GROUPS));
+  const [storing, setStoring] = useState(false);
+  const [helpers, setHelpers] = useState<readonly SammelHelper[]>([]);
+  const [mapPoints, setMapPoints] = useState<readonly MinimapPoint[]>([]);
+  const [hoverTag, setHoverTag] = useState<{ x: number; y: number; label: string } | null>(null);
+  const [targetTag, setTargetTag] = useState<{ x: number; y: number; label: string; until: number } | null>(null);
+  const apiRef = useRef<SammelStageApi | null>(null);
+  const selectedRef = useRef<readonly string[]>([]);
+  selectedRef.current = selection.selected;
+  const markerRef = useRef<SammelMarker | null>(null);
+  const cameraBeforeRef = useRef<WorldCameraMode | null>(null);
+  const lastGroupRef = useRef(-1);
+  const hasReactions = reactionChoices.length > 0 && Boolean(onReactionPick);
+  const windowOpen = radialOpen || mapOpen;
+
+  // Helfer und Karte viermal je Sekunde aus der Bühne (die Auswahl verliert Helfer, die es nicht mehr gibt).
+  useEffect(() => {
+    const read = () => {
+      const api = apiRef.current;
+      if (!api) return;
+      const list = api.helpers();
+      // Für Proben und Agenten (wie `__worldContext`): Helfer mit Lage, Last und Auftrag.
+      (window as unknown as { __sammelHelpers?: readonly SammelHelper[] }).__sammelHelpers = list;
+      setHelpers((prev) => (JSON.stringify(prev) === JSON.stringify(list) ? prev : list));
+      setMapPoints(api.mapPoints());
+      setSelection((sel) => pruneSelection(sel, list.map((h) => h.id)));
+    };
+    read();
+    const timer = window.setInterval(read, 250);
+    return () => {
+      window.clearInterval(timer);
+      delete (window as unknown as { __sammelHelpers?: unknown }).__sammelHelpers;
+    };
+  }, []);
+  useEffect(() => {
+    setSelection(createSelection(SAMMEL_GROUPS));
+  }, [seed, resetNonce]);
+
+  const switchMode = useCallback(
+    (next?: SammelMode) => {
+      setMode((prev) => {
+        const target = next ?? (prev === 'laufen' ? 'befehlen' : 'laufen');
+        if (target === prev) return prev;
+        // Befehlen in der Draufsicht; zurück im Laufen die Kamera von vorher.
+        setCameraMode((cam) => {
+          if (target === 'befehlen') {
+            cameraBeforeRef.current = cam;
+            return 'topdown';
+          }
+          const before = cameraBeforeRef.current;
+          cameraBeforeRef.current = null;
+          return before ?? cam;
+        });
+        setStoring(false);
+        setHoverTag(null);
+        return target;
+      });
+    },
+    [],
+  );
+  useEffect(() => {
+    push(mode === 'befehlen' ? 'Befehlen: Helfer auswählen und losschicken.' : 'Laufen', 'info');
+  }, [mode, push]);
+
+  const names = useCallback((ids: readonly string[]) => ids.map((id) => helperName(id)), []);
+  const say = useCallback((ids: readonly string[], text: string) => push(`${selectionSpeech(names(ids), 'Helfer')}: ${text}`, 'info'), [names, push]);
+
+  const select = useCallback(
+    (ids: readonly string[], how: 'replace' | 'add' | 'toggle' = 'replace') => {
+      setSelection((sel) => {
+        const next = selectIds(sel, ids, how);
+        if (next.selected.join() !== sel.selected.join()) push(selectionSpeech(names(next.selected), 'Helfer'), 'info');
+        return next;
+      });
+    },
+    [names, push],
+  );
+
+  const sendOrder = useCallback(
+    (order: Order, at?: readonly [number, number], label?: string) => {
+      const api = apiRef.current;
+      const ids = selectedRef.current;
+      if (!api) return;
+      if (ids.length === 0) {
+        push('Erst Helfer auswählen: Rahmen ziehen, antippen oder „Alle“.', 'warning');
+        return;
+      }
+      api.command(ids, order, at);
+      onSound?.('stein-setzen');
+      if (at) {
+        markerRef.current = { x: at[0], z: at[1], until: Date.now() + 2500 };
+        const screen = api.toScreen(at[0], at[1]);
+        if (screen) setTargetTag({ ...screen, label: label ?? 'Sammelpunkt', until: Date.now() + 2000 });
+      }
+      say(ids, order === 'korb' ? 'bringen zum Korb' : order === 'auto' ? 'sammeln frei' : `sammeln am ${label ?? 'Sammelpunkt'}`);
+    },
+    [onSound, push, say],
+  );
+  useEffect(() => {
+    if (!targetTag) return undefined;
+    const t = window.setTimeout(() => setTargetTag(null), Math.max(0, targetTag.until - Date.now()));
+    return () => window.clearTimeout(t);
+  }, [targetTag]);
+
+  const pressGroupAt = useCallback(
+    (index: number, store: boolean) => {
+      setSelection((sel) => {
+        const res = pressGroup(sel, index, store || storing);
+        if (res.stored) push(`Gruppe ${index + 1} gemerkt: ${selectionSpeech(names(res.state.groups[index] ?? []), 'Helfer')}`, 'success');
+        else if ((sel.groups[index] ?? []).length > 0) push(`Gruppe ${index + 1}: ${selectionSpeech(names(res.state.selected), 'Helfer')}`, 'info');
+        else push(`Gruppe ${index + 1} ist leer.`, 'info');
+        lastGroupRef.current = index;
+        return res.state;
+      });
+      setStoring(false);
+    },
+    [names, push, storing],
+  );
+
+  const onHudAction = useCallback(
+    (id: string) => {
+      const api = apiRef.current;
+      if (id === 'mode') switchMode();
+      else if (id === 'radial') {
+        if (hasReactions) setRadialOpen((open) => !open);
+      } else if (id === 'map') setMapOpen((open) => !open);
+      else if (mode !== 'befehlen') return;
+      else if (id === SAMMEL_COMMANDS.auto) sendOrder('auto');
+      else if (id === SAMMEL_COMMANDS.korb) sendOrder('korb');
+      else if (id === SAMMEL_COMMANDS.hierher) {
+        const me = api?.self();
+        if (me) sendOrder('sammeln', [r2(me.x), r2(me.z)], 'deinem Platz');
+      } else if (id === SAMMEL_COMMANDS.alle) {
+        const all = helpers.map((h) => h.id);
+        select(selectedRef.current.length === all.length && all.length > 0 ? [] : all);
+      } else if (id === SAMMEL_COMMANDS.kreis) {
+        const me = api?.self();
+        if (!me) return;
+        const near = unitsInCircle(helpers.map((h) => ({ id: h.id, name: h.name, x: h.x, y: h.z })), me.x, me.z, SAMMEL_CIRCLE);
+        if (near.length === 0) push(`Kein Helfer in ${SAMMEL_CIRCLE} m Nähe.`, 'info');
+        select(near);
+      } else if (id === SAMMEL_COMMANDS.gruppe) {
+        // Nächste belegte Gruppe; ohne Gruppen der Reihe nach je ein Helfer.
+        const n = selection.groups.length;
+        for (let step = 1; step <= n; step += 1) {
+          const index = (lastGroupRef.current + step + n) % n;
+          if ((selection.groups[index] ?? []).length > 0) {
+            pressGroupAt(index, false);
+            return;
+          }
+        }
+        setSelection((sel) => {
+          const next = cycleSelection(sel, helpers.map((h) => h.id), 1);
+          push(selectionSpeech(names(next.selected), 'Helfer'), 'info');
+          return next;
+        });
+      }
+    },
+    [hasReactions, helpers, mode, names, pressGroupAt, push, select, selection.groups, sendOrder, switchMode],
+  );
+  const keysOn = !windowOpen && !(done && !dismissedResult);
+  useHudKeys({
+    spec: SAMMEL_HUD,
+    mode,
+    onAction: onHudAction,
+    enabled: keysOn,
+    ...(mode === 'befehlen' ? { onSlot: (i: number) => i < SAMMEL_GROUPS && pressGroupAt(i, false), onStoreSlot: (i: number) => i < SAMMEL_GROUPS && pressGroupAt(i, true) } : {}),
+  });
+  useHudPad({ spec: SAMMEL_HUD, mode, onAction: onHudAction, enabled: keysOn });
+  const legend = useMemo(() => legendEntries(SAMMEL_HUD, mode, device), [mode, device]);
+
+  // Auswahl in der Welt: Rahmen (Maus), Lasso (Finger), Antippen; Rechtsklick bzw. Antippen auf freiem Boden schickt.
+  const screenUnits = useCallback((): SelectableUnit[] => {
+    const api = apiRef.current;
+    if (!api) return [];
+    return api.helpers().map((h) => {
+      const at = api.toScreen(h.x, h.z);
+      return { id: h.id, name: h.name, x: at?.x ?? null, y: at?.y ?? null };
+    });
+  }, []);
+  const sendTo = useCallback(
+    (x: number, y: number) => {
+      const at = apiRef.current?.groundAt(x, y);
+      if (at) sendOrder('sammeln', at, 'Sammelpunkt');
+    },
+    [sendOrder],
+  );
+  const overlay =
+    mode === 'befehlen' ? (
+      <>
+        <SelectionLayer
+          label="Befehlsfeld: Helfer mit Rahmen oder Lasso wählen, auf den Boden tippen oder rechtsklicken schickt sie dorthin"
+          onRect={(rect, add) => select(unitsInRect(screenUnits(), rect), add ? 'add' : 'replace')}
+          onLasso={(points, add) => select(unitsInLasso(screenUnits(), points), add ? 'add' : 'replace')}
+          onTap={(x, y, add, pointer) => {
+            const id = unitAt(screenUnits(), x, y);
+            if (id) select([id], add ? 'toggle' : 'replace');
+            else if (pointer === 'touch' && selectedRef.current.length > 0) sendTo(x, y);
+            else if (!add) select([]);
+          }}
+          onTarget={sendTo}
+          onHover={(point) => {
+            if (!point) {
+              setHoverTag(null);
+              return;
+            }
+            const id = unitAt(screenUnits(), point.x, point.y);
+            const h = id ? helpers.find((u) => u.id === id) : null;
+            setHoverTag(h ? { x: point.x, y: point.y - 28, label: `${h.name}: ${helperNote(h)}` } : null);
+          }}
+        />
+        {hoverTag && <TargetTag x={hoverTag.x} y={hoverTag.y} label={hoverTag.label} tone="selected" />}
+        {targetTag && <TargetTag x={targetTag.x} y={targetTag.y} label={targetTag.label} tone="command" />}
+      </>
+    ) : null;
+
+  // Meldungen: Abliefern, Sterne, Zeit, keine Helfer.
+  const lastScoreRef = useRef(hud.teamScore);
+  const lastStarsRef = useRef(hud.stars);
+  useEffect(() => {
+    if (hud.teamScore > lastScoreRef.current) push(`Abgeliefert: +${hud.teamScore - lastScoreRef.current}, Vorrat ${hud.teamScore}`, 'success');
+    if (hud.stars > lastStarsRef.current) push(`Stern geschafft: ${hud.stars} von ${STAR_THRESHOLDS.length}`, 'success');
+    lastScoreRef.current = hud.teamScore;
+    lastStarsRef.current = hud.stars;
+  }, [hud.teamScore, hud.stars, push]);
+  useEffect(() => {
+    const stars = `Sterne ${hud.stars} von ${STAR_THRESHOLDS.length}`;
+    pin('zeit', { text: done ? `Runde zu Ende · ${stars}` : `Zeit ${formatClock(remainingMs)} · ${stars}` });
+  }, [done, hud.stars, pin, remainingMs]);
+  useEffect(() => {
+    pin('helfer', mode === 'befehlen' && helpers.length === 0 ? { text: online ? 'Keine Helfer im Raum: Der Host stellt Bots ein.' : 'Keine Helfer: Oben bei „Bots“ welche dazunehmen.' } : null);
+  }, [helpers.length, mode, online, pin]);
+  useEffect(() => {
+    pin('leistung', hud.warnings.length > 0 ? { text: hud.warnings[0]!, tone: 'warning' } : null);
+  }, [hud.warnings, pin]);
+
+  const nextStar = STAR_THRESHOLDS.find((t) => t > hud.teamScore) ?? STAR_THRESHOLDS[STAR_THRESHOLDS.length - 1]!;
+  const bars: StatusBar[] = [
+    { id: 'vorrat', label: 'Vorrat', value: hud.teamScore, max: nextStar, tone: 'good' },
+    { id: 'korb', label: hud.carryValue > hud.carryCount ? `Korb, Wert ${hud.carryValue}` : 'Korb', value: hud.carryCount, max: CARRY_CAP, tone: 'neutral' },
+  ];
+  const selectedViews: SelectionUnitView[] = selection.selected.map((id) => {
+    const h = helpers.find((u) => u.id === id);
+    return { id, name: helperName(id), ...(h ? { note: helperNote(h) } : {}) };
+  });
+  const commands: CardCommand[] = CARD.pages[0]!.commands.map((action) => {
+    const def = SAMMEL_HUD.actions.find((a) => a.id === action)!;
+    const blocked = NEEDS_SELECTION.has(action) && selection.selected.length === 0;
+    return {
+      action,
+      label: def.label,
+      icon: def.icon,
+      ...(blocked ? { disabled: true, reason: 'erst Helfer wählen' } : {}),
+      ...(action === SAMMEL_COMMANDS.alle ? { pressed: helpers.length > 0 && selection.selected.length === helpers.length } : {}),
+    };
+  });
+
   return (
     <div className="sfv-shell">
-      <header className="sfv-hud" aria-label="Sammelfieber-Steuerung">
-        <div className="sfv-hud-row">
+      <header className="sfv-kopf" aria-label="Sammelfieber-Steuerung">
+        <div className="sfv-kopf-zeile">
           <button type="button" className="sfv-btn" onClick={onBack}>
             Zurück
           </button>
           <h1 className="sfv-title">{meta.name}</h1>
 
           <div className="sfv-group" role="group" aria-label="Kameramodus">
-            {meta.cameras.map((mode) => (
+            {meta.cameras.map((cam) => (
               <button
-                key={mode}
+                key={cam}
                 type="button"
                 className="sfv-btn"
-                data-camera={mode}
-                aria-pressed={cameraMode === mode}
-                onClick={() => setCameraMode(mode)}
+                data-camera={cam}
+                aria-pressed={cameraMode === cam}
+                onClick={() => setCameraMode(cam)}
               >
-                {CAMERA_LABELS[mode]}
+                {CAMERA_LABELS[cam]}
               </button>
             ))}
           </div>
 
           <div className="sfv-group" role="group" aria-label="Optionen">
             {(!online || hud.isHost === true) && (
-              <label className="sfv-btn sfv-select-label">
-                Bots{' '}
-                <select
-                  className="sfv-select"
-                  data-option="bots"
-                  value={botCount}
-                  onChange={(e) => {
-                    setBotCount(Number(e.target.value));
-                    handleRestart();
-                  }}
+              <span className="sfv-bots" role="group" aria-label={`Bots: ${botCount}`}>
+                <button type="button" className="sfv-btn" data-option="bots-minus" aria-label="Weniger Bots" disabled={botCount <= BOT_CHOICES[0]} onClick={() => stepBots(-1)}>
+                  −
+                </button>
+                <span className="sfv-bots-count" data-option="bots" data-value={botCount}>
+                  Bots {botCount}
+                </span>
+                <button
+                  type="button"
+                  className="sfv-btn"
+                  data-option="bots-plus"
+                  aria-label="Mehr Bots"
+                  disabled={botCount >= BOT_CHOICES[BOT_CHOICES.length - 1]!}
+                  onClick={() => stepBots(1)}
                 >
-                  {BOT_CHOICES.map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  +
+                </button>
+              </span>
             )}
             <button
               type="button"
@@ -1155,6 +1748,13 @@ export function SammelWorldView({
                   <span className="sfv-room-code" aria-label="Raumcode">
                     {code}
                   </span>
+                  <span className="sfv-netz" role="status">
+                    {roomState?.status === 'open'
+                      ? `${hud.isHost ? 'Host' : 'Mitspieler'} · Spieler: ${(hud.peerCount ?? 0) + 1} · ${netModeLabel(hud.netMode)}`
+                      : roomState?.status === 'gone'
+                        ? 'Raum nicht gefunden'
+                        : 'Verbinde...'}
+                  </span>
                   {onCopyRoom && (
                     <button type="button" className="sfv-btn" data-action="copy-room" onClick={onCopyRoom}>
                       {copied ? 'Kopiert!' : 'Link kopieren'}
@@ -1169,33 +1769,6 @@ export function SammelWorldView({
               )}
             </div>
           )}
-        </div>
-
-        <div className="sfv-stats" aria-live="polite">
-          <span className="sfv-stat sfv-stat-strong">Vorrat: {hud.teamScore}</span>
-          <span className="sfv-stat">
-            Sterne: {hud.stars} / {STAR_THRESHOLDS.length}
-          </span>
-          <span className="sfv-stat">Zeit: {formatClock(remainingMs)}</span>
-          <span className="sfv-stat">
-            Korb: {hud.carryCount} / {CARRY_CAP}
-            {hud.carryValue > hud.carryCount ? ` (Wert ${hud.carryValue})` : ''}
-          </span>
-          {online && hud.botCount > 0 && <span className="sfv-stat">Bots: {hud.botCount}</span>}
-          {code && (
-            <span className="sfv-stat sfv-stat-strong">
-              {roomState?.status === 'open'
-                ? `${hud.isHost ? 'Host' : 'Mitspieler'} · Spieler: ${(hud.peerCount ?? 0) + 1} · ${netModeLabel(hud.netMode)}`
-                : roomState?.status === 'gone'
-                  ? 'Raum nicht gefunden'
-                  : 'Verbinde...'}
-            </span>
-          )}
-          <span className="sfv-stat">FPS: {hud.fps}</span>
-          <span className="sfv-stat">Aufrufe: {hud.drawCalls}</span>
-          <span className="sfv-stat">Dreiecke: {hud.triangles}</span>
-          <span className="sfv-stat">Lichter: {hud.lights}</span>
-          {hud.warnings.length > 0 && <span className="sfv-stat sfv-stat-warn">{hud.warnings[0]}</span>}
         </div>
       </header>
 
@@ -1219,7 +1792,76 @@ export function SammelWorldView({
           {...(onSound ? { onSound } : {})}
           {...(onGameEvent ? { onGameEvent } : {})}
           reaction={reaction}
+          hudMode={mode}
+          touchPlacement={placement}
+          inputSuspended={windowOpen}
+          apiRef={apiRef}
+          selectedRef={selectedRef}
+          markerRef={markerRef}
+          overlay={overlay}
         />
+
+        <HudRoot
+          spec={SAMMEL_HUD}
+          mode={mode}
+          touch={touchShown}
+          onPlaced={setPlacement}
+          widgets={{
+            status: <StatusBars bars={bars} />,
+            feed: <EventFeed lines={feed.lines} />,
+            minimap: <Minimap points={mapPoints} bounds={MAP_BOUNDS} names={MAP_NAMES} onExpand={() => setMapOpen(true)} />,
+            ...(mode === 'befehlen'
+              ? {
+                  selection: (
+                    <SelectionPanel
+                      label="Helfer"
+                      unit="Helfer"
+                      selected={selectedViews}
+                      groups={selection.groups.map((g) => g.length)}
+                      storing={storing}
+                      onGroup={pressGroupAt}
+                      onStoreToggle={() => setStoring((v) => !v)}
+                    />
+                  ),
+                  commandCard: <CommandCard label={CARD.label} commands={commands} onCommand={onHudAction} showKeys={false} />,
+                }
+              : {}),
+            modeButton: (
+              <HudActionButton spec={SAMMEL_HUD} mode={mode} action={MODE_ACTION} pressed={mode === 'befehlen'} label={mode === 'befehlen' ? 'Laufen' : 'Befehlen'} onPress={() => switchMode()} />
+            ),
+            radialButton: hasReactions ? (
+              <HudActionButton spec={SAMMEL_HUD} mode={mode} action={RADIAL_ACTION} pressed={radialOpen} onPress={() => setRadialOpen((open) => !open)} />
+            ) : null,
+            keyLegend: <KeyLegend entries={legend} />,
+          }}
+        >
+          {radialOpen && hasReactions && (
+            <RadialMenu
+              title="Reaktionen"
+              items={reactionChoices.map((c) => ({ id: c.id, label: c.label, disabled: c.locked, ...(c.note ? { note: c.note } : {}) }))}
+              onPick={(id) => {
+                onReactionPick?.(id);
+                setRadialOpen(false);
+              }}
+              onClose={() => setRadialOpen(false)}
+            />
+          )}
+          {mapOpen && (
+            <MinimapWindow
+              title="Karte der Insel"
+              hint={selection.selected.length > 0 ? 'Tippe auf die Karte: Die ausgewählten Helfer sammeln dort.' : 'Im Befehlen ausgewählte Helfer kannst du hier losschicken.'}
+              points={mapPoints}
+              bounds={MAP_BOUNDS}
+              names={MAP_NAMES}
+              onPick={(x, z) => {
+                if (selection.selected.length === 0) return;
+                sendOrder('sammeln', [r2(x), r2(z)], 'Sammelpunkt');
+                setMapOpen(false);
+              }}
+              onClose={() => setMapOpen(false)}
+            />
+          )}
+        </HudRoot>
 
         {done && !dismissedResult && (
           <div className="sfv-overlay" role="dialog" aria-modal="true" aria-label="Runde zu Ende">

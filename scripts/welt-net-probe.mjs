@@ -212,8 +212,8 @@ async function sammelfieberScenario() {
       null,
       { timeout: 20_000 },
     );
-    // Zwei Bots einstellen (löst eine neue Runde aus) und warten, bis der Host sie simuliert.
-    await pageA.locator('[data-option="bots"]').selectOption('2');
+    // Zwei Bots einstellen (von 1 auf 2, löst eine neue Runde aus) und warten, bis der Host sie simuliert.
+    await pageA.locator('[data-option="bots-plus"]').click();
     await pageA.waitForFunction(() => window.__worldNet?.botsSimulated === 2, null, { timeout: 15_000 });
     const roomUrl = `${webBase}/${await pageA.evaluate(() => window.location.hash)}`;
 
@@ -241,6 +241,23 @@ async function sammelfieberScenario() {
     const guestBots = await sampleBots(pageB);
     const gap = Object.keys(hostBots).reduce((m, id) => Math.max(m, Math.hypot(hostBots[id].x - guestBots[id].x, hostBots[id].z - guestBots[id].z)), 0);
     assert(gap < 4, `Sammelfieber: Bot-Stellungen weichen zwischen Host und Gast ab (${gap.toFixed(2)})`);
+
+    // Strategie (H5 #1808): Der Gast wählt im Befehlen alle Helfer und schickt sie „Bei mir“ sammeln; der Host führt den
+    // Auftrag aus, und die Bot-Meldung trägt ihn zum Gast zurück.
+    await pageB.locator('[data-hud-action="mode"]').tap();
+    await pageB.locator('[data-hud-command="alle"] button').tap();
+    await pageB.waitForFunction(() => Number(document.querySelector('[data-hud-selection]')?.getAttribute('data-hud-selection')) === 2, null, { timeout: 5_000 });
+    await pageB.locator('[data-hud-command="hierher"] button').tap();
+    await pageA
+      .waitForFunction(() => (window.__sammelHelpers ?? []).filter((h) => h.order === 1).length === 2, null, { timeout: 8_000 })
+      .catch(async (err) => {
+        console.error('Sammelfieber-Befehl:', JSON.stringify({ a: await pageA.evaluate(() => window.__sammelHelpers), b: await pageB.evaluate(() => window.__sammelHelpers) }));
+        throw err;
+      });
+    await pageB.waitForFunction(() => (window.__sammelHelpers ?? []).filter((h) => h.order === 1).length === 2, null, { timeout: 8_000 });
+    await pageB.locator('[data-hud-command="sammeln"] button').tap();
+    await pageA.waitForFunction(() => (window.__sammelHelpers ?? []).every((h) => h.order === 0), null, { timeout: 8_000 });
+    await pageB.locator('[data-hud-action="mode"]').tap();
 
     // Die Bots sammeln: der gemeinsame Vorrat steigt auch beim Gast.
     await pageB.waitForFunction(() => (window.__worldNet?.teamScore ?? 0) > 0, null, { timeout: 90_000 });
@@ -283,6 +300,7 @@ async function sammelfieberScenario() {
       newHost: hostKey,
       botsAfterHostChange: Object.keys(g2).length,
       scoreAfterHostChange: scoreAfter,
+      guestCommand: 'Bei mir sammeln, dann frei',
     };
   } finally {
     await ctxA.close().catch(() => {});
