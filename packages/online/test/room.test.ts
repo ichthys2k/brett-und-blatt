@@ -13,6 +13,7 @@ import {
   KNOCK_TTL_MS,
   MAX_KNOCKS,
   MAX_DISPLAYS,
+  MAX_CONNECTIONS_PER_MEMBER,
   MAX_MEMBERS,
   MAX_WORLD_MEMBERS,
   PROTOCOL_VERSION,
@@ -275,6 +276,26 @@ describe('Speichern nur bei Änderungen (SRV-B-02)', () => {
     expect(saves).toBe(0);
     anna.send({ type: 'setGame', gameId: 'tic-tac-toe' });
     expect(saves).toBe(1);
+  });
+});
+
+describe('Obergrenzen für Verbindungen (SRV-B-14)', () => {
+  it('je Mitglied höchstens MAX_CONNECTIONS_PER_MEMBER, je Raum begrenzt', () => {
+    const env = setup();
+    const tabs = Array.from({ length: MAX_CONNECTIONS_PER_MEMBER + 1 }, (_, i) => env.client(`tab${i}`, 'gleiche-kennung-0123456789', 'anna'));
+    for (const tab of tabs) tab.hello();
+    expect(tabs[MAX_CONNECTIONS_PER_MEMBER - 1]!.last('welcome')).toBeTruthy();
+    const extra = tabs[MAX_CONNECTIONS_PER_MEMBER]!;
+    expect(extra.last('welcome')).toBeUndefined();
+    expect(extra.last('error')?.code).toBe('roomFull');
+    expect(env.closed.has(`tab${MAX_CONNECTIONS_PER_MEMBER}`)).toBe(true);
+    // Ein erneutes hello auf einer schon angemeldeten Verbindung zählt nicht doppelt.
+    tabs[0]!.hello();
+    expect(tabs[0]!.all().filter((m) => m.type === 'welcome')).toHaveLength(2);
+    let n = 0;
+    while (env.room.acceptsConnection()) env.room.connect(`leer${n++}`);
+    expect(n).toBeGreaterThan(MAX_MEMBERS);
+    expect(n).toBeLessThan(MAX_MEMBERS * 3 + 20);
   });
 });
 

@@ -1809,6 +1809,8 @@ export class GameRoom extends DurableObject<Env> {
 
   override async fetch(request: Request): Promise<Response> {
     if (!this.room) return new Response('Diesen Raum gibt es nicht (mehr).', { status: 404 });
+    // Obergrenze je Raum (SRV-B-14): offene, nie angemeldete Verbindungen sollen ihn nicht fluten.
+    if (!this.room.acceptsConnection()) return new Response('Zu viele Verbindungen zu diesem Raum.', { status: 503, headers: { 'Retry-After': '10' } });
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair) as [WebSocket, WebSocket];
     const id = crypto.randomUUID();

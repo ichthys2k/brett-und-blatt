@@ -79,6 +79,11 @@ export const MAX_MEMBERS = 40;
 export const MAX_WORLD_MEMBERS = 64;
 /** Wie viele Tisch-Bildschirme (Fernseher, Beamer, Tafel) ein Raum bedient. Sie zählen nicht als Mitglieder. */
 export const MAX_DISPLAYS = 3;
+/**
+ * Höchstens so viele Verbindungen je Mitglied (SRV-B-14): Handy, Brille, Beamer-Fenster und ein paar
+ * vergessene Tabs haben Platz; ein Skript vervielfacht mit einer Kennung nicht Rundsendungen und Grenzen.
+ */
+export const MAX_CONNECTIONS_PER_MEMBER = 8;
 /** Kulanz bei Zeitablauf für die Netzverzögerung. */
 export const CLOCK_GRACE_MS = 1000;
 /** So lange darf die Verbindung weg sein, bevor ein Bot den Platz übernimmt. */
@@ -751,6 +756,14 @@ export class Room {
   }
 
   /**
+   * Darf noch eine Verbindung dazukommen? (SRV-B-14) Je möglichem Mitglied zwei, dazu Tisch-Bildschirme
+   * und Anklopfende. Der Adapter lehnt darüber neue WebSockets ab.
+   */
+  acceptsConnection(): boolean {
+    return this.connections.size < this.capacity() * 2 + MAX_DISPLAYS + MAX_KNOCKS;
+  }
+
+  /**
    * Richtet einen Raum für eine Gruppe vom Schwarzen Brett ein (#65): Das Spiel ist gewählt, und wer die Raumleitung
    * werden soll, bekommt sie beim Eintreten – auch wenn andere schneller sind. false, wenn das Spiel nicht angeboten wird.
    */
@@ -969,6 +982,10 @@ export class Room {
       setFrame(member, message.frame);
       setFigure(member, message.figure);
       this.syncSeatName(member);
+    }
+    if (member.connections.size >= MAX_CONNECTIONS_PER_MEMBER) {
+      this.error(connectionId, 'roomFull', 'Zu viele offene Fenster mit diesem Gerät – bitte alte schließen.');
+      return this.deps.close(connectionId);
     }
     this.connections.set(connectionId, member.id);
     this.protocols.set(connectionId, message.protocol);
