@@ -26,7 +26,8 @@ enum {
 enum {
   STAGE_MH_VH,
   STAGE_HH_WINNER,
-  STAGE_DONE
+  STAGE_DONE,
+  STAGE_VH_ONLY /* MH und HH haben gepasst: Vorhand darf mit 18 übernehmen */
 };
 
 enum {
@@ -407,7 +408,9 @@ static u8 skat_spitzen(const SkatState *s) {
   return count;
 }
 
-static u16 skat_spielwert(const SkatState *s) {
+/* Spielwert; `won` vor dem Überreizen: Verliert der Alleinspieler Schneider (≤ 30 Augen) oder
+ * Schwarz (kein Stich), erhöht das den Verlustwert ebenso um eine Stufe. */
+static u16 skat_spielwert(const SkatState *s, u8 won) {
   if (s->game_type == SKAT_NULL) {
     if (s->decl_ouvert && s->decl_hand) return 59;
     if (s->decl_ouvert) return 46;
@@ -418,9 +421,15 @@ static u16 skat_spielwert(const SkatState *s) {
   u8 spitzen = skat_spitzen(s);
   u8 mult = 1 + spitzen;
   if (s->decl_hand) mult++;
-  if (s->decl_schneider || s->opponent_eyes <= 30) mult++;
+  u8 schneider_made = (s->opponent_eyes <= 30);
+  u8 schwarz_made = (s->declarer_tricks_count == 10);
+  if (!won) {
+    if (s->declarer_eyes <= 30) schneider_made = 1;
+    if (s->declarer_tricks_count == 0) schwarz_made = 1;
+  }
+  if (s->decl_schneider || schneider_made) mult++;
   if (s->decl_schneider) mult++;
-  if (s->decl_schwarz || s->declarer_tricks_count == 10) mult++;
+  if (s->decl_schwarz || schwarz_made) mult++;
   if (s->decl_schwarz) mult++;
   if (s->decl_ouvert) mult++;
 
@@ -451,7 +460,7 @@ static void skat_finish_game(SkatState *s) {
     if (s->decl_schwarz && s->declarer_tricks_count != 10) won = 0;
   }
 
-  u16 game_val = skat_spielwert(s);
+  u16 game_val = skat_spielwert(s, won);
   if (game_val < s->highest_bid) {
     won = 0;
     overbid = 1;
@@ -540,12 +549,41 @@ static u8 skat_ziehen(u8 *stand, const Zug *zug) {
       }
     }
 
+    if (s->bidding_stage == STAGE_VH_ONLY) {
+      if (typ == 1) { /* hold: Vorhand spielt mit 18 */
+        s->phase = PHASE_SKAT_DECISION;
+        s->declarer_seat = vh;
+        s->highest_bid = 18;
+        s->current_bid_value = 18;
+        memcpy(s->decl_all_cards, s->hands[vh], 10);
+        s->decl_all_cards[10] = s->skat[0];
+        s->decl_all_cards[11] = s->skat[1];
+        s->bidding_stage = STAGE_DONE;
+        s->bidding_awaiting_answer = 0;
+        return KLANG_KLICK;
+      }
+      if (typ == 2) { /* pass: eingepasst */
+        s->passed_seats[s->passed_count++] = p;
+        s->phase = PHASE_PASSED_OUT;
+        return KLANG_ENDE;
+      }
+    }
+
     if (s->bidding_stage == STAGE_HH_WINNER) {
       if (typ == 2) { /* pass */
         s->passed_seats[s->passed_count++] = p;
         u8 winner = s->bidding_awaiting_answer ? hh : s->bidding_listener;
 
-        if (s->passed_count >= 3 || (s->passed_count >= 2 && s->highest_bid == 0)) {
+        /* Mittelhand hat schon gepasst und niemand geboten: Vorhand wird noch gefragt */
+        if (!s->bidding_awaiting_answer && s->highest_bid == 0 && s->passed_count == 2 && s->passed_seats[0] == mh) {
+          s->bidding_stage = STAGE_VH_ONLY;
+          s->bidding_speaker = vh;
+          s->bidding_listener = vh;
+          s->bidding_awaiting_answer = 1;
+          return KLANG_KLICK;
+        }
+
+        if (s->passed_count >= 3) {
           s->phase = PHASE_PASSED_OUT;
           return KLANG_ENDE;
         }
@@ -907,6 +945,11 @@ static u16 skat_ausgeben(const u8 *stand, u8 *puffer) {
   puffer[p++] = s->declarer_tricks_count;
   puffer[p++] = s->declarer_eyes;
   puffer[p++] = s->opponent_eyes;
+  for (i = 0; i < s->table_players; i++) {
+    u16 v = (u16)s->scores[i];
+    puffer[p++] = v & 0xff;
+    puffer[p++] = v >> 8;
+  }
 
   for (i = 0; i < 4; i++) {
     puffer[p++] = s->rng.s[i] & 0xff;

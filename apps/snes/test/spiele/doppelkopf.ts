@@ -105,6 +105,11 @@ export const doppelkopf: SpielAdapter<DokoState, DokoMove> = {
 
     bytes.push(s.reEyes);
     bytes.push(s.kontraEyes);
+    for (let seat = 0; seat < s.playerCount; seat++) {
+      const v = (s.scores[seat] ?? 0) & 0xffff;
+      bytes.push(v & 0xff);
+      bytes.push(v >> 8);
+    }
 
     for (let i = 0; i < 4; i++) {
       const v = s.dealRng[i] ?? 0;
