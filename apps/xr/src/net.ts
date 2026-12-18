@@ -74,6 +74,8 @@ export interface Signal {
   from: string;
   kind: 'react' | 'say';
   value: string;
+  /** Kennung einer Rad-Reaktion (#1585), nur wenn der Absender eine Figur-Bewegung mitschickt. */
+  clip?: string;
   at: number;
 }
 
@@ -177,7 +179,7 @@ export function useRoom(server: string, code: string | null, profile: Stored) {
             case 'signal': {
               const now = Date.now();
               const fresh = s.signals.filter((x) => now - x.at < 4000);
-              return { ...next, signals: [...fresh, { id: ++signalId, from: message.from, kind: message.kind, value: message.value, at: now }] };
+              return { ...next, signals: [...fresh, { id: ++signalId, from: message.from, kind: message.kind, value: message.value, ...(message.clip ? { clip: message.clip } : {}), at: now }] };
             }
             case 'error':
               return { ...next, error: message.message };

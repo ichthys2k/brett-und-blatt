@@ -3,7 +3,7 @@
  * optionale eigene Pass-`figur3d` mit automatischem Rückfall auf die Kenney-Figur. Gespeist aus Kopf
  * (Lage und Blick), Händen (falls Brille mit Controllern oder Handtracking) und „sitzt“.
  */
-import type { FigureSpec } from '@brett-und-blatt/engine';
+import { figureClipFor, type FigureSpec } from '@brett-und-blatt/engine';
 import { buildFigure3d, type Figure3d } from '@brett-und-blatt/figur3d';
 import { useFrame, useLoader } from '@react-three/fiber';
 import { Component, useEffect, useMemo, useRef, type ReactNode } from 'react';
@@ -37,7 +37,7 @@ export interface AvatarInput {
   /** Pegel der Stimme (T6, 0…1): Kopf nickt leicht beim Sprechen (die Figuren haben keinen Mund). */
   talk?: number;
   /** Geste (T5): einmal abspielen, sobald sich `at` ändert. */
-  emote?: { clip: string; at: number } | null;
+  emote?: { clip: string; at: number; /** Katalog-Clip der Klötzchen-Figur (#1585), vor `clip`. */ catalog?: string } | null;
 }
 
 const CLIPS: Record<Gait, string> = { idle: 'idle', walk: 'walk', sprint: 'sprint', sit: 'sit' };
@@ -105,7 +105,7 @@ function KenneyAvatar({ figure, input }: { figure: FigureId; input: () => Avatar
     // Geste: einmal abspielen (nicht im Sitzen, sonst steht die Figur auf), danach zurück zur Gangart.
     if (d.emote && d.emote.at !== s.emoteAt) {
       s.emoteAt = d.emote.at;
-      const clip = rig.actions.get(d.emote.clip);
+      const clip = d.emote.clip ? rig.actions.get(d.emote.clip) : undefined;
       if (clip && s.gait !== 'sit' && Date.now() - d.emote.at < 3000) {
         clip.reset().setLoop(LoopOnce, 1).fadeIn(0.15).play();
         s.current?.fadeOut(0.15);
@@ -209,7 +209,7 @@ function PassFigur3dAvatar({ spec, input }: { spec: FigureSpec; input: () => Ava
 
     if (d.emote && d.emote.at !== s.emoteAt) {
       s.emoteAt = d.emote.at;
-      const mapped = PASS_EMOTES[d.emote.clip];
+      const mapped = d.emote.catalog && figureClipFor(d.emote.catalog) ? d.emote.catalog : PASS_EMOTES[d.emote.clip];
       if (mapped && s.gait !== 'sit' && Date.now() - d.emote.at < 3000) {
         s.emoteClip = mapped;
         s.emoteMs = 0;
