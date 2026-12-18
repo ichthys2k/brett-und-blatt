@@ -367,6 +367,8 @@ export interface RoomSnapshot {
   tavern?: true;
   /** Als Welt angelegt (#1669). */
   world?: true;
+  /** Offene Runde eines 3D-Spiels (Kennung wie `OpenRoomListing.hub`). */
+  hub?: string;
   /** Stand der Welt (#1672): Startwert, Gäste-Baurecht und Block-Änderungen `[cx, cy, cz, idx, block]`. */
   worldState?: { seed: string | null; allowGuests: boolean; deltas: number[][] };
 }
@@ -444,6 +446,8 @@ export class Room {
   private tavern = false;
   /** Als Welt angelegt (#1669): größere Raumgröße für Echtzeit-Welten. */
   private worldRoom = false;
+  /** Kennung des 3D-Spiels, unter der der Raum in der offenen Liste steht (Brezelbach 3D); null = keine 3D-Runde. */
+  private hub: string | null = null;
   private tavernReports = new TavernReports();
   /** Offene Begegnungsanfragen (#1585): flüchtig, nicht Teil von Spielstand oder Sicherung. */
   private encounters: EncounterState = emptyEncounters();
@@ -463,6 +467,11 @@ export class Room {
   /** Kennzeichnet den Raum als Welt-Raum (#1669): Platz für bis zu `MAX_WORLD_MEMBERS`. Bleibt beim Speichern erhalten. */
   makeWorld(): void {
     this.worldRoom = true;
+  }
+
+  /** Meldet den Raum als offene Runde eines 3D-Spiels (Welt, Rumpelpfad, Spielwiese); bleibt beim Speichern erhalten. */
+  makeHub(hub: string): void {
+    this.hub = hub;
   }
 
   /** Wie viele Mitglieder der Raum fasst. */
@@ -760,6 +769,7 @@ export class Room {
    */
   publicListing(): OpenRoomListing | null {
     if (!this.lobby.isPublic) return null;
+    if (this.hub) return this.hubListing();
     if (!this.lobby.gameId) return null;
     const module = this.deps.findGame(this.lobby.gameId);
     if (!module) return null;
@@ -793,6 +803,29 @@ export class Room {
     };
   }
 
+  /** Eintrag einer offenen 3D-Runde: gezählt werden die verbundenen Mitglieder, `gameName` ergänzt die Oberfläche. */
+  private hubListing(): OpenRoomListing | null {
+    const hub = this.hub;
+    if (!hub) return null;
+    const connected = [...this.members.values()].filter((m) => m.disconnectedAt === null).length;
+    const capacity = this.capacity();
+    if (connected === 0 || connected >= capacity) return null;
+    const host = this.hostId ? this.members.get(this.hostId) : undefined;
+    return {
+      code: this.code,
+      gameId: `3d:${hub}`,
+      gameName: hub,
+      gameEmoji: '🧊',
+      hostName: host?.name ?? 'Anonym',
+      hostAvatar: host?.avatar ?? '🎲',
+      totalSeats: capacity,
+      filledSeats: connected,
+      hub,
+      createdAt: this.createdAt,
+      updatedAt: this.lastActivity,
+    };
+  }
+
   snapshot(): RoomSnapshot {
     const game = this.game;
     return {
@@ -818,6 +851,7 @@ export class Room {
       ...(this.voiceMuted.size > 0 ? { voiceMuted: [...this.voiceMuted] } : {}),
       ...(this.tavern ? { tavern: true as const } : {}),
       ...(this.worldRoom ? { world: true as const } : {}),
+      ...(this.hub ? { hub: this.hub } : {}),
       ...(this.worldRoom && (this.worldDeltas.size > 0 || this.worldSeed !== null || !this.worldAllowGuests)
         ? { worldState: { seed: this.worldSeed, allowGuests: this.worldAllowGuests, deltas: [...this.worldDeltas.values()] } }
         : {}),
@@ -846,6 +880,7 @@ export class Room {
     room.voiceReported = snapshot.voiceReported ?? null;
     room.tavern = snapshot.tavern === true;
     room.worldRoom = snapshot.world === true;
+    room.hub = snapshot.hub ?? null;
     if (snapshot.worldState) {
       room.worldSeed = snapshot.worldState.seed;
       room.worldAllowGuests = snapshot.worldState.allowGuests;

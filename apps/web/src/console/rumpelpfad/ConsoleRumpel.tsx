@@ -112,7 +112,7 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
     if (!GAME_SERVER || roomBusy) return;
     setRoomBusy(true);
     try {
-      const nextCode = await createRoom({ isPublic: false });
+      const nextCode = await createRoom({ isPublic: true, world: true, hub: 'rumpelpfad' });
       navigate(paths.obstacleRaceRoom(nextCode, forceFallback ? { fallback: true } : undefined));
     } catch {
       await askAlert({ title: 'Online-Raum nicht erreichbar', text: 'Der Spieleserver hat nicht geantwortet. Bitte Verbindung prüfen und erneut versuchen.' });

@@ -175,7 +175,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
     if (!GAME_SERVER || roomBusy) return;
     setRoomBusy(true);
     try {
-      const nextCode = await createRoom({ isPublic: false, world: true });
+      const nextCode = await createRoom({ isPublic: true, world: true, hub: worldId });
       navigate(paths.worldRoom(worldId, nextCode, forceFallback ? { fallback: true } : undefined));
     } catch {
       await askAlert({
