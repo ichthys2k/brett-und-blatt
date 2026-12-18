@@ -6,7 +6,7 @@ import { handleMailbox, type DepositOutcome } from './mailbox';
 import { ackNotes, addNote, applyReport, decideBind, decideRedeem, depositCode, dropRedeemed, emptyMailbox, mailboxExpired, mailboxView, mayOpenMailbox, parseMailboxPath, parseRedeemCode, touchMailbox, type MailboxNote, type MailboxState, type MailboxView, type MailboxVillage, type RedeemEntry, type RedeemOutcome } from '@brett-und-blatt/online';
 import Anthropic from '@anthropic-ai/sdk';
 import { AI_MAX_CARDS, AI_TOPIC_MAX, isAiMode, learnJob, sanitizeMix } from '@brett-und-blatt/engine';
-import { FEATURE_OFF_MESSAGE, classFeatureBlocked, featureOnFor, featuresAnswer, featuresFromEnv, featuresMessage, testCodesFromEnv, type Feature } from '@brett-und-blatt/online';
+import { FEATURE_OFF_MESSAGE, classFeatureBlocked, featureOnFor, featureOnForAll, featuresAnswer, featuresFromEnv, featuresMessage, testCodesFromEnv, type Feature } from '@brett-und-blatt/online';
 import { AI_PLATFORM_MODEL, aiCodeAllowed, aiCostMicros, allowedOrgsFromEnv, budgetFromEnv, checkAiQuota, classAiAllowance, orgAiAllowance, recordAiUse, rollAiQuota, teacherLimitFromEnv, usedBy, type AiCheck, type AiQuotaState, type AiWho } from '@brett-und-blatt/online';
 import {
   FLOW_TTL_MS,
@@ -368,6 +368,9 @@ interface Env {
 /** Ist eine freigabepflichtige Schulfunktion eingeschaltet (#1359)? */
 const featureOn = (env: Pick<Env, 'FREIGABEN' | 'FREIGABEN_TEST'>, feature: Feature, ...codes: (string | null | undefined)[]): boolean =>
   featureOnFor(featuresFromEnv(env.FREIGABEN), testCodesFromEnv(env.FREIGABEN_TEST), feature, codes);
+/** Über die Testliste nur, wenn alle Codes darauf stehen (Klasse und Schule zusammen, Audit SRV-A-6). */
+const featureOnAll = (env: Pick<Env, 'FREIGABEN' | 'FREIGABEN_TEST'>, feature: Feature, ...codes: (string | null | undefined)[]): boolean =>
+  featureOnForAll(featuresFromEnv(env.FREIGABEN), testCodesFromEnv(env.FREIGABEN_TEST), feature, codes);
 /** Antwort für eine ausgeschaltete Funktion: 403 mit deutschem Text und dem Namen des Schalters. */
 const featureOff = (feature: Feature, headers: Record<string, string>): Response => json({ error: FEATURE_OFF_MESSAGE, feature }, 403, headers);
 
@@ -1379,7 +1382,8 @@ export default {
       const limiter = attemptStub(env, request);
       { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
       // Schulzuordnung ist freigabepflichtig (#1359).
-      if ((body.action === 'seekSchool' || body.action === 'schoolView') && !featureOn(env, 'schulzuordnung', code, typeof body.org === 'string' ? body.org : null)) return featureOff('schulzuordnung', noStore);
+      // Über die Testliste müssen Klasse und Schule beide darauf stehen; der Code aus dem Body allein schaltet nichts frei.
+      if ((body.action === 'seekSchool' || body.action === 'schoolView') && !featureOnAll(env, 'schulzuordnung', code, typeof body.org === 'string' ? body.org : null)) return featureOff('schulzuordnung', noStore);
       // Schule zuordnen (#741): Klasse prüft die Leitung, die Schule prüft die Lehrkraft und legt den Antrag an, die Klasse vermerkt ihn.
       if (body.action === 'seekSchool') {
         const orgCode = parseOrgCode(typeof body.org === 'string' ? body.org : '');
@@ -1459,7 +1463,9 @@ export default {
       const limiter = attemptStub(env, request);
       { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
       // Klassen bestätigen und die Klassenliste für Schulgeräte gibt es nur mit der Schulzuordnung (#1359); Lösen geht immer.
-      if ((body.action === 'acceptClass' || body.action === 'classList') && !featureOn(env, 'schulzuordnung', code, typeof body.classCode === 'string' ? body.classCode : null)) return featureOff('schulzuordnung', noStore);
+      // Die Klassenliste zählt nur den Code der Schule, das Bestätigen braucht Schule und Klasse auf der Testliste (Audit SRV-A-6).
+      if (body.action === 'classList' && !featureOn(env, 'schulzuordnung', code)) return featureOff('schulzuordnung', noStore);
+      if (body.action === 'acceptClass' && !featureOnAll(env, 'schulzuordnung', code, typeof body.classCode === 'string' ? body.classCode : null)) return featureOff('schulzuordnung', noStore);
       const result = await orgStub(env, code).act(JSON.stringify(body));
       // Ein falscher Einladungscode (409) zählt wie ein unbekannter Code (Audit SRV-A-2).
       if (result.status === 404 || (body.action === 'redeem' && result.status === 409)) await limiter.miss();

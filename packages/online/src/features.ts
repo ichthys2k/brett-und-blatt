@@ -143,6 +143,16 @@ export function featureOnFor(features: Features, testCodes: ReadonlySet<string>,
   return codes.some((code) => typeof code === 'string' && code.length > 0 && testCodes.has(normalizeFeatureCode(code)));
 }
 
+/**
+ * Wie `featureOnFor`, aber über die Testliste nur, wenn *jeder* genannte Code darauf steht (Audit SRV-A-6): Wo eine Klasse und
+ * eine Schule zusammenkommen, darf ein bekannter Testcode nicht die Funktion für eine fremde Schule oder Klasse freischalten.
+ * Ohne Codes gilt nur der globale Schalter.
+ */
+export function featureOnForAll(features: Features, testCodes: ReadonlySet<string>, feature: Feature, codes: readonly (string | null | undefined)[]): boolean {
+  if (features.has(feature)) return true;
+  return codes.length > 0 && codes.every((code) => typeof code === 'string' && code.length > 0 && testCodes.has(normalizeFeatureCode(code)));
+}
+
 /** Antwort von `POST /freigaben`: globale Schalter und die der gefragten Codes, die auf der Testliste stehen. */
 export const FEATURE_QUERY_MAX_CODES = 30;
 export function featuresAnswer(features: Features, testCodes: ReadonlySet<string>, asked: unknown): { on: Feature[]; test: string[] } {

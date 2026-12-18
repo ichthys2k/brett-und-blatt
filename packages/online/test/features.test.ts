@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_FEATURES, FEATURE_NAMES, FEATURES, classFeatureBlocked, featureOnFor, featuresAnswer, featuresFromEnv, featuresMessage, normalizeFeatureCode, parseFeatureTestCodes, parseFeatures, testCodesFromEnv, type Feature } from '../src/features';
+import { ALL_FEATURES, FEATURE_NAMES, FEATURES, classFeatureBlocked, featureOnFor, featureOnForAll, featuresAnswer, featuresFromEnv, featuresMessage, normalizeFeatureCode, parseFeatureTestCodes, parseFeatures, testCodesFromEnv, type Feature } from '../src/features';
 
 describe('Freigabepflichtige Schulfunktionen (#1359)', () => {
   it('sind ohne Variable, leer oder mit Unbekanntem aus', () => {
@@ -82,6 +82,15 @@ describe('Testliste FREIGABEN_TEST (#1359)', () => {
     expect(featureOnFor(new Set(), test, 'auswertung')).toBe(false);
     expect(featureOnFor(new Set(), testCodesFromEnv(undefined), 'auswertung', ['🦊🍀☀️🎲🐢🌙'])).toBe(false);
     expect(featureOnFor(new Set<Feature>(['fotos']), new Set(), 'fotos', [])).toBe(true);
+  });
+  it('schaltet über einen bekannten Testcode keine fremde Schule oder Klasse frei (SRV-A-6)', () => {
+    const family = '🦊🍀☀️🎲🐢🌙';
+    const foreign = '🐶🐱🦊🐻🐸🐧';
+    expect(featureOnForAll(new Set(), test, 'schulzuordnung', [foreign, family])).toBe(false);
+    expect(featureOnForAll(new Set(), test, 'schulzuordnung', [family, null])).toBe(false);
+    expect(featureOnForAll(new Set(), test, 'schulzuordnung', [family, '🐸🍎🐸🍓🍕⭐'])).toBe(true);
+    expect(featureOnForAll(new Set(), test, 'schulzuordnung', [])).toBe(false);
+    expect(featureOnForAll(new Set<Feature>(['schulzuordnung']), test, 'schulzuordnung', [foreign, null])).toBe(true);
   });
   it('verrät über POST /freigaben nur gefragte Codes', () => {
     const answer = featuresAnswer(new Set(), test, ['🐶🐱🦊🐻🐸🐧', '🦊🍀☀️🎲🐢🌙', 3]);
