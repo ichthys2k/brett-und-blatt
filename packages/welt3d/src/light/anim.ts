@@ -3,6 +3,7 @@
  * Frei von three.js, React und DOM – läuft direkt in Tests und im 60/72-Hz-Loop.
  */
 import { FIGURE_IDLE, figureClipFor } from '@brett-und-blatt/engine';
+import { clipForMotion, type MotionClipInput, type MotionClipState } from './motionClips';
 import type { Vec3 } from './types';
 
 export const ANIM_BLEND_MS = 220;
@@ -29,6 +30,13 @@ export interface FigureAnimInput {
   reducedMotion?: boolean;
   /** Optionaler vorgegebener Haupt-Clip (z. B. für Remote-Avatare in WorldNet, #1616). */
   forcedClip?: string | null;
+  /**
+   * Zustand des Bewegungskerns (#1819): Ist er gesetzt, wählt `clipForMotion` Stolpern, Hecht, Kante, Leiter, Wand,
+   * Eis, Fallen, Landen, Ducken u. a.; ohne ihn bleibt es bei der Geschwindigkeit allein.
+   */
+  motion?: MotionClipState | null;
+  /** Zusatzangaben zu `motion` (Reibung, Lenken, Duck-Taste …); `landRemainingMs` und `reducedMotion` setzt der Automat selbst. */
+  motionInput?: Omit<MotionClipInput, 'landRemainingMs' | 'reducedMotion'>;
 }
 
 export interface FigureAnimState {
@@ -135,8 +143,14 @@ export function stepFigureAnim(prev: FigureAnimState, input: FigureAnimInput, dt
 
   const forcedClip = input.forcedClip && figureClipFor(input.forcedClip, prev.who) ? input.forcedClip : null;
 
+  const motionClip = !forcedClip && input.motion ? clipForMotion(input.motion, { ...input.motionInput, landRemainingMs, reducedMotion: reduced }) : null;
+  const motionPlays = motionClip && figureClipFor(motionClip, prev.who) ? motionClip : null;
+
   if (forcedClip) {
     nextClip = forcedClip;
+    idleActive = false;
+  } else if (motionPlays) {
+    nextClip = motionPlays;
     idleActive = false;
   } else if (!input.grounded) {
     nextClip = vy > ANIM_JUMP_VEL_Y ? 'springen' : 'fallen';

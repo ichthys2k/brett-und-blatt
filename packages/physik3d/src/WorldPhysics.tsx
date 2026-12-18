@@ -129,6 +129,10 @@ export class WorldPhysicsSimulation {
   private ladder: LadderContact | null = null;
   private readonly ladderById = new Map<string, LadderContact>();
   private surface: SurfaceProps | null = null;
+  /** Oberfläche unter der Figur nach dem letzten Schritt (`null` in der Luft); für Animation wie Ausrutschen auf Eis (#1819). */
+  get groundSurface(): SurfaceProps | null {
+    return this.surface;
+  }
   private groundNormal: Vec3 | null = null;
   private wind: Vec3 | null = null;
   private readonly windById = new Map<string, Vec3>();
@@ -607,6 +611,8 @@ export interface WorldStepInfo {
   input: CharacterMoveInput;
   state: CharacterMotionState;
   events: readonly WorldSensorEvent[];
+  /** Oberfläche unter der Figur (Eis, Band …), `null` in der Luft oder ohne Besonderheit. */
+  surface?: SurfaceProps | null;
 }
 
 export interface WorldPhysicsProps {
@@ -751,7 +757,7 @@ export function WorldPhysics({
       if (res.events.length > 0 && onSensorRef.current) {
         for (const ev of res.events) onSensorRef.current(ev);
       }
-      onStepRef.current?.({ input: inp, state: res.state, events: res.events });
+      onStepRef.current?.({ input: inp, state: res.state, events: res.events, surface: sim.groundSurface });
     }
   });
 

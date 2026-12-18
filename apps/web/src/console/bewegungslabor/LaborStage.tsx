@@ -235,6 +235,7 @@ interface ControllerProps {
   cameraMode: WorldCameraMode;
   inputRef: RefObject<CharacterMoveInput>;
   physicsStateRef: RefObject<CharacterMotionState | null>;
+  frictionRef: RefObject<number | null>;
   playerPoseRef: RefObject<AvatarPoseRefState>;
   cameraTargetRef: RefObject<WorldCameraTarget>;
   goalReachedRef: RefObject<boolean>;
@@ -264,6 +265,7 @@ function LaborController({
   cameraMode,
   inputRef,
   physicsStateRef,
+  frictionRef,
   playerPoseRef,
   cameraTargetRef,
   goalReachedRef,
@@ -351,6 +353,9 @@ function LaborController({
       pose.pos = [phys.pos[0], phys.pos[1], phys.pos[2]];
       pose.vel = [phys.vel[0], phys.vel[1], phys.vel[2]];
       pose.grounded = phys.grounded;
+      // Der Zustand des Bewegungskerns wählt Hecht, Kante, Leiter, Wand, Eis-Auslauf und Stolpern (#1819).
+      pose.motion = phys;
+      pose.motionInput = { surfaceFriction: frictionRef.current, steering: Math.hypot(move.x, move.z) > 0.1 };
       if (cameraMode === 'first') {
         pose.yaw = sample.input.lookYaw + Math.PI;
       } else if (Math.hypot(phys.vel[0], phys.vel[2]) > 0.2) {
@@ -430,6 +435,7 @@ export function LaborStage({
   const obstaclesRef = useRef<readonly Object3D[] | null>(null);
   const inputRef = useRef<CharacterMoveInput>({ ...NEUTRAL_INPUT });
   const physicsStateRef = useRef<CharacterMotionState | null>(null);
+  const frictionRef = useRef<number | null>(null);
   const goalReachedRef = useRef(false);
   const platformRefs = useRef(new Map<string, Object3D>());
   const playerClipRef = useRef('stehen');
@@ -503,6 +509,7 @@ export function LaborStage({
   // Zeitnahme: nach jedem festen Schritt aufzeichnen und auswerten (#1765).
   const handleStep = useCallback(
     (info: WorldStepInfo) => {
+      frictionRef.current = info.surface?.friction ?? null;
       const ctl = runCtl.current;
       if (ctl.run.phase === 'finished') return;
       recorder.push(info.input);
@@ -561,6 +568,7 @@ export function LaborStage({
           cameraMode={cameraMode}
           inputRef={inputRef}
           physicsStateRef={physicsStateRef}
+          frictionRef={frictionRef}
           playerPoseRef={playerPoseRef}
           cameraTargetRef={cameraTargetRef}
           goalReachedRef={goalReachedRef}

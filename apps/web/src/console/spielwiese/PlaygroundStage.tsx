@@ -398,6 +398,8 @@ function PlaygroundController({
       pose.pos = [phys.pos[0], phys.pos[1], phys.pos[2]];
       pose.vel = [phys.vel[0], phys.vel[1], phys.vel[2]];
       pose.grounded = phys.grounded;
+      // Zustand des Bewegungskerns: Hecht, Kante, Leiter, Wand, Stolpern spielen ihre Clips (#1819).
+      pose.motion = phys;
 
       const speedXZ = Math.hypot(phys.vel[0], phys.vel[2]);
       if (cameraMode === 'first') {
