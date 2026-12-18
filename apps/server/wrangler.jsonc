@@ -26,7 +26,9 @@
       { "name": "AI_BUDGET", "class_name": "AiBudget" },
       { "name": "PUBLIC_LIBRARY", "class_name": "PublicLibrary" },
       { "name": "FRIENDS", "class_name": "FriendBoard" },
-      { "name": "REDEEMS", "class_name": "RedeemLedger" }
+      { "name": "REDEEMS", "class_name": "RedeemLedger" },
+      // Partys (#1875): dauerhafte Kreise mit Sprachvermittlung.
+      { "name": "PARTIES", "class_name": "PartyRoom" }
     ]
   },
   // Geteilte Anki-Pakete mit Medien (#101, L7): verschlüsselte Bytes, Rechtsraum EU (nachträglich nicht änderbar).
@@ -57,7 +59,8 @@
     // Freunde und Anwesenheit (#1120): verschlüsselte Zettel in undurchsichtigen Fächern.
     { "tag": "v16", "new_sqlite_classes": ["FriendBoard"] },
     // Backzeit-Gutscheine aus den Hausaufträgen: eingelöste Kennungen (docs/spiele/hausauftraege-backzeit.md).
-    { "tag": "v17", "new_sqlite_classes": ["RedeemLedger"] }
+    { "tag": "v17", "new_sqlite_classes": ["RedeemLedger"] },
+    { "tag": "v18", "new_sqlite_classes": ["PartyRoom"] }
   ],
   "vars": {
     // Von diesen Seiten aus dürfen Räume erstellt und betreten werden – nur die echten Adressen (#322).

@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { CLIENT_PARAM, FRIEND_DATA_MAX, MessageBudget, PROTOCOL_VERSION, accessFor, friendShard, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, type Access, type FriendEntry } from '@brett-und-blatt/online';
+import { CLIENT_PARAM, FRIEND_DATA_MAX, Party, PARTY_IDLE_MS, type PartyServerMessage, type PartySnapshot, MessageBudget, PROTOCOL_VERSION, accessFor, friendShard, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, type Access, type FriendEntry } from '@brett-und-blatt/online';
 import { exchangeCode } from './oidc';
 import { handleRedeem } from './redeem';
 import { handleMailbox, type DepositOutcome } from './mailbox';
@@ -131,9 +131,14 @@ import {
   parseSeed,
   parsePointRules,
   randomRoomCode,
+  DORF_CAPACITY,
+  DORF_CODES,
   TAVERN_CAPACITY,
   TAVERN_CODES,
+  dorfInstances,
+  isDorfCode,
   isTavernCode,
+  pickDorf,
   tavernNumber,
   serverBotRunner,
   type ClassState,
@@ -271,6 +276,7 @@ import {
  * - `GET /rooms` bzw. `GET /rooms/open` liefert offene Spiele der letzten 60 Minuten;
  *   mit WebSocket-Upgrade kommt die Liste live (bei jeder Änderung neu).
  * - `GET /rooms/<code>` mit WebSocket-Upgrade betritt einen Raum.
+ * - `GET /dorf` zeigt den Füllstand der öffentlichen Dorf-Instanzen, `POST /dorf` nennt die erste mit freiem Platz (#1837; legt sie bei Bedarf an).
  * - `POST /taverne` nennt die erste öffentliche Taverne mit freiem Platz (#916; nur mit TURN-Schlüsseln).
  * - `POST /turniere` legt ein Turnier an, `GET /turniere/<Code>` mit WebSocket-Upgrade öffnet die Turnierseite.
  * - `GET /bibelquiz/fragen` liefert den Fragenkatalog des Bibel-Quiz (liegt nicht im Browser-Bundle).
@@ -287,6 +293,8 @@ import {
 
 interface Env {
   ROOMS: DurableObjectNamespace<GameRoom>;
+  /** Partys (#1875): dauerhafte Kreise neben den Spielräumen, Vermittlung für den Sprachchat. */
+  PARTIES: DurableObjectNamespace<PartyRoom>;
   LOBBY_REGISTRY: DurableObjectNamespace<LobbyRegistry>;
   BACKUPS: DurableObjectNamespace<BackupVault>;
   ATTEMPTS: DurableObjectNamespace<AttemptLimiter>;
@@ -400,6 +408,11 @@ function randomSeed(): string {
 function roomStub(env: Env, code: string): DurableObjectStub<GameRoom> {
   // Kein stilles Ausweichen: Ohne ausdrückliches "none" werden Räume immer in der EU angelegt.
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.ROOMS : env.ROOMS.jurisdiction('eu');
+  return namespace.get(namespace.idFromName(code));
+}
+
+function partyStub(env: Env, code: string): DurableObjectStub<PartyRoom> {
+  const namespace = env.ROOM_JURISDICTION === 'none' ? env.PARTIES : env.PARTIES.jurisdiction('eu');
   return namespace.get(namespace.idFromName(code));
 }
 
@@ -887,11 +900,15 @@ export default {
       if (braked) return braked;
       let isPublic = true;
       let world = false;
+      let hub: string | undefined;
+      let voice = false;
       try {
-        const body = (await request.json()) as { isPublic?: boolean; world?: boolean };
+        const body = (await request.json()) as { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean };
         if (typeof body?.isPublic === 'boolean') isPublic = body.isPublic;
         // Welt-Raum (#1669): nur als privater Raum, damit die große Runde nicht in der offenen Liste landet.
-        if (body?.world === true && !isPublic) world = true;
+        if (typeof body?.hub === 'string' && /^[a-z0-9-]{1,32}$/.test(body.hub)) hub = body.hub;
+        if (body?.world === true && (!isPublic || hub)) world = true;
+        if (body?.voice === true && !isPublic) voice = true;
       } catch {
         // Leerer Body: Standard beibehalten
       }
@@ -899,8 +916,8 @@ export default {
       for (let attempt = 0; attempt < 5; attempt++) {
         const code = randomRoomCode(randomInt);
         // Die Codes der öffentlichen Tavernen sind reserviert (#916).
-        if (isTavernCode(code)) continue;
-        if (await roomStub(env, code).create(code, isPublic, world)) return json({ code }, 201, cors);
+        if (isTavernCode(code) || isDorfCode(code)) continue;
+        if (await roomStub(env, code).create(code, isPublic, world, hub, voice)) return json({ code }, 201, cors);
       }
       return json({ error: 'busy' }, 503, cors);
     }
@@ -914,6 +931,21 @@ export default {
         if ((await roomStub(env, code).openTavern(code)) < TAVERN_CAPACITY) return json({ code, number: tavernNumber(code) }, 200, cors);
       }
       return json({ error: 'full', message: 'Alle Tavernen sind gerade voll.' }, 503, cors);
+    }
+
+    // Öffentliches Dorf (#1837): Füllstand aller Instanzen („Dorf 1 · 12/32“) und Zuweisung der ersten mit freiem Platz.
+    // Ohne Konto und ohne Raumcode; Posen laufen wie in jedem Welt-Raum über den Server, es braucht kein TURN.
+    if (url.pathname === '/dorf' && (request.method === 'GET' || request.method === 'POST')) {
+      if (!roomAccess(request, url, env)) return json({ error: 'origin' }, 403, cors);
+      const counts = await Promise.all(DORF_CODES.map((code) => roomStub(env, code).dorfCount(code)));
+      if (request.method === 'GET') return json({ instances: dorfInstances(counts), capacity: DORF_CAPACITY }, 200, cors);
+      // Lücken zuerst; ist die Zuweisung inzwischen voll (Wettlauf), die nächste versuchen.
+      for (let number = pickDorf(counts); number !== null; number = pickDorf(counts)) {
+        const code = DORF_CODES[number - 1]!;
+        counts[number - 1] = await roomStub(env, code).openDorf(code);
+        if (counts[number - 1]! < DORF_CAPACITY) return json({ code, number, count: counts[number - 1]! + 1, capacity: DORF_CAPACITY }, 200, cors);
+      }
+      return json({ error: 'full', message: 'Alle Dörfer sind gerade voll.' }, 503, cors);
     }
 
     // Schwarzes Brett „Wer hat Lust?“ (#65): live per WebSocket, ohne Upgrade nur die Zahl der Zettel. Die Zahl dürfen auch
@@ -1699,6 +1731,39 @@ export default {
       return json(result, result.status, noStore);
     }
 
+    // Party (#1875): legen (POST) und betreten (GET mit WebSocket-Upgrade). Der Party-Raum vermittelt nur.
+    if (url.pathname === '/parties' && request.method === 'POST') {
+      if (!roomAccess(request, url, env)) return json({ error: 'origin' }, 403, cors);
+      const braked = await brakeTake(env, request, 'createRoom', cors);
+      if (braked) return braked;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const code = randomRoomCode(randomInt);
+        if (await partyStub(env, code).create(code)) return json({ code }, 201, cors);
+      }
+      return json({ error: 'busy' }, 503, cors);
+    }
+
+    const partyMatch = /^\/parties\/([^/]+)$/.exec(url.pathname);
+    if (partyMatch && request.method === 'GET') {
+      const code = parseRoomCode(decodeURIComponent(partyMatch[1]!));
+      if (!code) return json({ error: 'code' }, 404, cors);
+      const access = roomAccess(request, url, env);
+      if (request.headers.get('Upgrade') !== 'websocket') {
+        if (!access) return json({ error: 'origin' }, 403, cors);
+        const blockedFor = await brakeWaitFor(env, request, 'room');
+        if (blockedFor) return rateLimited(blockedFor, cors);
+        const exists = await partyStub(env, code).exists();
+        if (!exists) await brakeMiss(env, request, 'room');
+        return json({ exists }, 200, { ...cors, 'Cache-Control': 'no-store' });
+      }
+      if (!access) return new Response('Origin nicht erlaubt', { status: 403 });
+      const blockedFor = await brakeWaitFor(env, request, 'room');
+      if (blockedFor) return new Response('Zu viele Versuche von diesem Anschluss. Bitte etwas warten.', { status: 429, headers: { 'Retry-After': String(blockedFor) } });
+      const response = await partyStub(env, code).fetch(forwardWithAccess(request, access));
+      if (response.status === 404) await brakeMiss(env, request, 'room');
+      return response;
+    }
+
     const match = /^\/rooms\/([^/]+)$/.exec(url.pathname);
     if (match && request.method === 'GET') {
       const code = parseRoomCode(decodeURIComponent(match[1]!));
@@ -1763,10 +1828,12 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /** Legt den Raum an. false, wenn es ihn unter diesem Code schon gibt. */
-  async create(code: string, isPublic = true, world = false): Promise<boolean> {
+  async create(code: string, isPublic = true, world = false, hub?: string, voice = false): Promise<boolean> {
     if (this.room) return false;
     this.room = new Room(code, this.deps(), isPublic);
     if (world) this.room.makeWorld();
+    if (hub) this.room.makeHub(hub);
+    if (voice) this.room.allowVoice();
     await this.persist();
     return true;
   }
@@ -1780,6 +1847,23 @@ export class GameRoom extends DurableObject<Env> {
       await this.persist();
     }
     return this.room.isTavern() ? this.room.presentCount() : TAVERN_CAPACITY;
+  }
+
+  /** Öffentliches Dorf (#1837): wie viele gerade da sind, ohne den Raum anzulegen. Ein normaler Raum unter diesem Code gilt als voll. */
+  async dorfCount(_code: string): Promise<number> {
+    if (!this.room) return 0;
+    return this.room.isDorf() ? this.room.presentCount() : DORF_CAPACITY;
+  }
+
+  /** Öffentliches Dorf (#1837): legt die Instanz bei Bedarf an und meldet, wie viele gerade da sind. */
+  async openDorf(code: string): Promise<number> {
+    if (!this.room) {
+      const room = new Room(code, this.deps(), true);
+      room.makeDorf();
+      this.room = room;
+      await this.persist();
+    }
+    return this.room.isDorf() ? this.room.presentCount() : DORF_CAPACITY;
   }
 
   /** Legt den Raum für eine Gruppe vom Schwarzen Brett an: Spiel gewählt, die Verfasserin wird Raumleitung (#65). */
@@ -2096,6 +2180,135 @@ function boardDeps(room: (code: string) => { gameId: string } | undefined, keepA
  * kosten nichts) und bekommen bei jeder Änderung die ganze Liste. Veraltete Einträge
  * (> 60 min ohne Meldung) räumt ein Wecker ab.
  */
+/**
+ * Eine Party als Durable Object (#1875): dünner Adapter um `Party` aus `packages/online`. Verbindungen bleiben beim
+ * Schlafen offen; beim Aufwachen wird die Party aus dem Schnappschuss aufgebaut und die Verbindungen werden wieder
+ * zugeordnet. Ohne verbundene Person löscht der Wecker sie nach `PARTY_IDLE_MS`.
+ */
+export class PartyRoom extends DurableObject<Env> {
+  private party: Party | null = null;
+  private budgets = new Map<string, MessageBudget>();
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    ctx.blockConcurrencyWhile(async () => {
+      const snapshot = await ctx.storage.get<PartySnapshot>('party');
+      if (!snapshot) return;
+      this.party = Party.restore(snapshot, this.deps());
+      for (const ws of ctx.getWebSockets()) {
+        const attachment = ws.deserializeAttachment() as { id: string; memberId: string | null; voice?: boolean };
+        this.party.reattach(attachment.id, attachment.memberId);
+        if (attachment.memberId && attachment.voice) this.party.restoreVoice(attachment.memberId, true);
+      }
+    });
+  }
+
+  async create(code: string): Promise<boolean> {
+    if (this.party) return false;
+    this.party = new Party(code, this.deps());
+    // Eine Party, der niemand beitritt, räumt der Wecker bald weg.
+    await this.ctx.storage.put('party', this.party.snapshot());
+    await this.ctx.storage.setAlarm(Date.now() + PARTY_IDLE_MS);
+    return true;
+  }
+
+  async exists(): Promise<boolean> {
+    return this.party !== null;
+  }
+
+  override async fetch(): Promise<Response> {
+    if (!this.party) return new Response('Diese Party gibt es nicht (mehr).', { status: 404 });
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair) as [WebSocket, WebSocket];
+    const id = crypto.randomUUID();
+    this.ctx.acceptWebSocket(server);
+    server.serializeAttachment({ id, memberId: null });
+    this.party.connect(id);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    const party = this.party;
+    if (!party || typeof message !== 'string') return;
+    const attachment = ws.deserializeAttachment() as { id: string; memberId: string | null; voice?: boolean };
+    let budget = this.budgets.get(attachment.id);
+    if (!budget) this.budgets.set(attachment.id, (budget = new MessageBudget(Date.now(), 120, 30)));
+    if (!budget.take(Date.now())) return;
+    party.receive(attachment.id, message);
+    const memberId = party.memberOf(attachment.id);
+    const voice = memberId ? party.isVoice(memberId) : false;
+    if (memberId !== attachment.memberId || voice !== Boolean(attachment.voice)) ws.serializeAttachment({ id: attachment.id, memberId, voice });
+    await this.save();
+  }
+
+  override async webSocketClose(ws: WebSocket): Promise<void> {
+    await this.dropped(ws);
+  }
+
+  override async webSocketError(ws: WebSocket): Promise<void> {
+    await this.dropped(ws);
+  }
+
+  private async dropped(ws: WebSocket): Promise<void> {
+    const attachment = ws.deserializeAttachment() as { id: string } | null;
+    if (!attachment || !this.party) return;
+    this.budgets.delete(attachment.id);
+    this.party.disconnect(attachment.id);
+    await this.save();
+  }
+
+  override async alarm(): Promise<void> {
+    const party = this.party;
+    if (!party) return;
+    if (party.expired()) {
+      this.party = null;
+      await this.ctx.storage.deleteAll();
+      return;
+    }
+    await this.ctx.storage.setAlarm(party.expiry() ?? Date.now() + PARTY_IDLE_MS);
+  }
+
+  private async save(): Promise<void> {
+    if (!this.party) return;
+    await this.ctx.storage.put('party', this.party.snapshot());
+    const expiry = this.party.expiry();
+    if (expiry !== null) await this.ctx.storage.setAlarm(Math.max(expiry, Date.now() + 1000));
+  }
+
+  private deps() {
+    return {
+      now: () => Date.now(),
+      randomId: () => crypto.randomUUID().replace(/-/g, '').slice(0, 8),
+      send: (connection: string, message: PartyServerMessage) => {
+        for (const ws of this.ctx.getWebSockets()) {
+          const attachment = ws.deserializeAttachment() as { id: string } | null;
+          if (attachment?.id === connection) {
+            try {
+              ws.send(JSON.stringify(message));
+            } catch {
+              // Verbindung schon weg: die Schließmeldung räumt auf.
+            }
+            return;
+          }
+        }
+      },
+      close: (connection: string) => {
+        for (const ws of this.ctx.getWebSockets()) {
+          const attachment = ws.deserializeAttachment() as { id: string } | null;
+          if (attachment?.id === connection) {
+            try {
+              ws.close(1000, 'Party');
+            } catch {
+              // schon geschlossen
+            }
+            return;
+          }
+        }
+      },
+    };
+  }
+}
+
 export class LobbyRegistry extends DurableObject<Env> {
   private directory = new OpenRoomDirectory();
   private board = this.makeBoard();
@@ -2304,7 +2517,7 @@ export class LobbyRegistry extends DurableObject<Env> {
     const hostToken = sockets.map((ws) => boardAttachment(ws)!).find((a) => a.owner === match.host)?.token ?? null;
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = randomRoomCode(randomInt);
-      if (isTavernCode(code)) continue;
+      if (isTavernCode(code) || isDorfCode(code)) continue;
       if (await roomStub(this.env, code).createSeeking(code, match.gameId, hostToken)) {
         for (const ws of sockets) this.sendTo(ws, JSON.stringify({ type: 'matched', code, gameId: match.gameId } satisfies BoardServerMessage));
         return code;
@@ -3960,7 +4173,7 @@ export class TournamentRoom extends DurableObject<Env> {
   private async createMatchRoom(config: MatchRoomConfig): Promise<string | null> {
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = randomRoomCode(randomInt);
-      if (isTavernCode(code)) continue;
+      if (isTavernCode(code) || isDorfCode(code)) continue;
       try {
         if (await roomStub(this.env, code).createMatch(code, config)) return code;
       } catch (err) {

@@ -53,6 +53,7 @@ export {
   type AvatarRigRuntime,
   type AvatarRigRuntimeOptions,
 } from './avatar/AvatarRig3D';
+export { VoiceMarks, type VoiceMarksProps } from './voice/VoiceMarks';
 export { GroundMarker, type GroundMarkerProps } from './avatar/GroundMarker';
 export {
   LevelLoader,

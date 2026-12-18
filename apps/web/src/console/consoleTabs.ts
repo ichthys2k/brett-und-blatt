@@ -34,7 +34,7 @@ export const CONSOLE_TABS: readonly ConsoleTabEntry[] = [
     icon: '🎲',
     path: paths.home,
     sub: [
-      { id: 'games', labelKey: 'console.sub.games', path: paths.home, routes: ['home', 'setup'] },
+      { id: 'games', labelKey: 'console.sub.games', path: paths.home, routes: ['home', 'setup', 'threeD'] },
       { id: 'learn', labelKey: 'console.sub.learn', path: paths.learn, routes: ['learn', 'learning', 'learnHub', 'library', 'collection', 'packView'] },
       { id: 'helpers', labelKey: 'console.sub.helpers', path: paths.helpers, routes: ['helpers'] },
       { id: 'apps', labelKey: 'console.sub.apps', path: paths.apps, routes: ['apps'] },
@@ -49,6 +49,7 @@ export const CONSOLE_TABS: readonly ConsoleTabEntry[] = [
     sub: [
       { id: 'play', labelKey: 'console.sub.play', path: paths.online, routes: ['online', 'room'] },
       { id: 'board', labelKey: 'console.sub.board', path: paths.board, routes: ['board'] },
+      { id: 'party', labelKey: 'console.sub.party', path: paths.party, routes: ['party'] },
       { id: 'friends', labelKey: 'console.sub.friends', path: paths.friends, routes: ['friends'] },
       { id: 'tournaments', labelKey: 'console.sub.tournaments', path: paths.tournaments, routes: ['tournaments', 'tournament', 'series'] },
       { id: 'classes', labelKey: 'console.sub.classes', path: paths.classes, routes: ['classes', 'class'] },
@@ -72,7 +73,7 @@ export const CONSOLE_TABS: readonly ConsoleTabEntry[] = [
 ];
 
 /** Routen, die bewusst ohne Konsolen-Rahmen erscheinen: die Partie, Bildschirme für Fernseher und Beamer, Einbettungen, die Schauseiten. */
-export const ROUTES_WITHOUT_PLACE: readonly string[] = ['play', 'display', 'tournamentBeamer', 'tournamentEmbed', 'seriesEmbed', 'gallery', 'backdrops', 'playground', 'movementLab', 'obstacleRace', 'world', 'recordScanner', 'figures', 'demo'];
+export const ROUTES_WITHOUT_PLACE: readonly string[] = ['play', 'display', 'tournamentBeamer', 'tournamentEmbed', 'seriesEmbed', 'gallery', 'backdrops', 'playground', 'movementLab', 'obstacleRace', 'world', 'recordScanner', 'figures', 'demo', 'dorf'];
 
 /** Haupt- und Unterreiter einer Route; `null`, wenn die Route keinen Platz in der Navigation hat. */
 export function placeForRoute(routeName: string): { tab: ConsoleTab; sub: string | null } | null {

@@ -4,9 +4,11 @@ import type { Route } from '../lib/router';
 import { ConsoleGame } from './ConsoleGame';
 import { ConsoleHome } from './ConsoleHome';
 import { ConsoleLibrary } from './ConsoleLibrary';
+import { ConsoleThreeD } from './dreiD/ConsoleThreeD';
 import { ConsoleApps } from './ConsoleApps';
 import { ConsoleBoard } from './ConsoleBoard';
 import { ConsoleFriends } from './ConsoleFriends';
+import { ConsoleParty } from './ConsoleParty';
 import { ConsoleOnline } from './ConsoleOnline';
 import { ConsoleOptions } from './ConsoleOptions';
 import { Gallery } from './Gallery';
@@ -44,6 +46,7 @@ const ConsoleBrezelbach = lazy(() => import('./brezelbach/ConsoleBrezelbach').th
 const ConsoleRedeem = lazy(() => import('./brezelbach/ConsoleRedeem').then((m) => ({ default: m.ConsoleRedeem })));
 const ConsoleConnect = lazy(() => import('./brezelbach/ConsoleConnect').then((m) => ({ default: m.ConsoleConnect })));
 const ConsoleFigures = lazy(() => import('./figuren/ConsoleFigures').then((m) => ({ default: m.ConsoleFigures })));
+const ConsoleDorf = lazy(() => import('./dorf/ConsoleDorf').then((m) => ({ default: m.ConsoleDorf })));
 const ConsoleDemo = lazy(() => import('./demo/ConsoleDemo').then((m) => ({ default: m.ConsoleDemo })));
 const ConsoleBackdrops = lazy(() => import('./kulissen/ConsoleBackdrops').then((m) => ({ default: m.ConsoleBackdrops })));
 const ConsoleRumpel = lazy(() => import('./rumpelpfad/ConsoleRumpel').then((m) => ({ default: m.ConsoleRumpel })));
@@ -76,8 +79,12 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleBackdrops />);
     case 'figures':
       return later(<ConsoleFigures />);
+    case 'dorf':
+      return later(<ConsoleDorf />);
     case 'demo':
       return later(<ConsoleDemo />);
+    case 'threeD':
+      return <ConsoleThreeD />;
     case 'movementLab':
       return later(<ConsoleLabor />);
     case 'obstacleRace':
@@ -92,6 +99,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return <ConsoleOnline />;
     case 'board':
       return <ConsoleBoard />;
+    case 'party':
+      return <ConsoleParty />;
     case 'friends':
       return <ConsoleFriends key={route.code ?? ''} code={route.code} />;
     case 'tournaments':

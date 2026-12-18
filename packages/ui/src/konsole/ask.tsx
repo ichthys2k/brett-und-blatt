@@ -17,6 +17,8 @@ export interface AskOptions {
   text?: string;
   /** Text des bestätigenden Knopfs – eine Handlung („Löschen“), Standard „Weiter“. */
   action?: string;
+  /** Text des abbrechenden Knopfs, Standard „Abbrechen“ (Esc und Schließen zählen ebenfalls als Abbruch). */
+  cancel?: string;
   /** Rot hervorgehobene Aktion (Löschen, Entfernen). */
   danger?: boolean;
 }
@@ -174,6 +176,7 @@ function renderAsk(current: Request) {
       text={current.options.text}
       action={current.options.action ?? 'Weiter'}
       danger={current.options.danger}
+      cancel={current.options.cancel}
       onConfirm={() => answer(true)}
       onCancel={() => answer(false)}
     />
