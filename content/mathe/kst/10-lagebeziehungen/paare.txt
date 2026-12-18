@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-10-paare","name":"Mathe Kursstufe – Lagebeziehungen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1792) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:kst-10:p-skalar-null	Brett & Blatt::Mathe::Lagebeziehungen	\(\vec{n} \circ \vec{u} = 0\) (Gerade, Ebene)	g parallel zu E oder in E	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-10:p-skalar-nicht-null	Brett & Blatt::Mathe::Lagebeziehungen	\(\vec{n} \circ \vec{u} \ne 0\) (Gerade, Ebene)	g schneidet E in genau einem Punkt	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-10:p-einsetzen-keine	Brett & Blatt::Mathe::Lagebeziehungen	Einsetzen ergibt \(0 \cdot t = 5\)	Gerade echt parallel zur Ebene	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-10:p-einsetzen-alle	Brett & Blatt::Mathe::Lagebeziehungen	Einsetzen ergibt \(0 \cdot t = 0\)	Gerade liegt in der Ebene	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-10:p-einsetzen-eine	Brett & Blatt::Mathe::Lagebeziehungen	Einsetzen ergibt \(4t = 8\)	Schnittpunkt bei t = 2	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-10:p-normalen-vielfach	Brett & Blatt::Mathe::Lagebeziehungen	\(\vec{n}_2 = 3 \cdot \vec{n}_1\), rechte Seiten nicht im Verhältnis 3 : 1	Ebenen echt parallel	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-10:p-normalen-vielfach-alle	Brett & Blatt::Mathe::Lagebeziehungen	\(\vec{n}_2 = 3 \cdot \vec{n}_1\) und \(d_2 = 3 \cdot d_1\)	Ebenen identisch	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-10:p-normalen-keine	Brett & Blatt::Mathe::Lagebeziehungen	\(\vec{n}_1\) kein Vielfaches von \(\vec{n}_2\)	Ebenen schneiden sich in einer Geraden	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-10:p-normalen-skalar	Brett & Blatt::Mathe::Lagebeziehungen	\(\vec{n}_1 \circ \vec{n}_2 = 0\)	Ebenen stehen senkrecht aufeinander	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-10:p-kreuz	Brett & Blatt::Mathe::Lagebeziehungen	\(\vec{n}_1 \times \vec{n}_2\)	Richtungsvektor der Schnittgeraden	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-10:p-koordinatenform	Brett & Blatt::Mathe::Lagebeziehungen	\(2x_1 - x_2 + 3x_3 = 4\)	Ebene mit dem Normalenvektor (2|−1|3)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-10:p-windschief	Brett & Blatt::Mathe::Lagebeziehungen	Nicht parallele Geraden ohne gemeinsamen Punkt	Windschiefe Geraden	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-10:p-gg-identisch	Brett & Blatt::Mathe::Lagebeziehungen	Parallele Richtungen und Stützpunkt von g liegt auf h	Geraden identisch	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-10:p-gg-echt-parallel	Brett & Blatt::Mathe::Lagebeziehungen	Parallele Richtungen und Stützpunkt von g liegt nicht auf h	Geraden echt parallel	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-10:p-ebene-achse	Brett & Blatt::Mathe::Lagebeziehungen	Ebene \(x_1 + 2x_2 + 4x_3 = 8\) mit der x₁-Achse	Schnittpunkt (8|0|0)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-10:p-punktprobe	Brett & Blatt::Mathe::Lagebeziehungen	Punkt S in Ebene E einsetzen, Gleichung stimmt	S liegt in E	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-10:p-parameter-bestimmen	Brett & Blatt::Mathe::Lagebeziehungen	\(\vec{u} = (1|2|a)\) und \(\vec{n} = (1|1|1)\) mit \(\vec{n} \circ \vec{u} = 0\)	a = −3	fach::mathe klasse::12 klasse::13 niveau::e

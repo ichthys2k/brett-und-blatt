@@ -1,0 +1,29 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-12-paare","name":"Mathe Kursstufe – Normalverteilung, Tests und bedingte Wahrscheinlichkeit (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1792) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:kst-12:p-s1	Brett & Blatt::Mathe::Normalverteilung, Tests und bedingte Wahrscheinlichkeit	Anteil der Werte in \([\mu - \sigma; \mu + \sigma]\)	etwa 68 %	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-12:p-s2	Brett & Blatt::Mathe::Normalverteilung, Tests und bedingte Wahrscheinlichkeit	Anteil der Werte in \([\mu - 2\sigma; \mu + 2\sigma]\)	etwa 95 %	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-12:p-s3	Brett & Blatt::Mathe::Normalverteilung, Tests und bedingte Wahrscheinlichkeit	Anteil der Werte in \([\mu - 3\sigma; \mu + 3\sigma]\)	etwa 99,7 %	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-12:p-s-aussen	Brett & Blatt::Mathe::Normalverteilung, Tests und bedingte Wahrscheinlichkeit	Anteil der Werte außerhalb von \([\mu - 2\sigma; \mu + 2\sigma]\)	etwa 5 %	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-12:p-unter-mu	Brett & Blatt::Mathe::Normalverteilung, Tests und bedingte Wahrscheinlichkeit	Anteil der Werte unter \(\mu\)	50 %	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-12:p-z-formel	Brett & Blatt::Mathe::Normalverteilung, Tests und bedingte Wahrscheinlichkeit	\(z = \frac{x-\mu}{\sigma}\)	Standardisierung	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-12:p-z2	Brett & Blatt::Mathe::Normalverteilung, Tests und bedingte Wahrscheinlichkeit	\(\mu = 50\), \(\sigma = 4\), \(x = 58\)	\(z = 2\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-12:p-z-1	Brett & Blatt::Mathe::Normalverteilung, Tests und bedingte Wahrscheinlichkeit	\(\mu = 50\), \(\sigma = 4\), \(x = 46\)	\(z = -1\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-12:p-z-2	Brett & Blatt::Mathe::Normalverteilung, Tests und bedingte Wahrscheinlichkeit	\(\mu = 100\), \(\sigma = 15\), \(x = 70\)	\(z = -2\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-12:p-x-35	Brett & Blatt::Mathe::Normalverteilung, Tests und bedingte Wahrscheinlichkeit	\(\mu = 20\), \(\sigma = 5\), \(z = 3\)	\(x = 35\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-12:p-sigma-100	Brett & Blatt::Mathe::Normalverteilung, Tests und bedingte Wahrscheinlichkeit	Binomialverteilung mit \(n = 100\), \(p = 0{,}5\)	\(\sigma = 5\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-12:p-sigma-400	Brett & Blatt::Mathe::Normalverteilung, Tests und bedingte Wahrscheinlichkeit	Binomialverteilung mit \(n = 400\), \(p = 0{,}5\)	\(\sigma = 10\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-12:p-fehler1	Brett & Blatt::Mathe::Normalverteilung, Tests und bedingte Wahrscheinlichkeit	Fehler 1. Art	\(H_0\) abgelehnt, obwohl wahr	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-12:p-fehler2	Brett & Blatt::Mathe::Normalverteilung, Tests und bedingte Wahrscheinlichkeit	Fehler 2. Art	\(H_0\) beibehalten, obwohl falsch	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-12:p-alpha	Brett & Blatt::Mathe::Normalverteilung, Tests und bedingte Wahrscheinlichkeit	höchste Wahrscheinlichkeit für den Fehler 1. Art	Signifikanzniveau \(\alpha\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-12:p-ablehnung	Brett & Blatt::Mathe::Normalverteilung, Tests und bedingte Wahrscheinlichkeit	Trefferzahlen, bei denen \(H_0\) verworfen wird	Ablehnungsbereich	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-12:p-rechts	Brett & Blatt::Mathe::Normalverteilung, Tests und bedingte Wahrscheinlichkeit	Gegenhypothese \(p &gt; p_0\)	rechtsseitiger Test	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-12:p-zwei	Brett & Blatt::Mathe::Normalverteilung, Tests und bedingte Wahrscheinlichkeit	Gegenhypothese \(p \ne p_0\)	zweiseitiger Test	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-12:p-unabh	Brett & Blatt::Mathe::Normalverteilung, Tests und bedingte Wahrscheinlichkeit	\(P(A \cap B) = P(A) \cdot P(B)\)	stochastische Unabhängigkeit	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-12:p-bedingt	Brett & Blatt::Mathe::Normalverteilung, Tests und bedingte Wahrscheinlichkeit	\(\frac{P(A \cap B)}{P(A)}\)	bedingte Wahrscheinlichkeit \(P_A(B)\)	fach::mathe klasse::12 klasse::13 niveau::e

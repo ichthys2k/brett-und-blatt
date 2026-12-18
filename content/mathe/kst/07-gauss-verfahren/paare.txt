@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-07-paare","name":"Mathe Kursstufe – Gauß-Verfahren (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1792) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:kst-07:p-stufenform	Brett & Blatt::Mathe::Gauß-Verfahren	Stufenform	Dritte Zeile enthält nur noch \(z\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-07:p-rueckwaerts	Brett & Blatt::Mathe::Gauß-Verfahren	Rückwärtseinsetzen	Von der letzten Gleichung nach oben lösen	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-07:p-umformung	Brett & Blatt::Mathe::Gauß-Verfahren	Zeilenumformung	Zeile mit Zahl ≠ 0 multiplizieren oder Vielfaches addieren	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-07:p-widerspruch	Brett & Blatt::Mathe::Gauß-Verfahren	\(0 = 5\) in der letzten Zeile	keine Lösung	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-07:p-null-null	Brett & Blatt::Mathe::Gauß-Verfahren	\(0 = 0\) in der letzten Zeile	unendlich viele Lösungen	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-07:p-3z	Brett & Blatt::Mathe::Gauß-Verfahren	\(3z = 12\)	\(z = 4\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-07:p-y-2z	Brett & Blatt::Mathe::Gauß-Verfahren	\(y + 2z = 7\) mit \(z = 2\)	\(y = 3\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-07:p-parameter	Brett & Blatt::Mathe::Gauß-Verfahren	\(z = t\)	freie Variable	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-07:p-ansatz2	Brett & Blatt::Mathe::Gauß-Verfahren	Ansatz zweiten Grades	\(f(x) = ax^2 + bx + c\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-07:p-ansatz3	Brett & Blatt::Mathe::Gauß-Verfahren	Ansatz dritten Grades	\(f(x) = ax^3 + bx^2 + cx + d\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-07:p-ansatz4-sym	Brett & Blatt::Mathe::Gauß-Verfahren	vierten Grades, symmetrisch zur \(y\)-Achse	\(f(x) = ax^4 + bx^2 + c\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-07:p-ansatz3-punkt	Brett & Blatt::Mathe::Gauß-Verfahren	dritten Grades, punktsymmetrisch zum Ursprung	\(f(x) = ax^3 + cx\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-07:p-extrem	Brett & Blatt::Mathe::Gauß-Verfahren	Extrempunkt bei \(x = 3\)	\(f'(3) = 0\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-07:p-wende	Brett & Blatt::Mathe::Gauß-Verfahren	Wendestelle bei \(x = 2\)	\(f''(2) = 0\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-07:p-punkt	Brett & Blatt::Mathe::Gauß-Verfahren	Punkt \((0|4)\) auf dem Graphen	\(f(0) = 4\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-07:p-steigung	Brett & Blatt::Mathe::Gauß-Verfahren	Steigung 2 an der Stelle 1	\(f'(1) = 2\)	fach::mathe klasse::12 klasse::13 niveau::e
+bub:mathe:kst-07:p-anzahl	Brett & Blatt::Mathe::Gauß-Verfahren	Anzahl der Koeffizienten bei Grad 5	sechs	fach::mathe klasse::12 klasse::13 niveau::e
