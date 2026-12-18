@@ -222,7 +222,7 @@ describe('Poker – Im laufenden Betrieb hinzukommen und verlassen (ab nächster
 describe('Poker – Platzwechsel nur für den eigenen Platz (SPL-2-1)', () => {
   test('ein Spieler am Zug kann keinen anderen Platz vom Tisch werfen', () => {
     const state = gameModule.setup(4, {}, 'platz');
-    const actor = state.actor;
+    const actor = state.actor!;
     const other = (actor + 1) % 4;
     expect(isLegal(state, actor, { type: 'leaveSeat', seat: other })).toBe(false);
     expect(isLegal(state, actor, { type: 'leaveSeat', seat: actor })).toBe(true);
