@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"ph11-05-begriffe","name":"Physik Klasse 11 – Gleichförmige Kreisbewegung (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph11-05:b-gleichfoermig	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	gleichförmige Kreisbewegung	Bewegung auf einer Kreisbahn, bei der der Betrag der Geschwindigkeit gleich bleibt.	Karussell<br>Drehung<br>Tempo<br>Runde<br>Kreis	Die Richtung der Geschwindigkeit ändert sich dabei ständig			fach::physik klasse::11
+bub:physik:ph11-05:b-bahn	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	Kreisbahn	Die kreisförmige Linie, auf der sich ein Körper bewegt.	Kreis<br>Linie<br>Rund<br>Mittelpunkt<br>Bahn	Alle ihre Punkte haben denselben Abstand vom Mittelpunkt			fach::physik klasse::11
+bub:physik:ph11-05:b-radius	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	Radius	Abstand eines Punktes der Bahn vom Mittelpunkt.	Mittelpunkt<br>Abstand<br>Durchmesser<br>Kreis<br>Halbmesser	Formelzeichen r, halb so groß wie der Durchmesser			fach::physik klasse::11
+bub:physik:ph11-05:b-durchmesser	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	Durchmesser	Strecke quer durch den Kreis über den Mittelpunkt, doppelt so lang wie der Radius.	Radius<br>Mitte<br>quer<br>doppelt<br>Kreis	Formelzeichen d			fach::physik klasse::11
+bub:physik:ph11-05:b-umfang	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	Umfang	Länge der ganzen Kreislinie, \(2\pi \cdot r\).	Länge<br>Kreis<br>rundherum<br>Radius<br>Linie	Die Strecke, die ein Körper bei einem Umlauf zurücklegt			fach::physik klasse::11
+bub:physik:ph11-05:b-umlauf	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	Umlauf	Einmal ganz um den Kreis herum bis zum Ausgangspunkt.	Runde<br>Kreis<br>einmal<br>Start<br>herum	Wird bei Frequenz und Periodendauer gezählt bzw. gemessen			fach::physik klasse::11
+bub:physik:ph11-05:b-periodendauer	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	Periodendauer	Zeit, die ein Körper für einen Umlauf braucht.	Zeit<br>Umlauf<br>Dauer<br>Sekunde<br>Runde	Formelzeichen T, Einheit Sekunde			fach::physik klasse::11
+bub:physik:ph11-05:b-frequenz	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	Frequenz	Zahl der Umläufe je Sekunde.	Umläufe<br>Sekunde<br>Hertz<br>Anzahl<br>pro	Formelzeichen f, Kehrwert der Periodendauer			fach::physik klasse::11
+bub:physik:ph11-05:b-hertz	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	Hertz	Einheit der Frequenz: ein Umlauf je Sekunde.	Frequenz<br>Einheit<br>Sekunde<br>Umlauf<br>Hz	Benannt nach einem deutschen Physiker			fach::physik klasse::11
+bub:physik:ph11-05:b-drehzahl	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	Drehzahl	Zahl der Umdrehungen in einer bestimmten Zeit, oft in Umdrehungen pro Minute angegeben.	Umdrehungen<br>Minute<br>Motor<br>Anzahl<br>pro	Bei Motoren üblich; durch 60 geteilt ergibt sich die Frequenz in Hz		Umdrehungsfrequenz	fach::physik klasse::11
+bub:physik:ph11-05:b-bahngeschwindigkeit	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	Bahngeschwindigkeit	Strecke entlang der Kreisbahn durch die dafür gebrauchte Zeit; Betrag \(v = \frac{2\pi \cdot r}{T}\).	Tempo<br>Strecke<br>Zeit<br>Kreis<br>schnell	Einheit m/s; wächst bei gleicher Umlaufzeit nach außen			fach::physik klasse::11
+bub:physik:ph11-05:b-tangente	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	Tangente	Gerade, die eine Kreisbahn in einem Punkt nur berührt; in ihre Richtung zeigt die Geschwindigkeit.	berühren<br>Gerade<br>Kreis<br>senkrecht<br>Radius	Steht senkrecht auf dem Radius, der zum Berührpunkt führt			fach::physik klasse::11
+bub:physik:ph11-05:b-betrag	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	Betrag der Geschwindigkeit	Das Tempo, also die Größe der Geschwindigkeit ohne Richtung.	Tempo<br>Richtung<br>Größe<br>Zahl<br>Wert	Bleibt bei der Kreisbewegung gleich, anders als die Richtung			fach::physik klasse::11
+bub:physik:ph11-05:b-pi	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	Kreiszahl \(\pi\)	Verhältnis von Umfang zu Durchmesser jedes Kreises, etwa 3,14.	Umfang<br>Durchmesser<br>3,14<br>Kreis<br>Verhältnis	Unendlich viele Nachkommastellen ohne Muster			fach::physik klasse::11

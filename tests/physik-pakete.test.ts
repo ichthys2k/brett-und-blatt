@@ -104,7 +104,7 @@ describe('Physik-Pakete (#1858, #1859)', () => {
         if (klasse) expect(klassen, `${where}: klasse::${klasse}`).toContain(klasse);
         else expect(klassen.length, `${where}: klasse::`).toBeGreaterThan(0);
         const niveaus = tagValues(tags, 'niveau');
-        if (stufe.startsWith('bnt') || stufe === 'kst' || stufe === 'bf') expect(niveaus, `${where}: ohne Niveau`).toEqual([]);
+        if (stufe.startsWith('bnt') || stufe === 'kst' || stufe === 'bf' || stufe === 'ph11') expect(niveaus, `${where}: ohne Niveau`).toEqual([]);
         else {
           expect(niveaus.length, `${where}: niveau::`).toBeGreaterThan(0);
           for (const n of niveaus) expect(['g', 'm', 'e'], `${where}: Niveau`).toContain(n);

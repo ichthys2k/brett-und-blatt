@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph11-01-merkkaesten","name":"Physik Klasse 11 – Geschwindigkeit und Beschleunigung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph11-01:mk-v-a	Brett & Blatt::Physik::Geschwindigkeit und Beschleunigung	Die Geschwindigkeit ist die Änderungsrate des Orts: {{c1::\(v = \frac{\Delta s}{\Delta t}\)}}. Die Beschleunigung ist die Änderungsrate der Geschwindigkeit: {{c2::\(a = \frac{\Delta v}{\Delta t}\)}}. Ihre Einheit ist {{c3::m/s²}}.	Geschwindigkeit und Beschleunigung	Ein Auto beschleunigt in 5 s von 0 auf 20 m/s: \(a = \frac{20 \text{ m/s}}{5 \text{ s}} = 4 \text{ m/s}^2\).			fach::physik klasse::11
+bub:physik:ph11-01:mk-gleichmaessig	Brett & Blatt::Physik::Geschwindigkeit und Beschleunigung	Bei gleichmäßiger Beschleunigung aus der Ruhe gilt \(v =\) {{c1::\(a \cdot t\)}} und \(s =\) {{c2::\(\frac{1}{2} a t^2\)}}. Die doppelte Zeit ergibt die {{c3::vierfache}} Strecke.	Aus der Ruhe gleichmäßig beschleunigt	Mit \(a = 2 \text{ m/s}^2\): Nach 3 s ist \(v = 6 \text{ m/s}\) und \(s = \frac{1}{2} \cdot 2 \cdot 9 = 9 \text{ m}\).			fach::physik klasse::11
+bub:physik:ph11-01:mk-vorzeichen	Brett & Blatt::Physik::Geschwindigkeit und Beschleunigung	Nimmt die Geschwindigkeit ab, ist \(\Delta v\) {{c1::negativ}} und damit auch \(a\). Bei konstanter Geschwindigkeit ist \(a =\) {{c2::0}}. Beschleunigung null heißt nicht {{c3::Stillstand}}.	Vorzeichen der Beschleunigung	Ein Zug mit konstant 40 m/s hat \(a = 0\); ein bremsendes Auto hat \(a < 0\), fährt aber weiter vorwärts.			fach::physik klasse::11
+bub:physik:ph11-01:mk-mittel	Brett & Blatt::Physik::Geschwindigkeit und Beschleunigung	Die mittlere Geschwindigkeit ist {{c1::Gesamtstrecke}} geteilt durch {{c2::Gesamtzeit}}. Der Mittelwert der Teilgeschwindigkeiten ist nur richtig, wenn die Teilzeiten {{c3::gleich lang}} sind. Der Tacho zeigt die {{c4::Momentangeschwindigkeit}}.	Mittlere und momentane Geschwindigkeit	30 km mit 30 km/h (1 h) und 30 km mit 60 km/h (0,5 h): \(\bar{v} = \frac{60 \text{ km}}{1{,}5 \text{ h}} = 40 \text{ km/h}\).			fach::physik klasse::11

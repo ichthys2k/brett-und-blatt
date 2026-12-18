@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph11-11-merkkaesten","name":"Physik Klasse 11 – Impuls und Stöße (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph11-11:mk-erhaltung	Brett & Blatt::Physik::Impuls und Stöße	Der Impuls eines Körpers ist {{c1::Masse mal Geschwindigkeit}}, \(p = m \cdot v\), und hat eine {{c2::Richtung}}. Wirkt auf mehrere Körper keine {{c3::äußere Kraft}}, bleibt ihr {{c4::Gesamtimpuls}} erhalten, auch wenn sich die Impulse der einzelnen Körper ändern.	Impulserhaltung	Beim Stoß zweier Wagen gibt der eine so viel Impuls ab, wie der andere aufnimmt.			fach::physik klasse::11
+bub:physik:ph11-11:mk-inelastisch	Brett & Blatt::Physik::Impuls und Stöße	Beim inelastischen Stoß fahren die Körper {{c1::gemeinsam}} weiter: \(m_1 \cdot v_1 + m_2 \cdot v_2 = (m_1 + m_2) \cdot v\prime\). Der {{c2::Gesamtimpuls}} bleibt erhalten, die Bewegungsenergie dagegen nicht: Ein Teil wird zu {{c3::innerer Energie}}. Die Gesamtenergie bleibt trotzdem {{c4::erhalten}}.	Inelastischer Stoß	Ein Wagen (1 kg, 3 m/s) trifft einen ruhenden Wagen (2 kg): Danach fahren beide mit 1 m/s.			fach::physik klasse::11
+bub:physik:ph11-11:mk-rueckstoss	Brett & Blatt::Physik::Impuls und Stöße	Beim Abstoßen aus der Ruhe ist der Gesamtimpuls {{c1::null}} und bleibt es: \(m_1 \cdot v_1 = m_2 \cdot v_2\) (entgegengesetzte Richtungen). Der {{c2::leichtere}} Körper wird schneller. Eine Rakete braucht dazu {{c3::keine Luft}}, denn Rakete und ausgestoßenes {{c4::Gas}} tauschen Impuls untereinander aus.	Rückstoß	Ein 40-kg-Läufer und ein 80-kg-Läufer stoßen sich ab: Der leichtere hat die doppelte Geschwindigkeit.			fach::physik klasse::11
+bub:physik:ph11-11:mk-vorzeichen	Brett & Blatt::Physik::Impuls und Stöße	Vor dem Rechnen legt man eine {{c1::positive Richtung}} fest. Impulse in die Gegenrichtung zählen {{c2::negativ}}. Beim Zusammenstoß aufeinander zu fahrender Körper {{c3::subtrahieren}} sich die Beträge, bei gleicher Richtung {{c4::addieren}} sie sich.	Richtungen beachten	Wagen A (2 kg, 3 m/s nach rechts) und B (1 kg, 4 m/s nach links): 6 − 4 = 2 kg·m/s nach rechts.			fach::physik klasse::11

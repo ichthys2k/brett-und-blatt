@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph11-11-paare","name":"Physik Klasse 11 – Impuls und Stöße (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph11-11:p-formel	Brett & Blatt::Physik::Impuls und Stöße	Impuls eines Körpers der Masse m mit der Geschwindigkeit v	\(p = m \cdot v\)	fach::physik klasse::11
+bub:physik:ph11-11:p-einheit	Brett & Blatt::Physik::Impuls und Stöße	Einheit des Impulses	kg·m/s	fach::physik klasse::11
+bub:physik:ph11-11:p-bedingung	Brett & Blatt::Physik::Impuls und Stöße	Der Gesamtimpuls bleibt erhalten, wenn …	keine äußere Kraft auf die Körper wirkt	fach::physik klasse::11
+bub:physik:ph11-11:p-inelastisch	Brett & Blatt::Physik::Impuls und Stöße	Nach einem Stoß mit Verhaken fahren die Körper …	gemeinsam mit einer Geschwindigkeit weiter	fach::physik klasse::11
+bub:physik:ph11-11:p-haften	Brett & Blatt::Physik::Impuls und Stöße	Wagen 1 stößt auf ruhenden Wagen 2, beide haken ineinander	\(m_1 \cdot v_1 = (m_1 + m_2) \cdot v\prime\)	fach::physik klasse::11
+bub:physik:ph11-11:p-abstossen	Brett & Blatt::Physik::Impuls und Stöße	Gesamtimpuls beim Abstoßen aus der Ruhe	bleibt null: \(m_1 \cdot v_1 + m_2 \cdot v_2 = 0\)	fach::physik klasse::11
+bub:physik:ph11-11:p-leichter	Brett & Blatt::Physik::Impuls und Stöße	Beim Abstoßen voneinander wird schneller …	der leichtere Körper	fach::physik klasse::11
+bub:physik:ph11-11:p-rakete	Brett & Blatt::Physik::Impuls und Stöße	Antrieb einer Rakete im Weltall	Rückstoß des ausgestoßenen Gases	fach::physik klasse::11
+bub:physik:ph11-11:p-energie	Brett & Blatt::Physik::Impuls und Stöße	Beim inelastischen Stoß wird Bewegungsenergie umgewandelt in …	innere Energie (Verformung, Wärme)	fach::physik klasse::11
+bub:physik:ph11-11:p-gegeneinander	Brett & Blatt::Physik::Impuls und Stöße	Gesamtimpuls zweier Körper, die gegeneinander fahren	Beträge der Einzelimpulse werden voneinander abgezogen	fach::physik klasse::11
