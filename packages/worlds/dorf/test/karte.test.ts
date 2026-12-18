@@ -21,7 +21,7 @@ import {
   standableAt,
   zoneAt,
 } from '../src/index';
-import { DORF_ORTE, PODEST_OBEN_Y, RATHAUS, SPIEGEL, STAND_KATEGORIEN, TAVERNE, SPIELHAEUSER } from '../src/karte';
+import { DORF_ORTE, PODEST_OBEN_Y, RATHAUS, SPIEGEL, STAND_KATEGORIEN, TAVERNE, TURNIERBUEHNE, SPIELHAEUSER } from '../src/karte';
 import { nearestPlace } from '../../kloetzchenland/src/dorfTische';
 
 const solid = (id: number): boolean => getVoxelBlockDef(id).solid;
@@ -235,5 +235,15 @@ describe('Dorfkarte: Orte des Marktplatzes (D4 #1905)', () => {
     expect(solid(dorfBlockAt(x0, GROUND_Y + 1, SPIEGEL.box[1]))).toBe(true);
     expect(dorfBlockAt((x0 + x2) / 2, SPIEGEL.unten, SPIEGEL.box[1])).not.toBe(BLOCK_AIR);
     expect(canStand((x0 + x2) / 2, SPIEGEL.box[1] + 2)).toBe(true);
+  });
+});
+
+describe('Dorfkarte: Turnierbühne (D5 #1906)', () => {
+  it('steht frei auf dem Pflaster, ist begehbar und hat ein Pult', () => {
+    const [x0, z0, x1, z1] = TURNIERBUEHNE.box;
+    for (let x = x0; x <= x1; x += 1) for (let z = z0; z <= z1; z += 1) expect(solid(dorfBlockAt(x, GROUND_Y + TURNIERBUEHNE.hoehe, z)), `${x},${z}`).toBe(true);
+    expect(dorfBlockAt(TURNIERBUEHNE.pult[0], GROUND_Y + TURNIERBUEHNE.hoehe + 1, TURNIERBUEHNE.pult[1])).not.toBe(BLOCK_AIR);
+    expect(canStand(x0 + 1, z1 + 1)).toBe(true); // von Süden erreichbar
+    expect(DORF_ORTE.find((o) => o.id === 'turnierbuehne')?.text).toBeUndefined(); // Text kommt von der Web-App
   });
 });

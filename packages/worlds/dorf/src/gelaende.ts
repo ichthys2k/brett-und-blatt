@@ -50,6 +50,7 @@ import {
   RATHAUS,
   SCHWARZES_BRETT,
   SPIEGEL,
+  TURNIERBUEHNE,
   SPAWN,
   SPIELHAEUSER,
   STAENDE,
@@ -319,6 +320,10 @@ function paintMarket(m: Malbrett): void {
   m.fill(sb[0] + 1, SCHWARZES_BRETT.unten, sb[1], sb[2] - 1, SCHWARZES_BRETT.oben, sb[3], BLOCK_SIGN);
   m.fill(sb[0], SCHWARZES_BRETT.unten, sb[1], sb[0], SCHWARZES_BRETT.oben, sb[1], BLOCK_SIGN);
   m.fill(sb[2], SCHWARZES_BRETT.unten, sb[3], sb[2], SCHWARZES_BRETT.oben, sb[3], BLOCK_SIGN);
+  // Turnierbühne (D5): flache Bühne aus Planken, Pult aus Marmor, Laterne darauf
+  m.fillBox(TURNIERBUEHNE.box, GROUND_Y + 1, GROUND_Y + TURNIERBUEHNE.hoehe, BLOCK_PLANKS);
+  m.fill(TURNIERBUEHNE.pult[0], GROUND_Y + TURNIERBUEHNE.hoehe + 1, TURNIERBUEHNE.pult[1], TURNIERBUEHNE.pult[0], GROUND_Y + TURNIERBUEHNE.hoehe + 1, TURNIERBUEHNE.pult[1], BLOCK_MARMOR);
+  m.set(TURNIERBUEHNE.pult[0], GROUND_Y + TURNIERBUEHNE.hoehe + 2, TURNIERBUEHNE.pult[1], BLOCK_LANTERN);
   // Spiegel (D4): zwei Marmorsäulen mit Glas dazwischen, davor eine freie Fläche
   const sp = SPIEGEL.box;
   m.fill(sp[0], GROUND_Y + 1, sp[1], sp[0], SPIEGEL.oben + 1, sp[3], BLOCK_MARMOR);

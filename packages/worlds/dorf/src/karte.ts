@@ -92,6 +92,9 @@ export const SCHWARZES_BRETT = { box: [18, -11, 20, -11] as Box, unten: 12, oben
 /** Spiegel („Garderobe“, D4 #1905): Rahmen mit Glas, Vorderseite nach Süden; öffnet nur lokal die eigene Figur. */
 export const SPIEGEL = { box: [-8, -3, -6, -3] as Box, unten: 10, oben: 12 } as const;
 
+/** Turnierbühne (D5 #1906): niedrige Bühne an der Ostseite des Marktplatzes mit Pult; hier öffnet die Klassenleitung den Turnier- und Spieleabend-Modus. */
+export const TURNIERBUEHNE = { box: [20, 4, 24, 6] as Box, hoehe: 1, pult: [22, 4] as readonly [number, number] } as const;
+
 /* ---------------------------------------------------------------------------------------------- */
 /* Gebäude                                                                                         */
 /* ---------------------------------------------------------------------------------------------- */
@@ -253,6 +256,7 @@ export const DORF_ORTE: readonly DorfOrt[] = [
   { id: 'buehne-auf', name: 'Figurenbühne', at: [-6, 15], radius: 4.2, minY: PODEST_OBEN_Y - 0.5, text: 'Figurenbühne: Wer oben steht, wird von allen in der Nähe gesehen.', emotes: [{ id: 'verbeugen', label: 'Verbeugen' }, { id: 'winken', label: 'Winken' }] },
   { id: 'buehne', name: 'Figurenbühne', at: [-5, 15], radius: 7, maxY: PODEST_OBEN_Y - 0.5, text: 'Figurenbühne: Gib den Auftretenden Applaus.', emotes: [{ id: 'klatschen', label: 'Applaus' }, { id: 'jubeln', label: 'Jubeln' }] },
   { id: 'spiegel', name: 'Spiegel', at: [-7, -2], radius: 2.8 },
+  { id: 'turnierbuehne', name: 'Turnierbühne', at: [22, 8], radius: 4 },
   { id: 'rathaus', name: 'Rathaus', at: [8, -13], radius: 5 },
   { id: 'brett', name: 'Schwarzes Brett', at: [19, -10], radius: 3.5 },
   ...STAENDE.map((s): DorfOrt => ({ id: `stand-${s.id}`, name: s.name, at: [Math.round((s.box[0] + s.box[2]) / 2), s.front === 's' ? s.box[3] + 1 : s.box[1] - 1], radius: 3 })),

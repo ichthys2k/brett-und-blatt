@@ -57,7 +57,14 @@ export interface OrtAuskunft {
 }
 
 /** Auskunft zu einem Ort; `null` für Orte, die nur die Bühne selbst betreffen (Podest). */
-export function ortAuskunft(placeId: string, zeilen: readonly HeuteZeile[]): OrtAuskunft | null {
+export function ortAuskunft(placeId: string, zeilen: readonly HeuteZeile[], klasse: { leitung: boolean } | null = null): OrtAuskunft | null {
+  // Turnierbühne (D5 #1906): im Klassendorf öffnet die Leitung hier den Turnier- und Spieleabend-Modus, sonst nur ein Hinweis.
+  if (placeId === 'turnierbuehne') {
+    if (!klasse) return { text: 'Turnierbühne: Turniere und Spieleabende leitet eine Klasse in ihrem Klassendorf.', actions: [] };
+    return klasse.leitung
+      ? { text: 'Turnierbühne: Hier öffnest du als Leitung Turniere und den Spieleabend für die Klasse.', actions: [{ id: 'turnier', label: 'Turniere und Spieleabend' }] }
+      : { text: 'Turnierbühne: Hier leitet die Lehrkraft Turniere und den Spieleabend.', actions: [] };
+  }
   if (placeId === 'spiegel') return { text: 'Spiegel: So sehen dich die anderen. Nur für dich, es wird nichts gesendet.', actions: [{ id: 'spiegel', label: 'Mich ansehen' }] };
   if (placeId === 'rathaus') return { text: 'Rathaus: Hier steht dein Quest- und Stempelbuch.', actions: [{ id: 'questbuch', label: 'Quest- und Stempelbuch' }] };
   if (placeId === 'brett') return { text: `Schwarzes Brett: ${heuteKurz(zeilen)}`, actions: [{ id: 'heute', label: 'Heute lesen' }] };

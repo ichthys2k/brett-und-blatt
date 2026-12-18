@@ -115,6 +115,8 @@ export interface ClassRoomEntry {
   /** Öffentliche Kennung des Mitglieds, das den Raum geöffnet hat. */
   by: string;
   at: number;
+  /** Klassendorf (D5 #1906): der Raum ist das geschlossene Dorf der Klasse, geöffnet von der Leitung. Höchstens eines je Klasse. */
+  dorf?: true;
 }
 /** So lange bleibt ein Raum der Klasse in der Liste (ein Raum lebt höchstens 24 h; die Klasse zeigt ihn kürzer). */
 export const CLASS_ROOM_TTL_MS = 6 * 60 * 60 * 1000;
@@ -263,7 +265,7 @@ export interface ClassView {
   /** Nur für die Leitung (#1145): Werkzeug-Zugänge, ohne Prüfwert. */
   tools?: { id: string; label: string; by: string; at: number; used?: number }[];
   /** Offene Räume der Klasse (neueste zuerst), nur für Mitglieder; `mine`: den Raum hat dieses Mitglied geöffnet. */
-  rooms: { code: string; by: string; name: string; avatar: string; at: number; mine: boolean }[];
+  rooms: { code: string; by: string; name: string; avatar: string; at: number; mine: boolean; dorf?: true }[];
   /** Sieht die Leitung den Lernstand? */
   learning: boolean;
   /** Melden Geräte anonym fällige Karten? */
@@ -543,7 +545,7 @@ export function classView(state: ClassState, token: unknown, now = Date.now(), b
     tasks: member ? (state.tasks ?? []).filter((task) => lead || now < task.due + CLASS_TASK_GRACE_MS).sort((a, b) => a.due - b.due).map((task) => ({ ...task })) : [],
     rooms: member ? liveClassRooms(state, now).flatMap((room) => {
       const by = Object.values(state.members).find((m) => m.id === room.by);
-      return by ? [{ code: room.code, by: by.id, name: by.name, avatar: by.avatar, at: room.at, mine: by.id === member.id }] : [];
+      return by ? [{ code: room.code, by: by.id, name: by.name, avatar: by.avatar, at: room.at, mine: by.id === member.id, ...(room.dorf ? { dorf: true as const } : {}) }] : [];
     }) : [],
     learning: state.learning === true,
     dueCards: state.dueCards === true,
@@ -686,13 +688,15 @@ export function liveClassRooms(state: ClassState, now: number): ClassRoomEntry[]
 }
 
 /** Ein Mitglied meldet einen Raum, den es für die Klasse geöffnet hat. Der Raum bleibt nicht öffentlich; nur Mitglieder sehen den Code hier. */
-export function announceClassRoom(state: ClassState, token: unknown, roomCode: unknown, now: number): Outcome {
+export function announceClassRoom(state: ClassState, token: unknown, roomCode: unknown, now: number, village = false): Outcome {
   const member = validToken(token) ? state.members[token] : undefined;
   if (!member) return fail('Du bist nicht in dieser Klasse.');
   const code = typeof roomCode === 'string' ? parseRoomCode(roomCode) : null;
   if (!code) return fail('Ungültiger Raumcode.');
-  const rooms = liveClassRooms(state, now).filter((room) => room.code !== code);
-  rooms.unshift({ code, by: member.id, at: now });
+  // Klassendorf (D5 #1906): nur die Leitung öffnet es; ein neues ersetzt das alte.
+  if (village && !member.lead) return fail('Das Klassendorf öffnet nur die Leitung.');
+  const rooms = liveClassRooms(state, now).filter((room) => room.code !== code && !(village && room.dorf));
+  rooms.unshift({ code, by: member.id, at: now, ...(village ? { dorf: true as const } : {}) });
   state.rooms = rooms.slice(0, CLASS_MAX_ROOMS);
   state.lastActive = now;
   return ok;

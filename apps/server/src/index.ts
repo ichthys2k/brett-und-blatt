@@ -896,8 +896,9 @@ export default {
       let hub: string | undefined;
       let voice = false;
       let table = false;
+      let klassendorf = false;
       try {
-        const body = (await request.json()) as { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean };
+        const body = (await request.json()) as { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean; klassendorf?: boolean };
         if (typeof body?.isPublic === 'boolean') isPublic = body.isPublic;
         // Welt-Raum (#1669): nur als privater Raum, damit die große Runde nicht in der offenen Liste landet.
         if (typeof body?.hub === 'string' && /^[a-z0-9-]{1,32}$/.test(body.hub)) hub = body.hub;
@@ -905,6 +906,12 @@ export default {
         if (body?.voice === true && !isPublic) voice = true;
         // Tisch-Raum am Dorf (D2 #1896): nur öffentlich und ohne 3D-Kennung; Fantasienamen, keine Sprache.
         if (body?.table === true && isPublic && !hub) table = true;
+        // Klassendorf (D5 #1906): nur privat, Welt-Raum, ohne Sprachchat und ohne offene Liste; wer hineinkommt, bestimmt der geheime Raumcode in der Klasse.
+        if (body?.klassendorf === true && !isPublic && !hub) {
+          klassendorf = true;
+          world = true;
+          voice = false;
+        }
       } catch {
         // Leerer Body: Standard beibehalten
       }
@@ -913,7 +920,7 @@ export default {
         const code = randomRoomCode(randomInt);
         // Die Codes der öffentlichen Tavernen sind reserviert (#916).
         if (isTavernCode(code) || isDorfCode(code)) continue;
-        if (await roomStub(env, code).create(code, isPublic, world, hub, voice, table)) return json({ code }, 201, cors);
+        if (await roomStub(env, code).create(code, isPublic, world, hub, voice, table, klassendorf)) return json({ code }, 201, cors);
       }
       return json({ error: 'busy' }, 503, cors);
     }
@@ -1791,13 +1798,14 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /** Legt den Raum an. false, wenn es ihn unter diesem Code schon gibt. */
-  async create(code: string, isPublic = true, world = false, hub?: string, voice = false, table = false): Promise<boolean> {
+  async create(code: string, isPublic = true, world = false, hub?: string, voice = false, table = false, klassendorf = false): Promise<boolean> {
     if (this.room) return false;
     this.room = new Room(code, this.deps(), isPublic);
     if (world) this.room.makeWorld();
     if (hub) this.room.makeHub(hub);
     if (voice) this.room.allowVoice();
     if (table) this.room.makeTable();
+    if (klassendorf) this.room.makeKlassendorf();
     await this.persist();
     return true;
   }
@@ -2789,7 +2797,7 @@ export class ClassRoom extends DurableObject<Env> {
         if ('ok' in outcome && body.dueCards === false) await this.ctx.storage.delete([...(await this.ctx.storage.list({ prefix: 'due:' })).keys()]);
         break;
       case 'announceRoom':
-        outcome = announceClassRoom(state, token, body.room, now);
+        outcome = announceClassRoom(state, token, body.room, now, body.dorf === true);
         break;
       // Klassenziel von Brezelbach (#857): die Leitung wählt es, Mitglieder tragen Backzeit bei.
       case 'goal':

@@ -2260,7 +2260,9 @@ export function KloetzchenWorldView({
   const [menuOpen, setMenuOpen] = useState(false);
   // Schnellsätze, Leute, Ruhemodus (L1/L2 #1868/#1869): Ruhemodus bleibt im Browser, Ausblenden gilt nur für diese Sitzung.
   const [social, setSocial] = useState<SocialView>(null);
-  const [calm, setCalmState] = useState(() => readCalmMode(typeof window === 'undefined' ? null : window.localStorage));
+  const [calmOwn, setCalmState] = useState(() => readCalmMode(typeof window === 'undefined' ? null : window.localStorage));
+  // „Ruhe bitte“ der Leitung im Klassendorf (D5 #1906): wirkt wie der Ruhemodus, solange der Raum es meldet; der eigene Wert bleibt unberührt.
+  const calm = calmOwn || roomState?.room?.klassendorf?.quiet === true;
   // Highfive und Gruppe (#1870/#1871): der Zustand lebt außerhalb von React, `socialTick` zeichnet bei Änderungen neu.
   const zusammen = useMemo(() => new Zusammen(), []);
   const [socialTick, setSocialTick] = useState(0);
@@ -2993,7 +2995,7 @@ export function KloetzchenWorldView({
               <button type="button" className="kzl-btn" data-action="social-menu" onClick={() => setSocial('main')}>
                 Sagen und Leute
               </button>
-              <button type="button" className="kzl-btn" data-action="calm-mode" aria-pressed={calm} onClick={() => setCalm(!calm)}>
+              <button type="button" className="kzl-btn" data-action="calm-mode" aria-pressed={calm} onClick={() => setCalm(!calmOwn)}>
                 {calm ? 'Ruhemodus: an' : 'Ruhemodus'}
               </button>
               {zusammen.group && (
@@ -3118,7 +3120,7 @@ export function KloetzchenWorldView({
             view={social}
             setView={setSocial}
             calm={calm}
-            onToggleCalm={() => setCalm(!calm)}
+            onToggleCalm={() => setCalm(!calmOwn)}
             onPhrase={(id) => actionTriggerRef.current?.phrase(id)}
             people={people}
             hidden={hiddenPeople}
