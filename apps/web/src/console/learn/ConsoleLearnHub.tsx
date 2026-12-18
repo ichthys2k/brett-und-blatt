@@ -49,6 +49,7 @@ import { ClassStatsOverview } from './ClassStatsOverview';
 import { ClassTasksOverview } from './ClassTasksOverview';
 import { PracticePart } from './PracticePart';
 import { PracticePlay } from './PracticePlay';
+import { ExamSection } from './ExamPrint';
 import { PrintSection } from './PrintSheets';
 
 /*
@@ -794,6 +795,7 @@ function ExportPart() {
         )}
       </KnsSection>
       <PrintSection entries={entries} />
+      <ExamSection entries={entries} />
       {dialog && <ConsoleTextExport onClose={() => setDialog(false)} />}
     </>
   );
