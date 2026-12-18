@@ -463,6 +463,13 @@ describe('Raum und Lobby', () => {
     expect(anna.room().phase).toBe('playing');
     expect(JSON.stringify(anna.game())).not.toContain('GEHEIM');
     expect(anna.game().options.lern).toBe(JSON.stringify({ n: 'Hauptstädte', k: 'pair', c: 2 }));
+    // Auch nach Partieende nicht (SRV-B-01): kein Nachspielen mit dem ganzen Stoff.
+    anna.send({ type: 'resign' });
+    expect(ben.game().result).not.toBeNull();
+    for (const c of [anna, ben]) {
+      expect(c.game().replay ?? null).toBeNull();
+      expect(JSON.stringify(c.all())).not.toContain('GEHEIM');
+    }
   });
 
   it('wer einen Platz wechselt, gibt den alten frei', () => {

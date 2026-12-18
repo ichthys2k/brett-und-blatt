@@ -89,7 +89,7 @@ In der Partie schickt der Server nach jeder Änderung eine `game`-Nachricht (`Ga
 | `clocks`, `serverNow` | Uhrenstände; der Client zählt zur Anzeige selbst weiter, der Server entscheidet |
 | `events` | was seit der letzten Nachricht passiert ist, schon für diesen Platz gefiltert (für Klänge und Animationen) |
 | `result` | Ergebnis, sobald die Partie zu Ende ist |
-| `replay` | nach dem Ende Seed und Zugliste zum Nachspielen |
+| `replay` | nach dem Ende Seed und Zugliste zum Nachspielen (nicht bei geheimen Optionen wie eigenem Lernstoff) |
 
 Ein Zug:
 
@@ -227,6 +227,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 | 29.11.2026 | 2 | `GameMessage.legalMoves` kommt ab Version 2 ohne Verratenes: bei „Fix gefunden!“ steht in jedem Zug `symbol: -1`, der Client wählt selbst. Clients mit `protocol: 1` bekommen die Liste wie bisher; Version 1 gilt bis mindestens 28.2.2027 (`MIN_PROTOCOL_VERSION`). |
 | 20.11.2026 | 1 | Neues optionales Feld `frame` (Avatar-Rahmen) in `hello`, `setName`, `MemberInfo`, `PublicSeat` (#572) |
 | 14.12.2026 | 1 | Neues optionales Feld `figure` (Spielfigur) in `hello`, `setName`, `MemberInfo` (#1587) |
+| 18.12.2026 | 1 | `GameMessage.legalMoves` kommt auch mit `protocol: 1` ohne Verratenes (sonst ließen sich Lösungen mit einer alten Versionsnummer abholen); `replay` fehlt bei Partien mit geheimen Optionen (Lernstoff), weil es den Stoff samt Lösungen enthielte. |
 | 28.11.2026 | 1 | Alle an die Plätze (#916): Nachricht `gather` (Raumleitung, private Räume) |
 | 28.11.2026 | 1 | Öffentliche Taverne (#916): Endpunkt `POST /taverne`, Nachricht `reportMember`, Felder `RoomMessage.tavern`, `MemberInfo.hiddenUntil` |
 | 2.12.2026 | 1 | Anklopfen (#1120): Feld `knock` in `hello`, Nachrichten `answerKnock` und `knock`, Feld `RoomMessage.knocks` |

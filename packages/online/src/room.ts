@@ -14,6 +14,7 @@ import {
   proposeEncounter,
   type EncounterState,
   publicOptions,
+  sameValue,
   resolveOptions,
   type AnyGameModule,
   type BotLevel,
@@ -2192,8 +2193,9 @@ export class Room {
     const voting = Boolean(this.game!.takeBack?.pending);
     const clocks = seats.map((_, i) => session.clock(i));
     const allMoves = seat !== null && !session.isAway(seat) && !voting ? session.legalMoves(seat) : [];
-    // Ab Protokoll 2 ohne Verratenes (z. B. das richtige Symbol bei „Fix gefunden!“); ältere Clients bekommen die Liste wie bisher.
-    const legalMoves = protocol >= 2 && module.redactMove ? allMoves.map((m) => module.redactMove!(m)) : allMoves;
+    // Ohne Verratenes (z. B. das richtige Symbol bei „Fix gefunden!“) – auch für Clients mit Protokoll 1 (SRV-B-07):
+    // Die Version wählt der Client selbst, sonst ließe sich die Lösung mit `protocol: 1` abholen.
+    const legalMoves = module.redactMove ? allMoves.map((m) => module.redactMove!(m)) : allMoves;
     const view = session.view(viewer);
     // Zugtexte nur aus der eigenen Sicht (#335), damit sie nichts Verdecktes verraten.
     const labels = legalMoves.length > 0 ? describeMoves(module, view, legalMoves) : null;
@@ -2226,11 +2228,17 @@ export class Room {
     };
   }
 
-  /** Nach Partieende dürfen alle im Raum Seed und Zugliste kennen (#99); vorher nie. */
+  /**
+   * Nach Partieende dürfen alle im Raum Seed und Zugliste kennen (#99); vorher nie. Geheime Optionen (`redact`, z. B. Lernstoff
+   * mit Lösungen) gehen auch dann nicht hinaus (SRV-B-01): Mit verkürzten Optionen ließe sich die Partie nicht nachspielen,
+   * deshalb gibt es für solche Partien kein Nachspielen.
+   */
   private replayFor(session: LocalSession): ReplayData | null {
     if (!session.result) return null;
     const data = session.replayData();
-    return data && data.log.length <= REPLAY_MAX_STEPS ? data : null;
+    if (!data || data.log.length > REPLAY_MAX_STEPS) return null;
+    if (!sameValue(publicOptions(this.game!.module, data.options), data.options)) return null;
+    return data;
   }
 
   private error(connectionId: string, code: ErrorCode, message: string): void {
