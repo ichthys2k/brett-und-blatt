@@ -32,7 +32,7 @@ export {
   type NumberFormat,
 } from './rational';
 export { checkTypedAnswer, parseSurdAnswer } from './answer';
-export { latexToAnswer } from './latex';
+export { formulaToolFor, latexToAnswer, suggestsFormula, toolField } from './latex';
 export { parseExpr, evalExpr, evalSurd, evaluate, exprVariables, parseCondition, checkCondition, type Expr, type Scope, type Condition } from './expr';
 export {
   compileTemplate,
@@ -173,6 +173,7 @@ export {
   answerToolError,
   answerToolHasRemainder,
   answerToolResult,
+  isFormulaTool,
   checkToolShape,
   parseAnswerTool,
   splitToolCall,

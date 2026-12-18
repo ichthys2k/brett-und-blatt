@@ -36,6 +36,12 @@ describe('AnswerInput', () => {
     expect(answerToolComponent(undefined)).toBeNull();
   });
 
+  it('Formeleditor (#1893): `formel()` und `formula` zeigen bis zum Laden das einfache Feld, der Editor ist kein angemeldetes Werkzeug', () => {
+    expect(renderToStaticMarkup(<AnswerInput onSubmit={() => {}} tool="formel()" />)).toContain('aria-label="Ziffernblock"');
+    expect(renderToStaticMarkup(<AnswerInput onSubmit={() => {}} formula />)).toContain('aria-label="Ziffernblock"');
+    expect(answerToolComponent('formel()')).toBeNull();
+  });
+
   it('zeigt das angemeldete Werkzeug statt des Eingabefelds', () => {
     registerAnswerTool('schriftlich', TestTool);
     const html = renderToStaticMarkup(<AnswerInput onSubmit={() => {}} tool={SPEC} />);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkTypedAnswer, latexToAnswer } from '../src';
+import { answerToolError, checkTypedAnswer, isFormulaTool, latexToAnswer, parseAnswerTool, suggestsFormula, toolField } from '../src';
 
 /** Formeleditor → Antworttext (#1893): Jede Umwandlung muss von `checkTypedAnswer` wie die getippte Fassung verstanden werden. */
 describe('latexToAnswer', () => {
@@ -38,5 +38,25 @@ describe('latexToAnswer', () => {
   });
   it('begrenzt die Länge', () => {
     expect(latexToAnswer('1+'.repeat(300))).toBeNull();
+  });
+});
+
+describe('suggestsFormula (#1893)', () => {
+  it('Terme, Gleichungen, Wurzeln und Hochzahlen brauchen den Editor', () => {
+    for (const a of ['2x+3', '(a+b)^2', 'x=2', 'y = 2x + 3', '3\\sqrt{2}', '3√2', 'x²', 'a^2+2ab+b^2', '\\(x^2\\)']) expect(suggestsFormula(a), a).toBe(true);
+  });
+  it('Wörter, Zahlen und Größen nicht', () => {
+    for (const a of ['Berlin', '3/4', '0,5', '12', '5 cm', '3 m', 'A', 'Das ist x', '25 %', '']) expect(suggestsFormula(a), a).toBe(false);
+  });
+  it('toolField', () => {
+    expect(toolField(undefined, 'x²+1')).toEqual({ tool: 'formel()' });
+    expect(toolField('waage(2; 3; 1; 5)', 'x²+1')).toEqual({ tool: 'waage(2; 3; 1; 5)' });
+    expect(toolField(undefined, 'Paris')).toEqual({});
+  });
+  it('formel() ist ein gültiger Werkzeugaufruf, aber kein Antwort-Werkzeug', () => {
+    expect(isFormulaTool('formel()')).toBe(true);
+    expect(isFormulaTool('formel(1)')).toBe(false);
+    expect(answerToolError('formel()')).toBeNull();
+    expect(parseAnswerTool('formel()')).toBeNull();
   });
 });

@@ -5,6 +5,8 @@
  * `latexToAnswer` als `null` – dann bleibt der Knopf „Antworten“ aus und die Oberfläche sagt, was fehlt.
  */
 
+import { mathToPlain } from '../anki/math';
+
 const SPACES = /\\[,;:! ]|\\quad|\\qquad|~/g;
 const SIMPLE = /^[0-9]+(?:[.,][0-9]+)?$|^[A-Za-zÄÖÜäöü]$/;
 
@@ -128,3 +130,29 @@ export function latexToAnswer(latex: string): string | null {
   const result = text.replace(/\s+/g, ' ').replace(/ ?\* ?/g, '*').trim();
   return result ? result : null;
 }
+
+const FUNCTION_NAMES = /sqrt|wurzel|abs|ln|pi/gi;
+
+/**
+ * Passt für diese Lösung der Formeleditor besser als das einfache Feld (#1893)? Ja bei Termen und Gleichungen mit Buchstaben und bei
+ * Wurzeln und Hochzahlen; nein bei Wörtern, reinen Zahlen und Größen („5 cm“). Nur aus der Lösung entschieden, die Oberfläche bekommt
+ * das Ergebnis als Werkzeug `formel()`.
+ */
+export function suggestsFormula(answer: string): boolean {
+  const plain = mathToPlain(String(answer ?? '')).trim();
+  if (!plain || plain.length > 80) return false;
+  if (/^[-−]?[\d.,]+\s+[A-Za-zµ°%²³/]+$/.test(plain)) return false; // Zahl mit Einheit
+  const rest = plain.replace(FUNCTION_NAMES, '');
+  if (/[A-Za-zÄÖÜäöüß]{3,}/.test(rest)) return false; // ein Wort
+  if (/sqrt|wurzel|√|\^|[²³]/i.test(plain)) return true;
+  return /[A-Za-z]/.test(rest) && /[\d+\-−*·/()=]/.test(rest);
+}
+
+/** Das Werkzeug `formel()` für eine Lösung, die den Editor braucht; sonst undefined. */
+export const formulaToolFor = (answer: string): string | undefined => (suggestsFormula(answer) ? 'formel()' : undefined);
+
+/** Feld `tool` einer Frage: das Werkzeug der Aufgabe, sonst der Formeleditor, wenn die Lösung ihn braucht. */
+export const toolField = (tool: string | undefined, correct: string): { tool?: string } => {
+  const t = tool ?? formulaToolFor(correct);
+  return t ? { tool: t } : {};
+};

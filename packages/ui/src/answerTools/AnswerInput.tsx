@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
+import { isFormulaTool } from '@brett-und-blatt/engine';
 import { TypedAnswer } from '../packs/TypedAnswer';
 import { answerToolComponent } from './registry';
 import { loadAnswerToolSettings, mergeToolSettings } from './settings';
@@ -37,7 +38,7 @@ export function AnswerInput({
   // Persönliche Einstellung des Geräts (#1777): kommt in jedem Lernspiel an, ausdrücklich Übergebenes hat Vorrang.
   const personal = loadAnswerToolSettings();
   const found = answerToolComponent(tool);
-  if (!found && formula) return <FormulaAnswer {...typed} />;
+  if (!found && (formula || isFormulaTool(tool))) return <FormulaAnswer {...typed} />;
   if (!found) return <TypedAnswer {...typed} />;
   const { Component, tool: parsed } = found;
   return <Component spec={tool!} tool={parsed} onSubmit={typed.onSubmit} disabled={typed.disabled} settings={mergeToolSettings(personal, settings)} />;
