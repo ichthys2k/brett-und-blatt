@@ -1,6 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { LockChain } from '../../../packages/quests/src';
 
 // Rätselketten (#1770): eingebaute Escape-Quest, Speicher, Editor-Hilfen und die Schloss-Oberfläche (ohne Browser gerendert).
 const data = new Map<string, string>();
@@ -87,7 +88,7 @@ describe('Speicher auf dem Gerät', () => {
     store.resetRaetselCache();
     takeCompletedQuests();
   });
-  const mine = (): quests.LockChain => ({
+  const mine = (): LockChain => ({
     id: 'r-abc123',
     title: 'Eigenes Rätsel',
     author: { by: 'family', label: 'Mama und Papa' },
@@ -221,7 +222,7 @@ describe('Oberfläche', () => {
   });
 
   it('Spieler mit geteilter Kette zeigt „von …“ und bietet Teilen und Bearbeiten', () => {
-    const chain: quests.LockChain = { id: 'r-zz', title: 'Mathe-Rätsel', author: { by: 'teacher', label: 'Frau Meier' }, locks: [{ kind: 'zahl', title: 'Tür', tasks: [1, 2, 3].map((n) => ({ prompt: `${n} + 1`, answer: String(n + 1), part: String(n + 1) })) }] };
+    const chain: LockChain = { id: 'r-zz', title: 'Mathe-Rätsel', author: { by: 'teacher', label: 'Frau Meier' }, locks: [{ kind: 'zahl', title: 'Tür', tasks: [1, 2, 3].map((n) => ({ prompt: `${n} + 1`, answer: String(n + 1), part: String(n + 1) })) }] };
     const html = renderToStaticMarkup(createElement(RiddlePlayer, { chain, onBack: () => undefined, onShare: () => undefined, onEdit: () => undefined }));
     expect(html).toContain('von Frau Meier');
     expect(html).toContain('Link und QR-Code');
