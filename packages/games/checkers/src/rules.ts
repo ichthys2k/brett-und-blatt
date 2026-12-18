@@ -199,8 +199,8 @@ function collectCaptures(
       const reachesCrown =
         (piece.seat === 0 && landR === 0) || (piece.seat === 1 && landR === size - 1);
 
-      if (reachesCrown) {
-        // Standard (deutsch/international): Auf der Grundreihe endet der Zug, Stein wird gekrönt
+      if (reachesCrown && variant !== 'international') {
+        // Standard (deutsch/englisch): Auf der Grundreihe endet der Zug, Stein wird gekrönt (international schlägt er weiter und wird nur gekrönt, wenn er dort endet)
         const san = [squareName(from, size), ...nextPath.map((p) => squareName(p, size))].join(':');
         results.push({ type: 'move', from, to: landIdx, path: nextPath, captures: nextCaptured, san });
       } else {
@@ -251,16 +251,21 @@ function collectCaptures(
       let landR = r + dr;
       let landC = c + dc;
 
+      // Landefelder derselben Linie: Kann von einem aus weitergeschlagen werden, muss man auf einem solchen landen.
+      const nextCaptured = [...captured, midIdx];
+      const perLanding: CheckersStep[][] = [];
       while (inBounds(landC, landR, size) && (cells[landR * size + landC] === null || landR * size + landC === from)) {
         foundExtension = true;
         const landIdx = landR * size + landC;
-        const nextCaptured = [...captured, midIdx];
-        const nextPath = [...path, landIdx];
-        collectCaptures(cells, size, variant, from, landIdx, piece, nextCaptured, nextPath, results);
+        const part: CheckersStep[] = [];
+        collectCaptures(cells, size, variant, from, landIdx, piece, nextCaptured, [...path, landIdx], part);
+        perLanding.push(part);
 
         landR += dr;
         landC += dc;
       }
+      const continuing = perLanding.filter((part) => part.some((r) => (r.captures?.length ?? 0) > nextCaptured.length));
+      for (const part of continuing.length > 0 ? continuing : perLanding) results.push(...part);
     }
   }
 

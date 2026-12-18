@@ -40,7 +40,6 @@ export function surd(a: Rational, b = 1): Surd {
 }
 
 export const surdOf = (a: Rational): Surd => surd(a, 1);
-export const isRationalSurd = (s: Surd): boolean => s.b === 1;
 export const surdToNumber = (s: Surd): number => toNumber(s.a) * Math.sqrt(s.b);
 export const surdEq = (x: Surd, y: Surd): boolean => eq(x.a, y.a) && x.b === y.b;
 export const surdNeg = (x: Surd): Surd => ({ a: neg(x.a), b: x.b });

@@ -77,3 +77,48 @@ export async function prepareAiImage(file: Blob): Promise<AiImage> {
   if (jpegHasMetadata(bytes)) throw new Error('Das Bild enthält noch Metadaten und wird deshalb nicht gesendet.');
   return { mediaType: 'image/jpeg', data: toBase64(bytes), width: size.width, height: size.height, bytes: bytes.length };
 }
+
+/** Längste Seite bei Fotos, die in Notizen wandern (größer wird verkleinert, das hält auch Pakete klein). */
+const NOTE_IMAGE_MAX_SIDE = 2560;
+
+/** Neukodier-Typ zu einem Dateinamen: Nur Standbild-Formate, die ein Canvas verlustarm neu schreiben kann (kein GIF wegen Animation). */
+export function reencodeTypeOf(fileName: string): 'image/jpeg' | 'image/png' | 'image/webp' | null {
+  const ext = /\.([a-z0-9]+)$/i.exec(fileName)?.[1]?.toLowerCase();
+  if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
+  if (ext === 'png') return 'image/png';
+  if (ext === 'webp') return 'image/webp';
+  return null;
+}
+
+/**
+ * Foto für eine Notiz ohne Metadaten (WEB-S-4): über ein Canvas neu kodiert wie beim KI-Foto, im selben Format. Dabei fallen
+ * EXIF (Ort, Gerät, Zeit), XMP und Kommentare weg; die EXIF-Drehung wird vorher angewandt. Andere Dateien (GIF, Ton) kommen unverändert zurück.
+ * Wirft einen Fehler, wenn sich ein Foto nicht neu kodieren lässt – dann wird es lieber nicht gespeichert als mit Ortsdaten.
+ */
+export async function stripImageMetadata(file: Blob, fileName: string): Promise<Uint8Array> {
+  const type = reencodeTypeOf(fileName);
+  if (!type) return new Uint8Array(await file.arrayBuffer());
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  } catch {
+    throw new Error('Dieses Bild kann der Browser nicht öffnen.');
+  }
+  const size = fitSize(bitmap.width, bitmap.height, NOTE_IMAGE_MAX_SIDE);
+  const canvas = document.createElement('canvas');
+  canvas.width = size.width;
+  canvas.height = size.height;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Das Bild ließ sich nicht verarbeiten.');
+  if (type === 'image/jpeg') {
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, size.width, size.height);
+  }
+  context.drawImage(bitmap, 0, 0, size.width, size.height);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, type === 'image/png' ? undefined : 0.9));
+  if (!blob || blob.type !== type) throw new Error('Das Bild ließ sich nicht verarbeiten.');
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  if (type === 'image/jpeg' && jpegHasMetadata(bytes)) throw new Error('Das Bild enthält noch Metadaten.');
+  return bytes;
+}

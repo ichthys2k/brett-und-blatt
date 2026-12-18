@@ -137,7 +137,7 @@ describe('KI-Schlüssel im Spielerpass (#1053)', () => {
   });
 });
 
-import { fitSize, jpegHasMetadata } from '../src/lib/ai/aiImage';
+import { fitSize, jpegHasMetadata, reencodeTypeOf } from '../src/lib/ai/aiImage';
 
 describe('Foto als Vorlage (#1054)', () => {
   it('verkleinert auf höchstens 1600 Pixel, vergrößert nie', () => {
@@ -168,5 +168,15 @@ describe('Foto als Vorlage (#1054)', () => {
       { type: 'text', text: 'U' },
     ]);
     expect(JSON.parse(googleRequest({ ...call, image: undefined }).body).contents[0].parts).toEqual([{ text: 'U' }]);
+  });
+});
+
+describe('Fotos in Notizen (WEB-S-4)', () => {
+  it('kodiert Standbilder neu, lässt GIF und Ton unberührt', () => {
+    expect(reencodeTypeOf('Tafel.JPG')).toBe('image/jpeg');
+    expect(reencodeTypeOf('a.png')).toBe('image/png');
+    expect(reencodeTypeOf('a.webp')).toBe('image/webp');
+    expect(reencodeTypeOf('a.gif')).toBeNull();
+    expect(reencodeTypeOf('a.mp3')).toBeNull();
   });
 });

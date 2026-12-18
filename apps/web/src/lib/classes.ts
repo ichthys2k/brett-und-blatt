@@ -1,4 +1,5 @@
 import { CARD_SECTIONS, type CardSection, type CardSections, type ClassCard, type ClassView } from '@brett-und-blatt/online';
+import { parseStored } from './damagedBackup';
 import { serializeCrest } from '@brett-und-blatt/engine';
 import { totalEarned, villageCard } from '@brett-und-blatt/brezelbach';
 import { loadBrezelbach } from './brezelbachStore';
@@ -44,7 +45,7 @@ export function sanitizeKnownClasses(value: unknown): KnownClass[] {
       ...(typeof c.at === 'number' ? { at: c.at } : {}),
       ...(c.removed ? { removed: true } : {}),
     }))
-    .slice(0, 50);
+    .slice(0, MAX_CLASSES);
 }
 
 /** Führt die lokale und entfernte Klassenliste zusammen; das jüngere Datum je Code entscheidet. */
@@ -63,8 +64,11 @@ export function mergeKnownClasses(remote: KnownClass[], local: KnownClass[]): Kn
       }
     }
   }
-  return Array.from(map.values()).slice(0, 50);
+  return Array.from(map.values()).slice(0, MAX_CLASSES);
 }
+
+/** So viele Klassen (samt Löschvermerken) werden gemerkt, gezeigt und abgeglichen (WEB-K-8). */
+export const MAX_CLASSES = 50;
 
 /** Prüft, ob zwei Klassenlisten inhaltlich identisch sind. */
 export function sameKnownClasses(a: KnownClass[], b: KnownClass[]): boolean {
@@ -77,7 +81,7 @@ export function loadClasses(): KnownClass[] {
   try {
     const list = JSON.parse(window.localStorage.getItem(CLASSES_KEY) ?? '[]');
     return Array.isArray(list)
-      ? list.filter((c): c is KnownClass => typeof c?.code === 'string' && typeof c?.name === 'string' && !c.removed).slice(0, 20)
+      ? list.filter((c): c is KnownClass => typeof c?.code === 'string' && typeof c?.name === 'string' && !c.removed).slice(0, MAX_CLASSES)
       : [];
   } catch {
     return [];
@@ -87,7 +91,7 @@ export function loadClasses(): KnownClass[] {
 /** Alle gemerkten Klassen inkl. Löschvermerke (für den Abgleich mit dem Pass). */
 export function loadAllClassEntries(): KnownClass[] {
   try {
-    const list = JSON.parse(window.localStorage.getItem(CLASSES_KEY) ?? '[]');
+    const list = parseStored(CLASSES_KEY, window.localStorage.getItem(CLASSES_KEY)) ?? [];
     return sanitizeKnownClasses(list);
   } catch {
     return [];
@@ -98,7 +102,7 @@ export function rememberClass(entry: { code: string; name: string }): void {
   const others = loadAllClassEntries().filter((c) => c.code !== entry.code);
   const updated: KnownClass = { code: entry.code, name: entry.name, at: Date.now(), removed: false };
   try {
-    window.localStorage.setItem(CLASSES_KEY, JSON.stringify([updated, ...others].slice(0, 50)));
+    window.localStorage.setItem(CLASSES_KEY, JSON.stringify([updated, ...others].slice(0, MAX_CLASSES)));
   } catch {
     // ohne Speicher gibt es keine Merkliste; die Klasse bleibt auf dem Server
   }
@@ -130,7 +134,7 @@ export function forgetClass(code: string): void {
     ? { ...found, removed: true, at: Date.now() }
     : { code, name: '', removed: true, at: Date.now() };
   try {
-    window.localStorage.setItem(CLASSES_KEY, JSON.stringify([updated, ...others].slice(0, 50)));
+    window.localStorage.setItem(CLASSES_KEY, JSON.stringify([updated, ...others].slice(0, MAX_CLASSES)));
   } catch {
     // nichts zu tun
   }

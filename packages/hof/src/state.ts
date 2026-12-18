@@ -262,20 +262,6 @@ export function noteGardenAlbum(state: HofState, deviceId: string, plants: reado
 export const albumCount = (state: HofState): number => PLANTS.filter((p) => albumHas(state, p.id)).length;
 
 /**
- * Kocht ein Rezept: verbraucht die Ernte und merkt es dauerhaft. Nur, wenn es noch nicht gekocht ist und die Ernte reicht.
- * (Die Rezepte stehen in `recipes.ts`; sie sind hier eingebunden, damit der Vorrat nur an einer Stelle gebucht wird.)
- */
-export function cook(state: HofState, deviceId: string, recipeId: string, recipe: { plant: PlantId; amount: number }): HofState {
-  if (state.devices && Object.values(state.devices).some((l) => (l.cooked?.[recipeId] ?? 0) > 0)) return state;
-  if (stock(state)[recipe.plant] < recipe.amount) return state;
-  const spent = spendStock(state, deviceId, recipe.plant, recipe.amount);
-  if (spent === state) return state;
-  const { next, ledger } = withLedger(spent, deviceId);
-  ledger.cooked = { ...(ledger.cooked ?? {}), [recipeId]: 1 };
-  return next;
-}
-
-/**
  * Marken für Stempel in Brezelbach (Bitmaske, Reihenfolge `HOF_MARKS`): erste Ernte, alle fünf Grundpflanzen im Album,
  * alle zehn Kreuzungen freigeschaltet, ganzes Album, erstes Rezept, alle Rezepte. Die Seite trägt sie ein; sie wachsen nur.
  */

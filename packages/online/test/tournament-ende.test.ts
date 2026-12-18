@@ -104,4 +104,17 @@ describe('Turnier beenden', () => {
     // Ein später gemeldetes Ergebnis ändert nichts mehr.
     expect(t.report(b!.id, 'raum-b', { kind: 'played', winner: 0 })).toBe(false);
   });
+
+  it('nach dem Ende entscheidet die Leitung keine offenen Partien mehr (SRV-C-7)', () => {
+    const { t } = setup(undefined);
+    t.start(LEADER);
+    t.startRound(LEADER);
+    for (const m of stageMatches(t, 0)) finish(t, m);
+    t.startRound(LEADER);
+    const [a, b] = stageMatches(t, 1);
+    finish(t, a!);
+    expect(t.endTournament(LEADER)).toBeNull();
+    expect(t.setResult(LEADER, b!.id, 0)).toMatch(/beendet/);
+    expect(t.view(LEADER).matches.find((m) => m.id === b!.id)?.outcome).toBeNull();
+  });
 });

@@ -38,6 +38,11 @@ export interface MailboxDeps {
   passOn?: boolean;
   store: () => MailboxStoreLike;
   limiter: () => RedeemLimiterLike;
+  /**
+   * Bremse fürs Anlegen (Audit SRV-A-5): Sekunden bis zum nächsten erlaubten `binden` dieses Absenders, 0 = frei (und gezählt).
+   * Ohne Angabe ungebremst (Tests).
+   */
+  createBrake?: () => Promise<number>;
 }
 
 type Result = { status: number; reply: MailboxReply; retryAfter?: number };
@@ -103,6 +108,9 @@ export async function handleMailbox(action: MailboxAction, id: string, bodyText:
   }
 
   if (action === 'binden') {
+    // Jedes Verbinden kann einen neuen Briefkasten anlegen; ein Gerät verbindet sich selten, ein Skript dagegen beliebig oft.
+    const wait = deps.createBrake ? await deps.createBrake() : 0;
+    if (wait) return fail(429, 'rate', wait);
     const outcome = await store.bind(id, keyHash);
     if (outcome === 'bound') {
       await limiter.miss();

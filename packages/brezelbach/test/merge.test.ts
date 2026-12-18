@@ -139,3 +139,18 @@ describe('Lebenszähler (#881)', () => {
     expect(s.devices.a!.gamesEver).toEqual(['skat']);
   });
 });
+
+describe('sanitizeBrezelbach: Obergrenzen (PKG-12)', () => {
+  it('beschneidet absurde Zahlen, lässt gültige Stände unverändert', async () => {
+    const { sanitizeBrezelbach } = await import('../src/sanitize');
+    const { STATE_VERSION } = await import('../src/state');
+    const huge = sanitizeBrezelbach({ version: STATE_VERSION, devices: { g1: { earned: 1e300, spent: 1e300, clicks: 1e300, bought: { 'dough-bowl': 1e300 }, playSec: 1e300 } } });
+    const ledger = huge.devices.g1!;
+    expect(Number.isFinite(ledger.earned) && ledger.earned <= 1e30).toBe(true);
+    expect(ledger.clicks).toBeLessThanOrEqual(1e12);
+    expect(ledger.bought['dough-bowl']).toBe(5_000);
+    expect(1.12 ** ledger.bought['dough-bowl']!).toBeLessThan(Infinity);
+    const ok = sanitizeBrezelbach({ version: STATE_VERSION, devices: { g1: { earned: 123456789.5, clicks: 4242, bought: { 'dough-bowl': 300 } } } });
+    expect(ok.devices.g1).toMatchObject({ earned: 123456789.5, clicks: 4242, bought: { 'dough-bowl': 300 } });
+  });
+});

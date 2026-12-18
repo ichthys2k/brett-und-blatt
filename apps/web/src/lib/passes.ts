@@ -1,4 +1,5 @@
 import { cleanCrest } from '@brett-und-blatt/engine';
+import { parseStored } from './damagedBackup';
 import { cleanPinLock, type PinLock } from './passLock';
 
 /*
@@ -148,7 +149,7 @@ function sanitizeList(value: unknown): PassEntry[] {
 export function createPassBook(store: Store) {
   const list = (): PassEntry[] => {
     try {
-      return sanitizeList(JSON.parse(store.get(PASSES_KEY) ?? 'null'));
+      return sanitizeList(parseStored(PASSES_KEY, store.get(PASSES_KEY), store));
     } catch {
       return [];
     }
