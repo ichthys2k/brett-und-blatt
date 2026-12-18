@@ -87,6 +87,8 @@ export const CLOCK_GRACE_MS = 1000;
 export const AWAY_AFTER_DISCONNECT_MS = 20_000;
 /** So lange wartet der Raum auf die Raumleitung, bevor ein anderes Mitglied sie übernimmt. */
 export const HOST_HANDOVER_MS = 60_000;
+/** Taverne und Dorf: Getrennte Mitglieder ohne Platz räumt `tick` nach so langer Zeit ab (Audit SRV-B-03). */
+export const STRANGERS_AWAY_MS = 2 * 60_000;
 /** Ein Raum ohne jede Aktivität wird nach dieser Zeit gelöscht. */
 export const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
 /** Für Fernpartien über Tage (asynchrone Züge): 30 Tage Lebensdauer. */
@@ -524,6 +526,31 @@ export class Room {
     return [...this.members.values()].filter((m) => m.disconnectedAt === null).length;
   }
 
+  /** Hat das Mitglied einen Platz (Spiel oder Lobby)? */
+  private isSeated(memberId: string): boolean {
+    return this.seatOf(memberId) !== null || this.lobby.seats.some((s) => s.kind === 'human' && s.memberId === memberId);
+  }
+
+  /** Kann das getrennte Mitglied entfernt werden (kein Platz, keine Leitung, kein Turnierplatz)? */
+  private removableAbsent(m: Member): boolean {
+    return m.disconnectedAt !== null && m.id !== this.hostId && !this.isSeated(m.id);
+  }
+
+  /**
+   * Der Raum ist voll: Getrennte Mitglieder ohne Platz zählen nicht dauerhaft mit (Audit SRV-B-03).
+   * Entfernt das am längsten getrennte und meldet, ob dadurch ein Platz frei wurde.
+   */
+  private evictAbsent(): boolean {
+    if (this.match) return false;
+    let oldest: Member | undefined;
+    for (const m of this.members.values()) {
+      if (this.removableAbsent(m) && (!oldest || m.disconnectedAt! < oldest.disconnectedAt!)) oldest = m;
+    }
+    if (!oldest) return false;
+    this.removeMember(oldest);
+    return true;
+  }
+
   /** Taverne oder Welt: Meldungen blenden Personen zeitweise aus (#916, #1869). */
   private moderated(): boolean {
     return this.tavern || this.worldRoom;
@@ -721,6 +748,11 @@ export class Room {
       this.deps.changed?.();
       return;
     }
+    if (this.strangers) {
+      for (const member of [...this.members.values()]) {
+        if (this.removableAbsent(member) && now - member.disconnectedAt! >= STRANGERS_AWAY_MS) this.removeMember(member);
+      }
+    }
     const corr = this.isCorrespondence();
     for (const member of this.members.values()) {
       if (member.disconnectedAt === null || member.awayByDisconnect) continue;
@@ -770,6 +802,7 @@ export class Room {
     const corr = this.isCorrespondence();
     for (const member of this.members.values()) {
       if (member.disconnectedAt === null) continue;
+      if (this.strangers && this.removableAbsent(member)) times.push(member.disconnectedAt + STRANGERS_AWAY_MS);
       if (!corr && !member.awayByDisconnect && this.phase === 'playing' && this.seatOf(member.id) !== null) {
         times.push(member.disconnectedAt + AWAY_AFTER_DISCONNECT_MS);
       }
@@ -997,7 +1030,7 @@ export class Room {
     let member = this.members.get(this.tokens.get(message.token) ?? '');
     if (!member) {
       const matchSeat = this.match ? this.match.config.tokens.indexOf(message.token) : -1;
-      if (this.members.size >= this.capacity() && matchSeat < 0) {
+      if (matchSeat < 0 && this.members.size >= this.capacity() && !this.evictAbsent()) {
         this.error(connectionId, 'roomFull', 'Der Raum ist voll.');
         return this.deps.close(connectionId);
       }

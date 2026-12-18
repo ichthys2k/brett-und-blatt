@@ -102,6 +102,42 @@ describe('Öffentliche Taverne (T9)', () => {
     expect(env.room.presentCount()).toBe(TAVERN_CAPACITY);
   });
 
+  it('getrennte Mitglieder halten die Taverne nicht dauerhaft besetzt (Audit SRV-B-03)', () => {
+    const env = setup();
+    for (let i = 0; i < TAVERN_CAPACITY; i += 1) {
+      env.client(`p${i}`).hello();
+      env.advance(10);
+      env.room.disconnect(`p${i}`);
+    }
+    expect(env.room.presentCount()).toBe(0);
+    const next = env.client('neu');
+    next.hello();
+    expect(env.closed.has('neu')).toBe(false);
+    expect(next.me().you).toBeTruthy();
+    expect(env.room.presentCount()).toBe(1);
+  });
+
+  it('tick räumt getrennte Mitglieder nach 2 Minuten ab, Wiedereinstieg davor geht (Audit SRV-B-03)', () => {
+    const env = setup();
+    const a = env.client('a');
+    const b = env.client('b');
+    a.hello();
+    b.hello();
+    env.room.disconnect('b');
+    env.advance(60_000);
+    env.room.tick();
+    expect(env.room.snapshot().members).toHaveLength(2);
+    // Wiedereinstieg mit demselben Token behält die Kennung.
+    const again = env.client('b2');
+    again.send({ type: 'hello', protocol: PROTOCOL_VERSION, token: 'token-b-0123456789abcdef', name: 'x', avatar: '🦊' });
+    expect(again.me().you).toBe(b.me().you);
+    env.room.disconnect('b2');
+    env.advance(2 * 60_000 + 1);
+    env.room.tick();
+    expect(env.room.snapshot().members).toHaveLength(1);
+    expect(env.room.nextWakeup()).toBeGreaterThan(1_000_000 + 60_000 + 2 * 60_000);
+  });
+
   it('zwei verschiedene Meldende blenden für 10 Minuten aus; Reaktionen der Person verschwinden', () => {
     const env = setup();
     const [a, b, c] = ['a', 'b', 'c'].map((id) => env.client(id));
