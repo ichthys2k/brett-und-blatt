@@ -32,6 +32,16 @@
  *   userData `ladderOut` = [nx, nz] gibt die waagerechte Richtung von der Leiterwand weg an (Absprung, Hüpfer oben);
  *   fehlt sie, gilt die Blickrichtung des Objekts (+Z gedreht um die Gierung), ohne Gierung keine Richtung (Ranke).
  *   Die Zone sollte 0,3 bis 0,5 m über die Kante der Leiter ragen: oben hüpft die Figur beim Verlassen auf die Kante.
+ *
+ * Schwimmen, Gleiten, Fliegen (#1823):
+ * - `trigger_water_<name>` (Aliase `schwimmen`, `becken`; nicht `wasser`, das bleibt eine Gefahr-Zone) ist ein Wasserbecken
+ *   (Sensor): Der Wasserspiegel liegt an der Oberkante des Quaders. Ab 0,45 m Wassertiefe schwimmt die Figur (Schwerkraft
+ *   aus); Stick bewegt, Sprung hüpft heraus, Stick zurück taucht, Sprung oder Stick vor taucht auf. Am Beckenrand greift
+ *   die Figur die Kante (Hochziehen) wie sonst auch. Die Zone sollte bis zum Spiegel reichen und nicht darüber.
+ * - `trigger_glide_<name>` (Aliase `gleiten`, `gleiter`) ist eine Gleitzone (Sensor): in der Luft gleitet die Figur
+ *   fallend, solange die Sprungtaste gehalten wird (langsames Sinken, Vorwärtstempo).
+ * - `trigger_fly_<name>` (Aliase `flug`, `auftrieb`) ist eine Auftriebszone (Sensor): in der Luft schwebt die Figur (keine
+ *   Schwerkraft), Sprungtaste steigt, Stick zurück sinkt schneller.
  */
 import type { Vec3 } from './types';
 
@@ -41,7 +51,7 @@ export const LEVEL_DRAWCALL_BUDGET = 100;
 
 export type LevelNodeRole = 'col_box' | 'col_mesh' | 'surface' | 'wall' | 'spawn' | 'goal' | 'trigger' | 'platform' | 'deco' | 'light' | 'visual';
 
-export type LevelTriggerKind = 'goal' | 'checkpoint' | 'spring' | 'hazard' | 'gate' | 'collectible' | 'trigger' | 'wind' | 'ladder';
+export type LevelTriggerKind = 'goal' | 'checkpoint' | 'spring' | 'hazard' | 'gate' | 'collectible' | 'trigger' | 'wind' | 'ladder' | 'water' | 'glide' | 'fly';
 
 /** Oberfläche eines Colliders (entspricht `SurfaceProps` der Physik, bleibt hier ohne Abhängigkeit). */
 export interface LevelSurface {
@@ -100,6 +110,15 @@ const TRIGGER_KIND_ALIASES: Readonly<Record<string, LevelTriggerKind>> = {
   ladder: 'ladder',
   leiter: 'ladder',
   ranke: 'ladder',
+  water: 'water',
+  schwimmen: 'water',
+  becken: 'water',
+  glide: 'glide',
+  gleiten: 'glide',
+  gleiter: 'glide',
+  fly: 'fly',
+  flug: 'fly',
+  auftrieb: 'fly',
   lerntor: 'gate',
   raetseltor: 'gate',
   tor: 'gate',
