@@ -41,6 +41,10 @@ export function goalMatches(match: GoalMatch, event: QuestEvent): boolean {
       const e = event as Extract<QuestEvent, { kind: 'lockOpened' }>;
       return match.chainId === e.chainId && (match.lock === undefined || match.lock === e.lock);
     }
+    case 'customerServed': {
+      const e = event as Extract<QuestEvent, { kind: 'customerServed' }>;
+      return match.stand === e.stand;
+    }
   }
 }
 

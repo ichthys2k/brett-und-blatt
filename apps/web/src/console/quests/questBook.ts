@@ -8,7 +8,7 @@ import { paths } from '../../lib/router';
  * Nichts davon verändert den Quest-Stand.
  */
 
-export const QUEST_PAGES = ['open', 'raetsel', 'stamps', 'done'] as const;
+export const QUEST_PAGES = ['open', 'raetsel', 'stand', 'stamps', 'done'] as const;
 export type QuestPage = (typeof QUEST_PAGES)[number];
 
 /** Die Seite aus der Adresse (`?seite=…`); unbekannt oder fehlend: Offen. */
@@ -103,4 +103,10 @@ export function questLockHref(entry: Pick<QuestEntry, 'def' | 'view'>): string |
   if (entry.view.status !== 'open') return null;
   const id = questChainId(entry.def);
   return id ? paths.riddle(id) : null;
+}
+
+/** Adresse „Zum Stand“: nur bei offenen Quests, die Kundschaft am Brezelstand zählen (#1769); sonst `null`. */
+export function questStandHref(entry: Pick<QuestEntry, 'def' | 'view'>): string | null {
+  if (entry.view.status !== 'open') return null;
+  return entry.def.goals.some((g) => g.match.kind === 'customerServed') ? paths.stand : null;
 }

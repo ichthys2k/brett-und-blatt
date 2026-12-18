@@ -11,10 +11,11 @@ import { ConsoleStamps, ConsoleTrophies } from '../pass/PassRewards';
 import { QUEST_PAGES, backzeitNote, doneEntries, openEntries, parseQuestPage, rewardLabel, type QuestPage } from './questBook';
 import { QuestDoneList, QuestOpenList } from './QuestLists';
 import { RiddlePage } from './RiddlePage';
+import { StandPlayer } from './StandPlayer';
 
 type MessageKey = Parameters<typeof t>[0];
 
-const ICONS: Record<QuestPage, string> = { open: '📜', raetsel: '🔑', stamps: '🔖', done: '✅' };
+const ICONS: Record<QuestPage, string> = { open: '📜', raetsel: '🔑', stand: '🥨', stamps: '🔖', done: '✅' };
 
 /**
  * Quest-Buch (#1652, Vorhaben #1648): ein Buch mit den Seiten Offen, Stempel und Pokale und Geschafft. Die Seite
@@ -92,6 +93,7 @@ export function ConsoleQuestBook({ tab, chain }: { tab?: string; chain?: string 
               </div>
               {current === 'open' && <QuestOpenList entries={open} onProblem={setProblem} />}
               {current === 'raetsel' && <RiddlePage chain={chain} />}
+              {current === 'stand' && <StandPlayer />}
               {current === 'stamps' && (
                 <>
                   <ConsoleStamps />

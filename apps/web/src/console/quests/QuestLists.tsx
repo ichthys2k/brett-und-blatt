@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { t } from '../../i18n';
 import { backzeitWaits } from '../../lib/questRewards';
 import type { QuestEntry } from '../../lib/questSources';
-import { choosableEntries, chosenText, collectableEntries, rewardLabel, questLockHref, questWorldHref, rewardsText } from './questBook';
+import { choosableEntries, chosenText, collectableEntries, rewardLabel, questLockHref, questStandHref, questWorldHref, rewardsText } from './questBook';
 
 /** Die Listen „Offen“ und „Geschafft“ des Quest-Buchs (#1652), getrennt vom Rahmen, damit sie ohne Pass-Seiten rendern. */
 
@@ -53,6 +53,7 @@ export function QuestRow({ entry, doneAt, claimed, onProblem }: { entry: QuestEn
   // Eine Quest hat entweder einen Einstieg (Klassenaufgabe) oder ein Welt-Ziel; „Zur Welt“ ist eine Adresse, kein Fenster.
   const worldHref = canStart ? null : questWorldHref(entry);
   const lockHref = canStart || worldHref ? null : questLockHref(entry);
+  const standHref = canStart || worldHref || lockHref ? null : questStandHref(entry);
   const label = `${def.title}: ${view.goals.map((g) => `${g.text}, ${t('quests.goalOf', { n: Math.min(g.n, g.target), target: g.target })}`).join('; ')}`;
   return (
     <KnsListItem
@@ -64,6 +65,7 @@ export function QuestRow({ entry, doneAt, claimed, onProblem }: { entry: QuestEn
       {...(canStart ? { trailing: `${t('quests.go')} ›`, onActivate: () => void Promise.resolve(start?.()).then((problem) => onProblem(problem ?? null), () => onProblem(t('quests.startFailed'))) } : {})}
       {...(worldHref ? { trailing: `${t('quests.toWorld')} ›`, href: worldHref } : {})}
       {...(lockHref ? { trailing: `${t('quests.toLocks')} ›`, href: lockHref } : {})}
+      {...(standHref ? { trailing: `${t('quests.toStand')} ›`, href: standHref } : {})}
     />
   );
 }

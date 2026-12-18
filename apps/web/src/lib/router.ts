@@ -294,6 +294,7 @@ export const paths = {
   /** Quest-Buch (#1652). */
   quests: '#/questbuch',
   /** Rätselkette (#1770): eingebaute Kennung oder der Text einer geteilten Kette; Seite „Rätsel“ des Quest-Buchs. */
+  stand: '#/questbuch?seite=stand',
   riddle: (chain: string) => `#/questbuch?seite=raetsel&kette=${encodeURIComponent(chain)}`,
   /** Bewegungslabor (#1759 M0). */
   movementLab: '#/bewegungslabor',

@@ -268,6 +268,17 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     rewardChoice: true,
     rewards: [{ kind: 'figurePart', part: 'haare:stoppel' }, { kind: 'figurePart', part: 'haare:seitlich' }, { kind: 'figurePart', part: 'haare:wuschel' }],
   },
+  // Brezelstand (#1769): fünf Kundinnen und Kunden mit Kassen-Aufgaben (Summe rechnen, Wechselgeld herausgeben). Gezählt wird nur, wer richtig
+  // bedient wurde (`customerServed`), nie ein Fehlversuch; ohne Zeitdruck, ohne Verfall. Belohnung: feste Backzeit gegen die Tagesration.
+  {
+    id: 'stand:brezelstand',
+    title: 'Führe den Brezelstand einen Tag',
+    text: 'Bäckerin Gans braucht eine Pause und überlässt dir den Brezelstand. Rechne die Waren zusammen, nimm das Geld und gib das Wechselgeld heraus, ganz in deinem Tempo.',
+    giver: 'Bäckerin Gans',
+    source: 'builtin',
+    goals: [{ id: 'kundschaft', text: 'Bediene 5 Kundinnen und Kunden am Brezelstand', match: { kind: 'customerServed', stand: 'brezelstand' }, target: 5 }],
+    rewards: [{ kind: 'backzeit', minutes: 15 }],
+  },
 ];
 
 const sources = new Set<QuestSource>();

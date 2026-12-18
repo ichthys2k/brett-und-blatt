@@ -4555,6 +4555,64 @@
   margin: var(--kns-gap);
 }
 
+/* Brezelstand (#1769): Kundschaft, Waren, Summe und Kasse im Quest-Buch und im Fenster der Welt. */
+:root[data-shell='console'] .kns-stand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kns-gap);
+  min-width: 0;
+}
+
+:root[data-shell='console'] .kns-stand-wares {
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.5 * var(--kns-u));
+  margin: 0;
+  padding: 0 calc(2 * var(--kns-u));
+  list-style: none;
+}
+
+:root[data-shell='console'] .kns-stand-wares li {
+  display: flex;
+  gap: calc(1.5 * var(--kns-u));
+  align-items: baseline;
+  font-size: 1.1rem;
+}
+
+:root[data-shell='console'] .kns-stand-wares li strong {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-shell='console'] .kns-stand-total,
+:root[data-shell='console'] .kns-stand-note {
+  margin: 0;
+  padding-inline: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-stand-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kns-gap);
+  align-items: flex-start;
+  padding-inline: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-stand-till {
+  padding: calc(1.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-stand-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(1.5 * var(--kns-u));
+  padding-block-start: calc(1.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-stand a.kns-button {
+  text-decoration: none;
+}
+
 /* Öffentliches Dorf (#1837): Füllstand und Leute-Liste rechts unter der Kopfleiste der Welt. */
 .kns-dorf-panel {
   position: fixed;

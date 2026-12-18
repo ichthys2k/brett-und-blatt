@@ -1,9 +1,10 @@
-import { LineLazy, MalkreuzLazy, NumberLineLazy, PlaceValueLazy, ScaleLazy, WrittenCalcLazy } from './register';
+import { CashierLazy, LineLazy, MalkreuzLazy, NumberLineLazy, PlaceValueLazy, ScaleLazy, WrittenCalcLazy } from './register';
 
 export { AnswerInput } from './AnswerInput';
 export { answerToolComponent, registerAnswerTool, unregisterAnswerTool } from './registry';
 export type { AnswerToolComponent, AnswerToolProps, AnswerToolSettings, ClassToolDefault } from './types';
-export { LineLazy, MalkreuzLazy, NumberLineLazy, PlaceValueLazy, ScaleLazy, WrittenCalcLazy };
+export { CashierLazy, LineLazy, MalkreuzLazy, NumberLineLazy, PlaceValueLazy, ScaleLazy, WrittenCalcLazy };
+export type { CashierProps } from './kasse/Cashier';
 export type { LineProps } from './gerade/Line';
 export type { MalkreuzProps } from './malkreuz/Malkreuz';
 export type { ScaleProps } from './waage/Scale';
