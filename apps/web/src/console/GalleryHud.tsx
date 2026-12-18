@@ -1,5 +1,6 @@
 import {
   AmountBar,
+  CommandCard,
   ContainerWindow,
   Crosshair,
   EventFeed,
@@ -10,19 +11,35 @@ import {
   KeyLegend,
   LayoutPicker,
   RadialMenu,
+  RecipeBook,
   StatusBars,
   TouchCluster,
   useEventFeed,
   useHudPrefs,
 } from '@brett-und-blatt/hud';
-import { applyIntent, createContainer, hudSizeFactor, legendEntries, resolveHotbar, type Containers, type HudIntent, type HudSpec, type ItemId } from '@brett-und-blatt/hud/light';
+import {
+  applyIntent,
+  countOf,
+  createContainer,
+  createCraftQueue,
+  hudSizeFactor,
+  legendEntries,
+  resolveHotbar,
+  runCraftQueue,
+  type Containers,
+  type CraftQueue,
+  type HudIntent,
+  type HudSpec,
+  type ItemId,
+} from '@brett-und-blatt/hud/light';
 import { KnsButton, KnsSection } from '@brett-und-blatt/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 /*
  * Abschnitt „HUD“ der Schauseite (#1804, H1): die React-Bausteine aus `@brett-und-blatt/hud` mit Beispieldaten. Wird erst
  * beim Öffnen des Reiters nachgeladen, damit das Startbündel nicht wächst. Die Texte sind Beispiele.
  * H2 (#1805): dazu Tastenleiste, Daumengruppe, Radialmenü und die Layout-Einstellung des Geräts.
+ * H4 (#1807): Rezeptbuch mit Warteschlange (ein Rezept dauert ein paar Sekunden, eines braucht eine Station) und Befehlskarte.
  */
 
 const SPEC: HudSpec = {
@@ -63,6 +80,12 @@ const SPEC: HudSpec = {
     { id: 'bag', label: 'Beutel', verb: 'Beutel', icon: { kind: 'glyph', name: 'rucksack' }, group: 'inventory' },
     { id: 'mode', label: 'Bauen', verb: 'Bauen', icon: { kind: 'glyph', name: 'werkzeug' }, group: 'build' },
   ],
+  recipes: [
+    { id: 'fenster', name: 'Fenster', needs: [{ item: 'glas', count: 2 }, { item: 'holz', count: 1 }], makes: [{ item: 'glas', count: 1 }] },
+    { id: 'schaufel', name: 'Schaufel', needs: [{ item: 'holz', count: 2 }, { item: 'stein', count: 1 }], makes: [{ item: 'schaufel', count: 1 }], seconds: 4 },
+    { id: 'mauer', name: 'Mauerstück', needs: [{ item: 'stein', count: 4 }], makes: [{ item: 'stein', count: 2 }], station: 'werkbank' },
+  ],
+  stations: [{ id: 'werkbank', label: 'Werkbank' }],
   bindings: [],
   modes: [{ id: 'laufen', label: 'Laufen', hotbar: 'leiste', touchActions: ['use'], pointer: 'locked', crosshair: 'dot', dpad: 'move' }],
   widgets: ['hotbar', 'bagButton', 'modeButton', 'goal', 'status', 'feed', 'crosshair'],
@@ -101,6 +124,21 @@ export default function GalleryHud() {
   const actionOf = (id: string) => SPEC.actions.find((a) => a.id === id)!;
   const [prefs, setPrefs] = useHudPrefs();
   const [radial, setRadial] = useState(false);
+  const [queue, setQueue] = useState<CraftQueue>(createCraftQueue);
+  const [cardPage, setCardPage] = useState('bauen');
+  const [command, setCommand] = useState('mauer');
+  // Warteschlange des Rezeptbuchs: jede Viertelsekunde weiterzählen, fertige Aufträge landen im Beutel.
+  const { push } = feed;
+  useEffect(() => {
+    if (queue.jobs.length === 0) return;
+    const t = window.setTimeout(() => {
+      const r = runCraftQueue(containers, SPEC.items, SPEC, queue, 0.25);
+      setQueue(r.queue);
+      if (r.containers !== containers) setContainers(r.containers);
+      for (const ev of r.events) if (ev.kind === 'crafted') push('Fertig hergestellt', 'success');
+    }, 250);
+    return () => window.clearTimeout(t);
+  }, [queue, containers, push]);
   return (
     <>
       <KnsSection title="HudRoot" hint="Setzt die Bausteine nach placeWidgets in Zonen; Fenster liegen darüber. Ziffern 1–6 wählen, Umschalt-Klick im Fenster verschiebt.">
@@ -142,6 +180,61 @@ export default function GalleryHud() {
               Angeheftete Zeile
             </KnsButton>
           </div>
+        </div>
+      </KnsSection>
+      <KnsSection title="RecipeBook" hint="Rezepte aus der HudSpec mit Zutaten aus dem Beutel; mit Herstellungszeit in die Warteschlange, Abbrechen gibt die Zutaten zurück.">
+        <div className="p-4">
+          <RecipeBook
+            recipes={SPEC.recipes ?? []}
+            items={SPEC.items}
+            have={(item) => countOf([containers.beutel!], item)}
+            {...(SPEC.stations ? { stations: SPEC.stations } : {})}
+            near={[]}
+            queue={queue}
+            onCraft={(recipe, times) => {
+              const result = applyIntent(containers, SPEC.items, SPEC, { seq, by: ME.id, base: {}, intent: { type: 'craft', recipe: recipe.id, times, from: ['beutel'], to: 'beutel' } }, { queue });
+              setSeq((n) => n + 1);
+              if (!result.ok) return feed.push('Geht gerade nicht.', 'warning');
+              setContainers(result.containers);
+              if (result.queue) setQueue(result.queue);
+            }}
+            onCancel={(job) => {
+              const result = applyIntent(containers, SPEC.items, SPEC, { seq, by: ME.id, base: {}, intent: { type: 'cancelCraft', job } }, { queue });
+              setSeq((n) => n + 1);
+              if (result.ok) {
+                setContainers(result.containers);
+                if (result.queue) setQueue(result.queue);
+              }
+            }}
+          />
+        </div>
+      </KnsSection>
+      <KnsSection title="CommandCard" hint="Höchstens neun Befehle im Raster 3 × 3, Seiten zum Blättern; Ziffern 1–9 wählen, am Controller LB/RB.">
+        <div className="p-4">
+          <CommandCard
+            label="Baukasten"
+            pages={[
+              { id: 'bauen', label: 'Bauen' },
+              { id: 'werkzeug', label: 'Werkzeug' },
+            ]}
+            page={cardPage}
+            onPage={setCardPage}
+            commands={(cardPage === 'bauen'
+              ? [
+                  { action: 'mauer', label: 'Mauer', icon: { kind: 'glyph', name: 'mauer' } },
+                  { action: 'zelt', label: 'Zelt', icon: { kind: 'glyph', name: 'zelt' }, note: '3 Sterne' },
+                  { action: 'burg', label: 'Burg', icon: { kind: 'glyph', name: 'burg' }, disabled: true, reason: 'Kostet 9 Sterne, du hast 4' },
+                ]
+              : [
+                  { action: 'drehen', label: 'Drehen', icon: { kind: 'glyph', name: 'neuladen' } },
+                  { action: 'abreissen', label: 'Abreißen', icon: { kind: 'glyph', name: 'papierkorb' } },
+                ]
+            ).map((c) => ({ ...c, icon: c.icon as { kind: 'glyph'; name: string }, pressed: c.action === command }))}
+            onCommand={(action) => {
+              setCommand(action);
+              feed.push(`Gewählt: ${action}`);
+            }}
+          />
         </div>
       </KnsSection>
       <KnsSection title="AmountBar" hint="Menge beim Verschieben: 1, Hälfte, Alle und Feinschritt; Mausrad ändert die Zahl.">
