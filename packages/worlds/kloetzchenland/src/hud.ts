@@ -5,6 +5,7 @@ import { VOXEL_BLOCK_DEFS } from '@brett-und-blatt/welt3d/light';
  * HUD von Klötzchenland als Daten (HUD-Vorhaben #1802, H0 #1803; Spezifikation docs/spiele/hud-inventar.md, 6 und 7.1).
  * Ein Zählbeutel (`pouch`, Entscheidung 2), eine Leiste aus virtuellen Plätzen, die aus dem Beutel zählen, sechs kleine
  * Rezepte. `kreislauf.ts` rechnet über diese Tabelle und `@brett-und-blatt/hud/light`; die Oberfläche zieht in H1 um.
+ * H4 (#1807): Basteln über das Rezeptbuch, im Raum zusätzlich die gemeinsame Kiste (`kiste.ts`).
  */
 
 /** Schlüssel der Fundstücke: Blockschlüssel plus `zweig`. */
@@ -73,6 +74,9 @@ export const KLOETZCHEN_RECIPES: readonly RecipeDef[] = [
 
 /** Kennung des Zählbeutels. */
 export const BEUTEL_ID = 'beutel';
+/** Gemeinsame Kiste im Raum (H4 #1807): feste Plätze, die Raumleitung entscheidet (`authority: 'host'`). */
+export const KISTE_ID = 'kiste';
+export const KISTE_SIZE = 12;
 
 export const KLOETZCHEN_HUD: HudSpec = {
   world: 'kloetzchenland',
@@ -81,7 +85,10 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { id: 'natur', label: 'Funde' },
     { id: 'gebaut', label: 'Gebastelt' },
   ],
-  containers: [{ id: BEUTEL_ID, label: 'Beutel', form: 'pouch', size: KLOETZCHEN_ITEMS.length, authority: 'local' }],
+  containers: [
+    { id: BEUTEL_ID, label: 'Beutel', form: 'pouch', size: KLOETZCHEN_ITEMS.length, authority: 'local' },
+    { id: KISTE_ID, label: 'Gemeinsame Kiste', form: 'grid', size: KISTE_SIZE, authority: 'host' },
+  ],
   hotbars: [
     {
       id: 'leiste',
@@ -122,6 +129,10 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { id: 'bauen', label: 'Bauen', hotbar: 'leiste', touchActions: ['jump', 'secondary', 'use'], pointer: 'locked', crosshair: 'dot', dpad: 'hud' },
   ],
   widgets: ['hotbar', 'goal', 'crosshair', 'feed', 'touchMove', 'touchLook', 'touchActions', 'bagButton', 'modeButton', 'menuButton', 'radialButton', 'keyLegend'],
-  transfer: [],
+  // Schnellverschieben zwischen Beutel und gemeinsamer Kiste (nur im Raum sichtbar); allein legt „Rüberlegen“ auf die Leiste.
+  transfer: [
+    { from: BEUTEL_ID, to: [KISTE_ID] },
+    { from: KISTE_ID, to: [BEUTEL_ID] },
+  ],
   allowDrop: false,
 };

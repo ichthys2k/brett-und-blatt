@@ -13,10 +13,13 @@
   color: var(--color-ink, #1f2a33);
 }
 
-/* Fenster und Daumenknöpfe liegen außerhalb der Wurzel (Dialog, Touch-Ebene der Welt), brauchen dieselben Farben. */
+/* Fenster und Daumenknöpfe liegen außerhalb der Wurzel (Dialog, Touch-Ebene der Welt), brauchen dieselben Farben;
+   Rezeptbuch und Befehlskarte stehen auch allein (Schauseite). */
 .hud-root,
 .hud-window,
-.hud-thumbs {
+.hud-thumbs,
+.hud-recipes,
+.hud-card {
   --hud-panel: color-mix(in srgb, var(--color-surface, #fffaf0) 90%, transparent);
   --hud-line: var(--color-line, #d5c8b1);
   --hud-accent: var(--color-accent, #2f6c3d);
@@ -844,4 +847,201 @@
   .hud-cell-held {
     animation: none;
   }
+}
+
+/* --- Rezeptbuch (H4 #1807): Liste aus `KnsList`, Auswahl mit Mengenleiste, Warteschlange mit Fortschritt --- */
+.hud-recipes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kns-u, 8px);
+}
+
+.hud-recipes-title,
+.hud-queue-title {
+  margin: 0;
+  font-size: 1em;
+}
+
+.hud-recipe-list .hud-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.hud-recipe-chosen .kns-list-main {
+  outline: 3px solid var(--hud-accent);
+  outline-offset: -3px;
+}
+
+.hud-recipe-blocked .kns-list-title {
+  color: var(--color-ink-muted, #5b6670);
+}
+
+.hud-recipe-state {
+  font-size: var(--kns-text-s, 1rem);
+  font-weight: 600;
+  color: var(--hud-accent);
+}
+
+.hud-recipe-state-block {
+  color: var(--color-ink-muted, #5b6670);
+}
+
+.hud-recipe-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kns-u, 8px);
+  padding: var(--kns-u, 8px);
+  border: 2px solid var(--hud-line);
+  border-radius: var(--hud-radius);
+  /* Bleibt unten im Fenster stehen, auch wenn die Rezeptliste lang ist und weiter oben gewählt wurde. */
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--color-surface, #fffaf0);
+  box-shadow: 0 -6px 14px rgb(0 0 0 / 0.12);
+}
+
+.hud-recipe-detail-text {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.hud-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hud-queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hud-queue-job {
+  display: grid;
+  grid-template-columns: minmax(6em, auto) minmax(4em, 1fr) auto auto;
+  align-items: center;
+  gap: var(--kns-u, 8px);
+}
+
+.hud-queue-bar {
+  position: relative;
+  display: block;
+  height: 12px;
+  border: 2px solid var(--hud-line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.hud-queue-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--hud-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hud-queue-fill {
+    transition: width 0.25s linear;
+  }
+}
+
+/* --- Befehlskarte (H4 #1807): Raster 3 × 3 aus `KnsIconButton`, Kopfzeile zum Blättern bei mehreren Seiten --- */
+.hud-zone-commandCard {
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+
+.hud-card {
+  --hud-slot-size: var(--hud-slot, 56px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  /* Allein (Schauseite) nicht breiter als drei Fernseh-Knöpfe; in der Zone gibt `placeWidgets` die Breite vor. */
+  max-width: calc(3 * 72px + 12px);
+  pointer-events: auto;
+}
+
+.hud-card-head {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  border-radius: var(--hud-radius);
+  background: var(--hud-panel);
+}
+
+.hud-card-step {
+  min-width: 44px;
+  min-height: 44px;
+  border: 2px solid var(--hud-line);
+  border-radius: var(--hud-radius);
+  background: var(--color-surface, #fffaf0);
+  color: inherit;
+  font-size: 1.4em;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hud-card-page {
+  overflow: hidden;
+  font-weight: 700;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.hud-command {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  /* Symbolgröße folgt der Knopfbreite (48 px am Handy, 56 am Desktop, 72 am Fernseher). */
+  container-type: inline-size;
+}
+
+.hud-command .hud-command-button,
+:root[data-shell='console'] .hud-command .hud-command-button {
+  width: 100%;
+  min-width: 44px;
+  aspect-ratio: 1;
+  height: auto;
+  border-radius: var(--hud-radius);
+  background: var(--hud-panel);
+}
+
+.hud-command .hud-command-button[aria-pressed='true'] {
+  outline: 3px solid var(--hud-accent);
+  outline-offset: 1px;
+}
+
+.hud-command-selected .hud-command-button {
+  box-shadow: 0 0 0 4px var(--hud-accent);
+}
+
+.hud-command .hud-icon {
+  width: 55cqi;
+  height: 55cqi;
+}
+
+.hud-command-key {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  line-height: 1;
+  font-weight: 800;
+  font-size: 0.8em;
+  opacity: 0.75;
+  pointer-events: none;
 }
