@@ -394,3 +394,73 @@
   font-weight: 800;
   text-decoration: underline;
 }
+
+/* Einladungen, Gruppe und Namensband (#1870/#1871): feste Farben und Symbole, nie ein frei gewählter Name. */
+.kzl-einladungen {
+  position: absolute;
+  left: 50%;
+  top: 4.2rem;
+  transform: translateX(-50%);
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-width: min(92vw, 30rem);
+}
+.kzl-einladung {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid #1b2631;
+  border-radius: 0.9rem;
+  background: #fffdf5;
+  color: #1b2631;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+}
+.kzl-karte-zusammen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.kzl-gruppe,
+.kzl-gruppe-hinweis {
+  margin: 0 0 0.75rem;
+}
+.kzl-gruppe-titel {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+.kzl-gruppe-liste {
+  margin: 0 0 0.6rem;
+  padding-left: 1.2rem;
+}
+.kzl-gruppenband {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border: 2px solid #1b2631;
+  border-radius: 0.6rem;
+  font-weight: 800;
+}
+.kzl-baender {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 5;
+}
+.kzl-band {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0.1rem 0.55rem;
+  border: 2px solid #1b2631;
+  border-radius: 0.6rem;
+  font-weight: 800;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+  will-change: transform;
+}

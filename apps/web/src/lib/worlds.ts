@@ -61,6 +61,10 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   reactionChoices?: readonly WorldReactionChoice[];
   /** Wahl aus dem Radialmenü der Welt; die Web-App setzt daraus `reaction`. */
   onReactionPick?: (id: string) => void;
+  /** Gruppen-Raum (L4 #1871): legt einen privaten Welt-Raum an und gibt den Code zurück, ohne ihn zu betreten. */
+  onCreateGroupRoom?: () => Promise<string | null>;
+  /** Betritt einen Raum mit Code (für die Gruppe); der Code erscheint nie auf dem Bildschirm. */
+  onEnterRoom?: (code: string) => void;
 }
 
 export type WorldUiComponent = ComponentType<WorldUiComponentProps>;
