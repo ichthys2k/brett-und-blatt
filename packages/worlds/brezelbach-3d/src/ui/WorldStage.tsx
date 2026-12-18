@@ -52,6 +52,7 @@ import {
   type WorldContextMetrics,
   type WorldNetChannelMode,
   type WorldRoomBridge,
+  VoiceMarks,
 } from '@brett-und-blatt/welt3d';
 import { ownReactionClip, type WorldReaction, type WorldRunHooks } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
@@ -1332,6 +1333,7 @@ export function Brezel3dStage({
                 seed={hashMemberSeed(member.id)}
               />
             ))}
+            <VoiceMarks selfPoseRef={playerPoseRef} memberIds={remoteMembers.map((m) => m.id)} getPoseRef={getRemotePoseRef} />
           </group>
         </group>
       </Canvas>

@@ -1,3 +1,5 @@
+import { voiceAudibility, worldVoiceBus } from '@brett-und-blatt/welt3d/light';
+import { useEffect } from 'react';
 import type { RoomConnection, RoomState } from '../lib/online';
 import { useVoice } from '../lib/voice';
 import { VoiceMenu } from './VoiceMenu';
@@ -8,6 +10,39 @@ import { VoiceMenu } from './VoiceMenu';
  */
 export function RoomVoice({ connection, state }: { connection: RoomConnection | null; state: RoomState | null }) {
   const { voice, voiceState } = useVoice(connection, state);
+  const you = state?.status === 'open' ? state.you : null;
+
+  // Nähe-Stimmen: Stimmen kommen aus der Richtung der Figur und werden mit dem Abstand leiser; wer spricht,
+  // bekommt über dem Kopf ein Lautsprecher-Zeichen (`VoiceMarks` in der Bühne).
+  useEffect(() => {
+    if (!voice) return;
+    voice.setSpatial(true);
+    voice.setDistance(2, 1.2);
+    const placed = new Set<string>();
+    const timer = window.setInterval(() => {
+      const bus = worldVoiceBus;
+      const me = bus.listener;
+      if (me) {
+        const [fx, fy, fz] = me.forward;
+        voice.listen([me.pos[0], me.pos[1], me.pos[2]], [fx, fy, fz], [0, 1, 0]);
+      }
+      for (const [id, at] of bus.positions) {
+        placed.add(id);
+        voice.place(id, [at[0], at[1], at[2]]);
+        const d = me ? Math.hypot(at[0] - me.pos[0], at[1] - me.pos[1], at[2] - me.pos[2]) : 0;
+        voice.setAudible(id, voiceAudibility(d));
+      }
+    }, 100);
+    return () => {
+      window.clearInterval(timer);
+      for (const id of placed) voice.setAudible(id, 1);
+    };
+  }, [voice]);
+
+  useEffect(() => {
+    worldVoiceBus.setSpeaking(voiceState.speaking, you);
+  }, [voiceState.speaking, you]);
+
   const room = state?.status === 'open' ? state.room : null;
   if (!connection || !room || !state || state.status !== 'open' || room.voiceOff === 'public') return null;
   return (

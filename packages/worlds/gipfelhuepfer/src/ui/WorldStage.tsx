@@ -95,6 +95,7 @@ import {
   createWorldVrStore,
   useWorldVrPresenting,
   type WorldVrStore,
+  VoiceMarks,
 } from '@brett-und-blatt/welt3d';
 import { ownReactionClip, type WorldReaction, type WorldReactionChoice, type WorldRunFinish } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -2139,6 +2140,7 @@ export function GipfelStage({
               seed={hashMemberSeed(member.id)}
             />
           ))}
+          <VoiceMarks selfPoseRef={playerPoseRef} memberIds={remoteMembers.map((m) => m.id)} getPoseRef={getRemotePoseRef} />
         </group>
         <WorldVrBridge store={vr} />
         {vrPresenting && xrHud && (
