@@ -1,3 +1,4 @@
+import { FIXED_STEP } from '@brett-und-blatt/physik3d/character';
 import {
   BLOCK_AIR,
   BLOCK_STONE,
@@ -15,7 +16,7 @@ import {
   generateVoxelChunk,
   raycastVoxel,
   stepFigureAnim,
-  stepVoxelCharacter,
+  stepVoxelMotion,
   worldToChunkCoord,
   wouldBlockOverlapPlayer,
   type ChunkCoord,
@@ -156,6 +157,8 @@ function clonePlayer(p: KloetzchenPlayerState): KloetzchenPlayerState {
       inWater: p.character.inWater,
       coyoteTimer: p.character.coyoteTimer,
       jumpBufferTimer: p.character.jumpBufferTimer,
+      // Bewegungszustand (Hecht, Wand, Kante, Leiter, Stolpern) ist reines JSON; tiefe Kopie
+      ...(p.character.motion ? { motion: JSON.parse(JSON.stringify(p.character.motion)) } : {}),
     },
     yaw: p.yaw,
     pitch: p.pitch,
@@ -353,7 +356,13 @@ export const worldModule: WorldModule<KloetzchenState, KloetzchenNetEvent, Kloet
       const yaw = prevP.yaw + rawIn.lookDelta[0];
       const pitch = Math.max(-1.35, Math.min(1.35, prevP.pitch + rawIn.lookDelta[1]));
 
-      const character = stepVoxelCharacter(prevP.character, rawIn, yaw, safeDt, getBlock);
+      // Feste Teilschritte von höchstens 1/60 s (Welten M7): gleiche Bewegung wie in der Bühne, Flanken nur im ersten.
+      const subSteps = Math.max(1, Math.ceil(safeDt / FIXED_STEP - 1e-6));
+      let character = prevP.character;
+      for (let k = 0; k < subSteps; k += 1) {
+        const stepInput = k === 0 ? rawIn : { ...rawIn, jumpPressed: false, actionPressed: false };
+        character = stepVoxelMotion(character, stepInput, yaw, safeDt / subSteps, getBlock).state;
+      }
 
       let action: string | null = null;
       if (rawIn.primaryPressed) {

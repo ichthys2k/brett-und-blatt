@@ -1983,6 +1983,9 @@ importers:
       '@brett-und-blatt/online':
         specifier: workspace:*
         version: link:../online
+      '@brett-und-blatt/physik3d':
+        specifier: workspace:*
+        version: link:../physik3d
       '@brett-und-blatt/rtc':
         specifier: workspace:*
         version: link:../rtc
@@ -2088,6 +2091,9 @@ importers:
       '@brett-und-blatt/online':
         specifier: workspace:*
         version: link:../../online
+      '@brett-und-blatt/physik3d':
+        specifier: workspace:*
+        version: link:../../physik3d
       '@brett-und-blatt/ui':
         specifier: workspace:*
         version: link:../../ui
@@ -2119,6 +2125,9 @@ importers:
       '@brett-und-blatt/online':
         specifier: workspace:*
         version: link:../../online
+      '@brett-und-blatt/physik3d':
+        specifier: workspace:*
+        version: link:../../physik3d
       '@brett-und-blatt/ui':
         specifier: workspace:*
         version: link:../../ui

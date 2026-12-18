@@ -53,6 +53,12 @@ export const DEFAULT_BLOCK_TILES = [
   'lehm',
   'moos',
   'eis',
+  'pilz',
+  'band-ost',
+  'band-west',
+  'band-sued',
+  'band-nord',
+  'leiter',
 ];
 
 const BLOCK_COLORS = {
@@ -303,6 +309,37 @@ export function synthesizeBlockTileRgba(tileId, size) {
         const bar = Math.abs(u - 0.5) < 0.04 || Math.abs(v - 0.5) < 0.04;
         if (edge < 0.1 || bar) rgb = [58, 42, 30];
         else rgb = mixRgb([255, 232, 140], [255, 196, 84], Math.min(1, Math.hypot(u - 0.5, v - 0.5) * 1.6));
+      } else if (tileId === 'pilz') {
+        // Sprungpilz (Welten M7): rote Kappe mit weißen Tupfen, gleichmäßig verteilt, nahtlos kachelbar
+        const n = fbmPeriodic(u, v, 281);
+        rgb = mixRgb([196, 52, 42], [226, 84, 62], n * 0.8);
+        const cells = 3;
+        const cu = (u * cells) % 1 - 0.5;
+        const cv = (v * cells) % 1 - 0.5;
+        const row = Math.floor(v * cells);
+        const shiftU = (((u * cells + (row % 2) * 0.5) % 1) + 1) % 1 - 0.5;
+        if (Math.hypot(shiftU, cv) < 0.22 + 0.04 * Math.sin(cu * 6)) rgb = mixRgb([248, 242, 226], [255, 255, 246], n);
+      } else if (tileId.startsWith('band-')) {
+        // Förderband (Welten M7): dunkles Band mit gelben Pfeilspitzen in Laufrichtung (Bild oben = Norden, rechts = Osten)
+        let a;
+        let c;
+        if (tileId === 'band-ost') { a = u; c = v - 0.5; }
+        else if (tileId === 'band-west') { a = 1 - u; c = v - 0.5; }
+        else if (tileId === 'band-nord') { a = 1 - v; c = u - 0.5; }
+        else { a = v; c = u - 0.5; }
+        const n = fbmPeriodic(u, v, 293);
+        rgb = mixRgb([66, 66, 74], [88, 88, 98], n);
+        const rail = Math.abs(c) > 0.4;
+        const phase = (((a * 2 - Math.abs(c) * 1.1) % 1) + 1) % 1;
+        if (rail) rgb = (Math.floor(a * 8) % 2 === 0) ? [232, 190, 44] : [38, 38, 44];
+        else if (phase < 0.3) rgb = mixRgb([240, 200, 60], [252, 224, 110], n);
+      } else if (tileId === 'leiter') {
+        // Leiterblock (Welten M7): Sprossen und Holme aus hellem Holz auf dunklem Grund
+        const n = fbmPeriodic(u, v, 307);
+        const rail = Math.abs(u - 0.16) < 0.07 || Math.abs(u - 0.84) < 0.07;
+        const rung = (((v * 4 + 0.125) % 1) + 1) % 1 < 0.2 && u > 0.1 && u < 0.9;
+        rgb = mixRgb([62, 42, 26], [84, 58, 36], n);
+        if (rail || rung) rgb = mixRgb([176, 128, 76], [210, 160, 96], 0.5 + 0.5 * Math.sin((v * 5 + n * 2) * Math.PI * 2));
       } else if (BLOCK_COLORS[tileId]) {
         // Einfarbige Werkstoffe: Grundfarbe mit feinem Gewebe, Stroh/Holz/Marmor/Eis mit eigener Maserung
         const base = BLOCK_COLORS[tileId];

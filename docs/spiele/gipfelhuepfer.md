@@ -1,6 +1,6 @@
 # Gipfelhüpfer – Spielplan (`W6`, `#1618`)
 
-Stand: 16.12.2026 (umgesetzt in `packages/worlds/gipfelhuepfer/`, vorläufig `draft: true` bis zur Plattform-Einbindung in `W9 #1621`). Direkt aufrufbar unter `#/welt/gipfelhuepfer` bzw. `#/welt/gipfelhuepfer/<code>`.
+Stand: 18.12.2026 (Neubau auf dem Bewegungskern, Vorhaben #1758) (umgesetzt in `packages/worlds/gipfelhuepfer/`, vorläufig `draft: true` bis zur Plattform-Einbindung in `W9 #1621`). Direkt aufrufbar unter `#/welt/gipfelhuepfer` bzw. `#/welt/gipfelhuepfer/<code>`.
 
 ---
 
@@ -8,13 +8,16 @@ Stand: 16.12.2026 (umgesetzt in `packages/worlds/gipfelhuepfer/`, vorläufig `dr
 
 **Gipfelhüpfer** ist das erste vollständige Echtzeit-Pilotspiel der Brezelbach-Welten (`#1611`): ein freundliches **2.5D- und 3D-Jump'n'Run** für 1 bis 8 Spielende. Alle laufen und springen über schwebende Brezelbacher Inseln, bewegte Plattformen und rote Sprungfedern bis zum goldenen Gipfelbogen.
 
-- **Vier kuratierte Kurse (`src/courses.ts`):**
+- **Fünf kuratierte Kurse (`src/courses.ts`, `src/meisterpfad.ts`):**
   1. **Wiesenpfad** *(leicht, Standard `2.5D-Seite`)* – Sonniger Einstieg über Grasstufen, eine erste Sprungfeder, einen Checkpoint und fünf Sterne.
   2. **Brückenschlucht** *(mittel, Standard `2.5D-Seite`)* – Steinklippen, Quer- und Höhenaufzug, zwei Sprungfedern, zwei Checkpoints und sechs Sterne.
   3. **Wolkenstiege** *(mittel, Standard `3D-Verfolger`)* – Himmelsinseln im Schnee- und Holz-Stil mit **Rätseltor-Abkürzung** und **Koop-Schalter-Brücke**.
   4. **Brezelgipfel** *(anspruchsvoll, Standard `3D-Verfolger`)* – 3D-Spirale rund um den Berg hinauf zur leuchtenden Fachwerk-Gipfelhütte (`voxelHouse`) mit sieben Sternen.
+  5. **Meisterpfad** *(schwer, 2.5D-Seite, rund 200 m, `src/meisterpfad.ts`)* – Lehrstrecke aller Mechaniken des Bewegungskerns in 11 Stationen mit Checkpoints: Eis, Förderbänder vor und zurück, Trampolin, Windlücke (Rückenwind) und Aufwindfeld, Wandsprung-Schacht, Rutsche, Wandlauf, Kanten zum Hochziehen, Leiterturm, Hechtlücke, Zeitplattformen und Drehbalken. Die Plattformen und Balken laufen nach Serverzeit (`timeLight`, `platformClockRef`, `ServerClock`), sind also für alle Spielenden gleich. Die älteren Kurse tragen sanft eine Eisstufe (Wiesenpfad) bzw. ein Förderband (Brückenschlucht).
 - **Kinderregeln:** Es gibt keinen Schaden, kein Leben-Verlieren und keinen Tod. Wer über die Kante rutscht (`y < fallY`), springt mit einem leisen Ton sanft zum letzten Checkpoint zurück.
-- **Solo mit Bestzeit-Geist (`src/ghost.ts`):** Die bisher schnellste Zeit je Kurs wird mit Posen-Stützstellen (10 Hz) im Browser (`localStorage`) gesichert und beim nächsten Lauf als durchscheinender hellblauer Geist (`AvatarRig3D` mit `opacity: 0.42`, `tintColor: '#8bd4ff'`) mitgelaufen.
+- **Solo-Speedrun mit Bestzeit-Geist (`src/lauf.ts`):** Die Zeit zählt in festen 60-Hz-Schritten (`runLight`: `stepRun`, `RunRecorder`, `GhostRecorder`); Checkpoints müssen in der Reihenfolge der Kursdaten (`courseCheckpointOrder`, `checkpointMaxSkip`) erreicht werden, das Ziel zählt erst nach allen. Die Bestzeit samt Wiederholung und Geist liegt unter `brett-und-blatt:lauf:gipfel-<kurs>-precise` (`StoredRun`); der alte Geist (`bub.gipfelhuepfer.ghost.<kurs>`) wird beim Start verworfen. Der Geist läuft als durchscheinender hellblauer Avatar mit, die HUD-Zeile zeigt Zeit und Abstand. Online zählt keine Bestzeit (Balken und Plattformen hängen an der Serverzeit). Die Server-Bestenliste der Klassen ist noch nicht angebunden: dafür fehlen Einträge für die Gipfel-Kurse in `SPEEDRUN_LEVELS` (`packages/online/src/speedrun.ts`).
+- **Bewegungsprofil `precise`:** Springen mit Hecht (Aktion), Sprint, Leitern (`climbAxis`), Wandrutschen und -springen, Kanten greifen. Der **Bodenkreis** (`GroundMarker`) zeigt den Landepunkt; er ist in der Seitenansicht standardmäßig an und im Kopf schaltbar.
+- **Anrempeln online:** Wie auf der Spielwiese stolpern Spielende bei Berührung und beim Drehbalken kurz (`applyPush`, `WorldPushGuard`, `onPush`, `onCorrection`, Teleport-Flag); es gibt keinen Schaden.
 - **Online-Wettlauf & Koop (`src/net.ts`):** Bis zu 8 Spielende starten gemeinsam im Online-Raum über `WorldNet` (`MeshHostTransport` via `RtcMesh` + 10-Hz-WebSocket-Rückfall). Blaue Bodenschalter fahren zeitgesteuert feste Brücken für alle hoch; ein Zähler listet alle Zielankünfte nach Zeit und Sternen.
 - **Optionale Rätseltore (`src/riddles.ts`):** Auf Kursen mit Rätseltor (abschaltbar über den HUD-Knopf „Rätseltore“) öffnet eine richtig beantwortete Frage direkt die Abkürzung; wer möchte, kann das Rätsel ohne Strafe wegklicken und den normalen Weg nehmen. Stoff kommt bevorzugt aus dem Lernen-Hub (`learnItemsOf` → `deriveItems(..., 'choice')`), sonst aus 16 eingebauten kindgerechten Kopfrechen- und Wissensfragen (`<MathText />`).
 
@@ -24,9 +27,9 @@ Stand: 16.12.2026 (umgesetzt in `packages/worlds/gipfelhuepfer/`, vorläufig `dr
 
 | Plattform | Bewegen | Kamera drehen | Springen & Aktion | Kamerawechsel |
 |---|---|---|---|---|
-| **Desktop** | `A`/`D` oder `←`/`→` (`3D`: zusätzlich `W`/`S`/`↑`/`↓`) | Rechte Maustaste ziehen, `Q`/`E` | `Leertaste` (variable Sprunghöhe), `E` / Linksklick = Rätseltor oder Winken | `1` / `2` / `3` oder `V` (`side25d`, `third`, `vrDiorama`) |
-| **Handy / Tablet** | Linker Touch-Stick (`WorldTouchControls`) | Rechter Touch-Stick (nur in `3D-Verfolger`) | Bis zu 3 große Knöpfe ≥ 56 × 56 px: **Sprung**, **Aktion**, **Kamera** | Knopf **Kamera** oder HUD |
-| **Gamepad** | Linker Stick / Steuerkreuz | Rechter Stick | `A` = Springen, `X` = Aktion, `B` = Kamera | `B` / HUD |
+| **Desktop** | `A`/`D` oder `←`/`→` (`3D`: zusätzlich `W`/`S`/`↑`/`↓`) | Rechte Maustaste ziehen, `Q`/`E` | `Leertaste` (variable Sprunghöhe), `Shift` = Sprint, `X`/`C` = Hecht (in der Luft), `W`/`↑` an der Leiter = klettern, `E` / Linksklick = Rätseltor oder Winken | `1` / `2` / `3` oder `V` (`side25d`, `third`, `vrDiorama`) |
+| **Handy / Tablet** | Linker Touch-Stick (`WorldTouchControls`) | Rechter Touch-Stick (nur in `3D-Verfolger`) | Große Knöpfe ≥ 56 × 56 px: **Sprung**, **Hecht**, **Aktion** (Rätseltor) | Kopfzeile oder HUD |
+| **Gamepad** | Linker Stick / Steuerkreuz | Rechter Stick | `A` = Springen, `X` = Hecht bzw. Rätseltor am Tor, Schultertaste = Sprint, Stick vor = Leiter | HUD |
 | **Meta Quest 3 (VR)** | Linker Stick / physisch bewegen | 30°-Snap-Turn | `A` / Trigger = Springen & Aktion | Automatisch `vrDiorama` (Miniaturberg auf Tischhöhe, kein Motion Sickness) |
 
 ---
@@ -45,4 +48,5 @@ Stand: 16.12.2026 (umgesetzt in `packages/worlds/gipfelhuepfer/`, vorläufig `dr
 - `packages/worlds/gipfelhuepfer/src/{meta,courses,ghost,riddles,net,world,index}.ts`: reine Simulation (`worldContractChecks`, 0 `three`/React/Rapier/DOM).
 - `packages/worlds/gipfelhuepfer/src/ui/{WorldStage.tsx,index.tsx,gipfelhuepfer.css}`: Lazy-3D-Bühne, Rätseltor-Dialog, Geist, `WorldNet`, `window.__worldContext`.
 - `apps/web/src/{lib/worlds.ts,lib/router.ts,console/welten/ConsoleWorld.tsx,console/screens.tsx,console/consoleTabs.ts}`: generische Route `#/welt/<worldId>[/<code>]`.
-- Prüfungen: `packages/worlds/gipfelhuepfer/test/gipfelhuepfer.test.ts`, `apps/web/test/welten-route.test.ts`, `tests/welten-repo.test.ts`, `tests/konsole-routen.test.ts`, `node scripts/welt-rauchtest.mjs gipfelhuepfer`.
+- Neu: `src/meisterpfad.ts` (Kursdaten), `src/mechanics.ts` (Drehbalken-Stoß), `src/lauf.ts` (Speedrun-Anbindung); `src/ghost.ts` bleibt für die reine Simulation.
+- Prüfungen: `packages/worlds/gipfelhuepfer/test/gipfelhuepfer.test.ts`, `test/meisterpfad.test.ts` (Kursdaten, echte Rapier-Läufe je Station, Checkpoint-Reihenfolge, Wiederholung), `apps/web/test/welten-route.test.ts`, `tests/welten-repo.test.ts`, `tests/konsole-routen.test.ts`, `node scripts/welt-rauchtest.mjs gipfelhuepfer`.
