@@ -247,6 +247,52 @@ describe('Öffentliche Taverne (T9)', () => {
     expect(back.snapshot().hiddenUntil).toHaveLength(1);
   });
 
+  it('Taverne reicht nur Umweg-Kandidaten weiter, SDP ohne Host-/srflx-Zeilen (Audit SRV-B-16)', () => {
+    const env = setup();
+    const a = env.client('a');
+    const b = env.client('b');
+    a.hello();
+    b.hello();
+    a.send({ type: 'xr', on: true });
+    b.send({ type: 'xr', on: true });
+    const bId = b.me().you;
+    const got = () => (env.inbox.get('b') ?? []).filter((m) => m.type === 'rtc') as { signal: { kind: string; sdp?: string; candidate?: string } }[];
+    const host = 'candidate:1 1 udp 2122260223 192.168.1.5 50000 typ host';
+    const srflx = 'candidate:2 1 udp 1686052607 203.0.113.9 50000 typ srflx raddr 192.168.1.5 rport 50000';
+    const relay = 'candidate:3 1 udp 41885439 198.51.100.4 50000 typ relay raddr 0.0.0.0 rport 0';
+    a.send({ type: 'rtc', to: bId, signal: { kind: 'ice', candidate: host } });
+    a.send({ type: 'rtc', to: bId, signal: { kind: 'ice', candidate: srflx } });
+    expect(got()).toHaveLength(0);
+    a.send({ type: 'rtc', to: bId, signal: { kind: 'ice', candidate: relay } });
+    expect(got().map((m) => m.signal.candidate)).toEqual([relay]);
+    const sdp = ['v=0', 'c=IN IP4 192.168.1.5', `a=${host}`, `a=${srflx}`, `a=${relay}`, 'a=end-of-candidates'].join('\r\n');
+    a.send({ type: 'rtc', to: bId, signal: { kind: 'offer', sdp } });
+    const offer = got().at(-1)!.signal.sdp!;
+    expect(offer).toContain('typ relay');
+    expect(offer).not.toContain('typ host');
+    expect(offer).not.toContain('typ srflx');
+    expect(offer).not.toContain('192.168.1.5');
+    a.send({ type: 'rtc', to: bId, signal: { kind: 'bye' } });
+    expect(got().at(-1)!.signal.kind).toBe('bye');
+  });
+
+  it('private Räume reichen Vermittlungsdaten unverändert weiter (Audit SRV-B-16)', () => {
+    const env = setup();
+    const deps = (env.room as unknown as { deps: RoomDeps }).deps;
+    const room = new Room('🦊🍎🚀🎈', deps, false);
+    const hello = (id: string) => {
+      room.connect(id);
+      room.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊' }));
+      room.receive(id, JSON.stringify({ type: 'xr', on: true }));
+    };
+    hello('p');
+    hello('q');
+    const host = 'candidate:1 1 udp 2122260223 192.168.1.5 50000 typ host';
+    const qId = (env.inbox.get('q') ?? []).find((m) => m.type === 'welcome') as unknown as { you: string };
+    room.receive('p', JSON.stringify({ type: 'rtc', to: qId.you, signal: { kind: 'ice', candidate: host } }));
+    expect((env.inbox.get('q') ?? []).filter((m) => m.type === 'rtc')).toHaveLength(1);
+  });
+
   it('Taverne bleibt beim Speichern und Wiederherstellen erhalten', () => {
     const env = setup();
     env.client('a').hello();

@@ -31,6 +31,7 @@ import { cleanAvatar, cleanName, crestField, figureField, setCrest, setFigure, s
 import { DORF_CAPACITY } from './dorf';
 import { PHRASE_RADIUS, isPhraseId, phraseTake } from './phrases';
 import { inSocialRange, isSocialType, socialEventValid, socialInviteTake, socialKindOf, socialRadius, socialReplyTake, SOCIAL_INVITE_TYPES } from './social';
+import { relayOnlySignal } from './rtcFilter';
 import { TAVERN_CAPACITY, TAVERN_REPORTER_MIN_MS, TavernReports, tavernName } from './tavern';
 import { WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
 import type { RoomReport } from './tournament';
@@ -2506,7 +2507,10 @@ export class Room {
     limits.rtc.push(now);
     const target = this.members.get(message.to);
     if (!target || target.id === member.id) return;
-    for (const connection of target.connections) if (this.isRtcConnection(connection)) this.deps.send(connection, { type: 'rtc', from: member.id, signal: message.signal });
+    // Öffentliche Räume und Taverne: nur Umweg-Kandidaten, nie Host-/srflx-Adressen von Kindern (Audit SRV-B-16). Private Räume bleiben unverändert.
+    const signal = this.lobby.isPublic || this.strangers ? relayOnlySignal(message.signal) : message.signal;
+    if (!signal) return;
+    for (const connection of target.connections) if (this.isRtcConnection(connection)) this.deps.send(connection, { type: 'rtc', from: member.id, signal });
   }
 
   /**
