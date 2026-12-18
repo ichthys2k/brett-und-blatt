@@ -1,5 +1,5 @@
 import type { Plugin } from 'vite';
-import { AI_PROVIDER_ORIGINS } from './src/lib/ai/providers.ts';
+import { AI_PROVIDER_ORIGINS } from './src/lib/ai/providers';
 
 /**
  * Content-Security-Policy für die gebaute Web-App (#322), als `<meta>`, weil GitHub Pages keine

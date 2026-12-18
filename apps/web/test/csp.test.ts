@@ -4,7 +4,7 @@ import { AI_PROVIDERS, AI_PROVIDER_ORIGINS, googleRequest, openaiRequest } from 
 
 function connectSrc(server: string): string[] {
   vi.stubEnv('VITE_GAME_SERVER', server);
-  const tags = (csp().transformIndexHtml as () => { attrs: { content: string } }[])();
+  const tags = (csp().transformIndexHtml as unknown as () => { attrs: { content: string } }[])();
   vi.unstubAllEnvs();
   const directive = tags[0]!.attrs.content.split('; ').find((d) => d.startsWith('connect-src '))!;
   return directive.split(' ').slice(1);
@@ -23,7 +23,7 @@ describe('Content-Security-Policy der gebauten App', () => {
   });
   it('erlaubt dem Vorleser, Audio vom Spieleserver zu laden (WEB-S-3)', () => {
     vi.stubEnv('VITE_GAME_SERVER', 'https://spiele.example/');
-    const tags = (csp().transformIndexHtml as () => { attrs: { content: string } }[])();
+    const tags = (csp().transformIndexHtml as unknown as () => { attrs: { content: string } }[])();
     vi.unstubAllEnvs();
     const media = tags[0]!.attrs.content.split('; ').find((d) => d.startsWith('media-src '))!;
     expect(media.split(' ')).toContain('https://spiele.example');
