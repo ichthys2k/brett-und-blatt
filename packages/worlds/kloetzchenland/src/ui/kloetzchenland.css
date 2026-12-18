@@ -319,21 +319,6 @@
   cursor: pointer;
 }
 
-/* Basteln im Beutelfenster (bis zum Rezeptbuch in H4) */
-.kzl-basteln {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-.kzl-basteln-titel {
-  margin: 0;
-  font-size: 1em;
-}
-.kzl-basteln-liste {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
 .kzl-katalog-tab {
   display: inline-flex;
   align-items: center;

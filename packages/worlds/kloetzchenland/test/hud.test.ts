@@ -1,6 +1,6 @@
 import { applyIntent, beutelToContainer, bindingsFor, hintFor, hudContractChecks, resolveHotbar } from '@brett-und-blatt/hud/light';
 import { describe, expect, it } from 'vitest';
-import { BEUTEL_ID, KLOETZCHEN_HUD } from '../src/hud';
+import { BEUTEL_ID, KISTE_ID, KISTE_SIZE, KLOETZCHEN_HUD } from '../src/hud';
 import { ITEM_KEYS, ITEM_NAMES, RECIPES } from '../src/kreislauf';
 
 describe('HUD-Vertrag von Klötzchenland (#1803)', () => {
@@ -14,8 +14,11 @@ describe('HudSpec von Klötzchenland', () => {
     expect(KLOETZCHEN_HUD.recipes?.map((r) => r.id)).toEqual(RECIPES.map((r) => r.id));
   });
 
-  it('behält den Zählbeutel und erlaubt kein Ablegen in die Welt', () => {
-    expect(KLOETZCHEN_HUD.containers).toEqual([expect.objectContaining({ id: BEUTEL_ID, form: 'pouch', authority: 'local' })]);
+  it('behält den Zählbeutel, hat die gemeinsame Kiste (H4) und erlaubt kein Ablegen in die Welt', () => {
+    expect(KLOETZCHEN_HUD.containers).toEqual([
+      expect.objectContaining({ id: BEUTEL_ID, form: 'pouch', authority: 'local' }),
+      expect.objectContaining({ id: KISTE_ID, form: 'grid', authority: 'host', size: KISTE_SIZE }),
+    ]);
     expect(KLOETZCHEN_HUD.allowDrop).toBe(false);
     const containers = { [BEUTEL_ID]: beutelToContainer({ holz: 3 }, KLOETZCHEN_HUD.items) };
     const drop = applyIntent(containers, KLOETZCHEN_HUD.items, KLOETZCHEN_HUD, { seq: 1, by: 'ich', base: {}, intent: { type: 'drop', from: { container: BEUTEL_ID, index: 0 }, count: 1 } });

@@ -271,23 +271,26 @@ try {
           found.push(...(await page.evaluate(inspect, { minTarget: MIN_TARGET, game: false, scope: HUD_SCOPE })));
           if (mode === 'controller') {
             await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
-            await pressPad(page, 3); // Y: Beutel
+            // Die Welt zeichnet mit SwiftShader auf dem CI-Läufer langsam: Tasten 250 ms halten, sonst fällt ein Druck
+            // zwischen zwei Abfragen (wie in controller-probe.mjs).
+            const pressWorld = (btn) => pressPad(page, btn, 250, 150);
+            await pressWorld(3); // Y: Beutel
             await page.waitForSelector('[data-hud-window]', { timeout: 5000 });
             await page.waitForTimeout(300);
             const inCell = await page.evaluate(() => Boolean(document.activeElement?.closest('[data-hud-window] [data-hud-cell]')));
             if (!inCell) found.push(`Y: Fokus steht nicht auf einem Platz des Beutels (${await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 80))})`);
             for (const btn of [15, 13, 14, 12]) {
-              await pressPad(page, btn);
+              await pressWorld(btn);
               const off = await page.evaluate(focusVisible);
               if (off) found.push(`${off} (Beutel, Taste ${btn})`);
               if (!(await page.evaluate(() => Boolean(document.activeElement?.closest('[data-hud-window]'))))) found.push(`Fokus hat den Beutel verlassen (Taste ${btn})`);
             }
             found.push(...(await page.evaluate(inspect, { minTarget: MIN_TARGET, game: false, scope: HUD_SCOPE })).map((f) => `Beutel: ${f}`));
-            await pressPad(page, 1); // B
-            await page.waitForTimeout(300);
+            await pressWorld(1); // B
+            await page.waitForFunction(() => !document.querySelector('[data-hud-window]'), null, { timeout: 3000 }).catch(() => {});
             const after = await page.evaluate(() => ({ open: Boolean(document.querySelector('[data-hud-window]')), hash: location.hash }));
             if (after.open || !after.hash.startsWith('#/welt/')) found.push(`B sollte den Beutel schließen und in der Welt bleiben: ${JSON.stringify(after)}`);
-            await pressPad(page, 1); // B ohne Fenster: die Welt bleibt
+            await pressWorld(1); // B ohne Fenster: die Welt bleibt
             await page.waitForTimeout(300);
             if (!(await page.evaluate(() => location.hash.startsWith('#/welt/')))) found.push('B ohne Fenster hat die Welt verlassen');
           } else {
