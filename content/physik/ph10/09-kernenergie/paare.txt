@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph10-09-paare","name":"Physik Klasse 10 – Kernenergie (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph10-09:p-spaltung	Brett & Blatt::Physik::Kernenergie	Ein schwerer Kern bricht in zwei mittelschwere Kerne auseinander	Kernspaltung	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-09:p-fusion	Brett & Blatt::Physik::Kernenergie	Leichte Kerne verschmelzen zu einem schwereren Kern	Kernfusion	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-09:p-sonne	Brett & Blatt::Physik::Kernenergie	So gewinnt die Sonne ihre Energie	Fusion von Wasserstoff zu Helium	fach::physik klasse::10 niveau::e
+bub:physik:ph10-09:p-kkw	Brett & Blatt::Physik::Kernenergie	So gewinnt ein Kernkraftwerk seine Energie	Spaltung von Uran-235	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-09:p-steuer	Brett & Blatt::Physik::Kernenergie	Regelt die Zahl der Spaltungen, indem es Neutronen aufnimmt	Steuerstab	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-09:p-kuehl	Brett & Blatt::Physik::Kernenergie	Hier steigt weißer Wasserdampf auf, kein radioaktiver Rauch	Kühlturm	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-09:p-turbine	Brett & Blatt::Physik::Kernenergie	Wird vom Dampf angetrieben und treibt den Generator an	Turbine	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-09:p-abfall	Brett & Blatt::Physik::Kernenergie	Muss über sehr lange Zeit sicher gelagert werden, weil er lange strahlt	Hochradioaktiver Abfall	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-09:p-kette	Brett & Blatt::Physik::Kernenergie	Neutronen lösen weitere Spaltungen aus	Kettenreaktion	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-09:p-co2	Brett & Blatt::Physik::Kernenergie	Beim Betrieb eines Kernkraftwerks entsteht davon nichts	Kohlenstoffdioxid	fach::physik klasse::10 niveau::m niveau::e

@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph10-04-merkkaesten","name":"Physik Klasse 10 – Treibhauseffekt (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph10-04:mk-treibhauseffekt	Brett & Blatt::Physik::Treibhauseffekt	Die Sonne strahlt vor allem {{c1::sichtbares Licht}} ein, das die Atmosphäre zum großen Teil durchlässt. Die Erde gibt Energie als {{c2::Wärmestrahlung (Infrarot)}} ab; {{c3::Treibhausgase}} nehmen einen Teil davon auf und strahlen ihn auch zur Erde zurück. So ist es im Mittel etwa {{c4::15 °C}} warm statt etwa −18 °C.	Natürlicher Treibhauseffekt	Ohne ihn wären die Ozeane weitgehend gefroren.			fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-04:mk-strahlungshaushalt	Brett & Blatt::Physik::Treibhauseffekt	Im Strahlungsgleichgewicht gibt die Erde {{c1::so viel}} Energie ab, wie sie aufnimmt. Ein Teil der Sonnenstrahlung wird {{c2::zurückgeworfen}}, nur der Rest wird {{c3::absorbiert}}. Mehr Treibhausgase {{c4::bremsen}} die Abgabe: Die Erde erwärmt sich, bis wieder Gleichgewicht herrscht.	Strahlungshaushalt der Erde	Nimmt die Erde 241 W/m² auf und gibt 240 W/m² ab, bleibt ein Überschuss von 1 W/m²: Sie erwärmt sich.			fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-04:mk-albedo	Brett & Blatt::Physik::Treibhauseffekt	Die Albedo gibt den Anteil der {{c1::zurückgeworfenen}} Sonnenstrahlung an. Helle Flächen wie Schnee haben eine {{c2::hohe}}, dunkle Flächen wie Wald oder Meer eine {{c3::niedrige}} Albedo. Schmilzt Eis, sinkt die Albedo und die Fläche {{c4::nimmt mehr Strahlung auf}}.	Albedo	Neuschnee wirft etwa 80 Prozent der Sonnenstrahlung zurück, dunkler Wald etwa 10 Prozent.			fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-04:mk-spektrum	Brett & Blatt::Physik::Treibhauseffekt	Nach wachsender Wellenlänge folgen aufeinander: {{c1::Ultraviolett}}, {{c2::sichtbares Licht}} und {{c3::Infrarot}}. Das Auge nimmt Ultraviolett und Infrarot {{c4::nicht}} wahr.	Elektromagnetisches Spektrum	Wärmestrahlung der Erde liegt im Infraroten, das Sonnenlicht vor allem im Sichtbaren.			fach::physik klasse::10 niveau::m niveau::e

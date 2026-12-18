@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph10-02-paare","name":"Physik Klasse 10 – Generator und Transformator (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph10-02:p-generator	Brett & Blatt::Physik::Generator und Transformator	Gerät, das Bewegungsenergie in elektrische Energie umwandelt	Generator	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-02:p-transformator	Brett & Blatt::Physik::Generator und Transformator	Gerät, das eine Wechselspannung vergrößert oder verkleinert	Transformator	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-02:p-wechselspannung	Brett & Blatt::Physik::Generator und Transformator	Spannung, deren Richtung ständig wechselt	Wechselspannung	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-02:p-gleichspannung	Brett & Blatt::Physik::Generator und Transformator	Spannung mit gleichbleibender Richtung, zum Beispiel bei einer Batterie	Gleichspannung	fach::physik klasse::10 niveau::e
+bub:physik:ph10-02:p-steckdose	Brett & Blatt::Physik::Generator und Transformator	Steckdose im Haushalt	Wechselspannung von etwa 230 V	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-02:p-mah	Brett & Blatt::Physik::Generator und Transformator	Angabe „mAh“ auf einem Akku	Ladung (Stromstärke mal Zeit)	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-02:p-hochspannung	Brett & Blatt::Physik::Generator und Transformator	Vorteil von Hochspannung im Stromnetz	Kleine Stromstärke und dadurch kleine Verluste	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-02:p-dynamo	Brett & Blatt::Physik::Generator und Transformator	Dynamo am Fahrrad	Wandelt die Drehung des Rades in elektrische Energie um	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-02:p-ladegeraet	Brett & Blatt::Physik::Generator und Transformator	Handy-Ladegerät	Macht aus 230 V Wechselspannung eine kleine Gleichspannung	fach::physik klasse::10 niveau::e
+bub:physik:ph10-02:p-primaerspule	Brett & Blatt::Physik::Generator und Transformator	Spule, an die der Transformator die Netzspannung bekommt	Primärspule	fach::physik klasse::10 niveau::m niveau::e

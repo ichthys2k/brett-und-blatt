@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph10-07-paare","name":"Physik Klasse 10 – Radioaktivität (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph10-07:p-alpha	Brett & Blatt::Physik::Radioaktivität	Besteht aus Heliumkernen	α-Strahlung	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-07:p-beta	Brett & Blatt::Physik::Radioaktivität	Besteht aus schnellen Elektronen	β-Strahlung	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-07:p-gamma	Brett & Blatt::Physik::Radioaktivität	Elektromagnetische Strahlung ohne Masse	γ-Strahlung	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-07:p-papier	Brett & Blatt::Physik::Radioaktivität	Wird schon von einem Blatt Papier gestoppt	Strahlung mit der kürzesten Reichweite	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-07:p-aluminium	Brett & Blatt::Physik::Radioaktivität	Durchdringt Papier, wird von einigen Millimetern Aluminium gestoppt	Strahlung aus Elektronen	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-07:p-blei	Brett & Blatt::Physik::Radioaktivität	Wird erst von dicken Schichten aus Blei oder Beton stark geschwächt	Strahlung mit dem größten Durchdringungsvermögen	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-07:p-einheit	Brett & Blatt::Physik::Radioaktivität	Einheit der Aktivität	Becquerel (Bq)	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-07:p-bq	Brett & Blatt::Physik::Radioaktivität	1 Bq	Ein Zerfall pro Sekunde	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-07:p-drei-hwz	Brett & Blatt::Physik::Radioaktivität	Nach drei Halbwertszeiten noch übrig	Ein Achtel der Kerne	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-07:p-zwei-hwz	Brett & Blatt::Physik::Radioaktivität	Nach zwei Halbwertszeiten noch übrig	Ein Viertel der Kerne	fach::physik klasse::10 niveau::m niveau::e
