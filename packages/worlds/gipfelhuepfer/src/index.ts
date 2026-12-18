@@ -90,5 +90,6 @@ export {
   MP_UPDRAFT,
   MP_WIND_GAP,
 } from './meisterpfad';
+export { HH_DEPTH, HH_FALL_Y, HH_LEVEL, HUEPFHAIN } from './huepfhain';
 export { BAR_HEIGHT, BAR_PUSH, BAR_WIDTH, gipfelBarAngle, gipfelBarPush, type BarPush } from './mechanics';
 export { discardLegacyGhost, gipfelLevelId, gipfelRunConfig, loadBestRun, saveBestRun } from './lauf';

@@ -563,6 +563,7 @@ function KloetzchenSceneController({
     pose.pos = [nextChar.pos[0], nextChar.pos[1], nextChar.pos[2]];
     pose.vel = [nextChar.vel[0], nextChar.vel[1], nextChar.vel[2]];
     pose.grounded = nextChar.grounded || nextChar.inWater;
+    pose.motion = nextChar.motion;
     pose.clip = ownReactionClip(reactionRef.current, Date.now(), {
       speedXZ: Math.hypot(pose.vel[0], pose.vel[2]),
       grounded: pose.grounded,
