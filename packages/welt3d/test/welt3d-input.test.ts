@@ -242,3 +242,92 @@ describe('welt3d W1: GamepadSource & WorldInputManager', () => {
     expect(manager.sample(1 / 60).input.lookDelta[0]).not.toBe(0);
   });
 });
+
+describe('welt3d #1762 M3: Aktionsknopf', () => {
+  const setup = (gamepad: () => ReturnType<typeof readGamepadSnapshot> = () => EMPTY_GAMEPAD_READING) => {
+    const win = new FakeEmitter();
+    const elEmitter = new FakeEmitter();
+    const el: PointerElementLike = {
+      addEventListener: elEmitter.addEventListener.bind(elEmitter),
+      removeEventListener: elEmitter.removeEventListener.bind(elEmitter),
+      ownerDocument: { pointerLockElement: null, defaultView: win },
+    };
+    const manager = new WorldInputManager({ gamepadProvider: gamepad });
+    manager.attach(el, win);
+    return { win, manager };
+  };
+
+  it('Tastatur: X und C sind der Aktionsknopf (Flanke), E, Shift, F und R behalten ihre Belegung', () => {
+    const { win, manager } = setup();
+    win.emit('keydown', { code: 'KeyX', target: null, repeat: false });
+    const a = manager.sample(1 / 60).input;
+    expect(a.actionPressed).toBe(true);
+    expect(a.primaryPressed).toBe(false);
+    // gehalten ergibt keine zweite Flanke
+    expect(manager.sample(1 / 60).input.actionPressed).toBe(false);
+    win.emit('keyup', { code: 'KeyX' });
+    win.emit('keydown', { code: 'KeyC', target: null, repeat: false });
+    expect(manager.sample(1 / 60).input.actionPressed).toBe(true);
+    win.emit('keyup', { code: 'KeyC' });
+    // Bestehende Tasten lösen keinen Hecht aus.
+    for (const code of ['KeyE', 'ShiftLeft', 'KeyF', 'KeyR', 'Space', 'Enter']) {
+      win.emit('keydown', { code, target: null, repeat: false });
+      expect(manager.sample(1 / 60).input.actionPressed).toBe(false);
+      win.emit('keyup', { code });
+    }
+    // Im Textfeld nicht.
+    win.emit('keydown', { code: 'KeyX', target: { tagName: 'INPUT' }, repeat: false });
+    expect(manager.sample(1 / 60).input.actionPressed).toBe(false);
+    manager.detach();
+  });
+
+  it('Touch: Knopf „action“ gibt genau eine Flanke je Druck; zurückgesetzt nach reset()', () => {
+    const { manager } = setup();
+    manager.setTouchButton('action', true);
+    expect(manager.sample(1 / 60).input.actionPressed).toBe(true);
+    expect(manager.sample(1 / 60).input.actionPressed).toBe(false); // gehalten
+    manager.setTouchButton('action', false);
+    manager.setTouchButton('action', true);
+    manager.reset();
+    expect(manager.sample(1 / 60).input.actionPressed).toBe(false);
+  });
+
+  it('Gamepad: X (Taste 2) ist der Aktionsknopf, A springt weiter, Y/Trigger sprinten weiter', () => {
+    const pad = (pressed: number[]): GamepadLike => ({
+      connected: true,
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: pressed.includes(i) })),
+    });
+    expect(readGamepadSnapshot(pad([2])).actionHeld).toBe(true);
+    expect(readGamepadSnapshot(pad([0])).actionHeld).toBe(false);
+    expect(readGamepadSnapshot(pad([3])).actionHeld).toBe(false);
+    expect(readGamepadSnapshot(pad([3])).sprintHeld).toBe(true);
+    expect(EMPTY_GAMEPAD_READING.actionHeld).toBe(false);
+
+    let held = false;
+    const { manager } = setup(() => ({ ...EMPTY_GAMEPAD_READING, connected: true, actionHeld: held }));
+    expect(manager.sample(1 / 60).input.actionPressed).toBe(false);
+    held = true;
+    expect(manager.sample(1 / 60).input.actionPressed).toBe(true);
+    expect(manager.sample(1 / 60).input.actionPressed).toBe(false);
+    held = false;
+    manager.sample(1 / 60);
+    held = true;
+    expect(manager.sample(1 / 60).input.actionPressed).toBe(true);
+  });
+
+  it('combineInputSources: Aktion aus allen Quellen, Rand bleibt im Kantenzustand', () => {
+    const a = combineInputSources({ gamepad: { actionHeld: true } }, createInputEdgeState(), 1 / 60);
+    expect(a.input.actionPressed).toBe(true);
+    expect(a.edge.actionHeld).toBe(true);
+    const b = combineInputSources({ gamepad: { actionHeld: true } }, a.edge, 1 / 60);
+    expect(b.input.actionPressed).toBe(false);
+    expect(combineInputSources({}, createInputEdgeState(), 1 / 60).input.actionPressed).toBe(false);
+  });
+
+  it('Touch-Steuerung kennt den Knopf „action“ und bleibt bei höchstens 3 Knöpfen', () => {
+    const tsx = nodeFs.readFileSync(new URL('../src/input/TouchSticks.tsx', import.meta.url), 'utf8');
+    expect(tsx).toContain("'action'");
+    expect(MAX_TOUCH_ACTIONS).toBe(3);
+  });
+});

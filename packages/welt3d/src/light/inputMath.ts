@@ -84,6 +84,8 @@ export interface InputSourcesSnapshot {
     secondaryHeld?: boolean;
     secondaryQueued?: boolean;
     sprintHeld?: boolean;
+    actionHeld?: boolean;
+    actionQueued?: boolean;
     emote?: string | null;
   };
   pointer?: {
@@ -104,6 +106,8 @@ export interface InputSourcesSnapshot {
     secondaryHeld?: boolean;
     secondaryQueued?: boolean;
     sprintHeld?: boolean;
+    actionHeld?: boolean;
+    actionQueued?: boolean;
   };
   gamepad?: {
     moveX?: number;
@@ -115,6 +119,7 @@ export interface InputSourcesSnapshot {
     primaryHeld?: boolean;
     secondaryHeld?: boolean;
     sprintHeld?: boolean;
+    actionHeld?: boolean;
   };
   xr?: {
     /** Rohe XR-Stickachsen: `move[0]` = rechts (+1), `move[1]` = vor (-1). */
@@ -137,6 +142,8 @@ export interface InputEdgeState {
   jumpHeld: boolean;
   primaryHeld: boolean;
   secondaryHeld: boolean;
+  /** Aktionsknopf war im letzten Schritt gedrückt (Flankenerkennung, #1762). */
+  actionHeld?: boolean;
 }
 
 export interface InputCombineConfig {
@@ -247,6 +254,8 @@ export function combineInputSources(
   const jumpPressed = Boolean(kb?.jumpQueued || tch?.jumpQueued || (jumpHeld && !prevEdge.jumpHeld));
   const primaryPressed = Boolean(kb?.primaryQueued || ptr?.primaryQueued || tch?.primaryQueued || (primaryHeld && !prevEdge.primaryHeld));
   const secondaryPressed = Boolean(kb?.secondaryQueued || ptr?.secondaryQueued || tch?.secondaryQueued || (secondaryHeld && !prevEdge.secondaryHeld));
+  const actionHeld = Boolean(kb?.actionHeld || tch?.actionHeld || pad?.actionHeld);
+  const actionPressed = Boolean(kb?.actionQueued || tch?.actionQueued || (actionHeld && !prevEdge.actionHeld));
   const sprintHeld = Boolean(kb?.sprintHeld || tch?.sprintHeld || pad?.sprintHeld || xr?.sprintHeld);
 
   const input = clampWorldInput({
@@ -258,6 +267,7 @@ export function combineInputSources(
     primaryPressed,
     secondaryPressed,
     sprintHeld,
+    actionPressed,
     emote: kb?.emote ?? null,
   });
 
@@ -269,6 +279,7 @@ export function combineInputSources(
       jumpHeld,
       primaryHeld,
       secondaryHeld,
+      actionHeld,
     },
     lookPitch: nextPitch,
     comfortVignette,

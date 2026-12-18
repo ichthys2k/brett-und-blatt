@@ -6,7 +6,8 @@
  * Abschnitte: Stufen (0,5 / 1 / 1,5 / 2 m), Treppe, Schrägen (30° und 50°), Lücken (1–5 m), bewegte Plattform,
  * Oberflächen (Eis, Förderband vorwärts und rückwärts, Trampolin mit Messlatte, Rückenwind, Aufwind; #1760 M1),
  * Wände (hohe Wand zum Rutschen, zwei parallele Wände im Abstand 2,5 m für Wandsprung-Ketten, Wandlauf-Wand,
- * Wand ohne Wandsprung; #1761 M2).
+ * Wand ohne Wandsprung; #1761 M2), Hecht-Lücke, Kantenblöcke (knapp über Sprunghöhe) mit einem Block ohne Kante
+ * (Tag `noLedge`) und ein Leiterturm mit Leiter-Zone (#1762 M3).
  */
 import {
   ICE_FRICTION,
@@ -263,8 +264,95 @@ function buildWallSection(startX: number): { blocks: LaborBlock[]; sensors: Worl
 }
 
 const WALLS = buildWallSection(SURFACES.endX);
-/** Ende des Wand-Abschnitts und damit des Parcours. */
-export const LABOR_END_X = WALLS.endX;
+
+/* ---- Hecht, Kanten und Leiter (#1762 M3) hinter den Wänden ---- */
+
+/** Hecht-Lücke (m): nur mit Sprung und Hecht in der Luft zu überspringen (Sprint-Sprung allein reicht nicht ganz, mit Hecht ≈ 6,2 bis 6,5 m). */
+export const LABOR_DIVE_GAP = 6;
+/** Kantenblöcke: Höhen (m) knapp über der Sprunghöhe (≈ 1,7 m), nur mit Kante greifen und Hochziehen erreichbar. */
+export const LABOR_LEDGE_BLOCK_HEIGHTS: readonly number[] = [2.2, 2.6];
+/** Leiterturm: Höhe (m) und Höhe der Leiter-Zone (ragt etwas über die Kante). */
+export const LABOR_TOWER_HEIGHT = 4;
+export const LABOR_LADDER_ZONE_HEIGHT = 4.4;
+
+function buildMoveSection(startX: number): {
+  blocks: LaborBlock[];
+  sensors: WorldSensorSpec[];
+  endX: number;
+  gap: { x0: number; x1: number };
+} {
+  const blocks: LaborBlock[] = [];
+  const sensors: WorldSensorSpec[] = [];
+  let x = startX;
+  const W = LABOR_HALF_WIDTH * 2;
+  const strip = (id: string, length: number, label?: string): number => {
+    blocks.push({ id, ...(label ? { label } : {}), center: [x + length / 2, -0.5, 0], size: [length, 1, W], color: FLOOR });
+    const from = x;
+    x += length;
+    return from;
+  };
+  strip('bew-pad-start', 8);
+  sensors.push({ id: 'cp-bewegung', kind: 'checkpoint', position: [x - 1.5, 0.9, 0], half: [0.8, 0.9, 4], tag: 'bewegung' });
+  // 1. Hecht-Lücke: Sprung, dann in der Luft den Aktionsknopf.
+  strip('bew-dive-pad-0', 4, 'Hecht');
+  const gapX0 = x;
+  x += LABOR_DIVE_GAP;
+  strip('bew-dive-pad-1', 6);
+  // 2. Kantenblöcke über die ganze Breite: Sprung gegen die Wand, Kante wird gegriffen und hochgezogen.
+  strip('bew-kante-pad-0', 4);
+  LABOR_LEDGE_BLOCK_HEIGHTS.forEach((h, i) => {
+    const from = strip(`bew-kante-boden-${i + 1}`, 3);
+    blocks.push({
+      id: `bew-kante-${h}`,
+      label: `Kante ${h} m`.replace('.', ','),
+      center: [from + 1.5, h / 2, 0],
+      size: [3, h, W],
+      color: BAR,
+    });
+    // Zwischen den Blöcken ist Platz: im ersten Zwischenraum steht seitlich ein Block mit Tag noLedge
+    // (gleiche Höhe, aber hier greift die Figur keine Kante).
+    const padFrom = strip(`bew-kante-pad-${i + 1}`, i === 0 ? 8 : 4);
+    if (i === 0) {
+      blocks.push({
+        id: 'bew-kante-keine',
+        label: 'Keine Kante',
+        labelAt: [padFrom + 5.5, h + 0.7, 2.75],
+        center: [padFrom + 5.5, h / 2, 2.75],
+        size: [3, h, 2.5],
+        color: WALL_NOJUMP_COLOR,
+        wall: { noLedge: true },
+      });
+    }
+  });
+  // 3. Leiterturm: Leiter-Zone vor der linken Wand, nach oben steigen, oben auf den Turm hüpfen.
+  const turmX = strip('bew-leiter-boden', 3);
+  blocks.push({
+    id: 'bew-leiter-turm',
+    label: 'Leiter',
+    labelAt: [turmX - 1.2, 2.2, 0],
+    center: [turmX + 1.5, LABOR_TOWER_HEIGHT / 2, 0],
+    size: [3, LABOR_TOWER_HEIGHT, W],
+    color: STAIR,
+  });
+  sensors.push({
+    id: 'ladder-turm',
+    kind: 'ladder',
+    position: [turmX - 0.4, LABOR_LADDER_ZONE_HEIGHT / 2, 0],
+    half: [0.4, LABOR_LADDER_ZONE_HEIGHT / 2, 1.2],
+    normal: [-1, 0, 0],
+    tag: 'turm',
+  });
+  strip('bew-pad-end', 8);
+  return { blocks, sensors, endX: x, gap: { x0: gapX0, x1: gapX0 + LABOR_DIVE_GAP } };
+}
+
+const MOVES = buildMoveSection(WALLS.endX);
+/** Lücke des Hecht-Abschnitts (x von/bis). */
+export const LABOR_DIVE_GAP_RANGE = MOVES.gap;
+/** Ende des Bewegungs-Abschnitts und damit des Parcours. */
+export const LABOR_END_X = MOVES.endX;
+/** Leiter-Zonen (Sensoren der Art `ladder`) zum Einzeichnen. */
+export const LABOR_LADDER_ZONES: readonly WorldSensorSpec[] = MOVES.sensors.filter((s) => s.kind === 'ladder');
 /** Windzonen (Sensoren der Art `wind`) zum Einzeichnen. */
 export const LABOR_WIND_ZONES: readonly WorldSensorSpec[] = SURFACES.sensors.filter((s) => s.kind === 'wind');
 
@@ -285,6 +373,7 @@ export const LABOR_BLOCKS: readonly LaborBlock[] = [
   ...GAPS.floors.slice(1),
   ...SURFACES.blocks,
   ...WALLS.blocks,
+  ...MOVES.blocks,
 ];
 
 /** Bewegte Plattform über der letzten Lücke (Hin- und Herfahrt, 10 m). */
@@ -307,6 +396,7 @@ export const LABOR_SENSORS: readonly WorldSensorSpec[] = [
   { id: 'cp-luecken', kind: 'checkpoint', position: [LABOR_GAP_START_X - 2, 0.9, 0], half: [0.8, 0.9, 4], tag: 'luecken' },
   ...SURFACES.sensors,
   ...WALLS.sensors,
+  ...MOVES.sensors,
   { id: 'goal-labor', kind: 'goal', position: [LABOR_END_X - 2, 1.2, 0], half: [1.2, 1.2, 3], tag: 'ziel' },
   { id: 'hazard-void', kind: 'hazard', position: [LABOR_END_X / 2, -6, 0], half: [LABOR_END_X, 1.5, 40], tag: 'tief' },
 ];

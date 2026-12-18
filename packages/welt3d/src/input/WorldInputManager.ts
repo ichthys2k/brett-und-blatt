@@ -111,6 +111,7 @@ export class WorldInputManager {
     jump: false,
     primary: false,
     secondary: false,
+    action: false,
     emote: null as string | null,
   };
 
@@ -125,6 +126,8 @@ export class WorldInputManager {
     primaryQueued: false,
     secondaryHeld: false,
     secondaryQueued: false,
+    actionHeld: false,
+    actionQueued: false,
     sprintHeld: false,
   };
 
@@ -159,6 +162,7 @@ export class WorldInputManager {
         if (e.code === 'Space') this.keyQueued.jump = true;
         else if (e.code === 'KeyF' || e.code === 'Enter') this.keyQueued.primary = true;
         else if (e.code === 'KeyR') this.keyQueued.secondary = true;
+        else if (e.code === 'KeyX' || e.code === 'KeyC') this.keyQueued.action = true;
         else if (e.code === 'Backspace') this.options.onResetView?.();
       }
     };
@@ -266,7 +270,7 @@ export class WorldInputManager {
     this.touchState.lookY = Number.isFinite(y) ? y : 0;
   }
 
-  setTouchButton(button: 'jump' | 'primary' | 'secondary' | 'sprint', pressed: boolean): void {
+  setTouchButton(button: 'jump' | 'primary' | 'secondary' | 'action' | 'sprint', pressed: boolean): void {
     if (button === 'jump') {
       if (pressed && !this.touchState.jumpHeld) this.touchState.jumpQueued = true;
       this.touchState.jumpHeld = pressed;
@@ -276,6 +280,9 @@ export class WorldInputManager {
     } else if (button === 'secondary') {
       if (pressed && !this.touchState.secondaryHeld) this.touchState.secondaryQueued = true;
       this.touchState.secondaryHeld = pressed;
+    } else if (button === 'action') {
+      if (pressed && !this.touchState.actionHeld) this.touchState.actionQueued = true;
+      this.touchState.actionHeld = pressed;
     } else if (button === 'sprint') {
       this.touchState.sprintHeld = pressed;
     }
@@ -302,7 +309,7 @@ export class WorldInputManager {
     this.pointerState.pitchDelta = 0;
     this.pointerState.primaryQueued = false;
     this.pointerState.secondaryQueued = false;
-    this.keyQueued = { jump: false, primary: false, secondary: false, emote: null };
+    this.keyQueued = { jump: false, primary: false, secondary: false, action: false, emote: null };
     this.touchState = {
       moveX: 0,
       moveZ: 0,
@@ -314,6 +321,8 @@ export class WorldInputManager {
       primaryQueued: false,
       secondaryHeld: false,
       secondaryQueued: false,
+      actionHeld: false,
+      actionQueued: false,
       sprintHeld: false,
     };
   }
@@ -403,6 +412,8 @@ export class WorldInputManager {
           secondaryHeld: k.has('KeyR'),
           secondaryQueued: this.keyQueued.secondary,
           sprintHeld: k.has('ShiftLeft') || k.has('ShiftRight'),
+          actionHeld: k.has('KeyX') || k.has('KeyC'),
+          actionQueued: this.keyQueued.action,
           emote: this.keyQueued.emote,
         },
         pointer: {
@@ -420,6 +431,8 @@ export class WorldInputManager {
           primaryQueued: this.touchState.primaryQueued,
           secondaryHeld: this.touchState.secondaryHeld,
           secondaryQueued: this.touchState.secondaryQueued,
+          actionHeld: this.touchState.actionHeld,
+          actionQueued: this.touchState.actionQueued,
           sprintHeld: this.touchState.sprintHeld,
         },
         gamepad: pad.connected
@@ -432,6 +445,7 @@ export class WorldInputManager {
               primaryHeld: pad.primaryHeld,
               secondaryHeld: pad.secondaryHeld,
               sprintHeld: pad.sprintHeld,
+              actionHeld: pad.actionHeld,
             }
           : undefined,
         xr: xrData,
@@ -450,8 +464,9 @@ export class WorldInputManager {
     this.pointerState.pitchDelta = 0;
     this.pointerState.primaryQueued = false;
     this.pointerState.secondaryQueued = false;
-    this.keyQueued = { jump: false, primary: false, secondary: false, emote: null };
+    this.keyQueued = { jump: false, primary: false, secondary: false, action: false, emote: null };
     this.touchState.jumpQueued = false;
+    this.touchState.actionQueued = false;
     this.touchState.primaryQueued = false;
     this.touchState.secondaryQueued = false;
 

@@ -17,6 +17,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {
   LEVEL_LIGHT_BUDGET,
   checkLevelBudget,
+  parseLadderNormal,
   parseLevelCharacterProfile,
   parseLevelNodeName,
   parseWindUserData,
@@ -274,6 +275,7 @@ export function extractLevelFromScene(root: Object3D, options: ExtractLevelOptio
         const center = worldCenterOf(obj, worldPos, worldQuat, worldScale);
         const kind = parsed.role === 'goal' ? 'goal' : parsed.triggerKind;
         const wind = kind === 'wind' ? parseWindUserData(obj.userData) : null;
+        const ladderNormal = kind === 'ladder' ? parseLadderNormal(obj.userData, yaw) : null;
         if (kind === 'wind' && !wind) {
           meta.warnings.push(`Windzone „${obj.name}“ ohne userData „wind“ ([ax, ay, az])`);
         }
@@ -285,6 +287,7 @@ export function extractLevelFromScene(root: Object3D, options: ExtractLevelOptio
           half: [size[0] / 2, size[1] / 2, size[2] / 2],
           yaw,
           ...(wind ? { wind } : {}),
+          ...(ladderNormal ? { normal: ladderNormal } : {}),
         });
         if (hideMarkers) obj.visible = false;
         return;
