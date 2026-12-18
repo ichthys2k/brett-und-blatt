@@ -251,12 +251,29 @@ try {
         await page.locator('[data-hud-card-step="1"]').click();
       }
       await page.locator('[data-build-type="fass"] button').click();
-      await page.keyboard.press('KeyE');
-      await page.waitForFunction(
-        (expected) => (window.__worldContext?.player?.score ?? 0) > expected,
-        beforeBuildScore,
-        { timeout: 10_000 },
-      );
+      // Bauen vor der Figur (E). Nach Laufen und Springen kann das Feld davor belegt sein oder im Wasser liegen; dann in
+      // eine andere Richtung gehen (die Figur dreht sich mit) und erneut versuchen. Die Meldung des Ereignisbands hilft bei
+      // der Fehlersuche; sie wird nach jedem Versuch gleich gelesen, bevor die Zeile verblasst.
+      let built = false;
+      const buildNotes = [];
+      for (const step of [null, 'KeyD', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyW', 'KeyA']) {
+        if (step) {
+          await page.keyboard.down(step);
+          await page.waitForTimeout(450);
+          await page.keyboard.up(step);
+          await page.waitForTimeout(350);
+        }
+        await page.keyboard.press('KeyE');
+        built = await page
+          .waitForFunction((expected) => (window.__worldContext?.player?.score ?? 0) > expected, beforeBuildScore, { timeout: 2_500 })
+          .then(() => true)
+          .catch(() => false);
+        if (built) break;
+        buildNotes.push((await page.locator('.hud-feed').innerText().catch(() => '')).replace(/\s+/g, ' ').trim());
+      }
+      if (!built) {
+        throw new Error(`Desktop: Bauen vor der Figur (E) hat nichts gebaut (Ereignisband je Versuch: ${buildNotes.join(' | ')})`);
+      }
       const afterBuildScore = await page.evaluate(() => window.__worldContext.player.score);
       await page.reload();
       await page.locator(`${stageSelector} canvas`).waitFor({ timeout: 25_000 });

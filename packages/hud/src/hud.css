@@ -13,10 +13,13 @@
   color: var(--color-ink, #1f2a33);
 }
 
-/* Fenster und Daumenknöpfe liegen außerhalb der Wurzel (Dialog, Touch-Ebene der Welt), brauchen dieselben Farben. */
+/* Fenster und Daumenknöpfe liegen außerhalb der Wurzel (Dialog, Touch-Ebene der Welt), brauchen dieselben Farben;
+   Rezeptbuch und Befehlskarte stehen auch allein (Schauseite). */
 .hud-root,
 .hud-window,
-.hud-thumbs {
+.hud-thumbs,
+.hud-recipes,
+.hud-card {
   --hud-panel: color-mix(in srgb, var(--color-surface, #fffaf0) 90%, transparent);
   --hud-line: var(--color-line, #d5c8b1);
   --hud-accent: var(--color-accent, #2f6c3d);
@@ -959,6 +962,8 @@
   flex-direction: column;
   gap: 6px;
   width: 100%;
+  /* Allein (Schauseite) nicht breiter als drei Fernseh-Knöpfe; in der Zone gibt `placeWidgets` die Breite vor. */
+  max-width: calc(3 * 72px + 12px);
   pointer-events: auto;
 }
 
@@ -1006,7 +1011,8 @@
   container-type: inline-size;
 }
 
-.hud-command .hud-command-button {
+.hud-command .hud-command-button,
+:root[data-shell='console'] .hud-command .hud-command-button {
   width: 100%;
   min-width: 44px;
   aspect-ratio: 1;
