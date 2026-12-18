@@ -200,6 +200,28 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
     }
   }, [forceFallback, roomBusy, worldId]);
 
+  /** Gruppen-Raum (L4 #1871): privater Welt-Raum ohne Sprachchat; der Code geht nur an die Gruppe (gerichtetes Ereignis). */
+  const handleCreateGroupRoom = useCallback(async (): Promise<string | null> => {
+    if (!GAME_SERVER) return null;
+    try {
+      return await createRoom({ isPublic: false, world: true, hub: worldId });
+    } catch {
+      await askAlert({
+        title: 'Online-Raum nicht erreichbar',
+        text: 'Der Spieleserver hat nicht geantwortet. Bitte Verbindung prüfen und erneut versuchen.',
+      });
+      return null;
+    }
+  }, [worldId]);
+
+  const handleEnterRoom = useCallback(
+    (roomCode: string) => {
+      const parsed = parseRoomCode(roomCode);
+      if (parsed) navigate(paths.worldRoom(worldId, parsed, forceFallback ? { fallback: true } : undefined));
+    },
+    [forceFallback, worldId],
+  );
+
   const handleJoinRoom = useCallback(async () => {
     const answer = await askText(
       {
@@ -286,6 +308,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         forceFallback={forceFallback}
         onBack={handleBack}
         onCreateRoom={GAME_SERVER ? handleCreateRoom : undefined}
+        {...(GAME_SERVER && code ? { onCreateGroupRoom: handleCreateGroupRoom, onEnterRoom: handleEnterRoom } : {})}
         onJoinRoom={GAME_SERVER ? handleJoinRoom : undefined}
         onCopyRoom={publicDorf ? undefined : handleCopyRoom}
         onLeaveRoom={handleLeaveRoom}
