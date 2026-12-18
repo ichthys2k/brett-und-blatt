@@ -105,6 +105,12 @@ export function questLockHref(entry: Pick<QuestEntry, 'def' | 'view'>): string |
   return id ? paths.riddle(id) : null;
 }
 
+/** Adresse „Zur Wiese“: nur bei offenen Quests, die Tiere der Stillarbeits-Wiese zählen (#1771); sonst `null`. */
+export function questMeadowHref(entry: Pick<QuestEntry, 'def' | 'view'>): string | null {
+  if (entry.view.status !== 'open') return null;
+  return entry.def.goals.some((g) => g.match.kind === 'animalCame') ? paths.stillarbeit : null;
+}
+
 /** Adresse „Zum Stand“: nur bei offenen Quests, die Kundschaft am Brezelstand zählen (#1769); sonst `null`. */
 export function questStandHref(entry: Pick<QuestEntry, 'def' | 'view'>): string | null {
   if (entry.view.status !== 'open') return null;

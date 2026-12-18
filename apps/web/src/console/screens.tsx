@@ -35,6 +35,7 @@ const ConsoleOperator = lazy(() => import('./rest/ConsoleRest').then((m) => ({ d
 const ConsolePassView = lazy(() => import('./rest/ConsoleRest').then((m) => ({ default: m.ConsolePassView })));
 const ConsoleAccountReturn = lazy(() => import('./rest/ConsoleRest').then((m) => ({ default: m.ConsoleAccountReturn })));
 const ConsoleAccount = lazy(() => import('./ConsolePass').then((m) => ({ default: m.ConsoleAccount })));
+const ConsoleStillarbeit = lazy(() => import('./stillarbeit/ConsoleStillarbeit').then((m) => ({ default: m.ConsoleStillarbeit })));
 const ConsoleQuestBook = lazy(() => import('./quests/ConsoleQuestBook').then((m) => ({ default: m.ConsoleQuestBook })));
 const ConsolePassFetch = lazy(() => import('./pass/ConsolePairing').then((m) => ({ default: m.ConsolePassFetch })));
 const ConsolePassSend = lazy(() => import('./pass/ConsolePairing').then((m) => ({ default: m.ConsolePassSend })));
@@ -159,6 +160,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleClassLogin key={`${route.school ?? ''}:${route.code ?? ''}`} code={route.code} school={route.school} />);
     case 'quests':
       return later(<ConsoleQuestBook key={`${route.tab ?? ''}:${route.chain ?? ''}`} tab={route.tab} chain={route.chain} />);
+    case 'stillarbeit':
+      return later(<ConsoleStillarbeit />);
     case 'passFetch':
       return later(<ConsolePassFetch />);
     case 'passSend':

@@ -82,6 +82,7 @@ export type Route =
   | { name: 'dorf' }
   /** Quest-Buch (#1652, Vorhaben #1648): Seiten Offen, Stempel und Pokale, Geschafft (`?seite=…`), Unterreiter „Quest-Buch“ im Pass. */
   | { name: 'quests'; tab?: string; chain?: string }
+  | { name: 'stillarbeit' }
   /** Echtzeit-3D-Spielwiese (#1615, #1616, #1587 Phase 6), unverlinkt über #/spielwiese[/<code>]. */
   | { name: 'playground'; code?: string; fallback?: true }
   /** Bewegungslabor (#1759 M0): Parcours mit Messlatten für Sprung und Lauf, unverlinkt über #/bewegungslabor. */
@@ -184,6 +185,7 @@ export function parseRoute(hash: string): Route {
     const tab = params.seite ?? (chain ? 'raetsel' : undefined);
     return { name: 'quests', ...(tab ? { tab } : {}), ...(chain ? { chain } : {}) };
   }
+  if (parts[0] === 'stillarbeit') return { name: 'stillarbeit' };
   if (parts[0] === 'bewegungslabor') return { name: 'movementLab' };
   if (parts[0] === '3d') return { name: 'threeD' };
   if (parts[0] === 'rumpelpfad') {
@@ -299,6 +301,7 @@ export const paths = {
   quests: '#/questbuch',
   /** Rätselkette (#1770): eingebaute Kennung oder der Text einer geteilten Kette; Seite „Rätsel“ des Quest-Buchs. */
   stand: '#/questbuch?seite=stand',
+  stillarbeit: '#/stillarbeit',
   riddle: (chain: string) => `#/questbuch?seite=raetsel&kette=${encodeURIComponent(chain)}`,
   /** Bewegungslabor (#1759 M0). */
   movementLab: '#/bewegungslabor',

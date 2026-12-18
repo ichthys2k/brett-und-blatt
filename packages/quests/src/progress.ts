@@ -45,6 +45,10 @@ export function goalMatches(match: GoalMatch, event: QuestEvent): boolean {
       const e = event as Extract<QuestEvent, { kind: 'customerServed' }>;
       return match.stand === e.stand;
     }
+    case 'animalCame': {
+      const e = event as Extract<QuestEvent, { kind: 'animalCame' }>;
+      return match.meadow === e.meadow;
+    }
   }
 }
 

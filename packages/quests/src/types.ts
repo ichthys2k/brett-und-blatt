@@ -19,7 +19,9 @@ export type QuestEvent =
   /** Ein Schloss einer Rätselkette ist aufgegangen (#1770); `lock` zählt ab 1. Nie ein Fehlversuch, nie eine Zeit. */
   | { kind: 'lockOpened'; at: number; chainId: string; lock: number }
   /** Eine Kundin oder ein Kunde am Brezelstand wurde richtig bedient (#1769): Summe und Wechselgeld stimmen. Nie ein Fehlversuch, nie eine Zeit. */
-  | { kind: 'customerServed'; at: number; stand: string };
+  | { kind: 'customerServed'; at: number; stand: string }
+  /** Ein Tier ist auf die Stillarbeits-Wiese gekommen (#1771). Nie Lautstärke, nie Zeit, nie ein Kind. */
+  | { kind: 'animalCame'; at: number; meadow: string };
 
 export type BotLevel = 'easy' | 'medium' | 'hard';
 
@@ -38,7 +40,8 @@ export type GoalMatch =
   | { kind: 'worldEvent'; worldId?: string; name: string }
   | { kind: 'familyConfirmed' }
   | { kind: 'lockOpened'; chainId: string; lock?: number }
-  | { kind: 'customerServed'; stand: string };
+  | { kind: 'customerServed'; stand: string }
+  | { kind: 'animalCame'; meadow: string };
 
 export interface QuestGoal {
   /** Eindeutig innerhalb der Quest. */

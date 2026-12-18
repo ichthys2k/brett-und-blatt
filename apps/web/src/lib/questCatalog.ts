@@ -1,4 +1,4 @@
-import type { QuestDef, QuestGoal } from '@brett-und-blatt/quests';
+import { STILL_MEADOW, type QuestDef, type QuestGoal } from '@brett-und-blatt/quests';
 import { CATEGORIES, type CategoryId } from './rubriken';
 
 /*
@@ -278,6 +278,16 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     source: 'builtin',
     goals: [{ id: 'kundschaft', text: 'Bediene 5 Kundinnen und Kunden am Brezelstand', match: { kind: 'customerServed', stand: 'brezelstand' }, target: 5 }],
     rewards: [{ kind: 'backzeit', minutes: 15 }],
+  },
+  // Stillarbeits-Wiese (#1771): Solange es im Raum ruhig ist, kommen Tiere auf die Wiese (Ereignis `animalCame`, nur ganze Tiere, nie Lautstärke oder Zeit).
+  // Bei Lärm ziehen Wolken auf, nichts geht verloren. Keine Rangliste, kein Kind wird einzeln gemessen; die Klasse sammelt gemeinsam.
+  {
+    id: 'stille:wiese',
+    title: 'Die Stillarbeits-Wiese',
+    text: 'Wenn es in der Klasse ruhig ist, kommen Tiere auf die Wiese. Ist es mal lauter, ziehen Wolken auf und die Tiere warten einfach. Sammelt gemeinsam zehn Tiere.',
+    giver: 'Schreiberin Eule',
+    source: 'builtin',
+    goals: [{ id: 'tiere', text: 'Lockt 10 Tiere auf die Stillarbeits-Wiese', match: { kind: 'animalCame', meadow: STILL_MEADOW }, target: 10 }],
   },
 ];
 

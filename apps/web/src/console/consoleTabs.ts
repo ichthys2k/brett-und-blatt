@@ -52,7 +52,7 @@ export const CONSOLE_TABS: readonly ConsoleTabEntry[] = [
       { id: 'party', labelKey: 'console.sub.party', path: paths.party, routes: ['party'] },
       { id: 'friends', labelKey: 'console.sub.friends', path: paths.friends, routes: ['friends'] },
       { id: 'tournaments', labelKey: 'console.sub.tournaments', path: paths.tournaments, routes: ['tournaments', 'tournament', 'series'] },
-      { id: 'classes', labelKey: 'console.sub.classes', path: paths.classes, routes: ['classes', 'class'] },
+      { id: 'classes', labelKey: 'console.sub.classes', path: paths.classes, routes: ['classes', 'class', 'stillarbeit'] },
       { id: 'orgs', labelKey: 'console.sub.orgs', path: paths.orgs, routes: ['orgs', 'org', 'schoolClass'] },
     ],
     routes: [],

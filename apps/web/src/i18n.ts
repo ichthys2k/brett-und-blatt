@@ -1254,6 +1254,7 @@ const de = {
   'quests.tab.raetsel': 'Rätsel',
   'quests.toLocks': 'Zu den Schlössern',
   'quests.toStand': 'Zum Brezelstand',
+  'quests.toMeadow': 'Zur Wiese',
   'quests.tab.stand': 'Brezelstand',
   'stand.customer': 'Kundschaft {n} von {total}',
   'stand.buys': '{name} kauft ein:',
