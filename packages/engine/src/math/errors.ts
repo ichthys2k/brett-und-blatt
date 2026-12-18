@@ -5,6 +5,7 @@
  */
 import { parseExpr, type Expr } from './expr';
 import { MathError } from './rational';
+import { MISCONCEPTIONS } from '../physics/misconceptions';
 
 export interface ErrorRuleInfo {
   label: string;
@@ -1964,6 +1965,13 @@ export const ERROR_RULES: Readonly<Record<string, ErrorRuleInfo>> = {
   'zehnerpotenz-verschoben': { label: 'Zehnerpotenz beim Vorsatz oder in der Normdarstellung verschoben (kilo/milli, 10³ statt 10⁻³)', topics: ['Physik'] },
   'flaeche-cm2-m2-verwechselt': { label: 'Flächen und Volumina mit 10, 100 oder 1000 je Längeneinheit umgerechnet statt mit dem Quadrat bzw. der dritten Potenz', topics: ['Physik'] },
   'einheit-fehlt': { label: 'Die Einheit vergessen (nur die Zahl angegeben)', topics: ['Physik'] },
+  // Physik: Formeln umstellen (#1858)
+  'umstellen-kehrwert': { label: 'Beim Umstellen Zähler und Nenner vertauscht (falsch herum umgestellt)', topics: ['Physik'] },
+  'umstellen-seite-vertauscht': { label: 'Beim Umstellen die Seiten einer Differenz vertauscht (a − b statt b − a)', topics: ['Physik'] },
+  'umstellen-rechenart': { label: 'Beim Umstellen die Rechenart nicht umgekehrt (mal statt geteilt, plus statt minus)', topics: ['Physik'] },
+  'formel-konstante-vergessen': { label: 'Eine Konstante der Formel (z. B. den Ortsfaktor g) nicht eingesetzt', topics: ['Physik'] },
+  // Physik: Fehlvorstellungen (#1859), Katalog in `physics/misconceptions.ts`
+  ...Object.fromEntries(Object.entries(MISCONCEPTIONS).map(([id, m]) => [id, { label: m.label, topics: ['Physik', m.topic] } satisfies ErrorRuleInfo])),
 };
 
 export interface CompiledErrorRule {

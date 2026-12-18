@@ -4,11 +4,14 @@ import { compileTemplate, instantiateMany, nearbyAnswers, speechParts, templateP
 import { MathError, toNumber as ratToNumber } from '../math/rational';
 import { figureFromFileName } from '../math/figures';
 import { answerToolError } from '../math/tools';
+import { formulaCards, formulaTasks, parseFormula } from '../math/formula';
 import { Rng } from '../random';
 import type { LearnKind, OptionSpec } from '../types';
 import {
   BUB_ESTIMATE_NOTETYPE_ID,
   BUB_FACT_BOX_NOTETYPE_ID,
+  BUB_FORMULA_NOTETYPE_ID,
+  BUB_FORMULA_FIELDS,
   BUB_EVENT_NOTETYPE_ID,
   BUB_POLL_NOTETYPE_ID,
   BUB_QUARTETT_CARD_NOTETYPE_ID,
@@ -384,6 +387,7 @@ const KIND_BY_ID: Readonly<Record<number, LearnKind>> = {
   [BUB_TASK_NOTETYPE_ID]: 'task',
   [BUB_QUARTETT_CARD_NOTETYPE_ID]: 'profile',
   [BUB_FACT_BOX_NOTETYPE_ID]: 'cloze',
+  [BUB_FORMULA_NOTETYPE_ID]: 'task',
 };
 
 /**
@@ -416,6 +420,57 @@ export function suggestMapping(nt: AnkiNotetype): LearnMapping | null {
 }
 
 // ---------------------------------------------------------------- Notiz → Lerneintrag
+
+/** Vorsilbe der Schlagwörter, die einer Falschantwort der Quizfrage eine Fehlvorstellung zuordnen (#1859): `fehlvorstellung::<n>::<kennung>`. */
+export const TRAP_TAG_PREFIX = 'fehlvorstellung::';
+
+/**
+ * Fehlvorstellungen der Falschantworten einer Quizfrage (#1859), gelesen aus den Schlagwörtern der Notiz: `fehlvorstellung::1::strom-verbraucht`
+ * heißt, die Antwort im Feld „Falsch 1“ steht für die Fehlvorstellung „Strom wird verbraucht“ (Kennung aus dem Katalog
+ * `physics/misconceptions.ts` oder einer Fehlerregel aus `ERROR_RULES`). Die Notiztypen bleiben unverändert, ältere Dateien und Sammlungen
+ * ohne diese Schlagwörter gelten wie bisher. Ergebnis: je Feld „Falsch 1“ bis „Falsch 3“ eine Kennung oder „-“.
+ */
+export function trapTagsOf(tags: readonly string[]): [string, string, string] {
+  const out: [string, string, string] = ['-', '-', '-'];
+  for (const tag of tags) {
+    const m = /^fehlvorstellung::([123])::([a-z0-9äöüß][a-z0-9äöüß-]*)$/i.exec(tag.trim());
+    if (m) out[Number(m[1]) - 1] = m[2]!.toLowerCase();
+  }
+  return out;
+}
+
+/** Merkkarten (Paare) und Umstell-Aufgaben (Aufgabenvorlagen) einer Formel-Notiz (#1858); eine fehlerhafte Formel liefert nichts. */
+function formulaItemsOf(note: AnkiNote, nt: AnkiNotetype, base: LearnBase): LearnItem[] {
+  const get = (name: (typeof BUB_FORMULA_FIELDS)[number]): string => {
+    const i = nt.flds.findIndex((f) => f.name === name);
+    return i < 0 ? '' : fieldText(note.fields[i] ?? '').trim();
+  };
+  try {
+    const formula = parseFormula({
+      key: get('Kennung'),
+      name: get('Name'),
+      symbol: get('Formelzeichen'),
+      unit: get('Einheit'),
+      formula: get('Formel'),
+      quantities: get('Größen'),
+      validity: get('Gültigkeit'),
+      grade: get('Klasse'),
+      levels: get('Niveau'),
+      note: get('Anmerkung'),
+    });
+    const cards: LearnItem[] = formulaCards(formula).map((c) => ({ ...base, id: `${base.id}#${c.key}`, kind: 'pair', a: c.a, b: c.b }));
+    const tasks: LearnItem[] = [];
+    for (const t of formulaTasks(formula)) {
+      if (templateProblem(t.source, Rng.fromSeed(`${note.guid}#${t.target}`, 'vorlage-pruefen')) !== null) continue;
+      const { info, ...source } = t.source;
+      tasks.push({ ...base, id: `${base.id}#u-${t.target}`, kind: 'task', prompt: source.prompt, variables: source.variables, solution: source.solution, format: source.format, conditions: source.conditions, errors: source.errors, info });
+    }
+    return [...cards, ...tasks];
+  } catch (e) {
+    if (e instanceof MathError) return [];
+    throw e;
+  }
+}
 
 function itemOf(note: AnkiNote, nt: AnkiNotetype, mapping: LearnMapping, deckName: string | undefined): LearnItem | null {
   const raw = (role: string): string => {
@@ -450,9 +505,17 @@ function itemOf(note: AnkiNote, nt: AnkiNotetype, mapping: LearnMapping, deckNam
       const image = imageOf(raw('image'));
       const correct = text('correct');
       if ((!question && !image) || !correct) return null;
-      const wrong = [...new Set(['wrong1', 'wrong2', 'wrong3'].map(text).filter((w) => w && w !== correct))];
+      // Fehlvorstellungen (#1859) aus den Schlagwörtern; leere und doppelte Falschantworten fallen aus beiden Listen gleich weg.
+      const trapIds = trapTagsOf(note.tags);
+      const kept: { text: string; trap: string }[] = [];
+      ['wrong1', 'wrong2', 'wrong3'].forEach((role, i) => {
+        const w = text(role);
+        if (w && w !== correct && !kept.some((k) => k.text === w)) kept.push({ text: w, trap: trapIds[i] ?? '-' });
+      });
+      const wrong = kept.map((k) => k.text);
+      const traps = kept.some((k) => k.trap !== '-') ? kept.map((k) => k.trap) : undefined;
       const difficulty = num('difficulty');
-      return { ...base, kind: 'choice', question, correct, wrong, ...extra({ info: opt('info'), source: opt('source'), image, difficulty }) };
+      return { ...base, kind: 'choice', question, correct, wrong, ...(traps ? { traps } : {}), ...extra({ info: opt('info'), source: opt('source'), image, difficulty }) };
     }
     case 'cloze': {
       const value = text('text');
@@ -551,6 +614,12 @@ export function learnItemsOf(col: AnkiCollection, deckIds?: readonly number[], m
     if (!inScope(note.did)) continue;
     const nt = types.get(note.mid);
     if (!nt) continue;
+    if (nt.id === BUB_FORMULA_NOTETYPE_ID) {
+      const deckName = decks.get(note.did)?.name;
+      const tags = note.tags.length ? { tags: [...note.tags] } : {};
+      items.push(...formulaItemsOf(note, nt, { id: note.guid, noteId: note.id, ...(deckName ? { deck: deckName } : {}), ...tags }));
+      continue;
+    }
     let mapping = mappings?.[nt.id];
     if (!mapping) {
       if (!suggested.has(nt.id)) suggested.set(nt.id, suggestMapping(nt));

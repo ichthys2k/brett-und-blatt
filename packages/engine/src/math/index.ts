@@ -74,6 +74,23 @@ export {
   type TaskInstance,
   type TaskSpeechPart,
 } from './template';
+export {
+  parseFormula,
+  formulaDimensionCheck,
+  formulaTasks,
+  formulaCards,
+  formulaDisplay,
+  exprToDisplay,
+  exprToTaskText,
+  isolate,
+  dimText,
+  type FormulaFields,
+  type FormulaQuantity,
+  type ParsedFormula,
+  type FormulaTask,
+  type FormulaCard,
+  type FormulaDimensionResult,
+} from './formula';
 export { ERROR_RULES, errorRuleLabel, parseErrorRules, type ErrorRuleInfo, type CompiledErrorRule } from './errors';
 export { checkFigure, figureAlt, figureCode, figureFileName, figureFromFileName, figureMediaSvg, figureSvg, FIGURE_HELP, isMathFigure, parseFigure, type Figure } from './figures';
 export {
@@ -231,3 +248,4 @@ export {
   type PracticeSpec,
   type PracticeTasks,
 } from './practice';
+export { MISCONCEPTIONS, MISCONCEPTION_IDS, misconceptionOf, misconceptionHint, type Misconception } from '../physics/misconceptions';

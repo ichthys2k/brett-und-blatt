@@ -1,7 +1,7 @@
 /*
  * Kleiner Ausdrucksleser für Aufgabenvorlagen (#1127): Zahlen (auch mit Dezimalkomma), Variablen, + − · : * / ^ („/“ ist der
  * Bruchstrich und bindet stärker als „·“ und „:“), Klammern und die
- * Funktionen ggT, kgV, min, max, abs, ganz, rund, sgn und vergleich; seit #1728 auch Wurzeln und Logarithmen: `sqrt(x)`/`√x`,
+ * Funktionen ggT, kgV, min, max, abs, ganz, rund, sgn, vergleich und endlich; seit #1728 auch Wurzeln und Logarithmen: `sqrt(x)`/`√x`,
  * `pot(a; b)` (= `a^b`, auch mit Bruch als Hochzahl) und `log(basis; wert)`. Exakt ist, was rational (bzw. mit `evalSurd` als a·√b)
  * aufgeht, sonst liefert `evalExpr` eine Dezimalnäherung mit sechs Stellen. Kein `eval`: Vorlagen kommen aus fremden Anki-Paketen und laufen auch auf dem Server.
  * Bedingungen vergleichen zwei Ausdrücke mit = ≠ < > ≤ ≥ (auch != <= >=).
@@ -64,6 +64,8 @@ const FUNCTIONS: Record<string, { min: number; max: number; run: (args: Rational
   sgn: { min: 1, max: 1, run: ([x]) => rat(Math.sign(x!.n)) },
   /** −1, wenn a < b, 0 bei Gleichheit, 1, wenn a > b – mit Format `zeichen` als „<“, „=“, „>“ (#1387). */
   vergleich: { min: 2, max: 2, run: ([a, b]) => rat(cmp(a!, b!)) },
+  /** 1, wenn x als Dezimalzahl mit höchstens drei Nachkommastellen aufgeht (Nenner teilt 1000), sonst 0 – für glatte Physik-Aufgaben (#1858). */
+  endlich: { min: 1, max: 1, run: ([x]) => (1000 % x!.d === 0 ? ONE : ZERO) },
   /** Quadratwurzel: exakt bei Quadratzahlen (auch Brüchen), sonst Näherung (#1728). */
   sqrt: { min: 1, max: 1, run: ([x]) => sqrtRational(x!) },
   wurzel: { min: 1, max: 1, run: ([x]) => sqrtRational(x!) },
