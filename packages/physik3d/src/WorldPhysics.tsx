@@ -18,12 +18,15 @@ import {
   sampleMovingPlatform,
   sanitizeSurface,
   stepCharacterVelocity,
+  wallContactFromNormal,
   type CharacterEnvironment,
   type CharacterMotionState,
   type CharacterMoveInput,
   type CharacterPhysicsConfig,
   type CharacterProfileId,
   type SurfaceProps,
+  type WallContact,
+  type WallTags,
   type WorldPlatformSpec,
   type WorldSensorEvent,
   type WorldSensorSpec,
@@ -96,6 +99,9 @@ export class WorldPhysicsSimulation {
   private readonly staticColliderById = new Map<string, RAPIER.Collider>();
   /** Oberflächen (Eis, Band, Trampolin, Rutsche) je Collider-Handle (#1760 M1). */
   private readonly surfaceByHandle = new Map<number, SurfaceProps>();
+  /** Wand-Tags (Wandlauf, kein Wandsprung) je Collider-Handle (#1761 M2). */
+  private readonly wallTagsByHandle = new Map<number, WallTags>();
+  private wall: WallContact | null = null;
   private surface: SurfaceProps | null = null;
   private groundNormal: Vec3 | null = null;
   private wind: Vec3 | null = null;
@@ -124,6 +130,8 @@ export class WorldPhysicsSimulation {
           if (spec.id) this.staticColliderById.set(spec.id, col);
           const surface = sanitizeSurface('surface' in spec ? spec.surface : undefined);
           if (surface) this.surfaceByHandle.set(col.handle, surface);
+          const wall = 'wall' in spec ? spec.wall : undefined;
+          if (wall && (wall.run || wall.noJump)) this.wallTagsByHandle.set(col.handle, wall);
         }
       }
     }
@@ -206,7 +214,7 @@ export class WorldPhysicsSimulation {
     }
 
     // 2. Sprung-/Lauf-Mathe inkl. Plattform-Mitnahme aufaddieren.
-    const env: CharacterEnvironment = { surface: this.surface, groundNormal: this.groundNormal, wind: this.wind };
+    const env: CharacterEnvironment = { surface: this.surface, groundNormal: this.groundNormal, wind: this.wind, wall: this.wall };
     const velStep = stepCharacterVelocity(this.state, input, safeDt, this.config, env);
     const activePlatformId = this.state.grounded && !velStep.jumped ? this.state.standingPlatformId : null;
     const platformRide: Vec3 = activePlatformId ? (platformDeltas.get(activePlatformId) ?? [0, 0, 0]) : [0, 0, 0];
@@ -276,6 +284,7 @@ export class WorldPhysicsSimulation {
     }
     this.surface = nextState.grounded ? nextSurface : null;
     this.groundNormal = nextState.grounded ? nextNormal : null;
+    this.wall = nextState.grounded ? null : this.detectWall(nextCenterX, nextCenterY, nextCenterZ);
 
     // 5. Sensor-Überlappungen auswerten (`enter`-Flanke).
     const events: WorldSensorEvent[] = [];
@@ -333,6 +342,7 @@ export class WorldPhysicsSimulation {
           this.wind = null;
           this.surface = null;
           this.groundNormal = null;
+          this.wall = null;
           break;
         }
       }
@@ -348,6 +358,46 @@ export class WorldPhysicsSimulation {
     };
   }
 
+  /**
+   * Wandkontakt der Kapsel: Kontaktnormalen der letzten Bewegung (|y| < 0,3 = Wand); fehlt dort ein Treffer
+   * (Bewegung null, Steuerung weg von der Wand), prüfen vier kurze seitliche Shape-Casts.
+   */
+  private detectWall(cx: number, cy: number, cz: number): WallContact | null {
+    const count = this.controller.numComputedCollisions();
+    for (let i = 0; i < count; i += 1) {
+      const collision = this.controller.computedCollision(i);
+      if (!collision?.collider) continue;
+      const tags = this.wallTagsByHandle.get(collision.collider.handle);
+      const wall = wallContactFromNormal([collision.normal1.x, collision.normal1.y, collision.normal1.z], tags);
+      if (wall) return wall;
+    }
+    const probe = this.config.controllerOffset * 2.5;
+    const dirs: Vec3[] = [
+      [1, 0, 0],
+      [-1, 0, 0],
+      [0, 0, 1],
+      [0, 0, -1],
+    ];
+    for (const d of dirs) {
+      const hit = this.world.castShape(
+        { x: cx, y: cy, z: cz },
+        IDENTITY_ROT,
+        { x: d[0], y: d[1], z: d[2] },
+        this.charShape,
+        0,
+        probe,
+        true,
+        RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+        undefined,
+        this.charCollider,
+      );
+      if (!hit) continue;
+      const wall = wallContactFromNormal([-d[0], 0, -d[2]], this.wallTagsByHandle.get(hit.collider.handle));
+      if (wall) return wall;
+    }
+    return null;
+  }
+
   teleport(pos: Vec3): void {
     if (this.disposed) return;
     this.state = {
@@ -360,6 +410,7 @@ export class WorldPhysicsSimulation {
     this.surface = null;
     this.groundNormal = null;
     this.wind = null;
+    this.wall = null;
     this.charBody.setTranslation({ x: pos[0], y: pos[1] + this.centerOffsetY, z: pos[2] }, true);
     this.world.step();
   }
@@ -391,6 +442,7 @@ export class WorldPhysicsSimulation {
     this.platformByHandle.clear();
     this.sensorByHandle.clear();
     this.surfaceByHandle.clear();
+    this.wallTagsByHandle.clear();
     this.windById.clear();
     this.staticColliderById.clear();
     this.activeSensors.clear();

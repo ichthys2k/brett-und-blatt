@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import {
   LABOR_BLOCKS,
   LABOR_BOUNCE_SPEED,
+  LABOR_CHAIN_GAP,
+  LABOR_CHAIN_HEIGHT,
   LABOR_CONVEYOR_SPEED,
   LABOR_DEFAULT_PROFILE,
   LABOR_GAPS,
@@ -16,6 +18,7 @@ import {
   LABOR_SPAWN,
   LABOR_STEP_HEIGHTS,
   LABOR_STEP_X,
+  LABOR_WALL_HEIGHT,
   LABOR_WIND_ZONES,
   buildLaborRampTrimesh,
   buildLaborStaticColliders,
@@ -265,6 +268,107 @@ describe('Bewegungslabor: Oberflächen', () => {
       return s.getState();
     };
     expect(await lauf()).toEqual(await lauf());
+  });
+});
+
+/* ---- Wand-Abschnitt (#1761 M2) ---- */
+
+describe('Bewegungslabor: Wände', () => {
+  it('Daten: hohe Wand, zwei parallele Wände im Abstand 2,5 m, Wandlauf-Wand, Wand ohne Wandsprung; Ziel dahinter', () => {
+    expect(block('wand-rutschen').size[1]).toBe(LABOR_WALL_HEIGHT);
+    const l = block('wand-kette-links');
+    const r = block('wand-kette-rechts');
+    expect(r.center[2]! - l.center[2]! - 1).toBeCloseTo(LABOR_CHAIN_GAP, 6);
+    expect(l.size[1]).toBe(LABOR_CHAIN_HEIGHT);
+    expect(block('wand-lauf').wall).toEqual({ run: true });
+    expect(block('wand-keinsprung').wall).toEqual({ noJump: true });
+    expect(block('wand-rutschen').wall).toBeUndefined();
+    const goal = LABOR_SENSORS.find((s) => s.kind === 'goal')!;
+    expect(goal.position[0]).toBeGreaterThan(left(block('wand-boden-keinsprung')));
+    expect(goal.position[0]).toBeLessThan(LABOR_END_X);
+    const streifen = LABOR_BLOCKS.filter((b) => b.id.startsWith('wand-pad') || b.id.startsWith('wand-boden'));
+    for (let i = 1; i < streifen.length; i += 1) {
+      expect(left(streifen[i]!)).toBeCloseTo(left(streifen[i - 1]!) + streifen[i - 1]!.size[0], 6);
+    }
+    // Der Wand-Abschnitt beginnt direkt hinter den Oberflächen.
+    expect(left(block('wand-pad-start'))).toBeCloseTo(left(block('surf-pad-6')) + block('surf-pad-6').size[0], 6);
+    // Die Collider tragen die Tags.
+    const cols = buildLaborStaticColliders();
+    expect(cols.find((c) => c.id === 'wand-lauf')).toMatchObject({ wall: { run: true } });
+    expect(cols.find((c) => c.id === 'wand-keinsprung')).toMatchObject({ wall: { noJump: true } });
+  });
+
+  it('Rutschen: an der hohen Wand fällt die Figur höchstens mit 35 % der Maximalfallgeschwindigkeit', async () => {
+    const b = block('wand-rutschen');
+    const s = await sim(b.center[0]!);
+    s.teleport([b.center[0]!, 7, 2.6]);
+    let minVy = 0;
+    for (let i = 0; i < 80; i += 1) {
+      const st = s.step({ ...NEUTRAL, moveZ: 1 }, FIXED_STEP).state;
+      if (i > 15) minVy = Math.min(minVy, st.vel[1]);
+    }
+    expect(minVy).toBeGreaterThanOrEqual(-28 * 0.35 - 1e-6);
+    expect(minVy).toBeLessThan(-5);
+  });
+
+  it('Kette: zwischen den Wänden (2,5 m) kommt man mit Wandsprüngen mehr als 3 Mal höher', async () => {
+    const b = block('wand-kette-links');
+    const s = await sim(b.center[0]! - 1);
+    for (let i = 0; i < 8; i += 1) s.step(NEUTRAL, FIXED_STEP);
+    let nach = -1; // erste Wand: -z
+    let sprünge = 0;
+    let prevLock = 0;
+    let maxY = 0;
+    for (let i = 0; i < 300; i += 1) {
+      const st = s.getState();
+      const w = st.wall;
+      if (w && w.coyoteMs > 0) nach = -Math.sign(w.normal[2]) || nach;
+      const imKontakt = !st.grounded && !!w && w.coyoteMs > 0 && w.lockMs === 0;
+      const n = s.step({ ...NEUTRAL, moveZ: st.grounded ? -1 : nach, jumpHeld: true, jumpPressed: st.grounded ? i === 3 : imKontakt }, FIXED_STEP).state;
+      if (n.wall && n.wall.lockMs > prevLock) sprünge += 1;
+      prevLock = n.wall?.lockMs ?? 0;
+      maxY = Math.max(maxY, n.pos[1]);
+    }
+    expect(sprünge).toBeGreaterThanOrEqual(3);
+    expect(maxY).toBeGreaterThan(5);
+  });
+
+  it('Wandlauf-Wand trägt länger und höher als die Wand ohne Tag', async () => {
+    const messen = async (id: string) => {
+      const w = block(id);
+      const s = await sim(left(w) + 0.5);
+      s.teleport([left(w) + 0.5, 0.05, 2.5]);
+      for (let i = 0; i < 8; i += 1) s.step(NEUTRAL, FIXED_STEP);
+      let run = 0;
+      let maxY = 0;
+      for (let i = 0; i < 160; i += 1) {
+        const st = s.getState();
+        const n = s.step({ moveX: 1, moveZ: i >= 5 ? 1 : 0, jumpHeld: i >= 5, jumpPressed: i === 5 && st.grounded, sprintHeld: false }, FIXED_STEP).state;
+        if (n.wall?.mode === 'run') run += 1;
+        maxY = Math.max(maxY, n.pos[1]);
+      }
+      return { run, maxY };
+    };
+    const lauf = await messen('wand-lauf');
+    const normal = await messen('wand-rutschen');
+    expect(lauf.run).toBeGreaterThan(30);
+    expect(normal.run).toBe(0);
+    expect(lauf.maxY).toBeGreaterThan(normal.maxY + 0.8);
+  });
+
+  it('an der Wand ohne Wandsprung gibt es kein Rutschen und keinen Wandsprung', async () => {
+    const w = block('wand-keinsprung');
+    const s = await sim(w.center[0]!);
+    s.teleport([w.center[0]!, 6, 2.6]);
+    let minVy = 0;
+    let wandsprung = false;
+    for (let i = 0; i < 60; i += 1) {
+      const n = s.step({ ...NEUTRAL, moveZ: 1, jumpHeld: true, jumpPressed: i % 6 === 0 }, FIXED_STEP).state;
+      if (n.wall && n.wall.lockMs > 0) wandsprung = true;
+      if (i > 15) minVy = Math.min(minVy, n.vel[1]);
+    }
+    expect(wandsprung).toBe(false);
+    expect(minVy).toBeLessThan(-28 * 0.35 - 1);
   });
 });
 

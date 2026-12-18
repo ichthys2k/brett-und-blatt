@@ -13,6 +13,14 @@
  *   Eigenschaften): `friction` (Zahl), `conveyor` ([vx, vz]), `bounce` (Zahl), `slide` (Zahl); userData gewinnt vor dem Namen.
  * - `trigger_wind_<name>` ist eine Windzone (Sensor); userData `wind` = [ax, ay, az] in m/s².
  *   Am Boden hält die Bodenbremse (32 m/s²) dagegen: Richtwert dort 40, in der Luft 5–15; `ay` > 24 hebt gegen die Schwerkraft.
+ *
+ * Wand-Mechaniken (#1761, M2): Wandrutschen und Wandsprung gelten an jeder senkrechten Fläche (Normale mit |y| < 0,3),
+ * außer sie ist als `noWallJump` markiert; Wandlauf nur an Wänden mit Tag `wallRun`.
+ * - `wall_run_<name>` ist ein Quader-Collider mit Tag `wallRun` (mit userData `collider: 'mesh'` ein Dreiecksnetz).
+ * - `wall_nojump_<name>` ist ein Quader-Collider mit Tag `noWallJump` (kein Rutschen, Wandsprung oder Wandlauf).
+ * - `wall_<name>` ohne Zusatz ist eine gewöhnliche Wand.
+ * - Statt des Namens genügt am Collider (`col_box_…`, `col_mesh_…`, `surface_…`, `wall_…`) die userData (Blender: eigene
+ *   Eigenschaften) `wallRun` (true) und `noWallJump` (true); userData ergänzt den Namen, `noWallJump` gewinnt vor `wallRun`.
  */
 import type { Vec3 } from './types';
 
@@ -20,7 +28,7 @@ export const LEVEL_LIGHT_BUDGET = 4;
 export const LEVEL_TRIANGLE_BUDGET = 150_000;
 export const LEVEL_DRAWCALL_BUDGET = 100;
 
-export type LevelNodeRole = 'col_box' | 'col_mesh' | 'surface' | 'spawn' | 'goal' | 'trigger' | 'platform' | 'deco' | 'light' | 'visual';
+export type LevelNodeRole = 'col_box' | 'col_mesh' | 'surface' | 'wall' | 'spawn' | 'goal' | 'trigger' | 'platform' | 'deco' | 'light' | 'visual';
 
 export type LevelTriggerKind = 'goal' | 'checkpoint' | 'spring' | 'hazard' | 'gate' | 'collectible' | 'trigger' | 'wind';
 
@@ -32,6 +40,14 @@ export interface LevelSurface {
   slide?: number;
 }
 
+/** Wand-Tags eines Colliders (entspricht `WallTags` der Physik). */
+export interface LevelWall {
+  /** Tag `wallRun`: Wandlauf erlaubt. */
+  run?: boolean;
+  /** Tag `noWallJump`: kein Rutschen, Wandsprung oder Wandlauf. */
+  noJump?: boolean;
+}
+
 /** Eis: Reibungsfaktor; entspricht `ICE_FRICTION` der Physik. */
 export const LEVEL_ICE_FRICTION = 0.15;
 /** Trampolin ohne Tempoangabe im Namen (m/s). */
@@ -41,6 +57,7 @@ export type ParsedLevelNodeName =
   | { role: 'col_box'; tag: string }
   | { role: 'col_mesh'; tag: string }
   | { role: 'surface'; surfaceKind: string; tag: string; surface: LevelSurface | null }
+  | { role: 'wall'; tag: string; wall: LevelWall | null }
   | { role: 'spawn'; tag: string }
   | { role: 'goal'; tag: string }
   | { role: 'trigger'; triggerKind: LevelTriggerKind; rawType: string; tag: string }
@@ -156,6 +173,34 @@ export function parseWindUserData(userData: unknown): [number, number, number] |
   return [x, y, z].every((n) => typeof n === 'number' && Number.isFinite(n)) ? [x as number, y as number, z as number] : null;
 }
 
+/** Liest die Wand-Tags aus dem Namen `wall_run_<name>` bzw. `wall_nojump_<name>`; `null`, wenn der Name keine Wand ist. */
+export function parseWallName(rawName: string): { tag: string; wall: LevelWall | null } | null {
+  const clean = rawName.trim().replace(/\.\d{3,}$/, '');
+  if (!/^wall(_|$)/i.test(clean)) return null;
+  const parts = clean.split('_').slice(1).filter(Boolean);
+  const kind = (parts[0] ?? '').toLowerCase();
+  if (kind === 'run' || kind === 'lauf') return { tag: parts.slice(1).join('_') || clean, wall: { run: true } };
+  if (kind === 'nojump' || kind === 'keinsprung') return { tag: parts.slice(1).join('_') || clean, wall: { noJump: true } };
+  return { tag: parts.join('_') || clean, wall: null };
+}
+
+/** Liest Wand-Tags aus den Zusatzdaten eines Objekts (`wallRun`, `noWallJump`). */
+export function parseWallUserData(userData: unknown): LevelWall | null {
+  if (!userData || typeof userData !== 'object') return null;
+  const d = userData as Record<string, unknown>;
+  const out: LevelWall = {};
+  if (d.wallRun === true) out.run = true;
+  if (d.noWallJump === true) out.noJump = true;
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+/** Wand-Tags eines Colliders: Namenswerte, darüber die userData; `noWallJump` hebt `wallRun` auf. */
+export function resolveWall(rawName: string, userData: unknown): LevelWall | null {
+  const merged: LevelWall = { ...(parseWallName(rawName)?.wall ?? {}), ...(parseWallUserData(userData) ?? {}) };
+  if (merged.noJump) delete merged.run;
+  return Object.keys(merged).length > 0 ? merged : null;
+}
+
 /** Wertet Objektnamen aus Blender-GLBs (inkl. `.001`-Suffix) nach festen Konventionen aus. */
 export function parseLevelNodeName(rawName: string): ParsedLevelNodeName {
   const clean = rawName.trim().replace(/\.\d{3,}$/, '');
@@ -170,6 +215,10 @@ export function parseLevelNodeName(rawName: string): ParsedLevelNodeName {
   if (lower === 'surface' || lower.startsWith('surface_')) {
     const parsed = parseSurfaceName(clean)!;
     return { role: 'surface', ...parsed };
+  }
+  if (lower === 'wall' || lower.startsWith('wall_')) {
+    const parsed = parseWallName(clean)!;
+    return { role: 'wall', ...parsed };
   }
   if (lower === 'spawn' || lower.startsWith('spawn_')) {
     return { role: 'spawn', tag: clean.slice(6) || 'haupt' };
@@ -208,12 +257,14 @@ export interface LevelBoxCollider {
   half: Vec3;
   yaw: number;
   surface?: LevelSurface;
+  wall?: LevelWall;
 }
 
 export interface LevelMeshCollider {
   id: string;
   tag: string;
   surface?: LevelSurface;
+  wall?: LevelWall;
   vertices: Float32Array;
   indices: Uint32Array;
 }

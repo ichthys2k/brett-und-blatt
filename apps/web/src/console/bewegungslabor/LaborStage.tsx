@@ -355,7 +355,7 @@ export function LaborStage({
         </group>
 
         {LABOR_BLOCKS.filter((b) => b.label).map((b) => (
-          <Label key={b.id} text={b.label!} position={[b.center[0], b.center[1] + b.size[1] / 2 + 0.6, 0]} />
+          <Label key={b.id} text={b.label!} position={b.labelAt ? [b.labelAt[0], b.labelAt[1], b.labelAt[2]] : [b.center[0], b.center[1] + b.size[1] / 2 + 0.6, 0]} />
         ))}
         {LABOR_RAMPS.filter((r) => r.label).map((r) => (
           <Label key={r.id} text={r.label} position={[(r.x0 + r.x1) / 2, Math.max(r.y0, r.y1) + 0.9, 0]} />

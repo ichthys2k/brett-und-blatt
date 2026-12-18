@@ -21,6 +21,7 @@ import {
   parseLevelNodeName,
   parseWindUserData,
   resolveSurface,
+  resolveWall,
   type LevelBudgetLimits,
   type ParsedLevelMeta,
 } from '../light/levelConventions';
@@ -198,10 +199,12 @@ export function extractLevelFromScene(root: Object3D, options: ExtractLevelOptio
 
     switch (parsed.role) {
       case 'col_box':
+      case 'wall':
       case 'surface': {
         // `surface_*` ohne `collider: 'mesh'` ist ein Quader-Collider mit Oberfläche (#1760).
-        const asMesh = parsed.role === 'surface' && obj.userData?.collider === 'mesh' && obj instanceof Mesh;
+        const asMesh = (parsed.role === 'surface' || parsed.role === 'wall') && obj.userData?.collider === 'mesh' && obj instanceof Mesh;
         const surface = resolveSurface(obj.name || '', obj.userData);
+        const wall = resolveWall(obj.name || '', obj.userData);
         if (parsed.role === 'surface' && !surface) {
           meta.warnings.push(`Oberfläche „${obj.name}“ unbekannt oder ohne Werte (surface_ice, _slide, _conveyor_<vx>_<vz>, _bounce)`);
         }
@@ -214,6 +217,7 @@ export function extractLevelFromScene(root: Object3D, options: ExtractLevelOptio
               vertices: tri.vertices,
               indices: tri.indices,
               ...(surface ? { surface } : {}),
+              ...(wall ? { wall } : {}),
             });
           }
         } else {
@@ -226,6 +230,7 @@ export function extractLevelFromScene(root: Object3D, options: ExtractLevelOptio
             half: [size[0] / 2, size[1] / 2, size[2] / 2],
             yaw,
             ...(surface ? { surface } : {}),
+            ...(wall ? { wall } : {}),
           });
         }
         if (hideColliders) obj.visible = false;
@@ -236,6 +241,7 @@ export function extractLevelFromScene(root: Object3D, options: ExtractLevelOptio
         if (obj instanceof Mesh) {
           const tri = extractTriMeshWorld(obj);
           const surface = resolveSurface('', obj.userData);
+          const wall = resolveWall('', obj.userData);
           if (tri) {
             meta.meshColliders.push({
               id: uniqueId(obj.name || `col_mesh_${parsed.tag}`),
@@ -243,6 +249,7 @@ export function extractLevelFromScene(root: Object3D, options: ExtractLevelOptio
               vertices: tri.vertices,
               indices: tri.indices,
               ...(surface ? { surface } : {}),
+              ...(wall ? { wall } : {}),
             });
           }
         }

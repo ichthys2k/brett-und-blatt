@@ -4,7 +4,9 @@
  * Der Weg läuft entlang +X über einen Boden (Oberkante y = 0, Breite 8 m); jenseits davon ist Leere
  * (Sensor „tief“ setzt zum letzten Rastplatz zurück, ohne Schaden).
  * Abschnitte: Stufen (0,5 / 1 / 1,5 / 2 m), Treppe, Schrägen (30° und 50°), Lücken (1–5 m), bewegte Plattform,
- * Oberflächen (Eis, Förderband vorwärts und rückwärts, Trampolin mit Messlatte, Rückenwind, Aufwind; #1760 M1).
+ * Oberflächen (Eis, Förderband vorwärts und rückwärts, Trampolin mit Messlatte, Rückenwind, Aufwind; #1760 M1),
+ * Wände (hohe Wand zum Rutschen, zwei parallele Wände im Abstand 2,5 m für Wandsprung-Ketten, Wandlauf-Wand,
+ * Wand ohne Wandsprung; #1761 M2).
  */
 import {
   ICE_FRICTION,
@@ -12,6 +14,7 @@ import {
   type SurfaceProps,
   type WorldPlatformSpec,
   type WorldSensorSpec,
+  type WallTags,
   type WorldStaticColliderSpec,
 } from '@brett-und-blatt/physik3d/character';
 import type { Vec3 } from '@brett-und-blatt/welt3d/light';
@@ -32,6 +35,10 @@ export interface LaborBlock {
   color: string;
   /** Oberfläche (Eis, Band, Trampolin); fehlt sie, ist der Block normaler Boden. */
   surface?: SurfaceProps;
+  /** Wand-Tags (Wandlauf bzw. kein Wandsprung); fehlen sie, ist es eine gewöhnliche Wand oder Boden. */
+  wall?: WallTags;
+  /** Ort des Schilds, wenn es nicht über dem Block stehen soll (z. B. bei hohen Wänden). */
+  labelAt?: Vec3;
 }
 
 export interface LaborRamp {
@@ -192,8 +199,72 @@ function buildSurfaceSection(): { blocks: LaborBlock[]; sensors: WorldSensorSpec
 }
 
 const SURFACES = buildSurfaceSection();
-/** Ende des Oberflächen-Abschnitts und damit des Parcours. */
-export const LABOR_END_X = SURFACES.endX;
+
+/* ---- Wand-Abschnitt (#1761 M2) hinter den Oberflächen ---- */
+
+/** Abstand der beiden parallelen Wände der Wandsprung-Kette (lichte Weite in m). */
+export const LABOR_CHAIN_GAP = 2.5;
+export const LABOR_WALL_HEIGHT = 8;
+export const LABOR_CHAIN_HEIGHT = 14;
+const WALL_COLOR = '#b9a37a';
+const WALL_RUN_COLOR = '#79b58a';
+const WALL_NOJUMP_COLOR = '#c4685f';
+
+function buildWallSection(startX: number): { blocks: LaborBlock[]; sensors: WorldSensorSpec[]; endX: number } {
+  const blocks: LaborBlock[] = [];
+  const sensors: WorldSensorSpec[] = [];
+  let x = startX;
+  const W = LABOR_HALF_WIDTH * 2;
+  const strip = (id: string, length: number): number => {
+    blocks.push({ id, center: [x + length / 2, -0.5, 0], size: [length, 1, W], color: FLOOR });
+    const from = x;
+    x += length;
+    return from;
+  };
+  /** Wand mit Fläche bei z = ±`face` (Außenkante am Rand des Bodens), Länge `len` ab `x0`. */
+  const wall = (id: string, x0: number, len: number, height: number, side: 1 | -1, color: string, tags?: WallTags, label?: string): void => {
+    blocks.push({
+      id,
+      ...(label ? { label, labelAt: [x0 + len / 2, 1.4, side * 2.6] as Vec3 } : {}),
+      center: [x0 + len / 2, height / 2, side * (LABOR_HALF_WIDTH - 0.5)],
+      size: [len, height, 1],
+      color,
+      ...(tags ? { wall: tags } : {}),
+    });
+  };
+  strip('wand-pad-start', 4);
+  sensors.push({ id: 'cp-waende', kind: 'checkpoint', position: [x - 1.5, 0.9, 0], half: [0.8, 0.9, 4], tag: 'waende' });
+  // 1. Hohe Wand zum Rutschen (Wandrutschen und Wandsprung überall).
+  const s1 = strip('wand-boden-rutschen', 8);
+  wall('wand-rutschen', s1 + 1, 6, LABOR_WALL_HEIGHT, 1, WALL_COLOR, undefined, 'Rutschen');
+  strip('wand-pad-1', 3);
+  // 2. Kette: zwei parallele Wände im Abstand 2,5 m, der Weg führt durch den Gang dazwischen.
+  const s2 = strip('wand-boden-kette', 10);
+  const off = LABOR_CHAIN_GAP / 2 + 0.5;
+  for (const side of [-1, 1] as const) {
+    blocks.push({
+      id: `wand-kette-${side > 0 ? 'rechts' : 'links'}`,
+      ...(side > 0 ? { label: 'Kette', labelAt: [s2 + 5, 1.4, 0] as Vec3 } : {}),
+      center: [s2 + 5, LABOR_CHAIN_HEIGHT / 2, side * off],
+      size: [6, LABOR_CHAIN_HEIGHT, 1],
+      color: WALL_COLOR,
+    });
+  }
+  strip('wand-pad-2', 3);
+  // 3. Wandlauf-Wand (Tag wallRun), 10 m lang.
+  const s3 = strip('wand-boden-lauf', 14);
+  wall('wand-lauf', s3 + 2, 10, LABOR_WALL_HEIGHT, 1, WALL_RUN_COLOR, { run: true }, 'Wandlauf');
+  strip('wand-pad-3', 3);
+  // 4. Wand ohne Wandsprung (Tag noWallJump): kein Rutschen, kein Wandsprung, kein Wandlauf.
+  const s4 = strip('wand-boden-keinsprung', 8);
+  wall('wand-keinsprung', s4 + 1, 6, LABOR_WALL_HEIGHT, 1, WALL_NOJUMP_COLOR, { noJump: true }, 'Kein Wandsprung');
+  strip('wand-pad-end', 6);
+  return { blocks, sensors, endX: x };
+}
+
+const WALLS = buildWallSection(SURFACES.endX);
+/** Ende des Wand-Abschnitts und damit des Parcours. */
+export const LABOR_END_X = WALLS.endX;
 /** Windzonen (Sensoren der Art `wind`) zum Einzeichnen. */
 export const LABOR_WIND_ZONES: readonly WorldSensorSpec[] = SURFACES.sensors.filter((s) => s.kind === 'wind');
 
@@ -213,6 +284,7 @@ export const LABOR_BLOCKS: readonly LaborBlock[] = [
   plateauBetween('plateau-50', LABOR_RAMPS[2]!, LABOR_RAMPS[3]!),
   ...GAPS.floors.slice(1),
   ...SURFACES.blocks,
+  ...WALLS.blocks,
 ];
 
 /** Bewegte Plattform über der letzten Lücke (Hin- und Herfahrt, 10 m). */
@@ -234,6 +306,7 @@ export const LABOR_SENSORS: readonly WorldSensorSpec[] = [
   { id: 'cp-schraegen', kind: 'checkpoint', position: [36, 0.9, 0], half: [0.8, 0.9, 4], tag: 'schraegen' },
   { id: 'cp-luecken', kind: 'checkpoint', position: [LABOR_GAP_START_X - 2, 0.9, 0], half: [0.8, 0.9, 4], tag: 'luecken' },
   ...SURFACES.sensors,
+  ...WALLS.sensors,
   { id: 'goal-labor', kind: 'goal', position: [LABOR_END_X - 2, 1.2, 0], half: [1.2, 1.2, 3], tag: 'ziel' },
   { id: 'hazard-void', kind: 'hazard', position: [LABOR_END_X / 2, -6, 0], half: [LABOR_END_X, 1.5, 40], tag: 'tief' },
 ];
@@ -269,6 +342,7 @@ export function buildLaborStaticColliders(): WorldStaticColliderSpec[] {
         position: [b.center[0], b.center[1], b.center[2]],
         half: [b.size[0] / 2, b.size[1] / 2, b.size[2] / 2],
         ...(b.surface ? { surface: b.surface } : {}),
+        ...(b.wall ? { wall: b.wall } : {}),
       }),
     ),
     ...LABOR_RAMPS.map((r): WorldStaticColliderSpec => ({ kind: 'trimesh', id: r.id, ...buildLaborRampTrimesh(r) })),

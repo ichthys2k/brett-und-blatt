@@ -4,6 +4,9 @@
  * und kinderfreundliche Sensor-Regeln (Rücksprung zum Checkpoint statt Schaden/Tod).
  * Oberflächen (#1760, M1): Eis (`friction`), Förderband (`conveyor`), Trampolin (`bounce`), Rutsche (`slide`)
  * und Windzonen (Sensor `wind`) wirken über `CharacterEnvironment` rein rechnerisch, ohne Rapier.
+ * Wand-Mechaniken (#1761, M2): Wandrutschen, Wandsprung (mit Steuersperre, Wand-Coyote, Sprungpuffer, Ketten) und
+ * Wandlauf (Zeitbudget, Kontakt-Assist). Die Wand kommt als `CharacterEnvironment.wall` (Normale und Tags) aus der
+ * Physik; die Logik hier bleibt rein und deterministisch.
  */
 import type { Vec3 } from './colliders';
 
@@ -60,6 +63,20 @@ const PRECISE_CONFIG = {
   bounceHeldFactor: 1.3,
   /** Trampolin: Mindest-Aufprallgeschwindigkeit (m/s), damit es federt (kein Dauerzittern im Stand). */
   bounceMinImpact: 1.5,
+  /** Wandrutschen: Fallgeschwindigkeit an der Wand höchstens dieser Anteil von `maxFallSpeed`. */
+  wallSlideFactor: 0.35,
+  /** Wandsprung: waagerechter Abstoß entlang der Wandnormale (m/s) und Aufwärtsimpuls (m/s). */
+  wallJumpSpeed: 6.5,
+  wallJumpUpSpeed: 8.8,
+  /** Steuersperre nach dem Wandsprung (ms): die Eingabe lenkt nicht, damit man abgestoßen wird. */
+  wallJumpLockMs: 150,
+  /** Wand-Coyote (ms): so lange nach dem Wandkontakt geht der Wandsprung noch. */
+  wallCoyoteMs: 100,
+  /** Wandlauf: Zeitbudget (ms) je Luftphase, Steiggeschwindigkeit zu Beginn (m/s, nimmt mit dem Budget ab). */
+  wallRunBudgetMs: 1200,
+  wallRunUpSpeed: 4.5,
+  /** Wandlauf: leichter Druck gegen die Wand (m/s), damit der Kontakt hält (Kontakt-Assist). */
+  wallRunStickSpeed: 1.2,
   snapToGroundDistance: 0.25,
   controllerOffset: 0.01,
 } as const;
@@ -121,6 +138,32 @@ export interface SurfaceProps {
   slide?: number;
 }
 
+/** Wandkontakt der Figur im letzten Schritt (aus Kontaktnormalen oder Shape-Cast, Normale mit |y| < 0,3). */
+export interface WallContact {
+  /** Waagerechte Normale der Wand, zeigt von der Wand weg zur Figur. */
+  normal: Vec3;
+  /** Tag `wallRun`: an dieser Wand ist Wandlauf erlaubt. */
+  run?: boolean;
+  /** Tag `noWallJump`: an dieser Wand gibt es weder Rutschen noch Wandsprung noch Wandlauf. */
+  noJump?: boolean;
+}
+
+/** Wandkontakt zählt nur bei fast senkrechter Fläche (|ny| unter dieser Schwelle). */
+export const WALL_MAX_NORMAL_Y = 0.3;
+
+/** Macht aus einer Kontaktnormalen einen Wandkontakt; `null`, wenn die Fläche keine Wand ist. */
+export function wallContactFromNormal(normal: Vec3, tags: { run?: boolean; noJump?: boolean } = {}): WallContact | null {
+  const len = Math.hypot(normal[0], normal[1], normal[2]);
+  if (!(len > 1e-6) || Math.abs(normal[1] / len) >= WALL_MAX_NORMAL_Y) return null;
+  const h = Math.hypot(normal[0], normal[2]);
+  if (h < 1e-6) return null;
+  return {
+    normal: [normal[0] / h, 0, normal[2] / h],
+    ...(tags.run ? { run: true } : {}),
+    ...(tags.noJump ? { noJump: true } : {}),
+  };
+}
+
 /** Was der Boden unter der Figur und die Luft um sie herum im nächsten Schritt bewirken. */
 export interface CharacterEnvironment {
   /** Oberfläche des Bodens, auf dem die Figur im letzten Schritt stand (`null` in der Luft). */
@@ -129,6 +172,8 @@ export interface CharacterEnvironment {
   groundNormal?: Vec3 | null;
   /** Summe der Windbeschleunigungen (m/s²) aller Zonen, in denen die Figur steht. */
   wind?: Vec3 | null;
+  /** Wand, an der die Figur im letzten Schritt (in der Luft) anlag (`null`/fehlt = keine). */
+  wall?: WallContact | null;
 }
 
 /** Begrenzt Oberflächenwerte auf sinnvolle Bereiche; Unbrauchbares entfällt. */
@@ -201,9 +246,15 @@ export interface WorldPlatformSpec {
   surface?: SurfaceProps;
 }
 
+/** Wand-Tags eines Colliders (#1761): `run` = Wandlauf erlaubt, `noJump` = kein Rutschen, Wandsprung oder Wandlauf. */
+export interface WallTags {
+  run?: boolean;
+  noJump?: boolean;
+}
+
 export type WorldStaticColliderSpec =
-  | { kind: 'cuboid'; id: string; position: Vec3; half: Vec3; yaw?: number; surface?: SurfaceProps }
-  | { kind: 'trimesh'; id: string; vertices: Float32Array; indices: Uint32Array; position?: Vec3; surface?: SurfaceProps };
+  | { kind: 'cuboid'; id: string; position: Vec3; half: Vec3; yaw?: number; surface?: SurfaceProps; wall?: WallTags }
+  | { kind: 'trimesh'; id: string; vertices: Float32Array; indices: Uint32Array; position?: Vec3; surface?: SurfaceProps; wall?: WallTags };
 
 export interface CharacterMoveInput {
   moveX: number;
@@ -211,6 +262,27 @@ export interface CharacterMoveInput {
   jumpHeld: boolean;
   jumpPressed: boolean;
   sprintHeld?: boolean;
+}
+
+export type WallMode = 'none' | 'slide' | 'run';
+
+/** Zustand der Wand-Mechaniken (#1761). */
+export interface WallMotion {
+  /** Normale der zuletzt berührten Wand (von der Wand weg). */
+  normal: Vec3;
+  run: boolean;
+  noJump: boolean;
+  /** Restzeit (ms), in der ein Wandsprung noch möglich ist. */
+  coyoteMs: number;
+  /** Restzeit (ms) der Steuersperre nach einem Wandsprung. */
+  lockMs: number;
+  /** Verbleibendes Wandlauf-Budget (ms). */
+  runMs: number;
+  mode: WallMode;
+}
+
+export function createWallMotion(runBudgetMs: number = PRECISE_CONFIG.wallRunBudgetMs): WallMotion {
+  return { normal: [0, 0, 0], run: false, noJump: false, coyoteMs: 0, lockMs: 0, runMs: runBudgetMs, mode: 'none' };
 }
 
 export interface CharacterMotionState {
@@ -223,6 +295,8 @@ export interface CharacterMotionState {
   jumpCutApplied: boolean;
   checkpoint: Vec3;
   standingPlatformId: string | null;
+  /** Wand-Mechaniken (Rutschen, Wandsprung, Wandlauf); fehlt bei älteren Zuständen. */
+  wall?: WallMotion;
 }
 
 const finite = (n: number | undefined, fallback = 0): number => (typeof n === 'number' && Number.isFinite(n) ? n : fallback);
@@ -244,6 +318,7 @@ export function createCharacterMotionState(spawn: Vec3 = [0, 0, 0]): CharacterMo
     jumpCutApplied: false,
     checkpoint: [...s],
     standingPlatformId: null,
+    wall: createWallMotion(),
   };
 }
 
@@ -256,7 +331,7 @@ export function stepCharacterVelocity(
   dt: number,
   config: Partial<CharacterPhysicsConfig> = {},
   env: CharacterEnvironment = {},
-): { state: CharacterMotionState; desiredDelta: Vec3; jumped: boolean; rideDelta: Vec3 } {
+): { state: CharacterMotionState; desiredDelta: Vec3; jumped: boolean; wallJumped: boolean; rideDelta: Vec3 } {
   const cfg = { ...DEFAULT_CHARACTER_CONFIG, ...config };
   const safeDt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 0;
   const dtMs = safeDt * 1000;
@@ -275,8 +350,29 @@ export function stepCharacterVelocity(
   const friction = surface?.friction ?? 1;
   const accel = prev.grounded ? (hasMove ? cfg.groundAccel : cfg.groundDecel) * friction : hasMove ? cfg.airAccel : cfg.airDecel;
 
-  let vx = approach(finite(prev.vel[0]), mx * maxSpeed, accel * safeDt);
-  let vz = approach(finite(prev.vel[2]), mz * maxSpeed, accel * safeDt);
+  // Wand-Mechaniken (#1761): Zustand fortschreiben und Wandkontakt aufnehmen.
+  const wallPrev = prev.wall ?? createWallMotion(cfg.wallRunBudgetMs);
+  const wall: WallMotion = { ...wallPrev, lockMs: Math.max(0, wallPrev.lockMs - dtMs), mode: 'none' };
+  // Steuersperre nach dem Wandsprung: die Eingabe lenkt nicht, der Abstoß bleibt erhalten.
+  const locked = wallPrev.lockMs > 0 && !prev.grounded;
+  if (prev.grounded) {
+    wall.runMs = cfg.wallRunBudgetMs;
+    wall.coyoteMs = 0;
+    wall.lockMs = 0;
+  } else if (env.wall && Number.isFinite(env.wall.normal[0]) && Number.isFinite(env.wall.normal[2])) {
+    const nlen = Math.hypot(env.wall.normal[0], env.wall.normal[2]);
+    if (nlen > 1e-6) {
+      wall.normal = [env.wall.normal[0] / nlen, 0, env.wall.normal[2] / nlen];
+      wall.noJump = !!env.wall.noJump;
+      wall.run = !!env.wall.run && !wall.noJump;
+      wall.coyoteMs = wall.noJump ? 0 : cfg.wallCoyoteMs;
+    }
+  } else {
+    wall.coyoteMs = Math.max(0, wall.coyoteMs - dtMs);
+  }
+
+  let vx = locked ? finite(prev.vel[0]) : approach(finite(prev.vel[0]), mx * maxSpeed, accel * safeDt);
+  let vz = locked ? finite(prev.vel[2]) : approach(finite(prev.vel[2]), mz * maxSpeed, accel * safeDt);
 
   // Rutsche: Hangabtrieb entlang der Neigung.
   if (surface?.slide && env.groundNormal) {
@@ -299,6 +395,7 @@ export function stepCharacterVelocity(
   let jumpCutApplied = prev.jumpCutApplied;
   let standingPlatformId = prev.standingPlatformId;
   let jumped = false;
+  let wallJumped = false;
 
   if (jumpBufferMs > 0 && (grounded || coyoteMs > 0)) {
     vy = cfg.jumpSpeed;
@@ -313,6 +410,16 @@ export function stepCharacterVelocity(
       vx += surface.conveyor[0];
       vz += surface.conveyor[1];
     }
+  } else if (jumpBufferMs > 0 && !grounded && coyoteMs <= 0 && wall.coyoteMs > 0 && !wall.noJump) {
+    // Wandsprung: Abstoß entlang der Wandnormale plus Aufwärtsimpuls, kurze Steuersperre.
+    vx = wall.normal[0] * cfg.wallJumpSpeed;
+    vz = wall.normal[2] * cfg.wallJumpSpeed;
+    vy = cfg.wallJumpUpSpeed;
+    wall.coyoteMs = 0;
+    wall.lockMs = cfg.wallJumpLockMs;
+    jumpBufferMs = 0;
+    jumpCutApplied = false;
+    wallJumped = true;
   } else if (!input.jumpHeld && vy > 0 && !jumpCutApplied) {
     vy *= cfg.jumpCutMultiplier;
     jumpCutApplied = true;
@@ -320,6 +427,27 @@ export function stepCharacterVelocity(
 
   if (wind) vy += finite(wind[1]) * safeDt;
   vy = Math.max(-cfg.maxFallSpeed, vy - cfg.gravity * safeDt);
+
+  // Wandrutschen und Wandlauf: nur in der Luft, nahe an der Wand und gegen sie gesteuert.
+  if (!grounded && !wallJumped && !locked && wall.coyoteMs > 0 && !wall.noJump) {
+    const towardWall = -(mx * wall.normal[0] + mz * wall.normal[2]);
+    if (towardWall > 0.3) {
+      if (wall.run && wall.runMs > 0) {
+        wall.runMs = Math.max(0, wall.runMs - dtMs);
+        vy = Math.max(vy, cfg.wallRunUpSpeed * (wall.runMs / cfg.wallRunBudgetMs));
+        // Kontakt-Assist: leichter Druck gegen die Wand, damit der Kontakt hält.
+        const vn = vx * wall.normal[0] + vz * wall.normal[2];
+        if (vn > -cfg.wallRunStickSpeed) {
+          vx -= (vn + cfg.wallRunStickSpeed) * wall.normal[0];
+          vz -= (vn + cfg.wallRunStickSpeed) * wall.normal[2];
+        }
+        wall.mode = 'run';
+      } else if (vy < 0) {
+        vy = Math.max(vy, -cfg.maxFallSpeed * cfg.wallSlideFactor);
+        wall.mode = 'slide';
+      }
+    }
+  }
 
   // Förderband: Bandtempo wird zur Bewegung addiert, die Steuerung bleibt voll (nicht in `vel`).
   const rideDelta: Vec3 =
@@ -336,9 +464,11 @@ export function stepCharacterVelocity(
       jumpCutApplied,
       checkpoint: [...prev.checkpoint],
       standingPlatformId,
+      wall,
     },
     desiredDelta,
     jumped,
+    wallJumped,
     rideDelta,
   };
 }
@@ -422,6 +552,7 @@ export function finishCharacterMotion(
     jumpCutApplied: grounded ? false : preState.jumpCutApplied,
     checkpoint: [...preState.checkpoint],
     standingPlatformId: grounded ? standingPlatformId : null,
+    ...(preState.wall ? { wall: preState.wall } : {}),
   };
 }
 
@@ -502,6 +633,7 @@ export function applySensorOutcome(
           jumpBufferMs: 0,
           jumpCutApplied: false,
           standingPlatformId: null,
+          wall: createWallMotion(cfg.wallRunBudgetMs),
         },
         event: { ...baseEvent, action: 'respawn' },
       };

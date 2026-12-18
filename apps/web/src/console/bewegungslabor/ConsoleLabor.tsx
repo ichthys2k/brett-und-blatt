@@ -14,7 +14,7 @@ import type { LaborHudSnapshot } from './LaborStage';
 
 /*
  * Bewegungslabor `#/bewegungslabor` (#1759 M0): Parcours mit Messlatten (Stufen, Treppe, Schrägen,
- * Lücken, bewegte Plattform, Oberflächen und Wind) zum Abstimmen von Sprung und Lauf, mit umschaltbarem Bewegungsprofil
+ * Lücken, bewegte Plattform, Oberflächen, Wind und Wände) zum Abstimmen von Sprung und Lauf, mit umschaltbarem Bewegungsprofil
  * und Bodenkreis als Tiefenhilfe. Werkzeugseite für Entwurf und Abnahme (wie `#/spielwiese`),
  * daher unverlinkt, ohne i18n-Schlüssel. `three` und `physik3d` laden erst über `React.lazy`.
  */
