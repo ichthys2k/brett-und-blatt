@@ -290,12 +290,39 @@ try {
     await page.waitForTimeout(250);
     if (await page.locator('[data-hud-radial]').count()) throw new Error('Welt: B sollte das Radialmenü schließen');
     if (!(await inWorld())) throw new Error('Welt: B im Radialmenü hat die Welt verlassen');
+
+    // 7. Brezelbach 3D mit Befehlskarte (H4 #1807): LB/RB wählen Bauwerke über die Seiten, B bleibt in der Welt.
+    await page.goto(`${baseUrl}/#/welt/brezelbach-3d`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-world-stage] canvas', { timeout: 25000 });
+    await page.waitForFunction(() => (window.__worldContext?.tick ?? 0) > 5, null, { timeout: 25000 });
+    await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
+    const inBrezel = () => page.evaluate(() => location.hash.startsWith('#/welt/brezelbach-3d'));
+    const chosen = () => page.evaluate(() => document.querySelector('[data-hud-card] .hud-command-button[aria-pressed="true"]')?.closest('[data-hud-command]')?.getAttribute('data-hud-command') ?? null);
+    const cardPage = () => page.evaluate(() => document.querySelector('[data-hud-card-page]')?.getAttribute('data-hud-card-page') ?? null);
+    await pressWorld(1);
+    if (!(await inBrezel())) throw new Error('Brezelbach: B ohne Fenster hat die Welt verlassen');
+    const cmd0 = await chosen();
+    if (!cmd0) throw new Error('Brezelbach: Kein Befehl der Karte gewählt');
+    await pressWorld(5); // RB
+    await page.waitForTimeout(150);
+    if (!(await inBrezel())) throw new Error('Brezelbach: RB hat die Welt verlassen (Reiter der Konsole)');
+    const cmd1 = await chosen();
+    if (!cmd1 || cmd1 === cmd0) throw new Error(`Brezelbach: RB sollte das nächste Bauwerk wählen (${cmd0} → ${cmd1})`);
+    // Ans Ende der ersten Seite und darüber hinaus: die Seite blättert mit.
+    const page0 = await cardPage();
+    for (let i = 0; i < 6 && (await cardPage()) === page0; i += 1) await pressWorld(5);
+    if ((await cardPage()) === page0) throw new Error('Brezelbach: RB sollte am Seitenende weiterblättern');
+    await pressWorld(4); // LB
+    await page.waitForTimeout(150);
+    if ((await cardPage()) !== page0) throw new Error('Brezelbach: LB sollte zur vorigen Seite zurück');
+    const auswahl = (await page.locator('.hud-root').innerText()).replace(/\s+/g, ' ');
+    if (!/Bauen: /.test(auswahl)) throw new Error(`Brezelbach: Das Ereignisband sollte das gewählte Bauwerk nennen (${auswahl.slice(0, 200)})`);
   }
 
   if (errors.length > 0) {
     throw new Error(`Browser-Fehler: ${errors.join('; ')}`);
   }
-  console.log('✓ Controller-Browser-Probe erfolgreich (Optionen, Schieberegler, Bibliothek, Schach-Karussell, Tic-Tac-Toe mit Steuerkreuz, Fenster, nur noch Konsole, Welt mit HUD).');
+  console.log('✓ Controller-Browser-Probe erfolgreich (Optionen, Schieberegler, Bibliothek, Schach-Karussell, Tic-Tac-Toe mit Steuerkreuz, Fenster, nur noch Konsole, Welt mit HUD, Befehlskarte).');
 } finally {
   await worldBrowser?.close();
   await browser.close();
