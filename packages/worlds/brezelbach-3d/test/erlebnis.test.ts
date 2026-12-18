@@ -1,3 +1,4 @@
+import { DEFAULT_WORLD_MOVEMENT_LIMITS, SPEEDRUN_LEVELS } from '@brett-und-blatt/online';
 import { WorldPhysicsSimulation, type CharacterMoveInput, type WorldSensorEvent } from '@brett-und-blatt/physik3d';
 import { createRun, formatRunTime, parseStoredRun, runMs, runStorageKey, stepRun } from '@brett-und-blatt/physik3d/run';
 import { emptyWorldInput, type WorldInput } from '@brett-und-blatt/welt3d/light';
@@ -189,6 +190,22 @@ describe('Erlebnisstreifen: Serverzeit', () => {
 });
 
 describe('Brezel-Lieferlauf: Strecke und Zeitnahme', () => {
+  it('der Server kennt den Lieferlauf (#1824): gleiche Haltepunkte, Mindestzeit nie über der Strecke bei Höchsttempo', () => {
+    const rule = SPEEDRUN_LEVELS[LIEFERLAUF_LEVEL_ID];
+    expect(rule).toBeDefined();
+    expect(rule!.profile).toBe('precise');
+    expect([...rule!.checkpoints]).toEqual([...LIEFERLAUF_CHECKPOINTS]);
+    expect(rule!.maxSkip ?? 0).toBe(LIEFERLAUF_CONFIG.maxSkip ?? 0);
+    let meters = 0;
+    let at: readonly number[] = LIEFERLAUF_START;
+    for (const stop of LIEFERLAUF_STOPS) {
+      meters += Math.hypot(stop.position[0] - at[0]!, stop.position[2] - at[2]!);
+      at = stop.position;
+    }
+    expect(rule!.minMs).toBeLessThanOrEqual(((meters - 3) / DEFAULT_WORLD_MOVEMENT_LIMITS.maxHorizontalSpeed) * 1000);
+    expect(rule!.fastMs).toBeGreaterThan(rule!.minMs);
+  });
+
   it('Haltepunkte stehen in Streckenreihenfolge, das Ziel kommt zuletzt', () => {
     expect(LIEFERLAUF_STOPS.map((s) => s.kind)).toEqual(['checkpoint', 'checkpoint', 'checkpoint', 'goal']);
     expect(LIEFERLAUF_CHECKPOINTS).toEqual(['cp-liefer-teich', 'cp-liefer-backstube', 'cp-liefer-muehle']);

@@ -53,7 +53,7 @@ import {
   type WorldNetChannelMode,
   type WorldRoomBridge,
 } from '@brett-und-blatt/welt3d';
-import { ownReactionClip, type WorldReaction } from '@brett-und-blatt/welt3d/light';
+import { ownReactionClip, type WorldReaction, type WorldRunHooks } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Light, type Group, type Object3D } from 'three';
@@ -194,6 +194,9 @@ export interface Brezel3dWorldViewProps {
   reaction?: WorldReaction | null;
   /** Klassen-Dorf (#1749): Punktzahl der Klasse aus Klassenkarten-Summen; schaltet Gebäude im Klassenraum frei. */
   classVillage?: { stamps: number; residents: number };
+  /** Start und Ende des Brezel-Lieferlaufs für die Klassen-Bestenliste (#1824); im Raum wird nichts gemeldet. */
+  onRunStart?: WorldRunHooks['onRunStart'];
+  onRunFinish?: WorldRunHooks['onRunFinish'];
 }
 
 interface VillageTaskQuestion {
@@ -576,6 +579,7 @@ function Brezel3dController({
       pose.pos = [phys.pos[0], phys.pos[1], phys.pos[2]];
       pose.vel = paused ? [0, 0, 0] : [phys.vel[0], phys.vel[1], phys.vel[2]];
       pose.grounded = phys.grounded;
+      pose.motion = phys;
       pose.clip = ownReactionClip(reactionRef.current, Date.now(), {
         speedXZ: Math.hypot(pose.vel[0], pose.vel[2]),
         grounded: pose.grounded,
@@ -775,6 +779,8 @@ export interface Brezel3dStageProps {
   onSyncTriggerRef: RefObject<((ev: Brezel3dNetEvent) => void) | null>;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
+  /** Hänge für Start und Ende des Brezel-Lieferlaufs (#1824); fehlt die Angabe, bleibt die Zeit nur auf dem Gerät. */
+  runHooks?: WorldRunHooks;
 }
 
 export function Brezel3dStage({
@@ -807,6 +813,7 @@ export function Brezel3dStage({
   onHostRightsChange,
   onSyncTriggerRef,
   reaction = null,
+  runHooks,
 }: Brezel3dStageProps) {
   const stageHostRef = useRef<HTMLDivElement>(null);
   const dioramaGroupRef = useRef<Group>(null);
@@ -1040,7 +1047,7 @@ export function Brezel3dStage({
 
   // Uhr-Abgleich mit dem Raum (Mehlkahn und Mühlenflügel nach Serverzeit) und Zeitnahme „Brezel-Lieferlauf“ (nur lokale Bestzeit).
   const { platformClockRef, nowMs } = useServerClock(connection && you ? connection : null);
-  const lauf = useLieferlauf(teleportRef);
+  const lauf = useLieferlauf(teleportRef, runHooks);
   const handleSensorEvent = lauf.handleSensorEvent;
 
   // Eigener Stoß: nur an das Opfer schicken (gerichtetes Ereignis); Prüfung und Wirkung übernehmen Raum und Opfer.
@@ -1378,10 +1385,17 @@ export function Brezel3dWorldView({
   brezelbachStage,
   classVillage,
   reaction = null,
+  onRunStart,
+  onRunFinish,
 }: Brezel3dWorldViewProps) {
   const [doc, setDoc] = useState<VillageDocument>(() => loadStoredVillage());
   const docRef = useRef<VillageDocument>(doc);
   docRef.current = doc;
+  // Lieferlauf melden nur allein, nicht im Raum (#1824).
+  const runHooks = useMemo<WorldRunHooks | undefined>(
+    () => (connection || (!onRunStart && !onRunFinish) ? undefined : { ...(onRunStart ? { onRunStart } : {}), ...(onRunFinish ? { onRunFinish } : {}) }),
+    [connection, onRunStart, onRunFinish],
+  );
 
   const [cameraMode, setCameraMode] = useState<WorldCameraMode>(meta.cameras[0] ?? 'topdown');
   const [quality, setQuality] = useState<Figure3dQuality>('einfach');
@@ -1875,6 +1889,7 @@ export function Brezel3dWorldView({
           }}
           onSyncTriggerRef={syncTriggerRef}
           reaction={reaction}
+          {...(runHooks ? { runHooks } : {})}
         />
 
         {paletteOpen && (

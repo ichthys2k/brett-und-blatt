@@ -21,7 +21,7 @@ import type { ClientMessage } from '@brett-und-blatt/online';
 import { useFrame } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { CanvasTexture, SRGBColorSpace, type Group, type Object3D } from 'three';
-import type { Vec3, VoxelBox } from '@brett-und-blatt/welt3d/light';
+import type { Vec3, VoxelBox, WorldRunHooks } from '@brett-und-blatt/welt3d/light';
 import {
   ERLEBNIS_BLOCKS,
   ERLEBNIS_LABELS,
@@ -316,9 +316,10 @@ interface RunControl {
 /**
  * Zeitnahme über die festen Schritte der Physik (`onStep`): ohne Start-Knopf läuft keine Uhr, und die Figur wird zum Rastplatz
  * gesetzt (`teleportRef`). Erst wenn sie dort steht, beginnt die Wartephase; die Uhr startet mit der ersten Eingabe.
- * Die Bestzeit liegt nur lokal (`brett-und-blatt:lauf:brezelbach-3d-lieferlauf`), es gibt keine Bestenliste.
+ * Die Bestzeit liegt lokal (`brett-und-blatt:lauf:brezelbach-3d-lieferlauf`); Start und Ende melden `hooks` nach außen (#1824),
+ * die Web-App leitet sie nur bei Schalter `speedrun-liste` und Klassenmitgliedschaft an die Klassen-Bestenliste weiter.
  */
-export function useLieferlauf(teleportRef: RefObject<Vec3 | null>): {
+export function useLieferlauf(teleportRef: RefObject<Vec3 | null>, hooks?: WorldRunHooks): {
   view: LieferlaufView;
   start: () => void;
   cancel: () => void;
@@ -329,6 +330,8 @@ export function useLieferlauf(teleportRef: RefObject<Vec3 | null>): {
   const recorder = useMemo(() => new RunRecorder(), []);
   const ghostRecorder = useMemo(() => new GhostRecorder(), []);
   const bestRef = useRef(loadBestLieferlauf());
+  const hooksRef = useRef(hooks);
+  hooksRef.current = hooks;
   const [view, setView] = useState<LieferlaufView>(() => ({ ...IDLE_VIEW, bestMs: bestRef.current?.ms ?? null }));
 
   const compute = useCallback((): LieferlaufView => {
@@ -408,16 +411,19 @@ export function useLieferlauf(teleportRef: RefObject<Vec3 | null>): {
       ghostRecorder.push(pos);
       const next = stepRun(run, LIEFERLAUF_CONFIG, { input: info.input, pos, events: info.events });
       c.run = next;
+      if (run.phase === 'ready' && next.phase !== 'ready') hooksRef.current?.onRunStart?.(LIEFERLAUF_LEVEL_ID);
       if (next.phase === 'finished') {
         const ms = runMs(next);
         c.finishedMs = ms;
         c.newBest = isNewBest(ms, bestRef.current);
+        const replay = recorder.encode({ level: LIEFERLAUF_LEVEL_ID, profile: 'precise', lead: next.lead });
+        hooksRef.current?.onRunFinish?.({ level: LIEFERLAUF_LEVEL_ID, ms, respawns: next.respawns, replay, checkpoints: LIEFERLAUF_CONFIG.checkpoints });
         if (c.newBest) {
           const stored = {
             v: 1 as const,
             ms,
             at: Date.now(),
-            replay: recorder.encode({ level: LIEFERLAUF_LEVEL_ID, profile: 'precise', lead: next.lead }),
+            replay,
             ghost: encodeGhost(ghostRecorder.track()),
             respawns: next.respawns,
           };

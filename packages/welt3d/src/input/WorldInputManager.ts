@@ -36,6 +36,8 @@ export interface WorldInputManagerOptions {
   xrMoveMode?: XrMoveMode;
   xrTurnMode?: XrTurnMode;
   gamepadProvider?: () => GamepadReading;
+  /** Gamepad-Knopf für den Aktionsknopf (Standard 2 = X; 11 = R3, wenn X schon `primary` ist). */
+  gamepadActionButton?: number;
   onResetView?: () => void;
   onToolStep?: (delta: -1 | 1) => void;
 }
@@ -360,7 +362,7 @@ export class WorldInputManager {
 
     const pad = this.options.gamepadProvider
       ? this.options.gamepadProvider()
-      : pollFirstGamepad(this.options.deadzone);
+      : pollFirstGamepad(this.options.deadzone, this.options.gamepadActionButton);
 
     if (pad.prevToolHeld && !this.prevTool.lb) this.options.onToolStep?.(-1);
     if (pad.nextToolHeld && !this.prevTool.rb) this.options.onToolStep?.(1);
