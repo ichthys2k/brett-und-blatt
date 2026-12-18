@@ -908,7 +908,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           contextTitle={t('play.systemContext')}
           context={
             <>
-              <KnsActionRow label={t('sound.title')} hint={t('play.soundHint')} action={t('play.soundOpen')} onAction={() => setSoundOpen(true)} />
+              <KnsActionRow label={t('play.soundRow')} hint={t('play.soundHint')} action={t('play.soundOpen')} onAction={() => setSoundOpen(true)} />
               {can3D && !online?.display && <KnsToggleRow label={t('play.table3d')} checked={board3d} onChange={(on) => setBoard3D(info.id, on)} />}
               {around && !result && (
                 <>
