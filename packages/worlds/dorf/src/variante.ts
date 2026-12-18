@@ -1,11 +1,11 @@
-import { VOXEL_TABLE_SITES } from '@brett-und-blatt/welt3d/light';
-import { DORF_TISCHE, type KloetzchenVariant } from '@brett-und-blatt/world-kloetzchenland';
-import { DORF_SEED, SPAWN, zoneAt } from './karte';
+import type { KloetzchenVariant } from '@brett-und-blatt/world-kloetzchenland';
+import { DORF_SEED, DORF_TABLE_SITES, SPAWN, zoneAt } from './karte';
 import { meta } from './meta';
+import { dorfTische } from './tische';
 
 /**
  * Ausprägung der Voxel-Bühne für das Dorf (#1836): feste Karte (`DORF_SEED`), Lobby ohne Bauen,
- * Spieltische an den Plätzen der Engine (`VOXEL_TABLE_SITES`, gleiche Spiele wie in Klötzchenland), Ortsname in der Kopfzeile. Eigener Speicherschlüssel,
+ * zwölf Spieltische (`DORF_TABLE_SITES`, Spiel wechselt täglich, siehe `tische.ts`), Ortsname in der Kopfzeile. Eigener Speicherschlüssel,
  * damit Klötzchenland und Dorf nie denselben Stand teilen.
  */
 export const DORF_VARIANT: KloetzchenVariant = {
@@ -16,8 +16,9 @@ export const DORF_VARIANT: KloetzchenVariant = {
   lobby: true,
   allowGuestsBuild: false,
   spawn: SPAWN,
-  tableSites: VOXEL_TABLE_SITES,
-  tables: DORF_TISCHE,
+  tableSites: DORF_TABLE_SITES,
+  tables: dorfTische(),
+  tableRooms: true,
   zoneAt,
   schutzblase: true,
   resetTitle: 'Dorf zurücksetzen?',

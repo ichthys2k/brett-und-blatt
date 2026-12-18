@@ -4532,6 +4532,9 @@
   align-items: center;
   gap: 0.5rem;
 }
+.kns-dorf-brett .kns-dorf-person > span {
+  white-space: normal;
+}
 .kns-dorf-person > span {
   flex: 1 1 auto;
   min-width: 0;

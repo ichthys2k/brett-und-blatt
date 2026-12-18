@@ -895,13 +895,16 @@ export default {
       let world = false;
       let hub: string | undefined;
       let voice = false;
+      let table = false;
       try {
-        const body = (await request.json()) as { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean };
+        const body = (await request.json()) as { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean };
         if (typeof body?.isPublic === 'boolean') isPublic = body.isPublic;
         // Welt-Raum (#1669): nur als privater Raum, damit die große Runde nicht in der offenen Liste landet.
         if (typeof body?.hub === 'string' && /^[a-z0-9-]{1,32}$/.test(body.hub)) hub = body.hub;
         if (body?.world === true && (!isPublic || hub)) world = true;
         if (body?.voice === true && !isPublic) voice = true;
+        // Tisch-Raum am Dorf (D2 #1896): nur öffentlich und ohne 3D-Kennung; Fantasienamen, keine Sprache.
+        if (body?.table === true && isPublic && !hub) table = true;
       } catch {
         // Leerer Body: Standard beibehalten
       }
@@ -910,7 +913,7 @@ export default {
         const code = randomRoomCode(randomInt);
         // Die Codes der öffentlichen Tavernen sind reserviert (#916).
         if (isTavernCode(code) || isDorfCode(code)) continue;
-        if (await roomStub(env, code).create(code, isPublic, world, hub, voice)) return json({ code }, 201, cors);
+        if (await roomStub(env, code).create(code, isPublic, world, hub, voice, table)) return json({ code }, 201, cors);
       }
       return json({ error: 'busy' }, 503, cors);
     }
@@ -1788,12 +1791,13 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /** Legt den Raum an. false, wenn es ihn unter diesem Code schon gibt. */
-  async create(code: string, isPublic = true, world = false, hub?: string, voice = false): Promise<boolean> {
+  async create(code: string, isPublic = true, world = false, hub?: string, voice = false, table = false): Promise<boolean> {
     if (this.room) return false;
     this.room = new Room(code, this.deps(), isPublic);
     if (world) this.room.makeWorld();
     if (hub) this.room.makeHub(hub);
     if (voice) this.room.allowVoice();
+    if (table) this.room.makeTable();
     await this.persist();
     return true;
   }

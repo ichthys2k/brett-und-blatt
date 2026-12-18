@@ -29,6 +29,11 @@ export interface KloetzchenVariant {
   zoneAt?: (x: number, z: number) => string;
   resetTitle: string;
   resetText: string;
+  /**
+   * Tische sind Räume (D2 #1896): Am Tisch zeigt die Bühne, wer sitzt (`tableStatus`), und „Platz nehmen“ meldet das Spiel an
+   * `onSitAtTable`. Ohne diese Angabe bleiben die Tische wie in Klötzchenland (Spielen und „Online mit Freunden“).
+   */
+  tableRooms?: boolean;
   /** Kennt die Schutzblase (#1837): wirkt nur in einem öffentlichen Raum (`room.dorf`) und mit eingeschaltetem Gerätewert. */
   schutzblase?: boolean;
 }

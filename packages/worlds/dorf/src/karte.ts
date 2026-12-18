@@ -75,15 +75,15 @@ export interface Bank {
 
 export const BAENKE: readonly Bank[] = [
   { at: [3, 3], laenge: 3, achse: 'x' },
-  { at: [21, 12], laenge: 3, achse: 'x' },
+  { at: [25, 12], laenge: 3, achse: 'x' },
   { at: [2, 6], laenge: 3, achse: 'z' },
   { at: [2, 10], laenge: 3, achse: 'z' },
   { at: [3, 15], laenge: 3, achse: 'x' },
-  { at: [11, 15], laenge: 3, achse: 'x' },
+  { at: [16, 25], laenge: 3, achse: 'x' },
   { at: [-2, 2], laenge: 3, achse: 'x' },
   { at: [18, 2], laenge: 3, achse: 'x' },
   { at: [-2, 22], laenge: 3, achse: 'x' },
-  { at: [14, 22], laenge: 3, achse: 'x' },
+  { at: [4, 25], laenge: 3, achse: 'x' },
 ];
 
 /** Schwarzes Brett: zwei Pfosten mit Tafelblöcken (Aushänge der Gemeinde), Vorderseite nach Süden. */
@@ -164,8 +164,31 @@ export const SPIELHAEUSER: readonly Gebaeude[] = [
   { id: 'spielhaus-c', name: 'Spielhaus Brett', box: [32, 16, 38, 22], hoehe: 5, wand: BLOCK_HALF_TIMBER, ecke: BLOCK_DUNKELHOLZ, dach: BLOCK_ROOF, tuer: { seite: 'w', mitte: 19, breite: 3 }, innen: [{ typ: 'tisch', at: [35, 19] }] },
 ];
 
-/** Überdachte Brettgasse über den drei Spieltischen (Tischplätze `VOXEL_TABLE_SITES` der Engine). */
-export const BRETTGASSE_LAUBE = { box: [11, 3, 17, 13] as Box, dachY: 14 } as const;
+/**
+ * Spieltische des Dorfs (D2 #1896): zwölf Plätze (x, z) in zwei überdachten Reihen der Brettgasse. Die ersten drei
+ * sind die Plätze der Engine (`VOXEL_TABLE_SITES`, Klötzchenland). Welches Spiel an welchem Platz steht, regelt
+ * `tische.ts` (Rubrik je Platz, Spiel wechselt täglich); die Karte kennt nur die Plätze.
+ */
+export const DORF_TABLE_SITES: readonly (readonly [number, number])[] = [
+  [13, 5],
+  [13, 8],
+  [13, 11],
+  [13, 14],
+  [13, 17],
+  [13, 20],
+  [21, 5],
+  [21, 8],
+  [21, 11],
+  [21, 14],
+  [21, 17],
+  [21, 20],
+];
+
+/** Überdachte Brettgasse: zwei Lauben (West und Ost) über den Tischreihen bei x = 13 und x = 21. */
+export const BRETTGASSE_LAUBEN: readonly { box: Box; dachY: number }[] = [
+  { box: [11, 3, 15, 22], dachY: 14 },
+  { box: [19, 3, 23, 22], dachY: 14 },
+];
 
 /* ---------------------------------------------------------------------------------------------- */
 /* Abenteuerplatz                                                                                  */
@@ -311,7 +334,7 @@ export const ZONEN: readonly Zone[] = [
   { id: 'brett', name: 'Schwarzes Brett', box: [16, -13, 22, -10] },
   { id: 'rathaus', name: 'Rathaus', box: [0, -32, 16, -14] },
   { id: 'taverne', name: 'Taverne', box: [-30, 11, -16, 28] },
-  { id: 'brettgasse', name: 'Brettgasse', box: [11, 2, 38, 23] },
+  { id: 'brettgasse', name: 'Brettgasse', box: [11, 2, 38, 25] },
   { id: 'abenteuerplatz', name: 'Abenteuerplatz', box: ABENTEUERPLATZ },
   { id: 'marktplatz', name: 'Marktplatz', box: MARKTPLATZ },
   { id: 'park', name: 'Park', box: PARK.box },

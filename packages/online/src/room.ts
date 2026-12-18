@@ -371,6 +371,8 @@ export interface RoomSnapshot {
   tavern?: true;
   /** Öffentliches Dorf (#1837). */
   dorf?: true;
+  /** Tisch-Raum am Dorf (D2 #1896): öffentlicher Spielraum mit Fantasienamen. */
+  table?: true;
   /** Als Welt angelegt (#1669). */
   world?: true;
   /** Offene Runde eines 3D-Spiels (Kennung wie `OpenRoomListing.hub`). */
@@ -452,6 +454,8 @@ export class Room {
   private tavern = false;
   /** Öffentliches Dorf (#1837): wie die Taverne Fantasienamen und Melden statt Leitungsrechte, dazu Welt-Raum mit 32 Plätzen. */
   private dorf = false;
+  /** Tisch-Raum am Dorf (D2 #1896): ein gewöhnlicher öffentlicher Spielraum (Raumleitung, Spiel, Bots), aber mit Fantasienamen wie im Dorf. */
+  private tableRoom = false;
   /** Als Welt angelegt (#1669): größere Raumgröße für Echtzeit-Welten. */
   private worldRoom = false;
   /** Kennung des 3D-Spiels, unter der der Raum in der offenen Liste steht (Brezelbach 3D); null = keine 3D-Runde. */
@@ -507,6 +511,12 @@ export class Room {
     this.lobby.isPublic = true;
   }
 
+  /** Macht den Raum zum Tisch-Raum am Dorf (D2 #1896): nur öffentliche Räume, Fantasienamen, keine Sprache. Bleibt beim Speichern erhalten. */
+  makeTable(): void {
+    if (!this.lobby.isPublic) return;
+    this.tableRoom = true;
+  }
+
   isDorf(): boolean {
     return this.dorf;
   }
@@ -514,6 +524,11 @@ export class Room {
   /** Raum, in dem sich Fremde begegnen (Taverne, Dorf): Fantasienamen, keine Leitungsrechte, Melden. */
   private get strangers(): boolean {
     return this.tavern || this.dorf;
+  }
+
+  /** Fantasienamen statt eigener Namen: wo Fremde sich begegnen und an Tisch-Räumen des Dorfs. */
+  private get fantasyNames(): boolean {
+    return this.strangers || this.tableRoom;
   }
 
   /** Anwesende Mitglieder (für die Zuweisung einer freien Taverne). */
@@ -886,6 +901,7 @@ export class Room {
       ...(this.voiceMuted.size > 0 ? { voiceMuted: [...this.voiceMuted] } : {}),
       ...(this.tavern ? { tavern: true as const } : {}),
       ...(this.dorf ? { dorf: true as const } : {}),
+      ...(this.tableRoom ? { table: true as const } : {}),
       ...(this.worldRoom ? { world: true as const } : {}),
       ...(this.hub ? { hub: this.hub } : {}),
       ...(this.worldRoom && (this.worldDeltas.size > 0 || this.worldSeed !== null || !this.worldAllowGuests)
@@ -916,6 +932,7 @@ export class Room {
     room.voiceReported = snapshot.voiceReported ?? null;
     room.tavern = snapshot.tavern === true;
     room.dorf = snapshot.dorf === true;
+    room.tableRoom = snapshot.table === true;
     room.worldRoom = snapshot.world === true;
     room.hub = snapshot.hub ?? null;
     if (snapshot.worldState) {
@@ -1003,7 +1020,7 @@ export class Room {
         id,
         token: message.token,
         // Taverne: Fantasiename statt eigenem Namen (#916).
-        name: this.strangers ? tavernName(cleanAvatar(message.avatar), id) : name,
+        name: this.fantasyNames ? tavernName(cleanAvatar(message.avatar), id) : name,
         avatar: cleanAvatar(message.avatar),
         ...crestField(message.crest),
         ...frameField(message.frame),
@@ -1026,7 +1043,7 @@ export class Room {
       }
     } else if (this.mayRename(member)) {
       // Beim Wiederkommen gilt der Name aus dem Profil – außer die Raumleitung hat ihn festgelegt.
-      member.name = this.strangers ? tavernName(cleanAvatar(message.avatar), member.id) : name;
+      member.name = this.fantasyNames ? tavernName(cleanAvatar(message.avatar), member.id) : name;
       member.avatar = cleanAvatar(message.avatar);
       setCrest(member, message.crest);
       setFrame(member, message.frame);
@@ -1065,6 +1082,9 @@ export class Room {
         return;
       }
       if ((message.type === 'react' || message.type === 'say') && this.tavernReports.hiddenUntil(member.id, this.deps.now()) !== null) return;
+    } else if (this.tableRoom && (message.type === 'renameMember' || message.type === 'setNamesLocked' || message.type === 'setPublic')) {
+      // Tisch-Raum am Dorf (D2 #1896): Namen bleiben Fantasienamen, die Raumleitung legt keine eigenen fest; der Raum bleibt öffentlich.
+      return deny();
     } else if (message.type === 'reportMember') {
       // Welt-Räume (#1869): gleiche Regel wie in der Taverne, zwei Meldende blenden eine Person zehn Minuten aus.
       const target = this.members.get(message.member);
@@ -1099,7 +1119,7 @@ export class Room {
         const name = cleanName(message.name);
         if (!name) return this.error(connectionId, 'badName', 'Bitte einen anderen Spitznamen wählen.');
         member.avatar = cleanAvatar(message.avatar);
-        member.name = this.strangers ? tavernName(member.avatar, member.id) : name;
+        member.name = this.fantasyNames ? tavernName(member.avatar, member.id) : name;
         setCrest(member, message.crest);
         setFrame(member, message.frame);
         setFigure(member, message.figure);

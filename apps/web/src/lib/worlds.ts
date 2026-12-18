@@ -55,6 +55,9 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   onOpenGame?: (gameId: string, mode?: 'local' | 'online') => void;
   /** Ob am Dorf-Tisch auch „Online mit Freunden“ angeboten wird. */
   canOnline?: boolean;
+  /** Dorf, Tische als Räume (D2 #1896): Zustand des Tischs zu einem Spiel und „Platz nehmen“ (betritt oder legt den Raum an). */
+  tableStatus?: (gameId: string) => { text: string; action: 'join' | 'new' | 'watch' } | null;
+  onSitAtTable?: (gameId: string) => void;
   /** Eigene Figuren-Reaktion (#1585): Die Bühne spielt sie bei der eigenen Figur; die Welt sendet den Clip an alle. */
   reaction?: WorldReaction | null;
   /** Reaktionen des eigenen Rads für Welten mit HUD (`WorldInfo.hud`): die Welt zeigt sie im Radialmenü (H2 #1805). */

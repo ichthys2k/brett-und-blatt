@@ -3,6 +3,8 @@ import type { RoomMessage } from '@brett-und-blatt/online';
 import { KnsButton } from '@brett-und-blatt/ui';
 // Reine Datei ohne Abhängigkeiten: die Web-App führt die Welten nicht als Paket, sondern findet sie über eine Glob-Suche.
 import { getBubblePref, setBubblePref, subscribeBubblePref } from '../../../../../packages/worlds/kloetzchenland/src/schutzblase';
+import { requestBackToSpawn } from '../../../../../packages/worlds/kloetzchenland/src/dorfOrt';
+import type { BoardEntry } from '../../lib/dorfTische';
 import { useState, useSyncExternalStore } from 'react';
 import type { RoomConnection } from '../../lib/online';
 
@@ -17,6 +19,10 @@ export function DorfPanel({
   connection,
   hidden,
   onToggleHidden,
+  board = [],
+  tables = [],
+  onJoinBoard,
+  onSit,
 }: {
   room: RoomMessage;
   you: string | null;
@@ -24,8 +30,15 @@ export function DorfPanel({
   connection: RoomConnection | null;
   hidden: ReadonlySet<string>;
   onToggleHidden: (id: string) => void;
+  /** Schwarzes Brett (D2 #1896): offene und laufende Runden der Tischspiele aus `/rooms/open`. */
+  board?: readonly BoardEntry[];
+  /** Die Tische im Dorf mit Zustand („Frei, 2 Plätze“, „1 von 2 Plätzen belegt …“). */
+  tables?: readonly { game: string; name: string; rubrik: string; text: string }[];
+  onJoinBoard?: (code: string) => void;
+  onSit?: (game: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [boardOpen, setBoardOpen] = useState(false);
   const bubble = useSyncExternalStore(subscribeBubblePref, getBubblePref, () => true);
   const [reported, setReported] = useState<ReadonlySet<string>>(new Set());
   const present = room.members.filter((m) => m.connected);
@@ -33,9 +46,44 @@ export function DorfPanel({
   const others = present.filter((m) => m.id !== you);
   return (
     <div className="kns-dorf-panel" role="region" aria-label="Öffentliches Dorf">
+      {/* „Zurück an meinen Platz“ (Jugendschutz, Leitplanke 3): immer sichtbar, Touch, Maus, Controller (Fokus) und Taste Rücktaste. */}
+      <KnsButton variant="quiet" onClick={() => requestBackToSpawn()} data-testid="dorf-zurueck" aria-label="Zurück an meinen Platz (Brunnen)">
+        ⌂ Zurück an meinen Platz
+      </KnsButton>
       <KnsButton variant="quiet" aria-expanded={open} onClick={() => setOpen(!open)}>
         {dorfFill({ number, count: present.length, capacity })}
       </KnsButton>
+      {(onSit || onJoinBoard) && (
+        <KnsButton variant="quiet" aria-expanded={boardOpen} onClick={() => setBoardOpen(!boardOpen)} data-testid="dorf-brett">
+          {board.length > 0 ? `Schwarzes Brett (${board.length} offen)` : 'Schwarzes Brett'}
+        </KnsButton>
+      )}
+      {boardOpen && (
+        <ul className="kns-dorf-list kns-dorf-brett" data-testid="dorf-brett-liste" aria-label="Schwarzes Brett: offene Tische">
+          {board.length === 0 && <li>Gerade ist keine Runde offen. Setz dich an einen Tisch und starte eine.</li>}
+          {board.map((e) => (
+            <li key={e.code} className="kns-dorf-person">
+              <span>
+                {e.gameName} · {e.filled}/{e.total} {e.running ? '· läuft' : '· wartet'}
+              </span>
+              <KnsButton size="m" variant="quiet" onClick={() => onJoinBoard?.(e.code)} aria-label={`${e.gameName} ${e.running ? 'zuschauen' : 'mitspielen'}`}>
+                {e.running ? 'Zuschauen' : 'Mitspielen'}
+              </KnsButton>
+            </li>
+          ))}
+          {tables.length > 0 && <li className="kns-dorf-hint">Heute an den Tischen</li>}
+          {tables.map((tisch) => (
+            <li key={tisch.game} className="kns-dorf-person">
+              <span>
+                {tisch.name} · {tisch.rubrik} · {tisch.text}
+              </span>
+              <KnsButton size="m" variant="quiet" onClick={() => onSit?.(tisch.game)} aria-label={`${tisch.name}: Platz nehmen`}>
+                Platz nehmen
+              </KnsButton>
+            </li>
+          ))}
+        </ul>
+      )}
       {open && (
         <>
           <div className="kns-dorf-bubble">

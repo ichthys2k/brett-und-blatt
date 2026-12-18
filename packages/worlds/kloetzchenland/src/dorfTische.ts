@@ -6,6 +6,11 @@
 export interface DorfTisch {
   game: string;
   name: string;
+  /** Rubrik des Tischs („Brettspiele“, „Kartenspiele“, „Familienspiele“), nur im Dorf (D2 #1896). */
+  rubrik?: string;
+  /** Plätze des Spiels; die Bühne zeigt „2 Plätze“ und rechnet mit freien Plätzen. */
+  min?: number;
+  max?: number;
 }
 
 export const DORF_TISCHE: readonly DorfTisch[] = [

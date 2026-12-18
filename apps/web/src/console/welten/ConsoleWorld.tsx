@@ -11,7 +11,10 @@ import { classVillageTotals } from '../../lib/classVillage';
 import { useWorldPlayCredit } from '../../lib/worldPlayCredit';
 import { loadSources } from '../../lib/learnSources';
 import { loadCollection } from '../../lib/library';
-import { GAME_SERVER, createRoom, onlineErrorKey, useRoomConnection } from '../../lib/online';
+import { GAME_SERVER, createRoom, onlineErrorKey, useRoomConnection, watchOpenRooms, type OpenRoomListing } from '../../lib/online';
+// Reine Datei ohne Abhängigkeiten (wie `schutzblase`): die Web-App führt die Welten nicht als Paket.
+import { dorfTische } from '../../../../../packages/worlds/dorf/src/tische';
+import { boardEntries, pickOpenRoom, pickRunningRoom, tableStatus } from '../../lib/dorfTische';
 import { askRoomPublic } from '../../lib/dreiD';
 import { RoomVoice } from '../../components/RoomVoice';
 import { setPendingRoomGame } from '../../lib/pendingRoomGame';
@@ -133,6 +136,14 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
     [rawRoomState, hiddenPeers],
   );
 
+  // Dorf, Tische als Räume (D2 #1896): im öffentlichen Dorf und im Rundgang allein (mit Server) sind die Tische öffentliche Spielräume.
+  const tableRooms = worldId === 'dorf' && Boolean(GAME_SERVER) && (publicDorf || !code);
+  const [openRooms, setOpenRooms] = useState<readonly OpenRoomListing[] | null>(null);
+  useEffect(() => {
+    if (!tableRooms) return;
+    return watchOpenRooms(setOpenRooms);
+  }, [tableRooms]);
+
   useEffect(() => {
     if (!info || !webgl) return;
     let cancelled = false;
@@ -179,6 +190,45 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       navigate(target);
     },
     [connection],
+  );
+
+  /** Am Tisch Platz nehmen (D2 #1896): offene Runde dieses Spiels betreten, laufende nur zuschauen, sonst einen neuen öffentlichen Raum anlegen. */
+  const handleSitAtTable = useCallback(
+    async (gameId: string) => {
+      if (!GAME_SERVER) return;
+      let target = (openRooms && (pickOpenRoom(openRooms, gameId) ?? pickRunningRoom(openRooms, gameId))?.code) || null;
+      if (!target) {
+        try {
+          target = await createRoom({ isPublic: true, table: true });
+          setPendingRoomGame(target, gameId);
+        } catch (e) {
+          await askAlert({ title: 'Tisch nicht erreichbar', text: t(onlineErrorKey(e)) });
+          return;
+        }
+      }
+      try {
+        sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+      } catch {
+        /* ohne Speicher kein Rückweg */
+      }
+      connection?.leave();
+      navigate(paths.room(target));
+    },
+    [connection, openRooms],
+  );
+  const tableStatusFor = useCallback(
+    (gameId: string) => {
+      if (!tableRooms) return null;
+      const { text, action } = tableStatus(openRooms, gameId);
+      return { text, action };
+    },
+    [openRooms, tableRooms],
+  );
+  const sitAtTable = useCallback((gameId: string) => void handleSitAtTable(gameId), [handleSitAtTable]);
+  const board = useMemo(() => (tableRooms && openRooms ? boardEntries(openRooms) : []), [openRooms, tableRooms]);
+  const boardTables = useMemo(
+    () => (tableRooms ? dorfTische().map((tisch) => ({ game: tisch.game, name: tisch.name, rubrik: tisch.rubrik ?? '', text: tableStatus(openRooms, tisch.game, tisch.min, tisch.max).text })) : []),
+    [openRooms, tableRooms],
   );
 
   const handleCreateRoom = useCallback(async () => {
@@ -300,6 +350,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         classVillage={code ? classTotals : undefined}
         canSaveToServer={canSaveToServer}
         canOnline={Boolean(GAME_SERVER)}
+        {...(tableRooms ? { tableStatus: tableStatusFor, onSitAtTable: sitAtTable } : {})}
         reaction={reaction}
         {...(info.hud ? { reactionChoices: reactions.choices, onReactionPick: reactions.pick } : {})}
         {...(klassenLauf.hooks ?? {})}
@@ -310,6 +361,18 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
           you={rawRoomState.you}
           capacity={DORF_CAPACITY}
           connection={connection}
+          board={board}
+          tables={boardTables}
+          onSit={sitAtTable}
+          onJoinBoard={(roomCode) => {
+            try {
+              sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+            } catch {
+              /* ohne Speicher kein Rückweg */
+            }
+            connection?.leave();
+            navigate(paths.room(roomCode));
+          }}
           hidden={hiddenPeers}
           onToggleHidden={(id) => setHiddenPeers((prev) => (prev.has(id) ? new Set([...prev].filter((x) => x !== id)) : new Set([...prev, id])))}
         />

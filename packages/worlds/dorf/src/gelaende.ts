@@ -21,7 +21,6 @@ import {
   CHUNK_SIZE,
   CHUNK_VOLUME,
   VOXEL_MAX_Y,
-  VOXEL_TABLE_SITES,
   chunkIndex,
   registerVoxelTerrain,
   type ChunkCoord,
@@ -30,7 +29,8 @@ import {
 } from '@brett-und-blatt/welt3d/light';
 import {
   BAENKE,
-  BRETTGASSE_LAUBE,
+  BRETTGASSE_LAUBEN,
+  DORF_TABLE_SITES,
   BRUECKE,
   BRUNNEN,
   DORF_SEED_PREFIX,
@@ -321,20 +321,23 @@ function paintMarket(m: Malbrett): void {
 }
 
 function paintBrettgasse(m: Malbrett): void {
-  const [x0, z0, x1, z1] = BRETTGASSE_LAUBE.box;
-  const roofY = BRETTGASSE_LAUBE.dachY;
-  // Pfosten an den Längsseiten, außerhalb der Tischreihe (x = 13)
-  for (const x of [x0, x1]) {
-    for (const z of [z0, z0 + 3, z0 + 7, z1]) m.fill(x, GROUND_Y + 1, z, x, roofY - 1, z, BLOCK_DUNKELHOLZ);
+  for (const laube of BRETTGASSE_LAUBEN) {
+    const [x0, z0, x1, z1] = laube.box;
+    const roofY = laube.dachY;
+    // Pfosten an den Längsseiten, außerhalb der Tischreihe, alle sechs Blöcke
+    for (const x of [x0, x1]) {
+      for (let z = z0; z <= z1; z += 6) m.fill(x, GROUND_Y + 1, z, x, roofY - 1, z, BLOCK_DUNKELHOLZ);
+      m.fill(x, GROUND_Y + 1, z1, x, roofY - 1, z1, BLOCK_DUNKELHOLZ);
+    }
+    m.fill(x0, roofY, z0, x1, roofY, z1, BLOCK_PLANKS);
+    m.fill(x0 + 1, roofY - 1, z0, x1 - 1, roofY - 1, z0, BLOCK_SIGN);
+    for (let z = z0 + 3; z < z1; z += 6) {
+      m.set(x0 + 1, roofY - 1, z, BLOCK_LANTERN);
+      m.set(x1 - 1, roofY - 1, z, BLOCK_LANTERN);
+    }
   }
-  m.fill(x0, roofY, z0, x1, roofY, z1, BLOCK_PLANKS);
-  m.fill(x0 + 1, roofY - 1, z0, x1 - 1, roofY - 1, z0, BLOCK_SIGN);
-  for (const z of [z0 + 3, z0 + 7]) {
-    m.set(x0 + 3, roofY - 1, z, BLOCK_LANTERN);
-    m.set(x1 - 3, roofY - 1, z, BLOCK_LANTERN);
-  }
-  // Tische (gleiche Plätze wie in Klötzchenland): Planken im Boden, Tisch darauf, darüber frei
-  for (const [sx, sz] of VOXEL_TABLE_SITES) {
+  // Tische: Planken im Boden, Tisch darauf, darüber frei
+  for (const [sx, sz] of DORF_TABLE_SITES) {
     m.set(sx, GROUND_Y, sz, BLOCK_PLANKS);
     m.set(sx, GROUND_Y + 1, sz, BLOCK_TABLE);
   }

@@ -2,6 +2,7 @@ import { BLOCK_AIR, BLOCK_LANTERN, BLOCK_TABLE, BLOCK_WATER, VOXEL_TABLE_SITES, 
 import { describe, expect, it } from 'vitest';
 import {
   BRUECKE,
+  DORF_TABLE_SITES,
   GROUND_Y,
   KARTE,
   MAUER,
@@ -52,8 +53,10 @@ describe('Dorfkarte: Aufbau (#1836)', () => {
     expect(dorfBlockAt(8, 14, 8)).toBe(BLOCK_LANTERN);
   });
 
-  it('stellt die drei Spieltische auf die Plätze der Engine', () => {
-    for (const [x, z] of VOXEL_TABLE_SITES) {
+  it('stellt zwölf Spieltische, die ersten drei auf die Plätze der Engine', () => {
+    expect(DORF_TABLE_SITES.length).toBe(12);
+    expect(DORF_TABLE_SITES.slice(0, VOXEL_TABLE_SITES.length)).toEqual(VOXEL_TABLE_SITES);
+    for (const [x, z] of DORF_TABLE_SITES) {
       expect(dorfBlockAt(x, GROUND_Y + 1, z)).toBe(BLOCK_TABLE);
       expect(dorfBlockAt(x, GROUND_Y + 2, z)).toBe(BLOCK_AIR);
     }
@@ -94,7 +97,7 @@ describe('Dorfkarte: begehbar (#1836)', () => {
   });
 
   it('erreicht jeden Tisch, jeden Stand, das Schwarze Brett und die Bühne', () => {
-    for (const [x, z] of VOXEL_TABLE_SITES) {
+    for (const [x, z] of DORF_TABLE_SITES) {
       const near = [[x - 1, z], [x + 1, z]].some(([nx, nz]) => canStand(nx!, nz!));
       expect(near, `Tisch ${x},${z}`).toBe(true);
     }
