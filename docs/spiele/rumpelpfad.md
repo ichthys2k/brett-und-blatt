@@ -42,3 +42,7 @@ Eine volle Fernfigur mit Passtier kostet etwa **40 Zeichenaufrufe**, nicht 12 wi
 ## Offen
 
 Handy- und Gamepad-Abnahme durch Cornelius; Lasttest mit echten 64 Browsern (`scripts/welt-last-64.mjs` kennt das Rennen nicht); Klänge; gemalte Kulisse statt Himmelblau; Eintrag als Spiel in der Bibliothek, sobald es freigegeben wird.
+
+## Lasttest (18.12.2026)
+
+`node scripts/welt-last-64.mjs --rennen` (gegen den lokalen Spieleserver) lässt 64 nachgebaute Läufer mit 20 Hz Posen senden, in +X zum Ziel laufen und dort ein `finish`-Ereignis schicken. Ergebnis über 60 s: keine Serverfehler, keine Trennungen, kein Zurücksetzen, Median 1,3 KiB/s hoch und 4,8 KiB/s runter je Spieler, Uhr-Streuung 4,6 ms. Der Test deckt nur das Netz ab (Zeichenlast und Rapier laufen im Browser, siehe Messwerte oben); nicht auf Cloudflare gemessen.
