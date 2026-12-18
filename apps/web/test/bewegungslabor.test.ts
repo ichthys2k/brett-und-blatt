@@ -4,6 +4,14 @@ import { describe, expect, it } from 'vitest';
 import {
   LABOR_BLOCKS,
   LABOR_BOUNCE_SPEED,
+  LABOR_CRAWL_CLEARANCE,
+  LABOR_CRAWL_LENGTH,
+  LABOR_CRAWL_RANGE,
+  LABOR_DOUBLEJUMP_BLOCK_ID,
+  LABOR_DOUBLEJUMP_HEIGHT,
+  LABOR_HANG_BLOCK_ID,
+  LABOR_HANG_HEIGHT,
+  LABOR_WATERAIR_END_X,
   LABOR_CHAIN_GAP,
   LABOR_CHAIN_HEIGHT,
   LABOR_CONVEYOR_SPEED,
@@ -532,7 +540,7 @@ describe('Bewegungslabor: Wasser und Luft', () => {
     expect(goal.position[0]).toBeLessThan(LABOR_POOL_RANGE.x0);
     expect(LABOR_FLY_RANGE.x1).toBeLessThan(LABOR_END_X);
     expect(LABOR_POOL_RANGE.x0).toBeGreaterThan(left(block('bew-pad-end')));
-    expect(LABOR_SENSORS.filter((s) => s.kind === 'checkpoint' && s.position[0] > goal.position[0]).map((s) => s.id)).toEqual(['cp-wasser', 'cp-gleiter']);
+    expect(LABOR_SENSORS.filter((s) => s.kind === 'checkpoint' && s.position[0] > goal.position[0]).map((s) => s.id)).toEqual(['cp-wasser', 'cp-gleiter', 'cp-ducken', 'cp-doppelsprung', 'cp-hangeln']);
   });
 
   it('Becken: hineinspringen, schwimmen, tauchen und am anderen Ufer heraus', async () => {
@@ -602,6 +610,112 @@ describe('Bewegungslabor: Wasser und Luft', () => {
     const lauf = async () => {
       const s = await sim(LABOR_POOL_RANGE.x0 - 3);
       for (let i = 0; i < 240; i += 1) s.step({ ...nothing, moveX: 1, climbAxis: i > 60 && i < 90 ? -1 : 0 }, FIXED_STEP);
+      return s.getState();
+    };
+    expect(await lauf()).toEqual(await lauf());
+  });
+});
+
+describe('Bewegungslabor: Ducken, Doppelsprung und Hangeln (#1831)', () => {
+  const nothing = { moveX: 0, moveZ: 0, jumpHeld: false, jumpPressed: false } as const;
+  const block = (id: string) => LABOR_BLOCKS.find((b) => b.id === id)!;
+  async function simAt(x: number, z: number, doubleJump = false) {
+    const s = await WorldPhysicsSimulation.create({
+      spawn: [x, LABOR_SPAWN[1], z],
+      colliders: buildLaborStaticColliders(),
+      platforms: LABOR_PLATFORMS,
+      sensors: LABOR_SENSORS,
+      ...(doubleJump ? { doubleJump: true } : {}),
+    });
+    for (let i = 0; i < 8; i += 1) s.step(nothing, FIXED_STEP);
+    return s;
+  }
+
+  it('Daten: Bonus hinter Wasser und Luft, niedrige Decke, Block für den Doppelsprung, Kantenblock; Zeitnahme bleibt wie sie war', async () => {
+    const goal = LABOR_SENSORS.find((s) => s.kind === 'goal')!;
+    expect(LABOR_CRAWL_RANGE.x0).toBeGreaterThan(LABOR_WATERAIR_END_X);
+    expect(LABOR_CRAWL_RANGE.x1 - LABOR_CRAWL_RANGE.x0).toBeCloseTo(LABOR_CRAWL_LENGTH, 6);
+    const roof = block('dk-tunnel-decke');
+    expect(roof.center[1] - roof.size[1] / 2).toBeCloseTo(LABOR_CRAWL_CLEARANCE, 6);
+    // Zwischen stehender (1,4 m) und geduckter Kapsel (0,8 m).
+    expect(LABOR_CRAWL_CLEARANCE).toBeGreaterThan(0.8);
+    expect(LABOR_CRAWL_CLEARANCE).toBeLessThan(1.4);
+    expect(block(LABOR_DOUBLEJUMP_BLOCK_ID).size[1]).toBeCloseTo(LABOR_DOUBLEJUMP_HEIGHT, 6);
+    expect(block(LABOR_HANG_BLOCK_ID).size[1]).toBeCloseTo(LABOR_HANG_HEIGHT, 6);
+    expect(LABOR_END_X).toBeGreaterThan(block(LABOR_HANG_BLOCK_ID).center[0]);
+    // Der Doppelsprung-Block steht nur auf einer Hälfte: der Weg führt auf der anderen vorbei.
+    expect(block(LABOR_DOUBLEJUMP_BLOCK_ID).center[2] + block(LABOR_DOUBLEJUMP_BLOCK_ID).size[2] / 2).toBeLessThanOrEqual(0);
+    const { LABOR_RUN_CHECKPOINTS } = await import('../src/console/bewegungslabor/lauf');
+    for (const id of ['cp-ducken', 'cp-doppelsprung', 'cp-hangeln']) {
+      expect(LABOR_RUN_CHECKPOINTS).not.toContain(id);
+      expect(LABOR_SENSORS.find((s) => s.id === id)!.position[0]).toBeGreaterThan(goal.position[0]);
+    }
+  });
+
+  it('Kriech-Tunnel: stehend kommt man nicht hinein, geduckt kriecht man hindurch und steht dahinter wieder auf', async () => {
+    const standing = await simAt(LABOR_CRAWL_RANGE.x0 - 3, 0);
+    for (let i = 0; i < 300; i += 1) standing.step({ ...nothing, moveX: 1 }, FIXED_STEP);
+    expect(standing.getState().pos[0]).toBeLessThan(LABOR_CRAWL_RANGE.x0);
+    const s = await simAt(LABOR_CRAWL_RANGE.x0 - 3, 0);
+    let ducked = false;
+    for (let i = 0; i < 700; i += 1) {
+      const st = s.getState();
+      // Die Taste wird nur bis zur Tunnelmitte gehalten: unter der Decke bleibt die Figur auch ohne sie geduckt.
+      const n = s.step({ ...nothing, moveX: 1, crouchHeld: st.pos[0] < LABOR_CRAWL_RANGE.x0 + LABOR_CRAWL_LENGTH / 2 }, FIXED_STEP).state;
+      if (n.crouch?.ducking && n.pos[0] > LABOR_CRAWL_RANGE.x0 + 2 && n.pos[0] < LABOR_CRAWL_RANGE.x1 - 0.5) ducked = true;
+    }
+    expect(ducked).toBe(true);
+    expect(s.getState().pos[0]).toBeGreaterThan(LABOR_CRAWL_RANGE.x1 + 1);
+    expect(s.getState().crouch).toBeUndefined();
+  });
+
+  it('Doppelsprung-Block: mit Fähigkeit erreichbar, ohne nicht (auch nicht mit Kante greifen)', async () => {
+    const b = block(LABOR_DOUBLEJUMP_BLOCK_ID);
+    const wallX = b.center[0] - b.size[0] / 2;
+    const climb = async (doubleJump: boolean) => {
+      const s = await simAt(wallX - 4, b.center[2]!, doubleJump);
+      let jumped = false;
+      let second = false;
+      let top = false;
+      for (let i = 0; i < 400 && !top; i += 1) {
+        const st = s.getState();
+        const press = !jumped && st.grounded && st.pos[0] >= wallX - 2.4;
+        if (press) jumped = true;
+        const press2 = jumped && !second && !st.grounded && st.vel[1] <= 0.3 && st.pos[1] > 1.2;
+        if (press2) second = true;
+        const n = s.step({ moveX: 1, moveZ: 0, jumpHeld: jumped, jumpPressed: press || press2, sprintHeld: false }, FIXED_STEP).state;
+        if (n.grounded && n.pos[1] > LABOR_DOUBLEJUMP_HEIGHT - 0.1) top = true;
+      }
+      return top;
+    };
+    expect(await climb(true)).toBe(true);
+    expect(await climb(false)).toBe(false);
+  });
+
+  it('Kantenblock: greifen, seitlich hangeln, hochziehen; der Lauf ist wiederholbar', async () => {
+    const b = block(LABOR_HANG_BLOCK_ID);
+    const wallX = b.center[0] - b.size[0] / 2;
+    const lauf = async () => {
+      const s = await simAt(wallX - 4, -2);
+      let jumped = false;
+      let hung = false;
+      let z0 = 0;
+      for (let i = 0; i < 160 && !hung; i += 1) {
+        const st = s.getState();
+        const press = !jumped && st.grounded && st.pos[0] >= wallX - 1.1;
+        if (press) jumped = true;
+        hung = s.step({ moveX: 1, moveZ: 0, jumpHeld: jumped, jumpPressed: press }, FIXED_STEP).state.ledge?.mode === 'hang';
+      }
+      expect(hung).toBe(true);
+      z0 = s.getState().pos[2];
+      for (let i = 0; i < 90; i += 1) expect(s.step({ ...nothing, moveZ: 1 }, FIXED_STEP).state.ledge?.mode).toBe('hang');
+      expect(s.getState().pos[2] - z0).toBeGreaterThan(1.8);
+      let up = false;
+      for (let i = 0; i < 90 && !up; i += 1) {
+        const n = s.step({ ...nothing, jumpPressed: i === 0 }, FIXED_STEP).state;
+        up = n.grounded && n.pos[1] > LABOR_HANG_HEIGHT - 0.1;
+      }
+      expect(up).toBe(true);
       return s.getState();
     };
     expect(await lauf()).toEqual(await lauf());
