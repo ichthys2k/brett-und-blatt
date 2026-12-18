@@ -30,8 +30,11 @@ import {
   KnsTile,
   KnsToggleRow,
   KnsToolbar,
+  LineLazy,
+  MalkreuzLazy,
   NumberLineLazy,
   PlaceValueLazy,
+  ScaleLazy,
   WRITTEN_MODES,
   WrittenCalcLazy,
   type WrittenMode,
@@ -692,6 +695,114 @@ function NumberLineDemo() {
   );
 }
 
+const MALKREUZ_EXAMPLES = {
+  zz: "malkreuz(23; 14)",
+  ze: "malkreuz(47; 6)",
+  hze: "malkreuz(243; 3)",
+} as const;
+
+/** Antwort-Werkzeug „Malkreuz“ (#1779): Teilprodukte in den Feldern, dann die Summe. */
+function MalkreuzDemo() {
+  const [kind, setKind] = useState<keyof typeof MALKREUZ_EXAMPLES>("zz");
+  const [answer, setAnswer] = useState<string | null>(null);
+  const spec = MALKREUZ_EXAMPLES[kind];
+  const tool = parseAnswerTool(spec)!;
+  return (
+    <>
+      <KnsSection title="Aufgabe" hint="Felder ausfüllen und mit Enter prüfen; erst wenn alle stimmen, öffnet sich die Summe. Die Antwort ist das Produkt.">
+        <KnsChoiceRow
+          label="Aufgabe"
+          value={kind}
+          onChange={(value) => { setKind(value); setAnswer(null); }}
+          choices={[
+            { value: "zz", label: "23 · 14 (vier Felder)" },
+            { value: "ze", label: "47 · 6 (zwei Felder)" },
+            { value: "hze", label: "243 · 3 (drei Felder)" },
+          ]}
+        />
+      </KnsSection>
+      <KnsSection title="Malkreuz" hint={`Aufgabe: ${spec}`}>
+        <div className="p-4">
+          <MalkreuzLazy spec={spec} tool={tool} autoFocus={false} onSubmit={setAnswer} />
+          {answer !== null && <p role="status">Abgegebene Antwort: {answer}</p>}
+        </div>
+      </KnsSection>
+    </>
+  );
+}
+
+const SCALE_EXAMPLES = {
+  ganz: "waage(2; 3; 1; 5)",
+  minus: "waage(3; -5; -2; 20)",
+  bruch: "waage(2; 3; 0; 6)",
+} as const;
+
+/** Antwort-Werkzeug „Waage“ (#1779): Gleichung durch Umformen auf beiden Seiten lösen. */
+function ScaleDemo() {
+  const [kind, setKind] = useState<keyof typeof SCALE_EXAMPLES>("ganz");
+  const [answer, setAnswer] = useState<string | null>(null);
+  const spec = SCALE_EXAMPLES[kind];
+  const tool = parseAnswerTool(spec)!;
+  return (
+    <>
+      <KnsSection title="Aufgabe" hint="Zahl einstellen, Umformung tippen (gilt für beide Seiten); steht x = Zahl da, gibt Abgeben die Lösung ab.">
+        <KnsChoiceRow
+          label="Aufgabe"
+          value={kind}
+          onChange={(value) => { setKind(value); setAnswer(null); }}
+          choices={[
+            { value: "ganz", label: "2x + 3 = x + 5" },
+            { value: "minus", label: "3x − 5 = 20 − 2x" },
+            { value: "bruch", label: "2x + 3 = 6 (Bruch)" },
+          ]}
+        />
+      </KnsSection>
+      <KnsSection title="Scale" hint={`Aufgabe: ${spec}`}>
+        <div className="p-4">
+          <ScaleLazy spec={spec} tool={tool} autoFocus={false} onSubmit={setAnswer} />
+          {answer !== null && <p role="status">Abgegebene Antwort: {answer}</p>}
+        </div>
+      </KnsSection>
+    </>
+  );
+}
+
+const LINE_EXAMPLES = {
+  steigend: "gerade(2; -1)",
+  fallend: "gerade(-1; 3)",
+  waagerecht: "gerade(0; 2)",
+} as const;
+
+/** Antwort-Werkzeug „Gerade zeichnen“ (#1779): zwei Punkte im Koordinatengitter setzen. */
+function LineDemo() {
+  const [kind, setKind] = useState<keyof typeof LINE_EXAMPLES>("steigend");
+  const [answer, setAnswer] = useState<string | null>(null);
+  const spec = LINE_EXAMPLES[kind];
+  const tool = parseAnswerTool(spec)!;
+  return (
+    <>
+      <KnsSection title="Aufgabe" hint="Zwei Punkte setzen (tippen oder Zeiger bewegen). Liegen beide auf der Geraden, ist die Antwort die Steigung m, sonst die gezeichnete Gleichung.">
+        <KnsChoiceRow
+          label="Aufgabe"
+          value={kind}
+          onChange={(value) => { setKind(value); setAnswer(null); }}
+          choices={[
+            { value: "steigend", label: "y = 2x − 1" },
+            { value: "fallend", label: "y = −x + 3" },
+            { value: "waagerecht", label: "y = 2 (waagerecht)" },
+          ]}
+        />
+      </KnsSection>
+      <KnsSection title="Line" hint={`Aufgabe: ${spec}`}>
+        <div className="p-4">
+          <LineLazy spec={spec} tool={tool} autoFocus={false} onSubmit={setAnswer} />
+          {answer !== null && <p role="status">Abgegebene Antwort: {answer}</p>}
+        </div>
+      </KnsSection>
+    </>
+  );
+}
+
 /** Schauseite der Bausteine in der Konsolen-Oberfläche. */
 export function Gallery() {
   const [category, setCategory] = useState<CategoryId>("knoepfe");
@@ -719,6 +830,9 @@ export function Gallery() {
               <Written />
               <PlaceValueDemo />
               <NumberLineDemo />
+              <MalkreuzDemo />
+              <ScaleDemo />
+              <LineDemo />
             </>
           )}
         </KnsSplit>

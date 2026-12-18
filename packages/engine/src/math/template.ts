@@ -32,7 +32,7 @@
 import type { Rng } from '../random';
 import { parseErrorRules, type CompiledErrorRule } from './errors';
 import { checkFigureShape, figureCode } from './figures';
-import { answerToolCode, answerToolError, checkToolShape, splitToolCall } from './tools';
+import { answerToolCode, answerToolError, checkToolShape, SIGNED_TOOLS, splitToolCall } from './tools';
 import type { AnswerToolName } from './tools';
 import { checkCondition, evalExpr, evalSurd, exprVariables, parseCondition, parseExpr, type Condition, type Expr } from './expr';
 import { approxRational, formatSurd, surd, surdEq, surdToNumber, surdToTex, type Surd } from './surd';
@@ -245,7 +245,7 @@ function parseToolField(text: string): { name: AnswerToolName; word: string; arg
   const t = text.replace(/<br\s*\/?>/gi, ' ').trim();
   if (!t) return null;
   const call = splitToolCall(t);
-  if (!call) throw new MathError(`Werkzeug „${t}“: erwartet z. B. schriftlich(minus; a; b) oder stellenwert(legen; n)`);
+  if (!call) throw new MathError(`Werkzeug „${t}“: erwartet z. B. schriftlich(minus; a; b), stellenwert(legen; n), malkreuz(a; b), waage(a; b; c; d) oder gerade(m; b)`);
   const shape = checkToolShape(call.name, call.args);
   return { name: shape.name, word: shape.word, args: shape.numbers.map((a) => parseExpr(a)) };
 }
@@ -320,7 +320,7 @@ export function instantiate(template: CompiledTemplate, rng: Rng, tries = 200): 
       if (template.tool) {
         const numbers = template.tool.args.map((a) => {
           const v = evalExpr(a, scope);
-          if (v.d !== 1 || v.n < 0) throw new MathError('Werkzeug: nur ganze Zahlen ab 0');
+          if (v.d !== 1 || (v.n < 0 && !SIGNED_TOOLS.includes(template.tool!.name))) throw new MathError(`Werkzeug: nur ganze Zahlen ${SIGNED_TOOLS.includes(template.tool!.name) ? '' : 'ab 0'}`.trim());
           return v.n;
         });
         tool = answerToolCode(template.tool.name, template.tool.word, numbers);

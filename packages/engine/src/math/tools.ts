@@ -12,10 +12,15 @@
  *   stellenwert(buendeln; T; H; Z; E)   vorgelegte Plättchen bündeln
  *   zahlenstrahl(einordnen; von; bis; schritt; zahl[; raster])   Marker auf den Platz der Zahl setzen
  *   zahlenstrahl(runden; von; bis; schritt; zahl)                Marker zur nächsten Marke ziehen
+ *   malkreuz(a; b)                 Malkreuz zur halbschriftlichen Multiplikation (#1779): Teilprodukte, dann Summe; Antwort a · b
+ *   waage(a; b; c; d)              Gleichung a·x + b = c·x + d durch Umformen lösen (Zahlen auch negativ); Antwort x
+ *   gerade(m; b)                   zwei Punkte der Geraden y = m·x + b setzen (m, b auch negativ); Antwort m, bei falschen Punkten die gezeichnete Gleichung
  * (Einzelheiten und Grenzen in `numberTools.ts`.)
  * Die fertige Aufgabe trägt den Aufruf mit eingesetzten Zahlen, z. B. `schriftlich(minus; 532; 278)` (`parseAnswerTool` liest ihn).
  * Die Lösung steht nie darin – sie bestimmt `answerToolResult` aus den Zahlen, nur auf dem Gerät.
  */
+import { buildCross, crossResult, type CrossTask } from './multiplyTools';
+import { buildLine, buildScale, lineResult, scaleResult, type LineTask, type ScaleTask } from './algebraTools';
 import {
   buildNumberLine,
   buildPlaceValue,
@@ -34,13 +39,21 @@ import { MathError } from './rational';
 import { validateWrittenTask, writtenLayout, type WrittenOp, type WrittenTask } from './written';
 
 /** Namen der bekannten Werkzeuge. */
-export const ANSWER_TOOLS = ['schriftlich', 'stellenwert', 'zahlenstrahl'] as const;
+export const ANSWER_TOOLS = ['schriftlich', 'stellenwert', 'zahlenstrahl', 'malkreuz', 'waage', 'gerade'] as const;
 export type AnswerToolName = (typeof ANSWER_TOOLS)[number];
 
 export type WrittenAnswerTool = { kind: 'schriftlich'; task: WrittenTask };
 export type PlaceValueAnswerTool = { kind: 'stellenwert'; task: PlaceValueTask };
 export type NumberLineAnswerTool = { kind: 'zahlenstrahl'; task: NumberLineTask };
-export type AnswerTool = WrittenAnswerTool | PlaceValueAnswerTool | NumberLineAnswerTool;
+export type CrossAnswerTool = { kind: 'malkreuz'; task: CrossTask };
+export type ScaleAnswerTool = { kind: 'waage'; task: ScaleTask };
+export type LineAnswerTool = { kind: 'gerade'; task: LineTask };
+export type AnswerTool = WrittenAnswerTool | PlaceValueAnswerTool | NumberLineAnswerTool | CrossAnswerTool | ScaleAnswerTool | LineAnswerTool;
+
+/** Werkzeuge ohne Wort vor den Zahlen: `malkreuz(a; b)`, `waage(a; b; c; d)`, `gerade(m; b)`. */
+const WORDLESS: readonly AnswerToolName[] = ['malkreuz', 'waage', 'gerade'];
+/** Werkzeuge, deren Zahlen auch negativ sein dürfen. */
+export const SIGNED_TOOLS: readonly AnswerToolName[] = ['waage', 'gerade'];
 
 /** Rechenzeichen im Feld → Rechenart des schriftlichen Verfahrens. */
 export const WRITTEN_OP_WORDS: Readonly<Record<string, WrittenOp>> = { plus: 'add', minus: 'sub', mal: 'mul', geteilt: 'div' };
@@ -51,6 +64,9 @@ const EXAMPLES: Readonly<Record<AnswerToolName, string>> = {
   schriftlich: 'schriftlich(minus; 532; 278)',
   stellenwert: 'stellenwert(legen; 347)',
   zahlenstrahl: 'zahlenstrahl(einordnen; 0; 100; 10; 70)',
+  malkreuz: 'malkreuz(23; 14)',
+  waage: 'waage(2; 3; 1; 5)',
+  gerade: 'gerade(2; -1)',
 };
 
 const CALL = /^([a-zäöü]+)\s*\(([\s\S]*)\)$/i;
@@ -84,10 +100,15 @@ const WORDS: Readonly<Record<AnswerToolName, readonly string[]>> = {
   schriftlich: Object.keys(WRITTEN_OP_WORDS),
   stellenwert: STELLENWERT_MODES,
   zahlenstrahl: ZAHLENSTRAHL_MODES,
+  malkreuz: [],
+  waage: [],
+  gerade: [],
 };
 
 /** Wie viele Zahlen nach dem Wort folgen müssen: [kleinste, größte]. */
 function arity(name: AnswerToolName, word: string): [number, number] {
+  if (name === 'malkreuz' || name === 'gerade') return [2, 2];
+  if (name === 'waage') return [4, 4];
   if (name === 'stellenwert') return stellenwertArity(word as StellenwertMode);
   if (name === 'zahlenstrahl') return zahlenstrahlArity(word as ZahlenstrahlMode);
   return WRITTEN_OP_WORDS[word] === 'add' ? [2, 4] : [2, 2];
@@ -97,6 +118,11 @@ function arity(name: AnswerToolName, word: string): [number, number] {
 export function checkToolShape(name: string, args: readonly string[]): { name: AnswerToolName; word: string; numbers: string[] } {
   if (!(ANSWER_TOOLS as readonly string[]).includes(name)) throw new MathError(`Werkzeug „${name}“ gibt es nicht (${ANSWER_TOOLS.join(', ')})`);
   const tool = name as AnswerToolName;
+  if (WORDLESS.includes(tool)) {
+    const [min, max] = arity(tool, '');
+    if (args.length < min || args.length > max) throw new MathError(`Werkzeug ${tool}: genau ${min} Zahlen erwartet, nicht ${args.length}`);
+    return { name: tool, word: '', numbers: [...args] };
+  }
   const [first, ...numbers] = args;
   const word = first?.toLowerCase() ?? '';
   const words = WORDS[tool];
@@ -111,7 +137,7 @@ export function checkToolShape(name: string, args: readonly string[]): { name: A
 
 /** Der Aufruf mit fertigen Zahlen, wie ihn die Aufgabe trägt, z. B. `schriftlich(minus; 532; 278)`. */
 export function answerToolCode(name: AnswerToolName, word: string, numbers: readonly number[]): string {
-  return `${name}(${[word, ...numbers].join('; ')})`;
+  return `${name}(${[...(word ? [word] : []), ...numbers].join('; ')})`;
 }
 
 /** Wie `answerToolCode` für schriftliches Rechnen mit der Rechenart. */
@@ -129,8 +155,21 @@ function buildTool(spec: string): AnswerTool | string {
     if (e instanceof MathError) return e.message;
     throw e;
   }
-  if (!shape.numbers.every((n) => /^\d{1,9}$/.test(n))) return `Werkzeug ${shape.name}: nur ganze Zahlen ab 0 mit höchstens neun Stellen.`;
+  const signed = SIGNED_TOOLS.includes(shape.name);
+  if (!shape.numbers.every((n) => (signed ? /^-?\d{1,9}$/ : /^\d{1,9}$/).test(n))) return `Werkzeug ${shape.name}: nur ganze Zahlen ${signed ? '' : 'ab 0 '}mit höchstens neun Stellen.`;
   const numbers = shape.numbers.map(Number);
+  if (shape.name === 'malkreuz') {
+    const task = buildCross(numbers);
+    return typeof task === 'string' ? task : { kind: 'malkreuz', task };
+  }
+  if (shape.name === 'waage') {
+    const task = buildScale(numbers);
+    return typeof task === 'string' ? task : { kind: 'waage', task };
+  }
+  if (shape.name === 'gerade') {
+    const task = buildLine(numbers);
+    return typeof task === 'string' ? task : { kind: 'gerade', task };
+  }
   if (shape.name === 'stellenwert') {
     const task = buildPlaceValue(shape.word as StellenwertMode, numbers);
     return typeof task === 'string' ? task : { kind: 'stellenwert', task };
@@ -160,11 +199,14 @@ export function answerToolError(spec: string): string | null {
 /**
  * Die Antwort, die das Werkzeug am Ende liefert: bei „schriftlich“ das Ergebnis des Verfahrens, z. B. „254“ und bei Division mit Rest
  * „105 R 4“ (die Schreibweise des Verfahrens; Vorlagen dafür nutzen das Format `rest`); bei „stellenwert“ die dargestellte Zahl, bei
- * „zahlenstrahl“ die gesuchte Stelle (beim Runden die gerundete Zahl).
+ * „zahlenstrahl“ die gesuchte Stelle (beim Runden die gerundete Zahl), bei „malkreuz“ das Produkt, bei „waage“ die Lösung x und bei „gerade“ die Steigung m.
  */
 export function answerToolResult(tool: AnswerTool): string {
   if (tool.kind === 'stellenwert') return placeValueResult(tool.task);
   if (tool.kind === 'zahlenstrahl') return numberLineResult(tool.task);
+  if (tool.kind === 'malkreuz') return crossResult(tool.task);
+  if (tool.kind === 'waage') return scaleResult(tool.task);
+  if (tool.kind === 'gerade') return lineResult(tool.task);
   return writtenLayout(tool.task).result;
 }
 

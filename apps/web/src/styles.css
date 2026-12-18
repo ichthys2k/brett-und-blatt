@@ -4,6 +4,9 @@
 @import '../../../packages/ui/src/answerTools/written/written.css';
 @import '../../../packages/ui/src/answerTools/stellenwert/placeValue.css';
 @import '../../../packages/ui/src/answerTools/zahlenstrahl/numberLine.css';
+@import '../../../packages/ui/src/answerTools/malkreuz/malkreuz.css';
+@import '../../../packages/ui/src/answerTools/waage/waage.css';
+@import '../../../packages/ui/src/answerTools/gerade/gerade.css';
 @import '../../../packages/ui/src/stammtisch/quiet.css';
 @import '@fontsource/almendra/latin-700.css';
 @import './look.css';
