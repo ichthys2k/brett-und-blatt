@@ -13,6 +13,8 @@ import type { PushSender } from './webpush';
 /** So lange gilt ein Abo am Brett höchstens (Zettel hängt 30 Minuten, mit Verlängern etwas länger). */
 export const BOARD_PUSH_MAX_AGE_MS = 3 * 60 * 60 * 1000;
 export const TTL_BOARD_S = 600;
+/** Eigene Obergrenze des Bretts (nicht die 300 je Raum oder Turnier); ein neues Abo verdrängt das älteste (SRV-C-9). */
+export const BOARD_PUSH_MAX = 2000;
 
 export interface BoardPushState {
   book: PushBook;
@@ -20,7 +22,7 @@ export interface BoardPushState {
 }
 
 export function newBoardPushState(): BoardPushState {
-  return { book: new PushBook(), limiter: new PushLimiter() };
+  return { book: new PushBook(BOARD_PUSH_MAX, true), limiter: new PushLimiter() };
 }
 
 export function boardPushToJSON(state: BoardPushState): unknown {
@@ -31,7 +33,7 @@ export function boardPushFromJSON(raw: unknown, options: { allowLocal?: boolean 
   const state = newBoardPushState();
   if (typeof raw !== 'object' || raw === null) return state;
   const { book, limiter } = raw as { book?: unknown; limiter?: unknown };
-  state.book = PushBook.fromJSON(book, options);
+  state.book = PushBook.fromJSON(book, { ...options, max: BOARD_PUSH_MAX, evictOldest: true });
   state.limiter = PushLimiter.fromJSON(limiter);
   return state;
 }

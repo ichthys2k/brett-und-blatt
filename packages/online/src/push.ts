@@ -89,13 +89,30 @@ interface StoredEntry {
 export class PushBook {
   private entries = new Map<string, StoredEntry>();
 
+  /** `evictOldest`: ist das Buch voll, verdrängt ein neues Abo das älteste, statt abgelehnt zu werden. */
+  constructor(
+    private readonly max: number = PUSH_BOOK_MAX,
+    private readonly evictOldest = false,
+  ) {}
+
   get size(): number {
     return this.entries.size;
   }
 
   /** Legt das Abo an oder ersetzt das alte der Kennung. `false`, wenn das Buch voll ist. */
   set(token: string, sub: PushSubscriptionData, now: number): boolean {
-    if (!this.entries.has(token) && this.entries.size >= PUSH_BOOK_MAX) return false;
+    if (!this.entries.has(token) && this.entries.size >= this.max) {
+      if (!this.evictOldest) return false;
+      let oldest: string | null = null;
+      let oldestAt = Infinity;
+      for (const [key, entry] of this.entries) {
+        if (entry.at < oldestAt) {
+          oldest = key;
+          oldestAt = entry.at;
+        }
+      }
+      if (oldest !== null) this.entries.delete(oldest);
+    }
     this.entries.set(token, { sub, at: now });
     return true;
   }
@@ -141,8 +158,8 @@ export class PushBook {
   }
 
   /** Stellt ein Buch aus dem Speicher her; ungültige Einträge werden verworfen. */
-  static fromJSON(raw: unknown, options: ParsePushOptions = {}): PushBook {
-    const book = new PushBook();
+  static fromJSON(raw: unknown, options: ParsePushOptions & { max?: number; evictOldest?: boolean } = {}): PushBook {
+    const book = new PushBook(options.max, options.evictOldest);
     if (!Array.isArray(raw)) return book;
     for (const item of raw) {
       if (typeof item !== 'object' || item === null) continue;

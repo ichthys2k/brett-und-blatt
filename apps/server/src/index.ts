@@ -2111,11 +2111,28 @@ interface BoardAttachment {
   owner: string | null;
   /** Die geheime Geräte-Kennung – nur damit die Verfasserin beim Treffer die Raumleitung bekommt. */
   token: string | null;
+  /** Gehashte Absenderadresse der Verbindung (nie die Adresse selbst), für die Obergrenze der Zettel je Adresse. */
+  source?: string;
 }
+
+/** Je Brett-Verbindung: Nachrichten insgesamt und Push-Anmeldungen (im Speicher; nach dem Aufwachen beginnt es neu). */
+const BOARD_MESSAGE_BURST = 20;
+const BOARD_MESSAGE_PER_SECOND = 2;
+const BOARD_PUSH_BURST = 3;
+const BOARD_PUSH_PER_SECOND = 1 / 20;
+const boardBudgets = new WeakMap<WebSocket, { messages: MessageBudget; push: MessageBudget }>();
 
 function boardAttachment(ws: WebSocket): BoardAttachment | null {
   const attachment = ws.deserializeAttachment() as BoardAttachment | null;
   return attachment?.kind === 'board' ? attachment : null;
+}
+
+/** Absenderadresse der Brett-Verbindung als Hash (SRV-B-10): die Adresse selbst wird nie gespeichert. */
+async function boardSourceId(request: Request): Promise<string | undefined> {
+  const sender = senderOf(request);
+  if (!sender || sender === 'unbekannt') return undefined;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`brett-adresse:${sender}`));
+  return `s${Array.from(new Uint8Array(digest).slice(0, 6), (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
 }
 
 /** Kurzkennung einer Person am Brett: ein Hash der Geräte-Kennung, nie die Kennung selbst. */
@@ -2180,7 +2197,8 @@ export class LobbyRegistry extends DurableObject<Env> {
     const [client, server] = Object.values(pair) as [WebSocket, WebSocket];
     this.ctx.acceptWebSocket(server);
     if (request && new URL(request.url).pathname === '/brett') {
-      server.serializeAttachment({ kind: 'board', owner: null, token: null } satisfies BoardAttachment);
+      const source = await boardSourceId(request);
+      server.serializeAttachment({ kind: 'board', owner: null, token: null, ...(source ? { source } : {}) } satisfies BoardAttachment);
       this.sendTo(server, this.boardMessage(null));
       return new Response(null, { status: 101, webSocket: client });
     }
@@ -2195,25 +2213,36 @@ export class LobbyRegistry extends DurableObject<Env> {
     if (!attachment || typeof message !== 'string') return;
     const msg = parseBoardMessage(message, { allowLocal: allowLocalPush(this.env) });
     if (!msg) return this.sendTo(ws, JSON.stringify({ type: 'boardError', error: 'message' } satisfies BoardServerMessage));
+    // Brems je Verbindung: Die Herkunft (Origin) ist für Skripte frei wählbar, jede Nachricht kostet aber Speichern und Rundsendung.
+    const now = Date.now();
+    let budgets = boardBudgets.get(ws);
+    if (!budgets) boardBudgets.set(ws, (budgets = { messages: new MessageBudget(now, BOARD_MESSAGE_BURST, BOARD_MESSAGE_PER_SECOND), push: new MessageBudget(now, BOARD_PUSH_BURST, BOARD_PUSH_PER_SECOND) }));
+    if (!budgets.messages.take(now)) return this.sendTo(ws, JSON.stringify({ type: 'boardError', error: 'rate' } satisfies BoardServerMessage));
     if (msg.type === 'hello') {
       const owner = await boardOwnerId(msg.token);
-      ws.serializeAttachment({ kind: 'board', owner, token: msg.token } satisfies BoardAttachment);
-      this.board.markAway(owner, false);
-      await this.boardChanged();
+      // Eine Verbindung gehört einer Person: mit neuer Kennung auf derselben Verbindung wäre jede Nachricht ein neuer Teilnehmer.
+      if (attachment.owner && attachment.owner !== owner) return this.sendTo(ws, JSON.stringify({ type: 'boardError', error: 'hello' } satisfies BoardServerMessage));
+      ws.serializeAttachment({ kind: 'board', owner, token: msg.token, ...(attachment.source ? { source: attachment.source } : {}) } satisfies BoardAttachment);
+      // Nur wenn sich am Brett etwas ändert, wird gespeichert und rundgesendet; sonst bekommt nur diese Verbindung ihre Sicht.
+      if (this.board.markAway(owner, false)) await this.boardChanged();
+      else this.sendTo(ws, this.boardMessage(owner));
       if (pushConfigured(this.env)) this.sendTo(ws, JSON.stringify({ type: 'pushState', enabled: this.boardPush.book.has(owner) } satisfies BoardServerMessage));
       return;
     }
     const owner = attachment.owner;
     if (!owner) return this.sendTo(ws, JSON.stringify({ type: 'boardError', error: 'hello' } satisfies BoardServerMessage));
-    if (msg.type === 'pushSubscribe' || msg.type === 'pushUnsubscribe') return this.handleBoardPush(ws, owner, msg);
+    if (msg.type === 'pushSubscribe' || msg.type === 'pushUnsubscribe') {
+      if (msg.type === 'pushSubscribe' && !budgets.push.take(now)) return this.sendTo(ws, JSON.stringify({ type: 'boardError', error: 'rate' } satisfies BoardServerMessage));
+      return this.handleBoardPush(ws, owner, msg);
+    }
     const before = this.boardSignatures();
     let result;
     switch (msg.type) {
       case 'post':
-        result = this.board.post(owner, msg);
+        result = this.board.post(owner, msg, attachment.source);
         break;
       case 'postRoom':
-        result = this.board.postRoom(owner, msg);
+        result = this.board.postRoom(owner, msg, attachment.source);
         break;
       case 'withdraw':
         result = this.board.withdraw(owner);
@@ -2249,7 +2278,10 @@ export class LobbyRegistry extends DurableObject<Env> {
   private async handleBoardPush(ws: WebSocket, owner: string, msg: { type: 'pushSubscribe'; subscription: PushSubscriptionData } | { type: 'pushUnsubscribe' }): Promise<void> {
     if (!pushConfigured(this.env)) return this.sendTo(ws, JSON.stringify({ type: 'pushState', enabled: false } satisfies BoardServerMessage));
     if (msg.type === 'pushUnsubscribe') this.boardPush.book.remove(owner);
-    else if (!this.boardPush.book.set(owner, msg.subscription, Date.now())) return this.sendTo(ws, JSON.stringify({ type: 'boardError', error: 'rate' } satisfies BoardServerMessage));
+    else if (!this.board.hasPresence(owner)) {
+      // Hinweise gibt es nur für den eigenen Zettel oder die eigene Stimme (SRV-C-9); Wegwerf-Kennungen bekommen kein Abo.
+      return this.sendTo(ws, JSON.stringify({ type: 'boardError', error: 'unknown' } satisfies BoardServerMessage));
+    } else this.boardPush.book.set(owner, msg.subscription, Date.now());
     await this.saveBoardPush();
     this.sendTo(ws, JSON.stringify({ type: 'pushState', enabled: this.boardPush.book.has(owner) } satisfies BoardServerMessage));
     await this.scheduleExpiry();
@@ -2324,8 +2356,8 @@ export class LobbyRegistry extends DurableObject<Env> {
 
   /** Zahl der Zettel – für den Hinweis am Brett im Hauptmenü. */
   async boardCount(): Promise<number> {
-    this.board.tick();
-    return this.board.size;
+    // Nur zählen: `tick()` vollzieht Treffer, und die gehen hier verloren (SRV-C-1). Das erledigt der Wecker.
+    return this.board.liveCount();
   }
 
   /** Das Brett hat sich geändert: Treffer zu Räumen machen, speichern, Wecker stellen und allen die neue Sicht schicken. */
@@ -2340,6 +2372,12 @@ export class LobbyRegistry extends DurableObject<Env> {
     await this.scheduleExpiry();
     for (const ws of this.ctx.getWebSockets()) if (boardAttachment(ws)) this.sendTo(ws, this.boardMessage(boardAttachment(ws)!.owner));
     await this.pushBoard(before, opened);
+    // Abos ohne Zettel und Stimme fallen mit ihnen weg (SRV-C-9) – erst nach dem Versand, damit „Raum steht“ noch ankommt.
+    let pushChanged = false;
+    for (const { token } of this.boardPush.book.toJSON()) {
+      if (!this.board.hasPresence(token)) pushChanged = this.boardPush.book.remove(token) || pushChanged;
+    }
+    if (pushChanged) await this.saveBoardPush();
   }
 
   private boardMessage(owner: string | null): string {
