@@ -21,17 +21,19 @@ import {
   type WorldCameraMode,
 } from '@brett-und-blatt/welt3d/light';
 
+import { HUEPFHAIN } from './huepfhain';
 import { MEISTERPFAD } from './meisterpfad';
+import type { EnemySpec } from '@brett-und-blatt/physik3d/stomp';
 
 /*
- * Fünf handgebaute Jump'n'Run-Kurse für „Gipfelhüpfer“ (#1611, W6 #1618; Bewegungskern M0–M6, Vorhaben #1758).
+ * Sechs handgebaute Jump'n'Run-Kurse für „Gipfelhüpfer“ (#1611, W6 #1618; Bewegungskern M0–M6, Vorhaben #1758).
  * Alle Geometrie- und Kollisionsdaten sind rein deterministisch ohne `three`, React oder Rapier.
  * Der fünfte Kurs „Meisterpfad“ (`src/meisterpfad.ts`) zeigt jede Mechanik des Bewegungskerns: Eis, Förderbänder, Trampolin,
  * Rutsche, Windzonen, Wandrutschen/-sprung, Wandlauf, Kanten, Leiter, Hecht-Lücke sowie bewegte Plattformen und Drehbalken
  * als Funktion der Serverzeit. Kinderregeln bleiben: kein Schaden, kein Leben-Verlieren, Sturz = sanfter Rücksprung.
  */
 
-export type GipfelCourseId = 'wiesenpfad' | 'brueckenschlucht' | 'wolkenstiege' | 'brezelgipfel' | 'meisterpfad';
+export type GipfelCourseId = 'wiesenpfad' | 'brueckenschlucht' | 'wolkenstiege' | 'brezelgipfel' | 'meisterpfad' | 'huepfhain';
 
 export const GIPFEL_COURSE_ORDER: readonly GipfelCourseId[] = [
   'wiesenpfad',
@@ -39,6 +41,7 @@ export const GIPFEL_COURSE_ORDER: readonly GipfelCourseId[] = [
   'wolkenstiege',
   'brezelgipfel',
   'meisterpfad',
+  'huepfhain',
 ];
 
 export interface GipfelStaticBlock {
@@ -206,6 +209,8 @@ export interface GipfelCourseSpec {
   windZones?: readonly GipfelWindSpec[];
   ladders?: readonly GipfelLadderSpec[];
   bars?: readonly GipfelBarSpec[];
+  /** Gegner zum Draufspringen (Hin-und-her-Wege als Funktion der Zeit, siehe `@brett-und-blatt/physik3d/stomp`). */
+  enemies?: readonly EnemySpec[];
   ramps?: readonly GipfelRampSpec[];
   signs?: readonly GipfelSignSpec[];
   /** Wandsprung-Schächte: zwei Wände im Abstand `x1 - x0` (m), Boden `floor`, Wandhöhen (nur Anzeige und Prüfung). */
@@ -239,6 +244,7 @@ function bridge(
 
 export const GIPFEL_COURSES: Readonly<Record<GipfelCourseId, GipfelCourseSpec>> = {
   meisterpfad: MEISTERPFAD,
+  huepfhain: HUEPFHAIN,
   // -------------------------------------------------------------------------
   // Kurs 1: Wiesenpfad (2.5D-Einstieg, sanfte Sprünge, 1 Sprungfeder, 5 Sterne)
   wiesenpfad: {
@@ -533,7 +539,8 @@ export function isGipfelCourseId(id: string | undefined): id is GipfelCourseId {
     id === 'brueckenschlucht' ||
     id === 'wolkenstiege' ||
     id === 'brezelgipfel' ||
-    id === 'meisterpfad'
+    id === 'meisterpfad' ||
+    id === 'huepfhain'
   );
 }
 

@@ -15,6 +15,7 @@
     "./replay": "./src/replayLight.ts",
     "./push": "./src/pushLight.ts",
     "./time": "./src/timeLight.ts",
+    "./stomp": "./src/stompLight.ts",
     "./run": "./src/runLight.ts"
   },
   "dependencies": {

@@ -100,6 +100,7 @@ import {
 import { GIPFEL_HUD } from '../hud';
 import { discardLegacyGhost, gipfelLevelId, gipfelRunConfig, loadBestRun, saveBestRun } from '../lauf';
 import { BAR_HEIGHT, BAR_WIDTH, gipfelBarAngle, gipfelBarPush } from '../mechanics';
+import { DEFAULT_STOMP_CONFIG, enemyPoseAt, firstEnemyContact, type EnemySpec } from '@brett-und-blatt/physik3d/stomp';
 import { meta } from '../meta';
 import {
   GIPFEL_WORLD_BOUNDS,
@@ -374,6 +375,150 @@ function BarMesh({ bar, clock }: BarMeshProps) {
   );
 }
 
+/** Gegner, die gerade fehlen (platt gesprungen): Kennung → Zeit (in `TimeSource`-Millisekunden), bis zu der sie fehlen. */
+type DefeatedMap = Map<string, number>;
+
+const ENEMY_FLAT_MS = 450;
+
+interface EnemyMeshProps {
+  enemy: EnemySpec;
+  clock: RefObject<TimeSource>;
+  defeated: RefObject<DefeatedMap>;
+}
+
+/**
+ * Eigene Gegnerfiguren aus Grundformen: Moosbrummer (mooskugelig, läuft), Flatterkäfer (schwebt, Flügel schlagen) und
+ * Igelbürste (dunkel mit Stacheln). Lage nach der gemeinsamen Zeit; nach dem Draufspringen wird der Gegner kurz platt und fehlt dann.
+ */
+function EnemyMesh({ enemy, clock, defeated }: EnemyMeshProps) {
+  const groupRef = useRef<Group>(null);
+  const bodyRef = useRef<Group>(null);
+  const wingRef = useRef<Group>(null);
+  useFrame(() => {
+    const g = groupRef.current;
+    const body = bodyRef.current;
+    if (!g || !body) return;
+    const now = clock.current();
+    const until = defeated.current.get(enemy.id);
+    const gone = until !== undefined && until > now && until - now <= DEFAULT_STOMP_CONFIG.respawnMs;
+    const sinceDefeat = gone ? DEFAULT_STOMP_CONFIG.respawnMs - (until - now) : Infinity;
+    if (gone && sinceDefeat > ENEMY_FLAT_MS) {
+      g.visible = false;
+      return;
+    }
+    g.visible = true;
+    const pose = enemyPoseAt(enemy, now);
+    g.position.set(pose.pos[0], pose.pos[1], pose.pos[2]);
+    g.rotation.y = pose.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+    // Platt: schnell in die Breite, dann weg. Sonst ein leichtes Wippen im Schritt.
+    const flat = gone ? Math.min(1, sinceDefeat / 120) : 0;
+    const bob = gone ? 0 : enemy.kind === 'flyer' ? 0 : Math.abs(Math.sin(now / 160)) * 0.06;
+    body.scale.set(1 + flat * 0.5, 1 - flat * 0.8, 1 + flat * 0.5);
+    body.position.y = bob;
+    if (wingRef.current) wingRef.current.rotation.z = Math.sin(now / 45) * 0.7;
+  });
+  if (enemy.kind === 'spiky') {
+    return (
+      <group ref={groupRef}>
+        <group ref={bodyRef}>
+          <mesh position={[0, 0.38, 0]} scale={[1, 0.75, 1.15]}>
+            <sphereGeometry args={[0.42, 12, 10]} />
+            <meshToonMaterial color="#4b3f55" />
+          </mesh>
+          {[-0.3, -0.1, 0.1, 0.3].flatMap((x) =>
+            [-0.22, 0.22].map((z) => (
+              <mesh key={`${x}-${z}`} position={[x * 0.9, 0.68, z]} rotation={[z * 0.9, 0, -x * 1.1]}>
+                <coneGeometry args={[0.07, 0.3, 5]} />
+                <meshToonMaterial color="#e6d9a8" />
+              </mesh>
+            )),
+          )}
+          <mesh position={[0.4, 0.34, 0.14]}>
+            <sphereGeometry args={[0.06, 8, 6]} />
+            <meshToonMaterial color="#ffffff" />
+          </mesh>
+          <mesh position={[0.4, 0.34, -0.14]}>
+            <sphereGeometry args={[0.06, 8, 6]} />
+            <meshToonMaterial color="#ffffff" />
+          </mesh>
+        </group>
+      </group>
+    );
+  }
+  if (enemy.kind === 'flyer') {
+    return (
+      <group ref={groupRef}>
+        <group ref={bodyRef} position={[0, 0.4, 0]}>
+          <mesh scale={[1.05, 0.8, 0.9]}>
+            <sphereGeometry args={[0.34, 12, 10]} />
+            <meshToonMaterial color="#e0a23b" />
+          </mesh>
+          <mesh position={[0.1, 0.02, 0]} scale={[0.5, 0.78, 0.92]}>
+            <sphereGeometry args={[0.35, 10, 8]} />
+            <meshToonMaterial color="#3a2f26" />
+          </mesh>
+          <group ref={wingRef}>
+            <mesh position={[-0.05, 0.3, 0.24]} rotation={[0.4, 0, 0]} scale={[1, 0.15, 1]}>
+              <sphereGeometry args={[0.3, 8, 6]} />
+              <meshToonMaterial color="#cfe9f5" transparent opacity={0.85} />
+            </mesh>
+            <mesh position={[-0.05, 0.3, -0.24]} rotation={[-0.4, 0, 0]} scale={[1, 0.15, 1]}>
+              <sphereGeometry args={[0.3, 8, 6]} />
+              <meshToonMaterial color="#cfe9f5" transparent opacity={0.85} />
+            </mesh>
+          </group>
+          <mesh position={[0.32, 0.06, 0.12]}>
+            <sphereGeometry args={[0.07, 8, 6]} />
+            <meshToonMaterial color="#ffffff" />
+          </mesh>
+          <mesh position={[0.32, 0.06, -0.12]}>
+            <sphereGeometry args={[0.07, 8, 6]} />
+            <meshToonMaterial color="#ffffff" />
+          </mesh>
+        </group>
+      </group>
+    );
+  }
+  return (
+    <group ref={groupRef}>
+      <group ref={bodyRef}>
+        <mesh position={[0, 0.4, 0]} scale={[1, 0.85, 1]}>
+          <sphereGeometry args={[0.46, 12, 10]} />
+          <meshToonMaterial color="#6f9a54" />
+        </mesh>
+        <mesh position={[-0.05, 0.62, 0]} scale={[1, 0.5, 1.05]}>
+          <sphereGeometry args={[0.42, 10, 8]} />
+          <meshToonMaterial color="#8cbc6a" />
+        </mesh>
+        <mesh position={[0.4, 0.46, 0.15]}>
+          <sphereGeometry args={[0.09, 8, 6]} />
+          <meshToonMaterial color="#ffffff" />
+        </mesh>
+        <mesh position={[0.4, 0.46, -0.15]}>
+          <sphereGeometry args={[0.09, 8, 6]} />
+          <meshToonMaterial color="#ffffff" />
+        </mesh>
+        <mesh position={[0.47, 0.46, 0.15]}>
+          <sphereGeometry args={[0.04, 6, 6]} />
+          <meshToonMaterial color="#1f2a1a" />
+        </mesh>
+        <mesh position={[0.47, 0.46, -0.15]}>
+          <sphereGeometry args={[0.04, 6, 6]} />
+          <meshToonMaterial color="#1f2a1a" />
+        </mesh>
+        <mesh position={[0.05, 0.06, 0.22]}>
+          <boxGeometry args={[0.26, 0.12, 0.16]} />
+          <meshToonMaterial color="#5c4a33" />
+        </mesh>
+        <mesh position={[0.05, 0.06, -0.22]}>
+          <boxGeometry args={[0.26, 0.12, 0.16]} />
+          <meshToonMaterial color="#5c4a33" />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
 /** Zeitnahme und Geist der Bühne (wie im Bewegungslabor): wird von `onStep` (feste Schritte) und vom Bildtakt gelesen. */
 export interface RunControl {
   run: RunState;
@@ -423,6 +568,9 @@ interface ControllerProps {
   ghostActive: boolean;
   runCtl: RefObject<RunControl>;
   barClock: RefObject<TimeSource>;
+  enemyDefeatedRef: RefObject<DefeatedMap>;
+  bounceRef: RefObject<number | null>;
+  onStomp: () => void;
   selfId: string;
   neighborsRef: RefObject<readonly PushNeighbor[] | null>;
   incomingPushRef: RefObject<PushEvent[] | null>;
@@ -461,6 +609,9 @@ function GipfelController({
   ghostActive,
   runCtl,
   barClock,
+  enemyDefeatedRef,
+  bounceRef,
+  onStomp,
   selfId,
   neighborsRef,
   incomingPushRef,
@@ -507,6 +658,7 @@ function GipfelController({
   const teleportUntilRef = useRef(0);
   const barPushSeqRef = useRef(0);
   const barCooldownRef = useRef(0);
+  const enemyCooldownRef = useRef(0);
 
   useEffect(() => {
     let lights = 0;
@@ -637,6 +789,27 @@ function GipfelController({
           barCooldownRef.current = 1;
           incomingPushRef.current?.push({ fromId: `bar:${hit.source}`, toId: selfId, dir: hit.dir, strength: hit.strength, seq: barPushSeqRef.current });
         }
+      }
+    }
+
+    // Gegner: Draufspringen platt sie und federt die Figur ab; ein Seitentreffer (oder eine Igelbürste) stößt sanft weg.
+    if (phys && !paused && (course.enemies?.length ?? 0) > 0) {
+      enemyCooldownRef.current = Math.max(0, enemyCooldownRef.current - dt);
+      const now = barClock.current();
+      const missing = new Set<string>();
+      for (const [id, until] of enemyDefeatedRef.current) {
+        if (until > now && until - now <= DEFAULT_STOMP_CONFIG.respawnMs) missing.add(id);
+        else enemyDefeatedRef.current.delete(id);
+      }
+      const hit = firstEnemyContact(course.enemies ?? [], missing, now, phys.pos, phys.vel, inputRef.current.jumpHeld);
+      if (hit?.kind === 'stomp') {
+        enemyDefeatedRef.current.set(hit.enemyId, now + DEFAULT_STOMP_CONFIG.respawnMs);
+        bounceRef.current = hit.bounce;
+        onStomp();
+      } else if (hit?.kind === 'bump' && enemyCooldownRef.current === 0 && !isStaggered(phys) && !isPushImmune(phys)) {
+        barPushSeqRef.current += 1;
+        enemyCooldownRef.current = 1;
+        incomingPushRef.current?.push({ fromId: `enemy:${hit.enemyId}`, toId: selfId, dir: hit.dir, strength: hit.strength, seq: barPushSeqRef.current });
       }
     }
 
@@ -985,6 +1158,13 @@ export function GipfelStage({
   const neighborsRef = useRef<readonly PushNeighbor[] | null>(null);
   const incomingPushRef = useRef<PushEvent[] | null>([]);
   const teleportRef = useRef<[number, number, number] | null>(null);
+  const bounceRef = useRef<number | null>(null);
+  const enemyDefeatedRef = useRef<DefeatedMap>(new Map());
+  useEffect(() => {
+    enemyDefeatedRef.current.clear();
+    bounceRef.current = null;
+  }, [course.id, resetNonce]);
+  const handleStomp = useCallback(() => onSound?.('treffer'), [onSound]);
   const serverClockRef = useRef(new ServerClock());
   const platformClockRef = useRef<(() => number | undefined) | null>(() => {
     const clock = serverClockRef.current;
@@ -1584,6 +1764,9 @@ export function GipfelStage({
           ghostActive={showGhost}
           runCtl={runCtl}
           barClock={barClock}
+          enemyDefeatedRef={enemyDefeatedRef}
+          bounceRef={bounceRef}
+          onStomp={handleStomp}
           selfId={selfId}
           neighborsRef={neighborsRef}
           incomingPushRef={incomingPushRef}
@@ -1625,6 +1808,7 @@ export function GipfelStage({
           onPush={handleOwnPush}
           platformClockRef={platformClockRef}
           teleportRef={teleportRef}
+          bounceRef={bounceRef}
           onStep={handleStep}
         />
 
@@ -1725,6 +1909,11 @@ export function GipfelStage({
           {/* Drehbalken (Lage nach Serverzeit) */}
           {(course.bars ?? []).map((b) => (
             <BarMesh key={b.id} bar={b} clock={barClock} />
+          ))}
+
+          {/* Gegner (Lage nach gemeinsamer Zeit) */}
+          {(course.enemies ?? []).map((e) => (
+            <EnemyMesh key={e.id} enemy={e} clock={barClock} defeated={enemyDefeatedRef} />
           ))}
 
           {/* Hinweisschilder */}

@@ -51,8 +51,8 @@ describe('Gipfelhüpfer Vertragsprüfungen (worldContractChecks)', () => {
 });
 
 describe('Gipfelhüpfer Kurse, Voxel-Geometrie & Budget', () => {
-  it('prüft alle 5 Kurse auf z-fighting-freie Baupläne, Sensoren und <= 3 Draw Calls je Mesh-Gruppe', () => {
-    expect(GIPFEL_COURSE_ORDER).toEqual(['wiesenpfad', 'brueckenschlucht', 'wolkenstiege', 'brezelgipfel', 'meisterpfad']);
+  it('prüft alle 6 Kurse auf z-fighting-freie Baupläne, Sensoren und <= 3 Draw Calls je Mesh-Gruppe', () => {
+    expect(GIPFEL_COURSE_ORDER).toEqual(['wiesenpfad', 'brueckenschlucht', 'wolkenstiege', 'brezelgipfel', 'meisterpfad', 'huepfhain']);
 
     for (const id of GIPFEL_COURSE_ORDER) {
       const course = getGipfelCourse(id);

@@ -240,6 +240,24 @@ export class WorldPhysicsSimulation {
     return new WorldPhysicsSimulation(options);
   }
 
+  /**
+   * Abfedern nach dem Draufspringen auf einen Gegner: setzt die Aufwärtsgeschwindigkeit (nur nach oben, höchstens 16 m/s) und
+   * löst die Figur vom Boden, ohne den Sprung-Abbruch beim Loslassen anzuwenden.
+   */
+  bounce(speed: number): void {
+    if (this.disposed || !Number.isFinite(speed) || speed <= 0) return;
+    const vy = Math.min(16, speed);
+    this.state = {
+      ...this.state,
+      vel: [this.state.vel[0], Math.max(this.state.vel[1], vy), this.state.vel[2]],
+      grounded: false,
+      coyoteMs: 0,
+      jumpBufferMs: 0,
+      jumpCutApplied: true,
+      standingPlatformId: null,
+    };
+  }
+
   /** Merkt einen Stoß auf die eigene Figur vor; er wirkt zu Beginn des nächsten Schritts (`applyPush`). */
   queuePush(push: PushEvent): void {
     if (this.disposed || this.pendingPushes.length >= 8) return;
@@ -675,6 +693,8 @@ export interface WorldPhysicsProps {
   platformClockRef?: RefObject<(() => number | undefined) | null>;
   /** Zielpunkt zum Zurücksetzen (Korrektur des Raums); wird im nächsten Schritt angewendet und geleert. */
   teleportRef?: RefObject<Vec3 | null>;
+  /** Abfedern nach dem Draufspringen auf einen Gegner (m/s nach oben); wird im nächsten Schritt angewendet und geleert. */
+  bounceRef?: RefObject<number | null>;
   /** Wird nach jedem festen Schritt gerufen (Zeitnahme und Aufzeichnung, #1765): die tatsächlich verwendete Eingabe, der neue Zustand und die Ereignisse. */
   onStep?: (info: WorldStepInfo) => void;
 }
@@ -701,6 +721,7 @@ export function WorldPhysics({
   onPush,
   platformClockRef,
   teleportRef,
+  bounceRef,
   onStep,
 }: WorldPhysicsProps) {
   const simRef = useRef<WorldPhysicsSimulation | null>(null);
@@ -778,6 +799,10 @@ export function WorldPhysics({
       const incoming = incomingPushRef?.current;
       if (incoming && incoming.length > 0) {
         for (const push of incoming.splice(0)) sim.queuePush(push);
+      }
+      if (bounceRef?.current) {
+        sim.bounce(bounceRef.current);
+        bounceRef.current = null;
       }
       if (teleportRef?.current) {
         sim.teleport(teleportRef.current);
