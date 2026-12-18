@@ -46,10 +46,11 @@ export const KLOETZCHEN_WORLD_BOUNDS: WorldBounds = {
 
 /**
  * Version des Blockformats im Netz (WA-N). 1 = Kennungen bis 255, Deltas mit 5 oder 6 Zahlen, Ereignis `bau`.
+ * 2 = Blockformen (#1843): Kennungen 42–53 mit Zustand im 6. Element (Richtung, oben, offen).
  * Ein Ereignis mit größerem `v` stammt von einem neueren Stand; der Empfänger zeigt dann
  * `KLOETZCHEN_NEWER_WORLD_NOTICE` statt still abzuweichen.
  */
-export const KLOETZCHEN_BLOCK_FORMAT = 1;
+export const KLOETZCHEN_BLOCK_FORMAT = 2;
 export const KLOETZCHEN_NEWER_WORLD_NOTICE = 'Bitte neu laden, die Welt ist neuer.';
 /** Ein Bau-Stapel trägt höchstens so viele Änderungen (wie `WORLD_BAU_MAX_DELTAS` im Server). */
 export const KLOETZCHEN_BAU_MAX = 64;

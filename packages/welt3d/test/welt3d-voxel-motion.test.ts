@@ -5,7 +5,15 @@ import {
   BLOCK_LEITER,
   BLOCK_PILZ,
   BLOCK_STONE,
+  BLOCK_HALBSTUFE_PLANKEN,
+  BLOCK_TREPPE_PLANKEN,
+  BLOCK_TUER_HOLZ,
+  BLOCK_ZAUN_HOLZ,
+  META_OPEN,
+  META_TOP,
   createVoxelCharacterState,
+  makeMeta,
+  type VoxelBlockQuery,
   stepVoxelMotion,
   stepVoxelMotionFrame,
   type VoxelCharacterState,
@@ -210,4 +218,67 @@ describe('Voxel-Bewegung mit festem Schritt (Welten M7)', () => {
     expect(r.state.pos[0]).toBeGreaterThan(0.5);
     expect(r.state.motion).toBeDefined();
   });
+
+  describe('Blockformen (#1843)', () => {
+    /** Welt mit Zustand: `blocks` und `metas` je Zelle "x,y,z". */
+    function shaped(blocks: Record<string, number>, metas: Record<string, number> = {}): VoxelBlockQuery {
+      const q = ((x: number, y: number, z: number) => (y === 0 ? BLOCK_STONE : (blocks[`${x},${y},${z}`] ?? BLOCK_AIR))) as VoxelBlockQuery;
+      q.meta = (x, y, z) => metas[`${x},${y},${z}`] ?? 0;
+      return q;
+    }
+
+    it('Treppe und Halbstufe: ohne Springen hinauf bis auf einen ganzen Block', () => {
+      // Nach Osten: x = 2 Halbstufe, x = 3 Treppe (steigt nach Osten an), x = 4 Stein (Oberkante y = 2)
+      const blocks: Record<string, number> = { '2,1,0': BLOCK_HALBSTUFE_PLANKEN, '3,1,0': BLOCK_TREPPE_PLANKEN };
+      for (let x = 4; x < 12; x += 1) blocks[`${x},1,0`] = BLOCK_STONE;
+      const gb = shaped(blocks, { '3,1,0': makeMeta(1) });
+      const start = settle([0.5, 1, 0.5], gb);
+      const { s, trace } = run(start, 120, () => east, gb);
+      expect(trace.some((t) => t.pos[1] > 1.4 && t.pos[1] < 1.6)).toBe(true);
+      expect(s.pos[0]).toBeGreaterThan(4.2);
+      expect(s.pos[1]).toBeCloseTo(2, 3);
+      expect(trace.every((t) => t.vel[1] < 4)).toBe(true); // nie gesprungen
+    });
+
+    it('ein ganzer Block bleibt ohne Sprung eine Wand', () => {
+      const gb = shaped({ '2,1,0': BLOCK_STONE });
+      const { s } = run(settle([0.5, 1, 0.5], gb), 90, () => east, gb);
+      expect(s.pos[0]).toBeLessThan(2);
+      expect(s.pos[1]).toBeCloseTo(1, 3);
+    });
+
+    it('obere Halbstufe ist Decke, nicht Stufe', () => {
+      const gb = shaped({ '2,1,0': BLOCK_HALBSTUFE_PLANKEN }, { '2,1,0': META_TOP });
+      const { s } = run(settle([0.5, 1, 0.5], gb), 90, () => east, gb);
+      expect(s.pos[0]).toBeLessThan(2);
+    });
+
+    it('Zaun hält auf, auch mit Anlauf, Springen und Halten der Sprungtaste', () => {
+      const blocks: Record<string, number> = {};
+      for (let z = -3; z <= 3; z += 1) blocks[`3,1,${z}`] = BLOCK_ZAUN_HOLZ;
+      const gb = shaped(blocks);
+      const { s, trace } = run(settle([0.5, 1, 0.5], gb), 240, (i) => ({ ...east, sprintHeld: true, jumpPressed: i % 20 === 0, jumpHeld: true }), gb);
+      expect(trace.some((t) => t.pos[1] > 1.8)).toBe(true); // gesprungen
+      expect(s.pos[0]).toBeLessThan(3.4);
+      expect(trace.every((t) => t.pos[0] < 3 + 6 / 16)).toBe(true);
+    });
+
+    it('geschlossene Tür hält auf, offene lässt durch', () => {
+      const door = { '2,1,0': BLOCK_TUER_HOLZ, '2,2,0': BLOCK_TUER_HOLZ };
+      // Blick nach Osten: Türblatt am Westrand der Zelle
+      const closed = shaped(door, { '2,1,0': makeMeta(1), '2,2,0': makeMeta(1, true) });
+      expect(run(settle([0.5, 1, 0.5], closed), 90, () => east, closed).s.pos[0]).toBeLessThan(2);
+      const open = shaped(door, { '2,1,0': makeMeta(1) | META_OPEN, '2,2,0': makeMeta(1, true) | META_OPEN });
+      expect(run(settle([0.5, 1, 0.5], open), 90, () => east, open).s.pos[0]).toBeGreaterThan(3);
+    });
+
+    it('wer in einer geschlossenen Tür steht, kommt heraus (klemmt nicht)', () => {
+      const door = { '2,1,0': BLOCK_TUER_HOLZ, '2,2,0': BLOCK_TUER_HOLZ };
+      const gb = shaped(door, { '2,1,0': makeMeta(1), '2,2,0': makeMeta(1, true) });
+      // Mitten im Türblatt (x 2..2,19)
+      const { s } = run(createVoxelCharacterState([2.1, 1, 0.5]), 60, () => east, gb);
+      expect(s.pos[0]).toBeGreaterThan(2.5);
+    });
+  });
 });
+

@@ -18,10 +18,13 @@ import {
   type ChunkLightField,
   type ChunkLightRegion,
 } from './light';
+import { isShapedBlock, shapeBoxes, shapeOf } from './shapes';
 
 /*
  * Greedy Mesher mit Face-Culling, Vertex-AO und Block-Atlas-UVs (#1611, W8 #1620).
  * Erzeugt je 16×16×16-Chunk getrennte Puffer für opake Blöcke (1 Draw Call) und Wasser (1 Draw Call).
+ * Formblöcke (Halbstufe, Treppe, Zaun, Tür …, #1843) laufen nicht durch das Greedy-Verfahren, sondern durch einen zweiten
+ * Durchgang (`shapePass`), der ihre Teilquader in denselben opaken Puffer legt – kein zusätzlicher Zeichenaufruf.
  * Strikt frei von `three` und DOM — läuft sowohl im Web Worker als auch direkt im Test (`./light`).
  */
 
@@ -147,10 +150,11 @@ class MeshAcc {
     shade: number,
     ao: readonly [number, number, number, number],
     light: readonly [number, number, number, number, number, number, number, number],
+    uvOverride?: readonly (readonly [number, number])[],
   ): void {
     const base = this.pos.length / 3;
     const pts = [p0, p1, p2, p3] as const;
-    const uvs: readonly [number, number][] = [
+    const uvs: readonly (readonly [number, number])[] = uvOverride ?? [
       [0, 0],
       [w, 0],
       [w, h],
@@ -243,6 +247,7 @@ function greedyLayer(
 
         const blockId = blocks[chunkIndex(coord[0]!, coord[1]!, coord[2]!)]!;
         if (blockId === BLOCK_AIR) continue;
+        if (isShapedBlock(blockId)) continue;
         // Durchscheinende Blöcke (Wasser, Glas) liegen im eigenen Durchgang.
         const isTranslucent = blockId === BLOCK_WATER || blockId === BLOCK_GLASS;
         if (waterPass ? !isTranslucent : isTranslucent) continue;
@@ -440,6 +445,95 @@ function greedyLayer(
   }
 }
 
+/**
+ * Zweiter Durchgang (#1843): je Formblock seine Teilquader als kleine Quader. Seiten an der Blockgrenze entfallen gegen
+ * undurchsichtige Nachbarn, `hide`-Seiten (Lattenenden) immer. Licht kommt aus der eigenen Zelle (Formblöcke lassen Licht
+ * durch), kein AO.
+ */
+function shapePass(
+  acc: MeshAcc,
+  chunk: ChunkData,
+  neighbors: ChunkNeighborSlices | undefined,
+  worldOffset: readonly [number, number, number],
+  light: ChunkLightField | null,
+  lightLevels: number,
+): void {
+  const blocks = chunk.blocks;
+  const lightStep = LIGHT_MAX / (lightLevels - 1);
+  for (let ly = 0; ly < CHUNK_SIZE; ly += 1) {
+    for (let lz = 0; lz < CHUNK_SIZE; lz += 1) {
+      for (let lx = 0; lx < CHUNK_SIZE; lx += 1) {
+        const idx = chunkIndex(lx, ly, lz);
+        const blockId = blocks[idx]!;
+        if (!isShapedBlock(blockId)) continue;
+        const meta = chunk.meta?.[idx] ?? 0;
+        const boxes = shapeBoxes(shapeOf(blockId), meta, (dx, dy, dz) => sampleBlock(blocks, neighbors, lx + dx, ly + dy, lz + dz));
+        let sky = 1;
+        let blk = 0;
+        if (light) {
+          const cell = light[lightFieldIndex(lx, ly, lz)]!;
+          sky = (Math.round((cell >> 4) / lightStep) * lightStep) / LIGHT_MAX;
+          blk = (Math.round((cell & 15) / lightStep) * lightStep) / LIGHT_MAX;
+        }
+        const lit = [sky, blk, sky, blk, sky, blk, sky, blk] as const;
+        const ox = worldOffset[0] + lx;
+        const oy = worldOffset[1] + ly;
+        const oz = worldOffset[2] + lz;
+        for (const b of boxes) {
+          for (const face of FACES) {
+            if ((b.hide ?? 0) & (1 << face.dir)) continue;
+            const plane = face.sign > 0 ? b.max[face.axis]! : b.min[face.axis]!;
+            if (plane === (face.sign > 0 ? 1 : 0)) {
+              const n = [lx, ly, lz];
+              n[face.axis] += face.sign;
+              if (isOpaqueAt(blocks, neighbors, n[0]!, n[1]!, n[2]!)) continue;
+            }
+            const u0 = face.uSign > 0 ? b.min[face.uAxis]! : 1 - b.max[face.uAxis]!;
+            const u1 = face.uSign > 0 ? b.max[face.uAxis]! : 1 - b.min[face.uAxis]!;
+            const v0 = face.vSign > 0 ? b.min[face.vAxis]! : 1 - b.max[face.vAxis]!;
+            const v1 = face.vSign > 0 ? b.max[face.vAxis]! : 1 - b.min[face.vAxis]!;
+            if (u1 - u0 <= 0 || v1 - v0 <= 0) continue;
+            const corner = (u: number, v: number): [number, number, number] => {
+              const p: [number, number, number] = [0, 0, 0];
+              p[face.axis] = plane;
+              p[face.uAxis] = face.uSign > 0 ? u : 1 - u;
+              p[face.vAxis] = face.vSign > 0 ? v : 1 - v;
+              return [p[0] + ox, p[1] + oy, p[2] + oz];
+            };
+            const app = getVoxelFaceAppearance(blockId, face.dir);
+            const rect = ATLAS_LAYOUT.tiles[app.tile];
+            const normal: [number, number, number] = [0, 0, 0];
+            normal[face.axis] = face.sign;
+            acc.pushQuad(
+              corner(u0, v0),
+              corner(u1, v0),
+              corner(u1, v1),
+              corner(u0, v1),
+              normal,
+              u1 - u0,
+              v1 - v0,
+              rect.u0,
+              rect.v0,
+              rect.u1 - rect.u0,
+              rect.v1 - rect.v0,
+              app.tint,
+              face.shade,
+              [3, 3, 3, 3],
+              lit,
+              [
+                [u0, v0],
+                [u1, v0],
+                [u1, v1],
+                [u0, v1],
+              ],
+            );
+          }
+        }
+      }
+    }
+  }
+}
+
 /** Erstellt Greedy-Mesh-Puffer für einen 16×16×16-Chunk in Weltkoordinaten. */
 export function buildChunkMeshData(
   chunk: ChunkData,
@@ -460,6 +554,7 @@ export function buildChunkMeshData(
     greedyLayer(opaqueAcc, chunk.blocks, neighbors, face, false, worldOffset, light, lightLevels);
     greedyLayer(waterAcc, chunk.blocks, neighbors, face, true, worldOffset, light, lightLevels);
   }
+  shapePass(opaqueAcc, chunk, neighbors, worldOffset, light, lightLevels);
 
   return {
     coord: chunk.coord,

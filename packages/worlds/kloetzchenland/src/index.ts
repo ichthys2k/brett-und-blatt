@@ -41,3 +41,4 @@ export {
   type KloetzchenState,
 } from './world';
 export type { KloetzchenGameEvent } from './kreislauf';
+export { FORM_NOTICE_BLOCKED, FORM_NOTICE_DOOR_ROOM, doorPartner, planBreakExtras, planPlacement, planUse, operateLabel, type FormCell, type FormPlan, type FormWorld } from './formen';

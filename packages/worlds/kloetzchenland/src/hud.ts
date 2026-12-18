@@ -33,7 +33,25 @@ export type ItemKey =
   | 'band'
   | 'leiter'
   | 'leuchtstein'
-  | 'gluehpilz';
+  | 'gluehpilz'
+  | FormItemKey;
+
+/** Formblöcke (#1843): Schlüssel gleich dem Blockschlüssel. */
+export type FormItemKey =
+  | 'halbstufe-planken'
+  | 'treppe-planken'
+  | 'halbstufe-pflaster'
+  | 'treppe-pflaster'
+  | 'halbstufe-dunkelholz'
+  | 'treppe-dunkelholz'
+  | 'halbstufe-backstein'
+  | 'treppe-backstein'
+  | 'zaun-holz'
+  | 'zauntor-holz'
+  | 'tuer-holz'
+  | 'falltuer-holz';
+
+const FORM_MATERIAL_NAMES = { planken: 'Planken', pflaster: 'Pflaster', dunkelholz: 'Dunkelholz', backstein: 'Backstein' } as const;
 
 const swatch = (key: string, fallback: string) => ({ kind: 'swatch' as const, color: VOXEL_BLOCK_DEFS.find((b) => b.key === key)?.handColor ?? fallback });
 
@@ -87,6 +105,18 @@ export const KLOETZCHEN_ITEMS: readonly (ItemDef & { id: ItemKey })[] = [
   item('werkbank', 'Werkbank', 'gebaut', 'Hier bastelst du Werkzeuge und machst sie wieder wie neu. Stell sie auf und bleib in der Nähe.', '#7a5230'),
   item('leuchtstein', 'Leuchtstein', 'gebaut', 'Leuchtet hell und warm, aus Erz und Glas. Macht Höhlen und Nächte hell.', '#f4d35e'),
   item('gluehpilz', 'Glühpilz', 'gebaut', 'Leuchtet sanft bläulich, aus einem Sprungpilz und Erz. Federt nicht.', '#8fd3f4'),
+  // Formblöcke (#1843)
+  ...(['planken', 'pflaster', 'dunkelholz', 'backstein'] as const).flatMap((m) => {
+    const name = FORM_MATERIAL_NAMES[m];
+    return [
+      item(`halbstufe-${m}`, `Halbstufe ${name}`, 'gebaut', 'Ein halber Block. Oben oder unten, je nachdem, wohin du zielst. Hinauf geht es ohne Springen.'),
+      item(`treppe-${m}`, `Treppe ${name}`, 'gebaut', 'Steigt in deine Blickrichtung an. Für Dächer und Wege; hinauf geht es ohne Springen.'),
+    ];
+  }),
+  item('zaun-holz', 'Zaun', 'gebaut', 'Verbindet sich mit Nachbarzäunen und Wänden. Zu hoch zum Drüberspringen, gut für Weiden.'),
+  item('zauntor-holz', 'Zauntor', 'gebaut', 'Ein Tor im Zaun. Mit „Benutzen“ auf und zu.'),
+  item('tuer-holz', 'Tür', 'gebaut', 'Zwei Blöcke hoch. Mit „Benutzen“ auf und zu; offen geht man einfach hindurch.'),
+  item('falltuer-holz', 'Falltür', 'gebaut', 'Eine Klappe im Boden oder an der Decke. Mit „Benutzen“ auf und zu.'),
   ...TOOL_ITEMS,
 ];
 
@@ -119,6 +149,19 @@ export const KLOETZCHEN_RECIPES: readonly RecipeDef[] = [
   // Leuchtblöcke (#1842)
   { id: 'leuchtstein', name: 'Leuchtstein', needs: [{ item: 'erz', count: 1 }, { item: 'glas', count: 1 }], makes: [{ item: 'leuchtstein', count: 2 }] },
   { id: 'gluehpilz', name: 'Glühpilz', needs: [{ item: 'pilz', count: 1 }, { item: 'erz', count: 1 }], makes: [{ item: 'gluehpilz', count: 2 }] },
+  // Formblöcke (#1843): Halbstufe 3 → 6, Treppe 3 → 4 aus dem Material; Dunkelholz aus Baumstämmen (Holz).
+  ...(['planken', 'pflaster', 'dunkelholz', 'backstein'] as const).flatMap((m): RecipeDef[] => {
+    const from: ItemKey = m === 'dunkelholz' ? 'holz' : m;
+    const name = FORM_MATERIAL_NAMES[m];
+    return [
+      { id: `halbstufe-${m}`, name: `Halbstufe ${name}`, needs: [{ item: from, count: 3 }], makes: [{ item: `halbstufe-${m}`, count: 6 }] },
+      { id: `treppe-${m}`, name: `Treppe ${name}`, needs: [{ item: from, count: 3 }], makes: [{ item: `treppe-${m}`, count: 4 }] },
+    ];
+  }),
+  { id: 'zaun-holz', name: 'Zaun', needs: [{ item: 'planken', count: 2 }, { item: 'zweig', count: 2 }], makes: [{ item: 'zaun-holz', count: 4 }] },
+  { id: 'zauntor-holz', name: 'Zauntor', needs: [{ item: 'planken', count: 2 }, { item: 'zweig', count: 1 }], makes: [{ item: 'zauntor-holz', count: 1 }] },
+  { id: 'tuer-holz', name: 'Tür', needs: [{ item: 'planken', count: 4 }], makes: [{ item: 'tuer-holz', count: 2 }] },
+  { id: 'falltuer-holz', name: 'Falltür', needs: [{ item: 'planken', count: 3 }], makes: [{ item: 'falltuer-holz', count: 2 }] },
   ...TOOL_RECIPES,
   { id: 'rasen', name: 'Rasen', needs: [{ item: 'erde', count: 1 }, { item: 'zweig', count: 1 }], makes: [{ item: 'gras', count: 2 }] },
 ];
@@ -160,6 +203,9 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { id: 'bag', label: 'Beutel', verb: 'Beutel', icon: { kind: 'glyph', name: 'rucksack' }, group: 'inventory' },
     { id: 'mode', label: 'Laufen oder Bauen', verb: 'Modus', icon: { kind: 'glyph', name: 'kreislauf' }, group: 'view' },
     { id: 'drehen', label: 'Vorlage drehen', verb: 'Drehen', icon: { kind: 'glyph', name: 'wiederholen' }, group: 'build', prompt: true },
+    // Benutzen (#1843): Tür, Zauntor und Falltür öffnen und schließen. Steht im Ereignisband, sobald man auf so einen Block
+    // schaut; dazu Rechtsklick auf den Block, `O`, am Controller A (beim Blick auf den Block, sonst Springen) bzw. Select.
+    { id: 'benutzen', label: 'Benutzen', verb: 'Benutzen', icon: { kind: 'glyph', name: 'hand' }, group: 'use', prompt: true },
     { id: 'tisch', label: 'Tischspiel öffnen', verb: 'Tischspiel', icon: { kind: 'glyph', name: 'wuerfel' }, group: 'social', prompt: true },
     { id: 'radial', label: 'Reaktionen', verb: 'Reaktionen', icon: { kind: 'glyph', name: 'winken' }, group: 'social' },
     { id: 'menu', label: 'Einstellungen', verb: 'Menü', icon: { kind: 'glyph', name: 'menue' }, group: 'menu' },
@@ -172,6 +218,8 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { action: 'mode', device: 'keyboard', input: 'key:KeyK' },
     { action: 'drehen', device: 'keyboard', input: 'key:KeyV', modes: ['bauen'] },
     { action: 'drehen', device: 'gamepad', input: 'pad:dpad-left', modes: ['bauen'] },
+    { action: 'benutzen', device: 'keyboard', input: 'key:KeyO' },
+    { action: 'benutzen', device: 'gamepad', input: 'pad:select' },
     { action: 'tisch', device: 'keyboard', input: 'key:KeyT' },
     { action: 'tisch', device: 'gamepad', input: 'pad:dpad-right' },
   ],

@@ -73,6 +73,7 @@ import {
   getVoxelBlockDef,
   nearestTableSite,
   raycastVoxel,
+  isUsableBlock,
   stepVoxelMotionFrame,
   useBlockAtlasTexture,
   wouldBlockOverlapPlayer,
@@ -149,6 +150,7 @@ import { STATION_WERKBANK, TOOL_KEYS, TOOL_TIER_COLORS, needsRepair, toolParts }
 import { createKisteNet, KISTE_STORAGE_KEY, type KisteNet } from '../kiste';
 import { assignLeiste, isLeisteItem, LEISTE_ITEMS, loadKreislaufWithInventory, loadLeiste, onBeutelChange, sameBeutel, saveKreislaufWithInventory, saveLeiste } from '../inventar';
 import { MiningFx } from './miningFx';
+import { FORMEN_SWITCH_KEY, formenEnabled, isFormItem, planBreakExtras, planPlacement, planUse, operateLabel, type FormCell } from '../formen';
 import { WorldAnimals } from './WorldAnimals';
 import { animalsEnabled, ANIMALS_SWITCH_KEY } from '../tiere';
 import { LIGHT_SWITCH_KEY, NIGHT_BRIGHTER_KEY, lightEnabled, minLightOf } from '../licht';
@@ -253,13 +255,24 @@ function neighborSlicesOf(grid: VoxelWorldGrid, coord: ChunkCoord): ChunkNeighbo
   };
 }
 
+/** Reichweite für „Benutzen“ (Blöcke ab Augenhöhe, #1843). */
+const USE_REACH = 4;
+
+/** Ist am ersten Controller gerade A (Süd-Taste) gedrückt? Nur für „A benutzt beim Blick auf eine Tür“ (#1843). */
+function gamepadSouthDown(): boolean {
+  if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return false;
+  const pad = [...navigator.getGamepads()].find((p) => p && p.connected);
+  const a = pad?.buttons[0];
+  return Boolean(a && (a.pressed || a.value > 0.5));
+}
+
 function findSafeFallbackPlaceCell(
   grid: VoxelWorldGrid,
   pos: Vec3,
   yaw: number,
   pitch: number,
 ): readonly [number, number, number] | null {
-  const hit = computeTargetBlockForPlayer(pos, yaw, pitch, (wx, wy, wz) => grid.getBlock(wx, wy, wz));
+  const hit = computeTargetBlockForPlayer(pos, yaw, pitch, grid.blockQuery());
   if (hit) {
     const [px, py, pz] = hit.placePos;
     if (grid.isInsideWorld(px, py, pz) && !wouldBlockOverlapPlayer(px, py, pz, pos) && grid.getBlock(px, py, pz) === BLOCK_AIR) {
@@ -304,6 +317,8 @@ export interface KloetzchenHudSnapshot {
   grounded: boolean;
   inWater: boolean;
   aimingBlock: string | null;
+  /** Benutzbarer Block in Reichweite (#1843), als Text fürs Ereignisband, z. B. „Tür: öffnen“. */
+  useTarget: string | null;
   fps: number;
   drawCalls: number;
   triangles: number;
@@ -378,6 +393,8 @@ export interface KloetzchenStageProps {
 /** Handlungen der Bühne, die Knöpfe außerhalb der Leinwand auslösen. */
 export interface KloetzchenActions {
   interact: (kind: 'break' | 'place') => void;
+  /** Tür, Zauntor oder Falltür im Blick öffnen bzw. schließen (#1843). */
+  use: () => void;
   snapTurn: (dir: 1 | -1) => void;
   rebuildFromDoc: (nextDoc: KloetzchenDocument) => void;
   /** Festes Emote senden (nur im Raum, #1714). */
@@ -473,6 +490,8 @@ interface KloetzchenSceneControllerProps {
   onStream?: (px: number, pz: number) => void;
   onSound?: (name: SoundName) => void;
   onInteract: (kind: 'break' | 'place', force?: boolean) => void;
+  /** Benutzen (#1843); `true`, wenn etwas benutzt wurde. */
+  onUse: () => boolean;
   onHudUpdate: (hud: KloetzchenHudSnapshot) => void;
   onRequestRenderFrame: () => void;
   onYawBumpRef: RefObject<((deltaYaw: number) => void) | null>;
@@ -507,10 +526,13 @@ function KloetzchenSceneController({
   onStream,
   onSound,
   onInteract,
+  onUse,
   onHudUpdate,
   onRequestRenderFrame,
   onYawBumpRef,
 }: KloetzchenSceneControllerProps) {
+  /** Ziel des letzten Bildes ist benutzbar und nah genug (Controller A benutzt dann statt zu springen, #1843). */
+  const usableAimRef = useRef(false);
   const { gl, scene } = useThree();
   const reactionRef = useRef(reaction);
   reactionRef.current = reaction;
@@ -589,7 +611,9 @@ function KloetzchenSceneController({
     // Fester 60-Hz-Schritt (Welten M7): Coyote, Sprungpuffer, Hecht, Wand, Kante, Leiter, Eis, Pilz, Band.
     const modeKeyJustPressed = performance.now() - modeKeyAtRef.current < 120;
     const pending = pendingEdgesRef.current;
-    pending.jump ||= sample.input.jumpPressed;
+    // Controller A beim Blick auf Tür, Tor oder Falltür benutzt statt zu springen (#1843); Leertaste springt weiter.
+    const usedWithA = sample.input.jumpPressed && usableAimRef.current && gamepadSouthDown() && onUse();
+    pending.jump ||= sample.input.jumpPressed && !usedWithA;
     pending.action ||= Boolean(sample.input.actionPressed) && !modeKeyJustPressed;
     const motionInput = { ...sample.input, jumpPressed: pending.jump, actionPressed: pending.action };
     const frame = stepVoxelMotionFrame(
@@ -598,7 +622,7 @@ function KloetzchenSceneController({
       motionInput,
       viewYaw,
       dt,
-      (wx, wy, wz) => grid.getBlock(wx, wy, wz),
+      grid.blockQuery(),
       selfId ? { selfId, neighbors: neighborsRef.current } : {},
     );
     stepAccRef.current = frame.accumulator;
@@ -661,9 +685,10 @@ function KloetzchenSceneController({
       [pose.pos[0], pose.pos[1] + 1.5, pose.pos[2]],
       lookDirectionFromYawPitch(viewYaw, viewPitch),
       6,
-      (wx, wy, wz) => grid.getBlock(wx, wy, wz),
+      grid.blockQuery(),
       false,
     );
+    usableAimRef.current = Boolean(hit && hit.distance <= USE_REACH && canBuildHereRef.current && isUsableBlock(hit.blockId));
 
     const hl = targetHighlightRef.current;
     const marker = vrMarkerRef.current;
@@ -841,6 +866,7 @@ function KloetzchenSceneController({
     if (clockRef.current - lastHudSentRef.current >= 0.25) {
       lastHudSentRef.current = clockRef.current;
       const hitBlock = hit ? PLACEABLE_VOXEL_BLOCKS.find((b) => b.id === hit.blockId)?.name ?? null : null;
+      const useTarget = hit && usableAimRef.current ? operateLabel(grid, hit.blockPos[0], hit.blockPos[1], hit.blockPos[2]) : null;
       const warnings: string[] = [];
       if (metrics.drawCalls > 100) warnings.push(`Draw Calls hoch (${metrics.drawCalls})`);
       if (metrics.triangles > 150_000) warnings.push(`Dreiecke hoch (${metrics.triangles})`);
@@ -850,6 +876,7 @@ function KloetzchenSceneController({
         grounded: pose.grounded,
         inWater: nextChar.inWater,
         aimingBlock: hitBlock,
+        useTarget,
         fps: metrics.fps,
         drawCalls: metrics.drawCalls,
         triangles: metrics.triangles,
@@ -1465,6 +1492,54 @@ export function KloetzchenStage({
   const stempelStepRef = useRef<() => void>(() => undefined);
   const stempelLastBauRef = useRef(0);
 
+  /** Mehrere Zellen auf einmal setzen (Tür, Formblöcke, #1843): ein Delta allein als `delta`, mehrere als Stapel `bau`. */
+  const applyCells = useCallback(
+    (cells: readonly FormCell[]): VoxelDeltaTuple[] => {
+      const grid = gridRef.current;
+      const deltas: VoxelDeltaTuple[] = [];
+      const dirtyAll: ChunkCoord[] = [];
+      for (const c of cells) {
+        const res = grid.setBlock(c.x, c.y, c.z, c.block, c.meta);
+        if (!res) continue;
+        deltas.push(res.delta);
+        dirtyAll.push(...res.dirty);
+      }
+      if (deltas.length === 0) return deltas;
+      meshAfterDeltas(dirtyAll, deltas);
+      const actor = youIdRef.current;
+      const ev: KloetzchenNetEvent =
+        deltas.length === 1
+          ? { type: 'delta', delta: deltas[0]!, by: actor, requiresBuildRight: true, v: KLOETZCHEN_BLOCK_FORMAT }
+          : { type: 'bau', deltas, by: actor, v: KLOETZCHEN_BLOCK_FORMAT };
+      const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
+      onDocumentChanged(nextDoc, ev);
+      return deltas;
+    },
+    [docRef, meshAfterDeltas, onDocumentChanged],
+  );
+
+  /** Benutzen (#1843): Tür, Zauntor oder Falltür im Blick auf- oder zumachen; schließt nie auf einer Figur. */
+  const operateAtPlayer = useCallback((): boolean => {
+    if (!canBuildHereRef.current) return false;
+    const grid = gridRef.current;
+    const pos = charStateRef.current.pos;
+    const hit = computeTargetBlockForPlayer(pos, cameraTargetRef.current.yaw, cameraTargetRef.current.pitch, grid.blockQuery(), USE_REACH);
+    if (!hit || !isUsableBlock(hit.blockId)) return false;
+    const bodies: (readonly [number, number, number])[] = [[pos[0], pos[1], pos[2]]];
+    for (const ref of remotePoseRefs.current.values()) {
+      const p = ref.current?.pos;
+      if (p) bodies.push([p[0], p[1], p[2]]);
+    }
+    const plan = planUse(grid, hit.blockPos[0], hit.blockPos[1], hit.blockPos[2], bodies);
+    if (!plan) return false;
+    if (!plan.ok) {
+      onNotice(plan.reason, 'warning');
+      return true;
+    }
+    if (applyCells(plan.cells).length > 0) onSound?.('stein-setzen');
+    return true;
+  }, [applyCells, onNotice, onSound]);
+
   const interactAtPlayer = useCallback(
     (kind: 'break' | 'place', force = false) => {
       if (kreislauf && kind === 'break' && !force) {
@@ -1480,10 +1555,9 @@ export function KloetzchenStage({
       const pos = charStateRef.current.pos;
       const yaw = cameraTargetRef.current.yaw;
       const pitch = cameraTargetRef.current.pitch;
-      const actor = youIdRef.current;
 
       if (kind === 'break') {
-        const hit = computeTargetBlockForPlayer(pos, yaw, pitch, (wx, wy, wz) => grid.getBlock(wx, wy, wz));
+        const hit = computeTargetBlockForPlayer(pos, yaw, pitch, grid.blockQuery());
         if (!hit) {
           onNotice('Kein Block in Reichweite.', 'warning');
           return;
@@ -1493,8 +1567,10 @@ export function KloetzchenStage({
           return;
         }
         const [bx, by, bz] = hit.blockPos;
-        const res = grid.setBlock(bx, by, bz, BLOCK_AIR);
-        if (!res) return;
+        // Eine Tür geht ganz: die zweite Hälfte wird mit Luft (ein Fund für die ganze Tür, #1843).
+        const extras = planBreakExtras(grid, bx, by, bz);
+        const deltas = applyCells([{ x: bx, y: by, z: bz, block: BLOCK_AIR, meta: 0 }, ...extras]);
+        if (deltas.length === 0) return;
         if (kreislauf) {
           const drops = dropsOf(hit.blockId, hit.blockPos);
           if (drops.length > 0) {
@@ -1502,14 +1578,13 @@ export function KloetzchenStage({
             onNotice(`Gefunden: ${drops.map((d) => `${d.count}× ${ITEM_NAMES[d.item]}`).join(', ')}`, 'success');
           }
         }
-        meshAfterDeltas(res.dirty, [res.delta]);
-        const ev: KloetzchenNetEvent = { type: 'delta', delta: res.delta, by: actor, requiresBuildRight: true };
-        const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
         onSound?.('stein-fallen');
         onGameEvent?.(gameEventName('mined', itemOfBlock(hit.blockId)));
-        onDocumentChanged(nextDoc, ev);
         return;
       }
+
+      // Rechtsklick auf Tür, Zauntor oder Falltür benutzt sie, statt davor zu bauen (#1843).
+      if (!vorlagenWahl.vorlage && operateAtPlayer()) return;
 
       const targetCell = findSafeFallbackPlaceCell(grid, pos, yaw, pitch);
       if (!targetCell) {
@@ -1534,20 +1609,27 @@ export function KloetzchenStage({
         onNotice(`Kein ${ITEM_NAMES[itemKey]} im Beutel – schürfe oder bastle erst welches.`, 'warning');
         return;
       }
-      const res = grid.setBlock(targetCell[0], targetCell[1], targetCell[2], chosenId);
-      if (!res) return;
+      // Formblöcke richten sich nach Blick und Trefferhöhe aus; eine Tür braucht zwei freie Zellen (#1843).
+      const aim = computeTargetBlockForPlayer(pos, yaw, pitch, grid.blockQuery());
+      const aimFits = aim && aim.placePos[0] === targetCell[0] && aim.placePos[1] === targetCell[1] && aim.placePos[2] === targetCell[2];
+      const plan = planPlacement(grid, targetCell, chosenId, yaw, aimFits ? aim : null);
+      if (!plan.ok) {
+        onNotice(plan.reason, 'warning');
+        return;
+      }
+      if (plan.cells.some((c) => wouldBlockOverlapPlayer(c.x, c.y, c.z, pos))) {
+        onNotice('Hier ist kein freier Bauplatz.', 'warning');
+        return;
+      }
+      if (applyCells(plan.cells).length === 0) return;
       if (kreislauf && itemKey) {
         const next = placeFromBeutel(kreislauf.stateRef.current, itemKey);
         if (next) kreislauf.onChange(next);
       }
-      meshAfterDeltas(res.dirty, [res.delta]);
-      const ev: KloetzchenNetEvent = { type: 'delta', delta: res.delta, by: actor, requiresBuildRight: true };
-      const nextDoc = applyKloetzchenEvent(docRef.current, ev, transportRef.current?.hostMemberId ?? null);
       onSound?.('stein-setzen');
       onGameEvent?.('placed');
-      onDocumentChanged(nextDoc, ev);
     },
-    [docRef, kreislauf, meshAfterDeltas, onDocumentChanged, onGameEvent, onNotice, onSound],
+    [applyCells, kreislauf, onGameEvent, onNotice, onSound, operateAtPlayer],
   );
 
   const sendEmoteRef = useRef<(id: string) => void>(() => undefined);
@@ -1561,6 +1643,9 @@ export function KloetzchenStage({
         else playerPoseRef.current.action = 'zeigen';
         interactAtPlayer(kind);
       },
+      use: () => {
+        if (!operateAtPlayer()) onNotice('Schau auf eine Tür, ein Zauntor oder eine Falltür.', 'warning');
+      },
       snapTurn: (dir) => {
         onYawBumpRef.current?.(dir * (Math.PI / 6));
       },
@@ -1569,7 +1654,7 @@ export function KloetzchenStage({
     return () => {
       actionTriggerRef.current = null;
     };
-  }, [actionTriggerRef, interactAtPlayer, rebuildFromDoc]);
+  }, [actionTriggerRef, interactAtPlayer, onNotice, rebuildFromDoc, operateAtPlayer]);
 
   stempelStepRef.current = () => {
     const queue = stempelQueueRef.current;
@@ -1931,6 +2016,7 @@ export function KloetzchenStage({
           onStream={streaming ? onStream : undefined}
           onSound={onSound}
           onInteract={interactAtPlayer}
+          onUse={operateAtPlayer}
           onHudUpdate={onHudUpdate}
           onRequestRenderFrame={() => {}}
           onYawBumpRef={onYawBumpRef}
@@ -2017,7 +2103,9 @@ const SOCIAL_ITEM = 'social:open';
 const HOTBAR = KLOETZCHEN_HUD.hotbars[0]!;
 const actionOf = (id: string) => KLOETZCHEN_HUD.actions.find((a) => a.id === id);
 /** Ohne Spielkreislauf (`?kreislauf=0`): Baukasten mit allen setzbaren Blöcken, ohne Anzahl. */
-const BAUKASTEN = beutelToContainer(Object.fromEntries(LEISTE_ITEMS.map((k) => [k, 1])), KLOETZCHEN_ITEMS, { id: 'baukasten' });
+const BAUKASTEN_FORMEN = beutelToContainer(Object.fromEntries(LEISTE_ITEMS.map((k) => [k, 1])), KLOETZCHEN_ITEMS, { id: 'baukasten' });
+/** Ohne Schalter `?formen=1` (#1843) bleiben die Formblöcke aus Baukasten und Bastelbuch. */
+const BAUKASTEN_OHNE_FORMEN = beutelToContainer(Object.fromEntries(LEISTE_ITEMS.filter((k) => !isFormItem(k)).map((k) => [k, 1])), KLOETZCHEN_ITEMS, { id: 'baukasten' });
 
 function readStoredSwitch(key: string, on: (loc: { search: string; hash: string }, stored: string | null) => boolean): boolean {
   if (typeof window === 'undefined') return false;
@@ -2095,6 +2183,8 @@ export function KloetzchenWorldView({
   const katalogOn = useMemo(() => katalogEnabled(), []);
   const dayNight = useMemo(() => readStoredSwitch(DAY_NIGHT_SWITCH_KEY, dayNightEnabled), []);
   const voxelLightOn = useMemo(() => readStoredSwitch(LIGHT_SWITCH_KEY, lightEnabled), []);
+  const formenOn = useMemo(() => readStoredSwitch(FORMEN_SWITCH_KEY, formenEnabled), []);
+  const BAUKASTEN = formenOn ? BAUKASTEN_FORMEN : BAUKASTEN_OHNE_FORMEN;
   // „Nacht heller“ (#1842): je Gerät gespeichert, hebt die Mindesthelligkeit an.
   const [nightBrighter, setNightBrighterState] = useState(() => {
     try {
@@ -2191,6 +2281,7 @@ export function KloetzchenWorldView({
     grounded: true,
     inWater: false,
     aimingBlock: null,
+    useTarget: null,
     fps: 60,
     drawCalls: 18,
     triangles: 0,
@@ -2422,6 +2513,8 @@ export function KloetzchenWorldView({
       else if (id === 'mode') toggleMode();
       else if (id === 'drehen') {
         if (vorlagenWahl.vorlage) setViertel((q) => (q + 1) % 4);
+      } else if (id === 'benutzen') {
+        actionTriggerRef.current?.use();
       } else if (id === 'tisch') {
         const g = tableGameRef.current;
         if (g && onOpenGameRef.current) onOpenGameRef.current(g.game);
@@ -2513,6 +2606,18 @@ export function KloetzchenWorldView({
       ],
     });
   }, [canOnline, device, hudMode, onOpenGame, pin, tableGame]);
+  // Benutzen (#1843): solange eine Tür, ein Zauntor oder eine Falltür im Blick ist, steht der Knopf im Band.
+  useEffect(() => {
+    if (!hud.useTarget) {
+      pin('benutzen', null);
+      return;
+    }
+    const key = keyHint(KLOETZCHEN_HUD, hudMode, 'benutzen', device);
+    pin('benutzen', {
+      text: hud.useTarget,
+      actions: [{ label: key ? `Benutzen (${key})` : 'Benutzen', onPress: () => actionTriggerRef.current?.use(), data: { 'block-benutzen': '' } }],
+    });
+  }, [device, hud.useTarget, hudMode, pin]);
   useEffect(() => {
     pin('wasser', hud.inWater ? { text: `Im Wasser – ${hintFor(KLOETZCHEN_HUD, 'jump', device, hudMode)} zum Auftauchen` } : null);
   }, [device, hud.inWater, hudMode, pin]);
@@ -2893,7 +2998,7 @@ export function KloetzchenWorldView({
                 <>
                   <RecipeBook
                     title="Basteln"
-                    recipes={(KLOETZCHEN_HUD.recipes ?? []).filter((r) => !r.makes.some((m) => isToolKey(m.item) && countOf(kreislaufState.beutel, m.item as ItemKey) > 0))}
+                    recipes={(KLOETZCHEN_HUD.recipes ?? []).filter((r) => !r.makes.some((m) => (isToolKey(m.item) && countOf(kreislaufState.beutel, m.item as ItemKey) > 0) || (!formenOn && isFormItem(m.item))))}
                     items={KLOETZCHEN_ITEMS}
                     have={haveInBeutel}
                     stations={KLOETZCHEN_HUD.stations}

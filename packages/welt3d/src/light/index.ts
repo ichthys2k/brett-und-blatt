@@ -34,5 +34,6 @@ export * from '../voxel/chunks';
 export * from '../voxel/greedyMesher';
 export * from '../voxel/light';
 export * from '../voxel/voxelPhysics';
+export * from '../voxel/shapes';
 export * from '../voxel/voxelMotion';
 export * from '../voxel/vorlagen';

@@ -158,6 +158,7 @@ export class VoxelMesherPool {
       chunk: {
         coord: chunk.coord,
         blocks: new Uint8Array(chunk.blocks),
+        ...(chunk.meta ? { meta: new Uint8Array(chunk.meta) } : {}),
         revision: chunk.revision,
       },
       neighbors: neighbors

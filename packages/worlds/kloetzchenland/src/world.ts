@@ -15,6 +15,7 @@ import {
   enumerateChunkCoords,
   generateVoxelChunk,
   raycastVoxel,
+  type VoxelBlockQuery,
   stepFigureAnim,
   stepVoxelMotion,
   worldToChunkCoord,
@@ -176,7 +177,7 @@ export function computeTargetBlockForPlayer(
   pos: Vec3,
   yaw: number,
   pitch: number,
-  getBlock: (wx: number, wy: number, wz: number) => number,
+  getBlock: VoxelBlockQuery,
   maxDistance = 6,
 ) {
   const origin: Vec3 = [pos[0], pos[1] + 1.5, pos[2]];
@@ -192,7 +193,7 @@ export function tryInteractVoxelAtPlayer(
   mode: 'break' | 'place',
   blockId: number,
 ): { delta: VoxelDeltaTuple; dirty: ChunkCoord[] } | null {
-  const hit = computeTargetBlockForPlayer(pos, yaw, pitch, (wx, wy, wz) => grid.getBlock(wx, wy, wz));
+  const hit = computeTargetBlockForPlayer(pos, yaw, pitch, grid.blockQuery());
   if (mode === 'break') {
     if (!hit) return null;
     const [bx, by, bz] = hit.blockPos;

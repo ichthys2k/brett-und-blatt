@@ -70,11 +70,30 @@ export const BLOCK_WERKBANK = 39;
 /** Leuchtblöcke (Welten-Ausbau 3.A, #1842): Leuchtstein (Licht 15) und Glühpilz (Licht 8). */
 export const BLOCK_LEUCHTSTEIN = 40;
 export const BLOCK_GLUEHPILZ = 41;
+/** Blockformen (Welten-Ausbau 3.C, #1843): je Form und Material eine Kennung, Ausrichtung und Zustand im `meta`. */
+export const BLOCK_HALBSTUFE_PLANKEN = 42;
+export const BLOCK_TREPPE_PLANKEN = 43;
+export const BLOCK_HALBSTUFE_PFLASTER = 44;
+export const BLOCK_TREPPE_PFLASTER = 45;
+export const BLOCK_HALBSTUFE_DUNKELHOLZ = 46;
+export const BLOCK_TREPPE_DUNKELHOLZ = 47;
+export const BLOCK_HALBSTUFE_BACKSTEIN = 48;
+export const BLOCK_TREPPE_BACKSTEIN = 49;
+export const BLOCK_ZAUN_HOLZ = 50;
+export const BLOCK_ZAUNTOR_HOLZ = 51;
+export const BLOCK_TUER_HOLZ = 52;
+export const BLOCK_FALLTUER_HOLZ = 53;
 
 /** Block-Kennung (0 = Luft); gültig sind die Einträge von `VOXEL_BLOCK_DEFS`. */
 export type VoxelBlockId = number;
 
 export type VoxelFaceDir = 0 | 1 | 2 | 3 | 4 | 5; // +X, -X, +Y, -Y, +Z, -Z
+
+/**
+ * Form eines Blocks (#1843): `cube` ist der ganze Würfel (Standard). Die übrigen bestehen aus Teilquadern (`shapes.ts`),
+ * laufen im Mesher durch einen eigenen Durchgang und zählen als nicht undurchsichtig (Licht geht hindurch).
+ */
+export type VoxelShape = 'cube' | 'slab' | 'stairs' | 'fence' | 'gate' | 'door' | 'trapdoor';
 
 export interface VoxelBlockDef {
   id: VoxelBlockId;
@@ -102,6 +121,8 @@ export interface VoxelBlockDef {
    * (Glas, Wasser) lassen Licht immer durch; bei undurchsichtigen (Laub) schaltet erst `lightPass` das Durchlassen ein.
    */
   lightPass?: number;
+  /** Form (#1843); fehlt = ganzer Würfel. */
+  shape?: VoxelShape;
 }
 
 /** Eigenschaften einer Blockoberfläche: Eis `friction`, Pilz `bounce`, Förderband `conveyor`. */
@@ -666,7 +687,32 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
     placeable: true,
     emits: 8,
   },
+  ...shapeBlockDefs(),
 ];
+
+/**
+ * Formblöcke (#1843), Kennungen 42–53. Bis eigene Kacheln da sind, tragen sie die Kacheln ihres Materials (Planken,
+ * Pflaster, Dunkelholz, Backstein); Tür und Falltür sind dunkler getönte Planken.
+ */
+function shapeBlockDefs(): VoxelBlockDef[] {
+  const base = { liquid: false, opaque: false, solid: true, placeable: true } as const;
+  const materials = [
+    { key: 'planken', name: 'Planken', tile: 'planken', handColor: '#c28f58', slab: BLOCK_HALBSTUFE_PLANKEN, stairs: BLOCK_TREPPE_PLANKEN },
+    { key: 'pflaster', name: 'Pflaster', tile: 'pflaster', handColor: '#9d978e', slab: BLOCK_HALBSTUFE_PFLASTER, stairs: BLOCK_TREPPE_PFLASTER },
+    { key: 'dunkelholz', name: 'Dunkelholz', tile: 'dunkelholz', handColor: '#5a3a22', slab: BLOCK_HALBSTUFE_DUNKELHOLZ, stairs: BLOCK_TREPPE_DUNKELHOLZ },
+    { key: 'backstein', name: 'Backstein', tile: 'backstein', handColor: '#a8503a', slab: BLOCK_HALBSTUFE_BACKSTEIN, stairs: BLOCK_TREPPE_BACKSTEIN },
+  ] as const;
+  const out: VoxelBlockDef[] = [];
+  for (const m of materials) {
+    out.push({ ...base, id: m.slab, key: `halbstufe-${m.key}`, name: `Halbstufe ${m.name}`, tile: m.tile, tint: [1, 1, 1], handColor: m.handColor, shape: 'slab' });
+    out.push({ ...base, id: m.stairs, key: `treppe-${m.key}`, name: `Treppe ${m.name}`, tile: m.tile, tint: [1, 1, 1], handColor: m.handColor, shape: 'stairs' });
+  }
+  out.push({ ...base, id: BLOCK_ZAUN_HOLZ, key: 'zaun-holz', name: 'Zaun', tile: 'planken', tint: [0.92, 0.86, 0.78], handColor: '#b3824e', shape: 'fence' });
+  out.push({ ...base, id: BLOCK_ZAUNTOR_HOLZ, key: 'zauntor-holz', name: 'Zauntor', tile: 'planken', tint: [0.92, 0.86, 0.78], handColor: '#a8784a', shape: 'gate' });
+  out.push({ ...base, id: BLOCK_TUER_HOLZ, key: 'tuer-holz', name: 'Tür', tile: 'planken', tint: [0.78, 0.64, 0.5], handColor: '#8f6640', shape: 'door' });
+  out.push({ ...base, id: BLOCK_FALLTUER_HOLZ, key: 'falltuer-holz', name: 'Falltür', tile: 'planken', tint: [0.84, 0.7, 0.56], handColor: '#9a6e44', shape: 'trapdoor' });
+  return out.sort((a, b) => a.id - b.id);
+}
 
 
 /**
@@ -1256,6 +1302,26 @@ function applyPlayground(blocks: Uint8Array, baseX: number, baseY: number, baseZ
   }
 }
 
+/** Blockabfrage mit Zustand (#1843): wie `VoxelBlockQuery` in `voxelPhysics.ts`, hier immer mit `meta`. */
+export type VoxelGridQuery = ((wx: number, wy: number, wz: number) => number) & {
+  meta: (wx: number, wy: number, wz: number) => number;
+};
+
+export function isValidVoxelMeta(meta: unknown): meta is number {
+  return typeof meta === 'number' && Number.isInteger(meta) && meta >= 0 && meta <= 255;
+}
+
+/** Schreibt Kennung und Zustand einer Zelle; das `meta`-Feld entsteht erst beim ersten Zustand ≠ 0 (#1843). */
+export function writeVoxelCell(chunk: ChunkData, idx: number, blockType: number, meta = 0): void {
+  chunk.blocks[idx] = blockType;
+  if (meta !== 0) {
+    if (!chunk.meta) chunk.meta = new Uint8Array(CHUNK_VOLUME);
+    chunk.meta[idx] = meta;
+  } else if (chunk.meta) {
+    chunk.meta[idx] = 0;
+  }
+}
+
 /** Hält eine begrenzte Voxel-Welt aus 16×16×16-Chunks plus angewandte Deltas. */
 export class VoxelWorldGrid {
   readonly seed: string;
@@ -1304,7 +1370,7 @@ export class VoxelWorldGrid {
     const chunk = generateVoxelChunk(coord, this.seed, this.bounds);
     const perChunk = this.chunkDeltas.get(key);
     if (perChunk) {
-      for (const d of perChunk.values()) chunk.blocks[d[3]] = d[4];
+      for (const d of perChunk.values()) writeVoxelCell(chunk, d[3], d[4], d[5] ?? 0);
     }
     this.chunks.set(key, chunk);
     return chunk;
@@ -1354,6 +1420,28 @@ export class VoxelWorldGrid {
     return chunk.blocks[idx]!;
   }
 
+  /** Zustand (`meta`, #1843) des Blocks an `(wx, wy, wz)`; 0 ohne Zustand oder außerhalb geladener Chunks. */
+  getMeta(wx: number, wy: number, wz: number): number {
+    const { coord, idx } = worldToChunkCoord(wx, wy, wz);
+    const chunk = this.chunks.get(chunkKey(coord)) ?? this.ensureChunk(coord);
+    return chunk?.meta?.[idx] ?? 0;
+  }
+
+  private query: VoxelGridQuery | null = null;
+
+  /**
+   * Blockabfrage für Physik, Raycast und Mesher-Nachbarn: eine Funktion `(x, y, z) => Kennung` mit `meta` für den Zustand
+   * (Tür offen, Treppe gedreht). Einmal erzeugt und wiederverwendet.
+   */
+  blockQuery(): VoxelGridQuery {
+    if (!this.query) {
+      const q = ((wx: number, wy: number, wz: number) => this.getBlock(wx, wy, wz)) as VoxelGridQuery;
+      q.meta = (wx: number, wy: number, wz: number) => this.getMeta(wx, wy, wz);
+      this.query = q;
+    }
+    return this.query;
+  }
+
   isInsideWorld(wx: number, wy: number, wz: number): boolean {
     const ix = Math.floor(wx);
     const iy = Math.floor(wy);
@@ -1390,22 +1478,26 @@ export class VoxelWorldGrid {
     return dirty;
   }
 
-  /** Setzt einen Block an `(wx, wy, wz)`, zeichnet Delta auf und gibt betroffene Chunks zurück. */
-  setBlock(wx: number, wy: number, wz: number, blockType: number): { delta: VoxelDeltaTuple; dirty: ChunkCoord[] } | null {
+  /**
+   * Setzt einen Block an `(wx, wy, wz)` mit Zustand `meta` (0..255, #1843), zeichnet Delta auf und gibt betroffene Chunks
+   * zurück. Gleicher Block mit anderem Zustand (Tür öffnen) ist eine Änderung; das Delta trägt `meta` nur, wenn es nicht 0 ist.
+   */
+  setBlock(wx: number, wy: number, wz: number, blockType: number, meta = 0): { delta: VoxelDeltaTuple; dirty: ChunkCoord[] } | null {
     const ix = Math.floor(wx);
     const iy = Math.floor(wy);
     const iz = Math.floor(wz);
     if (iy <= 0) return null; // Grundgestein bei y=0 bleibt unzerstörbar
     if (!this.isInsideWorld(ix, iy, iz)) return null;
     if (!isValidVoxelBlockId(blockType)) return null;
+    if (!isValidVoxelMeta(meta)) return null;
 
     const { coord, lx, ly, lz, idx } = worldToChunkCoord(ix, iy, iz);
     const chunk = this.chunks.get(chunkKey(coord)) ?? this.ensureChunk(coord);
     if (!chunk) return null;
-    if (chunk.blocks[idx] === blockType) return null;
+    if (chunk.blocks[idx] === blockType && (chunk.meta?.[idx] ?? 0) === meta) return null;
 
-    chunk.blocks[idx] = blockType;
-    const delta: VoxelDeltaTuple = [coord[0], coord[1], coord[2], idx, blockType];
+    writeVoxelCell(chunk, idx, blockType, meta);
+    const delta: VoxelDeltaTuple = meta ? [coord[0], coord[1], coord[2], idx, blockType, meta] : [coord[0], coord[1], coord[2], idx, blockType];
     this.recordDelta(delta);
     const dirty = this.bumpChunkAndNeighbors(coord, lx, ly, lz);
     return { delta, dirty };
@@ -1413,19 +1505,21 @@ export class VoxelWorldGrid {
 
   applyDelta(incoming: VoxelDeltaTuple): ChunkCoord[] {
     const [cx, cy, cz, idx, blockType] = incoming;
+    const meta = incoming[5] ?? 0;
     if (!this.hasChunk([cx, cy, cz])) return [];
     if (!Number.isInteger(idx) || idx < 0 || idx >= CHUNK_VOLUME) return [];
     if (!isValidVoxelBlockId(blockType)) return [];
+    if (!isValidVoxelMeta(meta)) return [];
     const [lx, ly, lz] = indexToLocal(idx);
     const wy = cy * CHUNK_SIZE + ly;
     if (wy <= 0) return [];
 
     const coord: ChunkCoord = [cx, cy, cz];
-    const delta: VoxelDeltaTuple = [cx, cy, cz, idx, blockType];
+    const delta: VoxelDeltaTuple = meta ? [cx, cy, cz, idx, blockType, meta] : [cx, cy, cz, idx, blockType];
     if (this.streaming) this.recordDelta(delta);
     const chunk = this.chunks.get(chunkKey(coord));
     if (!chunk) return [];
-    chunk.blocks[idx] = blockType;
+    writeVoxelCell(chunk, idx, blockType, meta);
     if (!this.streaming) this.recordDelta(delta);
     return this.bumpChunkAndNeighbors(coord, lx, ly, lz);
   }
