@@ -359,7 +359,7 @@ interface Env {
   ROOM_JURISDICTION: string;
   /**
    * Freigabepflichtige Schulfunktionen (#1359): eingeschaltete Schalter aus `packages/online/src/features.ts`, durch Komma getrennt,
-   * oder `alle`. In `apps/server/wrangler.jsonc` steht für die Produktion bewusst nichts (alles aus); `dev` setzt `alle`.
+   * oder `alle`. In `apps/server/wrangler.jsonc` stehen für die Produktion nur freigegebene Schalter (derzeit `briefkasten-pass`, Freigabe am 14.12.2026, #1715); `dev` setzt `alle`.
    */
   FREIGABEN?: string;
   /** Testliste (#1359): Klassen- und Schulcodes, für die alle Schalter an sind. Als Secret setzen (Codes sind Zugänge). */
