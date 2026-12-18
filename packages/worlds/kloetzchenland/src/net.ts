@@ -18,6 +18,7 @@ import { isValidSharedState, type SharedState } from '@brett-und-blatt/hud/light
 import { KISTE_ID, KLOETZCHEN_HUD } from './hud';
 import { isValidKisten, parseKisten, type KistenInhalt } from './kisten';
 import { isDayPhase } from './tageszeit';
+import { isValidTameState, isValidTierEvent, isValidTierlageEvent, parseTameState, tiereField, type TameState, type TierNetEvent } from './zaehmen';
 import {
   DEFAULT_KLOETZCHEN_SEED,
   MAX_KLOETZCHEN_DELTAS,
@@ -74,7 +75,9 @@ export type KloetzchenNetEvent =
   /** Tageszeit der Raumleitung (#1714): Phase 0..1, nur von ihr. */
   | { type: 'tag'; phase: number; by: string }
   /** Gemeinsame Kiste (HUD H4 #1807): Umschlag eines Gasts an die Raumleitung bzw. neuer Stand von ihr. */
-  | KisteNetEvent;
+  | KisteNetEvent
+  /** Gezähmte Tiere (3.G, #1846): Wunsch an die Raumleitung (`tier`), neuer Stand von ihr (`tiere`), Lage folgender Tiere (`tierlage`). */
+  | TierNetEvent;
 
 export interface KloetzchenNetSnapshot {
   rev: number;
@@ -92,6 +95,8 @@ export interface KloetzchenNetSnapshot {
   kiste?: SharedState;
   /** Inhalt der gefüllten Kisten als Blöcke (3.C, #1843), Schlüssel „x,y,z“; fehlt ohne gefüllte Kiste. */
   kisten?: KistenInhalt;
+  /** Gezähmte Tiere (3.G, #1846); fehlt ohne gezähmte Tiere. */
+  tiere?: TameState;
 }
 
 export interface KloetzchenRemoteDiagnostics {
@@ -154,6 +159,7 @@ export function snapshotFromKloetzchenDoc(doc: KloetzchenDocument, kiste?: Share
     ...(fits ? {} : { blocksOmitted: true as const }),
     ...(kiste ? { kiste } : {}),
     ...(doc.kisten && Object.keys(doc.kisten).length > 0 ? { kisten: structuredClone(doc.kisten) } : {}),
+    ...tiereField(doc.tiere ? structuredClone(doc.tiere) : undefined),
   };
 }
 
@@ -182,6 +188,14 @@ export function isValidKloetzchenEvent(
   if (ev.type === 'tag') {
     if (hostMemberId !== null && senderId !== hostMemberId) return false;
     return isDayPhase(ev.phase);
+  }
+
+  // Tiere (3.G): Wunsch und Lage prüfen nur die Form; den Stand schickt nur die Raumleitung.
+  if (ev.type === 'tier') return isValidTierEvent(ev, senderId);
+  if (ev.type === 'tierlage') return isValidTierlageEvent(ev, senderId);
+  if (ev.type === 'tiere') {
+    if (hostMemberId !== null && senderId !== hostMemberId) return false;
+    return isValidTameState(ev.state);
   }
 
   if (ev.type === 'setRights') {
@@ -287,7 +301,15 @@ export function applyKloetzchenEvent(
     case 'tag':
     case 'kiste-zug':
     case 'kiste':
+    case 'tier':
+    case 'tierlage':
       return doc;
+    case 'tiere': {
+      // Neuer Stand der Raumleitung übernimmt die Tiere ganz (sie hat entschieden).
+      const { tiere: _old, ...rest } = doc;
+      void _old;
+      return { ...rest, rev: doc.rev + 1, ...tiereField(parseTameState(event.state)) };
+    }
   }
 }
 
@@ -301,6 +323,7 @@ export function isValidKloetzchenSnapshot(raw: unknown): raw is KloetzchenNetSna
   if (!Array.isArray(obj.deltas) || obj.deltas.length > MAX_KLOETZCHEN_DELTAS) return false;
   if (obj.kiste !== undefined && !isValidSharedState(KLOETZCHEN_HUD, obj.kiste, [KISTE_ID])) return false;
   if (obj.kisten !== undefined && !isValidKisten(obj.kisten)) return false;
+  if (obj.tiere !== undefined && !isValidTameState(obj.tiere)) return false;
   if (obj.blocksOmitted !== undefined && (obj.blocksOmitted !== true || obj.deltas.length > 0)) return false;
   return obj.deltas.every((d) => isValidVoxelDelta(d, STREAMING_VOXEL_WORLD_BOUNDS));
 }
@@ -320,5 +343,7 @@ export function mergeKloetzchenSnapshot(
     // Ohne Blöcke (zu groß für eine Nachricht): die eigenen behalten, im Welt-Raum kommen sie je Chunk vom Server.
     deltas: incoming.blocksOmitted ? current.deltas.map(copyDelta) : incoming.deltas.map(copyDelta),
     ...(kisten && Object.keys(kisten).length > 0 ? { kisten } : {}),
+    // Tiere kommen mit dem Schnappschuss der Raumleitung; ein Stand ohne Feld (älterer Client) behält die eigenen.
+    ...tiereField(incoming.tiere !== undefined ? parseTameState(incoming.tiere) : current.tiere),
   };
 }

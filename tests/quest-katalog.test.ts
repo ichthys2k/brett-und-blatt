@@ -46,8 +46,8 @@ const doneIds = () => Object.keys(loadQuests().done).sort();
 describe('Eingebaute Quests (#1664)', () => {
   for (const check of questContractChecks(BUILTIN_QUESTS)) it(check.name, check.run);
 
-  it('es sind fünfundzwanzig (zwölf aus Q2.1, fünf aus Q4.1 und #1656, drei aus Q5.1, vier aus Q5.3, eine aus #1841), alle eingebaut', () => {
-    expect(BUILTIN_QUESTS).toHaveLength(25);
+  it('es sind siebenundzwanzig (zwölf aus Q2.1, fünf aus Q4.1 und #1656, drei aus Q5.1, vier aus Q5.3, eine aus #1841, zwei aus #1846), alle eingebaut', () => {
+    expect(BUILTIN_QUESTS).toHaveLength(27);
     expect(BUILTIN_QUESTS.every((q) => q.source === 'builtin' && !q.binding)).toBe(true);
   });
 
@@ -89,6 +89,19 @@ describe('Eingebaute Quests (#1664)', () => {
         const [slot, form] = (r.kind === 'figurePart' ? r.part : '').split(':');
         expect(shopTier(slot!, form!), `${quest.id}: ${slot}:${form}`).toBe('schlicht');
       }
+    }
+  });
+
+  it('Bewohner im Klötzchenland (#1846): je Auftrag eine Quest mit dem Ereignis `npc:<bewohner>:<auftrag>`, Auftraggeber stimmt', async () => {
+    const { BEWOHNER, bewohnerEventName } = await import('../packages/worlds/kloetzchenland/src/bewohner');
+    for (const b of BEWOHNER) {
+      const quest = BUILTIN_QUESTS.find((q) => q.id === b.task.questId);
+      expect(quest, b.id).toBeDefined();
+      expect(quest!.giver).toBe(b.name);
+      const goal = quest!.goals[0]!;
+      expect(goal.match).toEqual({ kind: 'worldEvent', worldId: 'kloetzchenland', name: bewohnerEventName(b, b.task) });
+      // Das Ansprechen (`npc:<id>`) zählt nicht schon als Abgabe.
+      expect(bewohnerEventName(b)).not.toBe(goal.match.kind === 'worldEvent' ? goal.match.name : '');
     }
   });
 

@@ -186,6 +186,23 @@ import {
 import { FORMEN_SWITCH_KEY, formenEnabled, isFormItem, planBreakExtras, planPlacement, planUse, operateLabel, type FormCell } from '../formen';
 import { WorldAnimals } from './WorldAnimals';
 import { animalsEnabled, ANIMALS_SWITCH_KEY } from '../tiere';
+import { WorldBewohner } from './WorldBewohner';
+import { createLifeShared, lifeTargetKey, parseLifeTarget, type LifeShared } from '../leben';
+import {
+  TAMING_SWITCH_KEY,
+  animalKindName,
+  applyTierAction,
+  foodOf,
+  nextNameIndex,
+  TAME_FEEDINGS,
+  tamedName,
+  tamingEnabled,
+  tierResultText,
+  tiereField,
+  type TierAction,
+  type TierEvent,
+} from '../zaehmen';
+import { bewohnerById, bewohnerEventName, bewohnerLine, gibAuftrag, tausche, tauschText } from '../bewohner';
 import { LIGHT_SWITCH_KEY, NIGHT_BRIGHTER_KEY, lightEnabled, minLightOf } from '../licht';
 import {
   DAY_NIGHT_SWITCH_KEY,
@@ -359,6 +376,8 @@ export interface KloetzchenHudSnapshot {
   aimingBlock: string | null;
   /** Benutzbarer Block in Reichweite (#1843), als Text fürs Ereignisband, z. B. „Tür: öffnen“. */
   useTarget: string | null;
+  /** Tier vor der Figur oder Bewohner in Sprechweite (3.G, #1846), als Schlüssel aus `lifeTargetKey`. */
+  lifeTarget?: string | null;
   fps: number;
   drawCalls: number;
   triangles: number;
@@ -474,6 +493,8 @@ export interface KloetzchenActions {
   interact: (kind: 'break' | 'place') => void;
   /** Tür, Zauntor oder Falltür im Blick öffnen bzw. schließen (#1843). */
   use: () => void;
+  /** Tiere und Bewohner (3.G, #1846): Wunsch an ein Tier bzw. Ansprechen, Tauschen, Abgeben bei einem Bewohner. */
+  life?: (action: KloetzchenLifeAction) => void;
   snapTurn: (dir: 1 | -1) => void;
   rebuildFromDoc: (nextDoc: KloetzchenDocument) => void;
   /** Festes Emote senden (nur im Raum, #1714). */
@@ -491,6 +512,12 @@ export interface KloetzchenActions {
     offerRoom: (code: string) => void;
   };
 }
+
+/** Handlung an einem Tier oder Bewohner (3.G, #1846). */
+export type KloetzchenLifeAction =
+  | { kind: 'tier'; id: string; action: TierAction | 'streicheln'; name?: number }
+  | { kind: 'bewohner'; id: string; action: 'reden' | 'abgeben' }
+  | { kind: 'bewohner'; id: string; action: 'tauschen'; trade: string };
 
 /**
  * Anbindung des Spielkreislaufs (#1637) an die Bühne; nur vorhanden, wenn der Schalter
@@ -582,6 +609,10 @@ interface KloetzchenSceneControllerProps {
   bubbleRef: RefObject<boolean>;
   getRemoteFadeRef: (id: string) => RefObject<number>;
   kreislauf: KreislaufBridge | null;
+  /** Tiere und Bewohner (3.G): sichtbare Tiere fürs Ziel im Ereignisband. */
+  life?: LifeShared | null;
+  /** Bewohner im Dorf zeigen (nur Klötzchenland, nicht im Dorf Brezelbach). */
+  withBewohner?: boolean;
   onStream?: (px: number, pz: number) => void;
   onSound?: (name: SoundName) => void;
   onInteract: (kind: 'break' | 'place', force?: boolean) => void;
@@ -622,6 +653,8 @@ function KloetzchenSceneController({
   bubbleRef,
   getRemoteFadeRef,
   kreislauf,
+  life = null,
+  withBewohner = false,
   onStream,
   onSound,
   onInteract,
@@ -987,6 +1020,7 @@ function KloetzchenSceneController({
         inWater: nextChar.inWater,
         aimingBlock: hitBlock,
         useTarget,
+        lifeTarget: life ? lifeTargetKey(life, nextChar.pos, cameraTargetRef.current.yaw, withBewohner) : null,
         fps: metrics.fps,
         drawCalls: metrics.drawCalls,
         triangles: metrics.triangles,
@@ -1028,6 +1062,8 @@ function VoxelSceneContent({
   dayNight,
   daySync,
   animals,
+  life = null,
+  bewohner = false,
   gridRef,
   minLight,
   bubbleLayer,
@@ -1044,6 +1080,10 @@ function VoxelSceneContent({
   dayNight: boolean;
   daySync: DaySync;
   animals: boolean;
+  /** Zähmen und Schlafen (3.G, #1846). */
+  life?: LifeShared | null;
+  /** Bewohner im Dorf zeichnen (3.G). */
+  bewohner?: boolean;
   gridRef: RefObject<VoxelWorldGrid>;
   chunkMeshes: readonly ChunkMeshData[];
   dioramaGroupRef: RefObject<Group | null>;
@@ -1182,7 +1222,8 @@ function VoxelSceneContent({
 
         <primitive object={highlightObj} />
         <primitive object={selectionObj} />
-        {animals && <WorldAnimals gridRef={gridRef} playerPoseRef={playerPoseRef} quality={quality} />}
+        {animals && <WorldAnimals gridRef={gridRef} playerPoseRef={playerPoseRef} quality={quality} life={life} />}
+        {bewohner && life && <WorldBewohner gridRef={gridRef} playerPoseRef={playerPoseRef} quality={quality} night={life.night} />}
         {miningFx && <primitive object={miningFx.group} />}
         <PointMarkLayer marks={pointMarks} />
 
@@ -1430,7 +1471,11 @@ export function KloetzchenStage({
     return on(window.location, stored);
   }, []);
   const dayNight = useMemo(() => readSwitch(DAY_NIGHT_SWITCH_KEY, dayNightEnabled), [readSwitch]);
-  const animals = useMemo(() => readSwitch(ANIMALS_SWITCH_KEY, animalsEnabled), [readSwitch]);
+  const animalsSwitch = useMemo(() => readSwitch(ANIMALS_SWITCH_KEY, animalsEnabled), [readSwitch]);
+  // Zähmen und Bewohner (3.G, #1846): `?zaehmen=1` schaltet auch die Tiere ein; nie im Dorf Brezelbach (Lobby).
+  const taming = useMemo(() => readSwitch(TAMING_SWITCH_KEY, tamingEnabled), [readSwitch]) && !lobby;
+  const animals = animalsSwitch || taming;
+  const life = useMemo(() => createLifeShared(), []);
   const voxelLight = useMemo(() => readSwitch(LIGHT_SWITCH_KEY, lightEnabled), [readSwitch]);
   const ownDaySync = useMemo(() => new DaySync(), []);
   const daySync = daySyncProp ?? ownDaySync;
@@ -1518,6 +1563,15 @@ export function KloetzchenStage({
   const kistenRef = useRef<KistenAccess | null>(kisten);
   kistenRef.current = kisten;
   const remotePoseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
+  // Tiere (3.G, #1846): Stand, Lage der Besitzer und Nacht für Zeichnung und Ereignisband (lesen immer die aktuellen Refs).
+  life.taming = taming;
+  life.state = () => docRef.current.tiere;
+  life.ownerPos = (owner) => {
+    const p = owner === youIdRef.current ? playerPoseRef.current.pos : remotePoseRefs.current.get(owner)?.current?.pos;
+    return p ? { x: p[0], z: p[2] } : null;
+  };
+  life.night = () => dayNight && skyAt(daySync.phase(Date.now())).night;
+  const receiveTierRef = useRef<(ev: TierEvent) => void>(() => undefined);
   const remoteFadeRefs = useRef(new Map<string, RefObject<number>>());
   const getRemoteFadeRef = useCallback((id: string): RefObject<number> => {
     let ref = remoteFadeRefs.current.get(id);
@@ -2014,6 +2068,109 @@ export function KloetzchenStage({
 
   const sendEmoteRef = useRef<(id: string) => void>(() => undefined);
   const sendPhraseRef = useRef<(id: number) => void>(() => undefined);
+
+  /** Raumleitung bzw. allein (3.G): Wunsch an ein Tier anwenden, neuer Stand ins Dokument und an alle im Raum. */
+  const applyTierHere = useCallback(
+    (ev: TierEvent) => {
+      const doc = docRef.current;
+      const r = applyTierAction(doc.tiere, ev, doc.seed);
+      if (r.ok && r.kind !== 'freut-sich') {
+        const { tiere: _old, ...rest } = doc;
+        void _old;
+        onDocumentChanged({ ...rest, rev: doc.rev + 1, ...tiereField(r.state) }, { type: 'tiere', state: r.state, by: youIdRef.current });
+      }
+      return r;
+    },
+    [docRef, onDocumentChanged],
+  );
+  receiveTierRef.current = (ev) => void applyTierHere(ev);
+  const bewohnerTalkRef = useRef(0);
+
+  /** Tiere und Bewohner (3.G, #1846): Füttern, Folgen, Bleiben, Name, Freilassen, Streicheln; Reden, Tauschen, Abgeben. */
+  const lifeAction = useCallback(
+    (act: KloetzchenLifeAction) => {
+      const me = youIdRef.current;
+      if (act.kind === 'tier') {
+        const a = life.visible.find((x) => x.id === act.id) ?? life.herd.get(act.id);
+        if (!a) {
+          onNotice('Das Tier ist weitergelaufen.', 'info');
+          return;
+        }
+        const tamed = docRef.current.tiere?.tamed[act.id];
+        if (act.action === 'streicheln') {
+          playerPoseRef.current.action = 'zeigen';
+          onNotice(`${tamed ? tamedName(tamed) : animalKindName(a.kind)} freut sich über das Streicheln.`, 'success');
+          return;
+        }
+        // Futter kommt aus dem Beutel (Spielkreislauf); ohne Beutel pflückt die Figur es vom Wegesrand.
+        let food: ItemKey | null = null;
+        if (act.action === 'fuettern' && kreislauf && !tamed) {
+          food = foodOf(a.kind).find((it) => countOf(kreislauf.stateRef.current.beutel, it) > 0) ?? null;
+          if (!food) {
+            onNotice(`${animalKindName(a.kind)} mag ${foodOf(a.kind).map((i) => ITEM_NAMES[i]).join(' oder ')} – davon ist gerade nichts im Beutel.`, 'info');
+            return;
+          }
+        }
+        const ev: TierEvent = {
+          type: 'tier',
+          id: act.id,
+          action: act.action,
+          at: [Math.round(a.x * 100) / 100, Math.round(a.y * 100) / 100, Math.round(a.z * 100) / 100],
+          ...(act.name !== undefined ? { name: act.name } : {}),
+          by: me,
+        };
+        const transport = transportRef.current;
+        const host = transport?.hostMemberId ?? null;
+        const local = !transport || transport.isHost || host === null;
+        // Gast: Vorhersage für die Anzeige, entscheiden tut die Raumleitung.
+        const r = local ? applyTierHere(ev) : applyTierAction(docRef.current.tiere, ev, docRef.current.seed);
+        if (r.ok && !local && host) transport!.sendEventTo(host, ev);
+        if (r.ok && food && kreislauf) {
+          const st = kreislauf.stateRef.current;
+          kreislauf.onChange(withBeutel(st, { ...st.beutel, [food]: countOf(st.beutel, food) - 1 }));
+        }
+        if (r.ok && act.action === 'fuettern') playerPoseRef.current.action = 'zeigen';
+        const name = r.ok ? (r.state.tamed[act.id]?.name ?? tamed?.name) : tamed?.name;
+        onNotice(tierResultText(r, { kind: a.kind, ...(name !== undefined ? { name } : {}) }), r.ok ? 'success' : 'warning');
+        return;
+      }
+      const b = bewohnerById(act.id);
+      if (!b) return;
+      if (act.action === 'reden') {
+        onNotice(`${b.name}: „${bewohnerLine(b, bewohnerTalkRef.current)}“`, 'info');
+        bewohnerTalkRef.current += 1;
+        onGameEvent?.(bewohnerEventName(b));
+        return;
+      }
+      if (!kreislauf) {
+        onNotice('Tauschen und Abgeben gehen mit dem Beutel (Spielkreislauf).', 'info');
+        return;
+      }
+      if (act.action === 'abgeben') {
+        const r = gibAuftrag(kreislauf.stateRef.current, b.task, ITEM_NAMES);
+        if (!r.ok) {
+          onNotice(r.reason, 'warning');
+          return;
+        }
+        kreislauf.onChange(r.state);
+        onGameEvent?.(bewohnerEventName(b, b.task));
+        onNotice(`${b.name}: „${b.task.thanks}“`, 'success');
+        return;
+      }
+      if (act.action !== 'tauschen') return;
+      const trade = b.trades.find((t) => t.id === act.trade);
+      if (!trade) return;
+      const r = tausche(kreislauf.stateRef.current, trade, ITEM_NAMES);
+      if (!r.ok) {
+        onNotice(r.reason, 'warning');
+        return;
+      }
+      kreislauf.onChange(r.state);
+      onNotice(`Getauscht: ${trade.get.count}× ${ITEM_NAMES[trade.get.item]}.`, 'success');
+    },
+    [applyTierHere, docRef, kreislauf, life, onGameEvent, onNotice],
+  );
+
   useEffect(() => {
     actionTriggerRef.current = {
       bau: {
@@ -2059,6 +2216,7 @@ export function KloetzchenStage({
       use: () => {
         if (!operateAtPlayer()) onNotice('Schau auf eine Tür, ein Zauntor oder eine Falltür.', 'warning');
       },
+      life: lifeAction,
       snapTurn: (dir) => {
         onYawBumpRef.current?.(dir * (Math.PI / 6));
       },
@@ -2067,7 +2225,7 @@ export function KloetzchenStage({
     return () => {
       actionTriggerRef.current = null;
     };
-  }, [actionTriggerRef, bauRead, interactAtPlayer, onNotice, onSound, rebuildFromDoc, operateAtPlayer, socialActions]);
+  }, [actionTriggerRef, bauRead, interactAtPlayer, lifeAction, onNotice, onSound, rebuildFromDoc, operateAtPlayer, socialActions]);
 
   stempelStepRef.current = () => {
     const queue = stempelQueueRef.current;
@@ -2248,6 +2406,16 @@ export function KloetzchenStage({
           }
           return;
         }
+        if (ev.type === 'tier') {
+          // Wunsch an ein Tier (3.G): nur die Raumleitung entscheidet; Ergebnis geht als `tiere` an alle.
+          if (transport.isHost) receiveTierRef.current(ev);
+          return;
+        }
+        if (ev.type === 'tierlage') {
+          const st = docRef.current.tiere;
+          for (const [id, x, y, z] of ev.l) if (st?.tamed[id]?.owner === from) life.herd.correct(id, x, y, z);
+          return;
+        }
         const nextDoc = applyKloetzchenEvent(docRef.current, ev, transport.hostMemberId);
         if (ev.type === 'delta') {
           const dirty = gridRef.current.applyDelta(ev.delta);
@@ -2295,6 +2463,12 @@ export function KloetzchenStage({
       const kisteTimer = kisteNet || kistenNet ? window.setInterval(() => { kisteNet?.tick(Date.now()); kistenNet?.tick(Date.now()); }, 500) : null;
       const offJoin = transport.onPeerJoin((id) => sendDay(id));
       const dayTimer = dayNight ? window.setInterval(() => sendDay(), DAY_SYNC_INTERVAL_MS) : null;
+      // Folgende Tiere (3.G): der Besitzer meldet ihre Lage etwa einmal je Sekunde, die anderen gleichen damit ab.
+      const tierTimer = window.setInterval(() => {
+        if (!life.taming) return;
+        const l = life.herd.followingOf(docRef.current.tiere, you);
+        if (l.length > 0) transport.sendEvent({ type: 'tierlage', l, by: you });
+      }, 1000);
 
       let lastSyncedRoom: RoomMessage | null = null;
       const syncNow = (room: RoomMessage | null) => {
@@ -2317,6 +2491,7 @@ export function KloetzchenStage({
         offHost();
         offJoin();
         if (dayTimer !== null) window.clearInterval(dayTimer);
+        window.clearInterval(tierTimer);
         if (kisteTimer !== null) window.clearInterval(kisteTimer);
         if (chunkTimer !== null) window.clearInterval(chunkTimer);
         if (chunkFetchRef.current === fetcher) chunkFetchRef.current = null;
@@ -2469,6 +2644,8 @@ export function KloetzchenStage({
           dayNight={dayNight}
           daySync={daySync}
           animals={animals}
+          life={life}
+          bewohner={taming}
           gridRef={gridRef}
           minLight={minLightOf(nightBrighter)}
           bubbleLayer={{ bubbles, poseOf, ownId: you, hiddenRef, calmRef, overlayRef: bubbleOverlayRef }}
@@ -2505,6 +2682,8 @@ export function KloetzchenStage({
           bubbleRef={bubbleRef}
           getRemoteFadeRef={getRemoteFadeRef}
           kreislauf={kreislauf}
+          life={taming ? life : null}
+          withBewohner={taming}
           onStream={streaming ? onStream : undefined}
           onSound={onSound}
           onInteract={interactAtPlayer}
@@ -3409,6 +3588,57 @@ export function KloetzchenWorldView({
       actions: [{ label: key ? `Benutzen (${key})` : 'Benutzen', onPress: () => actionTriggerRef.current?.use(), data: { 'block-benutzen': '' } }],
     });
   }, [device, hud.useTarget, hudMode, pin]);
+  // Tiere und Bewohner (3.G, #1846): Zeile mit Knöpfen, solange ein Tier vor der Figur ist oder ein Bewohner in Sprechweite.
+  useEffect(() => {
+    const t = parseLifeTarget(hud.lifeTarget ?? null);
+    if (!t) {
+      pin('leben', null);
+      return;
+    }
+    const act = (a: KloetzchenLifeAction) => () => actionTriggerRef.current?.life?.(a);
+    if (t.kind === 'tier') {
+      const tamed = doc.tiere?.tamed[t.id];
+      const art = animalKindName(t.animal);
+      const pet = { label: 'Streicheln', onPress: act({ kind: 'tier', id: t.id, action: 'streicheln' }), data: { 'tier-streicheln': t.id } };
+      if (!tamed) {
+        const fed = doc.tiere?.fed[t.id];
+        const n = fed && fed.by === youId ? fed.n : 0;
+        const foods = foodOf(t.animal).map((i) => ITEM_NAMES[i]).join(' oder ');
+        pin('leben', {
+          text: n > 0 ? `${art} – schon ${n} von ${TAME_FEEDINGS} Mal gefüttert.` : `${art} – mag ${foods}. Füttere es ${TAME_FEEDINGS} Mal, dann ist es dein Freund.`,
+          actions: [{ label: 'Füttern', onPress: act({ kind: 'tier', id: t.id, action: 'fuettern' }), data: { 'tier-fuettern': t.id } }, pet],
+        });
+      } else if (tamed.owner === youId) {
+        pin('leben', {
+          text: `${tamedName(tamed)} (${art}) ${tamed.follow ? 'folgt dir' : 'bleibt hier'}.`,
+          actions: [
+            tamed.follow
+              ? { label: 'Bleib hier', onPress: act({ kind: 'tier', id: t.id, action: 'bleiben' }), data: { 'tier-bleiben': t.id } }
+              : { label: 'Folg mir', onPress: act({ kind: 'tier', id: t.id, action: 'folgen' }), data: { 'tier-folgen': t.id } },
+            { label: 'Anderer Name', onPress: act({ kind: 'tier', id: t.id, action: 'name', name: nextNameIndex(tamed.name) }), data: { 'tier-name': t.id } },
+            pet,
+            { label: 'Freilassen', onPress: act({ kind: 'tier', id: t.id, action: 'freilassen' }), data: { 'tier-frei': t.id } },
+          ],
+        });
+      } else {
+        pin('leben', { text: `${tamedName(tamed)} (${art}) hat schon ein Zuhause.`, actions: [pet] });
+      }
+      return;
+    }
+    const b = bewohnerById(t.id);
+    if (!b) {
+      pin('leben', null);
+      return;
+    }
+    pin('leben', {
+      text: b.name,
+      actions: [
+        { label: 'Reden', onPress: act({ kind: 'bewohner', id: b.id, action: 'reden' }), data: { 'bewohner-reden': b.id } },
+        ...b.trades.map((tr) => ({ label: tauschText(tr, ITEM_NAMES), onPress: act({ kind: 'bewohner', id: b.id, action: 'tauschen', trade: tr.id }), data: { 'bewohner-tausch': tr.id } })),
+        { label: `${b.task.give.count} ${ITEM_NAMES[b.task.give.item]} abgeben`, onPress: act({ kind: 'bewohner', id: b.id, action: 'abgeben' }), data: { 'bewohner-abgeben': b.id } },
+      ],
+    });
+  }, [actionTriggerRef, doc.tiere, hud.lifeTarget, pin, youId]);
   useEffect(() => {
     pin('wasser', hud.inWater ? { text: `Im Wasser – ${hintFor(KLOETZCHEN_HUD, 'jump', device, hudMode)} zum Auftauchen` } : null);
   }, [device, hud.inWater, hudMode, pin]);

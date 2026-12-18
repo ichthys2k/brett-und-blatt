@@ -244,6 +244,9 @@ export function worldEventAllowed(
   if (e.type === 'phrase') return e.by === senderId && isPhraseId(e.id) && !directed;
   // Highfive und Gruppen (#1870/#1871): nur gerichtet, feste Form, Absender und Ziel stimmen.
   if (isSocialType(e.type)) return socialEventValid(e, senderId, directed);
+  // Gezähmte Tiere (3.G, #1846): nur Absender und Form; den Stand `tiere` schickt nur die Raumleitung, die auch entscheidet.
+  if (e.type === 'tier' || e.type === 'tierlage') return e.by === senderId;
+  if (e.type === 'tiere') return e.by === senderId && (hostId === null || senderId === hostId) && !!e.state && typeof e.state === 'object';
   if (e.type !== 'delta' && e.type !== 'bau' && e.type !== 'setRights' && e.type !== 'reset') return true;
   if (e.by !== senderId) return false;
   if (e.type !== 'delta' && e.type !== 'bau') return hostId === null || senderId === hostId;

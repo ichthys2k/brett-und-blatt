@@ -1,4 +1,5 @@
 import { parseKisten, withKiste, type KistenInhalt, type KisteSlots } from './kisten';
+import { parseTameState, tiereField, type TameState } from './zaehmen';
 import {
   STREAMING_VOXEL_WORLD_BOUNDS,
   isValidVoxelDelta,
@@ -54,6 +55,11 @@ export interface KloetzchenDocument {
   deltas: VoxelDeltaTuple[];
   /** Inhalt der gefüllten Kisten, Schlüssel „x,y,z“ der Blockzelle; fehlt, solange keine Kiste Inhalt hat. */
   kisten?: KistenInhalt;
+  /**
+   * Gezähmte Tiere (3.G, #1846): Besitzer, Folgen/Bleiben, Name aus der festen Liste, Platz. Fehlt ohne gezähmte Tiere;
+   * ein älterer Stand liest das Dokument ohne dieses Feld weiter (keine neue Version nötig).
+   */
+  tiere?: TameState;
 }
 
 /** Dokument mit diesem Kisteninhalt (`rev` +1); leere Kisten fallen aus der Liste, ohne Kisten bleibt es ein v1-Dokument. */
@@ -94,6 +100,7 @@ export function cloneKloetzchenDoc(doc: KloetzchenDocument): KloetzchenDocument 
     seed: doc.seed,
     allowGuestsBuild: doc.allowGuestsBuild,
     ...guestToolsField(doc),
+    ...tiereField(doc.tiere ? structuredClone(doc.tiere) : undefined),
     deltas: doc.deltas.map((d) => (d[5] ? ([d[0], d[1], d[2], d[3], d[4], d[5]] as const) : ([d[0], d[1], d[2], d[3], d[4]] as const))),
   };
 }
@@ -118,6 +125,7 @@ export function appendDeltaToDoc(
     seed: doc.seed,
     allowGuestsBuild: doc.allowGuestsBuild,
     ...guestToolsField(doc),
+    ...tiereField(doc.tiere),
     deltas: filtered,
   };
 }
@@ -126,7 +134,7 @@ export function appendDeltaToDoc(
 export function appendDeltasToDoc(doc: KloetzchenDocument, deltas: readonly VoxelDeltaTuple[]): KloetzchenDocument {
   if (deltas.length === 0) return doc;
   if (deltas.length === 1) return appendDeltaToDoc(doc, deltas[0]!);
-  return { ...kistenFields(doc.kisten), rev: doc.rev + 1, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild, ...guestToolsField(doc), deltas: mergeDeltaLists(doc.deltas, deltas) };
+  return { ...kistenFields(doc.kisten), rev: doc.rev + 1, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild, ...guestToolsField(doc), ...tiereField(doc.tiere), deltas: mergeDeltaLists(doc.deltas, deltas) };
 }
 
 /** Ältere und neuere Änderungen zusammenführen; je Zelle gilt die neuere, die Reihenfolge bleibt „älteste zuerst“. */
@@ -173,9 +181,9 @@ function unfoldChunks(raw: unknown): VoxelDeltaTuple[] {
  * zusammengefasst als Chunk-Abbilder (`chunks`, dann `v: 3`). Früher fielen die ältesten hier still weg.
  */
 export function serializeKloetzchenDoc(doc: KloetzchenDocument): string {
-  const head = { ...kistenFields(doc.kisten), rev: doc.rev, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild };
-  // Kisten gehen vor und sparen nichts an den Blöcken ein: ihr Platz kommt zur Grenze hinzu (nichts geht verloren).
-  const limit = MAX_KLOETZCHEN_CHARS + (head.kisten ? JSON.stringify(head.kisten).length : 0);
+  const head = { ...kistenFields(doc.kisten), rev: doc.rev, seed: doc.seed, allowGuestsBuild: doc.allowGuestsBuild, ...tiereField(doc.tiere) };
+  // Kisten und Tiere gehen vor und sparen nichts an den Blöcken ein: ihr Platz kommt zur Grenze hinzu (nichts geht verloren).
+  const limit = MAX_KLOETZCHEN_CHARS + (head.kisten ? JSON.stringify(head.kisten).length : 0) + (head.tiere ? JSON.stringify(head.tiere).length : 0);
   let start = Math.max(0, doc.deltas.length - MAX_KLOETZCHEN_DELTAS);
   while (start < doc.deltas.length && JSON.stringify({ ...head, deltas: doc.deltas.slice(start) }).length > limit) {
     start += Math.max(1, Math.floor((doc.deltas.length - start) * 0.25));
@@ -211,11 +219,14 @@ export function parseKloetzchenDoc(raw: string | null | undefined, profile?: Pic
     const deltas = older.length > 0 ? mergeDeltaLists(older, recent) : recent;
     // Version 1 kennt keine Kisten; ein v1-Dokument lädt wie bisher, ein v2-Dokument bringt seine Kisten mit.
     const kisten = parseKisten(parsed.kisten);
+    // Gezähmte Tiere (3.G): fehlen in älteren Dokumenten; Ungültiges fällt still heraus, die Blöcke laden trotzdem.
+    const tiere = parseTameState(parsed.tiere);
     return {
       ...kistenFields(kisten),
       rev,
       seed,
       allowGuestsBuild,
+      ...tiereField(tiere),
       deltas,
     };
   } catch {
