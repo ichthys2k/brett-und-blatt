@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"sek10-09-merkkaesten","name":"Mathe Klasse 10 – Sinusfunktion und periodische Vorgänge (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1782) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek10-09:mk-periodisch	Brett & Blatt::Mathe::Sinusfunktion und periodische Vorgänge	Ein Vorgang heißt {{c1::periodisch}}, wenn sich sein Verlauf nach einem festen Abstand, der {{c2::Periode}}, immer wieder genauso wiederholt. Die Sinusfunktion hat die Periode {{c3::360°}} (im Bogenmaß {{c4::2π}}).	Periodische Vorgänge	Gezeiten, Tag und Nacht, ein schwingendes Pendel und das Auf und Ab einer Riesenradgondel.			fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-09:mk-amplitude-mittellage	Brett & Blatt::Mathe::Sinusfunktion und periodische Vorgänge	Bei \(f(x) = a \cdot \sin(b \cdot x) + c\) ist die {{c1::Amplitude}} der Betrag von a, die Mittellage liegt bei y = {{c2::c}}. Das Maximum ist {{c3::c + |a|}}, das Minimum {{c4::c − |a|}}.	Amplitude und Mittellage	f(x) = 2 · sin(x) + 1: Amplitude 2, Mittellage y = 1, Maximum 3, Minimum −1.	"<img src=""figur-graph-m7-7-m4-4-5-2-1-1.svg"">"		fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-09:mk-periode	Brett & Blatt::Mathe::Sinusfunktion und periodische Vorgänge	Der Faktor {{c1::b}} in \(a \cdot \sin(b \cdot x)\) bestimmt die Periode: In Grad ist sie 360° geteilt durch {{c2::b}}. Ein größeres b macht die Periode {{c3::kürzer}} und die Kurve {{c4::enger}}.	Periode und Faktor b	f(x) = sin(3 · x) hat die Periode 360° : 3 = 120°; auf 360° passen drei volle Wellen.			fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-09:mk-verschiebung	Brett & Blatt::Mathe::Sinusfunktion und periodische Vorgänge	In \(f(x) = \sin(x - d) + c\) verschiebt d den Graphen um d nach {{c1::rechts}} (bei + d nach {{c2::links}}). Die Zahl c verschiebt ihn nach {{c3::oben}}, wenn sie positiv ist.	Verschiebungen	f(x) = sin(x − 30°) + 2: Verschiebung 30° nach rechts und 2 nach oben.			fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-09:mk-bogenmass	Brett & Blatt::Mathe::Sinusfunktion und periodische Vorgänge	Im Bogenmaß entspricht 180° dem Wert {{c1::π}} und 360° dem Wert {{c2::2π}}; 90° sind {{c3::π/2}}. Die Sinuskurve hat im Bogenmaß die Periode {{c4::2π}} ≈ 6,28.	Bogenmaß	Zeichnet man f(x) = sin(x) mit x als reeller Zahl, liegt der erste Hochpunkt bei x ≈ 1,57.			fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-09:mk-wichtige-werte	Brett & Blatt::Mathe::Sinusfunktion und periodische Vorgänge	Wichtige Werte der Sinusfunktion: sin 0° = {{c1::0}}, sin 90° = {{c2::1}}, sin 180° = {{c3::0}}, sin 270° = {{c4::−1}}. Alle Funktionswerte liegen zwischen −1 und 1.	Wichtige Sinuswerte	sin 30° = 0,5 und sin 150° = 0,5: Der Sinus ist symmetrisch zur Stelle 90°.			fach::mathe klasse::10 niveau::g niveau::m niveau::e

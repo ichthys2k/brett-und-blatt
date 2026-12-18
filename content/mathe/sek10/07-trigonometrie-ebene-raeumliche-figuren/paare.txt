@@ -1,0 +1,27 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek10-07-paare","name":"Mathe Klasse 10 – Trigonometrie an ebenen und räumlichen Figuren (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1782) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek10-07:p-gleich-hoehe	Brett & Blatt::Mathe::Trigonometrie an ebenen und räumlichen Figuren	Höhe im gleichschenkligen Dreieck (Basis g, Basiswinkel α)	\(h = \frac{g}{2} \cdot \tan\alpha\)	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-07:p-gleich-schenkel	Brett & Blatt::Mathe::Trigonometrie an ebenen und räumlichen Figuren	Schenkel im gleichschenkligen Dreieck (Basis g, Basiswinkel α)	\(s = \frac{g}{2 \cos\alpha}\)	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-07:p-gleich-spitze	Brett & Blatt::Mathe::Trigonometrie an ebenen und räumlichen Figuren	Winkel an der Spitze bei Basiswinkel α	\(180^\circ - 2\alpha\)	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-07:p-raute-diag-e	Brett & Blatt::Mathe::Trigonometrie an ebenen und räumlichen Figuren	Halbe Diagonale e/2 der Raute (Seite a, Winkel α)	\(a \cdot \cos\frac{\alpha}{2}\)	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-07:p-raute-diag-f	Brett & Blatt::Mathe::Trigonometrie an ebenen und räumlichen Figuren	Halbe Diagonale f/2 der Raute (Seite a, Winkel α)	\(a \cdot \sin\frac{\alpha}{2}\)	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-07:p-raute-winkel	Brett & Blatt::Mathe::Trigonometrie an ebenen und räumlichen Figuren	Benachbarte Winkel einer Raute	Ergänzen sich zu 180°	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-07:p-raute-flaeche	Brett & Blatt::Mathe::Trigonometrie an ebenen und räumlichen Figuren	Flächeninhalt der Raute (Seite a, Winkel α)	\(a^2 \cdot \sin\alpha\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-07:p-flaechendiagonale	Brett & Blatt::Mathe::Trigonometrie an ebenen und räumlichen Figuren	Flächendiagonale eines Quaders mit den Kanten a, b	\(\sqrt{a^2 + b^2}\)	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-07:p-raumdiagonale	Brett & Blatt::Mathe::Trigonometrie an ebenen und räumlichen Figuren	Raumdiagonale eines Quaders mit den Kanten a, b, c	\(\sqrt{a^2 + b^2 + c^2}\)	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-07:p-wuerfel	Brett & Blatt::Mathe::Trigonometrie an ebenen und räumlichen Figuren	Raumdiagonale eines Würfels mit der Kante a	\(a\sqrt{3}\)	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-07:p-quader-neigung	Brett & Blatt::Mathe::Trigonometrie an ebenen und räumlichen Figuren	Neigungswinkel φ der Raumdiagonale gegen die Grundfläche	\(\tan\varphi = \frac{c}{e}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-07:p-quader-3-4-12	Brett & Blatt::Mathe::Trigonometrie an ebenen und räumlichen Figuren	Quader mit den Kanten 3, 4, 12: Raumdiagonale	13	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-07:p-quader-2-3-6	Brett & Blatt::Mathe::Trigonometrie an ebenen und räumlichen Figuren	Quader mit den Kanten 2, 3, 6: Raumdiagonale	7	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-07:p-pyramide-seitenflaeche	Brett & Blatt::Mathe::Trigonometrie an ebenen und räumlichen Figuren	Neigungswinkel der Seitenfläche einer quadratischen Pyramide	\(\tan\varphi = \frac{h}{a/2}\)	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-07:p-pyramide-seitenkante	Brett & Blatt::Mathe::Trigonometrie an ebenen und räumlichen Figuren	Neigungswinkel der Seitenkante einer quadratischen Pyramide	\(\tan\varphi = \frac{h}{a\sqrt{2}/2}\)	fach::mathe klasse::10 niveau::m niveau::e
+bub:mathe:sek10-07:p-pyramide-fuss	Brett & Blatt::Mathe::Trigonometrie an ebenen und räumlichen Figuren	Fußpunkt der Höhe einer geraden quadratischen Pyramide	Mittelpunkt der Grundfläche	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-07:p-gradmass	Brett & Blatt::Mathe::Trigonometrie an ebenen und räumlichen Figuren	Taschenrechner-Einstellung für Winkel in Grad	DEG	fach::mathe klasse::10 niveau::g niveau::m niveau::e
+bub:mathe:sek10-07:p-umkehr	Brett & Blatt::Mathe::Trigonometrie an ebenen und räumlichen Figuren	Winkel aus dem Tangenswert bestimmen	\(\tan^{-1}\) (Umkehrfunktion)	fach::mathe klasse::10 niveau::m niveau::e

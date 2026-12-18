@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek10-05-paare","name":"Mathe Klasse 10 – Exponentialgleichungen und Logarithmus (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1782) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek10-05:p-l8	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	\(\log_{2}(8)\)	3	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-05:p-l81	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	\(\log_{3}(81)\)	4	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-05:p-l25	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	\(\log_{5}(25)\)	2	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-05:p-l1e5	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	\(\log_{10}(100\,000)\)	5	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-05:p-l7	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	\(\log_{7}(7)\)	1	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-05:p-l1	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	\(\log_{6}(1)\)	0	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-05:p-lh	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	\(\log_{2}\left(\frac{1}{2}\right)\)	\(-1\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-05:p-l19	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	\(\log_{3}\left(\frac{1}{9}\right)\)	\(-2\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-05:p-l0001	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	\(\log_{10}(0{,}001)\)	\(-3\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-05:p-umk	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	\(b^{x} = c\)	\(x = \log_{b}(c)\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-05:p-lg	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	Zehnerlogarithmus (lg)	Basis 10	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-05:p-ln	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	Natürlicher Logarithmus (ln)	Basis \(e\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-05:p-expgl	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	Exponentialgleichung	Unbekannte steht im Exponenten	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-05:p-vz	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	Verdopplungszeit	Zeit bis zum doppelten Wert	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-05:p-hwz	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	Halbwertszeit	Zeit bis zum halben Wert	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-05:p-lg2	Brett & Blatt::Mathe::Exponentialgleichungen und Logarithmus	\(10^{x} = 2\)	\(x \approx 0{,}301\)	fach::mathe klasse::10 niveau::e

@@ -1,0 +1,27 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek10-06-paare","name":"Mathe Klasse 10 – Halbwerts- und Verdopplungszeit (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1782) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek10-06:p-hwz-halb	Brett & Blatt::Mathe::Halbwerts- und Verdopplungszeit	Halbwertszeit \(T\): Anteil nach \(T\)	\(\frac{1}{2}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-06:p-hwz-2	Brett & Blatt::Mathe::Halbwerts- und Verdopplungszeit	Anteil nach \(2T\)	\(\frac{1}{4}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-06:p-hwz-3	Brett & Blatt::Mathe::Halbwerts- und Verdopplungszeit	Anteil nach \(3T\)	\(\frac{1}{8}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-06:p-hwz-4	Brett & Blatt::Mathe::Halbwerts- und Verdopplungszeit	Anteil nach \(4T\)	\(\frac{1}{16}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-06:p-hwz-5	Brett & Blatt::Mathe::Halbwerts- und Verdopplungszeit	Anteil nach \(5T\)	\(\frac{1}{32}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-06:p-wachs-2	Brett & Blatt::Mathe::Halbwerts- und Verdopplungszeit	Menge nach 2 Verdopplungen	das 4-Fache	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-06:p-wachs-3	Brett & Blatt::Mathe::Halbwerts- und Verdopplungszeit	Menge nach 3 Verdopplungen	das 8-Fache	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-06:p-wachs-4	Brett & Blatt::Mathe::Halbwerts- und Verdopplungszeit	Menge nach 4 Verdopplungen	das 16-Fache	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-06:p-wachs-5	Brett & Blatt::Mathe::Halbwerts- und Verdopplungszeit	Menge nach 5 Verdopplungen	das 32-Fache	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-06:p-wachs-10	Brett & Blatt::Mathe::Halbwerts- und Verdopplungszeit	Menge nach 10 Verdopplungen	etwa das 1000-Fache	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-06:p-log-8	Brett & Blatt::Mathe::Halbwerts- und Verdopplungszeit	\(\log_2 8\)	3	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-06:p-log-16	Brett & Blatt::Mathe::Halbwerts- und Verdopplungszeit	\(\log_2 16\)	4	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-06:p-log-64	Brett & Blatt::Mathe::Halbwerts- und Verdopplungszeit	\(\log_2 64\)	6	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-06:p-formel-zerfall	Brett & Blatt::Mathe::Halbwerts- und Verdopplungszeit	Zerfall mit Halbwertszeit \(T\)	\(N_0 \cdot \left(\frac{1}{2}\right)^{t/T}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-06:p-formel-wachstum	Brett & Blatt::Mathe::Halbwerts- und Verdopplungszeit	Wachstum mit Verdopplungszeit \(T\)	\(N_0 \cdot 2^{t/T}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-06:p-perioden	Brett & Blatt::Mathe::Halbwerts- und Verdopplungszeit	Zahl der Perioden bei Dauer \(t\)	\(\frac{t}{T}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-06:p-hwz-gesucht	Brett & Blatt::Mathe::Halbwerts- und Verdopplungszeit	\(T\) aus \(t\) und \(n\) Perioden	\(T = \frac{t}{n}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-06:p-zerfallen	Brett & Blatt::Mathe::Halbwerts- und Verdopplungszeit	Zerfallener Anteil nach \(n\) Halbwertszeiten	\(1 - \frac{1}{2^n}\)	fach::mathe klasse::10 niveau::e

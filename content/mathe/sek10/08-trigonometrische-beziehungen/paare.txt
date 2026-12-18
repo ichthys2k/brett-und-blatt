@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Mathe
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"sek10-08-paare","name":"Mathe Klasse 10 – Trigonometrische Beziehungen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026, #1782) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:mathe:sek10-08:p-pyth	Brett & Blatt::Mathe::Trigonometrische Beziehungen	\(\sin^2\alpha + \cos^2\alpha\)	gleich 1 für jeden spitzen Winkel	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:p-tan	Brett & Blatt::Mathe::Trigonometrische Beziehungen	\(\tan\alpha\)	\(\frac{\sin\alpha}{\cos\alpha}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:p-cos-aus-sin	Brett & Blatt::Mathe::Trigonometrische Beziehungen	\(\cos\alpha\) aus \(\sin\alpha\)	\(\sqrt{1 - \sin^2\alpha}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:p-sin-aus-cos	Brett & Blatt::Mathe::Trigonometrische Beziehungen	\(\sin\alpha\) aus \(\cos\alpha\)	\(\sqrt{1 - \cos^2\alpha}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:p-sin-komp	Brett & Blatt::Mathe::Trigonometrische Beziehungen	\(\sin(90^\circ - \alpha)\)	\(\cos\alpha\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:p-cos-komp	Brett & Blatt::Mathe::Trigonometrische Beziehungen	\(\cos(90^\circ - \alpha)\)	\(\sin\alpha\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:p-tan-komp	Brett & Blatt::Mathe::Trigonometrische Beziehungen	\(\tan(90^\circ - \alpha)\)	\(\frac{1}{\tan\alpha}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:p-1-sin2	Brett & Blatt::Mathe::Trigonometrische Beziehungen	\(1 - \sin^2\alpha\)	\(\cos^2\alpha\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:p-1-cos2	Brett & Blatt::Mathe::Trigonometrische Beziehungen	\(1 - \cos^2\alpha\)	\(\sin^2\alpha\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:p-tan-cos	Brett & Blatt::Mathe::Trigonometrische Beziehungen	\(\tan\alpha \cdot \cos^2\alpha\)	\(\sin\alpha \cdot \cos\alpha\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:p-sin-tan	Brett & Blatt::Mathe::Trigonometrische Beziehungen	\(\frac{\tan\alpha}{\sin\alpha}\)	\(\frac{1}{\cos\alpha}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:p-sin30	Brett & Blatt::Mathe::Trigonometrische Beziehungen	\(\sin 30^\circ\)	0,5	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:p-cos45	Brett & Blatt::Mathe::Trigonometrische Beziehungen	\(\cos 45^\circ\)	\(\frac{1}{2}\sqrt{2}\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:p-tan45	Brett & Blatt::Mathe::Trigonometrische Beziehungen	\(\tan 45^\circ\)	1, weil beide Katheten gleich lang sind	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:p-gleich	Brett & Blatt::Mathe::Trigonometrische Beziehungen	\(\sin\alpha = \cos\alpha\)	nur bei \(\alpha = 45^\circ\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:p-komp35	Brett & Blatt::Mathe::Trigonometrische Beziehungen	Komplementwinkel zu \(35^\circ\)	\(55^\circ\)	fach::mathe klasse::10 niveau::e
+bub:mathe:sek10-08:p-sin60	Brett & Blatt::Mathe::Trigonometrische Beziehungen	\(\sin 60^\circ\)	\(\frac{1}{2}\sqrt{3}\)	fach::mathe klasse::10 niveau::e
