@@ -15,5 +15,5 @@ bub:physik:ph9-09:p-turbine	Brett & Blatt::Physik::Energieversorgung	Turbine	Wir
 bub:physik:ph9-09:p-kuehlturm	Brett & Blatt::Physik::Energieversorgung	Kühlturm	Gibt die nicht nutzbare Abwärme an die Umgebung ab	fach::physik klasse::9 niveau::g niveau::m niveau::e
 bub:physik:ph9-09:p-entwertung	Brett & Blatt::Physik::Energieversorgung	Energieentwertung	Energie verteilt sich als Wärme in der Umgebung und ist kaum nutzbar	fach::physik klasse::9 niveau::g niveau::m niveau::e
 bub:physik:ph9-09:p-wirkungsgrad	Brett & Blatt::Physik::Energieversorgung	Wirkungsgrad	Genutzte Energie geteilt durch zugeführte Energie, immer unter 100 %	fach::physik klasse::9 niveau::m niveau::e
-bub:physik:ph9-09:p-wind	Brett & Blatt::Physik::Energieversorgung	Windkraftanlage (Zusatz)	Energieträger Wind: Bewegungsenergie der Luft wird in elektrische Energie umgewandelt	fach::physik klasse::9 niveau::e
+bub:physik:ph9-09:p-wind	Brett & Blatt::Physik::Energieversorgung	Windkraftanlage (Zusatz)	Bewegungsenergie der strömenden Luft → Bewegungsenergie des Rotors → elektrische Energie	fach::physik klasse::9 niveau::e
 bub:physik:ph9-09:p-solar	Brett & Blatt::Physik::Energieversorgung	Solarzelle (Zusatz)	Energieträger Sonnenlicht: Strahlungsenergie wird in elektrische Energie umgewandelt	fach::physik klasse::9 niveau::e

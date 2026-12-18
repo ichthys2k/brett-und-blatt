@@ -14,6 +14,6 @@ bub:physik:ph9-06:p-kilo	Brett & Blatt::Physik::Elektrische Leistung und Energie
 bub:physik:ph9-06:p-watt	Brett & Blatt::Physik::Elektrische Leistung und Energie	1 W	1 J Energie je Sekunde	fach::physik klasse::9 niveau::m niveau::e
 bub:physik:ph9-06:p-energie-pt	Brett & Blatt::Physik::Elektrische Leistung und Energie	Energie aus Leistung und Zeit	E = P · t	fach::physik klasse::9 niveau::m niveau::e
 bub:physik:ph9-06:p-typenschild	Brett & Blatt::Physik::Elektrische Leistung und Energie	Typenschild eines Geräts: 230 V, 2300 W. Stromstärke?	10 A	fach::physik klasse::9 niveau::m niveau::e
-bub:physik:ph9-06:p-toaster	Brett & Blatt::Physik::Elektrische Leistung und Energie	Leistung eines Toasters (etwa)	800 W	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-06:p-toaster	Brett & Blatt::Physik::Elektrische Leistung und Energie	Leistung eines Wasserkochers (etwa)	2000 W	fach::physik klasse::9 niveau::g niveau::m niveau::e
 bub:physik:ph9-06:p-lader	Brett & Blatt::Physik::Elektrische Leistung und Energie	Leistung eines Smartphone-Ladegeräts (etwa)	10 W	fach::physik klasse::9 niveau::g niveau::m niveau::e
 bub:physik:ph9-06:p-zaehler	Brett & Blatt::Physik::Elektrische Leistung und Energie	Gerät im Haus, das die umgewandelte elektrische Energie aufsummiert	Stromzähler	fach::physik klasse::9 niveau::g niveau::m niveau::e

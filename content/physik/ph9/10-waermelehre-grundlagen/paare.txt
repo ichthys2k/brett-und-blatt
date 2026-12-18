@@ -12,7 +12,7 @@ bub:physik:ph9-10:p-wasser	Brett & Blatt::Physik::Dichte, Kelvin und Wärmeüber
 bub:physik:ph9-10:p-aluminium	Brett & Blatt::Physik::Dichte, Kelvin und Wärmeübertragung	Dichte von Aluminium (ungefähr)	2,7 g/cm³	fach::physik klasse::9 niveau::e
 bub:physik:ph9-10:p-schwimmen	Brett & Blatt::Physik::Dichte, Kelvin und Wärmeübertragung	Körper aus einem Stoff mit kleinerer Dichte als Wasser	Er schwimmt auf Wasser	fach::physik klasse::9 niveau::e
 bub:physik:ph9-10:p-nullpunkt	Brett & Blatt::Physik::Dichte, Kelvin und Wärmeübertragung	0 K in Grad Celsius	−273 °C (absoluter Nullpunkt)	fach::physik klasse::9 niveau::e
-bub:physik:ph9-10:p-umrechnung	Brett & Blatt::Physik::Dichte, Kelvin und Wärmeübertragung	Umrechnung von °C in K	T = ϑ + 273 K	fach::physik klasse::9 niveau::e
+bub:physik:ph9-10:p-umrechnung	Brett & Blatt::Physik::Dichte, Kelvin und Wärmeübertragung	Umrechnung von °C in K	T = ϑ + 273 K	fach::physik klasse::9 niveau::m niveau::e
 bub:physik:ph9-10:p-temperaturschritt	Brett & Blatt::Physik::Dichte, Kelvin und Wärmeübertragung	Eine Temperaturänderung um 1 °C ist in Kelvin …	… eine Änderung um 1 K	fach::physik klasse::9 niveau::e
 bub:physik:ph9-10:p-loeffel	Brett & Blatt::Physik::Dichte, Kelvin und Wärmeübertragung	Löffel in heißer Suppe wird auch am Stiel warm	Wärmeleitung	fach::physik klasse::9 niveau::e
 bub:physik:ph9-10:p-heizkoerper	Brett & Blatt::Physik::Dichte, Kelvin und Wärmeübertragung	Heizkörper verteilt warme Luft im Raum	Konvektion	fach::physik klasse::9 niveau::e

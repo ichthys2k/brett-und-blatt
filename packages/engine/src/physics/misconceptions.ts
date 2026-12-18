@@ -1267,12 +1267,6 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
     topic: 'Widerstandsschaltungen',
     grade: 9,
   },
-  'diode-beide-richtungen': {
-    label: 'Eine Diode leitet den Strom in beide Richtungen gleich gut',
-    explanation: 'Eine Diode leitet nur in Durchlassrichtung. In Sperrrichtung ist ihr Widerstand sehr groß und es fließt praktisch kein Strom.',
-    topic: 'Widerstandsschaltungen',
-    grade: 9,
-  },
   'led-beide-richtungen': {
     label: 'Eine LED leuchtet, egal wie herum man sie anschließt',
     explanation: 'Eine LED ist eine Diode: Sie leuchtet nur, wenn der Strom in Durchlassrichtung fließt. Verkehrt herum angeschlossen bleibt sie dunkel.',
@@ -1341,7 +1335,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   },
   'sicherung-schuetzt-person': {
     label: 'Die Sicherung schützt Menschen vor Stromschlag',
-    explanation: 'Die Sicherung unterbricht den Stromkreis erst bei sehr großer Stromstärke und schützt vor allem die Leitungen vor Überhitzung. Ein Mensch kann schon bei kleineren Strömen verletzt werden.',
+    explanation: 'Die Sicherung unterbricht den Stromkreis erst bei sehr großer Stromstärke und schützt vor allem die Leitungen vor Überhitzung. Für einen Menschen können schon viel kleinere Ströme ab einigen zehn Milliampere lebensgefährlich sein.',
     topic: 'Wirkungen und Gefahren',
     grade: 9,
   },
