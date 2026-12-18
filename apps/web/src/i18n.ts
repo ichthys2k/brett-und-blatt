@@ -97,6 +97,8 @@ const de = {
   'replay.viewer': 'Ansicht',
   'replay.spectator': 'Zuschauer',
   'replay.close': 'Fertig',
+  'storage.full.title': 'Speicher voll',
+  'storage.full': 'Auf diesem Gerät ist kein Speicherplatz mehr frei (oder der Speicher ist gesperrt). Die letzte Änderung wurde nicht gesichert. Bitte Platz schaffen, zum Beispiel alte Pakete löschen, und es noch einmal versuchen.',
   'update.available': 'Neue Version verfügbar. Sie wird beim nächsten Seitenwechsel geladen.',
   'update.apply': 'Jetzt aktualisieren',
   'update.title': 'App und Version',

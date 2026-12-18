@@ -1,3 +1,4 @@
+import { reportStorageFull } from './storageFull';
 import type { SessionSnapshot } from '@brett-und-blatt/engine';
 
 /*
@@ -70,7 +71,8 @@ function write(key: string, value: unknown): void {
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // Speicher voll oder gesperrt – dann eben ohne.
+    // Speicher voll oder gesperrt – der Wert geht verloren, das wird gemeldet.
+    reportStorageFull();
   }
 }
 

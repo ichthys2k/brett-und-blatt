@@ -25,3 +25,12 @@ describe('Prototype Pollution und kaputte Adressen (WEB-S-1, S-2, S-11)', () => 
     expect(roomCodeFromInput('https://x/#/raum/%E0')).toBeNull();
   });
 });
+
+describe('Serverantworten (WEB-K-6)', () => {
+  it('unlesbarer Text ergibt null statt einer Ausnahme', async () => {
+    const { parseServerMessage } = await import('../src/lib/serverMessage');
+    expect(parseServerMessage('<html>502</html>')).toBeNull();
+    expect(parseServerMessage('42')).toBeNull();
+    expect(parseServerMessage<{ type: string }>('{"type":"x"}')).toEqual({ type: 'x' });
+  });
+});

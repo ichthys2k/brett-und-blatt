@@ -126,6 +126,14 @@ export class OnlineSession<M = unknown, V = unknown> implements GameSession<M, V
     for (const listener of this.listeners) listener({ events: message.events, entry: null });
   }
 
+  /** Gibt die Zugsperre frei, wenn der Server den Zug abgelehnt hat oder er nie ankam (kein neuer Spielstand folgt). */
+  releaseWait(): void {
+    if (!this.waiting) return;
+    this.waiting = false;
+    this._version++;
+    for (const listener of this.listeners) listener({ events: [], entry: null });
+  }
+
   /** Welches Mitglied an einem Platz sitzt (null: frei oder Bot). */
   seatMember(seat: SeatId): string | null {
     return this.message.seats[seat]?.memberId ?? null;
@@ -199,8 +207,8 @@ export class OnlineSession<M = unknown, V = unknown> implements GameSession<M, V
 
   submit(seat: SeatId, move: M): boolean {
     if (!this.allows(seat, move)) return false;
+    this.waiting = true; // vor dem Senden: geht der Zug verloren, hebt `releaseWait` die Sperre wieder auf
     this.deps.send({ type: 'move', version: this.message.version, move });
-    this.waiting = true;
     this._version++;
     for (const listener of this.listeners) listener({ events: [], entry: null });
     return true;
