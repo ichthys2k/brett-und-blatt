@@ -177,7 +177,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   },
   'magnet-zieht-alle-metalle': {
     label: 'Ein Magnet zieht alle Metalle an',
-    explanation: 'Ein Magnet zieht nur Eisen, Nickel, Kobalt und ihre Legierungen an. Aluminium, Kupfer oder Gold spürt er nicht.',
+    explanation: 'Ein Magnet zieht nur Eisen, Nickel, Cobalt und viele ihrer Legierungen an. Aluminium, Kupfer oder Gold spürt er nicht.',
     topic: 'Magnetismus',
     grade: 8,
   },
@@ -740,7 +740,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   },
   'waage-misst-masse': {
     label: 'Eine Waage misst die Masse direkt, ohne eine Kraft zu messen',
-    explanation: 'Eine Waage misst die Kraft, die auf sie wirkt, und zeigt sie als Masse in kg an, umgerechnet mit dem Ortsfaktor der Erde. Auf einem anderen Himmelskörper wäre die Anzeige falsch.',
+    explanation: 'Eine Personen- oder Küchenwaage misst die Kraft, die auf sie wirkt, und zeigt sie als Masse in kg an, umgerechnet mit dem Ortsfaktor der Erde. Auf einem anderen Himmelskörper wäre die Anzeige falsch.',
     topic: 'Kräfte',
     grade: 8,
   },
@@ -1088,7 +1088,7 @@ export const MISCONCEPTIONS: Readonly<Record<string, Misconception>> = {
   },
   'hebel-nur-gewicht': {
     label: 'Das Gleichgewicht am Hebel hängt nur vom Gewicht ab',
-    explanation: 'Beim Hebel zählt Kraft mal Hebelarm. Eine kleinere Kraft kann mit einem längeren Hebelarm eine größere Kraft ausgleichen.',
+    explanation: 'Beim Hebel zählt nicht nur die Kraft, sondern auch ihr Abstand zur Drehachse: Eine kleinere Kraft kann mit einem längeren Hebelarm eine größere Kraft ausgleichen.',
     topic: 'Einfache Maschinen',
     grade: 8,
   },

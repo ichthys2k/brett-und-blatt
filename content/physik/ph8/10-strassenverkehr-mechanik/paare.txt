@@ -15,5 +15,5 @@ bub:physik:ph8-10:p-nasse-strasse	Brett & Blatt::Physik::Sicher im Straßenverke
 bub:physik:ph8-10:p-doppeltes-tempo	Brett & Blatt::Physik::Sicher im Straßenverkehr	doppelte Geschwindigkeit	doppelter Reaktionsweg, mehr als doppelter Bremsweg	fach::physik klasse::8 niveau::g niveau::m niveau::e
 bub:physik:ph8-10:p-gurt	Brett & Blatt::Physik::Sicher im Straßenverkehr	Sicherheitsgurt	bremst den Körper mit dem Auto ab	fach::physik klasse::8 niveau::g niveau::m niveau::e
 bub:physik:ph8-10:p-insasse	Brett & Blatt::Physik::Sicher im Straßenverkehr	Insasse bei der Vollbremsung	bewegt sich wegen der Trägheit nach vorn weiter	fach::physik klasse::8 niveau::g niveau::m niveau::e
-bub:physik:ph8-10:p-abstand	Brett & Blatt::Physik::Sicher im Straßenverkehr	Sicherheitsabstand	Platz für Reaktionsweg und Bremsweg	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-10:p-abstand	Brett & Blatt::Physik::Sicher im Straßenverkehr	Sicherheitsabstand	Platz zum rechtzeitigen Bremsen, wenn der Vordermann bremst	fach::physik klasse::8 niveau::g niveau::m niveau::e
 bub:physik:ph8-10:p-tempo30	Brett & Blatt::Physik::Sicher im Straßenverkehr	Tempo 30 vor der Schule	kürzerer Anhalteweg	fach::physik klasse::8 niveau::g niveau::m niveau::e

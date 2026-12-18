@@ -2161,7 +2161,7 @@ export const ERROR_RULES: Readonly<Record<string, ErrorRuleInfo>> = {
   'magnete-statt-beruehrstellen': { label: 'Die Zahl der Magnete statt der Berührstellen angegeben (k statt k − 1)', topics: ['Physik'] },
   'pole-statt-beruehrstellen': { label: 'Die Zahl der Pole statt der Berührstellen angegeben (2 · k)', topics: ['Physik'] },
   'ein-pol-je-magnet': { label: 'Nur einen Pol je Magnet gezählt', topics: ['Physik'] },
-  'hufeisen-vier-pole': { label: 'Beim Hufeisenmagneten die vier Enden der zwei Schenkel als vier Pole gezählt', topics: ['Physik'] },
+  'hufeisen-vier-pole': { label: 'Dem Hufeisenmagneten vier statt zwei Pole zugeschrieben (zwei je Schenkel)', topics: ['Physik'] },
   'nadel-dreht-mit': { label: 'Angenommen, die Nadel dreht sich mit dem Gehäuse mit (Abweichung 0 Grad)', topics: ['Physik'] },
   'kompass-winkel-ergaenzt-180': { label: 'Den Drehwinkel zu 180 Grad ergänzt statt den Drehwinkel selbst zu nehmen', topics: ['Physik'] },
   'anhalteweg-ohne-reaktionsweg': { label: 'Beim Anhalteweg nur den Bremsweg genommen', topics: ['Physik'] },

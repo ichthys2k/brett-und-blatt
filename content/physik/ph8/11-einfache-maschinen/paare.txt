@@ -12,8 +12,8 @@ bub:physik:ph8-11:p-schubkarre	Brett & Blatt::Physik::Einfache Maschinen	Schubka
 bub:physik:ph8-11:p-schere	Brett & Blatt::Physik::Einfache Maschinen	Schere	zwei zweiseitige Hebel mit gemeinsamer Drehachse	fach::physik klasse::8 niveau::g niveau::m niveau::e
 bub:physik:ph8-11:p-fahnenmast	Brett & Blatt::Physik::Einfache Maschinen	Rolle am Fahnenmast	feste Rolle: ändert nur die Richtung der Kraft	fach::physik klasse::8 niveau::g niveau::m niveau::e
 bub:physik:ph8-11:p-lose-rolle	Brett & Blatt::Physik::Einfache Maschinen	lose Rolle (ideal)	halbe Kraft, doppelter Seilweg	fach::physik klasse::8 niveau::e
-bub:physik:ph8-11:p-flaschenzug-vier	Brett & Blatt::Physik::Einfache Maschinen	idealer Flaschenzug mit 4 tragenden Seilstücken	ein Viertel der Kraft, vierfacher Seilweg	fach::physik klasse::8 niveau::e
-bub:physik:ph8-11:p-rampe	Brett & Blatt::Physik::Einfache Maschinen	Rampe	schiefe Ebene: kleinere Kraft, längerer Weg	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-11:p-flaschenzug-vier	Brett & Blatt::Physik::Einfache Maschinen	idealer Flaschenzug mit 4 tragenden Seilstücken (Zusatz)	ein Viertel der Kraft, vierfacher Seilweg	fach::physik klasse::8 niveau::e
+bub:physik:ph8-11:p-rampe	Brett & Blatt::Physik::Einfache Maschinen	Rampe	schiefe Ebene (Zusatz): kleinere Kraft, längerer Weg	fach::physik klasse::8 niveau::e
 bub:physik:ph8-11:p-kraftarm-lang	Brett & Blatt::Physik::Einfache Maschinen	langer Kraftarm	kleine Kraft genügt	fach::physik klasse::8 niveau::g niveau::m niveau::e
-bub:physik:ph8-11:p-hebel-sparen	Brett & Blatt::Physik::Einfache Maschinen	Hebel, Rolle, schiefe Ebene	sparen Kraft, aber keine Arbeit	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-11:p-hebel-sparen	Brett & Blatt::Physik::Einfache Maschinen	Hebel und Rolle	sparen Kraft, aber keine Arbeit	fach::physik klasse::8 niveau::g niveau::m niveau::e
 bub:physik:ph8-11:p-hebelgesetz	Brett & Blatt::Physik::Einfache Maschinen	Kraft · Kraftarm = Last · Lastarm	Hebelgesetz (Zusatz)	fach::physik klasse::8 niveau::e

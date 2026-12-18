@@ -7,10 +7,10 @@
 #deck column:2
 #tags column:5
 #bub paket:{"id":"ph8-09-paare","name":"Physik Klasse 8 – Magnetismus (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:physik:ph8-09:p-eisen	Brett & Blatt::Physik::Magnetismus	Eisennagel	ferromagnetisch: wird vom Magneten angezogen	fach::physik klasse::8 niveau::g niveau::m niveau::e
-bub:physik:ph8-09:p-nickel	Brett & Blatt::Physik::Magnetismus	Nickel	ferromagnetisch: wird vom Magneten angezogen	fach::physik klasse::8 niveau::g niveau::m niveau::e
-bub:physik:ph8-09:p-kupfer	Brett & Blatt::Physik::Magnetismus	Kupfermünze	nicht ferromagnetisch: wird nicht angezogen	fach::physik klasse::8 niveau::g niveau::m niveau::e
-bub:physik:ph8-09:p-aluminium	Brett & Blatt::Physik::Magnetismus	Aluminiumfolie	nicht ferromagnetisch: wird nicht angezogen	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-09:p-eisen	Brett & Blatt::Physik::Magnetismus	Eisennagel	Hauptbestandteil von Stahl: wird vom Magneten angezogen	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-09:p-nickel	Brett & Blatt::Physik::Magnetismus	Nickel	ferromagnetisches Metall neben Eisen und Cobalt	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-09:p-kupfer	Brett & Blatt::Physik::Magnetismus	Kupferrohr	rötliches Metall, das der Magnet nicht anzieht	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-09:p-aluminium	Brett & Blatt::Physik::Magnetismus	Aluminiumfolie	leichtes Metall, das der Magnet nicht anzieht	fach::physik klasse::8 niveau::g niveau::m niveau::e
 bub:physik:ph8-09:p-gleich	Brett & Blatt::Physik::Magnetismus	Nordpol und Nordpol	stoßen sich ab	fach::physik klasse::8 niveau::g niveau::m niveau::e
 bub:physik:ph8-09:p-ungleich	Brett & Blatt::Physik::Magnetismus	Nordpol und Südpol	ziehen sich an	fach::physik klasse::8 niveau::g niveau::m niveau::e
 bub:physik:ph8-09:p-teilen	Brett & Blatt::Physik::Magnetismus	durchgebrochener Magnet	zwei Magnete, jeder mit Nord- und Südpol	fach::physik klasse::8 niveau::g niveau::m niveau::e

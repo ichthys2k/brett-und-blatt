@@ -8,8 +8,8 @@
 #tags column:5
 #bub paket:{"id":"ph8-03-paare","name":"Physik Klasse 8 – Trägheit und Newtons Prinzipien (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
 bub:physik:ph8-03:p-tischtuch	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	Tischtuch ruckartig weggezogen, Geschirr bleibt stehen	Ein Körper in Ruhe bleibt in Ruhe	fach::physik klasse::8 niveau::g niveau::m niveau::e
-bub:physik:ph8-03:p-bremsen	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	Fahrgäste ruckeln beim Bremsen nach vorn	Der Körper behält seine Bewegung bei	fach::physik klasse::8 niveau::g niveau::m niveau::e
-bub:physik:ph8-03:p-puck	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	Scheibe gleitet auf reibungsfreiem Eis	bewegt sich gleichförmig geradeaus weiter	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-03:p-bremsen	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	Fahrgäste ruckeln beim Bremsen nach vorn	Keine Kraft bremst die Fahrgäste mit	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-03:p-puck	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	Scheibe gleitet auf reibungsfreiem Eis	Ohne Reibung bleibt die Geschwindigkeit gleich	fach::physik klasse::8 niveau::g niveau::m niveau::e
 bub:physik:ph8-03:p-ausrollen	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	Radfahrer rollt ohne Treten aus	Reibung und Luftwiderstand bremsen	fach::physik klasse::8 niveau::g niveau::m niveau::e
 bub:physik:ph8-03:p-auto80	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	Auto fährt gleichförmig mit 80 km/h	Antrieb und bremsende Kräfte sind gleich groß	fach::physik klasse::8 niveau::g niveau::m niveau::e
 bub:physik:ph8-03:p-kurve	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	Auto fährt mit gleichem Tempo durch eine Kurve	Richtung ändert sich: Bewegungszustand ändert sich	fach::physik klasse::8 niveau::g niveau::m niveau::e
