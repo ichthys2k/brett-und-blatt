@@ -38,13 +38,13 @@ import { setHandView, useHandView, useHandViewChoice } from '../lib/handView';
 import { Button } from '../components/controls';
 import { BOARD_3D_DEFAULT_ON, GameMenuProvider, Icon, knsLayout, useBoard3D, useViewportSize } from '@brett-und-blatt/ui';
 import { has3DTable } from '../components/table3d/tables';
-import { Toggle3DButton } from '../components/table3d/Toggle3DButton';
 import { CustomCardsOverlay } from '../components/CustomCardsOverlay';
 import { HowToOverlay } from '../components/HowTo';
 import { SystemMenu } from '../console/SystemMenu';
 import { BrezelbachBar } from '../console/BrezelbachBar';
 import { PieceSetQuick } from '../components/PieceSetQuick';
-import { SoundControl } from '../components/SoundControl';
+import { ConsoleSoundSheet } from '../console/ConsoleSoundSheet';
+import { KnsActionRow, KnsToggleRow, setBoard3D } from '@brett-und-blatt/ui';
 import { useDismiss } from '../components/useDismiss';
 import { t } from '../i18n';
 import { getActiveGame, resumeGame, saveProgress, startGame, type ActiveGame } from '../lib/activeGame';
@@ -271,6 +271,8 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   useDismiss(sideOpen, useCallback(() => setSideOpen(false), []), sideBox);
   // Systemmenü (#1883, N2): dasselbe Menü wie im Menü-Bereich, oben mit den Aktionen dieser Partie.
   const [systemOpen, setSystemOpen] = useState(false);
+  const [soundOpen, setSoundOpen] = useState(false);
+  const board3d = useBoard3D(info.id);
   const collapsedSideRef = useRef(false);
   useInputIntent((intent) => {
     if (intent === 'menu') {
@@ -905,15 +907,20 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           onClose={() => setSystemOpen(false)}
           contextTitle={t('play.systemContext')}
           context={
-            around && !result ? (
-              <>
-                {secondaryControls}
-                <div ref={setMenuHost} className="bub-game-menu" />
-              </>
-            ) : undefined
+            <>
+              <KnsActionRow label={t('sound.title')} hint={t('play.soundHint')} action={t('play.soundOpen')} onAction={() => setSoundOpen(true)} />
+              {can3D && !online?.display && <KnsToggleRow label={t('play.table3d')} checked={board3d} onChange={(on) => setBoard3D(info.id, on)} />}
+              {around && !result && (
+                <>
+                  {secondaryControls}
+                  <div ref={setMenuHost} className="bub-game-menu" />
+                </>
+              )}
+            </>
           }
         />
       )}
+      {soundOpen && <ConsoleSoundSheet gameId={info.id} isClient={isClient} ownMusic={info.ownMusic} onClose={() => setSoundOpen(false)} />}
       {/* Eingeklappt (Hochformat: Leiste oben, Querformat: Schiene links) liegt alles hinter ☰; die Seitenleiste ist eine Spalte. */}
       <div ref={sideBox} className={collapsedSide ? 'relative flex-none' : 'contents'}>
       {collapsedSide && (
@@ -1010,14 +1017,17 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             </footer>
           )}
           {online?.chat && !collapsedSide && <div className={`flex flex-none ${around ? '' : 'ml-auto'}`}>{online.chat(around)}</div>}
-          {can3D && !online?.display && <Toggle3DButton gameId={info.id} />}
           {!online?.display && (
             <Button variant="ghost" className={`px-3 text-lg ${around || (online?.chat && !collapsedSide) ? '' : 'ml-auto'}`} aria-label={t('howto.open')} title={t('howto.open')} onClick={() => { setShowHowTo(true); setSideOpen(false); }}>
               ?
             </Button>
           )}
           {!collapsedSide && !online?.display && <BrezelbachBar inGame />}
-          <SoundControl gameId={info.id} isClient={isClient} ownMusic={info.ownMusic} inBar={around} />
+          {!around && !collapsedSide && (
+            <Button variant="ghost" className="px-3" aria-label={t('play.more')} title={t('play.more')} aria-haspopup="dialog" aria-expanded={systemOpen} onClick={() => setSystemOpen(true)}>
+              ⋯
+            </Button>
+          )}
           {session.timed && !result && !online && (
             <Button
               variant="ghost"
