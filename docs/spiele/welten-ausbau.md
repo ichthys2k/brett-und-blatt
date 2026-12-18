@@ -429,7 +429,7 @@ Begründung kurz: Abhängigkeiten zuerst (N, I1 vor E), dann das, was Kinder am 
 ## 6. Offene Entscheidungen für Cornelius
 
 1. **Haltbarkeit von Werkzeugen:** *entschieden (18.12.)*: Abnutzung mit verlustfreier Reparatur.
-2. **Wasser:** abgeleitetes Gleichgewicht ohne Netzverkehr (Empfehlung) oder echter, serverseitig getakteter Wasserfluss?
+2. **Wasser:** *entschieden (18.12.)*: berechnetes Gleichgewicht ohne Netzverkehr.
 3. **Helligkeit:** Wie dunkel darf es nachts und in Höhlen werden (Vorschlag Untergrenze 0,22, Schalter „Nacht heller“)?
 4. **Behälter-Name:** „Kiste“ statt „Truhe“, um die Leitplanke „keine Truhen“ nicht zu verwässern – einverstanden?
 5. **Bau-Rechte:** drei Stufen (schauen, bauen, großbauen) und Standard „bauen“ in Räumen mit Fremden; Auswahlgröße für Kinderräume 8 × 8 × 8, sonst 16 × 16 × 16?
