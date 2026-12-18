@@ -17,6 +17,9 @@
  *   - `zeichen`: Vergleichszeichen nach dem Vorzeichen der Lösung, negativ „<“, null „=“, positiv „>“; Lösung meist `vergleich(a; b)`.
  *     Falschantworten sind die beiden anderen Zeichen (auch ohne Fehlerregeln). Getippt zählen die Zeichen und Wörter („kleiner“,
  *     „größer“, „gleich“), mit „zeichen!“ nur die Zeichen; „≤“ und „≥“ zählen nie.
+ *   - `rest` (#1776): Division mit Rest. Die Lösung hat zwei Ausdrücke, „Quotient; Rest“ (z. B. `q; r` mit `a = q*b + r` als berechneter
+ *     Variable), beide ganz und ab 0. Die Antwort heißt „105 R 4“, ohne Rest („r = 0“) nur „105“. Getippt zählen „105 R 4“, „105 R4“,
+ *     „105 Rest 4“ und „105 r 4“. Typische Fehler (Fehlerregeln) ersetzen den Quotienten, der Rest bleibt.
  * - Bedingungen: je Zeile ein Vergleich, z. B. `a + b < n` oder `ggT(a; n) = 1`.
  * - Fehler (#1128): je Zeile `kennung = Ausdruck`, z. B. `nenner-addiert = (a+b)/(2*n)` (Katalog in `errors.ts`).
  * - Bild (#1190): eine Zeichnung mit Ausdrücken, z. B. `uhr(h; m)` oder `zehnerfeld(a)` (Katalog in `figures.ts`); die Aufgabe trägt dann
@@ -68,6 +71,8 @@ export interface CompiledTemplate {
   source: TaskTemplateSource;
   vars: VarSpec[];
   solution: Expr;
+  /** Bei Format `rest` der Ausdruck für den Rest (zweiter Teil der Lösung, #1776). */
+  remainder?: Expr;
   format: NumberFormat;
   /** Format mit „!“ (z. B. „bruch!“): getippte Antworten müssen so geschrieben sein (#1129). */
   strict: boolean;
@@ -90,6 +95,8 @@ export interface TaskInstance {
   answer: string;
   format: NumberFormat;
   strict: boolean;
+  /** Bei Format `rest` der Rest (`value` ist der Quotient, #1776). */
+  remainder?: Rational;
   /** Bei Format `wurzel` die exakte Lösung a·√b (`value` ist dann ihre Dezimalnäherung, #1728). */
   surd?: Surd;
   /** Belegung der Variablen (für Fehlerregeln, #1128). */
@@ -98,6 +105,12 @@ export interface TaskInstance {
   figure?: string;
   /** Antwort-Werkzeug (#1775) mit eingesetzten Zahlen, z. B. `schriftlich(minus; 532; 278)`. */
   tool?: string;
+}
+
+/** Antwort einer Division mit Rest (#1776): „105 R 4“, ohne Rest nur „105“. */
+export function restAnswerText(quotient: Rational, remainder: Rational): string {
+  const q = formatRational(quotient);
+  return remainder.n === 0 ? q : `${q} R ${formatRational(remainder)}`;
 }
 
 /** Zeilen bzw. durch „;“ getrennte Teile, außer „;“ in Klammern (Funktionswerte). */
@@ -172,7 +185,16 @@ export function compileTemplate(source: TaskTemplateSource): CompiledTemplate {
     return e;
   };
   if (!source.solution.trim()) throw new MathError('Lösung fehlt');
-  const solution = known(parseExpr(source.solution), 'Lösung');
+  const format = parseFormat((source.format ?? '').trim().replace(/!$/, ''), 'Format');
+  let solutionText = source.solution;
+  let remainder: Expr | undefined;
+  if (format === 'rest') {
+    const parts = splitStatements(source.solution);
+    if (parts.length !== 2) throw new MathError('Format rest: Lösung als „Quotient; Rest“ erwartet (zwei Ausdrücke)');
+    solutionText = parts[0]!;
+    remainder = known(parseExpr(parts[1]!), 'Rest');
+  }
+  const solution = known(parseExpr(solutionText), 'Lösung');
   const conditions = splitStatements(source.conditions ?? '').map((c) => {
     const cond = parseCondition(c);
     known(cond.a, 'Bedingung');
@@ -204,7 +226,7 @@ export function compileTemplate(source: TaskTemplateSource): CompiledTemplate {
   if (figure) for (const arg of figure.args) known(arg, 'Bild');
   const tool = parseToolField(source.tool ?? '');
   if (tool) for (const arg of tool.args) known(arg, 'Werkzeug');
-  return { source, vars, solution, format: parseFormat(formatText.replace(/!$/, ''), 'Format'), strict, conditions, placeholders, errors, ...(figure ? { figure } : {}), ...(tool ? { tool } : {}) };
+  return { source, vars, solution, ...(remainder ? { remainder } : {}), format, strict, conditions, placeholders, errors, ...(figure ? { figure } : {}), ...(tool ? { tool } : {}) };
 }
 
 /** Feld „Bild“: `name(ausdruck; ausdruck …)`; leer ergibt null. */
@@ -283,6 +305,8 @@ export function instantiate(template: CompiledTemplate, rng: Rng, tries = 200): 
       if (!template.conditions.every((c) => checkCondition(c, scope))) continue;
       const root = template.format === 'wurzel' ? evalSurd(template.solution, scope) : undefined;
       const value = root ? approxRational(surdToNumber(root)) : evalExpr(template.solution, scope);
+      const remainder = template.remainder ? evalExpr(template.remainder, scope) : undefined;
+      if (remainder && (value.d !== 1 || value.n < 0 || remainder.d !== 1 || remainder.n < 0)) throw new MathError('Division mit Rest: Quotient und Rest müssen ganze Zahlen ab 0 sein');
       let prompt = '';
       let last = 0;
       for (const p of template.placeholders) {
@@ -305,7 +329,7 @@ export function instantiate(template: CompiledTemplate, rng: Rng, tries = 200): 
         const problem = answerToolError(tool);
         if (problem) throw new MathError(problem);
       }
-      return { prompt: texifyFractions(prompt.trim()), value, answer: root ? formatSurd(root) : formatRational(value, template.format), format: template.format, strict: template.strict, scope, ...(root ? { surd: root } : {}), ...(figure ? { figure } : {}), ...(tool ? { tool } : {}) };
+      return { prompt: texifyFractions(prompt.trim()), value, answer: root ? formatSurd(root) : remainder ? restAnswerText(value, remainder) : formatRational(value, template.format), format: template.format, strict: template.strict, scope, ...(remainder ? { remainder } : {}), ...(root ? { surd: root } : {}), ...(figure ? { figure } : {}), ...(tool ? { tool } : {}) };
     } catch (e) {
       if (!(e instanceof MathError)) throw e;
     }
@@ -450,7 +474,8 @@ export function trapAnswers(template: CompiledTemplate, task: TaskInstance): Tra
       } else {
         const value = evalExpr(rule.expr, task.scope);
         if (cmp(value, task.value) === 0) continue;
-        text = formatRational(value, task.format);
+        text = task.remainder ? (value.d === 1 && value.n >= 0 ? restAnswerText(value, task.remainder) : '') : formatRational(value, task.format);
+        if (!text) continue;
       }
       if (seen.has(text)) continue;
       seen.add(text);
@@ -493,6 +518,24 @@ function nearbySurds(root: Surd, rng: Rng, count: number): string[] {
   return out.slice(0, count);
 }
 
+/** Falschantworten zu „q R r“ (#1776): Quotient oder Rest verschoben, Rest vergessen oder Rest und Quotient vertauscht. */
+function nearbyRests(q: number, r: number, rng: Rng, count: number): string[] {
+  const correct = restAnswerText(rat(q), rat(r));
+  const out: string[] = [];
+  const add = (cq: number, cr: number) => {
+    if (cq < 0 || cr < 0) return;
+    const text = restAnswerText(rat(cq), rat(cr));
+    if (text !== correct && !out.includes(text)) out.push(text);
+  };
+  const first: [number, number][] = [[q + 1, r], [q - 1, r], [q, r + 1], [q, r - 1], [q, 0], [q + 1, r + 1], [q - 1, r + 1], [q * 10, r]];
+  for (const [a, b] of rng.shuffle(first)) add(a, b);
+  for (let k = 2; out.length < count && k <= 12; k++) {
+    add(q + k, r);
+    add(q - k, r);
+  }
+  return out.slice(0, count);
+}
+
 /**
  * Glaubwürdige Falschantworten zu einer Lösung, im selben Format: bei ganzen Zahlen Nachbarn, bei Brüchen veränderte Zähler und
  * Nenner bzw. der Kehrwert, bei Dezimalzahlen eine verschobene Kommastelle, bei Geld ± 0,10 €, ± 1,00 € und das verschobene Komma
@@ -502,8 +545,9 @@ function nearbySurds(root: Surd, rng: Rng, count: number): string[] {
 /** So viele Abstände je Seite prüft `nearbyAnswers` bei ganzen Zahlen höchstens. */
 export const NEARBY_STEPS = 24;
 
-export function nearbyAnswers(value: Rational, format: NumberFormat, rng: Rng, count: number, root?: Surd): string[] {
+export function nearbyAnswers(value: Rational, format: NumberFormat, rng: Rng, count: number, root?: Surd, remainder?: Rational): string[] {
   if (root && root.b > 1) return nearbySurds(root, rng, count);
+  if (remainder && value.d === 1) return nearbyRests(value.n, remainder.n, rng, count);
   const candidates: Rational[] = [];
   const push = (r: Rational) => candidates.push(r);
   const tryPush = (f: () => Rational) => {

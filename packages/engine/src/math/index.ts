@@ -41,6 +41,7 @@ export {
   templateProblem,
   templateExample,
   nearbyAnswers,
+  restAnswerText,
   trapAnswers,
   type TrapAnswer,
   splitStatements,

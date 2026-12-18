@@ -30,7 +30,11 @@ import {
   KnsTile,
   KnsToggleRow,
   KnsToolbar,
+  WRITTEN_MODES,
+  WrittenCalcLazy,
+  type WrittenMode,
 } from "@brett-und-blatt/ui";
+import { parseAnswerTool, type SubtractionMethod } from "@brett-und-blatt/engine";
 import { useState } from "react";
 import { paths } from "../lib/router";
 import { ConsoleFrame } from "./ConsoleFrame";
@@ -50,6 +54,7 @@ const CATEGORIES = [
   { id: "meldungen", label: "Meldungen", icon: "💬" },
   { id: "formular", label: "Formular", icon: "✏️" },
   { id: "tisch", label: "Spieltisch", icon: "🎲" },
+  { id: "rechnen", label: "Rechnen", icon: "✏️" },
 ] as const;
 
 type CategoryId = (typeof CATEGORIES)[number]["id"];
@@ -554,6 +559,63 @@ function Table() {
   );
 }
 
+const WRITTEN_EXAMPLES = {
+  plus: "schriftlich(plus; 4728; 396; 85)",
+  minus: "schriftlich(minus; 532; 278)",
+  mal: "schriftlich(mal; 352; 23)",
+  geteilt: "schriftlich(geteilt; 840; 8)",
+  geteiltRest: "schriftlich(geteilt; 844; 8)",
+} as const;
+
+/** Antwort-Werkzeug „Schriftlich rechnen“ (#1776): alle vier Rechenarten, die Verfahren der Subtraktion und die drei Modi. */
+function Written() {
+  const [op, setOp] = useState<"plus" | "minus" | "mal" | "geteilt">("minus");
+  const [rest, setRest] = useState(true);
+  const [method, setMethod] = useState<SubtractionMethod>("abziehen-entbuendeln");
+  const [mode, setMode] = useState<WrittenMode>("guided");
+  const [answer, setAnswer] = useState<string | null>(null);
+  const spec = op === "geteilt" && rest ? WRITTEN_EXAMPLES.geteiltRest : WRITTEN_EXAMPLES[op];
+  const tool = parseAnswerTool(spec)!;
+  return (
+    <>
+      <KnsSection title="Aufgabe und Modus" hint="Das Werkzeug zeigt die Aufgabe auf Karopapier; die Antwort geht über onSubmit zurück.">
+        <KnsChoiceRow
+          label="Rechenart"
+          value={op}
+          onChange={(value) => { setOp(value); setAnswer(null); }}
+          choices={[
+            { value: "plus", label: "Addition" },
+            { value: "minus", label: "Subtraktion" },
+            { value: "mal", label: "Multiplikation" },
+            { value: "geteilt", label: "Division" },
+          ]}
+        />
+        {op === "geteilt" && <KnsToggleRow label="Mit Rest" hint="844 : 8 = 105 R 4" checked={rest} onChange={(value) => { setRest(value); setAnswer(null); }} />}
+        {op === "minus" && (
+          <KnsChoiceRow
+            label="Verfahren"
+            value={method}
+            onChange={(value) => { setMethod(value); setAnswer(null); }}
+            choices={[
+              { value: "abziehen-entbuendeln", label: "Abziehen, entbündeln" },
+              { value: "ergaenzen-erweitern", label: "Ergänzen, erweitern" },
+              { value: "abziehen-erweitern", label: "Abziehen, erweitern" },
+              { value: "ergaenzen-entbuendeln", label: "Ergänzen, entbündeln" },
+            ]}
+          />
+        )}
+        <KnsChoiceRow label="Modus" value={mode} onChange={(value) => { setMode(value); setAnswer(null); }} choices={WRITTEN_MODES.map((m) => ({ value: m.value, label: m.label }))} />
+      </KnsSection>
+      <KnsSection title="WrittenCalc" hint={`Aufgabe: ${spec}`}>
+        <div className="p-4">
+          <WrittenCalcLazy spec={spec} tool={tool} mode={mode} autoFocus={false} settings={{ subtractionMethod: method }} onSubmit={setAnswer} />
+          {answer !== null && <p role="status">Abgegebene Antwort: {answer}</p>}
+        </div>
+      </KnsSection>
+    </>
+  );
+}
+
 /** Schauseite der Bausteine in der Konsolen-Oberfläche. */
 export function Gallery() {
   const [category, setCategory] = useState<CategoryId>("knoepfe");
@@ -576,6 +638,7 @@ export function Gallery() {
           {category === "meldungen" && <Notices />}
           {category === "formular" && <Form />}
           {category === "tisch" && <Table />}
+          {category === "rechnen" && <Written />}
         </KnsSplit>
       </KnsPage>
     </ConsoleFrame>

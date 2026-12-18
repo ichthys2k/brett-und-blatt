@@ -100,13 +100,13 @@ export function answerToolError(spec: string): string | null {
 
 /**
  * Die Antwort, die das Werkzeug am Ende liefert: bei „schriftlich“ das Ergebnis des Verfahrens, z. B. „254“ und bei Division mit Rest
- * „105 R 4“ (die Schreibweise des Verfahrens; die Vorlagen haben dafür noch kein eigenes Antwortformat).
+ * „105 R 4“ (die Schreibweise des Verfahrens; Vorlagen dafür nutzen das Format `rest`).
  */
 export function answerToolResult(tool: AnswerTool): string {
   return writtenLayout(tool.task).result;
 }
 
-/** Hat die Aufgabe einen Rest (nur Division)? Dann passt `answerToolResult` nicht zu einer Vorlagen-Lösung als einzelne Zahl. */
+/** Hat die Aufgabe einen Rest (nur Division)? Dann muss die Vorlage das Format `rest` haben. */
 export function answerToolHasRemainder(tool: AnswerTool): boolean {
   return tool.task.op === 'div' && tool.task.operands[0]! % tool.task.operands[1]! !== 0;
 }

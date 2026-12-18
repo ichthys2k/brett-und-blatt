@@ -132,10 +132,11 @@ export function parseRational(input: string): Rational | null {
 /**
  * So wird eine Zahl gezeigt: ganz/Bruch (`auto`), immer als Bruch, gemischte Zahl, Dezimalzahl, Prozent, Geldbetrag mit zwei
  * Nachkommastellen (`geld`), ganze Zahl in Dreiergruppen (`gegliedert`) oder Vergleichszeichen (`zeichen`: „<“, „=“, „>“ nach dem
- * Vorzeichen des Werts, #1387) oder `wurzel` (a·√b, exakt über `evalSurd`; als reiner Bruch wie `auto`, #1728).
+ * Vorzeichen des Werts, #1387) oder `wurzel` (a·√b, exakt über `evalSurd`; als reiner Bruch wie `auto`, #1728) oder `rest` (Division mit Rest, „105 R 4"; der Wert ist der
+ * Quotient, den Rest trägt die Aufgabe, #1776).
  */
-export type NumberFormat = 'auto' | 'bruch' | 'gemischt' | 'dezimal' | 'prozent' | 'geld' | 'gegliedert' | 'zeichen' | 'wurzel';
-export const NUMBER_FORMATS: readonly NumberFormat[] = ['auto', 'bruch', 'gemischt', 'dezimal', 'prozent', 'geld', 'gegliedert', 'zeichen', 'wurzel'];
+export type NumberFormat = 'auto' | 'bruch' | 'gemischt' | 'dezimal' | 'prozent' | 'geld' | 'gegliedert' | 'zeichen' | 'wurzel' | 'rest';
+export const NUMBER_FORMATS: readonly NumberFormat[] = ['auto', 'bruch', 'gemischt', 'dezimal', 'prozent', 'geld', 'gegliedert', 'zeichen', 'wurzel', 'rest'];
 
 const minus = (s: string): string => s.replace(/^-/, '−');
 

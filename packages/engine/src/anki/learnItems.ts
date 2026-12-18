@@ -709,7 +709,7 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
       // Erst typische Fehler aus den Fehlerregeln (#1128), dann Antworten aus der Nähe der Lösung im selben Format; nie aus anderen Aufgaben.
       for (const { base, task, compiled } of taskInstances(item, rng)) {
         const traps = rng.shuffle(trapAnswers(compiled, task)).slice(0, wrongCount);
-        const near = nearbyAnswers(task.value, task.format, rng, wrongCount + traps.length, task.surd).filter((w) => !traps.some((t) => t.text === w));
+        const near = nearbyAnswers(task.value, task.format, rng, wrongCount + traps.length, task.surd, task.remainder).filter((w) => !traps.some((t) => t.text === w));
         // Brüche als Formel (#1181); getippte Antworten prüft `checkTypedAnswer` weiter gegen „3/4“.
         const wrong = [...traps.map((t) => t.text), ...near].slice(0, wrongCount).map(fractionToTex);
         // Sprechbare Teile (#1505): Sie reisen im Wert der Option mit, damit auch Server und andere Geräte sie haben.
