@@ -37,3 +37,13 @@ export {
   type KloetzchenState,
 } from './world';
 export type { KloetzchenGameEvent } from './kreislauf';
+export {
+  KLOETZCHEN_VARIANT,
+  LOBBY_BUILD_SWITCH_KEY,
+  lobbyBuildEnabled,
+  nearestSiteIndex,
+  startFromSearch,
+  type KloetzchenVariant,
+} from './variante';
+export { DORF_TISCHE, tablesEnabled, type DorfTisch } from './dorfTische';
+export type { KloetzchenStoreProfile } from './storage';

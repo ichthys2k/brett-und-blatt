@@ -4,7 +4,7 @@
 // Springen, alle Kameramodi, Kurse, Leistungsbudget (`PERF_BUDGET`) sowie `window.__worldContext`.
 //
 //   corepack pnpm --filter @brett-und-blatt/web build
-//   node scripts/welt-rauchtest.mjs [spielwiese | gipfelhuepfer | brezelbach-3d | kloetzchenland | sammelfieber]
+//   node scripts/welt-rauchtest.mjs [spielwiese | gipfelhuepfer | brezelbach-3d | kloetzchenland | sammelfieber | dorf]
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -21,7 +21,7 @@ const camerasToCheck = isPlayground
   ? ['first', 'side25d', 'topdown', 'vrDiorama', 'third']
   : target === 'brezelbach-3d'
     ? ['third', 'vrDiorama', 'topdown']
-    : target === 'kloetzchenland'
+    : target === 'kloetzchenland' || target === 'dorf'
       ? ['third', 'vrDiorama', 'first']
       : target === 'sammelfieber'
         ? ['third', 'vrDiorama', 'topdown']
@@ -119,7 +119,7 @@ function assert(cond, msg) {
 }
 
 /** Welten mit HUD (`WorldInfo.hud`, H2 #1805): Touch-Steuerung aus der HUD-Aufstellung, Reaktionen im Radialmenü. */
-const hudWorld = target === 'kloetzchenland' || target === 'gipfelhuepfer';
+const hudWorld = target === 'kloetzchenland' || target === 'dorf' || target === 'gipfelhuepfer';
 const JUMP_SELECTOR = '.w3d-touch-btn-jump, .hud-thumb[data-hud-thumb="jump"]';
 const TOUCH_BUTTON_SELECTOR = '.w3d-touch-btn, .hud-thumb';
 
@@ -195,13 +195,13 @@ try {
     assert(startCtx && startCtx.player, 'Desktop: __worldContext.player fehlt');
     assert(startCtx.worldId === expectedWorldId, `Desktop: unerwartete worldId=${startCtx.worldId}`);
 
-    if (target === 'kloetzchenland') {
+    if (target === 'kloetzchenland' || target === 'dorf') {
       // Schnellleiste aus hud.ts (#1804): Platz 3 ist Fachwerk.
       await page.locator('[data-hud-slot="3"]').click();
     } else {
       await page.locator(stageSelector).click();
     }
-    const walkKey = isPlayground || target === 'kloetzchenland' ? 'KeyW' : 'KeyD';
+    const walkKey = isPlayground || target === 'kloetzchenland' || target === 'dorf' ? 'KeyW' : 'KeyD';
     await page.keyboard.down(walkKey);
     const walkClips = new Set();
     for (let i = 0; i < 9; i += 1) {
@@ -368,8 +368,8 @@ try {
 
     const cx = stickBox.x + stickBox.width / 2;
     const cy = stickBox.y + stickBox.height / 2;
-    const dragDx = isPlayground || target === 'kloetzchenland' ? 0 : 36;
-    const dragDy = isPlayground || target === 'kloetzchenland' ? -36 : 0;
+    const dragDx = isPlayground || (target === 'kloetzchenland' || target === 'dorf') ? 0 : 36;
+    const dragDy = isPlayground || (target === 'kloetzchenland' || target === 'dorf') ? -36 : 0;
     await page.mouse.move(cx, cy);
     await page.mouse.down();
     await page.mouse.move(cx + dragDx, cy + dragDy, { steps: 6 });

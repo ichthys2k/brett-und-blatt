@@ -2052,6 +2052,22 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1
 
+  packages/worlds/dorf:
+    dependencies:
+      '@brett-und-blatt/engine':
+        specifier: workspace:*
+        version: link:../../engine
+      '@brett-und-blatt/welt3d':
+        specifier: workspace:*
+        version: link:../../welt3d
+      '@brett-und-blatt/world-kloetzchenland':
+        specifier: workspace:*
+        version: link:../kloetzchenland
+    devDependencies:
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+
   packages/worlds/gipfelhuepfer:
     dependencies:
       '@brett-und-blatt/engine':

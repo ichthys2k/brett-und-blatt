@@ -1,0 +1,95 @@
+import { DORF_TISCHE, type DorfTisch } from './dorfTische';
+import { DEFAULT_KLOETZCHEN_SEED, KLOETZCHEN_STORAGE_KEY } from './storage';
+
+/*
+ * Ausprägung der Voxel-Bühne (#1836): Dieselbe Bühne trägt Klötzchenland (Zufallsgelände, frei bauen) und
+ * „Dorf Brezelbach“ (feste Karte, Lobby ohne Bauen). Eine Welt reicht ihre Ausprägung als `variant` an
+ * `KloetzchenWorldView`; ohne Angabe gilt `KLOETZCHEN_VARIANT`. Rein, ohne three und DOM.
+ */
+
+export interface KloetzchenVariant {
+  /** Welt-id (für `data-world-stage`). */
+  id: string;
+  /** Anzeigename in der Kopfzeile und in Rückfragen. */
+  name: string;
+  /** Schlüssel im localStorage für den gespeicherten Stand. */
+  storageKey: string;
+  /** Seed eines frischen Stands (bei fester Karte bestimmt er die Landschaft). */
+  seed: string;
+  /** Lobby: Bauen und Abbauen sind aus, solange es nicht ausdrücklich eingeschaltet ist. */
+  lobby: boolean;
+  /** Ob Gäste im frischen Stand mitbauen dürfen. */
+  allowGuestsBuild: boolean;
+  /** Startpunkt `[x, z]`, die Höhe findet die Bühne selbst. */
+  spawn: readonly [number, number];
+  /** Spieltische (Plätze `[x, z]` und Spiele in gleicher Reihenfolge). */
+  tableSites: readonly (readonly [number, number])[];
+  tables: readonly DorfTisch[];
+  /** Ortsname an einer Stelle (Kopfzeile), falls die Welt Orte kennt. */
+  zoneAt?: (x: number, z: number) => string;
+  resetTitle: string;
+  resetText: string;
+}
+
+export const KLOETZCHEN_VARIANT: KloetzchenVariant = {
+  id: 'kloetzchenland',
+  name: 'Klötzchenland',
+  storageKey: KLOETZCHEN_STORAGE_KEY,
+  seed: DEFAULT_KLOETZCHEN_SEED,
+  lobby: false,
+  allowGuestsBuild: true,
+  spawn: [8, 8],
+  tableSites: [
+    [13, 5],
+    [13, 8],
+    [13, 11],
+  ],
+  tables: DORF_TISCHE,
+  resetTitle: 'Klötzchenland zurücksetzen?',
+  resetText: 'Dadurch werden alle gesetzten und abgebauten Blöcke auf die Startlandschaft zurückgesetzt.',
+};
+
+/** Index des nächsten Tischplatzes oder `null`, wenn keiner innerhalb von `radius` Blöcken liegt. */
+export function nearestSiteIndex(
+  sites: readonly (readonly [number, number])[],
+  x: number,
+  z: number,
+  radius = 2.6,
+): number | null {
+  let best: number | null = null;
+  let bestD = radius * radius;
+  sites.forEach(([sx, sz], i) => {
+    const d = (x - (sx + 0.5)) ** 2 + (z - (sz + 0.5)) ** 2;
+    if (d <= bestD) {
+      bestD = d;
+      best = i;
+    }
+  });
+  return best;
+}
+
+/**
+ * Bauen in der Lobby: aus, außer `?bauen=1` in der Adresse oder gespeichert `1` unter
+ * `brett-und-blatt:bauen` (Prüf- und Entwicklerschalter, kein Spielerschalter).
+ */
+export const LOBBY_BUILD_SWITCH_KEY = 'brett-und-blatt:bauen';
+
+export function lobbyBuildEnabled(search: string = typeof location !== 'undefined' ? location.search + location.hash : ''): boolean {
+  const q = /[?&]bauen=([^&#]*)/.exec(search)?.[1];
+  if (q === '1' || q === 'an') return true;
+  if (q === '0' || q === 'aus') return false;
+  try {
+    return globalThis.localStorage?.getItem(LOBBY_BUILD_SWITCH_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Startpunkt aus der Adresse (`?start=x,z`, Blöcke): für Rundgänge, Bildschirmfotos und Prüfungen.
+ * Gilt nur in Ausprägungen mit fester Karte (`lobby`); sonst `null`.
+ */
+export function startFromSearch(search: string = typeof location !== 'undefined' ? location.search + location.hash : ''): readonly [number, number] | null {
+  const m = /[?&]start=(-?\d{1,4}),(-?\d{1,4})(?:[&#]|$)/.exec(search);
+  return m ? [Number(m[1]), Number(m[2])] : null;
+}

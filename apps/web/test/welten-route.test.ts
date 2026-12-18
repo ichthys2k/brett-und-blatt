@@ -47,7 +47,7 @@ describe('Welten-Routing & Lazy-Katalog (#1618, #1621)', () => {
     expect(parseRoute('#/welt/kloetzchenland')).toEqual({ name: 'world', worldId: 'kloetzchenland' });
 
     expect(worldInfos.length).toBeGreaterThanOrEqual(3);
-    expect(publishedWorlds.map((w) => w.id).sort()).toEqual(['brezelbach-3d', 'gipfelhuepfer', 'kloetzchenland', 'sammelfieber']);
+    expect(publishedWorlds.map((w) => w.id).sort()).toEqual(['brezelbach-3d', 'dorf', 'gipfelhuepfer', 'kloetzchenland', 'sammelfieber']);
   });
 
   it('bietet die Rubrik Welten & Abenteuer, Suche/Spielerzahl-Filter und den Schul-Schalter welten-speichern', () => {
@@ -55,7 +55,7 @@ describe('Welten-Routing & Lazy-Katalog (#1618, #1621)', () => {
     expect(parseFilter('worlds')).toBe('worlds');
     expect(parseFilter('welten')).toBe('worlds');
     expect(filterWorlds(publishedWorlds, 4, 'voxel').map((w) => w.id)).toEqual(['kloetzchenland']);
-    expect(filterWorlds(publishedWorlds, 20, '')).toEqual([]);
+    expect(filterWorlds(publishedWorlds, 100, '')).toEqual([]);
     expect('welten-speichern' in FEATURES).toBe(true);
     expect(featuresFromEnv('').has('welten-speichern')).toBe(false);
     expect(featuresFromEnv('welten-speichern').has('welten-speichern')).toBe(true);
