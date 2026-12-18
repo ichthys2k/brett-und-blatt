@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph9-01-paare","name":"Physik Klasse 9 – Stromkreis und Bauteile (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph9-01:p-lampe	Brett & Blatt::Physik::Stromkreis und Bauteile	Schaltzeichen: Kreis mit einem Kreuz darin	Lampe	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-01:p-batterie	Brett & Blatt::Physik::Stromkreis und Bauteile	Schaltzeichen: zwei parallele Striche, ein langer dünner und ein kurzer dicker	Batterie	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-01:p-schalter	Brett & Blatt::Physik::Stromkreis und Bauteile	Schaltzeichen: unterbrochene Linie mit einem schräg abstehenden Strich	Schalter	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-01:p-kupfer	Brett & Blatt::Physik::Stromkreis und Bauteile	Eine Kupfermünze im Prüfkreis	Leiter	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-01:p-gummi	Brett & Blatt::Physik::Stromkreis und Bauteile	Ein Gummiband im Prüfkreis	Nichtleiter	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-01:p-graphit	Brett & Blatt::Physik::Stromkreis und Bauteile	Eine Bleistiftmine (Graphit) im Prüfkreis	Leiter	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-01:p-glas	Brett & Blatt::Physik::Stromkreis und Bauteile	Ein Glasstab im Prüfkreis	Nichtleiter	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-01:p-pumpe	Brett & Blatt::Physik::Stromkreis und Bauteile	Im Wassermodell: die Pumpe	Batterie	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-01:p-hahn	Brett & Blatt::Physik::Stromkreis und Bauteile	Im Wassermodell: der Absperrhahn	Schalter	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-01:p-rad	Brett & Blatt::Physik::Stromkreis und Bauteile	Im Wassermodell: das Wasserrad	Lampe	fach::physik klasse::9 niveau::m niveau::e

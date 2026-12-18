@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph9-08-merkkaesten","name":"Physik Klasse 9 – Energie quantitativ (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph9-08:mk-lage	Brett & Blatt::Physik::Energie quantitativ	Die Lageenergie eines Körpers mit der Masse m in der Höhe h über dem {{c1::Nullniveau}} ist E = {{c2::m · g · h}}. Der Ortsfaktor beträgt bei uns etwa g = {{c3::9,81 N/kg}}, die Einheit der Energie ist das {{c4::Joule}}.	Lageenergie	Ein Körper mit 5 kg wird um 2 m angehoben: 5 kg · 9,81 N/kg · 2 m = 98,1 J.			fach::physik klasse::9 niveau::e
+bub:physik:ph9-08:mk-leistung	Brett & Blatt::Physik::Energie quantitativ	Die Leistung ist der {{c1::Energieumsatz}} je Zeit: P = {{c2::ΔE : Δt}}. Ihre Einheit ist das {{c3::Watt}}, 1 W = {{c4::1 J je Sekunde}}. Eine Kilowattstunde ist dagegen eine {{c5::Energie}}.	Leistung	Ein Motor setzt in 20 s genau 600 J um: P = 600 J : 20 s = 30 W.			fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-08:mk-bilanz	Brett & Blatt::Physik::Energie quantitativ	Die {{c1::zugeführte}} Energie ist gleich der {{c2::nutzbaren}} Energie plus dem {{c3::Verlust}}. Der Verlust ist {{c4::thermische}} Energie in der Umgebung. Insgesamt bleibt die Energie {{c5::erhalten}}.	Energiebilanz	Ein Motor nimmt 1000 J auf und hebt eine Last um 800 J Lageenergie: Der Verlust beträgt 200 J.			fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-08:mk-wirkungsgrad	Brett & Blatt::Physik::Energie quantitativ	Zusatz: Der Wirkungsgrad ist {{c1::nutzbare}} Energie geteilt durch {{c2::zugeführte}} Energie. Er ist immer {{c3::kleiner als 1}} (unter 100 %), weil jedes Gerät {{c4::Verluste}} hat.	Wirkungsgrad	Von 400 J zugeführter Energie sind 100 J nutzbar: Der Wirkungsgrad beträgt 100 : 400 = 25 %.			fach::physik klasse::9 niveau::e

@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph9-09-paare","name":"Physik Klasse 9 – Energieversorgung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph9-09:p-kohle	Brett & Blatt::Physik::Energieversorgung	Kohlekraftwerk	Chemische Energie der Kohle → thermische → Bewegungs- → elektrische Energie	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-09:p-wasser	Brett & Blatt::Physik::Energieversorgung	Wasserkraftwerk	Lageenergie des Wassers im Stausee → Bewegungsenergie → elektrische Energie	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-09:p-kern	Brett & Blatt::Physik::Energieversorgung	Kernkraftwerk	Kernenergie des Brennstoffs → thermische → Bewegungs- → elektrische Energie	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-09:p-gas	Brett & Blatt::Physik::Energieversorgung	Gaskraftwerk	Chemische Energie des Erdgases als Energieträger	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-09:p-turbine	Brett & Blatt::Physik::Energieversorgung	Turbine	Wird von Dampf oder Wasser angetrieben und nimmt Bewegungsenergie auf	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-09:p-kuehlturm	Brett & Blatt::Physik::Energieversorgung	Kühlturm	Gibt die nicht nutzbare Abwärme an die Umgebung ab	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-09:p-entwertung	Brett & Blatt::Physik::Energieversorgung	Energieentwertung	Energie verteilt sich als Wärme in der Umgebung und ist kaum nutzbar	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-09:p-wirkungsgrad	Brett & Blatt::Physik::Energieversorgung	Wirkungsgrad	Genutzte Energie geteilt durch zugeführte Energie, immer unter 100 %	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-09:p-wind	Brett & Blatt::Physik::Energieversorgung	Windkraftanlage (Zusatz)	Energieträger Wind: Bewegungsenergie der Luft wird in elektrische Energie umgewandelt	fach::physik klasse::9 niveau::e
+bub:physik:ph9-09:p-solar	Brett & Blatt::Physik::Energieversorgung	Solarzelle (Zusatz)	Energieträger Sonnenlicht: Strahlungsenergie wird in elektrische Energie umgewandelt	fach::physik klasse::9 niveau::e

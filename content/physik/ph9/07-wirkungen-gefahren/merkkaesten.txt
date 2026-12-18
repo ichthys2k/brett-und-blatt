@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph9-07-merkkaesten","name":"Physik Klasse 9 – Wirkungen und Gefahren des Stroms (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph9-07:mk-wirkungen	Brett & Blatt::Physik::Wirkungen und Gefahren des Stroms	Fließt Strom durch einen Draht, erwärmt er sich: die {{c1::Wärmewirkung}}. Außerdem entsteht um jeden stromdurchflossenen Leiter ein {{c2::Magnetfeld}}: die {{c3::magnetische Wirkung}}. Toaster nutzen die {{c4::Wärmewirkung}}, Klingeln die magnetische.	Wirkungen des elektrischen Stroms	Im Toaster wird ein Draht heiß, in der Klingel zieht eine Spule den Klöppel an.			fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-07:mk-elektromagnet	Brett & Blatt::Physik::Wirkungen und Gefahren des Stroms	Ein Elektromagnet besteht aus einer {{c1::Spule}} mit einem {{c2::Eisenkern}}. Er ist nur magnetisch, solange {{c3::Strom fließt}}. Er wird stärker durch mehr {{c4::Windungen}} und eine größere Stromstärke.	Elektromagnet	Ein Kran kann mit einem Elektromagneten Schrott heben und durch Abschalten fallen lassen.			fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-07:mk-motor	Brett & Blatt::Physik::Wirkungen und Gefahren des Stroms	Im Elektromotor wirken die Magnetfelder einer {{c1::Spule}} und eines {{c2::Dauermagneten}} aufeinander. Die Spule dreht sich, wenn der Strom im richtigen Moment {{c3::umgepolt}} wird. Elektrische Energie wird in {{c4::Bewegungsenergie}} umgewandelt.	Elektromotor	Ventilatoren, Bohrmaschinen und Elektroautos haben Elektromotoren.			fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-07:mk-sicherheit	Brett & Blatt::Physik::Wirkungen und Gefahren des Stroms	Die {{c1::Sicherung}} unterbricht den Stromkreis bei zu großer {{c2::Stromstärke}} und schützt die Leitungen. Der {{c3::Schutzleiter}} verbindet das Metallgehäuse mit der Erde. Nach einem Stromunfall zuerst den {{c4::Stromkreis unterbrechen}}, dann Hilfe holen.	Sicherung, Schutzleiter und Verhalten	Wird ein Föhn nass, zuerst den Netzstecker ziehen oder die Sicherung ausschalten.			fach::physik klasse::9 niveau::g niveau::m niveau::e
