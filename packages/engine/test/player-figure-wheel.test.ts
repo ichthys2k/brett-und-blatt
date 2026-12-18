@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIGURE_CATALOG, reactionNeeds, reactionUnlock, type CrestProgress, FIGURE_REACTIONS, DEFAULT_WHEEL, WHEEL_SLOTS, figureClipFor, parseWheel, reactionClip, sanitizeWheel, serializeWheel, setWheelSlot } from '../src';
+import { FIGURE_CATALOG, reactionNeeds, reactionUnlock, danceUnlock, unlockedDances, DANCE_CLIPS, type CrestProgress, FIGURE_REACTIONS, DEFAULT_WHEEL, WHEEL_SLOTS, figureClipFor, parseWheel, reactionClip, sanitizeWheel, serializeWheel, setWheelSlot } from '../src';
 
 describe('Reaktionsrad der Spielfigur', () => {
   it('jede Startreaktion hat eine eindeutige Kennung, Beschriftung und einen bekannten Clip', () => {
@@ -75,5 +75,28 @@ describe('Reaktionsrad der Spielfigur', () => {
   it('gespeicherte Räder mit gesperrten Reaktionen bleiben unverändert', () => {
     const wheel = ['tanzen', 'lachen', 'winken', 'jubeln', 'klatschen', 'daumen', 'staunen', 'herz'];
     expect(sanitizeWheel(wheel)).toEqual(wheel);
+  });
+});
+
+describe('Einzelne Tänze freischalten', () => {
+  const none: CrestProgress = { stamps: 0, trophies: 0, wins: 0, played: 0, tournamentWins: 0, categoriesComplete: 0 };
+  it('der erste Tanz ist von Anfang an frei, unbekannte Kennungen auch', () => {
+    expect(danceUnlock('tanzen_1', none).locked).toBe(false);
+    expect(danceUnlock('gibt-es-nicht', none).locked).toBe(false);
+    expect(unlockedDances(none)).toEqual(['tanzen_1']);
+  });
+  it('alle Tänze gibt es im Katalog, die übrigen sind anfangs gesperrt und nennen, was fehlt', () => {
+    for (const id of DANCE_CLIPS) expect(figureClipFor(id)).toBeDefined();
+    expect(danceUnlock('tanzen_2', none)).toEqual({ locked: true, missing: 8, text: 'Noch 8 Partien' });
+    expect(danceUnlock('tanzen_3', { ...none, wins: 4 }).text).toBe('Noch 1 Sieg');
+  });
+  it('wächst nur mit dem Fortschritt (monoton)', () => {
+    let before = 0;
+    for (let n = 0; n <= 40; n++) {
+      const count = unlockedDances({ ...none, played: n, wins: Math.floor(n / 4) }).length;
+      expect(count).toBeGreaterThanOrEqual(before);
+      before = count;
+    }
+    expect(before).toBe(DANCE_CLIPS.length);
   });
 });

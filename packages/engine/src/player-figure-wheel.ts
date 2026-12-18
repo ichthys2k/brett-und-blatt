@@ -70,6 +70,28 @@ export function reactionUnlock(id: string, progress: CrestProgress): { locked: b
   return { locked: true, missing, text: `Noch ${missing} ${missing === 1 ? need.one : need.text}` };
 }
 
+/** Die vier Tänze (Katalogkennungen) in der Reihenfolge, in der sie freigeschaltet werden. */
+export const DANCE_CLIPS: readonly string[] = ['tanzen_1', 'tanzen_2', 'tanzen_3', 'tanzen_4'];
+
+/** Freischaltwünsche der einzelnen Tänze (#1585): der erste ist von Anfang an frei, die übrigen kommen durchs Spielen. */
+const DANCE_NEED: Readonly<Record<string, { stat: keyof CrestProgress; min: number; text: string; one: string } | undefined>> = {
+  tanzen_2: { stat: 'played', min: 8, text: 'Partien', one: 'Partie' },
+  tanzen_3: { stat: 'wins', min: 5, text: 'Siege', one: 'Sieg' },
+  tanzen_4: { stat: 'played', min: 25, text: 'Partien', one: 'Partie' },
+};
+
+/** Ist ein einzelner Tanz frei? Unbekannte Kennungen gelten als frei (nichts Verstecktes); nur wachsende Zähler, daher nie wieder gesperrt. */
+export function danceUnlock(clipId: string, progress: CrestProgress): { locked: boolean; text?: string; missing?: number } {
+  const need = DANCE_NEED[clipId];
+  if (!need) return { locked: false };
+  const missing = need.min - progress[need.stat];
+  if (missing <= 0) return { locked: false };
+  return { locked: true, missing, text: `Noch ${missing} ${missing === 1 ? need.one : need.text}` };
+}
+
+/** Die freigeschalteten Tänze, in fester Reihenfolge (mindestens `tanzen_1`). */
+export const unlockedDances = (progress: CrestProgress): string[] => DANCE_CLIPS.filter((id) => !danceUnlock(id, progress).locked);
+
 /** Standardbelegung: acht Reaktionen des freien Startpakets. */
 export const DEFAULT_WHEEL: readonly string[] = ['winken', 'jubeln', 'klatschen', 'daumen', 'staunen', 'herz', 'traurig', 'ok'];
 
