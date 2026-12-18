@@ -100,7 +100,7 @@ function LocalTable({ active, onRestart }: { active: ActiveGame; onRestart: (gam
     const nextSeats = rotate ? [...config.seats.slice(1), config.seats[0]!] : config.seats;
     onRestart(await startGame({ ...config, seats: nextSeats, seed: randomSeed() }));
   };
-  return <GameTable session={active.session} game={active.game} local={{ onChange: () => saveProgress(active.session), onRestart: restart, ...(active.demo ? { demo: true } : {}) }} />;
+  return <GameTable session={active.session} game={active.game} local={{ onChange: () => { if (!active.demo) saveProgress(active.session); }, onRestart: restart, ...(active.demo ? { demo: true } : {}) }} />;
 }
 
 function resultTitle(result: Result, session: GameSession, online?: OnlineTableProps): string {

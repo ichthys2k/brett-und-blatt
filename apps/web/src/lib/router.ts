@@ -108,6 +108,18 @@ function decodeSafe(text: string): string {
   }
 }
 
+/**
+ * Der Rettungscode öffnet den ganzen Pass und soll nicht im Verlauf bleiben (WEB-S-5): `ConsoleRescueOpen` ersetzt die Adresse durch
+ * `#/rettung/-` und hält den Code hier, damit die Route (und damit der Bildschirm) dieselbe bleibt. Nach einem Neuladen ist er weg.
+ */
+const RESCUE_HIDDEN = '-';
+let heldRescueCode = '';
+export function hideRescueCode(code: string): void {
+  if (!window.location.hash.startsWith('#/rettung/') || window.location.hash.startsWith(`#/rettung/${RESCUE_HIDDEN}`)) return;
+  heldRescueCode = code;
+  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#/rettung/${RESCUE_HIDDEN}`);
+}
+
 export function parseRoute(hash: string): Route {
   const raw = hash.replace(/^#\/?/, '');
   const qIndex = raw.indexOf('?');
@@ -165,7 +177,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'pass' && parts[1] === 'holen') return { name: 'passFetch' };
   if (parts[0] === 'pass' && parts[1] === 'schicken') return { name: 'passSend' };
   if (parts[0] === 'koppeln' && parts[1]) return { name: 'pairing', code: parts[1].slice(0, 20), ...(params.kind && /^[0-9a-f]{16}$/.test(params.kind) ? { child: params.kind } : {}) };
-  if (parts[0] === 'rettung' && parts[1]) return { name: 'rescueOpen', code: decodeSafe(parts[1]).slice(0, 40) };
+  if (parts[0] === 'rettung' && parts[1]) return { name: 'rescueOpen', code: parts[1] === RESCUE_HIDDEN ? heldRescueCode : decodeSafe(parts[1]).slice(0, 40) };
   if (parts[0] === 'anmelden' && parts[1] === 'schule' && parts[2]) return { name: 'classLogin', school: decodeSafe(parts[2]) };
   if (parts[0] === 'anmelden') return parts[1] ? { name: 'classLogin', code: decodeSafe(parts[1]) } : { name: 'classLogin' };
   if (parts[0] === 'pass') return params.reiter ? { name: 'pass', tab: params.reiter } : { name: 'pass' };

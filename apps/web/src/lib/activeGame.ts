@@ -47,7 +47,8 @@ export async function startGame(config: SessionConfig, { prefill = 0, demo = fal
   const log = prefill > 0 ? prefillLog(game.module, config, prefill) : [];
   const session = new LocalSession(game.module, config, { botRunner: runner(), ...(demo ? { botPauseMs: DEMO_BOT_PAUSE, botDelayCapMs: DEMO_BOT_DELAY_CAP_MS } : {}) }, log);
   active = demo ? { game, session, demo } : { game, session };
-  saveProgress(session);
+  // Eine Vorführung (Zuschauen, Vorspielen, Bildschirmfotos) darf die unterbrochene echte Partie nicht überschreiben (WEB-L-5).
+  if (!demo && prefill === 0) saveProgress(session);
   return active;
 }
 

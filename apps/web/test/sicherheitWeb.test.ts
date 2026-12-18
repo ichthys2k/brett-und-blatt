@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { sanitizeArchiveShares } from '../src/lib/archiveShare';
 import { emptyBook, mergeBooks, sanitizeBook } from '../src/lib/partiebuch';
 import { parseRoute } from '../src/lib/router';
@@ -32,5 +32,18 @@ describe('Serverantworten (WEB-K-6)', () => {
     expect(parseServerMessage('<html>502</html>')).toBeNull();
     expect(parseServerMessage('42')).toBeNull();
     expect(parseServerMessage<{ type: string }>('{"type":"x"}')).toEqual({ type: 'x' });
+  });
+});
+
+describe('Rettungscode in der Adresse (WEB-S-5)', () => {
+  it('die verborgene Adresse behält den Code für dieselbe Route', async () => {
+    const { hideRescueCode } = await import('../src/lib/router');
+    const location = { hash: '#/rettung/ABC-DEF', pathname: '/', search: '' };
+    vi.stubGlobal('window', { location, history: { replaceState: (_s: unknown, _t: string, url: string) => (location.hash = url.slice(1)) } });
+    expect(parseRoute(location.hash)).toEqual({ name: 'rescueOpen', code: 'ABC-DEF' });
+    hideRescueCode('ABC-DEF');
+    expect(location.hash).toBe('#/rettung/-');
+    expect(parseRoute(location.hash)).toEqual({ name: 'rescueOpen', code: 'ABC-DEF' });
+    vi.unstubAllGlobals();
   });
 });
