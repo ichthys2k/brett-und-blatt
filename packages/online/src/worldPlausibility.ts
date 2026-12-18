@@ -1,0 +1,142 @@
+/*
+ * Plausibilität eigener Posen in Welt-Räumen (#1764, M5), rein und ohne Browser, Server oder Physik.
+ *
+ * Client-Autorität: Jede Figur rechnet ihre Bewegung selbst. Der Raum (WebSocket-Weg) und jeder Empfänger prüfen
+ * nur, ob zwei aufeinanderfolgende Posen zusammen passen: Höchsttempo (waagerecht, aufwärts, abwärts) und
+ * Teleportsprünge. Erlaubte Sprünge (Wiedereinstieg am Checkpoint, Neustart) tragen das Flag `teleport` im Posenpaket,
+ * höchstens alle `teleportMinIntervalMs` (Wiederholungen des Flags prüft das Höchsttempo). Ein Verstoß verwirft die Pose und nennt die letzte gültige Lage, auf die die
+ * Figur zurückgesetzt werden soll. Kein Strafsystem, keine Sperre: die nächste glaubwürdige Pose gilt wieder.
+ */
+
+/** Bit im Flag-Feld des Posenpakets (`[seat, x, y, z, yaw, vx, vy, vz, clip, flags, seq]`, Index 9): erlaubter Sprung. */
+export const WORLD_POSE_FLAG_TELEPORT = 1 << 5;
+
+export interface WorldMovementLimits {
+  /** Größtes waagerechtes Tempo (m/s) der Figur selbst: Hecht, Sprint, Wandsprung, Förderband, Stoß. */
+  maxHorizontalSpeed: number;
+  /** Größtes Steigtempo (m/s): Sprungfeder, Trampolin, Wandsprung. */
+  maxUpSpeed: number;
+  /** Größtes Falltempo (m/s). */
+  maxDownSpeed: number;
+  /** Jitter-Reserve als Faktor auf die Tempi (Paketverzug, Bündelung auf dem Weg). */
+  reserve: number;
+  /** Fester Spielraum in Metern zusätzlich (Rundung, Plattform-Mitnahme, Stoß). */
+  slackMeters: number;
+  /** Längste Lücke (ms), die in die erlaubte Strecke eingerechnet wird. */
+  maxGapMs: number;
+  /** Frühester Abstand (ms) zweier Sprünge mit Flag `teleport`. */
+  teleportMinIntervalMs: number;
+}
+
+/**
+ * Richtwerte für das Profil „präzise“ (Hecht 10 m/s, Sprungfeder 14,5 m/s, Trampolin bis etwa 18 m/s, freier Fall
+ * 28 m/s); `movementLimitsFor` in `@brett-und-blatt/physik3d` leitet sie aus der Konfiguration ab und ein Test in der
+ * Web-App stellt sicher, dass diese Standardwerte nicht darunter liegen.
+ */
+export const DEFAULT_WORLD_MOVEMENT_LIMITS: Readonly<WorldMovementLimits> = {
+  maxHorizontalSpeed: 12,
+  maxUpSpeed: 20,
+  maxDownSpeed: 28,
+  reserve: 1.5,
+  slackMeters: 1.5,
+  maxGapMs: 5000,
+  teleportMinIntervalMs: 2000,
+};
+
+export type MotionRejection = 'nonFinite' | 'tooFast';
+
+export type MotionCheckResult =
+  | { ok: true }
+  | { ok: false; reason: MotionRejection; restore: [number, number, number] | null };
+
+/** Liest Lage und Flags aus einem Posenpaket `[seat, x, y, z, …, flags, seq]`; `null`, wenn nicht lesbar. */
+export function worldPoseMotion(packet: string): { pos: [number, number, number]; flags: number } | null {
+  if (packet.length < 11 || packet.charCodeAt(0) !== 91) return null;
+  try {
+    const parsed: unknown = JSON.parse(packet);
+    if (!Array.isArray(parsed) || parsed.length < 10) return null;
+    const [x, y, z, flags] = [parsed[1], parsed[2], parsed[3], parsed[9]];
+    if (![x, y, z, flags].every((n) => typeof n === 'number' && Number.isFinite(n))) return null;
+    return { pos: [x as number, y as number, z as number], flags: flags as number };
+  } catch {
+    return null;
+  }
+}
+
+/** Verfolgt die letzte gültige Lage einer Figur und prüft jede neue Pose gegen Höchsttempo und Sprungregel. */
+export class WorldMotionTracker {
+  private last: { pos: [number, number, number]; atMs: number } | null = null;
+  private lastTeleportAtMs = -Infinity;
+
+  constructor(readonly limits: Readonly<WorldMovementLimits> = DEFAULT_WORLD_MOVEMENT_LIMITS) {}
+
+  /** Letzte gültige Lage (Ziel eines Zurücksetzens). */
+  get lastValid(): readonly [number, number, number] | null {
+    return this.last ? this.last.pos : null;
+  }
+
+  check(pos: readonly [number, number, number], flags: number, nowMs: number): MotionCheckResult {
+    const restore = this.last ? ([...this.last.pos] as [number, number, number]) : null;
+    if (!pos.every(Number.isFinite) || !Number.isFinite(nowMs)) return { ok: false, reason: 'nonFinite', restore };
+    const lim = this.limits;
+    if (!this.last) {
+      this.accept(pos, nowMs, false);
+      return { ok: true };
+    }
+    // Sprung mit Flag: höchstens alle `teleportMinIntervalMs`. Das Flag bleibt nach dem Sprung noch kurz gesetzt
+    // (Pakete können unterwegs ausgedünnt werden); solche Wiederholungen prüft das Höchsttempo wie jede Pose.
+    if ((flags & WORLD_POSE_FLAG_TELEPORT) !== 0 && nowMs - this.lastTeleportAtMs >= lim.teleportMinIntervalMs) {
+      this.accept(pos, nowMs, true);
+      return { ok: true };
+    }
+    const dtSec = Math.min(Math.max(nowMs - this.last.atMs, 16), lim.maxGapMs) / 1000;
+    const dx = pos[0] - this.last.pos[0];
+    const dy = pos[1] - this.last.pos[1];
+    const dz = pos[2] - this.last.pos[2];
+    const horizontal = Math.hypot(dx, dz);
+    const allowedH = lim.maxHorizontalSpeed * lim.reserve * dtSec + lim.slackMeters;
+    const allowedV = (dy >= 0 ? lim.maxUpSpeed : lim.maxDownSpeed) * lim.reserve * dtSec + lim.slackMeters;
+    if (horizontal > allowedH || Math.abs(dy) > allowedV) return { ok: false, reason: 'tooFast', restore };
+    this.accept(pos, nowMs, false);
+    return { ok: true };
+  }
+
+  /** Setzt die Verfolgung zurück (neuer Beitritt, Neustart der Welt). */
+  reset(): void {
+    this.last = null;
+    this.lastTeleportAtMs = -Infinity;
+  }
+
+  private accept(pos: readonly [number, number, number], nowMs: number, teleport: boolean): void {
+    this.last = { pos: [pos[0], pos[1], pos[2]], atMs: nowMs };
+    if (teleport) this.lastTeleportAtMs = nowMs;
+  }
+}
+
+/** Reihenfolge der Checkpoints einer Strecke als Daten (#1764, M5); die Rangliste folgt in M6. */
+export interface CheckpointProgress {
+  /** Kennungen in der Reihenfolge der Strecke. */
+  readonly order: readonly string[];
+  /** Index des zuletzt erreichten Checkpoints, -1 vor dem ersten. */
+  readonly reached: number;
+}
+
+export type CheckpointOutcome =
+  | { ok: true; progress: CheckpointProgress; advanced: boolean }
+  | { ok: false; reason: 'unknown' | 'skipped'; progress: CheckpointProgress };
+
+export function createCheckpointProgress(order: readonly string[]): CheckpointProgress {
+  return { order: [...order], reached: -1 };
+}
+
+/**
+ * Meldet einen erreichten Checkpoint. Erlaubt ist der nächste der Reihenfolge (voran), derselbe oder ein früherer
+ * (nur bekannt, ändert nichts, Rückkehr nach Sturz). Überspringen (mehr als `maxSkip` ausgelassene) wird abgelehnt.
+ */
+export function reachCheckpoint(progress: CheckpointProgress, id: string, maxSkip = 0): CheckpointOutcome {
+  const idx = progress.order.indexOf(id);
+  if (idx < 0) return { ok: false, reason: 'unknown', progress };
+  if (idx <= progress.reached) return { ok: true, progress, advanced: false };
+  if (idx - progress.reached - 1 > maxSkip) return { ok: false, reason: 'skipped', progress };
+  return { ok: true, progress: { order: progress.order, reached: idx }, advanced: true };
+}
