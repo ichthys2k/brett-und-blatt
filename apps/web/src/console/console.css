@@ -4635,6 +4635,7 @@
   min-height: 1.4em;
   font-size: 0.85rem;
 
+}
 /* Öffentliches Dorf (#1837): Füllstand und Leute-Liste rechts unter der Kopfleiste der Welt. */
 .kns-dorf-panel {
   position: fixed;
