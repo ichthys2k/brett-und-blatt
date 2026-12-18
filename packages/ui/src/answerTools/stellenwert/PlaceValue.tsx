@@ -67,11 +67,14 @@ function Board({ tool, onSubmit, disabled = false, autoFocus = true }: Omit<Plac
                 <button type="button" className="bub-game-button bub-game-primary bub-pv-btn" disabled={disabled || addTile(counts, i) === counts} onClick={() => apply((c) => addTile(c, i))} aria-label={`Ein ${placeName(i)}-Plättchen dazulegen`}>
                   +
                 </button>
+                {/* Ohne Knopf bleibt ein leerer Platz, damit die Knöpfe aller Spalten auf einer Höhe liegen (sonst erreicht das Steuerkreuz sie nicht alle). */}
+                {!left && <span className="bub-pv-btn bub-pv-swap bub-pv-gap" aria-hidden="true" />}
                 {left && (
                   <button type="button" className="bub-game-button bub-pv-btn bub-pv-swap" disabled={disabled || !canBundle(counts, i)} onClick={() => apply((c) => bundle(c, i))} aria-label={`10 ${placeName(i)} zu 1 ${placeName(i + 1)} bündeln`}>
                     10→1
                   </button>
                 )}
+                {i === 0 && <span className="bub-pv-btn bub-pv-swap bub-pv-gap" aria-hidden="true" />}
                 {i > 0 && (
                   <button type="button" className="bub-game-button bub-pv-btn bub-pv-swap" disabled={disabled || !canUnbundle(counts, i)} onClick={() => apply((c) => unbundle(c, i))} aria-label={`1 ${placeName(i)} in 10 ${placeName(i - 1)} entbündeln`}>
                     1→10

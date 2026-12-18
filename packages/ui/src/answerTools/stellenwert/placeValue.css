@@ -107,6 +107,9 @@
   flex-basis: 100%;
   font-size: 0.95rem;
 }
+.bub-pv-gap {
+  visibility: hidden;
+}
 .bub-pv-value {
   margin: 0;
   text-align: center;

@@ -48,6 +48,9 @@ import {
   type PushSenderState,
 } from './pushLight';
 
+/** Größter Plattform-Versatz (m) je Schritt, der noch als Fahrt gilt; mehr ist ein Zeitsprung. */
+const PLATFORM_MAX_STEP = 1;
+
 export interface WorldPhysicsOptions {
   spawn?: Vec3;
   colliders?: readonly (ColliderSpec | WorldStaticColliderSpec)[];
@@ -226,7 +229,11 @@ export class WorldPhysicsSimulation {
     this.pendingPushes.push(push);
   }
 
-  step(input: CharacterMoveInput, dt: number, neighbors: readonly PushNeighbor[] = []): WorldPhysicsStepResult {
+  /**
+   * @param platformTimeSec optional: gemeinsame Zeit (Sekunden, z. B. geschätzte Serverzeit) für bewegte Plattformen
+   *   (#1764, M5); ohne sie zählt die Simulation selbst von 0.
+   */
+  step(input: CharacterMoveInput, dt: number, neighbors: readonly PushNeighbor[] = [], platformTimeSec?: number): WorldPhysicsStepResult {
     if (this.disposed) {
       return { state: this.state, events: [], pushes: [], platformPositions: this.getPlatformPositions() };
     }
@@ -242,8 +249,11 @@ export class WorldPhysicsSimulation {
     // 1. Plattformen weiterfahren und Delta für Mitnahme merken.
     const platformDeltas = new Map<string, Vec3>();
     for (const [id, rt] of this.platforms) {
-      const next = sampleMovingPlatform(rt.spec, this.elapsedSec);
-      const delta: Vec3 = [next[0] - rt.pos[0], next[1] - rt.pos[1], next[2] - rt.pos[2]];
+      const shared = platformTimeSec !== undefined && Number.isFinite(platformTimeSec);
+      const next = sampleMovingPlatform(rt.spec, shared ? platformTimeSec : this.elapsedSec);
+      let delta: Vec3 = [next[0] - rt.pos[0], next[1] - rt.pos[1], next[2] - rt.pos[2]];
+      // Sprung der gemeinsamen Zeit (erster Schritt, Uhr-Korrektur): die Figur wird nicht mitgerissen.
+      if (shared && Math.hypot(delta[0], delta[1], delta[2]) > PLATFORM_MAX_STEP) delta = [0, 0, 0];
       platformDeltas.set(id, delta);
       rt.pos = next;
       rt.body.setTranslation({ x: next[0], y: next[1], z: next[2] }, true);
@@ -592,6 +602,13 @@ export class WorldPhysicsSimulation {
   }
 }
 
+/** Was `WorldPhysicsProps.onStep` nach jedem festen Schritt bekommt. */
+export interface WorldStepInfo {
+  input: CharacterMoveInput;
+  state: CharacterMotionState;
+  events: readonly WorldSensorEvent[];
+}
+
 export interface WorldPhysicsProps {
   options: WorldPhysicsOptions;
   inputRef: RefObject<CharacterMoveInput | null>;
@@ -607,6 +624,12 @@ export interface WorldPhysicsProps {
   incomingPushRef?: RefObject<PushEvent[] | null>;
   /** Stöße, die die eigene Figur ausgelöst hat (an die Opfer senden). */
   onPush?: (push: PushEvent) => void;
+  /** Gemeinsame Zeit in Sekunden (geschätzte Serverzeit) für bewegte Plattformen; `null` heißt eigene Zeit (#1764, M5). */
+  platformClockRef?: RefObject<(() => number | undefined) | null>;
+  /** Zielpunkt zum Zurücksetzen (Korrektur des Raums); wird im nächsten Schritt angewendet und geleert. */
+  teleportRef?: RefObject<Vec3 | null>;
+  /** Wird nach jedem festen Schritt gerufen (Zeitnahme und Aufzeichnung, #1765): die tatsächlich verwendete Eingabe, der neue Zustand und die Ereignisse. */
+  onStep?: (info: WorldStepInfo) => void;
 }
 
 const NEUTRAL_MOVE_INPUT: CharacterMoveInput = {
@@ -629,6 +652,9 @@ export function WorldPhysics({
   neighborsRef,
   incomingPushRef,
   onPush,
+  platformClockRef,
+  teleportRef,
+  onStep,
 }: WorldPhysicsProps) {
   const simRef = useRef<WorldPhysicsSimulation | null>(null);
   const accRef = useRef(0);
@@ -636,6 +662,8 @@ export function WorldPhysics({
   onSensorRef.current = onSensorEvent;
   const onPushRef = useRef(onPush);
   onPushRef.current = onPush;
+  const onStepRef = useRef(onStep);
+  onStepRef.current = onStep;
   const disabledRef = useRef(disabledColliderIds);
   disabledRef.current = disabledColliderIds;
   const prevDisabledRef = useRef<Set<string>>(new Set());
@@ -704,7 +732,12 @@ export function WorldPhysics({
       if (incoming && incoming.length > 0) {
         for (const push of incoming.splice(0)) sim.queuePush(push);
       }
-      const res = sim.step(inp, FIXED_STEP, neighborsRef?.current ?? undefined);
+      if (teleportRef?.current) {
+        sim.teleport(teleportRef.current);
+        teleportRef.current = null;
+      }
+      const clock = platformClockRef?.current;
+      const res = sim.step(inp, FIXED_STEP, neighborsRef?.current ?? undefined, clock?.());
       if (res.pushes.length > 0 && onPushRef.current) {
         for (const push of res.pushes) onPushRef.current(push);
       }
@@ -718,6 +751,7 @@ export function WorldPhysics({
       if (res.events.length > 0 && onSensorRef.current) {
         for (const ev of res.events) onSensorRef.current(ev);
       }
+      onStepRef.current?.({ input: inp, state: res.state, events: res.events });
     }
   });
 

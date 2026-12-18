@@ -4,7 +4,31 @@
  * Frei von three.js, React, Rapier, DOM und WebRTC.
  */
 import type { WorldPosePacket } from '../light/types';
-import { MAX_EVENT_MESSAGE_BYTES, MAX_PUSH_STRENGTH, WORLD_CLIP_IDS, isNewerSeq, type WorldPushPayload } from './protocol';
+import {
+  MAX_EVENT_MESSAGE_BYTES,
+  MAX_PUSH_STRENGTH,
+  WORLD_CLIP_IDS,
+  WORLD_POSE_FLAG_TELEPORT,
+  isNewerSeq,
+  type WorldPushPayload,
+} from './protocol';
+
+/*
+ * Plausibilität eigener Posen (#1764, M5): Höchsttempo, Teleportsprünge, Checkpoint-Reihenfolge. Die Rechenkerne liegen
+ * im Paket `online`, weil der Raum (Server) dieselben Regeln anwendet wie die Empfänger.
+ */
+export {
+  DEFAULT_WORLD_MOVEMENT_LIMITS,
+  WorldMotionTracker,
+  createCheckpointProgress,
+  reachCheckpoint,
+  worldPoseMotion,
+  type CheckpointOutcome,
+  type CheckpointProgress,
+  type MotionCheckResult,
+  type MotionRejection,
+  type WorldMovementLimits,
+} from '@brett-und-blatt/online';
 
 export interface WorldNetMemberInfo {
   id: string;
@@ -202,7 +226,7 @@ export function validateWorldPose(
       z - prev.packet.pos[2],
     );
     const maxAllowed = maxStepDistance + (maxSpeed * dtMs) / 1000;
-    if (dtMs < teleportMinGapMs && dist > maxAllowed) {
+    if (dtMs < teleportMinGapMs && dist > maxAllowed && (packet.flags & WORLD_POSE_FLAG_TELEPORT) === 0) {
       return { ok: false, reason: 'tooFast' };
     }
   }

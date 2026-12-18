@@ -204,6 +204,7 @@ const PRINT_CSS = `
 .bub-druck-karte small{color:#555}
 .bub-druck-karte em{margin-top:auto;font-size:8pt;color:#555}
 @media print{
+  html,body{background:#fff!important}
   body>*:not(.bub-druck){display:none!important}
   .bub-druck{position:static;overflow:visible}
   .bub-druck-bar{display:none}

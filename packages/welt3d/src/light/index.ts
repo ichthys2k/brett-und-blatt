@@ -23,6 +23,8 @@ export {
 export * from '../net/protocol';
 export * from '../net/interpolation';
 export * from '../net/authority';
+export * from '../net/serverClock';
+export * from '../net/lod';
 export * from '../voxel/generators';
 export * from '../voxel/atlas';
 export * from '../voxel/chunks';

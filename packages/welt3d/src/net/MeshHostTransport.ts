@@ -4,7 +4,15 @@
  * und einem 10-Hz-WebSocket-Rückfall für Netze ohne direktes WebRTC.
  * Öffentliche Räume und Tavernen erzwingen automatisch TURN-only (`setRelayOnly(true)`).
  */
-import type { ClientMessage, MemberInfo, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
+import {
+  DEFAULT_WORLD_MOVEMENT_LIMITS,
+  WorldMotionTracker,
+  type ClientMessage,
+  type MemberInfo,
+  type RoomMessage,
+  type RtcSignal,
+  type WorldMovementLimits,
+} from '@brett-und-blatt/online';
 import { RtcMesh, type PeerWish } from '@brett-und-blatt/rtc';
 import {
   DEFAULT_WORLD_PLAUSIBILITY,
@@ -77,6 +85,8 @@ export interface MeshHostTransportOptions<Event = unknown, Snapshot = unknown> {
    */
   pushGuard?: WorldPushGuard;
   localPositionProvider?: () => readonly [number, number, number] | null;
+  /** Tempo-Grenzen für fremde Posen (#1764, M5); Standard `DEFAULT_WORLD_MOVEMENT_LIMITS`. */
+  movementLimits?: Partial<WorldMovementLimits>;
   now?: () => number;
 }
 
@@ -101,6 +111,7 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
   private pushGuard: WorldPushGuard | undefined;
   private localPositionProvider: (() => readonly [number, number, number] | null) | undefined;
   private localSeat: number;
+  private readonly movementLimits: WorldMovementLimits;
 
   private budget: WorldMessageBudget;
   private activePeers: string[] = [];
@@ -133,6 +144,8 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
   private hostHandlers = new Set<(hostMemberId: string | null, isHost: boolean) => void>();
   private joinHandlers = new Set<(memberId: string) => void>();
   private leaveHandlers = new Set<(memberId: string) => void>();
+  private correctionHandlers = new Set<(restore: readonly [number, number, number]) => void>();
+  private motionByPeer = new Map<string, WorldMotionTracker>();
   private unsubs: (() => void)[] = [];
 
   constructor(options: MeshHostTransportOptions<Event, Snapshot>) {
@@ -150,6 +163,7 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
     this.eventFilter = options.eventFilter;
     this.snapshotProvider = options.snapshotProvider;
     this.pushGuard = options.pushGuard;
+    this.movementLimits = { ...DEFAULT_WORLD_MOVEMENT_LIMITS, ...options.movementLimits };
     this.localPositionProvider = options.localPositionProvider;
     this.budget = new WorldMessageBudget(options.eventRateLimit ?? 30, 40);
     this.registry = new RemotePoseRegistry(options.interpolation);
@@ -196,6 +210,12 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
         this.handleIncomingPose(msg.from, msg.packet, 'fallback');
       }),
       this.bridge.onWorldEvent((msg) => {
+        // Zurücksetzen (#1764): kommt vom Raum und trägt die eigene Kennung als Absender; von Fremden wird es ignoriert.
+        if (msg.from === this.localMemberId) {
+          const wire = decodeWorldWireMessage(msg.payload, MAX_EVENT_MESSAGE_BYTES);
+          if (wire?.k === 'c') for (const h of this.correctionHandlers) h(wire.p);
+          return;
+        }
         this.handleIncomingWire(msg.from, msg.payload);
       }),
     );
@@ -296,6 +316,7 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
       this.lastEventSeqByPeer.delete(id);
       this.budget.forget(id);
       this.pushGuard?.forget(id);
+      this.motionByPeer.delete(id);
       this.registry.remove(id);
       for (const h of this.leaveHandlers) h(id);
     }
@@ -469,6 +490,12 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
     return this.registry.sampleAll(nowMs);
   }
 
+  /** Der Raum meldet eine unplausible eigene Pose: die Figur soll auf die letzte gültige Lage zurück (#1764, M5). */
+  onCorrection(handler: (restore: readonly [number, number, number]) => void): () => void {
+    this.correctionHandlers.add(handler);
+    return () => this.correctionHandlers.delete(handler);
+  }
+
   sampleRemotePose(memberId: string, nowMs = this.now()): InterpolatedRemotePose | null {
     return this.registry.sample(memberId, nowMs);
   }
@@ -488,6 +515,8 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
     this.registry.clear();
     this.budget.clear();
     this.pushGuard?.clear();
+    this.motionByPeer.clear();
+    this.correctionHandlers.clear();
     this.poseHandlers.clear();
     this.eventHandlers.clear();
     this.snapshotHandlers.clear();
@@ -552,6 +581,13 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
     const prev = this.lastAcceptedPoseByPeer.get(from) ?? null;
     const check = validateWorldPose(packet, prev, nowMs, this.plausibility);
     if (!check.ok) return;
+    // Höchsttempo und Sprünge (#1764, M5): Verstöße werden verworfen; die letzte gültige Lage bleibt stehen.
+    let motion = this.motionByPeer.get(from);
+    if (!motion) {
+      motion = new WorldMotionTracker(this.movementLimits);
+      this.motionByPeer.set(from, motion);
+    }
+    if (!motion.check(packet.pos, packet.flags, nowMs).ok) return;
 
     this.lastAcceptedPoseByPeer.set(from, { packet, receivedAtMs: nowMs });
     this.lastPoseAtByPeer.set(from, nowMs);

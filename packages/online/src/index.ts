@@ -1,4 +1,5 @@
 export * from './protocol';
+export * from './worldPlausibility';
 export { ROOM_CODE_LENGTH, ROOM_EMOJIS, parseRoomCode, randomRoomCode } from './codes';
 export { MAX_NAME_LENGTH, cleanAvatar, cleanName } from './names';
 export {
@@ -62,6 +63,7 @@ export { BRAKE_GLOBAL_RULES, BRAKE_GLOBAL_SENDER, BRAKE_HOUR_MS, BRAKE_MINUTE_MS
 export { LEAD_GRANTABLE, ORG_ROLES, ROLE_CAPABILITIES, canGrantRole, isOrgRole, orgCapabilities, orgRoleOfLegacy, ownFieldsOnly, type LegacyTournamentRole, type OrgRole } from './org-roles';
 export { CAPABILITIES, can, roomCapabilities, tournamentCapabilities, type Capability, type TournamentRole } from './capabilities';
 export * from './classroom';
+export * from './speedrun';
 export * from './public-library';
 export * from './classgoal';
 export * from './org';

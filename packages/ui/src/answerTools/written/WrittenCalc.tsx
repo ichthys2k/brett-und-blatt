@@ -128,8 +128,12 @@ function Calc({ layout, mode, onSubmit, disabled, autoFocus, autoPlay, onMistake
     root.querySelector<HTMLElement>(`[data-wcell="${state.selected}"]`)?.focus({ preventScroll: true });
   }, [free, state.selected]);
 
-  /** Steuerkreuz im Modus Allein: zum nächsten Kästchen in der Richtung; false, wenn dort keines ist (dann darf die Oberfläche weiterziehen, z. B. zum Ziffernblock). */
-  const moveFocus = (direction: 'up' | 'down' | 'left' | 'right'): boolean => {
+  /**
+   * Steuerkreuz im Modus Allein: zum nächsten Kästchen in der Richtung; false, wenn dort keines ist (dann darf die Oberfläche weiterziehen,
+   * z. B. zum Ziffernblock). Mit Tastatur folgt die Auswahl dem Fokus; mit dem Controller nicht – sonst würde der Weg zum Ziffernblock die
+   * Kästchen dazwischen auswählen und die Ziffern landeten im falschen Kästchen. Dort wählt A das Kästchen (siehe unten).
+   */
+  const moveFocus = (direction: 'up' | 'down' | 'left' | 'right', source: string = 'keyboard'): boolean => {
     const root = rootRef.current;
     const active = document.activeElement;
     if (!free || !root || !(active instanceof HTMLElement) || !active.hasAttribute('data-wcell')) return false;
@@ -144,12 +148,20 @@ function Calc({ layout, mode, onSubmit, disabled, autoFocus, autoPlay, onMistake
       direction,
     );
     if (!id) return false;
-    setState((s) => selectCell(layout, s, id));
+    if (source === 'gamepad') root.querySelector<HTMLElement>(`[data-wcell="${id}"]`)?.focus({ preventScroll: true });
+    else setState((s) => selectCell(layout, s, id));
     return true;
   };
-  useInputIntent((intent) => {
-    if (intent !== 'up' && intent !== 'down' && intent !== 'left' && intent !== 'right') return false;
-    return moveFocus(intent);
+  useInputIntent((intent, source) => {
+    if (intent === 'up' || intent === 'down' || intent === 'left' || intent === 'right') return moveFocus(intent, source);
+    // Controller, Modus Allein: A auf einem Kästchen wählt es und springt zum Ziffernblock; mit „OK“ geht die Auswahl zum nächsten Kästchen.
+    const active = document.activeElement;
+    if (intent === 'confirm' && source === 'gamepad' && free && !disabled && active instanceof HTMLElement && active.dataset.wcell && rootRef.current?.contains(active)) {
+      setState((s) => selectCell(layout, s, active.dataset.wcell!));
+      rootRef.current.querySelector<HTMLElement>('.bub-wcalc-key')?.focus({ preventScroll: true });
+      return true;
+    }
+    return false;
   });
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {

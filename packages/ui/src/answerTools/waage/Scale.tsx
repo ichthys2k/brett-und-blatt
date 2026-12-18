@@ -22,7 +22,7 @@ export function Scale(props: ScaleProps) {
 interface OpButton {
   kind: ScaleOpKind;
 }
-const OP_BUTTONS: readonly OpButton[] = (['add', 'sub', 'mul', 'div', 'addx', 'subx', 'neg', 'swap'] as const).map((kind) => ({ kind }));
+const OP_BUTTONS: readonly OpButton[] = (['expand', 'add', 'sub', 'mul', 'div', 'addx', 'subx', 'neg', 'swap'] as const).map((kind) => ({ kind }));
 
 function Balance({ tool, onSubmit, disabled = false, autoFocus = true }: Omit<ScaleProps, 'tool'> & { tool: ScaleAnswerTool }) {
   const task = tool.task;
@@ -96,10 +96,10 @@ function Balance({ tool, onSubmit, disabled = false, autoFocus = true }: Omit<Sc
         </button>
       </div>
       <div className="bub-wg-ops" role="group" aria-label="Umformung auf beiden Seiten">
-        {OP_BUTTONS.map(({ kind }) => {
+        {OP_BUTTONS.filter(({ kind }) => kind !== 'expand' || task.paren).map(({ kind }) => {
           const op = makeOp(kind, n);
           return (
-            <button key={kind} type="button" className="bub-game-button bub-wg-op-btn" data-kind={kind} disabled={disabled || solved || !opAllowed(kind, n)} onClick={() => run(kind)} aria-label={scaleOpSentence(op)}>
+            <button key={kind} type="button" className="bub-game-button bub-wg-op-btn" data-kind={kind} disabled={disabled || solved || !opAllowed(kind, n, state)} onClick={() => run(kind)} aria-label={scaleOpSentence(op)}>
               {scaleOpLabel(op)}
             </button>
           );
