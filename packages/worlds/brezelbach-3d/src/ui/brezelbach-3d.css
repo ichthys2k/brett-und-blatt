@@ -338,3 +338,62 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Brezel-Lieferlauf (Zeitnahme auf dem Erlebnisstreifen): kleine Anzeige oben rechts in der Bühne */
+.b3d-lauf {
+  position: absolute;
+  right: 0.65rem;
+  top: 0.65rem;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3rem;
+  max-width: min(16rem, calc(100% - 1.3rem));
+  pointer-events: none;
+}
+
+.b3d-lauf > * {
+  pointer-events: auto;
+}
+
+.b3d-lauf-btn {
+  min-height: 2.75rem;
+}
+
+.b3d-lauf-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.15rem;
+  padding: 0.4rem 0.65rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-line);
+  background: color-mix(in srgb, var(--color-surface) 94%, transparent);
+  font-size: 0.8rem;
+  text-align: right;
+}
+
+.b3d-lauf-time {
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.b3d-lauf-line {
+  line-height: 1.25;
+}
+
+.b3d-lauf-row {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 0.2rem;
+}
+
+.b3d-lauf-notice {
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--color-line);
+  background: color-mix(in srgb, var(--color-surface) 94%, transparent);
+  font-weight: 600;
+}

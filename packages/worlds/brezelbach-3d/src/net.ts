@@ -24,7 +24,8 @@ export const BREZEL3D_WORLD_BOUNDS: WorldBounds = {
   minY: -10,
   maxY: 32,
   minZ: -24,
-  maxZ: 24,
+  // Der Erlebnisstreifen südlich der Insel reicht bis z = 35 (`ERLEBNIS_ZONE`).
+  maxZ: 40,
 };
 
 export type Brezel3dNetEvent =

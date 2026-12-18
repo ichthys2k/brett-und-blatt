@@ -24,6 +24,7 @@ import {
   type BuildingCatalogSpec,
   type VillageRot,
 } from './catalog';
+import { isOnErlebnisStrip } from './erlebnis';
 
 /*
  * Reines Dorf-, Bau-, Speicher- und Collider-Modell für „Brezelbach 3D“ (#1619).
@@ -408,6 +409,10 @@ export function buildVillageColliders(items: readonly PlacedBuilding[]): WorldSt
 
 /** Prüft, ob eine Weltposition (x, z) von einem festen Bauwerk überdeckt ist und findet ggf. ein freies Feld. */
 export function findSafePlayerSpot(items: readonly PlacedBuilding[], currentPos: Vec3): Vec3 {
+  // Der Erlebnisstreifen liegt außerhalb des Bauplatzes: dort steht nie ein Gebäude im Weg.
+  if (isOnErlebnisStrip(currentPos[0], currentPos[2]) && currentPos[1] >= -0.2) {
+    return [currentPos[0], Math.max(0.05, currentPos[1]), currentPos[2]];
+  }
   const blocked = new Set<string>();
   for (const item of items) {
     const spec = buildingSpecById(item.typeId);
