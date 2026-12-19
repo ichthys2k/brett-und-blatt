@@ -7,7 +7,8 @@
   "description": "Kernpaket für Echtzeit-2D/3D-Welten (#1611, W0 #1612): reine Simulation und Verträge unter ./light, R3F-Renderer lazy unter .",
   "exports": {
     ".": "./src/index.ts",
-    "./light": "./src/light/index.ts"
+    "./light": "./src/light/index.ts",
+    "./vr-einstellungen": "./src/vrSettings.ts"
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",

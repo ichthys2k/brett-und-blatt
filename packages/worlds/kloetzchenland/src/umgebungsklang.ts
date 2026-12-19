@@ -1,6 +1,6 @@
 /*
  * Umgebungsklänge für Klötzchenland (Welten-Ausbau 3.H, #1849/#1851): reine Logik ohne Browser, Audio und three.
- * Sie wählt aus Biom, Tageszeit, Wasser in der Nähe und nahen Tieren, WANN welcher der neun im Katalog stehenden
+ * Sie wählt aus Biom, Tageszeit, Wasser in der Nähe und nahen Tieren, WANN welcher der dreizehn im Katalog stehenden
  * Klänge leise erklingt. Zufall kommt als Funktion `rnd` (0..1) von außen, die Uhr als `jetztMs`; so ist alles testbar.
  * Standardmäßig an (seit 19.12.2026), aus mit `?umgebung=0`, gespeichert `0` unter `brett-und-blatt:umgebung` oder der
  * Schalter „Umgebungsklänge“ in den Welt-Einstellungen. Nichts Schreckhaftes, nie laut, höchstens zwei Klänge zugleich.
@@ -17,7 +17,7 @@ export function umgebungEnabled(loc: { search: string; hash: string } | undefine
   return v !== '0' && v !== 'aus';
 }
 
-/** Die neun Katalognamen, die diese Datei kennt. */
+/** Die dreizehn Katalognamen, die diese Datei kennt. */
 export type UmgebungsKlangName =
   | 'umgebung-grillen'
   | 'umgebung-grillen-kurz'
@@ -27,7 +27,10 @@ export type UmgebungsKlangName =
   | 'wasser-platschen'
   | 'tier-kuh'
   | 'tier-ente'
-  | 'tier-ziege';
+  | 'tier-ziege'
+  | 'tier-hahn'
+  | 'umgebung-voegel'
+  | 'wetter-regen';
 
 export type UmgebungBiom = 'wiese' | 'wald' | 'wueste' | 'schnee' | 'sumpf';
 
@@ -49,7 +52,14 @@ export const UMGEBUNG_ABSTAND_MS = {
   wind: [8000, 16_000],
   bach: [7000, 12_000],
   tier: [12_000, 25_000],
+  voegel: [6000, 14_000],
+  regen: [3000, 5000],
+  /** Hahn am Morgen: gelegentlich, auch ohne Tier in der Nähe. */
+  hahnMorgen: [40_000, 90_000],
 } as const satisfies Record<string, readonly [number, number]>;
+
+/** Regen unter dieser Stärke (0..1) bleibt still; darüber folgt die Lautstärke der Stärke. */
+export const REGEN_MIN_STAERKE = 0.15;
 
 /** Wie oft die Grillen statt langem Zirpen nur kurz zirpen. */
 export const GRILLEN_KURZ_ANTEIL = 0.3;
@@ -66,6 +76,10 @@ export interface UmgebungEingang {
   wasserAbstand: number | null;
   /** Die Figur steht im Wasser. */
   imWasser: boolean;
+  /** Es ist früher Morgen (Sonnenaufgang bis Vormittag): der Hahn kräht gelegentlich. Fehlt: nein. */
+  morgen?: boolean;
+  /** Regenstärke 0..1 aus dem Wetterzustand (0 ohne Regen, auch bei Schnee). Fehlt: kein Regen. */
+  regen?: number;
   /** Sichtbare Tiere (nur wenn Tiere aktiv sind, sonst leer) mit Abstand in Blöcken. */
   tiere: readonly { art: string; abstand: number }[];
 }
@@ -79,10 +93,10 @@ export interface UmgebungKlang {
 const clampVol = (v: number): number => Math.min(UMGEBUNG_MAX_LAUTSTAERKE, Math.max(0.05, v));
 
 /** Welcher Dauerkanal (Biom, Zeit) gilt hier? `null`: keiner. */
-export function dauerKanal(biom: UmgebungBiom, nacht: boolean): 'grillen' | 'frosch' | 'wind' | null {
+export function dauerKanal(biom: UmgebungBiom, nacht: boolean): 'grillen' | 'voegel' | 'frosch' | 'wind' | null {
   if (biom === 'sumpf') return 'frosch';
   if (biom === 'wueste') return 'wind';
-  if ((biom === 'wiese' || biom === 'wald') && nacht) return 'grillen';
+  if (biom === 'wiese' || biom === 'wald') return nacht ? 'grillen' : 'voegel';
   return null;
 }
 
@@ -109,7 +123,7 @@ export function naechsteWasserDistanz(
   return best === Infinity ? null : best;
 }
 
-type Kanal = 'dauer' | 'bach' | 'kuh' | 'ente' | 'ziege';
+type Kanal = 'dauer' | 'bach' | 'kuh' | 'ente' | 'ziege' | 'hahn';
 
 /** Zeitplan der Umgebungsklänge: ein Aufruf je Bild genügt, er gibt meist eine leere Liste zurück. */
 export class Umgebungsklang {
@@ -169,18 +183,36 @@ export class Umgebungsklang {
     this.warImWasser = e.imWasser;
 
     // Dauerkanal je Biom und Tageszeit.
-    const dauer = dauerKanal(e.biom, e.nacht);
+    const regen = e.regen ?? 0;
+    const regnet = regen >= REGEN_MIN_STAERKE;
+    // Bei Regen schweigen die Vögel.
+    let dauer = dauerKanal(e.biom, e.nacht);
+    if (dauer === 'voegel' && regnet) dauer = null;
     if (dauer !== this.letzterDauer) {
-      for (const k of ['grillen', 'frosch', 'wind']) this.faellig.delete(k);
+      for (const k of ['grillen', 'voegel', 'frosch', 'wind']) this.faellig.delete(k);
       this.letzterDauer = dauer;
     }
     if (dauer && this.tick(dauer, true, jetzt, UMGEBUNG_ABSTAND_MS[dauer], rnd)) {
       this.plane(dauer, jetzt, UMGEBUNG_ABSTAND_MS[dauer], rnd);
       if (erlaubt && frei()) {
         if (dauer === 'grillen') spiele(rnd() < GRILLEN_KURZ_ANTEIL ? 'umgebung-grillen-kurz' : 'umgebung-grillen', 0.3);
+        else if (dauer === 'voegel') spiele('umgebung-voegel', 0.3);
         else if (dauer === 'frosch') spiele('umgebung-froesche', 0.35);
         else spiele('umgebung-wind-wueste', 0.15);
       }
+    }
+
+    // Regen: ein leiser Klang alle paar Sekunden, die Stärke steuert die Lautstärke; ohne Regen still.
+    if (this.tick('regen', regnet, jetzt, UMGEBUNG_ABSTAND_MS.regen, rnd)) {
+      this.plane('regen', jetzt, UMGEBUNG_ABSTAND_MS.regen, rnd);
+      if (erlaubt && frei()) spiele('wetter-regen', 0.1 + 0.25 * Math.min(1, regen));
+    }
+
+    // Hahn am Morgen: gelegentlich, nur unter freiem Himmel in Wiese und Wald, nicht bei Regen.
+    const hahnMorgen = e.morgen === true && !regnet && (e.biom === 'wiese' || e.biom === 'wald');
+    if (this.tick('hahnMorgen', hahnMorgen, jetzt, UMGEBUNG_ABSTAND_MS.hahnMorgen, rnd)) {
+      this.plane('hahnMorgen', jetzt, UMGEBUNG_ABSTAND_MS.hahnMorgen, rnd);
+      if (erlaubt && frei()) spiele('tier-hahn', 0.25);
     }
 
     // Bach: leise, je näher desto lauter.
@@ -196,6 +228,7 @@ export class Umgebungsklang {
       ['kuh', 'kuh', 'tier-kuh'],
       ['ente', 'ente', 'tier-ente'],
       ['ziege', 'ziege', 'tier-ziege'],
+      ['hahn', 'hahn', 'tier-hahn'],
     ];
     for (const [key, art, name] of arten) {
       let d: number | null = null;
@@ -207,4 +240,10 @@ export class Umgebungsklang {
     }
     return out;
   }
+}
+
+/** Früher Morgen der Tageszeit (0..1): vom Sonnenaufgang bis zum Vormittag, Phase 0,22 bis 0,4. */
+export function istMorgen(phase: number): boolean {
+  const p = ((phase % 1) + 1) % 1;
+  return p >= 0.22 && p < 0.4;
 }

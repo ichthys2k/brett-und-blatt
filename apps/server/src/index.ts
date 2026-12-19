@@ -988,8 +988,9 @@ export default {
       let table = false;
       let klassendorf = false;
       let partyName: string | undefined;
+      let party: string | undefined;
       try {
-        const body = (await request.json()) as { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean; klassendorf?: boolean; partyName?: string };
+        const body = (await request.json()) as { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean; klassendorf?: boolean; partyName?: string; party?: string };
         if (typeof body?.isPublic === 'boolean') isPublic = body.isPublic;
         // Welt-Raum (#1669): nur als privater Raum, damit die große Runde nicht in der offenen Liste landet.
         if (typeof body?.hub === 'string' && /^[a-z0-9-]{1,32}$/.test(body.hub)) hub = body.hub;
@@ -997,6 +998,8 @@ export default {
         if (body?.voice === true && !isPublic) voice = true;
         // Tisch-Raum am Dorf (D2 #1896): nur öffentlich und ohne 3D-Kennung; Fantasienamen, keine Sprache.
         if (body?.table === true && isPublic && !hub) table = true;
+        // Party-Raum (#1971): nur privat; der Party-Code (Emoji) erscheint am Beamer.
+        if (typeof body?.party === 'string' && !isPublic) party = parseRoomCode(body.party) ?? undefined;
         // Klassendorf (D5 #1906): nur privat, Welt-Raum, ohne Sprachchat und ohne offene Liste; wer hineinkommt, bestimmt der geheime Raumcode in der Klasse.
         // Party-Name (#1971): nur private Räume; gesäubert wird im Raum.
         if (typeof body?.partyName === 'string' && !isPublic) partyName = body.partyName.slice(0, 64);
@@ -1013,7 +1016,7 @@ export default {
         const code = randomRoomCode(randomInt);
         // Die Codes der öffentlichen Tavernen sind reserviert (#916).
         if (isTavernCode(code) || isDorfCode(code)) continue;
-        if (await roomStub(env, code).create(code, isPublic, world, hub, voice, table, klassendorf, partyName)) return json({ code }, 201, cors);
+        if (await roomStub(env, code).create(code, isPublic, world, hub, voice, table, klassendorf, partyName, party)) return json({ code }, 201, cors);
       }
       return json({ error: 'busy' }, 503, cors);
     }
@@ -2017,7 +2020,7 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /** Legt den Raum an. false, wenn es ihn unter diesem Code schon gibt. */
-  async create(code: string, isPublic = true, world = false, hub?: string, voice = false, table = false, klassendorf = false, partyName?: string): Promise<boolean> {
+  async create(code: string, isPublic = true, world = false, hub?: string, voice = false, table = false, klassendorf = false, partyName?: string, party?: string): Promise<boolean> {
     if (this.room) return false;
     this.room = new Room(code, this.deps(), isPublic);
     if (world) this.room.makeWorld();
@@ -2026,6 +2029,7 @@ export class GameRoom extends DurableObject<Env> {
     if (table) this.room.makeTable();
     if (klassendorf) this.room.makeKlassendorf();
     if (partyName !== undefined) this.room.setPartyName(partyName);
+    if (party) this.room.setParty(party);
     await this.persist();
     return true;
   }

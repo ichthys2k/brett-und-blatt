@@ -1020,6 +1020,7 @@ const de = {
   'display.party.facts': 'Raumdaten',
   'display.party.leader': 'Leitung: {name}',
   'display.party.from': 'Party von {name}',
+  'display.party.code': 'Party-Code: {code}',
   'display.party.vr': 'VR: {n}',
   'display.party.voice': 'Sprache: {n}',
   'display.party.knocking': 'Klopft an: {names}',

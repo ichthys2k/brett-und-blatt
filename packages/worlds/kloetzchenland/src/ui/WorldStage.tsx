@@ -46,7 +46,9 @@ import {
   RecipeBook,
   TouchCluster,
   keyHint,
+  loadBestBook,
   markCollected,
+  saveBestTime,
   useCollected,
   useEventFeed,
   useHudKeys,
@@ -123,20 +125,19 @@ import {
   type WorldContextMetrics,
   type WorldNetChannelMode,
   type WorldRoomBridge,
-  WorldVrArms,
-  WorldVrBridge,
   WorldVrButton,
-  WorldVrTeleportMarker,
-  applyVrRigOffset,
+  WorldVrWalkScene,
   createWorldVrStore,
-  readVrHead,
+  useVrLocomotionSettings,
+  useWorldVrWalk,
+  type WorldVrWalkApi,
   prefersReducedMotion,
   useWorldVrPresenting,
   type WorldVrStore,
   VoiceMarks,
   WorldItemsFx,
 } from '@brett-und-blatt/welt3d';
-import { DEFAULT_VR_LOCOMOTION, IDLE_TELEPORT, VR_LOCOMOTION_KEY, decayVrPulse, isTeleportAim, parseVrLocomotion, serializeVrLocomotion, vrArmLook, stepTeleport, teleportArc, vrComfortLevel, rotateY, vrRigOffset, yawOfDirection, type TeleportAim, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, WorldMessageBudget, WorldItemsView, type ItemViewer, type WorldItemsMessage, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
+import { DEFAULT_VR_LOCOMOTION, vrArmLook, vrLocomotionToggles, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, WorldMessageBudget, WorldItemsView, type ItemViewer, type WorldItemsMessage, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
@@ -229,7 +230,41 @@ import { WorldUmgebung } from './WorldUmgebung';
 import { UMGEBUNG_SWITCH_KEY, umgebungEnabled } from '../umgebungsklang';
 import { WELTKLAENGE_SWITCH_KEY, abbauKlangOf, setzKlangOf, tuerKlangOf, weltKlangFilter, weltklaengeEnabled } from '../weltklaenge';
 import { WorldSchritte } from './WorldSchritte';
-import { PlatzProps, type SitzKarte } from './PlatzProps';
+import { PlatzProps, type AngelnProps, type SitzKarte } from './PlatzProps';
+import { ParcoursProps, type ParcoursKarte } from './ParcoursProps';
+import {
+  BESTZEIT_KEY,
+  parcoursAnsicht,
+  parcoursAnsichtKey,
+  nahBeiParcours,
+  parcoursEnabled,
+  parcoursErgebnisText,
+  parcoursSchritt,
+  parcoursStart,
+  parcoursSterne,
+  parcoursText,
+  parcoursTreffer,
+  TREFFER_PAUSE_MS,
+  type ParcoursAnsicht,
+  type ParcoursEreignis,
+  type ParcoursLauf,
+} from '../parcours';
+import {
+  ANGEL_STELLE_TEXT,
+  angelAktion,
+  angelAnsicht,
+  angelPhase,
+  angelnEnabled,
+  angelnStart,
+  auswerfen as angelAuswerfen,
+  einholen as angelEinholen,
+  naechsteStelle,
+  stelleAn,
+  type AngelKarte,
+  type AngelLauf,
+  type AngelPhase,
+  type Angelstelle,
+} from '../angeln';
 import { SITZ_GLEITEN, naechsterSitz, nahBeiTafel, platzEnabled, sitzAn, sollAufstehen, tafelAnsicht, tafelAnzahl, type PortalId, type Sitz, type SitzHalt } from '../platz';
 import { animalsEnabled, ANIMALS_SWITCH_KEY } from '../tiere';
 import { WorldBewohner } from './WorldBewohner';
@@ -566,6 +601,10 @@ export interface KloetzchenStageProps {
   onSocialChange?: () => void;
   /** Die eigene Figur setzt sich oder steht auf (L5 #1872). */
   onSitChange?: (sitzt: boolean) => void;
+  /** Der Angelzustand der eigenen Figur wechselt (#1944); `null` = nicht am Angeln. */
+  onAngelChange?: (phase: AngelPhase | null, stelle: string | null) => void;
+  /** Der Parcours-Lauf der eigenen Figur ändert seine Anzeige (#2047, höchstens einmal je Sekunde); `null` = ohne Parcours. */
+  onParcoursChange?: (ansicht: ParcoursAnsicht | null) => void;
   /** Die eigene Figur steigt auf ein zahmes Tier (Art des Tiers) oder wieder ab (`null`), Reiten 3.G. */
   onRideChange?: (kind: string | null) => void;
 }
@@ -617,6 +656,16 @@ export interface KloetzchenActions {
     sitzt: () => boolean;
     /** Zahl der Personen im Umkreis der Tafel (eigene eingeschlossen, Ausgeblendete nicht). */
     tafelAnzahl: () => number;
+  };
+  /** Angeln (#1944): dieselbe Taste wie Hinsetzen, je nach Ort. */
+  angeln: {
+    /** Nächste freie Angelstelle in Reichweite (nicht bei Sitz oder Ritt). */
+    naechste: (x: number, z: number) => Angelstelle | null;
+    /** Tut das Passende (an die Stelle treten, auswerfen, einholen) und meldet, ob die Taste damit verbraucht ist. */
+    behandeln: () => boolean;
+    /** Leine weg und von der Stelle weggehen (ohne Bewegung). */
+    beenden: () => void;
+    aktiv: () => boolean;
   };
 }
 
@@ -701,8 +750,7 @@ interface KloetzchenSceneControllerProps {
   cameraMode: WorldCameraMode;
   vrEgoComfort: boolean;
   vrLoco: VrLocomotionSettings;
-  vrStore: WorldVrStore;
-  teleportAimRef: { current: TeleportAim | null };
+  vrWalk: WorldVrWalkApi;
   dioramaSpin: number;
   hasLocalPet: boolean;
   selectedSlotRef: RefObject<number>;
@@ -733,6 +781,11 @@ interface KloetzchenSceneControllerProps {
   getRemoteFadeRef: (id: string) => RefObject<number>;
   /** Eigener Sitzplatz (L5 #1872): Ziel und Fortschritt; `null` = steht. */
   sitRef: RefObject<SitzHalt | null>;
+  /** Eigener Angellauf (#1944) und Meldung, wenn sich der Zustand ändert (`null` = nicht am Angeln). */
+  angelRef: RefObject<AngelLauf | null>;
+  onAngelPhase: (phase: AngelPhase | null) => void;
+  /** Parcours-Kurzstrecke (#2047): eigener Lauf, geteilte Karte (Boden) und Meldung von Start, Ziel und Abbruch; `null` = aus. */
+  parcours: { lauf: RefObject<ParcoursLauf>; karte: RefObject<ParcoursKarte>; onEreignis: (ereignis: ParcoursEreignis, lauf: ParcoursLauf, jetzt: number) => void; onAnsicht: (jetzt: number) => void } | null;
   /** Die Person steht auf (Bewegung oder Sprung): die Bühne meldet es der Oberfläche. */
   onStand: () => void;
   /** Der Ritt endet von selbst (Tier freigelassen oder nicht mehr deins). */
@@ -759,8 +812,7 @@ function KloetzchenSceneController({
   cameraMode,
   vrEgoComfort,
   vrLoco,
-  vrStore,
-  teleportAimRef,
+  vrWalk,
   dioramaSpin,
   hasLocalPet,
   selectedSlotRef,
@@ -786,6 +838,9 @@ function KloetzchenSceneController({
   getRemoteFadeRef,
   sitRef,
   onStand,
+  angelRef,
+  onAngelPhase,
+  parcours,
   onRideEnd,
   kreislauf,
   life = null,
@@ -815,6 +870,8 @@ function KloetzchenSceneController({
   const vignettePulseRef = useRef(0);
   const fpsAccRef = useRef({ frames: 0, sec: 0, fps: 60 });
   const stepAccRef = useRef(0);
+  const lastAngelPhaseRef = useRef<AngelPhase | null>(null);
+  const parcoursLetzterTrefferRef = useRef(-Infinity);
   // `C` gehört im HUD dem Moduswechsel (Laufen/Bauen); der Hecht läuft hier nur über `X`, Touch und Gamepad.
   const modeKeyAtRef = useRef(-Infinity);
   // Sprung- und Hechtflanken warten auf den nächsten festen Schritt: in einem Bild ohne Schritt (kurzes Bild, hohe Bildrate)
@@ -829,12 +886,6 @@ function KloetzchenSceneController({
   }, []);
   const pushSenderRef = useRef(createPushSender());
   const neighborsRef = useRef<PushNeighbor[]>([]);
-  // Gehen in VR (#1974): Zustand von Zielen und Abdunklung, Blickwinkel der Sitzung im letzten Bild.
-  const teleportRef = useRef({ ...IDLE_TELEPORT });
-  const vrPulseRef = useRef(0);
-  const vrPrevYawRef = useRef<number | null>(null);
-  const vrHeadRef = useRef<{ pos: Vec3; dir: Vec3 } | null>(null);
-  const vrRigYawRef = useRef(0);
   const vrActive = vrEgoComfort && cameraMode === 'vrDiorama';
   useEffect(() => {
     manager.setConfig({ xrMoveMode: vrLoco.move, xrTurnMode: vrLoco.turn });
@@ -864,63 +915,40 @@ function KloetzchenSceneController({
 
     const xrSession = gl.xr.isPresenting ? gl.xr.getSession?.() ?? null : null;
     const sample = manager.sample(dt, xrSession as never);
-    // Ich-Ansicht in der Sitzung (#1974): der Kopf steht über der Figur, der Bezugsraum folgt ihr.
-    const inVrEgo = vrActive && xrSession !== null;
+    // Ich-Ansicht in der Sitzung (#1974, gemeinsam für alle Welten #2063): der Kopf steht über der Figur, der Bezugsraum folgt ihr.
 
     if (vignettePulseRef.current > 0) {
       vignettePulseRef.current = Math.max(0, vignettePulseRef.current - dt * 2.4);
     }
-    let snapYaw = 0;
-    if (inVrEgo) {
-      // Drehung in Schritten dieses Bildes: Winkelunterschied der Blickrichtung des Körpers.
-      const prevYaw = vrPrevYawRef.current;
-      if (prevYaw !== null && sample.input.lookDelta[0] !== 0 && vrLoco.turn === 'snap') snapYaw = sample.input.lookDelta[0];
-      vrPrevYawRef.current = sample.input.lookYaw;
-    } else {
-      vrPrevYawRef.current = null;
-    }
+    const grid = gridRef.current;
+    // Bewegung folgt in VR dem Blick des Kopfes, sonst dem Körperwinkel der Eingabe. Teleport: Zielbogen von der Zeigehand,
+    // beim Loslassen des Sticks springt die Figur dorthin.
+    const walk = vrWalk.begin({
+      active: vrActive,
+      session: xrSession !== null,
+      xrFrame: xrFrame as XRFrame | undefined,
+      settings: vrLoco,
+      dt,
+      sample: { lookYaw: sample.input.lookYaw, lookDeltaX: sample.input.lookDelta[0], comfortVignette: sample.comfortVignette, teleportAiming: sample.teleportAiming },
+      manualYaw: manualYawOffsetRef.current,
+      feet: charStateRef.current.pos,
+      canTeleport: !sitRef.current,
+      solidAt: (x, y, z) => getVoxelBlockDef(grid.getBlock(x, y, z)).solid,
+      reducedMotion: prefersReducedMotion(),
+    });
+    const inVrEgo = walk.inEgo;
     if (!inVrEgo) {
       comfortVignetteRef.current = vrEgoComfort
         ? Math.max(vignettePulseRef.current, sample.comfortVignette, Math.hypot(sample.input.move[0], sample.input.move[1]) > 0.2 ? 0.38 : 0)
         : 0;
-    }
-
-    // Bewegung folgt in VR dem Blick des Kopfes, sonst dem Körperwinkel der Eingabe.
-    const rigYaw = sample.input.lookYaw + manualYawOffsetRef.current;
-    const headLocal = vrHeadRef.current;
-    const viewYaw = inVrEgo && headLocal ? rigYaw + yawOfDirection(headLocal.dir) : rigYaw;
-    const viewPitch = sample.lookPitch;
-
-    const grid = gridRef.current;
-    // Teleport (#1974): Zielbogen aus dem Kopf in Blickrichtung; beim Loslassen des Sticks springt die Figur dorthin.
-    let teleported = false;
-    if (inVrEgo && vrLoco.move === 'teleport' && !sitRef.current) {
-      let aim: TeleportAim | null = null;
-      if (sample.teleportAiming && headLocal) {
-        const at = charStateRef.current.pos;
-        const [dx, dz] = rotateY(headLocal.dir[0], headLocal.dir[2], vrRigYawRef.current);
-        const solidAt = (x: number, y: number, z: number) => getVoxelBlockDef(grid.getBlock(x, y, z)).solid;
-        aim = teleportArc([at[0], at[1] + headLocal.pos[1], at[2]], [dx, headLocal.dir[1], dz], solidAt);
-      }
-      const stepped = stepTeleport(teleportRef.current, sample.teleportAiming, aim?.target ?? null);
-      teleportRef.current = stepped.state;
-      teleportAimRef.current = aim;
-      if (stepped.commit) {
-        charStateRef.current = createVoxelCharacterState([stepped.commit[0], stepped.commit[1], stepped.commit[2]]);
-        teleported = true;
-      }
     } else {
-      teleportRef.current = { ...IDLE_TELEPORT };
-      teleportAimRef.current = null;
+      comfortVignetteRef.current = walk.comfort;
     }
-    if (inVrEgo) {
-      vrPulseRef.current = decayVrPulse(vrPulseRef.current, dt);
-      const comfort = vrComfortLevel(
-        { settings: vrLoco, inputLevel: sample.comfortVignette, snapYaw, teleported, reducedMotion: prefersReducedMotion() },
-        vrPulseRef.current,
-      );
-      vrPulseRef.current = comfort.pulse;
-      comfortVignetteRef.current = comfort.level;
+    const rigYaw = walk.rigYaw;
+    const viewYaw = walk.viewYaw;
+    const viewPitch = sample.lookPitch;
+    if (walk.teleportTo) {
+      charStateRef.current = createVoxelCharacterState([walk.teleportTo[0], walk.teleportTo[1], walk.teleportTo[2]]);
     }
     // Stöße anderer Spieler: das Opfer rechnet selbst (Stolpern 0,6 s, kein Schaden).
     let charNow = charStateRef.current;
@@ -930,6 +958,23 @@ function KloetzchenSceneController({
       // Schutzblase (#1837): Stolpern wirkt nicht auf dich.
       if (bubbleBlocksPush(bubbleRef.current)) continue;
       charNow = applyVoxelPush(charNow, push).state;
+    }
+    // Parcours-Kurzstrecke (#2047): Start und Ziel erkennen, Hindernisse prüfen (nur hier, nichts geht übers Netz).
+    if (parcours && parcours.karte.current.boden !== null && !parcours.karte.current.fehlt && !sitRef.current) {
+      const jetzt = Date.now();
+      const schritt = parcoursSchritt(parcours.lauf.current, charNow.pos[0], charNow.pos[2], jetzt);
+      parcours.lauf.current = schritt.lauf;
+      if (schritt.ereignis) parcours.onEreignis(schritt.ereignis, schritt.lauf, jetzt);
+      const treffer = jetzt - parcoursLetzterTrefferRef.current >= TREFFER_PAUSE_MS ? parcoursTreffer(charNow.pos, jetzt, parcours.karte.current.boden) : null;
+      if (treffer) {
+        const gestossen = applyVoxelPush(charNow, treffer);
+        if (gestossen.applied) {
+          charNow = gestossen.state;
+          parcoursLetzterTrefferRef.current = jetzt;
+          onSound?.('parcours-stups');
+        }
+      }
+      parcours.onAnsicht(jetzt);
     }
     const transportNow = transportRef.current;
     const selfId = transportNow?.localMemberId || youIdRef.current || undefined;
@@ -1032,7 +1077,16 @@ function KloetzchenSceneController({
     // Eigenes Emote (#1714): spielt die Aktion kurz, auch wenn nichts gebaut wird.
     const ownEmote = ownEmoteRef.current;
     if (ownEmote && Date.now() < ownEmote.until) pose.action ??= ownEmote.action;
-    if (sitting?.angekommen) pose.action = 'sitzen';
+    if (sitting?.angekommen && !sitting.angeln) pose.action = 'sitzen';
+    // Angeln (#1944): Zustand ist eine Funktion der Zeit; die Oberfläche erfährt nur Wechsel.
+    {
+      const lauf = angelRef.current;
+      const ph = lauf ? angelPhase(lauf, Date.now()) : null;
+      if (ph !== lastAngelPhaseRef.current) {
+        lastAngelPhaseRef.current = ph;
+        onAngelPhase(ph);
+      }
+    }
     // Reiten: Figur sitzt auf dem Rücken, das Tier steht unter ihr und schaut mit ihr in dieselbe Richtung.
     if (riding && life) {
       pose.action = 'sitzen';
@@ -1290,17 +1344,7 @@ function KloetzchenSceneController({
     }
 
     // Ich-Ansicht in VR (#1974): Kopf über die Füße der Figur, Welt um den Kopf gedreht; wirkt ab dem nächsten Bild.
-    if (inVrEgo) {
-      const head = readVrHead(vrStore, xrFrame as XRFrame | undefined);
-      if (head) {
-        vrHeadRef.current = { pos: head.pos, dir: head.dir };
-        const off = vrRigOffset([nextChar.pos[0], nextChar.pos[1], nextChar.pos[2]], [head.pos[0], head.pos[2]], rigYaw);
-        if (applyVrRigOffset(vrStore, off)) vrRigYawRef.current = rigYaw;
-      }
-    } else {
-      vrHeadRef.current = null;
-      vrRigYawRef.current = 0;
-    }
+    vrWalk.end({ active: vrActive, session: xrSession !== null, feet: [nextChar.pos[0], nextChar.pos[1], nextChar.pos[2]], rigYaw, xrFrame: xrFrame as XRFrame | undefined });
 
     onRequestRenderFrame();
     void selectedSlotRef.current;
@@ -1352,7 +1396,7 @@ function VoxelSceneContent({
   selection?: Auswahl | null;
   minLight: number;
   /** Bänke, Feuer und Tafel (L5 #1872); `null` = ausgeschaltet. */
-  platz: { karteRef: RefObject<SitzKarte>; onKarte: () => void } | null;
+  platz: { karteRef: RefObject<SitzKarte>; onKarte: () => void; angeln: AngelnProps | null; parcoursKarteRef: RefObject<ParcoursKarte> | null } | null;
   bubbleLayer: PhraseBubbleLayerProps;
   bandLayer: GroupBandLayerProps;
   pointMarks: PointMarks;
@@ -1576,8 +1620,10 @@ function VoxelSceneContent({
             quality={quality}
             karteRef={platz.karteRef}
             onKarte={platz.onKarte}
+            angeln={platz.angeln}
           />
         )}
+        {platz?.parcoursKarteRef && <ParcoursProps gridRef={gridRef} karteRef={platz.parcoursKarteRef} />}
         {miningFx && <primitive object={miningFx.group} />}
         {teilchen && <primitive object={teilchen.points} />}
         {wetter && <WorldWetter gridRef={gridRef} sync={wetter.sync} anzeigeRef={wetter.anzeigeRef} jahreszeiten={wetter.jahreszeiten} />}
@@ -1858,6 +1904,8 @@ export function KloetzchenStage({
   zusammen: zusammenProp,
   onSocialChange,
   onSitChange,
+  onAngelChange,
+  onParcoursChange,
   onRideChange,
 }: KloetzchenStageProps) {
   const streaming = useMemo(() => {
@@ -1925,12 +1973,26 @@ export function KloetzchenStage({
   onSocialChangeRef.current = onSocialChange;
   const onSitChangeRef = useRef(onSitChange);
   onSitChangeRef.current = onSitChange;
+  const onAngelChangeRef = useRef(onAngelChange);
+  onAngelChangeRef.current = onAngelChange;
+  const onParcoursChangeRef = useRef(onParcoursChange);
+  onParcoursChangeRef.current = onParcoursChange;
   const onRideChangeRef = useRef(onRideChange);
   onRideChangeRef.current = onRideChange;
   // Sitzplätze, Lagerfeuer und Tafel (L5 #1872); Rückschalter `?platz=0`.
   const platzOn = useMemo(() => platzEnabled(), []);
   const sitRef = useRef<SitzHalt | null>(null);
   const sitzKarteRef = useRef<SitzKarte>({ hoehe: new Map(), fehlt: new Set() });
+  // Angelstellen am Seeufer (#1944); Rückschalter `?angeln=0`, gilt nur zusammen mit den Plätzen.
+  const angelnOn = useMemo(() => platzOn && angelnEnabled(), [platzOn]);
+  const angelRef = useRef<AngelLauf | null>(null);
+  const angelKarteRef = useRef<AngelKarte>({ stand: new Map(), wasser: new Map(), fehlt: new Set() });
+  // Parcours-Kurzstrecke (#2047); Rückschalter `?parcours=0`, gilt nur zusammen mit den Plätzen.
+  const parcoursOn = useMemo(() => platzOn && parcoursEnabled(), [platzOn]);
+  const parcoursLaufRef = useRef<ParcoursLauf>(parcoursStart());
+  const parcoursKarteRef = useRef<ParcoursKarte>({ boden: null, fehlt: false });
+  const parcoursErgebnisRef = useRef<string | null>(null);
+  const parcoursAnsichtKeyRef = useRef('');
   const pointMarks = useMemo(() => new PointMarks(), []);
   const remoteNamesRef = useRef(new Map<string, string>());
   // Emote-Hinweise laufen über das Ereignisband des HUD (H1 #1804).
@@ -1957,7 +2019,7 @@ export function KloetzchenStage({
   const vr = vrStore ?? ownVrStore;
   const vrPresenting = useWorldVrPresenting(vr);
   const comfortVignetteRef = useRef<number | null>(0);
-  const teleportAimRef = useRef<TeleportAim | null>(null);
+  const vrWalk = useWorldVrWalk(vr);
   const onYawBumpRef = useRef<((deltaYaw: number) => void) | null>(null);
 
   const home = homeProp ?? spawnXZ;
@@ -2660,7 +2722,7 @@ export function KloetzchenStage({
     };
     return {
       naechster,
-      sitzt: () => sitRef.current !== null,
+      sitzt: () => sitRef.current !== null && !sitRef.current.angeln,
       umschalten: () => {
         if (sitRef.current) {
           sitRef.current = null;
@@ -2683,7 +2745,101 @@ export function KloetzchenStage({
     };
   }, [isHiddenId, platzOn]);
 
+  /** Angeln (#1944): an die Stelle treten, auswerfen, einholen; Bewegung beendet es wie das Aufstehen vom Sitz. */
+  const angelnActions = useMemo<KloetzchenActions['angeln']>(() => {
+    const besetzt = (): Set<string> => {
+      const out = new Set<string>(angelKarteRef.current.fehlt);
+      for (const ref of remotePoseRefs.current.values()) {
+        const p = ref.current;
+        if (!p || p.action === 'sitzen') continue;
+        const st = stelleAn(p.pos[0], p.pos[2]);
+        if (st) out.add(st.id);
+      }
+      return out;
+    };
+    const naechste = (x: number, z: number): Angelstelle | null => {
+      if (!angelnOn || sitRef.current) return null;
+      const st = naechsteStelle(x, z, besetzt());
+      return st && angelKarteRef.current.stand.has(st.id) ? st : null;
+    };
+    const beenden = (): void => {
+      if (!angelRef.current) return;
+      angelRef.current = null;
+      sitRef.current = null;
+      onAngelChangeRef.current?.(null, null);
+    };
+    return {
+      naechste,
+      aktiv: () => angelRef.current !== null,
+      beenden,
+      behandeln: () => {
+        const lauf = angelRef.current;
+        const jetzt = Date.now();
+        if (lauf) {
+          if (angelAktion(angelPhase(lauf, jetzt)) === 'auswerfen') {
+            angelRef.current = angelAuswerfen(lauf, jetzt);
+            sendEmoteRef.current('angeln');
+            onSound?.('angeln-wurf');
+          } else {
+            const r = angelEinholen(lauf, jetzt);
+            angelRef.current = r.lauf;
+            // Der Fang ist nur ein Jubel-Emote: kein Zählen, kein Beutel, keine Wertung.
+            if (r.fang) {
+              sendEmoteRef.current('jubeln');
+              onSound?.('angeln-fang');
+            }
+          }
+          onAngelChangeRef.current?.(angelPhase(angelRef.current!, jetzt), angelRef.current!.stelle);
+          return true;
+        }
+        if (sitRef.current) return false;
+        const pos = playerPoseRef.current.pos;
+        // Ein Sitz in Reichweite geht vor (E sitzt wie bisher).
+        if (naechsterSitz(pos[0], pos[2])) return false;
+        const st = naechste(pos[0], pos[2]);
+        const stand = st ? angelKarteRef.current.stand.get(st.id) : undefined;
+        if (!st || stand === undefined) return false;
+        sitRef.current = { id: st.id, x: st.x, y: stand, z: st.z, yaw: st.yaw, angekommen: false, angeln: true };
+        angelRef.current = angelnStart(st.id);
+        onAngelChangeRef.current?.('bereit', st.id);
+        return true;
+      },
+    };
+  }, [angelnOn, onSound]);
+
   const sendEmoteRef = useRef<(id: string) => void>(() => undefined);
+
+  /** Parcours (#2047): Meldungen von Start, Ziel und Abbruch sowie die Anzeige für das Ereignisband (höchstens einmal je Sekunde). */
+  const parcoursSteuer = useMemo(() => {
+    if (!parcoursOn) return null;
+    const melden = (jetzt: number): void => {
+      const a = parcoursAnsicht(parcoursLaufRef.current, jetzt, parcoursErgebnisRef.current);
+      const key = parcoursAnsichtKey(a);
+      if (key === parcoursAnsichtKeyRef.current) return;
+      parcoursAnsichtKeyRef.current = key;
+      onParcoursChangeRef.current?.(a);
+    };
+    return {
+      lauf: parcoursLaufRef,
+      karte: parcoursKarteRef,
+      onAnsicht: melden,
+      onEreignis: (ereignis: ParcoursEreignis, lauf: ParcoursLauf, jetzt: number): void => {
+        if (ereignis === 'ziel' && lauf.zeitMs !== null) {
+          // Nur die eigene Zeit, die eigenen Sterne und die eigene Bestzeit auf diesem Gerät; das Ziel wird nicht gemeldet.
+          const sterne = parcoursSterne(lauf.zeitMs);
+          const vorher = loadBestBook()[BESTZEIT_KEY]?.ms ?? null;
+          const update = saveBestTime(BESTZEIT_KEY, lauf.zeitMs, sterne);
+          parcoursErgebnisRef.current = parcoursErgebnisText(lauf.zeitMs, sterne, vorher, update.newBest && vorher !== null);
+          sendEmoteRef.current('jubeln');
+          onSound?.('parcours-ziel');
+        } else if (ereignis === 'start') {
+          parcoursErgebnisRef.current = null;
+          onSound?.('parcours-start');
+        }
+        melden(jetzt);
+      },
+    };
+  }, [parcoursOn, onSound]);
   const sendPhraseRef = useRef<(id: number) => void>(() => undefined);
 
   /** Raumleitung bzw. allein (3.G): Wunsch an ein Tier anwenden, neuer Stand ins Dokument und an alle im Raum. */
@@ -2863,6 +3019,7 @@ export function KloetzchenStage({
       phrase: (id) => sendPhraseRef.current(id),
       social: socialActions,
       sitzen: sitzenActions,
+      angeln: angelnActions,
       interact: (kind) => {
         if (kind === 'break') playerPoseRef.current.action = 'werfen';
         else playerPoseRef.current.action = 'zeigen';
@@ -2880,7 +3037,7 @@ export function KloetzchenStage({
     return () => {
       actionTriggerRef.current = null;
     };
-  }, [actionTriggerRef, bauRead, interactAtPlayer, lifeAction, onNotice, onSound, rebuildFromDoc, operateAtPlayer, bucketAtPlayer, sitzenActions, socialActions]);
+  }, [actionTriggerRef, bauRead, interactAtPlayer, lifeAction, onNotice, onSound, rebuildFromDoc, operateAtPlayer, bucketAtPlayer, sitzenActions, angelnActions, socialActions]);
 
   stempelStepRef.current = () => {
     const queue = stempelQueueRef.current;
@@ -3338,7 +3495,7 @@ export function KloetzchenStage({
           bubbleLayer={{ bubbles, poseOf, ownId: you, hiddenRef, calmRef, overlayRef: bubbleOverlayRef }}
           bandLayer={{ zusammenRef, poseOf, ownId: you, hiddenRef, overlayRef: bandOverlayRef }}
           pointMarks={pointMarks}
-          platz={platzOn ? { karteRef: sitzKarteRef, onKarte: () => undefined } : null}
+          platz={platzOn ? { karteRef: sitzKarteRef, onKarte: () => undefined, angeln: angelnOn ? { karteRef: angelKarteRef, laufRef: angelRef } : null, parcoursKarteRef: parcoursOn ? parcoursKarteRef : null } : null}
         />
         <KloetzchenSceneController
           docRef={docRef}
@@ -3347,8 +3504,7 @@ export function KloetzchenStage({
           cameraMode={cameraMode}
           vrEgoComfort={vrEgoComfort}
           vrLoco={vrLoco}
-          vrStore={vr}
-          teleportAimRef={teleportAimRef}
+          vrWalk={vrWalk}
           dioramaSpin={dioramaSpin}
           hasLocalPet={hasLocalPet}
           selectedSlotRef={selectedSlotRef}
@@ -3373,7 +3529,18 @@ export function KloetzchenStage({
           bubbleRef={bubbleRef}
           getRemoteFadeRef={getRemoteFadeRef}
           sitRef={sitRef}
-          onStand={() => onSitChangeRef.current?.(false)}
+          onStand={() => {
+            if (angelRef.current) {
+              angelRef.current = null;
+              onAngelChangeRef.current?.(null, null);
+            } else onSitChangeRef.current?.(false);
+          }}
+          angelRef={angelRef}
+          onAngelPhase={(phase) => {
+            if (phase === 'beisst') onSound?.('angeln-biss');
+            onAngelChangeRef.current?.(phase, angelRef.current?.stelle ?? null);
+          }}
+          parcours={parcoursSteuer}
           onRideEnd={(why) => endRide(why)}
           kreislauf={kreislauf}
           life={taming ? life : null}
@@ -3389,17 +3556,22 @@ export function KloetzchenStage({
         {voxelWater && <FrameHook onFrame={onFluidFrame} />}
         {weltklaengeOn && !lobby && <WorldSchritte gridRef={gridRef} playerPoseRef={playerPoseRef} stillRef={stillRef} onSound={onSound} />}
         {umgebungOn && !lobby && (
-          <WorldUmgebung gridRef={gridRef} playerPoseRef={playerPoseRef} life={life} tiereOn={animals} dayNight={dayNight} daySync={daySync} stillRef={stillRef} onSound={onSound} />
+          <WorldUmgebung gridRef={gridRef} playerPoseRef={playerPoseRef} life={life} tiereOn={animals} dayNight={dayNight} daySync={daySync} stillRef={stillRef} wetterRef={wetterBinding ? wetterAnzeige : null} onSound={onSound} />
         )}
-        <WorldVrBridge store={vr} />
-        <WorldVrTeleportMarker aimRef={teleportAimRef} />
-        {vrPresenting && vrEgoComfort && vrLoco.arms && xrHud?.forearms && (
-          <WorldVrArms
-            look={vrArmLook(FIGURE_SKIN[playerFigure.skin] ?? FIGURE_SKIN[1], playerFigure.top.form, FIGURE_COLORS[playerFigure.top.color] ?? FIGURE_COLORS[5])}
-            build={playerFigure.build}
-            forearmsRef={xrHud.forearms}
-          />
-        )}
+        <WorldVrWalkScene
+          store={vr}
+          api={vrWalk}
+          showArms={vrPresenting && vrEgoComfort && vrLoco.arms && Boolean(xrHud?.forearms)}
+          arms={
+            xrHud?.forearms
+              ? {
+                  look: vrArmLook(FIGURE_SKIN[playerFigure.skin] ?? FIGURE_SKIN[1], playerFigure.top.form, FIGURE_COLORS[playerFigure.top.color] ?? FIGURE_COLORS[5]),
+                  build: playerFigure.build,
+                  forearmsRef: xrHud.forearms,
+                }
+              : null
+          }
+        />
         {vrPresenting && xrHud && (
           <Suspense fallback={null}>
             <XrHudLazy
@@ -3616,25 +3788,8 @@ export function KloetzchenWorldView({
   const vm = useVollbildMaus(shellRef);
   const vmEnabled = useMemo(() => vollbildMausEnabled(), []);
   const [vrEgoComfort, setVrEgoComfort] = useState(false);
-  // Gehen in VR (#1974): je Gerät gespeichert, in den Welt-Einstellungen wählbar.
-  const [vrLoco, setVrLocoState] = useState<VrLocomotionSettings>(() => {
-    try {
-      return parseVrLocomotion(typeof window === 'undefined' ? null : window.localStorage.getItem(VR_LOCOMOTION_KEY));
-    } catch {
-      return { ...DEFAULT_VR_LOCOMOTION };
-    }
-  });
-  const setVrLoco = useCallback((patch: Partial<VrLocomotionSettings>) => {
-    setVrLocoState((cur) => {
-      const next = { ...cur, ...patch };
-      try {
-        window.localStorage.setItem(VR_LOCOMOTION_KEY, serializeVrLocomotion(next));
-      } catch {
-        // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
-      }
-      return next;
-    });
-  }, []);
+  // Gehen in VR (#1974): je Gerät gespeichert und für alle Welten gemeinsam, in den Welt-Einstellungen wählbar.
+  const [vrLoco, setVrLoco] = useVrLocomotionSettings();
   const [dioramaSpin, setDioramaSpin] = useState(0);
   // Schnellleiste und Beutel über das HUD (H1 #1804): neun Plätze aus `hud.ts`, Belegung je Gerät.
   const [selectedSlot, setSelectedSlotRaw] = useState(0);
@@ -4003,6 +4158,11 @@ export function KloetzchenWorldView({
   // Sitzen, Lagerfeuer und Tafel (L5 #1872)
   const platzOn = useMemo(() => platzEnabled(), []);
   const [sitzt, setSitzt] = useState(false);
+  // Angeln (#1944): Zustand der eigenen Figur an der Angelstelle (`null` = nicht am Angeln).
+  const [angel, setAngel] = useState<{ phase: AngelPhase; stelle: string } | null>(null);
+  const onAngelChange = useCallback((phase: AngelPhase | null, stelle: string | null) => setAngel(phase && stelle ? { phase, stelle } : null), []);
+  // Parcours-Kurzstrecke (#2047): Anzeige des eigenen Laufs für das Ereignisband.
+  const [parcoursAnsicht, setParcoursAnsicht] = useState<ParcoursAnsicht | null>(null);
   // Reiten (3.G): Art des Tiers, auf dem die eigene Figur sitzt; `mountTargetRef` = eigenes reitbares Tier vor der Figur.
   const [reitet, setReitet] = useState<string | null>(null);
   const reitetRef = useRef<string | null>(null);
@@ -4360,9 +4520,10 @@ export function KloetzchenWorldView({
           }
         }
         setKisteOpenKey(key);
+        onSound?.('kiste-auf');
       },
     }),
-    [kistenNet, kreislaufBridge, showNotice],
+    [kistenNet, kreislaufBridge, showNotice, onSound],
   );
   const kisteBlockView = useMemo(() => {
     if (!kisteOpenKey) return null;
@@ -4725,6 +4886,7 @@ export function KloetzchenWorldView({
         // Reiten (3.G): auf dem Tier steigt dieselbe Taste ab; vor dem eigenen Tier steigt sie auf.
         if (reitetRef.current) actionTriggerRef.current?.life?.({ kind: 'tier', id: '', action: 'absteigen' });
         else if (mountTargetRef.current) actionTriggerRef.current?.life?.({ kind: 'tier', id: mountTargetRef.current, action: 'aufsteigen' });
+        else if (actionTriggerRef.current?.angeln.behandeln()) return;
         else actionTriggerRef.current?.sitzen.umschalten();
       }
     },
@@ -4812,6 +4974,8 @@ export function KloetzchenWorldView({
   const tafelNah = platzOn && Boolean(onOpenPortal) && nahBeiTafel(hud.pos[0], hud.pos[2]);
   // Sitzplatz in Reichweite: „Hinsetzen“ (L5 #1872); wer sitzt, steht bei der ersten Bewegung von selbst auf.
   const sitzNah = useMemo(() => (platzOn && !sitzt ? (actionTriggerRef.current?.sitzen.naechster(hud.pos[0], hud.pos[2]) ?? null) : null), [hud.pos, platzOn, sitzt]);
+  // Angelstelle in Reichweite (#1944): gleiche Taste wie Hinsetzen, ein Sitz in Reichweite geht vor.
+  const angelStelle = useMemo(() => (platzOn && !sitzt && !angel ? (actionTriggerRef.current?.angeln.naechste(hud.pos[0], hud.pos[2]) ?? null) : null), [angel, hud.pos, platzOn, sitzt]);
   // Kontexthandlung (LT „Benutzen“, #1964): der erste Anlass in dieser Reihenfolge; Aufstehen und Absteigen gehen vor, danach der Block im
   // Fadenkreuz, Tier oder Bewohner, Spieltisch, Portal, Ort, Sitzplatz. Dieselbe Reihenfolge, in der das Band die Knöpfe zeigt.
   const lifeNow = useMemo(() => {
@@ -4820,15 +4984,16 @@ export function KloetzchenWorldView({
   }, [hud.lifeTarget]);
   const placeFirst = Boolean(placeHere?.primaryKey && placeInfo?.(placeHere.id)?.actions[0]);
   const contextKind = useMemo<'sitzen' | 'benutzen' | 'leben' | 'tisch' | 'portal' | 'ort' | null>(() => {
-    if (reitet || sitzt) return 'sitzen';
+    if (reitet || sitzt || angel) return 'sitzen';
     if (hud.useTarget) return 'benutzen';
     if (lifeNow) return 'leben';
     if (tableGame && onOpenGame) return 'tisch';
     if (portalHere && onUsePortal && !tableGame) return 'portal';
     if (placeHere && !tableGame && !portalHere && placeFirst) return 'ort';
     if (sitzNah && !tafelNah) return 'sitzen';
+    if (angelStelle && !sitzNah && !tafelNah) return 'sitzen';
     return null;
-  }, [reitet, sitzt, hud.useTarget, lifeNow, tableGame, onOpenGame, portalHere, onUsePortal, placeHere, placeFirst, sitzNah, tafelNah]);
+  }, [reitet, sitzt, angel, angelStelle, hud.useTarget, lifeNow, tableGame, onOpenGame, portalHere, onUsePortal, placeHere, placeFirst, sitzNah, tafelNah]);
   padContextRef.current = contextKind !== null && hudMode !== 'werkzeuge';
   contextRunRef.current = () => {
     if (contextKind === 'sitzen') onHudAction('sitzen');
@@ -5017,6 +5182,20 @@ export function KloetzchenWorldView({
         text: 'Du sitzt. Bewegen oder Springen zum Aufstehen.',
         actions: [{ label: contextLabel('sitzen', 'sitzen', 'Aufstehen'), onPress: () => actionTriggerRef.current?.sitzen.umschalten(), data: { 'platz-aufstehen': '' } }],
       });
+    } else if (angel) {
+      const ansicht = angelAnsicht(angel.phase);
+      pin('sitzen', {
+        text: ansicht.text,
+        actions: [
+          { label: contextLabel('sitzen', 'sitzen', ansicht.knopf), onPress: () => actionTriggerRef.current?.angeln.behandeln(), data: { 'angeln-aktion': angel.phase } },
+          { label: 'Aufhören', onPress: () => actionTriggerRef.current?.angeln.beenden(), data: { 'angeln-ende': '' } },
+        ],
+      });
+    } else if (angelStelle && !sitzNah && !tafelNah) {
+      pin('sitzen', {
+        text: ANGEL_STELLE_TEXT,
+        actions: [{ label: contextLabel('sitzen', 'sitzen', 'Angeln'), onPress: () => actionTriggerRef.current?.angeln.behandeln(), data: { 'angeln-stelle': angelStelle.id } }],
+      });
     } else if (sitzNah && !tafelNah) {
       pin('sitzen', {
         text: sitzNah.art === 'bank' ? 'Eine Bank – setz dich dazu.' : 'Ein Baumstumpf zum Ausruhen.',
@@ -5026,7 +5205,16 @@ export function KloetzchenWorldView({
       pin('sitzen', null);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [device, hudMode, pin, reitet, sitzNah, sitzt, tafelNah, contextKind]);
+  }, [angel, angelStelle, device, hudMode, pin, reitet, sitzNah, sitzt, tafelNah, contextKind]);
+  // Parcours (#2047): Hinweis in Bahnnähe, laufende Sekunden unterwegs und das eigene Ergebnis; nur feste Sätze und die eigene Zeit.
+  const parcoursNah = platzOn && parcoursAnsicht !== null && (parcoursAnsicht.phase !== 'bereit' || nahBeiParcours(hud.pos[0], hud.pos[2]));
+  useEffect(() => {
+    if (!parcoursNah || !parcoursAnsicht || sitzt || angel || reitet) {
+      pin('parcours', null);
+      return;
+    }
+    pin('parcours', { text: parcoursText(parcoursAnsicht), actions: [] });
+  }, [angel, parcoursAnsicht, parcoursNah, pin, reitet, sitzt]);
   // Treffpunkt-Tafel auf dem Marktplatz (L5 #1872): fester Satz mit der Zahl der Anwesenden und feste Knöpfe.
   useEffect(() => {
     if (!tafelNah) return;
@@ -5221,45 +5409,7 @@ export function KloetzchenWorldView({
       checked: umgebungOn,
       onToggle: setUmgebungOn,
     },
-    {
-      id: 'vr-ego',
-      label: 'VR: durch die Welt laufen',
-      hint: 'Im Headset als Figur durch die Welt gehen: linker Stick gleitet, rechter Stick dreht in Schritten. Aus: das Tischmodell von oben.',
-      checked: vrLoco.view === 'ego',
-      onToggle: (on: boolean) => setVrLoco({ view: on ? 'ego' : 'diorama' }),
-    },
-    ...(vrLoco.view === 'ego'
-      ? [
-          {
-            id: 'vr-arme',
-            label: 'VR: Arme zeigen',
-            hint: 'Du siehst deine Arme und Hände an den Controllern, die Leiste mit den Plätzen hängt am Unterarm. Die Hand dafür stellt „Linkshänder“ im Menü der Oberfläche ein.',
-            checked: vrLoco.arms,
-            onToggle: (on: boolean) => setVrLoco({ arms: on }),
-          },
-          {
-            id: 'vr-teleport',
-            label: 'VR: Teleportieren statt Gleiten',
-            hint: 'Linken Stick nach vorn halten zeigt einen Zielbogen, Loslassen setzt dich dorthin. Aus: Gleiten (Standard).',
-            checked: vrLoco.move === 'teleport',
-            onToggle: (on: boolean) => setVrLoco({ move: on ? 'teleport' : 'smooth' }),
-          },
-          {
-            id: 'vr-weich',
-            label: 'VR: Weich drehen',
-            hint: 'Rechter Stick dreht gleichmäßig statt in 30°-Schritten. Aus: Schritte (Standard, schonender für den Magen).',
-            checked: vrLoco.turn === 'smooth',
-            onToggle: (on: boolean) => setVrLoco({ turn: on ? 'smooth' : 'snap' }),
-          },
-          {
-            id: 'vr-abdunkeln',
-            label: 'VR: Komfort-Abdunklung',
-            hint: 'Die Ränder werden beim Gleiten, Drehen und Teleportieren kurz dunkel. Bei reduzierter Bewegung immer aus.',
-            checked: vrLoco.vignette,
-            onToggle: (on: boolean) => setVrLoco({ vignette: on }),
-          },
-        ]
-      : []),
+    ...vrLocomotionToggles(vrLoco, setVrLoco),
     ...(voxelLightOn || dayNight
       ? [{ id: 'nacht-heller', label: 'Nacht heller', hint: 'Höhlen und Nächte werden nie ganz dunkel; so wird es noch etwas heller.', checked: nightBrighter, onToggle: setNightBrighter }]
       : []),
@@ -5330,6 +5480,8 @@ export function KloetzchenWorldView({
           kiste={kisteNet}
           kisten={kistenAccess}
           onSitChange={setSitzt}
+          onAngelChange={onAngelChange}
+          onParcoursChange={setParcoursAnsicht}
           onRideChange={setReitet}
           connection={connection}
           roomState={roomState}
