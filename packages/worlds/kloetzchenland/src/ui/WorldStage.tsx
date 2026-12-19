@@ -97,6 +97,7 @@ import {
   isContainerBlock,
   isUsableBlock,
   isSignBlock,
+  metaOpen,
   BLOCK_KISTE,
   stepVoxelMotionFrame,
   useBlockAtlasTexture,
@@ -210,6 +211,8 @@ import { FORMEN_SWITCH_KEY, formenEnabled, isFormItem, planBreakExtras, planPlac
 import { WorldAnimals } from './WorldAnimals';
 import { WorldUmgebung } from './WorldUmgebung';
 import { UMGEBUNG_SWITCH_KEY, umgebungEnabled } from '../umgebungsklang';
+import { WELTKLAENGE_SWITCH_KEY, abbauKlangOf, setzKlangOf, tuerKlangOf, weltKlangFilter, weltklaengeEnabled } from '../weltklaenge';
+import { WorldSchritte } from './WorldSchritte';
 import { PlatzProps, type SitzKarte } from './PlatzProps';
 import { SITZ_GLEITEN, naechsterSitz, nahBeiTafel, platzEnabled, sitzAn, sollAufstehen, tafelAnsicht, tafelAnzahl, type PortalId, type Sitz, type SitzHalt } from '../platz';
 import { animalsEnabled, ANIMALS_SWITCH_KEY } from '../tiere';
@@ -523,6 +526,8 @@ export interface KloetzchenStageProps {
   jahreszeitenOn?: boolean;
   /** Umgebungsklänge (3.H, #1851), aus den Welt-Einstellungen bzw. `?umgebung=1`. */
   umgebungOn?: boolean;
+  /** Schritte und Weltklänge (3.H, #1851), aus den Welt-Einstellungen bzw. `?weltklaenge=0`. */
+  weltklaengeOn?: boolean;
   /** Für mich ausgeblendete Personen (#1869): Figur, Emotes und Blasen entfallen, nur lokal. */
   hiddenIds?: ReadonlySet<string>;
   /** Ruhemodus (#1868): fremde Blasen und Emotes entfallen. */
@@ -1063,7 +1068,7 @@ function KloetzchenSceneController({
         if (result.swung) {
           actionUntilRef.current = { action: 'werfen', until: clockRef.current + 0.3 };
           kreislauf.fx.burst(hit.blockPos, color, result.broken ? 12 : 4);
-          onSound?.(result.broken ? 'stein-fallen' : 'stein-setzen');
+          onSound?.(result.broken ? 'stein-fallen' : (abbauKlangOf(getVoxelBlockDef(hit.blockId).key) ?? 'stein-setzen'));
         }
         kreislauf.fx.setCrack(result.broken ? null : hit.blockPos, result.crackStage);
         if (result.broken) onInteract('break', true);
@@ -1738,6 +1743,7 @@ export function KloetzchenStage({
   wetterOn = false,
   jahreszeitenOn = true,
   umgebungOn = false,
+  weltklaengeOn = false,
   hiddenIds = NO_HIDDEN,
   calm = false,
   zusammen: zusammenProp,
@@ -2278,7 +2284,11 @@ export function KloetzchenStage({
       onNotice(plan.reason, 'warning');
       return true;
     }
-    if (applyCells(plan.cells).length > 0) onSound?.('stein-setzen');
+    if (applyCells(plan.cells).length > 0) {
+      // Tür, Zauntor und Falltür klingen beim Öffnen und Schließen; Schilder behalten den bisherigen Klang.
+      const tuer = isUsableBlock(hit.blockId) && !isSignBlock(hit.blockId);
+      onSound?.(tuer ? tuerKlangOf(metaOpen(plan.cells[0]?.meta ?? 0)) : 'stein-setzen');
+    }
     return true;
   }, [applyCells, onNotice, onSound]);
 
@@ -2418,7 +2428,7 @@ export function KloetzchenStage({
         const next = placeFromBeutel(kreislauf.stateRef.current, itemKey);
         if (next) kreislauf.onChange(next);
       }
-      onSound?.('stein-setzen');
+      onSound?.(setzKlangOf(getVoxelBlockDef(chosenId).key));
       onGameEvent?.('placed');
     },
     [applyCells, kreislauf, onGameEvent, onNotice, onSound, operateAtPlayer],
@@ -3250,6 +3260,7 @@ export function KloetzchenStage({
           onYawBumpRef={onYawBumpRef}
         />
         {voxelWater && <FrameHook onFrame={onFluidFrame} />}
+        {weltklaengeOn && !lobby && <WorldSchritte gridRef={gridRef} playerPoseRef={playerPoseRef} stillRef={stillRef} onSound={onSound} />}
         {umgebungOn && !lobby && (
           <WorldUmgebung gridRef={gridRef} playerPoseRef={playerPoseRef} life={life} tiereOn={animals} dayNight={dayNight} daySync={daySync} stillRef={stillRef} onSound={onSound} />
         )}
@@ -3426,7 +3437,7 @@ export function KloetzchenWorldView({
   onLeaveRoom,
   roomBusy = false,
   copied = false,
-  onSound,
+  onSound: onSoundRaw,
   onGameEvent,
   onOpenGame,
   onOpenPortal,
@@ -3576,6 +3587,24 @@ export function KloetzchenWorldView({
       // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
     }
   }, []);
+  // Schritte und Weltklänge (3.H, #1851): Standard an; `?weltklaenge=0` bzw. gespeichert, in den Welt-Einstellungen umschaltbar.
+  const [weltklaengeOn, setWeltklaengeOnState] = useState(() => readStoredSwitch(WELTKLAENGE_SWITCH_KEY, weltklaengeEnabled));
+  const setWeltklaengeOn = useCallback((on: boolean) => {
+    setWeltklaengeOnState(on);
+    try {
+      window.localStorage.setItem(WELTKLAENGE_SWITCH_KEY, on ? '1' : '0');
+    } catch {
+      // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
+    }
+  }, []);
+  // Alle Weltklänge laufen über diesen Filter: aus → nur die früheren Klänge (`stein-setzen`), keine Schritte.
+  const onSound = useCallback(
+    (name: SoundName, opts?: { volume?: number }) => {
+      const gewaehlt = weltKlangFilter(name, weltklaengeOn);
+      if (gewaehlt) onSoundRaw?.(gewaehlt, opts);
+    },
+    [onSoundRaw, weltklaengeOn],
+  );
   const daySync = useMemo(() => new DaySync(), []);
   const device = useInputDevice();
   const feed = useEventFeed();
@@ -3932,7 +3961,7 @@ export function KloetzchenWorldView({
       }
       kreislaufBridge.onChange(next);
       showNotice(`Gebastelt: ${recipe.makes.count * times}× ${recipe.name}`, 'success');
-      onSound?.('stein-setzen');
+      onSound?.('basteln-fertig');
       onGameEvent?.(gameEventName('crafted', recipe.id));
     },
     [kreislaufBridge, onGameEvent, onSound, showNotice],
@@ -4644,6 +4673,13 @@ export function KloetzchenWorldView({
       onToggle: setJahreszeitenOn,
     },
     {
+      id: 'weltklaenge',
+      label: 'Schritte und Weltklänge',
+      hint: 'Leise Schritte je nach Boden, Schlag beim Abbauen, Türen, Kisten und fertig gebastelte Dinge. Nie laut. Aus: nur die früheren Klänge beim Bauen.',
+      checked: weltklaengeOn,
+      onToggle: setWeltklaengeOn,
+    },
+    {
       id: 'umgebung',
       label: 'Umgebungsklänge',
       hint: 'Leise Grillen nachts, Frösche im Sumpf, Wind in der Wüste, Bach, Platschen und ab und zu eine Kuh oder Ente in der Nähe. Nie laut, höchstens zwei zugleich.',
@@ -4784,6 +4820,7 @@ export function KloetzchenWorldView({
           wetterOn={wetterOn}
           jahreszeitenOn={jahreszeitenOn}
           umgebungOn={umgebungOn}
+          weltklaengeOn={weltklaengeOn}
           hiddenIds={hiddenPeople}
           calm={calm}
           zusammen={zusammen}
@@ -4898,7 +4935,10 @@ export function KloetzchenWorldView({
                 { container: kisteBlockView, label: 'Kiste', emptyText: kistenNet ? 'Noch leer – lege etwas für alle im Raum hinein.' : 'Noch leer – lege etwas hinein.' },
               ]}
               onIntent={handleKistenIntent}
-              onClose={() => setKisteOpenKey(null)}
+              onClose={() => {
+                setKisteOpenKey(null);
+                onSound?.('kiste-zu');
+              }}
             />
           )}
           {bagOpen && (
