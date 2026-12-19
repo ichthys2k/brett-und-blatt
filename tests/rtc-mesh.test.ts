@@ -174,3 +174,25 @@ describe('RtcMesh: Abgleich der Verbindungen', () => {
     expect(sentImpolite).toHaveLength(1);
   });
 });
+
+describe('ICE-Server laden (Audit SRV-B-09)', () => {
+  it('ohne Nachweis ein GET, mit Nachweis ein POST mit Raumcode und Token im Rumpf', async () => {
+    const calls: { url: string; init?: RequestInit }[] = [];
+    const original = globalThis.fetch;
+    globalThis.fetch = (async (url: string, init?: RequestInit) => {
+      calls.push({ url, init });
+      return { json: async () => ({ iceServers: [{ urls: 'stun:x' }] }) } as Response;
+    }) as typeof fetch;
+    try {
+      const mesh = new RtcMesh(() => {}, 'a', {});
+      await mesh.loadIceServers('https://s.test');
+      await mesh.loadIceServers('https://s.test', { room: 'R', token: 'T' });
+    } finally {
+      globalThis.fetch = original;
+    }
+    expect(calls[0]!.init).toBeUndefined();
+    expect(calls[1]!.init?.method).toBe('POST');
+    expect(calls[1]!.url).not.toContain('T');
+    expect(JSON.parse(calls[1]!.init!.body as string)).toEqual({ room: 'R', token: 'T' });
+  });
+});

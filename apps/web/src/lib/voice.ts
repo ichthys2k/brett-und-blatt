@@ -5,6 +5,7 @@
 import { RtcMesh, VoiceChat, peerWishes, type VoiceState } from '@brett-und-blatt/rtc';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { GAME_SERVER, type RoomConnection, type RoomState } from './online';
+import { storage } from './storage';
 
 const NO_VOICE: VoiceState = { joined: false, muted: false, silenced: [], speaking: [], error: null };
 const noSubscribe = () => () => {};
@@ -19,7 +20,7 @@ export function useVoice(connection: RoomConnection | null, state: RoomState | n
     let voice: VoiceChat | null = null;
     const mesh = new RtcMesh((message) => connection.send(message), you, { onAudio: (from, stream) => voice?.remoteAudio(from, stream) });
     voice = new VoiceChat(mesh, you, (on) => connection.send({ type: 'voice', on }));
-    void mesh.loadIceServers(GAME_SERVER);
+    void mesh.loadIceServers(GAME_SERVER, { room: connection.code, token: storage.deviceToken() });
     const off = connection.onRtc((message) => void mesh.handle(message.from, message.signal));
     setParts({ mesh, voice });
     return () => {

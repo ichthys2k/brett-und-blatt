@@ -50,6 +50,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { BufferAttribute, BufferGeometry, CapsuleGeometry, Group, InstancedMesh, Light, Matrix4, Mesh, MeshToonMaterial, type Object3D } from 'three';
 import type { RoomConnection, RoomState } from '../../lib/online';
+import { storage } from '../../lib/storage';
 import {
   PLAYGROUND_CAMERA_MODES,
   PLAYGROUND_NPC,
@@ -811,6 +812,7 @@ export function PlaygroundStage({
         bridge,
         localMemberId: you,
         serverUrl: iceServerUrl,
+        iceProof: iceServerUrl ? { room: connection.code, token: storage.deviceToken() } : undefined,
         forceFallback: Boolean(forceFallback),
         plausibility: { bounds: PLAYGROUND_WORLD_BOUNDS },
         // Stöße (#1763) prüft der Transport selbst (Wächter, Abstand zur eigenen Lage); hier nur durchlassen.

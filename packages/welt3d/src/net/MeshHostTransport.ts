@@ -67,6 +67,8 @@ export interface MeshHostTransportOptions<Event = unknown, Snapshot = unknown> {
   localMemberId: string;
   localSeat?: number;
   serverUrl?: string | null;
+  /** Nachweis der Raummitgliedschaft für TURN (Raumcode und Gerätetoken); ohne ihn gibt es nur STUN (Audit SRV-B-09). */
+  iceProof?: { room: string; token: string };
   forceRelayOnly?: boolean;
   /** Test-Schalter: deaktiviert WebRTC-Datenkanäle und erzwingt den 10-Hz-WebSocket-Rückfall. */
   forceFallback?: boolean;
@@ -183,7 +185,7 @@ export class MeshHostTransport<Event = unknown, Snapshot = unknown>
     });
 
     if (options.serverUrl && !this.forceFallback) {
-      void this.rtc.loadIceServers(options.serverUrl);
+      void this.rtc.loadIceServers(options.serverUrl, options.iceProof);
     }
 
     this.unsubs.push(
