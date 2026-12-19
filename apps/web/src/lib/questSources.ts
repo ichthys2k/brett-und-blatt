@@ -10,8 +10,8 @@ import { heraldToday, type HeraldToday } from './heraldToday';
 import { loadBrezelbach, useBrezelbach } from './brezelbachStore';
 import { crestProgress, useCrest } from './crestStore';
 import { gameInfos } from './modules';
-import { EXTERNAL_SOURCES, activeQuestDefs, registerQuestSource } from './questCatalog';
-import { useQuests } from './questStore';
+import { EXTERNAL_SOURCES, registerQuestSource } from './questCatalog';
+import { questDefsNow, useQuests } from './questStore';
 import { currentSeasonEvent } from './seasonEvent';
 
 /*
@@ -202,7 +202,7 @@ export function useQuestEntries(): QuestEntry[] {
     void allowed;
     const now = Date.now();
     const external = entriesNow(now, brezelbach, currentSeasonEvent(), crestProgress());
-    return questEntries(now, state, activeQuestDefs(now), external);
+    return questEntries(now, state, questDefsNow(now, state), external);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, brezelbach, crest, version, allowed]);
 }

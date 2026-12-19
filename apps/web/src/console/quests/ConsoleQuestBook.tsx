@@ -8,8 +8,9 @@ import { passBook } from '../../lib/passes';
 import { paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { ConsoleStamps, ConsoleTrophies } from '../pass/PassRewards';
-import { QUEST_PAGES, backzeitNote, doneEntries, openEntries, parseQuestPage, rewardLabel, type QuestPage } from './questBook';
+import { QUEST_PAGES, backzeitNote, doneEntries, parseQuestPage, plainOpenEntries, rewardLabel, todayEntries, type QuestPage } from './questBook';
 import { QuestDoneList, QuestOpenList } from './QuestLists';
+import { QuestSeasons, QuestToday } from './QuestTimed';
 import { RiddlePage } from './RiddlePage';
 import { StandPlayer } from './StandPlayer';
 
@@ -66,7 +67,10 @@ export function ConsoleQuestBook({ tab, chain }: { tab?: string; chain?: string 
     } else setNotice(null);
   };
   const hidden = state.hidden === true;
-  const open = openEntries(entries);
+  const now = Date.now();
+  const open = plainOpenEntries(entries);
+  // Gibt es „Heute“-Aufgaben, braucht „Offen“ den Leerhinweis nicht.
+  const hasToday = todayEntries(entries, now).length > 0;
   const done = doneEntries(entries, state.done);
   return (
     <ConsoleFrame tab="learn">
@@ -91,7 +95,13 @@ export function ConsoleQuestBook({ tab, chain }: { tab?: string; chain?: string 
                 {problem && <KnsBanner tone="info" title={problem} onClose={() => setProblem(null)} />}
                 {notice && <KnsBanner tone="info" title={notice} onClose={() => setNotice(null)} />}
               </div>
-              {current === 'open' && <QuestOpenList entries={open} onProblem={setProblem} />}
+              {current === 'open' && (
+                <>
+                  <QuestToday entries={entries} now={now} onProblem={setProblem} />
+                  <QuestSeasons entries={entries} now={now} onProblem={setProblem} />
+                  {(open.length > 0 || !hasToday) && <QuestOpenList entries={open} onProblem={setProblem} />}
+                </>
+              )}
               {current === 'raetsel' && <RiddlePage chain={chain} />}
               {current === 'stand' && <StandPlayer />}
               {current === 'stamps' && (

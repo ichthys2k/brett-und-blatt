@@ -6,8 +6,17 @@ import { CATEGORIES, type CategoryId } from './rubriken';
  * stehen in `BUILTIN_QUESTS`; weitere Quellen (Ausrufer, Klasse, Familie, Auszeichnungen, Q1.3) melden sich mit `registerQuestSource` an.
  */
 
+/**
+ * Für wen die Quests gerade gelten: die Pass-Kennung (Seed der Tagesauswahl, Q7) und was der Pass schon geschafft hat.
+ * Fehlt `ctx`, gilt der aktive Pass. Ereignisse für einen anderen Pass (Hot-Seat) bringen den Kontext dieses Passes mit.
+ */
+export interface QuestContext {
+  passId: string | null;
+  done: Readonly<Record<string, number>>;
+}
+
 /** Liefert die Quests einer Quelle zum Zeitpunkt `now`. Darf nie werfen und nichts verändern. */
-export type QuestSource = (now: number) => readonly QuestDef[];
+export type QuestSource = (now: number, ctx?: QuestContext) => readonly QuestDef[];
 
 /** Drei verschiedene Spiele einer Rubrik; die Spiele kommen aus `rubriken.ts`, damit der Katalog nie ein unbekanntes Spiel nennt. */
 function rubricGoal(category: CategoryId): QuestGoal {
@@ -61,6 +70,35 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     goals: [{ id: 'schwer', text: 'Spiele 1 Partie gegen einen Bot der Stufe schwer', match: { kind: 'gameFinished', minBotLevel: 'hard' }, target: 1 }],
     rewardChoice: true,
     rewards: [{ kind: 'figurePart', part: 'unten:reithose' }, { kind: 'figurePart', part: 'extra:halskrause' }, { kind: 'figurePart', part: 'hut:kapuze' }],
+  },
+  // Bot-Stufen und Turnier (Q2, #1654): weitere „Erstes Mal“-Quests mit fester Backzeit (die Teile der Stufe schlicht sind vergeben; nichts davon verfällt).
+  {
+    id: 'erstes-mal:mittel',
+    title: 'Ein ebenbürtiger Gegner',
+    text: 'Müller Dachs kennt einen Bot, der gut mitdenkt. Probiere dich an ihm aus, wann du magst; Verlieren gehört dazu.',
+    giver: 'Müller Dachs',
+    source: 'builtin',
+    goals: [{ id: 'mittel', text: 'Spiele 1 Partie gegen einen Bot der Stufe mittel oder schwer', match: { kind: 'gameFinished', minBotLevel: 'medium' }, target: 1 }],
+    rewards: [{ kind: 'backzeit', minutes: 10 }],
+  },
+  {
+    id: 'erstes-mal:bezwinger',
+    title: 'Den starken Gegner geschlagen',
+    text: 'Müller Dachs ist beeindruckt. Wenn du den schweren Bot eines Tages besiegst, trägt er es ein; ein Übungsweg darf so lang sein, wie er will.',
+    giver: 'Müller Dachs',
+    source: 'builtin',
+    requires: ['erstes-mal:schwer'],
+    goals: [{ id: 'sieg', text: 'Gewinne 1 Partie gegen einen Bot der Stufe schwer', match: { kind: 'gameFinished', outcome: 'win', minBotLevel: 'hard' }, target: 1 }],
+    rewards: [{ kind: 'backzeit', minutes: 15 }],
+  },
+  {
+    id: 'erstes-mal:turnier',
+    title: 'Am Turniertisch',
+    text: 'König Nobel lädt zum Turnier. Sitz in einem Turnier mit anderen am Tisch und spiel eine Partie zu Ende; Platzierungen sind dabei nicht wichtig.',
+    giver: 'König Nobel',
+    source: 'builtin',
+    goals: [{ id: 'turnier', text: 'Spiele 1 Partie in einem Turnier', match: { kind: 'gameFinished', modes: ['tournament'] }, target: 1 }],
+    rewards: [{ kind: 'backzeit', minutes: 10 }],
   },
   {
     id: 'rubrik:brett',
@@ -363,7 +401,7 @@ export function registerQuestSource(source: QuestSource): () => void {
 }
 
 /** Alle Quests, die jetzt zählen dürfen; bei gleicher ID gilt die zuerst gefundene (eingebaute vor angemeldeten). */
-export function activeQuestDefs(now: number): QuestDef[] {
+export function activeQuestDefs(now: number, ctx?: QuestContext): QuestDef[] {
   const out: QuestDef[] = [];
   const ids = new Set<string>();
   const add = (defs: readonly QuestDef[]) => {
@@ -376,7 +414,7 @@ export function activeQuestDefs(now: number): QuestDef[] {
   add(BUILTIN_QUESTS);
   for (const source of sources) {
     try {
-      add(source(now));
+      add(source(now, ctx));
     } catch {
       // Eine kaputte Quelle darf die anderen und den Tisch nicht stören.
     }
