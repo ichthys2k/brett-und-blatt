@@ -33,7 +33,7 @@ import { DORF_CAPACITY } from './dorf';
 import { PHRASE_RADIUS, isPhraseId, phraseTake } from './phrases';
 import { inSocialRange, isSocialType, socialEventValid, socialInviteTake, socialKindOf, socialRadius, socialReplyTake, SOCIAL_INVITE_TYPES } from './social';
 import { relayOnlySignal } from './rtcFilter';
-import { TAVERN_CAPACITY, TAVERN_REPORTER_MIN_MS, TavernReports, tavernName } from './tavern';
+import { TAVERN_CAPACITY, TAVERN_REPORTER_MIN_MS, TavernReports } from './tavern';
 import { parseWorldTargets, WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
 import { WORLD_CHUNK_STORAGE_PREFIX, WorldChunkStore, worldChunkMessage, worldChunkNoticePayload, worldChunkReplyPayload, worldChunkRequestTake } from './worldChunks';
 import type { RoomReport } from './tournament';
@@ -486,7 +486,7 @@ export interface RoomSnapshot {
   tavern?: true;
   /** Öffentliches Dorf (#1837). */
   dorf?: true;
-  /** Tisch-Raum am Dorf (D2 #1896): öffentlicher Spielraum mit Fantasienamen. */
+  /** Tisch-Raum am Dorf (D2 #1896): öffentlicher Spielraum. */
   table?: true;
   /** Klassendorf (D5 #1906): geschlossener Welt-Raum einer Klasse; Leitung behält die Raumleitung, Ruhe und Schließen. */
   klassendorf?: { quiet?: true; closed?: true };
@@ -670,14 +670,9 @@ export class Room {
     return this.dorf;
   }
 
-  /** Raum, in dem sich Fremde begegnen (Taverne, Dorf): Fantasienamen, keine Leitungsrechte, Melden. */
+  /** Raum, in dem sich Fremde begegnen (Taverne, Dorf): gewählte Namen, keine Leitungsrechte, Melden. */
   private get strangers(): boolean {
     return this.tavern || this.dorf;
-  }
-
-  /** Fantasienamen statt eigener Namen: wo Fremde sich begegnen und an Tisch-Räumen des Dorfs. */
-  private get fantasyNames(): boolean {
-    return this.strangers || this.tableRoom;
   }
 
   /** Anwesende Mitglieder (für die Zuweisung einer freien Taverne). */
@@ -1252,8 +1247,8 @@ export class Room {
       member = {
         id,
         token: message.token,
-        // Taverne: Fantasiename statt eigenem Namen (#916).
-        name: this.fantasyNames ? tavernName(cleanAvatar(message.avatar), id) : name,
+        // Seit 19.12.2026 gilt überall der gewählte Name (Entscheidung Cornelius; vorher Fantasienamen in Taverne und Dorf).
+        name,
         avatar: cleanAvatar(message.avatar),
         ...crestField(message.crest),
         ...frameField(message.frame),
@@ -1277,7 +1272,7 @@ export class Room {
       }
     } else if (this.mayRename(member)) {
       // Beim Wiederkommen gilt der Name aus dem Profil – außer die Raumleitung hat ihn festgelegt.
-      member.name = this.fantasyNames ? tavernName(cleanAvatar(message.avatar), member.id) : name;
+      member.name = name;
       member.avatar = cleanAvatar(message.avatar);
       setCrest(member, message.crest);
       setFrame(member, message.frame);
@@ -1329,7 +1324,7 @@ export class Room {
       }
       if ((message.type === 'react' || message.type === 'say') && this.tavernReports.hiddenUntil(member.id, this.deps.now()) !== null) return;
     } else if (this.tableRoom && (message.type === 'renameMember' || message.type === 'setNamesLocked' || message.type === 'setPublic')) {
-      // Tisch-Raum am Dorf (D2 #1896): Namen bleiben Fantasienamen, die Raumleitung legt keine eigenen fest; der Raum bleibt öffentlich.
+      // Tisch-Raum am Dorf (D2 #1896): die Raumleitung benennt niemanden um; der Raum bleibt öffentlich.
       return deny();
     } else if (message.type === 'reportMember') {
       // Welt-Räume (#1869): gleiche Regel wie in der Taverne, zwei Meldende blenden eine Person zehn Minuten aus.
@@ -1398,7 +1393,7 @@ export class Room {
         const name = cleanName(message.name);
         if (!name) return this.reject(connectionId, 'badName', 'Bitte einen anderen Spitznamen wählen.');
         member.avatar = cleanAvatar(message.avatar);
-        member.name = this.fantasyNames ? tavernName(member.avatar, member.id) : name;
+        member.name = name;
         setCrest(member, message.crest);
         setFrame(member, message.frame);
         setFigure(member, message.figure);

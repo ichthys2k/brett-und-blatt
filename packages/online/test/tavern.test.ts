@@ -58,20 +58,18 @@ describe('Öffentliche Taverne (T9)', () => {
     expect(randomRoomCode(() => 0)).toBe(TAVERN_CODES[0]);
   });
 
-  it('Fantasienamen statt eigener Namen, aus Bild und Nummer', () => {
+  it('gewählter Name; tavernName bleibt als Hilfsfunktion', () => {
     expect(tavernName('🦊', 'm7')).toBe('Fuchs 18');
     expect(tavernName('🙂', 'm0')).toBe('Gast 11');
     const env = setup();
     const a = env.client('a', '🦊', 'Anna Müller');
     a.hello();
     const name = a.room().members[0]!.name;
-    expect(name).not.toContain('Anna');
-    expect(name).toMatch(/^Fuchs \d+$/);
+    expect(name).toBe('Anna Müller');
     expect(a.room().tavern).toBe(true);
     expect(a.room().voiceOff).toBe('public');
-    // Umbenennen gibt wieder einen Fantasienamen
     a.send({ type: 'setName', name: 'Anna', avatar: '🐻' });
-    expect(a.room().members[0]!.name).toMatch(/^Bär \d+$/);
+    expect(a.room().members[0]!.name).toBe('Anna');
   });
 
   it('niemand hat Rechte über Fremde: kein Entfernen, Umbenennen, Sperren, privat Schalten, keine Sprache', () => {

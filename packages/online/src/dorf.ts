@@ -2,7 +2,7 @@
  * Öffentliches Dorf (Etappe D1, #1837): Das Dorf Brezelbach ist ohne Raumcode und ohne Konto
  * betretbar. Wie die öffentliche Taverne (`tavern.ts`, #916) gibt es feste, reservierte Raumcodes
  * („Dorf 1“, „Dorf 2“ …); wer eintritt, bekommt die erste Instanz mit freiem Platz. Fremde sehen
- * nur Fantasienamen aus Tier und Zahl, es gibt keine Sprache, kein Bauen, nur Melden und Ausblenden.
+ * die gewählten Namen, es gibt keine Sprache, kein Bauen, nur Melden und Ausblenden.
  * Der Raum merkt sich nichts über Besuchende, sobald sie gegangen sind.
  */
 import { ROOM_EMOJIS } from './codes';
