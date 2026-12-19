@@ -122,6 +122,12 @@ describe('Verfahren: Vorrang', () => {
     expect(effectiveSubtractionMethod('ergaenzen-erweitern', 'abziehen-erweitern')).toBe('ergaenzen-erweitern');
     expect(effectiveSubtractionMethod(undefined, 'abziehen-erweitern')).toBe('abziehen-erweitern');
     expect(effectiveSubtractionMethod(null, null)).toBe(DEFAULT_SUBTRACTION_METHOD);
+    // Vorgabe der Klasse (#1839): nach dem Link, vor der persönlichen Wahl
+    expect(effectiveSubtractionMethod(undefined, 'abziehen-erweitern', 'ergaenzen-entbuendeln')).toBe('ergaenzen-entbuendeln');
+    expect(effectiveSubtractionMethod('ergaenzen-erweitern', 'abziehen-erweitern', 'ergaenzen-entbuendeln')).toBe('ergaenzen-erweitern');
+    expect(effectiveSubtractionMethod(undefined, undefined, 'ergaenzen-entbuendeln')).toBe('ergaenzen-entbuendeln');
+    expect(effectiveSubtractionMethod(undefined, 'abziehen-erweitern', null)).toBe('abziehen-erweitern');
+    expect(effectiveSubtractionMethod(undefined, 'abziehen-erweitern', 'unsinn' as never)).toBe('abziehen-erweitern');
     expect(effectiveSubtractionMethod('unsinn' as never, 'auch-nicht' as never)).toBe('abziehen-entbuendeln');
   });
 });

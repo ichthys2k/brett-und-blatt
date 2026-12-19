@@ -37,6 +37,18 @@ export function goalMatches(match: GoalMatch, event: QuestEvent): boolean {
     }
     case 'familyConfirmed':
       return true;
+    case 'lockOpened': {
+      const e = event as Extract<QuestEvent, { kind: 'lockOpened' }>;
+      return match.chainId === e.chainId && (match.lock === undefined || match.lock === e.lock);
+    }
+    case 'customerServed': {
+      const e = event as Extract<QuestEvent, { kind: 'customerServed' }>;
+      return match.stand === e.stand;
+    }
+    case 'animalCame': {
+      const e = event as Extract<QuestEvent, { kind: 'animalCame' }>;
+      return match.meadow === e.meadow;
+    }
   }
 }
 

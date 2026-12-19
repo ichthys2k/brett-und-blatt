@@ -81,7 +81,8 @@ export type Route =
   /** Eingang ins öffentliche Dorf Brezelbach (#1837): ohne Raumcode, der Server weist eine Instanz mit freiem Platz zu. */
   | { name: 'dorf' }
   /** Quest-Buch (#1652, Vorhaben #1648): Seiten Offen, Stempel und Pokale, Geschafft (`?seite=…`), Unterreiter „Quest-Buch“ im Pass. */
-  | { name: 'quests'; tab?: string }
+  | { name: 'quests'; tab?: string; chain?: string }
+  | { name: 'stillarbeit' }
   /** Echtzeit-3D-Spielwiese (#1615, #1616, #1587 Phase 6), unverlinkt über #/spielwiese[/<code>]. */
   | { name: 'playground'; code?: string; fallback?: true }
   /** Bewegungslabor (#1759 M0): Parcours mit Messlatten für Sprung und Lauf, unverlinkt über #/bewegungslabor. */
@@ -199,7 +200,13 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'figuren') return { name: 'figures' };
   if (parts[0] === 'demo') return { name: 'demo' };
   if (parts[0] === 'dorf') return { name: 'dorf' };
-  if (parts[0] === 'questbuch') return params.seite ? { name: 'quests', tab: params.seite } : { name: 'quests' };
+  if (parts[0] === 'questbuch') {
+    // `kette`: eine eingebaute Rätselkette (Kennung) oder eine geteilte (Text aus `encodeChain`, #1770); sie gehört auf die Seite „Rätsel“.
+    const chain = params.kette ? params.kette.slice(0, 2500) : undefined;
+    const tab = params.seite ?? (chain ? 'raetsel' : undefined);
+    return { name: 'quests', ...(tab ? { tab } : {}), ...(chain ? { chain } : {}) };
+  }
+  if (parts[0] === 'stillarbeit') return { name: 'stillarbeit' };
   if (parts[0] === 'bewegungslabor') return { name: 'movementLab' };
   if (parts[0] === '3d') return { name: 'threeD' };
   if (parts[0] === 'rumpelpfad') {
@@ -313,6 +320,10 @@ export const paths = {
   dorf: '#/dorf',
   /** Quest-Buch (#1652). */
   quests: '#/questbuch',
+  /** Rätselkette (#1770): eingebaute Kennung oder der Text einer geteilten Kette; Seite „Rätsel“ des Quest-Buchs. */
+  stand: '#/questbuch?seite=stand',
+  stillarbeit: '#/stillarbeit',
+  riddle: (chain: string) => `#/questbuch?seite=raetsel&kette=${encodeURIComponent(chain)}`,
   /** Bewegungslabor (#1759 M0). */
   movementLab: '#/bewegungslabor',
   /** Brezelbach 3D: alle 3D-Spiele. */

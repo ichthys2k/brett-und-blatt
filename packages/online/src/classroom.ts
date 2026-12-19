@@ -3,6 +3,7 @@ import type { OrgRole } from './org-roles';
 import { DEFAULT_CARD_SECTIONS, parseSections, sanitizeCard, type CardSections, type ClassCard } from './classcard';
 import { cleanAvatar, cleanName, crestField } from './names';
 import { frameField } from './protocol';
+import { SUBTRACTION_METHODS, type SubtractionMethod } from '@brett-und-blatt/engine';
 import { CLASS_GOAL_MAX_DAY_SECONDS, CLASS_GOAL_MAX_STEP_SECONDS, classGoalById, type ClassGoalView } from './classgoal';
 
 /*
@@ -63,8 +64,18 @@ export interface ClassTask {
   due: number;
   /** Kurzer Hinweis der Leitung (optional). */
   note?: string;
+  /** Aufgabenpaket (#1901): ab wann die Aufgabe freigeschaltet ist (ms nach Serveruhr); fehlt = sofort. */
+  from?: number;
+  /** Aufgabenpaket (#1901): so viele Aufgaben sollen bearbeitet werden (1–200); fehlt = frei. */
+  count?: number;
+  /** Aufgabenpaket (#1901): Niveau der Aufgaben (g, m, e); fehlt = alle. */
+  level?: ClassTaskLevel;
+  /** Aufgabenpaket (#1901): `false` sperrt Hinweise bei dieser Aufgabe; fehlt = erlaubt. */
+  hints?: false;
   at: number;
 }
+export type ClassTaskLevel = 'g' | 'm' | 'e';
+export const CLASS_TASK_COUNT_MAX = 200;
 export const CLASS_MAX_TASKS = 10;
 export const CLASS_TASK_NOTE_MAX = 80;
 /** So lange bleibt eine abgelaufene Aufgabe noch in der Liste (eine Woche). */
@@ -194,6 +205,8 @@ export interface ClassState {
   dueCards?: boolean;
   /** KI-Anfragen je Schüler und Woche über den Plattform-Schlüssel (#1057), 0–3; fehlt oder 0: aus. Die Leitung stellt es ein. */
   aiPerWeek?: number;
+  /** Subtraktionsverfahren der Klasse (#1839): gilt für alle Mitglieder in allen Antwort-Werkzeugen, außer ein Übungslink legt eines fest. Fehlt: keine Vorgabe. */
+  subtraction?: SubtractionMethod;
   createdAt: number;
   lastActive: number;
   /** Mitglieder nach Geräte-Kennung. */
@@ -270,6 +283,8 @@ export interface ClassView {
   dueCards: boolean;
   /** KI-Anfragen je Schüler und Woche (#1057), 0 = aus. */
   aiPerWeek: number;
+  /** Vorgabe der Leitung für das Subtraktionsverfahren (#1839), nur für Mitglieder; fehlt: keine Vorgabe. */
+  subtraction?: SubtractionMethod;
   /** Öffentliche Schlüssel der Leitungen, nur für Mitglieder und nur bei eingeschaltetem Lernstand. */
   leadKeys: { id: string; key: string }[];
   members: (Pick<ClassMember, 'id' | 'name' | 'avatar' | 'crest' | 'frame' | 'lead' | 'card'> & { progressAt?: number })[];
@@ -457,7 +472,7 @@ export function setLead(state: ClassState, token: unknown, id: unknown, lead: bo
   return ok;
 }
 
-export function configureClass(state: ClassState, token: unknown, change: { name?: unknown; open?: unknown; approval?: unknown; sections?: unknown; leaderboard?: unknown; frames?: unknown; brezelbach?: unknown; seasons?: unknown; story?: unknown; shop?: unknown; learning?: unknown; dueCards?: unknown; aiPerWeek?: unknown }, now: number): Outcome {
+export function configureClass(state: ClassState, token: unknown, change: { name?: unknown; open?: unknown; approval?: unknown; sections?: unknown; leaderboard?: unknown; frames?: unknown; brezelbach?: unknown; seasons?: unknown; story?: unknown; shop?: unknown; learning?: unknown; dueCards?: unknown; aiPerWeek?: unknown; subtraction?: unknown }, now: number): Outcome {
   const denied = mustLead(state, token);
   if (denied) return denied;
   if (change.name !== undefined) {
@@ -487,6 +502,12 @@ export function configureClass(state: ClassState, token: unknown, change: { name
     if (typeof change.aiPerWeek !== 'number' || !Number.isInteger(change.aiPerWeek) || change.aiPerWeek < 0 || change.aiPerWeek > CLASS_AI_PER_WEEK_MAX) return fail(`Höchstens ${CLASS_AI_PER_WEEK_MAX} KI-Anfragen je Woche.`);
     if (change.aiPerWeek === 0) delete state.aiPerWeek;
     else state.aiPerWeek = change.aiPerWeek;
+  }
+  // Subtraktionsverfahren (#1839): ein Verfahren aus der Liste der Engine oder `null` für „keine Vorgabe“.
+  if (change.subtraction !== undefined) {
+    if (change.subtraction === null) delete state.subtraction;
+    else if ((SUBTRACTION_METHODS as readonly unknown[]).includes(change.subtraction)) state.subtraction = change.subtraction as SubtractionMethod;
+    else return fail('Dieses Subtraktionsverfahren gibt es nicht.');
   }
   const sections = parseSections(change.sections);
   if (sections && Object.keys(sections).length > 0) {
@@ -554,6 +575,7 @@ export function classView(state: ClassState, token: unknown, now = Date.now(), b
     learning: state.learning === true,
     dueCards: state.dueCards === true,
     aiPerWeek: state.aiPerWeek ?? 0,
+    ...(member && state.subtraction ? { subtraction: state.subtraction } : {}),
     leadKeys: member && state.learning ? Object.values(state.members).flatMap((m) => (m.lead && m.key ? [{ id: m.id, key: m.key }] : [])) : [],
     me: member?.id ?? null,
     lead,
@@ -829,7 +851,7 @@ export function removeClassPack(state: ClassState, token: unknown, id: unknown):
 }
 
 /** Die Leitung stellt eine Aufgabe: Paket der Klasse, Spiel und Frist in der Zukunft (höchstens ein Jahr). */
-export function addClassTask(state: ClassState, token: unknown, task: { pack?: unknown; game?: unknown; due?: unknown; note?: unknown }, now: number): Outcome {
+export function addClassTask(state: ClassState, token: unknown, task: { pack?: unknown; game?: unknown; due?: unknown; note?: unknown; from?: unknown; count?: unknown; level?: unknown; hints?: unknown }, now: number): Outcome {
   const denied = mustLead(state, token);
   if (denied) return denied;
   if (!(state.packs ?? []).some((p) => p.id === task.pack)) return fail('Dieses Paket gibt es nicht.');
@@ -837,9 +859,24 @@ export function addClassTask(state: ClassState, token: unknown, task: { pack?: u
   if (typeof task.due !== 'number' || !Number.isSafeInteger(task.due) || task.due <= now) return fail('Die Frist muss in der Zukunft liegen.');
   if (task.due > now + 366 * 86_400_000) return fail('Die Frist liegt zu weit in der Zukunft.');
   const note = typeof task.note === 'string' ? cleanName(task.note, CLASS_TASK_NOTE_MAX) : null;
+  // Aufgabenpaket (#1901): alles optional; ungültige Angaben werden abgelehnt, nicht stillschweigend geändert.
+  if (task.from !== undefined && task.from !== null && (typeof task.from !== 'number' || !Number.isSafeInteger(task.from) || task.from >= task.due)) return fail('Die Freischaltung muss vor der Frist liegen.');
+  if (task.count !== undefined && task.count !== null && (typeof task.count !== 'number' || !Number.isInteger(task.count) || task.count < 1 || task.count > CLASS_TASK_COUNT_MAX)) return fail(`Die Anzahl muss zwischen 1 und ${CLASS_TASK_COUNT_MAX} liegen.`);
+  if (task.level !== undefined && task.level !== null && task.level !== 'g' && task.level !== 'm' && task.level !== 'e') return fail('Das Niveau ist unbekannt.');
   const tasks = (state.tasks ?? []).filter((t) => now < t.due + CLASS_TASK_GRACE_MS);
   if (tasks.length >= CLASS_MAX_TASKS) return fail(`Eine Klasse kann höchstens ${CLASS_MAX_TASKS} Aufgaben haben.`);
-  tasks.push({ id: randomId(), pack: task.pack as string, game: task.game, due: task.due, ...(note ? { note } : {}), at: now });
+  tasks.push({
+    id: randomId(),
+    pack: task.pack as string,
+    game: task.game,
+    due: task.due,
+    ...(note ? { note } : {}),
+    ...(typeof task.from === 'number' ? { from: task.from } : {}),
+    ...(typeof task.count === 'number' ? { count: task.count } : {}),
+    ...(task.level === 'g' || task.level === 'm' || task.level === 'e' ? { level: task.level } : {}),
+    ...(task.hints === false ? { hints: false as const } : {}),
+    at: now,
+  });
   state.tasks = tasks;
   state.lastActive = now;
   return ok;

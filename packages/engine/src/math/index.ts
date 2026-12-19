@@ -32,6 +32,7 @@ export {
   type NumberFormat,
 } from './rational';
 export { checkTypedAnswer, parseSurdAnswer } from './answer';
+export { formulaToolFor, latexToAnswer, suggestsFormula, toolField } from './latex';
 export { parseExpr, evalExpr, evalSurd, evaluate, exprVariables, parseCondition, checkCondition, type Expr, type Scope, type Condition } from './expr';
 export {
   compileTemplate,
@@ -164,6 +165,31 @@ export {
   type CrossTask,
 } from './multiplyTools';
 export {
+  CASH_UNITS,
+  MAX_PAID_CENTS,
+  MAX_PIECES,
+  MAX_PRICE_CENTS,
+  STAND_LEVELS,
+  addPiece,
+  buildCashier,
+  cashierMessage,
+  cashierResult,
+  cashierWrongHint,
+  formatCents,
+  formatEuro,
+  pileCount,
+  pileValue,
+  readEuroCents,
+  reachedCents,
+  standCustomer,
+  unitsFor,
+  type CashPile,
+  type CashTask,
+  type CashUnit,
+  type StandCustomer,
+  type Ware,
+} from './cashierTools';
+export {
   ANSWER_TOOLS,
   SIGNED_TOOLS,
   WRITTEN_OP_WORDS,
@@ -172,11 +198,13 @@ export {
   answerToolError,
   answerToolHasRemainder,
   answerToolResult,
+  isFormulaTool,
   checkToolShape,
   parseAnswerTool,
   splitToolCall,
   type AnswerTool,
   type AnswerToolName,
+  type CashierAnswerTool,
   type CrossAnswerTool,
   type LineAnswerTool,
   type ScaleAnswerTool,

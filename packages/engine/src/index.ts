@@ -58,4 +58,5 @@ export * from './table';
 export * from './math';
 export * from './player-figure-encounter';
 export * from './h5p';
+export * from './fragenimport';
 export * from './csv';

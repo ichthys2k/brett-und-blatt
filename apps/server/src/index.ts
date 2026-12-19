@@ -3000,7 +3000,7 @@ export class ClassRoom extends DurableObject<Env> {
         return reply(200, { view: classView(state, token, now, blocked) });
       }
       case 'configure':
-        outcome = configureClass(state, token, { name: body.name, open: body.open, approval: body.approval, sections: body.sections, leaderboard: body.leaderboard, frames: body.frames, brezelbach: body.brezelbach, seasons: body.seasons, story: body.story, shop: body.shop, learning: body.learning, dueCards: body.dueCards, aiPerWeek: body.aiPerWeek }, now);
+        outcome = configureClass(state, token, { name: body.name, open: body.open, approval: body.approval, sections: body.sections, leaderboard: body.leaderboard, frames: body.frames, brezelbach: body.brezelbach, seasons: body.seasons, story: body.story, shop: body.shop, learning: body.learning, dueCards: body.dueCards, aiPerWeek: body.aiPerWeek, subtraction: body.subtraction }, now);
         // Ausgeschalteter Lernstand: alles Abgelegte wird gelöscht.
         if ('ok' in outcome && body.learning === false) await this.ctx.storage.delete([...(await this.ctx.storage.list({ prefix: 'progress:' })).keys()]);
         if ('ok' in outcome && body.dueCards === false) await this.ctx.storage.delete([...(await this.ctx.storage.list({ prefix: 'due:' })).keys()]);
@@ -3034,7 +3034,7 @@ export class ClassRoom extends DurableObject<Env> {
         break;
       // Aufgaben der Klasse (#798): Paket, Spiel, Frist.
       case 'addTask':
-        outcome = addClassTask(state, token, { pack: body.pack, game: body.game, due: body.due, note: body.note }, now);
+        outcome = addClassTask(state, token, { pack: body.pack, game: body.game, due: body.due, note: body.note, from: body.from, count: body.count, level: body.level, hints: body.hints }, now);
         break;
       case 'removeTask':
         outcome = removeClassTask(state, token, body.id);

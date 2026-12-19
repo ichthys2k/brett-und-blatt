@@ -27,6 +27,7 @@
     "@brett-und-blatt/welt3d": "workspace:*",
     "@fontsource/almendra": "5.3.0",
     "@react-three/fiber": "9.8.1",
+    "@teacherdotdev/question-commons": "0.3.1",
     "fflate": "0.8.3",
     "fzstd": "0.1.1",
     "jsqr": "1.4.0",
