@@ -1,6 +1,7 @@
 import { parsePushSubscription, type ParsePushOptions, type PushSubscriptionData } from './push';
 import type { ClassChatEntry } from './chatBlocks';
 import { CHEST_OP_PATTERN, CHEST_ROLES, cleanChestConfig, isChestCount, isChestItem, type ChestConfig, type ChestGrant, type ChestLogEntry, type ChestResult, type ChestRole, type ChestSlot } from './worldChest';
+import { TRADE_OP_PATTERN, isTradeGrantId, type TradeResult, type TradeView } from './worldTrade';
 import { isWorldItemCount, isWorldItemKind, cleanWorldItemPos, WORLD_ITEM_OP_PATTERN, WORLD_ITEM_SOURCES, isWorldItemId, type WorldItem, type WorldItemGone, type WorldItemResult, type WorldItemSource } from './worldItems';
 import { sanitizeCustomCardCatalog } from '@brett-und-blatt/engine';
 import type { BotLevel, ClockReading, CustomCardCatalog, Forfeit, GameEvent, Options, ReplayData, Result, SeatId, TimePresetId } from '@brett-und-blatt/engine';
@@ -317,7 +318,25 @@ export type ClientMessage =
    * `split` (nur Leitung): Stapel gleichmäßig an alle Anwesenden; `role`/`config` (nur Leitung); `ack`: Anteil gutgeschrieben.
    * `op` ist die Vorgangs-Kennung (Wiederholung bucht nichts doppelt). Nie Freitext.
    */
-  | { type: 'worldChest'; op: string; action: ChestClientAction };
+  | { type: 'worldChest'; op: string; action: ChestClientAction }
+  /**
+   * Tauschfenster unter Freunden (Item-System C, #2041), nur in geschlossenen Welt-Räumen und nur mit Schalter `welten-tausch`.
+   * `invite` (an ein Mitglied in der Nähe), `accept`/`decline`, `offer`/`withdraw` (Menge hat der Client vorher aus dem Beutel
+   * genommen bzw. bekommt sie als Anteil zurück), `confirm` (Bereit, danach im Prüffenster endgültig), `cancel`, `ack` (Anteil
+   * gutgeschrieben), `sync`. `op` ist die Vorgangs-Kennung (idempotent). Nie Freitext.
+   */
+  | { type: 'worldTrade'; op: string; action: TradeClientAction };
+
+export type TradeClientAction =
+  | { act: 'invite'; to: string }
+  | { act: 'accept' }
+  | { act: 'decline' }
+  | { act: 'offer'; item: string; count: number }
+  | { act: 'withdraw'; item: string; count: number }
+  | { act: 'confirm' }
+  | { act: 'cancel' }
+  | { act: 'ack'; grant: string }
+  | { act: 'sync' };
 
 export type ChestClientAction =
   | { act: 'put'; item: string; count: number }
@@ -521,6 +540,12 @@ export type ServerMessage =
    * gutschreiben und mit `ack` bestätigen (genau einmal je Kennung).
    */
   | { type: 'worldChest'; now: number; view?: ChestView; result?: ChestResult; grants?: ChestGrant[] }
+  /**
+   * Tauschfenster (Item-System C, #2041), nur an Welten-Teilnehmer geschlossener Welt-Räume mit Schalter `welten-tausch`.
+   * `view`: Stand für den Empfänger (laufender Tausch, Rest des Tageslimits, Verlauf aus festen Bausteinen); `result`: Antwort
+   * nur an den Absender; `grants`: Anteile (Rückgabe oder Tauschgut), gutschreiben und mit `ack` bestätigen (genau einmal je Kennung).
+   */
+  | { type: 'worldTrade'; now: number; view?: TradeView; result?: TradeResult; grants?: ChestGrant[] }
   /**
    * Klassenchat aus festen Bausteinen (#1865): neue Nachricht (`entries` mit einem Eintrag) oder bei `history` der
    * Verlauf für Neuankömmlinge (höchstens 50). Nur in geschlossenen Welt-Räumen mit Raumcode, nur an Welten-Teilnehmer.
@@ -752,6 +777,16 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
       } else if (a.act === 'sync') action = { act: 'sync' };
       else if (a.act === 'ack' && typeof a.grant === 'string' && /^g[a-z0-9]{1,8}$/.test(a.grant)) action = { act: 'ack', grant: a.grant };
       return action ? { type: 'worldChest', op: m.op, action } : null;
+    }
+    case 'worldTrade': {
+      if (typeof m.op !== 'string' || !TRADE_OP_PATTERN.test(m.op) || !m.action || typeof m.action !== 'object') return null;
+      const a = m.action as Record<string, unknown>;
+      let action: TradeClientAction | null = null;
+      if (a.act === 'invite' && isString(a.to, 40)) action = { act: 'invite', to: a.to };
+      else if ((a.act === 'offer' || a.act === 'withdraw') && isChestItem(a.item) && isChestCount(a.count)) action = { act: a.act, item: a.item, count: a.count };
+      else if (a.act === 'accept' || a.act === 'decline' || a.act === 'confirm' || a.act === 'cancel' || a.act === 'sync') action = { act: a.act };
+      else if (a.act === 'ack' && isTradeGrantId(a.grant)) action = { act: 'ack', grant: a.grant };
+      return action ? { type: 'worldTrade', op: m.op, action } : null;
     }
     default:
       return null;

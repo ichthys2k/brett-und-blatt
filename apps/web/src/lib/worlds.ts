@@ -28,6 +28,8 @@ export interface WorldRoomConnectionLike {
   onWorldItems?(listener: (message: WorldItemsMessage) => void): () => void;
   /** Kreiskiste (#2040); fehlt bei Verbindungen ohne Item-System. */
   onWorldChest?(listener: (message: Extract<ServerMessage, { type: 'worldChest' }>) => void): () => void;
+  /** Tauschfenster (#2041); fehlt bei Verbindungen ohne Item-System. */
+  onWorldTrade?(listener: (message: Extract<ServerMessage, { type: 'worldTrade' }>) => void): () => void;
   leave?(): void;
 }
 
@@ -94,6 +96,8 @@ export interface WorldUiComponentProps extends WorldRunHooks {
    * dann „Stumm“ in der Personenkarte; `silenced` sind die für mich stummen Mitglieder.
    */
   voice?: { silenced: readonly string[]; onSilence: (id: string, on: boolean) => void };
+  /** Tauschfenster unter Freunden (#2041): nur gesetzt, wenn der Schalter `welten-tausch` an ist (der Server prüft ihn ebenfalls). */
+  tradeOn?: boolean;
 }
 
 export type WorldUiComponent = ComponentType<WorldUiComponentProps>;

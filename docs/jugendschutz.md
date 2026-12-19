@@ -50,3 +50,13 @@ Spieler können in privaten Welt-Räumen (Raumcode, Party, Klasse) Gegenstände 
 - [x] Melden, Ausblenden, Hilfe? **Wie in der Welt** (Menschenband); gemeldete und ausgeblendete Mitglieder werden vom Server abgewiesen (wie bei Weltgegenständen).
 - [x] Ratenbegrenzung und Umkreis? **Ja:** höchstens 10 Schritte je Sekunde je Person; Ablegen nur nahe der eigenen Lage (12 Blöcke), Aufheben bis 5 Blöcke.
 - [x] Personenbezogenes gespeichert? **Wenig, nur im Raum:** Inhalt, Einstellungen und ein Verlauf der letzten 40 Schritte mit Kennung und gewähltem Namen liegen im Schnappschuss des Raums und verschwinden mit ihm. Nichts je Kind außerhalb des Raums; offene Anteile eines Mitglieds fallen beim Verlassen in die Kiste zurück.
+
+## Geprüft: Tauschfenster unter Freunden (Item-System C, #2041, 19.12.2026)
+Zwei Personen im selben privaten Welt-Raum (Raumcode, Party, Klasse), die nah beieinander stehen, können Gegenstände tauschen, nur per Einladung mit Annahme. In öffentlichen Welten, im Dorf und in der Taverne gibt es das nicht (Server und Oberfläche prüfen es getrennt). Hinter dem Schalter `welten-tausch`, in Produktion aus, bis Cornelius ihn bewusst freigibt.
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Nachrichten tragen nur Kennungen von Gegenständen, Zahlen und feste Knöpfe; der Verlauf besteht aus festen Satzbausteinen mit dem selbst gewählten Namen. Keine Nachricht zwischen den Kindern, kein Fremder kommt heran.
+- [x] Abschaltbar? **Ja:** Schalter `welten-tausch` (Server und Oberfläche), jeder Teilnehmer kann jederzeit abbrechen oder Einladungen ablehnen; nichts geht verloren (Rückgabe als Anteil).
+- [x] Melden, Ausblenden, Hilfe? **Ja:** Knopf „Melden“ im Tauschfenster und im Verlauf (bestehende Melde-Funktion, blendet die Person aus); gemeldete und ausgeblendete Mitglieder werden vom Server abgewiesen.
+- [x] Schutz vor Übervorteilung und Druck? **Ja:** Doppelbestätigung mit Prüffenster, jede Änderung setzt die Bestätigungen zurück, Hinweis bei stark ungleichem Tausch (kein Verbot, keine Zahl), Tageslimit von 10 Tauschen je Person, keine Zeitdruck-Anzeige.
+- [x] Ratenbegrenzung und Umkreis? **Ja:** höchstens 10 Schritte je Sekunde je Person; Einladung nur bis 5 Blöcke, Abbruch jenseits von 8.
+- [x] Personenbezogenes gespeichert? **Wenig, nur im Raum:** laufende Ablagen und offene Anteile (Kennung, Zahl) sowie der Tageszähler im Schnappschuss des Raums; der Verlauf (Namen, Gegenstände) nur im Speicher des Raums. Nichts je Kind außerhalb des Raums. Offen: Datenschutztext der Schule; deshalb der Schalter.
+

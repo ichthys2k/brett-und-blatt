@@ -573,3 +573,5 @@
 .kzl-kreis-rollen { list-style: none; padding-left: 0; }
 .kzl-kreis-rollen li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .kzl-kreis-zeile { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.kzl-tausch-waage { margin: 0; }
+.kzl-tausch-warnung { font-weight: 600; border-left: 4px solid #d9a441; padding-left: 0.5rem; }
