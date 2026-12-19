@@ -6,6 +6,8 @@ import {
   WORLD_POSE_FLAG_TELEPORT,
   WorldMotionTracker,
   createCheckpointProgress,
+  decodeWorldChunk,
+  worldChunkDeltas,
   reachCheckpoint,
   worldEventAllowed,
   worldPoseMotion,
@@ -159,5 +161,114 @@ describe('Welt-Raum: unplausible Posen', () => {
     anna.send({ type: 'worldPose', packet: '[0,0.5,1,0]' }); // zu kurz
     expect(ben.all().filter((m) => m.type === 'worldPose')).toHaveLength(2);
     expect(worldEventAllowed(JSON.stringify({ k: 'c', p: [0, 0, 0] }), 'm1', null, true, true)).toBe(false);
+  });
+});
+
+describe('Welt-Ereignisse: Blockformat und Bau-Stapel (WA-N)', () => {
+  const ev = (p: Record<string, unknown>) => JSON.stringify({ k: 'e', s: 1, p });
+  const delta = (d: unknown[]) => ev({ type: 'delta', by: 'm1', delta: d });
+  const bau = (deltas: unknown[], by = 'm1') => ev({ type: 'bau', by, deltas });
+
+  it('lässt Kennungen bis 255 zu, 256 nicht', () => {
+    expect(worldEventAllowed(delta([0, 1, 0, 5, 63]), 'm1', null, true)).toBe(true);
+    expect(worldEventAllowed(delta([0, 1, 0, 5, 64]), 'm1', null, true)).toBe(true);
+    expect(worldEventAllowed(delta([0, 1, 0, 5, 255]), 'm1', null, true)).toBe(true);
+    expect(worldEventAllowed(delta([0, 1, 0, 5, 256]), 'm1', null, true)).toBe(false);
+  });
+
+  it('nimmt 5er- und 6er-Deltas, 6. Element nur 0..255 als Ganzzahl', () => {
+    expect(worldEventAllowed(delta([0, 1, 0, 5, 3, 0]), 'm1', null, true)).toBe(true);
+    expect(worldEventAllowed(delta([0, 1, 0, 5, 3, 255]), 'm1', null, true)).toBe(true);
+    expect(worldEventAllowed(delta([0, 1, 0, 5, 3, 256]), 'm1', null, true)).toBe(false);
+    expect(worldEventAllowed(delta([0, 1, 0, 5, 3, -1]), 'm1', null, true)).toBe(false);
+    expect(worldEventAllowed(delta([0, 1, 0, 5, 3, 1.5]), 'm1', null, true)).toBe(false);
+    expect(worldEventAllowed(delta([0, 1, 0, 5, 3, 1, 1]), 'm1', null, true)).toBe(false);
+    expect(worldEventAllowed(delta([0, 1, 0, 5]), 'm1', null, true)).toBe(false);
+  });
+
+  it('prüft bau: 1 bis 64 gültige Deltas, Absender, Rechte', () => {
+    const ok = (n: number) => Array.from({ length: n }, (_, i) => [0, 1, 0, i, 70]);
+    expect(worldEventAllowed(bau(ok(1)), 'm1', null, true)).toBe(true);
+    expect(worldEventAllowed(bau(ok(64)), 'm1', null, true)).toBe(true);
+    expect(worldEventAllowed(bau(ok(65)), 'm1', null, true)).toBe(false);
+    expect(worldEventAllowed(bau([]), 'm1', null, true)).toBe(false);
+    expect(worldEventAllowed(bau([...ok(3), [0, 1, 0, 5, 300]]), 'm1', null, true)).toBe(false);
+    expect(worldEventAllowed(bau([[0, 1, 0, 5, 3, 7]]), 'm1', null, true)).toBe(true);
+    expect(worldEventAllowed(bau(ok(2), 'fremd'), 'm1', null, true)).toBe(false);
+    expect(worldEventAllowed(ev({ type: 'bau', by: 'm1', deltas: 'x' }), 'm1', null, true)).toBe(false);
+    // Gäste dürfen nur bauen, wenn die Raumleitung es erlaubt (wie bei delta)
+    expect(worldEventAllowed(bau(ok(2)), 'm1', 'host', false)).toBe(false);
+    expect(worldEventAllowed(bau(ok(2)), 'm1', 'host', true)).toBe(true);
+    expect(worldEventAllowed(bau(ok(2), 'host'), 'host', 'host', false)).toBe(true);
+  });
+});
+
+describe('Welt-Raum: Rate in Blöcken und Weltstand mit bau (WA-N)', () => {
+  function setup() {
+    let time = 1_000_000;
+    const inbox = new Map<string, ServerMessage[]>();
+    const deps: RoomDeps = {
+      now: () => time,
+      findGame: () => undefined,
+      botRunner: { run: async () => null } as unknown as RoomDeps['botRunner'],
+      randomSeed: () => 'SEED',
+      send: (c, m) => inbox.set(c, [...(inbox.get(c) ?? []), JSON.parse(JSON.stringify(m)) as ServerMessage]),
+      close: () => undefined,
+    };
+    const room = new Room('🦊🍎🚀🎈', deps, true);
+    room.makeWorld();
+    const client = (id: string) => {
+      room.connect(id);
+      const send = (m: ClientMessage | Record<string, unknown>) => room.receive(id, JSON.stringify(m));
+      send({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊' });
+      send({ type: 'world', on: true });
+      const me = () => room.snapshot().members.find((m: { name: string }) => m.name === id)!.id as string;
+      return { send, all: () => inbox.get(id) ?? [], me };
+    };
+    return { room, client, advance: (ms: number) => (time += ms) };
+  }
+  const stapel = (by: string, n: number, offset = 0) =>
+    JSON.stringify({ k: 'e', s: 1, p: { type: 'bau', by, deltas: Array.from({ length: n }, (_, i) => [0, 1, 0, offset + i, 70]) } });
+  const received = (c: { all: () => ServerMessage[] }) => c.all().filter((m) => m.type === 'worldEvent').length;
+
+  it('lässt eine Vorlage als Spitze durch und bremst danach nach Blöcken', () => {
+    const env = setup();
+    const anna = env.client('anna');
+    const ben = env.client('ben');
+    const by = anna.me();
+    // 7 Stapel zu 64 = 448 Blöcke ≤ Spitze 500
+    for (let i = 0; i < 7; i += 1) anna.send({ type: 'worldEvent', payload: stapel(by, 64, i * 64) });
+    expect(received(ben)).toBe(7);
+    // der nächste Stapel (64) übersteigt den Rest (52) und wird still verworfen
+    anna.send({ type: 'worldEvent', payload: stapel(by, 64) });
+    expect(received(ben)).toBe(7);
+    // nach einer halben Sekunde sind 60 Blöcke nachgelaufen
+    env.advance(500);
+    anna.send({ type: 'worldEvent', payload: stapel(by, 64) });
+    expect(received(ben)).toBe(8);
+  });
+
+  it('zählt Stapel nicht gegen die Ereignisse je Sekunde', () => {
+    const env = setup();
+    const anna = env.client('anna');
+    const ben = env.client('ben');
+    const by = anna.me();
+    for (let i = 0; i < 10; i += 1) anna.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: i, p: { type: 'emote', by, id: 'winken' } }) });
+    const before = received(ben);
+    expect(before).toBeGreaterThan(0);
+    anna.send({ type: 'worldEvent', payload: stapel(by, 10) });
+    expect(received(ben)).toBe(before + 1);
+  });
+
+  it('merkt sich bau-Stapel und Zustand im Weltstand (5er bleiben 5er)', () => {
+    const env = setup();
+    const anna = env.client('anna');
+    const by = anna.me();
+    anna.send({
+      type: 'worldEvent',
+      payload: JSON.stringify({ k: 'e', s: 1, p: { type: 'bau', by, deltas: [[0, 1, 0, 1, 70], [0, 1, 0, 2, 71, 9], [0, 1, 0, 3, 72, 0]] } }),
+    });
+    const runs = env.room.snapshot().worldState?.chunks?.['0,1,0'];
+    expect(worldChunkDeltas([0, 1, 0], decodeWorldChunk(runs)!)).toEqual([[0, 1, 0, 1, 70], [0, 1, 0, 2, 71, 9], [0, 1, 0, 3, 72]]);
   });
 });

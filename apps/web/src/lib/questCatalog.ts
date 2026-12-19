@@ -207,12 +207,39 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     goals: [{ id: 'basteln', text: 'Bastle 1 Rezept im Klötzchenland', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'crafted' }, target: 1 }],
   },
   {
+    id: 'welt:kloetzchenland:spitzhacke',
+    title: 'Die erste Spitzhacke',
+    text: 'Baumeister Biber zeigt dir die Werkbank: Stell eine auf, bastle dort aus Planken und Zweigen eine Holz-Spitzhacke und probier sie am Stein aus. Wenn sie Pflege braucht, macht die Werkbank sie wieder wie neu.',
+    giver: 'Baumeister Biber',
+    source: 'builtin',
+    goals: [{ id: 'spitzhacke', text: 'Bastle eine Holz-Spitzhacke im Klötzchenland', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'crafted:spitzhacke-holz' }, target: 1 }],
+  },
+  {
     id: 'welt:kloetzchenland:bauen',
     title: 'Der erste Mauerring',
     text: 'Bäckerin Gans träumt von einer kleinen Backstube. Setze im Klötzchenland Blöcke, so viele und so schön du magst.',
     giver: 'Bäckerin Gans',
     source: 'builtin',
     goals: [{ id: 'bauen', text: 'Setze 10 Blöcke im Klötzchenland', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'placed' }, target: 10 }],
+  },
+  // Bewohner im Klötzchenland (Welten-Ausbau 3.G, #1846, Schalter `?zaehmen=1`): Der Bewohner zeigt den Auftrag nur an; die
+  // Welt meldet `npc:<bewohner>` beim Ansprechen und `npc:<bewohner>:<auftrag>` beim Abgeben (`packages/worlds/kloetzchenland/src/bewohner.ts`).
+  // Ohne Belohnung: von den schlichten Figurenteilen sind bloß zwei unvergeben (Entscheidung offen, siehe Plan 3.G).
+  {
+    id: 'welt:kloetzchenland:baeckerin',
+    title: 'Sand für die Backstube',
+    text: 'Bäckerin Gans steht im Klötzchenland am Marktstand und plant eine helle Backstube. Grab etwas Sand aus und bring ihn ihr, wann du magst.',
+    giver: 'Bäckerin Gans',
+    source: 'builtin',
+    goals: [{ id: 'sand', text: 'Bring Bäckerin Gans 5 Sand im Klötzchenland', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'npc:gans:sand' }, target: 1 }],
+  },
+  {
+    id: 'welt:kloetzchenland:biber',
+    title: 'Holz für die Brücke',
+    text: 'Baumeister Biber sammelt im Klötzchenland am Waldrand Holz für seine Brücke. Bring ihm ein paar Stämme, ganz in deinem Tempo.',
+    giver: 'Baumeister Biber',
+    source: 'builtin',
+    goals: [{ id: 'holz', text: 'Bring Baumeister Biber 5 Holz im Klötzchenland', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'npc:biber:holz' }, target: 1 }],
   },
   // Welten (Q5.3, #1657): Gipfelhüpfer (`goal`, `star`, `checkpoint`) und Brezelbach 3D (`built`) melden eigene Aktionen wie Klötzchenland; Sammelfieber ist noch Entwurf, daher ohne Quest.
   {

@@ -587,6 +587,7 @@ function Brezel3dController({
         jumpHeld: sample.input.jumpHeld,
         jumpPressed: latchedJumpRef.current,
         sprintHeld: sample.input.sprintHeld,
+        crouchHeld: sample.input.crouchHeld === true,
         // Hecht (Aktionsknopf, X/C); an Kante und Leiter lässt derselbe Knopf los.
         actionPressed: latchedActionRef.current,
         // Stick vor/zurück steuert auf der Leiter auf/ab, unabhängig von der Kamera.
