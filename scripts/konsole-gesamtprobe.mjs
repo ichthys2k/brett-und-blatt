@@ -229,6 +229,15 @@ try {
           } else {
             await page.waitForSelector('.kns-frame', { timeout: 30000 });
             await page.waitForTimeout(250);
+            // Seiten laden Listen nach (Pakete, Klassen, Stoffe) und schieben dabei den Inhalt; erst messen, wenn die Höhe ruhig ist,
+            // sonst wandert ein eben fokussiertes Ziel nachträglich aus dem Bild (CI-Läufer sind langsam).
+            let last = -1;
+            for (let calm = 0, tries = 0; calm < 3 && tries < 40; tries++) {
+              const height = await page.evaluate(() => Math.max(document.documentElement.scrollHeight, ...[...document.querySelectorAll('.kns-frame *')].map((n) => n.scrollHeight).slice(0, 400)));
+              calm = height === last ? calm + 1 : 0;
+              last = height;
+              await page.waitForTimeout(200);
+            }
           }
         } catch (err) {
           throw new Error(`${label} (${width}×${height}, ${mode}): ${err.message}`, { cause: err });
