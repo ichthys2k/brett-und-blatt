@@ -33,7 +33,9 @@ import {
   type ItemId,
 } from '@brett-und-blatt/hud/light';
 import { KnsButton, KnsSection } from '@brett-und-blatt/ui';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+
+const GalleryMiniIcons = lazy(() => import('./GalleryMiniIcons'));
 
 /*
  * Abschnitt „HUD“ der Schauseite (#1804, H1): die React-Bausteine aus `@brett-und-blatt/hud` mit Beispieldaten. Wird erst
@@ -279,6 +281,9 @@ export default function GalleryHud() {
           )}
         </div>
       </KnsSection>
+      <Suspense fallback={null}>
+        <GalleryMiniIcons />
+      </Suspense>
     </>
   );
 }
