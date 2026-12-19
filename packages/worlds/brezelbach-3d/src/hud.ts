@@ -1,4 +1,4 @@
-import type { ActionDef, CommandCardDef, HudIcon, HudSpec } from '@brett-und-blatt/hud/light';
+import { DEFAULT_LAYOUTS, type ActionDef, type CommandCardDef, type HudIcon, type HudLayout, type HudSpec } from '@brett-und-blatt/hud/light';
 import { BREZEL3D_CATALOG, CATEGORY_LABELS, type VillageCategory } from './catalog';
 
 /*
@@ -131,6 +131,9 @@ export const BREZEL3D_HUD: HudSpec = {
         { widget: 'feed', anchor: 'top-left', dx: 0, dy: 0.16 },
         { widget: 'info', anchor: 'left', dx: 0, dy: -0.1 },
         { widget: 'info', anchor: 'bottom-left', dx: 0, dy: 0.3 },
+        // Questanzeige (G5 #1970) zuletzt: Was nach Karte, Leuteband, Befehlskarte und Infokarte übrig bleibt; sonst legt `HudRoot` sie über die Zonen.
+        { widget: 'goal', anchor: 'bottom-left', dx: 0, dy: 0.25 },
+        { widget: 'goal', anchor: 'top-left', dx: 0, dy: 0.2 },
         { widget: 'keyLegend', anchor: 'bottom', dx: 0, dy: 0, hidden: true },
         { widget: 'people', anchor: 'top', dx: 0.25, dy: 0 },
         { widget: 'people', anchor: 'left', dx: 0, dy: -0.2 },
@@ -170,11 +173,23 @@ export const BREZEL3D_HUD: HudSpec = {
         { widget: 'people', anchor: 'top', dx: 0.25, dy: 0 },
         { widget: 'people', anchor: 'left', dx: 0, dy: -0.2 },
         { widget: 'people', anchor: 'top', dx: 0, dy: 0.4 },
+        // Questanzeige (G5 #1970) zuletzt, in der Kopfreihe neben dem Menüknopf; sonst legt `HudRoot` sie über die Zonen.
+        { widget: 'goal', anchor: 'top-left', dx: 0.22, dy: 0 },
+        { widget: 'goal', anchor: 'top', dx: -0.1, dy: 0.2 },
       ],
     },
+    // Desktop und Fernseher: wie die Grundaufstellung, die Questanzeige (G5 #1970) steht unter der Laufleiste statt auf ihr.
+    ...(['desktop', 'tv'] as const).map(
+      (form): HudLayout => ({
+        form,
+        places: DEFAULT_LAYOUTS[form]!.places.map((place) => (place.widget === 'goal' ? { ...place, dy: 0.1 } : place)),
+      }),
+    ),
   ],
-  widgets: ['commandCard', 'run', 'result', 'status', 'feed', 'minimap', 'info', 'radialButton', 'touchMove', 'touchLook', 'touchActions', 'keyLegend', 'menuButton', 'people'],
+  widgets: ['goal', 'commandCard', 'run', 'result', 'status', 'feed', 'minimap', 'info', 'radialButton', 'touchMove', 'touchLook', 'touchActions', 'keyLegend', 'menuButton', 'people'],
   // Weltmenü mit Zurück und Leuteband oben rechts (G1 #1966).
+  // Die Questanzeige darf bei Platzmangel fehlen (Handy hoch mit großen Knöpfen); `HudRoot` legt sie dann über die Zonen.
+  softWidgets: ['goal'],
   menu: { sections: ['back', 'view', 'figure', 'touch', 'layout', 'room', 'restart', 'world'] },
   transfer: [],
   allowDrop: false,

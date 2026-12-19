@@ -193,6 +193,20 @@ export {
   type ScaleTask,
 } from './algebraTools';
 export {
+  buildParabola,
+  isVertex,
+  onParabola,
+  parabolaAt,
+  parabolaEquation,
+  parabolaEquationText,
+  parabolaHint,
+  parabolaPoints,
+  parabolaResult,
+  parabolaSubmitText,
+  parabolaThrough,
+  type ParabolaTask,
+} from './parabelTools';
+export {
   MAX_CROSS_FACTOR,
   checkCrossCell,
   checkCrossSum,
@@ -251,6 +265,7 @@ export {
   type TilesAnswerTool,
   type CrossAnswerTool,
   type LineAnswerTool,
+  type ParabolaAnswerTool,
   type ScaleAnswerTool,
   type NumberLineAnswerTool,
   type PlaceValueAnswerTool,

@@ -1,14 +1,15 @@
-import { CashierLazy, LineLazy, MalkreuzLazy, NumberLineLazy, PlaceValueLazy, RewriteLazy, ScaleLazy, TilesLazy, WrittenCalcLazy } from './register';
+import { CashierLazy, LineLazy, MalkreuzLazy, NumberLineLazy, ParabolaLazy, PlaceValueLazy, RewriteLazy, ScaleLazy, TilesLazy, WrittenCalcLazy } from './register';
 
 export { AnswerInput } from './AnswerInput';
 export { hintsLocked, setHintsLocked } from './hints';
 export { answerToolComponent, registerAnswerTool, unregisterAnswerTool } from './registry';
 export type { AnswerToolComponent, AnswerToolProps, AnswerToolSettings, ClassToolDefault } from './types';
-export { CashierLazy, LineLazy, MalkreuzLazy, NumberLineLazy, PlaceValueLazy, RewriteLazy, ScaleLazy, TilesLazy, WrittenCalcLazy };
+export { CashierLazy, LineLazy, MalkreuzLazy, NumberLineLazy, ParabolaLazy, PlaceValueLazy, RewriteLazy, ScaleLazy, TilesLazy, WrittenCalcLazy };
 export type { TilesProps } from './kacheln/Tiles';
 export type { RewriteProps } from './umformen/Rewrite';
 export type { CashierProps } from './kasse/Cashier';
 export type { LineProps } from './gerade/Line';
+export type { ParabolaProps } from './parabel/Parabola';
 export type { MalkreuzProps } from './malkreuz/Malkreuz';
 export type { ScaleProps } from './waage/Scale';
 export type { NumberLineProps } from './zahlenstrahl/NumberLine';
