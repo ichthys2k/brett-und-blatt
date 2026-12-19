@@ -258,7 +258,7 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { id: 'wiederholen', label: 'Wiederholen', verb: 'Wieder', icon: { kind: 'glyph', name: 'weiter' }, group: 'build', prompt: true },
     { id: 'aufheben', label: 'Rahmen aufheben', verb: 'Aufheben', icon: { kind: 'glyph', name: 'kreuz' }, group: 'build', prompt: true },
     { id: 'tisch', label: 'Tischspiel öffnen', verb: 'Tischspiel', icon: { kind: 'glyph', name: 'wuerfel' }, group: 'social', prompt: true },
-    { id: 'sitzen', label: 'Hinsetzen oder aufstehen', verb: 'Hinsetzen', icon: { kind: 'glyph', name: 'flamme' }, group: 'social', prompt: true },
+    { id: 'sitzen', label: 'Hinsetzen, aufstehen oder angeln', verb: 'Hinsetzen', icon: { kind: 'glyph', name: 'flamme' }, group: 'social', prompt: true },
     { id: 'radial', label: 'Reaktionen', verb: 'Reaktionen', icon: { kind: 'glyph', name: 'winken' }, group: 'social' },
     { id: 'menu', label: 'Weltmenü', verb: 'Menü', icon: { kind: 'glyph', name: 'menue' }, group: 'menu' },
   ],
@@ -287,7 +287,7 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { action: 'rueckgaengig', device: 'gamepad', input: 'pad:dpad-left', modes: ['werkzeuge'] },
     { action: 'wiederholen', device: 'gamepad', input: 'pad:select', modes: ['werkzeuge'] },
     { action: 'aufheben', device: 'gamepad', input: 'pad:b', modes: ['werkzeuge'] },
-    // Sitzplätze am Lagerfeuer (L5 #1872): `E`, am Controller Steuerkreuz links (im Modus „bauen“ dreht es die Vorlage).
+    // Sitzplätze am Lagerfeuer (L5 #1872) und Angelstellen am See (#1944, dieselbe Taste je nach Ort): `E`, am Controller Steuerkreuz links (im Modus „bauen“ dreht es die Vorlage).
     { action: 'sitzen', device: 'keyboard', input: 'key:KeyE' },
     { action: 'sitzen', device: 'gamepad', input: 'pad:dpad-left', modes: ['laufen'] },
   ],
