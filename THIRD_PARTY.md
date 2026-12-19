@@ -870,3 +870,7 @@ Der Import von Fragenbanken (Kahoot, Blooket, Quizlet, Moodle, QTI, Respondus u.
 ## Klangeffekte (ElevenLabs, privates Repo `brett-und-blatt-klaenge`)
 
 Die Effekte liegen nicht in diesem Repo. Nach der ElevenLabs-Lizenz dürfen sie nicht als Einzeldateien weitergegeben werden. Die Web-App liefert sie aber zum Abspielen als einzelne MP3s unter `https://spiele.lipponer.de/klaenge/…` aus, und der Service Worker legt sie im Zwischenspeicher des Geräts ab (`apps/web/vite.config.ts`, Workbox). Das ist für den Betrieb unvermeidbar und gilt als Nutzung im Produkt, nicht als Weitergabe zum Herunterladen. **Zu prüfen (Cornelius, einmalig):** ob der Lizenztext der genutzten ElevenLabs-Stufe das so deckt; das Ergebnis hier mit Datum eintragen. Offener Eintrag, Audit OPS-10 (#1917).
+
+## Lernstoff weitere Fächer (#2011, #2018)
+
+Die Englisch-Pakete unter `content/englisch/` (Klasse 5: Family and Friends, School, unregelmäßige Verben) sind **eigene Texte** (Wörter, Beispielsätze und Fragen von Claude in eigenen Worten geschrieben, ohne Schulbuch- oder Fremdsätze) unter **CC BY-SA 4.0**; sie sind fachlich noch zu prüfen. Es ist **noch keine Fremdquelle übernommen**: weder Wiktionary-Daten, Tatoeba-Sätze (von Cornelius ausdrücklich abgelehnt), Natural Earth, Wikidata, Wikimedia Commons noch VexFlow, abcjs oder RDKit.js. Wird eine davon aufgenommen, kommen Quelle, Lizenz und Nachweis hierher; die Lizenzprüfung steht als Vorlage in `docs/spiele/lernen-weitere-faecher-recherche.md`, Abschnitt 4.
