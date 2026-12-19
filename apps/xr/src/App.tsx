@@ -316,7 +316,7 @@ export function App() {
         >
           🏰 Öffentliche Taverne betreten
         </button>
-        <p className="xr-help">In der öffentlichen Taverne triffst du Fremde: ohne Sprachchat, mit Fantasienamen, höchstens 16 Gäste. Wer stört, kannst du ausblenden oder melden.</p>
+        <p className="xr-help">In der öffentlichen Taverne triffst du Fremde: ohne Sprachchat, höchstens 16 Gäste. Wer stört, kannst du ausblenden oder melden.</p>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -339,7 +339,8 @@ export function App() {
     );
   }
 
-  const voiceOff = room.room?.voiceOff ?? null;
+  // `feature` (Welt-Sprache ohne Freigabe, #1873) zeigt auch hier nichts an wie `public`.
+  const voiceOff = (room.room?.voiceOff === 'feature' ? 'public' : room.room?.voiceOff) ?? null;
   const voiceHost = room.room?.hostId === room.you;
   const voiceMembers = (room.room?.members ?? []).filter((m) => m.voice && m.id !== room.you);
   const voiceMuted = (room.room?.members ?? []).filter((m) => m.voiceMuted);
@@ -408,7 +409,7 @@ export function App() {
         {tavern && (
           <section aria-label="Gäste in der Taverne">
             <h2>Gäste</h2>
-            <p className="xr-help">Hier tragen alle Fantasienamen. Ausblenden wirkt nur für dich. Melden zwei Gäste dieselbe Person, ist sie für alle zehn Minuten ausgeblendet.</p>
+            <p className="xr-help">Hier sehen alle die gewählten Namen. Ausblenden wirkt nur für dich. Melden zwei Gäste dieselbe Person, ist sie für alle zehn Minuten ausgeblendet.</p>
             <ul className="xr-seats">
               {(allMembers ?? [])
                 .filter((m) => m.id !== room.you && m.connected)

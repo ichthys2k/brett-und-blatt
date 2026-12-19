@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph9-06-paare","name":"Physik Klasse 9 – Elektrische Leistung und Energie (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph9-06:p-formel	Brett & Blatt::Physik::Elektrische Leistung und Energie	Formel für die elektrische Leistung	P = U · I	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-06:p-einheit-p	Brett & Blatt::Physik::Elektrische Leistung und Energie	Einheit der Leistung	Watt (W)	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-06:p-einheit-e	Brett & Blatt::Physik::Elektrische Leistung und Energie	Einheit der Energie	Joule (J)	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-06:p-kilo	Brett & Blatt::Physik::Elektrische Leistung und Energie	1 kW	1000 W	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-06:p-watt	Brett & Blatt::Physik::Elektrische Leistung und Energie	1 W	1 J Energie je Sekunde	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-06:p-energie-pt	Brett & Blatt::Physik::Elektrische Leistung und Energie	Energie aus Leistung und Zeit	E = P · t	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-06:p-typenschild	Brett & Blatt::Physik::Elektrische Leistung und Energie	Typenschild eines Geräts: 230 V, 2300 W. Stromstärke?	10 A	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-06:p-toaster	Brett & Blatt::Physik::Elektrische Leistung und Energie	Leistung eines Wasserkochers (etwa)	2000 W	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-06:p-lader	Brett & Blatt::Physik::Elektrische Leistung und Energie	Leistung eines Smartphone-Ladegeräts (etwa)	10 W	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-06:p-zaehler	Brett & Blatt::Physik::Elektrische Leistung und Energie	Gerät im Haus, das die umgewandelte elektrische Energie aufsummiert	Stromzähler	fach::physik klasse::9 niveau::g niveau::m niveau::e

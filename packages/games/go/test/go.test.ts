@@ -155,21 +155,11 @@ describe('Regeln', () => {
     expect(loaded.record).toEqual(initial.record);
     expect(loaded.board).toEqual(initial.board);
     expect(loaded.turn).toBe(initial.turn);
-
-    const viaMove = gameModule.applyMove(start({ size: '9' }), 0, { type: 'loadSgf', sgf }).state;
-    expect(viaMove.board).toEqual(initial.board);
   });
 
-  it('SGF laden nur vor dem ersten Zug, nur lesbar und nicht zu lang (SPL-1-2)', () => {
+  it('SGF lässt sich nicht als Zug laden, nur über die Option beim Einrichten (SPL-1-2)', () => {
     const sgf = toSgf(play(start({ size: '9' }), [place(at(2, 2)), place(at(6, 6))]));
-    const fresh = start({ size: '9' });
-    expect(gameModule.isLegal!(fresh, 0, { type: 'loadSgf', sgf })).toBe(true);
-    const running = play(fresh, [place(at(4, 4))]);
-    expect(gameModule.isLegal!(running, 1, { type: 'loadSgf', sgf })).toBe(false);
-    // Nicht ladbar (Brettgröße 7, unerlaubter Zug): isLegal sagt nein, statt dass applyMove wirft.
-    expect(gameModule.isLegal!(fresh, 0, { type: 'loadSgf', sgf: '(;SZ[7];B[aa])' })).toBe(false);
-    expect(gameModule.isLegal!(fresh, 0, { type: 'loadSgf', sgf: '(;SZ[9];B[aa];W[aa])' })).toBe(false);
-    expect(gameModule.isLegal!(fresh, 0, { type: 'loadSgf', sgf: sgf + ' '.repeat(SGF_MAX_LENGTH) })).toBe(false);
+    expect(gameModule.isLegal!(start({ size: '9' }), 0, { type: 'loadSgf', sgf } as never)).toBe(false);
     expect(loadFromSgf('(;SZ[9]KM[1e9])').komi).toBe(100);
   });
 

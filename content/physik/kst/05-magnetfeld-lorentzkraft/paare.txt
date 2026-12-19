@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-05-paare","name":"Physik Kursstufe – Magnetfeld und Lorentzkraft (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-05:p-b-zeichen	Brett & Blatt::Physik::Magnetfeld und Lorentzkraft	Formelzeichen B	magnetische Flussdichte	fach::physik klasse::12 klasse::13
+bub:physik:kst-05:p-tesla	Brett & Blatt::Physik::Magnetfeld und Lorentzkraft	Einheit der magnetischen Flussdichte (Name und Zeichen)	Tesla (T)	fach::physik klasse::12 klasse::13
+bub:physik:kst-05:p-kraft-leiter	Brett & Blatt::Physik::Magnetfeld und Lorentzkraft	F = B·I·s	Kraft auf einen senkrecht zum Feld stehenden stromdurchflossenen Leiter	fach::physik klasse::12 klasse::13
+bub:physik:kst-05:p-lorentz	Brett & Blatt::Physik::Magnetfeld und Lorentzkraft	F = q·v·B	Lorentzkraft bei senkrechter Anordnung	fach::physik klasse::12 klasse::13
+bub:physik:kst-05:p-zeigefinger	Brett & Blatt::Physik::Magnetfeld und Lorentzkraft	Zeigefinger der rechten Hand (Drei-Finger-Regel)	Richtung des Magnetfelds	fach::physik klasse::12 klasse::13
+bub:physik:kst-05:p-daumen	Brett & Blatt::Physik::Magnetfeld und Lorentzkraft	Daumen der rechten Hand (Drei-Finger-Regel)	technische Stromrichtung bzw. Bewegung einer positiven Ladung	fach::physik klasse::12 klasse::13
+bub:physik:kst-05:p-mittelfinger	Brett & Blatt::Physik::Magnetfeld und Lorentzkraft	Mittelfinger der rechten Hand (Drei-Finger-Regel)	Richtung der Kraft	fach::physik klasse::12 klasse::13
+bub:physik:kst-05:p-leiterfeld	Brett & Blatt::Physik::Magnetfeld und Lorentzkraft	Form der Feldlinien um einen langen geraden Leiter	konzentrische Kreise um den Leiter	fach::physik klasse::12 klasse::13
+bub:physik:kst-05:p-hall-richtung	Brett & Blatt::Physik::Magnetfeld und Lorentzkraft	Lage der Hall-Spannung am Plättchen	quer zu Stromrichtung und Magnetfeld	fach::physik klasse::12 klasse::13
+bub:physik:kst-05:p-parallel	Brett & Blatt::Physik::Magnetfeld und Lorentzkraft	Lorentzkraft auf ein Teilchen, das sich parallel zu den Feldlinien bewegt	null	fach::physik klasse::12 klasse::13

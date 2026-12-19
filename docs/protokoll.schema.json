@@ -1057,6 +1057,34 @@
           "properties": {
             "type": {
               "type": "string",
+              "const": "setQuiet"
+            },
+            "on": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "on"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "closeVillage"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
               "const": "world"
             },
             "on": {
@@ -2057,19 +2085,34 @@
           "enum": [
             "public",
             "closed",
-            "reported"
+            "reported",
+            "feature"
           ],
-          "description": "Sprachchat (#352) nicht möglich: `public` in öffentlichen Räumen, `closed`, solange die Raumleitung ihn nicht erlaubt hat (`LobbySettings.voice`), `reported` nach einer Meldung ohne Person bis zur nächsten Partie. Fehlt, wenn man mitsprechen kann (außer man ist selbst `voiceMuted`)."
+          "description": "Sprachchat (#352) nicht möglich: `public` in öffentlichen Räumen, `closed`, solange die Raumleitung ihn nicht erlaubt hat (`LobbySettings.voice`), `reported` nach einer Meldung ohne Person bis zur nächsten Partie, `feature` in Welt-Räumen, solange der Schalter `weltsprache` aus ist (#1873; die Oberfläche zeigt dann nichts). Fehlt, wenn man mitsprechen kann (außer man ist selbst `voiceMuted`)."
         },
         "tavern": {
           "type": "boolean",
           "const": true,
-          "description": "Öffentliche Taverne (#916): Fantasienamen, keine Leitungsrechte über andere; Posen nur über den Umweg-Server (TURN)."
+          "description": "Öffentliche Taverne (#916): gewählte Namen, keine Leitungsrechte über andere; Posen nur über den Umweg-Server (TURN)."
         },
         "dorf": {
           "type": "boolean",
           "const": true,
-          "description": "Öffentliches Dorf (#1837): Fantasienamen, keine Leitungsrechte über andere, keine Sprache, Welt-Raum mit höchstens 32 Plätzen."
+          "description": "Öffentliches Dorf (#1837): gewählte Namen, keine Leitungsrechte über andere, keine Sprache, Welt-Raum mit höchstens 32 Plätzen."
+        },
+        "klassendorf": {
+          "type": "object",
+          "properties": {
+            "quiet": {
+              "type": "boolean",
+              "const": true
+            },
+            "closed": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "description": "Klassendorf (D5 #1906): geschlossener Welt-Raum einer Klasse ohne Sprachchat; `quiet` = „Ruhe bitte“, `closed` = von der Leitung geschlossen."
         },
         "world": {
           "type": "boolean",

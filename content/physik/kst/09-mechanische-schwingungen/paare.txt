@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-09-paare","name":"Physik Kursstufe – Mechanische Schwingungen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-09:p-feder	Brett & Blatt::Physik::Mechanische Schwingungen	\(T = 2\pi\sqrt{\frac{m}{D}}\)	Periodendauer des Federpendels	fach::physik klasse::12 klasse::13
+bub:physik:kst-09:p-faden	Brett & Blatt::Physik::Mechanische Schwingungen	\(T = 2\pi\sqrt{\frac{l}{g}}\)	Periodendauer des Fadenpendels (kleine Winkel)	fach::physik klasse::12 klasse::13
+bub:physik:kst-09:p-f	Brett & Blatt::Physik::Mechanische Schwingungen	\(f = \frac{1}{T}\)	Frequenz aus der Periodendauer	fach::physik klasse::12 klasse::13
+bub:physik:kst-09:p-omega-t	Brett & Blatt::Physik::Mechanische Schwingungen	\(\omega = \frac{2\pi}{T}\)	Kreisfrequenz aus der Periodendauer	fach::physik klasse::12 klasse::13
+bub:physik:kst-09:p-omega-f	Brett & Blatt::Physik::Mechanische Schwingungen	\(\omega = 2\pi \cdot f\)	Kreisfrequenz aus der Frequenz	fach::physik klasse::12 klasse::13
+bub:physik:kst-09:p-sinus	Brett & Blatt::Physik::Mechanische Schwingungen	\(s(t) = \hat{s} \cdot \sin(\omega t)\)	Auslenkung einer harmonischen Schwingung	fach::physik klasse::12 klasse::13
+bub:physik:kst-09:p-kraft	Brett & Blatt::Physik::Mechanische Schwingungen	\(F = -D \cdot s\)	Lineare Rückstellkraft einer Feder	fach::physik klasse::12 klasse::13
+bub:physik:kst-09:p-amplitude	Brett & Blatt::Physik::Mechanische Schwingungen	Größte Auslenkung aus der Ruhelage	Amplitude	fach::physik klasse::12 klasse::13
+bub:physik:kst-09:p-daempfung	Brett & Blatt::Physik::Mechanische Schwingungen	Amplitude nimmt durch Reibung ab	Gedämpfte Schwingung	fach::physik klasse::12 klasse::13
+bub:physik:kst-09:p-hertz	Brett & Blatt::Physik::Mechanische Schwingungen	Einheit der Frequenz	Hertz (Hz)	fach::physik klasse::12 klasse::13

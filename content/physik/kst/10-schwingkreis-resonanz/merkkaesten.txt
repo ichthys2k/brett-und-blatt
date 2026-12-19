@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"kst-10-merkkaesten","name":"Physik Kursstufe – Schwingkreis und Resonanz (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-10:mk-formel	Brett & Blatt::Physik::Schwingkreis und Resonanz	Im ungedämpften Schwingkreis gilt für die Periodendauer {{c1::T = 2π·√(L·C)}}. Je größer L und C sind, desto {{c2::länger}} dauert eine Schwingung und desto {{c3::kleiner}} ist die Eigenfrequenz f = 1/T. Die Periodendauer hängt {{c4::nicht}} von der Amplitude ab.	Periodendauer des Schwingkreises	Bei L = 1 H und C = 4 µF ist √(L·C) = 2 ms, also T = 2π · 2 ms ≈ 12,6 ms und f ≈ 80 Hz.			fach::physik klasse::12 klasse::13
+bub:physik:kst-10:mk-energie	Brett & Blatt::Physik::Schwingkreis und Resonanz	Ist der Kondensator voll geladen, steckt die Energie im {{c1::elektrischen Feld}} des Kondensators und die Stromstärke ist {{c2::null}}. Eine Viertelperiode später ist der Kondensator entladen, die Stromstärke ist {{c3::maximal}} und die Energie steckt im {{c4::Magnetfeld}} der Spule. Ohne Verluste bleibt die Gesamtenergie konstant.	Energieumwandlung im Schwingkreis	Es gilt ½·C·U² = ½·L·I²: Aus der größten Spannung folgt die größte Stromstärke I = U·√(C/L).			fach::physik klasse::12 klasse::13
+bub:physik:kst-10:mk-analogie	Brett & Blatt::Physik::Schwingkreis und Resonanz	Schwingkreis und Federpendel sind ähnlich: Auslenkung s entspricht {{c1::Ladung Q}}, Geschwindigkeit v entspricht {{c2::Stromstärke I}}, Masse m entspricht {{c3::Induktivität L}} und Federhärte D entspricht {{c4::1/C}}. Aus T = 2π√(m/D) wird so T = 2π√(L·C).	Analogie zur mechanischen Schwingung	Eine große Kapazität entspricht einer weichen Feder: Ladung lässt sich leicht verschieben, die Schwingung wird langsamer. Der Widerstand R entspricht der Reibung.			fach::physik klasse::12 klasse::13
+bub:physik:kst-10:mk-resonanz	Brett & Blatt::Physik::Schwingkreis und Resonanz	Resonanz tritt auf, wenn die Erregerfrequenz {{c1::etwa gleich der Eigenfrequenz}} ist. Dann ist die Amplitude {{c2::maximal}}. Sie bleibt wegen der {{c3::Dämpfung}} endlich; stärkere Dämpfung macht die Resonanzkurve {{c4::niedriger und breiter}}.	Resonanz	Im Radio wird mit dem Drehkondensator die Eigenfrequenz des Schwingkreises auf die Senderfrequenz abgestimmt.			fach::physik klasse::12 klasse::13

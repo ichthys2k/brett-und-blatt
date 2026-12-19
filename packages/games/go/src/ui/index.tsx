@@ -42,7 +42,6 @@ function download(name: string, text: string) {
 function Board({ view, legalMoves, onMove, hint, activeSeat, seatNames }: BoardProps<GoState, GoMove>) {
   const { size } = view;
   const [preview, setPreview] = useState<number | null>(null);
-  const [importingSgf, setImportingSgf] = useState(false);
   const [lastView, setLastView] = useState(view);
   if (lastView !== view) {
     setLastView(view);
@@ -219,22 +218,10 @@ function Board({ view, legalMoves, onMove, hint, activeSeat, seatNames }: BoardP
                   Passen
                 </button>
               )}
-              {/* Laden nur vor dem ersten Zug (SPL-1-2), später lehnen die Regeln es ab. */}
-              {view.record.length === 0 && view.passes === 0 && (
-                <button type="button" className="go-button bub-game-button" onClick={() => setImportingSgf(true)}>
-                  SGF laden
-                </button>
-              )}
             </>
           )}
         </div>
       </div>
-      {importingSgf && (
-        <SgfImportModal
-          onImport={(_state, sgf) => onMove({ type: 'loadSgf', sgf })}
-          onClose={() => setImportingSgf(false)}
-        />
-      )}
     </FitBox>
   );
 }

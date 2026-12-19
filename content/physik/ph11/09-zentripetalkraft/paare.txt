@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph11-09-paare","name":"Physik Klasse 11 – Zentripetalkraft (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph11-09:p-formel	Brett & Blatt::Physik::Zentripetalkraft	Formel der Zentripetalkraft	F_Z = m · v² / r	fach::physik klasse::11
+bub:physik:ph11-09:p-richtung	Brett & Blatt::Physik::Zentripetalkraft	Richtung der Zentripetalkraft	Zum Mittelpunkt der Kreisbahn	fach::physik klasse::11
+bub:physik:ph11-09:p-tempo	Brett & Blatt::Physik::Zentripetalkraft	Abhängigkeit der Zentripetalkraft vom Tempo	Quadratisch: doppeltes Tempo, vierfache Kraft	fach::physik klasse::11
+bub:physik:ph11-09:p-radius	Brett & Blatt::Physik::Zentripetalkraft	Abhängigkeit der Zentripetalkraft vom Radius	Umgekehrt proportional: doppelter Radius, halbe Kraft	fach::physik klasse::11
+bub:physik:ph11-09:p-masse	Brett & Blatt::Physik::Zentripetalkraft	Abhängigkeit der Zentripetalkraft von der Masse	Proportional: doppelte Masse, doppelte Kraft	fach::physik klasse::11
+bub:physik:ph11-09:p-einheit	Brett & Blatt::Physik::Zentripetalkraft	Einheit der Zentripetalkraft	Newton (N)	fach::physik klasse::11
+bub:physik:ph11-09:p-auto	Brett & Blatt::Physik::Zentripetalkraft	Liefert in der Kurve einer ebenen Straße die Zentripetalkraft für ein Auto	Haftreibung der Reifen	fach::physik klasse::11
+bub:physik:ph11-09:p-kugel	Brett & Blatt::Physik::Zentripetalkraft	Liefert beim Kreisen einer Kugel am Seil die Zentripetalkraft	Zugkraft des Seils	fach::physik klasse::11
+bub:physik:ph11-09:p-tangente	Brett & Blatt::Physik::Zentripetalkraft	Richtung der Geschwindigkeit auf der Kreisbahn	Tangential, senkrecht zum Radius	fach::physik klasse::11
+bub:physik:ph11-09:p-reisst	Brett & Blatt::Physik::Zentripetalkraft	Bewegung eines Körpers, wenn die Zentripetalkraft plötzlich wegfällt	Geradlinig in Richtung der Tangente	fach::physik klasse::11

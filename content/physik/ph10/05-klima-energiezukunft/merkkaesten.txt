@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph10-05-merkkaesten","name":"Physik Klasse 10 – Klima und Energiezukunft (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph10-05:mk-wetter-klima	Brett & Blatt::Physik::Klima und Energiezukunft	{{c1::Wetter}} beschreibt den Zustand der Atmosphäre an einem Ort zu einem Zeitpunkt, {{c2::Klima}} den Durchschnitt über viele Jahre, mindestens etwa {{c3::30 Jahre}}. Ein einzelner kalter Winter sagt über den {{c4::Klimawandel}} wenig aus.	Wetter und Klima unterscheiden	Ein kalter Januar ist Wetter. Weltweit steigende Mittelwerte über Jahrzehnte gehören zum Klima.			fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-05:mk-kippelemente	Brett & Blatt::Physik::Klima und Energiezukunft	Ein {{c1::Kippelement}} verändert sich stark, sobald eine {{c2::Schwelle}} überschritten wird, und kann sich oft kaum {{c3::umkehren}}. Schmilzt Landeis, steigt der {{c4::Meeresspiegel}}.	Kippelemente	Schmilzt der Eisschild auf Grönland weitgehend ab, steigt der Meeresspiegel über Jahrhunderte, auch wenn die Erwärmung später gebremst wird.			fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-05:mk-vergleich	Brett & Blatt::Physik::Klima und Energiezukunft	Man vergleicht nach {{c1::ökologischen}} (zum Beispiel Treibhausgase), {{c2::ökonomischen}} (zum Beispiel Kosten) und {{c3::sozialen}} (zum Beispiel Akzeptanz) Gesichtspunkten. Eine Lösung ganz ohne Nachteile gibt es {{c4::nicht}}.	Energieversorgung vergleichen	Windkraft: wenig Treibhausgase im Betrieb, aber Flächenbedarf und schwankende Leistung.			fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-05:mk-speicher-anpassung	Brett & Blatt::Physik::Klima und Energiezukunft	Wind und Sonne liefern {{c1::schwankend}} Energie. {{c2::Speicher}} nehmen Energie auf und geben sie später ab, dabei entstehen {{c3::Verluste}}. Klimaschutz verringert die {{c4::Ursachen}}, Anpassung mildert die {{c5::Folgen}}.	Speicher, Klimaschutz und Anpassung	Pumpspeicher: bei Überschuss Wasser hochpumpen, bei Bedarf ablassen.			fach::physik klasse::10 niveau::m niveau::e

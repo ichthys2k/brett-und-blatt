@@ -136,13 +136,17 @@ Eine Taverne ist ein öffentlicher Raum mit besonderen Regeln:
 
 - `room.tavern` ist `true`. Clients mit VR-Treffpunkt verbinden sich dann **nur über TURN** (`iceTransportPolicy: "relay"`).
 - Höchstens 16 Personen. Sprachchat gibt es nicht (`voiceOff: "public"`).
-- Namen vergibt der Raum: ein Fantasiename aus Bild und Mitgliedsnummer. `hello` und `setName` ändern nur das Bild.
+- Seit 19.12.2026 gilt der gewählte Name wie in jedem Raum (vorher vergab die Taverne Fantasienamen).
 - Niemand leitet: `kick`, `renameMember`, `setNamesLocked` und `setPublic` werden mit `notAllowed` abgelehnt.
 - `{ "type": "reportMember", "member": "<id>" }` meldet eine Person. Nach zwei verschiedenen Meldenden steht bei ihr `"hiddenUntil": <ms seit 1970>` in `room.members` (zehn Minuten). Bis dahin verteilt der Raum ihre Reaktionen und Schnellnachrichten nicht mehr. Clients blenden ihre Figur aus und bauen keine Verbindung zu ihr auf. Außerhalb einer Taverne wird `reportMember` abgelehnt.
 
 ### Alle an die Plätze (optional, #916)
 
 `{ "type": "gather" }` darf nur die Raumleitung eines privaten Raums schicken (Lehrkraft in der Klassen-Taverne), höchstens einmal je 5 Sekunden. Alle bekommen `{ "type": "gather", "from": "<id>" }`. Die VR-App setzt dann alle an ihren Platz am Spieltisch zurück. Clients ohne 3D-Tisch übergehen die Nachricht. In öffentlichen Räumen und Tavernen wird sie abgelehnt.
+
+### Klassendorf (optional, D5 #1906)
+
+Ein privater Welt-Raum, den die Web-App für eine Klasse anlegt (`POST /rooms` mit `klassendorf: true`; nur privat, immer ohne Sprachchat). `RoomMessage.klassendorf` ist dann gesetzt: `{}` oder mit `quiet: true` („Ruhe bitte“) bzw. `closed: true`. Nur die Raumleitung darf `{ "type": "setQuiet", "on": true|false }` (solange sie an ist, verwirft der Server Schnellsätze, Emotes, Gesten und Zeichensignale der anderen; die Raumleitung bleibt hörbar) und `{ "type": "closeVillage" }` (alle anderen werden entfernt, neue Geräte kommen nicht mehr herein) schicken. Die Raumleitung geht in diesem Raum nie automatisch an ein anderes Mitglied über. In allen anderen Räumen werden beide Nachrichten abgelehnt.
 
 ### Anklopfen (optional, #1120)
 
@@ -227,6 +231,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 | 29.11.2026 | 2 | `GameMessage.legalMoves` kommt ab Version 2 ohne Verratenes: bei „Fix gefunden!“ steht in jedem Zug `symbol: -1`, der Client wählt selbst. Clients mit `protocol: 1` bekommen die Liste wie bisher; Version 1 gilt bis mindestens 28.2.2027 (`MIN_PROTOCOL_VERSION`). |
 | 20.11.2026 | 1 | Neues optionales Feld `frame` (Avatar-Rahmen) in `hello`, `setName`, `MemberInfo`, `PublicSeat` (#572) |
 | 14.12.2026 | 1 | Neues optionales Feld `figure` (Spielfigur) in `hello`, `setName`, `MemberInfo` (#1587) |
+| 18.12.2026 | 1 | Klassendorf (D5 #1906): Nachrichten `setQuiet` und `closeVillage`, Feld `RoomMessage.klassendorf`, `POST /rooms` mit `klassendorf` |
 | 18.12.2026 | 1 | `GameMessage.legalMoves` kommt auch mit `protocol: 1` ohne Verratenes (sonst ließen sich Lösungen mit einer alten Versionsnummer abholen); `replay` fehlt bei Partien mit geheimen Optionen (Lernstoff), weil es den Stoff samt Lösungen enthielte. |
 | 28.11.2026 | 1 | Alle an die Plätze (#916): Nachricht `gather` (Raumleitung, private Räume) |
 | 28.11.2026 | 1 | Öffentliche Taverne (#916): Endpunkt `POST /taverne`, Nachricht `reportMember`, Felder `RoomMessage.tavern`, `MemberInfo.hiddenUntil` |

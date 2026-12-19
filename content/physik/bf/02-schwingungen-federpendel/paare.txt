@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"bf-02-paare","name":"Physik Basisfach – Schwingungen und Federpendel (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bf-02:p-d-einheit	Brett & Blatt::Physik::Schwingungen und Federpendel (Basis)	Einheit der Federkonstante	Newton je Meter (N/m)	fach::physik klasse::12 klasse::13
+bub:physik:bf-02:p-masse-doppelt	Brett & Blatt::Physik::Schwingungen und Federpendel (Basis)	Doppelte Masse am Federpendel	Periodendauer wächst um den Faktor \(\sqrt{2}\)	fach::physik klasse::12 klasse::13
+bub:physik:bf-02:p-d-vierfach	Brett & Blatt::Physik::Schwingungen und Federpendel (Basis)	Vierfache Federkonstante	Periodendauer wird halbiert	fach::physik klasse::12 klasse::13
+bub:physik:bf-02:p-amplitude-gross	Brett & Blatt::Physik::Schwingungen und Federpendel (Basis)	Größere Amplitude (Federpendel)	Periodendauer unverändert	fach::physik klasse::12 klasse::13
+bub:physik:bf-02:p-weg	Brett & Blatt::Physik::Schwingungen und Federpendel (Basis)	Weg in einer vollen Schwingung	Vier Amplituden	fach::physik klasse::12 klasse::13
+bub:physik:bf-02:p-f-vier	Brett & Blatt::Physik::Schwingungen und Federpendel (Basis)	Schwingung mit 4 Hz	Periodendauer 0,25 s	fach::physik klasse::12 klasse::13
+bub:physik:bf-02:p-sk-bauteile	Brett & Blatt::Physik::Schwingungen und Federpendel (Basis)	Bauteile eines Schwingkreises	Spule und Kondensator	fach::physik klasse::12 klasse::13
+bub:physik:bf-02:p-sk-kondensator	Brett & Blatt::Physik::Schwingungen und Federpendel (Basis)	Energie im Kondensator (Schwingkreis)	Entspricht der Spannenergie der Feder	fach::physik klasse::12 klasse::13
+bub:physik:bf-02:p-sk-spule	Brett & Blatt::Physik::Schwingungen und Federpendel (Basis)	Energie in der Spule (Schwingkreis)	Entspricht der Bewegungsenergie des Pendels	fach::physik klasse::12 klasse::13
+bub:physik:bf-02:p-sk-strom	Brett & Blatt::Physik::Schwingungen und Federpendel (Basis)	Stromstärke im Schwingkreis	Wechselt periodisch die Richtung	fach::physik klasse::12 klasse::13

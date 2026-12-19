@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph10-09-merkkaesten","name":"Physik Klasse 10 – Kernenergie (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph10-09:mk-spaltung	Brett & Blatt::Physik::Kernenergie	Bei der Kernspaltung nimmt ein schwerer Kern wie Uran-235 ein {{c1::Neutron}} auf und zerfällt in {{c2::zwei mittelschwere Kerne}}. Dabei wird viel {{c4::Energie}} frei, und {{c3::weitere Neutronen}} können eine Kettenreaktion auslösen.	Kernspaltung	Aus einem Kern entstehen zum Beispiel ein Barium- und ein Krypton-Kern sowie zwei bis drei freie Neutronen.			fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-09:mk-fusion	Brett & Blatt::Physik::Kernenergie	Bei der Kernfusion verschmelzen {{c1::leichte}} Kerne zu einem {{c2::schwereren}} Kern und geben Energie ab. Weil sich Kerne wegen ihrer {{c3::positiven Ladung}} abstoßen, braucht man dafür {{c4::extrem hohe Temperaturen}}.	Kernfusion	In der Sonne verschmilzt Wasserstoff zu Helium.			fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-09:mk-kkw	Brett & Blatt::Physik::Kernenergie	Im Kernkraftwerk liefert die {{c1::Spaltung}} die Wärme, die Wasser zu {{c2::Dampf}} macht. Der Dampf treibt eine {{c3::Turbine}} an, und der {{c4::Generator}} erzeugt den Strom. Die Leistung regeln die {{c5::Steuerstäbe}}.	Energieumwandlung im Kernkraftwerk	Wie im Kohlekraftwerk entsteht auch hier Abwärme, die über den Kühlturm abgegeben wird.			fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-09:mk-bewerten	Brett & Blatt::Physik::Kernenergie	Eine Bewertung der Kernenergie braucht {{c1::überprüfbare Argumente}}. Für sie spricht, dass im Betrieb kein {{c2::Kohlenstoffdioxid}} entsteht. Gegen sie sprechen der lange strahlende {{c3::Abfall}} und das Risiko schwerer Unfälle wie einer {{c4::Kernschmelze}}.	Nutzen und Risiken abwägen	Wer Kernenergie bewertet, nennt zu jedem Punkt eine Begründung aus der Physik oder der Technik.			fach::physik klasse::10 niveau::m niveau::e

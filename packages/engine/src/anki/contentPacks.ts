@@ -189,6 +189,9 @@ const quote = (value: string): string => (value.includes('\t') || /["\r\n]/.test
 export function writeContentPack(options: { notetype: string; deck: string; meta?: Record<string, unknown>; rows: readonly ContentRow[]; html?: readonly boolean[] }): string {
   const nt = notetypeByName(options.notetype);
   if (!nt) throw new ContentPackError(`unbekannter Notiztyp „${options.notetype}“`);
+  // Kopfzeilen vertragen weder Zeilenumbruch noch Tabulator, und der Leser kürzt Leerraum an den Rändern (ANK-8).
+  const headerValues = [options.deck];
+  if (headerValues.some((v) => /[\r\n\t]/.test(v) || v !== v.trim())) throw new ContentPackError('Stapelname mit Zeilenumbruch, Tabulator oder Leerraum am Rand lässt sich nicht schreiben');
   const withDeck = options.rows.some((r) => r.deck && r.deck !== options.deck);
   const withTags = options.rows.some((r) => r.tags?.length);
   // Leere optionale Endfelder (#1775) bleiben weg, damit ältere Dateien dieselben bleiben.
@@ -924,6 +927,7 @@ export const CONTENT_FORMATS = {
   'wortspiele/kategorien': { read: sprintCatalogFromText, write: sprintCatalogToText },
   'klostergarten/pflanzen': { read: gardenCatalogFromText, write: gardenCatalogToText },
   mathe: { read: learnPackFromText, write: learnPackToText },
+  physik: { read: learnPackFromText, write: learnPackToText },
 } as const satisfies Record<string, { read: (text: string, where?: string) => unknown; write: (data: never) => string }>;
 
 /** Das Format einer Datei unter `content/` (z. B. `paare/tiere` → Paare). */

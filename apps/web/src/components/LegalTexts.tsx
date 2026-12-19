@@ -98,6 +98,17 @@ export function PushPrivacy() {
         Kurzkennung (nicht unter der Kennung selbst) und vergisst es spätestens nach drei Stunden; mit einem Abo bleibt dein Zettel hängen, auch wenn du die Seite schließt,
         bis er nach 30 Minuten (mit Verlängern später) abläuft. Die Meldung nennt weder Namen noch Spielnamen.
       </p>
+      <p>
+        Gegen Missbrauch begrenzt der Spieleserver, wie viele Zettel am Schwarzen Brett von demselben Anschluss stehen können (höchstens fünf). Dafür merkt er sich zu
+        jedem Zettel nur einen gekürzten Hash deiner Absenderadresse, aus dem sich die Adresse nicht zurückrechnen lässt. Der Hash wird mit dem Zettel gespeichert,
+        mit ihm gelöscht (spätestens nach dem Ablauf) und für nichts anderes verwendet.
+      </p>
+      <p>
+        Zwei Verbindungen zwischen Schwarzem Brett und Party sind freiwillig: Nach einem Treffer fragt das Brett, ob die Gruppe als Party zusammenbleiben will. Dafür legt
+        der Server eine leere Party an und schickt ihren Code nur an die Beteiligten; wer nicht beitritt, hat keine Party und es wird nichts weiter gespeichert, die leere
+        Party wird nach kurzer Zeit gelöscht. Hängt die Leitung einer Party sie als Zettel „Party sucht Mitglieder“ an, ist deren Code für alle sichtbar, solange der
+        Zettel hängt (30 Minuten); die Party geht dabei in den Ruhemodus, Fremde sprechen also erst, wenn die Leitung ihn aufhebt. Der Ton läuft nie über den Server.
+      </p>
       <p>Dafür speichert der Spieleserver beim jeweiligen Turnier oder Raum (Rechenzentren in der EU):</p>
       <ul>
         <li>die Adresse („Endpunkt“) des Push-Dienstes deines Browsers und zwei Schlüssel, mit denen die Meldung nur für dein Gerät lesbar verschlüsselt wird,</li>
@@ -397,6 +408,16 @@ export function PrivacyText() {
         gesagt wurde, wird weder gespeichert noch weitergegeben. In öffentlichen Räumen gibt es keinen Sprachchat. Rechtsgrundlage ist Art. 6
         Abs. 1 lit. a DSGVO (deine Einwilligung durch das Einschalten des Mikrofons), die du jederzeit durch Aussteigen widerrufen kannst.
       </p>
+      {/* Sprache in Welt-Räumen (#1873, Schalter `weltsprache`) – Entwurf zur Freigabe durch Cornelius; der Schalter ist in Produktion aus. */}
+      <p>
+        <strong>Sprache in 3D-Welten (nur nach Freigabe):</strong> In privaten Welt-Räumen (Klötzchenland, Rumpelpfad u. a., nur mit Raumcode) kann die
+        Raumleitung Sprache erlauben, sobald diese Funktion freigeschaltet ist; bis dahin gibt es sie nicht. Du hörst dann nur Figuren in deiner Nähe (etwa 8
+        Blöcke, höchstens 8 Stimmen), und das Mikrofon sendet nur, solange du die Sprechtaste gedrückt hältst. Über dem Kopf der Sprechenden erscheint ein
+        Lautsprecher-Zeichen. Die Stimme läuft direkt zwischen den Geräten, wird nirgends aufgezeichnet oder gespeichert und der Spieleserver speichert nichts
+        davon. In der Personenkarte kannst du jede Person für dich stumm schalten oder melden (gemeldete Personen sind stumm). In öffentlichen Welten, im Dorf
+        und in der Taverne gibt es keine Sprache. Weil wir das Alter nicht prüfen können, ist Sprache auf einem Gerät erst eingeschaltet, wenn Eltern oder die
+        Lehrkraft das unter „Pass, Geräte &amp; Sicherheit“ ausdrücklich erlauben (Standard: aus).
+      </p>
 
       <h2>VR-App (vr.spiele.lipponer.de)</h2>
       <p>
@@ -411,8 +432,8 @@ export function PrivacyText() {
 
       <h2>Öffentliche Taverne in der VR-App</h2>
       <p>
-        In der öffentlichen Taverne begegnest du Fremden (höchstens 16 je Taverne). Statt deines Namens siehst du und sehen die anderen nur einen Fantasienamen aus
-        deinem Bild und einer Zahl (etwa „Fuchs 17“). Sprachchat gibt es dort nicht. Die Positionen laufen ausschließlich über den TURN-Server von Cloudflare, der die
+        In der öffentlichen Taverne begegnest du Fremden (höchstens 16 je Taverne). Alle dort sehen den Namen, den du gewählt hast (bitte einen Spitznamen, keinen
+        vollen echten Namen). Sprachchat gibt es dort nicht. Die Positionen laufen ausschließlich über den TURN-Server von Cloudflare, der die
         verschlüsselten Daten nur durchleitet; so erfahren die anderen Geräte deine IP-Adresse nicht. Du kannst andere für dich ausblenden oder melden. Melden zwei
         Gäste dieselbe Person, ist sie für zehn Minuten für alle ausgeblendet. Der Spieleserver merkt sich dafür nur, wer wen gemeldet hat, und das nur, solange
         die Taverne besteht; einen Grund oder Inhalte speichert er nicht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.

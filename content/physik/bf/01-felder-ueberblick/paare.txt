@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"bf-01-paare","name":"Physik Basisfach – Felder im Überblick (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bf-01:p-e-def	Brett & Blatt::Physik::Felder im Überblick (Basis)	Definition der elektrischen Feldstärke: E = F/q	Kraft je Probeladung	fach::physik klasse::12 klasse::13
+bub:physik:bf-01:p-e-einheit	Brett & Blatt::Physik::Felder im Überblick (Basis)	Einheit der elektrischen Feldstärke	V/m (gleich N/C)	fach::physik klasse::12 klasse::13
+bub:physik:bf-01:p-e-platten	Brett & Blatt::Physik::Felder im Überblick (Basis)	E = U/d	Feldstärke im homogenen Feld zwischen zwei Platten	fach::physik klasse::12 klasse::13
+bub:physik:bf-01:p-c-def	Brett & Blatt::Physik::Felder im Überblick (Basis)	C = Q/U	Definition der Kapazität	fach::physik klasse::12 klasse::13
+bub:physik:bf-01:p-c-platten	Brett & Blatt::Physik::Felder im Überblick (Basis)	C = ε₀ · εᵣ · A/d	Kapazität eines Plattenkondensators	fach::physik klasse::12 klasse::13
+bub:physik:bf-01:p-tau	Brett & Blatt::Physik::Felder im Überblick (Basis)	τ = R · C	Zeitkonstante beim Entladen über einen Widerstand	fach::physik klasse::12 klasse::13
+bub:physik:bf-01:p-b-def	Brett & Blatt::Physik::Felder im Überblick (Basis)	B = F/(I · l)	Flussdichte aus der Kraft auf einen senkrechten Leiter	fach::physik klasse::12 klasse::13
+bub:physik:bf-01:p-b-einheit	Brett & Blatt::Physik::Felder im Überblick (Basis)	Einheit der magnetischen Flussdichte	Tesla (T)	fach::physik klasse::12 klasse::13
+bub:physik:bf-01:p-b-spule	Brett & Blatt::Physik::Felder im Überblick (Basis)	B = μ₀ · μᵣ · n · I/l	Flussdichte im Inneren einer langen Spule	fach::physik klasse::12 klasse::13
+bub:physik:bf-01:p-feld-homogen	Brett & Blatt::Physik::Felder im Überblick (Basis)	Feldlinienbild im Plattenkondensator	parallele Linien mit gleichem Abstand	fach::physik klasse::12 klasse::13

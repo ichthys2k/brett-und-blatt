@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph9-01-merkkaesten","name":"Physik Klasse 9 – Stromkreis und Bauteile (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph9-01:mk-kreis	Brett & Blatt::Physik::Stromkreis und Bauteile	Ein Stromkreis besteht aus einer {{c1::Quelle}}, einem {{c2::Verbraucher}} und {{c3::Leitungen}}. Nur wenn der Weg {{c4::geschlossen}} ist, fließt Strom; ein Schalter öffnet und schließt ihn.	Der einfache Stromkreis	Bei offenem Schalter ist der Kreis unterbrochen und die Lampe bleibt dunkel.			fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-01:mk-schaltplan	Brett & Blatt::Physik::Stromkreis und Bauteile	Im Schaltplan stehen {{c1::Schaltzeichen}} für die Bauteile und {{c2::gerade Linien}} für die Leitungen. Der Plan zeigt, wie die Bauteile {{c3::verbunden}} sind, nicht, wie sie {{c4::räumlich angeordnet}} sind.	Schaltzeichen und Schaltplan	Ein Kreis mit Kreuz steht für die Lampe, zwei Striche verschiedener Länge für die Batterie.			fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-01:mk-leiter	Brett & Blatt::Physik::Stromkreis und Bauteile	{{c1::Leiter}} wie Kupfer, Eisen und Graphit lassen den Strom gut durch. {{c2::Nichtleiter}} (Isolatoren) wie Gummi, Glas und Kunststoff leiten praktisch nicht. Leitungswasser leitet, weil darin {{c3::gelöste Stoffe}} enthalten sind.	Leiter und Nichtleiter	Kabel bestehen aus einem Kupferdraht als Leiter und einer Kunststoffhülle als Isolator.			fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-01:mk-modell	Brett & Blatt::Physik::Stromkreis und Bauteile	Im Wassermodell entspricht die Batterie einer {{c1::Pumpe}}, der Schalter einem {{c2::Absperrhahn}} und die Lampe einem {{c3::Wasserrad}}. Das Wasser wird nicht verbraucht, genauso wie die {{c4::Ladungsträger}} im Stromkreis; umgewandelt wird Energie.	Das Wassermodell	Hinter dem Wasserrad fließt genauso viel Wasser wie davor.			fach::physik klasse::9 niveau::m niveau::e

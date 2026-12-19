@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"kst-02-merkkaesten","name":"Physik Kursstufe – Elektrische Ladungen und Felder (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-02:mk-coulomb	Brett & Blatt::Physik::Elektrische Ladungen und Felder	Für zwei Punktladungen im Vakuum gilt F = {{c1::1/(4π·ε₀)}} · {{c2::Q₁·Q₂}} / {{c3::r²}}. Gleichnamige Ladungen {{c4::stoßen sich ab}}, ungleichnamige ziehen sich an.	Das Coulombgesetz	Zwei Ladungen von 2 nC und 3 nC im Abstand von 3 cm: F ≈ 9,0·10⁹ N·m²/C² · 6·10⁻¹⁸ C² / (9·10⁻⁴ m²) ≈ 60 µN.			fach::physik klasse::12 klasse::13
+bub:physik:kst-02:mk-feldstaerke	Brett & Blatt::Physik::Elektrische Ladungen und Felder	Die elektrische Feldstärke ist E = {{c1::F/q}} mit der Einheit {{c2::N/C}} (= V/m). Sie ist ein {{c3::Vektor}}. Das Feld einer Punktladung Q hat im Abstand r den Betrag E = {{c4::1/(4π·ε₀) · Q/r²}}.	Feldstärke und Punktladung	Wirkt auf 2 nC die Kraft 2 µN, so ist E = 2·10⁻⁶ N / 2·10⁻⁹ C = 1000 N/C.			fach::physik klasse::12 klasse::13
+bub:physik:kst-02:mk-feldlinien	Brett & Blatt::Physik::Elektrische Ladungen und Felder	Feldlinien beginnen an {{c1::positiven}} Ladungen und enden an {{c2::negativen}}. Sie {{c3::kreuzen sich nie}}, und wo sie {{c4::dichter}} liegen, ist die Feldstärke größer.	Regeln für Feldlinien	Im homogenen Feld zwischen zwei Platten verlaufen die Linien parallel und gleich dicht; um eine Punktladung laufen sie radial auseinander.			fach::physik klasse::12 klasse::13
+bub:physik:kst-02:mk-influenz	Brett & Blatt::Physik::Elektrische Ladungen und Felder	Bei der Influenz werden frei bewegliche Ladungen in einem {{c1::Leiter}} durch ein äußeres Feld {{c2::verschoben}}. Die Gesamtladung bleibt {{c3::unverändert}}, und im Inneren des Leiters ist das Feld im statischen Fall {{c4::null}}.	Influenz und Leiter im Feld	Nähert man einen positiven Stab einer ungeladenen Metallkugel, wandern Elektronen zum Stab hin; die Kugel wird angezogen, obwohl sie insgesamt neutral ist.			fach::physik klasse::12 klasse::13

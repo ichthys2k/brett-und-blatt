@@ -20,6 +20,8 @@ export type BrakeKind =
   | 'createRoom'
   /** Neue Turniere, Klassen und Serien. */
   | 'create'
+  /** TURN-Zugangsdaten (`GET /rtc/ice`, Audit SRV-B-09): jeder Abruf kostet einen Aufruf bei Cloudflare. */
+  | 'ice'
   /**
    * Anonym angelegter Speicher (Audit SRV-A-5): neue Sicherungen, geteilte Pässe, Freundes-Fächer, Kopplungen und
    * Briefkästen. Gezählt wird nur das Neuanlegen, nicht das Schreiben auf eine bestehende Kennung.
@@ -53,6 +55,7 @@ export const BRAKE_RULES: Readonly<Record<BrakeKind, BrakeRule>> = {
   room: { perMinute: 15, perHour: 120, perDay: 300 },
   createRoom: { perMinute: 40, perHour: 240 },
   create: { perMinute: 10, perHour: 30 },
+  ice: { perMinute: 6, perHour: 40 },
   // Eine Schulklasse legt beim ersten Abgleich je Kind mehrere Sicherungen und Freundes-Fächer an; das muss hindurchpassen.
   upload: { perMinute: 60, perHour: 600 },
   uploadPackage: { perMinute: 5, perHour: 30 },
