@@ -192,10 +192,18 @@ describe('Oberfläche', () => {
     expect(html.match(/<button/g)).toHaveLength(6);
     expect(html).toContain('aria-label="Rädchen 2 hochdrehen"');
     expect(html).toContain('aria-label="2: 9"');
-    expect(html).toContain('🔒');
+    expect(html).toContain('data-open="false"');
+    expect(html).toContain('kns-padlock');
     const open = renderToStaticMarkup(createElement(KnsCodeLock, { kind: 'wort', value: 'BROT', onChange: () => undefined, label: 'Wortschloss', open: true }));
-    expect(open).toContain('🔓');
+    expect(open).toContain('data-open="true"');
+    expect(open).toContain('kns-lock-sparks');
     expect(open.match(/disabled=""/g)).toHaveLength(8);
+  });
+
+  it('Code-Schloss: falscher Versuch rüttelt, ohne die Lösung zu nennen', () => {
+    const html = renderToStaticMarkup(createElement(KnsCodeLock, { kind: 'zahl', value: '297', onChange: () => undefined, label: 'Zahlenschloss', wrong: 1 }));
+    expect(html).toContain('data-wrong="true"');
+    expect(html).not.toMatch(/aria-label="[^"]*297/);
   });
 
   it('turnCode dreht ein Rädchen und lässt die anderen', () => {
