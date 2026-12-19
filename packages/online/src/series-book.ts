@@ -134,7 +134,8 @@ export class SeriesBook {
     const ids = new Set(players.map((p) => p.id));
     const matches = entry.matches.slice(0, ENTRY_MAX_MATCHES).map((m) => ({ stage: m.stage, id: clean(m.id, 20), slots: m.slots.map((slot) => ({ player: slot.player && ids.has(slot.player) ? slot.player : null })), outcome: m.outcome }));
     const ranking = entry.ranking.filter((id) => ids.has(id));
-    const next: SeriesEntry = { code: clean(entry.code, 12), name: clean(entry.name, 40), at: entry.at, players, matches, ranking };
+    const ties = entry.ties?.length === entry.ranking.length && entry.ties.every((n) => Number.isInteger(n)) ? entry.ties.filter((_, i) => ids.has(entry.ranking[i]!)) : undefined;
+    const next: SeriesEntry = { code: clean(entry.code, 12), name: clean(entry.name, 40), at: entry.at, players, matches, ranking, ...(ties ? { ties } : {}) };
     const others = this.s.entries.filter((e) => e.code !== next.code);
     if (others.length >= SERIES_MAX_TOURNAMENTS) return `Eine Serie nimmt höchstens ${SERIES_MAX_TOURNAMENTS} Turniere auf.`;
     // Vor dem Übernehmen prüfen: Ein zu großer Stand ließe sich nicht speichern und ginge beim Schlafen verloren.

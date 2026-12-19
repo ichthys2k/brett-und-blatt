@@ -171,6 +171,27 @@ export class Party {
     return { code: this.code, leader: this.leader, game: this.game, room: this.room, world: this.world, quiet: this.quiet, members: [...this.members.values()], expiresAt: this.expiresAt };
   }
 
+  /**
+   * Die Party wird am Schwarzen Brett ausgeschrieben („Party sucht Mitglieder“): Sie geht in den Ruhemodus, damit
+   * Fremde nicht sofort mit den Bestehenden sprechen; erst die Leitung hebt ihn auf. Liefert die freien Plätze oder
+   * `null`, wenn sie voll ist.
+   */
+  advertise(): { free: number; quiet: boolean } | null {
+    const free = PARTY_MAX_MEMBERS - this.members.size;
+    if (free <= 0) return null;
+    if (!this.quiet) {
+      this.quiet = true;
+      this.voice.clear();
+      this.broadcast();
+    }
+    return { free, quiet: true };
+  }
+
+  /** Wie viele Plätze noch frei sind. */
+  freeSeats(): number {
+    return PARTY_MAX_MEMBERS - this.members.size;
+  }
+
   /** Wann der Wecker die Party löschen soll; `null`, solange jemand verbunden ist. */
   expiry(): number | null {
     return this.expiresAt;

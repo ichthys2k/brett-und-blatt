@@ -140,7 +140,7 @@ describe('Welt-Plätze: Klassenwelt', () => {
     const state = freshClass();
     expect(classWorldDenied(state, T(1), 'worldSave')).toBeNull();
     expect(classWorldDenied(state, T(2), 'worldLoad')).toBeNull();
-    expect(classWorldDenied(state, T(2), 'worldSave')).toBeNull();
+    expect(classWorldDenied(state, T(2), 'worldSave')).toMatchObject({ status: 403 });
     expect(classWorldDenied(state, T(2), 'worldDelete')).toMatchObject({ status: 403 });
     expect(classWorldDenied(state, T(1), 'worldDelete')).toBeNull();
     expect(classWorldDenied(state, T(9), 'worldList')).toMatchObject({ status: 403 });

@@ -142,7 +142,10 @@ export function drop(actions: readonly TableAction[], from: Spot, to: Spot, unor
   const first = select(actions, [], from, NONE, unordered);
   if (first.kind !== 'more') return null;
   const second = select(actions, first.path, to, NONE, unordered);
-  return second.kind === 'reset' || (second.kind === 'more' && !sameSpot(second.path[0]!, from)) ? null : second;
+  if (second.kind === 'reset') return null;
+  // Loslassen über einem fremden Ziel (neu angefangen mit `to`) ergibt keinen Zug von `from` (ANK-6).
+  if (second.kind === 'more') return sameSpot(second.path[0]!, from) ? second : null;
+  return sameSpot(second.action.path[0]!, from) ? second : null;
 }
 
 /** Ziele, auf die man das von `from` Gegriffene ablegen kann. */
