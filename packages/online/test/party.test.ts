@@ -182,3 +182,23 @@ describe('Party: Ruhemodus (#1880)', () => {
     expect(t.last('a').members.find((m) => m.voice)).toBeTruthy();
   });
 });
+
+describe('Party am Schwarzen Brett ausschreiben', () => {
+  it('schaltet den Ruhemodus ein und meldet die freien Plätze', () => {
+    const t = setup();
+    t.join('a', 1);
+    t.join('b', 2);
+    expect(t.party.advertise()).toEqual({ free: PARTY_MAX_MEMBERS - 2, quiet: true });
+    expect(t.last('a').quiet).toBe(true);
+    // Fremde, die später beitreten, können Sprache erst nutzen, wenn die Leitung den Ruhemodus aufhebt.
+    t.join('c', 3);
+    t.party.receive('c', JSON.stringify({ type: 'voice', on: true }));
+    expect(t.last('c').members.find((m) => m.id === t.last('c').you)?.voice).toBeFalsy();
+  });
+
+  it('lehnt eine volle Party ab', () => {
+    const t = setup();
+    for (let i = 0; i < PARTY_MAX_MEMBERS; i++) t.join(`c${i}`, i);
+    expect(t.party.advertise()).toBeNull();
+  });
+});

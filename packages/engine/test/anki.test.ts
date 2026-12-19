@@ -252,3 +252,12 @@ describe('Anki: Pakete der Spiele als Sicht auf Stapel', () => {
     expect(packsOf(col)[0]!.rows.map((r) => r.a)).toEqual(['ja']);
   });
 });
+
+describe('Inhalts-Schreiber: Kopfzeilen (Audit Runde 4, ANK-8)', () => {
+  it('lehnt einen Stapelnamen mit Zeilenumbruch ab', async () => {
+    const { writeContentPack, ContentPackError } = await import('../src');
+    const nt = 'Brett & Blatt: Begriff';
+    expect(() => writeContentPack({ notetype: nt, deck: 'ok', rows: [] })).not.toThrow();
+    expect(() => writeContentPack({ notetype: nt, deck: 'a\nb', rows: [] })).toThrow(ContentPackError);
+  });
+});
