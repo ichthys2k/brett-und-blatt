@@ -24,9 +24,6 @@ export type FigureMotionSlot = keyof typeof FIGURE_MOTION_SLOTS;
 /** Alle Plätze in fester Reihenfolge. */
 export const FIGURE_MOTION_ORDER = Object.keys(FIGURE_MOTION_SLOTS) as readonly FigureMotionSlot[];
 
-/** Katalogname der Bewegung eines Platzes. */
-export const figureMotionName = (slot: FigureMotionSlot): string => FIGURE_MOTION_SLOTS[slot];
-
 /** Die Bewegung eines Platzes für Kind oder Tier (der gebaute Clip oder sein Ersatz); nie leer. */
 export function figureMotion(slot: FigureMotionSlot, who: 'person' | 'pet' = 'person') {
   return figureClipFor(FIGURE_MOTION_SLOTS[slot], who) ?? figureClipFor('stehen', who)!;

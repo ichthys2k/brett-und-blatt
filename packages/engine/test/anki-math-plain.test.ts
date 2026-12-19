@@ -21,4 +21,10 @@ describe('Formeln als Klartext (#1181)', () => {
     expect(splitMath('a \\[x^2\\] b')).toEqual([{ text: 'a ' }, { tex: 'x^2', display: true }, { text: ' b' }]);
     expect(splitMath('nur \\( offen')).toEqual([{ text: 'nur \\( offen' }]);
   });
+
+  it('bleibt bei sehr vielen offenen Anfängen schnell (PKG-6)', () => {
+    const start = Date.now();
+    expect(splitMath('\\('.repeat(60_000))).toEqual([{ text: '\\('.repeat(60_000) }]);
+    expect(Date.now() - start).toBeLessThan(500);
+  });
 });

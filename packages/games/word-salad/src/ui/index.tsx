@@ -450,6 +450,8 @@ function Board({
 }
 
 export const gameUi: GameUi<WordSaladState, WordSaladMove> = {
+  /** Tastatur-Kürzel dieses Spiels (Anleitungsfenster, #1887). */
+  keys: [{ keys: 'A bis Z, Ä, Ö, Ü', label: 'Buchstaben setzen' }, { keys: 'Rücktaste', label: 'Letzten Buchstaben zurück' }, { keys: 'Esc', label: 'Alles löschen' }, { keys: 'Enter', label: 'Wort abgeben' }],
   Board,
   // Eigener Lernstoff (#1138): lange Fachwörter als Stammwörter, Meldung an den Karteikasten.
   SetupExtra: ({ options, setOption }) => (

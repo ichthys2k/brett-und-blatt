@@ -21,7 +21,6 @@ import {
   CHUNK_SIZE,
   CHUNK_VOLUME,
   VOXEL_MAX_Y,
-  VOXEL_TABLE_SITES,
   chunkIndex,
   registerVoxelTerrain,
   type ChunkCoord,
@@ -30,7 +29,8 @@ import {
 } from '@brett-und-blatt/welt3d/light';
 import {
   BAENKE,
-  BRETTGASSE_LAUBE,
+  BRETTGASSE_LAUBEN,
+  DORF_TABLE_SITES,
   BRUECKE,
   BRUNNEN,
   DORF_SEED_PREFIX,
@@ -49,6 +49,8 @@ import {
   PORTALE,
   RATHAUS,
   SCHWARZES_BRETT,
+  SPIEGEL,
+  TURNIERBUEHNE,
   SPAWN,
   SPIELHAEUSER,
   STAENDE,
@@ -318,23 +320,36 @@ function paintMarket(m: Malbrett): void {
   m.fill(sb[0] + 1, SCHWARZES_BRETT.unten, sb[1], sb[2] - 1, SCHWARZES_BRETT.oben, sb[3], BLOCK_SIGN);
   m.fill(sb[0], SCHWARZES_BRETT.unten, sb[1], sb[0], SCHWARZES_BRETT.oben, sb[1], BLOCK_SIGN);
   m.fill(sb[2], SCHWARZES_BRETT.unten, sb[3], sb[2], SCHWARZES_BRETT.oben, sb[3], BLOCK_SIGN);
+  // Turnierbühne (D5): flache Bühne aus Planken, Pult aus Marmor, Laterne darauf
+  m.fillBox(TURNIERBUEHNE.box, GROUND_Y + 1, GROUND_Y + TURNIERBUEHNE.hoehe, BLOCK_PLANKS);
+  m.fill(TURNIERBUEHNE.pult[0], GROUND_Y + TURNIERBUEHNE.hoehe + 1, TURNIERBUEHNE.pult[1], TURNIERBUEHNE.pult[0], GROUND_Y + TURNIERBUEHNE.hoehe + 1, TURNIERBUEHNE.pult[1], BLOCK_MARMOR);
+  m.set(TURNIERBUEHNE.pult[0], GROUND_Y + TURNIERBUEHNE.hoehe + 2, TURNIERBUEHNE.pult[1], BLOCK_LANTERN);
+  // Spiegel (D4): zwei Marmorsäulen mit Glas dazwischen, davor eine freie Fläche
+  const sp = SPIEGEL.box;
+  m.fill(sp[0], GROUND_Y + 1, sp[1], sp[0], SPIEGEL.oben + 1, sp[3], BLOCK_MARMOR);
+  m.fill(sp[2], GROUND_Y + 1, sp[1], sp[2], SPIEGEL.oben + 1, sp[3], BLOCK_MARMOR);
+  m.fill(sp[0] + 1, SPIEGEL.unten, sp[1], sp[2] - 1, SPIEGEL.oben, sp[3], BLOCK_GLASS);
+  m.fill(sp[0], SPIEGEL.oben + 1, sp[1], sp[2], SPIEGEL.oben + 1, sp[3], BLOCK_MARMOR);
 }
 
 function paintBrettgasse(m: Malbrett): void {
-  const [x0, z0, x1, z1] = BRETTGASSE_LAUBE.box;
-  const roofY = BRETTGASSE_LAUBE.dachY;
-  // Pfosten an den Längsseiten, außerhalb der Tischreihe (x = 13)
-  for (const x of [x0, x1]) {
-    for (const z of [z0, z0 + 3, z0 + 7, z1]) m.fill(x, GROUND_Y + 1, z, x, roofY - 1, z, BLOCK_DUNKELHOLZ);
+  for (const laube of BRETTGASSE_LAUBEN) {
+    const [x0, z0, x1, z1] = laube.box;
+    const roofY = laube.dachY;
+    // Pfosten an den Längsseiten, außerhalb der Tischreihe, alle sechs Blöcke
+    for (const x of [x0, x1]) {
+      for (let z = z0; z <= z1; z += 6) m.fill(x, GROUND_Y + 1, z, x, roofY - 1, z, BLOCK_DUNKELHOLZ);
+      m.fill(x, GROUND_Y + 1, z1, x, roofY - 1, z1, BLOCK_DUNKELHOLZ);
+    }
+    m.fill(x0, roofY, z0, x1, roofY, z1, BLOCK_PLANKS);
+    m.fill(x0 + 1, roofY - 1, z0, x1 - 1, roofY - 1, z0, BLOCK_SIGN);
+    for (let z = z0 + 3; z < z1; z += 6) {
+      m.set(x0 + 1, roofY - 1, z, BLOCK_LANTERN);
+      m.set(x1 - 1, roofY - 1, z, BLOCK_LANTERN);
+    }
   }
-  m.fill(x0, roofY, z0, x1, roofY, z1, BLOCK_PLANKS);
-  m.fill(x0 + 1, roofY - 1, z0, x1 - 1, roofY - 1, z0, BLOCK_SIGN);
-  for (const z of [z0 + 3, z0 + 7]) {
-    m.set(x0 + 3, roofY - 1, z, BLOCK_LANTERN);
-    m.set(x1 - 3, roofY - 1, z, BLOCK_LANTERN);
-  }
-  // Tische (gleiche Plätze wie in Klötzchenland): Planken im Boden, Tisch darauf, darüber frei
-  for (const [sx, sz] of VOXEL_TABLE_SITES) {
+  // Tische: Planken im Boden, Tisch darauf, darüber frei
+  for (const [sx, sz] of DORF_TABLE_SITES) {
     m.set(sx, GROUND_Y, sz, BLOCK_PLANKS);
     m.set(sx, GROUND_Y + 1, sz, BLOCK_TABLE);
   }
@@ -348,7 +363,7 @@ function paintAdventure(m: Malbrett): void {
     m.fill(x1, GROUND_Y + 1, p.z, x1, GROUND_Y + 6, p.z + 1, p.farbe);
     m.fill(x0, GROUND_Y + 6, p.z, x1, GROUND_Y + 7, p.z + 1, BLOCK_MARMOR);
     m.set(p.x, GROUND_Y + 8, p.z, BLOCK_LANTERN);
-    // Torfläche (Glas) im Bogen: reine Kulisse, die Funktion kommt in D3
+    // Torfläche (Glas) im Bogen: Kulisse, das Hindurchgehen übernimmt die Bühne (D3 #1897)
     m.fill(p.x - 1, GROUND_Y + 1, p.z, p.x + 1, GROUND_Y + 5, p.z, BLOCK_GLASS);
   }
 }

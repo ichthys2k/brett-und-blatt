@@ -49,6 +49,7 @@ import { ClassStatsOverview } from './ClassStatsOverview';
 import { ClassTasksOverview } from './ClassTasksOverview';
 import { PracticePart } from './PracticePart';
 import { PracticePlay } from './PracticePlay';
+import { ExamSection } from './ExamPrint';
 import { PrintSection } from './PrintSheets';
 
 /*
@@ -99,7 +100,7 @@ export function ConsoleLearnHub({ part, practice }: { part: LearnHubPart; practi
   // Der Link einer geteilten Rechenübung (#1777) führt gleich in die Übung, ohne die Reiter des Hubs.
   if (part === 'rechnen' && practice) return <PracticePlay code={practice} />;
   return (
-    <ConsoleFrame tab="library">
+    <ConsoleFrame tab="learn">
       <KnsPage title="Lernen" subtitle="Ein Stoff, viele Spiele: Fach und Klasse wählen, Thema antippen, Runde starten." className={part === 'stoffe' ? 'kns-page-wide' : undefined}>
         <LearnHubTabs current={part} />
         {part === 'stoffe' && <StuffPart />}
@@ -533,6 +534,7 @@ function CreatePart() {
           }}
         />
         <KnsLinkRow label="📦 Anki-Paket einlesen" hint=".apkg aus Anki oder AnkiWeb; unter „Stoffe“ dann „Was ist was?“." href={paths.library} />
+        <KnsLinkRow label="🧩 Fragenbank einlesen" hint="Kahoot, Blooket, Quizlet, Moodle, QTI: unter „Meine Pakete“ die Fragenbank wählen." href={paths.library} />
         <KnsLinkRow label="✏️ Alle Notizen bearbeiten" href={paths.collection('meine')} />
       </KnsSection>
       {dialog === 'ai' && (
@@ -794,6 +796,7 @@ function ExportPart() {
         )}
       </KnsSection>
       <PrintSection entries={entries} />
+      <ExamSection entries={entries} />
       {dialog && <ConsoleTextExport onClose={() => setDialog(false)} />}
     </>
   );

@@ -21,29 +21,44 @@ export type BrakeKind =
   /** Neue Turniere, Klassen und Serien. */
   | 'create'
   /** TURN-Zugangsdaten (`GET /rtc/ice`, Audit SRV-B-09): jeder Abruf kostet einen Aufruf bei Cloudflare. */
-  | 'ice';
+  | 'ice'
+  /**
+   * Anonym angelegter Speicher (Audit SRV-A-5): neue Sicherungen, geteilte Pässe, Freundes-Fächer, Kopplungen und
+   * Briefkästen. Gezählt wird nur das Neuanlegen, nicht das Schreiben auf eine bestehende Kennung.
+   */
+  | 'upload'
+  /** Neue geteilte Pakete (`/pakete/…`, bis 52 MB in R2) – deutlich knapper als `upload`. */
+  | 'uploadPackage';
 
 export interface BrakeRule {
   /** Höchstens so viele je Minute. */
   perMinute: number;
   /** Höchstens so viele je Stunde. */
   perHour: number;
+  /** Höchstens so viele je Tag (optional, SRV-B-08). */
+  perDay?: number;
 }
 
 export const BRAKE_MINUTE_MS = 60 * 1000;
 export const BRAKE_HOUR_MS = 60 * 60 * 1000;
+export const BRAKE_DAY_MS = 24 * BRAKE_HOUR_MS;
 
 /**
  * Grenzen je Absender. Rechnung für die Raumcodes (16⁴ = 65 536): Mit 120 Fehlversuchen je Stunde braucht ein
  * Absender für einen von fünf gleichzeitig offenen privaten Räumen im Mittel über 100 Stunden – länger, als
- * ein Raum lebt. Die Spielercodes behalten ihre 60 je Stunde (#112).
+ * ein Raum lebt. Wer *irgendeinen* Raum sucht, trifft bei N offenen Räumen etwa jeden 65 536/N-ten Versuch
+ * (SRV-B-08); deshalb zusätzlich höchstens 300 Fehlversuche je Tag: bei 500 offenen Räumen rund zwei Treffer
+ * am Tag statt zwanzig. Die Spielercodes behalten ihre 60 je Stunde (#112).
  */
 export const BRAKE_RULES: Readonly<Record<BrakeKind, BrakeRule>> = {
   code: { perMinute: 15, perHour: 60 },
-  room: { perMinute: 15, perHour: 120 },
+  room: { perMinute: 15, perHour: 120, perDay: 300 },
   createRoom: { perMinute: 40, perHour: 240 },
   create: { perMinute: 10, perHour: 30 },
   ice: { perMinute: 6, perHour: 40 },
+  // Eine Schulklasse legt beim ersten Abgleich je Kind mehrere Sicherungen und Freundes-Fächer an; das muss hindurchpassen.
+  upload: { perMinute: 60, perHour: 600 },
+  uploadPackage: { perMinute: 5, perHour: 30 },
 };
 
 /**
@@ -54,6 +69,8 @@ export const BRAKE_RULES: Readonly<Record<BrakeKind, BrakeRule>> = {
 export const BRAKE_GLOBAL_RULES: Readonly<Partial<Record<BrakeKind, BrakeRule>>> = {
   createRoom: { perMinute: 200, perHour: 1500 },
   create: { perMinute: 50, perHour: 300 },
+  upload: { perMinute: 600, perHour: 12000 },
+  uploadPackage: { perMinute: 30, perHour: 300 },
 };
 
 /** Schlüssel für die gemeinsame Zählung aller Absender. */
@@ -64,13 +81,17 @@ export interface BrakeState {
   minuteCount: number;
   hourSince: number;
   hourCount: number;
+  /** Tagesfenster (SRV-B-08); fehlt in älteren Zuständen. */
+  daySince?: number;
+  dayCount?: number;
 }
 
 /** Sekunden, bis wieder etwas geht; 0 heißt frei. */
 export function brakeWait(state: BrakeState | null, rule: BrakeRule, now: number): number {
   if (!state) return 0;
   let until = 0;
-  if (now < state.hourSince + BRAKE_HOUR_MS && state.hourCount >= rule.perHour) until = state.hourSince + BRAKE_HOUR_MS;
+  if (rule.perDay !== undefined && state.daySince !== undefined && now < state.daySince + BRAKE_DAY_MS && (state.dayCount ?? 0) >= rule.perDay) until = state.daySince + BRAKE_DAY_MS;
+  else if (now < state.hourSince + BRAKE_HOUR_MS && state.hourCount >= rule.perHour) until = state.hourSince + BRAKE_HOUR_MS;
   else if (now < state.minuteSince + BRAKE_MINUTE_MS && state.minuteCount >= rule.perMinute) until = state.minuteSince + BRAKE_MINUTE_MS;
   return until > now ? Math.ceil((until - now) / 1000) : 0;
 }
@@ -79,39 +100,44 @@ export function brakeWait(state: BrakeState | null, rule: BrakeRule, now: number
 export function brakeCount(state: BrakeState | null, now: number): BrakeState {
   const minuteFresh = !state || now >= state.minuteSince + BRAKE_MINUTE_MS;
   const hourFresh = !state || now >= state.hourSince + BRAKE_HOUR_MS;
+  const dayFresh = !state || state.daySince === undefined || now >= state.daySince + BRAKE_DAY_MS;
   return {
     minuteSince: minuteFresh ? now : state.minuteSince,
     minuteCount: minuteFresh ? 1 : state.minuteCount + 1,
     hourSince: hourFresh ? now : state.hourSince,
     hourCount: hourFresh ? 1 : state.hourCount + 1,
+    daySince: dayFresh ? now : state.daySince!,
+    dayCount: dayFresh ? 1 : (state.dayCount ?? 0) + 1,
   };
 }
 
 /**
- * Absender für die Zählung: IPv4-Adressen einzeln, IPv6-Adressen zusammengefasst auf ihr /64-Netz – ein
- * Anschluss verfügt dort über Trillionen Adressen, ein Netz gehört aber in der Regel einem Anschluss.
+ * Absender für die Zählung: IPv4-Adressen einzeln, IPv6-Adressen zusammengefasst auf ihr /56-Netz – ein
+ * Anschluss verfügt dort über Trillionen Adressen. Viele Anbieter geben einem Anschluss ein /56 (256 /64-Netze);
+ * früher zählte je /64, dann kam ein Skript mit einem /56 256-mal so schnell voran (Audit SRV-A-4).
  */
 export function senderKey(ip: string | null | undefined): string {
   const raw = (ip ?? '').trim();
   if (!raw) return 'unbekannt';
   if (!raw.includes(':')) return raw;
-  const prefix = ipv6Prefix64(raw);
-  return prefix ? `${prefix}::/64` : raw.toLowerCase();
+  const prefix = ipv6Prefix56(raw);
+  return prefix ? `${prefix}::/56` : raw.toLowerCase();
 }
 
-/** Die ersten vier Gruppen einer IPv6-Adresse in kurzer Schreibweise ohne führende Nullen, oder null. */
-function ipv6Prefix64(address: string): string | null {
+/** Die ersten 56 Bit einer IPv6-Adresse (vier Gruppen, die vierte ohne ihr letztes Byte) ohne führende Nullen, oder null. */
+function ipv6Prefix56(address: string): string | null {
   const plain = address.replace(/%.*$/, '').toLowerCase();
   const halves = plain.split('::');
   if (halves.length > 2) return null;
   const head = halves[0] ? halves[0].split(':') : [];
   const tail = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
-  // Eine eingebettete IPv4-Adresse am Ende zählt als zwei Gruppen; für das /64-Netz ist sie ohne Belang.
+  // Eine eingebettete IPv4-Adresse am Ende zählt als zwei Gruppen; für das /56-Netz ist sie ohne Belang.
   const width = (parts: string[]) => parts.reduce((n, p) => n + (p.includes('.') ? 2 : 1), 0);
   const missing = 8 - width(head) - width(tail);
   if (halves.length === 1 ? missing !== 0 : missing < 1) return null;
   const groups = [...head, ...Array<string>(halves.length === 2 ? missing : 0).fill('0'), ...tail];
   const first = groups.slice(0, 4);
   if (first.length < 4 || !first.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return null;
+  first[3] = (parseInt(first[3]!, 16) & 0xff00).toString(16);
   return first.map((g) => g.replace(/^0+(?=.)/, '')).join(':');
 }

@@ -18,6 +18,8 @@ export const SEEK_PROPOSAL_MS = 60 * 1000;
 export const SEEK_AWAY_MS = 2 * 60 * 1000;
 /** Höchstens so viele Zettel hängen zugleich; der älteste fällt zuerst heraus. */
 export const SEEK_MAX_NOTES = 200;
+/** Höchstens so viele Zettel je Absenderadresse (SRV-B-10); der älteste dieser Adresse fällt zuerst heraus. */
+export const SEEK_MAX_NOTES_PER_SOURCE = 5;
 /** Höchstens so viele Wunschspiele je Zettel. */
 export const SEEK_MAX_GAMES = 3;
 /** „Bin dabei“ höchstens so oft je Minute und Person. */
@@ -77,6 +79,8 @@ interface Note {
   awaySince: number | null;
   /** Zettel „Mitspieler gesucht“ für eine offene Runde: Code des Raums. Hier stimmt niemand ab, man geht direkt hinein. */
   room?: string;
+  /** Gehashte Absenderadresse des Verfassers (nie die Adresse selbst) – nur für die Obergrenze je Adresse. */
+  source?: string;
 }
 
 /** Was nach außen dringt: ein Treffer, aus dem der Adapter einen Raum macht. */
@@ -157,16 +161,35 @@ export class SeekingBoard {
   private readonly voteTimes = new Map<string, number[]>();
   private readonly lastPost = new Map<string, number>();
 
+  /** Merkt den Zeitpunkt des Aushangs; alte Einträge (längst über der Sperrfrist) fliegen raus, damit die Karte nicht wächst (SRV-B-20). */
+  private rememberPost(owner: string, now: number): void {
+    this.lastPost.set(owner, now);
+    if (this.lastPost.size > 500) for (const [key, at] of this.lastPost) if (now - at >= SEEK_POST_GAP_MS) this.lastPost.delete(key);
+  }
+
   constructor(private readonly deps: SeekDeps, saved?: SeekSaved) {
     if (saved) {
       this.notes = saved.notes;
       this.nextId = saved.nextId;
+      // Alte Speicherstände tragen Namen ohne Zettel (SRV-C-2): nur behalten, wer noch vorkommt.
       this.names = saved.names ?? {};
+      this.pruneNames();
     }
   }
 
   get size(): number {
     return this.notes.length;
+  }
+
+  /** Zahl der Zettel, die `tick()` jetzt nicht abräumen würde – ändert nichts (für die Zählabfrage, SRV-C-1). */
+  liveCount(): number {
+    const now = this.deps.now();
+    return this.notes.filter((note) => !this.isStale(note, now)).length;
+  }
+
+  /** Hat diese Person einen eigenen Zettel oder eine Stimme auf einem Zettel? (Nur dann nimmt das Brett ein Push-Abo an.) */
+  hasPresence(owner: string): boolean {
+    return this.notes.some((n) => n.owner === owner || Object.values(n.votes).some((ids) => ids.includes(owner)));
   }
 
   toJSON(): SeekSaved {
@@ -176,11 +199,11 @@ export class SeekingBoard {
   // -------------------------------------------------------------------------
   // Zettel
 
-  post(owner: string, input: SeekPostInput): SeekResult {
+  post(owner: string, input: SeekPostInput, source?: string): SeekResult {
     const now = this.deps.now();
     const fail = (error: SeekError): SeekResult => ({ ok: false, error, matches: [] });
     if (now - (this.lastPost.get(owner) ?? -Infinity) < SEEK_POST_GAP_MS) return fail('rate');
-    this.lastPost.set(owner, now);
+    this.rememberPost(owner, now);
     const name = cleanName(input.name);
     if (!name) return fail('name');
     const games = [...new Set(input.games)];
@@ -203,7 +226,9 @@ export class SeekingBoard {
       votes: {},
       proposal: null,
       awaySince: null,
+      ...(source ? { source } : {}),
     });
+    this.limitSource(source);
     // Zu viele Zettel: der älteste fällt heraus.
     while (this.notes.length > SEEK_MAX_NOTES) this.removeNote(this.notes[0]!);
     return { ok: true, matches: [] };
@@ -213,11 +238,11 @@ export class SeekingBoard {
    * „Mitspieler gesucht“ für eine bestehende offene Runde (Konzept Punkt 5): Der Zettel zeigt auf den Raum, das Brett
    * prüft, dass er wirklich in „Offene Runden“ steht, und nimmt den Zettel ab, sobald er dort fehlt.
    */
-  postRoom(owner: string, input: { name: string; avatar: string; code: string; seats: string; mood: string }): SeekResult {
+  postRoom(owner: string, input: { name: string; avatar: string; code: string; seats: string; mood: string }, source?: string): SeekResult {
     const now = this.deps.now();
     const fail = (error: SeekError): SeekResult => ({ ok: false, error, matches: [] });
     if (now - (this.lastPost.get(owner) ?? -Infinity) < SEEK_POST_GAP_MS) return fail('rate');
-    this.lastPost.set(owner, now);
+    this.rememberPost(owner, now);
     const name = cleanName(input.name);
     if (!name) return fail('name');
     const room = this.deps.room(input.code);
@@ -239,7 +264,9 @@ export class SeekingBoard {
       proposal: null,
       awaySince: null,
       room: input.code,
+      ...(source ? { source } : {}),
     });
+    this.limitSource(source);
     while (this.notes.length > SEEK_MAX_NOTES) this.removeNote(this.notes[0]!);
     return { ok: true, matches: [] };
   }
@@ -258,10 +285,13 @@ export class SeekingBoard {
   }
 
   /** Die Verfasserin oder der Verfasser ist weg oder wieder da. */
-  markAway(owner: string, away: boolean): void {
+  markAway(owner: string, away: boolean): boolean {
     const note = this.notes.find((n) => n.owner === owner);
     // Wer eine offene Runde ausschreibt, sitzt im Raum und ist nicht auf der Brett-Seite – dort zählt das Weggehen nicht.
-    if (note && note.room === undefined) note.awaySince = away ? (note.awaySince ?? this.deps.now()) : null;
+    if (!note || note.room !== undefined) return false;
+    const before = note.awaySince;
+    note.awaySince = away ? (note.awaySince ?? this.deps.now()) : null;
+    return note.awaySince !== before;
   }
 
   // -------------------------------------------------------------------------
@@ -278,9 +308,9 @@ export class SeekingBoard {
     const times = (this.voteTimes.get(voter) ?? []).filter((t) => now - t < 60_000);
     if (times.length >= SEEK_VOTES_PER_MINUTE) return { ok: false, error: 'rate', matches: [] };
     this.voteTimes.set(voter, [...times, now]);
-    this.names[voter] = cleanName(voterName) ?? 'Jemand';
     this.removeVote(note, voter);
     (note.votes[gameId] ??= []).push(voter);
+    this.names[voter] = cleanName(voterName) ?? 'Jemand';
     this.maybePropose(note);
     return { ok: true, matches: [] };
   }
@@ -314,7 +344,7 @@ export class SeekingBoard {
     const matches: SeekMatch[] = [];
     for (const note of [...this.notes]) {
       if (!this.notes.includes(note)) continue;
-      if (note.expiresAt <= now || (note.awaySince !== null && now - note.awaySince >= SEEK_AWAY_MS && !this.deps.keepAway?.(note.owner)) || (note.room !== undefined && !this.deps.room(note.room))) {
+      if (this.isStale(note, now)) {
         this.removeNote(note);
         continue;
       }
@@ -411,6 +441,32 @@ export class SeekingBoard {
       if (kept.length === 0) delete note.votes[gameId];
       else note.votes[gameId] = kept;
     }
+    this.pruneNames();
+  }
+
+  /** Abgelaufen, verwaist oder ohne offene Runde: das würde `tick()` abräumen. */
+  private isStale(note: Note, now: number): boolean {
+    return note.expiresAt <= now || (note.awaySince !== null && now - note.awaySince >= SEEK_AWAY_MS && !this.deps.keepAway?.(note.owner)) || (note.room !== undefined && !this.deps.room(note.room));
+  }
+
+  /** Zu viele Zettel von einer Adresse: die ältesten dieser Adresse fallen heraus. */
+  private limitSource(source: string | undefined): void {
+    if (!source) return;
+    for (;;) {
+      const mine = this.notes.filter((n) => n.source === source);
+      if (mine.length <= SEEK_MAX_NOTES_PER_SOURCE) return;
+      this.removeNote(mine[0]!);
+    }
+  }
+
+  /** `names` behält nur Kennungen, die noch in einer Stimme oder einem Vorschlag vorkommen (Datenschutz, Speicher). */
+  private pruneNames(): void {
+    const used = new Set<string>();
+    for (const note of this.notes) {
+      for (const ids of Object.values(note.votes)) for (const id of ids) used.add(id);
+      for (const id of note.proposal?.members ?? []) used.add(id);
+    }
+    for (const id of Object.keys(this.names)) if (!used.has(id)) delete this.names[id];
   }
 
   /** Stimme zurücknehmen und aus einem laufenden Vorschlag streichen. */
@@ -423,6 +479,7 @@ export class SeekingBoard {
     const game = this.deps.game(proposal.gameId);
     // Zu wenige übrig: der Vorschlag fällt weg (die Zustimmungen der anderen bleiben).
     if (!game || proposal.members.length < need(game)) note.proposal = null;
+    this.pruneNames();
   }
 
   private removeNoteOf(owner: string): boolean {
@@ -434,6 +491,7 @@ export class SeekingBoard {
   /** Zettel abnehmen; Beteiligte an dessen Vorschlag bleiben auf anderen Zetteln unberührt. */
   private removeNote(note: Note): void {
     this.notes = this.notes.filter((n) => n !== note);
+    this.pruneNames();
   }
 
   /** Eine Person ist vermittelt: Zettel und Zustimmungen überall weg, aus anderen Vorschlägen heraus. */

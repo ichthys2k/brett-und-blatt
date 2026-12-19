@@ -157,11 +157,34 @@ export function claimSilently(s: TournamentSnapshot, state: TournamentPushState,
   // Erinnerungen für später bleiben möglich: sie sind jetzt noch nicht fällig und stehen nicht im Plan.
 }
 
+/** Einmalige Meldungen je Turnier (Start, Ende): Sie fallen nie aus der Merkliste, sonst kämen sie erneut (SRV-C-12). */
+function isOnceKey(key: string): boolean {
+  return key.startsWith('tournamentStarted:') || key.startsWith('tournamentFinished:');
+}
+
 function remember(state: TournamentPushState, key: string): void {
   state.sent.add(key);
-  if (state.sent.size > PUSH_SENT_MAX) {
-    const oldest = state.sent.values().next().value;
-    if (oldest !== undefined) state.sent.delete(oldest);
+  if (state.sent.size <= PUSH_SENT_MAX) return;
+  for (const oldest of state.sent) {
+    if (isOnceKey(oldest)) continue;
+    state.sent.delete(oldest);
+    return;
+  }
+}
+
+/**
+ * Vergisst die Schlüssel erledigter Partien und Tische (SRV-C-12): Für sie plant `planTournamentPush` nichts
+ * mehr, sie belegen nur Platz in der Merkliste und verdrängten sonst noch gebrauchte Schlüssel.
+ */
+export function pruneSent(s: TournamentSnapshot, state: TournamentPushState): void {
+  const active = new Set<string>();
+  for (const match of s.matches) if (match.status === 'open' || match.status === 'running') active.add(`${match.id}.${match.replays}`);
+  for (const table of s.tables ?? []) if (table.status === 'open' || table.status === 'running') active.add(table.id);
+  for (const key of [...state.sent]) {
+    if (!key.startsWith('matchCalled:') && !key.startsWith('deadline:')) continue;
+    // Schlüssel: Art:Anlass:Kennung; der Anlass enthält keinen Doppelpunkt.
+    const subject = key.slice(key.indexOf(':') + 1, key.indexOf(':', key.indexOf(':') + 1));
+    if (!active.has(subject)) state.sent.delete(key);
   }
 }
 
@@ -186,6 +209,7 @@ export async function runTournamentPush(s: TournamentSnapshot, state: Tournament
   // Nur Empfänger mit Abo; wer keines hat, bekommt nichts (und es wird nichts gemerkt).
   const subscribed = new Set(state.book.toJSON().map((entry) => entry.token));
   if (subscribed.size === 0) return result;
+  pruneSent(s, state);
   const plan = planTournamentPush(s, state.sent, now, subscribed);
   if (plan.length === 0) return result;
   const maxSends = options.maxSends ?? PUSH_SENDS_PER_RUN;

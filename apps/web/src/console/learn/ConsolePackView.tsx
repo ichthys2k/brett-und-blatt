@@ -18,7 +18,7 @@ const mb = (bytes: number): string => (bytes < 1024 * 1024 ? `${Math.max(1, Math
  */
 export function ConsolePackView({ passKey, archive = false }: { passKey: string; archive?: boolean }) {
   return (
-    <ConsoleFrame tab="library">
+    <ConsoleFrame tab="learn">
       {archive ? <ArchiveView passKey={passKey} /> : <TextPackView passKey={passKey} />}
     </ConsoleFrame>
   );

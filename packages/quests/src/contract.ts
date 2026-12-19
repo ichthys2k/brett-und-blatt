@@ -1,8 +1,9 @@
 import { ID_PATTERN } from './merge';
+import { chainProblem, type LockChain } from './lock';
 import type { QuestDef } from './types';
 
 /** Wörter, die Druck machen und in Quest-Texten nichts verloren haben (Kleinschreibung, Teilstring). */
-export const PRESSURE_WORDS = ['nur noch', 'verlierst', 'verpasst', 'letzte chance', 'beeil', 'verfällt', 'verfaellt', 'countdown'] as const;
+export const PRESSURE_WORDS = ['nur noch', 'verlierst', 'verpasst', 'letzte chance', 'beeil', 'verfällt', 'verfaellt', 'countdown', 'zeit läuft', 'tickt', 'abgelaufen', 'game over', 'versagt'] as const;
 
 /** Findet Druckwörter in einem Text. */
 export function pressureWords(text: string): string[] {
@@ -158,6 +159,51 @@ export function questContractChecks(defs: readonly QuestDef[]): { name: string; 
       run() {
         for (const d of defs) {
           for (const { where, text } of textsOf(d)) {
+            const hits = pressureWords(text);
+            if (hits.length > 0) fail(`${where}: Druckwort „${hits[0]}“`);
+          }
+        }
+      },
+    },
+  ];
+}
+
+/** Alle Texte einer Rätselkette mit Fundort (Titel, Szenen, Aufgaben), für die Druckprüfung. */
+function chainTexts(chain: LockChain): { where: string; text: string }[] {
+  return [
+    { where: `${chain.id}.title`, text: chain.title },
+    { where: `${chain.id}.text`, text: chain.text ?? '' },
+    ...chain.locks.flatMap((lock, i) => [
+      { where: `${chain.id}.schloss${i + 1}.title`, text: lock.title },
+      { where: `${chain.id}.schloss${i + 1}.text`, text: lock.text ?? '' },
+      ...lock.tasks.map((task, j) => ({ where: `${chain.id}.schloss${i + 1}.aufgabe${j + 1}`, text: task.prompt })),
+    ]),
+  ];
+}
+
+/**
+ * Vertragsprüfungen für Rätselketten (#1770): gültig, eindeutige IDs, keine Drucktexte (kein Zeitdruck, keine Strafen),
+ * kein Feld für Fehlversuche. Ausführen mit `for (const check of chainContractChecks(chains)) it(check.name, check.run)`.
+ */
+export function chainContractChecks(chains: readonly LockChain[]): { name: string; run: () => void }[] {
+  return [
+    {
+      name: 'Ketten sind gültig und eindeutig',
+      run() {
+        const seen = new Set<string>();
+        for (const c of chains) {
+          const problem = chainProblem(c);
+          if (problem) fail(`Kette „${c.id}“: ${problem}`);
+          if (seen.has(c.id)) fail(`Doppelte Kette „${c.id}“`);
+          seen.add(c.id);
+        }
+      },
+    },
+    {
+      name: 'Ketten machen keinen Druck',
+      run() {
+        for (const c of chains) {
+          for (const { where, text } of chainTexts(c)) {
             const hits = pressureWords(text);
             if (hits.length > 0) fail(`${where}: Druckwort „${hits[0]}“`);
           }

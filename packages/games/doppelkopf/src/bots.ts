@@ -57,6 +57,9 @@ export const dokoBot: BotDefinition<DokoState, DokoMove> = {
           const s = strength(hand, getContract(state));
           if (s.score >= (level === 'hard' ? 9 : 10)) return announce;
         }
+        // Absage „keine 90“ nur mit sehr starkem Blatt auf „schwer“; höhere Absagen wagt der Bot nicht.
+        const no90 = moves.find((m) => m.type === 'announce' && m.call === 'no90');
+        if (no90 && level === 'hard' && strength(hand, getContract(state)).score >= 13) return no90;
         return { type: 'play', card: choosePlay(ctx, moves) };
       }
       default:

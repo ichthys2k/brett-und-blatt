@@ -9,7 +9,7 @@ import { ConsoleFrame } from './ConsoleFrame';
  */
 export function ConsoleApps() {
   return (
-    <ConsoleFrame tab="library">
+    <ConsoleFrame tab="me">
       <KnsPage title={t('console.apps.title')} subtitle={t('console.apps.subtitle')}>
         <KnsList>
           {EXTERNAL_APPS.map((app) => (

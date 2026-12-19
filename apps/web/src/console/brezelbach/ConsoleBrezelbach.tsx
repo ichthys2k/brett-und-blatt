@@ -631,7 +631,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
     sound.play('nh-hoftag');
   }, [unlockedKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const [settingsOpen, setSettingsOpen] = useState(false);
-  // Die Einstellungen öffnet das Hamburgermenü (QuickAccess), nicht ein Knopf neben der Überschrift.
+  // Die Einstellungen öffnet das Hamburgermenü (SystemMenu), nicht ein Knopf neben der Überschrift.
   useEffect(() => {
     const open = () => setSettingsOpen(true);
     window.addEventListener(BREZELBACH_SETTINGS_EVENT, open);

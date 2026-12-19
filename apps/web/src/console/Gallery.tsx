@@ -30,7 +30,9 @@ import {
   KnsTile,
   KnsToggleRow,
   KnsToolbar,
+  CashierLazy,
   LineLazy,
+  AnswerInput,
   MalkreuzLazy,
   NumberLineLazy,
   PlaceValueLazy,
@@ -39,7 +41,7 @@ import {
   WrittenCalcLazy,
   type WrittenMode,
 } from "@brett-und-blatt/ui";
-import { parseAnswerTool, type SubtractionMethod } from "@brett-und-blatt/engine";
+import { checkTypedAnswer, parseAnswerTool, type SubtractionMethod } from "@brett-und-blatt/engine";
 import { lazy, Suspense, useState } from "react";
 import { paths } from "../lib/router";
 import { ConsoleFrame } from "./ConsoleFrame";
@@ -712,6 +714,32 @@ function NumberLineDemo() {
   );
 }
 
+/** Formeleditor (#1893): Bruch, Hochzahl, Wurzel und Variablen; die Antwort geht als Text an die Prüfung. */
+function FormulaDemo() {
+  const [answer, setAnswer] = useState<string | null>(null);
+  const [target, setTarget] = useState("(x+1)/2");
+  const [result, setResult] = useState<string | null>(null);
+  return (
+    <KnsSection title="Formeleditor" hint="Terme eingeben wie im Heft. Abgegeben wird der Text, den die Prüfung liest. Beispielaufgabe: Gib (x + 1) : 2 als Bruch ein.">
+      <div className="p-4">
+        <AnswerInput formula onSubmit={(text) => { setAnswer(text); setResult(checkTypedAnswer(text, target) ? "richtig" : "falsch"); }} />
+        {answer !== null && <p role="status">Abgegebene Antwort: {answer} – {result} (gesucht: {target})</p>}
+        <KnsChoiceRow
+          label="Gesuchter Term"
+          value={target}
+          onChange={(value) => { setTarget(value); setAnswer(null); }}
+          choices={[
+            { value: "(x+1)/2", label: "(x+1)/2" },
+            { value: "x^2-1", label: "x² − 1" },
+            { value: "3/4", label: "3/4" },
+            { value: "sqrt(2)", label: "√2" },
+          ]}
+        />
+      </div>
+    </KnsSection>
+  );
+}
+
 const MALKREUZ_EXAMPLES = {
   zz: "malkreuz(23; 14)",
   ze: "malkreuz(47; 6)",
@@ -830,6 +858,43 @@ function LineDemo() {
   );
 }
 
+const CASHIER_EXAMPLES = {
+  euro: "kasse(700; 1000)",
+  cent: "kasse(345; 500)",
+  zwei: "kasse(1275; 2000)",
+} as const;
+
+/** Antwort-Werkzeug „Kasse“ (#1769): Wechselgeld mit Münzen und Scheinen herausgeben, durch Ergänzen vom Preis zum bezahlten Betrag. */
+function CashierDemo() {
+  const [kind, setKind] = useState<keyof typeof CASHIER_EXAMPLES>("cent");
+  const [answer, setAnswer] = useState<string | null>(null);
+  const spec = CASHIER_EXAMPLES[kind];
+  const tool = parseAnswerTool(spec)!;
+  return (
+    <>
+      <KnsSection title="Aufgabe" hint="Münzen und Scheine antippen, bis du vom Preis beim bezahlten Betrag angekommen bist. Die Antwort ist die Summe des Wechselgelds.">
+        <KnsChoiceRow
+          mode="inline"
+          label="Aufgabe"
+          value={kind}
+          onChange={(value) => { setKind(value); setAnswer(null); }}
+          choices={[
+            { value: "euro", label: "7,00 € von 10 €" },
+            { value: "cent", label: "3,45 € von 5 €" },
+            { value: "zwei", label: "12,75 € von 20 €" },
+          ]}
+        />
+      </KnsSection>
+      <KnsSection title="Kasse" hint={`Aufgabe: ${spec}`}>
+        <div className="p-4">
+          <CashierLazy spec={spec} tool={tool} autoFocus={false} onSubmit={setAnswer} />
+          {answer !== null && <p role="status">Abgegebene Antwort: {answer}</p>}
+        </div>
+      </KnsSection>
+    </>
+  );
+}
+
 /** Schauseite der Bausteine in der Konsolen-Oberfläche. */
 export function Gallery() {
   const [category, setCategory] = useState<CategoryId>("knoepfe");
@@ -865,6 +930,8 @@ export function Gallery() {
               <MalkreuzDemo />
               <ScaleDemo />
               <LineDemo />
+              <FormulaDemo />
+              <CashierDemo />
             </>
           )}
         </KnsSplit>

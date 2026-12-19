@@ -64,7 +64,7 @@ describe('Dorf-Instanzen', () => {
   });
 });
 
-function setup() {
+function setup(kind: 'dorf' | 'table' | 'plain' = 'dorf') {
   let time = 1_000_000;
   const inbox = new Map<string, ServerMessage[]>();
   const closed = new Set<string>();
@@ -77,7 +77,8 @@ function setup() {
     close: (c) => closed.add(c),
   };
   const room = new Room(DORF_CODES[0]!, deps, true);
-  room.makeDorf();
+  if (kind === 'dorf') room.makeDorf();
+  if (kind === 'table') room.makeTable();
   const client = (id: string, avatar = '🦊', name = `Echter Name ${id}`) => {
     room.connect(id);
     const c = {
@@ -169,5 +170,40 @@ describe('Öffentliches Dorf (Raum)', () => {
     const plain = new Room('🦊🍎🚀🎈', { now: () => 0, findGame: () => undefined, botRunner: { run: async () => null } as unknown as RoomDeps['botRunner'], randomSeed: () => 'S', send: () => {}, close: () => {} }, false);
     expect(plain.isDorf()).toBe(false);
     expect(plain.snapshot().dorf).toBeUndefined();
+  });
+});
+
+describe('Tisch-Raum am Dorf (D2 #1896)', () => {
+  it('ist ein gewöhnlicher öffentlicher Spielraum mit Fantasienamen', () => {
+    const env = setup('table');
+    const a = env.client('a', '🦊', 'Anna Müller');
+    a.hello();
+    const view = a.room();
+    expect(view.members[0]!.name).toMatch(/^Fuchs \d+$/);
+    expect(view.members[0]!.name).not.toContain('Anna');
+    expect(view.dorf).toBeUndefined();
+    expect(view.world).toBeUndefined();
+    expect(view.lobby.isPublic).toBe(true);
+    // Die erste Person leitet den Raum (Spiel wählen, Bots, Start), darf aber niemanden umbenennen oder den Raum schließen.
+    expect(view.hostId).toBe(view.members[0]!.id);
+    const b = env.client('b', '🐻', 'Bernd');
+    b.hello();
+    a.send({ type: 'renameMember', memberId: b.room().members[1]!.id, name: 'Frei Erfunden' });
+    expect(a.errors().length).toBeGreaterThan(0);
+    expect(b.room().members[1]!.name).toMatch(/^Bär \d+$/);
+    a.send({ type: 'setPublic', isPublic: false });
+    expect(a.room().lobby.isPublic).toBe(true);
+  });
+
+  it('bleibt beim Speichern erhalten; ein privater Raum wird nie zum Tisch-Raum', () => {
+    const env = setup('table');
+    env.client('a').hello();
+    expect(env.room.snapshot().table).toBe(true);
+    const plain = setup('plain');
+    plain.client('a', '🦊', 'Anna').hello();
+    expect(plain.room.snapshot().table).toBeUndefined();
+    const priv = new Room('PRIV', { now: () => 0, findGame: () => undefined, botRunner: { run: async () => null } as unknown as RoomDeps['botRunner'], randomSeed: () => 's', send: () => {}, close: () => {} }, false);
+    priv.makeTable();
+    expect(priv.snapshot().table).toBeUndefined();
   });
 });

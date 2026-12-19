@@ -1,7 +1,7 @@
 import { computeBotMove, resolveOptions, type BotLevel, type Options } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
-import { gameModule, loadFromSgf, parseSgf, scoreOf, toSgf, tryPlace, type GoMove, type GoState } from '../src';
+import { gameModule, loadFromSgf, parseSgf, scoreOf, SGF_MAX_LENGTH, toSgf, tryPlace, type GoMove, type GoState } from '../src';
 import { BLACK, EMPTY, positionHash, WHITE } from '../src/board';
 
 const at = (row: number, col: number, size = 9) => row * size + col;
@@ -158,6 +158,19 @@ describe('Regeln', () => {
 
     const viaMove = gameModule.applyMove(start({ size: '9' }), 0, { type: 'loadSgf', sgf }).state;
     expect(viaMove.board).toEqual(initial.board);
+  });
+
+  it('SGF laden nur vor dem ersten Zug, nur lesbar und nicht zu lang (SPL-1-2)', () => {
+    const sgf = toSgf(play(start({ size: '9' }), [place(at(2, 2)), place(at(6, 6))]));
+    const fresh = start({ size: '9' });
+    expect(gameModule.isLegal!(fresh, 0, { type: 'loadSgf', sgf })).toBe(true);
+    const running = play(fresh, [place(at(4, 4))]);
+    expect(gameModule.isLegal!(running, 1, { type: 'loadSgf', sgf })).toBe(false);
+    // Nicht ladbar (Brettgröße 7, unerlaubter Zug): isLegal sagt nein, statt dass applyMove wirft.
+    expect(gameModule.isLegal!(fresh, 0, { type: 'loadSgf', sgf: '(;SZ[7];B[aa])' })).toBe(false);
+    expect(gameModule.isLegal!(fresh, 0, { type: 'loadSgf', sgf: '(;SZ[9];B[aa];W[aa])' })).toBe(false);
+    expect(gameModule.isLegal!(fresh, 0, { type: 'loadSgf', sgf: sgf + ' '.repeat(SGF_MAX_LENGTH) })).toBe(false);
+    expect(loadFromSgf('(;SZ[9]KM[1e9])').komi).toBe(100);
   });
 
   it('Fernpartie: liefert tageweise Zeitvorgaben', () => {

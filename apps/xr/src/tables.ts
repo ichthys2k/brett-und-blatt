@@ -39,6 +39,7 @@ import { table as quartett } from '@brett-und-blatt/game-quartett/tisch';
 import { table as bingo } from '@brett-und-blatt/game-bingo/tisch';
 import { table as hangman } from '@brett-und-blatt/game-hangman/tisch';
 import { table as bibleQuiz } from '@brett-und-blatt/game-bible-quiz/tisch';
+import { table as einerGegenAlle } from '@brett-und-blatt/game-einer-gegen-alle/tisch';
 import { table as majority } from '@brett-und-blatt/game-majority/tisch';
 import { table as symbolMatch } from '@brett-und-blatt/game-symbol-match/tisch';
 import { table as fruitBell } from '@brett-und-blatt/game-fruit-bell/tisch';
@@ -119,6 +120,7 @@ export const TABLES: Record<string, TableOf> = {
   'hangman': hangman as TableOf,
   'bible-quiz': bibleQuiz as TableOf,
   'majority': majority as TableOf,
+  'einer-gegen-alle': einerGegenAlle as TableOf,
   // Kampftisch (S8, #971): Sockel, Figuren, Helden, Mana; ersetzt die Spieltafel.
   drachenspiel: drachenspiel as TableOf,
 };

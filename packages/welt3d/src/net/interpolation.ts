@@ -8,6 +8,7 @@ import {
   WORLD_POSE_FLAG_CHEER,
   WORLD_POSE_FLAG_GROUNDED,
   WORLD_POSE_FLAG_PET,
+  WORLD_POSE_FLAG_SIT,
   WORLD_POSE_FLAG_SPRINT,
   WORLD_POSE_FLAG_WAVE,
   isNewerSeq,
@@ -66,7 +67,8 @@ export function lerpAngle(from: number, to: number, t: number): number {
   return res === 0 ? 0 : res;
 }
 
-export function poseFlagsToAction(flags: number): 'winken' | 'jubeln' | null {
+export function poseFlagsToAction(flags: number): 'winken' | 'jubeln' | 'sitzen' | null {
+  if ((flags & WORLD_POSE_FLAG_SIT) !== 0) return 'sitzen';
   if ((flags & WORLD_POSE_FLAG_WAVE) !== 0) return 'winken';
   if ((flags & WORLD_POSE_FLAG_CHEER) !== 0) return 'jubeln';
   return null;

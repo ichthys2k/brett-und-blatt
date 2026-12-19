@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BRAKE_GLOBAL_RULES, BRAKE_HOUR_MS, BRAKE_MINUTE_MS, BRAKE_RULES, brakeCount, brakeWait, senderKey, type BrakeRule, type BrakeState } from '../src/brake';
+import { BRAKE_DAY_MS, BRAKE_GLOBAL_RULES, BRAKE_HOUR_MS, BRAKE_MINUTE_MS, BRAKE_RULES, brakeCount, brakeWait, senderKey, type BrakeRule, type BrakeState } from '../src/brake';
 
 function countTimes(n: number, at: (i: number) => number, start: BrakeState | null = null): BrakeState | null {
   let state = start;
@@ -25,7 +25,7 @@ describe('Gemeinsame Bremse (#321)', () => {
   it('beginnt die Minute neu, behält aber die Stunde', () => {
     const state = countTimes(5, () => 0);
     const next = brakeCount(state, BRAKE_MINUTE_MS);
-    expect(next).toEqual({ minuteSince: BRAKE_MINUTE_MS, minuteCount: 1, hourSince: 0, hourCount: 6 });
+    expect(next).toMatchObject({ minuteSince: BRAKE_MINUTE_MS, minuteCount: 1, hourSince: 0, hourCount: 6 });
   });
 
   it('sperrt nach der Stundengrenze bis zum Ende der Stunde, auch wenn jede Minute frei wäre', () => {
@@ -34,7 +34,22 @@ describe('Gemeinsame Bremse (#321)', () => {
     const now = 10 * BRAKE_MINUTE_MS;
     expect(brakeWait(state, rule, now)).toBe((BRAKE_HOUR_MS - now) / 1000);
     expect(brakeWait(state, rule, BRAKE_HOUR_MS)).toBe(0);
-    expect(brakeCount(state, BRAKE_HOUR_MS)).toEqual({ minuteSince: BRAKE_HOUR_MS, minuteCount: 1, hourSince: BRAKE_HOUR_MS, hourCount: 1 });
+    expect(brakeCount(state, BRAKE_HOUR_MS)).toMatchObject({ minuteSince: BRAKE_HOUR_MS, minuteCount: 1, hourSince: BRAKE_HOUR_MS, hourCount: 1 });
+  });
+
+  it('bremst ungezieltes Raten von Raumcodes auch über den Tag (SRV-B-08)', () => {
+    const rule = BRAKE_RULES.room;
+    expect(rule.perDay).toBeDefined();
+    // Jede Stunde knapp unter der Stundengrenze, gleichmäßig über die Minuten verteilt.
+    const perHour = rule.perHour - 1;
+    const state = countTimes(rule.perDay!, (i) => Math.floor(i / perHour) * BRAKE_HOUR_MS + (i % perHour) * Math.ceil(BRAKE_MINUTE_MS / rule.perMinute));
+    const now = Math.ceil(rule.perDay! / perHour) * BRAKE_HOUR_MS;
+    expect(brakeWait(state, rule, now)).toBe((BRAKE_DAY_MS - now) / 1000);
+    expect(brakeWait(state, rule, BRAKE_DAY_MS)).toBe(0);
+    // Ältere Zustände ohne Tagesfenster gelten als frei und beginnen es neu.
+    const old: BrakeState = { minuteSince: 0, minuteCount: 1, hourSince: 0, hourCount: 1 };
+    expect(brakeWait(old, rule, 1000)).toBe(0);
+    expect(brakeCount(old, 1000)).toMatchObject({ daySince: 1000, dayCount: 1 });
   });
 
   it('lässt eine Schulklasse hinter einer Adresse spielen', () => {
@@ -63,6 +78,14 @@ describe('Gemeinsame Bremse (#321)', () => {
     expect(brakeWait(countTimes(rule.perMinute, () => 1000), rule, 1000)).toBeGreaterThan(0);
   });
 
+  it('bremst anonymes Anlegen von Speicher, große Pakete knapper (SRV-A-5)', () => {
+    expect(BRAKE_GLOBAL_RULES.upload).toBeDefined();
+    expect(BRAKE_GLOBAL_RULES.uploadPackage).toBeDefined();
+    expect(BRAKE_RULES.uploadPackage.perHour).toBeLessThan(BRAKE_RULES.upload.perHour);
+    // Eine Klasse mit 30 Kindern und je zehn neuen Kennungen passt in eine Stunde.
+    expect(BRAKE_RULES.upload.perHour).toBeGreaterThanOrEqual(30 * 10);
+  });
+
   it('hat für alle zusammen höhere Grenzen als für einen Absender', () => {
     for (const [kind, global] of Object.entries(BRAKE_GLOBAL_RULES)) {
       const own = BRAKE_RULES[kind as keyof typeof BRAKE_RULES];
@@ -78,19 +101,23 @@ describe('Absender für die Bremse', () => {
     expect(senderKey(' 203.0.113.7 ')).toBe('203.0.113.7');
   });
 
-  it('fasst IPv6-Adressen auf ihr /64-Netz zusammen', () => {
+  it('fasst IPv6-Adressen auf ihr /56-Netz zusammen (SRV-A-4)', () => {
     const a = senderKey('2001:db8:1234:5678:aaaa:bbbb:cccc:dddd');
-    expect(a).toBe('2001:db8:1234:5678::/64');
+    expect(a).toBe('2001:db8:1234:5600::/56');
     expect(senderKey('2001:0DB8:1234:5678::1')).toBe(a);
     expect(senderKey('2001:db8:1234:5678:0:0:0:ffff')).toBe(a);
-    expect(senderKey('2001:db8:1234:5679::1')).not.toBe(a);
+    // Andere /64-Netze desselben /56 zählen zusammen, ein anderes /56 nicht.
+    expect(senderKey('2001:db8:1234:5679::1')).toBe(a);
+    expect(senderKey('2001:db8:1234:56ff::1')).toBe(a);
+    expect(senderKey('2001:db8:1234:5778::1')).not.toBe(a);
   });
 
   it('versteht Kurzschreibweisen mit :: an jeder Stelle', () => {
-    expect(senderKey('2001:db8::1')).toBe('2001:db8:0:0::/64');
-    expect(senderKey('::1')).toBe('0:0:0:0::/64');
-    expect(senderKey('fe80::1%eth0')).toBe('fe80:0:0:0::/64');
-    expect(senderKey('2001:db8:0:1::192.0.2.1')).toBe('2001:db8:0:1::/64');
+    expect(senderKey('2001:db8::1')).toBe('2001:db8:0:0::/56');
+    expect(senderKey('::1')).toBe('0:0:0:0::/56');
+    expect(senderKey('fe80::1%eth0')).toBe('fe80:0:0:0::/56');
+    expect(senderKey('2001:db8:0:1::192.0.2.1')).toBe('2001:db8:0:0::/56');
+    expect(senderKey('2001:db8:0:ab01::1')).toBe('2001:db8:0:ab00::/56');
   });
 
   it('kommt mit fehlenden oder kaputten Adressen zurecht', () => {

@@ -1,3 +1,4 @@
+import { parseServerMessage } from './serverMessage';
 import type { TournamentClientMessage, TournamentServerMessage, TournamentSettings, TournamentView } from '@brett-und-blatt/online';
 import { useEffect, useRef, useState } from 'react';
 import { GAME_SERVER } from './server';
@@ -64,7 +65,8 @@ export function deleteTournament(code: string, profile: Profile): Promise<Delete
     };
     ws.onmessage = (event) => {
       if (typeof event.data !== 'string') return;
-      const message = JSON.parse(event.data) as TournamentServerMessage;
+      const message = parseServerMessage<TournamentServerMessage>(event.data);
+      if (!message) return;
       if (message.type === 'deleted') finish('deleted');
       else if (message.type === 'error' && /Löschen/.test(message.message)) finish('denied');
     };
@@ -103,7 +105,8 @@ export function fetchTournamentView(code: string, profile: Profile): Promise<Tou
     ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', token: storage.deviceToken(), name: profile.name, avatar: profile.avatar } satisfies TournamentClientMessage));
     ws.onmessage = (event) => {
       if (typeof event.data !== 'string') return;
-      const message = JSON.parse(event.data) as TournamentServerMessage;
+      const message = parseServerMessage<TournamentServerMessage>(event.data);
+      if (!message) return;
       if (message.type === 'tournament') finish(message.view);
       else if (message.type === 'closed' || message.type === 'deleted') finish(null);
     };
@@ -192,7 +195,8 @@ function useOnlineTournament(code: string, profile: Profile | null): [Tournament
       };
       ws.onmessage = (event) => {
         if (typeof event.data !== 'string' || event.data === 'pong') return;
-        const message = JSON.parse(event.data) as TournamentServerMessage;
+        const message = parseServerMessage<TournamentServerMessage>(event.data);
+        if (!message) return;
         if (message.type === 'tournament') setState((s) => ({ ...s, view: message.view, closed: null }));
         else if (message.type === 'closed') setState((s) => ({ ...s, view: null, closed: message.name }));
         else if (message.type === 'deleted') setState((s) => ({ ...s, status: 'gone', view: null }));
