@@ -69,6 +69,11 @@ export const FEATURES = {
     detail: 'Der Browser misst im Klassenraum die Lautstärke (nur den Pegel, nichts wird aufgenommen, gespeichert oder gesendet); Tiere kommen auf die Wiese, solange es leise ist. Ohne Schalter gibt es nur den Handmodus (Lehrkraft tippt „leise“ oder „laut“). Datenschutztext: Freigabe ausstehend.',
     issues: [1771],
   },
+  'stillarbeit-klassentiere': {
+    label: 'Passtiere der Klasse auf der Stillarbeits-Wiese',
+    detail: 'Der Server merkt sich je Mitglied das Passtier (Art, Fell, Muster) und den Zeitpunkt der letzten Anmeldung in der Klasse und gibt beides nur der Klassenleitung; die Wiese zeigt damit die Tiere der zuletzt angemeldeten Kinder, ohne Namen. Löschen beim Verlassen und Auflösen. Datenschutztext: Freigabe ausstehend.',
+    issues: [1771],
+  },
 } as const satisfies Record<string, { label: string; detail: string; issues: readonly number[] }>;
 
 export type Feature = keyof typeof FEATURES;
@@ -128,6 +133,9 @@ export function classFeatureBlocked(body: Record<string, unknown>, state: { scho
     case 'worldLoad':
     case 'worldSave':
       return need('welten-speichern');
+    // Passtiere der Klasse (#1771): Melden nur mit Schalter; ohne ihn wird nichts gespeichert.
+    case 'seen':
+      return need('stillarbeit-klassentiere');
     case 'passes':
     case 'setPasses':
       return need('mitleitung');

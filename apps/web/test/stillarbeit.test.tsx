@@ -33,7 +33,7 @@ const { questMeadowHref } = await import('../src/console/quests/questBook');
 const { FEATURES, FEATURE_NAMES, featuresFromEnv } = await import('../../../packages/online/src');
 const { ConsoleStillarbeit } = await import('../src/console/stillarbeit/ConsoleStillarbeit');
 const { Meadow, petGait } = await import('../src/console/stillarbeit/Meadow');
-const { recentCompanions } = await import('../src/lib/stillCompanions');
+const { recentCompanions, classCompanions } = await import('../src/lib/stillCompanions');
 const { passBook } = await import('../src/lib/passes');
 const { figureFromSeed, withPassPet, passPet } = await import('../../../packages/engine/src');
 
@@ -213,6 +213,18 @@ describe('Begleittiere auf der Wiese (2D, Passtiere)', () => {
     expect(recentCompanions(2)).toHaveLength(2);
     data.clear();
     expect(recentCompanions()).toEqual([]);
+  });
+
+  it('Klassentiere (#1771): neueste Anmeldung zuerst, höchstens 12, Leitung und Namen zählen nicht', () => {
+    const member = (n: number, seenAt?: number, pet?: string, lead = false) => ({ id: `m${n}`, name: `Kind${n}`, avatar: '🐰', lead, ...(seenAt !== undefined ? { seenAt } : {}), ...(pet ? { pet } : {}) });
+    const view = {
+      members: [member(1, 100, 'fuchs.-1.punkte'), member(2, 300, 'hase.2.keins'), member(3, 200, 'ente.-1.keins'), member(4, 400, 'katze.1.keins', true), member(5), member(6, 500, 'kaputt')],
+    } as never;
+    expect(classCompanions(view).map((f: { pet: { kind: string } }) => f.pet.kind)).toEqual(['hase', 'ente', 'fuchs']);
+    const many = { members: Array.from({ length: 20 }, (_, i) => member(i, i + 1, 'hase.-1.keins')) } as never;
+    expect(classCompanions(many)).toHaveLength(12);
+    expect(classCompanions(null)).toEqual([]);
+    expect(JSON.stringify(classCompanions(view))).not.toContain('Kind');
   });
 
   it('der Pass merkt sich, wann er zuletzt benutzt wurde, nur lokal', () => {
