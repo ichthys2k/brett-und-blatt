@@ -287,7 +287,10 @@ export function checkSecrets(
 ): void {
   const rng = Rng.fromSeed(seed, 'geheim');
   let state = module.setup(seats, options, seed);
-  let hidSomething = false;
+  // Nur Spiele mit verdeckter Information müssen beweisen, dass sie etwas verbergen; bei allen anderen
+  // kostet der Vergleich ganzer Stände nur Zeit (Vierer-Schach lief damit über die 120-s-Grenze).
+  const mustHide = module.info.hiddenInformation === true && seats >= 2;
+  let hidSomething = !mustHide;
   for (let step = 0; step <= maxMoves; step++) {
     if (module.result(state)) break;
     if (step % 5 === 0) {
@@ -318,7 +321,7 @@ export function checkSecrets(
     state = module.applyMove(state, actor, actor === 'system' ? moves[0] : rng.pick(moves)).state;
   }
   // Allein gespielt (Solitaire) gibt es niemanden, vor dem etwas zu verbergen wäre.
-  if (module.info.hiddenInformation && seats >= 2) {
+  if (mustHide) {
     assert(hidSomething, 'hiddenInformation ist gesetzt, aber keine Sicht verbirgt etwas – playerView gibt den ganzen Stand weiter');
   }
 }
