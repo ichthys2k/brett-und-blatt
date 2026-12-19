@@ -24,3 +24,9 @@ allowBuilds:
 overrides:
   '@iwer/devui>three': 0.186.1
   '@iwer/sem>three': 0.186.1
+# Entwicklungswerkzeuge mit bekannten Lücken (Audit OPS-2, #1917): nur gepatchte Fassungen derselben Hauptversion.
+  ws@>=8.0.0 <8.23.0: ^8.23.0
+  cross-spawn@>=7.0.0 <7.1.1: ^7.1.1
+  terser@>=5.0.0 <5.51.3: ^5.51.3
+  semver@>=7.0.0 <7.8.6: ^7.8.6
+  semver@>=6.0.0 <6.3.2: ^6.3.2

@@ -1,4 +1,4 @@
-import { EVENING_EXTEND_CHOICES, MAX_SCORE, READY_WINDOW_MS, bestOfStage, can, checkSeriesScore, seriesTarget, type TournamentView } from '@brett-und-blatt/online';
+import { EVENING_EXTEND_CHOICES, FORMATS, MAX_SCORE, READY_WINDOW_MS, bestOfStage, can, checkSeriesScore, seriesTarget, type TournamentView } from '@brett-und-blatt/online';
 import { askAlert, askConfirm, KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsCode, KnsConfirm, KnsDialog, KnsInfoRow, KnsList, KnsListItem, KnsSection, KnsStepperRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { QrCode } from '../../components/OnlineParts';
@@ -9,7 +9,7 @@ import { navigate, paths } from '../../lib/router';
 import { storage } from '../../lib/storage';
 import type { TournamentState } from '../../lib/tournament';
 import { exportCalendar, exportJson, exportMatchesCsv, exportTableCsv, hasTableExport } from '../../lib/tournamentExport';
-import { NEXT_PHASE_FORMATS, nextPhaseChoices, nextPhaseRanking, startNextPhase, syncOffline, type NextPhaseFormat } from '../../lib/tournamentManage';
+import { nextPhaseChoices, nextPhaseFormats, nextPhaseRanking, startNextPhase, syncOffline, type NextPhaseFormat } from '../../lib/tournamentManage';
 import { hasBracket } from '../../lib/tournamentBracket';
 import { capsOf, clock, drawAllowed, fieldName, isEveningView, isLocalView, matchTitle, printableMatches, useLookup, withScore, type Match, type Send } from '../../lib/tournamentText';
 import { GUEST } from '../../lib/useTournamentPage';
@@ -224,7 +224,8 @@ export function NextPhase({ view }: { view: TournamentView }) {
   const [error, setError] = useState<string | null>(null);
   if (ranked.length < 4 || players.length < 4) return null;
   const n = Number(take);
-  const count = n > 0 && n < ranked.length ? n : ranked.length;
+  // Unter der Mindestzahl der Form gilt „alle“ (die Auswahl bietet solche Zahlen gar nicht erst an).
+  const count = n >= FORMATS[format].minPlayers && n < ranked.length ? n : ranked.length;
   const start = async () => {
     const profile = storage.loadProfile();
     if (!profile) return;
@@ -239,13 +240,13 @@ export function NextPhase({ view }: { view: TournamentView }) {
   };
   return (
     <KnsSection title={`➡️ ${t('tournament.nextPhase')}`} hint={t('tournament.nextPhaseHint')}>
-      <KnsChoiceRow<NextPhaseFormat> label={t('tournament.nextPhaseFormat')} mode="dialog" value={format} onChange={setFormat} choices={NEXT_PHASE_FORMATS.map((f) => ({ value: f, label: t(`tournament.format.${f}`) }))} />
+      <KnsChoiceRow<NextPhaseFormat> label={t('tournament.nextPhaseFormat')} mode="dialog" value={format} onChange={setFormat} choices={nextPhaseFormats(ranked.length).map((f) => ({ value: f, label: t(`tournament.format.${f}`) }))} />
       <KnsChoiceRow
         label={t('tournament.nextPhaseTake')}
         mode="dialog"
         value={take}
         onChange={setTake}
-        choices={[{ value: '0', label: t('tournament.nextPhaseAll', { n: ranked.length }) }, ...nextPhaseChoices(ranked.length).map((c) => ({ value: String(c), label: t('tournament.nextPhaseBest', { n: c }) }))]}
+        choices={[{ value: '0', label: t('tournament.nextPhaseAll', { n: ranked.length }) }, ...nextPhaseChoices(ranked.length, format).map((c) => ({ value: String(c), label: t('tournament.nextPhaseBest', { n: c }) }))]}
       />
       <KnsActionRow label={t('tournament.nextPhaseStart', { n: count })} action="➡️" variant="primary" disabled={busy} onAction={() => void start()} />
       {error && <KnsBanner tone="danger">{error}</KnsBanner>}

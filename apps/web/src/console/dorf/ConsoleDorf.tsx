@@ -64,7 +64,7 @@ export function ConsoleDorf() {
               ))}
             </KnsSection>
             <KnsSection title="Regeln im öffentlichen Dorf">
-              <KnsInfoRow label="Fantasienamen" hint="Du heißt dort zum Beispiel „Fuchs 17“, passend zu deiner Figur. Echte Namen sieht niemand." value="" />
+              <KnsInfoRow label="Dein Name" hint="Alle im Dorf sehen den Namen, den du gewählt hast. Nimm bitte einen Spitznamen, keinen vollen echten Namen." value="" />
               <KnsInfoRow label="Keine Sprache, kein Bauen" hint="Verständigt wird sich mit Gesten, Reaktionen und Schnellnachrichten." value="" />
               <KnsInfoRow label="Melden und Ausblenden" hint="Im Dorf kannst du Leute melden oder nur für dich ausblenden. Wer von zwei Personen gemeldet wird, ist 10 Minuten für alle weg." value="" />
               <KnsInfoRow label="Nichts wird gespeichert" hint="Wer geht, wird vergessen. Das Dorf merkt sich nur, wer gerade da ist." value="" />

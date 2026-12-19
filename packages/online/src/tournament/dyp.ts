@@ -1,5 +1,5 @@
-import { isEvening } from './evening';
-import { lastStage, type FormatContext, type TournamentFormatRules } from './formats';
+import { isEvening, scoredView } from './evening';
+import { lastStage, laterRoundsUntouched, dropLaterRounds, topThree, type FormatContext, type TournamentFormatRules } from './formats';
 import { seededShuffle } from './pairing';
 import { DAY_MS, ENTRANT_NAME_LENGTH, TOURNAMENT_MIN_PLAYERS, type StandingRow, type TournamentPlayer, type TournamentSnapshot } from './types';
 
@@ -157,6 +157,12 @@ export const dypFormat: TournamentFormatRules = {
   },
   moreRounds: (ctx) => lastStage(ctx) + 1 < ctx.s.stages.length && activeIds(ctx.s).length >= 4,
   needsWinner: () => false,
-  mayChangeDone: (ctx, match) => match.stage === lastStage(ctx),
-  podium: (ctx) => dypRows(ctx.s).slice(0, 3).map((r) => r.player),
+  mayChangeDone: (ctx, match) => match.stage === lastStage(ctx) || laterRoundsUntouched(ctx, match.stage),
+  rewind(ctx, match) {
+    dropLaterRounds(ctx, match.stage);
+    // Die Teams der verworfenen Runden bestehen nur für diese Runden.
+    const used = new Set(ctx.s.matches.flatMap((m) => m.slots.map((slot) => slot.player)));
+    ctx.s.players = ctx.s.players.filter((p) => !p.pair || used.has(p.id));
+  },
+  podium: (ctx) => topThree(ctx, dypRows(scoredView(ctx.s))),
 };
