@@ -767,3 +767,33 @@ in die Mitte). Entwicklerwerte nur mit `?technik=1` (`technikOn`). Der Rumpelpfa
   (`WorldReactions`) entfällt dort.
 - Vertrag: HUD 8 (Infokarte darf auf den kleinsten Bühnen fehlen), Tests `packages/hud/test/info.test.tsx`,
   `packages/worlds/brezelbach-3d/test/infokarte.test.ts`, `packages/worlds/kloetzchenland/test/wegpunkt.test.ts`.
+
+**G5 (#1970): Questanzeige und Sammelbuch.**
+- **`QuestChip`** (`packages/hud/src/QuestChip.tsx`, Logik in `light/quest.ts`): Titel der aktiven Quest, nächstes Ziel mit „n von m“ und ein
+  Balken in der Zielzone `goal` (Handy quer ohne Zielzeile). Nur Anzeige; der Vorleser sagt einen Satz, wenn Quest oder Schritt wechseln
+  (`questChipKey`), nicht bei jedem Zähler. Kein Druck: geschafft heißt „geschafft“, nichts zählt herunter, die Zahl weiterer Aufgaben
+  steht nur als Zahl im Vorlesetext. `packages/hud` kennt `packages/quests` nicht.
+- **Auswahl der Quest** liegt in der Web-App: `apps/web/src/lib/questChip.ts` (`questChipFor`: offene Quest mit `worldEvent`-Ziel in der
+  Welt nach `questWorldId`, zuerst die begonnene, sonst die erste in der Reihenfolge des Quest-Buchs; `useWorldQuestChip` liest dafür
+  `useQuestEntries`). `ConsoleWorld` reicht das Ergebnis als `quest` herein. `undefined` (Gast, Quest-Buch ausgeblendet) lässt die
+  Welt ihre eigene Anzeige zeigen: Klötzchenland die feste Kette `goalOf`, die anderen nichts. Keine neue Datenerhebung, kein
+  Serververkehr.
+- **Welten:** Klötzchenland (Bewohner-Quests `npc:…` sind eingeschlossen, weil sie `worldEvent`-Ziele haben), Dorf (neue Quest
+  `welt:dorf:tisch`, gezählt von der Web-App beim Öffnen oder Platznehmen am Tisch; eigene Handy-quer-Aufstellung `DORF_HUD.layouts`),
+  Brezelbach 3D (Zone `goal`, eigene Aufstellungen; auf dem Handy hoch bei großen Knöpfen darf sie fehlen, `HudSpec.softWidgets`,
+  `HudRoot` legt sie dann schmal unter die Kopfreihe). Gipfelhüpfer, Rumpelpfad und Sammelfieber bekommen den Chip nicht (Plan: nur
+  Klötzchenland, Dorf, Brezelbach 3D).
+- **`CollectionBook`** (`packages/hud/src/CollectionBook.tsx`, Logik in `light/collection.ts`): Fenster (`KnsDialog`) mit Abschnitten
+  (Funde, Gebastelt, Tiere bzw. Häuser, Markt, …), je Eintrag Mini-Icon aus dem gewählten Symbolsatz (`HudIcon` `item`), Name und das
+  Wort „Gefunden“ bzw. „Noch offen“ (nie nur Farbe); Zeilen sind Knöpfe, damit Steuerkreuz und A die Liste durchlaufen. Erreichbar aus
+  dem Weltmenü, Abschnitt „Diese Welt“ (Eintrag „Sammelbuch“); Start-Taste öffnet das Menü, B schließt. Keine Ränge, keine Ziele.
+- **Daten:** Klötzchenland `kloetzchenSammelbuch` (`src/sammelbuch.ts`): Funde (Gegenstände, die nicht gebastelt werden) aus
+  `gesammelt`, Gebasteltes aus `gebastelt`, Tiere (nur mit Tieren in der Welt) aus der Merkliste gesehener Arten (alle 1,5 s: Tiere
+  im Umkreis 9 Blöcke). Brezelbach 3D `brezelSammelbuch`: Katalog der Bauwerke, gebaut = steht im Dorf oder wurde einmal gesetzt. Die
+  Merkliste (`brett-und-blatt:sammelbuch`, nur Kennungen, `markCollected`/`useCollected`) liegt je Gerät, nicht im Pass und nicht auf
+  dem Server.
+- Vertrag: HUD 8 kennt `softWidgets`; Tests `packages/hud/test/quest.test.tsx`, `packages/worlds/kloetzchenland/test/sammelbuch.test.ts`,
+  `packages/worlds/brezelbach-3d/test/sammelbuch.test.ts`, `apps/web/test/questChip.test.ts`.
+- **Entscheidungen:** (1) Die Tiere des Sammelbuchs gibt es nur, wo Tiere eingeschaltet sind (`?tiere=1` bzw. `?zaehmen=1`). (2) „Bauwerke“
+  in Klötzchenland heißen „Gebastelt“, denn gesetzte Blöcke sind dort Funde; Bauwerke im Sinn des Katalogs gibt es in Brezelbach 3D.
+  (3) Das Dorf bekam eine eigene eingebaute Quest, weil es sonst keine Welt-Quest hatte.

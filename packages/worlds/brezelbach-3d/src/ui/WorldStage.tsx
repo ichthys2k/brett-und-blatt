@@ -41,7 +41,9 @@ import {
   type StatusBar,
   type WorldMenuSection,
 } from '@brett-und-blatt/hud';
-import { legendEntries, type ActionDef, type MinimapBounds, type MinimapPoint } from '@brett-und-blatt/hud/light';
+import { legendEntries, type ActionDef, type MinimapBounds, type MinimapPoint, type QuestChipData } from '@brett-und-blatt/hud/light';
+import { CollectionBook, QuestChip, markCollected, useCollected } from '@brett-und-blatt/hud';
+import { SAMMELBUCH_BAUWERKE, SAMMELBUCH_WORLD, brezelSammelbuch } from '../sammelbuch';
 import { technikOn } from '@brett-und-blatt/hud';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import {
@@ -221,6 +223,8 @@ export interface Brezel3dWorldViewProps {
   onSound?: (name: SoundName) => void;
   /** Echte eigene Aktionen (`built`); die Web-App zählt sie für Quests (#1657), die Welt kennt das Quest-Paket nicht. */
   onGameEvent?: (name: string) => void;
+  /** Aktive Quest dieser Welt (G5 #1970); die Web-App wählt sie aus dem Quest-Stand. Ohne sie zeigt die Welt keine Anzeige. */
+  quest?: QuestChipData | null;
   loadLearnItems?: () => Promise<LearnItem[]>;
   brezelbachBuildings?: Readonly<Record<string, number>>;
   /** Stadtstufe von Brezelbach 0–4: bestimmt das bebaubare Land (`buildAreaForStage`); ohne Angabe ist alles offen. */
@@ -1483,6 +1487,7 @@ export function Brezel3dWorldView({
   copied = false,
   onSound,
   onGameEvent,
+  quest,
   loadLearnItems,
   brezelbachBuildings,
   brezelbachStage,
@@ -1518,6 +1523,9 @@ export function Brezel3dWorldView({
   const [learnItems, setLearnItems] = useState<LearnItem[]>([]);
   const [taskAttempt, setTaskAttempt] = useState(0);
   const [taskOpen, setTaskOpen] = useState(false);
+  // Sammelbuch (G5 #1970): Bauwerke, die stehen oder einmal gebaut wurden.
+  const [bookOpen, setBookOpen] = useState(false);
+  const builtBefore = useCollected(SAMMELBUCH_WORLD, SAMMELBUCH_BAUWERKE);
   const [taskFeedback, setTaskFeedback] = useState<string | null>(null);
 
   const syncTriggerRef = useRef<((ev: Brezel3dNetEvent) => void) | null>(null);
@@ -1598,6 +1606,7 @@ export function Brezel3dWorldView({
         }
         onSound?.('stein-setzen');
         onGameEvent?.('built');
+        markCollected(SAMMELBUCH_WORLD, SAMMELBUCH_BAUWERKE, [res.item.typeId]);
         commitDoc(res.doc, { type: 'place', item: res.item, by: actor, requiresBuildRight: true });
         showNotice(`${buildingSpecById(res.item.typeId)?.name ?? 'Bauwerk'} platziert`);
         return;
@@ -1963,6 +1972,7 @@ export function Brezel3dWorldView({
       id: 'world',
       title: 'Bauen und Lieferlauf',
       items: [
+        { id: 'sammelbuch', label: 'Sammelbuch', hint: 'Welche Bauwerke du schon kennst', onSelect: () => setBookOpen(true), attrs: { 'data-action': 'sammelbuch' } },
         // Lieferlauf (G3 #1968): Start und Abbruch im Menü, Zeit in der Laufleiste, Ende als Ergebniskarte.
         laufStatus === 'idle'
           ? { id: 'lauf-start', label: 'Lieferlauf starten', hint: 'Zeit auf dem Erlebnisstreifen, nur deine eigene Bestzeit', onSelect: () => laufControlRef.current?.start(), attrs: { 'data-action': 'lauf-start' } }
@@ -2041,6 +2051,7 @@ export function Brezel3dWorldView({
           touch={touchShown}
           onPlaced={setPlacement}
           widgets={{
+            goal: quest ? <QuestChip quest={quest} /> : null,
             menuButton: <WorldMenu title={meta.name} onBack={onBack} sections={menuSections} />,
             people: <PeopleBand {...(people ?? { people: [] })} />,
             commandCard: (
@@ -2108,6 +2119,7 @@ export function Brezel3dWorldView({
               onClose={() => setMapOpen(false)}
             />
           )}
+          {bookOpen && <CollectionBook book={brezelSammelbuch({ steht: new Set(doc.items.map((i) => i.typeId)), gemerkt: builtBefore })} onClose={() => setBookOpen(false)} />}
         </HudRoot>
 
         {taskOpen && currentTask && (

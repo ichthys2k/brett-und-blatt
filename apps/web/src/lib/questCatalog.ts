@@ -278,6 +278,16 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     source: 'builtin',
     goals: [{ id: 'erstes', text: 'Baue 1 Gebäude in Brezelbach 3D', match: { kind: 'worldEvent', worldId: 'brezelbach-3d', name: 'built' }, target: 1 }],
   },
+  // Dorf Brezelbach (G5 #1970): Die Web-App zählt das Öffnen eines Tischspiels im Dorf (`tisch`), die Welt selbst meldet nichts; so hat
+  // die Questanzeige auch im Treffpunkt ein Ziel. Ohne Belohnung, ohne Zeitangebot.
+  {
+    id: 'welt:dorf:tisch',
+    title: 'Ein Platz am Dorftisch',
+    text: 'Müller Dachs spielt am Dorftisch gern eine Runde. Öffne im Dorf Brezelbach einen Tisch und probier ein Spiel aus, wann es dir passt.',
+    giver: 'Müller Dachs',
+    source: 'builtin',
+    goals: [{ id: 'tisch', text: 'Öffne 1 Tischspiel im Dorf', match: { kind: 'worldEvent', worldId: 'dorf', name: 'tisch' }, target: 1 }],
+  },
   // Rätselkette (#1770): „Die verschlossene Backstube“ mit drei Schlössern (Aufgaben aus Mathe-Paketen der Klasse 3 und Wortschloss);
   // gezählt wird jedes aufgegangene Schloss (`lockOpened`), nie ein Fehlversuch. Teile der Preisstufen schlicht und schön, die sonst keine Quest vergibt.
   {

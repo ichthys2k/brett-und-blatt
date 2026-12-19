@@ -33,6 +33,7 @@ import { setPendingRoomGame } from '../../lib/pendingRoomGame';
 import { t } from '../../i18n';
 import { pageAddress, navigate, paths } from '../../lib/router';
 import { countWorldEvent } from '../../lib/questStore';
+import { useWorldQuestChip } from '../../lib/questChip';
 import { sound } from '../../lib/sound';
 import { storage, type Profile } from '../../lib/storage';
 import { loadWorldUi, worldInfoById, type WorldUiComponent } from '../../lib/worlds';
@@ -98,6 +99,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   const info = worldInfoById(worldId);
   const canSaveToServer = useFeature('welten-speichern');
   const playerFigure = useFigure();
+  const questChip = useWorldQuestChip(worldId);
   const brezelbachBuildings = useMemo(() => {
     try {
       const state = loadBrezelbach();
@@ -239,6 +241,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   const handleOpenGame = useCallback(
     async (gameId: string, mode: 'local' | 'online' = 'local') => {
       let target: string = paths.setup(gameId);
+      if (worldId === 'dorf') countWorldEvent(worldId, 'tisch');
       if (mode === 'online') {
         if (!GAME_SERVER) return;
         try {
@@ -258,13 +261,14 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       connection?.leave();
       navigate(target);
     },
-    [connection],
+    [connection, worldId],
   );
 
   /** Am Tisch Platz nehmen (D2 #1896): offene Runde dieses Spiels betreten, laufende nur zuschauen, sonst einen neuen öffentlichen Raum anlegen. */
   const handleSitAtTable = useCallback(
     async (gameId: string) => {
       if (!GAME_SERVER) return;
+      if (worldId === 'dorf') countWorldEvent(worldId, 'tisch');
       let target = (openRooms && (pickOpenRoom(openRooms, gameId) ?? pickRunningRoom(openRooms, gameId))?.code) || null;
       if (!target) {
         try {
@@ -283,7 +287,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       connection?.leave();
       navigate(paths.room(target));
     },
-    [connection, openRooms],
+    [connection, openRooms, worldId],
   );
   const tableStatusFor = useCallback(
     (gameId: string) => {
@@ -570,6 +574,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         copied={copied}
         onSound={(name, opts) => sound.play(name, opts)}
         onGameEvent={(name) => countWorldEvent(worldId, name)}
+        {...(questChip !== undefined ? { quest: questChip } : {})}
         onOpenGame={(gameId, mode) => void handleOpenGame(gameId, mode)}
         onOpenPortal={handleOpenPortal}
         loadLearnItems={fetchWorldLearnItems}

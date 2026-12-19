@@ -1,4 +1,4 @@
-import type { HudSpec } from '@brett-und-blatt/hud/light';
+import { DEFAULT_LAYOUTS, type HudLayout, type HudSpec } from '@brett-und-blatt/hud/light';
 
 /*
  * HUD des Dorfs Brezelbach als Daten (HUD-Vorhaben #1964, G2 #1967; Spezifikation docs/spiele/hud-inventar.md, Abschnitt 10,
@@ -37,7 +37,18 @@ export const DORF_HUD: HudSpec = {
     { action: 'sitzen', device: 'gamepad', input: 'pad:dpad-left' },
   ],
   modes: [{ id: 'laufen', label: 'Laufen', touchActions: ['jump', 'benutzen', 'sitzen'], pointer: 'locked', crosshair: 'dot', dpad: 'hud' }],
-  widgets: ['crosshair', 'feed', 'minimap', 'touchMove', 'touchLook', 'touchActions', 'menuButton', 'world', 'radialButton', 'keyLegend', 'people'],
+  // Questanzeige (G5 #1970): oben Mitte; auf dem Handy quer steht sie in der Kopfreihe neben dem Menüknopf, damit Minikarte und Leuteband Platz behalten.
+  layouts: [
+    {
+      form: 'phone-landscape',
+      places: DEFAULT_LAYOUTS['phone-landscape']!.places.flatMap((place) => {
+        if (place.widget === 'world') return [{ ...place, dx: 0.37, dy: 0 }, place];
+        if (place.widget === 'goal') return [{ ...place, dx: 0.22 }, place];
+        return [place];
+      }),
+    } satisfies HudLayout,
+  ],
+  widgets: ['goal', 'crosshair', 'feed', 'minimap', 'touchMove', 'touchLook', 'touchActions', 'menuButton', 'world', 'radialButton', 'keyLegend', 'people'],
   menu: { sections: ['back', 'view', 'layout', 'room', 'restart', 'world'] },
   transfer: [],
   allowDrop: false,
