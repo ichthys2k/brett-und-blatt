@@ -97,7 +97,9 @@ import {
   isPushPayload,
   prefersReducedMotion,
   WorldVrButton,
+  WorldVrFollow,
   WorldVrWalkScene,
+  type WorldVrWalkState,
   createWorldVrStore,
   useWorldVrPresenting,
   useVrLocomotionSettings,
@@ -638,34 +640,12 @@ interface ControllerProps {
   onCycleCamera: () => void;
   onCameraChange: (mode: WorldCameraMode) => void;
   onSwitchExpired: (switchId: string) => void;
-  /** Laufen in VR (#2063): Ich-Ansicht gewünscht, Einstellungen, gemeinsame Rechnung, Austausch mit `GipfelVrRig`. */
+  /** Laufen in VR (#2063): Ich-Ansicht gewünscht, Einstellungen, gemeinsame Rechnung, Austausch mit `WorldVrFollow`. */
   vrEgo: boolean;
   vrLoco: VrLocomotionSettings;
   vrWalk: WorldVrWalkApi;
-  walkRef: RefObject<GipfelVrWalkState>;
+  walkRef: RefObject<WorldVrWalkState>;
   comfortVignetteRef: RefObject<number | null>;
-}
-
-/** Was der Regler `GipfelController` dem Rig `GipfelVrRig` mitgibt: Ich-Ansicht gewünscht und Körperwinkel dieses Bildes. */
-export interface GipfelVrWalkState {
-  want: boolean;
-  rigYaw: number;
-}
-
-/** Nach dem Physikschritt (in der Baumordnung hinter `WorldPhysics`): den Kopf über die neuen Füße der Figur setzen. */
-function GipfelVrRig({ vrWalk, walkRef, stateRef }: { vrWalk: WorldVrWalkApi; walkRef: RefObject<GipfelVrWalkState>; stateRef: RefObject<CharacterMotionState | null> }) {
-  const gl = useThree((st) => st.gl);
-  useFrame((_, __, xrFrame) => {
-    const phys = stateRef.current;
-    vrWalk.end({
-      active: walkRef.current.want && phys !== null,
-      session: gl.xr.isPresenting,
-      feet: phys ? [phys.pos[0], phys.pos[1], phys.pos[2]] : [0, 0, 0],
-      rigYaw: walkRef.current.rigYaw,
-      xrFrame: xrFrame as XRFrame | undefined,
-    });
-  });
-  return null;
 }
 
 function GipfelController({
@@ -1224,7 +1204,7 @@ export function GipfelStage({
   // Laufen in VR (#2063): in der Sitzung als Figur durch den Kurs (Ich-Ansicht), sonst das Tischmodell.
   const vrEgo = vrLoco.view === 'ego';
   const vrWalk = useWorldVrWalk(vr);
-  const vrWalkRef = useRef<GipfelVrWalkState>({ want: false, rigYaw: 0 });
+  const vrWalkRef = useRef<WorldVrWalkState>({ want: false, rigYaw: 0 });
   const comfortVignetteRef = useRef<number | null>(0);
   const stageHostRef = useRef<HTMLDivElement>(null);
   const dioramaGroupRef = useRef<Group>(null);
@@ -1966,7 +1946,7 @@ export function GipfelStage({
           bounceRef={bounceRef}
           onStep={handleStep}
         />
-        <GipfelVrRig vrWalk={vrWalk} walkRef={vrWalkRef} stateRef={physicsStateRef} />
+        <WorldVrFollow api={vrWalk} walkRef={vrWalkRef} stateRef={physicsStateRef} />
 
         <WorldCameraRig
           mode={vrPresenting && vrEgo ? 'first' : cameraMode}

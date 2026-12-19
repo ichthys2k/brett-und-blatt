@@ -46,3 +46,4 @@ export * from './vrLocomotion';
 export * from './vrArms';
 export * from './worldItems';
 export * from './vrWalk';
+export * from './vrStore';

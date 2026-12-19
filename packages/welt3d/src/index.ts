@@ -50,7 +50,8 @@ export {
   type WorldVrStore,
 } from './xr/WorldVr';
 export { WorldVrArms, type VrForearm, type WorldVrArmsProps } from './xr/WorldVrArms';
-export { WorldVrWalkScene, useVrLocomotionSettings, useWorldVrWalk, type WorldVrWalkApi, type WorldVrWalkSceneProps } from './xr/WorldVrWalk';
+export { useVrLocomotionSettings } from './vrSettings';
+export { WorldVrFollow, WorldVrWalkScene, useWorldVrWalk, type WorldVrWalkApi, type WorldVrWalkSceneProps, type WorldVrWalkState } from './xr/WorldVrWalk';
 export {
   AvatarRig3D,
   createAvatarRigRuntime,

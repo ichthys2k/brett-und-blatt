@@ -9,18 +9,9 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { BufferGeometry, Float32BufferAttribute, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, RingGeometry } from 'three';
 import type { WebGLRenderer } from 'three';
 import type { TeleportAim, VrRigOffset } from '../light/vrLocomotion';
+import { createWorldVrStore, type WorldVrStore } from '../light/vrStore';
 
-export interface WorldVrStore {
-  gl: WebGLRenderer | null;
-  /** Unverschobener Bezugsraum der Sitzung (Boden), Grundlage für `applyVrRigOffset`. */
-  baseSpace: XRReferenceSpace | null;
-  presenting: boolean;
-  listeners: Set<() => void>;
-}
-
-export function createWorldVrStore(): WorldVrStore {
-  return { gl: null, baseSpace: null, presenting: false, listeners: new Set() };
-}
+export { createWorldVrStore, type WorldVrStore };
 
 function emit(store: WorldVrStore): void {
   for (const fn of store.listeners) fn();

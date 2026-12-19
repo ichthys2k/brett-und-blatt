@@ -1,50 +1,21 @@
 /*
  * Laufen in VR für alle Welten (#2063): Bausteine, die jede Bühne mit Ich-Ansicht gleich benutzt. Die Rechnung steht
  * ohne three in `light/vrWalk.ts`.
- * - `useVrLocomotionSettings`: die Einstellungen (Gleiten/Teleport, Drehen, Abdunklung, Arme) je Gerät, für alle Welten
- *   gemeinsam unter `brett-und-blatt:welt-vr-gehen`.
  * - `useWorldVrWalk`: eine `VrWalk`-Zustandsmaschine mit Lesen von Kopf und Zeigehand aus dem Bild der Sitzung.
  * - `WorldVrWalkScene`: Brücke zum Renderer, Zielbogen und eigene Arme im Canvas.
  */
-import { useCallback, useMemo, useRef, useState, type RefObject } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useMemo, useRef, type RefObject } from 'react';
 import {
-  DEFAULT_VR_LOCOMOTION,
-  VR_LOCOMOTION_KEY,
   VrWalk,
-  parseVrLocomotion,
-  serializeVrLocomotion,
   type VrAimRay,
   type VrArmLook,
-  type VrLocomotionSettings,
   type VrWalkBeginInput,
   type VrWalkBeginResult,
   type Vec3,
 } from '../light';
 import { WorldVrArms, type VrForearm } from './WorldVrArms';
 import { WorldVrBridge, WorldVrTeleportMarker, applyVrRigOffset, readVrAimRay, readVrHead, type WorldVrStore } from './WorldVr';
-
-/** Einstellungen des Laufens in VR; Änderungen werden je Gerät gespeichert und gelten in allen Welten. */
-export function useVrLocomotionSettings(): [VrLocomotionSettings, (patch: Partial<VrLocomotionSettings>) => void] {
-  const [settings, setSettings] = useState<VrLocomotionSettings>(() => {
-    try {
-      return parseVrLocomotion(typeof window === 'undefined' ? null : window.localStorage.getItem(VR_LOCOMOTION_KEY));
-    } catch {
-      return { ...DEFAULT_VR_LOCOMOTION };
-    }
-  });
-  const patch = useCallback((p: Partial<VrLocomotionSettings>) => {
-    setSettings((cur) => {
-      const next = { ...cur, ...p };
-      try {
-        window.localStorage.setItem(VR_LOCOMOTION_KEY, serializeVrLocomotion(next));
-      } catch {
-        // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
-      }
-      return next;
-    });
-  }, []);
-  return [settings, patch];
-}
 
 export interface WorldVrWalkApi {
   walk: VrWalk;
@@ -100,4 +71,29 @@ export function WorldVrWalkScene({ store, api, arms, showArms }: WorldVrWalkScen
       {showArms && arms && <WorldVrArms look={arms.look} {...(arms.build !== undefined ? { build: arms.build } : {})} forearmsRef={arms.forearmsRef} />}
     </>
   );
+}
+
+/** Was die Bühne vor dem Physikschritt für `WorldVrFollow` hinterlegt: Ich-Ansicht gewünscht und Körperwinkel dieses Bildes. */
+export interface WorldVrWalkState {
+  want: boolean;
+  rigYaw: number;
+}
+
+/**
+ * Im Canvas, hinter dem Baustein der Physik (die Reihenfolge der `useFrame`-Aufrufe zählt): setzt den Kopf nach dem
+ * Physikschritt über die neuen Füße der Figur. `stateRef.current.pos` ist der Fußpunkt (`CharacterMotionState`).
+ */
+export function WorldVrFollow({ api, walkRef, stateRef }: { api: WorldVrWalkApi; walkRef: RefObject<WorldVrWalkState>; stateRef: RefObject<{ pos: readonly [number, number, number] } | null> }) {
+  const gl = useThree((st) => st.gl);
+  useFrame((_, __, xrFrame) => {
+    const phys = stateRef.current;
+    api.end({
+      active: walkRef.current.want && phys !== null,
+      session: gl.xr.isPresenting,
+      feet: phys ? [phys.pos[0], phys.pos[1], phys.pos[2]] : [0, 0, 0],
+      rigYaw: walkRef.current.rigYaw,
+      xrFrame: xrFrame as XRFrame | undefined,
+    });
+  });
+  return null;
 }

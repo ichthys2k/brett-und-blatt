@@ -2,6 +2,8 @@ import { canUseWebGL, figure3dQuality, type Figure3dQuality } from '@brett-und-b
 import { AVATARS } from '@brett-und-blatt/online';
 import { KnsEmpty, KnsPage, askAlert, askText } from '@brett-und-blatt/ui';
 import type { WorldCameraMode, WorldNetChannelMode } from '@brett-und-blatt/welt3d/light';
+import { createWorldVrStore, vrLocomotionToggles } from '@brett-und-blatt/welt3d/light';
+import { useVrLocomotionSettings } from '@brett-und-blatt/welt3d/vr-einstellungen';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFigure } from '../../lib/figureStore';
 import { GAME_SERVER, createRoom, useRoomConnection } from '../../lib/online';
@@ -26,6 +28,7 @@ import './rumpelpfad.css';
  */
 
 const LazyStage = lazy(() => import('./RumpelStage').then((m) => ({ default: m.RumpelStage })));
+const LazyVrButton = lazy(() => import('./RumpelVrButton').then((m) => ({ default: m.RumpelVrButton })));
 
 const CAMERAS: readonly { mode: WorldCameraMode; label: string }[] = [
   { mode: 'third', label: 'Verfolger' },
@@ -95,6 +98,10 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
     return i >= 0 ? i : 0;
   });
   const [hud, setHud] = useState<RumpelHud>(INITIAL_HUD);
+  // VR (#2063): Laufen, Arme und Palette wie in den anderen Welten; die Einstellungen gelten für alle Welten gemeinsam.
+  const vrStore = useMemo(() => createWorldVrStore(), []);
+  const [vrLoco, setVrLoco] = useVrLocomotionSettings();
+  const vrForearmsRef = useRef<{ left?: unknown; right?: unknown }>({});
   const [roomBusy, setRoomBusy] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -200,6 +207,15 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
   // Weltmenü (G1 #1966): Kamera, Optionen, Raum und Messwerte aus der früheren Kopfzeile, gleiche Funktionen.
   const menuSections: WorldMenuSection[] = [
     { id: 'view', items: CAMERAS.map((c) => ({ id: `cam-${c.mode}`, label: c.label, pressed: cameraMode === c.mode, onSelect: () => setCameraMode(c.mode), attrs: { 'data-camera': c.mode } })) },
+    {
+      id: 'vr',
+      title: 'VR',
+      items: [
+        { id: 'vr-brille', label: 'VR-Brille', content: <Suspense fallback={null}><LazyVrButton store={vrStore} onEnter={() => {}} onError={() => {}} /></Suspense> },
+        // Ohne Teleport: das Rennen zählt Zeiten.
+        ...vrLocomotionToggles(vrLoco, setVrLoco, { noTeleport: true, palette: true }),
+      ],
+    },
     { id: 'figure', items: [{ id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on) => setQuality(on ? 'schoen' : 'einfach') }] },
     { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
     {
@@ -254,6 +270,21 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
               onReset={handleReset}
               onHudUpdate={setHud}
               touchPlacement={placement}
+              vrStore={vrStore}
+              vrLoco={vrLoco}
+              xrHud={{
+                spec: RUMPEL_HUD,
+                mode: 'laufen',
+                view: vrLoco.view === 'ego' ? 'ego' : 'diorama',
+                forearms: vrLoco.view === 'ego' && vrLoco.arms ? (vrForearmsRef as never) : null,
+                info: {
+                  goal: { title: 'Ziel: ins Ziel laufen', note: runPhase === 'ready' ? 'Die Zeit startet beim Rennen' : undefined },
+                  bars: [{ id: 'meter', label: 'Meter', value: Math.max(0, Math.min(TRACK_METERS, TRACK_METERS - hud.toGoal)), max: TRACK_METERS, tone: 'good' }],
+                },
+                open: null,
+                onOpen: () => {},
+                onAction: () => {},
+              }}
             />
           </Suspense>
           {bannerText(hud) && (
