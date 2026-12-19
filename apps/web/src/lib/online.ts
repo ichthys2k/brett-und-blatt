@@ -1,5 +1,5 @@
 import { withHubNames } from './dreiD';
-import { OnlineSession, PROTOCOL_VERSION, type AfterGameInfo, type ClientMessage, type GameMessage, type OpenRoomListing, type OpenRoomsMessage, type Reaction, type RoomMessage, type ServerMessage } from '@brett-und-blatt/online';
+import { CHAT_HISTORY_MAX, OnlineSession, PROTOCOL_VERSION, type AfterGameInfo, type ClassChatEntry, type ClientMessage, type GameMessage, type OpenRoomListing, type OpenRoomsMessage, type Reaction, type RoomMessage, type ServerMessage } from '@brett-und-blatt/online';
 import { ENCOUNTER_TTL_MS, encounterKind } from '@brett-und-blatt/engine';
 import { figureReduced, type SoundName } from '@brett-und-blatt/ui';
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -173,6 +173,8 @@ export interface RoomState {
   after: AfterState | null;
   /** Offene Begegnungsanfrage an uns (#1585): Absender, Art und Zeitpunkt des Verfalls (Gerätezeit). */
   encounter?: { from: string; kind: string; until: number } | null;
+  /** Klassenchat aus festen Bausteinen (#1865): Verlauf im Speicher dieses Geräts, höchstens 50; nur in geschlossenen Welt-Räumen. */
+  classChat?: readonly ClassChatEntry[];
 }
 
 let botRunner: ReturnType<typeof createBotRunner> | null = null;
@@ -359,6 +361,9 @@ export class RoomConnection {
         // In der Lobby gibt es keine laufende Partie mehr – auch keine, die gerade noch lädt.
         if (message.phase === 'lobby') this.pendingGame = null;
         return this.set(message.phase === 'lobby' ? { room: message, game: null, after: null } : { room: message });
+      case 'classChat':
+        // Verlauf (nach dem Beitritt oder Wiederverbinden) ersetzt den Stand, neue Nachrichten hängen sich an.
+        return this.set({ classChat: message.history ? message.entries.slice(-CHAT_HISTORY_MAX) : [...(this.state.classChat ?? []), ...message.entries].slice(-CHAT_HISTORY_MAX) });
       case 'afterGame':
         return this.set({ after: message.after ? { ...message.after, endsAt: Date.now() + (message.after.deadline - message.after.serverNow) } : null });
       case 'game':

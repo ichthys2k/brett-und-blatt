@@ -14,12 +14,14 @@ import { katalogEnabled, vorlagenWahl } from './vorlagenWahl';
 import { VorlagenKatalog } from './VorlagenKatalog';
 import {
   DEFAULT_FIGURE,
+  FIGURE_COLORS,
+  FIGURE_SKIN,
   figureFromSeed,
   parsePlayerFigure,
   type FigureSpec,
 } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
-import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
+import type { ClassChatEntry, ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import {
   ContainerWindow,
   Crosshair,
@@ -111,6 +113,7 @@ import {
   type WorldContextMetrics,
   type WorldNetChannelMode,
   type WorldRoomBridge,
+  WorldVrArms,
   WorldVrBridge,
   WorldVrButton,
   WorldVrTeleportMarker,
@@ -122,7 +125,7 @@ import {
   type WorldVrStore,
   VoiceMarks,
 } from '@brett-und-blatt/welt3d';
-import { DEFAULT_VR_LOCOMOTION, IDLE_TELEPORT, VR_LOCOMOTION_KEY, decayVrPulse, isTeleportAim, parseVrLocomotion, serializeVrLocomotion, stepTeleport, teleportArc, vrComfortLevel, rotateY, vrRigOffset, yawOfDirection, type TeleportAim, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, WorldMessageBudget, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
+import { DEFAULT_VR_LOCOMOTION, IDLE_TELEPORT, VR_LOCOMOTION_KEY, decayVrPulse, isTeleportAim, parseVrLocomotion, serializeVrLocomotion, vrArmLook, stepTeleport, teleportArc, vrComfortLevel, rotateY, vrRigOffset, yawOfDirection, type TeleportAim, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, WorldMessageBudget, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
@@ -242,6 +245,7 @@ import { GROUP_COLOR_LOOK, Zusammen, bandText, type Effect, type SocialCtx } fro
 import { BUBBLE_MAX, PhraseBubbles, phraseReady } from '../phrasen';
 import { readCalmMode, writeCalmMode } from '../phrasen';
 import { isHiddenFor, toggleHidden, worldPeople } from '../personen';
+import { KlassenChat } from './KlassenChat';
 import { EinladungsLeiste, SozialMenue, type SocialView, type ZusammenActions } from './SozialMenue';
 import { isSocialType, phraseText } from '@brett-und-blatt/online';
 import {
@@ -392,6 +396,8 @@ export interface KloetzchenRoomInfo {
   status: string;
   you: string | null;
   room: RoomMessage | null;
+  /** Klassenchat (#1865): Verlauf vom Server, nur in geschlossenen Welt-Räumen. */
+  classChat?: readonly ClassChatEntry[];
 }
 
 export interface KloetzchenRoomConnection {
@@ -3205,6 +3211,13 @@ export function KloetzchenStage({
         )}
         <WorldVrBridge store={vr} />
         <WorldVrTeleportMarker aimRef={teleportAimRef} />
+        {vrPresenting && vrEgoComfort && vrLoco.arms && xrHud?.forearms && (
+          <WorldVrArms
+            look={vrArmLook(FIGURE_SKIN[playerFigure.skin] ?? FIGURE_SKIN[1], playerFigure.top.form, FIGURE_COLORS[playerFigure.top.color] ?? FIGURE_COLORS[5])}
+            build={playerFigure.build}
+            forearmsRef={xrHud.forearms}
+          />
+        )}
         {vrPresenting && xrHud && (
           <Suspense fallback={null}>
             <XrHudLazy
@@ -3437,6 +3450,8 @@ export function KloetzchenWorldView({
   const [calmOwn, setCalmState] = useState(() => readCalmMode(typeof window === 'undefined' ? null : window.localStorage));
   // „Ruhe bitte“ der Leitung im Klassendorf (D5 #1906): wirkt wie der Ruhemodus, solange der Raum es meldet; der eigene Wert bleibt unberührt.
   const calm = calmOwn || roomState?.room?.klassendorf?.quiet === true;
+  // Klassenchat (#1865): nur in geschlossenen Räumen mit Raumcode, nie in öffentlichen Räumen, Taverne oder Dorf.
+  const classChatOn = !!code && roomState?.room?.lobby.isPublic === false && roomState.room.tavern !== true && roomState.room.dorf !== true;
   // Highfive und Gruppe (#1870/#1871): der Zustand lebt außerhalb von React, `socialTick` zeichnet bei Änderungen neu.
   const zusammen = useMemo(() => new Zusammen(), []);
   const [socialTick, setSocialTick] = useState(0);
@@ -4195,6 +4210,8 @@ export function KloetzchenWorldView({
 
   // VR (H3 #1806): dieselben Daten als Tafeln im Raum – Fächer an der Haltehand, Anzeige-Tafel, Beutel und Reaktionen.
   const vrStore = useMemo(() => createWorldVrStore(), []);
+  // Unterarme der eigenen VR-Arme: die Arme schreiben sie, die Palette des HUD hängt daran.
+  const vrForearmsRef = useRef<{ left?: { elbow: readonly [number, number, number]; wrist: readonly [number, number, number] } | null; right?: { elbow: readonly [number, number, number]; wrist: readonly [number, number, number] } | null }>({});
   const bagSource = kreislaufBridge ? beutelContainer : BAUKASTEN;
   const xrHud = useMemo<KloetzchenXrHud>(
     () => ({
@@ -4233,8 +4250,9 @@ export function KloetzchenWorldView({
         if (kind === 'select') onSound?.('stein-setzen');
       },
       leftHanded: hudPrefs.leftHanded,
+      forearms: vrEgoComfort && vrLoco.arms ? vrForearmsRef : null,
     }),
-    [hudMode, vrEgoComfort, hotbarSlots, selectedSlot, setSelectedSlot, kreislaufBridge, goal, feed.lines, bagSource, leiste, assignSlot, hasReactions, reactionChoices, onReactionPick, bagOpen, radialOpen, onHudAction, onSound, hudPrefs.leftHanded],
+    [vrLoco.arms, hudMode, vrEgoComfort, hotbarSlots, selectedSlot, setSelectedSlot, kreislaufBridge, goal, feed.lines, bagSource, leiste, assignSlot, hasReactions, reactionChoices, onReactionPick, bagOpen, radialOpen, onHudAction, onSound, hudPrefs.leftHanded],
   );
 
   // Zeilen, die stehen bleiben, solange der Anlass besteht: Spieltisch in der Nähe, im Wasser, Bauvorlage in der Hand.
@@ -4587,6 +4605,13 @@ export function KloetzchenWorldView({
     ...(vrLoco.view === 'ego'
       ? [
           {
+            id: 'vr-arme',
+            label: 'VR: Arme zeigen',
+            hint: 'Du siehst deine Arme und Hände an den Controllern, die Leiste mit den Plätzen hängt am Unterarm. Die Hand dafür stellt „Linkshänder“ im Menü der Oberfläche ein.',
+            checked: vrLoco.arms,
+            onToggle: (on: boolean) => setVrLoco({ arms: on }),
+          },
+          {
             id: 'vr-teleport',
             label: 'VR: Teleportieren statt Gleiten',
             hint: 'Linken Stick nach vorn halten zeigt einen Zielbogen, Loslassen setzt dich dorthin. Aus: Gleiten (Standard).',
@@ -4798,6 +4823,16 @@ export function KloetzchenWorldView({
               setHiddenPeople((cur) => (cur.has(id) ? cur : toggleHidden(cur, id)));
             }}
           />
+          {connection && classChatOn && (
+            <KlassenChat
+              entries={roomState?.classChat ?? []}
+              own={roomState?.you ?? null}
+              isHost={roomState?.room?.hostId === roomState?.you}
+              quiet={roomState?.room?.klassendorf?.quiet === true}
+              hidden={hiddenPeople}
+              onSend={(id, sym) => connection.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 1, p: { type: 'chat', id, ...(sym ? { sym } : {}), by: roomState?.you ?? '' } }) })}
+            />
+          )}
           {connection && <EinladungsLeiste zusammen={zusammen} version={socialTick} nameOf={nameOfPerson} isHidden={isHiddenPerson} actions={zusammenActions} />}
           {kisteOpenKey && kisteBlockView && kreislaufBridge && (
             <ContainerWindow
