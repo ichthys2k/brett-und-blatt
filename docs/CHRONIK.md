@@ -1889,3 +1889,5 @@ Kleinere Punkte zu vorhandenen Spielen (Go-Fernpartie, SGF-Import, Domino-Spinne
 - Dynamische Sichtweite Klötzchenland (19.12.2026): `createViewDistance` in `packages/worlds/kloetzchenland/src/streaming.ts`, Radius 2–6 Chunks (Handy höchstens 4), wächst nach 6 s ≥ 58 fps, schrumpft nach 2 s < 45 fps; Nebel folgt (`fogForRadius`).
 
 - **Duck-Taste in den Welten (19.12.2026):** `crouchHeld` (Taste Z, Gamepad B, Touch „Ducken“) geht jetzt auch in Brezelbach 3D, Rumpelpfad und Spielwiese in die Physik, damit Ducken und Rolle dort ihre Clips zeigen. Gipfelhüpfer (Aufzeichnung, `quantizeRunInput`) und Klötzchenland (eigene Bewegung) bleiben ohne.
+
+**Welt-Plätze: Klassenwelt überschreiben nur Leitung (19.12.2026, Refs #1850):** Entscheidung Cornelius: In `classWorldDenied` (`packages/online/src/worldSlots.ts`) dürfen `worldSave` und `worldDelete` nur Mitglieder mit `lead`; alle Mitglieder laden und sehen. Zahme Tiere werden weiter nicht gespeichert (Entscheidung: nur mit Besitzer, also nicht). Glühpilz-Rezept bleibt.
