@@ -1,12 +1,9 @@
 import { canUseWebGL, figure3dQuality, type Figure3dQuality } from '@brett-und-blatt/figur3d/light';
-import type { RunBoard } from '@brett-und-blatt/online';
 import type { CharacterProfileId } from '@brett-und-blatt/physik3d/character';
 import { formatRunDelta, formatRunTime, type StoredRun } from '@brett-und-blatt/physik3d/run';
 import { KnsEmpty, KnsPage } from '@brett-und-blatt/ui';
 import type { WorldCameraMode } from '@brett-und-blatt/welt3d/light';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import { classData, loadClasses } from '../../lib/classes';
-import { useFeature } from '../../lib/features';
 import { useFigure } from '../../lib/figureStore';
 import { navigate, paths } from '../../lib/router';
 import { PeopleBand, WorldMenu, type WorldMenuSection } from '@brett-und-blatt/hud';
@@ -70,40 +67,6 @@ export function ConsoleLabor() {
   const [bestRun, setBestRun] = useState<StoredRun | null>(() => loadBestRun(laborLevelId(LABOR_DEFAULT_PROFILE)));
   const [ghostOn, setGhostOn] = useState(true);
   const [lastRun, setLastRun] = useState<{ ms: number; best: boolean } | null>(null);
-  // Klassen-Bestenliste (#1765): nur mit Schalter `speedrun-liste`, nur in einer Klasse; der Server prüft Mitgliedschaft und Vorgabe der Leitung.
-  const classes = useMemo(() => loadClasses(), []);
-  const [classCode, setClassCode] = useState<string | null>(classes[0]?.code ?? null);
-  const listOn = useFeature('speedrun-liste', classCode);
-  const [board, setBoard] = useState<RunBoard | null>(null);
-  const [boardNote, setBoardNote] = useState('');
-  const listActive = listOn && classCode !== null;
-
-  useEffect(() => {
-    setBestRun(loadBestRun(level));
-    setLastRun(null);
-  }, [level]);
-
-  const loadBoard = useCallback(async () => {
-    if (!listActive || !classCode) return;
-    const reply = await classData<{ board?: RunBoard; error?: string }>(classCode, 'runBoard', { level });
-    if (reply?.board) {
-      setBoard(reply.board);
-      setBoardNote('');
-    } else {
-      setBoard(null);
-      setBoardNote(reply?.error ?? 'Die Liste ist gerade nicht erreichbar (oder die Leitung hat Ranglisten ausgeschaltet).');
-    }
-  }, [listActive, classCode, level]);
-
-  useEffect(() => {
-    void loadBoard();
-  }, [loadBoard]);
-
-  const handleRunStart = useCallback(() => {
-    // Die Serverzeit des Starts melden; ohne Verbindung läuft der Lauf trotzdem, nur die Klassenliste bekommt ihn dann nicht.
-    if (listActive && classCode) void classData(classCode, 'runStart', { level });
-  }, [listActive, classCode, level]);
-
   const handleRunFinish = useCallback(
     (result: LaborRunResult) => {
       const better = !bestRun || result.ms < bestRun.ms;
@@ -113,22 +76,8 @@ export function ConsoleLabor() {
         saveBestRun(result.level, stored);
         setBestRun(stored);
       }
-      if (listActive && classCode && (better || !board?.mine || result.ms < board.mine.ms)) {
-        void classData<{ board?: RunBoard; error?: string }>(classCode, 'runSubmit', {
-          level: result.level,
-          ms: result.ms,
-          respawns: result.respawns,
-          replay: result.replay,
-          checkpoints: result.checkpoints,
-        }).then((reply) => {
-          if (reply?.board) {
-            setBoard(reply.board);
-            setBoardNote('');
-          } else setBoardNote(reply?.error ?? 'Die Zeit konnte der Klasse nicht gemeldet werden.');
-        });
-      }
     },
-    [bestRun, listActive, classCode, board],
+    [bestRun],
   );
 
   const handleReset = useCallback(() => {
@@ -183,38 +132,6 @@ export function ConsoleLabor() {
   return (
     <ConsoleFrame tab={null}>
       <div className="spw-shell">
-
-        {listActive && (
-          <section className="spw-stats bwl-board" aria-label="Bestenliste der Klasse" data-board>
-            <span className="spw-stat">
-              <strong>Klassenliste</strong>
-              {classes.length > 1 && (
-                <select aria-label="Klasse" value={classCode ?? ''} onChange={(e) => setClassCode(e.target.value)}>
-                  {classes.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </span>
-            {board && board.entries.length > 0 ? (
-              board.entries.map((e) => (
-                <span key={e.id} className="spw-stat" data-me={e.me || undefined}>
-                  {e.rank}. {e.avatar} {e.name}: <strong>{formatRunTime(e.ms)}</strong>
-                  {e.suspicious && ' (wird geprüft)'}
-                </span>
-              ))
-            ) : (
-              <span className="spw-stat">{boardNote || 'Noch keine Zeit in der Klasse.'}</span>
-            )}
-            {board?.mine && board.mine.rank > board.entries.length && (
-              <span className="spw-stat">
-                Du: Platz {board.mine.rank}, <strong>{formatRunTime(board.mine.ms)}</strong>
-              </span>
-            )}
-          </section>
-        )}
 
         <div className="spw-viewport">
           <WorldMenu title="Bewegungslabor" onBack={() => navigate(paths.menu)} sections={menuSections} fixed />
@@ -279,7 +196,7 @@ export function ConsoleLabor() {
               dummyNonce={dummyNonce}
               bestRun={bestRun}
               ghostOn={ghostOn}
-              onRunStart={handleRunStart}
+              onRunStart={() => undefined}
               onRunFinish={handleRunFinish}
               onCameraChange={setCameraMode}
               onReset={handleReset}

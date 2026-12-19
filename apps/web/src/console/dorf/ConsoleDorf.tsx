@@ -5,6 +5,7 @@ import { DorfFullError, enterDorf, fetchDorfStatus, type DorfStatus } from '../.
 import { GAME_SERVER } from '../../lib/online';
 import { navigate, paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
+import { pollWhileVisible } from '../../lib/pollVisible';
 
 /*
  * Eingang „Dorf betreten“ (#1837): ohne Raumcode und ohne Konto ins öffentliche Dorf Brezelbach. Der Server
@@ -19,10 +20,10 @@ export function ConsoleDorf() {
     let alive = true;
     const load = () => void fetchDorfStatus().then((s) => alive && setStatus(s));
     load();
-    const timer = window.setInterval(load, 15_000);
+    const stop = pollWhileVisible(load, 30_000);
     return () => {
       alive = false;
-      window.clearInterval(timer);
+      stop();
     };
   }, []);
 

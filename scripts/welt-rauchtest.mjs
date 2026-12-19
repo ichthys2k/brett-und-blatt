@@ -119,7 +119,7 @@ async function openWorldPage(context) {
     });
   });
   await page.goto(`${base}${routeHash}`);
-  await page.locator(`${stageSelector} canvas`).waitFor({ timeout: 25_000 });
+  await page.locator(`${stageSelector} canvas:not(.hud-minimap-canvas)`).waitFor({ timeout: 25_000 });
   await page.waitForFunction(
     (expectedId) =>
       window.__worldContext?.worldId === expectedId &&
@@ -269,8 +269,8 @@ try {
     assert(startCtx && startCtx.player, 'Desktop: __worldContext.player fehlt');
     assert(startCtx.worldId === expectedWorldId, `Desktop: unerwartete worldId=${startCtx.worldId}`);
 
-    if (target === 'kloetzchenland' || target === 'dorf') {
-      // Schnellleiste aus hud.ts (#1804): Platz 3 ist Fachwerk.
+    if (target === 'kloetzchenland') {
+      // Schnellleiste aus hud.ts (#1804): Platz 3 ist Fachwerk. Das Dorf hat seit G2 (#1967) keine Leiste.
       await page.locator('[data-hud-slot="3"]').click();
     } else {
       await page.locator(stageSelector).click();
@@ -352,7 +352,7 @@ try {
       }
       const afterBuildScore = await page.evaluate(() => window.__worldContext.player.score);
       await page.reload();
-      await page.locator(`${stageSelector} canvas`).waitFor({ timeout: 25_000 });
+      await page.locator(`${stageSelector} canvas:not(.hud-minimap-canvas)`).waitFor({ timeout: 25_000 });
       await page.waitForFunction(
         (expected) => (window.__worldContext?.player?.score ?? 0) === expected && (window.__worldContext?.tick ?? 0) > 2,
         afterBuildScore,
@@ -366,7 +366,7 @@ try {
         window.localStorage.setItem('brett-und-blatt:kloetzchenland:kreislauf', JSON.stringify({ v: 1, beutel: { fachwerk: 5 } }));
       });
       await page.reload();
-      await page.locator(`${stageSelector} canvas`).waitFor({ timeout: 25_000 });
+      await page.locator(`${stageSelector} canvas:not(.hud-minimap-canvas)`).waitFor({ timeout: 25_000 });
       await page.waitForFunction(() => (window.__worldContext?.tick ?? 0) > 5, null, { timeout: 25_000 });
       const beforeBuildScore = await page.evaluate(() => window.__worldContext?.player?.score ?? 0);
       await page.locator('[data-hud-slot="3"]').click();
@@ -380,7 +380,7 @@ try {
       );
       const afterBuildScore = await page.evaluate(() => window.__worldContext.player.score);
       await page.reload();
-      await page.locator(`${stageSelector} canvas`).waitFor({ timeout: 25_000 });
+      await page.locator(`${stageSelector} canvas:not(.hud-minimap-canvas)`).waitFor({ timeout: 25_000 });
       await page.waitForFunction(
         (expected) => (window.__worldContext?.player?.score ?? 0) === expected && (window.__worldContext?.tick ?? 0) > 2,
         afterBuildScore,

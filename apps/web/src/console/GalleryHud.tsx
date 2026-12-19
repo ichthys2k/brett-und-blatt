@@ -6,11 +6,15 @@ import {
   EventFeed,
   GoalChip,
   Hotbar,
+  InfoCard,
+  QuestChip,
+  CollectionBook,
   HudActionButton,
   HudRoot,
   KeyLegend,
   LayoutPicker,
   PeopleBand,
+  WorldChip,
   RadialMenu,
   RecipeBook,
   StatusBars,
@@ -28,6 +32,7 @@ import {
   legendEntries,
   resolveHotbar,
   runCraftQueue,
+  wearMeter,
   type Containers,
   type CraftQueue,
   type HudIntent,
@@ -312,9 +317,90 @@ export default function GalleryHud() {
           />
         </div>
       </KnsSection>
+      <KnsSection title="WorldChip" hint="Ortsanzeige oben links unter dem Menüknopf: Ortsname, Tageszeit und Wetter je als Symbol und Wort, optional ein Hinweis und der Knopf „Zurück an meinen Platz“ (G2).">
+        <div className="flex flex-wrap gap-3 p-4" data-gallery-world-chip="">
+          {(['morning', 'day', 'evening', 'night'] as const).map((id, i) => (
+            <div key={id} style={{ width: 240, height: 56 }}>
+              <WorldChip
+                place={['Brunnen', 'Marktplatz', 'Taverne', 'Schwarzes Brett'][i]!}
+                daypart={{ id, label: ['Morgen', 'Tag', 'Abend', 'Nacht'][i]! }}
+                weather={i === 2 ? { id: 'rain', label: 'Regen' } : i === 3 ? { id: 'snow', label: 'Schnee' } : i === 1 ? { id: 'cloudy', label: 'Wolken' } : null}
+                note={i === 0 ? 'Dorf 1 · 12/32' : null}
+                {...(i === 0 ? { onHome: () => feed.push('Zurück an meinen Platz') } : {})}
+              />
+            </div>
+          ))}
+        </div>
+      </KnsSection>
+      <KnsSection title="InfoCard" hint="Infokarte zu dem, was man anschaut: Name mit Art, bis zu drei Angaben und – wenn etwas nicht geht – die Sperrgründe mit dem Wort „Geht nicht“ (G4). Nur Anzeige.">
+        <div className="flex flex-wrap gap-3 p-4" data-gallery-info-card="">
+          <div style={{ width: 260 }}>
+            <InfoCard card={{ id: 'g1', kind: 'object', title: 'Dorfbrunnen', subtitle: 'Bauen · Natur', rows: [{ label: 'Größe', value: '2×2 Felder' }, { label: 'Kosten', value: '3 Sterne' }, { label: 'Deine Sterne', value: '10' }], ok: 'Passt hier.' }} />
+          </div>
+          <div style={{ width: 260 }}>
+            <InfoCard card={{ id: 'g2', kind: 'object', title: 'Brezel-Denkmal', subtitle: 'Bauen · Deko', rows: [{ label: 'Größe', value: '3×3 Felder' }, { label: 'Kosten', value: '8 Sterne' }], blocked: ['Das Feld ist schon belegt.', 'Es fehlen 5 Sterne.'] }} />
+          </div>
+          <div style={{ width: 260 }}>
+            <InfoCard card={{ id: 'g3', kind: 'person', title: 'Meisterin Maja', rows: [{ label: 'Arbeit', value: 'Bäckerin' }] }} />
+          </div>
+        </div>
+      </KnsSection>
+      <KnsSection title="QuestChip" hint="Aktive Quest der Welt: Titel, nächstes Ziel mit „n von m“ und ein Balken; nichts zählt herunter, geschafft heißt nur „geschafft“ (G5). Nur Anzeige.">
+        <div className="flex flex-wrap gap-3 p-4" data-gallery-quest-chip="">
+          <div style={{ width: 300, height: 56, position: 'relative' }}>
+            <QuestChip quest={{ id: 'g-q1', title: 'Ein Häuflein Klötzchen', giver: 'Baumeister Biber', goals: [{ id: 'a', text: 'Baue 20 Blöcke im Klötzchenland ab', n: 7, target: 20 }], more: 2 }} />
+          </div>
+          <div style={{ width: 300, height: 56, position: 'relative' }}>
+            <QuestChip quest={{ id: 'g-q2', title: 'Das erste Haus', done: true, goals: [{ id: 'a', text: 'Baue 1 Gebäude', n: 1, target: 1 }] }} />
+          </div>
+        </div>
+      </KnsSection>
+      <KnsSection title="CollectionBook" hint="Sammelbuch als Fenster: Funde, Tiere oder Bauwerke mit Mini-Icon und dem Wort „Gefunden“ bzw. „Noch offen“ (G5). Steuerkreuz und A wie in jeder Liste.">
+        <div className="p-4">
+          <GalleryCollection />
+        </div>
+      </KnsSection>
+      <KnsSection title="Abnutzungsbalken" hint="Zustand eines Werkzeugs in Stufen: volle Stufen heißen wie neu, das Wort der Stufe steht im Vorlesetext (G4). Nichts zerbricht, die Werkbank macht es kostenlos wie neu.">
+        <div className="flex flex-wrap gap-3 p-4" data-gallery-wear="">
+          {[0, 1, 2, 3].map((stage) => (
+            <div key={stage} style={{ width: 220 }}>
+              <Hotbar
+                slots={[]}
+                selected={0}
+                onSelect={() => undefined}
+                label="Werkzeug"
+                held={{ label: 'Axt Stein', icon: { kind: 'swatch', color: '#8e949b' }, meter: wearMeter(stage, ['wie neu', 'gebraucht', 'abgenutzt', 'braucht Pflege']) }}
+              />
+            </div>
+          ))}
+        </div>
+      </KnsSection>
       <Suspense fallback={null}>
         <GalleryMiniIcons />
       </Suspense>
+    </>
+  );
+}
+
+function GalleryCollection() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <KnsButton data-gallery-collection-open="" onClick={() => setOpen(true)}>
+        Sammelbuch öffnen
+      </KnsButton>
+      {open && (
+        <CollectionBook
+          onClose={() => setOpen(false)}
+          book={{
+            title: 'Sammelbuch',
+            sections: [
+              { id: 'funde', title: 'Funde', entries: [{ id: 'holz', name: 'Holz', found: true, count: 12, icon: { kind: 'item', name: 'holz' } }, { id: 'sand', name: 'Sand', found: false, icon: { kind: 'item', name: 'sand' } }] },
+              { id: 'tiere', title: 'Tiere', entries: [{ id: 'hase', name: 'Hase', found: true, icon: { kind: 'item', name: 'karotte' } }, { id: 'fuchs', name: 'Fuchs', found: false, icon: { kind: 'item', name: 'stern' } }] },
+            ],
+          }}
+        />
+      )}
     </>
   );
 }

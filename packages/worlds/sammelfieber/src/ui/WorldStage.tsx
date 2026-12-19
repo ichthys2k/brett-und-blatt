@@ -30,7 +30,11 @@ import {
   useHudPad,
   useInputDevice,
   PeopleBand,
+  ResultCard,
+  RunTrack,
   WorldMenu,
+  technikOn,
+  useBestTime,
   type CardCommand,
   type HudPlacement,
   type PeopleBandProps,
@@ -87,10 +91,16 @@ import {
   type WorldNetChannelMode,
   type WorldRoomBridge,
   VoiceMarks,
+  WorldVrBridge,
+  WorldVrButton,
+  createWorldVrStore,
+  useWorldVrPresenting,
+  type WorldVrStore,
 } from '@brett-und-blatt/welt3d';
 import { ownReactionClip, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import type { XrHudProps } from '@brett-und-blatt/hud/xr';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   Light,
   Object3D as ThreeObject3D,
@@ -713,6 +723,12 @@ function SelectionMarks({
 
 const r2 = (n: number): number => Math.round(n * 100) / 100;
 
+/** VR-HUD (H3 #1806, G6 #1971): nur in einer laufenden XR-Sitzung nachgeladen (Leitplanke 10). */
+const XrHudLazy = lazy(() => import('@brett-und-blatt/hud/xr').then((m) => ({ default: m.XrHud })));
+
+/** Was die Ansicht dem VR-HUD gibt; den Strahl-Fang ergänzt die Bühne. */
+export type SammelXrHud = Omit<XrHudProps, 'marker' | 'onCapture'>;
+
 export interface SammelStageProps {
   seed: string;
   bots: number;
@@ -742,6 +758,9 @@ export interface SammelStageProps {
   markerRef?: RefObject<SammelMarker | null>;
   /** Auswahl-Ebene und Zielschild über der Welt (nur im Befehlen). */
   overlay?: ReactNode;
+  /** VR-Sitzung der Ansicht (Knopf im Weltmenü) und Tafeln dazu (G6 #1971). */
+  vrStore?: WorldVrStore;
+  xrHud?: SammelXrHud | null;
 }
 
 /**
@@ -799,7 +818,12 @@ export function SammelStage({
   selectedRef,
   markerRef,
   overlay = null,
+  vrStore,
+  xrHud = null,
 }: SammelStageProps) {
+  const ownVrStore = useMemo(() => createWorldVrStore(), []);
+  const vr = vrStore ?? ownVrStore;
+  const vrPresenting = useWorldVrPresenting(vr);
   const stageHostRef = useRef<HTMLDivElement>(null);
   const dioramaGroupRef = useRef<Group>(null);
   const terrainGroupRef = useRef<Group>(null);
@@ -1278,6 +1302,12 @@ export function SammelStage({
           ))}
           <VoiceMarks selfPoseRef={localPoseRef} memberIds={remoteMembers.map((m) => m.id)} getPoseRef={getRemotePoseRef} />
         </group>
+        <WorldVrBridge store={vr} />
+        {vrPresenting && xrHud && (
+          <Suspense fallback={null}>
+            <XrHudLazy {...xrHud} onCapture={(hand, captured) => manager.setXrCapture(hand, captured)} />
+          </Suspense>
+        )}
       </Canvas>
 
       {overlay}
@@ -1366,6 +1396,7 @@ export function SammelWorldView({
   onReactionPick,
 }: SammelWorldViewProps) {
   const [cameraMode, setCameraMode] = useState<WorldCameraMode>('topdown');
+  const vrStore = useMemo(() => createWorldVrStore(), []);
   const [quality, setQuality] = useState<Figure3dQuality>('einfach');
   const [forceTouch, setForceTouch] = useState(false);
   const [resetNonce, setResetNonce] = useState(0);
@@ -1643,19 +1674,27 @@ export function SammelWorldView({
     lastStarsRef.current = hud.stars;
   }, [hud.teamScore, hud.stars, push]);
   useEffect(() => {
-    const stars = `Sterne ${hud.stars} von ${STAR_THRESHOLDS.length}`;
-    pin('zeit', { text: done ? `Runde zu Ende · ${stars}` : `Zeit ${formatClock(remainingMs)} · ${stars}` });
-  }, [done, hud.stars, pin, remainingMs]);
-  useEffect(() => {
     pin('helfer', mode === 'befehlen' && helpers.length === 0 ? { text: online ? 'Keine Helfer im Raum: Der Host stellt Bots ein.' : 'Keine Helfer: Oben bei „Bots“ welche dazunehmen.' } : null);
   }, [helpers.length, mode, online, pin]);
   useEffect(() => {
-    pin('leistung', hud.warnings.length > 0 ? { text: hud.warnings[0]!, tone: 'warning' } : null);
+    pin('leistung', technikOn() && hud.warnings.length > 0 ? { text: hud.warnings[0]!, tone: 'warning' } : null);
   }, [hud.warnings, pin]);
 
+  // Beste Runde auf diesem Gerät (G3 #1968): nur eigene Sterne, nie eine Liste.
+  const { best: bestRound, record: recordRound } = useBestTime('sammelfieber-runde');
+  const [roundIsBest, setRoundIsBest] = useState(false);
+  useEffect(() => {
+    if (!done) {
+      setRoundIsBest(false);
+      return;
+    }
+    const before = bestRound?.stars ?? 0;
+    if (hud.stars > 0) recordRound(Math.max(1, Math.round(hud.elapsedMs)), hud.stars);
+    setRoundIsBest(hud.stars > before);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [done]);
   const nextStar = STAR_THRESHOLDS.find((t) => t > hud.teamScore) ?? STAR_THRESHOLDS[STAR_THRESHOLDS.length - 1]!;
   const bars: StatusBar[] = [
-    { id: 'vorrat', label: 'Vorrat', value: hud.teamScore, max: nextStar, tone: 'good' },
     { id: 'korb', label: hud.carryValue > hud.carryCount ? `Korb, Wert ${hud.carryValue}` : 'Korb', value: hud.carryCount, max: CARRY_CAP, tone: 'neutral' },
   ];
   const selectedViews: SelectionUnitView[] = selection.selected.map((id) => {
@@ -1677,6 +1716,7 @@ export function SammelWorldView({
   // Weltmenü (G1 #1966): Kamera, Bots, Optionen und Raum aus der früheren Kopfzeile, gleiche Funktionen.
   const menuSections: WorldMenuSection[] = [
     { id: 'view', items: meta.cameras.map((cam) => ({ id: `cam-${cam}`, label: CAMERA_LABELS[cam], pressed: cameraMode === cam, onSelect: () => setCameraMode(cam), attrs: { 'data-camera': cam } })) },
+    { id: 'vr', items: [{ id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="sfv-btn" onEnter={() => setCameraMode('vrDiorama')} onError={(m) => push(m, 'warning')} /> }] },
     { id: 'figure', items: [{ id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on) => setQuality(on ? 'schoen' : 'einfach') }] },
     { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
     {
@@ -1746,6 +1786,32 @@ export function SammelWorldView({
           selectedRef={selectedRef}
           markerRef={markerRef}
           overlay={overlay}
+          vrStore={vrStore}
+          xrHud={{
+            spec: SAMMEL_HUD,
+            mode,
+            view: 'diorama',
+            info: {
+              goal: { title: done ? `Runde zu Ende · ${hud.stars} von ${STAR_THRESHOLDS.length} Sternen` : `Zeit ${formatClock(remainingMs)}` },
+              bars,
+              feed: feed.lines,
+            },
+            reactions: hasReactions
+              ? {
+                  tiles: reactionChoices.map((c) => ({ id: c.id, label: c.label, disabled: Boolean(c.locked) })),
+                  onPick: (id) => {
+                    onReactionPick?.(id);
+                    setRadialOpen(false);
+                  },
+                }
+              : null,
+            open: radialOpen ? 'radial' : null,
+            onOpen: (next) => setRadialOpen(next === 'radial'),
+            onAction: onHudAction,
+            onFeedback: (kind) => {
+              if (kind === 'select') onSound?.('stein-setzen');
+            },
+          }}
         />
 
         <HudRoot
@@ -1756,6 +1822,35 @@ export function SammelWorldView({
           widgets={{
             menuButton: <WorldMenu title={meta.name} onBack={onBack} sections={menuSections} />,
             people: <PeopleBand {...(people ?? { people: [] })} />,
+            run:
+              placement?.form === 'phone-landscape' && mode === 'befehlen' ? null : (
+              <RunTrack
+                phase={done ? 'finished' : 'running'}
+                timeMs={Math.min(hud.elapsedMs, ROUND_DURATION_MS)}
+                label="Sammelrunde"
+                progress={{ done: hud.teamScore, total: Math.max(nextStar, hud.teamScore), noun: 'Vorrat' }}
+                stars={{ have: hud.stars, total: STAR_THRESHOLDS.length }}
+                bestText={bestRound ? `Beste Runde: ${bestRound.stars} von ${STAR_THRESHOLDS.length} Sternen` : 'Beste Runde: noch keine'}
+                note={done ? null : `Rest ${formatClock(remainingMs)}`}
+              />
+              ),
+            result:
+              done && !dismissedResult ? (
+                <ResultCard
+                  title="Runde geschafft!"
+                  timeMs={null}
+                  rows={[{ label: 'Vorrat', value: `${hud.teamScore} Punkte` }]}
+                  stars={{ have: hud.stars, total: STAR_THRESHOLDS.length }}
+                  bestText={bestRound ? `${bestRound.stars} von ${STAR_THRESHOLDS.length} Sternen` : null}
+                  newBest={roundIsBest}
+                  note={`Sterne ab ${STAR_THRESHOLDS.join(', ')} Punkten`}
+                  team={null}
+                  againLabel="Nochmal spielen"
+                  backLabel="Weiter umschauen"
+                  onAgain={canRestart ? handleRestart : () => setDismissedResult(true)}
+                  onBack={() => setDismissedResult(true)}
+                />
+              ) : null,
             status: <StatusBars bars={bars} />,
             feed: <EventFeed lines={feed.lines} />,
             minimap: <Minimap points={mapPoints} bounds={MAP_BOUNDS} names={MAP_NAMES} onExpand={() => setMapOpen(true)} />,
@@ -1812,32 +1907,6 @@ export function SammelWorldView({
           )}
         </HudRoot>
 
-        {done && !dismissedResult && (
-          <div className="sfv-overlay" role="dialog" aria-modal="true" aria-label="Runde zu Ende">
-            <div className="bub-game-panel sfv-modal">
-              <div className="sfv-modal-head">
-                <h2 className="sfv-modal-title">Runde geschafft!</h2>
-                <span className="sfv-modal-badge">
-                  {hud.stars} von {STAR_THRESHOLDS.length} Sternen
-                </span>
-              </div>
-              <p>
-                Euer gemeinsamer Vorrat: <strong>{hud.teamScore}</strong> Punkte. Für einen Stern braucht ihr {STAR_THRESHOLDS[0]}, für zwei{' '}
-                {STAR_THRESHOLDS[1]} und für drei {STAR_THRESHOLDS[2]}.
-              </p>
-              <div className="sfv-modal-actions">
-                <button type="button" className="bub-game-button" onClick={() => setDismissedResult(true)}>
-                  Weiter umschauen
-                </button>
-                {canRestart && (
-                  <button type="button" className="bub-game-button bub-game-button-primary" onClick={handleRestart}>
-                    Nochmal spielen
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

@@ -715,6 +715,85 @@ Zonenordnung je Genre und Zielbild je Welt: [`hud-genres.md`](hud-genres.md). Um
 - **Tasten:** Die Sprechtaste ist **`P`** (`PUSH_TO_TALK_CODE`), `KeyP` ist reserviert (`isReservedInput`).
 - **Skripte:** `welt-rauchtest.mjs`, `welt-net-probe.mjs` und `welt-vr-messung.mjs` öffnen vor Kamera-, Kurs-, Raum- und
   VR-Knöpfen das Weltmenü (`menuClick`); `controller-probe.mjs` prüft Start → Weltmenü → B. Fotos: `scripts/hud-fotos.mjs`.
-- **Offen für spätere Etappen:** eigene Dorf-Belegung, Ranglisten durch eigene Zeit und Teamsumme ersetzen (Rumpelpfad,
-  Labor), Partybildschirm (G6).
+- **Offen für spätere Etappen:** Partybildschirm (G6). (Ranglisten sind seit G3 ersetzt, s. u.)
 
+**G2 (#1967): eigene Dorf-Belegung.** `DORF_HUD` (`packages/worlds/dorf/src/hud.ts`) hat keine Leiste, Behälter, Rezepte und
+Modi; `KloetzchenVariant.hud` reicht sie an die Bühne, `variant.mapBounds` schaltet die Minikarte ein. Neu in `packages/hud`:
+`HudWidgetKind` `world` und der Baustein `WorldChip` (Ort, Tageszeit und Wetter als Symbol und Wort, optionaler Hinweis und
+Knopf „Zurück an meinen Platz“; `daypartOfPhase`, `worldChipSpeech` in `light/worldChip.ts`), in allen Grundaufstellungen
+direkt unter dem Menüknopf, Vertragspunkt HUD 11 verlangt dafür `menuButton` und eine Lage oben links. Im Dorf ersetzt er
+Ortsname und Tageszeit-Wort im Leuteband; Klötzchenland übernimmt ihn erst mit G4. Schwarzes Brett, „Heute im Dorf“, Tischliste,
+Schutzblase und Klassendorf-Werkzeuge sind Einträge im Weltmenü und Fenster (`apps/web/src/console/dorf/`).
+
+**G3 (#1968): Laufleiste und Ergebniskarte statt Ranglisten.** `HudWidgetKind` `run` (`RunTrack`) und `result` (`ResultCard`):
+Die Laufleiste steht oben in der Mitte (Handy: eine Zeile mit Zeit, Zwischenzielen, Sternen und Bestzeit; sonst zwei Zeilen und ein
+Balken), die Ergebniskarte ist eine Überlagerung in der Mitte (`OVERLAY_WIDGETS`: darf Zonen zudecken, nie Bewegen-Stick und
+Daumenknöpfe; Knöpfe „Nochmal“ und „Zurück“, am Controller A und B). Beide bekommen nur Daten per Props; Zeit, Sterne
+(`starsForTime` gegen eine Richtzeit der Strecke), Teamsumme (`teamTotal`: Summe erst, wenn alle im Ziel sind; Namen nach Name oder
+Beitritt, nie nach Zeit) und Vorlesetexte stehen in `packages/hud/src/light/run.ts`. Eigene Bestzeiten liegen je Gerät unter
+`brett-und-blatt:bestzeiten` (`useBestTime`, `recordBest`: kürzere Zeit gewinnt, Sterne als Höchstwert), nie auf dem Server;
+Gipfelhüpfer und Lieferlauf behalten ihre Läufe samt Geist (`physik3d/run`). Vertragspunkte: HUD 11 (Laufleiste am oberen Rand,
+Ergebniskarte in der Mitte und nur mit Laufleiste), HUD 8 (bei 844 × 300 darf die Laufleiste fehlen, `HudRoot` legt sie dann oben
+in die Mitte). Entwicklerwerte nur mit `?technik=1` (`technikOn`). Der Rumpelpfad hat seit G3 eine eigene `RUMPEL_HUD`.
+
+**G4 (#1969): Infokarte, Minikarten, Abnutzung und Ortsanzeige.**
+- `HudWidgetKind` `info` und der Baustein `InfoCard` (`packages/hud/src/InfoCard.tsx`, Logik ohne React in `light/info.ts`:
+  `InfoCardData` mit Art `object | person | place`, Titel, bis zu drei Angaben, **Sperrgründen** und „Passt hier“; `infoCardLines`
+  gibt Sperrgründen Vorrang, `infoCardSpeech`, `infoCardKey` für die Ansage, `starCostLabel`). Nur Anzeige, nimmt keine Eingabe;
+  Sperrgründe stehen mit dem Wort „Geht nicht“ (nie nur Farbe). Lage: nach allen wichtigen Zonen, in den Grundaufstellungen unter
+  Leuteband und Karte rechts bzw. links; sie darf bei 844 × 300 und Handy quer, auf der kleinsten Bühne (360 × 640) und bei 200 %
+  Schrift fehlen (HUD 8), `HudRoot` legt sie dann schmal über die Bühne (`hud-zone-info-over`).
+- Brezelbach 3D: `villageInfoCard` (`packages/worlds/brezelbach-3d/src/infokarte.ts`, rein, nutzt `canPlaceBuilding` und
+  `effectiveBuildCost` der Bauregeln) macht aus Feld unter dem Zeiger, Werkzeug und Stand die Karte: Größe, Kosten, Sterne,
+  Sperrgründe („Das Feld ist schon belegt.“, „Es fehlen 2 Sterne.“, „Dieses Land ist noch nicht bebaubar.“, „Hier darf nur die
+  Raumleitung bauen.“); bei Drehen und Abreißen das Gebäude auf dem Feld. `Brezel3dStage.onHoverCellChange` reicht das Feld nach oben.
+- **Minikarten:** Brezelbach 3D zeigt Insel und Brezelwiese (`MAP_BOUNDS` −18…18 × −18…40) mit Bauwerken (Raute), Haltepunkten des
+  Lieferlaufs (Quadrat), Mitspielern (Ring) und dir (Dreieck); `Brezel3dHudSnapshot.pos/others` liefern die Lagen mit 4 Hz. Taste
+  `M`, am Controller Select, Antippen öffnet die große Karte. Klötzchenland (`KloetzchenVariant.mapRadius = 40`) zeigt einen
+  Ausschnitt rund um die eigene Lage, auf 4 Blöcke gerastert (`kartenAusschnitt`), die große Karte den dreifachen; nur Orte im
+  Ausschnitt (`imAusschnitt`), du und der Wegpunkt bleiben am Rand als Richtung. Klötzchenland hat dafür **keine Taste** (am
+  Controller ist keine mehr frei: LB/RB wählen, Select ist Benutzen), die Karte öffnet das Antippen (Zeiger R3).
+- **Abnutzungsbalken:** `light/meter.ts` (`SlotMeter`, `wearMeter(stufe, wörter)`, `meterSpeech`), `resolveHotbar(…, meterOf)` hängt ihn an
+  Plätze, `Hotbar` zeichnet Stufen (volle Stufen = wie neu, Wort der Stufe im Vorleser-Text und im Namen). Werkzeuge liegen in
+  Klötzchenland nicht auf der Leiste (nur Blöcke sind setzbar, das Auto-Werkzeug wählt selbst), deshalb zeigt `Hotbar.held` das
+  zuletzt benutzte Werkzeug rechts in der Namenszeile (Symbol und Balken, 600-ms-Abfrage der Stufe). Weiterhin nur Anzeige: nichts
+  zerbricht, die Werkbank macht kostenlos wie neu.
+- **Ortsanzeige in Klötzchenland:** `world` im `KLOETZCHEN_HUD`; Ort = Zone, sonst Ort in der Nähe (Truhe, Brezelstand), sonst Gelände
+  (`VOXEL_BIOME_NAMES`, nur Welten der Version 2), sonst „Klötzchenland“; Tageszeit und Wetter wie im Dorf. Der frühere
+  Tageszeit-Schriftzug und die Ortsangabe in der Kopfzeile entfallen damit (`chipOn`). Eigene Handy-Aufstellungen in `hud.ts`
+  (Ziel links unter der Ortsanzeige, enge Knopfsäule rechts; quer Ortsanzeige und Ziel neben dem Menüknopf).
+- **Reaktionen in Brezelbach 3D:** `meta.hud: true`, Aktion `radial` (G, am Controller Y; das Steuerkreuz bewegt die Figur), Knopf
+  `radialButton`, `RadialMenu` mit den Reaktionen der Web-App (`reactionChoices`, `onReactionPick`); der eigene Knopf der Web-App
+  (`WorldReactions`) entfällt dort.
+- Vertrag: HUD 8 (Infokarte darf auf den kleinsten Bühnen fehlen), Tests `packages/hud/test/info.test.tsx`,
+  `packages/worlds/brezelbach-3d/test/infokarte.test.ts`, `packages/worlds/kloetzchenland/test/wegpunkt.test.ts`.
+
+**G5 (#1970): Questanzeige und Sammelbuch.**
+- **`QuestChip`** (`packages/hud/src/QuestChip.tsx`, Logik in `light/quest.ts`): Titel der aktiven Quest, nächstes Ziel mit „n von m“ und ein
+  Balken in der Zielzone `goal` (Handy quer ohne Zielzeile). Nur Anzeige; der Vorleser sagt einen Satz, wenn Quest oder Schritt wechseln
+  (`questChipKey`), nicht bei jedem Zähler. Kein Druck: geschafft heißt „geschafft“, nichts zählt herunter, die Zahl weiterer Aufgaben
+  steht nur als Zahl im Vorlesetext. `packages/hud` kennt `packages/quests` nicht.
+- **Auswahl der Quest** liegt in der Web-App: `apps/web/src/lib/questChip.ts` (`questChipFor`: offene Quest mit `worldEvent`-Ziel in der
+  Welt nach `questWorldId`, zuerst die begonnene, sonst die erste in der Reihenfolge des Quest-Buchs; `useWorldQuestChip` liest dafür
+  `useQuestEntries`). `ConsoleWorld` reicht das Ergebnis als `quest` herein. `undefined` (Gast, Quest-Buch ausgeblendet) lässt die
+  Welt ihre eigene Anzeige zeigen: Klötzchenland die feste Kette `goalOf`, die anderen nichts. Keine neue Datenerhebung, kein
+  Serververkehr.
+- **Welten:** Klötzchenland (Bewohner-Quests `npc:…` sind eingeschlossen, weil sie `worldEvent`-Ziele haben), Dorf (neue Quest
+  `welt:dorf:tisch`, gezählt von der Web-App beim Öffnen oder Platznehmen am Tisch; eigene Handy-quer-Aufstellung `DORF_HUD.layouts`),
+  Brezelbach 3D (Zone `goal`, eigene Aufstellungen; auf dem Handy hoch bei großen Knöpfen darf sie fehlen, `HudSpec.softWidgets`,
+  `HudRoot` legt sie dann schmal unter die Kopfreihe). Gipfelhüpfer, Rumpelpfad und Sammelfieber bekommen den Chip nicht (Plan: nur
+  Klötzchenland, Dorf, Brezelbach 3D).
+- **`CollectionBook`** (`packages/hud/src/CollectionBook.tsx`, Logik in `light/collection.ts`): Fenster (`KnsDialog`) mit Abschnitten
+  (Funde, Gebastelt, Tiere bzw. Häuser, Markt, …), je Eintrag Mini-Icon aus dem gewählten Symbolsatz (`HudIcon` `item`), Name und das
+  Wort „Gefunden“ bzw. „Noch offen“ (nie nur Farbe); Zeilen sind Knöpfe, damit Steuerkreuz und A die Liste durchlaufen. Erreichbar aus
+  dem Weltmenü, Abschnitt „Diese Welt“ (Eintrag „Sammelbuch“); Start-Taste öffnet das Menü, B schließt. Keine Ränge, keine Ziele.
+- **Daten:** Klötzchenland `kloetzchenSammelbuch` (`src/sammelbuch.ts`): Funde (Gegenstände, die nicht gebastelt werden) aus
+  `gesammelt`, Gebasteltes aus `gebastelt`, Tiere (nur mit Tieren in der Welt) aus der Merkliste gesehener Arten (alle 1,5 s: Tiere
+  im Umkreis 9 Blöcke). Brezelbach 3D `brezelSammelbuch`: Katalog der Bauwerke, gebaut = steht im Dorf oder wurde einmal gesetzt. Die
+  Merkliste (`brett-und-blatt:sammelbuch`, nur Kennungen, `markCollected`/`useCollected`) liegt je Gerät, nicht im Pass und nicht auf
+  dem Server.
+- Vertrag: HUD 8 kennt `softWidgets`; Tests `packages/hud/test/quest.test.tsx`, `packages/worlds/kloetzchenland/test/sammelbuch.test.ts`,
+  `packages/worlds/brezelbach-3d/test/sammelbuch.test.ts`, `apps/web/test/questChip.test.ts`.
+- **Entscheidungen:** (1) Die Tiere des Sammelbuchs gibt es nur, wo Tiere eingeschaltet sind (`?tiere=1` bzw. `?zaehmen=1`). (2) „Bauwerke“
+  in Klötzchenland heißen „Gebastelt“, denn gesetzte Blöcke sind dort Funde; Bauwerke im Sinn des Katalogs gibt es in Brezelbach 3D.
+  (3) Das Dorf bekam eine eigene eingebaute Quest, weil es sonst keine Welt-Quest hatte.

@@ -15,7 +15,6 @@ import {
   type WorldSensorEvent,
   type WorldStepInfo,
 } from '@brett-und-blatt/physik3d';
-import { formatRunTime } from '@brett-und-blatt/physik3d/run';
 import { ServerClock, buildVoxelBoxes, type BuiltVoxelObject } from '@brett-und-blatt/welt3d';
 import type { ClientMessage } from '@brett-und-blatt/online';
 import { useFrame } from '@react-three/fiber';
@@ -447,56 +446,3 @@ export function useLieferlauf(teleportRef: RefObject<Vec3 | null>, hooks?: World
   return { view, start, cancel, handleStep, handleSensorEvent };
 }
 
-const formatBest = (ms: number | null): string => (ms === null ? 'noch keine' : formatRunTime(ms));
-
-/** Kleine Anzeige oben rechts in der Bühne: Start, Zeit, Haltepunkte, Bestzeit. */
-export function LieferlaufPanel({
-  view,
-  onStart,
-  onCancel,
-}: {
-  view: LieferlaufView;
-  onStart: () => void;
-  onCancel: () => void;
-}) {
-  const active = view.status !== 'idle';
-  return (
-    <div className="b3d-lauf" data-lauf-status={view.status} role="group" aria-label="Brezel-Lieferlauf">
-      {!active && (
-        <button type="button" className="b3d-btn b3d-lauf-btn" data-action="lauf-start" onClick={onStart}>
-          Lieferlauf starten
-        </button>
-      )}
-      {active && (
-        <div className="b3d-lauf-body" aria-live="polite">
-          <span className="b3d-lauf-time" data-lauf-time>
-            {view.status === 'arming' ? 'Zum Start …' : formatRunTime(view.ms)}
-          </span>
-          {view.status === 'ready' && <span className="b3d-lauf-line">Bereit: lauf los, die Uhr startet mit deiner ersten Bewegung.</span>}
-          {view.status === 'running' && (
-            <span className="b3d-lauf-line">
-              Haltepunkt {view.reached}/{view.total}
-              {view.respawns > 0 ? ` · ${view.respawns}× zum letzten Haltepunkt zurück` : ''}
-              {view.goalBlocked ? ' · erst alle Haltepunkte, dann die Aussicht' : ''}
-            </span>
-          )}
-          {view.status === 'finished' && (
-            <span className="b3d-lauf-line">{view.newBest ? 'Geliefert, neue Bestzeit!' : 'Geliefert!'}</span>
-          )}
-          <span className="b3d-lauf-line">Bestzeit: {formatBest(view.bestMs)}</span>
-          <span className="b3d-lauf-row">
-            {view.status === 'finished' && (
-              <button type="button" className="b3d-btn b3d-lauf-btn" data-action="lauf-start" onClick={onStart}>
-                Nochmal
-              </button>
-            )}
-            <button type="button" className="b3d-btn b3d-lauf-btn" data-action="lauf-cancel" onClick={onCancel}>
-              {view.status === 'finished' ? 'Schließen' : 'Abbrechen'}
-            </button>
-          </span>
-        </div>
-      )}
-      {view.notice && <span className="b3d-lauf-line b3d-lauf-notice">{view.notice}</span>}
-    </div>
-  );
-}

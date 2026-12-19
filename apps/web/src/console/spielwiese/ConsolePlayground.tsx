@@ -3,7 +3,7 @@ import { AVATARS } from '@brett-und-blatt/online';
 import { KnsEmpty, KnsPage, askAlert, askText } from '@brett-und-blatt/ui';
 import type { WorldCameraMode, WorldNetChannelMode } from '@brett-und-blatt/welt3d/light';
 import { Suspense, lazy, useCallback, useMemo, useState } from 'react';
-import { PeopleBand, WorldMenu, type WorldMenuSection } from '@brett-und-blatt/hud';
+import { PeopleBand, WorldMenu, technikOn, type WorldMenuSection } from '@brett-und-blatt/hud';
 import { useFigure } from '../../lib/figureStore';
 import { useWorldPeople } from '../welten/worldPeople';
 import { GAME_SERVER, createRoom, useRoomConnection } from '../../lib/online';
@@ -168,9 +168,10 @@ export function ConsolePlayground({ code, forceFallback = false }: ConsolePlaygr
       title: 'Messwerte',
       items: [
         { id: 'clip', label: 'Figur', value: `${hud.clip} · ${hud.grounded ? 'Boden' : 'Luft'}` },
-        { id: 'technik', label: 'Bilder je Sekunde, Aufrufe, Dreiecke, Lichter', value: `${hud.fps} · ${hud.drawCalls} · ${hud.triangles} · ${hud.lights}` },
+        // Entwicklerwerte nur mit `?technik=1` (G3 #1968).
+        ...(technikOn() ? [{ id: 'technik', label: 'Bilder je Sekunde, Aufrufe, Dreiecke, Lichter', value: `${hud.fps} · ${hud.drawCalls} · ${hud.triangles} · ${hud.lights}` }] : []),
         ...(!hud.physicsReady ? [{ id: 'physik', label: 'Physik lädt...' }] : []),
-        ...(hud.warnings.length > 0 ? [{ id: 'warnung', label: hud.warnings[0]! }] : []),
+        ...(technikOn() && hud.warnings.length > 0 ? [{ id: 'warnung', label: hud.warnings[0]! }] : []),
       ],
     },
   ];

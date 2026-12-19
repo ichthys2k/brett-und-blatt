@@ -1,4 +1,4 @@
-import { teamsFor } from '@brett-und-blatt/engine';
+import { teamsFor, timePresetsOf } from '@brett-und-blatt/engine';
 import type { ClientMessage, LobbySeat, MemberInfo, RoomMessage } from '@brett-und-blatt/online';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { QrCode } from '../../components/OnlineParts';
@@ -6,7 +6,7 @@ import { t } from '../../i18n';
 import { announceAvatar } from '../../lib/avatar-sounds';
 import { avatarLargeUrl } from '../../lib/avatarArt';
 import { botAvatar, botName, botPortraitUrl } from '../../lib/botPortraits';
-import { PARTY_TEAM_ICONS, allSeated, countdownLeft, partyColumns, seatOfMember, waitingMembers, wanderPath } from '../../lib/partyLobby';
+import { PARTY_TEAM_ICONS, allSeated, countdownLeft, lobbyFacts, partyColumns, seatOfMember, waitingMembers, wanderPath } from '../../lib/partyLobby';
 import type { LoadedGame } from '../../lib/registry';
 import { paths } from '../../lib/router';
 import { useLobbyMusic } from '../../lib/music';
@@ -36,8 +36,8 @@ function dropAt(x: number, y: number): Drop | null {
 function Portrait({ avatar, className = '' }: { avatar: string; className?: string }) {
   const url = avatar.startsWith('bot:') ? botPortraitUrl(avatar) : avatarLargeUrl(avatar);
   return (
-    <span className={`bub-party-portrait ${className}`} aria-hidden="true">
-      {url ? <img src={url} alt="" draggable={false} /> : <span className="bub-party-emoji">{avatar.startsWith('bot:') ? '🤖' : avatar}</span>}
+    <span className={`bub-plobby-portrait ${className}`} aria-hidden="true">
+      {url ? <img src={url} alt="" draggable={false} /> : <span className="bub-plobby-emoji">{avatar.startsWith('bot:') ? '🤖' : avatar}</span>}
     </span>
   );
 }
@@ -47,7 +47,7 @@ function Confetti({ burst }: { burst: number }) {
   const pieces = useMemo(() => Array.from({ length: 28 }, (_, i) => ({ i, x: (i * 37) % 100, d: (i * 53) % 60, hue: (i * 47) % 360, r: (i * 71) % 360 })), []);
   if (burst === 0 || reducedMotion()) return null;
   return (
-    <div key={burst} className="bub-party-confetti" aria-hidden="true">
+    <div key={burst} className="bub-plobby-confetti" aria-hidden="true">
       {pieces.map((p) => (
         <span key={p.i} style={{ '--x': `${p.x}%`, '--d': `${p.d / 100}s`, '--h': p.hue, '--r': `${p.r}deg` } as CSSProperties} />
       ))}
@@ -80,6 +80,15 @@ export function PartyLobby({ room, game, canLead, serverOffset, send }: Props) {
   const ready = game !== null && filled >= game.info.players.min && humansMissing <= 0;
   const full = allSeated(lobby.seats) && humansSeated > 0;
   const openSeats = lobby.seats.length - filled;
+  const facts = lobbyFacts({
+    hostId: room.hostId,
+    members: room.members,
+    knocks: room.knocks ?? [],
+    options: lobby.options,
+    time: lobby.time,
+    optionSpecs: game?.module.options ?? [],
+    hasClock: game !== null && timePresetsOf(game.module, lobby.options)[lobby.time].kind !== 'none',
+  });
 
   // Neue Mitglieder: Einflug, Band „… ist da!“, Tierlaut. Nicht beim Öffnen und nicht beim Wiederverbinden.
   const known = useRef<Set<string> | null>(null);
@@ -226,22 +235,22 @@ export function PartyLobby({ room, game, canLead, serverOffset, send }: Props) {
       seat.kind === 'bot' ? (
         <>
           <Portrait avatar={botAvatar(lobby.gameId)} />
-          <span className="bub-party-name">{botName(lobby.gameId)}</span>
+          <span className="bub-plobby-name">{botName(lobby.gameId)}</span>
         </>
       ) : m ? (
         <>
-          <Portrait avatar={m.avatar} className={m.connected ? '' : 'bub-party-away'} />
-          <span className="bub-party-name">{m.name}</span>
+          <Portrait avatar={m.avatar} className={m.connected ? '' : 'bub-plobby-away'} />
+          <span className="bub-plobby-name">{m.name}</span>
         </>
       ) : (
         <>
-          <span className="bub-party-portrait bub-party-empty" aria-hidden="true">
+          <span className="bub-plobby-portrait bub-plobby-empty" aria-hidden="true">
             ＋
           </span>
-          <span className="bub-party-name">{t('display.party.free')}</span>
+          <span className="bub-plobby-name">{t('display.party.free')}</span>
         </>
       );
-    const className = `bub-party-seat ${m ? 'bub-party-taken' : seat.kind === 'bot' ? 'bub-party-bot' : 'bub-party-open'} ${m && picked === m.id ? 'bub-party-picked' : ''} ${picked ? 'bub-party-target' : ''}`;
+    const className = `bub-plobby-seat ${m ? 'bub-plobby-taken' : seat.kind === 'bot' ? 'bub-plobby-bot' : 'bub-plobby-open'} ${m && picked === m.id ? 'bub-plobby-picked' : ''} ${picked ? 'bub-plobby-target' : ''}`;
     // Schlüssel mit dem Sitzenden: Wechselt er, springt das Schild neu auf.
     const key = `${index}:${seat.kind === 'human' ? (seat.memberId ?? 'frei') : 'bot'}`;
     return canLead ? (
@@ -256,56 +265,72 @@ export function PartyLobby({ room, game, canLead, serverOffset, send }: Props) {
   };
 
   return (
-    <main className="bub-party" data-lead={canLead || undefined} data-motion={motion || undefined}>
-      <div className="bub-party-lights" aria-hidden="true" />
-      <header className="bub-party-head">
-        <span className="bub-party-game">{game ? `${game.info.emoji} ${game.info.name}` : t('display.noGame')}</span>
-        <span className="bub-party-count">{t('display.party.here', { n: humansSeated + waiting.length, m: Math.max(lobby.seats.length, humansSeated + waiting.length) })}</span>
+    <main className="bub-plobby" data-lead={canLead || undefined} data-motion={motion || undefined}>
+      <div className="bub-plobby-lights" aria-hidden="true" />
+      <header className="bub-plobby-head">
+        <span className="bub-plobby-game">{game ? `${game.info.emoji} ${game.info.name}` : t('display.noGame')}</span>
+        <span className="bub-plobby-count">{t('display.party.here', { n: humansSeated + waiting.length, m: Math.max(lobby.seats.length, humansSeated + waiting.length) })}</span>
+        <ul className="bub-plobby-facts" aria-label={t('display.party.facts')}>
+          {facts.leader && <li className="bub-plobby-fact">{t('display.party.leader', { name: facts.leader })}</li>}
+          {facts.time && <li className="bub-plobby-fact">{t(`time.${facts.time}` as never)}</li>}
+          {facts.rules.map((rule) => (
+            <li key={rule} className="bub-plobby-fact">
+              {rule}
+            </li>
+          ))}
+          {facts.vr > 0 && <li className="bub-plobby-fact">{t('display.party.vr', { n: facts.vr })}</li>}
+          {facts.voice > 0 && <li className="bub-plobby-fact">{t('display.party.voice', { n: facts.voice })}</li>}
+        </ul>
       </header>
 
-      <aside className="bub-party-join">
-        <p className="bub-party-join-text">{t('display.join')}</p>
-        <div className="bub-party-qr">
+      <aside className="bub-plobby-join">
+        <p className="bub-plobby-join-text">{t('display.join')}</p>
+        <div className="bub-plobby-qr">
           <QrCode text={link} label={`${t('online.qr')}: ${link}`} />
         </div>
-        <p className="bub-party-host">{window.location.host}</p>
-        <p className="bub-party-code" aria-label={`${t('online.room')} ${room.code}`}>
+        <p className="bub-plobby-host">{window.location.host}</p>
+        <p className="bub-plobby-code" aria-label={`${t('online.room')} ${room.code}`}>
           {room.code}
         </p>
       </aside>
 
-      <section className="bub-party-stage">
-        <div className={`bub-party-columns bub-party-cols-${columns.length}`}>
+      <section className="bub-plobby-stage">
+        <div className={`bub-plobby-columns bub-plobby-cols-${columns.length}`}>
           {columns.map((column) => (
-            <div key={column.team ?? 'alle'} className="bub-party-column" data-team={column.team ?? undefined}>
+            <div key={column.team ?? 'alle'} className="bub-plobby-column" data-team={column.team ?? undefined}>
               {column.team !== null && (
-                <h2 className="bub-party-team">
+                <h2 className="bub-plobby-team">
                   {PARTY_TEAM_ICONS[column.team] ?? '●'} {teams?.names[column.team] ?? t('display.party.team', { n: column.team + 1 })}
                 </h2>
               )}
-              <div className="bub-party-seats" role={canLead ? undefined : 'list'} data-many={lobby.seats.length > 10 || undefined}>
+              <div className="bub-plobby-seats" role={canLead ? undefined : 'list'} data-many={lobby.seats.length > 10 || undefined}>
                 {column.seats.map(seatCard)}
               </div>
             </div>
           ))}
         </div>
 
-        <div className={`bub-party-meadow ${picked ? 'bub-party-target' : ''}`} data-party-drop="wait" aria-label={t('display.party.waiting')}>
-          <span className="bub-party-meadow-label">{picked && seatOfMember(lobby.seats, picked) >= 0 ? t('display.party.dropHere') : t('display.party.waiting')}</span>
+        <div className={`bub-plobby-meadow ${picked ? 'bub-plobby-target' : ''}`} data-party-drop="wait" aria-label={t('display.party.waiting')}>
+          <span className="bub-plobby-meadow-label">{picked && seatOfMember(lobby.seats, picked) >= 0 ? t('display.party.dropHere') : t('display.party.waiting')}</span>
           {canLead && picked && seatOfMember(lobby.seats, picked) >= 0 && (
-            <button type="button" className="bub-party-meadow-drop" onClick={() => place(picked, 'wait')}>
+            <button type="button" className="bub-plobby-meadow-drop" onClick={() => place(picked, 'wait')}>
               ⬇ {t('display.party.dropHere')}
             </button>
           )}
-          {waiting.length === 0 && <span className="bub-party-meadow-empty">{t('display.party.waitingEmpty')}</span>}
+          {facts.knockers.length > 0 && (
+            <span className="bub-plobby-knock" role="status">
+              {t('display.party.knocking', { names: facts.knockers.join(', ') })}
+            </span>
+          )}
+          {waiting.length === 0 && <span className="bub-plobby-meadow-empty">{t('display.party.waitingEmpty')}</span>}
           {waiting.map((m, slot) => {
             const path = wanderPath(m.id, slot, waiting.length);
             const style = { '--x': `${path.x}%`, '--y': `${path.y}%`, '--range': `${path.range}vw`, '--walk': `${path.walk}s`, '--hop': `${path.hop}s`, '--delay': `${path.delay}s` } as CSSProperties;
-            const className = `bub-party-walker ${fresh.has(m.id) ? 'bub-party-fresh' : ''} ${picked === m.id ? 'bub-party-picked' : ''}`;
+            const className = `bub-plobby-walker ${fresh.has(m.id) ? 'bub-plobby-fresh' : ''} ${picked === m.id ? 'bub-plobby-picked' : ''}`;
             const inner = (
-              <span className="bub-party-hopper">
+              <span className="bub-plobby-hopper">
                 <Portrait avatar={m.avatar} />
-                <span className="bub-party-name">{m.name}</span>
+                <span className="bub-plobby-name">{m.name}</span>
               </span>
             );
             return canLead ? (
@@ -321,34 +346,34 @@ export function PartyLobby({ room, game, canLead, serverOffset, send }: Props) {
         </div>
       </section>
 
-      <footer className="bub-party-foot">
-        <div className="bub-party-ticker" aria-live="polite">
+      <footer className="bub-plobby-foot">
+        <div className="bub-plobby-ticker" aria-live="polite">
           {arrivals.map((a) => (
-            <span key={`${a.id}:${a.at}`} className="bub-party-arrival">
+            <span key={`${a.id}:${a.at}`} className="bub-plobby-arrival">
               🎉 {t('display.party.arrived', { name: a.name })}
             </span>
           ))}
-          {arrivals.length === 0 && full && <span className="bub-party-arrival bub-party-allhere">🥳 {t('display.party.allHere')}</span>}
-          {arrivals.length === 0 && !full && canLead && <span className="bub-party-hint">{pickedName ? t('display.party.picked', { name: pickedName }) : t('display.party.leadHint')}</span>}
+          {arrivals.length === 0 && full && <span className="bub-plobby-arrival bub-plobby-allhere">🥳 {t('display.party.allHere')}</span>}
+          {arrivals.length === 0 && !full && canLead && <span className="bub-plobby-hint">{pickedName ? t('display.party.picked', { name: pickedName }) : t('display.party.leadHint')}</span>}
         </div>
         {canLead && (
-          <div className="bub-party-actions">
+          <div className="bub-plobby-actions">
             {teamCount >= 2 && (
-              <button type="button" className="bub-party-button" onClick={() => send({ type: 'shuffleTeams' })}>
+              <button type="button" className="bub-plobby-button" onClick={() => send({ type: 'shuffleTeams' })}>
                 🔀 {t('display.party.shuffle')}
               </button>
             )}
             {openSeats > 0 && game && (
-              <button type="button" className="bub-party-button" onClick={() => send({ type: 'fillSeats' })}>
+              <button type="button" className="bub-plobby-button" onClick={() => send({ type: 'fillSeats' })}>
                 🤖 {t('display.party.fill')}
               </button>
             )}
             {left === null ? (
-              <button type="button" className="bub-party-button bub-party-go" disabled={!ready} title={ready ? undefined : t('display.party.notReady')} onClick={() => send({ type: 'countdown', on: true })}>
+              <button type="button" className="bub-plobby-button bub-plobby-go" disabled={!ready} title={ready ? undefined : t('display.party.notReady')} onClick={() => send({ type: 'countdown', on: true })}>
                 ▶ {t('display.party.start')}
               </button>
             ) : (
-              <button type="button" className="bub-party-button" onClick={() => send({ type: 'countdown', on: false })}>
+              <button type="button" className="bub-plobby-button" onClick={() => send({ type: 'countdown', on: false })}>
                 ✋ {t('display.party.cancel')}
               </button>
             )}
@@ -357,14 +382,14 @@ export function PartyLobby({ room, game, canLead, serverOffset, send }: Props) {
       </footer>
 
       {drag && (
-        <span className="bub-party-ghost" style={{ left: drag.x, top: drag.y }} aria-hidden="true">
+        <span className="bub-plobby-ghost" style={{ left: drag.x, top: drag.y }} aria-hidden="true">
           <Portrait avatar={drag.avatar} />
         </span>
       )}
       <Confetti burst={burst} />
       {left !== null && (
-        <div className="bub-party-countdown" role="status" aria-live="assertive">
-          <span key={left} className="bub-party-number">
+        <div className="bub-plobby-countdown" role="status" aria-live="assertive">
+          <span key={left} className="bub-plobby-number">
             {left > 0 ? left : t('display.party.go')}
           </span>
         </div>

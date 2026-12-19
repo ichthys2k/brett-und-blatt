@@ -1,6 +1,9 @@
+import { bindingsFor, hudContractChecks } from '@brett-und-blatt/hud/light';
 import { worldContractChecks } from '@brett-und-blatt/welt3d/light';
 import { describe, expect, it } from 'vitest';
+import { DORF_HUD } from '../src/hud';
 import { DORF_SEED, meta, worldModule } from '../src/index';
+import { DORF_VARIANT } from '../src/variante';
 
 describe('Dorf Brezelbach Vertragsprüfungen (worldContractChecks)', () => {
   for (const check of worldContractChecks(worldModule, {
@@ -52,3 +55,38 @@ function worldContractInput() {
     sprintHeld: false,
   };
 }
+
+describe('HUD-Vertrag des Dorfs (G2 #1967)', () => {
+  for (const check of hudContractChecks(DORF_HUD, { world: 'dorf' })) it(check.name, check.run);
+
+  it('hat eine eigene Belegung ohne Leiste, Beutel, Rezepte und Bauen', () => {
+    expect(DORF_VARIANT.hud).toBe(DORF_HUD);
+    expect(DORF_HUD.hotbars).toEqual([]);
+    expect(DORF_HUD.containers).toEqual([]);
+    expect(DORF_HUD.recipes ?? []).toEqual([]);
+    expect(DORF_HUD.modes.map((m) => m.id)).toEqual(['laufen']);
+    for (const w of ['hotbar', 'bagButton', 'modeButton', 'commandCard', 'selection'] as const) expect(DORF_HUD.widgets).not.toContain(w);
+    for (const id of ['bag', 'mode', 'secondary', 'use', 'drehen', 'werkzeug']) expect(DORF_HUD.actions.find((a) => a.id === id)).toBeUndefined();
+  });
+
+  it('zeigt die Quest des Dorfs in der Zielzone (G5)', () => {
+    expect(DORF_HUD.widgets).toContain('goal');
+  });
+
+  it('hat Menü, Leuteband, Ortsanzeige, Minikarte und Reaktionen', () => {
+    for (const w of ['menuButton', 'people', 'world', 'minimap', 'radialButton', 'feed'] as const) expect(DORF_HUD.widgets).toContain(w);
+    expect(DORF_VARIANT.mapBounds).toBeDefined();
+  });
+
+  it('höchstens drei Daumenknöpfe: Springen, Benutzen, Hinsetzen', () => {
+    expect(DORF_HUD.modes[0]!.touchActions).toEqual(['jump', 'benutzen', 'sitzen']);
+  });
+
+  it('Karte auf M und Steuerkreuz hoch, Hinsetzen auf E, Tischspiel auf T', () => {
+    const kb = bindingsFor(DORF_HUD, 'laufen', 'keyboard');
+    expect(kb.find((b) => b.input === 'key:KeyM')?.action).toBe('map');
+    expect(kb.find((b) => b.input === 'key:KeyE')?.action).toBe('sitzen');
+    expect(kb.find((b) => b.input === 'key:KeyT')?.action).toBe('tisch');
+    expect(bindingsFor(DORF_HUD, 'laufen', 'gamepad').find((b) => b.input === 'pad:dpad-up')?.action).toBe('map');
+  });
+});
