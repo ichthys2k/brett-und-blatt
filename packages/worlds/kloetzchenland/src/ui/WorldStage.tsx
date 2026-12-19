@@ -972,6 +972,7 @@ function KloetzchenSceneController({
         if (gestossen.applied) {
           charNow = gestossen.state;
           parcoursLetzterTrefferRef.current = jetzt;
+          onSound?.('parcours-stups');
         }
       }
       parcours.onAnsicht(jetzt);
@@ -2760,11 +2761,15 @@ export function KloetzchenStage({
           if (angelAktion(angelPhase(lauf, jetzt)) === 'auswerfen') {
             angelRef.current = angelAuswerfen(lauf, jetzt);
             sendEmoteRef.current('angeln');
+            onSound?.('angeln-wurf');
           } else {
             const r = angelEinholen(lauf, jetzt);
             angelRef.current = r.lauf;
             // Der Fang ist nur ein Jubel-Emote: kein Zählen, kein Beutel, keine Wertung.
-            if (r.fang) sendEmoteRef.current('jubeln');
+            if (r.fang) {
+              sendEmoteRef.current('jubeln');
+              onSound?.('angeln-fang');
+            }
           }
           onAngelChangeRef.current?.(angelPhase(angelRef.current!, jetzt), angelRef.current!.stelle);
           return true;
@@ -2782,7 +2787,7 @@ export function KloetzchenStage({
         return true;
       },
     };
-  }, [angelnOn]);
+  }, [angelnOn, onSound]);
 
   const sendEmoteRef = useRef<(id: string) => void>(() => undefined);
 
@@ -2808,13 +2813,15 @@ export function KloetzchenStage({
           const update = saveBestTime(BESTZEIT_KEY, lauf.zeitMs, sterne);
           parcoursErgebnisRef.current = parcoursErgebnisText(lauf.zeitMs, sterne, vorher, update.newBest && vorher !== null);
           sendEmoteRef.current('jubeln');
+          onSound?.('parcours-ziel');
         } else if (ereignis === 'start') {
           parcoursErgebnisRef.current = null;
+          onSound?.('parcours-start');
         }
         melden(jetzt);
       },
     };
-  }, [parcoursOn]);
+  }, [parcoursOn, onSound]);
   const sendPhraseRef = useRef<(id: number) => void>(() => undefined);
 
   /** Raumleitung bzw. allein (3.G): Wunsch an ein Tier anwenden, neuer Stand ins Dokument und an alle im Raum. */
@@ -3512,7 +3519,10 @@ export function KloetzchenStage({
             } else onSitChangeRef.current?.(false);
           }}
           angelRef={angelRef}
-          onAngelPhase={(phase) => onAngelChangeRef.current?.(phase, angelRef.current?.stelle ?? null)}
+          onAngelPhase={(phase) => {
+            if (phase === 'beisst') onSound?.('angeln-biss');
+            onAngelChangeRef.current?.(phase, angelRef.current?.stelle ?? null);
+          }}
           parcours={parcoursSteuer}
           onRideEnd={(why) => endRide(why)}
           kreislauf={kreislauf}
