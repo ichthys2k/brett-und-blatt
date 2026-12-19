@@ -20,16 +20,16 @@
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",
-    "@dimforge/rapier3d-compat": "0.19.2",
-    "@react-three/fiber": "9.8.1",
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "@react-three/fiber": "9.8.2",
     "@react-three/rapier": "2.2.0",
-    "three": "0.186.1"
+    "three": "0.187.0"
   },
   "peerDependencies": {
     "react": "^19.3.0"
   },
   "devDependencies": {
-    "@types/three": "0.186.0",
+    "@types/three": "0.187.0",
     "react": "^19.3.1"
   }
 }
