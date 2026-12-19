@@ -61,6 +61,7 @@ import {
   PLACEABLE_VOXEL_BLOCKS,
   WORLD_POSE_FLAG_GROUNDED,
   WORLD_POSE_FLAG_PET,
+  WORLD_POSE_FLAG_SIT,
   WORLD_POSE_FLAG_SPRINT,
   WORLD_POSE_FLAG_WAVE,
   WorldCameraRig,
@@ -140,6 +141,8 @@ import { createKisteNet, KISTE_STORAGE_KEY, type KisteNet } from '../kiste';
 import { assignLeiste, isLeisteItem, LEISTE_ITEMS, loadKreislaufWithInventory, loadLeiste, onBeutelChange, sameBeutel, saveKreislaufWithInventory, saveLeiste } from '../inventar';
 import { MiningFx } from './miningFx';
 import { WorldAnimals } from './WorldAnimals';
+import { PlatzProps, type SitzKarte } from './PlatzProps';
+import { SITZ_GLEITEN, naechsterSitz, nahBeiTafel, platzEnabled, sitzAn, sollAufstehen, tafelAnsicht, tafelAnzahl, type PortalId, type Sitz, type SitzHalt } from '../platz';
 import { animalsEnabled, ANIMALS_SWITCH_KEY } from '../tiere';
 import {
   DAY_NIGHT_SWITCH_KEY,
@@ -365,6 +368,8 @@ export interface KloetzchenStageProps {
   zusammen?: Zusammen;
   /** Der Zustand von Highfive oder Gruppe hat sich geändert (Oberfläche neu zeichnen). */
   onSocialChange?: () => void;
+  /** Die eigene Figur setzt sich oder steht auf (L5 #1872). */
+  onSitChange?: (sitzt: boolean) => void;
 }
 
 /** Handlungen der Bühne, die Knöpfe außerhalb der Leinwand auslösen. */
@@ -385,6 +390,14 @@ export interface KloetzchenActions {
     acceptGroup: (id: string) => void;
     leaveGroup: () => void;
     offerRoom: (code: string) => void;
+  };
+  /** Sitzplätze (L5 #1872): nächster freier Sitz in Reichweite und Hinsetzen bzw. Aufstehen. */
+  sitzen: {
+    naechster: (x: number, z: number) => Sitz | null;
+    umschalten: () => void;
+    sitzt: () => boolean;
+    /** Zahl der Personen im Umkreis der Tafel (eigene eingeschlossen, Ausgeblendete nicht). */
+    tafelAnzahl: () => number;
   };
 }
 
@@ -469,6 +482,10 @@ interface KloetzchenSceneControllerProps {
   /** Schutzblase an (#1837): nur im öffentlichen Dorf mit eingeschaltetem Gerätewert. */
   bubbleRef: RefObject<boolean>;
   getRemoteFadeRef: (id: string) => RefObject<number>;
+  /** Eigener Sitzplatz (L5 #1872): Ziel und Fortschritt; `null` = steht. */
+  sitRef: RefObject<SitzHalt | null>;
+  /** Die Person steht auf (Bewegung oder Sprung): die Bühne meldet es der Oberfläche. */
+  onStand: () => void;
   kreislauf: KreislaufBridge | null;
   onStream?: (px: number, pz: number) => void;
   onSound?: (name: SoundName) => void;
@@ -506,6 +523,8 @@ function KloetzchenSceneController({
   ownEmoteRef,
   bubbleRef,
   getRemoteFadeRef,
+  sitRef,
+  onStand,
   kreislauf,
   onStream,
   onSound,
@@ -596,7 +615,29 @@ function KloetzchenSceneController({
     const pending = pendingEdgesRef.current;
     pending.jump ||= sample.input.jumpPressed;
     pending.action ||= Boolean(sample.input.actionPressed) && !modeKeyJustPressed;
-    const motionInput = { ...sample.input, jumpPressed: pending.jump, actionPressed: pending.action };
+    let motionInput = { ...sample.input, jumpPressed: pending.jump, actionPressed: pending.action };
+    // Sitzen (L5 #1872): Bewegung oder Sprung stehen auf; sonst gleitet die Figur zum Platz und bleibt dort.
+    if (sitRef.current && sollAufstehen(sample.input.move, sample.input.jumpPressed)) {
+      sitRef.current = null;
+      onStand();
+    }
+    const sitting = sitRef.current;
+    let glideVel: [number, number, number] | null = null;
+    if (sitting) {
+      const dx = sitting.x - charNow.pos[0];
+      const dz = sitting.z - charNow.pos[2];
+      const dist = Math.hypot(dx, dz);
+      const stepLen = SITZ_GLEITEN * dt;
+      if (dist <= Math.max(0.02, stepLen)) {
+        sitting.angekommen = true;
+        charNow = { ...charNow, pos: [sitting.x, sitting.y, sitting.z], vel: [0, 0, 0] };
+      } else {
+        sitting.angekommen = false;
+        glideVel = [(dx / dist) * SITZ_GLEITEN, 0, (dz / dist) * SITZ_GLEITEN];
+        charNow = { ...charNow, pos: [charNow.pos[0] + (dx / dist) * stepLen, sitting.y, charNow.pos[2] + (dz / dist) * stepLen], vel: glideVel };
+      }
+      motionInput = { ...motionInput, move: [0, 0], jumpPressed: false, actionPressed: false };
+    }
     const frame = stepVoxelMotionFrame(
       charNow,
       stepAccRef.current,
@@ -608,7 +649,10 @@ function KloetzchenSceneController({
     );
     stepAccRef.current = frame.accumulator;
     if (frame.steps > 0) pendingEdgesRef.current = { jump: false, action: false };
-    const nextChar = frame.state;
+    let nextChar = frame.state;
+    if (sitting) {
+      nextChar = { ...nextChar, pos: [charNow.pos[0], charNow.pos[1], charNow.pos[2]], vel: glideVel ?? [0, 0, 0] };
+    }
     if (frame.bounced) onSound?.('stein-setzen');
     if (transportNow && selfId && nextChar.motion) {
       pushSenderRef.current = tickPushSender(pushSenderRef.current, dt * 1000);
@@ -631,7 +675,9 @@ function KloetzchenSceneController({
     });
 
     const speedXZ = Math.hypot(nextChar.vel[0], nextChar.vel[2]);
-    if (cameraMode === 'first' || (cameraMode === 'vrDiorama' && vrEgoComfort)) {
+    if (sitting?.angekommen && !(cameraMode === 'first' || (cameraMode === 'vrDiorama' && vrEgoComfort))) {
+      pose.yaw = sitting.yaw;
+    } else if (cameraMode === 'first' || (cameraMode === 'vrDiorama' && vrEgoComfort)) {
       pose.yaw = viewYaw + Math.PI;
     } else if (speedXZ > 0.15) {
       pose.yaw = approachAngle(pose.yaw, Math.atan2(nextChar.vel[0], nextChar.vel[2]), dt * 12);
@@ -654,6 +700,7 @@ function KloetzchenSceneController({
     // Eigenes Emote (#1714): spielt die Aktion kurz, auch wenn nichts gebaut wird.
     const ownEmote = ownEmoteRef.current;
     if (ownEmote && Date.now() < ownEmote.until) pose.action ??= ownEmote.action;
+    if (sitting?.angekommen) pose.action = 'sitzen';
 
     const dioramaYaw = cameraMode === 'vrDiorama' && !vrEgoComfort ? dioramaSpin * (Math.PI / 2) + 0.45 : viewYaw;
     cameraTargetRef.current = {
@@ -720,6 +767,7 @@ function KloetzchenSceneController({
       let flags = pose.grounded ? WORLD_POSE_FLAG_GROUNDED : 0;
       if (sample.input.sprintHeld) flags |= WORLD_POSE_FLAG_SPRINT;
       if (pose.action === 'zeigen') flags |= WORLD_POSE_FLAG_WAVE;
+      if (pose.action === 'sitzen') flags |= WORLD_POSE_FLAG_SIT;
       if (hasLocalPet) flags |= WORLD_POSE_FLAG_PET;
 
       const moving = Math.hypot(pose.vel[0], pose.vel[1], pose.vel[2]) > 0.05;
@@ -887,7 +935,10 @@ function VoxelSceneContent({
   bubbleLayer,
   bandLayer,
   pointMarks,
+  platz,
 }: {
+  /** Bänke, Feuer und Tafel (L5 #1872); `null` = ausgeschaltet. */
+  platz: { karteRef: RefObject<SitzKarte>; onKarte: () => void } | null;
   bubbleLayer: PhraseBubbleLayerProps;
   bandLayer: GroupBandLayerProps;
   pointMarks: PointMarks;
@@ -998,6 +1049,19 @@ function VoxelSceneContent({
 
         <primitive object={highlightObj} />
         {animals && <WorldAnimals gridRef={gridRef} playerPoseRef={playerPoseRef} quality={quality} />}
+        {platz && (
+          <PlatzProps
+            gridRef={gridRef}
+            playerPoseRef={playerPoseRef}
+            remoteIds={remoteMembers.map((m) => m.id)}
+            getPoseRef={getRemotePoseRef}
+            hiddenRef={bubbleLayer.hiddenRef}
+            calmRef={bubbleLayer.calmRef}
+            quality={quality}
+            karteRef={platz.karteRef}
+            onKarte={platz.onKarte}
+          />
+        )}
         {miningFx && <primitive object={miningFx.group} />}
         <PointMarkLayer marks={pointMarks} />
 
@@ -1216,6 +1280,7 @@ export function KloetzchenStage({
   calm = false,
   zusammen: zusammenProp,
   onSocialChange,
+  onSitChange,
 }: KloetzchenStageProps) {
   const streaming = useMemo(() => {
     if (typeof window === 'undefined') return false;
@@ -1259,6 +1324,12 @@ export function KloetzchenStage({
   zusammenRef.current = zusammen;
   const onSocialChangeRef = useRef(onSocialChange);
   onSocialChangeRef.current = onSocialChange;
+  const onSitChangeRef = useRef(onSitChange);
+  onSitChangeRef.current = onSitChange;
+  // Sitzplätze, Lagerfeuer und Tafel (L5 #1872); Rückschalter `?platz=0`.
+  const platzOn = useMemo(() => platzEnabled(), []);
+  const sitRef = useRef<SitzHalt | null>(null);
+  const sitzKarteRef = useRef<SitzKarte>({ hoehe: new Map(), fehlt: new Set() });
   const pointMarks = useMemo(() => new PointMarks(), []);
   const remoteNamesRef = useRef(new Map<string, string>());
   // Emote-Hinweise laufen über das Ereignisband des HUD (H1 #1804).
@@ -1685,6 +1756,50 @@ export function KloetzchenStage({
     return () => window.clearInterval(timer);
   }, []);
 
+  /** Sitzplätze (L5 #1872): benutzbar sind Plätze mit bekannter Geländehöhe, die kein anderer Sitzender belegt. */
+  const sitzenActions = useMemo<KloetzchenActions['sitzen']>(() => {
+    const belegt = (): Set<string> => {
+      const out = new Set<string>(sitzKarteRef.current.fehlt);
+      for (const ref of remotePoseRefs.current.values()) {
+        const p = ref.current;
+        if (!p || p.action !== 'sitzen') continue;
+        const s = sitzAn(p.pos[0], p.pos[2]);
+        if (s) out.add(s.id);
+      }
+      return out;
+    };
+    const naechster = (x: number, z: number): Sitz | null => {
+      if (!platzOn) return null;
+      const karte = sitzKarteRef.current;
+      const frei = belegt();
+      const s = naechsterSitz(x, z, frei);
+      return s && karte.hoehe.has(s.id) ? s : null;
+    };
+    return {
+      naechster,
+      sitzt: () => sitRef.current !== null,
+      umschalten: () => {
+        if (sitRef.current) {
+          sitRef.current = null;
+          onSitChangeRef.current?.(false);
+          return;
+        }
+        const pos = playerPoseRef.current.pos;
+        const s = naechster(pos[0], pos[2]);
+        const y = s ? sitzKarteRef.current.hoehe.get(s.id) : undefined;
+        if (!s || y === undefined) return;
+        sitRef.current = { id: s.id, x: s.x, y, z: s.z, yaw: s.yaw, angekommen: false };
+        onSitChangeRef.current?.(true);
+      },
+      tafelAnzahl: () =>
+        tafelAnzahl(
+          playerPoseRef.current.pos,
+          [...remotePoseRefs.current].flatMap(([id, ref]) => (ref.current ? [{ id, pos: ref.current.pos }] : [])),
+          isHiddenId,
+        ),
+    };
+  }, [isHiddenId, platzOn]);
+
   const sendEmoteRef = useRef<(id: string) => void>(() => undefined);
   const sendPhraseRef = useRef<(id: number) => void>(() => undefined);
   useEffect(() => {
@@ -1692,6 +1807,7 @@ export function KloetzchenStage({
       emote: (id) => sendEmoteRef.current(id),
       phrase: (id) => sendPhraseRef.current(id),
       social: socialActions,
+      sitzen: sitzenActions,
       interact: (kind) => {
         if (kind === 'break') playerPoseRef.current.action = 'werfen';
         else playerPoseRef.current.action = 'zeigen';
@@ -1705,7 +1821,7 @@ export function KloetzchenStage({
     return () => {
       actionTriggerRef.current = null;
     };
-  }, [actionTriggerRef, interactAtPlayer, rebuildFromDoc, socialActions]);
+  }, [actionTriggerRef, interactAtPlayer, rebuildFromDoc, sitzenActions, socialActions]);
 
   stempelStepRef.current = () => {
     const queue = stempelQueueRef.current;
@@ -2023,6 +2139,7 @@ export function KloetzchenStage({
           bubbleLayer={{ bubbles, poseOf, ownId: you, hiddenRef, calmRef, overlayRef: bubbleOverlayRef }}
           bandLayer={{ zusammenRef, poseOf, ownId: you, hiddenRef, overlayRef: bandOverlayRef }}
           pointMarks={pointMarks}
+          platz={platzOn ? { karteRef: sitzKarteRef, onKarte: () => undefined } : null}
         />
         <KloetzchenSceneController
           docRef={docRef}
@@ -2052,6 +2169,8 @@ export function KloetzchenStage({
           ownEmoteRef={ownEmoteRef}
           bubbleRef={bubbleRef}
           getRemoteFadeRef={getRemoteFadeRef}
+          sitRef={sitRef}
+          onStand={() => onSitChangeRef.current?.(false)}
           kreislauf={kreislauf}
           onStream={streaming ? onStream : undefined}
           onSound={onSound}
@@ -2129,6 +2248,8 @@ export interface KloetzchenWorldViewProps {
   onGameEvent?: (name: KloetzchenGameEvent) => void;
   /** Dorf-Tisch (#1640): öffnet ein Brettspiel in der Web-App; fehlt die Funktion, gibt es keine Tisch-Anzeige. */
   onOpenGame?: (gameId: string, mode?: 'local' | 'online') => void;
+  /** Treffpunkt-Tafel (L5 #1872): öffnet eines der festen Ziele (Rumpelpfad, Bibliothek); fehlt die Funktion, gibt es keine Knöpfe. */
+  onOpenPortal?: (portal: PortalId) => void;
   /** Ob Online-Partien möglich sind (es gibt einen Spieleserver). */
   canOnline?: boolean;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
@@ -2187,6 +2308,7 @@ export function KloetzchenWorldView({
   onSound,
   onGameEvent,
   onOpenGame,
+  onOpenPortal,
   canOnline = false,
   reaction = null,
   reactionChoices = [],
@@ -2339,6 +2461,10 @@ export function KloetzchenWorldView({
   onOpenGameRef.current = onOpenGame;
 
   const actionTriggerRef = useRef<KloetzchenActions | null>(null);
+  // Sitzen, Lagerfeuer und Tafel (L5 #1872)
+  const platzOn = useMemo(() => platzEnabled(), []);
+  const [sitzt, setSitzt] = useState(false);
+  const [tafelN, setTafelN] = useState(1);
 
   // Meldungen laufen über das Ereignisband des HUD (Ablehnungen als `warning`, nie als Fenster).
   const showNotice = feed.push;
@@ -2570,6 +2696,8 @@ export function KloetzchenWorldView({
       } else if (id === 'tisch') {
         const g = tableGameRef.current;
         if (g && onOpenGameRef.current) onOpenGameRef.current(g.game);
+      } else if (id === 'sitzen') {
+        actionTriggerRef.current?.sitzen.umschalten();
       }
     },
     [toggleMode, hasReactions],
@@ -2658,6 +2786,46 @@ export function KloetzchenWorldView({
       ],
     });
   }, [canOnline, device, hudMode, onOpenGame, pin, tableGame]);
+  // Das Ereignisband zeigt bei wenig Platz nur eine angeheftete Zeile: Die Tafel geht dem Sitz-Hinweis vor (E sitzt trotzdem), Aufstehen geht allem vor.
+  const tafelNah = platzOn && Boolean(onOpenPortal) && nahBeiTafel(hud.pos[0], hud.pos[2]);
+  // Sitzplatz in Reichweite: „Hinsetzen“ (L5 #1872); wer sitzt, steht bei der ersten Bewegung von selbst auf.
+  const sitzNah = useMemo(() => (platzOn && !sitzt ? (actionTriggerRef.current?.sitzen.naechster(hud.pos[0], hud.pos[2]) ?? null) : null), [hud.pos, platzOn, sitzt]);
+  useEffect(() => {
+    const key = keyHint(KLOETZCHEN_HUD, hudMode, 'sitzen', device);
+    if (sitzt) {
+      pin('sitzen', {
+        text: 'Du sitzt. Bewegen oder Springen zum Aufstehen.',
+        actions: [{ label: key ? `Aufstehen (${key})` : 'Aufstehen', onPress: () => actionTriggerRef.current?.sitzen.umschalten(), data: { 'platz-aufstehen': '' } }],
+      });
+    } else if (sitzNah && !tafelNah) {
+      pin('sitzen', {
+        text: sitzNah.art === 'bank' ? 'Eine Bank – setz dich dazu.' : 'Ein Baumstumpf zum Ausruhen.',
+        actions: [{ label: key ? `Hinsetzen (${key})` : 'Hinsetzen', onPress: () => actionTriggerRef.current?.sitzen.umschalten(), data: { 'platz-sitz': sitzNah.id } }],
+      });
+    } else {
+      pin('sitzen', null);
+    }
+  }, [device, hudMode, pin, sitzNah, sitzt, tafelNah]);
+  // Treffpunkt-Tafel auf dem Marktplatz (L5 #1872): fester Satz mit der Zahl der Anwesenden und feste Knöpfe.
+  useEffect(() => {
+    if (!tafelNah) return;
+    const lesen = () => setTafelN(actionTriggerRef.current?.sitzen.tafelAnzahl() ?? 1);
+    lesen();
+    const timer = window.setInterval(lesen, 1000);
+    return () => window.clearInterval(timer);
+  }, [tafelNah]);
+  useEffect(() => {
+    if (!tafelNah || !onOpenPortal || sitzt) {
+      pin('tafel', null);
+      return;
+    }
+    const ansicht = tafelAnsicht(tafelN);
+    pin('tafel', {
+      text: ansicht.text,
+      actions: ansicht.portale.map((p) => ({ label: p.label, onPress: () => onOpenPortal(p.id), data: { 'tafel-portal': p.id } })),
+    });
+    return () => pin('tafel', null);
+  }, [onOpenPortal, pin, sitzt, tafelN, tafelNah]);
   useEffect(() => {
     pin('wasser', hud.inWater ? { text: `Im Wasser – ${hintFor(KLOETZCHEN_HUD, 'jump', device, hudMode)} zum Auftauchen` } : null);
   }, [device, hud.inWater, hudMode, pin]);
@@ -2931,6 +3099,7 @@ export function KloetzchenWorldView({
           bubble={bubble}
           kreislauf={kreislaufBridge}
           kiste={kisteNet}
+          onSitChange={setSitzt}
           connection={connection}
           roomState={roomState}
           iceServerUrl={iceServerUrl}

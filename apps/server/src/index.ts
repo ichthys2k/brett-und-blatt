@@ -3034,7 +3034,7 @@ export class ClassRoom extends DurableObject<Env> {
         break;
       // Aufgaben der Klasse (#798): Paket, Spiel, Frist.
       case 'addTask':
-        outcome = addClassTask(state, token, { pack: body.pack, game: body.game, due: body.due, note: body.note }, now);
+        outcome = addClassTask(state, token, { pack: body.pack, game: body.game, due: body.due, note: body.note, from: body.from, count: body.count, level: body.level, hints: body.hints }, now);
         break;
       case 'removeTask':
         outcome = removeClassTask(state, token, body.id);
