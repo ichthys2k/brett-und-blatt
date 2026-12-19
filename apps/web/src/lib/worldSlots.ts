@@ -1,0 +1,145 @@
+import {
+  WORLD_CHUNKS_MAX,
+  decodeWorldChunk,
+  encodeWorldChunk,
+  parseWorldChunkKey,
+  worldCellValue,
+  worldChunkKey,
+  type WorldSlotData,
+  type WorldSlotMeta,
+} from '@brett-und-blatt/online';
+import { GAME_SERVER } from './server';
+import { storage } from './storage';
+
+/*
+ * Eigene Welt-Plätze (WA-I2, #1850, Schalter `welten-speichern`): Klötzchenland auf dem Server sichern, laden und löschen –
+ * auf drei Plätzen je Pass (`POST /welten/<Kennung>`) oder als Klassenwelt (`POST /klassen/<Code>`). Gesichert wird nur, was
+ * die Welt ausmacht (Startwert, Generator-Version, Blöcke als Chunk-Abbilder, Kisten); keine Namen, keine Tiere mit Besitzer,
+ * kein Verlauf. Die Kennung der Welt-Kiste ist der Prüfwert eines zufälligen Geheimnisses, das mit dem Pass reist
+ * (`WORLD_SECRET_KEY` steht in `SCOPED_KEYS`); ohne Geheimnis hat der Pass auf dem Server nichts.
+ */
+
+export const WORLD_SECRET_KEY = 'brett-und-blatt:welten-plaetze';
+/** Lokaler Speicher der Klötzchenland-Welt (wie `KLOETZCHEN_STORAGE_KEY` im Weltpaket). */
+export const KLOETZCHEN_LOCAL_KEY = 'brett-und-blatt:welt:kloetzchenland:v1';
+
+export type WorldSlotTarget = { kind: 'pass' } | { kind: 'class'; code: string };
+export interface WorldSlotReply {
+  ok: boolean;
+  status: number;
+  value: Record<string, unknown>;
+}
+
+const int = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
+
+/** Hat dieser Pass schon einmal Welten auf dem Server gesichert (dann gibt es ein Geheimnis)? */
+export function hasWorldSecret(): boolean {
+  try {
+    return /^[0-9a-f]{32}$/.test(window.localStorage.getItem(WORLD_SECRET_KEY) ?? '');
+  } catch {
+    return false;
+  }
+}
+
+function worldSecret(create: boolean): string | null {
+  if (hasWorldSecret()) return window.localStorage.getItem(WORLD_SECRET_KEY);
+  if (!create) return null;
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  const secret = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+  window.localStorage.setItem(WORLD_SECRET_KEY, secret);
+  return secret;
+}
+
+/** Kennung der Welt-Kiste: die ersten 128 Bit von SHA-256 über das Geheimnis (das Geheimnis selbst geht nie an den Server). */
+export async function worldBoxId(secret: string): Promise<string> {
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`bub-welten:${secret}`)));
+  return [...hash.slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Eine Aktion an die Welt-Plätze schicken. `null`, wenn es (ohne Server oder ohne Geheimnis) nichts zu fragen gibt. */
+export async function worldSlotRequest(target: WorldSlotTarget, body: Record<string, unknown>): Promise<WorldSlotReply | null> {
+  if (!GAME_SERVER) return null;
+  let url: string;
+  let payload: Record<string, unknown> = body;
+  if (target.kind === 'pass') {
+    const secret = worldSecret(body.action === 'worldSave');
+    if (!secret) return null;
+    url = `${GAME_SERVER}/welten/${await worldBoxId(secret)}`;
+  } else {
+    url = `${GAME_SERVER}/klassen/${encodeURIComponent(target.code)}`;
+    payload = { token: storage.deviceToken(), ...body };
+  }
+  try {
+    const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const value = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+    return { ok: response.ok, status: response.status, value };
+  } catch {
+    return { ok: false, status: 0, value: { error: 'Der Server ist gerade nicht erreichbar.' } };
+  }
+}
+
+/** Liste der belegten Plätze. */
+export async function listWorldSlotsOf(target: WorldSlotTarget): Promise<{ slots: WorldSlotMeta[]; max: number } | { error: string }> {
+  const reply = await worldSlotRequest(target, { action: 'worldList' });
+  if (!reply) return { slots: [], max: 3 };
+  if (!reply.ok) return { error: typeof reply.value.error === 'string' ? reply.value.error : 'Die Plätze sind gerade nicht erreichbar.' };
+  return { slots: Array.isArray(reply.value.slots) ? (reply.value.slots as WorldSlotMeta[]) : [], max: int(reply.value.max) ? reply.value.max : 3 };
+}
+
+/**
+ * Aus dem gespeicherten Klötzchenland-Dokument (Text aus dem localStorage) den Inhalt eines Platzes bauen: ältere Chunk-Abbilder
+ * und jüngste Änderungen zusammen, je Chunk ein Abbild. Tiere (mit Besitzer) und Rechte kommen nicht mit. `null` ohne Welt.
+ */
+export function slotDataFromDocText(raw: string | null): Omit<WorldSlotData, 'world'> | { error: string } | null {
+  if (!raw) return null;
+  let doc: Record<string, unknown>;
+  try {
+    doc = JSON.parse(raw) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+  if (!doc || typeof doc !== 'object' || typeof doc.seed !== 'string') return null;
+  const chunks = new Map<string, Map<number, number>>();
+  if (doc.chunks && typeof doc.chunks === 'object' && !Array.isArray(doc.chunks)) {
+    for (const [key, runs] of Object.entries(doc.chunks as Record<string, unknown>)) {
+      const cells = parseWorldChunkKey(key) ? decodeWorldChunk(runs) : null;
+      if (cells) chunks.set(key, cells);
+    }
+  }
+  for (const d of Array.isArray(doc.deltas) ? doc.deltas : []) {
+    if (!Array.isArray(d) || (d.length !== 5 && d.length !== 6) || !d.every(int)) continue;
+    const key = worldChunkKey(d[0], d[1], d[2]);
+    let cells = chunks.get(key);
+    if (!cells) chunks.set(key, (cells = new Map()));
+    cells.set(d[3], worldCellValue(d[4], d[5] ?? 0));
+  }
+  if (chunks.size > WORLD_CHUNKS_MAX) return { error: 'Diese Welt ist zu groß für einen Platz auf dem Server.' };
+  const out: Record<string, number[]> = {};
+  for (const [key, cells] of chunks) if (cells.size > 0) out[key] = encodeWorldChunk(cells);
+  const kisten = doc.kisten && typeof doc.kisten === 'object' && !Array.isArray(doc.kisten) ? (doc.kisten as WorldSlotData['kisten']) : undefined;
+  return { seed: doc.seed, gen: doc.gen === 2 ? 2 : 1, chunks: out, ...(kisten && Object.keys(kisten).length > 0 ? { kisten } : {}) };
+}
+
+/** Text fürs localStorage aus einem geladenen Platz (Dokument v3: alles als Chunk-Abbilder, keine Liste). */
+export function docTextFromSlotData(data: WorldSlotData, allowGuestsBuild = true): string {
+  return JSON.stringify({
+    v: 3,
+    rev: 1,
+    seed: data.seed,
+    allowGuestsBuild,
+    ...(data.kisten ? { kisten: data.kisten } : {}),
+    ...(data.gen === 2 ? { gen: 2 } : {}),
+    chunks: data.chunks,
+    deltas: [],
+  });
+}
+
+/** Ob Gäste in der lokalen Welt mitbauen dürfen (bleibt beim Laden erhalten). */
+export function localAllowGuestsBuild(raw: string | null): boolean {
+  try {
+    const doc = raw ? (JSON.parse(raw) as { allowGuestsBuild?: unknown }) : null;
+    return typeof doc?.allowGuestsBuild === 'boolean' ? doc.allowGuestsBuild : true;
+  } catch {
+    return true;
+  }
+}

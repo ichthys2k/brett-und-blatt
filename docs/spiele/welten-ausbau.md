@@ -408,6 +408,8 @@ Zweigeteilt, weil I1 keine neue Datenart braucht, I2 aber den Schalter `welten-s
 
 **Kinderregeln.** Keine öffentliche Galerie fremder Welten ohne Freigabe; Klassenwelt nur für Mitglieder.
 
+**Stand (19.12.2026, #1850, I2 umgesetzt, Schalter bleibt aus, Review ausstehend):** Logik `packages/online/src/worldSlots.ts` (Platzinhalt nur aus Welt-Art, Startwert, Generator-Version, Chunk-Abbildern und Kisten; Aktionen `worldList`, `worldLoad`, `worldSave`, `worldDelete`; `classWorldDenied`), Schalterprüfung in `classFeatureBlocked`. Server: drei Plätze je Pass unter `POST /welten/<Kennung>` im neuen Durable Object `WorldVault` (Kennung aus einem Geheimnis des Passes, 400 Tage Frist), drei Klassenwelten je Klasse im Speicher der `ClassRoom` (Auflösen löscht sie); ohne `welten-speichern` 403 und nichts gespeichert, Löschen immer. Oberfläche: Fenster „Welt-Plätze“ in Klötzchenland allein (`apps/web/src/console/welten/WeltPlaetze.tsx`, `apps/web/src/lib/worldSlots.ts`). Datenschutztext (Entwurf) in `LegalTexts.tsx`, Eintrag in `docs/betreiber.md`. **Bewusst nicht gespeichert:** gezähmte Tiere (tragen die Kennung ihres Besitzers, also „wer“), Rechte, Verlauf. **Offen:** Tiere ohne Besitzer sichern?, ob Mitglieder Klassenwelten überschreiben dürfen (heute ja, Löschen nur Leitung), Grundstücke je Kind aus Dorf D5, Teilen von Vorlagen (E), Klassenwelt als gemeinsamer Raum (heute nur laden in die eigene lokale Welt), Geräteprüfung der Lage des Fensters neben dem HUD.
+
 **Abhängigkeiten.** 3.N (Format). I2 zusätzlich Cornelius' Wort zum Schalter. **Aufwand:** I1 M–L, I2 L. **Modell:** Opus (Server-Speicher, Format, Datenschutz), Umsetzung der Oberfläche Sonnet.
 
 ---

@@ -3,7 +3,8 @@
 //   node apps/server/scripts/smoke.mjs [http://127.0.0.1:8787]
 // Prüft: Raum erstellen, Anmelden, Lobby, eine ganze Partie, Wiedereinstieg,
 // Herkunftsprüfung, Bot-Antwortzeit, Zeitablauf mit Bot-Zug und Emoji-Reaktion,
-// dazu einen fremden Client ohne Webseite (#334): Kennung, Partie gegen einen Bot, Ratenbegrenzung.
+// dazu einen fremden Client ohne Webseite (#334): Kennung, Partie gegen einen Bot, Ratenbegrenzung,
+// und die Welt-Plätze (#1850): mit Schalter `welten-speichern` Hin und zurück, ohne Schalter 403.
 
 const base = process.argv[2] ?? 'http://127.0.0.1:8787';
 const origin = 'http://localhost:5173';
@@ -280,6 +281,38 @@ const order = chunkAnswers.flatMap((m) => JSON.parse(m.payload).p.list.map((piec
 check(order.join(',') === '0,2,5' && chunkAnswers.every((m) => m.payload.length < 8000), `Chunks kommen (ohne bekannte Lage in der angefragten Reihenfolge) in Stapeln unter 8 000 Zeichen: ${order.join(",")}`);
 builder.close();
 visitor.close();
+
+// Welt-Plätze (#1850): je nach Schalter des Servers (lokal `dev`: alle an; mit `--var FREIGABEN:` aus).
+const post = async (path, body) => {
+  const r = await fetch(`${base}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: JSON.stringify(body) });
+  return { status: r.status, body: await r.json().catch(() => ({})) };
+};
+const worldsOn = (await post('/freigaben', { codes: [] })).body.on?.includes('welten-speichern') === true;
+const boxPath = `/welten/${crypto.randomUUID().replace(/-/g, '')}`;
+const slotBody = { world: 'kloetzchenland', seed: 'kloetzchenland-1', gen: 1, chunks: { '0,1,0': [7, -1, 3, 4] }, kisten: { '1,9,1': [{ item: 'holz', count: 3 }] }, name: 'darf nicht hinein' };
+if (!worldsOn) {
+  const refused = await post(boxPath, { action: 'worldSave', slot: 0, ...slotBody });
+  check(refused.status === 403 && refused.body.feature === 'welten-speichern', `Welt-Plätze ohne Schalter abgelehnt (#1850): ${refused.status}`);
+  check((await post(boxPath, { action: 'worldList' })).status === 403, 'Welt-Plätze ohne Schalter: auch die Liste ist zu');
+  check((await post(boxPath, { action: 'worldDelete', slot: 0 })).status === 200, 'Welt-Plätze ohne Schalter: Löschen geht');
+} else {
+  const saved = await post(boxPath, { action: 'worldSave', slot: 1, ...slotBody });
+  check(saved.status === 200 && saved.body.saved?.chunks === 1, `Welt-Platz des Passes gesichert (#1850): ${saved.status}`);
+  const loaded = await post(boxPath, { action: 'worldLoad', slot: 1 });
+  check(loaded.status === 200 && JSON.stringify(loaded.body.world.chunks) === JSON.stringify(slotBody.chunks) && !JSON.stringify(loaded.body).includes('darf nicht'), 'Welt-Platz kommt unverändert zurück, ohne fremde Felder');
+  check((await post(boxPath, { action: 'worldDelete', slot: 1 })).status === 200 && (await post(boxPath, { action: 'worldLoad', slot: 1 })).status === 404, 'Welt-Platz gelöscht');
+  const lead = `lead-${crypto.randomUUID()}`;
+  const kid = `kid-${crypto.randomUUID()}`;
+  const created = await post('/klassen', { className: 'Rauchtest', token: lead, name: 'Leitung', avatar: '🦊' });
+  const cls = `/klassen/${encodeURIComponent(created.body.code)}`;
+  await post(cls, { action: 'join', token: kid, name: 'Kind', avatar: '🐻' });
+  check((await post(cls, { action: 'worldList', token: `fremd-${crypto.randomUUID()}` })).status === 403, 'Klassenwelt: Fremde kommen nicht hinein');
+  check((await post(cls, { action: 'worldSave', token: kid, slot: 0, ...slotBody })).status === 200, 'Klassenwelt: ein Mitglied sichert');
+  check((await post(cls, { action: 'worldDelete', token: kid, slot: 0 })).status === 403, 'Klassenwelt: löschen darf nur die Leitung');
+  check((await post(cls, { action: 'worldLoad', token: lead, slot: 0 })).status === 200, 'Klassenwelt: die Leitung lädt sie');
+  await post(cls, { action: 'dissolve', token: lead });
+  check((await post(cls, { action: 'worldLoad', token: lead, slot: 0 })).status === 404, 'Klasse aufgelöst: die Klassenwelt ist weg');
+}
 
 console.log(failures === 0 ? '\nAlles in Ordnung.' : `\n${failures} Prüfung(en) fehlgeschlagen.`);
 process.exit(failures === 0 ? 0 : 1);
