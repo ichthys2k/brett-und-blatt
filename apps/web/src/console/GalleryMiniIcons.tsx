@@ -1,7 +1,7 @@
 import { CommandCard, Hotbar } from '@brett-und-blatt/hud';
 import { createContainer, resolveHotbar, type Containers, type HudIcon, type HudSpec, type ItemDef } from '@brett-und-blatt/hud/light';
 import { KnsSection, paintedUrl } from '@brett-und-blatt/ui';
-import { itemIconGroups, itemIconLabel, itemIconUrl, type ItemIconName } from '@brett-und-blatt/ui/farbig';
+import { ICON_STYLE_INFO, itemIconGroups, itemIconLabel, itemIconUrl, useIconStyle, type ItemIconName } from '@brett-und-blatt/ui/farbig';
 import { useMemo, useState } from 'react';
 
 /*
@@ -49,7 +49,8 @@ function Strip({ ground, children, label }: { ground: Ground; children: React.Re
 
 function Row({ name }: { name: ItemIconName }) {
   const label = itemIconLabel(name) ?? name;
-  const a = itemIconUrl(name);
+  const a = itemIconUrl(name, 'a-gezeichnet');
+  const aufkleber = itemIconUrl(name, 'a-aufkleber');
   const b = miniB(name);
   return (
     <li style={{ display: 'grid', gridTemplateColumns: 'minmax(7rem, 9rem) 1fr', gap: 8, alignItems: 'center', padding: '6px 0' }}>
@@ -59,12 +60,12 @@ function Row({ name }: { name: ItemIconName }) {
         <code style={{ fontSize: '0.75em', opacity: 0.7 }}>{name}</code>
       </span>
       <span style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        {(['A', 'B'] as const).map((v) =>
+        {(['A', 'S', 'B'] as const).map((v) =>
           (['hell', 'dunkel'] as const).map((g) => (
-            <Strip key={`${v}${g}`} ground={g} label={`Variante ${v}, ${g}er Grund, ${label}`}>
+            <Strip key={`${v}${g}`} ground={g} label={`Variante ${v === 'S' ? 'A Aufkleber' : v}, ${g}er Grund, ${label}`}>
               <b style={{ fontSize: '0.75em', width: '1rem' }}>{v}</b>
               {SIZES.map((s) => (
-                <Pic key={s} url={v === 'A' ? a : b} size={s} label={`${label}, Variante ${v}, ${s} Pixel`} />
+                <Pic key={s} url={v === 'A' ? a : v === 'S' ? aufkleber : b} size={s} label={`${label}, Variante ${v === 'S' ? 'A Aufkleber' : v}, ${s} Pixel`} />
               ))}
             </Strip>
           )),
@@ -110,11 +111,13 @@ function Examples({ variant }: { variant: 'A' | 'B' }) {
   const slots = resolveHotbar(spec.hotbars[0]!, containers, spec.items, spec.actions);
   const [selected, setSelected] = useState(0);
   const [command, setCommand] = useState<string>(COMMANDS[0]!);
+  const chosen = useIconStyle();
   const missing = variant === 'B' && !EXAMPLE.every((n) => miniB(n));
   return (
     <div style={{ marginBottom: 16 }}>
       <h4 style={{ margin: '4px 0' }}>
         Variante {variant}
+        {variant === 'A' && <span style={{ fontWeight: 400, opacity: 0.7 }}> – gewählter Symbolstil: {ICON_STYLE_INFO[chosen].label}</span>}
         {missing && <span style={{ fontWeight: 400, opacity: 0.7 }}> – noch nicht gerendert, Platzhalter</span>}
       </h4>
       <Hotbar slots={slots} selected={selected} onSelect={setSelected} label={`Beispielleiste, Variante ${variant}`} items={spec.items} categories={spec.categories} />
@@ -136,7 +139,7 @@ export default function GalleryMiniIcons() {
   const groups = useMemo(() => itemIconGroups(), []);
   return (
     <>
-      <KnsSection title="Mini-Icons: Vergleich A und B" hint="A = gezeichnete SVGs (#1910), B = gemalte WebPs (#1911) in 16, 24, 32 und 48 px, je auf hellem und dunklem Grund. Fehlende Bilder zeigen einen gestrichelten Platzhalter.">
+      <KnsSection title="Mini-Icons: Vergleich A und B" hint="A = gezeichnete SVGs (#1910), S = A mit Aufkleber-Rand, B = gemalte WebPs (#1911) in 16, 24, 32 und 48 px, je auf hellem und dunklem Grund. Fehlende Bilder zeigen einen gestrichelten Platzhalter.">
         <div className="p-4">
           {groups.map(({ group, names }) => (
             <section key={group} aria-label={group} style={{ marginBottom: 12 }}>

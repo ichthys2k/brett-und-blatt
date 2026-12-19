@@ -25,6 +25,7 @@ import {
   type MusicTrack,
   inPlaylist,
 } from '@brett-und-blatt/ui';
+import { availableIconStyles, ICON_STYLE_INFO, itemIconLabel, itemIconUrl, setIconStyle, useIconStyle, type IconStyle } from '@brett-und-blatt/ui/farbig';
 import { useEffect, useState } from 'react';
 import { ConsolePieceSets } from './ConsolePieceSets';
 import { ConsolePush } from './ConsolePush';
@@ -238,12 +239,55 @@ function LookCategory() {
           />
         )}
       </KnsSection>
+      <IconStyleSection />
       {GAME_SERVER && (
         <KnsSection title={t('console.tab.online')}>
           <KnsToggleRow label={t('console.options.boardHidden')} hint={t('console.options.boardHidden.hint')} checked={boardHidden} onChange={setBoardHidden} />
         </KnsSection>
       )}
     </>
+  );
+}
+
+const STYLE_PREVIEW_ITEMS = ['holz', 'hammer', 'muenze'] as const;
+const STYLE_PREVIEW_SIZES = [16, 24, 48] as const;
+
+/** Symbolstil (Option je Gerät): Auswahl mit Vorschau, drei Beispiele in 16, 24 und 48 px auf hellem und dunklem Grund. */
+function IconStyleSection() {
+  const style = useIconStyle();
+  const styles = availableIconStyles();
+  const preview = (id: IconStyle) => (
+    <span role="group" aria-label={t('iconstyle.preview', { style: ICON_STYLE_INFO[id].label })} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      {(['#f4ead6', '#262a33'] as const).map((ground) => (
+        <span key={ground} style={{ background: ground, display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 8px', borderRadius: 8 }}>
+          {STYLE_PREVIEW_ITEMS.map((name) =>
+            STYLE_PREVIEW_SIZES.map((px) => (
+              <img key={`${name}${px}`} src={itemIconUrl(name, id)} alt={`${itemIconLabel(name)}, ${px} Pixel`} width={px} height={px} draggable={false} />
+            )),
+          )}
+        </span>
+      ))}
+    </span>
+  );
+  return (
+    <KnsSection title={t('iconstyle.title')} hint={t('iconstyle.hint')}>
+      <KnsChoiceRow<IconStyle>
+        label={t('iconstyle.title')}
+        hint={ICON_STYLE_INFO[style].hint}
+        value={style}
+        onChange={setIconStyle}
+        mode="inline"
+        choices={styles.map((id) => ({ value: id, label: ICON_STYLE_INFO[id].label }))}
+      />
+      <div className="p-4" style={{ display: 'grid', gap: 8 }}>
+        {styles.map((id) => (
+          <div key={id} style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <b style={{ minWidth: '8rem' }}>{ICON_STYLE_INFO[id].label}</b>
+            {preview(id)}
+          </div>
+        ))}
+      </div>
+    </KnsSection>
   );
 }
 
