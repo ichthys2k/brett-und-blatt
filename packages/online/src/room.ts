@@ -2624,6 +2624,7 @@ export class Room {
   /** Warum der Sprachchat gerade nicht geht – oder null. */
   private voiceOff(): 'public' | 'closed' | 'reported' | 'feature' | null {
     if (this.lobby.isPublic) return 'public';
+    if (this.klassendorf) return 'closed';
     if (this.worldRoom && this.deps.worldVoice !== true) return 'feature';
     if (!this.lobby.voice) return 'closed';
     return this.voiceReported === this.rounds ? 'reported' : null;
