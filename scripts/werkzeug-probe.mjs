@@ -427,7 +427,7 @@ try {
     await expectAnswer(engine.answerToolResult(engine.parseAnswerTool('kacheln(zusammenfassen; 2; 3; -1; 1; 1)')));
   });
 
-  for (const [label, spec] of [['Rechteck (x + 2)(x + 3)', 'kacheln(ausmultiplizieren; 2; 3; 1)'], ['Rechteck (x − 2)(x + 3)', 'kacheln(ausmultiplizieren; -2; 3; 0)']]) {
+  for (const [label, spec] of [['Rechteck (x + 2)(x + 3)', 'kacheln(ausmultiplizieren; 2; 3; 1)'], ['Rechteck (x − 2)(x + 3)', 'kacheln(ausmultiplizieren; -2; 3; 0)'], ['Rechteck (2x + 1)(x + 3)', 'kacheln(ausmultiplizieren; 2; 1; 1; 3; 1)'], ['Rechteck (2x − 1)(3x + 2)', 'kacheln(ausmultiplizieren; 2; -1; 3; 2; 1)']]) {
     await scenario(`kacheln: ${label}`, async () => {
       await openRechnen();
       await choose(label);
@@ -452,6 +452,20 @@ try {
       await expectAnswer(engine.answerToolResult(tool));
     });
   }
+
+  await scenario('kacheln: Term mit x² zusammenfassen', async () => {
+    await openRechnen();
+    await choose('Term mit x² zusammenfassen');
+    await wake('.bub-ak-supply');
+    // 2x² − x + 3 + x² + 2x − 1
+    for (const label of ['positive x²-Kachel', 'positive x²-Kachel', 'positive x²-Kachel', 'negative x-Kachel', 'positive x-Kachel', 'positive x-Kachel', 'positive 1-Kachel', 'positive 1-Kachel', 'positive 1-Kachel', 'negative 1-Kachel']) {
+      await padClick(sel('.bub-ak-supply', `${label} dazulegen`), label);
+    }
+    await padClick('.bub-ak-actions button[aria-label="Nullpaare entfernen"]', 'Nullpaare entfernen');
+    await page.waitForTimeout(700);
+    await padClick('.bub-ak-actions .bub-game-primary', 'Abgeben');
+    await expectAnswer(engine.answerToolResult(engine.parseAnswerTool('kacheln(quadratisch; 2; -1; 3; 1; 2; -1; 2)')));
+  });
 
   await scenario('kacheln: Gleichung 3x + 2 = x + 8', async () => {
     await openRechnen();
@@ -497,6 +511,29 @@ try {
     await writeLine('x+4');
     await padClick('.bub-um-actions .bub-game-primary', 'Abgeben');
     await expectAnswer(engine.answerToolResult(engine.parseAnswerTool('umformen(zusammenfassen; 2; 3; -1; 1; 1)')));
+  });
+
+  await scenario('umformen: erste binomische Formel (2x + 3)²', async () => {
+    await openRechnen();
+    await choose('Umformen: binomische Formel');
+    await wake('.bub-um-key');
+    await writeLine('4x²+9'); // falsch: Mittelglied fehlt
+    await page.waitForSelector('.bub-um-line[data-bad] .bub-um-hint', { timeout: 3000 });
+    await padClick('.bub-um-actions button[aria-label="Letzte Zeile löschen"]', 'Letzte Zeile löschen');
+    for (let i = 0; i < 5; i++) await padClick(sel('.bub-um-key', 'Zeichen löschen'), 'Zeichen löschen');
+    await writeLine('(2x+3)(2x+3)');
+    await writeLine('4x²+12x+9');
+    await padClick('.bub-um-actions .bub-game-primary', 'Abgeben');
+    await expectAnswer(engine.answerToolResult(engine.parseAnswerTool('umformen(binom; 2; 3; 1)')));
+  });
+  await scenario('umformen: zwei Klammern 2(x + 3) − 4(x − 1)', async () => {
+    await openRechnen();
+    await choose('Umformen: zwei Klammern');
+    await wake('.bub-um-key');
+    await writeLine('2x+6-4x+4');
+    await writeLine('-2x+10');
+    await padClick('.bub-um-actions .bub-game-primary', 'Abgeben');
+    await expectAnswer(engine.answerToolResult(engine.parseAnswerTool('umformen(klammerpaar; 2; 1; 3; -4; 1; -1; 0)')));
   });
 
   if (errors.length) failures.push(`Seitenfehler: ${errors.slice(0, 3).join(' | ')}`);

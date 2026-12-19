@@ -112,3 +112,56 @@ export function stepPalmGesture(state: PalmGestureState, dot: number | null, lif
   }
   return state.open;
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Palette am Unterarm (Welten in VR): die Leiste schwebt knapp über dem Unterarm der Haltehand und folgt ihm.
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Unterarm einer Hand im Raum der Szene: Ellbogen und Handgelenk (die Welt rechnet sie aus dem Controller). */
+export interface ForearmAnchor {
+  elbow: readonly [number, number, number];
+  wrist: readonly [number, number, number];
+}
+
+/** Lage der Palette am Unterarm: Mitte und drei Einheitsachsen (x entlang des Arms, y quer, z zum Kopf). */
+export interface ForearmPanelFrame {
+  position: [number, number, number];
+  x: [number, number, number];
+  y: [number, number, number];
+  z: [number, number, number];
+}
+
+/** Wie weit (m) die Palette über dem Unterarm schwebt. */
+export const FOREARM_HOVER = 0.075;
+/** Anteil der Strecke Ellbogen–Handgelenk, an dem die Mitte der Palette sitzt (näher am Handgelenk). */
+export const FOREARM_ALONG = 0.55;
+
+const v3 = {
+  sub: (a: readonly number[], b: readonly number[]): [number, number, number] => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!],
+  dot: (a: readonly number[], b: readonly number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!,
+  cross: (a: readonly number[], b: readonly number[]): [number, number, number] => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!],
+  norm: (a: readonly number[], fb: [number, number, number]): [number, number, number] => {
+    const l = Math.hypot(a[0]!, a[1]!, a[2]!);
+    return l > 1e-9 ? [a[0]! / l, a[1]! / l, a[2]! / l] : fb;
+  },
+};
+
+/**
+ * Lage der Palette am Unterarm: die Leiste liest sich von links nach rechts entlang des Arms (die Richtung, die aus
+ * Sicht des Kopfes nach rechts zeigt), steht senkrecht zur Blickrichtung zum Kopf und schwebt `hover` über dem Arm.
+ * So hängt sie am Arm, ohne je kopffest zu sein: sie bewegt sich nur mit dem Unterarm.
+ */
+export function forearmPanelFrame(anchor: ForearmAnchor, head: readonly [number, number, number], hover = FOREARM_HOVER): ForearmPanelFrame {
+  const arm = v3.sub(anchor.wrist, anchor.elbow);
+  const center: [number, number, number] = [anchor.elbow[0] + arm[0] * FOREARM_ALONG, anchor.elbow[1] + arm[1] * FOREARM_ALONG, anchor.elbow[2] + arm[2] * FOREARM_ALONG];
+  const toHead = v3.sub(head, center);
+  let x = v3.norm(arm, [1, 0, 0]);
+  // Rechts aus Sicht des Betrachters: Blickrichtung (= -toHead) × oben.
+  const right = v3.cross([-toHead[0], -toHead[1], -toHead[2]], [0, 1, 0]);
+  if (v3.dot(x, right) < 0) x = [-x[0], -x[1], -x[2]];
+  // Zum Kopf zeigen, aber rechtwinklig zum Arm.
+  const k = v3.dot(toHead, x);
+  const z = v3.norm([toHead[0] - x[0] * k, toHead[1] - x[1] * k, toHead[2] - x[2] * k], [0, 1, 0]);
+  const y = v3.cross(z, x);
+  return { position: [center[0] + z[0] * hover, center[1] + z[1] * hover, center[2] + z[2] * hover], x, y, z };
+}

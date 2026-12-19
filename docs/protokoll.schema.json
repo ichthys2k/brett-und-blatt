@@ -119,6 +119,37 @@
         "hard"
       ]
     },
+    "ClassChatEntry": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "description": "Mitgliedsname im Raum (`member.name`), nie ein erfundener Name."
+        },
+        "id": {
+          "type": "string",
+          "description": "Kennung des Textbausteins."
+        },
+        "sym": {
+          "type": "string",
+          "description": "Kennung des Symbols, falls eines dabei ist."
+        },
+        "at": {
+          "type": "number",
+          "description": "Serverzeit in Millisekunden."
+        }
+      },
+      "required": [
+        "from",
+        "name",
+        "id",
+        "at"
+      ],
+      "description": "Eine Nachricht im Verlauf, vom Server gebaut: Absender, Name und Zeit setzt er, nie der Client."
+    },
     "ClientMessage": {
       "anyOf": [
         {
@@ -2477,6 +2508,29 @@
             "type",
             "from",
             "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "classChat"
+            },
+            "entries": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/ClassChatEntry"
+              }
+            },
+            "history": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "type",
+            "entries"
           ]
         },
         {
