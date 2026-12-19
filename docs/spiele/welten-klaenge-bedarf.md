@@ -61,7 +61,19 @@ Cornelius hat aus den Kandidaten gewählt (Dateien liegen im privaten Klang-Repo
 - **Ziege:** `tier-ziege` in den Umgebungsklängen wie Kuh und Ente (Ziege innerhalb von 8 Blöcken, alle 12 bis 25 s, höchstens zwei Klänge zugleich).
 - **Schalter:** „Schritte und Weltklänge“ in den Welt-Einstellungen (Standard an; `?weltklaenge=0` bzw. gespeichert `0` unter `brett-und-blatt:weltklaenge`). Aus: keine Schritte, die neuen Klänge fallen auf den früheren `stein-setzen` zurück (Filter `weltKlangFilter`). Der Schalter „Umgebungsklänge“ steuert weiter nur Grillen, Frösche, Wind, Bach, Platschen und Tiere.
 
-**Ungeprüft: Hören im Browser** (Lautstärke der Schritte, Takt beim Rennen). Noch ohne Klang: Hahn, Vögel am Tag, Regen.
+**Ungeprüft: Hören im Browser** (Lautstärke der Schritte, Takt beim Rennen).
+
+## Stand: Vögel, Regen, Hahn und Kiste-auf eingebaut (19.12.2026)
+
+Die vier schon vorhandenen Rohdateien stehen jetzt im Katalog (`packages/ui/src/audio/catalog.json`): `umgebung-voegel` (`birds_morning.mp3`), `wetter-regen` (`rain_gentle.mp3`), `tier-hahn` (`rooster_crow.mp3`), `kiste-auf` (`chest_open.mp3`, nicht `chest_rare`); die MP3s liegen nur im privaten Klang-Repo. `chest_open.mp3` dauert 16 s, der Katalog schneidet bei 1,2 s (`end`), die übrigen drei bei 1,04 s. Alles in `umgebungsklang.ts` (Test `umgebungsklang.test.ts`) und `ui/WorldUmgebung.tsx`:
+
+- **Vögel:** tagsüber in Wiese und Wald, alle 6 bis 14 s, Lautstärke 0,3; nachts übernehmen die Grillen; bei Regen schweigen sie.
+- **Regen:** folgt `wetterZustand` (nur Art Regen, kein Schnee, Stärke ab 0,15); ein leiser Klang alle 3 bis 5 s, Lautstärke 0,1 bis 0,35 nach Stärke; ohne Regen still. Kein echter Schleifenklang, sondern wie die übrigen Einzelaufrufe.
+- **Hahn:** wie Kuh und Ente bei einem Hahn im Umkreis von 8 Blöcken (alle 12 bis 25 s); dazu morgens (Tageszeit 0,22 bis 0,4, nur mit Tag und Nacht) gelegentlich alle 40 bis 90 s in Wiese und Wald, nicht bei Regen, Lautstärke 0,25.
+- **Kiste auf:** beim Öffnen des Kistenfensters (`WorldStage.tsx`, Gegenstück zu `kiste-zu`); gehört zum Schalter „Schritte und Weltklänge“ (aus: kein Klang).
+- Vögel, Regen und Hahn gehören zum Schalter „Umgebungsklänge“; es gelten dieselben Regeln (höchstens zwei Klänge zugleich, Lautstärke höchstens 0,5, still bei Fenstern, Menü und unsichtbarem Reiter).
+
+**Ungeprüft: Hören im Browser.** Noch ohne Klang: Wind im Schnee, Wasserfall, kein räumliches Panning.
 
 ## Technik (Vorschlag, nicht gebaut)
 

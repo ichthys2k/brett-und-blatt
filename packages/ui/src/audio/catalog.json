@@ -219,5 +219,9 @@
   "basteln-fertig": { "file": "basteln_fertig.mp3", "end": 1.5, "gain": 0.8 },
   "tuer-auf": { "file": "tuer_auf.mp3", "end": 1.2, "gain": 0.8 },
   "tuer-zu": { "file": "tuer_zu.mp3", "end": 1.0, "gain": 0.8 },
-  "kiste-zu": { "file": "kiste_zu.mp3", "end": 1.0, "gain": 0.8 }
+  "kiste-zu": { "file": "kiste_zu.mp3", "end": 1.0, "gain": 0.8 },
+  "kiste-auf": { "file": "chest_open.mp3", "end": 1.2, "gain": 0.8 },
+  "umgebung-voegel": { "file": "birds_morning.mp3", "end": 1.04, "gain": 0.6 },
+  "wetter-regen": { "file": "rain_gentle.mp3", "end": 1.04, "gain": 0.5 },
+  "tier-hahn": { "file": "rooster_crow.mp3", "end": 1.04, "gain": 0.6 }
 }

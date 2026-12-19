@@ -6,12 +6,13 @@ import {
   UMGEBUNG_SWITCH_KEY,
   Umgebungsklang,
   dauerKanal,
+  istMorgen,
   naechsteWasserDistanz,
   umgebungEnabled,
   type UmgebungEingang,
 } from '../src/umgebungsklang';
 
-const basis: UmgebungEingang = { jetztMs: 0, an: true, still: false, biom: 'wiese', nacht: false, wasserAbstand: null, imWasser: false, tiere: [] };
+const basis: UmgebungEingang = { jetztMs: 0, an: true, still: false, biom: 'schnee', nacht: false, wasserAbstand: null, imWasser: false, tiere: [] };
 const mit = (p: Partial<UmgebungEingang>): UmgebungEingang => ({ ...basis, ...p });
 
 /** Läuft Sekunde für Sekunde über `sekunden` und sammelt alles, was erklingt. */
@@ -37,8 +38,8 @@ describe('Umgebungsklänge in Klötzchenland (3.H, #1851)', () => {
     expect(umgebungEnabled({ search: '?umgebung=0', hash: '' }, '1')).toBe(false);
   });
 
-  it('alle neun Namen stehen im Katalog', () => {
-    for (const n of ['umgebung-grillen', 'umgebung-grillen-kurz', 'umgebung-froesche', 'umgebung-wind-wueste', 'wasser-bach', 'wasser-platschen', 'tier-kuh', 'tier-ente', 'tier-ziege']) {
+  it('alle dreizehn Namen stehen im Katalog', () => {
+    for (const n of ['umgebung-grillen', 'umgebung-grillen-kurz', 'umgebung-froesche', 'umgebung-wind-wueste', 'wasser-bach', 'wasser-platschen', 'tier-kuh', 'tier-ente', 'tier-ziege', 'tier-hahn', 'umgebung-voegel', 'wetter-regen', 'kiste-auf']) {
       expect(Object.keys(catalog), n).toContain(n);
     }
   });
@@ -46,7 +47,9 @@ describe('Umgebungsklänge in Klötzchenland (3.H, #1851)', () => {
   it('Auswahl je Biom und Tageszeit', () => {
     expect(dauerKanal('wiese', true)).toBe('grillen');
     expect(dauerKanal('wald', true)).toBe('grillen');
-    expect(dauerKanal('wiese', false)).toBeNull();
+    expect(dauerKanal('wiese', false)).toBe('voegel');
+    expect(dauerKanal('wald', false)).toBe('voegel');
+    expect(dauerKanal('schnee', false)).toBeNull();
     expect(dauerKanal('sumpf', false)).toBe('frosch');
     expect(dauerKanal('sumpf', true)).toBe('frosch');
     expect(dauerKanal('wueste', false)).toBe('wind');
@@ -63,7 +66,46 @@ describe('Umgebungsklänge in Klötzchenland (3.H, #1851)', () => {
       expect(dt).toBeGreaterThanOrEqual(4);
       expect(dt).toBeLessThanOrEqual(10);
     }
-    expect(lauf({ biom: 'wiese', nacht: false }, 60).namen).toEqual([]);
+    expect(lauf({ biom: 'wiese', nacht: false }, 60).namen.some((n) => n.startsWith('umgebung-grillen'))).toBe(false);
+  });
+
+  it('Vögel am Tag in Wiese und Wald, nachts und in der Wüste nicht', () => {
+    const tag = lauf({ biom: 'wiese', nacht: false }, 120);
+    expect(tag.namen.length).toBeGreaterThanOrEqual(6);
+    expect(tag.namen.every((n) => n === 'umgebung-voegel')).toBe(true);
+    expect(lauf({ biom: 'wald', nacht: false }, 60).namen).toContain('umgebung-voegel');
+    expect(lauf({ biom: 'wiese', nacht: true }, 60).namen).not.toContain('umgebung-voegel');
+    expect(lauf({ biom: 'schnee', nacht: false }, 60).namen).toEqual([]);
+  });
+
+  it('Regen folgt der Stärke: still ohne Regen, lauter bei starkem, Vögel schweigen dabei', () => {
+    expect(lauf({ regen: 0 }, 60).namen.filter((n) => n === 'wetter-regen')).toEqual([]);
+    expect(lauf({ regen: 0.05 }, 60).namen.filter((n) => n === 'wetter-regen')).toEqual([]);
+    const schwach = lauf({ regen: 0.2 }, 60);
+    const stark = lauf({ regen: 1 }, 60);
+    expect(schwach.namen.every((n) => n === 'wetter-regen')).toBe(true);
+    expect(stark.namen.length).toBeGreaterThanOrEqual(10);
+    expect(stark.alle[0]!.volume).toBeGreaterThan(schwach.alle[0]!.volume);
+    expect(stark.alle[0]!.volume).toBeLessThanOrEqual(UMGEBUNG_MAX_LAUTSTAERKE);
+    // Aufhören: nach dem Regen kommt nichts mehr.
+    const logik = new Umgebungsklang();
+    lauf({ regen: 1 }, 20, () => 0.5, logik);
+    const nachher: string[] = [];
+    for (let t = 21; t <= 60; t += 1) for (const k of logik.step(mit({ regen: 0, nacht: true, biom: 'sumpf', jetztMs: t * 1000 }), () => 0.5)) nachher.push(k.name);
+    expect(nachher).not.toContain('wetter-regen');
+  });
+
+  it('Hahn kräht gelegentlich am Morgen und mit nahem Hahn; nicht bei Regen', () => {
+    expect(istMorgen(0.3)).toBe(true);
+    expect(istMorgen(0.1)).toBe(false);
+    expect(istMorgen(0.5)).toBe(false);
+    const morgen = lauf({ biom: 'wiese', morgen: true }, 300);
+    expect(morgen.namen.filter((n) => n === 'tier-hahn').length).toBeGreaterThanOrEqual(2);
+    expect(morgen.alle.filter((k) => k.name === 'tier-hahn').every((k) => k.volume <= 0.3)).toBe(true);
+    expect(lauf({ biom: 'wiese', morgen: false }, 300).namen).not.toContain('tier-hahn');
+    expect(lauf({ biom: 'wiese', morgen: true, regen: 1 }, 300).namen).not.toContain('tier-hahn');
+    expect(lauf({ tiere: [{ art: 'hahn', abstand: 3 }] }, 60).namen).toContain('tier-hahn');
+    expect(lauf({ tiere: [{ art: 'hahn', abstand: 30 }] }, 60).namen).not.toContain('tier-hahn');
   });
 
   it('kurzes Zirpen kommt gelegentlich', () => {

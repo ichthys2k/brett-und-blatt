@@ -3389,7 +3389,7 @@ export function KloetzchenStage({
         {voxelWater && <FrameHook onFrame={onFluidFrame} />}
         {weltklaengeOn && !lobby && <WorldSchritte gridRef={gridRef} playerPoseRef={playerPoseRef} stillRef={stillRef} onSound={onSound} />}
         {umgebungOn && !lobby && (
-          <WorldUmgebung gridRef={gridRef} playerPoseRef={playerPoseRef} life={life} tiereOn={animals} dayNight={dayNight} daySync={daySync} stillRef={stillRef} onSound={onSound} />
+          <WorldUmgebung gridRef={gridRef} playerPoseRef={playerPoseRef} life={life} tiereOn={animals} dayNight={dayNight} daySync={daySync} stillRef={stillRef} wetterRef={wetterBinding ? wetterAnzeige : null} onSound={onSound} />
         )}
         <WorldVrBridge store={vr} />
         <WorldVrTeleportMarker aimRef={teleportAimRef} />
@@ -4360,9 +4360,10 @@ export function KloetzchenWorldView({
           }
         }
         setKisteOpenKey(key);
+        onSound?.('kiste-auf');
       },
     }),
-    [kistenNet, kreislaufBridge, showNotice],
+    [kistenNet, kreislaufBridge, showNotice, onSound],
   );
   const kisteBlockView = useMemo(() => {
     if (!kisteOpenKey) return null;

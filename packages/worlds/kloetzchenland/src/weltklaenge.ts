@@ -27,6 +27,7 @@ export type WeltKlangName =
   | 'basteln-fertig'
   | 'tuer-auf'
   | 'tuer-zu'
+  | 'kiste-auf'
   | 'kiste-zu';
 
 export type Untergrund = 'gras' | 'erde' | 'stein' | 'holz' | 'sand' | 'schnee';
@@ -86,12 +87,13 @@ const NEU_ZU_ALT: Record<WeltKlangName, string | null> = {
   'basteln-fertig': 'stein-setzen',
   'tuer-auf': 'stein-setzen',
   'tuer-zu': 'stein-setzen',
+  'kiste-auf': null,
   'kiste-zu': null,
 };
 
 /**
  * Filter für den Schalter: an → der Name bleibt; aus → die neuen Namen werden auf den früheren Klang (`stein-setzen`)
- * zurückgeführt, Schritte und `kiste-zu` entfallen (`null`). Fremde Namen gehen immer durch.
+ * zurückgeführt, Schritte, `kiste-auf` und `kiste-zu` entfallen (`null`). Fremde Namen gehen immer durch.
  */
 export function weltKlangFilter<T extends string>(name: T, an: boolean): T | 'stein-setzen' | null {
   if (an || !Object.hasOwn(NEU_ZU_ALT, name)) return name;
