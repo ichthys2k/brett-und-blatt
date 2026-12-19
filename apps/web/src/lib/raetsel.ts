@@ -149,6 +149,12 @@ export function useRun(chain: LockChain): ChainRun {
   return runOf(chain);
 }
 
+/** Wie `useRun`, aber für eine Kette, die es vielleicht noch nicht gibt (`null`): dann `null`. */
+export function useRunOf(chain: LockChain | null): ChainRun | null {
+  useSyncExternalStore(subscribe, () => loadRuns(), () => ({}));
+  return chain ? runOf(chain) : null;
+}
+
 /** Nur für Tests: Zwischenspeicher leeren. */
 export function resetRaetselCache(): void {
   chainsCache = null;

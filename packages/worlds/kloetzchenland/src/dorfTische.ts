@@ -55,6 +55,8 @@ export interface DorfPlace {
   maxY?: number;
   text?: string;
   emotes?: readonly { id: string; label: string }[];
+  /** Der erste Knopf des Orts liegt auch auf der Taste „Tischspiel öffnen“ (T bzw. Steuerkreuz rechts) und zeigt sie an. */
+  primaryKey?: boolean;
 }
 
 /** Auskunft der Web-App zu einem Ort: Zeile fürs Schild und Knöpfe; `onPlaceAction` führt sie aus. */
