@@ -19,7 +19,7 @@ import { evalSurd, parseExpr } from './expr';
 import { checkNumberAnswer, MathError, parseRational, toNumber, type Rational } from './rational';
 import { hasUnsimplifiedRoot, surdEq, surdToNumber, type Surd } from './surd';
 import { equationsEqual, looksLikeTerm, termsEqual } from './term';
-import { checkTextAnswer, looksLikeWords, type TextTolerance } from './textAnswer';
+import { checkTextAnswer, type TextTolerance } from './textAnswer';
 import { checkQuantityAnswer } from './units';
 
 const ROOT = /√|sqrt|wurzel/i;
@@ -114,14 +114,14 @@ function tupleParts(text: string): string[] | null {
  * `strict` verlangt die Schreibweise der Lösung (gekürzt, vereinfacht, ausmultipliziert, linke Seite gleich, bei Größen dieselbe Einheit);
  * `tolerance` erlaubt bei Größen eine Abweichung („2%“ relativ, „0,5“ absolut in der Einheit der Lösung).
  */
-export function checkTypedAnswer(input: string, correctText: string, strict = false, tolerance?: string, textLevel?: TextTolerance): boolean {
-  if (checkMathAnswer(input, correctText, strict, tolerance)) return true;
-  // Wörter und Text (#2010): Akzente, Alternativen und Tippfehler; `strict` verlangt die genaue Schreibweise
+export function checkTypedAnswer(input: string, correctText: string, strict = false, tolerance?: string, textLevel?: TextTolerance, rivals?: readonly string[]): boolean {
+  if (checkMathAnswer(input, correctText, strict, tolerance, textLevel)) return true;
+  // Wörter und Text (#2010): Groß-/Kleinschreibung, Akzente, Alternativen und Tippfehler; `strict` schaltet nur die Tippfehler ab.
   const correct = mathToPlain(correctText).trim();
-  return !strict && looksLikeWords(correct) && checkTextAnswer(input, correct, textLevel);
+  return checkTextAnswer(input, correct, strict ? 'streng' : textLevel, rivals?.map((r) => mathToPlain(r).trim()));
 }
 
-function checkMathAnswer(input: string, correctText: string, strict: boolean, tolerance?: string): boolean {
+function checkMathAnswer(input: string, correctText: string, strict: boolean, tolerance?: string, textLevel?: TextTolerance): boolean {
   if (!input.trim()) return false;
   const correct = mathToPlain(correctText).trim();
 
@@ -140,14 +140,14 @@ function checkMathAnswer(input: string, correctText: string, strict: boolean, to
   const wantSet = setElements(correct, true);
   if (wantSet) {
     const gotSet = setElements(input, false);
-    return (!!gotSet && matchesAll(gotSet, wantSet, (g, w) => checkTypedAnswer(g, w, strict))) || legacy();
+    return (!!gotSet && matchesAll(gotSet, wantSet, (g, w) => checkTypedAnswer(g, w, strict, undefined, textLevel))) || legacy();
   }
 
   // Punkt, Zahlenpaar
   const wantTuple = tupleParts(correct);
   if (wantTuple && wantTuple.every(isValueText)) {
     const gotTuple = tupleParts(input);
-    return (!!gotTuple && gotTuple.length === wantTuple.length && wantTuple.every((w, i) => checkTypedAnswer(gotTuple[i]!, w, strict))) || legacy();
+    return (!!gotTuple && gotTuple.length === wantTuple.length && wantTuple.every((w, i) => checkTypedAnswer(gotTuple[i]!, w, strict, undefined, textLevel))) || legacy();
   }
 
   // Gleichung (Geradengleichung `y=mx+c`)

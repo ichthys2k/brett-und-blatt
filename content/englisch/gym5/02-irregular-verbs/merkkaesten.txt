@@ -7,19 +7,13 @@
 #deck column:2
 #tags column:8
 #bub paket:{"id":"gym5-02-merkkaesten","name":"Englisch Klasse 5 – Irregular Verbs (Lückensätze)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (19.12.2026, #2011) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:englisch:gym5-02:mk-went	Brett & Blatt::Englisch::Irregular Verbs	Yesterday I {{c1::went}} to the cinema with my cousin.	simple past	Gestern bin ich mit meinem Cousin ins Kino gegangen.			fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-02:mk-seen	Brett & Blatt::Englisch::Irregular Verbs	Have you ever {{c1::seen}} a whale?	present perfect	Hast du schon einmal einen Wal gesehen?			fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-02:mk-ate	Brett & Blatt::Englisch::Irregular Verbs	She {{c1::ate}} a sandwich at break.	simple past	Sie aß in der Pause ein Sandwich.			fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-02:mk-written	Brett & Blatt::Englisch::Irregular Verbs	We have {{c1::written}} a letter to our grandparents.	present perfect	Wir haben einen Brief an unsere Großeltern geschrieben.			fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-02:mk-bought	Brett & Blatt::Englisch::Irregular Verbs	Tom {{c1::bought}} a new pencil case last week.	simple past	Tom hat letzte Woche ein neues Federmäppchen gekauft.			fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-02:mk-took	Brett & Blatt::Englisch::Irregular Verbs	I {{c1::took}} my school bag to the classroom.	simple past	Ich habe meine Schultasche ins Klassenzimmer mitgenommen.			fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-02:mk-drunk	Brett & Blatt::Englisch::Irregular Verbs	They have {{c1::drunk}} all the milk.	present perfect	Sie haben die ganze Milch getrunken.			fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-02:mk-swam	Brett & Blatt::Englisch::Irregular Verbs	My sister {{c1::swam}} for ten minutes.	simple past	Meine Schwester ist zehn Minuten geschwommen.			fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-02:mk-gave	Brett & Blatt::Englisch::Irregular Verbs	Our teacher {{c1::gave}} us a lot of homework on Friday.	simple past	Unsere Lehrerin hat uns am Freitag viele Hausaufgaben aufgegeben.			fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-02:mk-forgotten	Brett & Blatt::Englisch::Irregular Verbs	He has {{c1::forgotten}} his ruler again.	present perfect	Er hat sein Lineal schon wieder vergessen.			fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-02:mk-knew	Brett & Blatt::Englisch::Irregular Verbs	I {{c1::knew}} the answer.	simple past	Ich wusste die Antwort.			fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-02:mk-lost	Brett & Blatt::Englisch::Irregular Verbs	Mia has {{c1::lost}} her key.	present perfect	Mia hat ihren Schlüssel verloren.			fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-02:mk-met	Brett & Blatt::Englisch::Irregular Verbs	We {{c1::met}} our neighbour in the park.	simple past	Wir haben unseren Nachbarn im Park getroffen.			fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-02:mk-flown	Brett & Blatt::Englisch::Irregular Verbs	The bird has {{c1::flown}} away.	present perfect	Der Vogel ist weggeflogen.			fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-02:mk-did	Brett & Blatt::Englisch::Irregular Verbs	I {{c1::did}} my homework after school.	simple past	Ich habe meine Hausaufgaben nach der Schule gemacht.			fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-02:mk-came	Brett & Blatt::Englisch::Irregular Verbs	Our uncle {{c1::came}} to visit us on Sunday.	simple past	Unser Onkel hat uns am Sonntag besucht.			fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-02:mk-went	Brett & Blatt::Englisch::Irregular Verbs	Yesterday I {{c1::went::go}} to the cinema with my cousin.	simple past	Gestern bin ich mit meinem Cousin ins Kino gegangen.			fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-02:mk-ate	Brett & Blatt::Englisch::Irregular Verbs	She {{c1::ate::eat}} a sandwich at break yesterday.	simple past	Sie aß gestern in der Pause ein Sandwich.			fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-02:mk-bought	Brett & Blatt::Englisch::Irregular Verbs	Tom {{c1::bought::buy}} a new pencil case last week.	simple past	Tom hat letzte Woche ein neues Federmäppchen gekauft.			fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-02:mk-took	Brett & Blatt::Englisch::Irregular Verbs	Yesterday I {{c1::took::take}} my school bag to the classroom.	simple past	Ich habe gestern meine Schultasche ins Klassenzimmer mitgenommen.			fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-02:mk-swam	Brett & Blatt::Englisch::Irregular Verbs	My sister {{c1::swam::swim}} for ten minutes yesterday.	simple past	Meine Schwester ist gestern zehn Minuten geschwommen.			fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-02:mk-gave	Brett & Blatt::Englisch::Irregular Verbs	Our teacher {{c1::gave::give}} us a lot of homework last Friday.	simple past	Unsere Lehrerin hat uns letzten Freitag viele Hausaufgaben aufgegeben.			fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-02:mk-knew	Brett & Blatt::Englisch::Irregular Verbs	Yesterday I {{c1::knew::know}} the answer to every question.	simple past	Gestern kannte ich die Antwort auf jede Frage.			fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-02:mk-met	Brett & Blatt::Englisch::Irregular Verbs	We {{c1::met::meet}} our neighbour in the park yesterday.	simple past	Wir haben gestern unseren Nachbarn im Park getroffen.			fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-02:mk-did	Brett & Blatt::Englisch::Irregular Verbs	I {{c1::did::do}} my homework after school yesterday.	simple past	Ich habe gestern nach der Schule meine Hausaufgaben gemacht.			fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-02:mk-came	Brett & Blatt::Englisch::Irregular Verbs	Our uncle {{c1::came::come}} to visit us last Sunday.	simple past	Unser Onkel hat uns letzten Sonntag besucht.			fach::englisch klasse::5 niveau::e

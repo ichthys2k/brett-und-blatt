@@ -531,9 +531,9 @@ export function applyMove(state: KnowledgeWheelState, actor: Actor, move: Knowle
       const option =
         move.type === 'answer'
           ? move.option
-          : checkTypedAnswer(move.text, question.options[question.correct] ?? '', raw?.strict, undefined, state.textLevel)
+          : checkTypedAnswer(move.text, question.options[question.correct] ?? '', raw?.strict, undefined, state.textLevel, question.options.filter((_, i) => i !== question.correct))
             ? question.correct
-            : question.options.findIndex((o, i) => i !== question.correct && checkTypedAnswer(move.text, o, false, undefined, state.textLevel));
+            : question.options.findIndex((o, i) => i !== question.correct && checkTypedAnswer(move.text, o, false, undefined, state.textLevel, question.options.filter((r) => r !== o)));
       const right = option === question.correct;
       const stats = state.stats.map((s, i) =>
         i === seat

@@ -514,9 +514,9 @@ export function applyMove(state: LadderState, actor: Actor, move: LadderMove): M
     const option =
       move.type === 'answer'
         ? move.option
-        : checkTypedAnswer(move.text, solution, strict, undefined, state.textLevel)
+        : checkTypedAnswer(move.text, solution, strict, undefined, state.textLevel, state.question.options.filter((_, i) => i !== state.question.correct))
           ? state.question.correct
-          : state.question.options.findIndex((o, i) => i !== state.question.correct && checkTypedAnswer(move.text, o, false, undefined, state.textLevel));
+          : state.question.options.findIndex((o, i) => i !== state.question.correct && checkTypedAnswer(move.text, o, false, undefined, state.textLevel, state.question.options.filter((r) => r !== o)));
     const typedText = move.type === 'typed' ? { typedText: move.text.trim() } : {};
     const correct = option === state.question.correct;
     const events: GameEvent[] = [{ type: 'answered', correct, stage: state.stage }];

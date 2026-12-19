@@ -109,7 +109,7 @@ export function tolerantOption() {
 
 /** Welche der Antworten meint ein getippter Text (gleichwertig)? −1: keine. */
 export function typedOption(question: Pick<QuizQuestion, 'options'>, text: string, textLevel?: TextTolerance): number {
-  return question.options.findIndex((o) => checkTypedAnswer(text, o, false, undefined, textLevel));
+  return question.options.findIndex((o) => checkTypedAnswer(text, o, false, undefined, textLevel, question.options.filter((r) => r !== o)));
 }
 
 const HIDDEN_RNG: RngState = [0, 0, 0, 0];
@@ -282,7 +282,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       const q = state.quiz.questions[state.quiz.asked[seat]! % state.quiz.questions.length]!;
       if (move.type === 'quizAnswer') return answer(state, seat, move.option === q.correct, move.option);
       if (move.type === 'quizTyped') {
-        const right = checkTypedAnswer(move.text, q.options[q.correct] ?? '', q.strict, undefined, state.quiz.textLevel);
+        const right = checkTypedAnswer(move.text, q.options[q.correct] ?? '', q.strict, undefined, state.quiz.textLevel, q.options.filter((_, i) => i !== q.correct));
         return answer(state, seat, right, right ? q.correct : typedOption(q, move.text, state.quiz.textLevel));
       }
       const rng = new Rng(state.quiz.rng);

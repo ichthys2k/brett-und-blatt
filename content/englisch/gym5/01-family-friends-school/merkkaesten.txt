@@ -7,24 +7,24 @@
 #deck column:2
 #tags column:8
 #bub paket:{"id":"gym5-01-merkkaesten","name":"Englisch Klasse 5 – Family and Friends, School (Lückensätze)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (19.12.2026, #2011) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:englisch:gym5-01:mk-brother	Brett & Blatt::Englisch::Family and Friends, School	My {{c1::brother}} is eleven years old.	Familie	Mein Bruder ist elf Jahre alt.			fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-01:mk-grandparents	Brett & Blatt::Englisch::Family and Friends, School	Her {{c1::grandparents}} live in a small village.	Familie	Ihre Großeltern wohnen in einem kleinen Dorf.			fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:mk-brother	Brett & Blatt::Englisch::Family and Friends, School	My {{c1::brother::Bruder}} is eleven years old.	Familie	Mein Bruder ist elf Jahre alt.			fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:mk-grandparents	Brett & Blatt::Englisch::Family and Friends, School	Her {{c1::grandparents::Großeltern}} live in a small village.	Familie	Ihre Großeltern wohnen in einem kleinen Dorf.			fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:mk-aunt	Brett & Blatt::Englisch::Family and Friends, School	My mum's sister is my {{c1::aunt}}.	Familie	Die Schwester meiner Mutter ist meine Tante.			fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:mk-cousin	Brett & Blatt::Englisch::Family and Friends, School	Anna is my uncle's daughter, so she is my {{c1::cousin}}.	Familie	Anna ist die Tochter meines Onkels, also ist sie meine Cousine.			fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:mk-twins	Brett & Blatt::Englisch::Family and Friends, School	Jack and Sam are {{c1::twins}}: they were born on the same day.	Familie	Jack und Sam sind Zwillinge: Sie wurden am selben Tag geboren.			fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:mk-am	Brett & Blatt::Englisch::Family and Friends, School	I {{c1::am}} in class 5b.	to be	Ich bin in der Klasse 5b.			fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:mk-are	Brett & Blatt::Englisch::Family and Friends, School	We {{c1::are}} good friends.	to be	Wir sind gute Freunde.			fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-01:mk-isnt	Brett & Blatt::Englisch::Family and Friends, School	Our dog {{c1::isn't}} very big.	to be	Unser Hund ist nicht sehr groß.			fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:mk-isnt	Brett & Blatt::Englisch::Family and Friends, School	Our dog {{c1::isn't / is not}} very big.	to be	Unser Hund ist nicht sehr groß.			fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:mk-have-got	Brett & Blatt::Englisch::Family and Friends, School	She {{c1::has}} got two cousins in Leeds.	have got	Sie hat zwei Cousins in Leeds.			fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-01:mk-hasnt-got	Brett & Blatt::Englisch::Family and Friends, School	My father {{c1::hasn't}} got a car.	have got	Mein Vater hat kein Auto.			fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:mk-hasnt-got	Brett & Blatt::Englisch::Family and Friends, School	My father {{c1::hasn't / has not}} got a car.	have got	Mein Vater hat kein Auto.			fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:mk-have-got-dog	Brett & Blatt::Englisch::Family and Friends, School	They {{c1::have}} got a big dog.	have got	Sie haben einen großen Hund.			fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:mk-lives	Brett & Blatt::Englisch::Family and Friends, School	Tom {{c1::lives}} next door to us.	simple present	Tom wohnt neben uns.			fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:mk-goes	Brett & Blatt::Englisch::Family and Friends, School	She {{c1::goes}} to school by bus.	simple present	Sie fährt mit dem Bus zur Schule.			fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-01:mk-doesnt	Brett & Blatt::Englisch::Family and Friends, School	My best friend {{c1::doesn't}} like football.	simple present	Mein bester Freund mag keinen Fußball.			fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:mk-doesnt	Brett & Blatt::Englisch::Family and Friends, School	My best friend {{c1::doesn't / does not}} like football.	simple present	Mein bester Freund mag keinen Fußball.			fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:mk-do-you	Brett & Blatt::Englisch::Family and Friends, School	{{c1::Do}} you play the guitar?	simple present	Spielst du Gitarre?			fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-01:mk-teacher	Brett & Blatt::Englisch::Family and Friends, School	Our English {{c1::teacher}} is very nice.	School	Unser Englischlehrer ist sehr nett.			fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:mk-teacher	Brett & Blatt::Englisch::Family and Friends, School	Our English {{c1::teacher::Lehrer/in}} is very nice.	School	Unser Englischlehrer ist sehr nett.			fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:mk-school-bag	Brett & Blatt::Englisch::Family and Friends, School	I put my books in my {{c1::school bag}}.	School	Ich stecke meine Bücher in meine Schultasche.			fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-01:mk-break	Brett & Blatt::Englisch::Family and Friends, School	We have a ten-minute {{c1::break}} at ten o'clock.	School	Wir haben um zehn Uhr zehn Minuten Pause.			fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:mk-break	Brett & Blatt::Englisch::Family and Friends, School	We have a ten-minute {{c1::break::Pause}} at ten o'clock.	School	Wir haben um zehn Uhr zehn Minuten Pause.			fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:mk-canteen	Brett & Blatt::Englisch::Family and Friends, School	The pupils eat lunch in the school {{c1::canteen}}.	School	Die Schüler essen in der Schulkantine zu Mittag.			fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:mk-homework	Brett & Blatt::Englisch::Family and Friends, School	Please do your {{c1::homework}} before dinner.	School	Bitte mach deine Hausaufgaben vor dem Abendessen.			fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:mk-timetable	Brett & Blatt::Englisch::Family and Friends, School	Look at the {{c1::timetable}}: we have maths first.	School	Schau auf den Stundenplan: Wir haben zuerst Mathe.			fach::englisch klasse::5 niveau::e

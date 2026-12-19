@@ -27,7 +27,7 @@ bub:englisch:gym5-01:p-pet	Brett & Blatt::Englisch::Family and Friends, School	p
 bub:englisch:gym5-01:p-family	Brett & Blatt::Englisch::Family and Friends, School	family	Familie	fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:p-shy	Brett & Blatt::Englisch::Family and Friends, School	shy	schüchtern	fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:p-funny	Brett & Blatt::Englisch::Family and Friends, School	funny	lustig / komisch	fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-01:p-kind	Brett & Blatt::Englisch::Family and Friends, School	kind	nett / lieb	fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:p-kind	Brett & Blatt::Englisch::Family and Friends, School	kind (Adjektiv, nicht: Kind)	nett / lieb	fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:p-young	Brett & Blatt::Englisch::Family and Friends, School	young	jung	fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:p-school-bag	Brett & Blatt::Englisch::Family and Friends, School	school bag	Schultasche	fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:p-classroom	Brett & Blatt::Englisch::Family and Friends, School	classroom	Klassenzimmer	fach::englisch klasse::5 niveau::e
@@ -37,7 +37,7 @@ bub:englisch:gym5-01:p-lesson	Brett & Blatt::Englisch::Family and Friends, Schoo
 bub:englisch:gym5-01:p-break	Brett & Blatt::Englisch::Family and Friends, School	break	Pause	fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:p-homework	Brett & Blatt::Englisch::Family and Friends, School	homework	Hausaufgaben	fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:p-timetable	Brett & Blatt::Englisch::Family and Friends, School	timetable	Stundenplan	fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-01:p-subject	Brett & Blatt::Englisch::Family and Friends, School	subject	(Schul-)Fach	fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:p-subject	Brett & Blatt::Englisch::Family and Friends, School	subject	Fach / Schulfach	fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:p-pencil-case	Brett & Blatt::Englisch::Family and Friends, School	pencil case	Federmäppchen	fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:p-ruler	Brett & Blatt::Englisch::Family and Friends, School	ruler	Lineal	fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:p-rubber	Brett & Blatt::Englisch::Family and Friends, School	rubber	Radiergummi	fach::englisch klasse::5 niveau::e
@@ -46,6 +46,7 @@ bub:englisch:gym5-01:p-whiteboard	Brett & Blatt::Englisch::Family and Friends, S
 bub:englisch:gym5-01:p-canteen	Brett & Blatt::Englisch::Family and Friends, School	canteen	Kantine / Mensa	fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:p-playground	Brett & Blatt::Englisch::Family and Friends, School	playground	Schulhof	fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:p-library	Brett & Blatt::Englisch::Family and Friends, School	library	Bibliothek / Bücherei	fach::englisch klasse::5 niveau::e
-bub:englisch:gym5-01:p-test	Brett & Blatt::Englisch::Family and Friends, School	test	Test / Klassenarbeit	fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:p-test	Brett & Blatt::Englisch::Family and Friends, School	test	Test	fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:p-class-test	Brett & Blatt::Englisch::Family and Friends, School	class test	Klassenarbeit	fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:p-pe	Brett & Blatt::Englisch::Family and Friends, School	PE	Sport / Sportunterricht	fach::englisch klasse::5 niveau::e
 bub:englisch:gym5-01:p-history	Brett & Blatt::Englisch::Family and Friends, School	history	Geschichte	fach::englisch klasse::5 niveau::e

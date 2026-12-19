@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"gym6-01-merkkaesten","name":"Englisch Klasse 6 – Present Perfect mit unregelmäßigen Verben (Lückensätze)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (19.12.2026, #2011) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:gym6-01:mk-seen	Brett & Blatt::Englisch::Irregular Verbs	Have you ever {{c1::seen::see}} a whale?	present perfect	Hast du schon einmal einen Wal gesehen?			fach::englisch klasse::6 niveau::e
+bub:englisch:gym6-01:mk-written	Brett & Blatt::Englisch::Irregular Verbs	We have {{c1::written::write}} a letter to our grandparents.	present perfect	Wir haben einen Brief an unsere Großeltern geschrieben.			fach::englisch klasse::6 niveau::e
+bub:englisch:gym6-01:mk-drunk	Brett & Blatt::Englisch::Irregular Verbs	They have {{c1::drunk::drink}} all the milk.	present perfect	Sie haben die ganze Milch getrunken.			fach::englisch klasse::6 niveau::e
+bub:englisch:gym6-01:mk-forgotten	Brett & Blatt::Englisch::Irregular Verbs	He has {{c1::forgotten::forget}} his ruler again.	present perfect	Er hat sein Lineal schon wieder vergessen.			fach::englisch klasse::6 niveau::e
+bub:englisch:gym6-01:mk-lost	Brett & Blatt::Englisch::Irregular Verbs	Mia has {{c1::lost::lose}} her key.	present perfect	Mia hat ihren Schlüssel verloren.			fach::englisch klasse::6 niveau::e
+bub:englisch:gym6-01:mk-flown	Brett & Blatt::Englisch::Irregular Verbs	The bird has {{c1::flown::fly}} away.	present perfect	Der Vogel ist weggeflogen.			fach::englisch klasse::6 niveau::e

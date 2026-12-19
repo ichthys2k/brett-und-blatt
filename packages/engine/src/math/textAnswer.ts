@@ -45,17 +45,20 @@ export function foldText(text: string): string {
     .replace(/\p{M}/gu, '')
     .replace(/[’‘`´]/g, "'")
     .replace(/[\s\u00a0]+/g, ' ')
-    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+    .replace(/(?<=\p{L})(?:\s*,\s*|\s+[–—-]\s+|\s*[–—]\s*)(?=\p{L})/gu, ' - ')
+    .replace(/^[\s.,;:!?¡¿"'„“”«»]+|[\s.,;:!?¡¿"'„“”«»]+$/g, '')
     .trim();
 }
 
 /** Alle gültigen Schreibweisen einer Lösung: Alternativen getrennt, Klammerteile mit und ohne. */
 export function textAlternatives(correct: string): string[] {
   const out = new Set<string>();
-  for (const alt of correct.split(/\s*[/;|]\s*/)) {
+  // Alternativen nur mit Leerzeichen um den Trenner („house / home“); „km/h“ und „and/or“ bleiben ganz.
+  for (const alt of correct.split(/\s+[/|]\s+|\s*;\s+/)) {
     if (!alt.trim()) continue;
-    const without = alt.replace(/\([^)]*\)/g, ' ');
-    const withParts = alt.replace(/[()]/g, ' ');
+    // freiwillig sind nur Klammerteile nach einem Leerzeichen oder am Anfang („(the) house“), nicht „sin(x)“
+    const without = alt.replace(/(^|\s)\([^)]{2,}\)/g, ' ');
+    const withParts = alt.replace(/(^|\s)\(([^)]{2,})\)/g, ' $2 ');
     for (const v of [withParts, without]) {
       const f = foldText(v);
       if (f) out.add(f);
@@ -81,20 +84,48 @@ export function allowedTypos(length: number, level: TextTolerance): number {
 
 /** Sieht die Lösung nach Wörtern aus (Buchstaben, keine Ziffern)? Nur dann ist Tippfehler-Toleranz sinnvoll. */
 export function looksLikeWords(correct: string): boolean {
-  return /\p{L}{2}/u.test(correct) && !/\d/.test(correct);
+  return /\p{L}{2}/u.test(correct) && !/\d/.test(correct) && !/[+−·=<>*^√]/.test(correct) && !/^\s*[-−]/.test(correct);
+}
+
+/** Wie viele Fehler sind bei dieser Wortgruppe erlaubt? Je Wort nach dessen Länge, insgesamt nach der Gesamtlänge. */
+function groupDistance(got: string, alt: string, level: TextTolerance): number | null {
+  const a = got.split(' ');
+  const b = alt.split(' ');
+  const total = allowedTypos(Math.min(got.length, alt.length), level);
+  if (total === 0) return null;
+  if (a.length !== b.length) return editDistance(got, alt, total) <= total ? editDistance(got, alt, total) : null;
+  let sum = 0;
+  for (let i = 0; i < a.length; i++) {
+    const limit = allowedTypos(Math.min(a[i]!.length, b[i]!.length), level);
+    let d = editDistance(a[i]!, b[i]!, limit);
+    if (d > limit && swapped(a[i]!, b[i]!)) d = 1;
+    if (d > limit) return null;
+    sum += d;
+  }
+  return sum <= total ? sum : null;
 }
 
 /** Stimmt der getippte Text mit einer der gültigen Schreibweisen der Lösung überein? */
-export function checkTextAnswer(input: string, correct: string, level: TextTolerance = DEFAULT_TEXT_TOLERANCE): boolean {
+export function checkTextAnswer(input: string, correct: string, level: TextTolerance = DEFAULT_TEXT_TOLERANCE, rivals: readonly string[] = []): boolean {
   const got = foldText(input);
   if (!got) return false;
-  const wordy = looksLikeWords(correct);
-  for (const alt of textAlternatives(correct)) {
-    if (got === alt) return true;
-    if (!wordy) continue;
-    const limit = allowedTypos(Math.min(got.length, alt.length), level);
-    if (limit === 0) continue;
-    if (editDistance(got, alt, limit) <= limit || swapped(got, alt)) return true;
+  const alts = textAlternatives(correct);
+  if (alts.includes(got)) return true;
+  // Eine Eingabe, die genau eine andere Antwortmöglichkeit trifft, ist deren Antwort, kein Tippfehler (write/wrote, quite/quiet).
+  const rivalAlts = rivals.flatMap((r) => textAlternatives(r));
+  if (rivalAlts.includes(got)) return false;
+  let best: number | null = null;
+  for (const alt of alts) {
+    if (!looksLikeWords(alt)) continue;
+    const d = groupDistance(got, alt, level);
+    if (d !== null && (best === null || d < best)) best = d;
   }
-  return false;
+  if (best === null) return false;
+  // Näher an der Lösung als an jeder Falschantwort
+  for (const alt of rivalAlts) {
+    if (!looksLikeWords(alt)) continue;
+    const d = groupDistance(got, alt, level);
+    if (d !== null && d <= best) return false;
+  }
+  return true;
 }
