@@ -2217,6 +2217,8 @@ export class GameRoom extends DurableObject<Env> {
       changed: () => void this.persist(),
       worldChecks: this.env.WELT_PRUEFUNG !== '0',
       worldState: this.env.WELT_STAND !== '0',
+      // Sprache in Welt-Räumen nur mit Freigabe (#1873); Produktion: aus.
+      worldVoice: featureOn(this.env, 'weltsprache'),
       worldChunksApart: true,
       // Brille, Sprachchat und Echtzeit-Welt (#351, #352, #1616) hängen an der Verbindung, damit sie das Schlafen des Raums überstehen.
       flagsChanged: (id, flags) => {

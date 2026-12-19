@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-04-paare","name":"Physik Kursstufe – Potenzial und Bewegung im E-Feld (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-04:p-spannung-potenzial	Brett & Blatt::Physik::Potenzial und Bewegung im E-Feld	Spannung aus zwei Potenzialen	U = φ₁ − φ₂	fach::physik klasse::12 klasse::13
+bub:physik:kst-04:p-energiegewinn	Brett & Blatt::Physik::Potenzial und Bewegung im E-Feld	Energiegewinn einer Ladung q beim Durchlaufen der Spannung U	ΔE_kin = q · U	fach::physik klasse::12 klasse::13
+bub:physik:kst-04:p-ev-joule	Brett & Blatt::Physik::Potenzial und Bewegung im E-Feld	Ein Elektronenvolt in Joule	1 eV ≈ 1,6·10⁻¹⁹ J	fach::physik klasse::12 klasse::13
+bub:physik:kst-04:p-endgeschw	Brett & Blatt::Physik::Potenzial und Bewegung im E-Feld	Endgeschwindigkeit aus der Ruhe nach der Spannung U	v = √(2 · q · U / m)	fach::physik klasse::12 klasse::13
+bub:physik:kst-04:p-aequi-feldlinien	Brett & Blatt::Physik::Potenzial und Bewegung im E-Feld	Lage von Äquipotenzialflächen zu Feldlinien	stehen senkrecht aufeinander	fach::physik klasse::12 klasse::13
+bub:physik:kst-04:p-querfeld	Brett & Blatt::Physik::Potenzial und Bewegung im E-Feld	Bahnform im Querfeld	Parabel	fach::physik klasse::12 klasse::13
+bub:physik:kst-04:p-laengsfeld	Brett & Blatt::Physik::Potenzial und Bewegung im E-Feld	Bewegung im Längsfeld aus der Ruhe	gleichmäßig beschleunigt auf einer Geraden	fach::physik klasse::12 klasse::13
+bub:physik:kst-04:p-ein-volt	Brett & Blatt::Physik::Potenzial und Bewegung im E-Feld	Elektron durchläuft 1 V	gewinnt 1 eV kinetische Energie	fach::physik klasse::12 klasse::13
+bub:physik:kst-04:p-em-elektron	Brett & Blatt::Physik::Potenzial und Bewegung im E-Feld	Spezifische Ladung des Elektrons	e/m ≈ 1,76·10¹¹ C/kg	fach::physik klasse::12 klasse::13
+bub:physik:kst-04:p-masse-proton	Brett & Blatt::Physik::Potenzial und Bewegung im E-Feld	Protonenmasse im Vergleich zur Elektronenmasse	etwa 1836-mal so groß	fach::physik klasse::12 klasse::13

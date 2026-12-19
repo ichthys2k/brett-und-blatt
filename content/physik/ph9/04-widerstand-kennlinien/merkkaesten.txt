@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph9-04-merkkaesten","name":"Physik Klasse 9 – Widerstand und Kennlinien (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph9-04:mk-widerstand	Brett & Blatt::Physik::Widerstand und Kennlinien	Der Widerstand eines Bauteils ist R = {{c1::U / I}}: Spannung geteilt durch Stromstärke. Er wird in {{c2::Ohm (Ω)}} gemessen. Ein Widerstand ist groß, wenn bei gegebener Spannung nur {{c3::wenig Strom}} fließt. Umgestellt gilt I = {{c4::U / R}} und U = {{c5::R · I}}.	Widerstand und Rechnen	Bei 6 V und 0,3 A ist R = 6 V / 0,3 A = 20 Ω. Mit 12 V an demselben Widerstand fließen 12 V / 20 Ω = 0,6 A.			fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-04:mk-ohmsch	Brett & Blatt::Physik::Widerstand und Kennlinien	Bei einem Metalldraht mit gleichbleibender Temperatur ist die Stromstärke {{c1::proportional}} zur Spannung. Der Quotient U / I, also der {{c2::Widerstand}}, bleibt {{c3::konstant}}. Verdoppelt man die Spannung, {{c4::verdoppelt}} sich auch die Stromstärke.	Ohmsches Gesetz	Ein Draht lässt bei 2 V einen Strom von 0,1 A zu. Bei 6 V fließen 0,3 A, und R ist weiter 20 Ω.			fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-04:mk-draht	Brett & Blatt::Physik::Widerstand und Kennlinien	Der Widerstand eines Drahts wächst mit seiner {{c1::Länge}}, sinkt bei größerem {{c2::Querschnitt}} und hängt vom {{c3::Material}} ab. Ein Schiebewiderstand ändert den Widerstand, indem er die {{c4::wirksame Drahtlänge}} verändert.	Länge, Querschnitt, Material	Ein doppelt so langer Draht (sonst gleich) hat den doppelten Widerstand; ein Draht mit doppeltem Querschnitt den halben.			fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-04:mk-kennlinie	Brett & Blatt::Physik::Widerstand und Kennlinien	Die Kennlinie zeigt die {{c1::Stromstärke in Abhängigkeit von der Spannung}}. Ein Metalldraht hat eine {{c2::Ursprungsgerade}}. Bei einer Glühlampe {{c3::wächst}} der Widerstand mit der Temperatur, die Kurve wird flacher. Eine Diode leitet in {{c4::Durchlassrichtung}} ab einer gewissen Spannung, in {{c5::Sperrrichtung}} (fast) nicht.	Kennlinien lesen	Steile Ursprungsgerade (I über U) heißt kleiner Widerstand, flache Gerade heißt großer Widerstand.			fach::physik klasse::9 niveau::e

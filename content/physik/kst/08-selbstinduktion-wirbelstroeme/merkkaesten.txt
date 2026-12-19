@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"kst-08-merkkaesten","name":"Physik Kursstufe – Selbstinduktion und Wirbelströme (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-08:mk-selbstinduktion	Brett & Blatt::Physik::Selbstinduktion und Wirbelströme	Ändert sich der Strom in einer Spule, induziert die {{c1::Änderung des eigenen Magnetfelds}} in ihr eine Spannung (Selbstinduktion). Nach der {{c2::Lenz'schen Regel}} wirkt sie der Änderung {{c3::entgegen}}: \(U_{\mathrm{ind}} = -L \cdot \dot I\). Bei konstantem Strom ist sie {{c4::null}}.	Selbstinduktion	Eine Spule verzögert den Stromanstieg beim Einschalten und stützt den Strom beim Ausschalten.			fach::physik klasse::12 klasse::13
+bub:physik:kst-08:mk-induktivitaet	Brett & Blatt::Physik::Selbstinduktion und Wirbelströme	Für eine lange Spule gilt \(L = \mu_0 \mu_\mathrm{r} \cdot \frac{A}{l} \cdot n^2\). Die Induktivität wächst mit {{c1::\(n^2\)}}, mit der {{c2::Querschnittsfläche}} und mit {{c3::\(\mu_\mathrm{r}\)}}; sie sinkt mit der {{c4::Länge}}. Einheit: {{c5::Henry}}.	Induktivität der langen Spule	Doppelte Windungszahl bei gleicher Länge ergibt die vierfache Induktivität.			fach::physik klasse::12 klasse::13
+bub:physik:kst-08:mk-energie	Brett & Blatt::Physik::Selbstinduktion und Wirbelströme	Eine stromdurchflossene Spule speichert Energie {{c1::im Magnetfeld}}: \(E = \frac{1}{2} L I^2\). Die Energie wächst mit dem {{c2::Quadrat}} des Stroms. Beim Ausschalten wird sie im Stromkreis {{c3::umgewandelt}}.	Energie der Spule	Doppelter Strom bedeutet vierfache gespeicherte Energie.			fach::physik klasse::12 klasse::13
+bub:physik:kst-08:mk-wirbelstrom	Brett & Blatt::Physik::Selbstinduktion und Wirbelströme	Ändert sich das Magnetfeld in einem ausgedehnten Leiter oder bewegt sich dieser durch ein Feld, entstehen {{c1::Wirbelströme}}. Nach der {{c2::Lenz'schen Regel}} bremsen sie die Bewegung (Wirbelstrombremse). Die Bewegungsenergie wird in {{c3::thermische Energie}} umgewandelt. Blechung des Kerns {{c4::verkleinert}} die Wirbelströme.	Wirbelströme und Wirbelstrombremse	Ein Magnet fällt in einem Kupferrohr langsamer als in einem Pappröhrchen.			fach::physik klasse::12 klasse::13

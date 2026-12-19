@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"kst-11-merkkaesten","name":"Physik Kursstufe – Wellen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-11:mk-wellengroessen	Brett & Blatt::Physik::Wellen	Für jede Welle gilt: Ausbreitungsgeschwindigkeit v = {{c1::λ}} · {{c2::f}}. Mit der Periodendauer T gilt v = {{c3::λ : T}}. Die {{c4::Frequenz}} bleibt beim Übergang in ein anderes Medium gleich.	Wellengröße und Ausbreitungsgeschwindigkeit	Eine UKW-Welle mit 100 MHz hat im Vakuum die Wellenlänge λ = c : f = 3 m.			fach::physik klasse::12 klasse::13
+bub:physik:kst-11:mk-wellenarten	Brett & Blatt::Physik::Wellen	Bei einer {{c1::Transversalwelle}} schwingen die Teilchen {{c2::quer}} zur Ausbreitungsrichtung, bei einer {{c3::Longitudinalwelle}} {{c4::längs}} dazu. {{c5::Polarisation}} gibt es nur bei Transversalwellen.	Transversal und longitudinal	Seilwelle und Licht sind transversal, Schall in Luft ist longitudinal.			fach::physik klasse::12 klasse::13
+bub:physik:kst-11:mk-stehende-welle	Brett & Blatt::Physik::Wellen	Eine stehende Welle entsteht durch Überlagerung zweier {{c1::gegenläufiger}} Wellen gleicher {{c2::Wellenlänge}} und {{c3::Frequenz}}. Benachbarte Knoten haben den Abstand {{c4::λ/2}}; zwischen zwei Knoten liegt ein {{c5::Schwingungsbauch}}.	Stehende Welle	Ein beidseitig eingespanntes Seil der Länge L schwingt in der Grundschwingung mit λ = 2 · L.			fach::physik klasse::12 klasse::13
+bub:physik:kst-11:mk-interferenz	Brett & Blatt::Physik::Wellen	Bei einem Gangunterschied {{c1::Δs = k · λ}} verstärken sich zwei gleiche Wellen, bei {{c2::Δs = (k + ½) · λ}} löschen sie sich aus. Der Phasenunterschied ist {{c3::Δφ = 360 Grad · Δs : λ}}.	Interferenz und Gangunterschied	Bei λ = 8 cm und Δs = 4 cm beträgt der Phasenunterschied 180 Grad.			fach::physik klasse::12 klasse::13

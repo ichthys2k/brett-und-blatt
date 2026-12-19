@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph8-11-paare","name":"Physik Klasse 8 – Einfache Maschinen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph8-11:p-wippe	Brett & Blatt::Physik::Einfache Maschinen	Wippe	zweiseitiger Hebel	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-11:p-schubkarre	Brett & Blatt::Physik::Einfache Maschinen	Schubkarre	einseitiger Hebel	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-11:p-schere	Brett & Blatt::Physik::Einfache Maschinen	Schere	zwei zweiseitige Hebel mit gemeinsamer Drehachse	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-11:p-fahnenmast	Brett & Blatt::Physik::Einfache Maschinen	Rolle am Fahnenmast	feste Rolle: ändert nur die Richtung der Kraft	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-11:p-lose-rolle	Brett & Blatt::Physik::Einfache Maschinen	lose Rolle (ideal)	halbe Kraft, doppelter Seilweg	fach::physik klasse::8 niveau::e
+bub:physik:ph8-11:p-flaschenzug-vier	Brett & Blatt::Physik::Einfache Maschinen	idealer Flaschenzug mit 4 tragenden Seilstücken (Zusatz)	ein Viertel der Kraft, vierfacher Seilweg	fach::physik klasse::8 niveau::e
+bub:physik:ph8-11:p-rampe	Brett & Blatt::Physik::Einfache Maschinen	Rampe	schiefe Ebene (Zusatz): kleinere Kraft, längerer Weg	fach::physik klasse::8 niveau::e
+bub:physik:ph8-11:p-kraftarm-lang	Brett & Blatt::Physik::Einfache Maschinen	langer Kraftarm	kleine Kraft genügt	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-11:p-hebel-sparen	Brett & Blatt::Physik::Einfache Maschinen	Hebel und Rolle	sparen Kraft, aber keine Arbeit	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-11:p-hebelgesetz	Brett & Blatt::Physik::Einfache Maschinen	Kraft · Kraftarm = Last · Lastarm	Hebelgesetz (Zusatz)	fach::physik klasse::8 niveau::e

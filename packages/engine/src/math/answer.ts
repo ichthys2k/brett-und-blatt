@@ -9,6 +9,8 @@
  *    Seite die der Lösung sein und nur die rechte Seite gleichwertig.
  *  - Division mit Rest (#1776): `105 R 4` ist gleich `105 R4`, `105 Rest 4`, `105 r 4`; ohne Rest zählt auch `105 R 0`.
  *  - Terme: `a²+2ab+b²` ist gleich `(a+b)^2`; mit `strict` darf keine Klammer stehen, wo die Lösung keine hat (ausmultiplizieren).
+ *  - Größen mit Einheit (#1857): `12 m/s` ist gleich `43,2 km/h`, `12000 mm/s`, `1,2·10¹ m/s`; ohne Einheit oder mit anderer Dimension falsch.
+ *    Mit `strict` muss es genau die Einheit der Lösung sein, mit `tolerance` (`2%`, `0,5`) darf der Wert abweichen (siehe `units.ts`).
  * Jede neue Form kommt zur bisherigen Prüfung hinzu: Was früher zählte, zählt weiter.
  */
 import { mathToPlain } from '../anki/math';
@@ -16,6 +18,7 @@ import { evalSurd, parseExpr } from './expr';
 import { checkNumberAnswer, MathError, parseRational, toNumber, type Rational } from './rational';
 import { hasUnsimplifiedRoot, surdEq, surdToNumber, type Surd } from './surd';
 import { equationsEqual, looksLikeTerm, termsEqual } from './term';
+import { checkQuantityAnswer } from './units';
 
 const ROOT = /√|sqrt|wurzel/i;
 /** Zahl mit Rest: „105 R 4“, „105 R4“, „105 Rest 4“, „105 r 4“. */
@@ -106,9 +109,10 @@ function tupleParts(text: string): string[] | null {
 
 /**
  * Stimmt eine getippte Antwort? Zahlen, Text, Wurzeln, Punkte, Lösungsmengen, Gleichungen und Terme (siehe Kopf der Datei);
- * `strict` verlangt die Schreibweise der Lösung (gekürzt, vereinfacht, ausmultipliziert, linke Seite gleich).
+ * `strict` verlangt die Schreibweise der Lösung (gekürzt, vereinfacht, ausmultipliziert, linke Seite gleich, bei Größen dieselbe Einheit);
+ * `tolerance` erlaubt bei Größen eine Abweichung („2%“ relativ, „0,5“ absolut in der Einheit der Lösung).
  */
-export function checkTypedAnswer(input: string, correctText: string, strict = false): boolean {
+export function checkTypedAnswer(input: string, correctText: string, strict = false, tolerance?: string): boolean {
   if (!input.trim()) return false;
   const correct = mathToPlain(correctText).trim();
 
@@ -118,6 +122,10 @@ export function checkTypedAnswer(input: string, correctText: string, strict = fa
   if (wantRest) return !!gotRest && Number(gotRest[1]) === Number(wantRest[1]) && Number(gotRest[2]) === Number(wantRest[2]);
   if (gotRest && Number(gotRest[2]) === 0 && /^\d+$/.test(correct)) return checkNumberAnswer(gotRest[1]!, correct, strict);
   const legacy = () => checkNumberAnswer(input, correctText, strict);
+
+  // Größe mit Einheit (#1857): „12 m/s“ = „43,2 km/h“
+  const quantity = checkQuantityAnswer(input, correct, strict, tolerance);
+  if (quantity !== null) return quantity || legacy();
 
   // Lösungsmenge
   const wantSet = setElements(correct, true);

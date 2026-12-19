@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-11-paare","name":"Physik Kursstufe – Wellen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-11:p-longitudinal	Brett & Blatt::Physik::Wellen	Longitudinalwelle	Teilchen schwingen längs der Ausbreitungsrichtung (Schall in Luft)	fach::physik klasse::12 klasse::13
+bub:physik:kst-11:p-transversal	Brett & Blatt::Physik::Wellen	Transversalwelle	Teilchen schwingen quer zur Ausbreitungsrichtung (Seilwelle)	fach::physik klasse::12 klasse::13
+bub:physik:kst-11:p-polarisation	Brett & Blatt::Physik::Wellen	Polarisation	gibt es nur bei Transversalwellen	fach::physik klasse::12 klasse::13
+bub:physik:kst-11:p-knoten	Brett & Blatt::Physik::Wellen	Knoten einer stehenden Welle	Ort, an dem die Teilchen ständig ruhen	fach::physik klasse::12 klasse::13
+bub:physik:kst-11:p-bauch	Brett & Blatt::Physik::Wellen	Bauch einer stehenden Welle	Ort mit größter Amplitude	fach::physik klasse::12 klasse::13
+bub:physik:kst-11:p-knotenabstand	Brett & Blatt::Physik::Wellen	Abstand zweier benachbarter Knoten	halbe Wellenlänge	fach::physik klasse::12 klasse::13
+bub:physik:kst-11:p-verstaerkung	Brett & Blatt::Physik::Wellen	Gangunterschied gleich einer ganzen Wellenlänge	Verstärkung durch Interferenz	fach::physik klasse::12 klasse::13
+bub:physik:kst-11:p-ausloeschung	Brett & Blatt::Physik::Wellen	Gangunterschied gleich einer halben Wellenlänge	Auslöschung bei gleich großen Amplituden	fach::physik klasse::12 klasse::13
+bub:physik:kst-11:p-radio	Brett & Blatt::Physik::Wellen	Radiowellen	größte Wellenlänge im elektromagnetischen Spektrum, kleinste Frequenz	fach::physik klasse::12 klasse::13
+bub:physik:kst-11:p-gamma	Brett & Blatt::Physik::Wellen	Gammastrahlung	größte Frequenz und kleinste Wellenlänge im Spektrum	fach::physik klasse::12 klasse::13

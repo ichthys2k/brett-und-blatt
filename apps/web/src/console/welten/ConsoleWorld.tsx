@@ -26,6 +26,7 @@ import releaseDates from '../../lib/releaseDates.json';
 import { gameInfos } from '../../lib/modules';
 import { portalSlot, portalText, portalZiele, portalZuordnung } from '../../lib/dorfPortale';
 import { RoomVoice } from '../../components/RoomVoice';
+import { useWorldVoice } from '../../lib/worldVoice';
 import { setPendingRoomGame } from '../../lib/pendingRoomGame';
 import { t } from '../../i18n';
 import { pageAddress, navigate, paths } from '../../lib/router';
@@ -179,6 +180,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
     () => (rawRoomState?.room && hiddenPeers.size > 0 ? { ...rawRoomState, room: withHiddenMembers(rawRoomState.room, hiddenPeers) } : rawRoomState),
     [rawRoomState, hiddenPeers],
   );
+  // Sprache in privaten Welt-Räumen (#1873): nur mit Schalter `weltsprache` und Elternschalter dieses Geräts.
+  const voiceControl = useWorldVoice(connection, roomState);
 
   // Dorf, Tische als Räume (D2 #1896): im öffentlichen Dorf und im Rundgang allein (mit Server) sind die Tische öffentliche Spielräume.
   const tableRooms = worldId === 'dorf' && Boolean(GAME_SERVER) && (publicDorf || !code);
@@ -518,6 +521,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         {...(worldId === 'dorf' ? { placeInfo, onPlaceAction: placeAction } : {})}
         reaction={reaction}
         {...(info.hud ? { reactionChoices: reactions.choices, onReactionPick: reactions.pick } : {})}
+        {...(voiceControl.voice ? { voice: { silenced: voiceControl.voiceState.silenced, onSilence: (id: string, on: boolean) => voiceControl.voice?.silence(id, on) } } : {})}
         {...(klassenLauf.hooks ?? {})}
       />
       {publicDorf && rawRoomState?.room && (
@@ -574,7 +578,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         </Suspense>
       )}
       {!info.hud && <WorldReactions onReact={setReaction} />}
-      {code && GAME_SERVER && <RoomVoice connection={connection} state={roomState} />}
+      {code && GAME_SERVER && <RoomVoice connection={connection} state={roomState} control={voiceControl} />}
       {klassenLauf.panel}
       {weltPlaetze}
     </ConsoleFrame>

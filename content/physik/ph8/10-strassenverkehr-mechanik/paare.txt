@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph8-10-paare","name":"Physik Klasse 8 – Sicher im Straßenverkehr (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph8-10:p-reaktionsweg	Brett & Blatt::Physik::Sicher im Straßenverkehr	Reaktionsweg	Strecke, die das Auto ungebremst während der Reaktionszeit fährt	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-10:p-bremsweg	Brett & Blatt::Physik::Sicher im Straßenverkehr	Bremsweg	Strecke vom Beginn des Bremsens bis zum Stillstand	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-10:p-anhalteweg	Brett & Blatt::Physik::Sicher im Straßenverkehr	Anhalteweg	Reaktionsweg plus Bremsweg	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-10:p-muedigkeit	Brett & Blatt::Physik::Sicher im Straßenverkehr	Müdigkeit am Steuer	Reaktionszeit wird länger	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-10:p-nasse-strasse	Brett & Blatt::Physik::Sicher im Straßenverkehr	nasse Straße	Bremsweg wird länger	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-10:p-doppeltes-tempo	Brett & Blatt::Physik::Sicher im Straßenverkehr	doppelte Geschwindigkeit	doppelter Reaktionsweg, mehr als doppelter Bremsweg	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-10:p-gurt	Brett & Blatt::Physik::Sicher im Straßenverkehr	Sicherheitsgurt	bremst den Körper mit dem Auto ab	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-10:p-insasse	Brett & Blatt::Physik::Sicher im Straßenverkehr	Insasse bei der Vollbremsung	bewegt sich wegen der Trägheit nach vorn weiter	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-10:p-abstand	Brett & Blatt::Physik::Sicher im Straßenverkehr	Sicherheitsabstand	Platz zum rechtzeitigen Bremsen, wenn der Vordermann bremst	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-10:p-tempo30	Brett & Blatt::Physik::Sicher im Straßenverkehr	Tempo 30 vor der Schule	kürzerer Anhalteweg	fach::physik klasse::8 niveau::g niveau::m niveau::e

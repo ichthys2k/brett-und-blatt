@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph8-07-paare","name":"Physik Klasse 8 – Brechung und Sammellinse (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph8-07:p-luft-wasser	Brett & Blatt::Physik::Brechung und Sammellinse	Luft → Wasser, schräg	zum Lot hin gebrochen	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-07:p-wasser-luft	Brett & Blatt::Physik::Brechung und Sammellinse	Wasser → Luft, schräg	vom Lot weg gebrochen	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-07:p-senkrecht	Brett & Blatt::Physik::Brechung und Sammellinse	senkrechter Einfall	keine Richtungsänderung	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-07:p-strohhalm	Brett & Blatt::Physik::Brechung und Sammellinse	Strohhalm im Wasserglas	sieht an der Oberfläche geknickt aus	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-07:p-becken	Brett & Blatt::Physik::Brechung und Sammellinse	Beckenboden von oben	erscheint höher als er liegt	fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-07:p-parallel	Brett & Blatt::Physik::Brechung und Sammellinse	parallele Strahlen auf Sammellinse	treffen sich im Brennpunkt	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-07:p-lupe	Brett & Blatt::Physik::Brechung und Sammellinse	Papier mit der Lupe entzünden	Sonnenlicht im Brennpunkt gebündelt	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-07:p-brennweite	Brett & Blatt::Physik::Brechung und Sammellinse	Brennpunkt	liegt im Abstand f hinter der Linsenmitte	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-07:p-bild	Brett & Blatt::Physik::Brechung und Sammellinse	Bild einer Sammellinse auf dem Schirm	umgekehrt	fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-07:p-lampe	Brett & Blatt::Physik::Brechung und Sammellinse	Lampe im Brennpunkt	paralleles Lichtbündel hinter der Linse	fach::physik klasse::8 niveau::e

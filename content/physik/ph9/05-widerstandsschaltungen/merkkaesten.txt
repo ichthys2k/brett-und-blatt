@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph9-05-merkkaesten","name":"Physik Klasse 9 – Widerstandsschaltungen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph9-05:mk-reihe	Brett & Blatt::Physik::Widerstandsschaltungen	In der Reihenschaltung {{c1::addieren}} sich die Widerstände: R_ges = {{c2::R₁ + R₂}}. Der Gesamtwiderstand ist {{c3::größer}} als jeder Einzelwiderstand.	Widerstände in Reihe	Zwei Widerstände mit 30 Ω und 50 Ω ergeben in Reihe 80 Ω.			fach::physik klasse::9 niveau::e
+bub:physik:ph9-05:mk-parallel	Brett & Blatt::Physik::Widerstandsschaltungen	In der Parallelschaltung gilt {{c1::1/R_ges = 1/R₁ + 1/R₂}}. Der Gesamtwiderstand ist {{c2::kleiner}} als der kleinste Einzelwiderstand, denn der Strom hat {{c3::mehrere Wege}}.	Widerstände parallel	Zwei gleiche Widerstände mit je 60 Ω ergeben parallel 30 Ω.			fach::physik klasse::9 niveau::e
+bub:physik:ph9-05:mk-ersatz	Brett & Blatt::Physik::Widerstandsschaltungen	Der {{c1::Ersatzwiderstand}} (Gesamtwiderstand) ersetzt eine Schaltung aus mehreren Widerständen: Bei derselben Spannung fließt {{c2::dieselbe Stromstärke}}. Mit ihm rechnet man I = {{c3::U / R_ges}}.	Ersatzwiderstand	Zwei parallele Widerstände mit R_ges = 20 Ω an 12 V: In der Hauptleitung fließen 0,6 A.			fach::physik klasse::9 niveau::e
+bub:physik:ph9-05:mk-bauteile	Brett & Blatt::Physik::Widerstandsschaltungen	Eine {{c1::Diode}} leitet den Strom nur in {{c2::Durchlassrichtung}}. Der Widerstand eines {{c3::LDR}} sinkt bei mehr Licht, der eines {{c4::NTC}} bei höherer Temperatur.	Dioden und Sensorwiderstände	Ein Dämmerungsschalter wertet die Widerstandsänderung eines LDR aus.			fach::physik klasse::9 niveau::m niveau::e

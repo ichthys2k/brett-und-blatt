@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"bf-05-paare","name":"Physik Basisfach – Quantenphysik und Materie (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bf-05:p-einzel-vorhersage	Brett & Blatt::Physik::Quantenphysik und Materie	Was lässt sich für den Nachweisort eines einzelnen Quants vorhersagen?	Nur die Wahrscheinlichkeit	fach::physik klasse::12 klasse::13
+bub:physik:bf-05:p-viele-nachweise	Brett & Blatt::Physik::Quantenphysik und Materie	Was zeigt die Verteilung sehr vieler einzeln nachgewiesener Quanten am Doppelspalt?	Das Interferenzmuster	fach::physik klasse::12 klasse::13
+bub:physik:bf-05:p-intensitaet	Brett & Blatt::Physik::Quantenphysik und Materie	Fotozelle, feste Frequenz: Wovon hängt die Zahl der ausgelösten Elektronen je Sekunde ab?	Von der Zahl der Photonen (Intensität)	fach::physik klasse::12 klasse::13
+bub:physik:bf-05:p-ekin	Brett & Blatt::Physik::Quantenphysik und Materie	Wovon hängt die größte Bewegungsenergie der Fotoelektronen ab?	Von der Frequenz des Lichts und vom Metall	fach::physik klasse::12 klasse::13
+bub:physik:bf-05:p-unter-grenze	Brett & Blatt::Physik::Quantenphysik und Materie	Rotes Licht unterhalb der Grenzfrequenz trifft das Metall, auch sehr intensiv.	Es werden keine Elektronen ausgelöst	fach::physik klasse::12 klasse::13
+bub:physik:bf-05:p-emission	Brett & Blatt::Physik::Quantenphysik und Materie	Verdünntes heißes Gas leuchtet.	Linienspektrum aus hellen Linien	fach::physik klasse::12 klasse::13
+bub:physik:bf-05:p-absorption	Brett & Blatt::Physik::Quantenphysik und Materie	Weißes Licht durchläuft kaltes Gas.	Spektrum mit dunklen Linien	fach::physik klasse::12 klasse::13
+bub:physik:bf-05:p-linie	Brett & Blatt::Physik::Quantenphysik und Materie	Wodurch entsteht eine einzelne Spektrallinie?	Durch einen Übergang zwischen zwei Energieniveaus	fach::physik klasse::12 klasse::13
+bub:physik:bf-05:p-deutungen	Brett & Blatt::Physik::Quantenphysik und Materie	Worin unterscheiden sich die gängigen Deutungen der Quantenphysik?	In der Sprechweise über Realität und Lokalität, nicht in den Vorhersagen	fach::physik klasse::12 klasse::13
+bub:physik:bf-05:p-spektralanalyse	Brett & Blatt::Physik::Quantenphysik und Materie	Wozu dient die Spektralanalyse?	Stoffe an ihren typischen Linien erkennen	fach::physik klasse::12 klasse::13

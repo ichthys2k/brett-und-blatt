@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"bnt6-02-paare","name":"Physik BNT Klasse 6 – Verbrennung und Feuer (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bnt6-02:p-fettbrand	Brett & Blatt::Physik::Verbrennung und Feuer	Fettbrand	Deckel oder Löschdecke, nie Wasser	fach::physik klasse::6
+bub:physik:bnt6-02:p-gasbrand	Brett & Blatt::Physik::Verbrennung und Feuer	Gashahn zudrehen	nimmt dem Feuer den Brennstoff	fach::physik klasse::6
+bub:physik:bnt6-02:p-loeschdecke	Brett & Blatt::Physik::Verbrennung und Feuer	Löschdecke	nimmt dem Feuer den Sauerstoff	fach::physik klasse::6
+bub:physik:bnt6-02:p-wasser	Brett & Blatt::Physik::Verbrennung und Feuer	Wasser auf ein Holzfeuer	kühlt unter die Zündtemperatur ab	fach::physik klasse::6
+bub:physik:bnt6-02:p-notruf	Brett & Blatt::Physik::Verbrennung und Feuer	Notruf	112	fach::physik klasse::6
+bub:physik:bnt6-02:p-melder	Brett & Blatt::Physik::Verbrennung und Feuer	Rauchmelder	warnt früh bei Rauch	fach::physik klasse::6
+bub:physik:bnt6-02:p-kerze	Brett & Blatt::Physik::Verbrennung und Feuer	Kerze unter dem Glas	erlischt, wenn der Sauerstoff knapp wird	fach::physik klasse::6
+bub:physik:bnt6-02:p-zuend	Brett & Blatt::Physik::Verbrennung und Feuer	Zündtemperatur	ab hier fängt ein Stoff von selbst Feuer	fach::physik klasse::6
+bub:physik:bnt6-02:p-reiben	Brett & Blatt::Physik::Verbrennung und Feuer	Streichholzkopf reiben	Reibung erwärmt ihn bis zur Zündtemperatur	fach::physik klasse::6
+bub:physik:bnt6-02:p-luft	Brett & Blatt::Physik::Verbrennung und Feuer	Sauerstoff in der Luft	etwa ein Fünftel	fach::physik klasse::6

@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph8-02-paare","name":"Physik Klasse 8 – Masse und Gewichtskraft (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph8-02:p-masse-kg	Brett & Blatt::Physik::Masse und Gewichtskraft	Masse	Einheit kg	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-02:p-kraft-n	Brett & Blatt::Physik::Masse und Gewichtskraft	Gewichtskraft	Einheit N	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-02:p-g-einheit	Brett & Blatt::Physik::Masse und Gewichtskraft	Ortsfaktor g	Einheit N/kg	fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-02:p-formel	Brett & Blatt::Physik::Masse und Gewichtskraft	\(F_G = m \cdot g\)	Gewichtskraft aus Masse und Ortsfaktor	fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-02:p-erde	Brett & Blatt::Physik::Masse und Gewichtskraft	Ortsfaktor auf der Erde	etwa 9,81 N/kg	fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-02:p-mond	Brett & Blatt::Physik::Masse und Gewichtskraft	Ortsfaktor auf dem Mond	etwa 1,6 N/kg	fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-02:p-feder	Brett & Blatt::Physik::Masse und Gewichtskraft	Federkraftmesser	misst eine Kraft in Newton	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-02:p-waage	Brett & Blatt::Physik::Masse und Gewichtskraft	Küchenwaage	zeigt eine Masse in kg an	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-02:p-apfel	Brett & Blatt::Physik::Masse und Gewichtskraft	Apfel (100 g)	Gewichtskraft etwa 1 N	fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-02:p-masse-ort	Brett & Blatt::Physik::Masse und Gewichtskraft	Masse eines Körpers	ändert sich nicht, wenn er zum Mond reist	fach::physik klasse::8 niveau::g niveau::m niveau::e

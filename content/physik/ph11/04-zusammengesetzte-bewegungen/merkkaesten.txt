@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph11-04-merkkaesten","name":"Physik Klasse 11 – Zusammengesetzte Bewegungen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph11-04:mk-ueberlagerung	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Bei zusammengesetzten Bewegungen laufen die Teilbewegungen {{c1::unabhängig}} voneinander ab. Die Geschwindigkeit ist ein {{c2::Vektor}} mit Betrag und {{c3::Richtung}}. Gleich gerichtete Geschwindigkeiten {{c4::addiert}} man, entgegengesetzte {{c5::subtrahiert}} man.	Geschwindigkeiten zusammensetzen	Boot mit 4 m/s flussabwärts bei 1 m/s Strömung: 5 m/s gegenüber dem Ufer.			fach::physik klasse::11
+bub:physik:ph11-04:mk-boot	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Fährt ein Boot quer zur Strömung über einen Fluss der Breite b, dauert die Überfahrt {{c1::\(t = \frac{b}{v_\text{B}}\)}}. Die Strömung versetzt es um {{c2::\(\Delta s = v_\text{F} \cdot t\)}}. Senkrecht aufeinander stehende Geschwindigkeiten setzt man mit {{c3::\(v = \sqrt{v_\text{B}^2 + v_\text{F}^2}\)}} zusammen.	Boot über den Fluss	Fluss 60 m breit, Boot 2 m/s quer, Strömung 1 m/s: 30 s Überfahrt, 30 m Abdrift.			fach::physik klasse::11
+bub:physik:ph11-04:mk-wurf	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Beim waagerechten Wurf ist die waagerechte Bewegung {{c1::gleichförmig}}, die senkrechte ein {{c2::freier Fall}}. Die Fallzeit ist {{c3::\(t = \sqrt{\frac{2h}{g}}\)}} und hängt nicht von {{c4::\(v_0\)}} ab. Die Wurfweite ist {{c5::\(w = v_0 \cdot t\)}}.	Waagerechter Wurf	Abwurf aus 5 m Höhe mit 4 m/s: t = 1 s, w = 4 m (mit g = 10 m/s²).			fach::physik klasse::11
+bub:physik:ph11-04:mk-aufprall	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Beim waagerechten Wurf gilt {{c1::\(v_x = v_0\)}} und {{c2::\(v_y = g \cdot t\)}}. Die Bahn heißt {{c3::Wurfparabel}}. Die Geschwindigkeit nach der Zeit t hat den Betrag {{c4::\(v = \sqrt{v_x^2 + v_y^2}\)}}.	Geschwindigkeit beim Wurf	Nach 1 s bei \(v_0\) = 4 m/s: \(v_y\) = 10 m/s, v ≈ 10,8 m/s (mit g = 10 m/s²).			fach::physik klasse::11

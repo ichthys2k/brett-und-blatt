@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"bnt6-03-begriffe","name":"Physik BNT Klasse 6 – Wärmetransport und Dämmung (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bnt6-03:b-waerme	Brett & Blatt::Physik::Wärmetransport und Dämmung	Wärme	Energie, die von selbst von einem wärmeren zu einem kälteren Körper wandert.	heiß<br>Temperatur<br>Hitze<br>warm<br>Ofen	Fließt von selbst immer zum kälteren Körper			fach::physik klasse::6
+bub:physik:bnt6-03:b-transport	Brett & Blatt::Physik::Wärmetransport und Dämmung	Wärmetransport	Weitergabe von Wärme von einem Ort zu einem anderen.	Weg<br>Heizung<br>Energie<br>weitergeben<br>Körper	Drei Arten			fach::physik klasse::6
+bub:physik:bnt6-03:b-leitung	Brett & Blatt::Physik::Wärmetransport und Dämmung	Wärmeleitung	Die Wärme wandert durch einen Stoff, ohne dass sich der Stoff selbst bewegt.	Löffel<br>Metall<br>Suppe<br>Feststoff<br>Stab	Der Griff einer Pfanne wird heiß			fach::physik klasse::6
+bub:physik:bnt6-03:b-leiter	Brett & Blatt::Physik::Wärmetransport und Dämmung	Wärmeleiter	Ein Stoff, der Wärme gut weitergibt, zum Beispiel Kupfer oder Eisen.	Metall<br>Kupfer<br>Eisen<br>Isolator<br>Löffel	Fühlt sich kalt an			fach::physik klasse::6
+bub:physik:bnt6-03:b-stroemung	Brett & Blatt::Physik::Wärmetransport und Dämmung	Strömung	Wärme wird mit bewegter Luft oder Flüssigkeit weitertransportiert.	Luft<br>Wasser<br>Heizung<br>steigt<br>fließen	Kommt in Flüssigkeiten und Gasen vor			fach::physik klasse::6
+bub:physik:bnt6-03:b-strahlung	Brett & Blatt::Physik::Wärmetransport und Dämmung	Wärmestrahlung	Wärme wird als Strahlung weitergegeben und braucht dafür keinen Stoff.	Sonne<br>Licht<br>Strahl<br>Lagerfeuer<br>Weltraum	Erreicht uns auch durch das leere All			fach::physik klasse::6
+bub:physik:bnt6-03:b-daemmung	Brett & Blatt::Physik::Wärmetransport und Dämmung	Dämmung	Maßnahme, die den Wärmestrom von warm nach kalt bremst.	Haus<br>Wand<br>Wolle<br>Wärme<br>Schutz	Spart Heizenergie			fach::physik klasse::6
+bub:physik:bnt6-03:b-daemmstoff	Brett & Blatt::Physik::Wärmetransport und Dämmung	Dämmstoff	Ein Stoff, der Wärme schlecht weitergibt, weil er viel eingeschlossene Luft enthält, zum Beispiel Wolle oder Styropor.	Wolle<br>Styropor<br>Wand<br>Luft<br>Haus	Wirkt wie ein dicker Pullover für Gebäude			fach::physik klasse::6
+bub:physik:bnt6-03:b-kollektor	Brett & Blatt::Physik::Wärmetransport und Dämmung	Sonnenkollektor	Eine dunkle Platte, die Sonnenstrahlung aufnimmt und Wasser erwärmt.	Sonne<br>Dach<br>schwarz<br>Warmwasser<br>Solar	Nutzt die Wärmestrahlung			fach::physik klasse::6
+bub:physik:bnt6-03:b-thermoskanne	Brett & Blatt::Physik::Wärmetransport und Dämmung	Thermoskanne	Eine Kanne mit luftleerer Doppelwand und Spiegelschicht, die Getränke lange warm hält.	Kaffee<br>Tee<br>Flasche<br>Isolier<br>warm	Bremst alle drei Arten des Wärmetransports		Isolierkanne	fach::physik klasse::6
+bub:physik:bnt6-03:b-stosslueften	Brett & Blatt::Physik::Wärmetransport und Dämmung	Stoßlüften	Fenster für kurze Zeit ganz öffnen, damit die Luft rasch ausgetauscht wird.	Fenster<br>kippen<br>Frischluft<br>Winter<br>Zimmer	Etwa fünf Minuten genügen			fach::physik klasse::6
+bub:physik:bnt6-03:b-verlust	Brett & Blatt::Physik::Wärmetransport und Dämmung	Wärmeverlust	Die Wärme, die ein warmer Körper oder ein Haus an die kältere Umgebung abgibt.	Heizung<br>Haus<br>Energie<br>verlieren<br>Wand	Wird durch Dämmung kleiner			fach::physik klasse::6
+bub:physik:bnt6-03:b-heizkoerper	Brett & Blatt::Physik::Wärmetransport und Dämmung	Heizkörper	Ein Gerät im Zimmer, das mit warmem Wasser die Raumluft erwärmt.	Heizung<br>Zimmer<br>Thermostat<br>warm<br>Wasser	Wärmt vor allem durch Strömung der Luft			fach::physik klasse::6
+bub:physik:bnt6-03:b-temperatur	Brett & Blatt::Physik::Wärmetransport und Dämmung	Temperatur	Sie gibt an, wie warm oder kalt ein Körper ist, und wird mit dem Thermometer gemessen.	Grad<br>Thermometer<br>warm<br>kalt<br>Celsius	Nicht dasselbe wie Wärme			fach::physik klasse::6
