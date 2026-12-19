@@ -207,11 +207,6 @@ export function checkAll(layout: WrittenLayout, state: CalcState): CalcState {
   return { ...state, checked: true, feedback: null };
 }
 
-/** Sind alle Kästchen richtig ausgefüllt? */
-export function allCorrect(layout: WrittenLayout, state: CalcState): boolean {
-  return layout.steps.every((s, i) => checkWrittenStep(layout, i, state.values[s.cellId] ?? '').ok);
-}
-
 /** Allein: Was das Kind in der Ergebniszeile geschrieben hat, als Antworttext („163“, „16,15“, „105 R 4“); leer, wenn noch nichts dasteht. */
 export function writtenAnswer(layout: WrittenLayout, values: Readonly<Record<string, string>>): string {
   const byCol = (cells: WrittenCell[]) => cells.sort((a, b) => a.col - b.col).map((c) => values[c.id] ?? '').join('');

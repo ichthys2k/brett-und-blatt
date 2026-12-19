@@ -33,7 +33,6 @@ describe('Spezialkarten <GameCard> & Anki-Overrides (K6, #276)', () => {
         mid: BUB_COMBAT_CARD_NOTETYPE.id,
         did: 1,
         mod: 0,
-        usn: -1,
         tags: ['combat', 'drachenspiel'],
         fields: [
           'drachenspiel:c53', // Kennung
@@ -88,7 +87,6 @@ describe('Spezialkarten <GameCard> & Anki-Overrides (K6, #276)', () => {
         mid: BUB_COURT_CARD_NOTETYPE.id,
         did: 1,
         mod: 0,
-        usn: -1,
         tags: ['court', 'narrenhof'],
         fields: [
           'narrenhof:mod-clown', // Kennung
@@ -154,7 +152,6 @@ describe('Spezialkarten <GameCard> & Anki-Overrides (K6, #276)', () => {
         mid: BUB_QUARTETT_CARD_NOTETYPE.id,
         did: 1,
         mod: 0,
-        usn: -1,
         tags: ['quartett', 'bibel'],
         fields: [
           'bibel:A1', // Kennung
@@ -228,7 +225,6 @@ describe('Spezialkarten <GameCard> & Anki-Overrides (K6, #276)', () => {
         mid: BUB_COURT_CARD_NOTETYPE.id,
         did: 1,
         mod: 0,
-        usn: -1,
         tags: ['court', 'woelfe'],
         fields: [
           'woelfe:wolf', // Kennung

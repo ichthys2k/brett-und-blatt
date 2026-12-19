@@ -9,6 +9,7 @@ import {
   RemotePoseRegistry,
   WORLD_POSE_FLAG_CHEER,
   WORLD_POSE_FLAG_GROUNDED,
+  WORLD_POSE_FLAG_SIT,
   WORLD_POSE_FLAG_TELEPORT,
   LOD_DRAW_BUDGET,
   LOD_FULL_DISTANCE,
@@ -842,11 +843,11 @@ describe('Plausibilität und Zurücksetzen (#1764)', () => {
     expect(fixes).toEqual([[0, 1, 0]]);
     expect(seenByB.map((p) => p.pos[0])).toEqual([0]);
 
-    // Mit Flag (Checkpoint) geht der Sprung durch.
+    // Auch mit Flag geht ein Sprung an einen nie besuchten Ort nicht durch (SRV-B-13).
     rig.advance(120);
     t1.sendPose(pose([60, 1, 0], 3, 1 | WORLD_POSE_FLAG_TELEPORT));
-    expect(seenByB.map((p) => p.pos[0])).toEqual([0, 60]);
-    expect(fixes).toHaveLength(1);
+    expect(seenByB.map((p) => p.pos[0])).toEqual([0]);
+    expect(fixes).toHaveLength(2);
     for (const t of [t1, t2]) t.dispose();
   });
 
@@ -887,5 +888,15 @@ describe('Fernfiguren-Detailstufe (#1764)', () => {
     expect(fullDetailBudget(6)).toBe(6);
     // Weit entfernte verschwinden.
     expect(lodAssign([{ id: 'x', distance: 200 }]).get('x')).toBe('hidden');
+  });
+});
+
+describe('Sitz-Flag (L5 #1872)', () => {
+  it('überlebt Kodieren und Lesen und ergibt die Aktion „sitzen“', () => {
+    const packet = { seat: 0, pos: [8, 9, 12] as [number, number, number], vel: [0, 0, 0] as [number, number, number], yaw: 1, clip: 'stehen', flags: WORLD_POSE_FLAG_GROUNDED | WORLD_POSE_FLAG_SIT, seq: 1 };
+    const back = decodeWorldPose(encodeWorldPose(packet));
+    expect(back?.flags).toBe(WORLD_POSE_FLAG_GROUNDED | WORLD_POSE_FLAG_SIT);
+    expect(poseFlagsToAction(back!.flags)).toBe('sitzen');
+    expect(WORLD_POSE_FLAG_SIT).not.toBe(WORLD_POSE_FLAG_TELEPORT);
   });
 });

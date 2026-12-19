@@ -4489,6 +4489,208 @@
   font-weight: 700;
 }
 
+/* Welt-Plätze in Klötzchenland (#1850): schwebendes Fenster links oben, nur mit Schalter `welten-speichern`. */
+.bub-world-plaetze {
+  position: fixed;
+  left: 0.75rem;
+  top: 4.5rem;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  max-width: min(24rem, calc(100vw - 1.5rem));
+}
+.bub-world-plaetze-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.bub-world-plaetze-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Rätsel und Schlösser im Quest-Buch (#1770) */
+:root[data-shell='console'] .kns-riddle,
+:root[data-shell='console'] .kns-riddle-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kns-gap);
+}
+
+/* Karten des Spielers: Inhalt mit Innenabstand statt Zeilen. */
+:root[data-shell='console'] .kns-riddle-card .kns-section-body {
+  gap: var(--kns-gap);
+  padding: var(--kns-gap);
+}
+
+:root[data-shell='console'] .kns-riddle-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kns-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root[data-shell='console'] .kns-riddle-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(1 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-riddle-form .kns-field {
+  width: 100%;
+}
+
+:root[data-shell='console'] .kns-riddle-form .kns-input {
+  width: 100%;
+  max-width: calc(60 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-riddle-solved,
+:root[data-shell='console'] .kns-riddle-slip,
+:root[data-shell='console'] .kns-riddle-by,
+:root[data-shell='console'] .kns-riddle-progress,
+:root[data-shell='console'] .kns-riddle-note {
+  margin: 0;
+}
+
+:root[data-shell='console'] .kns-riddle-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(1.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-riddle a.kns-button {
+  text-decoration: none;
+}
+
+:root[data-shell='console'] .kns-riddle-edit-task {
+  border-top: 1px solid var(--color-line);
+}
+
+:root[data-shell='console'] .kns-riddle-action {
+  align-self: flex-start;
+  margin: var(--kns-gap);
+}
+
+/* Brezelstand (#1769): Kundschaft, Waren, Summe und Kasse im Quest-Buch und im Fenster der Welt. */
+:root[data-shell='console'] .kns-stand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kns-gap);
+  min-width: 0;
+}
+
+:root[data-shell='console'] .kns-stand-wares {
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.5 * var(--kns-u));
+  margin: 0;
+  padding: 0 calc(2 * var(--kns-u));
+  list-style: none;
+}
+
+:root[data-shell='console'] .kns-stand-wares li {
+  display: flex;
+  gap: calc(1.5 * var(--kns-u));
+  align-items: baseline;
+  font-size: 1.1rem;
+}
+
+:root[data-shell='console'] .kns-stand-wares li strong {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-shell='console'] .kns-stand-total,
+:root[data-shell='console'] .kns-stand-note {
+  margin: 0;
+  padding-inline: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-stand-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kns-gap);
+  align-items: flex-start;
+  padding-inline: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-stand-till {
+  padding: calc(1.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-stand-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(1.5 * var(--kns-u));
+  padding-block-start: calc(1.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-stand a.kns-button {
+  text-decoration: none;
+}
+
+/* Öffentliches Dorf (#1837): Füllstand und Leute-Liste rechts unter der Kopfleiste der Welt. */
+.kns-dorf-panel {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 9.5rem);
+  right: 0.5rem;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, Canvas 88%, transparent);
+  gap: 0.25rem;
+  max-width: min(92vw, 24rem);
+}
+.kns-dorf-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-height: 40vh;
+  overflow: auto;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, Canvas 92%, transparent);
+  color: CanvasText;
+}
+.kns-dorf-bubble {
+  padding: 0.5rem;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, Canvas 92%, transparent);
+  color: CanvasText;
+}
+.kns-dorf-hint {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  opacity: 0.8;
+}
+.kns-dorf-person {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.kns-dorf-person > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* Party-Leiste und Party-Fenster (#1876) */
 :root[data-shell='console'] .bub-party-pill {
   position: fixed;
@@ -4635,57 +4837,4 @@
   min-height: 1.4em;
   font-size: 0.85rem;
 
-}
-/* Öffentliches Dorf (#1837): Füllstand und Leute-Liste rechts unter der Kopfleiste der Welt. */
-.kns-dorf-panel {
-  position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 9.5rem);
-  right: 0.5rem;
-  z-index: 30;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  border-radius: 0.75rem;
-  background: color-mix(in srgb, Canvas 88%, transparent);
-  gap: 0.25rem;
-  max-width: min(92vw, 24rem);
-}
-.kns-dorf-list {
-  list-style: none;
-  margin: 0;
-  padding: 0.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  max-height: 40vh;
-  overflow: auto;
-  border-radius: 0.75rem;
-  background: color-mix(in srgb, Canvas 92%, transparent);
-  color: CanvasText;
-}
-.kns-dorf-bubble {
-  padding: 0.5rem;
-  border-radius: 0.75rem;
-  background: color-mix(in srgb, Canvas 92%, transparent);
-  color: CanvasText;
-}
-.kns-dorf-hint {
-  margin: 0.25rem 0 0;
-  font-size: 0.8125rem;
-  opacity: 0.8;
-}
-.kns-dorf-person {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.kns-dorf-brett .kns-dorf-person > span {
-  white-space: normal;
-}
-.kns-dorf-person > span {
-  flex: 1 1 auto;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }

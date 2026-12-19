@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEADLINE_LEAD_MS,
+  PUSH_SENT_MAX,
   Tournament,
   claimSilently,
   newTournamentPushState,
@@ -8,6 +9,7 @@ import {
   planTournamentPush,
   pushStateFromJSON,
   pushStateToJSON,
+  pruneSent,
   runTournamentPush,
   type PushSender,
   type PushSubscriptionData,
@@ -290,5 +292,36 @@ describe('Web Push im Turnier: Abos und Versand', () => {
     expect(restored.book.size).toBe(4);
     expect(restored.sent.has('x:y:z')).toBe(true);
     expect(pushStateFromJSON(null).book.size).toBe(0);
+  });
+});
+
+describe('Merkliste gesendeter Meldungen (SRV-C-12)', () => {
+  it('verdrängt die einmalige Startmeldung nicht, auch wenn die Liste überläuft', async () => {
+    const { t, clock } = setup(8);
+    expect(t.start(LEADER)).toBeNull();
+    const state = subscribeAll(undefined, 4);
+    await run(t, state, sender().impl, clock.now);
+    // Viele Schlüssel offener Partien füllen die Liste bis an die Grenze …
+    const subject = [...state.sent].find((key) => key.startsWith('matchCalled:'))!.split(':')[1];
+    for (let i = 0; state.sent.size < PUSH_SENT_MAX; i++) state.sent.add(`deadline:${subject}:fremd-${i}`);
+    // … dann kommen neue Abos dazu, ihre Meldungen verdrängen die ältesten Schlüssel.
+    for (let i = 4; i < 8; i++) state.book.set(token(i), sub(i), 0);
+    await run(t, state, sender().impl, clock.now);
+    clock.now += 2 * HOUR;
+    const later = sender();
+    await run(t, state, later.impl, clock.now);
+    expect(later.calls.filter((c) => c.payload.k === 'tournamentStarted')).toHaveLength(0);
+  });
+
+  it('vergisst Schlüssel erledigter Partien, behält offene', () => {
+    const { t, clock } = setup();
+    t.start(LEADER);
+    const state = subscribeAll();
+    for (const notice of planTournamentPush(t.snapshot(), state.sent, clock.now)) state.sent.add(notice.key);
+    state.sent.add(`matchCalled:fertig-0.0:${token(0)}`);
+    const before = state.sent.size;
+    pruneSent(t.snapshot(), state);
+    expect(state.sent.size).toBe(before - 1);
+    expect(planTournamentPush(t.snapshot(), state.sent, clock.now)).toEqual([]);
   });
 });

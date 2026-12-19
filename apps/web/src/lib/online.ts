@@ -250,6 +250,7 @@ export class RoomConnection {
 
   send(message: ClientMessage): void {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(message));
+    else if (message.type === 'move') this.state.game?.session.releaseWait(); // Zug ging verloren: Sperre aufheben (WEB-L-3)
   }
 
   /** Begegnung vorschlagen (`ask`) oder auf eine Anfrage antworten (`yes`/`no`, `peer` = Absender). */
@@ -304,7 +305,14 @@ export class RoomConnection {
       ws.send(JSON.stringify(hello));
     };
     ws.onmessage = (event) => {
-      if (typeof event.data === 'string') this.receive(JSON.parse(event.data) as ServerMessage);
+      if (typeof event.data !== 'string') return;
+      let message: ServerMessage;
+      try {
+        message = JSON.parse(event.data) as ServerMessage;
+      } catch {
+        return; // unlesbare Nachricht (z. B. Proxy-Fehlerseite) ignorieren
+      }
+      this.receive(message);
     };
     ws.onclose = () => {
       if (this.ws !== ws || this.stopped) return;
@@ -397,6 +405,8 @@ export class RoomConnection {
         // Veraltete Züge löst der Server selbst auf – kein Grund für eine Meldung.
         if (message.code === 'staleMove') return;
         if (message.code === 'protocol') return this.set({ status: 'outdated' });
+        // Kein neuer Spielstand folgt: sonst bliebe der Zug gesperrt (WEB-L-3).
+        if (message.code === 'illegalMove' || message.code === 'tooLate') this.state.game?.session.releaseWait();
         if (message.code === 'tooLate') {
           this.set({ notice: message.message });
           window.setTimeout(() => this.state.notice === message.message && this.set({ notice: null }), 1500);
@@ -455,7 +465,7 @@ export class RoomConnection {
     if (this.loadingGame === message.gameId) return;
     this.loadingGame = message.gameId;
     loadGame(message.gameId).then((loaded) => {
-      this.loadingGame = null;
+      if (this.loadingGame === message.gameId) this.loadingGame = null;
       const latest = this.pendingGame;
       this.pendingGame = null;
       if (!latest || latest.gameId !== loaded.info.id || this.stopped) return;
@@ -465,6 +475,10 @@ export class RoomConnection {
       if (latest.yourSeat !== null && latest.current.includes(latest.yourSeat)) {
         notifyTurn(loaded.info.name);
       }
+    }, () => {
+      // Laden gescheitert (Funkloch, Chunk nach Update weg): nächste Nachricht darf es erneut versuchen (WEB-L-2).
+      if (this.loadingGame === message.gameId) this.loadingGame = null;
+      this.set({ error: 'Das Spiel konnte nicht geladen werden. Bitte die Seite neu laden.' });
     });
   }
 }

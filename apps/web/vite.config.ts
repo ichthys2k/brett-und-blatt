@@ -8,6 +8,7 @@ import { kataloge } from './kataloge.ts';
 import { csp } from './csp.ts';
 import { klaenge } from './klaenge.ts';
 import { snes } from './snes.ts';
+import { fileURLToPath } from 'node:url';
 
 /** Kennung dieses Builds (Commit-Kurzform aus der CI, sonst „dev“) und Zeitpunkt – für die Versionsanzeige (#175). */
 const buildId = (process.env.GITHUB_SHA ?? 'dev').slice(0, 7);
@@ -64,7 +65,7 @@ export default defineConfig({
         // des Märchenstammtischs (gut 30 MB) sind zu groß zum Vorab-Speichern: Sie kommen beim ersten Abspielen in einen eigenen Speicher.
         // Der Vorleser (#1444) liegt gar nicht erst im Bundle, sondern kommt vom Spieleserver (R2).
         // Ebenso werden Rapier (3D-Physik, ~2,3 MB WASM) und welt3d erst geladen, wenn der 3D- bzw. Welten-Modus läuft (#1455, #1612).
-        globIgnores: ['**/version.json', '**/snes/**', '**/quartett/bilder/**', '**/gross/**', '**/klaenge/musik/**', '**/klaenge/tiere/**', '**/klaenge/avatare/**', '**/klaenge/duck-rally/**', '**/klaenge/stammtisch/**', '**/physik3d-rapier-*.js', '**/rapier*.js', '**/welt3d-*.js', '**/bub-emoji-bilder-*.woff2'],
+        globIgnores: ['**/version.json', '**/snes/**', '**/quartett/bilder/**', '**/gross/**', '**/klaenge/musik/**', '**/klaenge/tiere/**', '**/klaenge/avatare/**', '**/klaenge/duck-rally/**', '**/klaenge/stammtisch/**', '**/physik3d-rapier-*.js', '**/rapier*.js', '**/welt3d-*.js', '**/fragenimport-*.js', '**/bub-emoji-bilder-*.woff2'],
         navigateFallback: 'index.html',
         // Das Easter Egg (#596) liegt als eigene Seite unter snes/ und lädt erst beim Auslösen.
         // Die Spotify-Brücke von Plattenjahr (#759) ist eine eigene Seite mit eigener CSP und Rückleit-Adresse der Anmeldung.
@@ -86,6 +87,12 @@ export default defineConfig({
             },
           },
           {
+            // Fragen-Import (#1767): Leser für Kahoot, Moodle, QTI u. a. samt ZIP-Bibliothek, erst beim ersten Einlesen geladen.
+            urlPattern: ({ url }) => /\/fragenimport[^/]*\.js$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'fragenimport', expiration: { maxEntries: 4, purgeOnQuotaError: true }, cacheableResponse: { statuses: [200] } },
+          },
+          {
             urlPattern: ({ url }) => /\/welt3d[^/]*\.js$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {
@@ -100,7 +107,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'quartett-bilder',
-              expiration: { maxEntries: 400, purgeOnQuotaError: true },
+              expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
               cacheableResponse: { statuses: [200] },
             },
           },
@@ -109,7 +116,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'tiere',
-              expiration: { maxEntries: 400, purgeOnQuotaError: true },
+              expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
               cacheableResponse: { statuses: [200] },
             },
           },
@@ -118,7 +125,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'stammtisch',
-              expiration: { maxEntries: 500, purgeOnQuotaError: true },
+              expiration: { maxEntries: 500, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
               cacheableResponse: { statuses: [200] },
             },
           },
@@ -127,7 +134,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'avatare',
-              expiration: { maxEntries: 200, purgeOnQuotaError: true },
+              expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
               cacheableResponse: { statuses: [200] },
             },
           },
@@ -139,7 +146,8 @@ export default defineConfig({
             options: {
               cacheName: 'vorleser',
               expiration: { maxEntries: 3000, purgeOnQuotaError: true },
-              cacheableResponse: { statuses: [200] },
+              // <audio> ohne crossorigin lädt „no-cors“: die Antwort ist undurchsichtig (Status 0) und wäre sonst nie gespeichert worden.
+              cacheableResponse: { statuses: [0, 200] },
             },
           },
           {
@@ -151,17 +159,17 @@ export default defineConfig({
             options: {
               cacheName: 'enten-rallye',
               rangeRequests: true,
-              expiration: { maxEntries: 40, purgeOnQuotaError: true },
+              expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
               cacheableResponse: { statuses: [200] },
             },
           },
           {
             // Gegner-Porträts im Narrenhof (rund 200 kleine WebP-Bilder): erst beim ersten Anblick speichern.
-            urlPattern: ({ url }) => url.pathname.endsWith('.webp'),
+            urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.endsWith('.webp'),
             handler: 'CacheFirst',
             options: {
               cacheName: 'portraets',
-              expiration: { maxEntries: 300, purgeOnQuotaError: true },
+              expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
               cacheableResponse: { statuses: [200] },
             },
           },
@@ -170,7 +178,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'musik',
-              expiration: { maxEntries: 8, purgeOnQuotaError: true },
+              expiration: { maxEntries: 8, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
               cacheableResponse: { statuses: [200] },
             },
           },
@@ -179,9 +187,19 @@ export default defineConfig({
     }),
   ],
   // Rapier (#1455) bringt sein WASM eingebettet mit (~2,3 MB), wird erst im 3D-Modus mit Physik nachgeladen.
-  build: { chunkSizeWarningLimit: 2400 },
+  build: {
+    chunkSizeWarningLimit: 2400,
+    rollupOptions: {
+      output: {
+        // Fragen-Import (#1767): die Leser und jszip liegen zusammen in einem eigenen, nachgeladenen Stück.
+        manualChunks: (id) => (/node_modules\/(?:\.pnpm\/)?(?:@teacherdotdev|jszip|lie@|pako|readable-stream|setimmediate|immediate)/.test(id) ? 'fragenimport' : undefined),
+      },
+    },
+  },
   resolve: {
     dedupe: ['react', 'react-dom'],
+    // PDF-Leser (unpdf mit pdf.js) braucht der Fragen-Import nicht (Google-Forms-Ausdrucke sind abgeschaltet): Platzhalter statt 1 MB mehr.
+    alias: { unpdf: fileURLToPath(new URL('./src/lib/unpdfLeer.ts', import.meta.url)) },
   },
   worker: {
     // Der Bot-Worker lädt Spiele bei Bedarf nach – das geht nur mit ES-Modulen.

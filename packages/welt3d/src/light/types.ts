@@ -213,6 +213,11 @@ export interface ChunkData {
   coord: ChunkCoord;
   /** Flaches Array der Länge `CHUNK_VOLUME` (Block-Kennung 0 = Luft). */
   blocks: Uint8Array;
+  /**
+   * Zustand je Block (Welten-Ausbau 3.C, #1843), gleiche Länge wie `blocks`: Bits 0–1 Richtung (0 Nord, 1 Ost, 2 Süd,
+   * 3 West), Bit 2 oben/unten, Bit 3 offen. Entsteht erst beim ersten Block mit Zustand ≠ 0 im Chunk, sonst fehlt es.
+   */
+  meta?: Uint8Array;
   revision: number;
 }
 

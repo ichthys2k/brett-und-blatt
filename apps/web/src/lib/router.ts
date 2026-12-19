@@ -81,7 +81,8 @@ export type Route =
   /** Eingang ins öffentliche Dorf Brezelbach (#1837): ohne Raumcode, der Server weist eine Instanz mit freiem Platz zu. */
   | { name: 'dorf' }
   /** Quest-Buch (#1652, Vorhaben #1648): Seiten Offen, Stempel und Pokale, Geschafft (`?seite=…`), Unterreiter „Quest-Buch“ im Pass. */
-  | { name: 'quests'; tab?: string }
+  | { name: 'quests'; tab?: string; chain?: string }
+  | { name: 'stillarbeit' }
   /** Echtzeit-3D-Spielwiese (#1615, #1616, #1587 Phase 6), unverlinkt über #/spielwiese[/<code>]. */
   | { name: 'playground'; code?: string; fallback?: true }
   /** Bewegungslabor (#1759 M0): Parcours mit Messlatten für Sprung und Lauf, unverlinkt über #/bewegungslabor. */
@@ -105,6 +106,27 @@ function parseQuery(query: string): Record<string, string> {
   return out;
 }
 
+/** Wie decodeURIComponent, wirft bei kaputten Prozentfolgen aber nicht (WEB-S-2): dann gilt der Rohtext. */
+function decodeSafe(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
+/**
+ * Der Rettungscode öffnet den ganzen Pass und soll nicht im Verlauf bleiben (WEB-S-5): `ConsoleRescueOpen` ersetzt die Adresse durch
+ * `#/rettung/-` und hält den Code hier, damit die Route (und damit der Bildschirm) dieselbe bleibt. Nach einem Neuladen ist er weg.
+ */
+const RESCUE_HIDDEN = '-';
+let heldRescueCode = '';
+export function hideRescueCode(code: string): void {
+  if (!window.location.hash.startsWith('#/rettung/') || window.location.hash.startsWith(`#/rettung/${RESCUE_HIDDEN}`)) return;
+  heldRescueCode = code;
+  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#/rettung/${RESCUE_HIDDEN}`);
+}
+
 export function parseRoute(hash: string): Route {
   const raw = hash.replace(/^#\/?/, '');
   const qIndex = raw.indexOf('?');
@@ -116,7 +138,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'neu' && parts[1]) {
     return {
       name: 'setup',
-      gameId: decodeURIComponent(parts[1]),
+      gameId: decodeSafe(parts[1]),
       ...(Object.keys(params).length > 0 ? { params } : {}),
     };
   }
@@ -128,25 +150,25 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'turniere') return { name: 'tournaments' };
   if (parts[0] === 'klassen') return { name: 'classes' };
   if (parts[0] === 'organisationen') return { name: 'orgs' };
-  if (parts[0] === 'org' && parts[1] && parts[2] === 'klasse' && parts[3]) return { name: 'schoolClass', org: decodeURIComponent(parts[1]), code: decodeURIComponent(parts[3]) };
-  if (parts[0] === 'org' && parts[1]) return { name: 'org', code: decodeURIComponent(parts[1]), ...(params.einladung ? { invite: params.einladung.slice(0, 20) } : {}) };
+  if (parts[0] === 'org' && parts[1] && parts[2] === 'klasse' && parts[3]) return { name: 'schoolClass', org: decodeSafe(parts[1]), code: decodeSafe(parts[3]) };
+  if (parts[0] === 'org' && parts[1]) return { name: 'org', code: decodeSafe(parts[1]), ...(params.einladung ? { invite: params.einladung.slice(0, 20) } : {}) };
   if (parts[0] === 'bibliothek') return { name: 'library', ...(params.rubrik ? { filter: params.rubrik } : {}) };
   if (parts[0] === 'lernstoff') {
     const part = (LEARN_HUB_PARTS as readonly string[]).includes(parts[1] ?? '') ? (parts[1] as LearnHubPart) : 'stoffe';
     return { name: 'learnHub', part, ...(part === 'rechnen' && params.u ? { practice: params.u.slice(0, 120) } : {}) };
   }
-  if (parts[0] === 'lernen') return parts[1] ? { name: 'learning', source: decodeURIComponent(parts[1]) } : { name: 'learn' };
-  if (parts[0] === 'sammlung') return { name: 'collection', source: decodeURIComponent(parts[1] ?? 'meine') };
+  if (parts[0] === 'lernen') return parts[1] ? { name: 'learning', source: decodeSafe(parts[1]) } : { name: 'learn' };
+  if (parts[0] === 'sammlung') return { name: 'collection', source: decodeSafe(parts[1] ?? 'meine') };
   if (parts[0] === 'betreiber') return { name: 'operator' };
   if (parts[0] === 'paket') return { name: 'packView', key: params.k ?? '', ...(params.t === 'apkg' ? { archive: true } : {}) };
-  if (parts[0] === 'klasse' && parts[1]) return { name: 'class', code: decodeURIComponent(parts[1]) };
-  if (parts[0] === 'raum' && parts[1]) return { name: 'room', code: decodeURIComponent(parts[1]), ...(params.anklopfen === '1' ? { knock: true as const } : {}) };
-  if (parts[0] === 'tisch' && parts[1]) return { name: 'display', code: decodeURIComponent(parts[1]), ...(params.leitung === '1' ? { leader: true as const } : {}) };
-  if (parts[0] === 'serie' && parts[1] && parts[2] === 'ansicht') return { name: 'seriesEmbed', code: decodeURIComponent(parts[1]) };
-  if (parts[0] === 'serie' && parts[1]) return { name: 'series', code: decodeURIComponent(parts[1]), ...(params.leitung ? { leader: params.leitung } : {}) };
-  if (parts[0] === 'turnier' && parts[1] && parts[2] === 'beamer') return { name: 'tournamentBeamer', code: decodeURIComponent(parts[1]) };
-  if (parts[0] === 'turnier' && parts[1] && parts[2] === 'ansicht') return { name: 'tournamentEmbed', code: decodeURIComponent(parts[1]) };
-  if (parts[0] === 'turnier' && parts[1]) return { name: 'tournament', code: decodeURIComponent(parts[1]), ...(params.neu ? { claim: params.neu } : {}), ...(params.helfer ? { helper: params.helfer } : {}), ...(params.leitung ? { leader: params.leitung } : {}) };
+  if (parts[0] === 'klasse' && parts[1]) return { name: 'class', code: decodeSafe(parts[1]) };
+  if (parts[0] === 'raum' && parts[1]) return { name: 'room', code: decodeSafe(parts[1]), ...(params.anklopfen === '1' ? { knock: true as const } : {}) };
+  if (parts[0] === 'tisch' && parts[1]) return { name: 'display', code: decodeSafe(parts[1]), ...(params.leitung === '1' ? { leader: true as const } : {}) };
+  if (parts[0] === 'serie' && parts[1] && parts[2] === 'ansicht') return { name: 'seriesEmbed', code: decodeSafe(parts[1]) };
+  if (parts[0] === 'serie' && parts[1]) return { name: 'series', code: decodeSafe(parts[1]), ...(params.leitung ? { leader: params.leitung } : {}) };
+  if (parts[0] === 'turnier' && parts[1] && parts[2] === 'beamer') return { name: 'tournamentBeamer', code: decodeSafe(parts[1]) };
+  if (parts[0] === 'turnier' && parts[1] && parts[2] === 'ansicht') return { name: 'tournamentEmbed', code: decodeSafe(parts[1]) };
+  if (parts[0] === 'turnier' && parts[1]) return { name: 'tournament', code: decodeSafe(parts[1]), ...(params.neu ? { claim: params.neu } : {}), ...(params.helfer ? { helper: params.helfer } : {}), ...(params.leitung ? { leader: params.leitung } : {}) };
   if (parts[0] === 'ton') return params.bereich ? { name: 'sound', section: params.bereich } : { name: 'sound' };
   if (parts[0] === 'apps') return { name: 'apps' };
   if (parts[0] === 'brezelbach') return { name: 'brezelbach' };
@@ -163,9 +185,9 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'pass' && parts[1] === 'holen') return { name: 'passFetch' };
   if (parts[0] === 'pass' && parts[1] === 'schicken') return { name: 'passSend' };
   if (parts[0] === 'koppeln' && parts[1]) return { name: 'pairing', code: parts[1].slice(0, 20), ...(params.kind && /^[0-9a-f]{16}$/.test(params.kind) ? { child: params.kind } : {}) };
-  if (parts[0] === 'rettung' && parts[1]) return { name: 'rescueOpen', code: decodeURIComponent(parts[1]).slice(0, 40) };
-  if (parts[0] === 'anmelden' && parts[1] === 'schule' && parts[2]) return { name: 'classLogin', school: decodeURIComponent(parts[2]) };
-  if (parts[0] === 'anmelden') return parts[1] ? { name: 'classLogin', code: decodeURIComponent(parts[1]) } : { name: 'classLogin' };
+  if (parts[0] === 'rettung' && parts[1]) return { name: 'rescueOpen', code: parts[1] === RESCUE_HIDDEN ? heldRescueCode : decodeSafe(parts[1]).slice(0, 40) };
+  if (parts[0] === 'anmelden' && parts[1] === 'schule' && parts[2]) return { name: 'classLogin', school: decodeSafe(parts[2]) };
+  if (parts[0] === 'anmelden') return parts[1] ? { name: 'classLogin', code: decodeSafe(parts[1]) } : { name: 'classLogin' };
   if (parts[0] === 'pass') return params.reiter ? { name: 'pass', tab: params.reiter } : { name: 'pass' };
   if (parts[0] === 'einzelspieler') {
     const count = Number(params.spieler);
@@ -178,28 +200,34 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'figuren') return { name: 'figures' };
   if (parts[0] === 'demo') return { name: 'demo' };
   if (parts[0] === 'dorf') return { name: 'dorf' };
-  if (parts[0] === 'questbuch') return params.seite ? { name: 'quests', tab: params.seite } : { name: 'quests' };
+  if (parts[0] === 'questbuch') {
+    // `kette`: eine eingebaute Rätselkette (Kennung) oder eine geteilte (Text aus `encodeChain`, #1770); sie gehört auf die Seite „Rätsel“.
+    const chain = params.kette ? params.kette.slice(0, 2500) : undefined;
+    const tab = params.seite ?? (chain ? 'raetsel' : undefined);
+    return { name: 'quests', ...(tab ? { tab } : {}), ...(chain ? { chain } : {}) };
+  }
+  if (parts[0] === 'stillarbeit') return { name: 'stillarbeit' };
   if (parts[0] === 'bewegungslabor') return { name: 'movementLab' };
   if (parts[0] === '3d') return { name: 'threeD' };
   if (parts[0] === 'rumpelpfad') {
     return {
       name: 'obstacleRace',
-      ...(parts[1] ? { code: decodeURIComponent(parts[1]) } : {}),
+      ...(parts[1] ? { code: decodeSafe(parts[1]) } : {}),
       ...(params.fallback === '1' ? { fallback: true as const } : {}),
     };
   }
   if (parts[0] === 'spielwiese') {
     return {
       name: 'playground',
-      ...(parts[1] ? { code: decodeURIComponent(parts[1]) } : {}),
+      ...(parts[1] ? { code: decodeSafe(parts[1]) } : {}),
       ...(params.fallback === '1' ? { fallback: true as const } : {}),
     };
   }
   if (parts[0] === 'welt' && parts[1]) {
     return {
       name: 'world',
-      worldId: decodeURIComponent(parts[1]),
-      ...(parts[2] ? { code: decodeURIComponent(parts[2]) } : {}),
+      worldId: decodeSafe(parts[1]),
+      ...(parts[2] ? { code: decodeSafe(parts[2]) } : {}),
       ...(params.fallback === '1' ? { fallback: true as const } : {}),
     };
   }
@@ -292,6 +320,10 @@ export const paths = {
   dorf: '#/dorf',
   /** Quest-Buch (#1652). */
   quests: '#/questbuch',
+  /** Rätselkette (#1770): eingebaute Kennung oder der Text einer geteilten Kette; Seite „Rätsel“ des Quest-Buchs. */
+  stand: '#/questbuch?seite=stand',
+  stillarbeit: '#/stillarbeit',
+  riddle: (chain: string) => `#/questbuch?seite=raetsel&kette=${encodeURIComponent(chain)}`,
   /** Bewegungslabor (#1759 M0). */
   movementLab: '#/bewegungslabor',
   /** Brezelbach 3D: alle 3D-Spiele. */

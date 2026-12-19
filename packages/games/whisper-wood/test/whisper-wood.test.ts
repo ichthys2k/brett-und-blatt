@@ -297,3 +297,14 @@ describe('Bot „Merkfant“', () => {
 describe('Vertrag für Spielmodule', () => {
   for (const check of gameContractChecks(gameModule, { seatCounts: [2, 6] })) test(check.name, check.run);
 });
+
+describe('Zugvergleich unabhängig von der Schlüsselreihenfolge (Audit SPL-4-11)', () => {
+  it('ein Zug mit umgekehrter Schlüsselreihenfolge gilt als erlaubt', () => {
+    const state = gameModule.setup(2, {}, 'reihenfolge') as never;
+    const seat = gameModule.currentPlayers(state)[0] as number;
+    const moves = gameModule.legalMoves(state, seat) as Record<string, unknown>[];
+    const move = moves.find((m) => Object.keys(m).length > 1) ?? moves[0]!;
+    const reversed = Object.fromEntries(Object.entries(move).reverse());
+    expect(() => gameModule.applyMove(state, seat, reversed as never)).not.toThrow();
+  });
+});

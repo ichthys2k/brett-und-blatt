@@ -13,6 +13,7 @@ import {
   KNOCK_TTL_MS,
   MAX_KNOCKS,
   MAX_DISPLAYS,
+  MAX_CONNECTIONS_PER_MEMBER,
   MAX_MEMBERS,
   MAX_WORLD_MEMBERS,
   PROTOCOL_VERSION,
@@ -28,6 +29,7 @@ import {
   WORLD_POSE_MAX,
   WORLD_STATE_BATCH,
   WORLD_STATE_MAX_DELTAS,
+  decodeWorldChunk,
   parseClientMessage,
   worldPosePosition,
   type ClientMessage,
@@ -247,6 +249,55 @@ describe('Nachrichten vom Browser', () => {
     expect(parseClientMessage('{"type":"selfDestruct"}')).toBeNull();
     expect(parseClientMessage(`{"type":"say","phrase":"${'x'.repeat(20_000)}"}`)).toBeNull();
   });
+
+  it('verwirft aufgeblähte Züge, normale Züge bleiben (SRV-B-06)', () => {
+    expect(parseClientMessage(JSON.stringify({ type: 'move', version: 3, move: { from: 'e2', to: 'e4' } }))).toEqual({ type: 'move', version: 3, move: { from: 'e2', to: 'e4' } });
+    expect(parseClientMessage(JSON.stringify({ type: 'move', version: 3, move: { from: 'e2', to: 'e4', junk: 'x'.repeat(15_500) } }))).toBeNull();
+  });
+});
+
+describe('Speichern nur bei Änderungen (SRV-B-02)', () => {
+  it('abgewiesene Nachrichten lösen kein Speichern aus, angenommene schon', () => {
+    const env = setup();
+    let saves = 0;
+    env.deps.changed = () => void saves++;
+    const anna = env.client('anna');
+    const ben = env.client('ben');
+    anna.hello();
+    ben.hello();
+    saves = 0;
+    // Ben leitet nicht: Spiel wählen, Starten, Plätze umstellen werden abgewiesen.
+    for (let i = 0; i < 20; i++) {
+      ben.send({ type: 'setGame', gameId: 'tic-tac-toe' });
+      ben.send({ type: 'start' });
+      ben.send({ type: 'setSeat', index: 0, seat: 'open' });
+      ben.send({ type: 'setName', name: '', avatar: '🦊' });
+    }
+    expect(ben.last('error')).toBeTruthy();
+    expect(saves).toBe(0);
+    anna.send({ type: 'setGame', gameId: 'tic-tac-toe' });
+    expect(saves).toBe(1);
+  });
+});
+
+describe('Obergrenzen für Verbindungen (SRV-B-14)', () => {
+  it('je Mitglied höchstens MAX_CONNECTIONS_PER_MEMBER, je Raum begrenzt', () => {
+    const env = setup();
+    const tabs = Array.from({ length: MAX_CONNECTIONS_PER_MEMBER + 1 }, (_, i) => env.client(`tab${i}`, 'gleiche-kennung-0123456789', 'anna'));
+    for (const tab of tabs) tab.hello();
+    expect(tabs[MAX_CONNECTIONS_PER_MEMBER - 1]!.last('welcome')).toBeTruthy();
+    const extra = tabs[MAX_CONNECTIONS_PER_MEMBER]!;
+    expect(extra.last('welcome')).toBeUndefined();
+    expect(extra.last('error')?.code).toBe('roomFull');
+    expect(env.closed.has(`tab${MAX_CONNECTIONS_PER_MEMBER}`)).toBe(true);
+    // Ein erneutes hello auf einer schon angemeldeten Verbindung zählt nicht doppelt.
+    tabs[0]!.hello();
+    expect(tabs[0]!.all().filter((m) => m.type === 'welcome')).toHaveLength(2);
+    let n = 0;
+    while (env.room.acceptsConnection()) env.room.connect(`leer${n++}`);
+    expect(n).toBeGreaterThan(MAX_MEMBERS);
+    expect(n).toBeLessThan(MAX_MEMBERS * 3 + 20);
+  });
 });
 
 describe('Teams in der Lobby', () => {
@@ -463,6 +514,13 @@ describe('Raum und Lobby', () => {
     expect(anna.room().phase).toBe('playing');
     expect(JSON.stringify(anna.game())).not.toContain('GEHEIM');
     expect(anna.game().options.lern).toBe(JSON.stringify({ n: 'Hauptstädte', k: 'pair', c: 2 }));
+    // Auch nach Partieende nicht (SRV-B-01): kein Nachspielen mit dem ganzen Stoff.
+    anna.send({ type: 'resign' });
+    expect(ben.game().result).not.toBeNull();
+    for (const c of [anna, ben]) {
+      expect(c.game().replay ?? null).toBeNull();
+      expect(JSON.stringify(c.all())).not.toContain('GEHEIM');
+    }
   });
 
   it('wer einen Platz wechselt, gibt den alten frei', () => {
@@ -1307,6 +1365,30 @@ describe('Tisch-Bildschirm (#100)', () => {
     expect(env.closed.has('zu-viel')).toBe(true);
   });
 
+  it('Fremde Bildschirme sperren das Beamer-Fenster der Leitung nicht aus, Entfernte kommen nicht als Bildschirm zurück (SRV-B-04)', () => {
+    const env = setup();
+    const anna = env.client('anna');
+    const ben = env.client('ben');
+    anna.hello();
+    ben.hello();
+    for (let i = 0; i < MAX_DISPLAYS; i++) display(env, `fremd-${i}`);
+    const own = env.client('beamer');
+    own.send({ type: 'display', protocol: PROTOCOL_VERSION, token: anna.token });
+    expect(own.last('welcome')?.leader).toBe(anna.last('welcome')?.you);
+    expect(env.closed.has('fremd-0')).toBe(true);
+    expect(anna.room().displays).toBe(MAX_DISPLAYS);
+    // Ben mit Beamer-Fenster wird entfernt: beides ist weg, und auch als Bildschirm kommt er nicht wieder.
+    const bensScreen = env.client('ben-tisch');
+    env.closed.delete('fremd-1');
+    bensScreen.send({ type: 'display', protocol: PROTOCOL_VERSION, token: ben.token });
+    anna.send({ type: 'kick', memberId: ben.last('welcome')!.you });
+    expect(env.closed.has('ben-tisch')).toBe(true);
+    const again = env.client('ben-tisch-2');
+    again.send({ type: 'display', protocol: PROTOCOL_VERSION, token: ben.token });
+    expect(again.last('kicked')).toBeDefined();
+    expect(again.last('welcome')).toBeUndefined();
+  });
+
   it('zählt nicht für die Mindestzahl an Menschen', () => {
     const env = setup();
     const anna = env.client('anna');
@@ -1856,11 +1938,11 @@ describe('Posen nur an Nahe in Welt-Räumen (#1670)', () => {
     expect(sent).toBeGreaterThanOrEqual(3);
   });
 
-  it('schickt an alle, solange die Lage unbekannt ist', () => {
+  it('verwirft unlesbare oder zu kurze Pakete (SRV-B-13)', () => {
     const { clients } = worldRoom(['anna', 'ben']);
     const [anna, ben] = clients as [Client, Client];
     anna.send({ type: 'worldPose', packet: 'kein-json-paket' });
-    expect(count(ben)).toBe(1);
+    expect(count(ben)).toBe(0);
   });
 });
 
@@ -1969,7 +2051,7 @@ describe('Weltstand im Raum (#1672)', () => {
     expect(events(ben).length).toBe(0);
   });
 
-  it('merkt sich Neustart und Rechte, hält höchstens 2048 und überlebt die Wiederherstellung', () => {
+  it('merkt sich Neustart und Rechte, hält alle Änderungen je Chunk und überlebt die Wiederherstellung', () => {
     const { env, anna, annaId, events } = setup3();
     anna.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 1, p: { type: 'reset', by: annaId, seed: 'neu' } }) });
     anna.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 2, p: { type: 'setRights', by: annaId, allowGuestsBuild: false } }) });
@@ -1980,9 +2062,13 @@ describe('Weltstand im Raum (#1672)', () => {
     const snap = JSON.parse(JSON.stringify(env.room.snapshot()));
     expect(snap.worldState.seed).toBe('neu');
     expect(snap.worldState.allowGuests).toBe(false);
-    expect(snap.worldState.deltas.length).toBe(WORLD_STATE_MAX_DELTAS);
+    // Seit WA-I1 (#1844) geht nichts mehr verloren: alle Zellen stehen im Chunk-Abbild.
+    const cells = (st: { chunks?: Record<string, number[]> } | undefined) => Object.values(st?.chunks ?? {}).reduce((n, r) => n + (decodeWorldChunk(r)?.size ?? 0), 0);
+    expect(snap.worldState.deltas).toBeUndefined();
+    // (Eine Änderung fällt der Rate von 10 Ereignissen je Sekunde neben Neustart und Rechten zum Opfer.)
+    expect(cells(snap.worldState)).toBe(WORLD_STATE_MAX_DELTAS + 19);
     const restored = Room.restore(snap, env.deps);
-    expect(restored.snapshot().worldState?.deltas.length).toBe(WORLD_STATE_MAX_DELTAS);
+    expect(cells(restored.snapshot().worldState)).toBe(WORLD_STATE_MAX_DELTAS + 19);
     void events;
   });
 
@@ -2075,20 +2161,33 @@ describe('Echtzeit-Welten / WorldNet (#1616)', () => {
     expect(ben.all().filter((m) => m.type === 'worldPose').map((m) => m.packet)).toEqual(['p1', 'p3']);
 
     // worldEvent: gezielt vs. Broadcast und Limit pro Sekunde.
-    anna.send({ type: 'worldEvent', payload: 'nur-cara', to: caraId });
-    expect(cara.all().filter((m) => m.type === 'worldEvent').map((m) => m.payload)).toEqual(['nur-cara']);
+    anna.send({ type: 'worldEvent', payload: '{"k":"m","n":"nur-cara"}', to: caraId });
+    expect(cara.all().filter((m) => m.type === 'worldEvent').map((m) => m.payload)).toEqual(['{"k":"m","n":"nur-cara"}']);
     expect(ben.all().filter((m) => m.type === 'worldEvent')).toEqual([]);
 
     for (let i = 0; i < WORLD_EVENTS_PER_SECOND + 3; i += 1) {
-      anna.send({ type: 'worldEvent', payload: `ev-${i}`, to: benId });
+      anna.send({ type: 'worldEvent', payload: `{"k":"m","n":${i}}`, to: benId });
     }
     // 1 Event an Cara + (WORLD_EVENTS_PER_SECOND - 1) Events an Ben im selben 1-s-Fenster.
     expect(ben.all().filter((m) => m.type === 'worldEvent')).toHaveLength(WORLD_EVENTS_PER_SECOND - 1);
 
     env.advance(1000);
-    anna.send({ type: 'worldEvent', payload: 'nach-pause' });
-    expect(ben.last('worldEvent')?.payload).toBe('nach-pause');
-    expect(cara.last('worldEvent')?.payload).toBe('nach-pause');
+    anna.send({ type: 'worldEvent', payload: '{"k":"m","n":"nach-pause"}' });
+    expect(ben.last('worldEvent')?.payload).toBe('{"k":"m","n":"nach-pause"}');
+    expect(cara.last('worldEvent')?.payload).toBe('{"k":"m","n":"nach-pause"}');
+  });
+
+  it('prüft Ereignisse auch in gewöhnlichen Räumen mit Welt (SRV-B-19)', () => {
+    const env = setup();
+    const anna = env.client('anna');
+    const ben = env.client('ben');
+    [anna, ben].forEach((c) => c.hello());
+    [anna, ben].forEach((c) => c.send({ type: 'world', on: true }));
+    anna.send({ type: 'worldEvent', payload: 'kein-json' });
+    anna.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'c', p: [0, 0, 0] }) });
+    expect(ben.all().filter((m) => m.type === 'worldEvent')).toHaveLength(0);
+    anna.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'm', n: 1 }) });
+    expect(ben.all().filter((m) => m.type === 'worldEvent')).toHaveLength(1);
   });
 
   it('lehnt ungültige worldPose/worldEvent-Nachrichten ab und schützt in der Taverne vor Gemeldeten', () => {

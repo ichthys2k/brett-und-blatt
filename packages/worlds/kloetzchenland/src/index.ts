@@ -7,6 +7,7 @@ export {
   appendDeltaToDoc,
   cloneKloetzchenDoc,
   createStarterKloetzchenDoc,
+  genOfDoc,
   loadStoredKloetzchenDoc,
   parseKloetzchenDoc,
   saveStoredKloetzchenDoc,
@@ -14,12 +15,17 @@ export {
   type KloetzchenDocument,
 } from './storage';
 export {
+  KLOETZCHEN_BAU_MAX,
+  KLOETZCHEN_BLOCK_FORMAT,
+  KLOETZCHEN_NEWER_WORLD_NOTICE,
   KLOETZCHEN_WORLD_BOUNDS,
+  isNewerKloetzchenEvent,
   applyKloetzchenEvent,
   hasKloetzchenBuildPermission,
   isValidKloetzchenEvent,
   isValidKloetzchenSnapshot,
   mergeKloetzchenSnapshot,
+  resetEventOf,
   snapshotFromKloetzchenDoc,
   type KloetzchenNetDiagnostics,
   type KloetzchenNetEvent,
@@ -37,6 +43,7 @@ export {
   type KloetzchenState,
 } from './world';
 export type { KloetzchenGameEvent } from './kreislauf';
+export { FORM_NOTICE_BLOCKED, FORM_NOTICE_DOOR_ROOM, doorPartner, planBreakExtras, planPlacement, planUse, operateLabel, type FormCell, type FormPlan, type FormWorld } from './formen';
 export {
   KLOETZCHEN_VARIANT,
   LOBBY_BUILD_SWITCH_KEY,
@@ -63,3 +70,9 @@ export {
   subscribeBubblePref,
   writeBubblePref,
 } from './schutzblase';
+export {
+  FUND_INHALT,
+  LANDSCHAFTEN_SWITCH_KEY,
+  fundAt,
+  landschaftenEnabled,
+} from './landschaften';

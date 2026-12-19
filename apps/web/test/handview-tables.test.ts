@@ -22,7 +22,7 @@ import { gameUi as quartettUi } from '../../../packages/games/quartett/src/ui';
 function render(module: GameModule<any, any, any>, ui: { Board: any }, seats: number, options: Record<string, string>, handOnly: boolean, extra: Record<string, unknown> = {}): string {
   const resolved = resolveOptions(module, options);
   const state = module.setup(seats, resolved, 'seed-handview');
-  const actor = module.currentPlayers(state)[0] ?? 0;
+  const actor = (module.currentPlayers(state)[0] ?? 0) as number;
   const view = module.playerView(state, actor);
   const legalMoves = module.legalMoves(state, actor);
   const element = createElement(ui.Board, { view, legalMoves, onMove: () => undefined, events: [], activeSeat: actor, hint: null, viewer: extra.display ? 'spectator' : actor, seatNames: Array.from({ length: seats }, (_, i) => `Spieler ${i + 1}`), handOnly, ...extra });
@@ -72,7 +72,7 @@ describe('Tisch-Bildschirm bei geheimen Karten (#215)', () => {
     let state = quartett.setup(3, resolved, 'seed-ask');
     const asker = quartett.currentPlayers(state)[0]!;
     const move = quartett.legalMoves(state, asker)[0]!;
-    state = quartett.applyMove(state, asker, move, { rng: undefined as never } as never).state;
+    state = quartett.applyMove(state, asker, move).state;
     const view = quartett.playerView(state, 'spectator' as never);
     const html = renderToStaticMarkup(createElement(quartettUi.Board, { view, legalMoves: [], onMove: () => undefined, events: [], activeSeat: null, hint: null, viewer: 'spectator', seatNames: ['A', 'B', 'C'], display: true } as never));
     expect(html).toContain('qt-log-big');

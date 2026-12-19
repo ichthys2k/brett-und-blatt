@@ -91,22 +91,28 @@ describe('PIN und Passwort (#138)', () => {
 
   it('eine falsche PIN scheitert, zählt und nennt die übrigen Versuche', async () => {
     await createPassLock(server, CODE, await secrets('123456'), 'ABCD2345EFGH6789', pass);
-    await expect(openPassLock(server, CODE, await secrets('000000'))).rejects.toThrow(/Noch 9 Versuche/);
-    await expect(openPassLock(server, CODE, await secrets('111111'))).rejects.toThrow(/Noch 8 Versuche/);
+    await expect(openPassLock(server, CODE, await secrets('000000'))).rejects.toThrow(/Noch 4 Versuche/);
+    await expect(openPassLock(server, CODE, await secrets('111111'))).rejects.toThrow(/Noch 3 Versuche, danach muss man warten/);
     expect((await openPassLock(server, CODE, await secrets('123456'))).pass.name).toBe('Ada');
   });
 
-  it('nach fünf Fehlern wartet das Schloss, nach zehn ist es gesperrt', async () => {
+  it('nach fünf Fehlern wartet das Schloss, nach zehn auf Zeit gesperrt – danach öffnet die PIN wieder (SRV-A-3)', async () => {
     await createPassLock(server, CODE, await secrets('123456'), 'ABCD2345EFGH6789', pass);
     const wrong = await secrets('000000');
     for (let i = 0; i < 5; i++) await openPassLock(server, CODE, wrong).catch(() => undefined);
     await expect(openPassLock(server, CODE, await secrets('123456'))).rejects.toThrow(/Bitte in einer Minute/);
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 4; i++) {
       now += 4_000_000;
       await openPassLock(server, CODE, wrong).catch(() => undefined);
     }
     now += 4_000_000;
-    await expect(openPassLock(server, CODE, await secrets('123456'))).rejects.toThrow(/gesperrt/);
+    // zehnter Fehler: eine Stunde, elfter: zwei Stunden mit Uhrzeit und Hinweis auf die Rettungskarte
+    await expect(openPassLock(server, CODE, wrong)).rejects.toThrow(/Nächster Versuch in einer Stunde\. Jeder weitere Fehler/);
+    now += 4_000_000;
+    await expect(openPassLock(server, CODE, wrong)).rejects.toThrow(/Gesperrt bis .+ Uhr\. .*Rettungskarte/);
+    await expect(openPassLock(server, CODE, await secrets('123456'))).rejects.toThrow(/gesperrt bis .+ Uhr\. Mit der Rettungskarte/);
+    now += 2 * 3_600_000;
+    expect((await openPassLock(server, CODE, await secrets('123456'))).pass.name).toBe('Ada');
   });
 
   it('die Notfallkarte entsperrt und setzt eine neue PIN', async () => {
@@ -147,5 +153,10 @@ describe('PIN und Passwort (#138)', () => {
     expect(lockMessage(503, {})).toMatch(/noch nicht eingerichtet/);
     expect(lockMessage(429, {})).toMatch(/Anschluss/);
     expect(lockMessage(401, { left: 1 })).toMatch(/Noch 1 Versuch,/);
+    expect(lockMessage(401, { fails: 3, left: 7 })).toBe('Falsch. Noch 2 Versuche, danach muss man warten.');
+    expect(lockMessage(401, { fails: 6, left: 4, waitMs: 300_000 })).toBe('Falsch. Nächster Versuch in 5 Minuten. Noch 4 Versuche, danach werden die Wartezeiten länger.');
+    const now = new Date(2026, 11, 18, 12, 0).getTime();
+    expect(lockMessage(423, { waitMs: 3 * 24 * 3_600_000, locked: false }, now)).toMatch(/^Zu viele Fehlversuche: gesperrt bis Mo\., 21\.12\., 12:00 Uhr\. Mit der Rettungskarte/);
+    expect(lockMessage(423, { waitMs: 900_000, locked: false })).toBe('Zu viele Fehlversuche. Bitte in 15 Minuten noch einmal versuchen.');
   });
 });

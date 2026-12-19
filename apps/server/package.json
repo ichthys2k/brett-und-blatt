@@ -32,6 +32,7 @@
     "@brett-und-blatt/game-dragon-towers": "workspace:*",
     "@brett-und-blatt/game-duck-rally": "workspace:*",
     "@brett-und-blatt/game-elevens": "workspace:*",
+    "@brett-und-blatt/game-einer-gegen-alle": "workspace:*",
     "@brett-und-blatt/game-estimate": "workspace:*",
     "@brett-und-blatt/game-factor-grid": "workspace:*",
     "@brett-und-blatt/game-four-in-a-row": "workspace:*",
@@ -88,6 +89,6 @@
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261010.1",
     "typescript": "~6.0.3",
-    "wrangler": "4.149.0"
+    "wrangler": "4.169.1"
   }
 }

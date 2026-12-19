@@ -193,7 +193,7 @@ export function unlockedRewards(book: Book): BookTask['reward'][] {
 
 const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0);
 const isHouse = (value: unknown): value is DeckThemeId => DECK_THEME_IDS.includes(value as DeckThemeId);
-const realCards = (value: unknown) => (Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string' && Boolean(CARDS_DB[id])).slice(0, 60) : []);
+const realCards = (value: unknown) => (Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string' && Object.prototype.hasOwnProperty.call(CARDS_DB, id)).slice(0, 60) : []);
 
 /** Macht aus fremden Daten einen gültigen Stand. */
 export function sanitizeBook(value: unknown): Book {

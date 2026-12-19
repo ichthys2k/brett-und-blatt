@@ -1,3 +1,4 @@
+import { csvSafe } from '@brett-und-blatt/engine';
 /*
  * Klassenausweise (Vorhaben #135, Schritt #152) – reiner Kern: Start-PIN, Eintragsliste und deren Zusammenführen.
  * Die Liste liegt im Pass-Block `klassen` der Lehrkraft; der Block ist mit dem Passschlüssel der Lehrkraft verschlüsselt und
@@ -57,7 +58,10 @@ export function assignAliases(list: ChildPasses, classCode: string, now: number,
   return changed;
 }
 
-const csvCell = (value: string) => (/[;"\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
+const csvCell = (raw: string) => {
+  const value = csvSafe(raw);
+  return /[;"\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+};
 
 /**
  * Die zwei Dateien für Noten (#747), Semikolon wie in deutschem Excel, mit BOM für Umlaute: Zuordnung (Pseudonym; Spitzname)

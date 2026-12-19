@@ -1,5 +1,6 @@
 import { decodeLearnOption, learnOptionSpec, type ChoiceItem } from './anki/learnItems';
 import { checkTypedAnswer } from './math/answer';
+import { toolField } from './math/latex';
 import { isComparisonOptions } from './math/rational';
 import { isLegalMove } from './module-helpers';
 import { Rng, type RngState } from './random';
@@ -118,7 +119,7 @@ function questionsFromOption(options: Options, rng: Rng): { name: string; questi
         id: item.id,
         question: item.question,
         ...(item.image ? { image: item.image } : {}),
-        ...(item.tool ? { tool: item.tool } : {}),
+        ...toolField(item.tool, item.correct),
         options: order.map((i) => answers[i]!),
         correct: order.indexOf(0),
         ...(item.info ? { info: item.info } : {}),

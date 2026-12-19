@@ -6,7 +6,7 @@
  * Regeln bleiben rein, sobald überall derselbe Katalog gesetzt ist.
  */
 
-import { COMPENDIUM_CATEGORIES, COMPENDIUM_SPECIAL_CATEGORIES, compendiumGradeOf, type ChoiceItem } from '@brett-und-blatt/engine';
+import { COMPENDIUM_CATEGORIES, COMPENDIUM_SPECIAL_CATEGORIES, compendiumGradeOf, toolField, type ChoiceItem } from '@brett-und-blatt/engine';
 
 /** Schwierigkeitsklasse: 1 sehr leicht … 5 sehr schwer. Je Klasse drei Stufen der Leiter. */
 export type LadderLevel = 1 | 2 | 3 | 4 | 5;
@@ -73,7 +73,7 @@ export function ladderQuestionsFromLearn(items: readonly ChoiceItem[]): LadderQu
       prompt: item.question || 'Was zeigt das Bild?',
       ...(emojis ? { emojis } : {}),
       ...(image ? { image } : {}),
-      ...(item.tool ? { tool: item.tool } : {}),
+      ...toolField(item.tool, item.correct),
       options: [item.correct, item.wrong[0]!, item.wrong[1]!, item.wrong[2]!] as const,
       info: item.info ?? '',
       ...(item.source ? { link: item.source } : {}),

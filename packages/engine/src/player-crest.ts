@@ -45,9 +45,6 @@ export const CREST_LABELS = {
   ornament: { rahmen: 'Rahmen', krone: 'Krone', lorbeer: 'Lorbeer', band: 'Band' },
 } as const;
 
-/** Hinweis für die Oberfläche: Städte, Länder und Vereine liefern nur Farben. */
-export const CREST_COLORS_NOTICE = 'Nur Farben, keine offiziellen Zeichen der Städte, Länder oder Vereine.';
-
 const MAX_TEXT = 120;
 /** Genau ein Emoji: ein Piktogramm mit Varianten- und Hautton-Zeichen, auch mehrere durch Verbinder zu einem verbunden (etwa Frau + Rakete). */
 const ANIMAL_PATTERN = /^\p{Extended_Pictographic}[\ufe0f\u{1F3FB}-\u{1F3FF}]?(?:\u200d\p{Extended_Pictographic}[\ufe0f\u{1F3FB}-\u{1F3FF}]?)*$/u;

@@ -27,6 +27,8 @@ export interface RecipeBookProps {
   queue?: CraftQueue | null;
   onCancel?: (job: number) => void;
   title?: string;
+  /** Eigener Grund je Rezept (statt `recipeBlocker`), z. B. „Du brauchst: …“; `null`, wenn es geht. */
+  blockerOf?: (recipe: RecipeDef) => string | null;
 }
 
 /** Wie oft ein Rezept mit dem Vorrat geht (0 = gar nicht). */
@@ -51,12 +53,13 @@ function nameOf(items: readonly ItemDef[], item: ItemId, count: number): string 
   return count === 1 ? (def?.name ?? item) : (def?.plural ?? def?.name ?? item);
 }
 
-export function RecipeBook({ recipes, items, have, stations = [], near = [], onCraft, queue, onCancel, title = 'Herstellen' }: RecipeBookProps) {
+export function RecipeBook({ recipes, items, have, stations = [], near = [], onCraft, queue, onCancel, title = 'Herstellen', blockerOf }: RecipeBookProps) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [times, setTimes] = useState(1);
   const recipe = recipes.find((r) => r.id === chosen) ?? null;
   const max = recipe ? craftableTimes(recipe, have) : 0;
-  const blocker = recipe ? recipeBlocker(recipe, items, have, stations, near) : null;
+  const reasonOf = (r: RecipeDef) => (blockerOf ? blockerOf(r) : recipeBlocker(r, items, have, stations, near));
+  const blocker = recipe ? reasonOf(recipe) : null;
   useEffect(() => {
     if (times > Math.max(1, max)) setTimes(Math.max(1, max));
   }, [max, times]);
@@ -65,12 +68,13 @@ export function RecipeBook({ recipes, items, have, stations = [], near = [], onC
     () =>
       recipes.map((r) => {
         const out = r.makes[0];
-        const block = recipeBlocker(r, items, have, stations, near);
+        const block = reasonOf(r);
         const needs = r.needs.map((n) => `${n.count} ${nameOf(items, n.item, n.count)} (${have(n.item)} da)`).join(', ');
         const extra = [recipeSeconds(r) > 0 ? `dauert ${recipeSeconds(r)} s` : '', r.station ? `an der Station ${stations.find((s) => s.id === r.station)?.label ?? r.station}` : ''].filter(Boolean).join(', ');
         return { r, out, block, needs, extra };
       }),
-    [recipes, items, have, stations, near],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [recipes, items, have, stations, near, blockerOf],
   );
 
   return (

@@ -302,21 +302,27 @@ export function PrivacyText() {
         „Verbindung lösen“ löschst du beim Server auch Passbild, Dorfstand und noch nicht abgeholtes Lob; einen Briefkasten über die Rettungskarte schalten
         deine Eltern ab. Nach 13 Monaten ohne Zugriff löscht der Server alles von selbst.
       </p>
-      {/* Echtzeit-3D-Welten und serverseitige Weltspeicherung (#1611, #1621, Schalter `welten-speichern`) – Entwurf zur Freigabe durch Cornelius. */}
+      {/* Echtzeit-3D-Welten und serverseitige Weltspeicherung (#1611, #1621, Welt-Plätze #1850, Schalter `welten-speichern`) – Entwurf zur Freigabe durch Cornelius. */}
       <p>
         <strong>Echtzeit-3D-Welten (Gipfelhüpfer, Brezelbach 3D, Klötzchenland):</strong> Alle 3D-Welten laufen im Browser auf deinem Gerät; eigene Dörfer,
         Bauwerke und Bestzeiten werden standardmäßig ausschließlich lokal im Browser gespeichert (localStorage). Spielst du gemeinsam in einem Online-Raum,
         werden Positionen, Figuren und Bau-Änderungen während der laufenden Runde direkt zwischen den Mitspielern (WebRTC) oder als Ausweichweg über den
         Spieleserver ausgetauscht und nach Ende des Raums nicht dauerhaft auf dem Server gespeichert. Erst wenn die optionale Server-Weltspeicherung
-        (Schalter „welten-speichern“) freigeschaltet ist und du eine Welt ausdrücklich auf dem Server sicherst, legt der Spieleserver in der EU den
-        Weltstand ab, damit du ihn auf anderen Geräten öffnen oder teilen kannst; du kannst gespeicherte Welten jederzeit wieder löschen.
+        (Schalter „welten-speichern“) freigeschaltet ist und du eine Welt ausdrücklich auf einem Welt-Platz sicherst, legt der Spieleserver in der EU
+        den Weltstand ab, damit du ihn auf anderen Geräten wieder öffnen kannst: bis zu drei Plätze je Pass oder eine Klassenwelt deiner Klasse.
+        Gespeichert werden nur, welche Welt es ist, ihr Startwert, die geänderten Blöcke und der Inhalt der Kisten, dazu der Zeitpunkt des Sicherns –
+        keine Namen, keine Chat-Nachrichten, kein Verlauf und nicht, wer was gebaut hat. Deine Plätze findet der Server nur über eine Kennung, die dein
+        Browser aus einem zufälligen Geheimnis deines Passes berechnet; Klassenwelten sehen und laden nur Mitglieder der Klasse. Es gibt keine öffentliche
+        Liste fremder Welten. Du kannst einen Platz oder alle deine Server-Welten jederzeit löschen, die Leitung einer Klasse ihre Klassenwelten; wird
+        eine Klasse aufgelöst, sind ihre Welten mit gelöscht. Plätze, die 400 Tage lang niemand öffnet oder sichert, löscht der Server von selbst.
+        Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (das gewünschte Sichern).
       </p>
       <p>
         <strong>PIN oder Passwort (Schloss):</strong> Wenn du deinen Ausweis mit PIN oder Passwort schützt, rechnet dein Browser aus Spielercode und
         PIN bzw. Passwort zwei Werte aus. Die PIN selbst verlässt dein Gerät nie. Der Spieleserver in der EU speichert nur einen Prüfwert, den er mit einem
         geheimen Schlüssel des Betreibers (dem „Pfeffer“, der nicht im Speicher liegt) bildet, einen mit demselben Schlüssel verschlüsselten Zufallsanteil,
         den im Browser verschlüsselten Ausweis und einen Zähler der Fehlversuche mit der Zeit der letzten Sperre. Nach fünf falschen Eingaben muss man
-        warten, nach zehn ist der Ausweis gesperrt, bis die Rettungskarte (Rettungscode) ihn zurücksetzt. Zusätzlich zählt der Server, wie oft von einer
+        warten, ab zehn verdoppelt sich die Wartezeit mit jedem Fehler bis höchstens sieben Tage; die Rettungskarte (Rettungscode) setzt ihn sofort zurück. Zusätzlich zählt der Server, wie oft von einer
         IP-Adresse aus nicht vorhandene Codes oder falsche PINs versucht werden, und speichert diese Adresse höchstens eine Stunde. Das Schloss wird gelöscht,
         wenn es 400 Tage lang nicht abgerufen wurde. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b und f DSGVO (Schutz vor Missbrauch).
       </p>

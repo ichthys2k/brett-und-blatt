@@ -50,6 +50,7 @@
     "packages/games/*/src",
     "packages/games/*/test",
     "apps/web/src",
+    "apps/web/test",
     "apps/erweiterung/src",
     "apps/erweiterung/test",
     "apps/plasma/src",
