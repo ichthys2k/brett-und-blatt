@@ -34,6 +34,12 @@ export const EMOTES: readonly EmoteDef[] = [
   { id: 'streicheln', label: 'Streicheln', verb: 'streichelt das Passtier', action: 'streicheln', needsPet: true },
 ];
 
+/**
+ * Stille Emotes: nicht im Rad wählbar, nur von der Welt selbst gesendet (Angeln, #1944). Gleiche Prüfung wie alle Emotes,
+ * damit andere die Person beim Auswerfen sehen und lesen („Anna angelt“). Kein Freitext.
+ */
+export const STILLE_EMOTES: readonly EmoteDef[] = [{ id: 'angeln', label: 'Angeln', verb: 'angelt', action: 'werfen', ms: 900 }];
+
 /** Die Emotes der ersten Auswahl (L1) und die neuen aus L3, getrennt für zwei Räder zu je höchstens acht Einträgen. */
 export const EMOTES_BASIC: readonly EmoteDef[] = EMOTES.slice(0, 5);
 export const EMOTES_MORE: readonly EmoteDef[] = EMOTES.slice(5);
@@ -48,7 +54,7 @@ export function emoteDuration(e: EmoteDef): number {
   return e.ms ?? EMOTE_ANIM_MS;
 }
 
-export const EMOTE_IDS: readonly string[] = EMOTES.map((e) => e.id);
+export const EMOTE_IDS: readonly string[] = [...EMOTES, ...STILLE_EMOTES].map((e) => e.id);
 
 /** Mindestabstand zwischen zwei eigenen Emotes (Millisekunden). */
 export const EMOTE_COOLDOWN_MS = 1500;
@@ -60,7 +66,7 @@ export function isEmoteId(v: unknown): v is string {
 }
 
 export function emoteById(id: string): EmoteDef | null {
-  return EMOTES.find((e) => e.id === id) ?? null;
+  return EMOTES.find((e) => e.id === id) ?? STILLE_EMOTES.find((e) => e.id === id) ?? null;
 }
 
 /** Darf jetzt ein Emote gesendet werden? `last` = Zeitpunkt des letzten eigenen Emotes. */
