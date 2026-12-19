@@ -41,13 +41,29 @@ describe('WorldMotionTracker', () => {
 
   it('erlaubt einen Sprung mit Flag höchstens alle 2 Sekunden; Wiederholungen des Flags am Ziel bleiben gültig', () => {
     const t = new WorldMotionTracker();
-    t.check([0, 0, 0], 0, 0);
-    expect(t.check([30, 5, 0], WORLD_POSE_FLAG_TELEPORT, 100).ok).toBe(true);
-    expect(t.check([30.2, 5, 0], WORLD_POSE_FLAG_TELEPORT, 150).ok).toBe(true);
-    const again = t.check([60, 5, 0], WORLD_POSE_FLAG_TELEPORT, 600);
+    // Orte besuchen, damit sie als Sprungziele (Checkpoints) gelten
+    t.check([30, 5, 0], 0, 0);
+    t.check([60, 5, 0], 0, 0 + 5000);
+    t.check([0, 0, 0], 0, 20_000);
+    expect(t.check([30, 5, 0], WORLD_POSE_FLAG_TELEPORT, 20_100).ok).toBe(true);
+    expect(t.check([30.2, 5, 0], WORLD_POSE_FLAG_TELEPORT, 20_150).ok).toBe(true);
+    const again = t.check([60, 5, 0], WORLD_POSE_FLAG_TELEPORT, 20_600);
     expect(again.ok).toBe(false);
     expect(again.ok === false && again.reason).toBe('tooFast');
-    expect(t.check([60, 5, 0], WORLD_POSE_FLAG_TELEPORT, 2200).ok).toBe(true);
+    expect(t.check([60, 5, 0], WORLD_POSE_FLAG_TELEPORT, 22_200).ok).toBe(true);
+  });
+
+  it('erlaubt Sprünge nur an schon besuchte Orte (SRV-B-13)', () => {
+    const t = new WorldMotionTracker();
+    t.check([0, 1, 0], 0, 0);
+    const r = t.check([80, 1, 0], WORLD_POSE_FLAG_TELEPORT, 100);
+    expect(r).toEqual({ ok: false, reason: 'tooFast', restore: [0, 1, 0] });
+    t.check([10, 1, 0], 0, 1000);
+    t.check([0, 1, 0], WORLD_POSE_FLAG_TELEPORT, 5000); // zurück zum Start: erlaubt
+    expect(t.check([9, 1, 0], WORLD_POSE_FLAG_TELEPORT, 8000).ok).toBe(true); // neben besuchter Zelle
+    t.reset();
+    t.check([200, 1, 0], 0, 9000);
+    expect(t.check([0, 1, 0], WORLD_POSE_FLAG_TELEPORT, 9100).ok).toBe(false); // nach Reset vergessen
   });
 
   it('rechnet längere Lücken großzügiger, aber nicht unbegrenzt', () => {
@@ -137,6 +153,12 @@ describe('Welt-Raum: unplausible Posen', () => {
     anna.send({ type: 'worldPose', packet: pose(0, 1, 0) });
     env.advance(100);
     anna.send({ type: 'worldPose', packet: pose(80, 1, 0, WORLD_POSE_FLAG_TELEPORT, 2) });
+    expect(ben.all().filter((m) => m.type === 'worldPose')).toHaveLength(1); // unbekanntes Ziel: verworfen
+    env.advance(100);
+    anna.send({ type: 'worldPose', packet: pose(0.5, 1, 0, WORLD_POSE_FLAG_TELEPORT, 3) });
+    expect(ben.all().filter((m) => m.type === 'worldPose')).toHaveLength(2); // besuchter Ort: erlaubt
+    env.advance(100);
+    anna.send({ type: 'worldPose', packet: '[0,0.5,1,0]' }); // zu kurz
     expect(ben.all().filter((m) => m.type === 'worldPose')).toHaveLength(2);
     expect(worldEventAllowed(JSON.stringify({ k: 'c', p: [0, 0, 0] }), 'm1', null, true, true)).toBe(false);
   });

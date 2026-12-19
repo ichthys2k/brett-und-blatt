@@ -124,7 +124,8 @@ export function worldPosePosition(packet: string): readonly [number, number] | n
   if (packet.length < 11 || packet.charCodeAt(0) !== 91) return null;
   try {
     const parsed: unknown = JSON.parse(packet);
-    if (!Array.isArray(parsed) || parsed.length < 4) return null;
+    // Dieselbe Mindestlänge wie `worldPoseMotion` (SRV-B-13): sonst käme eine Pose ohne Flags an der Prüfung vorbei.
+    if (!Array.isArray(parsed) || parsed.length < 10) return null;
     const x = parsed[1];
     const z = parsed[3];
     return typeof x === 'number' && typeof z === 'number' && Number.isFinite(x) && Number.isFinite(z) ? [x, z] : null;
@@ -771,7 +772,6 @@ export class Room {
     const droppedWorld = this.worldConnections.delete(connectionId);
     const wasRtc = droppedXr || droppedVoice || droppedWorld;
     this.xrLimits.delete(connectionId);
-    this.worldLimits.delete(connectionId);
     const member = memberId ? this.members.get(memberId) : undefined;
     if (!member) return;
     member.connections.delete(connectionId);
@@ -1965,6 +1965,7 @@ export class Room {
     this.members.delete(member.id);
     this.encounters = { ...this.encounters, requests: this.encounters.requests.filter((r) => r.from !== member.id && r.to !== member.id) };
     this.worldPositions.delete(member.id);
+    this.worldLimits.delete(member.id);
     this.voiceMuted.delete(member.id);
     this.tavernReports.forget(member.id);
     this.tokens.delete(member.token);
@@ -2675,8 +2676,8 @@ export class Room {
     const now = this.deps.now();
     if (this.moderated() && this.tavernReports.hiddenUntil(member.id, now) !== null) return;
     if (message.type === 'worldEvent' && this.worldRoom && this.answerWorldChunks(connectionId, member, message.payload, now)) return;
-    const limits = this.worldLimits.get(connectionId) ?? { pose: -WORLD_POSE_INTERVAL_MS, farAt: -WORLD_FAR_POSE_INTERVAL_MS, events: [] };
-    this.worldLimits.set(connectionId, limits);
+    const limits = this.worldLimits.get(member.id) ?? { pose: -WORLD_POSE_INTERVAL_MS, farAt: -WORLD_FAR_POSE_INTERVAL_MS, events: [] };
+    this.worldLimits.set(member.id, limits);
     if (message.type === 'worldPose') {
       if (now - limits.pose < WORLD_POSE_INTERVAL_MS) return;
       limits.pose = now;
@@ -2704,6 +2705,10 @@ export class Room {
       limits.events = limits.events.filter((t) => now - t < 1000);
       if (limits.events.length >= WORLD_EVENTS_PER_SECOND) return;
       limits.events.push(now);
+    }
+    // Auch in gewöhnlichen Räumen mit eingeschalteter Welt: Form, Zurücksetzen und Bauen prüfen (SRV-B-19).
+    if (!this.worldRoom && this.deps.worldChecks !== false) {
+      if (!worldEventAllowed(message.payload, member.id, this.hostId, this.worldAllowGuests, message.to !== undefined)) return;
     }
     if (this.worldRoom && this.deps.worldChecks !== false) {
       if (!worldEventAllowed(message.payload, member.id, this.hostId, this.worldAllowGuests, message.to !== undefined)) return;
@@ -2769,7 +2774,7 @@ export class Room {
    */
   private worldPoseplausible(member: Member, packet: string, limits: { motion?: WorldMotionTracker }, connectionId: string, now: number): boolean {
     const motion = worldPoseMotion(packet);
-    if (!motion) return true;
+    if (!motion) return false; // unlesbar oder zu kurz: verwerfen (SRV-B-13)
     const tracker = (limits.motion ??= new WorldMotionTracker());
     const verdict = tracker.check(motion.pos, motion.flags, now);
     if (verdict.ok) return true;
@@ -2793,6 +2798,8 @@ export class Room {
     if (p.type === 'reset' && typeof p.seed === 'string') {
       this.worldSeed = p.seed;
       this.worldGen = p.gen === 2 ? 2 : null;
+      // Neue Welt: besuchte Orte und letzte Lage gelten nicht mehr (SRV-B-13).
+      for (const limits of this.worldLimits.values()) limits.motion?.reset();
       this.worldChunks.clear();
       this.worldKisten.clear();
     } else if (p.type === 'kiste' && p.pos !== undefined) {

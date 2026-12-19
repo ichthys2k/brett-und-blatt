@@ -49,6 +49,11 @@ export type MotionCheckResult =
   | { ok: true }
   | { ok: false; reason: MotionRejection; restore: [number, number, number] | null };
 
+/** Kantenlänge (m) der Zellen, in denen sich der Tracker bereits besuchte Orte merkt (SRV-B-13). */
+export const VISITED_CELL_SIZE = 4;
+/** So viele besuchte Zellen merkt sich der Tracker höchstens je Figur (älteste fallen zuerst heraus). */
+export const VISITED_CELLS_MAX = 2048;
+
 /** Liest Lage und Flags aus einem Posenpaket `[seat, x, y, z, …, flags, seq]`; `null`, wenn nicht lesbar. */
 export function worldPoseMotion(packet: string): { pos: [number, number, number]; flags: number } | null {
   if (packet.length < 11 || packet.charCodeAt(0) !== 91) return null;
@@ -67,6 +72,8 @@ export function worldPoseMotion(packet: string): { pos: [number, number, number]
 export class WorldMotionTracker {
   private last: { pos: [number, number, number]; atMs: number } | null = null;
   private lastTeleportAtMs = -Infinity;
+  /** Zellen, in denen die Figur schon gültig war: erlaubte Sprünge enden nur dort oder daneben (SRV-B-13). */
+  private readonly visited = new Set<string>();
 
   constructor(readonly limits: Readonly<WorldMovementLimits> = DEFAULT_WORLD_MOVEMENT_LIMITS) {}
 
@@ -83,9 +90,10 @@ export class WorldMotionTracker {
       this.accept(pos, nowMs, false);
       return { ok: true };
     }
-    // Sprung mit Flag: höchstens alle `teleportMinIntervalMs`. Das Flag bleibt nach dem Sprung noch kurz gesetzt
-    // (Pakete können unterwegs ausgedünnt werden); solche Wiederholungen prüft das Höchsttempo wie jede Pose.
-    if ((flags & WORLD_POSE_FLAG_TELEPORT) !== 0 && nowMs - this.lastTeleportAtMs >= lim.teleportMinIntervalMs) {
+    // Sprung mit Flag: höchstens alle `teleportMinIntervalMs` und nur an einen schon besuchten Ort (Checkpoint,
+    // Start) oder daneben. Das Flag bleibt nach dem Sprung noch kurz gesetzt (Pakete können unterwegs ausgedünnt
+    // werden); solche Wiederholungen und Sprünge an unbekannte Orte prüft das Höchsttempo wie jede Pose.
+    if ((flags & WORLD_POSE_FLAG_TELEPORT) !== 0 && nowMs - this.lastTeleportAtMs >= lim.teleportMinIntervalMs && this.nearVisited(pos)) {
       this.accept(pos, nowMs, true);
       return { ok: true };
     }
@@ -105,10 +113,30 @@ export class WorldMotionTracker {
   reset(): void {
     this.last = null;
     this.lastTeleportAtMs = -Infinity;
+    this.visited.clear();
+  }
+
+  private cellKey(x: number, y: number, z: number): string {
+    return `${Math.floor(x / VISITED_CELL_SIZE)},${Math.floor(y / VISITED_CELL_SIZE)},${Math.floor(z / VISITED_CELL_SIZE)}`;
+  }
+
+  private nearVisited(pos: readonly [number, number, number]): boolean {
+    const [cx, cy, cz] = [Math.floor(pos[0] / VISITED_CELL_SIZE), Math.floor(pos[1] / VISITED_CELL_SIZE), Math.floor(pos[2] / VISITED_CELL_SIZE)];
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+      if (this.visited.has(`${cx + dx},${cy + dy},${cz + dz}`)) return true;
+    }
+    return false;
   }
 
   private accept(pos: readonly [number, number, number], nowMs: number, teleport: boolean): void {
     this.last = { pos: [pos[0], pos[1], pos[2]], atMs: nowMs };
+    const key = this.cellKey(pos[0], pos[1], pos[2]);
+    this.visited.delete(key);
+    this.visited.add(key);
+    if (this.visited.size > VISITED_CELLS_MAX) {
+      const oldest = this.visited.values().next().value;
+      if (oldest !== undefined) this.visited.delete(oldest);
+    }
     if (teleport) this.lastTeleportAtMs = nowMs;
   }
 }

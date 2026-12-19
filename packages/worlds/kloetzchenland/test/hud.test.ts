@@ -76,3 +76,14 @@ describe('HudSpec von Klötzchenland', () => {
     expect(slots[1]).toMatchObject({ item: 'planken', count: 0, disabled: true });
   });
 });
+
+describe('Sitzen am Lagerfeuer (L5 #1872)', () => {
+  it('E und Steuerkreuz links (nur Laufen) setzen und stehen auf, ohne andere Belegungen zu stören', () => {
+    expect(hintFor(KLOETZCHEN_HUD, 'sitzen', 'keyboard')).toBe('Drücke E');
+    const laufen = bindingsFor(KLOETZCHEN_HUD, 'laufen', 'gamepad');
+    const bauen = bindingsFor(KLOETZCHEN_HUD, 'bauen', 'gamepad');
+    expect(laufen.find((b) => b.input === 'pad:dpad-left')?.action).toBe('sitzen');
+    expect(bauen.find((b) => b.input === 'pad:dpad-left')?.action).toBe('drehen');
+    expect(KLOETZCHEN_HUD.actions.find((a) => a.id === 'sitzen')?.prompt).toBe(true);
+  });
+});

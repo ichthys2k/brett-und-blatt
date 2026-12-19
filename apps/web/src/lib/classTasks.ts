@@ -3,7 +3,7 @@ import { setPendingLearnChoice } from '@brett-und-blatt/ui';
 import { adoptClassPack, classPackLinks } from './classLearning';
 import { navigate, paths } from './router';
 
-export { classTaskText } from './classTaskText';
+export { classTaskLocked, classTaskText } from './classTaskText';
 
 /**
  * Aufgabe starten (#1178): das Paket der Klasse bei Bedarf auf dieses Gerät holen, als Lernstoff vormerken und die Einrichtung des Spiels öffnen.
