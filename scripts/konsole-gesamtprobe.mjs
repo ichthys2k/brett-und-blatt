@@ -64,31 +64,32 @@ const browser = await chromium.launch({
 /** Alle Plätze der Navigation (`console/consoleTabs.ts`) und dazu Spielseite und Rechtliches. */
 const PAGES = [
   ['Start', '#/'],
-  ['Bibliothek · Spiele', '#/einzelspieler'],
-  ['Bibliothek · Spielseite', '#/neu/chess'],
-  ['Bibliothek · Lernen', '#/lernen'],
-  ['Bibliothek · Spielhelfer', '#/helfer'],
+  ['Spielen · Spiele', '#/einzelspieler'],
+  ['Spielen · Welten', '#/einzelspieler?filter=worlds'],
+  ['Spielen · Spielseite', '#/neu/chess'],
+  ['Lernen · Lernstoff', '#/lernen'],
+  ['Spielen · Spielhelfer', '#/helfer'],
   ['Spielhelfer · Würfel', '#/helfer/wuerfel'],
   ['Spielhelfer · Münze & Zufall', '#/helfer/zufall'],
   ['Spielhelfer · Lebenspunkte', '#/helfer/leben'],
   ['Spielhelfer · Initiative', '#/helfer/initiative'],
-  ['Bibliothek · Apps', '#/apps'],
-  ['Online · Spielen', '#/online'],
-  ['Online · Brett', '#/brett'],
-  ['Online · Turniere', '#/turniere'],
-  ['Online · Klassen', '#/klassen'],
-  ['Online · Organisationen', '#/organisationen'],
-  ['Pass', '#/pass'],
-  ['Pass · Quest-Buch', '#/questbuch'],
-  ['Pass · Konto', '#/konto'],
-  ['Pass · Pass holen', '#/pass/holen'],
-  ['Pass · Pässe schicken', '#/pass/schicken'],
-  ['Pass · Klassen-Login', '#/anmelden'],
-  ['Pass · Schulgerät', '#/anmelden/schule/%F0%9F%90%B6%F0%9F%90%B6%F0%9F%90%B6%F0%9F%90%B6%F0%9F%90%B6%F0%9F%90%B6'],
-  ['Pass · Karte einlösen', '#/rettung/ABCDEFGHJKLMNPQR'],
-  ['Optionen', '#/ton'],
-  ['Optionen · Impressum', '#/impressum'],
-  ['Optionen · Datenschutz', '#/datenschutz'],
+  ['Ich · Über (Apps)', '#/apps'],
+  ['Gemeinsam · Runden', '#/online'],
+  ['Gemeinsam · Brett', '#/brett'],
+  ['Gemeinsam · Turniere', '#/turniere'],
+  ['Lernen · Klassen', '#/klassen'],
+  ['Gemeinsam · Vereine', '#/organisationen'],
+  ['Ich · Pass', '#/pass'],
+  ['Lernen · Quest-Buch', '#/questbuch'],
+  ['Ich · Konto', '#/konto'],
+  ['Ich · Pass holen', '#/pass/holen'],
+  ['Ich · Pässe schicken', '#/pass/schicken'],
+  ['Ich · Klassen-Login', '#/anmelden'],
+  ['Ich · Schulgerät', '#/anmelden/schule/%F0%9F%90%B6%F0%9F%90%B6%F0%9F%90%B6%F0%9F%90%B6%F0%9F%90%B6%F0%9F%90%B6'],
+  ['Ich · Karte einlösen', '#/rettung/ABCDEFGHJKLMNPQR'],
+  ['Ich · Optionen', '#/ton'],
+  ['Ich · Impressum', '#/impressum'],
+  ['Ich · Datenschutz', '#/datenschutz'],
 ];
 const SIZES = [
   [390, 844],
@@ -229,6 +230,15 @@ try {
           } else {
             await page.waitForSelector('.kns-frame', { timeout: 30000 });
             await page.waitForTimeout(250);
+            // Seiten laden Listen nach (Pakete, Klassen, Stoffe) und schieben dabei den Inhalt; erst messen, wenn die Höhe ruhig ist,
+            // sonst wandert ein eben fokussiertes Ziel nachträglich aus dem Bild (CI-Läufer sind langsam).
+            let last = -1;
+            for (let calm = 0, tries = 0; calm < 3 && tries < 40; tries++) {
+              const height = await page.evaluate(() => Math.max(document.documentElement.scrollHeight, ...[...document.querySelectorAll('.kns-frame *')].map((n) => n.scrollHeight).slice(0, 400)));
+              calm = height === last ? calm + 1 : 0;
+              last = height;
+              await page.waitForTimeout(200);
+            }
           }
         } catch (err) {
           throw new Error(`${label} (${width}×${height}, ${mode}): ${err.message}`, { cause: err });

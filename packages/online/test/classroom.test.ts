@@ -609,6 +609,25 @@ describe('Offene Räume der Klasse (#151)', () => {
     expect(classView(state, T(1), 11).rooms[0]?.mine).toBe(true);
   });
 
+  it('Klassendorf (D5 #1906): nur die Leitung öffnet es, höchstens eines, nur Mitglieder sehen es', () => {
+    const state = withMember();
+    const VILLAGE = '🐸🐸🐸🐸';
+    expect(announceClassRoom(state, T(1), VILLAGE, 10, true)).toEqual({ error: expect.any(String) }); // Mia ist keine Leitung
+    expect(announceClassRoom(state, T(99), VILLAGE, 10, true)).toEqual({ error: expect.any(String) }); // Fremde auch nicht
+    expect(state.rooms).toBeUndefined();
+    expect(announceClassRoom(state, T(0), VILLAGE, 10, true)).toEqual({ ok: true });
+    announceClassRoom(state, T(1), ROOM, 11);
+    expect(announceClassRoom(state, T(0), '🐧🐧🐧🐧', 12, true)).toEqual({ ok: true }); // ersetzt das alte Dorf
+    const rooms = classView(state, T(2), 13).rooms;
+    expect(rooms.filter((r) => r.dorf)).toEqual([expect.objectContaining({ code: '🐧🐧🐧🐧', name: 'Frau Meier', dorf: true })]);
+    expect(rooms.find((r) => r.code === ROOM)?.dorf).toBeUndefined();
+    expect(classView(state, T(99), 13).rooms).toEqual([]); // wer nicht in der Klasse ist, sieht den Zugang nicht
+    // Schließen: die Leitung, nicht ein Kind
+    expect(closeClassRoom(state, T(2), '🐧🐧🐧🐧')).toEqual({ error: expect.any(String) });
+    expect(closeClassRoom(state, T(0), '🐧🐧🐧🐧')).toEqual({ ok: true });
+    expect(classView(state, T(2), 14).rooms.some((r) => r.dorf)).toBe(false);
+  });
+
   it('zeigt Fremden und Wartenden nichts', () => {
     const state = withMember();
     announceClassRoom(state, T(1), ROOM, 10);
@@ -1008,5 +1027,36 @@ describe('Aufgaben der Klasse (#798)', () => {
     expect(removeClassTask(state, 'lead-token-1', id)).toEqual({ ok: true });
     removeClassPack(state, 'lead-token-1', pack);
     expect(state.tasks).toEqual([]);
+  });
+});
+
+describe('Aufgabenpaket der Klasse (#1901)', () => {
+  const day = 86_400_000;
+  const make = () => {
+    const state = createClass('🍎🍌🍇🍊🍓🥝', 'Klasse 6c', { token: 'lead-token-1', name: 'Frau Muster', avatar: '🦊' }, 1000) as ClassState;
+    joinClass(state, { token: 'kid-token-0001', name: 'Kind', avatar: '🐼' }, 2000);
+    addClassPack(state, 'lead-token-1', { name: 'Brüche', key: 'k'.repeat(43) }, 3000);
+    return { state, pack: state.packs![0]!.id };
+  };
+  it('speichert Freischaltung, Anzahl, Niveau und Hinweissperre; Kinder sehen sie', () => {
+    const { state, pack } = make();
+    const now = 10_000;
+    expect(addClassTask(state, 'lead-token-1', { pack, game: 'treasure-ladder', due: now + 5 * day, from: now + day, count: 20, level: 'm', hints: false }, now)).toEqual({ ok: true });
+    const task = classView(state, 'kid-token-0001', now).tasks[0]!;
+    expect(task).toMatchObject({ from: now + day, count: 20, level: 'm', hints: false });
+  });
+  it('ohne Angaben bleibt es eine einfache Aufgabe', () => {
+    const { state, pack } = make();
+    addClassTask(state, 'lead-token-1', { pack, game: 'uno', due: 10_000 + day }, 10_000);
+    expect(Object.keys(state.tasks![0]!).sort()).toEqual(['at', 'due', 'game', 'id', 'pack']);
+  });
+  it('lehnt ungültige Angaben ab', () => {
+    const { state, pack } = make();
+    const now = 10_000;
+    const due = now + 3 * day;
+    for (const bad of [{ from: due }, { from: 'morgen' }, { count: 0 }, { count: 201 }, { count: 2.5 }, { level: 'x' }]) {
+      expect('error' in addClassTask(state, 'lead-token-1', { pack, game: 'uno', due, ...bad }, now)).toBe(true);
+    }
+    expect(state.tasks ?? []).toEqual([]);
   });
 });

@@ -1057,6 +1057,34 @@
           "properties": {
             "type": {
               "type": "string",
+              "const": "setQuiet"
+            },
+            "on": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "on"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "closeVillage"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
               "const": "world"
             },
             "on": {
@@ -2071,6 +2099,20 @@
           "type": "boolean",
           "const": true,
           "description": "Öffentliches Dorf (#1837): Fantasienamen, keine Leitungsrechte über andere, keine Sprache, Welt-Raum mit höchstens 32 Plätzen."
+        },
+        "klassendorf": {
+          "type": "object",
+          "properties": {
+            "quiet": {
+              "type": "boolean",
+              "const": true
+            },
+            "closed": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "description": "Klassendorf (D5 #1906): geschlossener Welt-Raum einer Klasse ohne Sprachchat; `quiet` = „Ruhe bitte“, `closed` = von der Leitung geschlossen."
         },
         "world": {
           "type": "boolean",

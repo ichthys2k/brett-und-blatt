@@ -31,7 +31,7 @@ import { seatMember } from '../lib/seatIdentity';
 function Notice({ text, action, loading = false }: { text: string; action?: React.ReactNode; loading?: boolean }) {
   // Konsole (#672, P7): Zustände des Raums als Konsolen-Seite im Rahmen.
   return (
-    <ConsoleFrame tab="online">
+    <ConsoleFrame tab="together">
       <div className="kns-page kns-state-page">
         {loading ? (
           <ConsoleLoading title={text} />
@@ -125,7 +125,7 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
   if (!profile) {
     // Wer noch keinen Spitznamen hat, legt ihn vor dem Betreten an (Konsole, #698).
     return (
-      <ConsoleFrame tab="online">
+      <ConsoleFrame tab="together">
         <KnsPage title={`${t('online.room')} ${code}`} subtitle={t('console.online.whoHint')}>
           <ConsoleProfileForm
             initial={null}
@@ -295,7 +295,7 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
     // Konsole (#672, P7): Warten auf die Turnier-Partie im Rahmen, Plätze wie `KnsSeatRow`.
     return (
       <>
-        <ConsoleFrame tab="online">
+        <ConsoleFrame tab="together">
           <KnsPage title={`🏆 ${room.match.label}`} subtitle={room.match.noShow ? t('tournament.room.noShow') : room.lobby.seats.length > 2 ? t('tournament.room.waitingTable') : t('tournament.room.waiting')}>
             <div className="kns-room-wait">
               {room.lobby.seats.map((seat, index) => {
@@ -320,7 +320,7 @@ export function RoomScreen({ code: rawCode, knock = false }: { code: string; kno
 
   // Konsole (#642): eigene Lobby im Rahmen, Meldungen darunter.
   return (
-    <ConsoleFrame tab="online">
+    <ConsoleFrame tab="together">
       <ConsoleLobby room={room} state={state} connection={connection} isHost={isHost} onLeave={leave} voiceMenu={voiceMenu(false)} />
       {toasts}
       {errorBox}

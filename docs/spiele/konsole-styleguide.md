@@ -75,11 +75,13 @@ Namen nach dem Xbox-Schema („Standard-Gamepad“); auf dem Steam Deck sind die
 | **A** (Enter) | Auswählen, Öffnen | Auswählen, Zug ausführen |
 | **B** (Esc) | Zurück; offenes Feld schließen | Abbrechen, Fenster schließen – **verlässt nie die Partie** |
 | **X** (`i`) | Bibliothek: Suche | Großansicht der Karte oder Figur |
-| **Y** | Lieblingsspiel an/aus | – |
+| **Y** | Lieblingsspiel an/aus | Tipp (wo das Spiel Tipps kennt; seit #1882) |
 | **LB / RB** (`[` `]`, Bild↑ Bild↓) | Reiter wechseln | Bereich wechseln (Spielfeld ↔ Menü) |
-| **Start ☰** | Schnellzugriff (#638) | Menü der Partie öffnen und schließen |
+| **Start ☰** | Menü (Systemmenü, #638/#1883) | Dasselbe Menü mit „Diese Partie“ oben (Schublade nur im eingeklappten Layout) |
 | rechter Stick, LT / RT | Seite rollen | Spielfeld rollen |
 | R3 | Zeiger ein/aus (Notlösung; bis HUD H2 #1805 L3/Select, in den Welten ist L3 Sprinten) | Zeiger ein/aus |
+
+**Tastenregel (#1882, Entscheidung 18.12.2026):** Dieselbe Taste hat überall dieselbe *Art* von Wirkung. A bestätigt, B geht zurück oder schließt (verlässt nie eine Partie), Start öffnet das Menü des Ortes, LB/RB wechseln den nächsten Bereich (Reiter, Zone, Leistenplatz), **X = ansehen** (Suche in Listen, Großansicht am Tisch, Details), **Y = Zusatzaktion des Ortes** (Lieblingsspiel in der Bibliothek, Tipp am Spieltisch, Beutel in den Welten). Select ist für eine Übersicht/Karte reserviert und hat noch keinen Verbraucher. Wer eine Taste neu belegt, muss sie in dieser Tabelle und in [`hud-inventar.md`](hud-inventar.md) 4.2 eintragen. Die Suche hat zusätzlich ein sichtbares Suchfeld.
 
 Regeln dazu:
 - Zu jedem Kurzbefehl (X, Y) gibt es irgendwo einen sichtbaren Knopf mit derselben Wirkung.
@@ -89,7 +91,7 @@ Regeln dazu:
 
 ## 6. Bausteine
 
-**Kopfleiste** (`--kns-bar` hoch): links der Schriftzug, daneben die Reiter Start · Bibliothek · Online · Optionen (aktiver Reiter unterstrichen in `--color-accent`), rechts Avatar und Name des Passes, Controller-Zeichen mit Anzahl, Uhrzeit.
+**Kopfleiste** (`--kns-bar` hoch): links der Schriftzug, daneben die Reiter Start · Spielen · Lernen · Gemeinsam · Ich (seit #1881, nach Absicht geschnitten; höchstens fünf Unterreiter je Reiter; aktiver Reiter unterstrichen in `--color-accent`), rechts Avatar und Name des Passes, Controller-Zeichen mit Anzahl, Uhrzeit.
 
 **Spielkachel** (`GameTile`, 28 u × 19 u): Hintergrund Kulisse oder Fläche; mittig Wappen (11 u hoch) oder Emoji; unten Name und Spielerzahl; oben rechts ★ bei Lieblingsspielen; oben links das Abzeichen der Controller-Eignung. Die ganze Kachel ist ein Link.
 

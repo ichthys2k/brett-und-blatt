@@ -33,7 +33,8 @@ export function goalMatches(match: GoalMatch, event: QuestEvent): boolean {
     case 'worldEvent': {
       const e = event as Extract<QuestEvent, { kind: 'worldEvent' }>;
       if (match.worldId !== undefined && match.worldId !== e.worldId) return false;
-      return match.name === e.name;
+      // Namensmuster (#1841): ein Ziel `mined` zählt auch `mined:stein` und `mined:holz` (Präfix vor dem Doppelpunkt).
+      return match.name === e.name || e.name.startsWith(`${match.name}:`);
     }
     case 'familyConfirmed':
       return true;

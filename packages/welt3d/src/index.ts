@@ -90,11 +90,13 @@ export {
   type ChunkMeshProps,
   type VoxelChunkMaterials,
   type VoxelMesherPoolOptions,
+  type VoxelMeshRequestOptions,
 } from './voxel/ChunkMesh';
 export {
   createHeldBlockAttachment,
   syncHeldBlockOnAvatar,
   type HeldBlockHandle,
+  type HeldToolSpec,
 } from './avatar/heldBlock';
 
 export const WELT3D_VERSION = 1;

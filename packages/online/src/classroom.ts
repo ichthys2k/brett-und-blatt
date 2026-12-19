@@ -64,8 +64,18 @@ export interface ClassTask {
   due: number;
   /** Kurzer Hinweis der Leitung (optional). */
   note?: string;
+  /** Aufgabenpaket (#1901): ab wann die Aufgabe freigeschaltet ist (ms nach Serveruhr); fehlt = sofort. */
+  from?: number;
+  /** Aufgabenpaket (#1901): so viele Aufgaben sollen bearbeitet werden (1–200); fehlt = frei. */
+  count?: number;
+  /** Aufgabenpaket (#1901): Niveau der Aufgaben (g, m, e); fehlt = alle. */
+  level?: ClassTaskLevel;
+  /** Aufgabenpaket (#1901): `false` sperrt Hinweise bei dieser Aufgabe; fehlt = erlaubt. */
+  hints?: false;
   at: number;
 }
+export type ClassTaskLevel = 'g' | 'm' | 'e';
+export const CLASS_TASK_COUNT_MAX = 200;
 export const CLASS_MAX_TASKS = 10;
 export const CLASS_TASK_NOTE_MAX = 80;
 /** So lange bleibt eine abgelaufene Aufgabe noch in der Liste (eine Woche). */
@@ -116,6 +126,8 @@ export interface ClassRoomEntry {
   /** Öffentliche Kennung des Mitglieds, das den Raum geöffnet hat. */
   by: string;
   at: number;
+  /** Klassendorf (D5 #1906): der Raum ist das geschlossene Dorf der Klasse, geöffnet von der Leitung. Höchstens eines je Klasse. */
+  dorf?: true;
 }
 /** So lange bleibt ein Raum der Klasse in der Liste (ein Raum lebt höchstens 24 h; die Klasse zeigt ihn kürzer). */
 export const CLASS_ROOM_TTL_MS = 6 * 60 * 60 * 1000;
@@ -266,7 +278,7 @@ export interface ClassView {
   /** Nur für die Leitung (#1145): Werkzeug-Zugänge, ohne Prüfwert. */
   tools?: { id: string; label: string; by: string; at: number; used?: number }[];
   /** Offene Räume der Klasse (neueste zuerst), nur für Mitglieder; `mine`: den Raum hat dieses Mitglied geöffnet. */
-  rooms: { code: string; by: string; name: string; avatar: string; at: number; mine: boolean }[];
+  rooms: { code: string; by: string; name: string; avatar: string; at: number; mine: boolean; dorf?: true }[];
   /** Sieht die Leitung den Lernstand? */
   learning: boolean;
   /** Melden Geräte anonym fällige Karten? */
@@ -560,7 +572,7 @@ export function classView(state: ClassState, token: unknown, now = Date.now(), b
     tasks: member ? (state.tasks ?? []).filter((task) => lead || now < task.due + CLASS_TASK_GRACE_MS).sort((a, b) => a.due - b.due).map((task) => ({ ...task })) : [],
     rooms: member ? liveClassRooms(state, now).flatMap((room) => {
       const by = Object.values(state.members).find((m) => m.id === room.by);
-      return by ? [{ code: room.code, by: by.id, name: by.name, avatar: by.avatar, at: room.at, mine: by.id === member.id }] : [];
+      return by ? [{ code: room.code, by: by.id, name: by.name, avatar: by.avatar, at: room.at, mine: by.id === member.id, ...(room.dorf ? { dorf: true as const } : {}) }] : [];
     }) : [],
     learning: state.learning === true,
     dueCards: state.dueCards === true,
@@ -704,13 +716,15 @@ export function liveClassRooms(state: ClassState, now: number): ClassRoomEntry[]
 }
 
 /** Ein Mitglied meldet einen Raum, den es für die Klasse geöffnet hat. Der Raum bleibt nicht öffentlich; nur Mitglieder sehen den Code hier. */
-export function announceClassRoom(state: ClassState, token: unknown, roomCode: unknown, now: number): Outcome {
+export function announceClassRoom(state: ClassState, token: unknown, roomCode: unknown, now: number, village = false): Outcome {
   const member = validToken(token) ? state.members[token] : undefined;
   if (!member) return fail('Du bist nicht in dieser Klasse.');
   const code = typeof roomCode === 'string' ? parseRoomCode(roomCode) : null;
   if (!code) return fail('Ungültiger Raumcode.');
-  const rooms = liveClassRooms(state, now).filter((room) => room.code !== code);
-  rooms.unshift({ code, by: member.id, at: now });
+  // Klassendorf (D5 #1906): nur die Leitung öffnet es; ein neues ersetzt das alte.
+  if (village && !member.lead) return fail('Das Klassendorf öffnet nur die Leitung.');
+  const rooms = liveClassRooms(state, now).filter((room) => room.code !== code && !(village && room.dorf));
+  rooms.unshift({ code, by: member.id, at: now, ...(village ? { dorf: true as const } : {}) });
   state.rooms = rooms.slice(0, CLASS_MAX_ROOMS);
   state.lastActive = now;
   return ok;
@@ -841,7 +855,7 @@ export function removeClassPack(state: ClassState, token: unknown, id: unknown):
 }
 
 /** Die Leitung stellt eine Aufgabe: Paket der Klasse, Spiel und Frist in der Zukunft (höchstens ein Jahr). */
-export function addClassTask(state: ClassState, token: unknown, task: { pack?: unknown; game?: unknown; due?: unknown; note?: unknown }, now: number): Outcome {
+export function addClassTask(state: ClassState, token: unknown, task: { pack?: unknown; game?: unknown; due?: unknown; note?: unknown; from?: unknown; count?: unknown; level?: unknown; hints?: unknown }, now: number): Outcome {
   const denied = mustLead(state, token);
   if (denied) return denied;
   if (!(state.packs ?? []).some((p) => p.id === task.pack)) return fail('Dieses Paket gibt es nicht.');
@@ -849,9 +863,24 @@ export function addClassTask(state: ClassState, token: unknown, task: { pack?: u
   if (typeof task.due !== 'number' || !Number.isSafeInteger(task.due) || task.due <= now) return fail('Die Frist muss in der Zukunft liegen.');
   if (task.due > now + 366 * 86_400_000) return fail('Die Frist liegt zu weit in der Zukunft.');
   const note = typeof task.note === 'string' ? cleanName(task.note, CLASS_TASK_NOTE_MAX) : null;
+  // Aufgabenpaket (#1901): alles optional; ungültige Angaben werden abgelehnt, nicht stillschweigend geändert.
+  if (task.from !== undefined && task.from !== null && (typeof task.from !== 'number' || !Number.isSafeInteger(task.from) || task.from >= task.due)) return fail('Die Freischaltung muss vor der Frist liegen.');
+  if (task.count !== undefined && task.count !== null && (typeof task.count !== 'number' || !Number.isInteger(task.count) || task.count < 1 || task.count > CLASS_TASK_COUNT_MAX)) return fail(`Die Anzahl muss zwischen 1 und ${CLASS_TASK_COUNT_MAX} liegen.`);
+  if (task.level !== undefined && task.level !== null && task.level !== 'g' && task.level !== 'm' && task.level !== 'e') return fail('Das Niveau ist unbekannt.');
   const tasks = (state.tasks ?? []).filter((t) => now < t.due + CLASS_TASK_GRACE_MS);
   if (tasks.length >= CLASS_MAX_TASKS) return fail(`Eine Klasse kann höchstens ${CLASS_MAX_TASKS} Aufgaben haben.`);
-  tasks.push({ id: randomId(), pack: task.pack as string, game: task.game, due: task.due, ...(note ? { note } : {}), at: now });
+  tasks.push({
+    id: randomId(),
+    pack: task.pack as string,
+    game: task.game,
+    due: task.due,
+    ...(note ? { note } : {}),
+    ...(typeof task.from === 'number' ? { from: task.from } : {}),
+    ...(typeof task.count === 'number' ? { count: task.count } : {}),
+    ...(task.level === 'g' || task.level === 'm' || task.level === 'e' ? { level: task.level } : {}),
+    ...(task.hints === false ? { hints: false as const } : {}),
+    at: now,
+  });
   state.tasks = tasks;
   state.lastActive = now;
   return ok;

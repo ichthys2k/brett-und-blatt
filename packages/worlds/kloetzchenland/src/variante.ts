@@ -1,4 +1,4 @@
-import { DORF_TISCHE, type DorfTisch } from './dorfTische';
+import { DORF_TISCHE, type DorfPlace, type DorfTisch } from './dorfTische';
 import { DEFAULT_KLOETZCHEN_SEED, KLOETZCHEN_STORAGE_KEY } from './storage';
 
 /*
@@ -25,10 +25,19 @@ export interface KloetzchenVariant {
   /** Spieltische (Plätze `[x, z]` und Spiele in gleicher Reihenfolge). */
   tableSites: readonly (readonly [number, number])[];
   tables: readonly DorfTisch[];
+  /** Portale (D3 #1897): Plätze `[x, z]` der Torbögen; die Ziele reicht die Web-App als `portals` in gleicher Reihenfolge. */
+  portalSites?: readonly (readonly [number, number])[];
+  /** Orte mit Nähe-Anzeige (D4 #1905): Bühne, Spiegel, Rathaus, Schwarzes Brett, Marktstände. */
+  places?: readonly DorfPlace[];
   /** Ortsname an einer Stelle (Kopfzeile), falls die Welt Orte kennt. */
   zoneAt?: (x: number, z: number) => string;
   resetTitle: string;
   resetText: string;
+  /**
+   * Tische sind Räume (D2 #1896): Am Tisch zeigt die Bühne, wer sitzt (`tableStatus`), und „Platz nehmen“ meldet das Spiel an
+   * `onSitAtTable`. Ohne diese Angabe bleiben die Tische wie in Klötzchenland (Spielen und „Online mit Freunden“).
+   */
+  tableRooms?: boolean;
   /** Kennt die Schutzblase (#1837): wirkt nur in einem öffentlichen Raum (`room.dorf`) und mit eingeschaltetem Gerätewert. */
   schutzblase?: boolean;
 }

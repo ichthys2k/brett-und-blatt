@@ -1,12 +1,25 @@
 import type { Vec3, WorldInput } from '../light/types';
 import { BLOCK_WATER, getVoxelBlockDef } from './chunks';
+import { fluidCurrentAt, pointInFluid } from './wasser';
+import { neighborQueryAt, rayHitsShape, shapeBoxes, shapeOf, voxelAabbCollides, voxelCollisionBoxesIn } from './shapes';
 
 /*
  * Schnelle Voxel-AABB-Sweep-Physik + DDA-Voxel-Raycast (#1611, W8 #1620).
  * Ersetzt Rapier-TriMesh für veränderliche Blockwelten, deterministisch und frei von `three` (`./light`).
  */
 
-export type VoxelBlockQuery = (wx: number, wy: number, wz: number) => number;
+/**
+ * Blockabfrage `(x, y, z) => Kennung`. Optional `meta` für den Zustand der Formblöcke (#1843: Tür offen, Treppe gedreht);
+ * ohne `meta` gilt Zustand 0. `VoxelWorldGrid.blockQuery()` liefert beides.
+ */
+export type VoxelBlockQuery = ((wx: number, wy: number, wz: number) => number) & {
+  meta?: (wx: number, wy: number, wz: number) => number;
+  /**
+   * Abgeleitetes Fließwasser (3.B, #1848): Byte aus `ChunkFluidField` (Bits 0–3 Stufe, Bit 4 fällt) für eine Luftzelle;
+   * fehlt = kein Fließwasser (Schalter aus).
+   */
+  fluid?: (wx: number, wy: number, wz: number) => number;
+};
 
 export interface VoxelRaycastHit {
   blockPos: readonly [number, number, number];
@@ -14,6 +27,8 @@ export interface VoxelRaycastHit {
   placePos: readonly [number, number, number];
   blockId: number;
   distance: number;
+  /** Trefferstelle in Weltkoordinaten (Halbstufe oben/unten nach Trefferhöhe, #1843). */
+  point: readonly [number, number, number];
 }
 
 export interface VoxelCharacterState {
@@ -79,6 +94,27 @@ export function raycastVoxel(
     const def = getVoxelBlockDef(id);
     return def.solid || (includeLiquid && def.liquid);
   };
+  const at = (t: number): [number, number, number] => [origin[0] + dx * t, origin[1] + dy * t, origin[2] + dz * t];
+  /** Formblöcke (#1843) trifft der Strahl nur auf ihren Teilquadern; `null` = durch die Zelle hindurch. */
+  const shapeHit = (id: number, bx: number, by: number, bz: number, enterNormal: readonly [number, number, number]): VoxelRaycastHit | null => {
+    const shape = shapeOf(id);
+    const meta = getBlock.meta ? getBlock.meta(bx, by, bz) : 0;
+    const boxes = shapeBoxes(shape, meta, neighborQueryAt(getBlock, bx, by, bz));
+    // Ab 0 suchen: die Quader liegen ganz in dieser Zelle, ihr erster Schnitt ist der Treffer (die Eintrittszeit der Zelle ist
+    // beim Start auf einer Zellgrenze um einen Schritt zu groß, siehe `tMax… === 0` unten).
+    const r = rayHitsShape(origin, [dx, dy, dz], boxes, bx, by, bz, 0, maxDistance);
+    if (!r || r.t > maxDistance) return null;
+    const n = r.normal[0] === 0 && r.normal[1] === 0 && r.normal[2] === 0 ? enterNormal : r.normal;
+    // Liegt die getroffene Seite innen (Oberseite einer unteren Halbstufe), wird in der Zelle davor gesetzt bzw. darüber.
+    return {
+      blockPos: [bx, by, bz],
+      normal: [n[0], n[1], n[2]],
+      placePos: [bx + n[0], by + n[1], bz + n[2]],
+      blockId: id,
+      distance: r.t,
+      point: at(r.t),
+    };
+  };
 
   const stepX = dx > 0 ? 1 : dx < 0 ? -1 : 0;
   const stepY = dy > 0 ? 1 : dy < 0 ? -1 : 0;
@@ -119,13 +155,18 @@ export function raycastVoxel(
   // Falls Ursprung knapp innerhalb eines festen Blocks startet, sofortiger Treffer mit Gegenrichtung
   const startId = getBlock(vx, vy, vz);
   if (isTargetBlock(startId)) {
-    return {
-      blockPos: [vx, vy, vz],
-      normal: [0, 1, 0],
-      placePos: [vx, vy + 1, vz],
-      blockId: startId,
-      distance: 0,
-    };
+    if (shapeOf(startId) === 'cube') {
+      return {
+        blockPos: [vx, vy, vz],
+        normal: [0, 1, 0],
+        placePos: [vx, vy + 1, vz],
+        blockId: startId,
+        distance: 0,
+        point: [origin[0], origin[1], origin[2]],
+      };
+    }
+    const hit = shapeHit(startId, vx, vy, vz, [0, 1, 0]);
+    if (hit) return hit;
   }
 
   for (let iter = 0; iter < 128; iter += 1) {
@@ -157,12 +198,18 @@ export function raycastVoxel(
 
     const blockId = getBlock(vx, vy, vz);
     if (isTargetBlock(blockId)) {
+      if (shapeOf(blockId) !== 'cube') {
+        const hit = shapeHit(blockId, vx, vy, vz, [nx, ny, nz]);
+        if (hit) return hit;
+        continue;
+      }
       return {
         blockPos: [vx, vy, vz],
         normal: [nx, ny, nz],
         placePos: [vx + nx, vy + ny, vz + nz],
         blockId,
         distance: dist,
+        point: at(dist),
       };
     }
   }
@@ -178,23 +225,31 @@ function aabbCollidesVoxel(
   height: number,
   getBlock: VoxelBlockQuery,
 ): boolean {
-  const minX = Math.floor(x - radius + EPS);
-  const maxX = Math.floor(x + radius - EPS);
-  const minY = Math.floor(y + EPS);
-  const maxY = Math.floor(y + height - EPS);
-  const minZ = Math.floor(z - radius + EPS);
-  const maxZ = Math.floor(z + radius - EPS);
+  // Ganze Würfel wie bisher, Formblöcke (#1843) über ihre Teilquader.
+  return voxelAabbCollides([x - radius, y, z - radius, x + radius, y + height, z + radius], getBlock);
+}
 
-  for (let bz = minZ; bz <= maxZ; bz += 1) {
-    for (let by = minY; by <= maxY; by += 1) {
-      for (let bx = minX; bx <= maxX; bx += 1) {
-        if (getVoxelBlockDef(getBlock(bx, by, bz)).solid) {
-          return true;
-        }
-      }
-    }
+/**
+ * Wohin ein Körper beim Anstoßen bündig rückt (#1843): an die Ober-/Unterkante bzw. Seitenfläche der berührten Hüllen.
+ * Für ganze Würfel gleich dem bisherigen Runden auf Blockgrenzen. `axis` 0 = X, 1 = Y, 2 = Z; `dir` die Bewegungsrichtung.
+ */
+export function voxelContactPlane(
+  x: number,
+  y: number,
+  z: number,
+  radius: number,
+  height: number,
+  axis: 0 | 1 | 2,
+  dir: number,
+  getBlock: VoxelBlockQuery,
+): number | null {
+  const boxes = voxelCollisionBoxesIn([x - radius, y, z - radius, x + radius, y + height, z + radius], getBlock);
+  if (boxes.length === 0) return null;
+  let plane = dir > 0 ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
+  for (const b of boxes) {
+    plane = dir > 0 ? Math.min(plane, b[axis]!) : Math.max(plane, b[axis + 3]!);
   }
-  return false;
+  return plane;
 }
 
 /** Prüft, ob ein neuer Block bei `(bx, by, bz)` die Spielfigur verdrängen würde. */
@@ -215,12 +270,15 @@ export function wouldBlockOverlapPlayer(
   return px1 > bx && px0 < bx + 1 && py1 > by && py0 < by + 1 && pz1 > bz && pz0 < bz + 1;
 }
 
-function isBodyInWater(x: number, y: number, z: number, getBlock: VoxelBlockQuery): boolean {
+/** Im Wasser: Füße oder Hüfte in einer Quelle oder unter der Oberfläche von Fließwasser (#1848). */
+export function isBodyInWater(x: number, y: number, z: number, getBlock: VoxelBlockQuery): boolean {
   const bx = Math.floor(x);
   const bz = Math.floor(z);
   const feet = getBlock(bx, Math.floor(y + 0.15), bz);
   const waist = getBlock(bx, Math.floor(y + 0.9), bz);
-  return feet === BLOCK_WATER || waist === BLOCK_WATER;
+  if (feet === BLOCK_WATER || waist === BLOCK_WATER) return true;
+  if (!getBlock.fluid) return false;
+  return pointInFluid(getBlock, x, y + 0.15, z) || pointInFluid(getBlock, x, y + 0.9, z);
 }
 
 /** Deterministischer AABB-Sweep-Schritt mit Laufen, Springen, Coyote-Time und Schwimmen. */
@@ -263,8 +321,10 @@ export function stepVoxelCharacter(
   const dirZ = -sinY * mx - cosY * mz;
   const speed = inWater ? swimSpeed : input.sprintHeld ? sprintSpeed : walkSpeed;
 
-  const targetVx = dirX * speed;
-  const targetVz = dirZ * speed;
+  // Strömung im Fließwasser (#1848): schiebt leicht waagerecht mit, nie nach unten.
+  const current = inWater ? fluidCurrentAt(getBlock, prev.pos[0], prev.pos[1] + 0.15, prev.pos[2]) : ([0, 0] as const);
+  const targetVx = dirX * speed + current[0];
+  const targetVz = dirZ * speed + current[1];
   const accel = prev.grounded ? 18 : inWater ? 8 : 10;
   const blend = Math.min(1, accel * safeDt);
   let vx = prev.vel[0] + (targetVx - prev.vel[0]) * blend;
@@ -303,14 +363,13 @@ export function stepVoxelCharacter(
   } else {
     if (vy < 0) {
       grounded = true;
-      // Exakt auf Blockoberkante aufsetzen
-      py = Math.floor(nextY + EPS) + 1;
+      // Exakt auf die Oberkante der berührten Hülle aufsetzen (ganzer Block oder Halbstufe)
+      py = voxelContactPlane(px, nextY, pz, radius, height, 1, -1, getBlock) ?? Math.floor(nextY + EPS) + 1;
       if (aabbCollidesVoxel(px, py, pz, radius, height, getBlock)) {
         py = prev.pos[1];
       }
     } else if (vy > 0) {
-      const hitBy = Math.floor(nextY + height - EPS);
-      py = hitBy - height;
+      py = (voxelContactPlane(px, nextY, pz, radius, height, 1, 1, getBlock) ?? Math.floor(nextY + height - EPS)) - height;
       if (aabbCollidesVoxel(px, py, pz, radius, height, getBlock)) {
         py = prev.pos[1];
       }
@@ -323,10 +382,11 @@ export function stepVoxelCharacter(
   if (!aabbCollidesVoxel(nextX, py, pz, radius, height, getBlock)) {
     px = nextX;
   } else {
+    const plane = voxelContactPlane(nextX, py, pz, radius, height, 0, vx, getBlock);
     if (vx > 0) {
-      px = Math.floor(nextX + radius - EPS) - radius;
+      px = (plane ?? Math.floor(nextX + radius - EPS)) - radius;
     } else if (vx < 0) {
-      px = Math.floor(nextX - radius + EPS) + 1 + radius;
+      px = (plane ?? Math.floor(nextX - radius + EPS) + 1) + radius;
     }
     if (aabbCollidesVoxel(px, py, pz, radius, height, getBlock)) {
       px = prev.pos[0];
@@ -339,10 +399,11 @@ export function stepVoxelCharacter(
   if (!aabbCollidesVoxel(px, py, nextZ, radius, height, getBlock)) {
     pz = nextZ;
   } else {
+    const plane = voxelContactPlane(px, py, nextZ, radius, height, 2, vz, getBlock);
     if (vz > 0) {
-      pz = Math.floor(nextZ + radius - EPS) - radius;
+      pz = (plane ?? Math.floor(nextZ + radius - EPS)) - radius;
     } else if (vz < 0) {
-      pz = Math.floor(nextZ - radius + EPS) + 1 + radius;
+      pz = (plane ?? Math.floor(nextZ - radius + EPS) + 1) + radius;
     }
     if (aabbCollidesVoxel(px, py, pz, radius, height, getBlock)) {
       pz = prev.pos[2];

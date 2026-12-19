@@ -843,11 +843,11 @@ describe('Plausibilität und Zurücksetzen (#1764)', () => {
     expect(fixes).toEqual([[0, 1, 0]]);
     expect(seenByB.map((p) => p.pos[0])).toEqual([0]);
 
-    // Mit Flag (Checkpoint) geht der Sprung durch.
+    // Auch mit Flag geht ein Sprung an einen nie besuchten Ort nicht durch (SRV-B-13).
     rig.advance(120);
     t1.sendPose(pose([60, 1, 0], 3, 1 | WORLD_POSE_FLAG_TELEPORT));
-    expect(seenByB.map((p) => p.pos[0])).toEqual([0, 60]);
-    expect(fixes).toHaveLength(1);
+    expect(seenByB.map((p) => p.pos[0])).toEqual([0]);
+    expect(fixes).toHaveLength(2);
     for (const t of [t1, t2]) t.dispose();
   });
 

@@ -1,6 +1,7 @@
 import {
   checkTypedAnswer,
   isComparisonOptions,
+  toolField,
   Rng,
   decodeLearnOption,
   learnOptionSpec,
@@ -222,7 +223,7 @@ export function wheelPoolFromLearn(items: readonly ChoiceItem[], name: string): 
       info: item.info ?? '',
       ...(item.source ? { source: item.source } : {}),
       ...(item.image ? { image: item.image } : {}),
-      ...(item.tool ? { tool: item.tool } : {}),
+      ...toolField(item.tool, item.correct),
       ...(item.strict ? { strict: true } : {}),
     });
   });

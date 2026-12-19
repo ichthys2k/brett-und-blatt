@@ -8,6 +8,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { AI_MAX_CARDS, AI_TOPIC_MAX, isAiMode, learnJob, sanitizeMix } from '@brett-und-blatt/engine';
 import { FEATURE_OFF_MESSAGE, classFeatureBlocked, featureOnFor, featureOnForAll, featuresAnswer, featuresFromEnv, featuresMessage, testCodesFromEnv, type Feature } from '@brett-und-blatt/online';
 import { AI_PLATFORM_MODEL, AI_RESERVE_MICROS, aiCodeAllowed, aiCostMicros, allowedOrgsFromEnv, budgetFromEnv, checkAiQuota, classAiAllowance, orgAiAllowance, recordAiUse, rollAiQuota, teacherLimitFromEnv, usedBy, type AiCheck, type AiQuotaState, type AiWho } from '@brett-und-blatt/online';
+import { WORLD_CHUNK_STORAGE_PREFIX } from '@brett-und-blatt/online';
 import {
   FLOW_TTL_MS,
   TICKET_TTL_MS,
@@ -41,6 +42,15 @@ import {
   type TicketRecord,
   BACKUP_ID_PATTERN,
   BACKUP_TTL_MS,
+  WORLD_BOX_ID_PATTERN,
+  WORLD_BOX_TTL_MS,
+  WORLD_SLOT_MAX_CHARS,
+  WORLD_SLOTS_PER_CLASS,
+  WORLD_SLOTS_PER_PASS,
+  classWorldDenied,
+  isWorldSlotAction,
+  worldSlotAct,
+  type WorldSlotStorage,
   CLASS_TTL_MS,
   addClassPack,
   SPEEDRUN_LEVELS,
@@ -288,6 +298,8 @@ import {
  *   sieht nur undurchsichtige Fächer (`packages/online/src/friends.ts`).
  * - `GET`/`PUT /sicherung/<Kennung>` lädt bzw. schreibt eine im Browser verschlüsselte Sicherung
  *   (Narrenhof-Fortschritt). Der Server sieht nur Kennung und Datensalat.
+ * - `POST /welten/<Kennung>` (#1850, Schalter `welten-speichern`): Welt-Plätze eines Passes anlegen, laden, überschreiben,
+ *   löschen; Klassenwelten über `POST /klassen/<Code>` mit denselben Aktionen (`packages/online/src/worldSlots.ts`).
  *
  * Jeder Raum ist ein eigenes Durable Object (ein kleiner Server mit Speicher),
  * angelegt in der EU.
@@ -299,6 +311,8 @@ interface Env {
   PARTIES: DurableObjectNamespace<PartyRoom>;
   LOBBY_REGISTRY: DurableObjectNamespace<LobbyRegistry>;
   BACKUPS: DurableObjectNamespace<BackupVault>;
+  /** Welt-Plätze eines Passes (#1850, Schalter `welten-speichern`). */
+  WORLD_VAULTS: DurableObjectNamespace<WorldVault>;
   ATTEMPTS: DurableObjectNamespace<AttemptLimiter>;
   PASS_LOCKS: DurableObjectNamespace<PassLock>;
   SHARES: DurableObjectNamespace<PassShare>;
@@ -429,6 +443,21 @@ function registryStub(env: Env): DurableObjectStub<LobbyRegistry> {
 function backupStub(env: Env, id: string): DurableObjectStub<BackupVault> {
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.BACKUPS : env.BACKUPS.jurisdiction('eu');
   return namespace.get(namespace.idFromName(id));
+}
+
+function worldVaultStub(env: Env, id: string): DurableObjectStub<WorldVault> {
+  const namespace = env.ROOM_JURISDICTION === 'none' ? env.WORLD_VAULTS : env.WORLD_VAULTS.jurisdiction('eu');
+  return namespace.get(namespace.idFromName(id));
+}
+
+/** Speicher eines Durable Objects als `WorldSlotStorage` (Welt-Plätze, #1850). */
+function worldSlotStorage(storage: DurableObjectStorage): WorldSlotStorage {
+  return {
+    get: <T,>(key: string) => storage.get<T>(key),
+    put: (entries) => storage.put(entries),
+    delete: async (keys) => void (await storage.delete(keys)),
+    list: (prefix) => storage.list({ prefix }),
+  };
 }
 
 function lockStub(env: Env, id: string): DurableObjectStub<PassLock> {
@@ -932,13 +961,23 @@ export default {
       let world = false;
       let hub: string | undefined;
       let voice = false;
+      let table = false;
+      let klassendorf = false;
       try {
-        const body = (await request.json()) as { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean };
+        const body = (await request.json()) as { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean; klassendorf?: boolean };
         if (typeof body?.isPublic === 'boolean') isPublic = body.isPublic;
         // Welt-Raum (#1669): nur als privater Raum, damit die große Runde nicht in der offenen Liste landet.
         if (typeof body?.hub === 'string' && /^[a-z0-9-]{1,32}$/.test(body.hub)) hub = body.hub;
         if (body?.world === true && (!isPublic || hub)) world = true;
         if (body?.voice === true && !isPublic) voice = true;
+        // Tisch-Raum am Dorf (D2 #1896): nur öffentlich und ohne 3D-Kennung; Fantasienamen, keine Sprache.
+        if (body?.table === true && isPublic && !hub) table = true;
+        // Klassendorf (D5 #1906): nur privat, Welt-Raum, ohne Sprachchat und ohne offene Liste; wer hineinkommt, bestimmt der geheime Raumcode in der Klasse.
+        if (body?.klassendorf === true && !isPublic && !hub) {
+          klassendorf = true;
+          world = true;
+          voice = false;
+        }
       } catch {
         // Leerer Body: Standard beibehalten
       }
@@ -947,7 +986,7 @@ export default {
         const code = randomRoomCode(randomInt);
         // Die Codes der öffentlichen Tavernen sind reserviert (#916).
         if (isTavernCode(code) || isDorfCode(code)) continue;
-        if (await roomStub(env, code).create(code, isPublic, world, hub, voice)) return json({ code }, 201, cors);
+        if (await roomStub(env, code).create(code, isPublic, world, hub, voice, table, klassendorf)) return json({ code }, 201, cors);
       }
       return json({ error: 'busy' }, 503, cors);
     }
@@ -1379,6 +1418,39 @@ export default {
       return json({ error: 'method' }, 405, cors);
     }
 
+    // Welt-Plätze eines Passes (#1850): `POST /welten/<Kennung>` mit `worldList`, `worldLoad`, `worldSave`, `worldDelete`
+    // oder `worldDeleteAll`. Die Kennung leitet der Browser aus einem Geheimnis des Passes ab. Ohne Schalter `welten-speichern`
+    // wird nichts gespeichert und nichts gezeigt (403); Löschen geht immer.
+    const worldBox = /^\/welten\/([^/]+)$/.exec(url.pathname);
+    if (worldBox) {
+      if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
+      if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
+      const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      const id = worldBox[1]!;
+      if (!WORLD_BOX_ID_PATTERN.test(id)) return json({ error: 'id' }, 404, noStore);
+      let body: Record<string, unknown>;
+      try {
+        const text = await request.text();
+        if (text.length > WORLD_SLOT_MAX_CHARS) return json({ error: 'size' }, 413, noStore);
+        body = JSON.parse(text) as Record<string, unknown>;
+        if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('body');
+        if (text.length > 4000 && body.action !== 'worldSave') return json({ error: 'size' }, 413, noStore);
+      } catch {
+        return json({ error: 'body' }, 400, noStore);
+      }
+      const deleting = body.action === 'worldDelete' || body.action === 'worldDeleteAll';
+      if (!deleting && !featureOn(env, 'welten-speichern')) return featureOff('welten-speichern', noStore);
+      if (!deleting && !isWorldSlotAction(body.action)) return json({ error: 'action' }, 400, noStore);
+      const vault = worldVaultStub(env, id);
+      if (body.action === 'worldSave' && !(await vault.exists())) {
+        // Eine neue Welt-Kiste zählt die Bremse fürs Anlegen (wie neue Sicherungen), das Überschreiben nicht.
+        const braked = await brakeTake(env, request, 'upload', noStore);
+        if (braked) return braked;
+      }
+      const done = await vault.act(JSON.stringify(body));
+      return json(JSON.parse(done.body) as Record<string, unknown>, done.status, noStore);
+    }
+
     if (url.pathname === '/klassen' && request.method === 'POST') {
       if (!originAllowed(request, env)) return json({ error: 'origin' }, 403, cors);
       let body: Record<string, unknown>;
@@ -1413,10 +1485,12 @@ export default {
       let body: Record<string, unknown>;
       try {
         const text = await request.text();
-        if (text.length > 70_000) return json({ error: 'size' }, 413, noStore);
+        // Klassenwelten (#1850) dürfen bis `WORLD_SLOT_MAX_CHARS` groß sein, alles andere höchstens 70 000 Zeichen.
+        if (text.length > WORLD_SLOT_MAX_CHARS) return json({ error: 'size' }, 413, noStore);
         body = JSON.parse(text) as Record<string, unknown>;
+        if (text.length > 70_000 && body.action !== 'worldSave') return json({ error: 'size' }, 413, noStore);
         // Nur der verschlüsselte Lernstand (Aktion `progress`) darf groß sein.
-        if (text.length > 4000 && body.action !== 'progress' && body.action !== 'setPasses' && body.action !== 'runSubmit') return json({ error: 'size' }, 413, noStore);
+        if (text.length > 4000 && body.action !== 'progress' && body.action !== 'setPasses' && body.action !== 'runSubmit' && body.action !== 'worldSave') return json({ error: 'size' }, 413, noStore);
         // Speedrun-Meldung (#1765): Aufzeichnung höchstens 32 000 Zeichen.
         if (text.length > 36_000 && body.action === 'runSubmit') return json({ error: 'size' }, 413, noStore);
       } catch {
@@ -1891,6 +1965,8 @@ export class GameRoom extends DurableObject<Env> {
       const snapshot = await ctx.storage.get<RoomSnapshot>('room');
       if (!snapshot) return;
       this.room = Room.restore(snapshot, this.deps());
+      // Welt-Räume (WA-I1): Chunk-Abbilder liegen unter eigenen Schlüsseln; sie gehen alten Delta-Listen im Schnappschuss vor.
+      if (snapshot.world) this.room.restoreWorldChunks(await ctx.storage.list({ prefix: WORLD_CHUNK_STORAGE_PREFIX }));
       for (const ws of ctx.getWebSockets()) {
         const attachment = ws.deserializeAttachment() as Attachment;
         this.sockets.set(attachment.id, ws);
@@ -1904,12 +1980,14 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /** Legt den Raum an. false, wenn es ihn unter diesem Code schon gibt. */
-  async create(code: string, isPublic = true, world = false, hub?: string, voice = false): Promise<boolean> {
+  async create(code: string, isPublic = true, world = false, hub?: string, voice = false, table = false, klassendorf = false): Promise<boolean> {
     if (this.room) return false;
     this.room = new Room(code, this.deps(), isPublic);
     if (world) this.room.makeWorld();
     if (hub) this.room.makeHub(hub);
     if (voice) this.room.allowVoice();
+    if (table) this.room.makeTable();
+    if (klassendorf) this.room.makeKlassendorf();
     await this.persist();
     return true;
   }
@@ -2135,6 +2213,7 @@ export class GameRoom extends DurableObject<Env> {
       worldState: this.env.WELT_STAND !== '0',
       // Sprache in Welt-Räumen nur mit Freigabe (#1873); Produktion: aus.
       worldVoice: featureOn(this.env, 'weltsprache'),
+      worldChunksApart: true,
       // Brille, Sprachchat und Echtzeit-Welt (#351, #352, #1616) hängen an der Verbindung, damit sie das Schlafen des Raums überstehen.
       flagsChanged: (id, flags) => {
         const ws = this.sockets.get(id);
@@ -2181,11 +2260,25 @@ export class GameRoom extends DurableObject<Env> {
   private async persist(): Promise<void> {
     const room = this.room;
     if (!room) return;
+    await this.writeWorldChunks(room);
     await this.ctx.storage.put('room', room.snapshot());
     const wake = room.nextWakeup();
     if (wake !== null) await this.ctx.storage.setAlarm(Math.max(wake, Date.now() + 50));
     await this.syncRegistry();
     await this.reportMatch();
+  }
+
+  /**
+   * Welt-Räume (WA-I1): geänderte Chunk-Abbilder vor dem Schnappschuss schreiben, je Aufruf höchstens 128 Schlüssel
+   * (Grenze des Durable-Object-Speichers); ein Abbild ist höchstens etwa 32 KB groß (unter 128 KiB je Wert).
+   */
+  private async writeWorldChunks(room: Room): Promise<void> {
+    const writes = room.takeWorldChunkWrites();
+    if (writes.size === 0) return;
+    const puts = [...writes].filter((e): e is [string, string] => e[1] !== null);
+    const deletes = [...writes].filter((e) => e[1] === null).map(([key]) => key);
+    for (let i = 0; i < puts.length; i += 128) await this.ctx.storage.put(Object.fromEntries(puts.slice(i, i + 128)));
+    for (let i = 0; i < deletes.length; i += 128) await this.ctx.storage.delete(deletes.slice(i, i + 128));
   }
 
   /** Meldet das Ergebnis einer Turnierpartie. Klappt das nicht, versucht es der Wecker erneut. */
@@ -2229,11 +2322,28 @@ interface BoardAttachment {
   owner: string | null;
   /** Die geheime Geräte-Kennung – nur damit die Verfasserin beim Treffer die Raumleitung bekommt. */
   token: string | null;
+  /** Gehashte Absenderadresse der Verbindung (nie die Adresse selbst), für die Obergrenze der Zettel je Adresse. */
+  source?: string;
 }
+
+/** Je Brett-Verbindung: Nachrichten insgesamt und Push-Anmeldungen (im Speicher; nach dem Aufwachen beginnt es neu). */
+const BOARD_MESSAGE_BURST = 20;
+const BOARD_MESSAGE_PER_SECOND = 2;
+const BOARD_PUSH_BURST = 3;
+const BOARD_PUSH_PER_SECOND = 1 / 20;
+const boardBudgets = new WeakMap<WebSocket, { messages: MessageBudget; push: MessageBudget }>();
 
 function boardAttachment(ws: WebSocket): BoardAttachment | null {
   const attachment = ws.deserializeAttachment() as BoardAttachment | null;
   return attachment?.kind === 'board' ? attachment : null;
+}
+
+/** Absenderadresse der Brett-Verbindung als Hash (SRV-B-10): die Adresse selbst wird nie gespeichert. */
+async function boardSourceId(request: Request): Promise<string | undefined> {
+  const sender = senderOf(request);
+  if (!sender || sender === 'unbekannt') return undefined;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`brett-adresse:${sender}`));
+  return `s${Array.from(new Uint8Array(digest).slice(0, 6), (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
 }
 
 /** Kurzkennung einer Person am Brett: ein Hash der Geräte-Kennung, nie die Kennung selbst. */
@@ -2427,7 +2537,8 @@ export class LobbyRegistry extends DurableObject<Env> {
     const [client, server] = Object.values(pair) as [WebSocket, WebSocket];
     this.ctx.acceptWebSocket(server);
     if (request && new URL(request.url).pathname === '/brett') {
-      server.serializeAttachment({ kind: 'board', owner: null, token: null } satisfies BoardAttachment);
+      const source = await boardSourceId(request);
+      server.serializeAttachment({ kind: 'board', owner: null, token: null, ...(source ? { source } : {}) } satisfies BoardAttachment);
       this.sendTo(server, this.boardMessage(null));
       return new Response(null, { status: 101, webSocket: client });
     }
@@ -2442,25 +2553,36 @@ export class LobbyRegistry extends DurableObject<Env> {
     if (!attachment || typeof message !== 'string') return;
     const msg = parseBoardMessage(message, { allowLocal: allowLocalPush(this.env) });
     if (!msg) return this.sendTo(ws, JSON.stringify({ type: 'boardError', error: 'message' } satisfies BoardServerMessage));
+    // Brems je Verbindung: Die Herkunft (Origin) ist für Skripte frei wählbar, jede Nachricht kostet aber Speichern und Rundsendung.
+    const now = Date.now();
+    let budgets = boardBudgets.get(ws);
+    if (!budgets) boardBudgets.set(ws, (budgets = { messages: new MessageBudget(now, BOARD_MESSAGE_BURST, BOARD_MESSAGE_PER_SECOND), push: new MessageBudget(now, BOARD_PUSH_BURST, BOARD_PUSH_PER_SECOND) }));
+    if (!budgets.messages.take(now)) return this.sendTo(ws, JSON.stringify({ type: 'boardError', error: 'rate' } satisfies BoardServerMessage));
     if (msg.type === 'hello') {
       const owner = await boardOwnerId(msg.token);
-      ws.serializeAttachment({ kind: 'board', owner, token: msg.token } satisfies BoardAttachment);
-      this.board.markAway(owner, false);
-      await this.boardChanged();
+      // Eine Verbindung gehört einer Person: mit neuer Kennung auf derselben Verbindung wäre jede Nachricht ein neuer Teilnehmer.
+      if (attachment.owner && attachment.owner !== owner) return this.sendTo(ws, JSON.stringify({ type: 'boardError', error: 'hello' } satisfies BoardServerMessage));
+      ws.serializeAttachment({ kind: 'board', owner, token: msg.token, ...(attachment.source ? { source: attachment.source } : {}) } satisfies BoardAttachment);
+      // Nur wenn sich am Brett etwas ändert, wird gespeichert und rundgesendet; sonst bekommt nur diese Verbindung ihre Sicht.
+      if (this.board.markAway(owner, false)) await this.boardChanged();
+      else this.sendTo(ws, this.boardMessage(owner));
       if (pushConfigured(this.env)) this.sendTo(ws, JSON.stringify({ type: 'pushState', enabled: this.boardPush.book.has(owner) } satisfies BoardServerMessage));
       return;
     }
     const owner = attachment.owner;
     if (!owner) return this.sendTo(ws, JSON.stringify({ type: 'boardError', error: 'hello' } satisfies BoardServerMessage));
-    if (msg.type === 'pushSubscribe' || msg.type === 'pushUnsubscribe') return this.handleBoardPush(ws, owner, msg);
+    if (msg.type === 'pushSubscribe' || msg.type === 'pushUnsubscribe') {
+      if (msg.type === 'pushSubscribe' && !budgets.push.take(now)) return this.sendTo(ws, JSON.stringify({ type: 'boardError', error: 'rate' } satisfies BoardServerMessage));
+      return this.handleBoardPush(ws, owner, msg);
+    }
     const before = this.boardSignatures();
     let result;
     switch (msg.type) {
       case 'post':
-        result = this.board.post(owner, msg);
+        result = this.board.post(owner, msg, attachment.source);
         break;
       case 'postRoom':
-        result = this.board.postRoom(owner, msg);
+        result = this.board.postRoom(owner, msg, attachment.source);
         break;
       case 'withdraw':
         result = this.board.withdraw(owner);
@@ -2496,7 +2618,10 @@ export class LobbyRegistry extends DurableObject<Env> {
   private async handleBoardPush(ws: WebSocket, owner: string, msg: { type: 'pushSubscribe'; subscription: PushSubscriptionData } | { type: 'pushUnsubscribe' }): Promise<void> {
     if (!pushConfigured(this.env)) return this.sendTo(ws, JSON.stringify({ type: 'pushState', enabled: false } satisfies BoardServerMessage));
     if (msg.type === 'pushUnsubscribe') this.boardPush.book.remove(owner);
-    else if (!this.boardPush.book.set(owner, msg.subscription, Date.now())) return this.sendTo(ws, JSON.stringify({ type: 'boardError', error: 'rate' } satisfies BoardServerMessage));
+    else if (!this.board.hasPresence(owner)) {
+      // Hinweise gibt es nur für den eigenen Zettel oder die eigene Stimme (SRV-C-9); Wegwerf-Kennungen bekommen kein Abo.
+      return this.sendTo(ws, JSON.stringify({ type: 'boardError', error: 'unknown' } satisfies BoardServerMessage));
+    } else this.boardPush.book.set(owner, msg.subscription, Date.now());
     await this.saveBoardPush();
     this.sendTo(ws, JSON.stringify({ type: 'pushState', enabled: this.boardPush.book.has(owner) } satisfies BoardServerMessage));
     await this.scheduleExpiry();
@@ -2571,8 +2696,8 @@ export class LobbyRegistry extends DurableObject<Env> {
 
   /** Zahl der Zettel – für den Hinweis am Brett im Hauptmenü. */
   async boardCount(): Promise<number> {
-    this.board.tick();
-    return this.board.size;
+    // Nur zählen: `tick()` vollzieht Treffer, und die gehen hier verloren (SRV-C-1). Das erledigt der Wecker.
+    return this.board.liveCount();
   }
 
   /** Das Brett hat sich geändert: Treffer zu Räumen machen, speichern, Wecker stellen und allen die neue Sicht schicken. */
@@ -2587,6 +2712,12 @@ export class LobbyRegistry extends DurableObject<Env> {
     await this.scheduleExpiry();
     for (const ws of this.ctx.getWebSockets()) if (boardAttachment(ws)) this.sendTo(ws, this.boardMessage(boardAttachment(ws)!.owner));
     await this.pushBoard(before, opened);
+    // Abos ohne Zettel und Stimme fallen mit ihnen weg (SRV-C-9) – erst nach dem Versand, damit „Raum steht“ noch ankommt.
+    let pushChanged = false;
+    for (const { token } of this.boardPush.book.toJSON()) {
+      if (!this.board.hasPresence(token)) pushChanged = this.boardPush.book.remove(token) || pushChanged;
+    }
+    if (pushChanged) await this.saveBoardPush();
   }
 
   private boardMessage(owner: string | null): string {
@@ -2858,6 +2989,32 @@ export class PublicLibrary extends DurableObject<Env> {
  * Eine Klasse (#150) als eigenes Durable Object (eins je Code, in der EU). Logik in `packages/online/src/classroom.ts`;
  * hier nur Speicher, Frist (ein Jahr ohne Aktivität) und die Zuordnung der Aktionen.
  */
+/**
+ * Welt-Plätze eines Passes (#1850) als eigenes Durable Object (eins je Kennung, in der EU). Logik in
+ * `packages/online/src/worldSlots.ts`; hier nur Speicher und Frist (rund 13 Monate ohne Zugriff, dann ist alles gelöscht).
+ */
+export class WorldVault extends DurableObject<Env> {
+  async exists(): Promise<boolean> {
+    return (await this.ctx.storage.list({ prefix: 'welt:', limit: 1 })).size > 0;
+  }
+
+  async act(json: string): Promise<{ status: number; body: string }> {
+    const body = JSON.parse(json) as Record<string, unknown>;
+    if (body.action === 'worldDeleteAll') {
+      await this.ctx.storage.deleteAll();
+      return { status: 200, body: JSON.stringify({ deleted: 'all' }) };
+    }
+    const done = await worldSlotAct(worldSlotStorage(this.ctx.storage), body, WORLD_SLOTS_PER_PASS, Date.now());
+    if (await this.exists()) await this.ctx.storage.setAlarm(Date.now() + WORLD_BOX_TTL_MS);
+    else await this.ctx.storage.deleteAll();
+    return { status: done.status, body: JSON.stringify(done.value) };
+  }
+
+  override async alarm(): Promise<void> {
+    await this.ctx.storage.deleteAll();
+  }
+}
+
 export class ClassRoom extends DurableObject<Env> {
   async create(code: string, json: string): Promise<string> {
     if (await this.ctx.storage.get('class')) return 'taken';
@@ -3008,7 +3165,7 @@ export class ClassRoom extends DurableObject<Env> {
         if ('ok' in outcome && body.dueCards === false) await this.ctx.storage.delete([...(await this.ctx.storage.list({ prefix: 'due:' })).keys()]);
         break;
       case 'announceRoom':
-        outcome = announceClassRoom(state, token, body.room, now);
+        outcome = announceClassRoom(state, token, body.room, now, body.dorf === true);
         break;
       // Klassenziel von Brezelbach (#857): die Leitung wählt es, Mitglieder tragen Backzeit bei.
       case 'goal':
@@ -3036,7 +3193,7 @@ export class ClassRoom extends DurableObject<Env> {
         break;
       // Aufgaben der Klasse (#798): Paket, Spiel, Frist.
       case 'addTask':
-        outcome = addClassTask(state, token, { pack: body.pack, game: body.game, due: body.due, note: body.note }, now);
+        outcome = addClassTask(state, token, { pack: body.pack, game: body.game, due: body.due, note: body.note, from: body.from, count: body.count, level: body.level, hints: body.hints }, now);
         break;
       case 'removeTask':
         outcome = removeClassTask(state, token, body.id);
@@ -3097,6 +3254,17 @@ export class ClassRoom extends DurableObject<Env> {
         const improved = recordRun(store, key, checked.run, now);
         if (improved) await this.ctx.storage.put(`run:${level}`, store);
         return reply(200, { improved, board: runBoard(state, store, level, key) });
+      }
+      // Klassenwelten (#1850, Schalter `welten-speichern` über `classFeatureBlocked`): Mitglieder sehen, laden und sichern,
+      // löschen darf nur die Leitung. Gespeichert werden nur Blöcke, Kisten und Startwert, nie wer gesichert hat.
+      case 'worldList':
+      case 'worldLoad':
+      case 'worldSave':
+      case 'worldDelete': {
+        const denied = classWorldDenied(state, token, body.action);
+        if (denied) return reply(denied.status, { error: denied.error });
+        const done = await worldSlotAct(worldSlotStorage(this.ctx.storage), body, WORLD_SLOTS_PER_CLASS, now);
+        return reply(done.status, done.value);
       }
       case 'dueCards': {
         if (!mayDissolve(state, token)) return reply(403, { error: 'Das darf nur die Leitung.' });

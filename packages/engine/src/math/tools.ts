@@ -223,6 +223,12 @@ function buildTool(spec: string): AnswerTool | string {
   return validateWrittenTask(task) ?? { kind: 'schriftlich', task };
 }
 
+/**
+ * Formeleditor (#1893): `formel()` ist kein Antwort-Werkzeug mit Aufgabe (es bestimmt kein Ergebnis), sondern nur eine Eingabeform für
+ * Terme und Formeln. Spiele setzen es aus der Lösung (`formulaToolFor`); `answerToolError` lässt es durch, `parseAnswerTool` kennt es nicht.
+ */
+export const isFormulaTool = (spec: string | undefined): boolean => /^formel\(\s*\)$/i.test((spec ?? '').trim());
+
 /** Liest einen fertig eingesetzten Aufruf; null bei Unbekanntem oder Ungültigem. */
 export function parseAnswerTool(spec: string): AnswerTool | null {
   if (typeof spec !== 'string' || spec.length > 200) return null;
@@ -232,6 +238,7 @@ export function parseAnswerTool(spec: string): AnswerTool | null {
 
 /** Deutsche Meldung, warum ein fertiger Aufruf nicht taugt; null, wenn er gültig ist (für Inhaltsprüfungen). */
 export function answerToolError(spec: string): string | null {
+  if (isFormulaTool(spec)) return null;
   if (typeof spec === 'string' && spec.length > 200) return 'Werkzeug: Aufruf zu lang.';
   const built = buildTool(spec);
   return typeof built === 'string' ? built : null;
