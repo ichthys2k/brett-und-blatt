@@ -21,7 +21,7 @@ import { LinkDialog } from '../LinkDialog';
 const FILE_MAX = 5 * 1024 * 1024;
 const DELIMITER_NAME = { tab: 'Tabulator', pipe: 'Senkrechtstrich', semicolon: 'Semikolon', colon: 'Doppelpunkt', comma: 'Komma', space: 'Leerzeichen' } as const;
 
-export function ConsoleTextImport({ onClose }: { onClose: () => void }) {
+export function ConsoleTextImport({ onClose, file: initial }: { onClose: () => void; file?: File }) {
   const [col, setCol] = useState(loadCollection);
   const [h5pReport, setH5pReport] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -60,6 +60,10 @@ export function ConsoleTextImport({ onClose }: { onClose: () => void }) {
     setH5pReport(null);
     setText(await chosen.text());
   };
+  useEffect(() => {
+    if (initial) void pick(initial);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const notetype = opts ? col.notetypes.find((nt) => nt.id === opts.notetypeId) : undefined;
   const columns = file ? Array.from({ length: file.columnCount }, (_, i) => i + 1) : [];
   const label = (c: number) => `Spalte ${c}${file?.headers.columns?.[c - 1] ? ` (${file.headers.columns[c - 1]})` : ''}`;

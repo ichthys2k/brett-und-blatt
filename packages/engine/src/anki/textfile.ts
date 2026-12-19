@@ -211,7 +211,8 @@ export function suggestImport(col: AnkiCollection, file: ParsedTextFile): TextIm
   const regular: number[] = [];
   for (let c = 1; c <= file.columnCount; c++) if (!special.has(c)) regular.push(c);
   const fieldColumns = notetype.flds.map((_, i) => regular[i] ?? 0);
-  const afterFields = regular[notetype.flds.length];
+  // Mit Notiztyp-Spalte gilt der Notiztyp je Zeile: die Spalte hinter den Feldern des Vorgabe-Notiztyps ist dann kein Tag (sonst ginge z. B. „Falsch 1“ verloren).
+  const afterFields = h.notetypeColumn ? undefined : regular[notetype.flds.length];
   return {
     notetypeId: notetype.id,
     deckId: deck.id,
