@@ -28,9 +28,9 @@ function lauf(e: Partial<UmgebungEingang>, sekunden: number, rnd: () => number =
 }
 
 describe('Umgebungsklänge in Klötzchenland (3.H, #1851)', () => {
-  it('Schalter ist standardmäßig aus und geht mit ?umgebung=1 oder gespeichert an', () => {
+  it('Schalter ist standardmäßig an und geht mit ?umgebung=0 oder gespeichert 0 aus', () => {
     expect(UMGEBUNG_SWITCH_KEY).toBe('brett-und-blatt:umgebung');
-    expect(umgebungEnabled({ search: '', hash: '' })).toBe(false);
+    expect(umgebungEnabled({ search: '', hash: '' })).toBe(true);
     expect(umgebungEnabled({ search: '?umgebung=1', hash: '' })).toBe(true);
     expect(umgebungEnabled({ search: '', hash: '#/welt/kloetzchenland?umgebung=an' })).toBe(true);
     expect(umgebungEnabled({ search: '', hash: '' }, '1')).toBe(true);

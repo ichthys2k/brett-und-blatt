@@ -93,8 +93,8 @@ describe('Wetter (3.H, #1849)', () => {
     expect(s.uhr(1000)).toBe(1000);
   });
 
-  it('Schalter ist standardmäßig aus', () => {
-    expect(wetterEnabled({ search: '', hash: '' })).toBe(false);
+  it('Schalter ist standardmäßig an', () => {
+    expect(wetterEnabled({ search: '', hash: '' })).toBe(true);
     expect(wetterEnabled({ search: '?wetter=1', hash: '' })).toBe(true);
     expect(wetterEnabled({ search: '', hash: '#/welt?wetter=1' })).toBe(true);
     expect(wetterEnabled({ search: '', hash: '' }, '1')).toBe(true);

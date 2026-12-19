@@ -28,13 +28,13 @@ function toWorld(offset: ReturnType<typeof vrRigOffset>, local: Vec3, yaw: numbe
 
 describe('Gehen in VR (#1974): Einstellungen', () => {
   it('Standard: Gleiten, Schrittdrehen, Abdunklung, Ich-Ansicht', () => {
-    expect(DEFAULT_VR_LOCOMOTION).toEqual({ move: 'smooth', turn: 'snap', vignette: true, view: 'ego' });
+    expect(DEFAULT_VR_LOCOMOTION).toEqual({ move: 'smooth', turn: 'snap', vignette: true, view: 'ego', arms: true });
     expect(parseVrLocomotion(null)).toEqual(DEFAULT_VR_LOCOMOTION);
     expect(parseVrLocomotion('kaputt{')).toEqual(DEFAULT_VR_LOCOMOTION);
   });
 
   it('liest und schreibt Wahlen, Unbekanntes fällt auf den Standard', () => {
-    const s = { move: 'teleport', turn: 'smooth', vignette: false, view: 'diorama' } as const;
+    const s = { move: 'teleport', turn: 'smooth', vignette: false, view: 'diorama', arms: false } as const;
     expect(parseVrLocomotion(serializeVrLocomotion(s))).toEqual(s);
     expect(normalizeVrLocomotion({ move: 'fliegen', turn: 5, vignette: 'ja', view: null })).toEqual(DEFAULT_VR_LOCOMOTION);
     expect(normalizeVrLocomotion(42)).toEqual(DEFAULT_VR_LOCOMOTION);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classStats } from '../src/lib/classStats';
+import { classStats, classTaskStats } from '../src/lib/classStats';
 import type { PackProgress, ProgressPayload } from '../src/lib/classLearning';
 
 const pack = (id: string, over: Partial<PackProgress> = {}): PackProgress => ({ id, cards: 10, learned: 5, review: 3, due: 2, lapses: 0, answers7: 0, streak: 0, weak: [], ...over });
@@ -18,5 +18,17 @@ describe('Klassensicht des Lernstands (#1176)', () => {
   });
   it('ohne Stände ist alles leer', () => {
     expect(classStats([])).toEqual({ members: 0, packs: [], weak: [] });
+  });
+});
+
+describe('Klassenaufgaben in der Klassensicht (#1902)', () => {
+  const withTasks = (...tasks: [string, number][]): ProgressPayload => ({ v: 1, at: 1, packs: [], tasks });
+  it('zählt Beteiligte, erreichte Ziele und Mittelwert', () => {
+    const s = classTaskStats([withTasks(['a', 20], ['b', 0]), withTasks(['a', 5]), withTasks(['b', 3]), null, state(pack('p'))], [{ id: 'a', count: 10 }, { id: 'b' }, { id: 'c' }]);
+    expect(s).toEqual([
+      { id: 'a', members: 2, reached: 1, average: 13, started: 2 },
+      { id: 'b', members: 2, reached: 0, average: 2, started: 1 },
+      { id: 'c', members: 0, reached: 0, average: 0, started: 0 },
+    ]);
   });
 });

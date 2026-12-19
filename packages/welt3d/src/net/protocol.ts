@@ -21,7 +21,9 @@ export const WORLD_POSE_FLAG_CHEER = 1 << 3;
 export const WORLD_POSE_FLAG_PET = 1 << 4;
 /** Sitzt gerade (L5 #1872): die Gegenseite zeigt die Aktion „sitzen“, solange das Bit steht. Bit 5 ist `WORLD_POSE_FLAG_TELEPORT`. */
 export const WORLD_POSE_FLAG_SIT = 1 << 6;
-export const WORLD_POSE_FLAGS_MASK = 0x7f;
+/** Reitet gerade auf einem zahmen Tier (Klötzchenland, Reiten): Reiter setzt zugleich `WORLD_POSE_FLAG_SIT`, die Gegenseite zeigt also „sitzen“. */
+export const WORLD_POSE_FLAG_RIDE = 1 << 7;
+export const WORLD_POSE_FLAGS_MASK = 0xff;
 
 export const MAX_POSE_PACKET_BYTES = 256;
 export const MAX_EVENT_MESSAGE_BYTES = 8_000;

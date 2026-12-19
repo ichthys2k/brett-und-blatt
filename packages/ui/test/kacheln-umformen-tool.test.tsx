@@ -28,6 +28,19 @@ describe('Kacheln: Oberfläche', () => {
     expect(html).toContain('Feld Zeile 1, Spalte 1: leer');
     expect(html.match(/bub-ak-slot/g)?.length).toBe(12);
   });
+  it('Rechteck mit Vorzahlen: Seiten, Felder, kürzere Streifen bei vielen Streifen', () => {
+    const html = render('kacheln(ausmultiplizieren; 2; 1; 3; 2; 1)', Tiles);
+    expect(html).toContain('(2x + 1)(3x + 2)');
+    expect(html.match(/bub-ak-slot/g)?.length).toBe(15);
+    expect(html).toContain('--ak-l:');
+    expect(html).toMatch(/−?x<\/span>/);
+  });
+  it('x²-Zusammenfassen: Aufgabe, x²-Kachel im Vorrat, Umdrehen', () => {
+    const html = render('kacheln(quadratisch; 2; -1; 3; 1; 2; -1; 2)', Tiles);
+    expect(html).toContain('2x² − x + 3 + x² + 2x − 1');
+    expect(html).toContain('aria-label="positive x²-Kachel dazulegen"');
+    expect(html).toContain('aria-label="Umdrehen"');
+  });
   it('Gleichung: beide Seiten stehen da', () => {
     const html = render('kacheln(gleichung; 3; 2; 1; 8)', Tiles);
     expect(html).toContain('Linke Seite');
@@ -40,6 +53,11 @@ describe('Kacheln: Oberfläche', () => {
 });
 
 describe('Umformen: Oberfläche', () => {
+  it('Binom und Klammerpaar zeigen die Aufgabe als erste Zeile', () => {
+    expect(render('umformen(binom; 2; 3; 1)', Rewrite)).toContain('aria-label="Aufgabe: (2x + 3)²"');
+    expect(render('umformen(dritte; 3; 4; 0)', Rewrite)).toContain('(3x + 4)(3x − 4)');
+    expect(render('umformen(klammerpaar; 2; 1; 3; -4; 1; -1; 0)', Rewrite)).toContain('2(x + 3) − 4(x − 1)');
+  });
   it('zeigt die Aufgabe als erste Zeile und das Feld für die Umformung nur bei Gleichungen', () => {
     const eq = render('umformen(gleichung; 3; 1; 1; 7)', Rewrite);
     expect(eq).toContain('3x + 1 = x + 7');

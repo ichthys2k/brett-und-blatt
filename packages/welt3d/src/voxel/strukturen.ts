@@ -14,7 +14,7 @@ import {
   BLOCK_STONE,
   BLOCK_WOOD,
   BLOCK_ZAUN_HOLZ,
-  VOXEL_MAX_Y,
+  VOXEL_GEN_MAX_Y,
   VOXEL_WATER_LEVEL,
   chunkIndex,
   propBlockAt,
@@ -308,7 +308,7 @@ function planRegion(rx: number, rz: number, seedHash: number): StrukturPlan | nu
   const floorY = terrainColumnHeightGen2(x + (w >> 1), z + (d >> 1), seedHash);
   const minY = floorY - def.boden;
   const maxY = Math.max(minY + vh - 1, floorY + def.frei);
-  if (minY < 2 || maxY >= VOXEL_MAX_Y - 1) return null;
+  if (minY < 2 || maxY >= VOXEL_GEN_MAX_Y - 1) return null;
 
   const cells: number[] = [];
   for (const [wx, wz, h] of bodenSpalten.values()) {
