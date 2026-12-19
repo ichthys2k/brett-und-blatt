@@ -715,8 +715,7 @@ Zonenordnung je Genre und Zielbild je Welt: [`hud-genres.md`](hud-genres.md). Um
 - **Tasten:** Die Sprechtaste ist **`P`** (`PUSH_TO_TALK_CODE`), `KeyP` ist reserviert (`isReservedInput`).
 - **Skripte:** `welt-rauchtest.mjs`, `welt-net-probe.mjs` und `welt-vr-messung.mjs` öffnen vor Kamera-, Kurs-, Raum- und
   VR-Knöpfen das Weltmenü (`menuClick`); `controller-probe.mjs` prüft Start → Weltmenü → B. Fotos: `scripts/hud-fotos.mjs`.
-- **Offen für spätere Etappen:** Ranglisten durch eigene Zeit und Teamsumme ersetzen (Rumpelpfad,
-  Labor), Partybildschirm (G6).
+- **Offen für spätere Etappen:** Partybildschirm (G6). (Ranglisten sind seit G3 ersetzt, s. u.)
 
 **G2 (#1967): eigene Dorf-Belegung.** `DORF_HUD` (`packages/worlds/dorf/src/hud.ts`) hat keine Leiste, Behälter, Rezepte und
 Modi; `KloetzchenVariant.hud` reicht sie an die Bühne, `variant.mapBounds` schaltet die Minikarte ein. Neu in `packages/hud`:
@@ -725,3 +724,14 @@ Knopf „Zurück an meinen Platz“; `daypartOfPhase`, `worldChipSpeech` in `lig
 direkt unter dem Menüknopf, Vertragspunkt HUD 11 verlangt dafür `menuButton` und eine Lage oben links. Im Dorf ersetzt er
 Ortsname und Tageszeit-Wort im Leuteband; Klötzchenland übernimmt ihn erst mit G4. Schwarzes Brett, „Heute im Dorf“, Tischliste,
 Schutzblase und Klassendorf-Werkzeuge sind Einträge im Weltmenü und Fenster (`apps/web/src/console/dorf/`).
+
+**G3 (#1968): Laufleiste und Ergebniskarte statt Ranglisten.** `HudWidgetKind` `run` (`RunTrack`) und `result` (`ResultCard`):
+Die Laufleiste steht oben in der Mitte (Handy: eine Zeile mit Zeit, Zwischenzielen, Sternen und Bestzeit; sonst zwei Zeilen und ein
+Balken), die Ergebniskarte ist eine Überlagerung in der Mitte (`OVERLAY_WIDGETS`: darf Zonen zudecken, nie Bewegen-Stick und
+Daumenknöpfe; Knöpfe „Nochmal“ und „Zurück“, am Controller A und B). Beide bekommen nur Daten per Props; Zeit, Sterne
+(`starsForTime` gegen eine Richtzeit der Strecke), Teamsumme (`teamTotal`: Summe erst, wenn alle im Ziel sind; Namen nach Name oder
+Beitritt, nie nach Zeit) und Vorlesetexte stehen in `packages/hud/src/light/run.ts`. Eigene Bestzeiten liegen je Gerät unter
+`brett-und-blatt:bestzeiten` (`useBestTime`, `recordBest`: kürzere Zeit gewinnt, Sterne als Höchstwert), nie auf dem Server;
+Gipfelhüpfer und Lieferlauf behalten ihre Läufe samt Geist (`physik3d/run`). Vertragspunkte: HUD 11 (Laufleiste am oberen Rand,
+Ergebniskarte in der Mitte und nur mit Laufleiste), HUD 8 (bei 844 × 300 darf die Laufleiste fehlen, `HudRoot` legt sie dann oben
+in die Mitte). Entwicklerwerte nur mit `?technik=1` (`technikOn`). Der Rumpelpfad hat seit G3 eine eigene `RUMPEL_HUD`.

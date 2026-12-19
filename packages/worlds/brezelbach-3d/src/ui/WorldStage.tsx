@@ -20,6 +20,8 @@ import {
   EventFeed,
   HudRoot,
   KeyLegend,
+  ResultCard,
+  RunTrack,
   StatusBars,
   TouchCluster,
   useEventFeed,
@@ -35,6 +37,7 @@ import {
   type WorldMenuSection,
 } from '@brett-und-blatt/hud';
 import { legendEntries, type ActionDef } from '@brett-und-blatt/hud/light';
+import { technikOn } from '@brett-und-blatt/hud';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import {
   WorldPhysics,
@@ -138,10 +141,10 @@ import {
   ErlebnisSigns,
   ErlebnisStatics,
   ErlebnisZones,
-  LieferlaufPanel,
   MillSails,
   useLieferlauf,
   useServerClock,
+  type LieferlaufView,
 } from './ErlebnisStreifen';
 import './brezelbach-3d.css';
 
@@ -813,6 +816,10 @@ export interface Brezel3dStageProps {
   runHooks?: WorldRunHooks;
   /** Lage der Touch-Steuerung aus der HUD-Aufstellung (H4 #1807). */
   touchPlacement?: HudPlacement | null;
+  /** Stand des Lieferlaufs für Laufleiste und Ergebniskarte des HUD (G3 #1968). */
+  onLaufChange?: (view: LieferlaufView) => void;
+  /** Start und Abbruch des Lieferlaufs, vom Weltmenü aus bedient (G3 #1968). */
+  laufControlRef?: RefObject<{ start: () => void; cancel: () => void } | null>;
   /** LB/RB und Mausrad: Auswahl auf der Befehlskarte weiterschieben (H4 #1807). */
   onToolStep?: (delta: -1 | 1) => void;
 }
@@ -849,6 +856,8 @@ export function Brezel3dStage({
   reaction = null,
   runHooks,
   touchPlacement = null,
+  onLaufChange,
+  laufControlRef,
   onToolStep,
 }: Brezel3dStageProps) {
   const stageHostRef = useRef<HTMLDivElement>(null);
@@ -1093,6 +1102,13 @@ export function Brezel3dStage({
   const { platformClockRef, nowMs } = useServerClock(connection && you ? connection : null);
   const lauf = useLieferlauf(teleportRef, runHooks);
   const handleSensorEvent = lauf.handleSensorEvent;
+  // Anzeige und Bedienung liegen im HUD der Welt (G3 #1968): Stand nach außen, Start und Abbruch von außen.
+  useEffect(() => {
+    onLaufChange?.(lauf.view);
+  }, [lauf.view, onLaufChange]);
+  useEffect(() => {
+    if (laufControlRef) (laufControlRef as { current: { start: () => void; cancel: () => void } | null }).current = { start: lauf.start, cancel: lauf.cancel };
+  }, [lauf.start, lauf.cancel, laufControlRef]);
 
   // Eigener Stoß: nur an das Opfer schicken (gerichtetes Ereignis); Prüfung und Wirkung übernehmen Raum und Opfer.
   const handleOwnPush = useCallback((push: PushEvent) => {
@@ -1406,7 +1422,6 @@ export function Brezel3dStage({
             }
           : {})}
       />
-      <LieferlaufPanel view={lauf.view} onStart={lauf.start} onCancel={lauf.cancel} />
     </div>
   );
 }
@@ -1810,8 +1825,23 @@ export function Brezel3dWorldView({
     pin('raum', { text, tone: roomState?.status === 'gone' ? 'warning' : 'info' });
   }, [code, roomState?.status, hud.isHost, hud.peerCount, hud.netMode, canBuildHere, pin]);
   useEffect(() => {
-    pin('technik', hud.physicsReady && hud.warnings.length === 0 ? null : { text: hud.physicsReady ? hud.warnings[0]! : 'Physik lädt …', tone: hud.physicsReady ? 'warning' : 'info' });
+    // Budget-Warnungen sind Entwicklerwerte: nur mit `?technik=1` (G3 #1968); „Physik lädt“ sieht jeder.
+    const tech = technikOn();
+    pin('technik', hud.physicsReady && (!tech || hud.warnings.length === 0) ? null : { text: hud.physicsReady ? hud.warnings[0]! : 'Physik lädt …', tone: hud.physicsReady ? 'warning' : 'info' });
   }, [hud.physicsReady, hud.warnings, pin]);
+
+  // Lieferlauf (G3 #1968): Stand aus der Bühne, Ergebniskarte am Ende; Hinweis „Aussicht“ im Ereignisband.
+  const [lauf, setLauf] = useState<LieferlaufView | null>(null);
+  const laufControlRef = useRef<{ start: () => void; cancel: () => void } | null>(null);
+  const [resultOpen, setResultOpen] = useState(false);
+  const laufStatus = lauf?.status ?? 'idle';
+  useEffect(() => {
+    if (laufStatus === 'finished') setResultOpen(true);
+    else setResultOpen(false);
+  }, [laufStatus]);
+  useEffect(() => {
+    pin('lauf', lauf?.notice ? { text: lauf.notice } : null);
+  }, [lauf?.notice, pin]);
 
   const statusBars = useMemo<StatusBar[]>(
     () => [
@@ -1857,8 +1887,12 @@ export function Brezel3dWorldView({
     { id: 'restart', items: [{ id: 'reset-village', label: 'Zurücksetzen', hint: 'Das Dorf auf den Anfang stellen', danger: true, onSelect: () => void handleResetVillage(), attrs: { 'data-action': 'reset-village' } }] },
     {
       id: 'world',
-      title: 'Bauen',
+      title: 'Bauen und Lieferlauf',
       items: [
+        // Lieferlauf (G3 #1968): Start und Abbruch im Menü, Zeit in der Laufleiste, Ende als Ergebniskarte.
+        laufStatus === 'idle'
+          ? { id: 'lauf-start', label: 'Lieferlauf starten', hint: 'Zeit auf dem Erlebnisstreifen, nur deine eigene Bestzeit', onSelect: () => laufControlRef.current?.start(), attrs: { 'data-action': 'lauf-start' } }
+          : { id: 'lauf-cancel', label: 'Lieferlauf abbrechen', onSelect: () => laufControlRef.current?.cancel(), attrs: { 'data-action': 'lauf-cancel' } },
         { id: 'toggle-mode', label: doc.mode === 'kreativ' ? 'Modus: Kreativ' : `Modus: Baukasse (${doc.stars})`, hint: 'Kreativ baut frei, die Baukasse kostet Sterne', pressed: doc.mode === 'baukasse', disabled: Boolean(code && !isHost), onSelect: handleToggleMode, attrs: { 'data-action': 'toggle-mode' } },
         ...(doc.mode === 'baukasse'
           ? [
@@ -1921,6 +1955,8 @@ export function Brezel3dWorldView({
           reaction={reaction}
           {...(runHooks ? { runHooks } : {})}
           touchPlacement={placement}
+          onLaufChange={setLauf}
+          laufControlRef={laufControlRef}
           onToolStep={handleToolStep}
         />
 
@@ -1943,6 +1979,29 @@ export function Brezel3dWorldView({
                 selected={selectedIndex >= 0 ? selectedIndex : null}
               />
             ),
+            run:
+              lauf && laufStatus !== 'idle' ? (
+                <RunTrack
+                  phase={laufStatus === 'finished' ? 'finished' : laufStatus === 'running' ? 'running' : 'ready'}
+                  timeMs={laufStatus === 'arming' || laufStatus === 'ready' ? null : lauf.ms}
+                  label="Brezel-Lieferlauf"
+                  progress={{ done: Math.max(0, lauf.reached), total: lauf.total, noun: 'Haltepunkte' }}
+                  bestMs={lauf.bestMs}
+                  note={laufStatus === 'arming' ? 'Zum Start …' : lauf.respawns > 0 ? `${lauf.respawns}× zurück` : lauf.goalBlocked ? 'Erst alle Haltepunkte' : null}
+                />
+              ) : null,
+            result:
+              lauf && laufStatus === 'finished' && resultOpen ? (
+                <ResultCard
+                  title="Geliefert!"
+                  timeMs={lauf.ms}
+                  bestMs={lauf.bestMs}
+                  newBest={lauf.newBest}
+                  againLabel="Nochmal"
+                  onAgain={() => laufControlRef.current?.start()}
+                  onBack={() => setResultOpen(false)}
+                />
+              ) : null,
             status: <StatusBars bars={statusBars} />,
             feed: <EventFeed lines={feed.lines} />,
             keyLegend: <KeyLegend entries={legend} />,

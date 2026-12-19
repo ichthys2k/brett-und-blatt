@@ -21,3 +21,4 @@ export * from './pass';
 export * from './worldMenu';
 export * from './testing';
 export * from './worldChip';
+export * from './run';

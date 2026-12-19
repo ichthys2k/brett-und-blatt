@@ -222,6 +222,14 @@ export function HudRoot({ spec, mode, widgets, touch, safe, touchButtons, onPlac
                 </div>
               );
             }
+            // Laufleiste ohne freien Platz (844 × 300): oben in der Mitte über den übrigen Zonen (G3 #1968).
+            if (!rect && kind === 'run' && content && placed && shownWidgets.includes(kind)) {
+              return (
+                <div key={kind} className="hud-zone hud-zone-run hud-zone-run-over" data-hud-zone={kind}>
+                  {content}
+                </div>
+              );
+            }
             if (!rect || !content || !shownWidgets.includes(kind)) return null;
             const style: CSSProperties = { left: rect.x, top: rect.y, width: rect.width, height: rect.height };
             if (rect.slotSize) (style as Record<string, string | number>)['--hud-slot'] = `${rect.slotSize}px`;

@@ -10,6 +10,7 @@ import type { WorldMenuSpec } from './worldMenu';
  * `placeWidgets`, `hudForm` und `DEFAULT_LAYOUTS` stehen in `place.ts` (H1, Fernseher H2); `DEFAULT_PANELS` in `panels.ts` (H3).
  * H2 (#1805) ergänzt `radialButton` (Knopf für das Radialmenü, z. B. Reaktionen) und `keyLegend` (Tastenleiste).
  * G1 (#1966): `menuButton` ist der Weltmenü-Knopf mit Zurück (`WorldMenu`), `people` das Leuteband oben rechts (`PeopleBand`).
+ * G3 (#1968): `run` ist die Laufleiste (`RunTrack`) oben in der Mitte, `result` die Ergebniskarte (`ResultCard`) in der Mitte.
  * G2 (#1967): `world` ist die Ortsanzeige (`WorldChip`: Ortsname, Tageszeit, Wetter) oben links unter dem Menüknopf.
  */
 
@@ -33,7 +34,9 @@ export type HudWidgetKind =
   | 'keyLegend'
   | 'goal'
   | 'people'
-  | 'world';
+  | 'world'
+  | 'run'
+  | 'result';
 
 export const HUD_WIDGETS: readonly HudWidgetKind[] = [
   'hotbar',
@@ -54,6 +57,8 @@ export const HUD_WIDGETS: readonly HudWidgetKind[] = [
   'goal',
   'people',
   'world',
+  'run',
+  'result',
 ];
 
 export interface HudPlacement {

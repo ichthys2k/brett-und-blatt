@@ -370,7 +370,7 @@ export const RUMPEL_PLATFORMS: readonly WorldPlatformSpec[] = b.platforms;
 export const RUMPEL_RAMPS: readonly RumpelRamp[] = b.ramps;
 export const RUMPEL_WIND_ZONES: readonly WorldSensorSpec[] = b.windZones;
 export const RUMPEL_CHECKPOINTS: readonly WorldSensorSpec[] = b.sensors.filter((s) => s.kind === 'checkpoint');
-/** Nachverfolgung der Rangliste: so viele Abschnitte (Checkpoints) hat die Strecke ohne Start. */
+/** Grenzen der Strecke (Bühne und Physik). */
 export const RUMPEL_BOUNDS = { minX: -24, maxX: RUMPEL_END_X + 10, minY: -14, maxY: 40, minZ: -24, maxZ: 24 } as const;
 
 /** Höhe des Bodens in Wegmitte bei `x` (für Geister und Kamera); Leere zählt als 0. */
@@ -494,14 +494,14 @@ export function goneTileIds(serverMs: number): string[] {
   return RUMPEL_TILES.filter((t) => tileState(t, serverMs) === 'gone').map((t) => t.id);
 }
 
-/* ---- Rangliste ---- */
+/* ---- Zielzeiten der Runde (G3 #1968: nur für die Teamsumme, keine Rangliste in der Oberfläche) ---- */
 
 export interface RumpelFinish {
   by: string;
   ms: number;
 }
 
-/** Rangliste einer Runde: Zielzeiten je Läufer, schnellste zuerst; die erste gemeldete Zeit eines Läufers gilt. */
+/** Zielzeiten einer Runde je Läufer (intern nach Zeit geordnet, die Oberfläche zeigt sie nie als Rangfolge); die erste gemeldete Zeit eines Läufers gilt. */
 export interface RumpelBoard {
   round: number;
   finishes: RumpelFinish[];
@@ -571,7 +571,7 @@ export function isValidRumpelSnapshot(snapshot: unknown): snapshot is RumpelSnap
   );
 }
 
-/** Übernimmt Ereignis in die Rangliste der laufenden Runde (Ereignisse anderer Runden werden ignoriert). */
+/** Übernimmt ein Ereignis in die Zielzeiten der laufenden Runde (Ereignisse anderer Runden werden ignoriert). */
 export function applyRumpelEvent(board: RumpelBoard, event: RumpelEvent): boolean {
   if (event.round !== board.round) return false;
   return addFinish(board, { by: event.by, ms: event.ms });

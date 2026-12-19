@@ -115,6 +115,9 @@ export const BREZEL3D_HUD: HudSpec = {
         // Leuteband zuerst: Es steht in jeder Welt oben rechts (G1 #1966), die Befehlskarte rückt darunter.
         { widget: 'people', anchor: 'top-right', dx: 0, dy: 0 },
         { widget: 'commandCard', anchor: 'top-right', dx: 0, dy: 0 },
+        // Laufleiste (Lieferlauf, G3 #1968) oben in der Mitte, die Ergebniskarte in der Mitte.
+        { widget: 'run', anchor: 'top', dx: 0, dy: 0 },
+        { widget: 'result', anchor: 'center', dx: 0, dy: 0 },
         { widget: 'status', anchor: 'top-left', dx: 0, dy: 0 },
         { widget: 'feed', anchor: 'top-left', dx: 0, dy: 0.16 },
         { widget: 'keyLegend', anchor: 'bottom', dx: 0, dy: 0, hidden: true },
@@ -134,6 +137,8 @@ export const BREZEL3D_HUD: HudSpec = {
         { widget: 'touchLook', anchor: 'bottom-right', dx: 0.46, dy: 0, hidden: true },
         { widget: 'commandCard', anchor: 'bottom', dx: 0, dy: 0 },
         { widget: 'commandCard', anchor: 'right', dx: 0, dy: -0.3 },
+        { widget: 'run', anchor: 'top', dx: 0, dy: 0 },
+        { widget: 'result', anchor: 'center', dx: 0, dy: 0 },
         { widget: 'status', anchor: 'top-left', dx: 0.15, dy: 0 },
         { widget: 'status', anchor: 'top-left', dx: 0, dy: 0.2 },
         { widget: 'feed', anchor: 'top-left', dx: 0, dy: 0.16 },
@@ -147,7 +152,7 @@ export const BREZEL3D_HUD: HudSpec = {
       ],
     },
   ],
-  widgets: ['commandCard', 'status', 'feed', 'touchMove', 'touchLook', 'touchActions', 'keyLegend', 'menuButton', 'people'],
+  widgets: ['commandCard', 'run', 'result', 'status', 'feed', 'touchMove', 'touchLook', 'touchActions', 'keyLegend', 'menuButton', 'people'],
   // Weltmenü mit Zurück und Leuteband oben rechts (G1 #1966).
   menu: { sections: ['back', 'view', 'figure', 'touch', 'layout', 'room', 'restart', 'world'] },
   transfer: [],

@@ -6,6 +6,9 @@
  */
 import type { FigureSpec } from '@brett-und-blatt/engine';
 import { figureFromSeed } from '@brett-und-blatt/engine';
+import { TouchCluster, type HudPlacement } from '@brett-und-blatt/hud';
+import { RUMPEL_HUD } from './hud';
+import type { ActionDef } from '@brett-und-blatt/hud/light';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import type { RoomMessage } from '@brett-und-blatt/online';
 import {
@@ -114,10 +117,10 @@ export interface RumpelHud {
   round: number;
   remainingMs: number;
   raceMs: number;
-  /** Eigener Platz (1 = Sieger) und eigene Zeit, sobald im Ziel. */
+  /** Platz-Nummer aus der Runde (nur intern, wird nicht angezeigt) und eigene Zeit, sobald im Ziel. */
   place: number | null;
   myMs: number | null;
-  /** Die schnellsten Zielzeiten dieser Runde und wie viele schon im Ziel sind. */
+  /** Alle Zielzeiten dieser Runde (für die Teamsumme; nie als Rangfolge gezeigt) und wie viele schon im Ziel sind. */
   top: RumpelFinish[];
   finished: number;
   /** Läufer insgesamt (ich, Mitspieler, Testgeister). */
@@ -150,8 +153,11 @@ export interface RumpelStageProps {
   onCameraChange: (mode: WorldCameraMode) => void;
   onReset: () => void;
   onHudUpdate: (hud: RumpelHud) => void;
+  /** Lage der Touch-Steuerung aus der HUD-Aufstellung (G3 #1968). */
+  touchPlacement?: HudPlacement | null;
 }
 
+const RUMPEL_THUMBS = (RUMPEL_HUD.modes[0]!.touchActions ?? []).map((id) => RUMPEL_HUD.actions.find((a) => a.id === id)).filter((a): a is ActionDef => Boolean(a));
 const NEUTRAL_INPUT: CharacterMoveInput = { moveX: 0, moveZ: 0, jumpHeld: false, jumpPressed: false, sprintHeld: false };
 const CAMERA_ORDER: readonly WorldCameraMode[] = ['third', 'side25d', 'topdown', 'first'];
 const SELF_ID = 'ich';
@@ -650,7 +656,7 @@ function RumpelController({
         raceMs: info.raceMs,
         place: placeOf(board, myId),
         myMs: finishedMsRef.current,
-        top: board.finishes.slice(0, 10),
+        top: board.finishes.slice(0, RUMPEL_MAX_PLAYERS),
         finished: board.finishes.length,
         runners: runnersRef.current,
         grounded: pose.grounded,
@@ -684,6 +690,7 @@ export function RumpelStage({
   onCameraChange,
   onReset,
   onHudUpdate,
+  touchPlacement = null,
 }: RumpelStageProps) {
   const stageHostRef = useRef<HTMLDivElement>(null);
   const dioramaGroupRef = useRef<Group>(null);
@@ -906,6 +913,13 @@ export function RumpelStage({
     return m;
   }, [onReset]);
 
+  const pressThumb = useCallback(
+    (action: ActionDef, down: boolean) => {
+      if (action.worldInput) manager.setTouchButton(action.worldInput, down);
+    },
+    [manager],
+  );
+
   const physicsOptions = useMemo<WorldPhysicsOptions>(
     () => ({
       spawn: [spawn[0], spawn[1], spawn[2]],
@@ -1074,6 +1088,19 @@ export function RumpelStage({
           { id: 'action', label: 'Hecht' },
         ]}
         {...(forceTouch ? { forceShow: true } : {})}
+        {...(touchPlacement
+          ? {
+              // Zonen aus der HUD-Aufstellung (G3 #1968); Blick-Stick nur in der Verfolger-Kamera, sonst wischen.
+              zones: {
+                ...(touchPlacement.rects.touchMove ? { move: touchPlacement.rects.touchMove } : {}),
+                ...(touchPlacement.rects.touchLook && cameraMode === 'third' ? { look: touchPlacement.rects.touchLook } : {}),
+                ...(touchPlacement.rects.touchActions ? { actions: touchPlacement.rects.touchActions } : {}),
+              },
+              mirrored: touchPlacement.mirrored,
+              swipeLook: cameraMode === 'third' && !touchPlacement.rects.touchLook,
+              cluster: <TouchCluster actions={RUMPEL_THUMBS} onPress={pressThumb} mirrored={touchPlacement.mirrored} factor={touchPlacement.factor} />,
+            }
+          : {})}
       />
     </div>
   );
