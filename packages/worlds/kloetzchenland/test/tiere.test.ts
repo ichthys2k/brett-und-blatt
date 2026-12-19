@@ -337,7 +337,9 @@ describe('Tiere zähmen (#1846)', () => {
   });
 
   it('Schalter ist standardmäßig aus', () => {
-    expect(tamingEnabled({ search: '', hash: '' })).toBe(false);
+    expect(tamingEnabled({ search: '', hash: '' })).toBe(true);
+    expect(tamingEnabled({ search: '?zaehmen=0', hash: '' })).toBe(false);
+    expect(tamingEnabled({ search: '', hash: '' }, '0')).toBe(false);
     expect(tamingEnabled({ search: '?zaehmen=1', hash: '' })).toBe(true);
     expect(tamingEnabled({ search: '', hash: '#/welt/kloetzchenland?zaehmen=1' })).toBe(true);
   });
