@@ -5,7 +5,9 @@
  * Drehbalken und Klopfer prüft jeder Läufer bei sich selbst und wendet sie als Stoß an (kein Schaden).
  */
 import type { FigureSpec } from '@brett-und-blatt/engine';
-import { figureFromSeed } from '@brett-und-blatt/engine';
+import { FIGURE_COLORS, FIGURE_SKIN, figureFromSeed } from '@brett-und-blatt/engine';
+import { DEFAULT_VR_LOCOMOTION, vrArmLook, vrMoveWorld, type VrLocomotionSettings } from '@brett-und-blatt/welt3d/light';
+import type { XrHudProps } from '@brett-und-blatt/hud/xr';
 import { TouchCluster, type HudPlacement } from '@brett-und-blatt/hud';
 import { RUMPEL_HUD } from './hud';
 import type { ActionDef } from '@brett-und-blatt/hud/light';
@@ -43,9 +45,18 @@ import {
   type WorldNetChannelMode,
   type WorldRoomBridge,
   VoiceMarks,
+  WorldVrFollow,
+  WorldVrWalkScene,
+  createWorldVrStore,
+  useWorldVrPresenting,
+  useWorldVrWalk,
+  type VrForearm,
+  type WorldVrStore,
+  type WorldVrWalkApi,
+  type WorldVrWalkState,
 } from '@brett-und-blatt/welt3d';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
   BoxGeometry,
   BufferAttribute,
@@ -155,7 +166,16 @@ export interface RumpelStageProps {
   onHudUpdate: (hud: RumpelHud) => void;
   /** Lage der Touch-Steuerung aus der HUD-Aufstellung (G3 #1968). */
   touchPlacement?: HudPlacement | null;
+  /** VR-Sitzung (#2063): Renderer-Brücke für den Knopf „In VR betreten“ und das HUD in VR. */
+  vrStore?: WorldVrStore;
+  xrHud?: RumpelXrHud | null;
+  /** Laufen in VR: gemeinsame Einstellungen aller Welten. */
+  vrLoco?: VrLocomotionSettings;
 }
+
+const XrHudLazy = lazy(() => import('@brett-und-blatt/hud/xr').then((m) => ({ default: m.XrHud })));
+
+export type RumpelXrHud = Omit<XrHudProps, 'marker' | 'onCapture'>;
 
 const RUMPEL_THUMBS = (RUMPEL_HUD.modes[0]!.touchActions ?? []).map((id) => RUMPEL_HUD.actions.find((a) => a.id === id)).filter((a): a is ActionDef => Boolean(a));
 const NEUTRAL_INPUT: CharacterMoveInput = { moveX: 0, moveZ: 0, jumpHeld: false, jumpPressed: false, sprintHeld: false };
@@ -456,6 +476,12 @@ interface ControllerProps {
   runnersRef: RefObject<number>;
   onRound: (round: number) => void;
   onHudUpdate: (hud: RumpelHud) => void;
+  /** Laufen in VR (#2063). */
+  vrEgo: boolean;
+  vrLoco: VrLocomotionSettings;
+  vrWalk: WorldVrWalkApi;
+  walkRef: RefObject<WorldVrWalkState>;
+  comfortVignetteRef: RefObject<number | null>;
 }
 
 function RumpelController({
@@ -478,6 +504,11 @@ function RumpelController({
   runnersRef,
   onRound,
   onHudUpdate,
+  vrEgo,
+  vrLoco,
+  vrWalk,
+  walkRef,
+  comfortVignetteRef,
 }: ControllerProps) {
   const { gl, scene } = useThree();
   const prevPhysicsRef = useRef<CharacterMotionState | null>(null);
@@ -504,7 +535,12 @@ function RumpelController({
     lightCountRef.current = lights;
   }, [scene]);
 
-  useFrame((_, rawDt) => {
+  // Das Rennen zählt Zeiten: kein Teleport, nur Gleiten (die Strecke ließe sich sonst überspringen).
+  useEffect(() => {
+    manager.setConfig({ xrMoveMode: 'smooth', xrTurnMode: vrLoco.turn });
+  }, [manager, vrLoco.turn]);
+
+  useFrame((_, rawDt, xrFrame) => {
     const dt = Number.isFinite(rawDt) && rawDt > 0 ? Math.min(rawDt, 0.1) : 1 / 60;
     timeRef.current += dt;
     const nowMs = clock.nowMs();
@@ -523,10 +559,25 @@ function RumpelController({
       latchedJumpRef.current = false;
       latchedActionRef.current = false;
     }
-    const sample = manager.sample(dt);
+    const xrSession = gl.xr.isPresenting ? gl.xr.getSession() : null;
+    const sample = manager.sample(dt, xrSession as never);
+    // Ich-Ansicht in VR (#2063): „vorwärts“ ist die Blickrichtung des Kopfes; der Rig folgt der Figur nach dem Physikschritt.
+    const walk = vrWalk.begin({
+      active: vrEgo,
+      session: xrSession !== null,
+      xrFrame: xrFrame as XRFrame | undefined,
+      settings: { move: 'smooth', turn: vrLoco.turn, vignette: vrLoco.vignette },
+      dt,
+      sample: { lookYaw: sample.input.lookYaw, lookDeltaX: sample.input.lookDelta[0], comfortVignette: sample.comfortVignette, teleportAiming: false },
+      feet: physicsStateRef.current?.pos ?? [0, 0, 0],
+      canTeleport: false,
+      reducedMotion: prefersReducedMotion(),
+    });
+    comfortVignetteRef.current = walk.comfort ?? 0;
+    walkRef.current = { want: vrEgo, rigYaw: walk.rigYaw };
     if (sample.input.jumpPressed) latchedJumpRef.current = true;
     if (sample.input.actionPressed) latchedActionRef.current = true;
-    const move = projectMoveToWorld(sample.input.move, cameraMode, sample.input.lookYaw);
+    const move = walk.inEgo ? vrMoveWorld(sample.input.move, walk.viewYaw) : projectMoveToWorld(sample.input.move, cameraMode, sample.input.lookYaw);
     inputRef.current = {
       moveX: move.x,
       moveZ: move.z,
@@ -545,7 +596,8 @@ function RumpelController({
       pose.vel = [phys.vel[0], phys.vel[1], phys.vel[2]];
       pose.grounded = phys.grounded;
       const speedXZ = Math.hypot(phys.vel[0], phys.vel[2]);
-      if (cameraMode === 'first') pose.yaw = sample.input.lookYaw + Math.PI;
+      if (walk.inEgo) pose.yaw = walk.viewYaw + Math.PI;
+      else if (cameraMode === 'first') pose.yaw = sample.input.lookYaw + Math.PI;
       else if (speedXZ > 0.2) pose.yaw = approachAngle(pose.yaw, Math.atan2(phys.vel[0], phys.vel[2]), dt * 12);
     }
     cameraTargetRef.current = {
@@ -691,7 +743,19 @@ export function RumpelStage({
   onReset,
   onHudUpdate,
   touchPlacement = null,
+  vrStore,
+  xrHud = null,
+  vrLoco = DEFAULT_VR_LOCOMOTION,
 }: RumpelStageProps) {
+  const ownVrStore = useMemo(() => createWorldVrStore(), []);
+  const vr = vrStore ?? ownVrStore;
+  const vrPresenting = useWorldVrPresenting(vr);
+  // Laufen in VR (#2063): in der Sitzung als Läufer über die Strecke (Ich-Ansicht), sonst das Tischmodell.
+  const vrEgo = vrLoco.view === 'ego';
+  const vrWalk = useWorldVrWalk(vr);
+  const vrWalkRef = useRef<WorldVrWalkState>({ want: false, rigYaw: 0 });
+  const comfortVignetteRef = useRef<number | null>(0);
+  const viewMode: WorldCameraMode = vrPresenting ? (vrEgo ? 'first' : 'vrDiorama') : cameraMode;
   const stageHostRef = useRef<HTMLDivElement>(null);
   const dioramaGroupRef = useRef<Group>(null);
   const terrainGroupRef = useRef<Group>(null);
@@ -1007,7 +1071,7 @@ export function RumpelStage({
 
         <RumpelController
           manager={manager}
-          cameraMode={cameraMode}
+          cameraMode={viewMode}
           clock={clock}
           ghosts={ghostMembers.length}
           inputRef={inputRef}
@@ -1025,6 +1089,11 @@ export function RumpelStage({
           runnersRef={runnersRef}
           onRound={handleRound}
           onHudUpdate={onHudUpdate}
+          vrEgo={vrEgo}
+          vrLoco={vrLoco}
+          vrWalk={vrWalk}
+          walkRef={vrWalkRef}
+          comfortVignetteRef={comfortVignetteRef}
         />
 
         <RumpelPhysics
@@ -1041,9 +1110,11 @@ export function RumpelStage({
           platformClockRef={platformClockRef}
           teleportRef={teleportRef}
         />
+        <WorldVrFollow api={vrWalk} walkRef={vrWalkRef} stateRef={physicsStateRef} />
 
         <WorldCameraRig
-          mode={cameraMode}
+          mode={viewMode}
+          comfortVignetteRef={comfortVignetteRef}
           targetRef={cameraTargetRef}
           obstaclesRef={obstaclesRef}
           dioramaGroupRef={dioramaGroupRef}
@@ -1074,10 +1145,29 @@ export function RumpelStage({
             <meshToonMaterial color="#8fb8d8" />
           </mesh>
 
-          <AvatarRig3D spec={playerFigure} poseRef={playerPoseRef} clipRef={playerClipRef} hidePerson={cameraMode === 'first'} quality={quality} showPet outline={false} />
+          <AvatarRig3D spec={playerFigure} poseRef={playerPoseRef} clipRef={playerClipRef} hidePerson={viewMode === 'first'} quality={quality} showPet outline={false} />
           <RemoteFigures members={allRemote} getRemotePoseRef={getRemotePoseRef} playerPoseRef={playerPoseRef} quality="einfach" maxFull={MAX_FULL_FIGURES} instanced hidePets />
           <VoiceMarks selfPoseRef={playerPoseRef} memberIds={remoteMembers.map((m) => m.id)} getPoseRef={getRemotePoseRef} />
         </group>
+        <WorldVrWalkScene
+          store={vr}
+          api={vrWalk}
+          showArms={vrPresenting && vrEgo && vrLoco.arms && Boolean(xrHud?.forearms)}
+          arms={
+            xrHud?.forearms
+              ? {
+                  look: vrArmLook(FIGURE_SKIN[playerFigure.skin] ?? FIGURE_SKIN[1], playerFigure.top.form, FIGURE_COLORS[playerFigure.top.color] ?? FIGURE_COLORS[5]),
+                  build: playerFigure.build,
+                  forearmsRef: xrHud.forearms as { current: { left?: VrForearm | null; right?: VrForearm | null } },
+                }
+              : null
+          }
+        />
+        {vrPresenting && xrHud && (
+          <Suspense fallback={null}>
+            <XrHudLazy {...xrHud} onCapture={(hand, captured) => manager.setXrCapture(hand, captured)} />
+          </Suspense>
+        )}
       </Canvas>
 
       <WorldTouchControls

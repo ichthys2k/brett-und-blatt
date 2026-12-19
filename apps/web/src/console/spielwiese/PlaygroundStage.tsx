@@ -3,7 +3,7 @@
  * Kombiniert WorldInputManager, WorldTouchControls, WorldCameraRig (5 Modi),
  * WorldPhysics (Rapier CharacterController), BoxBuilder-Voxel, AvatarRig3D und `WorldNet` (`MeshHostTransport`).
  */
-import { DEFAULT_FIGURE, figureFromSeed, parsePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
+import { DEFAULT_FIGURE, FIGURE_COLORS, FIGURE_SKIN, figureFromSeed, parsePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import type { RoomMessage } from '@brett-und-blatt/online';
 import {
@@ -45,7 +45,17 @@ import {
   type WorldContextMetrics,
   type WorldNetChannelMode,
   type WorldRoomBridge,
+  WorldVrFollow,
+  WorldVrWalkScene,
+  createWorldVrStore,
+  useWorldVrPresenting,
+  useWorldVrWalk,
+  type VrForearm,
+  type WorldVrStore,
+  type WorldVrWalkApi,
+  type WorldVrWalkState,
 } from '@brett-und-blatt/welt3d';
+import { DEFAULT_VR_LOCOMOTION, vrArmLook, vrMoveWorld, type VrLocomotionSettings } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { BufferAttribute, BufferGeometry, CapsuleGeometry, Group, InstancedMesh, Light, Matrix4, Mesh, MeshToonMaterial, type Object3D } from 'three';
@@ -118,6 +128,10 @@ export interface PlaygroundStageProps {
   onCameraChange: (mode: WorldCameraMode) => void;
   onReset: () => void;
   onHudUpdate: (hud: PlaygroundHudSnapshot) => void;
+  /** VR-Sitzung (#2063): Renderer-Brücke für den Knopf „In VR betreten“. */
+  vrStore?: WorldVrStore;
+  /** Laufen in VR: gemeinsame Einstellungen aller Welten. */
+  vrLoco?: VrLocomotionSettings;
 }
 
 export interface RemoteMemberAvatar {
@@ -373,6 +387,12 @@ interface ControllerProps {
   /** Posen der Nahen für Stoßerkennung und weiche Kollision (#1764, M5). */
   neighborsRef: RefObject<readonly PushNeighbor[] | null>;
   onHudUpdate: (hud: PlaygroundHudSnapshot) => void;
+  /** Laufen in VR (#2063). */
+  vrEgo: boolean;
+  vrLoco: VrLocomotionSettings;
+  vrWalk: WorldVrWalkApi;
+  walkRef: RefObject<WorldVrWalkState>;
+  comfortVignetteRef: RefObject<number | null>;
 }
 
 /** Posen von Figuren innerhalb dieser Entfernung (m) gehen als Nachbarn in die Physik (Hecht 1,1 m, Kontakt 0,7 m). */
@@ -400,6 +420,11 @@ function PlaygroundController({
   getRemotePoseRef,
   neighborsRef,
   onHudUpdate,
+  vrEgo,
+  vrLoco,
+  vrWalk,
+  walkRef,
+  comfortVignetteRef,
 }: ControllerProps) {
   const { gl, scene } = useThree();
   const prevPhysicsRef = useRef<CharacterMotionState | null>(null);
@@ -425,7 +450,12 @@ function PlaygroundController({
     lightCountRef.current = lights;
   }, [scene]);
 
-  useFrame((_, rawDt) => {
+  // Teleport gibt es nur in den Block-Welten (der Zielbogen braucht ein Raster); die Spielwiese gleitet.
+  useEffect(() => {
+    manager.setConfig({ xrMoveMode: 'smooth', xrTurnMode: vrLoco.turn });
+  }, [manager, vrLoco.turn]);
+
+  useFrame((_, rawDt, xrFrame) => {
     const dt = Number.isFinite(rawDt) && rawDt > 0 ? Math.min(rawDt, 0.1) : 1 / 60;
     timeRef.current += dt;
 
@@ -437,7 +467,22 @@ function PlaygroundController({
       latchedActionRef.current = false;
     }
 
-    const sample = manager.sample(dt);
+    const xrSession = gl.xr.isPresenting ? gl.xr.getSession() : null;
+    const sample = manager.sample(dt, xrSession as never);
+    // Ich-Ansicht in VR (#2063): „vorwärts“ ist die Blickrichtung des Kopfes; der Rig folgt der Figur nach dem Physikschritt.
+    const walk = vrWalk.begin({
+      active: vrEgo,
+      session: xrSession !== null,
+      xrFrame: xrFrame as XRFrame | undefined,
+      settings: { move: 'smooth', turn: vrLoco.turn, vignette: vrLoco.vignette },
+      dt,
+      sample: { lookYaw: sample.input.lookYaw, lookDeltaX: sample.input.lookDelta[0], comfortVignette: sample.comfortVignette, teleportAiming: false },
+      feet: physicsStateRef.current?.pos ?? PLAYGROUND_SPAWN,
+      canTeleport: false,
+      reducedMotion: prefersReducedMotion(),
+    });
+    comfortVignetteRef.current = walk.comfort ?? 0;
+    walkRef.current = { want: vrEgo, rigYaw: walk.rigYaw };
     if (sample.input.jumpPressed) latchedJumpRef.current = true;
     if (sample.input.actionPressed) latchedActionRef.current = true;
     if (sample.input.primaryPressed) {
@@ -446,7 +491,7 @@ function PlaygroundController({
       playerActionUntilRef.current = { action: 'jubeln', until: timeRef.current + 1.2 };
     }
 
-    const worldMove = projectMoveToWorld(sample.input.move, cameraMode, sample.input.lookYaw);
+    const worldMove = walk.inEgo ? vrMoveWorld(sample.input.move, walk.viewYaw) : projectMoveToWorld(sample.input.move, cameraMode, sample.input.lookYaw);
     inputRef.current = {
       moveX: worldMove.x,
       moveZ: worldMove.z,
@@ -469,7 +514,9 @@ function PlaygroundController({
       pose.motion = phys;
 
       const speedXZ = Math.hypot(phys.vel[0], phys.vel[2]);
-      if (cameraMode === 'first') {
+      if (walk.inEgo) {
+        pose.yaw = walk.viewYaw + Math.PI;
+      } else if (cameraMode === 'first') {
         pose.yaw = sample.input.lookYaw + Math.PI;
       } else if (speedXZ > 0.2) {
         const targetYaw = Math.atan2(phys.vel[0], phys.vel[2]);
@@ -678,7 +725,19 @@ export function PlaygroundStage({
   onCameraChange,
   onReset,
   onHudUpdate,
+  vrStore,
+  vrLoco = DEFAULT_VR_LOCOMOTION,
 }: PlaygroundStageProps) {
+  const ownVrStore = useMemo(() => createWorldVrStore(), []);
+  const vr = vrStore ?? ownVrStore;
+  const vrPresenting = useWorldVrPresenting(vr);
+  // Laufen in VR (#2063): in der Sitzung als Figur über die Spielwiese (Ich-Ansicht), sonst das Tischmodell.
+  const vrEgo = vrLoco.view === 'ego';
+  const vrWalk = useWorldVrWalk(vr);
+  const vrWalkRef = useRef<WorldVrWalkState>({ want: false, rigYaw: 0 });
+  const vrForearmsRef = useRef<{ left?: VrForearm | null; right?: VrForearm | null }>({});
+  const comfortVignetteRef = useRef<number | null>(0);
+  const viewMode: WorldCameraMode = vrPresenting ? (vrEgo ? 'first' : 'vrDiorama') : cameraMode;
   const stageHostRef = useRef<HTMLDivElement>(null);
   const dioramaGroupRef = useRef<Group>(null);
   const terrainGroupRef = useRef<Group>(null);
@@ -1070,8 +1129,13 @@ export function PlaygroundStage({
         <directionalLight position={[12, 18, 10]} intensity={1.05} />
 
         <PlaygroundController
+          vrEgo={vrEgo}
+          vrLoco={vrLoco}
+          vrWalk={vrWalk}
+          walkRef={vrWalkRef}
+          comfortVignetteRef={comfortVignetteRef}
           manager={manager}
-          cameraMode={cameraMode}
+          cameraMode={viewMode}
           hasLocalPet={hasLocalPet}
           inputRef={inputRef}
           physicsStateRef={physicsStateRef}
@@ -1102,9 +1166,11 @@ export function PlaygroundStage({
           platformClockRef={platformClockRef}
           teleportRef={teleportRef}
         />
+        <WorldVrFollow api={vrWalk} walkRef={vrWalkRef} stateRef={physicsStateRef} />
 
         <WorldCameraRig
-          mode={cameraMode}
+          mode={viewMode}
+          comfortVignetteRef={comfortVignetteRef}
           targetRef={cameraTargetRef}
           obstaclesRef={obstaclesRef}
           dioramaGroupRef={dioramaGroupRef}
@@ -1188,7 +1254,7 @@ export function PlaygroundStage({
             spec={playerFigure}
             poseRef={playerPoseRef}
             clipRef={playerClipRef}
-            hidePerson={cameraMode === 'first'}
+            hidePerson={viewMode === 'first'}
             quality={quality}
             showPet={true}
             outline={false}
@@ -1212,6 +1278,16 @@ export function PlaygroundStage({
             seed={0x77697274}
           />
         </group>
+        <WorldVrWalkScene
+          store={vr}
+          api={vrWalk}
+          showArms={vrPresenting && vrEgo && vrLoco.arms}
+          arms={{
+            look: vrArmLook(FIGURE_SKIN[playerFigure.skin] ?? FIGURE_SKIN[1], playerFigure.top.form, FIGURE_COLORS[playerFigure.top.color] ?? FIGURE_COLORS[5]),
+            build: playerFigure.build,
+            forearmsRef: vrForearmsRef,
+          }}
+        />
       </Canvas>
 
       <WorldTouchControls
