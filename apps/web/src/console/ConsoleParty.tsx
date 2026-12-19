@@ -1,12 +1,14 @@
 import { PARTY_EMOTES, PARTY_MAX_MEMBERS, type PartyMember } from '@brett-und-blatt/online';
 import { parsePlayerFigure } from '@brett-und-blatt/engine';
 import { canUseWebGL, figure3dQuality } from '@brett-und-blatt/figur3d/light';
-import { KnsActionRow, KnsBanner, KnsPage, KnsSection, PlayerFigure } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsBanner, KnsChoiceRow, KnsPage, KnsSection, PlayerFigure } from '@brett-und-blatt/ui';
 import { lazy, Suspense, useState } from 'react';
 import { Avatar } from '../components/Avatar';
 import { t } from '../i18n';
+import { fitsPlayers, supportsOnline } from '../lib/gameCatalog';
 import { motionAllowed } from '../lib/motionAllowed';
 import { party, usePartyState } from '../lib/party';
+import { games } from '../lib/registry';
 import { paths } from '../lib/router';
 import { ConsoleFrame } from './ConsoleFrame';
 import { ConsoleEmojiKeypad } from './ConsoleCodeEntry';
@@ -119,6 +121,7 @@ export function ConsoleParty() {
                 ))}
               </div>
             </KnsSection>
+            <PartyGameRow gameId={view.game} members={view.members.length} leader={amLeader} />
             <KnsSection title={t('party.code')} hint={t('party.invite')}>
               <p className="bub-party-code bub-roomcode">{state.code}</p>
             </KnsSection>
@@ -167,6 +170,29 @@ export function ConsoleParty() {
         )}
       </KnsPage>
     </ConsoleFrame>
+  );
+}
+
+/** Das Spiel der Party: die Leitung wählt (nur Spiele, die für alle da sind), alle anderen sehen die Wahl. */
+function PartyGameRow({ gameId, members, leader }: { gameId: string | null; members: number; leader: boolean }) {
+  const chosen = gameId ? games.find((g) => g.id === gameId) : undefined;
+  const candidates = games.filter((g) => supportsOnline(g) && fitsPlayers(g, members));
+  const label = chosen ? chosen.name : t('party.game.none');
+  return (
+    <KnsSection title={t('party.game')} hint={leader ? t('party.game.hint') : undefined}>
+      {leader ? (
+        <KnsChoiceRow<string>
+          label={t('party.game.pick')}
+          hint={chosen ? t('party.game.chosen', { name: label }) : t('party.game.fits', { n: members })}
+          value={chosen?.id ?? ''}
+          onChange={(id) => party.pick(id === '' ? null : id)}
+          mode="dialog"
+          choices={[{ value: '', label: t('party.game.clear') }, ...candidates.map((g) => ({ value: g.id, label: g.name }))]}
+        />
+      ) : (
+        <p className="bub-party-gamechoice">{chosen ? t('party.game.chosen', { name: label }) : label}</p>
+      )}
+    </KnsSection>
   );
 }
 
