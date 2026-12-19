@@ -6,12 +6,12 @@
       "balken-normal.webp",
       "balken-arm.webp"
     ],
-    "titel": "Dark Wood",
-    "autor": "Dario Barresi, Dimitrios Savva, Rico Cilliers (Poly Haven)",
-    "quelle": "https://polyhaven.com/a/dark_wood",
-    "lizenz": "CC0-1.0",
+    "titel": "Dunkler Balken (KI-Kachel)",
+    "autor": "Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil",
+    "quelle": "eigen:grafik-roh/texturen-varianten/xr-balken/v3",
+    "lizenz": "CC BY-SA 4.0",
     "px": 1024,
-    "uebernommen": "2026-11-28"
+    "uebernommen": "2026-12-19"
   },
   {
     "name": "deckenbretter",
@@ -20,12 +20,12 @@
       "deckenbretter-normal.webp",
       "deckenbretter-arm.webp"
     ],
-    "titel": "Brown Planks 05",
-    "autor": "Rob Tuytel (Poly Haven)",
-    "quelle": "https://polyhaven.com/a/brown_planks_05",
-    "lizenz": "CC0-1.0",
+    "titel": "Deckenbretter (KI-Kachel)",
+    "autor": "Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil",
+    "quelle": "eigen:grafik-roh/texturen-varianten/xr-deckenbretter/v3",
+    "lizenz": "CC BY-SA 4.0",
     "px": 1024,
-    "uebernommen": "2026-11-28"
+    "uebernommen": "2026-12-19"
   },
   {
     "name": "dielen",
@@ -34,12 +34,12 @@
       "dielen-normal.webp",
       "dielen-arm.webp"
     ],
-    "titel": "Dark Wooden Planks",
-    "autor": "Amal Kumar (Poly Haven)",
-    "quelle": "https://polyhaven.com/a/dark_wooden_planks",
-    "lizenz": "CC0-1.0",
+    "titel": "Dunkle Dielen (KI-Kachel)",
+    "autor": "Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil",
+    "quelle": "eigen:grafik-roh/texturen-varianten/xr-dielen/v3",
+    "lizenz": "CC BY-SA 4.0",
     "px": 1024,
-    "uebernommen": "2026-11-28"
+    "uebernommen": "2026-12-19"
   },
   {
     "name": "kaminstein",
@@ -48,12 +48,12 @@
       "kaminstein-normal.webp",
       "kaminstein-arm.webp"
     ],
-    "titel": "Medieval Blocks 03",
-    "autor": "Rob Tuytel (Poly Haven)",
-    "quelle": "https://polyhaven.com/a/medieval_blocks_03",
-    "lizenz": "CC0-1.0",
+    "titel": "Kaminstein (KI-Kachel)",
+    "autor": "Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil",
+    "quelle": "eigen:grafik-roh/texturen-varianten/xr-kaminstein/v4",
+    "lizenz": "CC BY-SA 4.0",
     "px": 1024,
-    "uebernommen": "2026-11-28"
+    "uebernommen": "2026-12-19"
   },
   {
     "name": "putz",
@@ -62,11 +62,11 @@
       "putz-normal.webp",
       "putz-arm.webp"
     ],
-    "titel": "Medieval Wall 01",
-    "autor": "Rob Tuytel (Poly Haven)",
-    "quelle": "https://polyhaven.com/a/medieval_wall_01",
-    "lizenz": "CC0-1.0",
+    "titel": "Taverne-Putz (KI-Kachel)",
+    "autor": "Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil",
+    "quelle": "eigen:grafik-roh/texturen-varianten/xr-putz/v1",
+    "lizenz": "CC BY-SA 4.0",
     "px": 1024,
-    "uebernommen": "2026-11-28"
+    "uebernommen": "2026-12-19"
   }
 ]

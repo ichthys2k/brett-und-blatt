@@ -74,10 +74,13 @@ describe('Kacheltexturen der VR-App (T1)', () => {
     expect(texFiles.every((f) => f.endsWith('.webp'))).toBe(true);
   });
 
-  it('jeder Eintrag: CC0 mit https-Quelle, Farbe immer dabei, in THIRD_PARTY.md genannt', () => {
+  it('jeder Eintrag: Fremdtexturen CC0 mit https-Quelle, eigene (eigen:) auch CC BY-SA 4.0, Farbe immer dabei, in THIRD_PARTY.md genannt', () => {
     for (const e of texList) {
-      expect(e.lizenz, e.name).toBe('CC0-1.0');
-      expect(e.quelle).toMatch(/^https:\/\/\S+$/);
+      if (e.quelle.startsWith('eigen:')) expect(['CC0-1.0', 'CC BY-SA 4.0'], e.name).toContain(e.lizenz);
+      else {
+        expect(e.lizenz, e.name).toBe('CC0-1.0');
+        expect(e.quelle).toMatch(/^https:\/\/\S+$/);
+      }
       expect(e.dateien).toContain(`${e.name}-farbe.webp`);
       expect(third).toContain(`- \`texturen/${e.name}-*.webp\` – `);
     }
