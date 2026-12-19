@@ -2252,6 +2252,7 @@ export class GameRoom extends DurableObject<Env> {
       worldChecks: this.env.WELT_PRUEFUNG !== '0',
       worldState: this.env.WELT_STAND !== '0',
       worldItems: this.env.WELT_BEUTE !== '0',
+      worldChest: this.env.WELT_BEUTE !== '0',
       // Sprache in Welt-Räumen nur mit Freigabe (#1873); Produktion: aus.
       worldVoice: featureOn(this.env, 'weltsprache'),
       worldChunksApart: true,

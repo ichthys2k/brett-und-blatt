@@ -119,6 +119,438 @@
         "hard"
       ]
     },
+    "ChestClientAction": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "put"
+            },
+            "item": {
+              "type": "string"
+            },
+            "count": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "act",
+            "item",
+            "count"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "take"
+            },
+            "slot": {
+              "type": "number"
+            },
+            "count": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "act",
+            "slot",
+            "count"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "split"
+            },
+            "slot": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "act",
+            "slot"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "role"
+            },
+            "member": {
+              "type": "string"
+            },
+            "role": {
+              "$ref": "#/definitions/ChestRole"
+            }
+          },
+          "required": [
+            "act",
+            "member",
+            "role"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "config"
+            },
+            "config": {
+              "type": "object",
+              "properties": {
+                "locked": {
+                  "type": "boolean",
+                  "description": "Die Leitung hat die Kiste gesperrt (alle anderen sehen nur zu)."
+                },
+                "defaultRole": {
+                  "$ref": "#/definitions/ChestRole",
+                  "description": "Rolle für alle ohne eigene Einstellung."
+                },
+                "dropbox": {
+                  "type": "boolean",
+                  "description": "Einwurfkiste: alle legen ein, nur die Leitung entnimmt."
+                },
+                "takeLimitPerHour": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Höchstmenge, die eine Person je Stunde entnehmen darf; `null` = keine Grenze."
+                },
+                "newcomerPutOnly": {
+                  "type": "boolean",
+                  "description": "Neue Mitglieder dürfen in den ersten Minuten nur einlegen."
+                }
+              }
+            }
+          },
+          "required": [
+            "act",
+            "config"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "ack"
+            },
+            "grant": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "act",
+            "grant"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "sync"
+            }
+          },
+          "required": [
+            "act"
+          ]
+        }
+      ]
+    },
+    "ChestConfig": {
+      "type": "object",
+      "properties": {
+        "locked": {
+          "type": "boolean",
+          "description": "Die Leitung hat die Kiste gesperrt (alle anderen sehen nur zu)."
+        },
+        "defaultRole": {
+          "$ref": "#/definitions/ChestRole",
+          "description": "Rolle für alle ohne eigene Einstellung."
+        },
+        "dropbox": {
+          "type": "boolean",
+          "description": "Einwurfkiste: alle legen ein, nur die Leitung entnimmt."
+        },
+        "takeLimitPerHour": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Höchstmenge, die eine Person je Stunde entnehmen darf; `null` = keine Grenze."
+        },
+        "newcomerPutOnly": {
+          "type": "boolean",
+          "description": "Neue Mitglieder dürfen in den ersten Minuten nur einlegen."
+        }
+      },
+      "required": [
+        "locked",
+        "defaultRole",
+        "dropbox",
+        "takeLimitPerHour",
+        "newcomerPutOnly"
+      ]
+    },
+    "ChestGrant": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "type": "string"
+        },
+        "item": {
+          "type": "string"
+        },
+        "count": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "op",
+        "item",
+        "count"
+      ],
+      "description": "Ein Anteil aus dem Aufteilen, der dem Mitglied noch gutzuschreiben ist (bis `ackGrant`)."
+    },
+    "ChestLogEntry": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "number"
+        },
+        "kind": {
+          "$ref": "#/definitions/ChestLogKind"
+        },
+        "by": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "item": {
+          "type": "string"
+        },
+        "count": {
+          "type": "number"
+        },
+        "target": {
+          "type": "string",
+          "description": "Bei `role`: betroffenes Mitglied und neue Rolle; bei `lock`/`config`: neuer Wert."
+        },
+        "role": {
+          "$ref": "#/definitions/ChestRole"
+        },
+        "on": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "at",
+        "kind",
+        "by",
+        "name"
+      ],
+      "description": "Ein Schritt im Verlauf; alles feste Bausteine. `by` und `target` sind Mitglieder-Kennungen, `name` der bei Eintritt gewählte Name."
+    },
+    "ChestLogKind": {
+      "type": "string",
+      "enum": [
+        "put",
+        "take",
+        "split",
+        "role",
+        "lock",
+        "config"
+      ]
+    },
+    "ChestResult": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string"
+            },
+            "ok": {
+              "type": "boolean",
+              "const": true
+            },
+            "act": {
+              "type": "string",
+              "enum": [
+                "put",
+                "take",
+                "split",
+                "role",
+                "config",
+                "sync"
+              ]
+            },
+            "item": {
+              "type": "string"
+            },
+            "count": {
+              "type": "number"
+            },
+            "repeat": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "op",
+            "ok",
+            "act"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string"
+            },
+            "ok": {
+              "type": "boolean",
+              "const": false
+            },
+            "act": {
+              "type": "string",
+              "enum": [
+                "put",
+                "take",
+                "split",
+                "role",
+                "config",
+                "sync"
+              ]
+            },
+            "why": {
+              "$ref": "#/definitions/ChestWhy"
+            },
+            "repeat": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "op",
+            "ok",
+            "act",
+            "why"
+          ]
+        }
+      ]
+    },
+    "ChestRole": {
+      "type": "string",
+      "enum": [
+        "put",
+        "take"
+      ]
+    },
+    "ChestSlot": {
+      "type": "object",
+      "properties": {
+        "item": {
+          "type": "string"
+        },
+        "count": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "item",
+        "count"
+      ]
+    },
+    "ChestView": {
+      "type": "object",
+      "properties": {
+        "slots": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/definitions/ChestSlot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "config": {
+          "$ref": "#/definitions/ChestConfig"
+        },
+        "roles": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/ChestRole"
+          }
+        },
+        "log": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ChestLogEntry"
+          }
+        },
+        "you": {
+          "type": "object",
+          "properties": {
+            "put": {
+              "type": "boolean"
+            },
+            "take": {
+              "type": "boolean"
+            },
+            "host": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "put",
+            "take",
+            "host"
+          ]
+        }
+      },
+      "required": [
+        "slots",
+        "config",
+        "roles",
+        "log",
+        "you"
+      ],
+      "description": "Zustand der Kreiskiste für einen Betrachter: Inhalt, Einstellungen, Rollen, Verlauf und seine Rechte."
+    },
+    "ChestWhy": {
+      "type": "string",
+      "enum": [
+        "locked",
+        "role",
+        "dropbox",
+        "newcomer",
+        "limit",
+        "full",
+        "empty",
+        "missing",
+        "notHost",
+        "tooFew",
+        "tooFast",
+        "notThere"
+      ]
+    },
     "ClassChatEntry": {
       "type": "object",
       "properties": {
@@ -1224,6 +1656,26 @@
             "type",
             "id",
             "op"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "worldChest"
+            },
+            "op": {
+              "type": "string"
+            },
+            "action": {
+              "$ref": "#/definitions/ChestClientAction"
+            }
+          },
+          "required": [
+            "type",
+            "op",
+            "action"
           ]
         }
       ]
@@ -2606,6 +3058,34 @@
             },
             "result": {
               "$ref": "#/definitions/WorldItemResult"
+            }
+          },
+          "required": [
+            "type",
+            "now"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "worldChest"
+            },
+            "now": {
+              "type": "number"
+            },
+            "view": {
+              "$ref": "#/definitions/ChestView"
+            },
+            "result": {
+              "$ref": "#/definitions/ChestResult"
+            },
+            "grants": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/ChestGrant"
+              }
             }
           },
           "required": [

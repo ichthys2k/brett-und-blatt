@@ -22,7 +22,7 @@ import {
   type FigureSpec,
 } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
-import type { ClassChatEntry, ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
+import type { ChestView, ClassChatEntry, ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import {
   CollectionBook,
   ContainerWindow,
@@ -196,6 +196,8 @@ import { STATION_WERKBANK, TOOL_KEYS, TOOL_TIER_COLORS, WEAR_LABELS, needsRepair
 import { createKisteNet, KISTE_STORAGE_KEY, type KisteNet } from '../kiste';
 import { KISTE_NOTICE_FULL, applyKistenLocal, containerOfSlots, kistenKeyOf, type KisteSlots } from '../kisten';
 import { applyEigeneKiste, containerOfEigene, loadEigeneKiste, saveEigeneKiste } from '../eigeneKiste';
+import { KreisKisteClient, containerOfKreis, debitBeutel, kreisStepOf, localStorageGrantLog, type ChestMessage } from '../kreisKiste';
+import { KreisKistePanel } from './KreisKistePanel';
 import { createKistenNet, type KistenAccess } from '../kistenNet';
 import { assignLeiste, isLeisteItem, LEISTE_ITEMS, loadKreislaufWithInventory, loadLeiste, onBeutelChange, sameBeutel, saveKreislaufWithInventory, saveLeiste } from '../inventar';
 import { MiningFx } from './miningFx';
@@ -428,6 +430,8 @@ export interface KloetzchenRoomConnection {
   onWorldEvent(listener: (message: { from: string; payload: string }) => void): () => void;
   /** Weltgegenstände (#2039); fehlt bei Verbindungen ohne Item-System. */
   onWorldItems?(listener: (message: WorldItemsMessage) => void): () => void;
+  /** Kreiskiste (#2040); fehlt bei Verbindungen ohne Item-System. */
+  onWorldChest?(listener: (message: ChestMessage) => void): () => void;
   leave?(): void;
 }
 
@@ -3852,7 +3856,7 @@ export function KloetzchenWorldView({
       viewer: () => {
         const room = roomForItemsRef.current?.room;
         // Öffentlich heißt: kein gemeinsamer Kreis, Dritte dürfen spät mitnehmen; im privaten Raum ist der Raum der Kreis.
-        const publicWorld = room ? room.lobby.isPublic !== false : true;
+        const publicWorld = room ? room.lobby.isPublic !== false || Boolean(room.tavern) || Boolean(room.dorf) : true;
         return { id: youItemsRef.current, group: publicWorld ? null : 'raum', publicWorld };
       },
       awaiting: [],
@@ -3864,6 +3868,7 @@ export function KloetzchenWorldView({
     };
     kreislaufBridge.fx.group.add(fx.group);
     const stop = connection.onWorldItems((message) => {
+      view.selfId = youItemsRef.current;
       const out = view.receive(message, performance.now());
       for (const it of message.appear ?? []) {
         if (it.ownerId === youItemsRef.current) bridge.awaiting = bridge.awaiting.filter((a) => a.item !== it.item);
@@ -4409,6 +4414,103 @@ export function KloetzchenWorldView({
     },
     [eigeneSlots, kreislaufBridge, kisteRefusal],
   );
+  // --- Ablegen und Kreiskiste (Item-System B, #2040): nur im geschlossenen Kreis (privater Raum, Party, Klasse) ---
+  const roomForCircle = roomState?.room ?? null;
+  // Öffentlich ist alles außer einem privaten Raum; ob der Server die Kreiskiste anbietet, zeigt erst sein Stand (`kreisView`).
+  const circleWorld = Boolean(roomForCircle) && roomForCircle!.lobby.isPublic === false && !roomForCircle!.tavern && !roomForCircle!.dorf;
+  const creditBeutel = useCallback(
+    (item: string, count: number) => {
+      if (!kreislaufBridge || count < 1 || !(ITEM_KEYS as readonly string[]).includes(item)) return;
+      kreislaufBridge.onChange(collectDrops(kreislaufBridge.stateRef.current, [{ item: item as (typeof ITEM_KEYS)[number], count }]));
+    },
+    [kreislaufBridge],
+  );
+  const kreisRef = useRef<KreisKisteClient | null>(null);
+  const [kreisView, setKreisView] = useState<ChestView | null>(null);
+  const [kreisOpen, setKreisOpen] = useState(false);
+  useEffect(() => {
+    if (!kreislaufBridge || !connection?.onWorldChest || !circleWorld) return;
+    const client = new KreisKisteClient({
+      send: (m) => connection.send(m),
+      credit: creditBeutel,
+      notice: (text) => showNotice(text, 'info'),
+      grantLog: localStorageGrantLog(),
+    });
+    kreisRef.current = client;
+    const stop = connection.onWorldChest((m: ChestMessage) => {
+      client.receive(m);
+      setKreisView(client.view);
+    });
+    const timer = window.setInterval(() => client.tick(performance.now()), 500);
+    // Stand und offene Anteile anfordern: der erste Stand kam vielleicht, bevor die Bühne zuhörte.
+    connection.send({ type: 'worldChest', op: `s${Math.floor(Math.random() * 36 ** 6).toString(36).padStart(6, '0')}`, action: { act: 'sync' } });
+    return () => {
+      stop();
+      window.clearInterval(timer);
+      client.dispose();
+      kreisRef.current = null;
+      setKreisView(null);
+      setKreisOpen(false);
+    };
+  }, [kreislaufBridge, connection, circleWorld, creditBeutel, showNotice]);
+  const kreisContainer = useMemo(() => containerOfKreis(kreisView), [kreisView]);
+  const handleKreisIntent = useCallback(
+    (intent: HudIntent) => {
+      const client = kreisRef.current;
+      if (!client || !kreislaufBridge) return;
+      const step = kreisStepOf(intent, beutelContainer, kreisContainer);
+      if (!step) return;
+      const now = performance.now();
+      if (step.kind === 'take') {
+        if (!client.take(step.slot, Math.min(step.count, 99), now)) showNotice('Zu viele Züge auf einmal – kurz warten.', 'warning');
+        return;
+      }
+      if (kreisView && !kreisView.you.put) {
+        showNotice('Die Leitung hat die Kreiskiste gesperrt.', 'warning');
+        return;
+      }
+      const count = Math.min(step.count, 99);
+      const state = kreislaufBridge.stateRef.current;
+      const next = client.canSubmit() ? debitBeutel(state.beutel, step.item, count) : null;
+      if (!next) {
+        showNotice(client.canSubmit() ? 'Das ging nicht.' : 'Zu viele Züge auf einmal – kurz warten.', 'warning');
+        return;
+      }
+      // Erst aus dem Beutel, dann der Vorgang; bei Ablehnung kommt die Menge zurück (`KreisKisteClient.receive`).
+      kreislaufBridge.onChange(withBeutel(state, next));
+      client.put(step.item, count, now);
+    },
+    [beutelContainer, kreisContainer, kreisView, kreislaufBridge, showNotice],
+  );
+  const kreisMembers = useMemo(() => (roomForCircle?.members ?? []).filter((m) => m.connected).map((m) => ({ id: m.id, name: m.name })), [roomForCircle?.members]);
+  // Ablegen in die Welt: nur wo der Raum geschlossen ist (zur Laufzeit je Raum, nicht fest); der Server prüft es noch einmal.
+  const dropOn = Boolean(kreislaufBridge?.items) && circleWorld;
+  const dropSpec = useMemo(
+    () =>
+      dropOn
+        ? {
+            label: 'In die Welt ablegen',
+            allowed: (ref: SlotRef) => ref.container === BEUTEL_ID,
+            run: (ref: SlotRef, count: number) => {
+              const bridge = kreislaufBridge;
+              const items = bridge?.items;
+              if (!bridge || !items) return;
+              const stack = beutelContainer.slots[ref.index];
+              if (!stack) return;
+              const n = Math.min(count, stack.count, 99);
+              const state = bridge.stateRef.current;
+              const next = debitBeutel(state.beutel, stack.item, n);
+              if (!next) return;
+              const at = hudPosRef.current;
+              // Erst aus dem Beutel; erscheint der Wurf nicht binnen 3 s (Server lehnt ab), geht er zurück (`awaiting`).
+              bridge.onChange(withBeutel(state, next));
+              items.send({ type: 'worldItemSpawn', items: [{ item: stack.item, count: n, pos: [at[0], at[1] + 0.6, at[2]], src: 'drop' }] });
+              items.awaiting.push({ item: stack.item, count: n, at: performance.now() });
+            },
+          }
+        : undefined,
+    [dropOn, kreislaufBridge, beutelContainer],
+  );
   // --- Bauwerkzeuge (3.E, #1845): Rahmen, Werkzeug, Vorschau und Verlauf; die Bühne setzt die Zellen nach und nach ---
   const inRoom = Boolean(code);
   const bauSelection = useMemo(() => {
@@ -4554,7 +4656,7 @@ export function KloetzchenWorldView({
     },
     [toggleMode, hasReactions, rememberSpot],
   );
-  const windowOpen = eigeneOpen || bagOpen || mapOpen || radialOpen || menuOpen || social !== null || kisteOpenKey !== null || bauRadOpen || overlayOpen;
+  const windowOpen = kreisOpen || eigeneOpen || bagOpen || mapOpen || radialOpen || menuOpen || social !== null || kisteOpenKey !== null || bauRadOpen || overlayOpen;
   useHudKeys({
     spec: hudSpec,
     mode: hudMode,
@@ -5000,6 +5102,7 @@ export function KloetzchenWorldView({
         ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Raum verlassen', onSelect: onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
       ];
   const worldItems: WorldMenuItem[] = [
+    ...(kreislaufBridge && kreisView ? [{ id: 'kreis-kiste', label: 'Kreiskiste', hint: 'Gemeinsam mit allen im Raum: Verlauf, Rollen, aufteilen', onSelect: () => setKreisOpen(true), attrs: { 'data-action': 'kreis-kiste' } }] : []),
     ...(kreislaufBridge ? [{ id: 'eigene-kiste', label: 'Eigene Kiste', hint: 'Dein Fach: nur du kommst heran, nichts verfällt', onSelect: () => setEigeneOpen(true), attrs: { 'data-action': 'eigene-kiste' } }] : []),
     ...(!variant.lobby
       ? [
@@ -5322,6 +5425,27 @@ export function KloetzchenWorldView({
               }}
             />
           )}
+          {kreisOpen && kreislaufBridge && kreisView && (
+            <ContainerWindow
+              title="Kreiskiste"
+              spec={hudSpec}
+              containers={[
+                { container: beutelContainer, label: 'Beutel', emptyText: 'Beutel leer – halte Abbauen auf Bäumen und Steinen.' },
+                { container: kreisContainer, label: 'Kreiskiste', emptyText: 'Noch leer – lege etwas für alle im Raum hinein.' },
+              ]}
+              onIntent={handleKreisIntent}
+              onClose={() => setKreisOpen(false)}
+            >
+              <KreisKistePanel
+                view={kreisView}
+                members={kreisMembers}
+                ownId={youItemsRef.current}
+                onConfig={(config) => kreisRef.current?.setConfig(config, performance.now())}
+                onRole={(member, role) => kreisRef.current?.setRole(member, role, performance.now())}
+                onSplit={(slot) => kreisRef.current?.split(slot, performance.now())}
+              />
+            </ContainerWindow>
+          )}
           {eigeneOpen && kreislaufBridge && (
             <ContainerWindow
               title="Eigene Kiste"
@@ -5332,6 +5456,7 @@ export function KloetzchenWorldView({
               ]}
               onIntent={handleEigeneIntent}
               onClose={() => setEigeneOpen(false)}
+              {...(dropSpec ? { drop: dropSpec } : {})}
             />
           )}
           {sammelbuch && <CollectionBook book={sammelbuch} onClose={() => setBookOpen(false)} />}
@@ -5349,6 +5474,7 @@ export function KloetzchenWorldView({
               // Im Raum gehen Züge mit der gemeinsamen Kiste an die Raumleitung (H4).
               onIntent={kisteView ? handleKisteIntent : () => undefined}
               onClose={() => setBagOpen(false)}
+              {...(dropSpec ? { drop: dropSpec } : {})}
               hotbar={{ slots: hotbarSlots, label: HOTBAR?.label ?? '', selected: selectedSlot, onSelect: setSelectedSlot, onAssign: assignSlot, hideCounts: !kreislaufBridge }}
               {...(kisteView
                 ? {}

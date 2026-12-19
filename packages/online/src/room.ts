@@ -35,6 +35,7 @@ import { PHRASE_RADIUS, isPhraseId, phraseTake } from './phrases';
 import { inSocialRange, isSocialType, socialEventValid, socialInviteTake, socialKindOf, socialRadius, socialReplyTake, SOCIAL_INVITE_TYPES } from './social';
 import { relayOnlySignal } from './rtcFilter';
 import { TAVERN_CAPACITY, TAVERN_HIDE_MS, TAVERN_REPORTER_MIN_MS, TavernReports } from './tavern';
+import { CircleChest, type ChestWho, type ChestAction } from './worldChest';
 import { WorldItemStore, type WorldItem, type WorldItemGone } from './worldItems';
 import { parseWorldTargets, WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
 import { WORLD_CHUNK_STORAGE_PREFIX, WorldChunkStore, worldChunkMessage, worldChunkNoticePayload, worldChunkReplyPayload, worldChunkRequestTake } from './worldChunks';
@@ -58,6 +59,7 @@ import {
   parseClientMessage,
   type AfterChoice,
   type AfterGameInfo,
+  type ChestView,
   type ClientMessage,
   type ErrorCode,
   type GameMessage,
@@ -377,6 +379,8 @@ export interface RoomDeps {
   worldChecks?: boolean;
   /** Weltgegenstände (Item-System A1, #2038): `false` schaltet sie ab (Rückschalter `WELT_BEUTE=0`); sonst an. */
   worldItems?: boolean;
+  /** Kreiskiste (#2040); `false` schaltet sie ab (Rückschalter `WELT_BEUTE=0`). */
+  worldChest?: boolean;
   /** Welt-Räume (#1672): Stand der Welt im Raum halten und Nachzüglern liefern. Fehlt oder `true`: an; `false`: aus. */
   worldState?: boolean;
   /**
@@ -512,7 +516,7 @@ export interface RoomSnapshot {
    * Stand der Welt (#1672): Startwert, Gäste-Baurecht, Kisten und Block-Änderungen. Seit WA-I1 je Chunk als Abbild
    * (`chunks`, nur ohne eigenen Speicher des Adapters); `deltas` `[cx, cy, cz, idx, block]` lesen nur noch alte Stände.
    */
-  worldState?: { seed: string | null; allowGuests: boolean; gen?: 2; deltas?: number[][]; chunks?: Record<string, number[]>; kisten?: Record<string, NonNullable<ReturnType<typeof worldKisteContainer>>> };
+  worldState?: { seed: string | null; allowGuests: boolean; gen?: 2; deltas?: number[][]; chunks?: Record<string, number[]>; kisten?: Record<string, NonNullable<ReturnType<typeof worldKisteContainer>>>; chest?: ReturnType<CircleChest['toJSON']> };
 }
 
 /**
@@ -561,6 +565,8 @@ export class Room {
   private worldChunks = new WorldChunkStore();
   /** Weltgegenstände (#2038): nur im Speicher des Raums, nie im Schnappschuss. */
   private worldItems = new WorldItemStore();
+  /** Kreiskiste (#2040): gemeinsamer Behälter des geschlossenen Kreises, vom Server gebucht. */
+  private worldChest = new CircleChest();
   /** Kreis je Mitglied in öffentlichen Welten (Party, Klasse, Freunde); in privaten Räumen ist der Raum der Kreis. */
   private worldCircles = new Map<string, string>();
   /** Eimer für Chunk-Anfragen je Mitglied (WA-I1). */
@@ -935,6 +941,7 @@ export class Room {
     if (message.type === 'xr' || message.type === 'rtc' || message.type === 'pose' || message.type === 'voice' || message.type === 'reportVoice' || message.type === 'setVoice' || message.type === 'releaseVoice') return this.receiveXr(connectionId, message);
     if (message.type === 'world' || message.type === 'worldPose' || message.type === 'worldEvent') return this.receiveWorld(connectionId, message);
     if (message.type === 'worldItemSpawn' || message.type === 'worldItemPickup') return this.receiveWorldItem(connectionId, message);
+    if (message.type === 'worldChest') return this.receiveWorldChest(connectionId, message);
     if (message.type === 'display') return this.attachDisplay(connectionId, message);
     if (isDisplay) {
       if (message.type === 'leave') return this.deps.close(connectionId);
@@ -1169,7 +1176,7 @@ export class Room {
       ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}),
       ...(this.worldRoom ? { world: true as const } : {}),
       ...(this.hub ? { hub: this.hub } : {}),
-      ...(this.worldRoom && (this.worldChunks.size > 0 || this.worldKisten.size > 0 || this.worldSeed !== null || !this.worldAllowGuests)
+      ...(this.worldRoom && (this.worldChunks.size > 0 || this.worldKisten.size > 0 || this.worldSeed !== null || !this.worldAllowGuests || this.worldChest.used)
         ? {
             worldState: {
               seed: this.worldSeed,
@@ -1177,6 +1184,7 @@ export class Room {
               ...(this.worldGen === 2 ? { gen: 2 as const } : {}),
               ...(this.worldChunks.size > 0 && !this.deps.worldChunksApart ? { chunks: this.worldChunks.toRecord() } : {}),
               ...(this.worldKisten.size > 0 ? { kisten: Object.fromEntries(this.worldKisten) } : {}),
+              ...(this.worldChest.used ? { chest: this.worldChest.toJSON() } : {}),
             },
           }
         : {}),
@@ -1217,6 +1225,7 @@ export class Room {
       room.worldGen = snapshot.worldState.gen === 2 ? 2 : null;
       room.worldAllowGuests = snapshot.worldState.allowGuests;
       room.restoreWorldState(snapshot.worldState);
+      if (snapshot.worldState.chest) room.worldChest = CircleChest.restore(snapshot.worldState.chest);
       for (const [key, c] of Object.entries(snapshot.worldState.kisten ?? {})) {
         const clean = worldKisteContainer({ containers: { [WORLD_KISTE_CONTAINER]: c } });
         if (clean && room.worldKisten.size < WORLD_KISTEN_MAX && /^-?\d+,\d+,-?\d+$/.test(key)) room.worldKisten.set(key, clean);
@@ -2188,6 +2197,8 @@ export class Room {
     this.worldLimits.delete(member.id);
     this.worldItems.forget(member.id);
     this.worldCircles.delete(member.id);
+    if (this.worldChest.removeMember(member.id)) this.deps.changed?.();
+    this.broadcastChest();
     this.voiceMuted.delete(member.id);
     this.tavernReports.forget(member.id);
     this.memberSources.delete(member.id);
@@ -2903,6 +2914,7 @@ export class Room {
         this.sendWorldState(connectionId, member);
         this.sendClassChatHistory(connectionId);
         this.sendWorldItems(connectionId);
+        this.sendWorldChest(connectionId, member);
       }
       return;
     }
@@ -3008,6 +3020,83 @@ export class Room {
   setWorldCircle(memberId: string, group: string | null): void {
     if (group === null) this.worldCircles.delete(memberId);
     else this.worldCircles.set(memberId, group.slice(0, 48));
+  }
+
+
+  /** Kreiskiste nur in geschlossenen Welt-Räumen (privater Raum, Party, Klasse): nie öffentlich, nie im Dorf. */
+  private get chestAllowed(): boolean {
+    return this.worldRoom && this.deps.worldChest !== false && !this.publicWorld;
+  }
+
+  private chestWho(member: Member): ChestWho {
+    return { id: member.id, name: member.name.slice(0, 40), host: member.id === this.hostId, joinedAt: member.joinedAt };
+  }
+
+  private chestView(member: Member, now: number): ChestView {
+    const c = this.worldChest;
+    return { slots: c.slots.map((s) => (s ? { ...s } : null)), config: { ...c.config }, roles: Object.fromEntries(c.roles), log: c.log.map((l) => ({ ...l })), you: c.rightsOf(this.chestWho(member), now) };
+  }
+
+  /** Anwesende Welten-Teilnehmer (für das Aufteilen und die Verteilung des Standes). */
+  private chestPresent(): Member[] {
+    return [...this.members.values()].filter((m) => this.isWorldMember(m));
+  }
+
+  private sendWorldChest(connectionId: string, member: Member): void {
+    if (!this.chestAllowed) return;
+    const now = this.deps.now();
+    const grants = this.worldChest.pendingGrants(member.id);
+    this.deps.send(connectionId, { type: 'worldChest', now, view: this.chestView(member, now), ...(grants.length > 0 ? { grants } : {}) });
+  }
+
+  /** Neuer Stand an alle Anwesenden, je mit den eigenen Rechten. */
+  private broadcastChest(): void {
+    if (!this.chestAllowed) return;
+    const now = this.deps.now();
+    for (const m of this.members.values()) {
+      const view = this.chestView(m, now);
+      for (const connection of m.connections) if (this.worldConnections.has(connection)) this.deps.send(connection, { type: 'worldChest', now, view });
+    }
+  }
+
+  /**
+   * Kreiskiste (#2040): jeder Schritt wird hier gebucht, nie im Client. Wer nicht (mehr) Mitglied und in der Welt ist, kommt nicht
+   * heran (die Prüfung steht vor jedem Schritt, ein Entfernter verliert den Zugriff sofort).
+   */
+  private receiveWorldChest(connectionId: string, message: Extract<ClientMessage, { type: 'worldChest' }>): void {
+    const memberId = this.connections.get(connectionId);
+    const member = memberId ? this.members.get(memberId) : undefined;
+    if (!member || this.displays.has(connectionId)) return this.error(connectionId, 'notAllowed', 'Erst anmelden.');
+    if (!this.chestAllowed || !this.worldConnections.has(connectionId)) return;
+    const now = this.deps.now();
+    if (this.moderated() && this.tavernReports.hiddenUntil(member.id, now) !== null) return;
+    const limits = this.worldLimits.get(member.id) ?? { pose: -WORLD_POSE_INTERVAL_MS, farAt: -WORLD_FAR_POSE_INTERVAL_MS, events: [] };
+    this.worldLimits.set(member.id, limits);
+    const a = message.action;
+    if (a.act === 'ack') {
+      this.worldChest.ackGrant(member.id, a.grant);
+      this.deps.changed?.();
+      return;
+    }
+    const events = (limits.events = limits.events.filter((t) => now - t < 1000));
+    if (events.length >= WORLD_EVENTS_PER_SECOND) {
+      this.deps.send(connectionId, { type: 'worldChest', now, result: { op: message.op, ok: false, act: a.act, why: 'tooFast' } });
+      return;
+    }
+    events.push(now);
+    if (a.act === 'sync') return this.sendWorldChest(connectionId, member);
+    const present = this.chestPresent();
+    const { result, changed, grants } = this.worldChest.act(message.op, this.chestWho(member), a as ChestAction, now, present.map((m) => ({ id: m.id, name: m.name })), (id) => this.members.has(id));
+    this.deps.send(connectionId, { type: 'worldChest', now, result });
+    for (const g of grants) {
+      const target = this.members.get(g.memberId);
+      if (!target) continue;
+      for (const connection of target.connections) if (this.worldConnections.has(connection)) this.deps.send(connection, { type: 'worldChest', now, grants: [g.grant] });
+    }
+    if (changed) {
+      this.deps.changed?.();
+      this.broadcastChest();
+    }
   }
 
   /** Liegende Gegenstände in Teilen an einen Teilnehmer schicken (Anfangsstand beim Eintritt in die Welt). */

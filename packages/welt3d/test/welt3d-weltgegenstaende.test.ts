@@ -94,6 +94,21 @@ describe('Magnet, Aufheben, Buchen', () => {
     expect(run(v, 2000 + ITEM_FLIGHT_MS + 400)).toHaveLength(0);
     expect(ITEM_MAGNET_RADIUS).toBe(3);
   });
+  it('eigene Würfe: 2 s Sperre und erst wieder aufnehmen, wenn der Werfer den Radius verlassen hat', () => {
+    const v = new WorldItemsView(() => 0.5);
+    v.selfId = 'ich';
+    v.receive({ now: 1000, appear: [item({ id: 'wurf', src: 'drop', pos: [1.5, 0.5, 0.5] }), item({ id: 'fund', src: 'mine', pos: [1.5, 0.5, 1.5] })] }, 1000);
+    run(v, 2000);
+    expect(v.get('fund')!.flight).not.toBeNull(); // andere Beute fliegt sofort
+    run(v, 2900);
+    expect(v.get('wurf')!.flight).toBeNull(); // Sperre
+    run(v, 3100);
+    expect(v.get('wurf')!.flight).toBeNull(); // nach der Sperre, aber noch im Radius: bleibt liegen
+    run(v, 3200, [40, 0, 0.5]);
+    run(v, 3300);
+    expect(v.get('wurf')!.flight).not.toBeNull(); // verlassen und zurück: wieder aufnehmen
+  });
+
   it('bucht erst bei ok, nie bei repeat, nie bei unbekannter op', () => {
     const v = new WorldItemsView();
     v.receive({ now: 1000, appear: [item()] }, 1000);

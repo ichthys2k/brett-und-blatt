@@ -584,3 +584,12 @@
   flex-wrap: wrap;
   gap: 0.3rem;
 }
+
+/* Kreiskiste (Item-System B, #2040): Verlauf und Leitung unter den Plätzen */
+.kzl-kreis { display: grid; gap: 0.5rem; margin-top: 0.75rem; }
+.kzl-kreis-titel { margin: 0.25rem 0 0; font-size: 1rem; }
+.kzl-kreis-hinweis { margin: 0; font-weight: 600; }
+.kzl-kreis-verlauf, .kzl-kreis-rollen { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; }
+.kzl-kreis-rollen { list-style: none; padding-left: 0; }
+.kzl-kreis-rollen li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.kzl-kreis-zeile { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }

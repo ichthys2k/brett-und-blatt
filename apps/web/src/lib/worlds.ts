@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import type { PeopleBandProps, WorldMenuItem } from '@brett-und-blatt/hud';
 import type { QuestChipData } from '@brett-und-blatt/hud/light';
 import type { FigureSpec, LearnItem } from '@brett-und-blatt/engine';
-import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
+import type { ClientMessage, RoomMessage, RtcSignal, ServerMessage } from '@brett-und-blatt/online';
 import type { SoundName } from '@brett-und-blatt/ui';
 import type { WorldItemsMessage, WorldInfo, WorldReaction, WorldReactionChoice, WorldRunHooks } from '@brett-und-blatt/welt3d/light';
 
@@ -27,6 +27,8 @@ export interface WorldRoomConnectionLike {
   onWorldEvent(listener: (message: { from: string; payload: string }) => void): () => void;
   /** Weltgegenstände (#2039); fehlt bei Verbindungen ohne Item-System. */
   onWorldItems?(listener: (message: WorldItemsMessage) => void): () => void;
+  /** Kreiskiste (#2040); fehlt bei Verbindungen ohne Item-System. */
+  onWorldChest?(listener: (message: Extract<ServerMessage, { type: 'worldChest' }>) => void): () => void;
   leave?(): void;
 }
 
