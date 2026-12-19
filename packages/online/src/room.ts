@@ -36,6 +36,7 @@ import { inSocialRange, isSocialType, socialEventValid, socialInviteTake, social
 import { relayOnlySignal } from './rtcFilter';
 import { TAVERN_CAPACITY, TAVERN_HIDE_MS, TAVERN_REPORTER_MIN_MS, TavernReports } from './tavern';
 import { CircleChest, type ChestWho, type ChestAction } from './worldChest';
+import { TradeBook, TRADE_STAY_RADIUS, type TradeAction, type TradeContext } from './worldTrade';
 import { WorldItemStore, type WorldItem, type WorldItemGone } from './worldItems';
 import { parseWorldTargets, WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
 import { WORLD_CHUNK_STORAGE_PREFIX, WorldChunkStore, worldChunkMessage, worldChunkNoticePayload, worldChunkReplyPayload, worldChunkRequestTake } from './worldChunks';
@@ -381,6 +382,8 @@ export interface RoomDeps {
   worldItems?: boolean;
   /** Kreiskiste (#2040); `false` schaltet sie ab (Rückschalter `WELT_BEUTE=0`). */
   worldChest?: boolean;
+  /** Tauschfenster (#2041, Schalter `welten-tausch` aus `features.ts`): nur bei `true`; fehlt oder `false`: aus. */
+  worldTrade?: boolean;
   /** Welt-Räume (#1672): Stand der Welt im Raum halten und Nachzüglern liefern. Fehlt oder `true`: an; `false`: aus. */
   worldState?: boolean;
   /**
@@ -516,7 +519,7 @@ export interface RoomSnapshot {
    * Stand der Welt (#1672): Startwert, Gäste-Baurecht, Kisten und Block-Änderungen. Seit WA-I1 je Chunk als Abbild
    * (`chunks`, nur ohne eigenen Speicher des Adapters); `deltas` `[cx, cy, cz, idx, block]` lesen nur noch alte Stände.
    */
-  worldState?: { seed: string | null; allowGuests: boolean; gen?: 2; deltas?: number[][]; chunks?: Record<string, number[]>; kisten?: Record<string, NonNullable<ReturnType<typeof worldKisteContainer>>>; chest?: ReturnType<CircleChest['toJSON']> };
+  worldState?: { seed: string | null; allowGuests: boolean; gen?: 2; deltas?: number[][]; chunks?: Record<string, number[]>; kisten?: Record<string, NonNullable<ReturnType<typeof worldKisteContainer>>>; chest?: ReturnType<CircleChest['toJSON']>; trade?: ReturnType<TradeBook['toJSON']> };
 }
 
 /**
@@ -567,6 +570,7 @@ export class Room {
   private worldItems = new WorldItemStore();
   /** Kreiskiste (#2040): gemeinsamer Behälter des geschlossenen Kreises, vom Server gebucht. */
   private worldChest = new CircleChest();
+  private worldTrade = new TradeBook();
   /** Kreis je Mitglied in öffentlichen Welten (Party, Klasse, Freunde); in privaten Räumen ist der Raum der Kreis. */
   private worldCircles = new Map<string, string>();
   /** Eimer für Chunk-Anfragen je Mitglied (WA-I1). */
@@ -922,6 +926,7 @@ export class Room {
     const member = memberId ? this.members.get(memberId) : undefined;
     if (!member) return;
     member.connections.delete(connectionId);
+    if (droppedWorld && !this.isWorldMember(member)) this.applyTradeEnd(this.worldTrade.abort(member.id, this.deps.now()));
     if (wasRtc && member.connections.size > 0) this.broadcastRoom();
     if (member.connections.size === 0) {
       member.disconnectedAt = this.deps.now();
@@ -942,6 +947,7 @@ export class Room {
     if (message.type === 'world' || message.type === 'worldPose' || message.type === 'worldEvent') return this.receiveWorld(connectionId, message);
     if (message.type === 'worldItemSpawn' || message.type === 'worldItemPickup') return this.receiveWorldItem(connectionId, message);
     if (message.type === 'worldChest') return this.receiveWorldChest(connectionId, message);
+    if (message.type === 'worldTrade') return this.receiveWorldTrade(connectionId, message);
     if (message.type === 'display') return this.attachDisplay(connectionId, message);
     if (isDisplay) {
       if (message.type === 'leave') return this.deps.close(connectionId);
@@ -1176,7 +1182,7 @@ export class Room {
       ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}),
       ...(this.worldRoom ? { world: true as const } : {}),
       ...(this.hub ? { hub: this.hub } : {}),
-      ...(this.worldRoom && (this.worldChunks.size > 0 || this.worldKisten.size > 0 || this.worldSeed !== null || !this.worldAllowGuests || this.worldChest.used)
+      ...(this.worldRoom && (this.worldChunks.size > 0 || this.worldKisten.size > 0 || this.worldSeed !== null || !this.worldAllowGuests || this.worldChest.used || this.worldTrade.used)
         ? {
             worldState: {
               seed: this.worldSeed,
@@ -1185,6 +1191,7 @@ export class Room {
               ...(this.worldChunks.size > 0 && !this.deps.worldChunksApart ? { chunks: this.worldChunks.toRecord() } : {}),
               ...(this.worldKisten.size > 0 ? { kisten: Object.fromEntries(this.worldKisten) } : {}),
               ...(this.worldChest.used ? { chest: this.worldChest.toJSON() } : {}),
+              ...(this.worldTrade.used ? { trade: this.worldTrade.toJSON() } : {}),
             },
           }
         : {}),
@@ -1226,6 +1233,7 @@ export class Room {
       room.worldAllowGuests = snapshot.worldState.allowGuests;
       room.restoreWorldState(snapshot.worldState);
       if (snapshot.worldState.chest) room.worldChest = CircleChest.restore(snapshot.worldState.chest);
+      if (snapshot.worldState.trade) room.worldTrade = TradeBook.restore(snapshot.worldState.trade);
       for (const [key, c] of Object.entries(snapshot.worldState.kisten ?? {})) {
         const clean = worldKisteContainer({ containers: { [WORLD_KISTE_CONTAINER]: c } });
         if (clean && room.worldKisten.size < WORLD_KISTEN_MAX && /^-?\d+,\d+,-?\d+$/.test(key)) room.worldKisten.set(key, clean);
@@ -2199,6 +2207,7 @@ export class Room {
     this.worldCircles.delete(member.id);
     if (this.worldChest.removeMember(member.id)) this.deps.changed?.();
     this.broadcastChest();
+    this.applyTradeEnd(this.worldTrade.removeMember(member.id, this.deps.now()));
     this.voiceMuted.delete(member.id);
     this.tavernReports.forget(member.id);
     this.memberSources.delete(member.id);
@@ -2915,6 +2924,7 @@ export class Room {
         this.sendClassChatHistory(connectionId);
         this.sendWorldItems(connectionId);
         this.sendWorldChest(connectionId, member);
+        this.sendWorldTrade(connectionId, member);
       }
       return;
     }
@@ -3097,6 +3107,97 @@ export class Room {
       this.deps.changed?.();
       this.broadcastChest();
     }
+  }
+
+  /** Tauschfenster nur in geschlossenen Welt-Räumen und nur mit Schalter (nie öffentlich, nie im Dorf). */
+  private get tradeAllowed(): boolean {
+    return this.worldRoom && this.deps.worldTrade === true && !this.publicWorld;
+  }
+
+  private sendToWorldConnections(memberId: string, message: ServerMessage): void {
+    const m = this.members.get(memberId);
+    if (!m) return;
+    for (const connection of m.connections) if (this.worldConnections.has(connection)) this.deps.send(connection, message);
+  }
+
+  private sendWorldTrade(connectionId: string, member: Member): void {
+    if (!this.tradeAllowed) return;
+    const now = this.deps.now();
+    this.applyTradeEnd(this.worldTrade.expire(now));
+    const grants = this.worldTrade.pendingGrants(member.id);
+    this.deps.send(connectionId, { type: 'worldTrade', now, view: this.worldTrade.viewFor(member.id, now), ...(grants.length > 0 ? { grants } : {}) });
+  }
+
+  /** Neuer Stand und neue Anteile an die betroffenen Mitglieder. */
+  private applyTradeEnd(out: { touched: string[]; grants: { memberId: string; grant: import('./worldChest').ChestGrant }[] }): void {
+    if (out.touched.length === 0 && out.grants.length === 0) return;
+    const now = this.deps.now();
+    this.deps.changed?.();
+    const ids = new Set([...out.touched, ...out.grants.map((g) => g.memberId)]);
+    for (const id of ids) {
+      const grants = out.grants.filter((g) => g.memberId === id).map((g) => g.grant);
+      this.sendToWorldConnections(id, { type: 'worldTrade', now, view: this.worldTrade.viewFor(id, now), ...(grants.length > 0 ? { grants } : {}) });
+    }
+  }
+
+  /** Wer sich im laufenden Tausch zu weit vom Partner entfernt, bricht ihn ab (alles geht zurück). */
+  private tradeStayCheck(memberId: string): void {
+    if (!this.tradeAllowed || this.worldTrade.open === 0) return;
+    const partner = this.worldTrade.partnerOf(memberId);
+    if (!partner) return;
+    const d = this.distanceBetween(memberId, partner);
+    if (d !== null && d > TRADE_STAY_RADIUS) this.applyTradeEnd(this.worldTrade.abort(memberId, this.deps.now()));
+  }
+
+  private distanceBetween(a: string, b: string): number | null {
+    const pa = this.worldPositions.get(a);
+    const pb = this.worldPositions.get(b);
+    return pa && pb ? Math.hypot(pa[0] - pb[0], pa[1] - pb[1]) : null;
+  }
+
+  /**
+   * Tauschfenster (#2041): jeder Schritt wird hier gebucht, nie im Client. Nur im geschlossenen Raum, nur mit Schalter, nur für
+   * Mitglieder in der Welt, die nicht gemeldet und ausgeblendet sind; Ratenbegrenzung wie bei der Kreiskiste.
+   */
+  private receiveWorldTrade(connectionId: string, message: Extract<ClientMessage, { type: 'worldTrade' }>): void {
+    const memberId = this.connections.get(connectionId);
+    const member = memberId ? this.members.get(memberId) : undefined;
+    if (!member || this.displays.has(connectionId)) return this.error(connectionId, 'notAllowed', 'Erst anmelden.');
+    if (!this.worldConnections.has(connectionId)) return;
+    const now = this.deps.now();
+    const a = message.action;
+    if (!this.tradeAllowed) {
+      // Aus oder öffentlich: sagt es dem Absender und tut nichts (ein Anteil gibt es dann ohnehin nicht).
+      if (a.act !== 'ack' && a.act !== 'sync') this.deps.send(connectionId, { type: 'worldTrade', now, result: { op: message.op, ok: false, act: a.act, why: 'off' } });
+      return;
+    }
+    if (this.moderated() && this.tavernReports.hiddenUntil(member.id, now) !== null) return;
+    const limits = this.worldLimits.get(member.id) ?? { pose: -WORLD_POSE_INTERVAL_MS, farAt: -WORLD_FAR_POSE_INTERVAL_MS, events: [] };
+    this.worldLimits.set(member.id, limits);
+    if (a.act === 'ack') {
+      this.worldTrade.ackGrant(member.id, a.grant);
+      this.deps.changed?.();
+      return;
+    }
+    const events = (limits.events = limits.events.filter((t) => now - t < 1000));
+    if (events.length >= WORLD_EVENTS_PER_SECOND) {
+      this.deps.send(connectionId, { type: 'worldTrade', now, result: { op: message.op, ok: false, act: a.act, why: 'tooFast' } });
+      return;
+    }
+    events.push(now);
+    if (a.act === 'sync') return this.sendWorldTrade(connectionId, member);
+    const ctx: TradeContext = {
+      now,
+      present: (id) => {
+        const other = this.members.get(id);
+        return !!other && this.isWorldMember(other) && !(this.moderated() && this.tavernReports.hiddenUntil(id, now) !== null);
+      },
+      nameOf: (id) => (this.members.get(id)?.name ?? '').slice(0, 40),
+      distance: (x, y) => this.distanceBetween(x, y),
+    };
+    const out = this.worldTrade.act(message.op, { id: member.id, name: member.name.slice(0, 40) }, a as TradeAction, ctx);
+    this.deps.send(connectionId, { type: 'worldTrade', now, result: out.result });
+    this.applyTradeEnd({ touched: out.touched, grants: out.grants });
   }
 
   /** Liegende Gegenstände in Teilen an einen Teilnehmer schicken (Anfangsstand beim Eintritt in die Welt). */
@@ -3379,7 +3480,10 @@ export class Room {
    */
   private relayWorldPose(from: Member, packet: string, limits: { pose: number; farAt: number }, now: number): void {
     const pos = worldPosePosition(packet);
-    if (pos) this.worldPositions.set(from.id, pos);
+    if (pos) {
+      this.worldPositions.set(from.id, pos);
+      this.tradeStayCheck(from.id);
+    }
     const here = pos ?? this.worldPositions.get(from.id) ?? null;
     const sendFar = now - limits.farAt >= WORLD_FAR_POSE_INTERVAL_MS;
     let sentFar = false;

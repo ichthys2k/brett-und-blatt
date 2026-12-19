@@ -1677,6 +1677,26 @@
             "op",
             "action"
           ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "worldTrade"
+            },
+            "op": {
+              "type": "string"
+            },
+            "action": {
+              "$ref": "#/definitions/TradeClientAction"
+            }
+          },
+          "required": [
+            "type",
+            "op",
+            "action"
+          ]
         }
       ]
     },
@@ -3098,6 +3118,34 @@
           "properties": {
             "type": {
               "type": "string",
+              "const": "worldTrade"
+            },
+            "now": {
+              "type": "number"
+            },
+            "view": {
+              "$ref": "#/definitions/TradeView"
+            },
+            "result": {
+              "$ref": "#/definitions/TradeResult"
+            },
+            "grants": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/ChestGrant"
+              }
+            }
+          },
+          "required": [
+            "type",
+            "now"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
               "const": "classChat"
             },
             "entries": {
@@ -3299,6 +3347,408 @@
         "relaxed",
         "normal",
         "fast"
+      ]
+    },
+    "TradeActName": {
+      "type": "string",
+      "enum": [
+        "invite",
+        "accept",
+        "decline",
+        "offer",
+        "withdraw",
+        "confirm",
+        "cancel",
+        "ack",
+        "sync"
+      ]
+    },
+    "TradeClientAction": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "invite"
+            },
+            "to": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "act",
+            "to"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "accept"
+            }
+          },
+          "required": [
+            "act"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "decline"
+            }
+          },
+          "required": [
+            "act"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "offer"
+            },
+            "item": {
+              "type": "string"
+            },
+            "count": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "act",
+            "item",
+            "count"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "withdraw"
+            },
+            "item": {
+              "type": "string"
+            },
+            "count": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "act",
+            "item",
+            "count"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "confirm"
+            }
+          },
+          "required": [
+            "act"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "cancel"
+            }
+          },
+          "required": [
+            "act"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "ack"
+            },
+            "grant": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "act",
+            "grant"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "act": {
+              "type": "string",
+              "const": "sync"
+            }
+          },
+          "required": [
+            "act"
+          ]
+        }
+      ]
+    },
+    "TradeLine": {
+      "type": "object",
+      "properties": {
+        "item": {
+          "type": "string"
+        },
+        "count": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "item",
+        "count"
+      ]
+    },
+    "TradeLogKind": {
+      "type": "string",
+      "enum": [
+        "done",
+        "cancelled",
+        "declined",
+        "expired"
+      ]
+    },
+    "TradeLogView": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "number"
+        },
+        "kind": {
+          "$ref": "#/definitions/TradeLogKind"
+        },
+        "partner": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ]
+        },
+        "gave": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/TradeLine"
+          }
+        },
+        "got": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/TradeLine"
+          }
+        }
+      },
+      "required": [
+        "at",
+        "kind",
+        "partner",
+        "gave",
+        "got"
+      ],
+      "description": "Eintrag des Verlaufs aus Sicht eines Mitglieds."
+    },
+    "TradeResult": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string"
+            },
+            "ok": {
+              "type": "boolean",
+              "const": true
+            },
+            "act": {
+              "$ref": "#/definitions/TradeActName"
+            },
+            "done": {
+              "type": "boolean",
+              "const": true
+            },
+            "repeat": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "op",
+            "ok",
+            "act"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string"
+            },
+            "ok": {
+              "type": "boolean",
+              "const": false
+            },
+            "act": {
+              "$ref": "#/definitions/TradeActName"
+            },
+            "why": {
+              "$ref": "#/definitions/TradeWhy"
+            },
+            "repeat": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "op",
+            "ok",
+            "act",
+            "why"
+          ]
+        }
+      ]
+    },
+    "TradeStage": {
+      "type": "string",
+      "enum": [
+        "invite",
+        "edit",
+        "review"
+      ]
+    },
+    "TradeStateView": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "partner": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ]
+        },
+        "stage": {
+          "$ref": "#/definitions/TradeStage"
+        },
+        "incoming": {
+          "type": "boolean",
+          "description": "Die Einladung gilt mir (ich kann annehmen)."
+        },
+        "mine": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/TradeLine"
+          }
+        },
+        "theirs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/TradeLine"
+          }
+        },
+        "myReady": {
+          "type": "boolean"
+        },
+        "theirReady": {
+          "type": "boolean"
+        },
+        "myFinal": {
+          "type": "boolean"
+        },
+        "theirFinal": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "partner",
+        "stage",
+        "incoming",
+        "mine",
+        "theirs",
+        "myReady",
+        "theirReady",
+        "myFinal",
+        "theirFinal"
+      ]
+    },
+    "TradeView": {
+      "type": "object",
+      "properties": {
+        "trade": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/TradeStateView"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "left": {
+          "type": "number",
+          "description": "Wie viele Tausche heute noch möglich sind."
+        },
+        "log": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/TradeLogView"
+          }
+        }
+      },
+      "required": [
+        "trade",
+        "left",
+        "log"
+      ],
+      "description": "Zustand für einen Betrachter."
+    },
+    "TradeWhy": {
+      "type": "string",
+      "enum": [
+        "off",
+        "busy",
+        "far",
+        "self",
+        "notThere",
+        "noTrade",
+        "stage",
+        "full",
+        "missing",
+        "tooFast",
+        "dayLimit",
+        "empty"
       ]
     },
     "WorldItem": {

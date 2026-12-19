@@ -225,6 +225,12 @@ export const EIGENE_KISTE_SIZE = 18;
  */
 export const KREIS_KISTE_ID = 'kreis-kiste';
 export const KREIS_KISTE_SIZE = 18;
+/**
+ * Ablage des Tauschfensters (Item-System C, #2041): zeigt nur das eigene Angebot, gebucht vom Server (`worldTrade.ts`); gilt nur
+ * im geschlossenen Kreis und nur mit Schalter `welten-tausch`.
+ */
+export const TAUSCH_ABLAGE_ID = 'tausch-ablage';
+export const TAUSCH_ABLAGE_SIZE = 6;
 
 export const KLOETZCHEN_HUD: HudSpec = {
   world: 'kloetzchenland',
@@ -240,6 +246,7 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { id: KISTENBLOCK_ID, label: 'Kiste', form: 'grid', size: KISTENBLOCK_SIZE, authority: 'host' },
     { id: EIGENE_KISTE_ID, label: 'Eigene Kiste', form: 'grid', size: EIGENE_KISTE_SIZE, authority: 'local' },
     { id: KREIS_KISTE_ID, label: 'Kreiskiste', form: 'grid', size: KREIS_KISTE_SIZE, authority: 'host' },
+    { id: TAUSCH_ABLAGE_ID, label: 'Mein Angebot', form: 'grid', size: TAUSCH_ABLAGE_SIZE, authority: 'host' },
   ],
   hotbars: [
     {
@@ -341,7 +348,8 @@ export const KLOETZCHEN_HUD: HudSpec = {
   menu: { sections: ['back', 'view', 'layout', 'room', 'restart', 'world'] },
   // Schnellverschieben zwischen Beutel und gemeinsamer Kiste (nur im Raum sichtbar); allein legt „Rüberlegen“ auf die Leiste.
   transfer: [
-    { from: BEUTEL_ID, to: [KISTE_ID, KISTENBLOCK_ID, EIGENE_KISTE_ID, KREIS_KISTE_ID] },
+    { from: BEUTEL_ID, to: [KISTE_ID, KISTENBLOCK_ID, EIGENE_KISTE_ID, KREIS_KISTE_ID, TAUSCH_ABLAGE_ID] },
+    { from: TAUSCH_ABLAGE_ID, to: [BEUTEL_ID] },
     { from: KREIS_KISTE_ID, to: [BEUTEL_ID] },
     { from: EIGENE_KISTE_ID, to: [BEUTEL_ID] },
     { from: KISTE_ID, to: [BEUTEL_ID] },

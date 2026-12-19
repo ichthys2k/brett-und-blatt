@@ -22,7 +22,7 @@ import {
   type FigureSpec,
 } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
-import type { ChestView, ClassChatEntry, ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
+import type { ChestView, ClassChatEntry, TradeView, ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import {
   CollectionBook,
   ContainerWindow,
@@ -198,6 +198,8 @@ import { KISTE_NOTICE_FULL, applyKistenLocal, containerOfSlots, kistenKeyOf, typ
 import { applyEigeneKiste, containerOfEigene, loadEigeneKiste, saveEigeneKiste } from '../eigeneKiste';
 import { KreisKisteClient, containerOfKreis, debitBeutel, kreisStepOf, localStorageGrantLog, type ChestMessage } from '../kreisKiste';
 import { KreisKistePanel } from './KreisKistePanel';
+import { TauschClient, containerOfTausch, localStorageTradeLog, tauschStepOf, type TradeMessage } from '../tausch';
+import { TauschEdit, TauschLobby, TauschReview } from './TauschPanel';
 import { createKistenNet, type KistenAccess } from '../kistenNet';
 import { assignLeiste, isLeisteItem, LEISTE_ITEMS, loadKreislaufWithInventory, loadLeiste, onBeutelChange, sameBeutel, saveKreislaufWithInventory, saveLeiste } from '../inventar';
 import { MiningFx } from './miningFx';
@@ -432,6 +434,8 @@ export interface KloetzchenRoomConnection {
   onWorldItems?(listener: (message: WorldItemsMessage) => void): () => void;
   /** Kreiskiste (#2040); fehlt bei Verbindungen ohne Item-System. */
   onWorldChest?(listener: (message: ChestMessage) => void): () => void;
+  /** Tauschfenster (#2041); fehlt bei Verbindungen ohne Item-System. */
+  onWorldTrade?(listener: (message: TradeMessage) => void): () => void;
   leave?(): void;
 }
 
@@ -3513,6 +3517,8 @@ export interface KloetzchenWorldViewProps {
    * zeigt dann „Stumm“; Ausblenden und Melden schalten die Person auch für mich stumm.
    */
   voice?: { silenced: readonly string[]; onSilence: (id: string, on: boolean) => void };
+  /** Tauschfenster unter Freunden (#2041): Schalter `welten-tausch` der Web-App; der Server prüft ihn noch einmal. */
+  tradeOn?: boolean;
 }
 
 /** Form und Farbe des Werkzeugs in der Hand. */
@@ -3585,6 +3591,7 @@ export function KloetzchenWorldView({
   onCreateGroupRoom,
   onEnterRoom,
   voice,
+  tradeOn = false,
 }: KloetzchenWorldViewProps) {
   const variant = variantProp ?? KLOETZCHEN_VARIANT;
   // HUD-Belegung: eine Ausprägung (z. B. das Dorf, G2 #1967) bringt ihre eigene mit; sonst die von Klötzchenland.
@@ -4511,6 +4518,73 @@ export function KloetzchenWorldView({
         : undefined,
     [dropOn, kreislaufBridge, beutelContainer],
   );
+  // --- Tauschfenster unter Freunden (Item-System C, #2041): nur im geschlossenen Kreis und nur mit Schalter ---
+  const tauschRef = useRef<TauschClient | null>(null);
+  const [tauschView, setTauschView] = useState<TradeView | null>(null);
+  const [tauschOpen, setTauschOpen] = useState(false);
+  useEffect(() => {
+    if (!tradeOn || !kreislaufBridge || !connection?.onWorldTrade || !circleWorld) return;
+    const client = new TauschClient({
+      send: (m) => connection.send(m),
+      credit: creditBeutel,
+      notice: (text) => showNotice(text, 'info'),
+      grantLog: localStorageTradeLog(),
+    });
+    tauschRef.current = client;
+    const stop = connection.onWorldTrade((m: TradeMessage) => {
+      const before = client.view?.trade ?? null;
+      client.receive(m);
+      const now = client.view;
+      setTauschView(now);
+      const t = now?.trade ?? null;
+      // Eine neue Einladung, die Annahme oder das Prüffenster öffnen das Fenster von selbst; Schließen bricht nichts ab.
+      if (t && (!before || before.stage !== t.stage || before.id !== t.id)) setTauschOpen(true);
+      if (!t && before) setTauschOpen(false);
+    });
+    const timer = window.setInterval(() => client.tick(performance.now()), 500);
+    client.sync();
+    return () => {
+      stop();
+      window.clearInterval(timer);
+      client.dispose();
+      tauschRef.current = null;
+      setTauschView(null);
+      setTauschOpen(false);
+    };
+  }, [tradeOn, kreislaufBridge, connection, circleWorld, creditBeutel, showNotice]);
+  const tauschContainer = useMemo(() => containerOfTausch(tauschView?.trade?.mine), [tauschView]);
+  const handleTauschIntent = useCallback(
+    (intent: HudIntent) => {
+      const client = tauschRef.current;
+      if (!client || !kreislaufBridge) return;
+      const step = tauschStepOf(intent, beutelContainer, tauschContainer);
+      if (!step) return;
+      const now = performance.now();
+      const count = Math.min(step.count, 99);
+      if (step.kind === 'withdraw') {
+        if (!client.withdraw(step.item, count, now)) showNotice('Zu viele Züge auf einmal – kurz warten.', 'warning');
+        return;
+      }
+      const state = kreislaufBridge.stateRef.current;
+      const next = client.canSubmit() ? debitBeutel(state.beutel, step.item, count) : null;
+      if (!next) {
+        showNotice(client.canSubmit() ? 'Das ging nicht.' : 'Zu viele Züge auf einmal – kurz warten.', 'warning');
+        return;
+      }
+      // Erst aus dem Beutel, dann der Vorgang; bei Ablehnung kommt die Menge zurück (`TauschClient.receive`).
+      kreislaufBridge.onChange(withBeutel(state, next));
+      client.offer(step.item, count, now);
+    },
+    [beutelContainer, tauschContainer, kreislaufBridge, showNotice],
+  );
+  const reportPerson = useCallback(
+    (id: string) => {
+      connection?.send({ type: 'reportMember', member: id });
+      setReportedPeople((cur) => new Set(cur).add(id));
+      setHiddenPeople((cur) => (cur.has(id) ? cur : toggleHidden(cur, id)));
+    },
+    [connection],
+  );
   // --- Bauwerkzeuge (3.E, #1845): Rahmen, Werkzeug, Vorschau und Verlauf; die Bühne setzt die Zellen nach und nach ---
   const inRoom = Boolean(code);
   const bauSelection = useMemo(() => {
@@ -4656,7 +4730,7 @@ export function KloetzchenWorldView({
     },
     [toggleMode, hasReactions, rememberSpot],
   );
-  const windowOpen = kreisOpen || eigeneOpen || bagOpen || mapOpen || radialOpen || menuOpen || social !== null || kisteOpenKey !== null || bauRadOpen || overlayOpen;
+  const windowOpen = tauschOpen || kreisOpen || eigeneOpen || bagOpen || mapOpen || radialOpen || menuOpen || social !== null || kisteOpenKey !== null || bauRadOpen || overlayOpen;
   useHudKeys({
     spec: hudSpec,
     mode: hudMode,
@@ -5102,6 +5176,7 @@ export function KloetzchenWorldView({
         ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Raum verlassen', onSelect: onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
       ];
   const worldItems: WorldMenuItem[] = [
+    ...(kreislaufBridge && tauschView ? [{ id: 'tauschen', label: 'Tauschen', hint: 'Mit einem Freund im Raum tauschen: ihr legt beide etwas hinein und bestätigt zweimal', onSelect: () => setTauschOpen(true), attrs: { 'data-action': 'tauschen' } }] : []),
     ...(kreislaufBridge && kreisView ? [{ id: 'kreis-kiste', label: 'Kreiskiste', hint: 'Gemeinsam mit allen im Raum: Verlauf, Rollen, aufteilen', onSelect: () => setKreisOpen(true), attrs: { 'data-action': 'kreis-kiste' } }] : []),
     ...(kreislaufBridge ? [{ id: 'eigene-kiste', label: 'Eigene Kiste', hint: 'Dein Fach: nur du kommst heran, nichts verfällt', onSelect: () => setEigeneOpen(true), attrs: { 'data-action': 'eigene-kiste' } }] : []),
     ...(!variant.lobby
@@ -5425,6 +5500,43 @@ export function KloetzchenWorldView({
               }}
             />
           )}
+          {tauschOpen && kreislaufBridge && tauschView && (() => {
+            const t = tauschView.trade;
+            const client = tauschRef.current;
+            const stamp = () => performance.now();
+            if (!t || t.stage === 'invite') {
+              return (
+                <TauschLobby
+                  view={tauschView}
+                  members={kreisMembers}
+                  ownId={youItemsRef.current}
+                  onInvite={(id) => client?.invite(id, stamp())}
+                  onAccept={() => client?.accept(stamp())}
+                  onDecline={() => client?.decline(stamp())}
+                  onCancel={() => client?.cancel(stamp())}
+                  onReport={reportPerson}
+                  onClose={() => setTauschOpen(false)}
+                />
+              );
+            }
+            if (t.stage === 'review') {
+              return <TauschReview view={tauschView} onConfirm={() => client?.confirm(stamp())} onCancel={() => client?.cancel(stamp())} onClose={() => setTauschOpen(false)} />;
+            }
+            return (
+              <ContainerWindow
+                title={`Tauschen mit ${t.partner.name}`}
+                spec={hudSpec}
+                containers={[
+                  { container: beutelContainer, label: 'Beutel', emptyText: 'Beutel leer.' },
+                  { container: tauschContainer, label: 'Mein Angebot', emptyText: 'Lege etwas aus dem Beutel hinein.' },
+                ]}
+                onIntent={handleTauschIntent}
+                onClose={() => setTauschOpen(false)}
+              >
+                <TauschEdit view={tauschView} onConfirm={() => client?.confirm(stamp())} onCancel={() => client?.cancel(stamp())} onReport={reportPerson} />
+              </ContainerWindow>
+            );
+          })()}
           {kreisOpen && kreislaufBridge && kreisView && (
             <ContainerWindow
               title="Kreiskiste"

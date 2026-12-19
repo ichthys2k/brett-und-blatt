@@ -2253,6 +2253,8 @@ export class GameRoom extends DurableObject<Env> {
       worldState: this.env.WELT_STAND !== '0',
       worldItems: this.env.WELT_BEUTE !== '0',
       worldChest: this.env.WELT_BEUTE !== '0',
+      // Tauschfenster unter Freunden (#2041) nur mit Freigabe; Produktion: aus.
+      worldTrade: featureOn(this.env, 'welten-tausch'),
       // Sprache in Welt-Räumen nur mit Freigabe (#1873); Produktion: aus.
       worldVoice: featureOn(this.env, 'weltsprache'),
       worldChunksApart: true,
