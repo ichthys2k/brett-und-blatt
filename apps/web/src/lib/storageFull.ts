@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 /*
  * Meldung „Speicher voll“ (WEB-K-4): Schlägt `localStorage.setItem` fehl (Quota, Privatmodus), geht der neue Stand verloren – es gibt
- * keinen Zwischenspeicher im Arbeitsspeicher. Die Stores melden das hier, der Meldungsstapel der Konsole (`console/Notices.tsx`)
+ * keinen Zwischenspeicher im Arbeitsspeicher (Bibliothek, Lernbuch und Notizen halten den Stand seit #1935 bis zum Neuladen im Speicher). Die Stores melden das hier, der Meldungsstapel der Konsole (`console/Notices.tsx`)
  * zeigt es an, damit Bibliothek, Lernbuch und Notizen nicht lautlos verschwinden.
  */
 let failed = false;

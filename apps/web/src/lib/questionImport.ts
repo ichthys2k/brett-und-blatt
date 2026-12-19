@@ -1,4 +1,5 @@
 import { convertQuestionBanks, type QuestionImportConversion } from '@brett-und-blatt/engine';
+import { csvDelimiter, readQuestionCsv } from '@brett-und-blatt/engine/fragenexport';
 
 /*
  * Fragen-Import (#1767): Liest Fragenbanken aus Kahoot, Blooket, Quizlet, Moodle, QTI (Canvas, Brightspace, Blackboard), Respondus u. a.
@@ -51,13 +52,23 @@ const WORDING: Record<string, string> = {
 };
 
 /** Liest eine Fragen-Datei und wandelt sie um. Wirft `QuestionImportError` mit einer Meldung für die Oberfläche. */
-export async function readQuestionImport(file: { name: string; bytes: Uint8Array }): Promise<QuestionImportReading> {
+export async function readQuestionImport(file: { name: string; bytes: Uint8Array }, options: { format?: string } = {}): Promise<QuestionImportReading> {
   if (file.bytes.length > QUESTION_FILE_MAX) throw new QuestionImportError(`Die Datei ist größer als ${QUESTION_FILE_LIMIT_TEXT}.`);
+  const base = file.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim();
+  // Die CSV-Tabelle aus „Lernpaket ausgeben“ braucht die Bibliothek nicht.
+  if (!options.format && /\.(csv|txt)$/i.test(file.name) && file.bytes[0] !== 0x50) {
+    const content = new TextDecoder().decode(file.bytes);
+    if (csvDelimiter(content)) {
+      const bank = readQuestionCsv(content, file.name)!;
+      const convert = (name: string | undefined) => convertQuestionBanks([bank], [], name, { shortAnswerAsPairs: true });
+      return { ...convert(base || undefined), formatLabel: 'CSV-Tabelle', fileName: file.name, convert };
+    }
+  }
   const lib = await import('@teacherdotdev/question-commons');
   let reading;
   try {
     try {
-      reading = await lib.readQuestionFile(file);
+      reading = await lib.readQuestionFile(file, options.format ? ({ format: options.format } as never) : undefined);
     } catch (error) {
       // Quizlet-Exporte sehen aus wie jede Zwei-Spalten-Datei und werden nur auf Wunsch gelesen: als Letztes versuchen.
       if (!(error instanceof lib.QuestionFileError) || error.code !== 'not-recognized' || !/\.(txt|tsv|csv)$/i.test(file.name)) throw error;
@@ -67,7 +78,6 @@ export async function readQuestionImport(file: { name: string; bytes: Uint8Array
     if (error instanceof lib.QuestionFileError) throw new QuestionImportError(WORDING[error.code] ?? error.message);
     throw new QuestionImportError('Die Datei konnte nicht gelesen werden. Sie ist vermutlich beschädigt.');
   }
-  const base = file.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim();
   const convert = (name: string | undefined) => convertQuestionBanks(reading.banks, reading.issues, name, { shortAnswerAsPairs: reading.format === 'quizlet' });
   return { ...convert(base || undefined), formatLabel: FORMAT_NAME[reading.format] ?? reading.format, fileName: file.name, convert };
 }

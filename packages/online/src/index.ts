@@ -120,6 +120,7 @@ export * from './features';
 export * from './redeem';
 export * from './mailbox';
 export {
+  PARTY_EMOTES,
   PARTY_IDLE_MS,
   PARTY_KEY_PATTERN,
   PARTY_MAX_MEMBERS,
@@ -127,6 +128,7 @@ export {
   parsePartyMessage,
   type PartyClientMessage,
   type PartyDeps,
+  type PartyEmote,
   type PartyMember,
   type PartyServerMessage,
   type PartySnapshot,

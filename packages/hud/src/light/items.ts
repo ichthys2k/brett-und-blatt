@@ -19,6 +19,8 @@ export const POUCH_MAX = 9999;
 export type HudIcon =
   | { kind: 'swatch'; color: string }
   | { kind: 'glyph'; name: string }
+  /** Farbiges Mini-Icon aus `@brett-und-blatt/ui/farbig` (#1910), z. B. `holz`, `befehl-bauen`. */
+  | { kind: 'item'; name: string }
   | { kind: 'image'; src: string };
 
 export interface ItemDef {

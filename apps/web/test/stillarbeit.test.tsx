@@ -32,7 +32,10 @@ const { questView, questContractChecks, MAX_ANIMALS, DEFAULT_CALM_SETTINGS } = a
 const { questMeadowHref } = await import('../src/console/quests/questBook');
 const { FEATURES, FEATURE_NAMES, featuresFromEnv } = await import('../../../packages/online/src');
 const { ConsoleStillarbeit } = await import('../src/console/stillarbeit/ConsoleStillarbeit');
-const { Meadow } = await import('../src/console/stillarbeit/Meadow');
+const { Meadow, petGait } = await import('../src/console/stillarbeit/Meadow');
+const { recentCompanions } = await import('../src/lib/stillCompanions');
+const { passBook } = await import('../src/lib/passes');
+const { figureFromSeed, withPassPet, passPet } = await import('../../../packages/engine/src');
 
 const quest = BUILTIN_QUESTS.find((q) => q.id === 'stille:wiese')!;
 
@@ -43,7 +46,7 @@ describe('Stand der Wiese (#1771)', () => {
   });
 
   it('lädt ohne Speicher den Standard und begrenzt kaputte Daten', () => {
-    expect(loadStill()).toEqual({ settings: DEFAULT_CALM_SETTINGS, current: FREE_MEADOW, animals: {} });
+    expect(loadStill()).toEqual({ settings: DEFAULT_CALM_SETTINGS, current: FREE_MEADOW, animals: {}, companions: true });
     data.set('brett-und-blatt:stillarbeit', JSON.stringify({ settings: { target: 9999 }, current: 'abc', animals: { abc: 9999, x: -3, y: 'viel' } }));
     const s = loadStill();
     expect(s.settings.target).toBe(90);
@@ -60,7 +63,7 @@ describe('Stand der Wiese (#1771)', () => {
     expect(animalsOf(again, 'klasse-a')).toBe(2);
     expect(animalsOf(again, 'klasse-b')).toBe(1);
     expect(animalsOf(again, 'klasse-c')).toBe(0);
-    expect(Object.keys(JSON.parse(data.get('brett-und-blatt:stillarbeit')!)).sort()).toEqual(['animals', 'current', 'settings']);
+    expect(Object.keys(JSON.parse(data.get('brett-und-blatt:stillarbeit')!)).sort()).toEqual(['animals', 'companions', 'current', 'settings']);
     expect(animalsOf(clearMeadow(s, 'klasse-a'), 'klasse-a')).toBe(0);
     expect(animalsOf(loadStill(), 'klasse-b')).toBe(1);
   });
@@ -142,11 +145,90 @@ describe('Wiese (Zeichnung)', () => {
     const calm = renderToStaticMarkup(createElement(Meadow, { animals: 3, cloudy: false }));
     expect(calm).toContain('Sonnig und ruhig');
     expect(calm).toContain('1 × Hase, 1 × Igel, 1 × Vogel');
-    expect((calm.match(/class="still-animal/g) ?? []).length).toBe(3);
+    expect((calm.match(/class="still-drift/g) ?? []).length).toBe(3);
+    expect(calm).toContain('still-bob');
     expect(calm).not.toMatch(/data-cloudy/);
     const cloudy = renderToStaticMarkup(createElement(Meadow, { animals: 0, cloudy: true }));
     expect(cloudy).toContain('data-cloudy');
     expect(cloudy).toContain('Wolken ziehen auf');
     expect(cloudy).toContain('noch leer');
+  });
+});
+
+describe('Begleittiere auf der Wiese (2D, Passtiere)', () => {
+  const spec = (kind: string) => {
+    const figure = figureFromSeed(kind);
+    figure.pet.kind = kind;
+    return figure;
+  };
+
+  it('zeichnet die Begleittiere reihum, ohne Kind, ohne Namen, mit Gangart und Zahl je Art', () => {
+    const html = renderToStaticMarkup(createElement(Meadow, { animals: 5, cloudy: false, companions: [spec('hase'), spec('ente')] }));
+    expect((html.match(/class="still-pet"/g) ?? []).length).toBe(5);
+    expect(html).toContain('data-gait="hop"');
+    expect(html).toContain('data-gait="peck"');
+    expect(html).toContain('3 × Hase, 2 × Ente');
+    expect(html).toContain('data-bone="body"');
+    expect(html).not.toContain('data-who="person"');
+    expect(html).not.toContain('still-bob');
+  });
+
+  it('das zuletzt gekommene Tier läuft herein, die übrigen nicht', () => {
+    const html = renderToStaticMarkup(createElement(Meadow, { animals: 3, cloudy: false, lastArrived: 2, companions: [spec('fuchs')] }));
+    expect((html.match(/class="still-enter"/g) ?? []).length).toBe(1);
+    expect((html.match(/still-poof/g) ?? []).length).toBe(1);
+  });
+
+  it('jede Art hat eine Gangart', () => {
+    expect(petGait(passPet('hase'))).toBe('hop');
+    expect(petGait(passPet('fuchs'))).toBe('walk');
+    expect(petGait(passPet('ente'))).toBe('peck');
+    expect(petGait(passPet('delfin'))).toBe('swim');
+    expect(petGait(passPet('krabbe'))).toBe('scuttle');
+    expect(petGait(passPet('raupe'))).toBe('inch');
+  });
+
+  it('die Bewegung steht nur in CSS mit transform/opacity-Eigenschaften und respektiert „Bewegung reduzieren“', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync(new URL('../src/console/stillarbeit/stillarbeit.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*animation: none !important/);
+    for (const [, body] of css.matchAll(/@keyframes [\w-]+ \{([\s\S]*?)\n?\}(?=\s*(?:\/\*|@|\.|$))/g)) expect(body).not.toMatch(/\b(left|top|width|height|margin|fill|stroke)\s*:/);
+  });
+
+  it('Quelle: Passtiere der zuletzt benutzten Pässe, neueste zuerst, ohne Gäste und Pässe ohne Tier', () => {
+    data.clear();
+    const hex = (n: number) => String(n).padStart(12, 'a');
+    data.set(
+      'brett-und-blatt:paesse',
+      JSON.stringify([
+        { id: hex(1), name: 'Alt', avatar: '🐰', hasCode: false, usedAt: 1000 },
+        { id: hex(2), name: 'Neu', avatar: '🦆', hasCode: false, usedAt: 3000 },
+        { id: hex(3), name: 'Gast', avatar: '👤', hasCode: false, guest: true, usedAt: 9000 },
+        { id: hex(4), name: 'Ohne Tier', avatar: '🙂', hasCode: false, usedAt: 8000 },
+        { id: hex(5), name: 'Mitte', avatar: '🦊', hasCode: false, usedAt: 2000 },
+        { id: hex(6), name: 'Ohne Zeit', avatar: '🐢', hasCode: false },
+      ]),
+    );
+    expect(recentCompanions().map((f: { pet: { kind: string } }) => f.pet.kind)).toEqual(['ente', 'fuchs', 'hase', 'schildkroete']);
+    expect(recentCompanions(2)).toHaveLength(2);
+    data.clear();
+    expect(recentCompanions()).toEqual([]);
+  });
+
+  it('der Pass merkt sich, wann er zuletzt benutzt wurde, nur lokal', () => {
+    data.clear();
+    const before = Date.now();
+    const id = passBook.touch({ name: 'A', avatar: '🐰', hasCode: false });
+    const entry = passBook.list().find((e: { id: string }) => e.id === id)!;
+    expect(entry.usedAt).toBeGreaterThanOrEqual(before);
+  });
+
+  it('der Schalter „Begleittiere der Pässe“ steht in den Einstellungen und wird gespeichert', () => {
+    data.clear();
+    micFeature = false;
+    expect(renderToStaticMarkup(createElement(ConsoleStillarbeit))).toContain('Begleittiere der Pässe');
+    data.set('brett-und-blatt:stillarbeit', JSON.stringify({ companions: false }));
+    expect(loadStill().companions).toBe(false);
+    expect(withPassPet(figureFromSeed('x'), '🐰').pet.kind).toBe('hase');
   });
 });

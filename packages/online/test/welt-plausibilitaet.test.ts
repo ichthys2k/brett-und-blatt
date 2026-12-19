@@ -5,6 +5,7 @@ import {
   Room,
   WORLD_POSE_FLAG_TELEPORT,
   WorldMotionTracker,
+  parseWorldTargets,
   createCheckpointProgress,
   decodeWorldChunk,
   worldChunkDeltas,
@@ -51,6 +52,27 @@ describe('WorldMotionTracker', () => {
     expect(again.ok).toBe(false);
     expect(again.ok === false && again.reason).toBe('tooFast');
     expect(t.check([60, 5, 0], WORLD_POSE_FLAG_TELEPORT, 22_200).ok).toBe(true);
+  });
+
+  it('mit gemeldeten Zielen gilt ein Sprung nur dorthin, nicht an besuchte Orte (#1940)', () => {
+    const t = new WorldMotionTracker({ ...DEFAULT_WORLD_MOVEMENT_LIMITS, maxHorizontalSpeed: 1 });
+    const targets = [[100, 1, 0]] as const;
+    t.check([0, 1, 0], 0, 0, targets);
+    t.check([3, 1, 0], 0, 1000, targets);
+    t.check([6, 1, 0], 0, 2000, targets);
+    t.check([9, 1, 0], 0, 3000, targets);
+    t.check([12, 1, 0], 0, 4000, targets);
+    t.check([15, 1, 0], 0, 5000, targets);
+    t.check([18, 1, 0], 0, 6000, targets);
+    t.check([21, 1, 0], 0, 7000, targets);
+    expect(t.check([0, 1, 0], WORLD_POSE_FLAG_TELEPORT, 5000, targets).ok).toBe(false); // besucht, aber kein Ziel
+    expect(t.check([101, 1, 0], WORLD_POSE_FLAG_TELEPORT, 9000, targets).ok).toBe(true); // Ziel
+  });
+
+  it('parseWorldTargets verwirft Ungültiges und begrenzt die Zahl (#1940)', () => {
+    expect(parseWorldTargets([[1, 2, 3], [1, 2], ['a', 2, 3], [NaN, 0, 0], [1e9, 0, 0]])).toEqual([[1, 2, 3]]);
+    expect(parseWorldTargets(Array.from({ length: 200 }, (_, i) => [i, 0, 0]))).toHaveLength(64);
+    expect(parseWorldTargets('x')).toEqual([]);
   });
 
   it('erlaubt Sprünge nur an schon besuchte Orte (SRV-B-13)', () => {
