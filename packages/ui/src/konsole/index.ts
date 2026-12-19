@@ -26,6 +26,6 @@ export {
 export { KnsList, KnsListItem, type KnsListItemProps } from './KnsList';
 export { KnsSplit, KnsSubTabs, useViewportSize, type KnsSplitNavItem, type KnsSplitProps, type KnsSubTab } from './nav';
 export { KnsGrid, KnsShelf, KnsTile, shelfWheelDelta, type KnsTileProps } from './tiles';
-export { KnsCodeLock, type KnsCodeLockProps } from './lock';
+export { KnsCodeLock, KnsPadlock, type KnsCodeLockProps } from './lock';
 export { CHOICE_INLINE_MAX, SPLIT_SIDE_MIN_WIDTH, choiceRowMode, splitMode, stepperValue, turnCode, LOCK_DIGITS, LOCK_LETTERS } from './logic';
 export { KNS_LIBRARY_SIDE_MIN_HEIGHT, KNS_LIBRARY_SIDE_MIN_WIDTH, KNS_PORTRAIT_MAX_WIDTH, knsColumns, knsLayout, knsLibrarySide, knsUnit, type KnsLayout } from './layout';

@@ -1,8 +1,16 @@
+import { passPet, type FigureSpec, type PassPet } from '@brett-und-blatt/engine';
 import { ANIMAL_KINDS, animalKind, animalSpot, type AnimalKind } from '@brett-und-blatt/quests';
+import { FIGURE_VIEWS, figureSvg } from '@brett-und-blatt/ui';
+import { useMemo, type CSSProperties } from 'react';
 
 /*
  * Die Wiese der Stillarbeit (#1771): eigene, einfache Zeichnungen (kein Fremdbild, keine Emoji), im Aussehen der Tavernen-Farben:
  * weiche, warme Flächen ohne Neon. Tiere sind Dekoration der Klasse, nie einzelner Kinder. Wolken ziehen bei Lärm auf und lösen sich wieder.
+ *
+ * Die Tiere sind die 2D-Begleittiere der Spielfiguren (`figureSvg` mit `person: false`, dieselbe Zeichnung wie am Spieltisch), die der zuletzt
+ * benutzten Pässe zuerst (`lib/stillCompanions.ts`); ohne Begleittiere bleiben die einfachen Wiesentiere. Bewegung nur über CSS (transform und
+ * opacity auf den Gelenk-Gruppen `data-bone` der Zeichnung): Wandern, Hoppeln, Picken, Schwanzwedeln, Blinzeln, Grasen; bei Wolken ducken sich
+ * die Tiere. Je Tier eigene Phase und Geschwindigkeit (`--k`, `--d`), damit nichts im Gleichschritt läuft. Datei: `stillarbeit.css`.
  */
 
 const BODY: Record<AnimalKind, string> = { hase: '#c9a77c', igel: '#7a5a3c', vogel: '#c8553d', eule: '#8a6a4a', schaf: '#f4ecd8', fuchs: '#c8672a' };
@@ -91,6 +99,41 @@ export function AnimalArt({ kind }: { kind: AnimalKind }) {
   }
 }
 
+/** Wie sich ein Begleittier bewegt: hoppeln, watscheln, picken, schwimmen (schweben), huschen oder spannerraupen. */
+export type Gait = 'hop' | 'walk' | 'peck' | 'swim' | 'scuttle' | 'inch';
+
+const HOPPERS = new Set(['hase', 'kaenguru', 'frosch', 'eichhoernchen', 'maus', 'hamster', 'ratte']);
+
+/** Gangart eines Tieres: nach Grundform des Begleiters, kleine Hüpfer vorweg. */
+export function petGait(pet: Pick<PassPet, 'id' | 'plan'>): Gait {
+  if (HOPPERS.has(pet.id)) return 'hop';
+  switch (pet.plan) {
+    case 'vogel':
+      return 'peck';
+    case 'schwimmer':
+      return 'swim';
+    case 'krabbler':
+      return 'scuttle';
+    case 'kriecher':
+      return 'inch';
+    default:
+      return 'walk';
+  }
+}
+
+const OLD_GAIT: Record<AnimalKind, Gait> = { hase: 'hop', igel: 'walk', vogel: 'peck', eule: 'walk', schaf: 'walk', fuchs: 'walk' };
+
+/** Maße der Wiese in Zeichen-Einheiten (viewBox 160 × 90) und des Tierbildes (viewBox `FIGURE_VIEWS.pet`, 116 × 116, Boden bei y = 112). */
+const PET_BOX = 22;
+const PET_FEET = 112 / 116;
+
+interface Sprite {
+  markup: string;
+  gait: Gait;
+  size: number;
+  label: string;
+}
+
 export interface MeadowProps {
   /** Wie viele Tiere stehen auf der Wiese. */
   animals: number;
@@ -98,15 +141,32 @@ export interface MeadowProps {
   cloudy: boolean;
   /** Das zuletzt gekommene Tier (hüpft kurz), damit man sieht, wann etwas passiert. */
   lastArrived?: number;
+  /** Begleittiere (Figuren der zuletzt benutzten Pässe, neueste zuerst); ohne sie stehen die einfachen Wiesentiere da. */
+  companions?: readonly FigureSpec[];
 }
 
 /** Die Szene: Himmel, Sonne, Hügel, Tiere, Wolken. Eine einzige SVG-Fläche im Seitenverhältnis 16:9. */
-export function Meadow({ animals, cloudy, lastArrived }: MeadowProps) {
-  const spots = Array.from({ length: animals }, (_, i) => ({ i, kind: animalKind(i), ...animalSpot(i) }));
+export function Meadow({ animals, cloudy, lastArrived, companions = [] }: MeadowProps) {
+  const sprites = useMemo<Sprite[]>(
+    () =>
+      companions.map((spec) => {
+        const pet = passPet(spec.pet.kind);
+        return { markup: figureSvg(spec, { person: false }), gait: petGait(pet), size: 0.8 + 0.2 * pet.size, label: pet.label };
+      }),
+    [companions],
+  );
+  const spots = Array.from({ length: animals }, (_, i) => {
+    const sprite = sprites.length > 0 ? sprites[i % sprites.length]! : null;
+    return { i, kind: animalKind(i), sprite, ...animalSpot(i) };
+  });
   // Hintere Tiere zuerst zeichnen, damit vordere sie verdecken.
   spots.sort((a, b) => a.y - b.y);
-  const names = ANIMAL_KINDS.map((k) => ({ k, n: spots.filter((s) => s.kind === k).length })).filter((x) => x.n > 0);
-  const summary = animals === 0 ? 'Die Wiese ist noch leer.' : `Auf der Wiese: ${names.map((x) => `${x.n} × ${ANIMAL_NAMES[x.k]}`).join(', ')}.`;
+  const counts = new Map<string, number>();
+  for (const spot of spots) {
+    const name = spot.sprite ? spot.sprite.label : ANIMAL_NAMES[spot.kind];
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  const summary = animals === 0 ? 'Die Wiese ist noch leer.' : `Auf der Wiese: ${[...counts].map(([name, n]) => `${n} × ${name}`).join(', ')}.`;
   return (
     <figure className="still-meadow" data-cloudy={cloudy ? '' : undefined}>
       <svg className="still-svg" viewBox="0 0 160 90" role="img" aria-label={`${cloudy ? 'Wolken ziehen auf. ' : 'Sonnig und ruhig. '}${summary}`} preserveAspectRatio="xMidYMid slice">
@@ -135,12 +195,35 @@ export function Meadow({ animals, cloudy, lastArrived }: MeadowProps) {
           ))}
         </g>
         <g>
-          {spots.map(({ i, kind, x, y, scale }) => (
-            <g key={i} className={`still-animal${lastArrived === i ? ' still-arrive' : ''}`} transform={`translate(${(x * 160) / 100 - 24 * scale * 0.5} ${(y * 90) / 100 - 40 * scale * 0.5}) scale(${(scale * 0.5).toFixed(3)})`}>
-              <ellipse cx="24" cy="38" rx="15" ry="3" fill="#2e2014" opacity="0.18" />
-              <AnimalArt kind={kind} />
-            </g>
-          ))}
+          {spots.map(({ i, kind, sprite, x, y, scale }) => {
+            const cx = (x * 160) / 100;
+            const feet = (y * 90) / 100;
+            const vars = { '--k': (0.85 + ((i * 37) % 30) / 100).toFixed(2), '--d': `${(-((i * 17) % 90) / 10).toFixed(1)}s`, '--dx': 2.5 + (i % 4) } as CSSProperties;
+            const arriving = lastArrived === i;
+            const from = (x < 50 ? -1 : 1) * (Math.min(x, 100 - x) * 1.6 + 16);
+            const width = sprite ? PET_BOX * scale * sprite.size : 0;
+            return (
+              <g key={i} transform={sprite ? `translate(${(cx - width / 2).toFixed(2)} ${(feet - width * PET_FEET).toFixed(2)})` : `translate(${(cx - 12 * scale).toFixed(2)} ${(feet - 19 * scale).toFixed(2)})`}>
+                <g className={arriving ? 'still-enter' : undefined} style={arriving ? ({ '--from': `${from.toFixed(1)}px` } as CSSProperties) : undefined}>
+                  <g className="still-drift" style={vars}>
+                    <g className="still-duck">
+                      {sprite ? (
+                        <svg className="still-pet" data-gait={sprite.gait} width={width} height={width} viewBox={FIGURE_VIEWS.pet} overflow="visible" aria-hidden="true" dangerouslySetInnerHTML={{ __html: sprite.markup }} />
+                      ) : (
+                        <g transform={`scale(${(scale * 0.5).toFixed(3)})`}>
+                          <ellipse cx="24" cy="38" rx="15" ry="3" fill="#2e2014" opacity="0.18" />
+                          <g className="still-bob" data-gait={OLD_GAIT[kind]}>
+                            <AnimalArt kind={kind} />
+                          </g>
+                        </g>
+                      )}
+                    </g>
+                    {arriving && <circle className="still-poof" cx={sprite ? width / 2 : 12 * scale} cy={sprite ? width * PET_FEET : 19 * scale} r="4" fill="none" stroke="#fff8e0" strokeWidth="1" />}
+                  </g>
+                </g>
+              </g>
+            );
+          })}
         </g>
         <g className="still-clouds" fill="#7d8791">
           <g transform="translate(14 8)">

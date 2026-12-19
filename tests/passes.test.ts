@@ -23,7 +23,7 @@ describe('Mehrere Pässe an einem Gerät (#139)', () => {
     const book = createPassBook(store);
     expect(book.list()).toEqual([]);
     const id = book.touch(A)!;
-    expect(book.list()).toEqual([{ id, ...A }]);
+    expect(book.list()).toEqual([{ id, ...A, usedAt: expect.any(Number) }]);
     expect(book.activeId()).toBe(id);
     expect(store.get('brett-und-blatt:geraet')).toBe('"token-mia"');
   });
