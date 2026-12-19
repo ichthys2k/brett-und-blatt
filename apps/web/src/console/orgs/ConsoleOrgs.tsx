@@ -33,7 +33,7 @@ export function ConsoleOrgs() {
     };
   }, []);
   const page = (content: React.ReactNode) => (
-    <ConsoleFrame tab="together">
+    <ConsoleFrame tab="learn">
       <KnsPage title="Verein oder Schule" subtitle="Eine Gruppe mit Rollen: Wer darf Turniere leiten, Ergebnisse eintragen oder nur zusehen." className="kns-tournament">
         {content}
       </KnsPage>

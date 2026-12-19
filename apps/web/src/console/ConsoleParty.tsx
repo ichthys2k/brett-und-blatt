@@ -37,7 +37,7 @@ export function ConsoleParty() {
   };
 
   return (
-    <ConsoleFrame tab="online">
+    <ConsoleFrame tab="together">
       <KnsPage title={`👥 ${t('party.stageTitle')}`} subtitle={t('party.stageSub')}>
         {state.error && <KnsBanner tone="warning">{state.error}</KnsBanner>}
         {state.voice.error && <KnsBanner tone="warning">{state.voice.error}</KnsBanner>}

@@ -27,7 +27,7 @@ export function ConsoleSchoolClass({ org, code }: { org: string; code: string })
   }, [org, code]);
   const back = <KnsLinkRow label="Zurück zur Schule" href={paths.org(org)} />;
   return (
-    <ConsoleFrame tab="together">
+    <ConsoleFrame tab="learn">
       <KnsPage title={`🏫 ${view?.name ?? 'Klasse'}`} subtitle="Ansicht der Schulleitung – nur lesen">
         {!view && !failed && <KnsEmpty icon="⏳" title="Lädt …" />}
         {failed && <KnsBanner tone="danger">Diese Klasse lässt sich nicht ansehen. Sie gehört nicht (mehr) zur Schule, oder du bist dort nicht Betreiber oder Leitung.</KnsBanner>}

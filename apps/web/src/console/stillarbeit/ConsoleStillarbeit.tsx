@@ -188,7 +188,7 @@ export function ConsoleStillarbeit() {
   );
 
   return (
-    <ConsoleFrame tab="online">
+    <ConsoleFrame tab="learn">
       <KnsPage
         title="Stillarbeit mit Tieren"
         subtitle="Solange es leise ist, kommen Tiere auf die Wiese. Bei Lärm ziehen Wolken auf, nichts geht verloren."

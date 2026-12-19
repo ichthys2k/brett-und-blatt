@@ -17,7 +17,7 @@ describe('Navigation der Konsole (#614, #638)', () => {
     expect(placeForRoute('room')).toEqual({ tab: 'together', sub: 'play' });
     expect(placeForRoute('board')).toEqual({ tab: 'together', sub: 'board' });
     expect(placeForRoute('series')).toEqual({ tab: 'together', sub: 'tournaments' });
-    expect(placeForRoute('org')).toEqual({ tab: 'together', sub: 'orgs' });
+    expect(placeForRoute('org')).toEqual({ tab: 'learn', sub: 'classes' });
     expect(placeForRoute('passView')).toEqual({ tab: 'me', sub: 'pass' });
     expect(placeForRoute('account')).toEqual({ tab: 'me', sub: 'account' });
     expect(placeForRoute('redeem')).toEqual({ tab: 'me', sub: 'account' });
