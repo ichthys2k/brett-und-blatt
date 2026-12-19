@@ -2,9 +2,10 @@ import type { ClassView } from '@brett-und-blatt/online';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { classAct, loadClasses } from './classes';
 import { mayEnterVillage, readPendingVillage } from './klassendorf';
+import { pollWhileVisible } from './pollVisible';
 
 /** So oft fragt das Klassendorf die Klassenansicht ab (Tische am Schwarzen Brett). */
-export const VILLAGE_POLL_MS = 20_000;
+export const VILLAGE_POLL_MS = 30_000;
 
 export interface ClassVillage {
   /** `loading`: noch unbekannt; `member`: Mitglied der Klasse; `denied`: kein Mitglied dieser Klasse. */
@@ -40,8 +41,7 @@ export function useClassVillage(code: string | undefined, active: boolean): Clas
   useEffect(() => {
     if (!active || !code) return;
     void load();
-    const timer = window.setInterval(() => void load(), VILLAGE_POLL_MS);
-    return () => window.clearInterval(timer);
+    return pollWhileVisible(() => void load(), VILLAGE_POLL_MS);
   }, [active, code, load]);
 
   return { ...state, refresh: load };

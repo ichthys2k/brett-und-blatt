@@ -1,6 +1,7 @@
 import { classGoalById, type ClassGoalDef, type ClassGoalView } from '@brett-und-blatt/online';
 import { useEffect, useState } from 'react';
 import { classAct, loadClasses } from './classes';
+import { pollWhileVisible } from './pollVisible';
 
 /** Das Klassenziel einer Klasse des aktiven Passes (#857). */
 export interface ClassGoalInfo {
@@ -11,7 +12,7 @@ export interface ClassGoalInfo {
 }
 
 /** So oft fragt die Seite bei den Klassen nach dem Fortschritt (ms). */
-const REFRESH_MS = 60_000;
+const REFRESH_MS = 120_000;
 
 /**
  * Die Klassenziele aller Klassen des Passes, solange die Komponente da ist; fragt beim Einhängen und dann jede Minute nach
@@ -32,10 +33,10 @@ export function useClassGoals(): ClassGoalInfo[] {
       if (!cancelled) setGoals(found);
     };
     void load();
-    const id = window.setInterval(() => void load(), REFRESH_MS);
+    const stop = pollWhileVisible(() => void load(), REFRESH_MS);
     return () => {
       cancelled = true;
-      window.clearInterval(id);
+      stop();
     };
   }, []);
   return goals;

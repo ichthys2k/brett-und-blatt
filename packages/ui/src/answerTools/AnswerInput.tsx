@@ -3,6 +3,7 @@ import { isFormulaTool } from '@brett-und-blatt/engine';
 import { TypedAnswer } from '../packs/TypedAnswer';
 import { answerToolComponent } from './registry';
 import { loadAnswerToolSettings, mergeToolSettings } from './settings';
+import { GIVE_UP_ANSWER, HintBar } from './hints';
 import type { AnswerToolSettings } from './types';
 
 /**
@@ -24,6 +25,8 @@ function FormulaAnswer(typed: Parameters<typeof TypedAnswer>[0]) {
 }
 
 export function AnswerInput({
+  form,
+  giveUp = false,
   tool,
   settings,
   formula = false,
@@ -31,15 +34,28 @@ export function AnswerInput({
 }: {
   /** Formeleditor (#1893) statt des einfachen Felds, wenn die Aufgabe einen Term oder eine Formel erwartet; fällt bei einem Ladefehler zurück. */
   formula?: boolean;
+  /** Antwortform in Worten (Hinweisstufe 1); mit ihr erscheinen „Tipp“ und „Aufgeben“. */
+  form?: string;
+  /** „Aufgeben“-Knopf zeigen (die Antwort „?“ zählt als falsch, die Rückmeldung zeigt die Lösung). */
+  giveUp?: boolean;
   /** Werkzeug der Aufgabe, z. B. `schriftlich(minus; 532; 278)`; fehlt es, gilt das Eingabefeld. */
   tool?: string;
   settings?: AnswerToolSettings;
 } & Parameters<typeof TypedAnswer>[0]) {
-  // Persönliche Einstellung des Geräts (#1777): kommt in jedem Lernspiel an, ausdrücklich Übergebenes hat Vorrang.
-  const personal = loadAnswerToolSettings();
-  const found = answerToolComponent(tool);
-  if (!found && (formula || isFormulaTool(tool))) return <FormulaAnswer {...typed} />;
-  if (!found) return <TypedAnswer {...typed} />;
-  const { Component, tool: parsed } = found;
-  return <Component spec={tool!} tool={parsed} onSubmit={typed.onSubmit} disabled={typed.disabled} settings={mergeToolSettings(personal, settings)} />;
+  const input = renderInput();
+  if (!giveUp && form === undefined) return input;
+  return (
+    <>
+      {input}
+      <HintBar form={form} disabled={typed.disabled} onGiveUp={() => typed.onSubmit(GIVE_UP_ANSWER)} />
+    </>
+  );
+  function renderInput() {
+    const personal = loadAnswerToolSettings();
+    const found = answerToolComponent(tool);
+    if (!found && (formula || isFormulaTool(tool))) return <FormulaAnswer {...typed} />;
+    if (!found) return <TypedAnswer {...typed} />;
+    const { Component, tool: parsed } = found;
+    return <Component spec={tool!} tool={parsed} onSubmit={typed.onSubmit} disabled={typed.disabled} settings={mergeToolSettings(personal, settings)} />;
+  }
 }
