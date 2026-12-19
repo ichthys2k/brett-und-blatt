@@ -144,6 +144,10 @@ Eine Taverne ist ein öffentlicher Raum mit besonderen Regeln:
 
 `{ "type": "gather" }` darf nur die Raumleitung eines privaten Raums schicken (Lehrkraft in der Klassen-Taverne), höchstens einmal je 5 Sekunden. Alle bekommen `{ "type": "gather", "from": "<id>" }`. Die VR-App setzt dann alle an ihren Platz am Spieltisch zurück. Clients ohne 3D-Tisch übergehen die Nachricht. In öffentlichen Räumen und Tavernen wird sie abgelehnt.
 
+### Party-Name (optional, #1971)
+
+Legt die Web-App einen privaten Raum aus einer Party heraus an, schickt sie `POST /rooms` mit `partyName` (Name der Party-Leitung; Partys haben keinen eigenen Namen). Der Raum säubert ihn wie einen Spitznamen (`cleanPersonName`: Steuerzeichen raus, höchstens 16 Zeichen, Filter für unpassende Wörter, keine langen Ziffernfolgen); bleibt nichts übrig oder ist der Raum öffentlich, wird er verworfen. `RoomMessage.partyName` trägt ihn dann an alle Clients, der Beamer zeigt „Party von …“. Ohne Party fehlt das Feld.
+
 ### Klassendorf (optional, D5 #1906)
 
 Ein privater Welt-Raum, den die Web-App für eine Klasse anlegt (`POST /rooms` mit `klassendorf: true`; nur privat, immer ohne Sprachchat). `RoomMessage.klassendorf` ist dann gesetzt: `{}` oder mit `quiet: true` („Ruhe bitte“) bzw. `closed: true`. Nur die Raumleitung darf `{ "type": "setQuiet", "on": true|false }` (solange sie an ist, verwirft der Server Schnellsätze, Emotes, Gesten und Zeichensignale der anderen; die Raumleitung bleibt hörbar) und `{ "type": "closeVillage" }` (alle anderen werden entfernt, neue Geräte kommen nicht mehr herein) schicken. Die Raumleitung geht in diesem Raum nie automatisch an ein anderes Mitglied über. In allen anderen Räumen werden beide Nachrichten abgelehnt.
@@ -231,6 +235,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 | 29.11.2026 | 2 | `GameMessage.legalMoves` kommt ab Version 2 ohne Verratenes: bei „Fix gefunden!“ steht in jedem Zug `symbol: -1`, der Client wählt selbst. Clients mit `protocol: 1` bekommen die Liste wie bisher; Version 1 gilt bis mindestens 28.2.2027 (`MIN_PROTOCOL_VERSION`). |
 | 20.11.2026 | 1 | Neues optionales Feld `frame` (Avatar-Rahmen) in `hello`, `setName`, `MemberInfo`, `PublicSeat` (#572) |
 | 14.12.2026 | 1 | Neues optionales Feld `figure` (Spielfigur) in `hello`, `setName`, `MemberInfo` (#1587) |
+| 19.12.2026 | 1 | Party-Name am Beamer (#1971): Feld `RoomMessage.partyName`, `POST /rooms` mit `partyName` |
 | 18.12.2026 | 1 | Klassendorf (D5 #1906): Nachrichten `setQuiet` und `closeVillage`, Feld `RoomMessage.klassendorf`, `POST /rooms` mit `klassendorf` |
 | 18.12.2026 | 1 | `GameMessage.legalMoves` kommt auch mit `protocol: 1` ohne Verratenes (sonst ließen sich Lösungen mit einer alten Versionsnummer abholen); `replay` fehlt bei Partien mit geheimen Optionen (Lernstoff), weil es den Stoff samt Lösungen enthielte. |
 | 28.11.2026 | 1 | Alle an die Plätze (#916): Nachricht `gather` (Raumleitung, private Räume) |
