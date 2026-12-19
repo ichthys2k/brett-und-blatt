@@ -125,6 +125,10 @@ export function WorldCameraRig({
         );
         dioramaGroupRef.current.scale.setScalar(t.scale);
         dioramaGroupRef.current.position.set(t.position[0], t.position[1], t.position[2]);
+      } else if (dioramaGroupRef?.current && dioramaGroupRef.current.scale.x !== 1) {
+        // Ich-Ansicht in VR (#2063): nach dem Tischmodell wieder die Welt in ihrer Größe.
+        dioramaGroupRef.current.scale.setScalar(1);
+        dioramaGroupRef.current.position.set(0, 0, 0);
       }
       return;
     }
