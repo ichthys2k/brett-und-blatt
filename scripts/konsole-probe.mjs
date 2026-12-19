@@ -132,12 +132,16 @@ try {
   await expectState('Schnellzugriff offen', () => !!document.querySelector('.kns-quick[aria-modal="true"]') && !!document.activeElement?.closest('.kns-quick'));
   await press(B);
   await expectState('Schnellzugriff zu', () => !document.querySelector('.kns-quick'));
-  const tabHashes = ['#/einzelspieler', '#/online', '#/pass', '#/ton'];
+  const tabHashes = ['#/einzelspieler', '#/lernen', '#/online', '#/pass'];
   for (const hash of tabHashes) {
     await press(RB);
     await expectState(`Reiter ${hash}`, (h) => location.hash === h && !!document.querySelector('.kns-frame'), hash);
   }
-  await expectState('Unterreiter fehlen bei Optionen', () => !document.querySelector('.kns-subbar'));
+  // Optionen liegen seit #1881 unter „Ich“ (Unterreiter „Optionen“).
+  await page.evaluate(() => {
+    location.hash = '#/ton';
+  });
+  await expectState('Unterreiter Optionen unter Ich', () => location.hash === '#/ton' && document.querySelector('.kns-subtab[aria-current="page"]')?.textContent === 'Optionen');
   // Optionen (#640): Kategorie „Controller“ mit Steuerkreuz und A, Stick-Totzone mit Rechts, Kategorie bleibt beim Neuladen
   if ((await steerTo('[data-kns-id="cat:input"]')) !== 'here') throw new Error('Konsolen-Probe: Kategorie „Controller“ nicht erreichbar');
   await press(A);
@@ -149,8 +153,8 @@ try {
   await page.reload({ waitUntil: 'networkidle' });
   await expectState('Kategorie nach Neuladen', () => document.querySelector('.kns-split-tab[aria-current="true"]')?.getAttribute('data-kns-id') === 'cat:input');
   await press(LB);
-  await expectState('Unterreiter beim Pass', () => location.hash === '#/pass' && document.querySelector('.kns-subtab[aria-current="page"]')?.textContent === 'Pass');
-  for (const hash of ['#/online', '#/einzelspieler', '#/']) {
+  await expectState('Unterreiter bei Gemeinsam', () => location.hash === '#/online' && document.querySelector('.kns-subtab[aria-current="page"]')?.textContent === 'Runden');
+  for (const hash of ['#/lernen', '#/einzelspieler', '#/']) {
     await press(LB);
     await expectState(`zurück zu ${hash}`, (h) => location.hash === h, hash);
   }
@@ -217,9 +221,9 @@ try {
 
   // 8. Menü öffnen und über „Zurück“ verlassen
   await press(START);
-  await expectState('Menü', () => !!document.activeElement?.closest('[data-focus-zone="play-menu"]'));
-  await steerTo('[data-focus-zone="play-menu"] button[aria-label="Zum Menü"]');
-  await expectState('Zurück-Knopf', () => document.activeElement?.getAttribute('aria-label') === 'Zum Menü');
+  await expectState('Menü', () => !!document.activeElement?.closest('.kns-quick[aria-modal="true"]'));
+  await steerTo('.kns-quick .kns-leave-row button');
+  await expectState('Zurück-Knopf', () => !!document.activeElement?.closest('.kns-leave-row'));
   await press(A);
   await expectState('Partie verlassen', () => !location.hash.startsWith('#/partie'));
 
@@ -231,7 +235,7 @@ try {
 
   if (errors.length > 0) throw new Error(`Browser-Fehler: ${errors.join('; ')}`);
   console.log(process.env.PROBE_GAME_SERVER === '1' ? '✓ Online: Raum eröffnen nur mit Controller-Tasten.' : '  (Online übersprungen: ohne PROBE_GAME_SERVER=1)');
-  console.log('✓ Konsolen-Probe erfolgreich (Start, Schnellzugriff, fünf Reiter, Optionen, Bibliothek, Suche, Spielseite, Partie, Menü, Weiterspielen).');
+  console.log('✓ Konsolen-Probe erfolgreich (Start, Schnellzugriff, fünf Reiter nach Absicht, Optionen, Bibliothek, Suche, Spielseite, Partie, Menü, Weiterspielen).');
 } finally {
   await browser.close();
   server.close();

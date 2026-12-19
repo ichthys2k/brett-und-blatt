@@ -98,6 +98,17 @@ export function PushPrivacy() {
         Kurzkennung (nicht unter der Kennung selbst) und vergisst es spätestens nach drei Stunden; mit einem Abo bleibt dein Zettel hängen, auch wenn du die Seite schließt,
         bis er nach 30 Minuten (mit Verlängern später) abläuft. Die Meldung nennt weder Namen noch Spielnamen.
       </p>
+      <p>
+        Gegen Missbrauch begrenzt der Spieleserver, wie viele Zettel am Schwarzen Brett von demselben Anschluss stehen können (höchstens fünf). Dafür merkt er sich zu
+        jedem Zettel nur einen gekürzten Hash deiner Absenderadresse, aus dem sich die Adresse nicht zurückrechnen lässt. Der Hash wird mit dem Zettel gespeichert,
+        mit ihm gelöscht (spätestens nach dem Ablauf) und für nichts anderes verwendet.
+      </p>
+      <p>
+        Zwei Verbindungen zwischen Schwarzem Brett und Party sind freiwillig: Nach einem Treffer fragt das Brett, ob die Gruppe als Party zusammenbleiben will. Dafür legt
+        der Server eine leere Party an und schickt ihren Code nur an die Beteiligten; wer nicht beitritt, hat keine Party und es wird nichts weiter gespeichert, die leere
+        Party wird nach kurzer Zeit gelöscht. Hängt die Leitung einer Party sie als Zettel „Party sucht Mitglieder“ an, ist deren Code für alle sichtbar, solange der
+        Zettel hängt (30 Minuten); die Party geht dabei in den Ruhemodus, Fremde sprechen also erst, wenn die Leitung ihn aufhebt. Der Ton läuft nie über den Server.
+      </p>
       <p>Dafür speichert der Spieleserver beim jeweiligen Turnier oder Raum (Rechenzentren in der EU):</p>
       <ul>
         <li>die Adresse („Endpunkt“) des Push-Dienstes deines Browsers und zwei Schlüssel, mit denen die Meldung nur für dein Gerät lesbar verschlüsselt wird,</li>

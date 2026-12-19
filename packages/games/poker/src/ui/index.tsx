@@ -698,6 +698,8 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; className?: string
 }
 
 export const gameUi: GameUi<PokerView, PokerMove> = {
+  /** Tastatur-Kürzel dieses Spiels (Anleitungsfenster, #1887). */
+  keys: [{ keys: 'F', label: 'Passen' }, { keys: 'C', label: 'Schieben oder Mitgehen' }, { keys: 'A', label: 'All-in' }, { keys: 'Leertaste oder Enter', label: 'Nächste Hand geben' }],
   seatsOnBoard: true,
   quietTable: true,
   // Marotten der Figuren (#1069, F3): fester Zufall je Hand und Straße, damit die Stärke beim Neuzeichnen gleich bleibt.

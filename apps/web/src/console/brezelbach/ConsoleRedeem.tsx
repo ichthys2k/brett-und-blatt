@@ -90,7 +90,7 @@ export function ConsoleRedeem({ code: raw }: { code?: string }) {
   const message = shown ? outcomeMessage(shown) : null;
 
   return (
-    <ConsoleFrame tab="start">
+    <ConsoleFrame tab="me">
       <KnsPage title="Gutschein einlösen" subtitle="Backzeit für Brezelbach">
         {raw && !code && (
           <KnsBanner tone="danger" title="Das ist kein Gutschein-Code">

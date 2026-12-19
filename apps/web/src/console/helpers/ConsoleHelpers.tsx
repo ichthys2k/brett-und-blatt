@@ -24,7 +24,7 @@ const TOOLS: readonly { id: HelperTool; emoji: string; art: ConsoleArtName; titl
 export function ConsoleHelpers({ tool }: { tool?: HelperTool }) {
   const active = TOOLS.find((t) => t.id === tool);
   return (
-    <ConsoleFrame tab="library">
+    <ConsoleFrame tab="play">
       <KnsPage title={active ? `${active.emoji} ${active.title}` : '🎲 Spielhelfer'} subtitle={active ? active.description : 'Einfache Tischwerkzeuge für echte Brettspiele und den Unterricht – offline nutzbar.'}>
         {active ? (
           <KnsSplit label="Helfer" nav={TOOLS.map((t) => ({ id: t.id, icon: t.emoji, label: t.title }))} current={active.id} onSelect={(id) => navigate(paths.helper(id as HelperTool))}>

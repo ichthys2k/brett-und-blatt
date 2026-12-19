@@ -96,7 +96,7 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
 
   return (
     <ConsoleFrame
-      tab="library"
+      tab="play"
       prompts={[
         { key: 'A', label: t('console.prompt.open') },
         { key: 'X', label: t('console.prompt.search') },

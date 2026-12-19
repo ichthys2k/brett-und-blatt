@@ -28,7 +28,7 @@ export function ConsoleBoard() {
   const hidden = useBoardHidden();
   if (hidden) {
     return (
-      <ConsoleFrame tab="online">
+      <ConsoleFrame tab="together">
         <KnsPage title={t('console.board.title')}>
           <KnsEmpty
             icon="🙈"
@@ -63,7 +63,7 @@ function BoardBody() {
   );
 
   return (
-    <ConsoleFrame tab="online">
+    <ConsoleFrame tab="together">
       <KnsPage
         title={t('console.board.title')}
         subtitle={t('console.board.subtitle')}
