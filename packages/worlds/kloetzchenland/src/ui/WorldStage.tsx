@@ -135,7 +135,7 @@ import {
   VoiceMarks,
   WorldItemsFx,
 } from '@brett-und-blatt/welt3d';
-import { DEFAULT_VR_LOCOMOTION, vrArmLook, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, WorldMessageBudget, WorldItemsView, type ItemViewer, type WorldItemsMessage, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
+import { DEFAULT_VR_LOCOMOTION, vrArmLook, vrLocomotionToggles, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, WorldMessageBudget, WorldItemsView, type ItemViewer, type WorldItemsMessage, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
@@ -5166,45 +5166,7 @@ export function KloetzchenWorldView({
       checked: umgebungOn,
       onToggle: setUmgebungOn,
     },
-    {
-      id: 'vr-ego',
-      label: 'VR: durch die Welt laufen',
-      hint: 'Im Headset als Figur durch die Welt gehen: linker Stick gleitet, rechter Stick dreht in Schritten. Aus: das Tischmodell von oben.',
-      checked: vrLoco.view === 'ego',
-      onToggle: (on: boolean) => setVrLoco({ view: on ? 'ego' : 'diorama' }),
-    },
-    ...(vrLoco.view === 'ego'
-      ? [
-          {
-            id: 'vr-arme',
-            label: 'VR: Arme zeigen',
-            hint: 'Du siehst deine Arme und Hände an den Controllern, die Leiste mit den Plätzen hängt am Unterarm. Die Hand dafür stellt „Linkshänder“ im Menü der Oberfläche ein.',
-            checked: vrLoco.arms,
-            onToggle: (on: boolean) => setVrLoco({ arms: on }),
-          },
-          {
-            id: 'vr-teleport',
-            label: 'VR: Teleportieren statt Gleiten',
-            hint: 'Linken Stick nach vorn halten zeigt einen Zielbogen, Loslassen setzt dich dorthin. Aus: Gleiten (Standard).',
-            checked: vrLoco.move === 'teleport',
-            onToggle: (on: boolean) => setVrLoco({ move: on ? 'teleport' : 'smooth' }),
-          },
-          {
-            id: 'vr-weich',
-            label: 'VR: Weich drehen',
-            hint: 'Rechter Stick dreht gleichmäßig statt in 30°-Schritten. Aus: Schritte (Standard, schonender für den Magen).',
-            checked: vrLoco.turn === 'smooth',
-            onToggle: (on: boolean) => setVrLoco({ turn: on ? 'smooth' : 'snap' }),
-          },
-          {
-            id: 'vr-abdunkeln',
-            label: 'VR: Komfort-Abdunklung',
-            hint: 'Die Ränder werden beim Gleiten, Drehen und Teleportieren kurz dunkel. Bei reduzierter Bewegung immer aus.',
-            checked: vrLoco.vignette,
-            onToggle: (on: boolean) => setVrLoco({ vignette: on }),
-          },
-        ]
-      : []),
+    ...vrLocomotionToggles(vrLoco, setVrLoco),
     ...(voxelLightOn || dayNight
       ? [{ id: 'nacht-heller', label: 'Nacht heller', hint: 'Höhlen und Nächte werden nie ganz dunkel; so wird es noch etwas heller.', checked: nightBrighter, onToggle: setNightBrighter }]
       : []),

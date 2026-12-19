@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { VrWalk, teleportAimFrom, teleportArc, vrMoveWorld, type Vec3, type VrWalkBeginInput } from '../src/light';
+import { DEFAULT_VR_LOCOMOTION, VrWalk, teleportAimFrom, teleportArc, vrLocomotionToggles, vrMoveWorld, type Vec3, type VrWalkBeginInput } from '../src/light';
 
 const floor = (x: number, y: number, z: number) => y <= 0 && Math.abs(x) < 30 && Math.abs(z) < 30;
 
@@ -133,5 +133,26 @@ describe('Bewegung in Blickrichtung (#2063)', () => {
     const diag = vrMoveWorld([1, 1], 0);
     expect(Math.hypot(diag.x, diag.z)).toBeCloseTo(1);
     expect(vrMoveWorld([NaN, 0], 1)).toEqual({ x: 0, z: 0 });
+  });
+});
+
+describe('Schalter für die Weltmenüs (#2063)', () => {
+  it('Ich-Ansicht aus: nur der Schalter selbst; an: Arme, Teleport, Drehen, Abdunklung', () => {
+    const set = () => {};
+    expect(vrLocomotionToggles({ ...DEFAULT_VR_LOCOMOTION, view: 'diorama' }, set).map((i) => i.id)).toEqual(['vr-ego']);
+    expect(vrLocomotionToggles(DEFAULT_VR_LOCOMOTION, set).map((i) => i.id)).toEqual(['vr-ego', 'vr-arme', 'vr-teleport', 'vr-weich', 'vr-abdunkeln']);
+  });
+
+  it('ohne Teleport (Läufe mit Zeitnahme) entfällt der Schalter; Schalter schreiben in die Einstellung', () => {
+    const patches: object[] = [];
+    const items = vrLocomotionToggles(DEFAULT_VR_LOCOMOTION, (p) => patches.push(p), { noTeleport: true });
+    expect(items.some((i) => i.id === 'vr-teleport')).toBe(false);
+    items.find((i) => i.id === 'vr-weich')!.onToggle(true);
+    items.find((i) => i.id === 'vr-ego')!.onToggle(false);
+    expect(patches).toEqual([{ turn: 'smooth' }, { view: 'diorama' }]);
+  });
+
+  it('ohne eigenen Schalter für die Ansicht (nur Ich-Ansicht) erscheinen die übrigen immer', () => {
+    expect(vrLocomotionToggles({ ...DEFAULT_VR_LOCOMOTION, view: 'diorama' }, () => {}, { noView: true, noTeleport: true }).map((i) => i.id)).toEqual(['vr-arme', 'vr-weich', 'vr-abdunkeln']);
   });
 });
