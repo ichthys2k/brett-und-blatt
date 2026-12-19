@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph10-06-merkkaesten","name":"Physik Klasse 10 – Atombau, Kern-Hülle-Modell, Isotope (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph10-06:mk-aufbau	Brett & Blatt::Physik::Atombau	Ein Atom besteht aus dem {{c1::Atomkern}} und der {{c2::Atomhülle}}. Im Kern sitzen die positiv geladenen {{c3::Protonen}} und die ungeladenen {{c4::Neutronen}}; in der Hülle befinden sich die negativ geladenen {{c5::Elektronen}}. Ein neutrales Atom hat {{c6::gleich viele}} Protonen und Elektronen.	Aufbau des Atoms	Das Atom im Bild hat 3 Protonen und deshalb als neutrales Atom 3 Elektronen in der Hülle.	atommodell(3; 4)		fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-06:mk-zahlen	Brett & Blatt::Physik::Atombau	Die {{c1::Kernladungszahl Z}} ist die Zahl der Protonen, die {{c2::Massenzahl A}} die Zahl von Protonen und Neutronen zusammen. Die Zahl der Neutronen erhält man aus {{c3::N = A − Z}}. Ein neutrales Atom hat {{c4::Z}} Elektronen.	Z, A und N	Kohlenstoff mit Z = 6 und A = 14 hat 14 − 6 = 8 Neutronen und 6 Elektronen.			fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-06:mk-isotope	Brett & Blatt::Physik::Atombau	Isotope eines Elements haben die {{c1::gleiche Zahl an Protonen}}, aber eine {{c2::verschiedene Zahl an Neutronen}}. Deshalb unterscheiden sich ihre {{c3::Massenzahlen}}, nicht aber ihre {{c4::Kernladungszahl}}.	Isotope	Kohlenstoff-12 und Kohlenstoff-14 haben beide 6 Protonen; sie haben 6 beziehungsweise 8 Neutronen.			fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-06:mk-modell	Brett & Blatt::Physik::Atombau	Im Kern-Hülle-Modell sitzen fast die gesamte {{c1::Masse}} und die positive Ladung im {{c2::Atomkern}}. Protonen und Neutronen heißen zusammen {{c3::Nukleonen}}; die Elektronen sind sehr {{c4::leicht}}.	Kern-Hülle-Modell	Die Massenzahl zählt Nukleonen. Elektronen ändern sie nicht.			fach::physik klasse::10 niveau::m niveau::e

@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"ph11-04-begriffe","name":"Physik Klasse 11 – Zusammengesetzte Bewegungen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph11-04:b-vektor	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Vektor	Eine Größe mit Betrag und Richtung, die man als Pfeil zeichnet.	Pfeil<br>Betrag<br>Richtung<br>Länge<br>Größe	Gegenstück zum Skalar			fach::physik klasse::11
+bub:physik:ph11-04:b-skalar	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Skalar	Eine Größe, die allein durch eine Zahl mit Einheit angegeben ist.	Zahl<br>Einheit<br>Vektor<br>Richtung<br>Betrag	Die Masse eines Körpers ist ein Beispiel			fach::physik klasse::11
+bub:physik:ph11-04:b-geschwindigkeit	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Geschwindigkeit	Der Vektor, der angibt, wie schnell und in welche Richtung sich ein Körper bewegt.	schnell<br>Tempo<br>Vektor<br>Richtung<br>Weg	Ein Tacho zeigt nur ihren Betrag an			fach::physik klasse::11
+bub:physik:ph11-04:b-betrag	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Betrag	Die Länge eines Vektors, also der Zahlenwert ohne Richtung.	Länge<br>Pfeil<br>Vektor<br>Zahl<br>Richtung	Bei der Geschwindigkeit nennt man ihn Tempo			fach::physik klasse::11
+bub:physik:ph11-04:b-ueberlagerung	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Überlagerung	Das gleichzeitige Ablaufen zweier Teilbewegungen, die sich zu einer Gesamtbewegung zusammensetzen.	Teilbewegung<br>gleichzeitig<br>Gesamtbewegung<br>zusammensetzen<br>Bewegung	Boot im Fluss: quer fahren und treiben			fach::physik klasse::11
+bub:physik:ph11-04:b-komponente	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Komponente	Ein Teil eines Vektors in einer bestimmten Richtung, zum Beispiel waagerecht oder senkrecht.	Teil<br>Vektor<br>Richtung<br>waagerecht<br>senkrecht	Entsteht beim Zerlegen eines Pfeils, etwa in x und y			fach::physik klasse::11
+bub:physik:ph11-04:b-resultierende	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Resultierende Geschwindigkeit	Die Geschwindigkeit, die sich aus dem Zusammensetzen mehrerer Geschwindigkeiten ergibt.	Summe<br>zusammensetzen<br>Vektor<br>Ergebnis<br>Geschwindigkeit	Gesamtpfeil aus mehreren Teilpfeilen			fach::physik klasse::11
+bub:physik:ph11-04:b-stroemung	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Strömungsgeschwindigkeit	Die Geschwindigkeit, mit der das Wasser eines Flusses gegenüber dem Ufer fließt.	Fluss<br>Wasser<br>Ufer<br>fließen<br>Geschwindigkeit	Sie treibt ein Boot ab			fach::physik klasse::11
+bub:physik:ph11-04:b-abdrift	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Abdrift	Die Strecke, um die ein Boot beim Queren eines Flusses flussabwärts versetzt wird.	Boot<br>Fluss<br>Strömung<br>abtreiben<br>Strecke	Versatz beim Überqueren			fach::physik klasse::11
+bub:physik:ph11-04:b-bezugssystem	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Bezugssystem	Der Körper oder Ort, auf den man eine Geschwindigkeit bezieht, zum Beispiel das Ufer oder der Zug.	Bezug<br>System<br>Geschwindigkeit<br>Ufer<br>Zug	Ohne diese Angabe ist ein Tempo nicht eindeutig			fach::physik klasse::11
+bub:physik:ph11-04:b-wurf	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Waagerechter Wurf	Eine Bewegung, bei der ein Körper waagerecht abgeworfen wird und dabei zugleich nach unten fällt.	waagerecht<br>Wurf<br>fallen<br>Bahn<br>Abwurf	Kugel rollt von einer Tischkante			fach::physik klasse::11
+bub:physik:ph11-04:b-parabel	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Wurfparabel	Die gekrümmte Bahn eines waagerecht abgeworfenen Körpers ohne Luftwiderstand.	Bahn<br>Bogen<br>Wurf<br>Kurve<br>gekrümmt	In der Mathematik der Graph einer quadratischen Funktion			fach::physik klasse::11
+bub:physik:ph11-04:b-fallzeit	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Fallzeit	Die Zeit, die ein Körper aus einer bestimmten Höhe bis zum Boden braucht.	Zeit<br>Boden<br>Höhe<br>fallen<br>Dauer	Beim waagerechten Wurf unabhängig vom Tempo des Abwurfs			fach::physik klasse::11
+bub:physik:ph11-04:b-wurfweite	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Wurfweite	Die waagerechte Strecke, die ein Körper vom Abwurf bis zum Aufprall zurücklegt.	Strecke<br>Weite<br>waagerecht<br>Wurf<br>fliegen	Wächst mit dem Anfangstempo			fach::physik klasse::11

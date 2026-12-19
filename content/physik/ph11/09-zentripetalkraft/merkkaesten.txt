@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph11-09-merkkaesten","name":"Physik Klasse 11 – Zentripetalkraft (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph11-09:mk-formel	Brett & Blatt::Physik::Zentripetalkraft	Für eine gleichförmige Kreisbewegung gilt F<sub>Z</sub> = {{c1::m · v² / r}}. Die Zentripetalkraft zeigt {{c2::zum Mittelpunkt}} der Kreisbahn und steht {{c3::senkrecht}} zur Geschwindigkeit. Sie ändert nur die {{c4::Richtung}} der Geschwindigkeit, nicht deren Betrag.	Die Formel der Zentripetalkraft	Ein Auto (1000 kg) fährt mit 10 m/s durch eine Kurve mit 50 m Radius: F<sub>Z</sub> = 1000 kg · (10 m/s)² / 50 m = 2000 N.			fach::physik klasse::11
+bub:physik:ph11-09:mk-keine-eigene	Brett & Blatt::Physik::Zentripetalkraft	Die Zentripetalkraft ist {{c1::keine eigene}} Kraftart, sondern die {{c2::resultierende}} Kraft zum Mittelpunkt. Sie wird von einer wirklichen Kraft geliefert, etwa von der {{c3::Seilkraft}} oder der {{c4::Haftreibung}}. In einer Kräfteskizze wird sie nicht noch einmal zusätzlich eingezeichnet.	Zentripetalkraft ist keine zusätzliche Kraft	Bei einer Kugel am Seil auf dem Tisch ist die Seilkraft die Zentripetalkraft; bei einem Auto in der Kurve ist es die Haftreibung der Reifen.			fach::physik klasse::11
+bub:physik:ph11-09:mk-abhaengig	Brett & Blatt::Physik::Zentripetalkraft	Verdoppelt man das Tempo, wird die Zentripetalkraft {{c1::viermal}} so groß. Verdoppelt man den Radius, wird sie {{c2::halb}} so groß, verdoppelt man die Masse, wird sie {{c3::doppelt}} so groß. Eine {{c4::engere}} Kurve verlangt bei gleichem Tempo eine größere Kraft.	Wovon die Zentripetalkraft abhängt	Ein Auto, das statt 50 km/h mit 100 km/h durch dieselbe Kurve fährt, braucht viermal so viel Haftreibung.			fach::physik klasse::11
+bub:physik:ph11-09:mk-wegfall	Brett & Blatt::Physik::Zentripetalkraft	Fällt die Zentripetalkraft weg, bewegt sich der Körper {{c1::geradlinig}} mit {{c2::gleichem Tempo}} in Richtung der {{c3::Tangente}} weiter (Trägheit). Er fliegt nicht {{c4::radial nach außen}} davon.	Was passiert ohne Zentripetalkraft?	Reißt das Seil einer kreisenden Kugel, so fliegt die Kugel in Richtung ihrer Geschwindigkeit im Moment des Reißens gerade weiter.			fach::physik klasse::11

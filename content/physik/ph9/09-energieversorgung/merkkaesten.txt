@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph9-09-merkkaesten","name":"Physik Klasse 9 – Energieversorgung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph9-09:mk-kette-kohle	Brett & Blatt::Physik::Energieversorgung	Im Kohlekraftwerk wird die {{c1::chemische Energie}} der Kohle zuerst in {{c2::thermische Energie}} des Dampfes umgewandelt, danach in {{c3::Bewegungsenergie}} der Turbine und schließlich in {{c4::elektrische Energie}}.	Energiekette im Kohlekraftwerk	Kohle → Dampf → Turbine → Generator → Strom			fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-09:mk-kette-wasser	Brett & Blatt::Physik::Energieversorgung	Im Wasserkraftwerk wird die {{c1::Lageenergie}} des Wassers im Stausee in {{c2::Bewegungsenergie}} des strömenden Wassers umgewandelt, die die {{c3::Turbine}} antreibt, und dann in {{c4::elektrische Energie}}.	Energiekette im Wasserkraftwerk	Stausee → Rohr → Turbine → Generator → Strom			fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-09:mk-entwertung	Brett & Blatt::Physik::Energieversorgung	Kraftwerke {{c1::erzeugen}} keine Energie, sie wandeln sie nur um. Bei jeder Umwandlung geht ein Teil als {{c2::thermische Energie}} an die Umgebung. Sie bleibt erhalten, ist aber {{c3::kaum noch nutzbar}} (Energieentwertung).	Energieentwertung	Ein Kohlekraftwerk gibt etwa 60 % der zugeführten Energie als Abwärme ab.			fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-09:mk-wirkungsgrad	Brett & Blatt::Physik::Energieversorgung	Der Wirkungsgrad ist {{c1::nutzbare Energie}} geteilt durch {{c2::zugeführte Energie}}. Er ist immer {{c3::kleiner als 100 %}}, weil ein Teil als Abwärme abgegeben wird.	Wirkungsgrad	80 MJ elektrisch aus 200 MJ zugeführt: 80/200 = 40 %.			fach::physik klasse::9 niveau::e

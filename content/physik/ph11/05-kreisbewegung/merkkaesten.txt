@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph11-05-merkkaesten","name":"Physik Klasse 11 – Gleichförmige Kreisbewegung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph11-05:mk-groessen	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	Die Zeit für einen Umlauf heißt {{c1::Periodendauer}} \(T\). Die Zahl der Umläufe je Sekunde heißt {{c2::Frequenz}} \(f\). Es gilt \(f =\) {{c3::\(\frac{1}{T}\)}}, die Einheit der Frequenz ist {{c4::Hertz (Hz)}}.	Periodendauer und Frequenz	Ein Rad braucht 0,5 s für einen Umlauf: \(f = \frac{1}{0{,}5 \text{ s}} = 2 \text{ Hz}\).			fach::physik klasse::11
+bub:physik:ph11-05:mk-v	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	Bei einem Umlauf legt der Körper den Weg {{c1::\(2\pi \cdot r\)}} in der Zeit {{c2::\(T\)}} zurück. Seine Bahngeschwindigkeit ist deshalb \(v =\) {{c3::\(\frac{2\pi \cdot r}{T}\)}}. Mit der Frequenz gilt \(v =\) {{c4::\(2\pi \cdot r \cdot f\)}}.	Bahngeschwindigkeit	Karussell mit \(r = 4\) m und \(T = 8\) s: \(v = \frac{2 \cdot 3{,}14 \cdot 4 \text{ m}}{8 \text{ s}} \approx 3{,}1 \text{ m/s}\).			fach::physik klasse::11
+bub:physik:ph11-05:mk-richtung	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	Bei der gleichförmigen Kreisbewegung ist der {{c1::Betrag}} der Geschwindigkeit konstant, die {{c2::Richtung}} ändert sich ständig. Die Geschwindigkeit zeigt immer entlang der {{c3::Tangente}} an die Kreisbahn. Lässt man den Körper los, fliegt er {{c4::geradlinig tangential}} davon.	Richtung der Geschwindigkeit	Ein Hammerwerfer lässt los: Der Hammer fliegt in Richtung der Tangente weiter, nicht zum Mittelpunkt und nicht nach außen.			fach::physik klasse::11
+bub:physik:ph11-05:mk-umin	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	Drehzahlen werden oft in Umdrehungen pro {{c1::Minute}} angegeben. Zum Umrechnen in Hertz teilt man durch {{c2::60}}: \(f =\) {{c3::\(\frac{n}{60 \text{ s}}\)}}. Die Periodendauer ist dann \(T =\) {{c4::\(\frac{60 \text{ s}}{n}\)}}.	Drehzahl in Frequenz umrechnen	180 Umdrehungen pro Minute sind 3 Hz, ein Umlauf dauert also \(\frac{60 \text{ s}}{180} = \frac{1}{3}\) s.			fach::physik klasse::11

@@ -689,6 +689,8 @@ function Board({ view, legalMoves, onMove, hint, seatNames, events }: BoardProps
 }
 
 export const gameUi: GameUi<MoleState, MoleMove> = {
+  /** Tastatur-Kürzel dieses Spiels (Anleitungsfenster, #1887). */
+  keys: [{ keys: 'R', label: 'Freiteil drehen' }, { keys: 'Esc', label: 'Auswahl aufheben' }],
   Board,
   SeatSymbol,
   seatLabel: (seat) => SEAT_NAMES[seat] ?? `Platz ${seat + 1}`,

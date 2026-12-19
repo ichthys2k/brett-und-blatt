@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph10-05-paare","name":"Physik Klasse 10 – Klima und Energiezukunft (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph10-05:p-klima	Brett & Blatt::Physik::Klima und Energiezukunft	Klima	Durchschnitt über viele Jahre (mindestens etwa 30)	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-05:p-wetter	Brett & Blatt::Physik::Klima und Energiezukunft	Wetter	Zustand der Atmosphäre an einem Ort zu einem Zeitpunkt	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-05:p-klimaschutz	Brett & Blatt::Physik::Klima und Energiezukunft	Klimaschutz	Ursachen verringern, weniger Treibhausgase	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-05:p-anpassung	Brett & Blatt::Physik::Klima und Energiezukunft	Klimaanpassung	Folgen abmildern, zum Beispiel durch Hitzeschutz	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-05:p-pumpspeicher	Brett & Blatt::Physik::Klima und Energiezukunft	Pumpspeicherkraftwerk	speichert Energie als Lageenergie von Wasser	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-05:p-photovoltaik	Brett & Blatt::Physik::Klima und Energiezukunft	Photovoltaik	wandelt Strahlungsenergie in elektrische Energie um	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-05:p-windkraft	Brett & Blatt::Physik::Klima und Energiezukunft	Windkraftanlage	nutzt die Bewegungsenergie der Luft zur Stromerzeugung	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-05:p-kippelement	Brett & Blatt::Physik::Klima und Energiezukunft	Kippelement	nach Überschreiten einer Schwelle starke, kaum umkehrbare Änderung	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-05:p-kosten	Brett & Blatt::Physik::Klima und Energiezukunft	Kosten je Kilowattstunde	ökonomisches Kriterium	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-05:p-landeis	Brett & Blatt::Physik::Klima und Energiezukunft	Landeis schmilzt	Meeresspiegel steigt	fach::physik klasse::10 niveau::m niveau::e

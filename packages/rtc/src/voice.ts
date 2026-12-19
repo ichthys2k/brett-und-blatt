@@ -59,8 +59,11 @@ export class VoiceChat {
     for (const listener of this.listeners) listener();
   }
 
-  /** Mikrofon einschalten und mitsprechen. Fragt den Browser um Erlaubnis. */
-  async join(): Promise<void> {
+  /**
+   * Mikrofon einschalten und mitsprechen. Fragt den Browser um Erlaubnis. Mit `muted` (Sprechtaste, Welten #1873) ist das
+   * Mikrofon beim Beitreten schon stumm und sendet erst nach `setMuted(false)`.
+   */
+  async join(options: { muted?: boolean } = {}): Promise<void> {
     if (this.state.joined) return;
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
@@ -68,12 +71,14 @@ export class VoiceChat {
       this.set({ error: 'Das Mikrofon ist nicht freigegeben.' });
       return;
     }
+    const muted = options.muted === true;
+    if (muted) for (const track of this.stream.getAudioTracks()) track.enabled = false;
     this.context ??= new AudioContext();
     void this.context.resume();
     this.watch(this.you, this.stream);
     this.mesh.setMicrophone(this.stream);
     this.announce(true);
-    this.set({ joined: true, muted: false, error: null });
+    this.set({ joined: true, muted, error: null });
     this.startLevels();
   }
 

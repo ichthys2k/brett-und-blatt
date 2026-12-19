@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph9-02-paare","name":"Physik Klasse 9 – Messen von Stromstärke und Spannung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph9-02:p-einheit-i	Brett & Blatt::Physik::Messen von Stromstärke und Spannung	Einheit der Stromstärke	Ampere (A)	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-02:p-einheit-u	Brett & Blatt::Physik::Messen von Stromstärke und Spannung	Einheit der Spannung	Volt (V)	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-02:p-einheit-r	Brett & Blatt::Physik::Messen von Stromstärke und Spannung	Einheit des Widerstands	Ohm (Ω)	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-02:p-amper	Brett & Blatt::Physik::Messen von Stromstärke und Spannung	Misst die Stromstärke, wird in Reihe eingebaut	Amperemeter	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-02:p-volt	Brett & Blatt::Physik::Messen von Stromstärke und Spannung	Misst die Spannung, wird parallel angeschlossen	Voltmeter	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-02:p-zeichen-i	Brett & Blatt::Physik::Messen von Stromstärke und Spannung	Formelzeichen der Stromstärke	I	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-02:p-zeichen-u	Brett & Blatt::Physik::Messen von Stromstärke und Spannung	Formelzeichen der Spannung	U	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-02:p-milli	Brett & Blatt::Physik::Messen von Stromstärke und Spannung	1 mA	0,001 A	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-02:p-wasser-strom	Brett & Blatt::Physik::Messen von Stromstärke und Spannung	Wassermodell: Wassermenge, die je Sekunde durch das Rohr fließt	Stromstärke	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-02:p-wasser-spannung	Brett & Blatt::Physik::Messen von Stromstärke und Spannung	Wassermodell: Antrieb durch die Pumpe	Spannung	fach::physik klasse::9 niveau::g niveau::m niveau::e

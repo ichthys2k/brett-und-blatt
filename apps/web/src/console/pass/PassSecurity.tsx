@@ -9,6 +9,7 @@ import { rescueLink } from '../../lib/classLogin';
 import { paths } from '../../lib/router';
 import { storage } from '../../lib/storage';
 import { ConsoleAccountLinks } from './PassAccount';
+import { PassVoice } from './PassVoice';
 import { PLAYER_CODE_SUNSET_LABEL, playerCodeAccepted } from '../../lib/playerCodeSunset';
 
 /*
@@ -61,7 +62,13 @@ export function ConsoleSecurity() {
   const keys = sync.passkeys.length > 0;
   const mark = (done: boolean) => (done ? '✅' : '⬜');
 
-  if (!hasProfile) return <KnsBanner>{t('security.noProfile')}</KnsBanner>;
+  if (!hasProfile)
+    return (
+      <>
+        <KnsBanner>{t('security.noProfile')}</KnsBanner>
+        <PassVoice />
+      </>
+    );
 
   return (
     <>
@@ -114,6 +121,8 @@ export function ConsoleSecurity() {
         )}
         {error && <KnsBanner tone="danger">{error}</KnsBanner>}
       </KnsSection>
+
+      <PassVoice />
 
       <ConsoleAccountLinks />
 

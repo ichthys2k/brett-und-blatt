@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"bf-06-paare","name":"Physik Basisfach – Atom- und Kernphysik, Astrophysik (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bf-06:p-hc	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	h·c (vereinfacht)	≈ 1240 eV·nm	fach::physik klasse::12 klasse::13
+bub:physik:bf-06:p-ev	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	1 eV	≈ 1,6·10⁻¹⁹ J	fach::physik klasse::12 klasse::13
+bub:physik:bf-06:p-photon-e	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	Photonenenergie	E = h·f	fach::physik klasse::12 klasse::13
+bub:physik:bf-06:p-einstein	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	E_kin,max beim Fotoeffekt	= h·f − E_A	fach::physik klasse::12 klasse::13
+bub:physik:bf-06:p-photon-p	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	Impuls eines Photons	p = h/λ	fach::physik klasse::12 klasse::13
+bub:physik:bf-06:p-kontinuum	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	Glühender dichter Körper	Kontinuierliches Spektrum	fach::physik klasse::12 klasse::13
+bub:physik:bf-06:p-emission	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	Verdünntes heißes Gas	Emissionslinien	fach::physik klasse::12 klasse::13
+bub:physik:bf-06:p-absorption	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	Kühles Gas vor hellem Hintergrund	Absorptionslinien	fach::physik klasse::12 klasse::13
+bub:physik:bf-06:p-e-mc2	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	Energie aus Massendefekt	E = Δm·c²	fach::physik klasse::12 klasse::13
+bub:physik:bf-06:p-fusion-he	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	Bilanz der pp-Kette	4 H → 1 He plus Energie	fach::physik klasse::12 klasse::13

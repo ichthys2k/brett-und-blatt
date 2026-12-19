@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"kst-13-merkkaesten","name":"Physik Kursstufe – Interferenz berechnen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-13:mk-bedingungen	Brett & Blatt::Physik::Interferenz berechnen	Beim Doppelspalt liegt ein {{c1::Maximum}} dort, wo der Gangunterschied ein {{c2::ganzzahliges Vielfaches}} der Wellenlänge ist (Δs = n·λ), und ein {{c3::Minimum}} dort, wo er ein {{c4::ungeradzahliges Vielfaches der halben Wellenlänge}} ist (Δs = (n − ½)·λ).	Maximum und Minimum beim Doppelspalt	Bei Δs = 0 in der Mitte liegt das zentrale Maximum, bei Δs = 0,5·λ das 1. Minimum.			fach::physik klasse::12 klasse::13
+bub:physik:kst-13:mk-fernfeld	Brett & Blatt::Physik::Interferenz berechnen	Ist der Schirm weit entfernt, gilt Δs ≈ {{c1::d·a/e}} (d Spaltabstand, a Abstand vom zentralen Maximum, e Schirmabstand). Das n-te Maximum liegt bei aₙ = {{c2::n·λ·e/d}}; benachbarte Maxima haben den Abstand {{c3::λ·e/d}}. Ein größerer Spaltabstand {{c4::verengt}} das Muster.	Fernfeldnäherung beim Doppelspalt	λ = 600 nm, d = 0,2 mm, e = 2 m ergibt einen Abstand von 6 mm zwischen den Maxima.			fach::physik klasse::12 klasse::13
+bub:physik:kst-13:mk-gitter	Brett & Blatt::Physik::Interferenz berechnen	Ein Gitter mit der Gitterkonstante {{c1::g}} hat Maxima bei Δs = {{c2::n·λ}}. Es hat viele Spalte, deshalb sind die Maxima {{c3::scharf und hell}}. Der Ort hängt von der Wellenlänge ab: {{c4::Rot}} wird stärker abgelenkt als Violett. Das zentrale Maximum bleibt weiß.	Gitter und Spektralzerlegung	Ein Gitter mit 200 Strichen je Millimeter hat g = 5 µm.			fach::physik klasse::12 klasse::13
+bub:physik:kst-13:mk-michelson	Brett & Blatt::Physik::Interferenz berechnen	Im Michelson-Interferometer teilt ein {{c1::Strahlteiler}} das Licht in zwei Arme. Verschiebt man einen Spiegel um Δx, ändert sich der Gangunterschied um {{c2::2·Δx}}, weil das Licht hin und zurück läuft. Eine Verschiebung um {{c3::λ/2}} lässt {{c4::einen Streifen}} durchlaufen.	Michelson-Interferometer	Mit Licht von 600 nm wandert bei 0,3 µm Spiegelverschiebung genau ein Streifen vorbei.			fach::physik klasse::12 klasse::13

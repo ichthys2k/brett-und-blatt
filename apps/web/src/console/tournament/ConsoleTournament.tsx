@@ -35,7 +35,7 @@ export function ConsoleTournament({ code, claim, helper, leader }: { code: strin
   const { profile, setProfile, state, send, view, optionText } = useTournamentPage(code, claim, helper, leader);
 
   const frame = (content: React.ReactNode, title: string = view?.settings.name ?? state.closed ?? t('tournament.title'), subtitle?: React.ReactNode, actions?: React.ReactNode) => (
-    <ConsoleFrame tab="online">
+    <ConsoleFrame tab="together">
       <KnsPage title={`🏆 ${title}`} subtitle={subtitle} actions={actions} className="kns-tournament">
         {content}
         {state.error && (

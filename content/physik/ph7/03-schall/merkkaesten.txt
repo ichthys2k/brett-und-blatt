@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph7-03-merkkaesten","name":"Physik Klasse 7 – Schall (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph7-03:mk-entstehung	Brett & Blatt::Physik::Schall	Schall entsteht an {{c1::schwingenden}} Körpern, der {{c2::Schallquelle}}. Er breitet sich nur in {{c3::Stoffen}} aus, nicht im {{c4::Vakuum}}. Das Ohr ist der {{c5::Empfänger}}.	Entstehung und Ausbreitung	Eine angezupfte Saite schwingt, die Luft gibt die Schwingung weiter, das Ohr nimmt sie auf. Unter einer leergepumpten Glocke bleibt eine Klingel stumm.			fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:mk-geschwindigkeit	Brett & Blatt::Physik::Schall	In Luft breitet sich Schall mit etwa {{c1::340 m/s}} aus. Der zurückgelegte Weg ist {{c2::\(s = v \cdot t\)}}. Beim Echo läuft der Schall {{c3::hin und zurück}}, die Wand ist also nur {{c4::halb}} so weit entfernt wie der Weg. Licht ist {{c5::viel schneller}} als Schall.	Schallgeschwindigkeit und Echo	Donner nach 3 s: \(s = 340 \text{ m/s} \cdot 3 \text{ s} = 1020 \text{ m}\), etwa ein Kilometer.			fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:mk-laut-hoch	Brett & Blatt::Physik::Schall	Die {{c1::Lautstärke}} hängt mit der {{c2::Amplitude}} zusammen und wird in {{c3::Dezibel}} angegeben. Die {{c4::Tonhöhe}} hängt mit der {{c5::Frequenz}} zusammen, gemessen in Hertz.	Lautstärke und Tonhöhe	Ein Bass kann sehr laut sein, ein Piepton sehr leise. Laut und hoch sind verschiedene Dinge.			fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:mk-hoerschutz	Brett & Blatt::Physik::Schall	Dauerhafter {{c1::Lärm}} kann das Gehör {{c2::bleibend}} schädigen. Schutz bieten {{c3::Abstand}}, {{c4::Gehörschutz}} und Pausen. Kopfhörer sollten nicht dauerhaft {{c5::zu laut}} eingestellt sein.	Hörschäden vermeiden	Nach einem lauten Konzert ist das Ohr erschöpft. Ohrenpfeifen ist ein Warnsignal, dem Gehör Ruhe zu geben.			fach::physik klasse::7 niveau::e

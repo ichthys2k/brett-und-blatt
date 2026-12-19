@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-08-paare","name":"Physik Kursstufe – Selbstinduktion und Wirbelströme (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-08:p-henry	Brett & Blatt::Physik::Selbstinduktion und Wirbelströme	Einheit der Induktivität	Henry (H)	fach::physik klasse::12 klasse::13
+bub:physik:kst-08:p-formel-u	Brett & Blatt::Physik::Selbstinduktion und Wirbelströme	Selbstinduktionsspannung einer Spule	\(U_{\mathrm{ind}} = -L \cdot \dot I\)	fach::physik klasse::12 klasse::13
+bub:physik:kst-08:p-formel-l	Brett & Blatt::Physik::Selbstinduktion und Wirbelströme	Induktivität einer langen Spule	\(L = \mu_0 \mu_\mathrm{r} \cdot \frac{A}{l} \cdot n^2\)	fach::physik klasse::12 klasse::13
+bub:physik:kst-08:p-formel-e	Brett & Blatt::Physik::Selbstinduktion und Wirbelströme	Energie im Magnetfeld einer Spule	\(E = \frac{1}{2} L I^2\)	fach::physik klasse::12 klasse::13
+bub:physik:kst-08:p-konstant	Brett & Blatt::Physik::Selbstinduktion und Wirbelströme	Konstanter Strom in der Spule	Keine Selbstinduktionsspannung	fach::physik klasse::12 klasse::13
+bub:physik:kst-08:p-einschalten	Brett & Blatt::Physik::Selbstinduktion und Wirbelströme	Spule wird eingeschaltet	Strom steigt verzögert auf U/R	fach::physik klasse::12 klasse::13
+bub:physik:kst-08:p-ausschalten	Brett & Blatt::Physik::Selbstinduktion und Wirbelströme	Schalter im Spulenkreis wird geöffnet	Kurzzeitig hohe Spannung und Öffnungsfunke	fach::physik klasse::12 klasse::13
+bub:physik:kst-08:p-windungen	Brett & Blatt::Physik::Selbstinduktion und Wirbelströme	Doppelte Windungszahl bei sonst gleicher Spule	Vierfache Induktivität	fach::physik klasse::12 klasse::13
+bub:physik:kst-08:p-blechkern	Brett & Blatt::Physik::Selbstinduktion und Wirbelströme	Transformatorkern aus isolierten Blechen	Kleine Wirbelströme, geringe Erwärmung	fach::physik klasse::12 klasse::13
+bub:physik:kst-08:p-bremse	Brett & Blatt::Physik::Selbstinduktion und Wirbelströme	Metallscheibe dreht sich durch ein Magnetfeld	Wirbelströme bremsen sie	fach::physik klasse::12 klasse::13

@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph9-10-paare","name":"Physik Klasse 9 – Dichte, Kelvin und Wärmeübertragung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph9-10:p-formel-dichte	Brett & Blatt::Physik::Dichte, Kelvin und Wärmeübertragung	Formel für die Dichte	ρ = m / V	fach::physik klasse::9 niveau::e
+bub:physik:ph9-10:p-wasser	Brett & Blatt::Physik::Dichte, Kelvin und Wärmeübertragung	Dichte von Wasser in g/cm³ und kg/m³	1 g/cm³ = 1000 kg/m³	fach::physik klasse::9 niveau::e
+bub:physik:ph9-10:p-aluminium	Brett & Blatt::Physik::Dichte, Kelvin und Wärmeübertragung	Dichte von Aluminium (ungefähr)	2,7 g/cm³	fach::physik klasse::9 niveau::e
+bub:physik:ph9-10:p-schwimmen	Brett & Blatt::Physik::Dichte, Kelvin und Wärmeübertragung	Körper aus einem Stoff mit kleinerer Dichte als Wasser	Er schwimmt auf Wasser	fach::physik klasse::9 niveau::e
+bub:physik:ph9-10:p-nullpunkt	Brett & Blatt::Physik::Dichte, Kelvin und Wärmeübertragung	0 K in Grad Celsius	−273 °C (absoluter Nullpunkt)	fach::physik klasse::9 niveau::e
+bub:physik:ph9-10:p-umrechnung	Brett & Blatt::Physik::Dichte, Kelvin und Wärmeübertragung	Umrechnung von °C in K	T = ϑ + 273 K	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-10:p-temperaturschritt	Brett & Blatt::Physik::Dichte, Kelvin und Wärmeübertragung	Eine Temperaturänderung um 1 °C ist in Kelvin …	… eine Änderung um 1 K	fach::physik klasse::9 niveau::e
+bub:physik:ph9-10:p-loeffel	Brett & Blatt::Physik::Dichte, Kelvin und Wärmeübertragung	Löffel in heißer Suppe wird auch am Stiel warm	Wärmeleitung	fach::physik klasse::9 niveau::e
+bub:physik:ph9-10:p-heizkoerper	Brett & Blatt::Physik::Dichte, Kelvin und Wärmeübertragung	Heizkörper verteilt warme Luft im Raum	Konvektion	fach::physik klasse::9 niveau::e
+bub:physik:ph9-10:p-sonne	Brett & Blatt::Physik::Dichte, Kelvin und Wärmeübertragung	Sonne wärmt die Erde durch den leeren Raum	Wärmestrahlung	fach::physik klasse::9 niveau::e

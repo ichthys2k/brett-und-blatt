@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph7-01-merkkaesten","name":"Physik Klasse 7 – Naturwissenschaftlich arbeiten (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph7-01:mk-vorgehen	Brett & Blatt::Physik::Naturwissenschaftlich arbeiten	Die Physik geht so vor: Man beginnt mit einer {{c1::Frage}}, stellt eine {{c2::Hypothese}} auf, prüft sie in einem {{c3::Experiment}} und {{c4::wertet}} die Messwerte aus. Das Ergebnis {{c5::bestätigt}} die Hypothese oder {{c6::widerlegt}} sie.	Vorgehen in der Physik	Frage: Hängt die Schwingungsdauer von der Fadenlänge ab? Hypothese: Je länger der Faden, desto länger die Schwingung.			fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-01:mk-beobachtung	Brett & Blatt::Physik::Naturwissenschaftlich arbeiten	{{c1::Beobachtung}} und {{c2::Erklärung}} sind verschieden: Eine Beobachtung hält fest, was man {{c3::wahrnimmt oder misst}}. Eine Erklärung sagt, {{c4::warum}} es so ist, und gehört zu einem {{c5::Modell}} oder Gesetz.	Beobachtung und Erklärung	Beobachtung: Das Eisenstück haftet am Magneten. Erklärung: Der Magnet übt eine Kraft aus.			fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-01:mk-experiment	Brett & Blatt::Physik::Naturwissenschaftlich arbeiten	Ein fairer Versuch ändert {{c1::nur eine Größe}}, alle anderen bleiben {{c2::gleich}}. Man misst {{c3::mehrmals}}, trägt die Werte in eine {{c4::Messwerttabelle}} ein und bildet den {{c5::Mittelwert}} = Summe der Werte durch ihre Anzahl.	Experiment planen und messen	Drei Zeiten 2,1 s; 2,3 s; 2,2 s: Mittelwert = 6,6 s : 3 = 2,2 s.			fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-01:mk-diagramm	Brett & Blatt::Physik::Naturwissenschaftlich arbeiten	Im Diagramm trägt man die {{c1::Messgröße}} auf der y-Achse und die {{c2::veränderte Größe}} auf der x-Achse auf, beide mit {{c3::Namen und Einheit}}. Durch die Punkte zieht man eine {{c4::Ausgleichslinie}}. Ein {{c5::Je-desto-Satz}} nennt nur die Richtung, nicht das Maß der Änderung.	Diagramm und Je-desto-Aussage	Je größer die Masse, desto größer die Dehnung: beide wachsen gemeinsam.			fach::physik klasse::7 niveau::g niveau::m niveau::e

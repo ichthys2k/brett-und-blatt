@@ -7,6 +7,7 @@ import {
   TAVERN_CAPACITY,
   TAVERN_CODES,
   TAVERN_HIDE_MS,
+  TAVERN_REPORTER_MIN_MS,
   TavernReports,
   isTavernCode,
   parseClientMessage,
@@ -93,6 +94,39 @@ describe('Öffentliche Taverne (T9)', () => {
     expect(a.room().voiceOff).toBe('public');
   });
 
+  it('die Raumleitung hat keine Gewalt über fremde Plätze und Anfragen (Audit SRV-B-11)', () => {
+    const env = setup();
+    const a = env.client('a');
+    const b = env.client('b');
+    a.hello();
+    b.hello();
+    const bId = b.me().you;
+    const before = (env.inbox.get('a') ?? []).filter((m) => m.type === 'error').length;
+    for (const m of [
+      { type: 'unseat', index: 0 },
+      { type: 'placeMember', memberId: bId, index: 0 },
+      { type: 'answerJoin', memberId: bId, ok: false },
+      { type: 'acceptAllJoins' },
+      { type: 'fillSeats' },
+    ]) a.send(m);
+    expect(a.errors().length - before).toBe(5);
+    // Eigener Platz geht weiter (hier ohne Spiel: Fehler nur wegen fehlendem Platz, nicht wegen der Taverne).
+    const lobby = (env.room as unknown as { lobby: { seats: unknown[] } }).lobby;
+    lobby.seats = [{ kind: 'human', memberId: bId }, { kind: 'human', memberId: null }];
+    const errors = a.errors().length;
+    a.send({ type: 'setSeat', index: 0, seat: 'open' });
+    expect(a.errors().length).toBe(errors + 1);
+    expect((lobby.seats[0] as { memberId: string }).memberId).toBe(bId);
+    a.send({ type: 'takeSeat', index: 1 });
+    expect(a.errors().length).toBe(errors + 1);
+    expect((lobby.seats[1] as { memberId: string }).memberId).toBe(a.me().you);
+    a.send({ type: 'leaveSeat' });
+    expect((lobby.seats[1] as { memberId: string | null }).memberId).toBeNull();
+    // Verkleinern würde b vom Platz werfen.
+    a.send({ type: 'setSeatCount', count: 0 });
+    expect(a.errors().length).toBe(errors + 2);
+  });
+
   it('höchstens 16 Personen', () => {
     const env = setup();
     for (let i = 0; i < TAVERN_CAPACITY; i += 1) env.client(`p${i}`).hello();
@@ -102,6 +136,42 @@ describe('Öffentliche Taverne (T9)', () => {
     expect(env.room.presentCount()).toBe(TAVERN_CAPACITY);
   });
 
+  it('getrennte Mitglieder halten die Taverne nicht dauerhaft besetzt (Audit SRV-B-03)', () => {
+    const env = setup();
+    for (let i = 0; i < TAVERN_CAPACITY; i += 1) {
+      env.client(`p${i}`).hello();
+      env.advance(10);
+      env.room.disconnect(`p${i}`);
+    }
+    expect(env.room.presentCount()).toBe(0);
+    const next = env.client('neu');
+    next.hello();
+    expect(env.closed.has('neu')).toBe(false);
+    expect(next.me().you).toBeTruthy();
+    expect(env.room.presentCount()).toBe(1);
+  });
+
+  it('tick räumt getrennte Mitglieder nach 2 Minuten ab, Wiedereinstieg davor geht (Audit SRV-B-03)', () => {
+    const env = setup();
+    const a = env.client('a');
+    const b = env.client('b');
+    a.hello();
+    b.hello();
+    env.room.disconnect('b');
+    env.advance(60_000);
+    env.room.tick();
+    expect(env.room.snapshot().members).toHaveLength(2);
+    // Wiedereinstieg mit demselben Token behält die Kennung.
+    const again = env.client('b2');
+    again.send({ type: 'hello', protocol: PROTOCOL_VERSION, token: 'token-b-0123456789abcdef', name: 'x', avatar: '🦊' });
+    expect(again.me().you).toBe(b.me().you);
+    env.room.disconnect('b2');
+    env.advance(2 * 60_000 + 1);
+    env.room.tick();
+    expect(env.room.snapshot().members).toHaveLength(1);
+    expect(env.room.nextWakeup()).toBeGreaterThan(1_000_000 + 60_000 + 2 * 60_000);
+  });
+
   it('zwei verschiedene Meldende blenden für 10 Minuten aus; Reaktionen der Person verschwinden', () => {
     const env = setup();
     const [a, b, c] = ['a', 'b', 'c'].map((id) => env.client(id));
@@ -109,6 +179,11 @@ describe('Öffentliche Taverne (T9)', () => {
     b!.hello();
     c!.hello();
     const target = c!.me().you;
+    // Frische Kennungen zählen nicht als Meldende (Audit SRV-B-12).
+    a!.send({ type: 'reportMember', member: target });
+    b!.send({ type: 'reportMember', member: target });
+    expect(a!.room().members.find((m) => m.id === target)?.hiddenUntil).toBeUndefined();
+    env.advance(TAVERN_REPORTER_MIN_MS);
     a!.send({ type: 'reportMember', member: target });
     a!.send({ type: 'reportMember', member: target });
     expect(a!.room().members.find((m) => m.id === target)?.hiddenUntil).toBeUndefined();
@@ -130,6 +205,7 @@ describe('Öffentliche Taverne (T9)', () => {
     b!.hello();
     c!.hello();
     const target = c!.me().you;
+    env.advance(TAVERN_REPORTER_MIN_MS);
     a!.send({ type: 'reportMember', member: target });
     b!.send({ type: 'reportMember', member: target });
     const count = (id: string) => (env.inbox.get(id) ?? []).filter((m) => m.type === 'encounter').length;
@@ -153,6 +229,68 @@ describe('Öffentliche Taverne (T9)', () => {
     const env = setup();
     const normal = new Room('🦊🍎🚀🎈', (env.room as unknown as { deps: RoomDeps }).deps, true);
     expect(normal.isTavern()).toBe(false);
+  });
+
+  it('Sperren stehen im Schnappschuss und überleben das Aufwachen (Audit SRV-B-12)', () => {
+    const env = setup();
+    const [a, b, c] = ['a', 'b', 'c'].map((id) => env.client(id));
+    [a, b, c].forEach((cl) => cl!.hello());
+    const target = c!.me().you;
+    env.advance(TAVERN_REPORTER_MIN_MS);
+    a!.send({ type: 'reportMember', member: target });
+    b!.send({ type: 'reportMember', member: target });
+    const snap = env.room.snapshot();
+    expect(snap.hiddenUntil?.[0]?.[0]).toBe(target);
+    const back = Room.restore(JSON.parse(JSON.stringify(snap)), (env.room as unknown as { deps: RoomDeps }).deps);
+    back.connect('a');
+    back.receive('a', JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: 'token-a-0123456789abcdef', name: 'a', avatar: '🦊' }));
+    expect(back.snapshot().hiddenUntil).toHaveLength(1);
+  });
+
+  it('Taverne reicht nur Umweg-Kandidaten weiter, SDP ohne Host-/srflx-Zeilen (Audit SRV-B-16)', () => {
+    const env = setup();
+    const a = env.client('a');
+    const b = env.client('b');
+    a.hello();
+    b.hello();
+    a.send({ type: 'xr', on: true });
+    b.send({ type: 'xr', on: true });
+    const bId = b.me().you;
+    const got = () => (env.inbox.get('b') ?? []).filter((m) => m.type === 'rtc') as { signal: { kind: string; sdp?: string; candidate?: string } }[];
+    const host = 'candidate:1 1 udp 2122260223 192.168.1.5 50000 typ host';
+    const srflx = 'candidate:2 1 udp 1686052607 203.0.113.9 50000 typ srflx raddr 192.168.1.5 rport 50000';
+    const relay = 'candidate:3 1 udp 41885439 198.51.100.4 50000 typ relay raddr 0.0.0.0 rport 0';
+    a.send({ type: 'rtc', to: bId, signal: { kind: 'ice', candidate: host } });
+    a.send({ type: 'rtc', to: bId, signal: { kind: 'ice', candidate: srflx } });
+    expect(got()).toHaveLength(0);
+    a.send({ type: 'rtc', to: bId, signal: { kind: 'ice', candidate: relay } });
+    expect(got().map((m) => m.signal.candidate)).toEqual([relay]);
+    const sdp = ['v=0', 'c=IN IP4 192.168.1.5', `a=${host}`, `a=${srflx}`, `a=${relay}`, 'a=end-of-candidates'].join('\r\n');
+    a.send({ type: 'rtc', to: bId, signal: { kind: 'offer', sdp } });
+    const offer = got().at(-1)!.signal.sdp!;
+    expect(offer).toContain('typ relay');
+    expect(offer).not.toContain('typ host');
+    expect(offer).not.toContain('typ srflx');
+    expect(offer).not.toContain('192.168.1.5');
+    a.send({ type: 'rtc', to: bId, signal: { kind: 'bye' } });
+    expect(got().at(-1)!.signal.kind).toBe('bye');
+  });
+
+  it('private Räume reichen Vermittlungsdaten unverändert weiter (Audit SRV-B-16)', () => {
+    const env = setup();
+    const deps = (env.room as unknown as { deps: RoomDeps }).deps;
+    const room = new Room('🦊🍎🚀🎈', deps, false);
+    const hello = (id: string) => {
+      room.connect(id);
+      room.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊' }));
+      room.receive(id, JSON.stringify({ type: 'xr', on: true }));
+    };
+    hello('p');
+    hello('q');
+    const host = 'candidate:1 1 udp 2122260223 192.168.1.5 50000 typ host';
+    const qId = (env.inbox.get('q') ?? []).find((m) => m.type === 'welcome') as unknown as { you: string };
+    room.receive('p', JSON.stringify({ type: 'rtc', to: qId.you, signal: { kind: 'ice', candidate: host } }));
+    expect((env.inbox.get('q') ?? []).filter((m) => m.type === 'rtc')).toHaveLength(1);
   });
 
   it('Taverne bleibt beim Speichern und Wiederherstellen erhalten', () => {

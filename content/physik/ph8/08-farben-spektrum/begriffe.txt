@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"ph8-08-begriffe","name":"Physik Klasse 8 – Farben und Spektrum (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph8-08:b-spektrum	Brett & Blatt::Physik::Farben und Spektrum	Spektrum	Farbband, das entsteht, wenn weißes Licht nach Farben getrennt wird.	Farben<br>Regenbogen<br>Prisma<br>Licht<br>Band	Das Sichtbare reicht von Rot bis Violett			fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-08:b-spektralfarben	Brett & Blatt::Physik::Farben und Spektrum	Spektralfarben	Die reinen Farben des Spektrums von Rot über Gelb und Grün bis Violett.	Regenbogen<br>rein<br>Prisma<br>Farbe<br>Reihenfolge	Sie lassen sich nicht weiter zerlegen			fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-08:b-prisma	Brett & Blatt::Physik::Farben und Spektrum	Prisma	Durchsichtiger Körper mit schräg zueinander stehenden ebenen Flächen, der weißes Licht in Spektralfarben zerlegt.	Glas<br>Dreieck<br>Licht<br>Regenbogen<br>zerlegen	Es färbt das Licht nicht ein			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-08:b-weisses-licht	Brett & Blatt::Physik::Farben und Spektrum	weißes Licht	Licht, das alle Farben des Spektrums enthält und zusammen weiß wirkt.	Sonne<br>Farben<br>hell<br>Lampe<br>mischen	Es lässt sich mit einem Prisma zerlegen			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-08:b-lichtzerlegung	Brett & Blatt::Physik::Farben und Spektrum	Lichtzerlegung	Aufspaltung von weißem Licht in seine Farben, zum Beispiel im Prisma.	Prisma<br>Regenbogen<br>Farben<br>trennen<br>Licht	Jede Farbe wird verschieden stark gebrochen			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-08:b-brechung	Brett & Blatt::Physik::Farben und Spektrum	Brechung	Richtungsänderung des Lichts beim Übergang von einem durchsichtigen Stoff in einen anderen.	Knick<br>Glas<br>Wasser<br>Lot<br>Licht	Violett wird stärker gebrochen als Rot			fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-08:b-regenbogen	Brett & Blatt::Physik::Farben und Spektrum	Regenbogen	Farbiger Bogen, der entsteht, wenn Sonnenlicht in Regentropfen in Farben zerlegt wird.	Regen<br>Sonne<br>Bogen<br>Farben<br>Himmel	Die Tropfen wirken wie viele kleine Prismen			fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-08:b-infrarot	Brett & Blatt::Physik::Farben und Spektrum	Infrarotstrahlung	Unsichtbare Strahlung jenseits des roten Endes des sichtbaren Lichts.	Wärme<br>unsichtbar<br>Rot<br>Fernbedienung<br>Kamera	Warme Körper senden sie aus			fach::physik klasse::8 niveau::e
+bub:physik:ph8-08:b-ultraviolett	Brett & Blatt::Physik::Farben und Spektrum	Ultraviolettstrahlung (UV)	Unsichtbare Strahlung jenseits des violetten Endes des sichtbaren Lichts.	Sonnenbrand<br>unsichtbar<br>Violett<br>Haut<br>Schutz	Kann Haut und Augen schädigen			fach::physik klasse::8 niveau::e
+bub:physik:ph8-08:b-em-spektrum	Brett & Blatt::Physik::Farben und Spektrum	elektromagnetisches Spektrum	Gesamtheit aller Strahlungsarten, zu denen auch das sichtbare Licht als kleiner Ausschnitt gehört.	Strahlung<br>Infrarot<br>sichtbar<br>Wellen<br>Bereich	Sichtbares Licht ist nur ein schmaler Teil			fach::physik klasse::8 niveau::e
+bub:physik:ph8-08:b-additive-mischung	Brett & Blatt::Physik::Farben und Spektrum	additive Farbmischung (Zusatz)	Mischen von farbigem Licht, bei dem sich die Lichtanteile addieren.	Licht<br>Rot<br>Grün<br>Blau<br>Bildschirm	Rot, Grün und Blau ergeben zusammen Weiß			fach::physik klasse::8 niveau::e
+bub:physik:ph8-08:b-farbfilter	Brett & Blatt::Physik::Farben und Spektrum	Farbfilter (Zusatz)	Durchsichtiger Körper, der Licht seiner Farbe durchlässt und die übrigen Farben absorbiert.	Folie<br>Licht<br>durchlassen<br>Farbe<br>Glas	Er färbt nichts, er lässt nur etwas weg			fach::physik klasse::8 niveau::e
+bub:physik:ph8-08:b-absorption	Brett & Blatt::Physik::Farben und Spektrum	Absorption	Aufnahme von Licht in einem Körper, wobei seine Energie den Körper erwärmt.	schlucken<br>Licht<br>dunkel<br>Wärme<br>aufnehmen	Schwarze Körper absorbieren fast alles			fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-08:b-koerperfarbe	Brett & Blatt::Physik::Farben und Spektrum	Körperfarbe (Zusatz)	Farbe eines beleuchteten Körpers, die davon abhängt, welche Lichtfarben er zurückwirft und welche er absorbiert.	Gegenstand<br>Apfel<br>Licht<br>zurückwerfen<br>Farbe	Ein Körper leuchtet nicht selbst in dieser Farbe			fach::physik klasse::8 niveau::e

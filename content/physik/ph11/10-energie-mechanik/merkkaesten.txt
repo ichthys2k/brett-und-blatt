@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph11-10-merkkaesten","name":"Physik Klasse 11 – Energie in der Mechanik (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph11-10:mk-ekin	Brett & Blatt::Physik::Energie in der Mechanik	Ein Körper der Masse m mit der Geschwindigkeit v hat die Bewegungsenergie E_kin = {{c1::½ · m · v²}}. Verdoppelt man v, wächst E_kin auf das {{c2::Vierfache}}, verdoppelt man m, nur auf das {{c3::Doppelte}}. Die Einheit ist das {{c4::Joule}}.	Bewegungsenergie	Ein Auto mit 1000 kg fährt mit 10 m/s: E_kin = ½ · 1000 kg · (10 m/s)² = 50 000 J = 50 kJ.			fach::physik klasse::11
+bub:physik:ph11-10:mk-espann	Brett & Blatt::Physik::Energie in der Mechanik	Eine Feder mit der Federkonstante D, die um s verformt ist, speichert E_Spann = {{c1::½ · D · s²}}. Die Einheit von D ist {{c2::N/m}}. Doppelte Dehnung ergibt das {{c3::Vierfache}} an Energie, solange die {{c4::Elastizitätsgrenze}} nicht überschritten wird.	Spannenergie	D = 50 N/m, s = 0,2 m: E_Spann = ½ · 50 N/m · (0,2 m)² = 1 J.			fach::physik klasse::11
+bub:physik:ph11-10:mk-uebertragung	Brett & Blatt::Physik::Energie in der Mechanik	Wirkt eine gleichbleibende Kraft F über den Weg Δs in Kraftrichtung, ändert sich die Energie um ΔE = {{c1::F · Δs}}. Ohne {{c2::Weg}} wird keine Energie übertragen, auch wenn eine Kraft wirkt. Die Einheit 1 J ist gleich {{c3::1 N · m}}.	Energieübertragung	Eine Kraft von 50 N schiebt eine Kiste 4 m weit: ΔE = 50 N · 4 m = 200 J.			fach::physik klasse::11
+bub:physik:ph11-10:mk-erhaltung	Brett & Blatt::Physik::Energie in der Mechanik	In einem {{c1::abgeschlossenen}} System bleibt die Gesamtenergie {{c2::erhalten}}. Ohne Reibung gilt: E_kin + E_Lage + E_Spann = {{c3::konstant}}. Mit Reibung geht ein Teil der mechanischen Energie in {{c4::thermische}} Energie über.	Energieerhaltung	Ein Stein mit 2 kg fällt reibungsfrei 5 m: E_Lage nimmt um 2 · 9,81 · 5 = 98,1 J ab, E_kin unten ist 98,1 J.			fach::physik klasse::11
