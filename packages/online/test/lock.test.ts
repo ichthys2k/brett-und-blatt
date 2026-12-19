@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   LOCK_MAX_FAILS,
+  LOCK_MAX_WAIT_MS,
+  LOCK_MEMORY_MS,
   changeLock,
   createLock,
   mayRemoveLock,
@@ -54,8 +56,11 @@ describe('Schloss des Ausweises (#138)', () => {
     expect((await openLock(record, { auth: AUTH }, PEPPER, 2001)).record!.fails).toBe(0);
   });
 
-  it('ab dem fünften Fehler wächst die Wartezeit, ab dem zehnten ist gesperrt', async () => {
-    expect([4, 5, 6, 7, 8, 9, 10].map(waitAfterFails)).toEqual([0, 60_000, 300_000, 900_000, 3_600_000, 3_600_000, Infinity]);
+  it('ab dem fünften Fehler wächst die Wartezeit, ab dem zehnten verdoppelt sie sich bis 7 Tage – nie Dauersperre (SRV-A-3)', async () => {
+    const hour = 3_600_000;
+    expect([4, 5, 6, 7, 8, 9].map(waitAfterFails)).toEqual([0, 60_000, 300_000, 900_000, hour, hour]);
+    expect([10, 11, 12, 17, 18, 50, 10_000].map(waitAfterFails)).toEqual([hour, 2 * hour, 4 * hour, 128 * hour, LOCK_MAX_WAIT_MS, LOCK_MAX_WAIT_MS, LOCK_MAX_WAIT_MS]);
+    expect(LOCK_MAX_WAIT_MS).toBe(7 * 24 * hour);
     let { record } = await fresh();
     let now = 10_000;
     for (let i = 0; i < 5; i++) record = (await openLock(record, { auth: OTHER }, PEPPER, now++)).record!;
@@ -66,15 +71,50 @@ describe('Schloss des Ausweises (#138)', () => {
     // nach der Wartezeit geht es wieder
     now += 61_000;
     expect((await openLock(record, { auth: AUTH }, PEPPER, now)).result.status).toBe(200);
-    // bis zum zehnten Fehler weiterraten
-    for (let i = 0; i < 5; i++) {
-      now += 3_700_000;
+    // bis zum zwölften Fehler weiterraten, jeweils nach Ablauf der Wartezeit
+    for (let i = 0; i < 7; i++) {
+      now += waitAfterFails(record.fails);
+      const out = await openLock(record, { auth: OTHER }, PEPPER, now);
+      expect(out.result.status).toBe(401);
+      record = out.record!;
+    }
+    expect(record.fails).toBe(12);
+    const answer = await openLock({ ...record, until: 0 }, { auth: OTHER }, PEPPER, now);
+    expect(answer.result).toEqual({ status: 401, fails: 13, left: 0, waitMs: 8 * hour });
+    // gesperrt nur auf Zeit: kurz vor Ablauf 423 mit Restzeit, danach öffnet der richtige Beweis
+    const early = await openLock(record, { auth: AUTH }, PEPPER, now + 4 * hour - 1000);
+    expect(early.result).toEqual({ status: 423, waitMs: 1000, locked: false });
+    const opened = await openLock(record, { auth: AUTH }, PEPPER, now + 4 * hour);
+    expect(opened.result.status).toBe(200);
+  });
+
+  it('nach einem Angriff bekommt der Angreifer nach dem Öffnen keine zehn schnellen Versuche zurück', async () => {
+    let { record } = await fresh();
+    let now = 10_000;
+    for (let i = 0; i < 11; i++) {
+      now += waitAfterFails(record.fails);
       record = (await openLock(record, { auth: OTHER }, PEPPER, now)).record!;
     }
-    expect(record.fails).toBe(LOCK_MAX_FAILS);
-    now += 10 * 3_700_000;
-    const locked = await openLock(record, { auth: AUTH }, PEPPER, now);
-    expect(locked.result).toMatchObject({ status: 423, locked: true });
+    now += waitAfterFails(record.fails);
+    const opened = await openLock(record, { auth: AUTH }, PEPPER, now);
+    expect(opened.result.status).toBe(200);
+    expect(opened.record).toMatchObject({ fails: LOCK_MAX_FAILS - 1, until: 0 });
+    // der nächste Fehler wartet sofort eine Stunde
+    const again = await openLock(opened.record!, { auth: OTHER }, PEPPER, now + 1);
+    expect(again.result).toMatchObject({ status: 401, fails: LOCK_MAX_FAILS, waitMs: 3_600_000 });
+    // liegt der letzte Fehler lange zurück, fällt der Zähler ganz auf 0
+    const later = await openLock(record, { auth: AUTH }, PEPPER, now + LOCK_MEMORY_MS);
+    expect(later.record!.fails).toBe(0);
+  });
+
+  it('früher dauerhaft gesperrte Schlösser (fails ≥ 10, until 0) lassen sich wieder öffnen', async () => {
+    const { record } = await fresh();
+    const old = { ...record, fails: 14, until: 0 };
+    const opened = await openLock(old, { auth: AUTH }, PEPPER, 5_000);
+    expect(opened.result.status).toBe(200);
+    expect(opened.record!.fails).toBe(0);
+    const wrong = await openLock(old, { auth: OTHER }, PEPPER, 5_000);
+    expect(wrong.result).toMatchObject({ status: 401, fails: 15, waitMs: 32 * 3_600_000 });
   });
 
   it('schreibt nur mit richtigem Beweis und passender Nummer', async () => {
@@ -96,10 +136,10 @@ describe('Schloss des Ausweises (#138)', () => {
     expect((await openLock(changed.record!, { auth: NEW_AUTH }, PEPPER, 7)).result).toMatchObject({ status: 200, share, data: 'REVG' });
   });
 
-  it('Notfallkarte setzt zurück, auch ein gesperrtes Schloss', async () => {
+  it('Notfallkarte setzt sofort zurück, auch während einer langen Wartezeit', async () => {
     let { record } = await fresh();
-    record = { ...record, fails: LOCK_MAX_FAILS };
-    expect((await openLock(record, { auth: AUTH }, PEPPER, 5)).result).toMatchObject({ status: 423, locked: true });
+    record = { ...record, fails: 20, until: 5 + LOCK_MAX_WAIT_MS };
+    expect((await openLock(record, { auth: AUTH }, PEPPER, 5)).result).toMatchObject({ status: 423, waitMs: LOCK_MAX_WAIT_MS, locked: false });
     expect((await resetLock(record, { recovery: OTHER, newAuth: NEW_AUTH, data: DATA }, PEPPER, 5)).result.status).toBe(401);
     const reset = await resetLock(record, { recovery: RECOVERY, newAuth: NEW_AUTH, data: 'REVG' }, PEPPER, 5);
     expect(reset.result).toMatchObject({ status: 200 });

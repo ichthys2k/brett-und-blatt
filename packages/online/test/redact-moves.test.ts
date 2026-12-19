@@ -29,16 +29,23 @@ function raum() {
   return { enter, moves };
 }
 
-describe('Verdeckte Züge (Protokoll 2)', () => {
-  it('Version 2 bekommt die Zugliste ohne Verratenes, Version 1 wie bisher', () => {
+describe('Verdeckte Züge', () => {
+  it('Version 2 und auch Version 1 bekommen die Zugliste ohne Verratenes (SRV-B-07)', () => {
     const { enter, moves } = raum();
     enter('neu', A, PROTOCOL_VERSION);
     enter('alt', B, 1);
-    // Beide Plätze sehen ihre Liste; wer gerade zieht, hat Züge.
-    const neu = moves('neu');
-    const alt = moves('alt');
-    const mitZuegen = neu.length > 0 ? { liste: neu, altListe: null } : { liste: null, altListe: alt };
-    if (mitZuegen.liste) expect(mitZuegen.liste.every((m) => m.verdeckt === true)).toBe(true);
-    else expect(mitZuegen.altListe!.every((m) => m.verdeckt === undefined)).toBe(true);
+    const listen = [moves('neu'), moves('alt')];
+    // Wer gerade zieht, hat Züge – und die sind in jeder Protokollversion verdeckt.
+    expect(listen.some((l) => l.length > 0)).toBe(true);
+    for (const liste of listen) expect(liste.every((m) => m.verdeckt === true)).toBe(true);
+  });
+
+  it('mit Protokoll 1 ohne Verratenes, auch wenn dieser Platz zieht', () => {
+    const { enter, moves } = raum();
+    enter('alt-a', A, 1);
+    enter('alt-b', B, 1);
+    const listen = [moves('alt-a'), moves('alt-b')];
+    expect(listen.some((l) => l.length > 0)).toBe(true);
+    for (const liste of listen) expect(liste.every((m) => m.verdeckt === true)).toBe(true);
   });
 });

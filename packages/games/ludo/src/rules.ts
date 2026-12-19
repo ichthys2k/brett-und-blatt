@@ -222,8 +222,8 @@ function canMovePiece(
     // Einbiegen ins Ziel
     const goalSlot = nextStep - trackLength;
     if (goalSlot >= GOAL_LENGTH) {
-      // Überschießen
-      return !exactGoal;
+      // Überschießen: nur ohne genaues Einrücken, und nur auf das letzte Zielfeld, wenn es frei ist
+      return !exactGoal && !playerPieces.some((p) => p.area === 'goal' && p.index === GOAL_LENGTH - 1);
     }
 
     // Zielfeld darf nicht von eigener Figur besetzt sein
@@ -248,7 +248,8 @@ function canMovePiece(
   if (piece.area === 'goal') {
     const nextSlot = piece.index + dice;
     if (nextSlot >= GOAL_LENGTH) {
-      return !exactGoal;
+      // Im letzten Feld gibt es keinen Zug mehr; sonst nur aufs freie letzte Feld einrücken
+      return !exactGoal && piece.index < GOAL_LENGTH - 1 && !playerPieces.some((p) => p.area === 'goal' && p.index === GOAL_LENGTH - 1);
     }
     const slotOccupied = playerPieces.some((p) => p.area === 'goal' && p.index === nextSlot);
     if (slotOccupied) return false;

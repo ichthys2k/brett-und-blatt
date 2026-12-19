@@ -26,8 +26,6 @@ export const BUB_PLAYING_CARD_FIELDS = [
   'BeschreibungStandard',
 ] as const;
 
-export type BubPlayingCardFieldName = (typeof BUB_PLAYING_CARD_FIELDS)[number];
-
 const PLAYING_CARD_QFMT = `<div class="bub-playing-card bub-sheet-{{Blatt}} bub-suit-{{Farbe}}">
   <div class="bub-card-inner">
     <div class="bub-card-corner bub-card-corner-top">
@@ -296,8 +294,6 @@ export const BUB_COMBAT_CARD_FIELDS = [
   'Rahmen',
   'EffektDatenJSON',
 ] as const;
-
-export type BubCombatCardFieldName = (typeof BUB_COMBAT_CARD_FIELDS)[number];
 
 const COMBAT_CARD_QFMT = `<div class="bub-card-root bub-combat-card bub-rarity-{{Seltenheit}} bub-class-{{Klasse}} bub-kind-{{Kartenart}}">
   <div class="bub-combat-header">
@@ -607,8 +603,6 @@ export const BUB_COURT_CARD_FIELDS = [
   'EffektDatenJSON',
 ] as const;
 
-export type BubCourtCardFieldName = (typeof BUB_COURT_CARD_FIELDS)[number];
-
 const COURT_CARD_QFMT = `<div class="bub-card-root bub-court-card bub-game-{{Spiel}} bub-cat-{{Kategorie}} bub-rarity-{{Seltenheit}}">
   <div class="bub-court-header">
     <div class="bub-court-badges">
@@ -873,8 +867,6 @@ export const BUB_QUARTETT_CARD_FIELDS = [
   'Rahmen',
   'EffektDatenJSON',
 ] as const;
-
-export type BubQuartettCardFieldName = (typeof BUB_QUARTETT_CARD_FIELDS)[number];
 
 const QUARTETT_CARD_QFMT = `<div class="bub-card-root bub-quartett-card">
   <div class="bub-quartett-header">

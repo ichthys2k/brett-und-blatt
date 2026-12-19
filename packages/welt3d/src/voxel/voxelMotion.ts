@@ -53,6 +53,8 @@ export interface VoxelMotionOptions {
   /** Eigene Kennung und Nahe für die weiche Kollision zwischen Spielern (`separationOffset`). */
   selfId?: string;
   neighbors?: readonly PushNeighbor[];
+  /** Stufensteigen (Minecraft): Höhe in Metern, die man ohne Sprung hinaufläuft; 0 schaltet ab. Standard: `VOXEL_STEP_UP`. */
+  stepUp?: number;
 }
 
 export interface VoxelMotionResult {
@@ -65,6 +67,9 @@ export interface VoxelMotionResult {
 }
 
 export const BODY_HEIGHT = 1.65;
+
+/** Stufenhöhe ohne Sprung: eine Blockhöhe (Klötzchenland, wie in Minecraft). */
+export const VOXEL_STEP_UP = 1;
 const WALL_PROBE = 0.07;
 const DIRS: readonly (readonly [number, number])[] = [
   [1, 0],
@@ -146,6 +151,23 @@ export function sweepVoxelBody(pos: RVec3, delta: RVec3, radius: number, height:
     if (!collides(px, py, snapped, radius, height, getBlock)) pz = snapped;
   }
   return { pos: [px, py, pz], grounded, hitCeiling, hitX, hitZ };
+}
+
+/**
+ * Stufensteigen: Läuft die Figur am Boden gegen einen Block von höchstens `stepUp` Höhe und ist darüber Platz,
+ * setzt sie ohne Sprung auf den Block (hoch, vor, herunter). `blocked` ist, wie weit der gewöhnliche Sweep horizontal kam.
+ * Liefert die neue Lage oder `null`, wenn es nichts zu steigen gibt.
+ */
+export function stepUpVoxelBody(pos: RVec3, delta: RVec3, blocked: number, radius: number, height: number, stepUp: number, getBlock: VoxelBlockQuery): Vec3 | null {
+  if (!(stepUp > 0) || Math.hypot(delta[0], delta[2]) < EPS) return null;
+  const up = sweepVoxelBody(pos, [0, stepUp, 0], radius, height, getBlock);
+  if (up.pos[1] - pos[1] < stepUp - EPS) return null;
+  const fwd = sweepVoxelBody(up.pos, [delta[0], 0, delta[2]], radius, height, getBlock);
+  const progress = Math.hypot(fwd.pos[0] - up.pos[0], fwd.pos[2] - up.pos[2]);
+  if (progress < blocked + 0.02) return null;
+  const down = sweepVoxelBody(fwd.pos, [0, -stepUp, 0], radius, height, getBlock);
+  if (!down.grounded || down.pos[1] < pos[1] + 0.05) return null;
+  return down.pos;
 }
 
 /** Oberfläche des Blocks, auf dem die Figur steht (Block unter der Mitte, sonst unter einer Ecke); `null` ohne besondere Eigenschaft. */
@@ -329,8 +351,17 @@ export function stepVoxelMotion(
   const rideDelta = velStep.rideDelta;
   const desired: Vec3 = [velStep.desiredDelta[0] + rideDelta[0] + nudge[0], velStep.desiredDelta[1] + rideDelta[1], velStep.desiredDelta[2] + rideDelta[2] + nudge[1]];
 
-  const sweep = sweepVoxelBody(motion.pos, desired, radius, BODY_HEIGHT, getBlock);
-  const actual: Vec3 = [sweep.pos[0] - motion.pos[0], sweep.pos[1] - motion.pos[1], sweep.pos[2] - motion.pos[2]];
+  let sweep = sweepVoxelBody(motion.pos, desired, radius, BODY_HEIGHT, getBlock);
+  let stepped = false;
+  if (motion.grounded && !launched && (sweep.hitX || sweep.hitZ) && desired[1] <= EPS) {
+    const blocked = Math.hypot(sweep.pos[0] - motion.pos[0], sweep.pos[2] - motion.pos[2]);
+    const up = stepUpVoxelBody(motion.pos, desired, blocked, radius, BODY_HEIGHT, options.stepUp ?? VOXEL_STEP_UP, getBlock);
+    if (up) {
+      sweep = { pos: up, grounded: true, hitCeiling: false, hitX: false, hitZ: false };
+      stepped = true;
+    }
+  }
+  const actual: Vec3 = [sweep.pos[0] - motion.pos[0], stepped ? 0 : sweep.pos[1] - motion.pos[1], sweep.pos[2] - motion.pos[2]];
   const hanging = isOnLedge(velStep.state);
   let next = finishCharacterMotion(velStep.state, sweep.pos, actual, sweep.grounded && !hanging, launched, safeDt, null, cfg.coyoteTimeMs, rideDelta);
 

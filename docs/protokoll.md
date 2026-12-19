@@ -19,8 +19,8 @@ Der Spieleserver von Brett & Blatt ist offen: Neben der Web-App dürfen auch eig
 
 - Die Kennung ist **öffentlich und kein Geheimnis**. Sie dient nur der Ratenbegrenzung. Bitte einen Namen wählen, der den eigenen Client erkennbar macht.
 - Ein vorhandener, nicht eingetragener `Origin` wird immer abgelehnt, auch mit Kennung.
-- **Ratenbegrenzung** für Programme: höchstens 40 Nachrichten am Stück, danach 8 je Sekunde. Darüber verwirft der Server Nachrichten und meldet höchstens einmal je Sekunde `{ "type": "error", "code": "tooFast" }`.
-- **Bremse je Anschluss** (seit #321, für alle Clients): Raumcodes, die es nicht gibt (Abfrage oder WebSocket), höchstens 15 je Minute und 120 je Stunde; neue Räume höchstens 40 je Minute und 240 je Stunde. Gezählt wird je IPv4-Adresse bzw. je IPv6-/64-Netz. Darüber antwortet der Server mit `429` und `Retry-After` (Sekunden) – dann auch für Codes, die es gibt. Ein Client sollte so lange warten und die Antwort nicht als „Raum gibt es nicht“ deuten.
+- **Ratenbegrenzung** je Verbindung: für Programme höchstens 40 Nachrichten am Stück, danach 8 je Sekunde; für Webseiten (seit 18.12.2026) 120 am Stück, danach 30 je Sekunde. Darüber verwirft der Server Nachrichten und meldet höchstens einmal je Sekunde `{ "type": "error", "code": "tooFast" }`.
+- **Bremse je Anschluss** (seit #321, für alle Clients): Raumcodes, die es nicht gibt (Abfrage oder WebSocket), höchstens 15 je Minute, 120 je Stunde und 300 je Tag; neue Räume höchstens 40 je Minute und 240 je Stunde. Gezählt wird je IPv4-Adresse bzw. je IPv6-/56-Netz (bis Dezember 2026: /64). Darüber antwortet der Server mit `429` und `Retry-After` (Sekunden) – dann auch für Codes, die es gibt. Ein Client sollte so lange warten und die Antwort nicht als „Raum gibt es nicht“ deuten.
 - **Regeln wie in der Web-App:** kein freier Text. Gesellschaft gibt es nur über die festen Listen `REACTIONS` (Emoji) und `PHRASES` (Schnellnachrichten). Namen werden gekürzt und geprüft (höchstens 16 Zeichen), Avatare müssen aus `AVATARS` stammen, sonst gilt der erste. Nachrichten haben höchstens 16 000 Zeichen.
 
 ## Ablauf
@@ -57,7 +57,7 @@ WebSocket auf `wss://…/rooms/<Code>?client=mein-client`. Die erste Nachricht i
 - `token` ist die **geheime Kennung dieses Geräts** (16 bis 100 Zeichen, zufällig erzeugen und sicher aufbewahren). Wer mit demselben Token wiederkommt, bekommt seinen Platz zurück (Wiedereinstieg). Das Token nie anzeigen oder weitergeben.
 - Antwort: `{ "type": "welcome", "protocol": 2, "you": "m1", "serverNow": … }`, danach sofort eine `room`-Nachricht. Das erste Mitglied leitet den Raum (`hostId`).
 - Ein Tisch-Bildschirm ohne Platz meldet sich stattdessen mit `{ "type": "display", "protocol": 2 }` an und bekommt nur die Zuschauersicht.
-  Mit `token` eines Mitglieds (`{ "type": "display", "protocol": 2, "token": "…" }`, Beamer-Fenster der Raumleitung, #1399) meldet `welcome` zusätzlich `leader`; solange dieses Mitglied die Raumleitung ist, darf der Bildschirm in der Lobby `placeMember`, `unseat`, `setTeam`, `shuffleTeams`, `setSeat`, `setSeatCount`, `fillSeats`, `countdown` und `start` senden. Er bleibt Nicht-Mitglied und sieht in der Partie nur die Zuschauersicht. `countdown` setzt `RoomMessage.startsAt` (Serverzeit des geplanten Starts).
+  Mit `token` eines Mitglieds (`{ "type": "display", "protocol": 2, "token": "…" }`, Beamer-Fenster der Raumleitung, #1399) meldet `welcome` zusätzlich `leader`; solange dieses Mitglied die Raumleitung ist, darf der Bildschirm in der Lobby `placeMember`, `unseat`, `setTeam`, `shuffleTeams`, `setSeat`, `setSeatCount`, `fillSeats`, `countdown` und `start` senden. Er bleibt Nicht-Mitglied und sieht in der Partie nur die Zuschauersicht. `countdown` setzt `RoomMessage.startsAt` (Serverzeit des geplanten Starts). Höchstens drei Bildschirme je Raum; ist das voll, verdrängt ein Bildschirm mit Mitglieds-`token` den ältesten ohne. Wird das Mitglied entfernt, schließt der Server auch seine Bildschirme, und mit seinem `token` kommt keiner mehr herein (`kicked`).
 
 ### 3. Lobby
 
@@ -89,7 +89,7 @@ In der Partie schickt der Server nach jeder Änderung eine `game`-Nachricht (`Ga
 | `clocks`, `serverNow` | Uhrenstände; der Client zählt zur Anzeige selbst weiter, der Server entscheidet |
 | `events` | was seit der letzten Nachricht passiert ist, schon für diesen Platz gefiltert (für Klänge und Animationen) |
 | `result` | Ergebnis, sobald die Partie zu Ende ist |
-| `replay` | nach dem Ende Seed und Zugliste zum Nachspielen |
+| `replay` | nach dem Ende Seed und Zugliste zum Nachspielen (nicht bei geheimen Optionen wie eigenem Lernstoff) |
 
 Ein Zug:
 
@@ -97,7 +97,7 @@ Ein Zug:
 { "type": "move", "version": 7, "move": { "type": "place", "cell": 4 } }
 ```
 
-`move` ist **ein Eintrag aus `legalMoves`, unverändert**. Ist die Version veraltet, antwortet der Server mit `error`/`staleMove`, bei einem unerlaubten Zug mit `illegalMove`. Danach auf die nächste `game`-Nachricht warten. Weitere Nachrichten: `resign` (aufgeben), `takeBack` und `answerTakeBack` (Zurücknehmen mit Zustimmung, nur bei offenen Spielen), `react` und `say` (Emoji und Schnellnachrichten; `react` darf ein optionales `clip` tragen, die Kennung einer Figuren-Reaktion wie `winken` – nur Kleinbuchstaben, Ziffern und `-`, höchstens 24 Zeichen, sonst wird es verworfen; der Server reicht es im `signal` mit weiter, das Emoji bleibt Pflicht), `encounter` (Begegnung zweier Figuren mit Zustimmung, siehe unten), `toLobby` (Raumleitung) und `ping` (der Server antwortet mit `pong` und seiner Uhrzeit).
+`move` ist **ein Eintrag aus `legalMoves`, unverändert** und als JSON höchstens 2 000 Zeichen lang (sonst `badMessage`). Ist die Version veraltet, antwortet der Server mit `error`/`staleMove`, bei einem unerlaubten Zug mit `illegalMove`. Danach auf die nächste `game`-Nachricht warten. Weitere Nachrichten: `resign` (aufgeben), `takeBack` und `answerTakeBack` (Zurücknehmen mit Zustimmung, nur bei offenen Spielen), `react` und `say` (Emoji und Schnellnachrichten; `react` darf ein optionales `clip` tragen, die Kennung einer Figuren-Reaktion wie `winken` – nur Kleinbuchstaben, Ziffern und `-`, höchstens 24 Zeichen, sonst wird es verworfen; der Server reicht es im `signal` mit weiter, das Emoji bleibt Pflicht), `encounter` (Begegnung zweier Figuren mit Zustimmung, siehe unten), `toLobby` (Raumleitung) und `ping` (der Server antwortet mit `pong` und seiner Uhrzeit).
 
 **Zugtexte:** Bei Tic-Tac-Toe, Vier in einer Reihe, Schach, Vierer-Schach, Dame, Mühle, Reversi, Gomoku, Go, Mau-Mau, Eins! und Skat steht neben `legalMoves` die Liste `moveLabels` (#335). Ein Client kann sie einfach als Auswahl zeigen, etwa „Springer g1–f3“, „Weiß setzt auf d6, Mühle, nimmt b2“ oder „Herz Bube spielen, Pik wünschen“. Die Texte sind je Liste eindeutig und entstehen nur aus der eigenen Sicht, verraten also nichts Verdecktes. Zurück an den Server geht immer der Eintrag aus `legalMoves`, nie der Text.
 
@@ -227,6 +227,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 | 29.11.2026 | 2 | `GameMessage.legalMoves` kommt ab Version 2 ohne Verratenes: bei „Fix gefunden!“ steht in jedem Zug `symbol: -1`, der Client wählt selbst. Clients mit `protocol: 1` bekommen die Liste wie bisher; Version 1 gilt bis mindestens 28.2.2027 (`MIN_PROTOCOL_VERSION`). |
 | 20.11.2026 | 1 | Neues optionales Feld `frame` (Avatar-Rahmen) in `hello`, `setName`, `MemberInfo`, `PublicSeat` (#572) |
 | 14.12.2026 | 1 | Neues optionales Feld `figure` (Spielfigur) in `hello`, `setName`, `MemberInfo` (#1587) |
+| 18.12.2026 | 1 | `GameMessage.legalMoves` kommt auch mit `protocol: 1` ohne Verratenes (sonst ließen sich Lösungen mit einer alten Versionsnummer abholen); `replay` fehlt bei Partien mit geheimen Optionen (Lernstoff), weil es den Stoff samt Lösungen enthielte. |
 | 28.11.2026 | 1 | Alle an die Plätze (#916): Nachricht `gather` (Raumleitung, private Räume) |
 | 28.11.2026 | 1 | Öffentliche Taverne (#916): Endpunkt `POST /taverne`, Nachricht `reportMember`, Felder `RoomMessage.tavern`, `MemberInfo.hiddenUntil` |
 | 2.12.2026 | 1 | Anklopfen (#1120): Feld `knock` in `hello`, Nachrichten `answerKnock` und `knock`, Feld `RoomMessage.knocks` |

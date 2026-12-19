@@ -77,6 +77,12 @@ typedef struct {
   u8 re_eyes;
   u8 kontra_eyes;
 
+  /* Gespielte Stiche (für die Sonderpunkte am Spielende) */
+  u8 tricks_done;
+  u8 trick_winner[12];
+  u8 trick_points[12];
+  StichKarte tricks[12][4];
+
   s16 scores[PLAETZE_MAX];
   Zufall rng;
 } DokoState;
@@ -126,6 +132,7 @@ static void doko_karten_verteilen(DokoState *s) {
   s->re_eyes = 0;
   s->kontra_eyes = 0;
   s->hochzeit_trick_count = 0;
+  s->tricks_done = 0;
 }
 
 static void doko_setup(u8 *stand, const u8 *opt, u8 seats, const char *seed) {
@@ -249,6 +256,102 @@ static u16 doko_zuege(const u8 *stand, Zug *liste) {
   return 0;
 }
 
+static u8 doko_ist_re(const DokoState *s, u8 seat) {
+  u8 i;
+  for (i = 0; i < s->re_count; i++) {
+    if (s->re_team[i] == seat) return 1;
+  }
+  return 0;
+}
+
+/* „Unter 90/60/30“ und „schwarz“ gegen die andere Partei (scoreGame, ohne Ansagen). */
+static s16 doko_unter(u8 augen_andere, u8 stiche_andere) {
+  s16 n = 0;
+  if (augen_andere < 90) n++;
+  if (augen_andere < 60) n++;
+  if (augen_andere < 30) n++;
+  if (stiche_andere == 0) n++;
+  return n;
+}
+
+/* Sonderpunkt für die Partei des Stichgewinners */
+static void doko_sonderpunkt(u8 re_sieger, s16 *extra_re, s16 *extra_kontra) {
+  if (re_sieger) (*extra_re)++;
+  else (*extra_kontra)++;
+}
+
+/*
+ * Wertung nach scoreGame/finishGame ohne An- und Absagen (das ROM bietet keine an):
+ * Re gewinnt ab 121 Augen, sonst Kontra. Spielwert 1 + „unter 90/60/30/schwarz“; im Spiel
+ * zweier Parteien (Normalspiel, Hochzeit mit Partner) Sonderpunkte und „Gegen die Alten“.
+ * Solist und einzelner Re-Spieler (stille Hochzeit, Hochzeit ohne Partner) zählen dreifach.
+ */
+static void doko_abrechnen(DokoState *s) {
+  u8 re_stiche = 0, kontra_stiche = 0, i, k, w, c, sieger_karte, re_sieger, solo, team, seat, ist_re, re_won;
+  s16 extra_re = 0, extra_kontra = 0, wert, u;
+  re_won = s->re_eyes >= 121;
+  for (i = 0; i < s->tricks_done; i++) {
+    w = s->trick_winner[i];
+    ist_re = doko_ist_re(s, w);
+    if (ist_re) re_stiche++;
+    else kontra_stiche++;
+  }
+  if (re_won) {
+    u = doko_unter(s->kontra_eyes, kontra_stiche);
+    wert = 1 + u;
+  } else {
+    u = doko_unter(s->re_eyes, re_stiche);
+    wert = -(1 + u);
+  }
+
+  solo = (s->contract_type != DOKO_NORMAL);
+  if (s->contract_type == DOKO_HOCHZEIT) solo = 0;
+  team = 0;
+  if (!solo) {
+    if (s->re_count == 2) team = 1;
+  }
+  if (team) {
+    for (i = 0; i < s->tricks_done; i++) {
+      w = s->trick_winner[i];
+      re_sieger = doko_ist_re(s, w);
+      sieger_karte = KEIN;
+      for (k = 0; k < 4; k++) {
+        c = s->tricks[i][k].karte % 52;
+        seat = s->tricks[i][k].spieler;
+        if (seat == w) sieger_karte = c;
+        /* Fuchs (Karo-Ass) der Gegenpartei gefangen */
+        if (c == 13) {
+          ist_re = doko_ist_re(s, seat);
+          if (ist_re != re_sieger) doko_sonderpunkt(re_sieger, &extra_re, &extra_kontra);
+        }
+      }
+      /* Doppelkopf: Stich ab 40 Augen */
+      if (s->trick_points[i] >= 40) doko_sonderpunkt(re_sieger, &extra_re, &extra_kontra);
+      /* Karlchen: Kreuz-Bube macht den letzten Stich */
+      if (i == 11) {
+        if (sieger_karte == 10) doko_sonderpunkt(re_sieger, &extra_re, &extra_kontra);
+      }
+    }
+    if (!re_won) extra_kontra++; /* Gegen die Alten */
+    wert += extra_re - extra_kontra;
+  }
+
+  for (i = 0; i < 4; i++) {
+    seat = s->active_seats[i];
+    ist_re = doko_ist_re(s, seat);
+    if (!team) {
+      if (s->re_count == 1) {
+        /* Solist bzw. einzelner Re-Spieler: dreifach, nullsumme */
+        if (ist_re) s->scores[seat] += 3 * wert;
+        else s->scores[seat] -= wert;
+        continue;
+      }
+    }
+    if (ist_re) s->scores[seat] += wert;
+    else s->scores[seat] -= wert;
+  }
+}
+
 static u8 doko_ziehen(u8 *stand, const Zug *zug) {
   DokoState *s = (DokoState *)stand;
   u8 typ = zug->b[0];
@@ -284,6 +387,14 @@ static u8 doko_ziehen(u8 *stand, const Zug *zug) {
 
   if (s->phase == PHASE_DOKO_CHOOSE_SOLO) {
     if (typ == 2) {
+      /* Solo vor Hochzeit: Wählt der Erste eine Hochzeit, dürfen die weiteren Vorbehalte noch ihr Solo spielen. */
+      if (zug->b[1] == DOKO_HOCHZEIT && s->reservations_n > 1) {
+        u8 k;
+        for (k = 0; k + 1 < s->reservations_n; k++) s->reservations_seat[k] = s->reservations_seat[k + 1];
+        s->reservations_n--;
+        s->soloist = s->reservations_seat[0];
+        return KLANG_KLICK;
+      }
       s->contract_type = zug->b[1];
       s->contract_trump_suit = zug->b[2];
       s->re_count = 1;
@@ -329,7 +440,8 @@ static u8 doko_ziehen(u8 *stand, const Zug *zug) {
 
       if (s->contract_type == DOKO_HOCHZEIT && s->re_count == 1) {
         s->hochzeit_trick_count++;
-        if (winner != s->soloist) {
+        /* Nur in den ersten drei Stichen wird ein Partner gefunden */
+        if (winner != s->soloist && s->hochzeit_trick_count <= 3) {
           s->re_team[s->re_count++] = winner;
         }
       }
@@ -344,25 +456,19 @@ static u8 doko_ziehen(u8 *stand, const Zug *zug) {
 
       if (is_re) s->re_eyes += points;
       else s->kontra_eyes += points;
+      if (s->tricks_done < 12) {
+        u8 t = s->tricks_done;
+        memcpy(s->tricks[t], s->current_trick, sizeof(s->current_trick));
+        s->trick_winner[t] = winner;
+        s->trick_points[t] = points;
+        s->tricks_done++;
+      }
 
       s->trick_n = 0;
 
       if (s->hand_n[s->active_seats[0]] == 0) {
         /* Spielende nach 12 Stichen */
-        u8 re_won = (s->re_eyes > 120);
-        u8 p_idx;
-        for (p_idx = 0; p_idx < 4; p_idx++) {
-          u8 seat = s->active_seats[p_idx];
-          u8 is_seat_re = 0;
-          for (i = 0; i < s->re_count; i++) {
-            if (s->re_team[i] == seat) { is_seat_re = 1; break; }
-          }
-          if ((re_won && is_seat_re) || (!re_won && !is_seat_re)) {
-            s->scores[seat] += 20;
-          } else {
-            s->scores[seat] -= 20;
-          }
-        }
+        doko_abrechnen(s);
         s->phase = PHASE_DOKO_ROUND_OVER;
         return KLANG_ENDE;
       }
@@ -444,6 +550,11 @@ static u16 doko_ausgeben(const u8 *stand, u8 *puffer) {
 
   puffer[p++] = s->re_eyes;
   puffer[p++] = s->kontra_eyes;
+  for (seat = 0; seat < s->table_players; seat++) {
+    u16 v = (u16)s->scores[seat];
+    puffer[p++] = v & 0xff;
+    puffer[p++] = v >> 8;
+  }
 
   for (i = 0; i < 4; i++) {
     puffer[p++] = s->rng.s[i] & 0xff;

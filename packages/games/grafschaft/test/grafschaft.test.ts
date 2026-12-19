@@ -9,6 +9,7 @@ import {
   type GrafschaftState,
   type PlacedTile,
 } from '../src';
+import { HIDDEN_QUEST } from '../src/rules';
 
 describe('Grafschaft – Regeln und Spielmechanik', () => {
   it('initialisiert das Spiel korrekt', () => {
@@ -23,6 +24,15 @@ describe('Grafschaft – Regeln und Spielmechanik', () => {
     expect(state.playerQuests[1]).toHaveLength(3);
     expect(state.scores).toEqual([0, 0]);
     expect(gameModule.result(state)).toBeNull();
+  });
+
+  it('Zuschauer sehen keine Aufträge, Spieler nur die eigenen (SPL-1-3)', () => {
+    const state = gameModule.setup(2, {}, 'test-seed');
+    const spectator = gameModule.playerView(state, 'spectator');
+    expect(spectator.playerQuests.flat().every((q) => q.id === HIDDEN_QUEST.id)).toBe(true);
+    const own = gameModule.playerView(state, 0);
+    expect(own.playerQuests[0]).toEqual(state.playerQuests[0]);
+    expect(own.playerQuests[1]!.every((q) => q.id === HIDDEN_QUEST.id)).toBe(true);
   });
 
   it('erlaubt zu Beginn genau die 6 Nachbarfelder um das Startplättchen', () => {
