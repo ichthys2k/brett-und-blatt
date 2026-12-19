@@ -5,7 +5,7 @@ import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsConfirm, KnsDialog
 import { useState } from 'react';
 import { t } from '../../i18n';
 import { CARD_SET_GAMES, useActiveCardSet, useChangedCatalog } from '../../lib/activeCardSet';
-import { postRoomNote } from '../../lib/board';
+import { postPartyNote, postRoomNote } from '../../lib/board';
 import { botName } from '../../lib/botPortraits';
 import { levelLabel } from '../../lib/format';
 import type { RoomConnection } from '../../lib/online';
@@ -264,24 +264,31 @@ const MOODS: Record<SeekMood, string> = { relaxed: '😌 Locker', serious: '🎯
 const SEATS: Record<SeekSeats, string> = { any: 'egal', '2': 'zu zweit', '3-4': '3 bis 4', '5+': '5 oder mehr' };
 const PIN_ERRORS: Record<string, string> = {
   room: 'Die Runde steht gerade nicht in „Offene Runden“ – sie muss öffentlich sein und freie Plätze haben.',
+  party: 'Die Party gibt es nicht mehr oder sie ist voll.',
   rate: 'Bitte einen Moment warten und noch einmal versuchen.',
   name: 'Dein Name passt nicht – bitte ändere ihn in deinem Profil.',
   offline: 'Das Schwarze Brett antwortet gerade nicht.',
 };
 
 /** Die eigene offene Runde als Zettel „Mitspieler gesucht“ ans Schwarze Brett hängen (#65). */
-export function ConsolePinRoomRow({ code }: { code: string }) {
+export function ConsolePinRoomRow({ code, kind = 'room' }: { code: string; /** `party`: „Party sucht Mitglieder“ statt „Mitspieler gesucht“. */ kind?: 'room' | 'party' }) {
+  const party = kind === 'party';
   const [open, setOpen] = useState(false);
   const [mood, setMood] = useState<SeekMood>('relaxed');
   const [seats, setSeats] = useState<SeekSeats>('any');
   const [state, setState] = useState<'idle' | 'busy' | 'done' | string>('idle');
-  if (state === 'done') return <KnsActionRow label="📌 Deine Runde hängt am Schwarzen Brett – 30 Minuten oder bis sie voll ist." action="✓" disabled onAction={() => undefined} />;
+  if (state === 'done') return <KnsActionRow label={party ? '📌 Deine Party hängt am Schwarzen Brett – 30 Minuten. Die Sprache bleibt im Ruhemodus, bis du ihn aufhebst.' : '📌 Deine Runde hängt am Schwarzen Brett – 30 Minuten oder bis sie voll ist.'} action="✓" disabled onAction={() => undefined} />;
   return (
     <>
-      <KnsActionRow label="📌 Ans Schwarze Brett hängen" hint="Mitspieler gesucht – für alle sichtbar, bis die Runde voll ist." action="📌" onAction={() => setOpen(true)} />
+      <KnsActionRow
+        label="📌 Ans Schwarze Brett hängen"
+        hint={party ? 'Party sucht Mitglieder – für alle sichtbar. Die Party geht in den Ruhemodus: Neue sprechen erst, wenn du ihn aufhebst.' : 'Mitspieler gesucht – für alle sichtbar, bis die Runde voll ist.'}
+        action="📌"
+        onAction={() => setOpen(true)}
+      />
       {open && (
         <KnsDialog
-          title="Mitspieler gesucht"
+          title={party ? 'Party sucht Mitglieder' : 'Mitspieler gesucht'}
           size="s"
           onClose={() => setOpen(false)}
           actions={
@@ -291,7 +298,7 @@ export function ConsolePinRoomRow({ code }: { code: string }) {
               onClick={async () => {
                 setState('busy');
                 const profile = storage.loadProfile();
-                const result = await postRoomNote({ name: profile?.name ?? 'Gast', avatar: profile?.avatar ?? '🦊', code, seats, mood });
+                const result = await (party ? postPartyNote : postRoomNote)({ name: profile?.name ?? 'Gast', avatar: profile?.avatar ?? '🦊', code, seats, mood });
                 setState(result === 'ok' ? 'done' : result);
                 if (result === 'ok') setOpen(false);
               }}

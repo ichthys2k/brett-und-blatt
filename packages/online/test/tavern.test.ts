@@ -58,20 +58,18 @@ describe('Öffentliche Taverne (T9)', () => {
     expect(randomRoomCode(() => 0)).toBe(TAVERN_CODES[0]);
   });
 
-  it('Fantasienamen statt eigener Namen, aus Bild und Nummer', () => {
+  it('gewählter Name; tavernName bleibt als Hilfsfunktion', () => {
     expect(tavernName('🦊', 'm7')).toBe('Fuchs 18');
     expect(tavernName('🙂', 'm0')).toBe('Gast 11');
     const env = setup();
     const a = env.client('a', '🦊', 'Anna Müller');
     a.hello();
     const name = a.room().members[0]!.name;
-    expect(name).not.toContain('Anna');
-    expect(name).toMatch(/^Fuchs \d+$/);
+    expect(name).toBe('Anna Müller');
     expect(a.room().tavern).toBe(true);
     expect(a.room().voiceOff).toBe('public');
-    // Umbenennen gibt wieder einen Fantasienamen
     a.send({ type: 'setName', name: 'Anna', avatar: '🐻' });
-    expect(a.room().members[0]!.name).toMatch(/^Bär \d+$/);
+    expect(a.room().members[0]!.name).toBe('Anna');
   });
 
   it('niemand hat Rechte über Fremde: kein Entfernen, Umbenennen, Sperren, privat Schalten, keine Sprache', () => {
@@ -346,5 +344,98 @@ describe('Alle an die Plätze (Klassen-Taverne, #916)', () => {
     a.send({ type: 'gather' });
     expect((env.inbox.get('a') ?? []).some((m) => m.type === 'gather')).toBe(false);
     expect(a.errors().length).toBeGreaterThan(0);
+  });
+});
+
+describe('Audit Taverne (#1931)', () => {
+  it('20 Besucher nacheinander (kommen und gehen) sperren die Taverne nie (SRV-B-03)', () => {
+    const env = setup();
+    for (let i = 0; i < 20; i += 1) {
+      const c = env.client(`besucher${i}`);
+      c.hello();
+      expect(env.closed.has(`besucher${i}`)).toBe(false);
+      expect(c.me().you).toBeTruthy();
+      env.advance(1_000);
+      env.room.disconnect(`besucher${i}`);
+    }
+    // Auch ohne tick: Der Platz wird beim Beitritt frei.
+    const last = env.client('letzter');
+    last.hello();
+    expect(env.closed.has('letzter')).toBe(false);
+    // Die erste Person war formal die Leitung: erst geht die Leitung an die nächste verbundene Person, dann wird abgeräumt.
+    env.advance(3 * 60_000);
+    env.room.tick();
+    env.advance(3 * 60_000);
+    env.room.tick();
+    expect(env.room.snapshot().members).toHaveLength(1);
+  });
+
+  it('Leitungsnachrichten sind in der Taverne für alle verweigert, auch für die erste Person (SRV-B-11)', () => {
+    const env = setup();
+    const first = env.client('erste');
+    const guest = env.client('gast');
+    first.hello();
+    guest.hello();
+    guest.send({ type: 'takeSeat', index: 0 });
+    const guestId = guest.me().you;
+    const before = JSON.stringify(first.room().lobby.seats);
+    for (const msg of [
+      { type: 'kick', member: guestId },
+      { type: 'unseat', member: guestId },
+      { type: 'placeMember', member: guestId, index: 1 },
+      { type: 'fillSeats' },
+      { type: 'setPublic', isPublic: false },
+    ]) {
+      first.send(msg);
+    }
+    expect(first.errors().length).toBeGreaterThanOrEqual(4);
+    expect(JSON.stringify(first.room().lobby.seats)).toBe(before);
+    expect(first.room().members.some((m) => m.id === guestId)).toBe(true);
+  });
+
+  it('Token zählt erst nach hello als Mitglied (TURN nur für Mitglieder, SRV-B-09)', () => {
+    const env = setup();
+    const c = env.client('x');
+    expect(env.room.hasMemberToken('token-x-0123456789abcdef')).toBe(false);
+    c.hello();
+    expect(env.room.hasMemberToken('token-x-0123456789abcdef')).toBe(true);
+  });
+
+  it('Wegwerf-Kennungen vom selben Anschluss zählen als eine Meldung und umgehen die Sperre nicht (SRV-B-12)', () => {
+    let time = 1_000_000;
+    const inbox = new Map<string, ServerMessage[]>();
+    const deps: RoomDeps = {
+      now: () => time,
+      findGame: () => undefined,
+      botRunner: { run: async () => null } as unknown as RoomDeps['botRunner'],
+      randomSeed: () => 'SEED',
+      send: (c, m) => inbox.set(c, [...(inbox.get(c) ?? []), JSON.parse(JSON.stringify(m)) as ServerMessage]),
+      close: () => {},
+    };
+    const room = new Room(TAVERN_CODES[0]!, deps, true);
+    room.makeTavern();
+    const join = (id: string, source: string) => {
+      room.connect(id, source);
+      room.receive(id, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: id, avatar: '🦊' }));
+      return (inbox.get(id) ?? []).find((m) => m.type === 'welcome') as { you: string };
+    };
+    const target = join('ziel', 'quelle-ziel');
+    const a1 = join('a1', 'quelle-a');
+    const a2 = join('a2', 'quelle-a');
+    const a3 = join('a3', 'quelle-a');
+    time += TAVERN_REPORTER_MIN_MS;
+    for (const id of ['a1', 'a2', 'a3']) room.receive(id, JSON.stringify({ type: 'reportMember', member: target.you }));
+    expect(a1 && a2 && a3).toBeTruthy();
+    const hiddenOf = (id: string) => (([...(inbox.get(id) ?? [])].reverse().find((m) => m.type === 'room') as RoomMessage).members.find((m) => m.id === target.you)?.hiddenUntil);
+    expect(hiddenOf('a1')).toBeUndefined();
+    // Ein echter zweiter Anschluss blendet aus …
+    join('b', 'quelle-b');
+    time += TAVERN_REPORTER_MIN_MS;
+    room.receive('b', JSON.stringify({ type: 'reportMember', member: target.you }));
+    expect(hiddenOf('b')).toBeGreaterThan(0);
+    // … und eine neue Kennung vom selben Anschluss bleibt ausgeblendet.
+    const again = join('ziel2', 'quelle-ziel');
+    const seen = (([...(inbox.get('b') ?? [])].reverse().find((m) => m.type === 'room') as RoomMessage).members.find((m) => m.id === again.you));
+    expect(seen?.hiddenUntil).toBeGreaterThan(0);
   });
 });

@@ -1,7 +1,7 @@
 /**
  * Öffentliche Taverne (VR-Taverne T9, #916; Vorgaben aus T8 #915): ein öffentlicher Raum, in dem
  * sich Fremde mit Avatar begegnen. Kindgerecht voreingestellt: keine Sprache (wie jeder öffentliche
- * Raum), Fantasienamen statt eigener Namen, keine Leitungsrechte über andere, Melden mit Folgen,
+ * Raum), gewählte Namen, keine Leitungsrechte über andere, Melden mit Folgen,
  * höchstens 16 Personen je Taverne. Posen laufen nur über den Umweg-Server (TURN), das setzt der
  * Client um (`RoomMessage.tavern`).
  */
@@ -58,6 +58,11 @@ export class TavernReports {
     this.reports.delete(target);
     this.hidden.set(target, now + TAVERN_HIDE_MS);
     return true;
+  }
+
+  /** Sperre setzen (etwa für eine neue Kennung vom gesperrten Anschluss, Audit SRV-B-12). */
+  hide(target: string, until: number): void {
+    this.hidden.set(target, Math.max(until, this.hidden.get(target) ?? 0));
   }
 
   /** Bis wann jemand ausgeblendet ist (oder null). */

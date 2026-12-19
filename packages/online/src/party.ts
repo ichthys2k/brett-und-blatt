@@ -7,7 +7,7 @@
  * Rein und ohne Anbieterbindung wie `Room`: der Worker reicht Verbindungen und Nachrichten durch und sorgt
  * für Speicher und Wecker.
  */
-import { MAX_NAME_LENGTH, cleanAvatar, cleanName, figureField } from './names';
+import { MAX_NAME_LENGTH, cleanAvatar, cleanPersonName, figureField } from './names';
 import { parseRoomCode } from './codes';
 import { parseRtcSignal, type MemberInfo, type RtcSignal } from './protocol';
 
@@ -18,9 +18,17 @@ export const PARTY_IDLE_MS = 15 * 60_000;
 /** Kennung eines Geräts, die es beim Wiederverbinden wieder zur selben Person macht. */
 export const PARTY_KEY_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
 
+/** Gesten der Bühne: feste Bausteine, nie Text (Clip-Namen der Spielfigur). Keine verhöhnenden Gesten. */
+export const PARTY_EMOTES = ['winken', 'jubeln', 'tanzen_1', 'klatschen', 'verbeugen'] as const;
+export type PartyEmote = (typeof PARTY_EMOTES)[number];
+
 export type PartyClientMessage =
   | { type: 'hello'; key: string; name: string; avatar?: string; figure?: string }
   | { type: 'voice'; on: boolean }
+  /** Bereit-Zeichen über der Figur; gilt, bis die Party in einen Raum geht oder zur Bühne zurückkehrt. */
+  | { type: 'ready'; on: boolean }
+  /** Geste auf der Bühne, für alle sichtbar. */
+  | { type: 'emote'; emote: PartyEmote }
   | { type: 'rtc'; to: string; signal: RtcSignal }
   /** Leitung: Spiel wählen (`null` = keins). */
   | { type: 'pick'; game: string | null }
@@ -38,6 +46,8 @@ export type PartyClientMessage =
 /** Ein Mitglied: dieselben Felder wie im Spielraum, damit `peerWishes` und die Sprachleiste sie lesen können. */
 export interface PartyMember extends MemberInfo {
   leader?: true;
+  /** Hat „bereit“ gedrückt. */
+  ready?: true;
 }
 
 export interface PartyView {
@@ -58,6 +68,8 @@ export interface PartyView {
 export type PartyServerMessage =
   | ({ type: 'party' } & PartyView)
   | { type: 'rtc'; from: string; signal: RtcSignal }
+  /** Eine Person macht eine Geste. */
+  | { type: 'emote'; from: string; emote: PartyEmote }
   /** Alle gehen in diesen Spielraum. */
   | { type: 'go'; room: string; game: string | null; world?: string }
   | { type: 'error'; message: string; fatal?: boolean };
@@ -83,6 +95,10 @@ export function parsePartyMessage(raw: string): PartyClientMessage | null {
         : null;
     case 'voice':
       return typeof m.on === 'boolean' ? { type: 'voice', on: m.on } : null;
+    case 'ready':
+      return typeof m.on === 'boolean' ? { type: 'ready', on: m.on } : null;
+    case 'emote':
+      return typeof m.emote === 'string' && (PARTY_EMOTES as readonly string[]).includes(m.emote) ? { type: 'emote', emote: m.emote as PartyEmote } : null;
     case 'rtc': {
       const signal = parseRtcSignal(m.signal);
       return typeof m.to === 'string' && MEMBER_ID.test(m.to) && signal ? { type: 'rtc', to: m.to, signal } : null;
@@ -143,6 +159,8 @@ export class Party {
   private connections = new Map<string, string | null>();
   /** Wer gerade im Sprachchat ist (nur im Speicher; geht mit der Verbindung verloren). */
   private voice = new Set<string>();
+  /** Wer „bereit“ ist (nur im Speicher). */
+  private ready = new Set<string>();
   private leader: string | null = null;
   private game: string | null = null;
   private room: string | null = null;
@@ -167,8 +185,34 @@ export class Party {
     return party;
   }
 
+  /** Gehört dieser Schlüssel (nur dem Gerät bekannt) zu einem Mitglied? Grundlage für die TURN-Ausgabe (Audit SRV-B-09). */
+  hasMemberKey(key: string): boolean {
+    return key.length >= 16 && [...this.members.values()].some((m) => m.key === key);
+  }
+
   snapshot(): PartySnapshot {
     return { code: this.code, leader: this.leader, game: this.game, room: this.room, world: this.world, quiet: this.quiet, members: [...this.members.values()], expiresAt: this.expiresAt };
+  }
+
+  /**
+   * Die Party wird am Schwarzen Brett ausgeschrieben („Party sucht Mitglieder“): Sie geht in den Ruhemodus, damit
+   * Fremde nicht sofort mit den Bestehenden sprechen; erst die Leitung hebt ihn auf. Liefert die freien Plätze oder
+   * `null`, wenn sie voll ist.
+   */
+  advertise(): { free: number; quiet: boolean } | null {
+    const free = PARTY_MAX_MEMBERS - this.members.size;
+    if (free <= 0) return null;
+    if (!this.quiet) {
+      this.quiet = true;
+      this.voice.clear();
+      this.broadcast();
+    }
+    return { free, quiet: true };
+  }
+
+  /** Wie viele Plätze noch frei sind. */
+  freeSeats(): number {
+    return PARTY_MAX_MEMBERS - this.members.size;
   }
 
   /** Wann der Wecker die Party löschen soll; `null`, solange jemand verbunden ist. */
@@ -206,7 +250,10 @@ export class Party {
     const id = this.connections.get(connection) ?? null;
     this.connections.delete(connection);
     if (!id) return;
-    if (!this.connectedIds().includes(id)) this.voice.delete(id);
+    if (!this.connectedIds().includes(id)) {
+      this.voice.delete(id);
+      this.ready.delete(id);
+    }
     this.afterChange();
   }
 
@@ -225,6 +272,13 @@ export class Party {
         if (message.on) this.voice.add(id);
         else this.voice.delete(id);
         return this.broadcast();
+      case 'ready':
+        if (message.on) this.ready.add(id);
+        else this.ready.delete(id);
+        return this.broadcast();
+      case 'emote':
+        for (const conn of this.connections.keys()) this.deps.send(conn, { type: 'emote', from: id, emote: message.emote });
+        return;
       case 'rtc': {
         // Nur zwischen Mitgliedern und nur zu verbundenen Geräten.
         const to = this.connectionOf(message.to);
@@ -239,6 +293,7 @@ export class Party {
         if (!isLeader) return this.fail(connection, 'Das darf nur die Leitung.');
         this.room = message.room;
         this.world = message.world ?? null;
+        this.ready.clear();
         this.broadcast();
         for (const conn of this.connections.keys()) this.deps.send(conn, { type: 'go', room: message.room, game: this.game, ...(message.world ? { world: message.world } : {}) });
         return;
@@ -246,6 +301,7 @@ export class Party {
         if (!isLeader) return;
         this.room = null;
         this.world = null;
+        this.ready.clear();
         return this.broadcast();
       case 'quiet':
         if (!isLeader) return this.fail(connection, 'Das darf nur die Leitung.');
@@ -274,7 +330,7 @@ export class Party {
   }
 
   private hello(connection: string, message: Extract<PartyClientMessage, { type: 'hello' }>): void {
-    const name = cleanName(message.name, MAX_NAME_LENGTH);
+    const name = cleanPersonName(message.name, MAX_NAME_LENGTH);
     if (!name) return this.fail(connection, 'Dieser Name geht nicht.');
     let member = [...this.members.values()].find((m) => m.key === message.key);
     if (!member) {
@@ -308,6 +364,7 @@ export class Party {
     const conn = this.connectionOf(memberId);
     this.members.delete(memberId);
     this.voice.delete(memberId);
+    this.ready.delete(memberId);
     if (conn) {
       if (reason) this.deps.send(conn, { type: 'error', message: reason, fatal: true });
       this.connections.set(conn, null);
@@ -357,6 +414,7 @@ export class Party {
         ...(this.voice.has(m.id) ? { voice: true as const } : {}),
         ...(m.voiceMuted ? { voiceMuted: true as const } : {}),
         ...(m.id === this.leader ? { leader: true as const } : {}),
+        ...(this.ready.has(m.id) ? { ready: true as const } : {}),
       }));
     return { code: this.code, you, leader: this.leader ?? '', game: this.game, room: this.room, ...(this.world ? { world: this.world } : {}), ...(this.quiet ? { quiet: true as const } : {}), members };
   }

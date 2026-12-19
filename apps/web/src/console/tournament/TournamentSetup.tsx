@@ -1,5 +1,5 @@
 import { LEAGUE_ONLINE_MAX_PLAYERS, TOURNAMENT_MIN_PLAYERS, can, type TournamentView } from '@brett-und-blatt/online';
-import { KnsActionRow, KnsBanner, KnsButton, KnsCode, KnsConfirm, KnsDialog, KnsField, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsStepperRow, KnsTextRow, KnsToggleRow, KnsChoiceRow } from '@brett-und-blatt/ui';
+import { askConfirm, KnsActionRow, KnsBanner, KnsButton, KnsCode, KnsConfirm, KnsDialog, KnsField, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsStepperRow, KnsTextRow, KnsToggleRow, KnsChoiceRow } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { t } from '../../i18n';
@@ -243,7 +243,8 @@ export function SpectatorSection({ view, code, send }: { view: TournamentView; c
   const embed = `<iframe src="${pageLink(paths.tournamentEmbed(code))}" title="${view.settings.name.replace(/"/g, '')}" width="100%" height="600" style="border:0" loading="lazy"></iframe>`;
   return (
     <KnsSection title={`👀 ${t('tournament.spectatorLink')}`} hint={view.settings.spectators ? t('tournament.spectatorHint') : t('tournament.noSpectators')}>
-      {send && <KnsToggleRow label={t('console.tournament.spectators')} checked={view.settings.spectators === true} onChange={(on) => send({ type: 'setSpectators', on })} />}
+      {send && <KnsToggleRow label={t('console.tournament.spectators')} checked={view.settings.spectators === true} onChange={async (on) => { if (on && !(await askConfirm({ title: t('tournament.spectatorPrivacyTitle'), text: t('tournament.spectatorPrivacy'), action: t('tournament.spectatorPrivacyAction') }))) return; send({ type: 'setSpectators', on }); }} />}
+      {view.settings.spectators && <KnsBanner>{t('tournament.spectatorPrivacy')}</KnsBanner>}
       {view.settings.spectators && <KnsActionRow label={t('tournament.spectatorLink')} action={t('console.tournament.showLink')} onAction={() => setShown(true)} />}
       <KnsLinkRow label={`📺 ${t('tournament.beamer')}`} hint={t('tournament.beamerHint')} href={paths.tournamentBeamer(code)} external />
       {view.settings.spectators && <KnsActionRow label={t('tournament.embedCopy')} hint={t('tournament.embedHint')} action="</>" onAction={() => void navigator.clipboard?.writeText(embed)} />}

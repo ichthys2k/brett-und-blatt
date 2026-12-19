@@ -1,5 +1,5 @@
-import { isEvening } from './evening';
-import { pairSwissRound, lastStage, type FormatContext, type TournamentFormatRules } from './formats';
+import { isEvening, scoredView } from './evening';
+import { pairSwissRound, lastStage, laterRoundsUntouched, dropLaterRounds, topThree, type FormatContext, type TournamentFormatRules } from './formats';
 import { seededShuffle } from './pairing';
 import { DAY_MS, TOURNAMENT_MIN_PLAYERS, type StandingRow, type TournamentSnapshot } from './types';
 
@@ -92,7 +92,12 @@ export const livesFormat: TournamentFormatRules = {
   },
   moreRounds: (ctx) => alivePlayers(ctx.s).length >= 2,
   needsWinner: () => true,
-  // Nur die letzte Runde ist noch offen für Berichtigungen: Die nächste Paarung hängt an den Leben.
-  mayChangeDone: (ctx, match) => match.stage === lastStage(ctx),
-  podium: (ctx) => livesRows(ctx.s).slice(0, 3).map((r) => r.player),
+  // Berichtigen, solange die Folgerunde noch unberührt ist: Die nächste Paarung hängt an den Leben und wird neu ausgelost.
+  mayChangeDone: (ctx, match) => match.stage === lastStage(ctx) || laterRoundsUntouched(ctx, match.stage),
+  rewind(ctx, match) {
+    dropLaterRounds(ctx, match.stage);
+    // Die Runden stehen erst mit ihrer Auslosung im Plan.
+    ctx.s.stages = ctx.s.stages.slice(0, match.stage + 1);
+  },
+  podium: (ctx) => topThree(ctx, livesRows(scoredView(ctx.s))),
 };

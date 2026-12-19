@@ -53,6 +53,21 @@ export type MotionCheckResult =
 export const VISITED_CELL_SIZE = 4;
 /** So viele besuchte Zellen merkt sich der Tracker höchstens je Figur (älteste fallen zuerst heraus). */
 export const VISITED_CELLS_MAX = 2048;
+/** Entfernung (m), innerhalb der ein Sprung als „zu einem gemeldeten Ziel“ gilt (#1940). */
+export const TELEPORT_TARGET_RADIUS = 6;
+/** So viele vom Raumleiter gemeldete Ziele (Checkpoints, Start) merkt sich der Raum höchstens. */
+export const WORLD_TARGETS_MAX = 64;
+
+/** Liest eine Zielliste `[[x,y,z],…]` des Raumleiters; ungültige Einträge fallen weg, höchstens `WORLD_TARGETS_MAX`. */
+export function parseWorldTargets(list: unknown): [number, number, number][] {
+  if (!Array.isArray(list)) return [];
+  const out: [number, number, number][] = [];
+  for (const entry of list) {
+    if (out.length >= WORLD_TARGETS_MAX) break;
+    if (Array.isArray(entry) && entry.length === 3 && entry.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) < 1e6)) out.push([entry[0], entry[1], entry[2]]);
+  }
+  return out;
+}
 
 /** Liest Lage und Flags aus einem Posenpaket `[seat, x, y, z, …, flags, seq]`; `null`, wenn nicht lesbar. */
 export function worldPoseMotion(packet: string): { pos: [number, number, number]; flags: number } | null {
@@ -66,6 +81,10 @@ export function worldPoseMotion(packet: string): { pos: [number, number, number]
   } catch {
     return null;
   }
+}
+
+function nearTarget(pos: readonly [number, number, number], targets: readonly (readonly [number, number, number])[]): boolean {
+  return targets.some((t) => (t[0] - pos[0]) ** 2 + (t[1] - pos[1]) ** 2 + (t[2] - pos[2]) ** 2 <= TELEPORT_TARGET_RADIUS ** 2);
 }
 
 /** Verfolgt die letzte gültige Lage einer Figur und prüft jede neue Pose gegen Höchsttempo und Sprungregel. */
@@ -82,7 +101,11 @@ export class WorldMotionTracker {
     return this.last ? this.last.pos : null;
   }
 
-  check(pos: readonly [number, number, number], flags: number, nowMs: number): MotionCheckResult {
+  /**
+   * Prüft eine Pose. `targets` sind die vom Raumleiter gemeldeten Sprungziele: Ist die Liste nicht leer, endet ein
+   * erlaubter Sprung nur dort (Radius `TELEPORT_TARGET_RADIUS`); ohne Liste gelten wie bisher schon besuchte Orte.
+   */
+  check(pos: readonly [number, number, number], flags: number, nowMs: number, targets: readonly (readonly [number, number, number])[] = []): MotionCheckResult {
     const restore = this.last ? ([...this.last.pos] as [number, number, number]) : null;
     if (!pos.every(Number.isFinite) || !Number.isFinite(nowMs)) return { ok: false, reason: 'nonFinite', restore };
     const lim = this.limits;
@@ -93,7 +116,7 @@ export class WorldMotionTracker {
     // Sprung mit Flag: höchstens alle `teleportMinIntervalMs` und nur an einen schon besuchten Ort (Checkpoint,
     // Start) oder daneben. Das Flag bleibt nach dem Sprung noch kurz gesetzt (Pakete können unterwegs ausgedünnt
     // werden); solche Wiederholungen und Sprünge an unbekannte Orte prüft das Höchsttempo wie jede Pose.
-    if ((flags & WORLD_POSE_FLAG_TELEPORT) !== 0 && nowMs - this.lastTeleportAtMs >= lim.teleportMinIntervalMs && this.nearVisited(pos)) {
+    if ((flags & WORLD_POSE_FLAG_TELEPORT) !== 0 && nowMs - this.lastTeleportAtMs >= lim.teleportMinIntervalMs && (targets.length > 0 ? nearTarget(pos, targets) : this.nearVisited(pos))) {
       this.accept(pos, nowMs, true);
       return { ok: true };
     }

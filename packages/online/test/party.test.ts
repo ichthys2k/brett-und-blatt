@@ -22,6 +22,14 @@ function setup() {
 }
 
 describe('Party (#1875)', () => {
+  it('erkennt Mitglieder am Schlüssel (TURN-Nachweis)', () => {
+    const t = setup();
+    t.join('a', 1);
+    expect(t.party.hasMemberKey(t.key(1))).toBe(true);
+    expect(t.party.hasMemberKey(t.key(2))).toBe(false);
+    expect(t.party.hasMemberKey('')).toBe(false);
+  });
+
   it('die erste Person ist die Leitung, die zweite kommt dazu', () => {
     const t = setup();
     t.join('a', 1);
@@ -180,5 +188,46 @@ describe('Party: Ruhemodus (#1880)', () => {
     t.party.receive('a', JSON.stringify({ type: 'quiet', on: false }));
     t.party.receive('b', JSON.stringify({ type: 'voice', on: true }));
     expect(t.last('a').members.find((m) => m.voice)).toBeTruthy();
+  });
+});
+
+describe('Party: Bühne (Bereit, Gesten)', () => {
+  it('bereit wird allen gezeigt und beim Spielstart zurückgesetzt', () => {
+    const t = setup();
+    t.join('a', 1);
+    t.join('b', 2);
+    t.party.receive('b', JSON.stringify({ type: 'ready', on: true }));
+    expect(t.last('a').members.filter((m) => m.ready).map((m) => m.name)).toEqual(['Person2']);
+    t.party.receive('a', JSON.stringify({ type: 'go', room: '🐶🐱🦊🐻' }));
+    expect(t.last('a').members.some((m) => m.ready)).toBe(false);
+  });
+
+  it('eine Geste kommt bei allen an, unbekannte Gesten nicht', () => {
+    const t = setup();
+    t.join('a', 1);
+    t.join('b', 2);
+    t.party.receive('b', JSON.stringify({ type: 'emote', emote: 'jubeln' }));
+    expect(t.sent.a!.some((m) => m.type === 'emote' && m.emote === 'jubeln')).toBe(true);
+    expect(parsePartyMessage(JSON.stringify({ type: 'emote', emote: 'auslachen' }))).toBeNull();
+  });
+});
+
+describe('Party am Schwarzen Brett ausschreiben', () => {
+  it('schaltet den Ruhemodus ein und meldet die freien Plätze', () => {
+    const t = setup();
+    t.join('a', 1);
+    t.join('b', 2);
+    expect(t.party.advertise()).toEqual({ free: PARTY_MAX_MEMBERS - 2, quiet: true });
+    expect(t.last('a').quiet).toBe(true);
+    // Fremde, die später beitreten, können Sprache erst nutzen, wenn die Leitung den Ruhemodus aufhebt.
+    t.join('c', 3);
+    t.party.receive('c', JSON.stringify({ type: 'voice', on: true }));
+    expect(t.last('c').members.find((m) => m.id === t.last('c').you)?.voice).toBeFalsy();
+  });
+
+  it('lehnt eine volle Party ab', () => {
+    const t = setup();
+    for (let i = 0; i < PARTY_MAX_MEMBERS; i++) t.join(`c${i}`, i);
+    expect(t.party.advertise()).toBeNull();
   });
 });

@@ -103,6 +103,12 @@ export function PushPrivacy() {
         jedem Zettel nur einen gekürzten Hash deiner Absenderadresse, aus dem sich die Adresse nicht zurückrechnen lässt. Der Hash wird mit dem Zettel gespeichert,
         mit ihm gelöscht (spätestens nach dem Ablauf) und für nichts anderes verwendet.
       </p>
+      <p>
+        Zwei Verbindungen zwischen Schwarzem Brett und Party sind freiwillig: Nach einem Treffer fragt das Brett, ob die Gruppe als Party zusammenbleiben will. Dafür legt
+        der Server eine leere Party an und schickt ihren Code nur an die Beteiligten; wer nicht beitritt, hat keine Party und es wird nichts weiter gespeichert, die leere
+        Party wird nach kurzer Zeit gelöscht. Hängt die Leitung einer Party sie als Zettel „Party sucht Mitglieder“ an, ist deren Code für alle sichtbar, solange der
+        Zettel hängt (30 Minuten); die Party geht dabei in den Ruhemodus, Fremde sprechen also erst, wenn die Leitung ihn aufhebt. Der Ton läuft nie über den Server.
+      </p>
       <p>Dafür speichert der Spieleserver beim jeweiligen Turnier oder Raum (Rechenzentren in der EU):</p>
       <ul>
         <li>die Adresse („Endpunkt“) des Push-Dienstes deines Browsers und zwei Schlüssel, mit denen die Meldung nur für dein Gerät lesbar verschlüsselt wird,</li>
@@ -290,16 +296,16 @@ export function PrivacyText() {
         nichts. Gibt es ihn, holt jedes Gerät mit deinem Pass die Gutscheine ab, und der Server merkt sich zusätzlich einen Hashwert des daraus abgeleiteten
         Schlüssels. „Auf diesem Gerät nicht mehr abholen“ schaltet das nur auf diesem Gerät ab; den Briefkasten selbst schalten deine Eltern ab.
       </p>
-      {/* Passbild, Dorfstand und Lob über den Briefkasten (#1575–#1578, Schalter `briefkasten-pass`) – von Cornelius freigegeben am 14.12.2026. */}
+      {/* Passbild, Dorfstand und Lob über den Briefkasten (#1575–#1578, Schalter `briefkasten-pass`) – von Cornelius freigegeben am 14.12.2026; der Satz zum Aussehen des Tierbegleiters ist ein Entwurf zur Freigabe durch Cornelius. */}
       <p>
-        <strong>Passbild, Dorfstand und Lob über den Briefkasten:</strong> Ist dein Pass mit einem Briefkasten von zu Hause verbunden, schickt dein Browser auch dein Passbild dorthin (nur das Tier-Emoji, nie deinen Namen).
+        <strong>Passbild, Dorfstand und Lob über den Briefkasten:</strong> Ist dein Pass mit einem Briefkasten von zu Hause verbunden, schickt dein Browser auch dein Passbild dorthin (nur das Tier-Emoji, nie deinen Namen) und das Aussehen deines Tierbegleiters, damit er zu Hause genauso aussieht: Art des Tieres, Fellfarbe, Muster und Zubehör wie Hut, Brille oder Schal als kurzer Text, nichts von dir selbst.
         Spielst du Brezelbach, kommen zwei Zahlen deines Dorfs dazu: Brezeln im Vorrat und Brezeln pro Minute. Das geschieht nur bei offener App: nach einer Änderung
         höchstens alle 5 Minuten, ohne Änderung alle 30 Minuten. Der Spieleserver in der EU speichert beim Briefkasten jeweils nur den letzten Stand und
         dessen Uhrzeit. Die Hausautomation deiner Familie kann ihn mit der Briefkasten-Kennung lesen und auf dem Familienbildschirm zeigen. Deine Eltern
         können dir aus ihrer Hausautomation ein Lob schicken: einen kurzen Text (höchstens 140 Zeichen) und/oder einen Stempel. Die Hausautomation
         unterschreibt es, damit niemand sonst etwas einwerfen kann. Das Lob liegt beim Spieleserver, bis deine App es abgeholt hat, und wird dann dort
         gelöscht. In deinem Pass bleibt es und reist verschlüsselt mit dem Pass auf deine anderen Geräte. Ohne Briefkasten wird nichts davon geschickt. Mit
-        „Verbindung lösen“ löschst du beim Server auch Passbild, Dorfstand und noch nicht abgeholtes Lob; einen Briefkasten über die Rettungskarte schalten
+        „Verbindung lösen“ löschst du beim Server auch Passbild, Aussehen des Tierbegleiters, Dorfstand und noch nicht abgeholtes Lob; einen Briefkasten über die Rettungskarte schalten
         deine Eltern ab. Nach 13 Monaten ohne Zugriff löscht der Server alles von selbst.
       </p>
       {/* Echtzeit-3D-Welten und serverseitige Weltspeicherung (#1611, #1621, Welt-Plätze #1850, Schalter `welten-speichern`) – Entwurf zur Freigabe durch Cornelius. */}
@@ -426,8 +432,8 @@ export function PrivacyText() {
 
       <h2>Öffentliche Taverne in der VR-App</h2>
       <p>
-        In der öffentlichen Taverne begegnest du Fremden (höchstens 16 je Taverne). Statt deines Namens siehst du und sehen die anderen nur einen Fantasienamen aus
-        deinem Bild und einer Zahl (etwa „Fuchs 17“). Sprachchat gibt es dort nicht. Die Positionen laufen ausschließlich über den TURN-Server von Cloudflare, der die
+        In der öffentlichen Taverne begegnest du Fremden (höchstens 16 je Taverne). Alle dort sehen den Namen, den du gewählt hast (bitte einen Spitznamen, keinen
+        vollen echten Namen). Sprachchat gibt es dort nicht. Die Positionen laufen ausschließlich über den TURN-Server von Cloudflare, der die
         verschlüsselten Daten nur durchleitet; so erfahren die anderen Geräte deine IP-Adresse nicht. Du kannst andere für dich ausblenden oder melden. Melden zwei
         Gäste dieselbe Person, ist sie für zehn Minuten für alle ausgeblendet. Der Spieleserver merkt sich dafür nur, wer wen gemeldet hat, und das nur, solange
         die Taverne besteht; einen Grund oder Inhalte speichert er nicht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.

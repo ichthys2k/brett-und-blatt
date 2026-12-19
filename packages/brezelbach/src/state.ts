@@ -613,7 +613,12 @@ export const FUTURE_TICK_TOLERANCE_MS = 60_000;
  * jede Sekunde auf den alten Stand zurückfällt.
  */
 export function lastTickAt(state: BrezelbachState, now: number): number {
-  return allLedgers(state).reduce((max, l) => (l.lastTick <= now + FUTURE_TICK_TOLERANCE_MS ? Math.max(max, l.lastTick) : max), 0);
+  const limit = now + FUTURE_TICK_TOLERANCE_MS;
+  // Auch das Ende der zuletzt gutgeschriebenen Zeitspanne zählt: Stellt jemand die Uhr zurück und wieder vor, darf dieselbe Zeit nicht erneut als Abwesenheit gutgeschrieben werden.
+  return allLedgers(state).reduce((max, l) => {
+    const baked = l.bakes?.reduce((m, bake) => (bake[1] <= limit ? Math.max(m, bake[1]) : m), 0) ?? 0;
+    return Math.max(max, l.lastTick <= limit ? l.lastTick : 0, baked);
+  }, 0);
 }
 
 /**

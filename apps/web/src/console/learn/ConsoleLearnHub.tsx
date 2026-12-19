@@ -42,6 +42,7 @@ import { games } from '../../lib/registry';
 import { navigate, paths, type LearnHubPart } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { ConsoleTextExport, ConsoleTextImport } from '../packs/ConsoleAnkiText';
+import { ConsoleLearnExport } from '../packs/ConsoleLearnExport';
 import { ConsoleAiCreate } from './ConsoleAiCreate';
 import { ConsolePublicLibrary } from './ConsolePublicLibrary';
 import { LearnHubTabs } from './LearnHubTabs';
@@ -533,8 +534,7 @@ function CreatePart() {
             void navigator.clipboard?.writeText(prompt.prompt).then(() => setCopied(true));
           }}
         />
-        <KnsLinkRow label="📦 Anki-Paket einlesen" hint=".apkg aus Anki oder AnkiWeb; unter „Stoffe“ dann „Was ist was?“." href={paths.library} />
-        <KnsLinkRow label="🧩 Fragenbank einlesen" hint="Kahoot, Blooket, Quizlet, Moodle, QTI: unter „Meine Pakete“ die Fragenbank wählen." href={paths.library} />
+        <KnsLinkRow label="📥 Lernpaket einlesen" hint="Anki, Kahoot, Blooket, Quizlet, Moodle, QTI, Respondus: unter „Meine Pakete“ die Datei wählen." href={paths.library} />
         <KnsLinkRow label="✏️ Alle Notizen bearbeiten" href={paths.collection('meine')} />
       </KnsSection>
       {dialog === 'ai' && (
@@ -754,6 +754,7 @@ function ExportPart() {
   const [col] = useState(loadCollection);
   const [official, setOfficial] = useState<OfficialPackEntry[] | null>(null);
   const [dialog, setDialog] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const { sources } = useSources();
   const [mappings] = useState<LearnMappings>(loadLearnMappings);
@@ -785,6 +786,7 @@ function ExportPart() {
           <KnsEmpty icon="📝" title="Noch keine eigenen Karten." />
         )}
         <KnsActionRow label="Als Anki-Text" hint="Text mit Tabulatoren, z. B. für Tabellen." action="📄 Text" onAction={() => setDialog(true)} />
+        <KnsActionRow label="In einem anderen Format" hint="Kahoot, Blooket, Quizlet, Moodle, QTI, CSV u. a." action="📤 Ausgeben" onAction={() => setExportOpen(true)} />
       </KnsSection>
       <KnsSection title="Offizielle Pakete" hint="CC BY-SA 4.0. Anki-Paket (.apkg) oder Anki-Text (.txt).">
         {official === null ? (
@@ -798,6 +800,7 @@ function ExportPart() {
       <PrintSection entries={entries} />
       <ExamSection entries={entries} />
       {dialog && <ConsoleTextExport onClose={() => setDialog(false)} />}
+      {exportOpen && <ConsoleLearnExport onClose={() => setExportOpen(false)} />}
     </>
   );
 }

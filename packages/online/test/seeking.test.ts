@@ -291,3 +291,37 @@ describe('Zettel für eine offene Runde', () => {
     expect(parseBoardMessage('{"type":"postRoom","name":"Anna"}')).toBeNull();
   });
 });
+
+describe('Zettel „Party sucht Mitglieder“', () => {
+  const party = '🐶🐱🦊🐻';
+  const post = (extra = {}) => ({ name: 'Anna', avatar: '🦊', party, seats: 'any', mood: 'relaxed', ...extra });
+
+  it('hängt eine Party ohne Spiel auf; „Bin dabei“ gibt es dort nicht', () => {
+    const { board } = setup();
+    expect(board.postParty('a', post()).ok).toBe(true);
+    const view = board.view('b');
+    expect(view.notes[0]).toMatchObject({ name: 'Anna', games: [], party });
+    expect(board.join('b', view.notes[0]!.id, 'party', 'Ben').error).toBe('room');
+  });
+
+  it('bleibt hängen, auch wenn die Verfasserin die Brett-Seite verlässt', () => {
+    const { board, advance } = setup();
+    board.postParty('a', post());
+    board.markAway('a', true);
+    advance(SEEK_AWAY_MS + 1);
+    board.tick();
+    expect(board.view('b').notes).toHaveLength(1);
+  });
+
+  it('prüft Auswahlwerte und Name', () => {
+    const { board, advance } = setup();
+    expect(board.postParty('a', post({ mood: 'wild' })).error).toBe('mood');
+    advance(SEEK_POST_GAP_MS + 1);
+    expect(board.postParty('a', post({ name: '  ' })).error).toBe('name');
+  });
+
+  it('liest die Nachricht postParty', () => {
+    expect(parseBoardMessage(JSON.stringify({ type: 'postParty', name: 'A', avatar: '🦊', code: party, seats: 'any', mood: 'relaxed' }))).toMatchObject({ type: 'postParty', code: party });
+    expect(parseBoardMessage(JSON.stringify({ type: 'postParty', name: 'A' }))).toBeNull();
+  });
+});

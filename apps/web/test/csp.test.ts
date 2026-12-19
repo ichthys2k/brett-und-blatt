@@ -28,4 +28,15 @@ describe('Content-Security-Policy der gebauten App', () => {
     const media = tags[0]!.attrs.content.split('; ').find((d) => d.startsWith('media-src '))!;
     expect(media.split(' ')).toContain('https://spiele.example');
   });
+  it('schreibt dieselbe Richtlinie und die Schutzkopfzeilen als _headers (OPS-8)', () => {
+    vi.stubEnv('VITE_GAME_SERVER', 'https://spiele.example/');
+    const plugin = csp();
+    const tags = (plugin.transformIndexHtml as unknown as () => { attrs: { content: string } }[])();
+    const emitted: { fileName: string; source: string }[] = [];
+    (plugin.generateBundle as unknown as (this: unknown) => void).call({ emitFile: (f: { fileName: string; source: string }) => emitted.push(f) });
+    vi.unstubAllEnvs();
+    expect(emitted[0]!.fileName).toBe('_headers');
+    expect(emitted[0]!.source).toContain(`Content-Security-Policy: ${tags[0]!.attrs.content}`);
+    expect(emitted[0]!.source).toContain('X-Content-Type-Options: nosniff');
+  });
 });

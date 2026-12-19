@@ -1,4 +1,4 @@
-import { cleanAvatar, cleanName } from './names';
+import { cleanAvatar, cleanPersonName } from './names';
 import { parsePushSubscription, type ParsePushOptions, type PushSubscriptionData } from './push';
 
 /**
@@ -7,7 +7,7 @@ import { parsePushSubscription, type ParsePushOptions, type PushSubscriptionData
  * im Verzeichnis (`LobbyRegistry`) und legt bei einem Treffer den Raum an.
  *
  * **Kein freier Text:** Ein Zettel besteht aus Auswahllisten (Spiele, Spielerzahl, Stimmung); nur Name und Bild kommen
- * aus dem Profil und laufen durch denselben Filter wie überall (`cleanName`).
+ * aus dem Profil und laufen durch denselben Filter wie überall (`cleanPersonName`).
  */
 
 /** So lange hängt ein Zettel, wenn niemand ihn verlängert. */
@@ -22,6 +22,10 @@ export const SEEK_MAX_NOTES = 200;
 export const SEEK_MAX_NOTES_PER_SOURCE = 5;
 /** Höchstens so viele Wunschspiele je Zettel. */
 export const SEEK_MAX_GAMES = 3;
+/** Höchstens so viele Zustimmende je Zettel (SRV-C-2): mit Wegwerf-Kennungen füllt sich sonst das Speicherobjekt. */
+export const SEEK_MAX_VOTERS_PER_NOTE = 30;
+/** Höchstens so viele Namen von Zustimmenden im ganzen Brett (SRV-C-2). */
+export const SEEK_MAX_NAMES = 600;
 /** „Bin dabei“ höchstens so oft je Minute und Person. */
 export const SEEK_VOTES_PER_MINUTE = 5;
 /** Ein neuer Zettel frühestens so lange nach dem letzten Versuch. */
@@ -79,6 +83,8 @@ interface Note {
   awaySince: number | null;
   /** Zettel „Mitspieler gesucht“ für eine offene Runde: Code des Raums. Hier stimmt niemand ab, man geht direkt hinein. */
   room?: string;
+  /** Zettel „Party sucht Mitglieder“: Code der Party. Wie bei `room` stimmt hier niemand ab, man tritt direkt bei. */
+  party?: string;
   /** Gehashte Absenderadresse des Verfassers (nie die Adresse selbst) – nur für die Obergrenze je Adresse. */
   source?: string;
 }
@@ -100,7 +106,7 @@ export interface SeekPostInput {
   mood: string;
 }
 
-export type SeekError = 'name' | 'games' | 'seats' | 'mood' | 'busy' | 'rate' | 'unknown' | 'own' | 'gone' | 'room';
+export type SeekError = 'name' | 'games' | 'seats' | 'mood' | 'busy' | 'rate' | 'unknown' | 'own' | 'gone' | 'room' | 'party';
 
 export interface SeekResult {
   ok: boolean;
@@ -123,6 +129,8 @@ export interface SeekNoteView {
   mine: boolean;
   /** Zettel für eine offene Runde: Code des Raums (statt „Bin dabei“ gibt es „Mitspielen“). */
   room?: string;
+  /** Zettel „Party sucht Mitglieder“: Code der Party (statt „Bin dabei“ gibt es „Party beitreten“). */
+  party?: string;
   /** Das Spiel, für das diese Person hier „Bin dabei“ gewählt hat. */
   joined: string | null;
 }
@@ -204,7 +212,7 @@ export class SeekingBoard {
     const fail = (error: SeekError): SeekResult => ({ ok: false, error, matches: [] });
     if (now - (this.lastPost.get(owner) ?? -Infinity) < SEEK_POST_GAP_MS) return fail('rate');
     this.rememberPost(owner, now);
-    const name = cleanName(input.name);
+    const name = cleanPersonName(input.name);
     if (!name) return fail('name');
     const games = [...new Set(input.games)];
     if (games.length > SEEK_MAX_GAMES) return fail('games');
@@ -243,7 +251,7 @@ export class SeekingBoard {
     const fail = (error: SeekError): SeekResult => ({ ok: false, error, matches: [] });
     if (now - (this.lastPost.get(owner) ?? -Infinity) < SEEK_POST_GAP_MS) return fail('rate');
     this.rememberPost(owner, now);
-    const name = cleanName(input.name);
+    const name = cleanPersonName(input.name);
     if (!name) return fail('name');
     const room = this.deps.room(input.code);
     if (!room) return fail('room');
@@ -271,6 +279,42 @@ export class SeekingBoard {
     return { ok: true, matches: [] };
   }
 
+  /**
+   * „Party sucht Mitglieder“: Der Adapter hat vorher geprüft, dass die Party besteht, Plätze frei hat und im Ruhemodus
+   * ist (`freeSeats`). Der Zettel trägt kein Spiel, nur Stimmung und Wunschzahl; wer beitritt, geht in die Party, nicht
+   * in einen Raum. Er läuft wie jeder Zettel nach 30 Minuten ab.
+   */
+  postParty(owner: string, input: { name: string; avatar: string; party: string; seats: string; mood: string }, source?: string): SeekResult {
+    const now = this.deps.now();
+    const fail = (error: SeekError): SeekResult => ({ ok: false, error, matches: [] });
+    if (now - (this.lastPost.get(owner) ?? -Infinity) < SEEK_POST_GAP_MS) return fail('rate');
+    this.rememberPost(owner, now);
+    const name = cleanPersonName(input.name);
+    if (!name) return fail('name');
+    if (!(SEEK_SEATS as readonly string[]).includes(input.seats)) return fail('seats');
+    if (!(SEEK_MOODS as readonly string[]).includes(input.mood)) return fail('mood');
+    this.removeNoteOf(owner);
+    this.notes.push({
+      id: `z${this.nextId++}`,
+      owner,
+      name,
+      avatar: cleanAvatar(input.avatar),
+      games: [],
+      seats: input.seats as SeekSeats,
+      mood: input.mood as SeekMood,
+      createdAt: now,
+      expiresAt: now + SEEK_NOTE_MS,
+      votes: {},
+      proposal: null,
+      awaySince: null,
+      party: input.party,
+      ...(source ? { source } : {}),
+    });
+    this.limitSource(source);
+    while (this.notes.length > SEEK_MAX_NOTES) this.removeNote(this.notes[0]!);
+    return { ok: true, matches: [] };
+  }
+
   withdraw(owner: string): SeekResult {
     const had = this.removeNoteOf(owner);
     return { ok: had, ...(had ? {} : { error: 'unknown' as const }), matches: [] };
@@ -288,7 +332,7 @@ export class SeekingBoard {
   markAway(owner: string, away: boolean): boolean {
     const note = this.notes.find((n) => n.owner === owner);
     // Wer eine offene Runde ausschreibt, sitzt im Raum und ist nicht auf der Brett-Seite – dort zählt das Weggehen nicht.
-    if (!note || note.room !== undefined) return false;
+    if (!note || note.room !== undefined || note.party !== undefined) return false;
     const before = note.awaySince;
     note.awaySince = away ? (note.awaySince ?? this.deps.now()) : null;
     return note.awaySince !== before;
@@ -302,15 +346,19 @@ export class SeekingBoard {
     const note = this.notes.find((n) => n.id === noteId);
     if (!note) return { ok: false, error: 'gone', matches: [] };
     if (note.owner === voter) return { ok: false, error: 'own', matches: [] };
-    if (note.room !== undefined) return { ok: false, error: 'room', matches: [] };
+    if (note.room !== undefined || note.party !== undefined) return { ok: false, error: 'room', matches: [] };
     if (!note.games.includes(gameId)) return { ok: false, error: 'games', matches: [] };
     const now = this.deps.now();
+    const already = Object.values(note.votes).some((ids) => ids.includes(voter));
+    if (!already && (Object.values(note.votes).reduce((sum, ids) => sum + new Set(ids).size, 0) >= SEEK_MAX_VOTERS_PER_NOTE || (!(voter in this.names) && Object.keys(this.names).length >= SEEK_MAX_NAMES))) return { ok: false, error: 'busy', matches: [] };
     const times = (this.voteTimes.get(voter) ?? []).filter((t) => now - t < 60_000);
     if (times.length >= SEEK_VOTES_PER_MINUTE) return { ok: false, error: 'rate', matches: [] };
     this.voteTimes.set(voter, [...times, now]);
+    // Die Karte der Stimmzeiten wächst sonst mit jeder Wegwerf-Kennung (SRV-C-2).
+    if (this.voteTimes.size > 500) for (const [key, list] of this.voteTimes) if (list.every((t) => now - t >= 60_000)) this.voteTimes.delete(key);
     this.removeVote(note, voter);
     (note.votes[gameId] ??= []).push(voter);
-    this.names[voter] = cleanName(voterName) ?? 'Jemand';
+    this.names[voter] = cleanPersonName(voterName) ?? 'Jemand';
     this.maybePropose(note);
     return { ok: true, matches: [] };
   }
@@ -409,6 +457,7 @@ export class SeekingBoard {
         votes: Object.fromEntries(Object.entries(note.votes).map(([gameId, ids]) => [gameId, ids.length])),
         mine: viewer !== null && note.owner === viewer,
         ...(note.room !== undefined ? { room: note.room } : {}),
+        ...(note.party !== undefined ? { party: note.party } : {}),
         joined: viewer === null ? null : (Object.entries(note.votes).find(([, ids]) => ids.includes(viewer))?.[0] ?? null),
       }));
     let proposal: SeekProposalView | null = null;
@@ -549,6 +598,8 @@ export type BoardClientMessage =
   | { type: 'extend' }
   /** „Mitspieler gesucht“ für eine offene Runde (Code des Raums). */
   | { type: 'postRoom'; name: string; avatar: string; code: string; seats: string; mood: string }
+  /** „Party sucht Mitglieder“ (Code der Party): Die Party geht dabei in den Ruhemodus. */
+  | { type: 'postParty'; name: string; avatar: string; code: string; seats: string; mood: string }
   | { type: 'join'; noteId: string; gameId: string; name: string }
   | { type: 'unjoin'; noteId: string }
   | { type: 'confirm'; noteId: string; ok: boolean }
@@ -559,8 +610,12 @@ export type BoardClientMessage =
 export type BoardServerMessage =
   | { type: 'pushState'; enabled: boolean }
   | ({ type: 'board'; you: string | null } & SeekBoardView)
-  /** Eine Gruppe hat sich gefunden: Der Raum steht, alle gehen hinein. */
-  | { type: 'matched'; code: string; gameId: string }
+  /**
+   * Eine Gruppe hat sich gefunden: Der Raum steht, alle gehen hinein. `party` ist der Code einer frisch angelegten
+   * Party für dieselbe Gruppe (nur bei 2 bis `PARTY_MAX_MEMBERS` Personen): jede Person darf selbst entscheiden,
+   * ob sie beitritt; wer nicht beitritt, bleibt ohne Party.
+   */
+  | { type: 'matched'; code: string; gameId: string; party?: string }
   | { type: 'boardError'; error: SeekError | 'hello' | 'message' };
 
 const isStr = (v: unknown, max: number): v is string => typeof v === 'string' && v.length > 0 && v.length <= max;
@@ -586,6 +641,10 @@ export function parseBoardMessage(raw: string, push: ParsePushOptions = {}): Boa
     case 'postRoom':
       return typeof m.name === 'string' && m.name.length <= 100 && isStr(m.avatar, 20) && isStr(m.code, 40) && isStr(m.seats, 10) && isStr(m.mood, 20)
         ? { type: 'postRoom', name: m.name, avatar: m.avatar, code: m.code, seats: m.seats, mood: m.mood }
+        : null;
+    case 'postParty':
+      return typeof m.name === 'string' && m.name.length <= 100 && isStr(m.avatar, 20) && isStr(m.code, 40) && isStr(m.seats, 10) && isStr(m.mood, 20)
+        ? { type: 'postParty', name: m.name, avatar: m.avatar, code: m.code, seats: m.seats, mood: m.mood }
         : null;
     case 'join':
       return isStr(m.noteId, 20) && isStr(m.gameId, 60) && typeof m.name === 'string' && m.name.length <= 100 ? { type: 'join', noteId: m.noteId, gameId: m.gameId, name: m.name } : null;

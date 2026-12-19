@@ -58,6 +58,7 @@ import {
   type Object3D,
 } from 'three';
 import type { RoomConnection, RoomState } from '../../lib/online';
+import { storage } from '../../lib/storage';
 import { projectMoveToWorld } from '../spielwiese/playgroundCourse';
 import {
   RemoteFigures,
@@ -803,6 +804,7 @@ export function RumpelStage({
         bridge,
         localMemberId: you,
         serverUrl: iceServerUrl,
+        iceProof: iceServerUrl ? { room: connection.code, token: storage.deviceToken() } : undefined,
         forceFallback: Boolean(forceFallback) || latestRoomRef.current?.world === true,
         plausibility: { bounds: RUMPEL_BOUNDS },
         pushGuard: new WorldPushGuard(),

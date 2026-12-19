@@ -204,7 +204,8 @@ function cleanDeclarations(body: string, media: ((name: string) => string | null
     if (at < 0) continue;
     const prop = part.slice(0, at).trim().toLowerCase();
     let value = part.slice(at + 1).trim();
-    if (!/^[a-z-]+$/.test(prop) || !value || prop === 'position' && /fixed|sticky/i.test(value) || /^(?:behavior|-moz-binding)$/.test(prop)) continue;
+    if (!/^[a-z-]+$/.test(prop) || !value || prop === 'position' && !/^(?:static|relative)$/i.test(value) || /^(?:z-index|contain|isolation|behavior|-moz-binding)$/.test(prop) || /!\s*important/i.test(value)) continue;
+    // Nur Karten-Eigenes: Stapelreihenfolge, Positionierung aus dem Fluss und `!important` könnten die Oberfläche überdecken (WEB-S-6).
     // `url(datei)` bleibt nur, wenn die Datei im Paket liegt (dann mit der Adresse zum Anzeigen); Netz-Adressen fallen weg.
     let bad = false;
     value = value.replace(/url\(\s*(["']?)([^"')]*)\1\s*\)/gi, (_m, _q, name: string) => {

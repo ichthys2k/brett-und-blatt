@@ -200,6 +200,18 @@ describe('Passbild, Dorfstand und Lob (#1575, #1576, #1578)', () => {
     expect(gelesen.reply).not.toHaveProperty('codes');
   });
 
+  it('die App meldet das Tieraussehen, Home Assistant liest es als figur; Ungültiges wird abgelehnt', async () => {
+    const { deps } = fakeDeps();
+    await handleMailbox('binden', BOX, keyBody(DEVICE), deps);
+    const figur = 'tier:fuchs;fell:3;muster:punkte;hut:krone-2;brille:rund-5;hals:fliege-1';
+    expect((await handleMailbox('melden', BOX, JSON.stringify({ schluessel: DEVICE, figur }), deps)).status).toBe(200);
+    expect((await handleMailbox('lesen', BOX, '{}', deps)).reply).toMatchObject({ ok: true, figur });
+    for (const bad of ['', 'x'.repeat(161), 'tier:Fuchs', 'fell:3', 'tier:fuchs;tier:baer', 'tier:fuchs;evil:1', 'tier:fuchs;hut:<b>', 42, null]) {
+      expect((await handleMailbox('melden', BOX, JSON.stringify({ schluessel: DEVICE, figur: bad }), deps)).status, JSON.stringify(bad)).toBe(400);
+    }
+    expect((await handleMailbox('lesen', BOX, '{}', deps)).reply).toMatchObject({ figur });
+  });
+
   it('melden geht nur mit dem passenden Schlüssel und nur mit Bildern aus dem Pass', async () => {
     const { deps } = fakeDeps();
     await handleMailbox('binden', BOX, keyBody(DEVICE), deps);

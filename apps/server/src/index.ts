@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { CLIENT_PARAM, FRIEND_DATA_MAX, Party, PARTY_IDLE_MS, type PartyServerMessage, type PartySnapshot, MessageBudget, PROTOCOL_VERSION, accessFor, budgetFor, friendShard, logCode, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, type Access, type FriendEntry } from '@brett-und-blatt/online';
+import { CLIENT_PARAM, FRIEND_DATA_MAX, Party, PARTY_IDLE_MS, PARTY_MAX_MEMBERS, type PartyServerMessage, type PartySnapshot, MessageBudget, PROTOCOL_VERSION, accessFor, budgetFor, friendShard, logCode, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, type Access, type FriendEntry } from '@brett-und-blatt/online';
 import { exchangeCode } from './oidc';
 import { handleRedeem } from './redeem';
 import { handleMailbox, type DepositOutcome } from './mailbox';
@@ -180,6 +180,7 @@ import {
   type BrakeKind,
   type BrakeState,
 } from '@brett-und-blatt/online';
+import { parseIceProof } from './iceProof';
 import {
   PACKAGE_TTL_MS,
   authorizePackage,
@@ -643,6 +644,19 @@ function senderOf(request: Request): string {
   return senderKey(request.headers.get('CF-Connecting-IP'));
 }
 
+/**
+ * Täglich wechselnder Hash des Absenders für Meldungen und Sperren in öffentlichen Räumen (Audit SRV-B-12): Er bleibt
+ * nur im Speicher des Raums, ist an Raum und Tag gebunden und lässt keinen Rückschluss auf die Adresse zu.
+ */
+async function sourceHash(request: Request, code: string): Promise<string | undefined> {
+  const ip = request.headers.get('CF-Connecting-IP');
+  if (!ip) return undefined;
+  const day = new Date().toISOString().slice(0, 10);
+  const data = new TextEncoder().encode(`${day}|${code}|${senderKey(ip)}`);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+  return [...digest.slice(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 /** Zähler der Bremse für den Absender einer Anfrage (oder `BRAKE_GLOBAL_SENDER` für alle zusammen). */
 function attemptStub(env: Env, from: Request | string): DurableObjectStub<AttemptLimiter> {
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.ATTEMPTS : env.ATTEMPTS.jurisdiction('eu');
@@ -1043,12 +1057,19 @@ export default {
 
     // VR-Treffpunkt (#351): Server für den Verbindungsaufbau zwischen Brillen. STUN ist frei; TURN nur mit
     // eingerichtetem Schlüssel, die Zugangsdaten gelten einen Tag und werden je Abruf neu erzeugt.
-    if (url.pathname === '/rtc/ice' && request.method === 'GET') {
+    // TURN kostet Geld (Audit SRV-B-09): Zugangsdaten gibt es nur gegen den Nachweis, in einem Raum angemeldet zu sein
+    // (`POST` mit Raumcode und Gerätetoken im Text, einfache Anfrage ohne Vorabprüfung), und nur mit Bremse je Absender.
+    // Ein `GET` und jeder Nachweis, der nicht stimmt, bekommen nur die freien STUN-Server.
+    if (url.pathname === '/rtc/ice' && (request.method === 'GET' || request.method === 'POST')) {
       if (!roomAccess(request, url, env)) return json({ error: 'origin' }, 403, cors);
-      // Bremse je Absender: Sonst ließe sich der Umweg-Server als freies Relais ausbeuten (Audit SRV-B-09).
+      const headers = { ...cors, 'Cache-Control': 'no-store' };
+      if (request.method === 'GET') return json({ iceServers: STUN_SERVERS }, 200, headers);
+      const proof = parseIceProof(await request.text());
+      const member = proof ? await (proof.party ? partyStub(env, proof.code).hasMember(proof.token) : roomStub(env, proof.code).hasMember(proof.token)) : false;
+      if (!proof || !member) return json({ iceServers: STUN_SERVERS }, 200, headers);
       const braked = await brakeTake(env, request, 'ice', cors);
       if (braked) return braked;
-      return json({ iceServers: await iceServers(env) }, 200, { ...cors, 'Cache-Control': 'no-store' });
+      return json({ iceServers: await iceServers(env) }, 200, headers);
     }
 
     // Vorleser (#1444): vorgerenderte MP3s des Lernstoffs liegen in R2 statt im Browser-Bundle, sonst würde jeder
@@ -2050,6 +2071,11 @@ export class GameRoom extends DurableObject<Env> {
     return this.room !== null;
   }
 
+  /** Hat sich jemand mit diesem Token im Raum angemeldet? Grundlage für die TURN-Ausgabe (Audit SRV-B-09). */
+  async hasMember(token: string): Promise<boolean> {
+    return this.room?.hasMemberToken(token) ?? false;
+  }
+
   override async fetch(request: Request): Promise<Response> {
     if (!this.room) return new Response('Diesen Raum gibt es nicht (mehr).', { status: 404 });
     // Obergrenze je Raum (SRV-B-14): offene, nie angemeldete Verbindungen sollen ihn nicht fluten.
@@ -2061,7 +2087,7 @@ export class GameRoom extends DurableObject<Env> {
     const clientId = request.headers.get(CLIENT_HEADER) ?? undefined;
     server.serializeAttachment({ id, memberId: null, ...(clientId ? { client: clientId } : {}) } satisfies Attachment);
     this.sockets.set(id, server);
-    this.room.connect(id);
+    this.room.connect(id, await sourceHash(request, this.room.code));
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -2337,6 +2363,12 @@ const BOARD_MESSAGE_BURST = 20;
 const BOARD_MESSAGE_PER_SECOND = 2;
 const BOARD_PUSH_BURST = 3;
 const BOARD_PUSH_PER_SECOND = 1 / 20;
+/** Zusätzlich je Absenderadresse (Hash): viele Verbindungen mit Wegwerf-Kennungen teilen sich einen Eimer (SRV-B-10). */
+const BOARD_SOURCE_BURST = 60;
+const BOARD_SOURCE_PER_SECOND = 5;
+/** Höchstens so viele Brett-Verbindungen je Absenderadresse zugleich. */
+const BOARD_SOURCE_MAX_SOCKETS = 12;
+const boardSourceBudgets = new Map<string, MessageBudget>();
 const boardBudgets = new WeakMap<WebSocket, { messages: MessageBudget; push: MessageBudget }>();
 
 function boardAttachment(ws: WebSocket): BoardAttachment | null {
@@ -2412,6 +2444,18 @@ export class PartyRoom extends DurableObject<Env> {
 
   async exists(): Promise<boolean> {
     return this.party !== null;
+  }
+
+  /** Gehört der Gerätschlüssel zu einem Mitglied der Party? Grundlage für die TURN-Ausgabe (Audit SRV-B-09). */
+  async hasMember(key: string): Promise<boolean> {
+    return this.party?.hasMemberKey(key) ?? false;
+  }
+
+  /** Das Schwarze Brett schreibt die Party aus: Ruhemodus an, Plätze zählen (`null`: gibt es nicht oder voll). */
+  async advertise(): Promise<{ free: number } | null> {
+    const result = this.party?.advertise() ?? null;
+    if (result) await this.save();
+    return result ? { free: result.free } : null;
   }
 
   override async fetch(): Promise<Response> {
@@ -2544,6 +2588,9 @@ export class LobbyRegistry extends DurableObject<Env> {
     this.ctx.acceptWebSocket(server);
     if (request && new URL(request.url).pathname === '/brett') {
       const source = await boardSourceId(request);
+      if (source && this.ctx.getWebSockets().filter((ws) => boardAttachment(ws)?.source === source).length >= BOARD_SOURCE_MAX_SOCKETS) {
+        return new Response('Zu viele Verbindungen', { status: 429 });
+      }
       server.serializeAttachment({ kind: 'board', owner: null, token: null, ...(source ? { source } : {}) } satisfies BoardAttachment);
       this.sendTo(server, this.boardMessage(null));
       return new Response(null, { status: 101, webSocket: client });
@@ -2564,6 +2611,15 @@ export class LobbyRegistry extends DurableObject<Env> {
     let budgets = boardBudgets.get(ws);
     if (!budgets) boardBudgets.set(ws, (budgets = { messages: new MessageBudget(now, BOARD_MESSAGE_BURST, BOARD_MESSAGE_PER_SECOND), push: new MessageBudget(now, BOARD_PUSH_BURST, BOARD_PUSH_PER_SECOND) }));
     if (!budgets.messages.take(now)) return this.sendTo(ws, JSON.stringify({ type: 'boardError', error: 'rate' } satisfies BoardServerMessage));
+    if (attachment.source) {
+      let shared = boardSourceBudgets.get(attachment.source);
+      if (!shared) {
+        // Karte klein halten: volle Eimer sind von neuen nicht zu unterscheiden.
+        if (boardSourceBudgets.size > 500) boardSourceBudgets.clear();
+        boardSourceBudgets.set(attachment.source, (shared = new MessageBudget(now, BOARD_SOURCE_BURST, BOARD_SOURCE_PER_SECOND)));
+      }
+      if (!shared.take(now)) return this.sendTo(ws, JSON.stringify({ type: 'boardError', error: 'rate' } satisfies BoardServerMessage));
+    }
     if (msg.type === 'hello') {
       const owner = await boardOwnerId(msg.token);
       // Eine Verbindung gehört einer Person: mit neuer Kennung auf derselben Verbindung wäre jede Nachricht ein neuer Teilnehmer.
@@ -2590,6 +2646,12 @@ export class LobbyRegistry extends DurableObject<Env> {
       case 'postRoom':
         result = this.board.postRoom(owner, msg, attachment.source);
         break;
+      case 'postParty': {
+        const partyCode = parseRoomCode(msg.code);
+        const open = partyCode ? await partyStub(this.env, partyCode).advertise() : null;
+        result = partyCode && open ? this.board.postParty(owner, { ...msg, party: partyCode }, attachment.source) : { ok: false, error: 'party' as const, matches: [] };
+        break;
+      }
       case 'withdraw':
         result = this.board.withdraw(owner);
         break;
@@ -2738,11 +2800,30 @@ export class LobbyRegistry extends DurableObject<Env> {
       const code = randomRoomCode(randomInt);
       if (isTavernCode(code) || isDorfCode(code)) continue;
       if (await roomStub(this.env, code).createSeeking(code, match.gameId, hostToken)) {
-        for (const ws of sockets) this.sendTo(ws, JSON.stringify({ type: 'matched', code, gameId: match.gameId } satisfies BoardServerMessage));
+        const party = await this.openMatchedParty(match.owners.length);
+        for (const ws of sockets) this.sendTo(ws, JSON.stringify({ type: 'matched', code, gameId: match.gameId, ...(party ? { party } : {}) } satisfies BoardServerMessage));
         return code;
       }
     }
     console.error('Schwarzes Brett: Raum für einen Treffer ließ sich nicht anlegen');
+    return null;
+  }
+
+  /**
+   * „Zusammenbleiben?“: Für eine Gruppe vom Brett legt der Server zugleich eine leere Party an. Der Code geht nur an
+   * die Gruppe; wer nicht beitritt, hat keine Party, die Sprache bleibt aus (der Party-Raum startet stumm).
+   */
+  private async openMatchedParty(size: number): Promise<string | null> {
+    if (size < 2 || size > PARTY_MAX_MEMBERS) return null;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const code = randomRoomCode(randomInt);
+      if (isTavernCode(code) || isDorfCode(code)) continue;
+      try {
+        if (await partyStub(this.env, code).create(code)) return code;
+      } catch {
+        return null;
+      }
+    }
     return null;
   }
 
@@ -3818,7 +3899,7 @@ export class RedeemLedger extends DurableObject<Env> {
   }
 
   /** Meldung der App: Passbild und/oder Dorfstand (#1575, #1576). */
-  async report(id: string, keyHash: string, owner: boolean, report: { avatar: string | null; village: MailboxVillage | null }): Promise<'ok' | 'key' | 'none'> {
+  async report(id: string, keyHash: string, owner: boolean, report: { avatar: string | null; figure?: string | null; village: MailboxVillage | null }): Promise<'ok' | 'key' | 'none'> {
     const state = await this.box(id);
     if (!state) return 'none';
     if (!mayOpenMailbox(state, keyHash, owner)) return 'key';

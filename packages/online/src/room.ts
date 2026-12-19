@@ -28,13 +28,13 @@ import {
   type SessionSnapshot,
   timePresetsOf,
 } from '@brett-und-blatt/engine';
-import { cleanAvatar, cleanName, crestField, figureField, setCrest, setFigure, setFrame } from './names';
+import { cleanAvatar, cleanPersonName, crestField, figureField, setCrest, setFigure, setFrame } from './names';
 import { DORF_CAPACITY } from './dorf';
 import { PHRASE_RADIUS, isPhraseId, phraseTake } from './phrases';
 import { inSocialRange, isSocialType, socialEventValid, socialInviteTake, socialKindOf, socialRadius, socialReplyTake, SOCIAL_INVITE_TYPES } from './social';
 import { relayOnlySignal } from './rtcFilter';
-import { TAVERN_CAPACITY, TAVERN_REPORTER_MIN_MS, TavernReports, tavernName } from './tavern';
-import { WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
+import { TAVERN_CAPACITY, TAVERN_HIDE_MS, TAVERN_REPORTER_MIN_MS, TavernReports } from './tavern';
+import { parseWorldTargets, WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
 import { WORLD_CHUNK_STORAGE_PREFIX, WorldChunkStore, worldChunkMessage, worldChunkNoticePayload, worldChunkReplyPayload, worldChunkRequestTake } from './worldChunks';
 import type { RoomReport } from './tournament';
 import { SERIES_PAUSE_MS, forfeitSeries, newSeries, recordSeriesGame, type SeriesState } from './tournament/best-of';
@@ -486,7 +486,7 @@ export interface RoomSnapshot {
   tavern?: true;
   /** Öffentliches Dorf (#1837). */
   dorf?: true;
-  /** Tisch-Raum am Dorf (D2 #1896): öffentlicher Spielraum mit Fantasienamen. */
+  /** Tisch-Raum am Dorf (D2 #1896): öffentlicher Spielraum. */
   table?: true;
   /** Klassendorf (D5 #1906): geschlossener Welt-Raum einer Klasse; Leitung behält die Raumleitung, Ruhe und Schließen. */
   klassendorf?: { quiet?: true; closed?: true };
@@ -554,6 +554,8 @@ export class Room {
   private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; blocks?: { tokens: number; at: number }; pushAt?: number; phrases?: number[]; social?: number[]; invites?: number[]; motion?: WorldMotionTracker }>();
   /** Letzte bekannte Lage (x, z) je Mitglied in Welt-Räumen (#1670), nur im Speicher. */
   private worldPositions = new Map<string, readonly [number, number]>();
+  /** Sprungziele, die der Raumleiter gemeldet hat (`checkpoints`, #1940); leer = nur schon besuchte Orte. */
+  private worldTargets: [number, number, number][] = [];
   private hostId: string | null = null;
   /** Geheime Kennung, die beim Eintreten die Raumleitung bekommt – etwa die Verfasserin eines Zettels vom Schwarzen Brett (#65). */
   private reservedHost: string | null = null;
@@ -594,6 +596,11 @@ export class Room {
   /** Kennung des 3D-Spiels, unter der der Raum in der offenen Liste steht (Brezelbach 3D); null = keine 3D-Runde. */
   private hub: string | null = null;
   private tavernReports = new TavernReports();
+  /** Hash der Absenderadresse je Verbindung und je Mitglied; nur im Speicher, nie im Schnappschuss (Audit SRV-B-12). */
+  private connectionSources = new Map<string, string>();
+  private memberSources = new Map<string, string>();
+  /** Gesperrte Absender-Hashes mit Ende der Sperre: Eine neue Kennung vom selben Anschluss bleibt ausgeblendet. */
+  private hiddenSources = new Map<string, number>();
   /** Offene Begegnungsanfragen (#1585): flüchtig, nicht Teil von Spielstand oder Sicherung. */
   private encounters: EncounterState = emptyEncounters();
   /** Letzter Aufruf „alle an die Plätze“ (#916), gegen Dauerfeuer. */
@@ -668,14 +675,9 @@ export class Room {
     return this.dorf;
   }
 
-  /** Raum, in dem sich Fremde begegnen (Taverne, Dorf): Fantasienamen, keine Leitungsrechte, Melden. */
+  /** Raum, in dem sich Fremde begegnen (Taverne, Dorf): gewählte Namen, keine Leitungsrechte, Melden. */
   private get strangers(): boolean {
     return this.tavern || this.dorf;
-  }
-
-  /** Fantasienamen statt eigener Namen: wo Fremde sich begegnen und an Tisch-Räumen des Dorfs. */
-  private get fantasyNames(): boolean {
-    return this.strangers || this.tableRoom;
   }
 
   /** Anwesende Mitglieder (für die Zuweisung einer freien Taverne). */
@@ -686,6 +688,22 @@ export class Room {
   /** Meldungen zählen nur von Mitgliedern, die schon eine Weile im Raum sind (Audit SRV-B-12). */
   private mayReport(member: Member): boolean {
     return member.joinedAt === undefined || this.deps.now() - member.joinedAt >= TAVERN_REPORTER_MIN_MS;
+  }
+
+  /**
+   * Meldung ablegen: Meldende zählen je Absender-Hash (zwei Kennungen vom selben Anschluss sind eine Stimme);
+   * wird jemand ausgeblendet, gilt die Sperre auch für den Anschluss der gemeldeten Person. Gibt true zurück, wenn
+   * die Person dadurch ausgeblendet wird (Audit SRV-B-12).
+   */
+  private fileReport(reporter: Member, target: Member): boolean {
+    if (!this.mayReport(reporter)) return false;
+    const now = this.deps.now();
+    const reporterSource = this.memberSources.get(reporter.id);
+    const targetSource = this.memberSources.get(target.id);
+    if (reporterSource !== undefined && reporterSource === targetSource) return false;
+    if (!this.tavernReports.report(reporterSource ?? reporter.id, target.id, now)) return false;
+    if (targetSource !== undefined) this.hiddenSources.set(targetSource, now + TAVERN_HIDE_MS);
+    return true;
   }
 
   /** Hat das Mitglied einen Platz (Spiel oder Lobby)? */
@@ -812,9 +830,20 @@ export class Room {
     this.deps.changed?.();
   }
 
-  connect(connectionId: string): void {
+  /**
+   * Neue Verbindung. `source` ist ein vom Adapter gebildeter, täglich wechselnder Hash der Absenderadresse (nie die
+   * Adresse selbst): Er bleibt nur im Speicher und dient dazu, Meldungen und Sperren nicht an billigen Wegwerf-Kennungen
+   * scheitern zu lassen (Audit SRV-B-12).
+   */
+  connect(connectionId: string, source?: string): void {
     this.connections.set(connectionId, null);
+    if (source) this.connectionSources.set(connectionId, source);
     this.touch();
+  }
+
+  /** Gehört das Token zu einem Mitglied (also zu jemandem, der sich mit `hello` angemeldet hat)? Für die TURN-Ausgabe (Audit SRV-B-09). */
+  hasMemberToken(token: string): boolean {
+    return this.tokens.has(token);
   }
 
   /** Nach einem Neustart des Servers: eine noch offene Verbindung wieder einem Mitglied zuordnen. */
@@ -835,6 +864,7 @@ export class Room {
 
   disconnect(connectionId: string): void {
     this.protocols.delete(connectionId);
+    this.connectionSources.delete(connectionId);
     if (this.dropKnocksOf(connectionId)) this.broadcastRoom();
     if (this.displays.delete(connectionId)) {
       this.displayLeaders.delete(connectionId);
@@ -1225,7 +1255,7 @@ export class Room {
       this.deps.send(connectionId, { type: 'kicked' });
       return this.deps.close(connectionId);
     }
-    const name = cleanName(message.name);
+    const name = cleanPersonName(message.name);
     if (!name) return this.error(connectionId, 'badName', 'Bitte einen anderen Spitznamen wählen.');
     // Klassendorf (D5 #1906): geschlossen, kommt niemand Neues herein.
     if (this.villageClosed && !this.tokens.has(message.token)) {
@@ -1250,8 +1280,8 @@ export class Room {
       member = {
         id,
         token: message.token,
-        // Taverne: Fantasiename statt eigenem Namen (#916).
-        name: this.fantasyNames ? tavernName(cleanAvatar(message.avatar), id) : name,
+        // Seit 19.12.2026 gilt überall der gewählte Name (Entscheidung Cornelius; vorher Fantasienamen in Taverne und Dorf).
+        name,
         avatar: cleanAvatar(message.avatar),
         ...crestField(message.crest),
         ...frameField(message.frame),
@@ -1275,7 +1305,7 @@ export class Room {
       }
     } else if (this.mayRename(member)) {
       // Beim Wiederkommen gilt der Name aus dem Profil – außer die Raumleitung hat ihn festgelegt.
-      member.name = this.fantasyNames ? tavernName(cleanAvatar(message.avatar), member.id) : name;
+      member.name = name;
       member.avatar = cleanAvatar(message.avatar);
       setCrest(member, message.crest);
       setFrame(member, message.frame);
@@ -1290,6 +1320,13 @@ export class Room {
     this.protocols.set(connectionId, message.protocol);
     member.connections.add(connectionId);
     member.disconnectedAt = null;
+    const source = this.connectionSources.get(connectionId);
+    if (source) {
+      this.memberSources.set(member.id, source);
+      const until = this.hiddenSources.get(source);
+      if (until !== undefined && until > this.deps.now() && this.moderated()) this.tavernReports.hide(member.id, until);
+      else if (until !== undefined && until <= this.deps.now()) this.hiddenSources.delete(source);
+    }
 
     this.deps.send(connectionId, { type: 'welcome', protocol: PROTOCOL_VERSION, you: member.id, serverNow: this.deps.now() });
     // Zurück nach einem Verbindungsabbruch: Der Bot gibt den Platz wieder ab.
@@ -1322,18 +1359,18 @@ export class Room {
       if (message.type === 'reportMember') {
         const target = this.members.get(message.member);
         if (!target || target.id === member.id) return deny();
-        if (this.mayReport(member) && this.tavernReports.report(member.id, target.id, this.deps.now())) this.broadcastRoom();
+        if (this.fileReport(member, target)) this.broadcastRoom();
         return;
       }
       if ((message.type === 'react' || message.type === 'say') && this.tavernReports.hiddenUntil(member.id, this.deps.now()) !== null) return;
     } else if (this.tableRoom && (message.type === 'renameMember' || message.type === 'setNamesLocked' || message.type === 'setPublic')) {
-      // Tisch-Raum am Dorf (D2 #1896): Namen bleiben Fantasienamen, die Raumleitung legt keine eigenen fest; der Raum bleibt öffentlich.
+      // Tisch-Raum am Dorf (D2 #1896): die Raumleitung benennt niemanden um; der Raum bleibt öffentlich.
       return deny();
     } else if (message.type === 'reportMember') {
       // Welt-Räume (#1869): gleiche Regel wie in der Taverne, zwei Meldende blenden eine Person zehn Minuten aus.
       const target = this.members.get(message.member);
       if (!this.worldRoom || !target || target.id === member.id) return deny();
-      if (this.mayReport(member) && this.tavernReports.report(member.id, target.id, this.deps.now())) {
+      if (this.fileReport(member, target)) {
         // Gemeldete Personen sind auch stumm (#1873), bis die Raumleitung sie freigibt (wie `reportVoice`); gespeichert wird nur, wer stumm ist.
         if (this.isVoiceMember(target) && !this.voiceOff()) {
           this.voiceMuted.add(target.id);
@@ -1393,10 +1430,10 @@ export class Room {
     switch (message.type) {
       case 'setName': {
         if (!this.mayRename(member)) return this.reject(connectionId, 'notAllowed', 'Die Spielleitung hat die Namen festgelegt.');
-        const name = cleanName(message.name);
+        const name = cleanPersonName(message.name);
         if (!name) return this.reject(connectionId, 'badName', 'Bitte einen anderen Spitznamen wählen.');
         member.avatar = cleanAvatar(message.avatar);
-        member.name = this.fantasyNames ? tavernName(member.avatar, member.id) : name;
+        member.name = name;
         setCrest(member, message.crest);
         setFrame(member, message.frame);
         setFigure(member, message.figure);
@@ -1406,7 +1443,7 @@ export class Room {
       case 'renameMember': {
         const target = this.members.get(message.memberId);
         if (!isHost || !target) return deny();
-        const name = cleanName(message.name);
+        const name = cleanPersonName(message.name);
         if (!name) return this.error(connectionId, 'badName', 'Bitte einen anderen Spitznamen wählen.');
         target.name = name;
         target.avatar = cleanAvatar(message.avatar);
@@ -2112,6 +2149,7 @@ export class Room {
     this.worldLimits.delete(member.id);
     this.voiceMuted.delete(member.id);
     this.tavernReports.forget(member.id);
+    this.memberSources.delete(member.id);
     this.tokens.delete(member.token);
     if (this.hostId === member.id) this.hostId = [...this.members.values()].find((m) => m.disconnectedAt === null)?.id ?? this.members.keys().next().value ?? null;
     this.broadcastRoom();
@@ -2883,6 +2921,7 @@ export class Room {
         if (radius !== null && message.to !== undefined && !inSocialRange(this.worldPositions.get(member.id), this.worldPositions.get(message.to), radius)) return;
       }
       this.noteWorldRights(message.payload, member.id);
+      this.noteWorldTargets(message.payload, member.id);
       this.noteWorldState(message.payload, now, (payload) => this.deps.send(connectionId, { type: 'worldEvent', from: member.id, payload }));
     }
     if (message.to !== undefined) {
@@ -2929,7 +2968,7 @@ export class Room {
     const motion = worldPoseMotion(packet);
     if (!motion) return false; // unlesbar oder zu kurz: verwerfen (SRV-B-13)
     const tracker = (limits.motion ??= new WorldMotionTracker());
-    const verdict = tracker.check(motion.pos, motion.flags, now);
+    const verdict = tracker.check(motion.pos, motion.flags, now, this.worldTargets);
     if (verdict.ok) return true;
     if (verdict.restore) {
       this.deps.send(connectionId, { type: 'worldEvent', from: member.id, payload: JSON.stringify({ k: 'c', p: verdict.restore.map((n) => Math.round(n * 1000) / 1000) }) });
@@ -2953,6 +2992,7 @@ export class Room {
       this.worldGen = p.gen === 2 ? 2 : null;
       // Neue Welt: besuchte Orte und letzte Lage gelten nicht mehr (SRV-B-13).
       for (const limits of this.worldLimits.values()) limits.motion?.reset();
+      this.worldTargets = [];
       this.worldChunks.clear();
       this.worldKisten.clear();
     } else if (p.type === 'kiste' && p.pos !== undefined) {
@@ -3043,6 +3083,17 @@ export class Room {
   }
 
   /** Merkt sich, ob der Raumleiter das Mitbauen erlaubt (aus seinem `setRights`). */
+  /** Sprungziele (#1940): Nur die Raumleitung meldet sie (`{k:'e', p:{type:'checkpoints', list:[[x,y,z],…]}}`), eine neue Liste ersetzt die alte. */
+  private noteWorldTargets(payload: string, senderId: string): void {
+    if (senderId !== this.hostId || !payload.includes('checkpoints')) return;
+    try {
+      const p = (JSON.parse(payload) as { p?: { type?: unknown; list?: unknown } }).p;
+      if (p?.type === 'checkpoints') this.worldTargets = parseWorldTargets(p.list);
+    } catch {
+      /* nicht lesbar: Liste bleibt */
+    }
+  }
+
   private noteWorldRights(payload: string, senderId: string): void {
     if (senderId !== this.hostId || !payload.includes('setRights')) return;
     try {

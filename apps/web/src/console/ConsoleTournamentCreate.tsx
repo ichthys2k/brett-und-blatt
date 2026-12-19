@@ -275,7 +275,7 @@ function StepWho({ d }: { d: TournamentDraft }) {
       {d.local ? (
         <>
           <KnsToggleRow label={`📴 ${t('tournament.offline')}`} hint={t('tournament.offlineHint')} checked={d.offline} onChange={d.setOffline} />
-          <KnsToggleRow label={t('tournament.spectators')} checked={d.spectators} onChange={d.setSpectators} />
+          <KnsToggleRow label={t('tournament.spectators')} hint={t('tournament.spectatorPrivacy')} checked={d.spectators} onChange={d.setSpectators} />
         </>
       ) : (
         <KnsToggleRow label={t('tournament.public')} checked={d.isPublic} onChange={d.setIsPublic} />
