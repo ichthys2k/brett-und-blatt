@@ -125,20 +125,19 @@ import {
   type WorldContextMetrics,
   type WorldNetChannelMode,
   type WorldRoomBridge,
-  WorldVrArms,
-  WorldVrBridge,
   WorldVrButton,
-  WorldVrTeleportMarker,
-  applyVrRigOffset,
+  WorldVrWalkScene,
   createWorldVrStore,
-  readVrHead,
+  useVrLocomotionSettings,
+  useWorldVrWalk,
+  type WorldVrWalkApi,
   prefersReducedMotion,
   useWorldVrPresenting,
   type WorldVrStore,
   VoiceMarks,
   WorldItemsFx,
 } from '@brett-und-blatt/welt3d';
-import { DEFAULT_VR_LOCOMOTION, IDLE_TELEPORT, VR_LOCOMOTION_KEY, decayVrPulse, isTeleportAim, parseVrLocomotion, serializeVrLocomotion, vrArmLook, stepTeleport, teleportArc, vrComfortLevel, rotateY, vrRigOffset, yawOfDirection, type TeleportAim, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, WorldMessageBudget, WorldItemsView, type ItemViewer, type WorldItemsMessage, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
+import { DEFAULT_VR_LOCOMOTION, vrArmLook, vrLocomotionToggles, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, WorldMessageBudget, WorldItemsView, type ItemViewer, type WorldItemsMessage, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
@@ -751,8 +750,7 @@ interface KloetzchenSceneControllerProps {
   cameraMode: WorldCameraMode;
   vrEgoComfort: boolean;
   vrLoco: VrLocomotionSettings;
-  vrStore: WorldVrStore;
-  teleportAimRef: { current: TeleportAim | null };
+  vrWalk: WorldVrWalkApi;
   dioramaSpin: number;
   hasLocalPet: boolean;
   selectedSlotRef: RefObject<number>;
@@ -814,8 +812,7 @@ function KloetzchenSceneController({
   cameraMode,
   vrEgoComfort,
   vrLoco,
-  vrStore,
-  teleportAimRef,
+  vrWalk,
   dioramaSpin,
   hasLocalPet,
   selectedSlotRef,
@@ -889,12 +886,6 @@ function KloetzchenSceneController({
   }, []);
   const pushSenderRef = useRef(createPushSender());
   const neighborsRef = useRef<PushNeighbor[]>([]);
-  // Gehen in VR (#1974): Zustand von Zielen und Abdunklung, Blickwinkel der Sitzung im letzten Bild.
-  const teleportRef = useRef({ ...IDLE_TELEPORT });
-  const vrPulseRef = useRef(0);
-  const vrPrevYawRef = useRef<number | null>(null);
-  const vrHeadRef = useRef<{ pos: Vec3; dir: Vec3 } | null>(null);
-  const vrRigYawRef = useRef(0);
   const vrActive = vrEgoComfort && cameraMode === 'vrDiorama';
   useEffect(() => {
     manager.setConfig({ xrMoveMode: vrLoco.move, xrTurnMode: vrLoco.turn });
@@ -924,63 +915,40 @@ function KloetzchenSceneController({
 
     const xrSession = gl.xr.isPresenting ? gl.xr.getSession?.() ?? null : null;
     const sample = manager.sample(dt, xrSession as never);
-    // Ich-Ansicht in der Sitzung (#1974): der Kopf steht über der Figur, der Bezugsraum folgt ihr.
-    const inVrEgo = vrActive && xrSession !== null;
+    // Ich-Ansicht in der Sitzung (#1974, gemeinsam für alle Welten #2063): der Kopf steht über der Figur, der Bezugsraum folgt ihr.
 
     if (vignettePulseRef.current > 0) {
       vignettePulseRef.current = Math.max(0, vignettePulseRef.current - dt * 2.4);
     }
-    let snapYaw = 0;
-    if (inVrEgo) {
-      // Drehung in Schritten dieses Bildes: Winkelunterschied der Blickrichtung des Körpers.
-      const prevYaw = vrPrevYawRef.current;
-      if (prevYaw !== null && sample.input.lookDelta[0] !== 0 && vrLoco.turn === 'snap') snapYaw = sample.input.lookDelta[0];
-      vrPrevYawRef.current = sample.input.lookYaw;
-    } else {
-      vrPrevYawRef.current = null;
-    }
+    const grid = gridRef.current;
+    // Bewegung folgt in VR dem Blick des Kopfes, sonst dem Körperwinkel der Eingabe. Teleport: Zielbogen von der Zeigehand,
+    // beim Loslassen des Sticks springt die Figur dorthin.
+    const walk = vrWalk.begin({
+      active: vrActive,
+      session: xrSession !== null,
+      xrFrame: xrFrame as XRFrame | undefined,
+      settings: vrLoco,
+      dt,
+      sample: { lookYaw: sample.input.lookYaw, lookDeltaX: sample.input.lookDelta[0], comfortVignette: sample.comfortVignette, teleportAiming: sample.teleportAiming },
+      manualYaw: manualYawOffsetRef.current,
+      feet: charStateRef.current.pos,
+      canTeleport: !sitRef.current,
+      solidAt: (x, y, z) => getVoxelBlockDef(grid.getBlock(x, y, z)).solid,
+      reducedMotion: prefersReducedMotion(),
+    });
+    const inVrEgo = walk.inEgo;
     if (!inVrEgo) {
       comfortVignetteRef.current = vrEgoComfort
         ? Math.max(vignettePulseRef.current, sample.comfortVignette, Math.hypot(sample.input.move[0], sample.input.move[1]) > 0.2 ? 0.38 : 0)
         : 0;
-    }
-
-    // Bewegung folgt in VR dem Blick des Kopfes, sonst dem Körperwinkel der Eingabe.
-    const rigYaw = sample.input.lookYaw + manualYawOffsetRef.current;
-    const headLocal = vrHeadRef.current;
-    const viewYaw = inVrEgo && headLocal ? rigYaw + yawOfDirection(headLocal.dir) : rigYaw;
-    const viewPitch = sample.lookPitch;
-
-    const grid = gridRef.current;
-    // Teleport (#1974): Zielbogen aus dem Kopf in Blickrichtung; beim Loslassen des Sticks springt die Figur dorthin.
-    let teleported = false;
-    if (inVrEgo && vrLoco.move === 'teleport' && !sitRef.current) {
-      let aim: TeleportAim | null = null;
-      if (sample.teleportAiming && headLocal) {
-        const at = charStateRef.current.pos;
-        const [dx, dz] = rotateY(headLocal.dir[0], headLocal.dir[2], vrRigYawRef.current);
-        const solidAt = (x: number, y: number, z: number) => getVoxelBlockDef(grid.getBlock(x, y, z)).solid;
-        aim = teleportArc([at[0], at[1] + headLocal.pos[1], at[2]], [dx, headLocal.dir[1], dz], solidAt);
-      }
-      const stepped = stepTeleport(teleportRef.current, sample.teleportAiming, aim?.target ?? null);
-      teleportRef.current = stepped.state;
-      teleportAimRef.current = aim;
-      if (stepped.commit) {
-        charStateRef.current = createVoxelCharacterState([stepped.commit[0], stepped.commit[1], stepped.commit[2]]);
-        teleported = true;
-      }
     } else {
-      teleportRef.current = { ...IDLE_TELEPORT };
-      teleportAimRef.current = null;
+      comfortVignetteRef.current = walk.comfort;
     }
-    if (inVrEgo) {
-      vrPulseRef.current = decayVrPulse(vrPulseRef.current, dt);
-      const comfort = vrComfortLevel(
-        { settings: vrLoco, inputLevel: sample.comfortVignette, snapYaw, teleported, reducedMotion: prefersReducedMotion() },
-        vrPulseRef.current,
-      );
-      vrPulseRef.current = comfort.pulse;
-      comfortVignetteRef.current = comfort.level;
+    const rigYaw = walk.rigYaw;
+    const viewYaw = walk.viewYaw;
+    const viewPitch = sample.lookPitch;
+    if (walk.teleportTo) {
+      charStateRef.current = createVoxelCharacterState([walk.teleportTo[0], walk.teleportTo[1], walk.teleportTo[2]]);
     }
     // Stöße anderer Spieler: das Opfer rechnet selbst (Stolpern 0,6 s, kein Schaden).
     let charNow = charStateRef.current;
@@ -1376,17 +1344,7 @@ function KloetzchenSceneController({
     }
 
     // Ich-Ansicht in VR (#1974): Kopf über die Füße der Figur, Welt um den Kopf gedreht; wirkt ab dem nächsten Bild.
-    if (inVrEgo) {
-      const head = readVrHead(vrStore, xrFrame as XRFrame | undefined);
-      if (head) {
-        vrHeadRef.current = { pos: head.pos, dir: head.dir };
-        const off = vrRigOffset([nextChar.pos[0], nextChar.pos[1], nextChar.pos[2]], [head.pos[0], head.pos[2]], rigYaw);
-        if (applyVrRigOffset(vrStore, off)) vrRigYawRef.current = rigYaw;
-      }
-    } else {
-      vrHeadRef.current = null;
-      vrRigYawRef.current = 0;
-    }
+    vrWalk.end({ active: vrActive, session: xrSession !== null, feet: [nextChar.pos[0], nextChar.pos[1], nextChar.pos[2]], rigYaw, xrFrame: xrFrame as XRFrame | undefined });
 
     onRequestRenderFrame();
     void selectedSlotRef.current;
@@ -2061,7 +2019,7 @@ export function KloetzchenStage({
   const vr = vrStore ?? ownVrStore;
   const vrPresenting = useWorldVrPresenting(vr);
   const comfortVignetteRef = useRef<number | null>(0);
-  const teleportAimRef = useRef<TeleportAim | null>(null);
+  const vrWalk = useWorldVrWalk(vr);
   const onYawBumpRef = useRef<((deltaYaw: number) => void) | null>(null);
 
   const home = homeProp ?? spawnXZ;
@@ -3546,8 +3504,7 @@ export function KloetzchenStage({
           cameraMode={cameraMode}
           vrEgoComfort={vrEgoComfort}
           vrLoco={vrLoco}
-          vrStore={vr}
-          teleportAimRef={teleportAimRef}
+          vrWalk={vrWalk}
           dioramaSpin={dioramaSpin}
           hasLocalPet={hasLocalPet}
           selectedSlotRef={selectedSlotRef}
@@ -3599,17 +3556,22 @@ export function KloetzchenStage({
         {voxelWater && <FrameHook onFrame={onFluidFrame} />}
         {weltklaengeOn && !lobby && <WorldSchritte gridRef={gridRef} playerPoseRef={playerPoseRef} stillRef={stillRef} onSound={onSound} />}
         {umgebungOn && !lobby && (
-          <WorldUmgebung gridRef={gridRef} playerPoseRef={playerPoseRef} life={life} tiereOn={animals} dayNight={dayNight} daySync={daySync} stillRef={stillRef} onSound={onSound} />
+          <WorldUmgebung gridRef={gridRef} playerPoseRef={playerPoseRef} life={life} tiereOn={animals} dayNight={dayNight} daySync={daySync} stillRef={stillRef} wetterRef={wetterBinding ? wetterAnzeige : null} onSound={onSound} />
         )}
-        <WorldVrBridge store={vr} />
-        <WorldVrTeleportMarker aimRef={teleportAimRef} />
-        {vrPresenting && vrEgoComfort && vrLoco.arms && xrHud?.forearms && (
-          <WorldVrArms
-            look={vrArmLook(FIGURE_SKIN[playerFigure.skin] ?? FIGURE_SKIN[1], playerFigure.top.form, FIGURE_COLORS[playerFigure.top.color] ?? FIGURE_COLORS[5])}
-            build={playerFigure.build}
-            forearmsRef={xrHud.forearms}
-          />
-        )}
+        <WorldVrWalkScene
+          store={vr}
+          api={vrWalk}
+          showArms={vrPresenting && vrEgoComfort && vrLoco.arms && Boolean(xrHud?.forearms)}
+          arms={
+            xrHud?.forearms
+              ? {
+                  look: vrArmLook(FIGURE_SKIN[playerFigure.skin] ?? FIGURE_SKIN[1], playerFigure.top.form, FIGURE_COLORS[playerFigure.top.color] ?? FIGURE_COLORS[5]),
+                  build: playerFigure.build,
+                  forearmsRef: xrHud.forearms,
+                }
+              : null
+          }
+        />
         {vrPresenting && xrHud && (
           <Suspense fallback={null}>
             <XrHudLazy
@@ -3826,25 +3788,8 @@ export function KloetzchenWorldView({
   const vm = useVollbildMaus(shellRef);
   const vmEnabled = useMemo(() => vollbildMausEnabled(), []);
   const [vrEgoComfort, setVrEgoComfort] = useState(false);
-  // Gehen in VR (#1974): je Gerät gespeichert, in den Welt-Einstellungen wählbar.
-  const [vrLoco, setVrLocoState] = useState<VrLocomotionSettings>(() => {
-    try {
-      return parseVrLocomotion(typeof window === 'undefined' ? null : window.localStorage.getItem(VR_LOCOMOTION_KEY));
-    } catch {
-      return { ...DEFAULT_VR_LOCOMOTION };
-    }
-  });
-  const setVrLoco = useCallback((patch: Partial<VrLocomotionSettings>) => {
-    setVrLocoState((cur) => {
-      const next = { ...cur, ...patch };
-      try {
-        window.localStorage.setItem(VR_LOCOMOTION_KEY, serializeVrLocomotion(next));
-      } catch {
-        // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
-      }
-      return next;
-    });
-  }, []);
+  // Gehen in VR (#1974): je Gerät gespeichert und für alle Welten gemeinsam, in den Welt-Einstellungen wählbar.
+  const [vrLoco, setVrLoco] = useVrLocomotionSettings();
   const [dioramaSpin, setDioramaSpin] = useState(0);
   // Schnellleiste und Beutel über das HUD (H1 #1804): neun Plätze aus `hud.ts`, Belegung je Gerät.
   const [selectedSlot, setSelectedSlotRaw] = useState(0);
@@ -4575,9 +4520,10 @@ export function KloetzchenWorldView({
           }
         }
         setKisteOpenKey(key);
+        onSound?.('kiste-auf');
       },
     }),
-    [kistenNet, kreislaufBridge, showNotice],
+    [kistenNet, kreislaufBridge, showNotice, onSound],
   );
   const kisteBlockView = useMemo(() => {
     if (!kisteOpenKey) return null;
@@ -5463,45 +5409,7 @@ export function KloetzchenWorldView({
       checked: umgebungOn,
       onToggle: setUmgebungOn,
     },
-    {
-      id: 'vr-ego',
-      label: 'VR: durch die Welt laufen',
-      hint: 'Im Headset als Figur durch die Welt gehen: linker Stick gleitet, rechter Stick dreht in Schritten. Aus: das Tischmodell von oben.',
-      checked: vrLoco.view === 'ego',
-      onToggle: (on: boolean) => setVrLoco({ view: on ? 'ego' : 'diorama' }),
-    },
-    ...(vrLoco.view === 'ego'
-      ? [
-          {
-            id: 'vr-arme',
-            label: 'VR: Arme zeigen',
-            hint: 'Du siehst deine Arme und Hände an den Controllern, die Leiste mit den Plätzen hängt am Unterarm. Die Hand dafür stellt „Linkshänder“ im Menü der Oberfläche ein.',
-            checked: vrLoco.arms,
-            onToggle: (on: boolean) => setVrLoco({ arms: on }),
-          },
-          {
-            id: 'vr-teleport',
-            label: 'VR: Teleportieren statt Gleiten',
-            hint: 'Linken Stick nach vorn halten zeigt einen Zielbogen, Loslassen setzt dich dorthin. Aus: Gleiten (Standard).',
-            checked: vrLoco.move === 'teleport',
-            onToggle: (on: boolean) => setVrLoco({ move: on ? 'teleport' : 'smooth' }),
-          },
-          {
-            id: 'vr-weich',
-            label: 'VR: Weich drehen',
-            hint: 'Rechter Stick dreht gleichmäßig statt in 30°-Schritten. Aus: Schritte (Standard, schonender für den Magen).',
-            checked: vrLoco.turn === 'smooth',
-            onToggle: (on: boolean) => setVrLoco({ turn: on ? 'smooth' : 'snap' }),
-          },
-          {
-            id: 'vr-abdunkeln',
-            label: 'VR: Komfort-Abdunklung',
-            hint: 'Die Ränder werden beim Gleiten, Drehen und Teleportieren kurz dunkel. Bei reduzierter Bewegung immer aus.',
-            checked: vrLoco.vignette,
-            onToggle: (on: boolean) => setVrLoco({ vignette: on }),
-          },
-        ]
-      : []),
+    ...vrLocomotionToggles(vrLoco, setVrLoco),
     ...(voxelLightOn || dayNight
       ? [{ id: 'nacht-heller', label: 'Nacht heller', hint: 'Höhlen und Nächte werden nie ganz dunkel; so wird es noch etwas heller.', checked: nightBrighter, onToggle: setNightBrighter }]
       : []),

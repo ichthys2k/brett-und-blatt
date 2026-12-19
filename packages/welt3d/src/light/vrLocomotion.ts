@@ -238,3 +238,120 @@ export function vrComfortLevel(input: VrComfortInput, pulse: number): { level: n
 export function decayVrPulse(pulse: number, seconds: number): number {
   return Math.max(0, pulse - Math.max(0, seconds) * 2.4);
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Zielbogen von der Hand
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Zeigestrahl einer Hand (oder des Kopfes) im unverschobenen Bezugsraum der Sitzung (Boden = 0). */
+export interface VrAimRay {
+  pos: Vec3;
+  /** Zeigerichtung (nach vorn), nicht unbedingt normiert. */
+  dir: Vec3;
+}
+
+function finiteVec(v: readonly number[] | undefined): v is Vec3 {
+  return Boolean(v) && v!.length === 3 && v!.every((n) => Number.isFinite(n));
+}
+
+/**
+ * Ursprung und Richtung des Teleport-Zielbogens in Weltkoordinaten. Der Bogen geht von der Zeigehand aus (Controller-
+ * Pose); fehlt sie oder ist sie unbrauchbar (Handtracking ohne Strahl, Controller aus, Zeigen senkrecht), gilt der Kopf.
+ * `feet` ist die Fußstelle der Figur (der Kopf steht darüber), `head` der Kopf und `hand` die Hand im unverschobenen
+ * Raum, `rigYaw` die Drehung des Bezugsraums (`vrRigOffset`). Der Versatz Hand minus Kopf wird wie der Raum gedreht.
+ */
+export function teleportAimFrom(
+  feet: Vec3,
+  head: VrAimRay,
+  hand: VrAimRay | null | undefined,
+  rigYaw: number,
+): { origin: Vec3; dir: Vec3; source: 'hand' | 'head' } {
+  const useHand = Boolean(hand) && finiteVec(hand!.pos) && finiteVec(hand!.dir) && Math.hypot(hand!.dir[0], hand!.dir[2]) > 1e-3;
+  const src = useHand ? hand! : head;
+  const [ox, oz] = rotateY(src.pos[0] - head.pos[0], src.pos[2] - head.pos[2], rigYaw);
+  const [dx, dz] = rotateY(src.dir[0], src.dir[2], rigYaw);
+  return {
+    origin: [feet[0] + ox, feet[1] + src.pos[1], feet[2] + oz],
+    dir: [dx, src.dir[1], dz],
+    source: useHand ? 'hand' : 'head',
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Schalter in den Welt-Einstellungen
+// ---------------------------------------------------------------------------------------------------------------------
+
+export interface VrToggleItem {
+  id: string;
+  label: string;
+  hint: string;
+  checked: boolean;
+  onToggle: (on: boolean) => void;
+}
+
+export interface VrToggleOptions {
+  /** Teleport gibt es in dieser Welt nicht (z. B. Läufe mit Zeitnahme): der Schalter entfällt. */
+  noTeleport?: boolean;
+  /** Der Schalter „Ich-Ansicht“ entfällt (die Welt hat nur die Ich-Ansicht). */
+  noView?: boolean;
+  /** Es gibt eine Palette am Unterarm (HUD in VR); sonst sagt der Hinweis nur „Arme und Hände“. */
+  palette?: boolean;
+}
+
+/**
+ * Die Schalter für das Laufen in VR als Daten für die Weltmenüs aller Welten (gleiche Texte überall). Die Einstellungen
+ * sind je Gerät gemeinsam (`VR_LOCOMOTION_KEY`).
+ */
+export function vrLocomotionToggles(
+  s: VrLocomotionSettings,
+  set: (patch: Partial<VrLocomotionSettings>) => void,
+  opts: VrToggleOptions = {},
+): VrToggleItem[] {
+  const items: VrToggleItem[] = [];
+  if (!opts.noView) {
+    items.push({
+      id: 'vr-ego',
+      label: 'VR: durch die Welt laufen',
+      hint: 'Im Headset als Figur durch die Welt gehen: linker Stick gleitet, rechter Stick dreht in Schritten. Aus: das Tischmodell von oben.',
+      checked: s.view === 'ego',
+      onToggle: (on) => set({ view: on ? 'ego' : 'diorama' }),
+    });
+  }
+  if (s.view === 'ego' || opts.noView) {
+    items.push({
+      id: 'vr-arme',
+      label: 'VR: Arme zeigen',
+      hint: opts.palette === false
+        ? 'Du siehst deine Arme und Hände an den Controllern.'
+        : 'Du siehst deine Arme und Hände an den Controllern, die Leiste mit den Plätzen hängt am Unterarm. Die Hand dafür stellt „Linkshänder“ im Menü der Oberfläche ein.',
+      checked: s.arms,
+      onToggle: (on) => set({ arms: on }),
+    });
+    if (!opts.noTeleport) {
+      items.push({
+        id: 'vr-teleport',
+        label: 'VR: Teleportieren statt Gleiten',
+        hint: 'Linken Stick nach vorn halten zeigt einen Zielbogen aus der linken Hand, Loslassen setzt dich dorthin. Aus: Gleiten (Standard).',
+        checked: s.move === 'teleport',
+        onToggle: (on) => set({ move: on ? 'teleport' : 'smooth' }),
+      });
+    }
+    items.push(
+      {
+        id: 'vr-weich',
+        label: 'VR: Weich drehen',
+        hint: 'Rechter Stick dreht gleichmäßig statt in 30°-Schritten. Aus: Schritte (Standard, schonender für den Magen).',
+        checked: s.turn === 'smooth',
+        onToggle: (on) => set({ turn: on ? 'smooth' : 'snap' }),
+      },
+      {
+        id: 'vr-abdunkeln',
+        label: 'VR: Komfort-Abdunklung',
+        hint: 'Die Ränder werden beim Gleiten, Drehen und Teleportieren kurz dunkel. Bei reduzierter Bewegung immer aus.',
+        checked: s.vignette,
+        onToggle: (on) => set({ vignette: on }),
+      },
+    );
+  }
+  return items;
+}

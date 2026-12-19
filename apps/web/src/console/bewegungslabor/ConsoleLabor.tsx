@@ -2,7 +2,8 @@ import { canUseWebGL, figure3dQuality, type Figure3dQuality } from '@brett-und-b
 import type { CharacterProfileId } from '@brett-und-blatt/physik3d/character';
 import { formatRunDelta, formatRunTime, type StoredRun } from '@brett-und-blatt/physik3d/run';
 import { KnsEmpty, KnsPage } from '@brett-und-blatt/ui';
-import type { WorldCameraMode } from '@brett-und-blatt/welt3d/light';
+import { createWorldVrStore, vrLocomotionToggles, type WorldCameraMode } from '@brett-und-blatt/welt3d/light';
+import { useVrLocomotionSettings } from '@brett-und-blatt/welt3d/vr-einstellungen';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { useFigure } from '../../lib/figureStore';
 import { navigate, paths } from '../../lib/router';
@@ -24,6 +25,7 @@ import type { LaborHudSnapshot } from './LaborStage';
  */
 
 const LazyStage = lazy(() => import('./LaborStage').then((m) => ({ default: m.LaborStage })));
+const LazyVrButton = lazy(() => import('../welten/WorldVrEntry').then((m) => ({ default: m.WorldVrEntry })));
 
 const INITIAL_HUD: LaborHudSnapshot = {
   physicsReady: false,
@@ -63,6 +65,9 @@ export function ConsoleLabor() {
   const [pushNonce, setPushNonce] = useState(0);
   const [dummyNonce, setDummyNonce] = useState(0);
   const [hud, setHud] = useState<LaborHudSnapshot>(INITIAL_HUD);
+  // VR (#2063): Laufen und Arme wie in den anderen Welten; die Einstellungen gelten für alle Welten gemeinsam.
+  const vrStore = useMemo(() => createWorldVrStore(), []);
+  const [vrLoco, setVrLoco] = useVrLocomotionSettings();
   const level = laborLevelId(profile);
   const [bestRun, setBestRun] = useState<StoredRun | null>(() => loadBestRun(laborLevelId(LABOR_DEFAULT_PROFILE)));
   const [ghostOn, setGhostOn] = useState(true);
@@ -95,6 +100,15 @@ export function ConsoleLabor() {
       items: [
         ...(Object.keys(PROFILE_LABELS) as CharacterProfileId[]).map((id) => ({ id: `profil-${id}`, label: `Bewegung: ${PROFILE_LABELS[id]}`, pressed: profile === id, onSelect: () => setProfile(id), attrs: { 'data-profile': id } })),
         { id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on: boolean) => setQuality(on ? 'schoen' : 'einfach') },
+      ],
+    },
+    {
+      id: 'vr',
+      title: 'VR',
+      items: [
+        { id: 'vr-brille', label: 'VR-Brille', content: <Suspense fallback={null}><LazyVrButton store={vrStore} className="spw-btn" /></Suspense> },
+        // Nur Ich-Ansicht, ohne Teleport (Läufe mit Geist werden aufgezeichnet) und ohne Palette (kein HUD zum Anzeigen).
+        ...vrLocomotionToggles(vrLoco, setVrLoco, { noView: true, noTeleport: true, palette: false }),
       ],
     },
     { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
@@ -201,6 +215,8 @@ export function ConsoleLabor() {
               onCameraChange={setCameraMode}
               onReset={handleReset}
               onHudUpdate={setHud}
+              vrStore={vrStore}
+              vrLoco={vrLoco}
             />
           </Suspense>
         </div>

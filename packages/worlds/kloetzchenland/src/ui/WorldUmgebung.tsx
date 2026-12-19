@@ -3,9 +3,10 @@ import { biomeAt, getVoxelBlockDef, hashVoxelSeed, type VoxelWorldGrid } from '@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import type { SoundName } from '@brett-und-blatt/ui';
+import type { WetterAnzeige } from './WorldWetter';
 import type { LifeShared } from '../leben';
 import { skyAt, type DaySync } from '../tageszeit';
-import { UMGEBUNG_PRUEF_MS, Umgebungsklang, naechsteWasserDistanz, type UmgebungBiom } from '../umgebungsklang';
+import { UMGEBUNG_PRUEF_MS, istMorgen, Umgebungsklang, naechsteWasserDistanz, type UmgebungBiom } from '../umgebungsklang';
 
 /*
  * Spielt die Umgebungsklänge (3.H, #1849/#1851): sammelt je Bild nur Biom, Tageszeit, Wasserabstand und nahe Tiere und
@@ -20,6 +21,7 @@ export function WorldUmgebung({
   dayNight,
   daySync,
   stillRef,
+  wetterRef,
   onSound,
 }: {
   gridRef: RefObject<VoxelWorldGrid>;
@@ -29,6 +31,8 @@ export function WorldUmgebung({
   dayNight: boolean;
   daySync: DaySync;
   stillRef: RefObject<boolean>;
+  /** Wetterzustand der Bühne (nur mit Wetter); fehlt oder `null`: kein Regen. */
+  wetterRef?: RefObject<WetterAnzeige> | null;
   onSound?: (name: SoundName, opts?: { volume?: number }) => void;
 }) {
   const logik = useMemo(() => new Umgebungsklang(), []);
@@ -59,13 +63,17 @@ export function WorldUmgebung({
       ? life.visible.map((a) => ({ art: a.kind, abstand: Math.hypot(a.x - pos[0], a.z - pos[2]) }))
       : [];
     const still = stillRef.current === true || (typeof document !== 'undefined' && document.visibilityState === 'hidden');
+    const phase = daySync.phase(jetzt);
+    const z = wetterRef?.current?.zustand;
     const klaenge = logik.step(
       {
         jetztMs: jetzt,
         an: true,
         still,
         biom: biom.current,
-        nacht: dayNight && skyAt(daySync.phase(jetzt)).night,
+        nacht: dayNight && skyAt(phase).night,
+        morgen: dayNight && istMorgen(phase),
+        regen: z && z.art === 'regen' && !z.schnee ? z.staerke : 0,
         wasserAbstand: wasser.current.abstand,
         imWasser: wasser.current.imWasser,
         tiere,

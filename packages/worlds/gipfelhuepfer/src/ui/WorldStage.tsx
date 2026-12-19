@@ -6,6 +6,8 @@
  */
 import {
   DEFAULT_FIGURE,
+  FIGURE_COLORS,
+  FIGURE_SKIN,
   figureFromSeed,
   mathToPlain,
   parsePlayerFigure,
@@ -94,14 +96,20 @@ import {
   encodePushPayload,
   isPushPayload,
   prefersReducedMotion,
-  WorldVrBridge,
   WorldVrButton,
+  WorldVrFollow,
+  WorldVrWalkScene,
+  type WorldVrWalkState,
   createWorldVrStore,
   useWorldVrPresenting,
+  useVrLocomotionSettings,
+  useWorldVrWalk,
   type WorldVrStore,
+  type WorldVrWalkApi,
+  type VrForearm,
   VoiceMarks,
 } from '@brett-und-blatt/welt3d';
-import { ownReactionClip, type WorldReaction, type WorldReactionChoice, type WorldRunFinish } from '@brett-und-blatt/welt3d/light';
+import { DEFAULT_VR_LOCOMOTION, ownReactionClip, vrArmLook, vrLocomotionToggles, vrMoveWorld, type VrLocomotionSettings, type WorldReaction, type WorldReactionChoice, type WorldRunFinish } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
@@ -632,6 +640,12 @@ interface ControllerProps {
   onCycleCamera: () => void;
   onCameraChange: (mode: WorldCameraMode) => void;
   onSwitchExpired: (switchId: string) => void;
+  /** Laufen in VR (#2063): Ich-Ansicht gewünscht, Einstellungen, gemeinsame Rechnung, Austausch mit `WorldVrFollow`. */
+  vrEgo: boolean;
+  vrLoco: VrLocomotionSettings;
+  vrWalk: WorldVrWalkApi;
+  walkRef: RefObject<WorldVrWalkState>;
+  comfortVignetteRef: RefObject<number | null>;
 }
 
 function GipfelController({
@@ -672,6 +686,11 @@ function GipfelController({
   onCycleCamera,
   onCameraChange,
   onSwitchExpired,
+  vrEgo,
+  vrLoco,
+  vrWalk,
+  walkRef,
+  comfortVignetteRef,
 }: ControllerProps) {
   const { gl, scene } = useThree();
   const reactionRef = useRef(reaction);
@@ -703,7 +722,14 @@ function GipfelController({
     lightCountRef.current = lights;
   }, [scene, course.id]);
 
-  useFrame((_, rawDt) => {
+  // Läufe werden aufgezeichnet und vom Server nachgerechnet: Teleportieren gäbe es nur außerhalb der Aufzeichnung, darum
+  // gilt hier immer Gleiten. Das Gleiten geht über dieselbe Eingabe wie Tastatur und Stick (Auflösung und Grenzen der
+  // Aufzeichnung bleiben, `quantizeRunInput`), der Kopf im Raum verschiebt die Figur nie.
+  useEffect(() => {
+    manager.setConfig({ xrMoveMode: 'smooth', xrTurnMode: vrLoco.turn });
+  }, [manager, vrLoco.turn]);
+
+  useFrame((_, rawDt, xrFrame) => {
     const dt = Number.isFinite(rawDt) && rawDt > 0 ? Math.min(rawDt, 0.1) : 1 / 60;
     animClockRef.current += dt;
 
@@ -721,6 +747,20 @@ function GipfelController({
 
     const xrSession = gl.xr.isPresenting ? gl.xr.getSession() : null;
     const sample = manager.sample(dt, xrSession as never);
+    // Ich-Ansicht in VR (#2063): Blickrichtung des Kopfes bestimmt „vorwärts“; der Rig folgt der Figur nach dem Physikschritt.
+    const walk = vrWalk.begin({
+      active: vrEgo,
+      session: xrSession !== null,
+      xrFrame: xrFrame as XRFrame | undefined,
+      settings: { move: 'smooth', turn: vrLoco.turn, vignette: vrLoco.vignette },
+      dt,
+      sample: { lookYaw: sample.input.lookYaw, lookDeltaX: sample.input.lookDelta[0], comfortVignette: sample.comfortVignette, teleportAiming: false },
+      feet: physicsStateRef.current?.pos ?? course.spawn,
+      canTeleport: false,
+      reducedMotion: prefersReducedMotion(),
+    });
+    comfortVignetteRef.current = walk.comfort ?? 0;
+    walkRef.current = { want: vrEgo, rigYaw: walk.rigYaw };
     if (sample.input.secondaryPressed && !paused) {
       onCycleCamera();
     }
@@ -732,7 +772,7 @@ function GipfelController({
       // Der Aktionsknopf ist der Hecht (X/C, Gamepad X, Touch „Hecht“). Das Rätseltor hängt an „Aktion“ (F, Linksklick, Gamepad RT);
       // fällt beides zusammen, gewinnt am Tor das Tor.
       if (sample.input.actionPressed && !(sample.input.primaryPressed && nearGateIdRef.current)) latchedActionRef.current = true;
-      const worldMove = projectGipfelMove(sample.input.move, cameraMode, sample.input.lookYaw);
+      const worldMove = walk.inEgo ? vrMoveWorld(sample.input.move, walk.viewYaw) : projectGipfelMove(sample.input.move, cameraMode, sample.input.lookYaw);
       // Auf die Auflösung der Aufzeichnung gerundet: so rechnet die Physik genau mit dem, was gespeichert wird (Geist, Bestzeit).
       inputRef.current = {
         ...quantizeRunInput({
@@ -1117,6 +1157,8 @@ export interface GipfelStageProps {
   /** VR-Sitzung (H3 #1806): Renderer-Brücke für den Knopf „In VR betreten“ und das HUD in VR. */
   vrStore?: WorldVrStore;
   xrHud?: GipfelXrHud | null;
+  /** Laufen in VR (#2063): gemeinsame Einstellungen aller Welten; ohne Angabe gilt der Standard. */
+  vrLoco?: VrLocomotionSettings;
 }
 
 export function GipfelStage({
@@ -1154,10 +1196,16 @@ export function GipfelStage({
   inputSuspended = false,
   vrStore,
   xrHud = null,
+  vrLoco = DEFAULT_VR_LOCOMOTION,
 }: GipfelStageProps) {
   const ownVrStore = useMemo(() => createWorldVrStore(), []);
   const vr = vrStore ?? ownVrStore;
   const vrPresenting = useWorldVrPresenting(vr);
+  // Laufen in VR (#2063): in der Sitzung als Figur durch den Kurs (Ich-Ansicht), sonst das Tischmodell.
+  const vrEgo = vrLoco.view === 'ego';
+  const vrWalk = useWorldVrWalk(vr);
+  const vrWalkRef = useRef<WorldVrWalkState>({ want: false, rigYaw: 0 });
+  const comfortVignetteRef = useRef<number | null>(0);
   const stageHostRef = useRef<HTMLDivElement>(null);
   const dioramaGroupRef = useRef<Group>(null);
   const terrainGroupRef = useRef<Group>(null);
@@ -1874,6 +1922,11 @@ export function GipfelStage({
           onCycleCamera={onCycleCamera}
           onCameraChange={onCameraChange}
           onSwitchExpired={handleSwitchExpired}
+          vrEgo={vrEgo}
+          vrLoco={vrLoco}
+          vrWalk={vrWalk}
+          walkRef={vrWalkRef}
+          comfortVignetteRef={comfortVignetteRef}
         />
 
         <WorldPhysics
@@ -1893,9 +1946,11 @@ export function GipfelStage({
           bounceRef={bounceRef}
           onStep={handleStep}
         />
+        <WorldVrFollow api={vrWalk} walkRef={vrWalkRef} stateRef={physicsStateRef} />
 
         <WorldCameraRig
-          mode={cameraMode}
+          mode={vrPresenting && vrEgo ? 'first' : cameraMode}
+          comfortVignetteRef={comfortVignetteRef}
           targetRef={cameraTargetRef}
           obstaclesRef={obstaclesRef}
           dioramaGroupRef={dioramaGroupRef}
@@ -2116,7 +2171,7 @@ export function GipfelStage({
             spec={playerFigure}
             poseRef={playerPoseRef}
             clipRef={playerClipRef}
-            hidePerson={false}
+            hidePerson={vrPresenting && vrEgo}
             quality={quality}
             showPet={true}
             outline={false}
@@ -2152,7 +2207,20 @@ export function GipfelStage({
           ))}
           <VoiceMarks selfPoseRef={playerPoseRef} memberIds={remoteMembers.map((m) => m.id)} getPoseRef={getRemotePoseRef} />
         </group>
-        <WorldVrBridge store={vr} />
+        <WorldVrWalkScene
+          store={vr}
+          api={vrWalk}
+          showArms={vrPresenting && vrEgo && vrLoco.arms && Boolean(xrHud?.forearms)}
+          arms={
+            xrHud?.forearms
+              ? {
+                  look: vrArmLook(FIGURE_SKIN[playerFigure.skin] ?? FIGURE_SKIN[1], playerFigure.top.form, FIGURE_COLORS[playerFigure.top.color] ?? FIGURE_COLORS[5]),
+                  build: playerFigure.build,
+                  forearmsRef: xrHud.forearms,
+                }
+              : null
+          }
+        />
         {vrPresenting && xrHud && (
           <Suspense fallback={null}>
             <XrHudLazy {...xrHud} onCapture={(hand, captured) => manager.setXrCapture(hand, captured)} />
@@ -2435,6 +2503,9 @@ export function GipfelWorldView({
   const legend = useMemo(() => legendEntries(GIPFEL_HUD, 'laufen', device), [device]);
   // VR (H3 #1806): Anzeige-Tafel an der Tischkante (Ziel, Sterne, Ereignisband mit Knöpfen) und Reaktionen als Fenster-Tafel.
   const vrStore = useMemo(() => createWorldVrStore(), []);
+  // Laufen in VR (#2063): gemeinsame Einstellungen aller Welten; Unterarme der eigenen Arme tragen die Palette.
+  const [vrLoco, setVrLoco] = useVrLocomotionSettings();
+  const vrForearmsRef = useRef<{ left?: VrForearm | null; right?: VrForearm | null }>({});
   const lastScoreRef = useRef(hud.score);
   useEffect(() => {
     if (hud.score > lastScoreRef.current) push(`Stern gefunden: ${hud.score} von ${hud.totalStars}`, 'success');
@@ -2478,6 +2549,8 @@ export function GipfelWorldView({
       items: [
         ...meta.cameras.map((mode) => ({ id: `cam-${mode}`, label: CAMERA_LABELS[mode], pressed: cameraMode === mode, onSelect: () => setCameraMode(mode), attrs: { 'data-camera': mode } })),
         { id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="gpf-btn" onEnter={() => setCameraMode('vrDiorama')} onError={(m) => push(m, 'warning')} /> },
+        // Ohne Teleport: Läufe mit Zeitnahme werden aufgezeichnet und nachgerechnet.
+        ...vrLocomotionToggles(vrLoco, setVrLoco, { noTeleport: true }),
       ],
     },
     { id: 'figure', items: [{ id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on) => setQuality(on ? 'schoen' : 'einfach') }] },
@@ -2557,10 +2630,12 @@ export function GipfelWorldView({
           touchPlacement={placement}
           inputSuspended={radialOpen}
           vrStore={vrStore}
+          vrLoco={vrLoco}
           xrHud={{
             spec: GIPFEL_HUD,
             mode: 'laufen',
-            view: 'diorama',
+            view: vrLoco.view === 'ego' ? 'ego' : 'diorama',
+            forearms: vrLoco.view === 'ego' && vrLoco.arms ? vrForearmsRef : null,
             info: {
               goal: { title: `Ziel: Gipfel ${course.name}`, ...(timeNote ? { note: timeNote } : {}) },
               bars: [{ id: 'sterne', label: 'Sterne', value: hud.score, max: hud.totalStars, tone: 'good' }],

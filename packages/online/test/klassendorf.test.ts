@@ -183,3 +183,23 @@ describe('Klassendorf (Raum)', () => {
     expect(parseClientMessage(JSON.stringify({ type: 'closeVillage' }))).toEqual({ type: 'closeVillage' });
   });
 });
+
+describe('Party-Raum (#1971)', () => {
+  it('meldet den Party-Code nur in privaten Räumen und nur gültige Codes', () => {
+    const priv = setup({ village: false });
+    priv.room.setParty(code);
+    const a = priv.client('a');
+    a.hello();
+    expect(a.room().party).toBe(code);
+    const bad = setup({ village: false });
+    bad.room.setParty('kein Code');
+    const b = bad.client('b');
+    b.hello();
+    expect(b.room().party).toBeUndefined();
+    const pub = setup({ isPublic: true, village: false });
+    pub.room.setParty(code);
+    const c = pub.client('c');
+    c.hello();
+    expect(c.room().party).toBeUndefined();
+  });
+});
