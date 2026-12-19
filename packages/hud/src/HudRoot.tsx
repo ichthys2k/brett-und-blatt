@@ -230,6 +230,14 @@ export function HudRoot({ spec, mode, widgets, touch, safe, touchButtons, onPlac
                 </div>
               );
             }
+            // Infokarte ohne freien Platz (kleinste Bühnen): schmal über dem unteren Drittel in der Mitte, ohne Eingabe (G4 #1969).
+            if (!rect && kind === 'info' && content && placed && shownWidgets.includes(kind)) {
+              return (
+                <div key={kind} className="hud-zone hud-zone-info hud-zone-info-over" data-hud-zone={kind}>
+                  {content}
+                </div>
+              );
+            }
             if (!rect || !content || !shownWidgets.includes(kind)) return null;
             const style: CSSProperties = { left: rect.x, top: rect.y, width: rect.width, height: rect.height };
             if (rect.slotSize) (style as Record<string, string | number>)['--hud-slot'] = `${rect.slotSize}px`;

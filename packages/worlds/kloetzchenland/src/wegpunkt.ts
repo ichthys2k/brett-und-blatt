@@ -34,3 +34,25 @@ export function naechsterKartenOrt(orte: readonly KartenOrt[], x: number, z: num
   }
   return best;
 }
+
+export interface KartenGrenzen {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+/** Schritt, in dem der Ausschnitt der Minikarte mitwandert (Blöcke); so zeichnet sich die Karte nicht bei jedem Schritt neu. */
+export const KARTEN_RASTER = 4;
+
+/** Quadratischer Ausschnitt mit Halbmesser `radius` um `(x, z)`, auf das Raster gerundet (Klötzchenland, G4 #1969). */
+export function kartenAusschnitt(x: number, z: number, radius: number): KartenGrenzen {
+  const cx = Math.round(x / KARTEN_RASTER) * KARTEN_RASTER;
+  const cz = Math.round(z / KARTEN_RASTER) * KARTEN_RASTER;
+  return { minX: cx - radius, maxX: cx + radius, minZ: cz - radius, maxZ: cz + radius };
+}
+
+/** Nur Punkte innerhalb der Grenzen (sonst klebten sie am Kartenrand und zeigten eine falsche Lage). */
+export function imAusschnitt<T extends { x: number; z: number }>(points: readonly T[], bounds: KartenGrenzen): T[] {
+  return points.filter((p) => p.x >= bounds.minX && p.x <= bounds.maxX && p.z >= bounds.minZ && p.z <= bounds.maxZ);
+}

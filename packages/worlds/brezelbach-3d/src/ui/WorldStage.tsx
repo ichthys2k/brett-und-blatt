@@ -18,8 +18,13 @@ import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import {
   CommandCard,
   EventFeed,
+  HudActionButton,
   HudRoot,
+  InfoCard,
   KeyLegend,
+  Minimap,
+  MinimapWindow,
+  RadialMenu,
   ResultCard,
   RunTrack,
   StatusBars,
@@ -36,7 +41,7 @@ import {
   type StatusBar,
   type WorldMenuSection,
 } from '@brett-und-blatt/hud';
-import { legendEntries, type ActionDef } from '@brett-und-blatt/hud/light';
+import { legendEntries, type ActionDef, type MinimapBounds, type MinimapPoint } from '@brett-und-blatt/hud/light';
 import { technikOn } from '@brett-und-blatt/hud';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import {
@@ -77,7 +82,7 @@ import {
   type WorldRoomBridge,
   VoiceMarks,
 } from '@brett-und-blatt/welt3d';
-import { ownReactionClip, type WorldReaction, type WorldRunHooks } from '@brett-und-blatt/welt3d/light';
+import { ownReactionClip, type WorldReaction, type WorldReactionChoice, type WorldRunHooks } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Light, type Group, type Object3D } from 'three';
@@ -95,6 +100,7 @@ import {
   type VillageRot,
 } from '../catalog';
 import { BREZEL3D_CARD, BREZEL3D_HUD, TOOL_ACTIONS, buildAction, buildTypeOf, type ToolAction } from '../hud';
+import { villageInfoCard } from '../infokarte';
 import { meta } from '../meta';
 import {
   BREZEL3D_WORLD_BOUNDS,
@@ -135,7 +141,7 @@ import {
   type VillageDocument,
 } from '../village';
 import { buildBrezel3dContext, projectBrezel3dMove } from '../world';
-import { ERLEBNIS_PLATFORMS, ERLEBNIS_SENSORS, buildErlebnisColliders } from '../erlebnis';
+import { ERLEBNIS_PLATFORMS, ERLEBNIS_SENSORS, LIEFERLAUF_STOPS, buildErlebnisColliders } from '../erlebnis';
 import {
   ErlebnisLifts,
   ErlebnisSigns,
@@ -191,6 +197,9 @@ export interface Brezel3dHudSnapshot {
   isHost?: boolean;
   peerCount?: number;
   netMode?: WorldNetChannelMode;
+  /** Eigene Lage `[x, z]` und Lage der Mitspieler für die Minikarte (G4 #1969). */
+  pos?: readonly [number, number];
+  others?: readonly { id: string; x: number; z: number }[];
 }
 
 export interface Brezel3dWorldViewProps {
@@ -218,6 +227,9 @@ export interface Brezel3dWorldViewProps {
   brezelbachStage?: number;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
+  /** Wahl und Auslöser der Reaktionen für das Radialmenü (G4 #1969); ohne sie gibt es keinen Reaktionsknopf. */
+  reactionChoices?: readonly WorldReactionChoice[];
+  onReactionPick?: (id: string) => void;
   /** Klassen-Dorf (#1749): Punktzahl der Klasse aus Klassenkarten-Summen; schaltet Gebäude im Klassenraum frei. */
   classVillage?: { stamps: number; residents: number };
   /** Start und Ende des Brezel-Lieferlaufs für die Klassen-Bestenliste (#1824); im Raum wird nichts gemeldet. */
@@ -530,6 +542,7 @@ function Brezel3dController({
 }: ControllerProps) {
   const { gl, scene } = useThree();
   const reactionRef = useRef(reaction);
+  const othersRef = useRef<readonly { id: string; x: number; z: number }[]>([]);
   reactionRef.current = reaction;
   const prevPhysicsRef = useRef<CharacterMotionState | null>(null);
   const latchedJumpRef = useRef(false);
@@ -706,6 +719,7 @@ function Brezel3dController({
       }
 
       neighborsRef.current = neighbors;
+      othersRef.current = remotePlayersForContext.map((r) => ({ id: r.id, x: r.pos[0], z: r.pos[2] }));
 
       const currentDoc = docRef.current;
       writeWindowWorldNet({
@@ -767,6 +781,8 @@ function Brezel3dController({
         lights: metrics.lights,
         warnings: budgetWarnings(metrics),
         physicsReady: Boolean(phys),
+        pos: [Math.round(pose.pos[0] * 10) / 10, Math.round(pose.pos[2] * 10) / 10],
+        others: othersRef.current,
         ...(transport
           ? {
               isHost: transport.isHost,
@@ -822,6 +838,8 @@ export interface Brezel3dStageProps {
   laufControlRef?: RefObject<{ start: () => void; cancel: () => void } | null>;
   /** LB/RB und Mausrad: Auswahl auf der Befehlskarte weiterschieben (H4 #1807). */
   onToolStep?: (delta: -1 | 1) => void;
+  /** Feld unter dem Zeiger (für die Infokarte, G4 #1969); `null`, wenn der Zeiger weg ist. */
+  onHoverCellChange?: (cell: readonly [number, number] | null) => void;
 }
 
 export function Brezel3dStage({
@@ -859,6 +877,7 @@ export function Brezel3dStage({
   onLaufChange,
   laufControlRef,
   onToolStep,
+  onHoverCellChange,
 }: Brezel3dStageProps) {
   const stageHostRef = useRef<HTMLDivElement>(null);
   const dioramaGroupRef = useRef<Group>(null);
@@ -866,6 +885,11 @@ export function Brezel3dStage({
   const obstaclesRef = useRef<readonly Object3D[] | null>(null);
 
   const [hoverCell, setHoverCell] = useState<[number, number] | null>(null);
+  const hoverReportRef = useRef(onHoverCellChange);
+  hoverReportRef.current = onHoverCellChange;
+  useEffect(() => {
+    hoverReportRef.current?.(hoverCell);
+  }, [hoverCell]);
   const lastMouseActionAtRef = useRef(-Infinity);
   const inputRef = useRef<CharacterMoveInput>({ ...NEUTRAL_CHAR_INPUT });
   const physicsStateRef = useRef<CharacterMotionState | null>(null);
@@ -1426,6 +1450,10 @@ export function Brezel3dStage({
   );
 }
 
+/** Ausschnitt der Minikarte: die Insel (±16) und die Brezelwiese im Süden; Norden ist −z. */
+const MAP_BOUNDS: MinimapBounds = { minX: -18, maxX: 18, minZ: -18, maxZ: 40 };
+const MAP_NAMES = { item: 'Bauwerke', goal: 'Haltepunkte', player: 'Mitspieler' } as const;
+
 const INITIAL_HUD: Brezel3dHudSnapshot = {
   itemCount: 0,
   clip: 'stehen',
@@ -1460,6 +1488,8 @@ export function Brezel3dWorldView({
   brezelbachStage,
   classVillage,
   reaction = null,
+  reactionChoices = [],
+  onReactionPick,
   onRunStart,
   onRunFinish,
 }: Brezel3dWorldViewProps) {
@@ -1503,6 +1533,11 @@ export function Brezel3dWorldView({
   const feed = useEventFeed();
   const { push, pin } = feed;
   const [placement, setPlacement] = useState<HudPlacement | null>(null);
+  // Infokarte (G4 #1969): Feld unter dem Zeiger; Minikarte mit großer Karte; Reaktionen im Radialmenü.
+  const [hoverCell, setHoverCell] = useState<readonly [number, number] | null>(null);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [radialOpen, setRadialOpen] = useState(false);
+  const hasReactions = reactionChoices.length > 0 && Boolean(onReactionPick);
   const showNotice = useCallback((msg: string) => push(msg), [push]);
 
   useEffect(() => {
@@ -1759,8 +1794,12 @@ export function Brezel3dWorldView({
     (id: string) => {
       if (id === 'drehen') handleRotateAction();
       else if (id === 'kamera') cycleCamera();
+      else if (id === 'map') setMapOpen((open) => !open);
+      else if (id === 'radial') {
+        if (hasReactions) setRadialOpen((open) => !open);
+      }
     },
-    [handleRotateAction, cycleCamera],
+    [handleRotateAction, cycleCamera, hasReactions],
   );
   const pageCommands = useMemo(() => BREZEL3D_CARD.pages.find((p) => p.id === cardPage)?.commands ?? [], [cardPage]);
   useHudKeys({
@@ -1842,6 +1881,41 @@ export function Brezel3dWorldView({
   useEffect(() => {
     pin('lauf', lauf?.notice ? { text: lauf.notice } : null);
   }, [lauf?.notice, pin]);
+
+  // Infokarte (G4 #1969): Bauwerk unter dem Zeiger bzw. Vorschau mit Größe, Kosten und Sperrgründen.
+  const infoCard = useMemo(
+    () =>
+      taskOpen
+        ? null
+        : villageInfoCard({
+            tool,
+            hover: hoverCell,
+            selectedTypeId,
+            movingItemId,
+            rot: buildRot,
+            items: doc.items,
+            mode: doc.mode,
+            stars: doc.stars,
+            unlockedIds,
+            area: buildArea,
+            canBuild: canBuildHere,
+          }),
+    [taskOpen, tool, hoverCell, selectedTypeId, movingItemId, buildRot, doc.items, doc.mode, doc.stars, unlockedIds, buildArea, canBuildHere],
+  );
+  // Minikarte (G4 #1969): Insel und Brezelwiese von oben; Bauwerke, Haltepunkte des Lieferlaufs, Mitspieler und ich.
+  const mapPoints = useMemo<readonly MinimapPoint[]>(() => {
+    const out: MinimapPoint[] = [];
+    for (const item of doc.items) {
+      const spec = buildingSpecById(item.typeId);
+      if (!spec) continue;
+      const [x, z] = gridToWorldCenter(item.gx, item.gz, spec, item.rot);
+      out.push({ id: item.id, kind: 'item', x, z });
+    }
+    for (const stop of LIEFERLAUF_STOPS) out.push({ id: stop.id, kind: 'goal', x: stop.position[0], z: stop.position[2] });
+    for (const o of hud.others ?? []) out.push({ id: `mit-${o.id}`, kind: 'player', x: o.x, z: o.z });
+    if (hud.pos) out.push({ id: 'ich', kind: 'self', x: hud.pos[0], z: hud.pos[1] });
+    return out;
+  }, [doc.items, hud.others, hud.pos]);
 
   const statusBars = useMemo<StatusBar[]>(
     () => [
@@ -1958,6 +2032,7 @@ export function Brezel3dWorldView({
           onLaufChange={setLauf}
           laufControlRef={laufControlRef}
           onToolStep={handleToolStep}
+          onHoverCellChange={setHoverCell}
         />
 
         <HudRoot
@@ -2004,9 +2079,36 @@ export function Brezel3dWorldView({
               ) : null,
             status: <StatusBars bars={statusBars} />,
             feed: <EventFeed lines={feed.lines} />,
+            minimap: <Minimap points={mapPoints} bounds={MAP_BOUNDS} names={MAP_NAMES} onExpand={() => setMapOpen(true)} />,
+            info: infoCard ? <InfoCard card={infoCard} /> : null,
+            radialButton: hasReactions ? (
+              <HudActionButton spec={BREZEL3D_HUD} mode={hudMode} action={BREZEL3D_HUD.actions.find((a) => a.id === 'radial')} pressed={radialOpen} onPress={() => setRadialOpen((open) => !open)} />
+            ) : null,
             keyLegend: <KeyLegend entries={legend} />,
           }}
-        />
+        >
+          {radialOpen && hasReactions && (
+            <RadialMenu
+              title="Reaktionen"
+              items={reactionChoices.map((c) => ({ id: c.id, label: c.label, disabled: c.locked, ...(c.note ? { note: c.note } : {}) }))}
+              onPick={(id) => {
+                setRadialOpen(false);
+                onReactionPick?.(id);
+              }}
+              onClose={() => setRadialOpen(false)}
+            />
+          )}
+          {mapOpen && (
+            <MinimapWindow
+              title="Karte: Brezelbach 3D"
+              hint="Das Dreieck bist du; Rauten sind Bauwerke, Quadrate die Haltepunkte des Lieferlaufs."
+              points={mapPoints}
+              bounds={MAP_BOUNDS}
+              names={MAP_NAMES}
+              onClose={() => setMapOpen(false)}
+            />
+          )}
+        </HudRoot>
 
         {taskOpen && currentTask && (
           <div className="b3d-overlay" role="dialog" aria-modal="true" aria-label="Dorfaufgabe für Baukasse-Sterne">

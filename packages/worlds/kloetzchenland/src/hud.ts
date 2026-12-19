@@ -1,4 +1,4 @@
-import type { HudSpec, ItemDef, RecipeDef } from '@brett-und-blatt/hud/light';
+import { DEFAULT_LAYOUTS, type HudLayout, type HudSpec, type ItemDef, type RecipeDef } from '@brett-und-blatt/hud/light';
 import { VOXEL_BLOCK_DEFS } from '@brett-und-blatt/welt3d/light';
 import { STATION_WERKBANK, TOOL_KINDS, TOOL_TIERS, TOOL_TIER_COLORS, toolName, type ToolKey, type ToolKind, type ToolTier } from './werkzeug';
 
@@ -258,6 +258,9 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { action: 'sitzen', device: 'keyboard', input: 'key:KeyE' },
     { action: 'sitzen', device: 'gamepad', input: 'pad:dpad-left', modes: ['laufen'] },
   ],
+  // Karte (G4 #1969): Die Minikarte rund um die eigene Lage öffnet beim Antippen die große Karte. Eine eigene Taste (`M`) gibt es hier
+  // nicht, weil am Controller keine Taste mehr frei ist (LB/RB wählen Blöcke, Select und das Steuerkreuz sind belegt); mit
+  // R3 schaltet der Controller den Zeiger ein und tippt die Karte an.
   // Drei Daumenknöpfe je Modus (wie die Bühne vor der HUD-Aufstellung): „laufen“ Springen, Hecht, Abbauen; „bauen“
   // Springen, Setzen, Abbauen. Tischspiel und Drehen stehen als Knopf im Ereignisband, sobald sie möglich sind.
   modes: [
@@ -266,7 +269,31 @@ export const KLOETZCHEN_HUD: HudSpec = {
     // Großbauen (3.E, #1845): „Setzen“ setzt die Ecken des Rahmens bzw. das Ziel der Kopie; erreichbar nur mit Schalter.
     { id: 'werkzeuge', label: 'Großbauen', hotbar: 'leiste', touchActions: ['jump', 'secondary', 'use'], pointer: 'locked', crosshair: 'target', dpad: 'hud' },
   ],
-  widgets: ['hotbar', 'goal', 'crosshair', 'feed', 'touchMove', 'touchLook', 'touchActions', 'bagButton', 'modeButton', 'menuButton', 'radialButton', 'keyLegend', 'people'],
+  // Handy hoch (G4 #1969): Das Ziel steht links unter der Ortsanzeige (die Minikarte liegt rechts daneben), die Knopfsäule rechts rückt
+  // eng zusammen (Reaktionen, Modus, Beutel mit je 8 px Abstand), damit das Ereignisband auch bei großen Knöpfen und Schrift Platz behält.
+  layouts: [
+    {
+      form: 'phone-portrait',
+      places: DEFAULT_LAYOUTS['phone-portrait']!.places.flatMap((place) => {
+        if (place.widget === 'goal') return [{ ...place, anchor: 'top-left' as const }, place];
+        if (place.widget === 'bagButton' && place.dy === 0) return [{ ...place, dy: 0.025 }, place];
+        if (place.widget === 'modeButton' && place.dy === -0.15) return [{ ...place, dy: -0.133 }, place];
+        return [place];
+      }),
+    } satisfies HudLayout,
+    {
+      // Handy quer: Ortsanzeige und Ziel stehen in der Kopfreihe neben dem Menüknopf, damit unter dem Menü das Ereignisband Platz behält.
+      form: 'phone-landscape',
+      places: DEFAULT_LAYOUTS['phone-landscape']!.places.flatMap((place) => {
+        if (place.widget === 'world') return [{ ...place, dx: 0.37, dy: 0 }, place];
+        if (place.widget === 'goal') return [{ ...place, dx: 0.22 }, place];
+        // Ausweichplatz der Minikarte neben dem Ereignisband (große Schrift, Blick-Stick).
+        if (place.widget === 'minimap' && place.anchor === 'top-right') return [place, { widget: 'minimap', anchor: 'top', dx: -0.413, dy: 0.21 }];
+        return [place];
+      }),
+    } satisfies HudLayout,
+  ],
+  widgets: ['hotbar', 'goal', 'crosshair', 'feed', 'touchMove', 'touchLook', 'touchActions', 'bagButton', 'modeButton', 'menuButton', 'world', 'minimap', 'radialButton', 'keyLegend', 'people'],
   // Weltmenü mit Zurück und Leuteband oben rechts (G1 #1966).
   menu: { sections: ['back', 'view', 'layout', 'room', 'restart', 'world'] },
   // Schnellverschieben zwischen Beutel und gemeinsamer Kiste (nur im Raum sichtbar); allein legt „Rüberlegen“ auf die Leiste.

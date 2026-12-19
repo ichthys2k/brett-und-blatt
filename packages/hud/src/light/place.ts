@@ -219,6 +219,9 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('commandCard', 'bottom-right', 0, 0.18),
       p('selection', 'bottom-left', 0, 0.1),
       p('feed', 'bottom-left', 0, 0.12),
+      // Infokarte (G4 #1969) zuletzt: unter Leuteband und Karte am rechten Rand, nimmt nur, was übrig bleibt.
+      p('info', 'top-right', 0, 0.3),
+      p('info', 'right'),
     ],
   },
   tv: {
@@ -244,6 +247,8 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('commandCard', 'bottom-right', 0, 0.2),
       p('selection', 'bottom-left', 0, 0.12),
       p('feed', 'bottom-left', 0, 0.14),
+      p('info', 'top-right', 0, 0.3),
+      p('info', 'right'),
     ],
   },
   'phone-portrait': {
@@ -277,6 +282,8 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('selection', 'bottom-left', 0, 0.3),
       p('status', 'top-left', 0, 0.15),
       p('feed', 'top-left', 0, 0.16),
+      p('info', 'top-right', 0, 0.3),
+      p('info', 'left', 0, 0.1),
     ],
   },
   'phone-landscape': {
@@ -326,6 +333,7 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('people', 'top', 0.25),
       p('people', 'top', -0.25, 0.15),
       p('people', 'left', 0, -0.1),
+      p('info', 'left', 0, 0.1),
     ],
   },
 };
@@ -396,6 +404,11 @@ function sizeOf(widget: HudWidgetKind, form: HudForm, w: number, m: HudInsets, f
       // Ortsanzeige (G2 #1967): Symbol, Ortsname und Zeile mit Tageszeit, Wetter und Hinweis; optional ein Knopf „Zurück an meinen Platz“.
       const width = phone ? 196 : form === 'tv' ? 380 : 260;
       return { width: Math.min(width, inner), height: button, target: HUD_MIN_TARGET };
+    }
+    case 'info': {
+      // Infokarte (G4 #1969): Kopf mit Art, bis zu drei Zeilen Angaben bzw. Sperrgründe, ein Sperrgrund darf umbrechen; quer eine Zeile weniger.
+      const lines = form === 'phone-landscape' ? 4 : 5;
+      return { width: Math.min(phone ? 232 : form === 'tv' ? 400 : 280, inner), height: Math.round(text * 1.3 * lines + 14), target: 0 };
     }
     case 'run':
       // Laufleiste (G3 #1968): Zeit mit Zwischenzielen und Sternen; auf dem Handy eine Zeile, sonst darunter Name und Bestzeit; unten ein Balken.

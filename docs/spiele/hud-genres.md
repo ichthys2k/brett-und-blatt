@@ -47,10 +47,15 @@ Regeln:
 - **Klötzchenland (Sandbox):** Menü mit Kamera, VR, Vollbild, Maus fangen, Raum, Zurücksetzen und Weltabschnitt (Setzen,
   Abbauen, Sagen und Leute, Ruhemodus, Gesten, Wetter, Welt-Plätze). Oben Mitte der Quest-Schritt, oben rechts Leuteband mit
   Tageszeit und Ort als Umwelt. Unten Leiste, rechts Beutel und Bauen. Später: Rezeptbuch als eigener Knopf, Handel.
+  Seit G4 (#1969): Ortsanzeige (Ort in der Nähe bzw. Gelände, Tageszeit, Wetter) unter dem Menüknopf, Minikarte rund um die eigene
+  Lage (Ausschnitt 80 × 80 Blöcke, große Karte dreifach) mit Tischen, Orten und Wegpunkt, Werkzeug in der Hand mit Abnutzungsbalken
+  über der Leiste.
 - **Gipfelhüpfer (Plattformer):** Menü mit Kurswahl, Geist und Bodenkreis; oben Mitte das Ziel, oben links Sterne; Daumen
   Springen und Hecht. Seit G3 (#1968): Laufleiste (Kurs, Zeit, Fahnen, Sterne, eigene Bestzeit, Geist-Abstand) statt Zielanzeige, Ergebniskarte statt Zieleinlauf-Liste.
 - **Brezelbach 3D (Aufbau):** Menü mit Bauansicht und Spaziergang, Zoom, Tisch drehen, Gäste bauen lassen, Sterne verdienen
   und Dorf zurücksetzen. Befehlskarte der Bauwerke oben rechts unter dem Leuteband (Handy hoch) bzw. unten Mitte (quer).
+  Seit G4 (#1969): Infokarte zum Bauwerk bzw. zur Vorschau unter dem Zeiger (Größe, Kosten, Sperrgründe), Minikarte (Insel und
+  Brezelwiese mit Bauwerken, Haltepunkten, Mitspielern und dir) und Reaktionen übers Radialmenü (`hud: true`, G bzw. Y).
 - **Sammelfieber (Strategie):** Menü mit Bots und Neustart; oben links Vorrat und Korb, oben rechts Leute und Minikarte,
   unten Befehlskarte im Befehlen.
 - **Dorf (Treffpunkt), umgesetzt in G2 (#1967):** eigene Belegung `DORF_HUD` ohne Leiste, Beutel und Bauen. Oben links Menü und

@@ -6,7 +6,7 @@
 import './hud.css';
 
 export { HudRoot, HUD_ANNOUNCE_GAP_MS, useHud, useInputDevice, type HudContextValue, type HudPlacement, type HudRootProps } from './HudRoot';
-export { Hotbar, type HotbarProps } from './Hotbar';
+export { Hotbar, type HotbarHeld, type HotbarProps } from './Hotbar';
 export { InventoryGrid, HUD_DOUBLE_TAP_MS, type InventoryGridProps } from './InventoryGrid';
 export { ContainerWindow, type ContainerWindowHotbar, type ContainerWindowProps } from './ContainerWindow';
 export { AmountBar, type AmountBarProps } from './AmountBar';
@@ -43,6 +43,7 @@ export { SelectionLayer, TargetTag, type SelectionLayerProps } from './Selection
 export { WorldMenu, WorldMenuDialog, type WorldMenuDialogProps, type WorldMenuItem, type WorldMenuProps, type WorldMenuSection } from './WorldMenu';
 export { PeopleBand, useThrottledValue, type PeopleBandAction, type PeopleBandProps } from './PeopleBand';
 export { WorldChip, type WorldChipProps } from './WorldChip';
+export { InfoCard, type InfoCardProps } from './InfoCard';
 export { RunTrack, type RunTrackProps } from './RunTrack';
 export { ResultCard, type ResultCardProps } from './ResultCard';
 export { loadBestBook, saveBestTime, useBestTime } from './bestTimesStore';

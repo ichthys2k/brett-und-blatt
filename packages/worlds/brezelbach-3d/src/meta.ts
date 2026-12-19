@@ -23,6 +23,8 @@ export const meta: WorldInfo = {
     'Südlich der Insel liegt die Brezelwiese, ein Spielplatz ohne Schaden und ohne Bauplätze: Eisteich, Bäckerei-Band, Teigkissen, Windmühle mit Aufwind und Mehlkahn, Brezelturm mit Kanten und Leiter und ein Wandsprung-Schacht. Wer herunterfällt, landet wieder am Rastplatz.',
     'Der Brezel-Lieferlauf misst deine Zeit über vier Haltepunkte bis zur Aussicht auf dem Turm; die Bestzeit bleibt auf deinem Gerät. Im Online-Raum kannst du andere mit dem Hecht sanft anschubsen – sie stolpern kurz, mehr passiert nicht.',
   ],
+  // Zeichnet sein HUD mit `@brett-und-blatt/hud`; die Web-App blendet den eigenen Reaktionsknopf aus (G4 #1969).
+  hud: true,
   draft: false,
   requiresServerSaveFeature: true,
 };
