@@ -107,4 +107,12 @@ describe('MausFang', () => {
     t.fang.dispose();
     expect(t.doc.pointerLockElement).toBeNull();
   });
+
+  it('bereitStellen wartet auf den ersten Klick ins Spiel', () => {
+    const t = aufbau();
+    t.fang.bereitStellen();
+    expect(t.fang.zustand).toBe('bereit');
+    expect(t.fang.klickAufsFeld()).toBe(true);
+    expect(t.fang.zustand).toBe('angefragt');
+  });
 });
