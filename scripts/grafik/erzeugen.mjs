@@ -20,6 +20,9 @@
 //                     Größe aus `format` (etwa 1 Megapixel, Vielfache von 16; --megapixel=2 für größer), je Variante
 //                     eine neue Zufallszahl (steht mit Prompt und Größe in v<n>.json; --seed=<n> für eine feste).
 //                     Lässt `ohne` weg (Klein 4B malt Verneinungen hinein) und nimmt keine Referenzbilder.
+//                     --workflow=base-lora  Base-Modell mit Stil-LoRA bub-stil (25 Schritte, CFG 4, ~33 s je Bild; Prompt
+//                     beginnt mit `bubstil, `); Standard ist der destillierte Workflow ohne LoRA.
+//                     --workflow=base-lora  Base-Modell mit Stil-LoRA bub-stil (25 Schritte, CFG 4, ~33 s je Bild, Prompt mit `bubstil,`).
 //                     Andere Sitzungen teilen sich die Warteschlange von ComfyUI; Aufträge laufen der Reihe nach.
 //   node scripts/grafik/erzeugen.mjs --modelle   zeigt die Modelle, die dein Schlüssel kennt
 //
@@ -244,10 +247,11 @@ async function einBildComfyui(motiv, nr) {
   const ordnerPfad = ordner(manifest.name, motiv.id);
   const ziel = resolve(ordnerPfad, `v${nr}.png`);
   if (existsSync(ziel)) return 'vorhanden';
-  const prompt = [motiv.stil ?? manifest.stil, motiv.prompt].filter(Boolean).join('\n\n');
+  const baseLora = optionen.workflow === 'base-lora';
+  const prompt = [baseLora ? 'bubstil,' : '', motiv.stil ?? manifest.stil, motiv.prompt].filter(Boolean).join('\n\n');
   const [breite, hoehe] = groesseAusFormat(motiv.format ?? manifest.format, megapixel);
   const seed = optionen.seed !== undefined ? Number(optionen.seed) + nr - 1 : randomInt(2 ** 31);
-  const workflow = JSON.parse(readFileSync(resolve(WURZEL, 'docs/grafik/comfyui-flux2-klein-4b.json'), 'utf8'));
+  const workflow = JSON.parse(readFileSync(resolve(WURZEL, baseLora ? 'docs/grafik/comfyui-flux2-klein-base-4b-stil-lora.json' : 'docs/grafik/comfyui-flux2-klein-4b.json'), 'utf8'));
   workflow['4'].inputs.text = prompt;
   Object.assign(workflow['6'].inputs, { width: breite, height: hoehe });
   Object.assign(workflow['7'].inputs, { width: breite, height: hoehe });
