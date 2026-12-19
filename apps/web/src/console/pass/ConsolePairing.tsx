@@ -320,7 +320,7 @@ function EnterCode({ title, hint }: { title: string; hint: string }) {
 export function ConsolePassFetch() {
   const { session, error, renew } = useCreatedSession('receive');
   return (
-    <ConsoleFrame tab="pass">
+    <ConsoleFrame tab="me">
       <KnsPage title={t('pairing.fetchTitle')} subtitle={t('pairing.fetchSub')}>
         {!session && !error && <KnsEmpty icon="⏳" title={t('pairing.creating')} />}
         {error && <KnsBanner tone="danger" action={<KnsButton onClick={renew}>{t('pairing.renew')}</KnsButton>}>{error}</KnsBanner>}
@@ -344,7 +344,7 @@ export function ConsolePassSend() {
   const [show, setShow] = useState(false);
   const { session, error, renew } = useCreatedSession('give', show);
   return (
-    <ConsoleFrame tab="pass">
+    <ConsoleFrame tab="me">
       <KnsPage title={t('pairing.sendTitle')} subtitle={t('pairing.sendSub')}>
         <EnterCode title={t('pairing.newShowsTitle')} hint={t('pairing.newShowsHint')} />
         {!show ? (
@@ -377,7 +377,7 @@ export function ConsolePairingJoin({ code: raw, child: childLogin }: { code: str
       .catch((failure) => setError(messageOf(failure)));
   }, [code]);
   return (
-    <ConsoleFrame tab="pass">
+    <ConsoleFrame tab="me">
       <KnsPage title={t('pairing.joinTitle')} subtitle={code ? formatPairingCode(code) : undefined}>
         {!session && !error && <KnsEmpty icon="⏳" title={t('pairing.connecting')} />}
         {error && <KnsBanner tone="danger">{error}</KnsBanner>}

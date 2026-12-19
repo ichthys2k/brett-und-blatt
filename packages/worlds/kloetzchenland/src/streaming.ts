@@ -51,3 +51,66 @@ export function streamWanted(cx: number, cz: number, radius = STREAM_RADIUS): Ch
 export function streamKeeps(coord: ChunkCoord, cx: number, cz: number, radius = STREAM_RADIUS): boolean {
   return Math.abs(coord[0] - cx) <= radius + 1 && Math.abs(coord[2] - cz) <= radius + 1;
 }
+
+/*
+ * Dynamische Sichtweite: Der Radius wächst, solange die Bildrate Reserve hat, und schrumpft, wenn sie einbricht.
+ * Reine Logik ohne three und DOM; `WorldStage` füttert sie mit der Bilddauer.
+ */
+
+export const STREAM_RADIUS_MIN = 2;
+export const STREAM_RADIUS_MAX = 6;
+/** Mehr als diese Bildrate (Hz, geglättet) über `VIEW_GROW_AFTER_S` Sekunden erlaubt einen Chunk mehr Sicht. */
+export const VIEW_GROW_FPS = 58;
+/** Weniger als diese Bildrate über `VIEW_SHRINK_AFTER_S` Sekunden nimmt einen Chunk Sicht weg. */
+export const VIEW_SHRINK_FPS = 45;
+export const VIEW_GROW_AFTER_S = 6;
+export const VIEW_SHRINK_AFTER_S = 2;
+/** Nach jeder Änderung vergeht diese Zeit, bevor erneut geändert wird (Nachladen kostet selbst Bildrate). */
+export const VIEW_COOLDOWN_S = 5;
+
+/** Nebel passend zum Radius; bei Radius 3 genau `STREAM_FOG`. */
+export function fogForRadius(radius: number): readonly [near: number, far: number] {
+  return [radius * 16 - 26, radius * 16 - 4];
+}
+
+export interface ViewDistanceController {
+  readonly radius: number;
+  /** Meldet die Dauer eines Bildes; liefert den neuen Radius, wenn er sich geändert hat, sonst `null`. */
+  frame(dtSeconds: number): number | null;
+}
+
+/**
+ * @param maxRadius Obergrenze (z. B. 4 auf dem Handy)
+ * @param startRadius Startwert, vorsichtig `STREAM_RADIUS`
+ */
+export function createViewDistance(maxRadius = STREAM_RADIUS_MAX, startRadius = STREAM_RADIUS): ViewDistanceController {
+  const max = Math.max(STREAM_RADIUS_MIN, Math.min(STREAM_RADIUS_MAX, maxRadius));
+  let radius = Math.max(STREAM_RADIUS_MIN, Math.min(max, startRadius));
+  let fps = 60;
+  let good = 0;
+  let bad = 0;
+  let cooldown = VIEW_COOLDOWN_S;
+  return {
+    get radius() {
+      return radius;
+    },
+    frame(dt) {
+      // Ausreißer (Tab im Hintergrund, Nachladen) zählen nicht als Dauerzustand.
+      if (!(dt > 0) || dt > 0.5) return null;
+      fps += (1 / dt - fps) * Math.min(1, dt * 2);
+      cooldown = Math.max(0, cooldown - dt);
+      good = fps >= VIEW_GROW_FPS ? good + dt : 0;
+      bad = fps < VIEW_SHRINK_FPS ? bad + dt : 0;
+      if (cooldown > 0) return null;
+      let next = radius;
+      if (bad >= VIEW_SHRINK_AFTER_S && radius > STREAM_RADIUS_MIN) next = radius - 1;
+      else if (good >= VIEW_GROW_AFTER_S && radius < max) next = radius + 1;
+      if (next === radius) return null;
+      radius = next;
+      good = 0;
+      bad = 0;
+      cooldown = VIEW_COOLDOWN_S;
+      return radius;
+    },
+  };
+}

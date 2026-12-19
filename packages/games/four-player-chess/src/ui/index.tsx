@@ -684,6 +684,8 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; className?: string
 }
 
 export const gameUi: GameUi<FourChessState, FourChessMove> = {
+  /** Tastatur-Kürzel dieses Spiels (Anleitungsfenster, #1887). */
+  keys: [{ keys: '← →', label: 'Partie nachspielen (Rückschau)' }, { keys: 'Esc', label: 'Rückschau beenden' }],
   Board,
   SetupExtra: SandboxSetup,
   SeatSymbol,

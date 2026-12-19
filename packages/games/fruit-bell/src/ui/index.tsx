@@ -274,6 +274,8 @@ export function FruitBellBoard({ view, onMove, viewer, seatNames, humanSeats, ev
 }
 
 export const gameUi: GameUi<FruitBellView, FruitBellMove> = {
+  /** Tastatur-Kürzel dieses Spiels (Anleitungsfenster, #1887). */
+  keys: [{ keys: 'Leertaste', label: 'Glocke läuten (allein am Gerät)' }],
   Board: FruitBellBoard,
   SeatSymbol: ({ className }) => <span className={className}>🔔</span>,
   seatLabel: (seat) => `Platz ${Number(seat) + 1}`,

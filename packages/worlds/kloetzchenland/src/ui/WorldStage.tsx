@@ -5,7 +5,8 @@
  * 9er-Bauliste, lokale Persistenz und `WorldNet` mit Baurechten.
  */
 import { createPushSender, detectPushHits, tickPushSender, type PushEvent, type PushNeighbor } from '@brett-und-blatt/physik3d/push';
-import { tablesEnabled } from '../dorfTische';
+import { nearestPlace, tablesEnabled, type DorfPlaceInfo, type DorfPortal } from '../dorfTische';
+import { clearReturnSpot, onBackToSpawn, peekReturnSpot, saveReturnSpot } from '../dorfOrt';
 import { bubbleBlocksPush, bubbleDistance, bubbleOpacity, getBubblePref, inBubble, subscribeBubblePref } from '../schutzblase';
 import { KLOETZCHEN_VARIANT, lobbyBuildEnabled, nearestSiteIndex, startFromSearch, type KloetzchenVariant } from '../variante';
 import { useVollbildMaus, vollbildMausEnabled } from './vollbildMaus';
@@ -234,6 +235,8 @@ import {
   STREAM_RADIUS,
   STREAMING_SWITCH_KEY,
   chunkOfPoint,
+  createViewDistance,
+  fogForRadius,
   streamKeeps,
   streamWanted,
   streamingEnabled,
@@ -439,6 +442,8 @@ export interface KloetzchenStageProps {
   canBuildHere: boolean;
   /** Startpunkt `[x, z]` (Klötzchenland: Dorfplatz bei 8, 8; Dorf Brezelbach: südlich vom Brunnen). */
   spawn?: readonly [number, number];
+  /** Startpunkt der Karte, wohin „Zurück an meinen Platz“ führt (D2 #1896); fehlt er, gilt `spawn`. */
+  home?: readonly [number, number];
   /** Welt-id im Szenenkontext (Standard `kloetzchenland`). */
   worldId?: string;
   /** Lobby (Dorf Brezelbach): Bauen ist aus, die Meldung sagt es. */
@@ -459,6 +464,10 @@ export interface KloetzchenStageProps {
   onSelectSlot: (slot: number) => void;
   onNotice: (text: string, tone?: FeedTone) => void;
   actionTriggerRef: RefObject<KloetzchenActions | null>;
+  /** Portale (D3 #1897, nur mit `variant.portalSites`): Ziele in der Reihenfolge der Torbögen; fehlen sie, sind die Bögen nur Kulisse. */
+  portals?: readonly DorfPortal[];
+  /** Hindurchgehen: die Web-App navigiert zum Ziel (die Bühne merkt sich vorher den Ort). */
+  onUsePortal?: (portalId: string) => void;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
   /** Uhr der Tageszeit; die Ansicht zeigt daraus den Tagesabschnitt in der Kopfzeile. */
@@ -1137,7 +1146,10 @@ function VoxelSceneContent({
   pointMarks,
   selection = null,
   platz,
+  onViewRadius,
 }: {
+  /** Meldet einen neuen Sichtradius (Chunks), wenn die dynamische Sichtweite ihn ändert. */
+  onViewRadius?: (radius: number) => void;
   /** Rahmen der Bauwerkzeuge (3.E, #1845), als Drahtrahmen in einem Zeichenaufruf. */
   selection?: Auswahl | null;
   minLight: number;
@@ -1240,6 +1252,28 @@ function VoxelSceneContent({
   const hemiRef = useRef<HemisphereLight>(null);
   const sunRef = useRef<DirectionalLight>(null);
   const skyColor = useMemo(() => new Color('#cde9fb'), []);
+  // Dynamische Sichtweite: wächst bei Bildrate-Reserve, schrumpft bei Einbruch (Handy: höchstens 4 Chunks).
+  const viewDistance = useMemo(
+    () => createViewDistance(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 4 : 6),
+    [],
+  );
+  useFrame((_, delta) => {
+    if (streaming) {
+      const next = viewDistance.frame(delta);
+      if (next !== null) {
+        const [near, far] = fogForRadius(next);
+        materials.opaque.uniforms.uFogNear!.value = near;
+        materials.opaque.uniforms.uFogFar!.value = far;
+        materials.water.uniforms.uFogNear!.value = near;
+        materials.water.uniforms.uFogFar!.value = far;
+        if (scene.fog && 'near' in scene.fog) {
+          scene.fog.near = near;
+          scene.fog.far = far;
+        }
+        onViewRadius?.(next);
+      }
+    }
+  });
   const grey = useMemo(() => new Color('#9aa5b0'), []);
   useFrame((_, dt) => {
     teilchen?.update(Math.min(dt, 0.1));
@@ -1514,6 +1548,7 @@ export function KloetzchenStage({
   onBauDone,
   canBuildHere,
   spawn: spawnXZ = DEFAULT_SPAWN,
+  home: homeProp,
   worldId = meta.id,
   lobby = false,
   bubble = false,
@@ -1624,6 +1659,11 @@ export function KloetzchenStage({
       ? new VoxelWorldGrid(doc.seed, STREAMING_VOXEL_WORLD_BOUNDS, doc.deltas, { streaming: true, gen: genOfDoc(doc) })
       : new VoxelWorldGrid(doc.seed, DEFAULT_VOXEL_WORLD_BOUNDS, doc.deltas, { gen: genOfDoc(doc) }),
   );
+  const viewRadiusRef = useRef(STREAM_RADIUS);
+  const onViewRadius = useCallback((radius: number) => {
+    viewRadiusRef.current = radius;
+    streamRef.current.cx = Number.NaN; // Planung beim nächsten Schritt neu
+  }, []);
   const streamRef = useRef({ cx: Number.NaN, cz: Number.NaN, queue: [] as ChunkCoord[], meshed: new Set<string>() });
   const poolRef = useRef<VoxelMesherPool | null>(null);
   const [chunkMeshes, setChunkMeshes] = useState<Record<string, ChunkMeshData>>({});
@@ -1636,6 +1676,7 @@ export function KloetzchenStage({
   const comfortVignetteRef = useRef<number | null>(0);
   const onYawBumpRef = useRef<((deltaYaw: number) => void) | null>(null);
 
+  const home = homeProp ?? spawnXZ;
   const initialSpawn = useMemo(() => gridRef.current.findSpawnPoint(spawnXZ[0], spawnXZ[1]), []);
   const incomingPushRef = useRef<PushEvent[]>([]);
   const charStateRef = useRef<VoxelCharacterState>(
@@ -1896,8 +1937,8 @@ export function KloetzchenStage({
       if (cx !== st.cx || cz !== st.cz) {
         st.cx = cx;
         st.cz = cz;
-        st.queue = streamWanted(cx, cz).filter((c) => !st.meshed.has(chunkKey(c)));
-        const removed = grid.evict((c) => streamKeeps(c, cx, cz));
+        st.queue = streamWanted(cx, cz, viewRadiusRef.current).filter((c) => !st.meshed.has(chunkKey(c)));
+        const removed = grid.evict((c) => streamKeeps(c, cx, cz, viewRadiusRef.current));
         if (removed.length > 0) {
           for (const c of removed) {
             st.meshed.delete(chunkKey(c));
@@ -1915,7 +1956,7 @@ export function KloetzchenStage({
       while (budget > 0 && st.queue.length > 0) {
         const c = st.queue.shift()!;
         const key = chunkKey(c);
-        if (st.meshed.has(key) || !streamKeeps(c, st.cx, st.cz)) continue;
+        if (st.meshed.has(key) || !streamKeeps(c, st.cx, st.cz, viewRadiusRef.current)) continue;
         // Nachbarn laden, damit die Außenflächen des Chunks richtig weggelassen werden.
         grid.ensureChunk(c);
         // Mit Licht oder Wasser braucht die Rechnung alle 26 Nachbarn (3 × 3 × 3, #1842, #1848).
@@ -1961,11 +2002,22 @@ export function KloetzchenStage({
           onSelectSlot((selectedSlotRef.current + dir + n) % n);
         },
         onResetView: () => {
-          const spawn = gridRef.current.findSpawnPoint(spawnXZ[0], spawnXZ[1]);
+          const spawn = gridRef.current.findSpawnPoint(home[0], home[1]);
           charStateRef.current = createVoxelCharacterState([spawn[0], spawn[1], spawn[2]]);
         },
       }),
-    [onSelectSlot, spawnXZ],
+    [onSelectSlot, home],
+  );
+
+  // „Zurück an meinen Platz“ (D2 #1896): Knopf im Dorf (Touch, Maus, Controller) setzt die eigene Figur an den Startpunkt.
+  // Der Startpunkt der Karte, nicht der gemerkte Ort: man will weg von einem Tisch, nicht hin.
+  useEffect(
+    () =>
+      onBackToSpawn(() => {
+        const at = gridRef.current.findSpawnPoint(home[0], home[1]);
+        charStateRef.current = createVoxelCharacterState([at[0], at[1], at[2]]);
+      }),
+    [home],
   );
 
   useEffect(() => {
@@ -2878,6 +2930,7 @@ export function KloetzchenStage({
           heldTool={heldToolSpec}
           miningFx={kreislauf?.fx ?? null}
           streaming={streaming}
+          onViewRadius={onViewRadius}
           remoteMembers={remoteMembers}
           getRemotePoseRef={getRemotePoseRef}
           getRemoteFadeRef={getRemoteFadeRef}
@@ -3011,6 +3064,18 @@ export interface KloetzchenWorldViewProps {
   onOpenPortal?: (portal: PortalId) => void;
   /** Ob Online-Partien möglich sind (es gibt einen Spieleserver). */
   canOnline?: boolean;
+  /** Tische als Räume (D2 #1896, nur mit `variant.tableRooms`): Zustand eines Tischs („1 von 2 Plätzen belegt“) und was „Platz nehmen“ tut. */
+  tableStatus?: (gameId: string) => { text: string; action: 'join' | 'new' | 'watch' } | null;
+  /** Setzt sich an den Tisch dieses Spiels: betritt oder legt den Raum an; die Web-App merkt sich den Rückweg. */
+  onSitAtTable?: (gameId: string) => void;
+  /** Portale (D3 #1897, nur mit `variant.portalSites`): Ziele in der Reihenfolge der Torbögen; fehlen sie, sind die Bögen nur Kulisse. */
+  portals?: readonly DorfPortal[];
+  /** Hindurchgehen: die Web-App navigiert zum Ziel (die Bühne merkt sich vorher den Ort). */
+  onUsePortal?: (portalId: string) => void;
+  /** Orte (D4 #1905, nur mit `variant.places`): Auskunft und Knöpfe der Web-App zu einem Ort; fehlt sie, zeigt der Ort nur seine feste Zeile und Emotes. */
+  placeInfo?: (placeId: string) => DorfPlaceInfo | null;
+  /** Knopf eines Orts gedrückt (die Web-App öffnet Spiegel, Questbuch, Laden …; die Bühne merkt sich vorher den Ort). */
+  onPlaceAction?: (placeId: string, actionId: string) => void;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
   /** Reaktionen des eigenen Rads für das Radialmenü (H2 #1805, Taste G). */
@@ -3077,6 +3142,12 @@ export function KloetzchenWorldView({
   onOpenGame,
   onOpenPortal,
   canOnline = false,
+  tableStatus,
+  onSitAtTable,
+  portals,
+  onUsePortal,
+  placeInfo,
+  onPlaceAction,
   reaction = null,
   reactionChoices = [],
   onReactionPick,
@@ -3113,7 +3184,9 @@ export function KloetzchenWorldView({
   const [menuOpen, setMenuOpen] = useState(false);
   // Schnellsätze, Leute, Ruhemodus (L1/L2 #1868/#1869): Ruhemodus bleibt im Browser, Ausblenden gilt nur für diese Sitzung.
   const [social, setSocial] = useState<SocialView>(null);
-  const [calm, setCalmState] = useState(() => readCalmMode(typeof window === 'undefined' ? null : window.localStorage));
+  const [calmOwn, setCalmState] = useState(() => readCalmMode(typeof window === 'undefined' ? null : window.localStorage));
+  // „Ruhe bitte“ der Leitung im Klassendorf (D5 #1906): wirkt wie der Ruhemodus, solange der Raum es meldet; der eigene Wert bleibt unberührt.
+  const calm = calmOwn || roomState?.room?.klassendorf?.quiet === true;
   // Highfive und Gruppe (#1870/#1871): der Zustand lebt außerhalb von React, `socialTick` zeichnet bei Änderungen neu.
   const zusammen = useMemo(() => new Zusammen(), []);
   const [socialTick, setSocialTick] = useState(0);
@@ -3273,11 +3346,35 @@ export function KloetzchenWorldView({
     const i = nearestSiteIndex(variant.tableSites, hud.pos[0], hud.pos[2]);
     return i === null ? null : (variant.tables[i] ?? null);
   }, [hud.pos, variant]);
+  // Portale (D3 #1897): Nähe zu einem Torbogen zeigt Schild und Knopf „Hindurchgehen“.
+  const portalHere = useMemo(() => {
+    if (!variant.portalSites || !portals || !onUsePortal) return null;
+    const i = nearestSiteIndex(variant.portalSites, hud.pos[0], hud.pos[2], 3.4);
+    return i === null ? null : (portals[i] ?? null);
+  }, [hud.pos, variant, portals, onUsePortal]);
+  const portalHereRef = useRef(portalHere);
+  portalHereRef.current = portalHere;
+  const onUsePortalRef = useRef(onUsePortal);
+  onUsePortalRef.current = onUsePortal;
+  // Orte (D4 #1905): Nähe zu Bühne, Spiegel, Rathaus, Brett und Ständen; Podest oben/unten über die Höhe der Füße.
+  const placeHere = useMemo(() => (variant.places ? nearestPlace(variant.places, hud.pos[0], hud.pos[1], hud.pos[2]) : null), [hud.pos, variant]);
   const zoneName = variant.zoneAt ? variant.zoneAt(hud.pos[0], hud.pos[2]) : null;
   const tableGameRef = useRef(tableGame);
   tableGameRef.current = tableGame;
   const onOpenGameRef = useRef(onOpenGame);
   onOpenGameRef.current = onOpenGame;
+  // Tische als Räume (D2 #1896): vor dem Verlassen der Seite merkt sich die Bühne den Ort, damit man danach hier weitermacht.
+  const hudPosRef = useRef(hud.pos);
+  hudPosRef.current = hud.pos;
+  const rememberSpot = useCallback(() => {
+    if (variant.tableRooms) saveReturnSpot(variant.id, hudPosRef.current[0], hudPosRef.current[2]);
+  }, [variant]);
+  const roomTables = variant.tableRooms === true && Boolean(onSitAtTable);
+  const roomTablesRef = useRef(roomTables);
+  roomTablesRef.current = roomTables;
+  const sitAtTableRef = useRef(onSitAtTable);
+  sitAtTableRef.current = onSitAtTable;
+  const tableState = tableGame && tableStatus ? tableStatus(tableGame.game) : null;
 
   const actionTriggerRef = useRef<KloetzchenActions | null>(null);
   // Sitzen, Lagerfeuer und Tafel (L5 #1872)
@@ -3350,7 +3447,12 @@ export function KloetzchenWorldView({
   }, [onCreateGroupRoom, onEnterRoom, onSocialChange, zusammen]);
 
   const isHost = !code || youId === hostId;
-  const startXZ = useMemo(() => (variant.lobby ? startFromSearch() : null) ?? variant.spawn, [variant]);
+  // Start: `?start=` für Rundgänge, sonst der Ort vor dem Tisch (Rückkehr, D2 #1896), sonst der Startpunkt der Karte.
+  const startXZ = useMemo(() => (variant.lobby ? startFromSearch() ?? (variant.tableRooms ? peekReturnSpot(variant.id) : null) : null) ?? variant.spawn, [variant]);
+  useEffect(() => {
+    // Der gemerkte Ort gilt für genau eine Rückkehr.
+    if (variant.tableRooms) clearReturnSpot();
+  }, [variant]);
   const lobbyBuild = useMemo(() => !variant.lobby || lobbyBuildEnabled(), [variant]);
   const canBuildHere = lobbyBuild && (!code || hasKloetzchenBuildPermission(doc.allowGuestsBuild, youId, hostId));
   // Bauwerkzeuge nur mit Schalter, nie im Dorf, und im Raum nur für Raumleitung oder Gäste mit Stufe „großbauen“.
@@ -3767,12 +3869,21 @@ export function KloetzchenWorldView({
         if (hudModeRef.current === 'werkzeuge') bauActionRef.current(id);
       } else if (id === 'tisch') {
         const g = tableGameRef.current;
-        if (g && onOpenGameRef.current) onOpenGameRef.current(g.game);
+        if (g && roomTablesRef.current && sitAtTableRef.current) {
+          rememberSpot();
+          sitAtTableRef.current(g.game);
+        } else if (g && onOpenGameRef.current) {
+          rememberSpot();
+          onOpenGameRef.current(g.game);
+        } else if (portalHereRef.current && onUsePortalRef.current) {
+          rememberSpot();
+          onUsePortalRef.current(portalHereRef.current.id);
+        }
       } else if (id === 'sitzen') {
         actionTriggerRef.current?.sitzen.umschalten();
       }
     },
-    [toggleMode, hasReactions],
+    [toggleMode, hasReactions, rememberSpot],
   );
   const windowOpen = bagOpen || radialOpen || menuOpen || social !== null || kisteOpenKey !== null || bauRadOpen;
   useHudKeys({
@@ -3850,6 +3961,20 @@ export function KloetzchenWorldView({
       return;
     }
     const key = keyHint(KLOETZCHEN_HUD, hudMode, 'tisch', device);
+    if (roomTables) {
+      // Dorf (D2): Tisch = Raum. Platz nehmen betritt die offene Runde dieses Spiels oder legt eine neue an; läuft die Partie, bleibt Zuschauen.
+      const watch = tableState?.action === 'watch';
+      const sit = watch ? 'Zuschauen' : tableState?.action === 'join' ? 'Platz nehmen' : 'Neue Runde starten';
+      const info = [tableGame.rubrik, tableState?.text].filter(Boolean).join(' · ');
+      pin('tisch', {
+        text: `Tisch: ${tableGame.name}${info ? ` (${info})` : ''}`,
+        actions: [
+          { label: key ? `${sit} (${key})` : sit, onPress: () => { rememberSpot(); onSitAtTable?.(tableGame.game); }, data: { 'dorf-tisch-platz': tableGame.game } },
+          { label: 'Allein spielen', onPress: () => { rememberSpot(); onOpenGame(tableGame.game); }, data: { 'dorf-tisch': tableGame.game } },
+        ],
+      });
+      return;
+    }
     pin('tisch', {
       text: `Spieltisch: ${tableGame.name}`,
       actions: [
@@ -3857,7 +3982,31 @@ export function KloetzchenWorldView({
         ...(canOnline ? [{ label: 'Online mit Freunden', onPress: () => onOpenGame(tableGame.game, 'online'), data: { 'dorf-tisch-online': tableGame.game } }] : []),
       ],
     });
-  }, [canOnline, device, hudMode, onOpenGame, pin, tableGame]);
+  }, [canOnline, device, hudMode, onOpenGame, onSitAtTable, pin, rememberSpot, roomTables, tableGame, tableState?.action, tableState?.text]);
+  useEffect(() => {
+    if (!portalHere || !onUsePortal || tableGame) {
+      pin('portal', null);
+      return;
+    }
+    const key = keyHint(KLOETZCHEN_HUD, hudMode, 'tisch', device);
+    pin('portal', {
+      text: `Portal: ${portalHere.name} (${portalHere.text})`,
+      actions: [{ label: key ? `Hindurchgehen (${key})` : 'Hindurchgehen', onPress: () => { rememberSpot(); onUsePortal(portalHere.id); }, data: { 'dorf-portal': portalHere.id } }],
+    });
+  }, [device, hudMode, onUsePortal, pin, portalHere, rememberSpot, tableGame]);
+  useEffect(() => {
+    if (!placeHere || tableGame || portalHere) {
+      pin('ort', null);
+      return;
+    }
+    const info = placeInfo?.(placeHere.id) ?? null;
+    const text = info?.text ?? placeHere.text ?? placeHere.name;
+    const actions = [
+      ...(placeHere.emotes ?? []).map((e) => ({ label: e.label, onPress: () => actionTriggerRef.current?.emote(e.id), data: { 'dorf-emote': e.id } })),
+      ...(info?.actions ?? []).map((a) => ({ label: a.label, onPress: () => { rememberSpot(); onPlaceAction?.(placeHere.id, a.id); }, data: { 'dorf-ort': placeHere.id, 'dorf-ort-aktion': a.id } })),
+    ];
+    pin('ort', { text, ...(actions.length > 0 ? { actions } : {}) });
+  }, [onPlaceAction, pin, placeHere, placeInfo, portalHere, rememberSpot, tableGame]);
   // Benutzen (#1843): solange eine Tür, ein Zauntor oder eine Falltür im Blick ist, steht der Knopf im Band.
   useEffect(() => {
     if (!hud.useTarget) {
@@ -4243,7 +4392,7 @@ export function KloetzchenWorldView({
               <button type="button" className="kzl-btn" data-action="social-menu" onClick={() => setSocial('main')}>
                 Sagen und Leute
               </button>
-              <button type="button" className="kzl-btn" data-action="calm-mode" aria-pressed={calm} onClick={() => setCalm(!calm)}>
+              <button type="button" className="kzl-btn" data-action="calm-mode" aria-pressed={calm} onClick={() => setCalm(!calmOwn)}>
                 {calm ? 'Ruhemodus: an' : 'Ruhemodus'}
               </button>
               {zusammen.group && (
@@ -4294,6 +4443,7 @@ export function KloetzchenWorldView({
           onBauDone={onBauDone}
           canBuildHere={canBuildHere}
           spawn={startXZ}
+          home={variant.spawn}
           worldId={variant.id}
           lobby={variant.lobby}
           bubble={bubble}
@@ -4389,7 +4539,7 @@ export function KloetzchenWorldView({
             view={social}
             setView={setSocial}
             calm={calm}
-            onToggleCalm={() => setCalm(!calm)}
+            onToggleCalm={() => setCalm(!calmOwn)}
             onPhrase={(id) => actionTriggerRef.current?.phrase(id)}
             people={people}
             hidden={hiddenPeople}
