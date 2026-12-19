@@ -3,6 +3,7 @@ import { BLOCK_ATLAS_TILES, computeBlockAtlasLayout } from './atlas';
 import {
   BLOCK_AIR,
   BLOCK_GLASS,
+  BLOCK_STONE,
   BLOCK_WATER,
   chunkIndex,
   getVoxelBlockDef,
@@ -19,6 +20,16 @@ import {
   type ChunkLightRegion,
 } from './light';
 import { isShapedBlock, shapeBoxes, shapeOf } from './shapes';
+import {
+  FLUID_FALLING,
+  FLUID_LEVEL_MASK,
+  FLUID_SOURCE_SURFACE,
+  fluidFieldHash,
+  fluidFieldIndex,
+  fluidSurfaceHeight,
+  flowLevels,
+  type ChunkFluidField,
+} from './wasser';
 
 /*
  * Greedy Mesher mit Face-Culling, Vertex-AO und Block-Atlas-UVs (#1611, W8 #1620).
@@ -45,6 +56,11 @@ export interface GreedySubMeshBuffers {
   colors: Float32Array;
   /** Licht je Ecke (#1842): Himmel und Block, je 0..1; ohne Lichtfeld überall (1, 0) wie bisher. */
   lights: Float32Array;
+  /**
+   * Nur im Wasser-Puffer (#1848), je Ecke 4 Werte: Schimmer-Laufrichtung in Kachel-UV je Sekunde (2), Anstieg der Ecke
+   * für das sichtbare Wachsen in Blöcken (1, 0 = steht schon) und Verzögerung in Sekunden (1).
+   */
+  flows?: Float32Array;
   indices: Uint32Array;
   quadCount: number;
   triangleCount: number;
@@ -59,11 +75,26 @@ export interface ChunkMeshData {
   lightHash?: number;
   /** Dauer der Lichtrechnung in Millisekunden (nur mit Licht, zum Messen). */
   lightMs?: number;
+  /** Wasserfeld (18³) für Physik und das nächste Wachsen – nur, wenn der Chunk Fließwasser hat (#1848). */
+  fluid?: ChunkFluidField;
+  /** Fingerabdruck des Wasserfelds (0 = kein Fließwasser; nur mit Wasser). */
+  fluidHash?: number;
+  /** Dauer der Wasserrechnung in Millisekunden (nur mit Wasser, zum Messen). */
+  fluidMs?: number;
 }
 
 /** Wie fein Licht in den Verschmelzungsschlüssel eingeht: 16 Stufen (genau) oder 8 (weniger Dreiecke). */
 export interface ChunkMeshOptions {
   lightLevels?: 16 | 8;
+  /** Licht aus dem Bereich rechnen (Standard: ja, sobald ein Bereich da ist). */
+  light?: boolean;
+  /** Fließwasser aus dem Bereich rechnen (3.B, #1848, Schalter `?wasser=1`). */
+  fluid?: boolean;
+  /**
+   * Wasserfeld des bisher gezeichneten Stands für das sichtbare Wachsen: Feld = Vergleich, `null` = vorher kein
+   * Fließwasser, fehlt = nicht animieren (Chunk neu geladen).
+   */
+  fluidFrom?: ChunkFluidField | null;
 }
 
 const ATLAS_LAYOUT = computeBlockAtlasLayout(BLOCK_ATLAS_TILES);
@@ -125,6 +156,8 @@ function isOpaqueAt(blocks: Uint8Array, neighbors: ChunkNeighborSlices | undefin
 }
 
 class MeshAcc {
+  constructor(readonly withFlow = false) {}
+  flw: number[] = [];
   pos: number[] = [];
   nrm: number[] = [];
   tuv: number[] = [];
@@ -151,6 +184,7 @@ class MeshAcc {
     ao: readonly [number, number, number, number],
     light: readonly [number, number, number, number, number, number, number, number],
     uvOverride?: readonly (readonly [number, number])[],
+    flow?: readonly number[],
   ): void {
     const base = this.pos.length / 3;
     const pts = [p0, p1, p2, p3] as const;
@@ -171,6 +205,10 @@ class MeshAcc {
       this.trect.push(u0, v0, uSize, vSize);
       this.col.push(tint[0] * k, tint[1] * k, tint[2] * k);
       this.lit.push(light[i * 2]!, light[i * 2 + 1]!);
+      if (this.withFlow) {
+        if (flow) this.flw.push(flow[i * 4]!, flow[i * 4 + 1]!, flow[i * 4 + 2]!, flow[i * 4 + 3]!);
+        else this.flw.push(0, 0, 0, 0);
+      }
     }
 
     // Diagonale anhand der AO-Helligkeit kippen, damit keine Schattenartefakte entstehen
@@ -190,6 +228,7 @@ class MeshAcc {
       tileRects: new Float32Array(this.trect),
       colors: new Float32Array(this.col),
       lights: new Float32Array(this.lit),
+      ...(this.withFlow ? { flows: new Float32Array(this.flw) } : {}),
       indices: new Uint32Array(this.idx),
       quadCount: this.quadCount,
       triangleCount: this.idx.length / 3,
@@ -206,6 +245,7 @@ function greedyLayer(
   worldOffset: readonly [number, number, number],
   light: ChunkLightField | null,
   lightLevels: number,
+  fluid: ChunkFluidField | null = null,
 ): void {
   const maskKey = new Array<string | null>(CHUNK_SIZE * CHUNK_SIZE).fill(null);
   const maskAo = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE * 4);
@@ -261,6 +301,8 @@ function greedyLayer(
         const neighborDef = getVoxelBlockDef(neighborId);
         if (waterPass) {
           if (neighborDef.opaque || neighborId === blockId) continue;
+          // Quelle neben Fließwasser (#1848): die Fläche läge mitten im Wasser.
+          if (fluid && blockId === BLOCK_WATER && (fluid[fluidFieldIndex(nCoord[0]!, nCoord[1]!, nCoord[2]!)]! & FLUID_LEVEL_MASK) > 0) continue;
         } else {
           if (neighborDef.opaque) continue;
         }
@@ -534,16 +576,212 @@ function shapePass(
   }
 }
 
+/** Block an einer lokalen Zelle (−1..16) aus dem 3 × 3 × 3-Bereich; fehlende Chunks unter dem Weltboden sind Stein, sonst Luft. */
+function regionBlockAt(region: ChunkLightRegion, x: number, y: number, z: number): number {
+  const dx = x < 0 ? -1 : x >= CHUNK_SIZE ? 1 : 0;
+  const dy = y < 0 ? -1 : y >= CHUNK_SIZE ? 1 : 0;
+  const dz = z < 0 ? -1 : z >= CHUNK_SIZE ? 1 : 0;
+  const slot = dx + 1 + (dy + 1) * 3 + (dz + 1) * 9;
+  const src = region.chunks[slot];
+  if (!src) return region.solidMissing[slot] ? BLOCK_STONE : BLOCK_AIR;
+  return src[chunkIndex(x - dx * CHUNK_SIZE, y - dy * CHUNK_SIZE, z - dz * CHUNK_SIZE)]!;
+}
+
+/** Wachsen (#1848): Verzögerung je Zelle in Sekunden und Dauer des Aufsteigens im Shader. */
+const GROW_STEP_S = 0.1;
+const GROW_MAX_DELAY_S = 1.5;
+const FLOW_TOP_SPEED = 0.8;
+const FLOW_FALL_SPEED = 1.2;
+
+/**
+ * Fließwasser (#1848): je Zelle mit Stufe kleine Flächen im Wasser-Puffer. Die Oberfläche liegt bei Stufe/8; Ecken nehmen
+ * das Mittel der anliegenden Zellen, deshalb passen Nachbarn ohne Spalt aneinander und Hänge entstehen von selbst.
+ * Fallendes Wasser füllt die Zelle. Nicht zusammenfassbar (jede Ecke kann anders hoch sein).
+ */
+function fluidPass(
+  acc: MeshAcc,
+  region: ChunkLightRegion,
+  worldOffset: readonly [number, number, number],
+  light: ChunkLightField | null,
+  lightLevels: number,
+  fluid: ChunkFluidField,
+  dist: Uint8Array,
+  from: ChunkFluidField | null | undefined,
+): void {
+  const lightStep = LIGHT_MAX / (lightLevels - 1);
+  const blockAt = (x: number, y: number, z: number) => regionBlockAt(region, x, y, z);
+  const rawOf = (field: ChunkFluidField | null, x: number, y: number, z: number): number => {
+    if (field) return field[fluidFieldIndex(x, y, z)]!;
+    return blockAt(x, y, z) === BLOCK_WATER ? 8 : 0;
+  };
+  const cur = (x: number, y: number, z: number) => fluid[fluidFieldIndex(x, y, z)]!;
+  const animate = from !== undefined;
+  const prevField = from ?? null;
+
+  /** Eckhöhe an der Zellecke (cx, cz) in Zeile y: Mittel der vier anliegenden Zellen. */
+  const cornerHeight = (get: (x: number, y: number, z: number) => number, cx: number, y: number, cz: number): number => {
+    let sum = 0;
+    let n = 0;
+    let source = false;
+    for (let k = 0; k < 4; k += 1) {
+      const x = cx - 1 + (k & 1);
+      const z = cz - 1 + (k >> 1);
+      const raw = get(x, y, z);
+      if ((raw & FLUID_LEVEL_MASK) > 0) {
+        if (y < CHUNK_SIZE && (get(x, y + 1, z) & FLUID_LEVEL_MASK) > 0) return 1;
+        const id = blockAt(x, y, z);
+        if (id === BLOCK_WATER) {
+          source = true;
+          sum += FLUID_SOURCE_SURFACE;
+        } else sum += fluidSurfaceHeight(raw);
+        n += 1;
+      } else if (blockAt(x, y, z) === BLOCK_AIR) {
+        n += 1;
+      }
+    }
+    const h = n > 0 ? sum / n : 0;
+    return source ? Math.max(h, FLUID_SOURCE_SURFACE) : h;
+  };
+
+  // Erster Durchgang: kleinste Strecke unter den neu gewachsenen Zellen (damit das Wachsen bei 0 beginnt).
+  let minDist = 255;
+  if (animate) {
+    for (let y = 0; y < CHUNK_SIZE; y += 1)
+      for (let z = 0; z < CHUNK_SIZE; z += 1)
+        for (let x = 0; x < CHUNK_SIZE; x += 1) {
+          const raw = cur(x, y, z);
+          if ((raw & FLUID_LEVEL_MASK) === 0 || blockAt(x, y, z) !== BLOCK_AIR) continue;
+          if (rawOf(prevField, x, y, z) !== raw) minDist = Math.min(minDist, dist[fluidFieldIndex(x, y, z)]!);
+        }
+  }
+
+  const prevGet = (x: number, y: number, z: number) => rawOf(prevField, x, y, z);
+  const app = getVoxelFaceAppearance(BLOCK_WATER, 2);
+  const rect = ATLAS_LAYOUT.tiles[app.tile];
+
+  for (let y = 0; y < CHUNK_SIZE; y += 1) {
+    for (let z = 0; z < CHUNK_SIZE; z += 1) {
+      for (let x = 0; x < CHUNK_SIZE; x += 1) {
+        const raw = cur(x, y, z);
+        const lvl = raw & FLUID_LEVEL_MASK;
+        if (lvl === 0 || blockAt(x, y, z) !== BLOCK_AIR) continue;
+        const falling = (raw & FLUID_FALLING) !== 0;
+        const wetAbove = (cur(x, y + 1, z) & FLUID_LEVEL_MASK) > 0;
+
+        // Laufrichtung des Schimmers auf der Oberfläche: zur niedrigeren Stufe bzw. zur Kante.
+        let fx = 0;
+        let fz = 0;
+        if (!falling) {
+          for (let d = 0; d < 4; d += 1) {
+            const dx = d === 0 ? 1 : d === 1 ? -1 : 0;
+            const dz = d === 2 ? 1 : d === 3 ? -1 : 0;
+            const id = blockAt(x + dx, y, z + dz);
+            let other: number;
+            if (id === BLOCK_WATER) other = 8;
+            else if (id !== BLOCK_AIR) continue;
+            else {
+              const nr = cur(x + dx, y, z + dz);
+              other = nr & FLUID_LEVEL_MASK;
+              if ((nr & FLUID_FALLING) !== 0 || (other === 0 && blockAt(x + dx, y - 1, z + dz) === BLOCK_AIR)) other = -1;
+            }
+            fx += dx * (lvl - other);
+            fz += dz * (lvl - other);
+          }
+          const len = Math.hypot(fx, fz);
+          if (len > 1e-6) {
+            fx /= len;
+            fz /= len;
+          } else {
+            fx = 0;
+            fz = 0;
+          }
+        }
+
+        let delay = 0;
+        if (animate && prevGet(x, y, z) !== raw) delay = Math.min(GROW_MAX_DELAY_S, Math.max(0, (dist[fluidFieldIndex(x, y, z)]! - minDist) * GROW_STEP_S));
+
+        let sky = 1;
+        let blk = 0;
+        if (light) {
+          const cell = light[lightFieldIndex(x, y, z)]!;
+          sky = (Math.round((cell >> 4) / lightStep) * lightStep) / LIGHT_MAX;
+          blk = (Math.round((cell & 15) / lightStep) * lightStep) / LIGHT_MAX;
+        }
+        const lit = [sky, blk, sky, blk, sky, blk, sky, blk] as const;
+        const ox = worldOffset[0] + x;
+        const oy = worldOffset[1] + y;
+        const oz = worldOffset[2] + z;
+
+        for (const face of FACES) {
+          const n = [x, y, z];
+          n[face.axis] += face.sign;
+          const nid = blockAt(n[0]!, n[1]!, n[2]!);
+          if (getVoxelBlockDef(nid).opaque) continue;
+          if ((cur(n[0]!, n[1]!, n[2]!) & FLUID_LEVEL_MASK) > 0) continue;
+          if (face.dir === 2 && wetAbove) continue;
+          const pts: [number, number, number][] = [];
+          const uvs: [number, number][] = [];
+          const flow: number[] = [];
+          const scroll: readonly [number, number] =
+            face.dir === 2 ? [-fx * FLOW_TOP_SPEED, fz * FLOW_TOP_SPEED] : falling && face.axis !== 1 ? [0, FLOW_FALL_SPEED] : [0, 0];
+          for (const [cu, cv] of [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+            [0, 1],
+          ] as const) {
+            const p = [0, 0, 0];
+            p[face.axis] = face.sign > 0 ? 1 : 0;
+            p[face.uAxis] = face.uSign > 0 ? cu : 1 - cu;
+            p[face.vAxis] = face.vSign > 0 ? cv : 1 - cv;
+            let py = p[1]!;
+            let rise = 0;
+            if (py === 1) {
+              py = cornerHeight(cur, x + p[0]!, y, z + p[2]!);
+              if (animate) rise = py - cornerHeight(prevGet, x + p[0]!, y, z + p[2]!);
+            }
+            pts.push([ox + p[0]!, oy + py, oz + p[2]!]);
+            uvs.push(face.axis === 1 ? [cu, cv] : [cu, face.vAxis === 1 ? py : cv]);
+            flow.push(scroll[0], scroll[1], rise, delay);
+          }
+          const normal: [number, number, number] = [0, 0, 0];
+          normal[face.axis] = face.sign;
+          acc.pushQuad(
+            pts[0]!,
+            pts[1]!,
+            pts[2]!,
+            pts[3]!,
+            normal,
+            1,
+            1,
+            rect.u0,
+            rect.v0,
+            rect.u1 - rect.u0,
+            rect.v1 - rect.v0,
+            app.tint,
+            face.shade,
+            [3, 3, 3, 3],
+            lit,
+            uvs,
+            flow,
+          );
+        }
+      }
+    }
+  }
+}
+
 /** Erstellt Greedy-Mesh-Puffer für einen 16×16×16-Chunk in Weltkoordinaten. */
 export function buildChunkMeshData(
   chunk: ChunkData,
   neighbors?: ChunkNeighborSlices,
   light: ChunkLightField | null = null,
   options: ChunkMeshOptions = {},
+  water: { region: ChunkLightRegion; field: ChunkFluidField; dist: Uint8Array } | null = null,
 ): ChunkMeshData {
   const lightLevels = options.lightLevels ?? 16;
   const opaqueAcc = new MeshAcc();
-  const waterAcc = new MeshAcc();
+  const waterAcc = new MeshAcc(true);
   const worldOffset: [number, number, number] = [
     chunk.coord[0] * CHUNK_SIZE,
     chunk.coord[1] * CHUNK_SIZE,
@@ -552,9 +790,10 @@ export function buildChunkMeshData(
 
   for (const face of FACES) {
     greedyLayer(opaqueAcc, chunk.blocks, neighbors, face, false, worldOffset, light, lightLevels);
-    greedyLayer(waterAcc, chunk.blocks, neighbors, face, true, worldOffset, light, lightLevels);
+    greedyLayer(waterAcc, chunk.blocks, neighbors, face, true, worldOffset, light, lightLevels, water?.field ?? null);
   }
   shapePass(opaqueAcc, chunk, neighbors, worldOffset, light, lightLevels);
+  if (water) fluidPass(waterAcc, water.region, worldOffset, light, lightLevels, water.field, water.dist, options.fluidFrom);
 
   return {
     coord: chunk.coord,
@@ -564,9 +803,12 @@ export function buildChunkMeshData(
   };
 }
 
+const now = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
 /**
- * Baut einen Chunk mit Licht (#1842): rechnet das Lichtfeld aus dem 3 × 3 × 3-Bereich und meshet mit `aLight`.
- * Ohne Bereich wie bisher (volles Himmelslicht). So arbeiten Worker und Sync-Rückfall gleich.
+ * Baut einen Chunk mit Licht (#1842) und Fließwasser (#1848): rechnet aus dem 3 × 3 × 3-Bereich das Lichtfeld
+ * (`options.light`, Standard an) und die Wasserstufen (`options.fluid`) und meshet damit. Ohne Bereich wie bisher (volles
+ * Himmelslicht, stehendes Wasser). So arbeiten Worker und Sync-Rückfall gleich.
  */
 export function buildLitChunkMeshData(
   chunk: ChunkData,
@@ -575,12 +817,30 @@ export function buildLitChunkMeshData(
   options: ChunkMeshOptions = {},
 ): ChunkMeshData {
   if (!region) return buildChunkMeshData(chunk, neighbors, null, options);
-  const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
-  const field = computeChunkLight(region);
-  const t1 = typeof performance !== 'undefined' ? performance.now() : Date.now();
-  const mesh = buildChunkMeshData(chunk, neighborSlicesFromRegion(region), field, options);
-  mesh.lightHash = lightFieldHash(field);
-  mesh.lightMs = t1 - t0;
+  let field: ChunkLightField | null = null;
+  let lightMs = 0;
+  if (options.light !== false) {
+    const t0 = now();
+    field = computeChunkLight(region);
+    lightMs = now() - t0;
+  }
+  let water: { region: ChunkLightRegion; field: ChunkFluidField; dist: Uint8Array } | null = null;
+  let fluidMs = 0;
+  if (options.fluid) {
+    const t0 = now();
+    const flow = flowLevels(region);
+    fluidMs = now() - t0;
+    if (flow.flowing > 0) water = { region, field: flow.field, dist: flow.dist };
+  }
+  const mesh = buildChunkMeshData(chunk, neighborSlicesFromRegion(region), field, options, water);
+  if (field) {
+    mesh.lightHash = lightFieldHash(field);
+    mesh.lightMs = lightMs;
+  }
+  if (options.fluid) {
+    mesh.fluidHash = fluidFieldHash(water?.field);
+    mesh.fluidMs = fluidMs;
+    if (water) mesh.fluid = water.field;
+  }
   return mesh;
 }
-

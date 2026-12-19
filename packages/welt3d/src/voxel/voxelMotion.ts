@@ -22,6 +22,7 @@ import type { WorldInput } from '../light/types';
 import { getVoxelBlockDef } from './chunks';
 import { shapeOf, voxelAabbCollides, voxelCollisionBoxesIn, voxelPointCollides } from './shapes';
 import { stepVoxelCharacter, type VoxelBlockQuery, type VoxelCharacterState } from './voxelPhysics';
+import { pointInFluid } from './wasser';
 
 /*
  * Bewegung in der Blockwelt mit dem Kern der Charakterphysik (Welten M7, Klötzchenland):
@@ -79,7 +80,9 @@ const solidAt = (getBlock: VoxelBlockQuery, x: number, y: number, z: number): bo
 function isBodyInWater(x: number, y: number, z: number, getBlock: VoxelBlockQuery): boolean {
   const bx = Math.floor(x);
   const bz = Math.floor(z);
-  return getVoxelBlockDef(getBlock(bx, Math.floor(y + 0.15), bz)).liquid || getVoxelBlockDef(getBlock(bx, Math.floor(y + 0.9), bz)).liquid;
+  if (getVoxelBlockDef(getBlock(bx, Math.floor(y + 0.15), bz)).liquid || getVoxelBlockDef(getBlock(bx, Math.floor(y + 0.9), bz)).liquid) return true;
+  // Fließwasser (#1848): nur unter seiner Oberfläche – knöcheltiefes Wasser lässt weiter laufen.
+  return !!getBlock.fluid && (pointInFluid(getBlock, x, y + 0.15, z) || pointInFluid(getBlock, x, y + 0.9, z));
 }
 
 function collides(x: number, y: number, z: number, r: number, h: number, getBlock: VoxelBlockQuery, ignoreShapes = false): boolean {

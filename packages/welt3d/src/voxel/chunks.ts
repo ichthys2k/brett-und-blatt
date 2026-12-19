@@ -1561,6 +1561,8 @@ function applyPlayground(blocks: Uint8Array, baseX: number, baseY: number, baseZ
 /** Blockabfrage mit Zustand (#1843): wie `VoxelBlockQuery` in `voxelPhysics.ts`, hier immer mit `meta`. */
 export type VoxelGridQuery = ((wx: number, wy: number, wz: number) => number) & {
   meta: (wx: number, wy: number, wz: number) => number;
+  /** Abgeleitetes Fließwasser (3.B, #1848), 0 ohne Wasserfeld. */
+  fluid: (wx: number, wy: number, wz: number) => number;
 };
 
 export function isValidVoxelMeta(meta: unknown): meta is number {
@@ -1641,6 +1643,7 @@ export class VoxelWorldGrid {
     for (const [key, chunk] of this.chunks) {
       if (!keep(chunk.coord)) {
         this.chunks.delete(key);
+        this.fluidFields.delete(key);
         removed.push(chunk.coord);
       }
     }
@@ -1686,6 +1689,39 @@ export class VoxelWorldGrid {
     return chunk?.meta?.[idx] ?? 0;
   }
 
+  /**
+   * Abgeleitete Wasserfelder je Chunk (3.B, #1848; 18³ mit Rand wie `ChunkFluidField`), nur für Chunks mit Fließwasser.
+   * Kommen aus dem Mesher-Worker; nicht gespeichert, nicht im Netz.
+   */
+  private readonly fluidFields = new Map<string, Uint8Array>();
+
+  setFluidField(coord: ChunkCoord, field: Uint8Array | null | undefined): void {
+    const key = chunkKey(coord);
+    if (field) this.fluidFields.set(key, field);
+    else this.fluidFields.delete(key);
+  }
+
+  getFluidField(coord: ChunkCoord): Uint8Array | undefined {
+    return this.fluidFields.get(chunkKey(coord));
+  }
+
+  clearFluidFields(): void {
+    this.fluidFields.clear();
+  }
+
+  /** Wasserbyte (Stufe, Bit 4 fällt) an einer Weltzelle; 0 ohne Fließwasser. */
+  getFluid(wx: number, wy: number, wz: number): number {
+    if (this.fluidFields.size === 0) return 0;
+    const { coord, idx } = worldToChunkCoord(wx, wy, wz);
+    const field = this.fluidFields.get(chunkKey(coord));
+    if (!field) return 0;
+    const lx = idx & 15;
+    const lz = (idx >> 4) & 15;
+    const ly = (idx >> 8) & 15;
+    const n = CHUNK_SIZE + 2;
+    return field[((ly + 1) * n + (lz + 1)) * n + (lx + 1)] ?? 0;
+  }
+
   private query: VoxelGridQuery | null = null;
 
   /**
@@ -1696,6 +1732,7 @@ export class VoxelWorldGrid {
     if (!this.query) {
       const q = ((wx: number, wy: number, wz: number) => this.getBlock(wx, wy, wz)) as VoxelGridQuery;
       q.meta = (wx: number, wy: number, wz: number) => this.getMeta(wx, wy, wz);
+      q.fluid = (wx: number, wy: number, wz: number) => this.getFluid(wx, wy, wz);
       this.query = q;
     }
     return this.query;

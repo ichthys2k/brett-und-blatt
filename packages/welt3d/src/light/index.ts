@@ -36,6 +36,7 @@ export * from '../voxel/biome';
 export * from '../voxel/strukturen';
 export * from '../voxel/greedyMesher';
 export * from '../voxel/light';
+export * from '../voxel/wasser';
 export * from '../voxel/voxelPhysics';
 export * from '../voxel/shapes';
 export * from '../voxel/voxelMotion';

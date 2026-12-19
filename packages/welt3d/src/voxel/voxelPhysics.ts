@@ -1,5 +1,6 @@
 import type { Vec3, WorldInput } from '../light/types';
 import { BLOCK_WATER, getVoxelBlockDef } from './chunks';
+import { fluidCurrentAt, pointInFluid } from './wasser';
 import { neighborQueryAt, rayHitsShape, shapeBoxes, shapeOf, voxelAabbCollides, voxelCollisionBoxesIn } from './shapes';
 
 /*
@@ -13,6 +14,11 @@ import { neighborQueryAt, rayHitsShape, shapeBoxes, shapeOf, voxelAabbCollides, 
  */
 export type VoxelBlockQuery = ((wx: number, wy: number, wz: number) => number) & {
   meta?: (wx: number, wy: number, wz: number) => number;
+  /**
+   * Abgeleitetes Fließwasser (3.B, #1848): Byte aus `ChunkFluidField` (Bits 0–3 Stufe, Bit 4 fällt) für eine Luftzelle;
+   * fehlt = kein Fließwasser (Schalter aus).
+   */
+  fluid?: (wx: number, wy: number, wz: number) => number;
 };
 
 export interface VoxelRaycastHit {
@@ -264,12 +270,15 @@ export function wouldBlockOverlapPlayer(
   return px1 > bx && px0 < bx + 1 && py1 > by && py0 < by + 1 && pz1 > bz && pz0 < bz + 1;
 }
 
-function isBodyInWater(x: number, y: number, z: number, getBlock: VoxelBlockQuery): boolean {
+/** Im Wasser: Füße oder Hüfte in einer Quelle oder unter der Oberfläche von Fließwasser (#1848). */
+export function isBodyInWater(x: number, y: number, z: number, getBlock: VoxelBlockQuery): boolean {
   const bx = Math.floor(x);
   const bz = Math.floor(z);
   const feet = getBlock(bx, Math.floor(y + 0.15), bz);
   const waist = getBlock(bx, Math.floor(y + 0.9), bz);
-  return feet === BLOCK_WATER || waist === BLOCK_WATER;
+  if (feet === BLOCK_WATER || waist === BLOCK_WATER) return true;
+  if (!getBlock.fluid) return false;
+  return pointInFluid(getBlock, x, y + 0.15, z) || pointInFluid(getBlock, x, y + 0.9, z);
 }
 
 /** Deterministischer AABB-Sweep-Schritt mit Laufen, Springen, Coyote-Time und Schwimmen. */
@@ -312,8 +321,10 @@ export function stepVoxelCharacter(
   const dirZ = -sinY * mx - cosY * mz;
   const speed = inWater ? swimSpeed : input.sprintHeld ? sprintSpeed : walkSpeed;
 
-  const targetVx = dirX * speed;
-  const targetVz = dirZ * speed;
+  // Strömung im Fließwasser (#1848): schiebt leicht waagerecht mit, nie nach unten.
+  const current = inWater ? fluidCurrentAt(getBlock, prev.pos[0], prev.pos[1] + 0.15, prev.pos[2]) : ([0, 0] as const);
+  const targetVx = dirX * speed + current[0];
+  const targetVz = dirZ * speed + current[1];
   const accel = prev.grounded ? 18 : inWater ? 8 : 10;
   const blend = Math.min(1, accel * safeDt);
   let vx = prev.vel[0] + (targetVx - prev.vel[0]) * blend;

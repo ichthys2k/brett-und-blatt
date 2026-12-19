@@ -282,3 +282,45 @@ describe('Voxel-Bewegung mit festem Schritt (Welten M7)', () => {
   });
 });
 
+describe('Schwimmen in Fließwasser (Welten-Ausbau 3.B, #1848)', () => {
+  /** Rinne entlang +X auf dem Boden (Füße auf y = 1) mit Fließwasser der Stufe `level(x)` in Zeile y = 1. */
+  function stream(level: (x: number) => number) {
+    const gb = world() as VoxelBlockQuery;
+    gb.fluid = (x, y) => (y === 1 || y === 2 ? level(x) : 0);
+    return gb;
+  }
+
+  it('tiefes Fließwasser gilt als Wasser, die Strömung schiebt waagerecht mit, nie nach unten', () => {
+    // Zwei Zeilen fallendes Wasser (16 = fällt): Körper ganz im Wasser, aber ohne Strömung.
+    const falling = world() as VoxelBlockQuery;
+    falling.fluid = (_x, y) => (y === 1 || y === 2 ? 8 | 16 : 0);
+    const f = run(createVoxelCharacterState([0.5, 1.2, 0.5]), 30, () => idle, falling).s;
+    expect(f.inWater).toBe(true);
+    expect(Math.abs(f.pos[0] - 0.5)).toBeLessThan(1e-6);
+    // Gefälle nach +X: Stufe 7 bei x = 0, 6 bei x = 1 …
+    const gb = world() as VoxelBlockQuery;
+    gb.fluid = (x, y) => (y === 1 ? Math.max(1, 7 - Math.floor(x)) : y === 2 ? 8 | 16 : 0);
+    const s0 = createVoxelCharacterState([0.5, 1.2, 0.5]);
+    const r = run(s0, 60, () => idle, gb);
+    expect(r.s.inWater).toBe(true);
+    expect(r.s.pos[0]).toBeGreaterThan(0.9);
+    expect(r.s.pos[0]).toBeLessThan(0.5 + 1.2);
+    expect(Math.abs(r.s.pos[2] - 0.5)).toBeLessThan(1e-6);
+    // Niemand wird hinuntergedrückt: nie schneller nach unten als im stehenden Wasser (Grenze 3,2 m/s).
+    for (const t of r.trace) expect(t.vel[1]).toBeGreaterThanOrEqual(-3.2);
+  });
+
+  it('knöcheltiefes Fließwasser lässt einen weiter laufen (kein Schwimmen)', () => {
+    const gb = stream(() => 1);
+    const s = settle([0.5, 1.5, 0.5], gb);
+    expect(s.inWater).toBe(false);
+    expect(s.grounded).toBe(true);
+  });
+
+  it('Auftauchen geht auch im Fließwasser (niemand ertrinkt)', () => {
+    const gb = stream(() => 7);
+    const up = { ...idle, jumpHeld: true };
+    const r = run(createVoxelCharacterState([0.5, 1.0, 0.5]), 40, () => up, gb);
+    expect(r.trace.some((t) => t.vel[1] > 1)).toBe(true);
+  });
+});

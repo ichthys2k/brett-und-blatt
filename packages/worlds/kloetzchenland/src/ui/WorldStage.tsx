@@ -111,7 +111,7 @@ import {
   type WorldVrStore,
   VoiceMarks,
 } from '@brett-und-blatt/welt3d';
-import { CHUNK_SIZE, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, WorldMessageBudget, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
+import { CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, WorldMessageBudget, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
@@ -205,6 +205,7 @@ import {
 } from '../zaehmen';
 import { bewohnerById, bewohnerEventName, bewohnerLine, gibAuftrag, tausche, tauschText } from '../bewohner';
 import { LIGHT_SWITCH_KEY, NIGHT_BRIGHTER_KEY, lightEnabled, minLightOf } from '../licht';
+import { WATER_SWITCH_KEY, waterEnabled } from '../wasser';
 import {
   DAY_NIGHT_SWITCH_KEY,
   DAY_SYNC_INTERVAL_MS,
@@ -303,6 +304,12 @@ function approachAngle(current: number, target: number, alpha: number): number {
 
 /** Abstand zweier Bau-Stapel online: 64 Blöcke bei 120 Blöcken je Sekunde (Server `WORLD_BLOCKS_PER_SECOND`), mit Reserve. */
 const STEMPEL_BAU_INTERVAL_MS = 550;
+
+/** Ruft `onFrame` einmal je Bild auf (innerhalb der Canvas). */
+function FrameHook({ onFrame }: { onFrame: () => void }): null {
+  useFrame(() => onFrame());
+  return null;
+}
 
 function neighborSlicesOf(grid: VoxelWorldGrid, coord: ChunkCoord): ChunkNeighborSlices {
   const [cx, cy, cz] = coord;
@@ -1481,6 +1488,9 @@ export function KloetzchenStage({
   const animals = animalsSwitch || taming;
   const life = useMemo(() => createLifeShared(), []);
   const voxelLight = useMemo(() => readSwitch(LIGHT_SWITCH_KEY, lightEnabled), [readSwitch]);
+  // Fließendes Wasser (3.B, #1848): berechnetes Gleichgewicht im Mesher-Worker, ohne Netzverkehr.
+  const voxelWater = useMemo(() => readSwitch(WATER_SWITCH_KEY, waterEnabled), [readSwitch]);
+  const needsRegion = voxelLight || voxelWater;
   const ownDaySync = useMemo(() => new DaySync(), []);
   const daySync = daySyncProp ?? ownDaySync;
   const ownEmoteRef = useRef<{ action: string; until: number } | null>(null);
@@ -1648,7 +1658,11 @@ export function KloetzchenStage({
 
   /** Fingerabdruck des Lichts je gezeichnetem Chunk (#1842): Nachbarn ohne neues Licht werden nicht neu gebaut. */
   const lightHashRef = useRef(new Map<string, number>());
-  const meshChunkList = useCallback((coords: readonly ChunkCoord[], lightOnly = false) => {
+  /** Ebenso für das Fließwasser (#1848); 0 = kein Fließwasser. Ein Eintrag heißt: schon einmal gezeichnet. */
+  const fluidHashRef = useRef(new Map<string, number>());
+  /** Wasser-Neuberechnungen, über Bilder verteilt (höchstens 2000 Zellen je Bild). */
+  const fluidQueueRef = useRef(new FluidUpdateQueue());
+  const meshChunkList = useCallback((coords: readonly ChunkCoord[], checkOnly = false) => {
     const pool = poolRef.current;
     const grid = gridRef.current;
     if (!pool) return;
@@ -1659,34 +1673,68 @@ export function KloetzchenStage({
       seen.add(key);
       const chunk = grid.getChunk(coord);
       if (!chunk) continue;
-      const region = voxelLight ? collectLightRegion(coord, (c) => grid.getChunk(c), grid.bounds.minCy, grid.bounds.maxCy) : null;
-      const known = lightHashRef.current.get(key);
-      if (lightOnly && known === undefined) continue;
+      const region = needsRegion ? collectLightRegion(coord, (c) => grid.getChunk(c), grid.bounds.minCy, grid.bounds.maxCy) : null;
+      const knownLight = lightHashRef.current.get(key);
+      const knownFluid = fluidHashRef.current.get(key);
+      const meshedBefore = voxelWater ? knownFluid !== undefined : knownLight !== undefined;
+      if (checkOnly && !meshedBefore) continue;
+      // Wachsen nur nach einer Änderung, nicht beim ersten Laden eines Chunks.
+      const fluidFrom = voxelWater && meshedBefore ? (grid.getFluidField(coord) ?? null) : undefined;
       pool.requestMesh(
         chunk,
         neighborSlicesOf(grid, coord),
         (meshData) => {
           if (meshData.lightHash !== undefined) lightHashRef.current.set(key, meshData.lightHash);
+          if (voxelWater) {
+            const before = fluidHashRef.current.get(key);
+            const after = meshData.fluidHash ?? 0;
+            fluidHashRef.current.set(key, after);
+            gridRef.current.setFluidField(coord, meshData.fluid ?? null);
+            // Anderes Wasser kann über die Chunkgrenze weiterlaufen: Nachbarn prüfen (bis nichts mehr wechselt).
+            if (before !== undefined && before !== after) {
+              const b = gridRef.current.bounds;
+              for (let dz = -1; dz <= 1; dz += 1)
+                for (let dy = -1; dy <= 1; dy += 1)
+                  for (let dx = -1; dx <= 1; dx += 1) {
+                    if (dx === 0 && dy === 0 && dz === 0) continue;
+                    const n: ChunkCoord = [coord[0] + dx, coord[1] + dy, coord[2] + dz];
+                    if (n[1] < b.minCy || n[1] > b.maxCy || !gridRef.current.getChunk(n)) continue;
+                    fluidQueueRef.current.add(n);
+                  }
+            }
+          }
           setChunkMeshes((prev) => ({
             ...prev,
             [key]: meshData,
           }));
         },
-        { region, ...(lightOnly && known !== undefined ? { unlessLightHash: known } : {}) },
+        {
+          region,
+          mesh: { light: voxelLight, fluid: voxelWater, ...(fluidFrom !== undefined ? { fluidFrom } : {}) },
+          ...(checkOnly && voxelLight && knownLight !== undefined ? { unlessLightHash: knownLight } : {}),
+          ...(checkOnly && voxelWater ? { unlessFluidHash: knownFluid ?? 0 } : {}),
+        },
       );
     }
-  }, [voxelLight]);
+  }, [needsRegion, voxelLight, voxelWater]);
 
   /**
    * Nach Blockänderungen: die betroffenen Chunks neu bauen und, mit Licht, die Nachbarn in Lichtreichweite prüfen.
    * Neu gebaut wird von denen nur, wessen Licht sich wirklich ändert (Abgleich im Worker über den Fingerabdruck).
+   * Mit Wasser (#1848) kommen die Chunks im Umkreis von 8 Blöcken in die Warteschlange, die je Bild ein Budget abarbeitet.
    */
   const meshAfterDeltas = useCallback(
     (dirty: readonly ChunkCoord[], deltas: readonly VoxelDeltaTuple[]) => {
       meshChunkList(dirty);
-      if (!voxelLight || deltas.length === 0) return;
+      if (deltas.length === 0) return;
       const grid = gridRef.current;
       const done = new Set(dirty.map((c) => chunkKey(c)));
+      if (voxelWater) {
+        for (const [cx, cy, cz, idx] of deltas) {
+          fluidQueueRef.current.noteChange(cx * CHUNK_SIZE + (idx & 15), cy * CHUNK_SIZE + ((idx >> 8) & 15), cz * CHUNK_SIZE + ((idx >> 4) & 15), grid.bounds, done);
+        }
+      }
+      if (!voxelLight) return;
       const extra = new Map<string, ChunkCoord>();
       for (const [cx, cy, cz, idx] of deltas) {
         const wx = cx * CHUNK_SIZE + (idx & 15);
@@ -1699,8 +1747,15 @@ export function KloetzchenStage({
       }
       if (extra.size > 0) meshChunkList([...extra.values()], true);
     },
-    [meshChunkList, voxelLight],
+    [meshChunkList, voxelLight, voxelWater],
   );
+
+  /** Je Bild: Wasser-Neuberechnungen im Budget (#1848). */
+  const onFluidFrame = useCallback(() => {
+    const q = fluidQueueRef.current;
+    if (q.size === 0) return;
+    meshChunkList(q.take(), true);
+  }, [meshChunkList]);
 
   const rebuildFromDoc = useCallback(
     (nextDoc: KloetzchenDocument) => {
@@ -1714,10 +1769,16 @@ export function KloetzchenStage({
         st.cz = Number.NaN;
         st.queue = [];
         st.meshed.clear();
+        lightHashRef.current.clear();
+        fluidHashRef.current.clear();
+        fluidQueueRef.current.clear();
         setChunkMeshes({});
         return;
       }
       gridRef.current = new VoxelWorldGrid(nextDoc.seed, DEFAULT_VOXEL_WORLD_BOUNDS, nextDoc.deltas, { gen: genOfDoc(nextDoc) });
+      lightHashRef.current.clear();
+      fluidHashRef.current.clear();
+      fluidQueueRef.current.clear();
       meshChunkList(enumerateChunkCoords(DEFAULT_VOXEL_WORLD_BOUNDS));
     },
     [meshChunkList, streaming],
@@ -1739,6 +1800,7 @@ export function KloetzchenStage({
           for (const c of removed) {
             st.meshed.delete(chunkKey(c));
             lightHashRef.current.delete(chunkKey(c));
+            fluidHashRef.current.delete(chunkKey(c));
           }
           setChunkMeshes((prev) => {
             const next: Record<string, ChunkMeshData> = {};
@@ -1754,8 +1816,8 @@ export function KloetzchenStage({
         if (st.meshed.has(key) || !streamKeeps(c, st.cx, st.cz)) continue;
         // Nachbarn laden, damit die Außenflächen des Chunks richtig weggelassen werden.
         grid.ensureChunk(c);
-        // Mit Licht braucht die Rechnung alle 26 Nachbarn (3 × 3 × 3, #1842).
-        if (voxelLight) {
+        // Mit Licht oder Wasser braucht die Rechnung alle 26 Nachbarn (3 × 3 × 3, #1842, #1848).
+        if (needsRegion) {
           for (let dz = -1; dz <= 1; dz += 1) for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) grid.ensureChunk([c[0] + dx, c[1] + dy, c[2] + dz]);
         }
         for (const n of [
@@ -1774,7 +1836,7 @@ export function KloetzchenStage({
         budget -= 1;
       }
     },
-    [meshChunkList, streaming, voxelLight],
+    [meshChunkList, streaming, needsRegion],
   );
 
   // Mesher-Pool aufbauen und alle 18 Start-Chunks meshen
@@ -2697,6 +2759,7 @@ export function KloetzchenStage({
           onRequestRenderFrame={() => {}}
           onYawBumpRef={onYawBumpRef}
         />
+        {voxelWater && <FrameHook onFrame={onFluidFrame} />}
         <WorldVrBridge store={vr} />
         {vrPresenting && xrHud && (
           <Suspense fallback={null}>

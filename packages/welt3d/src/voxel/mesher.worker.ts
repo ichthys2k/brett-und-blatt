@@ -4,7 +4,8 @@ import type { ChunkData } from '../light/types';
 
 /*
  * Web Worker für asynchrones Voxel-Greedy-Meshing (#1611, W8 #1620).
- * Mit Lichtbereich (`region`, 3 × 3 × 3 Chunks, #1842) rechnet er zuerst das Licht und meshet dann mit `aLight`.
+ * Mit Lichtbereich (`region`, 3 × 3 × 3 Chunks, #1842) rechnet er zuerst das Licht und meshet dann mit `aLight`;
+ * mit `options.fluid` (#1848) rechnet er aus demselben Bereich auch das Fließwasser und schickt dessen Feld mit zurück.
  * Überträgt erzeugte Vertex-/Index-Puffer per Zero-Copy Transferable zurück.
  */
 
@@ -37,7 +38,9 @@ if (workerScope && typeof workerScope.postMessage === 'function') {
     const transfers: Transferable[] = [];
     for (const sub of [meshData.opaque, meshData.water]) {
       transfers.push(sub.positions.buffer, sub.normals.buffer, sub.tileUvs.buffer, sub.tileRects.buffer, sub.colors.buffer, sub.lights.buffer, sub.indices.buffer);
+      if (sub.flows) transfers.push(sub.flows.buffer);
     }
+    if (meshData.fluid) transfers.push(meshData.fluid.buffer);
     workerScope.postMessage(
       {
         jobId: req.jobId,
