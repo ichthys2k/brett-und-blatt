@@ -209,3 +209,14 @@ describe('Tierbegleiter als Text für den Briefkasten', () => {
     }
   });
 });
+
+describe('Passtier als Text (#1771)', () => {
+  it('rundet ein Tier ohne Verlust ab und lehnt Fremdes ab', async () => {
+    const { petCodeOf, parsePetCode, figureForPetCode, DEFAULT_FIGURE } = await import('../src');
+    const fox = { ...DEFAULT_FIGURE, pet: { ...DEFAULT_FIGURE.pet, kind: 'fuchs', fur: 3, pattern: 'punkte' as const } };
+    expect(petCodeOf(fox)).toBe('fuchs.3.punkte');
+    expect(figureForPetCode('fuchs.3.punkte')!.pet).toMatchObject({ kind: 'fuchs', fur: 3, pattern: 'punkte' });
+    expect(petCodeOf({ ...fox, pet: { ...fox.pet, kind: 'keins' } })).toBeNull();
+    for (const bad of ['keins.1.keins', 'drache9.1.keins', 'fuchs.10.keins', 'fuchs.1.x', 'fuchs.1', 'a.b.c.d', 5, undefined, 'x'.repeat(60)]) expect(parsePetCode(bad)).toBeNull();
+  });
+});

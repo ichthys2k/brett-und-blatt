@@ -99,3 +99,15 @@ describe('Testliste FREIGABEN_TEST (#1359)', () => {
     expect(featuresAnswer(new Set(), test, undefined).test).toEqual([]);
   });
 });
+
+describe('Passtiere der Klasse (#1771)', () => {
+  it('„seen“ geht nur mit dem Schalter stillarbeit-klassentiere', () => {
+    expect(classFeatureBlocked({ action: 'seen', pet: 'fuchs.-1.punkte' }, {}, () => false)).toBe('stillarbeit-klassentiere');
+    expect(classFeatureBlocked({ action: 'seen', pet: 'fuchs.-1.punkte' }, {}, (f) => f === 'stillarbeit-klassentiere')).toBeNull();
+  });
+
+  it('ist ohne FREIGABEN aus und über die Testliste einer Klasse an', () => {
+    expect(featureOnFor(featuresFromEnv(''), testCodesFromEnv('🐶🐱🦊🐻🐸🐧'), 'stillarbeit-klassentiere', ['🐶🐱🦊🐻🐸🐧'])).toBe(true);
+    expect(featureOnFor(featuresFromEnv('briefkasten-pass,stillarbeit-mikrofon'), testCodesFromEnv('🐶🐱🦊🐻🐸🐧'), 'stillarbeit-klassentiere', ['🐱🐱🐱🐱🐱🐱'])).toBe(false);
+  });
+});

@@ -7,7 +7,7 @@ import { currentArchiveLink, fetchArchive, publishArchive } from './archiveShare
 import { generateLeadKeys, openProgress, sealProgress, type LeadKeyPair } from './classCrypto';
 import { classAct, classData, loadClasses } from './classes';
 import { taskAnswers } from './classTaskProgress';
-import { localMidnight } from './learnStore';
+import { loadTraps, localMidnight } from './learnStore';
 import { withoutScheduling } from '@brett-und-blatt/engine';
 import { featureOn, loadFeatures } from './features';
 
@@ -158,7 +158,11 @@ export interface ProgressPayload {
   packs: PackProgress[];
   /** Stand der Klassenaufgaben (#1902): [Kennung der Aufgabe, richtige Antworten seit Freischaltung]; nur Zähler, nie Inhalt. */
   tasks?: [string, number][];
+  /** Häufigste Fehlerarten (#1902): [Kennung aus `ERROR_RULES`, Anzahl]; nur Kennungen und Zähler, nie die Antworten. */
+  traps?: [string, number][];
 }
+
+export const TRAPS_MAX = 12;
 
 export const WEAK_MAX = 150;
 
@@ -198,7 +202,11 @@ export async function buildProgress(code: string, packs: readonly ClassPack[], n
     const name = names.get(t.pack);
     return name ? [[t.id, taskAnswers(t, name)]] : [];
   });
-  return { v: 1, at: now, packs: out, ...(taskRows.length ? { tasks: taskRows } : {}) };
+  const trapRows = Object.entries(loadTraps())
+    .filter(([, n]) => Number.isFinite(n) && n > 0)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, TRAPS_MAX);
+  return { v: 1, at: now, packs: out, ...(taskRows.length ? { tasks: taskRows } : {}), ...(trapRows.length ? { traps: trapRows } : {}) };
 }
 
 /** Legt den eigenen Lernstand verschlüsselt für die Leitung ab (nur mit Einwilligung, eingeschaltetem Lernstand und vorhandenem Schlüssel). */

@@ -29,7 +29,7 @@ describe('Marktplatz-Leben (D4 #1905)', () => {
     expect(neuesteSpiele(infos as never, { a: '2026-01-01', b: '2026-02-01', c: '2026-03-01', d: '2026-04-01' }, 2)).toEqual(['Neu', 'Mitte']);
   });
 
-  it('gibt Auskunft zu Spiegel, Rathaus, Brett und jedem Stand, nie mit Handel', () => {
+  it('gibt Auskunft zu Spiegel, Rathaus, Brett und jedem Stand (Kauf am Stand, kein Tausch unter Spielern)', () => {
     const z = heuteZeilen({ herald: null, neu: ['A'], tische: [], portale: [] });
     expect(ortAuskunft('spiegel', z)!.actions[0]!.id).toBe('spiegel');
     expect(ortAuskunft('rathaus', z)!.actions[0]!.id).toBe('questbuch');
@@ -38,7 +38,9 @@ describe('Marktplatz-Leben (D4 #1905)', () => {
       const a = ortAuskunft(`stand-${s.id}`, z)!;
       expect(a.actions).toHaveLength(1);
       expect(a.actions[0]!.id).toMatch(/^laden:[a-z]+$/);
-      expect(JSON.stringify(a)).not.toMatch(/kaufen|tauschen|handeln/i);
+      // Händler am Stand ja (Kauf mit Backzeit zu festen Preisen), Tausch oder Handel unter Spielern nie anbieten.
+      expect(a.actions[0]!.label).toMatch(/kaufen/);
+      expect(a.actions[0]!.label).not.toMatch(/tauschen|handeln/i);
     }
     expect(ortAuskunft('buehne', z)).toBeNull();
   });
