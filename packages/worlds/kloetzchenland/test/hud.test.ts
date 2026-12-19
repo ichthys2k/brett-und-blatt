@@ -14,12 +14,13 @@ describe('HudSpec von Klötzchenland', () => {
     expect(KLOETZCHEN_HUD.recipes?.map((r) => r.id)).toEqual(RECIPES.map((r) => r.id));
   });
 
-  it('behält den Zählbeutel, hat die gemeinsame Kiste (H4) und erlaubt kein Ablegen in die Welt', () => {
+  it('behält den Zählbeutel, hat die gemeinsame Kiste (H4) und erlaubt fest kein Ablegen (der geschlossene Kreis schaltet es zur Laufzeit in der Oberfläche ein, Item-System B)', () => {
     expect(KLOETZCHEN_HUD.containers).toEqual([
       expect.objectContaining({ id: BEUTEL_ID, form: 'pouch', authority: 'local' }),
       expect.objectContaining({ id: KISTE_ID, form: 'grid', authority: 'host', size: KISTE_SIZE }),
       expect.objectContaining({ id: KISTENBLOCK_ID, form: 'grid', authority: 'host', size: 9 }),
       expect.objectContaining({ id: 'eigene-kiste', form: 'grid', authority: 'local', size: 18 }),
+      expect.objectContaining({ id: 'kreis-kiste', form: 'grid', authority: 'host', size: 18 }),
     ]);
     expect(KLOETZCHEN_HUD.allowDrop).toBe(false);
     const containers = { [BEUTEL_ID]: beutelToContainer({ holz: 3 }, KLOETZCHEN_HUD.items) };

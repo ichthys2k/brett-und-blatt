@@ -1,6 +1,7 @@
 export * from './protocol';
 export * from './worldPlausibility';
 export * from './worldItems';
+export * from './worldChest';
 export * from './phrases';
 export * from './chatBlocks';
 export * from './social';

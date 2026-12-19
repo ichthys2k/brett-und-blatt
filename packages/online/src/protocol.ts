@@ -1,5 +1,6 @@
 import { parsePushSubscription, type ParsePushOptions, type PushSubscriptionData } from './push';
 import type { ClassChatEntry } from './chatBlocks';
+import { CHEST_OP_PATTERN, CHEST_ROLES, cleanChestConfig, isChestCount, isChestItem, type ChestConfig, type ChestGrant, type ChestLogEntry, type ChestResult, type ChestRole, type ChestSlot } from './worldChest';
 import { isWorldItemCount, isWorldItemKind, cleanWorldItemPos, WORLD_ITEM_OP_PATTERN, WORLD_ITEM_SOURCES, isWorldItemId, type WorldItem, type WorldItemGone, type WorldItemResult, type WorldItemSource } from './worldItems';
 import { sanitizeCustomCardCatalog } from '@brett-und-blatt/engine';
 import type { BotLevel, ClockReading, CustomCardCatalog, Forfeit, GameEvent, Options, ReplayData, Result, SeatId, TimePresetId } from '@brett-und-blatt/engine';
@@ -309,7 +310,33 @@ export type ClientMessage =
    */
   | { type: 'worldItemSpawn'; items: { item: string; count: number; pos: [number, number, number]; src: WorldItemSource }[] }
   /** Weltgegenstände: einen Gegenstand aufheben. `op` ist die Vorgangs-Kennung (Wiederholung mit gleicher Kennung bucht nichts doppelt). */
-  | { type: 'worldItemPickup'; id: string; op: string };
+  | { type: 'worldItemPickup'; id: string; op: string }
+  /**
+   * Kreiskiste (Item-System B, #2040), nur in geschlossenen Welt-Räumen (privater Raum, Party, Klasse). `put`: Menge einlegen
+   * (der Client hat sie schon aus dem Beutel genommen und bekommt sie bei Ablehnung zurück); `take`: aus Platz `slot` entnehmen;
+   * `split` (nur Leitung): Stapel gleichmäßig an alle Anwesenden; `role`/`config` (nur Leitung); `ack`: Anteil gutgeschrieben.
+   * `op` ist die Vorgangs-Kennung (Wiederholung bucht nichts doppelt). Nie Freitext.
+   */
+  | { type: 'worldChest'; op: string; action: ChestClientAction };
+
+export type ChestClientAction =
+  | { act: 'put'; item: string; count: number }
+  | { act: 'take'; slot: number; count: number }
+  | { act: 'split'; slot: number }
+  | { act: 'role'; member: string; role: ChestRole }
+  | { act: 'config'; config: Partial<ChestConfig> }
+  | { act: 'ack'; grant: string }
+  /** Stand und offene Anteile noch einmal schicken (beim Betreten der Welt-Seite). */
+  | { act: 'sync' };
+
+/** Zustand der Kreiskiste für einen Betrachter: Inhalt, Einstellungen, Rollen, Verlauf und seine Rechte. */
+export interface ChestView {
+  slots: (ChestSlot | null)[];
+  config: ChestConfig;
+  roles: Record<string, ChestRole>;
+  log: ChestLogEntry[];
+  you: { put: boolean; take: boolean; host: boolean };
+}
 
 /** Höchstens so viele Gegenstände je `worldItemSpawn`. */
 export const WORLD_ITEM_SPAWN_BATCH = 8;
@@ -487,6 +514,13 @@ export type ServerMessage =
    * `now` ist die Serverzeit; alle Zeiten der Einträge sind Serverzeit. Ältere Clients dürfen die Nachricht übergehen.
    */
   | { type: 'worldItems'; now: number; full?: true; appear?: WorldItem[]; gone?: WorldItemGone[]; result?: WorldItemResult }
+  /**
+   * Kreiskiste (Item-System B, #2040), nur an Welten-Teilnehmer geschlossener Welt-Räume. `view`: neuer Stand (an alle bei jeder
+   * Änderung, je Empfänger mit seinen Rechten); `result`: Antwort auf ein `worldChest`, nur an den Absender (bei `ok` mit `take`
+   * buchen die Clients `item`/`count` in ihren Beutel, bei Ablehnung von `put` zurück); `grants`: offene Anteile aus „aufteilen“,
+   * gutschreiben und mit `ack` bestätigen (genau einmal je Kennung).
+   */
+  | { type: 'worldChest'; now: number; view?: ChestView; result?: ChestResult; grants?: ChestGrant[] }
   /**
    * Klassenchat aus festen Bausteinen (#1865): neue Nachricht (`entries` mit einem Eintrag) oder bei `history` der
    * Verlauf für Neuankömmlinge (höchstens 50). Nur in geschlossenen Welt-Räumen mit Raumcode, nur an Welten-Teilnehmer.
@@ -703,6 +737,22 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
     }
     case 'worldItemPickup':
       return isWorldItemId(m.id) && typeof m.op === 'string' && WORLD_ITEM_OP_PATTERN.test(m.op) ? { type: 'worldItemPickup', id: m.id, op: m.op } : null;
+    case 'worldChest': {
+      if (typeof m.op !== 'string' || !CHEST_OP_PATTERN.test(m.op) || !m.action || typeof m.action !== 'object') return null;
+      const a = m.action as Record<string, unknown>;
+      const slotOk = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < 64;
+      let action: ChestClientAction | null = null;
+      if (a.act === 'put' && isChestItem(a.item) && isChestCount(a.count)) action = { act: 'put', item: a.item, count: a.count };
+      else if (a.act === 'take' && slotOk(a.slot) && isChestCount(a.count)) action = { act: 'take', slot: a.slot, count: a.count };
+      else if (a.act === 'split' && slotOk(a.slot)) action = { act: 'split', slot: a.slot };
+      else if (a.act === 'role' && isString(a.member, 40) && (CHEST_ROLES as readonly unknown[]).includes(a.role)) action = { act: 'role', member: a.member, role: a.role as ChestRole };
+      else if (a.act === 'config') {
+        const config = cleanChestConfig(a.config);
+        if (config) action = { act: 'config', config };
+      } else if (a.act === 'sync') action = { act: 'sync' };
+      else if (a.act === 'ack' && typeof a.grant === 'string' && /^g[a-z0-9]{1,8}$/.test(a.grant)) action = { act: 'ack', grant: a.grant };
+      return action ? { type: 'worldChest', op: m.op, action } : null;
+    }
     default:
       return null;
   }

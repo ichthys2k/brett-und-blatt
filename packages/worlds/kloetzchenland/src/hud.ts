@@ -218,6 +218,13 @@ export const KISTENBLOCK_SIZE = 9;
 /** Eigene Kiste (Item-System A2, #2039): persönlich, nur der Besitzer, Inhalt verfällt nie; 18 Plätze, `authority: 'local'`. */
 export const EIGENE_KISTE_ID = 'eigene-kiste';
 export const EIGENE_KISTE_SIZE = 18;
+/**
+ * Kreiskiste (Item-System B, #2040): gemeinsamer Behälter des geschlossenen Kreises (privater Raum, Party, Klasse), vom Server
+ * gebucht (`packages/online/src/worldChest.ts`). `authority: 'host'` heißt hier: nicht lokal; der Server bucht, Umlagern geschieht
+ * über `kreisKiste.ts` (Einlegen und Entnehmen als Vorgänge mit Kennung), nie über `consume`/`grant` vom Gast.
+ */
+export const KREIS_KISTE_ID = 'kreis-kiste';
+export const KREIS_KISTE_SIZE = 18;
 
 export const KLOETZCHEN_HUD: HudSpec = {
   world: 'kloetzchenland',
@@ -232,6 +239,7 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { id: KISTE_ID, label: 'Gemeinsame Kiste', form: 'grid', size: KISTE_SIZE, authority: 'host' },
     { id: KISTENBLOCK_ID, label: 'Kiste', form: 'grid', size: KISTENBLOCK_SIZE, authority: 'host' },
     { id: EIGENE_KISTE_ID, label: 'Eigene Kiste', form: 'grid', size: EIGENE_KISTE_SIZE, authority: 'local' },
+    { id: KREIS_KISTE_ID, label: 'Kreiskiste', form: 'grid', size: KREIS_KISTE_SIZE, authority: 'host' },
   ],
   hotbars: [
     {
@@ -335,7 +343,8 @@ export const KLOETZCHEN_HUD: HudSpec = {
   menu: { sections: ['back', 'view', 'layout', 'room', 'restart', 'world'] },
   // Schnellverschieben zwischen Beutel und gemeinsamer Kiste (nur im Raum sichtbar); allein legt „Rüberlegen“ auf die Leiste.
   transfer: [
-    { from: BEUTEL_ID, to: [KISTE_ID, KISTENBLOCK_ID, EIGENE_KISTE_ID] },
+    { from: BEUTEL_ID, to: [KISTE_ID, KISTENBLOCK_ID, EIGENE_KISTE_ID, KREIS_KISTE_ID] },
+    { from: KREIS_KISTE_ID, to: [BEUTEL_ID] },
     { from: EIGENE_KISTE_ID, to: [BEUTEL_ID] },
     { from: KISTE_ID, to: [BEUTEL_ID] },
     { from: KISTENBLOCK_ID, to: [BEUTEL_ID] },

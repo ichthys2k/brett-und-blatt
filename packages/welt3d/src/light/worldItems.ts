@@ -40,6 +40,8 @@ export const ITEM_PENDING_MAX = 4;
 export const ITEM_GRAVITY = 18;
 /** Höhe, auf der ein ruhender Gegenstand über der festen Zelle schwebt (Mitte des kleinen Würfels). */
 export const ITEM_REST_HEIGHT = 0.22;
+/** Eigene Würfe nimmt der Werfer erst nach dieser Sperre und erst wieder auf, wenn er den Radius verlassen hat (Valheim-Muster). */
+export const ITEM_THROW_LOCK_MS = 2000;
 const SETTLE_CHECK_MS = 500;
 const FALL_SEARCH_MAX = 64;
 
@@ -130,6 +132,10 @@ export interface ItemEntry {
   flight: { at: number; from: [number, number, number]; sent: boolean } | null;
   /** Frühester Zeitpunkt für den nächsten Versuch des Magneten. */
   retryAt: number;
+  /** Eigener Wurf (`src: 'drop'` des Betrachters): Magnet erst ab diesem Zeitpunkt (Uhr des Clients) ... */
+  throwUntil: number;
+  /** ... und erst, nachdem der Werfer den Magnetradius einmal verlassen hat. */
+  mustLeave: boolean;
 }
 
 export interface PickupRequest {
@@ -183,6 +189,8 @@ export class WorldItemsView {
   private lastRequestAt = -Infinity;
   private version = 0;
   private readonly rand: () => number;
+  /** Eigene Kennung im Raum: erkennt eigene Würfe (`src: 'drop'`) beim Eintreffen. */
+  selfId: string | null = null;
 
   constructor(rand: () => number = Math.random) {
     this.rand = rand;
@@ -231,7 +239,8 @@ export class WorldItemsView {
         known.data = it;
         continue;
       }
-      this.entries.set(it.id, { data: it, y: it.pos[1], vy: 0, rest: it.pos[1], nextSettleAt: 0, flight: null, retryAt: 0 });
+      const thrown = it.src === 'drop' && this.selfId !== null && it.ownerId === this.selfId;
+      this.entries.set(it.id, { data: it, y: it.pos[1], vy: 0, rest: it.pos[1], nextSettleAt: 0, flight: null, retryAt: 0, throwUntil: thrown ? clientNow + ITEM_THROW_LOCK_MS : 0, mustLeave: thrown });
     }
     if (msg.full || (msg.appear?.length ?? 0) > 0 || (msg.gone?.length ?? 0) > 0) this.version += 1;
     const r = msg.result;
@@ -316,6 +325,12 @@ export class WorldItemsView {
       if (now < e.retryAt || this.pending.size >= ITEM_PENDING_MAX) continue;
       if (!lookOf(d, viewer, sNow).collectable) continue;
       const dist = Math.hypot(d.pos[0] - chest[0], e.y - chest[1], d.pos[2] - chest[2]);
+      if (e.mustLeave) {
+        // Eigener Wurf: erst nach der Sperre, und erst wieder, wenn der Werfer den Radius verlassen hat – er fliegt nicht zurück.
+        if (now < e.throwUntil) continue;
+        if (dist > ITEM_MAGNET_RADIUS) e.mustLeave = false;
+        continue;
+      }
       if (dist > ITEM_MAGNET_RADIUS) continue;
       e.flight = { at: now, from: [d.pos[0], e.y, d.pos[2]], sent: false };
     }
