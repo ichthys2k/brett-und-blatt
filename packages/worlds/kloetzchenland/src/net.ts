@@ -15,15 +15,25 @@ import type { SocialEvent } from './zusammen';
 import { isEmoteId } from './emotes';
 import { isValidKisteEvent, type KisteDiagnostics, type KisteNetEvent } from './kiste';
 import { isValidSharedState, type SharedState } from '@brett-und-blatt/hud/light';
-import { KLOETZCHEN_HUD } from './hud';
+import { KISTE_ID, KLOETZCHEN_HUD } from './hud';
+import { isValidKisten, parseKisten, type KistenInhalt } from './kisten';
 import { isDayPhase } from './tageszeit';
+import { isWetterUhr } from './wetter';
+import { isValidTameState, isValidTierEvent, isValidTierlageEvent, parseTameState, tiereField, type TameState, type TierNetEvent } from './zaehmen';
 import {
   DEFAULT_KLOETZCHEN_SEED,
   MAX_KLOETZCHEN_DELTAS,
   appendDeltaToDoc,
+  appendDeltasToDoc,
   createStarterKloetzchenDoc,
+  genField,
   type KloetzchenDocument,
 } from './storage';
+
+/** `reset`-Ereignis für ein frisches Dokument; Version 2 trägt `gen` und das Blockformat (ältere Stände laden neu). */
+export function resetEventOf(doc: Pick<KloetzchenDocument, 'seed' | 'gen'>, by: string): Extract<KloetzchenNetEvent, { type: 'reset' }> {
+  return doc.gen === 2 ? { type: 'reset', seed: doc.seed, by, gen: 2, v: KLOETZCHEN_BLOCK_FORMAT } : { type: 'reset', seed: doc.seed, by };
+}
 
 /*
  * Reines Multiplayer-, Plausibilitäts-, Anti-Griefing- & Delta-Snapshot-Modell für „Klötzchenland“ (#1620).
@@ -45,11 +55,27 @@ export const KLOETZCHEN_WORLD_BOUNDS: WorldBounds = {
   maxZ: WORLD_MAX_Z,
 };
 
+/**
+ * Version des Blockformats im Netz (WA-N). 1 = Kennungen bis 255, Deltas mit 5 oder 6 Zahlen, Ereignis `bau`.
+ * 2 = Blockformen (#1843): Kennungen 42–53 mit Zustand im 6. Element (Richtung, oben, offen).
+ * 3 = Landschaften (3.F, #1847): Kaktus (55) und Generator-Version `gen` in `reset` und Schnappschuss.
+ * Ein Ereignis mit größerem `v` stammt von einem neueren Stand; der Empfänger zeigt dann
+ * `KLOETZCHEN_NEWER_WORLD_NOTICE` statt still abzuweichen.
+ */
+export const KLOETZCHEN_BLOCK_FORMAT = 3;
+export const KLOETZCHEN_NEWER_WORLD_NOTICE = 'Bitte neu laden, die Welt ist neuer.';
+/** Ein Bau-Stapel trägt höchstens so viele Änderungen (wie `WORLD_BAU_MAX_DELTAS` im Server). */
+export const KLOETZCHEN_BAU_MAX = 64;
+
 export type KloetzchenNetEvent =
-  | { type: 'delta'; delta: VoxelDeltaTuple; by: string; requiresBuildRight?: true }
+  | { type: 'delta'; delta: VoxelDeltaTuple; by: string; requiresBuildRight?: true; v?: number }
+  /** Stapel von Änderungen vom Client (Vorlagen, später Bauwerkzeuge), höchstens `KLOETZCHEN_BAU_MAX`. */
+  | { type: 'bau'; deltas: VoxelDeltaTuple[]; by: string; v?: number }
   | { type: 'deltas'; deltas: VoxelDeltaTuple[]; by: string }
-  | { type: 'setRights'; allowGuestsBuild: boolean; by: string }
-  | { type: 'reset'; seed: string; by: string }
+  /** Bau-Rechte der Gäste; `guestTools` (3.E, #1845): auch die Bauwerkzeuge (Stufe „großbauen“), fehlt = nein. */
+  | { type: 'setRights'; allowGuestsBuild: boolean; guestTools?: boolean; by: string }
+  /** Neue Welt; `gen` 2 = Landschaften (3.F), fehlt = Version 1. Mit `gen` trägt das Ereignis `v`, damit ältere Stände neu laden. */
+  | { type: 'reset'; seed: string; by: string; gen?: 2; v?: number }
   | { type: 'emote'; id: string; by: string }
   /** Fester Schnellsatz (#1868): nur die Nummer aus dem Katalog, nie Text. */
   | { type: 'phrase'; id: number; by: string }
@@ -57,16 +83,33 @@ export type KloetzchenNetEvent =
   | SocialEvent
   /** Tageszeit der Raumleitung (#1714): Phase 0..1, nur von ihr. */
   | { type: 'tag'; phase: number; by: string }
+  /** Wetteruhr der Raumleitung (3.H, #1849): nur der Versatz (Uhr in ms), nie ein Zustand; nur von ihr. */
+  | { type: 'wetter'; uhr: number; by: string }
   /** Gemeinsame Kiste (HUD H4 #1807): Umschlag eines Gasts an die Raumleitung bzw. neuer Stand von ihr. */
-  | KisteNetEvent;
+  | KisteNetEvent
+  /** Gezähmte Tiere (3.G, #1846): Wunsch an die Raumleitung (`tier`), neuer Stand von ihr (`tiere`), Lage folgender Tiere (`tierlage`). */
+  | TierNetEvent;
 
 export interface KloetzchenNetSnapshot {
   rev: number;
   seed: string;
   allowGuestsBuild: boolean;
+  /** Gäste dürfen die Bauwerkzeuge benutzen (3.E, #1845); fehlt = nein. */
+  guestTools?: true;
   deltas: VoxelDeltaTuple[];
+  /**
+   * WA-I1 (#1844): Die Änderungen passten nicht in eine Nachricht und fehlen deshalb (`deltas` leer). Der Empfänger
+   * behält seine Blöcke; im Welt-Raum holt er sie je Chunk beim Server (`chunkNet.ts`).
+   */
+  blocksOmitted?: true;
   /** Gemeinsame Kiste der Raumleitung (H4 #1807): Nachzügler bekommen sie mit dem Snapshot. */
   kiste?: SharedState;
+  /** Inhalt der gefüllten Kisten als Blöcke (3.C, #1843), Schlüssel „x,y,z“; fehlt ohne gefüllte Kiste. */
+  kisten?: KistenInhalt;
+  /** Gezähmte Tiere (3.G, #1846); fehlt ohne gezähmte Tiere. */
+  tiere?: TameState;
+  /** Generator-Version (3.F, #1847); fehlt = 1. */
+  gen?: 2;
 }
 
 export interface KloetzchenRemoteDiagnostics {
@@ -92,6 +135,15 @@ export interface KloetzchenNetDiagnostics {
   remotePlayers: Readonly<Record<string, KloetzchenRemoteDiagnostics>>;
   /** Gemeinsame Kiste (H4 #1807), nur im Raum. */
   kiste?: KisteDiagnostics;
+  /** Kisten als Blöcke im Raum (3.C, #1843): wie viele Kisten gerade verwaltet werden. */
+  kisten?: number;
+}
+
+/** Wahr, wenn das Ereignis von einem neueren Blockformat stammt als dieser Client versteht. */
+export function isNewerKloetzchenEvent(event: unknown): boolean {
+  if (!event || typeof event !== 'object' || Array.isArray(event)) return false;
+  const v = (event as Record<string, unknown>).v;
+  return typeof v === 'number' && Number.isFinite(v) && v > KLOETZCHEN_BLOCK_FORMAT;
 }
 
 const isActorId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 48;
@@ -105,14 +157,29 @@ export function hasKloetzchenBuildPermission(
   return allowGuestsBuild || actorId === hostMemberId;
 }
 
+/** Ab so vielen Zeichen Änderungen schickt die Raumleitung den Schnappschuss ohne Blöcke (Nachricht höchstens 8 000). */
+export const KLOETZCHEN_SNAPSHOT_DELTA_CHARS = 6_000;
+
 export function snapshotFromKloetzchenDoc(doc: KloetzchenDocument, kiste?: SharedState): KloetzchenNetSnapshot {
+  // Zu viele Änderungen für eine Nachricht: Startwert, Rechte und Kisten trotzdem schicken (früher kam gar nichts an).
+  const fits = doc.deltas.length <= MAX_KLOETZCHEN_DELTAS && JSON.stringify(doc.deltas).length <= KLOETZCHEN_SNAPSHOT_DELTA_CHARS;
   return {
     rev: Math.max(1, Math.trunc(doc.rev)),
     seed: doc.seed,
     allowGuestsBuild: doc.allowGuestsBuild,
-    deltas: doc.deltas.map((d) => [d[0], d[1], d[2], d[3], d[4]] as const),
+    ...(doc.guestTools ? { guestTools: true as const } : {}),
+    deltas: fits ? doc.deltas.map(copyDelta) : [],
+    ...(fits ? {} : { blocksOmitted: true as const }),
     ...(kiste ? { kiste } : {}),
+    ...(doc.kisten && Object.keys(doc.kisten).length > 0 ? { kisten: structuredClone(doc.kisten) } : {}),
+    ...tiereField(doc.tiere ? structuredClone(doc.tiere) : undefined),
+    ...genField(doc),
   };
+}
+
+/** Kopie eines Deltas; das 6. Element (Zustand) bleibt nur, wenn es nicht 0 ist. */
+function copyDelta(d: VoxelDeltaTuple): VoxelDeltaTuple {
+  return d[5] ? [d[0], d[1], d[2], d[3], d[4], d[5]] : [d[0], d[1], d[2], d[3], d[4]];
 }
 
 export function isValidKloetzchenEvent(
@@ -124,6 +191,8 @@ export function isValidKloetzchenEvent(
   if (!event || typeof event !== 'object' || Array.isArray(event)) return false;
   const ev = event as Record<string, unknown>;
   if (!isActorId(ev.by) || ev.by !== senderId) return false;
+  if (ev.v !== undefined && (typeof ev.v !== 'number' || !Number.isInteger(ev.v) || ev.v < 1)) return false;
+  if (isNewerKloetzchenEvent(ev)) return false; // neueres Format: nicht still anwenden (siehe `isNewerKloetzchenEvent`)
 
   if (ev.type === 'emote') return isEmoteId(ev.id);
   if (ev.type === 'phrase') return isPhraseId(ev.id);
@@ -135,14 +204,27 @@ export function isValidKloetzchenEvent(
     return isDayPhase(ev.phase);
   }
 
+  if (ev.type === 'wetter') {
+    if (hostMemberId !== null && senderId !== hostMemberId) return false;
+    return isWetterUhr(ev.uhr);
+  }
+
+  // Tiere (3.G): Wunsch und Lage prüfen nur die Form; den Stand schickt nur die Raumleitung.
+  if (ev.type === 'tier') return isValidTierEvent(ev, senderId);
+  if (ev.type === 'tierlage') return isValidTierlageEvent(ev, senderId);
+  if (ev.type === 'tiere') {
+    if (hostMemberId !== null && senderId !== hostMemberId) return false;
+    return isValidTameState(ev.state);
+  }
+
   if (ev.type === 'setRights') {
     if (hostMemberId !== null && senderId !== hostMemberId) return false;
-    return typeof ev.allowGuestsBuild === 'boolean';
+    return typeof ev.allowGuestsBuild === 'boolean' && (ev.guestTools === undefined || typeof ev.guestTools === 'boolean');
   }
 
   if (ev.type === 'reset') {
     if (hostMemberId !== null && senderId !== hostMemberId) return false;
-    return typeof ev.seed === 'string' && ev.seed.length > 0 && ev.seed.length <= 48;
+    return typeof ev.seed === 'string' && ev.seed.length > 0 && ev.seed.length <= 48 && (ev.gen === undefined || ev.gen === 2);
   }
 
   if (ev.type === 'deltas') {
@@ -152,6 +234,16 @@ export function isValidKloetzchenEvent(
       Array.isArray(ev.deltas) &&
       ev.deltas.length > 0 &&
       ev.deltas.length <= KLOETZCHEN_DELTA_BATCH &&
+      ev.deltas.every((d) => isValidKloetzchenDelta(d))
+    );
+  }
+
+  if (ev.type === 'bau') {
+    if (!hasKloetzchenBuildPermission(allowGuestsBuild, senderId, hostMemberId)) return false;
+    return (
+      Array.isArray(ev.deltas) &&
+      ev.deltas.length > 0 &&
+      ev.deltas.length <= KLOETZCHEN_BAU_MAX &&
       ev.deltas.every((d) => isValidKloetzchenDelta(d))
     );
   }
@@ -194,22 +286,28 @@ export function applyKloetzchenEvent(
   }
 
   switch (event.type) {
-    case 'setRights':
+    case 'setRights': {
+      const { guestTools: _old, ...rest } = doc;
+      void _old;
       return {
-        ...doc,
+        ...rest,
         rev: doc.rev + 1,
         allowGuestsBuild: event.allowGuestsBuild,
+        // Ein älterer Stand ohne Feld setzt die Werkzeuge zurück (sicherer Standard „bauen“).
+        ...(event.guestTools === true && event.allowGuestsBuild ? { guestTools: true as const } : {}),
       };
+    }
     case 'reset':
       return {
-        ...createStarterKloetzchenDoc(event.seed || DEFAULT_KLOETZCHEN_SEED),
+        ...createStarterKloetzchenDoc(event.seed || DEFAULT_KLOETZCHEN_SEED, true, event.gen === 2 ? 2 : 1),
         rev: doc.rev + 1,
         allowGuestsBuild: doc.allowGuestsBuild,
       };
     case 'delta':
       return appendDeltaToDoc(doc, event.delta);
     case 'deltas':
-      return event.deltas.reduce((d, delta) => appendDeltaToDoc(d, delta), doc);
+    case 'bau':
+      return appendDeltasToDoc(doc, event.deltas);
     case 'emote':
     case 'phrase':
     case 'highfive':
@@ -220,9 +318,18 @@ export function applyKloetzchenEvent(
     case 'group-leave':
     case 'group-room':
     case 'tag':
+    case 'wetter':
     case 'kiste-zug':
     case 'kiste':
+    case 'tier':
+    case 'tierlage':
       return doc;
+    case 'tiere': {
+      // Neuer Stand der Raumleitung übernimmt die Tiere ganz (sie hat entschieden).
+      const { tiere: _old, ...rest } = doc;
+      void _old;
+      return { ...rest, rev: doc.rev + 1, ...tiereField(parseTameState(event.state)) };
+    }
   }
 }
 
@@ -232,8 +339,13 @@ export function isValidKloetzchenSnapshot(raw: unknown): raw is KloetzchenNetSna
   if (typeof obj.rev !== 'number' || !Number.isInteger(obj.rev) || obj.rev < 1) return false;
   if (typeof obj.seed !== 'string' || obj.seed.length === 0 || obj.seed.length > 48) return false;
   if (typeof obj.allowGuestsBuild !== 'boolean') return false;
+  if (obj.guestTools !== undefined && obj.guestTools !== true) return false;
   if (!Array.isArray(obj.deltas) || obj.deltas.length > MAX_KLOETZCHEN_DELTAS) return false;
-  if (obj.kiste !== undefined && !isValidSharedState(KLOETZCHEN_HUD, obj.kiste)) return false;
+  if (obj.kiste !== undefined && !isValidSharedState(KLOETZCHEN_HUD, obj.kiste, [KISTE_ID])) return false;
+  if (obj.kisten !== undefined && !isValidKisten(obj.kisten)) return false;
+  if (obj.tiere !== undefined && !isValidTameState(obj.tiere)) return false;
+  if (obj.gen !== undefined && obj.gen !== 2) return false;
+  if (obj.blocksOmitted !== undefined && (obj.blocksOmitted !== true || obj.deltas.length > 0)) return false;
   return obj.deltas.every((d) => isValidVoxelDelta(d, STREAMING_VOXEL_WORLD_BOUNDS));
 }
 
@@ -242,11 +354,19 @@ export function mergeKloetzchenSnapshot(
   incoming: KloetzchenNetSnapshot,
 ): KloetzchenDocument {
   if (incoming.rev < current.rev) return current;
+  const kisten = incoming.kisten ? parseKisten(incoming.kisten) : undefined;
   return {
-    v: 1,
+    v: kisten && Object.keys(kisten).length > 0 ? 2 : 1,
     rev: incoming.rev,
     seed: incoming.seed,
     allowGuestsBuild: incoming.allowGuestsBuild,
-    deltas: incoming.deltas.map((d) => [d[0], d[1], d[2], d[3], d[4]] as const),
+    ...(incoming.guestTools ? { guestTools: true as const } : {}),
+    // Ohne Blöcke (zu groß für eine Nachricht): die eigenen behalten, im Welt-Raum kommen sie je Chunk vom Server.
+    deltas: incoming.blocksOmitted ? current.deltas.map(copyDelta) : incoming.deltas.map(copyDelta),
+    ...(kisten && Object.keys(kisten).length > 0 ? { kisten } : {}),
+    // Tiere kommen mit dem Schnappschuss der Raumleitung; ein Stand ohne Feld (älterer Client) behält die eigenen.
+    ...tiereField(incoming.tiere !== undefined ? parseTameState(incoming.tiere) : current.tiere),
+    // Die Welt der Raumleitung bestimmt das Gelände; ohne Feld ist es Version 1.
+    ...genField(incoming),
   };
 }

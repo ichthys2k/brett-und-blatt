@@ -46,7 +46,24 @@ describe('Bewegungs-Blöcke im Kreislauf (Welten M7)', () => {
   it('die neuen Blöcke hängen hinten an der Bauliste (alte Plätze verschieben sich nicht)', () => {
     const keys = PLACEABLE_VOXEL_BLOCKS.map((b) => b.key);
     expect(keys.indexOf('eis')).toBeLessThan(keys.indexOf('pilz'));
-    expect(keys.slice(-6)).toEqual(['pilz', 'band-ost', 'band-west', 'band-sued', 'band-nord', 'leiter']);
+    expect(keys.slice(-23, -14)).toEqual(['pilz', 'band-ost', 'band-west', 'band-sued', 'band-nord', 'leiter', 'werkbank', 'leuchtstein', 'gluehpilz']);
+    // Formblöcke (#1843) hängen dahinter an, dann die Kiste; der Kaktus (3.F, #1847) als Letzter.
+    expect(keys.at(-1)).toBe('kaktus');
+    expect(keys.slice(-14, -1)).toEqual([
+      'halbstufe-planken',
+      'treppe-planken',
+      'halbstufe-pflaster',
+      'treppe-pflaster',
+      'halbstufe-dunkelholz',
+      'treppe-dunkelholz',
+      'halbstufe-backstein',
+      'treppe-backstein',
+      'zaun-holz',
+      'zauntor-holz',
+      'tuer-holz',
+      'falltuer-holz',
+      'kiste',
+    ]);
   });
 
   it('die Anleitung nennt Hecht, Wand, Kante, Leiter und den Spielplatz', () => {

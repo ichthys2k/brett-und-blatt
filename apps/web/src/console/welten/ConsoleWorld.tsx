@@ -25,6 +25,7 @@ import { ConsoleFrame, WORLD_RETURN_KEY } from '../ConsoleFrame';
 import { DorfPanel, withHiddenMembers } from '../dorf/DorfPanel';
 import { WorldReactions, useReactionChoices } from './WorldReactions';
 import { useKlassenLauf } from './KlassenLauf';
+import { useWeltPlaetze } from './WeltPlaetze';
 import { party } from '../../lib/party';
 import type { WorldReaction } from '@brett-und-blatt/welt3d/light';
 
@@ -117,6 +118,9 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   // Welten mit HUD zeigen die Reaktionen in ihrem Radialmenü (H2 #1805), die übrigen bekommen den Knopf unten links.
   const reactions = useReactionChoices(setReaction);
   const klassenLauf = useKlassenLauf(worldId);
+  // Welt-Plätze auf dem Server (#1850, Schalter `welten-speichern`): nach dem Laden die Welt neu aufbauen.
+  const [worldGeneration, setWorldGeneration] = useState(0);
+  const weltPlaetze = useWeltPlaetze(worldId, code, () => setWorldGeneration((n) => n + 1));
 
   const profile = useMemo<Profile | null>(() => {
     if (!code) return null;
@@ -319,6 +323,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   return (
     <ConsoleFrame tab={null}>
       <WorldUi
+        key={worldGeneration}
         playerFigure={playerFigure}
         code={code}
         roomState={roomState}
@@ -360,6 +365,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       {!info.hud && <WorldReactions onReact={setReaction} />}
       {code && GAME_SERVER && <RoomVoice connection={connection} state={roomState} />}
       {klassenLauf.panel}
+      {weltPlaetze}
     </ConsoleFrame>
   );
 }

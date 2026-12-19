@@ -21,7 +21,24 @@ import {
   BLOCK_SNOW,
   BLOCK_STONE,
   BLOCK_WATER,
+  BLOCK_WERKBANK,
+  BLOCK_LEUCHTSTEIN,
+  BLOCK_GLUEHPILZ,
   BLOCK_WOOD,
+  BLOCK_HALBSTUFE_PLANKEN,
+  BLOCK_TREPPE_PLANKEN,
+  BLOCK_HALBSTUFE_PFLASTER,
+  BLOCK_TREPPE_PFLASTER,
+  BLOCK_HALBSTUFE_DUNKELHOLZ,
+  BLOCK_TREPPE_DUNKELHOLZ,
+  BLOCK_HALBSTUFE_BACKSTEIN,
+  BLOCK_TREPPE_BACKSTEIN,
+  BLOCK_ZAUN_HOLZ,
+  BLOCK_ZAUNTOR_HOLZ,
+  BLOCK_TUER_HOLZ,
+  BLOCK_FALLTUER_HOLZ,
+  BLOCK_KISTE,
+  BLOCK_KAKTUS,
 } from '@brett-und-blatt/welt3d/light';
 import {
   applyIntent,
@@ -32,6 +49,9 @@ import {
   type RecipeDef,
 } from '@brett-und-blatt/hud/light';
 import { BEUTEL_ID, KLOETZCHEN_HUD, KLOETZCHEN_ITEMS, KLOETZCHEN_RECIPES, type ItemKey } from './hud';
+import { STATION_WERKBANK, isToolKey, toolFactor, toolFitsBlock, wearAfterSwing, WEAR_MAX as WEAR_CAP, type ToolKey, type WearMap } from './werkzeug';
+
+export { autoTool, autoToolEnabled, isToolKey, stationsAround, toolFactor, toolGroupOf, toolLabel, toolName, wearStageOf, TOOL_KEYS, type ToolKey } from './werkzeug';
 
 /*
  * Spielkreislauf für Klötzchenland (#1637): Schürfen im Rhythmus (Schläge, Risse, Splitter),
@@ -47,6 +67,14 @@ import { BEUTEL_ID, KLOETZCHEN_HUD, KLOETZCHEN_ITEMS, KLOETZCHEN_RECIPES, type I
  * ein Rezept gebastelt. Nur Namen, nie je Frame; die Welt kennt kein Quest-Paket, die Web-App übersetzt.
  */
 export type KloetzchenGameEvent = 'mined' | 'placed' | 'crafted';
+
+/**
+ * Name eines Ereignisses mit Zusatz, z. B. `mined:stein` oder `crafted:spitzhacke-holz` (#1841). Ein Ziel mit dem Namen
+ * `mined` zählt alle `mined:…` mit (Präfix-Vergleich in `goalMatches` des Questpakets).
+ */
+export function gameEventName(kind: KloetzchenGameEvent, detail?: string | null): string {
+  return detail ? `${kind}:${detail}` : kind;
+}
 
 /** Zeit zwischen zwei Schlägen bei gehaltener Taste (Sekunden). */
 export const SWING_INTERVAL = 0.32;
@@ -87,6 +115,24 @@ const HARDNESS: Readonly<Record<number, number>> = {
   [BLOCK_BAND_SUED]: 0.8,
   [BLOCK_BAND_NORD]: 0.8,
   [BLOCK_LEITER]: 0.6,
+  [BLOCK_WERKBANK]: 1.2,
+  [BLOCK_LEUCHTSTEIN]: 0.8,
+  [BLOCK_GLUEHPILZ]: 0.5,
+  // Formblöcke (#1843): etwas leichter als ihr ganzer Block
+  [BLOCK_HALBSTUFE_PLANKEN]: 0.7,
+  [BLOCK_TREPPE_PLANKEN]: 0.9,
+  [BLOCK_HALBSTUFE_PFLASTER]: 1.2,
+  [BLOCK_TREPPE_PFLASTER]: 1.6,
+  [BLOCK_HALBSTUFE_DUNKELHOLZ]: 0.7,
+  [BLOCK_TREPPE_DUNKELHOLZ]: 0.9,
+  [BLOCK_HALBSTUFE_BACKSTEIN]: 1.1,
+  [BLOCK_TREPPE_BACKSTEIN]: 1.4,
+  [BLOCK_ZAUN_HOLZ]: 0.7,
+  [BLOCK_ZAUNTOR_HOLZ]: 0.7,
+  [BLOCK_TUER_HOLZ]: 0.8,
+  [BLOCK_FALLTUER_HOLZ]: 0.7,
+  [BLOCK_KISTE]: 0.9,
+  [BLOCK_KAKTUS]: 0.4,
   [BLOCK_WATER]: Number.POSITIVE_INFINITY,
   [BLOCK_AIR]: Number.POSITIVE_INFINITY,
 };
@@ -99,10 +145,15 @@ export function isMineable(blockId: number): boolean {
   return Number.isFinite(hardnessOf(blockId));
 }
 
-/** Wie viele Schläge ein Block braucht. */
-export function swingsNeeded(blockId: number): number {
+/** Kraft eines Schlags mit dem Werkzeug (`null` = Hand): Hand-Kraft mal Stufenfaktor, nur bei passender Blockgruppe (#1841). */
+export function miningPower(tool: ToolKey | null | undefined, blockId: number): number {
+  return SWING_POWER * toolFactor(tool, blockId);
+}
+
+/** Wie viele Schläge ein Block braucht (mit Werkzeug oder bloßer Hand). */
+export function swingsNeeded(blockId: number, tool?: ToolKey | null): number {
   const h = hardnessOf(blockId);
-  return Number.isFinite(h) ? Math.max(1, Math.ceil(h / SWING_POWER - 1e-9)) : Number.POSITIVE_INFINITY;
+  return Number.isFinite(h) ? Math.max(1, Math.ceil(h / miningPower(tool, blockId) - 1e-9)) : Number.POSITIVE_INFINITY;
 }
 
 /** Block-ID → Fundstück für das, was beim Abbauen übrig bleibt. */
@@ -128,6 +179,23 @@ const BLOCK_ITEM: Readonly<Record<number, ItemKey>> = {
   [BLOCK_BAND_SUED]: 'band',
   [BLOCK_BAND_NORD]: 'band',
   [BLOCK_LEITER]: 'leiter',
+  [BLOCK_WERKBANK]: 'werkbank',
+  [BLOCK_LEUCHTSTEIN]: 'leuchtstein',
+  [BLOCK_GLUEHPILZ]: 'gluehpilz',
+  [BLOCK_HALBSTUFE_PLANKEN]: 'halbstufe-planken',
+  [BLOCK_TREPPE_PLANKEN]: 'treppe-planken',
+  [BLOCK_HALBSTUFE_PFLASTER]: 'halbstufe-pflaster',
+  [BLOCK_TREPPE_PFLASTER]: 'treppe-pflaster',
+  [BLOCK_HALBSTUFE_DUNKELHOLZ]: 'halbstufe-dunkelholz',
+  [BLOCK_TREPPE_DUNKELHOLZ]: 'treppe-dunkelholz',
+  [BLOCK_HALBSTUFE_BACKSTEIN]: 'halbstufe-backstein',
+  [BLOCK_TREPPE_BACKSTEIN]: 'treppe-backstein',
+  [BLOCK_ZAUN_HOLZ]: 'zaun-holz',
+  [BLOCK_ZAUNTOR_HOLZ]: 'zauntor-holz',
+  [BLOCK_TUER_HOLZ]: 'tuer-holz',
+  [BLOCK_FALLTUER_HOLZ]: 'falltuer-holz',
+  [BLOCK_KISTE]: 'kiste',
+  [BLOCK_KAKTUS]: 'kaktus',
 };
 
 /** Fundstück → Block-ID zum Setzen. */
@@ -150,6 +218,23 @@ export const ITEM_BLOCK: Readonly<Partial<Record<ItemKey, number>>> = {
   pilz: BLOCK_PILZ,
   band: BLOCK_BAND_OST,
   leiter: BLOCK_LEITER,
+  werkbank: BLOCK_WERKBANK,
+  leuchtstein: BLOCK_LEUCHTSTEIN,
+  gluehpilz: BLOCK_GLUEHPILZ,
+  'halbstufe-planken': BLOCK_HALBSTUFE_PLANKEN,
+  'treppe-planken': BLOCK_TREPPE_PLANKEN,
+  'halbstufe-pflaster': BLOCK_HALBSTUFE_PFLASTER,
+  'treppe-pflaster': BLOCK_TREPPE_PFLASTER,
+  'halbstufe-dunkelholz': BLOCK_HALBSTUFE_DUNKELHOLZ,
+  'treppe-dunkelholz': BLOCK_TREPPE_DUNKELHOLZ,
+  'halbstufe-backstein': BLOCK_HALBSTUFE_BACKSTEIN,
+  'treppe-backstein': BLOCK_TREPPE_BACKSTEIN,
+  'zaun-holz': BLOCK_ZAUN_HOLZ,
+  'zauntor-holz': BLOCK_ZAUNTOR_HOLZ,
+  'tuer-holz': BLOCK_TUER_HOLZ,
+  'falltuer-holz': BLOCK_FALLTUER_HOLZ,
+  kiste: BLOCK_KISTE,
+  kaktus: BLOCK_KAKTUS,
 };
 
 /** Förderbänder laufen in Blickrichtung des Setzenden (`yaw`: vorwärts = (−sin, −cos)); alle anderen Blöcke bleiben unverändert. */
@@ -203,6 +288,8 @@ export interface Recipe {
   name: string;
   needs: Beutel;
   makes: { item: ItemKey; count: number };
+  /** Station, an der das Rezept geht (Werkbank in der Nähe); fehlt = überall. */
+  station?: string;
 }
 
 export const RECIPES: readonly Recipe[] = KLOETZCHEN_RECIPES.map((r) => ({
@@ -210,6 +297,7 @@ export const RECIPES: readonly Recipe[] = KLOETZCHEN_RECIPES.map((r) => ({
   name: r.name,
   needs: Object.fromEntries(r.needs.map((n) => [n.item, n.count])) as Beutel,
   makes: { item: r.makes[0]!.item as ItemKey, count: r.makes[0]!.count },
+  ...(r.station ? { station: r.station } : {}),
 }));
 
 function recipeDef(recipe: Recipe): RecipeDef {
@@ -218,13 +306,14 @@ function recipeDef(recipe: Recipe): RecipeDef {
     name: recipe.name,
     needs: (Object.entries(recipe.needs) as [ItemKey, number][]).filter(([, n]) => n > 0).map(([item, count]) => ({ item, count })),
     makes: [recipe.makes],
+    ...(recipe.station ? { station: recipe.station } : {}),
   };
 }
 
 /** Wendet einen Zugvorschlag auf den Beutel an (über den HUD-Kern); `null`, wenn er abgelehnt wird. Arten mit 0 bleiben stehen. */
-function viaHud(beutel: Beutel, intent: HudIntent): Beutel | null {
+function viaHud(beutel: Beutel, intent: HudIntent, stations: readonly string[] = []): Beutel | null {
   const spec = KLOETZCHEN_HUD;
-  const result = applyIntent({ [BEUTEL_ID]: beutelToContainer(beutel, spec.items) }, spec.items, spec, { seq: 0, by: 'ich', base: {}, intent });
+  const result = applyIntent({ [BEUTEL_ID]: beutelToContainer(beutel, spec.items) }, spec.items, spec, { seq: 0, by: 'ich', base: {}, intent }, { stations });
   return result.ok ? (containerToBeutel(result.containers[BEUTEL_ID]!, beutel) as Beutel) : null;
 }
 
@@ -247,10 +336,12 @@ export interface KreislaufState {
   gebastelt: Beutel;
   /** Gesetzte Blöcke je Fundstück. */
   gesetzt: Beutel;
+  /** Schläge je Werkzeug, nur zur Anzeige der Abnutzung (nie ein Verlust); die Werkbank setzt sie zurück. */
+  abnutzung: WearMap;
 }
 
 export function createKreislaufState(): KreislaufState {
-  return { mining: idleMining(), beutel: {}, gesammelt: {}, gebastelt: {}, gesetzt: {} };
+  return { mining: idleMining(), beutel: {}, gesammelt: {}, gebastelt: {}, gesetzt: {}, abnutzung: {} };
 }
 
 function idleMining(): MiningState {
@@ -264,6 +355,8 @@ export function targetKey(pos: readonly [number, number, number]): string {
 export interface MiningInput {
   /** Anvisierter Block oder `null`. */
   target: { key: string; blockId: number } | null;
+  /** Gehaltenes Werkzeug (`null`/fehlt = Hand); wirkt nur bei passender Blockgruppe. */
+  tool?: ToolKey | null;
   /** Taste/Knopf gehalten. */
   held: boolean;
   /** Einzelner Tipp (Touch-Knopf, Klick). */
@@ -278,6 +371,8 @@ export interface MiningResult {
   broken: boolean;
   /** 0..CRACK_STAGES-1; 0 = kein Riss. */
   crackStage: number;
+  /** Das Werkzeug, das bei diesem Schlag geholfen hat (nutzt sich dabei ab); sonst `null`. */
+  toolUsed?: ToolKey | null;
 }
 
 export function crackStageOf(progress: number): number {
@@ -317,12 +412,13 @@ export function stepMining(prev: MiningState, input: MiningInput, dt: number): M
   }
 
   const hardness = hardnessOf(target.blockId);
-  const progress = Math.min(1, m.progress + SWING_POWER / hardness);
+  const tool = input.tool && toolFitsBlock(input.tool, target.blockId) ? input.tool : null;
+  const progress = Math.min(1, m.progress + miningPower(tool, target.blockId) / hardness);
   if (progress >= 1 - 1e-9) {
-    return { mining: idleMining(), swung: true, broken: true, crackStage: 0 };
+    return { mining: idleMining(), swung: true, broken: true, crackStage: 0, toolUsed: tool };
   }
   m = { ...m, progress, cooldown: SWING_INTERVAL };
-  return { mining: m, swung: true, broken: false, crackStage: crackStageOf(progress) };
+  return { mining: m, swung: true, broken: false, crackStage: crackStageOf(progress), toolUsed: tool };
 }
 
 function addTo(b: Beutel, item: ItemKey, n: number): Beutel {
@@ -348,15 +444,36 @@ export function collectDrops(state: KreislaufState, drops: readonly Drop[]): Kre
   return { ...state, beutel, gesammelt };
 }
 
-export function canCraft(state: KreislaufState, recipe: Recipe): boolean {
-  return hudCanCraft({ [BEUTEL_ID]: beutelToContainer(state.beutel, KLOETZCHEN_ITEMS) }, [BEUTEL_ID], recipeDef(recipe));
+/** Ein Werkzeug hat man nur einmal; ein zweites zu basteln brächte nichts. */
+function alreadyOwned(state: KreislaufState, recipe: Recipe): boolean {
+  return isToolKey(recipe.makes.item) && countOf(state.beutel, recipe.makes.item) > 0;
 }
 
-/** Basteln im Beutel (`craft`, alles oder nichts); `times` mehrmals auf einmal (Rezeptbuch, H4). */
-export function craft(state: KreislaufState, recipeId: string, times = 1): KreislaufState | null {
+/** `stations`: Stationen in Reichweite (siehe `stationsAround`); Rezepte mit `station` gehen nur dort. */
+export function canCraft(state: KreislaufState, recipe: Recipe, stations: readonly string[] = []): boolean {
+  if (alreadyOwned(state, recipe)) return false;
+  return hudCanCraft({ [BEUTEL_ID]: beutelToContainer(state.beutel, KLOETZCHEN_ITEMS) }, [BEUTEL_ID], recipeDef(recipe), 1, stations);
+}
+
+/**
+ * Bastelbuch (#1841): was einem Rezept noch fehlt, als Satzstücke für „Du brauchst: …“. Leer, wenn es geht. Nichts bleibt
+ * versteckt: auch Rezepte, die man noch nicht kann, stehen mit ihren Zutaten da.
+ */
+export function missingOf(state: KreislaufState, recipe: Recipe, stations: readonly string[] = []): string[] {
+  const out: string[] = [];
+  for (const [item, n] of Object.entries(recipe.needs) as [ItemKey, number][]) {
+    const lack = n - countOf(state.beutel, item);
+    if (lack > 0) out.push(`${lack} ${ITEM_NAMES[item]}`);
+  }
+  if (recipe.station === STATION_WERKBANK && !stations.includes(STATION_WERKBANK)) out.push('eine Werkbank in der Nähe');
+  return out;
+}
+
+/** Basteln im Beutel (`craft`, alles oder nichts); Rezepte mit Station nur mit passender Station in `stations`; `times` mehrmals auf einmal (Rezeptbuch, H4). */
+export function craft(state: KreislaufState, recipeId: string, stations: readonly string[] = [], times = 1): KreislaufState | null {
   const recipe = RECIPES.find((r) => r.id === recipeId);
-  if (!recipe) return null;
-  const beutel = viaHud(state.beutel, { type: 'craft', recipe: recipe.id, times, from: [BEUTEL_ID], to: BEUTEL_ID });
+  if (!recipe || alreadyOwned(state, recipe)) return null;
+  const beutel = viaHud(state.beutel, { type: 'craft', recipe: recipe.id, times, from: [BEUTEL_ID], to: BEUTEL_ID }, stations);
   if (!beutel) return null;
   return { ...state, beutel, gebastelt: addTo(state.gebastelt, recipe.makes.item, recipe.makes.count * times) };
 }
@@ -371,6 +488,20 @@ export function receiveIntoBeutel(state: KreislaufState, stacks: readonly { item
   let beutel = state.beutel;
   for (const s of stacks) beutel = viaHud(beutel, { type: 'grant', to: [BEUTEL_ID], stacks: [{ item: s.item, count: s.count }], reason: 'kiste' }) ?? beutel;
   return { ...state, beutel };
+}
+
+/** Ein Schlag mit dem Werkzeug: zählt die Abnutzung hoch (nur Anzeige, wirkt sich nicht auf die Kraft aus). */
+export function wearToolSwing(state: KreislaufState, tool: ToolKey): KreislaufState {
+  const abnutzung = wearAfterSwing(state.abnutzung, tool);
+  return abnutzung === state.abnutzung ? state : { ...state, abnutzung };
+}
+
+/** Pflege an der Werkbank: alle Werkzeuge werden ohne Kosten wieder wie neu; `null`, wenn keine Werkbank da ist oder nichts zu tun ist. */
+export function repairTools(state: KreislaufState, stations: readonly string[]): KreislaufState | null {
+  if (!stations.includes(STATION_WERKBANK)) return null;
+  const worn = Object.entries(state.abnutzung).some(([k, n]) => isToolKey(k) && (state.beutel[k] ?? 0) > 0 && (n ?? 0) > 0);
+  if (!worn) return null;
+  return { ...state, abnutzung: {} };
 }
 
 /** Beim Setzen einen Block aus dem Beutel nehmen (`consume`); `null`, wenn keiner da ist. */
@@ -439,6 +570,15 @@ function cleanBeutel(raw: unknown): Beutel {
   return out;
 }
 
+function cleanWear(raw: unknown): WearMap {
+  const out: WearMap = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (isToolKey(k) && typeof v === 'number' && Number.isFinite(v) && v > 0) out[k] = Math.min(WEAR_CAP, Math.trunc(v));
+  }
+  return out;
+}
+
 export function serializeKreislauf(state: KreislaufState): string {
   return JSON.stringify({
     v: 1,
@@ -446,6 +586,7 @@ export function serializeKreislauf(state: KreislaufState): string {
     gesammelt: state.gesammelt,
     gebastelt: state.gebastelt,
     gesetzt: state.gesetzt,
+    abnutzung: state.abnutzung,
   });
 }
 
@@ -461,6 +602,7 @@ export function parseKreislauf(raw: string | null | undefined): KreislaufState {
       gesammelt: cleanBeutel(o.gesammelt),
       gebastelt: cleanBeutel(o.gebastelt),
       gesetzt: cleanBeutel(o.gesetzt),
+      abnutzung: cleanWear(o.abnutzung),
     };
   } catch {
     return fresh;

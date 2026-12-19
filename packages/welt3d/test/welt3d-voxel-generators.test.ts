@@ -18,6 +18,19 @@ import {
   voxelTree,
   type VoxelBlueprint,
 } from '../src/light/index.js';
+import {
+  BIOME_START_RADIUS,
+  DEFAULT_VOXEL_WORLD_BOUNDS,
+  STREAMING_VOXEL_WORLD_BOUNDS,
+  VOXEL_BIOMES,
+  biomeAt,
+  biomeMixAt,
+  enumerateChunkCoords,
+  generateVoxelChunk,
+  terrainColumnHeight,
+  terrainColumnHeightGen2,
+  type VoxelBiome,
+} from '../src/light/index.js';
 
 interface ProcWithBuiltins {
   getBuiltinModule(name: 'node:fs'): {
@@ -255,5 +268,107 @@ describe('welt3d Voxel-Generatoren & Block-Atlas-Vertrag', () => {
 
     expect(getBlockTileUv(layout, 'unbekannt')).toEqual(getBlockTileUv(layout, BLOCK_ATLAS_TILES[0]));
     expect(() => getBlockTileUv({ ...layout, tiles: {} }, 'gras')).toThrow();
+  });
+});
+
+describe('Landschaften: Biome der Generator-Version 2 (3.F, #1847)', () => {
+  const seeds = ['kloetzchenland-1', 'wiese', 'x9'];
+
+  it('Biome sind je Seed und Ort fest und hängen vom Seed ab', () => {
+    const sh = hashVoxelSeed('kloetzchenland-1');
+    const a: VoxelBiome[] = [];
+    const b: VoxelBiome[] = [];
+    for (let x = -480; x < 480; x += 37) for (let z = -480; z < 480; z += 41) {
+      a.push(biomeAt(x, z, sh));
+      b.push(biomeAt(x, z, hashVoxelSeed('anders')));
+    }
+    const again: VoxelBiome[] = [];
+    for (let x = -480; x < 480; x += 37) for (let z = -480; z < 480; z += 41) again.push(biomeAt(x, z, sh));
+    expect(again).toEqual(a);
+    expect(b).not.toEqual(a);
+  });
+
+  it('in jeder Welt gibt es alle fünf Biome, die Anteile ergeben zusammen 1', () => {
+    for (const seed of seeds) {
+      const sh = hashVoxelSeed(seed);
+      const seen = new Map<VoxelBiome, number>();
+      for (let x = -512; x < 512; x += 8) for (let z = -512; z < 512; z += 8) {
+        const mix = biomeMixAt(x, z, sh);
+        const sum = VOXEL_BIOMES.reduce((acc, k) => acc + mix[k], 0);
+        expect(sum).toBeCloseTo(1, 9);
+        const top = biomeAt(x, z, sh);
+        seen.set(top, (seen.get(top) ?? 0) + 1);
+      }
+      for (const biome of VOXEL_BIOMES) expect(seen.get(biome) ?? 0, `${seed}: ${biome}`).toBeGreaterThan(800);
+    }
+  });
+
+  it('Startbereich bleibt unverändert: dieselben Chunks mit Version 1 und 2', () => {
+    for (const seed of seeds) {
+      const sh = hashVoxelSeed(seed);
+      for (let x = -48; x <= 48; x += 3) for (let z = -48; z <= 48; z += 3) {
+        if (Math.hypot(x, z) > BIOME_START_RADIUS) continue;
+        expect(biomeMixAt(x, z, sh).wiese).toBe(1);
+        expect(terrainColumnHeightGen2(x, z, sh)).toBe(terrainColumnHeight(x, z, sh));
+      }
+      for (const c of enumerateChunkCoords(DEFAULT_VOXEL_WORLD_BOUNDS)) {
+        const one = generateVoxelChunk(c, seed, STREAMING_VOXEL_WORLD_BOUNDS).blocks;
+        const two = generateVoxelChunk(c, seed, STREAMING_VOXEL_WORLD_BOUNDS, { gen: 2 }).blocks;
+        expect(Array.from(two)).toEqual(Array.from(one));
+        // Auch die kleine Welt (ohne Streaming) ist gleich
+        expect(Array.from(generateVoxelChunk(c, seed, DEFAULT_VOXEL_WORLD_BOUNDS, { gen: 2 }).blocks)).toEqual(Array.from(generateVoxelChunk(c, seed).blocks));
+      }
+    }
+  });
+
+  it('keine harten Kanten: Nachbarspalten springen höchstens 3 Blöcke, Biome mischen sich in breiten Zonen', () => {
+    for (const seed of seeds) {
+      const sh = hashVoxelSeed(seed);
+      let maxStep = 0;
+      let mixed = 0;
+      let total = 0;
+      for (let x = -500; x < 500; x += 5) for (let z = -500; z < 500; z += 5) {
+        const h = terrainColumnHeightGen2(x, z, sh);
+        maxStep = Math.max(maxStep, Math.abs(h - terrainColumnHeightGen2(x + 1, z, sh)), Math.abs(h - terrainColumnHeightGen2(x, z + 1, sh)));
+        const mix = biomeMixAt(x, z, sh);
+        const strong = VOXEL_BIOMES.filter((k) => mix[k] > 0.15).length;
+        total += 1;
+        if (strong >= 2) mixed += 1;
+      }
+      expect(maxStep, seed).toBeLessThanOrEqual(3);
+      // Ein spürbarer Teil der Welt liegt in Mischzonen (weicher Übergang statt Linie)
+      expect(mixed / total, seed).toBeGreaterThan(0.08);
+    }
+  });
+
+  it('Biome prägen den Boden: Sand in der Wüste, Schnee im Schneeland, Moos im Sumpf, Kakteen nur in der Wüste', async () => {
+    const { BLOCK_SAND, BLOCK_SNOW, BLOCK_MOOS, BLOCK_KAKTUS, chunkIndex } = await import('../src/light/index.js');
+    const sh = hashVoxelSeed('kloetzchenland-1');
+    const found: Record<string, Set<number>> = {};
+    let cactiOutsideDesert = 0;
+    let cacti = 0;
+    for (let cx = -30; cx <= 30; cx += 6) for (let cz = -30; cz <= 30; cz += 6) {
+      for (const cy of [0, 1]) {
+        const blocks = generateVoxelChunk([cx, cy, cz], 'kloetzchenland-1', STREAMING_VOXEL_WORLD_BOUNDS, { gen: 2 }).blocks;
+        for (let lz = 0; lz < 16; lz += 1) for (let lx = 0; lx < 16; lx += 1) {
+          const wx = cx * 16 + lx;
+          const wz = cz * 16 + lz;
+          const h = terrainColumnHeightGen2(wx, wz, sh);
+          const ly = h - cy * 16;
+          if (ly < 0 || ly >= 16) continue;
+          const biome = biomeAt(wx, wz, sh);
+          (found[biome] ??= new Set()).add(blocks[chunkIndex(lx, ly, lz)]!);
+          if (ly + 1 < 16 && blocks[chunkIndex(lx, ly + 1, lz)] === BLOCK_KAKTUS) {
+            cacti += 1;
+            if (biomeMixAt(wx, wz, sh).wueste < 0.01) cactiOutsideDesert += 1;
+          }
+        }
+      }
+    }
+    expect(found.wueste?.has(BLOCK_SAND)).toBe(true);
+    expect(found.schnee?.has(BLOCK_SNOW)).toBe(true);
+    expect(found.sumpf?.has(BLOCK_MOOS)).toBe(true);
+    expect(cacti).toBeGreaterThan(0);
+    expect(cactiOutsideDesert).toBe(0);
   });
 });
