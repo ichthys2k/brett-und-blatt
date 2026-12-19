@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HUD_VIOLENCE_WORDS, bindingsFor, hudContractChecks, type HudSpec } from '../src/light';
-import { GENRE_PROFILES, PROFILE_AIM, PROFILE_JUMP, PROFILE_RTS } from './profile';
+import { PROFILE_PAD_EXCEPTIONS, GENRE_PROFILES, PROFILE_AIM, PROFILE_JUMP, PROFILE_RTS } from './profile';
 
 /*
  * Genre-Profile (Abschnitt 6, H5 #1808): Jedes Beispiel besteht die ganze Vertragsprüfung, dazu Eigenheiten je Genre.
@@ -8,7 +8,7 @@ import { GENRE_PROFILES, PROFILE_AIM, PROFILE_JUMP, PROFILE_RTS } from './profil
 
 for (const { name, spec } of GENRE_PROFILES) {
   describe(`Genre-Profil ${name} (${spec.world})`, () => {
-    for (const check of hudContractChecks(spec, { steps: 300 })) it(check.name, check.run);
+    for (const check of hudContractChecks(spec, { steps: 300, padExceptions: PROFILE_PAD_EXCEPTIONS })) it(check.name, check.run);
   });
 }
 

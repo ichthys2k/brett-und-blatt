@@ -145,12 +145,13 @@ describe('Blockformen im Klötzchenland (#1843)', () => {
     expect(old.deltas).toEqual([[0, 0, 0, 300, 3]]);
   });
 
-  it('HUD: „Benutzen“ liegt auf O, am Controller auf Select, und steht als Knopf im Ereignisband', () => {
+  it('HUD: „Benutzen“ liegt auf O, am Controller auf LT, und steht als Knopf im Ereignisband', () => {
     const action = KLOETZCHEN_HUD.actions.find((a) => a.id === 'benutzen');
     expect(action?.prompt).toBe(true);
     for (const mode of ['laufen', 'bauen']) {
       expect(bindingsFor(KLOETZCHEN_HUD, mode, 'keyboard').find((b) => b.input === 'key:KeyO')?.action).toBe('benutzen');
-      expect(bindingsFor(KLOETZCHEN_HUD, mode, 'gamepad').find((b) => b.input === 'pad:select')?.action).toBe('benutzen');
+      expect(bindingsFor(KLOETZCHEN_HUD, mode, 'gamepad').find((b) => b.input === 'pad:lt')?.action).toBe('benutzen');
+      expect(bindingsFor(KLOETZCHEN_HUD, mode, 'gamepad').find((b) => b.input === 'pad:select')?.action).toBe('map');
       // A bleibt Springen (benutzt nur beim Blick auf eine Tür, das entscheidet die Bühne)
       expect(bindingsFor(KLOETZCHEN_HUD, mode, 'gamepad').find((b) => b.input === 'pad:a')?.action).toBe('jump');
     }

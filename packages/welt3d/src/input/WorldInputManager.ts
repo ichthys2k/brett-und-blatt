@@ -42,6 +42,11 @@ export interface WorldInputManagerOptions {
   onToolStep?: (delta: -1 | 1) => void;
   /** Belegung des Controllers (H2 #1805): mit HUD RT/LT benutzen, Sprint auf L3; Steuerkreuz für das HUD. */
   padLayout?: GamepadLayout;
+  /**
+   * Bietet die Welt gerade eine Kontexthandlung an (Tür, Hinsetzen, Tischspiel … → LT „Benutzen“, #1964)? Dann zählt LT nicht als
+   * Sekundär (Setzen); das HUD löst die Handlung aus. Wird je Bild abgefragt.
+   */
+  padContext?: () => boolean;
   /** Tasten für den Hecht (Standard `KeyX` und `KeyC`); eine Welt mit HUD-Modus auf `C` nimmt nur `KeyX` (H5 #1808). */
   hechtKeys?: readonly string[];
 }
@@ -166,6 +171,7 @@ export class WorldInputManager {
       ...(options.onResetView !== undefined ? { onResetView: options.onResetView } : {}),
       ...(options.onToolStep !== undefined ? { onToolStep: options.onToolStep } : {}),
       ...(options.padLayout !== undefined ? { padLayout: options.padLayout } : {}),
+      ...(options.padContext !== undefined ? { padContext: options.padContext } : {}),
       ...(options.hechtKeys !== undefined ? { hechtKeys: options.hechtKeys } : {}),
     };
   }
@@ -411,7 +417,7 @@ export class WorldInputManager {
       ? EMPTY_GAMEPAD_READING
       : this.options.gamepadProvider
         ? this.options.gamepadProvider()
-        : pollFirstGamepad(this.options.deadzone, this.options.padLayout, this.options.gamepadActionButton);
+        : pollFirstGamepad(this.options.deadzone, this.options.padContext && this.options.padContext() ? { ...this.options.padLayout, ltContext: true } : this.options.padLayout, this.options.gamepadActionButton);
     if (this.padLatch) {
       const anyHeld = pad.jumpHeld || pad.primaryHeld || pad.secondaryHeld || pad.actionHeld || pad.prevToolHeld || pad.nextToolHeld;
       if (anyHeld) pad = { ...pad, jumpHeld: false, primaryHeld: false, secondaryHeld: false, actionHeld: false, prevToolHeld: false, nextToolHeld: false };

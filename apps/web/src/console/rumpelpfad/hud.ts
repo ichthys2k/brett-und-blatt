@@ -21,6 +21,8 @@ export const RUMPEL_HUD: HudSpec = {
   modes: [{ id: 'laufen', label: 'Laufen', touchActions: ['jump', 'hecht'], pointer: 'free', crosshair: 'none', dpad: 'move' }],
   widgets: ['run', 'result', 'touchMove', 'touchLook', 'touchActions', 'menuButton', 'people'],
   menu: { sections: ['back', 'view', 'figure', 'touch', 'layout', 'room', 'restart', 'world'] },
+  // Ducken liegt auf Z, am Controller auf B und als Knopf „Ducken“ (Duck-Taste in den Welten, #1831).
+  crouch: true,
   transfer: [],
   allowDrop: false,
 };

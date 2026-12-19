@@ -236,9 +236,15 @@ try {
     await pressWorld(4); // LB
     if ((await until(selectedSlot, (v) => v === slotBefore)) !== slotBefore) throw new Error('Welt: LB sollte zum vorigen Platz zurück');
     if (!(await page.locator('.hud-legend').isVisible())) throw new Error('Welt: Tastenleiste des HUD fehlt im Controller-Modus');
-    // Belegung nach dem Abgleich mit dem Bewegungskern (#1822): X ist der Hecht, Abbauen liegt nur auf RT.
+    // Einheitliche Belegung (#1964): X ist der Hecht, Abbauen liegt nur auf RT, LT ist die Kontexttaste „Benutzen“ (setzt, wenn nichts anliegt).
     const legendText = (await page.locator('.hud-legend').innerText()).replace(/\s+/g, ' ');
-    if (!/X Hecht/.test(legendText) || !/RT Abbauen/.test(legendText) || !/LT Setzen/.test(legendText) || /X Abbauen/.test(legendText)) throw new Error(`Welt: Tastenleiste sollte „X Hecht“, „RT Abbauen“ und „LT Setzen“ zeigen (${legendText})`);
+    if (!/X Hecht/.test(legendText) || !/RT Abbauen/.test(legendText) || !/LT Benutzen/.test(legendText) || /X Abbauen/.test(legendText)) throw new Error(`Welt: Tastenleiste sollte „X Hecht“, „RT Abbauen“ und „LT Benutzen“ zeigen (${legendText})`);
+    // Select öffnet die Karte (Klötzchenland hatte vorher keine Kartentaste), B schließt sie.
+    await pressWorld(8);
+    await page.waitForSelector('[data-hud-map-window]', { timeout: 5000 });
+    await pressWorld(1);
+    if (await until(() => page.locator('[data-hud-map-window]').count(), (n) => n === 0)) throw new Error('Welt: B sollte die Karte schließen');
+    if (!(await inWorld())) throw new Error('Welt: B in der Karte hat die Welt verlassen');
 
     // Y öffnet den Beutel, Fokus auf einem belegten Platz.
     await pressWorld(3);
@@ -300,6 +306,9 @@ try {
     await page.waitForSelector('[data-hud-menu-section]', { timeout: 3000 });
     await page.waitForTimeout(250);
     if (!(await page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]'))))) throw new Error('Welt: Fokus sollte im Weltmenü stehen');
+    // Seite „Tasten“ im Weltmenü (#1964): die Controller-Belegung aus der HudSpec, zeilenweise mit dem Steuerkreuz erreichbar.
+    const padRows = await page.evaluate(() => [...document.querySelectorAll('[data-hud-padkeys] [data-hud-padkey]')].map((el) => el.getAttribute('aria-label')));
+    if (!padRows.some((t) => /^LT: Benutzen/.test(t ?? '')) || !padRows.some((t) => /^Select: Karte/.test(t ?? '')) || !padRows.some((t) => /^A: Springen/.test(t ?? ''))) throw new Error(`Welt: Seite „Tasten“ fehlt oder ist unvollständig (${JSON.stringify(padRows)})`);
     await pressWorld(1);
     if (await until(() => page.locator('[data-hud-menu-section]').count(), (n) => n === 0)) throw new Error('Welt: B sollte das Weltmenü schließen');
     if (!(await inWorld())) throw new Error('Welt: B im Weltmenü hat die Welt verlassen');
