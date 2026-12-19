@@ -1,0 +1,2088 @@
+{
+ "beschreibung": "Block-Texturen: 16 Konzepte je Material für den Welten-Atlas (kachelbar, grob, kontrastreich). Auswahl durch Cornelius, danach Einbau über packages/welt3d/src/voxel/kacheln/. Siehe Thread „Textur-Varianten“.",
+ "stil": "PBR material texture swatch, extreme macro close-up of the surface only, uniform repeating pattern covering the whole frame evenly, flat lighting, bold simple large shapes, low detail, high contrast, easy to read at tiny size",
+ "format": "1:1",
+ "ziel": "packages/welt3d/src/voxel/kacheln",
+ "motive": [
+  {
+   "id": "erde-00",
+   "titel": "erde Konzept 1",
+   "prompt": "rich dark brown soil with small pebbles"
+  },
+  {
+   "id": "erde-01",
+   "titel": "erde Konzept 2",
+   "prompt": "dry cracked clay earth"
+  },
+  {
+   "id": "erde-02",
+   "titel": "erde Konzept 3",
+   "prompt": "reddish terracotta earth with stones"
+  },
+  {
+   "id": "erde-03",
+   "titel": "erde Konzept 4",
+   "prompt": "wet mud with puddle reflections"
+  },
+  {
+   "id": "erde-04",
+   "titel": "erde Konzept 5",
+   "prompt": "forest floor soil with fallen leaves"
+  },
+  {
+   "id": "erde-05",
+   "titel": "erde Konzept 6",
+   "prompt": "farmland plowed furrows"
+  },
+  {
+   "id": "erde-06",
+   "titel": "erde Konzept 7",
+   "prompt": "sandy loam with tiny roots"
+  },
+  {
+   "id": "erde-07",
+   "titel": "erde Konzept 8",
+   "prompt": "black volcanic ash soil"
+  },
+  {
+   "id": "erde-08",
+   "titel": "erde Konzept 9",
+   "prompt": "16x16 pixel art dirt soil, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "erde-09",
+   "titel": "erde Konzept 10",
+   "prompt": "cartoon dirt soil with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "erde-10",
+   "titel": "erde Konzept 11",
+   "prompt": "low-poly faceted dirt soil, flat shaded large polygons"
+  },
+  {
+   "id": "erde-11",
+   "titel": "erde Konzept 12",
+   "prompt": "flat vector minimal dirt soil, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "erde-12",
+   "titel": "erde Konzept 13",
+   "prompt": "paper cut layered dirt soil, craft style, big simple shapes"
+  },
+  {
+   "id": "erde-13",
+   "titel": "erde Konzept 14",
+   "prompt": "felt and fabric stitched dirt soil, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "erde-14",
+   "titel": "erde Konzept 15",
+   "prompt": "dirt soil in dark night colors with glowing accents"
+  },
+  {
+   "id": "erde-15",
+   "titel": "erde Konzept 16",
+   "prompt": "pastel smooth plastic toy dirt soil, candy colors, very simple"
+  },
+  {
+   "id": "fachwerk-00",
+   "titel": "fachwerk Konzept 1",
+   "prompt": "white plaster with dark brown timber beams in a diagonal cross"
+  },
+  {
+   "id": "fachwerk-01",
+   "titel": "fachwerk Konzept 2",
+   "prompt": "pale yellow plaster with dark oak frame, simple squares"
+  },
+  {
+   "id": "fachwerk-02",
+   "titel": "fachwerk Konzept 3",
+   "prompt": "red painted timber frame on white plaster"
+  },
+  {
+   "id": "fachwerk-03",
+   "titel": "fachwerk Konzept 4",
+   "prompt": "blue-grey plaster with light wood beams"
+  },
+  {
+   "id": "fachwerk-04",
+   "titel": "fachwerk Konzept 5",
+   "prompt": "stone infill with black beams, tudor"
+  },
+  {
+   "id": "fachwerk-05",
+   "titel": "fachwerk Konzept 6",
+   "prompt": "thatched house wall with big beams"
+  },
+  {
+   "id": "fachwerk-06",
+   "titel": "fachwerk Konzept 7",
+   "prompt": "alpine house wall with wooden planks and white plaster"
+  },
+  {
+   "id": "fachwerk-07",
+   "titel": "fachwerk Konzept 8",
+   "prompt": "modern graphic black grid on white wall"
+  },
+  {
+   "id": "fachwerk-08",
+   "titel": "fachwerk Konzept 9",
+   "prompt": "16x16 pixel art half-timbered wall, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "fachwerk-09",
+   "titel": "fachwerk Konzept 10",
+   "prompt": "cartoon half-timbered wall with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "fachwerk-10",
+   "titel": "fachwerk Konzept 11",
+   "prompt": "low-poly faceted half-timbered wall, flat shaded large polygons"
+  },
+  {
+   "id": "fachwerk-11",
+   "titel": "fachwerk Konzept 12",
+   "prompt": "flat vector minimal half-timbered wall, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "fachwerk-12",
+   "titel": "fachwerk Konzept 13",
+   "prompt": "paper cut layered half-timbered wall, craft style, big simple shapes"
+  },
+  {
+   "id": "fachwerk-13",
+   "titel": "fachwerk Konzept 14",
+   "prompt": "felt and fabric stitched half-timbered wall, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "fachwerk-14",
+   "titel": "fachwerk Konzept 15",
+   "prompt": "half-timbered wall in dark night colors with glowing accents"
+  },
+  {
+   "id": "fachwerk-15",
+   "titel": "fachwerk Konzept 16",
+   "prompt": "pastel smooth plastic toy half-timbered wall, candy colors, very simple"
+  },
+  {
+   "id": "dachziegel-00",
+   "titel": "dachziegel Konzept 1",
+   "prompt": "red clay roof tiles in overlapping rows"
+  },
+  {
+   "id": "dachziegel-01",
+   "titel": "dachziegel Konzept 2",
+   "prompt": "dark grey slate roof shingles scalloped"
+  },
+  {
+   "id": "dachziegel-02",
+   "titel": "dachziegel Konzept 3",
+   "prompt": "blue glazed roof tiles, chinese temple"
+  },
+  {
+   "id": "dachziegel-03",
+   "titel": "dachziegel Konzept 4",
+   "prompt": "mossy old terracotta roof tiles"
+  },
+  {
+   "id": "dachziegel-04",
+   "titel": "dachziegel Konzept 5",
+   "prompt": "straw thatch roof, thick bundles"
+  },
+  {
+   "id": "dachziegel-05",
+   "titel": "dachziegel Konzept 6",
+   "prompt": "wooden shingles roof, brown"
+  },
+  {
+   "id": "dachziegel-06",
+   "titel": "dachziegel Konzept 7",
+   "prompt": "green copper roof, verdigris scales"
+  },
+  {
+   "id": "dachziegel-07",
+   "titel": "dachziegel Konzept 8",
+   "prompt": "colorful striped roof tiles, orange and yellow"
+  },
+  {
+   "id": "dachziegel-08",
+   "titel": "dachziegel Konzept 9",
+   "prompt": "16x16 pixel art roof tiles, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "dachziegel-09",
+   "titel": "dachziegel Konzept 10",
+   "prompt": "cartoon roof tiles with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "dachziegel-10",
+   "titel": "dachziegel Konzept 11",
+   "prompt": "low-poly faceted roof tiles, flat shaded large polygons"
+  },
+  {
+   "id": "dachziegel-11",
+   "titel": "dachziegel Konzept 12",
+   "prompt": "flat vector minimal roof tiles, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "dachziegel-12",
+   "titel": "dachziegel Konzept 13",
+   "prompt": "paper cut layered roof tiles, craft style, big simple shapes"
+  },
+  {
+   "id": "dachziegel-13",
+   "titel": "dachziegel Konzept 14",
+   "prompt": "felt and fabric stitched roof tiles, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "dachziegel-14",
+   "titel": "dachziegel Konzept 15",
+   "prompt": "roof tiles in dark night colors with glowing accents"
+  },
+  {
+   "id": "dachziegel-15",
+   "titel": "dachziegel Konzept 16",
+   "prompt": "pastel smooth plastic toy roof tiles, candy colors, very simple"
+  },
+  {
+   "id": "holz-00",
+   "titel": "holz Konzept 1",
+   "prompt": "warm light oak wood grain, simple lines"
+  },
+  {
+   "id": "holz-01",
+   "titel": "holz Konzept 2",
+   "prompt": "dark walnut wood with big swirls"
+  },
+  {
+   "id": "holz-02",
+   "titel": "holz Konzept 3",
+   "prompt": "pine wood with round knots"
+  },
+  {
+   "id": "holz-03",
+   "titel": "holz Konzept 4",
+   "prompt": "log bark, rough brown bark with deep grooves"
+  },
+  {
+   "id": "holz-04",
+   "titel": "holz Konzept 5",
+   "prompt": "birch trunk white with black marks"
+  },
+  {
+   "id": "holz-05",
+   "titel": "holz Konzept 6",
+   "prompt": "end grain tree rings, concentric circles"
+  },
+  {
+   "id": "holz-06",
+   "titel": "holz Konzept 7",
+   "prompt": "polished cherry wood, reddish smooth grain"
+  },
+  {
+   "id": "holz-07",
+   "titel": "holz Konzept 8",
+   "prompt": "driftwood bleached grey with cracks"
+  },
+  {
+   "id": "holz-08",
+   "titel": "holz Konzept 9",
+   "prompt": "16x16 pixel art wood, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "holz-09",
+   "titel": "holz Konzept 10",
+   "prompt": "cartoon wood with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "holz-10",
+   "titel": "holz Konzept 11",
+   "prompt": "low-poly faceted wood, flat shaded large polygons"
+  },
+  {
+   "id": "holz-11",
+   "titel": "holz Konzept 12",
+   "prompt": "flat vector minimal wood, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "holz-12",
+   "titel": "holz Konzept 13",
+   "prompt": "paper cut layered wood, craft style, big simple shapes"
+  },
+  {
+   "id": "holz-13",
+   "titel": "holz Konzept 14",
+   "prompt": "felt and fabric stitched wood, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "holz-14",
+   "titel": "holz Konzept 15",
+   "prompt": "wood in dark night colors with glowing accents"
+  },
+  {
+   "id": "holz-15",
+   "titel": "holz Konzept 16",
+   "prompt": "pastel smooth plastic toy wood, candy colors, very simple"
+  },
+  {
+   "id": "sand-00",
+   "titel": "sand Konzept 1",
+   "prompt": "fine golden desert sand with soft ripples"
+  },
+  {
+   "id": "sand-01",
+   "titel": "sand Konzept 2",
+   "prompt": "beach sand with tiny shells"
+  },
+  {
+   "id": "sand-02",
+   "titel": "sand Konzept 3",
+   "prompt": "dune sand with wind ripple lines"
+  },
+  {
+   "id": "sand-03",
+   "titel": "sand Konzept 4",
+   "prompt": "wet dark beach sand"
+  },
+  {
+   "id": "sand-04",
+   "titel": "sand Konzept 5",
+   "prompt": "red canyon sand with layers"
+  },
+  {
+   "id": "sand-05",
+   "titel": "sand Konzept 6",
+   "prompt": "white coral sand, bright"
+  },
+  {
+   "id": "sand-06",
+   "titel": "sand Konzept 7",
+   "prompt": "sandstone sand with small pebbles"
+  },
+  {
+   "id": "sand-07",
+   "titel": "sand Konzept 8",
+   "prompt": "volcanic black sand with glitter"
+  },
+  {
+   "id": "sand-08",
+   "titel": "sand Konzept 9",
+   "prompt": "16x16 pixel art sand, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "sand-09",
+   "titel": "sand Konzept 10",
+   "prompt": "cartoon sand with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "sand-10",
+   "titel": "sand Konzept 11",
+   "prompt": "low-poly faceted sand, flat shaded large polygons"
+  },
+  {
+   "id": "sand-11",
+   "titel": "sand Konzept 12",
+   "prompt": "flat vector minimal sand, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "sand-12",
+   "titel": "sand Konzept 13",
+   "prompt": "paper cut layered sand, craft style, big simple shapes"
+  },
+  {
+   "id": "sand-13",
+   "titel": "sand Konzept 14",
+   "prompt": "felt and fabric stitched sand, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "sand-14",
+   "titel": "sand Konzept 15",
+   "prompt": "sand in dark night colors with glowing accents"
+  },
+  {
+   "id": "sand-15",
+   "titel": "sand Konzept 16",
+   "prompt": "pastel smooth plastic toy sand, candy colors, very simple"
+  },
+  {
+   "id": "schnee-00",
+   "titel": "schnee Konzept 1",
+   "prompt": "fresh white powder snow with soft blue shadows"
+  },
+  {
+   "id": "schnee-01",
+   "titel": "schnee Konzept 2",
+   "prompt": "snow with sparkles"
+  },
+  {
+   "id": "schnee-02",
+   "titel": "schnee Konzept 3",
+   "prompt": "trampled snow with footprints"
+  },
+  {
+   "id": "schnee-03",
+   "titel": "schnee Konzept 4",
+   "prompt": "icy crusted snow with cracks"
+  },
+  {
+   "id": "schnee-04",
+   "titel": "schnee Konzept 5",
+   "prompt": "snow with fine ice crystals pattern"
+  },
+  {
+   "id": "schnee-05",
+   "titel": "schnee Konzept 6",
+   "prompt": "slush grey-white snow"
+  },
+  {
+   "id": "schnee-06",
+   "titel": "schnee Konzept 7",
+   "prompt": "snow with pine needles"
+  },
+  {
+   "id": "schnee-07",
+   "titel": "schnee Konzept 8",
+   "prompt": "drifted snow with wave ripples"
+  },
+  {
+   "id": "schnee-08",
+   "titel": "schnee Konzept 9",
+   "prompt": "16x16 pixel art snow, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "schnee-09",
+   "titel": "schnee Konzept 10",
+   "prompt": "cartoon snow with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "schnee-10",
+   "titel": "schnee Konzept 11",
+   "prompt": "low-poly faceted snow, flat shaded large polygons"
+  },
+  {
+   "id": "schnee-11",
+   "titel": "schnee Konzept 12",
+   "prompt": "flat vector minimal snow, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "schnee-12",
+   "titel": "schnee Konzept 13",
+   "prompt": "paper cut layered snow, craft style, big simple shapes"
+  },
+  {
+   "id": "schnee-13",
+   "titel": "schnee Konzept 14",
+   "prompt": "felt and fabric stitched snow, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "schnee-14",
+   "titel": "schnee Konzept 15",
+   "prompt": "snow in dark night colors with glowing accents"
+  },
+  {
+   "id": "schnee-15",
+   "titel": "schnee Konzept 16",
+   "prompt": "pastel smooth plastic toy snow, candy colors, very simple"
+  },
+  {
+   "id": "glas-00",
+   "titel": "glas Konzept 1",
+   "prompt": "clear light blue glass pane with a white diagonal highlight"
+  },
+  {
+   "id": "glas-01",
+   "titel": "glas Konzept 2",
+   "prompt": "frosted glass with bubbles"
+  },
+  {
+   "id": "glas-02",
+   "titel": "glas Konzept 3",
+   "prompt": "stained glass in colorful big pieces with black lead lines"
+  },
+  {
+   "id": "glas-03",
+   "titel": "glas Konzept 4",
+   "prompt": "glass with a square grid of window bars"
+  },
+  {
+   "id": "glas-04",
+   "titel": "glas Konzept 5",
+   "prompt": "cracked glass with white lines"
+  },
+  {
+   "id": "glas-05",
+   "titel": "glas Konzept 6",
+   "prompt": "green bottle glass with swirls"
+  },
+  {
+   "id": "glas-06",
+   "titel": "glas Konzept 7",
+   "prompt": "glass bricks wall, thick blocks"
+  },
+  {
+   "id": "glas-07",
+   "titel": "glas Konzept 8",
+   "prompt": "crystal clear ice-like pane with soft frame"
+  },
+  {
+   "id": "glas-08",
+   "titel": "glas Konzept 9",
+   "prompt": "16x16 pixel art glass pane, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "glas-09",
+   "titel": "glas Konzept 10",
+   "prompt": "cartoon glass pane with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "glas-10",
+   "titel": "glas Konzept 11",
+   "prompt": "low-poly faceted glass pane, flat shaded large polygons"
+  },
+  {
+   "id": "glas-11",
+   "titel": "glas Konzept 12",
+   "prompt": "flat vector minimal glass pane, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "glas-12",
+   "titel": "glas Konzept 13",
+   "prompt": "paper cut layered glass pane, craft style, big simple shapes"
+  },
+  {
+   "id": "glas-13",
+   "titel": "glas Konzept 14",
+   "prompt": "felt and fabric stitched glass pane, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "glas-14",
+   "titel": "glas Konzept 15",
+   "prompt": "glass pane in dark night colors with glowing accents"
+  },
+  {
+   "id": "glas-15",
+   "titel": "glas Konzept 16",
+   "prompt": "pastel smooth plastic toy glass pane, candy colors, very simple"
+  },
+  {
+   "id": "erz-00",
+   "titel": "erz Konzept 1",
+   "prompt": "grey stone with big gold nuggets"
+  },
+  {
+   "id": "erz-01",
+   "titel": "erz Konzept 2",
+   "prompt": "grey stone with blue crystal veins"
+  },
+  {
+   "id": "erz-02",
+   "titel": "erz Konzept 3",
+   "prompt": "dark stone with bright red ruby spots"
+  },
+  {
+   "id": "erz-03",
+   "titel": "erz Konzept 4",
+   "prompt": "stone with copper-green patches"
+  },
+  {
+   "id": "erz-04",
+   "titel": "erz Konzept 5",
+   "prompt": "coal black rock with shiny facets"
+  },
+  {
+   "id": "erz-05",
+   "titel": "erz Konzept 6",
+   "prompt": "stone with silver streaks"
+  },
+  {
+   "id": "erz-06",
+   "titel": "erz Konzept 7",
+   "prompt": "stone with glowing purple gems"
+  },
+  {
+   "id": "erz-07",
+   "titel": "erz Konzept 8",
+   "prompt": "stone with big white quartz crystals"
+  },
+  {
+   "id": "erz-08",
+   "titel": "erz Konzept 9",
+   "prompt": "16x16 pixel art ore rock, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "erz-09",
+   "titel": "erz Konzept 10",
+   "prompt": "cartoon ore rock with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "erz-10",
+   "titel": "erz Konzept 11",
+   "prompt": "low-poly faceted ore rock, flat shaded large polygons"
+  },
+  {
+   "id": "erz-11",
+   "titel": "erz Konzept 12",
+   "prompt": "flat vector minimal ore rock, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "erz-12",
+   "titel": "erz Konzept 13",
+   "prompt": "paper cut layered ore rock, craft style, big simple shapes"
+  },
+  {
+   "id": "erz-13",
+   "titel": "erz Konzept 14",
+   "prompt": "felt and fabric stitched ore rock, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "erz-14",
+   "titel": "erz Konzept 15",
+   "prompt": "ore rock in dark night colors with glowing accents"
+  },
+  {
+   "id": "erz-15",
+   "titel": "erz Konzept 16",
+   "prompt": "pastel smooth plastic toy ore rock, candy colors, very simple"
+  },
+  {
+   "id": "tisch-00",
+   "titel": "tisch Konzept 1",
+   "prompt": "wooden table with inlaid black and cream checkerboard"
+  },
+  {
+   "id": "tisch-01",
+   "titel": "tisch Konzept 2",
+   "prompt": "green felt card table with gold border"
+  },
+  {
+   "id": "tisch-02",
+   "titel": "tisch Konzept 3",
+   "prompt": "table with chess board in walnut and maple"
+  },
+  {
+   "id": "tisch-03",
+   "titel": "tisch Konzept 4",
+   "prompt": "red felt table with white lines, poker"
+  },
+  {
+   "id": "tisch-04",
+   "titel": "tisch Konzept 5",
+   "prompt": "wooden table with carved ring pattern"
+  },
+  {
+   "id": "tisch-05",
+   "titel": "tisch Konzept 6",
+   "prompt": "blue felt table with stars"
+  },
+  {
+   "id": "tisch-06",
+   "titel": "tisch Konzept 7",
+   "prompt": "table with backgammon triangles"
+  },
+  {
+   "id": "tisch-07",
+   "titel": "tisch Konzept 8",
+   "prompt": "stone table with mosaic board"
+  },
+  {
+   "id": "tisch-08",
+   "titel": "tisch Konzept 9",
+   "prompt": "16x16 pixel art game table top, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "tisch-09",
+   "titel": "tisch Konzept 10",
+   "prompt": "cartoon game table top with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "tisch-10",
+   "titel": "tisch Konzept 11",
+   "prompt": "low-poly faceted game table top, flat shaded large polygons"
+  },
+  {
+   "id": "tisch-11",
+   "titel": "tisch Konzept 12",
+   "prompt": "flat vector minimal game table top, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "tisch-12",
+   "titel": "tisch Konzept 13",
+   "prompt": "paper cut layered game table top, craft style, big simple shapes"
+  },
+  {
+   "id": "tisch-13",
+   "titel": "tisch Konzept 14",
+   "prompt": "felt and fabric stitched game table top, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "tisch-14",
+   "titel": "tisch Konzept 15",
+   "prompt": "game table top in dark night colors with glowing accents"
+  },
+  {
+   "id": "tisch-15",
+   "titel": "tisch Konzept 16",
+   "prompt": "pastel smooth plastic toy game table top, candy colors, very simple"
+  },
+  {
+   "id": "laterne-00",
+   "titel": "laterne Konzept 1",
+   "prompt": "glowing warm yellow lantern glass with dark cross frame"
+  },
+  {
+   "id": "laterne-01",
+   "titel": "laterne Konzept 2",
+   "prompt": "orange paper lantern with ribs"
+  },
+  {
+   "id": "laterne-02",
+   "titel": "laterne Konzept 3",
+   "prompt": "cold blue glowing lantern, dark frame"
+  },
+  {
+   "id": "laterne-03",
+   "titel": "laterne Konzept 4",
+   "prompt": "green glowing firefly lantern"
+  },
+  {
+   "id": "laterne-04",
+   "titel": "laterne Konzept 5",
+   "prompt": "red chinese lantern with gold lines"
+  },
+  {
+   "id": "laterne-05",
+   "titel": "laterne Konzept 6",
+   "prompt": "candle light behind iron lattice"
+  },
+  {
+   "id": "laterne-06",
+   "titel": "laterne Konzept 7",
+   "prompt": "white bright lamp with round frame"
+  },
+  {
+   "id": "laterne-07",
+   "titel": "laterne Konzept 8",
+   "prompt": "stained glass lantern, many colors"
+  },
+  {
+   "id": "laterne-08",
+   "titel": "laterne Konzept 9",
+   "prompt": "16x16 pixel art lantern window, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "laterne-09",
+   "titel": "laterne Konzept 10",
+   "prompt": "cartoon lantern window with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "laterne-10",
+   "titel": "laterne Konzept 11",
+   "prompt": "low-poly faceted lantern window, flat shaded large polygons"
+  },
+  {
+   "id": "laterne-11",
+   "titel": "laterne Konzept 12",
+   "prompt": "flat vector minimal lantern window, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "laterne-12",
+   "titel": "laterne Konzept 13",
+   "prompt": "paper cut layered lantern window, craft style, big simple shapes"
+  },
+  {
+   "id": "laterne-13",
+   "titel": "laterne Konzept 14",
+   "prompt": "felt and fabric stitched lantern window, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "laterne-14",
+   "titel": "laterne Konzept 15",
+   "prompt": "lantern window in dark night colors with glowing accents"
+  },
+  {
+   "id": "laterne-15",
+   "titel": "laterne Konzept 16",
+   "prompt": "pastel smooth plastic toy lantern window, candy colors, very simple"
+  },
+  {
+   "id": "wegweiser-00",
+   "titel": "wegweiser Konzept 1",
+   "prompt": "wood board with dark arrow pointing right"
+  },
+  {
+   "id": "wegweiser-01",
+   "titel": "wegweiser Konzept 2",
+   "prompt": "white painted board with red arrow pointing right"
+  },
+  {
+   "id": "wegweiser-02",
+   "titel": "wegweiser Konzept 3",
+   "prompt": "stone sign with carved arrow pointing right"
+  },
+  {
+   "id": "wegweiser-03",
+   "titel": "wegweiser Konzept 4",
+   "prompt": "metal plate with yellow arrow pointing right"
+  },
+  {
+   "id": "wegweiser-04",
+   "titel": "wegweiser Konzept 5",
+   "prompt": "board with golden arrow pointing right on dark wood"
+  },
+  {
+   "id": "wegweiser-05",
+   "titel": "wegweiser Konzept 6",
+   "prompt": "green sign with white arrow pointing right"
+  },
+  {
+   "id": "wegweiser-06",
+   "titel": "wegweiser Konzept 7",
+   "prompt": "burnt wood board with arrow pointing right"
+  },
+  {
+   "id": "wegweiser-07",
+   "titel": "wegweiser Konzept 8",
+   "prompt": "board with blue arrow, nautical, pointing right"
+  },
+  {
+   "id": "wegweiser-08",
+   "titel": "wegweiser Konzept 9",
+   "prompt": "16x16 pixel art wooden signpost board with an arrow pointing right, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "wegweiser-09",
+   "titel": "wegweiser Konzept 10",
+   "prompt": "cartoon wooden signpost board with an arrow pointing right with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "wegweiser-10",
+   "titel": "wegweiser Konzept 11",
+   "prompt": "low-poly faceted wooden signpost board with an arrow pointing right, flat shaded large polygons"
+  },
+  {
+   "id": "wegweiser-11",
+   "titel": "wegweiser Konzept 12",
+   "prompt": "flat vector minimal wooden signpost board with an arrow pointing right, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "wegweiser-12",
+   "titel": "wegweiser Konzept 13",
+   "prompt": "paper cut layered wooden signpost board with an arrow pointing right, craft style, big simple shapes"
+  },
+  {
+   "id": "wegweiser-13",
+   "titel": "wegweiser Konzept 14",
+   "prompt": "felt and fabric stitched wooden signpost board with an arrow pointing right, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "wegweiser-14",
+   "titel": "wegweiser Konzept 15",
+   "prompt": "wooden signpost board with an arrow pointing right in dark night colors with glowing accents"
+  },
+  {
+   "id": "wegweiser-15",
+   "titel": "wegweiser Konzept 16",
+   "prompt": "pastel smooth plastic toy wooden signpost board with an arrow pointing right, candy colors, very simple"
+  },
+  {
+   "id": "wolle-00",
+   "titel": "wolle Konzept 1",
+   "prompt": "thick knitted wool with big stitches, light grey"
+  },
+  {
+   "id": "wolle-01",
+   "titel": "wolle Konzept 2",
+   "prompt": "woven fabric with cross weave, light grey"
+  },
+  {
+   "id": "wolle-02",
+   "titel": "wolle Konzept 3",
+   "prompt": "fluffy wool fleece clumps, light grey"
+  },
+  {
+   "id": "wolle-03",
+   "titel": "wolle Konzept 4",
+   "prompt": "felt with soft fibers, light grey"
+  },
+  {
+   "id": "wolle-04",
+   "titel": "wolle Konzept 5",
+   "prompt": "wool with diagonal twill stripes, light grey"
+  },
+  {
+   "id": "wolle-05",
+   "titel": "wolle Konzept 6",
+   "prompt": "patchwork squares of wool, light grey tones"
+  },
+  {
+   "id": "wolle-06",
+   "titel": "wolle Konzept 7",
+   "prompt": "crochet granny square, light grey"
+  },
+  {
+   "id": "wolle-07",
+   "titel": "wolle Konzept 8",
+   "prompt": "fuzzy carpet with dots, light grey"
+  },
+  {
+   "id": "wolle-08",
+   "titel": "wolle Konzept 9",
+   "prompt": "16x16 pixel art grey wool block, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "wolle-09",
+   "titel": "wolle Konzept 10",
+   "prompt": "cartoon grey wool block with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "wolle-10",
+   "titel": "wolle Konzept 11",
+   "prompt": "low-poly faceted grey wool block, flat shaded large polygons"
+  },
+  {
+   "id": "wolle-11",
+   "titel": "wolle Konzept 12",
+   "prompt": "flat vector minimal grey wool block, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "wolle-12",
+   "titel": "wolle Konzept 13",
+   "prompt": "paper cut layered grey wool block, craft style, big simple shapes"
+  },
+  {
+   "id": "wolle-13",
+   "titel": "wolle Konzept 14",
+   "prompt": "felt and fabric stitched grey wool block, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "wolle-14",
+   "titel": "wolle Konzept 15",
+   "prompt": "grey wool block in dark night colors with glowing accents"
+  },
+  {
+   "id": "wolle-15",
+   "titel": "wolle Konzept 16",
+   "prompt": "pastel smooth plastic toy grey wool block, candy colors, very simple"
+  },
+  {
+   "id": "stroh-00",
+   "titel": "stroh Konzept 1",
+   "prompt": "golden straw bale with horizontal strands"
+  },
+  {
+   "id": "stroh-01",
+   "titel": "stroh Konzept 2",
+   "prompt": "thatch of long straw lines"
+  },
+  {
+   "id": "stroh-02",
+   "titel": "stroh Konzept 3",
+   "prompt": "woven straw mat, basket weave"
+  },
+  {
+   "id": "stroh-03",
+   "titel": "stroh Konzept 4",
+   "prompt": "haystack with random strands"
+  },
+  {
+   "id": "stroh-04",
+   "titel": "stroh Konzept 5",
+   "prompt": "straw with a rope binding"
+  },
+  {
+   "id": "stroh-05",
+   "titel": "stroh Konzept 6",
+   "prompt": "wheat stalks laid parallel"
+  },
+  {
+   "id": "stroh-06",
+   "titel": "stroh Konzept 7",
+   "prompt": "chopped yellow straw bits"
+  },
+  {
+   "id": "stroh-07",
+   "titel": "stroh Konzept 8",
+   "prompt": "braided straw pattern"
+  },
+  {
+   "id": "stroh-08",
+   "titel": "stroh Konzept 9",
+   "prompt": "16x16 pixel art straw, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "stroh-09",
+   "titel": "stroh Konzept 10",
+   "prompt": "cartoon straw with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "stroh-10",
+   "titel": "stroh Konzept 11",
+   "prompt": "low-poly faceted straw, flat shaded large polygons"
+  },
+  {
+   "id": "stroh-11",
+   "titel": "stroh Konzept 12",
+   "prompt": "flat vector minimal straw, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "stroh-12",
+   "titel": "stroh Konzept 13",
+   "prompt": "paper cut layered straw, craft style, big simple shapes"
+  },
+  {
+   "id": "stroh-13",
+   "titel": "stroh Konzept 14",
+   "prompt": "felt and fabric stitched straw, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "stroh-14",
+   "titel": "stroh Konzept 15",
+   "prompt": "straw in dark night colors with glowing accents"
+  },
+  {
+   "id": "stroh-15",
+   "titel": "stroh Konzept 16",
+   "prompt": "pastel smooth plastic toy straw, candy colors, very simple"
+  },
+  {
+   "id": "dunkelholz-00",
+   "titel": "dunkelholz Konzept 1",
+   "prompt": "dark ebony wood with subtle grain"
+  },
+  {
+   "id": "dunkelholz-01",
+   "titel": "dunkelholz Konzept 2",
+   "prompt": "very dark brown planks with gaps"
+  },
+  {
+   "id": "dunkelholz-02",
+   "titel": "dunkelholz Konzept 3",
+   "prompt": "charred black wood with cracks"
+  },
+  {
+   "id": "dunkelholz-03",
+   "titel": "dunkelholz Konzept 4",
+   "prompt": "dark mahogany with red tones"
+  },
+  {
+   "id": "dunkelholz-04",
+   "titel": "dunkelholz Konzept 5",
+   "prompt": "old black oak beams"
+  },
+  {
+   "id": "dunkelholz-05",
+   "titel": "dunkelholz Konzept 6",
+   "prompt": "dark wood with golden nails"
+  },
+  {
+   "id": "dunkelholz-06",
+   "titel": "dunkelholz Konzept 7",
+   "prompt": "dark carved wood with simple stripes"
+  },
+  {
+   "id": "dunkelholz-07",
+   "titel": "dunkelholz Konzept 8",
+   "prompt": "dark walnut parquet squares"
+  },
+  {
+   "id": "dunkelholz-08",
+   "titel": "dunkelholz Konzept 9",
+   "prompt": "16x16 pixel art dark wood, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "dunkelholz-09",
+   "titel": "dunkelholz Konzept 10",
+   "prompt": "cartoon dark wood with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "dunkelholz-10",
+   "titel": "dunkelholz Konzept 11",
+   "prompt": "low-poly faceted dark wood, flat shaded large polygons"
+  },
+  {
+   "id": "dunkelholz-11",
+   "titel": "dunkelholz Konzept 12",
+   "prompt": "flat vector minimal dark wood, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "dunkelholz-12",
+   "titel": "dunkelholz Konzept 13",
+   "prompt": "paper cut layered dark wood, craft style, big simple shapes"
+  },
+  {
+   "id": "dunkelholz-13",
+   "titel": "dunkelholz Konzept 14",
+   "prompt": "felt and fabric stitched dark wood, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "dunkelholz-14",
+   "titel": "dunkelholz Konzept 15",
+   "prompt": "dark wood in dark night colors with glowing accents"
+  },
+  {
+   "id": "dunkelholz-15",
+   "titel": "dunkelholz Konzept 16",
+   "prompt": "pastel smooth plastic toy dark wood, candy colors, very simple"
+  },
+  {
+   "id": "marmor-00",
+   "titel": "marmor Konzept 1",
+   "prompt": "white marble with thin grey veins"
+  },
+  {
+   "id": "marmor-01",
+   "titel": "marmor Konzept 2",
+   "prompt": "black marble with white veins"
+  },
+  {
+   "id": "marmor-02",
+   "titel": "marmor Konzept 3",
+   "prompt": "green marble with swirls"
+  },
+  {
+   "id": "marmor-03",
+   "titel": "marmor Konzept 4",
+   "prompt": "pink marble with cream swirls"
+  },
+  {
+   "id": "marmor-04",
+   "titel": "marmor Konzept 5",
+   "prompt": "white marble tiles with dark joints"
+  },
+  {
+   "id": "marmor-05",
+   "titel": "marmor Konzept 6",
+   "prompt": "blue marble with gold veins"
+  },
+  {
+   "id": "marmor-06",
+   "titel": "marmor Konzept 7",
+   "prompt": "checkered white and grey marble squares"
+  },
+  {
+   "id": "marmor-07",
+   "titel": "marmor Konzept 8",
+   "prompt": "grey granite with speckles"
+  },
+  {
+   "id": "marmor-08",
+   "titel": "marmor Konzept 9",
+   "prompt": "16x16 pixel art marble, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "marmor-09",
+   "titel": "marmor Konzept 10",
+   "prompt": "cartoon marble with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "marmor-10",
+   "titel": "marmor Konzept 11",
+   "prompt": "low-poly faceted marble, flat shaded large polygons"
+  },
+  {
+   "id": "marmor-11",
+   "titel": "marmor Konzept 12",
+   "prompt": "flat vector minimal marble, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "marmor-12",
+   "titel": "marmor Konzept 13",
+   "prompt": "paper cut layered marble, craft style, big simple shapes"
+  },
+  {
+   "id": "marmor-13",
+   "titel": "marmor Konzept 14",
+   "prompt": "felt and fabric stitched marble, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "marmor-14",
+   "titel": "marmor Konzept 15",
+   "prompt": "marble in dark night colors with glowing accents"
+  },
+  {
+   "id": "marmor-15",
+   "titel": "marmor Konzept 16",
+   "prompt": "pastel smooth plastic toy marble, candy colors, very simple"
+  },
+  {
+   "id": "lehm-00",
+   "titel": "lehm Konzept 1",
+   "prompt": "orange terracotta clay, smooth with cracks"
+  },
+  {
+   "id": "lehm-01",
+   "titel": "lehm Konzept 2",
+   "prompt": "grey river clay, damp"
+  },
+  {
+   "id": "lehm-02",
+   "titel": "lehm Konzept 3",
+   "prompt": "red brick-clay with straw bits"
+  },
+  {
+   "id": "lehm-03",
+   "titel": "lehm Konzept 4",
+   "prompt": "adobe wall, tan mud brick"
+  },
+  {
+   "id": "lehm-04",
+   "titel": "lehm Konzept 5",
+   "prompt": "pottery clay with finger marks"
+  },
+  {
+   "id": "lehm-05",
+   "titel": "lehm Konzept 6",
+   "prompt": "dried cracked clay mosaic"
+  },
+  {
+   "id": "lehm-06",
+   "titel": "lehm Konzept 7",
+   "prompt": "white porcelain clay, smooth"
+  },
+  {
+   "id": "lehm-07",
+   "titel": "lehm Konzept 8",
+   "prompt": "dark brown clay with stones"
+  },
+  {
+   "id": "lehm-08",
+   "titel": "lehm Konzept 9",
+   "prompt": "16x16 pixel art clay, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "lehm-09",
+   "titel": "lehm Konzept 10",
+   "prompt": "cartoon clay with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "lehm-10",
+   "titel": "lehm Konzept 11",
+   "prompt": "low-poly faceted clay, flat shaded large polygons"
+  },
+  {
+   "id": "lehm-11",
+   "titel": "lehm Konzept 12",
+   "prompt": "flat vector minimal clay, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "lehm-12",
+   "titel": "lehm Konzept 13",
+   "prompt": "paper cut layered clay, craft style, big simple shapes"
+  },
+  {
+   "id": "lehm-13",
+   "titel": "lehm Konzept 14",
+   "prompt": "felt and fabric stitched clay, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "lehm-14",
+   "titel": "lehm Konzept 15",
+   "prompt": "clay in dark night colors with glowing accents"
+  },
+  {
+   "id": "lehm-15",
+   "titel": "lehm Konzept 16",
+   "prompt": "pastel smooth plastic toy clay, candy colors, very simple"
+  },
+  {
+   "id": "moos-00",
+   "titel": "moos Konzept 1",
+   "prompt": "green moss on grey stone patches"
+  },
+  {
+   "id": "moos-01",
+   "titel": "moos Konzept 2",
+   "prompt": "thick bright green moss carpet"
+  },
+  {
+   "id": "moos-02",
+   "titel": "moos Konzept 3",
+   "prompt": "moss with tiny mushrooms"
+  },
+  {
+   "id": "moos-03",
+   "titel": "moos Konzept 4",
+   "prompt": "yellow-green lichen on rock"
+  },
+  {
+   "id": "moos-04",
+   "titel": "moos Konzept 5",
+   "prompt": "dark forest moss with dew"
+  },
+  {
+   "id": "moos-05",
+   "titel": "moos Konzept 6",
+   "prompt": "moss between cobbles"
+  },
+  {
+   "id": "moos-06",
+   "titel": "moos Konzept 7",
+   "prompt": "red lichen on grey stone"
+  },
+  {
+   "id": "moos-07",
+   "titel": "moos Konzept 8",
+   "prompt": "moss with small white flowers"
+  },
+  {
+   "id": "moos-08",
+   "titel": "moos Konzept 9",
+   "prompt": "16x16 pixel art moss on stone, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "moos-09",
+   "titel": "moos Konzept 10",
+   "prompt": "cartoon moss on stone with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "moos-10",
+   "titel": "moos Konzept 11",
+   "prompt": "low-poly faceted moss on stone, flat shaded large polygons"
+  },
+  {
+   "id": "moos-11",
+   "titel": "moos Konzept 12",
+   "prompt": "flat vector minimal moss on stone, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "moos-12",
+   "titel": "moos Konzept 13",
+   "prompt": "paper cut layered moss on stone, craft style, big simple shapes"
+  },
+  {
+   "id": "moos-13",
+   "titel": "moos Konzept 14",
+   "prompt": "felt and fabric stitched moss on stone, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "moos-14",
+   "titel": "moos Konzept 15",
+   "prompt": "moss on stone in dark night colors with glowing accents"
+  },
+  {
+   "id": "moos-15",
+   "titel": "moos Konzept 16",
+   "prompt": "pastel smooth plastic toy moss on stone, candy colors, very simple"
+  },
+  {
+   "id": "eis-00",
+   "titel": "eis Konzept 1",
+   "prompt": "clear blue ice with white cracks"
+  },
+  {
+   "id": "eis-01",
+   "titel": "eis Konzept 2",
+   "prompt": "frosted ice with snowflake patterns"
+  },
+  {
+   "id": "eis-02",
+   "titel": "eis Konzept 3",
+   "prompt": "deep blue glacier ice"
+  },
+  {
+   "id": "eis-03",
+   "titel": "eis Konzept 4",
+   "prompt": "ice cubes pattern, square blocks"
+  },
+  {
+   "id": "eis-04",
+   "titel": "eis Konzept 5",
+   "prompt": "ice with air bubbles"
+  },
+  {
+   "id": "eis-05",
+   "titel": "eis Konzept 6",
+   "prompt": "icicles pattern, vertical"
+  },
+  {
+   "id": "eis-06",
+   "titel": "eis Konzept 7",
+   "prompt": "white and light blue ice crystals"
+  },
+  {
+   "id": "eis-07",
+   "titel": "eis Konzept 8",
+   "prompt": "ice with golden sunrise glow"
+  },
+  {
+   "id": "eis-08",
+   "titel": "eis Konzept 9",
+   "prompt": "16x16 pixel art ice, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "eis-09",
+   "titel": "eis Konzept 10",
+   "prompt": "cartoon ice with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "eis-10",
+   "titel": "eis Konzept 11",
+   "prompt": "low-poly faceted ice, flat shaded large polygons"
+  },
+  {
+   "id": "eis-11",
+   "titel": "eis Konzept 12",
+   "prompt": "flat vector minimal ice, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "eis-12",
+   "titel": "eis Konzept 13",
+   "prompt": "paper cut layered ice, craft style, big simple shapes"
+  },
+  {
+   "id": "eis-13",
+   "titel": "eis Konzept 14",
+   "prompt": "felt and fabric stitched ice, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "eis-14",
+   "titel": "eis Konzept 15",
+   "prompt": "ice in dark night colors with glowing accents"
+  },
+  {
+   "id": "eis-15",
+   "titel": "eis Konzept 16",
+   "prompt": "pastel smooth plastic toy ice, candy colors, very simple"
+  },
+  {
+   "id": "pilz-00",
+   "titel": "pilz Konzept 1",
+   "prompt": "red mushroom cap with big white spots"
+  },
+  {
+   "id": "pilz-01",
+   "titel": "pilz Konzept 2",
+   "prompt": "brown mushroom cap with cream spots"
+  },
+  {
+   "id": "pilz-02",
+   "titel": "pilz Konzept 3",
+   "prompt": "blue magic mushroom cap with glowing dots"
+  },
+  {
+   "id": "pilz-03",
+   "titel": "pilz Konzept 4",
+   "prompt": "purple mushroom cap with pink dots"
+  },
+  {
+   "id": "pilz-04",
+   "titel": "pilz Konzept 5",
+   "prompt": "orange mushroom cap with yellow spots"
+  },
+  {
+   "id": "pilz-05",
+   "titel": "pilz Konzept 6",
+   "prompt": "green mushroom cap with white dots"
+  },
+  {
+   "id": "pilz-06",
+   "titel": "pilz Konzept 7",
+   "prompt": "white mushroom cap with red dots"
+  },
+  {
+   "id": "pilz-07",
+   "titel": "pilz Konzept 8",
+   "prompt": "striped red and white mushroom cap"
+  },
+  {
+   "id": "pilz-08",
+   "titel": "pilz Konzept 9",
+   "prompt": "16x16 pixel art red mushroom cap with white spots, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "pilz-09",
+   "titel": "pilz Konzept 10",
+   "prompt": "cartoon red mushroom cap with white spots with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "pilz-10",
+   "titel": "pilz Konzept 11",
+   "prompt": "low-poly faceted red mushroom cap with white spots, flat shaded large polygons"
+  },
+  {
+   "id": "pilz-11",
+   "titel": "pilz Konzept 12",
+   "prompt": "flat vector minimal red mushroom cap with white spots, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "pilz-12",
+   "titel": "pilz Konzept 13",
+   "prompt": "paper cut layered red mushroom cap with white spots, craft style, big simple shapes"
+  },
+  {
+   "id": "pilz-13",
+   "titel": "pilz Konzept 14",
+   "prompt": "felt and fabric stitched red mushroom cap with white spots, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "pilz-14",
+   "titel": "pilz Konzept 15",
+   "prompt": "red mushroom cap with white spots in dark night colors with glowing accents"
+  },
+  {
+   "id": "pilz-15",
+   "titel": "pilz Konzept 16",
+   "prompt": "pastel smooth plastic toy red mushroom cap with white spots, candy colors, very simple"
+  },
+  {
+   "id": "band-00",
+   "titel": "band Konzept 1",
+   "prompt": "dark rubber conveyor belt with yellow arrows pointing right"
+  },
+  {
+   "id": "band-01",
+   "titel": "band Konzept 2",
+   "prompt": "metal conveyor with chevrons pointing right"
+  },
+  {
+   "id": "band-02",
+   "titel": "band Konzept 3",
+   "prompt": "yellow and black hazard stripes with arrows pointing right"
+  },
+  {
+   "id": "band-03",
+   "titel": "band Konzept 4",
+   "prompt": "green glowing belt with arrows pointing right"
+  },
+  {
+   "id": "band-04",
+   "titel": "band Konzept 5",
+   "prompt": "wooden slat conveyor with arrows pointing right"
+  },
+  {
+   "id": "band-05",
+   "titel": "band Konzept 6",
+   "prompt": "red belt with white arrows pointing right"
+  },
+  {
+   "id": "band-06",
+   "titel": "band Konzept 7",
+   "prompt": "blue neon belt with arrows pointing right"
+  },
+  {
+   "id": "band-07",
+   "titel": "band Konzept 8",
+   "prompt": "stone conveyor with carved arrows pointing right"
+  },
+  {
+   "id": "band-08",
+   "titel": "band Konzept 9",
+   "prompt": "16x16 pixel art conveyor belt with arrows pointing right, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "band-09",
+   "titel": "band Konzept 10",
+   "prompt": "cartoon conveyor belt with arrows pointing right with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "band-10",
+   "titel": "band Konzept 11",
+   "prompt": "low-poly faceted conveyor belt with arrows pointing right, flat shaded large polygons"
+  },
+  {
+   "id": "band-11",
+   "titel": "band Konzept 12",
+   "prompt": "flat vector minimal conveyor belt with arrows pointing right, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "band-12",
+   "titel": "band Konzept 13",
+   "prompt": "paper cut layered conveyor belt with arrows pointing right, craft style, big simple shapes"
+  },
+  {
+   "id": "band-13",
+   "titel": "band Konzept 14",
+   "prompt": "felt and fabric stitched conveyor belt with arrows pointing right, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "band-14",
+   "titel": "band Konzept 15",
+   "prompt": "conveyor belt with arrows pointing right in dark night colors with glowing accents"
+  },
+  {
+   "id": "band-15",
+   "titel": "band Konzept 16",
+   "prompt": "pastel smooth plastic toy conveyor belt with arrows pointing right, candy colors, very simple"
+  },
+  {
+   "id": "leiter-00",
+   "titel": "leiter Konzept 1",
+   "prompt": "wooden ladder with two rails and rungs on dark background"
+  },
+  {
+   "id": "leiter-01",
+   "titel": "leiter Konzept 2",
+   "prompt": "rope ladder with wooden rungs"
+  },
+  {
+   "id": "leiter-02",
+   "titel": "leiter Konzept 3",
+   "prompt": "metal ladder yellow on dark wall"
+  },
+  {
+   "id": "leiter-03",
+   "titel": "leiter Konzept 4",
+   "prompt": "white painted ladder on blue wall"
+  },
+  {
+   "id": "leiter-04",
+   "titel": "leiter Konzept 5",
+   "prompt": "bamboo ladder"
+  },
+  {
+   "id": "leiter-05",
+   "titel": "leiter Konzept 6",
+   "prompt": "vine ladder with leaves"
+  },
+  {
+   "id": "leiter-06",
+   "titel": "leiter Konzept 7",
+   "prompt": "stone ladder carved in rock"
+  },
+  {
+   "id": "leiter-07",
+   "titel": "leiter Konzept 8",
+   "prompt": "glowing rune ladder"
+  },
+  {
+   "id": "leiter-08",
+   "titel": "leiter Konzept 9",
+   "prompt": "16x16 pixel art wooden ladder, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "leiter-09",
+   "titel": "leiter Konzept 10",
+   "prompt": "cartoon wooden ladder with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "leiter-10",
+   "titel": "leiter Konzept 11",
+   "prompt": "low-poly faceted wooden ladder, flat shaded large polygons"
+  },
+  {
+   "id": "leiter-11",
+   "titel": "leiter Konzept 12",
+   "prompt": "flat vector minimal wooden ladder, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "leiter-12",
+   "titel": "leiter Konzept 13",
+   "prompt": "paper cut layered wooden ladder, craft style, big simple shapes"
+  },
+  {
+   "id": "leiter-13",
+   "titel": "leiter Konzept 14",
+   "prompt": "felt and fabric stitched wooden ladder, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "leiter-14",
+   "titel": "leiter Konzept 15",
+   "prompt": "wooden ladder in dark night colors with glowing accents"
+  },
+  {
+   "id": "leiter-15",
+   "titel": "leiter Konzept 16",
+   "prompt": "pastel smooth plastic toy wooden ladder, candy colors, very simple"
+  },
+  {
+   "id": "werkbank-seite-00",
+   "titel": "werkbank-seite Konzept 1",
+   "prompt": "wooden workbench front with tools hanging on a board"
+  },
+  {
+   "id": "werkbank-seite-01",
+   "titel": "werkbank-seite Konzept 2",
+   "prompt": "planks with a drawer and iron handle"
+  },
+  {
+   "id": "werkbank-seite-02",
+   "titel": "werkbank-seite Konzept 3",
+   "prompt": "workbench side with cross brace in dark wood"
+  },
+  {
+   "id": "werkbank-seite-03",
+   "titel": "werkbank-seite Konzept 4",
+   "prompt": "carpenter bench with pegboard and hammer outline"
+  },
+  {
+   "id": "werkbank-seite-04",
+   "titel": "werkbank-seite Konzept 5",
+   "prompt": "stone workbench front with grooves"
+  },
+  {
+   "id": "werkbank-seite-05",
+   "titel": "werkbank-seite Konzept 6",
+   "prompt": "alchemist bench with bottles shelf"
+  },
+  {
+   "id": "werkbank-seite-06",
+   "titel": "werkbank-seite Konzept 7",
+   "prompt": "blacksmith bench with iron plates"
+  },
+  {
+   "id": "werkbank-seite-07",
+   "titel": "werkbank-seite Konzept 8",
+   "prompt": "sewing bench with cloth drawers"
+  },
+  {
+   "id": "werkbank-seite-08",
+   "titel": "werkbank-seite Konzept 9",
+   "prompt": "16x16 pixel art workbench side, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "werkbank-seite-09",
+   "titel": "werkbank-seite Konzept 10",
+   "prompt": "cartoon workbench side with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "werkbank-seite-10",
+   "titel": "werkbank-seite Konzept 11",
+   "prompt": "low-poly faceted workbench side, flat shaded large polygons"
+  },
+  {
+   "id": "werkbank-seite-11",
+   "titel": "werkbank-seite Konzept 12",
+   "prompt": "flat vector minimal workbench side, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "werkbank-seite-12",
+   "titel": "werkbank-seite Konzept 13",
+   "prompt": "paper cut layered workbench side, craft style, big simple shapes"
+  },
+  {
+   "id": "werkbank-seite-13",
+   "titel": "werkbank-seite Konzept 14",
+   "prompt": "felt and fabric stitched workbench side, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "werkbank-seite-14",
+   "titel": "werkbank-seite Konzept 15",
+   "prompt": "workbench side in dark night colors with glowing accents"
+  },
+  {
+   "id": "werkbank-seite-15",
+   "titel": "werkbank-seite Konzept 16",
+   "prompt": "pastel smooth plastic toy workbench side, candy colors, very simple"
+  },
+  {
+   "id": "leuchtstein-00",
+   "titel": "leuchtstein Konzept 1",
+   "prompt": "glowing yellow block with dark cross frame"
+  },
+  {
+   "id": "leuchtstein-01",
+   "titel": "leuchtstein Konzept 2",
+   "prompt": "warm orange glowstone with cracks of light"
+  },
+  {
+   "id": "leuchtstein-02",
+   "titel": "leuchtstein Konzept 3",
+   "prompt": "bright white crystal lamp block"
+  },
+  {
+   "id": "leuchtstein-03",
+   "titel": "leuchtstein Konzept 4",
+   "prompt": "green glowing mossy lamp stone"
+  },
+  {
+   "id": "leuchtstein-04",
+   "titel": "leuchtstein Konzept 5",
+   "prompt": "blue glowing rune stone"
+  },
+  {
+   "id": "leuchtstein-05",
+   "titel": "leuchtstein Konzept 6",
+   "prompt": "pink glowing sugar crystal"
+  },
+  {
+   "id": "leuchtstein-06",
+   "titel": "leuchtstein Konzept 7",
+   "prompt": "golden glowing honeycomb"
+  },
+  {
+   "id": "leuchtstein-07",
+   "titel": "leuchtstein Konzept 8",
+   "prompt": "red lava lamp stone"
+  },
+  {
+   "id": "leuchtstein-08",
+   "titel": "leuchtstein Konzept 9",
+   "prompt": "16x16 pixel art glowing lamp stone block, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "leuchtstein-09",
+   "titel": "leuchtstein Konzept 10",
+   "prompt": "cartoon glowing lamp stone block with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "leuchtstein-10",
+   "titel": "leuchtstein Konzept 11",
+   "prompt": "low-poly faceted glowing lamp stone block, flat shaded large polygons"
+  },
+  {
+   "id": "leuchtstein-11",
+   "titel": "leuchtstein Konzept 12",
+   "prompt": "flat vector minimal glowing lamp stone block, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "leuchtstein-12",
+   "titel": "leuchtstein Konzept 13",
+   "prompt": "paper cut layered glowing lamp stone block, craft style, big simple shapes"
+  },
+  {
+   "id": "leuchtstein-13",
+   "titel": "leuchtstein Konzept 14",
+   "prompt": "felt and fabric stitched glowing lamp stone block, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "leuchtstein-14",
+   "titel": "leuchtstein Konzept 15",
+   "prompt": "glowing lamp stone block in dark night colors with glowing accents"
+  },
+  {
+   "id": "leuchtstein-15",
+   "titel": "leuchtstein Konzept 16",
+   "prompt": "pastel smooth plastic toy glowing lamp stone block, candy colors, very simple"
+  },
+  {
+   "id": "kiste-oben-00",
+   "titel": "kiste-oben Konzept 1",
+   "prompt": "wooden chest lid with iron bands"
+  },
+  {
+   "id": "kiste-oben-01",
+   "titel": "kiste-oben Konzept 2",
+   "prompt": "chest top with big metal corners and lock"
+  },
+  {
+   "id": "kiste-oben-02",
+   "titel": "kiste-oben Konzept 3",
+   "prompt": "treasure chest lid gold trim"
+  },
+  {
+   "id": "kiste-oben-03",
+   "titel": "kiste-oben Konzept 4",
+   "prompt": "simple planks lid with cross"
+  },
+  {
+   "id": "kiste-oben-04",
+   "titel": "kiste-oben Konzept 5",
+   "prompt": "dark chest lid with studs"
+  },
+  {
+   "id": "kiste-oben-05",
+   "titel": "kiste-oben Konzept 6",
+   "prompt": "painted red chest lid with gold"
+  },
+  {
+   "id": "kiste-oben-06",
+   "titel": "kiste-oben Konzept 7",
+   "prompt": "pirate chest lid with skull symbol"
+  },
+  {
+   "id": "kiste-oben-07",
+   "titel": "kiste-oben Konzept 8",
+   "prompt": "crate lid with X braces"
+  },
+  {
+   "id": "kiste-oben-08",
+   "titel": "kiste-oben Konzept 9",
+   "prompt": "16x16 pixel art wooden chest lid top view, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "kiste-oben-09",
+   "titel": "kiste-oben Konzept 10",
+   "prompt": "cartoon wooden chest lid top view with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "kiste-oben-10",
+   "titel": "kiste-oben Konzept 11",
+   "prompt": "low-poly faceted wooden chest lid top view, flat shaded large polygons"
+  },
+  {
+   "id": "kiste-oben-11",
+   "titel": "kiste-oben Konzept 12",
+   "prompt": "flat vector minimal wooden chest lid top view, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "kiste-oben-12",
+   "titel": "kiste-oben Konzept 13",
+   "prompt": "paper cut layered wooden chest lid top view, craft style, big simple shapes"
+  },
+  {
+   "id": "kiste-oben-13",
+   "titel": "kiste-oben Konzept 14",
+   "prompt": "felt and fabric stitched wooden chest lid top view, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "kiste-oben-14",
+   "titel": "kiste-oben Konzept 15",
+   "prompt": "wooden chest lid top view in dark night colors with glowing accents"
+  },
+  {
+   "id": "kiste-oben-15",
+   "titel": "kiste-oben Konzept 16",
+   "prompt": "pastel smooth plastic toy wooden chest lid top view, candy colors, very simple"
+  },
+  {
+   "id": "kiste-seite-00",
+   "titel": "kiste-seite Konzept 1",
+   "prompt": "wooden chest side with iron bands and lock"
+  },
+  {
+   "id": "kiste-seite-01",
+   "titel": "kiste-seite Konzept 2",
+   "prompt": "crate side with diagonal brace"
+  },
+  {
+   "id": "kiste-seite-02",
+   "titel": "kiste-seite Konzept 3",
+   "prompt": "treasure chest side with gold corners"
+  },
+  {
+   "id": "kiste-seite-03",
+   "titel": "kiste-seite Konzept 4",
+   "prompt": "simple plank box side"
+  },
+  {
+   "id": "kiste-seite-04",
+   "titel": "kiste-seite Konzept 5",
+   "prompt": "dark chest with rivets"
+  },
+  {
+   "id": "kiste-seite-05",
+   "titel": "kiste-seite Konzept 6",
+   "prompt": "painted blue chest side"
+  },
+  {
+   "id": "kiste-seite-06",
+   "titel": "kiste-seite Konzept 7",
+   "prompt": "pirate chest with metal straps"
+  },
+  {
+   "id": "kiste-seite-07",
+   "titel": "kiste-seite Konzept 8",
+   "prompt": "stone chest side with carvings"
+  },
+  {
+   "id": "kiste-seite-08",
+   "titel": "kiste-seite Konzept 9",
+   "prompt": "16x16 pixel art wooden chest side, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "kiste-seite-09",
+   "titel": "kiste-seite Konzept 10",
+   "prompt": "cartoon wooden chest side with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "kiste-seite-10",
+   "titel": "kiste-seite Konzept 11",
+   "prompt": "low-poly faceted wooden chest side, flat shaded large polygons"
+  },
+  {
+   "id": "kiste-seite-11",
+   "titel": "kiste-seite Konzept 12",
+   "prompt": "flat vector minimal wooden chest side, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "kiste-seite-12",
+   "titel": "kiste-seite Konzept 13",
+   "prompt": "paper cut layered wooden chest side, craft style, big simple shapes"
+  },
+  {
+   "id": "kiste-seite-13",
+   "titel": "kiste-seite Konzept 14",
+   "prompt": "felt and fabric stitched wooden chest side, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "kiste-seite-14",
+   "titel": "kiste-seite Konzept 15",
+   "prompt": "wooden chest side in dark night colors with glowing accents"
+  },
+  {
+   "id": "kiste-seite-15",
+   "titel": "kiste-seite Konzept 16",
+   "prompt": "pastel smooth plastic toy wooden chest side, candy colors, very simple"
+  },
+  {
+   "id": "werkbank-oben-00",
+   "titel": "werkbank-oben Konzept 1",
+   "prompt": "wooden bench top with vise and tool outlines"
+  },
+  {
+   "id": "werkbank-oben-01",
+   "titel": "werkbank-oben Konzept 2",
+   "prompt": "planks top with saw marks and nails"
+  },
+  {
+   "id": "werkbank-oben-02",
+   "titel": "werkbank-oben Konzept 3",
+   "prompt": "green cutting mat on wood top"
+  },
+  {
+   "id": "werkbank-oben-03",
+   "titel": "werkbank-oben Konzept 4",
+   "prompt": "stone top with chisel marks"
+  },
+  {
+   "id": "werkbank-oben-04",
+   "titel": "werkbank-oben Konzept 5",
+   "prompt": "blacksmith anvil surface plate"
+  },
+  {
+   "id": "werkbank-oben-05",
+   "titel": "werkbank-oben Konzept 6",
+   "prompt": "alchemy table top with circle runes"
+  },
+  {
+   "id": "werkbank-oben-06",
+   "titel": "werkbank-oben Konzept 7",
+   "prompt": "crafting grid 3x3 drawn on wood"
+  },
+  {
+   "id": "werkbank-oben-07",
+   "titel": "werkbank-oben Konzept 8",
+   "prompt": "sewing table top with measuring marks"
+  },
+  {
+   "id": "werkbank-oben-08",
+   "titel": "werkbank-oben Konzept 9",
+   "prompt": "16x16 pixel art workbench top surface, only 4 colors, chunky big pixels, retro game tile"
+  },
+  {
+   "id": "werkbank-oben-09",
+   "titel": "werkbank-oben Konzept 10",
+   "prompt": "cartoon workbench top surface with thick black outlines, flat colors, comic style"
+  },
+  {
+   "id": "werkbank-oben-10",
+   "titel": "werkbank-oben Konzept 11",
+   "prompt": "low-poly faceted workbench top surface, flat shaded large polygons"
+  },
+  {
+   "id": "werkbank-oben-11",
+   "titel": "werkbank-oben Konzept 12",
+   "prompt": "flat vector minimal workbench top surface, three flat colors, no gradients, geometric"
+  },
+  {
+   "id": "werkbank-oben-12",
+   "titel": "werkbank-oben Konzept 13",
+   "prompt": "paper cut layered workbench top surface, craft style, big simple shapes"
+  },
+  {
+   "id": "werkbank-oben-13",
+   "titel": "werkbank-oben Konzept 14",
+   "prompt": "felt and fabric stitched workbench top surface, cozy handmade, big simple shapes"
+  },
+  {
+   "id": "werkbank-oben-14",
+   "titel": "werkbank-oben Konzept 15",
+   "prompt": "workbench top surface in dark night colors with glowing accents"
+  },
+  {
+   "id": "werkbank-oben-15",
+   "titel": "werkbank-oben Konzept 16",
+   "prompt": "pastel smooth plastic toy workbench top surface, candy colors, very simple"
+  }
+ ]
+}
