@@ -1065,7 +1065,8 @@ export default {
       const headers = { ...cors, 'Cache-Control': 'no-store' };
       if (request.method === 'GET') return json({ iceServers: STUN_SERVERS }, 200, headers);
       const proof = parseIceProof(await request.text());
-      if (!proof || !(await roomStub(env, proof.code).hasMember(proof.token))) return json({ iceServers: STUN_SERVERS }, 200, headers);
+      const member = proof ? await (proof.party ? partyStub(env, proof.code).hasMember(proof.token) : roomStub(env, proof.code).hasMember(proof.token)) : false;
+      if (!proof || !member) return json({ iceServers: STUN_SERVERS }, 200, headers);
       const braked = await brakeTake(env, request, 'ice', cors);
       if (braked) return braked;
       return json({ iceServers: await iceServers(env) }, 200, headers);
@@ -2443,6 +2444,11 @@ export class PartyRoom extends DurableObject<Env> {
 
   async exists(): Promise<boolean> {
     return this.party !== null;
+  }
+
+  /** Gehört der Gerätschlüssel zu einem Mitglied der Party? Grundlage für die TURN-Ausgabe (Audit SRV-B-09). */
+  async hasMember(key: string): Promise<boolean> {
+    return this.party?.hasMemberKey(key) ?? false;
   }
 
   /** Das Schwarze Brett schreibt die Party aus: Ruhemodus an, Plätze zählen (`null`: gibt es nicht oder voll). */

@@ -22,6 +22,14 @@ function setup() {
 }
 
 describe('Party (#1875)', () => {
+  it('erkennt Mitglieder am Schlüssel (TURN-Nachweis)', () => {
+    const t = setup();
+    t.join('a', 1);
+    expect(t.party.hasMemberKey(t.key(1))).toBe(true);
+    expect(t.party.hasMemberKey(t.key(2))).toBe(false);
+    expect(t.party.hasMemberKey('')).toBe(false);
+  });
+
   it('die erste Person ist die Leitung, die zweite kommt dazu', () => {
     const t = setup();
     t.join('a', 1);
