@@ -1019,6 +1019,7 @@ const de = {
   'display.party.openHint': 'Öffnet ein eigenes Fenster für Beamer oder Fernseher: Wer beitritt, erscheint mit Avatar. Du kannst dort Plätze und Teams verteilen und den Countdown starten. Deine Karten sieht der Beamer nie.',
   'display.party.facts': 'Raumdaten',
   'display.party.leader': 'Leitung: {name}',
+  'display.party.name': 'Party {code}',
   'display.party.vr': 'VR: {n}',
   'display.party.voice': 'Sprache: {n}',
   'display.party.knocking': 'Klopft an: {names}',

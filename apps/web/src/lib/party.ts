@@ -303,7 +303,7 @@ class PartyService {
   async go(): Promise<void> {
     const view = this.state.view;
     if (!view || view.you !== view.leader) return;
-    const room = await createRoom({ isPublic: false });
+    const room = await createRoom({ isPublic: false, ...(this.state.code ? { party: this.state.code } : {}) });
     // Das gewählte Spiel (Bühne) ist im Raum schon eingestellt; dort ändern kann es die Leitung weiter.
     if (view.game) setPendingRoomGame(room, view.game);
     this.send({ type: 'go', room });
