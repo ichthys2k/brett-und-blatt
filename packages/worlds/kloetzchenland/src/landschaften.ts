@@ -9,7 +9,7 @@ import type { ItemKey } from './hud';
  */
 
 /**
- * Neue Welten mit Landschaften (Biome, Fundorte): an mit `?landschaften=1` (Adresse oder Hash) oder gespeichert `1`
+ * Neue Welten mit Landschaften (Biome, Fundorte): seit 19.12.2026 standardmäßig an; aus mit `?landschaften=0` (Adresse oder Hash) oder gespeichert `0`
  * unter `brett-und-blatt:landschaften`. Bestehende Welten behalten ihre Version immer.
  */
 export const LANDSCHAFTEN_SWITCH_KEY = 'brett-und-blatt:landschaften';
@@ -21,11 +21,11 @@ export function landschaftenEnabled(
   const q = /[?&]landschaften=([^&#]*)/.exec(search)?.[1];
   if (q === '1' || q === 'an') return true;
   if (q === '0' || q === 'aus') return false;
-  if (stored !== undefined) return stored === '1';
+  if (stored !== undefined) return stored !== '0';
   try {
-    return globalThis.localStorage?.getItem(LANDSCHAFTEN_SWITCH_KEY) === '1';
+    return globalThis.localStorage?.getItem(LANDSCHAFTEN_SWITCH_KEY) !== '0';
   } catch {
-    return false;
+    return true;
   }
 }
 

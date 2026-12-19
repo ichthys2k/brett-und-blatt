@@ -357,6 +357,8 @@ export function tiereField(state: TameState | undefined): { tiere?: TameState } 
 export class TamedHerd {
   private readonly animals = new Map<string, Animal>();
   private readonly atKey = new Map<string, string>();
+  /** Das Tier, auf dem der Besitzer gerade reitet (Reiten 3.G): es folgt dem Reiter und rechnet keinen eigenen Schritt. */
+  ridden: string | null = null;
 
   /** Stand übernehmen: neue Tiere erscheinen an ihrem Platz, freigelassene verschwinden (wieder als wildes Tier). */
   sync(state: TameState | undefined, surfaceAt: SurfaceAt): void {
@@ -401,7 +403,7 @@ export class TamedHerd {
   step(dt: number, surfaceAt: SurfaceAt, state: TameState | undefined, opts: { night?: boolean; ownerPos: (owner: string) => { x: number; z: number } | null }): void {
     for (const [id, a] of this.animals) {
       const t = state?.tamed[id];
-      if (!t) continue;
+      if (!t || id === this.ridden) continue;
       const target = t.follow ? opts.ownerPos(t.owner) : null;
       this.animals.set(id, stepAnimal(a, dt, surfaceAt, target ? { follow: target } : { night: opts.night ?? false, homeRadius: TAMED_STAY_RADIUS }));
     }
@@ -413,6 +415,13 @@ export class TamedHerd {
     if (!a) return;
     const far = Math.hypot(a.x - x, a.z - z) > 3;
     this.animals.set(id, far ? { ...a, x, y, z, homeX: x, homeZ: z } : { ...a, x: (a.x + x) / 2, z: (a.z + z) / 2, y: Math.max(a.y, y) });
+  }
+
+  /** Das Tier unter den Reiter setzen (Füße des Tiers, Blickrichtung des Reiters); das Zuhause rückt mit. */
+  place(id: string, x: number, y: number, z: number, yaw: number): void {
+    const a = this.animals.get(id);
+    if (!a) return;
+    this.animals.set(id, { ...a, x, y, z, yaw, homeX: x, homeZ: z, vx: 0, vz: 0 });
   }
 
   /** Lage der folgenden Tiere eines Besitzers fürs Ereignis `tierlage`. */
@@ -434,7 +443,7 @@ export class TamedHerd {
   }
 }
 
-/** Zähmen ist standardmäßig aus; an mit `?zaehmen=1` (Adresse oder Hash) oder gespeichert `1` unter `brett-und-blatt:zaehmen`. */
+/** Zähmen ist standardmäßig an (seit 19.12.2026); aus mit `?zaehmen=0` (Adresse oder Hash) oder gespeichert `0` unter `brett-und-blatt:zaehmen`. */
 export const TAMING_SWITCH_KEY = 'brett-und-blatt:zaehmen';
 
 export function tamingEnabled(loc: { search: string; hash: string } | undefined, stored?: string | null): boolean {
@@ -443,7 +452,7 @@ export function tamingEnabled(loc: { search: string; hash: string } | undefined,
     return i < 0 ? null : new URLSearchParams(s.slice(i)).get('zaehmen');
   };
   const v = (loc ? (pick(loc.search) ?? pick(loc.hash)) : null) ?? stored ?? null;
-  return v === '1' || v === 'an';
+  return v !== '0' && v !== 'aus';
 }
 
 /** Alle festen Texte dieses Moduls (für die Drucktext-Prüfung in den Tests). */

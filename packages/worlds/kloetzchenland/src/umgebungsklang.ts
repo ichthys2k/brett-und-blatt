@@ -2,7 +2,7 @@
  * Umgebungsklänge für Klötzchenland (Welten-Ausbau 3.H, #1849/#1851): reine Logik ohne Browser, Audio und three.
  * Sie wählt aus Biom, Tageszeit, Wasser in der Nähe und nahen Tieren, WANN welcher der acht schon im Katalog stehenden
  * Klänge leise erklingt. Zufall kommt als Funktion `rnd` (0..1) von außen, die Uhr als `jetztMs`; so ist alles testbar.
- * Standardmäßig aus: `?umgebung=1` (Adresse oder Hash), gespeichert `1` unter `brett-und-blatt:umgebung` oder der
+ * Standardmäßig an (seit 19.12.2026), aus mit `?umgebung=0`, gespeichert `0` unter `brett-und-blatt:umgebung` oder der
  * Schalter „Umgebungsklänge“ in den Welt-Einstellungen. Nichts Schreckhaftes, nie laut, höchstens zwei Klänge zugleich.
  */
 
@@ -14,7 +14,7 @@ export function umgebungEnabled(loc: { search: string; hash: string } | undefine
     return i < 0 ? null : new URLSearchParams(s.slice(i)).get('umgebung');
   };
   const v = (loc ? (pick(loc.search) ?? pick(loc.hash)) : null) ?? stored ?? null;
-  return v === '1' || v === 'an';
+  return v !== '0' && v !== 'aus';
 }
 
 /** Die acht Katalognamen, die diese Datei kennt. */

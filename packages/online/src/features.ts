@@ -51,7 +51,7 @@ export const FEATURES = {
   },
   'welten-speichern': {
     label: 'Eigene 3D-Welten und Bauwerke auf dem Server speichern',
-    detail: 'Eigene Welten (Blöcke als Chunk-Abbilder, Kisteninhalt, Startwert) liegen auf bis zu drei Plätzen je Pass bzw. als Klassenwelt je Klasse auf dem Server – ohne Namen, Chat oder Verlauf, wer was gebaut hat. Löschen geht jederzeit, Auflösen der Klasse löscht ihre Welten. Ohne Schalter bleiben alle Welten lokal im Browser und als flüchtige Online-Runden spielbar. Datenschutztext: Freigabe ausstehend.',
+    detail: 'Eigene Welten (Blöcke als Chunk-Abbilder, Kisteninhalt, Startwert) liegen auf bis zu drei Plätzen je Pass bzw. als Klassenwelt je Klasse auf dem Server – ohne Namen, Chat oder Verlauf, wer was gebaut hat. Löschen geht jederzeit, Auflösen der Klasse löscht ihre Welten. Ohne Schalter bleiben alle Welten lokal im Browser und als flüchtige Online-Runden spielbar. Freigegeben am 19.12.2026 (#1850), in Produktion an.',
     issues: [1611, 1621, 1850],
   },
   'speedrun-liste': {
