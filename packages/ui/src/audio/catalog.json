@@ -206,5 +206,18 @@
   "wasser-bach": { "file": "water_stream.mp3", "end": 2.04, "gain": 0.6 },
   "wasser-platschen": { "file": "water_splash.mp3", "end": 1.04, "gain": 0.6 },
   "tier-kuh": { "file": "cow_moo.mp3", "end": 1.04, "gain": 0.6 },
-  "tier-ente": { "file": "duck_quack.mp3", "end": 2.5, "gain": 0.6 }
+  "tier-ente": { "file": "duck_quack.mp3", "end": 2.5, "gain": 0.6 },
+  "tier-ziege": { "file": "tier_ziege.mp3", "end": 1.5, "gain": 0.6 },
+  "schritt-gras": { "file": "schritt_gras.mp3", "end": 0.8, "gain": 0.7 },
+  "schritt-stein": { "file": "schritt_stein.mp3", "end": 0.8, "gain": 0.7 },
+  "schritt-holz": { "file": "schritt_holz.mp3", "end": 0.8, "gain": 0.7 },
+  "schritt-sand": { "file": "schritt_sand.mp3", "end": 0.8, "gain": 0.7 },
+  "schritt-schnee": { "file": "schritt_schnee.mp3", "end": 0.8, "gain": 0.7 },
+  "abbauen-stein": { "file": "abbauen_stein.mp3", "end": 1.0, "gain": 0.8 },
+  "abbauen-erde": { "file": "abbauen_erde.mp3", "end": 1.0, "gain": 0.8 },
+  "block-setzen": { "file": "block_setzen.mp3", "end": 0.8, "gain": 0.8 },
+  "basteln-fertig": { "file": "basteln_fertig.mp3", "end": 1.5, "gain": 0.8 },
+  "tuer-auf": { "file": "tuer_auf.mp3", "end": 1.2, "gain": 0.8 },
+  "tuer-zu": { "file": "tuer_zu.mp3", "end": 1.0, "gain": 0.8 },
+  "kiste-zu": { "file": "kiste_zu.mp3", "end": 1.0, "gain": 0.8 }
 }
