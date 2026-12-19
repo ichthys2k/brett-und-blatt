@@ -374,6 +374,8 @@ export interface RoomMessage {
   tavern?: true;
   /** Öffentliches Dorf (#1837): gewählte Namen, keine Leitungsrechte über andere, keine Sprache, Welt-Raum mit höchstens 32 Plätzen. */
   dorf?: true;
+  /** Name der Party, aus der der Raum gestartet wurde (#1971): bisher der Name der Party-Leitung (Spitzname, höchstens 16 Zeichen); nur in privaten Räumen, fehlt sonst. */
+  partyName?: string;
   /** Klassendorf (D5 #1906): geschlossener Welt-Raum einer Klasse ohne Sprachchat; `quiet` = „Ruhe bitte“, `closed` = von der Leitung geschlossen. */
   klassendorf?: { quiet?: true; closed?: true };
   /** Als Welt-Raum angelegt (#1669): bis zu 64 Mitglieder, Posen nur an Nahe (#1670); Clients nutzen dort nur den Server-Weg. */

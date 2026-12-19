@@ -2131,6 +2131,10 @@
           "const": true,
           "description": "Öffentliches Dorf (#1837): gewählte Namen, keine Leitungsrechte über andere, keine Sprache, Welt-Raum mit höchstens 32 Plätzen."
         },
+        "partyName": {
+          "type": "string",
+          "description": "Name der Party, aus der der Raum gestartet wurde (#1971): bisher der Name der Party-Leitung (Spitzname, höchstens 16 Zeichen); nur in privaten Räumen, fehlt sonst."
+        },
         "klassendorf": {
           "type": "object",
           "properties": {
