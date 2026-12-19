@@ -41,7 +41,7 @@ export function ConsoleCollection({ source }: { source: string }) {
   }, [col, query, deckId]);
   const title = src.name || 'Sammlung';
   const page = (content: React.ReactNode) => (
-    <ConsoleFrame tab="library">
+    <ConsoleFrame tab="learn">
       <KnsPage title={`✏️ ${title}`} subtitle={source === OWN ? 'Notizen, Stapel und Notiztypen bearbeiten.' : 'Importiertes Anki-Paket bearbeiten.'}>
         {content}
       </KnsPage>

@@ -239,7 +239,7 @@ function LookCategory() {
         )}
       </KnsSection>
       {GAME_SERVER && (
-        <KnsSection title={t('console.tab.online')}>
+        <KnsSection title={t('console.options.onlineSection')}>
           <KnsToggleRow label={t('console.options.boardHidden')} hint={t('console.options.boardHidden.hint')} checked={boardHidden} onChange={setBoardHidden} />
         </KnsSection>
       )}
@@ -398,7 +398,7 @@ export function ConsoleOptions({ section }: { section?: string }) {
     window.history.replaceState(window.history.state, '', `${paths.sound}?bereich=${next}`);
   };
   return (
-    <ConsoleFrame tab="options">
+    <ConsoleFrame tab="me">
       <KnsPage title={t('console.options.title')} subtitle={t('console.options.subtitle')}>
         <KnsSplit
           label={t('console.options.categories')}
