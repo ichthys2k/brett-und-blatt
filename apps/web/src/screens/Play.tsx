@@ -38,13 +38,13 @@ import { setHandView, useHandView, useHandViewChoice } from '../lib/handView';
 import { Button } from '../components/controls';
 import { BOARD_3D_DEFAULT_ON, GameMenuProvider, Icon, knsLayout, useBoard3D, useViewportSize } from '@brett-und-blatt/ui';
 import { has3DTable } from '../components/table3d/tables';
-import { Toggle3DButton } from '../components/table3d/Toggle3DButton';
 import { CustomCardsOverlay } from '../components/CustomCardsOverlay';
 import { HowToOverlay } from '../components/HowTo';
-import { MoreMenu } from '../components/MoreMenu';
+import { SystemMenu } from '../console/SystemMenu';
 import { BrezelbachBar } from '../console/BrezelbachBar';
 import { PieceSetQuick } from '../components/PieceSetQuick';
-import { SoundControl } from '../components/SoundControl';
+import { ConsoleSoundSheet } from '../console/ConsoleSoundSheet';
+import { KnsActionRow, KnsToggleRow, setBoard3D } from '@brett-und-blatt/ui';
 import { useDismiss } from '../components/useDismiss';
 import { t } from '../i18n';
 import { getActiveGame, resumeGame, saveProgress, startGame, type ActiveGame } from '../lib/activeGame';
@@ -272,9 +272,16 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
   const [sideOpen, setSideOpen] = useState(false);
   const sideBox = useRef<HTMLDivElement>(null);
   useDismiss(sideOpen, useCallback(() => setSideOpen(false), []), sideBox);
+  // Systemmenü (#1883, N2): dasselbe Menü wie im Menü-Bereich, oben mit den Aktionen dieser Partie.
+  const [systemOpen, setSystemOpen] = useState(false);
+  const [soundOpen, setSoundOpen] = useState(false);
+  const board3d = useBoard3D(info.id);
+  const collapsedSideRef = useRef(false);
   useInputIntent((intent) => {
     if (intent === 'menu') {
-      setSideOpen((v) => !v);
+      // Eingeklappt (Schublade) bleibt Start der Schalter der Schublade; sonst öffnet er das Systemmenü.
+      if (collapsedSideRef.current) setSideOpen((v) => !v);
+      else setSystemOpen((v) => !v);
       return true;
     }
     if (intent === 'cancel' && sideOpen) {
@@ -311,6 +318,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     fullBleed: ui.fullBleed || Boolean(chatter?.table),
   });
   const { crowded, collapsed: collapsedSide } = layout;
+  collapsedSideRef.current = collapsedSide;
   const around = layout.mode === 'ring';
   const collapsedTop = layout.mode === 'bar';
   const fullBleed = Boolean(ui.fullBleed || chatter?.table) && !around && rootSize.height > 0;
@@ -375,6 +383,13 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     setHint(move);
     setHintMissing(move === null);
   };
+  // Y = „Tipp“ am Spieltisch (#1882, Tastenregel: Y ist die Zusatzaktion des Ortes); der Knopf 💡 bleibt der sichtbare Weg.
+  const canHint = Boolean(info.hints) && actingSeat !== undefined && !result && handoverSeat === null;
+  useInputIntent((intent) => {
+    if (intent !== 'secondary' || !canHint) return false;
+    void askHint();
+    return true;
+  }, 5);
 
   // Deutlich zeigen, wenn ein Mensch an diesem Gerät dran ist (nur bei Spielen, in denen reihum gezogen wird).
   const concealed = !result && (ui.concealTurns?.(publicView) ?? false);
@@ -549,7 +564,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       // Wer bewusst im Menü ist (Start, LB/RB), bleibt dort; nur ein verlorener Fokus oder einer außerhalb des Tischs springt ins Spielfeld.
       focusInBoard: requireLost ? !focusLost : Boolean(active && (zone?.contains(active) || menuZone?.contains(active))),
       menuOpen: sideOpen,
-      dialogOpen: showHowTo || document.querySelector('.bub-vkb-key, .bub-inspect-panel') !== null,
+      dialogOpen: showHowTo || systemOpen || document.querySelector('.bub-vkb-key, .bub-inspect-panel') !== null,
       handover: handoverSeat !== null,
       result: Boolean(result),
       yourMove,
@@ -572,7 +587,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
     const frame = requestAnimationFrame(() => placeBoardFocus(false));
     return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [yourMove, handoverSeat, Boolean(result), ceremonyClosed, sideOpen, showHowTo, inputSource]);
+  }, [yourMove, handoverSeat, Boolean(result), ceremonyClosed, sideOpen, showHowTo, systemOpen, inputSource]);
   // Nach jedem Zug: nur eingreifen, wenn der Fokus verloren ging (z. B. das gewählte Feld verschwand).
   useEffect(() => {
     const frame = requestAnimationFrame(() => placeBoardFocus(true));
@@ -628,7 +643,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             ]
           : [
               { key: 'A', label: t('play.prompt.select') },
-              { key: 'B', label: t('play.prompt.cancel') },
+              ...(canHint ? [{ key: 'Y', label: t('play.hint') }] : [{ key: 'B', label: t('play.prompt.cancel') }]),
               { key: 'X', label: t('play.prompt.inspect') },
               { key: 'LB/RB', label: t('play.prompt.zone') },
               { key: '☰', label: t('play.prompt.menu') },
@@ -890,6 +905,27 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
       className={`kns-table flex ${online?.display ? 'h-full' : 'h-dvh'} flex-col pt-[env(safe-area-inset-top)] ${fullBleed || collapsedSide ? 'pb-[env(safe-area-inset-bottom)]' : 'pb-[max(env(safe-area-inset-bottom),0.75rem)]'} side:pl-[env(safe-area-inset-left)] side:pr-[env(safe-area-inset-right)] ${around || collapsedTop ? '' : 'side:flex-row'}`}
     >
       <div className="kns-scene" aria-hidden="true" />
+      {systemOpen && (
+        <SystemMenu
+          inGame
+          leave={online?.display ? undefined : { label: online ? t('online.leave') : t('play.back'), ...(online ? {} : { hint: t('console.quick.leaveLocal') }), onLeave: () => (online ? online.onLeave() : navigate(paths.home)) }}
+          onClose={() => setSystemOpen(false)}
+          contextTitle={t('play.systemContext')}
+          context={
+            <>
+              <KnsActionRow label={t('play.soundRow')} hint={t('play.soundHint')} action={t('play.soundOpen')} onAction={() => setSoundOpen(true)} />
+              {can3D && !online?.display && <KnsToggleRow label={t('play.table3d')} checked={board3d} onChange={(on) => setBoard3D(info.id, on)} />}
+              {around && !result && (
+                <>
+                  {secondaryControls}
+                  <div ref={setMenuHost} className="bub-game-menu" />
+                </>
+              )}
+            </>
+          }
+        />
+      )}
+      {soundOpen && <ConsoleSoundSheet gameId={info.id} isClient={isClient} ownMusic={info.ownMusic} onClose={() => setSoundOpen(false)} />}
       {/* Eingeklappt (Hochformat: Leiste oben, Querformat: Schiene links) liegt alles hinter ☰; die Seitenleiste ist eine Spalte. */}
       <div ref={sideBox} className={collapsedSide ? 'relative flex-none' : 'contents'}>
       {collapsedSide && (
@@ -979,22 +1015,24 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             <footer className="bub-play-headtools ml-auto flex flex-none items-center gap-1 [&>button]:min-h-9 [&>button]:px-2 [&>button]:text-sm [&>button]:whitespace-nowrap">
               {primaryControls}
               {!result && (
-                <MoreMenu>
-                  {secondaryControls}
-                  <div ref={setMenuHost} className="bub-game-menu" />
-                </MoreMenu>
+                <Button variant="ghost" className="px-3" aria-label={t('play.more')} title={t('play.more')} aria-haspopup="dialog" aria-expanded={systemOpen} onClick={() => setSystemOpen(true)}>
+                  ⋯
+                </Button>
               )}
             </footer>
           )}
           {online?.chat && !collapsedSide && <div className={`flex flex-none ${around ? '' : 'ml-auto'}`}>{online.chat(around)}</div>}
-          {can3D && !online?.display && <Toggle3DButton gameId={info.id} />}
           {!online?.display && (
             <Button variant="ghost" className={`px-3 text-lg ${around || (online?.chat && !collapsedSide) ? '' : 'ml-auto'}`} aria-label={t('howto.open')} title={t('howto.open')} onClick={() => { setShowHowTo(true); setSideOpen(false); }}>
               ?
             </Button>
           )}
           {!collapsedSide && !online?.display && <BrezelbachBar inGame />}
-          <SoundControl gameId={info.id} isClient={isClient} ownMusic={info.ownMusic} inBar={around} />
+          {!around && !collapsedSide && (
+            <Button variant="ghost" className="px-3" aria-label={t('play.more')} title={t('play.more')} aria-haspopup="dialog" aria-expanded={systemOpen} onClick={() => setSystemOpen(true)}>
+              ⋯
+            </Button>
+          )}
           {session.timed && !result && !online && (
             <Button
               variant="ghost"
@@ -1044,6 +1082,19 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
           >
             {primaryControls}
             {!result && secondaryControls}
+            {collapsedSide && (
+              <Button
+                variant="ghost"
+                data-keep-open
+                aria-haspopup="dialog"
+                onClick={() => {
+                  setSideOpen(false);
+                  setSystemOpen(true);
+                }}
+              >
+                {t('play.systemMenu')}
+              </Button>
+            )}
           </footer>
         )}
         {!around && <div ref={setMenuHost} className="bub-game-menu flex-none px-3 empty:hidden" />}
@@ -1149,7 +1200,7 @@ export function GameTable({ session, game, local, online }: GameTableProps) {
             onClose={() => setReplaying(false)}
           />
         )}
-        {showHowTo && <HowToOverlay info={info} onClose={() => setShowHowTo(false)} />}
+        {showHowTo && <HowToOverlay info={info} keys={ui.keys} onClose={() => setShowHowTo(false)} />}
         {showCustomCards && cardCatalogChecksum && (
           <CustomCardsOverlay
             checksum={cardCatalogChecksum}

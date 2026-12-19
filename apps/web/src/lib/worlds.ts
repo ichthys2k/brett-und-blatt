@@ -57,6 +57,15 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   onOpenPortal?: (portal: 'rumpelpfad' | 'bibliothek') => void;
   /** Ob am Dorf-Tisch auch „Online mit Freunden“ angeboten wird. */
   canOnline?: boolean;
+  /** Dorf, Tische als Räume (D2 #1896): Zustand des Tischs zu einem Spiel und „Platz nehmen“ (betritt oder legt den Raum an). */
+  tableStatus?: (gameId: string) => { text: string; action: 'join' | 'new' | 'watch' } | null;
+  onSitAtTable?: (gameId: string) => void;
+  /** Dorf, Portale (D3 #1897): Ziele der Torbögen und „Hindurchgehen“ (die Web-App navigiert und merkt den Rückweg). */
+  portals?: readonly { id: string; name: string; symbol: string; text: string }[];
+  onUsePortal?: (portalId: string) => void;
+  /** Dorf, Orte (D4 #1905): Auskunft zu Spiegel, Rathaus, Schwarzem Brett und Marktständen und ihre Knöpfe. */
+  placeInfo?: (placeId: string) => { text?: string; actions: readonly { id: string; label: string }[] } | null;
+  onPlaceAction?: (placeId: string, actionId: string) => void;
   /** Eigene Figuren-Reaktion (#1585): Die Bühne spielt sie bei der eigenen Figur; die Welt sendet den Clip an alle. */
   reaction?: WorldReaction | null;
   /** Reaktionen des eigenen Rads für Welten mit HUD (`WorldInfo.hud`): die Welt zeigt sie im Radialmenü (H2 #1805). */

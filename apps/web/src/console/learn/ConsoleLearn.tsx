@@ -22,7 +22,7 @@ export function ConsoleLearn() {
   ];
   const best = sources.filter((s) => s.counts && dueTotal(s.counts) > 0).sort((a, b) => dueTotal(b.counts!) - dueTotal(a.counts!))[0];
   return (
-    <ConsoleFrame tab="library">
+    <ConsoleFrame tab="learn">
       <KnsPage title="Lernen" subtitle="Karteikasten mit Wiederholung nach FSRS.">
         <LearnHubTabs current="heute" />
         <ClassTasksOverview />

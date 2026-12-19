@@ -839,6 +839,8 @@ function materialLead(fen: string, white: boolean): number {
 }
 
 export const gameUi: GameUi<ChessState, ChessMove> = {
+  /** Tastatur-Kürzel dieses Spiels (Anleitungsfenster, #1887). */
+  keys: [{ keys: '← →', label: 'Partie nachspielen (Rückschau)' }, { keys: 'Esc', label: 'Rückschau beenden' }],
   Board,
   SetupExtra: SandboxSetup,
   SeatSymbol,

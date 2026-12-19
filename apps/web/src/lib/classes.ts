@@ -6,6 +6,7 @@ import { loadBrezelbach } from './brezelbachStore';
 import { frameForRoom, onFrameChanged } from './avatarFrameStore';
 import { currentCrest, hasCrest, onCrestSaved } from './crestStore';
 import { createRoom } from './online';
+import { rememberVillage } from './klassendorf';
 import { GAME_SERVER } from './server';
 import { buildSnapshot } from './passShare';
 import { storage } from './storage';
@@ -124,6 +125,21 @@ export async function openClassRoom(classCode: string): Promise<{ room: string; 
   const reply = await classAct(classCode, 'announceRoom', { room });
   // Auch wenn die Meldung scheitert, ist der Raum offen – die Person kann ihn trotzdem betreten und den Code weitergeben.
   return reply.ok ? { room } : { room, warning: `Der Raum ist offen, steht aber nicht in der Liste der Klasse: ${reply.error}` };
+}
+
+/**
+ * Öffnet das Klassendorf (D5 #1906): ein privater Welt-Raum ohne Sprachchat; nur die Leitung. Der Eintrag in der Klasse folgt,
+ * sobald die Leitung im Raum ist (Raumleitung), damit niemand vor ihr hineinkommt und die Leitung übernimmt.
+ */
+export async function openClassVillage(classCode: string): Promise<{ room: string } | { error: string }> {
+  let room: string;
+  try {
+    room = await createRoom({ isPublic: false, world: true, klassendorf: true });
+  } catch {
+    return { error: 'Das Klassendorf ließ sich nicht öffnen. Bitte später noch einmal versuchen.' };
+  }
+  rememberVillage({ room, classCode });
+  return { room };
 }
 
 export function forgetClass(code: string): void {
