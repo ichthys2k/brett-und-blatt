@@ -231,6 +231,10 @@ describe('welt3d Voxel-Generatoren & Block-Atlas-Vertrag', () => {
       'band-sued',
       'band-nord',
       'leiter',
+      'werkbank-seite',
+      'leuchtstein',
+      'kiste-oben',
+      'kiste-seite',
     ]);
 
     const layout = computeBlockAtlasLayout(BLOCK_ATLAS_TILES);

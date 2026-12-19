@@ -6,7 +6,7 @@
   "tilePx": 128,
   "paddingPx": 4,
   "cols": 4,
-  "rows": 10,
+  "rows": 11,
   "tiles": {
     "gras": {
       "id": "gras",
@@ -821,6 +821,94 @@
       "v0": 0.376953,
       "v1": 0.435547,
       "source": "prozedural"
+    },
+    "werkbank-seite": {
+      "id": "werkbank-seite",
+      "col": 1,
+      "row": 9,
+      "pixelRect": [
+        128,
+        1152,
+        128,
+        128
+      ],
+      "innerRect": [
+        132,
+        1156,
+        120,
+        120
+      ],
+      "u0": 0.257813,
+      "u1": 0.492188,
+      "v0": 0.376953,
+      "v1": 0.435547,
+      "source": "quelle:werkbank-seite.png"
+    },
+    "leuchtstein": {
+      "id": "leuchtstein",
+      "col": 2,
+      "row": 9,
+      "pixelRect": [
+        256,
+        1152,
+        128,
+        128
+      ],
+      "innerRect": [
+        260,
+        1156,
+        120,
+        120
+      ],
+      "u0": 0.507813,
+      "u1": 0.742188,
+      "v0": 0.376953,
+      "v1": 0.435547,
+      "source": "quelle:leuchtstein.png"
+    },
+    "kiste-oben": {
+      "id": "kiste-oben",
+      "col": 3,
+      "row": 9,
+      "pixelRect": [
+        384,
+        1152,
+        128,
+        128
+      ],
+      "innerRect": [
+        388,
+        1156,
+        120,
+        120
+      ],
+      "u0": 0.757813,
+      "u1": 0.992188,
+      "v0": 0.376953,
+      "v1": 0.435547,
+      "source": "quelle:kiste-oben.png"
+    },
+    "kiste-seite": {
+      "id": "kiste-seite",
+      "col": 0,
+      "row": 10,
+      "pixelRect": [
+        0,
+        1280,
+        128,
+        128
+      ],
+      "innerRect": [
+        4,
+        1284,
+        120,
+        120
+      ],
+      "u0": 0.007813,
+      "u1": 0.242188,
+      "v0": 0.314453,
+      "v1": 0.373047,
+      "source": "quelle:kiste-seite.png"
     }
   }
 }

@@ -653,13 +653,13 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
     climbable: true,
   },
   {
-    // Werkbank (#1841): Tischplatte vom Spieltisch, Seiten aus Dunkelholz, damit man beide unterscheidet. Baubar und abbaubar.
+    // Werkbank (#1841): Oberseite bis zur eigenen Kachel „werkbank-oben“ die Tischplatte vom Spieltisch, Seiten eigene Kachel „werkbank-seite“ (#1851). Baubar und abbaubar.
     id: BLOCK_WERKBANK,
     key: 'werkbank',
     name: 'Werkbank',
-    tile: 'dunkelholz',
+    tile: 'werkbank-seite',
     topTile: 'tisch',
-    sideTile: 'dunkelholz',
+    sideTile: 'werkbank-seite',
     bottomTile: 'planken',
     tint: [1, 1, 1],
     handColor: '#7a5230',
@@ -669,12 +669,12 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
     placeable: true,
   },
   {
-    // Leuchtstein (#1842): hellste Lichtquelle. Bis eigene Kacheln da sind, warm getönter Marmor.
+    // Leuchtstein (#1842): hellste Lichtquelle, eigene Kachel „leuchtstein“ auf allen Seiten (#1851), keine Tönung mehr.
     id: BLOCK_LEUCHTSTEIN,
     key: 'leuchtstein',
     name: 'Leuchtstein',
-    tile: 'marmor',
-    tint: [1, 0.9, 0.52],
+    tile: 'leuchtstein',
+    tint: [1, 1, 1],
     handColor: '#f4d35e',
     solid: true,
     liquid: false,
@@ -698,12 +698,15 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
   },
   ...shapeBlockDefs(),
   {
-    // Kiste (#1843): ganzer Block mit der vorhandenen Kachel „dunkelholz“ (keine neuen Bilder), dunkler getönt als der Dunkelholzblock.
+    // Kiste (#1843): eigene Kacheln (#1851): Deckel und Boden „kiste-oben“, Seiten „kiste-seite“.
     id: BLOCK_KISTE,
     key: 'kiste',
     name: 'Kiste',
-    tile: 'dunkelholz',
-    tint: [0.86, 0.72, 0.58],
+    tile: 'kiste-seite',
+    topTile: 'kiste-oben',
+    sideTile: 'kiste-seite',
+    bottomTile: 'kiste-oben',
+    tint: [1, 1, 1],
     handColor: '#7a5230',
     solid: true,
     liquid: false,
