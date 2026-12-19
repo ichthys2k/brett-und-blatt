@@ -5027,14 +5027,22 @@
   border-color: var(--kns-accent, #6fd36f);
 }
 :root[data-shell='console'] .bub-party-hero {
+  position: relative;
   display: grid;
   place-items: center;
   width: 100%;
   height: 150px;
+  overflow: hidden;
 }
 :root[data-shell='console'] .bub-party-3d {
   width: 100%;
   height: 100%;
+}
+:root[data-shell='console'] .bub-party-3d .fig3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
 }
 :root[data-shell='console'] .bub-party-portrait {
   display: inline-grid;
