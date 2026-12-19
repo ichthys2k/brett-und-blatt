@@ -8,8 +8,76 @@
 .still-meadow[data-cloudy] .still-sun { opacity: 0.35; }
 .still-sun { transition: opacity 1.8s ease; }
 .still-clouds g { transition: transform 6s ease; }
-.still-arrive { animation: still-hop 1.1s ease-out 1; transform-box: fill-box; }
-@keyframes still-hop { 0% { opacity: 0; } 30% { opacity: 1; } 55% { translate: 0 -3px; } 100% { translate: 0 0; } }
+
+/* Bewegung der Tiere: nur translate/rotate/scale/opacity. Je Tier `--k` (Tempo), `--d` (Phase), `--dx` (Weg) aus Meadow.tsx. */
+.still-drift { animation: still-drift calc(15s * var(--k, 1)) ease-in-out var(--d, 0s) infinite; }
+@keyframes still-drift {
+  0% { translate: calc(var(--dx, 4) * -1px) 0; }
+  45% { translate: calc(var(--dx, 4) * 1px) 0; }
+  52% { translate: calc(var(--dx, 4) * 1px) 0; }
+  97% { translate: calc(var(--dx, 4) * -1px) 0; }
+  100% { translate: calc(var(--dx, 4) * -1px) 0; }
+}
+.still-duck { transform-box: fill-box; transform-origin: 50% 100%; transition: transform 1.2s ease; }
+.still-pet [data-bone='tail'] { animation: still-wag calc(2s * var(--k, 1)) ease-in-out var(--d, 0s) infinite alternate; }
+@keyframes still-wag { from { rotate: -9deg; } to { rotate: 9deg; } }
+.still-pet [data-gaze='pet'] { transform-box: fill-box; transform-origin: 50% 50%; animation: still-blink calc(5.5s * var(--k, 1)) linear var(--d, 0s) infinite; }
+@keyframes still-blink { 0%, 92%, 100% { scale: 1 1; } 95% { scale: 1 0.1; } }
+.still-pet [data-bone='head'] { transition: translate 1.2s ease; animation: still-graze calc(11s * var(--k, 1)) ease-in-out var(--d, 0s) infinite; }
+@keyframes still-graze { 0%, 38%, 100% { translate: 0 0; rotate: 0deg; } 46%, 62% { translate: 0 6px; rotate: 3deg; } 72% { translate: 0 0; rotate: -2deg; } }
+/* hoppeln */
+.still-pet[data-gait='hop'] [data-bone='body'] { animation: still-hop calc(4.4s * var(--k, 1)) ease-in-out var(--d, 0s) infinite; }
+@keyframes still-hop {
+  0%, 46%, 100% { translate: 0 0; scale: 1 1; }
+  8% { translate: 0 0; scale: 1.06 0.9; }
+  20% { translate: 0 -15px; scale: 0.96 1.06; }
+  32% { translate: 0 0; scale: 1.07 0.9; }
+  40% { translate: 0 -8px; scale: 1 1; }
+  45% { translate: 0 0; scale: 1.04 0.95; }
+}
+/* watscheln */
+.still-pet[data-gait='walk'] [data-bone='body'] { animation: still-waddle calc(1.5s * var(--k, 1)) ease-in-out var(--d, 0s) infinite; }
+@keyframes still-waddle { 0%, 100% { translate: 0 0; rotate: -2.4deg; } 25% { translate: 0 -2px; rotate: 0deg; } 50% { translate: 0 0; rotate: 2.4deg; } 75% { translate: 0 -2px; rotate: 0deg; } }
+.still-pet[data-gait='walk'] [data-bone='legL'] { animation: still-step calc(1.5s * var(--k, 1)) ease-in-out var(--d, 0s) infinite; }
+.still-pet[data-gait='walk'] [data-bone='legR'] { animation: still-step calc(1.5s * var(--k, 1)) ease-in-out calc(var(--d, 0s) - 0.75s * var(--k, 1)) infinite; }
+@keyframes still-step { 0%, 50%, 100% { translate: 0 0; } 25% { translate: 0 -3px; } }
+/* picken */
+.still-pet[data-gait='peck'] [data-bone='body'] { animation: still-strut calc(1.1s * var(--k, 1)) ease-in-out var(--d, 0s) infinite; }
+@keyframes still-strut { 0%, 100% { translate: 0 0; rotate: -1.6deg; } 50% { translate: 0 -1.5px; rotate: 1.6deg; } }
+.still-pet[data-gait='peck'] [data-bone='head'] { animation: still-peck calc(6s * var(--k, 1)) ease-in-out var(--d, 0s) infinite; }
+@keyframes still-peck { 0%, 50%, 100% { translate: 0 0; rotate: 0deg; } 56%, 68% { translate: 0 11px; rotate: 6deg; } 62%, 74% { translate: 0 2px; rotate: 0deg; } 80% { translate: 0 0; rotate: 0deg; } }
+.still-pet[data-gait='peck'] [data-bone='armL'] { animation: still-flap-l calc(9s * var(--k, 1)) ease-in-out var(--d, 0s) infinite; }
+.still-pet[data-gait='peck'] [data-bone='armR'] { animation: still-flap-r calc(9s * var(--k, 1)) ease-in-out var(--d, 0s) infinite; }
+@keyframes still-flap-l { 0%, 84%, 100% { rotate: 0deg; } 88%, 94% { rotate: 24deg; } 91% { rotate: -6deg; } }
+@keyframes still-flap-r { 0%, 84%, 100% { rotate: 0deg; } 88%, 94% { rotate: -24deg; } 91% { rotate: 6deg; } }
+/* schweben und schwimmen */
+.still-pet[data-gait='swim'] [data-bone='body'] { animation: still-float calc(4s * var(--k, 1)) ease-in-out var(--d, 0s) infinite; }
+@keyframes still-float { 0%, 100% { translate: 0 -2px; rotate: -3deg; } 50% { translate: 0 -9px; rotate: 3deg; } }
+.still-pet[data-gait='swim'] [data-bone='armL'] { animation: still-flap-l calc(2.4s * var(--k, 1)) ease-in-out var(--d, 0s) infinite; }
+.still-pet[data-gait='swim'] [data-bone='armR'] { animation: still-flap-r calc(2.4s * var(--k, 1)) ease-in-out var(--d, 0s) infinite; }
+/* huschen (Krebse, Kraken, Falter) und spannen (Raupen) */
+.still-pet[data-gait='scuttle'] [data-bone='body'] { animation: still-scuttle calc(2.6s * var(--k, 1)) ease-in-out var(--d, 0s) infinite; }
+@keyframes still-scuttle { 0%, 100% { translate: -3px 0; } 25% { translate: 3px -3px; } 50% { translate: 3px 0; } 75% { translate: -3px -3px; } }
+.still-pet[data-gait='scuttle'] [data-bone='legL'], .still-pet[data-gait='scuttle'] [data-bone='legR'] { animation: still-flap-l calc(0.7s * var(--k, 1)) ease-in-out var(--d, 0s) infinite alternate; }
+.still-pet[data-gait='inch'] [data-bone='body'] { animation: still-inch calc(2.4s * var(--k, 1)) ease-in-out var(--d, 0s) infinite; }
+@keyframes still-inch { 0%, 100% { scale: 1 1; } 50% { scale: 1.09 0.94; } }
+/* die einfachen Wiesentiere (ohne Begleittiere) */
+.still-bob { transform-box: fill-box; transform-origin: 50% 100%; animation: still-bob calc(1.6s * var(--k, 1)) ease-in-out var(--d, 0s) infinite; }
+.still-bob[data-gait='hop'] { animation-name: still-bob-hop; animation-duration: calc(4s * var(--k, 1)); }
+.still-bob[data-gait='peck'] { animation-name: still-bob-peck; animation-duration: calc(3s * var(--k, 1)); }
+@keyframes still-bob { 0%, 100% { translate: 0 0; rotate: -2deg; } 50% { translate: 0 -1.2px; rotate: 2deg; } }
+@keyframes still-bob-hop { 0%, 55%, 100% { translate: 0 0; scale: 1 1; } 12% { scale: 1.05 0.92; } 28% { translate: 0 -7px; scale: 0.97 1.05; } 42% { translate: 0 0; scale: 1.05 0.92; } }
+@keyframes still-bob-peck { 0%, 40%, 100% { translate: 0 0; rotate: 0deg; } 50%, 70% { translate: 0 1px; rotate: 9deg; } 60% { rotate: 2deg; } }
+/* Ankunft: das neue Tier läuft vom Rand herein und landet mit einem kleinen Ring */
+.still-enter { animation: still-walk-in 3.2s cubic-bezier(0.25, 0.7, 0.3, 1) both; }
+@keyframes still-walk-in { 0% { translate: var(--from, 40px) 0; opacity: 0; } 10% { opacity: 1; } 100% { translate: 0 0; opacity: 1; } }
+.still-poof { transform-box: fill-box; transform-origin: center; opacity: 0; animation: still-poof 1.2s ease-out 3s both; }
+@keyframes still-poof { 0% { scale: 0.3; opacity: 0.8; } 100% { scale: 3.2; opacity: 0; } }
+/* Wolken: die Tiere bleiben stehen, ducken sich und werden ruhig */
+.still-meadow[data-cloudy] .still-drift { animation-play-state: paused; }
+.still-meadow[data-cloudy] .still-pet [data-bone], .still-meadow[data-cloudy] .still-pet [data-gaze], .still-meadow[data-cloudy] .still-bob { animation: none; }
+.still-meadow[data-cloudy] .still-duck { transform: scale(1.06, 0.84); }
+.still-meadow[data-cloudy] .still-pet [data-bone='head'] { translate: 0 5px; }
 .still-status { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; }
 .still-count { font-size: 1.5rem; font-weight: 700; }
 .still-mood { font-size: 1.15rem; }
@@ -27,7 +95,10 @@
 .still-hand .kns-button { white-space: nowrap; flex: 1 1 10rem; min-height: 3.5rem; font-size: 1.2rem; }
 .still-hand .kns-button[aria-pressed='true'] { outline: 4px solid var(--color-accent, #2f5d3a); outline-offset: 2px; }
 .still-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-@media (prefers-reduced-motion: reduce) { .still-clouds, .still-sky-grey, .still-sun, .still-clouds g, .still-meter-fill, .still-next > span { transition: none; } .still-arrive, .still-mic-on::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .still-clouds, .still-sky-grey, .still-sun, .still-clouds g, .still-meter-fill, .still-next > span, .still-duck, .still-pet [data-bone] { transition: none; }
+  .still-mic-on::before, .still-meadow *, .still-meadow *::before { animation: none !important; }
+}
 :root[data-kns-layout='portrait'] .still-meadow { max-height: none; }
 .still-page[data-beamer] .still-meadow { max-height: calc(100vh - 15rem); margin-inline: auto; }
 .still-page[data-beamer] .still-count { font-size: 2.2rem; }
