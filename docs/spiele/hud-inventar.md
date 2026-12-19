@@ -445,7 +445,8 @@ Diorama (vrDiorama): Leiste, Befehlskarte und Ziel liegen als Tafeln an der vord
 | Radialmenü (Reaktionen) | **`G`** drücken; Wahl, Ziffer 1–8, `G` oder Esc schließt (nichts halten, Leitplanke 6; H2) | Knopf „Reaktionen“ antippen | Steuerkreuz runter (bei `dpad: 'hud'`; Gipfelhüpfer: Y), Steuerkreuz + A wählt, B schließt | Stick links drücken + neigen | Faust öffnen (H3 klären) |
 | Sprinten | Umschalt (Bestand) | – | **L3** (mit HUD; ohne HUD weiter Y, LT, RT oder L3) | – | – |
 | Karte groß | **`M`** (neu) | Karte antippen | Select | – (Tafel ansehen) | – |
-| Menü der Welt | Esc | Knopf „Menü“ | Start (Styleguide) | Menütaste | Menü am Fenster |
+| Menü der Welt (`WorldMenu`, G1 #1966) | Esc (nicht bei gefangener Maus und nicht 400 ms danach) | Knopf „Menü“ oben links | Start (Priorität vor dem Systemmenü) | Menütaste | Menü am Fenster |
+| Sprechen im Raum (Sprechtaste) | **`P`** halten (seit G1; `T` bleibt Tisch bzw. Sammelfieber „alle“) | Sprachknopf im Leuteband | – | – | – |
 | Zeiger der Konsole ein/aus | – | – | **R3** (Plattform, seit H2; früher L3/Select) | – | – |
 | **Im Behälterfenster** | | | | | |
 | Fokus bewegen | Maus, Pfeile | – | Steuerkreuz/Stick links | Strahl | Finger |
@@ -683,3 +684,37 @@ Umgesetzt (18.12.2026, Chronik): Abweichungen und Ergänzungen gegenüber der Sp
 8. **Rechtsklick bleibt Großansicht** (Plattformregel), Teilen läuft überall über die Mengenleiste. Oder soll im Inventar doch der genreübliche Rechtsklick „halber Stapel“ gelten? **Entschieden (Cornelius, 18.12.2026): Rechtsklick bleibt Großansicht; Teilen überall über die Mengenleiste „1 · Hälfte · Alle“.**
 9. **Ablegen in die Welt** (`allowDrop`): grundsätzlich aus, je Welt einschaltbar – oder ganz weglassen, bis eine Welt es braucht (Tauschen zwischen Kindern)? **Entschieden (Cornelius, 18.12.2026): Ablegen in die Welt grundsätzlich aus, je Welt über `allowDrop` einschaltbar.**
 10. **Zielspiel und Strategie:** Bleibt es bei gewaltfreien Fassungen (Leitplanke 5), und soll die Strategie-Probe in Sammelfieber wirklich Bots befehligen oder lieber eine eigene kleine Welt bekommen? **Entschieden (Cornelius, 18.12.2026): Gewaltfrei; die Strategie-Probe läuft in Sammelfieber (Bots auswählen und schicken).**
+
+## 10. Weltmenü und Leuteband (Vorhaben #1964, G0 #1965 und G1 #1966, 19.12.2026)
+
+Zonenordnung je Genre und Zielbild je Welt: [`hud-genres.md`](hud-genres.md). Umgesetzt in G1:
+
+- **`WorldMenu`** (`packages/hud/src/WorldMenu.tsx`, Regeln in `light/worldMenu.ts`): zwei Knöpfe oben links, „Menü“ und „Zurück“
+  (am Handy nur Symbole), das Fenster ist ein `KnsDialog` mit Abschnitten in fester Reihenfolge `WORLD_MENU_SECTIONS`
+  (Zurück, Kamera und Ansicht, Figur, Touch, Knöpfe am Bildschirm mit `LayoutPicker`, Online-Raum, Neu starten, Welt).
+  Einträge (`WorldMenuItem`) sind Knöpfe, Schalter (`onToggle`/`checked`, `role="switch"`), Wahl (`pressed`), Info-Zeilen
+  (`value`) oder eigener Inhalt (`content`, z. B. `WorldVrButton`, Welt-Plätze); `data-*`-Kennungen der früheren
+  Kopfzeilen bleiben an den Einträgen (`data-camera`, `data-course-btn`, `data-action`, `data-option`). Öffnet mit Esc und
+  Start (`useInputIntent('menu')` mit Priorität 30, vor dem Systemmenü der Konsole). Fenster zeichnen sich in
+  `HudRoot`-eigene Ablage (`hud-portal`), damit sie im Vollbild sichtbar bleiben.
+- **`PeopleBand`** (`packages/hud/src/PeopleBand.tsx`): oben rechts, Party zuerst, dann Mitspieler (`orderPeople`), höchstens
+  vier Gesichter plus „+n“, Sprechende mit Ring, Ansage `peopleSummary`. Aufgeklappt das Fenster „Leute hier“ mit Stumm,
+  Ausblenden und Melden je Person über Rückrufe, dazu Plattform-Aktionen (Party, Sagen und Leute) und Werkzeuge
+  (Sprachknopf). Daten nur per Props, gedrosselt auf `PEOPLE_UPDATE_MS` (250 ms, 4 Hz). Die Web-App baut die Props in
+  `apps/web/src/console/welten/worldPeople.tsx` (`useWorldPeople`: Party über `usePartyState`, Raum über `roomState`,
+  Melden über `reportMember` mit Rückfrage, danach stumm und ausgeblendet).
+- **Lage:** `HudWidgetKind` hat `people`; `placeWidgets` legt `menuButton` oben links und `people` oben rechts in allen
+  Grundaufstellungen. **HUD 11** in `hudContractChecks`: Welt mit `menuButton` braucht `HudSpec.menu` mit `back` und
+  `layout`; erster Platz von `menuButton` oben links, von `people` oben rechts. Bei 844 × 300 mit großen Knöpfen bzw. 150 %
+  Schrift darf `people` keinen Platz finden (HUD 8); `HudRoot` legt es dann als Ersatzlage oben rechts über die Bühne.
+- **Einbau:** Klötzchenland, Gipfelhüpfer, Brezelbach 3D, Sammelfieber und das Dorf (über Klötzchenland) haben keine
+  Kopfzeile mehr; Rumpelpfad, Spielwiese und Bewegungslabor (ohne HUD-Gerüst) nutzen `WorldMenu fixed` und
+  `PeopleBand fixed`. Die Party-Pille ist in diesen Modi aus (`PARTY_IN_PEOPLE_BAND` in `console/PartyBar.tsx`), das
+  Party-Fenster öffnet `openPartyDialog()` aus dem Leuteband. Die Personenliste des Dorf-Fensters (`DorfPanel`) ist ins
+  Leuteband gewandert.
+- **Tasten:** Die Sprechtaste ist **`P`** (`PUSH_TO_TALK_CODE`), `KeyP` ist reserviert (`isReservedInput`).
+- **Skripte:** `welt-rauchtest.mjs`, `welt-net-probe.mjs` und `welt-vr-messung.mjs` öffnen vor Kamera-, Kurs-, Raum- und
+  VR-Knöpfen das Weltmenü (`menuClick`); `controller-probe.mjs` prüft Start → Weltmenü → B. Fotos: `scripts/hud-fotos.mjs`.
+- **Offen für spätere Etappen:** eigene Dorf-Belegung, Ranglisten durch eigene Zeit und Teamsumme ersetzen (Rumpelpfad,
+  Labor), Partybildschirm (G6).
+

@@ -123,6 +123,7 @@ const spec: HudSpec = {
   bindings: [],
   modes: [{ id: 'laufen', label: 'Laufen', hotbar: 'leiste', touchActions: ['use'], pointer: 'locked', crosshair: 'dot', dpad: 'move' }],
   widgets: ['hotbar', 'bagButton', 'touchActions', 'menuButton'],
+  menu: { sections: ['back', 'layout'] },
   transfer: [
     { from: 'beutel', to: ['ausruestung', 'vorrat'] },
     { from: '*', to: ['beutel'] },

@@ -7,7 +7,9 @@ import { Suspense, lazy, useCallback, useMemo, useState } from 'react';
 import { useFigure } from '../../lib/figureStore';
 import { GAME_SERVER, createRoom, useRoomConnection } from '../../lib/online';
 import { askRoomPublic } from '../../lib/dreiD';
-import { RoomVoice } from '../../components/RoomVoice';
+import { PeopleBand, WorldMenu, type WorldMenuSection } from '@brett-und-blatt/hud';
+import { useRoomVoice } from '../../components/RoomVoice';
+import { useWorldPeople } from '../welten/worldPeople';
 import { useWorldVoice } from '../../lib/worldVoice';
 import { navigate, pageAddress, paths } from '../../lib/router';
 import { storage, type Profile } from '../../lib/storage';
@@ -100,6 +102,9 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
   }, [code]);
   const [roomState, connection] = useRoomConnection(code ?? '', profile);
   const voiceControl = useWorldVoice(connection, roomState);
+  // Leuteband oben rechts mit Party, Mitspielern und Sprachknopf (G1 #1966).
+  const roomVoiceNode = useRoomVoice(code && GAME_SERVER ? connection : null, roomState, voiceControl);
+  const people = useWorldPeople({ roomState, connection, voiceControl, tools: roomVoiceNode });
 
   const handleReset = useCallback(() => setResetNonce((n) => n + 1), []);
 
@@ -165,89 +170,55 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
   }
 
   const ghosts = GHOST_STEPS[ghostStep] ?? 0;
+  const roomStatus = code
+    ? roomState?.status === 'open'
+      ? `${hud.isHost ? 'Host' : 'Mitspieler'} · Mitspieler: ${hud.peerCount ?? 0} · Kanal: ${netModeLabel(hud.netMode)}`
+      : roomState?.status === 'gone'
+        ? 'Raum nicht gefunden'
+        : 'Verbinde...'
+    : null;
+  // Weltmenü (G1 #1966): Kamera, Optionen, Raum und Messwerte aus der früheren Kopfzeile, gleiche Funktionen.
+  const menuSections: WorldMenuSection[] = [
+    { id: 'view', items: CAMERAS.map((c) => ({ id: `cam-${c.mode}`, label: c.label, pressed: cameraMode === c.mode, onSelect: () => setCameraMode(c.mode), attrs: { 'data-camera': c.mode } })) },
+    { id: 'figure', items: [{ id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on) => setQuality(on ? 'schoen' : 'einfach') }] },
+    { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
+    {
+      id: 'room',
+      items: !GAME_SERVER
+        ? []
+        : !code
+          ? [
+              { id: 'create-room', label: roomBusy ? 'Erstelle...' : 'Online-Raum', disabled: roomBusy, onSelect: () => void handleCreateRoom(), attrs: { 'data-action': 'create-room' } },
+              { id: 'join-room', label: 'Beitreten', onSelect: () => void handleJoinRoom(), attrs: { 'data-action': 'join-room' } },
+            ]
+          : [
+              { id: 'room-code', label: 'Raumcode', value: code },
+              ...(roomStatus ? [{ id: 'netz', label: roomStatus }] : []),
+              { id: 'copy-room', label: copied ? 'Kopiert!' : 'Link kopieren', stay: true, onSelect: handleCopyLink, attrs: { 'data-action': 'copy-room' } },
+              { id: 'leave-room', label: 'Raum verlassen', onSelect: handleLeaveRoom, attrs: { 'data-action': 'leave-room' } },
+            ],
+    },
+    { id: 'restart', items: [{ id: 'reset', label: 'Zurück zum Start', onSelect: handleReset }] },
+    {
+      id: 'world',
+      title: 'Lauf und Messwerte',
+      items: [
+        { id: 'ghosts', label: 'Testmenge', hint: 'Geister laufen den Weg mit', value: `${ghosts + 1} Läufer`, stay: true, onSelect: () => setGhostStep((i) => (i + 1) % GHOST_STEPS.length), attrs: { 'data-action': 'ghosts' } },
+        { id: 'laeufer', label: 'Läufer', value: `${hud.runners} / ${RUMPEL_MAX_PLAYERS}` },
+        { id: 'im-ziel', label: 'Im Ziel', value: String(hud.finished) },
+        { id: 'boden', label: 'Figur', value: `${hud.grounded ? 'Boden' : 'Luft'}${hud.mode ? ` · ${hud.mode}` : ''}` },
+        { id: 'technik', label: 'Bilder je Sekunde, Aufrufe, Dreiecke, Lichter', value: `${hud.fps} · ${hud.drawCalls} · ${hud.triangles} · ${hud.lights}`, ...(hud.drawCalls > 100 ? { hint: 'Zeichenaufrufe über dem Budget (100)' } : {}) },
+      ],
+    },
+  ];
 
   return (
     <ConsoleFrame tab={null}>
-      {code && GAME_SERVER && <RoomVoice connection={connection} state={roomState} control={voiceControl} />}
       <div className="rmp-shell">
-        <header className="rmp-hud" aria-label="Rumpelpfad-Steuerung">
-          <div className="rmp-row">
-            <button type="button" className="rmp-btn" onClick={() => navigate(paths.menu)}>
-              Zurück
-            </button>
-            <h1 className="rmp-title">Rumpelpfad</h1>
-            <div className="rmp-group" role="group" aria-label="Kameramodus">
-              {CAMERAS.map((c) => (
-                <button key={c.mode} type="button" className="rmp-btn" data-camera={c.mode} aria-pressed={cameraMode === c.mode} onClick={() => setCameraMode(c.mode)}>
-                  {c.label}
-                </button>
-              ))}
-            </div>
-            <div className="rmp-group" role="group" aria-label="Optionen">
-              <button type="button" className="rmp-btn" aria-pressed={quality === 'schoen'} onClick={() => setQuality((q) => (q === 'einfach' ? 'schoen' : 'einfach'))}>
-                {quality === 'schoen' ? 'Figur: Rund' : 'Figur: Hart'}
-              </button>
-              <button type="button" className="rmp-btn" aria-pressed={forceTouch} onClick={() => setForceTouch((v) => !v)}>
-                Touch
-              </button>
-              <button type="button" className="rmp-btn" data-action="ghosts" aria-pressed={ghosts > 0} onClick={() => setGhostStep((i) => (i + 1) % GHOST_STEPS.length)}>
-                Testmenge: {ghosts + 1} Läufer
-              </button>
-              <button type="button" className="rmp-btn rmp-btn-accent" onClick={handleReset}>
-                Zurück zum Start
-              </button>
-            </div>
-            {GAME_SERVER && (
-              <div className="rmp-group" role="group" aria-label="Mehrspieler">
-                {!code ? (
-                  <>
-                    <button type="button" className="rmp-btn" data-action="create-room" disabled={roomBusy} onClick={() => void handleCreateRoom()}>
-                      {roomBusy ? 'Erstelle...' : 'Online-Raum'}
-                    </button>
-                    <button type="button" className="rmp-btn" data-action="join-room" onClick={() => void handleJoinRoom()}>
-                      Beitreten
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <span className="rmp-code" aria-label="Raumcode">
-                      {code}
-                    </span>
-                    <button type="button" className="rmp-btn" data-action="copy-room" onClick={handleCopyLink}>
-                      {copied ? 'Kopiert!' : 'Link kopieren'}
-                    </button>
-                    <button type="button" className="rmp-btn" data-action="leave-room" onClick={handleLeaveRoom}>
-                      Raum verlassen
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="rmp-stats" aria-live="polite">
-            <span className="rmp-stat rmp-stat-strong">Läufer: {hud.runners} / {RUMPEL_MAX_PLAYERS}</span>
-            <span className="rmp-stat">Im Ziel: {hud.finished}</span>
-            <span className="rmp-stat">{hud.grounded ? 'Boden' : 'Luft'}</span>
-            {hud.mode && <span className="rmp-stat rmp-stat-strong">{hud.mode}</span>}
-            {code && (
-              <span className="rmp-stat rmp-stat-strong">
-                {roomState?.status === 'open'
-                  ? `${hud.isHost ? 'Host' : 'Mitspieler'} · Mitspieler: ${hud.peerCount ?? 0} · Kanal: ${netModeLabel(hud.netMode)}`
-                  : roomState?.status === 'gone'
-                    ? 'Raum nicht gefunden'
-                    : 'Verbinde...'}
-              </span>
-            )}
-            <span className="rmp-stat">FPS: {hud.fps}</span>
-            <span className="rmp-stat">Aufrufe: {hud.drawCalls}</span>
-            <span className="rmp-stat">Dreiecke: {hud.triangles}</span>
-            <span className="rmp-stat">Lichter: {hud.lights}</span>
-            {hud.drawCalls > 100 && <span className="rmp-stat rmp-stat-warn">Zeichenaufrufe über dem Budget (100)</span>}
-          </div>
-        </header>
 
         <div className="rmp-viewport">
+          <WorldMenu title="Rumpelpfad" onBack={() => navigate(paths.menu)} sections={menuSections} fixed />
+          <PeopleBand {...people} fixed />
           <div className="rmp-banner" aria-live="polite" data-phase={hud.phase}>
             {bannerText(hud)}
           </div>
