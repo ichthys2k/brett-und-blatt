@@ -201,6 +201,8 @@ try {
     await page.goto(`${base}#/welt/${world}`);
     await page.locator(`[data-world-stage="${world}"] canvas`).waitFor({ timeout: 30_000 });
     await page.waitForFunction(() => (window.__worldContext?.tick ?? 0) > 5, null, { timeout: 30_000 });
+    // Seit G1 (#1966) steht „In VR betreten“ im Weltmenü (Abschnitt Kamera).
+    await page.locator('[data-hud-world-menu-open]').first().click();
     const enter = page.locator('[data-world-vr="bereit"]');
     await enter.waitFor({ timeout: 10_000 });
     await enter.click();
@@ -208,6 +210,7 @@ try {
       console.error('Zustand:', await page.evaluate(() => window.__hudXr), errors);
       throw e;
     });
+    if (await page.locator('[role="dialog"][aria-modal="true"]').first().isVisible().catch(() => false)) await page.keyboard.press('Escape');
     // Ausgangslage: Hände unten und nach vorn (Fächer liegt im Diorama an der Tischkante).
     await pose(page, 'left', [-0.2, 0.8, -0.2], [0, 0, 0, 1]);
     await pose(page, 'right', [0.2, 0.8, -0.2], [0, 0, 0, 1]);

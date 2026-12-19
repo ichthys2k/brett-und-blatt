@@ -29,10 +29,14 @@ import {
   useHudKeys,
   useHudPad,
   useInputDevice,
+  PeopleBand,
+  WorldMenu,
   type CardCommand,
   type HudPlacement,
+  type PeopleBandProps,
   type SelectionUnitView,
   type StatusBar,
+  type WorldMenuSection,
 } from '@brett-und-blatt/hud';
 import {
   createSelection,
@@ -1313,6 +1317,8 @@ export interface SammelWorldViewProps {
   iceServerUrl?: string | null;
   forceFallback?: boolean;
   onBack: () => void;
+  /** Leuteband oben rechts (G1 #1966); Daten von der Web-App. */
+  people?: PeopleBandProps;
   onCreateRoom?: () => void;
   onJoinRoom?: () => void;
   onCopyRoom?: () => void;
@@ -1346,6 +1352,7 @@ export function SammelWorldView({
   iceServerUrl = null,
   forceFallback = false,
   onBack,
+  people,
   onCreateRoom,
   onJoinRoom,
   onCopyRoom,
@@ -1667,112 +1674,50 @@ export function SammelWorldView({
     };
   });
 
+  // Weltmenü (G1 #1966): Kamera, Bots, Optionen und Raum aus der früheren Kopfzeile, gleiche Funktionen.
+  const menuSections: WorldMenuSection[] = [
+    { id: 'view', items: meta.cameras.map((cam) => ({ id: `cam-${cam}`, label: CAMERA_LABELS[cam], pressed: cameraMode === cam, onSelect: () => setCameraMode(cam), attrs: { 'data-camera': cam } })) },
+    { id: 'figure', items: [{ id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on) => setQuality(on ? 'schoen' : 'einfach') }] },
+    { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
+    {
+      id: 'room',
+      items: !code
+        ? [
+            ...(onCreateRoom ? [{ id: 'create-room', label: roomBusy ? 'Erstelle...' : 'Online-Raum', disabled: roomBusy, onSelect: onCreateRoom, attrs: { 'data-action': 'create-room' } }] : []),
+            ...(onJoinRoom ? [{ id: 'join-room', label: 'Beitreten', onSelect: onJoinRoom, attrs: { 'data-action': 'join-room' } }] : []),
+          ]
+        : [
+            { id: 'room-code', label: 'Raumcode', value: code },
+            {
+              id: 'netz',
+              label:
+                roomState?.status === 'open'
+                  ? `${hud.isHost ? 'Host' : 'Mitspieler'} · Spieler: ${(hud.peerCount ?? 0) + 1} · ${netModeLabel(hud.netMode)}`
+                  : roomState?.status === 'gone'
+                    ? 'Raum nicht gefunden'
+                    : 'Verbinde...',
+            },
+            ...(onCopyRoom ? [{ id: 'copy-room', label: copied ? 'Kopiert!' : 'Link kopieren', onSelect: onCopyRoom, stay: true, attrs: { 'data-action': 'copy-room' } }] : []),
+            ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Raum verlassen', onSelect: onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
+          ],
+    },
+    { id: 'restart', items: canRestart ? [{ id: 'restart', label: 'Neue Runde', onSelect: handleRestart, attrs: { 'data-action': 'restart' } }] : [] },
+    {
+      id: 'world',
+      title: 'Helfer',
+      items:
+        !online || hud.isHost === true
+          ? [
+              { id: 'bots', label: 'Bots', value: String(botCount), attrs: { 'data-option': 'bots', 'data-value': String(botCount) } },
+              { id: 'bots-minus', label: 'Weniger Bots', disabled: botCount <= BOT_CHOICES[0], stay: true, onSelect: () => stepBots(-1), attrs: { 'data-option': 'bots-minus' } },
+              { id: 'bots-plus', label: 'Mehr Bots', disabled: botCount >= BOT_CHOICES[BOT_CHOICES.length - 1]!, stay: true, onSelect: () => stepBots(1), attrs: { 'data-option': 'bots-plus' } },
+            ]
+          : [],
+    },
+  ];
+
   return (
     <div className="sfv-shell">
-      <header className="sfv-kopf" aria-label="Sammelfieber-Steuerung">
-        <div className="sfv-kopf-zeile">
-          <button type="button" className="sfv-btn" onClick={onBack}>
-            Zurück
-          </button>
-          <h1 className="sfv-title">{meta.name}</h1>
-
-          <div className="sfv-group" role="group" aria-label="Kameramodus">
-            {meta.cameras.map((cam) => (
-              <button
-                key={cam}
-                type="button"
-                className="sfv-btn"
-                data-camera={cam}
-                aria-pressed={cameraMode === cam}
-                onClick={() => setCameraMode(cam)}
-              >
-                {CAMERA_LABELS[cam]}
-              </button>
-            ))}
-          </div>
-
-          <div className="sfv-group" role="group" aria-label="Optionen">
-            {(!online || hud.isHost === true) && (
-              <span className="sfv-bots" role="group" aria-label={`Bots: ${botCount}`}>
-                <button type="button" className="sfv-btn" data-option="bots-minus" aria-label="Weniger Bots" disabled={botCount <= BOT_CHOICES[0]} onClick={() => stepBots(-1)}>
-                  −
-                </button>
-                <span className="sfv-bots-count" data-option="bots" data-value={botCount}>
-                  Bots {botCount}
-                </span>
-                <button
-                  type="button"
-                  className="sfv-btn"
-                  data-option="bots-plus"
-                  aria-label="Mehr Bots"
-                  disabled={botCount >= BOT_CHOICES[BOT_CHOICES.length - 1]!}
-                  onClick={() => stepBots(1)}
-                >
-                  +
-                </button>
-              </span>
-            )}
-            <button
-              type="button"
-              className="sfv-btn"
-              aria-pressed={quality === 'schoen'}
-              onClick={() => setQuality((q) => (q === 'einfach' ? 'schoen' : 'einfach'))}
-            >
-              {quality === 'schoen' ? 'Figur: Rund' : 'Figur: Hart'}
-            </button>
-            <button type="button" className="sfv-btn" aria-pressed={forceTouch} onClick={() => setForceTouch((v) => !v)}>
-              Touch
-            </button>
-            {canRestart && (
-              <button type="button" className="sfv-btn sfv-btn-accent" data-action="restart" onClick={handleRestart}>
-                Neue Runde
-              </button>
-            )}
-          </div>
-
-          {(onCreateRoom || code) && (
-            <div className="sfv-group" role="group" aria-label="Mehrspieler">
-              {!code ? (
-                <>
-                  {onCreateRoom && (
-                    <button type="button" className="sfv-btn" data-action="create-room" disabled={roomBusy} onClick={onCreateRoom}>
-                      {roomBusy ? 'Erstelle...' : 'Online-Raum'}
-                    </button>
-                  )}
-                  {onJoinRoom && (
-                    <button type="button" className="sfv-btn" data-action="join-room" onClick={onJoinRoom}>
-                      Beitreten
-                    </button>
-                  )}
-                </>
-              ) : (
-                <>
-                  <span className="sfv-room-code" aria-label="Raumcode">
-                    {code}
-                  </span>
-                  <span className="sfv-netz" role="status">
-                    {roomState?.status === 'open'
-                      ? `${hud.isHost ? 'Host' : 'Mitspieler'} · Spieler: ${(hud.peerCount ?? 0) + 1} · ${netModeLabel(hud.netMode)}`
-                      : roomState?.status === 'gone'
-                        ? 'Raum nicht gefunden'
-                        : 'Verbinde...'}
-                  </span>
-                  {onCopyRoom && (
-                    <button type="button" className="sfv-btn" data-action="copy-room" onClick={onCopyRoom}>
-                      {copied ? 'Kopiert!' : 'Link kopieren'}
-                    </button>
-                  )}
-                  {onLeaveRoom && (
-                    <button type="button" className="sfv-btn" data-action="leave-room" onClick={onLeaveRoom}>
-                      Raum verlassen
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-          )}
-        </div>
-      </header>
 
       <div className="sfv-viewport">
         <SammelStage
@@ -1809,6 +1754,8 @@ export function SammelWorldView({
           touch={touchShown}
           onPlaced={setPlacement}
           widgets={{
+            menuButton: <WorldMenu title={meta.name} onBack={onBack} sections={menuSections} />,
+            people: <PeopleBand {...(people ?? { people: [] })} />,
             status: <StatusBars bars={bars} />,
             feed: <EventFeed lines={feed.lines} />,
             minimap: <Minimap points={mapPoints} bounds={MAP_BOUNDS} names={MAP_NAMES} onExpand={() => setMapOpen(true)} />,
