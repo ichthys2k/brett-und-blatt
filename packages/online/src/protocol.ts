@@ -1,5 +1,6 @@
 import { parsePushSubscription, type ParsePushOptions, type PushSubscriptionData } from './push';
 import type { ClassChatEntry } from './chatBlocks';
+import { isWorldItemCount, isWorldItemKind, cleanWorldItemPos, WORLD_ITEM_OP_PATTERN, WORLD_ITEM_SOURCES, isWorldItemId, type WorldItem, type WorldItemGone, type WorldItemResult, type WorldItemSource } from './worldItems';
 import { sanitizeCustomCardCatalog } from '@brett-und-blatt/engine';
 import type { BotLevel, ClockReading, CustomCardCatalog, Forfeit, GameEvent, Options, ReplayData, Result, SeatId, TimePresetId } from '@brett-und-blatt/engine';
 
@@ -300,7 +301,18 @@ export type ClientMessage =
   // Echtzeit-Welten (#1616): Teilnahme, gedrosselter WebSocket-Rückfall (<= 10 Hz) neben WebRTC RtcMesh.
   | { type: 'world'; on: boolean }
   | { type: 'worldPose'; packet: string }
-  | { type: 'worldEvent'; payload: string; to?: string };
+  | { type: 'worldEvent'; payload: string; to?: string }
+  /**
+   * Weltgegenstände (Item-System A1, #2038): Beute melden, die der Absender gerade abgebaut oder gefunden hat (`src` `mine`/`find`;
+   * `drop` = selbst abgelegt, nicht im Dorf und in öffentlichen Welten). Erbeuter und Kreis setzt der Server, nie der Client.
+   * Höchstens 8 Einträge je Nachricht, Lage `[x, y, z]` nahe beim Absender.
+   */
+  | { type: 'worldItemSpawn'; items: { item: string; count: number; pos: [number, number, number]; src: WorldItemSource }[] }
+  /** Weltgegenstände: einen Gegenstand aufheben. `op` ist die Vorgangs-Kennung (Wiederholung mit gleicher Kennung bucht nichts doppelt). */
+  | { type: 'worldItemPickup'; id: string; op: string };
+
+/** Höchstens so viele Gegenstände je `worldItemSpawn`. */
+export const WORLD_ITEM_SPAWN_BATCH = 8;
 
 /** Vermittlungsdaten für WebRTC zwischen zwei Brillen (#351); der Raum liest sie nicht, er reicht sie nur weiter. */
 export type RtcSignal =
@@ -469,6 +481,14 @@ export type ServerMessage =
   /** Echtzeit-Welten (#1616): gedrosselter WebSocket-Rückfall für Posen und Welt-Ereignisse – nur an Welten-Teilnehmer. */
   | { type: 'worldPose'; from: string; packet: string }
   | { type: 'worldEvent'; from: string; payload: string }
+  /**
+   * Weltgegenstände (Item-System A1, #2038), nur an Welten-Teilnehmer in Welt-Räumen. `full`: Anfangsstand, ersetzt die Liste
+   * (kann in mehreren Nachrichten kommen, nur die erste trägt `full`). `appear`: neu oder in der Menge geändert (gleiche
+   * Kennung = Stapel gewachsen). `gone`: verschwunden (aufgehoben, verfallen, verdrängt, neue Welt). `result`: Antwort auf ein
+   * `worldItemPickup`, nur an den Absender; bei `ok` buchen die Clients die Menge in ihren Beutel (genau einmal je `op`).
+   * `now` ist die Serverzeit; alle Zeiten der Einträge sind Serverzeit. Ältere Clients dürfen die Nachricht übergehen.
+   */
+  | { type: 'worldItems'; now: number; full?: true; appear?: WorldItem[]; gone?: WorldItemGone[]; result?: WorldItemResult }
   /**
    * Klassenchat aus festen Bausteinen (#1865): neue Nachricht (`entries` mit einem Eintrag) oder bei `history` der
    * Verlauf für Neuankömmlinge (höchstens 50). Nur in geschlossenen Welt-Räumen mit Raumcode, nur an Welten-Teilnehmer.
@@ -672,6 +692,19 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
       return isString(m.payload, WORLD_EVENT_MAX) && m.payload.length > 0 && (m.to === undefined || isString(m.to, 20))
         ? { type: 'worldEvent', payload: m.payload, ...(m.to !== undefined ? { to: m.to } : {}) }
         : null;
+    case 'worldItemSpawn': {
+      if (!Array.isArray(m.items) || m.items.length === 0 || m.items.length > WORLD_ITEM_SPAWN_BATCH) return null;
+      const items: { item: string; count: number; pos: [number, number, number]; src: WorldItemSource }[] = [];
+      for (const raw of m.items as Record<string, unknown>[]) {
+        if (!raw || typeof raw !== 'object') return null;
+        const pos = cleanWorldItemPos(raw.pos);
+        if (!isWorldItemKind(raw.item) || !isWorldItemCount(raw.count) || !pos || !(WORLD_ITEM_SOURCES as readonly unknown[]).includes(raw.src)) return null;
+        items.push({ item: raw.item, count: raw.count, pos, src: raw.src as WorldItemSource });
+      }
+      return { type: 'worldItemSpawn', items };
+    }
+    case 'worldItemPickup':
+      return isWorldItemId(m.id) && typeof m.op === 'string' && WORLD_ITEM_OP_PATTERN.test(m.op) ? { type: 'worldItemPickup', id: m.id, op: m.op } : null;
     default:
       return null;
   }

@@ -1161,6 +1161,70 @@
             "type",
             "payload"
           ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "worldItemSpawn"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "item": {
+                    "type": "string"
+                  },
+                  "count": {
+                    "type": "number"
+                  },
+                  "pos": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "src": {
+                    "$ref": "#/definitions/WorldItemSource"
+                  }
+                },
+                "required": [
+                  "item",
+                  "count",
+                  "pos",
+                  "src"
+                ]
+              }
+            }
+          },
+          "required": [
+            "type",
+            "items"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "worldItemPickup"
+            },
+            "id": {
+              "type": "string"
+            },
+            "op": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "op"
+          ]
         }
       ]
     },
@@ -2519,6 +2583,41 @@
           "properties": {
             "type": {
               "type": "string",
+              "const": "worldItems"
+            },
+            "now": {
+              "type": "number"
+            },
+            "full": {
+              "type": "boolean",
+              "const": true
+            },
+            "appear": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/WorldItem"
+              }
+            },
+            "gone": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/WorldItemGone"
+              }
+            },
+            "result": {
+              "$ref": "#/definitions/WorldItemResult"
+            }
+          },
+          "required": [
+            "type",
+            "now"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
               "const": "classChat"
             },
             "entries": {
@@ -2721,6 +2820,187 @@
         "normal",
         "fast"
       ]
+    },
+    "WorldItem": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "string",
+          "description": "Kurze Kennung der Art (`^[a-z0-9][a-z0-9:,.-]{0,39}$`), nie Freitext."
+        },
+        "count": {
+          "type": "number",
+          "description": "Immer die volle Menge, 1..99."
+        },
+        "pos": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "Lage im Weltraum `[x, y, z]`."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Mitglied, das abgebaut oder gefunden hat (für selbst Abgelegtes: wer es abgelegt hat)."
+        },
+        "ownerGroup": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Kreis des Erbeuters; `null`, wenn er keinen hat (öffentliche Welt ohne Party)."
+        },
+        "src": {
+          "$ref": "#/definitions/WorldItemSource"
+        },
+        "at": {
+          "type": "number",
+          "description": "Entstehungszeit."
+        },
+        "ownerUntil": {
+          "type": "number",
+          "description": "Ab hier darf auch der Kreis aufheben."
+        },
+        "partyUntil": {
+          "type": "number",
+          "description": "Ab hier dürfen in öffentlichen Welten auch Dritte aufheben (nie bei `drop`)."
+        },
+        "expiresAt": {
+          "type": "number",
+          "description": "Ab hier ist der Gegenstand verschwunden."
+        }
+      },
+      "required": [
+        "id",
+        "item",
+        "count",
+        "pos",
+        "ownerId",
+        "ownerGroup",
+        "src",
+        "at",
+        "ownerUntil",
+        "partyUntil",
+        "expiresAt"
+      ],
+      "description": "Ein Gegenstand in der Welt, wie ihn alle Welten-Teilnehmer des Raums sehen. Zeiten in Serverzeit (ms)."
+    },
+    "WorldItemGone": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "why": {
+          "$ref": "#/definitions/WorldItemGoneReason"
+        },
+        "by": {
+          "type": "string",
+          "description": "Wer es aufgehoben hat (nur bei `picked`)."
+        }
+      },
+      "required": [
+        "id",
+        "why"
+      ]
+    },
+    "WorldItemGoneReason": {
+      "type": "string",
+      "enum": [
+        "picked",
+        "expired",
+        "evicted",
+        "reset"
+      ]
+    },
+    "WorldItemPickupWhy": {
+      "type": "string",
+      "enum": [
+        "gone",
+        "locked",
+        "notYours",
+        "far",
+        "tooFast"
+      ]
+    },
+    "WorldItemResult": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string"
+            },
+            "ok": {
+              "type": "boolean",
+              "const": true
+            },
+            "id": {
+              "type": "string"
+            },
+            "item": {
+              "type": "string"
+            },
+            "count": {
+              "type": "number"
+            },
+            "repeat": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "op",
+            "ok",
+            "id",
+            "item",
+            "count"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string"
+            },
+            "ok": {
+              "type": "boolean",
+              "const": false
+            },
+            "id": {
+              "type": "string"
+            },
+            "why": {
+              "$ref": "#/definitions/WorldItemPickupWhy"
+            },
+            "repeat": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "op",
+            "ok",
+            "id",
+            "why"
+          ]
+        }
+      ],
+      "description": "Antwort auf einen Aufhebe-Versuch, nur an den Absender. `repeat`: dieselbe Vorgangs-Kennung, nichts doppelt gebucht."
+    },
+    "WorldItemSource": {
+      "type": "string",
+      "enum": [
+        "mine",
+        "find",
+        "drop"
+      ],
+      "description": "Woher der Gegenstand stammt: Abbau, Fund oder (Etappe B) selbst abgelegt."
     }
   }
 }

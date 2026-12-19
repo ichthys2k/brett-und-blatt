@@ -381,6 +381,8 @@ interface Env {
   WELT_PRUEFUNG?: string;
   /** Rückschalter (#1672): "0" schaltet das Halten und Nachliefern des Weltstands im Raum ab. */
   WELT_STAND?: string;
+  /** `0` schaltet die Weltgegenstände (Item-System, #2038) ab. */
+  WELT_BEUTE?: string;
   /** "eu" im echten Betrieb. Nur der lokale Testserver kennt keine Jurisdiktionen und setzt "none". */
   ROOM_JURISDICTION: string;
   /**
@@ -2249,6 +2251,7 @@ export class GameRoom extends DurableObject<Env> {
       changed: () => void this.persist(),
       worldChecks: this.env.WELT_PRUEFUNG !== '0',
       worldState: this.env.WELT_STAND !== '0',
+      worldItems: this.env.WELT_BEUTE !== '0',
       // Sprache in Welt-Räumen nur mit Freigabe (#1873); Produktion: aus.
       worldVoice: featureOn(this.env, 'weltsprache'),
       worldChunksApart: true,
