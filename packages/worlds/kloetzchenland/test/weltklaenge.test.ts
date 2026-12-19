@@ -71,7 +71,7 @@ describe('Untergrund und Klangwahl', () => {
   });
 
   it('kennt alle Namen im Katalog', () => {
-    const namen = ['schritt-gras', 'schritt-stein', 'schritt-holz', 'schritt-sand', 'schritt-schnee', 'abbauen-stein', 'abbauen-erde', 'block-setzen', 'basteln-fertig', 'tuer-auf', 'tuer-zu', 'kiste-zu', 'tier-ziege'];
+    const namen = ['schritt-gras', 'schritt-stein', 'schritt-holz', 'schritt-sand', 'schritt-schnee', 'abbauen-stein', 'abbauen-erde', 'block-setzen', 'basteln-fertig', 'tuer-auf', 'tuer-zu', 'kiste-zu', 'kiste-auf', 'tier-ziege'];
     for (const n of namen) expect(Object.hasOwn(soundCatalog, n), n).toBe(true);
   });
 });
@@ -87,6 +87,7 @@ describe('Filter bei ausgeschaltetem Schalter', () => {
     expect(weltKlangFilter('tuer-zu', false)).toBe('stein-setzen');
     expect(weltKlangFilter('schritt-holz', false)).toBeNull();
     expect(weltKlangFilter('kiste-zu', false)).toBeNull();
+    expect(weltKlangFilter('kiste-auf', false)).toBeNull();
   });
   it('lässt fremde Namen immer durch', () => {
     expect(weltKlangFilter('stein-fallen', false)).toBe('stein-fallen');
