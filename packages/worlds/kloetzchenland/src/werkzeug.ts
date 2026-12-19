@@ -142,7 +142,20 @@ export const WEAR_STAGE_SWINGS: readonly number[] = [0, 150, 400, 800];
 export const WEAR_MAX = WEAR_STAGE_SWINGS[WEAR_STAGE_SWINGS.length - 1]!;
 export const WEAR_LABELS: readonly string[] = ['wie neu', 'gebraucht', 'abgenutzt', 'braucht Pflege'];
 
-export type WearMap = Partial<Record<ToolKey, number>>;
+/** Abnutzung gibt es für die neun Werkzeuge und den Wasser-Eimer (3.W2; leer und voll teilen einen Zähler). */
+export type WearKey = ToolKey | 'eimer';
+export type WearMap = Partial<Record<WearKey, number>>;
+/** Gegenstände, die zum Eimer gehören (leer und voll). */
+export const BUCKET_ITEMS: readonly string[] = ['eimer', 'eimer-wasser'];
+
+export function isWearKey(key: string): key is WearKey {
+  return key === 'eimer' || isToolKey(key);
+}
+
+/** Ob die Abnutzung zu etwas gehört, das im Beutel liegt (der Eimer in beiden Zuständen). */
+export function wearOwned(key: WearKey, beutel: Readonly<Partial<Record<string, number>>>): boolean {
+  return key === 'eimer' ? BUCKET_ITEMS.some((i) => (beutel[i] ?? 0) > 0) : (beutel[key] ?? 0) > 0;
+}
 
 /** 0 (wie neu) bis 3 (braucht Pflege). */
 export function wearStageOf(swings: number): 0 | 1 | 2 | 3 {
@@ -154,19 +167,19 @@ export function wearStageOf(swings: number): 0 | 1 | 2 | 3 {
 }
 
 /** Ein Schlag mehr; wächst höchstens bis `WEAR_MAX`. */
-export function wearAfterSwing(wear: WearMap, tool: ToolKey): WearMap {
+export function wearAfterSwing(wear: WearMap, tool: WearKey): WearMap {
   const now = wear[tool] ?? 0;
   return now >= WEAR_MAX ? wear : { ...wear, [tool]: now + 1 };
 }
 
 /** Das Werkzeug mit Zustand, z. B. „Holz-Spitzhacke (gebraucht)“. */
-export function toolLabel(tool: ToolKey, wear: WearMap): string {
-  return `${toolName(tool)} (${WEAR_LABELS[wearStageOf(wear[tool] ?? 0)]})`;
+export function toolLabel(tool: WearKey, wear: WearMap): string {
+  return `${tool === 'eimer' ? 'Eimer' : toolName(tool)} (${WEAR_LABELS[wearStageOf(wear[tool] ?? 0)]})`;
 }
 
 /** Ob irgendein Werkzeug Pflege braucht, also eine Reparatur etwas ändert. */
 export function needsRepair(wear: WearMap, beutel: Readonly<Partial<Record<string, number>>>): boolean {
-  return TOOL_KEYS.some((k) => (beutel[k] ?? 0) > 0 && (wear[k] ?? 0) > 0);
+  return ([...TOOL_KEYS, 'eimer'] as const).some((k) => wearOwned(k, beutel) && (wear[k] ?? 0) > 0);
 }
 
 /** Stationen in Reichweite: sucht in einem Würfel um die Füße nach einer Werkbank (Abstand höchstens `STATION_RADIUS`). */

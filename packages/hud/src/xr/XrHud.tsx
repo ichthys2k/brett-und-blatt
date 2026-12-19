@@ -9,10 +9,12 @@ import { createPortal, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { BufferGeometry, Float32BufferAttribute, Line, LineBasicMaterial, type Group, type Mesh, type Object3D, type Scene, type Sprite, type WebGLRenderer } from 'three';
 import { bindingsFor, type ResolvedSlot } from '../light/actions';
+import type { ForearmAnchor } from '../light/handFan';
 import type { HudSpec, XrView } from '../light/layout';
 import { XR_HUD_BUDGET, panelsFor } from '../light/panels';
 import { HandBar, type HandBarButton } from './HandBar';
 import { XrHudContext } from './HudPanel3D';
+import { OrtTafel3D, type OrtTafelProps } from './OrtTafel3D';
 import { InfoPanel3D, WindowPanel3D, type XrInfo, type XrTile } from './panels';
 import { XrPointerHub, type XrHand } from './pointer';
 import { TargetMarker } from './TargetMarker';
@@ -62,6 +64,10 @@ export interface XrHudProps {
   marker?: { parent: Object3D | null; ref: RefObject<Group | null>; label: string | null; size?: number } | null;
   /** Linkshänder: Fächer an der rechten Hand. */
   leftHanded?: boolean;
+  /** Ort-Tafel (Zahlenschloss, Kasse; Refs #1770, #1769): raumfest in Richtung des Ortes; `null` = keine. */
+  tafel?: OrtTafelProps | null;
+  /** Unterarm je Hand, wenn die Welt eigene Arme zeigt (sie schreibt jedes Bild hinein): die Leiste hängt dann am Unterarm. */
+  forearms?: { current: { left?: ForearmAnchor | null; right?: ForearmAnchor | null } } | null;
 }
 
 /** HUD-Anteil je Auge aus dem Szenengraphen: je sichtbares Netz, Linie und Schild ein Zeichenaufruf. */
@@ -162,7 +168,7 @@ function useXrButtons(gl: WebGLRenderer, spec: HudSpec, mode: string, handle: (a
 
 /** HUD einer Welt in VR. */
 export function XrHud(props: XrHudProps) {
-  const { spec, mode, view, hotbar, info, bag, reactions, open, onOpen, onAction, onToolStep, onCapture, onFeedback, marker, leftHanded } = props;
+  const { spec, mode, view, hotbar, info, bag, reactions, open, onOpen, onAction, onToolStep, onCapture, onFeedback, marker, leftHanded, tafel, forearms } = props;
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const hub = useMemo(() => new XrPointerHub(gl), [gl]);
@@ -233,11 +239,12 @@ export function XrHud(props: XrHudProps) {
               handPanel={hotbarHand}
               edgePanel={hotbarEdge}
               holdHand={leftHanded ? 'right' : 'left'}
+              forearm={forearms ? () => forearms.current[leftHanded ? 'right' : 'left'] ?? null : null}
               {...(hotbar.colorOf ? { colorOf: hotbar.colorOf } : {})}
               {...(hotbar.hideCounts ? { hideCounts: true } : {})}
             />
           )}
-          {infoPanel && (
+          {infoPanel && !tafel && (
             <InfoPanel3D
               panel={infoPanel}
               info={{
@@ -248,6 +255,7 @@ export function XrHud(props: XrHudProps) {
             />
           )}
           {windowPanel && open === 'bag' && bag && <WindowPanel3D panel={windowPanel} title={bag.title} {...(bag.hint ? { hint: bag.hint } : {})} tiles={bag.tiles} onPick={bag.onPick} onClose={() => onOpen(null)} />}
+          {tafel && <OrtTafel3D {...tafel} />}
           {windowPanel && open === 'radial' && reactions && <WindowPanel3D panel={windowPanel} title="Reaktionen" tiles={reactions.tiles} onPick={reactions.onPick} onClose={() => onOpen(null)} />}
         </group>
       )}

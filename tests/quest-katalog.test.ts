@@ -46,8 +46,8 @@ const doneIds = () => Object.keys(loadQuests().done).sort();
 describe('Eingebaute Quests (#1664)', () => {
   for (const check of questContractChecks(BUILTIN_QUESTS)) it(check.name, check.run);
 
-  it('es sind einunddreißig (zwölf aus Q2.1, fünf aus Q4.1 und #1656, drei aus Q5.1, vier aus Q5.3, eine Rätselkette aus #1770, der Brezelstand aus #1769, die Stillarbeits-Wiese aus #1771, eine aus #1841, zwei aus #1846, eine aus G5 #1970), alle eingebaut', () => {
-    expect(BUILTIN_QUESTS).toHaveLength(31);
+  it('es sind dreiunddreißig (zwölf aus Q2.1, fünf aus Q4.1 und #1656, drei aus Q5.1, vier aus Q5.3, eine Rätselkette aus #1770, der Brezelstand aus #1769, die Stillarbeits-Wiese aus #1771, eine aus #1841, zwei aus #1846 samt zwei Begrüßungen, eine aus G5 #1970), alle eingebaut', () => {
+    expect(BUILTIN_QUESTS).toHaveLength(33);
     expect(BUILTIN_QUESTS.every((q) => q.source === 'builtin' && !q.binding)).toBe(true);
   });
 
@@ -72,6 +72,8 @@ describe('Eingebaute Quests (#1664)', () => {
   it('Belohnungen: Auswahl von Figurenteilen (Q2.2) oder eine feste Backzeit (Q2.3), keine Fenster (nichts verfällt)', () => {
     for (const quest of BUILTIN_QUESTS) {
       if (quest.rewards) {
+        const bewohner = quest.goals.some((g) => g.match.kind === 'worldEvent' && g.match.name.startsWith('npc:'));
+        if (bewohner) continue; // eigene Regeln, siehe unten
         if (quest.rewardChoice) expect(quest.rewards.every((r) => r.kind === 'figurePart')).toBe(true);
         else expect(quest.rewards.map((r) => r.kind)).toEqual(['backzeit']);
       }
@@ -82,7 +84,7 @@ describe('Eingebaute Quests (#1664)', () => {
   it('Welt- und Lern-Quests (Q5.3, #1656): Belohnung nur als Wahl dreier verschiedener Teile der Stufe schlicht, die sonst keine Quest vergibt', () => {
     const all = BUILTIN_QUESTS.flatMap((q) => (q.rewards ?? []).flatMap((r) => (r.kind === 'figurePart' ? [r.part] : [])));
     expect(new Set(all).size).toBe(all.length);
-    for (const quest of BUILTIN_QUESTS.filter((q) => (q.id.startsWith('welt:') || q.id.startsWith('lernen:')) && q.rewards)) {
+    for (const quest of BUILTIN_QUESTS.filter((q) => (q.id.startsWith('welt:') || q.id.startsWith('lernen:')) && q.rewards && !q.goals.some((g) => g.match.kind === 'worldEvent' && g.match.name.startsWith('npc:')))) {
       expect(quest.rewardChoice).toBe(true);
       expect(quest.rewards).toHaveLength(3);
       for (const r of quest.rewards!) {
@@ -102,6 +104,25 @@ describe('Eingebaute Quests (#1664)', () => {
       expect(goal.match).toEqual({ kind: 'worldEvent', worldId: 'kloetzchenland', name: bewohnerEventName(b, b.task) });
       // Das Ansprechen (`npc:<id>`) zählt nicht schon als Abgabe.
       expect(bewohnerEventName(b)).not.toBe(goal.match.kind === 'worldEvent' ? goal.match.name : '');
+    }
+  });
+
+  it('Bewohner-Quests (3.G): Wahl aus Backzeit, Laden-Teil und Stempel; die Begrüßung gibt einen Stempel; kein Zufall, nur Vorhandenes', () => {
+    const all = BUILTIN_QUESTS.flatMap((q) => (q.rewards ?? []).flatMap((r) => (r.kind === 'figurePart' ? [r.part] : [])));
+    expect(new Set(all).size).toBe(all.length);
+    const bewohner = BUILTIN_QUESTS.filter((q) => q.goals.some((g) => g.match.kind === 'worldEvent' && g.match.name.startsWith('npc:')));
+    expect(bewohner.map((q) => q.id).sort()).toEqual(['welt:kloetzchenland:baeckerin', 'welt:kloetzchenland:biber', 'welt:kloetzchenland:biber-hallo', 'welt:kloetzchenland:gans-hallo']);
+    for (const quest of bewohner) {
+      if (quest.rewardChoice) {
+        expect(quest.rewards!.map((r) => r.kind).sort()).toEqual(['backzeit', 'figurePart', 'stamp']);
+        for (const r of quest.rewards!) {
+          if (r.kind !== 'figurePart') continue;
+          const [slot, form] = r.part.split(':');
+          expect(['schlicht', 'schoen']).toContain(shopTier(slot!, form!));
+        }
+      } else {
+        expect(quest.rewards!.map((r) => r.kind)).toEqual(['stamp']);
+      }
     }
   });
 

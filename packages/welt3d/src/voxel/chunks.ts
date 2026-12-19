@@ -13,14 +13,20 @@ import { applyStrukturen, strukturBedeckt } from './strukturen';
 export const VOXEL_MIN_CX = -1;
 export const VOXEL_MAX_CX = 1;
 export const VOXEL_MIN_CY = 0;
-export const VOXEL_MAX_CY = 1;
+/** Höchste Chunk-Ebene (Welthöhe 48 Blöcke seit Welten-Ausbau 3.W2; vorher 1 = 32 Blöcke). */
+export const VOXEL_MAX_CY = 2;
 export const VOXEL_MIN_CZ = -1;
 export const VOXEL_MAX_CZ = 1;
 
 export const VOXEL_MIN_X = VOXEL_MIN_CX * CHUNK_SIZE; // -16
 export const VOXEL_MAX_X = (VOXEL_MAX_CX + 1) * CHUNK_SIZE; // 32 (exklusiv)
 export const VOXEL_MIN_Y = VOXEL_MIN_CY * CHUNK_SIZE; // 0
-export const VOXEL_MAX_Y = (VOXEL_MAX_CY + 1) * CHUNK_SIZE; // 32 (exklusiv)
+export const VOXEL_MAX_Y = (VOXEL_MAX_CY + 1) * CHUNK_SIZE; // 48 (exklusiv)
+/**
+ * Obergrenze (exklusiv) für alle Entscheidungen des Generators (Haus- und Strukturplätze). Sie bleibt bei 32, auch seit die Welt
+ * 48 Blöcke hoch ist: so erzeugt jede gespeicherte Welt dasselbe Gelände wie vorher, die dritte Ebene ist Bauraum über dem Land.
+ */
+export const VOXEL_GEN_MAX_Y = 32;
 export const VOXEL_MIN_CZ_BLOCK = VOXEL_MIN_CZ * CHUNK_SIZE; // -16
 export const VOXEL_MAX_Z = (VOXEL_MAX_CZ + 1) * CHUNK_SIZE; // 32 (exklusiv)
 
@@ -90,6 +96,13 @@ export const BLOCK_FALLTUER_HOLZ = 53;
 export const BLOCK_KISTE = 54;
 /** Kaktus (Welten-Ausbau 3.F, #1847): wächst in der Wüste der Generator-Version 2; tut niemandem weh. */
 export const BLOCK_KAKTUS = 55;
+/** Kerzenblock (Welten-Ausbau 3.W2): kleine, warme Lichtquelle (Licht 10), mit der Kachel „schnee“ gelblich getönt. */
+export const BLOCK_KERZE = 56;
+/**
+ * Schild (Welten-Ausbau 3.W2): der Zustand im `meta` wählt einen Textbaustein aus einer festen Liste (0 = leer, n = Baustein n − 1);
+ * nie Freitext. Die Liste liegt in der Welt (Klötzchenland: `schilder.ts`), hier steht nur der Block.
+ */
+export const BLOCK_SCHILD = 57;
 
 /** Block-Kennung (0 = Luft); gültig sind die Einträge von `VOXEL_BLOCK_DEFS`. */
 export type VoxelBlockId = number;
@@ -130,6 +143,8 @@ export interface VoxelBlockDef {
   lightPass?: number;
   /** Form (#1843); fehlt = ganzer Würfel. */
   shape?: VoxelShape;
+  /** Beschriftbar aus festen Bausteinen (Schild, 3.W2): `meta` wählt den Baustein, „Benutzen“ schaltet weiter. Nie Freitext. */
+  sign?: true;
   /** Behälterblock (Kiste, #1843): „Benutzen“ öffnet ein Fenster mit Inhalt, den die Welt außerhalb der Chunks hält. */
   container?: true;
 }
@@ -728,6 +743,34 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
     opaque: true,
     placeable: true,
   },
+  {
+    // Kerzenblock (3.W2): warmes, kleines Licht; keine neue Kachel (der Atlas hat nur noch 2 freie Plätze), Schnee gelblich getönt.
+    id: BLOCK_KERZE,
+    key: 'kerze',
+    name: 'Kerzenblock',
+    tile: 'schnee',
+    tint: [1, 0.93, 0.62],
+    handColor: '#f1dc9a',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+    emits: 10,
+  },
+  {
+    // Schild (3.W2): Kachel des Wegweisers; der Text kommt aus einer festen Liste (`meta`), nie aus freier Eingabe.
+    id: BLOCK_SCHILD,
+    key: 'schild',
+    name: 'Schild',
+    tile: 'wegweiser',
+    tint: [1, 1, 1],
+    handColor: '#b07a43',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+    sign: true,
+  },
 ];
 
 /**
@@ -824,7 +867,7 @@ export function houseFloorY(site: readonly [number, number, ...unknown[]], seedH
     terrainColumnHeight(hx + e, hz + e, seedHash),
   ];
   const floor = heights[0]!;
-  if (floor <= VOXEL_WATER_LEVEL + 1 || floor + 7 >= VOXEL_MAX_Y) return null;
+  if (floor <= VOXEL_WATER_LEVEL + 1 || floor + 7 >= VOXEL_GEN_MAX_Y) return null;
   if (heights.some((h) => Math.abs(h - floor) > HOUSE_MAX_SLOPE)) return null;
   return floor;
 }

@@ -3,6 +3,7 @@ import {
   META_OPEN,
   META_TOP,
   isContainerBlock,
+  isSignBlock,
   isUsableBlock,
   metaOpen,
   metaTop,
@@ -12,14 +13,15 @@ import {
   shapeOf,
   type VoxelBlockQuery,
 } from '@brett-und-blatt/welt3d/light';
+import { nextSchildMeta, schildLabel } from './schilder';
 
 /*
  * Blockformen im Klötzchenland (Welten-Ausbau 3.C, #1843): Setzen mit Ausrichtung, Benutzen (Tür, Zauntor, Falltür auf
  * und zu) und Abbauen der zweiteiligen Tür. Reine Logik ohne three, React und DOM; die Bühne setzt die Zellen nur.
  * Kinderregel: Eine Tür klemmt niemanden ein – steht jemand im Weg, bleibt sie offen.
  *
- * Schalter (Leitplanke „Schalter zuerst“): Baukasten und Bastelbuch zeigen die Formblöcke erst mit `?formen=1` oder
- * gespeichert `1` unter `brett-und-blatt:formen`. Formblöcke, die schon in einer Welt stehen, zeigt und bedient jedes Gerät.
+ * Schalter (Leitplanke „Schalter zuerst“): Baukasten und Bastelbuch zeigen die Formblöcke seit 19.12.2026 standardmäßig; aus mit `?formen=0` oder
+ * gespeichert `0` unter `brett-und-blatt:formen`. Formblöcke, die schon in einer Welt stehen, zeigt und bedient jedes Gerät.
  */
 
 export const FORMEN_SWITCH_KEY = 'brett-und-blatt:formen';
@@ -30,7 +32,7 @@ export function formenEnabled(loc: { search: string; hash: string } | undefined,
     return i < 0 ? null : new URLSearchParams(s.slice(i)).get('formen');
   };
   const v = (loc ? (pick(loc.search) ?? pick(loc.hash)) : null) ?? stored ?? null;
-  return v === '1' || v === 'an';
+  return v !== '0' && v !== 'aus';
 }
 
 /** Fundstücke der Formblöcke (für den Schalter). */
@@ -144,6 +146,8 @@ function bodyOverlaps(
  */
 export function planUse(world: FormWorld, x: number, y: number, z: number, bodies: readonly (readonly [number, number, number])[] = []): FormPlan | null {
   const id = world.getBlock(x, y, z);
+  // Schild (3.W2): „Benutzen“ schaltet zum nächsten Textbaustein aus der festen Liste weiter (`schilder.ts`).
+  if (isSignBlock(id)) return { ok: true, cells: [{ x, y, z, block: id, meta: nextSchildMeta(world.getMeta(x, y, z)) }] };
   if (!isUsableBlock(id)) return null;
   const cells: [number, number, number][] = [[x, y, z]];
   const partner = doorPartner(world, x, y, z);
@@ -170,6 +174,7 @@ export function planUse(world: FormWorld, x: number, y: number, z: number, bodie
 export function operateLabel(world: FormWorld, x: number, y: number, z: number): string | null {
   const id = world.getBlock(x, y, z);
   if (isContainerBlock(id)) return 'Kiste: öffnen';
+  if (isSignBlock(id)) return schildLabel(world.getMeta(x, y, z));
   if (!isUsableBlock(id)) return null;
   const open = metaOpen(world.getMeta(x, y, z));
   const shape = shapeOf(id);

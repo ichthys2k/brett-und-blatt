@@ -70,7 +70,7 @@ describe('Chunk-Streaming des Voxel-Gitters (#1639)', () => {
 
   it('die kleine Welt bleibt unverändert und vollständig geladen', () => {
     const small = new VoxelWorldGrid('stream', DEFAULT_VOXEL_WORLD_BOUNDS);
-    expect(small.chunks.size).toBe(18);
+    expect(small.chunks.size).toBe(27);
     expect(small.streaming).toBe(false);
   });
   it('Landschaften (3.F, #1847): Version 2 erzeugt Chunks höchstens 1,5-mal so lang wie Version 1', () => {

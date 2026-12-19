@@ -47,6 +47,7 @@ export {
   type WorldVrButtonProps,
   type WorldVrStore,
 } from './xr/WorldVr';
+export { WorldVrArms, type VrForearm, type WorldVrArmsProps } from './xr/WorldVrArms';
 export {
   AvatarRig3D,
   createAvatarRigRuntime,

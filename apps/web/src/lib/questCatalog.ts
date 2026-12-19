@@ -224,7 +224,8 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
   },
   // Bewohner im Klötzchenland (Welten-Ausbau 3.G, #1846, Schalter `?zaehmen=1`): Der Bewohner zeigt den Auftrag nur an; die
   // Welt meldet `npc:<bewohner>` beim Ansprechen und `npc:<bewohner>:<auftrag>` beim Abgeben (`packages/worlds/kloetzchenland/src/bewohner.ts`).
-  // Ohne Belohnung: von den schlichten Figurenteilen sind bloß zwei unvergeben (Entscheidung offen, siehe Plan 3.G).
+  // Belohnung (Entscheidung zu Punkt 10): nur vorhandene Währungen, vorher festgelegt, kein Zufall: die Wahl aus Backzeit
+  // (gegen die Tagesration), einem Laden-Teil (Fellmuster fürs Tier, sonst von keiner Quest vergeben) und einem Stempel.
   {
     id: 'welt:kloetzchenland:baeckerin',
     title: 'Sand für die Backstube',
@@ -232,6 +233,17 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     giver: 'Bäckerin Gans',
     source: 'builtin',
     goals: [{ id: 'sand', text: 'Bring Bäckerin Gans 5 Sand im Klötzchenland', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'npc:gans:sand' }, target: 1 }],
+    rewardChoice: true,
+    rewards: [{ kind: 'backzeit', minutes: 10 }, { kind: 'figurePart', part: 'muster:punkte' }, { kind: 'stamp', name: 'Backstuben-Stempel' }],
+  },
+  {
+    id: 'welt:kloetzchenland:gans-hallo',
+    title: 'Guten Tag in der Backstube',
+    text: 'Bäckerin Gans freut sich über jeden, der vorbeischaut. Sag ihr im Klötzchenland guten Tag.',
+    giver: 'Bäckerin Gans',
+    source: 'builtin',
+    goals: [{ id: 'hallo', text: 'Sprich im Klötzchenland mit Bäckerin Gans', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'npc:gans' }, target: 1 }],
+    rewards: [{ kind: 'stamp', name: 'Guten Tag, Gans' }],
   },
   {
     id: 'welt:kloetzchenland:biber',
@@ -240,6 +252,17 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     giver: 'Baumeister Biber',
     source: 'builtin',
     goals: [{ id: 'holz', text: 'Bring Baumeister Biber 5 Holz im Klötzchenland', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'npc:biber:holz' }, target: 1 }],
+    rewardChoice: true,
+    rewards: [{ kind: 'backzeit', minutes: 10 }, { kind: 'figurePart', part: 'muster:streifen' }, { kind: 'stamp', name: 'Brücken-Stempel' }],
+  },
+  {
+    id: 'welt:kloetzchenland:biber-hallo',
+    title: 'Guten Tag am Waldrand',
+    text: 'Baumeister Biber zeigt gern, woran er gerade baut. Sag ihm im Klötzchenland guten Tag.',
+    giver: 'Baumeister Biber',
+    source: 'builtin',
+    goals: [{ id: 'hallo', text: 'Sprich im Klötzchenland mit Baumeister Biber', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'npc:biber' }, target: 1 }],
+    rewards: [{ kind: 'stamp', name: 'Guten Tag, Biber' }],
   },
   // Welten (Q5.3, #1657): Gipfelhüpfer (`goal`, `star`, `checkpoint`) und Brezelbach 3D (`built`) melden eigene Aktionen wie Klötzchenland; Sammelfieber ist noch Entwurf, daher ohne Quest.
   {
@@ -325,6 +348,9 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     giver: 'Schreiberin Eule',
     source: 'builtin',
     goals: [{ id: 'tiere', text: 'Lockt 10 Tiere auf die Stillarbeits-Wiese', match: { kind: 'animalCame', meadow: STILL_MEADOW }, target: 10 }],
+    // Belohnung: feste Backzeit für den eigenen Pass (wie andere Quests ohne Wahl; Laden-Teile vergibt jede Quest nur einmal und die
+    // passenden sind schon vergeben). Keine Rangliste; Gäste zählen nicht, also zahlt auch nichts an sie aus.
+    rewards: [{ kind: 'backzeit', minutes: 10 }],
   },
 ];
 
