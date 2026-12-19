@@ -11,6 +11,7 @@
  *  - Terme: `a²+2ab+b²` ist gleich `(a+b)^2`; mit `strict` darf keine Klammer stehen, wo die Lösung keine hat (ausmultiplizieren).
  *  - Größen mit Einheit (#1857): `12 m/s` ist gleich `43,2 km/h`, `12000 mm/s`, `1,2·10¹ m/s`; ohne Einheit oder mit anderer Dimension falsch.
  *    Mit `strict` muss es genau die Einheit der Lösung sein, mit `tolerance` (`2%`, `0,5`) darf der Wert abweichen (siehe `units.ts`).
+ *  - Wörter und Text (#2010): Akzente, Alternativen mit „/“ und Tippfehler nach `textLevel` (siehe `textAnswer.ts`).
  * Jede neue Form kommt zur bisherigen Prüfung hinzu: Was früher zählte, zählt weiter.
  */
 import { mathToPlain } from '../anki/math';
@@ -18,6 +19,7 @@ import { evalSurd, parseExpr } from './expr';
 import { checkNumberAnswer, MathError, parseRational, toNumber, type Rational } from './rational';
 import { hasUnsimplifiedRoot, surdEq, surdToNumber, type Surd } from './surd';
 import { equationsEqual, looksLikeTerm, termsEqual } from './term';
+import { checkTextAnswer, looksLikeWords, type TextTolerance } from './textAnswer';
 import { checkQuantityAnswer } from './units';
 
 const ROOT = /√|sqrt|wurzel/i;
@@ -112,7 +114,14 @@ function tupleParts(text: string): string[] | null {
  * `strict` verlangt die Schreibweise der Lösung (gekürzt, vereinfacht, ausmultipliziert, linke Seite gleich, bei Größen dieselbe Einheit);
  * `tolerance` erlaubt bei Größen eine Abweichung („2%“ relativ, „0,5“ absolut in der Einheit der Lösung).
  */
-export function checkTypedAnswer(input: string, correctText: string, strict = false, tolerance?: string): boolean {
+export function checkTypedAnswer(input: string, correctText: string, strict = false, tolerance?: string, textLevel?: TextTolerance): boolean {
+  if (checkMathAnswer(input, correctText, strict, tolerance)) return true;
+  // Wörter und Text (#2010): Akzente, Alternativen und Tippfehler; `strict` verlangt die genaue Schreibweise
+  const correct = mathToPlain(correctText).trim();
+  return !strict && looksLikeWords(correct) && checkTextAnswer(input, correct, textLevel);
+}
+
+function checkMathAnswer(input: string, correctText: string, strict: boolean, tolerance?: string): boolean {
   if (!input.trim()) return false;
   const correct = mathToPlain(correctText).trim();
 

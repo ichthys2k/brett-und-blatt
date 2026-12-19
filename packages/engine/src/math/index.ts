@@ -32,6 +32,7 @@ export {
   type NumberFormat,
 } from './rational';
 export { checkTypedAnswer, parseSurdAnswer } from './answer';
+export { allowedTypos, checkTextAnswer, DEFAULT_TEXT_TOLERANCE, foldText, TEXT_TOLERANCE_OPTION, TEXT_TOLERANCES, textAlternatives, textToleranceOf, type TextTolerance } from './textAnswer';
 export {
   celsiusToKelvin,
   checkQuantityAnswer,
