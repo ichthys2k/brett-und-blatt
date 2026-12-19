@@ -2,6 +2,8 @@
 
 Was wann umgesetzt wurde, mit Dateipfaden und Entscheidungen. Bis zum 12.11.2026 standen diese Abschnitte in `CLAUDE.md`; sie sind unverändert hierher verschoben. `CLAUDE.md` enthält seitdem nur noch Regeln, Werkzeuge, Technik und Hinweise zum Rechnerwechsel.
 
+**19.12.2026 – Hinweisstufen bei getippten Mathe-Antworten (#1902, Phase 4).** Neues Feld `form` (Antwortform in Worten, `answerForm` in `packages/engine/src/anki/learnItems.ts`, nur Schreibweise, nie der Wert) an `ChoiceItem`, `QuizQuestion` und Frage des Wissensrads; `HintBar` in `packages/ui/src/answerTools/hints.tsx` (Stufe 1 „Tipp“, Stufe 2 „Aufgeben und Lösung sehen“ = Antwort „?“, zählt als falsch), eingebaut über `AnswerInput` (`form`, `giveUp`) in der Quiz-Hülle und im Wissensrad. Die Klassenaufgabe „Hinweise gesperrt“ wird wirksam: `startClassTask` setzt `setHintsLocked` (sessionStorage), die Leiste verschwindet. Schatzleiter noch ohne Hinweise (eigener Fragentyp). Test `packages/engine/test/answer-form.test.ts`.
+
 **19.12.2026 – Klassen: Fehlerarten je Kind in der verschlüsselten Auswertung (#1902).** `ProgressPayload.traps` (höchstens 12 Kennungen aus `ERROR_RULES` mit Zähler, aus `loadTraps`, nie Antworten) in `apps/web/src/lib/classLearning.ts`; `classTrapStats` (`classStats.ts`) fasst über die Klasse zusammen, Übersicht mit Klartextnamen und CSV `classTrapCsv` in `ClassStatsOverview.tsx`; wie alles andere nur hinter dem Schalter `auswertung` (in Produktion aus) und mit Einwilligung. Tests in `apps/web/test/classStats.test.ts`, `classStatsCsv.test.ts`.
 
 

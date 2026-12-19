@@ -62,7 +62,7 @@ export function ConsoleClassTasks({ code, view, apply }: { code: string; view: C
                 title={`${gameName(task.game)} mit „${packName(task.pack)}“`}
                 meta={[classTaskText(task, now), view.lead ? '' : classTaskProgressText(taskProgress(task, packName(task.pack)))].filter(Boolean).join(' · ')}
                 trailing={view.lead ? undefined : classTaskLocked(task, now) ? '🔒' : task.due > now ? 'Spielen ›' : undefined}
-                onActivate={view.lead || task.due <= now || classTaskLocked(task, now) ? undefined : () => void startClassTask(code, view.packs.find((p) => p.id === task.pack), task.game).then(setProblem)}
+                onActivate={view.lead || task.due <= now || classTaskLocked(task, now) ? undefined : () => void startClassTask(code, view.packs.find((p) => p.id === task.pack), task.game, task.hints).then(setProblem)}
                 actions={
                   view.lead ? (
                     <button type="button" className="kns-button kns-button-quiet" aria-label="Aufgabe löschen" onClick={() => void apply('removeTask', { id: task.id })}>
