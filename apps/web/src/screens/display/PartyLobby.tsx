@@ -271,6 +271,7 @@ export function PartyLobby({ room, game, canLead, serverOffset, send }: Props) {
         <span className="bub-plobby-game">{game ? `${game.info.emoji} ${game.info.name}` : t('display.noGame')}</span>
         <span className="bub-plobby-count">{t('display.party.here', { n: humansSeated + waiting.length, m: Math.max(lobby.seats.length, humansSeated + waiting.length) })}</span>
         <ul className="bub-plobby-facts" aria-label={t('display.party.facts')}>
+          {room.partyName && <li className="bub-plobby-fact">{t('display.party.from', { name: room.partyName })}</li>}
           {facts.leader && <li className="bub-plobby-fact">{t('display.party.leader', { name: facts.leader })}</li>}
           {facts.time && <li className="bub-plobby-fact">{t(`time.${facts.time}` as never)}</li>}
           {facts.rules.map((rule) => (
