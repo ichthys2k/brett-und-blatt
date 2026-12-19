@@ -17,7 +17,7 @@ const FigureStage = lazy(() => import('@brett-und-blatt/figur3d'));
 const BACKDROPS = ['wiese', 'dorf', 'nacht', 'strand'] as const;
 type Backdrop = (typeof BACKDROPS)[number];
 const BACKDROP_KEY = 'brett-und-blatt:party-kulisse';
-const EMOTE_ICONS: Record<(typeof PARTY_EMOTES)[number], string> = { winken: '👋', jubeln: '🎉', tanzen_1: '💃', klatschen: '👏', verbeugen: '🙇' };
+const EMOTE_ICONS: Record<(typeof PARTY_EMOTES)[number], string> = { winken: '👋', jubeln: '🎉', tanzen_1: '♪', klatschen: '👏', verbeugen: '⌄' };
 
 function readBackdrop(): Backdrop {
   try {
@@ -86,7 +86,7 @@ export function ConsoleParty() {
               ))}
             </ol>
             <KnsSection title={t('party.actions')} hint={t('party.actionsHint')}>
-              <KnsActionRow label={me?.ready ? t('party.notReady') : t('party.ready')} action={me?.ready ? '🏮' : '→'} variant={me?.ready ? 'secondary' : 'primary'} onAction={() => party.setReady(!me?.ready)} />
+              <KnsActionRow label={me?.ready ? t('party.notReady') : t('party.ready')} action={me?.ready ? '✓' : '→'} variant={me?.ready ? 'secondary' : 'primary'} onAction={() => party.setReady(!me?.ready)} />
               <div className="bub-party-emotes" role="group" aria-label={t('party.emotes')}>
                 {PARTY_EMOTES.map((e) => (
                   <button key={e} type="button" className="bub-party-emote" onClick={() => party.emote(e)} aria-label={t(`party.emote.${e}`)} title={t(`party.emote.${e}`)}>
@@ -161,12 +161,12 @@ function Hero({ member, you, speaking, stage3d, emote }: { member: PartyMember; 
       <div className="bub-party-hero" aria-hidden={spec ? undefined : true}>
         {member.leader && (
           <span className="bub-party-crown" role="img" aria-label={t('party.leader')}>
-            👑
+            ♛
           </span>
         )}
         {member.ready && (
           <span className="bub-party-lantern" role="img" aria-label={t('party.isReady')}>
-            🏮
+            ✓
           </span>
         )}
         {spec ? (
