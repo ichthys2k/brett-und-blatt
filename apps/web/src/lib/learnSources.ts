@@ -4,7 +4,7 @@ import { setLearnSources, type LearnSource } from '@brett-und-blatt/ui';
 /*
  * Quellen für eigenen Lernstoff in den Quiz-Spielen (#793, `LearnPicker`): neben der eigenen Sammlung die importierten Anki-Pakete
  * (IndexedDB) und die offiziellen Pakete, die der Build unter `inhalte/` neben die App legt (#792). Beides wird erst geladen, wenn eine
- * Auswahl erscheint; die offiziellen Pakete nur, solange keine 3 s vergehen.
+ * Auswahl erscheint; die offiziellen Pakete höchstens je 10 s und höchstens 16 gleichzeitig.
  */
 
 export interface OfficialPackEntry {
@@ -16,9 +16,14 @@ export interface OfficialPackEntry {
 
 const BASE = `${import.meta.env.BASE_URL}inhalte/`;
 
+/** Zeitgrenze je Datei; bei über tausend Paketen darf sie nicht ab Start laufen, sondern erst, wenn die Datei wirklich angefragt wird. */
+const FETCH_TIMEOUT_MS = 10000;
+/** So viele Pakete gleichzeitig laden (sonst laufen die hinteren Pakete in die Zeitgrenze und fehlen still: Physik, hohe Mathe-Klassen). */
+const PARALLEL_LOADS = 16;
+
 async function fetchText(url: string): Promise<string | null> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3000);
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
     const response = await fetch(url, { signal: controller.signal });
     return response.ok ? await response.text() : null;
@@ -70,7 +75,15 @@ export async function loadSources(): Promise<LearnSource[]> {
     // ohne IndexedDB keine importierten Pakete
   }
   const index = (await officialPackIndex()).filter(OFFICIAL_FOR_LEARNING);
-  const official = await Promise.all(index.map((entry) => loadOfficialPack(entry.pfad)));
+  const official: Array<Awaited<ReturnType<typeof loadOfficialPack>>> = new Array(index.length).fill(null);
+  let next = 0;
+  const worker = async () => {
+    while (next < index.length) {
+      const i = next++;
+      official[i] = await loadOfficialPack(index[i]!.pfad);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(PARALLEL_LOADS, index.length) }, worker));
   for (const pack of official) if (pack) out.push(pack.source);
   return out;
 }

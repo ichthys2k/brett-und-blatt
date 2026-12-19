@@ -59,9 +59,9 @@ jobs:
           fetch-depth: 0
 
       # Jeder neue Commit muss Cornelius' Noreply-Adresse tragen (Autor und Committer).
-      # PRs aus Forks sind ausgenommen: Fremde Mitwirkende committen mit ihrer eigenen Adresse.
+      # PRs aus Forks und von Dependabot sind ausgenommen: Fremde Mitwirkende und der Bot committen mit ihrer eigenen Adresse.
       - name: Commit-Adressen prüfen
-        if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+        if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
         run: bash scripts/commit-adresse-pruefen.sh "$VON" "$BIS"
         env:
           VON: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
