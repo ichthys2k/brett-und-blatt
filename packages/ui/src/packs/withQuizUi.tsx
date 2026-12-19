@@ -60,7 +60,7 @@ function QuizPanel({ question, onAnswer, onType, disabled, takeLead, onFeedbackS
         </div>
         {question.image && <QuestionImage image={question.image} />}
         <p className="bub-quiz-question bub-speaking-target" data-speaking={asking || undefined}>{math(question.question)}</p>
-        <AnswerInput disabled={disabled} onSubmit={onType} signs={question.signs} tool={question.tool} />
+        <AnswerInput disabled={disabled} onSubmit={onType} signs={question.signs} tool={question.tool} form={question.form} giveUp />
       </section>
     );
   return (

@@ -49,7 +49,7 @@ export function ClassTasksOverview() {
             title={`${gameInfos.find((g) => g.id === task.game)?.name ?? task.game} mit „${pack?.name ?? 'Paket'}“`}
             meta={[className, classTaskText(task, now), classTaskProgressText(taskProgress(task, pack?.name ?? ''))].filter(Boolean).join(' · ')}
             trailing={classTaskLocked(task, now) ? '🔒' : 'Spielen ›'}
-            onActivate={classTaskLocked(task, now) ? undefined : () => void startClassTask(code, pack, task.game).then(setProblem)}
+            onActivate={classTaskLocked(task, now) ? undefined : () => void startClassTask(code, pack, task.game, task.hints).then(setProblem)}
           />
         ))}
       </KnsList>
