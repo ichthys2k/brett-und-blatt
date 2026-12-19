@@ -46,6 +46,10 @@ Vorhandene Rohdateien, die für Kinder nicht in Frage kommen: `monster_growl`, `
 
 Gruppen für Cornelius' Auswahl: A Schritte, B Abbauen und Setzen, C Türen und Kisten, D Umgebung je Biom und Zeit (Vögel, Grillen, Frösche, Wind, Regen), E Wasser, F Tiere.
 
+## Stand: Umgebungsklänge eingebaut hinter `?umgebung=1` (19.12.2026)
+
+Die acht schon im Katalog stehenden Klänge `umgebung-grillen`, `umgebung-grillen-kurz`, `umgebung-froesche`, `umgebung-wind-wueste`, `wasser-bach`, `wasser-platschen`, `tier-kuh` und `tier-ente` spielt Klötzchenland jetzt leise ab, **nur mit Schalter** `?umgebung=1` bzw. gespeichert `1` unter `brett-und-blatt:umgebung` bzw. „Umgebungsklänge“ in den Welt-Einstellungen (Standard aus). Reine Logik in `packages/worlds/kloetzchenland/src/umgebungsklang.ts` (Test `test/umgebungsklang.test.ts`), Anbindung in `src/ui/WorldUmgebung.tsx`. Regeln: Grillen nachts in Wiese und Wald (alle 4 bis 10 s, gelegentlich kurz), Frösche im Sumpf (5 bis 12 s), Wind in der Wüste (8 bis 16 s, sehr leise), Bach innerhalb von 6 Blöcken zu Wasser (Wasserprüfung höchstens alle 400 ms), Platschen einmal beim Eintauchen, Kuh und Ente nur mit nahem Tier (8 Blöcke) alle 12 bis 25 s; Lautstärke höchstens 0,5, höchstens zwei Klänge zugleich, still bei Fenstern, Menü und unsichtbarem Reiter. Biome gibt es nur mit `?landschaften=1` (Version 2), sonst gilt Wiese. **Ungeprüft: Hören im Browser.** Noch offen: Vögel am Tag, Regen, Schritte u. a. (siehe oben), kein räumliches Panning.
+
 ## Technik (Vorschlag, nicht gebaut)
 
 - Abspielen über `SoundPlayer` (`apps/web/src/lib/sound.ts`); räumlich über einen Web-Audio-`PannerNode` (zu prüfen, ob `sound.ts` das hergibt), höchstens 8 gleichzeitige Quellen.
