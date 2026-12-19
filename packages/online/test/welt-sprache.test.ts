@@ -3,7 +3,7 @@ import { PROTOCOL_VERSION, Room, type RoomDeps, type RoomMessage, type ServerMes
 
 /* Sprache in Welt-Räumen (#1873): nur mit Freigabe (`worldVoice`), nur privat, Melden macht stumm. */
 function setup(opts: { world: boolean; voiceFeature?: boolean; isPublic?: boolean }) {
-  const time = 1_000_000;
+  let time = 1_000_000;
   const inbox = new Map<string, ServerMessage[]>();
   const deps: RoomDeps = {
     now: () => time,
@@ -27,7 +27,8 @@ function setup(opts: { world: boolean; voiceFeature?: boolean; isPublic?: boolea
   const lastRoom = (id: string) => [...(inbox.get(id) ?? [])].reverse().find((m) => m.type === 'room') as RoomMessage;
   const errors = (id: string) => (inbox.get(id) ?? []).filter((m) => m.type === 'error').length;
   const idOf = (name: string) => lastRoom('a').members.find((m) => m.name === name)!.id;
-  return { send, lastRoom, errors, idOf };
+  const advance = (ms: number) => { time += ms; };
+  return { send, lastRoom, errors, idOf, advance };
 }
 
 describe('Welt-Raum: Sprache (#1873)', () => {
@@ -49,6 +50,7 @@ describe('Welt-Raum: Sprache (#1873)', () => {
     for (const id of ['a', 'b', 'c']) env.send(id, { type: 'voice', on: true });
     expect(env.lastRoom('a').members.filter((m) => m.voice).length).toBe(3);
     const target = env.idOf('c');
+    env.advance(3 * 60_000); // Meldungen zählen erst nach zwei Minuten Anwesenheit (SRV-B-12)
     env.send('a', { type: 'reportMember', member: target });
     expect(env.lastRoom('a').members.find((m) => m.id === target)?.voiceMuted).toBeUndefined();
     env.send('b', { type: 'reportMember', member: target });

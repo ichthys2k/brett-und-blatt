@@ -4,6 +4,7 @@ import { gameModule as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe';
 import { ENCOUNTER_COOLDOWN_MS, ENCOUNTER_TTL_MS } from '@brett-und-blatt/engine';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  TAVERN_REPORTER_MIN_MS,
   AWAY_AFTER_DISCONNECT_MS,
   CLOCK_GRACE_MS,
   CORRESPONDENCE_ROOM_TTL_MS,
@@ -2206,6 +2207,7 @@ describe('Echtzeit-Welten / WorldNet (#1616)', () => {
     expect(parseClientMessage(JSON.stringify({ type: 'worldEvent', payload: 'x'.repeat(WORLD_EVENT_MAX + 1) }))).toBeNull();
 
     // Zwei Meldungen blenden c in der Taverne aus -> danach keine Relay-Nachrichten mehr.
+    env.advance(TAVERN_REPORTER_MIN_MS);
     a.send({ type: 'reportMember', member: cId });
     b.send({ type: 'reportMember', member: cId });
     c.send({ type: 'worldPose', packet: 'verdeckt' });

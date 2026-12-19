@@ -1,6 +1,7 @@
 /** Öffentliches Dorf (Etappe D1, #1837): Instanzwahl, Codes, Fantasienamen, Schutzregeln. */
 import { describe, expect, it } from 'vitest';
 import {
+  TAVERN_REPORTER_MIN_MS,
   DORF_CAPACITY,
   DORF_CODES,
   DORF_COUNT,
@@ -89,7 +90,7 @@ function setup(kind: 'dorf' | 'table' | 'plain' = 'dorf') {
     };
     return c;
   };
-  return { room, client, closed, inbox };
+  return { room, client, closed, inbox, advance: (ms: number) => (time += ms) };
 }
 
 describe('Öffentliches Dorf (Raum)', () => {
@@ -144,6 +145,7 @@ describe('Öffentliches Dorf (Raum)', () => {
     b!.hello();
     c!.hello();
     const target = c!.me().you;
+    env.advance(TAVERN_REPORTER_MIN_MS);
     a!.send({ type: 'reportMember', member: target });
     expect(a!.room().members.find((m) => m.id === target)?.hiddenUntil).toBeUndefined();
     b!.send({ type: 'reportMember', member: target });
