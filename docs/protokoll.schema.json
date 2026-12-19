@@ -2085,9 +2085,10 @@
           "enum": [
             "public",
             "closed",
-            "reported"
+            "reported",
+            "feature"
           ],
-          "description": "Sprachchat (#352) nicht möglich: `public` in öffentlichen Räumen, `closed`, solange die Raumleitung ihn nicht erlaubt hat (`LobbySettings.voice`), `reported` nach einer Meldung ohne Person bis zur nächsten Partie. Fehlt, wenn man mitsprechen kann (außer man ist selbst `voiceMuted`)."
+          "description": "Sprachchat (#352) nicht möglich: `public` in öffentlichen Räumen, `closed`, solange die Raumleitung ihn nicht erlaubt hat (`LobbySettings.voice`), `reported` nach einer Meldung ohne Person bis zur nächsten Partie, `feature` in Welt-Räumen, solange der Schalter `weltsprache` aus ist (#1873; die Oberfläche zeigt dann nichts). Fehlt, wenn man mitsprechen kann (außer man ist selbst `voiceMuted`)."
         },
         "tavern": {
           "type": "boolean",

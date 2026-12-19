@@ -339,7 +339,8 @@ export function App() {
     );
   }
 
-  const voiceOff = room.room?.voiceOff ?? null;
+  // `feature` (Welt-Sprache ohne Freigabe, #1873) zeigt auch hier nichts an wie `public`.
+  const voiceOff = (room.room?.voiceOff === 'feature' ? 'public' : room.room?.voiceOff) ?? null;
   const voiceHost = room.room?.hostId === room.you;
   const voiceMembers = (room.room?.members ?? []).filter((m) => m.voice && m.id !== room.you);
   const voiceMuted = (room.room?.members ?? []).filter((m) => m.voiceMuted);

@@ -3088,6 +3088,11 @@ export interface KloetzchenWorldViewProps {
   onCreateGroupRoom?: () => Promise<string | null>;
   /** Betritt den Raum mit diesem Code (für die Gruppe); der Code erscheint nie auf dem Bildschirm. */
   onEnterRoom?: (code: string) => void;
+  /**
+   * Sprache im Raum (#1873): nur gesetzt, wenn die Web-App Sprache anbietet (Schalter, privater Raum, Elternschalter). Die Personenkarte
+   * zeigt dann „Stumm“; Ausblenden und Melden schalten die Person auch für mich stumm.
+   */
+  voice?: { silenced: readonly string[]; onSilence: (id: string, on: boolean) => void };
 }
 
 /** Form und Farbe des Werkzeugs in der Hand. */
@@ -3153,6 +3158,7 @@ export function KloetzchenWorldView({
   onReactionPick,
   onCreateGroupRoom,
   onEnterRoom,
+  voice,
 }: KloetzchenWorldViewProps) {
   const variant = variantProp ?? KLOETZCHEN_VARIANT;
   // Schutzblase (#1837): nur Ausprägungen, die sie kennen, nur in einem öffentlichen Raum, und mit dem Gerätewert.
@@ -4550,10 +4556,18 @@ export function KloetzchenWorldView({
             version={socialTick}
             own={roomState?.you ?? null}
             actions={zusammenActions}
-            onToggleHidden={(id) => setHiddenPeople((cur) => toggleHidden(cur, id))}
+            voice={voice ? { silenced: new Set(voice.silenced), onSilence: voice.onSilence } : undefined}
+            onToggleHidden={(id) => {
+              // Ausblenden schaltet auch die Stimme stumm; Wiedereinblenden gibt sie frei, außer die Person ist gemeldet.
+              const hiding = !hiddenPeople.has(id);
+              setHiddenPeople((cur) => toggleHidden(cur, id));
+              if (hiding) voice?.onSilence(id, true);
+              else if (!reportedPeople.has(id)) voice?.onSilence(id, false);
+            }}
             onReport={(id) => {
-              // Melden (#1869): eine feste Nachricht ohne Text an den Server; für mich ist die Person danach ausgeblendet.
+              // Melden (#1869): eine feste Nachricht ohne Text an den Server; für mich ist die Person danach ausgeblendet und stumm.
               connection?.send({ type: 'reportMember', member: id });
+              voice?.onSilence(id, true);
               setReportedPeople((cur) => new Set(cur).add(id));
               setHiddenPeople((cur) => (cur.has(id) ? cur : toggleHidden(cur, id)));
             }}
