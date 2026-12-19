@@ -35,6 +35,7 @@ import { PHRASE_RADIUS, isPhraseId, phraseTake } from './phrases';
 import { inSocialRange, isSocialType, socialEventValid, socialInviteTake, socialKindOf, socialRadius, socialReplyTake, SOCIAL_INVITE_TYPES } from './social';
 import { relayOnlySignal } from './rtcFilter';
 import { TAVERN_CAPACITY, TAVERN_HIDE_MS, TAVERN_REPORTER_MIN_MS, TavernReports } from './tavern';
+import { WorldItemStore, type WorldItem, type WorldItemGone } from './worldItems';
 import { parseWorldTargets, WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
 import { WORLD_CHUNK_STORAGE_PREFIX, WorldChunkStore, worldChunkMessage, worldChunkNoticePayload, worldChunkReplyPayload, worldChunkRequestTake } from './worldChunks';
 import type { RoomReport } from './tournament';
@@ -122,6 +123,12 @@ export const WORLD_INTEREST_RADIUS = 80;
 export const WORLD_FAR_POSE_INTERVAL_MS = 2000;
 /** Welt-Räume (#1673): Ab so vielen nahen Empfängern sendet ein Spieler seltener (Last wächst sonst mit dem Quadrat). */
 export const WORLD_NEAR_FULL_RATE = 16;
+/** Weltgegenstände (#2038): Beute darf höchstens so weit vom Absender entstehen, aufgehoben wird sie höchstens so weit entfernt (Blöcke, waagerecht). */
+export const WORLD_ITEM_SPAWN_RADIUS = 12;
+export const WORLD_ITEM_PICKUP_RADIUS = 5;
+/** Weltgegenstände (#2038): Meldungen je Sekunde und Spitze (in Gegenständen). */
+export const WORLD_ITEM_SPAWNS_PER_SECOND = 2;
+export const WORLD_ITEM_SPAWN_BURST = 12;
 
 /** Liest Ost- und Süd-Lage (x, z) aus einem Posenpaket `[seat, x, y, z, …]`; `null`, wenn nicht lesbar. */
 export function worldPosePosition(packet: string): readonly [number, number] | null {
@@ -368,6 +375,8 @@ export interface RoomDeps {
   changed?(): void;
   /** Welt-Räume (#1671): Bau-Ereignisse prüfen (Absender, Grenzen, Baurechte). Fehlt oder `true`: an; `false`: aus. */
   worldChecks?: boolean;
+  /** Weltgegenstände (Item-System A1, #2038): `false` schaltet sie ab (Rückschalter `WELT_BEUTE=0`); sonst an. */
+  worldItems?: boolean;
   /** Welt-Räume (#1672): Stand der Welt im Raum halten und Nachzüglern liefern. Fehlt oder `true`: an; `false`: aus. */
   worldState?: boolean;
   /**
@@ -548,13 +557,17 @@ export class Room {
   private worldGen: 2 | null = null;
   /** Block-Änderungen je Chunk (WA-I1, #1844). */
   private worldChunks = new WorldChunkStore();
+  /** Weltgegenstände (#2038): nur im Speicher des Raums, nie im Schnappschuss. */
+  private worldItems = new WorldItemStore();
+  /** Kreis je Mitglied in öffentlichen Welten (Party, Klasse, Freunde); in privaten Räumen ist der Raum der Kreis. */
+  private worldCircles = new Map<string, string>();
   /** Eimer für Chunk-Anfragen je Mitglied (WA-I1). */
   private worldChunkBuckets = new Map<string, { tokens: number; at: number }>();
   /** Kisten als Blöcke (#1843): Behälter je Ort „x,y,z“, zuletzt von der Raumleitung gemeldet. */
   private worldKisten = new Map<string, NonNullable<ReturnType<typeof worldKisteContainer>>>();
   private worldSavedAt = 0;
   private worldDirty = false;
-  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; blocks?: { tokens: number; at: number }; pushAt?: number; phrases?: number[]; chat?: number[]; social?: number[]; invites?: number[]; motion?: WorldMotionTracker }>();
+  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; blocks?: { tokens: number; at: number }; pushAt?: number; phrases?: number[]; itemSpawns?: { tokens: number; at: number }; chat?: number[]; social?: number[]; invites?: number[]; motion?: WorldMotionTracker }>();
   /** Letzte bekannte Lage (x, z) je Mitglied in Welt-Räumen (#1670), nur im Speicher. */
   private worldPositions = new Map<string, readonly [number, number]>();
   /** Sprungziele, die der Raumleiter gemeldet hat (`checkpoints`, #1940); leer = nur schon besuchte Orte. */
@@ -911,6 +924,7 @@ export class Room {
     if (message.type === 'ping') return this.deps.send(connectionId, { type: 'pong', serverNow: this.deps.now() });
     if (message.type === 'xr' || message.type === 'rtc' || message.type === 'pose' || message.type === 'voice' || message.type === 'reportVoice' || message.type === 'setVoice' || message.type === 'releaseVoice') return this.receiveXr(connectionId, message);
     if (message.type === 'world' || message.type === 'worldPose' || message.type === 'worldEvent') return this.receiveWorld(connectionId, message);
+    if (message.type === 'worldItemSpawn' || message.type === 'worldItemPickup') return this.receiveWorldItem(connectionId, message);
     if (message.type === 'display') return this.attachDisplay(connectionId, message);
     if (isDisplay) {
       if (message.type === 'leave') return this.deps.close(connectionId);
@@ -947,6 +961,7 @@ export class Room {
   tick(): void {
     const now = this.deps.now();
     this.expireKnocks(now);
+    this.sendItemsGone(this.worldItems.expire(now));
     this.game?.session.tick();
     this.settleTakeBack();
     if (this.after && now >= this.after.deadline) this.settleAfter(true);
@@ -993,6 +1008,8 @@ export class Room {
     const deadline = this.game?.session.nextDeadline();
     if (deadline != null) times.push(deadline);
     for (const k of this.knocks.values()) times.push(k.at + KNOCK_TTL_MS);
+    const itemExpiry = this.worldItems.nextExpiry();
+    if (itemExpiry !== null) times.push(itemExpiry);
     const takeBack = this.game?.takeBack?.pending;
     if (takeBack) times.push(takeBack.deadline);
     if (this.after) times.push(this.after.deadline);
@@ -2157,6 +2174,8 @@ export class Room {
     this.encounters = { ...this.encounters, requests: this.encounters.requests.filter((r) => r.from !== member.id && r.to !== member.id) };
     this.worldPositions.delete(member.id);
     this.worldLimits.delete(member.id);
+    this.worldItems.forget(member.id);
+    this.worldCircles.delete(member.id);
     this.voiceMuted.delete(member.id);
     this.tavernReports.forget(member.id);
     this.memberSources.delete(member.id);
@@ -2871,6 +2890,7 @@ export class Room {
       if (message.on) {
         this.sendWorldState(connectionId, member);
         this.sendClassChatHistory(connectionId);
+        this.sendWorldItems(connectionId);
       }
       return;
     }
@@ -2962,6 +2982,102 @@ export class Room {
     }
   }
 
+  /** Öffentliche Welt (Dorf, Taverne, offene Runde): hier kennt der Raum keinen gemeinsamen Kreis und Dritte dürfen spät mitnehmen. */
+  private get publicWorld(): boolean {
+    return this.lobby.isPublic || this.strangers || this.tableRoom;
+  }
+
+  /** Kreis eines Mitglieds: im privaten Raum der ganze Raum, sonst der gemeldete (Party, Klasse, Freunde) oder keiner. */
+  private circleOf(memberId: string): string | null {
+    return this.publicWorld ? (this.worldCircles.get(memberId) ?? null) : 'raum';
+  }
+
+  /** Der Adapter oder die Party-Anbindung ordnet ein Mitglied einem Kreis zu (`null` = keiner). Ohne Wirkung in privaten Räumen. */
+  setWorldCircle(memberId: string, group: string | null): void {
+    if (group === null) this.worldCircles.delete(memberId);
+    else this.worldCircles.set(memberId, group.slice(0, 48));
+  }
+
+  /** Liegende Gegenstände in Teilen an einen Teilnehmer schicken (Anfangsstand beim Eintritt in die Welt). */
+  private sendWorldItems(connectionId: string): void {
+    if (!this.worldRoom || this.deps.worldItems === false) return;
+    const now = this.deps.now();
+    this.sendItemsGone(this.worldItems.expire(now));
+    const all = this.worldItems.list();
+    if (all.length === 0) return;
+    for (let i = 0; i < all.length; i += 40) {
+      this.deps.send(connectionId, { type: 'worldItems', now, ...(i === 0 ? { full: true as const } : {}), appear: all.slice(i, i + 40) });
+    }
+  }
+
+  private broadcastItems(message: { appear?: WorldItem[]; gone?: WorldItemGone[] }): void {
+    if ((message.appear?.length ?? 0) === 0 && (message.gone?.length ?? 0) === 0) return;
+    const now = this.deps.now();
+    for (const other of this.members.values()) {
+      for (const connection of other.connections) {
+        if (this.worldConnections.has(connection)) this.deps.send(connection, { type: 'worldItems', now, ...message });
+      }
+    }
+  }
+
+  private sendItemsGone(gone: WorldItemGone[]): void {
+    this.broadcastItems({ gone });
+  }
+
+  /**
+   * Weltgegenstände (#2038): Beute melden und aufheben. Nur in Welt-Räumen, nur für Welten-Teilnehmer. Der Server setzt Erbeuter
+   * und Kreis, prüft Form, Rate und Entfernung zur zuletzt gemeldeten Pose und bucht jeden Schritt selbst.
+   */
+  private receiveWorldItem(connectionId: string, message: Extract<ClientMessage, { type: 'worldItemSpawn' | 'worldItemPickup' }>): void {
+    const memberId = this.connections.get(connectionId);
+    const member = memberId ? this.members.get(memberId) : undefined;
+    if (!member || this.displays.has(connectionId)) return this.error(connectionId, 'notAllowed', 'Erst anmelden.');
+    if (!this.worldRoom || this.deps.worldItems === false || !this.worldConnections.has(connectionId)) return;
+    const now = this.deps.now();
+    if (this.moderated() && this.tavernReports.hiddenUntil(member.id, now) !== null) return;
+    const limits = this.worldLimits.get(member.id) ?? { pose: -WORLD_POSE_INTERVAL_MS, farAt: -WORLD_FAR_POSE_INTERVAL_MS, events: [] };
+    this.worldLimits.set(member.id, limits);
+    const here = this.worldPositions.get(member.id);
+    const near = (pos: readonly number[], radius: number) => !!here && (here[0] - pos[0]) ** 2 + (here[1] - pos[2]) ** 2 <= radius ** 2;
+    if (message.type === 'worldItemSpawn') {
+      // Eimer: Spitze 12 Gegenstände, 2 je Sekunde nachfüllend.
+      const bucket = (limits.itemSpawns ??= { tokens: WORLD_ITEM_SPAWN_BURST, at: now });
+      bucket.tokens = Math.min(WORLD_ITEM_SPAWN_BURST, bucket.tokens + ((now - bucket.at) / 1000) * WORLD_ITEM_SPAWNS_PER_SECOND);
+      bucket.at = now;
+      const group = this.circleOf(member.id);
+      const appear: WorldItem[] = [];
+      const gone: WorldItemGone[] = [];
+      for (const it of message.items) {
+        if (bucket.tokens < 1) break;
+        // Selbst Abgelegtes gibt es nicht in öffentlichen Welten (Dorf: nur Abbau und Fund); die Lage muss beim Absender liegen.
+        if (it.src === 'drop' && this.publicWorld) continue;
+        if (!near(it.pos, WORLD_ITEM_SPAWN_RADIUS)) continue;
+        bucket.tokens -= 1;
+        const change = this.worldItems.spawn({ item: it.item, count: it.count, pos: it.pos, ownerId: member.id, ownerGroup: group, src: it.src }, now);
+        appear.push(change.entry);
+        gone.push(...change.gone);
+      }
+      // Ein verschmolzener Stapel taucht mehrfach auf: nur der letzte Stand zählt.
+      const last = new Map(appear.map((e) => [e.id, e]));
+      this.broadcastItems({ appear: [...last.values()], gone: gone.filter((g) => !last.has(g.id)) });
+      return;
+    }
+    const events = (limits.events = limits.events.filter((t) => now - t < 1000));
+    if (events.length >= WORLD_EVENTS_PER_SECOND) {
+      this.deps.send(connectionId, { type: 'worldItems', now, result: this.worldItems.reject({ op: message.op, memberId: member.id, id: message.id }, 'tooFast') });
+      return;
+    }
+    events.push(now);
+    const item = this.worldItems.get(message.id);
+    if (item && !near(item.pos, WORLD_ITEM_PICKUP_RADIUS)) {
+      this.deps.send(connectionId, { type: 'worldItems', now, result: this.worldItems.reject({ op: message.op, memberId: member.id, id: message.id }, 'far') });
+      return;
+    }
+    const { result, gone } = this.worldItems.pickup({ op: message.op, memberId: member.id, id: message.id, group: this.circleOf(member.id), publicWorld: this.publicWorld }, now);
+    this.broadcastItems({ gone });
+    this.deps.send(connectionId, { type: 'worldItems', now, result });
+  }
+
   /**
    * Klassenchat (#1865): prüft Form und Absender, die Rate und den Ruhemodus der Klasse, baut den Eintrag selbst
    * (Name und Zeit vom Server), merkt ihn im Verlauf und schickt ihn an alle Welten-Teilnehmer des Raums (kein Radius).
@@ -3046,6 +3162,7 @@ export class Room {
       this.worldTargets = [];
       this.worldChunks.clear();
       this.worldKisten.clear();
+      this.sendItemsGone(this.worldItems.clear());
     } else if (p.type === 'kiste' && p.pos !== undefined) {
       // Kiste als Block (#1843): den bestätigten Stand der Raumleitung festhalten (leer = Eintrag entfällt).
       const key = worldKistePos(p.pos);

@@ -180,6 +180,9 @@ Clients in einer gemeinsamen 3D-Welt (Handy, Web/Desktop oder VR) melden sich im
 | `{ "type": "world", "on": true \| false }` | Teilnahme an der Echtzeit-Welt im Raum an- oder abmelden. |
 | `{ "type": "worldPose", "packet": "<json>" }` | Gedrosselter WebSocket-Rückfall für Spieler-Posen (höchstens 10 Hz / alle 100 ms, bis `WORLD_POSE_MAX = 256` Zeichen); der Server sendet `{ "type": "worldPose", "from": "<id>", "packet": "…" }` an alle anderen `world`-Verbindungen. |
 | `{ "type": "worldEvent", "payload": "<json>", "to"?: "<id>" }` | Gedrosselter WebSocket-Rückfall für verlässliche Welt-Ereignisse und Schnappschüsse (höchstens 10/s, bis `WORLD_EVENT_MAX = 8000` Zeichen); der Server sendet `{ "type": "worldEvent", "from": "<id>", "payload": "…" }` an den Ziel-Peer oder alle anderen `world`-Verbindungen. |
+| `{ "type": "worldItemSpawn", "items": [{ "item", "count", "pos": [x,y,z], "src": "mine"\|"find"\|"drop" }] }` | Weltgegenstände (Item-System A1, #2038): Beute melden, die der Absender gerade abgebaut oder gefunden hat (höchstens 8 je Nachricht, `item` kurze Kennung, `count` 1–99, Lage höchstens 12 Blöcke von der letzten Pose, höchstens 2 je Sekunde, Spitze 12). Erbeuter und Kreis setzt der Server. `drop` (selbst abgelegt) nur in privaten Räumen. |
+| `{ "type": "worldItemPickup", "id": "<id>", "op": "<4–32 Zeichen>" }` | Einen Gegenstand aufheben (höchstens 5 Blöcke entfernt). Dieselbe `op` bucht nichts doppelt; ein neuer Versuch braucht eine neue `op`. |
+| `{ "type": "worldItems", "now", "full"?, "appear"?: [Item], "gone"?: [{ id, why, by? }], "result"?: { op, ok, … } }` | Server an Welten-Teilnehmer: Anfangsstand (`full`, in Teilen zu 40), Erscheinen (gleiche `id` = Menge geändert), Verschwinden (`picked`, `expired`, `evicted`, `reset`) und nur an den Absender die Antwort `result` (`ok` mit `item`, `count`; sonst `why`: `gone`, `locked`, `notYours`, `far`, `tooFast`). Stufen: 0,5 s Sperre, Erbeuter, ab `ownerUntil` der Kreis, ab `partyUntil` in öffentlichen Welten Dritte; Verfall `expiresAt` nach 5 min. Alle Zeiten in Serverzeit. Plan: `docs/spiele/item-system.md`. |
 
 ### 5. Fehler und Verbindungsabbruch
 
@@ -238,6 +241,7 @@ Der Prüfstein [`apps/cli/test/partie.mjs`](../apps/cli/test/partie.mjs) spielt 
 | 2.12.2026 | 1 | Anklopfen (#1120): Feld `knock` in `hello`, Nachrichten `answerKnock` und `knock`, Feld `RoomMessage.knocks` |
 | 20.11.2026 | 1 | Sprachchat (#352): Die Raumleitung muss ihn erlauben (`setVoice`, `LobbySettings.voice`, `voiceOff: "closed"`); `reportVoice` mit `member` schaltet eine Person stumm (`MemberInfo.voiceMuted`), `releaseVoice` gibt sie frei. **Verhalten geändert:** ohne `setVoice` ist der Sprachchat aus |
 | 16.12.2026 | 2 | Echtzeit-Welten `WorldNet` (#1616): optionale Nachrichten `world`, `worldPose`, `worldEvent`, Feld `MemberInfo.world` (WebSocket-Rückfall ≤ 10 Hz neben WebRTC `RtcMesh`) |
+| 19.12.2026 | 2 | Weltgegenstände (Item-System A1, #2038): optionale Nachrichten `worldItemSpawn`, `worldItemPickup` und `worldItems` (neue Nachrichten, keine Versionsänderung; ältere Clients dürfen `worldItems` übergehen) |
 
 ## Lizenz
 
