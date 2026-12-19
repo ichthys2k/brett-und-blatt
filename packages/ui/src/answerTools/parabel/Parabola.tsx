@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { gridPointText, isVertex, LINE_RANGE, movePoint, onParabola, parabolaEquation, parabolaHint, parabolaSubmitText, type GridPoint, type ParabolaAnswerTool } from '@brett-und-blatt/engine';
 import { useInputIntent } from '../../input/InputContext';
-import '../gerade/gerade.css';
 import type { AnswerToolProps } from '../types';
 import { GRID_CELL, GRID_SIZE, samePoint, snapToGrid, toX, toY, togglePoint } from '../gerade/lineModel';
 

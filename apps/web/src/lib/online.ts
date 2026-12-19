@@ -196,6 +196,12 @@ export class RoomConnection {
   private rtcListeners = new Set<(message: Extract<ServerMessage, { type: 'rtc' }>) => void>();
   /** Echtzeit-Welten (#1616): WebSocket-Rückfall für Posen und Ereignisse, nicht im Zustand. */
   private worldPoseListeners = new Set<(message: Extract<ServerMessage, { type: 'worldPose' }>) => void>();
+  /** Weltgegenstände (#2039): Beute am Boden, Antworten auf das Aufheben. */
+  private worldItemListeners = new Set<(message: Extract<ServerMessage, { type: 'worldItems' }>) => void>();
+  /** Kreiskiste (#2040): Stand, Antworten und Anteile. */
+  private worldChestListeners = new Set<(message: Extract<ServerMessage, { type: 'worldChest' }>) => void>();
+  /** Tauschfenster (#2041): Stand, Antworten und Anteile. */
+  private worldTradeListeners = new Set<(message: Extract<ServerMessage, { type: 'worldTrade' }>) => void>();
   private worldEventListeners = new Set<(message: Extract<ServerMessage, { type: 'worldEvent' }>) => void>();
   /** Uhr-Abgleich der Welten (#1764): Antworten auf `{type:'ping'}` mit der Serverzeit. */
   private pongListeners = new Set<(serverNow: number) => void>();
@@ -248,6 +254,24 @@ export class RoomConnection {
   onWorldEvent = (listener: (message: Extract<ServerMessage, { type: 'worldEvent' }>) => void): (() => void) => {
     this.worldEventListeners.add(listener);
     return () => this.worldEventListeners.delete(listener);
+  };
+
+  /** Weltgegenstände (#2039): Nachrichten `worldItems` abonnieren. */
+  onWorldItems = (listener: (message: Extract<ServerMessage, { type: 'worldItems' }>) => void): (() => void) => {
+    this.worldItemListeners.add(listener);
+    return () => this.worldItemListeners.delete(listener);
+  };
+
+  /** Kreiskiste (#2040): Nachrichten `worldChest` abonnieren. */
+  onWorldChest = (listener: (message: Extract<ServerMessage, { type: 'worldChest' }>) => void): (() => void) => {
+    this.worldChestListeners.add(listener);
+    return () => this.worldChestListeners.delete(listener);
+  };
+
+  /** Tauschfenster (#2041): Nachrichten `worldTrade` abonnieren. */
+  onWorldTrade = (listener: (message: Extract<ServerMessage, { type: 'worldTrade' }>) => void): (() => void) => {
+    this.worldTradeListeners.add(listener);
+    return () => this.worldTradeListeners.delete(listener);
   };
 
   send(message: ClientMessage): void {
@@ -446,6 +470,15 @@ export class RoomConnection {
         return;
       case 'worldEvent':
         for (const listener of this.worldEventListeners) listener(message);
+        return;
+      case 'worldItems':
+        for (const listener of this.worldItemListeners) listener(message);
+        return;
+      case 'worldChest':
+        for (const listener of this.worldChestListeners) listener(message);
+        return;
+      case 'worldTrade':
+        for (const listener of this.worldTradeListeners) listener(message);
         return;
       case 'pose':
         // Nur für Brillen; die Web-App bekommt keine, falls doch: übergehen.

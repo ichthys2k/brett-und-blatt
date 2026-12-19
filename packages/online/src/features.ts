@@ -54,6 +54,11 @@ export const FEATURES = {
     detail: 'Eigene Welten (Blöcke als Chunk-Abbilder, Kisteninhalt, Startwert) liegen auf bis zu drei Plätzen je Pass bzw. als Klassenwelt je Klasse auf dem Server – ohne Namen, Chat oder Verlauf, wer was gebaut hat. Löschen geht jederzeit, Auflösen der Klasse löscht ihre Welten. Ohne Schalter bleiben alle Welten lokal im Browser und als flüchtige Online-Runden spielbar. Freigegeben am 19.12.2026 (#1850), in Produktion an.',
     issues: [1611, 1621, 1850],
   },
+  'welten-tausch': {
+    label: 'Tauschfenster unter Freunden in privaten Welt-Räumen',
+    detail: 'In privaten Räumen (Raumcode, Party, Klasse) können zwei Personen, die nah beieinander stehen, Gegenstände tauschen: Einladung, beide legen Angebote ins Fenster, beide bestätigen zweimal, der Server tauscht in einem Schritt. Nur feste Bausteine (Gegenstände, Zahlen, Knöpfe), kein Freitext; ein Verlauf der letzten Tausche steht im Raum, bis er endet. Nie in öffentlichen Welten und im Dorf. Datenschutztext: Freigabe ausstehend.',
+    issues: [2041, 2037],
+  },
   'speedrun-liste': {
     label: 'Bestenliste der Speedruns innerhalb einer Klasse',
     detail: 'Bestzeiten (mit Aufzeichnung der Eingaben) werden je Klasse und Strecke mit dem Namen der Klassenkarte gespeichert und nur den Mitgliedern der Klasse gezeigt; die Leitung muss Ranglisten zusätzlich einschalten. Datenschutztext: Freigabe ausstehend.',
