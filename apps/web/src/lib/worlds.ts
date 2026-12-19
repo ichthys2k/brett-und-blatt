@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import type { PeopleBandProps, WorldMenuItem } from '@brett-und-blatt/hud';
 import type { FigureSpec, LearnItem } from '@brett-und-blatt/engine';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import type { SoundName } from '@brett-und-blatt/ui';
@@ -34,6 +35,10 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   iceServerUrl?: string | null;
   forceFallback?: boolean;
   onBack: () => void;
+  /** Leuteband oben rechts (G1 #1966): Party und Mitspieler mit Stumm, Ausblenden, Melden und dem Sprachknopf des Raums. */
+  people?: PeopleBandProps;
+  /** Weitere Einträge der Plattform für den Weltabschnitt des Weltmenüs (G1 #1966), z. B. die Welt-Plätze. */
+  menuExtra?: WorldMenuItem[];
   onCreateRoom?: () => void;
   onJoinRoom?: () => void;
   onCopyRoom?: () => void;

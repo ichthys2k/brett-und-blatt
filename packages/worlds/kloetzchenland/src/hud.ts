@@ -227,7 +227,7 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { id: 'tisch', label: 'Tischspiel öffnen', verb: 'Tischspiel', icon: { kind: 'glyph', name: 'wuerfel' }, group: 'social', prompt: true },
     { id: 'sitzen', label: 'Hinsetzen oder aufstehen', verb: 'Hinsetzen', icon: { kind: 'glyph', name: 'flamme' }, group: 'social', prompt: true },
     { id: 'radial', label: 'Reaktionen', verb: 'Reaktionen', icon: { kind: 'glyph', name: 'winken' }, group: 'social' },
-    { id: 'menu', label: 'Einstellungen', verb: 'Menü', icon: { kind: 'glyph', name: 'menue' }, group: 'menu' },
+    { id: 'menu', label: 'Weltmenü', verb: 'Menü', icon: { kind: 'glyph', name: 'menue' }, group: 'menu' },
   ],
   // Belegung (H2 #1805): `B` Beutel, `C` (und `K`) Modus, `G` Reaktionen, `R` bleibt Setzen; die Vorlage dreht `V` (früher `R`,
   // das dreifach belegt war: Setzen, Reaktionen, Drehen). `X` und Gamepad-X sind der Hecht (Bewegung hat Vorrang, #1822),
@@ -266,7 +266,9 @@ export const KLOETZCHEN_HUD: HudSpec = {
     // Großbauen (3.E, #1845): „Setzen“ setzt die Ecken des Rahmens bzw. das Ziel der Kopie; erreichbar nur mit Schalter.
     { id: 'werkzeuge', label: 'Großbauen', hotbar: 'leiste', touchActions: ['jump', 'secondary', 'use'], pointer: 'locked', crosshair: 'target', dpad: 'hud' },
   ],
-  widgets: ['hotbar', 'goal', 'crosshair', 'feed', 'touchMove', 'touchLook', 'touchActions', 'bagButton', 'modeButton', 'menuButton', 'radialButton', 'keyLegend'],
+  widgets: ['hotbar', 'goal', 'crosshair', 'feed', 'touchMove', 'touchLook', 'touchActions', 'bagButton', 'modeButton', 'menuButton', 'radialButton', 'keyLegend', 'people'],
+  // Weltmenü mit Zurück und Leuteband oben rechts (G1 #1966).
+  menu: { sections: ['back', 'view', 'layout', 'room', 'restart', 'world'] },
   // Schnellverschieben zwischen Beutel und gemeinsamer Kiste (nur im Raum sichtbar); allein legt „Rüberlegen“ auf die Leiste.
   transfer: [
     { from: BEUTEL_ID, to: [KISTE_ID, KISTENBLOCK_ID] },

@@ -73,6 +73,7 @@ const spec: HudSpec = {
   bindings: [],
   modes: [{ id: 'laufen', label: 'Laufen', touchActions: ['use'], pointer: 'free', crosshair: 'none', dpad: 'move', commandCard: 'werk' }],
   widgets: ['bagButton', 'touchActions', 'menuButton', 'commandCard'],
+  menu: { sections: ['back', 'layout'] },
   transfer: [
     { from: 'beutel', to: ['kiste'] },
     { from: 'kiste', to: ['beutel'] },

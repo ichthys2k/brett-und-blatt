@@ -12,3 +12,15 @@
 .bwl-measure strong {
   font-variant-numeric: tabular-nums;
 }
+
+/* Messwerte als Tafel über der Bühne unter dem Weltmenü (G1 #1966). */
+.bwl-overlay {
+  position: absolute;
+  top: 68px;
+  left: 12px;
+  z-index: 14;
+  max-width: min(36rem, calc(100% - 24px));
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--color-surface, #fffaf0) 85%, transparent);
+  pointer-events: none;
+}
