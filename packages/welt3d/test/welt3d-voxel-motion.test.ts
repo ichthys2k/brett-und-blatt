@@ -324,3 +324,38 @@ describe('Schwimmen in Fließwasser (Welten-Ausbau 3.B, #1848)', () => {
     expect(r.trace.some((t) => t.vel[1] > 1)).toBe(true);
   });
 });
+
+describe('Stufensteigen (Wunsch Cornelius 18.12.2026)', () => {
+  const step = (x: number, y: number, z: number) => (y === 1 && x >= 3 ? BLOCK_STONE : BLOCK_AIR);
+
+  it('läuft ohne Sprung auf einen Block von einer Blockhöhe', () => {
+    const gb = world(step);
+    const start = settle([0.5, 1, 0.5], gb);
+    const { s } = run(start, 120, () => east, gb);
+    expect(s.pos[0]).toBeGreaterThan(3.5);
+    expect(s.pos[1]).toBeCloseTo(2, 1);
+    expect(s.grounded).toBe(true);
+  });
+
+  it('zwei Blöcke hoch bleiben eine Wand', () => {
+    const gb = world((x, y) => (y <= 2 && x >= 3 ? BLOCK_STONE : BLOCK_AIR));
+    const start = settle([0.5, 1, 0.5], gb);
+    const { s } = run(start, 120, () => east, gb);
+    expect(s.pos[0]).toBeLessThan(3);
+    expect(s.pos[1]).toBeCloseTo(1, 1);
+  });
+
+  it('mit zu niedriger Decke wird nicht gestiegen', () => {
+    const gb = world((x, y) => (x >= 3 && (y === 1 || y === 3) ? BLOCK_STONE : BLOCK_AIR));
+    const start = settle([0.5, 1, 0.5], gb);
+    const { s } = run(start, 120, () => east, gb);
+    expect(s.pos[0]).toBeLessThan(3);
+  });
+
+  it('stepUp: 0 schaltet es ab', () => {
+    const gb = world(step);
+    let s = settle([0.5, 1, 0.5], gb);
+    for (let i = 0; i < 120; i += 1) s = stepVoxelMotion(s, east, 0, DT, gb, { stepUp: 0 }).state;
+    expect(s.pos[0]).toBeLessThan(3);
+  });
+});
