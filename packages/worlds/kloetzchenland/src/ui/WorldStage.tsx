@@ -191,6 +191,8 @@ import {
 } from '../bauwerkzeuge';
 import { FORMEN_SWITCH_KEY, formenEnabled, isFormItem, planBreakExtras, planPlacement, planUse, operateLabel, type FormCell } from '../formen';
 import { WorldAnimals } from './WorldAnimals';
+import { WorldUmgebung } from './WorldUmgebung';
+import { UMGEBUNG_SWITCH_KEY, umgebungEnabled } from '../umgebungsklang';
 import { PlatzProps, type SitzKarte } from './PlatzProps';
 import { SITZ_GLEITEN, naechsterSitz, nahBeiTafel, platzEnabled, sitzAn, sollAufstehen, tafelAnsicht, tafelAnzahl, type PortalId, type Sitz, type SitzHalt } from '../platz';
 import { animalsEnabled, ANIMALS_SWITCH_KEY } from '../tiere';
@@ -463,7 +465,7 @@ export interface KloetzchenStageProps {
   onHudUpdate: (hud: KloetzchenHudSnapshot) => void;
   onDocumentChanged: (nextDoc: KloetzchenDocument, syncEvent?: KloetzchenNetEvent) => void;
   onHostRightsChange: (allow: boolean) => void;
-  onSound?: (name: SoundName) => void;
+  onSound?: (name: SoundName, opts?: { volume?: number }) => void;
   /** Meldet echte eigene Aktionen (nicht Fernänderungen, nicht jeden Frame). */
   onGameEvent?: (name: string) => void;
   onSelectSlot: (slot: number) => void;
@@ -494,6 +496,8 @@ export interface KloetzchenStageProps {
   nightBrighter?: boolean;
   /** Wetter und kleine Teilchen (3.H, #1849), aus den Welt-Einstellungen bzw. `?wetter=1`. */
   wetterOn?: boolean;
+  /** Umgebungsklänge (3.H, #1851), aus den Welt-Einstellungen bzw. `?umgebung=1`. */
+  umgebungOn?: boolean;
   /** Für mich ausgeblendete Personen (#1869): Figur, Emotes und Blasen entfallen, nur lokal. */
   hiddenIds?: ReadonlySet<string>;
   /** Ruhemodus (#1868): fremde Blasen und Emotes entfallen. */
@@ -661,7 +665,7 @@ interface KloetzchenSceneControllerProps {
   /** Bewohner im Dorf zeigen (nur Klötzchenland, nicht im Dorf Brezelbach). */
   withBewohner?: boolean;
   onStream?: (px: number, pz: number) => void;
-  onSound?: (name: SoundName) => void;
+  onSound?: (name: SoundName, opts?: { volume?: number }) => void;
   onInteract: (kind: 'break' | 'place', force?: boolean) => void;
   /** Benutzen (#1843); `true`, wenn etwas benutzt wurde. */
   onUse: () => boolean;
@@ -1603,6 +1607,7 @@ export function KloetzchenStage({
   aimLabel = null,
   nightBrighter = false,
   wetterOn = false,
+  umgebungOn = false,
   hiddenIds = NO_HIDDEN,
   calm = false,
   zusammen: zusammenProp,
@@ -1645,6 +1650,8 @@ export function KloetzchenStage({
   const wetterSync = useMemo(() => new WetterSync(), []);
   const wetterAnzeige = useRef<WetterAnzeige>({ zustand: { art: 'klar', wolken: 0, staerke: 0, schnee: false } });
   const wetterBinding = useMemo(() => (wetterOn ? { sync: wetterSync, anzeigeRef: wetterAnzeige } : null), [wetterOn, wetterSync]);
+  const stillRef = useRef(false);
+  stillRef.current = inputSuspended;
   const wetterOnRef = useRef(wetterOn);
   wetterOnRef.current = wetterOn;
   const teilchen = useMemo(() => (wetterOn ? new Teilchen() : null), [wetterOn]);
@@ -3019,6 +3026,9 @@ export function KloetzchenStage({
           onYawBumpRef={onYawBumpRef}
         />
         {voxelWater && <FrameHook onFrame={onFluidFrame} />}
+        {umgebungOn && !lobby && (
+          <WorldUmgebung gridRef={gridRef} playerPoseRef={playerPoseRef} life={life} tiereOn={animals} dayNight={dayNight} daySync={daySync} stillRef={stillRef} onSound={onSound} />
+        )}
         <WorldVrBridge store={vr} />
         {vrPresenting && xrHud && (
           <Suspense fallback={null}>
@@ -3083,7 +3093,7 @@ export interface KloetzchenWorldViewProps {
   onLeaveRoom?: () => void;
   roomBusy?: boolean;
   copied?: boolean;
-  onSound?: (name: SoundName) => void;
+  onSound?: (name: SoundName, opts?: { volume?: number }) => void;
   /** Echte eigene Aktionen für Quests o. Ä. (#1668); die Welt kennt kein Quest-Paket. */
   onGameEvent?: (name: string) => void;
   /** Dorf-Tisch (#1640): öffnet ein Brettspiel in der Web-App; fehlt die Funktion, gibt es keine Tisch-Anzeige. */
@@ -3277,6 +3287,16 @@ export function KloetzchenWorldView({
     setWetterOnState(on);
     try {
       window.localStorage.setItem(WETTER_SWITCH_KEY, on ? '1' : '0');
+    } catch {
+      // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
+    }
+  }, []);
+  // Umgebungsklänge (3.H, #1851): Standard aus; `?umgebung=1` bzw. gespeichert, in den Welt-Einstellungen umschaltbar.
+  const [umgebungOn, setUmgebungOnState] = useState(() => readStoredSwitch(UMGEBUNG_SWITCH_KEY, umgebungEnabled));
+  const setUmgebungOn = useCallback((on: boolean) => {
+    setUmgebungOnState(on);
+    try {
+      window.localStorage.setItem(UMGEBUNG_SWITCH_KEY, on ? '1' : '0');
     } catch {
       // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
     }
@@ -4529,6 +4549,7 @@ export function KloetzchenWorldView({
           aimLabel={hud.aimingBlock}
           nightBrighter={nightBrighter}
           wetterOn={wetterOn}
+          umgebungOn={umgebungOn}
           hiddenIds={hiddenPeople}
           calm={calm}
           zusammen={zusammen}
@@ -4630,6 +4651,12 @@ export function KloetzchenWorldView({
                 hint="Sanfter Regen, Schnee im Schneeland und kleine Brösel beim Bauen. Kein Gewitter, nie laut. Bei reduzierter Bewegung nur angedeutet."
                 checked={wetterOn}
                 onChange={setWetterOn}
+              />
+              <KnsToggleRow
+                label="Umgebungsklänge"
+                hint="Leise Grillen nachts, Frösche im Sumpf, Wind in der Wüste, Bach, Platschen und ab und zu eine Kuh oder Ente in der Nähe. Nie laut, höchstens zwei zugleich."
+                checked={umgebungOn}
+                onChange={setUmgebungOn}
               />
               {(voxelLightOn || dayNight) && (
                 <KnsToggleRow
