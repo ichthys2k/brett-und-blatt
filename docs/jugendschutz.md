@@ -6,7 +6,7 @@ Gilt für jede Funktion, über die Spielerinnen und Spieler einander wahrnehmen 
 Alle werden wie Kinder behandelt. Es gibt keine Altersabfrage und keine Ausweis- oder Gesichtsprüfung. Die öffentliche Lobby ist für alle kindgerecht voreingestellt.
 
 ## Leitplanken
-1. **Fremde sehen nur Fantasienamen und feste Bausteine** (Schnellsätze, Emotes, Gesten), nie Freitext, Sprache, Bilder oder frei beschriftbare Objekte. Nichts, womit sich Namen, Zahlen oder Codes frei legen lassen (Lehre aus Toontown).
+1. **Fremde sehen die selbst gewählten Namen (Entscheidung Cornelius 19.12.2026, Fantasienamen gestrichen) und nur feste Bausteine** (Schnellsätze, Emotes, Gesten), nie Freitext, Sprache, Bilder oder frei beschriftbare Objekte. Nichts, womit sich Namen, Zahlen oder Codes frei legen lassen (Lehre aus Toontown).
 2. **Kommunikation ist abschaltbar:** je Person (Ausblenden, Stumm), je Raum (Leitung, Lehrkraft, Eltern) und als „Ruhemodus“. In Klassen schaltet die Lehrkraft den Ruhemodus ein; Standard aus.
 3. **Melden, Ausblenden, Stummschalten und „Zurück an meinen Platz“** sind überall sichtbar, mit Touch, Maus und Controller bedienbar, Melden in höchstens 2 Klicks, ohne Konto, Begründung freiwillig, mit Hinweis auf Hilfe (Nummer gegen Kummer, TelefonSeelsorge; Rufnummern vor Aufnahme prüfen).
 4. **Nichts wird gespeichert** außer Zählern (Meldungen mit Zeitpunkt und Kennung, ohne Inhalt). Sprache wird nie aufgezeichnet.

@@ -2124,12 +2124,12 @@
         "tavern": {
           "type": "boolean",
           "const": true,
-          "description": "Öffentliche Taverne (#916): Fantasienamen, keine Leitungsrechte über andere; Posen nur über den Umweg-Server (TURN)."
+          "description": "Öffentliche Taverne (#916): gewählte Namen, keine Leitungsrechte über andere; Posen nur über den Umweg-Server (TURN)."
         },
         "dorf": {
           "type": "boolean",
           "const": true,
-          "description": "Öffentliches Dorf (#1837): Fantasienamen, keine Leitungsrechte über andere, keine Sprache, Welt-Raum mit höchstens 32 Plätzen."
+          "description": "Öffentliches Dorf (#1837): gewählte Namen, keine Leitungsrechte über andere, keine Sprache, Welt-Raum mit höchstens 32 Plätzen."
         },
         "klassendorf": {
           "type": "object",
