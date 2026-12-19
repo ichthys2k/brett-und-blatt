@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const TEX_DIR = join(ROOT, 'packages/tisch3d/src/texturen');
+const KACHEL_DIR = join(ROOT, 'packages/welt3d/src/voxel/kacheln');
 const DEFAULT_WEBP = join(ROOT, 'packages/welt3d/src/voxel/block-atlas.webp');
 const DEFAULT_JSON = join(ROOT, 'packages/welt3d/src/voxel/block-atlas.json');
 
@@ -505,6 +506,11 @@ function findSourceTile(tileId, customDir, onlyProcedural) {
       const candidate = join(customDir, `${tileId}${ext}`);
       if (existsSync(candidate)) return { path: candidate, label: `quelle:${tileId}${ext}` };
     }
+  }
+  // Fest gewählte, nahtlose Kacheln (120 px) haben Vorrang vor den Vorgaben unten.
+  for (const ext of ['.webp', '.png']) {
+    const candidate = join(KACHEL_DIR, `${tileId}${ext}`);
+    if (existsSync(candidate)) return { path: candidate, label: `kachel:${tileId}${ext}` };
   }
   const preset = MATERIAL_DEFAULTS[tileId];
   if (preset) {
