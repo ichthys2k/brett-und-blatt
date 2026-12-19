@@ -303,7 +303,8 @@ class PartyService {
   async go(): Promise<void> {
     const view = this.state.view;
     if (!view || view.you !== view.leader) return;
-    const room = await createRoom({ isPublic: false });
+    // Partys haben keinen eigenen Namen; der Beamer nennt sie nach der Leitung (#1971).
+    const room = await createRoom({ isPublic: false, partyName: view.members.find((m) => m.id === view.leader || m.leader)?.name });
     // Das gewählte Spiel (Bühne) ist im Raum schon eingestellt; dort ändern kann es die Leitung weiter.
     if (view.game) setPendingRoomGame(room, view.game);
     this.send({ type: 'go', room });
