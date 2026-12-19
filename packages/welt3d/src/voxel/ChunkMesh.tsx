@@ -21,11 +21,13 @@ import { chunkKey } from './chunks';
 
 const GLASS_TILE = computeBlockAtlasLayout(BLOCK_ATLAS_TILES).tiles.glas!;
 import {
-  buildChunkMeshData,
+  buildLitChunkMeshData,
   type ChunkMeshData,
+  type ChunkMeshOptions,
   type ChunkNeighborSlices,
   type GreedySubMeshBuffers,
 } from './greedyMesher';
+import { VOXEL_BLOCK_LIGHT_TINT, VOXEL_MIN_LIGHT, type ChunkLightRegion } from './light';
 import type { MesherWorkerRequest, MesherWorkerResponse } from './mesher.worker';
 
 /*
@@ -42,6 +44,27 @@ interface PendingJob {
   key: string;
   revision: number;
   onComplete: (mesh: ChunkMeshData) => void;
+  unlessLightHash?: number;
+  unlessFluidHash?: number;
+}
+
+/** Ergebnis gleich wie bekannt? Nur, wenn mindestens ein Fingerabdruck angegeben ist und alle angegebenen passen. */
+function unchangedMesh(mesh: ChunkMeshData, unless: { unlessLightHash?: number; unlessFluidHash?: number }): boolean {
+  if (unless.unlessLightHash === undefined && unless.unlessFluidHash === undefined) return false;
+  if (unless.unlessLightHash !== undefined && mesh.lightHash !== unless.unlessLightHash) return false;
+  if (unless.unlessFluidHash !== undefined && (mesh.fluidHash ?? 0) !== unless.unlessFluidHash) return false;
+  return true;
+}
+
+/** Zusatz je Auftrag: Lichtbereich (#1842) und Neubau nur bei geändertem Licht. */
+export interface VoxelMeshRequestOptions {
+  /** 3 × 3 × 3-Bereich für die Lichtrechnung; fehlt = ohne Licht wie bisher. */
+  region?: ChunkLightRegion | null;
+  mesh?: ChunkMeshOptions;
+  /** Nur melden, wenn das Licht anders ist als dieser Fingerabdruck (Nachbar ohne eigene Blockänderung). */
+  unlessLightHash?: number;
+  /** Ebenso für das Fließwasser (#1848); mit beiden Angaben wird nur verworfen, wenn beide gleich sind. */
+  unlessFluidHash?: number;
 }
 
 /** Verwaltet einen kleinen Web-Worker-Pool mit Revisionsprüfung und automatischem Sync-Fallback. */
@@ -103,6 +126,7 @@ export class VoxelMesherPool {
     if (!job || this.disposed) return;
     const expected = this.latestRevision.get(job.key) ?? res.revision;
     if (res.revision < expected) return;
+    if (unchangedMesh(res.meshData, job)) return;
     job.onComplete(res.meshData);
   }
 
@@ -110,6 +134,7 @@ export class VoxelMesherPool {
     chunk: ChunkData,
     neighbors: ChunkNeighborSlices | undefined,
     onComplete: (mesh: ChunkMeshData) => void,
+    options: VoxelMeshRequestOptions = {},
   ): void {
     if (this.disposed) return;
     const key = chunkKey(chunk.coord);
@@ -119,8 +144,9 @@ export class VoxelMesherPool {
     }
 
     if (this.workersDisabled || this.workers.length === 0) {
-      const meshData = buildChunkMeshData(chunk, neighbors);
+      const meshData = buildLitChunkMeshData(chunk, neighbors, options.region, options.mesh);
       const latest = this.latestRevision.get(key) ?? chunk.revision;
+      if (unchangedMesh(meshData, options)) return;
       if (chunk.revision >= latest) onComplete(meshData);
       return;
     }
@@ -130,6 +156,8 @@ export class VoxelMesherPool {
       key,
       revision: chunk.revision,
       onComplete,
+      ...(options.unlessLightHash !== undefined ? { unlessLightHash: options.unlessLightHash } : {}),
+      ...(options.unlessFluidHash !== undefined ? { unlessFluidHash: options.unlessFluidHash } : {}),
     });
 
     const worker = this.workers[this.cursor % this.workers.length]!;
@@ -142,6 +170,7 @@ export class VoxelMesherPool {
       chunk: {
         coord: chunk.coord,
         blocks: new Uint8Array(chunk.blocks),
+        ...(chunk.meta ? { meta: new Uint8Array(chunk.meta) } : {}),
         revision: chunk.revision,
       },
       neighbors: neighbors
@@ -154,13 +183,16 @@ export class VoxelMesherPool {
             nz: neighbors.nz ? new Uint8Array(neighbors.nz) : null,
           }
         : undefined,
+      // Der Bereich wird beim Senden kopiert (structured clone); der Worker liest daraus auch die Nachbarn.
+      region: options.region ?? null,
+      ...(options.mesh ? { options: options.mesh } : {}),
     };
 
     try {
       worker.postMessage(req);
     } catch {
       this.disableWorkers();
-      onComplete(buildChunkMeshData(chunk, neighbors));
+      onComplete(buildLitChunkMeshData(chunk, neighbors, options.region, options.mesh));
     }
   }
 
@@ -169,6 +201,20 @@ export class VoxelMesherPool {
     this.disableWorkers();
     this.latestRevision.clear();
   }
+}
+
+const CLOCK_BASE = typeof performance !== 'undefined' ? performance.now() : Date.now();
+/** Uhr für das Wachsen des Fließwassers (#1848), Sekunden seit dem Laden; Shader und Chunks lesen dieselbe. */
+export function voxelWaterClock(): number {
+  return ((typeof performance !== 'undefined' ? performance.now() : Date.now()) - CLOCK_BASE) / 1000;
+}
+
+/** Hat der Wasser-Puffer wachsende Ecken? Dann setzt der Chunk beim Zeichnen seine Startzeit. */
+function hasGrowth(sub: GreedySubMeshBuffers): boolean {
+  const f = sub.flows;
+  if (!f) return false;
+  for (let i = 2; i < f.length; i += 4) if (f[i] !== 0) return true;
+  return false;
 }
 
 function createFallbackWhiteTexture(): DataTexture {
@@ -185,10 +231,12 @@ const VOXEL_VERTEX_SHADER = /* glsl */ `
 attribute vec2 aTileUv;
 attribute vec4 aTileRect;
 attribute vec3 aColor;
+attribute vec2 aLight;
 
 varying vec2 vTileUv;
 varying vec4 vTileRect;
 varying vec3 vColor;
+varying vec2 vLight;
 varying vec3 vWorldNormal;
 varying vec3 vWorldPos;
 
@@ -196,8 +244,46 @@ void main() {
   vTileUv = aTileUv;
   vTileRect = aTileRect;
   vColor = aColor;
+  vLight = aLight;
   vWorldNormal = normal;
   vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+  vWorldPos = worldPosition.xyz;
+  gl_Position = projectionMatrix * viewMatrix * worldPosition;
+}
+`;
+
+/**
+ * Wasser-Puffer (#1848): wie oben, dazu `aFlow` (Schimmer-Laufrichtung, Anstieg, Verzögerung). Neu gewachsene Ecken
+ * steigen nach ihrer Verzögerung in `GROW_DURATION` Sekunden auf ihre Höhe – nur Darstellung, die Physik kennt schon das Ende.
+ */
+const VOXEL_WATER_VERTEX_SHADER = /* glsl */ `
+attribute vec2 aTileUv;
+attribute vec4 aTileRect;
+attribute vec3 aColor;
+attribute vec2 aLight;
+attribute vec4 aFlow;
+uniform float uNow;
+uniform float uGrowStart;
+
+varying vec2 vTileUv;
+varying vec4 vTileRect;
+varying vec3 vColor;
+varying vec2 vLight;
+varying vec2 vFlow;
+varying vec3 vWorldNormal;
+varying vec3 vWorldPos;
+
+void main() {
+  vTileUv = aTileUv;
+  vTileRect = aTileRect;
+  vColor = aColor;
+  vLight = aLight;
+  vFlow = aFlow.xy;
+  vWorldNormal = normal;
+  vec3 p = position;
+  float grown = smoothstep(aFlow.w, aFlow.w + 0.5, uNow - uGrowStart);
+  p.y -= aFlow.z * (1.0 - grown);
+  vec4 worldPosition = modelMatrix * vec4(p, 1.0);
   vWorldPos = worldPosition.xyz;
   gl_Position = projectionMatrix * viewMatrix * worldPosition;
 }
@@ -209,12 +295,20 @@ uniform vec3 uFogColor;
 uniform float uFogNear;
 uniform float uFogFar;
 uniform float uDaylight;
+uniform vec3 uBlockTint;
+uniform float uMinLight;
 
 varying vec2 vTileUv;
 varying vec4 vTileRect;
 varying vec3 vColor;
+varying vec2 vLight;
 varying vec3 vWorldNormal;
 varying vec3 vWorldPos;
+
+// Licht je Voxel (#1842): Himmel folgt dem Tag, Blocklicht leuchtet warm; nie dunkler als uMinLight (Kinderregel).
+vec3 voxelLight(vec2 l) {
+  return max(max(vec3(l.x * uDaylight), l.y * uBlockTint), vec3(uMinLight));
+}
 
 void main() {
   vec2 tileFrac = clamp(fract(vTileUv), 0.006, 0.994);
@@ -225,7 +319,7 @@ void main() {
 
   vec3 sunDir = normalize(vec3(0.45, 0.82, 0.35));
   float sunBoost = 0.86 + 0.16 * max(dot(normalize(vWorldNormal), sunDir), 0.0);
-  vec3 lit = texel.rgb * vColor * sunBoost * uDaylight;
+  vec3 lit = texel.rgb * vColor * sunBoost * voxelLight(vLight);
 
   float dist = length(cameraPosition - vWorldPos);
   float fog = clamp((dist - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0);
@@ -243,12 +337,21 @@ uniform vec3 uFogColor;
 uniform float uFogNear;
 uniform float uFogFar;
 uniform float uDaylight;
+uniform vec3 uBlockTint;
+uniform float uMinLight;
 
 varying vec2 vTileUv;
 varying vec4 vTileRect;
 varying vec3 vColor;
+varying vec2 vLight;
+varying vec2 vFlow;
 varying vec3 vWorldNormal;
 varying vec3 vWorldPos;
+
+// Licht je Voxel (#1842): Himmel folgt dem Tag, Blocklicht leuchtet warm; nie dunkler als uMinLight (Kinderregel).
+vec3 voxelLight(vec2 l) {
+  return max(max(vec3(l.x * uDaylight), l.y * uBlockTint), vec3(uMinLight));
+}
 
 void main() {
   // Glas liegt im selben Durchgang, schimmert aber nicht wie Wasser.
@@ -257,12 +360,13 @@ void main() {
     sin(vWorldPos.x * 1.3 + uTime * 1.8) * 0.03,
     cos(vWorldPos.z * 1.3 + uTime * 1.5) * 0.03
   );
-  vec2 tileFrac = clamp(fract(vTileUv + shimmer), 0.008, 0.992);
+  // Fließwasser (#1848) läuft in seine Richtung, fallendes Wasser nach unten.
+  vec2 tileFrac = clamp(fract(vTileUv + shimmer + vFlow * uTime), 0.008, 0.992);
   float u = vTileRect.x + tileFrac.x * vTileRect.z;
   float v = vTileRect.y + tileFrac.y * vTileRect.w;
   vec4 texel = texture2D(uMap, vec2(u, v));
 
-  vec3 lit = texel.rgb * vColor * 1.04 * uDaylight;
+  vec3 lit = texel.rgb * vColor * 1.04 * voxelLight(vLight);
   float dist = length(cameraPosition - vWorldPos);
   float fog = clamp((dist - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0);
   gl_FragColor = vec4(mix(lit, uFogColor, fog), mix(0.78, texel.a, still));
@@ -292,6 +396,8 @@ export function useBlockAtlasTexture(
         uFogNear: { value: fogRange[0] },
         uFogFar: { value: fogRange[1] },
         uDaylight: { value: 1 },
+        uBlockTint: { value: new Color(...VOXEL_BLOCK_LIGHT_TINT) },
+        uMinLight: { value: VOXEL_MIN_LIGHT },
       },
       vertexShader: VOXEL_VERTEX_SHADER,
       fragmentShader: VOXEL_OPAQUE_FRAGMENT_SHADER,
@@ -307,8 +413,12 @@ export function useBlockAtlasTexture(
         uFogNear: { value: fogRange[0] },
         uFogFar: { value: fogRange[1] },
         uDaylight: { value: 1 },
+        uBlockTint: { value: new Color(...VOXEL_BLOCK_LIGHT_TINT) },
+        uMinLight: { value: VOXEL_MIN_LIGHT },
+        uNow: { value: voxelWaterClock() },
+        uGrowStart: { value: -1000 },
       },
-      vertexShader: VOXEL_VERTEX_SHADER,
+      vertexShader: VOXEL_WATER_VERTEX_SHADER,
       fragmentShader: VOXEL_WATER_FRAGMENT_SHADER,
       transparent: true,
       depthWrite: false,
@@ -364,6 +474,7 @@ export function useBlockAtlasTexture(
   useFrame((_, dt) => {
     bundle.water.uniforms.uTime!.value =
       ((bundle.water.uniforms.uTime!.value as number) + Math.min(0.05, dt)) % 1000;
+    bundle.water.uniforms.uNow!.value = voxelWaterClock();
   });
 
   return useMemo(
@@ -388,6 +499,8 @@ function createBufferGeometry(sub: GreedySubMeshBuffers): BufferGeometry | null 
   geo.setAttribute('aTileUv', new BufferAttribute(sub.tileUvs, 2));
   geo.setAttribute('aTileRect', new BufferAttribute(sub.tileRects, 4));
   geo.setAttribute('aColor', new BufferAttribute(sub.colors, 3));
+  geo.setAttribute('aLight', new BufferAttribute(sub.lights, 2));
+  if (sub.flows && sub.flows.length > 0) geo.setAttribute('aFlow', new BufferAttribute(sub.flows, 4));
   geo.setIndex(new BufferAttribute(sub.indices, 1));
   geo.computeBoundingBox();
   geo.computeBoundingSphere();
@@ -411,8 +524,21 @@ export function ChunkMesh({ meshData, materials }: ChunkMeshProps) {
     const waterGeo = createBufferGeometry(meshData.water);
     opaqueGeoRef.current = opaqueGeo;
     waterGeoRef.current = waterGeo;
-    return { opaqueGeo, waterGeo };
+    return { opaqueGeo, waterGeo, growStart: hasGrowth(meshData.water) ? voxelWaterClock() : null };
   }, [meshData]);
+
+  // Wachsendes Fließwasser (#1848): Startzeit je Chunk; das Material teilen alle Chunks, deshalb kurz vor dem Zeichnen.
+  const onWaterBeforeRender = useMemo(() => {
+    const start = geometries.growStart;
+    if (start === null) return undefined;
+    return (_r: unknown, _s: unknown, _c: unknown, _g: unknown, material: unknown) => {
+      const m = material as ShaderMaterial;
+      const u = m.uniforms?.uGrowStart;
+      if (!u || u.value === start) return;
+      u.value = start;
+      m.uniformsNeedUpdate = true;
+    };
+  }, [geometries]);
 
   useEffect(() => {
     return () => {
@@ -440,6 +566,7 @@ export function ChunkMesh({ meshData, materials }: ChunkMeshProps) {
           geometry={geometries.waterGeo}
           material={materials.water}
           renderOrder={2}
+          {...(onWaterBeforeRender ? { onBeforeRender: onWaterBeforeRender } : {})}
         />
       )}
     </group>
