@@ -1,4 +1,4 @@
-import { bindingsFor, hudContractChecks } from '@brett-und-blatt/hud/light';
+import { bindingsFor, hintFor, hudContractChecks } from '@brett-und-blatt/hud/light';
 import { worldContractChecks } from '@brett-und-blatt/welt3d/light';
 import { describe, expect, it } from 'vitest';
 import { DORF_HUD } from '../src/hud';
@@ -82,11 +82,18 @@ describe('HUD-Vertrag des Dorfs (G2 #1967)', () => {
     expect(DORF_HUD.modes[0]!.touchActions).toEqual(['jump', 'benutzen', 'sitzen']);
   });
 
-  it('Karte auf M und Steuerkreuz hoch, Hinsetzen auf E, Tischspiel auf T', () => {
+  it('Karte auf M und Select, Benutzen auf LT, Hinsetzen auf E, Tischspiel auf T', () => {
     const kb = bindingsFor(DORF_HUD, 'laufen', 'keyboard');
     expect(kb.find((b) => b.input === 'key:KeyM')?.action).toBe('map');
     expect(kb.find((b) => b.input === 'key:KeyE')?.action).toBe('sitzen');
     expect(kb.find((b) => b.input === 'key:KeyT')?.action).toBe('tisch');
-    expect(bindingsFor(DORF_HUD, 'laufen', 'gamepad').find((b) => b.input === 'pad:dpad-up')?.action).toBe('map');
+    const pad = bindingsFor(DORF_HUD, 'laufen', 'gamepad');
+    expect(pad.find((b) => b.input === 'pad:select')?.action).toBe('map');
+    // LT ist die Kontexttaste: Tür, Hinsetzen, Tischspiel, Truhe, Bewohner – die Steuerkreuz-Tasten bleiben frei.
+    expect(pad.find((b) => b.input === 'pad:lt')?.action).toBe('benutzen');
+    expect(pad.find((b) => b.input === 'pad:dpad-up')).toBeUndefined();
+    expect(pad.find((b) => b.input === 'pad:dpad-left')).toBeUndefined();
+    expect(pad.find((b) => b.input === 'pad:dpad-right')).toBeUndefined();
+    expect(hintFor(DORF_HUD, 'tisch', 'gamepad')).toContain('LT');
   });
 });

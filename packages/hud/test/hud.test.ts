@@ -23,6 +23,9 @@ import {
   half,
   hintFor,
   hudContractChecks,
+  PAD_EXCEPTIONS,
+  padCoreProblems,
+  padKeyRows,
   inputLabel,
   inventoryBalance,
   inventoryScope,
@@ -323,10 +326,34 @@ describe('Belegung und Leiste', () => {
     expect(inputLabel('pad:dpad-up')).toBe('Steuerkreuz hoch');
   });
 
+  it('Seite „Tasten“: Controller-Belegung der Welt aus der HudSpec, Ducken nur in Welten, die es kennen (#1964)', () => {
+    const rows = padKeyRows({ ...spec, crouch: true }, spec.modes[0]!.id);
+    const text = rows.map((r) => `${r.key}: ${r.verb}`);
+    expect(text).toContain('Start: Weltmenü');
+    expect(text).toContain('A: Springen');
+    expect(text.some((t) => t.startsWith('B: Ducken'))).toBe(true);
+    expect(padKeyRows(spec, spec.modes[0]!.id).find((r) => r.key === 'B')?.verb).toBe('Zurück (in Fenstern)');
+    // Anlass-Aktionen laufen am Controller über LT.
+    const withContext: HudSpec = { ...spec, actions: [...spec.actions.filter((a) => a.id !== 'secondary'), { id: 'secondary', label: 'Setzen', verb: 'Setzen', icon: { kind: 'glyph', name: 'mauer' }, group: 'build', worldInput: 'secondary' }, { id: 'benutzen', label: 'Benutzen', verb: 'Benutzen', icon: { kind: 'glyph', name: 'hand' }, group: 'use', prompt: true }, { id: 'tisch', label: 'Tischspiel öffnen', verb: 'Tischspiel', icon: { kind: 'glyph', name: 'wuerfel' }, group: 'social', prompt: true }] };
+    expect(hintFor(withContext, 'tisch', 'gamepad')).toBe('Drücke LT, wenn „Tischspiel öffnen“ im Ereignisband steht');
+    expect(bindingsFor(withContext, spec.modes[0]!.id, 'gamepad').filter((b) => b.input === 'pad:lt').map((b) => b.action)).toEqual(['benutzen']);
+    // Ein Modus mit `noContext` behält LT als Sekundär.
+    const noCtx: HudSpec = { ...withContext, modes: withContext.modes.map((m) => ({ ...m, noContext: true })) };
+    expect(bindingsFor(noCtx, noCtx.modes[0]!.id, 'gamepad').filter((b) => b.input === 'pad:lt').map((b) => b.action)).toEqual(['secondary']);
+  });
+
+  it('Grundbelegung am Controller: Abweichungen brauchen einen Eintrag mit Begründung (#1964)', () => {
+    const bad: HudSpec = { ...spec, bindings: [...spec.bindings, { action: 'use', device: 'gamepad', input: 'pad:b' }] };
+    expect(padCoreProblems(bad).join()).toContain('B gehört in allen Welten');
+    expect(padCoreProblems(bad, [{ world: bad.world, mode: bad.modes[0]!.id, input: 'pad:b', action: 'use', why: 'Test' }])).toEqual([]);
+    for (const e of PAD_EXCEPTIONS) expect(e.why.length, `${e.world} ${e.input}`).toBeGreaterThan(20);
+  });
+
   it('Grundbelegung: keine Eingabe doppelt, keine Plattform-Taste', () => {
     for (const d of INPUT_DEVICES) {
       const inputs = DEFAULT_BINDINGS.filter((b) => b.device === d).map((b) => `${b.input}|${b.gesture ?? 'press'}`);
-      expect(new Set(inputs).size, d).toBe(inputs.length);
+      // LT trägt zwei Bindungen: Sekundär (Setzen) und die Kontexttaste „Benutzen“; `bindingsFor` lässt je Modus nur eine gelten.
+      expect(new Set(inputs.filter((i) => !i.startsWith('pad:lt|'))).size, d).toBe(inputs.filter((i) => !i.startsWith('pad:lt|')).length);
     }
     expect(DEFAULT_BINDINGS.some((b) => isReservedInput(b.input))).toBe(false);
     expect(isReservedInput('key:Escape')).toBe(true);

@@ -908,7 +908,7 @@ export function RumpelStage({
   }, [roomState?.room, you, syncRemoteAvatars]);
 
   const manager = useMemo(() => {
-    const m = new WorldInputManager({ reducedMotion: prefersReducedMotion(), onResetView: () => onReset() });
+    const m = new WorldInputManager({ padLayout: { hud: true, dpad: 'move' }, reducedMotion: prefersReducedMotion(), onResetView: () => onReset() });
     m.setLookAngles(COURSE_LOOK_YAW, 0);
     return m;
   }, [onReset]);

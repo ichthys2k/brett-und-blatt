@@ -1,8 +1,9 @@
 /*
  * Gamepad-/Controller-Abfrage für Echtzeit-Welten (#1611, W1 #1613).
  * Kompatibel mit Standard-Mapping (Xbox, PlayStation, Steam Deck, Nintendo Switch).
- * Mit HUD (H2 #1805, `GamepadLayout.hud`): RT benutzt, LT ist sekundär (wie B), Sprint liegt auf L3; Y bleibt frei für den
- * Beutel, X gehört allein dem Hecht (Aktionsknopf, #1762/#1822). Ohne HUD wie bisher (X benutzt und hechtet, Y, LT, RT, L3 sprinten). `dpad: 'hud'` lässt das Steuerkreuz die Figur nicht bewegen.
+ * Mit HUD (H2 #1805, `GamepadLayout.hud`, einheitliche Belegung #1964): RT ist die Haupthandlung (primär), LT sekundär (Setzen; mit
+ * `ltContext` zählt LT nicht, solange die Welt gerade etwas zu benutzen anbietet), B ist nur noch Ducken, Sprint liegt auf L3; Y bleibt
+ * frei für den Beutel, X gehört allein dem Hecht (Aktionsknopf, #1762/#1822). Ohne HUD wie bisher (X benutzt und hechtet, Y, LT, RT, L3 sprinten). `dpad: 'hud'` lässt das Steuerkreuz die Figur nicht bewegen.
  */
 import { DEFAULT_STICK_DEADZONE, applyDeadzone } from '../light/inputMath';
 
@@ -55,6 +56,11 @@ export const EMPTY_GAMEPAD_READING: GamepadReading = {
 export interface GamepadLayout {
   hud?: boolean;
   dpad?: 'move' | 'hud';
+  /**
+   * Die Welt hat gerade eine Kontexthandlung („Benutzen“, LT; #1964): LT löst dann nur sie aus (über das HUD) und setzt nicht.
+   * Die Bühne setzt das je Bild über `WorldInputManagerOptions.padContext`.
+   */
+  ltContext?: boolean;
 }
 
 function isPressed(buttons: readonly GamepadButtonLike[] | undefined, index: number, analogThreshold = 0.35): boolean {
@@ -101,11 +107,11 @@ export function readGamepadSnapshot(
     lookX: lookX === 0 ? 0 : lookX,
     lookY: lookY === 0 ? 0 : lookY,
     jumpHeld: isPressed(pad.buttons, 0), // A
-    secondaryHeld: isPressed(pad.buttons, 1) || (hud && isPressed(pad.buttons, 6)), // B (mit HUD auch LT)
+    secondaryHeld: hud ? isPressed(pad.buttons, 6) && layout.ltContext !== true : isPressed(pad.buttons, 1), // mit HUD LT (B ist Ducken), sonst B
     primaryHeld: hud ? isPressed(pad.buttons, 7) : isPressed(pad.buttons, 2), // mit HUD RT, sonst X
     sprintHeld: hud ? isPressed(pad.buttons, 10) : isPressed(pad.buttons, 3) || isPressed(pad.buttons, 6) || isPressed(pad.buttons, 7) || isPressed(pad.buttons, 10),
     actionHeld: isPressed(pad.buttons, actionButton), // Standard X
-    crouchHeld: isPressed(pad.buttons, 1), // B (R3 gehört seit H2 dem Zeiger der Konsole)
+    crouchHeld: isPressed(pad.buttons, 1), // B = Ducken (R3 gehört seit H2 dem Zeiger der Konsole)
     prevToolHeld: isPressed(pad.buttons, 4), // LB
     nextToolHeld: isPressed(pad.buttons, 5), // RB
   };

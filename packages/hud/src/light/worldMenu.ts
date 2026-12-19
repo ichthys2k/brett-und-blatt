@@ -8,7 +8,7 @@
  * Abschnitte des Weltmenüs in fester Reihenfolge. `back` (Zurück) ist Pflicht für jede Welt mit Menüknopf, `layout`
  * (Größe der Knöpfe, Linkshänder) macht die Aufstellung in allen Welten erreichbar.
  */
-export const WORLD_MENU_SECTIONS = ['back', 'view', 'figure', 'touch', 'layout', 'room', 'restart', 'world'] as const;
+export const WORLD_MENU_SECTIONS = ['back', 'view', 'figure', 'touch', 'keys', 'layout', 'room', 'restart', 'world'] as const;
 export type WorldMenuSectionKind = (typeof WORLD_MENU_SECTIONS)[number];
 
 /** Überschriften der festen Abschnitte (deutsch, ohne Emoji). */
@@ -17,6 +17,7 @@ export const WORLD_MENU_TITLES: Readonly<Record<WorldMenuSectionKind, string>> =
   view: 'Kamera und Ansicht',
   figure: 'Figur',
   touch: 'Touch',
+  keys: 'Tasten am Controller',
   layout: 'Knöpfe am Bildschirm',
   room: 'Online-Raum',
   restart: 'Neu starten',

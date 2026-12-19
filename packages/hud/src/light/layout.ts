@@ -154,4 +154,6 @@ export interface HudSpec {
   allowDrop: boolean;
   /** Weltmenü (G1 #1966): Pflicht mit dem Baustein `menuButton`; bietet immer Zurück und die Wahl der Knöpfe. */
   menu?: WorldMenuSpec;
+  /** Die Welt kennt das Ducken (Taste Z, am Controller B, Knopf „Ducken“); die Seite „Tasten“ im Weltmenü nennt es dann (#1964). */
+  crouch?: boolean;
 }

@@ -1,5 +1,5 @@
 import { Rng } from '@brett-und-blatt/engine';
-import { INPUT_DEVICES, MAX_HOTBAR_SLOTS, MAX_TOUCH_ACTIONS, bindingsFor, hintFor, isReservedInput, resolveHotbar, type ActionDef, type InputDevice } from './actions';
+import { INPUT_DEVICES, MAX_HOTBAR_SLOTS, MAX_TOUCH_ACTIONS, bindingsFor, hintFor, PAD_EXCEPTIONS, isReservedInput, padCoreProblems, padKeyRows, resolveHotbar, type ActionDef, type InputDevice, type PadException } from './actions';
 import { countOf, createContainer } from './containers';
 import { applyEnvelope, applyIntent, baseOf, createIntentSession, runCraftQueue, type HudIntent, type IntentEnvelope } from './intents';
 import { MAX_CARD_COMMANDS } from './layout';
@@ -38,6 +38,8 @@ export interface HudCheckOptions {
   seed?: string;
   /** Anzahl zufälliger Zugvorschläge (Standard 500). */
   steps?: number;
+  /** Zusätzliche Abweichungen von der Controller-Grundbelegung (Punkt 12), z. B. für Genre-Profile der Tests; Welten tragen sie in `PAD_EXCEPTIONS` ein. */
+  padExceptions?: readonly PadException[];
 }
 
 export interface HudCheck {
@@ -429,7 +431,9 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
             if (device === 'xr-hand' && (a.worldInput === 'jump' || a.worldInput === 'sprint' || a.worldInput === 'action')) continue;
             const bound = spec.modes.some((m) => partners.some((d) => bindingsFor(spec, m.id, d).some((x) => x.action === a.id)));
             // Das Menü öffnen Esc und Start immer (sie gehören der Plattform).
-            const reachable = bound || inHotbar || a.group === 'menu' || (visible !== null && POINTER_DEVICES.includes(device));
+            // Anlässe im Ereignisband (Tür, Hinsetzen, Tischspiel …) erreicht der Controller über die Kontexttaste „Benutzen“ (LT, #1964).
+            const viaContext = a.prompt === true && a.id !== 'benutzen' && spec.modes.some((m) => bindingsFor(spec, m.id, device).some((x) => x.action === 'benutzen'));
+            const reachable = bound || inHotbar || viaContext || a.group === 'menu' || (visible !== null && POINTER_DEVICES.includes(device));
             if (!reachable) fail(`Aktion ${a.id} ist auf ${device} nicht erreichbar`);
             if (!hintFor(spec, a.id, device).trim()) fail(`Aktion ${a.id}: kein Hinweis für ${device}`);
           }
@@ -626,6 +630,19 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
           const world = first('world');
           if (spec.widgets.includes('world') && world && world.anchor !== 'top-left') fail(`${form}: Ortsanzeige liegt nicht oben links (${world.anchor})`);
         }
+      },
+    },
+    {
+      name: 'HUD 12: einheitliche Controller-Belegung – A, B, Y, Select, Steuerkreuz runter bedeuten in jeder Welt dasselbe (Ausnahmen nur in eigenen Modi, mit Begründung)',
+      run: () => {
+        for (const problem of padCoreProblems(spec, [...PAD_EXCEPTIONS, ...(options.padExceptions ?? [])])) fail(problem);
+        // Select öffnet die Karte überall, wo es eine Minikarte gibt; LT ist die Kontexttaste, wo die Welt „Benutzen“ führt.
+        if (spec.widgets.includes('minimap')) {
+          if (!spec.actions.some((a) => a.id === 'map')) fail('Minikarte ohne Aktion „map“ (Select öffnet die Karte)');
+          else if (!spec.modes.some((m) => bindingsFor(spec, m.id, 'gamepad').some((x) => x.action === 'map' && x.input === 'pad:select'))) fail('Select öffnet die Karte in keinem Modus');
+        }
+        if (spec.actions.some((a) => a.id === 'benutzen') && !spec.modes.some((m) => bindingsFor(spec, m.id, 'gamepad').some((x) => x.action === 'benutzen' && x.input === 'pad:lt'))) fail('LT ist in keinem Modus „Benutzen“');
+        for (const m of spec.modes) if (padKeyRows(spec, m.id).length < 6) fail(`Modus ${m.id}: Seite „Tasten“ ist fast leer`);
       },
     },
   ];
