@@ -296,6 +296,12 @@ function paintMarket(m: Malbrett): void {
     m.fill(x, GROUND_Y + PODEST.hoehe + 1, z, x, GROUND_Y + PODEST.hoehe + 3, z, BLOCK_DUNKELHOLZ);
     m.set(x, GROUND_Y + PODEST.hoehe + 4, z, color);
   }
+  // Zwei Bühnenlichter: Laternen auf kurzen Pfosten in der Mitte der Längsseiten, damit die Bühne auch im Dämmer leuchtet.
+  const mitteX = Math.floor((p[0] + p[2]) / 2);
+  for (const z of [p[1], p[3]]) {
+    m.set(mitteX, GROUND_Y + PODEST.hoehe + 1, z, BLOCK_DUNKELHOLZ);
+    m.set(mitteX, GROUND_Y + PODEST.hoehe + 2, z, BLOCK_LANTERN);
+  }
   // Marktstände
   for (const s of STAENDE) {
     const [x0, z0, x1, z1] = s.box;

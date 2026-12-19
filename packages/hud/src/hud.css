@@ -60,6 +60,11 @@
   align-items: flex-start;
 }
 
+/* Steht das Band unten, wächst eine hohe Meldung (Text plus Knöpfe) nach oben und deckt die Tastenleiste darunter nicht zu. */
+.hud-zone-feed[data-hud-grow='up'] {
+  align-items: flex-end;
+}
+
 .hud-zone-bagButton,
 .hud-zone-modeButton {
   justify-content: flex-end;
