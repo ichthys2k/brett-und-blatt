@@ -23,8 +23,16 @@ export function protocolSupported(version: number): boolean {
 /** Größte erlaubte Nachricht vom Browser in Zeichen – schützt den Server vor Datenmüll. */
 export const MAX_MESSAGE_LENGTH = 16_000;
 
-/** Höchstens so viele Plätze am Tisch, auch wenn ein Spiel mehr erlaubt (Bingo: bis 30). */
-export const MAX_SEATS = 30;
+/**
+ * Größter erlaubter Zug in Zeichen (als JSON, SRV-B-06). Der Zug landet in Zugliste, Speicher und
+ * Nachspielen; Spiele mit eigenem `isLegal` prüfen nur ihre Felder, Zusatzfelder kämen sonst ungekürzt
+ * mit. Die größten echten Züge (Scrabble mit sieben Steinen, Flotte bei Schiffe versenken, Quiz-Hülle)
+ * bleiben unter 400 Zeichen.
+ */
+export const MAX_MOVE_LENGTH = 2_000;
+
+/** Höchstens so viele Plätze am Tisch, auch wenn ein Spiel mehr erlaubt (Bingo: bis 30, Einer gegen die Klasse: bis 40, #1768). */
+export const MAX_SEATS = 40;
 
 /** Ein Platz in der Lobby: offen für einen Menschen, von einem Mitglied besetzt oder ein Bot. */
 export type LobbySeat = ({ kind: 'human'; memberId: string | null } | { kind: 'bot'; level: BotLevel; botId?: string }) & {
@@ -75,6 +83,8 @@ export interface OpenRoomListing {
   tournament?: boolean;
   /** Die Partie läuft schon: Zuschauer können anfragen, ob sie ab der nächsten Runde mitspielen dürfen (#299). */
   running?: boolean;
+  /** Offene Runde eines 3D-Spiels (Welt-Kennung, `rumpelpfad`, `spielwiese`); `gameName` ist dann nur die Kennung, den Namen kennt die Oberfläche. */
+  hub?: string;
   /** Prüfsumme eines aktiven Anki-Kartensets (falls Raum benutzerdefinierte Karten nutzt) */
   cardCatalogChecksum?: string;
 }
@@ -353,6 +363,8 @@ export interface RoomMessage {
   voiceOff?: 'public' | 'closed' | 'reported';
   /** Öffentliche Taverne (#916): Fantasienamen, keine Leitungsrechte über andere; Posen nur über den Umweg-Server (TURN). */
   tavern?: true;
+  /** Öffentliches Dorf (#1837): Fantasienamen, keine Leitungsrechte über andere, keine Sprache, Welt-Raum mit höchstens 32 Plätzen. */
+  dorf?: true;
   /** Als Welt-Raum angelegt (#1669): bis zu 64 Mitglieder, Posen nur an Nahe (#1670); Clients nutzen dort nur den Server-Weg. */
   world?: true;
   /** Wer gerade anklopft (#1120) – nur in privaten Räumen; die Raumleitung lässt herein oder nicht. */
@@ -473,7 +485,7 @@ export type ErrorCode = 'badMessage' | 'protocol' | 'notAllowed' | 'roomFull' | 
 // ---------------------------------------------------------------------------
 // Prüfen eingehender Nachrichten: Alles vom Browser ist erst einmal unbekannt.
 
-function parseRtcSignal(v: unknown): RtcSignal | null {
+export function parseRtcSignal(v: unknown): RtcSignal | null {
   if (!isRecord(v)) return null;
   if ((v.kind === 'offer' || v.kind === 'answer') && isString(v.sdp, RTC_SDP_MAX)) return { kind: v.kind, sdp: v.sdp };
   if (v.kind === 'ice' && isString(v.candidate, RTC_CANDIDATE_MAX)) {
@@ -577,7 +589,7 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
     case 'acceptAllJoins':
       return { type: m.type };
     case 'move':
-      return isInt(m.version) && 'move' in m ? { type: 'move', version: m.version, move: m.move } : null;
+      return isInt(m.version) && 'move' in m && m.move !== undefined && JSON.stringify(m.move).length <= MAX_MOVE_LENGTH ? { type: 'move', version: m.version, move: m.move } : null;
     case 'react':
       if (!isString(m.emoji, 20)) return null;
       // Eine ungültige Kennung verwirft nur die Bewegung, das Emoji bleibt.

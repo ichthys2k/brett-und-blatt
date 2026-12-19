@@ -7,6 +7,12 @@ export interface AnswerToolSettings {
   subtractionMethod?: SubtractionMethod;
 }
 
+/** Vorgabe der Klasse bzw. des Familienrats (#1839): Verfahren und Name der Klasse, die es festlegt (für „Deine Klasse rechnet mit …“). */
+export interface ClassToolDefault {
+  subtractionMethod: SubtractionMethod;
+  from: string;
+}
+
 /**
  * Eigenschaften eines Antwort-Werkzeugs (#1775). Das Werkzeug zeigt die Aufgabe `tool` und ruft am Ende `onSubmit` mit der Antwort als Text
  * auf – derselbe Text, den man sonst ins Eingabefeld tippte; geprüft wird er von den Spielen wie bisher (`checkTypedAnswer`).

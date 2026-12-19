@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { registerAnswerTool } from './registry';
 import type { AnswerToolProps } from './types';
+import type { CashierProps } from './kasse/Cashier';
 import type { LineProps } from './gerade/Line';
 import type { MalkreuzProps } from './malkreuz/Malkreuz';
 import type { ScaleProps } from './waage/Scale';
@@ -87,3 +88,16 @@ export function LineLazy(props: LineProps) {
 registerAnswerTool('malkreuz', (props: AnswerToolProps) => <MalkreuzLazy {...props} />);
 registerAnswerTool('waage', (props: AnswerToolProps) => <ScaleLazy {...props} />);
 registerAnswerTool('gerade', (props: AnswerToolProps) => <LineLazy {...props} />);
+
+const CashierInner = lazy(() => import('./kasse/Cashier').then((m) => ({ default: m.Cashier })));
+
+/** „Kasse“ (#1769), nachgeladen. */
+export function CashierLazy(props: CashierProps) {
+  return (
+    <Suspense fallback={<div className="bub-ks-loading" role="status">Kasse wird geladen …</div>}>
+      <CashierInner key={props.spec} {...props} />
+    </Suspense>
+  );
+}
+
+registerAnswerTool('kasse', (props: AnswerToolProps) => <CashierLazy {...props} />);

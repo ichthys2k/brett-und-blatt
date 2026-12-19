@@ -1,3 +1,5 @@
+import { reportStorageFull } from './storageFull';
+import { parseStored } from './damagedBackup';
 import { addTraps, applyGameResults, compactLearnBook, emptyLearnBook, learnBookToStored, sanitizeLearnBook, type AnkiCollection, type GameResult, type LearnBook, type TrapTally } from '@brett-und-blatt/engine';
 import { loadCollection } from './library';
 import { passSyncSoon } from './playerPass';
@@ -20,7 +22,7 @@ export function localMidnight(now = Date.now()): number {
 
 export function loadLearnBook(): LearnBook {
   try {
-    const book = sanitizeLearnBook(JSON.parse(window.localStorage.getItem(LEARN_KEY) ?? 'null'));
+    const book = sanitizeLearnBook(parseStored(LEARN_KEY, window.localStorage.getItem(LEARN_KEY)));
     return book.crt > 0 ? book : { ...book, crt: localMidnight() };
   } catch {
     return emptyLearnBook(localMidnight());
@@ -31,7 +33,8 @@ export function saveLearnBook(book: LearnBook, col?: AnkiCollection): void {
   try {
     window.localStorage.setItem(LEARN_KEY, JSON.stringify(learnBookToStored(compactLearnBook(book, Date.now(), col))));
   } catch {
-    // ohne Speicher gilt der Lernstand nur bis zum Neuladen
+    // Speicher voll oder gesperrt: der neue Stand geht verloren (kein Zwischenspeicher), das wird gemeldet.
+    reportStorageFull();
   }
   passSyncSoon();
 }

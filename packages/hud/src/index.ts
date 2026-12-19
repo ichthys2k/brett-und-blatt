@@ -10,6 +10,8 @@ export { Hotbar, type HotbarProps } from './Hotbar';
 export { InventoryGrid, HUD_DOUBLE_TAP_MS, type InventoryGridProps } from './InventoryGrid';
 export { ContainerWindow, type ContainerWindowHotbar, type ContainerWindowProps } from './ContainerWindow';
 export { AmountBar, type AmountBarProps } from './AmountBar';
+export { RecipeBook, craftableTimes, recipeBlocker, type RecipeBookProps } from './RecipeBook';
+export { CommandCard, type CardCommand, type CommandCardProps } from './CommandCard';
 export { itemInspect } from './ItemInspect';
 export { HudIconView } from './HudIconView';
 export {
@@ -35,3 +37,6 @@ export { LayoutPicker } from './LayoutPicker';
 export { KeyLegend } from './KeyLegend';
 export { useHudPad, modalOpen, type HudPadOptions } from './useHudPad';
 export { loadHudPrefs, saveHudPrefs, useHudPrefs } from './prefsStore';
+export { SelectionPanel, type SelectionPanelProps, type SelectionUnitView } from './SelectionPanel';
+export { Minimap, MinimapWindow, type MinimapProps, type MinimapWindowProps } from './Minimap';
+export { SelectionLayer, TargetTag, type SelectionLayerProps } from './SelectionLayer';

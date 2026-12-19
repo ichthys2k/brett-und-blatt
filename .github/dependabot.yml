@@ -8,3 +8,16 @@ updates:
       interval: monthly
     commit-message:
       prefix: 'CI'
+  # Abhängigkeiten (pnpm-Workspace) wöchentlich, gruppiert; die Wartefrist von pnpm (minimumReleaseAge) bleibt davon unberührt.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: 'Abhängigkeiten'
+    groups:
+      npm-minor-patch:
+        update-types:
+          - minor
+          - patch

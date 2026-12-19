@@ -78,6 +78,13 @@ describe('majority: Klassendaten (#1133)', () => {
     expect(csv[5]).toBe('Summe;3;3/3;100');
   });
 
+  it('entschärft Formeln in Frage und Antworten (SRV-C-11)', () => {
+    const csv = frequencyCsv({ id: 'f', text: '=1+1', options: ['@cmd', '-3'] }, [0]).split('\r\n');
+    expect(csv[0]).toBe("'=1+1");
+    expect(csv[2]).toBe("'@cmd;1;1/1;100");
+    expect(csv[3]).toBe('-3;0;0/1;0');
+  });
+
   it('nimmt eigene Umfragen statt der Pakete', () => {
     const s = gameModule.setup(3, sampleLearnOptions('poll', 6, { count: '10' }), 'u');
     expect(s.questions).toHaveLength(6);

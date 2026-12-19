@@ -14,6 +14,7 @@ export * from './reaction';
 export * from './runReport';
 export * from './levelConventions';
 export * from './groundMarker';
+export * from './voiceBus';
 export {
   LoopbackWorldNetHub,
   type WorldNetChannelMode,
@@ -30,6 +31,7 @@ export * from '../net/lod';
 export * from '../voxel/generators';
 export * from '../voxel/atlas';
 export * from '../voxel/chunks';
+export * from '../voxel/terrain';
 export * from '../voxel/greedyMesher';
 export * from '../voxel/voxelPhysics';
 export * from '../voxel/voxelMotion';

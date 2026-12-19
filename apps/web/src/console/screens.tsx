@@ -4,9 +4,11 @@ import type { Route } from '../lib/router';
 import { ConsoleGame } from './ConsoleGame';
 import { ConsoleHome } from './ConsoleHome';
 import { ConsoleLibrary } from './ConsoleLibrary';
+import { ConsoleThreeD } from './dreiD/ConsoleThreeD';
 import { ConsoleApps } from './ConsoleApps';
 import { ConsoleBoard } from './ConsoleBoard';
 import { ConsoleFriends } from './ConsoleFriends';
+import { ConsoleParty } from './ConsoleParty';
 import { ConsoleOnline } from './ConsoleOnline';
 import { ConsoleOptions } from './ConsoleOptions';
 import { Gallery } from './Gallery';
@@ -33,6 +35,7 @@ const ConsoleOperator = lazy(() => import('./rest/ConsoleRest').then((m) => ({ d
 const ConsolePassView = lazy(() => import('./rest/ConsoleRest').then((m) => ({ default: m.ConsolePassView })));
 const ConsoleAccountReturn = lazy(() => import('./rest/ConsoleRest').then((m) => ({ default: m.ConsoleAccountReturn })));
 const ConsoleAccount = lazy(() => import('./ConsolePass').then((m) => ({ default: m.ConsoleAccount })));
+const ConsoleStillarbeit = lazy(() => import('./stillarbeit/ConsoleStillarbeit').then((m) => ({ default: m.ConsoleStillarbeit })));
 const ConsoleQuestBook = lazy(() => import('./quests/ConsoleQuestBook').then((m) => ({ default: m.ConsoleQuestBook })));
 const ConsolePassFetch = lazy(() => import('./pass/ConsolePairing').then((m) => ({ default: m.ConsolePassFetch })));
 const ConsolePassSend = lazy(() => import('./pass/ConsolePairing').then((m) => ({ default: m.ConsolePassSend })));
@@ -44,6 +47,7 @@ const ConsoleBrezelbach = lazy(() => import('./brezelbach/ConsoleBrezelbach').th
 const ConsoleRedeem = lazy(() => import('./brezelbach/ConsoleRedeem').then((m) => ({ default: m.ConsoleRedeem })));
 const ConsoleConnect = lazy(() => import('./brezelbach/ConsoleConnect').then((m) => ({ default: m.ConsoleConnect })));
 const ConsoleFigures = lazy(() => import('./figuren/ConsoleFigures').then((m) => ({ default: m.ConsoleFigures })));
+const ConsoleDorf = lazy(() => import('./dorf/ConsoleDorf').then((m) => ({ default: m.ConsoleDorf })));
 const ConsoleDemo = lazy(() => import('./demo/ConsoleDemo').then((m) => ({ default: m.ConsoleDemo })));
 const ConsoleBackdrops = lazy(() => import('./kulissen/ConsoleBackdrops').then((m) => ({ default: m.ConsoleBackdrops })));
 const ConsoleRumpel = lazy(() => import('./rumpelpfad/ConsoleRumpel').then((m) => ({ default: m.ConsoleRumpel })));
@@ -76,8 +80,12 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleBackdrops />);
     case 'figures':
       return later(<ConsoleFigures />);
+    case 'dorf':
+      return later(<ConsoleDorf />);
     case 'demo':
       return later(<ConsoleDemo />);
+    case 'threeD':
+      return <ConsoleThreeD />;
     case 'movementLab':
       return later(<ConsoleLabor />);
     case 'obstacleRace':
@@ -92,6 +100,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return <ConsoleOnline />;
     case 'board':
       return <ConsoleBoard />;
+    case 'party':
+      return <ConsoleParty />;
     case 'friends':
       return <ConsoleFriends key={route.code ?? ''} code={route.code} />;
     case 'tournaments':
@@ -149,7 +159,9 @@ export function consoleScreen(route: Route): ReactElement | null {
     case 'classLogin':
       return later(<ConsoleClassLogin key={`${route.school ?? ''}:${route.code ?? ''}`} code={route.code} school={route.school} />);
     case 'quests':
-      return later(<ConsoleQuestBook key={route.tab ?? ''} tab={route.tab} />);
+      return later(<ConsoleQuestBook key={`${route.tab ?? ''}:${route.chain ?? ''}`} tab={route.tab} chain={route.chain} />);
+    case 'stillarbeit':
+      return later(<ConsoleStillarbeit />);
     case 'passFetch':
       return later(<ConsolePassFetch />);
     case 'passSend':

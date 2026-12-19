@@ -1,0 +1,36 @@
+# Jugendschutzkonzept für soziale Funktionen (Stand 18.12.2026)
+
+Gilt für jede Funktion, über die Spielerinnen und Spieler einander wahrnehmen oder ansprechen können (Lobby, Dorf, Taverne, Welten, Raumchat). Quelle der Entscheidungen: Cornelius, 18.12.2026; Recherche und Plan im [Plan-Dokument](https://claude.ai/artifact/NZyVd51YjAoFaomQdYyE2K), Spezifikation in [`spiele/lobby-sozial.md`](spiele/lobby-sozial.md). Kein Rechtsgutachten: Ob § 24a JuSchG und die DSA-Leitlinien für uns verbindlich sind, ist offen; sie gelten hier als Maßstab. Träger kirchlich: DSG-EKD.
+
+## Grundsatz
+Alle werden wie Kinder behandelt. Es gibt keine Altersabfrage und keine Ausweis- oder Gesichtsprüfung. Die öffentliche Lobby ist für alle kindgerecht voreingestellt.
+
+## Leitplanken
+1. **Fremde sehen nur Fantasienamen und feste Bausteine** (Schnellsätze, Emotes, Gesten), nie Freitext, Sprache, Bilder oder frei beschriftbare Objekte. Nichts, womit sich Namen, Zahlen oder Codes frei legen lassen (Lehre aus Toontown).
+2. **Kommunikation ist abschaltbar:** je Person (Ausblenden, Stumm), je Raum (Leitung, Lehrkraft, Eltern) und als „Ruhemodus“. In Klassen schaltet die Lehrkraft den Ruhemodus ein; Standard aus.
+3. **Melden, Ausblenden, Stummschalten und „Zurück an meinen Platz“** sind überall sichtbar, mit Touch, Maus und Controller bedienbar, Melden in höchstens 2 Klicks, ohne Konto, Begründung freiwillig, mit Hinweis auf Hilfe (Nummer gegen Kummer, TelefonSeelsorge; Rufnummern vor Aufnahme prüfen).
+4. **Nichts wird gespeichert** außer Zählern (Meldungen mit Zeitpunkt und Kennung, ohne Inhalt). Sprache wird nie aufgezeichnet.
+5. **Sprache und Freitext** nur in geschlossenen Kreisen (Raumcode, Familie, Klasse), hinter dem Schalter `FREIGABEN` (`packages/online/src/features.ts`), unter 14 nur mit Elternschalter. Freitext ist ein eigenes Vorhaben mit Datenschutz-Folgenabschätzung (#1874).
+6. **Kein Kontakt per Namenssuche.** Einladungen gehen nur an Angesprochene in der Nähe; Gruppen bis 8.
+
+## Folgen bei Meldungen
+Zwei verschiedene Meldende blenden eine Person 10 Minuten für alle aus (wie in der Taverne). Wiederholt: Ausschluss bis zum nächsten Tag. Meldungen gehen mit Zeitpunkt und Kennung an den Betreiber (`docs/betreiber.md`).
+
+## Zuständigkeiten
+- Betreiber: Cornelius Lipponer. Meldungen prüfen, Vorfälle dokumentieren, bei Verdacht auf Grooming oder Selbstgefährdung: Beweise sichern (Kennung, Zeit), Betroffene schützen, Strafverfolgung und die kirchliche Präventionsstelle einbeziehen.
+- Dieses Konzept wird vor jeder neuen sozialen Funktion geprüft und angepasst; ein Pull Request mit neuer Kommunikation verweist hier.
+
+## Prüfliste für neue Funktionen
+- [ ] Gibt es Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? (Dann nein.)
+- [ ] Ist die Funktion je Raum und je Person abschaltbar?
+- [ ] Erreicht man Melden, Ausblenden und Hilfe mit jedem Eingabegerät?
+- [ ] Gibt es eine Ratenbegrenzung am Server und einen Umkreis?
+- [ ] Wird etwas Personenbezogenes gespeichert? (Dann Datenschutztext und `docs/betreiber.md` anpassen.)
+
+## Geprüft: Stillarbeits-Tiere (#1771, 18.12.2026)
+Die Funktion misst im Klassenraum die Lautstärke (Mikrofon) und zeigt Tiere auf einer Wiese. Sie ist keine Kommunikationsfunktion zwischen Kindern; die Liste wurde trotzdem durchgegangen:
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Es gibt keine Verbindung zu anderen Geräten und keinen Server; die Wiese ist nur auf dem Gerät der Lehrkraft (Beamer) zu sehen. Sprache wird nicht aufgenommen, nur ein Pegelwert (Effektivwert) gelesen.
+- [x] Abschaltbar? **Ja.** Das Mikrofon geht nur nach ausdrücklichem Tippen der Lehrkraft an, zeigt deutlich „Mikrofon an“, hat einen Knopf „Mikrofon ausschalten“ und endet beim Verlassen der Seite. Ohne Schalter `stillarbeit-mikrofon` in `FREIGABEN` (Produktion: aus) gibt es nur den Handmodus.
+- [x] Melden, Ausblenden, Hilfe? **Nicht nötig:** Es sehen keine Fremden etwas voneinander; kein Kind wird einzeln gemessen oder genannt, es gibt keine Rangliste (Leitplanke 5 des Questsystems).
+- [x] Ratenbegrenzung und Umkreis? **Nicht nötig,** keine Serveranfrage.
+- [x] Wird etwas Personenbezogenes gespeichert? **Nein.** Gespeichert werden Einstellungen und je Klasse eine Tierzahl im Browser (`brett-und-blatt:stillarbeit`), nie Pegel, Aufnahmen, Namen oder Zeiten. Der Quest-Stand zählt nur ganze Tiere. Offen bleibt der Datenschutztext der Schule für den Mikrofonzugriff selbst; deshalb der Schalter.

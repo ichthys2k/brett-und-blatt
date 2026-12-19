@@ -22,6 +22,19 @@ export class ApkgError extends Error {
 
 const COLLECTION_FILE: Record<ApkgVersion, string> = { legacy1: 'collection.anki2', legacy2: 'collection.anki21', latest: 'collection.anki21b' };
 const MEDIA_FILE_MAX = 20 * 1024 * 1024;
+/** Alle Medien zusammen (entpackt) und ihre Anzahl: Schutz vor Zip-Bomben mit vielen kleinen Rahmen (WEB-K-2). */
+const MEDIA_TOTAL_MAX = 250 * 1024 * 1024;
+const MEDIA_COUNT_MAX = 5000;
+/** Medienliste und Sammlung: erwartete Größen, großzügig. */
+const MEDIA_LIST_MAX = 8 * 1024 * 1024;
+
+/** Entpackt einen zstd-Rahmen nur, wenn er seine Größe angibt und die Grenze einhält (WEB-K-1); Anki schreibt die Größe immer. */
+function unzstdBounded(deps: ApkgDeps, bytes: Uint8Array, max: number, what: string): Uint8Array {
+  const size = zstdContentSize(bytes);
+  if (size === null) throw new ApkgError('corrupt', `${what} im Paket gibt ihre Größe nicht an und wird nicht gelesen.`);
+  if (size > max) throw new ApkgError('tooBig', `${what} im Paket ist zu groß.`);
+  return deps.unzstd(bytes);
+}
 const DECODER = new TextDecoder();
 const num = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? value : Number(value) || 0);
 const text = (value: unknown): string => (typeof value === 'string' ? value : value == null ? '' : String(value));
@@ -56,7 +69,7 @@ function readMedia(files: Record<string, Uint8Array>, version: ApkgVersion, deps
   if (!listFile) return out;
   const entries: { zip: string; name: string }[] = [];
   if (version === 'latest') {
-    const list = pbParse(deps.unzstd(listFile));
+    const list = pbParse(unzstdBounded(deps, listFile, MEDIA_LIST_MAX, 'Die Medienliste'));
     pbMessages(list, 1).forEach((entry, index) => {
       const legacy = entry.get(255)?.[0];
       entries.push({ zip: String(typeof legacy === 'number' ? legacy : index), name: pbString(entry, 1) });
@@ -70,7 +83,9 @@ function readMedia(files: Record<string, Uint8Array>, version: ApkgVersion, deps
     }
     if (map && typeof map === 'object') for (const [zip, name] of Object.entries(map as Record<string, unknown>)) if (typeof name === 'string') entries.push({ zip, name });
   }
+  if (entries.length > MEDIA_COUNT_MAX) throw new ApkgError('tooBig', 'Das Paket enthält zu viele Mediendateien.');
   let skipped = 0;
+  let total = 0;
   for (const { zip, name } of entries) {
     const safe = safeMediaName(name);
     const raw = files[zip];
@@ -84,10 +99,15 @@ function readMedia(files: Record<string, Uint8Array>, version: ApkgVersion, deps
         skipped++;
         continue;
       }
-    } else if (raw.length > MEDIA_FILE_MAX) {
-      skipped++;
-      continue;
+      total += size;
+    } else {
+      if (raw.length > MEDIA_FILE_MAX) {
+        skipped++;
+        continue;
+      }
+      total += raw.length;
     }
+    if (total > MEDIA_TOTAL_MAX) throw new ApkgError('tooBig', 'Die Medien im Paket sind entpackt zu groß.');
     out.set(safe, version === 'latest' ? deps.unzstd(raw) : raw);
   }
   if (skipped > 0) warnings.push(`${skipped} Mediendatei${skipped === 1 ? '' : 'en'} nicht übernommen (unsicherer Name, zu groß oder fehlend).`);
@@ -206,9 +226,7 @@ export function readApkg(files: Record<string, Uint8Array>, deps: ApkgDeps): Apk
   const warnings: string[] = [];
   let bytes = file;
   if (version === 'latest') {
-    const size = zstdContentSize(file);
-    if (size !== null && size > 5 * APKG_MAX_BYTES) throw new ApkgError('tooBig', 'Die Sammlung im Paket ist zu groß.');
-    bytes = deps.unzstd(file);
+    bytes = unzstdBounded(deps, file, 5 * APKG_MAX_BYTES, 'Die Sammlung');
   }
   const db = deps.open(bytes);
   try {

@@ -4,6 +4,7 @@ import { SnesEgg } from './components/SnesEgg';
 import { SnowField } from './components/SnowField';
 import { RewardFx } from './console/RewardFx';
 import { useRoute } from './lib/router';
+import { blockedInFrame } from './lib/frameGuard';
 import {
   ButtonPrompt,
   CardCosmeticsProvider,
@@ -21,6 +22,9 @@ import { saveInputSettings, useInputSettings } from './lib/inputSettings';
 import { useActiveLook } from './lib/look';
 import './lib/shell';
 import { ConsoleNotices } from './console/Notices';
+import { PartyBar } from './console/PartyBar';
+import { party } from './lib/party';
+import { useEffect } from 'react';
 import { ConsoleErrorBoundary } from './console/ConsoleState';
 import { consoleScreen } from './console/screens';
 import { classicScreen } from './screens/classicScreen';
@@ -30,6 +34,8 @@ export function App() {
   useFriendsPublisher();
   // Backzeit aus den Hausaufträgen: Briefkasten abholen und wartende Gutscheine einlösen, sobald Netz und Tagesration es erlauben.
   useBackzeitWatch();
+  // Party (#1876): die Party vom letzten Mal wieder aufnehmen; die Stimme bleibt dann über alle Seiten bestehen.
+  useEffect(() => party.restore(), []);
   const cosmetics = useActiveCardCosmetics(useActiveLook());
   const inputSettings = useInputSettings();
   return (
@@ -40,6 +46,7 @@ export function App() {
         <ModalFocusManager />
         <ScanOverlay />
         <Screen />
+        <PartyBar />
         <SnowField />
         <RewardFx />
         <VirtualKeyboard />
@@ -66,6 +73,19 @@ function Notices() {
 
 function Screen() {
   const route = useRoute();
+  // Nur die Einbettungs-Ansichten dürfen in fremden Rahmen laufen (WEB-S-8); sonst nur ein Link ins eigene Fenster.
+  if (blockedInFrame(route.name)) {
+    return (
+      <main style={{ padding: '2rem', textAlign: 'center', fontFamily: 'system-ui, sans-serif' }}>
+        <p>Brett &amp; Blatt läuft nicht in fremden Seiten.</p>
+        <p>
+          <a href={window.location.href} target="_blank" rel="noopener">
+            In neuem Tab öffnen
+          </a>
+        </p>
+      </main>
+    );
+  }
   // Konsolen-Oberfläche (#607): eigener Bildschirm, wo es einen gibt; sonst die rahmenlose Seite (Partie, Raum, Tisch …).
   const screen = consoleScreen(route);
   if (screen) return <ConsoleErrorBoundary key={route.name}>{screen}</ConsoleErrorBoundary>;

@@ -63,10 +63,14 @@ export const SUBTRACTION_METHOD_LABELS: Readonly<Record<SubtractionMethod, strin
 export const PRACTICE_OP_LABELS: Readonly<Record<WrittenOp, string>> = { add: 'Plus', sub: 'Minus', mul: 'Mal', div: 'Geteilt' };
 export const PRACTICE_MODE_LABELS: Readonly<Record<PracticeMode, string>> = { watch: 'Zuschauen', guided: 'Geführt', free: 'Allein' };
 
-/** Welches Verfahren gilt? Der Link (Lehrkraft) vor der persönlichen Einstellung vor dem Standard. */
-export function effectiveSubtractionMethod(fromLink?: SubtractionMethod | null, personal?: SubtractionMethod | null): SubtractionMethod {
+/**
+ * Welches Verfahren gilt? Vorrang (#1839): der Link der Übung vor der Vorgabe der Klasse bzw. des Familienrats (`fromClass`, gilt für alle
+ * Mitglieder) vor der persönlichen Einstellung vor dem Standard. Unbrauchbare Werte zählen als nicht gesetzt.
+ */
+export function effectiveSubtractionMethod(fromLink?: SubtractionMethod | null, personal?: SubtractionMethod | null, fromClass?: SubtractionMethod | null): SubtractionMethod {
   const valid = (m: unknown): m is SubtractionMethod => (SUBTRACTION_METHODS as readonly unknown[]).includes(m);
   if (valid(fromLink)) return fromLink;
+  if (valid(fromClass)) return fromClass;
   if (valid(personal)) return personal;
   return DEFAULT_SUBTRACTION_METHOD;
 }

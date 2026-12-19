@@ -33,6 +33,23 @@ export function loadKatex(): Promise<Katex> {
  */
 export function renderTex(tex: string, display = false): string | null {
   if (!katex) return null;
+  // Gesetzte Formeln merken: Spiele zeichnen bei jedem Uhr-Tick neu (PKG-10).
+  const key = `${display ? 'd' : 'i'}${tex}`;
+  const hit = texCache.get(key);
+  if (hit !== undefined) return hit;
+  const html = renderTexNow(tex, display);
+  if (html !== null) {
+    if (texCache.size >= TEX_CACHE_MAX) texCache.delete(texCache.keys().next().value as string);
+    texCache.set(key, html);
+  }
+  return html;
+}
+
+const TEX_CACHE_MAX = 500;
+const texCache = new Map<string, string>();
+
+function renderTexNow(tex: string, display: boolean): string | null {
+  if (!katex) return null;
   try {
     return katex.renderToString(display ? tex : `\\displaystyle ${tex}`, { displayMode: display, throwOnError: true, trust: false, strict: 'ignore', output: 'htmlAndMathml', maxExpand: 1000, maxSize: 20 });
   } catch {

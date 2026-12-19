@@ -92,8 +92,13 @@ function intOf(x: Rational): number {
   return x.n;
 }
 
+/** Grenzen gegen bösartig tiefe Ausdrücke (RangeError statt MathError, PKG-5). */
+const MAX_TOKENS = 2000;
+const MAX_DEPTH = 400;
+
 class Parser {
   private i = 0;
+  private depth = 0;
   constructor(private readonly tokens: Token[]) {}
 
   peek(): Token | undefined {
@@ -141,7 +146,18 @@ class Parser {
     }
     return a;
   }
+  private nested<T>(run: () => T): T {
+    if (++this.depth > MAX_DEPTH) throw new MathError('Ausdruck zu tief verschachtelt');
+    try {
+      return run();
+    } finally {
+      this.depth--;
+    }
+  }
   unary(): Expr {
+    return this.nested(() => this.unaryInner());
+  }
+  private unaryInner(): Expr {
     if (this.atOp('-', '−', '–')) {
       this.i++;
       return { k: 'neg', a: this.unary() };
@@ -161,6 +177,9 @@ class Parser {
     return a;
   }
   atom(): Expr {
+    return this.nested(() => this.atomInner());
+  }
+  private atomInner(): Expr {
     const t = this.take();
     if (t.t === 'num') return { k: 'num', v: fromDecimal(t.v) };
     // „√2“, „√(x + 1)“: die Wurzel gilt für die nächste Zahl bzw. Klammer.
@@ -193,7 +212,10 @@ class Parser {
 
 /** Liest einen Ausdruck; wirft `MathError` mit deutscher Meldung, wenn er fehlerhaft ist. */
 export function parseExpr(source: string): Expr {
-  const p = new Parser(tokenize(source));
+  if (source.length > MAX_TOKENS * 8) throw new MathError('Ausdruck zu lang');
+  const tokens = tokenize(source);
+  if (tokens.length > MAX_TOKENS) throw new MathError('Ausdruck zu lang');
+  const p = new Parser(tokens);
   const e = p.expr();
   if (!p.done()) throw new MathError(`Unerwartetes „${p.peek()!.v}“`);
   return e;

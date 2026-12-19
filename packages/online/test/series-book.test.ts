@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SERIES_KEEP_MS, SERIES_MAX_TOURNAMENTS, SeriesBook, Tournament, parseSeriesLink, parseTournamentMessage, seriesStandings, type SeriesEntry, type TournamentSettings } from '../src';
+import { SERIES_KEEP_MS, SERIES_MAX_CHARS, SERIES_MAX_TOURNAMENTS, SERIES_REPORT_ATTEMPTS, SERIES_RETRY_MAX_MS, SERIES_RETRY_MS, SeriesBook, Tournament, parseSeriesLink, parseTournamentMessage, seriesCsv, seriesStandings, type SeriesEntry, type TournamentSettings } from '../src';
 
 /** Serien auf dem Server (#205). */
 
@@ -194,6 +194,23 @@ describe('Turnier und Serie', () => {
     expect(t.seriesDue()).toBe(false);
   });
 
+  it('eine Berichtigung nach dem Ende meldet das Ergebnis der Serie neu (SRV-C-7)', () => {
+    const local: TournamentSettings = { name: 'Abend', gameId: '', format: 'knockout', time: 'normal', days: 1, thirdPlace: false, mode: 'local', sport: 'Darts', result: 'winner' };
+    const t = Tournament.create('ABCD2345', 'seed-1', local, { token: LEADER, name: 'L' }, tdeps);
+    t.addEntrants(LEADER, ['Anna', 'Ben', 'Cem', 'Dina']);
+    t.attachSeries(LEADER, 'SERUE234', 'KEY22222');
+    expect(t.start(LEADER)).toBeNull();
+    for (let round = 0; round < 6 && t.view(LEADER).phase !== 'finished'; round++) {
+      for (const m of t.view(LEADER).matches.filter((x) => !x.outcome && x.slots.every((s) => s.player))) expect(t.enterResult(LEADER, m.id, { winner: 0 })).toBeNull();
+    }
+    t.markSeriesReported();
+    const final = t.view(LEADER).matches.at(-1)!;
+    const before = t.seriesSource()!.entry.ranking;
+    expect(t.enterResult(LEADER, final.id, { winner: 1 })).toBeNull();
+    expect(t.seriesDue()).toBe(true);
+    expect(t.seriesSource()!.entry.ranking).not.toEqual(before);
+  });
+
   it('Nachrichten werden gelesen', () => {
     expect(parseTournamentMessage(JSON.stringify({ type: 'attachSeries', link: 'SERUE234-KEY22222' }))).toEqual({ type: 'attachSeries', link: 'SERUE234-KEY22222' });
     expect(parseTournamentMessage(JSON.stringify({ type: 'attachSeries' }))).toBeNull();
@@ -235,5 +252,47 @@ describe('Serie einer Gruppe (#231)', () => {
     plain.setOrgRoles(LEAD, ['lead']);
     expect(plain.mayManage(LEAD)).toBe(false);
     expect(plain.view(LEAD).org).toBeUndefined();
+  });
+});
+
+describe('seriesCsv (SRV-C-11)', () => {
+  it('entschärft Namen, die ein Tabellenprogramm als Formel läse', () => {
+    const csv = seriesCsv([{ name: '=HYPERLINK("x")', tournaments: 1, points: 10, best: 1, elo: 1200 }, { name: 'Lea', tournaments: 1, points: 5, best: 2, elo: 1190 }]);
+    const lines = csv.split('\n');
+    expect(lines[1]).toBe('"1";"\'=HYPERLINK(""x"")";"1";"10";"1";"1200"');
+    expect(lines[2]).toContain('"Lea"');
+  });
+});
+
+describe('Größe und Wiederholung (SRV-C-10)', () => {
+  it('lehnt eine Meldung ab, die die Serie zu groß machen würde, ohne den Stand zu ändern', () => {
+    const b = book();
+    const key = b.snapshot().linkKey;
+    const big = (code: string): SeriesEntry => ({
+      ...entry(code, Array.from({ length: 200 }, (_, i) => `Spielerin ${i} mit langem Namen`), 10),
+      matches: Array.from({ length: 2500 }, (_, i) => ({ stage: i % 9, id: `m-${code}-${i}`, slots: [{ player: `p${i % 200}` }, { player: `p${(i + 1) % 200}` }], outcome: { winner: 0, draw: false } })),
+    });
+    let accepted = 0;
+    let error: string | null = null;
+    for (let i = 0; i < SERIES_MAX_TOURNAMENTS && !error; i++) {
+      error = b.report(key, big(`T${i}`));
+      if (!error) accepted++;
+    }
+    expect(error).toMatch(/voll/);
+    expect(accepted).toBeGreaterThan(0);
+    expect(b.snapshot().entries).toHaveLength(accepted);
+    expect(JSON.stringify(b.snapshot().entries).length).toBeLessThanOrEqual(SERIES_MAX_CHARS);
+  });
+
+  it('das Turnier wiederholt eine gescheiterte Meldung mit wachsendem Abstand und gibt irgendwann auf', () => {
+    const t = Tournament.create('ABCD2345', 'seed-1', { name: 'Cup', gameId: 'chess', format: 'knockout', time: 'normal', days: 3, thirdPlace: false }, { token: LEADER, name: 'L' }, { now: () => clock.now, randomClaim: () => 'NEUCODE1' });
+    t.attachSeries(LEADER, 'SERUE234', 'KEY22222');
+    const delays: (number | null)[] = [];
+    for (let i = 0; i < SERIES_REPORT_ATTEMPTS; i++) delays.push(t.seriesFailed());
+    expect(delays[0]).toBe(SERIES_RETRY_MS);
+    expect(delays[1]).toBe(2 * SERIES_RETRY_MS);
+    expect(Math.max(...(delays.filter((d) => d !== null) as number[]))).toBeLessThanOrEqual(SERIES_RETRY_MAX_MS);
+    expect(delays.at(-1)).toBeNull();
+    expect(t.seriesLink()?.reportedAt).toBeDefined();
   });
 });

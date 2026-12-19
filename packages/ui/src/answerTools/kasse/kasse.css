@@ -1,0 +1,125 @@
+/* Kasse (#1769): Wechselgeld mit Münzen und Scheinen. Alle Klassen tragen den Präfix bub-ks. */
+.bub-ks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+}
+.bub-ks-bill {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  justify-content: space-between;
+  padding: 0.5rem 0.8rem;
+  border: 2px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-surface);
+  font-size: 1.05rem;
+}
+.bub-ks-bill strong {
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+.bub-ks-way {
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-accent) 15%, transparent);
+  overflow: hidden;
+}
+.bub-ks-way > span {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+  transition: width 0.2s;
+}
+.bub-ks-message {
+  margin: 0;
+  min-height: 2.6em;
+  line-height: 1.3;
+}
+.bub-ks-message[data-over] {
+  color: var(--color-danger, #b3402f);
+}
+.bub-ks-tray,
+.bub-ks-supply {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.45rem;
+  border-radius: 12px;
+}
+.bub-ks-tray {
+  min-height: 4.2rem;
+  border: 2px dashed var(--color-line);
+  background: color-mix(in srgb, var(--color-accent) 6%, transparent);
+}
+.bub-ks-tray[data-empty] {
+  justify-content: center;
+}
+.bub-ks-hint {
+  color: var(--color-muted);
+}
+.bub-ks-supply {
+  justify-content: center;
+  border: 2px solid var(--color-line);
+  background: var(--color-surface);
+}
+.bub-ks-piece {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 2px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.bub-ks-piece:focus-visible,
+.bub-ks-piece:hover:not(:disabled) {
+  border-color: var(--color-accent);
+}
+.bub-ks-piece:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.bub-ks-coin {
+  width: 48px;
+  height: 48px;
+}
+.bub-ks-note {
+  width: 84px;
+  height: 46px;
+}
+.bub-ks-times {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  min-width: 1.5rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-on-accent, #fff);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+}
+.bub-ks-given-sum {
+  font-variant-numeric: tabular-nums;
+}
+.bub-ks-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+.bub-ks-loading {
+  padding: 1rem;
+  text-align: center;
+}

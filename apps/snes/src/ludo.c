@@ -122,7 +122,11 @@ static u8 beweglich(const Ludo *l, u8 platz, u8 figur, u8 w) {
     weiter = s + w;
     if (weiter < n) return !eigene_auf(l, platz, BAHN, weiter);
     ziel = weiter - n;
-    if (ziel >= ZIEL_LAENGE) return !l->genau;
+    // Überschießen: nur ohne genaues Einrücken und nur aufs freie letzte Zielfeld
+    if (ziel >= ZIEL_LAENGE) {
+      if (l->genau) return 0;
+      return !eigene_auf(l, platz, ZIEL, ZIEL_LAENGE - 1);
+    }
     if (eigene_auf(l, platz, ZIEL, ziel)) return 0;
     if (l->genau) {
       for (k = 0; k < ziel; k++) {
@@ -132,7 +136,12 @@ static u8 beweglich(const Ludo *l, u8 platz, u8 figur, u8 w) {
     return 1;
   }
   ziel = s + w;
-  if (ziel >= ZIEL_LAENGE) return !l->genau;
+  // Im letzten Feld gibt es keinen Zug mehr; sonst nur aufs freie letzte Feld einrücken
+  if (ziel >= ZIEL_LAENGE) {
+    if (l->genau) return 0;
+    if (s >= ZIEL_LAENGE - 1) return 0;
+    return !eigene_auf(l, platz, ZIEL, ZIEL_LAENGE - 1);
+  }
   if (eigene_auf(l, platz, ZIEL, ziel)) return 0;
   if (l->genau) {
     for (k = s + 1; k <= ziel; k++) {

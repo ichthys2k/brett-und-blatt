@@ -2,6 +2,7 @@ import { ALL_BUB_NOTETYPES, addDeck, convertH5p, deckSummaries, exportTextFile, 
 import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsField, KnsInfoRow, KnsSection, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { exportApkg } from '../../lib/ankiPackage';
+import { h5pFilter } from '../../lib/h5pFilter';
 import { loadMedia } from '../../lib/ankiStore';
 import { currentArchiveLink, publishArchive, stopArchiveShare } from '../../lib/archiveShare';
 import { OWN } from '../../lib/collectionSource';
@@ -45,7 +46,7 @@ export function ConsoleTextImport({ onClose }: { onClose: () => void }) {
     if (/\.h5p$/i.test(chosen.name)) {
       try {
         const { unzipSync } = await import('fflate');
-        const result = convertH5p(unzipSync(new Uint8Array(await chosen.arrayBuffer())), `H5P::${chosen.name.replace(/\.h5p$/i, '')}`);
+        const result = convertH5p(unzipSync(new Uint8Array(await chosen.arrayBuffer()), { filter: h5pFilter() }), `H5P::${chosen.name.replace(/\.h5p$/i, '')}`);
         // Die Notiztypen von Brett & Blatt (Quizfrage u. a.) müssen in der Sammlung stehen, sonst findet der Import sie nicht.
         setCol((c) => ({ ...c, notetypes: [...c.notetypes, ...ALL_BUB_NOTETYPES.filter((n) => !c.notetypes.some((x) => x.id === n.id))] }));
         setH5pReport(`${result.notes} Karten aus „${result.title}“${result.license ? ` (${result.license})` : ''}.${result.skipped.length ? ` Übersprungen: ${result.skipped.map((x) => `${x.title}: ${x.reason}`).join('; ')}.` : ''}`);

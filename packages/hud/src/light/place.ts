@@ -53,6 +53,21 @@ export interface PlaceOptions {
   touchButtons?: number;
   /** Blick-Stick sichtbar (nur mit `touch`; Standard: wenn die Aufstellung ihn führt). */
   lookStick?: boolean;
+  /** Befehlskarte (H4): Befehle der vollsten Seite (1–9, Standard 6) und Seitenzahl (ab 2 eine Kopfzeile mit Blättern). */
+  commandSlots?: number;
+  commandPages?: number;
+}
+
+/** Maße der Befehlskarte aus Knopfgröße, Befehlen der vollsten Seite und Seitenzahl. */
+export function commandCardSize(button: number, slots = 6, pages = 1): { width: number; height: number; rows: number } {
+  const rows = Math.max(1, Math.ceil(Math.min(9, Math.max(1, slots)) / 3));
+  const head = pages > 1 ? HUD_MIN_TARGET + SLOT_GAP : 0;
+  return { width: 3 * button + 2 * SLOT_GAP, height: rows * button + (rows - 1) * SLOT_GAP + head, rows };
+}
+
+/** Knopfgröße der Befehlskarte je Form (wie Beutel- und Modusknopf). */
+export function commandButtonSize(form: HudForm): number {
+  return form === 'phone-portrait' || form === 'phone-landscape' ? 48 : form === 'tv' ? 72 : 56;
 }
 
 export interface PlaceResult {
@@ -236,10 +251,12 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('radialButton', 'right', 0.2),
       p('radialButton', 'top-right', 0, 0.22),
       p('keyLegend', 'bottom', 0, 0, true),
+      // Befehlskarte links über dem Bewegen-Stick (rechts liegen schon drei Daumenknöpfe), die Auswahl darüber (H5 #1808);
+      // beide vor Statusleisten und Ereignisband, damit bei großer Schrift das Band Zeilen abgibt.
+      p('commandCard', 'bottom-left', 0, 0.3),
+      p('selection', 'bottom-left', 0, 0.3),
       p('status', 'top-left', 0, 0.15),
       p('feed', 'top-left', 0, 0.16),
-      p('commandCard', 'bottom-right', 0, 0.5),
-      p('selection', 'bottom-left', 0, 0.5),
     ],
   },
   'phone-landscape': {
@@ -252,8 +269,11 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('touchLook', 'bottom', 0.5),
       p('crosshair', 'center'),
       p('menuButton', 'top-left'),
-      p('minimap', 'top-right'),
       p('goal', 'top'),
+      // Auswahl (H5 #1808) vor Statusleisten und Band: bei wenig Höhe gibt das Band Zeilen ab oder weicht nach rechts aus.
+      p('selection', 'top-left', 0, 0.2),
+      p('selection', 'bottom', 0.1, 0.3),
+      p('selection', 'top', 0, 0.12),
       p('status', 'top-left', 0.15),
       p('status', 'top-left', 0, 0.2),
       p('hotbar', 'bottom-left', 0.5),
@@ -268,8 +288,13 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('feed', 'top-right', 0, 0.16),
       p('feed', 'top', 0, 0.16),
       p('feed', 'top', -0.4, 0.3),
+      // Befehlskarte unten in der Mitte zwischen den Sticks (außerhalb beider Daumenzonen, H5 #1808).
+      p('commandCard', 'bottom'),
       p('commandCard', 'right', 0, -0.3),
-      p('selection', 'top-left', 0, 0.2),
+      // Minikarte neben der Knopfreihe oben rechts (Reaktionen, Modus, Beutel), damit die Reihe nicht nach unten rückt.
+      p('minimap', 'top', 0.3),
+      p('minimap', 'top', 0, 0.3),
+      p('minimap', 'left'),
     ],
   },
 };
@@ -365,10 +390,13 @@ function sizeOf(widget: HudWidgetKind, form: HudForm, w: number, m: HudInsets, f
       const cluster = thumbCluster(options.touchButtons ?? THUMB_MAX_BUTTONS, f);
       return { width: cluster.width, height: cluster.height, target: Math.min(...cluster.buttons.map((b) => 2 * b.r)) };
     }
-    case 'commandCard':
-      return { width: 3 * button + 2 * SLOT_GAP, height: 2 * button + SLOT_GAP, target: button };
+    case 'commandCard': {
+      const card = commandCardSize(button, options.commandSlots, options.commandPages);
+      return { width: card.width, height: card.height, target: button };
+    }
     case 'selection':
-      return { width: Math.min(260, inner), height: Math.round(text * 1.3 * 2 + 16), target: 0 };
+      // H5 (#1808): eine Zeile mit den Namen der Auswahl, darunter die Knöpfe der Kontrollgruppen (fünf zu je 44 px).
+      return { width: Math.min(260, inner), height: Math.round(text * 1.3) + HUD_MIN_TARGET + 22, target: HUD_MIN_TARGET };
   }
 }
 

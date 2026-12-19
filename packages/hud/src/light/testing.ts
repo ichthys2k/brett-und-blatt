@@ -1,7 +1,11 @@
 import { Rng } from '@brett-und-blatt/engine';
 import { INPUT_DEVICES, MAX_HOTBAR_SLOTS, MAX_TOUCH_ACTIONS, bindingsFor, hintFor, isReservedInput, resolveHotbar, type ActionDef, type InputDevice } from './actions';
 import { countOf, createContainer } from './containers';
-import { applyEnvelope, applyIntent, baseOf, createIntentSession, type HudIntent, type IntentEnvelope } from './intents';
+import { applyEnvelope, applyIntent, baseOf, createIntentSession, runCraftQueue, type HudIntent, type IntentEnvelope } from './intents';
+import { MAX_CARD_COMMANDS } from './layout';
+import { MAX_CONTROL_GROUPS } from './select';
+import { MAX_RECIPE_SECONDS, createCraftQueue, recipeSeconds, type CraftQueue } from './recipes';
+import { createSharedClient, createSharedState, hostContainerIds, hostReceive, predictShared, preparePeerIntent, receiveGive, receiveShared, submitShared, type SharedClient } from './shared';
 import { CONTAINER_ID_PATTERN, ID_PATTERN, POUCH_MAX, stackLimit, defOf, type Container, type ContainerId, type Containers, type ItemId } from './items';
 import type { HudSpec } from './layout';
 import { SHARED_ITEMS } from './pass';
@@ -16,7 +20,13 @@ import { xrPanelProblems } from './panels';
  */
 
 /** Wörter, die Druck machen (gleiche Liste wie `PRESSURE_WORDS` in `packages/quests`, der Test hält beide gleich). */
-export const HUD_PRESSURE_WORDS = ['nur noch', 'verlierst', 'verpasst', 'letzte chance', 'beeil', 'verfällt', 'verfaellt', 'countdown'] as const;
+export const HUD_PRESSURE_WORDS = ['nur noch', 'verlierst', 'verpasst', 'letzte chance', 'beeil', 'verfällt', 'verfaellt', 'countdown', 'zeit läuft', 'tickt', 'abgelaufen', 'game over', 'versagt'] as const;
+
+/**
+ * Wörter, die Gewalt meinen (Leitplanke 5, H5 #1808): „Strategie“ heißt hier Helfer schicken (sammeln, bringen, hingehen),
+ * „Zielspiel“ Wasserspritze und Farbkleckse; HUD-Texte nennen weder Kampf noch Waffen.
+ */
+export const HUD_VIOLENCE_WORDS = ['töte', 'töten', 'waffe', 'schieß', 'schiess', 'erschie', 'munition', 'kampf', 'kämpf', 'angriff', 'angreif', 'blut', 'feind', 'zerstör'] as const;
 
 const EMOJI = /\p{Extended_Pictographic}/u;
 
@@ -53,6 +63,8 @@ function checkText(where: string, text: string | undefined): void {
   const t = text.toLowerCase();
   const bad = HUD_PRESSURE_WORDS.filter((w) => t.includes(w));
   if (bad.length > 0) fail(`${where}: Druckwort ${bad.join(', ')} in „${text}“`);
+  const violent = HUD_VIOLENCE_WORDS.filter((w) => t.includes(w));
+  if (violent.length > 0) fail(`${where}: Gewaltwort ${violent.join(', ')} in „${text}“ (Leitplanke 5)`);
 }
 
 /** Aktion sichtbar auf dem Bildschirm (Leistenplatz, Daumenknopf, Beutel-/Modus-/Menü-/Radialknopf, Befehlskarte, Knopf im Ereignisband)? */
@@ -62,9 +74,16 @@ function visiblePlace(spec: HudSpec, action: ActionDef): string | null {
   if (action.id === 'bag' && spec.widgets.includes('bagButton')) return 'bagButton';
   if (action.id === 'mode' && spec.widgets.includes('modeButton')) return 'modeButton';
   if (action.id === 'radial' && spec.widgets.includes('radialButton')) return 'radialButton';
+  // Antippen der Minikarte öffnet die große Karte (H5 #1808).
+  if (action.id === 'map' && spec.widgets.includes('minimap')) return 'minimap';
   if (action.prompt && spec.widgets.includes('feed')) return 'feed';
   if (action.group === 'menu' && spec.widgets.includes('menuButton')) return 'menuButton';
-  if ((action.group === 'command' || action.group === 'build') && spec.widgets.includes('commandCard')) return 'commandCard';
+  if (spec.widgets.includes('commandCard')) {
+    // Mit Befehlskarten (H4) zählt nur, was auf einer Seite steht; ohne sie wie bisher die Gruppen Befehl und Bauen.
+    if (spec.commandCards?.length) {
+      if (spec.commandCards.some((card) => card.pages.some((page) => page.commands.includes(action.id)))) return 'commandCard';
+    } else if (action.group === 'command' || action.group === 'build') return 'commandCard';
+  }
   return null;
 }
 
@@ -105,13 +124,13 @@ function checkShape(spec: HudSpec, containers: Containers, step: number): void {
   if (JSON.stringify(JSON.parse(JSON.stringify(containers))) !== JSON.stringify(containers)) fail(`Schritt ${step}: Behälter sind kein gültiges JSON`);
 }
 
-/** Zufälliger Zugvorschlag über die Behälter, Gegenstände und Rezepte der Welt. */
-function randomIntent(rng: Rng, spec: HudSpec, containers: Containers): HudIntent {
+/** Zufälliger Zugvorschlag über die Behälter, Gegenstände und Rezepte der Welt (mit Abbrechen von Aufträgen, H4). */
+function randomIntent(rng: Rng, spec: HudSpec, containers: Containers, queue?: CraftQueue): HudIntent {
   const ids = Object.keys(containers);
   const items = spec.items.map((i) => i.id);
   const slotOf = (id: ContainerId) => ({ container: id, index: rng.int(Math.max(1, containers[id]!.slots.length + 1)) });
   const someCount = () => (rng.chance(0.3) ? undefined : 1 + rng.int(rng.chance(0.2) ? 200 : 12));
-  switch (rng.int(9)) {
+  switch (rng.int(10)) {
     case 0:
     case 1:
       return { type: 'move', from: slotOf(rng.pick(ids)), to: slotOf(rng.pick(ids)), count: someCount() };
@@ -130,23 +149,120 @@ function randomIntent(rng: Rng, spec: HudSpec, containers: Containers): HudInten
       return { type: 'sort', container: rng.pick(ids) };
     case 7:
       return { type: 'consume', from: [rng.pick(ids)], item: rng.pick(items), count: 1 + rng.int(6), reason: 'probe' };
+    case 8:
+      if (queue && queue.next > 1) return { type: 'cancelCraft', job: 1 + rng.int(queue.next) };
+      return { type: 'sort', container: rng.pick(ids) };
     default:
       return { type: 'grant', to: [rng.pick(ids)], stacks: [{ item: rng.pick(items), count: 1 + rng.int(rng.chance(0.1) ? POUCH_MAX : 30) }], reason: 'probe' };
   }
 }
 
+type Delta = Record<ItemId, number>;
+
+function addDelta(delta: Delta, item: ItemId, n: number): void {
+  delta[item] = (delta[item] ?? 0) + n;
+}
+
 /** Erwartete Änderung der Summen je Art durch einen angenommenen Vorschlag. */
-function expectedDelta(spec: HudSpec, intent: HudIntent, events: readonly { kind: string; item?: string; count?: number }[]): Record<ItemId, number> {
-  const delta: Record<ItemId, number> = {};
-  const add = (item: ItemId, n: number) => void (delta[item] = (delta[item] ?? 0) + n);
+function expectedDelta(spec: HudSpec, intent: HudIntent, events: readonly { kind: string; item?: string; count?: number }[], queue: CraftQueue): Delta {
+  const delta: Delta = {};
   if (intent.type === 'craft') {
     const r = spec.recipes!.find((x) => x.id === intent.recipe)!;
-    for (const n of r.needs) add(n.item, -n.count * intent.times);
-    for (const m of r.makes) add(m.item, m.count * intent.times);
-  } else if (intent.type === 'grant') for (const s of intent.stacks) add(s.item, s.count);
-  else if (intent.type === 'consume') add(intent.item, -intent.count);
-  else if (intent.type === 'drop') for (const e of events) if (e.kind === 'dropped') add(e.item!, -e.count!);
+    for (const n of r.needs) addDelta(delta, n.item, -n.count * intent.times);
+    // Mit Herstellungszeit kommt das Ergebnis erst über die Warteschlange.
+    if (recipeSeconds(r) === 0) for (const m of r.makes) addDelta(delta, m.item, m.count * intent.times);
+  } else if (intent.type === 'cancelCraft') {
+    const job = queue.jobs.find((j) => j.id === intent.job)!;
+    const r = spec.recipes!.find((x) => x.id === job.recipe)!;
+    for (const n of r.needs) addDelta(delta, n.item, n.count * job.times);
+  } else if (intent.type === 'grant') for (const st of intent.stacks) addDelta(delta, st.item, st.count);
+  else if (intent.type === 'consume') addDelta(delta, intent.item, -intent.count);
+  else if (intent.type === 'drop') for (const e of events) if (e.kind === 'dropped') addDelta(delta, e.item!, -e.count!);
   return delta;
+}
+
+/** Schritt der Folge für den Gleichstand: ein Umschlag oder ein Lauf der Warteschlange. */
+type Step = { env: IntentEnvelope } | { run: number };
+
+/** Zwei Gäste und eine Raumleitung über geteilte Behälter (H4): zufällige Vorschläge, verzögerte Zustellung, Gleichstand am Ende. */
+function sharedConvergence(spec: HudSpec, seed: string, steps: number): void {
+  const shared = hostContainerIds(spec);
+  if (shared.length === 0) return;
+  const rng = Rng.fromSeed(seed, 'geteilt');
+  const items = spec.items.map((i) => i.id);
+  const all = initialContainers(spec);
+  const hostOnly: Record<ContainerId, Container> = {};
+  for (const id of shared) hostOnly[id] = all[id]!;
+  const localIds = Object.keys(all).filter((id) => !shared.includes(id));
+  // Jeder Gast startet mit einem kleinen Vorrat in seinen eigenen Behältern.
+  const guests = ['g1', 'g2'].map((me) => {
+    let local: Containers = {};
+    for (const id of localIds) local = { ...local, [id]: all[id]! };
+    for (const item of items.slice(0, 4)) local = receiveGive(local, spec.items, localIds, [{ item, count: 5 + rng.int(20) }]).local;
+    return { me, local, client: createSharedClient(createSharedState(hostOnly)) as SharedClient, inbox: [] as unknown[] };
+  });
+  let host = createSharedState(hostOnly);
+  const toHost: { from: string; msg: unknown }[] = [];
+  const sum = (): Record<ItemId, number> => {
+    const lists: Container[] = [...Object.values(host.containers), ...guests.flatMap((g) => Object.values(g.local))];
+    const out: Record<ItemId, number> = {};
+    for (const item of items) out[item] = countOf(lists, item);
+    return out;
+  };
+  const before = sum();
+  const deliverHost = () => {
+    const next = toHost.shift();
+    if (!next) return;
+    const r = hostReceive(host, spec.items, spec, next.from, next.msg);
+    host = r.state;
+    if (r.sync) for (const g of guests) g.inbox.push(r.sync);
+  };
+  const deliverGuest = (g: (typeof guests)[number]) => {
+    const sync = g.inbox.shift();
+    if (!sync) return;
+    const r = receiveShared(g.client, sync as Parameters<typeof receiveShared>[1], g.me);
+    g.client = r.client;
+    for (const ack of r.acks) {
+      const back = receiveGive(g.local, spec.items, localIds, ack.give);
+      if (back.rest.length > 0) fail(`Gast ${g.me}: Rückgabe passt nicht (${JSON.stringify(back.rest)})`);
+      g.local = back.local;
+    }
+  };
+  for (let step = 0; step < steps; step += 1) {
+    const g = guests[rng.int(guests.length)]!;
+    const view: Containers = { ...g.local, ...predictShared(g.client, spec.items, spec).containers };
+    const intent = randomIntent(rng, spec, view);
+    // Herstellen verändert die Summen absichtlich (eigene Prüfung oben); hier zählt nur Umschlagen.
+    if (intent.type !== 'consume' && intent.type !== 'grant' && intent.type !== 'cancelCraft' && intent.type !== 'craft') {
+      const prepared = preparePeerIntent(intent, g.local, spec.items, spec);
+      if ('intent' in prepared) {
+        const sent = submitShared(g.client, spec.items, spec, g.me, prepared.intent, prepared.carry, step);
+        if ('msg' in sent) {
+          g.client = sent.client;
+          g.local = prepared.local;
+          toHost.push({ from: g.me, msg: JSON.parse(JSON.stringify(sent.msg)) });
+          // Manchmal kommt ein Umschlag doppelt an (Wiederholung).
+          if (rng.chance(0.1)) toHost.push({ from: g.me, msg: JSON.parse(JSON.stringify(sent.msg)) });
+        }
+      }
+    }
+    // Verzögerte Zustellung in zufälliger Reihenfolge (je Weg geordnet).
+    for (let k = rng.int(3); k > 0; k -= 1) {
+      if (rng.chance(0.5)) deliverHost();
+      else deliverGuest(rng.pick(guests));
+    }
+  }
+  while (toHost.length > 0 || guests.some((g) => g.inbox.length > 0)) {
+    deliverHost();
+    for (const g of guests) while (g.inbox.length > 0) deliverGuest(g);
+  }
+  const hostJson = JSON.stringify(host.containers);
+  for (const g of guests) {
+    if (g.client.pending.length > 0) fail(`Gast ${g.me}: ${g.client.pending.length} Umschläge ohne Bescheid`);
+    if (JSON.stringify(predictShared(g.client, spec.items, spec).containers) !== hostJson) fail(`Gast ${g.me} und Raumleitung sind auseinandergelaufen`);
+  }
+  const after = sum();
+  for (const item of items) if (after[item] !== before[item]) fail(`Geteilte Behälter: ${item} ${before[item]} → ${after[item]} (etwas ging verloren oder entstand doppelt)`);
 }
 
 /** Vertragsprüfungen für die `HudSpec` einer Welt. */
@@ -166,6 +282,9 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
         unique('Modi', spec.modes.map((m) => m.id), ID_PATTERN);
         unique('Rezepte', (spec.recipes ?? []).map((r) => r.id), ID_PATTERN);
         unique('Kategorien', spec.categories.map((c) => c.id), ID_PATTERN);
+        unique('Stationen', (spec.stations ?? []).map((c) => c.id), ID_PATTERN);
+        unique('Befehlskarten', (spec.commandCards ?? []).map((c) => c.id), ID_PATTERN);
+        for (const card of spec.commandCards ?? []) unique(`Seiten der Befehlskarte ${card.id}`, card.pages.map((p) => p.id), ID_PATTERN);
         if (spec.modes.length === 0) fail('Mindestens ein Modus (Startmodus) fehlt');
         for (const c of spec.containers) {
           if (c.form === 'grid' && !(Number.isInteger(c.size) && c.size >= 1 && c.size <= 200)) fail(`Behälter ${c.id}: Platzzahl ${c.size}`);
@@ -197,15 +316,27 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
         }
         for (const m of spec.modes) checkText(`Modus ${m.id}`, m.label);
         for (const r of spec.recipes ?? []) checkText(`Rezept ${r.id}`, r.name);
+        for (const st of spec.stations ?? []) checkText(`Station ${st.id}`, st.label);
+        if (spec.selection) {
+          checkText('Auswahl', spec.selection.label);
+          checkText('Auswahl.unit', spec.selection.unit);
+        }
+        for (const card of spec.commandCards ?? []) {
+          checkText(`Befehlskarte ${card.id}`, card.label);
+          for (const page of card.pages) checkText(`Seite ${card.id}/${page.id}`, page.label);
+        }
       },
     },
     {
-      name: 'HUD 3: Rezepte nennen nur Bekanntes und vermehren nichts aus dem Nichts',
+      name: 'HUD 3: Rezepte nennen nur Bekanntes (Gegenstände, Stationen), haben gültige Zeiten und vermehren nichts aus dem Nichts',
       run: () => {
         const items = new Set(spec.items.map((i) => i.id));
         const recipes = spec.recipes ?? [];
+        const stations = new Set((spec.stations ?? []).map((st) => st.id));
         for (const r of recipes) {
           if (r.needs.length === 0 || r.makes.length === 0) fail(`Rezept ${r.id}: braucht Zutaten und Ergebnis`);
+          if (r.station !== undefined && !stations.has(r.station)) fail(`Rezept ${r.id}: Station „${r.station}“ fehlt in stations`);
+          if (r.seconds !== undefined && !(typeof r.seconds === 'number' && Number.isFinite(r.seconds) && r.seconds >= 0 && r.seconds <= MAX_RECIPE_SECONDS)) fail(`Rezept ${r.id}: Zeit ${r.seconds} s`);
           for (const x of [...r.needs, ...r.makes]) {
             if (!items.has(x.item)) fail(`Rezept ${r.id}: unbekannter Gegenstand ${x.item}`);
             if (!Number.isInteger(x.count) || x.count < 1) fail(`Rezept ${r.id}: Anzahl ${x.count}`);
@@ -258,6 +389,29 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
           }
         }
         for (const b of spec.bindings) if (!actions.has(b.action)) fail(`Bindung ${b.input}: unbekannte Aktion ${b.action}`);
+        // Befehlskarten (H4): je Seite 1–9 bekannte Befehle, keiner doppelt auf einer Seite; Modi nennen nur vorhandene Karten.
+        const cards = new Set((spec.commandCards ?? []).map((c) => c.id));
+        for (const card of spec.commandCards ?? []) {
+          if (card.pages.length === 0) fail(`Befehlskarte ${card.id}: keine Seite`);
+          for (const page of card.pages) {
+            if (page.commands.length < 1 || page.commands.length > MAX_CARD_COMMANDS) fail(`Befehlskarte ${card.id}/${page.id}: ${page.commands.length} Befehle`);
+            if (new Set(page.commands).size !== page.commands.length) fail(`Befehlskarte ${card.id}/${page.id}: Befehl doppelt`);
+            for (const a of page.commands) if (!actions.has(a)) fail(`Befehlskarte ${card.id}/${page.id}: unbekannte Aktion ${a}`);
+          }
+        }
+        for (const m of spec.modes) if (m.commandCard && !cards.has(m.commandCard)) fail(`Modus ${m.id}: unbekannte Befehlskarte ${m.commandCard}`);
+        if ((spec.commandCards?.length ?? 0) > 0 && !spec.widgets.includes('commandCard')) fail('Befehlskarten ohne Baustein commandCard');
+        if (spec.statusBars !== undefined && !(Number.isInteger(spec.statusBars) && spec.statusBars >= 1 && spec.statusBars <= 3)) fail(`statusBars: ${spec.statusBars} (1–3)`);
+        // Auswahl (H5 #1808): nur mit Baustein, 0–9 Kontrollgruppen, Kreis mit gültigem Halbmesser, bekannte Modi.
+        const sel = spec.selection;
+        if (spec.widgets.includes('selection') && !sel) fail('Baustein selection ohne HudSpec.selection');
+        if (sel) {
+          if (!spec.widgets.includes('selection')) fail('HudSpec.selection ohne Baustein selection');
+          if (!Number.isInteger(sel.groups) || sel.groups < 0 || sel.groups > MAX_CONTROL_GROUPS) fail(`Auswahl: ${sel.groups} Kontrollgruppen`);
+          if (!(Number.isFinite(sel.circleRadius) && sel.circleRadius > 0 && sel.circleRadius <= 50)) fail(`Auswahl: Kreis-Halbmesser ${sel.circleRadius}`);
+          if (!sel.label.trim() || !sel.unit.trim()) fail('Auswahl: Name oder Einheit fehlt');
+          for (const id of sel.modes ?? []) if (!spec.modes.some((m) => m.id === id)) fail(`Auswahl: unbekannter Modus ${id}`);
+        }
       },
     },
     {
@@ -265,7 +419,8 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
       run: () => {
         for (const a of spec.actions) {
           const visible = visiblePlace(spec, a);
-          const inHotbar = visible === 'hotbar';
+          // Leistenplätze und Befehlskarte (Ziffern 1–9, am Controller LB/RB und Auslösen) zählen auf jedem Gerät.
+          const inHotbar = visible === 'hotbar' || visible === 'commandCard';
           for (const device of INPUT_DEVICES) {
             // Maus und Tastatur sind am Desktop eine Bedienung (Abschnitt 4.2); mit VR-Händen ersetzt Teleport Springen, Sprinten
             // und den Hecht (am VR-Controller liegt der Hecht seit H3 #1806 auf dem Griff rechts).
@@ -288,6 +443,18 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
       name: 'HUD 6: keine doppelt belegte Eingabe je Modus und Gerät, Plattform-Tasten bleiben frei',
       run: () => {
         for (const b of spec.bindings) if (isReservedInput(b.input)) fail(`Bindung ${b.action}: ${b.input} gehört der Plattform`);
+        // Kontrollgruppen (H5) belegen die Ziffern 1 … groups in ihren Modi: dort keine Leiste und keine Ziffer-Bindung.
+        const sel = spec.selection;
+        if (sel && sel.groups > 0) {
+          for (const m of spec.modes) {
+            if (sel.modes && !sel.modes.includes(m.id)) continue;
+            if (m.hotbar) fail(`Modus ${m.id}: Leiste und Kontrollgruppen teilen sich die Ziffern`);
+            for (const b of bindingsFor(spec, m.id, 'keyboard')) {
+              const digit = /^key:Digit([1-9])$/.exec(b.input);
+              if (digit && Number(digit[1]) <= sel.groups) fail(`Modus ${m.id}: ${b.input} gehört der Kontrollgruppe ${digit[1]}`);
+            }
+          }
+        }
         for (const m of spec.modes) {
           for (const device of INPUT_DEVICES) {
             const seen = new Map<string, string>();
@@ -323,6 +490,9 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
         const slots = Math.max(1, ...spec.hotbars.map((h) => h.slots.length));
         const touchButtons = Math.max(1, ...spec.modes.map((m) => m.touchActions.length));
         const thumbs = spec.widgets.includes('touchActions') || spec.widgets.includes('touchMove');
+        const pages = (spec.commandCards ?? []).flatMap((c) => c.pages);
+        const commandSlots = Math.max(1, ...pages.map((p) => p.commands.length));
+        const commandPages = Math.max(1, ...(spec.commandCards ?? []).map((c) => c.pages.length));
         for (const probe of LAYOUT_PROBES) {
           for (const fontScale of probe.fonts ?? [1, 2]) {
             for (const prefs of HUD_PREF_VARIANTS) {
@@ -333,6 +503,9 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
                 prefs,
                 touchButtons,
                 lookStick: spec.widgets.includes('touchLook'),
+                commandSlots,
+                commandPages,
+                statusBars: spec.statusBars ?? 1,
               });
               const problems = layoutProblems(result, probe.width, probe.height, probe.safe, wanted);
               if (probe.touch && thumbs) problems.push(...thumbProblems(result, probe.width, probe.height, probe.safe, touchButtons));
@@ -343,36 +516,66 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
       },
     },
     {
-      name: 'HUD 9: Erhaltung, Ablehnung ohne Wirkung und Gleichstand bei Gast und Raumleitung',
+      name: 'HUD 9: Erhaltung, Ablehnung ohne Wirkung, Warteschlange und Gleichstand bei Gast und Raumleitung (auch über geteilte Behälter)',
       run: () => {
         if (spec.containers.length === 0) return;
         const rng = Rng.fromSeed(seed, 'hud');
         const items = spec.items.map((i) => i.id);
         let containers: Containers = initialContainers(spec);
-        const envelopes: IntentEnvelope[] = [];
+        let queue: CraftQueue = createCraftQueue();
+        const seq: Step[] = [];
+        const check = (step: number, what: string, sums: Record<ItemId, number>, next: Containers, delta: Delta) => {
+          const after = totals(next, items);
+          for (const item of items) {
+            if (after[item] !== sums[item]! + (delta[item] ?? 0)) fail(`Schritt ${step} (${what}): ${item} ${sums[item]} → ${after[item]}, erwartet ${sums[item]! + (delta[item] ?? 0)}`);
+          }
+          checkShape(spec, next, step);
+        };
         for (let step = 0; step < steps; step += 1) {
-          const intent = randomIntent(rng, spec, containers);
+          const intent = randomIntent(rng, spec, containers, queue);
           const envelope: IntentEnvelope = { seq: step + 1, by: 'p0', base: baseOf(containers), intent };
-          envelopes.push(envelope);
+          seq.push({ env: envelope });
           const before = JSON.stringify(containers);
           const sums = totals(containers, items);
-          const result = applyIntent(containers, spec.items, spec, envelope);
+          const result = applyIntent(containers, spec.items, spec, envelope, { queue });
           if (!result.ok) {
             if (JSON.stringify(containers) !== before) fail(`Schritt ${step}: Ablehnung ${result.reason} hat den Zustand verändert`);
-            continue;
+          } else {
+            check(step, intent.type, sums, result.containers, expectedDelta(spec, intent, result.events, queue));
+            containers = result.containers;
+            if (result.queue) queue = result.queue;
           }
-          const delta = expectedDelta(spec, intent, result.events);
-          const after = totals(result.containers, items);
-          for (const item of items) {
-            if (after[item] !== sums[item]! + (delta[item] ?? 0)) fail(`Schritt ${step} (${intent.type}): ${item} ${sums[item]} → ${after[item]}, erwartet ${sums[item]! + (delta[item] ?? 0)}`);
+          // Warteschlange läuft (H4): fertige Aufträge legen genau ihr Ergebnis ab, volle Behälter halten den Auftrag zurück.
+          if (queue.jobs.length > 0 && rng.chance(0.3)) {
+            const dt = rng.int(40) / 10;
+            seq.push({ run: dt });
+            const sumsRun = totals(containers, items);
+            const run = runCraftQueue(containers, spec.items, spec, queue, dt);
+            const left = new Set(run.queue.jobs.map((j) => j.id));
+            const delta: Delta = {};
+            for (const job of queue.jobs) {
+              if (left.has(job.id)) continue;
+              const r = spec.recipes!.find((x) => x.id === job.recipe)!;
+              for (const m of r.makes) addDelta(delta, m.item, m.count * job.times);
+            }
+            check(step, 'Warteschlange', sumsRun, run.containers, delta);
+            containers = run.containers;
+            queue = run.queue;
           }
-          checkShape(spec, result.containers, step);
-          containers = result.containers;
         }
         // Gleichstand: Raumleitung bekommt jeden Umschlag, der Gast zusätzlich doppelte; beide enden gleich.
-        let host = createIntentSession(initialContainers(spec));
-        let guest = createIntentSession(initialContainers(spec));
-        for (const env of envelopes) {
+        let host = createIntentSession(initialContainers(spec), createCraftQueue());
+        let guest = createIntentSession(initialContainers(spec), createCraftQueue());
+        for (const st of seq) {
+          if ('run' in st) {
+            for (const side of [host, guest]) {
+              const run = runCraftQueue(side.containers, spec.items, spec, side.queue!, st.run);
+              side.containers = run.containers;
+              side.queue = run.queue;
+            }
+            continue;
+          }
+          const env = st.env;
           host = applyEnvelope(host, spec.items, spec, env).session;
           guest = applyEnvelope(guest, spec.items, spec, env).session;
           const again = applyEnvelope(guest, spec.items, spec, env);
@@ -380,6 +583,9 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
         }
         if (JSON.stringify(host.containers) !== JSON.stringify(guest.containers)) fail('Gast und Raumleitung sind auseinandergelaufen');
         if (JSON.stringify(host.containers) !== JSON.stringify(containers)) fail('Sitzung und Einzelanwendung sind auseinandergelaufen');
+        if (JSON.stringify(host.queue) !== JSON.stringify(queue)) fail('Warteschlangen sind auseinandergelaufen');
+        // Geteilte Behälter (`authority: 'host'`, H4): zwei Gäste, Vorhersage, Rücknahme und Gleichstand.
+        sharedConvergence(spec, seed, Math.min(steps, 400));
       },
     },
     {

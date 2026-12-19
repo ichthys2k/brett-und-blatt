@@ -1,4 +1,4 @@
-import { isBlockedText, learnItemsOf, withoutScheduling, type ApkgData } from '@brett-und-blatt/engine';
+import { APKG_MAX_BYTES, isBlockedText, learnItemsOf, withoutScheduling, type ApkgData } from '@brett-und-blatt/engine';
 import { PUBLIC_LICENSE, PUBLIC_PACK_MAX_BYTES, type PublicListing, type PublicStatus } from '@brett-und-blatt/online';
 import { exportApkg, importApkg } from './ankiPackage';
 import { loadPack, savePack } from './ankiStore';
@@ -48,7 +48,11 @@ export async function fetchPublicFile(id: string, operatorKey?: string): Promise
   const response = await fetch(`${GAME_SERVER}/${path}`, operatorKey ? { headers: { Authorization: `Bearer ${operatorKey}` } } : {}).catch(() => null);
   if (!response) throw new Error(NO_CONNECTION);
   if (!response.ok) throw new Error(response.status === 404 ? 'Das Paket gibt es nicht mehr.' : 'Das Paket ließ sich nicht laden.');
-  return new Uint8Array(await response.arrayBuffer());
+  // Größe schon vor dem Lesen prüfen, damit ein falsch begrenzender Server den Tab nicht füllt (WEB-K-9).
+  if (Number(response.headers.get('content-length') ?? 0) > APKG_MAX_BYTES + 4096) throw new Error('Das Paket ist zu groß.');
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (bytes.length > APKG_MAX_BYTES + 4096) throw new Error('Das Paket ist zu groß.');
+  return bytes;
 }
 
 const plain = (html: string): string => html.replace(/\{\{c\d+::([\s\S]*?)(?:::[\s\S]*?)?\}\}/g, '[$1]').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();

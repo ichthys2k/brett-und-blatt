@@ -1,3 +1,4 @@
+import { withHubNames } from './dreiD';
 import { OnlineSession, PROTOCOL_VERSION, type AfterGameInfo, type ClientMessage, type GameMessage, type OpenRoomListing, type OpenRoomsMessage, type Reaction, type RoomMessage, type ServerMessage } from '@brett-und-blatt/online';
 import { ENCOUNTER_TTL_MS, encounterKind } from '@brett-und-blatt/engine';
 import { figureReduced, type SoundName } from '@brett-und-blatt/ui';
@@ -30,11 +31,12 @@ export function onlineErrorKey(error: unknown): 'online.tooMany' | 'online.serve
   return error instanceof TooManyAttemptsError ? 'online.tooMany' : 'online.serverError';
 }
 
-export async function createRoom(options?: { isPublic?: boolean; world?: boolean }): Promise<string> {
+/** `hub`: Kennung eines 3D-Spiels (Welt-Id oder `rumpelpfad`); öffentliche Räume mit Kennung stehen in der Liste offener Runden. */
+export async function createRoom(options?: { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean }): Promise<string> {
   const response = await fetch(`${GAME_SERVER}/rooms`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ isPublic: options?.isPublic ?? true, ...(options?.world ? { world: true } : {}) }),
+    body: JSON.stringify({ isPublic: options?.isPublic ?? true, ...(options?.world ? { world: true } : {}), ...(options?.hub ? { hub: options.hub } : {}), ...(options?.voice ? { voice: true } : {}) }),
   });
   if (response.status === 429) throw new TooManyAttemptsError();
   if (!response.ok) throw new Error(`Server antwortet mit ${response.status}`);
@@ -115,7 +117,7 @@ export function watchOpenRooms(onRooms: (rooms: OpenRoomListing[]) => void): () 
 /** Offene Runden live; null, solange noch keine Liste angekommen ist. */
 export function useOpenRooms(): OpenRoomListing[] | null {
   const [rooms, setRooms] = useState<OpenRoomListing[] | null>(null);
-  useEffect(() => watchOpenRooms(setRooms), []);
+  useEffect(() => watchOpenRooms((list) => setRooms(list.map(withHubNames))), []);
   return rooms;
 }
 
@@ -248,6 +250,7 @@ export class RoomConnection {
 
   send(message: ClientMessage): void {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(message));
+    else if (message.type === 'move') this.state.game?.session.releaseWait(); // Zug ging verloren: Sperre aufheben (WEB-L-3)
   }
 
   /** Begegnung vorschlagen (`ask`) oder auf eine Anfrage antworten (`yes`/`no`, `peer` = Absender). */
@@ -302,7 +305,14 @@ export class RoomConnection {
       ws.send(JSON.stringify(hello));
     };
     ws.onmessage = (event) => {
-      if (typeof event.data === 'string') this.receive(JSON.parse(event.data) as ServerMessage);
+      if (typeof event.data !== 'string') return;
+      let message: ServerMessage;
+      try {
+        message = JSON.parse(event.data) as ServerMessage;
+      } catch {
+        return; // unlesbare Nachricht (z. B. Proxy-Fehlerseite) ignorieren
+      }
+      this.receive(message);
     };
     ws.onclose = () => {
       if (this.ws !== ws || this.stopped) return;
@@ -395,6 +405,8 @@ export class RoomConnection {
         // Veraltete Züge löst der Server selbst auf – kein Grund für eine Meldung.
         if (message.code === 'staleMove') return;
         if (message.code === 'protocol') return this.set({ status: 'outdated' });
+        // Kein neuer Spielstand folgt: sonst bliebe der Zug gesperrt (WEB-L-3).
+        if (message.code === 'illegalMove' || message.code === 'tooLate') this.state.game?.session.releaseWait();
         if (message.code === 'tooLate') {
           this.set({ notice: message.message });
           window.setTimeout(() => this.state.notice === message.message && this.set({ notice: null }), 1500);
@@ -453,7 +465,7 @@ export class RoomConnection {
     if (this.loadingGame === message.gameId) return;
     this.loadingGame = message.gameId;
     loadGame(message.gameId).then((loaded) => {
-      this.loadingGame = null;
+      if (this.loadingGame === message.gameId) this.loadingGame = null;
       const latest = this.pendingGame;
       this.pendingGame = null;
       if (!latest || latest.gameId !== loaded.info.id || this.stopped) return;
@@ -463,6 +475,10 @@ export class RoomConnection {
       if (latest.yourSeat !== null && latest.current.includes(latest.yourSeat)) {
         notifyTurn(loaded.info.name);
       }
+    }, () => {
+      // Laden gescheitert (Funkloch, Chunk nach Update weg): nächste Nachricht darf es erneut versuchen (WEB-L-2).
+      if (this.loadingGame === message.gameId) this.loadingGame = null;
+      this.set({ error: 'Das Spiel konnte nicht geladen werden. Bitte die Seite neu laden.' });
     });
   }
 }

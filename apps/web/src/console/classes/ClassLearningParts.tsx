@@ -1,3 +1,4 @@
+import { SUBTRACTION_METHODS, SUBTRACTION_METHOD_LABELS, type SubtractionMethod } from '@brett-und-blatt/engine';
 import type { ClassPack, ClassView } from '@brett-und-blatt/online';
 import { askConfirm, KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsField, KnsInfoRow, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsTextRow, KnsToggleRow } from '@brett-und-blatt/ui';
 import { useCallback, useEffect, useState } from 'react';
@@ -447,6 +448,33 @@ export function ConsoleDueLead({ code, view, apply }: { code: string; view: Clas
         </>
       )}
       {showLink && game && game !== 'none' && <LinkDialog title="Klassenspiel „Paare finden“" link={game.link} onClose={() => setShowLink(false)} />}
+    </KnsSection>
+  );
+}
+
+/**
+ * Subtraktionsverfahren der Klasse (#1839): Die Leitung legt eines fest, das für alle Mitglieder in allen Antwort-Werkzeugen gilt
+ * (vor ihrer persönlichen Wahl, nach dem Verfahren im Link einer Übung); „Keine Vorgabe“ lässt jedem seine eigene Wahl. Mitglieder
+ * sehen, womit die Klasse rechnet. Eine Einstellung der Klasse, keine Daten je Kind: kein Freigabe-Schalter nötig.
+ */
+export function ConsoleSubtractionClass({ view, apply }: { view: ClassView; apply: ClassApply }) {
+  const current = view.subtraction;
+  if (view.lead)
+    return (
+      <KnsSection title="➖ Schriftlich subtrahieren" hint="Das Verfahren, das alle in dieser Klasse beim schriftlichen Subtrahieren sehen – in jedem Lernspiel mit Rechenaufgaben. Es geht der persönlichen Einstellung vor; nur das Verfahren im Link einer Übung geht noch vor.">
+        <KnsChoiceRow
+          label="Verfahren der Klasse"
+          value={current ?? 'keine'}
+          choices={[{ value: 'keine', label: 'Keine Vorgabe (jeder wählt selbst)' }, ...SUBTRACTION_METHODS.map((m) => ({ value: m, label: SUBTRACTION_METHOD_LABELS[m] }))]}
+          onChange={(value) => void apply('configure', { subtraction: value === 'keine' ? null : (value as SubtractionMethod) })}
+          mode="dialog"
+        />
+      </KnsSection>
+    );
+  if (!current) return null;
+  return (
+    <KnsSection title="➖ Schriftlich subtrahieren">
+      <KnsInfoRow label="Deine Klasse rechnet mit" value={SUBTRACTION_METHOD_LABELS[current]} />
     </KnsSection>
   );
 }
