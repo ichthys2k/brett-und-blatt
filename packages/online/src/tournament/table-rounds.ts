@@ -1,4 +1,5 @@
-import type { FormatContext, TournamentFormatRules } from './formats';
+import { topThree, type FormatContext, type TournamentFormatRules } from './formats';
+import { scoredView } from './evening';
 import { seededShuffle } from './pairing';
 import type { MatchRoomRequest } from './online-play';
 import { READY_WINDOW_MS, TOURNAMENT_MIN_PLAYERS, type StandingRow, type TableGame, type TournamentSnapshot } from './types';
@@ -135,7 +136,7 @@ export const tablesFormat: TournamentFormatRules = {
   },
   needsWinner: () => false,
   mayChangeDone: () => true,
-  podium: (ctx) => tableStandings(ctx.s).slice(0, 3).map((row) => row.player),
+  podium: (ctx) => topThree(ctx, tableStandings(scoredView(ctx.s))),
 };
 
 // ---------------------------------------------------------------------------

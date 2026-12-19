@@ -36,6 +36,8 @@ export interface TournamentFormatRules {
   needsWinner(ctx: FormatContext, match: TournamentMatch): boolean;
   /** Darf ein schon entschiedenes Ergebnis noch geändert werden? */
   mayChangeDone(ctx: FormatContext, match: TournamentMatch): boolean;
+  /** Wird vor einem Berichtigen aufgerufen, wenn spätere Runden schon ausgelost sind: verwirft sie (sie werden neu ausgelost). */
+  rewind?(ctx: FormatContext, match: TournamentMatch): void;
   /** Plätze am Ende: Sieger, Zweiter, ggf. Dritter. */
   podium(ctx: FormatContext): string[];
 }
@@ -139,9 +141,10 @@ function bracketMayChange(ctx: FormatContext, match: TournamentMatch): boolean {
   return !ctx.s.matches.some((m) => m.status !== 'waiting' && m.slots.some((slot) => slot.from && 'match' in slot.from && slot.from.match === match.id));
 }
 
-/** Ein Gruppenergebnis darf sich ändern, solange die Gruppe offen ist oder noch niemand aus ihr im Baum steht. */
+/** Ein Gruppenergebnis darf sich ändern, solange keine Baumpartie mit einem Platz aus der Gruppe begonnen hat. */
 function groupMayChange(ctx: FormatContext, group: number): boolean {
-  return !ctx.groupSettled(group) || !ctx.s.matches.some((m) => m.slots.some((slot) => ((slot.from?.kind === 'groupPlace' && slot.from.group === group) || slot.from?.kind === 'bestThird') && slot.player !== null));
+  // Gesperrt erst, wenn eine Baumpartie mit einem Platz aus der Gruppe schon begonnen hat; wartende Partien lösen ihre Plätze neu auf.
+  return !ctx.s.matches.some((m) => m.status !== 'waiting' && m.slots.some((slot) => (slot.from?.kind === 'groupPlace' && slot.from.group === group) || slot.from?.kind === 'bestThird'));
 }
 
 /** Sieger oder Verlierer einer Partie als Platzliste (leer, wenn offen oder ohne Sieger). */
@@ -157,6 +160,27 @@ function knockoutPodium(ctx: FormatContext): string[] {
 }
 
 export const lastStage = (ctx: FormatContext) => Math.max(...ctx.s.matches.map((m) => m.stage));
+
+/** Die ersten drei der Tabelle ohne Zurückgezogene (einheitlich für alle Tabellenformen, TUR-6). */
+export function topThree(ctx: FormatContext, rows: { player: string }[]): string[] {
+  return rows.map((r) => r.player).filter((id) => !ctx.isWithdrawn(id)).slice(0, 3);
+}
+
+/**
+ * Rundenformen (Schweizer System, Last One Standing, Zufallspartner): Hat in der Folgerunde noch keine Partie ein
+ * Ergebnis oder läuft, darf die Runde davor berichtigt werden; die Folgerunde wird dann neu ausgelost (TUR-2).
+ */
+export function laterRoundsUntouched(ctx: FormatContext, stage: number): boolean {
+  if (ctx.s.stages.slice(stage + 1).some((st) => st.startedAt !== undefined)) return false;
+  return ctx.s.matches
+    .filter((m) => m.stage > stage)
+    .every((m) => (m.outcome ? m.outcome.bye === true : m.status === 'open' && m.roomCode === null && m.field === undefined && !m.readyAt.some((r) => r !== null) && !m.everReady.some(Boolean)));
+}
+
+/** Verwirft die Partien aller Runden nach `stage`; `advance` lost sie danach neu aus. */
+export function dropLaterRounds(ctx: FormatContext, stage: number): void {
+  ctx.s.matches = ctx.s.matches.filter((m) => m.stage <= stage);
+}
 
 // ---------------------------------------------------------------------------
 // WM-Form: Gruppen jeder gegen jeden, die zwei Besten in den Baum
@@ -311,8 +335,9 @@ const swiss: TournamentFormatRules = {
   },
   moreRounds: (ctx) => lastStage(ctx) + 1 < ctx.s.stages.length && ctx.s.players.filter((p) => !p.withdrawn).length >= 2,
   needsWinner: () => false,
-  mayChangeDone: (ctx, match) => match.stage === lastStage(ctx),
-  podium: (ctx) => ctx.overallTable().slice(0, 3).map((r) => r.player),
+  mayChangeDone: (ctx, match) => match.stage === lastStage(ctx) || laterRoundsUntouched(ctx, match.stage),
+  rewind: (ctx, match) => dropLaterRounds(ctx, match.stage),
+  podium: (ctx) => topThree(ctx, ctx.overallTable()),
 };
 
 // ---------------------------------------------------------------------------
@@ -351,7 +376,7 @@ const league: TournamentFormatRules = {
   needsWinner: () => false,
   // An einem Ligaergebnis hängt keine andere Partie.
   mayChangeDone: () => true,
-  podium: (ctx) => ctx.overallTable().slice(0, 3).map((r) => r.player),
+  podium: (ctx) => topThree(ctx, ctx.overallTable()),
 };
 
 /** Beginn und Abstand der Spieltage, wenn die Liga nach Kalender läuft. */

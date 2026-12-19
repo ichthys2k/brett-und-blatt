@@ -122,3 +122,14 @@ describe('Freie Wahl (S5b, #968)', () => {
     expect(() => checkTable(spec([{ kind: 'point', path: [s('karte', 0)], move: 0, set: { field: 'symbol', value: 1.5 } }]), [claim])).toThrow(/ganze Zahl/);
   });
 });
+
+describe('drop (Audit Runde 4, ANK-6)', () => {
+  it('Loslassen über einem unbeteiligten Einzelschritt-Ziel führt dessen Zug nicht aus', () => {
+    const actions = [
+      { kind: 'play-card', path: [{ zone: 'hand', at: 0 }, { zone: 'wahl', at: 0 }], move: 0 },
+      { kind: 'take', path: [{ zone: 'stapel', at: 0 }], move: 1 },
+    ] as never;
+    expect(drop(actions, { zone: 'hand', at: 0 }, { zone: 'stapel', at: 0 })).toBeNull();
+    expect(drop(actions, { zone: 'hand', at: 0 }, { zone: 'wahl', at: 0 })).toMatchObject({ kind: 'move' });
+  });
+});
