@@ -2,6 +2,7 @@ import type { SeatConfig } from '@brett-und-blatt/engine';
 import { learnOptionSummary } from '@brett-und-blatt/engine';
 import { topicKey, type QuestEvent } from '@brett-und-blatt/quests';
 import { passBook } from './passes';
+import { noteAnswers } from './classTaskProgress';
 import { countQuestEvents } from './questStore';
 
 /*
@@ -60,7 +61,9 @@ export function countLearnAnswers(input: {
   for (const target of learnAnswerTargets(input.seats, input.online)) {
     if (guestId !== undefined && (target.passId === null || target.passId === guestId)) continue;
     try {
-      countQuestEvents(target.passId, answerEventsFor(input.report(target.seat), input.options, input.at));
+      const events = answerEventsFor(input.report(target.seat), input.options, input.at);
+      countQuestEvents(target.passId, events);
+      noteAnswers(events);
     } catch {
       // Quests sind eine Zugabe und dürfen nie den Tisch stören.
     }
@@ -85,7 +88,10 @@ export function countKarteikastenAnswer(packName: string, ease: number, at = Dat
   if (passBook.activeIsGuest()) return;
   try {
     const event = karteikastenEvent(packName, ease, at);
-    if (event) countQuestEvents(null, [event]);
+    if (event) {
+      countQuestEvents(null, [event]);
+      noteAnswers([event]);
+    }
   } catch {
     // Quests sind eine Zugabe und dürfen das Lernen nie stören.
   }
