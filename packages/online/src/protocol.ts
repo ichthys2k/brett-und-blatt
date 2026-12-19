@@ -377,6 +377,8 @@ export interface RoomMessage {
   klassendorf?: { quiet?: true; closed?: true };
   /** Als Welt-Raum angelegt (#1669): bis zu 64 Mitglieder, Posen nur an Nahe (#1670); Clients nutzen dort nur den Server-Weg. */
   world?: true;
+  /** Party, aus der der Raum angelegt wurde (#1971): ihr Code (nur Emoji aus dem Raumcode-Vorrat, nie Text); nur in privaten Räumen. */
+  party?: string;
   /** Wer gerade anklopft (#1120) – nur in privaten Räumen; die Raumleitung lässt herein oder nicht. */
   knocks?: { id: string; name: string; avatar: string }[];
   /** Nur bei Turnierpartien: zu welchem Turnier der Raum gehört. */
