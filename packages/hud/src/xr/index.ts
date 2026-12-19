@@ -10,3 +10,4 @@ export { TargetMarker, type TargetMarkerProps } from './TargetMarker';
 export { InfoPanel3D, WindowPanel3D, XR_CLOSE, XR_WINDOW_COLUMNS, type XrInfo, type XrTile } from './panels';
 export { XrPointerHub, XR_RAY_LENGTH, XR_TOUCH_DEPTH, XR_TOUCH_REARM, xrPulse, type XrHand, type XrTarget } from './pointer';
 export { PanelSurface, XR_COLORS, XR_MAX_PX, XR_PX_PER_M, type Region } from './surface';
+export { OrtTafel3D, type OrtTafelProps } from './OrtTafel3D';

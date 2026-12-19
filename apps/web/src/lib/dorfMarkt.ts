@@ -6,7 +6,7 @@ import { STAND_KATEGORIEN } from '../../../../packages/worlds/dorf/src/karte';
 /*
  * Marktplatz-Leben im Dorf (D4 #1905), reine Logik ohne Oberfläche: der „Marktrufer“ (Zeilen „Heute“ für Panel und
  * Schwarzes Brett) und die Auskunft zu den Orten (Spiegel, Rathaus, Brett, Marktstände). Nur lesen und öffnen;
- * es wird nichts gesendet, getauscht oder gekauft (Handel unter Spielern ist offen, Entscheidung steht aus).
+ * an den Ständen öffnet sich der Figurenladen (Kauf mit Backzeit zu festen Preisen); Handel unter Spielern gibt es nicht (Entscheidung 19.12.: nur Händler an den Ständen).
  */
 
 export interface HeuteQuellen {
@@ -71,7 +71,7 @@ export function ortAuskunft(placeId: string, zeilen: readonly HeuteZeile[], klas
   if (placeId.startsWith('stand-')) {
     const k = STAND_KATEGORIEN[placeId.slice('stand-'.length)];
     if (!k) return null;
-    return { text: `Auslage: ${k.name} (nur ansehen, ein Tausch unter Spielern gibt es nicht)`, actions: [{ id: `laden:${k.slot}`, label: `${k.name} ansehen` }] };
+    return { text: `Auslage: ${k.name} – hier kaufst du mit deiner Backzeit zum festen Preis (nur beim Stand, einen Tausch unter Spielern gibt es nicht)`, actions: [{ id: `laden:${k.slot}`, label: `${k.name} ansehen und kaufen` }] };
   }
   return null;
 }

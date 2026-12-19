@@ -1,7 +1,8 @@
 import type { VoxelWorldGrid } from '@brett-und-blatt/welt3d/light';
 import { useFrame } from '@react-three/fiber';
 import { useRef, type RefObject } from 'react';
-import { Group, Mesh, MeshStandardMaterial } from 'three';
+import { BoxGeometry, BufferGeometry, Euler, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, TorusGeometry, Vector3 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { STAND_BREITE, STAND_MITTE, STAND_TIEFE, TRUHE_BLOCK, TRUHE_YAW, deckelSchritt, type TruhenZustand } from '../orte';
 import { surfaceFromGrid, type SurfaceAt } from '../tiere';
 
@@ -66,6 +67,58 @@ function standBaseY(at: SurfaceAt): number | null {
   }
   return top;
 }
+
+type StandMat = 'holz' | 'dunkel' | 'rot' | 'sahne' | 'brezel';
+type Placed = { mat: StandMat; geo: BufferGeometry };
+
+function boxAt(mat: StandMat, p: [number, number, number], size: [number, number, number]): Placed {
+  const geo = new BoxGeometry(size[0], size[1], size[2]);
+  geo.applyMatrix4(new Matrix4().makeTranslation(p[0], p[1], p[2]));
+  return { mat, geo };
+}
+
+/** Eine Brezel (Ring mit gekreuzten Armen) als ein Stück Geometrie, in der Ebene x–y; `rotation` kippt und dreht sie. */
+function brezelAt(p: [number, number, number], rotation: [number, number, number], scale: number): Placed {
+  const ring = new TorusGeometry(0.15, 0.05, 8, 18);
+  ring.applyMatrix4(new Matrix4().makeScale(1.25, 1, 1));
+  const armA = new BoxGeometry(0.36, 0.07, 0.07);
+  armA.applyMatrix4(new Matrix4().makeRotationZ(0.9).setPosition(0, -0.02, 0));
+  const armB = new BoxGeometry(0.36, 0.07, 0.07);
+  armB.applyMatrix4(new Matrix4().makeRotationZ(-0.9).setPosition(0, -0.02, 0));
+  const geo = mergeGeometries([ring, armA, armB], false)!;
+  geo.applyMatrix4(new Matrix4().compose(new Vector3(...p), new Quaternion().setFromEuler(new Euler(...rotation)), new Vector3(scale, scale, scale)));
+  return { mat: 'brezel', geo };
+}
+
+/** Teile des Marktstands (Mitte im Ursprung, Vorderseite nach +z); gleiche Maße wie zuvor als Einzelteile. */
+function standParts(): Placed[] {
+  const out: Placed[] = [];
+  out.push(boxAt('dunkel', [0, -0.25, 0], [STAND_BREITE + 0.3, 0.5, STAND_TIEFE + 0.3]));
+  out.push(boxAt('holz', [0, 0.9, -0.9], [STAND_BREITE - 0.2, 1.8, 0.1]));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) out.push(boxAt('dunkel', [sx * (STAND_BREITE / 2 - 0.1), 1.1, sz * (STAND_TIEFE / 2 - 0.1)], [0.16, 2.2, 0.16]));
+  out.push(boxAt('dunkel', [0, 0.95, -0.75], [STAND_BREITE - 0.6, 0.06, 0.32]));
+  for (const x of [-1.2, -0.4, 0.4, 1.2]) out.push(brezelAt([x, 1.13, -0.72], [0, 0, 0], 0.9));
+  out.push(boxAt('holz', [0, 0.45, 0.65], [STAND_BREITE - 0.4, 0.9, 0.55]));
+  out.push(boxAt('dunkel', [0, 0.92, 0.65], [STAND_BREITE - 0.2, 0.06, 0.7]));
+  [-1.3, -0.65, 0, 0.65, 1.3].forEach((x, i) => out.push(brezelAt([x, 1.0, 0.65], [-Math.PI / 2, 0, i * 0.8], 1.1)));
+  const w = (STAND_BREITE - 0.6) / 7;
+  for (let i = 0; i < 8; i += 1) {
+    const x = -STAND_BREITE / 2 + 0.3 + i * w;
+    const mat: StandMat = i % 2 === 0 ? 'rot' : 'sahne';
+    out.push(boxAt(mat, [x, 2.28, 0], [w, 0.12, STAND_TIEFE + 0.5]));
+    out.push(boxAt(mat, [x, 2.1, STAND_TIEFE / 2 + 0.2], [w, 0.24, 0.06]));
+  }
+  const sx = STAND_BREITE / 2 + 0.55;
+  out.push(boxAt('dunkel', [sx, 1.0, 0.6], [0.1, 2.0, 0.1]));
+  out.push(boxAt('dunkel', [sx, 1.95, 0.6], [0.1, 0.12, 0.6]));
+  out.push(brezelAt([sx, 1.55, 0.68], [0, 0, 0], 2.3));
+  return out;
+}
+
+const STAND_MESHES: { key: StandMat; geometry: BufferGeometry }[] = (['holz', 'dunkel', 'rot', 'sahne', 'brezel'] as const).map((key) => ({
+  key,
+  geometry: mergeGeometries(standParts().filter((p) => p.mat === key).map((p) => p.geo), false)!,
+}));
 
 export function WorldOrte({ gridRef, truhe }: { gridRef: RefObject<VoxelWorldGrid>; truhe: TruhenZustand }) {
   const truheRef = useRef<Group>(null);
@@ -154,40 +207,10 @@ export function WorldOrte({ gridRef, truhe }: { gridRef: RefObject<VoxelWorldGri
         </mesh>
       </group>
       <group ref={standRef} name="kzl-brezelstand" visible={false}>
-        {/* Sockel, Rückwand und vier Pfosten */}
-        <Box p={[0, -0.25, 0]} s={[STAND_BREITE + 0.3, 0.5, STAND_TIEFE + 0.3]} m={MATS.dunkel} />
-        <Box p={[0, 0.9, -0.9]} s={[STAND_BREITE - 0.2, 1.8, 0.1]} m={MATS.holz} />
-        {[-1, 1].flatMap((sx) => [-1, 1].map((sz) => <Box key={`${sx}${sz}`} p={[sx * (STAND_BREITE / 2 - 0.1), 1.1, sz * (STAND_TIEFE / 2 - 0.1)]} s={[0.16, 2.2, 0.16]} m={MATS.dunkel} />))}
-        {/* Regal mit Brezeln an der Rückwand */}
-        <Box p={[0, 0.95, -0.75]} s={[STAND_BREITE - 0.6, 0.06, 0.32]} m={MATS.dunkel} />
-        {[-1.2, -0.4, 0.4, 1.2].map((x) => (
-          <group key={x} position={[x, 1.13, -0.72]} rotation={[0, 0, 0]}>
-            <Brezel material={MATS.brezel} scale={0.9} />
-          </group>
+        {/* Der ganze Stand ist nach Werkstoff zu fünf Netzen verschmolzen (statt etwa 50 Einzelteilen): Welt-Budget in VR. */}
+        {STAND_MESHES.map((m) => (
+          <mesh key={m.key} geometry={m.geometry} material={MATS[m.key]} />
         ))}
-        {/* Theke vorn mit Brezeln */}
-        <Box p={[0, 0.45, 0.65]} s={[STAND_BREITE - 0.4, 0.9, 0.55]} m={MATS.holz} />
-        <Box p={[0, 0.92, 0.65]} s={[STAND_BREITE - 0.2, 0.06, 0.7]} m={MATS.dunkel} />
-        {[-1.3, -0.65, 0, 0.65, 1.3].map((x, i) => (
-          <group key={x} position={[x, 1.0, 0.65]} rotation={[-Math.PI / 2, 0, i * 0.8]}>
-            <Brezel material={MATS.brezel} scale={1.1} />
-          </group>
-        ))}
-        {/* Markise: Streifen in Rot und Sahne, vorn eine Zackenkante */}
-        {Array.from({ length: 8 }, (_, i) => (
-          <Box key={i} p={[-STAND_BREITE / 2 + 0.3 + i * ((STAND_BREITE - 0.6) / 7), 2.28, 0]} s={[(STAND_BREITE - 0.6) / 7, 0.12, STAND_TIEFE + 0.5]} m={i % 2 === 0 ? MATS.rot : MATS.sahne} />
-        ))}
-        {Array.from({ length: 8 }, (_, i) => (
-          <Box key={`z${i}`} p={[-STAND_BREITE / 2 + 0.3 + i * ((STAND_BREITE - 0.6) / 7), 2.1, STAND_TIEFE / 2 + 0.2]} s={[(STAND_BREITE - 0.6) / 7, 0.24, 0.06]} m={i % 2 === 0 ? MATS.rot : MATS.sahne} />
-        ))}
-        {/* Schild: eine große Brezel an einem Pfosten neben dem Stand */}
-        <group position={[STAND_BREITE / 2 + 0.55, 0, 0.6]}>
-          <Box p={[0, 1.0, 0]} s={[0.1, 2.0, 0.1]} m={MATS.dunkel} />
-          <Box p={[0, 1.95, 0.0]} s={[0.1, 0.12, 0.6]} m={MATS.dunkel} />
-          <group position={[0, 1.55, 0.08]}>
-            <Brezel material={MATS.brezel} scale={2.3} />
-          </group>
-        </group>
       </group>
     </group>
   );

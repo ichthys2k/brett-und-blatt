@@ -96,6 +96,7 @@ import {
   raycastVoxel,
   isContainerBlock,
   isUsableBlock,
+  isSignBlock,
   BLOCK_KISTE,
   stepVoxelMotionFrame,
   useBlockAtlasTexture,
@@ -129,6 +130,7 @@ import { DEFAULT_VR_LOCOMOTION, IDLE_TELEPORT, VR_LOCOMOTION_KEY, decayVrPulse, 
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
+import type { TafelModel } from '@brett-und-blatt/hud/light';
 import {
   BoxGeometry,
   Color,
@@ -155,6 +157,7 @@ import {
   itemOfBlock,
   missingOf,
   repairTools,
+  swapBucket,
   wearToolSwing,
   autoTool,
   autoToolEnabled,
@@ -202,6 +205,7 @@ import {
   rightsOfLevel,
   type BauWerkzeug,
 } from '../bauwerkzeuge';
+import { BUCKET_NOTICE_FILLED, BUCKET_NOTICE_NO_WATER, BUCKET_NOTICE_POURED, aimPourCell, aimWaterSource, planBucketFill, planBucketPour } from '../eimer';
 import { FORMEN_SWITCH_KEY, formenEnabled, isFormItem, planBreakExtras, planPlacement, planUse, operateLabel, type FormCell } from '../formen';
 import { WorldAnimals } from './WorldAnimals';
 import { WorldUmgebung } from './WorldUmgebung';
@@ -1004,7 +1008,7 @@ function KloetzchenSceneController({
       grid.blockQuery(),
       false,
     );
-    usableAimRef.current = Boolean(hit && hit.distance <= USE_REACH && canBuildHereRef.current && (isUsableBlock(hit.blockId) || isContainerBlock(hit.blockId)));
+    usableAimRef.current = Boolean(hit && hit.distance <= USE_REACH && canBuildHereRef.current && (isUsableBlock(hit.blockId) || isContainerBlock(hit.blockId) || isSignBlock(hit.blockId)));
 
     const hl = targetHighlightRef.current;
     const marker = vrMarkerRef.current;
@@ -2262,7 +2266,7 @@ export function KloetzchenStage({
       kistenRef.current?.open(kistenKeyOf(hit.blockPos));
       return true;
     }
-    if (!hit || !isUsableBlock(hit.blockId)) return false;
+    if (!hit || !(isUsableBlock(hit.blockId) || isSignBlock(hit.blockId))) return false;
     const bodies: (readonly [number, number, number])[] = [[pos[0], pos[1], pos[2]]];
     for (const ref of remotePoseRefs.current.values()) {
       const p = ref.current?.pos;
@@ -2277,6 +2281,46 @@ export function KloetzchenStage({
     if (applyCells(plan.cells).length > 0) onSound?.('stein-setzen');
     return true;
   }, [applyCells, onNotice, onSound]);
+
+  /**
+   * Wasser-Eimer (3.W2) mit „Benutzen“: leer auf eine Wasserquelle gezielt nimmt sie auf, voll auf einen freien Platz gezielt
+   * gießt sie aus. Nur mit Spielkreislauf (der Eimer liegt im Beutel) und mit Bau-Recht, denn beides ändert Blöcke.
+   */
+  const bucketAtPlayer = useCallback((): boolean => {
+    if (!kreislauf || !canBuildHereRef.current) return false;
+    const state = kreislauf.stateRef.current;
+    const hasEmpty = countOf(state.beutel, 'eimer') > 0;
+    const hasFull = countOf(state.beutel, 'eimer-wasser') > 0;
+    if (!hasEmpty && !hasFull) return false;
+    const grid = gridRef.current;
+    const pos = charStateRef.current.pos;
+    const { yaw, pitch } = cameraTargetRef.current;
+    const query = grid.blockQuery();
+    const source = hasEmpty ? aimWaterSource(query, pos, yaw, pitch) : null;
+    let plan = source ? planBucketFill(grid, source) : null;
+    if (!plan && hasFull) {
+      const bodies: (readonly [number, number, number])[] = [[pos[0], pos[1], pos[2]]];
+      for (const ref of remotePoseRefs.current.values()) {
+        const p = ref.current?.pos;
+        if (p) bodies.push([p[0], p[1], p[2]]);
+      }
+      plan = planBucketPour(grid, aimPourCell(query, pos, yaw, pitch), bodies);
+    }
+    if (!plan) {
+      onNotice(BUCKET_NOTICE_NO_WATER, 'warning');
+      return true;
+    }
+    if (!plan.ok) {
+      onNotice(plan.reason, 'warning');
+      return true;
+    }
+    const next = swapBucket(state, plan.to);
+    if (!next || applyCells(plan.cells).length === 0) return true;
+    kreislauf.onChange(next);
+    onNotice(plan.to === 'eimer-wasser' ? BUCKET_NOTICE_FILLED : BUCKET_NOTICE_POURED, 'success');
+    onSound?.('stein-setzen');
+    return true;
+  }, [applyCells, kreislauf, onNotice, onSound]);
 
   const interactAtPlayer = useCallback(
     (kind: 'break' | 'place', force = false) => {
@@ -2688,7 +2732,7 @@ export function KloetzchenStage({
         interactAtPlayer(kind);
       },
       use: () => {
-        if (!operateAtPlayer()) onNotice('Schau auf eine Tür, ein Zauntor oder eine Falltür.', 'warning');
+        if (!operateAtPlayer() && !bucketAtPlayer()) onNotice('Schau auf eine Tür, ein Zauntor, eine Falltür, ein Schild oder mit dem Eimer aufs Wasser.', 'warning');
       },
       life: lifeAction,
       snapTurn: (dir) => {
@@ -2699,7 +2743,7 @@ export function KloetzchenStage({
     return () => {
       actionTriggerRef.current = null;
     };
-  }, [actionTriggerRef, bauRead, interactAtPlayer, lifeAction, onNotice, onSound, rebuildFromDoc, operateAtPlayer, sitzenActions, socialActions]);
+  }, [actionTriggerRef, bauRead, interactAtPlayer, lifeAction, onNotice, onSound, rebuildFromDoc, operateAtPlayer, bucketAtPlayer, sitzenActions, socialActions]);
 
   stempelStepRef.current = () => {
     const queue = stempelQueueRef.current;
@@ -3310,6 +3354,10 @@ export interface KloetzchenWorldViewProps {
   truhe?: TruhenZustand;
   /** Ein Fenster der Web-App liegt über der Welt (Rätsel, Kasse): Steuerung ruht, Mausfang gelöst, Controller-Fokus im Fenster. */
   overlayOpen?: boolean;
+  /** Tafel des offenen Ortes für die VR-Sitzung (Zahlenschloss, Kasse; Refs #1770, #1769): beschrieben von der App, gezeichnet raumfest in Richtung des Ortes. */
+  ortTafel?: { model: TafelModel; onPress: (id: string) => void } | null;
+  /** Meldet, ob gerade eine VR-Sitzung läuft (dann zeigt die App das Fenster nicht am Bildschirm). */
+  onVrPresentingChange?: (presenting: boolean) => void;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
   /** Reaktionen des eigenen Rads für das Radialmenü (H2 #1805, Taste G). */
@@ -3391,6 +3439,8 @@ export function KloetzchenWorldView({
   onPlaceAction,
   truhe,
   overlayOpen = false,
+  ortTafel = null,
+  onVrPresentingChange,
   reaction = null,
   reactionChoices = [],
   onReactionPick,
@@ -3741,8 +3791,8 @@ export function KloetzchenWorldView({
   }, [onCreateGroupRoom, onEnterRoom, onSocialChange, zusammen]);
 
   const isHost = !code || youId === hostId;
-  // Start: `?start=` für Rundgänge, sonst der Ort vor dem Tisch (Rückkehr, D2 #1896), sonst der Startpunkt der Karte.
-  const startXZ = useMemo(() => (variant.lobby ? startFromSearch() ?? (variant.tableRooms ? peekReturnSpot(variant.id) : null) : null) ?? variant.spawn, [variant]);
+  // Start: `?start=x,z` für Rundgänge und Messungen (auch im Klötzchenland), sonst der Ort vor dem Tisch (Rückkehr, D2 #1896), sonst der Startpunkt der Karte.
+  const startXZ = useMemo(() => (variant.lobby ? startFromSearch() ?? (variant.tableRooms ? peekReturnSpot(variant.id) : null) : startFromSearch()) ?? variant.spawn, [variant]);
   useEffect(() => {
     // Der gemerkte Ort gilt für genau eine Rückkehr.
     if (variant.tableRooms) clearReturnSpot();
@@ -4210,6 +4260,10 @@ export function KloetzchenWorldView({
 
   // VR (H3 #1806): dieselben Daten als Tafeln im Raum – Fächer an der Haltehand, Anzeige-Tafel, Beutel und Reaktionen.
   const vrStore = useMemo(() => createWorldVrStore(), []);
+  const vrOn = useWorldVrPresenting(vrStore);
+  useEffect(() => {
+    onVrPresentingChange?.(vrOn);
+  }, [onVrPresentingChange, vrOn]);
   // Unterarme der eigenen VR-Arme: die Arme schreiben sie, die Palette des HUD hängt daran.
   const vrForearmsRef = useRef<{ left?: { elbow: readonly [number, number, number]; wrist: readonly [number, number, number] } | null; right?: { elbow: readonly [number, number, number]; wrist: readonly [number, number, number] } | null }>({});
   const bagSource = kreislaufBridge ? beutelContainer : BAUKASTEN;
@@ -4250,9 +4304,10 @@ export function KloetzchenWorldView({
         if (kind === 'select') onSound?.('stein-setzen');
       },
       leftHanded: hudPrefs.leftHanded,
+      tafel: ortTafel && vrEgoComfort && placeHere ? { model: ortTafel.model, toward: { x: placeHere.at[0] + 0.5, z: placeHere.at[1] + 0.5 }, onPress: ortTafel.onPress } : ortTafel ? { model: ortTafel.model, onPress: ortTafel.onPress } : null,
       forearms: vrEgoComfort && vrLoco.arms ? vrForearmsRef : null,
     }),
-    [vrLoco.arms, hudMode, vrEgoComfort, hotbarSlots, selectedSlot, setSelectedSlot, kreislaufBridge, goal, feed.lines, bagSource, leiste, assignSlot, hasReactions, reactionChoices, onReactionPick, bagOpen, radialOpen, onHudAction, onSound, hudPrefs.leftHanded],
+    [ortTafel, placeHere, vrLoco.arms, hudMode, vrEgoComfort, hotbarSlots, selectedSlot, setSelectedSlot, kreislaufBridge, goal, feed.lines, bagSource, leiste, assignSlot, hasReactions, reactionChoices, onReactionPick, bagOpen, radialOpen, onHudAction, onSound, hudPrefs.leftHanded],
   );
 
   // Zeilen, die stehen bleiben, solange der Anlass besteht: Spieltisch in der Nähe, im Wasser, Bauvorlage in der Hand.
@@ -4877,7 +4932,7 @@ export function KloetzchenWorldView({
                 <>
                   <RecipeBook
                     title="Basteln"
-                    recipes={(KLOETZCHEN_HUD.recipes ?? []).filter((r) => !r.makes.some((m) => (isToolKey(m.item) && countOf(kreislaufState.beutel, m.item as ItemKey) > 0) || (!formenOn && isFormItem(m.item))))}
+                    recipes={(KLOETZCHEN_HUD.recipes ?? []).filter((r) => !r.makes.some((m) => ((isToolKey(m.item) || m.item === 'eimer') && (countOf(kreislaufState.beutel, m.item as ItemKey) > 0 || (m.item === 'eimer' && countOf(kreislaufState.beutel, 'eimer-wasser') > 0))) || (!formenOn && isFormItem(m.item))))}
                     items={KLOETZCHEN_ITEMS}
                     have={haveInBeutel}
                     stations={KLOETZCHEN_HUD.stations}

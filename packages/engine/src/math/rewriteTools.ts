@@ -7,14 +7,21 @@
  *
  *   umformen(zusammenfassen; a; b; c; d; was)   Start a·x + b + c·x + d; Endform k·x + t; `was` 1 = k abgeben, 0 = t.
  *   umformen(klammer; a; b; c; d; was)          Start a(b·x + c) + d; Endform k·x + t mit k = a·b, t = a·c + d.
+ *                                              a darf auch −1 sein („−(x + 3)“), sonst |a| ≥ 2.
+ *   umformen(klammerpaar; a; b; c; d; e; f; was) Start a(b·x + c) + d(e·x + f), a und d wie bei `klammer`; Endform k·x + t mit
+ *                                              k = a·b + d·e, t = a·c + d·f; `was` 1 = k, 0 = t.
+ *   umformen(binom; a; b; was)                 Start (a·x + b)² (a von 1 bis 4, b ≠ 0, auch negativ: zweite binomische Formel); Endform
+ *                                              a²·x² + 2ab·x + b²; `was` ist die Hochzahl von x (2, 1 oder 0), deren Zahl abgegeben wird.
+ *   umformen(dritte; a; b; was)                Start (a·x + b)(a·x − b), b > 0; Endform a²·x² − b²; `was` ist 2 oder 0.
  *   umformen(gleichung; a; b; c; d)             Start a·x + b = c·x + d; Endform x = Zahl; abgegeben wird die Zahl (ganz oder Bruch).
+ * Brüche als Koeffizienten gehen hier nicht (Aufrufe tragen nur ganze Zahlen); die Zeilenprüfung selbst rechnet schon mit Brüchen.
  */
 import { add, eq, formatRational, MathError, mul, rat, ZERO, type Rational } from './rational';
 import { equationsEqual, parseTerm, termsEqual, toPoly, type Poly } from './term';
 
-export const REWRITE_WORDS = ['zusammenfassen', 'klammer', 'gleichung'] as const;
+export const REWRITE_WORDS = ['zusammenfassen', 'klammer', 'gleichung', 'klammerpaar', 'binom', 'dritte'] as const;
 export type RewriteMode = (typeof REWRITE_WORDS)[number];
-export const REWRITE_ARITY: Readonly<Record<RewriteMode, number>> = { zusammenfassen: 5, klammer: 5, gleichung: 4 };
+export const REWRITE_ARITY: Readonly<Record<RewriteMode, number>> = { zusammenfassen: 5, klammer: 5, gleichung: 4, klammerpaar: 7, binom: 3, dritte: 3 };
 /** Höchstens so viele Zeilen (auch falsche) stehen auf dem Blatt. */
 export const MAX_REWRITE_LINES = 14;
 
@@ -25,6 +32,9 @@ export interface RewriteTask {
   c: number;
   d: number;
   ask: number;
+  /** Nur Klammerpaar: das zweite Klammerglied e·x + f. */
+  e?: number;
+  f?: number;
 }
 
 /** Baut die Aufgabe aus den Zahlen des Aufrufs; eine Meldung, wenn sie nicht taugt. */
@@ -33,6 +43,21 @@ export function buildRewrite(word: string, numbers: readonly number[]): RewriteT
   const mode = word as RewriteMode;
   if (numbers.length !== REWRITE_ARITY[mode]) return `Werkzeug umformen(${mode}; …): genau ${REWRITE_ARITY[mode]} Zahlen erwartet.`;
   if (!numbers.every((n) => Number.isInteger(n))) return 'Werkzeug umformen: nur ganze Zahlen.';
+  if (mode === 'binom' || mode === 'dritte') {
+    const [a = 0, b = 0, ask = 0] = numbers;
+    if (a < 1 || a > 4) return `Werkzeug umformen(${mode}): a (die Zahl vor x) ist 1 bis 4.`;
+    if (!b || Math.abs(b) > 12) return `Werkzeug umformen(${mode}): b ist ungleich 0 und höchstens 12 (betragsmäßig).`;
+    if (mode === 'dritte' && b < 0) return 'Werkzeug umformen(dritte): b ist positiv (die Faktoren sind a·x + b und a·x − b).';
+    if (mode === 'dritte' ? ask !== 0 && ask !== 2 : ask < 0 || ask > 2) return mode === 'dritte' ? 'Werkzeug umformen(dritte): Die letzte Zahl ist die Hochzahl 2 oder 0 (das Mittelglied fällt weg).' : 'Werkzeug umformen(binom): Die letzte Zahl ist die Hochzahl 2, 1 oder 0.';
+    return { mode, a, b, c: 0, d: 0, ask };
+  }
+  if (mode === 'klammerpaar') {
+    const [a = 0, b = 0, c = 0, d = 0, e = 0, f = 0, ask = 0] = numbers;
+    if ([a, b, c, d, e, f].some((n) => Math.abs(n) > 30)) return 'Werkzeug umformen(klammerpaar): Zahlen höchstens 30 (betragsmäßig).';
+    if (ask !== 0 && ask !== 1) return 'Werkzeug umformen(klammerpaar): Die letzte Zahl ist 1 (Zahl vor x) oder 0 (Zahl ohne x).';
+    if ((a === 0 || a === 1) || (d === 0 || d === 1) || !b || !e) return 'Werkzeug umformen(klammerpaar): Die Faktoren vor den Klammern sind weder 0 noch 1, die Zahlen vor x ungleich 0.';
+    return { mode, a, b, c, d, e, f, ask };
+  }
   const [a = 0, b = 0, c = 0, d = 0, ask = 0] = numbers;
   if (mode === 'gleichung') {
     if ([a, b, c, d].some((n) => Math.abs(n) > 30)) return 'Werkzeug umformen(gleichung): Zahlen höchstens 30 (betragsmäßig).';
@@ -43,7 +68,7 @@ export function buildRewrite(word: string, numbers: readonly number[]): RewriteT
   if (ask !== 0 && ask !== 1) return `Werkzeug umformen(${mode}): Die letzte Zahl ist 1 (Zahl vor x) oder 0 (Zahl ohne x).`;
   if ([a, b, c, d].some((n) => Math.abs(n) > 30)) return `Werkzeug umformen(${mode}): Zahlen höchstens 30 (betragsmäßig).`;
   if (mode === 'zusammenfassen' && (!a || !c)) return 'Werkzeug umformen(zusammenfassen): Die Zahlen vor x sind ungleich 0.';
-  if (mode === 'klammer' && (Math.abs(a) < 2 || !b)) return 'Werkzeug umformen(klammer): a hat mindestens den Betrag 2 und b ist ungleich 0.';
+  if (mode === 'klammer' && ((Math.abs(a) < 2 && a !== -1) || !b)) return 'Werkzeug umformen(klammer): a hat mindestens den Betrag 2 (oder ist −1) und b ist ungleich 0.';
   return { mode, a, b, c, d, ask };
 }
 
@@ -53,22 +78,35 @@ const x = (k: number): string => (k === 1 ? 'x' : k === -1 ? '−x' : `${k}x`);
 const next = (n: number, withX: boolean): string => (n === 0 ? '' : ` ${sign(n)} ${withX ? x(Math.abs(n)) : Math.abs(n)}`);
 
 const linear = (k: number, t: number): string => `${x(k)}${next(t, false)}`;
+/** Der Faktor vor einer Klammer: „3“, bei −1 nur das Minuszeichen. */
+const factor = (a: number): string => (a === -1 ? '−' : String(a));
 
 /** Die erste Zeile (Aufgabe) als Text. */
 export function rewriteStart(task: RewriteTask): string {
   const { a, b, c, d } = task;
   if (task.mode === 'zusammenfassen') return `${x(a)}${next(b, false)}${next(c, true)}${next(d, false)}`;
-  if (task.mode === 'klammer') return `${a}(${linear(b, c)})${next(d, false)}`;
+  if (task.mode === 'klammer') return `${factor(a)}(${linear(b, c)})${next(d, false)}`;
+  if (task.mode === 'klammerpaar') return `${factor(a)}(${linear(b, c)}) ${sign(d)} ${Math.abs(d) === 1 ? '' : Math.abs(d)}(${linear(task.e!, task.f!)})`;
+  if (task.mode === 'binom') return `(${linear(a, b)})²`;
+  if (task.mode === 'dritte') return `(${linear(a, b)})(${linear(a, -b)})`;
   return `${linear(a, b)} = ${linear(c, d)}`;
 }
 
 /** Die Endform k·x + t eines Term-Aufgabe. */
 const coefficients = (task: RewriteTask): { k: number; t: number } =>
-  task.mode === 'zusammenfassen' ? { k: task.a + task.c, t: task.b + task.d } : { k: task.a * task.b, t: task.a * task.c + task.d };
+  task.mode === 'zusammenfassen' ? { k: task.a + task.c, t: task.b + task.d } : task.mode === 'klammerpaar' ? { k: task.a * task.b + task.d * task.e!, t: task.a * task.c + task.d * task.f! } : { k: task.a * task.b, t: task.a * task.c + task.d };
+
+/** Die Zahl vor x^e der Endform von Binom und dritter Formel. */
+const squareCoefficient = (task: RewriteTask, e: number): number => {
+  const { a, b } = task;
+  if (task.mode === 'binom') return e === 2 ? a * a : e === 1 ? 2 * a * b : b * b;
+  return e === 2 ? a * a : e === 1 ? 0 : -b * b;
+};
 
 /** Die Antwort, die das Werkzeug am Ende abgibt. */
 export function rewriteResult(task: RewriteTask): string {
   if (task.mode === 'gleichung') return formatRational(rat(task.d - task.b, task.a - task.c));
+  if (task.mode === 'binom' || task.mode === 'dritte') return formatRational(rat(squareCoefficient(task, task.ask)));
   const { k, t } = coefficients(task);
   return formatRational(rat(task.ask === 1 ? k : t));
 }
@@ -151,7 +189,7 @@ export const isRewriteFinal = (task: RewriteTask, text: string): boolean => (tas
 export function rewriteSubmitText(task: RewriteTask, text: string): string {
   if (task.mode === 'gleichung') return formatRational(solvedValue(text) ?? ZERO);
   const p = polyOf(prep(text)) ?? new Map();
-  const c = p.get(task.ask === 1 ? 'x1' : '') ?? ZERO;
+  const c = p.get(task.ask === 2 ? 'x2' : task.ask === 1 ? 'x1' : '') ?? ZERO;
   return formatRational(c);
 }
 
@@ -227,6 +265,7 @@ export function checkRewriteStep(task: RewriteTask, prev: string, line: string, 
 /** Ein Hinweis, was noch fehlt, wenn die letzte richtige Zeile noch nicht die Endform ist. */
 export function rewriteProgressHint(task: RewriteTask, last: string): string {
   if (task.mode === 'gleichung') return 'Forme weiter um, bis links nur x steht und rechts eine Zahl.';
+  if (task.mode === 'binom' || task.mode === 'dritte') return /[()]/.test(last) ? 'Löse die Klammern auf: Jedes Glied der ersten Klammer wird mit jedem Glied der zweiten malgenommen. Die binomische Formel führt schneller ans Ziel.' : 'Fasse gleichartige Glieder zusammen, bis jede Potenz von x nur einmal vorkommt.';
   if (/[()]/.test(last)) return 'Löse zuerst die Klammer auf (jedes Glied mit dem Faktor malnehmen).';
   return 'Fasse gleichartige Glieder zusammen, bis nur noch ein x-Glied und eine Zahl dastehen.';
 }

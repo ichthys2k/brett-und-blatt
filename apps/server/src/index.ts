@@ -119,6 +119,8 @@ import {
   setMemberLogin,
   isClassExpired,
   joinClass,
+  markSeen,
+  clearSeen,
   leaveClass,
   isBlockedLead,
   mayDissolve,
@@ -3156,6 +3158,10 @@ export class ClassRoom extends DurableObject<Env> {
     // Freigabepflichtige Schulfunktionen (#1359): ausgeschaltet antwortet die Klasse mit 403 und dem Namen des Schalters.
     const off = classFeatureBlocked(body, state, (f) => featureOn(this.env, f, state.code));
     if (off) return reply(403, { error: FEATURE_OFF_MESSAGE, feature: off });
+    // Passtiere der Klasse (#1771): ohne Schalter wird nichts gemerkt, nichts gesendet; frühere Reste verschwinden beim nächsten Speichern.
+    const companions = featureOn(this.env, 'stillarbeit-klassentiere', state.code);
+    if (!companions) clearSeen(state);
+    const viewOf = (blockedLeads: readonly string[]) => classView(state, token, now, blockedLeads, companions);
     // Mitleitungen aus der Schule (#743): wer die Rolle dort verloren hat, bekommt keine Ausweise mehr.
     const blocked = await this.blockedLeads(state);
     // Mit der Rolle ruhen auch alle übrigen Leitungsrechte (SRV-A-7); ansehen und die Klasse verlassen bleibt möglich.
@@ -3164,7 +3170,7 @@ export class ClassRoom extends DurableObject<Env> {
     }
     switch (body.action) {
       case 'view':
-        return reply(200, { view: classView(state, token, now, blocked) });
+        return reply(200, { view: viewOf(blocked) });
       // Klassen-Login (#733): öffentliche Gesichterliste und Anmeldekennung durch die Leitung.
       case 'loginList':
         return reply(200, classLoginList(state));
@@ -3184,6 +3190,10 @@ export class ClassRoom extends DurableObject<Env> {
         break;
       case 'join':
         outcome = joinClass(state, { token, name: body.name, avatar: body.avatar, crest: body.crest, frame: body.frame }, now);
+        if (companions && 'ok' in outcome && state.members[token as string]) markSeen(state, token, body.pet, now);
+        break;
+      case 'seen':
+        outcome = markSeen(state, token, body.pet, now);
         break;
       case 'enroll': {
         const who = (body.who && typeof body.who === 'object' ? body.who : {}) as Record<string, unknown>;
@@ -3240,10 +3250,10 @@ export class ClassRoom extends DurableObject<Env> {
       }
       case 'setPasses': {
         outcome = storePasses(state, token, body.blob, body.base, blocked, now);
-        if ('error' in outcome) return reply(outcome.error === 'stale' ? 409 : 403, { error: outcome.error, view: classView(state, token, now, blocked) });
+        if ('error' in outcome) return reply(outcome.error === 'stale' ? 409 : 403, { error: outcome.error, view: viewOf(blocked) });
         await this.ctx.storage.put('passes', body.blob as string);
         await this.save(state);
-        return reply(200, { view: classView(state, token, now, blocked) });
+        return reply(200, { view: viewOf(blocked) });
       }
       case 'configure':
         outcome = configureClass(state, token, { name: body.name, open: body.open, approval: body.approval, sections: body.sections, leaderboard: body.leaderboard, frames: body.frames, brezelbach: body.brezelbach, seasons: body.seasons, story: body.story, shop: body.shop, learning: body.learning, dueCards: body.dueCards, aiPerWeek: body.aiPerWeek, subtraction: body.subtraction }, now);
@@ -3377,13 +3387,13 @@ export class ClassRoom extends DurableObject<Env> {
       default:
         return reply(400, { error: 'action' });
     }
-    if ('error' in outcome) return reply(409, { error: outcome.error, view: classView(state, token, now, blocked) });
+    if ('error' in outcome) return reply(409, { error: outcome.error, view: viewOf(blocked) });
     // Ging eine Leitung, ist der Ausweis-Block nicht mehr sicher: sofort löschen (#743).
     if (!state.passes) await this.ctx.storage.delete('passes');
     // Wer die Leitung abgibt oder geht, nimmt die eigenen Werkzeug-Zugänge mit (#1145).
     pruneClassTools(state);
     await this.save(state);
-    return reply(200, { view: classView(state, token, now, blocked) });
+    return reply(200, { view: viewOf(blocked) });
   }
 
   /** Löscht alle Bestzeiten eines Geräts (Mitglied geht oder wird entfernt, #1765). */

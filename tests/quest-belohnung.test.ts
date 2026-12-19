@@ -41,7 +41,8 @@ describe('Belohnungsauswahl (#1665)', () => {
   it('die eingebauten Auswahlen: je drei verschiedene Teile des Ladens, ohne Überschneidung, Vertragsprüfung grün', () => {
     const choices = BUILTIN_QUESTS.filter((d) => d.rewardChoice && d.rewards!.every((r) => r.kind === 'figurePart'));
     expect(choices.map((d) => d.id)).toEqual(expect.arrayContaining(['erstes-mal:partie', 'erstes-mal:sieg', 'erstes-mal:online', 'erstes-mal:schwer', 'rubrik:brett', 'rubrik:karten', 'rubrik:familie', 'rubrik:mathe']));
-    const slots = new Set([...FIGURE_PART_SLOTS.map((s) => s.key)]);
+    // Neben den Teilen der Figur gibt es die Fellmuster des Begleittiers (`muster`, Quest „Stillarbeits-Wiese“).
+    const slots = new Set([...FIGURE_PART_SLOTS.map((s) => s.key), 'muster']);
     const all: string[] = [];
     for (const def of choices) {
       expect(def.rewards).toHaveLength(3);
@@ -117,9 +118,9 @@ describe('Backzeit-Belohnung mit Tagesration (#1666)', () => {
   const leaveRoom = (roomMinutes: number) => updateBrezelbach((state) => applyQuestBackzeit(state, 'x', `fuellung${roomMinutes}`, DAILY_CAP_SECONDS / 60 - roomMinutes, NOON).state);
   beforeEach(() => data.clear());
 
-  it('vier eingebaute Quests schenken eine feste Backzeit (drei mit Menschen, der Brezelstand #1769); Vertragsprüfung grün', () => {
+  it('fünf eingebaute Quests schenken eine feste Backzeit (drei mit Menschen, der Brezelstand #1769, die Stillarbeits-Wiese #1771); Vertragsprüfung grün', () => {
     const fixed = BUILTIN_QUESTS.filter((d) => !d.rewardChoice && d.rewards?.some((r) => r.kind === 'backzeit'));
-    expect(fixed.map((d) => d.id)).toEqual(['mit-menschen:zu-zweit', 'mit-menschen:abwechslung', 'mit-menschen:online-vielfalt', 'stand:brezelstand']);
+    expect(fixed.map((d) => d.id)).toEqual(['mit-menschen:zu-zweit', 'mit-menschen:abwechslung', 'mit-menschen:online-vielfalt', 'stand:brezelstand', 'stille:wiese']);
     for (const d of fixed) {
       expect(d.rewardChoice).not.toBe(true);
       expect(d.rewards).toHaveLength(1);

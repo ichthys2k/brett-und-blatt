@@ -4,7 +4,7 @@
  * direktes Antippen über den `XrPointerHub`. Ein Zeichenaufruf, zwei Dreiecke, kein Licht.
  */
 import { useFrame, useThree } from '@react-three/fiber';
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { DoubleSide, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3, type Camera, type Group, type Vector2 } from 'three';
 import { XR_FOLLOW, isDirectPanel, needsFollow, panelPose, type HeadPose, type PanelPose } from '../light/panels';
 import type { HudPanel3D as HudPanel3DSpec } from '../light/layout';
@@ -72,11 +72,13 @@ export interface HudPanel3DProps {
   shown?: boolean;
   /** Zeichenfolge über der Welt (Fenster liegen über Fächer und Anzeige). */
   renderOrder?: number;
+  /** Feste Lage im Raum (raumfest, einmal gelegt); ersetzt die Lage nach `panel`. */
+  fixedPose?: { position: [number, number, number]; yaw: number; pitch: number } | null;
   children?: ReactNode;
 }
 
 /** Tafel mit Canvas-Text, gelegt nach `panel`. */
-export function HudPanel3D({ panel, width, height, draw, version, onPress, shown = true, renderOrder = 20, children }: HudPanel3DProps) {
+export function HudPanel3D({ panel, width, height, draw, version, onPress, shown = true, renderOrder = 20, fixedPose = null, children }: HudPanel3DProps) {
   const hub = useXrPointerHub();
   const group = useRef<Group>(null);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -116,7 +118,13 @@ export function HudPanel3D({ panel, width, height, draw, version, onPress, shown
       onPress: (region) => pressRef.current?.(region),
     });
   }, [hub, mesh, surface, panel, width, height]);
-  usePanelPose(panel, group, shown);
+  usePanelPose(panel, group, shown && !fixedPose);
+  useLayoutEffect(() => {
+    const g = group.current;
+    if (!g || !fixedPose) return;
+    g.position.set(...fixedPose.position);
+    g.rotation.set(fixedPose.pitch, fixedPose.yaw, 0, 'YXZ');
+  }, [fixedPose]);
   return (
     <group ref={group} visible={shown} userData={{ hud: 'root' }}>
       <primitive object={mesh} />

@@ -30,10 +30,11 @@ const { BUILTIN_QUESTS } = await import('../src/lib/questCatalog');
 const { loadQuests, takeCompletedQuests } = await import('../src/lib/questStore');
 const { questView, questContractChecks, MAX_ANIMALS, DEFAULT_CALM_SETTINGS } = await import('../../../packages/quests/src');
 const { questMeadowHref } = await import('../src/console/quests/questBook');
+const { rewardPartKey, claimQuest } = await import('../src/lib/questRewards');
 const { FEATURES, FEATURE_NAMES, featuresFromEnv } = await import('../../../packages/online/src');
 const { ConsoleStillarbeit } = await import('../src/console/stillarbeit/ConsoleStillarbeit');
 const { Meadow, petGait } = await import('../src/console/stillarbeit/Meadow');
-const { recentCompanions } = await import('../src/lib/stillCompanions');
+const { recentCompanions, classCompanions } = await import('../src/lib/stillCompanions');
 const { passBook } = await import('../src/lib/passes');
 const { figureFromSeed, withPassPet, passPet } = await import('../../../packages/engine/src');
 
@@ -88,11 +89,28 @@ describe('Quest „Die Stillarbeits-Wiese“', () => {
   it('besteht die Vertragsprüfung, nennt keine Rangliste und verweist auf die Wiese', () => {
     for (const check of questContractChecks(BUILTIN_QUESTS)) check.run();
     expect(quest.goals[0]!.match).toEqual({ kind: 'animalCame', meadow: 'wiese' });
-    expect(quest.rewards).toBeUndefined();
-    expect(JSON.stringify(quest).toLowerCase()).not.toMatch(/rang|punkte|platz\b/);
+    // Auszahlbare Belohnung: feste Backzeit (ein Stempel allein wäre nur Anzeige).
+    expect(quest.rewardChoice).toBeFalsy();
+    expect(quest.rewards).toHaveLength(1);
+    expect(quest.rewards![0]).toEqual({ kind: 'backzeit', minutes: 10 });
+    expect(JSON.stringify({ title: quest.title, text: quest.text, goals: quest.goals }).toLowerCase()).not.toMatch(/rang|punkte|platz\b/);
     const open = { def: quest, view: questView(quest, { version: 1, progress: {}, done: {}, claimed: {} }, 1) };
     expect(questMeadowHref(open)).toBe('#/stillarbeit');
     expect(questMeadowHref({ def: quest, view: { ...open.view, status: 'done' } })).toBeNull();
+  });
+});
+
+describe('Belohnung der Wiese (#1771)', () => {
+  it('zehn Tiere, dann zahlt „abholen“ die Backzeit aus (genau einmal)', () => {
+    data.clear();
+    takeCompletedQuests();
+    passBook.touch({ name: 'Lehrkraft', avatar: '🦉', hasCode: false });
+    addAnimals(loadStill(), FREE_MEADOW, 10);
+    expect(questView(quest, loadQuests(), Date.now()).status).toBe('done');
+    const payout = claimQuest(quest, 0);
+    expect(payout?.reward).toEqual({ kind: 'backzeit', minutes: 10 });
+    expect(loadQuests().claimed['stille:wiese']).toBeDefined();
+    expect(claimQuest(quest, 0)).toBeNull();
   });
 });
 
@@ -213,6 +231,18 @@ describe('Begleittiere auf der Wiese (2D, Passtiere)', () => {
     expect(recentCompanions(2)).toHaveLength(2);
     data.clear();
     expect(recentCompanions()).toEqual([]);
+  });
+
+  it('Klassentiere (#1771): neueste Anmeldung zuerst, höchstens 12, Leitung und Namen zählen nicht', () => {
+    const member = (n: number, seenAt?: number, pet?: string, lead = false) => ({ id: `m${n}`, name: `Kind${n}`, avatar: '🐰', lead, ...(seenAt !== undefined ? { seenAt } : {}), ...(pet ? { pet } : {}) });
+    const view = {
+      members: [member(1, 100, 'fuchs.-1.punkte'), member(2, 300, 'hase.2.keins'), member(3, 200, 'ente.-1.keins'), member(4, 400, 'katze.1.keins', true), member(5), member(6, 500, 'kaputt')],
+    } as never;
+    expect(classCompanions(view).map((f: { pet: { kind: string } }) => f.pet.kind)).toEqual(['hase', 'ente', 'fuchs']);
+    const many = { members: Array.from({ length: 20 }, (_, i) => member(i, i + 1, 'hase.-1.keins')) } as never;
+    expect(classCompanions(many)).toHaveLength(12);
+    expect(classCompanions(null)).toEqual([]);
+    expect(JSON.stringify(classCompanions(view))).not.toContain('Kind');
   });
 
   it('der Pass merkt sich, wann er zuletzt benutzt wurde, nur lokal', () => {

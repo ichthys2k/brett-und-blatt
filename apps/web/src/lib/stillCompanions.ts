@@ -1,6 +1,7 @@
-import { DEFAULT_FIGURE, parsePlayerFigure, petIdForAvatar, withPassPet, type FigureSpec } from '@brett-und-blatt/engine';
+import { DEFAULT_FIGURE, figureForPetCode, parsePlayerFigure, petIdForAvatar, withPassPet, type FigureSpec } from '@brett-und-blatt/engine';
 import { FIGURE_KEY } from './figureStore';
 import { passBook } from './passes';
+import type { ClassView } from '@brett-und-blatt/online';
 
 /*
  * Begleittiere der Stillarbeits-Wiese (#1771): Die Wiese zeigt die Passtiere der Pässe, die zuletzt auf diesem Gerät benutzt wurden
@@ -30,4 +31,21 @@ export function recentCompanions(limit = MAX_COMPANIONS): FigureSpec[] {
     // Ohne Zeitstempel (ältere Pässe) gilt die Reihenfolge der Liste: später angelegt = jünger.
     .sort((a, b) => (b.entry.usedAt ?? 0) - (a.entry.usedAt ?? 0) || b.index - a.index);
   return entries.slice(0, limit).map(({ entry }) => withPassPet(storedFigure(entry.id, entry.id === activeId) ?? DEFAULT_FIGURE, entry.avatar));
+}
+
+/**
+ * Die Begleittiere der Kinder einer Klasse (#1771, nur mit Schalter `stillarbeit-klassentiere`): die Mitglieder, die zuletzt angemeldet
+ * waren, neueste zuerst. Der Server liefert Tier und Anmeldezeit nur der Leitung; Namen werden hier nie gelesen. Ohne Tiere: leere Liste.
+ */
+export function classCompanions(view: Pick<ClassView, 'members'> | null | undefined, limit = MAX_COMPANIONS): FigureSpec[] {
+  const seen = (view?.members ?? [])
+    .filter((m) => !m.lead && typeof m.seenAt === 'number' && typeof m.pet === 'string')
+    .sort((a, b) => (b.seenAt ?? 0) - (a.seenAt ?? 0));
+  const out: FigureSpec[] = [];
+  for (const member of seen) {
+    const figure = figureForPetCode(member.pet);
+    if (figure) out.push(figure);
+    if (out.length >= limit) break;
+  }
+  return out;
 }
