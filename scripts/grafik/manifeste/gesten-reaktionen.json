@@ -1,5 +1,5 @@
 {
-  "beschreibung": "Gesten-Symbole für die Party-Bühne und das Reaktionsrad (#1971): sieben Reaktionen ohne gemaltes Symbol. Lokal mit FLUX.2 klein Base 4B + Stil-LoRA bub-stil, je Motiv drei Varianten, Auswahl Cornelius. Prompt = stil mit {motiv} ersetzt.",
+  "beschreibung": "Gesten-Symbole für die Party-Bühne und das Reaktionsrad (#1971): sieben Reaktionen ohne gemaltes Symbol. Lokal mit FLUX.2 klein Base 4B + Stil-LoRA bub-stil, je Motiv drei Varianten, Auswahl Cornelius. Prompt = stil mit {motiv} ersetzt. Zweite Runde: Motive wie Emoji (runde Gesichter und Hände), passend zu den vorhandenen reaktion-*-Bildern.",
   "stil": "Painterly storybook illustration of a single {motiv}, warm rich colours, bold dark outline, simple chunky shapes and few details, clear silhouette that stays readable at very small size, soft highlights, centred and floating fully inside the image with wide margin around it. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen.",
   "ohne": "text, letters, numbers, watermark, border, frame, background scene, people, logos, photo, cast shadow, alcohol, tobacco, drugs",
   "ziel": "packages/ui/src/icons/gemalt",
@@ -17,7 +17,7 @@
     {
       "id": "reaktion-huepfen",
       "titel": "Gesten: huepfen",
-      "prompt": "pair of springy cartoon sneakers jumping high with curved motion arcs",
+      "prompt": "round yellow cartoon face with a big open smile and eyes closed in joy, jumping up with small motion lines and tiny arrows below it",
       "seeds": [
         101,
         202,
@@ -27,7 +27,7 @@
     {
       "id": "reaktion-verbeugen",
       "titel": "Gesten: verbeugen",
-      "prompt": "small cartoon figure in a top hat bowing deeply from the waist, seen from the side, one arm swept forward, whole body visible",
+      "prompt": "round yellow cartoon face tilted forward and down in a polite bow, eyes closed in a calm smile, rosy cheeks, two small hands pressed together in front",
       "seeds": [
         101,
         202,
@@ -37,7 +37,7 @@
     {
       "id": "reaktion-schlafen",
       "titel": "Gesten: schlafen",
-      "prompt": "sleepy crescent moon with closed eyes wearing a striped nightcap",
+      "prompt": "round yellow cartoon face fast asleep with closed eyes and a peaceful smile, a small blue snot bubble and two little sleep bubbles",
       "seeds": [
         101,
         202,
@@ -47,7 +47,7 @@
     {
       "id": "reaktion-nicken",
       "titel": "Gesten: nicken",
-      "prompt": "round cartoon head seen from the side nodding, with two curved arrows showing the head moving down and up",
+      "prompt": "round yellow cartoon face with a calm friendly smile and eyes looking down, nodding, with two small curved arrows pointing down and up beside it",
       "seeds": [
         101,
         202,
@@ -57,7 +57,7 @@
     {
       "id": "reaktion-streicheln",
       "titel": "Gesten: streicheln",
-      "prompt": "gentle cartoon hand softly petting a fluffy round kitten",
+      "prompt": "round yellow cartoon face with closed eyes and a blissful smile, rosy cheeks, a gentle cartoon hand stroking the top of its head, small hearts",
       "seeds": [
         101,
         202,
@@ -67,7 +67,7 @@
     {
       "id": "reaktion-schade",
       "titel": "Gesten: schade",
-      "prompt": "small sad rain cloud with a single blue teardrop",
+      "prompt": "round yellow cartoon face with sad eyes, a small down-turned mouth and a single blue tear rolling down the cheek",
       "seeds": [
         101,
         202,
@@ -77,7 +77,27 @@
     {
       "id": "reaktion-tanzen",
       "titel": "Gesten: tanzen",
-      "prompt": "two cheerful musical notes dancing with swirling motion lines",
+      "prompt": "round yellow cartoon face with a broad happy grin tilted sideways, a small music note on each side and swirling motion lines",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "reaktion-nicken-b",
+      "titel": "Gesten: nicken (OK-Hand)",
+      "prompt": "cartoon hand making the okay sign, anatomically correct, thumb and index finger touching to form a circle, the other three fingers straight up",
+      "seeds": [
+        101,
+        202,
+        303
+      ]
+    },
+    {
+      "id": "reaktion-verbeugen-b",
+      "titel": "Gesten: verbeugen (Kopf nach vorn)",
+      "prompt": "round cartoon face tilted forward in a polite bow, eyes closed, gentle smile, small curved motion line above",
       "seeds": [
         101,
         202,
