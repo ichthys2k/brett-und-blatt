@@ -3,6 +3,7 @@ import { fractionToTex } from '../math/rational';
 import { compileTemplate, instantiateMany, nearbyAnswers, speechParts, templateProblem, trapAnswers, type CompiledTemplate, type TaskInstance } from '../math/template';
 import { MathError, toNumber as ratToNumber } from '../math/rational';
 import { figureFromFileName } from '../math/figures';
+import { zoneBoard, zoneBoardOfImage, zoneCount } from '../math/zoneBoards';
 import { answerToolError } from '../math/tools';
 import { formulaCards, formulaTasks, parseFormula } from '../math/formula';
 import { Rng } from '../random';
@@ -18,7 +19,9 @@ import {
   BUB_QUIZ_NOTETYPE_ID,
   BUB_TERM_NOTETYPE_ID,
   BUB_TASK_NOTETYPE_ID,
+  BUB_ZONES_NOTETYPE_ID,
 } from './gameNotetypes';
+import { parseOcclusion } from './occlusion';
 import { decodeEntities } from './text';
 import type { AnkiCollection, AnkiNote, AnkiNotetype } from './types';
 
@@ -34,7 +37,7 @@ import type { AnkiCollection, AnkiNote, AnkiNotetype } from './types';
 
 export type { LearnKind } from '../types';
 
-export const LEARN_KINDS: readonly LearnKind[] = ['pair', 'choice', 'cloze', 'estimate', 'event', 'term', 'profile', 'poll', 'task'];
+export const LEARN_KINDS: readonly LearnKind[] = ['pair', 'choice', 'cloze', 'estimate', 'event', 'term', 'profile', 'poll', 'task', 'hotspot'];
 
 export const LEARN_KIND_LABELS: Readonly<Record<LearnKind, { one: string; many: string }>> = {
   pair: { one: 'Paar', many: 'Paare' },
@@ -46,6 +49,7 @@ export const LEARN_KIND_LABELS: Readonly<Record<LearnKind, { one: string; many: 
   profile: { one: 'Steckbrief', many: 'Steckbriefe' },
   poll: { one: 'Umfrage', many: 'Umfragen' },
   task: { one: 'Aufgabenvorlage', many: 'Aufgabenvorlagen' },
+  hotspot: { one: 'Bild mit Zonen', many: 'Bilder mit Zonen' },
 };
 
 // ---------------------------------------------------------------- Lerneinträge
@@ -190,7 +194,22 @@ export interface TaskItem extends LearnBase {
   tool?: string;
 }
 
-export type LearnItem = PairItem | ChoiceItem | ClozeItem | EstimateItem | EventItem | TermItem | ProfileItem | PollItem | TaskItem;
+/**
+ * Bild mit Zonen (#2012, „Bild-Hotspot“): eine eingebaute Bildtafel (`board`, z. B. `pflanzenzelle`) mit nummerierten Zonen und je Zone einer
+ * Beschriftung. `occlusion` ist das Anki-Feld mit den Masken (Lage der Zonen für Anki; gezeichnet wird aus der Tafel). Spiele bekommen
+ * daraus Auswahlfragen (`deriveItems(…, 'choice')`: „Was ist markiert?“ und „Wo ist …?“), nie die Lernart selbst.
+ */
+export interface HotspotItem extends LearnBase {
+  kind: 'hotspot';
+  board: string;
+  occlusion: string;
+  /** Beschriftung je Zone in der Reihenfolge c1 … ck. */
+  labels: string[];
+  title?: string;
+  info?: string;
+}
+
+export type LearnItem = PairItem | ChoiceItem | ClozeItem | EstimateItem | EventItem | TermItem | ProfileItem | PollItem | TaskItem | HotspotItem;
 export type LearnItemOf<K extends LearnKind> = Extract<LearnItem, { kind: K }>;
 
 /** Hinweisstufe 1: in welcher Form die Antwort erwartet wird (nur Schreibweise, nie der Wert). */
@@ -327,6 +346,15 @@ const ROLES = {
     level: ['stufe', 'level'],
     category: ['thema', 'kategorie', 'category'],
   },
+  hotspot: {
+    occlusion: ['occlusion', 'bildmasken'],
+    image: ['bild', 'image'],
+    title: ['titel', 'title', 'header'],
+    info: ['erklärung', 'back extra', 'explanation'],
+    labels: ['beschriftungen', 'labels', 'comments'],
+    level: ['stufe', 'level'],
+    category: ['thema', 'kategorie', 'category'],
+  },
 } as const satisfies Record<LearnKind, Record<string, readonly string[]>>;
 
 /** Die Rollen einer Lernart (für den Dialog „Was ist was?“), z. B. Quizfrage: question, correct, wrong1 … */
@@ -364,6 +392,9 @@ export const LEARN_ROLE_LABELS: Readonly<Record<string, string>> = {
   name: 'Name',
   group: 'Gruppe',
   answers: 'Antworten',
+  occlusion: 'Bildmasken',
+  labels: 'Beschriftungen',
+  title: 'Titel',
 };
 
 /** Wie die Felder eines Notiztyps zu lesen sind: Lernart und je Rolle die Nummer des Feldes. */
@@ -403,6 +434,7 @@ const KIND_BY_ID: Readonly<Record<number, LearnKind>> = {
   [BUB_QUARTETT_CARD_NOTETYPE_ID]: 'profile',
   [BUB_FACT_BOX_NOTETYPE_ID]: 'cloze',
   [BUB_FORMULA_NOTETYPE_ID]: 'task',
+  [BUB_ZONES_NOTETYPE_ID]: 'hotspot',
 };
 
 /**
@@ -568,6 +600,16 @@ function itemOf(note: AnkiNote, nt: AnkiNotetype, mapping: LearnMapping, deckNam
       // Nur Vorlagen, die Aufgaben liefern; fehlerhafte zeigt der Hub mit `templateProblem` an.
       if (templateProblem(source, Rng.fromSeed(note.guid, 'vorlage-pruefen')) !== null) return null;
       return { ...base, kind: 'task', prompt: source.prompt, variables: source.variables, solution: source.solution, ...extra({ format: opt('format'), conditions: opt('conditions'), errors: opt('errors'), figure: opt('figure'), tool: opt('tool'), info: opt('info') }) };
+    }
+    case 'hotspot': {
+      const board = zoneBoardOfImage(imageOf(raw('image')));
+      const labels = fieldList(raw('labels'));
+      const occlusion = text('occlusion');
+      // Nur Tafeln, die der Code zeichnen kann, mit mindestens vier Zonen und einer Beschriftung je Zone (Nummern 1 … k lückenlos).
+      if (!board || labels.length < 4 || labels.length !== zoneCount(board)) return null;
+      const numbers = parseOcclusion(occlusion).map((s) => s.n).sort((a, b) => a - b);
+      if (numbers.length !== labels.length || numbers.some((n, i) => n !== i + 1)) return null;
+      return { ...base, kind: 'hotspot', board, occlusion, labels, ...extra({ title: opt('title'), info: opt('info') }) };
     }
   }
 }
@@ -774,6 +816,50 @@ export function taskInstances(item: TaskItem, rng: Rng, count = TASKS_PER_TEMPLA
   return instantiateMany(compiled, rng, count).map((task, i) => ({ base: baseOf(item, `#${i + 1}`), task, compiled }));
 }
 
+/** Name der Beschriftung ohne den Klammerzusatz („Zellkern (Nukleus)“ → „Zellkern“), für Fragetexte. */
+const shortLabel = (label: string): string => label.replace(/\s*\([^)]*\)/g, '').trim() || label;
+
+/**
+ * Die zwei Fragen je Zone eines Bildes (#2012): „Was ist markiert?“ (Bild mit markierter Zone, Antwort die Beschriftung) und „Wo ist …?“
+ * (Bild mit allen Nummern, Antwort die Nummer; beim Tippen das Werkzeug `zone`). Kennungen `<guid>#was-<n>` und `<guid>#wo-<n>`.
+ */
+function hotspotChoices(item: HotspotItem, rng: Rng, wrongCount: number): ChoiceItem[] {
+  const k = item.labels.length;
+  const lead = item.title ? `${item.title}: ` : '';
+  const out: ChoiceItem[] = [];
+  for (let n = 1; n <= k; n++) {
+    const label = item.labels[n - 1]!;
+    const otherLabels = [...new Set(item.labels.filter((l, i) => i !== n - 1 && key(l) !== key(label)))];
+    const otherNumbers = Array.from({ length: k }, (_, i) => String(i + 1)).filter((v) => v !== String(n));
+    out.push({
+      ...baseOf(item, `#was-${n}`),
+      kind: 'choice',
+      question: `${lead}Was ist markiert?`,
+      correct: label,
+      wrong: rng.shuffle(otherLabels).slice(0, wrongCount),
+      image: `figur:${item.board}(${n})`,
+      ...(item.info ? { info: item.info } : {}),
+    });
+    out.push({
+      ...baseOf(item, `#wo-${n}`),
+      kind: 'choice',
+      question: `${lead}Wo ist der Teil ‚${shortLabel(label)}‘?`,
+      correct: String(n),
+      wrong: rng.shuffle(otherNumbers).slice(0, wrongCount),
+      image: `figur:${item.board}(0)`,
+      tool: `zone(${item.board})`,
+      ...(item.info ? { info: item.info } : {}),
+    });
+  }
+  return out;
+}
+
+/**
+ * Zeichnet diese Auswahlfrage ein Bild, das nur die Oberfläche mit Bildern zeigen kann (eine Bildtafel, #2012)? Spiele ohne Bildanzeige filtern
+ * solche Fragen heraus (`LearnPicker` ohne `images`).
+ */
+export const needsImage = (item: LearnItem): boolean => item.kind === 'choice' && zoneBoardOfImage(item.image) !== null;
+
 /** Auswahlfragen: vorhandene behalten ihre eigenen Falschantworten, fehlende kommen aus dem Stapel. */
 function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): ChoiceItem[] {
   const drafts: ChoiceItem[] = [];
@@ -794,6 +880,12 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
         const draft: ChoiceItem = { ...base, kind: 'choice', question: task.prompt, correct: fractionToTex(task.answer), wrong, ...(traps.length ? { traps: wrong.map((_, i) => traps[i]?.rule ?? '-') } : {}), ...(task.strict ? { strict: true } : {}), ...(task.figure ? { image: task.figure } : {}), ...(task.tool ? { tool: task.tool } : {}), ...(answerForm(task.format, task.strict, task.unit) ? { form: answerForm(task.format, task.strict, task.unit)! } : {}), ...(item.info ? { info: item.info } : {}), ...(speech && speech.length > 1 ? { speech: speech.map((p) => p.text) } : {}) };
         drafts.push(draft);
         if (task.format === 'zeichen') closed.add(draft);
+      }
+    } else if (item.kind === 'hotspot') {
+      // Zwei Fragen je Zone (#2012); beide mit fester Auswahl: Falschantworten nur aus derselben Tafel, nie aus anderen Notizen.
+      for (const draft of hotspotChoices(item, rng, wrongCount)) {
+        drafts.push(draft);
+        closed.add(draft);
       }
     } else if (item.kind === 'estimate') drafts.push({ ...baseOf(item), kind: 'choice', question: item.question, correct: withUnit(item.value, item.unit), wrong: nearbyNumbers(item.value, rng, wrongCount).map((n) => (item.unit ? `${n} ${item.unit}` : n)), ...(item.info ? { info: item.info } : {}) });
     else if (item.kind === 'event' && item.year !== undefined) drafts.push({ ...baseOf(item), kind: 'choice', question: `Wann war das: ${item.event}?`, correct: fmtNumber(item.year), wrong: nearbyNumbers(item.year, rng, wrongCount, true), ...(item.info ? { info: item.info } : {}) });
@@ -947,10 +1039,11 @@ const OPTION_FIELDS = {
   profile: ['name', 'group', 'image', 'values', 'info', 'level', 'category'],
   poll: ['question', 'answers', 'level', 'category'],
   task: ['prompt', 'variables', 'solution', 'format', 'conditions', 'errors', 'figure', 'info', 'level', 'category', 'tool'],
+  hotspot: ['board', 'occlusion', 'labels', 'title', 'info', 'level', 'category'],
 } as const satisfies Record<LearnKind, readonly string[]>;
 
 const NUMBER_FIELDS = new Set(['value', 'min', 'max', 'year', 'rank', 'level', 'difficulty', 'strict']);
-const LIST_FIELDS = new Set(['wrong', 'taboo', 'hints', 'answers', 'aliases', 'traps']);
+const LIST_FIELDS = new Set(['wrong', 'taboo', 'hints', 'answers', 'aliases', 'traps', 'labels']);
 
 export interface LearnOptionValue<K extends LearnKind = LearnKind> {
   /** Name des Stoffs (z. B. Stapelname), für die Anzeige. */
@@ -1053,6 +1146,7 @@ function decodeEntry(kind: LearnKind, entry: unknown): LearnItem | null {
     profile: ['name'],
     poll: ['question'],
     task: ['prompt', 'variables', 'solution'],
+    hotspot: ['board', 'labels'],
   };
   if (required[kind].some((f) => out[f] === undefined)) return null;
   // Listen und Pflichtfelder auffüllen, die nicht leer sein dürfen bzw. als leer fehlen dürfen.
@@ -1079,6 +1173,8 @@ function decodeEntry(kind: LearnKind, entry: unknown): LearnItem | null {
   }
   if (kind === 'profile') out.values ??= [];
   if (kind === 'poll' && (!Array.isArray(out.answers) || out.answers.length < 2)) return null;
+  // Bildzonen (#2012): Der Server kennt nur eingebaute Tafeln; die Beschriftungen müssen zur Zahl der Zonen passen.
+  if (kind === 'hotspot' && (zoneBoard(out.board as string) === undefined || (out.labels as string[]).length !== zoneCount(out.board as string))) return null;
   // Vorlagen prüft der Server mit demselben Leser wie der Browser: fehlerhafte fallen weg.
   if (kind === 'task' && templateProblem(out as unknown as TaskItem, Rng.fromSeed(String(out.id), 'vorlage-pruefen')) !== null) return null;
   return out as unknown as LearnItem;

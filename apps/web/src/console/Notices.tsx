@@ -5,8 +5,7 @@ import { applyUpdateNow, useUpdateReady } from '../lib/appUpdate';
 import { formatDuration } from '@brett-und-blatt/brezelbach';
 import { unseenSummary, useMissionRewards } from '../lib/missionRewards';
 import { checkNotice, type RewardNotice } from '../lib/rewards';
-import { activeQuestDefs } from '../lib/questCatalog';
-import { loadQuests, onQuestCompleted, takeCompletedQuests } from '../lib/questStore';
+import { loadQuests, onQuestCompleted, questDefsNow, takeCompletedQuests } from '../lib/questStore';
 import { navigate, paths, useRoute } from '../lib/router';
 import { dismissStorageFull, useStorageFull } from '../lib/storageFull';
 
@@ -136,7 +135,7 @@ function useQuestNotices(): { titles: string[]; close: (title: string) => void }
     const collect = () => {
       const ids = takeCompletedQuests();
       if (ids.length === 0 || loadQuests().hidden === true) return;
-      const defs = activeQuestDefs(Date.now());
+      const defs = questDefsNow();
       const found = ids.flatMap((id) => defs.find((def) => def.id === id)?.title ?? []);
       if (found.length > 0) setTitles((prev) => [...prev, ...found.filter((title) => !prev.includes(title))]);
     };

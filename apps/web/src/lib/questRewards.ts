@@ -6,8 +6,7 @@ import { loadBrezelbach, updateBrezelbach } from './brezelbachStore';
 import { brezelbachAllowed } from './classFlags';
 import { passBook } from './passes';
 import { passSyncSoon } from './playerPass';
-import { loadQuests, updateQuestsFor } from './questStore';
-import { activeQuestDefs } from './questCatalog';
+import { loadQuests, questDefsNow, updateQuestsFor } from './questStore';
 
 /*
  * Auszahlung der Quest-Belohnungen (Q2.2, #1665). Ein Figurenteil gehört danach dem Pass wie ein gekauftes: es steht
@@ -124,7 +123,7 @@ export function chooseQuestReward(def: QuestDef, index: number, passId: string |
  * Holt Versäumtes nach, deren Wahl im Quest-Stand steht: Teile, die noch nicht im Besitz sind, und Backzeit, die weder
  * im Kassenbuch noch als `paid` vermerkt ist. Liefert die nachgeholten Schlüssel (Teile) bzw. `backzeit:<Quest>`.
  */
-export function payClaimed(state: QuestState = loadQuests(), defs: readonly QuestDef[] = activeQuestDefs(Date.now()), now = Date.now()): string[] {
+export function payClaimed(state: QuestState = loadQuests(), defs: readonly QuestDef[] = questDefsNow(Date.now(), state), now = Date.now()): string[] {
   const owned = shopOwned(updateBrezelbach((s) => s));
   const missing: string[] = [];
   for (const def of defs) {

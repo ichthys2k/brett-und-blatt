@@ -16,6 +16,7 @@ export * from './learnbook';
 export * from './math';
 export * from './speech';
 export * from './occlusion';
+export * from './zones';
 export * from './hints';
 export * from './gameNotetypes';
 export * from './gameConverters';

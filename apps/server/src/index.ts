@@ -3,7 +3,7 @@ import { CLIENT_PARAM, FRIEND_DATA_MAX, Party, PARTY_IDLE_MS, PARTY_MAX_MEMBERS,
 import { exchangeCode } from './oidc';
 import { handleRedeem } from './redeem';
 import { handleMailbox, type DepositOutcome } from './mailbox';
-import { ackNotes, addNote, applyReport, decideBind, decideRedeem, depositCode, dropRedeemed, emptyMailbox, mailboxExpired, mailboxView, mayOpenMailbox, parseMailboxPath, parseRedeemCode, touchMailbox, type MailboxNote, type MailboxState, type MailboxView, type MailboxVillage, type RedeemEntry, type RedeemOutcome } from '@brett-und-blatt/online';
+import { ackNotes, ackQuestItems, addNote, addQuestConfirmation, addQuestOffer, applyQuestSetting, applyReport, decideBind, decideRedeem, depositCode, dropRedeemed, emptyMailbox, mailboxExpired, mailboxView, mayOpenMailbox, parseMailboxPath, parseRedeemCode, touchMailbox, type MailboxNote, type MailboxQuest, type MailboxSettings, type MailboxStand, type MailboxState, type MailboxView, type MailboxVillage, type RedeemEntry, type RedeemOutcome } from '@brett-und-blatt/online';
 import Anthropic from '@anthropic-ai/sdk';
 import { AI_MAX_CARDS, AI_TOPIC_MAX, isAiMode, learnJob, sanitizeMix } from '@brett-und-blatt/engine';
 import { FEATURE_OFF_MESSAGE, classFeatureBlocked, featureOnFor, featureOnForAll, featuresAnswer, featuresFromEnv, featuresMessage, testCodesFromEnv, type Feature } from '@brett-und-blatt/online';
@@ -127,6 +127,9 @@ import {
   putCard,
   setClassGoal,
   giveToGoal,
+  addClassCoop,
+  removeClassCoop,
+  reportCoop,
   hangMaibaumSign,
   parseClassCode,
   randomClassCode,
@@ -3285,6 +3288,16 @@ export class ClassRoom extends DurableObject<Env> {
       case 'give':
         outcome = giveToGoal(state, token, body.seconds, now);
         break;
+      // Gemeinsame Quests (Q6, #1658): die Leitung legt sie an, Mitglieder melden ihre eigene Gesamtzahl; ausgeliefert wird nur die Summe.
+      case 'coop':
+        outcome = addClassCoop(state, token, { id: body.id, spec: body.spec, target: body.target }, now);
+        break;
+      case 'coopRemove':
+        outcome = removeClassCoop(state, token, body.id);
+        break;
+      case 'coopReport':
+        outcome = reportCoop(state, token, body.id, body.n, now);
+        break;
       // Klassen-Maibaum (#987): ein Zunftschild (Zahl 0 bis 5) an den gemeinsamen Baum hängen.
       case 'maibaum':
         outcome = hangMaibaumSign(state, token, body.guild, now);
@@ -3916,14 +3929,15 @@ export class RedeemLedger extends DurableObject<Env> {
   }
 
   /** Abholen mit offenen Loben (#1578). */
-  async collectAll(id: string, keyHash: string, owner = false): Promise<{ codes: string[]; notes: MailboxNote[] } | 'key' | 'none'> {
+  async collectAll(id: string, keyHash: string, owner = false): Promise<{ codes: string[]; notes: MailboxNote[]; quests?: MailboxQuest[]; confirmed?: string[]; settings?: MailboxSettings } | 'key' | 'none'> {
     const got = await this.collect(id, keyHash, owner);
     if (typeof got === 'string') return got;
-    return { codes: got.codes, notes: (await this.box(id))?.notes ?? [] };
+    const state = await this.box(id);
+    return { codes: got.codes, notes: state?.notes ?? [], ...(state?.quests ? { quests: state.quests } : {}), ...(state?.confirmed ? { confirmed: state.confirmed } : {}), ...(state?.settings ? { settings: state.settings } : {}) };
   }
 
   /** Meldung der App: Passbild und/oder Dorfstand (#1575, #1576). */
-  async report(id: string, keyHash: string, owner: boolean, report: { avatar: string | null; figure?: string | null; village: MailboxVillage | null }): Promise<'ok' | 'key' | 'none'> {
+  async report(id: string, keyHash: string, owner: boolean, report: { avatar: string | null; figure?: string | null; village: MailboxVillage | null; stand?: MailboxStand[] | null }): Promise<'ok' | 'key' | 'none'> {
     const state = await this.box(id);
     if (!state) return 'none';
     if (!mayOpenMailbox(state, keyHash, owner)) return 'key';
@@ -3947,13 +3961,37 @@ export class RedeemLedger extends DurableObject<Env> {
   }
 
   /** Quittierte Lobe löschen. */
-  async ack(id: string, keyHash: string, owner: boolean, ids: string[]): Promise<'ok' | 'key' | 'none'> {
+  async ack(id: string, keyHash: string, owner: boolean, ids: string[], more: { quests?: string[]; confirmed?: string[] } = {}): Promise<'ok' | 'key' | 'none'> {
     const state = await this.box(id);
     if (!state) return 'none';
     if (!mayOpenMailbox(state, keyHash, owner)) return 'key';
-    const next = ackNotes(state, ids);
+    const next = ackQuestItems(ackNotes(state, ids) ?? state, more) ?? ackNotes(state, ids);
     if (next) await this.saveBox(id, next);
     return 'ok';
+  }
+
+  /** Ein geprüftes Quest-Angebot von zu Hause einwerfen (Q3). */
+  async offer(id: string, offer: Omit<MailboxQuest, 'at'>): Promise<'ok' | 'again' | 'full'> {
+    const now = Date.now();
+    const { outcome, state } = addQuestOffer((await this.box(id)) ?? emptyMailbox(now), offer, now);
+    if (outcome === 'ok') await this.saveBox(id, state);
+    return outcome;
+  }
+
+  /** Eine geprüfte Bestätigung der Eltern einwerfen (Q3). */
+  async confirm(id: string, questId: string): Promise<'ok' | 'again' | 'full'> {
+    const now = Date.now();
+    const { outcome, state } = addQuestConfirmation((await this.box(id)) ?? emptyMailbox(now), questId, now);
+    if (outcome === 'ok') await this.saveBox(id, state);
+    return outcome;
+  }
+
+  /** Den Elternschalter setzen oder aufheben (Q3); nur Neueres überschreibt. */
+  async setting(id: string, name: 'erst-aufgabe', on: boolean, zeit: number): Promise<'ok' | 'again'> {
+    const now = Date.now();
+    const { outcome, state } = applyQuestSetting((await this.box(id)) ?? emptyMailbox(now), name, on, zeit, now);
+    if (outcome === 'ok') await this.saveBox(id, state);
+    return outcome;
   }
 
   async release(id: string, keyHash: string, owner = false): Promise<'ok' | 'key' | 'none'> {

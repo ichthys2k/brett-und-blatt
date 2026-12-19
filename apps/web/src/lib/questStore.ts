@@ -1,6 +1,10 @@
 import { applyQuestEvent, emptyQuestState, sanitizeQuestState, type QuestEvent, type QuestState } from '@brett-und-blatt/quests';
 import { useSyncExternalStore } from 'react';
 import { activeQuestDefs, EXTERNAL_SOURCES } from './questCatalog';
+import './questTimed'; // meldet die Tages-, Wochen- und Festquests an (Q7)
+import './homeQuestStore'; // meldet die Quests von zu Hause an (Q3)
+import './questCustom'; // meldet die eigenen und gemeinsamen Quests an (Q6)
+import { hasCoopQuests } from './questCustom';
 import { passBook } from './passes';
 import { passSyncSoon } from './playerPass';
 
@@ -66,6 +70,11 @@ export function updateQuestsFor(passId: string | null, change: (state: QuestStat
   passSyncSoon();
 }
 
+/** Alle Quests des aktiven Passes jetzt, samt Tages-, Wochen- und Festquests (Q7) und Fertigem von früher, das im Buch bleibt. */
+export function questDefsNow(now: number = Date.now(), state: QuestState = loadQuests()): ReturnType<typeof activeQuestDefs> {
+  return activeQuestDefs(now, { passId: passBook.activeId(), done: state.done });
+}
+
 /** Zählt ein Ereignis für die Quests eines Passes; neu Abgeschlossene des aktiven Passes werden gemerkt. */
 export function countQuestEvent(passId: string | null, event: QuestEvent): string[] {
   return countQuestEvents(passId, [event]);
@@ -79,7 +88,8 @@ export function countQuestEvents(passId: string | null, events: readonly QuestEv
     let current = state;
     for (const event of events) {
       // Ausrufer, Klasse und Ehrengaben rechnen ihren Fortschritt selbst (Q1.3): Ereignisse zählen für sie nicht.
-      const defs = activeQuestDefs(event.at).filter((def) => !EXTERNAL_SOURCES.has(def.source));
+      // Kontext dieses Passes (Q7): die Tagesauswahl hängt von der Pass-Kennung und dem ab, was dieser Pass schon geschafft hat.
+      const defs = activeQuestDefs(event.at, { passId: passId ?? passBook.activeId(), done: current.done }).filter((def) => !EXTERNAL_SOURCES.has(def.source));
       if (defs.length === 0) continue;
       const result = applyQuestEvent(current, defs, event);
       current = result.state;
@@ -87,6 +97,8 @@ export function countQuestEvents(passId: string | null, events: readonly QuestEv
     }
     return current;
   });
+  // Gemeinsame Quests: Beitrag melden und Summe abgleichen (nachgeladen, nur wenn es welche gibt).
+  if (hasCoopQuests()) void import('./questCoop').then((m) => m.syncCoopSoon(), () => undefined);
   const active = passBook.activeId();
   if (done.length > 0 && !passBook.activeIsGuest() && (passId === null || passId === active)) {
     completed = [...completed, ...done.filter((id) => !completed.includes(id))];

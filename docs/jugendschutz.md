@@ -60,3 +60,19 @@ Zwei Personen im selben privaten Welt-Raum (Raumcode, Party, Klasse), die nah be
 - [x] Ratenbegrenzung und Umkreis? **Ja:** höchstens 10 Schritte je Sekunde je Person; Einladung nur bis 5 Blöcke, Abbruch jenseits von 8.
 - [x] Personenbezogenes gespeichert? **Wenig, nur im Raum:** laufende Ablagen und offene Anteile (Kennung, Zahl) sowie der Tageszähler im Schnappschuss des Raums; der Verlauf (Namen, Gegenstände) nur im Speicher des Raums. Nichts je Kind außerhalb des Raums. Offen: Datenschutztext der Schule; deshalb der Schalter.
 
+
+## Geprüft: Eigene und gemeinsame Quests (Q6, #1658, 19.12.2026)
+Eltern, Lehrkräfte und Kinder legen Quests aus Vorlagen an und geben sie per Link oder QR an Bekannte weiter; Lehrkräfte geben gemeinsame Quests an ihre Klasse. Der Editor hat auf Cornelius' Wort (19.12.2026) keinen Schalter in `FREIGABEN`.
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Kurzer Freitext (Titel 40, Beschreibung 120, Name 24 Zeichen), aber nur im Link an Bekannte oder von der Lehrkraft an die eigene Klasse.** Es gibt keine Suche, keine Liste fremder Quests und keine Lobby-Funktion. Adressen, Mailadressen, Tags, lange Zahlenfolgen und Druckwörter werden beim Anlegen und beim Einlesen abgelehnt (`freeTextProblem`). **Quests von Kindern mit eigenem Text bleiben auf dem Gerät des Kindes** (kein Kanal von Kind zu Kind). Offen für Cornelius: Der Freitext der Lehrkraft in der Klasse folgt Leitplanke 5 (geschlossener Kreis, wie die Aufgabennotiz); ob er hinter `FREIGABEN` gehört, ist nicht entschieden.
+- [x] Abschaltbar? Das Quest-Buch ist je Pass abschaltbar; eine geöffnete Quest lässt sich löschen, eine Klasse kann sie nur über die Leitung wegnehmen.
+- [x] Melden, Ausblenden, Hilfe? Nicht nötig: Fremde sehen nichts voneinander; nur Bekannte tauschen Links.
+- [x] Ratenbegrenzung und Umkreis? Ja, bestehend: die Klassen-Route des Servers; Meldungen sind reine Zahlen.
+- [x] Wird etwas Personenbezogenes gespeichert? **Wenig:** je Mitglied eine anonyme Zahl je gemeinsamer Quest auf dem Server (nie ausgeliefert, auch nicht an die Leitung; die Sicht enthält nur die Summe), fällt mit dem Mitglied (Summe bleibt ohne Zuordnung) oder der Quest weg. Der Quest-Text der Lehrkraft liegt bei der Klasse. Eigene Quests liegen nur im Browser des Geräts.
+
+## Geprüft: Quests von zu Hause und „erst Aufgabe, dann spielen“ (Q3, #1655, 19.12.2026)
+Eltern schicken über den Backzeit-Briefkasten unterschriebene Aufgaben und schalten einen freundlichen Zwischenhalt vor Spielen ein. Auf Cornelius' Wort (19.12.2026) ohne eigenen Schalter in `FREIGABEN` (hängt an `briefkasten-pass`); Datenschutztext: `docs/datenschutz-quest-familie.md`, Entwurf zur Freigabe.
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Kurzer Freitext (Titel 40, Text 120, Name 24 Zeichen) kommt nur von den Eltern an das eigene Kind, unterschrieben; die App prüft ihn wie bei eigenen Quests (keine Adressen, Telefonnummern, Druckwörter). Kein Kanal zwischen Kindern.
+- [x] Abschaltbar? Der Schalter ist standardmäßig aus, nur Eltern setzen und heben ihn auf; das Lösen der Verbindung hebt ihn auf. Das Quest-Buch ist je Pass abschaltbar.
+- [x] Druck oder Strafe? **Nein.** Der Zwischenhalt ist freundlich, nimmt nichts weg und löscht nichts; Lernspiele, Quest-Buch und Lernen bleiben offen, Gäste sind nie betroffen (Leitplanken 1, 2, 3 und 8 des Questsystems).
+- [x] Wird etwas Personenbezogenes gespeichert oder weitergegeben? **Fast nichts:** aus der App nur Quest-Kennung und Zähler (höchstens zehn), kein Name, keine Antwort, kein Spielstand; im Briefkasten Aufgaben, Bestätigungen, Schalter und Zahlen unter einer Zufallskennung, bis zu 13 Monate ohne Zugriff.
+

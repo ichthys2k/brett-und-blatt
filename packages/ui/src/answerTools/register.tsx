@@ -11,6 +11,7 @@ import type { ScaleProps } from './waage/Scale';
 import type { NumberLineProps } from './zahlenstrahl/NumberLine';
 import type { PlaceValueProps } from './stellenwert/PlaceValue';
 import type { WrittenCalcProps } from './written/WrittenCalc';
+import type { ZonePickerProps } from './zone/ZonePicker';
 
 /*
  * Anmeldung der mitgelieferten Werkzeuge (#1776): „Schriftlich rechnen“ wird erst geladen, wenn eine Aufgabe es braucht (das Raster, die
@@ -142,3 +143,16 @@ export function RewriteLazy(props: RewriteProps) {
 
 registerAnswerTool('kacheln', (props: AnswerToolProps) => <TilesLazy {...props} />);
 registerAnswerTool('umformen', (props: AnswerToolProps) => <RewriteLazy {...props} />);
+
+const ZonePickerInner = lazy(() => import('./zone/ZonePicker').then((m) => ({ default: m.ZonePicker })));
+
+/** „Bildzonen antippen“ (#2012), nachgeladen. */
+export function ZonePickerLazy(props: ZonePickerProps) {
+  return (
+    <Suspense fallback={<div className="bub-zp-loading" role="status">Bild wird geladen …</div>}>
+      <ZonePickerInner key={props.spec} {...props} />
+    </Suspense>
+  );
+}
+
+registerAnswerTool('zone', (props: AnswerToolProps) => <ZonePickerLazy {...props} />);

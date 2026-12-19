@@ -66,6 +66,7 @@ const EXPECTED: Record<string, { notes: number; kind: LearnKind }> = {
   'mathe/begriffe': { notes: 30, kind: 'term' },
   'mathe/paare': { notes: 43, kind: 'pair' },
   'mathe/schaetzen': { notes: 12, kind: 'estimate' },
+  'biologie/bildzonen/zellen': { notes: 2, kind: 'hotspot' },
 };
 
 describe('Inhalte als Anki-Text (#792)', () => {

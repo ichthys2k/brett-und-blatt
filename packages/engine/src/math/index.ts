@@ -32,6 +32,7 @@ export {
   type NumberFormat,
 } from './rational';
 export { checkTypedAnswer, parseSurdAnswer } from './answer';
+export { allowedTypos, checkTextAnswer, DEFAULT_TEXT_TOLERANCE, foldText, TEXT_TOLERANCE_OPTION, TEXT_TOLERANCES, textAlternatives, textToleranceOf, type TextTolerance } from './textAnswer';
 export {
   celsiusToKelvin,
   checkQuantityAnswer,
@@ -93,6 +94,7 @@ export {
   type FormulaDimensionResult,
 } from './formula';
 export { ERROR_RULES, errorRuleLabel, parseErrorRules, type ErrorRuleInfo, type CompiledErrorRule } from './errors';
+export { ZONE_BOARDS, zoneAnchors, zoneBoard, zoneBoardOfImage, zoneCount, zoneShapes, type ZoneBoard } from './zoneBoards';
 export { checkFigure, figureAlt, figureCode, figureFileName, figureFromFileName, figureMediaSvg, figureSvg, FIGURE_HELP, isMathFigure, parseFigure, type Figure } from './figures';
 export {
   type Surd,
@@ -255,12 +257,14 @@ export {
   answerToolHasRemainder,
   answerToolResult,
   isFormulaTool,
+  toolDrawsImage,
   checkToolShape,
   parseAnswerTool,
   splitToolCall,
   type AnswerTool,
   type AnswerToolName,
   type CashierAnswerTool,
+  type ZoneAnswerTool,
   type RewriteAnswerTool,
   type TilesAnswerTool,
   type CrossAnswerTool,

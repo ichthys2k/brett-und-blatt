@@ -46,8 +46,10 @@ const doneIds = () => Object.keys(loadQuests().done).sort();
 describe('Eingebaute Quests (#1664)', () => {
   for (const check of questContractChecks(BUILTIN_QUESTS)) it(check.name, check.run);
 
-  it('es sind dreiunddreißig (zwölf aus Q2.1, fünf aus Q4.1 und #1656, drei aus Q5.1, vier aus Q5.3, eine Rätselkette aus #1770, der Brezelstand aus #1769, die Stillarbeits-Wiese aus #1771, eine aus #1841, zwei aus #1846 samt zwei Begrüßungen, eine aus G5 #1970), alle eingebaut', () => {
-    expect(BUILTIN_QUESTS).toHaveLength(33);
+  it('es sind sechsunddreißig (drei aus Q2 dazu: Bot-Stufen und Turnier; zwölf aus Q2.1, fünf aus Q4.1 und #1656, drei aus Q5.1, vier aus Q5.3, eine Rätselkette aus #1770, der Brezelstand aus #1769, die Stillarbeits-Wiese aus #1771, eine aus #1841, zwei aus #1846 samt zwei Begrüßungen, eine aus G5 #1970), alle eingebaut', () => {
+    expect(BUILTIN_QUESTS).toHaveLength(36);
+    // Q2 (#1654) verlangt mindestens zwanzig; gezählt werden ausdrücklich alle eingebauten, auch Welten, Bewohner, Rätsel und Stand.
+    expect(BUILTIN_QUESTS.length).toBeGreaterThanOrEqual(20);
     expect(BUILTIN_QUESTS.every((q) => q.source === 'builtin' && !q.binding)).toBe(true);
   });
 
@@ -142,6 +144,28 @@ describe('Eingebaute Quests (#1664)', () => {
     it('erster Sieg: erst nach der ersten Partie; derselbe Sieg zählt gleich mit', () => {
       play('chess', [mia, bot('easy')], [0]);
       expect(doneIds()).toEqual(['erstes-mal:partie', 'erstes-mal:sieg']);
+    });
+
+    it('Bot-Stufen und Turnier (Q2): mittel zählt ab mittel, der Sieg über schwer wartet auf die erste Partie gegen schwer', () => {
+      play('chess', [mia, bot('easy')], [0]);
+      expect(status('erstes-mal:mittel')).toBe('open');
+      play('chess', [mia, bot('medium')], [1]);
+      expect(status('erstes-mal:mittel')).toBe('done');
+      expect(status('erstes-mal:bezwinger')).toBe('locked');
+      play('chess', [mia, bot('hard')], [1]);
+      expect(status('erstes-mal:schwer')).toBe('done');
+      expect(status('erstes-mal:bezwinger')).toBe('open');
+      play('chess', [mia, bot('hard')], [0]);
+      expect(status('erstes-mal:bezwinger')).toBe('done');
+    });
+
+    it('Turnier: nur Partien im Turnier zählen', () => {
+      play('chess', [mia, lena], [0], true);
+      expect(status('erstes-mal:turnier')).toBe('open');
+      n += 1;
+      clock += 1000;
+      saveRows(rowsFor({ gameId: 'chess', sessionId: `s${n}`, result: { kind: 'win', winners: [0] }, seats: [mia, lena], endedAt: clock, durationMs: 1000, online: { yourSeat: 0, tournament: true } }), [mia, lena]);
+      expect(status('erstes-mal:turnier')).toBe('done');
     });
 
     it('erste Online-Partie, auch als Niederlage; Hot-Seat zählt dafür nicht', () => {

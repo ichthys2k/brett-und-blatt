@@ -40,7 +40,7 @@ describe('Briefkasten: Verbindung und Server', () => {
     const code = await makeRedeemCode(TEST_KEY, 15, '0123456789abcdef');
     const seen: { url?: string; body?: unknown } = {};
     const answer = await askMailbox('https://server.invalid/', BOX, 'abholen', DEVICE, fakeFetch({ status: 200, json: { ok: true, codes: [code, 'Müll', 42] } }, seen));
-    expect(answer).toEqual({ kind: 'ok', again: false, codes: [code], notes: [] });
+    expect(answer).toEqual({ kind: 'ok', again: false, codes: [code], notes: [], quests: [], confirmed: [], settings: {} });
     expect(seen).toEqual({ url: `https://server.invalid/briefkasten/${BOX}/abholen`, body: { schluessel: DEVICE } });
   });
 
@@ -122,7 +122,7 @@ describe('Lob, Passbild und Dorfstand in der App (#1575–#1578)', () => {
 
   it('liest Lobe aus der Antwort und lässt Unbrauchbares weg', async () => {
     const answer = await askMailbox('https://s.invalid', BOX, 'abholen', DEVICE, fakeFetch({ status: 200, json: { ok: true, codes: [], lob: [note('a', 5), note('b', 6, { stempel: 'totenkopf' }), { id: 'x' }, note('a', 7)] } }));
-    expect(answer).toEqual({ kind: 'ok', again: false, codes: [], notes: [{ id: 'a'.repeat(16), text: 'Toll!', stamp: 'stern', at: 5 }] });
+    expect(answer).toEqual({ kind: 'ok', again: false, codes: [], notes: [{ id: 'a'.repeat(16), text: 'Toll!', stamp: 'stern', at: 5 }], quests: [], confirmed: [], settings: {} });
     expect(sanitizeNotes([note('c', 1, { text: '', stempel: '' })])).toEqual([]);
   });
 

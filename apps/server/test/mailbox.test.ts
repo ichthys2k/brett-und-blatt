@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ackNotes, addNote, applyReport, cardMailboxId, cardMailboxKey, decideBind, depositCode, dropRedeemed, emptyMailbox, mailboxView, makeRedeemCode, mayOpenMailbox, noteMac, parseRedeemCode, type MailboxState } from '@brett-und-blatt/online';
+import { ackNotes, ackQuestItems, addNote, addQuestConfirmation, addQuestOffer, applyQuestSetting, applyReport, questMac, questOfferSigned, questSettingSigned, cardMailboxId, cardMailboxKey, decideBind, depositCode, dropRedeemed, emptyMailbox, mailboxView, makeRedeemCode, mayOpenMailbox, noteMac, parseRedeemCode, type MailboxState } from '@brett-und-blatt/online';
 import { handleMailbox, type MailboxDeps, type MailboxStoreLike } from '../src/mailbox';
 
 // Nur ein Testschlüssel – kein echter Schlüssel gehört ins Repo.
@@ -45,7 +45,9 @@ function fakeDeps(key: string | null = TEST_KEY) {
     },
     async collectAll(id, keyHash, owner) {
       const got = await this.collect(id, keyHash, owner);
-      return typeof got === 'string' ? got : { codes: got.codes, notes: boxes.get(id)?.notes ?? [] };
+      if (typeof got === 'string') return got;
+      const box = boxes.get(id);
+      return { codes: got.codes, notes: box?.notes ?? [], ...(box?.quests ? { quests: box.quests } : {}), ...(box?.confirmed ? { confirmed: box.confirmed } : {}), ...(box?.settings ? { settings: box.settings } : {}) };
     },
     async report(id, keyHash, owner, report) {
       const state = boxes.get(id);
@@ -64,13 +66,28 @@ function fakeDeps(key: string | null = TEST_KEY) {
       if (outcome === 'ok') boxes.set(id, state);
       return outcome;
     },
-    async ack(id, keyHash, owner, ids) {
+    async ack(id, keyHash, owner, ids, more) {
       const state = boxes.get(id);
       if (!state) return 'none';
       if (!mayOpenMailbox(state, keyHash, owner)) return 'key';
-      const next = ackNotes(state, ids);
+      const next = ackQuestItems(ackNotes(state, ids) ?? state, more ?? {}) ?? ackNotes(state, ids);
       if (next) boxes.set(id, next);
       return 'ok';
+    },
+    async offer(id, offer) {
+      const { outcome, state } = addQuestOffer(boxes.get(id) ?? emptyMailbox(1), offer, 5);
+      if (outcome === 'ok') boxes.set(id, state);
+      return outcome;
+    },
+    async confirm(id, questId) {
+      const { outcome, state } = addQuestConfirmation(boxes.get(id) ?? emptyMailbox(1), questId, 5);
+      if (outcome === 'ok') boxes.set(id, state);
+      return outcome;
+    },
+    async setting(id, name, on, zeit) {
+      const { outcome, state } = applyQuestSetting(boxes.get(id) ?? emptyMailbox(1), name, on, zeit, 5);
+      if (outcome === 'ok') boxes.set(id, state);
+      return outcome;
     },
   };
   const deps: MailboxDeps = {
@@ -243,5 +260,74 @@ describe('Passbild, Dorfstand und Lob (#1575, #1576, #1578)', () => {
     expect((await handleMailbox('lob', BOX, JSON.stringify({ lob: stempel }), deps)).status).toBe(400);
     expect((await handleMailbox('lob', BOX, JSON.stringify({ lob: await lob('0123456789abcdef', 'x'.repeat(141)) }), deps)).status).toBe(400);
     expect(misses()).toBe(4);
+  });
+});
+
+describe('Quests von zu Hause und Elternschalter (Q3, #1655)', () => {
+  const offerWire = async (patch: Record<string, unknown> = {}) => {
+    const o = { id: 'tisch-decken', vorlage: 'bestaetigt', soll: 1, titel: 'Tisch decken', text: 'Deckst du heute den Abendtisch?', von: 'Mama', belohnung: 'backzeit:10', koop: false, ...patch };
+    const mac = await questMac(TEST_KEY, questOfferSigned(BOX, { id: o.id as string, tpl: o.vorlage as string, n: o.soll as number, title: o.titel as string, text: o.text as string, from: o.von as string, reward: o.belohnung as string, coop: o.koop as boolean }));
+    return { ...o, mac };
+  };
+  const body = (field: string, value: unknown) => JSON.stringify({ [field]: value });
+
+  it('gibt es nur mit dem Schalter briefkasten-pass (kein eigener Schalter für Q3)', async () => {
+    const { deps } = fakeDeps();
+    deps.passOn = false;
+    for (const action of ['quest', 'bestaetigen', 'einstellung'] as const) expect(await handleMailbox(action, BOX, '{}', deps)).toMatchObject({ status: 404, reply: { error: 'aus' } });
+  });
+
+  it('nimmt nur unterschriebene Angebote an; die App holt sie ab und quittiert', async () => {
+    const { deps, misses } = fakeDeps();
+    const wire = await offerWire();
+    expect(await handleMailbox('quest', BOX, body('angebot', wire), deps)).toEqual({ status: 200, reply: { ok: true } });
+    expect(await handleMailbox('quest', BOX, body('angebot', wire), deps)).toEqual({ status: 200, reply: { ok: true, again: true } });
+    expect(await handleMailbox('quest', BOX, body('angebot', { ...wire, soll: 3 }), deps)).toMatchObject({ status: 400, reply: { error: 'invalid' } });
+    expect(await handleMailbox('quest', BOX, body('angebot', { ...wire, mac: '0'.repeat(32) }), deps)).toMatchObject({ status: 400 });
+    expect(misses()).toBe(2);
+    await handleMailbox('binden', BOX, keyBody(DEVICE), deps);
+    const got = await handleMailbox('abholen', BOX, keyBody(DEVICE), deps);
+    expect(got).toEqual({ status: 200, reply: { ok: true, codes: [], quests: [{ id: 'tisch-decken', vorlage: 'bestaetigt', soll: 1, titel: 'Tisch decken', text: 'Deckst du heute den Abendtisch?', von: 'Mama', belohnung: 'backzeit:10', koop: false }] } });
+    // Ein fremdes Gerät kommt nicht heran.
+    expect(await handleMailbox('abholen', BOX, keyBody(SIBLING), deps)).toMatchObject({ status: 403 });
+    expect(await handleMailbox('quittieren', BOX, JSON.stringify({ schluessel: DEVICE, quests: ['tisch-decken'] }), deps)).toEqual({ status: 200, reply: { ok: true } });
+    expect(await handleMailbox('abholen', BOX, keyBody(DEVICE), deps)).toEqual({ status: 200, reply: { ok: true, codes: [] } });
+    expect(await handleMailbox('quittieren', BOX, keyBody(DEVICE), deps)).toMatchObject({ status: 400 });
+  });
+
+  it('Bestätigung und Elternschalter: nur unterschrieben, Schalter bleibt stehen, nur Neueres überschreibt', async () => {
+    const { deps } = fakeDeps();
+    await handleMailbox('binden', BOX, keyBody(DEVICE), deps);
+    const confirm = { quest: 'tisch-decken', mac: await questMac(TEST_KEY, ['bestaetigt', BOX, 'tisch-decken'].join('\n')) };
+    expect(await handleMailbox('bestaetigen', BOX, body('bestaetigt', confirm), deps)).toEqual({ status: 200, reply: { ok: true } });
+    expect(await handleMailbox('bestaetigen', BOX, body('bestaetigt', { ...confirm, quest: 'anderes-ding' }), deps)).toMatchObject({ status: 400 });
+    const zeit = Math.floor(Date.now() / 1000);
+    const setting = async (on: boolean, at: number) => ({ name: 'erst-aufgabe', wert: on ? 1 : 0, zeit: at, mac: await questMac(TEST_KEY, questSettingSigned(BOX, 'erst-aufgabe', on, at)) });
+    expect(await handleMailbox('einstellung', BOX, body('einstellung', await setting(true, zeit)), deps)).toEqual({ status: 200, reply: { ok: true } });
+    let got = await handleMailbox('abholen', BOX, keyBody(DEVICE), deps);
+    expect(got.reply).toEqual({ ok: true, codes: [], bestaetigt: ['tisch-decken'], einstellungen: { erstAufgabe: true } });
+    await handleMailbox('quittieren', BOX, JSON.stringify({ schluessel: DEVICE, bestaetigt: ['tisch-decken'] }), deps);
+    // Der Schalter bleibt, auch nach dem Quittieren; eine ältere Nachricht hebt ihn nicht auf.
+    expect(await handleMailbox('einstellung', BOX, body('einstellung', await setting(false, zeit - 10)), deps)).toEqual({ status: 200, reply: { ok: true, again: true } });
+    got = await handleMailbox('abholen', BOX, keyBody(DEVICE), deps);
+    expect(got.reply).toEqual({ ok: true, codes: [], einstellungen: { erstAufgabe: true } });
+    // Aufheben: eine neuere „Aus“-Nachricht.
+    expect(await handleMailbox('einstellung', BOX, body('einstellung', await setting(false, zeit + 5)), deps)).toEqual({ status: 200, reply: { ok: true } });
+    got = await handleMailbox('abholen', BOX, keyBody(DEVICE), deps);
+    expect(got.reply).toEqual({ ok: true, codes: [], einstellungen: { erstAufgabe: false } });
+    // Home Assistant sieht den Stand des Schalters beim Lesen (ohne etwas abzuholen).
+    expect(await handleMailbox('lesen', BOX, '{}', deps)).toEqual({ status: 200, reply: { ok: true, open: 0, erstAufgabe: false } });
+  });
+
+  it('Zähler melden (nur Zahlen) und lesen', async () => {
+    const { deps, boxes } = fakeDeps();
+    await handleMailbox('binden', BOX, keyBody(DEVICE), deps);
+    const report = (stand: unknown) => handleMailbox('melden', BOX, JSON.stringify({ schluessel: DEVICE, stand }), deps);
+    expect(await report([{ quest: 'tisch-decken', n: 1 }, { quest: 'familie-spielt', n: 3 }])).toEqual({ status: 200, reply: { ok: true } });
+    expect(await report([{ quest: 'tisch-decken', n: 'viele' }])).toMatchObject({ status: 400 });
+    expect(await report([{ quest: 'Anna Müller', n: 1 }])).toMatchObject({ status: 400 });
+    expect(await report([])).toMatchObject({ status: 400 });
+    expect(boxes.get(BOX)?.stand).toEqual([{ quest: 'tisch-decken', n: 1 }, { quest: 'familie-spielt', n: 3 }]);
+    expect(await handleMailbox('lesen', BOX, '{}', deps)).toEqual({ status: 200, reply: { ok: true, open: 0, zaehler: [{ quest: 'tisch-decken', n: 1 }, { quest: 'familie-spielt', n: 3 }] } });
   });
 });

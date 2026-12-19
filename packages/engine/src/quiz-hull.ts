@@ -1,5 +1,6 @@
 import { decodeLearnOption, learnOptionSpec, type ChoiceItem } from './anki/learnItems';
 import { checkTypedAnswer } from './math/answer';
+import { TEXT_TOLERANCE_OPTION, textToleranceOf, type TextTolerance } from './math/textAnswer';
 import { toolField } from './math/latex';
 import { isComparisonOptions } from './math/rational';
 import { isLegalMove } from './module-helpers';
@@ -69,6 +70,8 @@ export interface QuizPart {
   results: { row: string; seat: SeatId; right: boolean; trap?: string }[];
   /** Antworten tippen statt wählen (#1129, Option `antworten`); dann zeigt die Sicht die Antworten der offenen Frage nicht. */
   typed?: boolean;
+  /** Tippfehler beim Tippen von Wörtern (#2010, Option `tippfehler`). */
+  textLevel?: TextTolerance;
   rng: RngState;
 }
 
@@ -99,9 +102,14 @@ export const ANSWER_MODE_OPTION = {
   default: 'waehlen',
 } as const;
 
+/** Option „Tippfehler“, nur sichtbar, wenn getippt wird (#2010). */
+export function tolerantOption() {
+  return { ...TEXT_TOLERANCE_OPTION, choices: [...TEXT_TOLERANCE_OPTION.choices], when: { antworten: ['tippen'] } };
+}
+
 /** Welche der Antworten meint ein getippter Text (gleichwertig)? −1: keine. */
-export function typedOption(question: Pick<QuizQuestion, 'options'>, text: string): number {
-  return question.options.findIndex((o) => checkTypedAnswer(text, o));
+export function typedOption(question: Pick<QuizQuestion, 'options'>, text: string, textLevel?: TextTolerance): number {
+  return question.options.findIndex((o) => checkTypedAnswer(text, o, false, undefined, textLevel, question.options.filter((r) => r !== o)));
 }
 
 const HIDDEN_RNG: RngState = [0, 0, 0, 0];
@@ -220,7 +228,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
 
   const hullModule: GameModule<State, Move, View> = {
     info: quizHullInfo(module.info, hull),
-    options: [...module.options, learnOptionSpec(['choice'], QUIZ_HULL_MIN), { ...ANSWER_MODE_OPTION, choices: [...ANSWER_MODE_OPTION.choices] }],
+    options: [...module.options, learnOptionSpec(['choice'], QUIZ_HULL_MIN), { ...ANSWER_MODE_OPTION, choices: [...ANSWER_MODE_OPTION.choices] }, tolerantOption()],
     timePresets: module.timePresets,
     ...(module.prepare ? { prepare: module.prepare.bind(module) } : {}),
     ...(module.timePresetsFor ? { timePresetsFor: module.timePresetsFor.bind(module) } : {}),
@@ -237,7 +245,7 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
           cleared: Array.from({ length: seats }, () => false),
           last: null,
           results: [],
-          ...(options.antworten === 'tippen' ? { typed: true } : {}),
+          ...(options.antworten === 'tippen' ? { typed: true, textLevel: textToleranceOf(options.tippfehler) } : {}),
           rng: rng.state,
         },
       };
@@ -274,8 +282,8 @@ export function withQuiz<S, M, V>(module: GameModule<S, M, V>, hull: QuizHullInf
       const q = state.quiz.questions[state.quiz.asked[seat]! % state.quiz.questions.length]!;
       if (move.type === 'quizAnswer') return answer(state, seat, move.option === q.correct, move.option);
       if (move.type === 'quizTyped') {
-        const right = checkTypedAnswer(move.text, q.options[q.correct] ?? '', q.strict);
-        return answer(state, seat, right, right ? q.correct : typedOption(q, move.text));
+        const right = checkTypedAnswer(move.text, q.options[q.correct] ?? '', q.strict, undefined, state.quiz.textLevel, q.options.filter((_, i) => i !== q.correct));
+        return answer(state, seat, right, right ? q.correct : typedOption(q, move.text, state.quiz.textLevel));
       }
       const rng = new Rng(state.quiz.rng);
       const right = rng.chance(QUIZ_BOT_KNOWS[move.level]);

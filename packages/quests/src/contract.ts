@@ -1,5 +1,9 @@
 import { ID_PATTERN } from './merge';
 import { chainProblem, type LockChain } from './lock';
+import { QUEST_SEASONS, easterSunday, firstAdvent, nextSeason, seasonQuest, seasonQuestFromId, seasonQuests, seasonsAt, seasonWindow, type QuestSeason } from './calendar';
+import { QUEST_TEMPLATES, TIMED_BACKZEIT_MAX, dayKey, isTimedQuest, periodKey, periodWindow, templateQuest, templateQuestFromId, timedOffers, type QuestTemplate, type RngFactory } from './templates';
+import { HOME_QUEST_PREFIX } from './home';
+import { customDefProblem, customProblem, customShareProblem, customQuestDef, decodeCustomQuest, encodeCustomQuest, type CustomQuest } from './custom';
 import type { QuestDef } from './types';
 
 /** Wörter, die Druck machen und in Quest-Texten nichts verloren haben (Kleinschreibung, Teilstring). */
@@ -192,6 +196,34 @@ export function questContractChecks(defs: readonly QuestDef[]): { name: string; 
       },
     },
     {
+      name: 'Eigene Quests belohnen nur mit einem festen Stempel oder wenig Backzeit, Kinder nur mit Stempeln',
+      run() {
+        for (const d of defs) {
+          if (d.source !== 'custom' && d.source !== 'family') continue;
+          const problem = customDefProblem(d) ?? (d.source === 'family' && !(d.binding?.by === 'family' && d.id.startsWith(`${HOME_QUEST_PREFIX}:`)) ? 'Quests von zu Hause sind von den Eltern gekennzeichnet und heißen heim:…' : null);
+          if (problem) fail(`Quest „${d.id}“: ${problem}`);
+        }
+      },
+    },
+    {
+      name: 'Tages-, Wochen- und Festquests haben ein Fenster und belohnen nur fest mit einem Stempel oder wenig Backzeit',
+      run() {
+        for (const d of defs) {
+          if (!isTimedQuest(d)) continue;
+          const w = d.window;
+          if (!w || w.from === undefined || w.until === undefined || w.from >= w.until) fail(`Quest „${d.id}“: braucht ein Fenster mit Anfang und Ende`);
+          if (d.rewardChoice) fail(`Quest „${d.id}“: keine Wahl bei zeitgebundenen Quests`);
+          const rewards = d.rewards ?? [];
+          if (rewards.length > 1) fail(`Quest „${d.id}“: höchstens eine feste Belohnung`);
+          for (const r of rewards) {
+            if (r.kind === 'figurePart') fail(`Quest „${d.id}“: Teile der Spielfigur gibt es nur aus einmaligen Quests`);
+            if (r.kind === 'backzeit' && r.minutes > TIMED_BACKZEIT_MAX) fail(`Quest „${d.id}“: Backzeit ${r.minutes} Minuten (höchstens ${TIMED_BACKZEIT_MAX})`);
+            if (r.kind === 'stamp' && (r.name.trim().length === 0 || r.name.length > 40)) fail(`Quest „${d.id}“: Stempelname leer oder länger als 40 Zeichen`);
+          }
+        }
+      },
+    },
+    {
       name: 'Texte machen keinen Druck',
       run() {
         for (const d of defs) {
@@ -244,6 +276,223 @@ export function chainContractChecks(chains: readonly LockChain[]): { name: strin
             const hits = pressureWords(text);
             if (hits.length > 0) fail(`${where}: Druckwort „${hits[0]}“`);
           }
+        }
+      },
+    },
+  ];
+}
+
+const TEMPLATE_ID = /^[a-z0-9-]{1,24}$/;
+
+/**
+ * Vertragsprüfungen für Vorlagen und Kalender (Q7, #1659): gültige Kennungen und Ziele, keine Drucktexte, deterministisch aus Pass-Kennung
+ * und Datum, an jedem Tag genau eine ausstehende Quest ohne Verlust und ohne Streak, Festzeiten mit gültigen Zeiträumen und Quests, die
+ * selbst die Prüfungen von `questContractChecks` bestehen. `rng` ist die Seed-Funktion der Engine (`Rng.fromSeed`).
+ * Ausführen mit `for (const check of templateContractChecks(rng)) it(check.name, check.run)`.
+ */
+export function templateContractChecks(rng: RngFactory, templates: readonly QuestTemplate[] = QUEST_TEMPLATES, seasons: readonly QuestSeason[] = QUEST_SEASONS): { name: string; run: () => void }[] {
+  const start = new Date(2026, 0, 1).getTime();
+  const days = Array.from({ length: 800 }, (_, i) => new Date(2026, 0, 1 + i, 12).getTime());
+  const generated = (): QuestDef[] => {
+    const out: QuestDef[] = [];
+    for (const seed of ['pass-a', 'pass-b']) {
+      for (const at of days.slice(0, 400)) {
+        for (const scope of ['day', 'week'] as const) out.push(...timedOffers(templates, scope, seed, at, rng, {}));
+      }
+    }
+    return out;
+  };
+  return [
+    {
+      name: 'Vorlagen: gültige Kennungen, Ziele und Werte',
+      run() {
+        const seen = new Set<string>();
+        for (const t of templates) {
+          if (!TEMPLATE_ID.test(t.id)) fail(`Vorlage „${t.id}“: ungültige Kennung`);
+          if (seen.has(`${t.scope}/${t.id}`)) fail(`Vorlage „${t.scope}/${t.id}“ doppelt`);
+          seen.add(`${t.scope}/${t.id}`);
+          if (t.targets.length === 0) fail(`Vorlage „${t.id}“: keine Soll-Werte`);
+          t.targets.forEach((n, i) => {
+            if (!Number.isInteger(n) || n < 1) fail(`Vorlage „${t.id}“: Soll ${n} < 1`);
+            if (i > 0 && n <= t.targets[i - 1]!) fail(`Vorlage „${t.id}“: Soll-Werte müssen aufsteigen`);
+          });
+          if (!t.goalText[0].includes('{n}') || !t.goalText[1].includes('{n}')) fail(`Vorlage „${t.id}“: Zieltext braucht {n}`);
+        }
+        for (const scope of ['day', 'week'] as const) if (templates.filter((t) => t.scope === scope).length < 3) fail(`Zu wenige Vorlagen für ${scope}`);
+      },
+    },
+    {
+      name: 'Erzeugte Tages- und Wochenquests bestehen die Quest-Prüfungen und machen keinen Druck',
+      run() {
+        const defs = generated();
+        const unique = [...new Map(defs.map((d) => [d.id, d])).values()];
+        for (const check of questContractChecks(unique)) check.run();
+        for (const t of templates) for (const text of [t.title, t.text, ...t.goalText]) if (pressureWords(text).length > 0) fail(`Vorlage „${t.id}“: Druckwort in „${text}“`);
+      },
+    },
+    {
+      name: 'Die Auswahl ist deterministisch aus Pass-Kennung und Datum (kein Math.random)',
+      run() {
+        const original = Math.random;
+        Math.random = () => fail('Math.random verwendet');
+        try {
+          const a = generated();
+          const b = generated();
+          if (JSON.stringify(a) !== JSON.stringify(b)) fail('Zwei Läufe mit gleichem Seed ergeben verschiedene Quests');
+        } finally {
+          Math.random = original;
+        }
+        const same = days.slice(0, 40).filter((at) => timedOffers(templates, 'day', 'pass-a', at, rng, {})[0]!.id === timedOffers(templates, 'day', 'pass-b', at, rng, {})[0]!.id);
+        if (same.length === 40) fail('Verschiedene Pässe bekommen immer dieselbe Quest');
+      },
+    },
+    {
+      name: 'Jeden Tag gibt es eine ausstehende Quest, ohne Verlust und ohne Streak',
+      run() {
+        for (const at of days.slice(0, 200)) {
+          for (const scope of ['day', 'week'] as const) {
+            const offers = timedOffers(templates, scope, 'pass-a', at, rng, {});
+            if (offers.length !== 1) fail(`${dayKey(at)}: ohne Fertige genau ein Angebot erwartet`);
+            const w = offers[0]!.window!;
+            if (at < w.from! || at > w.until!) fail(`${offers[0]!.id}: Fenster passt nicht zum Tag`);
+            // Ist alles Bisherige geschafft, kommt die nächste Quest; Gestriges ist weder fällig noch Voraussetzung.
+            const done: Record<string, number> = {};
+            const pool = templates.filter((t) => t.scope === scope).length;
+            let rounds = 0;
+            for (; rounds <= pool; rounds++) {
+              const open = timedOffers(templates, scope, 'pass-a', at, rng, done).filter((d) => done[d.id] === undefined);
+              if (open.length > 1) fail('Mehr als eine ausstehende Quest');
+              if (open.length === 0) break;
+              done[open[0]!.id] = at;
+            }
+            if (rounds !== pool) fail(`Nach ${rounds} statt ${pool} Quests ist nichts mehr ausstehend`);
+          }
+        }
+        // Versäumte Tage ändern nichts: Das Angebot von heute hängt nicht vom Stand gestriger Quests ab.
+        const today = days[10]!;
+        const base = timedOffers(templates, 'day', 'pass-a', today, rng, {}).map((d) => d.id);
+        const withOld = timedOffers(templates, 'day', 'pass-a', today, rng, { 'tag:2026-01-05:partie': 1 }).map((d) => d.id);
+        if (JSON.stringify(base) !== JSON.stringify(withOld)) fail('Frühere Quests verändern das Angebot von heute');
+      },
+    },
+    {
+      name: 'Tages- und Wochenquests lassen sich aus ihrer ID wieder aufbauen (Fertige bleiben im Buch)',
+      run() {
+        for (const scope of ['day', 'week'] as const) {
+          for (const at of days.slice(0, 100)) {
+            const def = timedOffers(templates, scope, 'pass-b', at, rng, {})[0]!;
+            if (JSON.stringify(templateQuestFromId(def.id, templates, 'pass-b', rng)) !== JSON.stringify(def)) fail(`${def.id}: Wiederaufbau ergibt eine andere Quest`);
+          }
+        }
+        const key = periodKey('day', days[3]!);
+        if (!periodWindow('day', key) || periodWindow('day', '2026-13-40')) fail('Tagesfenster falsch');
+        if (templateQuest(templates[0]!, 'unsinn', 'x', rng) !== null) fail('Ungültiger Schlüssel muss abgelehnt werden');
+      },
+    },
+    {
+      name: 'Festzeiten: gültige Zeiträume, Kennungen, feste Stempel und keine Druckwörter',
+      run() {
+        const ids = new Set<string>();
+        for (const s of seasons) {
+          if (!TEMPLATE_ID.test(s.id) || ids.has(s.id)) fail(`Festzeit „${s.id}“: Kennung ungültig oder doppelt`);
+          ids.add(s.id);
+          if (s.quests.length === 0) fail(`Festzeit „${s.id}“ ohne Quests`);
+          for (const text of [s.name, s.text]) if (pressureWords(text).length > 0) fail(`Festzeit „${s.id}“: Druckwort`);
+          for (let year = 2024; year <= 2040; year++) {
+            const w = seasonWindow(s, year);
+            if (!(w.from < w.until)) fail(`Festzeit „${s.id}“ ${year}: Ende vor Anfang`);
+            const days = (w.until - w.from) / 86_400_000;
+            if (days < 3 || days > 70) fail(`Festzeit „${s.id}“ ${year}: Länge ${Math.round(days)} Tage unplausibel`);
+          }
+          const keys = new Set<string>();
+          for (const q of s.quests) {
+            if (!TEMPLATE_ID.test(q.key) || keys.has(q.key)) fail(`Festzeit „${s.id}“: Quest-Schlüssel „${q.key}“ ungültig oder doppelt`);
+            keys.add(q.key);
+            if (q.reward.kind !== 'stamp') fail(`Festzeit „${s.id}“: nur Stempel`);
+            const def = seasonQuest(s, 2026, q);
+            if (JSON.stringify(seasonQuestFromId(def.id, seasons)) !== JSON.stringify(def)) fail(`${def.id}: nicht wieder aufbaubar`);
+          }
+        }
+        const all = seasons.flatMap((s) => s.quests.map((q) => seasonQuest(s, 2026, q)));
+        for (const check of questContractChecks(all)) check.run();
+      },
+    },
+    {
+      name: 'Festzeiten sind nur Anzeige und zusätzliche Quests im Zeitraum',
+      run() {
+        for (const s of seasons) {
+          const w = seasonWindow(s, 2026);
+          const inside = seasonQuests(w.from + 1000, seasons).filter((d) => d.id.startsWith(`fest:${s.id}-2026:`));
+          if (inside.length !== s.quests.length) fail(`Festzeit „${s.id}“: im Zeitraum fehlen Quests`);
+          const after = seasonQuests(w.until + 1000, seasons).filter((d) => d.id.startsWith(`fest:${s.id}-2026:`));
+          if (after.length > 0) fail(`Festzeit „${s.id}“: nach dem Zeitraum darf nichts mehr angeboten werden`);
+          if (!seasonsAt(w.from, seasons).some((x) => x.season.id === s.id)) fail(`Festzeit „${s.id}“: Anfang nicht erkannt`);
+        }
+        if (nextSeason(start, seasons) === null) fail('Es sollte immer eine nächste Festzeit geben');
+        const [, m, d] = firstAdvent(2026);
+        if (new Date(2026, m - 1, d).getDay() !== 0) fail('Der erste Advent ist ein Sonntag');
+        const [, em, ed] = easterSunday(2026);
+        if (em !== 4 || ed !== 5) fail('Ostern 2026 ist am 5. April');
+      },
+    },
+  ];
+}
+
+function canonical(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
+  if (typeof v === 'object' && v !== null) {
+    const o = v as Record<string, unknown>;
+    return `{${Object.keys(o).sort().map((k) => `${JSON.stringify(k)}:${canonical(o[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(v) ?? 'null';
+}
+
+/**
+ * Vertragsprüfungen für eigene Quests (Q6, #1658): gültig, eindeutige IDs, ihre Definitionen bestehen `questContractChecks` (Belohnungsgrenzen,
+ * keine Drucktexte), Kinder vergeben nur Stempel, Teilen und Einlesen ergeben dieselbe Quest.
+ * Ausführen mit `for (const check of customContractChecks(quests)) it(check.name, check.run)`.
+ */
+export function customContractChecks(quests: readonly CustomQuest[]): { name: string; run: () => void }[] {
+  return [
+    {
+      name: 'Eigene Quests sind gültig und eindeutig',
+      run() {
+        const seen = new Set<string>();
+        for (const q of quests) {
+          const problem = customProblem(q);
+          if (problem) fail(`Eigene Quest „${q.id}“: ${problem}`);
+          if (seen.has(q.id)) fail(`Doppelte eigene Quest „${q.id}“`);
+          seen.add(q.id);
+        }
+      },
+    },
+    {
+      name: 'Eigene Quests bestehen die Quest-Prüfungen (Belohnungsgrenzen, keine Drucktexte)',
+      run() {
+        for (const check of questContractChecks(quests.map((q) => customQuestDef(q)))) check.run();
+      },
+    },
+    {
+      name: 'Kinder vergeben nur Stempel und keine gemeinsamen Quests',
+      run() {
+        for (const q of quests) {
+          if (q.by !== 'child') continue;
+          if (q.reward && q.reward.kind !== 'stamp') fail(`Eigene Quest „${q.id}“: Kinder vergeben nur Stempel`);
+          if (q.coop) fail(`Eigene Quest „${q.id}“: Kinder legen keine gemeinsamen Quests an`);
+        }
+      },
+    },
+    {
+      name: 'Teilen und Einlesen ergeben dieselbe Quest',
+      run() {
+        for (const q of quests) {
+          const code = encodeCustomQuest(q, q.coop === 'class');
+          if (code === null) {
+            // Nicht teilbar ist nur, was ausdrücklich privat bleibt (Freitext von Kindern); zu lang gibt es nicht.
+            if (customShareProblem(q) === null) fail(`Eigene Quest „${q.id}“ lässt sich nicht teilen`);
+            continue;
+          }
+          if (canonical(decodeCustomQuest(code)) !== canonical(q)) fail(`Eigene Quest „${q.id}“: Einlesen ergibt eine andere Quest`);
         }
       },
     },

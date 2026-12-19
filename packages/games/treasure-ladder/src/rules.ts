@@ -5,6 +5,9 @@
  */
 import {
   checkTypedAnswer,
+  tolerantOption,
+  textToleranceOf,
+  type TextTolerance,
   isComparisonOptions,
   Rng,
   decodeLearnOption,
@@ -145,6 +148,8 @@ export interface LadderState {
   answers?: { id: string; correct: boolean; trap?: string }[];
   /** Antworten tippen (#1129): die Sicht zeigt die Antworten der offenen Frage nicht, Joker gibt es keine. */
   typed?: boolean;
+  /** Tippfehler beim Tippen von Wörtern (#2010). */
+  textLevel?: TextTolerance;
   /** Getippte Antwort der aufgelösten Frage (zur Anzeige). */
   typedText?: string;
   rng: RngState;
@@ -228,6 +233,7 @@ export const options: OptionSpec[] = [
       { value: 'tippen', label: 'Tippen (allein, ohne Joker)' },
     ],
   },
+  tolerantOption(),
 ];
 
 /** Eine Frage dieser Partie: aus dem eigenen Stoff im Spielstand oder aus dem Katalog. */
@@ -379,7 +385,7 @@ export function setup(seats: number, gameOptions: Options, seed: string): Ladder
     stage: 1,
     phase: 'question',
     lifelines: gameOptions.antworten === 'tippen' ? [] : startLifelines(start.variant),
-    ...(gameOptions.antworten === 'tippen' ? { typed: true } : {}),
+    ...(gameOptions.antworten === 'tippen' ? { typed: true, textLevel: textToleranceOf(gameOptions.tippfehler) } : {}),
     removed: [],
     audience: null,
     advice: null,
@@ -508,9 +514,9 @@ export function applyMove(state: LadderState, actor: Actor, move: LadderMove): M
     const option =
       move.type === 'answer'
         ? move.option
-        : checkTypedAnswer(move.text, solution, strict)
+        : checkTypedAnswer(move.text, solution, strict, undefined, state.textLevel, state.question.options.filter((_, i) => i !== state.question.correct))
           ? state.question.correct
-          : state.question.options.findIndex((o, i) => i !== state.question.correct && checkTypedAnswer(move.text, o));
+          : state.question.options.findIndex((o, i) => i !== state.question.correct && checkTypedAnswer(move.text, o, false, undefined, state.textLevel, state.question.options.filter((r) => r !== o)));
     const typedText = move.type === 'typed' ? { typedText: move.text.trim() } : {};
     const correct = option === state.question.correct;
     const events: GameEvent[] = [{ type: 'answered', correct, stage: state.stage }];

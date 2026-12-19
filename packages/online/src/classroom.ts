@@ -146,6 +146,8 @@ export interface ClassMember {
   give?: number;
   /** Heutiger Beitrag (Tag UTC `JJJJ-MM-TT`, Sekunden), begrenzt auf die Tagesration. */
   giveDay?: { day: string; seconds: number };
+  /** Beitrag zu gemeinsamen Quests (Q6, #1658): je Quest nur eine wachsende Zahl; wird nie ausgeliefert und fällt beim Verlassen weg (die Summe bleibt). */
+  coop?: Record<string, number>;
   /** Nur Leitungen: öffentlicher Schlüssel, mit dem Mitglieder ihren Lernstand für sie verschlüsseln (#224). */
   key?: string;
   /** Leitung, die über die Schule der Klasse ernannt wurde (#743): ihre Rolle in der Schule wird beim Umgang mit den Ausweisen geprüft. */
@@ -162,6 +164,31 @@ export interface ClassMember {
    * Gerät das Schloss des Kindes (`klasse:<Code>:<Kennung>`, Geheimzahl: vier Emoji). Nur in der öffentlichen Gesichterliste.
    */
   login?: string;
+}
+/** Eine gemeinsame Quest der Klasse (Q6, #1658). `spec` ist die Quest als Text der Quest-Bibliothek (Vorlage, Soll, Titel), die Geräte selbst prüfen; der Server liest sie nicht. */
+export interface ClassCoop {
+  id: string;
+  spec: string;
+  /** Soll der ganzen Klasse (Summe der Beiträge). */
+  target: number;
+  startedAt: number;
+  reachedAt?: number;
+  /** Beiträge von Mitgliedern, die gegangen sind (ohne Zuordnung). */
+  left: number;
+}
+export const CLASS_MAX_COOP = 5;
+export const CLASS_COOP_TARGET_MAX = 500;
+export const CLASS_COOP_SPEC_MAX = 700;
+export const CLASS_COOP_ID = /^[a-z0-9-]{3,24}$/;
+const COOP_SPEC = /^[A-Za-z0-9~_.-]+$/;
+
+/** Die gemeinsame Quest, wie ein Mitglied sie sieht: nur die Summe, nie der Beitrag eines Kindes. */
+export interface ClassCoopView {
+  id: string;
+  spec: string;
+  target: number;
+  sum: number;
+  reachedAt?: number;
 }
 export interface ClassPending {
   id: string;
@@ -194,6 +221,8 @@ export interface ClassState {
   shop?: boolean;
   /** Gemeinsames Klassenziel von Brezelbach (#857); `left`: Beiträge von Mitgliedern, die gegangen sind (ohne Zuordnung). */
   goal?: { id: string; startedAt: number; reachedAt?: number; left: number };
+  /** Gemeinsame Quests der Klasse (Q6, #1658): die Leitung legt sie an, alle anderen zählen mit; nach außen nur die Summe. */
+  coop?: ClassCoop[];
   /** Klassen-Maibaum (#987): welche der sechs Zunftschilder dieses Jahres hängen (Bit je Zunft); `by`: wer es angehängt hat (Mitglieds-Kennung je Zunft, nur zur Anzeige in der Klasse; fällt weg, wenn das Mitglied geht). */
   maibaum?: { year: number; mask: number; by?: Record<string, string> };
   /** Pakete der Klasse (#224). */
@@ -274,6 +303,8 @@ export interface ClassView {
   goal?: ClassGoalView;
   /** Der Klassen-Maibaum dieses Jahres (#987), nur für Mitglieder und nur, solange die Klasse Brezelbach erlaubt. */
   maibaum?: ClassMaibaumView;
+  /** Gemeinsame Quests (Q6, #1658), nur für Mitglieder; nur Summen, keine Beiträge je Kind, keine Namen. */
+  coop?: ClassCoopView[];
   /** Pakete der Klasse, nur für Mitglieder. */
   packs: ClassPack[];
   /** Aufgaben der Klasse (#798), nur für Mitglieder; die Leitung sieht auch lange abgelaufene. Nach Frist aufsteigend. */
@@ -415,6 +446,7 @@ export function leaveClass(state: ClassState, token: unknown): Outcome {
   if (member.lead && leads(state) === 1 && Object.keys(state.members).length > 1) return fail('Du bist die einzige Leitung. Ernenne zuerst jemand anderen oder löse die Klasse auf.');
   if (member.lead) dropPasses(state);
   keepGiven(state, member);
+  keepCoop(state, member);
   releaseSigns(state, member);
   delete state.members[token];
   return ok;
@@ -444,6 +476,7 @@ export function removeMember(state: ClassState, token: unknown, id: unknown): Ou
   if (!found) return fail('Dieses Mitglied gibt es nicht.');
   if (found[1].lead) return fail('Eine Leitung kann nur selbst gehen oder die Klasse auflösen.');
   keepGiven(state, found[1]);
+  keepCoop(state, found[1]);
   releaseSigns(state, found[1]);
   delete state.members[found[0]];
   return ok;
@@ -591,6 +624,7 @@ export function classView(state: ClassState, token: unknown, now = Date.now(), b
     shop: state.shop !== false,
     ...(member && state.brezelbach !== false ? goalView(state, member) : {}),
     ...(member && state.brezelbach !== false ? maibaumView(state) : {}),
+    ...(member && state.coop?.length ? { coop: state.coop.map((q) => coopView(state, q)) } : {}),
     // Zeitfenster (#1052): Mitglieder ohne Leitung bekommen nur Pakete im Fenster (samt Schlüssel), die Leitung alle.
     packs: member
       ? (state.packs ?? [])
@@ -673,6 +707,73 @@ export function giveToGoal(state: ClassState, token: unknown, seconds: unknown, 
   member.give = (member.give ?? 0) + allowed;
   member.giveDay = { day, seconds: today + allowed };
   if (classGoalSum(state) >= classGoalTarget(state)) state.goal.reachedAt = now;
+  state.lastActive = now;
+  return ok;
+}
+
+// ---------------------------------------------------------------- Gemeinsame Quests (Q6, #1658)
+
+/** Ein gehendes Mitglied lässt seine Beiträge in der Summe, ohne Zuordnung. */
+function keepCoop(state: ClassState, member: ClassMember): void {
+  for (const quest of state.coop ?? []) quest.left += member.coop?.[quest.id] ?? 0;
+}
+
+/** Summe der Klasse für eine gemeinsame Quest. */
+export function classCoopSum(state: ClassState, quest: ClassCoop): number {
+  return quest.left + Object.values(state.members).reduce((sum, m) => sum + (m.coop?.[quest.id] ?? 0), 0);
+}
+
+function coopView(state: ClassState, quest: ClassCoop): ClassCoopView {
+  return { id: quest.id, spec: quest.spec, target: quest.target, sum: Math.min(quest.target, classCoopSum(state, quest)), ...(quest.reachedAt ? { reachedAt: quest.reachedAt } : {}) };
+}
+
+/** Die Leitung legt eine gemeinsame Quest an (höchstens `CLASS_MAX_COOP`). Die Beiträge beginnen bei 0. */
+export function addClassCoop(state: ClassState, token: unknown, quest: { id?: unknown; spec?: unknown; target?: unknown }, now: number): Outcome {
+  const denied = mustLead(state, token);
+  if (denied) return denied;
+  if (typeof quest.id !== 'string' || !CLASS_COOP_ID.test(quest.id)) return fail('Ungültige Kennung der Quest.');
+  if (typeof quest.spec !== 'string' || quest.spec.length < 3 || quest.spec.length > CLASS_COOP_SPEC_MAX || !COOP_SPEC.test(quest.spec)) return fail('Ungültige Quest.');
+  if (typeof quest.target !== 'number' || !Number.isInteger(quest.target) || quest.target < 1 || quest.target > CLASS_COOP_TARGET_MAX) return fail('Ungültiges Ziel.');
+  const list = state.coop ?? [];
+  if (list.some((q) => q.id === quest.id)) return fail('Diese Quest gibt es schon.');
+  if (list.length >= CLASS_MAX_COOP) return fail(`Höchstens ${CLASS_MAX_COOP} gemeinsame Quests.`);
+  state.coop = [...list, { id: quest.id, spec: quest.spec, target: quest.target, startedAt: now, left: 0 }];
+  state.lastActive = now;
+  return ok;
+}
+
+/** Die Leitung nimmt eine gemeinsame Quest weg; ihre Beiträge fallen mit weg. */
+export function removeClassCoop(state: ClassState, token: unknown, id: unknown): Outcome {
+  const denied = mustLead(state, token);
+  if (denied) return denied;
+  const list = state.coop ?? [];
+  if (!list.some((q) => q.id === id)) return ok;
+  state.coop = list.filter((q) => q.id !== id);
+  if (state.coop.length === 0) delete state.coop;
+  for (const member of Object.values(state.members)) {
+    if (member.coop) {
+      delete member.coop[id as string];
+      if (Object.keys(member.coop).length === 0) delete member.coop;
+    }
+  }
+  return ok;
+}
+
+/**
+ * Ein Mitglied meldet, wie viel es selbst zu einer gemeinsamen Quest beigetragen hat (die eigene Gesamtzahl, nicht den Zuwachs).
+ * Der Server behält das Maximum: Wiederholen schadet nie, die Zahl wächst nur. Die Leitung zählt nicht mit. Mehr als das
+ * Soll der Klasse zählt nicht. Nach außen geht nur die Summe (`ClassView.coop`), nie die Zahl eines Mitglieds.
+ */
+export function reportCoop(state: ClassState, token: unknown, id: unknown, count: unknown, now: number): Outcome {
+  const member = validToken(token) ? state.members[token] : undefined;
+  if (!member) return fail('Du bist nicht in dieser Klasse.');
+  if (member.lead) return fail('Die Leitung zählt nicht mit.');
+  const quest = state.coop?.find((q) => q.id === id);
+  if (!quest) return fail('Diese Quest gibt es nicht (mehr).');
+  if (typeof count !== 'number' || !Number.isInteger(count) || count < 0 || count > CLASS_COOP_TARGET_MAX) return fail('Ungültiger Beitrag.');
+  const next = Math.min(count, quest.target);
+  if (next > (member.coop?.[quest.id] ?? 0)) member.coop = { ...member.coop, [quest.id]: next };
+  if (!quest.reachedAt && classCoopSum(state, quest) >= quest.target) quest.reachedAt = now;
   state.lastActive = now;
   return ok;
 }

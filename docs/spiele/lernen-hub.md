@@ -46,6 +46,7 @@ Die Spiele kennen kein Anki. Sie kennen nur Lernarten. Die Lernschicht übersetz
 | **Begriff** | neu „Brett & Blatt: Begriff“: Begriff, Erklärung, Tabuwörter, Hinweise | Vorderseite Erklärung, Rückseite Begriff | „Photosynthese“ |
 | **Steckbrief** | „Brett & Blatt: Quartettkarte“ – vorhanden | Karte mit Werten | Planeten, Tiere |
 | **Meinungsfrage** | neu „Brett & Blatt: Umfrage“: Frage, Antworten (kein Lernstand, kein Richtig) | – | Einstieg, Rückblick |
+| **Bild mit Zonen** (#2012) | neu „Brett & Blatt: Bildzonen“: Occlusion (Masken wie bei Ankis Bildverdeckung), Bild (eingebaute Bildtafel `figur-<tafel>.svg`), Titel, Erklärung, Beschriftungen (eine Zeile je Zone), Stufe, Thema | Bildverdeckung wie in Anki (Masken, Kopf, Zusatz, Kommentar) | Pflanzenzelle mit sechs Teilen |
 
 **Ableitungen in der Lernschicht** (damit wenige Lernarten viele Spiele tragen):
 - **Paar → Auswahlfrage:** A wird die Frage, B die richtige Antwort. Die Falschantworten kommen aus den Rückseiten anderer Notizen desselben Stapels. Bevorzugt werden Antworten gleicher Art (Zahl zu Zahl, ähnliche Länge, gleiche Kategorie bzw. gleicher Tag). So machen es Paare finden und Bingo heute schon mit Paaren.
@@ -54,6 +55,7 @@ Die Spiele kennen kein Anki. Sie kennen nur Lernarten. Die Lernschicht übersetz
 - **Ereignis → Reihenfolge, Schätzfrage, Auswahlfrage:** Ein paar Ereignisse werden nach Jahr sortiert. Oder: „In welchem Jahr …?“ als Schätzfrage.
 - **Steckbrief → Auswahlfrage, Schätzfrage, Wer bin ich?:** „Welches Tier ist am schwersten?“, Ja/Nein-Fragen aus den Werten.
 - **Begriff ↔ Paar:** Begriff ↔ Erklärung.
+- **Bild mit Zonen → Auswahlfrage (#2012):** Je Zone zwei Fragen: „Was ist markiert?“ (Bild mit markierter Zone, Antwort die Beschriftung) und „Wo ist …?“ (Bild mit Nummern, Antwort die Nummer; beim Tippen das Werkzeug `zone(<tafel>)` zum Antippen). Falschantworten stammen nur aus derselben Tafel. Spiele ohne Bildanzeige bekommen diese Fragen nicht (`LearnPicker images`). Konzept: [`lernen-hotspot.md`](lernen-hotspot.md).
 - **Stufe fehlt** (fremde Pakete): Sie wird geschätzt aus der FSRS-Schwierigkeit im Lernstand, aus der Reihenfolge im Stapel oder aus einem Tag `stufe::3`.
 
 **Fremde Notiztypen:** Felder werden nach Namen zugeordnet (Front/Back, Vorderseite/Rückseite, Question/Answer, Frage/Antwort). Der vorhandene Zuordnungsdialog im Anki-Text-Import (`ConsoleAnkiText.tsx`) wird zum allgemeinen Dialog „Was ist was?“. Die Zuordnung wird je Notiztyp gemerkt. Unbekannte Felder bleiben unverändert erhalten (Grundregel aus #101).

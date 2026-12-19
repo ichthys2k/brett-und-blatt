@@ -1,4 +1,4 @@
-import { derivableCounts, deriveItems, learnItemsOf, LEARN_KINDS, rowIdOf, Rng, type LearnItem, type LearnKind, type LearnMappings } from '@brett-und-blatt/engine';
+import { derivableCounts, deriveItems, learnItemsOf, LEARN_KINDS, needsImage, rowIdOf, Rng, type LearnItem, type LearnKind, type LearnMappings } from '@brett-und-blatt/engine';
 import type { LearnSource } from './LearnPicker';
 
 /*
@@ -64,6 +64,8 @@ const SUBJECTS: Record<string, string> = {
 /** Fächer der mitgelieferten Pakete nach Pfad; der längste passende Anfang gilt. */
 const OFFICIAL_SUBJECTS: Record<string, string> = {
   'mathe/': 'Mathe',
+  'biologie/': 'Biologie',
+  'englisch/': 'Englisch',
   'paare/': 'Mathe',
   'paare/englisch': 'Englisch',
   'paare/tiere': 'Biologie',
@@ -123,7 +125,7 @@ export function classifyLearnItem(item: Pick<LearnItem, 'deck' | 'tags'>, source
   // Mitgelieferte Pakete bleiben als Ganzes wählbar; nur die Mathe-Pakete sind nach Klasse verschlagwortet. Die Fach- und Klassen-
   // Schlagwörter des Kompendiums (je Frage) würden es sonst in viele kleine Themen zerlegen, die kein Spiel mehr füllen.
   const official = sourceKey.startsWith('bub:');
-  const useTags = !official || sourceKey.startsWith('bub:mathe/');
+  const useTags = !official || sourceKey.startsWith('bub:mathe/') || sourceKey.startsWith('bub:biologie/') || sourceKey.startsWith('bub:englisch/');
   const tagSubject = useTags ? tagValue(item.tags, 'fach') : null;
   let subject = tagSubject ? (canonicalSubject(tagSubject) ?? titleCase(tagSubject)) : null;
   let grade = (useTags ? tagValue(item.tags, 'klasse')?.replace(/\D/g, '') : '') || '';
@@ -251,7 +253,7 @@ const lastSegment = (name: string) => name.split(/::| › /).pop()!;
  * (daraus bildet das Wissensrad seine Kategorien); aus dem eigenen Karteikasten tragen die Einträge die Kennung der Karteikarte (für den
  * Lernstand). Kennungen bleiben über die Quellen hinweg eindeutig.
  */
-export function topicChoiceItems(topic: Pick<LearnTopic, 'parts' | 'topic'>, kind: LearnKind, rng: Rng): LearnItem[] {
+export function topicChoiceItems(topic: Pick<LearnTopic, 'parts' | 'topic'>, kind: LearnKind, rng: Rng, options: { images?: boolean } = {}): LearnItem[] {
   const seen = new Map<string, number>();
   const out: LearnItem[] = [];
   for (const { source, items } of topic.parts) {
@@ -260,7 +262,8 @@ export function topicChoiceItems(topic: Pick<LearnTopic, 'parts' | 'topic'>, kin
       const sub = lastSegment(item.deck);
       return sub.toLocaleLowerCase('de').includes(topic.topic.toLocaleLowerCase('de')) ? item : { ...item, category: sub };
     });
-    for (const item of deriveItems(base, kind, rng)) {
+    // Spiele ohne Bildanzeige bekommen keine Fragen, die eine Bildtafel brauchen (Bild-Hotspot, #2012).
+    for (const item of deriveItems(base, kind, rng).filter((i) => options.images || !needsImage(i))) {
       let id = source.own && item.noteId !== undefined ? rowIdOf(item.noteId) : item.id.replace(/\s+/g, '_').slice(0, 60);
       const n = seen.get(id) ?? 0;
       seen.set(id, n + 1);

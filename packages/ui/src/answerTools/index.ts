@@ -1,10 +1,10 @@
-import { CashierLazy, LineLazy, MalkreuzLazy, NumberLineLazy, ParabolaLazy, PlaceValueLazy, RewriteLazy, ScaleLazy, TilesLazy, WrittenCalcLazy } from './register';
+import { CashierLazy, LineLazy, MalkreuzLazy, NumberLineLazy, ParabolaLazy, PlaceValueLazy, RewriteLazy, ScaleLazy, TilesLazy, WrittenCalcLazy, ZonePickerLazy } from './register';
 
 export { AnswerInput } from './AnswerInput';
 export { hintsLocked, setHintsLocked } from './hints';
 export { answerToolComponent, registerAnswerTool, unregisterAnswerTool } from './registry';
 export type { AnswerToolComponent, AnswerToolProps, AnswerToolSettings, ClassToolDefault } from './types';
-export { CashierLazy, LineLazy, MalkreuzLazy, NumberLineLazy, ParabolaLazy, PlaceValueLazy, RewriteLazy, ScaleLazy, TilesLazy, WrittenCalcLazy };
+export { CashierLazy, LineLazy, MalkreuzLazy, NumberLineLazy, ParabolaLazy, PlaceValueLazy, RewriteLazy, ScaleLazy, TilesLazy, WrittenCalcLazy, ZonePickerLazy };
 export type { TilesProps } from './kacheln/Tiles';
 export type { RewriteProps } from './umformen/Rewrite';
 export type { CashierProps } from './kasse/Cashier';
@@ -16,4 +16,5 @@ export type { NumberLineProps } from './zahlenstrahl/NumberLine';
 export type { PlaceValueProps } from './stellenwert/PlaceValue';
 export { WRITTEN_MODES, type WrittenMode } from './written/writtenModel';
 export type { WrittenCalcProps } from './written/WrittenCalc';
+export type { ZonePickerProps } from './zone/ZonePicker';
 export { ANSWER_TOOL_SETTINGS_KEY, CLASS_TOOL_DEFAULT_KEY, effectiveMethod, loadAnswerToolSettings, loadClassToolDefault, mergeToolSettings, resetAnswerToolSettingsCache, resetClassToolDefaultCache, saveClassToolDefault, saveSubtractionMethod, useAnswerToolSettings, useClassToolDefault } from './settings';

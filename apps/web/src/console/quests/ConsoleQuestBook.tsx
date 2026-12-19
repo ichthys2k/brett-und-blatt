@@ -3,27 +3,32 @@ import { useEffect, useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { claimQuest, payClaimed, type QuestPayout } from '../../lib/questRewards';
 import { useQuestEntries, type QuestEntry } from '../../lib/questSources';
+import { hasOpenHomeQuest } from '../../lib/homeQuests';
+import { useHome } from '../../lib/homeQuestStore';
 import { setQuestsHidden, useQuests } from '../../lib/questStore';
 import { passBook } from '../../lib/passes';
 import { paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { ConsoleStamps, ConsoleTrophies } from '../pass/PassRewards';
-import { QUEST_PAGES, backzeitNote, doneEntries, openEntries, parseQuestPage, rewardLabel, type QuestPage } from './questBook';
+import { QUEST_PAGES, backzeitNote, doneEntries, parseQuestPage, plainOpenEntries, rewardLabel, todayEntries, type QuestPage } from './questBook';
 import { QuestDoneList, QuestOpenList } from './QuestLists';
+import { QuestSeasons, QuestToday } from './QuestTimed';
+import { CustomQuestPage } from './CustomQuestPage';
 import { RiddlePage } from './RiddlePage';
 import { StandPlayer } from './StandPlayer';
 
 type MessageKey = Parameters<typeof t>[0];
 
-const ICONS: Record<QuestPage, string> = { open: '📜', raetsel: '🔑', stand: '🥨', stamps: '🔖', done: '✅' };
+const ICONS: Record<QuestPage, string> = { open: '📜', raetsel: '🔑', stand: '🥨', eigene: '✏️', stamps: '🔖', done: '✅' };
 
 /**
  * Quest-Buch (#1652, Vorhaben #1648): ein Buch mit den Seiten Offen, Stempel und Pokale und Geschafft. Die Seite
  * „Stempel und Pokale“ zeigt die vorhandenen Anzeigen des Passes. Ist das Buch ausgeblendet (Einstellung des Passes),
  * steht hier nur der Schalter zum Einblenden. Nichts verfällt und nichts zählt herunter.
  */
-export function ConsoleQuestBook({ tab, chain }: { tab?: string; chain?: string }) {
+export function ConsoleQuestBook({ tab, chain, quest }: { tab?: string; chain?: string; quest?: string }) {
   const state = useQuests();
+  const home = useHome();
   const entries = useQuestEntries();
   const [current, setCurrent] = useState<QuestPage>(() => parseQuestPage(tab));
   const [problem, setProblem] = useState<string | null>(null);
@@ -66,7 +71,10 @@ export function ConsoleQuestBook({ tab, chain }: { tab?: string; chain?: string 
     } else setNotice(null);
   };
   const hidden = state.hidden === true;
-  const open = openEntries(entries);
+  const now = Date.now();
+  const open = plainOpenEntries(entries);
+  // Gibt es „Heute“-Aufgaben, braucht „Offen“ den Leerhinweis nicht.
+  const hasToday = todayEntries(entries, now).length > 0;
   const done = doneEntries(entries, state.done);
   return (
     <ConsoleFrame tab="learn">
@@ -91,9 +99,17 @@ export function ConsoleQuestBook({ tab, chain }: { tab?: string; chain?: string 
                 {problem && <KnsBanner tone="info" title={problem} onClose={() => setProblem(null)} />}
                 {notice && <KnsBanner tone="info" title={notice} onClose={() => setNotice(null)} />}
               </div>
-              {current === 'open' && <QuestOpenList entries={open} onProblem={setProblem} />}
+              {current === 'open' && (
+                <>
+                  {home.firstTask && hasOpenHomeQuest(home, state.done) && <KnsBanner tone="info" title={t('quests.homeFirst.banner')} />}
+                  <QuestToday entries={entries} now={now} onProblem={setProblem} />
+                  <QuestSeasons entries={entries} now={now} onProblem={setProblem} />
+                  {(open.length > 0 || !hasToday) && <QuestOpenList entries={open} onProblem={setProblem} />}
+                </>
+              )}
               {current === 'raetsel' && <RiddlePage chain={chain} />}
               {current === 'stand' && <StandPlayer />}
+              {current === 'eigene' && <CustomQuestPage quest={quest} />}
               {current === 'stamps' && (
                 <>
                   <ConsoleStamps />
