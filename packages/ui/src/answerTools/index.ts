@@ -1,6 +1,7 @@
 import { CashierLazy, LineLazy, MalkreuzLazy, NumberLineLazy, PlaceValueLazy, RewriteLazy, ScaleLazy, TilesLazy, WrittenCalcLazy } from './register';
 
 export { AnswerInput } from './AnswerInput';
+export { hintsLocked, setHintsLocked } from './hints';
 export { answerToolComponent, registerAnswerTool, unregisterAnswerTool } from './registry';
 export type { AnswerToolComponent, AnswerToolProps, AnswerToolSettings, ClassToolDefault } from './types';
 export { CashierLazy, LineLazy, MalkreuzLazy, NumberLineLazy, PlaceValueLazy, RewriteLazy, ScaleLazy, TilesLazy, WrittenCalcLazy };
