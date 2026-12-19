@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CLASS_GOALS, CLASS_GOAL_MAX_DAY_SECONDS, CLASS_GOAL_MAX_STEP_SECONDS } from '../src/classgoal';
-import { classGoalSum, classGoalTarget, giveToGoal, hangMaibaumSign, CLASS_MAIBAUM_FULL, setClassGoal, CLASS_MAX_ROOMS, CLASS_ROOM_TTL_MS, announceClassRoom, closeClassRoom, CLASS_CODE_LENGTH, CLASS_MAX_MEMBERS, classSchoolView, classView, configureClass, createClass, decide, enrollMember, joinClass, leaveClass, parseClassCode, putCard, randomClassCode, removeMember, setLead, updateMember, type ClassState } from '../src/classroom';
+import { markSeen, clearSeen, classGoalSum, classGoalTarget, giveToGoal, hangMaibaumSign, CLASS_MAIBAUM_FULL, setClassGoal, CLASS_MAX_ROOMS, CLASS_ROOM_TTL_MS, announceClassRoom, closeClassRoom, CLASS_CODE_LENGTH, CLASS_MAX_MEMBERS, classSchoolView, classView, configureClass, createClass, decide, enrollMember, joinClass, leaveClass, parseClassCode, putCard, randomClassCode, removeMember, setLead, updateMember, type ClassState } from '../src/classroom';
 import { classStamps, sanitizeCard, DEFAULT_CARD_SECTIONS } from '../src/classcard';
 
 const T = (n: number) => `token-${String(n).padStart(8, '0')}`;
@@ -1058,5 +1058,46 @@ describe('Aufgabenpaket der Klasse (#1901)', () => {
       expect('error' in addClassTask(state, 'lead-token-1', { pack, game: 'uno', due, ...bad }, now)).toBe(true);
     }
     expect(state.tasks ?? []).toEqual([]);
+  });
+});
+
+describe('Passtiere der Klasse (#1771)', () => {
+  const seenState = () => {
+    const state = fresh();
+    joinClass(state, person(1, 'Anna'), 2);
+    joinClass(state, { ...person(2, 'Ben'), avatar: '🐰' }, 3);
+    return state;
+  };
+
+  it('merkt Tier und Anmeldezeit und zeigt sie nur der Leitung, nur mit Schalter', () => {
+    const state = seenState();
+    expect(markSeen(state, T(1), 'fuchs.-1.punkte', 100)).toEqual({ ok: true });
+    expect(markSeen(state, T(2), 'hase.3.streifen', 200)).toEqual({ ok: true });
+    const lead = classView(state, T(0), 300, [], true);
+    expect(lead.members.filter((m) => m.pet).map((m) => [m.pet, m.seenAt])).toEqual([['fuchs.-1.punkte', 100], ['hase.3.streifen', 200]]);
+    expect(JSON.stringify(classView(state, T(1), 300, [], true))).not.toContain('seenAt');
+    // Schalter aus: nichts in der Sicht, auch nicht für die Leitung.
+    expect(JSON.stringify(classView(state, T(0), 300))).not.toMatch(/seenAt|fuchs\.-1/);
+  });
+
+  it('nimmt nur streng geprüfte Tiertexte an und speichert sonst nur die Zeit', () => {
+    const state = seenState();
+    for (const bad of ['', 'keins.-1.keins', 'fuchs.99.punkte', 'fuchs.1.irgendwas', 'Anna', 42, null, 'fuchs.1.punkte.x', '<b>.1.keins']) {
+      markSeen(state, T(1), bad, 5);
+      expect(state.members[T(1)]!.pet).toBeUndefined();
+      expect(state.members[T(1)]!.seenAt).toBe(5);
+    }
+    expect(markSeen(state, T(99), 'fuchs.1.punkte', 5)).toEqual({ error: expect.any(String) });
+  });
+
+  it('wird mit dem Mitglied gelöscht und lässt sich ganz vergessen', () => {
+    const state = seenState();
+    markSeen(state, T(1), 'fuchs.1.punkte', 5);
+    markSeen(state, T(2), 'hase.1.punkte', 6);
+    leaveClass(state, T(1));
+    expect(JSON.stringify(state)).not.toContain('fuchs.1');
+    expect(clearSeen(state)).toBe(true);
+    expect(JSON.stringify(state)).not.toMatch(/seenAt|hase\.1/);
+    expect(clearSeen(state)).toBe(false);
   });
 });

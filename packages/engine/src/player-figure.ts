@@ -412,3 +412,32 @@ export function figureFromSeed(seed: string): FigureSpec {
 }
 
 // Skelett, Bewegungen und Clip-Katalog: `player-figure-clips.ts` (#1583).
+
+/*
+ * Passtier als kurzer Text (#1771, Wiese mit den Tieren der Klasse): `<Art>.<Fell>.<Muster>`, z. B. `fuchs.-1.punkte`. Mehr vom Tier
+ * (Hut, Brille, Halsschmuck) und nichts von der Figur des Kindes gehört nicht dazu. Das Fell ist der Platz in `FIGURE_FUR` oder `-1` (Farbe der Art).
+ */
+export function petCodeOf(spec: FigureSpec): string | null {
+  const { kind, fur, pattern } = spec.pet;
+  if (kind === 'keins') return null;
+  return `${kind}.${fur >= 0 && fur < FIGURE_FUR.length ? fur : -1}.${pattern}`;
+}
+
+/** Liest einen Tiertext streng; alles Unbekannte oder Fremde (auch „keins“) ergibt `null`. */
+export function parsePetCode(text: unknown): { kind: string; fur: number; pattern: FigurePattern } | null {
+  if (typeof text !== 'string' || text.length > 40) return null;
+  const [kind, fur, pattern, ...rest] = text.split('.');
+  if (rest.length > 0 || !kind || kind === 'keins' || !PASS_PET_IDS.includes(kind)) return null;
+  const furIndex = index(fur, FIGURE_FUR.length, -1);
+  const form = oneOf(FIGURE_PATTERNS, pattern);
+  return furIndex === null || form === null ? null : { kind, fur: furIndex, pattern: form };
+}
+
+/** Eine Figur, von der nur das Tier gezeichnet wird, aus einem Tiertext (`null` bei ungültigem Text). */
+export function figureForPetCode(text: unknown): FigureSpec | null {
+  const pet = parsePetCode(text);
+  if (!pet) return null;
+  const spec = cloneSpec(DEFAULT_FIGURE);
+  spec.pet = { ...spec.pet, kind: pet.kind as FigurePetKind, fur: pet.fur, pattern: pet.pattern };
+  return spec;
+}

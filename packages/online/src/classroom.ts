@@ -3,7 +3,7 @@ import type { OrgRole } from './org-roles';
 import { DEFAULT_CARD_SECTIONS, parseSections, sanitizeCard, type CardSections, type ClassCard } from './classcard';
 import { cleanAvatar, cleanName, crestField } from './names';
 import { frameField } from './protocol';
-import { SUBTRACTION_METHODS, type SubtractionMethod } from '@brett-und-blatt/engine';
+import { SUBTRACTION_METHODS, parsePetCode, type SubtractionMethod } from '@brett-und-blatt/engine';
 import { CLASS_GOAL_MAX_DAY_SECONDS, CLASS_GOAL_MAX_STEP_SECONDS, classGoalById, type ClassGoalView } from './classgoal';
 
 /*
@@ -152,6 +152,9 @@ export interface ClassMember {
   viaSchool?: boolean;
   /** Wann das Mitglied zuletzt seinen (verschlüsselten) Lernstand abgelegt hat. */
   progressAt?: number;
+  /** Passtier (`<Art>.<Fell>.<Muster>`, #1771) und letzte Anmeldung: nur mit Schalter `stillarbeit-klassentiere`, nur für die Leitung sichtbar. */
+  pet?: string;
+  seenAt?: number;
   /** Spielstand-Schnappschuss für die anderen Mitglieder (#151). */
   card?: ClassCard;
   /**
@@ -289,7 +292,7 @@ export interface ClassView {
   subtraction?: SubtractionMethod;
   /** Öffentliche Schlüssel der Leitungen, nur für Mitglieder und nur bei eingeschaltetem Lernstand. */
   leadKeys: { id: string; key: string }[];
-  members: (Pick<ClassMember, 'id' | 'name' | 'avatar' | 'crest' | 'frame' | 'lead' | 'card'> & { progressAt?: number })[];
+  members: (Pick<ClassMember, 'id' | 'name' | 'avatar' | 'crest' | 'frame' | 'lead' | 'card'> & { progressAt?: number; pet?: string; seenAt?: number })[];
   /** Nur für die Leitung. */
   pending: Pick<ClassPending, 'id' | 'name' | 'avatar'>[];
   /** Nur für die Leitung (#735): offene Anmeldewünsche an Klassengeräten. */
@@ -447,6 +450,31 @@ export function removeMember(state: ClassState, token: unknown, id: unknown): Ou
 }
 
 /** Geräte-Kennung des Mitglieds mit dieser öffentlichen Kennung (für die Prüfung in der Schule, #743). */
+/**
+ * Passtier und Anmeldezeit eines Mitglieds merken (#1771, nur mit Schalter; der Server prüft ihn vorher). Gespeichert wird nur der
+ * streng geprüfte Tiertext und die Uhrzeit, nie ein Name oder die Figur. Ein ungültiger Tiertext wird nur als Anmeldung gezählt.
+ */
+export function markSeen(state: ClassState, token: unknown, pet: unknown, now: number): Outcome {
+  const member = validToken(token) ? state.members[token] : undefined;
+  if (!member) return fail('Du bist nicht in dieser Klasse.');
+  const parsed = parsePetCode(pet);
+  if (parsed) member.pet = `${parsed.kind}.${parsed.fur}.${parsed.pattern}`;
+  else delete member.pet;
+  member.seenAt = now;
+  return ok;
+}
+
+/** Vergisst alle Passtiere und Anmeldezeiten (Schalter aus); `true`, wenn etwas zu löschen war. */
+export function clearSeen(state: ClassState): boolean {
+  let changed = false;
+  for (const member of Object.values(state.members)) {
+    if (member.pet !== undefined || member.seenAt !== undefined) changed = true;
+    delete member.pet;
+    delete member.seenAt;
+  }
+  return changed;
+}
+
 export const tokenOfMember = (state: ClassState, id: unknown): string | null => byId(state.members, id)?.[0] ?? null;
 
 /**
@@ -545,7 +573,7 @@ export function putCard(state: ClassState, token: unknown, card: unknown, now: n
 }
 
 /** Die Sicht für ein Gerät. Ein Fremder sieht nur Name und Zustand, nicht die Mitglieder. */
-export function classView(state: ClassState, token: unknown, now = Date.now(), blocked: readonly string[] = []): ClassView {
+export function classView(state: ClassState, token: unknown, now = Date.now(), blocked: readonly string[] = [], companions = false): ClassView {
   const member = validToken(token) ? state.members[token] : undefined;
   const lead = member?.lead === true;
   const waiting = validToken(token) && !!state.pending[token];
@@ -582,7 +610,7 @@ export function classView(state: ClassState, token: unknown, now = Date.now(), b
     me: member?.id ?? null,
     lead,
     waiting,
-    members: member ? Object.values(state.members).map(({ id, name, avatar, crest, frame, lead: l, card, progressAt }) => ({ id, name, avatar, ...(crest ? { crest } : {}), ...(frame && state.frames === true ? { frame } : {}), lead: l, ...(card ? { card } : {}), ...(lead && progressAt ? { progressAt } : {}) })) : [],
+    members: member ? Object.values(state.members).map(({ id, name, avatar, crest, frame, lead: l, card, progressAt, pet, seenAt }) => ({ id, name, avatar, ...(crest ? { crest } : {}), ...(frame && state.frames === true ? { frame } : {}), lead: l, ...(card ? { card } : {}), ...(lead && progressAt ? { progressAt } : {}), ...(lead && companions && pet && seenAt ? { pet, seenAt } : {}) })) : [],
     pending: lead ? Object.values(state.pending).map(({ id, name, avatar }) => ({ id, name, avatar })) : [],
     ...(lead ? { tools: liveTools(state).map(({ id, label, by, at, used }) => ({ id, label, by: Object.values(state.members).find((m) => m.id === by)?.name ?? '', at, ...(used ? { used } : {}) })) } : {}),
     ...(lead ? { loginRequests: liveLoginRequests(state, now) } : {}),
