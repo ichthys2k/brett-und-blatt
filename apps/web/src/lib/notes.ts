@@ -42,7 +42,11 @@ export function sanitizeNotes(value: unknown, now: number): NotesStore {
 /** Schlüssel einer Partie: Spiel und Partie-Kennung (lokal der Seed, online Raum und Runde). */
 export const notesKey = (gameId: string, partieId: string) => `${gameId}:${partieId}`;
 
+/** Stand, den der Gerätespeicher nicht aufnehmen konnte: gilt bis zum nächsten erfolgreichen Speichern oder Neuladen (WEB-K-4). */
+let unsaved: NotesStore | null = null;
+
 function load(now = Date.now()): NotesStore {
+  if (unsaved) return unsaved;
   try {
     const raw = window.localStorage.getItem(NOTES_KEY);
     return sanitizeNotes(raw ? JSON.parse(raw) : null, now);
@@ -55,8 +59,10 @@ function save(store: NotesStore): void {
   try {
     if (Object.keys(store).length === 0) window.localStorage.removeItem(NOTES_KEY);
     else window.localStorage.setItem(NOTES_KEY, JSON.stringify(store));
+    unsaved = null;
   } catch {
-    // Speicher voll oder gesperrt: die Notiz geht verloren (kein Zwischenspeicher), das wird gemeldet.
+    // Speicher voll oder gesperrt: der Stand bleibt im Arbeitsspeicher, bis die Seite neu lädt, und es wird gemeldet.
+    unsaved = store;
     reportStorageFull();
   }
 }
