@@ -20,7 +20,11 @@ export function localMidnight(now = Date.now()): number {
   return Math.floor(d.getTime() / 1000);
 }
 
+/** Stand, den der Gerätespeicher nicht aufnehmen konnte: gilt bis zum nächsten erfolgreichen Speichern oder Neuladen (WEB-K-4). */
+let unsaved: LearnBook | null = null;
+
 export function loadLearnBook(): LearnBook {
+  if (unsaved) return unsaved;
   try {
     const book = sanitizeLearnBook(parseStored(LEARN_KEY, window.localStorage.getItem(LEARN_KEY)));
     return book.crt > 0 ? book : { ...book, crt: localMidnight() };
@@ -32,8 +36,10 @@ export function loadLearnBook(): LearnBook {
 export function saveLearnBook(book: LearnBook, col?: AnkiCollection): void {
   try {
     window.localStorage.setItem(LEARN_KEY, JSON.stringify(learnBookToStored(compactLearnBook(book, Date.now(), col))));
+    unsaved = null;
   } catch {
-    // Speicher voll oder gesperrt: der neue Stand geht verloren (kein Zwischenspeicher), das wird gemeldet.
+    // Speicher voll oder gesperrt: der Stand bleibt im Arbeitsspeicher, bis die Seite neu lädt, und es wird gemeldet.
+    unsaved = book;
     reportStorageFull();
   }
   passSyncSoon();
