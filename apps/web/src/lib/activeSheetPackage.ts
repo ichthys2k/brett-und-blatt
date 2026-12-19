@@ -2,6 +2,7 @@ import {
   extractPlayingCardOverrides,
   type PlayingCardOverride,
 } from '@brett-und-blatt/engine';
+import { mediaUrl } from './mediaUrl';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { loadMedia, loadPack } from './ankiStore';
 import { passBook } from './passes';
@@ -138,8 +139,7 @@ export function useActivePlayingCardOverrides(): Record<string, PlayingCardOverr
           if (!bytes) return null;
           const ext = name.split('.').pop()?.toLowerCase() ?? '';
           const type = MIME_MAP[ext] ?? 'image/png';
-          const blob = new Blob([bytes as BlobPart], { type });
-          const url = URL.createObjectURL(blob);
+          const url = mediaUrl(bytes, type);
           createdBlobUrls.push(url);
           return url;
         };
@@ -183,7 +183,7 @@ export function useSheetMediaUrl(name: string | null): string | undefined {
         const bytes = media.get(name);
         if (cancelled || !bytes) return;
         const ext = name.split('.').pop()?.toLowerCase() ?? '';
-        created = URL.createObjectURL(new Blob([bytes as BlobPart], { type: MIME_MAP[ext] ?? 'image/png' }));
+        created = mediaUrl(bytes, MIME_MAP[ext] ?? 'image/png');
         setUrl(created);
       })
       .catch(() => undefined);

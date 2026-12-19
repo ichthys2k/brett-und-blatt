@@ -44,6 +44,9 @@ describe('Kontingente der Plattform-KI (#1055, #1057)', () => {
     // 2000 Eingabe- und 3000 Ausgabe-Token: 0,0002 $ + 0,0015 $ = 1700 Millionstel
     expect(aiCostMicros({ input_tokens: 2000, output_tokens: 3000 })).toBe(1700);
     expect(aiCostMicros({})).toBe(0);
+    // Ab 100 000 Eingabe-Token gilt die Langkontext-Stufe (SRV-A-10).
+    expect(aiCostMicros({ input_tokens: 100_000, output_tokens: 0 })).toBe(10_000);
+    expect(aiCostMicros({ input_tokens: 100_001, output_tokens: 0 })).toBe(50_001);
     expect(budgetFromEnv('550')).toBe(5_500_000);
     expect(budgetFromEnv(undefined)).toBe(AI_DEFAULT_BUDGET_MICROS);
     expect(AI_DEFAULT_BUDGET_MICROS).toBe(budgetFromEnv('1100')); // 10 € (#1146)

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { answerToolComponent, AnswerInput, loadAnswerToolSettings, registerAnswerTool, resetAnswerToolSettingsCache, saveSubtractionMethod, unregisterAnswerTool, type AnswerToolProps } from '../src';
+import { answerToolComponent, AnswerInput, loadAnswerToolSettings, loadClassToolDefault, registerAnswerTool, resetAnswerToolSettingsCache, resetClassToolDefaultCache, saveClassToolDefault, saveSubtractionMethod, unregisterAnswerTool, type AnswerToolProps } from '../src';
 
 /* Antwort-Werkzeuge (#1775): Ohne Werkzeug bleibt das Eingabefeld, mit angemeldetem Werkzeug erscheint dieses. */
 
@@ -73,10 +73,12 @@ describe('persönliche Einstellung (#1777)', () => {
     store.clear();
     vi.stubGlobal('window', { localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) } });
     resetAnswerToolSettingsCache();
+    resetClassToolDefaultCache();
   });
   afterEach(() => {
     vi.unstubAllGlobals();
     resetAnswerToolSettingsCache();
+    resetClassToolDefaultCache();
   });
 
   it('kommt ohne ausdrückliche Einstellung beim Werkzeug an, Übergebenes hat Vorrang', () => {
@@ -102,5 +104,25 @@ describe('persönliche Einstellung (#1777)', () => {
     window.localStorage.setItem('brett-und-blatt:antwortwerkzeug', 'kaputt{');
     resetAnswerToolSettingsCache();
     expect(loadAnswerToolSettings()).toEqual({});
+  });
+
+  it('Vorgabe der Klasse (#1839): vor der persönlichen Wahl, nach dem Übergebenen, offline zuletzt bekannt', () => {
+    registerAnswerTool('schriftlich', TestTool);
+    const onSubmit = vi.fn();
+    const settingsOf = (explicit?: { subtractionMethod: 'ergaenzen-erweitern' }) => (AnswerInput({ tool: SPEC, onSubmit, settings: explicit }) as { props: AnswerToolProps }).props.settings;
+    saveSubtractionMethod('abziehen-erweitern');
+    saveClassToolDefault({ subtractionMethod: 'ergaenzen-entbuendeln', from: 'Klasse 5b' });
+    expect(settingsOf()).toEqual({ subtractionMethod: 'ergaenzen-entbuendeln' });
+    expect(settingsOf({ subtractionMethod: 'ergaenzen-erweitern' })).toEqual({ subtractionMethod: 'ergaenzen-erweitern' });
+    // Die persönliche Wahl bleibt gespeichert und gilt wieder, wenn die Klasse nichts mehr vorgibt.
+    expect(loadAnswerToolSettings()).toEqual({ subtractionMethod: 'abziehen-erweitern' });
+    // Nach einem Neustart (leerer Zwischenspeicher) kommt die Vorgabe aus dem Speicher
+    resetClassToolDefaultCache();
+    expect(loadClassToolDefault()).toEqual({ subtractionMethod: 'ergaenzen-entbuendeln', from: 'Klasse 5b' });
+    saveClassToolDefault(null);
+    expect(settingsOf()).toEqual({ subtractionMethod: 'abziehen-erweitern' });
+    window.localStorage.setItem('brett-und-blatt:antwortwerkzeug-klasse', '{"subtractionMethod":"zauber","from":"x"}');
+    resetClassToolDefaultCache();
+    expect(loadClassToolDefault()).toBeNull();
   });
 });

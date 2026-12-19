@@ -12,6 +12,8 @@ export const ORG_PURPOSE_MAX = 200;
 export const ORG_NOTE_MAX = 200;
 /** Höchstens so viele offene Anträge insgesamt; entschiedene verschwinden nach 30 Tagen. */
 export const ORG_REQUESTS_OPEN_MAX = 200;
+/** Höchstens so viele offene Anträge je Absender-Netz (Audit SRV-C-4), damit niemand allein das Buch füllt. */
+export const ORG_REQUESTS_OPEN_PER_SENDER = 3;
 export const ORG_REQUESTS_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 
 export interface OrgRequest {
@@ -32,6 +34,11 @@ export interface OrgRequest {
   code?: string;
   /** Anmerkung des Betreibers, vor allem bei Ablehnung. */
   note?: string;
+  /**
+   * Gehashter Absender (Netz, nie die Adresse selbst), nur solange der Antrag offen ist (Audit SRV-C-4). Ältere Anträge haben
+   * keinen und zählen für niemanden.
+   */
+  sender?: string;
 }
 
 export interface OrgDeskState {
@@ -51,7 +58,7 @@ export function pruneDesk(desk: OrgDeskState, now: number): void {
 }
 
 /** Stellt einen Antrag. Je Pass gibt es höchstens einen offenen. */
-export function submitRequest(desk: OrgDeskState, input: { token: unknown; name: unknown; avatar?: unknown; crest?: unknown; orgName: unknown; kind: unknown; purpose: unknown }, now: number): DeskOutcome<{ id: string }> {
+export function submitRequest(desk: OrgDeskState, input: { token: unknown; name: unknown; avatar?: unknown; crest?: unknown; orgName: unknown; kind: unknown; purpose: unknown; sender?: unknown }, now: number): DeskOutcome<{ id: string }> {
   pruneDesk(desk, now);
   if (!validToken(input.token)) return { error: 'Ungültige Anmeldung.' };
   const name = typeof input.name === 'string' ? cleanName(input.name) : null;
@@ -62,8 +69,10 @@ export function submitRequest(desk: OrgDeskState, input: { token: unknown; name:
   const purpose = typeof input.purpose === 'string' ? cleanName(input.purpose, ORG_PURPOSE_MAX) : null;
   if (!purpose) return { error: 'Bitte kurz beschreiben, wofür die Organisation gedacht ist.' };
   if (desk.requests.some((r) => r.token === input.token && r.status === 'open')) return { error: 'Du hast schon einen offenen Antrag.' };
+  const sender = typeof input.sender === 'string' && input.sender.length > 0 && input.sender.length <= 128 ? input.sender : null;
+  if (sender && desk.requests.filter((r) => r.status === 'open' && r.sender === sender).length >= ORG_REQUESTS_OPEN_PER_SENDER) return { error: 'Von diesem Anschluss sind schon genug Anträge offen. Bitte warte auf die Entscheidung.' };
   if (desk.requests.filter((r) => r.status === 'open').length >= ORG_REQUESTS_OPEN_MAX) return { error: 'Gerade sind zu viele Anträge offen. Bitte später noch einmal.' };
-  const request: OrgRequest = { id: randomId(), token: input.token, name, avatar: cleanAvatar(typeof input.avatar === 'string' ? input.avatar : ''), ...crestField(input.crest), orgName, kind, purpose, at: now, status: 'open' };
+  const request: OrgRequest = { id: randomId(), token: input.token, name, avatar: cleanAvatar(typeof input.avatar === 'string' ? input.avatar : ''), ...crestField(input.crest), orgName, kind, purpose, at: now, status: 'open', ...(sender ? { sender } : {}) };
   desk.requests.push(request);
   return { ok: true, id: request.id };
 }
@@ -76,6 +85,7 @@ export function decideRequest(desk: OrgDeskState, id: unknown, approve: boolean,
   if (!approve) {
     request.status = 'rejected';
     request.decidedAt = now;
+    delete request.sender;
     const text = typeof note === 'string' ? cleanName(note, ORG_NOTE_MAX) : null;
     if (text) request.note = text;
   }
@@ -89,6 +99,7 @@ export function setApproved(desk: OrgDeskState, id: string, code: string, now: n
   request.status = 'approved';
   request.code = code;
   request.decidedAt = now;
+  delete request.sender;
 }
 
 /** Was der Betreiber sieht: ohne Kennung. */

@@ -23,7 +23,7 @@ describe('brezelbachStore', () => {
   it('beginnt mit einem leeren Dorf', async () => {
     const m = await lade({});
     expect(m.loadBrezelbach()).toEqual(createBrezelbach());
-    expect(m.brezelbachSummary(m.loadBrezelbach())).toBe('Der Emoji-Clicker von Brett & Blatt');
+    expect(m.brezelbachSummary(m.loadBrezelbach())).toBe('Brezelbach blüht');
   });
 
   it('kaputte Daten ergeben ein leeres Dorf', async () => {

@@ -22,7 +22,7 @@ const EXPECTED: Record<string, TableKind> = {
 async function firstSpec(id: string) {
   const mod = Object.values(modules[`../../../packages/games/${id}/src/index.ts`] ?? {}).find((x) => typeof (x as AnyGameModule)?.setup === 'function') as AnyGameModule;
   const options = resolveOptions(mod, {});
-  if (mod.prepare) await mod.prepare(options);
+  if (mod.prepare) await mod.prepare({ serverUrl: null, baseUrl: '/' });
   const state = mod.setup(mod.info.players.min, options, 'kulisse');
   const actor = (mod.currentPlayers(state).find((a) => a !== 'system') ?? 0) as number;
   return tables[`../../../packages/games/${id}/src/tisch.ts`]!.table(mod.playerView(state, actor), mod.legalMoves(state, actor), actor);

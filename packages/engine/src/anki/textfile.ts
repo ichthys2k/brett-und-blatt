@@ -43,7 +43,11 @@ export interface ParsedTextFile {
 }
 
 const HEADER_KEYS = ['separator', 'html', 'tags', 'columns', 'notetype', 'deck', 'notetype column', 'deck column', 'tags column', 'guid column'] as const;
-const HTML_TAG = /(<!--.*?-->)|(<style.*?>.*?<\/style>)|(<script.*?>.*?<\/script>)|(<.*?>)/is;
+/** Steht in dem Feld ein Tag (ein `<`, danach irgendwann ein `>`)? Ohne Regex, damit viele `<` ohne `>` nicht quadratisch werden (PKG-7). */
+const hasHtmlTag = (field: string): boolean => {
+  const open = field.indexOf('<');
+  return open >= 0 && field.indexOf('>', open + 1) >= 0;
+};
 const GUESS_WINDOW = 8 * 1024;
 
 const delimiterFromValue = (value: string): Delimiter | null => {
@@ -141,7 +145,7 @@ export function parseTextFile(text: string): ParsedTextFile {
   const records = splitRecords(body, ch);
   const columnCount = headers.columns?.length || records[0]?.length || 0;
   const rows = records.map((r) => Array.from({ length: columnCount }, (_, i) => r[i] ?? ''));
-  const isHtml = headers.html ?? rows.some((r) => r.some((f) => HTML_TAG.test(f)));
+  const isHtml = headers.html ?? rows.some((r) => r.some(hasHtmlTag));
   return { headers, delimiter, isHtml, rows, columnCount };
 }
 
@@ -241,7 +245,9 @@ export function importTextFile(col: AnkiCollection, file: ParsedTextFile, option
   const index = (i: number) => {
     const note = notes[i]!;
     const key = `${note.mid}\u0000${normalizedFirst(note.fields[0] ?? '')}`;
-    byFirst.set(key, [...(byFirst.get(key) ?? []), i]);
+    const list = byFirst.get(key);
+    if (list) list.push(i);
+    else byFirst.set(key, [i]);
   };
   notes.forEach((_, i) => index(i));
   const regularColumns: number[] = [];

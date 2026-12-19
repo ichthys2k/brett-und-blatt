@@ -30,6 +30,7 @@ import {
   KnsTile,
   KnsToggleRow,
   KnsToolbar,
+  CashierLazy,
   LineLazy,
   AnswerInput,
   MalkreuzLazy,
@@ -857,6 +858,43 @@ function LineDemo() {
   );
 }
 
+const CASHIER_EXAMPLES = {
+  euro: "kasse(700; 1000)",
+  cent: "kasse(345; 500)",
+  zwei: "kasse(1275; 2000)",
+} as const;
+
+/** Antwort-Werkzeug „Kasse“ (#1769): Wechselgeld mit Münzen und Scheinen herausgeben, durch Ergänzen vom Preis zum bezahlten Betrag. */
+function CashierDemo() {
+  const [kind, setKind] = useState<keyof typeof CASHIER_EXAMPLES>("cent");
+  const [answer, setAnswer] = useState<string | null>(null);
+  const spec = CASHIER_EXAMPLES[kind];
+  const tool = parseAnswerTool(spec)!;
+  return (
+    <>
+      <KnsSection title="Aufgabe" hint="Münzen und Scheine antippen, bis du vom Preis beim bezahlten Betrag angekommen bist. Die Antwort ist die Summe des Wechselgelds.">
+        <KnsChoiceRow
+          mode="inline"
+          label="Aufgabe"
+          value={kind}
+          onChange={(value) => { setKind(value); setAnswer(null); }}
+          choices={[
+            { value: "euro", label: "7,00 € von 10 €" },
+            { value: "cent", label: "3,45 € von 5 €" },
+            { value: "zwei", label: "12,75 € von 20 €" },
+          ]}
+        />
+      </KnsSection>
+      <KnsSection title="Kasse" hint={`Aufgabe: ${spec}`}>
+        <div className="p-4">
+          <CashierLazy spec={spec} tool={tool} autoFocus={false} onSubmit={setAnswer} />
+          {answer !== null && <p role="status">Abgegebene Antwort: {answer}</p>}
+        </div>
+      </KnsSection>
+    </>
+  );
+}
+
 /** Schauseite der Bausteine in der Konsolen-Oberfläche. */
 export function Gallery() {
   const [category, setCategory] = useState<CategoryId>("knoepfe");
@@ -893,6 +931,7 @@ export function Gallery() {
               <ScaleDemo />
               <LineDemo />
               <FormulaDemo />
+              <CashierDemo />
             </>
           )}
         </KnsSplit>

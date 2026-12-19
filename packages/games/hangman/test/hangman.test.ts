@@ -65,6 +65,37 @@ describe('Galgenmännchen – Regeln & Bot', () => {
     expect(gameModule.result(state)).toEqual({ kind: 'win', winners: [0] });
   });
 
+  it('Wettrennen: fertige Wörter anderer Plätze bleiben verborgen, bis man die Runde selbst hinter sich hat (SPL-1-1)', () => {
+    let state = start({ mode: 'race', category: 'mathe', maxMistakes: '10', rounds: '3' }, 2, 'race-geheim');
+    const solveRound = (seat: number) => {
+      const round = state.boards[seat]!.roundIndex;
+      const secret = state.secretWords[round]!;
+      const events = [];
+      for (const ch of new Set([...secret])) {
+        if (!ALPHABET.includes(ch as (typeof ALPHABET)[number]) || state.boards[seat]!.roundIndex !== round) continue;
+        const r = gameModule.applyMove(state, seat, { type: 'guess', letter: ch });
+        state = r.state;
+        events.push(...r.events);
+      }
+      return { word: state.displayWords[round]!, events };
+    };
+    const first = solveRound(0);
+    // Platz 1 rät noch an Wort 1: Er sieht das Wort weder auf dem fremden Brett noch im Ereignis.
+    expect(JSON.stringify(gameModule.playerView(state, 1))).not.toContain(first.word);
+    expect(JSON.stringify(gameModule.playerView(state, 'spectator'))).not.toContain(first.word);
+    expect(first.events.map((e) => gameModule.eventView!(e, 1)).some((e) => JSON.stringify(e).includes(first.word))).toBe(false);
+    expect(first.events.map((e) => gameModule.eventView!(e, 0)).some((e) => JSON.stringify(e).includes(first.word))).toBe(true);
+    // Hat Platz 1 Wort 1 selbst gelöst, sieht er es auch beim anderen; Wort 2 noch nicht.
+    solveRound(1);
+    expect(gameModule.playerView(state, 1).boards[0]!.lastWord?.displayWord).toBe(first.word);
+    const second = solveRound(0);
+    expect(JSON.stringify(gameModule.playerView(state, 1))).not.toContain(second.word);
+    // Mit dem Ende der Partie ist alles offen.
+    const last = solveRound(0);
+    expect(gameModule.result(state)).not.toBeNull();
+    expect(gameModule.playerView(state, 1).boards[0]!.maskedWord).toBe(last.word.toUpperCase());
+  });
+
   it('findMatchingWords filtert Kandidaten passend zur Maske', () => {
     const sample = WORD_LISTS.tiere[0]!;
     const norm = normalizeWord(sample);

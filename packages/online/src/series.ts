@@ -1,3 +1,4 @@
+import { csvSafe } from '@brett-und-blatt/engine';
 /*
  * Serien (W-058 Stufe 5, #189; auf dem Server seit #205): mehrere abgeschlossene Turniere mit gemeinsamer Rangliste, z. B. ein
  * Kicker-Monatsturnier oder ein Schuljahr. Wer in mehreren Turnieren mitspielt, wird online über eine Kennung (Kurzform
@@ -79,6 +80,6 @@ export function seriesStandings(tournaments: readonly SeriesTournament[], scheme
 
 /** Die Rangliste als CSV (Semikolon, für deutsche Tabellenprogramme). */
 export function seriesCsv(rows: readonly SeriesRow[]): string {
-  const cell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+  const cell = (v: string | number) => `"${(typeof v === 'string' ? csvSafe(v) : String(v)).replace(/"/g, '""')}"`;
   return ['Rang;Name;Turniere;Punkte;Beste Platzierung;Elo', ...rows.map((r, i) => [i + 1, r.name, r.tournaments, r.points, r.best || '', r.elo].map(cell).join(';'))].join('\n');
 }

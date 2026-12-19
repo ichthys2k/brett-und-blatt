@@ -199,6 +199,28 @@ describe('Jahreszeiten-Events in der Klasse (#886)', () => {
     for (const who of [0, 1, 99]) expect(classView(state, T(who)).shop).toBe(false);
     expect(classView(state, T(1)).story).toBe(true);
   });
+
+  it('Subtraktionsverfahren der Klasse (#1839): nur die Leitung stellt es ein, Mitglieder sehen es, ungültige Werte werden abgelehnt', () => {
+    const state = fresh();
+    joinClass(state, person(1), 2);
+    expect(classView(state, T(0)).subtraction).toBeUndefined();
+    expect(configureClass(state, T(1), { subtraction: 'ergaenzen-erweitern' }, 20)).toEqual({ error: expect.any(String) });
+    expect(state.subtraction).toBeUndefined();
+    expect(configureClass(state, T(0), { subtraction: 'zauberei' }, 21)).toEqual({ error: expect.any(String) });
+    expect(configureClass(state, T(0), { subtraction: 7 }, 21)).toEqual({ error: expect.any(String) });
+    expect(state.subtraction).toBeUndefined();
+    expect(configureClass(state, T(0), { subtraction: 'ergaenzen-erweitern' }, 22)).toEqual({ ok: true });
+    expect(classView(state, T(0)).subtraction).toBe('ergaenzen-erweitern');
+    expect(classView(state, T(1)).subtraction).toBe('ergaenzen-erweitern');
+    // Fremde (ohne Mitgliedschaft) und die Sicht der Schule bekommen keine Vorgabe
+    expect(classView(state, T(99)).subtraction).toBeUndefined();
+    expect(classSchoolView(state).subtraction).toBeUndefined();
+    // Andere Änderungen lassen die Vorgabe stehen; `null` nimmt sie zurück
+    expect(configureClass(state, T(0), { shop: false }, 23)).toEqual({ ok: true });
+    expect(classView(state, T(1)).subtraction).toBe('ergaenzen-erweitern');
+    expect(configureClass(state, T(0), { subtraction: null }, 24)).toEqual({ ok: true });
+    expect(classView(state, T(1)).subtraction).toBeUndefined();
+  });
 });
 
 describe('Klassenziel von Brezelbach (#857)', () => {
@@ -662,11 +684,17 @@ describe('Lehrkraft bestätigt Anmeldungen (#735)', () => {
     expect(askLogin(state, 'ffffffffffffffff', 'ABCDEF', 10)).toEqual({ error: 'Dieses Kind gibt es in der Klasse nicht.' });
     expect(askLogin(state, '0123456789abcdef', 'abc', 10)).toEqual({ error: 'Ungültiger Code.' });
     expect(askLogin(state, '0123456789abcdef', 'ABCDEF', 10)).toEqual({ ok: true });
-    // Ein neuer Wunsch desselben Kindes ersetzt den alten.
+    // Ein weiterer Wunsch desselben Kindes verdrängt den echten nicht (SRV-A-11); derselbe Code erneuert nur.
     expect(askLogin(state, '0123456789abcdef', 'GHJKLM', 20)).toEqual({ ok: true });
-    expect(classView(state, T(0), 30).loginRequests).toEqual([{ login: '0123456789abcdef', name: 'Mia', avatar: '🦊', pairing: 'GHJKLM', at: 20 }]);
+    expect(askLogin(state, '0123456789abcdef', 'GHJKLM', 25)).toEqual({ ok: true });
+    expect(classView(state, T(0), 30).loginRequests).toEqual([
+      { login: '0123456789abcdef', name: 'Mia', avatar: '🦊', pairing: 'GHJKLM', at: 25 },
+      { login: '0123456789abcdef', name: 'Mia', avatar: '🦊', pairing: 'ABCDEF', at: 10 },
+    ]);
+    expect(askLogin(state, '0123456789abcdef', 'NPQRST', 26)).toEqual({ ok: true });
+    expect(askLogin(state, '0123456789abcdef', 'UVWXYZ', 27)).toEqual({ error: expect.stringMatching(/zu viele/) });
     expect(classView(state, T(1), 30).loginRequests).toBeUndefined();
-    expect(classView(state, T(0), 20 + LOGIN_REQUEST_TTL_MS).loginRequests).toEqual([]);
+    expect(classView(state, T(0), 30 + LOGIN_REQUEST_TTL_MS).loginRequests).toEqual([]);
     expect(doneLogin(state, T(1), '0123456789abcdef')).toEqual({ error: 'Das darf nur die Leitung.' });
     expect(doneLogin(state, T(0), '0123456789abcdef')).toEqual({ ok: true });
     expect(classView(state, T(0), 30).loginRequests).toEqual([]);
@@ -817,7 +845,7 @@ describe('KI-Anfragen für Schüler (#1057)', () => {
 });
 
 // ---------------------------------------------------------------- Klassenausweise der Leitungen (#743)
-import { PASSES_MAX_RECIPIENTS, applySchool, mayReadPasses, passEnvelopeRecipients, passRecipients, storePasses, tokenOfMember } from '../src/classroom';
+import { PASSES_MAX_RECIPIENTS, applySchool, isBlockedLead, mayReadPasses, passEnvelopeRecipients, passRecipients, storePasses, tokenOfMember } from '../src/classroom';
 
 describe('Klassenausweise der Leitungen (#743)', () => {
   const KEY = (n: number) => `${String.fromCharCode(65 + n)}`.repeat(87);
@@ -849,6 +877,15 @@ describe('Klassenausweise der Leitungen (#743)', () => {
     expect(setLead(state, T(0), idOf(state, 1), true, true)).toEqual({ ok: true });
     expect(state.members[T(1)]!.viaSchool).toBe(true);
     expect(tokenOfMember(state, idOf(state, 1))).toBe(T(1));
+  });
+
+  it('Eine gesperrte Mitleitung verliert alle Leitungsrechte, nicht nur die Ausweise (SRV-A-7)', () => {
+    const state = team();
+    const [a, b] = [idOf(state, 0), idOf(state, 1)];
+    expect(isBlockedLead(state, T(1), [b])).toBe(true);
+    expect(isBlockedLead(state, T(0), [b])).toBe(false);
+    expect(isBlockedLead(state, T(2), [b])).toBe(false);
+    expect(isBlockedLead(state, 'kurz', [a])).toBe(false);
   });
 
   it('Empfänger sind Leitungen mit Schlüssel, höchstens sechs, ohne Gesperrte', () => {

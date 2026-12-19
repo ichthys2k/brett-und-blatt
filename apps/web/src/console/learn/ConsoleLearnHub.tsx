@@ -534,6 +534,7 @@ function CreatePart() {
           }}
         />
         <KnsLinkRow label="📦 Anki-Paket einlesen" hint=".apkg aus Anki oder AnkiWeb; unter „Stoffe“ dann „Was ist was?“." href={paths.library} />
+        <KnsLinkRow label="🧩 Fragenbank einlesen" hint="Kahoot, Blooket, Quizlet, Moodle, QTI: unter „Meine Pakete“ die Fragenbank wählen." href={paths.library} />
         <KnsLinkRow label="✏️ Alle Notizen bearbeiten" href={paths.collection('meine')} />
       </KnsSection>
       {dialog === 'ai' && (

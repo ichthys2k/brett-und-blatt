@@ -563,3 +563,40 @@ describe('Umbau (W-058 Stufe 0)', () => {
     expect(table[2]).toMatchObject({ points: 0, scored: 1, conceded: 7 });
   });
 });
+
+describe('Online-Einschreibung: Leitung entfernt Einträge (SRV-C-3)', () => {
+  it('nur die Leitung, nur in der Einschreibung; Entfernte kommen nicht wieder herein', () => {
+    const { t } = setup(3, 'knockout');
+    const [a, b] = t.view(LEADER).players;
+    expect(t.removeEntrant(token(2), a!.id)).toBe('Das darf nur die Leitung.');
+    expect(t.removeEntrant(LEADER, a!.id)).toBeNull();
+    expect(t.view(LEADER).players.map((p) => p.id)).not.toContain(a!.id);
+    expect(t.join(token(0), 'Spieler0', '🦊')).toMatch(/entfernt/);
+    // Wer nicht entfernt wurde, kann sich weiter austragen und wieder einschreiben.
+    expect(t.leave(token(1))).toBeNull();
+    expect(t.join(token(1), 'Spieler1', '🦊')).toBeNull();
+    expect(JSON.stringify(t.view(LEADER))).not.toContain(token(0));
+    expect(t.view(LEADER).players.some((p) => p.id === b!.id)).toBe(false);
+    t.join(token(3), 'Spieler3', '🦊');
+    t.join(token(4), 'Spieler4', '🦊');
+    expect(t.start(LEADER)).toBeNull();
+    expect(t.removeEntrant(LEADER, t.view(LEADER).players[0]!.id)).toBe('Das geht gerade nicht.');
+  });
+});
+
+describe('Vergessene Ausschreibungen (SRV-C-5)', () => {
+  it('fallen nach einer Woche ohne Aktivität aus „Offene Runden“ und wecken dann nicht mehr alle zehn Minuten', async () => {
+    const { TOURNAMENT_LISTING_IDLE_MS, OPEN_ROOM_REFRESH_MS } = await import('../src');
+    const { t, clock } = setup(2, 'knockout');
+    expect(t.publicListing()).not.toBeNull();
+    expect(t.nextWakeup()).toBe(clock.now + OPEN_ROOM_REFRESH_MS);
+    // Der Wecker ändert in der Einschreibung nichts: kein Grund zu speichern.
+    expect(t.tick()).toBe(false);
+    clock.now += TOURNAMENT_LISTING_IDLE_MS;
+    expect(t.publicListing()).toBeNull();
+    expect(t.nextWakeup()).toBe(t.expiresAt());
+    // Neue Aktivität bringt die Ausschreibung zurück.
+    expect(t.join(token(9), 'Spieler9', '🦊')).toBeNull();
+    expect(t.publicListing()).not.toBeNull();
+  });
+});

@@ -58,6 +58,7 @@ function writePass(pass: PlayerPass): void {
   const removed = mergeRemoved(storage.loadRemovedTournaments(), pass.removed);
   storage.saveRemovedTournaments(removed);
   for (const item of storage.loadTournaments()) if (!survivesRemoval(item, removed)) storage.forgetTournament(item.code);
+  // Noch einmal: `forgetTournament` setzt selbst einen Löschvermerk mit „jetzt“, hier gilt aber der gemergte Stand.
   storage.saveRemovedTournaments(removed);
   const known = storage.loadTournaments();
   for (const item of [...(pass.tournaments ?? [])].reverse()) if (!known.some((k) => k.code === item.code) && survivesRemoval(item, removed)) storage.rememberTournament({ ...item, at: item.at ?? 1 });
@@ -83,6 +84,9 @@ function ensurePassKey(): string | null {
 }
 
 let passTimer: ReturnType<typeof setTimeout> | null = null;
+/** Läuft gerade ein Abgleich? Ein neuer Anlass währenddessen merkt sich nur „danach noch einmal“ (WEB-L-11). */
+let passSyncRunning = false;
+let passSyncAgain = false;
 
 /**
  * Abgleich in Kürze: erst der Ausweis (bringt womöglich den gemeinsamen Passschlüssel), dann alle Blöcke des Passes.
@@ -93,18 +97,36 @@ export function passSyncSoon(delayMs = 1500): void {
   if (passTimer) clearTimeout(passTimer);
   passTimer = setTimeout(() => {
     passTimer = null;
+    if (passSyncRunning) {
+      passSyncAgain = true;
+      return;
+    }
+    passSyncRunning = true;
     void (async () => {
       await syncNow(passBlock);
       const key = ensurePassKey();
       if (!key) return;
       // Der Ausweis trägt den Schlüssel zu den anderen Geräten, ein neu erzeugter muss also dorthin.
       const pass = readPass();
-      if (pass.code) await updatePlayerLock(passServer, pass.code, pass).catch(() => undefined);
+      if (pass.code) await updatePlayerLock(passServer, pass.code, pass).catch(warnSync('Ausweis-Schloss aktualisieren'));
       await syncNow(passBlock);
       await syncPassBlocks(storage.loadPassKey() ?? key, passServer);
-    })().catch(() => undefined);
+    })()
+      .catch(warnSync('Pass abgleichen'))
+      .finally(() => {
+        passSyncRunning = false;
+        if (passSyncAgain) {
+          passSyncAgain = false;
+          passSyncSoon(delayMs);
+        }
+      });
   }, delayMs);
 }
+
+/** Sicherungsfehler bleiben für Spieler still (der nächste Anlass versucht es wieder), stehen aber in der Konsole (WEB-L-12). */
+const warnSync = (what: string) => (error: unknown) => {
+  console.warn(`Pass: ${what} ist gescheitert.`, error);
+};
 
 /** Ergebnis von `hasPassLock` je Spielercode in dieser Sitzung (#749). */
 const lockChecked = new Map<string, boolean>();
@@ -114,14 +136,14 @@ export function passChanged(): void {
   syncPassEntry();
   const pass = readPass();
   const secrets = storage.loadLockSecrets();
-  if (pass.code && secrets) void savePassLock(passServer, pass.code, secrets, pass).catch(() => undefined);
+  if (pass.code && secrets) void savePassLock(passServer, pass.code, secrets, pass).catch(warnSync('Schloss sichern'));
   else if (pass.code) {
     // Gibt es das Schloss schon (dieses Gerät kam über den Rettungscode), darf der Ausweis nicht ohne PIN daneben liegen.
     const code = pass.code;
     // Einmal je Sitzung nachsehen (#749): „kein Schloss“ zählt beim Server als Fehlversuch.
     const checked = lockChecked.get(code);
     const exists = checked !== undefined ? Promise.resolve(checked) : hasPassLock(passServer, code).then((found) => (lockChecked.set(code, found), found));
-    void exists.then((found) => (found ? undefined : updatePlayerLock(passServer, code, pass))).catch(() => undefined);
+    void exists.then((found) => (found ? undefined : updatePlayerLock(passServer, code, pass))).catch(warnSync('Schloss prüfen'));
   }
   passSyncSoon();
 }
@@ -341,7 +363,11 @@ export function takeLinkedCode(): string | null {
   if (!match) return null;
   const cleaned = hash.replace(/([?&])(?:ausweis|sicherung)=[^&]*&?/, '$1').replace(/[?&]$/, '');
   window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${cleaned}`);
-  return decodeURIComponent(match[1]!);
+  try {
+    return decodeURIComponent(match[1]!);
+  } catch {
+    return match[1]!;
+  }
 }
 
 /** Abmelden auf einem geteilten Gerät. Das Gerät bekommt danach eine frische Kennung. */

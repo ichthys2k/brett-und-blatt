@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ORG_REQUESTS_KEEP_MS, ORG_REQUESTS_OPEN_MAX, decideRequest, emptyDesk, openRequests, pruneDesk, requestsOf, setApproved, submitRequest } from '../src/org-requests';
+import { ORG_REQUESTS_KEEP_MS, ORG_REQUESTS_OPEN_MAX, ORG_REQUESTS_OPEN_PER_SENDER, decideRequest, emptyDesk, openRequests, pruneDesk, requestsOf, setApproved, submitRequest } from '../src/org-requests';
 
 const NOW = 5_000_000;
 const A = 'kennung-antrag-000001';
@@ -21,6 +21,22 @@ describe('Anträge auf Organisationen (#228)', () => {
     expect(ask(desk, B)).toMatchObject({ ok: true });
     expect(decideRequest(desk, first.id, false, 'Bitte genauer beschreiben', NOW)).toMatchObject({ ok: true });
     expect(ask(desk)).toMatchObject({ ok: true });
+  });
+
+  it('begrenzt offene Anträge je Absender und vergisst den Absender nach der Entscheidung (SRV-C-4)', () => {
+    const desk = emptyDesk();
+    const ids: string[] = [];
+    for (let i = 0; i < ORG_REQUESTS_OPEN_PER_SENDER; i++) ids.push((ask(desk, `kennung-flut-${i}-0000`, { sender: 'netz-1' }) as { id: string }).id);
+    expect(ask(desk, 'kennung-flut-x-0000', { sender: 'netz-1' })).toHaveProperty('error');
+    // Ein anderes Netz und Anträge ohne Absender (ältere Clients im Test) bleiben frei.
+    expect(ask(desk, 'kennung-anderes-0000', { sender: 'netz-2' })).toMatchObject({ ok: true });
+    decideRequest(desk, ids[0], false, '', NOW);
+    expect(desk.requests.find((r) => r.id === ids[0])).not.toHaveProperty('sender');
+    setApproved(desk, ids[1]!, 'CODE', NOW);
+    expect(desk.requests.find((r) => r.id === ids[1])).not.toHaveProperty('sender');
+    expect(ask(desk, 'kennung-flut-y-0000', { sender: 'netz-1' })).toMatchObject({ ok: true });
+    expect(JSON.stringify(openRequests(desk))).not.toContain('netz-');
+    expect(JSON.stringify(requestsOf(desk, 'kennung-flut-y-0000'))).not.toContain('netz-');
   });
 
   it('Ablehnen: Anmerkung kommt beim Antragsteller an, Betreiber sieht keine Kennung', () => {

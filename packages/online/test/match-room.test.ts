@@ -1,4 +1,4 @@
-import { inlineBotRunner } from '@brett-und-blatt/engine';
+import { inlineBotRunner, type GameModule } from '@brett-und-blatt/engine';
 import { gameModule as blackPeter } from '@brett-und-blatt/game-black-peter';
 import { gameModule as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe';
 import { describe, expect, it } from 'vitest';
@@ -115,6 +115,18 @@ describe('Turnierpartie im Raum', () => {
     expect(room.matchReport()?.report).toEqual({ kind: 'played', winner: 0 });
   });
 
+  it('sind beide zu lange weg, verliert, wer zuerst gegangen ist – nicht, wer zuerst kam (SRV-B-18)', () => {
+    const { room, clock, enter } = setup();
+    enter('a', A);
+    enter('b', B);
+    room.disconnect('b');
+    clock.now += 1000;
+    room.disconnect('a');
+    clock.now += MATCH_AWAY_MS;
+    room.tick();
+    expect(room.matchReport()?.report).toEqual({ kind: 'played', winner: 0 });
+  });
+
   it('übersteht das Schlafen und nimmt das Melden wieder auf', () => {
     const { room, clock, enter } = setup();
     enter('a', A);
@@ -172,5 +184,70 @@ describe('Tischrunde im Raum', () => {
     expect(room.snapshot().game?.seatMembers).toHaveLength(2);
     room.receive('a', JSON.stringify({ type: 'resign' }));
     expect(room.matchReport()?.report).toEqual({ kind: 'placed', places: [1, 2, 0] });
+  });
+});
+
+/** Reihum weitergeben; wer aufgibt, scheidet aus (wie Vier-Personen-Schach: `resignMove`), der Letzte gewinnt. */
+type RoundState = { turn: number; out: boolean[] };
+type RoundMove = 'pass' | { resign: number };
+const nextIn = (state: RoundState, from: number) => {
+  for (let i = 1; i <= state.out.length; i++) {
+    const seat = (from + i) % state.out.length;
+    if (!state.out[seat]) return seat;
+  }
+  return from;
+};
+const round: GameModule<RoundState, RoundMove> = {
+  info: { ...ticTacToe.info, id: 'reihum', name: 'Reihum', players: { min: 3, max: 4 } },
+  options: [],
+  timePresets: ticTacToe.timePresets,
+  setup: (seats) => ({ turn: 0, out: Array.from({ length: seats }, () => false) }),
+  currentPlayers: (state) => (state.out.filter((o) => !o).length > 1 ? [state.turn] : []),
+  legalMoves: (state, actor) => (actor === state.turn && state.out.filter((o) => !o).length > 1 ? ['pass'] : []),
+  applyMove: (state, _actor, move) => {
+    if (move === 'pass') return { state: { ...state, turn: nextIn(state, state.turn) }, events: [] };
+    const out = state.out.map((o, s) => o || s === move.resign);
+    const next = { turn: state.turn, out };
+    return { state: { ...next, turn: out[state.turn] ? nextIn(next, state.turn) : state.turn }, events: [] };
+  },
+  playerView: (state) => state,
+  result: (state) => (state.out.filter((o) => !o).length === 1 ? { kind: 'win', winners: [state.out.indexOf(false)] } : null),
+  resignMove: (state, seat) => (state.out[seat] ? null : { resign: seat }),
+  bots: ticTacToe.bots as unknown as GameModule<RoundState, RoundMove>['bots'],
+};
+
+describe('Tischrunde mit Ausscheiden (resignMove)', () => {
+  const tokens = [A, B, 'kennung-spieler-c-0003', 'kennung-spieler-d-0004'];
+  function table() {
+    const clock = { now: 1000 };
+    const deps: RoomDeps = {
+      now: () => clock.now,
+      findGame: (id) => (id === round.info.id ? (round as never) : undefined),
+      botRunner: inlineBotRunner([round as never]),
+      randomSeed: () => 'seed',
+      send: () => {},
+      close: () => {},
+    };
+    const room = new Room('🦊🦊🐻🐻', deps, false);
+    expect(room.setupMatch({ tournament: 'ABCD2345', match: 'r0-t0', gameId: round.info.id, time: 'relaxed', tokens, label: 'Cup' })).toBe(true);
+    tokens.forEach((token, i) => {
+      room.connect(`c${i}`);
+      room.receive(`c${i}`, JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token, name: 'Anna', avatar: '🦊' }));
+    });
+    return { room, clock };
+  }
+
+  it('lässt alle zu lange Abwesenden ausscheiden und weckt danach nicht im Dauertakt (SRV-B-05)', () => {
+    const { room, clock } = table();
+    expect(room.snapshot().phase).toBe('playing');
+    room.disconnect('c1');
+    room.disconnect('c2');
+    clock.now += MATCH_AWAY_MS;
+    room.tick();
+    const resigned = room.snapshot().game!.session.log.flatMap((entry) => (typeof entry.move === 'object' && entry.move ? [(entry.move as { resign: number }).resign] : []));
+    expect(resigned.sort()).toEqual([1, 2]);
+    // Beide sind ausgeschieden: Kein Weckzeitpunkt mehr in der Vergangenheit.
+    expect(room.nextWakeup()!).toBeGreaterThan(clock.now);
+    expect(room.matchReport()).toBeNull();
   });
 });
