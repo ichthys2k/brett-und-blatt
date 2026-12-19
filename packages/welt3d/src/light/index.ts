@@ -14,6 +14,7 @@ export * from './reaction';
 export * from './runReport';
 export * from './levelConventions';
 export * from './groundMarker';
+export * from './hindernisse';
 export * from './voiceBus';
 export {
   LoopbackWorldNetHub,

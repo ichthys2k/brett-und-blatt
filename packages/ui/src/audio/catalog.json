@@ -222,5 +222,8 @@
   "kiste-zu": { "file": "kiste_zu.mp3", "end": 1.0, "gain": 0.8 },
   "angeln-wurf": { "file": "angeln_wurf.mp3", "end": 0.8, "gain": 0.7 },
   "angeln-biss": { "file": "angeln_biss.mp3", "end": 1.0, "gain": 0.7 },
-  "angeln-fang": { "file": "angeln_fang.mp3", "end": 1.2, "gain": 0.8 }
+  "angeln-fang": { "file": "angeln_fang.mp3", "end": 1.2, "gain": 0.8 },
+  "parcours-start": { "file": "parcours_start.mp3", "end": 1.0, "gain": 0.7 },
+  "parcours-stups": { "file": "parcours_stups.mp3", "end": 0.5, "gain": 0.7 },
+  "parcours-ziel": { "file": "parcours_ziel.mp3", "end": 1.5, "gain": 0.8 }
 }
