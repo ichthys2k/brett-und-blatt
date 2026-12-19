@@ -327,7 +327,7 @@ function SeatSymbol({ seat, className }: { seat: SeatId; seats?: number; classNa
 
 export const gameUi: GameUi<TowerState, TowerMove> = {
   Board,
-  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={TOWER_LEARN_MIN} />,
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={TOWER_LEARN_MIN} images />,
   learning: { report: learningReport },
   SeatSymbol,
   seatLabel: (seat) => `Platz ${seat + 1}`,

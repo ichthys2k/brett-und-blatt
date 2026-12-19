@@ -24,7 +24,7 @@ import { lifelineImage, paintImage } from './bilder';
 import { GroupBoard, laneName } from './group';
 import { AudienceBars, LIFELINE_ICONS, Ladder, QuestionImage } from './parts';
 import './styles.css';
-import { mathToPlain } from '@brett-und-blatt/engine';
+import { mathToPlain, toolDrawsImage } from '@brett-und-blatt/engine';
 
 function TreasureSymbol({ className }: { className?: string }) {
   return (
@@ -96,7 +96,7 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
           <span className="sl-category">{q.category}</span>
           <p className="sl-prompt">{math(q.prompt)}</p>
           {q.image && <QuestionImage file={q.image} alt={mathToPlain(q.prompt)} title={q.category} />}
-          {q.emojis && (isMathFigure(q.emojis) ? <LearnFigure code={q.emojis} className="sl-figure" /> : <p className="sl-emojis" aria-label={`Emojis: ${q.emojis}`}>{q.emojis}</p>)}
+          {q.emojis && !(view.typed && !revealed && toolDrawsImage(q.tool)) && (isMathFigure(q.emojis) ? <LearnFigure code={q.emojis} className="sl-figure" /> : <p className="sl-emojis" aria-label={`Emojis: ${q.emojis}`}>{q.emojis}</p>)}
         </div>
 
         {view.phase === 'question' && (
@@ -133,7 +133,7 @@ function SoloBoard({ view, legalMoves, onMove }: BoardProps<LadderState, LadderM
         )}
 
         {view.typed && !revealed ? (
-          <AnswerInput disabled={!canMove({ type: 'typed', text: '?' })} onSubmit={(text) => onMove({ type: 'typed', text })} signs={q.signs} tool={q.tool} />
+          <AnswerInput key={q.prompt} disabled={!canMove({ type: 'typed', text: '?' })} onSubmit={(text) => onMove({ type: 'typed', text })} signs={q.signs} tool={q.tool} />
         ) : (
         <div className="sl-options" role="group" aria-label="Antworten">
           {q.options.map((text, index) => {
@@ -223,7 +223,7 @@ function Board(props: BoardProps<LadderView, LadderMove>) {
 export const gameUi: GameUi<LadderView, LadderMove> = {
   musicVariant: (view) => (view.stage >= HIGH_MUSIC_STAGE ? 'high' : null),
   // Eigener Lernstoff (#793): Stapel wählen in Einrichtung und Lobby, Antworten an den Karteikasten.
-  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={LADDER_LEARN_MIN} />,
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={LADDER_LEARN_MIN} images />,
   learning: { report: (view, seat) => (isGroup(view) ? groupLearningReport(view, seat) : learningReport(view)) },
   Board,
   SeatSymbol: TreasureSymbol,

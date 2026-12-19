@@ -80,6 +80,9 @@ const SAMPLES: Record<string, string> = {
   histogramm: 'figur:histogramm(150; 10; 3; 8; 12; 6; 2)',
   boxplot: 'figur:boxplot(2; 5; 8; 12; 20)',
   binomial: 'figur:binomial(10; 0.4; 3; 5)',
+  // Bildzonen (#2012; mehr in zone-boards.test.ts)
+  pflanzenzelle: 'figur:pflanzenzelle(3)',
+  tierzelle: 'figur:tierzelle(0)',
   // Physik (#1860)
   stdiagramm: 'figur:stdiagramm(0; 0; 4; 8; 8; 8; 12; 0)',
   vtdiagramm: 'figur:vtdiagramm(0; 0; 5; 10; 15; 10; 20; -5)',

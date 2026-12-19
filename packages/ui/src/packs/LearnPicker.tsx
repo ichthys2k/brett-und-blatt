@@ -6,6 +6,7 @@ import {
   learnOptionSummary,
   LEARN_KIND_LABELS,
   LEARN_OPTION_ID,
+  needsImage,
   rowIdOf,
   Rng,
   type AnkiCollection,
@@ -106,10 +107,11 @@ const lastSegment = (name: string) => name.split(/::| › /).pop()!;
  * Lerneinträge eines Stapels in der Lernart `kind`. Ohne Kategorie bekommt ein Eintrag den Namen seines Unterstapels (das Wissensrad
  * bildet daraus seine Kategorien); aus dem eigenen Karteikasten tragen die Einträge die Kennung der Karteikarte (für den Lernstand).
  */
-export function learnChoiceItems(source: LearnSource, deckId: number, kind: LearnKind, rng: Rng, mappings: LearnMappings = loadLearnMappings()): LearnItem[] {
+export function learnChoiceItems(source: LearnSource, deckId: number, kind: LearnKind, rng: Rng, mappings: LearnMappings = loadLearnMappings(), images = false): LearnItem[] {
   const deck = source.col.decks.find((d) => d.id === deckId);
   const base = learnItemsOf(source.col, [deckId], mappings).map((item) => (item.category || !item.deck || item.deck === deck?.name ? item : { ...item, category: lastSegment(item.deck) }));
-  const derived = deriveItems(base, kind, rng);
+  // Spiele ohne Bildanzeige bekommen keine Fragen, die eine Bildtafel brauchen (Bild-Hotspot, #2012).
+  const derived = deriveItems(base, kind, rng).filter((i) => images || !needsImage(i));
   const seen = new Map<string, number>();
   return derived.map((item) => {
     let id = source.own && item.noteId !== undefined ? rowIdOf(item.noteId) : item.id.replace(/\s+/g, '_').slice(0, 60);
@@ -121,12 +123,12 @@ export function learnChoiceItems(source: LearnSource, deckId: number, kind: Lear
 }
 
 /** Auswahl nach Themen (#1186): gleiches Thema aus allen Quellen zusammen, gruppiert nach Fach und Klasse. */
-function choicesOf(sources: readonly LearnSource[], kinds: readonly LearnKind[], min: number): Choice[] {
+function choicesOf(sources: readonly LearnSource[], kinds: readonly LearnKind[], min: number, images: boolean): Choice[] {
   const rng = Rng.fromSeed('auswahl', 'lern');
   const out: Choice[] = [];
   for (const topic of learnTopics(sources, loadLearnMappings(), null, { counts: false })) {
     // Nimmt das Spiel mehrere Lernarten, gilt die mit den meisten Einträgen.
-    const [kind, items] = kinds.map((k) => [k, topicChoiceItems(topic, k, rng)] as const).sort((a, b) => b[1].length - a[1].length)[0]!;
+    const [kind, items] = kinds.map((k) => [k, topicChoiceItems(topic, k, rng, { images })] as const).sort((a, b) => b[1].length - a[1].length)[0]!;
     if (items.length >= min) out.push({ key: topic.key, group: topicGroup(topic), label: topicLabel(topic), name: topic.topic, items, kind });
   }
   return out;
@@ -136,9 +138,9 @@ function choicesOf(sources: readonly LearnSource[], kinds: readonly LearnKind[],
  * Vorgemerkt ist eine ganze Quelle (Aufgabe der Klasse, #1178, Schlüssel z. B. `apkg:<id>`): Dann gilt nur ihr Stoff, nicht mit anderen
  * Quellen zum selben Thema gemischt – das größte Thema dieser Quelle.
  */
-function sourceChoice(sources: readonly LearnSource[], kinds: readonly LearnKind[], min: number, pending: string): Choice | undefined {
+function sourceChoice(sources: readonly LearnSource[], kinds: readonly LearnKind[], min: number, pending: string, images: boolean): Choice | undefined {
   const source = sources.find((s) => s.key === pending);
-  return source ? choicesOf([source], kinds, min).sort((a, b) => b.items.length - a.items.length)[0] : undefined;
+  return source ? choicesOf([source], kinds, min, images).sort((a, b) => b.items.length - a.items.length)[0] : undefined;
 }
 
 /**
@@ -158,7 +160,20 @@ export function learnSampleNote(total: number | null, used: number): string | nu
   return `Zufällige Auswahl: ${used} von ${total}. Für eine bestimmte Auswahl einen Unterstapel wählen.`;
 }
 
-export function LearnPicker({ options, setOption, kind, min }: { options: Record<string, string>; setOption: (id: string, value: string) => void; kind: LearnKind | readonly LearnKind[]; min: number }) {
+export function LearnPicker({
+  options,
+  setOption,
+  kind,
+  min,
+  images = false,
+}: {
+  options: Record<string, string>;
+  setOption: (id: string, value: string) => void;
+  kind: LearnKind | readonly LearnKind[];
+  min: number;
+  /** Zeigt das Spiel das Bild einer Auswahlfrage (auch Bildtafeln des Bild-Hotspots, #2012)? Sonst fallen Fragen weg, die eines brauchen. */
+  images?: boolean;
+}) {
   const kinds: readonly LearnKind[] = typeof kind === 'string' ? [kind] : kind;
   const kindsKey = kinds.join(',');
   const [sources, setSources] = useState<LearnSource[]>(() => ownSource());
@@ -174,7 +189,7 @@ export function LearnPicker({ options, setOption, kind, min }: { options: Record
     };
   }, []);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const choices = useMemo(() => choicesOf(sources, kinds, min), [sources, kindsKey, min]);
+  const choices = useMemo(() => choicesOf(sources, kinds, min, images), [sources, kindsKey, min, images]);
   const groups = [...new Set(choices.map((c) => c.group))];
   const summary = learnOptionSummary(options[LEARN_OPTION_ID]);
   const label = LEARN_KIND_LABELS[kinds[0]!];
@@ -190,7 +205,7 @@ export function LearnPicker({ options, setOption, kind, min }: { options: Record
   // Vom Hub vorgemerkt: sobald der Stapel in der Liste steht, ist er gewählt.
   useEffect(() => {
     const pending = takePendingLearnChoice();
-    const choice = pending ? (pendingChoice(choices, pending) ?? sourceChoice(sources, kinds, min, pending)) : undefined;
+    const choice = pending ? (pendingChoice(choices, pending) ?? sourceChoice(sources, kinds, min, pending, images)) : undefined;
     if (choice) {
       setPendingLearnChoice(null);
       choose(choice);

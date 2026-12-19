@@ -74,10 +74,10 @@ describe('Anki-Spezialnotiztypen (K4)', () => {
       expect(BUB_QUARTETT_CARD_NOTETYPE.tmpls[0]?.afmt).toContain('<hr id=answer>');
     });
 
-    it('ALL_BUB_NOTETYPES bündelt alle zwölf offiziellen Notiztypen (vier Spielkarten, acht Lernstoff)', () => {
-      expect(ALL_BUB_NOTETYPES).toHaveLength(12);
+    it('ALL_BUB_NOTETYPES bündelt alle dreizehn offiziellen Notiztypen (vier Spielkarten, neun Lernstoff)', () => {
+      expect(ALL_BUB_NOTETYPES).toHaveLength(13);
       const ids = ALL_BUB_NOTETYPES.map((nt) => nt.id);
-      expect(new Set(ids).size).toBe(12);
+      expect(new Set(ids).size).toBe(13);
     });
   });
 

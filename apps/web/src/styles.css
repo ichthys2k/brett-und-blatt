@@ -11,6 +11,7 @@
 @import '../../../packages/ui/src/answerTools/kasse/kasse.css';
 @import '../../../packages/ui/src/answerTools/kacheln/kacheln.css';
 @import '../../../packages/ui/src/answerTools/umformen/umformen.css';
+@import '../../../packages/ui/src/answerTools/zone/zone.css';
 @import '../../../packages/ui/src/stammtisch/quiet.css';
 @import '@fontsource/almendra/latin-700.css';
 @import './look.css';

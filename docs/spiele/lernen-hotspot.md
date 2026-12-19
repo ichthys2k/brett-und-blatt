@@ -119,3 +119,16 @@ Tests:
 - Karten für Erdkunde und Geschichte: Sie nutzen später dasselbe Format mit einer Tafel je Karte, kommen aber nicht in diesem PR.
 - Ein Editor zum Zeichnen von Zonen in der App. Neue Tafeln entstehen im Code, Ankis Editor bleibt für den Karteikasten.
 - Bilder in button-quiz, bible-quiz, duck-rally, einer-gegen-alle und team-relay (dort fehlen diese Fragen durch `images`). Mathe-Figuren in diesen Spielen haben dasselbe Problem schon heute und bekommen ein eigenes Issue.
+
+## 10. Abweichungen beim Bau
+
+Beim Bau (19.12.2026) gewählte Abweichungen vom Konzept, jeweils aus dem Code heraus:
+
+- **`zoneAnchor(board, n)`** nimmt statt des Namens ein Objekt `{ shapes, anchors? }` (in `anki/zones.ts`, damit die Datei nichts aus `math/` importiert und kein Importkreis entsteht). Die Tafel-Seite liefert `zoneAnchors(name)` und `zoneShapes(name)` in `math/zoneBoards.ts`. `zoneAt` hat zusätzlich den Parameter `aspect` (Breite : Höhe des Bildes), damit die Toleranz von 22 px in x und y gleich lang ist.
+- **Tafeln** werden aus Zonen in Zeicheneinheiten gebaut (`zonesOf`); das Feld `occlusion` entsteht daraus, damit Zeichnung, Masken und Anker nicht auseinanderlaufen. Die Zeichnung liegt mit 20 Einheiten Rand in der Fläche (340 × 280), Anker dünner Zonen (Zellwand, Zellmembran) sitzen außerhalb des Bildkörpers. Die Zonen sind in der Datei `zellen.txt` in Anteilen der Gesamtfläche angegeben.
+- **Werkzeug `zone`:** Der Aufruf `zone(<tafel>)` wird in `buildTool` vor `checkToolShape` behandelt (eigener Pfad ohne Zahlen); `checkToolShape('zone', …)` wirft für Vorlagen wie im Konzept. `toolDrawsImage` nimmt den Werkzeugtext (`string | undefined`) statt der gelesenen Aufgabe.
+- **Antippen:** Die Plaketten sind Knöpfe in der Tafel (HTML über dem Bild, SVG-Markierung der gewählten Zone mit Strichmuster); A klickt die fokussierte Plakette über die allgemeine Steuerung, nur das Steuerkreuz fängt das Werkzeug selbst ab (`useInputIntent`). Das Werkzeug setzt sich zurück, wenn es gesperrt und wieder frei wird; Quiz-Hülle, Wissensrad und Schatzleiter geben dem `AnswerInput` zusätzlich einen `key` je Frage (gleiche Tafel, gleicher Aufruf bei jeder Frage).
+- **UI-Test** `packages/ui/test/zone-tool.test.tsx` prüft Zeichnung, Beschriftungen und die Rechnung ohne Browser (es gibt keine DOM-Testumgebung). Tippen, zweites Tippen, Pfeiltasten und Enter wurden in einem echten Browser auf `#/bausteine` (Reiter „Rechnen“, Abschnitt „Bildzonen“) geprüft; Controller auf echtem Gerät sind nicht geprüft.
+- **Notiztyp:** Die Rückseite wiederholt die Vorderseite samt Skript (wie Ankis eigene Vorlage) statt `{{FrontSide}}`, weil die vorhandene Prüfung verlangt, dass Lückentext-Typen hinten `{{cloze:` enthalten.
+- **Fach Biologie:** `learnTopics.ts` ordnet `biologie/` dem Fach Biologie zu und liest dort die Schlagwörter `fach::`/`klasse::` (wie bei Mathe), damit das Paket als „Biologie · Klasse 6, Zellen“ erscheint.
+- **Ein Satz „Wo ist …?“ ohne Klammerzusatz:** In der Frage steht der Name ohne Klammer („Zellkern“ statt „Zellkern (Nukleus)“); die Beschriftung der Zone behält ihn.

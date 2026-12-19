@@ -41,9 +41,11 @@ import {
   ScaleLazy,
   WRITTEN_MODES,
   WrittenCalcLazy,
+  ZonePickerLazy,
+  LearnFigure,
   type WrittenMode,
 } from "@brett-und-blatt/ui";
-import { checkTypedAnswer, parseAnswerTool, type SubtractionMethod } from "@brett-und-blatt/engine";
+import { checkTypedAnswer, parseAnswerTool, ZONE_BOARDS, zoneCount, type SubtractionMethod } from "@brett-und-blatt/engine";
 import { lazy, Suspense, useState } from "react";
 import { paths } from "../lib/router";
 import { ConsoleFrame } from "./ConsoleFrame";
@@ -985,6 +987,62 @@ function RewriteDemo() {
   );
 }
 
+/** Bildzonen (#2012, Lernart „Bild-Hotspot“): Tafel, markierte Zone und die beiden Fragearten; „Antippen“ ist das Werkzeug `zone(...)` beim Tippen. */
+function ZoneDemo() {
+  const [board, setBoard] = useState<string>("pflanzenzelle");
+  const [mode, setMode] = useState<"was" | "wo" | "tippen">("was");
+  const [part, setPart] = useState(3);
+  const [answer, setAnswer] = useState<string | null>(null);
+  const count = zoneCount(board);
+  const spec = `zone(${board})`;
+  const tool = parseAnswerTool(spec)!;
+  return (
+    <>
+      <KnsSection title="Bildzonen" hint="Eine Bildtafel mit nummerierten Zonen. „Was ist markiert?“ zeigt eine Zone mit Pfeil, „Wo ist …?“ zeigt alle Nummern (in Auswahlrunden antwortet man mit der Nummer), „Antippen“ ist das Werkzeug beim Tippen.">
+        <KnsChoiceRow
+          mode="inline"
+          label="Tafel"
+          value={board}
+          onChange={(value) => { setBoard(value); setPart(1); setAnswer(null); }}
+          choices={Object.entries(ZONE_BOARDS).map(([value, b]) => ({ value, label: b.label }))}
+        />
+        <KnsChoiceRow
+          mode="inline"
+          label="Frageart"
+          value={mode}
+          onChange={(value) => { setMode(value); setAnswer(null); }}
+          choices={[
+            { value: "was", label: "Was ist markiert?" },
+            { value: "wo", label: "Wo ist …? (Nummern)" },
+            { value: "tippen", label: "Wo ist …? (antippen)" },
+          ]}
+        />
+        {mode === "was" && (
+          <KnsChoiceRow
+            mode="inline"
+            label="Markierter Teil"
+            value={String(part)}
+            onChange={(value) => setPart(Number(value))}
+            choices={Array.from({ length: count }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))}
+          />
+        )}
+      </KnsSection>
+      <KnsSection title="Ansicht" hint={mode === "tippen" ? `Aufgabe: ${spec}` : `Bild: figur:${board}(${mode === "was" ? part : 0})`}>
+        <div className="p-4">
+          {mode === "tippen" ? (
+            <>
+              <ZonePickerLazy spec={spec} tool={tool} autoFocus={false} onSubmit={setAnswer} />
+              {answer !== null && <p role="status">Abgegebene Antwort: {answer}</p>}
+            </>
+          ) : (
+            <LearnFigure code={`figur:${board}(${mode === "was" ? part : 0})`} />
+          )}
+        </div>
+      </KnsSection>
+    </>
+  );
+}
+
 /** Schauseite der Bausteine in der Konsolen-Oberfläche. */
 export function Gallery() {
   const [category, setCategory] = useState<CategoryId>("knoepfe");
@@ -1024,6 +1082,7 @@ export function Gallery() {
               <CashierDemo />
               <TilesDemo />
               <RewriteDemo />
+              <ZoneDemo />
             </>
           )}
         </KnsSplit>

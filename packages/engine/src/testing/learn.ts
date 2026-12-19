@@ -29,6 +29,8 @@ function item(kind: LearnKind, i: number): LearnItem {
       return { kind, id, text: `Lücke {{c1::Wort${i}}} im Satz.`, gaps: [{ n: 1, answer: `Wort${i}` }] };
     case 'task':
       return { kind, id, prompt: `{a} + ${i}`, variables: 'a: 1..20', solution: `a + ${i}`, level, category: 'Rechnen' };
+    case 'hotspot':
+      return { kind, id, board: 'tierzelle', occlusion: '', labels: ['Zellmembran', 'Zellplasma', 'Zellkern', 'Mitochondrium'], level };
   }
 }
 
