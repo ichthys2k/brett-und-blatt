@@ -1,11 +1,12 @@
 import { encodePairsOption, packsOf, reconcileCards, rowIdOf, stripHtmlKeepMedia, streakOf, dayNumber, isDue, type ApkgCard } from '@brett-und-blatt/engine';
-import type { ClassPack, ClassView } from '@brett-und-blatt/online';
+import type { ClassPack, ClassTask, ClassView } from '@brett-und-blatt/online';
 import { importApkg } from './ankiPackage';
 import { exportApkg } from './ankiPackage';
 import { loadPack, loadPackLight, savePack as saveApkgPack } from './ankiStore';
 import { currentArchiveLink, fetchArchive, publishArchive } from './archiveShare';
 import { generateLeadKeys, openProgress, sealProgress, type LeadKeyPair } from './classCrypto';
 import { classAct, classData, loadClasses } from './classes';
+import { taskAnswers } from './classTaskProgress';
 import { localMidnight } from './learnStore';
 import { withoutScheduling } from '@brett-und-blatt/engine';
 import { featureOn, loadFeatures } from './features';
@@ -155,12 +156,14 @@ export interface ProgressPayload {
   v: 1;
   at: number;
   packs: PackProgress[];
+  /** Stand der Klassenaufgaben (#1902): [Kennung der Aufgabe, richtige Antworten seit Freischaltung]; nur Zähler, nie Inhalt. */
+  tasks?: [string, number][];
 }
 
 export const WEAK_MAX = 150;
 
 /** Der Lernstand der Klassenpakete auf diesem Gerät. Pakete, die noch nicht übernommen wurden, fehlen. */
-export async function buildProgress(code: string, packs: readonly ClassPack[], now = Date.now()): Promise<ProgressPayload> {
+export async function buildProgress(code: string, packs: readonly ClassPack[], now = Date.now(), tasks: readonly ClassTask[] = []): Promise<ProgressPayload> {
   const links = classPackLinks(code);
   const out: PackProgress[] = [];
   for (const classPack of packs) {
@@ -190,13 +193,18 @@ export async function buildProgress(code: string, packs: readonly ClassPack[], n
       weak,
     });
   }
-  return { v: 1, at: now, packs: out };
+  const names = new Map(packs.map((p) => [p.id, p.name]));
+  const taskRows = tasks.flatMap((t): [string, number][] => {
+    const name = names.get(t.pack);
+    return name ? [[t.id, taskAnswers(t, name)]] : [];
+  });
+  return { v: 1, at: now, packs: out, ...(taskRows.length ? { tasks: taskRows } : {}) };
 }
 
 /** Legt den eigenen Lernstand verschlüsselt für die Leitung ab (nur mit Einwilligung, eingeschaltetem Lernstand und vorhandenem Schlüssel). */
 export async function sendProgress(code: string, view: ClassView): Promise<boolean> {
   if (!featureOn('auswertung', code) || !view.me || view.lead || !view.learning || !hasLearningConsent(code) || view.leadKeys.length === 0 || view.packs.length === 0) return false;
-  const payload = await buildProgress(code, view.packs);
+  const payload = await buildProgress(code, view.packs, Date.now(), view.tasks);
   if (payload.packs.length === 0) return false;
   const blob = await sealProgress(payload, view.leadKeys);
   const reply = await classAct(code, 'progress', { blob });
