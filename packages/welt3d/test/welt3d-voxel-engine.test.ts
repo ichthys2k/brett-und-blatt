@@ -55,7 +55,7 @@ describe('welt3d Voxel-Chunk-Engine (#1620)', () => {
 
     // Über alle Chunks existiert mindestens Erde/Gras/Wasser oder Laub
     const grid = new VoxelWorldGrid('seed-alpha', DEFAULT_VOXEL_WORLD_BOUNDS);
-    expect(grid.chunks.size).toBe(18);
+    expect(grid.chunks.size).toBe(27); // 3 × 3 Chunks waagerecht, drei Ebenen (Welthöhe 48)
     expect(grid.setBlock(8, 0, 8, BLOCK_AIR)).toBeNull(); // y=0 unzerstörbar
     const spawn = grid.findSpawnPoint(8, 8);
     expect(spawn[1]).toBeGreaterThanOrEqual(2);

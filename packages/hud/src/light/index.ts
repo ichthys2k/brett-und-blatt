@@ -20,3 +20,4 @@ export * from './select';
 export * from './pass';
 export * from './worldMenu';
 export * from './testing';
+export * from './tafel';
