@@ -10,6 +10,9 @@ import type { WorldMenuSpec } from './worldMenu';
  * `placeWidgets`, `hudForm` und `DEFAULT_LAYOUTS` stehen in `place.ts` (H1, Fernseher H2); `DEFAULT_PANELS` in `panels.ts` (H3).
  * H2 (#1805) ergänzt `radialButton` (Knopf für das Radialmenü, z. B. Reaktionen) und `keyLegend` (Tastenleiste).
  * G1 (#1966): `menuButton` ist der Weltmenü-Knopf mit Zurück (`WorldMenu`), `people` das Leuteband oben rechts (`PeopleBand`).
+ * G3 (#1968): `run` ist die Laufleiste (`RunTrack`) oben in der Mitte, `result` die Ergebniskarte (`ResultCard`) in der Mitte.
+ * G4 (#1969): `info` ist die Infokarte (`InfoCard`) zu dem, was man anschaut (Bauwerk, Bewohner, Ort).
+ * G2 (#1967): `world` ist die Ortsanzeige (`WorldChip`: Ortsname, Tageszeit, Wetter) oben links unter dem Menüknopf.
  */
 
 export type HudForm = 'phone-portrait' | 'phone-landscape' | 'desktop' | 'tv' | 'xr';
@@ -31,7 +34,11 @@ export type HudWidgetKind =
   | 'radialButton'
   | 'keyLegend'
   | 'goal'
-  | 'people';
+  | 'people'
+  | 'world'
+  | 'run'
+  | 'result'
+  | 'info';
 
 export const HUD_WIDGETS: readonly HudWidgetKind[] = [
   'hotbar',
@@ -51,6 +58,10 @@ export const HUD_WIDGETS: readonly HudWidgetKind[] = [
   'keyLegend',
   'goal',
   'people',
+  'world',
+  'run',
+  'result',
+  'info',
 ];
 
 export interface HudPlacement {
@@ -126,6 +137,11 @@ export interface HudSpec {
   modes: readonly HudMode[];
   /** Zeilen der Statusleisten (1–3, Standard 1; H5 #1808): bestimmt die Höhe des Bausteins `status`. */
   statusBars?: number;
+  /**
+   * Anzeigen, die bei Platzmangel fehlen dürfen (G5 #1970, z. B. die Questanzeige `goal` auf dem Handy hoch mit großen Knöpfen): Die
+   * Belegungsprüfung (HUD 8) verlangt sie nicht überall, `HudRoot` legt sie ohne eigenen Platz über die Zonen.
+   */
+  softWidgets?: readonly HudWidgetKind[];
   /** Welche Bausteine die Welt überhaupt benutzt. */
   widgets: readonly HudWidgetKind[];
   /** Nur Abweichungen von `DEFAULT_LAYOUTS` (H1). */

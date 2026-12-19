@@ -1,3 +1,4 @@
+import type { OptionSpec, TimePresetId } from '@brett-und-blatt/engine';
 import type { LobbySeat, MemberInfo } from '@brett-und-blatt/online';
 
 /*
@@ -91,4 +92,44 @@ export function countdownLeft(startsAt: number | undefined, serverOffset: number
   const left = startsAt - (now + serverOffset);
   if (left <= -1500) return null;
   return Math.max(0, Math.ceil(left / 1000));
+}
+
+/** Was der Beamer zusätzlich zur Platzverteilung zeigt: Leitung, Regeln, Zeit, Anklopfende, VR und Sprache (#1971). */
+export interface LobbyFacts {
+  leader: string | null;
+  /** Abweichungen vom Standard als „Regel: Wert“; verborgene und eigens gezeichnete Optionen fehlen. */
+  rules: string[];
+  /** Die gewählte Zeitvorgabe; `null`, wenn das Spiel keine Uhr hat. */
+  time: TimePresetId | null;
+  knockers: string[];
+  vr: number;
+  voice: number;
+}
+
+export function lobbyFacts(input: {
+  hostId: string | null;
+  members: readonly MemberInfo[];
+  knocks: readonly { name: string }[];
+  options: Readonly<Record<string, string>>;
+  time: TimePresetId;
+  optionSpecs: readonly OptionSpec[];
+  hasClock: boolean;
+}): LobbyFacts {
+  const rules: string[] = [];
+  for (const spec of input.optionSpecs) {
+    if (spec.hidden || spec.customUi || spec.pattern !== undefined) continue;
+    const value = input.options[spec.id] ?? spec.default;
+    if (value === spec.default) continue;
+    const choice = spec.choices.find((c) => c.value === value);
+    if (choice) rules.push(`${spec.label}: ${choice.label}`);
+  }
+  const connected = input.members.filter((m) => m.connected);
+  return {
+    leader: input.members.find((m) => m.id === input.hostId)?.name ?? null,
+    rules,
+    time: input.hasClock ? input.time : null,
+    knockers: input.knocks.map((k) => k.name),
+    vr: connected.filter((m) => m.xr).length,
+    voice: connected.filter((m) => m.voice).length,
+  };
 }

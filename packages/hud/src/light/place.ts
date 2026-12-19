@@ -103,6 +103,14 @@ const STEP = 4;
 /** Bausteine, die nur Platz für die Touch-Steuerung der Welt (`WorldTouchControls`) freihalten. */
 export const TOUCH_RESERVED: readonly HudWidgetKind[] = ['touchMove', 'touchLook', 'touchActions'];
 
+/**
+ * Überlagerungen (G3 #1968): Die Ergebniskarte erscheint nur am Ende eines Laufs und darf dann die übrigen Zonen
+ * zudecken (Leisten, Band, Karte, Blick-Stick), nie aber Bewegen-Stick und Daumenknöpfe. Sie weicht nicht aus und wird auf die Bühne gekürzt.
+ */
+export const OVERLAY_WIDGETS: readonly HudWidgetKind[] = ['result'];
+/** Davon darf eine Überlagerung nur den Blick-Stick zudecken (er ist bei einer Karte am Ende eines Laufs nicht nötig). */
+const OVERLAY_KEEPS_FREE: readonly HudWidgetKind[] = ['touchMove', 'touchActions'];
+
 /** Ein Daumenknopf: Mittelpunkt von der unteren Ecke der Gruppe aus (nach innen gemessen) und Halbmesser, in px. */
 export interface ThumbButton {
   cx: number;
@@ -196,8 +204,11 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('touchLook', 'bottom-right', 0.3),
       p('crosshair', 'center'),
       p('menuButton', 'top-left'),
+      p('world', 'top-left', 0, 0.1),
       p('people', 'top-right'),
       p('goal', 'top'),
+      p('run', 'top'),
+      p('result', 'center'),
       p('minimap', 'top-right'),
       p('status', 'top-left', 0, 0.08),
       p('hotbar', 'bottom'),
@@ -208,6 +219,9 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('commandCard', 'bottom-right', 0, 0.18),
       p('selection', 'bottom-left', 0, 0.1),
       p('feed', 'bottom-left', 0, 0.12),
+      // Infokarte (G4 #1969) zuletzt: unter Leuteband und Karte am rechten Rand, nimmt nur, was übrig bleibt.
+      p('info', 'top-right', 0, 0.3),
+      p('info', 'right'),
     ],
   },
   tv: {
@@ -218,8 +232,11 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('touchLook', 'bottom-right', 0.3),
       p('crosshair', 'center'),
       p('menuButton', 'top-left'),
+      p('world', 'top-left', 0, 0.1),
       p('people', 'top-right'),
       p('goal', 'top'),
+      p('run', 'top'),
+      p('result', 'center'),
       p('minimap', 'top-right'),
       p('status', 'top-left', 0, 0.08),
       p('hotbar', 'bottom'),
@@ -230,6 +247,8 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('commandCard', 'bottom-right', 0, 0.2),
       p('selection', 'bottom-left', 0, 0.12),
       p('feed', 'bottom-left', 0, 0.14),
+      p('info', 'top-right', 0, 0.3),
+      p('info', 'right'),
     ],
   },
   'phone-portrait': {
@@ -241,9 +260,12 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('touchLook', 'bottom-left', 0.282, 0, true),
       p('crosshair', 'center'),
       p('menuButton', 'top-left'),
+      p('world', 'top-left', 0, 0.1),
       p('people', 'top-right'),
       p('minimap', 'top-right'),
       p('goal', 'top'),
+      p('run', 'top'),
+      p('result', 'center'),
       p('hotbar', 'bottom-left'),
       // Knöpfe als Säule am rechten Rand, weit über der Daumengruppe (nicht neben dem Fadenkreuz).
       p('bagButton', 'right'),
@@ -260,6 +282,8 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('selection', 'bottom-left', 0, 0.3),
       p('status', 'top-left', 0, 0.15),
       p('feed', 'top-left', 0, 0.16),
+      p('info', 'top-right', 0, 0.3),
+      p('info', 'left', 0, 0.1),
     ],
   },
   'phone-landscape': {
@@ -272,7 +296,11 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('touchLook', 'bottom', 0.5),
       p('crosshair', 'center'),
       p('menuButton', 'top-left'),
+      // Ortsanzeige (G2 #1967) direkt unter dem Menüknopf.
+      p('world', 'top-left', 0, 0.16),
       p('goal', 'top'),
+      p('run', 'top'),
+      p('result', 'center'),
       // Auswahl (H5 #1808) vor Statusleisten und Band: bei wenig Höhe gibt das Band Zeilen ab oder weicht nach rechts aus.
       p('selection', 'top-left', 0, 0.2),
       p('selection', 'bottom', 0.1, 0.3),
@@ -305,6 +333,7 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('people', 'top', 0.25),
       p('people', 'top', -0.25, 0.15),
       p('people', 'left', 0, -0.1),
+      p('info', 'left', 0, 0.1),
     ],
   },
 };
@@ -370,6 +399,24 @@ function sizeOf(widget: HudWidgetKind, form: HudForm, w: number, m: HudInsets, f
       // Leuteband oben rechts (G1 #1966): Gesichter der Party und der Mitspieler, antippen klappt die Liste auf.
       const width = form === 'phone-portrait' ? 148 : form === 'phone-landscape' ? 124 : form === 'tv' ? 420 : 300;
       return { width: Math.min(width, inner), height: button, target: HUD_MIN_TARGET };
+    }
+    case 'world': {
+      // Ortsanzeige (G2 #1967): Symbol, Ortsname und Zeile mit Tageszeit, Wetter und Hinweis; optional ein Knopf „Zurück an meinen Platz“.
+      const width = phone ? 196 : form === 'tv' ? 380 : 260;
+      return { width: Math.min(width, inner), height: button, target: HUD_MIN_TARGET };
+    }
+    case 'info': {
+      // Infokarte (G4 #1969): Kopf mit Art, bis zu drei Zeilen Angaben bzw. Sperrgründe, ein Sperrgrund darf umbrechen; quer eine Zeile weniger.
+      const lines = form === 'phone-landscape' ? 4 : 5;
+      return { width: Math.min(phone ? 232 : form === 'tv' ? 400 : 280, inner), height: Math.round(text * 1.3 * lines + 14), target: 0 };
+    }
+    case 'run':
+      // Laufleiste (G3 #1968): Zeit mit Zwischenzielen und Sternen; auf dem Handy eine Zeile, sonst darunter Name und Bestzeit; unten ein Balken.
+      return { width: Math.min(phone ? 320 : form === 'tv' ? 640 : 520, inner - 2 * (button + GAP)), height: phone ? Math.round(text * 1.2) + 12 : Math.round(text * 1.3 * 2 + 18), target: 0 };
+    case 'result': {
+      // Ergebniskarte (G3 #1968): Titel, Werte in zwei Spalten, Hinweis und eine Knopfreihe; quer niedriger durch weniger Zeilen.
+      const rows = form === 'phone-landscape' ? 3 : 5;
+      return { width: Math.min(phone ? 340 : form === 'tv' ? 560 : 400, inner), height: Math.round(text * 1.3 * rows + HUD_MIN_TARGET + 24), target: HUD_MIN_TARGET };
     }
     case 'keyLegend': {
       // Tastenleiste: höchstens fünf Einträge in zwei Zeilen links unten (nur Anzeige).
@@ -492,7 +539,8 @@ export function placeWidgets(layout: HudLayout, width: number, height: number, s
 
 function placeOne(place: HudPlacement, form: HudForm, width: number, height: number, m: HudInsets, fs: number, options: PlaceOptions, allSlots: number, rects: readonly PlacedWidget[]): PlacedWidget | null {
   const scale = Math.min(1.4, Math.max(0.8, place.scale ?? 1));
-  const free = (r: HudRect) => inside(r, width, height, m) && rects.every((o) => !overlaps(grow(r, GAP / 2), grow(o, GAP / 2)));
+  const overlay = OVERLAY_WIDGETS.includes(place.widget);
+  const free = (r: HudRect) => inside(r, width, height, m) && rects.every((o) => (overlay && !OVERLAY_KEEPS_FREE.includes(o.widget)) || OVERLAY_WIDGETS.includes(o.widget) || !overlaps(grow(r, GAP / 2), grow(o, GAP / 2)));
   let found: PlacedWidget | null = null;
   const minSlots = Math.min(allSlots, HUD_MIN_VISIBLE_SLOTS);
   const maxLines = feedLinesFor(form);
@@ -506,8 +554,10 @@ function placeOne(place: HudPlacement, form: HudForm, width: number, height: num
   for (let shift = 0; !found && shift <= height; shift += STEP) {
     for (const slots of tries) {
       const size = sizeOf(place.widget, form, width, m, fs, options, slots);
+      if (overlay) size.height = Math.min(size.height, height - m.top - m.bottom);
       const scaled = { width: size.width * (size.target ? Math.max(1, scale) : scale), height: size.height * (size.target ? Math.max(1, scale) : scale) };
-      const r = anchored(place, scaled, width, height, m, shift);
+      // Die Ergebniskarte weicht den Sticks nach oben aus.
+      const r = anchored(place, scaled, width, height, m, overlay && place.anchor === 'center' ? -shift : shift);
       if (size.width <= 0 || size.height <= 0) break;
       if (free(r)) {
         found = { widget: place.widget, ...r, target: size.target > 0, targetSize: Math.round(size.target * Math.max(1, scale)) };
@@ -521,7 +571,7 @@ function placeOne(place: HudPlacement, form: HudForm, width: number, height: num
     }
     // Anzeigen in der Mitte (Fadenkreuz) weichen nicht aus, Sticks auch nicht (ein Stick oben ist keiner für den Daumen):
     // passt ein Stick nicht, gilt sein nächster Ausweichplatz, sonst entfällt er (Umsehen durch Wischen).
-    if (place.anchor === 'center' || place.widget === 'touchLook' || place.widget === 'touchMove') break;
+    if ((place.anchor === 'center' && !overlay) || place.widget === 'touchLook' || place.widget === 'touchMove') break;
   }
   return found;
 }
@@ -554,7 +604,10 @@ export function layoutProblems(result: PlaceResult, width: number, height: numbe
   }
   for (let i = 0; i < result.rects.length; i += 1) {
     for (let j = i + 1; j < result.rects.length; j += 1) {
-      if (overlaps(result.rects[i]!, result.rects[j]!)) problems.push(`${where}: ${result.rects[i]!.widget} überlappt ${result.rects[j]!.widget}`);
+      const [a, b] = [result.rects[i]!, result.rects[j]!];
+      // Überlagerungen (Ergebniskarte) decken Zonen zu, nur Sticks und Daumenknöpfe bleiben frei.
+      if ((OVERLAY_WIDGETS.includes(a.widget) && !OVERLAY_KEEPS_FREE.includes(b.widget)) || (OVERLAY_WIDGETS.includes(b.widget) && !OVERLAY_KEEPS_FREE.includes(a.widget))) continue;
+      if (overlaps(a, b)) problems.push(`${where}: ${result.rects[i]!.widget} überlappt ${result.rects[j]!.widget}`);
     }
   }
   for (const widget of result.missing) if (wanted.includes(widget)) problems.push(`${where}: kein Platz für ${widget}`);

@@ -11,7 +11,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.14.0",
+    "@anthropic-ai/sdk": "1.21.0",
     "@brett-und-blatt/engine": "workspace:*",
     "@brett-und-blatt/game-battleship": "workspace:*",
     "@brett-und-blatt/game-bible-quiz": "workspace:*",
@@ -87,8 +87,8 @@
     "@brett-und-blatt/online": "workspace:*"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261010.1",
+    "@cloudflare/workers-types": "5.20261214.1",
     "typescript": "~6.0.3",
-    "wrangler": "4.169.1"
+    "wrangler": "4.174.0"
   }
 }

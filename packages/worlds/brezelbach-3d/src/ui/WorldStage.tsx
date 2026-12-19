@@ -18,8 +18,15 @@ import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import {
   CommandCard,
   EventFeed,
+  HudActionButton,
   HudRoot,
+  InfoCard,
   KeyLegend,
+  Minimap,
+  MinimapWindow,
+  RadialMenu,
+  ResultCard,
+  RunTrack,
   StatusBars,
   TouchCluster,
   useEventFeed,
@@ -34,7 +41,10 @@ import {
   type StatusBar,
   type WorldMenuSection,
 } from '@brett-und-blatt/hud';
-import { legendEntries, type ActionDef } from '@brett-und-blatt/hud/light';
+import { legendEntries, type ActionDef, type MinimapBounds, type MinimapPoint, type QuestChipData } from '@brett-und-blatt/hud/light';
+import { CollectionBook, QuestChip, markCollected, useCollected } from '@brett-und-blatt/hud';
+import { SAMMELBUCH_BAUWERKE, SAMMELBUCH_WORLD, brezelSammelbuch } from '../sammelbuch';
+import { technikOn } from '@brett-und-blatt/hud';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import {
   WorldPhysics,
@@ -73,10 +83,16 @@ import {
   type WorldNetChannelMode,
   type WorldRoomBridge,
   VoiceMarks,
+  WorldVrBridge,
+  WorldVrButton,
+  createWorldVrStore,
+  useWorldVrPresenting,
+  type WorldVrStore,
 } from '@brett-und-blatt/welt3d';
-import { ownReactionClip, type WorldReaction, type WorldRunHooks } from '@brett-und-blatt/welt3d/light';
+import { ownReactionClip, type WorldReaction, type WorldReactionChoice, type WorldRunHooks } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import type { XrHudProps } from '@brett-und-blatt/hud/xr';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Light, type Group, type Object3D } from 'three';
 import {
   BREZEL3D_CATALOG,
@@ -92,6 +108,7 @@ import {
   type VillageRot,
 } from '../catalog';
 import { BREZEL3D_CARD, BREZEL3D_HUD, TOOL_ACTIONS, buildAction, buildTypeOf, type ToolAction } from '../hud';
+import { villageInfoCard } from '../infokarte';
 import { meta } from '../meta';
 import {
   BREZEL3D_WORLD_BOUNDS,
@@ -132,16 +149,16 @@ import {
   type VillageDocument,
 } from '../village';
 import { buildBrezel3dContext, projectBrezel3dMove } from '../world';
-import { ERLEBNIS_PLATFORMS, ERLEBNIS_SENSORS, buildErlebnisColliders } from '../erlebnis';
+import { ERLEBNIS_PLATFORMS, ERLEBNIS_SENSORS, LIEFERLAUF_STOPS, buildErlebnisColliders } from '../erlebnis';
 import {
   ErlebnisLifts,
   ErlebnisSigns,
   ErlebnisStatics,
   ErlebnisZones,
-  LieferlaufPanel,
   MillSails,
   useLieferlauf,
   useServerClock,
+  type LieferlaufView,
 } from './ErlebnisStreifen';
 import './brezelbach-3d.css';
 
@@ -188,6 +205,9 @@ export interface Brezel3dHudSnapshot {
   isHost?: boolean;
   peerCount?: number;
   netMode?: WorldNetChannelMode;
+  /** Eigene Lage `[x, z]` und Lage der Mitspieler für die Minikarte (G4 #1969). */
+  pos?: readonly [number, number];
+  others?: readonly { id: string; x: number; z: number }[];
 }
 
 export interface Brezel3dWorldViewProps {
@@ -209,12 +229,17 @@ export interface Brezel3dWorldViewProps {
   onSound?: (name: SoundName) => void;
   /** Echte eigene Aktionen (`built`); die Web-App zählt sie für Quests (#1657), die Welt kennt das Quest-Paket nicht. */
   onGameEvent?: (name: string) => void;
+  /** Aktive Quest dieser Welt (G5 #1970); die Web-App wählt sie aus dem Quest-Stand. Ohne sie zeigt die Welt keine Anzeige. */
+  quest?: QuestChipData | null;
   loadLearnItems?: () => Promise<LearnItem[]>;
   brezelbachBuildings?: Readonly<Record<string, number>>;
   /** Stadtstufe von Brezelbach 0–4: bestimmt das bebaubare Land (`buildAreaForStage`); ohne Angabe ist alles offen. */
   brezelbachStage?: number;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
+  /** Wahl und Auslöser der Reaktionen für das Radialmenü (G4 #1969); ohne sie gibt es keinen Reaktionsknopf. */
+  reactionChoices?: readonly WorldReactionChoice[];
+  onReactionPick?: (id: string) => void;
   /** Klassen-Dorf (#1749): Punktzahl der Klasse aus Klassenkarten-Summen; schaltet Gebäude im Klassenraum frei. */
   classVillage?: { stamps: number; residents: number };
   /** Start und Ende des Brezel-Lieferlaufs für die Klassen-Bestenliste (#1824); im Raum wird nichts gemeldet. */
@@ -527,6 +552,7 @@ function Brezel3dController({
 }: ControllerProps) {
   const { gl, scene } = useThree();
   const reactionRef = useRef(reaction);
+  const othersRef = useRef<readonly { id: string; x: number; z: number }[]>([]);
   reactionRef.current = reaction;
   const prevPhysicsRef = useRef<CharacterMotionState | null>(null);
   const latchedJumpRef = useRef(false);
@@ -703,6 +729,7 @@ function Brezel3dController({
       }
 
       neighborsRef.current = neighbors;
+      othersRef.current = remotePlayersForContext.map((r) => ({ id: r.id, x: r.pos[0], z: r.pos[2] }));
 
       const currentDoc = docRef.current;
       writeWindowWorldNet({
@@ -764,6 +791,8 @@ function Brezel3dController({
         lights: metrics.lights,
         warnings: budgetWarnings(metrics),
         physicsReady: Boolean(phys),
+        pos: [Math.round(pose.pos[0] * 10) / 10, Math.round(pose.pos[2] * 10) / 10],
+        others: othersRef.current,
         ...(transport
           ? {
               isHost: transport.isHost,
@@ -777,6 +806,12 @@ function Brezel3dController({
 
   return null;
 }
+
+/** VR-HUD (H3 #1806, G6 #1971): nur in einer laufenden XR-Sitzung nachgeladen (Leitplanke 10). */
+const XrHudLazy = lazy(() => import('@brett-und-blatt/hud/xr').then((m) => ({ default: m.XrHud })));
+
+/** Was die Ansicht dem VR-HUD gibt; den Strahl-Fang ergänzt die Bühne. */
+export type Brezel3dXrHud = Omit<XrHudProps, 'marker' | 'onCapture'>;
 
 export interface Brezel3dStageProps {
   doc: VillageDocument;
@@ -813,8 +848,17 @@ export interface Brezel3dStageProps {
   runHooks?: WorldRunHooks;
   /** Lage der Touch-Steuerung aus der HUD-Aufstellung (H4 #1807). */
   touchPlacement?: HudPlacement | null;
+  /** Stand des Lieferlaufs für Laufleiste und Ergebniskarte des HUD (G3 #1968). */
+  onLaufChange?: (view: LieferlaufView) => void;
+  /** Start und Abbruch des Lieferlaufs, vom Weltmenü aus bedient (G3 #1968). */
+  laufControlRef?: RefObject<{ start: () => void; cancel: () => void } | null>;
   /** LB/RB und Mausrad: Auswahl auf der Befehlskarte weiterschieben (H4 #1807). */
   onToolStep?: (delta: -1 | 1) => void;
+  /** Feld unter dem Zeiger (für die Infokarte, G4 #1969); `null`, wenn der Zeiger weg ist. */
+  onHoverCellChange?: (cell: readonly [number, number] | null) => void;
+  /** VR-Sitzung der Ansicht (Knopf im Weltmenü) und Tafeln dazu (G6 #1971). */
+  vrStore?: WorldVrStore;
+  xrHud?: Brezel3dXrHud | null;
 }
 
 export function Brezel3dStage({
@@ -849,14 +893,27 @@ export function Brezel3dStage({
   reaction = null,
   runHooks,
   touchPlacement = null,
+  onLaufChange,
+  laufControlRef,
   onToolStep,
+  onHoverCellChange,
+  vrStore,
+  xrHud = null,
 }: Brezel3dStageProps) {
+  const ownVrStore = useMemo(() => createWorldVrStore(), []);
+  const vr = vrStore ?? ownVrStore;
+  const vrPresenting = useWorldVrPresenting(vr);
   const stageHostRef = useRef<HTMLDivElement>(null);
   const dioramaGroupRef = useRef<Group>(null);
   const villageGroupRef = useRef<Group>(null);
   const obstaclesRef = useRef<readonly Object3D[] | null>(null);
 
   const [hoverCell, setHoverCell] = useState<[number, number] | null>(null);
+  const hoverReportRef = useRef(onHoverCellChange);
+  hoverReportRef.current = onHoverCellChange;
+  useEffect(() => {
+    hoverReportRef.current?.(hoverCell);
+  }, [hoverCell]);
   const lastMouseActionAtRef = useRef(-Infinity);
   const inputRef = useRef<CharacterMoveInput>({ ...NEUTRAL_CHAR_INPUT });
   const physicsStateRef = useRef<CharacterMotionState | null>(null);
@@ -1093,6 +1150,13 @@ export function Brezel3dStage({
   const { platformClockRef, nowMs } = useServerClock(connection && you ? connection : null);
   const lauf = useLieferlauf(teleportRef, runHooks);
   const handleSensorEvent = lauf.handleSensorEvent;
+  // Anzeige und Bedienung liegen im HUD der Welt (G3 #1968): Stand nach außen, Start und Abbruch von außen.
+  useEffect(() => {
+    onLaufChange?.(lauf.view);
+  }, [lauf.view, onLaufChange]);
+  useEffect(() => {
+    if (laufControlRef) (laufControlRef as { current: { start: () => void; cancel: () => void } | null }).current = { start: lauf.start, cancel: lauf.cancel };
+  }, [lauf.start, lauf.cancel, laufControlRef]);
 
   // Eigener Stoß: nur an das Opfer schicken (gerichtetes Ereignis); Prüfung und Wirkung übernehmen Raum und Opfer.
   const handleOwnPush = useCallback((push: PushEvent) => {
@@ -1373,6 +1437,12 @@ export function Brezel3dStage({
             <VoiceMarks selfPoseRef={playerPoseRef} memberIds={remoteMembers.map((m) => m.id)} getPoseRef={getRemotePoseRef} />
           </group>
         </group>
+        <WorldVrBridge store={vr} />
+        {vrPresenting && xrHud && (
+          <Suspense fallback={null}>
+            <XrHudLazy {...xrHud} onCapture={(hand, captured) => manager.setXrCapture(hand, captured)} />
+          </Suspense>
+        )}
       </Canvas>
 
       <WorldTouchControls
@@ -1406,10 +1476,13 @@ export function Brezel3dStage({
             }
           : {})}
       />
-      <LieferlaufPanel view={lauf.view} onStart={lauf.start} onCancel={lauf.cancel} />
     </div>
   );
 }
+
+/** Ausschnitt der Minikarte: die Insel (±16) und die Brezelwiese im Süden; Norden ist −z. */
+const MAP_BOUNDS: MinimapBounds = { minX: -18, maxX: 18, minZ: -18, maxZ: 40 };
+const MAP_NAMES = { item: 'Bauwerke', goal: 'Haltepunkte', player: 'Mitspieler' } as const;
 
 const INITIAL_HUD: Brezel3dHudSnapshot = {
   itemCount: 0,
@@ -1440,11 +1513,14 @@ export function Brezel3dWorldView({
   copied = false,
   onSound,
   onGameEvent,
+  quest,
   loadLearnItems,
   brezelbachBuildings,
   brezelbachStage,
   classVillage,
   reaction = null,
+  reactionChoices = [],
+  onReactionPick,
   onRunStart,
   onRunFinish,
 }: Brezel3dWorldViewProps) {
@@ -1458,6 +1534,7 @@ export function Brezel3dWorldView({
   );
 
   const [cameraMode, setCameraMode] = useState<WorldCameraMode>(meta.cameras[0] ?? 'topdown');
+  const vrStore = useMemo(() => createWorldVrStore(), []);
   const [quality, setQuality] = useState<Figure3dQuality>('einfach');
   const [forceTouch, setForceTouch] = useState(false);
   const [topdownZoom, setTopdownZoom] = useState(1.0);
@@ -1473,6 +1550,9 @@ export function Brezel3dWorldView({
   const [learnItems, setLearnItems] = useState<LearnItem[]>([]);
   const [taskAttempt, setTaskAttempt] = useState(0);
   const [taskOpen, setTaskOpen] = useState(false);
+  // Sammelbuch (G5 #1970): Bauwerke, die stehen oder einmal gebaut wurden.
+  const [bookOpen, setBookOpen] = useState(false);
+  const builtBefore = useCollected(SAMMELBUCH_WORLD, SAMMELBUCH_BAUWERKE);
   const [taskFeedback, setTaskFeedback] = useState<string | null>(null);
 
   const syncTriggerRef = useRef<((ev: Brezel3dNetEvent) => void) | null>(null);
@@ -1488,6 +1568,11 @@ export function Brezel3dWorldView({
   const feed = useEventFeed();
   const { push, pin } = feed;
   const [placement, setPlacement] = useState<HudPlacement | null>(null);
+  // Infokarte (G4 #1969): Feld unter dem Zeiger; Minikarte mit großer Karte; Reaktionen im Radialmenü.
+  const [hoverCell, setHoverCell] = useState<readonly [number, number] | null>(null);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [radialOpen, setRadialOpen] = useState(false);
+  const hasReactions = reactionChoices.length > 0 && Boolean(onReactionPick);
   const showNotice = useCallback((msg: string) => push(msg), [push]);
 
   useEffect(() => {
@@ -1548,6 +1633,7 @@ export function Brezel3dWorldView({
         }
         onSound?.('stein-setzen');
         onGameEvent?.('built');
+        markCollected(SAMMELBUCH_WORLD, SAMMELBUCH_BAUWERKE, [res.item.typeId]);
         commitDoc(res.doc, { type: 'place', item: res.item, by: actor, requiresBuildRight: true });
         showNotice(`${buildingSpecById(res.item.typeId)?.name ?? 'Bauwerk'} platziert`);
         return;
@@ -1744,8 +1830,12 @@ export function Brezel3dWorldView({
     (id: string) => {
       if (id === 'drehen') handleRotateAction();
       else if (id === 'kamera') cycleCamera();
+      else if (id === 'map') setMapOpen((open) => !open);
+      else if (id === 'radial') {
+        if (hasReactions) setRadialOpen((open) => !open);
+      }
     },
-    [handleRotateAction, cycleCamera],
+    [handleRotateAction, cycleCamera, hasReactions],
   );
   const pageCommands = useMemo(() => BREZEL3D_CARD.pages.find((p) => p.id === cardPage)?.commands ?? [], [cardPage]);
   useHudKeys({
@@ -1810,8 +1900,58 @@ export function Brezel3dWorldView({
     pin('raum', { text, tone: roomState?.status === 'gone' ? 'warning' : 'info' });
   }, [code, roomState?.status, hud.isHost, hud.peerCount, hud.netMode, canBuildHere, pin]);
   useEffect(() => {
-    pin('technik', hud.physicsReady && hud.warnings.length === 0 ? null : { text: hud.physicsReady ? hud.warnings[0]! : 'Physik lädt …', tone: hud.physicsReady ? 'warning' : 'info' });
+    // Budget-Warnungen sind Entwicklerwerte: nur mit `?technik=1` (G3 #1968); „Physik lädt“ sieht jeder.
+    const tech = technikOn();
+    pin('technik', hud.physicsReady && (!tech || hud.warnings.length === 0) ? null : { text: hud.physicsReady ? hud.warnings[0]! : 'Physik lädt …', tone: hud.physicsReady ? 'warning' : 'info' });
   }, [hud.physicsReady, hud.warnings, pin]);
+
+  // Lieferlauf (G3 #1968): Stand aus der Bühne, Ergebniskarte am Ende; Hinweis „Aussicht“ im Ereignisband.
+  const [lauf, setLauf] = useState<LieferlaufView | null>(null);
+  const laufControlRef = useRef<{ start: () => void; cancel: () => void } | null>(null);
+  const [resultOpen, setResultOpen] = useState(false);
+  const laufStatus = lauf?.status ?? 'idle';
+  useEffect(() => {
+    if (laufStatus === 'finished') setResultOpen(true);
+    else setResultOpen(false);
+  }, [laufStatus]);
+  useEffect(() => {
+    pin('lauf', lauf?.notice ? { text: lauf.notice } : null);
+  }, [lauf?.notice, pin]);
+
+  // Infokarte (G4 #1969): Bauwerk unter dem Zeiger bzw. Vorschau mit Größe, Kosten und Sperrgründen.
+  const infoCard = useMemo(
+    () =>
+      taskOpen
+        ? null
+        : villageInfoCard({
+            tool,
+            hover: hoverCell,
+            selectedTypeId,
+            movingItemId,
+            rot: buildRot,
+            items: doc.items,
+            mode: doc.mode,
+            stars: doc.stars,
+            unlockedIds,
+            area: buildArea,
+            canBuild: canBuildHere,
+          }),
+    [taskOpen, tool, hoverCell, selectedTypeId, movingItemId, buildRot, doc.items, doc.mode, doc.stars, unlockedIds, buildArea, canBuildHere],
+  );
+  // Minikarte (G4 #1969): Insel und Brezelwiese von oben; Bauwerke, Haltepunkte des Lieferlaufs, Mitspieler und ich.
+  const mapPoints = useMemo<readonly MinimapPoint[]>(() => {
+    const out: MinimapPoint[] = [];
+    for (const item of doc.items) {
+      const spec = buildingSpecById(item.typeId);
+      if (!spec) continue;
+      const [x, z] = gridToWorldCenter(item.gx, item.gz, spec, item.rot);
+      out.push({ id: item.id, kind: 'item', x, z });
+    }
+    for (const stop of LIEFERLAUF_STOPS) out.push({ id: stop.id, kind: 'goal', x: stop.position[0], z: stop.position[2] });
+    for (const o of hud.others ?? []) out.push({ id: `mit-${o.id}`, kind: 'player', x: o.x, z: o.z });
+    if (hud.pos) out.push({ id: 'ich', kind: 'self', x: hud.pos[0], z: hud.pos[1] });
+    return out;
+  }, [doc.items, hud.others, hud.pos]);
 
   const statusBars = useMemo<StatusBar[]>(
     () => [
@@ -1838,6 +1978,7 @@ export function Brezel3dWorldView({
         ...(cameraMode === 'vrDiorama' ? [{ id: 'diorama-spin', label: 'Tisch drehen', stay: true, onSelect: () => setDioramaSpin((n) => (n + 1) % 4) }] : []),
       ],
     },
+    { id: 'vr', items: [{ id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="b3d-btn" onEnter={() => setCameraMode('vrDiorama')} onError={(m) => push(m, 'warning')} /> }] },
     { id: 'figure', items: [{ id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on) => setQuality(on ? 'schoen' : 'einfach') }] },
     { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
     {
@@ -1857,8 +1998,13 @@ export function Brezel3dWorldView({
     { id: 'restart', items: [{ id: 'reset-village', label: 'Zurücksetzen', hint: 'Das Dorf auf den Anfang stellen', danger: true, onSelect: () => void handleResetVillage(), attrs: { 'data-action': 'reset-village' } }] },
     {
       id: 'world',
-      title: 'Bauen',
+      title: 'Bauen und Lieferlauf',
       items: [
+        { id: 'sammelbuch', label: 'Sammelbuch', hint: 'Welche Bauwerke du schon kennst', onSelect: () => setBookOpen(true), attrs: { 'data-action': 'sammelbuch' } },
+        // Lieferlauf (G3 #1968): Start und Abbruch im Menü, Zeit in der Laufleiste, Ende als Ergebniskarte.
+        laufStatus === 'idle'
+          ? { id: 'lauf-start', label: 'Lieferlauf starten', hint: 'Zeit auf dem Erlebnisstreifen, nur deine eigene Bestzeit', onSelect: () => laufControlRef.current?.start(), attrs: { 'data-action': 'lauf-start' } }
+          : { id: 'lauf-cancel', label: 'Lieferlauf abbrechen', onSelect: () => laufControlRef.current?.cancel(), attrs: { 'data-action': 'lauf-cancel' } },
         { id: 'toggle-mode', label: doc.mode === 'kreativ' ? 'Modus: Kreativ' : `Modus: Baukasse (${doc.stars})`, hint: 'Kreativ baut frei, die Baukasse kostet Sterne', pressed: doc.mode === 'baukasse', disabled: Boolean(code && !isHost), onSelect: handleToggleMode, attrs: { 'data-action': 'toggle-mode' } },
         ...(doc.mode === 'baukasse'
           ? [
@@ -1921,7 +2067,32 @@ export function Brezel3dWorldView({
           reaction={reaction}
           {...(runHooks ? { runHooks } : {})}
           touchPlacement={placement}
+          onLaufChange={setLauf}
+          laufControlRef={laufControlRef}
           onToolStep={handleToolStep}
+          onHoverCellChange={setHoverCell}
+          vrStore={vrStore}
+          xrHud={{
+            spec: BREZEL3D_HUD,
+            mode: hudMode,
+            view: 'diorama',
+            info: { bars: statusBars, feed: feed.lines },
+            reactions: hasReactions
+              ? {
+                  tiles: reactionChoices.map((c) => ({ id: c.id, label: c.label, disabled: Boolean(c.locked) })),
+                  onPick: (id) => {
+                    onReactionPick?.(id);
+                    setRadialOpen(false);
+                  },
+                }
+              : null,
+            open: null,
+            onOpen: () => {},
+            onAction: hudAction,
+            onFeedback: (kind) => {
+              if (kind === 'select') onSound?.('stein-setzen');
+            },
+          }}
         />
 
         <HudRoot
@@ -1930,6 +2101,7 @@ export function Brezel3dWorldView({
           touch={touchShown}
           onPlaced={setPlacement}
           widgets={{
+            goal: quest ? <QuestChip quest={quest} /> : null,
             menuButton: <WorldMenu title={meta.name} onBack={onBack} sections={menuSections} />,
             people: <PeopleBand {...(people ?? { people: [] })} />,
             commandCard: (
@@ -1943,11 +2115,62 @@ export function Brezel3dWorldView({
                 selected={selectedIndex >= 0 ? selectedIndex : null}
               />
             ),
+            run:
+              lauf && laufStatus !== 'idle' ? (
+                <RunTrack
+                  phase={laufStatus === 'finished' ? 'finished' : laufStatus === 'running' ? 'running' : 'ready'}
+                  timeMs={laufStatus === 'arming' || laufStatus === 'ready' ? null : lauf.ms}
+                  label="Brezel-Lieferlauf"
+                  progress={{ done: Math.max(0, lauf.reached), total: lauf.total, noun: 'Haltepunkte' }}
+                  bestMs={lauf.bestMs}
+                  note={laufStatus === 'arming' ? 'Zum Start …' : lauf.respawns > 0 ? `${lauf.respawns}× zurück` : lauf.goalBlocked ? 'Erst alle Haltepunkte' : null}
+                />
+              ) : null,
+            result:
+              lauf && laufStatus === 'finished' && resultOpen ? (
+                <ResultCard
+                  title="Geliefert!"
+                  timeMs={lauf.ms}
+                  bestMs={lauf.bestMs}
+                  newBest={lauf.newBest}
+                  againLabel="Nochmal"
+                  onAgain={() => laufControlRef.current?.start()}
+                  onBack={() => setResultOpen(false)}
+                />
+              ) : null,
             status: <StatusBars bars={statusBars} />,
             feed: <EventFeed lines={feed.lines} />,
+            minimap: <Minimap points={mapPoints} bounds={MAP_BOUNDS} names={MAP_NAMES} onExpand={() => setMapOpen(true)} />,
+            info: infoCard ? <InfoCard card={infoCard} /> : null,
+            radialButton: hasReactions ? (
+              <HudActionButton spec={BREZEL3D_HUD} mode={hudMode} action={BREZEL3D_HUD.actions.find((a) => a.id === 'radial')} pressed={radialOpen} onPress={() => setRadialOpen((open) => !open)} />
+            ) : null,
             keyLegend: <KeyLegend entries={legend} />,
           }}
-        />
+        >
+          {radialOpen && hasReactions && (
+            <RadialMenu
+              title="Reaktionen"
+              items={reactionChoices.map((c) => ({ id: c.id, label: c.label, disabled: c.locked, ...(c.note ? { note: c.note } : {}) }))}
+              onPick={(id) => {
+                setRadialOpen(false);
+                onReactionPick?.(id);
+              }}
+              onClose={() => setRadialOpen(false)}
+            />
+          )}
+          {mapOpen && (
+            <MinimapWindow
+              title="Karte: Brezelbach 3D"
+              hint="Das Dreieck bist du; Rauten sind Bauwerke, Quadrate die Haltepunkte des Lieferlaufs."
+              points={mapPoints}
+              bounds={MAP_BOUNDS}
+              names={MAP_NAMES}
+              onClose={() => setMapOpen(false)}
+            />
+          )}
+          {bookOpen && <CollectionBook book={brezelSammelbuch({ steht: new Set(doc.items.map((i) => i.typeId)), gemerkt: builtBefore })} onClose={() => setBookOpen(false)} />}
+        </HudRoot>
 
         {taskOpen && currentTask && (
           <div className="b3d-overlay" role="dialog" aria-modal="true" aria-label="Dorfaufgabe für Baukasse-Sterne">

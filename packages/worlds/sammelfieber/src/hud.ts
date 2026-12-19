@@ -1,4 +1,4 @@
-import type { ActionDef, HudIcon, HudSpec } from '@brett-und-blatt/hud/light';
+import { DEFAULT_LAYOUTS, type ActionDef, type HudIcon, type HudLayout, type HudSpec } from '@brett-und-blatt/hud/light';
 import { CARRY_CAP } from './field';
 
 /*
@@ -92,6 +92,11 @@ export const SAMMEL_HUD: HudSpec = {
   // Handy quer (bis 300 px Bühne): Befehlskarte unten zwischen Stick und Daumenknöpfen, Auswahl oben in der Mitte, Minikarte
   // neben Modus- und Reaktionsknopf; das Ereignisband gibt Zeilen ab.
   layouts: [
+    // Handy hoch: Grundaufstellung, nur die Laufleiste steht links unter dem Menüknopf (rechts liegt die Minikarte) (G3 #1968).
+    {
+      form: 'phone-portrait',
+      places: DEFAULT_LAYOUTS['phone-portrait']!.places.map((place) => (place.widget === 'run' ? { ...place, anchor: 'top-left' as const, dy: 0.1 } : place)),
+    } satisfies HudLayout,
     {
       form: 'phone-landscape',
       places: [
@@ -116,12 +121,15 @@ export const SAMMEL_HUD: HudSpec = {
         { widget: 'keyLegend', anchor: 'bottom', dx: 0, dy: 0, hidden: true },
         { widget: 'people', anchor: 'top-right', dx: 0, dy: 0 },
         { widget: 'people', anchor: 'top', dx: 0.25, dy: 0 },
+        // Laufleiste (Runde, G3 #1968): hier ohne eigenen Platz, `HudRoot` legt sie oben in die Mitte über die Zonen (nur im Laufen;
+        // im Befehlen steht dort die Auswahl). Die Ergebniskarte in der Mitte.
+        { widget: 'result', anchor: 'center', dx: 0, dy: 0 },
       ],
     },
   ],
-  // Zwei Statusleisten: gemeinsamer Vorrat (bis zum nächsten Stern) und der eigene Korb.
-  statusBars: 2,
-  widgets: ['status', 'feed', 'minimap', 'selection', 'commandCard', 'touchMove', 'touchActions', 'modeButton', 'radialButton', 'keyLegend', 'menuButton', 'people'],
+  // Eine Statusleiste: der eigene Korb; der gemeinsame Vorrat (bis zum nächsten Stern) steht seit G3 #1968 in der Laufleiste.
+  statusBars: 1,
+  widgets: ['run', 'result', 'status', 'feed', 'minimap', 'selection', 'commandCard', 'touchMove', 'touchActions', 'modeButton', 'radialButton', 'keyLegend', 'menuButton', 'people'],
   // Weltmenü mit Zurück und Leuteband oben rechts (G1 #1966).
   menu: { sections: ['back', 'view', 'figure', 'touch', 'layout', 'room', 'restart', 'world'] },
   transfer: [],
