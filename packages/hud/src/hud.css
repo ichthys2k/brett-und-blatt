@@ -2008,3 +2008,22 @@
   pointer-events: none;
   z-index: 1;
 }
+
+/* Seite „Tasten“ im Weltmenü (#1964): eine Zeile je Taste, Taste links, Aufgabe rechts. */
+.hud-padkeys {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hud-padkeys-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hud-padkeys-row .hud-key {
+  min-width: 7.5em;
+  text-align: center;
+}

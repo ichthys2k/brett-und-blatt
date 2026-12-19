@@ -98,6 +98,7 @@ async function fetchWorldLearnItems(): Promise<LearnItem[]> {
 export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWorldProps) {
   const info = worldInfoById(worldId);
   const canSaveToServer = useFeature('welten-speichern');
+  const tradeOn = useFeature('welten-tausch');
   const playerFigure = useFigure();
   const questChip = useWorldQuestChip(worldId);
   const brezelbachBuildings = useMemo(() => {
@@ -588,6 +589,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         {...(worldId === 'dorf' ? { placeInfo, onPlaceAction: placeAction, overlayOpen: dorfFenster.art !== null || klassenDorf.window !== null } : {})}
         {...(worldId === 'kloetzchenland' ? { placeInfo: weltOrte.auskunft, onPlaceAction: weltOrte.aktion, truhe: weltOrte.zustand, overlayOpen: weltOrte.fenster !== null, ortTafel: weltOrte.tafel, onVrPresentingChange: weltOrte.setVr } : {})}
         reaction={reaction}
+        {...(tradeOn ? { tradeOn: true } : {})}
         {...(info.hud ? { reactionChoices: reactions.choices, onReactionPick: reactions.pick } : {})}
         {...(voiceControl.voice ? { voice: { silenced: voiceControl.voiceState.silenced, onSilence: (id: string, on: boolean) => voiceControl.voice?.silence(id, on) } } : {})}
       />

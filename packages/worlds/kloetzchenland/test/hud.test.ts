@@ -14,11 +14,14 @@ describe('HudSpec von Klötzchenland', () => {
     expect(KLOETZCHEN_HUD.recipes?.map((r) => r.id)).toEqual(RECIPES.map((r) => r.id));
   });
 
-  it('behält den Zählbeutel, hat die gemeinsame Kiste (H4) und erlaubt kein Ablegen in die Welt', () => {
+  it('behält den Zählbeutel, hat die gemeinsame Kiste (H4) und erlaubt fest kein Ablegen (der geschlossene Kreis schaltet es zur Laufzeit in der Oberfläche ein, Item-System B)', () => {
     expect(KLOETZCHEN_HUD.containers).toEqual([
       expect.objectContaining({ id: BEUTEL_ID, form: 'pouch', authority: 'local' }),
       expect.objectContaining({ id: KISTE_ID, form: 'grid', authority: 'host', size: KISTE_SIZE }),
       expect.objectContaining({ id: KISTENBLOCK_ID, form: 'grid', authority: 'host', size: 9 }),
+      expect.objectContaining({ id: 'eigene-kiste', form: 'grid', authority: 'local', size: 18 }),
+      expect.objectContaining({ id: 'kreis-kiste', form: 'grid', authority: 'host', size: 18 }),
+      expect.objectContaining({ id: 'tausch-ablage', form: 'grid', authority: 'host', size: 6 }),
     ]);
     expect(KLOETZCHEN_HUD.allowDrop).toBe(false);
     const containers = { [BEUTEL_ID]: beutelToContainer({ holz: 3 }, KLOETZCHEN_HUD.items) };
@@ -53,10 +56,13 @@ describe('HudSpec von Klötzchenland', () => {
     const bauen = bindingsFor(KLOETZCHEN_HUD, 'bauen', 'gamepad');
     expect(laufen.find((b) => b.input === 'pad:dpad-up')?.action).toBe('mode');
     expect(laufen.find((b) => b.input === 'pad:dpad-down')?.action).toBe('radial');
-    expect(laufen.find((b) => b.input === 'pad:dpad-right')?.action).toBe('tisch');
+    expect(laufen.find((b) => b.input === 'pad:dpad-right')).toBeUndefined();
+    expect(laufen.find((b) => b.input === 'pad:select')?.action).toBe('map');
     expect(bauen.find((b) => b.input === 'pad:dpad-left')?.action).toBe('drehen');
     expect(laufen.find((b) => b.input === 'pad:rt')?.action).toBe('use');
-    expect(laufen.find((b) => b.input === 'pad:lt')?.action).toBe('secondary');
+    // LT: Benutzen, wenn das Ereignisband etwas anbietet, sonst Setzen (die Bühne entscheidet; `padContext`).
+    expect(laufen.find((b) => b.input === 'pad:lt')?.action).toBe('benutzen');
+    expect(laufen.find((b) => b.input === 'pad:b')).toBeUndefined();
     expect(laufen.find((b) => b.input === 'pad:y')?.action).toBe('bag');
     for (const list of [laufen, bauen]) {
       expect(list.filter((b) => b.input === 'pad:x').map((b) => b.action)).toEqual(['hecht']);
@@ -78,11 +84,12 @@ describe('HudSpec von Klötzchenland', () => {
 });
 
 describe('Sitzen am Lagerfeuer (L5 #1872)', () => {
-  it('E und Steuerkreuz links (nur Laufen) setzen und stehen auf, ohne andere Belegungen zu stören', () => {
+  it('E (am Controller LT „Benutzen“) setzt und steht auf, ohne andere Belegungen zu stören', () => {
     expect(hintFor(KLOETZCHEN_HUD, 'sitzen', 'keyboard')).toBe('Drücke E');
     const laufen = bindingsFor(KLOETZCHEN_HUD, 'laufen', 'gamepad');
     const bauen = bindingsFor(KLOETZCHEN_HUD, 'bauen', 'gamepad');
-    expect(laufen.find((b) => b.input === 'pad:dpad-left')?.action).toBe('sitzen');
+    expect(laufen.find((b) => b.input === 'pad:dpad-left')).toBeUndefined();
+    expect(hintFor(KLOETZCHEN_HUD, 'sitzen', 'gamepad')).toContain('LT');
     expect(bauen.find((b) => b.input === 'pad:dpad-left')?.action).toBe('drehen');
     expect(KLOETZCHEN_HUD.actions.find((a) => a.id === 'sitzen')?.prompt).toBe(true);
   });

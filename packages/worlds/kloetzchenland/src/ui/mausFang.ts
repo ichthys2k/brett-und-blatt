@@ -103,6 +103,11 @@ export class MausFang {
     this.set('fehler', 'Der Browser hat die Maus nicht freigegeben. Bitte noch einmal klicken.');
   }
 
+  /** Standardzustand beim Start: noch nichts gefangen, der erste Klick ins Spiel fängt (Browser verlangen eine Geste). */
+  bereitStellen(): void {
+    if (this.zustand === 'frei') this.set('bereit');
+  }
+
   /** Knopf „Maus freigeben“ oder Wunsch, die Maus nicht mehr zu fangen. */
   freigeben(): void {
     this.stopTimer();

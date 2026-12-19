@@ -97,6 +97,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:drachenspiel:decks',
   'brett-und-blatt:teilen',
   'brett-und-blatt:klassen',
+  // Eigene Kiste der Welten (Item-System A2, #2039): gehört zum Pass, verfällt nie.
+  'brett-und-blatt:welt:kloetzchenland:eigene-kiste',
   // Vorgabe der Klasse für das Subtraktionsverfahren (#1839): je Pass die zuletzt bekannte, damit sie offline gilt.
   'brett-und-blatt:antwortwerkzeug-klasse',
   'brett-und-blatt:organisationen',

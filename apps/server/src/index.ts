@@ -381,6 +381,8 @@ interface Env {
   WELT_PRUEFUNG?: string;
   /** Rückschalter (#1672): "0" schaltet das Halten und Nachliefern des Weltstands im Raum ab. */
   WELT_STAND?: string;
+  /** `0` schaltet die Weltgegenstände (Item-System, #2038) ab. */
+  WELT_BEUTE?: string;
   /** "eu" im echten Betrieb. Nur der lokale Testserver kennt keine Jurisdiktionen und setzt "none". */
   ROOM_JURISDICTION: string;
   /**
@@ -982,8 +984,9 @@ export default {
       let voice = false;
       let table = false;
       let klassendorf = false;
+      let partyName: string | undefined;
       try {
-        const body = (await request.json()) as { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean; klassendorf?: boolean };
+        const body = (await request.json()) as { isPublic?: boolean; world?: boolean; hub?: string; voice?: boolean; table?: boolean; klassendorf?: boolean; partyName?: string };
         if (typeof body?.isPublic === 'boolean') isPublic = body.isPublic;
         // Welt-Raum (#1669): nur als privater Raum, damit die große Runde nicht in der offenen Liste landet.
         if (typeof body?.hub === 'string' && /^[a-z0-9-]{1,32}$/.test(body.hub)) hub = body.hub;
@@ -992,6 +995,8 @@ export default {
         // Tisch-Raum am Dorf (D2 #1896): nur öffentlich und ohne 3D-Kennung; Fantasienamen, keine Sprache.
         if (body?.table === true && isPublic && !hub) table = true;
         // Klassendorf (D5 #1906): nur privat, Welt-Raum, ohne Sprachchat und ohne offene Liste; wer hineinkommt, bestimmt der geheime Raumcode in der Klasse.
+        // Party-Name (#1971): nur private Räume; gesäubert wird im Raum.
+        if (typeof body?.partyName === 'string' && !isPublic) partyName = body.partyName.slice(0, 64);
         if (body?.klassendorf === true && !isPublic && !hub) {
           klassendorf = true;
           world = true;
@@ -1005,7 +1010,7 @@ export default {
         const code = randomRoomCode(randomInt);
         // Die Codes der öffentlichen Tavernen sind reserviert (#916).
         if (isTavernCode(code) || isDorfCode(code)) continue;
-        if (await roomStub(env, code).create(code, isPublic, world, hub, voice, table, klassendorf)) return json({ code }, 201, cors);
+        if (await roomStub(env, code).create(code, isPublic, world, hub, voice, table, klassendorf, partyName)) return json({ code }, 201, cors);
       }
       return json({ error: 'busy' }, 503, cors);
     }
@@ -2009,7 +2014,7 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /** Legt den Raum an. false, wenn es ihn unter diesem Code schon gibt. */
-  async create(code: string, isPublic = true, world = false, hub?: string, voice = false, table = false, klassendorf = false): Promise<boolean> {
+  async create(code: string, isPublic = true, world = false, hub?: string, voice = false, table = false, klassendorf = false, partyName?: string): Promise<boolean> {
     if (this.room) return false;
     this.room = new Room(code, this.deps(), isPublic);
     if (world) this.room.makeWorld();
@@ -2017,6 +2022,7 @@ export class GameRoom extends DurableObject<Env> {
     if (voice) this.room.allowVoice();
     if (table) this.room.makeTable();
     if (klassendorf) this.room.makeKlassendorf();
+    if (partyName !== undefined) this.room.setPartyName(partyName);
     await this.persist();
     return true;
   }
@@ -2245,6 +2251,10 @@ export class GameRoom extends DurableObject<Env> {
       changed: () => void this.persist(),
       worldChecks: this.env.WELT_PRUEFUNG !== '0',
       worldState: this.env.WELT_STAND !== '0',
+      worldItems: this.env.WELT_BEUTE !== '0',
+      worldChest: this.env.WELT_BEUTE !== '0',
+      // Tauschfenster unter Freunden (#2041) nur mit Freigabe; Produktion: aus.
+      worldTrade: featureOn(this.env, 'welten-tausch'),
       // Sprache in Welt-Räumen nur mit Freigabe (#1873); Produktion: aus.
       worldVoice: featureOn(this.env, 'weltsprache'),
       worldChunksApart: true,

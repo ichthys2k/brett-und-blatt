@@ -36,6 +36,11 @@ export interface ContainerWindowProps {
   hotbar?: ContainerWindowHotbar;
   /** Eigenes Schnellverschieben (z. B. „in die Leiste“), sonst nach `spec.transfer`. */
   quick?: { label: string; run: (ref: SlotRef, count: number) => void };
+  /**
+   * Ablegen in die Welt (Item-System B): zeigt neben „Rüberlegen“ einen Knopf, der die in der Hand gewählte Menge ablegt
+   * (nur wo `allowed` es für diesen Platz erlaubt). Gleiche Mengenleiste, kein eigener Tastendruck.
+   */
+  drop?: { label?: string; allowed: (ref: SlotRef) => boolean; run: (ref: SlotRef, count: number) => void };
   /** Meldet einen Satz für die Ansage (Aufnehmen, Ablegen). */
   announce?: (text: string) => void;
   /** Weiteres unter den Plätzen (z. B. Basteln bis zum Rezeptbuch in H4). */
@@ -65,7 +70,7 @@ function stackAt(containers: ContainerWindowProps['containers'], ref: SlotRef): 
   return containers.find((c) => c.container.id === ref.container)?.container.slots[ref.index] ?? null;
 }
 
-export function ContainerWindow({ title, spec, containers, onIntent, onClose, hotbar, quick, announce, children }: ContainerWindowProps) {
+export function ContainerWindow({ title, spec, containers, onIntent, onClose, hotbar, quick, drop, announce, children }: ContainerWindowProps) {
   const hud = useHud();
   const say = announce ?? hud.announce;
   const [tab, setTab] = useState<string>(ALL);
@@ -239,6 +244,18 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
             {canQuick(held.ref) && (
               <KnsButton variant="primary" data-hud-quick="" onClick={() => runQuick(held.ref, held.count)}>
                 {quick?.label ?? 'Rüberlegen'}
+              </KnsButton>
+            )}
+            {drop && drop.allowed(held.ref) && (
+              <KnsButton
+                data-hud-drop=""
+                onClick={() => {
+                  drop.run(held.ref, held.count);
+                  setHeld(null);
+                  say(`${nameOf(heldStack.item)} abgelegt`);
+                }}
+              >
+                {drop.label ?? 'Ablegen'}
               </KnsButton>
             )}
             <KnsButton

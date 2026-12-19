@@ -22,7 +22,7 @@ import {
   type FigureSpec,
 } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
-import type { ClassChatEntry, ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
+import type { ChestView, ClassChatEntry, TradeView, ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import {
   CollectionBook,
   ContainerWindow,
@@ -134,8 +134,9 @@ import {
   useWorldVrPresenting,
   type WorldVrStore,
   VoiceMarks,
+  WorldItemsFx,
 } from '@brett-und-blatt/welt3d';
-import { DEFAULT_VR_LOCOMOTION, IDLE_TELEPORT, VR_LOCOMOTION_KEY, decayVrPulse, isTeleportAim, parseVrLocomotion, serializeVrLocomotion, vrArmLook, stepTeleport, teleportArc, vrComfortLevel, rotateY, vrRigOffset, yawOfDirection, type TeleportAim, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, WorldMessageBudget, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
+import { DEFAULT_VR_LOCOMOTION, IDLE_TELEPORT, VR_LOCOMOTION_KEY, decayVrPulse, isTeleportAim, parseVrLocomotion, serializeVrLocomotion, vrArmLook, stepTeleport, teleportArc, vrComfortLevel, rotateY, vrRigOffset, yawOfDirection, type TeleportAim, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, WorldMessageBudget, WorldItemsView, type ItemViewer, type WorldItemsMessage, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
@@ -159,6 +160,7 @@ import {
   ITEM_NAMES,
   RECIPES,
   collectDrops,
+  ITEM_KEYS,
   craft,
   createKreislaufState,
   gameEventName,
@@ -192,7 +194,12 @@ import { BEUTEL_ID, KLOETZCHEN_HUD, KLOETZCHEN_ITEMS } from '../hud';
 import { SAMMELBUCH_TIERE, SAMMELBUCH_WORLD, gesehenTierarten, kloetzchenSammelbuch } from '../sammelbuch';
 import { STATION_WERKBANK, TOOL_KEYS, TOOL_TIER_COLORS, WEAR_LABELS, needsRepair, toolName, toolParts } from '../werkzeug';
 import { createKisteNet, KISTE_STORAGE_KEY, type KisteNet } from '../kiste';
-import { KISTE_NOTICE_FULL, applyKistenLocal, containerOfSlots, kistenKeyOf } from '../kisten';
+import { KISTE_NOTICE_FULL, applyKistenLocal, containerOfSlots, kistenKeyOf, type KisteSlots } from '../kisten';
+import { applyEigeneKiste, containerOfEigene, loadEigeneKiste, saveEigeneKiste } from '../eigeneKiste';
+import { KreisKisteClient, containerOfKreis, debitBeutel, kreisStepOf, localStorageGrantLog, type ChestMessage } from '../kreisKiste';
+import { KreisKistePanel } from './KreisKistePanel';
+import { TauschClient, containerOfTausch, localStorageTradeLog, tauschStepOf, type TradeMessage } from '../tausch';
+import { TauschEdit, TauschLobby, TauschReview } from './TauschPanel';
 import { createKistenNet, type KistenAccess } from '../kistenNet';
 import { assignLeiste, isLeisteItem, LEISTE_ITEMS, loadKreislaufWithInventory, loadLeiste, onBeutelChange, sameBeutel, saveKreislaufWithInventory, saveLeiste } from '../inventar';
 import { MiningFx } from './miningFx';
@@ -423,6 +430,12 @@ export interface KloetzchenRoomConnection {
   onRtc(listener: (message: { from: string; signal: RtcSignal }) => void): () => void;
   onWorldPose(listener: (message: { from: string; packet: string }) => void): () => void;
   onWorldEvent(listener: (message: { from: string; payload: string }) => void): () => void;
+  /** Weltgegenstände (#2039); fehlt bei Verbindungen ohne Item-System. */
+  onWorldItems?(listener: (message: WorldItemsMessage) => void): () => void;
+  /** Kreiskiste (#2040); fehlt bei Verbindungen ohne Item-System. */
+  onWorldChest?(listener: (message: ChestMessage) => void): () => void;
+  /** Tauschfenster (#2041); fehlt bei Verbindungen ohne Item-System. */
+  onWorldTrade?(listener: (message: TradeMessage) => void): () => void;
   leave?(): void;
 }
 
@@ -446,6 +459,8 @@ export interface KloetzchenHudSnapshot {
   warnings: string[];
   /** Standort des eigenen Spielers (für Dorf-Tische). */
   pos: readonly [number, number, number];
+  /** Lage der anderen Spieler im Raum (Minikarte, G4-Nachtrag #1964); höchstens 4 Hz wie der übrige Schnappschuss. */
+  others?: readonly { id: string; x: number; z: number }[];
 }
 
 export interface KloetzchenStageProps {
@@ -506,6 +521,8 @@ export interface KloetzchenStageProps {
   onSelectSlot: (slot: number) => void;
   onNotice: (text: string, tone?: FeedTone) => void;
   actionTriggerRef: RefObject<KloetzchenActions | null>;
+  /** Bietet die Welt gerade eine Kontexthandlung an? Dann ist LT „Benutzen“ und setzt nicht (#1964, `WorldInputManagerOptions.padContext`). */
+  padContextRef?: RefObject<boolean>;
   /** Portale (D3 #1897, nur mit `variant.portalSites`): Ziele in der Reihenfolge der Torbögen; fehlen sie, sind die Bögen nur Kulisse. */
   portals?: readonly DorfPortal[];
   /** Hindurchgehen: die Web-App navigiert zum Ziel (die Bühne merkt sich vorher den Ort). */
@@ -626,6 +643,19 @@ export interface KreislaufBridge {
   onToolNotice: (text: string) => void;
   /** Stationen (Werkbank) in Reichweite des Spielers; die Bühne setzt das, die Beutelansicht liest es. */
   getStations: () => string[];
+  /** Weltgegenstände (Item-System A2 #2039): nur im Online-Raum; ohne sie wandert die Beute direkt in den Beutel. */
+  items?: ItemsBridge | null;
+}
+
+/** Anbindung der Weltgegenstände: Zustand, Darstellung, Senden und Betrachter (Stand zum Bild). */
+export interface ItemsBridge {
+  view: WorldItemsView;
+  fx: WorldItemsFx;
+  send: (message: ClientMessage) => void;
+  viewer: () => ItemViewer;
+  /** Gemeldete Beute, deren Erscheinen noch aussteht (Rückfall: nach 3 s direkt in den Beutel). */
+  awaiting: { item: string; count: number; at: number }[];
+  onBooked: (item: string, count: number) => void;
 }
 
 interface RemoteMemberAvatar {
@@ -777,6 +807,7 @@ function KloetzchenSceneController({
   const clockRef = useRef(0);
   const lastPoseSentRef = useRef(-Infinity);
   const lastHudSentRef = useRef(-Infinity);
+  const othersRef = useRef<readonly { id: string; x: number; z: number }[]>([]);
   const lastClipSentRef = useRef('stehen');
   const lastFlagsSentRef = useRef(0);
   const actionUntilRef = useRef<{ action: string; until: number } | null>(null);
@@ -1087,6 +1118,26 @@ function KloetzchenSceneController({
         kreislauf.fx.setCrack(null, 0);
       }
       kreislauf.fx.update(dt);
+      const itemsBridge = kreislauf.items;
+      if (itemsBridge) {
+        const nowMs = performance.now();
+        const gridNow = grid;
+        const requests = itemsBridge.view.update({
+          now: nowMs,
+          dt,
+          viewer: itemsBridge.viewer(),
+          player: pose.pos,
+          solid: (x, y, z) => getVoxelBlockDef(gridNow.getBlock(x, y, z)).solid,
+        });
+        for (const r of requests) itemsBridge.send({ type: 'worldItemPickup', id: r.id, op: r.op });
+        itemsBridge.fx.update(itemsBridge.view, itemsBridge.viewer(), nowMs, pose.pos);
+        // Gemeldete Beute, die der Server nie zeigte (Rückschalter, Rate): nichts geht verloren, sie kommt direkt in den Beutel.
+        const stale = itemsBridge.awaiting.filter((a) => nowMs - a.at > 3000);
+        if (stale.length > 0) {
+          itemsBridge.awaiting = itemsBridge.awaiting.filter((a) => nowMs - a.at <= 3000);
+          for (const a of stale) itemsBridge.onBooked(a.item, a.count);
+        }
+      }
     }
 
     const transport = transportRef.current;
@@ -1121,6 +1172,7 @@ function KloetzchenSceneController({
       const statusMap = new Map(transport.getPeerStatuses().map((s) => [s.memberId, s.mode]));
       const remoteDiag: Record<string, KloetzchenRemoteDiagnostics> = {};
       const neighbors: PushNeighbor[] = [];
+      othersRef.current = [...sampled].map(([id, remote]) => ({ id, x: remote.pos[0], z: remote.pos[2] }));
       for (const [id, remote] of sampled) {
         if (!bubbleBlocksPush(bubbleRef.current) && Math.hypot(remote.pos[0] - pose.pos[0], remote.pos[2] - pose.pos[2]) <= PUSH_NEIGHBOR_RADIUS) {
           neighbors.push({ id, pos: [remote.pos[0], remote.pos[1], remote.pos[2]], vel: [remote.vel[0], remote.vel[1], remote.vel[2]] });
@@ -1233,6 +1285,7 @@ function KloetzchenSceneController({
         peerCount: transport?.peers.length ?? 0,
         warnings,
         pos: [nextChar.pos[0], nextChar.pos[1], nextChar.pos[2]],
+        others: othersRef.current,
       });
     }
 
@@ -1784,6 +1837,7 @@ export function KloetzchenStage({
   onSelectSlot,
   onNotice,
   actionTriggerRef,
+  padContextRef,
   reaction = null,
   daySync: daySyncProp,
   wetterAnzeigeRef,
@@ -2238,6 +2292,7 @@ export function KloetzchenStage({
     () =>
       new WorldInputManager({
         padLayout: PAD_LAYOUT,
+        ...(padContextRef ? { padContext: () => padContextRef.current } : {}),
         onToolStep: (dir) => {
           const n = Math.max(1, slotCountRef.current);
           onSelectSlot((selectedSlotRef.current + dir + n) % n);
@@ -2247,7 +2302,7 @@ export function KloetzchenStage({
           charStateRef.current = createVoxelCharacterState([spawn[0], spawn[1], spawn[2]]);
         },
       }),
-    [onSelectSlot, home],
+    [onSelectSlot, home, padContextRef],
   );
 
   // „Zurück an meinen Platz“ (D2 #1896): Knopf im Dorf (Touch, Maus, Controller) setzt die eigene Figur an den Startpunkt.
@@ -2437,7 +2492,12 @@ export function KloetzchenStage({
         if (kreislauf) {
           const drops = dropsOf(hit.blockId, hit.blockPos);
           if (drops.length > 0) {
-            kreislauf.onChange(collectDrops(kreislauf.stateRef.current, drops));
+            if (kreislauf.items) {
+              // Online: die Beute fällt als Weltgegenstand auf den Boden, der Magnet holt sie (A2, #2039).
+              const at: [number, number, number] = [bx + 0.5, by + 0.5, bz + 0.5];
+              kreislauf.items.send({ type: 'worldItemSpawn', items: drops.map((d) => ({ item: d.item, count: d.count, pos: at, src: 'mine' as const })) });
+              for (const d of drops) kreislauf.items.awaiting.push({ item: d.item, count: d.count, at: performance.now() });
+            } else kreislauf.onChange(collectDrops(kreislauf.stateRef.current, drops));
             onNotice(`Gefunden: ${drops.map((d) => `${d.count}× ${ITEM_NAMES[d.item]}`).join(', ')}`, 'success');
           }
         }
@@ -3457,6 +3517,8 @@ export interface KloetzchenWorldViewProps {
    * zeigt dann „Stumm“; Ausblenden und Melden schalten die Person auch für mich stumm.
    */
   voice?: { silenced: readonly string[]; onSilence: (id: string, on: boolean) => void };
+  /** Tauschfenster unter Freunden (#2041): Schalter `welten-tausch` der Web-App; der Server prüft ihn noch einmal. */
+  tradeOn?: boolean;
 }
 
 /** Form und Farbe des Werkzeugs in der Hand. */
@@ -3529,6 +3591,7 @@ export function KloetzchenWorldView({
   onCreateGroupRoom,
   onEnterRoom,
   voice,
+  tradeOn = false,
 }: KloetzchenWorldViewProps) {
   const variant = variantProp ?? KLOETZCHEN_VARIANT;
   // HUD-Belegung: eine Ausprägung (z. B. das Dorf, G2 #1967) bringt ihre eigene mit; sonst die von Klötzchenland.
@@ -3771,6 +3834,66 @@ export function KloetzchenWorldView({
     };
   }, [kreislaufBridge]);
 
+  // --- Weltgegenstände (Item-System A2, #2039): Beute am Boden, Magnet, Aufheben über den Raum ---
+  const roomForItemsRef = useRef(roomState);
+  roomForItemsRef.current = roomState;
+  const youItemsRef = useRef(roomState?.you ?? 'lokal');
+  youItemsRef.current = roomState?.you ?? 'lokal';
+  const ownColorRef = useRef<string>(FIGURE_COLORS[playerFigure.top.color] ?? '#f2c84b');
+  ownColorRef.current = FIGURE_COLORS[playerFigure.top.color] ?? '#f2c84b';
+  useEffect(() => {
+    if (!kreislaufBridge || !connection?.onWorldItems) return;
+    const view = new WorldItemsView();
+    const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const colors = new Map(KLOETZCHEN_ITEMS.map((i) => [i.id as string, i.icon.kind === 'swatch' ? i.icon.color : '#8a6a48']));
+    const fx = new WorldItemsFx({
+      colorOf: (item) => colors.get(item) ?? '#8a6a48',
+      ownerColorOf: (id) => {
+        if (id === youItemsRef.current) return ownColorRef.current;
+        let h = 0;
+        for (let i = 0; i < id.length; i += 1) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+        return FIGURE_COLORS[h % FIGURE_COLORS.length] ?? null;
+      },
+      calm,
+    });
+    const bridge: ItemsBridge = {
+      view,
+      fx,
+      send: (m) => connection.send(m),
+      viewer: () => {
+        const room = roomForItemsRef.current?.room;
+        // Öffentlich heißt: kein gemeinsamer Kreis, Dritte dürfen spät mitnehmen; im privaten Raum ist der Raum der Kreis.
+        const publicWorld = room ? room.lobby.isPublic !== false || Boolean(room.tavern) || Boolean(room.dorf) : true;
+        return { id: youItemsRef.current, group: publicWorld ? null : 'raum', publicWorld };
+      },
+      awaiting: [],
+      onBooked: (item, count) => {
+        if (!(ITEM_KEYS as readonly string[]).includes(item) || count < 1) return;
+        kreislaufBridge.onChange(collectDrops(kreislaufBridge.stateRef.current, [{ item: item as (typeof ITEM_KEYS)[number], count }]));
+        onSound?.('stein-setzen', { volume: 0.5 });
+      },
+    };
+    kreislaufBridge.fx.group.add(fx.group);
+    const stop = connection.onWorldItems((message) => {
+      view.selfId = youItemsRef.current;
+      const out = view.receive(message, performance.now());
+      for (const it of message.appear ?? []) {
+        if (it.ownerId === youItemsRef.current) bridge.awaiting = bridge.awaiting.filter((a) => a.item !== it.item);
+      }
+      for (const b of out.booked) bridge.onBooked(b.item, b.count);
+    });
+    kreislaufBridge.items = bridge;
+    return () => {
+      stop();
+      kreislaufBridge.items = null;
+      kreislaufBridge.fx.group.remove(fx.group);
+      fx.dispose();
+      view.clear();
+      // Beute, die noch nicht erschien, nicht verlieren.
+      for (const a of bridge.awaiting) bridge.onBooked(a.item, a.count);
+    };
+  }, [kreislaufBridge, connection, onSound]);
+
   const [hud, setHud] = useState<KloetzchenHudSnapshot>({
     deltaCount: doc.deltas.length,
     clip: 'stehen',
@@ -3844,9 +3967,10 @@ export function KloetzchenWorldView({
     if (!mapBounds) return [];
     const out: MinimapPoint[] = mapOrte.map((o) => ({ id: o.id, kind: o.kind, x: o.x, z: o.z }));
     if (waypoint) out.push({ id: 'wegpunkt', kind: 'target', x: waypoint.x, z: waypoint.z });
+    for (const o of hud.others ?? []) out.push({ id: `mit-${o.id}`, kind: 'player', x: o.x, z: o.z });
     out.push({ id: 'ich', kind: 'self', x: hud.pos[0], z: hud.pos[2] });
     return out;
-  }, [mapBounds, mapOrte, waypoint, hud.pos]);
+  }, [mapBounds, mapOrte, waypoint, hud.pos, hud.others]);
   // Nur Orte im Ausschnitt: sonst klebten sie am Kartenrand und zeigten eine falsche Lage. Ich und der Wegpunkt bleiben immer (am Rand = Richtung).
   const clipPoints = (points: readonly MinimapPoint[], bounds: typeof mapBounds): MinimapPoint[] =>
     bounds ? [...imAusschnitt(points.filter((p) => p.kind !== 'self' && p.kind !== 'target'), bounds), ...points.filter((p) => p.kind === 'self' || p.kind === 'target')] : [];
@@ -3871,6 +3995,11 @@ export function KloetzchenWorldView({
   const tableState = tableGame && tableStatus ? tableStatus(tableGame.game) : null;
 
   const actionTriggerRef = useRef<KloetzchenActions | null>(null);
+  const padContextRef = useRef(false);
+  /** Führt die Kontexthandlung aus (LT „Benutzen“); gesetzt weiter unten, wo die Anlässe bekannt sind. */
+  const contextRunRef = useRef<() => void>(() => undefined);
+  /** Erste Handlung des Tiers bzw. Bewohners vor der Figur (aus dem Anlass „leben“). */
+  const lifePrimaryRef = useRef<(() => void) | null>(null);
   // Sitzen, Lagerfeuer und Tafel (L5 #1872)
   const platzOn = useMemo(() => platzEnabled(), []);
   const [sitzt, setSitzt] = useState(false);
@@ -4273,6 +4402,189 @@ export function KloetzchenWorldView({
     },
     [kisteOpenKey, kistenNet, kreislaufBridge, kisteRefusal, handleDocumentChanged],
   );
+  // --- Eigene Kiste (Item-System A2, #2039): persönlich, nur der Besitzer, verfällt nie; auch allein und im Raum ---
+  const [eigeneOpen, setEigeneOpen] = useState(false);
+  const [eigeneSlots, setEigeneSlots] = useState<KisteSlots>(() => loadEigeneKiste());
+  const eigeneView = useMemo(() => containerOfEigene(eigeneSlots), [eigeneSlots]);
+  const handleEigeneIntent = useCallback(
+    (intent: HudIntent) => {
+      if (!kreislaufBridge) return;
+      const state = kreislaufBridge.stateRef.current;
+      const r = applyEigeneKiste(eigeneSlots, state.beutel, intent);
+      if (!r.ok) {
+        if (r.reason !== 'empty') kisteRefusal(r.reason);
+        return;
+      }
+      kreislaufBridge.onChange(withBeutel(state, r.beutel));
+      saveEigeneKiste(r.slots);
+      setEigeneSlots(r.slots);
+    },
+    [eigeneSlots, kreislaufBridge, kisteRefusal],
+  );
+  // --- Ablegen und Kreiskiste (Item-System B, #2040): nur im geschlossenen Kreis (privater Raum, Party, Klasse) ---
+  const roomForCircle = roomState?.room ?? null;
+  // Öffentlich ist alles außer einem privaten Raum; ob der Server die Kreiskiste anbietet, zeigt erst sein Stand (`kreisView`).
+  const circleWorld = Boolean(roomForCircle) && roomForCircle!.lobby.isPublic === false && !roomForCircle!.tavern && !roomForCircle!.dorf;
+  const creditBeutel = useCallback(
+    (item: string, count: number) => {
+      if (!kreislaufBridge || count < 1 || !(ITEM_KEYS as readonly string[]).includes(item)) return;
+      kreislaufBridge.onChange(collectDrops(kreislaufBridge.stateRef.current, [{ item: item as (typeof ITEM_KEYS)[number], count }]));
+    },
+    [kreislaufBridge],
+  );
+  const kreisRef = useRef<KreisKisteClient | null>(null);
+  const [kreisView, setKreisView] = useState<ChestView | null>(null);
+  const [kreisOpen, setKreisOpen] = useState(false);
+  useEffect(() => {
+    if (!kreislaufBridge || !connection?.onWorldChest || !circleWorld) return;
+    const client = new KreisKisteClient({
+      send: (m) => connection.send(m),
+      credit: creditBeutel,
+      notice: (text) => showNotice(text, 'info'),
+      grantLog: localStorageGrantLog(),
+    });
+    kreisRef.current = client;
+    const stop = connection.onWorldChest((m: ChestMessage) => {
+      client.receive(m);
+      setKreisView(client.view);
+    });
+    const timer = window.setInterval(() => client.tick(performance.now()), 500);
+    // Stand und offene Anteile anfordern: der erste Stand kam vielleicht, bevor die Bühne zuhörte.
+    connection.send({ type: 'worldChest', op: `s${Math.floor(Math.random() * 36 ** 6).toString(36).padStart(6, '0')}`, action: { act: 'sync' } });
+    return () => {
+      stop();
+      window.clearInterval(timer);
+      client.dispose();
+      kreisRef.current = null;
+      setKreisView(null);
+      setKreisOpen(false);
+    };
+  }, [kreislaufBridge, connection, circleWorld, creditBeutel, showNotice]);
+  const kreisContainer = useMemo(() => containerOfKreis(kreisView), [kreisView]);
+  const handleKreisIntent = useCallback(
+    (intent: HudIntent) => {
+      const client = kreisRef.current;
+      if (!client || !kreislaufBridge) return;
+      const step = kreisStepOf(intent, beutelContainer, kreisContainer);
+      if (!step) return;
+      const now = performance.now();
+      if (step.kind === 'take') {
+        if (!client.take(step.slot, Math.min(step.count, 99), now)) showNotice('Zu viele Züge auf einmal – kurz warten.', 'warning');
+        return;
+      }
+      if (kreisView && !kreisView.you.put) {
+        showNotice('Die Leitung hat die Kreiskiste gesperrt.', 'warning');
+        return;
+      }
+      const count = Math.min(step.count, 99);
+      const state = kreislaufBridge.stateRef.current;
+      const next = client.canSubmit() ? debitBeutel(state.beutel, step.item, count) : null;
+      if (!next) {
+        showNotice(client.canSubmit() ? 'Das ging nicht.' : 'Zu viele Züge auf einmal – kurz warten.', 'warning');
+        return;
+      }
+      // Erst aus dem Beutel, dann der Vorgang; bei Ablehnung kommt die Menge zurück (`KreisKisteClient.receive`).
+      kreislaufBridge.onChange(withBeutel(state, next));
+      client.put(step.item, count, now);
+    },
+    [beutelContainer, kreisContainer, kreisView, kreislaufBridge, showNotice],
+  );
+  const kreisMembers = useMemo(() => (roomForCircle?.members ?? []).filter((m) => m.connected).map((m) => ({ id: m.id, name: m.name })), [roomForCircle?.members]);
+  // Ablegen in die Welt: nur wo der Raum geschlossen ist (zur Laufzeit je Raum, nicht fest); der Server prüft es noch einmal.
+  const dropOn = Boolean(kreislaufBridge?.items) && circleWorld;
+  const dropSpec = useMemo(
+    () =>
+      dropOn
+        ? {
+            label: 'In die Welt ablegen',
+            allowed: (ref: SlotRef) => ref.container === BEUTEL_ID,
+            run: (ref: SlotRef, count: number) => {
+              const bridge = kreislaufBridge;
+              const items = bridge?.items;
+              if (!bridge || !items) return;
+              const stack = beutelContainer.slots[ref.index];
+              if (!stack) return;
+              const n = Math.min(count, stack.count, 99);
+              const state = bridge.stateRef.current;
+              const next = debitBeutel(state.beutel, stack.item, n);
+              if (!next) return;
+              const at = hudPosRef.current;
+              // Erst aus dem Beutel; erscheint der Wurf nicht binnen 3 s (Server lehnt ab), geht er zurück (`awaiting`).
+              bridge.onChange(withBeutel(state, next));
+              items.send({ type: 'worldItemSpawn', items: [{ item: stack.item, count: n, pos: [at[0], at[1] + 0.6, at[2]], src: 'drop' }] });
+              items.awaiting.push({ item: stack.item, count: n, at: performance.now() });
+            },
+          }
+        : undefined,
+    [dropOn, kreislaufBridge, beutelContainer],
+  );
+  // --- Tauschfenster unter Freunden (Item-System C, #2041): nur im geschlossenen Kreis und nur mit Schalter ---
+  const tauschRef = useRef<TauschClient | null>(null);
+  const [tauschView, setTauschView] = useState<TradeView | null>(null);
+  const [tauschOpen, setTauschOpen] = useState(false);
+  useEffect(() => {
+    if (!tradeOn || !kreislaufBridge || !connection?.onWorldTrade || !circleWorld) return;
+    const client = new TauschClient({
+      send: (m) => connection.send(m),
+      credit: creditBeutel,
+      notice: (text) => showNotice(text, 'info'),
+      grantLog: localStorageTradeLog(),
+    });
+    tauschRef.current = client;
+    const stop = connection.onWorldTrade((m: TradeMessage) => {
+      const before = client.view?.trade ?? null;
+      client.receive(m);
+      const now = client.view;
+      setTauschView(now);
+      const t = now?.trade ?? null;
+      // Eine neue Einladung, die Annahme oder das Prüffenster öffnen das Fenster von selbst; Schließen bricht nichts ab.
+      if (t && (!before || before.stage !== t.stage || before.id !== t.id)) setTauschOpen(true);
+      if (!t && before) setTauschOpen(false);
+    });
+    const timer = window.setInterval(() => client.tick(performance.now()), 500);
+    client.sync();
+    return () => {
+      stop();
+      window.clearInterval(timer);
+      client.dispose();
+      tauschRef.current = null;
+      setTauschView(null);
+      setTauschOpen(false);
+    };
+  }, [tradeOn, kreislaufBridge, connection, circleWorld, creditBeutel, showNotice]);
+  const tauschContainer = useMemo(() => containerOfTausch(tauschView?.trade?.mine), [tauschView]);
+  const handleTauschIntent = useCallback(
+    (intent: HudIntent) => {
+      const client = tauschRef.current;
+      if (!client || !kreislaufBridge) return;
+      const step = tauschStepOf(intent, beutelContainer, tauschContainer);
+      if (!step) return;
+      const now = performance.now();
+      const count = Math.min(step.count, 99);
+      if (step.kind === 'withdraw') {
+        if (!client.withdraw(step.item, count, now)) showNotice('Zu viele Züge auf einmal – kurz warten.', 'warning');
+        return;
+      }
+      const state = kreislaufBridge.stateRef.current;
+      const next = client.canSubmit() ? debitBeutel(state.beutel, step.item, count) : null;
+      if (!next) {
+        showNotice(client.canSubmit() ? 'Das ging nicht.' : 'Zu viele Züge auf einmal – kurz warten.', 'warning');
+        return;
+      }
+      // Erst aus dem Beutel, dann der Vorgang; bei Ablehnung kommt die Menge zurück (`TauschClient.receive`).
+      kreislaufBridge.onChange(withBeutel(state, next));
+      client.offer(step.item, count, now);
+    },
+    [beutelContainer, tauschContainer, kreislaufBridge, showNotice],
+  );
+  const reportPerson = useCallback(
+    (id: string) => {
+      connection?.send({ type: 'reportMember', member: id });
+      setReportedPeople((cur) => new Set(cur).add(id));
+      setHiddenPeople((cur) => (cur.has(id) ? cur : toggleHidden(cur, id)));
+    },
+    [connection],
+  );
   // --- Bauwerkzeuge (3.E, #1845): Rahmen, Werkzeug, Vorschau und Verlauf; die Bühne setzt die Zellen nach und nach ---
   const inRoom = Boolean(code);
   const bauSelection = useMemo(() => {
@@ -4389,7 +4701,8 @@ export function KloetzchenWorldView({
       else if (id === 'drehen') {
         if (vorlagenWahl.vorlage) setViertel((q) => (q + 1) % 4);
       } else if (id === 'benutzen') {
-        actionTriggerRef.current?.use();
+        // Kontexttaste (LT, #1964): genau die Handlung, die das Ereignisband gerade anbietet.
+        contextRunRef.current();
       } else if (id === 'werkzeug') {
         if (hudModeRef.current === 'werkzeuge') setBauRadOpen((open) => !open);
       } else if (id === 'ausfuehren' || id === 'rueckgaengig' || id === 'wiederholen' || id === 'aufheben') {
@@ -4417,7 +4730,7 @@ export function KloetzchenWorldView({
     },
     [toggleMode, hasReactions, rememberSpot],
   );
-  const windowOpen = bagOpen || mapOpen || radialOpen || menuOpen || social !== null || kisteOpenKey !== null || bauRadOpen || overlayOpen;
+  const windowOpen = tauschOpen || kreisOpen || eigeneOpen || bagOpen || mapOpen || radialOpen || menuOpen || social !== null || kisteOpenKey !== null || bauRadOpen || overlayOpen;
   useHudKeys({
     spec: hudSpec,
     mode: hudMode,
@@ -4495,6 +4808,42 @@ export function KloetzchenWorldView({
 
   // Zeilen, die stehen bleiben, solange der Anlass besteht: Spieltisch in der Nähe, im Wasser, Bauvorlage in der Hand.
   const { pin } = feed;
+  // Das Ereignisband zeigt bei wenig Platz nur eine angeheftete Zeile: Die Tafel geht dem Sitz-Hinweis vor (E sitzt trotzdem), Aufstehen geht allem vor.
+  const tafelNah = platzOn && Boolean(onOpenPortal) && nahBeiTafel(hud.pos[0], hud.pos[2]);
+  // Sitzplatz in Reichweite: „Hinsetzen“ (L5 #1872); wer sitzt, steht bei der ersten Bewegung von selbst auf.
+  const sitzNah = useMemo(() => (platzOn && !sitzt ? (actionTriggerRef.current?.sitzen.naechster(hud.pos[0], hud.pos[2]) ?? null) : null), [hud.pos, platzOn, sitzt]);
+  // Kontexthandlung (LT „Benutzen“, #1964): der erste Anlass in dieser Reihenfolge; Aufstehen und Absteigen gehen vor, danach der Block im
+  // Fadenkreuz, Tier oder Bewohner, Spieltisch, Portal, Ort, Sitzplatz. Dieselbe Reihenfolge, in der das Band die Knöpfe zeigt.
+  const lifeNow = useMemo(() => {
+    const t = parseLifeTarget(hud.lifeTarget ?? null);
+    return Boolean(t && (t.kind === 'tier' || bewohnerById(t.id)));
+  }, [hud.lifeTarget]);
+  const placeFirst = Boolean(placeHere?.primaryKey && placeInfo?.(placeHere.id)?.actions[0]);
+  const contextKind = useMemo<'sitzen' | 'benutzen' | 'leben' | 'tisch' | 'portal' | 'ort' | null>(() => {
+    if (reitet || sitzt) return 'sitzen';
+    if (hud.useTarget) return 'benutzen';
+    if (lifeNow) return 'leben';
+    if (tableGame && onOpenGame) return 'tisch';
+    if (portalHere && onUsePortal && !tableGame) return 'portal';
+    if (placeHere && !tableGame && !portalHere && placeFirst) return 'ort';
+    if (sitzNah && !tafelNah) return 'sitzen';
+    return null;
+  }, [reitet, sitzt, hud.useTarget, lifeNow, tableGame, onOpenGame, portalHere, onUsePortal, placeHere, placeFirst, sitzNah, tafelNah]);
+  padContextRef.current = contextKind !== null && hudMode !== 'werkzeuge';
+  contextRunRef.current = () => {
+    if (contextKind === 'sitzen') onHudAction('sitzen');
+    else if (contextKind === 'benutzen') actionTriggerRef.current?.use();
+    else if (contextKind === 'leben') lifePrimaryRef.current?.();
+    else if (contextKind === 'tisch' || contextKind === 'portal' || contextKind === 'ort') onHudAction('tisch');
+  };
+  /** Taste im Ereignisband: am Controller trägt nur der Anlass der Kontexttaste „LT“, sonst die Taste der Aktion. */
+  const contextKey = (kind: NonNullable<typeof contextKind>, action: string): string | null => (device === 'gamepad' ? (contextKind === kind ? 'LT' : null) : keyHint(hudSpec, hudMode, action, device));
+  /** Beschriftung: „LT Tür öffnen“ am Controller, sonst „Tür öffnen (O)“. */
+  const contextLabel = (kind: NonNullable<typeof contextKind>, action: string, text: string): string => {
+    const key = contextKey(kind, action);
+    if (!key) return text;
+    return device === 'gamepad' ? `${key} ${text}` : `${text} (${key})`;
+  };
   // Wegpunkt (G2 #1967): Entfernung und Richtung als stehende Zeile; wer ankommt, löscht ihn selbst.
   useEffect(() => {
     if (!waypoint) {
@@ -4521,7 +4870,6 @@ export function KloetzchenWorldView({
       pin('tisch', null);
       return;
     }
-    const key = keyHint(hudSpec, hudMode, 'tisch', device);
     if (roomTables) {
       // Dorf (D2): Tisch = Raum. Platz nehmen betritt die offene Runde dieses Spiels oder legt eine neue an; läuft die Partie, bleibt Zuschauen.
       const watch = tableState?.action === 'watch';
@@ -4530,7 +4878,7 @@ export function KloetzchenWorldView({
       pin('tisch', {
         text: `Tisch: ${tableGame.name}${info ? ` (${info})` : ''}`,
         actions: [
-          { label: key ? `${sit} (${key})` : sit, onPress: () => { rememberSpot(); onSitAtTable?.(tableGame.game); }, data: { 'dorf-tisch-platz': tableGame.game } },
+          { label: contextLabel('tisch', 'tisch', sit), onPress: () => { rememberSpot(); onSitAtTable?.(tableGame.game); }, data: { 'dorf-tisch-platz': tableGame.game } },
           { label: 'Allein spielen', onPress: () => { rememberSpot(); onOpenGame(tableGame.game); }, data: { 'dorf-tisch': tableGame.game } },
         ],
       });
@@ -4539,22 +4887,23 @@ export function KloetzchenWorldView({
     pin('tisch', {
       text: `Spieltisch: ${tableGame.name}`,
       actions: [
-        { label: key ? `Spielen (${key})` : 'Spielen', onPress: () => onOpenGame(tableGame.game), data: { 'dorf-tisch': tableGame.game } },
+        { label: contextLabel('tisch', 'tisch', 'Spielen'), onPress: () => onOpenGame(tableGame.game), data: { 'dorf-tisch': tableGame.game } },
         ...(canOnline ? [{ label: 'Online mit Freunden', onPress: () => onOpenGame(tableGame.game, 'online'), data: { 'dorf-tisch-online': tableGame.game } }] : []),
       ],
     });
-  }, [canOnline, device, hudMode, onOpenGame, onSitAtTable, pin, rememberSpot, roomTables, tableGame, tableState?.action, tableState?.text]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canOnline, device, hudMode, onOpenGame, onSitAtTable, pin, rememberSpot, roomTables, tableGame, tableState?.action, tableState?.text, contextKind]);
   useEffect(() => {
     if (!portalHere || !onUsePortal || tableGame) {
       pin('portal', null);
       return;
     }
-    const key = keyHint(hudSpec, hudMode, 'tisch', device);
     pin('portal', {
       text: `Portal: ${portalHere.name} (${portalHere.text})`,
-      actions: [{ label: key ? `Hindurchgehen (${key})` : 'Hindurchgehen', onPress: () => { rememberSpot(); onUsePortal(portalHere.id); }, data: { 'dorf-portal': portalHere.id } }],
+      actions: [{ label: contextLabel('portal', 'tisch', 'Hindurchgehen'), onPress: () => { rememberSpot(); onUsePortal(portalHere.id); }, data: { 'dorf-portal': portalHere.id } }],
     });
-  }, [device, hudMode, onUsePortal, pin, portalHere, rememberSpot, tableGame]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [device, hudMode, onUsePortal, pin, portalHere, rememberSpot, tableGame, contextKind]);
   useEffect(() => {
     if (!placeHere || tableGame || portalHere) {
       placePrimaryRef.current = null;
@@ -4563,11 +4912,10 @@ export function KloetzchenWorldView({
     }
     const info = placeInfo?.(placeHere.id) ?? null;
     const text = info?.text ?? placeHere.text ?? placeHere.name;
-    const primaryKey = placeHere.primaryKey ? keyHint(hudSpec, hudMode, 'tisch', device) : null;
     const actions = [
       ...(placeHere.emotes ?? []).map((e) => ({ label: e.label, onPress: () => actionTriggerRef.current?.emote(e.id), data: { 'dorf-emote': e.id } })),
       ...(info?.actions ?? []).map((a, i) => ({
-        label: i === 0 && primaryKey ? `${a.label} (${primaryKey})` : a.label,
+        label: i === 0 && placeHere.primaryKey ? contextLabel('ort', 'tisch', a.label) : a.label,
         onPress: () => { rememberSpot(); onPlaceAction?.(placeHere.id, a.id); },
         data: { 'dorf-ort': placeHere.id, 'dorf-ort-aktion': a.id },
       })),
@@ -4575,59 +4923,70 @@ export function KloetzchenWorldView({
     const first = placeHere.primaryKey ? info?.actions[0] : undefined;
     placePrimaryRef.current = first ? () => { rememberSpot(); onPlaceAction?.(placeHere.id, first.id); } : null;
     pin('ort', { text, ...(actions.length > 0 ? { actions } : {}) });
-  }, [device, hudMode, onPlaceAction, pin, placeHere, placeInfo, portalHere, rememberSpot, tableGame]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [device, hudMode, onPlaceAction, pin, placeHere, placeInfo, portalHere, rememberSpot, tableGame, contextKind]);
   // Benutzen (#1843): solange eine Tür, ein Zauntor oder eine Falltür im Blick ist, steht der Knopf im Band.
   useEffect(() => {
     if (!hud.useTarget) {
       pin('benutzen', null);
       return;
     }
-    const key = keyHint(hudSpec, hudMode, 'benutzen', device);
+    // Am Controller steht die Handlung selbst („LT Tür öffnen“), sonst „Benutzen (O)“.
+    const padLine = device === 'gamepad' && contextKind === 'benutzen';
     pin('benutzen', {
       text: hud.useTarget,
-      actions: [{ label: key ? `Benutzen (${key})` : 'Benutzen', onPress: () => actionTriggerRef.current?.use(), data: { 'block-benutzen': '' } }],
+      actions: [{ label: padLine ? contextLabel('benutzen', 'benutzen', hud.useTarget.replace(': ', ' ')) : contextLabel('benutzen', 'benutzen', 'Benutzen'), onPress: () => actionTriggerRef.current?.use(), data: { 'block-benutzen': '' } }],
     });
-  }, [device, hud.useTarget, hudMode, pin]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [device, hud.useTarget, hudMode, pin, contextKind]);
   // Tiere und Bewohner (3.G, #1846): Zeile mit Knöpfen, solange ein Tier vor der Figur ist oder ein Bewohner in Sprechweite.
   useEffect(() => {
     const t = parseLifeTarget(hud.lifeTarget ?? null);
     mountTargetRef.current = null;
+    lifePrimaryRef.current = null;
     if (!t) {
       pin('leben', null);
       return;
     }
     const act = (a: KloetzchenLifeAction) => () => actionTriggerRef.current?.life?.(a);
+    // Die erste Handlung liegt am Controller auf LT („LT Füttern“); die übrigen bleiben Knöpfe im Band.
+    const pad = (text: string) => (device === 'gamepad' && contextKind === 'leben' ? `LT ${text}` : text);
     if (t.kind === 'tier') {
       const tamed = doc.tiere?.tamed[t.id];
       const art = animalKindName(t.animal);
-      const pet = { label: 'Streicheln', onPress: act({ kind: 'tier', id: t.id, action: 'streicheln' }), data: { 'tier-streicheln': t.id } };
+      const petAction = act({ kind: 'tier', id: t.id, action: 'streicheln' });
+      const pet = { label: 'Streicheln', onPress: petAction, data: { 'tier-streicheln': t.id } };
       if (!tamed) {
         const fed = doc.tiere?.fed[t.id];
         const n = fed && fed.by === youId ? fed.n : 0;
         const foods = foodOf(t.animal).map((i) => ITEM_NAMES[i]).join(' oder ');
+        lifePrimaryRef.current = act({ kind: 'tier', id: t.id, action: 'fuettern' });
         pin('leben', {
           text: n > 0 ? `${art} – schon ${n} von ${TAME_FEEDINGS} Mal gefüttert.` : `${art} – mag ${foods}. Füttere es ${TAME_FEEDINGS} Mal, dann ist es dein Freund.`,
-          actions: [{ label: 'Füttern', onPress: act({ kind: 'tier', id: t.id, action: 'fuettern' }), data: { 'tier-fuettern': t.id } }, pet],
+          actions: [{ label: pad('Füttern'), onPress: act({ kind: 'tier', id: t.id, action: 'fuettern' }), data: { 'tier-fuettern': t.id } }, pet],
         });
       } else if (tamed.owner === youId) {
-        const rideKey = keyHint(hudSpec, hudMode, 'sitzen', device);
-        mountTargetRef.current = !reitet && canRideKind(tamed.kind) ? t.id : null;
+        const rideKey = device === 'gamepad' ? (contextKind === 'leben' ? 'LT' : null) : keyHint(hudSpec, hudMode, 'sitzen', device);
+        const canRide = !reitet && canRideKind(tamed.kind);
+        mountTargetRef.current = canRide ? t.id : null;
+        lifePrimaryRef.current = canRide ? act({ kind: 'tier', id: t.id, action: 'aufsteigen' }) : petAction;
         pin('leben', {
           text: `${tamedName(tamed)} (${art}) ${tamed.follow ? 'folgt dir' : 'bleibt hier'}.`,
           actions: [
             ...(!reitet && canRideKind(tamed.kind)
-              ? [{ label: rideKey ? `Aufsteigen (${rideKey})` : 'Aufsteigen', onPress: act({ kind: 'tier', id: t.id, action: 'aufsteigen' }), data: { 'tier-aufsteigen': t.id } }]
+              ? [{ label: rideKey ? (device === 'gamepad' ? `${rideKey} Aufsteigen` : `Aufsteigen (${rideKey})`) : 'Aufsteigen', onPress: act({ kind: 'tier', id: t.id, action: 'aufsteigen' }), data: { 'tier-aufsteigen': t.id } }]
               : []),
             tamed.follow
               ? { label: 'Bleib hier', onPress: act({ kind: 'tier', id: t.id, action: 'bleiben' }), data: { 'tier-bleiben': t.id } }
               : { label: 'Folg mir', onPress: act({ kind: 'tier', id: t.id, action: 'folgen' }), data: { 'tier-folgen': t.id } },
             { label: 'Anderer Name', onPress: act({ kind: 'tier', id: t.id, action: 'name', name: nextNameIndex(tamed.name) }), data: { 'tier-name': t.id } },
-            pet,
+            canRide ? pet : { ...pet, label: pad('Streicheln') },
             { label: 'Freilassen', onPress: act({ kind: 'tier', id: t.id, action: 'freilassen' }), data: { 'tier-frei': t.id } },
           ],
         });
       } else {
-        pin('leben', { text: `${tamedName(tamed)} (${art}) hat schon ein Zuhause.`, actions: [pet] });
+        lifePrimaryRef.current = petAction;
+        pin('leben', { text: `${tamedName(tamed)} (${art}) hat schon ein Zuhause.`, actions: [{ ...pet, label: pad('Streicheln') }] });
       }
       return;
     }
@@ -4636,40 +4995,38 @@ export function KloetzchenWorldView({
       pin('leben', null);
       return;
     }
+    lifePrimaryRef.current = act({ kind: 'bewohner', id: b.id, action: 'reden' });
     pin('leben', {
       text: b.name,
       actions: [
-        { label: 'Reden', onPress: act({ kind: 'bewohner', id: b.id, action: 'reden' }), data: { 'bewohner-reden': b.id } },
+        { label: pad('Reden'), onPress: act({ kind: 'bewohner', id: b.id, action: 'reden' }), data: { 'bewohner-reden': b.id } },
         ...b.trades.map((tr) => ({ label: tauschText(tr, ITEM_NAMES), onPress: act({ kind: 'bewohner', id: b.id, action: 'tauschen', trade: tr.id }), data: { 'bewohner-tausch': tr.id } })),
         { label: `${b.task.give.count} ${ITEM_NAMES[b.task.give.item]} abgeben`, onPress: act({ kind: 'bewohner', id: b.id, action: 'abgeben' }), data: { 'bewohner-abgeben': b.id } },
       ],
     });
-  }, [actionTriggerRef, device, doc.tiere, hud.lifeTarget, hudMode, pin, reitet, youId]);
-  // Das Ereignisband zeigt bei wenig Platz nur eine angeheftete Zeile: Die Tafel geht dem Sitz-Hinweis vor (E sitzt trotzdem), Aufstehen geht allem vor.
-  const tafelNah = platzOn && Boolean(onOpenPortal) && nahBeiTafel(hud.pos[0], hud.pos[2]);
-  // Sitzplatz in Reichweite: „Hinsetzen“ (L5 #1872); wer sitzt, steht bei der ersten Bewegung von selbst auf.
-  const sitzNah = useMemo(() => (platzOn && !sitzt ? (actionTriggerRef.current?.sitzen.naechster(hud.pos[0], hud.pos[2]) ?? null) : null), [hud.pos, platzOn, sitzt]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [actionTriggerRef, device, doc.tiere, hud.lifeTarget, hudMode, pin, reitet, youId, contextKind]);
   useEffect(() => {
-    const key = keyHint(hudSpec, hudMode, 'sitzen', device);
     if (reitet) {
       pin('sitzen', {
         text: `Du reitest auf deinem ${animalKindName(reitet)}.`,
-        actions: [{ label: key ? `Absteigen (${key})` : 'Absteigen', onPress: () => actionTriggerRef.current?.life?.({ kind: 'tier', id: '', action: 'absteigen' }), data: { 'tier-absteigen': '' } }],
+        actions: [{ label: contextLabel('sitzen', 'sitzen', 'Absteigen'), onPress: () => actionTriggerRef.current?.life?.({ kind: 'tier', id: '', action: 'absteigen' }), data: { 'tier-absteigen': '' } }],
       });
     } else if (sitzt) {
       pin('sitzen', {
         text: 'Du sitzt. Bewegen oder Springen zum Aufstehen.',
-        actions: [{ label: key ? `Aufstehen (${key})` : 'Aufstehen', onPress: () => actionTriggerRef.current?.sitzen.umschalten(), data: { 'platz-aufstehen': '' } }],
+        actions: [{ label: contextLabel('sitzen', 'sitzen', 'Aufstehen'), onPress: () => actionTriggerRef.current?.sitzen.umschalten(), data: { 'platz-aufstehen': '' } }],
       });
     } else if (sitzNah && !tafelNah) {
       pin('sitzen', {
         text: sitzNah.art === 'bank' ? 'Eine Bank – setz dich dazu.' : 'Ein Baumstumpf zum Ausruhen.',
-        actions: [{ label: key ? `Hinsetzen (${key})` : 'Hinsetzen', onPress: () => actionTriggerRef.current?.sitzen.umschalten(), data: { 'platz-sitz': sitzNah.id } }],
+        actions: [{ label: contextLabel('sitzen', 'sitzen', 'Hinsetzen'), onPress: () => actionTriggerRef.current?.sitzen.umschalten(), data: { 'platz-sitz': sitzNah.id } }],
       });
     } else {
       pin('sitzen', null);
     }
-  }, [device, hudMode, pin, reitet, sitzNah, sitzt, tafelNah]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [device, hudMode, pin, reitet, sitzNah, sitzt, tafelNah, contextKind]);
   // Treffpunkt-Tafel auf dem Marktplatz (L5 #1872): fester Satz mit der Zahl der Anwesenden und feste Knöpfe.
   useEffect(() => {
     if (!tafelNah) return;
@@ -4819,6 +5176,9 @@ export function KloetzchenWorldView({
         ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Raum verlassen', onSelect: onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
       ];
   const worldItems: WorldMenuItem[] = [
+    ...(kreislaufBridge && tauschView ? [{ id: 'tauschen', label: 'Tauschen', hint: 'Mit einem Freund im Raum tauschen: ihr legt beide etwas hinein und bestätigt zweimal', onSelect: () => setTauschOpen(true), attrs: { 'data-action': 'tauschen' } }] : []),
+    ...(kreislaufBridge && kreisView ? [{ id: 'kreis-kiste', label: 'Kreiskiste', hint: 'Gemeinsam mit allen im Raum: Verlauf, Rollen, aufteilen', onSelect: () => setKreisOpen(true), attrs: { 'data-action': 'kreis-kiste' } }] : []),
+    ...(kreislaufBridge ? [{ id: 'eigene-kiste', label: 'Eigene Kiste', hint: 'Dein Fach: nur du kommst heran, nichts verfällt', onSelect: () => setEigeneOpen(true), attrs: { 'data-action': 'eigene-kiste' } }] : []),
     ...(!variant.lobby
       ? [
           { id: 'place-block', label: 'Setzen', hint: 'Block vor die Figur setzen', disabled: !canBuildHere, onSelect: () => actionTriggerRef.current?.interact('place'), attrs: { 'data-action': 'place-block' } },
@@ -4983,6 +5343,7 @@ export function KloetzchenWorldView({
           onSelectSlot={setSelectedSlot}
           onNotice={showNotice}
           actionTriggerRef={actionTriggerRef}
+          padContextRef={padContextRef}
           reaction={reaction}
           daySync={daySync}
           wetterAnzeigeRef={wetterRef}
@@ -5139,6 +5500,77 @@ export function KloetzchenWorldView({
               }}
             />
           )}
+          {tauschOpen && kreislaufBridge && tauschView && (() => {
+            const t = tauschView.trade;
+            const client = tauschRef.current;
+            const stamp = () => performance.now();
+            if (!t || t.stage === 'invite') {
+              return (
+                <TauschLobby
+                  view={tauschView}
+                  members={kreisMembers}
+                  ownId={youItemsRef.current}
+                  onInvite={(id) => client?.invite(id, stamp())}
+                  onAccept={() => client?.accept(stamp())}
+                  onDecline={() => client?.decline(stamp())}
+                  onCancel={() => client?.cancel(stamp())}
+                  onReport={reportPerson}
+                  onClose={() => setTauschOpen(false)}
+                />
+              );
+            }
+            if (t.stage === 'review') {
+              return <TauschReview view={tauschView} onConfirm={() => client?.confirm(stamp())} onCancel={() => client?.cancel(stamp())} onClose={() => setTauschOpen(false)} />;
+            }
+            return (
+              <ContainerWindow
+                title={`Tauschen mit ${t.partner.name}`}
+                spec={hudSpec}
+                containers={[
+                  { container: beutelContainer, label: 'Beutel', emptyText: 'Beutel leer.' },
+                  { container: tauschContainer, label: 'Mein Angebot', emptyText: 'Lege etwas aus dem Beutel hinein.' },
+                ]}
+                onIntent={handleTauschIntent}
+                onClose={() => setTauschOpen(false)}
+              >
+                <TauschEdit view={tauschView} onConfirm={() => client?.confirm(stamp())} onCancel={() => client?.cancel(stamp())} onReport={reportPerson} />
+              </ContainerWindow>
+            );
+          })()}
+          {kreisOpen && kreislaufBridge && kreisView && (
+            <ContainerWindow
+              title="Kreiskiste"
+              spec={hudSpec}
+              containers={[
+                { container: beutelContainer, label: 'Beutel', emptyText: 'Beutel leer – halte Abbauen auf Bäumen und Steinen.' },
+                { container: kreisContainer, label: 'Kreiskiste', emptyText: 'Noch leer – lege etwas für alle im Raum hinein.' },
+              ]}
+              onIntent={handleKreisIntent}
+              onClose={() => setKreisOpen(false)}
+            >
+              <KreisKistePanel
+                view={kreisView}
+                members={kreisMembers}
+                ownId={youItemsRef.current}
+                onConfig={(config) => kreisRef.current?.setConfig(config, performance.now())}
+                onRole={(member, role) => kreisRef.current?.setRole(member, role, performance.now())}
+                onSplit={(slot) => kreisRef.current?.split(slot, performance.now())}
+              />
+            </ContainerWindow>
+          )}
+          {eigeneOpen && kreislaufBridge && (
+            <ContainerWindow
+              title="Eigene Kiste"
+              spec={hudSpec}
+              containers={[
+                { container: beutelContainer, label: 'Beutel', emptyText: 'Beutel leer – halte Abbauen auf Bäumen und Steinen.' },
+                { container: eigeneView, label: 'Eigene Kiste', emptyText: 'Noch leer – nur du kannst hier etwas aufbewahren, nichts verfällt.' },
+              ]}
+              onIntent={handleEigeneIntent}
+              onClose={() => setEigeneOpen(false)}
+              {...(dropSpec ? { drop: dropSpec } : {})}
+            />
+          )}
           {sammelbuch && <CollectionBook book={sammelbuch} onClose={() => setBookOpen(false)} />}
           {bagOpen && (
             <ContainerWindow
@@ -5154,6 +5586,7 @@ export function KloetzchenWorldView({
               // Im Raum gehen Züge mit der gemeinsamen Kiste an die Raumleitung (H4).
               onIntent={kisteView ? handleKisteIntent : () => undefined}
               onClose={() => setBagOpen(false)}
+              {...(dropSpec ? { drop: dropSpec } : {})}
               hotbar={{ slots: hotbarSlots, label: HOTBAR?.label ?? '', selected: selectedSlot, onSelect: setSelectedSlot, onAssign: assignSlot, hideCounts: !kreislaufBridge }}
               {...(kisteView
                 ? {}

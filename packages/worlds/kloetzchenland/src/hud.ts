@@ -215,6 +215,22 @@ export const KISTE_SIZE = 12;
 /** Kiste als Block (3.C, #1843): je Kisten-Position ein Behälter mit 9 Plätzen und höchstens 99 je Platz (`maxStack`). */
 export const KISTENBLOCK_ID = 'kistenblock';
 export const KISTENBLOCK_SIZE = 9;
+/** Eigene Kiste (Item-System A2, #2039): persönlich, nur der Besitzer, Inhalt verfällt nie; 18 Plätze, `authority: 'local'`. */
+export const EIGENE_KISTE_ID = 'eigene-kiste';
+export const EIGENE_KISTE_SIZE = 18;
+/**
+ * Kreiskiste (Item-System B, #2040): gemeinsamer Behälter des geschlossenen Kreises (privater Raum, Party, Klasse), vom Server
+ * gebucht (`packages/online/src/worldChest.ts`). `authority: 'host'` heißt hier: nicht lokal; der Server bucht, Umlagern geschieht
+ * über `kreisKiste.ts` (Einlegen und Entnehmen als Vorgänge mit Kennung), nie über `consume`/`grant` vom Gast.
+ */
+export const KREIS_KISTE_ID = 'kreis-kiste';
+export const KREIS_KISTE_SIZE = 18;
+/**
+ * Ablage des Tauschfensters (Item-System C, #2041): zeigt nur das eigene Angebot, gebucht vom Server (`worldTrade.ts`); gilt nur
+ * im geschlossenen Kreis und nur mit Schalter `welten-tausch`.
+ */
+export const TAUSCH_ABLAGE_ID = 'tausch-ablage';
+export const TAUSCH_ABLAGE_SIZE = 6;
 
 export const KLOETZCHEN_HUD: HudSpec = {
   world: 'kloetzchenland',
@@ -228,6 +244,9 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { id: BEUTEL_ID, label: 'Beutel', form: 'pouch', size: KLOETZCHEN_ITEMS.length, authority: 'local' },
     { id: KISTE_ID, label: 'Gemeinsame Kiste', form: 'grid', size: KISTE_SIZE, authority: 'host' },
     { id: KISTENBLOCK_ID, label: 'Kiste', form: 'grid', size: KISTENBLOCK_SIZE, authority: 'host' },
+    { id: EIGENE_KISTE_ID, label: 'Eigene Kiste', form: 'grid', size: EIGENE_KISTE_SIZE, authority: 'local' },
+    { id: KREIS_KISTE_ID, label: 'Kreiskiste', form: 'grid', size: KREIS_KISTE_SIZE, authority: 'host' },
+    { id: TAUSCH_ABLAGE_ID, label: 'Mein Angebot', form: 'grid', size: TAUSCH_ABLAGE_SIZE, authority: 'host' },
   ],
   hotbars: [
     {
@@ -248,8 +267,8 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { id: 'bag', label: 'Beutel', verb: 'Beutel', icon: { kind: 'glyph', name: 'rucksack' }, group: 'inventory' },
     { id: 'mode', label: 'Laufen oder Bauen', verb: 'Modus', icon: { kind: 'glyph', name: 'kreislauf' }, group: 'view' },
     { id: 'drehen', label: 'Vorlage drehen', verb: 'Drehen', icon: { kind: 'glyph', name: 'wiederholen' }, group: 'build', prompt: true },
-    // Benutzen (#1843): Tür, Zauntor und Falltür öffnen und schließen. Steht im Ereignisband, sobald man auf so einen Block
-    // schaut; dazu Rechtsklick auf den Block, `O`, am Controller A (beim Blick auf den Block, sonst Springen) bzw. Select.
+    // Benutzen (#1843, Kontexttaste #1964): Tür, Zauntor, Falltür, Kiste, Hinsetzen, Tischspiel, Tier und Bewohner. Das Ereignisband
+    // bietet die Handlung an, sobald sie möglich ist; am Controller löst LT genau diese aus (sonst setzt LT), auf der Tastatur `O`.
     { id: 'benutzen', label: 'Benutzen', verb: 'Benutzen', icon: { kind: 'glyph', name: 'hand' }, group: 'use', prompt: true },
     // Bauwerkzeuge (3.E, #1845): nur im Modus „Großbauen“ (Schalter `?bauen=1`); Knöpfe stehen im Ereignisband.
     { id: 'werkzeug', label: 'Bauwerkzeug wählen', verb: 'Werkzeug', icon: { kind: 'glyph', name: 'winkel' }, group: 'build', prompt: true },
@@ -260,23 +279,24 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { id: 'tisch', label: 'Tischspiel öffnen', verb: 'Tischspiel', icon: { kind: 'glyph', name: 'wuerfel' }, group: 'social', prompt: true },
     { id: 'sitzen', label: 'Hinsetzen oder aufstehen', verb: 'Hinsetzen', icon: { kind: 'glyph', name: 'flamme' }, group: 'social', prompt: true },
     { id: 'radial', label: 'Reaktionen', verb: 'Reaktionen', icon: { kind: 'glyph', name: 'winken' }, group: 'social' },
+    // Karte (#1964): Select (Grundbelegung) und `M` öffnen die große Karte, die Minikarte antippen ebenso.
+    { id: 'map', label: 'Karte', verb: 'Karte', icon: { kind: 'glyph', name: 'landkarte' }, group: 'view' },
     { id: 'menu', label: 'Weltmenü', verb: 'Menü', icon: { kind: 'glyph', name: 'menue' }, group: 'menu' },
   ],
-  // Belegung (H2 #1805): `B` Beutel, `C` (und `K`) Modus, `G` Reaktionen, `R` bleibt Setzen; die Vorlage dreht `V` (früher `R`,
-  // das dreifach belegt war: Setzen, Reaktionen, Drehen). `X` und Gamepad-X sind der Hecht (Bewegung hat Vorrang, #1822),
-  // Abbauen liegt am Controller auf RT, Setzen auf LT. Am Controller bedient das Steuerkreuz das HUD (`dpad: 'hud'`):
-  // hoch Modus, runter Reaktionen, links Drehen (Modus „bauen“) bzw. Hinsetzen (Modus „laufen“, L5), rechts Tischspiel.
+  // Belegung (H2 #1805, einheitlicher Controller #1964): `B` Beutel, `C` (und `K`) Modus, `G` Reaktionen, `R` bleibt Setzen; die Vorlage
+  // dreht `V` (früher `R`, das dreifach belegt war: Setzen, Reaktionen, Drehen). `X` und Gamepad-X sind der Hecht (Bewegung hat
+  // Vorrang, #1822). Controller wie in allen Welten: A Springen, B Ducken, X Hecht, Y Beutel, RT Abbauen, LT Benutzen (Anlass im
+  // Ereignisband, sonst Setzen), Select Karte, Steuerkreuz (`dpad: 'hud'`) hoch Modus, runter Reaktionen, links Drehen (nur „bauen“),
+  // rechts frei. Hinsetzen und Tischspiel liegen auf LT, solange sie möglich sind; auf der Tastatur bleiben `E` und `T`.
   bindings: [
     { action: 'mode', device: 'keyboard', input: 'key:KeyK' },
     { action: 'drehen', device: 'keyboard', input: 'key:KeyV', modes: ['bauen'] },
     { action: 'drehen', device: 'gamepad', input: 'pad:dpad-left', modes: ['bauen'] },
     { action: 'benutzen', device: 'keyboard', input: 'key:KeyO' },
-    { action: 'benutzen', device: 'gamepad', input: 'pad:select', modes: ['laufen', 'bauen'] },
     { action: 'tisch', device: 'keyboard', input: 'key:KeyT' },
-    { action: 'tisch', device: 'gamepad', input: 'pad:dpad-right', modes: ['laufen', 'bauen'] },
     // Großbauen (3.E, #1845): N Werkzeugrad, L ausführen, U rückgängig, H wiederholen, Rücktaste hebt den Rahmen auf.
-    // Controller: Steuerkreuz runter Werkzeugrad, rechts ausführen, links rückgängig, Select wiederholen, B hebt auf
-    // (Setzen bleibt auf LT); Ecken setzt „Setzen“ (Rechtsklick, R, LT, Daumenknopf, VR B).
+    // Controller (eigener Modus, Ausnahme in `hudContractChecks`): Steuerkreuz runter Werkzeugrad, rechts ausführen, links rückgängig,
+    // Select wiederholen, B hebt auf (Zurück-Bedeutung passt); Setzen bleibt auf LT (`noContext`); Ecken setzt „Setzen“ (Rechtsklick, R, LT, Daumenknopf, VR B).
     { action: 'werkzeug', device: 'keyboard', input: 'key:KeyN', modes: ['werkzeuge'] },
     { action: 'ausfuehren', device: 'keyboard', input: 'key:KeyL', modes: ['werkzeuge'] },
     { action: 'rueckgaengig', device: 'keyboard', input: 'key:KeyU', modes: ['werkzeuge'] },
@@ -287,20 +307,17 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { action: 'rueckgaengig', device: 'gamepad', input: 'pad:dpad-left', modes: ['werkzeuge'] },
     { action: 'wiederholen', device: 'gamepad', input: 'pad:select', modes: ['werkzeuge'] },
     { action: 'aufheben', device: 'gamepad', input: 'pad:b', modes: ['werkzeuge'] },
-    // Sitzplätze am Lagerfeuer (L5 #1872): `E`, am Controller Steuerkreuz links (im Modus „bauen“ dreht es die Vorlage).
+    // Sitzplätze am Lagerfeuer (L5 #1872): `E`, am Controller über LT „Benutzen“.
     { action: 'sitzen', device: 'keyboard', input: 'key:KeyE' },
-    { action: 'sitzen', device: 'gamepad', input: 'pad:dpad-left', modes: ['laufen'] },
   ],
-  // Karte (G4 #1969): Die Minikarte rund um die eigene Lage öffnet beim Antippen die große Karte. Eine eigene Taste (`M`) gibt es hier
-  // nicht, weil am Controller keine Taste mehr frei ist (LB/RB wählen Blöcke, Select und das Steuerkreuz sind belegt); mit
-  // R3 schaltet der Controller den Zeiger ein und tippt die Karte an.
+  // Karte (G4 #1969, #1964): Die Minikarte rund um die eigene Lage öffnet beim Antippen die große Karte; Select und `M` öffnen sie ebenso.
   // Drei Daumenknöpfe je Modus (wie die Bühne vor der HUD-Aufstellung): „laufen“ Springen, Hecht, Abbauen; „bauen“
   // Springen, Setzen, Abbauen. Tischspiel und Drehen stehen als Knopf im Ereignisband, sobald sie möglich sind.
   modes: [
     { id: 'laufen', label: 'Laufen', hotbar: 'leiste', touchActions: ['jump', 'hecht', 'use'], pointer: 'locked', crosshair: 'dot', dpad: 'hud' },
     { id: 'bauen', label: 'Bauen', hotbar: 'leiste', touchActions: ['jump', 'secondary', 'use'], pointer: 'locked', crosshair: 'dot', dpad: 'hud' },
     // Großbauen (3.E, #1845): „Setzen“ setzt die Ecken des Rahmens bzw. das Ziel der Kopie; erreichbar nur mit Schalter.
-    { id: 'werkzeuge', label: 'Großbauen', hotbar: 'leiste', touchActions: ['jump', 'secondary', 'use'], pointer: 'locked', crosshair: 'target', dpad: 'hud' },
+    { id: 'werkzeuge', label: 'Großbauen', hotbar: 'leiste', touchActions: ['jump', 'secondary', 'use'], pointer: 'locked', crosshair: 'target', dpad: 'hud', noContext: true },
   ],
   // Handy hoch (G4 #1969): Das Ziel steht links unter der Ortsanzeige (die Minikarte liegt rechts daneben), die Knopfsäule rechts rückt
   // eng zusammen (Reaktionen, Modus, Beutel mit je 8 px Abstand), damit das Ereignisband auch bei großen Knöpfen und Schrift Platz behält.
@@ -331,7 +348,10 @@ export const KLOETZCHEN_HUD: HudSpec = {
   menu: { sections: ['back', 'view', 'layout', 'room', 'restart', 'world'] },
   // Schnellverschieben zwischen Beutel und gemeinsamer Kiste (nur im Raum sichtbar); allein legt „Rüberlegen“ auf die Leiste.
   transfer: [
-    { from: BEUTEL_ID, to: [KISTE_ID, KISTENBLOCK_ID] },
+    { from: BEUTEL_ID, to: [KISTE_ID, KISTENBLOCK_ID, EIGENE_KISTE_ID, KREIS_KISTE_ID, TAUSCH_ABLAGE_ID] },
+    { from: TAUSCH_ABLAGE_ID, to: [BEUTEL_ID] },
+    { from: KREIS_KISTE_ID, to: [BEUTEL_ID] },
+    { from: EIGENE_KISTE_ID, to: [BEUTEL_ID] },
     { from: KISTE_ID, to: [BEUTEL_ID] },
     { from: KISTENBLOCK_ID, to: [BEUTEL_ID] },
   ],

@@ -2,7 +2,7 @@ import { Icon, KnsDialog, KnsSection, useInputIntent } from '@brett-und-blatt/ui
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { LayoutPicker } from './LayoutPicker';
-import { WORLD_MENU_TITLES, sortMenuSections, type WorldMenuSectionKind } from './light';
+import { WORLD_MENU_TITLES, padKeyRows, sortMenuSections, type PadRow, type WorldMenuSectionKind } from './light';
 import { useHud } from './HudRoot';
 import { useHudPrefs } from './prefsStore';
 import { modalOpen } from './useHudPad';
@@ -176,9 +176,13 @@ export interface WorldMenuDialogProps {
 /** Das Fenster des Weltmenüs (auch allein für die Schauseite). */
 export function WorldMenuDialog({ title, subtitle, onBack, backLabel = 'Zurück', sections, layout = true, onClose }: WorldMenuDialogProps) {
   const [prefs, setPrefs] = useHudPrefs();
+  const { spec, mode } = useHud();
+  // Seite „Tasten“ (#1964): die Controller-Belegung der Welt, aus der HudSpec erzeugt (nur in Welten mit `HudRoot`).
+  const padRows = spec && mode !== undefined ? padKeyRows(spec, mode) : [];
   const all: WorldMenuSection[] = [
     { id: 'back', items: [{ id: 'back', label: backLabel, hint: 'Welt verlassen', onSelect: onBack, attrs: { 'data-hud-menu-back': '' } }] },
     ...sections.filter((s) => s.id !== 'back' && (s.items.length > 0 || s.id === 'layout')),
+    ...(padRows.length > 0 && !sections.some((s) => s.id === 'keys') ? [{ id: 'keys', items: [{ id: 'keys', label: 'Tasten', content: <PadKeysList rows={padRows} /> }] }] : []),
   ];
   if (layout && !all.some((s) => s.id === 'layout')) all.push({ id: 'layout', items: [] });
   const ordered = sortMenuSections(all);
@@ -196,6 +200,26 @@ export function WorldMenuDialog({ title, subtitle, onBack, backLabel = 'Zurück'
         </KnsSection>
       ))}
     </KnsDialog>
+  );
+}
+
+/** Controller-Belegung der Welt als Liste (Steuerkreuz wandert zeilenweise, B schließt das Menü). */
+function PadKeysList({ rows }: { rows: readonly PadRow[] }) {
+  return (
+    <ul className="hud-padkeys" role="list" aria-label="Tasten am Controller" data-hud-padkeys="">
+      {rows.map((row) => (
+        <li key={`${row.key}-${row.verb}`} className="kns-row hud-menu-row hud-menu-info hud-padkeys-row" tabIndex={0} data-hud-padkey={row.key} aria-label={`${row.key}: ${row.verb}`}>
+          <kbd className="hud-key" aria-hidden="true">
+            {row.key}
+          </kbd>
+          <span className="kns-row-text">
+            <span className="kns-row-label" aria-hidden="true">
+              {row.verb}
+            </span>
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

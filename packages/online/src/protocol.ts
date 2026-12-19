@@ -1,5 +1,8 @@
 import { parsePushSubscription, type ParsePushOptions, type PushSubscriptionData } from './push';
 import type { ClassChatEntry } from './chatBlocks';
+import { CHEST_OP_PATTERN, CHEST_ROLES, cleanChestConfig, isChestCount, isChestItem, type ChestConfig, type ChestGrant, type ChestLogEntry, type ChestResult, type ChestRole, type ChestSlot } from './worldChest';
+import { TRADE_OP_PATTERN, isTradeGrantId, type TradeResult, type TradeView } from './worldTrade';
+import { isWorldItemCount, isWorldItemKind, cleanWorldItemPos, WORLD_ITEM_OP_PATTERN, WORLD_ITEM_SOURCES, isWorldItemId, type WorldItem, type WorldItemGone, type WorldItemResult, type WorldItemSource } from './worldItems';
 import { sanitizeCustomCardCatalog } from '@brett-und-blatt/engine';
 import type { BotLevel, ClockReading, CustomCardCatalog, Forfeit, GameEvent, Options, ReplayData, Result, SeatId, TimePresetId } from '@brett-und-blatt/engine';
 
@@ -300,7 +303,62 @@ export type ClientMessage =
   // Echtzeit-Welten (#1616): Teilnahme, gedrosselter WebSocket-Rückfall (<= 10 Hz) neben WebRTC RtcMesh.
   | { type: 'world'; on: boolean }
   | { type: 'worldPose'; packet: string }
-  | { type: 'worldEvent'; payload: string; to?: string };
+  | { type: 'worldEvent'; payload: string; to?: string }
+  /**
+   * Weltgegenstände (Item-System A1, #2038): Beute melden, die der Absender gerade abgebaut oder gefunden hat (`src` `mine`/`find`;
+   * `drop` = selbst abgelegt, nicht im Dorf und in öffentlichen Welten). Erbeuter und Kreis setzt der Server, nie der Client.
+   * Höchstens 8 Einträge je Nachricht, Lage `[x, y, z]` nahe beim Absender.
+   */
+  | { type: 'worldItemSpawn'; items: { item: string; count: number; pos: [number, number, number]; src: WorldItemSource }[] }
+  /** Weltgegenstände: einen Gegenstand aufheben. `op` ist die Vorgangs-Kennung (Wiederholung mit gleicher Kennung bucht nichts doppelt). */
+  | { type: 'worldItemPickup'; id: string; op: string }
+  /**
+   * Kreiskiste (Item-System B, #2040), nur in geschlossenen Welt-Räumen (privater Raum, Party, Klasse). `put`: Menge einlegen
+   * (der Client hat sie schon aus dem Beutel genommen und bekommt sie bei Ablehnung zurück); `take`: aus Platz `slot` entnehmen;
+   * `split` (nur Leitung): Stapel gleichmäßig an alle Anwesenden; `role`/`config` (nur Leitung); `ack`: Anteil gutgeschrieben.
+   * `op` ist die Vorgangs-Kennung (Wiederholung bucht nichts doppelt). Nie Freitext.
+   */
+  | { type: 'worldChest'; op: string; action: ChestClientAction }
+  /**
+   * Tauschfenster unter Freunden (Item-System C, #2041), nur in geschlossenen Welt-Räumen und nur mit Schalter `welten-tausch`.
+   * `invite` (an ein Mitglied in der Nähe), `accept`/`decline`, `offer`/`withdraw` (Menge hat der Client vorher aus dem Beutel
+   * genommen bzw. bekommt sie als Anteil zurück), `confirm` (Bereit, danach im Prüffenster endgültig), `cancel`, `ack` (Anteil
+   * gutgeschrieben), `sync`. `op` ist die Vorgangs-Kennung (idempotent). Nie Freitext.
+   */
+  | { type: 'worldTrade'; op: string; action: TradeClientAction };
+
+export type TradeClientAction =
+  | { act: 'invite'; to: string }
+  | { act: 'accept' }
+  | { act: 'decline' }
+  | { act: 'offer'; item: string; count: number }
+  | { act: 'withdraw'; item: string; count: number }
+  | { act: 'confirm' }
+  | { act: 'cancel' }
+  | { act: 'ack'; grant: string }
+  | { act: 'sync' };
+
+export type ChestClientAction =
+  | { act: 'put'; item: string; count: number }
+  | { act: 'take'; slot: number; count: number }
+  | { act: 'split'; slot: number }
+  | { act: 'role'; member: string; role: ChestRole }
+  | { act: 'config'; config: Partial<ChestConfig> }
+  | { act: 'ack'; grant: string }
+  /** Stand und offene Anteile noch einmal schicken (beim Betreten der Welt-Seite). */
+  | { act: 'sync' };
+
+/** Zustand der Kreiskiste für einen Betrachter: Inhalt, Einstellungen, Rollen, Verlauf und seine Rechte. */
+export interface ChestView {
+  slots: (ChestSlot | null)[];
+  config: ChestConfig;
+  roles: Record<string, ChestRole>;
+  log: ChestLogEntry[];
+  you: { put: boolean; take: boolean; host: boolean };
+}
+
+/** Höchstens so viele Gegenstände je `worldItemSpawn`. */
+export const WORLD_ITEM_SPAWN_BATCH = 8;
 
 /** Vermittlungsdaten für WebRTC zwischen zwei Brillen (#351); der Raum liest sie nicht, er reicht sie nur weiter. */
 export type RtcSignal =
@@ -374,6 +432,8 @@ export interface RoomMessage {
   tavern?: true;
   /** Öffentliches Dorf (#1837): gewählte Namen, keine Leitungsrechte über andere, keine Sprache, Welt-Raum mit höchstens 32 Plätzen. */
   dorf?: true;
+  /** Name der Party, aus der der Raum gestartet wurde (#1971): bisher der Name der Party-Leitung (Spitzname, höchstens 16 Zeichen); nur in privaten Räumen, fehlt sonst. */
+  partyName?: string;
   /** Klassendorf (D5 #1906): geschlossener Welt-Raum einer Klasse ohne Sprachchat; `quiet` = „Ruhe bitte“, `closed` = von der Leitung geschlossen. */
   klassendorf?: { quiet?: true; closed?: true };
   /** Als Welt-Raum angelegt (#1669): bis zu 64 Mitglieder, Posen nur an Nahe (#1670); Clients nutzen dort nur den Server-Weg. */
@@ -467,6 +527,27 @@ export type ServerMessage =
   /** Echtzeit-Welten (#1616): gedrosselter WebSocket-Rückfall für Posen und Welt-Ereignisse – nur an Welten-Teilnehmer. */
   | { type: 'worldPose'; from: string; packet: string }
   | { type: 'worldEvent'; from: string; payload: string }
+  /**
+   * Weltgegenstände (Item-System A1, #2038), nur an Welten-Teilnehmer in Welt-Räumen. `full`: Anfangsstand, ersetzt die Liste
+   * (kann in mehreren Nachrichten kommen, nur die erste trägt `full`). `appear`: neu oder in der Menge geändert (gleiche
+   * Kennung = Stapel gewachsen). `gone`: verschwunden (aufgehoben, verfallen, verdrängt, neue Welt). `result`: Antwort auf ein
+   * `worldItemPickup`, nur an den Absender; bei `ok` buchen die Clients die Menge in ihren Beutel (genau einmal je `op`).
+   * `now` ist die Serverzeit; alle Zeiten der Einträge sind Serverzeit. Ältere Clients dürfen die Nachricht übergehen.
+   */
+  | { type: 'worldItems'; now: number; full?: true; appear?: WorldItem[]; gone?: WorldItemGone[]; result?: WorldItemResult }
+  /**
+   * Kreiskiste (Item-System B, #2040), nur an Welten-Teilnehmer geschlossener Welt-Räume. `view`: neuer Stand (an alle bei jeder
+   * Änderung, je Empfänger mit seinen Rechten); `result`: Antwort auf ein `worldChest`, nur an den Absender (bei `ok` mit `take`
+   * buchen die Clients `item`/`count` in ihren Beutel, bei Ablehnung von `put` zurück); `grants`: offene Anteile aus „aufteilen“,
+   * gutschreiben und mit `ack` bestätigen (genau einmal je Kennung).
+   */
+  | { type: 'worldChest'; now: number; view?: ChestView; result?: ChestResult; grants?: ChestGrant[] }
+  /**
+   * Tauschfenster (Item-System C, #2041), nur an Welten-Teilnehmer geschlossener Welt-Räume mit Schalter `welten-tausch`.
+   * `view`: Stand für den Empfänger (laufender Tausch, Rest des Tageslimits, Verlauf aus festen Bausteinen); `result`: Antwort
+   * nur an den Absender; `grants`: Anteile (Rückgabe oder Tauschgut), gutschreiben und mit `ack` bestätigen (genau einmal je Kennung).
+   */
+  | { type: 'worldTrade'; now: number; view?: TradeView; result?: TradeResult; grants?: ChestGrant[] }
   /**
    * Klassenchat aus festen Bausteinen (#1865): neue Nachricht (`entries` mit einem Eintrag) oder bei `history` der
    * Verlauf für Neuankömmlinge (höchstens 50). Nur in geschlossenen Welt-Räumen mit Raumcode, nur an Welten-Teilnehmer.
@@ -670,6 +751,45 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
       return isString(m.payload, WORLD_EVENT_MAX) && m.payload.length > 0 && (m.to === undefined || isString(m.to, 20))
         ? { type: 'worldEvent', payload: m.payload, ...(m.to !== undefined ? { to: m.to } : {}) }
         : null;
+    case 'worldItemSpawn': {
+      if (!Array.isArray(m.items) || m.items.length === 0 || m.items.length > WORLD_ITEM_SPAWN_BATCH) return null;
+      const items: { item: string; count: number; pos: [number, number, number]; src: WorldItemSource }[] = [];
+      for (const raw of m.items as Record<string, unknown>[]) {
+        if (!raw || typeof raw !== 'object') return null;
+        const pos = cleanWorldItemPos(raw.pos);
+        if (!isWorldItemKind(raw.item) || !isWorldItemCount(raw.count) || !pos || !(WORLD_ITEM_SOURCES as readonly unknown[]).includes(raw.src)) return null;
+        items.push({ item: raw.item, count: raw.count, pos, src: raw.src as WorldItemSource });
+      }
+      return { type: 'worldItemSpawn', items };
+    }
+    case 'worldItemPickup':
+      return isWorldItemId(m.id) && typeof m.op === 'string' && WORLD_ITEM_OP_PATTERN.test(m.op) ? { type: 'worldItemPickup', id: m.id, op: m.op } : null;
+    case 'worldChest': {
+      if (typeof m.op !== 'string' || !CHEST_OP_PATTERN.test(m.op) || !m.action || typeof m.action !== 'object') return null;
+      const a = m.action as Record<string, unknown>;
+      const slotOk = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < 64;
+      let action: ChestClientAction | null = null;
+      if (a.act === 'put' && isChestItem(a.item) && isChestCount(a.count)) action = { act: 'put', item: a.item, count: a.count };
+      else if (a.act === 'take' && slotOk(a.slot) && isChestCount(a.count)) action = { act: 'take', slot: a.slot, count: a.count };
+      else if (a.act === 'split' && slotOk(a.slot)) action = { act: 'split', slot: a.slot };
+      else if (a.act === 'role' && isString(a.member, 40) && (CHEST_ROLES as readonly unknown[]).includes(a.role)) action = { act: 'role', member: a.member, role: a.role as ChestRole };
+      else if (a.act === 'config') {
+        const config = cleanChestConfig(a.config);
+        if (config) action = { act: 'config', config };
+      } else if (a.act === 'sync') action = { act: 'sync' };
+      else if (a.act === 'ack' && typeof a.grant === 'string' && /^g[a-z0-9]{1,8}$/.test(a.grant)) action = { act: 'ack', grant: a.grant };
+      return action ? { type: 'worldChest', op: m.op, action } : null;
+    }
+    case 'worldTrade': {
+      if (typeof m.op !== 'string' || !TRADE_OP_PATTERN.test(m.op) || !m.action || typeof m.action !== 'object') return null;
+      const a = m.action as Record<string, unknown>;
+      let action: TradeClientAction | null = null;
+      if (a.act === 'invite' && isString(a.to, 40)) action = { act: 'invite', to: a.to };
+      else if ((a.act === 'offer' || a.act === 'withdraw') && isChestItem(a.item) && isChestCount(a.count)) action = { act: a.act, item: a.item, count: a.count };
+      else if (a.act === 'accept' || a.act === 'decline' || a.act === 'confirm' || a.act === 'cancel' || a.act === 'sync') action = { act: a.act };
+      else if (a.act === 'ack' && isTradeGrantId(a.grant)) action = { act: 'ack', grant: a.grant };
+      return action ? { type: 'worldTrade', op: m.op, action } : null;
+    }
     default:
       return null;
   }
