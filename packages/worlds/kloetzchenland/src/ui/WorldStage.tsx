@@ -195,6 +195,8 @@ import { PlatzProps, type SitzKarte } from './PlatzProps';
 import { SITZ_GLEITEN, naechsterSitz, nahBeiTafel, platzEnabled, sitzAn, sollAufstehen, tafelAnsicht, tafelAnzahl, type PortalId, type Sitz, type SitzHalt } from '../platz';
 import { animalsEnabled, ANIMALS_SWITCH_KEY } from '../tiere';
 import { WorldBewohner } from './WorldBewohner';
+import { WorldOrte } from './WorldOrte';
+import { STAND_ID, TRUHE_ID, orteEnabled, type TruhenZustand } from '../orte';
 import { createLifeShared, lifeTargetKey, parseLifeTarget, type LifeShared } from '../leben';
 import {
   TAMING_SWITCH_KEY,
@@ -448,6 +450,8 @@ export interface KloetzchenStageProps {
   worldId?: string;
   /** Lobby (Dorf Brezelbach): Bauen ist aus, die Meldung sagt es. */
   lobby?: boolean;
+  /** Rätsel-Truhe und Brezelstand zeichnen (`orte.ts`): `null` = aus, sonst Zustand der Truhe. */
+  orte?: TruhenZustand | null;
   /** Schutzblase an (#1837, öffentliches Dorf): Fremde in der Nähe durchsichtig, kein Stolpern, keine Emotes. */
   bubble?: boolean;
   kreislauf?: KreislaufBridge | null;
@@ -1139,6 +1143,7 @@ function VoxelSceneContent({
   animals,
   life = null,
   bewohner = false,
+  orte = null,
   gridRef,
   minLight,
   bubbleLayer,
@@ -1168,6 +1173,8 @@ function VoxelSceneContent({
   life?: LifeShared | null;
   /** Bewohner im Dorf zeichnen (3.G). */
   bewohner?: boolean;
+  /** Rätsel-Truhe und Brezelstand zeichnen (`orte.ts`); `null` = ausgeschaltet, sonst der Zustand der Truhe. */
+  orte?: TruhenZustand | null;
   gridRef: RefObject<VoxelWorldGrid>;
   chunkMeshes: readonly ChunkMeshData[];
   dioramaGroupRef: RefObject<Group | null>;
@@ -1337,6 +1344,7 @@ function VoxelSceneContent({
         <primitive object={highlightObj} />
         <primitive object={selectionObj} />
         {animals && <WorldAnimals gridRef={gridRef} playerPoseRef={playerPoseRef} quality={quality} life={life} />}
+        {orte && <WorldOrte gridRef={gridRef} truhe={orte} />}
         {bewohner && life && <WorldBewohner gridRef={gridRef} playerPoseRef={playerPoseRef} quality={quality} night={life.night} />}
         {platz && (
           <PlatzProps
@@ -1551,6 +1559,7 @@ export function KloetzchenStage({
   home: homeProp,
   worldId = meta.id,
   lobby = false,
+  orte = null,
   bubble = false,
   kreislauf = null,
   connection,
@@ -2941,6 +2950,7 @@ export function KloetzchenStage({
           animals={animals}
           life={life}
           bewohner={taming}
+          orte={orte}
           gridRef={gridRef}
           minLight={minLightOf(nightBrighter)}
           bubbleLayer={{ bubbles, poseOf, ownId: you, hiddenRef, calmRef, overlayRef: bubbleOverlayRef }}
@@ -3076,6 +3086,10 @@ export interface KloetzchenWorldViewProps {
   placeInfo?: (placeId: string) => DorfPlaceInfo | null;
   /** Knopf eines Orts gedrückt (die Web-App öffnet Spiegel, Questbuch, Laden …; die Bühne merkt sich vorher den Ort). */
   onPlaceAction?: (placeId: string, actionId: string) => void;
+  /** Rätsel-Truhe (Refs #1770): Zustand für die Zeichnung; ohne Angabe gilt „zu“. Die Orte erscheinen nur zusammen mit `onPlaceAction`. */
+  truhe?: TruhenZustand;
+  /** Ein Fenster der Web-App liegt über der Welt (Rätsel, Kasse): Steuerung ruht, Mausfang gelöst, Controller-Fokus im Fenster. */
+  overlayOpen?: boolean;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
   /** Reaktionen des eigenen Rads für das Radialmenü (H2 #1805, Taste G). */
@@ -3153,6 +3167,8 @@ export function KloetzchenWorldView({
   onUsePortal,
   placeInfo,
   onPlaceAction,
+  truhe,
+  overlayOpen = false,
   reaction = null,
   reactionChoices = [],
   onReactionPick,
@@ -3363,7 +3379,11 @@ export function KloetzchenWorldView({
   const onUsePortalRef = useRef(onUsePortal);
   onUsePortalRef.current = onUsePortal;
   // Orte (D4 #1905): Nähe zu Bühne, Spiegel, Rathaus, Brett und Ständen; Podest oben/unten über die Höhe der Füße.
-  const placeHere = useMemo(() => (variant.places ? nearestPlace(variant.places, hud.pos[0], hud.pos[1], hud.pos[2]) : null), [hud.pos, variant]);
+  const orteOn = useMemo(() => !variant.lobby && Boolean(onPlaceAction) && orteEnabled(), [onPlaceAction, variant]);
+  const activePlaces = useMemo(() => variant.places?.filter((p) => (p.id !== TRUHE_ID && p.id !== STAND_ID) || orteOn), [orteOn, variant]);
+  const placeHere = useMemo(() => (activePlaces ? nearestPlace(activePlaces, hud.pos[0], hud.pos[1], hud.pos[2]) : null), [activePlaces, hud.pos]);
+  /** Erster Knopf des Orts, der auch auf „Tischspiel öffnen“ (T, Steuerkreuz rechts) liegt. */
+  const placePrimaryRef = useRef<(() => void) | null>(null);
   const zoneName = variant.zoneAt ? variant.zoneAt(hud.pos[0], hud.pos[2]) : null;
   const tableGameRef = useRef(tableGame);
   tableGameRef.current = tableGame;
@@ -3884,6 +3904,8 @@ export function KloetzchenWorldView({
         } else if (portalHereRef.current && onUsePortalRef.current) {
           rememberSpot();
           onUsePortalRef.current(portalHereRef.current.id);
+        } else {
+          placePrimaryRef.current?.();
         }
       } else if (id === 'sitzen') {
         actionTriggerRef.current?.sitzen.umschalten();
@@ -3891,7 +3913,7 @@ export function KloetzchenWorldView({
     },
     [toggleMode, hasReactions, rememberSpot],
   );
-  const windowOpen = bagOpen || radialOpen || menuOpen || social !== null || kisteOpenKey !== null || bauRadOpen;
+  const windowOpen = bagOpen || radialOpen || menuOpen || social !== null || kisteOpenKey !== null || bauRadOpen || overlayOpen;
   useHudKeys({
     spec: KLOETZCHEN_HUD,
     mode: hudMode,
@@ -4002,17 +4024,25 @@ export function KloetzchenWorldView({
   }, [device, hudMode, onUsePortal, pin, portalHere, rememberSpot, tableGame]);
   useEffect(() => {
     if (!placeHere || tableGame || portalHere) {
+      placePrimaryRef.current = null;
       pin('ort', null);
       return;
     }
     const info = placeInfo?.(placeHere.id) ?? null;
     const text = info?.text ?? placeHere.text ?? placeHere.name;
+    const primaryKey = placeHere.primaryKey ? keyHint(KLOETZCHEN_HUD, hudMode, 'tisch', device) : null;
     const actions = [
       ...(placeHere.emotes ?? []).map((e) => ({ label: e.label, onPress: () => actionTriggerRef.current?.emote(e.id), data: { 'dorf-emote': e.id } })),
-      ...(info?.actions ?? []).map((a) => ({ label: a.label, onPress: () => { rememberSpot(); onPlaceAction?.(placeHere.id, a.id); }, data: { 'dorf-ort': placeHere.id, 'dorf-ort-aktion': a.id } })),
+      ...(info?.actions ?? []).map((a, i) => ({
+        label: i === 0 && primaryKey ? `${a.label} (${primaryKey})` : a.label,
+        onPress: () => { rememberSpot(); onPlaceAction?.(placeHere.id, a.id); },
+        data: { 'dorf-ort': placeHere.id, 'dorf-ort-aktion': a.id },
+      })),
     ];
+    const first = placeHere.primaryKey ? info?.actions[0] : undefined;
+    placePrimaryRef.current = first ? () => { rememberSpot(); onPlaceAction?.(placeHere.id, first.id); } : null;
     pin('ort', { text, ...(actions.length > 0 ? { actions } : {}) });
-  }, [onPlaceAction, pin, placeHere, placeInfo, portalHere, rememberSpot, tableGame]);
+  }, [device, hudMode, onPlaceAction, pin, placeHere, placeInfo, portalHere, rememberSpot, tableGame]);
   // Benutzen (#1843): solange eine Tür, ein Zauntor oder eine Falltür im Blick ist, steht der Knopf im Band.
   useEffect(() => {
     if (!hud.useTarget) {
@@ -4452,6 +4482,7 @@ export function KloetzchenWorldView({
           home={variant.spawn}
           worldId={variant.id}
           lobby={variant.lobby}
+          orte={orteOn ? (truhe ?? 'zu') : null}
           bubble={bubble}
           kreislauf={kreislaufBridge}
           kiste={kisteNet}

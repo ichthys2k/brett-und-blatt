@@ -36,6 +36,7 @@ export type ItemKey =
   | 'gluehpilz'
   | 'kiste'
   | 'kaktus'
+  | 'brezel'
   | FormItemKey;
 
 /** Formblöcke (#1843): Schlüssel gleich dem Blockschlüssel. */
@@ -58,7 +59,7 @@ const FORM_MATERIAL_NAMES = { planken: 'Planken', pflaster: 'Pflaster', dunkelho
 const swatch = (key: string, fallback: string) => ({ kind: 'swatch' as const, color: VOXEL_BLOCK_DEFS.find((b) => b.key === key)?.handColor ?? fallback });
 
 function item(id: ItemKey, name: string, category: 'natur' | 'gebaut', text: string, color = '#8a6a48'): ItemDef & { id: ItemKey } {
-  return { id, name, category, text, icon: swatch(id, color), maxStack: 99, tags: id === 'zweig' ? ['zutat'] : ['block'] };
+  return { id, name, category, text, icon: swatch(id, color), maxStack: 99, tags: id === 'zweig' || id === 'brezel' ? ['zutat'] : ['block'] };
 }
 
 const TOOL_TEXT: Readonly<Record<ToolKind, string>> = {
@@ -121,6 +122,8 @@ export const KLOETZCHEN_ITEMS: readonly (ItemDef & { id: ItemKey })[] = [
   item('falltuer-holz', 'Falltür', 'gebaut', 'Eine Klappe im Boden oder an der Decke. Mit „Benutzen“ auf und zu.'),
   item('kiste', 'Kiste', 'gebaut', 'Mit „Benutzen“ öffnest du sie: neun Plätze zum Aufbewahren. Abbauen geht erst, wenn sie leer ist.', '#7a5230'),
   item('kaktus', 'Kaktus', 'natur', 'Wächst in der Wüste. Pikst nicht, sieht nur so aus.', '#5f9e4a'),
+  // Belohnung der Rätsel-Truhe im Dorf (`orte.ts`): ein Erinnerungsstück, kein Block.
+  item('brezel', 'Brezel', 'gebaut', 'Frisch aus der Backstube, ein Dank für gelöste Schlösser. Zum Behalten und Zeigen.', '#c98a3c'),
   ...TOOL_ITEMS,
 ];
 
