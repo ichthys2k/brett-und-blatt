@@ -76,7 +76,7 @@ Neue Spielordner findet ein laufender Dev-Server erst nach einem Neustart. Mehrs
 ## Wo was steht
 
 - [`CLAUDE.md`](CLAUDE.md) – Übergabe: Regeln, Werkzeuge, Technik, Rechnerwechsel.
-- [`docs/CHRONIK.md`](docs/CHRONIK.md) – Chronik: was wann umgesetzt wurde, mit Dateipfaden (früher „Stand“, „Nächste Schritte“ und „Rückblick“ in `CLAUDE.md`). Neuer Stand gehört hierher.
+- [`docs/CHRONIK.md`](docs/CHRONIK.md) – Chronik: was wann umgesetzt wurde, mit Dateipfaden (früher „Stand“, „Nächste Schritte“ und „Rückblick“ in `CLAUDE.md`). Neuer Stand kommt als eigene Datei `docs/chronik/<JJJJ-MM-TT>-<name>.md` je PR (siehe `docs/chronik/README.md`), nicht direkt in diese Datei.
 - [`PLANUNG.md`](PLANUNG.md) – Wegweiser: fertige Filter-Links (Ansichten), Projekt-Board, Archiv #72; die Aufgabenliste selbst sind [GitHub Issues](https://github.com/ichthys2k/brett-und-blatt/issues).
 - [`docs/spiele/offene-plaene.md`](docs/spiele/offene-plaene.md) – Übergabe: offene Pläne mit nächstem Auftrag (zuerst Marktplatz-Probe nur mit Bots, Paket C wartet auf Ja), Fehler, Konzepte.
 - [`docs/KONZEPT.md`](docs/KONZEPT.md) – Entscheidungen, Spielmodul-Schnittstelle, Muster, Fahrplan.
@@ -87,4 +87,4 @@ Neue Spielordner findet ein laufender Dev-Server erst nach einem Neustart. Mehrs
 
 ## Zum Abschluss einer Aufgabe
 
-Wenn sich am Stand etwas ändert, die Chronik `docs/CHRONIK.md` (neuer Stand gehört in die Chronik, nicht nach `CLAUDE.md`) und den Plan des Spiels in `docs/spiele/` nachtragen – mit auf dem Arbeitszweig, damit es im PR sichtbar ist.
+Wenn sich am Stand etwas ändert, die Chronik (als Einzeldatei in `docs/chronik/`, nicht in `docs/CHRONIK.md`; neuer Stand gehört in die Chronik, nicht nach `CLAUDE.md`) und den Plan des Spiels in `docs/spiele/` nachtragen – mit auf dem Arbeitszweig, damit es im PR sichtbar ist.
