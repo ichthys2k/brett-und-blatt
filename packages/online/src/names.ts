@@ -20,6 +20,22 @@ export function cleanName(raw: string, maxLength = MAX_NAME_LENGTH): string | nu
   return name;
 }
 
+/** Ab so vielen Ziffern in Folge sieht ein Name nach Telefonnummer, Geburtsjahr samt Tag oder Hausnummer aus (SRV-B-15). */
+export const NAME_MAX_DIGIT_RUN = 4;
+
+/**
+ * Spitzname einer Person (Raum, Taverne, Dorf, Brett): wie `cleanName`, lehnt aber Ziffernfolgen ab 4 Stellen ab,
+ * damit keine Telefonnummern oder Geburtsdaten als „Name“ vor Fremden stehen. Für Namen von Turnieren, Klassen
+ * oder Paketen gilt weiter `cleanName`.
+ */
+export function cleanPersonName(raw: string, maxLength = MAX_NAME_LENGTH): string | null {
+  const name = cleanName(raw, maxLength);
+  if (!name) return null;
+  // Auch mit Leerzeichen, Punkten oder Strichen zwischen den Ziffern (0 1 7 6 …) zählt die Folge.
+  const digits = name.replace(/[\s.\-/()]+/g, '');
+  return new RegExp(`\\d{${NAME_MAX_DIGIT_RUN},}`, 'u').test(digits) ? null : name;
+}
+
 export function cleanAvatar(raw: string): string {
   return (AVATARS as readonly string[]).includes(raw) ? raw : AVATARS[0];
 }

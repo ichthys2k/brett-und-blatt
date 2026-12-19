@@ -30,3 +30,7 @@ Kindgerechte Mini-Voxel-Welt im Minecraft-/Roblox-Stil als eigenes Workspace-Pak
 - **Gemeinsame Kiste im Browser:** `node scripts/welt-net-probe.mjs --nur kiste`
 - **Chromium-Rauchtest (Desktop + Bauen + Reload-Persistenz + `PERF_BUDGET` + Handy-Touch):**
   `corepack pnpm --filter @brett-und-blatt/web build && node scripts/welt-rauchtest.mjs kloetzchenland`
+
+## Orte im Dorf: Rätsel-Truhe und Brezelstand (Refs #1770, #1769, 19.12.2026)
+
+Zwei feste Orte mit Nähe-Anzeige im Dorf von Klötzchenland (`src/orte.ts`, Zeichnung `src/ui/WorldOrte.tsx`): die Rätsel-Truhe (Block `[9, 10]`) öffnet das Zahlenschloss der Backstube, der Brezelstand (Mitte `[17,5 | 11]`) die Kasse; beides als Fenster der Web-App über der Welt (`overlayOpen`). Ablauf, Belohnung (Gegenstand `brezel`), Schalter `?orte=0` und offene Punkte in [`quests.md`](quests.md). Eigene Orte teilen den Mechanismus der Dorf-Orte (`DorfPlace`, `placeInfo`, `onPlaceAction`); `primaryKey` legt den ersten Knopf auf die Taste „Tischspiel öffnen“.

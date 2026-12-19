@@ -28,7 +28,7 @@ import {
   type SessionSnapshot,
   timePresetsOf,
 } from '@brett-und-blatt/engine';
-import { cleanAvatar, cleanName, crestField, figureField, setCrest, setFigure, setFrame } from './names';
+import { cleanAvatar, cleanPersonName, crestField, figureField, setCrest, setFigure, setFrame } from './names';
 import { DORF_CAPACITY } from './dorf';
 import { PHRASE_RADIUS, isPhraseId, phraseTake } from './phrases';
 import { inSocialRange, isSocialType, socialEventValid, socialInviteTake, socialKindOf, socialRadius, socialReplyTake, SOCIAL_INVITE_TYPES } from './social';
@@ -1255,7 +1255,7 @@ export class Room {
       this.deps.send(connectionId, { type: 'kicked' });
       return this.deps.close(connectionId);
     }
-    const name = cleanName(message.name);
+    const name = cleanPersonName(message.name);
     if (!name) return this.error(connectionId, 'badName', 'Bitte einen anderen Spitznamen wählen.');
     // Klassendorf (D5 #1906): geschlossen, kommt niemand Neues herein.
     if (this.villageClosed && !this.tokens.has(message.token)) {
@@ -1430,7 +1430,7 @@ export class Room {
     switch (message.type) {
       case 'setName': {
         if (!this.mayRename(member)) return this.reject(connectionId, 'notAllowed', 'Die Spielleitung hat die Namen festgelegt.');
-        const name = cleanName(message.name);
+        const name = cleanPersonName(message.name);
         if (!name) return this.reject(connectionId, 'badName', 'Bitte einen anderen Spitznamen wählen.');
         member.avatar = cleanAvatar(message.avatar);
         member.name = name;
@@ -1443,7 +1443,7 @@ export class Room {
       case 'renameMember': {
         const target = this.members.get(message.memberId);
         if (!isHost || !target) return deny();
-        const name = cleanName(message.name);
+        const name = cleanPersonName(message.name);
         if (!name) return this.error(connectionId, 'badName', 'Bitte einen anderen Spitznamen wählen.');
         target.name = name;
         target.avatar = cleanAvatar(message.avatar);
