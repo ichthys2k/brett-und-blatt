@@ -26,3 +26,11 @@ Zwei verschiedene Meldende blenden eine Person 10 Minuten für alle aus (wie in 
 - [ ] Erreicht man Melden, Ausblenden und Hilfe mit jedem Eingabegerät?
 - [ ] Gibt es eine Ratenbegrenzung am Server und einen Umkreis?
 - [ ] Wird etwas Personenbezogenes gespeichert? (Dann Datenschutztext und `docs/betreiber.md` anpassen.)
+
+## Geprüft: Stillarbeits-Tiere (#1771, 18.12.2026)
+Die Funktion misst im Klassenraum die Lautstärke (Mikrofon) und zeigt Tiere auf einer Wiese. Sie ist keine Kommunikationsfunktion zwischen Kindern; die Liste wurde trotzdem durchgegangen:
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Es gibt keine Verbindung zu anderen Geräten und keinen Server; die Wiese ist nur auf dem Gerät der Lehrkraft (Beamer) zu sehen. Sprache wird nicht aufgenommen, nur ein Pegelwert (Effektivwert) gelesen.
+- [x] Abschaltbar? **Ja.** Das Mikrofon geht nur nach ausdrücklichem Tippen der Lehrkraft an, zeigt deutlich „Mikrofon an“, hat einen Knopf „Mikrofon ausschalten“ und endet beim Verlassen der Seite. Ohne Schalter `stillarbeit-mikrofon` in `FREIGABEN` (Produktion: aus) gibt es nur den Handmodus.
+- [x] Melden, Ausblenden, Hilfe? **Nicht nötig:** Es sehen keine Fremden etwas voneinander; kein Kind wird einzeln gemessen oder genannt, es gibt keine Rangliste (Leitplanke 5 des Questsystems).
+- [x] Ratenbegrenzung und Umkreis? **Nicht nötig,** keine Serveranfrage.
+- [x] Wird etwas Personenbezogenes gespeichert? **Nein.** Gespeichert werden Einstellungen und je Klasse eine Tierzahl im Browser (`brett-und-blatt:stillarbeit`), nie Pegel, Aufnahmen, Namen oder Zeiten. Der Quest-Stand zählt nur ganze Tiere. Offen bleibt der Datenschutztext der Schule für den Mikrofonzugriff selbst; deshalb der Schalter.

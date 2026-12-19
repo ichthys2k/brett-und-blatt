@@ -3,6 +3,7 @@ import type { OrgRole } from './org-roles';
 import { DEFAULT_CARD_SECTIONS, parseSections, sanitizeCard, type CardSections, type ClassCard } from './classcard';
 import { cleanAvatar, cleanName, crestField } from './names';
 import { frameField } from './protocol';
+import { SUBTRACTION_METHODS, type SubtractionMethod } from '@brett-und-blatt/engine';
 import { CLASS_GOAL_MAX_DAY_SECONDS, CLASS_GOAL_MAX_STEP_SECONDS, classGoalById, type ClassGoalView } from './classgoal';
 
 /*
@@ -194,6 +195,8 @@ export interface ClassState {
   dueCards?: boolean;
   /** KI-Anfragen je Schüler und Woche über den Plattform-Schlüssel (#1057), 0–3; fehlt oder 0: aus. Die Leitung stellt es ein. */
   aiPerWeek?: number;
+  /** Subtraktionsverfahren der Klasse (#1839): gilt für alle Mitglieder in allen Antwort-Werkzeugen, außer ein Übungslink legt eines fest. Fehlt: keine Vorgabe. */
+  subtraction?: SubtractionMethod;
   createdAt: number;
   lastActive: number;
   /** Mitglieder nach Geräte-Kennung. */
@@ -270,6 +273,8 @@ export interface ClassView {
   dueCards: boolean;
   /** KI-Anfragen je Schüler und Woche (#1057), 0 = aus. */
   aiPerWeek: number;
+  /** Vorgabe der Leitung für das Subtraktionsverfahren (#1839), nur für Mitglieder; fehlt: keine Vorgabe. */
+  subtraction?: SubtractionMethod;
   /** Öffentliche Schlüssel der Leitungen, nur für Mitglieder und nur bei eingeschaltetem Lernstand. */
   leadKeys: { id: string; key: string }[];
   members: (Pick<ClassMember, 'id' | 'name' | 'avatar' | 'crest' | 'frame' | 'lead' | 'card'> & { progressAt?: number })[];
@@ -457,7 +462,7 @@ export function setLead(state: ClassState, token: unknown, id: unknown, lead: bo
   return ok;
 }
 
-export function configureClass(state: ClassState, token: unknown, change: { name?: unknown; open?: unknown; approval?: unknown; sections?: unknown; leaderboard?: unknown; frames?: unknown; brezelbach?: unknown; seasons?: unknown; story?: unknown; shop?: unknown; learning?: unknown; dueCards?: unknown; aiPerWeek?: unknown }, now: number): Outcome {
+export function configureClass(state: ClassState, token: unknown, change: { name?: unknown; open?: unknown; approval?: unknown; sections?: unknown; leaderboard?: unknown; frames?: unknown; brezelbach?: unknown; seasons?: unknown; story?: unknown; shop?: unknown; learning?: unknown; dueCards?: unknown; aiPerWeek?: unknown; subtraction?: unknown }, now: number): Outcome {
   const denied = mustLead(state, token);
   if (denied) return denied;
   if (change.name !== undefined) {
@@ -487,6 +492,12 @@ export function configureClass(state: ClassState, token: unknown, change: { name
     if (typeof change.aiPerWeek !== 'number' || !Number.isInteger(change.aiPerWeek) || change.aiPerWeek < 0 || change.aiPerWeek > CLASS_AI_PER_WEEK_MAX) return fail(`Höchstens ${CLASS_AI_PER_WEEK_MAX} KI-Anfragen je Woche.`);
     if (change.aiPerWeek === 0) delete state.aiPerWeek;
     else state.aiPerWeek = change.aiPerWeek;
+  }
+  // Subtraktionsverfahren (#1839): ein Verfahren aus der Liste der Engine oder `null` für „keine Vorgabe“.
+  if (change.subtraction !== undefined) {
+    if (change.subtraction === null) delete state.subtraction;
+    else if ((SUBTRACTION_METHODS as readonly unknown[]).includes(change.subtraction)) state.subtraction = change.subtraction as SubtractionMethod;
+    else return fail('Dieses Subtraktionsverfahren gibt es nicht.');
   }
   const sections = parseSections(change.sections);
   if (sections && Object.keys(sections).length > 0) {
@@ -554,6 +565,7 @@ export function classView(state: ClassState, token: unknown, now = Date.now(), b
     learning: state.learning === true,
     dueCards: state.dueCards === true,
     aiPerWeek: state.aiPerWeek ?? 0,
+    ...(member && state.subtraction ? { subtraction: state.subtraction } : {}),
     leadKeys: member && state.learning ? Object.values(state.members).flatMap((m) => (m.lead && m.key ? [{ id: m.id, key: m.key }] : [])) : [],
     me: member?.id ?? null,
     lead,

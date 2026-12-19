@@ -161,6 +161,15 @@
     "textInput": false,
     "unreachable": 0
   },
+  "einer-gegen-alle": {
+    "focusLost": 0,
+    "grade": "direct",
+    "left": 0,
+    "note": "",
+    "presses": 181,
+    "textInput": false,
+    "unreachable": 0
+  },
   "elevens": {
     "focusLost": 0,
     "grade": "direct",

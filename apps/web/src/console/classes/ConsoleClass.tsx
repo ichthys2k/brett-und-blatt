@@ -23,7 +23,7 @@ import { classLeaderboard, classLink, useClass } from '../../lib/useClass';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { LinkDialog } from '../LinkDialog';
 import { ConsoleClassTasks } from './ClassTasks';
-import { ConsoleClassPacks, ConsoleDueLead, ConsoleDueMember, ConsoleLearningLead, ConsoleLearningMember, ConsoleAiClass, ConsoleClassTools } from './ClassLearningParts';
+import { ConsoleClassPacks, ConsoleDueLead, ConsoleDueMember, ConsoleLearningLead, ConsoleLearningMember, ConsoleAiClass, ConsoleSubtractionClass, ConsoleClassTools } from './ClassLearningParts';
 import { ConsoleLoading } from '../ConsoleState';
 import { FeatureOffRow } from '../FeatureOff';
 import { useFeature } from '../../lib/features';
@@ -101,9 +101,10 @@ export function ConsoleClass({ code }: { code: string }) {
               <ConsoleDueMember code={code} view={view} />
               {view.lead && <ConsoleLearningLead code={code} view={view} apply={apply} />}
               {view.lead && <ConsoleDueLead code={code} view={view} apply={apply} />}
+              <ConsoleSubtractionClass view={view} apply={apply} />
               <ConsoleAiClass view={view} apply={apply} />
               <ConsoleClassTools code={code} view={view} apply={apply} />
-              {!view.lead && view.packs.length === 0 && !view.learning && !view.dueCards && view.aiPerWeek <= 0 && <KnsEmpty icon="📚" title="In dieser Klasse gibt es noch nichts zu lernen." />}
+              {!view.lead && view.packs.length === 0 && !view.learning && !view.dueCards && view.aiPerWeek <= 0 && !view.subtraction && <KnsEmpty icon="📚" title="In dieser Klasse gibt es noch nichts zu lernen." />}
             </>
           )}
           {current === 'lead' && view.lead && <ClassLead key={passesTick} code={code} view={view} apply={apply} onMessage={setMessage} />}

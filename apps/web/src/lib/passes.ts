@@ -95,6 +95,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:drachenspiel:decks',
   'brett-und-blatt:teilen',
   'brett-und-blatt:klassen',
+  // Vorgabe der Klasse für das Subtraktionsverfahren (#1839): je Pass die zuletzt bekannte, damit sie offline gilt.
+  'brett-und-blatt:antwortwerkzeug-klasse',
   'brett-und-blatt:organisationen',
   'brett-und-blatt:klassen-ausblenden',
   'brett-und-blatt:klassenausweise',
