@@ -215,6 +215,9 @@ export const KISTE_SIZE = 12;
 /** Kiste als Block (3.C, #1843): je Kisten-Position ein Behälter mit 9 Plätzen und höchstens 99 je Platz (`maxStack`). */
 export const KISTENBLOCK_ID = 'kistenblock';
 export const KISTENBLOCK_SIZE = 9;
+/** Eigene Kiste (Item-System A2, #2039): persönlich, nur der Besitzer, Inhalt verfällt nie; 18 Plätze, `authority: 'local'`. */
+export const EIGENE_KISTE_ID = 'eigene-kiste';
+export const EIGENE_KISTE_SIZE = 18;
 
 export const KLOETZCHEN_HUD: HudSpec = {
   world: 'kloetzchenland',
@@ -228,6 +231,7 @@ export const KLOETZCHEN_HUD: HudSpec = {
     { id: BEUTEL_ID, label: 'Beutel', form: 'pouch', size: KLOETZCHEN_ITEMS.length, authority: 'local' },
     { id: KISTE_ID, label: 'Gemeinsame Kiste', form: 'grid', size: KISTE_SIZE, authority: 'host' },
     { id: KISTENBLOCK_ID, label: 'Kiste', form: 'grid', size: KISTENBLOCK_SIZE, authority: 'host' },
+    { id: EIGENE_KISTE_ID, label: 'Eigene Kiste', form: 'grid', size: EIGENE_KISTE_SIZE, authority: 'local' },
   ],
   hotbars: [
     {
@@ -329,7 +333,8 @@ export const KLOETZCHEN_HUD: HudSpec = {
   menu: { sections: ['back', 'view', 'layout', 'room', 'restart', 'world'] },
   // Schnellverschieben zwischen Beutel und gemeinsamer Kiste (nur im Raum sichtbar); allein legt „Rüberlegen“ auf die Leiste.
   transfer: [
-    { from: BEUTEL_ID, to: [KISTE_ID, KISTENBLOCK_ID] },
+    { from: BEUTEL_ID, to: [KISTE_ID, KISTENBLOCK_ID, EIGENE_KISTE_ID] },
+    { from: EIGENE_KISTE_ID, to: [BEUTEL_ID] },
     { from: KISTE_ID, to: [BEUTEL_ID] },
     { from: KISTENBLOCK_ID, to: [BEUTEL_ID] },
   ],

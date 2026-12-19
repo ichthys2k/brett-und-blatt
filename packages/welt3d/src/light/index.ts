@@ -44,3 +44,4 @@ export * from '../voxel/vorlagen';
 export * from '../voxel/bauwerkzeuge';
 export * from './vrLocomotion';
 export * from './vrArms';
+export * from './worldItems';

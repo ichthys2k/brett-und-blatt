@@ -1,6 +1,6 @@
 # Item-System: Weltgegenstände, Beute und Behälter
 
-Stand: 19.12.2026 · Vorhaben #2037 · Etappen A1 #2038 (Server und Protokoll, umgesetzt), A2 (Darstellung und Abbau-Beute), B (Ablegen, Kisten), C (Tausch) · baut auf [`hud-inventar.md`](hud-inventar.md) und [`welten-ausbau.md`](welten-ausbau.md) auf. Recherche-Doc und Entscheidungen von Cornelius liegen im Vorhaben-Issue.
+Stand: 19.12.2026 · Vorhaben #2037 · Etappen A1 #2038 (Server und Protokoll, umgesetzt), A2 #2039 (Darstellung, Abbau-Beute und eigene Kiste, umgesetzt), B (Ablegen, Kisten), C (Tausch) · baut auf [`hud-inventar.md`](hud-inventar.md) und [`welten-ausbau.md`](welten-ausbau.md) auf. Recherche-Doc und Entscheidungen von Cornelius liegen im Vorhaben-Issue.
 
 ## Entscheidungen
 
@@ -27,3 +27,19 @@ Stand: 19.12.2026 · Vorhaben #2037 · Etappen A1 #2038 (Server und Protokoll, u
 2. Auf `worldItems` hören: `full` ersetzt die Liste, `appear` fügt hinzu bzw. ersetzt gleiche `id`, `gone` entfernt. Zeiten sind Serverzeit (`now` der Nachricht gegen die Uhr abgleichen).
 3. Aufheben: `worldItemPickup { id, op }` mit einer frischen `op` je Versuch; erst auf `result.ok` (`item`, `count`) in den Beutel buchen, bei `repeat: true` nicht noch einmal.
 4. Darstellung der Stufen am Client aus `rightOf` (`@brett-und-blatt/online`) mit denselben Zeiten, nur zur Anzeige; entschieden wird allein am Server.
+
+## Umsetzung A2 (#2039)
+
+- **Client-Logik** (rein, ohne three): `packages/welt3d/src/light/worldItems.ts`. `WorldItemsView.receive(msg, clientNow)` nimmt `worldItems` auf (Serveruhr-Abgleich, `full`/`appear`/`gone`, `result`) und liefert `booked` (genau einmal in den Beutel buchen) und `denied`; `update({now, dt, viewer, player, solid})` rechnet Fall (`settleY`: bis zur nächsten festen Zelle der Spalte), Magnet (`ITEM_MAGNET_RADIUS` 3, nur wenn `lookOf(...).collectable`), Flug (`ITEM_FLIGHT_MS`) und gibt Anfragen `{id, op}` zurück (höchstens eine je 150 ms, vier offen). `locked` wird nach 0,6 s, andere Ablehnungen nach 4 s neu versucht.
+- **Darstellung:** `packages/welt3d/src/items/WorldItemsFx.ts` (three, `WorldItemsFx.group` hängt in die Gruppe der Schürf-Effekte). Ein `InstancedMesh` je Art (Farbe aus dem Gegenstandssymbol des HUD) plus ein Ring-`InstancedMesh`; Drehen (~1 rad/s) und Wippen aus Uhr und Phase der Kennung (`bobOf`), bei „reduzierter Bewegung“ nur Wippen-Ruhe; Stapel 1 / 2–16 / 17–32 / 33–48 / 49+ als 1 bis 5 Kopien (`copiesOf`). Stufen: eigener oder fremder Erbeuter-Ring in der Farbe des Erbeuters (Stufe 0–5 s), neutraler Ring für den Kreis, kein Ring in den letzten 30 s (offen für alle); nicht Berechtigte blasser; letzte 2 s vor dem Verfall blinken (kein Zähler). Zeichenaufrufe: Arten im Blickfeld + 1.
+- **Abbauen:** online meldet `interactAtPlayer` die Beute als `worldItemSpawn` (Mitte des Blocks, `src: 'mine'`) und merkt sie in `awaiting`; erscheint sie nicht binnen 3 s (Rückschalter `WELT_BEUTE=0`, Rate), geht sie direkt in den Beutel; beim Verlassen ebenso. Höhlenfunde der Kisten (`landschaften.ts`) sind fester Inhalt je Spieler und gehen weiter direkt in den Beutel.
+- **Kreis im Client:** private Räume: `group = 'raum'` (wie `circleOf` am Server); öffentliche Welten: `group = null` (bis B die Party anbindet).
+- **Eigene Kiste:** `eigeneKiste.ts`; Behälter `eigene-kiste` (18 Plätze, höchstens 99 je Platz, `authority: 'local'`), Umlagern mit `applyIntent` (`applyEigeneKiste`), Speicher `brett-und-blatt:welt:kloetzchenland:eigene-kiste` je Gerät und Pass (`SCOPED_KEYS`; Gäste schreiben nichts), Menüeintrag „Eigene Kiste“ im Weltmenü (Tastatur, Controller und Touch wie alle Menüpunkte, VR über das Weltmenü). Verfällt nie. Die Kisten als Blöcke und die gemeinsame Kiste bleiben unverändert.
+- **Dorf:** Das Dorf hat heute keinen Beutel (`kreislaufOn` ist dort aus), deshalb entsteht dort keine Beute und es gibt noch keine eigene Kiste; die Anbindung ist allgemein und greift, sobald das Dorf einen Beutel bekommt. Der Server erlaubt dort ohnehin nur `mine`/`find`.
+- **Bewusst offen:** keine Block-Texturen auf den Gegenständen (Farbwürfel), kein Ton beim Aufheben außer dem vorhandenen Setz-Klang, kein Server-Mitschnitt der eigenen Kiste (nur Gerät), Zeigerziel in VR ist der Magnet (kein Greifen), Antwort verloren nach Verbindungsabbruch = Gegenstand weg (Server hat schon gebucht).
+
+## Schnittstelle für Etappe B
+
+1. Ablegen: `worldItemSpawn { items: [{ item, count, pos, src: 'drop' }] }` (Server: nicht in öffentlichen Welten); der Beutel muss die Menge vorher abbuchen (`consume`), bei ausbleibendem `appear` binnen 3 s zurückbuchen (analog `ItemsBridge.awaiting`, dort Gegenrichtung nötig).
+2. Kreis: `Room.setWorldCircle(memberId, group)` mit Party/Klasse verbinden; Client: `ItemsBridge.viewer()` in `WorldStage.tsx` liefert dann dieselbe `group` (`ItemViewer.group`).
+3. Gemeinsame Kiste mit Verlauf und Rollen: neuer Behälter neben `eigene-kiste` in `KLOETZCHEN_HUD.containers` (`authority: 'host'`), Fenster wie in `WorldStage.tsx` (`eigeneOpen`).

@@ -4,7 +4,7 @@ import type { QuestChipData } from '@brett-und-blatt/hud/light';
 import type { FigureSpec, LearnItem } from '@brett-und-blatt/engine';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import type { SoundName } from '@brett-und-blatt/ui';
-import type { WorldInfo, WorldReaction, WorldReactionChoice, WorldRunHooks } from '@brett-und-blatt/welt3d/light';
+import type { WorldItemsMessage, WorldInfo, WorldReaction, WorldReactionChoice, WorldRunHooks } from '@brett-und-blatt/welt3d/light';
 
 /*
  * Entdeckungs- und Lazy-Lademodul für Echtzeit-2D/3D-Welten unter `packages/worlds/*`
@@ -25,6 +25,8 @@ export interface WorldRoomConnectionLike {
   onRtc(listener: (message: { from: string; signal: RtcSignal }) => void): () => void;
   onWorldPose(listener: (message: { from: string; packet: string }) => void): () => void;
   onWorldEvent(listener: (message: { from: string; payload: string }) => void): () => void;
+  /** Weltgegenstände (#2039); fehlt bei Verbindungen ohne Item-System. */
+  onWorldItems?(listener: (message: WorldItemsMessage) => void): () => void;
   leave?(): void;
 }
 

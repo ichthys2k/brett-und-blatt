@@ -134,8 +134,9 @@ import {
   useWorldVrPresenting,
   type WorldVrStore,
   VoiceMarks,
+  WorldItemsFx,
 } from '@brett-und-blatt/welt3d';
-import { DEFAULT_VR_LOCOMOTION, IDLE_TELEPORT, VR_LOCOMOTION_KEY, decayVrPulse, isTeleportAim, parseVrLocomotion, serializeVrLocomotion, vrArmLook, stepTeleport, teleportArc, vrComfortLevel, rotateY, vrRigOffset, yawOfDirection, type TeleportAim, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, WorldMessageBudget, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
+import { DEFAULT_VR_LOCOMOTION, IDLE_TELEPORT, VR_LOCOMOTION_KEY, decayVrPulse, isTeleportAim, parseVrLocomotion, serializeVrLocomotion, vrArmLook, stepTeleport, teleportArc, vrComfortLevel, rotateY, vrRigOffset, yawOfDirection, type TeleportAim, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, WorldMessageBudget, WorldItemsView, type ItemViewer, type WorldItemsMessage, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
@@ -159,6 +160,7 @@ import {
   ITEM_NAMES,
   RECIPES,
   collectDrops,
+  ITEM_KEYS,
   craft,
   createKreislaufState,
   gameEventName,
@@ -192,7 +194,8 @@ import { BEUTEL_ID, KLOETZCHEN_HUD, KLOETZCHEN_ITEMS } from '../hud';
 import { SAMMELBUCH_TIERE, SAMMELBUCH_WORLD, gesehenTierarten, kloetzchenSammelbuch } from '../sammelbuch';
 import { STATION_WERKBANK, TOOL_KEYS, TOOL_TIER_COLORS, WEAR_LABELS, needsRepair, toolName, toolParts } from '../werkzeug';
 import { createKisteNet, KISTE_STORAGE_KEY, type KisteNet } from '../kiste';
-import { KISTE_NOTICE_FULL, applyKistenLocal, containerOfSlots, kistenKeyOf } from '../kisten';
+import { KISTE_NOTICE_FULL, applyKistenLocal, containerOfSlots, kistenKeyOf, type KisteSlots } from '../kisten';
+import { applyEigeneKiste, containerOfEigene, loadEigeneKiste, saveEigeneKiste } from '../eigeneKiste';
 import { createKistenNet, type KistenAccess } from '../kistenNet';
 import { assignLeiste, isLeisteItem, LEISTE_ITEMS, loadKreislaufWithInventory, loadLeiste, onBeutelChange, sameBeutel, saveKreislaufWithInventory, saveLeiste } from '../inventar';
 import { MiningFx } from './miningFx';
@@ -423,6 +426,8 @@ export interface KloetzchenRoomConnection {
   onRtc(listener: (message: { from: string; signal: RtcSignal }) => void): () => void;
   onWorldPose(listener: (message: { from: string; packet: string }) => void): () => void;
   onWorldEvent(listener: (message: { from: string; payload: string }) => void): () => void;
+  /** Weltgegenstände (#2039); fehlt bei Verbindungen ohne Item-System. */
+  onWorldItems?(listener: (message: WorldItemsMessage) => void): () => void;
   leave?(): void;
 }
 
@@ -630,6 +635,19 @@ export interface KreislaufBridge {
   onToolNotice: (text: string) => void;
   /** Stationen (Werkbank) in Reichweite des Spielers; die Bühne setzt das, die Beutelansicht liest es. */
   getStations: () => string[];
+  /** Weltgegenstände (Item-System A2 #2039): nur im Online-Raum; ohne sie wandert die Beute direkt in den Beutel. */
+  items?: ItemsBridge | null;
+}
+
+/** Anbindung der Weltgegenstände: Zustand, Darstellung, Senden und Betrachter (Stand zum Bild). */
+export interface ItemsBridge {
+  view: WorldItemsView;
+  fx: WorldItemsFx;
+  send: (message: ClientMessage) => void;
+  viewer: () => ItemViewer;
+  /** Gemeldete Beute, deren Erscheinen noch aussteht (Rückfall: nach 3 s direkt in den Beutel). */
+  awaiting: { item: string; count: number; at: number }[];
+  onBooked: (item: string, count: number) => void;
 }
 
 interface RemoteMemberAvatar {
@@ -1092,6 +1110,26 @@ function KloetzchenSceneController({
         kreislauf.fx.setCrack(null, 0);
       }
       kreislauf.fx.update(dt);
+      const itemsBridge = kreislauf.items;
+      if (itemsBridge) {
+        const nowMs = performance.now();
+        const gridNow = grid;
+        const requests = itemsBridge.view.update({
+          now: nowMs,
+          dt,
+          viewer: itemsBridge.viewer(),
+          player: pose.pos,
+          solid: (x, y, z) => getVoxelBlockDef(gridNow.getBlock(x, y, z)).solid,
+        });
+        for (const r of requests) itemsBridge.send({ type: 'worldItemPickup', id: r.id, op: r.op });
+        itemsBridge.fx.update(itemsBridge.view, itemsBridge.viewer(), nowMs, pose.pos);
+        // Gemeldete Beute, die der Server nie zeigte (Rückschalter, Rate): nichts geht verloren, sie kommt direkt in den Beutel.
+        const stale = itemsBridge.awaiting.filter((a) => nowMs - a.at > 3000);
+        if (stale.length > 0) {
+          itemsBridge.awaiting = itemsBridge.awaiting.filter((a) => nowMs - a.at <= 3000);
+          for (const a of stale) itemsBridge.onBooked(a.item, a.count);
+        }
+      }
     }
 
     const transport = transportRef.current;
@@ -2446,7 +2484,12 @@ export function KloetzchenStage({
         if (kreislauf) {
           const drops = dropsOf(hit.blockId, hit.blockPos);
           if (drops.length > 0) {
-            kreislauf.onChange(collectDrops(kreislauf.stateRef.current, drops));
+            if (kreislauf.items) {
+              // Online: die Beute fällt als Weltgegenstand auf den Boden, der Magnet holt sie (A2, #2039).
+              const at: [number, number, number] = [bx + 0.5, by + 0.5, bz + 0.5];
+              kreislauf.items.send({ type: 'worldItemSpawn', items: drops.map((d) => ({ item: d.item, count: d.count, pos: at, src: 'mine' as const })) });
+              for (const d of drops) kreislauf.items.awaiting.push({ item: d.item, count: d.count, at: performance.now() });
+            } else kreislauf.onChange(collectDrops(kreislauf.stateRef.current, drops));
             onNotice(`Gefunden: ${drops.map((d) => `${d.count}× ${ITEM_NAMES[d.item]}`).join(', ')}`, 'success');
           }
         }
@@ -3780,6 +3823,65 @@ export function KloetzchenWorldView({
     };
   }, [kreislaufBridge]);
 
+  // --- Weltgegenstände (Item-System A2, #2039): Beute am Boden, Magnet, Aufheben über den Raum ---
+  const roomForItemsRef = useRef(roomState);
+  roomForItemsRef.current = roomState;
+  const youItemsRef = useRef(roomState?.you ?? 'lokal');
+  youItemsRef.current = roomState?.you ?? 'lokal';
+  const ownColorRef = useRef<string>(FIGURE_COLORS[playerFigure.top.color] ?? '#f2c84b');
+  ownColorRef.current = FIGURE_COLORS[playerFigure.top.color] ?? '#f2c84b';
+  useEffect(() => {
+    if (!kreislaufBridge || !connection?.onWorldItems) return;
+    const view = new WorldItemsView();
+    const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const colors = new Map(KLOETZCHEN_ITEMS.map((i) => [i.id as string, i.icon.kind === 'swatch' ? i.icon.color : '#8a6a48']));
+    const fx = new WorldItemsFx({
+      colorOf: (item) => colors.get(item) ?? '#8a6a48',
+      ownerColorOf: (id) => {
+        if (id === youItemsRef.current) return ownColorRef.current;
+        let h = 0;
+        for (let i = 0; i < id.length; i += 1) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+        return FIGURE_COLORS[h % FIGURE_COLORS.length] ?? null;
+      },
+      calm,
+    });
+    const bridge: ItemsBridge = {
+      view,
+      fx,
+      send: (m) => connection.send(m),
+      viewer: () => {
+        const room = roomForItemsRef.current?.room;
+        // Öffentlich heißt: kein gemeinsamer Kreis, Dritte dürfen spät mitnehmen; im privaten Raum ist der Raum der Kreis.
+        const publicWorld = room ? room.lobby.isPublic !== false : true;
+        return { id: youItemsRef.current, group: publicWorld ? null : 'raum', publicWorld };
+      },
+      awaiting: [],
+      onBooked: (item, count) => {
+        if (!(ITEM_KEYS as readonly string[]).includes(item) || count < 1) return;
+        kreislaufBridge.onChange(collectDrops(kreislaufBridge.stateRef.current, [{ item: item as (typeof ITEM_KEYS)[number], count }]));
+        onSound?.('stein-setzen', { volume: 0.5 });
+      },
+    };
+    kreislaufBridge.fx.group.add(fx.group);
+    const stop = connection.onWorldItems((message) => {
+      const out = view.receive(message, performance.now());
+      for (const it of message.appear ?? []) {
+        if (it.ownerId === youItemsRef.current) bridge.awaiting = bridge.awaiting.filter((a) => a.item !== it.item);
+      }
+      for (const b of out.booked) bridge.onBooked(b.item, b.count);
+    });
+    kreislaufBridge.items = bridge;
+    return () => {
+      stop();
+      kreislaufBridge.items = null;
+      kreislaufBridge.fx.group.remove(fx.group);
+      fx.dispose();
+      view.clear();
+      // Beute, die noch nicht erschien, nicht verlieren.
+      for (const a of bridge.awaiting) bridge.onBooked(a.item, a.count);
+    };
+  }, [kreislaufBridge, connection, onSound]);
+
   const [hud, setHud] = useState<KloetzchenHudSnapshot>({
     deltaCount: doc.deltas.length,
     clip: 'stehen',
@@ -4288,6 +4390,25 @@ export function KloetzchenWorldView({
     },
     [kisteOpenKey, kistenNet, kreislaufBridge, kisteRefusal, handleDocumentChanged],
   );
+  // --- Eigene Kiste (Item-System A2, #2039): persönlich, nur der Besitzer, verfällt nie; auch allein und im Raum ---
+  const [eigeneOpen, setEigeneOpen] = useState(false);
+  const [eigeneSlots, setEigeneSlots] = useState<KisteSlots>(() => loadEigeneKiste());
+  const eigeneView = useMemo(() => containerOfEigene(eigeneSlots), [eigeneSlots]);
+  const handleEigeneIntent = useCallback(
+    (intent: HudIntent) => {
+      if (!kreislaufBridge) return;
+      const state = kreislaufBridge.stateRef.current;
+      const r = applyEigeneKiste(eigeneSlots, state.beutel, intent);
+      if (!r.ok) {
+        if (r.reason !== 'empty') kisteRefusal(r.reason);
+        return;
+      }
+      kreislaufBridge.onChange(withBeutel(state, r.beutel));
+      saveEigeneKiste(r.slots);
+      setEigeneSlots(r.slots);
+    },
+    [eigeneSlots, kreislaufBridge, kisteRefusal],
+  );
   // --- Bauwerkzeuge (3.E, #1845): Rahmen, Werkzeug, Vorschau und Verlauf; die Bühne setzt die Zellen nach und nach ---
   const inRoom = Boolean(code);
   const bauSelection = useMemo(() => {
@@ -4433,7 +4554,7 @@ export function KloetzchenWorldView({
     },
     [toggleMode, hasReactions, rememberSpot],
   );
-  const windowOpen = bagOpen || mapOpen || radialOpen || menuOpen || social !== null || kisteOpenKey !== null || bauRadOpen || overlayOpen;
+  const windowOpen = eigeneOpen || bagOpen || mapOpen || radialOpen || menuOpen || social !== null || kisteOpenKey !== null || bauRadOpen || overlayOpen;
   useHudKeys({
     spec: hudSpec,
     mode: hudMode,
@@ -4879,6 +5000,7 @@ export function KloetzchenWorldView({
         ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Raum verlassen', onSelect: onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
       ];
   const worldItems: WorldMenuItem[] = [
+    ...(kreislaufBridge ? [{ id: 'eigene-kiste', label: 'Eigene Kiste', hint: 'Dein Fach: nur du kommst heran, nichts verfällt', onSelect: () => setEigeneOpen(true), attrs: { 'data-action': 'eigene-kiste' } }] : []),
     ...(!variant.lobby
       ? [
           { id: 'place-block', label: 'Setzen', hint: 'Block vor die Figur setzen', disabled: !canBuildHere, onSelect: () => actionTriggerRef.current?.interact('place'), attrs: { 'data-action': 'place-block' } },
@@ -5198,6 +5320,18 @@ export function KloetzchenWorldView({
                 setKisteOpenKey(null);
                 onSound?.('kiste-zu');
               }}
+            />
+          )}
+          {eigeneOpen && kreislaufBridge && (
+            <ContainerWindow
+              title="Eigene Kiste"
+              spec={hudSpec}
+              containers={[
+                { container: beutelContainer, label: 'Beutel', emptyText: 'Beutel leer – halte Abbauen auf Bäumen und Steinen.' },
+                { container: eigeneView, label: 'Eigene Kiste', emptyText: 'Noch leer – nur du kannst hier etwas aufbewahren, nichts verfällt.' },
+              ]}
+              onIntent={handleEigeneIntent}
+              onClose={() => setEigeneOpen(false)}
             />
           )}
           {sammelbuch && <CollectionBook book={sammelbuch} onClose={() => setBookOpen(false)} />}
