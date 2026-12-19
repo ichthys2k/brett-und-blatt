@@ -18,5 +18,6 @@ export * from './intents';
 export * from './shared';
 export * from './select';
 export * from './pass';
+export * from './worldMenu';
 export * from './testing';
 export * from './tafel';

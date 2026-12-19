@@ -34,7 +34,8 @@ export const PROFILE_JUMP: HudSpec = {
   actions: [use('Aktion'), secondary('Kamera wechseln'), ...MOVE, RADIAL],
   bindings: [{ action: 'radial', device: 'gamepad', input: 'pad:y' }],
   modes: [{ id: 'laufen', label: 'Laufen', touchActions: ['jump', 'hecht', 'use'], pointer: 'free', crosshair: 'none', dpad: 'move' }],
-  widgets: ['goal', 'status', 'feed', 'touchMove', 'touchLook', 'touchActions', 'radialButton', 'keyLegend'],
+  widgets: ['goal', 'status', 'feed', 'touchMove', 'touchLook', 'touchActions', 'radialButton', 'keyLegend', 'menuButton', 'people'],
+  menu: { sections: ['back', 'view', 'layout', 'room', 'restart'] },
   transfer: [],
   allowDrop: false,
 };
@@ -66,7 +67,8 @@ export const PROFILE_BUILD: HudSpec = {
     { id: 'laufen', label: 'Laufen', hotbar: 'leiste', touchActions: ['jump', 'hecht', 'use'], pointer: 'locked', crosshair: 'dot', dpad: 'hud' },
     { id: 'bauen', label: 'Bauen', hotbar: 'leiste', touchActions: ['jump', 'secondary', 'use'], pointer: 'locked', crosshair: 'dot', dpad: 'hud' },
   ],
-  widgets: ['hotbar', 'goal', 'crosshair', 'feed', 'touchMove', 'touchLook', 'touchActions', 'bagButton', 'modeButton', 'radialButton', 'keyLegend'],
+  widgets: ['hotbar', 'goal', 'crosshair', 'feed', 'touchMove', 'touchLook', 'touchActions', 'bagButton', 'modeButton', 'radialButton', 'keyLegend', 'menuButton', 'people'],
+  menu: { sections: ['back', 'view', 'layout', 'room', 'restart'] },
   transfer: [],
   allowDrop: false,
 };
@@ -105,7 +107,8 @@ export const PROFILE_SETTLE: HudSpec = {
     { id: 'bauen', label: 'Bauansicht', commandCard: 'baukasten', touchActions: ['jump', 'hecht', 'secondary'], pointer: 'free', crosshair: 'none', dpad: 'move' },
     { id: 'spazieren', label: 'Spaziergang', commandCard: 'baukasten', touchActions: ['jump', 'hecht', 'secondary'], pointer: 'free', crosshair: 'none', dpad: 'move' },
   ],
-  widgets: ['commandCard', 'status', 'feed', 'minimap', 'touchMove', 'touchActions', 'keyLegend'],
+  widgets: ['commandCard', 'status', 'feed', 'minimap', 'touchMove', 'touchActions', 'keyLegend', 'menuButton', 'people'],
+  menu: { sections: ['back', 'view', 'layout', 'room', 'restart'] },
   transfer: [],
   allowDrop: false,
 };
@@ -145,7 +148,8 @@ export const PROFILE_RPG: HudSpec = {
     { id: 'reden', label: 'Reden', hotbar: 'leiste', touchActions: ['jump', 'secondary', 'use'], pointer: 'free', crosshair: 'none', dpad: 'hud' },
   ],
   // Viele Bausteine: am Handy kein Blick-Stick, Umsehen durch Wischen (wie Brezelbach 3D), damit quer alles Platz hat.
-  widgets: ['hotbar', 'status', 'goal', 'feed', 'minimap', 'touchMove', 'touchActions', 'bagButton', 'modeButton', 'radialButton', 'keyLegend'],
+  widgets: ['hotbar', 'status', 'goal', 'feed', 'minimap', 'touchMove', 'touchActions', 'bagButton', 'modeButton', 'radialButton', 'keyLegend', 'menuButton', 'people'],
+  menu: { sections: ['back', 'view', 'layout', 'room', 'restart'] },
   transfer: [
     { from: 'beutel', to: ['ausruestung'] },
     { from: 'ausruestung', to: ['beutel'] },
@@ -196,7 +200,8 @@ export const PROFILE_FACTORY: HudSpec = {
     { id: 'bauen', label: 'Bauen', hotbar: 'leiste', commandCard: 'bauen', touchActions: ['jump', 'secondary', 'use'], pointer: 'free', crosshair: 'none', dpad: 'hud' },
     { id: 'leitungen', label: 'Leitungen', commandCard: 'bauen', touchActions: ['secondary', 'use'], pointer: 'free', crosshair: 'none', dpad: 'hud' },
   ],
-  widgets: ['hotbar', 'commandCard', 'feed', 'minimap', 'touchMove', 'touchActions', 'bagButton', 'modeButton', 'keyLegend'],
+  widgets: ['hotbar', 'commandCard', 'feed', 'minimap', 'touchMove', 'touchActions', 'bagButton', 'modeButton', 'keyLegend', 'menuButton', 'people'],
+  menu: { sections: ['back', 'view', 'layout', 'room', 'restart'] },
   transfer: [
     { from: 'beutel', to: ['ofen:eingang'] },
     { from: 'ofen:ausgang', to: ['beutel'] },
@@ -228,7 +233,8 @@ export const PROFILE_AIM: HudSpec = {
     { id: 'laufen', label: 'Laufen', hotbar: 'werkzeuge', touchActions: ['jump', 'hecht', 'use'], pointer: 'locked', crosshair: 'dot', dpad: 'hud' },
     { id: 'zielen', label: 'Zielen', hotbar: 'werkzeuge', touchActions: ['jump', 'secondary', 'use'], pointer: 'locked', crosshair: 'target', dpad: 'hud' },
   ],
-  widgets: ['hotbar', 'crosshair', 'status', 'feed', 'minimap', 'touchMove', 'touchLook', 'touchActions', 'modeButton', 'keyLegend'],
+  widgets: ['hotbar', 'crosshair', 'status', 'feed', 'minimap', 'touchMove', 'touchLook', 'touchActions', 'modeButton', 'keyLegend', 'menuButton', 'people'],
+  menu: { sections: ['back', 'view', 'layout', 'room', 'restart'] },
   transfer: [],
   allowDrop: false,
 };
@@ -274,7 +280,8 @@ export const PROFILE_RTS: HudSpec = {
     { id: 'laufen', label: 'Laufen', touchActions: ['jump', 'hecht', 'secondary'], pointer: 'free', crosshair: 'none', dpad: 'move' },
     { id: 'befehlen', label: 'Befehlen', commandCard: 'befehle', touchActions: ['jump', 'hecht'], pointer: 'free', crosshair: 'none', dpad: 'hud' },
   ],
-  widgets: ['selection', 'commandCard', 'minimap', 'status', 'feed', 'touchMove', 'touchActions', 'modeButton', 'keyLegend'],
+  widgets: ['selection', 'commandCard', 'minimap', 'status', 'feed', 'touchMove', 'touchActions', 'modeButton', 'keyLegend', 'menuButton', 'people'],
+  menu: { sections: ['back', 'view', 'layout', 'room', 'restart'] },
   // Handy quer (bis 300 px Bühne): Befehlskarte unten zwischen Stick und Daumenknöpfen, Auswahl oben in der Mitte,
   // Minikarte neben dem Modusknopf; das Band gibt Zeilen ab.
   layouts: [

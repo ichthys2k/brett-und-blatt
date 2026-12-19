@@ -58,7 +58,11 @@ import {
   useHudKeys,
   useHudPad,
   useInputDevice,
+  PeopleBand,
+  WorldMenu,
   type HudPlacement,
+  type PeopleBandProps,
+  type WorldMenuSection,
 } from '@brett-und-blatt/hud';
 import { hintFor, legendEntries, type ActionDef } from '@brett-und-blatt/hud/light';
 import { MathText, type SoundName } from '@brett-und-blatt/ui';
@@ -209,6 +213,8 @@ export interface GipfelWorldViewProps {
   iceServerUrl?: string | null;
   forceFallback?: boolean;
   onBack: () => void;
+  /** Leuteband oben rechts (G1 #1966); Daten von der Web-App. */
+  people?: PeopleBandProps;
   onCreateRoom?: () => void;
   onJoinRoom?: () => void;
   onCopyRoom?: () => void;
@@ -2221,6 +2227,7 @@ export function GipfelWorldView({
   iceServerUrl = null,
   forceFallback = false,
   onBack,
+  people,
   onCreateRoom,
   onJoinRoom,
   onCopyRoom,
@@ -2464,148 +2471,54 @@ export function GipfelWorldView({
     pin('fahnen', hud.goalBlocked && hud.runPhase !== 'finished' ? { text: 'Im Ziel! Für die Zeit fehlen noch Fahnen auf dem Weg.' } : null);
   }, [hud.goalBlocked, hud.runPhase, pin]);
 
+  // Weltmenü (G1 #1966): Kurse, Kamera, Optionen und Raum aus der früheren Kopfzeile, gleiche Funktionen.
+  const menuSections: WorldMenuSection[] = [
+    {
+      id: 'view',
+      items: [
+        ...meta.cameras.map((mode) => ({ id: `cam-${mode}`, label: CAMERA_LABELS[mode], pressed: cameraMode === mode, onSelect: () => setCameraMode(mode), attrs: { 'data-camera': mode } })),
+        { id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="gpf-btn" onEnter={() => setCameraMode('vrDiorama')} onError={(m) => push(m, 'warning')} /> },
+      ],
+    },
+    { id: 'figure', items: [{ id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on) => setQuality(on ? 'schoen' : 'einfach') }] },
+    { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
+    {
+      id: 'room',
+      items: !code
+        ? [
+            ...(onCreateRoom ? [{ id: 'create-room', label: roomBusy ? 'Erstelle...' : 'Online-Raum', disabled: roomBusy, onSelect: onCreateRoom, attrs: { 'data-action': 'create-room' } }] : []),
+            ...(onJoinRoom ? [{ id: 'join-room', label: 'Beitreten', onSelect: onJoinRoom, attrs: { 'data-action': 'join-room' } }] : []),
+          ]
+        : [
+            { id: 'room-code', label: 'Raumcode', value: code },
+            {
+              id: 'netz',
+              label:
+                roomState?.status === 'open'
+                  ? `${hud.isHost ? 'Host' : 'Mitspieler'} · Spieler: ${(hud.peerCount ?? 0) + 1} · ${netModeLabel(hud.netMode)}`
+                  : roomState?.status === 'gone'
+                    ? 'Raum nicht gefunden'
+                    : 'Verbinde …',
+            },
+            ...(onCopyRoom ? [{ id: 'copy-room', label: copied ? 'Kopiert!' : 'Link kopieren', onSelect: onCopyRoom, stay: true, attrs: { 'data-action': 'copy-room' } }] : []),
+            ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Raum verlassen', onSelect: onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
+          ],
+    },
+    { id: 'restart', items: [{ id: 'reset', label: 'Neu starten', hint: 'Zurück an den Start dieses Kurses', onSelect: handleReset, attrs: { 'data-action': 'reset' } }] },
+    {
+      id: 'world',
+      title: 'Kurs und Hilfen',
+      items: [
+        ...GIPFEL_COURSE_ORDER.map((id) => ({ id: `kurs-${id}`, label: GIPFEL_COURSES[id].name, pressed: courseId === id, onSelect: () => selectCourse(id), attrs: { 'data-course-btn': id } })),
+        { id: 'raetsel', label: 'Rätseltore', checked: riddlesEnabled, onToggle: setRiddlesEnabled },
+        { id: 'geist', label: 'Geist', hint: bestRun ? 'Läuft deine Bestzeit mit' : 'Erst nach einem Lauf mit Zeit', checked: ghostOn, disabled: !bestRun, onToggle: setGhostOn, attrs: { 'data-option': 'geist' } },
+        { id: 'bodenkreis', label: 'Bodenkreis', hint: 'Zeigt, wo die Figur landet', checked: groundMarker, onToggle: setGroundMarker, attrs: { 'data-option': 'bodenkreis' } },
+      ],
+    },
+  ];
+
   return (
     <div className="gpf-shell">
-      <header className="gpf-kopf" aria-label="Gipfelhüpfer-Steuerung">
-        <div className="gpf-kopf-zeile">
-          <button type="button" className="gpf-btn" onClick={onBack}>
-            Zurück
-          </button>
-          <h1 className="gpf-title">{meta.name}</h1>
-
-          <div className="gpf-group" role="group" aria-label="Kurse">
-            {GIPFEL_COURSE_ORDER.map((id) => {
-              const c = GIPFEL_COURSES[id];
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  className="gpf-btn"
-                  data-course-btn={id}
-                  aria-pressed={courseId === id}
-                  onClick={() => selectCourse(id)}
-                >
-                  {c.name}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="gpf-group" role="group" aria-label="Kameramodus">
-            {meta.cameras.map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                className="gpf-btn"
-                data-camera={mode}
-                aria-pressed={cameraMode === mode}
-                onClick={() => setCameraMode(mode)}
-              >
-                {CAMERA_LABELS[mode]}
-              </button>
-            ))}
-            <WorldVrButton store={vrStore} className="gpf-btn" onEnter={() => setCameraMode('vrDiorama')} onError={(m) => push(m, 'warning')} />
-          </div>
-
-          <div className="gpf-group" role="group" aria-label="Optionen">
-            <button
-              type="button"
-              className="gpf-btn"
-              aria-pressed={riddlesEnabled}
-              onClick={() => setRiddlesEnabled((v) => !v)}
-            >
-              Rätseltore
-            </button>
-            <button
-              type="button"
-              className="gpf-btn"
-              aria-pressed={quality === 'schoen'}
-              onClick={() => setQuality((q) => (q === 'einfach' ? 'schoen' : 'einfach'))}
-            >
-              {quality === 'schoen' ? 'Figur: Rund' : 'Figur: Hart'}
-            </button>
-            <button
-              type="button"
-              className="gpf-btn"
-              data-option="geist"
-              aria-pressed={ghostOn}
-              disabled={!bestRun}
-              onClick={() => setGhostOn((v) => !v)}
-            >
-              Geist
-            </button>
-            <button
-              type="button"
-              className="gpf-btn"
-              data-option="bodenkreis"
-              aria-pressed={groundMarker}
-              onClick={() => setGroundMarker((v) => !v)}
-            >
-              Bodenkreis
-            </button>
-            <button
-              type="button"
-              className="gpf-btn"
-              aria-pressed={forceTouch}
-              onClick={() => setForceTouch((v) => !v)}
-            >
-              Touch
-            </button>
-            <button type="button" className="gpf-btn gpf-btn-accent" onClick={handleReset}>
-              Neu starten
-            </button>
-          </div>
-
-          {(onCreateRoom || code) && (
-            <div className="gpf-group" role="group" aria-label="Mehrspieler">
-              {!code ? (
-                <>
-                  {onCreateRoom && (
-                    <button
-                      type="button"
-                      className="gpf-btn"
-                      data-action="create-room"
-                      disabled={roomBusy}
-                      onClick={onCreateRoom}
-                    >
-                      {roomBusy ? 'Erstelle...' : 'Online-Raum'}
-                    </button>
-                  )}
-                  {onJoinRoom && (
-                    <button type="button" className="gpf-btn" data-action="join-room" onClick={onJoinRoom}>
-                      Beitreten
-                    </button>
-                  )}
-                </>
-              ) : (
-                <>
-                  <span className="gpf-room-code" aria-label="Raumcode">
-                    {code}
-                  </span>
-                  <span className="gpf-netz" role="status">
-                    {roomState?.status === 'open'
-                      ? `${hud.isHost ? 'Host' : 'Mitspieler'} · Spieler: ${(hud.peerCount ?? 0) + 1} · ${netModeLabel(hud.netMode)}`
-                      : roomState?.status === 'gone'
-                        ? 'Raum nicht gefunden'
-                        : 'Verbinde …'}
-                  </span>
-                  {onCopyRoom && (
-                    <button type="button" className="gpf-btn" data-action="copy-room" onClick={onCopyRoom}>
-                      {copied ? 'Kopiert!' : 'Link kopieren'}
-                    </button>
-                  )}
-                  {onLeaveRoom && (
-                    <button type="button" className="gpf-btn" data-action="leave-room" onClick={onLeaveRoom}>
-                      Raum verlassen
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-          )}
-        </div>
-
-      </header>
 
       <div className="gpf-viewport">
         <GipfelStage
@@ -2677,6 +2590,8 @@ export function GipfelWorldView({
           touch={touchShown}
           onPlaced={setPlacement}
           widgets={{
+            menuButton: <WorldMenu title={meta.name} subtitle={course.name} onBack={onBack} sections={menuSections} />,
+            people: <PeopleBand {...(people ?? { people: [] })} />,
             goal: <GoalChip title={`Ziel: Gipfel ${course.name}`} note={timeNote} />,
             status: <StatusBars bars={[{ id: 'sterne', label: 'Sterne', value: hud.score, max: hud.totalStars, tone: 'good' }]} />,
             feed: <EventFeed lines={feed.lines} />,

@@ -1,14 +1,18 @@
 import { askAlert } from '@brett-und-blatt/ui';
 import { NEAR_VOICE_MAX, NEAR_VOICE_RADIUS, nearbyVoices, worldVoiceBus } from '@brett-und-blatt/welt3d/light';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { t } from '../i18n';
 import type { RoomConnection, RoomState } from '../lib/online';
 import type { WorldVoiceControl } from '../lib/worldVoice';
 import { Button } from './controls';
 import { VoiceMenu } from './VoiceMenu';
 
-/** Sprechtaste (T wie „talk“); Welten belegen V für die Kamera. */
-export const PUSH_TO_TALK_CODE = 'KeyT';
+/**
+ * Sprechtaste P (wie „plaudern“, G0 #1965): T öffnet in Klötzchenland den Tisch und ruft in Sammelfieber alle Helfer, V dreht die
+ * Vorlage. P ist in keiner Welt belegt und für Welten gesperrt (`isReservedInput` in packages/hud).
+ */
+export const PUSH_TO_TALK_CODE = 'KeyP';
+export const PUSH_TO_TALK_LABEL = 'P';
 
 const typing = (target: EventTarget | null): boolean => {
   const el = target as HTMLElement | null;
@@ -18,10 +22,24 @@ const typing = (target: EventTarget | null): boolean => {
 /**
  * Sprachchat für 3D-Räume (Welten, Rumpelpfad, #1873): der Knopf oben rechts über der Bühne. Nur mit dem Schalter `weltsprache`
  * (sonst gibt es nichts, siehe `useWorldVoice`) und nur in privaten Räumen; die Raumleitung schaltet ihn dort ein und aus. Sprechen
- * per Sprechtaste (Taste T oder Knopf gedrückt halten); nur Figuren im Nahbereich (8 Blöcke, höchstens 8 Stimmen) sind zu hören,
+ * per Sprechtaste (Taste P oder Knopf gedrückt halten); nur Figuren im Nahbereich (8 Blöcke, höchstens 8 Stimmen) sind zu hören,
  * über jeder sprechenden Figur steht ein Lautsprecher-Zeichen (`VoiceMarks` in der Bühne). Nichts wird aufgezeichnet.
  */
 export function RoomVoice({ connection, state, control }: { connection: RoomConnection | null; state: RoomState | null; control: WorldVoiceControl }) {
+  const node = useRoomVoice(connection, state, control);
+  if (!node) return null;
+  return (
+    <div className="bub-room-voice" style={{ position: 'fixed', top: 'calc(env(safe-area-inset-top, 0px) + 56px)', right: 12, zIndex: 40 }}>
+      {node}
+    </div>
+  );
+}
+
+/**
+ * Wie `RoomVoice`, aber ohne eigenen Platz (G1 #1966): Nähe-Stimmen und Sprechtaste laufen im aufrufenden Bauteil, der Knopf
+ * kommt als Element zurück und steht im Leuteband oben rechts (`PeopleBand.tools`). `null`, solange es keine Sprache gibt.
+ */
+export function useRoomVoice(connection: RoomConnection | null, state: RoomState | null, control: WorldVoiceControl): ReactNode {
   const { voice, voiceState, offered, allowed } = control;
   const you = state?.status === 'open' ? state.you : null;
   const room = state?.status === 'open' ? state.room : null;
@@ -96,7 +114,7 @@ export function RoomVoice({ connection, state, control }: { connection: RoomConn
 
   if (!offered || !connection || !room || !state || state.status !== 'open') return null;
   return (
-    <div className="bub-room-voice" style={{ position: 'fixed', top: 'calc(env(safe-area-inset-top, 0px) + 56px)', right: 12, zIndex: 40 }}>
+    <span className="bub-room-voice-inline">
       {!allowed ? (
         <Button variant="ghost" className="px-3" aria-label={t('voice.locked.title')} title={t('voice.locked.title')} onClick={() => void askAlert(t('voice.locked.text'))}>
           {t('voice.locked.button')}
@@ -113,9 +131,9 @@ export function RoomVoice({ connection, state, control }: { connection: RoomConn
           onReport={(member) => connection.send({ type: 'reportVoice', member })}
           onRelease={(member) => connection.send({ type: 'releaseVoice', member })}
           onJoin={() => void voice?.join({ muted: true })}
-          pushToTalk={{ held: talking, set: press, keyLabel: 'T' }}
+          pushToTalk={{ held: talking, set: press, keyLabel: PUSH_TO_TALK_LABEL }}
         />
       )}
-    </div>
+    </span>
   );
 }

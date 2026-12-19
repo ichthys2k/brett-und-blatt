@@ -1,5 +1,5 @@
 /*
- * Schalter für fließendes Wasser (Welten-Ausbau 3.B, #1848). Standardmäßig aus, bis Cornelius es auf Geräten geprüft hat,
+ * Schalter für fließendes Wasser (Welten-Ausbau 3.B, #1848). Seit 19.12.2026 standardmäßig an (aus mit `?wasser=0` oder gespeichert `0`),
  * denn alte Welten ändern sich sichtbar (abgebaute Ufer lassen Wasser nachlaufen): an mit `?wasser=1` (Adresse oder Hash)
  * oder gespeichert `1` unter `brett-und-blatt:wasser`.
  *
@@ -15,5 +15,5 @@ export function waterEnabled(loc: { search: string; hash: string } | undefined, 
     return i < 0 ? null : new URLSearchParams(s.slice(i)).get('wasser');
   };
   const v = (loc ? (pick(loc.search) ?? pick(loc.hash)) : null) ?? stored ?? null;
-  return v === '1' || v === 'an';
+  return v !== '0' && v !== 'aus';
 }

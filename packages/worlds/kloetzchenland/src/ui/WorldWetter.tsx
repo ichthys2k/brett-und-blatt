@@ -48,11 +48,14 @@ export function WorldWetter({
   sync,
   anzeigeRef,
   geraet,
+  jahreszeiten = false,
 }: {
   gridRef: RefObject<VoxelWorldGrid>;
   sync: WetterSync;
   anzeigeRef: RefObject<WetterAnzeige>;
   geraet?: WetterGeraet;
+  /** Wetter nach Jahreszeit gewichten (aus der Wetteruhr, bei allen im Raum gleich). */
+  jahreszeiten?: boolean;
 }) {
   const camera = useThree((s) => s.camera);
   const gl = useThree((s) => s.gl);
@@ -88,7 +91,7 @@ export function WorldWetter({
       biomeAtMs.current = now;
       biom.current = grid.gen === 2 ? biomeAt(Math.floor(cam.x), Math.floor(cam.z), hashVoxelSeed(grid.seed)) : 'wiese';
     }
-    const z = wetterZustand(grid.seed, sync.uhr(now), biom.current);
+    const z = wetterZustand(grid.seed, sync.uhr(now), biom.current, jahreszeiten);
     anzeigeRef.current.zustand = z;
     const device: WetterGeraet = geraet ?? (gl.xr.isPresenting ? 'quest' : typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches ? 'handy' : 'desktop');
     const n = Math.min(WETTER_MAX_TEILCHEN[device], teilchenAnzahl(device, z.staerke, calm));
