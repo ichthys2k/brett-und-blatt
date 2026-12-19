@@ -90,6 +90,7 @@ Das Projekt [„Brett & Blatt – Planung“](https://github.com/users/ichthys2k
 
 - **Label am Issue geändert:** Das Projekt folgt sofort (Lauf je Issue).
 - **Feld im Projekt geändert:** Das Label folgt beim nächsten Lauf, **spätestens nach etwa 5 Minuten** (GitHub meldet Projekt-Änderungen nicht an Actions; geplante Läufe starten teils verspätet). Agenten sehen die Änderung erst danach – zum Prüfen immer die Labels lesen.
+- **Eine Quelle:** die `status:`-Labels. Projekt-Feld und Offen/Geschlossen folgen ihnen. Als „completed“ geschlossen → `status: Done`; als „not planned“/Duplikat geschlossen → `status: Zurückgestellt`; `status: Done` an einem offenen Issue schließt es; ein nach `Done` wieder geöffnetes Issue bekommt `status: Idee`.
 - **Status „Fertig“ im Projekt** schließt das Issue; ein anderer Status an einem geschlossenen Issue öffnet es wieder. „Fertig“ setzt nur Cornelius.
 - **Feld leeren** im Projekt wirkt nicht – das Feld wird aus dem Label wieder gefüllt. Zum Entfernen das Label abnehmen.
 - **Bereich:** Das Feld zeigt bei mehreren Bereichs-Labels nur das erste; ändert man es im Projekt, wird genau dieses Label ersetzt.
