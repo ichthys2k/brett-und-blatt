@@ -51,9 +51,7 @@ export type GoMove =
   /** Auszählung abbrechen und weiterspielen. */
   | { type: 'resume' }
   /** Aufgeben bzw. Zeit abgelaufen – nicht in `legalMoves`. */
-  | { type: 'resign'; seat: SeatId; time?: boolean }
-  /** SGF-Partie laden. */
-  | { type: 'loadSgf'; sgf: string };
+  | { type: 'resign'; seat: SeatId; time?: boolean };
 
 const colorOf = (seat: SeatId): Color => (seat === 0 ? BLACK : WHITE);
 
@@ -162,7 +160,6 @@ export function legalMoves(state: GoState, actor: Actor): GoMove[] {
 export function isLegal(state: GoState, actor: Actor, move: GoMove): boolean {
   if (actor === 'system') return false;
   if (move.type === 'resign') return move.seat === actor && state.phase !== 'over';
-  if (move.type === 'loadSgf') return canLoadSgf(state, move.sgf);
   if (!currentPlayers(state).includes(actor)) return false;
   switch (move.type) {
     case 'place':
@@ -181,22 +178,6 @@ export function isLegal(state: GoState, actor: Actor, move: GoMove): boolean {
 
 /** Höchstlänge einer SGF-Partie (wie die Option `sgf`). */
 export const SGF_MAX_LENGTH = 8000;
-
-/**
- * Eine SGF-Partie laden darf man nur vor dem ersten Zug (wie die Option `sgf` beim Einrichten) – mitten in der Partie
- * könnte, wer am Zug ist, sonst eine gewonnene Stellung einspielen (SPL-1-2). Die Datei muss sich auch laden lassen,
- * damit `applyMove` nach erlaubtem `isLegal` nicht wirft.
- */
-function canLoadSgf(state: GoState, sgf: unknown): boolean {
-  if (typeof sgf !== 'string' || sgf.trim().length === 0 || sgf.length > SGF_MAX_LENGTH) return false;
-  if (state.phase !== 'play' || state.record.length > 0 || state.passes > 0) return false;
-  try {
-    loadFromSgf(sgf);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /** Punkte nach Flächenwertung mit den markierten toten Steinen. */
 export function scoreOf(state: Pick<GoState, 'board' | 'size' | 'komi' | 'dead'>): { black: number; white: number; owner: number[] } {
@@ -223,12 +204,6 @@ export function applyMove(state: GoState, actor: Actor, move: GoMove): MoveResul
   const events: GameEvent[] = [];
 
   switch (move.type) {
-    case 'loadSgf': {
-      const loaded = loadFromSgf(move.sgf);
-      events.push({ type: 'sgfLoaded', moves: loaded.record.length });
-      return { state: loaded, events };
-    }
-
     case 'resign': {
       const winner = 1 - seat;
       events.push({ type: 'resigned', seat });

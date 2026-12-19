@@ -136,7 +136,7 @@ Eine Taverne ist ein öffentlicher Raum mit besonderen Regeln:
 
 - `room.tavern` ist `true`. Clients mit VR-Treffpunkt verbinden sich dann **nur über TURN** (`iceTransportPolicy: "relay"`).
 - Höchstens 16 Personen. Sprachchat gibt es nicht (`voiceOff: "public"`).
-- Namen vergibt der Raum: ein Fantasiename aus Bild und Mitgliedsnummer. `hello` und `setName` ändern nur das Bild.
+- Seit 19.12.2026 gilt der gewählte Name wie in jedem Raum (vorher vergab die Taverne Fantasienamen).
 - Niemand leitet: `kick`, `renameMember`, `setNamesLocked` und `setPublic` werden mit `notAllowed` abgelehnt.
 - `{ "type": "reportMember", "member": "<id>" }` meldet eine Person. Nach zwei verschiedenen Meldenden steht bei ihr `"hiddenUntil": <ms seit 1970>` in `room.members` (zehn Minuten). Bis dahin verteilt der Raum ihre Reaktionen und Schnellnachrichten nicht mehr. Clients blenden ihre Figur aus und bauen keine Verbindung zu ihr auf. Außerhalb einer Taverne wird `reportMember` abgelehnt.
 
