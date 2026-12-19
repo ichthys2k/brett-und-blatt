@@ -30,7 +30,10 @@ export type WeltKlangName =
   | 'kiste-zu'
   | 'angeln-wurf'
   | 'angeln-biss'
-  | 'angeln-fang';
+  | 'angeln-fang'
+  | 'parcours-start'
+  | 'parcours-stups'
+  | 'parcours-ziel';
 
 export type Untergrund = 'gras' | 'erde' | 'stein' | 'holz' | 'sand' | 'schnee';
 
@@ -93,6 +96,9 @@ const NEU_ZU_ALT: Record<WeltKlangName, string | null> = {
   'angeln-wurf': null,
   'angeln-biss': null,
   'angeln-fang': null,
+  'parcours-start': null,
+  'parcours-stups': null,
+  'parcours-ziel': null,
 };
 
 /**
