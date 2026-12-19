@@ -484,3 +484,34 @@ Begründung kurz: Abhängigkeiten zuerst (N, I1 vor E), dann das, was Kinder am 
 10. **Tausch bei Bewohnern:** fester Tausch Funde gegen Funde in der Welt – und dürfen Funde (Blöcke im Beutel) eine Quest-Belohnung sein (heute nur vorhandene Währungen laut `quests.md`)? *Vorläufig: nein, die Belohnung der Bewohner-Quests sind Backzeit, ein Laden-Teil oder ein Stempel (19.12.2026) – Bestätigung steht aus.*
 11. **Zuständigkeit mit der Dorf-Lobby:** Engine-Bausteine (Formen, Licht, Blöcke, Vorlagen-Format) hier, Dorf-Karte, Tische, Portale, Instanzen bei #1835 – einverstanden? Soll Klötzchenland eine Rückkehr ins Dorf (Portal) bekommen?
 12. **Schilder:** beschriftbare Schilder nur mit Textbausteinen aus fester Liste – reicht das, oder ganz ohne Schrift? *Vorläufig umgesetzt (19.12.2026, #1984, 3.W2): feste Liste, nie Freitext; Bestätigung steht aus.*
+
+## 7. VR in allen Welten: Laufen, Arme, Palette (#2063, 19.12.2026)
+
+Laufen in VR (Gleiten oder Teleport, Schrittdrehung, Komfort-Abdunklung), eigene Arme an den Controllern und die Palette am Unterarm (#1975, #1982) gab es zuerst nur in der Bühne von Klötzchenland (und damit im Dorf). Jetzt hängen alle Welten mit Ich-Ansicht an denselben Bausteinen.
+
+**Gemeinsame Bausteine (`packages/welt3d`):**
+- `light/vrWalk.ts`: `VrWalk` (reine Zustandsmaschine: Schrittdrehung, Zielbogen und Auslösen, Komfort-Abdunklung, Kopf über die Füße setzen) und `vrMoveWorld` (Stick in Blickrichtung), ohne three und React; Tests in `test/welt3d-vr-walk.test.ts`.
+- `light/vrLocomotion.ts`: `teleportAimFrom` (Zielbogen **von der Zeigehand**, links, mit Rückfall auf den Kopf, wenn kein Controller-Strahl da ist oder die Hand senkrecht zeigt) und `vrLocomotionToggles` (dieselben Schalter mit denselben Texten in jedem Weltmenü).
+- `light/vrStore.ts`: Speicher der Sitzung ohne three, damit Menüseiten ihn anlegen können, bevor die Bühne nachgeladen wird.
+- `xr/WorldVrWalk.tsx`: `useWorldVrWalk` (liest Kopf und Zeigehand aus dem Bild, setzt den Bezugsraum), `WorldVrWalkScene` (Brücke, Zielbogen, Arme), `WorldVrFollow` (setzt den Kopf nach dem Physikschritt über die Füße). `vrSettings.ts` (`@brett-und-blatt/welt3d/vr-einstellungen`): `useVrLocomotionSettings` ohne three.
+- **Einstellungen** (`brett-und-blatt:welt-vr-gehen`) gelten je Gerät für alle Welten gemeinsam (Ich-Ansicht, Arme, Teleport, weich drehen, Abdunklung).
+
+**Angeschlossen:**
+
+| Welt | Ich-Ansicht | Teleport | Palette am Unterarm | Anmerkung |
+|---|---|---|---|---|
+| Klötzchenland, Dorf | ja (wie bisher, jetzt über die Bausteine) | ja, Block-Raster | Leiste, Beutel, Reaktionen | Verhalten unverändert; Zielbogen jetzt von der Hand |
+| Gipfelhüpfer | ja | **nein** | Anzeige-Tafel und Reaktionen | Läufe werden aufgezeichnet und vom Server nachgerechnet |
+| Rumpelpfad | ja (neu: VR-Knopf und HUD) | **nein** | Anzeige-Tafel (Meter) | Zeitrennen mit Zielzeit |
+| Spielwiese | ja (neu: VR-Knopf) | nein | keine (kein HUD) | Testfeld |
+| Bewegungslabor | immer (kein Tischmodell) | nein | keine (kein HUD) | Prüfstand, Läufe mit Geist |
+
+**Warum kein Teleport außerhalb der Block-Welten:** Der Zielbogen (`teleportArc`) prüft ganze Blöcke. Gipfelhüpfer, Rumpelpfad, Spielwiese und Labor haben keine Block-Raster, sondern Kollisionskörper; ein Bogen dort bräuchte eine eigene Strahlenprüfung (offen, falls Cornelius es will). Für Gipfelhüpfer, Rumpelpfad und Labor gilt außerdem: Teleport würde die Strecke überspringen (Zeitrennen) bzw. die Aufzeichnung umgehen. Der Schalter „Teleportieren statt Gleiten“ fehlt dort, die Bühne setzt `xrMoveMode: 'smooth'` fest.
+
+**Aufzeichnung und Zeitnahme (Gipfelhüpfer, Labor):** Das VR-Gleiten läuft über dieselbe Eingabe wie Tastatur und Stick: Die Richtung (Blick des Kopfes) wird in Weltachsen umgerechnet und danach mit `quantizeRunInput` auf die Auflösung der Aufzeichnung gerundet, die Physik rechnet genau damit, der Server rechnet dieselben Eingaben nach. Der Kopf im Raum (Gehen im Zimmer) verschiebt die Figur nie: `vrRigOffset` setzt den Kopf jedes Bild über die Füße. Die Bewegungsgrenzen des Servers (Höchsttempo, Sprungziele) bleiben unberührt; nichts wird außerhalb der Aufzeichnung gesetzt.
+
+**Bewusst ohne Ich-Ansicht:**
+- **Brezelbach 3D:** Draufsicht auf die Bäckerei, Bauen und Platzieren aus der Vogelperspektive (Diorama-Welt); es gibt keine Figur, die man ablaufen könnte, das Tischmodell ist die Spielfläche. Es bleibt bei `vrDiorama`.
+- **Sammelfieber:** Strategie (Auswahl, Befehle, Minimap); der Blick von oben ist das Spiel, eine Figur gibt es nicht. Bleibt bei `vrDiorama` mit der HUD-Tafel.
+
+**Ungeprüft auf dem Gerät (Quest):** Zielbogen von der Hand, Gleiten und Drehen in Gipfelhüpfer, Rumpelpfad, Spielwiese, Labor, Arme in diesen Welten, Palette im Gipfelhüpfer und Rumpelpfad. Die Messung `node scripts/welt-vr-messung.mjs` deckt nur Welten der Registratur ab (Gipfelhüpfer, nicht Rumpelpfad, Spielwiese, Labor).
