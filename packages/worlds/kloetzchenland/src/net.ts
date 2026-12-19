@@ -18,6 +18,7 @@ import { isValidSharedState, type SharedState } from '@brett-und-blatt/hud/light
 import { KISTE_ID, KLOETZCHEN_HUD } from './hud';
 import { isValidKisten, parseKisten, type KistenInhalt } from './kisten';
 import { isDayPhase } from './tageszeit';
+import { isWetterUhr } from './wetter';
 import { isValidTameState, isValidTierEvent, isValidTierlageEvent, parseTameState, tiereField, type TameState, type TierNetEvent } from './zaehmen';
 import {
   DEFAULT_KLOETZCHEN_SEED,
@@ -82,6 +83,8 @@ export type KloetzchenNetEvent =
   | SocialEvent
   /** Tageszeit der Raumleitung (#1714): Phase 0..1, nur von ihr. */
   | { type: 'tag'; phase: number; by: string }
+  /** Wetteruhr der Raumleitung (3.H, #1849): nur der Versatz (Uhr in ms), nie ein Zustand; nur von ihr. */
+  | { type: 'wetter'; uhr: number; by: string }
   /** Gemeinsame Kiste (HUD H4 #1807): Umschlag eines Gasts an die Raumleitung bzw. neuer Stand von ihr. */
   | KisteNetEvent
   /** Gezähmte Tiere (3.G, #1846): Wunsch an die Raumleitung (`tier`), neuer Stand von ihr (`tiere`), Lage folgender Tiere (`tierlage`). */
@@ -201,6 +204,11 @@ export function isValidKloetzchenEvent(
     return isDayPhase(ev.phase);
   }
 
+  if (ev.type === 'wetter') {
+    if (hostMemberId !== null && senderId !== hostMemberId) return false;
+    return isWetterUhr(ev.uhr);
+  }
+
   // Tiere (3.G): Wunsch und Lage prüfen nur die Form; den Stand schickt nur die Raumleitung.
   if (ev.type === 'tier') return isValidTierEvent(ev, senderId);
   if (ev.type === 'tierlage') return isValidTierlageEvent(ev, senderId);
@@ -310,6 +318,7 @@ export function applyKloetzchenEvent(
     case 'group-leave':
     case 'group-room':
     case 'tag':
+    case 'wetter':
     case 'kiste-zug':
     case 'kiste':
     case 'tier':

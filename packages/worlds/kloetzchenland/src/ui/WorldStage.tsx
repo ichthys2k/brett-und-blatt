@@ -169,6 +169,9 @@ import { KISTE_NOTICE_FULL, applyKistenLocal, containerOfSlots, kistenKeyOf } fr
 import { createKistenNet, type KistenAccess } from '../kistenNet';
 import { assignLeiste, isLeisteItem, LEISTE_ITEMS, loadKreislaufWithInventory, loadLeiste, onBeutelChange, sameBeutel, saveKreislaufWithInventory, saveLeiste } from '../inventar';
 import { MiningFx } from './miningFx';
+import { Teilchen, TEILCHEN_ABBAUEN, TEILCHEN_SETZEN } from './teilchen';
+import { WorldWetter, type WetterAnzeige } from './WorldWetter';
+import { WETTER_SWITCH_KEY, WETTER_SYNC_INTERVAL_MS, WetterSync, wetterEnabled, wetterStimmung } from '../wetter';
 import {
   BAUWERKZEUGE_SWITCH_KEY,
   BAU_WERKZEUGE,
@@ -472,6 +475,8 @@ export interface KloetzchenStageProps {
   aimLabel?: string | null;
   /** „Nacht heller“ aus den Welt-Einstellungen (#1842): hebt die Mindesthelligkeit an. */
   nightBrighter?: boolean;
+  /** Wetter und kleine Teilchen (3.H, #1849), aus den Welt-Einstellungen bzw. `?wetter=1`. */
+  wetterOn?: boolean;
   /** Für mich ausgeblendete Personen (#1869): Figur, Emotes und Blasen entfallen, nur lokal. */
   hiddenIds?: ReadonlySet<string>;
   /** Ruhemodus (#1868): fremde Blasen und Emotes entfallen. */
@@ -1072,6 +1077,8 @@ function VoxelSceneContent({
   getRemoteFadeRef,
   dayNight,
   daySync,
+  wetter = null,
+  teilchen = null,
   animals,
   life = null,
   bewohner = false,
@@ -1090,6 +1097,9 @@ function VoxelSceneContent({
   pointMarks: PointMarks;
   dayNight: boolean;
   daySync: DaySync;
+  /** Wetter und Teilchen (3.H, #1849): nur mit Schalter. */
+  wetter?: { sync: WetterSync; anzeigeRef: RefObject<WetterAnzeige> } | null;
+  teilchen?: Teilchen | null;
   animals: boolean;
   /** Zähmen und Schlafen (3.G, #1846). */
   life?: LifeShared | null;
@@ -1179,18 +1189,26 @@ function VoxelSceneContent({
   const hemiRef = useRef<HemisphereLight>(null);
   const sunRef = useRef<DirectionalLight>(null);
   const skyColor = useMemo(() => new Color('#cde9fb'), []);
-  useFrame(() => {
-    if (!dayNight) return;
-    const sky = skyAt(daySync.phase(Date.now()));
-    skyColor.set(sky.sky);
+  const grey = useMemo(() => new Color('#9aa5b0'), []);
+  useFrame((_, dt) => {
+    teilchen?.update(Math.min(dt, 0.1));
+    if (!dayNight && !wetter) return;
+    const sky = dayNight ? skyAt(daySync.phase(Date.now())) : null;
+    // Wetter dämpft nur Licht und Nebel über die vorhandenen Uniforms; nie dunkler als 0,78 des Tageswerts.
+    const mood = wetter ? wetterStimmung(wetter.anzeigeRef.current.zustand) : { hell: 1, grau: 0, nebel: 1 };
+    skyColor.set(sky ? sky.sky : '#cde9fb');
+    if (mood.grau > 0) skyColor.lerp(grey, mood.grau);
     scene.background = skyColor;
     if (scene.fog) scene.fog.color.copy(skyColor);
     (materials.opaque.uniforms.uFogColor!.value as Color).copy(skyColor);
-    materials.opaque.uniforms.uDaylight!.value = sky.daylight;
-    materials.water.uniforms.uDaylight!.value = sky.daylight;
-    if (ambientRef.current) ambientRef.current.intensity = sky.ambient;
-    if (hemiRef.current) hemiRef.current.intensity = 0.15 + 0.3 * sky.daylight;
-    if (sunRef.current) sunRef.current.intensity = sky.sun;
+    const daylight = (sky ? sky.daylight : 1) * mood.hell;
+    materials.opaque.uniforms.uDaylight!.value = daylight;
+    materials.water.uniforms.uDaylight!.value = daylight;
+    if (sky) {
+      if (ambientRef.current) ambientRef.current.intensity = sky.ambient * mood.hell;
+      if (hemiRef.current) hemiRef.current.intensity = (0.15 + 0.3 * sky.daylight) * mood.hell;
+      if (sunRef.current) sunRef.current.intensity = sky.sun * mood.hell;
+    }
   });
 
   return (
@@ -1236,6 +1254,8 @@ function VoxelSceneContent({
         {animals && <WorldAnimals gridRef={gridRef} playerPoseRef={playerPoseRef} quality={quality} life={life} />}
         {bewohner && life && <WorldBewohner gridRef={gridRef} playerPoseRef={playerPoseRef} quality={quality} night={life.night} />}
         {miningFx && <primitive object={miningFx.group} />}
+        {teilchen && <primitive object={teilchen.points} />}
+        {wetter && <WorldWetter gridRef={gridRef} sync={wetter.sync} anzeigeRef={wetter.anzeigeRef} />}
         <PointMarkLayer marks={pointMarks} />
 
         <AvatarRig3D
@@ -1456,6 +1476,7 @@ export function KloetzchenStage({
   xrHud = null,
   aimLabel = null,
   nightBrighter = false,
+  wetterOn = false,
   hiddenIds = NO_HIDDEN,
   calm = false,
   zusammen: zusammenProp,
@@ -1493,6 +1514,16 @@ export function KloetzchenStage({
   const needsRegion = voxelLight || voxelWater;
   const ownDaySync = useMemo(() => new DaySync(), []);
   const daySync = daySyncProp ?? ownDaySync;
+  // Wetter (3.H, #1849): folgt der Raumleitung wie die Tageszeit; Teilchen-Effekte teilen sich einen Puffer.
+  const wetterSync = useMemo(() => new WetterSync(), []);
+  const wetterAnzeige = useRef<WetterAnzeige>({ zustand: { art: 'klar', wolken: 0, staerke: 0, schnee: false } });
+  const wetterBinding = useMemo(() => (wetterOn ? { sync: wetterSync, anzeigeRef: wetterAnzeige } : null), [wetterOn, wetterSync]);
+  const wetterOnRef = useRef(wetterOn);
+  wetterOnRef.current = wetterOn;
+  const teilchen = useMemo(() => (wetterOn ? new Teilchen() : null), [wetterOn]);
+  const teilchenRef = useRef<Teilchen | null>(null);
+  teilchenRef.current = teilchen;
+  useEffect(() => () => teilchen?.dispose(), [teilchen]);
   const ownEmoteRef = useRef<{ action: string; until: number } | null>(null);
   const remoteEmotes = useMemo(() => new RemoteEmotes(), []);
   const lastEmoteAtRef = useRef<number | null>(null);
@@ -1906,8 +1937,15 @@ export function KloetzchenStage({
       const deltas: VoxelDeltaTuple[] = [];
       const dirtyAll: ChunkCoord[] = [];
       for (const c of cells) {
+        const before = teilchenRef.current ? grid.getBlock(c.x, c.y, c.z) : 0;
         const res = grid.setBlock(c.x, c.y, c.z, c.block, c.meta);
         if (!res) continue;
+        // Kleine Teilchen (3.H): Brösel in Blockfarbe beim Abbauen (im Spielkreislauf kommen sie schon vom Schlag), Körnchen beim Setzen.
+        const fx = teilchenRef.current;
+        if (fx && cells.length <= 4) {
+          if (c.block === BLOCK_AIR && before !== BLOCK_AIR && !kreislauf) fx.burst([c.x, c.y, c.z], VOXEL_BLOCK_DEFS[before]?.handColor ?? '#ffffff', TEILCHEN_ABBAUEN);
+          else if (c.block !== BLOCK_AIR) fx.burst([c.x, c.y, c.z], VOXEL_BLOCK_DEFS[c.block]?.handColor ?? '#ffffff', TEILCHEN_SETZEN);
+        }
         deltas.push(res.delta);
         dirtyAll.push(...res.dirty);
       }
@@ -1923,7 +1961,7 @@ export function KloetzchenStage({
       onDocumentChanged(nextDoc, ev);
       return deltas;
     },
-    [docRef, meshAfterDeltas, onDocumentChanged],
+    [docRef, kreislauf, meshAfterDeltas, onDocumentChanged],
   );
 
   /** Benutzen (#1843): Tür, Zauntor oder Falltür im Blick auf- oder zumachen; schließt nie auf einer Figur. */
@@ -2465,6 +2503,11 @@ export function KloetzchenStage({
           if (dayNight) daySync.receive(ev.phase, Date.now());
           return;
         }
+        if (ev.type === 'wetter') {
+          // Nur die Raumleitung darf die Wetteruhr setzen (prüft schon der Filter); ohne Schalter ignorieren.
+          if (wetterOnRef.current) wetterSync.receive(ev.uhr, Date.now());
+          return;
+        }
         if (ev.type === 'kiste-zug' || ev.type === 'kiste') {
           if (ev.pos === undefined) kisteNet?.receive(from, ev);
           else if (!transport.isHost || gridRef.current.getBlock(ev.pos[0], ev.pos[1], ev.pos[2]) === BLOCK_KISTE) {
@@ -2485,8 +2528,10 @@ export function KloetzchenStage({
         }
         const nextDoc = applyKloetzchenEvent(docRef.current, ev, transport.hostMemberId);
         if (ev.type === 'delta') {
+          const fxOld = teilchenRef.current ? gridRef.current.getBlock(ev.delta[0] * 16 + (ev.delta[3] & 15), ev.delta[1] * 16 + ((ev.delta[3] >> 8) & 15), ev.delta[2] * 16 + ((ev.delta[3] >> 4) & 15)) : 0;
           const dirty = gridRef.current.applyDelta(ev.delta);
           meshAfterDeltas(dirty, [ev.delta]);
+          if (teilchenRef.current && ev.delta[4] === 0 && fxOld !== 0) teilchenRef.current.burst([ev.delta[0] * 16 + (ev.delta[3] & 15), ev.delta[1] * 16 + ((ev.delta[3] >> 8) & 15), ev.delta[2] * 16 + ((ev.delta[3] >> 4) & 15)], (VOXEL_BLOCK_DEFS[fxOld]?.handColor ?? '#ffffff'), TEILCHEN_ABBAUEN);
         } else if (ev.type === 'deltas' || ev.type === 'bau') {
           meshAfterDeltas(gridRef.current.applyDeltas(ev.deltas), ev.deltas);
         } else if (ev.type === 'reset') {
@@ -2521,14 +2566,25 @@ export function KloetzchenStage({
         if (to) transport.sendEventTo(to, ev);
         else transport.sendEvent(ev);
       };
+      const sendWetter = (to?: string) => {
+        if (!wetterOnRef.current || !transport.isHost) return;
+        const ev: KloetzchenNetEvent = { type: 'wetter', uhr: wetterSync.uhr(Date.now()), by: you };
+        if (to) transport.sendEventTo(to, ev);
+        else transport.sendEvent(ev);
+      };
       const offHost = transport.onHostChange(() => {
         sendDay();
+        sendWetter();
         kisteNet?.hostChanged();
         kistenNet?.hostChanged();
       });
       // Gemeinsame Kiste (H4): offene Umschläge ohne Bescheid regelmäßig erneut schicken.
       const kisteTimer = kisteNet || kistenNet ? window.setInterval(() => { kisteNet?.tick(Date.now()); kistenNet?.tick(Date.now()); }, 500) : null;
-      const offJoin = transport.onPeerJoin((id) => sendDay(id));
+      const offJoin = transport.onPeerJoin((id) => {
+        sendDay(id);
+        sendWetter(id);
+      });
+      const wetterTimer = window.setInterval(() => sendWetter(), WETTER_SYNC_INTERVAL_MS);
       const dayTimer = dayNight ? window.setInterval(() => sendDay(), DAY_SYNC_INTERVAL_MS) : null;
       // Folgende Tiere (3.G): der Besitzer meldet ihre Lage etwa einmal je Sekunde, die anderen gleichen damit ab.
       const tierTimer = window.setInterval(() => {
@@ -2558,6 +2614,7 @@ export function KloetzchenStage({
         offHost();
         offJoin();
         if (dayTimer !== null) window.clearInterval(dayTimer);
+        window.clearInterval(wetterTimer);
         window.clearInterval(tierTimer);
         if (kisteTimer !== null) window.clearInterval(kisteTimer);
         if (chunkTimer !== null) window.clearInterval(chunkTimer);
@@ -2710,6 +2767,8 @@ export function KloetzchenStage({
           getRemoteFadeRef={getRemoteFadeRef}
           dayNight={dayNight}
           daySync={daySync}
+          wetter={wetterBinding}
+          teilchen={teilchen}
           animals={animals}
           life={life}
           bewohner={taming}
@@ -2973,6 +3032,16 @@ export function KloetzchenWorldView({
     setNightBrighterState(on);
     try {
       window.localStorage.setItem(NIGHT_BRIGHTER_KEY, on ? '1' : '0');
+    } catch {
+      // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
+    }
+  }, []);
+  // Wetter und Teilchen (3.H, #1849): Standard aus; `?wetter=1` bzw. gespeichert, in den Welt-Einstellungen umschaltbar.
+  const [wetterOn, setWetterOnState] = useState(() => readStoredSwitch(WETTER_SWITCH_KEY, wetterEnabled));
+  const setWetterOn = useCallback((on: boolean) => {
+    setWetterOnState(on);
+    try {
+      window.localStorage.setItem(WETTER_SWITCH_KEY, on ? '1' : '0');
     } catch {
       // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
     }
@@ -4085,6 +4154,7 @@ export function KloetzchenWorldView({
           xrHud={xrHud}
           aimLabel={hud.aimingBlock}
           nightBrighter={nightBrighter}
+          wetterOn={wetterOn}
           hiddenIds={hiddenPeople}
           calm={calm}
           zusammen={zusammen}
@@ -4173,6 +4243,12 @@ export function KloetzchenWorldView({
           {menuOpen && (
             <KnsDialog title="Einstellungen" onClose={() => setMenuOpen(false)} className="kzl-menue bub-game-panel" data-kzl-menue="">
               <LayoutPicker value={hudPrefs} onChange={setHudPrefs} />
+              <KnsToggleRow
+                label="Wetter und Teilchen"
+                hint="Sanfter Regen, Schnee im Schneeland und kleine Brösel beim Bauen. Kein Gewitter, nie laut. Bei reduzierter Bewegung nur angedeutet."
+                checked={wetterOn}
+                onChange={setWetterOn}
+              />
               {(voxelLightOn || dayNight) && (
                 <KnsToggleRow
                   label="Nacht heller"
