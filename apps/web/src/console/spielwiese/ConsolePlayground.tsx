@@ -1,7 +1,8 @@
 import { canUseWebGL, figure3dQuality, type Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import { AVATARS } from '@brett-und-blatt/online';
 import { KnsEmpty, KnsPage, askAlert, askText } from '@brett-und-blatt/ui';
-import type { WorldCameraMode, WorldNetChannelMode } from '@brett-und-blatt/welt3d/light';
+import { createWorldVrStore, vrLocomotionToggles, type WorldCameraMode, type WorldNetChannelMode } from '@brett-und-blatt/welt3d/light';
+import { useVrLocomotionSettings } from '@brett-und-blatt/welt3d/vr-einstellungen';
 import { Suspense, lazy, useCallback, useMemo, useState } from 'react';
 import { PeopleBand, WorldMenu, technikOn, type WorldMenuSection } from '@brett-und-blatt/hud';
 import { useFigure } from '../../lib/figureStore';
@@ -27,6 +28,7 @@ import './spielwiese.css';
  */
 
 const LazyStage = lazy(() => import('./PlaygroundStage').then((m) => ({ default: m.PlaygroundStage })));
+const LazyVrButton = lazy(() => import('../welten/WorldVrEntry').then((m) => ({ default: m.WorldVrEntry })));
 
 export interface ConsolePlaygroundProps {
   code?: string;
@@ -61,6 +63,9 @@ export function ConsolePlayground({ code, forceFallback = false }: ConsolePlaygr
   const [forceTouch, setForceTouch] = useState(false);
   const [resetNonce, setResetNonce] = useState(0);
   const [hud, setHud] = useState<PlaygroundHudSnapshot>(INITIAL_HUD);
+  // VR (#2063): Laufen und Arme wie in den anderen Welten; die Einstellungen gelten für alle Welten gemeinsam.
+  const vrStore = useMemo(() => createWorldVrStore(), []);
+  const [vrLoco, setVrLoco] = useVrLocomotionSettings();
   const [roomBusy, setRoomBusy] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -144,6 +149,15 @@ export function ConsolePlayground({ code, forceFallback = false }: ConsolePlaygr
   // Weltmenü (G1 #1966): Kamera, Optionen, Raum und Messwerte aus der früheren Kopfzeile, gleiche Funktionen.
   const menuSections: WorldMenuSection[] = [
     { id: 'view', items: PLAYGROUND_CAMERA_MODES.map((mode) => ({ id: `cam-${mode}`, label: PLAYGROUND_CAMERA_LABELS[mode], pressed: cameraMode === mode, onSelect: () => setCameraMode(mode), attrs: { 'data-camera': mode } })) },
+    {
+      id: 'vr',
+      title: 'VR',
+      items: [
+        { id: 'vr-brille', label: 'VR-Brille', content: <Suspense fallback={null}><LazyVrButton store={vrStore} className="spw-btn" /></Suspense> },
+        // Ohne Teleport (nur in Block-Welten) und ohne Palette (die Spielwiese hat kein HUD zum Anzeigen).
+        ...vrLocomotionToggles(vrLoco, setVrLoco, { noTeleport: true, palette: false }),
+      ],
+    },
     { id: 'figure', items: [{ id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on) => setQuality(on ? 'schoen' : 'einfach') }] },
     { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
     {
@@ -211,6 +225,8 @@ export function ConsolePlayground({ code, forceFallback = false }: ConsolePlaygr
               onCameraChange={setCameraMode}
               onReset={handleReset}
               onHudUpdate={setHud}
+              vrStore={vrStore}
+              vrLoco={vrLoco}
             />
           </Suspense>
         </div>

@@ -28,7 +28,7 @@ import './rumpelpfad.css';
  */
 
 const LazyStage = lazy(() => import('./RumpelStage').then((m) => ({ default: m.RumpelStage })));
-const LazyVrButton = lazy(() => import('./RumpelVrButton').then((m) => ({ default: m.RumpelVrButton })));
+const LazyVrButton = lazy(() => import('../welten/WorldVrEntry').then((m) => ({ default: m.WorldVrEntry })));
 
 const CAMERAS: readonly { mode: WorldCameraMode; label: string }[] = [
   { mode: 'third', label: 'Verfolger' },
@@ -211,7 +211,7 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
       id: 'vr',
       title: 'VR',
       items: [
-        { id: 'vr-brille', label: 'VR-Brille', content: <Suspense fallback={null}><LazyVrButton store={vrStore} onEnter={() => {}} onError={() => {}} /></Suspense> },
+        { id: 'vr-brille', label: 'VR-Brille', content: <Suspense fallback={null}><LazyVrButton store={vrStore} className="rmp-btn" /></Suspense> },
         // Ohne Teleport: das Rennen zählt Zeiten.
         ...vrLocomotionToggles(vrLoco, setVrLoco, { noTeleport: true, palette: true }),
       ],

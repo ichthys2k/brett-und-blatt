@@ -3,7 +3,7 @@
  * ohne Mehrspieler und NPC. Eingabe -> `WorldPhysics` (fester 60-Hz-Schritt, wählbares Profil) ->
  * Avatar mit Bodenkreis; dazu Messwerte (Tempo, letzter Sprung) und beschriftete Messlatten.
  */
-import type { FigureSpec } from '@brett-und-blatt/engine';
+import { FIGURE_COLORS, FIGURE_SKIN, type FigureSpec } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import {
   WorldPhysics,
@@ -56,8 +56,18 @@ import {
   type BuiltVoxelObject,
   type WorldCameraMode,
   type WorldCameraTarget,
+  WorldVrFollow,
+  WorldVrWalkScene,
+  createWorldVrStore,
+  useWorldVrPresenting,
+  useWorldVrWalk,
+  type VrForearm,
+  type WorldVrStore,
+  type WorldVrWalkApi,
+  type WorldVrWalkState,
 } from '@brett-und-blatt/welt3d';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { DEFAULT_VR_LOCOMOTION, vrArmLook, vrMoveWorld, type VrLocomotionSettings } from '@brett-und-blatt/welt3d/light';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from 'react';
 import { BufferAttribute, BufferGeometry, CanvasTexture, Group, SRGBColorSpace, type Object3D } from 'three';
 import { projectMoveToWorld } from '../spielwiese/playgroundCourse';
@@ -128,6 +138,10 @@ export interface LaborStageProps {
   onCameraChange: (mode: WorldCameraMode) => void;
   onReset: () => void;
   onHudUpdate: (hud: LaborHudSnapshot) => void;
+  /** VR-Sitzung (#2063): Renderer-Brücke für den Knopf „In VR betreten“. */
+  vrStore?: WorldVrStore;
+  /** Laufen in VR: gemeinsame Einstellungen aller Welten (hier gibt es nur die Ich-Ansicht). */
+  vrLoco?: VrLocomotionSettings;
 }
 
 /** Kennungen und Ort des Übungs-Dummys (#1763): steht auf dem ebenen Startboden und lässt sich schubsen. */
@@ -260,6 +274,11 @@ interface ControllerProps {
   ghostMeshRef: RefObject<Group | null>;
   runCtl: RefObject<RunControl>;
   onHudUpdate: (hud: LaborHudSnapshot) => void;
+  /** Laufen in VR (#2063). */
+  vrLoco: VrLocomotionSettings;
+  vrWalk: WorldVrWalkApi;
+  walkRef: RefObject<WorldVrWalkState>;
+  comfortVignetteRef: RefObject<number | null>;
 }
 
 /** Zeitnahme und Geist der Bühne (#1765); wird von `onStep` (feste Schritte) und vom Bildtakt gelesen. */
@@ -290,7 +309,12 @@ function LaborController({
   ghostMeshRef,
   runCtl,
   onHudUpdate,
+  vrLoco,
+  vrWalk,
+  walkRef,
+  comfortVignetteRef,
 }: ControllerProps) {
+  const gl = useThree((st) => st.gl);
   const dummyAccRef = useRef(0);
   const dummyConfig = useMemo(() => characterConfigFor('precise'), []);
   const prevPhysicsRef = useRef<CharacterMotionState | null>(null);
@@ -298,7 +322,12 @@ function LaborController({
   const latchedActionRef = useRef(false);
   const hudTimerRef = useRef(0);
 
-  useFrame((_, rawDt) => {
+  // Läufe werden aufgezeichnet (Geist, Bestzeit): nur Gleiten, damit nichts außerhalb der Aufzeichnung geschieht.
+  useEffect(() => {
+    manager.setConfig({ xrMoveMode: 'smooth', xrTurnMode: vrLoco.turn });
+  }, [manager, vrLoco.turn]);
+
+  useFrame((_, rawDt, xrFrame) => {
     const dt = Number.isFinite(rawDt) && rawDt > 0 ? Math.min(rawDt, 0.1) : 1 / 60;
 
     // Sprungflanke halten, bis WorldPhysics einen festen Schritt gerechnet hat.
@@ -309,10 +338,25 @@ function LaborController({
       latchedActionRef.current = false;
       if (latest) jumpMeter.update(latest.grounded, latest.pos);
     }
-    const sample = manager.sample(dt);
+    const xrSession = gl.xr.isPresenting ? gl.xr.getSession() : null;
+    const sample = manager.sample(dt, xrSession as never);
+    // Ich-Ansicht in VR (#2063): „vorwärts“ ist die Blickrichtung des Kopfes; der Rig folgt der Figur nach dem Physikschritt.
+    const walk = vrWalk.begin({
+      active: true,
+      session: xrSession !== null,
+      xrFrame: xrFrame as XRFrame | undefined,
+      settings: { move: 'smooth', turn: vrLoco.turn, vignette: vrLoco.vignette },
+      dt,
+      sample: { lookYaw: sample.input.lookYaw, lookDeltaX: sample.input.lookDelta[0], comfortVignette: sample.comfortVignette, teleportAiming: false },
+      feet: physicsStateRef.current?.pos ?? LABOR_SPAWN,
+      canTeleport: false,
+      reducedMotion: prefersReducedMotion(),
+    });
+    comfortVignetteRef.current = walk.comfort ?? 0;
+    walkRef.current = { want: true, rigYaw: walk.rigYaw };
     if (sample.input.jumpPressed) latchedJumpRef.current = true;
     if (sample.input.actionPressed) latchedActionRef.current = true;
-    const move = projectMoveToWorld(sample.input.move, cameraMode, sample.input.lookYaw);
+    const move = walk.inEgo ? vrMoveWorld(sample.input.move, walk.viewYaw) : projectMoveToWorld(sample.input.move, cameraMode, sample.input.lookYaw);
     // Auf die Auflösung der Aufzeichnung gerundet (#1765): so rechnet die Physik genau mit dem, was gespeichert wird.
     inputRef.current = {
       ...quantizeRunInput({
@@ -432,7 +476,18 @@ export function LaborStage({
   onCameraChange,
   onReset,
   onHudUpdate,
+  vrStore,
+  vrLoco = DEFAULT_VR_LOCOMOTION,
 }: LaborStageProps) {
+  const ownVrStore = useMemo(() => createWorldVrStore(), []);
+  const vr = vrStore ?? ownVrStore;
+  const vrPresenting = useWorldVrPresenting(vr);
+  // Laufen in VR (#2063): das Labor hat kein Tischmodell, in der Sitzung gilt immer die Ich-Ansicht.
+  const vrWalk = useWorldVrWalk(vr);
+  const vrWalkRef = useRef<WorldVrWalkState>({ want: false, rigYaw: 0 });
+  const vrForearmsRef = useRef<{ left?: VrForearm | null; right?: VrForearm | null }>({});
+  const comfortVignetteRef = useRef<number | null>(0);
+  const viewMode: WorldCameraMode = vrPresenting ? 'first' : cameraMode;
   const level = laborLevelId(profile);
   const runCtl = useRef<RunControl>({ run: createRun(LABOR_SPAWN), ghost: null, ghostLead: 0, ghostMs: null, ghostOn, lastX: LABOR_SPAWN[0] });
   const recorder = useMemo(() => new RunRecorder(), []);
@@ -585,7 +640,11 @@ export function LaborStage({
 
         <LaborController
           manager={manager}
-          cameraMode={cameraMode}
+          cameraMode={viewMode}
+          vrLoco={vrLoco}
+          vrWalk={vrWalk}
+          walkRef={vrWalkRef}
+          comfortVignetteRef={comfortVignetteRef}
           inputRef={inputRef}
           physicsStateRef={physicsStateRef}
           frictionRef={frictionRef}
@@ -613,9 +672,11 @@ export function LaborStage({
           onPush={handlePush}
           onStep={handleStep}
         />
+        <WorldVrFollow api={vrWalk} walkRef={vrWalkRef} stateRef={physicsStateRef} />
 
         <WorldCameraRig
-          mode={cameraMode}
+          mode={viewMode}
+          comfortVignetteRef={comfortVignetteRef}
           targetRef={cameraTargetRef}
           obstaclesRef={obstaclesRef}
           dioramaBounds={{ center: [LABOR_END_X / 2, 1.2, 0], span: LABOR_END_X + 20, tableCenter: [0, 0.85, 0], tableWidth: 2.2 }}
@@ -698,12 +759,22 @@ export function LaborStage({
           spec={playerFigure}
           poseRef={playerPoseRef}
           clipRef={playerClipRef}
-          hidePerson={cameraMode === 'first'}
+          hidePerson={viewMode === 'first'}
           quality={quality}
           showPet={false}
           outline={false}
         />
         <GroundMarker poseRef={playerPoseRef} obstaclesRef={obstaclesRef} enabled={groundMarker} plumb={plumb} />
+        <WorldVrWalkScene
+          store={vr}
+          api={vrWalk}
+          showArms={vrPresenting && vrLoco.arms}
+          arms={{
+            look: vrArmLook(FIGURE_SKIN[playerFigure.skin] ?? FIGURE_SKIN[1], playerFigure.top.form, FIGURE_COLORS[playerFigure.top.color] ?? FIGURE_COLORS[5]),
+            build: playerFigure.build,
+            forearmsRef: vrForearmsRef,
+          }}
+        />
       </Canvas>
 
       <WorldTouchControls
