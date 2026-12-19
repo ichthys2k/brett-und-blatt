@@ -1,7 +1,7 @@
-import { PARTY_EMOTES, PARTY_MAX_MEMBERS, type PartyMember } from '@brett-und-blatt/online';
+import { PARTY_MAX_MEMBERS, type PartyEmote, type PartyMember } from '@brett-und-blatt/online';
 import { parsePlayerFigure } from '@brett-und-blatt/engine';
 import { canUseWebGL, figure3dQuality } from '@brett-und-blatt/figur3d/light';
-import { KnsActionRow, KnsBanner, KnsChoiceRow, KnsPage, KnsSection, PlayerFigure } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsBanner, KnsChoiceRow, KnsPage, KnsSection, PaintedIcon, PlayerFigure } from '@brett-und-blatt/ui';
 import { lazy, Suspense, useState } from 'react';
 import { Avatar } from '../components/Avatar';
 import { t } from '../i18n';
@@ -9,8 +9,10 @@ import { fitsPlayers, supportsOnline } from '../lib/gameCatalog';
 import { motionAllowed } from '../lib/motionAllowed';
 import { party, usePartyState } from '../lib/party';
 import { games } from '../lib/registry';
+import { REACTION_PAINTED } from '../lib/reactionIcons';
 import { paths } from '../lib/router';
 import { ConsoleFrame } from './ConsoleFrame';
+import { useReactionChoices } from './welten/WorldReactions';
 import { ConsoleEmojiKeypad } from './ConsoleCodeEntry';
 
 const FigureStage = lazy(() => import('@brett-und-blatt/figur3d'));
@@ -20,7 +22,6 @@ const PartyWorld = lazy(() => import('@brett-und-blatt/figur3d').then((m) => ({ 
 const BACKDROPS = ['wiese', 'dorf', 'nacht', 'strand'] as const;
 type Backdrop = (typeof BACKDROPS)[number];
 const BACKDROP_KEY = 'brett-und-blatt:party-kulisse';
-const EMOTE_ICONS: Record<(typeof PARTY_EMOTES)[number], string> = { winken: '👋', jubeln: '🎉', tanzen_1: '♪', klatschen: '👏', verbeugen: '⌄' };
 
 function readBackdrop(): Backdrop {
   try {
@@ -45,6 +46,8 @@ export function ConsoleParty() {
   const slots = Array.from({ length: PARTY_MAX_MEMBERS }, (_, i) => view?.members[i] ?? null);
   const stage3d = motionAllowed() && canUseWebGL();
   const [backdrop, setBackdrop] = useState<Backdrop>(readBackdrop);
+  // Dasselbe Rad wie in den Welten: eigene acht Reaktionen, Sperren und kurze Pause.
+  const reactions = useReactionChoices((reaction) => party.emote(reaction.clip as PartyEmote));
   const me = view?.members.find((m) => m.id === view.you);
   const pickBackdrop = (next: Backdrop) => {
     setBackdrop(next);
@@ -107,11 +110,15 @@ export function ConsoleParty() {
             <KnsSection title={t('party.actions')} hint={t('party.actionsHint')}>
               <KnsActionRow label={me?.ready ? t('party.notReady') : t('party.ready')} action={me?.ready ? '✓' : '→'} variant={me?.ready ? 'secondary' : 'primary'} onAction={() => party.setReady(!me?.ready)} />
               <div className="bub-party-emotes" role="group" aria-label={t('party.emotes')}>
-                {PARTY_EMOTES.map((e) => (
-                  <button key={e} type="button" className="bub-party-emote" onClick={() => party.emote(e)} aria-label={t(`party.emote.${e}`)} title={t(`party.emote.${e}`)}>
-                    {EMOTE_ICONS[e]}
-                  </button>
-                ))}
+                {reactions.choices.map((choice) => {
+                  const painted = REACTION_PAINTED[choice.id];
+                  return (
+                    <button key={choice.id} type="button" className="bub-party-emote" disabled={choice.locked} onClick={() => reactions.pick(choice.id)} aria-label={choice.note ? `${choice.label}: ${choice.note}` : choice.label} title={choice.note ?? choice.label}>
+                      {painted ? <PaintedIcon name={painted} size="1.6em" /> : null}
+                      <span className="bub-party-emote-label">{choice.label}</span>
+                    </button>
+                  );
+                })}
               </div>
               <div className="bub-party-backdrops" role="group" aria-label={t('party.backdrop')}>
                 {BACKDROPS.map((b) => (
