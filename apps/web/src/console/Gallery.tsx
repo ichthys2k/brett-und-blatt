@@ -901,6 +901,9 @@ const TILES_EXAMPLES = {
   zusammen: "kacheln(zusammenfassen; 2; 3; -1; 1; 1)",
   rechteck: "kacheln(ausmultiplizieren; 2; 3; 1)",
   rechteckMinus: "kacheln(ausmultiplizieren; -2; 3; 0)",
+  rechteckVorzahl: "kacheln(ausmultiplizieren; 2; 1; 1; 3; 1)",
+  rechteckVorzahlMinus: "kacheln(ausmultiplizieren; 2; -1; 3; 2; 1)",
+  quadratisch: "kacheln(quadratisch; 2; -1; 3; 1; 2; -1; 2)",
   gleichung: "kacheln(gleichung; 3; 2; 1; 8)",
 } as const;
 
@@ -922,6 +925,9 @@ function TilesDemo() {
             { value: "zusammen", label: "Term legen und zusammenfassen" },
             { value: "rechteck", label: "Rechteck (x + 2)(x + 3)" },
             { value: "rechteckMinus", label: "Rechteck (x − 2)(x + 3)" },
+            { value: "rechteckVorzahl", label: "Rechteck (2x + 1)(x + 3)" },
+            { value: "rechteckVorzahlMinus", label: "Rechteck (2x − 1)(3x + 2)" },
+            { value: "quadratisch", label: "Term mit x² zusammenfassen" },
             { value: "gleichung", label: "Gleichung mit Kacheln" },
           ]}
         />
@@ -939,6 +945,9 @@ function TilesDemo() {
 const REWRITE_EXAMPLES = {
   zusammen: "umformen(zusammenfassen; 2; 3; -1; 1; 1)",
   klammer: "umformen(klammer; 3; 2; -4; 5; 0)",
+  klammerpaar: "umformen(klammerpaar; 2; 1; 3; -4; 1; -1; 0)",
+  binom: "umformen(binom; 2; 3; 1)",
+  dritte: "umformen(dritte; 3; 4; 0)",
   gleichung: "umformen(gleichung; 3; 1; 1; 7)",
 } as const;
 
@@ -959,6 +968,9 @@ function RewriteDemo() {
           choices={[
             { value: "zusammen", label: "Umformen: zusammenfassen" },
             { value: "klammer", label: "Umformen: Klammer auflösen" },
+            { value: "klammerpaar", label: "Umformen: zwei Klammern" },
+            { value: "binom", label: "Umformen: binomische Formel" },
+            { value: "dritte", label: "Umformen: dritte binomische Formel" },
             { value: "gleichung", label: "Umformen: Gleichung" },
           ]}
         />

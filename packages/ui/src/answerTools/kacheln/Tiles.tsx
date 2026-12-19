@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   addBoth,
   addTile,
@@ -180,6 +180,10 @@ function TileWorkspace({ tool, onSubmit, disabled = false, autoFocus = true }: O
 
   const layout = task.mode === 'ausmultiplizieren' ? rectLayout(task) : null;
   const seg = (u: boolean) => (u ? 'var(--ak-u)' : 'var(--ak-l)');
+  // Viele x-Streifen im Rechteck: Streifen kürzer (aber nie unter 44 px), damit es auf das Handy passt
+  const stripLen = layout
+    ? Math.max(44, Math.min(76, ...[layout.cols, layout.rows].map((side, i) => Math.floor(((i === 0 ? 250 : 340) - side.filter((v) => v.unit).length * 44) / Math.max(1, side.filter((v) => !v.unit).length)))))
+    : 76;
 
   return (
     <div ref={rootRef} className="bub-ak" tabIndex={-1} aria-label="Algebra-Kacheln">
@@ -192,7 +196,7 @@ function TileWorkspace({ tool, onSubmit, disabled = false, autoFocus = true }: O
 
       {layout ? (
         <div className="bub-ak-rect-wrap">
-          <div className="bub-ak-rect" role="group" aria-label={`Rechteck mit den Seiten ${mathToPlain(tileTaskText(task))}`} style={{ gridTemplateColumns: `var(--ak-u) ${layout.cols.map((c) => seg(c.unit)).join(' ')}`, gridTemplateRows: `1.7rem ${layout.rows.map((r) => seg(r.unit)).join(' ')}` }}>
+          <div className="bub-ak-rect" role="group" aria-label={`Rechteck mit den Seiten ${mathToPlain(tileTaskText(task))}`} style={{ '--ak-l': `${stripLen}px`, gridTemplateColumns: `var(--ak-u) ${layout.cols.map((c) => seg(c.unit)).join(' ')}`, gridTemplateRows: `1.7rem ${layout.rows.map((r) => seg(r.unit)).join(' ')}` } as CSSProperties}>
             <span />
             {layout.cols.map((c, i) => (
               <span key={`c${i}`} className="bub-ak-side" data-neg={c.neg || undefined} aria-hidden="true">
@@ -278,7 +282,7 @@ function TileWorkspace({ tool, onSubmit, disabled = false, autoFocus = true }: O
         <button type="button" className="bub-game-button" disabled={disabled || busy || !history.length} aria-label="Zurück" onClick={undo}>
           Zurück
         </button>
-        {task.mode === 'zusammenfassen' && (
+        {(task.mode === 'zusammenfassen' || task.mode === 'quadratisch') && (
           <button type="button" className="bub-game-button" disabled={disabled || busy || !selectedTile || !!selectedTile.cell} aria-label="Umdrehen" onClick={flipSelected}>
             Umdrehen
           </button>
