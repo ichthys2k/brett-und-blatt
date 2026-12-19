@@ -5,6 +5,7 @@ import type { TilesProps } from './kacheln/Tiles';
 import type { RewriteProps } from './umformen/Rewrite';
 import type { CashierProps } from './kasse/Cashier';
 import type { LineProps } from './gerade/Line';
+import type { ParabolaProps } from './parabel/Parabola';
 import type { MalkreuzProps } from './malkreuz/Malkreuz';
 import type { ScaleProps } from './waage/Scale';
 import type { NumberLineProps } from './zahlenstrahl/NumberLine';
@@ -90,6 +91,19 @@ export function LineLazy(props: LineProps) {
 registerAnswerTool('malkreuz', (props: AnswerToolProps) => <MalkreuzLazy {...props} />);
 registerAnswerTool('waage', (props: AnswerToolProps) => <ScaleLazy {...props} />);
 registerAnswerTool('gerade', (props: AnswerToolProps) => <LineLazy {...props} />);
+
+const ParabolaInner = lazy(() => import('./parabel/Parabola').then((m) => ({ default: m.Parabola })));
+
+/** „Parabel zeichnen“ (#1902), nachgeladen. */
+export function ParabolaLazy(props: ParabolaProps) {
+  return (
+    <Suspense fallback={<div className="bub-gz-loading" role="status">Koordinatengitter wird geladen …</div>}>
+      <ParabolaInner key={props.spec} {...props} />
+    </Suspense>
+  );
+}
+
+registerAnswerTool('parabel', (props: AnswerToolProps) => <ParabolaLazy {...props} />);
 
 const CashierInner = lazy(() => import('./kasse/Cashier').then((m) => ({ default: m.Cashier })));
 
