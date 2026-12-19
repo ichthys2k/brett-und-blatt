@@ -15,6 +15,8 @@ import { katalogEnabled, vorlagenWahl } from './vorlagenWahl';
 import { VorlagenKatalog } from './VorlagenKatalog';
 import {
   DEFAULT_FIGURE,
+  FIGURE_COLORS,
+  FIGURE_SKIN,
   figureFromSeed,
   parsePlayerFigure,
   type FigureSpec,
@@ -82,6 +84,7 @@ import {
   PLACEABLE_VOXEL_BLOCKS,
   WORLD_POSE_FLAG_GROUNDED,
   WORLD_POSE_FLAG_PET,
+  WORLD_POSE_FLAG_RIDE,
   WORLD_POSE_FLAG_SIT,
   WORLD_POSE_FLAG_SPRINT,
   WORLD_POSE_FLAG_WAVE,
@@ -114,6 +117,7 @@ import {
   type WorldContextMetrics,
   type WorldNetChannelMode,
   type WorldRoomBridge,
+  WorldVrArms,
   WorldVrBridge,
   WorldVrButton,
   WorldVrTeleportMarker,
@@ -125,7 +129,7 @@ import {
   type WorldVrStore,
   VoiceMarks,
 } from '@brett-und-blatt/welt3d';
-import { DEFAULT_VR_LOCOMOTION, IDLE_TELEPORT, VR_LOCOMOTION_KEY, decayVrPulse, isTeleportAim, parseVrLocomotion, serializeVrLocomotion, stepTeleport, teleportArc, vrComfortLevel, rotateY, vrRigOffset, yawOfDirection, type TeleportAim, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, WorldMessageBudget, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
+import { DEFAULT_VR_LOCOMOTION, IDLE_TELEPORT, VR_LOCOMOTION_KEY, decayVrPulse, isTeleportAim, parseVrLocomotion, serializeVrLocomotion, vrArmLook, stepTeleport, teleportArc, vrComfortLevel, rotateY, vrRigOffset, yawOfDirection, type TeleportAim, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, WorldMessageBudget, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
@@ -185,6 +189,7 @@ import { assignLeiste, isLeisteItem, LEISTE_ITEMS, loadKreislaufWithInventory, l
 import { MiningFx } from './miningFx';
 import { Teilchen, TEILCHEN_ABBAUEN, TEILCHEN_SETZEN } from './teilchen';
 import { WorldWetter, type WetterAnzeige } from './WorldWetter';
+import { JAHRESZEITEN_SWITCH_KEY, himmelMitJahreszeit, jahreszeitStimmung, jahreszeitenEnabled } from '../jahreszeiten';
 import { WETTER_NAMEN, WETTER_SWITCH_KEY, WETTER_SYNC_INTERVAL_MS, WetterSync, wetterEnabled, wetterStimmung, type WetterArt } from '../wetter';
 import {
   BAUWERKZEUGE_SWITCH_KEY,
@@ -211,6 +216,7 @@ import { animalsEnabled, ANIMALS_SWITCH_KEY } from '../tiere';
 import { WorldBewohner } from './WorldBewohner';
 import { WorldOrte } from './WorldOrte';
 import { STAND_ID, TRUHE_ID, orteEnabled, type TruhenZustand } from '../orte';
+import { canRideKind, dismountPosition, rideMotionConfig, rideText, riderPosition, stillRiding, tryMount } from '../reiten';
 import { createLifeShared, lifeTargetKey, parseLifeTarget, type LifeShared } from '../leben';
 import {
   TAMING_SWITCH_KEY,
@@ -512,6 +518,8 @@ export interface KloetzchenStageProps {
   nightBrighter?: boolean;
   /** Wetter und kleine Teilchen (3.H, #1849), aus den Welt-Einstellungen bzw. `?wetter=1`. */
   wetterOn?: boolean;
+  /** Jahreszeiten (3.H), aus den Welt-Einstellungen; Standard an, `?jahreszeiten=0` schaltet aus. */
+  jahreszeitenOn?: boolean;
   /** Umgebungsklänge (3.H, #1851), aus den Welt-Einstellungen bzw. `?umgebung=1`. */
   umgebungOn?: boolean;
   /** Für mich ausgeblendete Personen (#1869): Figur, Emotes und Blasen entfallen, nur lokal. */
@@ -524,6 +532,8 @@ export interface KloetzchenStageProps {
   onSocialChange?: () => void;
   /** Die eigene Figur setzt sich oder steht auf (L5 #1872). */
   onSitChange?: (sitzt: boolean) => void;
+  /** Die eigene Figur steigt auf ein zahmes Tier (Art des Tiers) oder wieder ab (`null`), Reiten 3.G. */
+  onRideChange?: (kind: string | null) => void;
 }
 
 /** Art eines Bau-Vorgangs der Warteschlange: neuer Schritt, Rückgängig, Wiederholen (3.E, #1845). */
@@ -578,7 +588,7 @@ export interface KloetzchenActions {
 
 /** Handlung an einem Tier oder Bewohner (3.G, #1846). */
 export type KloetzchenLifeAction =
-  | { kind: 'tier'; id: string; action: TierAction | 'streicheln'; name?: number }
+  | { kind: 'tier'; id: string; action: TierAction | 'streicheln' | 'aufsteigen' | 'absteigen'; name?: number }
   | { kind: 'bewohner'; id: string; action: 'reden' | 'abgeben' }
   | { kind: 'bewohner'; id: string; action: 'tauschen'; trade: string };
 
@@ -678,6 +688,8 @@ interface KloetzchenSceneControllerProps {
   sitRef: RefObject<SitzHalt | null>;
   /** Die Person steht auf (Bewegung oder Sprung): die Bühne meldet es der Oberfläche. */
   onStand: () => void;
+  /** Der Ritt endet von selbst (Tier freigelassen oder nicht mehr deins). */
+  onRideEnd: (why: 'frei') => void;
   kreislauf: KreislaufBridge | null;
   /** Tiere und Bewohner (3.G): sichtbare Tiere fürs Ziel im Ereignisband. */
   life?: LifeShared | null;
@@ -727,6 +739,7 @@ function KloetzchenSceneController({
   getRemoteFadeRef,
   sitRef,
   onStand,
+  onRideEnd,
   kreislauf,
   life = null,
   withBewohner = false,
@@ -902,6 +915,13 @@ function KloetzchenSceneController({
       }
       motionInput = { ...motionInput, move: [0, 0], jumpPressed: false, actionPressed: false };
     }
+    // Reiten (3.G): nur auf dem eigenen zahmen Tier; wurde es freigelassen, steigt die Figur still ab.
+    let riding = life?.riding ?? null;
+    if (riding && life && !stillRiding(life.state(), riding, youIdRef.current)) {
+      onRideEnd('frei');
+      riding = null;
+    }
+    const rideConfig = riding ? rideMotionConfig(riding) : null;
     const frame = stepVoxelMotionFrame(
       charNow,
       stepAccRef.current,
@@ -909,7 +929,7 @@ function KloetzchenSceneController({
       viewYaw,
       dt,
       grid.blockQuery(),
-      selfId ? { selfId, neighbors: neighborsRef.current } : {},
+      { ...(selfId ? { selfId, neighbors: neighborsRef.current } : {}), ...(rideConfig ? { config: rideConfig } : {}) },
     );
     stepAccRef.current = frame.accumulator;
     if (frame.steps > 0) pendingEdgesRef.current = { jump: false, action: false };
@@ -965,6 +985,12 @@ function KloetzchenSceneController({
     const ownEmote = ownEmoteRef.current;
     if (ownEmote && Date.now() < ownEmote.until) pose.action ??= ownEmote.action;
     if (sitting?.angekommen) pose.action = 'sitzen';
+    // Reiten: Figur sitzt auf dem Rücken, das Tier steht unter ihr und schaut mit ihr in dieselbe Richtung.
+    if (riding && life) {
+      pose.action = 'sitzen';
+      life.herd.place(riding.animal, nextChar.pos[0], nextChar.pos[1], nextChar.pos[2], pose.yaw);
+      pose.pos = riderPosition(riding.kind, [nextChar.pos[0], nextChar.pos[1], nextChar.pos[2]]);
+    }
 
     const dioramaYaw = cameraMode === 'vrDiorama' && !vrEgoComfort ? dioramaSpin * (Math.PI / 2) + 0.45 : viewYaw;
     cameraTargetRef.current = {
@@ -1054,6 +1080,7 @@ function KloetzchenSceneController({
       if (pose.action === 'zeigen') flags |= WORLD_POSE_FLAG_WAVE;
       if (pose.action === 'sitzen') flags |= WORLD_POSE_FLAG_SIT;
       if (hasLocalPet) flags |= WORLD_POSE_FLAG_PET;
+      if (riding) flags |= WORLD_POSE_FLAG_RIDE;
 
       const moving = Math.hypot(pose.vel[0], pose.vel[1], pose.vel[2]) > 0.05;
       const changed = clipNow !== lastClipSentRef.current || flags !== lastFlagsSentRef.current;
@@ -1234,6 +1261,7 @@ function VoxelSceneContent({
   dayNight,
   daySync,
   wetter = null,
+  jahreszeiten = true,
   teilchen = null,
   animals,
   life = null,
@@ -1261,7 +1289,9 @@ function VoxelSceneContent({
   dayNight: boolean;
   daySync: DaySync;
   /** Wetter und Teilchen (3.H, #1849): nur mit Schalter. */
-  wetter?: { sync: WetterSync; anzeigeRef: RefObject<WetterAnzeige> } | null;
+  wetter?: { sync: WetterSync; anzeigeRef: RefObject<WetterAnzeige>; jahreszeiten: boolean } | null;
+  /** Jahreszeiten (3.H): Tönung von Gras, Laub und Himmel nach dem Datum; Standard an. */
+  jahreszeiten?: boolean;
   teilchen?: Teilchen | null;
   animals: boolean;
   /** Zähmen und Schlafen (3.G, #1846). */
@@ -1396,16 +1426,23 @@ function VoxelSceneContent({
   const grey = useMemo(() => new Color('#9aa5b0'), []);
   useFrame((_, dt) => {
     teilchen?.update(Math.min(dt, 0.1));
-    if (!dayNight && !wetter) return;
+    // Jahreszeiten (3.H): nur Tönung über zwei Uniforms (Gras, Laub, Schnee-Hauch) und ein Hauch Himmelsfarbe, nie dunkler als 0,9.
+    const jz = jahreszeiten ? jahreszeitStimmung(Date.now()) : null;
+    const tint = materials.opaque.uniforms.uSeasonTint!.value as Vector3;
+    if (jz) tint.set(jz.gruen[0], jz.gruen[1], jz.gruen[2]);
+    else tint.set(1, 1, 1);
+    materials.opaque.uniforms.uSeasonSnow!.value = jz ? jz.weiss : 0;
+    if (!dayNight && !wetter && !jz) return;
     const sky = dayNight ? skyAt(daySync.phase(Date.now())) : null;
     // Wetter dämpft nur Licht und Nebel über die vorhandenen Uniforms; nie dunkler als 0,78 des Tageswerts.
     const mood = wetter ? wetterStimmung(wetter.anzeigeRef.current.zustand) : { hell: 1, grau: 0, nebel: 1 };
     skyColor.set(sky ? sky.sky : '#cde9fb');
+    if (jz) skyColor.set(himmelMitJahreszeit(`#${skyColor.getHexString()}`, jz));
     if (mood.grau > 0) skyColor.lerp(grey, mood.grau);
     scene.background = skyColor;
     if (scene.fog) scene.fog.color.copy(skyColor);
     (materials.opaque.uniforms.uFogColor!.value as Color).copy(skyColor);
-    const daylight = (sky ? sky.daylight : 1) * mood.hell;
+    const daylight = (sky ? sky.daylight : 1) * mood.hell * (jz ? jz.hell : 1);
     materials.opaque.uniforms.uDaylight!.value = daylight;
     materials.water.uniforms.uDaylight!.value = daylight;
     if (sky) {
@@ -1473,7 +1510,7 @@ function VoxelSceneContent({
         )}
         {miningFx && <primitive object={miningFx.group} />}
         {teilchen && <primitive object={teilchen.points} />}
-        {wetter && <WorldWetter gridRef={gridRef} sync={wetter.sync} anzeigeRef={wetter.anzeigeRef} />}
+        {wetter && <WorldWetter gridRef={gridRef} sync={wetter.sync} anzeigeRef={wetter.anzeigeRef} jahreszeiten={wetter.jahreszeiten} />}
         <PointMarkLayer marks={pointMarks} />
 
         <AvatarRig3D
@@ -1730,12 +1767,14 @@ export function KloetzchenStage({
   aimLabel = null,
   nightBrighter = false,
   wetterOn = false,
+  jahreszeitenOn = true,
   umgebungOn = false,
   hiddenIds = NO_HIDDEN,
   calm = false,
   zusammen: zusammenProp,
   onSocialChange,
   onSitChange,
+  onRideChange,
 }: KloetzchenStageProps) {
   const streaming = useMemo(() => {
     if (typeof window === 'undefined') return false;
@@ -1773,7 +1812,7 @@ export function KloetzchenStage({
   const wetterSync = useMemo(() => new WetterSync(), []);
   const ownWetterAnzeige = useRef<WetterAnzeige>({ zustand: { art: 'klar', wolken: 0, staerke: 0, schnee: false } });
   const wetterAnzeige = wetterAnzeigeRef ?? ownWetterAnzeige;
-  const wetterBinding = useMemo(() => (wetterOn ? { sync: wetterSync, anzeigeRef: wetterAnzeige } : null), [wetterOn, wetterSync, wetterAnzeige]);
+  const wetterBinding = useMemo(() => (wetterOn ? { sync: wetterSync, anzeigeRef: wetterAnzeige, jahreszeiten: jahreszeitenOn } : null), [wetterOn, wetterSync, wetterAnzeige, jahreszeitenOn]);
   const stillRef = useRef(false);
   stillRef.current = inputSuspended;
   const wetterOnRef = useRef(wetterOn);
@@ -1802,6 +1841,8 @@ export function KloetzchenStage({
   onSocialChangeRef.current = onSocialChange;
   const onSitChangeRef = useRef(onSitChange);
   onSitChangeRef.current = onSitChange;
+  const onRideChangeRef = useRef(onRideChange);
+  onRideChangeRef.current = onRideChange;
   // Sitzplätze, Lagerfeuer und Tafel (L5 #1872); Rückschalter `?platz=0`.
   const platzOn = useMemo(() => platzEnabled(), []);
   const sitRef = useRef<SitzHalt | null>(null);
@@ -2517,10 +2558,32 @@ export function KloetzchenStage({
   receiveTierRef.current = (ev) => void applyTierHere(ev);
   const bewohnerTalkRef = useRef(0);
 
+  /** Absteigen (Reiten 3.G): Figur neben das Tier stellen, Tier wieder frei laufen lassen; bei `frei` ist das Tier schon weg. */
+  const endRide = useCallback(
+    (why: 'ab' | 'frei') => {
+      const r = life.riding;
+      if (!r) return;
+      const a = life.herd.get(r.animal);
+      life.riding = null;
+      life.herd.ridden = null;
+      if (a && why === 'ab') {
+        const to = dismountPosition([a.x, a.y, a.z], playerPoseRef.current.yaw);
+        charStateRef.current = createVoxelCharacterState([to[0], to[1] + 0.05, to[2]]);
+      }
+      onRideChangeRef.current?.(null);
+      onNotice(why === 'ab' ? rideText('ab', { kind: r.kind, ...(docRef.current.tiere?.tamed[r.animal]?.name !== undefined ? { name: docRef.current.tiere!.tamed[r.animal]!.name } : {}) }) : 'Dein Tier ist nicht mehr bei dir – du stehst wieder.', 'info');
+    },
+    [docRef, life, onNotice],
+  );
+
   /** Tiere und Bewohner (3.G, #1846): Füttern, Folgen, Bleiben, Name, Freilassen, Streicheln; Reden, Tauschen, Abgeben. */
   const lifeAction = useCallback(
     (act: KloetzchenLifeAction) => {
       const me = youIdRef.current;
+      if (act.kind === 'tier' && act.action === 'absteigen') {
+        endRide('ab');
+        return;
+      }
       if (act.kind === 'tier') {
         const a = life.visible.find((x) => x.id === act.id) ?? life.herd.get(act.id);
         if (!a) {
@@ -2528,6 +2591,21 @@ export function KloetzchenStage({
           return;
         }
         const tamed = docRef.current.tiere?.tamed[act.id];
+        if (act.action === 'aufsteigen') {
+          const r = tryMount(docRef.current.tiere, life.riding, act.id, me, charStateRef.current.pos, [a.x, a.y, a.z]);
+          if (!r.ok) {
+            onNotice(r.reason, 'warning');
+            return;
+          }
+          sitRef.current = null;
+          onSitChangeRef.current?.(false);
+          life.riding = r.riding;
+          life.herd.ridden = act.id;
+          onRideChangeRef.current?.(r.riding.kind);
+          onNotice(rideText('auf', { kind: a.kind, ...(tamed ? { name: tamed.name } : {}) }), 'success');
+          return;
+        }
+        if (act.action === 'absteigen') return;
         if (act.action === 'streicheln') {
           playerPoseRef.current.action = 'zeigen';
           onNotice(`${tamed ? tamedName(tamed) : animalKindName(a.kind)} freut sich über das Streicheln.`, 'success');
@@ -2599,7 +2677,7 @@ export function KloetzchenStage({
       kreislauf.onChange(r.state);
       onNotice(`Getauscht: ${trade.get.count}× ${ITEM_NAMES[trade.get.item]}.`, 'success');
     },
-    [applyTierHere, docRef, kreislauf, life, onGameEvent, onNotice],
+    [applyTierHere, docRef, endRide, kreislauf, life, onGameEvent, onNotice],
   );
 
   useEffect(() => {
@@ -2920,6 +2998,13 @@ export function KloetzchenStage({
         if (l.length > 0) transport.sendEvent({ type: 'tierlage', l, by: you });
       }, 1000);
 
+      // Reiten: während des Ritts meldet der Besitzer die Lage seines Tiers öfter, damit es unter dem Reiter bleibt.
+      const rideTimer = window.setInterval(() => {
+        const r = life.riding;
+        const a = r ? life.herd.get(r.animal) : undefined;
+        if (r && a) transport.sendEvent({ type: 'tierlage', l: [[r.animal, Math.round(a.x * 100) / 100, Math.round(a.y * 100) / 100, Math.round(a.z * 100) / 100]], by: you });
+      }, 300);
+
       let lastSyncedRoom: RoomMessage | null = null;
       const syncNow = (room: RoomMessage | null) => {
         if (!room || room === lastSyncedRoom) return;
@@ -2943,6 +3028,7 @@ export function KloetzchenStage({
         if (dayTimer !== null) window.clearInterval(dayTimer);
         window.clearInterval(wetterTimer);
         window.clearInterval(tierTimer);
+        window.clearInterval(rideTimer);
         if (kisteTimer !== null) window.clearInterval(kisteTimer);
         if (chunkTimer !== null) window.clearInterval(chunkTimer);
         if (chunkFetchRef.current === fetcher) chunkFetchRef.current = null;
@@ -3096,6 +3182,7 @@ export function KloetzchenStage({
           dayNight={dayNight}
           daySync={daySync}
           wetter={wetterBinding}
+          jahreszeiten={jahreszeitenOn}
           teilchen={teilchen}
           animals={animals}
           life={life}
@@ -3142,6 +3229,7 @@ export function KloetzchenStage({
           getRemoteFadeRef={getRemoteFadeRef}
           sitRef={sitRef}
           onStand={() => onSitChangeRef.current?.(false)}
+          onRideEnd={(why) => endRide(why)}
           kreislauf={kreislauf}
           life={taming ? life : null}
           withBewohner={taming}
@@ -3159,6 +3247,13 @@ export function KloetzchenStage({
         )}
         <WorldVrBridge store={vr} />
         <WorldVrTeleportMarker aimRef={teleportAimRef} />
+        {vrPresenting && vrEgoComfort && vrLoco.arms && xrHud?.forearms && (
+          <WorldVrArms
+            look={vrArmLook(FIGURE_SKIN[playerFigure.skin] ?? FIGURE_SKIN[1], playerFigure.top.form, FIGURE_COLORS[playerFigure.top.color] ?? FIGURE_COLORS[5])}
+            build={playerFigure.build}
+            forearmsRef={xrHud.forearms}
+          />
+        )}
         {vrPresenting && xrHud && (
           <Suspense fallback={null}>
             <XrHudLazy
@@ -3455,6 +3550,16 @@ export function KloetzchenWorldView({
       // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
     }
   }, []);
+  // Jahreszeiten (3.H): Standard an; `?jahreszeiten=0` bzw. gespeichert `0`, in den Welt-Einstellungen umschaltbar.
+  const [jahreszeitenOn, setJahreszeitenOnState] = useState(() => typeof window === 'undefined' || readStoredSwitch(JAHRESZEITEN_SWITCH_KEY, jahreszeitenEnabled));
+  const setJahreszeitenOn = useCallback((on: boolean) => {
+    setJahreszeitenOnState(on);
+    try {
+      window.localStorage.setItem(JAHRESZEITEN_SWITCH_KEY, on ? '1' : '0');
+    } catch {
+      // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
+    }
+  }, []);
   // Umgebungsklänge (3.H, #1851): Standard aus; `?umgebung=1` bzw. gespeichert, in den Welt-Einstellungen umschaltbar.
   const [umgebungOn, setUmgebungOnState] = useState(() => readStoredSwitch(UMGEBUNG_SWITCH_KEY, umgebungEnabled));
   const setUmgebungOn = useCallback((on: boolean) => {
@@ -3630,6 +3735,11 @@ export function KloetzchenWorldView({
   // Sitzen, Lagerfeuer und Tafel (L5 #1872)
   const platzOn = useMemo(() => platzEnabled(), []);
   const [sitzt, setSitzt] = useState(false);
+  // Reiten (3.G): Art des Tiers, auf dem die eigene Figur sitzt; `mountTargetRef` = eigenes reitbares Tier vor der Figur.
+  const [reitet, setReitet] = useState<string | null>(null);
+  const reitetRef = useRef<string | null>(null);
+  reitetRef.current = reitet;
+  const mountTargetRef = useRef<string | null>(null);
   const [tafelN, setTafelN] = useState(1);
 
   // Meldungen laufen über das Ereignisband des HUD (Ablehnungen als `warning`, nie als Fenster).
@@ -4133,7 +4243,10 @@ export function KloetzchenWorldView({
           placePrimaryRef.current?.();
         }
       } else if (id === 'sitzen') {
-        actionTriggerRef.current?.sitzen.umschalten();
+        // Reiten (3.G): auf dem Tier steigt dieselbe Taste ab; vor dem eigenen Tier steigt sie auf.
+        if (reitetRef.current) actionTriggerRef.current?.life?.({ kind: 'tier', id: '', action: 'absteigen' });
+        else if (mountTargetRef.current) actionTriggerRef.current?.life?.({ kind: 'tier', id: mountTargetRef.current, action: 'aufsteigen' });
+        else actionTriggerRef.current?.sitzen.umschalten();
       }
     },
     [toggleMode, hasReactions, rememberSpot],
@@ -4164,6 +4277,8 @@ export function KloetzchenWorldView({
 
   // VR (H3 #1806): dieselben Daten als Tafeln im Raum – Fächer an der Haltehand, Anzeige-Tafel, Beutel und Reaktionen.
   const vrStore = useMemo(() => createWorldVrStore(), []);
+  // Unterarme der eigenen VR-Arme: die Arme schreiben sie, die Palette des HUD hängt daran.
+  const vrForearmsRef = useRef<{ left?: { elbow: readonly [number, number, number]; wrist: readonly [number, number, number] } | null; right?: { elbow: readonly [number, number, number]; wrist: readonly [number, number, number] } | null }>({});
   const bagSource = kreislaufBridge ? beutelContainer : BAUKASTEN;
   const xrHud = useMemo<KloetzchenXrHud>(
     () => ({
@@ -4202,8 +4317,9 @@ export function KloetzchenWorldView({
         if (kind === 'select') onSound?.('stein-setzen');
       },
       leftHanded: hudPrefs.leftHanded,
+      forearms: vrEgoComfort && vrLoco.arms ? vrForearmsRef : null,
     }),
-    [hudMode, vrEgoComfort, hotbarSlots, selectedSlot, setSelectedSlot, kreislaufBridge, goal, feed.lines, bagSource, leiste, assignSlot, hasReactions, reactionChoices, onReactionPick, bagOpen, radialOpen, onHudAction, onSound, hudPrefs.leftHanded],
+    [vrLoco.arms, hudMode, vrEgoComfort, hotbarSlots, selectedSlot, setSelectedSlot, kreislaufBridge, goal, feed.lines, bagSource, leiste, assignSlot, hasReactions, reactionChoices, onReactionPick, bagOpen, radialOpen, onHudAction, onSound, hudPrefs.leftHanded],
   );
 
   // Zeilen, die stehen bleiben, solange der Anlass besteht: Spieltisch in der Nähe, im Wasser, Bauvorlage in der Hand.
@@ -4304,6 +4420,7 @@ export function KloetzchenWorldView({
   // Tiere und Bewohner (3.G, #1846): Zeile mit Knöpfen, solange ein Tier vor der Figur ist oder ein Bewohner in Sprechweite.
   useEffect(() => {
     const t = parseLifeTarget(hud.lifeTarget ?? null);
+    mountTargetRef.current = null;
     if (!t) {
       pin('leben', null);
       return;
@@ -4322,9 +4439,14 @@ export function KloetzchenWorldView({
           actions: [{ label: 'Füttern', onPress: act({ kind: 'tier', id: t.id, action: 'fuettern' }), data: { 'tier-fuettern': t.id } }, pet],
         });
       } else if (tamed.owner === youId) {
+        const rideKey = keyHint(hudSpec, hudMode, 'sitzen', device);
+        mountTargetRef.current = !reitet && canRideKind(tamed.kind) ? t.id : null;
         pin('leben', {
           text: `${tamedName(tamed)} (${art}) ${tamed.follow ? 'folgt dir' : 'bleibt hier'}.`,
           actions: [
+            ...(!reitet && canRideKind(tamed.kind)
+              ? [{ label: rideKey ? `Aufsteigen (${rideKey})` : 'Aufsteigen', onPress: act({ kind: 'tier', id: t.id, action: 'aufsteigen' }), data: { 'tier-aufsteigen': t.id } }]
+              : []),
             tamed.follow
               ? { label: 'Bleib hier', onPress: act({ kind: 'tier', id: t.id, action: 'bleiben' }), data: { 'tier-bleiben': t.id } }
               : { label: 'Folg mir', onPress: act({ kind: 'tier', id: t.id, action: 'folgen' }), data: { 'tier-folgen': t.id } },
@@ -4351,14 +4473,19 @@ export function KloetzchenWorldView({
         { label: `${b.task.give.count} ${ITEM_NAMES[b.task.give.item]} abgeben`, onPress: act({ kind: 'bewohner', id: b.id, action: 'abgeben' }), data: { 'bewohner-abgeben': b.id } },
       ],
     });
-  }, [actionTriggerRef, doc.tiere, hud.lifeTarget, pin, youId]);
+  }, [actionTriggerRef, device, doc.tiere, hud.lifeTarget, hudMode, pin, reitet, youId]);
   // Das Ereignisband zeigt bei wenig Platz nur eine angeheftete Zeile: Die Tafel geht dem Sitz-Hinweis vor (E sitzt trotzdem), Aufstehen geht allem vor.
   const tafelNah = platzOn && Boolean(onOpenPortal) && nahBeiTafel(hud.pos[0], hud.pos[2]);
   // Sitzplatz in Reichweite: „Hinsetzen“ (L5 #1872); wer sitzt, steht bei der ersten Bewegung von selbst auf.
   const sitzNah = useMemo(() => (platzOn && !sitzt ? (actionTriggerRef.current?.sitzen.naechster(hud.pos[0], hud.pos[2]) ?? null) : null), [hud.pos, platzOn, sitzt]);
   useEffect(() => {
     const key = keyHint(hudSpec, hudMode, 'sitzen', device);
-    if (sitzt) {
+    if (reitet) {
+      pin('sitzen', {
+        text: `Du reitest auf deinem ${animalKindName(reitet)}.`,
+        actions: [{ label: key ? `Absteigen (${key})` : 'Absteigen', onPress: () => actionTriggerRef.current?.life?.({ kind: 'tier', id: '', action: 'absteigen' }), data: { 'tier-absteigen': '' } }],
+      });
+    } else if (sitzt) {
       pin('sitzen', {
         text: 'Du sitzt. Bewegen oder Springen zum Aufstehen.',
         actions: [{ label: key ? `Aufstehen (${key})` : 'Aufstehen', onPress: () => actionTriggerRef.current?.sitzen.umschalten(), data: { 'platz-aufstehen': '' } }],
@@ -4371,7 +4498,7 @@ export function KloetzchenWorldView({
     } else {
       pin('sitzen', null);
     }
-  }, [device, hudMode, pin, sitzNah, sitzt, tafelNah]);
+  }, [device, hudMode, pin, reitet, sitzNah, sitzt, tafelNah]);
   // Treffpunkt-Tafel auf dem Marktplatz (L5 #1872): fester Satz mit der Zahl der Anwesenden und feste Knöpfe.
   useEffect(() => {
     if (!tafelNah) return;
@@ -4543,6 +4670,13 @@ export function KloetzchenWorldView({
       onToggle: setWetterOn,
     },
     {
+      id: 'jahreszeiten',
+      label: 'Jahreszeiten',
+      hint: 'Gras, Laub und Himmel tragen die Farben der Jahreszeit nach dem Datum: frisches Grün, Sommer, buntes Herbstlaub, ein Hauch Schnee. Verändert keine Blöcke. Ausschalten bringt das ganzjährige Grün zurück.',
+      checked: jahreszeitenOn,
+      onToggle: setJahreszeitenOn,
+    },
+    {
       id: 'umgebung',
       label: 'Umgebungsklänge',
       hint: 'Leise Grillen nachts, Frösche im Sumpf, Wind in der Wüste, Bach, Platschen und ab und zu eine Kuh oder Ente in der Nähe. Nie laut, höchstens zwei zugleich.',
@@ -4558,6 +4692,13 @@ export function KloetzchenWorldView({
     },
     ...(vrLoco.view === 'ego'
       ? [
+          {
+            id: 'vr-arme',
+            label: 'VR: Arme zeigen',
+            hint: 'Du siehst deine Arme und Hände an den Controllern, die Leiste mit den Plätzen hängt am Unterarm. Die Hand dafür stellt „Linkshänder“ im Menü der Oberfläche ein.',
+            checked: vrLoco.arms,
+            onToggle: (on: boolean) => setVrLoco({ arms: on }),
+          },
           {
             id: 'vr-teleport',
             label: 'VR: Teleportieren statt Gleiten',
@@ -4650,6 +4791,7 @@ export function KloetzchenWorldView({
           kiste={kisteNet}
           kisten={kistenAccess}
           onSitChange={setSitzt}
+          onRideChange={setReitet}
           connection={connection}
           roomState={roomState}
           iceServerUrl={iceServerUrl}
@@ -4674,6 +4816,7 @@ export function KloetzchenWorldView({
           aimLabel={hud.aimingBlock}
           nightBrighter={nightBrighter}
           wetterOn={wetterOn}
+          jahreszeitenOn={jahreszeitenOn}
           umgebungOn={umgebungOn}
           hiddenIds={hiddenPeople}
           calm={calm}

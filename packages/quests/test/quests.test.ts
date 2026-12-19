@@ -6,8 +6,11 @@ import {
   goalMatches,
   mergeQuestStates,
   mergeQuestStatesForSync,
+  RESIDENT_BACKZEIT_MAX,
+  isResidentQuest,
   questContractChecks,
   questView,
+  residentRewardProblem,
   sameQuestState,
   sanitizeQuestState,
   type QuestDef,
@@ -349,6 +352,10 @@ describe('Vertragsprüfungen', () => {
     ['Ohne rewardChoice höchstens eine Belohnung', [quest({ id: 'a', rewards: [{ kind: 'stamp', name: 'x' }, { kind: 'stamp', name: 'y' }] })]],
     ['Backzeit liegt zwischen 1 und 60 Minuten', [quest({ id: 'a', rewards: [{ kind: 'backzeit', minutes: 0 }] })]],
     ['Backzeit liegt zwischen 1 und 60 Minuten', [quest({ id: 'a', rewards: [{ kind: 'backzeit', minutes: 61 }] })]],
+    ['Bewohner-Quests belohnen nur mit festen Auswahlen aus vorhandenen Währungen', [quest({ id: 'a', goals: [{ id: 'g', text: 'x', match: { kind: 'worldEvent' as const, name: 'npc:gans:sand' }, target: 1 }], rewardChoice: true, rewards: [1, 2, 3].map((i) => ({ kind: 'stamp' as const, name: `s${i}` })) })]],
+    ['Bewohner-Quests belohnen nur mit festen Auswahlen aus vorhandenen Währungen', [quest({ id: 'a', goals: [{ id: 'g', text: 'x', match: { kind: 'worldEvent' as const, name: 'npc:gans:sand' }, target: 1 }], rewardChoice: true, rewards: [{ kind: 'backzeit', minutes: 30 }, { kind: 'figurePart', part: 'muster:punkte' }, { kind: 'stamp', name: 'x' }] })]],
+    ['Bewohner-Quests belohnen nur mit festen Auswahlen aus vorhandenen Währungen', [quest({ id: 'a', goals: [{ id: 'g', text: 'x', match: { kind: 'worldEvent' as const, name: 'npc:gans:sand' }, target: 1 }], rewardChoice: true, rewards: [{ kind: 'backzeit', minutes: 10 }, { kind: 'stamp', name: 'x' }] })]],
+    ['Bewohner-Quests belohnen nur mit festen Auswahlen aus vorhandenen Währungen', [quest({ id: 'a', goals: [{ id: 'g', text: 'x', match: { kind: 'worldEvent' as const, name: 'npc:gans:sand' }, target: 1 }], rewards: [{ kind: 'backzeit', minutes: 10 }] })]],
     ['Texte machen keinen Druck', [quest({ id: 'a', title: 'Nur noch heute!' })]],
     ['Texte machen keinen Druck', [quest({ id: 'a', text: 'Sonst verlierst du alles.' })]],
     ['Texte machen keinen Druck', [quest({ id: 'a', goals: [{ id: 'g', text: 'Beeil dich', match: { kind: 'familyConfirmed' }, target: 1 }] })]],
@@ -396,5 +403,39 @@ describe('Feste Belohnung und Backzeit-Marke (Q2.3)', () => {
     expect(mergeQuestStates(emptyQuestState(), emptyQuestState()).paid).toBeUndefined();
     expect(sameQuestState(a, { ...a })).toBe(true);
     expect(sameQuestState(a, b)).toBe(false);
+  });
+});
+
+describe('Bewohner-Quests (Welten-Ausbau 3.G)', () => {
+  const npcGoal = { id: 'g', text: 'Bring 5 Sand', match: { kind: 'worldEvent' as const, worldId: 'kloetzchenland', name: 'npc:gans:sand' }, target: 1 };
+  const choice: QuestDef = {
+    ...quest({ id: 'welt:kloetzchenland:x', goals: [npcGoal] }),
+    rewardChoice: true,
+    rewards: [{ kind: 'backzeit', minutes: 10 }, { kind: 'figurePart', part: 'muster:punkte' }, { kind: 'stamp', name: 'Backstuben-Stempel' }],
+  };
+
+  it('erkennt Bewohner-Quests am Ereignis `npc:…`, andere Welt-Quests nicht', () => {
+    expect(isResidentQuest(choice)).toBe(true);
+    expect(isResidentQuest(quest({ id: 'a', goals: [{ ...npcGoal, match: { kind: 'worldEvent', name: 'mined' } }] }))).toBe(false);
+    expect(isResidentQuest({ ...choice, source: 'herald' })).toBe(false);
+  });
+
+  it('eine gute Wahl aus drei Arten und ein fester Stempel sind in Ordnung', () => {
+    expect(residentRewardProblem(choice)).toBeNull();
+    expect(residentRewardProblem({ ...choice, rewardChoice: false, rewards: [{ kind: 'stamp', name: 'Hallo' }] })).toBeNull();
+    expect(residentRewardProblem({ ...choice, rewards: undefined })).toBeNull();
+    for (const check of questContractChecks([choice])) check.run();
+  });
+
+  it('Wahl ist vorher festgelegt: wählen gilt genau einmal, jeder Index der drei geht, Backzeit zählt bis zur Grenze', () => {
+    for (let i = 0; i < 3; i += 1) {
+      const state = { ...emptyQuestState(), done: { [choice.id]: 5 } };
+      const hit = claimQuestReward(state, choice, i);
+      expect(hit?.reward).toEqual(choice.rewards![i]);
+      expect(claimQuestReward(hit!.state, choice, (i + 1) % 3)).toBeNull();
+    }
+    expect(claimQuestReward(emptyQuestState(), choice, 0)).toBeNull();
+    expect(claimQuestReward({ ...emptyQuestState(), done: { [choice.id]: 5 } }, choice, 3)).toBeNull();
+    expect(residentRewardProblem({ ...choice, rewards: [{ kind: 'backzeit', minutes: RESIDENT_BACKZEIT_MAX }, choice.rewards![1]!, choice.rewards![2]!] })).toBeNull();
   });
 });
