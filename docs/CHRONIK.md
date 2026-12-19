@@ -1891,3 +1891,4 @@ Kleinere Punkte zu vorhandenen Spielen (Go-Fernpartie, SGF-Import, Domino-Spinne
 - Dynamische Sichtweite Klötzchenland (19.12.2026): `createViewDistance` in `packages/worlds/kloetzchenland/src/streaming.ts`, Radius 2–6 Chunks (Handy höchstens 4), wächst nach 6 s ≥ 58 fps, schrumpft nach 2 s < 45 fps; Nebel folgt (`fogForRadius`).
 
 - **Duck-Taste in den Welten (19.12.2026):** `crouchHeld` (Taste Z, Gamepad B, Touch „Ducken“) geht jetzt auch in Brezelbach 3D, Rumpelpfad und Spielwiese in die Physik, damit Ducken und Rolle dort ihre Clips zeigen. Gipfelhüpfer (Aufzeichnung, `quantizeRunInput`) und Klötzchenland (eigene Bewegung) bleiben ohne.
+- 19.12.2026: Fantasienamen gestrichen, überall gelten die gewählten Namen (Entscheidung Cornelius; room.ts, Texte, CLAUDE.md, AGENTS.md, docs/jugendschutz.md). `tavernName` bleibt ungenutzt in tavern.ts.
