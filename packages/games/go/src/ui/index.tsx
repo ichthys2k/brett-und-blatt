@@ -202,9 +202,6 @@ function Board({ view, legalMoves, onMove, hint, activeSeat, seatNames }: BoardP
               <button type="button" className="go-button bub-game-button" onClick={() => download(`go-${size}x${size}.sgf`, toSgf(view, names as [string, string]))}>
                 SGF speichern
               </button>
-              <button type="button" className="go-button bub-game-button" onClick={() => setImportingSgf(true)}>
-                SGF laden
-              </button>
             </>
           ) : (
             <>
@@ -222,9 +219,12 @@ function Board({ view, legalMoves, onMove, hint, activeSeat, seatNames }: BoardP
                   Passen
                 </button>
               )}
-              <button type="button" className="go-button bub-game-button" onClick={() => setImportingSgf(true)}>
-                SGF laden
-              </button>
+              {/* Laden nur vor dem ersten Zug (SPL-1-2), später lehnen die Regeln es ab. */}
+              {view.record.length === 0 && view.passes === 0 && (
+                <button type="button" className="go-button bub-game-button" onClick={() => setImportingSgf(true)}>
+                  SGF laden
+                </button>
+              )}
             </>
           )}
         </div>

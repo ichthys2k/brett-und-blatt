@@ -46,11 +46,6 @@ export function teamMembers(teams: readonly number[], team: number): SeatId[] {
   return teams.flatMap((t, seat) => (t === team ? [seat] : []));
 }
 
-/** Name eines Teams aus dem Steckbrief, sonst „Team 1“ … */
-export function teamName(info: Pick<GameInfo, 'teams'>, team: number): string {
-  return info.teams?.names[team] ?? `Team ${team + 1}`;
-}
-
 /**
  * Verteilt die Plätze zufällig und gleichmäßig auf die Teams (Größen unterscheiden sich
  * höchstens um eins). `random` liefert Zahlen in [0, 1) – in der Lobby `Math.random`.

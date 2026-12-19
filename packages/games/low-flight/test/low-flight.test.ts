@@ -237,3 +237,14 @@ describe('low-flight: Bot', () => {
     }, 60_000);
   }
 });
+
+describe('low-flight: Audit SPL-3-13', () => {
+  it('ein leergeräumtes Raster hat keine Ablageaufnahme, aber immer einen Zug', () => {
+    const empty = twelve(() => null);
+    const full = twelve(() => open(5));
+    const s = table([empty, full], { deck: [3], discard: [4, 6] });
+    expect(legalMoves(s, 0)).toEqual([{ type: 'draw' }]);
+    const drawn = run(s, [0, { type: 'draw' }]);
+    expect(legalMoves(drawn, 0)).toEqual([{ type: 'discardDrawn' }]);
+  });
+});

@@ -321,12 +321,42 @@ try {
     if ((await until(cardPage, (v) => v === page0)) !== page0) throw new Error('Brezelbach: LB sollte zur vorigen Seite zurück');
     const auswahl = (await page.locator('.hud-root').innerText()).replace(/\s+/g, ' ');
     if (!/Bauen: /.test(auswahl)) throw new Error(`Brezelbach: Das Ereignisband sollte das gewählte Bauwerk nennen (${auswahl.slice(0, 200)})`);
+
+    // 8. Sammelfieber mit Strategie-HUD (H5 #1808): LB ins Befehlen, Steuerkreuz hoch wählt alle Helfer, B schickt sie zum Korb
+    // (und bleibt in der Welt), Steuerkreuz rechts wählt der Reihe nach, LB zurück ins Laufen.
+    await page.goto(`${baseUrl}/#/welt/sammelfieber`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-world-stage] canvas', { timeout: 25000 });
+    await page.waitForFunction(() => (window.__worldContext?.tick ?? 0) > 5 && (window.__sammelHelpers ?? []).length > 0, null, { timeout: 25000 });
+    await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
+    const inSammel = () => page.evaluate(() => location.hash.startsWith('#/welt/sammelfieber'));
+    const hasCard = () => page.locator('[data-hud-card]').count();
+    const selected = () => page.evaluate(() => Number(document.querySelector('[data-hud-selection]')?.getAttribute('data-hud-selection') ?? -1));
+    const feedText = () => page.evaluate(() => document.querySelector('.hud-feed')?.textContent ?? '');
+    await pressWorld(4); // LB
+    if ((await until(hasCard, (n) => n > 0)) === 0) throw new Error('Sammelfieber: LB sollte ins Befehlen wechseln (Befehlskarte fehlt)');
+    await pressWorld(12); // Steuerkreuz hoch
+    if ((await until(selected, (n) => n >= 1)) < 1) throw new Error('Sammelfieber: Steuerkreuz hoch sollte alle Helfer wählen');
+    await pressWorld(1); // B
+    // Am Auftrag der Helfer prüfen (2 = zum Korb), nicht nur am Ereignisband: Dort verdrängt auf langsamen Läufern
+    // die Warnung zu vieler Zeichenaufrufe die Meldung.
+    const sentToKorb = () => page.evaluate(() => /zum Korb/.test(document.querySelector('.hud-feed')?.textContent ?? '') || (window.__sammelHelpers ?? []).some((h) => h.order === 2));
+    if (!(await until(sentToKorb, Boolean))) throw new Error(`Sammelfieber: B sollte die Helfer zum Korb schicken (${(await feedText()).slice(0, 160)}; ${JSON.stringify(await page.evaluate(() => (window.__sammelHelpers ?? []).map((h) => h.order)))})`);
+    if (!(await inSammel())) throw new Error('Sammelfieber: B im Befehlen hat die Welt verlassen');
+    const camera = await page.evaluate(() => window.__worldContext?.camera);
+    if (camera !== 'topdown') throw new Error(`Sammelfieber: B im Befehlen sollte die Kamera nicht wechseln (${camera})`);
+    await pressWorld(12); // alle abwählen
+    if ((await until(selected, (n) => n === 0)) !== 0) throw new Error('Sammelfieber: Steuerkreuz hoch sollte die Auswahl wieder aufheben');
+    await pressWorld(15); // Steuerkreuz rechts: ohne Gruppen der Reihe nach
+    if ((await until(selected, (n) => n === 1)) !== 1) throw new Error('Sammelfieber: Steuerkreuz rechts sollte einen Helfer wählen');
+    await pressWorld(4); // LB
+    if ((await until(hasCard, (n) => n === 0)) !== 0) throw new Error('Sammelfieber: LB sollte zurück ins Laufen wechseln');
+    if (!(await inSammel())) throw new Error('Sammelfieber: LB hat die Welt verlassen (Reiter der Konsole)');
   }
 
   if (errors.length > 0) {
     throw new Error(`Browser-Fehler: ${errors.join('; ')}`);
   }
-  console.log('✓ Controller-Browser-Probe erfolgreich (Optionen, Schieberegler, Bibliothek, Schach-Karussell, Tic-Tac-Toe mit Steuerkreuz, Fenster, nur noch Konsole, Welt mit HUD, Befehlskarte).');
+  console.log('✓ Controller-Browser-Probe erfolgreich (Optionen, Schieberegler, Bibliothek, Schach-Karussell, Tic-Tac-Toe mit Steuerkreuz, Fenster, nur noch Konsole, Welt mit HUD, Befehlskarte, Strategie in Sammelfieber).');
 } finally {
   await worldBrowser?.close();
   await browser.close();

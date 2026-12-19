@@ -41,15 +41,21 @@ export function mergeHof(a: HofState, b: HofState): HofState {
   for (const key of new Set([...Object.keys(a.plots), ...Object.keys(b.plots)])) {
     const x = a.plots[key];
     const y = b.plots[key];
-    plots[key] = x && y ? (y.at > x.at ? { ...y } : { ...x }) : { ...(x ?? y!) };
+    plots[key] = x && y ? { ...newer(x, y) } : { ...(x ?? y!) };
   }
   const stations: Record<string, { startedAt?: number; at: number }> = {};
   for (const key of new Set([...Object.keys(a.stations ?? {}), ...Object.keys(b.stations ?? {})])) {
     const x = a.stations?.[key];
     const y = b.stations?.[key];
-    stations[key] = x && y ? (y.at > x.at ? { ...y } : { ...x }) : { ...(x ?? y!) };
+    stations[key] = x && y ? { ...newer(x, y) } : { ...(x ?? y!) };
   }
   return { version: STATE_VERSION, devices, plots, ...(Object.keys(stations).length > 0 ? { stations } : {}) };
+}
+
+/** Der jüngere Eintrag gewinnt; bei gleichem Zeitstempel entscheidet der Text, damit der Abgleich kommutativ bleibt (PKG-9). */
+function newer<T extends { at: number }>(x: T, y: T): T {
+  if (y.at !== x.at) return y.at > x.at ? y : x;
+  return JSON.stringify(y) > JSON.stringify(x) ? y : x;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);

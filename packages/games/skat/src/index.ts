@@ -80,6 +80,7 @@ export const gameModule: GameModule<SkatState, SkatMove> = {
       if (state.phase !== 'discard' || player !== state.declarerSeat) return false;
       const hand = state.hands[player] || [];
       if (hand.length !== 12) return false;
+      if (!Array.isArray(move.cards) || move.cards.length !== 2) return false;
       const [c1, c2] = move.cards;
       if (c1 === c2) return false;
       return hand.includes(c1) && hand.includes(c2);

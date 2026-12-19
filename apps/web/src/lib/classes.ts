@@ -1,4 +1,5 @@
 import { CARD_SECTIONS, type CardSection, type CardSections, type ClassCard, type ClassView } from '@brett-und-blatt/online';
+import { parseStored } from './damagedBackup';
 import { serializeCrest } from '@brett-und-blatt/engine';
 import { totalEarned, villageCard } from '@brett-und-blatt/brezelbach';
 import { loadBrezelbach } from './brezelbachStore';
@@ -18,10 +19,12 @@ import { levelStats, ratingOf } from './botRating';
  */
 
 import { requestPassSync } from '@brett-und-blatt/ui/sync';
+import { saveClassToolDefault } from '@brett-und-blatt/ui/antwortwerkzeug';
+import { SUBTRACTION_METHODS, type SubtractionMethod } from '@brett-und-blatt/engine';
 
-import { CLASSES_KEY, brezelbachAllowed, onClassContribution, onClassMaibaumSign, pendingContributions, pendingMaibaumSigns, setClassMaibaum, settleMaibaumSign, setClassBrezelbach, setClassSeasons, setClassShop, setClassStory, settleContribution } from './classFlags';
+import { CLASSES_KEY, activeClassCodes, brezelbachAllowed, classSubtractionRules, setClassSubtraction, onClassContribution, onClassMaibaumSign, pendingContributions, pendingMaibaumSigns, setClassMaibaum, settleMaibaumSign, setClassBrezelbach, setClassSeasons, setClassShop, setClassStory, settleContribution } from './classFlags';
 
-export { CLASSES_KEY, brezelbachAllowed, onClassFlags, seasonsAllowed, setClassBrezelbach, setClassSeasons, setClassShop, setClassStory, shopAllowed, storyAllowed } from './classFlags';
+export { CLASSES_KEY, brezelbachAllowed, setClassSubtraction, onClassFlags, seasonsAllowed, setClassBrezelbach, setClassSeasons, setClassShop, setClassStory, shopAllowed, storyAllowed } from './classFlags';
 export interface KnownClass {
   code: string;
   name: string;
@@ -42,7 +45,7 @@ export function sanitizeKnownClasses(value: unknown): KnownClass[] {
       ...(typeof c.at === 'number' ? { at: c.at } : {}),
       ...(c.removed ? { removed: true } : {}),
     }))
-    .slice(0, 50);
+    .slice(0, MAX_CLASSES);
 }
 
 /** Führt die lokale und entfernte Klassenliste zusammen; das jüngere Datum je Code entscheidet. */
@@ -61,8 +64,11 @@ export function mergeKnownClasses(remote: KnownClass[], local: KnownClass[]): Kn
       }
     }
   }
-  return Array.from(map.values()).slice(0, 50);
+  return Array.from(map.values()).slice(0, MAX_CLASSES);
 }
+
+/** So viele Klassen (samt Löschvermerken) werden gemerkt, gezeigt und abgeglichen (WEB-K-8). */
+export const MAX_CLASSES = 50;
 
 /** Prüft, ob zwei Klassenlisten inhaltlich identisch sind. */
 export function sameKnownClasses(a: KnownClass[], b: KnownClass[]): boolean {
@@ -75,7 +81,7 @@ export function loadClasses(): KnownClass[] {
   try {
     const list = JSON.parse(window.localStorage.getItem(CLASSES_KEY) ?? '[]');
     return Array.isArray(list)
-      ? list.filter((c): c is KnownClass => typeof c?.code === 'string' && typeof c?.name === 'string' && !c.removed).slice(0, 20)
+      ? list.filter((c): c is KnownClass => typeof c?.code === 'string' && typeof c?.name === 'string' && !c.removed).slice(0, MAX_CLASSES)
       : [];
   } catch {
     return [];
@@ -85,7 +91,7 @@ export function loadClasses(): KnownClass[] {
 /** Alle gemerkten Klassen inkl. Löschvermerke (für den Abgleich mit dem Pass). */
 export function loadAllClassEntries(): KnownClass[] {
   try {
-    const list = JSON.parse(window.localStorage.getItem(CLASSES_KEY) ?? '[]');
+    const list = parseStored(CLASSES_KEY, window.localStorage.getItem(CLASSES_KEY)) ?? [];
     return sanitizeKnownClasses(list);
   } catch {
     return [];
@@ -96,11 +102,12 @@ export function rememberClass(entry: { code: string; name: string }): void {
   const others = loadAllClassEntries().filter((c) => c.code !== entry.code);
   const updated: KnownClass = { code: entry.code, name: entry.name, at: Date.now(), removed: false };
   try {
-    window.localStorage.setItem(CLASSES_KEY, JSON.stringify([updated, ...others].slice(0, 50)));
+    window.localStorage.setItem(CLASSES_KEY, JSON.stringify([updated, ...others].slice(0, MAX_CLASSES)));
   } catch {
     // ohne Speicher gibt es keine Merkliste; die Klasse bleibt auf dem Server
   }
   requestPassSync();
+  syncClassToolDefault();
 }
 
 /**
@@ -127,11 +134,12 @@ export function forgetClass(code: string): void {
     ? { ...found, removed: true, at: Date.now() }
     : { code, name: '', removed: true, at: Date.now() };
   try {
-    window.localStorage.setItem(CLASSES_KEY, JSON.stringify([updated, ...others].slice(0, 50)));
+    window.localStorage.setItem(CLASSES_KEY, JSON.stringify([updated, ...others].slice(0, MAX_CLASSES)));
   } catch {
     // nichts zu tun
   }
   requestPassSync();
+  syncClassToolDefault();
 }
 
 function identity(): { token: string; name: string; avatar: string; crest?: string; frame?: string } {
@@ -179,6 +187,33 @@ export async function classData<T>(code: string, action: string, extra: Record<s
   } catch {
     return null;
   }
+}
+
+/**
+ * Das Subtraktionsverfahren, das die Klassen dieses Passes vorgeben (#1839): Hat nur eine Klasse eine Vorgabe, gilt sie; geben mehrere
+ * verschiedene vor, gilt die Vorgabe der zuletzt besuchten Klasse (`KnownClass.at`; jedes Öffnen einer Klasse führt es nach, siehe `rememberClass`).
+ * Das Ergebnis liegt für die Antwort-Werkzeuge bereit (`saveClassToolDefault`) und bleibt offline die zuletzt bekannte Vorgabe.
+ */
+export function classToolDefault(classes: readonly KnownClass[] = loadClasses(), rules: Record<string, string> = classSubtractionRules(), codes: readonly string[] = activeClassCodes()): { subtractionMethod: SubtractionMethod; from: string } | null {
+  let best: { subtractionMethod: SubtractionMethod; from: string; at: number } | null = null;
+  for (const c of classes) {
+    const method = rules[c.code];
+    if (!codes.includes(c.code) || !(SUBTRACTION_METHODS as readonly string[]).includes(method ?? '')) continue;
+    const at = c.at ?? 0;
+    if (!best || at >= best.at) best = { subtractionMethod: method as SubtractionMethod, from: c.name, at };
+  }
+  return best ? { subtractionMethod: best.subtractionMethod, from: best.from } : null;
+}
+
+/** Gleicht die Vorgabe der Klassen mit dem Speicher der Antwort-Werkzeuge ab. */
+export function syncClassToolDefault(): void {
+  saveClassToolDefault(classToolDefault());
+}
+
+/** Merkt die Vorgabe einer Klasse aus ihrer Ansicht und führt die geltende Vorgabe nach. */
+export function noteClassSubtraction(code: string, view: ClassView | null): void {
+  setClassSubtraction(code, view?.me && view.subtraction ? view.subtraction : null);
+  syncClassToolDefault();
 }
 
 const FLAGS_MAX_AGE_MS = 5 * 60_000;
@@ -265,6 +300,7 @@ export async function refreshClassFlags(force = false): Promise<void> {
         setClassStory(c.code, reply.view.story !== false);
         setClassShop(c.code, reply.view.shop !== false);
         setClassMaibaum(c.code, reply.view.maibaum ?? null);
+        noteClassSubtraction(c.code, reply.view);
       }
       void flushClassContributions();
       void flushClassMaibaumSigns();

@@ -22,6 +22,8 @@ export const MATCH_MIN_TIME_MS = 24 * 60 * 60 * 1000;
 export const DAY_MS = 24 * 60 * 60 * 1000;
 /** Nach dem Ende bleibt das Turnier so lange sichtbar, dann wird es gelöscht. */
 export const TOURNAMENT_KEEP_MS = 30 * DAY_MS;
+/** So lange ohne Aktivität steht eine Ausschreibung in „Offene Runden“ (SRV-C-5); das Turnier selbst bleibt länger. */
+export const TOURNAMENT_LISTING_IDLE_MS = 7 * DAY_MS;
 /** Ligen laufen über Monate: ein Jahr nach der letzten Aktivität. */
 export const LEAGUE_KEEP_MS = 365 * DAY_MS;
 export const TOURNAMENT_NAME_LENGTH = 40;
@@ -294,8 +296,10 @@ export interface TournamentSnapshot {
   roster?: TournamentPlayer[];
   /** Übergabe der Hauptleitung auf ein anderes Gerät (#203): Einmalcode, nur eine Übergabe zugleich. */
   leaderTransfer?: { code: string; expiresAt: number; attempts: number };
+  /** Online-Einschreibung: Kennungen, die die Leitung entfernt hat; sie können nicht wieder beitreten (SRV-C-3). */
+  removed?: string[];
   /** Serie auf dem Server (#205): Code, geheimer Zuordnungsschlüssel und wann das Ergebnis gemeldet wurde. */
-  series?: { code: string; key: string; reportedAt?: number };
+  series?: { code: string; key: string; reportedAt?: number; /** Fehlgeschlagene Meldungen in Folge (SRV-C-10). */ failures?: number };
   /** Längere Aufbewahrung (Stufe 5): wie bei Ligen ein Jahr nach der letzten Aktivität. */
   keepLong?: boolean;
 }

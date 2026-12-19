@@ -10,7 +10,7 @@ import { SyncError } from './vault';
  * prüft) und `wrap` (bleibt im Browser). Der Inhalt – der Ausweis mit Passschlüssel – ist mit
  * `HKDF(wrap ‖ Serveranteil)` verschlüsselt. Den Serveranteil gibt der Server nur bei richtigem `auth` heraus.
  * Die **Rettungskarte** ist der Rettungscode; aus ihm leitet HKDF den Wert `recovery` ab, mit dem sich ein
- * vergessenes oder gesperrtes Schloss zurücksetzen lässt.
+ * vergessenes oder nach Fehlversuchen auf Zeit gesperrtes Schloss sofort zurücksetzen lässt.
  */
 
 /** PBKDF2-Runden: auf einem schwachen Handy etwa eine Drittelsekunde. Eine Änderung macht alle Schlösser unlesbar. */
@@ -88,20 +88,43 @@ type Json = Record<string, unknown> & { status?: number };
 
 const OFFLINE = 'Keine Verbindung zum Spieleserver. Später noch einmal versuchen.';
 
-function waitText(ms: number): string {
-  const minutes = Math.max(1, Math.ceil(ms / 60_000));
-  return minutes >= 60 ? 'einer Stunde' : minutes === 1 ? 'einer Minute' : `${minutes} Minuten`;
+const HOUR_MS = 60 * 60_000;
+/** Fehlversuche ohne Wartezeit, wie `LOCK_FREE_TRIES` im Server. */
+const FREE_TRIES = 5;
+
+/** Zeitpunkt nach `ms` als „Fr., 18.12., 14:30 Uhr“. */
+function untilText(ms: number, now: number): string {
+  return `${new Date(now + ms).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })} Uhr`;
 }
 
-/** Übersetzt eine Antwort des Servers in eine verständliche Meldung. */
-export function lockMessage(status: number, body: Json): string {
+/** Kurze Wartezeit (bis eine Stunde) als „in 5 Minuten“. */
+function waitText(ms: number): string {
+  const minutes = Math.max(1, Math.ceil(ms / 60_000));
+  return minutes >= 60 ? 'in einer Stunde' : minutes === 1 ? 'in einer Minute' : `in ${minutes} Minuten`;
+}
+
+const RESCUE_HINT = 'Mit der Rettungskarte (Rettungscode) geht es sofort wieder.';
+
+/** Übersetzt eine Antwort des Servers in eine verständliche Meldung. `now` nur für Tests. */
+export function lockMessage(status: number, body: Json, now = Date.now()): string {
   if (status === 401) {
     const left = typeof body.left === 'number' ? body.left : null;
-    return left === null ? 'Das stimmt nicht.' : left > 0 ? `Falsch. Noch ${left} ${left === 1 ? 'Versuch' : 'Versuche'}, danach ist der Ausweis gesperrt.` : 'Falsch. Der Ausweis ist jetzt gesperrt.';
+    const waitMs = typeof body.waitMs === 'number' && body.waitMs > 0 ? body.waitMs : 0;
+    if (left === null) return 'Das stimmt nicht.';
+    const tries = (n: number) => `${n} ${n === 1 ? 'Versuch' : 'Versuche'}`;
+    if (!waitMs) {
+      const free = typeof body.fails === 'number' ? Math.max(0, FREE_TRIES - body.fails) : left;
+      return free > 0 ? `Falsch. Noch ${tries(free)}, danach muss man warten.` : 'Falsch. Jetzt muss man eine Weile warten.';
+    }
+    const next = waitMs > HOUR_MS ? `Gesperrt bis ${untilText(waitMs, now)}.` : `Nächster Versuch ${waitText(waitMs)}.`;
+    return left > 0 ? `Falsch. ${next} Noch ${tries(left)}, danach werden die Wartezeiten länger.` : `Falsch. ${next} Jeder weitere Fehler verdoppelt die Wartezeit. ${RESCUE_HINT}`;
   }
   if (status === 423) {
+    // `locked` meldet nur noch ein älterer Server (Dauersperre bis zur Rettungskarte, vor SRV-A-3).
     if (body.locked) return 'Dieser Ausweis ist nach zu vielen Fehlversuchen gesperrt. Mit der Rettungskarte (Rettungscode) lässt er sich wieder öffnen.';
-    return `Zu viele Fehlversuche. Bitte in ${waitText(Number(body.waitMs) || 60_000)} noch einmal versuchen.`;
+    const waitMs = Number(body.waitMs) || 60_000;
+    if (waitMs <= HOUR_MS) return `Zu viele Fehlversuche. Bitte ${waitText(waitMs)} noch einmal versuchen.`;
+    return `Zu viele Fehlversuche: gesperrt bis ${untilText(waitMs, now)}. ${RESCUE_HINT}`;
   }
   if (status === 404) return 'Zu diesem Spielercode gibt es keinen Ausweis. Bitte genau abschreiben.';
   if (status === 409) return 'Andere Geräte schreiben gerade gleichzeitig. Gleich noch einmal versuchen.';

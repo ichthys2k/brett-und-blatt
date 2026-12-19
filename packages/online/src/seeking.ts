@@ -157,6 +157,12 @@ export class SeekingBoard {
   private readonly voteTimes = new Map<string, number[]>();
   private readonly lastPost = new Map<string, number>();
 
+  /** Merkt den Zeitpunkt des Aushangs; alte Einträge (längst über der Sperrfrist) fliegen raus, damit die Karte nicht wächst (SRV-B-20). */
+  private rememberPost(owner: string, now: number): void {
+    this.lastPost.set(owner, now);
+    if (this.lastPost.size > 500) for (const [key, at] of this.lastPost) if (now - at >= SEEK_POST_GAP_MS) this.lastPost.delete(key);
+  }
+
   constructor(private readonly deps: SeekDeps, saved?: SeekSaved) {
     if (saved) {
       this.notes = saved.notes;
@@ -180,7 +186,7 @@ export class SeekingBoard {
     const now = this.deps.now();
     const fail = (error: SeekError): SeekResult => ({ ok: false, error, matches: [] });
     if (now - (this.lastPost.get(owner) ?? -Infinity) < SEEK_POST_GAP_MS) return fail('rate');
-    this.lastPost.set(owner, now);
+    this.rememberPost(owner, now);
     const name = cleanName(input.name);
     if (!name) return fail('name');
     const games = [...new Set(input.games)];
@@ -217,7 +223,7 @@ export class SeekingBoard {
     const now = this.deps.now();
     const fail = (error: SeekError): SeekResult => ({ ok: false, error, matches: [] });
     if (now - (this.lastPost.get(owner) ?? -Infinity) < SEEK_POST_GAP_MS) return fail('rate');
-    this.lastPost.set(owner, now);
+    this.rememberPost(owner, now);
     const name = cleanName(input.name);
     if (!name) return fail('name');
     const room = this.deps.room(input.code);

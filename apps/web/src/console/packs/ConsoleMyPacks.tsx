@@ -17,11 +17,12 @@ import { AI_PROMPT } from '../../lib/aiPrompt';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { LinkDialog } from '../LinkDialog';
 import { ConsoleTextExport, ConsoleTextImport } from './ConsoleAnkiText';
+import { ConsoleQuestionImport } from './ConsoleQuestionImport';
 
 const mb = (bytes: number): string => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 const errorText = (error: unknown): string => (error instanceof ApkgError ? error.message : 'Das hat nicht geklappt. Bitte noch einmal versuchen.');
 
-type Dialog = null | 'newPair' | 'apkgImport' | 'textImport' | 'textExport' | 'templates' | 'ai' | { pair: UserPack } | { sharePair: UserPack } | { removePair: UserPack } | { apkg: PackSummary };
+type Dialog = null | 'newPair' | 'apkgImport' | 'questionImport' | 'textImport' | 'textExport' | 'templates' | 'ai' | { pair: UserPack } | { sharePair: UserPack } | { removePair: UserPack } | { apkg: PackSummary };
 
 /**
  * „Meine Pakete“ in der Konsole (#650, U12b), Muster „Liste mit Aktion“: Aktionen zum Anlegen, Einlesen und
@@ -78,6 +79,7 @@ export function ConsoleMyPacks() {
           </KnsButton>
         </div>
         <KnsSection title="Einlesen und Ausgeben">
+          <KnsActionRow label="🧩 Fragenbank einlesen" hint="Kahoot, Blooket, Quizlet, Moodle, QTI, Respondus" action="Öffnen" onAction={() => setDialog('questionImport')} />
           <KnsActionRow label="📥 Aus Anki-Text importieren" hint="Text oder CSV einfügen bzw. Datei wählen" action="Öffnen" onAction={() => setDialog('textImport')} />
           <KnsActionRow label="📤 Als Anki-Text oder Paket ausgeben" action="Öffnen" onAction={() => setDialog('textExport')} />
           <KnsLinkRow label="✏️ Notizen und Notiztypen bearbeiten" href={paths.collection(OWN)} />
@@ -195,6 +197,7 @@ export function ConsoleMyPacks() {
       )}
       {dialog && typeof dialog === 'object' && 'apkg' in dialog && <ApkgActions pack={dialog.apkg} onClose={close} onChanged={refresh} onNote={setNote} />}
       {dialog === 'apkgImport' && <ApkgImportDialog onClose={() => (close(), refresh())} />}
+      {dialog === 'questionImport' && <ConsoleQuestionImport onClose={() => (close(), refresh())} />}
       {dialog === 'textImport' && <ConsoleTextImport onClose={() => (close(), refresh())} />}
       {dialog === 'textExport' && <ConsoleTextExport onClose={close} />}
       {dialog === 'templates' && <TemplatesDialog onClose={close} />}

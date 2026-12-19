@@ -64,6 +64,8 @@ export interface WorldPhysicsOptions {
   selfId?: string;
   /** Gleiter immer erlaubt (Fähigkeit statt Gleitzone, #1823): mit gehaltener Sprungtaste fallend gleiten. */
   glider?: boolean;
+  /** Doppelsprung als Fähigkeit (#1831, Standard aus): ein zweiter Sprung in der Luft je Luftphase. */
+  doubleJump?: boolean;
 }
 
 export interface WorldPhysicsStepResult {
@@ -110,14 +112,25 @@ function buildStaticColliderDesc(c: ColliderSpec | WorldStaticColliderSpec): RAP
  * Deterministische Rapier-Simulation für Jump'n'Run, Abenteuer und Aufbau-Spaziergang.
  * Läuft identisch in Vitest (Node/WASM) und in der Web-/VR-App.
  */
+/** Beim Hängen liegt die Wand 6 cm entfernt (zu weit für die Wandprobe): ihre Richtung ist die des Griffs. */
+function hangWall(normal: Vec3): WallContact | null {
+  return wallContactFromNormal(normal);
+}
+
 export class WorldPhysicsSimulation {
   readonly config: CharacterPhysicsConfig;
   private readonly world: RAPIER.World;
   private readonly controller: RAPIER.KinematicCharacterController;
   private readonly charBody: RAPIER.RigidBody;
   private readonly charCollider: RAPIER.Collider;
-  private readonly charShape: RAPIER.Capsule;
-  private readonly centerOffsetY: number;
+  private charShape: RAPIER.Capsule;
+  /** Höhe der Kapselmitte über dem Fußpunkt; ändert sich beim Ducken (#1831). */
+  private centerOffsetY: number;
+  /** Die Kapsel ist niedrig (Ducken, Kriechen, Rolle). */
+  private ducked = false;
+  /** Über der geduckten Figur ist kein Platz zum Aufstehen (am Ende des letzten Schritts geprüft). */
+  private lowCeiling = false;
+  private readonly standCheckShape: RAPIER.Capsule;
   private readonly platforms = new Map<string, PlatformRuntime>();
   private readonly platformByHandle = new Map<number, string>();
   private readonly sensorByHandle = new Map<number, WorldSensorSpec>();
@@ -153,9 +166,11 @@ export class WorldPhysicsSimulation {
   private elapsedSec = 0;
   private disposed = false;
   private readonly glider: boolean;
+  private readonly doubleJump: boolean;
 
   private constructor(options: WorldPhysicsOptions) {
     this.glider = !!options.glider;
+    this.doubleJump = !!options.doubleJump;
     this.config = { ...characterConfigFor(options.profile), ...options.character };
     this.centerOffsetY = this.config.halfHeight + this.config.radius;
     const spawn: Vec3 = options.spawn ? [...options.spawn] : [0, 0, 0];
@@ -222,6 +237,8 @@ export class WorldPhysicsSimulation {
     );
     this.charCollider = this.world.createCollider(RAPIER.ColliderDesc.capsule(this.config.halfHeight, this.config.radius), this.charBody);
     this.charShape = new RAPIER.Capsule(this.config.halfHeight, this.config.radius);
+    // Aufsteh-Probe: etwas schmaler als die Kapsel, damit Wände neben der geduckten Figur nicht zählen.
+    this.standCheckShape = new RAPIER.Capsule(this.config.halfHeight, Math.max(0.05, this.config.radius - 0.02));
 
     this.controller = this.world.createCharacterController(this.config.controllerOffset);
     this.controller.setUp({ x: 0, y: 1, z: 0 });
@@ -308,6 +325,8 @@ export class WorldPhysicsSimulation {
       water: this.water,
       glide: this.glide || this.glider,
       fly: this.fly,
+      doubleJump: this.doubleJump,
+      lowCeiling: this.lowCeiling,
     };
     const velStep = stepCharacterVelocity(this.state, input, safeDt, this.config, env);
     // Sprung und Hecht lösen die Figur vom Boden.
@@ -398,10 +417,11 @@ export class WorldPhysicsSimulation {
     this.groundNormal = nextState.grounded ? nextNormal : null;
     this.wall = nextState.grounded ? null : this.detectWall(nextCenterX, nextCenterY, nextCenterZ);
     // Kante: nur fallend in der Luft, nicht schon hängend und nicht in der Greifsperre.
-    const ledgeFree = !isOnLedge(nextState) && (nextState.ledge?.cooldownMs ?? 0) <= 0 && !nextState.ladder?.active;
+    // Hängend wird weiter geprüft: Hangeln (#1831) geht nur, solange die Kante seitlich weitergeht.
+    const ledgeFree = (!isOnLedge(nextState) || nextState.ledge?.mode === 'hang') && (nextState.ledge?.cooldownMs ?? 0) <= 0 && !nextState.ladder?.active;
     this.ledge =
       !nextState.grounded && ledgeFree && nextState.vel[1] <= this.config.ledgeMaxRiseSpeed
-        ? this.detectLedge(nextCenterX, nextCenterY, nextCenterZ, this.wall)
+        ? this.detectLedge(nextCenterX, nextCenterY, nextCenterZ, nextState.ledge?.mode === 'hang' ? hangWall(nextState.ledge.normal) : this.wall)
         : null;
 
     // 5. Sensor-Überlappungen auswerten (`enter`-Flanke).
@@ -497,6 +517,10 @@ export class WorldPhysicsSimulation {
       }
     }
 
+    // Ducken (#1831): Kapsel niedriger oder wieder normal; geprüft wird, ob über der geduckten Figur Platz zum Aufstehen ist.
+    this.setDucked(nextState.crouch?.ducking === true);
+    this.lowCeiling = this.ducked && !this.hasRoomToStand();
+
     this.activeSensors = hitNow;
     this.state = nextState;
 
@@ -515,6 +539,36 @@ export class WorldPhysicsSimulation {
       events,
       platformPositions: this.getPlatformPositions(),
     };
+  }
+
+  /** Macht die Kapsel niedriger (Ducken) oder wieder normal, der Fußpunkt bleibt dabei an Ort und Stelle. */
+  private setDucked(duck: boolean): void {
+    if (duck === this.ducked) return;
+    const cfg = this.config;
+    const t = this.charBody.translation();
+    const feetY = t.y - this.centerOffsetY;
+    const halfHeight = duck ? cfg.crouchHalfHeight : cfg.halfHeight;
+    this.charCollider.setHalfHeight(halfHeight);
+    this.charShape = new RAPIER.Capsule(halfHeight, cfg.radius);
+    this.centerOffsetY = halfHeight + cfg.radius;
+    this.charBody.setTranslation({ x: t.x, y: feetY + this.centerOffsetY, z: t.z }, true);
+    this.ducked = duck;
+    this.world.step();
+  }
+
+  /** Ist über der geduckten Figur Platz für die stehende Kapsel? (Probe knapp über dem Fußpunkt, etwas schmaler.) */
+  private hasRoomToStand(): boolean {
+    const t = this.charBody.translation();
+    const feetY = t.y - this.centerOffsetY;
+    const hit = this.world.intersectionWithShape(
+      { x: t.x, y: feetY + 0.03 + this.config.halfHeight + this.config.radius, z: t.z },
+      IDENTITY_ROT,
+      this.standCheckShape,
+      RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+      undefined,
+      this.charCollider,
+    );
+    return hit === null;
   }
 
   /**
@@ -622,6 +676,9 @@ export class WorldPhysicsSimulation {
     };
     delete this.state.swim;
     delete this.state.glide;
+    delete this.state.crouch;
+    delete this.state.doubleJump;
+    this.lowCeiling = false;
     this.ledge = null;
     this.ladder = null;
     this.water = null;
@@ -633,6 +690,7 @@ export class WorldPhysicsSimulation {
     this.wall = null;
     this.charBody.setTranslation({ x: pos[0], y: pos[1] + this.centerOffsetY, z: pos[2] }, true);
     this.world.step();
+    this.setDucked(false);
   }
 
   getState(): CharacterMotionState {

@@ -904,6 +904,8 @@ export function playerView(
 ): DrachenspielView {
   const mapPlayer = (p: PlayerState): HiddenPlayerView => {
     const isOwner = seat === p.seat;
+    // Die Deckwahl ist gleichzeitig und verdeckt: Fremde Häuser erst zeigen, wenn beide gewählt haben (SPL-3-9).
+    const choiceHidden = !isOwner && state.phase === 'deckSelection';
     return {
       seat: p.seat,
       health: p.health,
@@ -912,7 +914,7 @@ export function playerView(
       gear: p.gear ? { ...p.gear } : null,
       heroAttackBonus: p.heroAttackBonus ?? 0,
       heroAttacked: p.heroAttacked ?? false,
-      power: p.power ?? null,
+      power: choiceHidden ? null : (p.power ?? null),
       powerUsed: p.powerUsed ?? false,
       mana: p.mana,
       maxMana: p.maxMana,
@@ -928,7 +930,7 @@ export function playerView(
       trapCount: (p.traps ?? []).length,
       quest: p.quest ? { ...p.quest } : null,
       customDeck: isOwner && p.customDeck ? [...p.customDeck] : null,
-      deckTheme: p.deckTheme ?? null,
+      deckTheme: choiceHidden ? null : (p.deckTheme ?? null),
       mulliganDone: p.mulliganDone,
     };
   };
@@ -1104,6 +1106,8 @@ export function evaluate(state: DrachenspielState, seat: SeatId): number {
 }
 
 export function eventView(event: GameEvent, seat: SeatId | 'spectator'): GameEvent | null {
+  // Welches Haus ein anderer gewählt hat, zeigt die Sicht, sobald beide gewählt haben (SPL-3-9).
+  if (event.type === 'deckChosen' && event.seat !== seat) return { type: 'deckChosen', seat: event.seat };
   if (event.type === 'cardDrawn' || event.type === 'cardFaded' || event.type === 'trapSet') {
     if (event.seat !== seat) {
       return { ...event, card: undefined };

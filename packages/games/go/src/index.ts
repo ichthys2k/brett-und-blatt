@@ -1,11 +1,11 @@
 import { randomBot, type BotDefinition, type GameModule, type TimePresets } from '@brett-und-blatt/engine';
 import { goBot } from './bots';
 import { meta } from './meta';
-import { applyMove, currentPlayers, isLegal, legalMoves, resignMove, result, setup, type GoMove, type GoState } from './rules';
+import { applyMove, currentPlayers, isLegal, legalMoves, resignMove, result, setup, SGF_MAX_LENGTH, type GoMove, type GoState } from './rules';
 import { describeMove } from './describe';
 
 export type { GoEnd, GoMove, GoState, GoVariant } from './rules';
-export { handicapPoints, loadFromSgf, parseSgf, scoreOf, toSgf, tryPlace } from './rules';
+export { handicapPoints, loadFromSgf, parseSgf, scoreOf, SGF_MAX_LENGTH, toSgf, tryPlace } from './rules';
 export { estimateOwnership, groupAt, geometry } from './board';
 
 const NINE: TimePresets = {
@@ -88,7 +88,7 @@ export const gameModule: GameModule<GoState, GoMove> = {
       label: 'SGF-Partie',
       hidden: true,
       pattern: '[\\s\\S]*',
-      maxLength: 8000,
+      maxLength: SGF_MAX_LENGTH,
       choices: [{ value: '', label: 'keine' }],
       default: '',
     },

@@ -44,7 +44,7 @@ describe('Lernen-Hub (#794)', () => {
 
   it('sagt, ob ein Stapel zu einem Spiel passt und was fehlt', () => {
     const ladder: GameLearn = { kinds: ['choice'], min: 15 };
-    const derived = { pair: 8, choice: 8, cloze: 0, estimate: 0, event: 0, term: 0, profile: 0, poll: 0 };
+    const derived = { pair: 8, choice: 8, cloze: 0, estimate: 0, event: 0, term: 0, profile: 0, poll: 0, task: 0 };
     expect(fitText(gameFit(ladder, derived))).toBe('braucht 15 Auswahlfragen, hat 8');
     expect(gameFit({ kinds: ['choice'], min: 5 }, derived)).toEqual({ fits: true, kind: 'choice', count: 8 });
     expect(fitText(gameFit({ kinds: ['choice'], min: 5 }, derived))).toBe('passt: 8 Auswahlfragen');

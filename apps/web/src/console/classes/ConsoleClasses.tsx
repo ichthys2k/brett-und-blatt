@@ -71,6 +71,9 @@ export function ConsoleClasses() {
           </div>
         )}
       </KnsSection>
+      <KnsSection title="Im Klassenraum">
+        <KnsLinkRow label="Stillarbeit mit Tieren" hint="Am Beamer: Solange es leise ist, kommen Tiere auf die Wiese." href={paths.stillarbeit} />
+      </KnsSection>
       {dialog === 'create' && (
         <KnsDialog
           title="Klasse anlegen"

@@ -1,6 +1,6 @@
 /**
- * Controller-Probe der Antwort-Werkzeuge (#1811): bedient jedes der sechs Werkzeuge (schriftlich rechnen, Stellenwert, Zahlenstrahl, Malkreuz,
- * Waage, Gerade) auf der Schauseite `#/bausteine` → „Rechnen“ nur mit Tasten eines nachgebauten Controllers (Steuerkreuz und A, die
+ * Controller-Probe der Antwort-Werkzeuge (#1811): bedient jedes der sieben Werkzeuge (schriftlich rechnen, Stellenwert, Zahlenstrahl, Malkreuz,
+ * Waage, Gerade, Kasse) auf der Schauseite `#/bausteine` → „Rechnen“ nur mit Tasten eines nachgebauten Controllers (Steuerkreuz und A, die
  * Bildschirmtastatur für Eingabefelder) bis zur richtigen Abgabe. Nur die Aufgabe wird mit der Maus gewählt; alles danach geht per Controller.
  * Nach `corepack pnpm build`:
  *
@@ -57,7 +57,8 @@ const ONLY = process.env.PROBE_ONLY;
 const failures = [];
 let page;
 
-const press = (button) => pressPad(page, button, 70, 60);
+const HOLD = Number(process.env.PROBE_HOLD) || 70; // langsame Rechner: PROBE_HOLD=150 (Haltezeit je Taste in ms)
+const press = (button) => pressPad(page, button, HOLD, Math.round(HOLD * 0.85));
 
 /** Die Kennzeichen des fokussierten Elements (zur Fehlersuche). */
 const describeFocus = () =>
@@ -197,7 +198,8 @@ const focusTool = (selector) => page.evaluate((sel) => document.querySelector(se
 const wake = async (toolSelector) => {
   // Der Controller meldet sich an; die erste Taste schaltet die Eingabequelle um.
   await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
-  await press(11);
+  // Nicht R3 (11): Es schaltet seit #1805 den Zeiger ein, dann bewegt das Steuerkreuz keinen Fokus mehr.
+  await press(DOWN);
   await focusTool(toolSelector);
 };
 
@@ -387,6 +389,27 @@ try {
     });
   }
 
+  // --- Kasse (#1769): Wechselgeld mit Münzen und Scheinen, nur Steuerkreuz und A ---
+  for (const [label, spec] of [['3,45 € von 5 €', 'kasse(345; 500)'], ['7,00 € von 10 €', 'kasse(700; 1000)'], ['12,75 € von 20 €', 'kasse(1275; 2000)']]) {
+    await scenario(`kasse: ${label}`, async () => {
+      await openRechnen();
+      await choose(label);
+      await wake('.bub-ks-piece');
+      const tool = engine.parseAnswerTool(spec);
+      let rest = tool.task.change;
+      const pieces = [];
+      for (const unit of [...engine.CASH_UNITS].reverse()) {
+        while (rest >= unit.cents) {
+          pieces.push(unit);
+          rest -= unit.cents;
+        }
+      }
+      for (const unit of pieces) await padClick(sel('.bub-ks-supply button', `${unit.name} dazulegen`), `${unit.name} dazulegen`);
+      await padClick('.bub-ks-actions .bub-game-primary', 'Herausgeben');
+      await expectAnswer(engine.answerToolResult(tool));
+    });
+  }
+
   if (errors.length) failures.push(`Seitenfehler: ${errors.slice(0, 3).join(' | ')}`);
 } finally {
   await browser.close();
@@ -399,4 +422,4 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log('\nAlle sechs Werkzeuge sind mit Steuerkreuz und A lösbar.');
+console.log('\nAlle sieben Werkzeuge sind mit Steuerkreuz und A lösbar.');

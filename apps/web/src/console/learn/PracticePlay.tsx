@@ -1,6 +1,7 @@
 import { answerToolResult, decodePractice, effectiveSubtractionMethod, generatePractice, parseAnswerTool, practiceToolSpec, PRACTICE_MODE_LABELS, PRACTICE_OP_LABELS, SUBTRACTION_METHOD_LABELS, type PracticeSpec } from '@brett-und-blatt/engine';
-import { KnsBanner, KnsButton, KnsInfoRow, KnsLinkRow, KnsPage, KnsSection, mergeToolSettings, useAnswerToolSettings, WrittenCalcLazy } from '@brett-und-blatt/ui';
+import { KnsBanner, KnsButton, KnsInfoRow, KnsLinkRow, KnsPage, KnsSection, mergeToolSettings, useAnswerToolSettings, useClassToolDefault, WrittenCalcLazy } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { refreshClassFlags } from '../../lib/classes';
 import { countPracticeAnswer, deviceNonce, recordPracticeDone, summarizePractice, topErrorSentence, type TaskResult } from '../../lib/practice';
 import { paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
@@ -32,8 +33,13 @@ export function PracticePlay({ code }: { code: string }) {
 function Run({ code, spec }: { code: string; spec: PracticeSpec }) {
   const { tasks } = useMemo(() => generatePractice(spec, deviceNonce()), [spec]);
   const personal = useAnswerToolSettings();
-  const method = effectiveSubtractionMethod(spec.method, personal.subtractionMethod);
-  const settings = mergeToolSettings(personal, spec.method ? { subtractionMethod: spec.method } : undefined);
+  const fromClass = useClassToolDefault();
+  useEffect(() => {
+    void refreshClassFlags();
+  }, []);
+  // Vorrang (#1839): Link der Übung, dann Vorgabe der Klasse, dann persönliche Wahl, dann Standard.
+  const method = effectiveSubtractionMethod(spec.method, personal.subtractionMethod, fromClass?.subtractionMethod);
+  const settings = mergeToolSettings(personal, spec.method ? { subtractionMethod: spec.method } : undefined, fromClass);
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<TaskResult[]>([]);
   const [answer, setAnswer] = useState<string | null>(null);

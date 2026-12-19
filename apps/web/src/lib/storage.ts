@@ -1,3 +1,5 @@
+import { reportStorageFull } from './storageFull';
+import { parseStored } from './damagedBackup';
 import type { SessionSnapshot } from '@brett-und-blatt/engine';
 
 /*
@@ -60,7 +62,7 @@ let fallbackDevice: string | null = null;
 function read<T>(key: string): T | null {
   try {
     const raw = window.localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : null;
+    return raw ? (parseStored(key, raw) as T) : null;
   } catch {
     return null;
   }
@@ -70,7 +72,8 @@ function write(key: string, value: unknown): void {
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // Speicher voll oder gesperrt – dann eben ohne.
+    // Speicher voll oder gesperrt – der Wert geht verloren, das wird gemeldet.
+    reportStorageFull();
   }
 }
 

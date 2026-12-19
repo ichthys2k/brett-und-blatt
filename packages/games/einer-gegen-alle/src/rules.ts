@@ -1,0 +1,472 @@
+/*
+ * Einer gegen die Klasse: Ein Herausforderer spielt gegen alle anderen Plätze (die Klasse). Je Runde gibt es eine Frage mit
+ * vier Antworten. Zuerst antworten alle Klassen-Plätze gleichzeitig und verdeckt (jeder gibt genau einen Zug ab, auch bei 40
+ * Geräten), dann antwortet der Herausforderer, ohne die Klassenwahl zu sehen – außer mit dem Joker „Klasse fragen“.
+ *
+ * Wertung (Plan: docs/spiele/einer-gegen-alle.md):
+ *  - Klasse: je richtige Antwort 1 Punkt in den gemeinsamen Topf, in der Aufholrunde (letzte Antwort falsch) 2 Punkte.
+ *  - Herausforderer: richtig = Klassengröße + je 1 für jede falsche Klassenantwort, falsch = 0. Jeder Joker halbiert die Klassengröße
+ *    (aufgerundet). Bei gleicher Treffsicherheit aller Plätze sind beide Seiten im Mittel gleich stark.
+ *
+ * Die Lösung steht nur im Spielstand; die Sicht zeigt sie erst bei der Auflösung. Einzelne Klassenantworten sieht nur der eigene Platz,
+ * die Klasse insgesamt nur als Verteilung (`classDist`, ohne Namen). Die Fragen kommen wie beim Button Quiz aus eigenem Lernstoff
+ * (`choice`) oder dem Kompendium des Wissensrads.
+ */
+import {
+  decodeLearnOption,
+  learnOptionSpec,
+  Rng,
+  type Actor,
+  type BotDefinition,
+  type ChoiceItem,
+  type GameEvent,
+  type GameModule,
+  type MoveResult,
+  type Options,
+  type OptionSpec,
+  type PrepareContext,
+  type Result,
+  type SeatId,
+} from '@brett-und-blatt/engine';
+import { hasQuestionCatalog, prepare as prepareCatalog, questionCatalog } from '@brett-und-blatt/game-knowledge-wheel';
+import { meta } from './meta';
+
+export const CLASS_LEARN_MIN = 12;
+const DEFAULT_ROUNDS = 10;
+const DEFAULT_SECONDS = 30;
+export const REVEAL_MS = 9_000;
+
+export interface ClassQuestion {
+  id: string;
+  text: string;
+  /** Vier Antworten in gemischter Reihenfolge. */
+  options: string[];
+  /** Index der richtigen Antwort; in der Sicht -1 bis zur Auflösung. */
+  correct: number;
+  /** Die zwei Antworten, die der Joker „50:50“ streicht (nur im Spielstand, die Sicht kennt sie über `removed`). */
+  fifty: number[];
+  info: string;
+  /** Karteikarte bei eigenem Lernstoff (#793). */
+  row?: string;
+  /** Kennung im Fragenkatalog des Wissensrads (für Bots; bei eigenem Stoff leer). */
+  catalogId?: number;
+}
+
+export type ClassPhase = 'class' | 'challenger' | 'reveal' | 'finished';
+
+/** Was die Auflösung einer Runde ergeben hat (nur Zahlen, keine Namen). */
+export interface RoundOutcome {
+  classRight: number;
+  classGain: number;
+  challengerRight: boolean;
+  challengerGain: number;
+  /** Punkte der Klassengröße nach Jokern. */
+  base: number;
+}
+
+export interface ClassState {
+  seats: number;
+  /** Fragen; in der Sicht nur die laufende, sonst null. */
+  questions: (ClassQuestion | null)[];
+  round: number;
+  phase: ClassPhase;
+  /** Herausforderer je Runde (fest Platz 0 oder reihum). */
+  challengers: SeatId[];
+  /** Antworten je Platz (Klasse und Herausforderer); die Sicht zeigt nur die eigene. */
+  answers: (number | null)[];
+  /** Wer in dieser Runde schon abgegeben hat. */
+  answered: boolean[];
+  /** Antwort des Herausforderers; in der Sicht erst bei der Auflösung. */
+  chosen: number | null;
+  /** Vom Joker „50:50“ gestrichene Antworten der laufenden Runde. */
+  removed: number[];
+  /** Verteilung der Klassenantworten (je Antwort die Zahl); in der Sicht nur mit Joker „Klasse fragen“ oder nach der Auflösung. */
+  classDist: number[] | null;
+  /** Joker, die ein Platz noch hat. */
+  jokers: { ask: boolean[]; fifty: boolean[] };
+  /** In dieser Runde eingesetzte Joker. */
+  used: { ask: boolean; fifty: boolean };
+  /** Aufholrunde: Der Platz lag zuletzt falsch (in der Sicht nur der eigene). */
+  behind: boolean[];
+  classScore: number;
+  challengerScore: number;
+  outcome: RoundOutcome | null;
+  /** Wer schon einmal Herausforderer war (für die Siegerliste bei wechselndem Herausforderer). */
+  everChallenger: boolean[];
+  answerMs: number | null;
+  revealMs: number;
+  advance: 'auto' | 'lead';
+  /** Eigener Lernstoff: Karteikarte, Platz und ob er richtig lag (in der Sicht nur der eigene Platz). */
+  learned?: { row: string; seat: SeatId; sure: boolean }[];
+}
+
+export type ClassMove = { type: 'answer'; option: number } | { type: 'joker'; kind: 'ask' | 'fifty' } | { type: 'close' } | { type: 'next' };
+
+// ---------------------------------------------------------------- Fragen
+
+function makeQuestion(id: string, text: string, answers: string[], info: string, rng: Rng, extra: { row?: string; catalogId?: number } = {}): ClassQuestion {
+  const order = rng.shuffle([0, 1, 2, 3]);
+  const correct = order.indexOf(0);
+  const fifty = rng
+    .shuffle([0, 1, 2, 3].filter((i) => i !== correct))
+    .slice(0, 2)
+    .sort((a, b) => a - b);
+  return { id, text, options: order.map((i) => answers[i]!), correct, fifty, info, ...extra };
+}
+
+/** Wandelt Auswahlfragen aus dem Lernstoff (Lernart `choice`) in Klassenfragen um; unbrauchbare fallen weg. */
+export function classQuestionsFromLearn(items: readonly ChoiceItem[], rng: Rng): ClassQuestion[] {
+  const out: ClassQuestion[] = [];
+  for (const item of items) {
+    const answers = [item.correct, ...item.wrong.slice(0, 3)].map((a) => a.trim());
+    if (!item.question.trim() || answers.length !== 4 || answers.some((a) => !a) || new Set(answers).size !== 4) continue;
+    out.push(makeQuestion(item.id, item.question.trim(), answers, item.info ?? '', rng, { row: item.id }));
+  }
+  return out;
+}
+
+function pickPool(options: Options, rounds: number, rng: Rng): ClassQuestion[] {
+  const decoded = decodeLearnOption(options.lern, CLASS_LEARN_MIN);
+  if (decoded?.kind === 'choice') {
+    const own = classQuestionsFromLearn(decoded.items as ChoiceItem[], rng);
+    if (own.length >= CLASS_LEARN_MIN) return rng.shuffle(own).slice(0, rounds);
+  }
+  if (!hasQuestionCatalog()) throw new Error('Einer gegen die Klasse: Fragenkatalog nicht geladen');
+  const fromCatalog = questionCatalog().flatMap((q) => {
+    const answers = q.options.map((a) => a.trim());
+    return new Set(answers).size === 4 ? [makeQuestion(`k${q.id}`, q.question, answers, q.info, rng, { catalogId: q.id })] : [];
+  });
+  return rng.shuffle(fromCatalog).slice(0, rounds);
+}
+
+// ---------------------------------------------------------------- Optionen
+
+export const options: OptionSpec[] = [
+  {
+    id: 'count',
+    label: 'Runden',
+    description: 'So viele Fragen werden gestellt.',
+    choices: [5, 10, 15].map((n) => ({ value: String(n), label: String(n) })),
+    default: String(DEFAULT_ROUNDS),
+  },
+  {
+    id: 'seconds',
+    label: 'Antwortzeit',
+    description: 'Für die Klasse und für den Herausforderer jeweils.',
+    choices: [...[15, 20, 30, 45, 60].map((s) => ({ value: String(s), label: `${s} Sekunden` })), { value: 'none', label: 'Ohne Zeitlimit' }],
+    default: String(DEFAULT_SECONDS),
+  },
+  {
+    id: 'wechsel',
+    label: 'Herausforderer',
+    description: 'Fest bleibt Platz 1 der Herausforderer; wechselnd ist jede Runde der nächste Platz dran.',
+    choices: [
+      { value: 'nein', label: 'Fest: Platz 1' },
+      { value: 'ja', label: 'Wechselnd: reihum' },
+    ],
+    default: 'nein',
+  },
+  {
+    id: 'advance',
+    label: 'Nach der Auflösung',
+    description: 'Zum Besprechen in der Klasse wartet das Spiel auf den Herausforderer.',
+    choices: [
+      { value: 'auto', label: 'Geht von selbst weiter' },
+      { value: 'lead', label: 'Herausforderer tippt „Weiter“' },
+    ],
+    default: 'auto',
+  },
+  learnOptionSpec(['choice'], CLASS_LEARN_MIN),
+];
+
+// ---------------------------------------------------------------- Regeln
+
+const falses = (n: number) => new Array<boolean>(n).fill(false);
+
+export function setup(seats: number, opts: Options, seed: string): ClassState {
+  const rng = Rng.fromSeed(seed, meta.id);
+  const rounds = Math.max(3, Number(opts.count ?? DEFAULT_ROUNDS) || DEFAULT_ROUNDS);
+  const questions = pickPool(opts, rounds, rng);
+  const challengers = questions.map((_, round) => (opts.wechsel === 'ja' ? round % seats : 0));
+  const seconds = opts.seconds ?? String(DEFAULT_SECONDS);
+  return {
+    seats,
+    questions,
+    round: 0,
+    phase: 'class',
+    challengers,
+    answers: new Array(seats).fill(null),
+    answered: falses(seats),
+    chosen: null,
+    removed: [],
+    classDist: null,
+    jokers: { ask: new Array(seats).fill(true), fifty: new Array(seats).fill(true) },
+    used: { ask: false, fifty: false },
+    behind: falses(seats),
+    classScore: 0,
+    challengerScore: 0,
+    outcome: null,
+    everChallenger: challengers.length > 0 ? Array.from({ length: seats }, (_, s) => s === challengers[0]) : falses(seats),
+    answerMs: seconds === 'none' ? null : (Number(seconds) || DEFAULT_SECONDS) * 1000,
+    revealMs: REVEAL_MS,
+    advance: opts.advance === 'lead' ? 'lead' : 'auto',
+  };
+}
+
+export const challengerOf = (state: Pick<ClassState, 'challengers' | 'round'>): SeatId => state.challengers[state.round] ?? 0;
+const classSeats = (state: ClassState): SeatId[] => Array.from({ length: state.seats }, (_, s) => s).filter((s) => s !== challengerOf(state));
+const openClassSeats = (state: ClassState): SeatId[] => classSeats(state).filter((s) => !state.answered[s]);
+
+/** Größe der Klasse (alle außer dem Herausforderer). */
+export const classSize = (state: Pick<ClassState, 'seats'>): number => state.seats - 1;
+
+/** Grundpunkte des Herausforderers bei richtiger Antwort: die Klassengröße, je Joker halbiert (aufgerundet). */
+export function challengerBase(size: number, used: { ask: boolean; fifty: boolean }): number {
+  let base = size;
+  if (used.ask) base = Math.ceil(base / 2);
+  if (used.fifty) base = Math.ceil(base / 2);
+  return base;
+}
+
+export function currentPlayers(state: ClassState): Actor[] {
+  const timer: Actor[] = state.answerMs === null ? [] : ['system'];
+  switch (state.phase) {
+    case 'class':
+      return [...openClassSeats(state), ...timer];
+    case 'challenger':
+      return [challengerOf(state), ...timer];
+    case 'reveal':
+      return state.advance === 'lead' ? [challengerOf(state)] : ['system'];
+    default:
+      return [];
+  }
+}
+
+export function legalMoves(state: ClassState, actor: Actor): ClassMove[] {
+  switch (state.phase) {
+    case 'class':
+      if (actor === 'system') return state.answerMs === null ? [] : [{ type: 'close' }];
+      return openClassSeats(state).includes(actor) ? [0, 1, 2, 3].map((option) => ({ type: 'answer' as const, option })) : [];
+    case 'challenger': {
+      if (actor === 'system') return state.answerMs === null ? [] : [{ type: 'close' }];
+      if (actor !== challengerOf(state)) return [];
+      const moves: ClassMove[] = [0, 1, 2, 3].filter((o) => !state.removed.includes(o)).map((option) => ({ type: 'answer' as const, option }));
+      if (state.jokers.ask[actor] && !state.used.ask) moves.push({ type: 'joker', kind: 'ask' });
+      if (state.jokers.fifty[actor] && !state.used.fifty) moves.push({ type: 'joker', kind: 'fifty' });
+      return moves;
+    }
+    case 'reveal':
+      return (actor === 'system') === (state.advance === 'auto') && (actor === 'system' || actor === challengerOf(state)) ? [{ type: 'next' }] : [];
+    default:
+      return [];
+  }
+}
+
+export function isLegal(state: ClassState, actor: Actor, move: ClassMove): boolean {
+  if (!move || typeof move !== 'object') return false;
+  return legalMoves(state, actor).some((m) => {
+    if (m.type !== move.type) return false;
+    if (m.type === 'answer') return move.type === 'answer' && m.option === move.option;
+    if (m.type === 'joker') return move.type === 'joker' && m.kind === move.kind;
+    return true;
+  });
+}
+
+/** Die Klasse ist fertig (oder die Zeit läuft ab): Verteilung festhalten, der Herausforderer ist dran. */
+function closeClass(state: ClassState, events: GameEvent[]): ClassState {
+  const dist = [0, 0, 0, 0];
+  for (const seat of classSeats(state)) {
+    const answer = state.answers[seat];
+    if (answer !== null && answer !== undefined) dist[answer]! += 1;
+  }
+  events.push({ type: 'classClosed' });
+  return { ...state, phase: 'challenger', classDist: dist };
+}
+
+function reveal(state: ClassState, events: GameEvent[]): ClassState {
+  const question = state.questions[state.round]!;
+  const challenger = challengerOf(state);
+  const seats = classSeats(state);
+  const size = classSize(state);
+  const right = seats.filter((s) => state.answers[s] === question.correct);
+  const classGain = right.reduce((sum, s) => sum + (state.behind[s] ? 2 : 1), 0);
+  const challengerRight = state.chosen === question.correct;
+  const base = challengerBase(size, state.used);
+  const challengerGain = challengerRight ? base + (size - right.length) : 0;
+  const behind = state.behind.map((_, s) => s !== challenger && state.answers[s] !== question.correct);
+  const learned = question.row
+    ? [...(state.learned ?? []), ...state.answers.flatMap((a, seat) => (a === null ? [] : [{ row: question.row!, seat, sure: a === question.correct }]))]
+    : state.learned;
+  events.push({ type: 'revealed', round: state.round, ok: challengerRight });
+  return {
+    ...state,
+    phase: 'reveal',
+    behind,
+    classScore: state.classScore + classGain,
+    challengerScore: state.challengerScore + challengerGain,
+    outcome: { classRight: right.length, classGain, challengerRight, challengerGain, base },
+    ...(learned ? { learned } : {}),
+  };
+}
+
+export function applyMove(state: ClassState, actor: Actor, move: ClassMove): MoveResult<ClassState> {
+  if (!isLegal(state, actor, move)) throw new Error('Unerlaubter Zug.');
+  const events: GameEvent[] = [];
+  const question = state.questions[state.round]!;
+
+  if (move.type === 'next') {
+    const round = state.round + 1;
+    if (round >= state.questions.length) {
+      events.push({ type: 'gameOver' });
+      return { state: { ...state, phase: 'finished' }, events };
+    }
+    events.push({ type: 'nextRound', round });
+    const challenger = state.challengers[round] ?? 0;
+    return {
+      state: {
+        ...state,
+        round,
+        phase: 'class',
+        answers: new Array(state.seats).fill(null),
+        answered: falses(state.seats),
+        chosen: null,
+        removed: [],
+        classDist: null,
+        used: { ask: false, fifty: false },
+        outcome: null,
+        everChallenger: state.everChallenger.map((was, s) => was || s === challenger),
+      },
+      events,
+    };
+  }
+
+  if (move.type === 'close') {
+    events.push({ type: 'timeUp', phase: state.phase });
+    return { state: state.phase === 'class' ? closeClass(state, events) : reveal(state, events), events };
+  }
+
+  if (move.type === 'joker') {
+    const seat = actor as SeatId;
+    events.push({ type: 'joker', kind: move.kind });
+    const jokers = { ask: [...state.jokers.ask], fifty: [...state.jokers.fifty] };
+    jokers[move.kind][seat] = false;
+    const used = { ...state.used, [move.kind]: true };
+    return { state: { ...state, jokers, used, ...(move.kind === 'fifty' ? { removed: [...question.fifty] } : {}) }, events };
+  }
+
+  const seat = actor as SeatId;
+  const answers = [...state.answers];
+  answers[seat] = move.option;
+  const answered = [...state.answered];
+  answered[seat] = true;
+  events.push({ type: 'answered', seat });
+  if (state.phase === 'challenger') return { state: reveal({ ...state, answers, answered, chosen: move.option }, events), events };
+  const after = { ...state, answers, answered };
+  // Haben alle abgegeben, muss niemand auf die Uhr warten.
+  return { state: openClassSeats(after).length === 0 ? closeClass(after, events) : after, events };
+}
+
+export function playerView(state: ClassState, seat: SeatId | 'spectator'): ClassState {
+  const shown = state.phase === 'reveal' || state.phase === 'finished';
+  const open = state.phase !== 'finished';
+  return {
+    ...state,
+    questions: state.questions.map((q, i) => (q && i === state.round && open ? { ...q, correct: shown ? q.correct : -1, fifty: [] } : null)),
+    answers: state.answers.map((a, i) => (i === seat ? a : null)),
+    chosen: shown ? state.chosen : null,
+    classDist: shown || state.used.ask ? state.classDist : null,
+    behind: state.behind.map((b, i) => i === seat && b),
+    ...(state.learned ? { learned: state.learned.filter((e) => e.seat === seat) } : {}),
+  };
+}
+
+export function result(state: ClassState): Result | null {
+  if (state.phase !== 'finished') return null;
+  if (state.classScore === state.challengerScore) return { kind: 'draw', reason: `${state.classScore} : ${state.challengerScore}` };
+  const challengerWins = state.challengerScore > state.classScore;
+  const everyone = Array.from({ length: state.seats }, (_, s) => s);
+  const challengers = everyone.filter((s) => state.everChallenger[s]);
+  const winners = challengerWins ? challengers : everyone.filter((s) => !state.everChallenger[s]);
+  return { kind: 'win', winners: winners.length > 0 ? winners : everyone, reason: challengerWins ? 'Herausforderer' : 'Klasse' };
+}
+
+export function describeMove(view: ClassState, move: ClassMove): string {
+  switch (move.type) {
+    case 'close':
+      return view.phase === 'class' ? 'Zeit für die Klasse ist um' : 'Zeit zum Antworten ist um';
+    case 'next':
+      return 'Weiter zur nächsten Frage';
+    case 'joker':
+      return move.kind === 'ask' ? 'Joker „Klasse fragen“ einsetzen' : 'Joker „50:50“ einsetzen';
+    case 'answer': {
+      const text = view.questions[view.round]?.options[move.option];
+      return text ? `Antwort ${'ABCD'[move.option]}: ${text}` : `Antwort ${move.option + 1}`;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Bots
+
+/** Trefferquote je Stufe (Klasse und Herausforderer). */
+const ACCURACY = { easy: 0.45, medium: 0.65, hard: 0.85 } as const;
+
+function knownCorrect(view: ClassState): number {
+  const question = view.questions[view.round];
+  if (!question || question.catalogId === undefined || !hasQuestionCatalog()) return -1;
+  const known = questionCatalog().find((q) => q.id === question.catalogId);
+  return known ? question.options.indexOf(known.options[0]!.trim()) : -1;
+}
+
+/** Bots kennen die Lösung nur aus dem Katalog (wie beim Button Quiz); bei eigenem Stoff raten sie, der Herausforderer nutzt dann die Joker. */
+export const classBot: BotDefinition<ClassState, ClassMove> = {
+  id: 'einer-gegen-alle-bot',
+  name: 'Klassenfuchs',
+  levels: ['easy', 'medium', 'hard'],
+  chooseMove({ view, seat, level, rng }) {
+    if (view.phase === 'reveal') return { type: 'next' };
+    const correct = knownCorrect(view);
+    const open = [0, 1, 2, 3].filter((o) => !view.removed.includes(o));
+    if (view.phase === 'challenger') {
+      if (view.jokers.ask[seat] && !view.used.ask && (correct < 0 || rng.chance(0.15))) return { type: 'joker', kind: 'ask' };
+      if (view.jokers.fifty[seat] && !view.used.fifty && (correct < 0 ? rng.chance(0.5) : rng.chance(0.1))) return { type: 'joker', kind: 'fifty' };
+      if (view.classDist && correct < 0) {
+        // Ohne Wissen folgt der Bot der Mehrheit der Klasse.
+        const best = Math.max(...open.map((o) => view.classDist![o]!));
+        return { type: 'answer', option: rng.pick(open.filter((o) => view.classDist![o] === best)) };
+      }
+    }
+    if (correct >= 0 && open.includes(correct) && rng.chance(ACCURACY[level])) return { type: 'answer', option: correct };
+    const wrong = open.filter((o) => o !== correct);
+    return { type: 'answer', option: rng.pick(wrong.length > 0 ? wrong : open) };
+  },
+  delayMs: ({ view, move, rng }) => {
+    if (move.type === 'next') return 1500;
+    const limit = view.answerMs ?? 10_000;
+    if (move.type === 'joker') return 1200;
+    return view.phase === 'challenger' ? 1500 + rng.next() * 2500 : 800 + rng.next() * limit * 0.4;
+  },
+};
+
+export const gameModule: GameModule<ClassState, ClassMove> = {
+  info: meta,
+  options,
+  timePresets: { relaxed: { kind: 'none' }, normal: { kind: 'none' }, fast: { kind: 'none' } },
+  prepare: (context: PrepareContext) => prepareCatalog(context),
+  setup,
+  currentPlayers,
+  legalMoves,
+  isLegal,
+  applyMove,
+  describeMove,
+  systemDelayMs: (state) => (state.phase === 'class' || state.phase === 'challenger' ? (state.answerMs ?? 0) : state.phase === 'reveal' ? state.revealMs : 0),
+  systemTimerKey: (state) => `${state.phase}:${state.round}`,
+  playerView,
+  sampleHidden: (view) => structuredClone(view),
+  result,
+  bots: [classBot],
+};
+
+/** Für `GameUi.learning` (#793): je beantwortete Frage eigenen Stoffs, ob der Platz richtig lag. */
+export function classLearningReport(state: ClassState, seat: SeatId): { row: string; sure: boolean }[] {
+  return (state.learned ?? []).filter((e) => e.seat === seat).map(({ row, sure }) => ({ row, sure }));
+}

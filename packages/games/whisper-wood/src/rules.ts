@@ -1,4 +1,4 @@
-import { decodeLearnOption, type GameEvent, type LearnItem, learnOptionSpec, mathToPlain, type MoveResult, type Options, type Result, Rng, type RngState, type SeatId } from '@brett-und-blatt/engine';
+import { decodeLearnOption, sameValue, type GameEvent, type LearnItem, learnOptionSpec, mathToPlain, type MoveResult, type Options, type Result, Rng, type RngState, type SeatId } from '@brett-und-blatt/engine';
 import { CASTLE, NODES, TREE_COUNT, TREE_FIELDS, VILLAGE, reachable } from './board';
 
 /**
@@ -265,7 +265,7 @@ export function legalMoves(state: WoodState, seat: SeatId): WoodMove[] {
 }
 
 function sameMove(a: WoodMove, b: WoodMove): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+  return sameValue(a, b);
 }
 
 /** Weiter zum nächsten Platz; nach dem letzten beginnt eine neue Runde (mit Abendglocke). */

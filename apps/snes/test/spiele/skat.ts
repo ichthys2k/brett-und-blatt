@@ -34,6 +34,7 @@ const STAGE_MAP: Record<string, number> = {
   mh_vh: 0,
   hh_winner: 1,
   done: 2,
+  vh_only: 3,
 };
 
 export const skat: SpielAdapter<SkatState, SkatMove> = {
@@ -141,6 +142,11 @@ export const skat: SpielAdapter<SkatState, SkatMove> = {
     bytes.push(s.declarerTricksCount);
     bytes.push(s.declarerEyes);
     bytes.push(s.opponentEyes);
+    for (let seat = 0; seat < s.playerCount; seat++) {
+      const v = (s.scores[seat] ?? 0) & 0xffff;
+      bytes.push(v & 0xff);
+      bytes.push(v >> 8);
+    }
 
     for (let i = 0; i < 4; i++) {
       const v = s.dealRng[i] ?? 0;

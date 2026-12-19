@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { Avatar } from '../../components/Avatar';
 import { t } from '../../i18n';
 import { LOGIN_EMOJIS, loadSchoolClasses, adoptClassPass, adoptRescuedPass, askTeacher, openRescue, forgetDeviceClass, loadDeviceClasses, loadLoginFaces, openClassLogin, rememberDeviceClass, type LoginFace } from '../../lib/classLogin';
-import { navigate, paths } from '../../lib/router';
+import { hideRescueCode, navigate, paths } from '../../lib/router';
 import { ConsoleEmojiKeypad, ConsoleQrScanner } from '../ConsoleCodeEntry';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { PairingFlow } from '../pass/ConsolePairing';
@@ -238,6 +238,8 @@ export function ConsoleRescueOpen({ code: raw }: { code: string }) {
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let alive = true;
+    // Der Rettungscode öffnet den ganzen Pass: sofort aus Adresszeile und Verlauf nehmen (WEB-S-5), der Wert steckt im Prop.
+    hideRescueCode(raw);
     openRescue(raw)
       .then((result) => alive && setFound(result))
       .catch((failure) => alive && setError(isPassError(failure) ? failure.message : t('classLogin.failed')));

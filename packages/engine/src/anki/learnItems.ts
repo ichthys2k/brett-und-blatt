@@ -309,8 +309,6 @@ const ROLES = {
   },
 } as const satisfies Record<LearnKind, Record<string, readonly string[]>>;
 
-export type LearnRole<K extends LearnKind> = keyof (typeof ROLES)[K] & string;
-
 /** Die Rollen einer Lernart (für den Dialog „Was ist was?“), z. B. Quizfrage: question, correct, wrong1 … */
 export const learnRoles = (kind: LearnKind): string[] => Object.keys(ROLES[kind]);
 
@@ -561,13 +559,6 @@ export function learnItemsOf(col: AnkiCollection, deckIds?: readonly number[], m
     if (item) items.push(item);
   }
   return items;
-}
-
-/** Wie viele Einträge je Lernart (für Abzeichen wie „30 Paare · 12 Auswahlfragen“). */
-export function learnKindCounts(items: readonly LearnItem[]): Partial<Record<LearnKind, number>> {
-  const counts: Partial<Record<LearnKind, number>> = {};
-  for (const item of items) counts[item.kind] = (counts[item.kind] ?? 0) + 1;
-  return counts;
 }
 
 // ---------------------------------------------------------------- Falschantworten
@@ -1013,6 +1004,24 @@ function decodeEntry(kind: LearnKind, entry: unknown): LearnItem | null {
  */
 export function decodeLearnOption(text: unknown, minItems = 1): LearnOptionValue | null {
   if (typeof text !== 'string' || text.length === 0 || text.length > LEARN_OPTION_MAX) return null;
+  // Kleiner Zwischenspeicher: Raum-Infos dekodieren dieselbe Option immer wieder, samt Prüfung aller Vorlagen (PKG-4).
+  const cacheKey = `${minItems}|${text}`;
+  const cached = decodeCache.get(cacheKey);
+  if (cached !== undefined) {
+    decodeCache.delete(cacheKey);
+    decodeCache.set(cacheKey, cached);
+    return cached === null ? null : structuredClone(cached);
+  }
+  const decoded = decodeLearnOptionUncached(text, minItems);
+  decodeCache.set(cacheKey, decoded === null ? null : structuredClone(decoded));
+  if (decodeCache.size > DECODE_CACHE_MAX) decodeCache.delete(decodeCache.keys().next().value as string);
+  return decoded;
+}
+
+const DECODE_CACHE_MAX = 8;
+const decodeCache = new Map<string, LearnOptionValue | null>();
+
+function decodeLearnOptionUncached(text: string, minItems: number): LearnOptionValue | null {
   let value: unknown;
   try {
     value = JSON.parse(text);

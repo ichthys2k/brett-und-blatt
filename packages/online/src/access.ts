@@ -39,6 +39,20 @@ export const CLIENT_BURST = 40;
 export const CLIENT_PER_SECOND = 8;
 
 /**
+ * Großzügiger Eimer für Verbindungen mit `Origin` (eigene Web-App). Der `Origin`-Kopf lässt sich von
+ * Skripten frei setzen, deshalb gilt auch hier eine Grenze (SRV-B-02). Das Schnellste im Raum sind
+ * Welt-Posen (10/s) und Welt-Ereignisse (10/s) neben Zügen, Signalen und Pings; Reaktionsspiele
+ * (Ligretto, Speed, Enten-Rallye) bleiben bei Menschentempo weit darunter.
+ */
+export const WEB_BURST = 120;
+export const WEB_PER_SECOND = 30;
+
+/** Eimer für eine neue Verbindung: Programme mit `?client=` knapper, Webseiten großzügig. */
+export function budgetFor(access: { client?: string | undefined }, now: number): MessageBudget {
+  return access.client ? new MessageBudget(now) : new MessageBudget(now, WEB_BURST, WEB_PER_SECOND);
+}
+
+/**
  * Ratenbegrenzung je Verbindung (Eimer mit Marken): Jede Nachricht kostet eine Marke, Marken wachsen
  * gleichmäßig nach. Ist der Eimer leer, wird die Nachricht verworfen.
  */

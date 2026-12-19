@@ -301,6 +301,7 @@ describe('Spiele mit Lernstoff (#793)', () => {
       'describe-duel',
       'dominoes',
       'duck-rally',
+      'einer-gegen-alle',
       'estimate',
       'hangman',
       'knowledge-wheel',

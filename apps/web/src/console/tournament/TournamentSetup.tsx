@@ -100,10 +100,20 @@ export function OnlineSignup({ view, code, state, send }: { view: TournamentView
                 title={p.name}
                 trailing={checkin ? (p.present ? '✅' : '⬜') : undefined}
                 actions={
-                  checkin && view.isLeader ? (
-                    <KnsButton variant="quiet" aria-label={`${p.present ? t('tournament.checkoutOne') : t('tournament.checkinOne')}: ${p.name}`} onClick={() => send({ type: 'present', player: p.id, on: !p.present })}>
-                      {p.present ? '↩' : '✔'}
-                    </KnsButton>
+                  view.isLeader ? (
+                    <>
+                      {checkin && (
+                        <KnsButton variant="quiet" aria-label={`${p.present ? t('tournament.checkoutOne') : t('tournament.checkinOne')}: ${p.name}`} onClick={() => send({ type: 'present', player: p.id, on: !p.present })}>
+                          {p.present ? '↩' : '✔'}
+                        </KnsButton>
+                      )}
+                      {/* Die Leitung kann online Einträge entfernen (SRV-C-3); sich selbst trägt sie mit „Austragen“ aus. */}
+                      {p.id !== view.you && (
+                        <KnsButton variant="quiet" aria-label={`${t('tournament.remove')}: ${p.name}`} onClick={() => send({ type: 'removeEntrant', player: p.id })}>
+                          ✕
+                        </KnsButton>
+                      )}
+                    </>
                   ) : undefined
                 }
               />

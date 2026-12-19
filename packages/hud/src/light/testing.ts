@@ -3,6 +3,7 @@ import { INPUT_DEVICES, MAX_HOTBAR_SLOTS, MAX_TOUCH_ACTIONS, bindingsFor, hintFo
 import { countOf, createContainer } from './containers';
 import { applyEnvelope, applyIntent, baseOf, createIntentSession, runCraftQueue, type HudIntent, type IntentEnvelope } from './intents';
 import { MAX_CARD_COMMANDS } from './layout';
+import { MAX_CONTROL_GROUPS } from './select';
 import { MAX_RECIPE_SECONDS, createCraftQueue, recipeSeconds, type CraftQueue } from './recipes';
 import { createSharedClient, createSharedState, hostContainerIds, hostReceive, predictShared, preparePeerIntent, receiveGive, receiveShared, submitShared, type SharedClient } from './shared';
 import { CONTAINER_ID_PATTERN, ID_PATTERN, POUCH_MAX, stackLimit, defOf, type Container, type ContainerId, type Containers, type ItemId } from './items';
@@ -19,7 +20,13 @@ import { xrPanelProblems } from './panels';
  */
 
 /** Wörter, die Druck machen (gleiche Liste wie `PRESSURE_WORDS` in `packages/quests`, der Test hält beide gleich). */
-export const HUD_PRESSURE_WORDS = ['nur noch', 'verlierst', 'verpasst', 'letzte chance', 'beeil', 'verfällt', 'verfaellt', 'countdown'] as const;
+export const HUD_PRESSURE_WORDS = ['nur noch', 'verlierst', 'verpasst', 'letzte chance', 'beeil', 'verfällt', 'verfaellt', 'countdown', 'zeit läuft', 'tickt', 'abgelaufen', 'game over', 'versagt'] as const;
+
+/**
+ * Wörter, die Gewalt meinen (Leitplanke 5, H5 #1808): „Strategie“ heißt hier Helfer schicken (sammeln, bringen, hingehen),
+ * „Zielspiel“ Wasserspritze und Farbkleckse; HUD-Texte nennen weder Kampf noch Waffen.
+ */
+export const HUD_VIOLENCE_WORDS = ['töte', 'töten', 'waffe', 'schieß', 'schiess', 'erschie', 'munition', 'kampf', 'kämpf', 'angriff', 'angreif', 'blut', 'feind', 'zerstör'] as const;
 
 const EMOJI = /\p{Extended_Pictographic}/u;
 
@@ -56,6 +63,8 @@ function checkText(where: string, text: string | undefined): void {
   const t = text.toLowerCase();
   const bad = HUD_PRESSURE_WORDS.filter((w) => t.includes(w));
   if (bad.length > 0) fail(`${where}: Druckwort ${bad.join(', ')} in „${text}“`);
+  const violent = HUD_VIOLENCE_WORDS.filter((w) => t.includes(w));
+  if (violent.length > 0) fail(`${where}: Gewaltwort ${violent.join(', ')} in „${text}“ (Leitplanke 5)`);
 }
 
 /** Aktion sichtbar auf dem Bildschirm (Leistenplatz, Daumenknopf, Beutel-/Modus-/Menü-/Radialknopf, Befehlskarte, Knopf im Ereignisband)? */
@@ -65,6 +74,8 @@ function visiblePlace(spec: HudSpec, action: ActionDef): string | null {
   if (action.id === 'bag' && spec.widgets.includes('bagButton')) return 'bagButton';
   if (action.id === 'mode' && spec.widgets.includes('modeButton')) return 'modeButton';
   if (action.id === 'radial' && spec.widgets.includes('radialButton')) return 'radialButton';
+  // Antippen der Minikarte öffnet die große Karte (H5 #1808).
+  if (action.id === 'map' && spec.widgets.includes('minimap')) return 'minimap';
   if (action.prompt && spec.widgets.includes('feed')) return 'feed';
   if (action.group === 'menu' && spec.widgets.includes('menuButton')) return 'menuButton';
   if (spec.widgets.includes('commandCard')) {
@@ -306,6 +317,10 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
         for (const m of spec.modes) checkText(`Modus ${m.id}`, m.label);
         for (const r of spec.recipes ?? []) checkText(`Rezept ${r.id}`, r.name);
         for (const st of spec.stations ?? []) checkText(`Station ${st.id}`, st.label);
+        if (spec.selection) {
+          checkText('Auswahl', spec.selection.label);
+          checkText('Auswahl.unit', spec.selection.unit);
+        }
         for (const card of spec.commandCards ?? []) {
           checkText(`Befehlskarte ${card.id}`, card.label);
           for (const page of card.pages) checkText(`Seite ${card.id}/${page.id}`, page.label);
@@ -386,6 +401,17 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
         }
         for (const m of spec.modes) if (m.commandCard && !cards.has(m.commandCard)) fail(`Modus ${m.id}: unbekannte Befehlskarte ${m.commandCard}`);
         if ((spec.commandCards?.length ?? 0) > 0 && !spec.widgets.includes('commandCard')) fail('Befehlskarten ohne Baustein commandCard');
+        if (spec.statusBars !== undefined && !(Number.isInteger(spec.statusBars) && spec.statusBars >= 1 && spec.statusBars <= 3)) fail(`statusBars: ${spec.statusBars} (1–3)`);
+        // Auswahl (H5 #1808): nur mit Baustein, 0–9 Kontrollgruppen, Kreis mit gültigem Halbmesser, bekannte Modi.
+        const sel = spec.selection;
+        if (spec.widgets.includes('selection') && !sel) fail('Baustein selection ohne HudSpec.selection');
+        if (sel) {
+          if (!spec.widgets.includes('selection')) fail('HudSpec.selection ohne Baustein selection');
+          if (!Number.isInteger(sel.groups) || sel.groups < 0 || sel.groups > MAX_CONTROL_GROUPS) fail(`Auswahl: ${sel.groups} Kontrollgruppen`);
+          if (!(Number.isFinite(sel.circleRadius) && sel.circleRadius > 0 && sel.circleRadius <= 50)) fail(`Auswahl: Kreis-Halbmesser ${sel.circleRadius}`);
+          if (!sel.label.trim() || !sel.unit.trim()) fail('Auswahl: Name oder Einheit fehlt');
+          for (const id of sel.modes ?? []) if (!spec.modes.some((m) => m.id === id)) fail(`Auswahl: unbekannter Modus ${id}`);
+        }
       },
     },
     {
@@ -417,6 +443,18 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
       name: 'HUD 6: keine doppelt belegte Eingabe je Modus und Gerät, Plattform-Tasten bleiben frei',
       run: () => {
         for (const b of spec.bindings) if (isReservedInput(b.input)) fail(`Bindung ${b.action}: ${b.input} gehört der Plattform`);
+        // Kontrollgruppen (H5) belegen die Ziffern 1 … groups in ihren Modi: dort keine Leiste und keine Ziffer-Bindung.
+        const sel = spec.selection;
+        if (sel && sel.groups > 0) {
+          for (const m of spec.modes) {
+            if (sel.modes && !sel.modes.includes(m.id)) continue;
+            if (m.hotbar) fail(`Modus ${m.id}: Leiste und Kontrollgruppen teilen sich die Ziffern`);
+            for (const b of bindingsFor(spec, m.id, 'keyboard')) {
+              const digit = /^key:Digit([1-9])$/.exec(b.input);
+              if (digit && Number(digit[1]) <= sel.groups) fail(`Modus ${m.id}: ${b.input} gehört der Kontrollgruppe ${digit[1]}`);
+            }
+          }
+        }
         for (const m of spec.modes) {
           for (const device of INPUT_DEVICES) {
             const seen = new Map<string, string>();
@@ -467,6 +505,7 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
                 lookStick: spec.widgets.includes('touchLook'),
                 commandSlots,
                 commandPages,
+                statusBars: spec.statusBars ?? 1,
               });
               const problems = layoutProblems(result, probe.width, probe.height, probe.safe, wanted);
               if (probe.touch && thumbs) problems.push(...thumbProblems(result, probe.width, probe.height, probe.safe, touchButtons));
