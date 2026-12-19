@@ -21,7 +21,7 @@ import {
   type FigureSpec,
 } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
-import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
+import type { ClassChatEntry, ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import {
   ContainerWindow,
   Crosshair,
@@ -245,6 +245,7 @@ import { GROUP_COLOR_LOOK, Zusammen, bandText, type Effect, type SocialCtx } fro
 import { BUBBLE_MAX, PhraseBubbles, phraseReady } from '../phrasen';
 import { readCalmMode, writeCalmMode } from '../phrasen';
 import { isHiddenFor, toggleHidden, worldPeople } from '../personen';
+import { KlassenChat } from './KlassenChat';
 import { EinladungsLeiste, SozialMenue, type SocialView, type ZusammenActions } from './SozialMenue';
 import { isSocialType, phraseText } from '@brett-und-blatt/online';
 import {
@@ -395,6 +396,8 @@ export interface KloetzchenRoomInfo {
   status: string;
   you: string | null;
   room: RoomMessage | null;
+  /** Klassenchat (#1865): Verlauf vom Server, nur in geschlossenen Welt-Räumen. */
+  classChat?: readonly ClassChatEntry[];
 }
 
 export interface KloetzchenRoomConnection {
@@ -3447,6 +3450,8 @@ export function KloetzchenWorldView({
   const [calmOwn, setCalmState] = useState(() => readCalmMode(typeof window === 'undefined' ? null : window.localStorage));
   // „Ruhe bitte“ der Leitung im Klassendorf (D5 #1906): wirkt wie der Ruhemodus, solange der Raum es meldet; der eigene Wert bleibt unberührt.
   const calm = calmOwn || roomState?.room?.klassendorf?.quiet === true;
+  // Klassenchat (#1865): nur in geschlossenen Räumen mit Raumcode, nie in öffentlichen Räumen, Taverne oder Dorf.
+  const classChatOn = !!code && roomState?.room?.lobby.isPublic === false && roomState.room.tavern !== true && roomState.room.dorf !== true;
   // Highfive und Gruppe (#1870/#1871): der Zustand lebt außerhalb von React, `socialTick` zeichnet bei Änderungen neu.
   const zusammen = useMemo(() => new Zusammen(), []);
   const [socialTick, setSocialTick] = useState(0);
@@ -4818,6 +4823,16 @@ export function KloetzchenWorldView({
               setHiddenPeople((cur) => (cur.has(id) ? cur : toggleHidden(cur, id)));
             }}
           />
+          {connection && classChatOn && (
+            <KlassenChat
+              entries={roomState?.classChat ?? []}
+              own={roomState?.you ?? null}
+              isHost={roomState?.room?.hostId === roomState?.you}
+              quiet={roomState?.room?.klassendorf?.quiet === true}
+              hidden={hiddenPeople}
+              onSend={(id, sym) => connection.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 1, p: { type: 'chat', id, ...(sym ? { sym } : {}), by: roomState?.you ?? '' } }) })}
+            />
+          )}
           {connection && <EinladungsLeiste zusammen={zusammen} version={socialTick} nameOf={nameOfPerson} isHidden={isHiddenPerson} actions={zusammenActions} />}
           {kisteOpenKey && kisteBlockView && kreislaufBridge && (
             <ContainerWindow
