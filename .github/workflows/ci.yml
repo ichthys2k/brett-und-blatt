@@ -3,7 +3,12 @@ name: Prüfungen
 # Geprüft wird nur, was eine Änderung betreffen kann (#1117): scripts/ci-umfang.mjs leitet aus den
 # geänderten Dateien ab, welche Tests, welche Spiele im Rauchtest, ob die Konsolen-Proben und ob das
 # SNES-ROM dran sind. Auf main wird ein Stand, der im PR schon grün war (gleicher Baum), nicht noch
-# einmal geprüft, sondern nur gebaut und veröffentlicht. Sonntags und über „Run workflow“ läuft alles.
+# einmal geprüft. Sonntags und über „Run workflow“ läuft alles.
+#
+# Veröffentlicht wird nicht mehr bei jedem Push auf main, sondern gebündelt: jede Nacht um 2 Uhr sowie um 8 und
+# 16 Uhr (Europe/Berlin), jeweils nur, wenn sich main seit dem letzten Veröffentlichen geändert hat. Läuft gerade
+# schon ein Veröffentlichungslauf, wartet der nächste (Gruppe „deploy-main“). Sofort geht über „Run workflow“
+# mit dem Haken „veroeffentlichen“. Ein Push auf main prüft und baut nur noch.
 
 on:
   push:
@@ -14,6 +19,11 @@ on:
   schedule:
     # Sonntag früh: alles prüfen als Sicherheitsnetz für den eingeschränkten Umfang (ohne Veröffentlichung).
     - cron: '17 2 * * 0'
+    # Veröffentlichungstermine 2, 8 und 16 Uhr deutscher Zeit. GitHub kennt nur UTC: Beide möglichen UTC-Stunden
+    # (Winter- und Sommerzeit) stehen hier, der Schritt „Veröffentlichungstermin“ lässt nur die passende durch.
+    - cron: '5 0,1 * * *'
+    - cron: '5 6,7 * * *'
+    - cron: '5 14,15 * * *'
   workflow_dispatch:
     inputs:
       voll:
@@ -24,13 +34,18 @@ on:
         description: 'Bildschirmfotos und Clips komplett neu erzeugen (sonst nur geänderte Spiele, #723)'
         type: boolean
         default: false
+      veroeffentlichen:
+        description: 'Jetzt veröffentlichen (nur auf main): Spieleserver, VR-App und Web-App sofort live schalten'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 # Ein neuer Push auf denselben PR bricht dessen alten Lauf ab; auf main läuft jeder Lauf zu Ende.
+# Veröffentlichungsläufe (Termin oder Knopf) teilen sich eine Gruppe und laufen nacheinander, nie gleichzeitig.
 concurrency:
-  group: pruefungen-${{ github.event_name }}-${{ github.ref }}
+  group: ${{ ((github.event_name == 'schedule' && github.event.schedule != '17 2 * * 0') || (github.event_name == 'workflow_dispatch' && inputs.veroeffentlichen)) && 'deploy-main' || format('pruefungen-{0}-{1}', github.event_name, github.ref) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -40,6 +55,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      deployments: read
     outputs:
       pruefen: ${{ steps.umfang.outputs.pruefen }}
       voll: ${{ steps.umfang.outputs.voll }}
@@ -53,7 +69,9 @@ jobs:
       xr: ${{ steps.umfang.outputs.xr }}
       snes: ${{ steps.umfang.outputs.snes }}
       snes_spiele: ${{ steps.umfang.outputs.snes_spiele }}
-      veroeffentlichen: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+      veroeffentlichen: ${{ steps.termin.outputs.veroeffentlichen }}
+      # „aus“: Veröffentlichungstermin ohne Neues bzw. zur falschen Sommerzeit-Stunde, nichts zu tun.
+      ueberspringen: ${{ steps.termin.outputs.ueberspringen }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -89,13 +107,45 @@ jobs:
           echo "Kein grüner PR-Lauf mit demselben Stand – geprüft wird, was sich geändert hat."
           echo "geprueft=false" >> "$GITHUB_OUTPUT"
 
+      # Termin-Läufe (2, 8, 16 Uhr Berlin): richtige Stunde? Und hat sich main seit dem letzten Veröffentlichen
+      # geändert (Stand der jüngsten erfolgreichen github-pages-Veröffentlichung)? Sonst bleibt alles aus.
+      - name: Veröffentlichungstermin
+        id: termin
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EREIGNIS: ${{ github.event_name }}
+          PLAN: ${{ github.event.schedule }}
+          KNOPF: ${{ inputs.veroeffentlichen }}
+        run: |
+          veroeffentlichen=false
+          ueberspringen=false
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            if [ "$EREIGNIS" = schedule ] && [ "$PLAN" != '17 2 * * 0' ]; then
+              stunde=$(TZ=Europe/Berlin date +%-H)
+              case "$stunde" in 2|8|16) ;; *) echo "Berlin: $stunde Uhr, kein Termin."; ueberspringen=true ;; esac
+              if [ "$ueberspringen" = false ]; then
+                letzter=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=20" --jq '.[0].sha' || true)
+                if [ "$letzter" = "$GITHUB_SHA" ]; then
+                  echo "Stand ${GITHUB_SHA:0:7} ist schon veröffentlicht."; ueberspringen=true
+                else
+                  veroeffentlichen=true
+                fi
+              fi
+            elif [ "$EREIGNIS" = workflow_dispatch ] && [ "$KNOPF" = true ]; then
+              veroeffentlichen=true
+            fi
+          fi
+          echo "veroeffentlichen=$veroeffentlichen" >> "$GITHUB_OUTPUT"
+          echo "ueberspringen=$ueberspringen" >> "$GITHUB_OUTPUT"
+
       - name: Prüfumfang
         id: umfang
         run: node scripts/ci-umfang.mjs
         env:
           CI_BASIS: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event.before }}
-          CI_VOLL: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.voll) }}
-          CI_GEPRUEFT: ${{ steps.pr.outputs.geprueft }}
+          CI_VOLL: ${{ (github.event_name == 'schedule' && github.event.schedule == '17 2 * * 0') || (github.event_name == 'workflow_dispatch' && inputs.voll) }}
+          # Veröffentlichungstermine prüfen nichts neu: Der Stand auf main war schon in seinem PR geprüft.
+          CI_GEPRUEFT: ${{ steps.pr.outputs.geprueft || (github.event_name == 'schedule' && github.event.schedule != '17 2 * * 0') }}
 
   # Typprüfung und Tests; bei voller Prüfung auf drei Läufer verteilt (vitest --shard).
   pruefen:
@@ -147,6 +197,7 @@ jobs:
   bauen:
     name: Web-App bauen
     needs: umfang
+    if: needs.umfang.outputs.ueberspringen != 'true'
     runs-on: ubuntu-latest
     env:
       # Klänge liegen im privaten Repo brett-und-blatt-klaenge (ElevenLabs-Lizenz).
