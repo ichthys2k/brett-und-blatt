@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { himmelsrichtung, naechsterKartenOrt, type KartenOrt } from '../src/wegpunkt';
+import { KARTEN_RASTER, himmelsrichtung, imAusschnitt, kartenAusschnitt, naechsterKartenOrt, type KartenOrt } from '../src/wegpunkt';
+import { KLOETZCHEN_HUD } from '../src/hud';
+import { KLOETZCHEN_VARIANT } from '../src/variante';
 
 describe('Wegpunkt auf der Karte (Dorf, G2 #1967)', () => {
   it('nennt die Himmelsrichtung (Norden ist −z)', () => {
@@ -21,5 +23,26 @@ describe('Wegpunkt auf der Karte (Dorf, G2 #1967)', () => {
     expect(naechsterKartenOrt(orte, 10, -12)?.name).toBe('Rathaus');
     expect(naechsterKartenOrt(orte, 20, 20)).toBeNull();
     expect(naechsterKartenOrt([], 0, 0)).toBeNull();
+  });
+});
+
+describe('Minikarte rund um die eigene Lage (Klötzchenland, G4 #1969)', () => {
+  it('legt einen quadratischen Ausschnitt auf das Raster, damit er nicht bei jedem Schritt wandert', () => {
+    const a = kartenAusschnitt(10.2, -3.9, 40);
+    expect(a).toEqual({ minX: 12 - 40, maxX: 12 + 40, minZ: -4 - 40, maxZ: -4 + 40 });
+    expect(kartenAusschnitt(11.9, -2.1, 40)).toEqual(a);
+    expect(KARTEN_RASTER).toBeGreaterThan(1);
+  });
+
+  it('behält nur Punkte im Ausschnitt', () => {
+    const bounds = kartenAusschnitt(0, 0, 10);
+    const points = [{ id: 'a', x: 5, z: -5 }, { id: 'b', x: 11, z: 0 }, { id: 'c', x: -10, z: 10 }];
+    expect(imAusschnitt(points, bounds).map((p) => p.id)).toEqual(['a', 'c']);
+  });
+
+  it('Klötzchenland hat Ortsanzeige und Minikarte im HUD und einen Halbmesser, das Dorf feste Grenzen', () => {
+    expect(KLOETZCHEN_HUD.widgets).toEqual(expect.arrayContaining(['world', 'minimap']));
+    expect(KLOETZCHEN_VARIANT.mapRadius).toBeGreaterThan(0);
+    expect(KLOETZCHEN_VARIANT.mapBounds).toBeUndefined();
   });
 });

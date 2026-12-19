@@ -6,7 +6,7 @@
  */
 import { createPushSender, detectPushHits, tickPushSender, type PushEvent, type PushNeighbor } from '@brett-und-blatt/physik3d/push';
 import { nearestPlace, tablesEnabled, type DorfPlaceInfo, type DorfPortal } from '../dorfTische';
-import { himmelsrichtung, naechsterKartenOrt, type KartenOrt } from '../wegpunkt';
+import { KARTEN_RASTER, himmelsrichtung, imAusschnitt, kartenAusschnitt, naechsterKartenOrt, type KartenOrt } from '../wegpunkt';
 import { clearReturnSpot, onBackToSpawn, peekReturnSpot, requestBackToSpawn, saveReturnSpot } from '../dorfOrt';
 import { bubbleBlocksPush, bubbleDistance, bubbleOpacity, getBubblePref, inBubble, subscribeBubblePref } from '../schutzblase';
 import { KLOETZCHEN_VARIANT, lobbyBuildEnabled, nearestSiteIndex, startFromSearch, type KloetzchenVariant } from '../variante';
@@ -52,7 +52,7 @@ import {
   type FeedTone,
   type HudPlacement,
 } from '@brett-und-blatt/hud';
-import { beutelToContainer, daypartOfPhase, hintFor, legendEntries, resolveHotbar, type ActionDef, type HudIntent, type IntentRefusal, type MinimapPoint, type SlotRef, type WorldChipDaypart, type WorldChipWeather } from '@brett-und-blatt/hud/light';
+import { beutelToContainer, daypartOfPhase, hintFor, legendEntries, resolveHotbar, wearMeter, type ActionDef, type HudIntent, type IntentRefusal, type MinimapPoint, type SlotRef, type WorldChipDaypart, type WorldChipWeather } from '@brett-und-blatt/hud/light';
 import { askConfirm, KnsButton, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
@@ -130,10 +130,11 @@ import {
   type WorldVrStore,
   VoiceMarks,
 } from '@brett-und-blatt/welt3d';
-import { DEFAULT_VR_LOCOMOTION, IDLE_TELEPORT, VR_LOCOMOTION_KEY, decayVrPulse, isTeleportAim, parseVrLocomotion, serializeVrLocomotion, vrArmLook, stepTeleport, teleportArc, vrComfortLevel, rotateY, vrRigOffset, yawOfDirection, type TeleportAim, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, WorldMessageBudget, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
+import { DEFAULT_VR_LOCOMOTION, IDLE_TELEPORT, VR_LOCOMOTION_KEY, decayVrPulse, isTeleportAim, parseVrLocomotion, serializeVrLocomotion, vrArmLook, stepTeleport, teleportArc, vrComfortLevel, rotateY, vrRigOffset, yawOfDirection, type TeleportAim, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, WorldMessageBudget, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
+import type { TafelModel } from '@brett-und-blatt/hud/light';
 import {
   BoxGeometry,
   Color,
@@ -183,7 +184,7 @@ import {
   type KreislaufState,
 } from '../kreislauf';
 import { BEUTEL_ID, KLOETZCHEN_HUD, KLOETZCHEN_ITEMS } from '../hud';
-import { STATION_WERKBANK, TOOL_KEYS, TOOL_TIER_COLORS, needsRepair, toolParts } from '../werkzeug';
+import { STATION_WERKBANK, TOOL_KEYS, TOOL_TIER_COLORS, WEAR_LABELS, needsRepair, toolName, toolParts } from '../werkzeug';
 import { createKisteNet, KISTE_STORAGE_KEY, type KisteNet } from '../kiste';
 import { KISTE_NOTICE_FULL, applyKistenLocal, containerOfSlots, kistenKeyOf } from '../kisten';
 import { createKistenNet, type KistenAccess } from '../kistenNet';
@@ -3394,6 +3395,10 @@ export interface KloetzchenWorldViewProps {
   truhe?: TruhenZustand;
   /** Ein Fenster der Web-App liegt über der Welt (Rätsel, Kasse): Steuerung ruht, Mausfang gelöst, Controller-Fokus im Fenster. */
   overlayOpen?: boolean;
+  /** Tafel des offenen Ortes für die VR-Sitzung (Zahlenschloss, Kasse; Refs #1770, #1769): beschrieben von der App, gezeichnet raumfest in Richtung des Ortes. */
+  ortTafel?: { model: TafelModel; onPress: (id: string) => void } | null;
+  /** Meldet, ob gerade eine VR-Sitzung läuft (dann zeigt die App das Fenster nicht am Bildschirm). */
+  onVrPresentingChange?: (presenting: boolean) => void;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
   /** Reaktionen des eigenen Rads für das Radialmenü (H2 #1805, Taste G). */
@@ -3474,6 +3479,8 @@ export function KloetzchenWorldView({
   onPlaceAction,
   truhe,
   overlayOpen = false,
+  ortTafel = null,
+  onVrPresentingChange,
   reaction = null,
   reactionChoices = [],
   onReactionPick,
@@ -3740,10 +3747,25 @@ export function KloetzchenWorldView({
   /** Erster Knopf des Orts, der auch auf „Tischspiel öffnen“ (T, Steuerkreuz rechts) liegt. */
   const placePrimaryRef = useRef<(() => void) | null>(null);
   const zoneName = variant.zoneAt ? variant.zoneAt(hud.pos[0], hud.pos[2]) : null;
-  // Minikarte (G2 #1967): Tische, Orte und Tore als feste Zeichen, ich als Zeiger, der Wegpunkt als Kreuz.
-  const mapBounds = variant.mapBounds ?? null;
+  // Ortsanzeige (G4 #1969): ohne eigene Zonen (Klötzchenland) nennt sie den Ort in der Nähe, sonst das Gelände (Wiese, Wald, Wüste …).
+  const docGen = genOfDoc(doc);
+  const docSeedHash = useMemo(() => hashVoxelSeed(doc.seed), [doc.seed]);
+  const biomeName = !variant.zoneAt && docGen === 2 ? VOXEL_BIOME_NAMES[biomeAt(Math.floor(hud.pos[0]), Math.floor(hud.pos[2]), docSeedHash)] : null;
+  // Minikarte (G2 #1967, G4 #1969): Tische, Orte und Tore als feste Zeichen, ich als Zeiger, der Wegpunkt als Kreuz. Feste Karten
+  // (Dorf) haben einen festen Ausschnitt, Klötzchenland zeigt einen Ausschnitt rund um die eigene Lage (die große Karte den dreifachen).
+  const mapRadius = variant.mapBounds ? null : (variant.mapRadius ?? null);
+  const mapCenterX = Math.round(hud.pos[0] / KARTEN_RASTER);
+  const mapCenterZ = Math.round(hud.pos[2] / KARTEN_RASTER);
+  const mapBounds = useMemo(
+    () => variant.mapBounds ?? (mapRadius ? kartenAusschnitt(mapCenterX * KARTEN_RASTER, mapCenterZ * KARTEN_RASTER, mapRadius) : null),
+    [variant.mapBounds, mapRadius, mapCenterX, mapCenterZ],
+  );
+  const mapBoundsBig = useMemo(
+    () => variant.mapBounds ?? (mapRadius ? kartenAusschnitt(mapCenterX * KARTEN_RASTER, mapCenterZ * KARTEN_RASTER, mapRadius * 3) : null),
+    [variant.mapBounds, mapRadius, mapCenterX, mapCenterZ],
+  );
   const mapOrte = useMemo<readonly KartenOrt[]>(() => {
-    if (!mapBounds) return [];
+    if (!variant.mapBounds && !mapRadius) return [];
     const tables = variant.tableSites.map(([x, z], i): KartenOrt => ({ id: `tisch-${i}`, name: variant.tables[i]?.name ?? 'Spieltisch', x: x + 0.5, z: z + 0.5, kind: 'item' }));
     const gates = (variant.portalSites ?? []).map(([x, z], i): KartenOrt => ({ id: `portal-${i}`, name: portals?.[i]?.name ?? 'Portal', x: x + 0.5, z: z + 0.5, kind: 'goal' }));
     const seen = new Set<string>();
@@ -3753,14 +3775,19 @@ export function KloetzchenWorldView({
       return [{ id: p.id, name: p.name, x: p.at[0] + 0.5, z: p.at[1] + 0.5, kind: 'goal' }];
     });
     return [...tables, ...gates, ...places];
-  }, [mapBounds, variant, portals]);
-  const mapPoints = useMemo<readonly MinimapPoint[]>(() => {
+  }, [variant, mapRadius, portals]);
+  const mapPointsAll = useMemo<readonly MinimapPoint[]>(() => {
     if (!mapBounds) return [];
     const out: MinimapPoint[] = mapOrte.map((o) => ({ id: o.id, kind: o.kind, x: o.x, z: o.z }));
     if (waypoint) out.push({ id: 'wegpunkt', kind: 'target', x: waypoint.x, z: waypoint.z });
     out.push({ id: 'ich', kind: 'self', x: hud.pos[0], z: hud.pos[2] });
     return out;
   }, [mapBounds, mapOrte, waypoint, hud.pos]);
+  // Nur Orte im Ausschnitt: sonst klebten sie am Kartenrand und zeigten eine falsche Lage. Ich und der Wegpunkt bleiben immer (am Rand = Richtung).
+  const clipPoints = (points: readonly MinimapPoint[], bounds: typeof mapBounds): MinimapPoint[] =>
+    bounds ? [...imAusschnitt(points.filter((p) => p.kind !== 'self' && p.kind !== 'target'), bounds), ...points.filter((p) => p.kind === 'self' || p.kind === 'target')] : [];
+  const mapPoints = useMemo(() => clipPoints(mapPointsAll, mapBounds), [mapPointsAll, mapBounds]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mapPointsBig = useMemo(() => clipPoints(mapPointsAll, mapBoundsBig), [mapPointsAll, mapBoundsBig]); // eslint-disable-line react-hooks/exhaustive-deps
   const wetterRef = useRef<WetterAnzeige>({ zustand: { art: 'klar', wolken: 0, staerke: 0, schnee: false } });
   const tableGameRef = useRef(tableGame);
   tableGameRef.current = tableGame;
@@ -3855,8 +3882,8 @@ export function KloetzchenWorldView({
   }, [onCreateGroupRoom, onEnterRoom, onSocialChange, zusammen]);
 
   const isHost = !code || youId === hostId;
-  // Start: `?start=` für Rundgänge, sonst der Ort vor dem Tisch (Rückkehr, D2 #1896), sonst der Startpunkt der Karte.
-  const startXZ = useMemo(() => (variant.lobby ? startFromSearch() ?? (variant.tableRooms ? peekReturnSpot(variant.id) : null) : null) ?? variant.spawn, [variant]);
+  // Start: `?start=x,z` für Rundgänge und Messungen (auch im Klötzchenland), sonst der Ort vor dem Tisch (Rückkehr, D2 #1896), sonst der Startpunkt der Karte.
+  const startXZ = useMemo(() => (variant.lobby ? startFromSearch() ?? (variant.tableRooms ? peekReturnSpot(variant.id) : null) : startFromSearch()) ?? variant.spawn, [variant]);
   useEffect(() => {
     // Der gemerkte Ort gilt für genau eine Rückkehr.
     if (variant.tableRooms) clearReturnSpot();
@@ -3954,6 +3981,29 @@ export function KloetzchenWorldView({
   const hotbarDef = useMemo(() => (HOTBAR ? { ...HOTBAR, slots: leiste.map((item) => ({ kind: 'item' as const, item })) } : null), [HOTBAR, leiste]);
   const beutelContainer = useMemo(() => beutelToContainer(kreislaufState.beutel, KLOETZCHEN_ITEMS, { id: BEUTEL_ID }), [kreislaufState.beutel]);
   const hotbarSlots = useMemo(() => (hotbarDef ? resolveHotbar(hotbarDef, { [BEUTEL_ID]: beutelContainer }, KLOETZCHEN_ITEMS, hudSpec.actions) : []), [hotbarDef, beutelContainer, hudSpec.actions]);
+  // Werkzeug in der Hand mit Abnutzungsbalken (G4 #1969): das zuletzt benutzte Werkzeug, solange es im Beutel liegt. Die Schläge zählt die
+  // Bühne im Bild, deshalb liest eine gedrosselte Abfrage die Stufe (nur bei Wechsel der Stufe oder des Werkzeugs neu zeichnen).
+  const lastToolRef = useRef<ToolKey | null>(null);
+  const [heldView, setHeldView] = useState<{ tool: ToolKey; stage: number } | null>(null);
+  useEffect(() => {
+    if (!kreislaufBridge) return undefined;
+    const read = () => {
+      const now = kreislaufBridge.held.tool;
+      if (now) lastToolRef.current = now;
+      const tool = lastToolRef.current;
+      const state = kreislaufBridge.stateRef.current;
+      const owned = tool !== null && (state.beutel[tool] ?? 0) > 0;
+      const stage = tool ? wearStageOf(state.abnutzung[tool] ?? 0) : 0;
+      setHeldView((cur) => (!tool || !owned ? (cur ? null : cur) : cur && cur.tool === tool && cur.stage === stage ? cur : { tool, stage }));
+    };
+    read();
+    const timer = window.setInterval(read, 600);
+    return () => window.clearInterval(timer);
+  }, [kreislaufBridge]);
+  const heldTool = useMemo(
+    () => (heldView ? { label: toolName(heldView.tool), icon: KLOETZCHEN_ITEMS.find((i) => i.id === heldView.tool)?.icon ?? null, meter: wearMeter(heldView.stage, WEAR_LABELS) } : null),
+    [heldView],
+  );
   const goal = kreislaufBridge ? goalOf(kreislaufState) : null;
   const crosshairOn = cameraMode === 'first' || (cameraMode === 'vrDiorama' && vrEgoComfort);
   const touchShown = forceTouch || coarsePointer();
@@ -4325,6 +4375,10 @@ export function KloetzchenWorldView({
 
   // VR (H3 #1806): dieselben Daten als Tafeln im Raum – Fächer an der Haltehand, Anzeige-Tafel, Beutel und Reaktionen.
   const vrStore = useMemo(() => createWorldVrStore(), []);
+  const vrOn = useWorldVrPresenting(vrStore);
+  useEffect(() => {
+    onVrPresentingChange?.(vrOn);
+  }, [onVrPresentingChange, vrOn]);
   // Unterarme der eigenen VR-Arme: die Arme schreiben sie, die Palette des HUD hängt daran.
   const vrForearmsRef = useRef<{ left?: { elbow: readonly [number, number, number]; wrist: readonly [number, number, number] } | null; right?: { elbow: readonly [number, number, number]; wrist: readonly [number, number, number] } | null }>({});
   const bagSource = kreislaufBridge ? beutelContainer : BAUKASTEN;
@@ -4365,9 +4419,10 @@ export function KloetzchenWorldView({
         if (kind === 'select') onSound?.('stein-setzen');
       },
       leftHanded: hudPrefs.leftHanded,
+      tafel: ortTafel && vrEgoComfort && placeHere ? { model: ortTafel.model, toward: { x: placeHere.at[0] + 0.5, z: placeHere.at[1] + 0.5 }, onPress: ortTafel.onPress } : ortTafel ? { model: ortTafel.model, onPress: ortTafel.onPress } : null,
       forearms: vrEgoComfort && vrLoco.arms ? vrForearmsRef : null,
     }),
-    [vrLoco.arms, hudMode, vrEgoComfort, hotbarSlots, selectedSlot, setSelectedSlot, kreislaufBridge, goal, feed.lines, bagSource, leiste, assignSlot, hasReactions, reactionChoices, onReactionPick, bagOpen, radialOpen, onHudAction, onSound, hudPrefs.leftHanded],
+    [ortTafel, placeHere, vrLoco.arms, hudMode, vrEgoComfort, hotbarSlots, selectedSlot, setSelectedSlot, kreislaufBridge, goal, feed.lines, bagSource, leiste, assignSlot, hasReactions, reactionChoices, onReactionPick, bagOpen, radialOpen, onHudAction, onSound, hudPrefs.leftHanded],
   );
 
   // Zeilen, die stehen bleiben, solange der Anlass besteht: Spieltisch in der Nähe, im Wasser, Bauvorlage in der Hand.
@@ -4886,6 +4941,7 @@ export function KloetzchenWorldView({
                 items={KLOETZCHEN_ITEMS}
                 categories={hudSpec.categories}
                 hideCounts={!kreislaufBridge}
+                held={heldTool}
               />
             ),
             bagButton: <HudActionButton spec={hudSpec} mode={hudMode} action={actionOf('bag')} pressed={bagOpen} onPress={() => setBagOpen((open) => !open)} />,
@@ -4897,7 +4953,7 @@ export function KloetzchenWorldView({
             // Weltmenü statt Kopfzeile (G1 #1966): alle früheren Kopfzeilen-Knöpfe stehen in `menuSections`.
             menuButton: <WorldMenu title={variant.name} subtitle={zoneName ?? undefined} onBack={onBack} sections={menuSections} open={menuOpen} onOpenChange={setMenuOpen} />,
             world: chipOn ? (
-              <WorldChipView place={zoneName ?? variant.name} dayNight={dayNight} daySync={daySync} wetterRef={wetterOn ? wetterRef : null} note={worldNote ?? null} {...(variant.tableRooms ? { onHome: () => requestBackToSpawn() } : {})} />
+              <WorldChipView place={zoneName ?? placeHere?.name ?? biomeName ?? variant.name} dayNight={dayNight} daySync={daySync} wetterRef={wetterOn ? wetterRef : null} note={worldNote ?? null} {...(variant.tableRooms ? { onHome: () => requestBackToSpawn() } : {})} />
             ) : null,
             minimap: mapBounds ? <Minimap points={mapPoints} bounds={mapBounds} names={MAP_NAMES} onExpand={() => setMapOpen(true)} /> : null,
             people: <PeopleBand {...(peopleBand ?? { people: [] })} env={peopleEnv} actions={[...(peopleBand?.actions ?? []), ...(connection ? [{ id: 'sozial', label: 'Sagen und Leute', hint: 'Schnellsätze, Gesten, Gruppe', onSelect: () => setSocial('main') }] : [])]} />,
@@ -4905,12 +4961,12 @@ export function KloetzchenWorldView({
             keyLegend: hudMode === 'werkzeuge' ? null : <KeyLegend entries={legend} />,
           }}
         >
-          {mapOpen && mapBounds && (
+          {mapOpen && mapBoundsBig && (
             <MinimapWindow
               title={`Karte: ${variant.name}`}
               hint={waypoint ? 'Tippe auf die Karte, um den Wegpunkt zu verschieben.' : 'Tippe auf einen Ort oder eine Stelle: Dort setzt du einen Wegpunkt.'}
-              points={mapPoints}
-              bounds={mapBounds}
+              points={mapPointsBig}
+              bounds={mapBoundsBig}
               names={MAP_NAMES}
               onPick={(x, z) => {
                 const ort = naechsterKartenOrt(mapOrte, x, z);

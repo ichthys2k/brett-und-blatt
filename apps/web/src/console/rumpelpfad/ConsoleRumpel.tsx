@@ -1,13 +1,13 @@
 import { canUseWebGL, figure3dQuality, type Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import { AVATARS } from '@brett-und-blatt/online';
 import { KnsEmpty, KnsPage, askAlert, askText } from '@brett-und-blatt/ui';
-import { formatRunTime } from '@brett-und-blatt/physik3d/run';
 import type { WorldCameraMode, WorldNetChannelMode } from '@brett-und-blatt/welt3d/light';
-import { Suspense, lazy, useCallback, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFigure } from '../../lib/figureStore';
 import { GAME_SERVER, createRoom, useRoomConnection } from '../../lib/online';
 import { askRoomPublic } from '../../lib/dreiD';
-import { PeopleBand, WorldMenu, type WorldMenuSection } from '@brett-und-blatt/hud';
+import { HudRoot, PeopleBand, ResultCard, RunTrack, WorldMenu, technikOn, useBestTime, type HudPlacement, type WorldMenuSection } from '@brett-und-blatt/hud';
+import { starsForTime, teamTotal, type TeamMember } from '@brett-und-blatt/hud/light';
 import { useRoomVoice } from '../../components/RoomVoice';
 import { useWorldPeople } from '../welten/worldPeople';
 import { useWorldVoice } from '../../lib/worldVoice';
@@ -15,7 +15,8 @@ import { navigate, pageAddress, paths } from '../../lib/router';
 import { storage, type Profile } from '../../lib/storage';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { parsePlaygroundRoomInput } from '../spielwiese/playgroundNet';
-import { RUMPEL_MAX_PLAYERS } from './rumpelCourse';
+import { RUMPEL_HUD, RUMPEL_BEST_KEY, RUMPEL_PAR_MS, RUMPEL_STARS } from './hud';
+import { RUMPEL_GOAL_X, RUMPEL_MAX_PLAYERS } from './rumpelCourse';
 import type { RumpelHud } from './RumpelStage';
 import './rumpelpfad.css';
 
@@ -62,16 +63,19 @@ function netModeLabel(mode: WorldNetChannelMode | undefined): string {
   return 'Wartend';
 }
 
+/** Ansage über der Bühne: Start-Countdown, „Los!“ und Rundenende; Zeit und Meter stehen in der Laufleiste (G3 #1968). */
 function bannerText(hud: RumpelHud): string {
   if (!hud.physicsReady) return 'Physik lädt …';
-  if (hud.myMs !== null) return `Im Ziel: Platz ${hud.place ?? '–'} in ${formatRunTime(hud.myMs)}`;
   if (hud.phase === 'countdown') {
     const s = Math.ceil(hud.remainingMs / 1000);
     return s <= 3 ? String(Math.max(1, s)) : `Start in ${s} s`;
   }
-  if (hud.phase === 'race') return hud.raceMs < 1200 ? 'Los!' : `${formatRunTime(hud.raceMs)} · noch ${hud.toGoal} m`;
+  if (hud.phase === 'race') return hud.raceMs < 1200 ? 'Los!' : '';
   return `Runde zu Ende · nächste in ${Math.ceil(hud.remainingMs / 1000)} s`;
 }
+
+/** Strecke in ganzen Metern bis ins Ziel (für die Laufleiste). */
+const TRACK_METERS = Math.round(RUMPEL_GOAL_X);
 
 export interface ConsoleRumpelProps {
   code?: string;
@@ -108,14 +112,20 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
 
   const handleReset = useCallback(() => setResetNonce((n) => n + 1), []);
 
-  const nameOf = useCallback(
-    (id: string): string => {
-      if (id === 'ich' || id === roomState?.you) return 'Du';
-      if (id.startsWith('geist-')) return `Geist ${Number(id.slice(6)) + 1}`;
-      return roomState?.room?.members.find((m) => m.id === id)?.name ?? 'Läufer';
-    },
-    [roomState],
-  );
+  // HUD (G3 #1968): Lage der Touch-Zonen, eigene Bestzeit und Ergebniskarte am Ende des Laufs.
+  const [placement, setPlacement] = useState<HudPlacement | null>(null);
+  const touchShown = forceTouch || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
+  const { best, record } = useBestTime(RUMPEL_BEST_KEY);
+  const [lastRun, setLastRun] = useState<{ round: number; ms: number; stars: number; newBest: boolean } | null>(null);
+  const [dismissedRound, setDismissedRound] = useState(-1);
+  const recordedRound = useRef(-1);
+  useEffect(() => {
+    if (hud.myMs === null || recordedRound.current === hud.round) return;
+    recordedRound.current = hud.round;
+    const stars = starsForTime(hud.myMs, RUMPEL_PAR_MS);
+    const update = record(hud.myMs, stars);
+    setLastRun({ round: hud.round, ms: hud.myMs, stars, newBest: update.newBest });
+  }, [hud.myMs, hud.round, record]);
 
   const handleCreateRoom = useCallback(async () => {
     if (!GAME_SERVER || roomBusy) return;
@@ -170,6 +180,16 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
   }
 
   const ghosts = GHOST_STEPS[ghostStep] ?? 0;
+  // Teamsumme im Raum: alle Läufer aus dem Raum mit ihrer Zielzeit, nach Namen geordnet (nie nach Zeit, keine Rangliste).
+  const team = (() => {
+    if (!code || !roomState?.room) return null;
+    const members: TeamMember[] = roomState.room.members
+      .map((m) => ({ name: m.id === roomState.you ? 'Du' : m.name, timeMs: hud.top.find((f) => f.by === m.id)?.ms ?? null }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    return members.length > 1 ? { total: teamTotal(members), members } : null;
+  })();
+  const showResult = lastRun !== null && lastRun.round === hud.round && dismissedRound !== hud.round && hud.myMs !== null;
+  const runPhase = hud.myMs !== null ? 'finished' : hud.phase === 'race' && hud.raceMs > 0 ? 'running' : 'ready';
   const roomStatus = code
     ? roomState?.status === 'open'
       ? `${hud.isHost ? 'Host' : 'Mitspieler'} · Mitspieler: ${hud.peerCount ?? 0} · Kanal: ${netModeLabel(hud.netMode)}`
@@ -201,13 +221,14 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
     { id: 'restart', items: [{ id: 'reset', label: 'Zurück zum Start', onSelect: handleReset }] },
     {
       id: 'world',
-      title: 'Lauf und Messwerte',
+      title: technikOn() ? 'Lauf und Messwerte' : 'Lauf',
       items: [
         { id: 'ghosts', label: 'Testmenge', hint: 'Geister laufen den Weg mit', value: `${ghosts + 1} Läufer`, stay: true, onSelect: () => setGhostStep((i) => (i + 1) % GHOST_STEPS.length), attrs: { 'data-action': 'ghosts' } },
         { id: 'laeufer', label: 'Läufer', value: `${hud.runners} / ${RUMPEL_MAX_PLAYERS}` },
         { id: 'im-ziel', label: 'Im Ziel', value: String(hud.finished) },
         { id: 'boden', label: 'Figur', value: `${hud.grounded ? 'Boden' : 'Luft'}${hud.mode ? ` · ${hud.mode}` : ''}` },
-        { id: 'technik', label: 'Bilder je Sekunde, Aufrufe, Dreiecke, Lichter', value: `${hud.fps} · ${hud.drawCalls} · ${hud.triangles} · ${hud.lights}`, ...(hud.drawCalls > 100 ? { hint: 'Zeichenaufrufe über dem Budget (100)' } : {}) },
+        // Entwicklerwerte nur mit `?technik=1` (G3 #1968).
+        ...(technikOn() ? [{ id: 'technik', label: 'Bilder je Sekunde, Aufrufe, Dreiecke, Lichter', value: `${hud.fps} · ${hud.drawCalls} · ${hud.triangles} · ${hud.lights}`, ...(hud.drawCalls > 100 ? { hint: 'Zeichenaufrufe über dem Budget (100)' } : {}) }] : []),
       ],
     },
   ];
@@ -217,24 +238,6 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
       <div className="rmp-shell">
 
         <div className="rmp-viewport">
-          <WorldMenu title="Rumpelpfad" onBack={() => navigate(paths.menu)} sections={menuSections} fixed />
-          <PeopleBand {...people} fixed />
-          <div className="rmp-banner" aria-live="polite" data-phase={hud.phase}>
-            {bannerText(hud)}
-          </div>
-          {hud.top.length > 0 && (
-            <aside className="rmp-board" aria-label="Rangliste dieser Runde">
-              <h2>Im Ziel</h2>
-              <ol>
-                {hud.top.map((f) => (
-                  <li key={f.by} data-me={nameOf(f.by) === 'Du'}>
-                    <span>{nameOf(f.by)}</span>
-                    <span>{formatRunTime(f.ms)}</span>
-                  </li>
-                ))}
-              </ol>
-            </aside>
-          )}
           <Suspense fallback={<div className="rmp-loading">Rumpelpfad wird geladen...</div>}>
             <LazyStage
               playerFigure={playerFigure}
@@ -250,8 +253,53 @@ export function ConsoleRumpel({ code, forceFallback = false }: ConsoleRumpelProp
               onCameraChange={setCameraMode}
               onReset={handleReset}
               onHudUpdate={setHud}
+              touchPlacement={placement}
             />
           </Suspense>
+          {bannerText(hud) && (
+            <div className="rmp-banner" aria-live="polite" data-phase={hud.phase}>
+              {bannerText(hud)}
+            </div>
+          )}
+          <HudRoot
+            spec={RUMPEL_HUD}
+            mode="laufen"
+            touch={touchShown}
+            onPlaced={setPlacement}
+            widgets={{
+              menuButton: <WorldMenu title="Rumpelpfad" onBack={() => navigate(paths.menu)} sections={menuSections} />,
+              people: <PeopleBand {...people} />,
+              run: (
+                <RunTrack
+                  phase={runPhase}
+                  timeMs={hud.myMs ?? (runPhase === 'running' ? hud.raceMs : null)}
+                  label="Rumpelpfad"
+                  progress={{ done: Math.max(0, Math.min(TRACK_METERS, TRACK_METERS - hud.toGoal)), total: TRACK_METERS, noun: 'Meter' }}
+                  bestMs={best?.ms ?? null}
+                  stars={{ have: lastRun && lastRun.round === hud.round ? lastRun.stars : 0, total: RUMPEL_STARS }}
+                  note={hud.mode || null}
+                />
+              ),
+              result: showResult ? (
+                <ResultCard
+                  title="Im Ziel!"
+                  timeMs={lastRun!.ms}
+                  bestMs={best?.ms ?? lastRun!.ms}
+                  newBest={lastRun!.newBest}
+                  stars={{ have: lastRun!.stars, total: RUMPEL_STARS }}
+                  note={`Richtzeit für drei Sterne: ${Math.round(RUMPEL_PAR_MS / 1000)} s`}
+                  team={team}
+                  againLabel="Zurück zum Start"
+                  backLabel="Weiter umschauen"
+                  onAgain={() => {
+                    setDismissedRound(hud.round);
+                    handleReset();
+                  }}
+                  onBack={() => setDismissedRound(hud.round)}
+                />
+              ) : null,
+            }}
+          />
         </div>
       </div>
     </ConsoleFrame>

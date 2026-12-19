@@ -84,6 +84,9 @@ export const BREZEL3D_HUD: HudSpec = {
     { id: 'secondary', label: 'Drehen oder Ansicht', verb: 'Drehen', icon: glyph('wiederholen'), group: 'view', worldInput: 'secondary' },
     { id: 'jump', label: 'Springen', verb: 'Springen', icon: glyph('pfeil-lang'), group: 'use', worldInput: 'jump' },
     { id: 'hecht', label: 'Hecht', verb: 'Hecht', icon: glyph('vorspulen'), group: 'use', worldInput: 'action' },
+    // Reaktionen über das gemeinsame Radialmenü (G4 #1969), Karte als Minikarte mit großer Karte.
+    { id: 'radial', label: 'Reaktionen', verb: 'Reaktionen', icon: glyph('winken'), group: 'social' },
+    { id: 'map', label: 'Karte', verb: 'Karte', icon: glyph('landkarte'), group: 'view' },
     { id: 'drehen', label: 'Ausrichtung drehen', verb: 'Ausrichtung', icon: glyph('wiederholen'), group: 'build' },
     { id: 'kamera', label: 'Ansicht wechseln', verb: 'Ansicht', icon: glyph('kamera'), group: 'view' },
     { id: TOOL_ACTIONS.rotate, label: 'Gebäude drehen', verb: 'Drehen', icon: glyph('neuladen'), group: 'build' },
@@ -96,6 +99,8 @@ export const BREZEL3D_HUD: HudSpec = {
     { action: 'use', device: 'keyboard', input: 'key:KeyE', modes: ['bauen'] },
     { action: 'drehen', device: 'keyboard', input: 'key:KeyQ', modes: ['bauen'] },
     { action: 'kamera', device: 'keyboard', input: 'key:KeyV' },
+    // Controller: Y öffnet die Reaktionen (das Steuerkreuz bewegt die Figur, LB/RB wählen auf der Karte), Select die Karte.
+    { action: 'radial', device: 'gamepad', input: 'pad:y' },
   ],
   modes: [
     { id: 'bauen', label: 'Bauansicht', commandCard: 'baukasten', touchActions: ['jump', 'hecht', 'secondary'], pointer: 'free', crosshair: 'none', dpad: 'move' },
@@ -115,8 +120,17 @@ export const BREZEL3D_HUD: HudSpec = {
         // Leuteband zuerst: Es steht in jeder Welt oben rechts (G1 #1966), die Befehlskarte rückt darunter.
         { widget: 'people', anchor: 'top-right', dx: 0, dy: 0 },
         { widget: 'commandCard', anchor: 'top-right', dx: 0, dy: 0 },
+        // Laufleiste (Lieferlauf, G3 #1968) oben in der Mitte, die Ergebniskarte in der Mitte.
+        { widget: 'run', anchor: 'top', dx: 0, dy: 0 },
+        { widget: 'result', anchor: 'center', dx: 0, dy: 0 },
+        // Minikarte (G4 #1969) links unter dem Menüknopf, die Infokarte zum Bauwerk unter dem Leuteband bzw. der Befehlskarte.
+        { widget: 'minimap', anchor: 'top-left', dx: 0, dy: 0 },
+        { widget: 'radialButton', anchor: 'right', dx: 0, dy: -0.3 },
+        { widget: 'radialButton', anchor: 'right', dx: 0.2, dy: 0 },
         { widget: 'status', anchor: 'top-left', dx: 0, dy: 0 },
         { widget: 'feed', anchor: 'top-left', dx: 0, dy: 0.16 },
+        { widget: 'info', anchor: 'left', dx: 0, dy: -0.1 },
+        { widget: 'info', anchor: 'bottom-left', dx: 0, dy: 0.3 },
         { widget: 'keyLegend', anchor: 'bottom', dx: 0, dy: 0, hidden: true },
         { widget: 'people', anchor: 'top', dx: 0.25, dy: 0 },
         { widget: 'people', anchor: 'left', dx: 0, dy: -0.2 },
@@ -134,11 +148,23 @@ export const BREZEL3D_HUD: HudSpec = {
         { widget: 'touchLook', anchor: 'bottom-right', dx: 0.46, dy: 0, hidden: true },
         { widget: 'commandCard', anchor: 'bottom', dx: 0, dy: 0 },
         { widget: 'commandCard', anchor: 'right', dx: 0, dy: -0.3 },
+        { widget: 'run', anchor: 'top', dx: 0, dy: 0 },
+        { widget: 'result', anchor: 'center', dx: 0, dy: 0 },
+        // Reaktionen und Minikarte in einer Reihe links vom Leuteband, die Infokarte unter der Reihe (G4 #1969).
+        { widget: 'radialButton', anchor: 'top-right', dx: 0.16, dy: 0 },
         { widget: 'status', anchor: 'top-left', dx: 0.15, dy: 0 },
         { widget: 'status', anchor: 'top-left', dx: 0, dy: 0.2 },
         { widget: 'feed', anchor: 'top-left', dx: 0, dy: 0.16 },
         { widget: 'feed', anchor: 'top', dx: 0, dy: 0.16 },
         { widget: 'feed', anchor: 'top', dx: -0.4, dy: 0.3 },
+        { widget: 'minimap', anchor: 'top-right', dx: 0.23, dy: 0 },
+        // Niedrige Bühne: zwischen Befehlskarte und Daumengruppe.
+        { widget: 'minimap', anchor: 'right', dx: 0.5, dy: -0.15 },
+        { widget: 'minimap', anchor: 'right', dx: 0.5, dy: -0.1 },
+        { widget: 'minimap', anchor: 'top', dx: 0.5, dy: 0.3 },
+        // Infokarte zuletzt: Was nach Befehlskarte, Statusleisten und Band übrig bleibt (links über dem Bewegen-Stick).
+        { widget: 'info', anchor: 'left', dx: 0, dy: 0.05 },
+        { widget: 'info', anchor: 'left', dx: 0, dy: -0.1 },
         { widget: 'keyLegend', anchor: 'bottom', dx: 0, dy: 0, hidden: true },
         { widget: 'people', anchor: 'top-right', dx: 0, dy: 0 },
         { widget: 'people', anchor: 'top', dx: 0.25, dy: 0 },
@@ -147,7 +173,7 @@ export const BREZEL3D_HUD: HudSpec = {
       ],
     },
   ],
-  widgets: ['commandCard', 'status', 'feed', 'touchMove', 'touchLook', 'touchActions', 'keyLegend', 'menuButton', 'people'],
+  widgets: ['commandCard', 'run', 'result', 'status', 'feed', 'minimap', 'info', 'radialButton', 'touchMove', 'touchLook', 'touchActions', 'keyLegend', 'menuButton', 'people'],
   // Weltmenü mit Zurück und Leuteband oben rechts (G1 #1966).
   menu: { sections: ['back', 'view', 'figure', 'touch', 'layout', 'room', 'restart', 'world'] },
   transfer: [],

@@ -3,7 +3,7 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import { HudIconView } from './HudIconView';
 import { itemInspect } from './ItemInspect';
 import { useHud } from './HudRoot';
-import { defOf, type HudSpec, type ItemDef, type ResolvedSlot } from './light';
+import { defOf, meterSpeech, type HudIcon, type HudSpec, type ItemDef, type ResolvedSlot, type SlotMeter } from './light';
 
 /*
  * Schnellleiste (Abschnitt 5, `Hotbar`): höchstens neun Plätze, gewählter Platz mit Rahmen und `aria-pressed`, Ziffer oben
@@ -31,9 +31,20 @@ export interface HotbarProps {
   categories?: HudSpec['categories'];
   /** Anzahlen ausblenden (z. B. ohne Beutel). */
   hideCounts?: boolean;
+  /**
+   * Werkzeug in der Hand (G4 #1969), rechts in der Namenszeile über der Leiste: Symbol und Zustandsbalken, das Wort der Stufe
+   * steht im Vorleser-Text und im Hinweis. Nur Anzeige; die Plätze der Leiste bleiben bei höchstens neun.
+   */
+  held?: HotbarHeld | null;
 }
 
-export function Hotbar({ slots, selected, onSelect, label, showKeys, visible, inWindow = false, dropTarget = false, items = [], categories, hideCounts = false }: HotbarProps) {
+export interface HotbarHeld {
+  label: string;
+  icon: HudIcon | null;
+  meter: SlotMeter;
+}
+
+export function Hotbar({ slots, selected, onSelect, label, showKeys, visible, inWindow = false, dropTarget = false, items = [], categories, hideCounts = false, held = null }: HotbarProps) {
   const hud = useHud();
   const inspect = useInspect();
   const track = useRef<HTMLDivElement>(null);
@@ -54,19 +65,33 @@ export function Hotbar({ slots, selected, onSelect, label, showKeys, visible, in
 
   // Wechsel des gewählten Platzes ansagen (gedrosselt über HudRoot), nicht beim ersten Zeichnen.
   const spoken = useRef<number | null>(null);
-  const speech = current ? (current.kind === 'empty' ? `Platz ${selected + 1}, leer` : `Platz ${selected + 1}, ${current.label}${current.count !== null && !hideCounts ? `, ${current.count} Stück` : ''}`) : '';
+  const speech = current ? (current.kind === 'empty' ? `Platz ${selected + 1}, leer` : `Platz ${selected + 1}, ${current.label}${current.count !== null && !hideCounts ? `, ${current.count} Stück` : ''}${meterSpeech(current.meter)}`) : '';
   useEffect(() => {
     if (inWindow) return;
     if (spoken.current !== null && spoken.current !== selected && speech) hud.announce(speech);
     spoken.current = selected;
   }, [selected, speech, inWindow, hud]);
 
-  const name = current && current.kind !== 'empty' ? (current.count !== null && !hideCounts ? `${current.label} · ${current.count}` : current.label) : '';
+  const baseName = current && current.kind !== 'empty' ? (current.count !== null && !hideCounts ? `${current.label} · ${current.count}` : current.label) : '';
+  // Zustand des Werkzeugs steht mit Wort im Namen über der Leiste (G4 #1969), nicht nur im Balken.
+  const name = baseName && current?.meter?.label ? `${baseName} · ${current.meter.label}` : baseName;
   return (
     <div className={`hud-hotbar${inWindow ? ' hud-hotbar-window' : ''}${dropTarget ? ' hud-hotbar-target' : ''}`} role="group" aria-label={label}>
       {!inWindow && (
-        <div className="hud-hotbar-name" aria-hidden="true">
-          {name}
+        <div className="hud-hotbar-nameline">
+          <div className="hud-hotbar-name" aria-hidden="true">
+            {name}
+          </div>
+          {held && (
+            <div className="hud-hotbar-held" role="img" aria-label={`In der Hand: ${held.label}${meterSpeech(held.meter)}`} title={`${held.label}${meterSpeech(held.meter)}`} data-hud-held="">
+              <HudIconView icon={held.icon} />
+              <span className="hud-slot-meter hud-held-meter" data-hud-meter={held.meter.kind} data-hud-meter-filled={held.meter.filled} data-hud-meter-stage={held.meter.segments - held.meter.filled} aria-hidden="true">
+                {Array.from({ length: held.meter.segments }, (_, i) => (
+                  <span key={i} className={i < held.meter.filled ? 'hud-meter-on' : 'hud-meter-off'} />
+                ))}
+              </span>
+            </div>
+          )}
         </div>
       )}
       <div className="hud-hotbar-row">
@@ -101,6 +126,13 @@ export function Hotbar({ slots, selected, onSelect, label, showKeys, visible, in
                 </span>
               )}
               <HudIconView icon={slot.icon} />
+              {slot.meter && (
+                <span className="hud-slot-meter" data-hud-meter={slot.meter.kind} data-hud-meter-filled={slot.meter.filled} data-hud-meter-stage={slot.meter.segments - slot.meter.filled} title={slot.meter.label} aria-hidden="true">
+                  {Array.from({ length: slot.meter.segments }, (_, i) => (
+                    <span key={i} className={i < slot.meter!.filled ? 'hud-meter-on' : 'hud-meter-off'} />
+                  ))}
+                </span>
+              )}
               {slot.count !== null && !hideCounts && (
                 <span className="hud-slot-count" aria-hidden="true">
                   {slot.count}

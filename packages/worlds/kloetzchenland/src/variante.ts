@@ -46,6 +46,11 @@ export interface KloetzchenVariant {
   hud?: HudSpec;
   /** Ausschnitt der Minikarte in Blöcken (G2 #1967); ohne Angabe keine Minikarte. */
   mapBounds?: { minX: number; maxX: number; minZ: number; maxZ: number };
+  /**
+   * Minikarte rund um die eigene Lage statt eines festen Ausschnitts (G4 #1969): Halbmesser in Blöcken; die große Karte zeigt
+   * den dreifachen Ausschnitt. Für Welten ohne feste Grenzen (Klötzchenland); `mapBounds` hat Vorrang.
+   */
+  mapRadius?: number;
 }
 
 export const KLOETZCHEN_VARIANT: KloetzchenVariant = {
@@ -63,6 +68,7 @@ export const KLOETZCHEN_VARIANT: KloetzchenVariant = {
   ],
   tables: DORF_TISCHE,
   places: KLOETZCHEN_ORTE,
+  mapRadius: 40,
   resetTitle: 'Klötzchenland zurücksetzen?',
   resetText: 'Dadurch werden alle gesetzten und abgebauten Blöcke auf die Startlandschaft zurückgesetzt.',
 };

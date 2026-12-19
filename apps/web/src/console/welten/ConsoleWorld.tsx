@@ -40,7 +40,6 @@ import { ConsoleFrame, WORLD_RETURN_KEY } from '../ConsoleFrame';
 import { DorfFenster, dorfFuellstand, useDorfFenster, useDorfMenu, withHiddenMembers } from '../dorf/DorfFenster';
 import { useKlassenDorf } from '../dorf/KlassenDorfFenster';
 import { WorldReactions, useReactionChoices } from './WorldReactions';
-import { useKlassenLauf } from './KlassenLauf';
 import { useWeltPlaetze } from './WeltPlaetze';
 import { party } from '../../lib/party';
 import type { WorldReaction } from '@brett-und-blatt/welt3d/light';
@@ -141,7 +140,6 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   const [reaction, setReaction] = useState<WorldReaction | null>(null);
   // Welten mit HUD zeigen die Reaktionen in ihrem Radialmenü (H2 #1805), die übrigen bekommen den Knopf unten links.
   const reactions = useReactionChoices(setReaction);
-  const klassenLauf = useKlassenLauf(worldId);
   // Welt-Plätze auf dem Server (#1850, Schalter `welten-speichern`): nach dem Laden die Welt neu aufbauen.
   const [worldGeneration, setWorldGeneration] = useState(0);
   const weltPlaetze = useWeltPlaetze(worldId, code, () => setWorldGeneration((n) => n + 1));
@@ -583,15 +581,14 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         {...(tableRooms ? { tableStatus: tableStatusFor, onSitAtTable: sitAtTable } : {})}
         {...(portals.length > 0 ? { portals, onUsePortal: usePortal } : {})}
         {...(worldId === 'dorf' ? { placeInfo, onPlaceAction: placeAction, overlayOpen: dorfFenster.art !== null || klassenDorf.window !== null } : {})}
-        {...(worldId === 'kloetzchenland' ? { placeInfo: weltOrte.auskunft, onPlaceAction: weltOrte.aktion, truhe: weltOrte.zustand, overlayOpen: weltOrte.fenster !== null } : {})}
+        {...(worldId === 'kloetzchenland' ? { placeInfo: weltOrte.auskunft, onPlaceAction: weltOrte.aktion, truhe: weltOrte.zustand, overlayOpen: weltOrte.fenster !== null, ortTafel: weltOrte.tafel, onVrPresentingChange: weltOrte.setVr } : {})}
         reaction={reaction}
         {...(info.hud ? { reactionChoices: reactions.choices, onReactionPick: reactions.pick } : {})}
         {...(voiceControl.voice ? { voice: { silenced: voiceControl.voiceState.silenced, onSilence: (id: string, on: boolean) => voiceControl.voice?.silence(id, on) } } : {})}
-        {...(klassenLauf.hooks ?? {})}
       />
       {dorfFenster.art && <DorfFenster art={dorfFenster.art} onClose={dorfFenster.close} daten={dorfDaten} />}
       {klassenDorf.window}
-      {weltOrte.fenster && (
+      {weltOrte.fenster && !weltOrte.vr && (
         <Suspense fallback={null}>
           <WeltOrtFenster fenster={weltOrte.fenster} onClose={weltOrte.schliessen} />
         </Suspense>
@@ -602,7 +599,6 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         </Suspense>
       )}
       {!info.hud && <WorldReactions onReact={setReaction} />}
-      {klassenLauf.panel}
     </ConsoleFrame>
   );
 }

@@ -47,24 +47,24 @@ import {
 } from '@brett-und-blatt/physik3d';
 import {
   EventFeed,
-  GoalChip,
   HudActionButton,
   HudRoot,
   KeyLegend,
   RadialMenu,
-  StatusBars,
   TouchCluster,
   useEventFeed,
   useHudKeys,
   useHudPad,
   useInputDevice,
   PeopleBand,
+  ResultCard,
+  RunTrack,
   WorldMenu,
   type HudPlacement,
   type PeopleBandProps,
   type WorldMenuSection,
 } from '@brett-und-blatt/hud';
-import { hintFor, legendEntries, type ActionDef } from '@brett-und-blatt/hud/light';
+import { hintFor, legendEntries, teamTotal, type ActionDef, type TeamMember } from '@brett-und-blatt/hud/light';
 import { MathText, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
@@ -296,15 +296,6 @@ function resolveRemoteFigureSpec(figureText: string | undefined, name: string, i
     if (parsed) return parsed;
   }
   return figureFromSeed(name || id) ?? DEFAULT_FIGURE;
-}
-
-function formatDurationMs(ms: number | null | undefined): string {
-  if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) return '0,0 s';
-  const totalSec = ms / 1000;
-  if (totalSec < 60) return `${totalSec.toFixed(1).replace('.', ',')} s`;
-  const mins = Math.floor(totalSec / 60);
-  const rem = (totalSec % 60).toFixed(1).padStart(4, '0').replace('.', ',');
-  return `${mins}:${rem}`;
 }
 
 function netModeLabel(mode: WorldNetChannelMode | undefined): string {
@@ -2466,6 +2457,15 @@ export function GipfelWorldView({
   const showBest = Boolean(bestRun) && !code;
   const deltaNote = hud.ghostDeltaMs !== null && ghostOn && showBest ? ` · Geist ${formatRunDelta(hud.ghostDeltaMs)} s` : '';
   const timeNote = `Zeit ${hud.runPhase === 'ready' ? 'startet beim Loslaufen' : formatRunTime(hud.finishedMs ?? hud.elapsedMs)}${showBest && bestRun ? ` · Bestzeit ${formatRunTime(bestRun.ms)}` : ''}${deltaNote}${hud.mode ? ` · ${hud.mode}` : ''}`;
+  // G3 #1968: Fahnen der Strecke und – im Raum – die Teamsumme (Namen nach Name, nie nach Zeit; keine Rangliste).
+  const runTotal = Math.max(1, gipfelRunConfig(course).checkpoints.length);
+  const team = useMemo<{ total: ReturnType<typeof teamTotal>; members: TeamMember[] } | null>(() => {
+    if (!code || finishes.length === 0) return null;
+    const members: TeamMember[] = finishes
+      .map((f) => ({ name: f.name ?? f.by, timeMs: f.timeMs, stars: f.stars }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    return { total: teamTotal(members), members };
+  }, [code, finishes]);
   // Hinweis, wenn das Ziel berührt wurde, aber Fahnen auf dem Weg fehlen (Zeitnahme gilt dann nicht).
   useEffect(() => {
     pin('fahnen', hud.goalBlocked && hud.runPhase !== 'finished' ? { text: 'Im Ziel! Für die Zeit fehlen noch Fahnen auf dem Weg.' } : null);
@@ -2592,8 +2592,34 @@ export function GipfelWorldView({
           widgets={{
             menuButton: <WorldMenu title={meta.name} subtitle={course.name} onBack={onBack} sections={menuSections} />,
             people: <PeopleBand {...(people ?? { people: [] })} />,
-            goal: <GoalChip title={`Ziel: Gipfel ${course.name}`} note={timeNote} />,
-            status: <StatusBars bars={[{ id: 'sterne', label: 'Sterne', value: hud.score, max: hud.totalStars, tone: 'good' }]} />,
+            run: (
+              <RunTrack
+                phase={hud.runPhase === 'finished' ? 'finished' : hud.runPhase === 'ready' ? 'ready' : 'running'}
+                timeMs={hud.runPhase === 'ready' ? null : (hud.finishedMs ?? hud.elapsedMs)}
+                label={`Gipfel ${course.name}`}
+                progress={{ done: Math.min(hud.runCheckpoints, runTotal), total: runTotal, noun: 'Fahnen' }}
+                bestMs={showBest && bestRun ? bestRun.ms : null}
+                stars={{ have: hud.score, total: hud.totalStars }}
+                deltaMs={ghostOn && showBest ? hud.ghostDeltaMs : null}
+                note={hud.mode || null}
+              />
+            ),
+            result: showFinishModal ? (
+              <ResultCard
+                title={`Gipfel erreicht: ${course.name}`}
+                timeMs={lastFinishMs}
+                bestMs={bestRun?.ms ?? null}
+                newBest={isNewRecord}
+                stars={{ have: hud.score, total: hud.totalStars }}
+                note={lastRunValid ? null : 'Für eine Bestzeit fehlen noch Fahnen auf dem Weg.'}
+                team={team}
+                againLabel="Nochmal laufen"
+                backLabel="Weiter umschauen"
+                extra={[{ id: 'next', label: `Nächster Kurs: ${GIPFEL_COURSES[nextCourseId].name}`, primary: true, onPress: () => selectCourse(nextCourseId) }]}
+                onAgain={handleReset}
+                onBack={() => setShowFinishModal(false)}
+              />
+            ) : null,
             feed: <EventFeed lines={feed.lines} />,
             radialButton: hasReactions ? (
               <HudActionButton spec={GIPFEL_HUD} mode="laufen" action={GIPFEL_HUD.actions.find((a) => a.id === 'radial')} pressed={radialOpen} onPress={() => setRadialOpen((open) => !open)} />
@@ -2656,55 +2682,6 @@ export function GipfelWorldView({
           </div>
         )}
 
-        {showFinishModal && (
-          <div className="gpf-overlay" role="dialog" aria-modal="true" aria-label="Gipfel erreicht">
-            <div className="bub-game-panel gpf-modal">
-              <div className="gpf-modal-head">
-                <h2 className="gpf-modal-title">Gipfel erreicht: {course.name}</h2>
-                {isNewRecord && <span className="gpf-modal-badge">Neue Bestzeit!</span>}
-              </div>
-              <div>
-                <p>
-                  Laufzeit: <strong>{formatRunTime(lastFinishMs ?? 0)}</strong> · Sterne:{' '}
-                  <strong>
-                    {hud.score} / {hud.totalStars}
-                  </strong>
-                </p>
-                {!lastRunValid && <p>Für eine Bestzeit fehlen noch Fahnen auf dem Weg.</p>}
-                {bestRun && !code && (
-                  <p>Gespeicherte Bestzeit für diesen Kurs: {formatRunTime(bestRun.ms)} (Geist folgt beim nächsten Lauf).</p>
-                )}
-              </div>
-              {finishes.length > 0 && (
-                <div>
-                  <strong>Zieleinlauf:</strong>
-                  <ol className="gpf-rank-list">
-                    {finishes.map((rec) => (
-                      <li key={rec.by}>
-                        {rec.name ?? rec.by}: {formatDurationMs(rec.timeMs)} ({rec.stars} Sterne)
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              )}
-              <div className="gpf-modal-actions">
-                <button type="button" className="bub-game-button" onClick={() => setShowFinishModal(false)}>
-                  Weiter umschauen
-                </button>
-                <button type="button" className="bub-game-button" onClick={handleReset}>
-                  Nochmal laufen
-                </button>
-                <button
-                  type="button"
-                  className="bub-game-button bub-game-button-primary"
-                  onClick={() => selectCourse(nextCourseId)}
-                >
-                  Nächster Kurs: {GIPFEL_COURSES[nextCourseId].name}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
