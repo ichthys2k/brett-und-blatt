@@ -16,13 +16,15 @@ import { GAME_SERVER } from '../../lib/server';
 import { AI_PROMPT } from '../../lib/aiPrompt';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { LinkDialog } from '../LinkDialog';
-import { ConsoleTextExport, ConsoleTextImport } from './ConsoleAnkiText';
+import { ConsoleTextImport } from './ConsoleAnkiText';
+import { ConsoleLearnExport } from './ConsoleLearnExport';
+import { ConsoleLearnImport, type PickedImport } from './ConsoleLearnImport';
 import { ConsoleQuestionImport } from './ConsoleQuestionImport';
 
 const mb = (bytes: number): string => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 const errorText = (error: unknown): string => (error instanceof ApkgError ? error.message : 'Das hat nicht geklappt. Bitte noch einmal versuchen.');
 
-type Dialog = null | 'newPair' | 'apkgImport' | 'questionImport' | 'textImport' | 'textExport' | 'templates' | 'ai' | { pair: UserPack } | { sharePair: UserPack } | { removePair: UserPack } | { apkg: PackSummary };
+type Dialog = null | 'newPair' | 'learnImport' | 'learnExport' | 'templates' | 'ai' | { pair: UserPack } | { sharePair: UserPack } | { removePair: UserPack } | { apkg: PackSummary } | { imported: PickedImport };
 
 /**
  * „Meine Pakete“ in der Konsole (#650, U12b), Muster „Liste mit Aktion“: Aktionen zum Anlegen, Einlesen und
@@ -74,14 +76,14 @@ export function ConsoleMyPacks() {
           <KnsButton variant="primary" size="l" data-kns-autofocus="" onClick={() => setDialog('newPair')}>
             ➕ Neues Paket
           </KnsButton>
-          <KnsButton size="l" onClick={() => setDialog('apkgImport')}>
-            📦 Anki-Paket einlesen
+          <KnsButton size="l" onClick={() => setDialog('learnImport')}>
+            📥 Lernpaket einlesen
+          </KnsButton>
+          <KnsButton size="l" onClick={() => setDialog('learnExport')}>
+            📤 Lernpaket ausgeben
           </KnsButton>
         </div>
-        <KnsSection title="Einlesen und Ausgeben">
-          <KnsActionRow label="🧩 Fragenbank einlesen" hint="Kahoot, Blooket, Quizlet, Moodle, QTI, Respondus" action="Öffnen" onAction={() => setDialog('questionImport')} />
-          <KnsActionRow label="📥 Aus Anki-Text importieren" hint="Text oder CSV einfügen bzw. Datei wählen" action="Öffnen" onAction={() => setDialog('textImport')} />
-          <KnsActionRow label="📤 Als Anki-Text oder Paket ausgeben" action="Öffnen" onAction={() => setDialog('textExport')} />
+        <KnsSection title="Weitere Werkzeuge">
           <KnsLinkRow label="✏️ Notizen und Notiztypen bearbeiten" href={paths.collection(OWN)} />
           <KnsActionRow label="🎴 Spielkarten-Vorlagen für Anki" hint="Offizielle Kartensätze als Anki-Paket" action="Öffnen" onAction={() => setDialog('templates')} />
           <KnsActionRow label="🤖 Karten mit einer KI erzeugen" action="Öffnen" onAction={() => setDialog('ai')} />
@@ -196,10 +198,9 @@ export function ConsoleMyPacks() {
         />
       )}
       {dialog && typeof dialog === 'object' && 'apkg' in dialog && <ApkgActions pack={dialog.apkg} onClose={close} onChanged={refresh} onNote={setNote} />}
-      {dialog === 'apkgImport' && <ApkgImportDialog onClose={() => (close(), refresh())} />}
-      {dialog === 'questionImport' && <ConsoleQuestionImport onClose={() => (close(), refresh())} />}
-      {dialog === 'textImport' && <ConsoleTextImport onClose={() => (close(), refresh())} />}
-      {dialog === 'textExport' && <ConsoleTextExport onClose={close} />}
+      {dialog === 'learnImport' && <ConsoleLearnImport onClose={close} onPick={(picked) => setDialog({ imported: picked })} />}
+      {dialog && typeof dialog === 'object' && 'imported' in dialog && <ImportedDialog picked={dialog.imported} onClose={() => (close(), refresh())} onTable={(file) => setDialog({ imported: { route: 'text', file } })} />}
+      {dialog === 'learnExport' && <ConsoleLearnExport onClose={close} />}
       {dialog === 'templates' && <TemplatesDialog onClose={close} />}
       {dialog === 'ai' && <AiDialog onClose={close} />}
     </ConsoleFrame>
@@ -387,8 +388,15 @@ function ApkgActions({ pack, onClose, onChanged, onNote }: { pack: PackSummary; 
   );
 }
 
+/** Der Dialog des Weges, den „Lernpaket einlesen“ gewählt hat. */
+function ImportedDialog({ picked, onClose, onTable }: { picked: PickedImport; onClose: () => void; onTable: (file: File) => void }) {
+  if (picked.route === 'apkg') return <ApkgImportDialog onClose={onClose} {...(picked.file ? { file: picked.file } : {})} />;
+  if (picked.route === 'text') return <ConsoleTextImport onClose={onClose} {...(picked.file ? { file: picked.file } : {})} />;
+  return <ConsoleQuestionImport onClose={onClose} onTable={onTable} {...(picked.file ? { file: picked.file } : {})} {...(picked.format ? { format: picked.format } : {})} />;
+}
+
 /** Anki-Paket einlesen, Muster „Schritte“: Datei wählen → Vorschau und Name → Speichern. */
-function ApkgImportDialog({ onClose }: { onClose: () => void }) {
+function ApkgImportDialog({ onClose, file: initial }: { onClose: () => void; file?: File }) {
   const input = useRef<HTMLInputElement>(null);
   const [data, setData] = useState<ApkgData | null>(null);
   const [name, setName] = useState('');
@@ -413,6 +421,10 @@ function ApkgImportDialog({ onClose }: { onClose: () => void }) {
       setBusy(false);
     }
   };
+  useEffect(() => {
+    if (initial) void pick(initial);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const learned = data ? data.cards.filter((c) => c.reps > 0 || c.type > 0).length : 0;
   const store = async () => {
     if (!data) return;
