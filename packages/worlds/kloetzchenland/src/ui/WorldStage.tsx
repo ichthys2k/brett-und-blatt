@@ -121,6 +121,7 @@ import { DEFAULT_VR_LOCOMOTION, IDLE_TELEPORT, VR_LOCOMOTION_KEY, decayVrPulse, 
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
+import type { TafelModel } from '@brett-und-blatt/hud/light';
 import {
   BoxGeometry,
   Color,
@@ -3204,6 +3205,10 @@ export interface KloetzchenWorldViewProps {
   truhe?: TruhenZustand;
   /** Ein Fenster der Web-App liegt über der Welt (Rätsel, Kasse): Steuerung ruht, Mausfang gelöst, Controller-Fokus im Fenster. */
   overlayOpen?: boolean;
+  /** Tafel des offenen Ortes für die VR-Sitzung (Zahlenschloss, Kasse; Refs #1770, #1769): beschrieben von der App, gezeichnet raumfest in Richtung des Ortes. */
+  ortTafel?: { model: TafelModel; onPress: (id: string) => void } | null;
+  /** Meldet, ob gerade eine VR-Sitzung läuft (dann zeigt die App das Fenster nicht am Bildschirm). */
+  onVrPresentingChange?: (presenting: boolean) => void;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
   /** Reaktionen des eigenen Rads für das Radialmenü (H2 #1805, Taste G). */
@@ -3283,6 +3288,8 @@ export function KloetzchenWorldView({
   onPlaceAction,
   truhe,
   overlayOpen = false,
+  ortTafel = null,
+  onVrPresentingChange,
   reaction = null,
   reactionChoices = [],
   onReactionPick,
@@ -3616,8 +3623,8 @@ export function KloetzchenWorldView({
   }, [onCreateGroupRoom, onEnterRoom, onSocialChange, zusammen]);
 
   const isHost = !code || youId === hostId;
-  // Start: `?start=` für Rundgänge, sonst der Ort vor dem Tisch (Rückkehr, D2 #1896), sonst der Startpunkt der Karte.
-  const startXZ = useMemo(() => (variant.lobby ? startFromSearch() ?? (variant.tableRooms ? peekReturnSpot(variant.id) : null) : null) ?? variant.spawn, [variant]);
+  // Start: `?start=x,z` für Rundgänge und Messungen (auch im Klötzchenland), sonst der Ort vor dem Tisch (Rückkehr, D2 #1896), sonst der Startpunkt der Karte.
+  const startXZ = useMemo(() => (variant.lobby ? startFromSearch() ?? (variant.tableRooms ? peekReturnSpot(variant.id) : null) : startFromSearch()) ?? variant.spawn, [variant]);
   useEffect(() => {
     // Der gemerkte Ort gilt für genau eine Rückkehr.
     if (variant.tableRooms) clearReturnSpot();
@@ -4082,6 +4089,10 @@ export function KloetzchenWorldView({
 
   // VR (H3 #1806): dieselben Daten als Tafeln im Raum – Fächer an der Haltehand, Anzeige-Tafel, Beutel und Reaktionen.
   const vrStore = useMemo(() => createWorldVrStore(), []);
+  const vrOn = useWorldVrPresenting(vrStore);
+  useEffect(() => {
+    onVrPresentingChange?.(vrOn);
+  }, [onVrPresentingChange, vrOn]);
   const bagSource = kreislaufBridge ? beutelContainer : BAUKASTEN;
   const xrHud = useMemo<KloetzchenXrHud>(
     () => ({
@@ -4120,8 +4131,9 @@ export function KloetzchenWorldView({
         if (kind === 'select') onSound?.('stein-setzen');
       },
       leftHanded: hudPrefs.leftHanded,
+      tafel: ortTafel && vrEgoComfort && placeHere ? { model: ortTafel.model, toward: { x: placeHere.at[0] + 0.5, z: placeHere.at[1] + 0.5 }, onPress: ortTafel.onPress } : ortTafel ? { model: ortTafel.model, onPress: ortTafel.onPress } : null,
     }),
-    [hudMode, vrEgoComfort, hotbarSlots, selectedSlot, setSelectedSlot, kreislaufBridge, goal, feed.lines, bagSource, leiste, assignSlot, hasReactions, reactionChoices, onReactionPick, bagOpen, radialOpen, onHudAction, onSound, hudPrefs.leftHanded],
+    [ortTafel, placeHere, hudMode, vrEgoComfort, hotbarSlots, selectedSlot, setSelectedSlot, kreislaufBridge, goal, feed.lines, bagSource, leiste, assignSlot, hasReactions, reactionChoices, onReactionPick, bagOpen, radialOpen, onHudAction, onSound, hudPrefs.leftHanded],
   );
 
   // Zeilen, die stehen bleiben, solange der Anlass besteht: Spieltisch in der Nähe, im Wasser, Bauvorlage in der Hand.

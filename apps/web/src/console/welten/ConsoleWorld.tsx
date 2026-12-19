@@ -522,7 +522,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         {...(tableRooms ? { tableStatus: tableStatusFor, onSitAtTable: sitAtTable } : {})}
         {...(portals.length > 0 ? { portals, onUsePortal: usePortal } : {})}
         {...(worldId === 'dorf' ? { placeInfo, onPlaceAction: placeAction } : {})}
-        {...(worldId === 'kloetzchenland' ? { placeInfo: weltOrte.auskunft, onPlaceAction: weltOrte.aktion, truhe: weltOrte.zustand, overlayOpen: weltOrte.fenster !== null } : {})}
+        {...(worldId === 'kloetzchenland' ? { placeInfo: weltOrte.auskunft, onPlaceAction: weltOrte.aktion, truhe: weltOrte.zustand, overlayOpen: weltOrte.fenster !== null, ortTafel: weltOrte.tafel, onVrPresentingChange: weltOrte.setVr } : {})}
         reaction={reaction}
         {...(info.hud ? { reactionChoices: reactions.choices, onReactionPick: reactions.pick } : {})}
         {...(voiceControl.voice ? { voice: { silenced: voiceControl.voiceState.silenced, onSilence: (id: string, on: boolean) => voiceControl.voice?.silence(id, on) } } : {})}
@@ -576,7 +576,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
           }}
         />
       )}
-      {weltOrte.fenster && (
+      {weltOrte.fenster && !weltOrte.vr && (
         <Suspense fallback={null}>
           <WeltOrtFenster fenster={weltOrte.fenster} onClose={weltOrte.schliessen} />
         </Suspense>

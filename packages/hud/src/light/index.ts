@@ -19,3 +19,4 @@ export * from './shared';
 export * from './select';
 export * from './pass';
 export * from './testing';
+export * from './tafel';

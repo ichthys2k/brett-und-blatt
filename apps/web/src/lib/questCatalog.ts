@@ -315,6 +315,9 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     giver: 'Schreiberin Eule',
     source: 'builtin',
     goals: [{ id: 'tiere', text: 'Lockt 10 Tiere auf die Stillarbeits-Wiese', match: { kind: 'animalCame', meadow: STILL_MEADOW }, target: 10 }],
+    // Belohnung: ein Fellmuster für das Begleittier des eigenen Passes (Auswahl, nichts für die Klasse als Rangliste). Gäste zählen nicht, also zahlt auch nichts an sie aus.
+    rewardChoice: true,
+    rewards: [{ kind: 'figurePart', part: 'muster:punkte' }, { kind: 'figurePart', part: 'muster:streifen' }, { kind: 'figurePart', part: 'muster:bauch' }],
   },
 ];
 

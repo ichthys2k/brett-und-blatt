@@ -41,7 +41,8 @@ describe('Belohnungsauswahl (#1665)', () => {
   it('die eingebauten Auswahlen: je drei verschiedene Teile des Ladens, ohne Überschneidung, Vertragsprüfung grün', () => {
     const choices = BUILTIN_QUESTS.filter((d) => d.rewardChoice);
     expect(choices.map((d) => d.id)).toEqual(expect.arrayContaining(['erstes-mal:partie', 'erstes-mal:sieg', 'erstes-mal:online', 'erstes-mal:schwer', 'rubrik:brett', 'rubrik:karten', 'rubrik:familie', 'rubrik:mathe']));
-    const slots = new Set([...FIGURE_PART_SLOTS.map((s) => s.key)]);
+    // Neben den Teilen der Figur gibt es die Fellmuster des Begleittiers (`muster`, Quest „Stillarbeits-Wiese“).
+    const slots = new Set([...FIGURE_PART_SLOTS.map((s) => s.key), 'muster']);
     const all: string[] = [];
     for (const def of choices) {
       expect(def.rewards).toHaveLength(3);

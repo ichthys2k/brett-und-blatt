@@ -163,11 +163,207 @@ async function shot(page, name, lookDown = 0) {
     const r = document.querySelector('[data-world-stage] canvas')?.getBoundingClientRect();
     return r ? { x: r.left, y: r.top, width: r.width, height: r.height } : null;
   });
-  await page.screenshot({ path: join(shotsDir, `${name}.png`), ...(clip ? { clip } : {}) });
+  await page.screenshot({ path: join(shotsDir, name.endsWith('.jpg') ? name : `${name}.png`), ...(name.endsWith('.jpg') ? { type: 'jpeg', quality: 85 } : {}), ...(clip ? { clip } : {}) });
   if (lookDown) {
     await page.evaluate(() => window.__iwer.quaternion.set(0, 0, 0, 1));
     await page.waitForTimeout(300);
   }
+}
+
+const SPOT = [0.18, 1.25, -0.25];
+
+/** Strahl rechts auf den Punkt `p` (Tracking-Raum) richten und eine Beschwerde-freie Pause lassen. */
+async function aimAt(page, p) {
+  await pose(page, 'right', SPOT, aimQuat([p[0] - SPOT[0], p[1] - SPOT[1], p[2] - SPOT[2]]));
+  await page.waitForTimeout(220);
+}
+
+/** Mitte des Feldes `id` der Ort-Tafel in Metern des Tracking-Raums (Tafel liegt in der x-y-Ebene, Lage `yaw`, `pitch`, Reihenfolge YXZ). */
+async function cellPoint(page, id) {
+  const t = await page.evaluate(() => window.__ortTafel ?? null);
+  if (!t) return null;
+  const c = t.cells.find((x) => x.id === id);
+  if (!c) return null;
+  const lx = c.x + c.w / 2 - t.width / 2;
+  const ly = t.height / 2 - (c.y + c.h / 2);
+  const cp = Math.cos(t.pose.pitch), sp = Math.sin(t.pose.pitch), cy = Math.cos(t.pose.yaw), sy = Math.sin(t.pose.yaw);
+  // Rx(pitch) auf (lx, ly, 0), dann Ry(yaw)
+  const x1 = lx, y1 = ly * cp, z1 = ly * sp;
+  // Die Tafel liegt im Szenenraum, der Strahl im Tracking-Raum: Versatz = Kopf im Szenenraum minus Kopf im Tracking-Raum (Tischansicht ohne Drehung).
+  const hv = await page.evaluate(() => [0, 1, 2].map((i) => window.__iwer.position.vec3[i]));
+  const off = [t.head.x - hv[0], t.head.y - hv[1], t.head.z - hv[2]];
+  return [t.pose.position[0] + x1 * cy + z1 * sy - off[0], t.pose.position[1] + y1 - off[1], t.pose.position[2] - x1 * sy + z1 * cy - off[2]];
+}
+
+/** Ein Feld der Ort-Tafel mit dem Strahl anwählen und den Abzug drücken; wirft, wenn der Strahl es nicht trifft. */
+async function pressTafel(page, id) {
+  const p = await cellPoint(page, id);
+  assert(p, `Ort-Tafel: Feld ${id} fehlt`);
+  let region = null;
+  await aimAt(page, p);
+  // Im Software-WebGL dauert ein Bild lange: bis zu 4 s auf den Treffer warten.
+  for (let i = 0; i < 16 && region !== id; i += 1) {
+    await page.waitForTimeout(250);
+    region = await page.evaluate(() => window.__hudXr.hover.find((h) => h.hand === 'right')?.region ?? null);
+  }
+  assert(region === id, `Ort-Tafel: Strahl trifft ${region} statt ${id} (Ziel ${JSON.stringify(p)}, Tafel ${JSON.stringify(await page.evaluate(() => window.__ortTafel && { pose: window.__ortTafel.pose, h: window.__ortTafel.height, texts: window.__ortTafel.cells.filter((c) => c.kind === 'text').map((c) => c.label), close: window.__ortTafel.cells.find((c) => c.id === 'close') }))})`);
+  await tap(page, 'right', 'trigger');
+}
+
+const tafelTexts = (page) => page.evaluate(() => (window.__ortTafel?.cells ?? []).filter((c) => c.kind === 'text' || c.kind === 'field').map((c) => c.label));
+const euros = (text) => [...text.matchAll(/(\d+),(\d{2}) €/g)].map((m) => Number(m[1]) * 100 + Number(m[2]));
+
+/** Sucht mit dem Strahl über das Blickfeld, bis ein Bereich mit `test` getroffen wird (z. B. der Knopf im Ereignisband). */
+async function scanFor(page, test) {
+  // Erst der Bereich, in dem die Anzeige-Tafel liegt (Ich-Ansicht: rechts, leicht unter der Augenlinie), dann das ganze Feld.
+  for (const [p0, p1, ps, s0, s1, ss] of [[-8, 24, 4, -5, 40, 4], [-10, 45, 6, -45, 45, 7]]) {
+    for (let pitch = p0; pitch <= p1; pitch += ps) {
+      for (let side = s0; side <= s1; side += ss) {
+        const a = (pitch * Math.PI) / 180, b = (side * Math.PI) / 180;
+        await aimAt(page, [SPOT[0] + Math.sin(b) * Math.cos(a) * 1.2, 1.6 - Math.sin(a) * 1.2, SPOT[2] - Math.cos(b) * Math.cos(a) * 1.2]);
+        await page.waitForTimeout(80);
+        const region = await page.evaluate(() => window.__hudXr.hover.find((h) => h.hand === 'right')?.region ?? null);
+        if (region && test(region)) return region;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Rätsel-Truhe und Brezelstand in VR (Refs #1770, #1769): Start neben der Truhe, Knopf im Ereignisband, Tafel erscheint raumfest;
+ * Zahlenschloss bedienen (falsche Antwort, Schloss, Rädchen) und am Stand eine Kundin ganz bedienen (Summe, Wechselgeld aus Münzen
+ * und Scheinen). Gemessen wird das HUD mit offener Tafel.
+ */
+async function orteInVr(browser, base, ego) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  await page.addInitScript(() => Object.defineProperty(navigator, 'xr', { value: undefined, writable: true, configurable: true }));
+  await page.addInitScript({ path: iwerPath });
+  await page.addInitScript(() => {
+    const device = new window.IWER.XRDevice(window.IWER.metaQuest3);
+    device.installRuntime();
+    window.__iwer = device;
+  });
+  const out = { ego, errors };
+  const open = async (start, aktionPattern) => {
+    await page.goto(`${base}#/welt/kloetzchenland?start=${start}`);
+    await page.reload();
+    await page.locator('[data-world-stage="kloetzchenland"] canvas').waitFor({ timeout: 30_000 });
+    await page.waitForFunction(() => (window.__worldContext?.tick ?? 0) > 5, null, { timeout: 30_000 });
+    await page.locator('[data-world-vr="bereit"]').click();
+    await page.waitForFunction(() => window.__hudXr?.presenting === true, null, { timeout: 30_000 });
+    // Seit #1974 beginnt die Sitzung in der Ich-Ansicht; das Diorama (Tisch) schaltet der Knopf „VR-Ego: Komfort“ ein.
+    if (!ego) await page.locator('[data-action="vr-ego-comfort"]').dispatchEvent('click');
+    await page.waitForFunction((want) => window.__hudXr?.view === want, ego ? 'ego' : 'diorama', { timeout: 5_000 });
+    await pose(page, 'left', [-0.2, 0.8, -0.2], [0, 0, 0, 1]);
+    await page.waitForTimeout(2500);
+    const region = await scanFor(page, (r) => aktionPattern.test(r));
+    if (!region) await shot(page, `fehler-orte-${ego ? 'ego' : 'dio'}`);
+    assert(region, `Orte (${start}): Knopf im Ereignisband nicht gefunden`);
+    await tap(page, 'right', 'trigger');
+    await page.waitForFunction(() => window.__ortTafel?.id, null, { timeout: 5_000 });
+    await page.waitForTimeout(600);
+  };
+  try {
+    // Rätsel-Truhe
+    await open('9,9', /^ort:\d+$/);
+    await shot(page, ego ? 'vr-truhe-ego-1.jpg' : 'vr-truhe-1.jpg');
+    out.truhe = { id: await page.evaluate(() => window.__ortTafel.id), texte: await tafelTexts(page) };
+    if (ego) {
+      // Ich-Ansicht: der Bezugsraum wird mit der Figur gedreht; hier nur Lage und HUD messen, bedient wird am Tisch.
+      out.truheHud = summarize(await sample(page, 3));
+      checkBudget('Truhe-Tafel (Ich-Ansicht)', out.truheHud);
+      return out;
+    }
+    await pressTafel(page, 'k:4');
+    await pressTafel(page, 'k:ok');
+    await page.waitForTimeout(300);
+    out.truhe.nachFalsch = await tafelTexts(page);
+    assert(out.truhe.nachFalsch.some((t) => /Noch nicht/.test(t)), 'Truhe: kein freundlicher Hinweis nach falscher Antwort');
+    await shot(page, ego ? 'vr-truhe-ego-2.jpg' : 'vr-truhe-2.jpg');
+    await pressTafel(page, 'tolock');
+    await pressTafel(page, 'w:0:up');
+    await pressTafel(page, 'w:1:down');
+    await pressTafel(page, 'open');
+    await page.waitForTimeout(300);
+    out.truhe.nachSchloss = await tafelTexts(page);
+    await shot(page, ego ? 'vr-truhe-ego-3.jpg' : 'vr-truhe-3.jpg');
+    out.truheHud = summarize(await sample(page, 3));
+    checkBudget(`Truhe-Tafel (${ego ? 'Ego' : 'Diorama'})`, out.truheHud);
+    await pressTafel(page, 'close');
+    await page.waitForFunction(() => !window.__ortTafel, null, { timeout: 3_000 });
+  } finally {
+    await context.close();
+  }
+  return out;
+}
+
+async function standInVr(browser, base) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  await page.addInitScript(() => Object.defineProperty(navigator, 'xr', { value: undefined, writable: true, configurable: true }));
+  await page.addInitScript({ path: iwerPath });
+  await page.addInitScript(() => {
+    const device = new window.IWER.XRDevice(window.IWER.metaQuest3);
+    device.installRuntime();
+    window.__iwer = device;
+  });
+  const out = { errors };
+  try {
+    await page.goto(`${base}#/welt/kloetzchenland?start=17,13`);
+    await page.reload();
+    await page.locator('[data-world-stage="kloetzchenland"] canvas').waitFor({ timeout: 30_000 });
+    await page.waitForFunction(() => (window.__worldContext?.tick ?? 0) > 5, null, { timeout: 30_000 });
+    await page.locator('[data-world-vr="bereit"]').click();
+    await page.waitForFunction(() => window.__hudXr?.presenting === true, null, { timeout: 30_000 });
+    await pose(page, 'left', [-0.2, 0.8, -0.2], [0, 0, 0, 1]);
+    await page.waitForTimeout(2500);
+    const region = await scanFor(page, (r) => /^ort:\d+$/.test(r));
+    assert(region, 'Stand: Knopf im Ereignisband nicht gefunden');
+    await tap(page, 'right', 'trigger');
+    await page.waitForFunction(() => window.__ortTafel?.id === 'kasse', null, { timeout: 5_000 });
+    await page.waitForTimeout(600);
+    await shot(page, 'vr-stand-1.jpg');
+    const texts = await tafelTexts(page);
+    const wares = euros(texts.find((t) => /€/.test(t)) ?? '');
+    const total = wares.reduce((a, b) => a + b, 0);
+    assert(total > 0, `Stand: keine Preise gelesen (${texts.join(' | ')})`);
+    const typed = `${Math.floor(total / 100)},${String(total % 100).padStart(2, '0')}`;
+    for (const ch of typed) await pressTafel(page, `k:${ch}`);
+    await shot(page, 'vr-stand-2.jpg');
+    await pressTafel(page, 'k:ok');
+    await page.waitForTimeout(300);
+    const change = await tafelTexts(page);
+    const [, paid] = euros(change.find((t) => /zahlt/.test(t)) ?? '');
+    assert(paid > total, `Stand: kein Bezahlbetrag (${change.join(' | ')})`);
+    let rest = paid - total;
+    for (const u of [5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5, 2, 1]) {
+      while (rest >= u) {
+        await pressTafel(page, `u:${u}`);
+        rest -= u;
+      }
+    }
+    await shot(page, 'vr-stand-3.jpg');
+    out.standHud = summarize(await sample(page, 3));
+    checkBudget('Kasse-Tafel', out.standHud);
+    await pressTafel(page, 'give');
+    await page.waitForTimeout(300);
+    out.danach = await tafelTexts(page);
+    assert(out.danach.some((t) => /Danke/.test(t)), `Stand: kein Dank (${out.danach.join(' | ')})`);
+    await shot(page, 'vr-stand-4.jpg');
+    await pressTafel(page, 'next');
+    await page.waitForTimeout(300);
+    out.gespeichert = await page.evaluate(() => window.localStorage.getItem('brett-und-blatt:brezelstand'));
+    assert(JSON.parse(out.gespeichert).served === 1, `Stand: Kundschaft nicht gezählt (${out.gespeichert})`);
+  } finally {
+    await context.close();
+  }
+  return out;
 }
 
 const results = {};
@@ -229,7 +425,10 @@ try {
       await shot(page, 'kloetzchenland-handfaecher', 18);
       // Hand wieder senken (Fächer zurück an die Tischkante), dann öffnet Y links den Beutel vor dem Körper.
       await pose(page, 'left', [-0.2, 0.8, -0.2], [0, 0, 0, 1]);
-      await page.waitForFunction(() => window.__hudXr?.handBar === 'diorama-edge', null, { timeout: 5_000 });
+      await page.waitForFunction(() => window.__hudXr?.handBar !== 'hand', null, { timeout: 5_000 }).catch(async (e) => {
+        console.error('Zustand:', await page.evaluate(() => ({ ...window.__hudXr, hud: undefined })));
+        throw e;
+      });
       await tap(page, 'left', 'y-button');
       await page.waitForFunction(() => window.__hudXr?.open === 'bag', null, { timeout: 5_000 });
       await page.waitForTimeout(600);
@@ -271,6 +470,9 @@ try {
     assert(errors.length === 0, `${world}: Fehler ${errors.join(' | ')}`);
     results[world] = result;
     await context.close();
+  }
+  if (worlds.includes('kloetzchenland') && !args.includes('--ohne-orte')) {
+    results.orte = { diorama: await orteInVr(browser, base, false), ego: await orteInVr(browser, base, true), stand: await standInVr(browser, base) };
   }
   const out = { gemessen: new Date().toISOString(), ansicht: 'Quest-3-Nachbau (IWER), Software-WebGL', grenzen: { hud: HUD_BUDGET, welt: PERF_BUDGET }, welten: results };
   console.log(JSON.stringify(out, null, 2));
