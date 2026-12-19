@@ -1,6 +1,6 @@
 /**
- * Controller-Probe der Antwort-Werkzeuge (#1811): bedient jedes der sieben Werkzeuge (schriftlich rechnen, Stellenwert, Zahlenstrahl, Malkreuz,
- * Waage, Gerade, Kasse) auf der Schauseite `#/bausteine` → „Rechnen“ nur mit Tasten eines nachgebauten Controllers (Steuerkreuz und A, die
+ * Controller-Probe der Antwort-Werkzeuge (#1811): bedient jedes der neun Werkzeuge (schriftlich rechnen, Stellenwert, Zahlenstrahl, Malkreuz,
+ * Waage, Gerade, Kasse, Algebra-Kacheln, Termumformen) auf der Schauseite `#/bausteine` → „Rechnen“ nur mit Tasten eines nachgebauten Controllers (Steuerkreuz und A, die
  * Bildschirmtastatur für Eingabefelder) bis zur richtigen Abgabe. Nur die Aufgabe wird mit der Maus gewählt; alles danach geht per Controller.
  * Nach `corepack pnpm build`:
  *
@@ -410,6 +410,95 @@ try {
     });
   }
 
+  // --- Algebra-Kacheln (#1972): legen, Nullpaare, Rechteck, Gleichung; nur Steuerkreuz und A ---
+  await scenario('kacheln: Term legen und zusammenfassen', async () => {
+    await openRechnen();
+    await choose('Term legen und zusammenfassen');
+    await wake('.bub-ak-supply');
+    // 2x + 3 − x + 1: zwei x, vier Einsen, ein negatives x
+    for (const label of ['positive x-Kachel', 'positive x-Kachel', 'positive 1-Kachel', 'positive 1-Kachel', 'positive 1-Kachel', 'negative x-Kachel', 'positive 1-Kachel']) {
+      await padClick(sel('.bub-ak-supply', `${label} dazulegen`), label);
+    }
+    // Nullpaar antippen: erst eine positive, dann die negative x-Kachel
+    await padClick('.bub-ak-area .bub-ak-tile[data-kind="x"][aria-label^="positive"]', 'positive x-Kachel');
+    await padClick('.bub-ak-area .bub-ak-tile[data-kind="x"][aria-label^="negative"]', 'negative x-Kachel');
+    await page.waitForSelector('.bub-ak-area .bub-ak-tile[data-kind="x"][aria-label^="negative"]', { state: 'detached', timeout: 3000 });
+    await padClick('.bub-ak-actions .bub-game-primary', 'Abgeben');
+    await expectAnswer(engine.answerToolResult(engine.parseAnswerTool('kacheln(zusammenfassen; 2; 3; -1; 1; 1)')));
+  });
+
+  for (const [label, spec] of [['Rechteck (x + 2)(x + 3)', 'kacheln(ausmultiplizieren; 2; 3; 1)'], ['Rechteck (x − 2)(x + 3)', 'kacheln(ausmultiplizieren; -2; 3; 0)']]) {
+    await scenario(`kacheln: ${label}`, async () => {
+      await openRechnen();
+      await choose(label);
+      await wake('.bub-ak-supply');
+      const tool = engine.parseAnswerTool(spec);
+      const layout = engine.rectLayout(tool.task);
+      let pick = null;
+      for (let r = 0; r < layout.rows.length; r++) {
+        for (let c = 0; c < layout.cols.length; c++) {
+          const want = engine.expectedTile(layout, r, c);
+          const name = engine.tileName(want.kind, want.neg);
+          if (pick !== name) await padClick(sel('.bub-ak-supply', `${name} wählen`), `${name} wählen`);
+          pick = name;
+          await padClick(sel('.bub-ak-slot', `Feld Zeile ${r + 1}, Spalte ${c + 1}: leer, Kachel hinlegen`), `Feld ${r + 1}/${c + 1}`);
+        }
+      }
+      if (tool.task.a < 0) {
+        await padClick('.bub-ak-actions button[aria-label="Nullpaare entfernen"]', 'Nullpaare entfernen');
+        await page.waitForTimeout(700);
+      }
+      await padClick('.bub-ak-actions .bub-game-primary', 'Abgeben');
+      await expectAnswer(engine.answerToolResult(tool));
+    });
+  }
+
+  await scenario('kacheln: Gleichung 3x + 2 = x + 8', async () => {
+    await openRechnen();
+    await choose('Gleichung mit Kacheln');
+    await wake('.bub-ak-supply');
+    for (const label of ['negative x-Kachel', 'negative 1-Kachel', 'negative 1-Kachel']) await padClick(sel('.bub-ak-supply', `${label} auf beiden Seiten dazulegen`), label);
+    await padClick('.bub-ak-actions button[aria-label="Nullpaare entfernen"]', 'Nullpaare entfernen');
+    await page.waitForTimeout(700);
+    await padClick('.bub-ak-actions button[aria-label="In Gruppen teilen"]', 'In Gruppen teilen');
+    await padClick('.bub-ak-actions .bub-game-primary', 'Abgeben');
+    await expectAnswer(engine.answerToolResult(engine.parseAnswerTool('kacheln(gleichung; 3; 2; 1; 8)')));
+  });
+
+  // --- Termumformen (#1972): Zeilen über die Zeichenreihe, falsche Zeile wird markiert ---
+  const KEY_NAMES = { '+': 'plus', '−': 'minus', '-': 'minus', '·': 'mal', ':': 'geteilt', '(': 'Klammer auf', ')': 'Klammer zu', '=': 'gleich', '²': 'hoch 2', '|': 'Strich, danach die Umformung', ',': 'Komma' };
+  const typeKeys = async (text) => {
+    for (const ch of text.replace(/\s/g, '')) await padClick(sel('.bub-um-key', KEY_NAMES[ch] ?? ch), `Taste ${ch}`);
+  };
+  /** Eine Zeile (bei Gleichungen mit „|“ und der Umformung) über die Zeichenreihe, dann prüfen. */
+  const writeLine = async (line) => {
+    await typeKeys(line);
+    await padClick('.bub-um-actions button[aria-label="Zeile prüfen"]', 'Zeile prüfen');
+  };
+  await scenario('umformen: Gleichung 3x + 1 = x + 7 mit falscher Zeile', async () => {
+    await openRechnen();
+    await choose('Umformen: Gleichung');
+    await wake('.bub-um-key');
+    await writeLine('2x+1=7|-x');
+    await writeLine('2x=5|-1'); // falsch
+    await page.waitForSelector('.bub-um-line[data-bad] .bub-um-hint', { timeout: 3000 });
+    await padClick('.bub-um-actions button[aria-label="Letzte Zeile löschen"]', 'Letzte Zeile löschen');
+    // Das Feld behält die falsche Zeile zum Verbessern: sieben Tasten (2, x, =, 5, |, −, 1) wieder löschen.
+    for (let i = 0; i < 7; i++) await padClick(sel('.bub-um-key', 'Zeichen löschen'), 'Zeichen löschen');
+    await writeLine('2x=6|-1');
+    await writeLine('x=3|:2');
+    await padClick('.bub-um-actions .bub-game-primary', 'Abgeben');
+    await expectAnswer(engine.answerToolResult(engine.parseAnswerTool('umformen(gleichung; 3; 1; 1; 7)')));
+  });
+  await scenario('umformen: Term 2x + 3 − x + 1', async () => {
+    await openRechnen();
+    await choose('Umformen: zusammenfassen');
+    await wake('.bub-um-key');
+    await writeLine('x+4');
+    await padClick('.bub-um-actions .bub-game-primary', 'Abgeben');
+    await expectAnswer(engine.answerToolResult(engine.parseAnswerTool('umformen(zusammenfassen; 2; 3; -1; 1; 1)')));
+  });
+
   if (errors.length) failures.push(`Seitenfehler: ${errors.slice(0, 3).join(' | ')}`);
 } finally {
   await browser.close();
@@ -422,4 +511,4 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log('\nAlle sieben Werkzeuge sind mit Steuerkreuz und A lösbar.');
+console.log('\nAlle neun Werkzeuge sind mit Steuerkreuz und A lösbar.');
