@@ -1,0 +1,107 @@
+import { hashVoxelSeed, hoehlenfundAt, type VoxelBiome } from '@brett-und-blatt/welt3d/light';
+import type { ItemKey } from './hud';
+
+/*
+ * Landschaften im Klötzchenland (Welten-Ausbau 3.F, #1847): Schalter für neue Welten der Generator-Version 2 und die
+ * Höhlenfunde. Ein Höhlenfund ist eine Kiste mit **festem** Inhalt je Biom – kein Zufall, keine Seltenheit, für jeden
+ * Spieler gleich. Jeder Spieler nimmt ihn einmal; was schon genommen ist, merkt sich das Gerät (lokale Merkliste, keine
+ * Daten an den Server). Rein bis auf die zwei kleinen localStorage-Zugriffe.
+ */
+
+/**
+ * Neue Welten mit Landschaften (Biome, Fundorte): an mit `?landschaften=1` (Adresse oder Hash) oder gespeichert `1`
+ * unter `brett-und-blatt:landschaften`. Bestehende Welten behalten ihre Version immer.
+ */
+export const LANDSCHAFTEN_SWITCH_KEY = 'brett-und-blatt:landschaften';
+
+export function landschaftenEnabled(
+  search: string = typeof location !== 'undefined' ? location.search + location.hash : '',
+  stored?: string | null,
+): boolean {
+  const q = /[?&]landschaften=([^&#]*)/.exec(search)?.[1];
+  if (q === '1' || q === 'an') return true;
+  if (q === '0' || q === 'aus') return false;
+  if (stored !== undefined) return stored === '1';
+  try {
+    return globalThis.localStorage?.getItem(LANDSCHAFTEN_SWITCH_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Fester Inhalt eines Höhlenfunds je Biom. */
+export const FUND_INHALT: Readonly<Record<VoxelBiome, readonly { item: ItemKey; count: number }[]>> = {
+  wiese: [
+    { item: 'glas', count: 4 },
+    { item: 'leuchtstein', count: 2 },
+  ],
+  wald: [
+    { item: 'planken', count: 6 },
+    { item: 'leuchtstein', count: 2 },
+  ],
+  wueste: [
+    { item: 'kaktus', count: 3 },
+    { item: 'glas', count: 4 },
+  ],
+  schnee: [
+    { item: 'eis', count: 4 },
+    { item: 'leuchtstein', count: 2 },
+  ],
+  sumpf: [
+    { item: 'gluehpilz', count: 3 },
+    { item: 'pilz', count: 2 },
+  ],
+};
+
+/** Schlüssel eines Fundorts in der Merkliste: Welt (Seed) und Ort. */
+export const fundKey = (seed: string, pos: readonly [number, number, number]): string => `${seed}|${pos[0]},${pos[1]},${pos[2]}`;
+
+/**
+ * Höhlenfund an der Kisten-Stelle `pos` einer Welt der Version 2, sonst `null`. Gilt nur, solange dort noch der Kisten-
+ * block steht (die Bühne fragt beim Öffnen einer Kiste).
+ */
+export function fundAt(doc: { seed: string; gen?: 2 }, pos: readonly [number, number, number]): { key: string; biome: VoxelBiome; stacks: readonly { item: ItemKey; count: number }[] } | null {
+  if (doc.gen !== 2) return null;
+  const found = hoehlenfundAt(pos[0], pos[1], pos[2], hashVoxelSeed(doc.seed));
+  return found ? { key: fundKey(doc.seed, pos), biome: found.biome, stacks: FUND_INHALT[found.biome] } : null;
+}
+
+/** Text der Meldung beim Fund, z. B. „Du findest: 4 Glas, 2 Leuchtstein.“ */
+export function fundText(stacks: readonly { item: ItemKey; count: number }[], names: Readonly<Record<string, string>>): string {
+  return `Du findest: ${stacks.map((s) => `${s.count} ${names[s.item] ?? s.item}`).join(', ')}.`;
+}
+
+/** Merkliste der genommenen Funde (je Gerät). */
+export const FUNDE_KEY = 'brett-und-blatt:welt:kloetzchenland:funde';
+/** Höchstens so viele Einträge; die ältesten fallen heraus (dann gibt es den Fund dort noch einmal, nichts geht verloren). */
+export const FUNDE_MAX = 512;
+
+export function parseFunde(raw: string | null): string[] {
+  try {
+    const list = raw ? (JSON.parse(raw) as unknown) : [];
+    return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string' && x.length <= 80).slice(-FUNDE_MAX) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function withFund(list: readonly string[], key: string): string[] {
+  if (list.includes(key)) return [...list];
+  return [...list, key].slice(-FUNDE_MAX);
+}
+
+export function loadFunde(): string[] {
+  try {
+    return parseFunde(globalThis.localStorage?.getItem(FUNDE_KEY) ?? null);
+  } catch {
+    return [];
+  }
+}
+
+export function saveFunde(list: readonly string[]): void {
+  try {
+    globalThis.localStorage?.setItem(FUNDE_KEY, JSON.stringify(list));
+  } catch {
+    // Speicher gesperrt: die Merkliste gilt bis zum Neuladen
+  }
+}

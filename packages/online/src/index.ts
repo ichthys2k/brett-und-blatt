@@ -25,12 +25,20 @@ export {
   WORLD_POSE_INTERVAL_MS,
   WORLD_EVENTS_PER_SECOND,
   WORLD_DELTA_MAX_CHUNK,
+  WORLD_BLOCK_ID_LIMIT,
+  WORLD_BAU_MAX_DELTAS,
+  WORLD_BLOCKS_PER_SECOND,
+  WORLD_BLOCKS_BURST,
   WORLD_PUSH_MAX_STRENGTH,
   WORLD_PUSH_MIN_INTERVAL_MS,
   WORLD_STATE_BATCH,
   WORLD_STATE_MAX_DELTAS,
   WORLD_FAR_POSE_INTERVAL_MS,
   worldEventAllowed,
+  worldKisteContainer,
+  WORLD_KISTE_SLOTS,
+  WORLD_KISTE_STACK_MAX,
+  WORLD_KISTEN_MAX,
   WORLD_NEAR_FULL_RATE,
   WORLD_INTEREST_RADIUS,
   worldPosePosition,
@@ -45,6 +53,28 @@ export {
   type RoomSnapshot,
   type ConnectionFlags,
 } from './room';
+export {
+  WORLD_CHUNKS_MAX,
+  WORLD_CHUNKS_NEARLY_FULL,
+  WORLD_CHUNK_BATCH_CHARS,
+  WORLD_CHUNK_CELLS,
+  WORLD_CHUNK_REQUEST_MAX,
+  WORLD_CHUNK_STORAGE_PREFIX,
+  WorldChunkStore,
+  decodeWorldChunk,
+  encodeWorldChunk,
+  packWorldChunkPieces,
+  parseWorldChunkKey,
+  splitWorldChunk,
+  worldCellValue,
+  worldChunkDeltas,
+  worldChunkKey,
+  worldChunkMessage,
+  worldChunkPieceCells,
+  type WorldChunkNotice,
+  type WorldChunkPiece,
+  type WorldChunkRuns,
+} from './worldChunks';
 export { serverBotRunner } from './server-bots';
 export { CLIENT_BURST, CLIENT_ID_PATTERN, CLIENT_PARAM, CLIENT_PER_SECOND, MessageBudget, WEB_BURST, WEB_PER_SECOND, accessFor, budgetFor, parseClientId, type Access } from './access';
 export { OnlineSession, extrapolateClock, seatConfigs, type OnlineSessionDeps } from './client';
@@ -67,6 +97,7 @@ export { LEAD_GRANTABLE, ORG_ROLES, ROLE_CAPABILITIES, canGrantRole, isOrgRole, 
 export { CAPABILITIES, can, roomCapabilities, tournamentCapabilities, type Capability, type TournamentRole } from './capabilities';
 export * from './classroom';
 export * from './speedrun';
+export * from './worldSlots';
 export * from './public-library';
 export * from './classgoal';
 export * from './org';

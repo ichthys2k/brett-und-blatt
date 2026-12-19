@@ -124,6 +124,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:quests',
   // Inventar der Welten (HUD H0, #1803; reist zusätzlich als Pass-Block `inventar`).
   'brett-und-blatt:inventar',
+  // Geheimnis der Welt-Plätze auf dem Server (#1850): reist mit dem Pass, sonst fände ein anderes Gerät seine Welten nicht.
+  'brett-und-blatt:welten-plaetze',
 ] as const;
 export const SCOPED_PREFIXES = ['brett-und-blatt:einstellungen:'] as const;
 

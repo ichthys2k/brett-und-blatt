@@ -29,6 +29,7 @@ import {
   WORLD_POSE_MAX,
   WORLD_STATE_BATCH,
   WORLD_STATE_MAX_DELTAS,
+  decodeWorldChunk,
   parseClientMessage,
   worldPosePosition,
   type ClientMessage,
@@ -1937,11 +1938,11 @@ describe('Posen nur an Nahe in Welt-Räumen (#1670)', () => {
     expect(sent).toBeGreaterThanOrEqual(3);
   });
 
-  it('schickt an alle, solange die Lage unbekannt ist', () => {
+  it('verwirft unlesbare oder zu kurze Pakete (SRV-B-13)', () => {
     const { clients } = worldRoom(['anna', 'ben']);
     const [anna, ben] = clients as [Client, Client];
     anna.send({ type: 'worldPose', packet: 'kein-json-paket' });
-    expect(count(ben)).toBe(1);
+    expect(count(ben)).toBe(0);
   });
 });
 
@@ -2050,7 +2051,7 @@ describe('Weltstand im Raum (#1672)', () => {
     expect(events(ben).length).toBe(0);
   });
 
-  it('merkt sich Neustart und Rechte, hält höchstens 2048 und überlebt die Wiederherstellung', () => {
+  it('merkt sich Neustart und Rechte, hält alle Änderungen je Chunk und überlebt die Wiederherstellung', () => {
     const { env, anna, annaId, events } = setup3();
     anna.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 1, p: { type: 'reset', by: annaId, seed: 'neu' } }) });
     anna.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 2, p: { type: 'setRights', by: annaId, allowGuestsBuild: false } }) });
@@ -2061,9 +2062,13 @@ describe('Weltstand im Raum (#1672)', () => {
     const snap = JSON.parse(JSON.stringify(env.room.snapshot()));
     expect(snap.worldState.seed).toBe('neu');
     expect(snap.worldState.allowGuests).toBe(false);
-    expect(snap.worldState.deltas.length).toBe(WORLD_STATE_MAX_DELTAS);
+    // Seit WA-I1 (#1844) geht nichts mehr verloren: alle Zellen stehen im Chunk-Abbild.
+    const cells = (st: { chunks?: Record<string, number[]> } | undefined) => Object.values(st?.chunks ?? {}).reduce((n, r) => n + (decodeWorldChunk(r)?.size ?? 0), 0);
+    expect(snap.worldState.deltas).toBeUndefined();
+    // (Eine Änderung fällt der Rate von 10 Ereignissen je Sekunde neben Neustart und Rechten zum Opfer.)
+    expect(cells(snap.worldState)).toBe(WORLD_STATE_MAX_DELTAS + 19);
     const restored = Room.restore(snap, env.deps);
-    expect(restored.snapshot().worldState?.deltas.length).toBe(WORLD_STATE_MAX_DELTAS);
+    expect(cells(restored.snapshot().worldState)).toBe(WORLD_STATE_MAX_DELTAS + 19);
     void events;
   });
 
@@ -2156,20 +2161,33 @@ describe('Echtzeit-Welten / WorldNet (#1616)', () => {
     expect(ben.all().filter((m) => m.type === 'worldPose').map((m) => m.packet)).toEqual(['p1', 'p3']);
 
     // worldEvent: gezielt vs. Broadcast und Limit pro Sekunde.
-    anna.send({ type: 'worldEvent', payload: 'nur-cara', to: caraId });
-    expect(cara.all().filter((m) => m.type === 'worldEvent').map((m) => m.payload)).toEqual(['nur-cara']);
+    anna.send({ type: 'worldEvent', payload: '{"k":"m","n":"nur-cara"}', to: caraId });
+    expect(cara.all().filter((m) => m.type === 'worldEvent').map((m) => m.payload)).toEqual(['{"k":"m","n":"nur-cara"}']);
     expect(ben.all().filter((m) => m.type === 'worldEvent')).toEqual([]);
 
     for (let i = 0; i < WORLD_EVENTS_PER_SECOND + 3; i += 1) {
-      anna.send({ type: 'worldEvent', payload: `ev-${i}`, to: benId });
+      anna.send({ type: 'worldEvent', payload: `{"k":"m","n":${i}}`, to: benId });
     }
     // 1 Event an Cara + (WORLD_EVENTS_PER_SECOND - 1) Events an Ben im selben 1-s-Fenster.
     expect(ben.all().filter((m) => m.type === 'worldEvent')).toHaveLength(WORLD_EVENTS_PER_SECOND - 1);
 
     env.advance(1000);
-    anna.send({ type: 'worldEvent', payload: 'nach-pause' });
-    expect(ben.last('worldEvent')?.payload).toBe('nach-pause');
-    expect(cara.last('worldEvent')?.payload).toBe('nach-pause');
+    anna.send({ type: 'worldEvent', payload: '{"k":"m","n":"nach-pause"}' });
+    expect(ben.last('worldEvent')?.payload).toBe('{"k":"m","n":"nach-pause"}');
+    expect(cara.last('worldEvent')?.payload).toBe('{"k":"m","n":"nach-pause"}');
+  });
+
+  it('prüft Ereignisse auch in gewöhnlichen Räumen mit Welt (SRV-B-19)', () => {
+    const env = setup();
+    const anna = env.client('anna');
+    const ben = env.client('ben');
+    [anna, ben].forEach((c) => c.hello());
+    [anna, ben].forEach((c) => c.send({ type: 'world', on: true }));
+    anna.send({ type: 'worldEvent', payload: 'kein-json' });
+    anna.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'c', p: [0, 0, 0] }) });
+    expect(ben.all().filter((m) => m.type === 'worldEvent')).toHaveLength(0);
+    anna.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'm', n: 1 }) });
+    expect(ben.all().filter((m) => m.type === 'worldEvent')).toHaveLength(1);
   });
 
   it('lehnt ungültige worldPose/worldEvent-Nachrichten ab und schützt in der Taverne vor Gemeldeten', () => {

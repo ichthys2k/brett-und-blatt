@@ -3,6 +3,7 @@ import { DAY_LENGTH_MS, DaySync, dayPhase, isDayPhase } from '../src/tageszeit';
 import { EMOTE_ANIM_MS, RemoteEmotes } from '../src/emotes';
 import { applyKloetzchenEvent, isValidKloetzchenEvent } from '../src/net';
 import { createStarterKloetzchenDoc } from '../src/storage';
+import { WetterSync } from '../src/wetter';
 
 describe('Tageszeit vom Host (#1714)', () => {
   it('ohne Nachricht gilt die Uhr wie bisher (Solo)', () => {
@@ -86,5 +87,30 @@ describe('Emote-Animation fremder Figuren (#1714)', () => {
     expect(r.actionFor('a', 600)).toBe('zeigen');
     r.forget('a');
     expect(r.actionFor('a', 600)).toBeNull();
+  });
+});
+
+describe('Wetteruhr vom Host (3.H, #1849)', () => {
+  it('Ereignis „wetter“ gilt nur vom Host, nur mit gültiger Uhr, und ändert das Dokument nicht', () => {
+    const ev = { type: 'wetter', uhr: 1_800_000_000_000, by: 'h' } as const;
+    expect(isValidKloetzchenEvent(ev, 'h', 'h', true)).toBe(true);
+    expect(isValidKloetzchenEvent({ ...ev, by: 'g' }, 'g', 'h', true)).toBe(false);
+    expect(isValidKloetzchenEvent(ev, 'h', null, true)).toBe(true);
+    expect(isValidKloetzchenEvent({ ...ev, uhr: -5 }, 'h', 'h', true)).toBe(false);
+    expect(isValidKloetzchenEvent({ ...ev, uhr: 'x' }, 'h', 'h', true)).toBe(false);
+    expect(isValidKloetzchenEvent({ ...ev, uhr: Infinity }, 'h', 'h', true)).toBe(false);
+    expect(isValidKloetzchenEvent({ ...ev, by: 'x' }, 'h', 'h', true)).toBe(false);
+    const doc = createStarterKloetzchenDoc('s');
+    expect(applyKloetzchenEvent(doc, ev, 'h')).toBe(doc);
+  });
+
+  it('Nachzügler bekommt dieselbe Wetteruhr wie alle anderen', () => {
+    const host = new WetterSync();
+    const a = new WetterSync();
+    const late = new WetterSync();
+    const t = 9_000_000;
+    a.receive(host.uhr(t), t + 111);
+    late.receive(host.uhr(t + 60_000), t + 60_000 + 999);
+    expect(late.uhr(t + 90_000 + 999)).toBe(a.uhr(t + 90_000 + 111));
   });
 });

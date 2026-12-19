@@ -24,7 +24,9 @@ import {
   type SharedState,
   type SharedSync,
 } from '@brett-und-blatt/hud/light';
-import { BEUTEL_ID, KISTE_ID, KLOETZCHEN_HUD, KLOETZCHEN_ITEMS } from './hud';
+import { BEUTEL_ID, KISTE_ID, KISTENBLOCK_ID, KISTENBLOCK_SIZE, KLOETZCHEN_HUD, KLOETZCHEN_ITEMS } from './hud';
+
+import { KISTEN_STACK_MAX } from './kisten';
 import type { Beutel } from './kreislauf';
 
 /*
@@ -39,8 +41,13 @@ import type { Beutel } from './kreislauf';
 
 export const KISTE_STORAGE_KEY = 'brett-und-blatt:welt:kloetzchenland:kiste';
 
-/** Netz-Ereignisse der Kiste (Teil von `KloetzchenNetEvent`). */
-export type KisteNetEvent = { type: 'kiste-zug'; msg: PeerIntent; by: string } | { type: 'kiste'; sync: SharedSync; by: string };
+/** Ort einer Kiste als Block (3.C, #1843): Weltkoordinaten der Zelle. Fehlt er, ist es die gemeinsame Kiste des Raums (H4). */
+export type KistePos = readonly [number, number, number];
+
+/** Netz-Ereignisse der Kiste (Teil von `KloetzchenNetEvent`); mit `pos` gehören sie zu der Kiste an diesem Ort. */
+export type KisteNetEvent =
+  | { type: 'kiste-zug'; msg: PeerIntent; by: string; pos?: KistePos }
+  | { type: 'kiste'; sync: SharedSync; by: string; pos?: KistePos };
 
 /** Was die Kiste vom Transport braucht (`MeshHostTransport` erfüllt das). */
 export interface KisteTransport {
@@ -59,24 +66,38 @@ export interface KisteDiagnostics {
   confirmedRev: number;
 }
 
-export function emptyKiste(): Container {
-  const def = KLOETZCHEN_HUD.containers.find((c) => c.id === KISTE_ID)!;
+export function emptyKiste(id: string = KISTE_ID): Container {
+  const def = KLOETZCHEN_HUD.containers.find((c) => c.id === id)!;
   return createContainer(def, { kind: 'world' });
 }
 
-export function parseStoredKiste(raw: string | null | undefined): SharedState {
-  const fresh = createSharedState({ [KISTE_ID]: emptyKiste() });
+/** Geteilter Stand mit nur diesem einen Behälter (die gemeinsame Kiste oder die Kiste an einem Ort). */
+export function sharedStateOf(container: Container): SharedState {
+  return createSharedState({ [container.id]: container });
+}
+
+export function parseStoredKiste(raw: string | null | undefined, id: string = KISTE_ID): SharedState {
+  const fresh = createSharedState({ [id]: emptyKiste(id) });
   if (!raw) return fresh;
   try {
     const parsed = JSON.parse(raw) as unknown;
-    const state = { containers: { [KISTE_ID]: parsed }, seen: {}, acks: {} };
-    return isValidSharedState(KLOETZCHEN_HUD, state) ? (state as SharedState) : fresh;
+    const state = { containers: { [id]: parsed }, seen: {}, acks: {} };
+    return isValidSharedState(KLOETZCHEN_HUD, state, [id]) ? (state as SharedState) : fresh;
   } catch {
     return fresh;
   }
 }
 
+/** Ein Ort aus dem Netz: drei ganze Zahlen im Weltraum (waagerecht ±1024, Höhe 0..64). */
+export function isKistePos(v: unknown): v is KistePos {
+  const int = (n: unknown, min: number, max: number): boolean => typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max;
+  return Array.isArray(v) && v.length === 3 && int(v[0], -1024, 1024) && int(v[1], 0, 64) && int(v[2], -1024, 1024);
+}
+
 export function isValidKisteEvent(ev: Record<string, unknown>, senderId: string, hostMemberId: string | null): boolean {
+  // Mit `pos`: Kiste als Block (nur der Behälter `kistenblock`, 9 Plätze, je Platz höchstens 99); ohne: die gemeinsame Kiste.
+  const id = ev.pos === undefined ? KISTE_ID : KISTENBLOCK_ID;
+  if (ev.pos !== undefined && !isKistePos(ev.pos)) return false;
   if (ev.type === 'kiste-zug') {
     // Die genaue Prüfung (`validateIntentFromPeer`) macht die Raumleitung beim Anwenden.
     return typeof ev.msg === 'object' && ev.msg !== null && !Array.isArray(ev.msg);
@@ -84,9 +105,17 @@ export function isValidKisteEvent(ev: Record<string, unknown>, senderId: string,
   if (ev.type === 'kiste') {
     if (hostMemberId !== null && senderId !== hostMemberId) return false;
     const sync = ev.sync as Record<string, unknown> | null;
-    return typeof sync === 'object' && sync !== null && isValidSharedState(KLOETZCHEN_HUD, sync.state);
+    if (typeof sync !== 'object' || sync === null || !isValidSharedState(KLOETZCHEN_HUD, sync.state, [id])) return false;
+    return ev.pos === undefined || kistenStateWithinLimits(sync.state as SharedState);
   }
   return false;
+}
+
+/** Ein Kistenstand hält nur den Behälter `kistenblock` mit höchstens 9 Plätzen und je Platz höchstens 99. */
+export function kistenStateWithinLimits(state: SharedState): boolean {
+  const ids = Object.keys(state.containers);
+  const c = state.containers[KISTENBLOCK_ID];
+  return ids.length === 1 && Boolean(c) && c!.slots.length <= KISTENBLOCK_SIZE && c!.slots.every((s) => s === null || (s.count >= 1 && s.count <= KISTEN_STACK_MAX));
 }
 
 /** Ergebnis eines eigenen Wunsches: neuer Beutel (ohne Mitgebrachtes) bzw. Ablehnung. */
@@ -111,6 +140,10 @@ export interface KisteNet {
 }
 
 export interface KisteNetOptions {
+  /** Behälter dieser Kiste: `kiste` (gemeinsame Kiste, Standard) oder `kistenblock` mit `pos` (Kiste als Block). */
+  containerId?: string;
+  /** Ort der Kiste als Block; alle ausgehenden Ereignisse tragen ihn. */
+  pos?: KistePos;
   /** Ratenbremse der Raumleitung je Gast (`WorldMessageBudget`). */
   budget?: IntentBudget;
   load?: () => string | null;
@@ -119,6 +152,8 @@ export interface KisteNetOptions {
 }
 
 export function createKisteNet(options: KisteNetOptions = {}): KisteNet {
+  const cid = options.containerId ?? KISTE_ID;
+  const posField = options.pos ? { pos: options.pos } : {};
   const now = options.now ?? (() => Date.now());
   const listeners = new Set<() => void>();
   let transport: KisteTransport | null = null;
@@ -128,19 +163,19 @@ export function createKisteNet(options: KisteNetOptions = {}): KisteNet {
 
   const emit = () => {
     const state = host ?? (client ? predictShared(client, KLOETZCHEN_ITEMS, KLOETZCHEN_HUD) : null);
-    cachedView = state?.containers[KISTE_ID] ?? null;
+    cachedView = state?.containers[cid] ?? null;
     for (const l of listeners) l();
   };
   const persist = () => {
-    if (host && options.save) options.save(JSON.stringify(host.containers[KISTE_ID]));
+    if (host && options.save) options.save(JSON.stringify(host.containers[cid]));
   };
   const broadcast = (sync: SharedSync) => {
     if (!transport) return;
-    transport.sendEvent({ type: 'kiste', sync, by: transport.localMemberId });
+    transport.sendEvent({ type: 'kiste', sync, by: transport.localMemberId, ...posField });
   };
   const becomeHost = () => {
     // Neue Raumleitung: der zuletzt bestätigte Stand gilt (bei der ersten Raumleitung der gespeicherte).
-    const base = client?.confirmed ?? parseStoredKiste(options.load?.() ?? null);
+    const base = client?.confirmed ?? parseStoredKiste(options.load?.() ?? null, cid);
     const pending = client?.pending ?? [];
     host = base;
     client = null;
@@ -154,7 +189,7 @@ export function createKisteNet(options: KisteNetOptions = {}): KisteNet {
     broadcast({ state: host });
   };
   const becomeGuest = () => {
-    client = createSharedClient(host ?? client?.confirmed ?? createSharedState({ [KISTE_ID]: emptyKiste() }));
+    client = createSharedClient(host ?? client?.confirmed ?? createSharedState({ [cid]: emptyKiste(cid) }));
     host = null;
   };
 
@@ -181,7 +216,7 @@ export function createKisteNet(options: KisteNetOptions = {}): KisteNet {
       else if (!transport.isHost && client) {
         // Neue Raumleitung: offene Umschläge gleich an sie schicken (gleiche Nummer, doppelt wirkt nichts).
         const target = transport.hostMemberId;
-        if (target) for (const p of client.pending) transport.sendEventTo(target, { type: 'kiste-zug', msg: p.msg, by: transport.localMemberId });
+        if (target) for (const p of client.pending) transport.sendEventTo(target, { type: 'kiste-zug', msg: p.msg, by: transport.localMemberId, ...posField });
       }
       emit();
     },
@@ -206,7 +241,7 @@ export function createKisteNet(options: KisteNetOptions = {}): KisteNet {
     },
     snapshotState: () => host ?? undefined,
     receiveSnapshot(raw) {
-      if (!client || !isValidSharedState(KLOETZCHEN_HUD, raw)) return;
+      if (!client || !isValidSharedState(KLOETZCHEN_HUD, raw, [cid])) return;
       const r = receiveShared(client, { state: raw }, transport?.localMemberId ?? '');
       client = r.client;
       for (const ack of r.acks) if (ack.give.length > 0 || !ack.ok) net.onGive?.(ack.give, ack.ok, ack.reason);
@@ -242,7 +277,7 @@ export function createKisteNet(options: KisteNetOptions = {}): KisteNet {
       if (!('msg' in sent)) return sent;
       client = sent.client;
       const target = transport.hostMemberId;
-      if (target) transport.sendEventTo(target, { type: 'kiste-zug', msg: sent.msg, by: me });
+      if (target) transport.sendEventTo(target, { type: 'kiste-zug', msg: sent.msg, by: me, ...posField });
       emit();
       return { ok: true, beutel: left };
     },
@@ -251,7 +286,7 @@ export function createKisteNet(options: KisteNetOptions = {}): KisteNet {
       const r = resendShared(client, nowMs);
       client = r.client;
       const target = transport.hostMemberId;
-      if (target) for (const msg of r.msgs) transport.sendEventTo(target, { type: 'kiste-zug', msg, by: transport.localMemberId });
+      if (target) for (const msg of r.msgs) transport.sendEventTo(target, { type: 'kiste-zug', msg, by: transport.localMemberId, ...posField });
     },
     diagnostics() {
       const view = cachedView;
@@ -260,7 +295,7 @@ export function createKisteNet(options: KisteNetOptions = {}): KisteNet {
         rev: view?.rev ?? 0,
         slots: view ? view.slots.map((s) => (s ? { ...s } : null)) : [],
         pending: client?.pending.length ?? 0,
-        confirmedRev: (host ?? client?.confirmed)?.containers[KISTE_ID]?.rev ?? 0,
+        confirmedRev: (host ?? client?.confirmed)?.containers[cid]?.rev ?? 0,
       };
     },
   };

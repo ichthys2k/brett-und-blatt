@@ -34,6 +34,7 @@ import { PHRASE_RADIUS, isPhraseId, phraseTake } from './phrases';
 import { inSocialRange, isSocialType, socialEventValid, socialInviteTake, socialKindOf, socialRadius, socialReplyTake, SOCIAL_INVITE_TYPES } from './social';
 import { TAVERN_CAPACITY, TavernReports, tavernName } from './tavern';
 import { WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
+import { WORLD_CHUNK_STORAGE_PREFIX, WorldChunkStore, worldChunkMessage, worldChunkNoticePayload, worldChunkReplyPayload, worldChunkRequestTake } from './worldChunks';
 import type { RoomReport } from './tournament';
 import { SERIES_PAUSE_MS, forfeitSeries, newSeries, recordSeriesGame, type SeriesState } from './tournament/best-of';
 import {
@@ -123,7 +124,8 @@ export function worldPosePosition(packet: string): readonly [number, number] | n
   if (packet.length < 11 || packet.charCodeAt(0) !== 91) return null;
   try {
     const parsed: unknown = JSON.parse(packet);
-    if (!Array.isArray(parsed) || parsed.length < 4) return null;
+    // Dieselbe Mindestlänge wie `worldPoseMotion` (SRV-B-13): sonst käme eine Pose ohne Flags an der Prüfung vorbei.
+    if (!Array.isArray(parsed) || parsed.length < 10) return null;
     const x = parsed[1];
     const z = parsed[3];
     return typeof x === 'number' && typeof z === 'number' && Number.isFinite(x) && Number.isFinite(z) ? [x, z] : null;
@@ -133,16 +135,67 @@ export function worldPosePosition(packet: string): readonly [number, number] | n
 }
 /** Welt-Räume (#1671): Größte erlaubte Chunk-Koordinate (Weltrand ±32 plus Spielraum) und Höhe in Chunks. */
 export const WORLD_DELTA_MAX_CHUNK = 64;
-/** Welt-Räume (#1672): So viele Block-Änderungen hält der Raum höchstens (wie das Dokument im Client). */
+/**
+ * Welt-Räume (#1672): So viele Block-Änderungen bekommt ein Nachzügler höchstens als alte Stapel `deltas` (für Clients
+ * ohne Chunk-Anfrage). Der Raum selbst hält seit WA-I1 (#1844) alle Änderungen je Chunk (`worldChunks.ts`).
+ */
 export const WORLD_STATE_MAX_DELTAS = 2048;
 /** Welt-Räume (#1672): Größe eines Stapels beim Nachliefern (muss in eine Nachricht von 8000 Zeichen passen). */
 export const WORLD_STATE_BATCH = 250;
 /** Welt-Räume (#1672): So selten wird der Stand höchstens gespeichert. */
 export const WORLD_STATE_SAVE_MS = 5000;
 export const WORLD_DELTA_MAX_CY = 3;
+/** Welt-Räume (WA-N): Block-Kennungen unter dieser Zahl sind erlaubt (Platz der `Uint8Array`-Chunks). */
+export const WORLD_BLOCK_ID_LIMIT = 256;
+/** Welt-Räume (WA-N): Ein Bau-Stapel (`bau`) trägt höchstens so viele Änderungen. */
+export const WORLD_BAU_MAX_DELTAS = 64;
+/** Welt-Räume (WA-N): Bau-Änderungen (Blöcke) je Sekunde und Verbindung; Spitze für eine große Vorlage. */
+export const WORLD_BLOCKS_PER_SECOND = 120;
+export const WORLD_BLOCKS_BURST = 500;
 /** Welt-Räume (#1763, M4): Stöße zwischen Spielern: größte Stärke (m/s) und frühester Abstand zweier Stöße eines Absenders (ms). */
 export const WORLD_PUSH_MAX_STRENGTH = 9;
 export const WORLD_PUSH_MIN_INTERVAL_MS = 300;
+
+/** Welt-Räume (Kisten als Blöcke, #1843): Plätze je Kiste, Höchstzahl je Platz und wie viele Kisten der Raum hält. */
+export const WORLD_KISTE_SLOTS = 9;
+export const WORLD_KISTE_STACK_MAX = 99;
+export const WORLD_KISTEN_MAX = 256;
+/** Behälter-Kennung der Kiste als Block (`KISTENBLOCK_ID` im Klötzchenland). */
+const WORLD_KISTE_CONTAINER = 'kistenblock';
+
+/** Ort einer Kiste: drei ganze Zahlen im Weltraum (waagerecht ±1024, Höhe 0..64). */
+function worldKistePos(v: unknown): string | null {
+  const int = (n: unknown, min: number, max: number): n is number => typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max;
+  return Array.isArray(v) && v.length === 3 && int(v[0], -1024, 1024) && int(v[1], 0, 64) && int(v[2], -1024, 1024) ? `${v[0]},${v[1]},${v[2]}` : null;
+}
+
+/**
+ * Behälter der Kiste aus einem `kiste`-Stand der Raumleitung: nur der eine Behälter `kistenblock`, höchstens 9 Plätze, je Platz
+ * eine Art (kurze Kennung) mit 1..99 Stück, ohne Zustand. Gibt eine bereinigte Kopie zurück oder `null`.
+ */
+export function worldKisteContainer(state: unknown): { id: string; form: 'grid'; slots: ({ item: string; count: number } | null)[]; owner: { kind: 'world' }; authority: 'host'; rev: number } | null {
+  if (!state || typeof state !== 'object' || Array.isArray(state)) return null;
+  const containers = (state as { containers?: unknown }).containers;
+  if (!containers || typeof containers !== 'object' || Array.isArray(containers)) return null;
+  const ids = Object.keys(containers);
+  if (ids.length !== 1 || ids[0] !== WORLD_KISTE_CONTAINER) return null;
+  const c = (containers as Record<string, unknown>)[WORLD_KISTE_CONTAINER] as { slots?: unknown; rev?: unknown } | null;
+  if (!c || typeof c !== 'object' || !Array.isArray(c.slots) || c.slots.length > WORLD_KISTE_SLOTS) return null;
+  if (typeof c.rev !== 'number' || !Number.isInteger(c.rev) || c.rev < 0 || c.rev > Number.MAX_SAFE_INTEGER) return null;
+  const slots: ({ item: string; count: number } | null)[] = [];
+  for (const raw of c.slots) {
+    if (raw === null) {
+      slots.push(null);
+      continue;
+    }
+    const r = raw as { item?: unknown; count?: unknown };
+    if (!r || typeof r !== 'object' || typeof r.item !== 'string' || !/^[a-z0-9][a-z0-9:,.-]{0,39}$/.test(r.item)) return null;
+    if (typeof r.count !== 'number' || !Number.isInteger(r.count) || r.count < 1 || r.count > WORLD_KISTE_STACK_MAX) return null;
+    slots.push({ item: r.item, count: r.count });
+  }
+  while (slots.length < WORLD_KISTE_SLOTS) slots.push(null);
+  return { id: WORLD_KISTE_CONTAINER, form: 'grid', slots, owner: { kind: 'world' }, authority: 'host', rev: c.rev };
+}
 
 /**
  * Prüft ein Bau-Ereignis einer Welt (Klötzchenland-Format `{k:'e', p:{type, by, …}}`) für den Absender.
@@ -183,25 +236,57 @@ export function worldEventAllowed(
     );
   }
   if (e.type === 'deltas') return false; // Stapel schickt nur der Server selbst
+  // Kisten als Blöcke (#1843): Absender stimmt, Ort im Weltraum. Den Stand schickt nur die Raumleitung (nur der Behälter
+  // `kistenblock`, höchstens 9 Plätze, je Platz höchstens 99); ein Gast schickt seinen Zug gerichtet an die Raumleitung.
+  if ((e.type === 'kiste' || e.type === 'kiste-zug') && e.pos !== undefined) {
+    if (e.by !== senderId || worldKistePos(e.pos) === null) return false;
+    if (e.type === 'kiste-zug') return directed && !!e.msg && typeof e.msg === 'object' && !Array.isArray(e.msg);
+    if (hostId !== null && senderId !== hostId) return false;
+    const sync = e.sync as { state?: unknown } | null;
+    return !!sync && typeof sync === 'object' && worldKisteContainer(sync.state) !== null;
+  }
   // Emotes (#1689): nur eine kurze Kennung, nie Freitext; der Absender muss stimmen.
   if (e.type === 'emote') return e.by === senderId && typeof e.id === 'string' && /^[a-z]{1,12}$/.test(e.id);
   // Schnellsätze (#1867): nur die Nummer eines Satzes aus der festen Liste, an alle in der Nähe, nie gerichtet.
   if (e.type === 'phrase') return e.by === senderId && isPhraseId(e.id) && !directed;
   // Highfive und Gruppen (#1870/#1871): nur gerichtet, feste Form, Absender und Ziel stimmen.
   if (isSocialType(e.type)) return socialEventValid(e, senderId, directed);
-  if (e.type !== 'delta' && e.type !== 'setRights' && e.type !== 'reset') return true;
+  // Gezähmte Tiere (3.G, #1846): nur Absender und Form; den Stand `tiere` schickt nur die Raumleitung, die auch entscheidet.
+  if (e.type === 'tier' || e.type === 'tierlage') return e.by === senderId;
+  if (e.type === 'tiere') return e.by === senderId && (hostId === null || senderId === hostId) && !!e.state && typeof e.state === 'object';
+  if (e.type !== 'delta' && e.type !== 'bau' && e.type !== 'setRights' && e.type !== 'reset') return true;
   if (e.by !== senderId) return false;
-  if (e.type !== 'delta') return hostId === null || senderId === hostId;
+  if (e.type !== 'delta' && e.type !== 'bau') return hostId === null || senderId === hostId;
   if (!allowGuests && hostId !== null && senderId !== hostId) return false;
-  const d = e.delta;
-  if (!Array.isArray(d) || d.length !== 5) return false;
-  const [cx, cy, cz, idx, block] = d as unknown[];
+  if (e.type === 'bau') {
+    const list = e.deltas;
+    return Array.isArray(list) && list.length > 0 && list.length <= WORLD_BAU_MAX_DELTAS && list.every(worldDeltaValid);
+  }
+  return worldDeltaValid(e.delta);
+}
+
+/** Ein Block-Delta `[cx, cy, cz, idx, block]` oder mit Zustand `[…, meta]` (5 oder 6 Ganzzahlen, im Wertebereich). */
+function worldDeltaValid(d: unknown): boolean {
+  if (!Array.isArray(d) || (d.length !== 5 && d.length !== 6)) return false;
+  const [cx, cy, cz, idx, block, meta] = d as unknown[];
   const int = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
   return (
     int(cx) && int(cy) && int(cz) && int(idx) && int(block) &&
     Math.abs(cx) <= WORLD_DELTA_MAX_CHUNK && Math.abs(cz) <= WORLD_DELTA_MAX_CHUNK &&
-    cy >= 0 && cy <= WORLD_DELTA_MAX_CY && idx >= 0 && idx < 4096 && block >= 0 && block < 64
+    cy >= 0 && cy <= WORLD_DELTA_MAX_CY && idx >= 0 && idx < 4096 && block >= 0 && block < WORLD_BLOCK_ID_LIMIT &&
+    (d.length === 5 || (int(meta) && meta >= 0 && meta <= 255))
   );
+}
+
+/** Wie viele Bau-Änderungen ein Welt-Ereignis trägt (0 für alle anderen Ereignisse); für die Rate in Blöcken. */
+function worldBauCost(payload: string): number {
+  if (!payload.includes('"bau"')) return 0;
+  try {
+    const p = (JSON.parse(payload) as { k?: unknown; p?: { type?: unknown; deltas?: unknown } }).p;
+    return p?.type === 'bau' && Array.isArray(p.deltas) ? Math.max(1, p.deltas.length) : 0;
+  } catch {
+    return 0;
+  }
 }
 
 /** Turnierpartie: So lange wartet der Raum darauf, dass beide Gegner erscheinen. */
@@ -279,6 +364,11 @@ export interface RoomDeps {
   worldChecks?: boolean;
   /** Welt-Räume (#1672): Stand der Welt im Raum halten und Nachzüglern liefern. Fehlt oder `true`: an; `false`: aus. */
   worldState?: boolean;
+  /**
+   * Welt-Räume (WA-I1): Der Adapter speichert die Chunk-Abbilder selbst, getrennt vom Schnappschuss
+   * (`takeWorldChunkWrites`, `restoreWorldChunks`). Fehlt: die Abbilder stehen im Schnappschuss (`worldState.chunks`).
+   */
+  worldChunksApart?: boolean;
   /** Bedenkzeit der Bots je Stufe – auf dem Server eventuell knapper. */
   botBudgetMs?: Partial<Record<BotLevel, number>>;
   /** Mindest-Bedenkzeit der Bots in rundenbasierten Spielen (`SessionDeps.botPauseMs`); fehlt: ohne Pause. */
@@ -387,8 +477,11 @@ export interface RoomSnapshot {
   world?: true;
   /** Offene Runde eines 3D-Spiels (Kennung wie `OpenRoomListing.hub`). */
   hub?: string;
-  /** Stand der Welt (#1672): Startwert, Gäste-Baurecht und Block-Änderungen `[cx, cy, cz, idx, block]`. */
-  worldState?: { seed: string | null; allowGuests: boolean; deltas: number[][] };
+  /**
+   * Stand der Welt (#1672): Startwert, Gäste-Baurecht, Kisten und Block-Änderungen. Seit WA-I1 je Chunk als Abbild
+   * (`chunks`, nur ohne eigenen Speicher des Adapters); `deltas` `[cx, cy, cz, idx, block]` lesen nur noch alte Stände.
+   */
+  worldState?: { seed: string | null; allowGuests: boolean; gen?: 2; deltas?: number[][]; chunks?: Record<string, number[]>; kisten?: Record<string, NonNullable<ReturnType<typeof worldKisteContainer>>> };
 }
 
 /**
@@ -431,10 +524,17 @@ export class Room {
   /** Welt-Räume (#1671): zuletzt gemeldetes Baurecht für Gäste (Standard: erlaubt, wie im Startdokument). */
   private worldAllowGuests = true;
   private worldSeed: string | null = null;
-  private worldDeltas = new Map<string, number[]>();
+  /** Generator-Version der Welt (3.F, #1847) aus dem letzten `reset`; `null` = Version 1. */
+  private worldGen: 2 | null = null;
+  /** Block-Änderungen je Chunk (WA-I1, #1844). */
+  private worldChunks = new WorldChunkStore();
+  /** Eimer für Chunk-Anfragen je Mitglied (WA-I1). */
+  private worldChunkBuckets = new Map<string, { tokens: number; at: number }>();
+  /** Kisten als Blöcke (#1843): Behälter je Ort „x,y,z“, zuletzt von der Raumleitung gemeldet. */
+  private worldKisten = new Map<string, NonNullable<ReturnType<typeof worldKisteContainer>>>();
   private worldSavedAt = 0;
   private worldDirty = false;
-  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; pushAt?: number; phrases?: number[]; social?: number[]; invites?: number[]; motion?: WorldMotionTracker }>();
+  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; blocks?: { tokens: number; at: number }; pushAt?: number; phrases?: number[]; social?: number[]; invites?: number[]; motion?: WorldMotionTracker }>();
   /** Letzte bekannte Lage (x, z) je Mitglied in Welt-Räumen (#1670), nur im Speicher. */
   private worldPositions = new Map<string, readonly [number, number]>();
   private hostId: string | null = null;
@@ -672,7 +772,6 @@ export class Room {
     const droppedWorld = this.worldConnections.delete(connectionId);
     const wasRtc = droppedXr || droppedVoice || droppedWorld;
     this.xrLimits.delete(connectionId);
-    this.worldLimits.delete(connectionId);
     const member = memberId ? this.members.get(memberId) : undefined;
     if (!member) return;
     member.connections.delete(connectionId);
@@ -914,8 +1013,16 @@ export class Room {
       ...(this.dorf ? { dorf: true as const } : {}),
       ...(this.worldRoom ? { world: true as const } : {}),
       ...(this.hub ? { hub: this.hub } : {}),
-      ...(this.worldRoom && (this.worldDeltas.size > 0 || this.worldSeed !== null || !this.worldAllowGuests)
-        ? { worldState: { seed: this.worldSeed, allowGuests: this.worldAllowGuests, deltas: [...this.worldDeltas.values()] } }
+      ...(this.worldRoom && (this.worldChunks.size > 0 || this.worldKisten.size > 0 || this.worldSeed !== null || !this.worldAllowGuests)
+        ? {
+            worldState: {
+              seed: this.worldSeed,
+              allowGuests: this.worldAllowGuests,
+              ...(this.worldGen === 2 ? { gen: 2 as const } : {}),
+              ...(this.worldChunks.size > 0 && !this.deps.worldChunksApart ? { chunks: this.worldChunks.toRecord() } : {}),
+              ...(this.worldKisten.size > 0 ? { kisten: Object.fromEntries(this.worldKisten) } : {}),
+            },
+          }
         : {}),
     };
   }
@@ -946,8 +1053,13 @@ export class Room {
     room.hub = snapshot.hub ?? null;
     if (snapshot.worldState) {
       room.worldSeed = snapshot.worldState.seed;
+      room.worldGen = snapshot.worldState.gen === 2 ? 2 : null;
       room.worldAllowGuests = snapshot.worldState.allowGuests;
-      for (const d of snapshot.worldState.deltas) room.worldDeltas.set(`${d[0]},${d[1]},${d[2]},${d[3]}`, d);
+      room.restoreWorldState(snapshot.worldState);
+      for (const [key, c] of Object.entries(snapshot.worldState.kisten ?? {})) {
+        const clean = worldKisteContainer({ containers: { [WORLD_KISTE_CONTAINER]: c } });
+        if (clean && room.worldKisten.size < WORLD_KISTEN_MAX && /^-?\d+,\d+,-?\d+$/.test(key)) room.worldKisten.set(key, clean);
+      }
     }
     room.voiceMuted = new Set(snapshot.voiceMuted ?? []);
     const now = deps.now();
@@ -1853,6 +1965,7 @@ export class Room {
     this.members.delete(member.id);
     this.encounters = { ...this.encounters, requests: this.encounters.requests.filter((r) => r.from !== member.id && r.to !== member.id) };
     this.worldPositions.delete(member.id);
+    this.worldLimits.delete(member.id);
     this.voiceMuted.delete(member.id);
     this.tavernReports.forget(member.id);
     this.tokens.delete(member.token);
@@ -2562,8 +2675,9 @@ export class Room {
     if (!this.worldConnections.has(connectionId)) return;
     const now = this.deps.now();
     if (this.moderated() && this.tavernReports.hiddenUntil(member.id, now) !== null) return;
-    const limits = this.worldLimits.get(connectionId) ?? { pose: -WORLD_POSE_INTERVAL_MS, farAt: -WORLD_FAR_POSE_INTERVAL_MS, events: [] };
-    this.worldLimits.set(connectionId, limits);
+    if (message.type === 'worldEvent' && this.worldRoom && this.answerWorldChunks(connectionId, member, message.payload, now)) return;
+    const limits = this.worldLimits.get(member.id) ?? { pose: -WORLD_POSE_INTERVAL_MS, farAt: -WORLD_FAR_POSE_INTERVAL_MS, events: [] };
+    this.worldLimits.set(member.id, limits);
     if (message.type === 'worldPose') {
       if (now - limits.pose < WORLD_POSE_INTERVAL_MS) return;
       limits.pose = now;
@@ -2579,9 +2693,23 @@ export class Room {
       }
       return;
     }
-    limits.events = limits.events.filter((t) => now - t < 1000);
-    if (limits.events.length >= WORLD_EVENTS_PER_SECOND) return;
-    limits.events.push(now);
+    const bauCost = worldBauCost(message.payload);
+    if (bauCost > 0) {
+      // Bau-Stapel zählen in Blöcken (WA-N): Eimer mit Spitze, füllt sich mit `WORLD_BLOCKS_PER_SECOND`.
+      const bucket = (limits.blocks ??= { tokens: WORLD_BLOCKS_BURST, at: now });
+      bucket.tokens = Math.min(WORLD_BLOCKS_BURST, bucket.tokens + ((now - bucket.at) / 1000) * WORLD_BLOCKS_PER_SECOND);
+      bucket.at = now;
+      if (bucket.tokens < bauCost) return;
+      bucket.tokens -= bauCost;
+    } else {
+      limits.events = limits.events.filter((t) => now - t < 1000);
+      if (limits.events.length >= WORLD_EVENTS_PER_SECOND) return;
+      limits.events.push(now);
+    }
+    // Auch in gewöhnlichen Räumen mit eingeschalteter Welt: Form, Zurücksetzen und Bauen prüfen (SRV-B-19).
+    if (!this.worldRoom && this.deps.worldChecks !== false) {
+      if (!worldEventAllowed(message.payload, member.id, this.hostId, this.worldAllowGuests, message.to !== undefined)) return;
+    }
     if (this.worldRoom && this.deps.worldChecks !== false) {
       if (!worldEventAllowed(message.payload, member.id, this.hostId, this.worldAllowGuests, message.to !== undefined)) return;
       if (message.payload.includes('"push"') && /"t":"push"/.test(message.payload)) {
@@ -2602,7 +2730,7 @@ export class Room {
         if (radius !== null && message.to !== undefined && !inSocialRange(this.worldPositions.get(member.id), this.worldPositions.get(message.to), radius)) return;
       }
       this.noteWorldRights(message.payload, member.id);
-      this.noteWorldState(message.payload, now);
+      this.noteWorldState(message.payload, now, (payload) => this.deps.send(connectionId, { type: 'worldEvent', from: member.id, payload }));
     }
     if (message.to !== undefined) {
       const target = this.members.get(message.to);
@@ -2646,7 +2774,7 @@ export class Room {
    */
   private worldPoseplausible(member: Member, packet: string, limits: { motion?: WorldMotionTracker }, connectionId: string, now: number): boolean {
     const motion = worldPoseMotion(packet);
-    if (!motion) return true;
+    if (!motion) return false; // unlesbar oder zu kurz: verwerfen (SRV-B-13)
     const tracker = (limits.motion ??= new WorldMotionTracker());
     const verdict = tracker.check(motion.pos, motion.flags, now);
     if (verdict.ok) return true;
@@ -2657,9 +2785,9 @@ export class Room {
   }
 
   /** Hält Block-Änderungen und Startwert der Welt im Raum fest (#1672); gespeichert höchstens alle `WORLD_STATE_SAVE_MS`. */
-  private noteWorldState(payload: string, now: number): void {
+  private noteWorldState(payload: string, now: number, notify?: (payload: string) => void): void {
     if (this.deps.worldState === false || !payload.includes('"e"')) return;
-    let p: { type?: unknown; seed?: unknown; delta?: unknown } | undefined;
+    let p: { type?: unknown; seed?: unknown; gen?: unknown; delta?: unknown; deltas?: unknown; pos?: unknown; sync?: unknown } | undefined;
     try {
       const wire = JSON.parse(payload) as { k?: unknown; p?: typeof p };
       p = wire.k === 'e' ? wire.p : undefined;
@@ -2669,16 +2797,23 @@ export class Room {
     if (!p) return;
     if (p.type === 'reset' && typeof p.seed === 'string') {
       this.worldSeed = p.seed;
-      this.worldDeltas.clear();
-    } else if (p.type === 'delta' && Array.isArray(p.delta)) {
-      const d = p.delta as number[];
-      const key = `${d[0]},${d[1]},${d[2]},${d[3]}`;
-      this.worldDeltas.delete(key);
-      this.worldDeltas.set(key, [d[0]!, d[1]!, d[2]!, d[3]!, d[4]!]);
-      if (this.worldDeltas.size > WORLD_STATE_MAX_DELTAS) {
-        const oldest = this.worldDeltas.keys().next().value;
-        if (oldest !== undefined) this.worldDeltas.delete(oldest);
-      }
+      this.worldGen = p.gen === 2 ? 2 : null;
+      // Neue Welt: besuchte Orte und letzte Lage gelten nicht mehr (SRV-B-13).
+      for (const limits of this.worldLimits.values()) limits.motion?.reset();
+      this.worldChunks.clear();
+      this.worldKisten.clear();
+    } else if (p.type === 'kiste' && p.pos !== undefined) {
+      // Kiste als Block (#1843): den bestätigten Stand der Raumleitung festhalten (leer = Eintrag entfällt).
+      const key = worldKistePos(p.pos);
+      const c = worldKisteContainer((p.sync as { state?: unknown } | null)?.state);
+      if (key === null || !c) return;
+      if (c.slots.every((s) => s === null)) this.worldKisten.delete(key);
+      else if (this.worldKisten.has(key) || this.worldKisten.size < WORLD_KISTEN_MAX) this.worldKisten.set(key, c);
+      else return;
+    } else if ((p.type === 'delta' && Array.isArray(p.delta)) || (p.type === 'bau' && Array.isArray(p.deltas))) {
+      // Je Chunk festhalten (WA-I1): kein stilles Verwerfen; über `WORLD_CHUNKS_MAX` hinaus ein ruhiger Hinweis.
+      const notice = this.worldChunks.apply(p.type === 'bau' ? (p.deltas as number[][]) : [p.delta as number[]]);
+      if (notice) notify?.(worldChunkNoticePayload(notice));
     } else if (p.type !== 'setRights') return;
     this.worldDirty = true;
     if (now - this.worldSavedAt >= WORLD_STATE_SAVE_MS) {
@@ -2698,14 +2833,60 @@ export class Room {
     if (!hostId || hostId === member.id) return;
     const host = this.members.get(hostId);
     if (host && [...host.connections].some((c) => this.worldConnections.has(c))) return;
-    if (this.worldSeed === null && this.worldDeltas.size === 0 && this.worldAllowGuests) return;
+    if (this.worldSeed === null && this.worldChunks.size === 0 && this.worldKisten.size === 0 && this.worldAllowGuests) return;
     let seq = 1;
     const send = (p: Record<string, unknown>) =>
       this.deps.send(connectionId, { type: 'worldEvent', from: hostId, payload: JSON.stringify({ k: 'e', s: seq++, p }) });
-    if (this.worldSeed !== null) send({ type: 'reset', seed: this.worldSeed, by: hostId });
+    // Landschaften (3.F): mit Generator-Version und Blockformat 3, damit ältere Stände neu laden statt abzuweichen.
+    if (this.worldSeed !== null) send({ type: 'reset', seed: this.worldSeed, by: hostId, ...(this.worldGen === 2 ? { gen: 2, v: 3 } : {}) });
     if (!this.worldAllowGuests) send({ type: 'setRights', allowGuestsBuild: false, by: hostId });
-    const all = [...this.worldDeltas.values()];
+    // Alte Stapel für Clients ohne Chunk-Anfrage, die nächsten Änderungen zuerst; neue Clients fragen je Chunk (WA-I1).
+    const all = this.worldChunks.nearestDeltas(this.worldPositions.get(member.id) ?? null, WORLD_STATE_MAX_DELTAS);
     for (let i = 0; i < all.length; i += WORLD_STATE_BATCH) send({ type: 'deltas', deltas: all.slice(i, i + WORLD_STATE_BATCH), by: hostId });
+    // Kisten als Blöcke (#1843): der letzte Stand je Ort, im Namen der Raumleitung.
+    for (const [key, c] of this.worldKisten) {
+      const [x, y, z] = key.split(',').map(Number);
+      send({ type: 'kiste', pos: [x, y, z], sync: { state: { containers: { [WORLD_KISTE_CONTAINER]: c }, seen: {}, acks: {} } }, by: hostId });
+    }
+  }
+
+  /**
+   * Chunk-Anfragen (WA-I1): `chunk?` beantwortet der Raum selbst – auch wenn die Raumleitung da ist – mit den
+   * genannten Chunks, die nächsten zuerst; `chunk` und `welt-voll` schickt nur der Server (verworfen). `true`, wenn
+   * die Nachricht damit erledigt ist.
+   */
+  private answerWorldChunks(connectionId: string, member: Member, payload: string, now: number): boolean {
+    const msg = worldChunkMessage(payload);
+    if (!msg) return false;
+    if (msg.kind === 'server' || this.deps.worldState === false || msg.keys.length === 0) return true;
+    const bucket = this.worldChunkBuckets.get(member.id) ?? { tokens: Infinity, at: now };
+    this.worldChunkBuckets.set(member.id, bucket);
+    if (!worldChunkRequestTake(bucket, now)) return true;
+    for (const list of this.worldChunks.reply(msg.keys, this.worldPositions.get(member.id) ?? null)) {
+      this.deps.send(connectionId, { type: 'worldEvent', from: member.id, payload: worldChunkReplyPayload(list) });
+    }
+    return true;
+  }
+
+  /** Übernimmt den Weltstand eines Schnappschusses; alte Delta-Listen werden zu Chunk-Abbildern (Migration, WA-I1). */
+  private restoreWorldState(state: NonNullable<RoomSnapshot['worldState']>): void {
+    if (Array.isArray(state.deltas) && state.deltas.length > 0) this.worldChunks.apply(state.deltas, true);
+    for (const [key, runs] of Object.entries(state.chunks ?? {})) this.worldChunks.load(key, runs);
+  }
+
+  /** Adapter mit eigenem Speicher (WA-I1): übernimmt gespeicherte Abbilder (`chunk:<cx>,<cy>,<cz>` → Lauflängen). */
+  restoreWorldChunks(entries: Iterable<[string, unknown]>): void {
+    for (const [key, value] of entries) {
+      const bare = key.startsWith(WORLD_CHUNK_STORAGE_PREFIX) ? key.slice(WORLD_CHUNK_STORAGE_PREFIX.length) : key;
+      this.worldChunks.load(bare, value);
+    }
+  }
+
+  /** Adapter mit eigenem Speicher (WA-I1): seit dem letzten Aufruf geänderte Abbilder unter ihrem Speicherschlüssel (`null` = löschen). */
+  takeWorldChunkWrites(): Map<string, string | null> {
+    const out = new Map<string, string | null>();
+    for (const [key, value] of this.worldChunks.takeWrites()) out.set(WORLD_CHUNK_STORAGE_PREFIX + key, value);
+    return out;
   }
 
   /** Merkt sich, ob der Raumleiter das Mitbauen erlaubt (aus seinem `setRights`). */

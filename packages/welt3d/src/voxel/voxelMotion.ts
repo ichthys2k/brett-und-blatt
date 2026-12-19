@@ -20,7 +20,9 @@ import {
 import { applyPush, separationOffset, type PushEvent, type PushNeighbor } from '@brett-und-blatt/physik3d/push';
 import type { WorldInput } from '../light/types';
 import { getVoxelBlockDef } from './chunks';
+import { shapeOf, voxelAabbCollides, voxelCollisionBoxesIn, voxelPointCollides } from './shapes';
 import { stepVoxelCharacter, type VoxelBlockQuery, type VoxelCharacterState } from './voxelPhysics';
+import { pointInFluid } from './wasser';
 
 /*
  * Bewegung in der Blockwelt mit dem Kern der Charakterphysik (Welten M7, Klötzchenland):
@@ -83,25 +85,27 @@ const solidAt = (getBlock: VoxelBlockQuery, x: number, y: number, z: number): bo
 function isBodyInWater(x: number, y: number, z: number, getBlock: VoxelBlockQuery): boolean {
   const bx = Math.floor(x);
   const bz = Math.floor(z);
-  return getVoxelBlockDef(getBlock(bx, Math.floor(y + 0.15), bz)).liquid || getVoxelBlockDef(getBlock(bx, Math.floor(y + 0.9), bz)).liquid;
+  if (getVoxelBlockDef(getBlock(bx, Math.floor(y + 0.15), bz)).liquid || getVoxelBlockDef(getBlock(bx, Math.floor(y + 0.9), bz)).liquid) return true;
+  // Fließwasser (#1848): nur unter seiner Oberfläche – knöcheltiefes Wasser lässt weiter laufen.
+  return !!getBlock.fluid && (pointInFluid(getBlock, x, y + 0.15, z) || pointInFluid(getBlock, x, y + 0.9, z));
 }
 
-function collides(x: number, y: number, z: number, r: number, h: number, getBlock: VoxelBlockQuery): boolean {
-  const x0 = Math.floor(x - r + EPS);
-  const x1 = Math.floor(x + r - EPS);
-  const y0 = Math.floor(y + EPS);
-  const y1 = Math.floor(y + h - EPS);
-  const z0 = Math.floor(z - r + EPS);
-  const z1 = Math.floor(z + r - EPS);
-  for (let bz = z0; bz <= z1; bz += 1) {
-    for (let by = y0; by <= y1; by += 1) {
-      for (let bx = x0; bx <= x1; bx += 1) {
-        if (solidAt(getBlock, bx, by, bz)) return true;
-      }
-    }
-  }
-  return false;
+function collides(x: number, y: number, z: number, r: number, h: number, getBlock: VoxelBlockQuery, ignoreShapes = false): boolean {
+  // Ganze Würfel über `def.solid`, Formblöcke (#1843) über ihre Teilquader (Halbstufe, Treppe, Zaun, Tür).
+  return voxelAabbCollides([x - r, y, z - r, x + r, y + h, z + r], getBlock, ignoreShapes);
 }
+
+/** Bündige Lage beim Anstoßen: nächste Fläche der berührten Hüllen in Bewegungsrichtung (`null` = keine Hülle). */
+function contactPlane(x: number, y: number, z: number, r: number, h: number, axis: 0 | 1 | 2, dir: number, getBlock: VoxelBlockQuery, ignoreShapes: boolean): number | null {
+  const boxes = voxelCollisionBoxesIn([x - r, y, z - r, x + r, y + h, z + r], getBlock, ignoreShapes);
+  if (boxes.length === 0) return null;
+  let plane = dir > 0 ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
+  for (const b of boxes) plane = dir > 0 ? Math.min(plane, b[axis]!) : Math.max(plane, b[axis + 3]!);
+  return plane;
+}
+
+/** Höchste Stufe, die man ohne Springen hinaufgeht (Halbstufe, Treppenstufe; #1843). Ein ganzer Block braucht weiter einen Sprung. */
+export const VOXEL_STEP_HEIGHT = 0.5;
 
 export interface VoxelSweepResult {
   pos: Vec3;
@@ -112,43 +116,73 @@ export interface VoxelSweepResult {
   hitZ: boolean;
 }
 
-/** AABB-Sweep in der Reihenfolge Y, X, Z (wie `stepVoxelCharacter`), die Körper bleibt bündig an Blockflächen. */
+/**
+ * AABB-Sweep in der Reihenfolge Y, X, Z (wie `stepVoxelCharacter`), der Körper bleibt bündig an den Hüllen. Am Boden steigt er
+ * Stufen bis `VOXEL_STEP_HEIGHT` ohne Sprung hinauf (Halbstufen, Treppen; #1843). Steckt er schon in einer Formblock-Hülle
+ * (eine Tür wurde auf ihm geschlossen), zählen Formblöcke in diesem Schritt nicht, damit er herauskommt.
+ */
 export function sweepVoxelBody(pos: RVec3, delta: RVec3, radius: number, height: number, getBlock: VoxelBlockQuery): VoxelSweepResult {
   let [px, py, pz] = pos;
   let grounded = false;
   let hitCeiling = false;
   let hitX = false;
   let hitZ = false;
+  const ignoreShapes = !collides(px, py, pz, radius, height, getBlock, true) && collides(px, py, pz, radius, height, getBlock);
+  const hit = (x: number, y: number, z: number) => collides(x, y, z, radius, height, getBlock, ignoreShapes);
+  const plane = (x: number, y: number, z: number, axis: 0 | 1 | 2, dir: number) => contactPlane(x, y, z, radius, height, axis, dir, getBlock, ignoreShapes);
 
   const nextY = py + delta[1];
-  if (!collides(px, nextY, pz, radius, height, getBlock)) {
+  if (!hit(px, nextY, pz)) {
     py = nextY;
   } else if (delta[1] < 0) {
     grounded = true;
-    const snapped = Math.floor(nextY + EPS) + 1;
-    py = collides(px, snapped, pz, radius, height, getBlock) ? py : snapped;
+    const snapped = plane(px, nextY, pz, 1, -1) ?? Math.floor(nextY + EPS) + 1;
+    py = hit(px, snapped, pz) ? py : snapped;
   } else if (delta[1] > 0) {
     hitCeiling = true;
-    const snapped = Math.floor(nextY + height - EPS) - height;
-    py = collides(px, snapped, pz, radius, height, getBlock) ? py : snapped;
+    const snapped = (plane(px, nextY, pz, 1, 1) ?? Math.floor(nextY + height - EPS)) - height;
+    py = hit(px, snapped, pz) ? py : snapped;
   }
 
+  /** Stufe hinauf: Oberkante der Hüllen am neuen Ort höchstens `VOXEL_STEP_HEIGHT` über den Füßen und oben Platz. */
+  const stepUp = (x: number, z: number): number | null => {
+    if (!grounded) return null;
+    const top = plane(x, py, z, 1, -1);
+    if (top === null || top <= py + EPS || top - py > VOXEL_STEP_HEIGHT + EPS) return null;
+    if (hit(x, top, z) || hit(px, top, pz)) return null;
+    return top;
+  };
+
   const nextX = px + delta[0];
-  if (!collides(nextX, py, pz, radius, height, getBlock)) {
+  if (!hit(nextX, py, pz)) {
     px = nextX;
   } else {
-    hitX = true;
-    const snapped = delta[0] > 0 ? Math.floor(nextX + radius - EPS) - radius : Math.floor(nextX - radius + EPS) + 1 + radius;
-    if (!collides(snapped, py, pz, radius, height, getBlock)) px = snapped;
+    const up = delta[0] !== 0 ? stepUp(nextX, pz) : null;
+    if (up !== null) {
+      px = nextX;
+      py = up;
+    } else {
+      hitX = true;
+      const p = plane(nextX, py, pz, 0, delta[0]);
+      const snapped = delta[0] > 0 ? (p ?? Math.floor(nextX + radius - EPS)) - radius : (p ?? Math.floor(nextX - radius + EPS) + 1) + radius;
+      if (!hit(snapped, py, pz)) px = snapped;
+    }
   }
 
   const nextZ = pz + delta[2];
-  if (!collides(px, py, nextZ, radius, height, getBlock)) {
+  if (!hit(px, py, nextZ)) {
     pz = nextZ;
   } else {
-    hitZ = true;
-    const snapped = delta[2] > 0 ? Math.floor(nextZ + radius - EPS) - radius : Math.floor(nextZ - radius + EPS) + 1 + radius;
-    if (!collides(px, py, snapped, radius, height, getBlock)) pz = snapped;
+    const up = delta[2] !== 0 ? stepUp(px, nextZ) : null;
+    if (up !== null) {
+      pz = nextZ;
+      py = up;
+    } else {
+      hitZ = true;
+      const p = plane(px, py, nextZ, 2, delta[2]);
+      const snapped = delta[2] > 0 ? (p ?? Math.floor(nextZ + radius - EPS)) - radius : (p ?? Math.floor(nextZ - radius + EPS) + 1) + radius;
+      if (!hit(px, py, snapped)) pz = snapped;
+    }
   }
   return { pos: [px, py, pz], grounded, hitCeiling, hitX, hitZ };
 }
@@ -198,8 +232,12 @@ export function voxelWallContact(pos: RVec3, radius: number, steer: readonly [nu
     const bz = Math.floor(pos[2] + dz * (radius + WALL_PROBE));
     let touches = false;
     for (const off of [0.4, 1.0]) {
-      const def = getVoxelBlockDef(getBlock(bx, Math.floor(pos[1] + off), bz));
-      if (def.solid && !def.climbable) touches = true;
+      const by = Math.floor(pos[1] + off);
+      const id = getBlock(bx, by, bz);
+      const def = getVoxelBlockDef(id);
+      if (!def.solid || def.climbable) continue;
+      // Formblöcke (#1843) nur, wenn ihre Hülle an der Stelle wirklich ist (offene Tür, Halbstufe darunter zählen nicht).
+      if (shapeOf(id) === 'cube' || voxelPointCollides(pos[0] + dx * (radius + WALL_PROBE), pos[1] + off, pos[2] + dz * (radius + WALL_PROBE), getBlock)) touches = true;
     }
     if (!touches) continue;
     const contact = wallContactFromNormal([-dx, 0, -dz]);
@@ -225,8 +263,11 @@ export function voxelLedgeContact(pos: RVec3, radius: number, wall: WallContact 
   const top = Math.floor(pos[1] + maxReach);
   const low = Math.floor(pos[1] + minReach - 1);
   for (let cy = top; cy >= low; cy -= 1) {
-    const here = getVoxelBlockDef(getBlock(bx, cy, bz));
+    const hereId = getBlock(bx, cy, bz);
+    const here = getVoxelBlockDef(hereId);
     if (!here.solid || here.climbable) continue;
+    // An Formblöcken (Zaun, Tür, Halbstufe) gibt es keine greifbare Kante (#1843); ein Zaun bleibt so unüberwindbar.
+    if (shapeOf(hereId) !== 'cube') return null;
     if (solidAt(getBlock, bx, cy + 1, bz) || solidAt(getBlock, bx, cy + 2, bz)) return null;
     const surface = cy + 1;
     if (surface - pos[1] < minReach || surface - pos[1] > maxReach) return null;

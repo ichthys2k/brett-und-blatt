@@ -32,6 +32,7 @@ import {
   KnsToolbar,
   CashierLazy,
   LineLazy,
+  AnswerInput,
   MalkreuzLazy,
   NumberLineLazy,
   PlaceValueLazy,
@@ -40,7 +41,7 @@ import {
   WrittenCalcLazy,
   type WrittenMode,
 } from "@brett-und-blatt/ui";
-import { parseAnswerTool, type SubtractionMethod } from "@brett-und-blatt/engine";
+import { checkTypedAnswer, parseAnswerTool, type SubtractionMethod } from "@brett-und-blatt/engine";
 import { lazy, Suspense, useState } from "react";
 import { paths } from "../lib/router";
 import { ConsoleFrame } from "./ConsoleFrame";
@@ -713,6 +714,32 @@ function NumberLineDemo() {
   );
 }
 
+/** Formeleditor (#1893): Bruch, Hochzahl, Wurzel und Variablen; die Antwort geht als Text an die Prüfung. */
+function FormulaDemo() {
+  const [answer, setAnswer] = useState<string | null>(null);
+  const [target, setTarget] = useState("(x+1)/2");
+  const [result, setResult] = useState<string | null>(null);
+  return (
+    <KnsSection title="Formeleditor" hint="Terme eingeben wie im Heft. Abgegeben wird der Text, den die Prüfung liest. Beispielaufgabe: Gib (x + 1) : 2 als Bruch ein.">
+      <div className="p-4">
+        <AnswerInput formula onSubmit={(text) => { setAnswer(text); setResult(checkTypedAnswer(text, target) ? "richtig" : "falsch"); }} />
+        {answer !== null && <p role="status">Abgegebene Antwort: {answer} – {result} (gesucht: {target})</p>}
+        <KnsChoiceRow
+          label="Gesuchter Term"
+          value={target}
+          onChange={(value) => { setTarget(value); setAnswer(null); }}
+          choices={[
+            { value: "(x+1)/2", label: "(x+1)/2" },
+            { value: "x^2-1", label: "x² − 1" },
+            { value: "3/4", label: "3/4" },
+            { value: "sqrt(2)", label: "√2" },
+          ]}
+        />
+      </div>
+    </KnsSection>
+  );
+}
+
 const MALKREUZ_EXAMPLES = {
   zz: "malkreuz(23; 14)",
   ze: "malkreuz(47; 6)",
@@ -903,6 +930,7 @@ export function Gallery() {
               <MalkreuzDemo />
               <ScaleDemo />
               <LineDemo />
+              <FormulaDemo />
               <CashierDemo />
             </>
           )}
