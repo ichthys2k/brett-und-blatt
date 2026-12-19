@@ -343,7 +343,7 @@
     },
     {"id": "team-relay", "titel": "Teamstaffel", "prompt": "Emblem motif: one short thick wooden torch with a big bright burning flame, a red ribbon swirling around the handle and motion lines, held up by one hand reaching to a second open hand."},
     {"id": "button-quiz", "titel": "Button Quiz", "prompt": "Emblem motif: one big round red buzzer button with a shiny gold rim on a small wooden base, a hand pressing it from above, small sparkles and ringing lines around it."},
-    {"id": "einer-gegen-alle", "titel": "Einer gegen die Klasse", "prompt": "Emblem motif: one small figure with a golden laurel wreath standing on a wooden podium facing a row of many small round colourful heads on the other side of a seesaw balance scale, a gold star above the lone figure."}
+    {"id": "einer-gegen-alle", "titel": "Einer gegen die Klasse", "prompt": "Emblem motif: one big bold golden star on the left facing a tight cluster of many small round silver coins on the right, all filling the image, thick simple shapes."}
   ],
   "zuschnittRand": 0.06
 }

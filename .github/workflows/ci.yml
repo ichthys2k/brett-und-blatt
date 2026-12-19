@@ -9,6 +9,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # GitHub Merge Queue: Der Lauf prüft den Stand, der nach dem Einreihen auf main landen würde (ohne Veröffentlichung).
+  merge_group:
   schedule:
     # Sonntag früh: alles prüfen als Sicherheitsnetz für den eingeschränkten Umfang (ohne Veröffentlichung).
     - cron: '17 2 * * 0'
@@ -91,7 +93,7 @@ jobs:
         id: umfang
         run: node scripts/ci-umfang.mjs
         env:
-          CI_BASIS: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          CI_BASIS: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event.before }}
           CI_VOLL: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.voll) }}
           CI_GEPRUEFT: ${{ steps.pr.outputs.geprueft }}
 
