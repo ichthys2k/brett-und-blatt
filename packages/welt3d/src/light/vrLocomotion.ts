@@ -17,6 +17,8 @@ export interface VrLocomotionSettings {
   vignette: boolean;
   /** `ego`: man läuft als Figur durch die Welt (Standard); `diorama`: Tischmodell. */
   view: 'ego' | 'diorama';
+  /** Eigene Arme und Hände an den Controllern zeigen (Ich-Ansicht); die Palette hängt dann am Unterarm. */
+  arms: boolean;
 }
 
 export const DEFAULT_VR_LOCOMOTION: Readonly<VrLocomotionSettings> = {
@@ -24,6 +26,7 @@ export const DEFAULT_VR_LOCOMOTION: Readonly<VrLocomotionSettings> = {
   turn: 'snap',
   vignette: true,
   view: 'ego',
+  arms: true,
 };
 
 export const VR_LOCOMOTION_KEY = 'brett-und-blatt:welt-vr-gehen';
@@ -36,6 +39,7 @@ export function normalizeVrLocomotion(raw: unknown): VrLocomotionSettings {
     turn: o.turn === 'smooth' ? 'smooth' : 'snap',
     vignette: o.vignette === false ? false : true,
     view: o.view === 'diorama' ? 'diorama' : 'ego',
+    arms: o.arms === false ? false : true,
   };
 }
 
