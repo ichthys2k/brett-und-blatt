@@ -70,8 +70,8 @@ export class PeerMesh {
     stubeStore.connect(this.sendToys);
   }
 
-  loadIceServers(server: string): Promise<void> {
-    return this.rtc.loadIceServers(server);
+  loadIceServers(server: string, proof?: { room: string; token: string }): Promise<void> {
+    return this.rtc.loadIceServers(server, proof);
   }
 
   /** Öffentliche Taverne (#916): nur über den Umweg-Server verbinden. */

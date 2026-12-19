@@ -180,6 +180,7 @@ import {
   type BrakeKind,
   type BrakeState,
 } from '@brett-und-blatt/online';
+import { parseIceProof } from './iceProof';
 import {
   PACKAGE_TTL_MS,
   authorizePackage,
@@ -643,6 +644,19 @@ function senderOf(request: Request): string {
   return senderKey(request.headers.get('CF-Connecting-IP'));
 }
 
+/**
+ * Täglich wechselnder Hash des Absenders für Meldungen und Sperren in öffentlichen Räumen (Audit SRV-B-12): Er bleibt
+ * nur im Speicher des Raums, ist an Raum und Tag gebunden und lässt keinen Rückschluss auf die Adresse zu.
+ */
+async function sourceHash(request: Request, code: string): Promise<string | undefined> {
+  const ip = request.headers.get('CF-Connecting-IP');
+  if (!ip) return undefined;
+  const day = new Date().toISOString().slice(0, 10);
+  const data = new TextEncoder().encode(`${day}|${code}|${senderKey(ip)}`);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+  return [...digest.slice(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 /** Zähler der Bremse für den Absender einer Anfrage (oder `BRAKE_GLOBAL_SENDER` für alle zusammen). */
 function attemptStub(env: Env, from: Request | string): DurableObjectStub<AttemptLimiter> {
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.ATTEMPTS : env.ATTEMPTS.jurisdiction('eu');
@@ -1043,12 +1057,18 @@ export default {
 
     // VR-Treffpunkt (#351): Server für den Verbindungsaufbau zwischen Brillen. STUN ist frei; TURN nur mit
     // eingerichtetem Schlüssel, die Zugangsdaten gelten einen Tag und werden je Abruf neu erzeugt.
-    if (url.pathname === '/rtc/ice' && request.method === 'GET') {
+    // TURN kostet Geld (Audit SRV-B-09): Zugangsdaten gibt es nur gegen den Nachweis, in einem Raum angemeldet zu sein
+    // (`POST` mit Raumcode und Gerätetoken im Text, einfache Anfrage ohne Vorabprüfung), und nur mit Bremse je Absender.
+    // Ein `GET` und jeder Nachweis, der nicht stimmt, bekommen nur die freien STUN-Server.
+    if (url.pathname === '/rtc/ice' && (request.method === 'GET' || request.method === 'POST')) {
       if (!roomAccess(request, url, env)) return json({ error: 'origin' }, 403, cors);
-      // Bremse je Absender: Sonst ließe sich der Umweg-Server als freies Relais ausbeuten (Audit SRV-B-09).
+      const headers = { ...cors, 'Cache-Control': 'no-store' };
+      if (request.method === 'GET') return json({ iceServers: STUN_SERVERS }, 200, headers);
+      const proof = parseIceProof(await request.text());
+      if (!proof || !(await roomStub(env, proof.code).hasMember(proof.token))) return json({ iceServers: STUN_SERVERS }, 200, headers);
       const braked = await brakeTake(env, request, 'ice', cors);
       if (braked) return braked;
-      return json({ iceServers: await iceServers(env) }, 200, { ...cors, 'Cache-Control': 'no-store' });
+      return json({ iceServers: await iceServers(env) }, 200, headers);
     }
 
     // Vorleser (#1444): vorgerenderte MP3s des Lernstoffs liegen in R2 statt im Browser-Bundle, sonst würde jeder
@@ -2050,6 +2070,11 @@ export class GameRoom extends DurableObject<Env> {
     return this.room !== null;
   }
 
+  /** Hat sich jemand mit diesem Token im Raum angemeldet? Grundlage für die TURN-Ausgabe (Audit SRV-B-09). */
+  async hasMember(token: string): Promise<boolean> {
+    return this.room?.hasMemberToken(token) ?? false;
+  }
+
   override async fetch(request: Request): Promise<Response> {
     if (!this.room) return new Response('Diesen Raum gibt es nicht (mehr).', { status: 404 });
     // Obergrenze je Raum (SRV-B-14): offene, nie angemeldete Verbindungen sollen ihn nicht fluten.
@@ -2061,7 +2086,7 @@ export class GameRoom extends DurableObject<Env> {
     const clientId = request.headers.get(CLIENT_HEADER) ?? undefined;
     server.serializeAttachment({ id, memberId: null, ...(clientId ? { client: clientId } : {}) } satisfies Attachment);
     this.sockets.set(id, server);
-    this.room.connect(id);
+    this.room.connect(id, await sourceHash(request, this.room.code));
     return new Response(null, { status: 101, webSocket: client });
   }
 
