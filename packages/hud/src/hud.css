@@ -1445,3 +1445,74 @@
 .hud-portal {
   display: contents;
 }
+
+/* Ortsanzeige (G2 #1967): oben links unter dem Menüknopf. */
+.hud-zone-world {
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+
+.hud-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0 0 0 8px;
+  border: 2px solid var(--hud-line, #d5c8b1);
+  border-radius: var(--hud-radius, 10px);
+  background: color-mix(in srgb, var(--color-surface, #fffaf0) 88%, transparent);
+  color: var(--color-text, #2b2118);
+  overflow: hidden;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.hud-chip-symbols {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.hud-chip-symbol {
+  flex: none;
+}
+
+.hud-chip-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+  line-height: 1.15;
+}
+
+.hud-chip-place {
+  font-weight: 700;
+  font-size: 0.95em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-chip-sub {
+  font-size: 0.78em;
+  opacity: 0.85;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-chip-home {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  border-width: 0 0 0 2px;
+  font-size: 1.3em;
+  line-height: 1;
+  pointer-events: auto;
+}

@@ -2099,6 +2099,9 @@ importers:
       '@brett-und-blatt/engine':
         specifier: workspace:*
         version: link:../../engine
+      '@brett-und-blatt/hud':
+        specifier: workspace:*
+        version: link:../../hud
       '@brett-und-blatt/welt3d':
         specifier: workspace:*
         version: link:../../welt3d

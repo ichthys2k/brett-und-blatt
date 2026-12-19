@@ -42,3 +42,4 @@ export { Minimap, MinimapWindow, type MinimapProps, type MinimapWindowProps } fr
 export { SelectionLayer, TargetTag, type SelectionLayerProps } from './SelectionLayer';
 export { WorldMenu, WorldMenuDialog, type WorldMenuDialogProps, type WorldMenuItem, type WorldMenuProps, type WorldMenuSection } from './WorldMenu';
 export { PeopleBand, useThrottledValue, type PeopleBandAction, type PeopleBandProps } from './PeopleBand';
+export { WorldChip, type WorldChipProps } from './WorldChip';

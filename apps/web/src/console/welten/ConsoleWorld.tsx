@@ -37,8 +37,8 @@ import { sound } from '../../lib/sound';
 import { storage, type Profile } from '../../lib/storage';
 import { loadWorldUi, worldInfoById, type WorldUiComponent } from '../../lib/worlds';
 import { ConsoleFrame, WORLD_RETURN_KEY } from '../ConsoleFrame';
-import { DorfPanel, withHiddenMembers } from '../dorf/DorfPanel';
-import { KlassenDorfPanel } from '../dorf/KlassenDorfPanel';
+import { DorfFenster, dorfFuellstand, useDorfFenster, useDorfMenu, withHiddenMembers } from '../dorf/DorfFenster';
+import { useKlassenDorf } from '../dorf/KlassenDorfFenster';
 import { WorldReactions, useReactionChoices } from './WorldReactions';
 import { useKlassenLauf } from './KlassenLauf';
 import { useWeltPlaetze } from './WeltPlaetze';
@@ -131,7 +131,9 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   useWorldPlayCredit(webgl && !!info);
   // Spiegel und Marktstände (D4 #1905): lokale Garderobe bzw. Auslage des Figuren-Ladens, nichts davon geht an andere.
   const [figureDialog, setFigureDialog] = useState<{ start: string; shop: boolean } | null>(null);
-  const [heuteOpen, setHeuteOpen] = useState(false);
+  // Fenster auf Abruf im Dorf (G2 #1967): Schwarzes Brett und „Heute im Dorf“.
+  const dorfFenster = useDorfFenster();
+  const openDorfFenster = dorfFenster.open;
   const [WorldUi, setWorldUi] = useState<WorldUiComponent | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [roomBusy, setRoomBusy] = useState(false);
@@ -188,7 +190,6 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   // Sprachknopf und Leute stehen im Leuteband oben rechts (G1 #1966), nicht mehr als eigener Knopf über der Bühne.
   const roomVoiceNode = useRoomVoice(code && GAME_SERVER ? connection : null, roomState, voiceControl);
   const toggleHidden = useCallback((id: string) => setHiddenPeers((prev) => (prev.has(id) ? new Set([...prev].filter((x) => x !== id)) : new Set([...prev, id]))), []);
-  const people = useWorldPeople({ roomState: rawRoomState, connection, voiceControl, hidden: hiddenPeers, onToggleHidden: code ? toggleHidden : undefined, tools: roomVoiceNode });
 
   // Dorf, Tische als Räume (D2 #1896): im öffentlichen Dorf und im Rundgang allein (mit Server) sind die Tische öffentliche Spielräume.
   const tableRooms = worldId === 'dorf' && Boolean(GAME_SERVER) && (publicDorf || !code);
@@ -339,7 +340,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       };
       if (actionId === 'spiegel') setFigureDialog({ start: 'haare', shop: false });
       else if (actionId.startsWith('laden:')) setFigureDialog({ start: actionId.slice('laden:'.length), shop: true });
-      else if (actionId === 'heute') setHeuteOpen(true);
+      else if (actionId === 'heute') openDorfFenster('heute');
       else if (actionId === 'turnier' && tools.tools) {
         remember();
         connection?.leave();
@@ -351,13 +352,63 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         navigate(paths.quests);
       }
     },
-    [connection, tools.tools],
+    [connection, openDorfFenster, tools.tools],
   );
   const board = useMemo(() => (tableRooms && openRooms ? boardEntries(openRooms) : []), [openRooms, tableRooms]);
   const boardTables = useMemo(
     () => (tableRooms ? dorfTische().map((tisch) => ({ game: tisch.game, name: tisch.name, rubrik: tisch.rubrik ?? '', text: tableStatus(openRooms, tisch.game, tisch.min, tisch.max).text })) : []),
     [openRooms, tableRooms],
   );
+
+  // Dorf auf Abruf (G2 #1967): Brett, Heute, Schutzblase und Klassendorf als Weltmenü-Einträge, Leuteband-Aktion und Fenster.
+  const joinBoard = useCallback(
+    (roomCode: string) => {
+      try {
+        sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+      } catch {
+        /* ohne Speicher kein Rückweg */
+      }
+      connection?.leave();
+      navigate(paths.room(roomCode));
+    },
+    [connection],
+  );
+  const dorfDaten = useMemo(
+    () => ({ room: publicDorf ? (rawRoomState?.room ?? null) : null, capacity: DORF_CAPACITY, board, tables: boardTables, heute, onJoinBoard: joinBoard, onSit: sitAtTable }),
+    [publicDorf, rawRoomState?.room, board, boardTables, heute, joinBoard, sitAtTable],
+  );
+  const dorfMenu = useDorfMenu(dorfDaten, openDorfFenster);
+  const klassenDaten = useMemo(
+    () =>
+      klassendorf && villageRoom && village.status === 'member' && village.view && village.classCode
+        ? {
+            room: villageRoom,
+            connection,
+            classCode: village.classCode,
+            view: village.view,
+            tools,
+            onRefresh: () => void village.refresh(),
+            onJoinTable: joinBoard,
+            onClosed: () => {
+              connection?.leave();
+              navigate(paths.class(village.classCode!));
+            },
+          }
+        : null,
+    [klassendorf, villageRoom, village, connection, tools, joinBoard],
+  );
+  const klassenDorf = useKlassenDorf(klassenDaten);
+  const dorfMenuItems = worldId === 'dorf' ? [...(klassenDaten ? klassenDorf.items : dorfMenu.items)] : [];
+  const dorfNote = klassenDaten ? klassenDorf.note : dorfFuellstand(dorfDaten.room, DORF_CAPACITY);
+  const people = useWorldPeople({
+    roomState: rawRoomState,
+    connection,
+    voiceControl,
+    hidden: hiddenPeers,
+    onToggleHidden: code ? toggleHidden : undefined,
+    tools: roomVoiceNode,
+    actions: worldId === 'dorf' ? (klassenDaten ? klassenDorf.actions : dorfMenu.actions) : [],
+  });
 
   const handleCreateRoom = useCallback(async () => {
     if (!GAME_SERVER || roomBusy) return;
@@ -508,7 +559,10 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         forceFallback={forceFallback}
         onBack={handleBack}
         people={people}
-        {...(weltPlaetze ? { menuExtra: [{ id: 'welt-plaetze', label: 'Welt-Plätze', hint: 'Welt auf dem Server sichern oder laden', content: weltPlaetze }] } : {})}
+        {...(weltPlaetze || dorfMenuItems.length > 0
+          ? { menuExtra: [...dorfMenuItems, ...(weltPlaetze ? [{ id: 'welt-plaetze', label: 'Welt-Plätze', hint: 'Welt auf dem Server sichern oder laden', content: weltPlaetze }] : [])] }
+          : {})}
+        {...(worldId === 'dorf' ? { worldNote: dorfNote } : {})}
         onCreateRoom={GAME_SERVER ? handleCreateRoom : undefined}
         {...(GAME_SERVER && code ? { onCreateGroupRoom: handleCreateGroupRoom, onEnterRoom: handleEnterRoom } : {})}
         onJoinRoom={GAME_SERVER ? handleJoinRoom : undefined}
@@ -528,59 +582,15 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         canOnline={Boolean(GAME_SERVER)}
         {...(tableRooms ? { tableStatus: tableStatusFor, onSitAtTable: sitAtTable } : {})}
         {...(portals.length > 0 ? { portals, onUsePortal: usePortal } : {})}
-        {...(worldId === 'dorf' ? { placeInfo, onPlaceAction: placeAction } : {})}
+        {...(worldId === 'dorf' ? { placeInfo, onPlaceAction: placeAction, overlayOpen: dorfFenster.art !== null || klassenDorf.window !== null } : {})}
         {...(worldId === 'kloetzchenland' ? { placeInfo: weltOrte.auskunft, onPlaceAction: weltOrte.aktion, truhe: weltOrte.zustand, overlayOpen: weltOrte.fenster !== null } : {})}
         reaction={reaction}
         {...(info.hud ? { reactionChoices: reactions.choices, onReactionPick: reactions.pick } : {})}
         {...(voiceControl.voice ? { voice: { silenced: voiceControl.voiceState.silenced, onSilence: (id: string, on: boolean) => voiceControl.voice?.silence(id, on) } } : {})}
         {...(klassenLauf.hooks ?? {})}
       />
-      {publicDorf && rawRoomState?.room && (
-        <DorfPanel
-          room={rawRoomState.room}
-          you={rawRoomState.you}
-          capacity={DORF_CAPACITY}
-          connection={connection}
-          board={board}
-          tables={boardTables}
-          onSit={sitAtTable}
-          onJoinBoard={(roomCode) => {
-            try {
-              sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
-            } catch {
-              /* ohne Speicher kein Rückweg */
-            }
-            connection?.leave();
-            navigate(paths.room(roomCode));
-          }}
-          heute={heute}
-          heuteOpen={heuteOpen}
-          onHeuteToggle={() => setHeuteOpen((v) => !v)}
-        />
-      )}
-      {klassendorf && villageRoom && village.status === 'member' && village.view && village.classCode && (
-        <KlassenDorfPanel
-          room={villageRoom}
-          connection={connection}
-          classCode={village.classCode}
-          view={village.view}
-          tools={tools}
-          onRefresh={() => void village.refresh()}
-          onJoinTable={(roomCode) => {
-            try {
-              sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
-            } catch {
-              /* ohne Speicher kein Rückweg */
-            }
-            connection?.leave();
-            navigate(paths.room(roomCode));
-          }}
-          onClosed={() => {
-            connection?.leave();
-            navigate(paths.class(village.classCode!));
-          }}
-        />
-      )}
+      {dorfFenster.art && <DorfFenster art={dorfFenster.art} onClose={dorfFenster.close} daten={dorfDaten} />}
+      {klassenDorf.window}
       {weltOrte.fenster && (
         <Suspense fallback={null}>
           <WeltOrtFenster fenster={weltOrte.fenster} onClose={weltOrte.schliessen} />

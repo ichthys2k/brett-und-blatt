@@ -603,18 +603,21 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
       },
     },
     {
-      name: 'HUD 11: Weltmenü mit Zurück und Wahl der Knöpfe; Menüknopf oben links, Leuteband oben rechts (G1)',
+      name: 'HUD 11: Weltmenü mit Zurück und Wahl der Knöpfe; Menüknopf oben links, Leuteband oben rechts (G1), Ortsanzeige unter dem Menüknopf (G2)',
       run: () => {
         const hasButton = spec.widgets.includes('menuButton');
         if (spec.menu && !hasButton) fail('HudSpec.menu ohne Baustein menuButton');
         if (hasButton) for (const problem of worldMenuProblems(spec.menu)) fail(problem);
+        if (spec.widgets.includes('world') && !hasButton) fail('Ortsanzeige (world) braucht den Menüknopf (menuButton) darüber');
         for (const form of ['phone-portrait', 'phone-landscape', 'desktop', 'tv'] as const) {
           const layout = layoutFor(spec, form);
-          const first = (widget: 'menuButton' | 'people') => layout.places.find((p) => p.widget === widget && !p.hidden);
+          const first = (widget: 'menuButton' | 'people' | 'world') => layout.places.find((p) => p.widget === widget && !p.hidden);
           const menu = first('menuButton');
           if (hasButton && menu && menu.anchor !== 'top-left') fail(`${form}: Weltmenü-Knopf liegt nicht oben links (${menu.anchor})`);
           const people = first('people');
           if (spec.widgets.includes('people') && people && people.anchor !== 'top-right') fail(`${form}: Leuteband liegt nicht oben rechts (${people.anchor})`);
+          const world = first('world');
+          if (spec.widgets.includes('world') && world && world.anchor !== 'top-left') fail(`${form}: Ortsanzeige liegt nicht oben links (${world.anchor})`);
         }
       },
     },

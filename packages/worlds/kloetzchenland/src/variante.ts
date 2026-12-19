@@ -1,3 +1,4 @@
+import type { HudSpec } from '@brett-und-blatt/hud/light';
 import { DORF_TISCHE, type DorfPlace, type DorfTisch } from './dorfTische';
 import { KLOETZCHEN_ORTE } from './orte';
 import { DEFAULT_KLOETZCHEN_SEED, KLOETZCHEN_STORAGE_KEY } from './storage';
@@ -41,6 +42,10 @@ export interface KloetzchenVariant {
   tableRooms?: boolean;
   /** Kennt die Schutzblase (#1837): wirkt nur in einem öffentlichen Raum (`room.dorf`) und mit eingeschaltetem Gerätewert. */
   schutzblase?: boolean;
+  /** Eigene HUD-Belegung (G2 #1967, z. B. das Dorf ohne Leiste, Beutel und Bauen); fehlt sie, gilt `KLOETZCHEN_HUD`. */
+  hud?: HudSpec;
+  /** Ausschnitt der Minikarte in Blöcken (G2 #1967); ohne Angabe keine Minikarte. */
+  mapBounds?: { minX: number; maxX: number; minZ: number; maxZ: number };
 }
 
 export const KLOETZCHEN_VARIANT: KloetzchenVariant = {

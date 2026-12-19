@@ -11,6 +11,7 @@ import {
   KeyLegend,
   LayoutPicker,
   PeopleBand,
+  WorldChip,
   RadialMenu,
   RecipeBook,
   StatusBars,
@@ -310,6 +311,21 @@ export default function GalleryHud() {
             onReport={(id) => feed.push(`${id} gemeldet`)}
             actions={[{ id: 'party', label: 'Party öffnen', onSelect: () => feed.push('Party öffnen') }]}
           />
+        </div>
+      </KnsSection>
+      <KnsSection title="WorldChip" hint="Ortsanzeige oben links unter dem Menüknopf: Ortsname, Tageszeit und Wetter je als Symbol und Wort, optional ein Hinweis und der Knopf „Zurück an meinen Platz“ (G2).">
+        <div className="flex flex-wrap gap-3 p-4" data-gallery-world-chip="">
+          {(['morning', 'day', 'evening', 'night'] as const).map((id, i) => (
+            <div key={id} style={{ width: 240, height: 56 }}>
+              <WorldChip
+                place={['Brunnen', 'Marktplatz', 'Taverne', 'Schwarzes Brett'][i]!}
+                daypart={{ id, label: ['Morgen', 'Tag', 'Abend', 'Nacht'][i]! }}
+                weather={i === 2 ? { id: 'rain', label: 'Regen' } : i === 3 ? { id: 'snow', label: 'Schnee' } : i === 1 ? { id: 'cloudy', label: 'Wolken' } : null}
+                note={i === 0 ? 'Dorf 1 · 12/32' : null}
+                {...(i === 0 ? { onHome: () => feed.push('Zurück an meinen Platz') } : {})}
+              />
+            </div>
+          ))}
         </div>
       </KnsSection>
       <Suspense fallback={null}>

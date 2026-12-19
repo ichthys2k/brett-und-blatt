@@ -196,6 +196,7 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('touchLook', 'bottom-right', 0.3),
       p('crosshair', 'center'),
       p('menuButton', 'top-left'),
+      p('world', 'top-left', 0, 0.1),
       p('people', 'top-right'),
       p('goal', 'top'),
       p('minimap', 'top-right'),
@@ -218,6 +219,7 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('touchLook', 'bottom-right', 0.3),
       p('crosshair', 'center'),
       p('menuButton', 'top-left'),
+      p('world', 'top-left', 0, 0.1),
       p('people', 'top-right'),
       p('goal', 'top'),
       p('minimap', 'top-right'),
@@ -241,6 +243,7 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('touchLook', 'bottom-left', 0.282, 0, true),
       p('crosshair', 'center'),
       p('menuButton', 'top-left'),
+      p('world', 'top-left', 0, 0.1),
       p('people', 'top-right'),
       p('minimap', 'top-right'),
       p('goal', 'top'),
@@ -272,6 +275,8 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('touchLook', 'bottom', 0.5),
       p('crosshair', 'center'),
       p('menuButton', 'top-left'),
+      // Ortsanzeige (G2 #1967) direkt unter dem Menüknopf.
+      p('world', 'top-left', 0, 0.16),
       p('goal', 'top'),
       // Auswahl (H5 #1808) vor Statusleisten und Band: bei wenig Höhe gibt das Band Zeilen ab oder weicht nach rechts aus.
       p('selection', 'top-left', 0, 0.2),
@@ -369,6 +374,11 @@ function sizeOf(widget: HudWidgetKind, form: HudForm, w: number, m: HudInsets, f
     case 'people': {
       // Leuteband oben rechts (G1 #1966): Gesichter der Party und der Mitspieler, antippen klappt die Liste auf.
       const width = form === 'phone-portrait' ? 148 : form === 'phone-landscape' ? 124 : form === 'tv' ? 420 : 300;
+      return { width: Math.min(width, inner), height: button, target: HUD_MIN_TARGET };
+    }
+    case 'world': {
+      // Ortsanzeige (G2 #1967): Symbol, Ortsname und Zeile mit Tageszeit, Wetter und Hinweis; optional ein Knopf „Zurück an meinen Platz“.
+      const width = phone ? 196 : form === 'tv' ? 380 : 260;
       return { width: Math.min(width, inner), height: button, target: HUD_MIN_TARGET };
     }
     case 'keyLegend': {

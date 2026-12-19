@@ -53,8 +53,12 @@ Regeln:
   und Dorf zurücksetzen. Befehlskarte der Bauwerke oben rechts unter dem Leuteband (Handy hoch) bzw. unten Mitte (quer).
 - **Sammelfieber (Strategie):** Menü mit Bots und Neustart; oben links Vorrat und Korb, oben rechts Leute und Minikarte,
   unten Befehlskarte im Befehlen.
-- **Dorf (Treffpunkt):** erbt heute die HUD-Belegung von Klötzchenland; eigene Belegung ohne Beutel und Bauen ist eine
-  spätere Etappe (Entscheidung „eigene Dorf-Belegung“). Die Personenliste des Dorf-Fensters ist ins Leuteband gewandert.
+- **Dorf (Treffpunkt), umgesetzt in G2 (#1967):** eigene Belegung `DORF_HUD` ohne Leiste, Beutel und Bauen. Oben links Menü und
+  Zurück, darunter die Ortsanzeige (Ort, Tageszeit, Wetter, Füllstand, „Zurück an meinen Platz“); oben rechts Leuteband und
+  darunter die Minikarte mit Tischen, Orten, Toren und Wegpunkt (große Karte per Antippen oder `M`); unten das Ereignisband
+  (Tisch, Portal, Ort) und drei Daumenknöpfe (Springen, Benutzen, Hinsetzen), dazu Reaktionen. Schwarzes Brett, „Heute im
+  Dorf“, Tischliste und Schutzblase sind Fenster aus dem Weltmenü (Abschnitt „Diese Welt“) und dem Leuteband, das Klassendorf
+  ebenso. Die Personenliste des Dorf-Fensters ist ins Leuteband gewandert.
 - **Rumpelpfad (Parcours), Spielwiese, Bewegungslabor (ohne HUD-Gerüst):** nur Weltmenü und Leuteband (fest oben links bzw.
   rechts). Rangliste des Rumpelpfads und Bestenliste des Labors bleiben bis zur Etappe „eigene Zeit und Teamsumme“.
 - **Partybildschirm:** unverändert (Etappe G6); die Pille bleibt dort und auf allen Seiten außerhalb der Welten.

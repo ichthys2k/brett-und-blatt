@@ -715,6 +715,13 @@ Zonenordnung je Genre und Zielbild je Welt: [`hud-genres.md`](hud-genres.md). Um
 - **Tasten:** Die Sprechtaste ist **`P`** (`PUSH_TO_TALK_CODE`), `KeyP` ist reserviert (`isReservedInput`).
 - **Skripte:** `welt-rauchtest.mjs`, `welt-net-probe.mjs` und `welt-vr-messung.mjs` öffnen vor Kamera-, Kurs-, Raum- und
   VR-Knöpfen das Weltmenü (`menuClick`); `controller-probe.mjs` prüft Start → Weltmenü → B. Fotos: `scripts/hud-fotos.mjs`.
-- **Offen für spätere Etappen:** eigene Dorf-Belegung, Ranglisten durch eigene Zeit und Teamsumme ersetzen (Rumpelpfad,
+- **Offen für spätere Etappen:** Ranglisten durch eigene Zeit und Teamsumme ersetzen (Rumpelpfad,
   Labor), Partybildschirm (G6).
 
+**G2 (#1967): eigene Dorf-Belegung.** `DORF_HUD` (`packages/worlds/dorf/src/hud.ts`) hat keine Leiste, Behälter, Rezepte und
+Modi; `KloetzchenVariant.hud` reicht sie an die Bühne, `variant.mapBounds` schaltet die Minikarte ein. Neu in `packages/hud`:
+`HudWidgetKind` `world` und der Baustein `WorldChip` (Ort, Tageszeit und Wetter als Symbol und Wort, optionaler Hinweis und
+Knopf „Zurück an meinen Platz“; `daypartOfPhase`, `worldChipSpeech` in `light/worldChip.ts`), in allen Grundaufstellungen
+direkt unter dem Menüknopf, Vertragspunkt HUD 11 verlangt dafür `menuButton` und eine Lage oben links. Im Dorf ersetzt er
+Ortsname und Tageszeit-Wort im Leuteband; Klötzchenland übernimmt ihn erst mit G4. Schwarzes Brett, „Heute im Dorf“, Tischliste,
+Schutzblase und Klassendorf-Werkzeuge sind Einträge im Weltmenü und Fenster (`apps/web/src/console/dorf/`).
