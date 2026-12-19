@@ -130,7 +130,6 @@ export function toFsrsCard(card: ApkgCard, crt: number, now: number, opts: Learn
     due,
     stability,
     difficulty,
-    elapsed_days: last ? Math.max(0, Math.floor((now - last.getTime()) / (DAY * 1000))) : 0,
     scheduled_days: card.type === CARD_REVIEW ? Math.max(card.ivl, 0) : 0,
     learning_steps: card.type === CARD_REVIEW ? 0 : Math.min(Math.max(steps.length - remaining, 0), Math.max(steps.length - 1, 0)),
     reps: card.reps,

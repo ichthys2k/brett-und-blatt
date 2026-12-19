@@ -20,14 +20,14 @@
     "@brett-und-blatt/tisch3d": "workspace:*",
     "@brett-und-blatt/ui": "workspace:*",
     "@brett-und-blatt/welt3d": "workspace:*",
-    "@react-three/fiber": "9.8.1",
-    "three": "0.186.1"
+    "@react-three/fiber": "9.8.2",
+    "three": "0.187.0"
   },
   "peerDependencies": {
     "react": "^19.3.0"
   },
   "devDependencies": {
-    "@types/three": "0.186.0",
+    "@types/three": "0.187.0",
     "react": "^19.3.1"
   }
 }

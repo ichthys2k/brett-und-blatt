@@ -1877,3 +1877,134 @@
   width: 200px;
   transform: none;
 }
+
+/* Questanzeige (G5 #1970): in der Zielzone, zwei Zeilen und ein Balken; nichts blinkt, nichts zählt herunter. */
+.hud-quest {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-width: 100%;
+  padding: 0.25em 0.8em 0.3em;
+  border-radius: var(--hud-radius);
+  background: var(--hud-panel);
+  border: 1px solid var(--hud-line);
+  line-height: 1.3;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hud-quest-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  min-width: 0;
+}
+
+.hud-quest-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-quest-count {
+  flex: none;
+  margin-left: auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--hud-accent);
+}
+
+.hud-quest-binding {
+  flex: none;
+  font-size: 0.85em;
+  opacity: 0.85;
+}
+
+.hud-quest-line {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.9;
+}
+
+.hud-quest-bar {
+  display: block;
+  height: 4px;
+  margin-top: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--hud-line) 70%, transparent);
+  overflow: hidden;
+}
+
+.hud-quest-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--hud-accent);
+}
+
+.hud-quest-done .hud-quest-title::after {
+  content: ' – geschafft';
+  font-weight: 600;
+}
+
+.hud-quest-compact .hud-quest-bar {
+  height: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hud-quest-bar-fill {
+    transition: width 0.4s ease;
+  }
+}
+
+/* Sammelbuch (G5 #1970): Fenster mit Zeilen je Fund, Tier und Bauwerk; Zustand immer im Wort. */
+.hud-collection-total {
+  margin: 0;
+  font-weight: 700;
+}
+
+.hud-collection-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(4 * var(--kns-u, 8px));
+  height: calc(4 * var(--kns-u, 8px));
+}
+
+.hud-collection-icon .hud-icon {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.hud-collection-missing .hud-collection-icon {
+  opacity: 0.45;
+  filter: grayscale(0.7);
+}
+
+.hud-collection-missing .kns-list-title {
+  opacity: 0.8;
+}
+
+.hud-collection-state {
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.hud-collection-state-found {
+  color: var(--hud-accent);
+  opacity: 1;
+}
+
+.hud-zone-goal-over {
+  position: absolute;
+  left: 50%;
+  top: 112px;
+  width: min(260px, 66%);
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 1;
+}

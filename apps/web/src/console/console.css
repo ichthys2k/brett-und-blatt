@@ -5116,8 +5116,21 @@
   border-radius: 14px;
   border: 2px solid var(--kns-line, rgba(255, 255, 255, 0.25));
   background: transparent;
-  font-size: 1.6rem;
+  color: inherit;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 8px;
   cursor: pointer;
+}
+:root[data-shell='console'] .bub-party-emote:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+:root[data-shell='console'] .bub-party-emote-label {
+  font-size: var(--kns-text-xs, 0.8rem);
 }
 :root[data-shell='console'] .bub-party-backdrop-btn {
   min-height: 44px;
