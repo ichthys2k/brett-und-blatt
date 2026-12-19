@@ -1,4 +1,4 @@
-import { PARTY_MAX_MEMBERS, type PartyMember } from '@brett-und-blatt/online';
+import { PARTY_EMOTES, PARTY_MAX_MEMBERS, type PartyMember } from '@brett-und-blatt/online';
 import { parsePlayerFigure } from '@brett-und-blatt/engine';
 import { canUseWebGL, figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import { KnsActionRow, KnsBanner, KnsPage, KnsSection, PlayerFigure } from '@brett-und-blatt/ui';
@@ -13,6 +13,21 @@ import { ConsoleEmojiKeypad } from './ConsoleCodeEntry';
 
 const FigureStage = lazy(() => import('@brett-und-blatt/figur3d'));
 
+/** Kulissen hinter der Bühne (nur Bild, jede Person wählt für sich). */
+const BACKDROPS = ['wiese', 'dorf', 'nacht', 'strand'] as const;
+type Backdrop = (typeof BACKDROPS)[number];
+const BACKDROP_KEY = 'brett-und-blatt:party-kulisse';
+const EMOTE_ICONS: Record<(typeof PARTY_EMOTES)[number], string> = { winken: '👋', jubeln: '🎉', tanzen_1: '💃', klatschen: '👏', verbeugen: '🙇' };
+
+function readBackdrop(): Backdrop {
+  try {
+    const saved = window.localStorage.getItem(BACKDROP_KEY);
+    return (BACKDROPS as readonly string[]).includes(saved ?? '') ? (saved as Backdrop) : 'wiese';
+  } catch {
+    return 'wiese';
+  }
+}
+
 /*
  * Party-Bühne (#1878): die Mitglieder groß nebeneinander wie in einer Heldenauswahl, darunter Sprache und der Weg ins
  * Spiel. Dieselbe Party wie in der Leiste (`lib/party.ts`); die Bühne ist nur eine zweite Ansicht auf sie.
@@ -26,6 +41,19 @@ export function ConsoleParty() {
   const inParty = state.code !== null && view !== null;
   const slots = Array.from({ length: PARTY_MAX_MEMBERS }, (_, i) => view?.members[i] ?? null);
   const stage3d = motionAllowed() && canUseWebGL();
+  const [backdrop, setBackdrop] = useState<Backdrop>(readBackdrop);
+  const me = view?.members.find((m) => m.id === view.you);
+  const pickBackdrop = (next: Backdrop) => {
+    setBackdrop(next);
+    try {
+      window.localStorage.setItem(BACKDROP_KEY, next);
+    } catch {
+      // Speicher gesperrt: gilt bis zum Neuladen.
+    }
+  };
+  const copyCode = () => {
+    if (state.code) void navigator.clipboard?.writeText(state.code).catch(() => undefined);
+  };
 
   const create = async () => {
     setBusy(true);
@@ -44,13 +72,36 @@ export function ConsoleParty() {
         {view?.quiet && <KnsBanner tone="info">{t('party.quietNow')}</KnsBanner>}
         {inParty ? (
           <>
-            <ol className="bub-party-stage" aria-label={t('party.members', { n: view.members.length, max: PARTY_MAX_MEMBERS })}>
+            <ol className="bub-party-stage" data-backdrop={backdrop} aria-label={t('party.members', { n: view.members.length, max: PARTY_MAX_MEMBERS })}>
               {slots.map((m, i) => (
-                <li key={m?.id ?? `frei-${i}`} className="bub-party-slot" data-speaking={m && state.voice.speaking.includes(m.id) ? '' : undefined} data-free={m ? undefined : ''}>
-                  {m ? <Hero member={m} you={view.you} speaking={state.voice.speaking.includes(m.id)} stage3d={stage3d} /> : <span className="bub-party-free">{t('party.free')}</span>}
+                <li key={m?.id ?? `frei-${i}`} className="bub-party-slot" data-speaking={m && state.voice.speaking.includes(m.id) ? '' : undefined} data-free={m ? undefined : ''} data-you={m?.id === view.you ? '' : undefined} data-ready={m?.ready ? '' : undefined}>
+                  {m ? (
+                    <Hero member={m} you={view.you} speaking={state.voice.speaking.includes(m.id)} stage3d={stage3d} emote={state.emote?.from === m.id ? state.emote : null} />
+                  ) : (
+                    <button type="button" className="bub-party-free" onClick={copyCode} aria-label={t('party.inviteSlot', { code: state.code ?? '' })}>
+                      <span aria-hidden="true">＋</span> {t('party.inviteShort')}
+                    </button>
+                  )}
                 </li>
               ))}
             </ol>
+            <KnsSection title={t('party.actions')} hint={t('party.actionsHint')}>
+              <KnsActionRow label={me?.ready ? t('party.notReady') : t('party.ready')} action={me?.ready ? '🏮' : '→'} variant={me?.ready ? 'secondary' : 'primary'} onAction={() => party.setReady(!me?.ready)} />
+              <div className="bub-party-emotes" role="group" aria-label={t('party.emotes')}>
+                {PARTY_EMOTES.map((e) => (
+                  <button key={e} type="button" className="bub-party-emote" onClick={() => party.emote(e)} aria-label={t(`party.emote.${e}`)} title={t(`party.emote.${e}`)}>
+                    {EMOTE_ICONS[e]}
+                  </button>
+                ))}
+              </div>
+              <div className="bub-party-backdrops" role="group" aria-label={t('party.backdrop')}>
+                {BACKDROPS.map((b) => (
+                  <button key={b} type="button" className="bub-party-backdrop-btn" data-backdrop={b} aria-pressed={backdrop === b} onClick={() => pickBackdrop(b)}>
+                    {t(`party.backdrop.${b}`)}
+                  </button>
+                ))}
+              </div>
+            </KnsSection>
             <KnsSection title={t('party.code')} hint={t('party.invite')}>
               <p className="bub-party-code bub-roomcode">{state.code}</p>
             </KnsSection>
@@ -102,16 +153,26 @@ export function ConsoleParty() {
   );
 }
 
-function Hero({ member, you, speaking, stage3d }: { member: PartyMember; you: string; speaking: boolean; stage3d: boolean }) {
+function Hero({ member, you, speaking, stage3d, emote }: { member: PartyMember; you: string; speaking: boolean; stage3d: boolean; emote: { emote: string; n: number } | null }) {
   const spec = member.figure ? parsePlayerFigure(member.figure) : null;
   const label = t('party.figureOf', { name: member.name });
   return (
     <>
       <div className="bub-party-hero" aria-hidden={spec ? undefined : true}>
+        {member.leader && (
+          <span className="bub-party-crown" role="img" aria-label={t('party.leader')}>
+            👑
+          </span>
+        )}
+        {member.ready && (
+          <span className="bub-party-lantern" role="img" aria-label={t('party.isReady')}>
+            🏮
+          </span>
+        )}
         {spec ? (
           stage3d ? (
             <Suspense fallback={<PlayerFigure spec={spec} size={120} label={label} />}>
-              <FigureStage spec={spec} quality={figure3dQuality()} label={label} clip={speaking ? 'winken' : 'stehen'} className="bub-party-3d" />
+              <FigureStage spec={spec} quality={figure3dQuality()} label={label} clip={emote?.emote ?? (member.ready ? 'jubeln' : speaking ? 'winken' : 'stehen')} play={emote?.n ?? 0} className="bub-party-3d" />
             </Suspense>
           ) : (
             <PlayerFigure spec={spec} size={120} label={label} />

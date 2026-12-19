@@ -182,3 +182,24 @@ describe('Party: Ruhemodus (#1880)', () => {
     expect(t.last('a').members.find((m) => m.voice)).toBeTruthy();
   });
 });
+
+describe('Party: Bühne (Bereit, Gesten)', () => {
+  it('bereit wird allen gezeigt und beim Spielstart zurückgesetzt', () => {
+    const t = setup();
+    t.join('a', 1);
+    t.join('b', 2);
+    t.party.receive('b', JSON.stringify({ type: 'ready', on: true }));
+    expect(t.last('a').members.filter((m) => m.ready).map((m) => m.name)).toEqual(['Person2']);
+    t.party.receive('a', JSON.stringify({ type: 'go', room: '🐶🐱🦊🐻' }));
+    expect(t.last('a').members.some((m) => m.ready)).toBe(false);
+  });
+
+  it('eine Geste kommt bei allen an, unbekannte Gesten nicht', () => {
+    const t = setup();
+    t.join('a', 1);
+    t.join('b', 2);
+    t.party.receive('b', JSON.stringify({ type: 'emote', emote: 'jubeln' }));
+    expect(t.sent.a!.some((m) => m.type === 'emote' && m.emote === 'jubeln')).toBe(true);
+    expect(parsePartyMessage(JSON.stringify({ type: 'emote', emote: 'auslachen' }))).toBeNull();
+  });
+});
