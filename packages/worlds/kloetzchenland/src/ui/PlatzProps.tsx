@@ -18,11 +18,13 @@ import {
   Points,
   PointsMaterial,
   Quaternion,
+  SphereGeometry,
   SRGBColorSpace,
   Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { VoxelWorldGrid } from '@brett-und-blatt/welt3d/light';
+import { STELLEN, schwimmerTiefe, stelleAn, stelleLesen, wurfFortschritt, type AngelKarte, type AngelLauf } from '../angeln';
 import { BAENKE, FEUER, SITZE, STUEMPFE, TAFEL, waermeZeichen, type PersonLage } from '../platz';
 import { surfaceFromGrid } from './WorldAnimals';
 
@@ -140,6 +142,16 @@ function tafelTextur(): CanvasTexture | null {
   return t;
 }
 
+/** Angeln (#1944): geteilte Karte der Stellen und der eigene Lauf (aus der Bühne). */
+export interface AngelnProps {
+  karteRef: RefObject<AngelKarte>;
+  laufRef: RefObject<AngelLauf | null>;
+}
+
+const ANGEL_HOLZ = '#a0764a';
+const SCHNUR = '#e8e8e0';
+const SCHWIMMER = '#e0442c';
+
 interface PlatzPropsProps {
   gridRef: RefObject<VoxelWorldGrid>;
   playerPoseRef: RefObject<AvatarPoseRefState>;
@@ -152,9 +164,11 @@ interface PlatzPropsProps {
   karteRef: RefObject<SitzKarte>;
   /** Die Höhen sind bekannt oder endgültig als „fehlt“ markiert. */
   onKarte: () => void;
+  /** Angelstellen (#1944); `null` = ausgeschaltet. */
+  angeln?: AngelnProps | null;
 }
 
-export function PlatzProps({ gridRef, playerPoseRef, remoteIds, getPoseRef, hiddenRef, calmRef, quality, karteRef, onKarte }: PlatzPropsProps) {
+export function PlatzProps({ gridRef, playerPoseRef, remoteIds, getPoseRef, hiddenRef, calmRef, quality, karteRef, onKarte, angeln = null }: PlatzPropsProps) {
   const holzRef = useRef<Mesh>(null);
   const steinRef = useRef<Mesh>(null);
   const tafelHolzRef = useRef<Mesh>(null);
@@ -167,6 +181,10 @@ export function PlatzProps({ gridRef, playerPoseRef, remoteIds, getPoseRef, hidd
   const sucheAcc = useRef(0);
   const fertig = useRef(false);
   const uhr = useRef(0);
+  const angelAcc = useRef(0);
+  const angelVersuche = useRef(0);
+  const angelGruppen = useRef<(Group | null)[]>([]);
+  const angelTeile = useRef<{ rute: Mesh; schnur: Mesh; schwimmer: Mesh }[]>([]);
 
   const holzMat = useMemo(() => new MeshLambertMaterial({ color: HOLZ }), []);
   const steinMat = useMemo(() => new MeshLambertMaterial({ color: STEIN }), []);
@@ -184,23 +202,116 @@ export function PlatzProps({ gridRef, playerPoseRef, remoteIds, getPoseRef, hidd
     g.setAttribute('position', new Float32BufferAttribute(new Float32Array(FUNKEN * 3), 3));
     return g;
   }, []);
+  const ruteMat = useMemo(() => new MeshLambertMaterial({ color: ANGEL_HOLZ }), []);
+  const schnurMat = useMemo(() => new MeshBasicMaterial({ color: SCHNUR }), []);
+  const schwimmerMat = useMemo(() => new MeshLambertMaterial({ color: SCHWIMMER }), []);
+  // Einheitsquader entlang +z (Länge 1), damit `lookAt` und `scale.z` ihn als Strecke zwischen zwei Punkten ausrichten.
+  const ruteGeo = useMemo(() => new BoxGeometry(0.05, 0.05, 1).translate(0, 0, 0.5), []);
+  const schnurGeo = useMemo(() => new BoxGeometry(0.015, 0.015, 1).translate(0, 0, 0.5), []);
+  const schwimmerGeo = useMemo(() => new SphereGeometry(0.1, 8, 6), []);
   const flammeGeo = useMemo(() => new BoxGeometry(0.34, 0.8, 0.34), []);
   const zeichenGeo = useMemo(() => new BoxGeometry(0.5, 0.05, 0.5), []);
 
   useEffect(
     () => () => {
-      for (const m of [holzMat, steinMat, brettMat, flammeMat, funkenMat, ...zeichenMats]) m.dispose();
+      for (const m of [holzMat, steinMat, brettMat, flammeMat, funkenMat, ruteMat, schnurMat, schwimmerMat, ...zeichenMats]) m.dispose();
+      ruteGeo.dispose();
+      schnurGeo.dispose();
+      schwimmerGeo.dispose();
       textur?.dispose();
       funkenGeo.dispose();
       flammeGeo.dispose();
       zeichenGeo.dispose();
       for (const r of [holzRef, steinRef, brennholzRef, tafelHolzRef, tafelBrettRef]) r.current?.geometry.dispose();
     },
-    [holzMat, steinMat, brettMat, flammeMat, zeichenMats, funkenMat, textur, funkenGeo, flammeGeo, zeichenGeo],
+    [holzMat, steinMat, brettMat, flammeMat, zeichenMats, funkenMat, textur, funkenGeo, flammeGeo, zeichenGeo, ruteMat, schnurMat, schwimmerMat, ruteGeo, schnurGeo, schwimmerGeo],
   );
 
   const yFeuer = useRef<number | null>(null);
   const yTafel = useRef<number | null>(null);
+
+  /** Angelstellen: Höhen lesen, dann Angel, Schnur und Schwimmer an Stellen mit eigener oder fremder Person zeichnen. */
+  const angelnZeichnen = (dt: number): void => {
+    if (!angeln) return;
+    const karte = angeln.karteRef.current;
+    const alle = STELLEN.every((st) => karte.stand.has(st.id) || karte.fehlt.has(st.id));
+    if (!alle) {
+      angelAcc.current += dt;
+      if (angelAcc.current >= 0.5) {
+        angelAcc.current = 0;
+        angelVersuche.current += 1;
+        const grid = gridRef.current;
+        for (const st of STELLEN) {
+          if (karte.stand.has(st.id) || karte.fehlt.has(st.id)) continue;
+          const r = stelleLesen(grid, st);
+          if (r === 'fehlt') karte.fehlt.add(st.id);
+          else if (r) {
+            karte.stand.set(st.id, r.stand);
+            karte.wasser.set(st.id, r.wasser);
+          }
+        }
+        if (angelVersuche.current >= 40) for (const st of STELLEN) if (!karte.stand.has(st.id)) karte.fehlt.add(st.id);
+      }
+    }
+    // Wer steht gerade auf einer Stelle? Eigene Person mit Lauf zeigt den Schwimmer genau nach Takt, fremde ruhig treibend.
+    const lauf = angeln.laufRef.current;
+    const jetzt = Date.now();
+    const belegt = new Map<string, boolean>();
+    if (lauf) belegt.set(lauf.stelle, true);
+    const hiddenSet = hiddenRef.current;
+    if (!calmRef.current) {
+      for (const id of remoteIds) {
+        if (hiddenSet.has(id)) continue;
+        const p = getPoseRef(id).current;
+        if (!p || p.action === 'sitzen') continue;
+        const st = stelleAn(p.pos[0], p.pos[2]);
+        if (st && !belegt.has(st.id)) belegt.set(st.id, false);
+      }
+    }
+    STELLEN.forEach((st, i) => {
+      const g = angelGruppen.current[i];
+      const teile = angelTeile.current[i];
+      if (!g || !teile) return;
+      const eigen = belegt.get(st.id);
+      const stand = karte.stand.get(st.id);
+      const wasser = karte.wasser.get(st.id);
+      if (eigen === undefined || stand === undefined || wasser === undefined || karte.fehlt.has(st.id)) {
+        if (g.visible) g.visible = false;
+        return;
+      }
+      g.visible = true;
+      // Angel: Griff vor der Hand, Spitze schräg über dem Wasser.
+      const dx = Math.sin(st.yaw);
+      const dz = Math.cos(st.yaw);
+      const griff = { x: st.x + dx * 0.3, y: stand + 0.9, z: st.z + dz * 0.3 };
+      const spitze = { x: st.x + dx * 1.6, y: stand + 1.7, z: st.z + dz * 1.6 };
+      teile.rute.position.set(griff.x, griff.y, griff.z);
+      teile.rute.lookAt(spitze.x, spitze.y, spitze.z);
+      teile.rute.scale.z = Math.hypot(spitze.x - griff.x, spitze.y - griff.y, spitze.z - griff.z);
+      // Schwimmer: eigene Person nach Takt (Flug, Wippen, Zucken), fremde nur sanft treibend; nach dem Einholen weg.
+      const eigenerLauf = eigen ? lauf : null;
+      const draussen = eigenerLauf ? eigenerLauf.ausgeworfenAm !== null : true;
+      teile.schnur.visible = draussen;
+      teile.schwimmer.visible = draussen;
+      if (!draussen) return;
+      let sx = st.schwimmerX;
+      let sy = wasser + 0.03;
+      let sz = st.schwimmerZ;
+      if (eigenerLauf && eigenerLauf.ausgeworfenAm !== null) {
+        const seit = jetzt - eigenerLauf.ausgeworfenAm;
+        const u = wurfFortschritt(seit);
+        sx = spitze.x + (st.schwimmerX - spitze.x) * u;
+        sz = spitze.z + (st.schwimmerZ - spitze.z) * u;
+        sy = spitze.y + (wasser + 0.03 - spitze.y) * u + Math.sin(u * Math.PI) * 0.9 - schwimmerTiefe(seit);
+      } else {
+        sy += 0.02 * Math.sin(uhr.current * 2 + i);
+      }
+      teile.schwimmer.position.set(sx, sy, sz);
+      teile.schnur.position.set(spitze.x, spitze.y, spitze.z);
+      teile.schnur.lookAt(sx, sy, sz);
+      teile.schnur.scale.z = Math.hypot(sx - spitze.x, sy - spitze.y, sz - spitze.z);
+    });
+  };
 
   useFrame((_, rawDt) => {
     const dt = Math.min(0.05, rawDt);
@@ -246,6 +357,8 @@ export function PlatzProps({ gridRef, playerPoseRef, remoteIds, getPoseRef, hidd
         }
       }
     }
+
+    if (angeln) angelnZeichnen(dt);
 
     // Flammen: zwei verschränkte Körper flackern; ohne eigenes Licht.
     const yf = yFeuer.current;
@@ -326,6 +439,14 @@ export function PlatzProps({ gridRef, playerPoseRef, remoteIds, getPoseRef, hidd
         <mesh geometry={flammeGeo} material={flammeMat} />
       </group>
       <points ref={funkenRef} geometry={funkenGeo} material={funkenMat} visible={false} frustumCulled={false} />
+      {angeln &&
+        STELLEN.map((st, i) => (
+          <group key={st.id} ref={(el) => { angelGruppen.current[i] = el; }} visible={false}>
+            <mesh ref={(el) => { if (el) { const t = (angelTeile.current[i] ??= {} as { rute: Mesh; schnur: Mesh; schwimmer: Mesh }); t.rute = el; } }} geometry={ruteGeo} material={ruteMat} frustumCulled={false} />
+            <mesh ref={(el) => { if (el) { const t = (angelTeile.current[i] ??= {} as { rute: Mesh; schnur: Mesh; schwimmer: Mesh }); t.schnur = el; } }} geometry={schnurGeo} material={schnurMat} frustumCulled={false} />
+            <mesh ref={(el) => { if (el) { const t = (angelTeile.current[i] ??= {} as { rute: Mesh; schnur: Mesh; schwimmer: Mesh }); t.schwimmer = el; } }} geometry={schwimmerGeo} material={schwimmerMat} frustumCulled={false} />
+          </group>
+        ))}
       {Array.from({ length: MAX_ZEICHEN }, (_, i) => (
         <group key={i} ref={(el) => { zeichenRef.current[i] = el; }} visible={false}>
           {[0, 1, 2].map((k) => (

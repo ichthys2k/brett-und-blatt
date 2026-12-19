@@ -61,7 +61,7 @@ Cornelius hat aus den Kandidaten gewählt (Dateien liegen im privaten Klang-Repo
 - **Ziege:** `tier-ziege` in den Umgebungsklängen wie Kuh und Ente (Ziege innerhalb von 8 Blöcken, alle 12 bis 25 s, höchstens zwei Klänge zugleich).
 - **Schalter:** „Schritte und Weltklänge“ in den Welt-Einstellungen (Standard an; `?weltklaenge=0` bzw. gespeichert `0` unter `brett-und-blatt:weltklaenge`). Aus: keine Schritte, die neuen Klänge fallen auf den früheren `stein-setzen` zurück (Filter `weltKlangFilter`). Der Schalter „Umgebungsklänge“ steuert weiter nur Grillen, Frösche, Wind, Bach, Platschen und Tiere.
 
-**Ungeprüft: Hören im Browser** (Lautstärke der Schritte, Takt beim Rennen). Noch ohne Klang: Hahn, Vögel am Tag, Regen.
+**Ungeprüft: Hören im Browser** (Lautstärke der Schritte, Takt beim Rennen). Noch ohne Klang: Hahn, Vögel am Tag, Regen. Angeln (`angeln-wurf`, `angeln-biss`, `angeln-fang`) und Parcours (`parcours-start`, `parcours-stups`, `parcours-ziel`) haben seit 19.12.2026 Klänge nach Auswahl von Cornelius (hinter dem Schalter „Schritte und Weltklänge“); ungehört im Browser.
 
 ## Technik (Vorschlag, nicht gebaut)
 
