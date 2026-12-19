@@ -234,6 +234,8 @@ import {
   STREAM_RADIUS,
   STREAMING_SWITCH_KEY,
   chunkOfPoint,
+  createViewDistance,
+  fogForRadius,
   streamKeeps,
   streamWanted,
   streamingEnabled,
@@ -1137,7 +1139,10 @@ function VoxelSceneContent({
   pointMarks,
   selection = null,
   platz,
+  onViewRadius,
 }: {
+  /** Meldet einen neuen Sichtradius (Chunks), wenn die dynamische Sichtweite ihn ändert. */
+  onViewRadius?: (radius: number) => void;
   /** Rahmen der Bauwerkzeuge (3.E, #1845), als Drahtrahmen in einem Zeichenaufruf. */
   selection?: Auswahl | null;
   minLight: number;
@@ -1240,6 +1245,28 @@ function VoxelSceneContent({
   const hemiRef = useRef<HemisphereLight>(null);
   const sunRef = useRef<DirectionalLight>(null);
   const skyColor = useMemo(() => new Color('#cde9fb'), []);
+  // Dynamische Sichtweite: wächst bei Bildrate-Reserve, schrumpft bei Einbruch (Handy: höchstens 4 Chunks).
+  const viewDistance = useMemo(
+    () => createViewDistance(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 4 : 6),
+    [],
+  );
+  useFrame((_, delta) => {
+    if (streaming) {
+      const next = viewDistance.frame(delta);
+      if (next !== null) {
+        const [near, far] = fogForRadius(next);
+        materials.opaque.uniforms.uFogNear!.value = near;
+        materials.opaque.uniforms.uFogFar!.value = far;
+        materials.water.uniforms.uFogNear!.value = near;
+        materials.water.uniforms.uFogFar!.value = far;
+        if (scene.fog && 'near' in scene.fog) {
+          scene.fog.near = near;
+          scene.fog.far = far;
+        }
+        onViewRadius?.(next);
+      }
+    }
+  });
   const grey = useMemo(() => new Color('#9aa5b0'), []);
   useFrame((_, dt) => {
     teilchen?.update(Math.min(dt, 0.1));
@@ -1624,6 +1651,11 @@ export function KloetzchenStage({
       ? new VoxelWorldGrid(doc.seed, STREAMING_VOXEL_WORLD_BOUNDS, doc.deltas, { streaming: true, gen: genOfDoc(doc) })
       : new VoxelWorldGrid(doc.seed, DEFAULT_VOXEL_WORLD_BOUNDS, doc.deltas, { gen: genOfDoc(doc) }),
   );
+  const viewRadiusRef = useRef(STREAM_RADIUS);
+  const onViewRadius = useCallback((radius: number) => {
+    viewRadiusRef.current = radius;
+    streamRef.current.cx = Number.NaN; // Planung beim nächsten Schritt neu
+  }, []);
   const streamRef = useRef({ cx: Number.NaN, cz: Number.NaN, queue: [] as ChunkCoord[], meshed: new Set<string>() });
   const poolRef = useRef<VoxelMesherPool | null>(null);
   const [chunkMeshes, setChunkMeshes] = useState<Record<string, ChunkMeshData>>({});
@@ -1896,8 +1928,8 @@ export function KloetzchenStage({
       if (cx !== st.cx || cz !== st.cz) {
         st.cx = cx;
         st.cz = cz;
-        st.queue = streamWanted(cx, cz).filter((c) => !st.meshed.has(chunkKey(c)));
-        const removed = grid.evict((c) => streamKeeps(c, cx, cz));
+        st.queue = streamWanted(cx, cz, viewRadiusRef.current).filter((c) => !st.meshed.has(chunkKey(c)));
+        const removed = grid.evict((c) => streamKeeps(c, cx, cz, viewRadiusRef.current));
         if (removed.length > 0) {
           for (const c of removed) {
             st.meshed.delete(chunkKey(c));
@@ -1915,7 +1947,7 @@ export function KloetzchenStage({
       while (budget > 0 && st.queue.length > 0) {
         const c = st.queue.shift()!;
         const key = chunkKey(c);
-        if (st.meshed.has(key) || !streamKeeps(c, st.cx, st.cz)) continue;
+        if (st.meshed.has(key) || !streamKeeps(c, st.cx, st.cz, viewRadiusRef.current)) continue;
         // Nachbarn laden, damit die Außenflächen des Chunks richtig weggelassen werden.
         grid.ensureChunk(c);
         // Mit Licht oder Wasser braucht die Rechnung alle 26 Nachbarn (3 × 3 × 3, #1842, #1848).
@@ -2878,6 +2910,7 @@ export function KloetzchenStage({
           heldTool={heldToolSpec}
           miningFx={kreislauf?.fx ?? null}
           streaming={streaming}
+          onViewRadius={onViewRadius}
           remoteMembers={remoteMembers}
           getRemotePoseRef={getRemotePoseRef}
           getRemoteFadeRef={getRemoteFadeRef}
