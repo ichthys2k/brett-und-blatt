@@ -72,3 +72,31 @@ export function classStats(payloads: readonly (ProgressPayload | null | undefine
     weak: [...weak.values()].filter((c) => c.kids >= WEAK_MIN_KIDS).sort((a, b) => b.kids - a.kids || b.lapses - a.lapses).slice(0, limit),
   };
 }
+
+/** Stand einer Klassenaufgabe über alle Mitglieder mit Zustimmung (#1902). */
+export interface ClassTaskStats {
+  id: string;
+  /** Mitglieder, die zur Aufgabe etwas gemeldet haben. */
+  members: number;
+  /** Davon mit erreichtem Ziel (nur bei Aufgaben mit Anzahl). */
+  reached: number;
+  /** Richtige Antworten im Mittel je Mitglied (gerundet). */
+  average: number;
+  /** Mitglieder mit mindestens einer richtigen Antwort. */
+  started: number;
+}
+
+export function classTaskStats(payloads: readonly (ProgressPayload | null | undefined)[], tasks: readonly { id: string; count?: number }[]): ClassTaskStats[] {
+  const states = payloads.filter((p): p is ProgressPayload => !!p);
+  return tasks.map((task) => {
+    const answers = states.flatMap((s) => s.tasks?.filter(([id]) => id === task.id).map(([, n]) => n) ?? []);
+    const sum = answers.reduce((a, b) => a + b, 0);
+    return {
+      id: task.id,
+      members: answers.length,
+      reached: task.count ? answers.filter((n) => n >= task.count!).length : 0,
+      average: answers.length ? Math.round(sum / answers.length) : 0,
+      started: answers.filter((n) => n > 0).length,
+    };
+  });
+}
