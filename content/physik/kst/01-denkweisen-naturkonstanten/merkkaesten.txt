@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"kst-01-merkkaesten","name":"Physik Kursstufe – Denk- und Arbeitsweisen, Naturkonstanten (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-01:mk-pruefbarkeit	Brett & Blatt::Physik::Denk- und Arbeitsweisen, Naturkonstanten	Eine Aussage ist {{c1::überprüfbar}}, wenn aus ihr eine {{c2::Vorhersage}} folgt, die ein Experiment {{c3::widerlegen}} könnte. Viele Übereinstimmungen {{c4::stützen}} eine Theorie, {{c5::beweisen}} sie aber nicht.	Überprüfbarkeit	Eine Hypothese „Das Pendel schwingt langsamer, wenn der Faden länger ist“ kann ein Versuch widerlegen.			fach::physik klasse::12 klasse::13
+bub:physik:kst-01:mk-modelle	Brett & Blatt::Physik::Denk- und Arbeitsweisen, Naturkonstanten	Zum Licht gibt es das {{c1::Strahlenmodell}} (Schatten, Spiegelung), das {{c2::Wellenmodell}} (Beugung, Interferenz) und das {{c3::Teilchenmodell}} (Energieportionen). Jedes Modell erklärt {{c4::einen Teil}} der Erscheinungen und hat {{c5::Grenzen}}.	Modelle von Licht und Materie	Elektronen verhalten sich beim Ablenken im Feld wie Teilchen, bei Interferenz wie Wellen.			fach::physik klasse::12 klasse::13
+bub:physik:kst-01:mk-konstanten	Brett & Blatt::Physik::Denk- und Arbeitsweisen, Naturkonstanten	Wichtige Naturkonstanten: Lichtgeschwindigkeit c ≈ {{c1::3·10⁸ m/s}}, Planck-Konstante h ≈ {{c2::6,6·10⁻³⁴ J·s}}, Elementarladung e ≈ {{c3::1,6·10⁻¹⁹ C}}, Gravitationskonstante G ≈ {{c4::6,7·10⁻¹¹ N·m²/kg²}}.	Naturkonstanten im Überblick	Eine Naturkonstante ist nach allen Messungen an jedem Ort und zu jeder Zeit gleich.			fach::physik klasse::12 klasse::13
+bub:physik:kst-01:mk-groessenordnung	Brett & Blatt::Physik::Denk- und Arbeitsweisen, Naturkonstanten	Beim Vergleich von Zahlen in wissenschaftlicher Schreibweise (Vorzahl zwischen 1 und 10) gilt: Ein {{c1::kleinerer}} Exponent bedeutet eine kleinere Zahl, bei negativen Exponenten ist 10⁻³⁴ also {{c2::kleiner}} als 10⁻¹⁹. Zwischen Mikro- und Nanometer liegt der Faktor {{c3::1000}}.	Größenordnungen und Vorsätze	1 µm = 1000 nm, 1 ns = 1000 ps.			fach::physik klasse::12 klasse::13

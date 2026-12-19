@@ -1,0 +1,12 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"bnt6-02-merkkaesten","name":"Physik BNT Klasse 6 – Verbrennung und Feuer (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bnt6-02:mk-dreieck	Brett & Blatt::Physik::Verbrennung und Feuer	Ein Feuer braucht gleichzeitig {{c1::Brennstoff}}, {{c2::Sauerstoff}} und die nötige {{c3::Zündtemperatur}}. Fehlt eine dieser drei Bedingungen, geht das Feuer {{c4::aus}}.	Drei Bedingungen für Feuer	Eine Kerze unter einem Glas erlischt, wenn der Sauerstoff knapp wird.			fach::physik klasse::6
+bub:physik:bnt6-02:mk-loeschen	Brett & Blatt::Physik::Verbrennung und Feuer	Zum Löschen nimmt man dem Feuer eine Bedingung: Man entfernt den {{c1::Brennstoff}} (Gashahn zudrehen), schneidet den {{c2::Sauerstoff}} ab (Deckel oder Löschdecke) oder {{c3::kühlt}} unter die Zündtemperatur (Wasser). Ein Fettbrand wird nie mit {{c4::Wasser}} gelöscht.	Löschen	Ein Fettbrand in der Pfanne: Deckel auflegen, Herd ausschalten, nicht bewegen.			fach::physik klasse::6
+bub:physik:bnt6-02:mk-verhalten	Brett & Blatt::Physik::Verbrennung und Feuer	Bei einem Brand wählt man den Notruf {{c1::112}}. Man nimmt den {{c2::Rettungsweg}} und nicht den {{c3::Aufzug}}. Menschen gehen vor Sachen. Ein {{c4::Rauchmelder}} warnt früh.	Verhalten bei Feuer	Rauch im Treppenhaus: Tür schließen, Notruf wählen, am Fenster bemerkbar machen.			fach::physik klasse::6

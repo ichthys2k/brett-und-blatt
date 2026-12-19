@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-12-paare","name":"Physik Kursstufe – Wellenoptik (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-12:p-spalt-gross	Brett & Blatt::Physik::Wellenoptik	Spalt viel größer als die Wellenlänge	Strahlenmodell genügt, Beugung kaum bemerkbar	fach::physik klasse::12 klasse::13
+bub:physik:kst-12:p-spalt-klein	Brett & Blatt::Physik::Wellenoptik	Spalt von wenigen Wellenlängen Breite	Deutliche Beugung hinter dem Spalt	fach::physik klasse::12 klasse::13
+bub:physik:kst-12:p-einzelspalt	Brett & Blatt::Physik::Wellenoptik	Einzelspalt	Breites Zentralmaximum mit schwächeren Nebenmaxima	fach::physik klasse::12 klasse::13
+bub:physik:kst-12:p-doppelspalt	Brett & Blatt::Physik::Wellenoptik	Doppelspalt	Helle und dunkle Streifen im Wechsel	fach::physik klasse::12 klasse::13
+bub:physik:kst-12:p-gitter	Brett & Blatt::Physik::Wellenoptik	Gitter	Scharfe helle Maxima, dazwischen dunkle Bereiche	fach::physik klasse::12 klasse::13
+bub:physik:kst-12:p-gitter-weiss	Brett & Blatt::Physik::Wellenoptik	Gitter mit weißem Licht	Weißes Zentrum, daneben farbige Spektren	fach::physik klasse::12 klasse::13
+bub:physik:kst-12:p-gang-ganz	Brett & Blatt::Physik::Wellenoptik	Gangunterschied: ganze Wellenlänge	Verstärkung, hell	fach::physik klasse::12 klasse::13
+bub:physik:kst-12:p-gang-halb	Brett & Blatt::Physik::Wellenoptik	Gangunterschied: halbe Wellenlänge	Auslöschung, dunkel	fach::physik klasse::12 klasse::13
+bub:physik:kst-12:p-schmaler	Brett & Blatt::Physik::Wellenoptik	Schmalerer Einzelspalt	Breiteres Zentralmaximum	fach::physik klasse::12 klasse::13
+bub:physik:kst-12:p-laser	Brett & Blatt::Physik::Wellenoptik	Laserlicht	Kohärent, Interferenzmuster gut sichtbar	fach::physik klasse::12 klasse::13

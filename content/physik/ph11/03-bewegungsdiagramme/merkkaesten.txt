@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph11-03-merkkaesten","name":"Physik Klasse 11 – Bewegungsdiagramme (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph11-03:mk-st	Brett & Blatt::Physik::Bewegungsdiagramme	Im Weg-Zeit-Diagramm gibt die {{c1::Steigung}} der Linie die {{c2::Geschwindigkeit}} an. Eine waagerechte Linie bedeutet {{c3::Ruhe}}, eine ansteigende Gerade {{c4::gleichbleibende Geschwindigkeit}}. Wird die Linie steiler, wird der Körper {{c5::schneller}}.	Das Weg-Zeit-Diagramm lesen	Von 0 m bei 0 s zu 20 m bei 4 s: \(v = \frac{20 \text{ m}}{4 \text{ s}} = 5 \text{ m/s}\).			fach::physik klasse::11
+bub:physik:ph11-03:mk-vt	Brett & Blatt::Physik::Bewegungsdiagramme	Im Geschwindigkeit-Zeit-Diagramm gibt die {{c1::Steigung}} die {{c2::Beschleunigung}} an: \(a = \)  {{c3::\(\frac{\Delta v}{\Delta t}\)}}. Die {{c4::Fläche unter der Linie}} ist die zurückgelegte {{c5::Strecke}}.	Das Geschwindigkeit-Zeit-Diagramm lesen	Von 0 m/s auf 8 m/s in 4 s: \(a = \frac{8 \text{ m/s}}{4 \text{ s}} = 2 \text{ m/s}^2\); Strecke \(\frac{1}{2} \cdot 8 \text{ m/s} \cdot 4 \text{ s} = 16 \text{ m}\).			fach::physik klasse::11
+bub:physik:ph11-03:mk-at	Brett & Blatt::Physik::Bewegungsdiagramme	Im Beschleunigung-Zeit-Diagramm ist die {{c1::Fläche unter der Linie}} die {{c2::Änderung der Geschwindigkeit}}: \(\Delta v = \)  {{c3::\(a \cdot \Delta t\)}}. Liegt die Linie bei null, bleibt die Geschwindigkeit {{c4::gleich}}; das heißt nicht, dass der Körper steht.	Das Beschleunigung-Zeit-Diagramm lesen	Bei \(a = 2 \text{ m/s}^2\) über 3 s wächst die Geschwindigkeit um \(6 \text{ m/s}\).			fach::physik klasse::11
+bub:physik:ph11-03:mk-uebersetzen	Brett & Blatt::Physik::Bewegungsdiagramme	Bei konstanter Beschleunigung ist das a-t-Diagramm {{c1::eine waagerechte Linie}}, das v-t-Diagramm {{c2::eine ansteigende Gerade}} und das s-t-Diagramm {{c3::eine nach oben gekrümmte Linie}}. Beim freien Fall ohne Luftwiderstand gilt \(a = g \approx\) {{c4::\(9{,}8 \text{ m/s}^2\)}}.	Diagramme ineinander übersetzen	Ein Stein fällt: Nach 2 s hat er etwa \(9{,}8 \text{ m/s}^2 \cdot 2 \text{ s} \approx 20 \text{ m/s}\).			fach::physik klasse::11

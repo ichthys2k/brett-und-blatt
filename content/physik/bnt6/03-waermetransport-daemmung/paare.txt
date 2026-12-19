@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"bnt6-03-paare","name":"Physik BNT Klasse 6 – Wärmetransport und Dämmung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bnt6-03:p-leitung	Brett & Blatt::Physik::Wärmetransport und Dämmung	Löffel in der heißen Suppe	Wärmeleitung	fach::physik klasse::6
+bub:physik:bnt6-03:p-stroemung	Brett & Blatt::Physik::Wärmetransport und Dämmung	Heizkörper erwärmt die Zimmerluft	Strömung	fach::physik klasse::6
+bub:physik:bnt6-03:p-strahlung	Brett & Blatt::Physik::Wärmetransport und Dämmung	Sonne wärmt die Erde	Wärmestrahlung	fach::physik klasse::6
+bub:physik:bnt6-03:p-daemm	Brett & Blatt::Physik::Wärmetransport und Dämmung	Wolle und Styropor	Dämmstoffe mit eingeschlossener Luft	fach::physik klasse::6
+bub:physik:bnt6-03:p-leiter	Brett & Blatt::Physik::Wärmetransport und Dämmung	Kupfer und Eisen	gute Wärmeleiter	fach::physik klasse::6
+bub:physik:bnt6-03:p-schwarz	Brett & Blatt::Physik::Wärmetransport und Dämmung	Schwarze Fläche in der Sonne	nimmt viel Wärmestrahlung auf	fach::physik klasse::6
+bub:physik:bnt6-03:p-weiss	Brett & Blatt::Physik::Wärmetransport und Dämmung	Weiße Fläche in der Sonne	wirft viel Wärmestrahlung zurück	fach::physik klasse::6
+bub:physik:bnt6-03:p-lueften	Brett & Blatt::Physik::Wärmetransport und Dämmung	Stoßlüften	kurz und ganz öffnen, etwa fünf Minuten	fach::physik klasse::6
+bub:physik:bnt6-03:p-deckel	Brett & Blatt::Physik::Wärmetransport und Dämmung	Deckel auf dem Topf	weniger Wärmeverlust beim Kochen	fach::physik klasse::6
+bub:physik:bnt6-03:p-thermos	Brett & Blatt::Physik::Wärmetransport und Dämmung	Thermoskanne	bremst alle drei Arten des Wärmetransports	fach::physik klasse::6

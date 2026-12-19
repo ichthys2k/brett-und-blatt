@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"bnt5-01-paare","name":"Physik Klasse 5 – Materialien und Stoffe trennen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bnt5-01:p-eisen	Brett & Blatt::Physik::Materialien und Stoffe trennen	Eisen	wird von Magneten angezogen	fach::physik klasse::5
+bub:physik:bnt5-01:p-kupfer	Brett & Blatt::Physik::Materialien und Stoffe trennen	Kupfer	leitet Strom, aber kein Magnet zieht es an	fach::physik klasse::5
+bub:physik:bnt5-01:p-holz	Brett & Blatt::Physik::Materialien und Stoffe trennen	Holz	schwimmt und leitet den Strom nicht	fach::physik klasse::5
+bub:physik:bnt5-01:p-sand	Brett & Blatt::Physik::Materialien und Stoffe trennen	Sand	sinkt im Wasser und leitet nicht	fach::physik klasse::5
+bub:physik:bnt5-01:p-karton	Brett & Blatt::Physik::Materialien und Stoffe trennen	Getränkekarton	Verbundstoff aus Pappe, Kunststoff und Aluminium	fach::physik klasse::5
+bub:physik:bnt5-01:p-lampe	Brett & Blatt::Physik::Materialien und Stoffe trennen	Lampe leuchtet im Prüfaufbau	Der Stoff leitet den Strom	fach::physik klasse::5
+bub:physik:bnt5-01:p-magnettrennung	Brett & Blatt::Physik::Materialien und Stoffe trennen	Magnettrennung	trennt Eisen von Kunststoff	fach::physik klasse::5
+bub:physik:bnt5-01:p-schwimmtrennung	Brett & Blatt::Physik::Materialien und Stoffe trennen	Schwimmtrennung	trennt Holzspäne von Sand	fach::physik klasse::5
+bub:physik:bnt5-01:p-auslesen	Brett & Blatt::Physik::Materialien und Stoffe trennen	Auslesen	trennt Teile von Hand	fach::physik klasse::5
+bub:physik:bnt5-01:p-papier	Brett & Blatt::Physik::Materialien und Stoffe trennen	Papier und Glas	Wertstoffe, die getrennt gesammelt werden	fach::physik klasse::5

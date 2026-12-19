@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph11-10-paare","name":"Physik Klasse 11 – Energie in der Mechanik (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph11-10:p-formel-ekin	Brett & Blatt::Physik::Energie in der Mechanik	Bewegungsenergie berechnen	E_kin = ½ · m · v²	fach::physik klasse::11
+bub:physik:ph11-10:p-formel-espann	Brett & Blatt::Physik::Energie in der Mechanik	Spannenergie berechnen	E_Spann = ½ · D · s²	fach::physik klasse::11
+bub:physik:ph11-10:p-formel-uebertragung	Brett & Blatt::Physik::Energie in der Mechanik	Energie, die eine gleichbleibende Kraft in Wegrichtung überträgt	ΔE = F · Δs	fach::physik klasse::11
+bub:physik:ph11-10:p-einheit-d	Brett & Blatt::Physik::Energie in der Mechanik	Einheit der Federkonstante	N/m	fach::physik klasse::11
+bub:physik:ph11-10:p-einheit-energie	Brett & Blatt::Physik::Energie in der Mechanik	Einheit der Energie und ihre Zerlegung	Joule, 1 J = 1 N · m	fach::physik klasse::11
+bub:physik:ph11-10:p-ekin-doppelt	Brett & Blatt::Physik::Energie in der Mechanik	Geschwindigkeit verdoppelt: Bewegungsenergie wächst auf das	Vierfache, weil v quadratisch eingeht	fach::physik klasse::11
+bub:physik:ph11-10:p-espann-doppelt	Brett & Blatt::Physik::Energie in der Mechanik	Dehnung einer Feder verdoppelt: Spannenergie wächst auf das	4-Fache, weil s quadratisch eingeht	fach::physik klasse::11
+bub:physik:ph11-10:p-erhaltung	Brett & Blatt::Physik::Energie in der Mechanik	Gesamtenergie in einem abgeschlossenen System	bleibt immer erhalten	fach::physik klasse::11
+bub:physik:ph11-10:p-mechanisch	Brett & Blatt::Physik::Energie in der Mechanik	Mechanische Energie ohne Reibung	Summe aus Bewegungs-, Lage- und Spannenergie bleibt gleich	fach::physik klasse::11
+bub:physik:ph11-10:p-reibung	Brett & Blatt::Physik::Energie in der Mechanik	Wohin geht mechanische Energie bei Reibung?	In thermische Energie von Körper und Umgebung	fach::physik klasse::11

@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph8-01-merkkaesten","name":"Physik Klasse 8 – Kräfte und ihre Wirkungen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph8-01:mk-kraftwirkung	Brett & Blatt::Physik::Kräfte und ihre Wirkungen	Eine {{c1::Kraft}} kann einen Körper {{c2::verformen}} oder seinen {{c3::Bewegungszustand}} ändern (schneller, langsamer oder in andere Richtung). Sie wird in {{c4::Newton}} gemessen. Eine Kraft ist keine {{c5::Eigenschaft}} eines Körpers, sondern wirkt zwischen Körpern.	Kraftwirkungen	Ein Schuss ändert die Bewegung des Balls; ein gedehntes Gummiband ist verformt.			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-01:mk-kraftpfeil	Brett & Blatt::Physik::Kräfte und ihre Wirkungen	Ein Kraftpfeil zeigt den {{c1::Betrag}} einer Kraft durch seine {{c2::Länge}} und die {{c3::Richtung}} durch seine {{c4::Spitze}}. Alle Pfeile einer Zeichnung haben denselben {{c5::Maßstab}}.	Kraftpfeil	Maßstab 1 cm für 2 N: Eine Kraft von 6 N wird als Pfeil von 3 cm Länge gezeichnet.			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-01:mk-federkraftmesser	Brett & Blatt::Physik::Kräfte und ihre Wirkungen	Im {{c1::Federkraftmesser}} dehnt die Kraft eine {{c2::Feder}}. Der Zeiger zeigt auf der Skala den Betrag der Kraft in {{c3::Newton}} an. Man hält ihn in {{c4::Richtung}} der zu messenden Kraft.	Federkraftmesser	Ein angehängter Körper dehnt die Feder, der Zeiger bleibt bei 2 N stehen.			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-01:mk-hooke	Brett & Blatt::Physik::Kräfte und ihre Wirkungen	Innerhalb der {{c1::Elastizitätsgrenze}} ist die Dehnung einer Feder {{c2::proportional}} zur Kraft (Hooke'sches Gesetz): doppelte Kraft, {{c3::doppelte}} Dehnung. Wird die Grenze überschritten, bleibt die Feder {{c4::dauerhaft verformt}}.	Hooke'sches Gesetz	2 N dehnen eine Feder um 3 cm, dann dehnen 4 N sie um 6 cm.			fach::physik klasse::8 niveau::e

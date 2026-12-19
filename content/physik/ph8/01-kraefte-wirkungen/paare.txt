@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph8-01-paare","name":"Physik Klasse 8 – Kräfte und ihre Wirkungen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph8-01:p-kraft	Brett & Blatt::Physik::Kräfte und ihre Wirkungen	Kraft	verformt Körper oder ändert ihren Bewegungszustand	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-01:p-newton	Brett & Blatt::Physik::Kräfte und ihre Wirkungen	Newton (N)	Einheit der Kraft	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-01:p-kraftmesser	Brett & Blatt::Physik::Kräfte und ihre Wirkungen	Federkraftmesser	misst Kräfte über die Dehnung einer Feder	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-01:p-kraftpfeil	Brett & Blatt::Physik::Kräfte und ihre Wirkungen	Kraftpfeil	Länge zeigt den Betrag, Spitze die Richtung	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-01:p-gummiband	Brett & Blatt::Physik::Kräfte und ihre Wirkungen	Gummiband dehnen	elastische Verformung	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-01:p-knete	Brett & Blatt::Physik::Kräfte und ihre Wirkungen	Knetmasse eindrücken	plastische Verformung	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-01:p-ball-gestoppt	Brett & Blatt::Physik::Kräfte und ihre Wirkungen	Ball wird gestoppt	Änderung des Bewegungszustands (Geschwindigkeit nimmt ab)	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-01:p-kurve	Brett & Blatt::Physik::Kräfte und ihre Wirkungen	Auto fährt in die Kurve	Änderung des Bewegungszustands (Richtung ändert sich)	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-01:p-dehnung	Brett & Blatt::Physik::Kräfte und ihre Wirkungen	Dehnung	Länge mit Last minus Länge ohne Last	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-01:p-hooke	Brett & Blatt::Physik::Kräfte und ihre Wirkungen	doppelte Kraft an der Feder	doppelte Dehnung, solange die Feder elastisch bleibt	fach::physik klasse::8 niveau::e

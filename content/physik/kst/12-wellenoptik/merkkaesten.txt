@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"kst-12-merkkaesten","name":"Physik Kursstufe – Wellenoptik (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-12:mk-modelle	Brett & Blatt::Physik::Wellenoptik	Das {{c1::Strahlenmodell}} beschreibt Licht mit geraden Linien und genügt, wenn Öffnungen und Hindernisse {{c2::viel größer}} als die Wellenlänge sind. Bei Öffnungen von nur wenigen Wellenlängen zeigt sich {{c3::Beugung}}; dann braucht man das {{c4::Wellenmodell}}.	Strahlen- und Wellenmodell	Ein Schatten im Sonnenlicht hat scharfe Ränder, hinter einem Spalt von wenigen Wellenlängen entsteht ein breites Muster.			fach::physik klasse::12 klasse::13
+bub:physik:kst-12:mk-interferenz	Brett & Blatt::Physik::Wellenoptik	Treffen {{c1::kohärente}} Wellen zusammen, überlagern sie sich. Bei einem Gangunterschied von {{c2::ganzen Wellenlängen}} verstärken sie sich, bei einem ungeradzahligen Vielfachen der {{c3::halben Wellenlänge}} löschen sie sich aus. Die Energie geht dabei nicht verloren, sie wird {{c4::umverteilt}}.	Interferenz	Im Doppelspaltmuster liegt die helle Stelle in der Mitte dort, wo beide Wege gleich lang sind.			fach::physik klasse::12 klasse::13
+bub:physik:kst-12:mk-spalte	Brett & Blatt::Physik::Wellenoptik	Am {{c1::Einzelspalt}} entsteht ein Muster mit breitem {{c2::Zentralmaximum}} und schwächeren Nebenmaxima; je {{c3::schmaler}} der Spalt, desto {{c4::breiter}} das Muster. Der Doppelspalt liefert ein Muster aus vielen hellen und dunklen Streifen im Wechsel.	Einzelspalt und Doppelspalt	Ein sehr enger Spalt im Laserlicht zeigt ein weit auseinandergezogenes Muster.			fach::physik klasse::12 klasse::13
+bub:physik:kst-12:mk-gitter	Brett & Blatt::Physik::Wellenoptik	Ein {{c1::Gitter}} hat sehr viele gleich breite Spalte im gleichen Abstand. Seine hellen Maxima sind {{c2::scharf}}, dazwischen ist es {{c3::dunkel}}. Weißes Licht wird in {{c4::farbige Spektren}} zerlegt; Rot wird stärker abgelenkt als Violett.	Gitter	Eine CD zerlegt Licht ähnlich: Sie wirkt wie ein Gitter mit sehr eng liegenden Spuren.			fach::physik klasse::12 klasse::13

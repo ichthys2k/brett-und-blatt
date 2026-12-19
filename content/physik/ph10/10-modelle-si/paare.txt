@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph10-10-paare","name":"Physik Klasse 10 – Modelle und SI-System (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph10-10:p-streu-durch	Brett & Blatt::Physik::Modelle und SI-System	Beim Streuversuch fliegen fast alle Teilchen durch die Folie	Atome bestehen überwiegend aus leerem Raum	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-10:p-streu-ablenkung	Brett & Blatt::Physik::Modelle und SI-System	Wenige Teilchen werden im Streuversuch stark abgelenkt	Der Atomkern ist sehr klein und massereich	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-10:p-atom-d	Brett & Blatt::Physik::Modelle und SI-System	Durchmesser eines Atoms (Größenordnung)	\(10^{-10} \text{ m}\)	fach::physik klasse::10 niveau::e
+bub:physik:ph10-10:p-kern-d	Brett & Blatt::Physik::Modelle und SI-System	Durchmesser eines Atomkerns (Größenordnung)	\(10^{-15} \text{ m}\)	fach::physik klasse::10 niveau::e
+bub:physik:ph10-10:p-si-masse	Brett & Blatt::Physik::Modelle und SI-System	SI-Basiseinheit der Masse	Kilogramm	fach::physik klasse::10 niveau::e
+bub:physik:ph10-10:p-si-zeit	Brett & Blatt::Physik::Modelle und SI-System	SI-Basiseinheit der Zeit	Sekunde	fach::physik klasse::10 niveau::e
+bub:physik:ph10-10:p-si-laenge	Brett & Blatt::Physik::Modelle und SI-System	SI-Basiseinheit der Länge	Meter	fach::physik klasse::10 niveau::e
+bub:physik:ph10-10:p-giga	Brett & Blatt::Physik::Modelle und SI-System	Vorsatz Giga	\(10^{9}\), eine Milliarde	fach::physik klasse::10 niveau::e
+bub:physik:ph10-10:p-nano	Brett & Blatt::Physik::Modelle und SI-System	Vorsatz Nano	\(10^{-9}\), ein Milliardstel	fach::physik klasse::10 niveau::e
+bub:physik:ph10-10:p-newton	Brett & Blatt::Physik::Modelle und SI-System	Newton (N)	abgeleitete Einheit, \(\text{kg} \cdot \text{m} / \text{s}^{2}\)	fach::physik klasse::10 niveau::e

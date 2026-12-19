@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph7-09-paare","name":"Physik Klasse 7 – Bewegung und Geschwindigkeit (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph7-09:p-formel	Brett & Blatt::Physik::Bewegung und Geschwindigkeit	\(v = \frac{\Delta s}{\Delta t}\)	Geschwindigkeit aus Strecke und Zeitspanne	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-09:p-ms-kmh	Brett & Blatt::Physik::Bewegung und Geschwindigkeit	1 m/s	3,6 km/h	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-09:p-36	Brett & Blatt::Physik::Bewegung und Geschwindigkeit	36 km/h	10 m/s	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-09:p-72	Brett & Blatt::Physik::Bewegung und Geschwindigkeit	72 km/h	20 m/s	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-09:p-waagerecht	Brett & Blatt::Physik::Bewegung und Geschwindigkeit	waagerechte Linie im Weg-Zeit-Diagramm	Körper ruht	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-09:p-steiler	Brett & Blatt::Physik::Bewegung und Geschwindigkeit	steilere Gerade im Weg-Zeit-Diagramm	größere Geschwindigkeit	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-09:p-stoppuhr	Brett & Blatt::Physik::Bewegung und Geschwindigkeit	Stoppuhr	misst die Zeitspanne	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-09:p-massband	Brett & Blatt::Physik::Bewegung und Geschwindigkeit	Maßband	misst die Strecke	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-09:p-mittel	Brett & Blatt::Physik::Bewegung und Geschwindigkeit	Gesamtstrecke durch Gesamtzeit	mittlere Geschwindigkeit	fach::physik klasse::7 niveau::m niveau::e
+bub:physik:ph7-09:p-reaktionsweg	Brett & Blatt::Physik::Bewegung und Geschwindigkeit	Strecke während der Reaktionszeit	Reaktionsweg	fach::physik klasse::7 niveau::e

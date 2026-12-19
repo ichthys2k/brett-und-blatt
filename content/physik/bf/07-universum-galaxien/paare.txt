@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"bf-07-paare","name":"Physik Basisfach Astrophysik – Universum und Galaxien (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bf-07:p-hubble	Brett & Blatt::Physik::Universum und Galaxien	Weit entfernte Galaxien entfernen sich umso schneller, je weiter sie weg sind	Hubble-Relation	fach::physik klasse::12 klasse::13
+bub:physik:bf-07:p-h0	Brett & Blatt::Physik::Universum und Galaxien	Einheit km/(s·Mpc)	Hubble-Konstante	fach::physik klasse::12 klasse::13
+bub:physik:bf-07:p-urknall	Brett & Blatt::Physik::Universum und Galaxien	Beginn des Universums vor etwa 14 Milliarden Jahren	Urknall	fach::physik klasse::12 klasse::13
+bub:physik:bf-07:p-lichtjahr	Brett & Blatt::Physik::Universum und Galaxien	Strecke, die Licht in einem Jahr zurücklegt	Lichtjahr	fach::physik klasse::12 klasse::13
+bub:physik:bf-07:p-lj-km	Brett & Blatt::Physik::Universum und Galaxien	Länge eines Lichtjahrs in Kilometern	etwa 9,5 Billionen km	fach::physik klasse::12 klasse::13
+bub:physik:bf-07:p-milchstrasse	Brett & Blatt::Physik::Universum und Galaxien	Unsere eigene Galaxie	Milchstraße	fach::physik klasse::12 klasse::13
+bub:physik:bf-07:p-dunkel	Brett & Blatt::Physik::Universum und Galaxien	Erklärung für die flache Rotationskurve einer Galaxie	Dunkle Materie	fach::physik klasse::12 klasse::13
+bub:physik:bf-07:p-gleichgewicht	Brett & Blatt::Physik::Universum und Galaxien	Gravitation und Druck sind gleich groß	stabiler Stern	fach::physik klasse::12 klasse::13
+bub:physik:bf-07:p-kollaps	Brett & Blatt::Physik::Universum und Galaxien	Gravitation überwiegt den Druck	Gravitationskollaps	fach::physik klasse::12 klasse::13
+bub:physik:bf-07:p-parsec	Brett & Blatt::Physik::Universum und Galaxien	Entfernung von etwa 3,26 Lichtjahren	Parsec	fach::physik klasse::12 klasse::13

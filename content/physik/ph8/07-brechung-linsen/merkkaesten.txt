@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph8-07-merkkaesten","name":"Physik Klasse 8 – Brechung und Sammellinse (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph8-07:mk-brechung	Brett & Blatt::Physik::Brechung und Sammellinse	Beim schrägen Übergang von {{c1::Luft}} in {{c2::Wasser}} oder Glas wird der Strahl zum {{c3::Lot}} hin gebrochen, beim Übergang von Wasser oder Glas in Luft vom {{c4::Lot weg}}. Bei senkrechtem Auftreffen gibt es {{c5::keine}} Richtungsänderung.	Brechung	Ein Strahl trifft unter 40 Grad aus der Luft auf Wasser und läuft dort steiler weiter.	"<img src=""figur-brechung-40-1-0.svg"">"		fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-07:mk-scheintiefe	Brett & Blatt::Physik::Brechung und Sammellinse	Wegen der Brechung erscheint ein Gegenstand unter Wasser {{c1::höher}}, als er liegt. Dies nennt man {{c2::optische Hebung}}. Der Strohhalm im Glas wirkt an der Oberfläche {{c3::geknickt}}, bleibt aber {{c4::gerade}}.	Optische Hebung	Ein 2 m tiefes Becken wirkt von oben flacher.			fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-07:mk-sammellinse	Brett & Blatt::Physik::Brechung und Sammellinse	Eine Sammellinse ist in der Mitte {{c1::dicker}} als am Rand. Parallele Strahlen treffen sich hinter ihr im {{c2::Brennpunkt}}. Der Abstand von der Linsenmitte zum Brennpunkt heißt {{c3::Brennweite}}. Die Linse hat {{c4::zwei}} Brennpunkte, einen auf jeder Seite.	Sammellinse und Brennpunkt	Bei f = 10 cm liegen die beiden Brennpunkte 20 cm auseinander.	"<img src=""figur-sammellinse-30-10-1.svg"">"		fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-07:mk-konstruktion	Brett & Blatt::Physik::Brechung und Sammellinse	Für die Konstruktion zeichnet man drei Strahlen: Der {{c1::Parallelstrahl}} läuft nach der Linse durch den {{c2::Brennpunkt}}, der {{c3::Mittelpunktstrahl}} läuft {{c4::ungebrochen}} weiter, der {{c5::Brennpunktstrahl}} läuft nach der Linse parallel zur Achse. Ein echtes Bild auf dem Schirm steht {{c6::umgekehrt}}.	Konstruktion und Bild	Alle drei Strahlen eines Gegenstandspunkts treffen sich im Bildpunkt.	"<img src=""figur-sammellinse-30-10-1.svg"">"		fach::physik klasse::8 niveau::e

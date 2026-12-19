@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"bf-06-merkkaesten","name":"Physik Basisfach – Atom- und Kernphysik, Astrophysik (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bf-06:mk-foto	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	Licht gibt Energie in Portionen ab: Ein Photon hat die Energie E = {{c1::h·f}} und den Impuls p = {{c2::h/λ}}. Beim Fotoeffekt gilt E_kin,max = {{c3::h·f − E_A}}. Unterhalb der {{c4::Grenzfrequenz}} werden keine Elektronen ausgelöst.	Photon und Fotoeffekt	Ein Photon mit 3,1 eV löst aus einem Metall mit E_A = 2,3 eV ein Elektron mit höchstens 0,8 eV.			fach::physik klasse::12 klasse::13
+bub:physik:bf-06:mk-spektren	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	Ein heißer dichter Körper sendet ein {{c1::kontinuierliches}} Spektrum aus. Ein verdünntes heißes Gas zeigt {{c2::Emissionslinien}}. Ein kühleres Gas vor einer hellen Quelle erzeugt {{c3::Absorptionslinien}} bei denselben Wellenlängen. Daraus erkennt man mit der {{c4::Spektralanalyse}} die Stoffe in Sternen.	Spektren und Spektralanalyse	Dunkle Linien im Sonnenlicht verraten Elemente der Sonnenatmosphäre.			fach::physik klasse::12 klasse::13
+bub:physik:bf-06:mk-bindung	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	Die Bindungsenergie eines Kerns ist die Energie, die man braucht, um ihn in {{c1::Nukleonen}} zu zerlegen. Sie entspricht dem {{c2::Massendefekt}} nach E = {{c3::Δm·c²}}. Je Nukleon ist sie bei {{c4::Eisen}} am größten.	Bindungsenergie	Vier Protonen sind schwerer als ein He-4-Kern; der Unterschied wird als Energie frei.			fach::physik klasse::12 klasse::13
+bub:physik:bf-06:mk-pp	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	In Sternen wie der Sonne verschmelzen in der {{c1::pp-Kette}} je {{c2::vier}} Wasserstoffkerne zu einem {{c3::Heliumkern}}. Dabei werden etwa {{c4::26,7 MeV}} frei. Die Fusion braucht sehr hohe Temperatur, weil sich die Kerne elektrisch abstoßen.	Kernfusion und pp-Kette	Je Sekunde verwandelt die Sonne rund 600 Millionen Tonnen Wasserstoff in Helium.			fach::physik klasse::12 klasse::13

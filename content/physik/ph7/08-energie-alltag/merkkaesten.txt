@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph7-08-merkkaesten","name":"Physik Klasse 7 – Energie im Alltag (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph7-08:mk-erhaltung	Brett & Blatt::Physik::Energie im Alltag	Energie geht nicht verloren, sie wird {{c1::umgewandelt}} und {{c2::übertragen}}. Für ein Gerät gilt: zugeführte Energie = {{c3::nutzbare Energie}} + {{c4::Verlust}}. Der Verlust geht meist als {{c5::Wärme}} in die Umgebung.	Energie bleibt erhalten	Eine Glühlampe nimmt 100 J auf, gibt 8 J als Licht ab; die übrigen 92 J sind Wärme.			fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-08:mk-standby	Brett & Blatt::Physik::Energie im Alltag	Auch im {{c1::Stand-by}} nimmt ein Gerät dauernd etwas Energie auf. Viele Geräte summieren sich über ein Jahr zu einer {{c2::spürbaren}} Menge. Nur {{c3::vom Netz trennen}} beendet es, zum Beispiel mit einer schaltbaren {{c4::Steckerleiste}}.	Stand-by	Zehn Geräte à 10 kWh im Jahr sind zusammen 100 kWh.			fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-08:mk-leuchtmittel	Brett & Blatt::Physik::Energie im Alltag	Eine {{c1::Glühlampe}} gibt den größten Teil der Energie als {{c2::Wärme}} ab. Eine {{c3::LED}} wandelt einen größeren Teil in {{c4::Licht}} um und ist bei gleicher Helligkeit {{c5::effizienter}}.	Leuchtmittel vergleichen	Die LED bleibt beim Anfassen deutlich kühler als eine Glühlampe.			fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-08:mk-daemmung	Brett & Blatt::Physik::Energie im Alltag	Wärme fließt immer vom {{c1::wärmeren}} zum {{c2::kälteren}} Körper. Eine Wärmedämmung {{c3::bremst}} diesen Fluss; sie hält die Wärme im Haus, aber nicht die {{c4::Kälte}} draußen. Beim Lüften im Winter ist {{c5::Stoßlüften}} sparsamer als Dauerkippen.	Dämmen und Lüften	Ein Pullover erzeugt keine Wärme, er bremst nur den Wärmeabfluss vom Körper.			fach::physik klasse::7 niveau::g niveau::m niveau::e

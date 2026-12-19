@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph7-09-merkkaesten","name":"Physik Klasse 7 – Bewegung und Geschwindigkeit (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph7-09:mk-geschwindigkeit	Brett & Blatt::Physik::Bewegung und Geschwindigkeit	Die Geschwindigkeit gibt an, wie weit etwas in einer bestimmten Zeit kommt: {{c1::\(v = \frac{\Delta s}{\Delta t}\)}}. Die Einheit ist {{c2::m/s}} oder {{c3::km/h}}. Umgestellt gilt \(\Delta s =\) {{c4::\(v \cdot \Delta t\)}} und \(\Delta t =\) {{c5::\(\frac{\Delta s}{v}\)}}.	Geschwindigkeit berechnen	Ein Radfahrer fährt 60 m in 10 s: \(v = \frac{60 \text{ m}}{10 \text{ s}} = 6 \text{ m/s}\).			fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-09:mk-kmh-ms	Brett & Blatt::Physik::Bewegung und Geschwindigkeit	Es gilt {{c1::1 m/s = 3,6 km/h}}. Von m/s nach km/h {{c2::multipliziert}} man mit 3,6, von km/h nach m/s {{c3::teilt}} man durch 3,6. Beispiel: 36 km/h sind {{c4::10 m/s}}.	m/s und km/h umrechnen	72 km/h : 3,6 = 20 m/s; 5 m/s · 3,6 = 18 km/h.			fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-09:mk-st-diagramm	Brett & Blatt::Physik::Bewegung und Geschwindigkeit	Im Weg-Zeit-Diagramm steht die Zeit auf der {{c1::waagerechten}} Achse und der Ort bzw. Weg auf der {{c2::senkrechten}} Achse. Eine waagerechte Linie bedeutet {{c3::Ruhe}}. Eine ansteigende Gerade bedeutet eine {{c4::gleichförmige}} Bewegung. Je {{c5::steiler}} die Linie, desto größer die Geschwindigkeit.	Weg-Zeit-Diagramm lesen	Zwei Geraden: Die steilere gehört zum schnelleren Körper. Die Linie zeigt nicht die Form der Bahn.			fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-09:mk-reaktionsweg	Brett & Blatt::Physik::Bewegung und Geschwindigkeit	Der Reaktionsweg ist die Strecke, die ein Fahrzeug während der {{c1::Reaktionszeit}} ungebremst zurücklegt: {{c2::\(\Delta s = v \cdot t_R\)}}. Bei doppelter Geschwindigkeit ist er {{c3::doppelt}} so lang. Der Anhalteweg ist Reaktionsweg {{c4::plus}} Bremsweg.	Reaktionsweg und Straßenverkehr	Bei 20 m/s und 1 s Reaktionszeit fährt das Auto 20 m, bevor gebremst wird.			fach::physik klasse::7 niveau::e

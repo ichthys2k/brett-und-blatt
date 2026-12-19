@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph11-02-merkkaesten","name":"Physik Klasse 11 – Gleichförmige und gleichmäßig beschleunigte Bewegung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph11-02:mk-gleichfoermig	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	Bei einer gleichförmigen Bewegung ist die Geschwindigkeit {{c1::konstant}} und die Beschleunigung {{c2::null}}. Der Weg wächst {{c3::proportional}} zur Zeit: \(s =\) {{c4::\(v \cdot t\)}}.	Gleichförmige Bewegung	Ein Zug fährt 30 s lang mit 20 m/s: \(s = 20 \text{ m/s} \cdot 30 \text{ s} = 600 \text{ m}\).			fach::physik klasse::11
+bub:physik:ph11-02:mk-beschleunigt	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	Bei gleichmäßig beschleunigter Bewegung ist die {{c1::Beschleunigung}} konstant. Beim Start aus der Ruhe gilt \(v =\) {{c2::\(a \cdot t\)}} und \(s =\) {{c3::\(\frac{1}{2} a t^2\)}}. Die Geschwindigkeit wächst {{c4::proportional}} zur Zeit, der Weg {{c5::quadratisch}}.	Gleichmäßig beschleunigte Bewegung	Mit \(a = 2 \text{ m/s}^2\) und \(t = 5 \text{ s}\): \(v = 10 \text{ m/s}\) und \(s = \frac{1}{2} \cdot 2 \cdot 25 \text{ m} = 25 \text{ m}\).			fach::physik klasse::11
+bub:physik:ph11-02:mk-verdopplung	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	Wird beim Start aus der Ruhe die Zeit verdoppelt, so wird die Geschwindigkeit {{c1::verdoppelt}} und der Weg {{c2::vervierfacht}}. Bei verdreifachter Zeit wird die Geschwindigkeit {{c3::verdreifacht}} und der Weg {{c4::neunmal}} so groß.	Zeit verdoppeln, Zeit verdreifachen	Nach 2 s sind es 3 m, nach 4 s 12 m und nach 6 s 27 m.			fach::physik klasse::11
+bub:physik:ph11-02:mk-bremsen	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	Beim Bremsen bis zum Stillstand zeigt die Beschleunigung {{c1::entgegen}} der Bewegungsrichtung. Die Bremsdauer ist \(t =\) {{c2::\(\frac{v}{a}\)}}, der Bremsweg \(s =\) {{c3::\(\frac{v^2}{2a}\)}}. Doppelte Anfangsgeschwindigkeit bedeutet {{c4::vierfachen}} Bremsweg.	Bremsen	Bei \(v = 20 \text{ m/s}\) und \(a = 5 \text{ m/s}^2\): \(t = 4 \text{ s}\) und \(s = \frac{400}{10} \text{ m} = 40 \text{ m}\).			fach::physik klasse::11

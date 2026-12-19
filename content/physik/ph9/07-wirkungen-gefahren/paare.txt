@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph9-07-paare","name":"Physik Klasse 9 – Wirkungen und Gefahren des Stroms (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph9-07:p-toaster	Brett & Blatt::Physik::Wirkungen und Gefahren des Stroms	Toaster: Welche Wirkung des Stroms?	Wärmewirkung	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-07:p-klingel	Brett & Blatt::Physik::Wirkungen und Gefahren des Stroms	Türklingel: Welche Wirkung des Stroms?	Magnetische Wirkung (Elektromagnet)	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-07:p-heizluefter	Brett & Blatt::Physik::Wirkungen und Gefahren des Stroms	Heizlüfter: Was wird im Gerät heiß?	Der Heizdraht, durch den Strom fließt	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-07:p-kran	Brett & Blatt::Physik::Wirkungen und Gefahren des Stroms	Schrottkran mit Hubmagnet	Elektromagnet, der sich abschalten lässt	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-07:p-ventilator	Brett & Blatt::Physik::Wirkungen und Gefahren des Stroms	Ventilator mit Elektroantrieb	Elektromotor	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-07:p-gluehlampe	Brett & Blatt::Physik::Wirkungen und Gefahren des Stroms	Glühlampe: Warum leuchtet sie?	Der Draht wird so heiß, dass er glüht	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-07:p-sicherung	Brett & Blatt::Physik::Wirkungen und Gefahren des Stroms	Sicherung	Schaltet bei zu großer Stromstärke ab	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-07:p-schutzleiter	Brett & Blatt::Physik::Wirkungen und Gefahren des Stroms	Schutzleiter (grün-gelb)	Verbindet das Metallgehäuse mit der Erde	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-07:p-kurzschluss	Brett & Blatt::Physik::Wirkungen und Gefahren des Stroms	Kurzschluss	Sehr kleiner Widerstand, sehr große Stromstärke	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-07:p-isolierung	Brett & Blatt::Physik::Wirkungen und Gefahren des Stroms	Kunststoffhülle um den Kupferdraht	Isolierung	fach::physik klasse::9 niveau::g niveau::m niveau::e
