@@ -909,6 +909,28 @@
       "v0": 0.314453,
       "v1": 0.373047,
       "source": "quelle:kiste-seite.png"
+    },
+    "werkbank-oben": {
+      "id": "werkbank-oben",
+      "col": 1,
+      "row": 10,
+      "pixelRect": [
+        128,
+        1280,
+        128,
+        128
+      ],
+      "innerRect": [
+        132,
+        1284,
+        120,
+        120
+      ],
+      "u0": 0.257813,
+      "u1": 0.492188,
+      "v0": 0.314453,
+      "v1": 0.373047,
+      "source": "quelle:werkbank-oben.png"
     }
   }
 }

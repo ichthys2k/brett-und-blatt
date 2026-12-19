@@ -59,11 +59,12 @@ export const DEFAULT_BLOCK_TILES = [
   'band-sued',
   'band-nord',
   'leiter',
-  // Eigene Kacheln (Welten-Ausbau, #1851); 'werkbank-oben' folgt, sobald neu gerendert.
+  // Eigene Kacheln (Welten-Ausbau, #1851).
   'werkbank-seite',
   'leuchtstein',
   'kiste-oben',
   'kiste-seite',
+  'werkbank-oben',
 ];
 
 const BLOCK_COLORS = {

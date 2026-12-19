@@ -653,12 +653,12 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
     climbable: true,
   },
   {
-    // Werkbank (#1841): Oberseite bis zur eigenen Kachel „werkbank-oben“ die Tischplatte vom Spieltisch, Seiten eigene Kachel „werkbank-seite“ (#1851). Baubar und abbaubar.
+    // Werkbank (#1841): eigene Kacheln „werkbank-oben“ und „werkbank-seite“ (#1851). Baubar und abbaubar.
     id: BLOCK_WERKBANK,
     key: 'werkbank',
     name: 'Werkbank',
     tile: 'werkbank-seite',
-    topTile: 'tisch',
+    topTile: 'werkbank-oben',
     sideTile: 'werkbank-seite',
     bottomTile: 'planken',
     tint: [1, 1, 1],
