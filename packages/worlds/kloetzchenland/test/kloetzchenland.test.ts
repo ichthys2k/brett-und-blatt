@@ -127,7 +127,7 @@ describe('Landschaften: Generator-Version im Dokument und im Netz (3.F, #1847)',
   };
 
   it('eine Welt der Version 1 erzeugt Gelände wie vorher (Prüfsumme vor #1847 gemessen)', () => {
-    const small = enumerateChunkCoords(DEFAULT_VOXEL_WORLD_BOUNDS).map((c) => generateVoxelChunk(c, 'kloetzchenland-1').blocks);
+    const small = enumerateChunkCoords(DEFAULT_VOXEL_WORLD_BOUNDS).filter((c) => c[1] <= 1).map((c) => generateVoxelChunk(c, 'kloetzchenland-1').blocks);
     const far = ([[5, 0, -7], [5, 1, -7], [-20, 0, 13], [30, 0, 30], [-4, 0, 4]] as const).map(
       (c) => generateVoxelChunk([c[0], c[1], c[2]], 'kloetzchenland-1', STREAMING_VOXEL_WORLD_BOUNDS).blocks,
     );

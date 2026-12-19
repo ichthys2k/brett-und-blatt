@@ -9,7 +9,7 @@ import { STATION_WERKBANK, TOOL_KINDS, TOOL_TIERS, TOOL_TIER_COLORS, toolName, t
  * H4 (#1807): Basteln über das Rezeptbuch, im Raum zusätzlich die gemeinsame Kiste (`kiste.ts`).
  */
 
-/** Schlüssel der Fundstücke: Blockschlüssel plus `zweig`, `werkbank` und die neun Werkzeuge. */
+/** Schlüssel der Fundstücke: Blockschlüssel plus `zweig`, `werkbank`, die neun Werkzeuge und der Wasser-Eimer (leer, voll). */
 export type ItemKey =
   | ToolKey
   | 'werkbank'
@@ -36,6 +36,10 @@ export type ItemKey =
   | 'gluehpilz'
   | 'kiste'
   | 'kaktus'
+  | 'kerze'
+  | 'schild'
+  | 'eimer'
+  | 'eimer-wasser'
   | 'brezel'
   | FormItemKey;
 
@@ -84,6 +88,28 @@ const TOOL_ITEMS: readonly (ItemDef & { id: ItemKey })[] = TOOL_KINDS.flatMap((k
   }),
 );
 
+/** Wasser-Eimer (3.W2): kein Block, nicht setzbar; leer nimmt er eine Quelle auf, voll gießt er sie aus. Ein Stück je Zustand. */
+const BUCKET_ITEM_DEFS: readonly (ItemDef & { id: ItemKey })[] = [
+  {
+    id: 'eimer',
+    name: 'Eimer',
+    category: 'werkzeug',
+    text: 'Zielst du auf stehendes Wasser, füllt er sich. Man sieht ihm den Gebrauch an; an der Werkbank wird er wieder wie neu.',
+    icon: { kind: 'swatch', color: '#9aa3ad' },
+    maxStack: 1,
+    tags: ['werkzeug'],
+  },
+  {
+    id: 'eimer-wasser',
+    name: 'Wassereimer',
+    category: 'werkzeug',
+    text: 'Gefüllt mit einer Wasserquelle. Zielst du auf einen freien Platz, gießt du sie wieder aus.',
+    icon: { kind: 'swatch', color: '#4f9fe0' },
+    maxStack: 1,
+    tags: ['werkzeug'],
+  },
+];
+
 /** Fundstücke in der Reihenfolge des Beutels. */
 export const KLOETZCHEN_ITEMS: readonly (ItemDef & { id: ItemKey })[] = [
   item('gras', 'Gras', 'natur', 'Ein Block Wiese.'),
@@ -122,9 +148,12 @@ export const KLOETZCHEN_ITEMS: readonly (ItemDef & { id: ItemKey })[] = [
   item('falltuer-holz', 'Falltür', 'gebaut', 'Eine Klappe im Boden oder an der Decke. Mit „Benutzen“ auf und zu.'),
   item('kiste', 'Kiste', 'gebaut', 'Mit „Benutzen“ öffnest du sie: neun Plätze zum Aufbewahren. Abbauen geht erst, wenn sie leer ist.', '#7a5230'),
   item('kaktus', 'Kaktus', 'natur', 'Wächst in der Wüste. Pikst nicht, sieht nur so aus.', '#5f9e4a'),
+  item('kerze', 'Kerzenblock', 'gebaut', 'Spendet warmes, mildes Licht. Gebastelt aus Schnee und einem Zweig als Docht.', '#f1dc9a'),
+  item('schild', 'Schild', 'gebaut', 'Mit „Benutzen“ wählst du einen Text aus einer festen Liste: Wege, Orte, Hinweise, Grüße. Freies Schreiben gibt es nicht.', '#b07a43'),
   // Belohnung der Rätsel-Truhe im Dorf (`orte.ts`): ein Erinnerungsstück, kein Block.
   item('brezel', 'Brezel', 'gebaut', 'Frisch aus der Backstube, ein Dank für gelöste Schlösser. Zum Behalten und Zeigen.', '#c98a3c'),
   ...TOOL_ITEMS,
+  ...BUCKET_ITEM_DEFS,
 ];
 
 /** Zutaten je Werkzeug-Stufe (Kopf) und Art (Stiel: immer 2 Zweige); Werkzeuge gehen nur an der Werkbank. */
@@ -171,6 +200,10 @@ export const KLOETZCHEN_RECIPES: readonly RecipeDef[] = [
   { id: 'kiste', name: 'Kiste', needs: [{ item: 'planken', count: 8 }], makes: [{ item: 'kiste', count: 1 }] },
   { id: 'falltuer-holz', name: 'Falltür', needs: [{ item: 'planken', count: 3 }], makes: [{ item: 'falltuer-holz', count: 2 }] },
   ...TOOL_RECIPES,
+  // Wasser-Eimer, Kerzenblock und Schild (3.W2)
+  { id: 'eimer', name: 'Eimer', needs: [{ item: 'erz', count: 2 }, { item: 'planken', count: 1 }], makes: [{ item: 'eimer', count: 1 }], station: STATION_WERKBANK },
+  { id: 'kerze', name: 'Kerzenblock', needs: [{ item: 'schnee', count: 2 }, { item: 'zweig', count: 1 }], makes: [{ item: 'kerze', count: 2 }] },
+  { id: 'schild', name: 'Schild', needs: [{ item: 'planken', count: 2 }, { item: 'zweig', count: 1 }], makes: [{ item: 'schild', count: 2 }] },
   { id: 'rasen', name: 'Rasen', needs: [{ item: 'erde', count: 1 }, { item: 'zweig', count: 1 }], makes: [{ item: 'gras', count: 2 }] },
 ];
 

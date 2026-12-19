@@ -3,6 +3,7 @@ import {
   META_OPEN,
   META_TOP,
   isContainerBlock,
+  isSignBlock,
   isUsableBlock,
   metaOpen,
   metaTop,
@@ -12,6 +13,7 @@ import {
   shapeOf,
   type VoxelBlockQuery,
 } from '@brett-und-blatt/welt3d/light';
+import { nextSchildMeta, schildLabel } from './schilder';
 
 /*
  * Blockformen im Klötzchenland (Welten-Ausbau 3.C, #1843): Setzen mit Ausrichtung, Benutzen (Tür, Zauntor, Falltür auf
@@ -144,6 +146,8 @@ function bodyOverlaps(
  */
 export function planUse(world: FormWorld, x: number, y: number, z: number, bodies: readonly (readonly [number, number, number])[] = []): FormPlan | null {
   const id = world.getBlock(x, y, z);
+  // Schild (3.W2): „Benutzen“ schaltet zum nächsten Textbaustein aus der festen Liste weiter (`schilder.ts`).
+  if (isSignBlock(id)) return { ok: true, cells: [{ x, y, z, block: id, meta: nextSchildMeta(world.getMeta(x, y, z)) }] };
   if (!isUsableBlock(id)) return null;
   const cells: [number, number, number][] = [[x, y, z]];
   const partner = doorPartner(world, x, y, z);
@@ -170,6 +174,7 @@ export function planUse(world: FormWorld, x: number, y: number, z: number, bodie
 export function operateLabel(world: FormWorld, x: number, y: number, z: number): string | null {
   const id = world.getBlock(x, y, z);
   if (isContainerBlock(id)) return 'Kiste: öffnen';
+  if (isSignBlock(id)) return schildLabel(world.getMeta(x, y, z));
   if (!isUsableBlock(id)) return null;
   const open = metaOpen(world.getMeta(x, y, z));
   const shape = shapeOf(id);

@@ -39,6 +39,8 @@ import {
   BLOCK_FALLTUER_HOLZ,
   BLOCK_KISTE,
   BLOCK_KAKTUS,
+  BLOCK_KERZE,
+  BLOCK_SCHILD,
 } from '@brett-und-blatt/welt3d/light';
 import {
   applyIntent,
@@ -49,7 +51,7 @@ import {
   type RecipeDef,
 } from '@brett-und-blatt/hud/light';
 import { BEUTEL_ID, KLOETZCHEN_HUD, KLOETZCHEN_ITEMS, KLOETZCHEN_RECIPES, type ItemKey } from './hud';
-import { STATION_WERKBANK, isToolKey, toolFactor, toolFitsBlock, wearAfterSwing, WEAR_MAX as WEAR_CAP, type ToolKey, type WearMap } from './werkzeug';
+import { STATION_WERKBANK, isToolKey, isWearKey, wearOwned, BUCKET_ITEMS, toolFactor, toolFitsBlock, wearAfterSwing, WEAR_MAX as WEAR_CAP, type ToolKey, type WearKey, type WearMap } from './werkzeug';
 
 export { autoTool, autoToolEnabled, isToolKey, stationsAround, toolFactor, toolGroupOf, toolLabel, toolName, wearStageOf, TOOL_KEYS, type ToolKey } from './werkzeug';
 
@@ -133,6 +135,8 @@ const HARDNESS: Readonly<Record<number, number>> = {
   [BLOCK_FALLTUER_HOLZ]: 0.7,
   [BLOCK_KISTE]: 0.9,
   [BLOCK_KAKTUS]: 0.4,
+  [BLOCK_KERZE]: 0.5,
+  [BLOCK_SCHILD]: 0.7,
   [BLOCK_WATER]: Number.POSITIVE_INFINITY,
   [BLOCK_AIR]: Number.POSITIVE_INFINITY,
 };
@@ -196,6 +200,8 @@ const BLOCK_ITEM: Readonly<Record<number, ItemKey>> = {
   [BLOCK_FALLTUER_HOLZ]: 'falltuer-holz',
   [BLOCK_KISTE]: 'kiste',
   [BLOCK_KAKTUS]: 'kaktus',
+  [BLOCK_KERZE]: 'kerze',
+  [BLOCK_SCHILD]: 'schild',
 };
 
 /** Fundstück → Block-ID zum Setzen. */
@@ -235,6 +241,8 @@ export const ITEM_BLOCK: Readonly<Partial<Record<ItemKey, number>>> = {
   'falltuer-holz': BLOCK_FALLTUER_HOLZ,
   kiste: BLOCK_KISTE,
   kaktus: BLOCK_KAKTUS,
+  kerze: BLOCK_KERZE,
+  schild: BLOCK_SCHILD,
 };
 
 /** Förderbänder laufen in Blickrichtung des Setzenden (`yaw`: vorwärts = (−sin, −cos)); alle anderen Blöcke bleiben unverändert. */
@@ -446,6 +454,7 @@ export function collectDrops(state: KreislaufState, drops: readonly Drop[]): Kre
 
 /** Ein Werkzeug hat man nur einmal; ein zweites zu basteln brächte nichts. */
 function alreadyOwned(state: KreislaufState, recipe: Recipe): boolean {
+  if (BUCKET_ITEMS.includes(recipe.makes.item)) return BUCKET_ITEMS.some((i) => countOf(state.beutel, i as ItemKey) > 0);
   return isToolKey(recipe.makes.item) && countOf(state.beutel, recipe.makes.item) > 0;
 }
 
@@ -491,7 +500,7 @@ export function receiveIntoBeutel(state: KreislaufState, stacks: readonly { item
 }
 
 /** Ein Schlag mit dem Werkzeug: zählt die Abnutzung hoch (nur Anzeige, wirkt sich nicht auf die Kraft aus). */
-export function wearToolSwing(state: KreislaufState, tool: ToolKey): KreislaufState {
+export function wearToolSwing(state: KreislaufState, tool: WearKey): KreislaufState {
   const abnutzung = wearAfterSwing(state.abnutzung, tool);
   return abnutzung === state.abnutzung ? state : { ...state, abnutzung };
 }
@@ -499,9 +508,22 @@ export function wearToolSwing(state: KreislaufState, tool: ToolKey): KreislaufSt
 /** Pflege an der Werkbank: alle Werkzeuge werden ohne Kosten wieder wie neu; `null`, wenn keine Werkbank da ist oder nichts zu tun ist. */
 export function repairTools(state: KreislaufState, stations: readonly string[]): KreislaufState | null {
   if (!stations.includes(STATION_WERKBANK)) return null;
-  const worn = Object.entries(state.abnutzung).some(([k, n]) => isToolKey(k) && (state.beutel[k] ?? 0) > 0 && (n ?? 0) > 0);
+  const worn = Object.entries(state.abnutzung).some(([k, n]) => isWearKey(k) && wearOwned(k, state.beutel) && (n ?? 0) > 0);
   if (!worn) return null;
   return { ...state, abnutzung: {} };
+}
+
+/**
+ * Eimer benutzt (3.W2): tauscht den leeren gegen den vollen Eimer oder umgekehrt, über den HUD-Kern (`consume` und `grant`,
+ * alles oder nichts), und zählt die Abnutzung hoch (nur Anzeige, nie ein Verlust). `null`, wenn der passende Eimer fehlt.
+ */
+export function swapBucket(state: KreislaufState, to: 'eimer' | 'eimer-wasser'): KreislaufState | null {
+  const from: ItemKey = to === 'eimer' ? 'eimer-wasser' : 'eimer';
+  if (countOf(state.beutel, from) < 1) return null;
+  const taken = viaHud(state.beutel, { type: 'consume', from: [BEUTEL_ID], item: from, count: 1, reason: 'eimer' });
+  const given = taken && viaHud(taken, { type: 'grant', to: [BEUTEL_ID], stacks: [{ item: to, count: 1 }], reason: 'eimer' });
+  if (!given) return null;
+  return wearToolSwing({ ...state, beutel: given }, 'eimer');
 }
 
 /** Beim Setzen einen Block aus dem Beutel nehmen (`consume`); `null`, wenn keiner da ist. */
@@ -574,7 +596,7 @@ function cleanWear(raw: unknown): WearMap {
   const out: WearMap = {};
   if (!raw || typeof raw !== 'object') return out;
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-    if (isToolKey(k) && typeof v === 'number' && Number.isFinite(v) && v > 0) out[k] = Math.min(WEAR_CAP, Math.trunc(v));
+    if (isWearKey(k) && typeof v === 'number' && Number.isFinite(v) && v > 0) out[k] = Math.min(WEAR_CAP, Math.trunc(v));
   }
   return out;
 }

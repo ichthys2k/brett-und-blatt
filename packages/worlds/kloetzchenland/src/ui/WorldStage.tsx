@@ -89,6 +89,7 @@ import {
   raycastVoxel,
   isContainerBlock,
   isUsableBlock,
+  isSignBlock,
   BLOCK_KISTE,
   stepVoxelMotionFrame,
   useBlockAtlasTexture,
@@ -147,6 +148,7 @@ import {
   itemOfBlock,
   missingOf,
   repairTools,
+  swapBucket,
   wearToolSwing,
   autoTool,
   autoToolEnabled,
@@ -193,6 +195,7 @@ import {
   rightsOfLevel,
   type BauWerkzeug,
 } from '../bauwerkzeuge';
+import { BUCKET_NOTICE_FILLED, BUCKET_NOTICE_NO_WATER, BUCKET_NOTICE_POURED, aimPourCell, aimWaterSource, planBucketFill, planBucketPour } from '../eimer';
 import { FORMEN_SWITCH_KEY, formenEnabled, isFormItem, planBreakExtras, planPlacement, planUse, operateLabel, type FormCell } from '../formen';
 import { WorldAnimals } from './WorldAnimals';
 import { WorldUmgebung } from './WorldUmgebung';
@@ -971,7 +974,7 @@ function KloetzchenSceneController({
       grid.blockQuery(),
       false,
     );
-    usableAimRef.current = Boolean(hit && hit.distance <= USE_REACH && canBuildHereRef.current && (isUsableBlock(hit.blockId) || isContainerBlock(hit.blockId)));
+    usableAimRef.current = Boolean(hit && hit.distance <= USE_REACH && canBuildHereRef.current && (isUsableBlock(hit.blockId) || isContainerBlock(hit.blockId) || isSignBlock(hit.blockId)));
 
     const hl = targetHighlightRef.current;
     const marker = vrMarkerRef.current;
@@ -2214,7 +2217,7 @@ export function KloetzchenStage({
       kistenRef.current?.open(kistenKeyOf(hit.blockPos));
       return true;
     }
-    if (!hit || !isUsableBlock(hit.blockId)) return false;
+    if (!hit || !(isUsableBlock(hit.blockId) || isSignBlock(hit.blockId))) return false;
     const bodies: (readonly [number, number, number])[] = [[pos[0], pos[1], pos[2]]];
     for (const ref of remotePoseRefs.current.values()) {
       const p = ref.current?.pos;
@@ -2229,6 +2232,46 @@ export function KloetzchenStage({
     if (applyCells(plan.cells).length > 0) onSound?.('stein-setzen');
     return true;
   }, [applyCells, onNotice, onSound]);
+
+  /**
+   * Wasser-Eimer (3.W2) mit „Benutzen“: leer auf eine Wasserquelle gezielt nimmt sie auf, voll auf einen freien Platz gezielt
+   * gießt sie aus. Nur mit Spielkreislauf (der Eimer liegt im Beutel) und mit Bau-Recht, denn beides ändert Blöcke.
+   */
+  const bucketAtPlayer = useCallback((): boolean => {
+    if (!kreislauf || !canBuildHereRef.current) return false;
+    const state = kreislauf.stateRef.current;
+    const hasEmpty = countOf(state.beutel, 'eimer') > 0;
+    const hasFull = countOf(state.beutel, 'eimer-wasser') > 0;
+    if (!hasEmpty && !hasFull) return false;
+    const grid = gridRef.current;
+    const pos = charStateRef.current.pos;
+    const { yaw, pitch } = cameraTargetRef.current;
+    const query = grid.blockQuery();
+    const source = hasEmpty ? aimWaterSource(query, pos, yaw, pitch) : null;
+    let plan = source ? planBucketFill(grid, source) : null;
+    if (!plan && hasFull) {
+      const bodies: (readonly [number, number, number])[] = [[pos[0], pos[1], pos[2]]];
+      for (const ref of remotePoseRefs.current.values()) {
+        const p = ref.current?.pos;
+        if (p) bodies.push([p[0], p[1], p[2]]);
+      }
+      plan = planBucketPour(grid, aimPourCell(query, pos, yaw, pitch), bodies);
+    }
+    if (!plan) {
+      onNotice(BUCKET_NOTICE_NO_WATER, 'warning');
+      return true;
+    }
+    if (!plan.ok) {
+      onNotice(plan.reason, 'warning');
+      return true;
+    }
+    const next = swapBucket(state, plan.to);
+    if (!next || applyCells(plan.cells).length === 0) return true;
+    kreislauf.onChange(next);
+    onNotice(plan.to === 'eimer-wasser' ? BUCKET_NOTICE_FILLED : BUCKET_NOTICE_POURED, 'success');
+    onSound?.('stein-setzen');
+    return true;
+  }, [applyCells, kreislauf, onNotice, onSound]);
 
   const interactAtPlayer = useCallback(
     (kind: 'break' | 'place', force = false) => {
@@ -2603,7 +2646,7 @@ export function KloetzchenStage({
         interactAtPlayer(kind);
       },
       use: () => {
-        if (!operateAtPlayer()) onNotice('Schau auf eine Tür, ein Zauntor oder eine Falltür.', 'warning');
+        if (!operateAtPlayer() && !bucketAtPlayer()) onNotice('Schau auf eine Tür, ein Zauntor, eine Falltür, ein Schild oder mit dem Eimer aufs Wasser.', 'warning');
       },
       life: lifeAction,
       snapTurn: (dir) => {
@@ -2614,7 +2657,7 @@ export function KloetzchenStage({
     return () => {
       actionTriggerRef.current = null;
     };
-  }, [actionTriggerRef, bauRead, interactAtPlayer, lifeAction, onNotice, onSound, rebuildFromDoc, operateAtPlayer, sitzenActions, socialActions]);
+  }, [actionTriggerRef, bauRead, interactAtPlayer, lifeAction, onNotice, onSound, rebuildFromDoc, operateAtPlayer, bucketAtPlayer, sitzenActions, socialActions]);
 
   stempelStepRef.current = () => {
     const queue = stempelQueueRef.current;
@@ -4852,7 +4895,7 @@ export function KloetzchenWorldView({
                 <>
                   <RecipeBook
                     title="Basteln"
-                    recipes={(KLOETZCHEN_HUD.recipes ?? []).filter((r) => !r.makes.some((m) => (isToolKey(m.item) && countOf(kreislaufState.beutel, m.item as ItemKey) > 0) || (!formenOn && isFormItem(m.item))))}
+                    recipes={(KLOETZCHEN_HUD.recipes ?? []).filter((r) => !r.makes.some((m) => ((isToolKey(m.item) || m.item === 'eimer') && (countOf(kreislaufState.beutel, m.item as ItemKey) > 0 || (m.item === 'eimer' && countOf(kreislaufState.beutel, 'eimer-wasser') > 0))) || (!formenOn && isFormItem(m.item))))}
                     items={KLOETZCHEN_ITEMS}
                     have={haveInBeutel}
                     stations={KLOETZCHEN_HUD.stations}
