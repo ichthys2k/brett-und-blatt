@@ -19,6 +19,7 @@ describe('HudSpec von Klötzchenland', () => {
       expect.objectContaining({ id: BEUTEL_ID, form: 'pouch', authority: 'local' }),
       expect.objectContaining({ id: KISTE_ID, form: 'grid', authority: 'host', size: KISTE_SIZE }),
       expect.objectContaining({ id: KISTENBLOCK_ID, form: 'grid', authority: 'host', size: 9 }),
+      expect.objectContaining({ id: 'eigene-kiste', form: 'grid', authority: 'local', size: 18 }),
     ]);
     expect(KLOETZCHEN_HUD.allowDrop).toBe(false);
     const containers = { [BEUTEL_ID]: beutelToContainer({ holz: 3 }, KLOETZCHEN_HUD.items) };
