@@ -226,7 +226,7 @@ export function HudRoot({ spec, mode, widgets, touch, safe, touchButtons, onPlac
             const style: CSSProperties = { left: rect.x, top: rect.y, width: rect.width, height: rect.height };
             if (rect.slotSize) (style as Record<string, string | number>)['--hud-slot'] = `${rect.slotSize}px`;
             return (
-              <div key={kind} className={`hud-zone hud-zone-${kind}`} data-hud-zone={kind} style={style}>
+              <div key={kind} className={`hud-zone hud-zone-${kind}`} data-hud-zone={kind} data-hud-grow={kind === 'feed' && rect.y > size.height / 2 ? 'up' : undefined} style={style}>
                 {content}
               </div>
             );
