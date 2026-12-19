@@ -12,6 +12,8 @@ import { ConsoleParty } from './ConsoleParty';
 import { ConsoleOnline } from './ConsoleOnline';
 import { ConsoleOptions } from './ConsoleOptions';
 import { Gallery } from './Gallery';
+import { homeFirstApplies } from '../lib/homeQuests';
+import { HomeFirstGate } from './quests/HomeFirstGate';
 
 // Seltener gebrauchte, große Bildschirme laden erst bei Bedarf (#635): Das Hauptpaket bleibt unter der Grenze des
 // Service Workers (2 MiB) und startet schneller.
@@ -69,6 +71,8 @@ export function consoleScreen(route: Route): ReactElement | null {
     case 'menu':
       return <ConsoleHome />;
     case 'setup':
+      // Elternschalter „erst Aufgabe, dann spielen“ (Q3): freundlicher Zwischenhalt mit Weg zur Aufgabe, nie bei Lernspielen.
+      if (homeFirstApplies(route.gameId)) return <HomeFirstGate gameId={route.gameId} />;
       // Der Sofortstart (`?autostart=1`) läuft weiter über die klassische Seite, ohne Zwischenbild.
       if (route.params?.autostart === '1') return null;
       return <ConsoleGame key={`${route.gameId}-${JSON.stringify(route.params ?? {})}`} gameId={route.gameId} params={route.params} />;

@@ -2,6 +2,7 @@ import { applyQuestEvent, emptyQuestState, sanitizeQuestState, type QuestEvent, 
 import { useSyncExternalStore } from 'react';
 import { activeQuestDefs, EXTERNAL_SOURCES } from './questCatalog';
 import './questTimed'; // meldet die Tages-, Wochen- und Festquests an (Q7)
+import './homeQuestStore'; // meldet die Quests von zu Hause an (Q3)
 import './questCustom'; // meldet die eigenen und gemeinsamen Quests an (Q6)
 import { hasCoopQuests } from './questCustom';
 import { passBook } from './passes';

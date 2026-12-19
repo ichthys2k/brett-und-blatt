@@ -46,7 +46,7 @@ export const FEATURES = {
   },
   'briefkasten-pass': {
     label: 'Passbild, Dorfstand und Lob über den Backzeit-Briefkasten',
-    detail: 'Die App meldet Passbild und Brezelbach-Stand an den verbundenen Briefkasten, die Hausautomation liest beides; Eltern schicken unterschriebenes Lob. Freigegeben am 14.12.2026 (#1715), in Produktion an.',
+    detail: 'Die App meldet Passbild und Brezelbach-Stand an den verbundenen Briefkasten, die Hausautomation liest beides; Eltern schicken unterschriebenes Lob. Seit Q3 (#1655, ohne eigenen Schalter auf Cornelius\' Wort vom 19.12.2026) auch Quests von zu Hause, Bestätigungen und der Elternschalter „erst Aufgabe, dann spielen“ (aus der App nur Quest-Kennung und Zähler, `docs/datenschutz-quest-familie.md`). Freigegeben am 14.12.2026 (#1715), in Produktion an.',
     issues: [1575, 1576, 1577, 1578],
   },
   'welten-speichern': {

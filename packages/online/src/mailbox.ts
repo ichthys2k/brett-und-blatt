@@ -108,6 +108,61 @@ export interface MailboxState {
   village?: MailboxVillage;
   /** Offene Lobe aus dem Familienrat (#1578), bis die App sie quittiert. */
   notes?: MailboxNote[];
+  /** Quests von zu Hause (Q3, #1655), bis die App sie quittiert (`mailboxQuest.ts`). */
+  quests?: MailboxQuest[];
+  /** Von den Eltern bestätigte Quests (Kennungen), bis die App sie quittiert. */
+  confirmed?: string[];
+  /** Einstellungen, die nur die Eltern setzen und aufheben (zuletzt gesetzt gewinnt); bleiben stehen, bis die Eltern sie ändern. */
+  settings?: MailboxSettings;
+  /** Zähler der Quests von zu Hause, von der App gemeldet: nur Kennung und Zahl. */
+  stand?: MailboxStand[];
+}
+
+/** Ein Quest-Angebot von zu Hause, wie es im Briefkasten liegt (geprüfte Form, `mailboxQuest.ts`). */
+export interface MailboxQuest {
+  /** Kennung der Quest (`[a-z0-9-]{3,24}`), von Home Assistant gewählt. */
+  id: string;
+  /** Vorlage aus dem Quest-Paket (`bestaetigt` oder eine Vorlage der eigenen Quests). */
+  tpl: string;
+  /** Soll (1 bis 500). */
+  n: number;
+  title: string;
+  text: string;
+  /** Name nach „von“, freiwillig (sonst leer). */
+  from: string;
+  /** Leer, `stempel:<Name>` oder `backzeit:<Minuten>`. */
+  reward: string;
+  /** Gemeinsames Ziel der ganzen Familie (Summe über alle Kinder bildet der Familienbildschirm). */
+  coop: boolean;
+  /** Eingang beim Server (ms). */
+  at: number;
+}
+
+export interface MailboxSettings {
+  /** Elternschalter „erst Aufgabe, dann spielen“ (Q3). `zeit`: Sekunden (Unix) der Eltern-Nachricht, nur Neueres überschreibt. */
+  erstAufgabe?: { on: boolean; zeit: number };
+}
+
+/** Zähler einer Quest von zu Hause: nur Kennung und Zahl, nie ein Name oder eine Antwort. */
+export interface MailboxStand {
+  quest: string;
+  n: number;
+}
+
+/** Höchstens so viele Quest-Zähler stehen im Briefkasten. */
+export const STAND_MAX = 10;
+export const STAND_N_MAX = 500;
+
+/** Zähler aus einer Meldung der App; `null`, wenn nichts Brauchbares dabei ist. Doppelte Kennungen: der größere Zähler gilt. */
+export function sanitizeStand(value: unknown): MailboxStand[] | null {
+  if (!Array.isArray(value) || value.length === 0 || value.length > STAND_MAX) return null;
+  const out = new Map<string, number>();
+  for (const item of value) {
+    const e = (item ?? {}) as { quest?: unknown; n?: unknown };
+    if (typeof e.quest !== 'string' || !/^[a-z0-9-]{3,24}$/.test(e.quest) || typeof e.n !== 'number' || !Number.isInteger(e.n) || e.n < 0 || e.n > STAND_N_MAX) return null;
+    out.set(e.quest, Math.max(out.get(e.quest) ?? 0, e.n));
+  }
+  return [...out].map(([quest, n]) => ({ quest, n }));
 }
 
 export interface MailboxVillage {
@@ -230,8 +285,9 @@ export function sanitizeVillage(value: unknown, now: number): MailboxVillage | n
 }
 
 /** Übernimmt eine Meldung der App (Passbild und/oder Dorfstand). `null`: es ändert sich nichts. Rein. */
-export function applyReport(state: MailboxState, report: { avatar?: string | null; figure?: string | null; village?: MailboxVillage | null }, now: number): MailboxState | null {
+export function applyReport(state: MailboxState, report: { avatar?: string | null; figure?: string | null; village?: MailboxVillage | null; stand?: MailboxStand[] | null }, now: number): MailboxState | null {
   let next = state;
+  if (report.stand && JSON.stringify(report.stand) !== JSON.stringify(state.stand)) next = { ...next, stand: report.stand };
   if (report.avatar && report.avatar !== state.avatar) next = { ...next, avatar: report.avatar };
   if (report.figure && report.figure !== state.figure) next = { ...next, figure: report.figure };
   if (report.village) next = { ...next, village: report.village };
@@ -316,10 +372,13 @@ export interface MailboxView {
   avatar?: string;
   figure?: string;
   village?: MailboxVillage;
+  stand?: MailboxStand[];
+  /** Elternschalter, wie die Eltern ihn zuletzt gesetzt haben (für die Anzeige im Familienrat). */
+  erstAufgabe?: boolean;
 }
 
 export function mailboxView(state: MailboxState): MailboxView {
-  return { open: state.codes.length, ...(state.avatar ? { avatar: state.avatar } : {}), ...(state.figure ? { figure: state.figure } : {}), ...(state.village ? { village: state.village } : {}) };
+  return { open: state.codes.length, ...(state.avatar ? { avatar: state.avatar } : {}), ...(state.figure ? { figure: state.figure } : {}), ...(state.village ? { village: state.village } : {}), ...(state.stand?.length ? { stand: state.stand } : {}), ...(state.settings?.erstAufgabe ? { erstAufgabe: state.settings.erstAufgabe.on } : {}) };
 }
 
 /** Fehler der Briefkasten-Endpunkte. */
@@ -334,7 +393,9 @@ export type MailboxError = 'aus' | 'body' | 'invalid' | 'used' | 'full' | 'bound
  * - melden (App, Schlüssel): `{ bild?, figur?, dorf?: { brezeln, proMinute } }` → `{ ok }` oder `key`/`none`
  * - lesen (Home Assistant, ohne Schlüssel): `{ ok, open, bild?, figur?, dorf?: { brezeln, proMinute, stand } }` oder `none`
  * - lob (Home Assistant, unterschrieben): `{ lob: { id, text, stempel, mac } }` → `{ ok, again? }` oder `invalid`/`full`
- * - quittieren (App, Schlüssel): `{ lob: [id, …] }` → `{ ok }`; `abholen` liefert zusätzlich `lob: [{ id, text, stempel, at }]`
+ * - quittieren (App, Schlüssel): `{ lob?: [id, …], quests?: [id, …], bestaetigt?: [id, …] }` → `{ ok }`; `abholen` liefert zusätzlich `lob: [{ id, text, stempel, at }]`
+ * - quest, bestaetigen, einstellung (Home Assistant, unterschrieben; Q3 #1655, `mailboxQuest.ts`): Quest von zu Hause, Bestätigung, Elternschalter
+ * - melden kann zusätzlich `{ stand: [{ quest, n }] }` (nur Zähler); lesen liefert sie als `zaehler`
  */
 export type MailboxReply =
   | {
@@ -347,10 +408,32 @@ export type MailboxReply =
       bild?: string;
       figur?: string;
       dorf?: { brezeln: number; proMinute: number; stand: string };
+      /** Quests von zu Hause (nur `abholen`): `{ id, vorlage, soll, titel, text, von, belohnung, koop }`. */
+      quests?: MailboxQuestWire[];
+      /** Bestätigte Quests (nur `abholen`): Kennungen. */
+      bestaetigt?: string[];
+      /** Einstellungen der Eltern (nur `abholen`, wenn gesetzt). */
+      einstellungen?: { erstAufgabe?: boolean };
+      /** Zähler der Quests von zu Hause (nur `lesen`): `{ quest, n }`. */
+      zaehler?: MailboxStand[];
+      /** Elternschalter, wie zuletzt gesetzt (nur `lesen`, wenn je gesetzt). */
+      erstAufgabe?: boolean;
     }
   | { ok: false; error: MailboxError };
 
-export const MAILBOX_ACTIONS = ['binden', 'einwerfen', 'abholen', 'loesen', 'melden', 'lesen', 'lob', 'quittieren'] as const;
+/** Ein Quest-Angebot in den Antworten und Anfragen (Schlüssel auf Deutsch wie beim Lob). */
+export interface MailboxQuestWire {
+  id: string;
+  vorlage: string;
+  soll: number;
+  titel: string;
+  text: string;
+  von: string;
+  belohnung: string;
+  koop: boolean;
+}
+
+export const MAILBOX_ACTIONS = ['binden', 'einwerfen', 'abholen', 'loesen', 'melden', 'lesen', 'lob', 'quittieren', 'quest', 'bestaetigen', 'einstellung'] as const;
 export type MailboxAction = (typeof MAILBOX_ACTIONS)[number];
 
 /** Liest den Pfad `/briefkasten/<Kennung>/<Aktion>`; `null`, wenn er nicht passt. */

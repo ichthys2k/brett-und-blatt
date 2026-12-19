@@ -122,6 +122,8 @@ export const SCOPED_KEYS = [
   // Lob von zu Hause (#1578, reist zusätzlich als Pass-Block `lob`) und was zuletzt an den Briefkasten gemeldet wurde (#1575, #1576).
   'brett-und-blatt:lob',
   'brett-und-blatt:briefkasten-meldung',
+  // Quests von zu Hause und Elternschalter „erst Aufgabe, dann spielen“ (Q3, #1655): je Pass, nur auf diesem Gerät.
+  'brett-und-blatt:quests-heim',
   'brett-und-blatt:brezelbach-erfolge',
   'brett-und-blatt:hof',
   // Quest-Stand (#1650, reist zusätzlich als Pass-Block `quests`).

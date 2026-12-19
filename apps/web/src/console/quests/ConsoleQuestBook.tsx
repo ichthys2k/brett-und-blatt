@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { claimQuest, payClaimed, type QuestPayout } from '../../lib/questRewards';
 import { useQuestEntries, type QuestEntry } from '../../lib/questSources';
+import { hasOpenHomeQuest } from '../../lib/homeQuests';
+import { useHome } from '../../lib/homeQuestStore';
 import { setQuestsHidden, useQuests } from '../../lib/questStore';
 import { passBook } from '../../lib/passes';
 import { paths } from '../../lib/router';
@@ -26,6 +28,7 @@ const ICONS: Record<QuestPage, string> = { open: '📜', raetsel: '🔑', stand:
  */
 export function ConsoleQuestBook({ tab, chain, quest }: { tab?: string; chain?: string; quest?: string }) {
   const state = useQuests();
+  const home = useHome();
   const entries = useQuestEntries();
   const [current, setCurrent] = useState<QuestPage>(() => parseQuestPage(tab));
   const [problem, setProblem] = useState<string | null>(null);
@@ -98,6 +101,7 @@ export function ConsoleQuestBook({ tab, chain, quest }: { tab?: string; chain?: 
               </div>
               {current === 'open' && (
                 <>
+                  {home.firstTask && hasOpenHomeQuest(home, state.done) && <KnsBanner tone="info" title={t('quests.homeFirst.banner')} />}
                   <QuestToday entries={entries} now={now} onProblem={setProblem} />
                   <QuestSeasons entries={entries} now={now} onProblem={setProblem} />
                   {(open.length > 0 || !hasToday) && <QuestOpenList entries={open} onProblem={setProblem} />}

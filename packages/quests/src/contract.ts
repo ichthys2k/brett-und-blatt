@@ -2,6 +2,7 @@ import { ID_PATTERN } from './merge';
 import { chainProblem, type LockChain } from './lock';
 import { QUEST_SEASONS, easterSunday, firstAdvent, nextSeason, seasonQuest, seasonQuestFromId, seasonQuests, seasonsAt, seasonWindow, type QuestSeason } from './calendar';
 import { QUEST_TEMPLATES, TIMED_BACKZEIT_MAX, dayKey, isTimedQuest, periodKey, periodWindow, templateQuest, templateQuestFromId, timedOffers, type QuestTemplate, type RngFactory } from './templates';
+import { HOME_QUEST_PREFIX } from './home';
 import { customDefProblem, customProblem, customShareProblem, customQuestDef, decodeCustomQuest, encodeCustomQuest, type CustomQuest } from './custom';
 import type { QuestDef } from './types';
 
@@ -198,8 +199,8 @@ export function questContractChecks(defs: readonly QuestDef[]): { name: string; 
       name: 'Eigene Quests belohnen nur mit einem festen Stempel oder wenig Backzeit, Kinder nur mit Stempeln',
       run() {
         for (const d of defs) {
-          if (d.source !== 'custom') continue;
-          const problem = customDefProblem(d);
+          if (d.source !== 'custom' && d.source !== 'family') continue;
+          const problem = customDefProblem(d) ?? (d.source === 'family' && !(d.binding?.by === 'family' && d.id.startsWith(`${HOME_QUEST_PREFIX}:`)) ? 'Quests von zu Hause sind von den Eltern gekennzeichnet und heißen heim:…' : null);
           if (problem) fail(`Quest „${d.id}“: ${problem}`);
         }
       },

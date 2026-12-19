@@ -172,7 +172,7 @@ export function questView(def: QuestDef, state: QuestState, now: number): QuestV
  */
 export function claimQuestReward(state: QuestState, def: Pick<QuestDef, 'id' | 'rewards' | 'rewardChoice' | 'source'>, index: number): { state: QuestState; reward: QuestReward } | null {
   if (!def.rewards) return null;
-  if (def.rewardChoice !== true && !((def.source === 'builtin' || def.source === 'custom') && def.rewards.length === 1)) return null;
+  if (def.rewardChoice !== true && !((def.source === 'builtin' || def.source === 'custom' || def.source === 'family') && def.rewards.length === 1)) return null;
   if (!Number.isInteger(index) || index < 0 || index >= def.rewards.length) return null;
   if (state.done[def.id] === undefined || state.claimed[def.id] !== undefined) return null;
   return { state: { ...state, claimed: { ...state.claimed, [def.id]: index } }, reward: def.rewards[index]! };

@@ -59,6 +59,14 @@ export const CUSTOM_TEMPLATES: readonly CustomTemplate[] = [
   { id: 'sterne', title: 'Sterne sammeln', goalText: ['Sammle {n} Stern im Gipfelhüpfer', 'Sammle {n} Sterne im Gipfelhüpfer'], match: { kind: 'worldEvent', worldId: 'gipfelhuepfer', name: 'star' }, min: 1, max: 100, suggest: 5 },
 ];
 
+/**
+ * Vorlagen, die es nur für Quests von zu Hause gibt (Q3, #1655). `bestaetigt`: Das Ziel ist erreicht, wenn die Eltern es am
+ * Familienbildschirm bestätigen (Ereignis `familyConfirmed`); sie erscheint nie im Editor der Oberfläche.
+ */
+export const HOME_TEMPLATES: readonly CustomTemplate[] = [
+  { id: 'bestaetigt', title: 'Eine Aufgabe von zu Hause', goalText: ['Erledige die Aufgabe, die Eltern bestätigen es', 'Erledige die Aufgabe, die Eltern bestätigen es'], match: { kind: 'familyConfirmed' }, min: 1, max: 1, suggest: 1 },
+];
+
 export type CustomReward = { kind: 'stamp'; name: string } | { kind: 'backzeit'; minutes: number };
 
 export interface CustomQuest {
@@ -79,7 +87,7 @@ export interface CustomQuest {
   coop?: CustomCoop;
 }
 
-export const customTemplate = (id: string): CustomTemplate | undefined => CUSTOM_TEMPLATES.find((t) => t.id === id);
+export const customTemplate = (id: string): CustomTemplate | undefined => CUSTOM_TEMPLATES.find((t) => t.id === id) ?? HOME_TEMPLATES.find((t) => t.id === id);
 
 /** Die Rolle als Satzanfang nach „von“; sie steht immer da, auch wenn ein Name dazukommt. */
 export const CUSTOM_ROLE: Readonly<Record<CustomAuthor, string>> = { teacher: 'Von der Lehrkraft', family: 'Von zu Hause', child: 'Von einem Kind' };
@@ -123,6 +131,7 @@ export function customProblem(q: CustomQuest): string | null {
   if (typeof q.id !== 'string' || !CUSTOM_ID.test(q.id)) return 'Ungültige Kennung.';
   const tpl = typeof q.tpl === 'string' ? customTemplate(q.tpl) : undefined;
   if (!tpl) return 'Diese Vorlage gibt es nicht.';
+  if (HOME_TEMPLATES.includes(tpl) && q.by !== 'family') return 'Diese Vorlage gibt es nur für Quests von zu Hause.';
   if (!Number.isInteger(q.n) || q.n < tpl.min || q.n > Math.min(tpl.max, CUSTOM_TARGET_MAX)) return `Das Soll liegt zwischen ${tpl.min} und ${tpl.max}.`;
   if (q.by !== 'teacher' && q.by !== 'family' && q.by !== 'child') return 'Unbekannter Absender.';
   if (typeof q.title !== 'string' || q.title.trim().length === 0) return 'Der Titel fehlt.';

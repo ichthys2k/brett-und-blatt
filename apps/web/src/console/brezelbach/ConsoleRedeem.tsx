@@ -4,6 +4,7 @@ import { askConfirm, KnsActionRow, KnsBanner, KnsButton, KnsEmpty, KnsInfoRow, K
 import { useState } from 'react';
 import { navigate, paths } from '../../lib/router';
 import { storage } from '../../lib/storage';
+import { useHome } from '../../lib/homeQuestStore';
 import { cardMailboxPaused, collectMailbox, disconnectMailbox, resumeCardMailbox, useMailboxLink } from '../../lib/mailbox';
 import { keepVoucher, redeemPending, usePendingVouchers, voucherBlocker } from '../../lib/vouchers';
 import type { VoucherOutcome } from '../../lib/voucherCore';
@@ -64,6 +65,7 @@ export function ConsoleRedeem({ code: raw }: { code?: string }) {
   const blocker = voucherBlocker();
   const waiting = code ? pending.find((entry) => entry.id === code.id) : undefined;
   const link = useMailboxLink();
+  const home = useHome();
   const card = !!link && isCardMailboxId(link.id);
   const paused = !link && cardMailboxPaused();
   const [boxNote, setBoxNote] = useState<string | null>(null);
@@ -140,6 +142,7 @@ export function ConsoleRedeem({ code: raw }: { code?: string }) {
           {link ? (
             <>
               <KnsInfoRow label={card ? 'Verbunden über deine Rettungskarte' : 'Verbunden'} value={`seit ${new Date(link.since).toLocaleDateString('de-DE')}`} />
+              {home.firstTask && <KnsInfoRow label="Von zu Hause eingestellt" value="Erst die Aufgabe, dann das Spiel (Lernspiele bleiben offen)" />}
               <KnsActionRow
                 label="Jetzt nachsehen"
                 hint="Das geschieht sonst alle paar Minuten von selbst."
