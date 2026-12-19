@@ -29,7 +29,11 @@ import {
   HudActionButton,
   HudRoot,
   KeyLegend,
-  LayoutPicker,
+  PeopleBand,
+  WorldMenu,
+  type PeopleBandProps,
+  type WorldMenuItem,
+  type WorldMenuSection,
   RadialMenu,
   RecipeBook,
   TouchCluster,
@@ -43,7 +47,7 @@ import {
   type HudPlacement,
 } from '@brett-und-blatt/hud';
 import { beutelToContainer, hintFor, legendEntries, resolveHotbar, type ActionDef, type HudIntent, type IntentRefusal, type SlotRef } from '@brett-und-blatt/hud/light';
-import { askConfirm, KnsButton, KnsDialog, KnsToggleRow, type SoundName } from '@brett-und-blatt/ui';
+import { askConfirm, KnsButton, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
   type HeldToolSpec,
@@ -74,6 +78,7 @@ import {
   PLACEABLE_VOXEL_BLOCKS,
   WORLD_POSE_FLAG_GROUNDED,
   WORLD_POSE_FLAG_PET,
+  WORLD_POSE_FLAG_RIDE,
   WORLD_POSE_FLAG_SIT,
   WORLD_POSE_FLAG_SPRINT,
   WORLD_POSE_FLAG_WAVE,
@@ -177,6 +182,7 @@ import { assignLeiste, isLeisteItem, LEISTE_ITEMS, loadKreislaufWithInventory, l
 import { MiningFx } from './miningFx';
 import { Teilchen, TEILCHEN_ABBAUEN, TEILCHEN_SETZEN } from './teilchen';
 import { WorldWetter, type WetterAnzeige } from './WorldWetter';
+import { JAHRESZEITEN_SWITCH_KEY, himmelMitJahreszeit, jahreszeitStimmung, jahreszeitenEnabled } from '../jahreszeiten';
 import { WETTER_SWITCH_KEY, WETTER_SYNC_INTERVAL_MS, WetterSync, wetterEnabled, wetterStimmung } from '../wetter';
 import {
   BAUWERKZEUGE_SWITCH_KEY,
@@ -203,6 +209,7 @@ import { animalsEnabled, ANIMALS_SWITCH_KEY } from '../tiere';
 import { WorldBewohner } from './WorldBewohner';
 import { WorldOrte } from './WorldOrte';
 import { STAND_ID, TRUHE_ID, orteEnabled, type TruhenZustand } from '../orte';
+import { canRideKind, dismountPosition, rideMotionConfig, rideText, riderPosition, stillRiding, tryMount } from '../reiten';
 import { createLifeShared, lifeTargetKey, parseLifeTarget, type LifeShared } from '../leben';
 import {
   TAMING_SWITCH_KEY,
@@ -505,6 +512,8 @@ export interface KloetzchenStageProps {
   nightBrighter?: boolean;
   /** Wetter und kleine Teilchen (3.H, #1849), aus den Welt-Einstellungen bzw. `?wetter=1`. */
   wetterOn?: boolean;
+  /** Jahreszeiten (3.H), aus den Welt-Einstellungen; Standard an, `?jahreszeiten=0` schaltet aus. */
+  jahreszeitenOn?: boolean;
   /** Umgebungsklänge (3.H, #1851), aus den Welt-Einstellungen bzw. `?umgebung=1`. */
   umgebungOn?: boolean;
   /** Für mich ausgeblendete Personen (#1869): Figur, Emotes und Blasen entfallen, nur lokal. */
@@ -517,6 +526,8 @@ export interface KloetzchenStageProps {
   onSocialChange?: () => void;
   /** Die eigene Figur setzt sich oder steht auf (L5 #1872). */
   onSitChange?: (sitzt: boolean) => void;
+  /** Die eigene Figur steigt auf ein zahmes Tier (Art des Tiers) oder wieder ab (`null`), Reiten 3.G. */
+  onRideChange?: (kind: string | null) => void;
 }
 
 /** Art eines Bau-Vorgangs der Warteschlange: neuer Schritt, Rückgängig, Wiederholen (3.E, #1845). */
@@ -571,7 +582,7 @@ export interface KloetzchenActions {
 
 /** Handlung an einem Tier oder Bewohner (3.G, #1846). */
 export type KloetzchenLifeAction =
-  | { kind: 'tier'; id: string; action: TierAction | 'streicheln'; name?: number }
+  | { kind: 'tier'; id: string; action: TierAction | 'streicheln' | 'aufsteigen' | 'absteigen'; name?: number }
   | { kind: 'bewohner'; id: string; action: 'reden' | 'abgeben' }
   | { kind: 'bewohner'; id: string; action: 'tauschen'; trade: string };
 
@@ -671,6 +682,8 @@ interface KloetzchenSceneControllerProps {
   sitRef: RefObject<SitzHalt | null>;
   /** Die Person steht auf (Bewegung oder Sprung): die Bühne meldet es der Oberfläche. */
   onStand: () => void;
+  /** Der Ritt endet von selbst (Tier freigelassen oder nicht mehr deins). */
+  onRideEnd: (why: 'frei') => void;
   kreislauf: KreislaufBridge | null;
   /** Tiere und Bewohner (3.G): sichtbare Tiere fürs Ziel im Ereignisband. */
   life?: LifeShared | null;
@@ -720,6 +733,7 @@ function KloetzchenSceneController({
   getRemoteFadeRef,
   sitRef,
   onStand,
+  onRideEnd,
   kreislauf,
   life = null,
   withBewohner = false,
@@ -895,6 +909,13 @@ function KloetzchenSceneController({
       }
       motionInput = { ...motionInput, move: [0, 0], jumpPressed: false, actionPressed: false };
     }
+    // Reiten (3.G): nur auf dem eigenen zahmen Tier; wurde es freigelassen, steigt die Figur still ab.
+    let riding = life?.riding ?? null;
+    if (riding && life && !stillRiding(life.state(), riding, youIdRef.current)) {
+      onRideEnd('frei');
+      riding = null;
+    }
+    const rideConfig = riding ? rideMotionConfig(riding) : null;
     const frame = stepVoxelMotionFrame(
       charNow,
       stepAccRef.current,
@@ -902,7 +923,7 @@ function KloetzchenSceneController({
       viewYaw,
       dt,
       grid.blockQuery(),
-      selfId ? { selfId, neighbors: neighborsRef.current } : {},
+      { ...(selfId ? { selfId, neighbors: neighborsRef.current } : {}), ...(rideConfig ? { config: rideConfig } : {}) },
     );
     stepAccRef.current = frame.accumulator;
     if (frame.steps > 0) pendingEdgesRef.current = { jump: false, action: false };
@@ -958,6 +979,12 @@ function KloetzchenSceneController({
     const ownEmote = ownEmoteRef.current;
     if (ownEmote && Date.now() < ownEmote.until) pose.action ??= ownEmote.action;
     if (sitting?.angekommen) pose.action = 'sitzen';
+    // Reiten: Figur sitzt auf dem Rücken, das Tier steht unter ihr und schaut mit ihr in dieselbe Richtung.
+    if (riding && life) {
+      pose.action = 'sitzen';
+      life.herd.place(riding.animal, nextChar.pos[0], nextChar.pos[1], nextChar.pos[2], pose.yaw);
+      pose.pos = riderPosition(riding.kind, [nextChar.pos[0], nextChar.pos[1], nextChar.pos[2]]);
+    }
 
     const dioramaYaw = cameraMode === 'vrDiorama' && !vrEgoComfort ? dioramaSpin * (Math.PI / 2) + 0.45 : viewYaw;
     cameraTargetRef.current = {
@@ -1047,6 +1074,7 @@ function KloetzchenSceneController({
       if (pose.action === 'zeigen') flags |= WORLD_POSE_FLAG_WAVE;
       if (pose.action === 'sitzen') flags |= WORLD_POSE_FLAG_SIT;
       if (hasLocalPet) flags |= WORLD_POSE_FLAG_PET;
+      if (riding) flags |= WORLD_POSE_FLAG_RIDE;
 
       const moving = Math.hypot(pose.vel[0], pose.vel[1], pose.vel[2]) > 0.05;
       const changed = clipNow !== lastClipSentRef.current || flags !== lastFlagsSentRef.current;
@@ -1227,6 +1255,7 @@ function VoxelSceneContent({
   dayNight,
   daySync,
   wetter = null,
+  jahreszeiten = true,
   teilchen = null,
   animals,
   life = null,
@@ -1254,7 +1283,9 @@ function VoxelSceneContent({
   dayNight: boolean;
   daySync: DaySync;
   /** Wetter und Teilchen (3.H, #1849): nur mit Schalter. */
-  wetter?: { sync: WetterSync; anzeigeRef: RefObject<WetterAnzeige> } | null;
+  wetter?: { sync: WetterSync; anzeigeRef: RefObject<WetterAnzeige>; jahreszeiten: boolean } | null;
+  /** Jahreszeiten (3.H): Tönung von Gras, Laub und Himmel nach dem Datum; Standard an. */
+  jahreszeiten?: boolean;
   teilchen?: Teilchen | null;
   animals: boolean;
   /** Zähmen und Schlafen (3.G, #1846). */
@@ -1389,16 +1420,23 @@ function VoxelSceneContent({
   const grey = useMemo(() => new Color('#9aa5b0'), []);
   useFrame((_, dt) => {
     teilchen?.update(Math.min(dt, 0.1));
-    if (!dayNight && !wetter) return;
+    // Jahreszeiten (3.H): nur Tönung über zwei Uniforms (Gras, Laub, Schnee-Hauch) und ein Hauch Himmelsfarbe, nie dunkler als 0,9.
+    const jz = jahreszeiten ? jahreszeitStimmung(Date.now()) : null;
+    const tint = materials.opaque.uniforms.uSeasonTint!.value as Vector3;
+    if (jz) tint.set(jz.gruen[0], jz.gruen[1], jz.gruen[2]);
+    else tint.set(1, 1, 1);
+    materials.opaque.uniforms.uSeasonSnow!.value = jz ? jz.weiss : 0;
+    if (!dayNight && !wetter && !jz) return;
     const sky = dayNight ? skyAt(daySync.phase(Date.now())) : null;
     // Wetter dämpft nur Licht und Nebel über die vorhandenen Uniforms; nie dunkler als 0,78 des Tageswerts.
     const mood = wetter ? wetterStimmung(wetter.anzeigeRef.current.zustand) : { hell: 1, grau: 0, nebel: 1 };
     skyColor.set(sky ? sky.sky : '#cde9fb');
+    if (jz) skyColor.set(himmelMitJahreszeit(`#${skyColor.getHexString()}`, jz));
     if (mood.grau > 0) skyColor.lerp(grey, mood.grau);
     scene.background = skyColor;
     if (scene.fog) scene.fog.color.copy(skyColor);
     (materials.opaque.uniforms.uFogColor!.value as Color).copy(skyColor);
-    const daylight = (sky ? sky.daylight : 1) * mood.hell;
+    const daylight = (sky ? sky.daylight : 1) * mood.hell * (jz ? jz.hell : 1);
     materials.opaque.uniforms.uDaylight!.value = daylight;
     materials.water.uniforms.uDaylight!.value = daylight;
     if (sky) {
@@ -1466,7 +1504,7 @@ function VoxelSceneContent({
         )}
         {miningFx && <primitive object={miningFx.group} />}
         {teilchen && <primitive object={teilchen.points} />}
-        {wetter && <WorldWetter gridRef={gridRef} sync={wetter.sync} anzeigeRef={wetter.anzeigeRef} />}
+        {wetter && <WorldWetter gridRef={gridRef} sync={wetter.sync} anzeigeRef={wetter.anzeigeRef} jahreszeiten={wetter.jahreszeiten} />}
         <PointMarkLayer marks={pointMarks} />
 
         <AvatarRig3D
@@ -1691,12 +1729,14 @@ export function KloetzchenStage({
   aimLabel = null,
   nightBrighter = false,
   wetterOn = false,
+  jahreszeitenOn = true,
   umgebungOn = false,
   hiddenIds = NO_HIDDEN,
   calm = false,
   zusammen: zusammenProp,
   onSocialChange,
   onSitChange,
+  onRideChange,
 }: KloetzchenStageProps) {
   const streaming = useMemo(() => {
     if (typeof window === 'undefined') return false;
@@ -1733,7 +1773,7 @@ export function KloetzchenStage({
   // Wetter (3.H, #1849): folgt der Raumleitung wie die Tageszeit; Teilchen-Effekte teilen sich einen Puffer.
   const wetterSync = useMemo(() => new WetterSync(), []);
   const wetterAnzeige = useRef<WetterAnzeige>({ zustand: { art: 'klar', wolken: 0, staerke: 0, schnee: false } });
-  const wetterBinding = useMemo(() => (wetterOn ? { sync: wetterSync, anzeigeRef: wetterAnzeige } : null), [wetterOn, wetterSync]);
+  const wetterBinding = useMemo(() => (wetterOn ? { sync: wetterSync, anzeigeRef: wetterAnzeige, jahreszeiten: jahreszeitenOn } : null), [wetterOn, wetterSync, jahreszeitenOn]);
   const stillRef = useRef(false);
   stillRef.current = inputSuspended;
   const wetterOnRef = useRef(wetterOn);
@@ -1762,6 +1802,8 @@ export function KloetzchenStage({
   onSocialChangeRef.current = onSocialChange;
   const onSitChangeRef = useRef(onSitChange);
   onSitChangeRef.current = onSitChange;
+  const onRideChangeRef = useRef(onRideChange);
+  onRideChangeRef.current = onRideChange;
   // Sitzplätze, Lagerfeuer und Tafel (L5 #1872); Rückschalter `?platz=0`.
   const platzOn = useMemo(() => platzEnabled(), []);
   const sitRef = useRef<SitzHalt | null>(null);
@@ -2477,10 +2519,32 @@ export function KloetzchenStage({
   receiveTierRef.current = (ev) => void applyTierHere(ev);
   const bewohnerTalkRef = useRef(0);
 
+  /** Absteigen (Reiten 3.G): Figur neben das Tier stellen, Tier wieder frei laufen lassen; bei `frei` ist das Tier schon weg. */
+  const endRide = useCallback(
+    (why: 'ab' | 'frei') => {
+      const r = life.riding;
+      if (!r) return;
+      const a = life.herd.get(r.animal);
+      life.riding = null;
+      life.herd.ridden = null;
+      if (a && why === 'ab') {
+        const to = dismountPosition([a.x, a.y, a.z], playerPoseRef.current.yaw);
+        charStateRef.current = createVoxelCharacterState([to[0], to[1] + 0.05, to[2]]);
+      }
+      onRideChangeRef.current?.(null);
+      onNotice(why === 'ab' ? rideText('ab', { kind: r.kind, ...(docRef.current.tiere?.tamed[r.animal]?.name !== undefined ? { name: docRef.current.tiere!.tamed[r.animal]!.name } : {}) }) : 'Dein Tier ist nicht mehr bei dir – du stehst wieder.', 'info');
+    },
+    [docRef, life, onNotice],
+  );
+
   /** Tiere und Bewohner (3.G, #1846): Füttern, Folgen, Bleiben, Name, Freilassen, Streicheln; Reden, Tauschen, Abgeben. */
   const lifeAction = useCallback(
     (act: KloetzchenLifeAction) => {
       const me = youIdRef.current;
+      if (act.kind === 'tier' && act.action === 'absteigen') {
+        endRide('ab');
+        return;
+      }
       if (act.kind === 'tier') {
         const a = life.visible.find((x) => x.id === act.id) ?? life.herd.get(act.id);
         if (!a) {
@@ -2488,6 +2552,21 @@ export function KloetzchenStage({
           return;
         }
         const tamed = docRef.current.tiere?.tamed[act.id];
+        if (act.action === 'aufsteigen') {
+          const r = tryMount(docRef.current.tiere, life.riding, act.id, me, charStateRef.current.pos, [a.x, a.y, a.z]);
+          if (!r.ok) {
+            onNotice(r.reason, 'warning');
+            return;
+          }
+          sitRef.current = null;
+          onSitChangeRef.current?.(false);
+          life.riding = r.riding;
+          life.herd.ridden = act.id;
+          onRideChangeRef.current?.(r.riding.kind);
+          onNotice(rideText('auf', { kind: a.kind, ...(tamed ? { name: tamed.name } : {}) }), 'success');
+          return;
+        }
+        if (act.action === 'absteigen') return;
         if (act.action === 'streicheln') {
           playerPoseRef.current.action = 'zeigen';
           onNotice(`${tamed ? tamedName(tamed) : animalKindName(a.kind)} freut sich über das Streicheln.`, 'success');
@@ -2559,7 +2638,7 @@ export function KloetzchenStage({
       kreislauf.onChange(r.state);
       onNotice(`Getauscht: ${trade.get.count}× ${ITEM_NAMES[trade.get.item]}.`, 'success');
     },
-    [applyTierHere, docRef, kreislauf, life, onGameEvent, onNotice],
+    [applyTierHere, docRef, endRide, kreislauf, life, onGameEvent, onNotice],
   );
 
   useEffect(() => {
@@ -2880,6 +2959,13 @@ export function KloetzchenStage({
         if (l.length > 0) transport.sendEvent({ type: 'tierlage', l, by: you });
       }, 1000);
 
+      // Reiten: während des Ritts meldet der Besitzer die Lage seines Tiers öfter, damit es unter dem Reiter bleibt.
+      const rideTimer = window.setInterval(() => {
+        const r = life.riding;
+        const a = r ? life.herd.get(r.animal) : undefined;
+        if (r && a) transport.sendEvent({ type: 'tierlage', l: [[r.animal, Math.round(a.x * 100) / 100, Math.round(a.y * 100) / 100, Math.round(a.z * 100) / 100]], by: you });
+      }, 300);
+
       let lastSyncedRoom: RoomMessage | null = null;
       const syncNow = (room: RoomMessage | null) => {
         if (!room || room === lastSyncedRoom) return;
@@ -2903,6 +2989,7 @@ export function KloetzchenStage({
         if (dayTimer !== null) window.clearInterval(dayTimer);
         window.clearInterval(wetterTimer);
         window.clearInterval(tierTimer);
+        window.clearInterval(rideTimer);
         if (kisteTimer !== null) window.clearInterval(kisteTimer);
         if (chunkTimer !== null) window.clearInterval(chunkTimer);
         if (chunkFetchRef.current === fetcher) chunkFetchRef.current = null;
@@ -3056,6 +3143,7 @@ export function KloetzchenStage({
           dayNight={dayNight}
           daySync={daySync}
           wetter={wetterBinding}
+          jahreszeiten={jahreszeitenOn}
           teilchen={teilchen}
           animals={animals}
           life={life}
@@ -3102,6 +3190,7 @@ export function KloetzchenStage({
           getRemoteFadeRef={getRemoteFadeRef}
           sitRef={sitRef}
           onStand={() => onSitChangeRef.current?.(false)}
+          onRideEnd={(why) => endRide(why)}
           kreislauf={kreislauf}
           life={taming ? life : null}
           withBewohner={taming}
@@ -3176,6 +3265,10 @@ export interface KloetzchenWorldViewProps {
   iceServerUrl?: string | null;
   forceFallback?: boolean;
   onBack: () => void;
+  /** Leuteband oben rechts (G1 #1966); Daten von der Web-App. */
+  people?: PeopleBandProps;
+  /** Weitere Einträge der Plattform für den Weltabschnitt des Weltmenüs (z. B. Welt-Plätze). */
+  menuExtra?: WorldMenuItem[];
   onCreateRoom?: () => void;
   onJoinRoom?: () => void;
   onCopyRoom?: () => void;
@@ -3267,6 +3360,8 @@ export function KloetzchenWorldView({
   iceServerUrl,
   forceFallback = false,
   onBack,
+  people: peopleBand,
+  menuExtra,
   onCreateRoom,
   onJoinRoom,
   onCopyRoom,
@@ -3397,6 +3492,16 @@ export function KloetzchenWorldView({
     setWetterOnState(on);
     try {
       window.localStorage.setItem(WETTER_SWITCH_KEY, on ? '1' : '0');
+    } catch {
+      // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
+    }
+  }, []);
+  // Jahreszeiten (3.H): Standard an; `?jahreszeiten=0` bzw. gespeichert `0`, in den Welt-Einstellungen umschaltbar.
+  const [jahreszeitenOn, setJahreszeitenOnState] = useState(() => typeof window === 'undefined' || readStoredSwitch(JAHRESZEITEN_SWITCH_KEY, jahreszeitenEnabled));
+  const setJahreszeitenOn = useCallback((on: boolean) => {
+    setJahreszeitenOnState(on);
+    try {
+      window.localStorage.setItem(JAHRESZEITEN_SWITCH_KEY, on ? '1' : '0');
     } catch {
       // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
     }
@@ -3554,6 +3659,11 @@ export function KloetzchenWorldView({
   // Sitzen, Lagerfeuer und Tafel (L5 #1872)
   const platzOn = useMemo(() => platzEnabled(), []);
   const [sitzt, setSitzt] = useState(false);
+  // Reiten (3.G): Art des Tiers, auf dem die eigene Figur sitzt; `mountTargetRef` = eigenes reitbares Tier vor der Figur.
+  const [reitet, setReitet] = useState<string | null>(null);
+  const reitetRef = useRef<string | null>(null);
+  reitetRef.current = reitet;
+  const mountTargetRef = useRef<string | null>(null);
   const [tafelN, setTafelN] = useState(1);
 
   // Meldungen laufen über das Ereignisband des HUD (Ablehnungen als `warning`, nie als Fenster).
@@ -4056,7 +4166,10 @@ export function KloetzchenWorldView({
           placePrimaryRef.current?.();
         }
       } else if (id === 'sitzen') {
-        actionTriggerRef.current?.sitzen.umschalten();
+        // Reiten (3.G): auf dem Tier steigt dieselbe Taste ab; vor dem eigenen Tier steigt sie auf.
+        if (reitetRef.current) actionTriggerRef.current?.life?.({ kind: 'tier', id: '', action: 'absteigen' });
+        else if (mountTargetRef.current) actionTriggerRef.current?.life?.({ kind: 'tier', id: mountTargetRef.current, action: 'aufsteigen' });
+        else actionTriggerRef.current?.sitzen.umschalten();
       }
     },
     [toggleMode, hasReactions, rememberSpot],
@@ -4206,6 +4319,7 @@ export function KloetzchenWorldView({
   // Tiere und Bewohner (3.G, #1846): Zeile mit Knöpfen, solange ein Tier vor der Figur ist oder ein Bewohner in Sprechweite.
   useEffect(() => {
     const t = parseLifeTarget(hud.lifeTarget ?? null);
+    mountTargetRef.current = null;
     if (!t) {
       pin('leben', null);
       return;
@@ -4224,9 +4338,14 @@ export function KloetzchenWorldView({
           actions: [{ label: 'Füttern', onPress: act({ kind: 'tier', id: t.id, action: 'fuettern' }), data: { 'tier-fuettern': t.id } }, pet],
         });
       } else if (tamed.owner === youId) {
+        const rideKey = keyHint(KLOETZCHEN_HUD, hudMode, 'sitzen', device);
+        mountTargetRef.current = !reitet && canRideKind(tamed.kind) ? t.id : null;
         pin('leben', {
           text: `${tamedName(tamed)} (${art}) ${tamed.follow ? 'folgt dir' : 'bleibt hier'}.`,
           actions: [
+            ...(!reitet && canRideKind(tamed.kind)
+              ? [{ label: rideKey ? `Aufsteigen (${rideKey})` : 'Aufsteigen', onPress: act({ kind: 'tier', id: t.id, action: 'aufsteigen' }), data: { 'tier-aufsteigen': t.id } }]
+              : []),
             tamed.follow
               ? { label: 'Bleib hier', onPress: act({ kind: 'tier', id: t.id, action: 'bleiben' }), data: { 'tier-bleiben': t.id } }
               : { label: 'Folg mir', onPress: act({ kind: 'tier', id: t.id, action: 'folgen' }), data: { 'tier-folgen': t.id } },
@@ -4253,14 +4372,19 @@ export function KloetzchenWorldView({
         { label: `${b.task.give.count} ${ITEM_NAMES[b.task.give.item]} abgeben`, onPress: act({ kind: 'bewohner', id: b.id, action: 'abgeben' }), data: { 'bewohner-abgeben': b.id } },
       ],
     });
-  }, [actionTriggerRef, doc.tiere, hud.lifeTarget, pin, youId]);
+  }, [actionTriggerRef, device, doc.tiere, hud.lifeTarget, hudMode, pin, reitet, youId]);
   // Das Ereignisband zeigt bei wenig Platz nur eine angeheftete Zeile: Die Tafel geht dem Sitz-Hinweis vor (E sitzt trotzdem), Aufstehen geht allem vor.
   const tafelNah = platzOn && Boolean(onOpenPortal) && nahBeiTafel(hud.pos[0], hud.pos[2]);
   // Sitzplatz in Reichweite: „Hinsetzen“ (L5 #1872); wer sitzt, steht bei der ersten Bewegung von selbst auf.
   const sitzNah = useMemo(() => (platzOn && !sitzt ? (actionTriggerRef.current?.sitzen.naechster(hud.pos[0], hud.pos[2]) ?? null) : null), [hud.pos, platzOn, sitzt]);
   useEffect(() => {
     const key = keyHint(KLOETZCHEN_HUD, hudMode, 'sitzen', device);
-    if (sitzt) {
+    if (reitet) {
+      pin('sitzen', {
+        text: `Du reitest auf deinem ${animalKindName(reitet)}.`,
+        actions: [{ label: key ? `Absteigen (${key})` : 'Absteigen', onPress: () => actionTriggerRef.current?.life?.({ kind: 'tier', id: '', action: 'absteigen' }), data: { 'tier-absteigen': '' } }],
+      });
+    } else if (sitzt) {
       pin('sitzen', {
         text: 'Du sitzt. Bewegen oder Springen zum Aufstehen.',
         actions: [{ label: key ? `Aufstehen (${key})` : 'Aufstehen', onPress: () => actionTriggerRef.current?.sitzen.umschalten(), data: { 'platz-aufstehen': '' } }],
@@ -4273,7 +4397,7 @@ export function KloetzchenWorldView({
     } else {
       pin('sitzen', null);
     }
-  }, [device, hudMode, pin, sitzNah, sitzt, tafelNah]);
+  }, [device, hudMode, pin, reitet, sitzNah, sitzt, tafelNah]);
   // Treffpunkt-Tafel auf dem Marktplatz (L5 #1872): fester Satz mit der Zahl der Anwesenden und feste Knöpfe.
   useEffect(() => {
     if (!tafelNah) return;
@@ -4372,6 +4496,153 @@ export function KloetzchenWorldView({
     );
   }, [bauChanged, bauSitzung, bauTick, bauVerlauf, device, hudMode, inRoom, pin]);
 
+  // Weltmenü (G1 #1966): die früheren Kopfzeilen (Ansicht, Maus, Kamera, VR-Komfort, Zurücksetzen, Raum, Bauen, Sagen
+  // und Leute, Ruhemodus, Gruppe, Emotes) und die früheren Einstellungen (Wetter, Nacht heller) mit gleichen Funktionen.
+  const viewItems: WorldMenuItem[] = [
+    { id: 'cam-first', label: 'Ego', hint: 'Durch die Augen der Figur', pressed: cameraMode === 'first', onSelect: () => setCameraMode('first'), attrs: { 'data-camera': 'first' } },
+    { id: 'cam-third', label: '3rd-Person', hint: 'Kamera hinter der Figur', pressed: cameraMode === 'third', onSelect: () => setCameraMode('third'), attrs: { 'data-camera': 'third' } },
+    { id: 'cam-vr', label: 'VR-Tisch', hint: 'Die Welt als Modell auf dem Tisch', pressed: cameraMode === 'vrDiorama', onSelect: () => setCameraMode('vrDiorama'), attrs: { 'data-camera': 'vrDiorama' } },
+    { id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="kzl-btn" onEnter={() => { setCameraMode('vrDiorama'); setVrEgoComfort(vrLoco.view === 'ego'); }} onError={(m) => showNotice(m, 'warning')} /> },
+    ...(cameraMode === 'vrDiorama'
+      ? [
+          { id: 'diorama-spin', label: 'Tisch drehen', onSelect: () => setDioramaSpin((n) => (n + 1) % 4), stay: true, attrs: { 'data-action': 'diorama-spin' } },
+          { id: 'vr-ego-comfort', label: 'VR-Ego: Komfort', hint: 'Drehen in 30°-Schritten statt fließend', checked: vrEgoComfort, onToggle: setVrEgoComfort, attrs: { 'data-action': 'vr-ego-comfort' } },
+          ...(vrEgoComfort
+            ? [
+                { id: 'snap-left', label: '30° Links', onSelect: () => actionTriggerRef.current?.snapTurn(1), stay: true, attrs: { 'data-action': 'snap-left' } },
+                { id: 'snap-right', label: '30° Rechts', onSelect: () => actionTriggerRef.current?.snapTurn(-1), stay: true, attrs: { 'data-action': 'snap-right' } },
+              ]
+            : []),
+        ]
+      : []),
+    ...(vmEnabled
+      ? [
+          { id: 'vollbild', label: 'Vollbild', checked: vm.vollbild, onToggle: () => vm.toggleVollbild(), attrs: { 'data-vollbild': '' } },
+          ...(vm.mausMoeglich
+            ? [
+                {
+                  id: 'maus',
+                  label: vm.mausZustand === 'gefangen' ? 'Maus freigeben (Esc)' : vm.mausZustand === 'angefragt' ? 'Maus wird gefangen …' : 'Maus fangen',
+                  hint:
+                    vm.mausZustand === 'bereit' || vm.mausZustand === 'fehler'
+                      ? vm.mausMeldung || 'Maus frei – Klick ins Spiel fängt sie wieder.'
+                      : 'Blick mit der Maus, links abbauen, rechts setzen. Esc gibt sie frei, ein Klick ins Spiel fängt sie wieder.',
+                  onSelect: () => vm.toggleMaus(),
+                  attrs: { 'data-maus-fangen': '', 'data-maus-zustand': vm.mausZustand },
+                },
+              ]
+            : []),
+        ]
+      : []),
+  ];
+  const roomItems: WorldMenuItem[] = !code
+    ? [
+        ...(onCreateRoom ? [{ id: 'create-room', label: roomBusy ? 'Erstelle...' : 'Online-Raum', hint: 'Mit Freunden zusammen bauen', disabled: roomBusy, onSelect: onCreateRoom, attrs: { 'data-action': 'create-room' } }] : []),
+        ...(onJoinRoom ? [{ id: 'join-room', label: 'Beitreten', hint: 'Mit Raumcode oder Link', onSelect: onJoinRoom, attrs: { 'data-action': 'join-room' } }] : []),
+      ]
+    : [
+        { id: 'room-code', label: 'Raumcode', value: code },
+        ...(isHost ? [{ id: 'guest-build', label: 'Mitbauen der Gäste', value: BUILD_LEVEL_LABELS[buildLevelOf(doc)], onSelect: handleToggleGuestRights, stay: true, attrs: { 'data-action': 'toggle-guest-build' } }] : []),
+        ...(onCopyRoom ? [{ id: 'copy-room', label: copied ? 'Kopiert!' : 'Link kopieren', onSelect: onCopyRoom, stay: true, attrs: { 'data-action': 'copy-room' } }] : []),
+        ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Raum verlassen', onSelect: onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
+      ];
+  const worldItems: WorldMenuItem[] = [
+    ...(!variant.lobby
+      ? [
+          { id: 'place-block', label: 'Setzen', hint: 'Block vor die Figur setzen', disabled: !canBuildHere, onSelect: () => actionTriggerRef.current?.interact('place'), attrs: { 'data-action': 'place-block' } },
+          { id: 'break-block', label: 'Abbauen', hint: 'Block vor der Figur abbauen', disabled: !canBuildHere, onSelect: () => actionTriggerRef.current?.interact('break'), attrs: { 'data-action': 'break-block' } },
+        ]
+      : []),
+    ...(connection
+      ? [
+          { id: 'social-menu', label: 'Sagen und Leute', hint: 'Schnellsätze, Gesten, Gruppe', onSelect: () => setSocial('main'), attrs: { 'data-action': 'social-menu' } },
+          { id: 'calm-mode', label: 'Ruhemodus', hint: 'Weniger Sprechblasen und Gesten der anderen', checked: calm, onToggle: () => setCalm(!calmOwn), attrs: { 'data-action': 'calm-mode' } },
+          ...(zusammen.group ? [{ id: 'gruppe-verlassen', label: 'Gruppe verlassen', hint: bandText(zusammen.group), onSelect: zusammenActions.leaveGroup, attrs: { 'data-action': 'gruppe-verlassen-kopf' } }] : []),
+          ...emotesAvailable(playerFigure.pet.kind !== 'keins').map((e) => ({ id: `emote-${e.id}`, label: `Geste: ${e.label}`, onSelect: () => actionTriggerRef.current?.emote(e.id), attrs: { 'data-action': `emote-${e.id}` } })),
+        ]
+      : []),
+    {
+      id: 'wetter',
+      label: 'Wetter und Teilchen',
+      hint: 'Sanfter Regen, Schnee im Schneeland und kleine Brösel beim Bauen. Kein Gewitter, nie laut. Bei reduzierter Bewegung nur angedeutet.',
+      checked: wetterOn,
+      onToggle: setWetterOn,
+    },
+    {
+      id: 'jahreszeiten',
+      label: 'Jahreszeiten',
+      hint: 'Gras, Laub und Himmel tragen die Farben der Jahreszeit nach dem Datum: frisches Grün, Sommer, buntes Herbstlaub, ein Hauch Schnee. Verändert keine Blöcke. Ausschalten bringt das ganzjährige Grün zurück.',
+      checked: jahreszeitenOn,
+      onToggle: setJahreszeitenOn,
+    },
+    {
+      id: 'umgebung',
+      label: 'Umgebungsklänge',
+      hint: 'Leise Grillen nachts, Frösche im Sumpf, Wind in der Wüste, Bach, Platschen und ab und zu eine Kuh oder Ente in der Nähe. Nie laut, höchstens zwei zugleich.',
+      checked: umgebungOn,
+      onToggle: setUmgebungOn,
+    },
+    {
+      id: 'vr-ego',
+      label: 'VR: durch die Welt laufen',
+      hint: 'Im Headset als Figur durch die Welt gehen: linker Stick gleitet, rechter Stick dreht in Schritten. Aus: das Tischmodell von oben.',
+      checked: vrLoco.view === 'ego',
+      onToggle: (on: boolean) => setVrLoco({ view: on ? 'ego' : 'diorama' }),
+    },
+    ...(vrLoco.view === 'ego'
+      ? [
+          {
+            id: 'vr-teleport',
+            label: 'VR: Teleportieren statt Gleiten',
+            hint: 'Linken Stick nach vorn halten zeigt einen Zielbogen, Loslassen setzt dich dorthin. Aus: Gleiten (Standard).',
+            checked: vrLoco.move === 'teleport',
+            onToggle: (on: boolean) => setVrLoco({ move: on ? 'teleport' : 'smooth' }),
+          },
+          {
+            id: 'vr-weich',
+            label: 'VR: Weich drehen',
+            hint: 'Rechter Stick dreht gleichmäßig statt in 30°-Schritten. Aus: Schritte (Standard, schonender für den Magen).',
+            checked: vrLoco.turn === 'smooth',
+            onToggle: (on: boolean) => setVrLoco({ turn: on ? 'smooth' : 'snap' }),
+          },
+          {
+            id: 'vr-abdunkeln',
+            label: 'VR: Komfort-Abdunklung',
+            hint: 'Die Ränder werden beim Gleiten, Drehen und Teleportieren kurz dunkel. Bei reduzierter Bewegung immer aus.',
+            checked: vrLoco.vignette,
+            onToggle: (on: boolean) => setVrLoco({ vignette: on }),
+          },
+        ]
+      : []),
+    ...(voxelLightOn || dayNight
+      ? [{ id: 'nacht-heller', label: 'Nacht heller', hint: 'Höhlen und Nächte werden nie ganz dunkel; so wird es noch etwas heller.', checked: nightBrighter, onToggle: setNightBrighter }]
+      : []),
+    ...(menuExtra ?? []),
+  ];
+  const menuSections: WorldMenuSection[] = [
+    { id: 'view', items: viewItems },
+    { id: 'room', items: roomItems },
+    { id: 'restart', items: [{ id: 'reset-world', label: 'Zurücksetzen', hint: 'Die Welt auf den Anfang stellen', danger: true, onSelect: () => void handleResetWorld(), attrs: { 'data-action': 'reset-world' } }] },
+    { id: 'world', items: worldItems },
+  ];
+  // Umwelt im Leuteband (G1 #1966): Tageszeit, Ort und das Band der eigenen Gruppe.
+  const peopleEnv =
+    dayNight || zoneName || zusammen.group ? (
+      <>
+        {dayNight && <DayPartBadge daySync={daySync} />}
+        {zoneName && (
+          <span className="kzl-zone" data-testid="kzl-zone" aria-live="polite">
+            {zoneName}
+          </span>
+        )}
+        {zusammen.group && (
+          <span className="kzl-gruppenband" data-kzl-gruppenband="" style={{ background: GROUP_COLOR_LOOK[zusammen.group.color].bg, color: GROUP_COLOR_LOOK[zusammen.group.color].fg }}>
+            {bandText(zusammen.group)}
+          </span>
+        )}
+      </>
+    ) : null;
+
   return (
     <div
       ref={shellRef}
@@ -4380,238 +4651,6 @@ export function KloetzchenWorldView({
       data-camera-mode={cameraMode}
       data-fullscreen={vm.vollbild ? '1' : undefined}
     >
-      <header className="kzl-hud">
-        <div className="kzl-bar">
-          <button type="button" className="kzl-btn" onClick={onBack}>
-            Zurück
-          </button>
-          <h1 className="kzl-title">{variant.name}</h1>
-          {zoneName && (
-            <span className="kzl-zone" data-testid="kzl-zone" aria-live="polite">
-              {zoneName}
-            </span>
-          )}
-
-          {vmEnabled && (
-            <div className="kzl-group" role="group" aria-label="Ansicht und Maus">
-              <button type="button" className="kzl-btn" data-vollbild aria-pressed={vm.vollbild} onClick={vm.toggleVollbild}>
-                {vm.vollbild ? 'Vollbild beenden' : 'Vollbild'}
-              </button>
-              {vm.mausMoeglich && (
-                <button
-                  type="button"
-                  className="kzl-btn"
-                  data-maus-fangen
-                  data-maus-zustand={vm.mausZustand}
-                  aria-pressed={vm.maus}
-                  title="Maus im Spiel fangen: Blick mit der Maus, links abbauen, rechts setzen. Esc gibt sie frei, ein Klick ins Spiel fängt sie wieder."
-                  onClick={vm.toggleMaus}
-                >
-                  {vm.mausZustand === 'gefangen'
-                    ? 'Maus freigeben (Esc)'
-                    : vm.mausZustand === 'angefragt'
-                      ? 'Maus wird gefangen …'
-                      : 'Maus fangen'}
-                </button>
-              )}
-              {vm.mausMoeglich && (vm.mausZustand === 'bereit' || vm.mausZustand === 'fehler') && (
-                <span className="kzl-hint" role="status" data-maus-hinweis>
-                  {vm.mausMeldung || 'Maus frei – Klick ins Spiel fängt sie wieder.'}
-                </span>
-              )}
-            </div>
-          )}
-
-          <div className="kzl-group" role="group" aria-label="Kamera">
-            <button
-              type="button"
-              className="kzl-btn"
-              data-camera="first"
-              aria-pressed={cameraMode === 'first'}
-              onClick={() => setCameraMode('first')}
-            >
-              Ego
-            </button>
-            <button
-              type="button"
-              className="kzl-btn"
-              data-camera="third"
-              aria-pressed={cameraMode === 'third'}
-              onClick={() => setCameraMode('third')}
-            >
-              3rd-Person
-            </button>
-            <button
-              type="button"
-              className="kzl-btn"
-              data-camera="vrDiorama"
-              aria-pressed={cameraMode === 'vrDiorama'}
-              onClick={() => setCameraMode('vrDiorama')}
-            >
-              VR
-            </button>
-            <WorldVrButton
-              store={vrStore}
-              className="kzl-btn"
-              onEnter={() => {
-                setCameraMode('vrDiorama');
-                setVrEgoComfort(vrLoco.view === 'ego');
-              }}
-              onError={(m) => showNotice(m, 'warning')} />
-          </div>
-
-          {cameraMode === 'vrDiorama' && (
-            <div className="kzl-group" role="group" aria-label="VR-Komfort">
-              <button
-                type="button"
-                className="kzl-btn"
-                data-action="diorama-spin"
-                onClick={() => setDioramaSpin((s) => (s + 1) % 4)}
-              >
-                Tisch drehen
-              </button>
-              <button
-                type="button"
-                className="kzl-btn"
-                data-action="vr-ego-comfort"
-                aria-pressed={vrEgoComfort}
-                onClick={() => setVrEgoComfort((v) => !v)}
-              >
-                {vrEgoComfort ? 'VR-Ego: Komfort an' : 'VR-Ego: Komfort aus'}
-              </button>
-              {vrEgoComfort && (
-                <>
-                  <button
-                    type="button"
-                    className="kzl-btn"
-                    data-action="snap-left"
-                    onClick={() => actionTriggerRef.current?.snapTurn(1)}
-                  >
-                    30° Links
-                  </button>
-                  <button
-                    type="button"
-                    className="kzl-btn"
-                    data-action="snap-right"
-                    onClick={() => actionTriggerRef.current?.snapTurn(-1)}
-                  >
-                    30° Rechts
-                  </button>
-                </>
-              )}
-            </div>
-          )}
-
-          <div className="kzl-group" role="group" aria-label="Welt">
-            <button
-              type="button"
-              className="kzl-btn kzl-btn-danger"
-              data-action="reset-world"
-              onClick={() => void handleResetWorld()}
-            >
-              Zurücksetzen
-            </button>
-          </div>
-
-          {(onCreateRoom || code) && (
-            <div className="kzl-group" role="group" aria-label="Mehrspieler">
-              {!code ? (
-                <>
-                  {onCreateRoom && (
-                    <button
-                      type="button"
-                      className="kzl-btn"
-                      data-action="create-room"
-                      disabled={roomBusy}
-                      onClick={onCreateRoom}
-                    >
-                      {roomBusy ? 'Erstelle...' : 'Online-Raum'}
-                    </button>
-                  )}
-                  {onJoinRoom && (
-                    <button type="button" className="kzl-btn" data-action="join-room" onClick={onJoinRoom}>
-                      Beitreten
-                    </button>
-                  )}
-                </>
-              ) : (
-                <>
-                  <span className="kzl-room-code" aria-label="Raumcode">
-                    {code}
-                  </span>
-                  {isHost && (
-                    <button
-                      type="button"
-                      className="kzl-btn"
-                      data-action="toggle-guest-build"
-                      aria-pressed={doc.allowGuestsBuild}
-                      onClick={handleToggleGuestRights}
-                    >
-                      {BUILD_LEVEL_LABELS[buildLevelOf(doc)]}
-                    </button>
-                  )}
-                  {onCopyRoom && (
-                    <button type="button" className="kzl-btn" onClick={onCopyRoom}>
-                      {copied ? 'Kopiert!' : 'Link kopieren'}
-                    </button>
-                  )}
-                  {onLeaveRoom && (
-                    <button type="button" className="kzl-btn" onClick={onLeaveRoom}>
-                      Raum verlassen
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-          )}
-        </div>
-
-        <div className="kzl-bar kzl-bar-welt">
-          {dayNight && <DayPartBadge daySync={daySync} />}
-          {!variant.lobby && (
-            <div className="kzl-group" role="group" aria-label="Bauen">
-              <button type="button" className="kzl-btn kzl-btn-action kzl-nur-maus" data-action="place-block" disabled={!canBuildHere} onClick={() => actionTriggerRef.current?.interact('place')}>
-                Setzen
-              </button>
-              <button type="button" className="kzl-btn kzl-btn-danger kzl-nur-maus" data-action="break-block" disabled={!canBuildHere} onClick={() => actionTriggerRef.current?.interact('break')}>
-                Abbauen
-              </button>
-            </div>
-          )}
-          {connection && (
-            <div className="kzl-group" role="group" aria-label="Sagen und Leute">
-              <button type="button" className="kzl-btn" data-action="social-menu" onClick={() => setSocial('main')}>
-                Sagen und Leute
-              </button>
-              <button type="button" className="kzl-btn" data-action="calm-mode" aria-pressed={calm} onClick={() => setCalm(!calmOwn)}>
-                {calm ? 'Ruhemodus: an' : 'Ruhemodus'}
-              </button>
-              {zusammen.group && (
-                <>
-                  <span className="kzl-gruppenband" data-kzl-gruppenband="" style={{ background: GROUP_COLOR_LOOK[zusammen.group.color].bg, color: GROUP_COLOR_LOOK[zusammen.group.color].fg }}>
-                    {bandText(zusammen.group)}
-                  </span>
-                  <button type="button" className="kzl-btn" data-action="gruppe-verlassen-kopf" onClick={zusammenActions.leaveGroup}>
-                    Gruppe verlassen
-                  </button>
-                </>
-              )}
-            </div>
-          )}
-          {connection && (
-            <details className="kzl-emotes">
-              <summary className="kzl-btn kzl-emotes-summary">Emotes</summary>
-              <div className="kzl-emotes-list" role="group" aria-label="Emotes">
-                {emotesAvailable(playerFigure.pet.kind !== 'keins').map((e) => (
-                  <button key={e.id} type="button" className="kzl-emote-btn" data-action={`emote-${e.id}`} onClick={() => actionTriggerRef.current?.emote(e.id)}>
-                    {e.label}
-                  </button>
-                ))}
-              </div>
-            </details>
-          )}
-        </div>
-      </header>
 
       <div className="kzl-buehne">
         <KloetzchenStage
@@ -4644,6 +4683,7 @@ export function KloetzchenWorldView({
           kiste={kisteNet}
           kisten={kistenAccess}
           onSitChange={setSitzt}
+          onRideChange={setReitet}
           connection={connection}
           roomState={roomState}
           iceServerUrl={iceServerUrl}
@@ -4667,6 +4707,7 @@ export function KloetzchenWorldView({
           aimLabel={hud.aimingBlock}
           nightBrighter={nightBrighter}
           wetterOn={wetterOn}
+          jahreszeitenOn={jahreszeitenOn}
           umgebungOn={umgebungOn}
           hiddenIds={hiddenPeople}
           calm={calm}
@@ -4696,7 +4737,9 @@ export function KloetzchenWorldView({
             crosshair: crosshairOn ? <Crosshair label={hud.aimingBlock} active={Boolean(hud.aimingBlock)} /> : null,
             feed: <EventFeed lines={feed.lines} />,
             radialButton: hasReactions ? <HudActionButton spec={KLOETZCHEN_HUD} mode={hudMode} action={actionOf('radial')} pressed={radialOpen} onPress={() => setRadialOpen((open) => !open)} /> : null,
-            menuButton: <HudActionButton spec={KLOETZCHEN_HUD} mode={hudMode} action={actionOf('menu')} pressed={menuOpen} onPress={() => setMenuOpen((open) => !open)} />,
+            // Weltmenü statt Kopfzeile (G1 #1966): alle früheren Kopfzeilen-Knöpfe stehen in `menuSections`.
+            menuButton: <WorldMenu title={variant.name} subtitle={zoneName ?? undefined} onBack={onBack} sections={menuSections} open={menuOpen} onOpenChange={setMenuOpen} />,
+            people: <PeopleBand {...(peopleBand ?? { people: [] })} env={peopleEnv} actions={[...(peopleBand?.actions ?? []), ...(connection ? [{ id: 'sozial', label: 'Sagen und Leute', hint: 'Schnellsätze, Gesten, Gruppe', onSelect: () => setSocial('main') }] : [])]} />,
             // Im Großbauen nennen die Knöpfe im Ereignisband ihre Tasten selbst; die Tastenleiste machte dort Platz (3.E).
             keyLegend: hudMode === 'werkzeuge' ? null : <KeyLegend entries={legend} />,
           }}
@@ -4771,59 +4814,6 @@ export function KloetzchenWorldView({
             />
           )}
           {connection && <EinladungsLeiste zusammen={zusammen} version={socialTick} nameOf={nameOfPerson} isHidden={isHiddenPerson} actions={zusammenActions} />}
-          {menuOpen && (
-            <KnsDialog title="Einstellungen" onClose={() => setMenuOpen(false)} className="kzl-menue bub-game-panel" data-kzl-menue="">
-              <LayoutPicker value={hudPrefs} onChange={setHudPrefs} />
-              <KnsToggleRow
-                label="Wetter und Teilchen"
-                hint="Sanfter Regen, Schnee im Schneeland und kleine Brösel beim Bauen. Kein Gewitter, nie laut. Bei reduzierter Bewegung nur angedeutet."
-                checked={wetterOn}
-                onChange={setWetterOn}
-              />
-              <KnsToggleRow
-                label="Umgebungsklänge"
-                hint="Leise Grillen nachts, Frösche im Sumpf, Wind in der Wüste, Bach, Platschen und ab und zu eine Kuh oder Ente in der Nähe. Nie laut, höchstens zwei zugleich."
-                checked={umgebungOn}
-                onChange={setUmgebungOn}
-              />
-              <KnsToggleRow
-                label="VR: durch die Welt laufen"
-                hint="Im Headset als Figur durch die Welt gehen: linker Stick gleitet, rechter Stick dreht in Schritten. Aus: das Tischmodell von oben."
-                checked={vrLoco.view === 'ego'}
-                onChange={(on) => setVrLoco({ view: on ? 'ego' : 'diorama' })}
-              />
-              {vrLoco.view === 'ego' && (
-                <>
-                  <KnsToggleRow
-                    label="VR: Teleportieren statt Gleiten"
-                    hint="Linken Stick nach vorn halten zeigt einen Zielbogen, Loslassen setzt dich dorthin. Aus: Gleiten (Standard)."
-                    checked={vrLoco.move === 'teleport'}
-                    onChange={(on) => setVrLoco({ move: on ? 'teleport' : 'smooth' })}
-                  />
-                  <KnsToggleRow
-                    label="VR: Weich drehen"
-                    hint="Rechter Stick dreht gleichmäßig statt in 30°-Schritten. Aus: Schritte (Standard, schonender für den Magen)."
-                    checked={vrLoco.turn === 'smooth'}
-                    onChange={(on) => setVrLoco({ turn: on ? 'smooth' : 'snap' })}
-                  />
-                  <KnsToggleRow
-                    label="VR: Komfort-Abdunklung"
-                    hint="Die Ränder werden beim Gleiten, Drehen und Teleportieren kurz dunkel. Bei reduzierter Bewegung immer aus."
-                    checked={vrLoco.vignette}
-                    onChange={(on) => setVrLoco({ vignette: on })}
-                  />
-                </>
-              )}
-              {(voxelLightOn || dayNight) && (
-                <KnsToggleRow
-                  label="Nacht heller"
-                  hint="Höhlen und Nächte werden nie ganz dunkel; so wird es noch etwas heller."
-                  checked={nightBrighter}
-                  onChange={setNightBrighter}
-                />
-              )}
-            </KnsDialog>
-          )}
           {kisteOpenKey && kisteBlockView && kreislaufBridge && (
             <ContainerWindow
               title="Kiste"

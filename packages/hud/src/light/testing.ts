@@ -12,6 +12,7 @@ import { SHARED_ITEMS } from './pass';
 import { LAYOUT_PROBES, TOUCH_RESERVED, layoutFor, layoutProblems, layoutShapeProblems, placeWidgets, thumbProblems } from './place';
 import { HUD_PREF_VARIANTS } from './prefs';
 import { xrPanelProblems } from './panels';
+import { worldMenuProblems } from './worldMenu';
 
 /*
  * Vertragsprüfung je Welt (Abschnitt 2.8): `for (const check of hudContractChecks(hudSpec)) it(check.name, check.run)`.
@@ -507,7 +508,8 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
                 commandPages,
                 statusBars: spec.statusBars ?? 1,
               });
-              const problems = layoutProblems(result, probe.width, probe.height, probe.safe, wanted);
+              // Auf der niedrigen Bühne (844 × 300) darf das Leuteband fehlen: HudRoot legt es dann über die Knopfreihe (G1 #1966).
+              const problems = layoutProblems(result, probe.width, probe.height, probe.safe, probe.height <= 300 ? wanted.filter((w) => w !== 'people') : wanted);
               if (probe.touch && thumbs) problems.push(...thumbProblems(result, probe.width, probe.height, probe.safe, touchButtons));
               if (problems.length > 0) fail(`${problems[0]} (Schrift ${fontScale * 100} %, Größe ${prefs.size}${prefs.leftHanded ? ', Linkshänder' : ''})`);
             }
@@ -597,6 +599,22 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
           if (speech.some((s) => !s.trim())) fail(`Leiste ${h.id}: leerer Vorleser-Text`);
           if (new Set(speech).size !== speech.length) fail(`Leiste ${h.id}: Vorleser-Texte doppelt`);
           for (const s of speech) checkText(`Leiste ${h.id}`, s);
+        }
+      },
+    },
+    {
+      name: 'HUD 11: Weltmenü mit Zurück und Wahl der Knöpfe; Menüknopf oben links, Leuteband oben rechts (G1)',
+      run: () => {
+        const hasButton = spec.widgets.includes('menuButton');
+        if (spec.menu && !hasButton) fail('HudSpec.menu ohne Baustein menuButton');
+        if (hasButton) for (const problem of worldMenuProblems(spec.menu)) fail(problem);
+        for (const form of ['phone-portrait', 'phone-landscape', 'desktop', 'tv'] as const) {
+          const layout = layoutFor(spec, form);
+          const first = (widget: 'menuButton' | 'people') => layout.places.find((p) => p.widget === widget && !p.hidden);
+          const menu = first('menuButton');
+          if (hasButton && menu && menu.anchor !== 'top-left') fail(`${form}: Weltmenü-Knopf liegt nicht oben links (${menu.anchor})`);
+          const people = first('people');
+          if (spec.widgets.includes('people') && people && people.anchor !== 'top-right') fail(`${form}: Leuteband liegt nicht oben rechts (${people.anchor})`);
         }
       },
     },

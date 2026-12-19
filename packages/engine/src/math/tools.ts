@@ -22,11 +22,15 @@
  *   waage(klammer; a; b; c; d)     Gleichung a(x + b) = c(x + d)
  *   gerade(m; b)                   zwei Punkte der Geraden y = m·x + b setzen (m, b auch negativ); Antwort m, bei falschen Punkten die gezeichnete Gleichung
  *   gerade(z/n; b)                 dasselbe mit gebrochener Steigung (z. B. gerade(1/2; 1)); Antwort „1/2“ (#1811)
+ *   kacheln(zusammenfassen; a; b; c; d; was) | kacheln(ausmultiplizieren; a; b; was) | kacheln(gleichung; a; b; c; d)   Algebra-Kacheln (#1972, `tileTools.ts`)
+ *   umformen(zusammenfassen; a; b; c; d; was) | umformen(klammer; a; b; c; d; was) | umformen(gleichung; a; b; c; d)   Termumformen Zeile für Zeile (#1972, `rewriteTools.ts`)
  *   kasse(preis; bezahlt)          Wechselgeld herausgeben (#1769): beide Beträge in Cent, das Kind legt Münzen und Scheine hin; Antwort der Betrag mit Komma („1,55“, Format geld)
  * (Einzelheiten und Grenzen in `numberTools.ts`.)
  * Die fertige Aufgabe trägt den Aufruf mit eingesetzten Zahlen, z. B. `schriftlich(minus; 532; 278)` (`parseAnswerTool` liest ihn).
  * Die Lösung steht nie darin – sie bestimmt `answerToolResult` aus den Zahlen, nur auf dem Gerät.
  */
+import { buildRewrite, REWRITE_ARITY, REWRITE_WORDS, rewriteResult, type RewriteMode, type RewriteTask } from './rewriteTools';
+import { buildTiles, TILE_ARITY, TILE_WORDS, tileResult, type TileMode, type TileTask } from './tileTools';
 import { buildCashier, cashierResult, type CashTask } from './cashierTools';
 import { buildCross, crossResult, type CrossTask } from './multiplyTools';
 import { buildLine, buildScale, lineResult, SCALE_PAREN_WORD, scaleResult, type LineTask, type ScaleTask } from './algebraTools';
@@ -48,7 +52,7 @@ import { MathError } from './rational';
 import { MAX_DECIMALS, validateWrittenTask, writtenLayout, type WrittenOp, type WrittenTask } from './written';
 
 /** Namen der bekannten Werkzeuge. */
-export const ANSWER_TOOLS = ['schriftlich', 'stellenwert', 'zahlenstrahl', 'malkreuz', 'waage', 'gerade', 'kasse'] as const;
+export const ANSWER_TOOLS = ['schriftlich', 'stellenwert', 'zahlenstrahl', 'malkreuz', 'waage', 'gerade', 'kasse', 'kacheln', 'umformen'] as const;
 export type AnswerToolName = (typeof ANSWER_TOOLS)[number];
 
 export type WrittenAnswerTool = { kind: 'schriftlich'; task: WrittenTask };
@@ -58,12 +62,14 @@ export type CrossAnswerTool = { kind: 'malkreuz'; task: CrossTask };
 export type ScaleAnswerTool = { kind: 'waage'; task: ScaleTask };
 export type LineAnswerTool = { kind: 'gerade'; task: LineTask };
 export type CashierAnswerTool = { kind: 'kasse'; task: CashTask };
-export type AnswerTool = WrittenAnswerTool | PlaceValueAnswerTool | NumberLineAnswerTool | CrossAnswerTool | ScaleAnswerTool | LineAnswerTool | CashierAnswerTool;
+export type TilesAnswerTool = { kind: 'kacheln'; task: TileTask };
+export type RewriteAnswerTool = { kind: 'umformen'; task: RewriteTask };
+export type AnswerTool = TilesAnswerTool | RewriteAnswerTool | WrittenAnswerTool | PlaceValueAnswerTool | NumberLineAnswerTool | CrossAnswerTool | ScaleAnswerTool | LineAnswerTool | CashierAnswerTool;
 
 /** Werkzeuge ohne Wort vor den Zahlen: `malkreuz(a; b)`, `waage(a; b; c; d)`, `gerade(m; b)`. */
 const WORDLESS: readonly AnswerToolName[] = ['malkreuz', 'waage', 'gerade', 'kasse'];
 /** Werkzeuge, deren Zahlen auch negativ sein dürfen. */
-export const SIGNED_TOOLS: readonly AnswerToolName[] = ['waage', 'gerade'];
+export const SIGNED_TOOLS: readonly AnswerToolName[] = ['waage', 'gerade', 'kacheln', 'umformen'];
 
 /** Rechenzeichen im Feld → Rechenart des schriftlichen Verfahrens. */
 export const WRITTEN_OP_WORDS: Readonly<Record<string, WrittenOp>> = { plus: 'add', minus: 'sub', mal: 'mul', geteilt: 'div', 'geteilt-dezimal': 'div' };
@@ -81,6 +87,8 @@ const EXAMPLES: Readonly<Record<AnswerToolName, string>> = {
   waage: 'waage(2; 3; 1; 5)',
   gerade: 'gerade(2; -1)',
   kasse: 'kasse(345; 500)',
+  kacheln: 'kacheln(zusammenfassen; 2; 3; -1; 1; 1)',
+  umformen: 'umformen(gleichung; 3; 1; 0; 7)',
 };
 
 const CALL = /^([a-zäöü]+)\s*\(([\s\S]*)\)$/i;
@@ -118,12 +126,16 @@ const WORDS: Readonly<Record<AnswerToolName, readonly string[]>> = {
   waage: [],
   gerade: [],
   kasse: [],
+  kacheln: TILE_WORDS,
+  umformen: REWRITE_WORDS,
 };
 
 /** Wie viele Zahlen nach dem Wort folgen müssen: [kleinste, größte]. */
 function arity(name: AnswerToolName, word: string): [number, number] {
   if (name === 'malkreuz' || name === 'gerade' || name === 'kasse') return [2, 2];
   if (name === 'waage') return [4, 4];
+  if (name === 'kacheln') return [TILE_ARITY[word as TileMode], TILE_ARITY[word as TileMode]];
+  if (name === 'umformen') return [REWRITE_ARITY[word as RewriteMode], REWRITE_ARITY[word as RewriteMode]];
   if (name === 'stellenwert') return stellenwertArity(word as StellenwertMode);
   if (name === 'zahlenstrahl') return zahlenstrahlArity(word as ZahlenstrahlMode);
   return WRITTEN_OP_WORDS[word] === 'add' ? [2, 4] : [2, 2];
@@ -197,6 +209,14 @@ function buildTool(spec: string): AnswerTool | string {
     const task = buildScale(numbers, shape.word);
     return typeof task === 'string' ? task : { kind: 'waage', task };
   }
+  if (shape.name === 'kacheln') {
+    const task = buildTiles(shape.word, numbers);
+    return typeof task === 'string' ? task : { kind: 'kacheln', task };
+  }
+  if (shape.name === 'umformen') {
+    const task = buildRewrite(shape.word, numbers);
+    return typeof task === 'string' ? task : { kind: 'umformen', task };
+  }
   if (shape.name === 'kasse') {
     const task = buildCashier(numbers);
     return typeof task === 'string' ? task : { kind: 'kasse', task };
@@ -256,6 +276,8 @@ export function answerToolResult(tool: AnswerTool): string {
   if (tool.kind === 'waage') return scaleResult(tool.task);
   if (tool.kind === 'gerade') return lineResult(tool.task);
   if (tool.kind === 'kasse') return cashierResult(tool.task);
+  if (tool.kind === 'kacheln') return tileResult(tool.task);
+  if (tool.kind === 'umformen') return rewriteResult(tool.task);
   return writtenLayout(tool.task).result;
 }
 

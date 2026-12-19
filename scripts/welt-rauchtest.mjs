@@ -11,6 +11,22 @@ import { createServer } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
+/** Seit G1 (#1966) stehen Kamera, Raum, Kurse und Weltknöpfe im Weltmenü: öffnen, Eintrag wählen, offenes Menü schließen. */
+async function menuClick(page, selector) {
+  const target = page.locator(selector).first();
+  if (!(await target.isVisible().catch(() => false))) {
+    await page.locator('[data-hud-world-menu-open]').first().click();
+    await target.waitFor({ state: 'visible', timeout: 10_000 });
+  }
+  await target.click();
+  await page.waitForTimeout(150);
+  const dialog = page.locator('[role="dialog"][aria-modal="true"]');
+  if (await dialog.first().isVisible().catch(() => false)) {
+    await page.keyboard.press('Escape');
+    await dialog.first().waitFor({ state: 'hidden', timeout: 5_000 }).catch(() => {});
+  }
+}
+
 const root = new URL('..', import.meta.url);
 const target = process.argv[2] ?? 'spielwiese';
 const isPlayground = target === 'spielwiese';
@@ -53,7 +69,8 @@ function resolveChromium() {
   return undefined;
 }
 
-const port = await getFreePort();
+// WELT_PORT: fester Port, etwa 4173, den der lokale Spieleserver als Herkunft erlaubt (Bau mit VITE_GAME_SERVER).
+const port = Number(process.env.WELT_PORT) || (await getFreePort());
 const base = `http://127.0.0.1:${port}/`;
 const vite = new URL('apps/web/node_modules/vite/bin/vite.js', root).pathname;
 const distDir = new URL('apps/web/dist/index.html', root);
@@ -355,7 +372,7 @@ try {
       await page.locator('[data-hud-slot="3"]').click();
       const slotText = await page.locator('[data-hud-slot="3"]').getAttribute('aria-label');
       assert(/\b5\b/.test(slotText ?? ''), `Desktop: Beutel nicht übernommen (Platz 3: ${slotText})`);
-      await page.locator('[data-action="place-block"]').click();
+      await menuClick(page, '[data-action="place-block"]');
       await page.waitForFunction(
         (expected) => (window.__worldContext?.player?.score ?? 0) > expected,
         beforeBuildScore,
@@ -376,14 +393,14 @@ try {
 
     // Unterstützte Kameramodi prüfen
     for (const mode of camerasToCheck) {
-      await page.locator(`[data-camera="${mode}"]`).click();
+      await menuClick(page, `[data-camera="${mode}"]`);
       await page.waitForFunction((m) => window.__worldContext?.camera === m, mode, { timeout: 5_000 });
     }
     await page.waitForTimeout(600);
 
     // Alle Kurse (falls vorhanden) inklusive PERF_BUDGET prüfen
     for (const courseId of coursesToCheck) {
-      await page.locator(`[data-course-btn="${courseId}"]`).click();
+      await menuClick(page, `[data-course-btn="${courseId}"]`);
       await page.waitForFunction(
         (id) =>
           document.querySelector(`[data-world-stage][data-course="${id}"]`) !== null &&

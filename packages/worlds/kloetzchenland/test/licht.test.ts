@@ -4,8 +4,8 @@ import { lightEnabled, minLightOf } from '../src/licht';
 import { ITEM_BLOCK, craft, createKreislaufState, dropsOf, isMineable } from '../src/kreislauf';
 
 describe('Licht im Klötzchenland (#1842)', () => {
-  it('ist standardmäßig aus und geht mit ?licht=1 oder gespeichert an', () => {
-    expect(lightEnabled({ search: '', hash: '' })).toBe(false);
+  it('ist standardmäßig an und geht mit ?licht=0 oder gespeichert 0 aus', () => {
+    expect(lightEnabled({ search: '', hash: '' })).toBe(true);
     expect(lightEnabled({ search: '?licht=1', hash: '' })).toBe(true);
     expect(lightEnabled({ search: '', hash: '#/welt/kloetzchenland?licht=an' })).toBe(true);
     expect(lightEnabled({ search: '', hash: '' }, '1')).toBe(true);

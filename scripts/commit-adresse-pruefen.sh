@@ -7,6 +7,7 @@ set -euo pipefail
 
 ADRESSE='855814+ichthys2k@users.noreply.github.com'
 GITHUB_ADRESSE='noreply@github.com'
+DEPENDABOT_ADRESSE='49699333+dependabot[bot]@users.noreply.github.com'
 
 von="${1:-}"
 bis="${2:-HEAD}"
@@ -20,6 +21,10 @@ fi
 fehler=0
 # shellcheck disable=SC2086 # $bereich enthält absichtlich mehrere Argumente
 while IFS='|' read -r sha autor committer; do
+  # Dependabot-Commits (nach dem Mergen auf main) sind erlaubt, wenn GitHub selbst sie committet hat.
+  if [[ "$autor" == "$DEPENDABOT_ADRESSE" && "$committer" == "$GITHUB_ADRESSE" ]]; then
+    continue
+  fi
   if [[ "$autor" != "$ADRESSE" ]]; then
     echo "::error::Commit ${sha:0:7}: Autor-Adresse ist <$autor>, erwartet <$ADRESSE>."
     fehler=1

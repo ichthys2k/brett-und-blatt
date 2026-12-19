@@ -33,7 +33,7 @@ import {
  * ohne three, React und DOM; die Rechnung der Zellen liegt in `@brett-und-blatt/welt3d/light` (`bauwerkzeuge.ts`).
  *
  * Regeln:
- * - Schalter zuerst: nur mit `?bauen=1` oder gespeichert `1` unter `brett-und-blatt:bauwerkzeuge`.
+ * - Schalter zuerst: seit 19.12.2026 standardmäßig an; aus mit `?bauen=0` oder gespeichert `0` unter `brett-und-blatt:bauwerkzeuge`.
  * - Bau-Rechte in drei Stufen: schauen, bauen (einzelne Blöcke und Vorlagen), großbauen (Bauwerkzeuge). Allein und für die
  *   Raumleitung immer großbauen; Gäste standardmäßig „bauen“, die Raumleitung kann die Werkzeuge freigeben.
  * - Obergrenzen: Rahmen allein 16 × 16 × 16, im Raum (jeder Raum zählt als Kinderraum) 8 × 8 × 8; höchstens 4 096 Blöcke je
@@ -51,7 +51,7 @@ export function bauwerkzeugeEnabled(loc: { search: string; hash: string } | unde
     return i < 0 ? null : new URLSearchParams(s.slice(i)).get('bauen');
   };
   const v = (loc ? (pick(loc.search) ?? pick(loc.hash)) : null) ?? stored ?? null;
-  return v === '1' || v === 'an';
+  return v !== '0' && v !== 'aus';
 }
 
 /** Bau-Rechte der Gäste im Raum. */
