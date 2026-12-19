@@ -46,7 +46,9 @@ import {
   RecipeBook,
   TouchCluster,
   keyHint,
+  loadBestBook,
   markCollected,
+  saveBestTime,
   useCollected,
   useEventFeed,
   useHudKeys,
@@ -230,6 +232,24 @@ import { UMGEBUNG_SWITCH_KEY, umgebungEnabled } from '../umgebungsklang';
 import { WELTKLAENGE_SWITCH_KEY, abbauKlangOf, setzKlangOf, tuerKlangOf, weltKlangFilter, weltklaengeEnabled } from '../weltklaenge';
 import { WorldSchritte } from './WorldSchritte';
 import { PlatzProps, type AngelnProps, type SitzKarte } from './PlatzProps';
+import { ParcoursProps, type ParcoursKarte } from './ParcoursProps';
+import {
+  BESTZEIT_KEY,
+  parcoursAnsicht,
+  parcoursAnsichtKey,
+  nahBeiParcours,
+  parcoursEnabled,
+  parcoursErgebnisText,
+  parcoursSchritt,
+  parcoursStart,
+  parcoursSterne,
+  parcoursText,
+  parcoursTreffer,
+  TREFFER_PAUSE_MS,
+  type ParcoursAnsicht,
+  type ParcoursEreignis,
+  type ParcoursLauf,
+} from '../parcours';
 import {
   ANGEL_STELLE_TEXT,
   angelAktion,
@@ -584,6 +604,8 @@ export interface KloetzchenStageProps {
   onSitChange?: (sitzt: boolean) => void;
   /** Der Angelzustand der eigenen Figur wechselt (#1944); `null` = nicht am Angeln. */
   onAngelChange?: (phase: AngelPhase | null, stelle: string | null) => void;
+  /** Der Parcours-Lauf der eigenen Figur ändert seine Anzeige (#2047, höchstens einmal je Sekunde); `null` = ohne Parcours. */
+  onParcoursChange?: (ansicht: ParcoursAnsicht | null) => void;
   /** Die eigene Figur steigt auf ein zahmes Tier (Art des Tiers) oder wieder ab (`null`), Reiten 3.G. */
   onRideChange?: (kind: string | null) => void;
 }
@@ -764,6 +786,8 @@ interface KloetzchenSceneControllerProps {
   /** Eigener Angellauf (#1944) und Meldung, wenn sich der Zustand ändert (`null` = nicht am Angeln). */
   angelRef: RefObject<AngelLauf | null>;
   onAngelPhase: (phase: AngelPhase | null) => void;
+  /** Parcours-Kurzstrecke (#2047): eigener Lauf, geteilte Karte (Boden) und Meldung von Start, Ziel und Abbruch; `null` = aus. */
+  parcours: { lauf: RefObject<ParcoursLauf>; karte: RefObject<ParcoursKarte>; onEreignis: (ereignis: ParcoursEreignis, lauf: ParcoursLauf, jetzt: number) => void; onAnsicht: (jetzt: number) => void } | null;
   /** Die Person steht auf (Bewegung oder Sprung): die Bühne meldet es der Oberfläche. */
   onStand: () => void;
   /** Der Ritt endet von selbst (Tier freigelassen oder nicht mehr deins). */
@@ -819,6 +843,7 @@ function KloetzchenSceneController({
   onStand,
   angelRef,
   onAngelPhase,
+  parcours,
   onRideEnd,
   kreislauf,
   life = null,
@@ -849,6 +874,7 @@ function KloetzchenSceneController({
   const fpsAccRef = useRef({ frames: 0, sec: 0, fps: 60 });
   const stepAccRef = useRef(0);
   const lastAngelPhaseRef = useRef<AngelPhase | null>(null);
+  const parcoursLetzterTrefferRef = useRef(-Infinity);
   // `C` gehört im HUD dem Moduswechsel (Laufen/Bauen); der Hecht läuft hier nur über `X`, Touch und Gamepad.
   const modeKeyAtRef = useRef(-Infinity);
   // Sprung- und Hechtflanken warten auf den nächsten festen Schritt: in einem Bild ohne Schritt (kurzes Bild, hohe Bildrate)
@@ -964,6 +990,23 @@ function KloetzchenSceneController({
       // Schutzblase (#1837): Stolpern wirkt nicht auf dich.
       if (bubbleBlocksPush(bubbleRef.current)) continue;
       charNow = applyVoxelPush(charNow, push).state;
+    }
+    // Parcours-Kurzstrecke (#2047): Start und Ziel erkennen, Hindernisse prüfen (nur hier, nichts geht übers Netz).
+    if (parcours && parcours.karte.current.boden !== null && !parcours.karte.current.fehlt && !sitRef.current) {
+      const jetzt = Date.now();
+      const schritt = parcoursSchritt(parcours.lauf.current, charNow.pos[0], charNow.pos[2], jetzt);
+      parcours.lauf.current = schritt.lauf;
+      if (schritt.ereignis) parcours.onEreignis(schritt.ereignis, schritt.lauf, jetzt);
+      const treffer = jetzt - parcoursLetzterTrefferRef.current >= TREFFER_PAUSE_MS ? parcoursTreffer(charNow.pos, jetzt, parcours.karte.current.boden) : null;
+      if (treffer) {
+        const gestossen = applyVoxelPush(charNow, treffer);
+        if (gestossen.applied) {
+          charNow = gestossen.state;
+          parcoursLetzterTrefferRef.current = jetzt;
+          onSound?.('parcours-stups');
+        }
+      }
+      parcours.onAnsicht(jetzt);
     }
     const transportNow = transportRef.current;
     const selfId = transportNow?.localMemberId || youIdRef.current || undefined;
@@ -1395,7 +1438,7 @@ function VoxelSceneContent({
   selection?: Auswahl | null;
   minLight: number;
   /** Bänke, Feuer und Tafel (L5 #1872); `null` = ausgeschaltet. */
-  platz: { karteRef: RefObject<SitzKarte>; onKarte: () => void; angeln: AngelnProps | null } | null;
+  platz: { karteRef: RefObject<SitzKarte>; onKarte: () => void; angeln: AngelnProps | null; parcoursKarteRef: RefObject<ParcoursKarte> | null } | null;
   bubbleLayer: PhraseBubbleLayerProps;
   bandLayer: GroupBandLayerProps;
   pointMarks: PointMarks;
@@ -1622,6 +1665,7 @@ function VoxelSceneContent({
             angeln={platz.angeln}
           />
         )}
+        {platz?.parcoursKarteRef && <ParcoursProps gridRef={gridRef} karteRef={platz.parcoursKarteRef} />}
         {miningFx && <primitive object={miningFx.group} />}
         {teilchen && <primitive object={teilchen.points} />}
         {wetter && <WorldWetter gridRef={gridRef} sync={wetter.sync} anzeigeRef={wetter.anzeigeRef} jahreszeiten={wetter.jahreszeiten} />}
@@ -1903,6 +1947,7 @@ export function KloetzchenStage({
   onSocialChange,
   onSitChange,
   onAngelChange,
+  onParcoursChange,
   onRideChange,
 }: KloetzchenStageProps) {
   const streaming = useMemo(() => {
@@ -1972,6 +2017,8 @@ export function KloetzchenStage({
   onSitChangeRef.current = onSitChange;
   const onAngelChangeRef = useRef(onAngelChange);
   onAngelChangeRef.current = onAngelChange;
+  const onParcoursChangeRef = useRef(onParcoursChange);
+  onParcoursChangeRef.current = onParcoursChange;
   const onRideChangeRef = useRef(onRideChange);
   onRideChangeRef.current = onRideChange;
   // Sitzplätze, Lagerfeuer und Tafel (L5 #1872); Rückschalter `?platz=0`.
@@ -1982,6 +2029,12 @@ export function KloetzchenStage({
   const angelnOn = useMemo(() => platzOn && angelnEnabled(), [platzOn]);
   const angelRef = useRef<AngelLauf | null>(null);
   const angelKarteRef = useRef<AngelKarte>({ stand: new Map(), wasser: new Map(), fehlt: new Set() });
+  // Parcours-Kurzstrecke (#2047); Rückschalter `?parcours=0`, gilt nur zusammen mit den Plätzen.
+  const parcoursOn = useMemo(() => platzOn && parcoursEnabled(), [platzOn]);
+  const parcoursLaufRef = useRef<ParcoursLauf>(parcoursStart());
+  const parcoursKarteRef = useRef<ParcoursKarte>({ boden: null, fehlt: false });
+  const parcoursErgebnisRef = useRef<string | null>(null);
+  const parcoursAnsichtKeyRef = useRef('');
   const pointMarks = useMemo(() => new PointMarks(), []);
   const remoteNamesRef = useRef(new Map<string, string>());
   // Emote-Hinweise laufen über das Ereignisband des HUD (H1 #1804).
@@ -2797,6 +2850,38 @@ export function KloetzchenStage({
   }, [angelnOn, onSound]);
 
   const sendEmoteRef = useRef<(id: string) => void>(() => undefined);
+
+  /** Parcours (#2047): Meldungen von Start, Ziel und Abbruch sowie die Anzeige für das Ereignisband (höchstens einmal je Sekunde). */
+  const parcoursSteuer = useMemo(() => {
+    if (!parcoursOn) return null;
+    const melden = (jetzt: number): void => {
+      const a = parcoursAnsicht(parcoursLaufRef.current, jetzt, parcoursErgebnisRef.current);
+      const key = parcoursAnsichtKey(a);
+      if (key === parcoursAnsichtKeyRef.current) return;
+      parcoursAnsichtKeyRef.current = key;
+      onParcoursChangeRef.current?.(a);
+    };
+    return {
+      lauf: parcoursLaufRef,
+      karte: parcoursKarteRef,
+      onAnsicht: melden,
+      onEreignis: (ereignis: ParcoursEreignis, lauf: ParcoursLauf, jetzt: number): void => {
+        if (ereignis === 'ziel' && lauf.zeitMs !== null) {
+          // Nur die eigene Zeit, die eigenen Sterne und die eigene Bestzeit auf diesem Gerät; das Ziel wird nicht gemeldet.
+          const sterne = parcoursSterne(lauf.zeitMs);
+          const vorher = loadBestBook()[BESTZEIT_KEY]?.ms ?? null;
+          const update = saveBestTime(BESTZEIT_KEY, lauf.zeitMs, sterne);
+          parcoursErgebnisRef.current = parcoursErgebnisText(lauf.zeitMs, sterne, vorher, update.newBest && vorher !== null);
+          sendEmoteRef.current('jubeln');
+          onSound?.('parcours-ziel');
+        } else if (ereignis === 'start') {
+          parcoursErgebnisRef.current = null;
+          onSound?.('parcours-start');
+        }
+        melden(jetzt);
+      },
+    };
+  }, [parcoursOn, onSound]);
   const sendPhraseRef = useRef<(id: number) => void>(() => undefined);
 
   /** Raumleitung bzw. allein (3.G): Wunsch an ein Tier anwenden, neuer Stand ins Dokument und an alle im Raum. */
@@ -3452,7 +3537,7 @@ export function KloetzchenStage({
           bubbleLayer={{ bubbles, poseOf, ownId: you, hiddenRef, calmRef, overlayRef: bubbleOverlayRef }}
           bandLayer={{ zusammenRef, poseOf, ownId: you, hiddenRef, overlayRef: bandOverlayRef }}
           pointMarks={pointMarks}
-          platz={platzOn ? { karteRef: sitzKarteRef, onKarte: () => undefined, angeln: angelnOn ? { karteRef: angelKarteRef, laufRef: angelRef } : null } : null}
+          platz={platzOn ? { karteRef: sitzKarteRef, onKarte: () => undefined, angeln: angelnOn ? { karteRef: angelKarteRef, laufRef: angelRef } : null, parcoursKarteRef: parcoursOn ? parcoursKarteRef : null } : null}
         />
         <KloetzchenSceneController
           docRef={docRef}
@@ -3498,6 +3583,7 @@ export function KloetzchenStage({
             if (phase === 'beisst') onSound?.('angeln-biss');
             onAngelChangeRef.current?.(phase, angelRef.current?.stelle ?? null);
           }}
+          parcours={parcoursSteuer}
           onRideEnd={(why) => endRide(why)}
           kreislauf={kreislauf}
           life={taming ? life : null}
@@ -4130,6 +4216,8 @@ export function KloetzchenWorldView({
   // Angeln (#1944): Zustand der eigenen Figur an der Angelstelle (`null` = nicht am Angeln).
   const [angel, setAngel] = useState<{ phase: AngelPhase; stelle: string } | null>(null);
   const onAngelChange = useCallback((phase: AngelPhase | null, stelle: string | null) => setAngel(phase && stelle ? { phase, stelle } : null), []);
+  // Parcours-Kurzstrecke (#2047): Anzeige des eigenen Laufs für das Ereignisband.
+  const [parcoursAnsicht, setParcoursAnsicht] = useState<ParcoursAnsicht | null>(null);
   // Reiten (3.G): Art des Tiers, auf dem die eigene Figur sitzt; `mountTargetRef` = eigenes reitbares Tier vor der Figur.
   const [reitet, setReitet] = useState<string | null>(null);
   const reitetRef = useRef<string | null>(null);
@@ -5173,6 +5261,15 @@ export function KloetzchenWorldView({
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [angel, angelStelle, device, hudMode, pin, reitet, sitzNah, sitzt, tafelNah, contextKind]);
+  // Parcours (#2047): Hinweis in Bahnnähe, laufende Sekunden unterwegs und das eigene Ergebnis; nur feste Sätze und die eigene Zeit.
+  const parcoursNah = platzOn && parcoursAnsicht !== null && (parcoursAnsicht.phase !== 'bereit' || nahBeiParcours(hud.pos[0], hud.pos[2]));
+  useEffect(() => {
+    if (!parcoursNah || !parcoursAnsicht || sitzt || angel || reitet) {
+      pin('parcours', null);
+      return;
+    }
+    pin('parcours', { text: parcoursText(parcoursAnsicht), actions: [] });
+  }, [angel, parcoursAnsicht, parcoursNah, pin, reitet, sitzt]);
   // Treffpunkt-Tafel auf dem Marktplatz (L5 #1872): fester Satz mit der Zahl der Anwesenden und feste Knöpfe.
   useEffect(() => {
     if (!tafelNah) return;
@@ -5477,6 +5574,7 @@ export function KloetzchenWorldView({
           kisten={kistenAccess}
           onSitChange={setSitzt}
           onAngelChange={onAngelChange}
+          onParcoursChange={setParcoursAnsicht}
           onRideChange={setReitet}
           connection={connection}
           roomState={roomState}
