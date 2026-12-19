@@ -50,6 +50,19 @@ Gruppen für Cornelius' Auswahl: A Schritte, B Abbauen und Setzen, C Türen und 
 
 Die acht schon im Katalog stehenden Klänge `umgebung-grillen`, `umgebung-grillen-kurz`, `umgebung-froesche`, `umgebung-wind-wueste`, `wasser-bach`, `wasser-platschen`, `tier-kuh` und `tier-ente` spielt Klötzchenland jetzt leise ab, **nur mit Schalter** `?umgebung=1` bzw. gespeichert `1` unter `brett-und-blatt:umgebung` bzw. „Umgebungsklänge“ in den Welt-Einstellungen (Standard aus). Reine Logik in `packages/worlds/kloetzchenland/src/umgebungsklang.ts` (Test `test/umgebungsklang.test.ts`), Anbindung in `src/ui/WorldUmgebung.tsx`. Regeln: Grillen nachts in Wiese und Wald (alle 4 bis 10 s, gelegentlich kurz), Frösche im Sumpf (5 bis 12 s), Wind in der Wüste (8 bis 16 s, sehr leise), Bach innerhalb von 6 Blöcken zu Wasser (Wasserprüfung höchstens alle 400 ms), Platschen einmal beim Eintauchen, Kuh und Ente nur mit nahem Tier (8 Blöcke) alle 12 bis 25 s; Lautstärke höchstens 0,5, höchstens zwei Klänge zugleich, still bei Fenstern, Menü und unsichtbarem Reiter. Biome gibt es nur mit `?landschaften=1` (Version 2), sonst gilt Wiese. **Ungeprüft: Hören im Browser.** Noch offen: Vögel am Tag, Regen, Schritte u. a. (siehe oben), kein räumliches Panning.
 
+## Stand: Schritte, Abbauen, Türen, Kisten und Ziege eingebaut (19.12.2026)
+
+Cornelius hat aus den Kandidaten gewählt (Dateien liegen im privaten Klang-Repo unter `effekte/`, nicht im öffentlichen): `schritt-gras`, `schritt-stein`, `schritt-holz`, `schritt-sand`, `schritt-schnee`, `abbauen-stein`, `abbauen-erde`, `block-setzen`, `basteln-fertig`, `tuer-auf`, `tuer-zu`, `kiste-zu`, `tier-ziege` stehen im Katalog (`packages/ui/src/audio/catalog.json`, alle höchstens 1,5 s). `abbauen-holz` wurde nicht gewählt: bei Holz bleibt der bisherige Klang. Reine Logik in `packages/worlds/kloetzchenland/src/weltklaenge.ts` (Test `test/weltklaenge.test.ts`), Schritte in `src/ui/WorldSchritte.tsx`, Anbindung in `src/ui/WorldStage.tsx`:
+
+- **Schritte:** Untergrund aus dem Block unter den Füßen (Gras, Laub, Moos, Erde und alles Übrige → Gras; Stein, Erz, Pflaster, Backstein, Marmor → Stein; Holz, Planken, Dunkelholz → Holz; Sand; Schnee). Takt nach zurückgelegter Strecke (alle 2,1 Blöcke, mindestens 220 ms Abstand), nie in der Luft, im Wasser, beim Stehen, Sitzen, Versetzen oder bei Menü und Fenster; Lautstärke etwa 0,2.
+- **Abbauen:** der Schlag klingt als `abbauen-stein` (Stein, Erz …) bzw. `abbauen-erde` (Erde, Gras, Sand, Schnee); bei Holz und allem Übrigen bleibt `stein-setzen`; der Bruch bleibt `stein-fallen`.
+- **Setzen:** Stein behält `stein-setzen`, alles Weiche (Holz, Erde, Gras, Sand, Schnee, Laub …) bekommt `block-setzen`.
+- **Basteln, Türen, Kisten:** `basteln-fertig` beim Fertigstellen eines Rezepts, `tuer-auf`/`tuer-zu` beim Umschalten von Tür, Zauntor und Falltür (Schilder behalten ihren Klang), `kiste-zu` beim Schließen des Kistenfensters.
+- **Ziege:** `tier-ziege` in den Umgebungsklängen wie Kuh und Ente (Ziege innerhalb von 8 Blöcken, alle 12 bis 25 s, höchstens zwei Klänge zugleich).
+- **Schalter:** „Schritte und Weltklänge“ in den Welt-Einstellungen (Standard an; `?weltklaenge=0` bzw. gespeichert `0` unter `brett-und-blatt:weltklaenge`). Aus: keine Schritte, die neuen Klänge fallen auf den früheren `stein-setzen` zurück (Filter `weltKlangFilter`). Der Schalter „Umgebungsklänge“ steuert weiter nur Grillen, Frösche, Wind, Bach, Platschen und Tiere.
+
+**Ungeprüft: Hören im Browser** (Lautstärke der Schritte, Takt beim Rennen). Noch ohne Klang: Hahn, Vögel am Tag, Regen.
+
 ## Technik (Vorschlag, nicht gebaut)
 
 - Abspielen über `SoundPlayer` (`apps/web/src/lib/sound.ts`); räumlich über einen Web-Audio-`PannerNode` (zu prüfen, ob `sound.ts` das hergibt), höchstens 8 gleichzeitige Quellen.

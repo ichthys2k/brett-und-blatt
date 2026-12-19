@@ -44,6 +44,9 @@ export { WorldMenu, WorldMenuDialog, type WorldMenuDialogProps, type WorldMenuIt
 export { PeopleBand, useThrottledValue, type PeopleBandAction, type PeopleBandProps } from './PeopleBand';
 export { WorldChip, type WorldChipProps } from './WorldChip';
 export { InfoCard, type InfoCardProps } from './InfoCard';
+export { QuestChip, type QuestChipProps } from './QuestChip';
+export { CollectionBook, type CollectionBookProps } from './CollectionBook';
+export { loadCollectionBook, markCollected, useCollected } from './collectionStore';
 export { RunTrack, type RunTrackProps } from './RunTrack';
 export { ResultCard, type ResultCardProps } from './ResultCard';
 export { loadBestBook, saveBestTime, useBestTime } from './bestTimesStore';

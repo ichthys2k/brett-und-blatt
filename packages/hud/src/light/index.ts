@@ -24,4 +24,6 @@ export * from './worldChip';
 export * from './run';
 export * from './info';
 export * from './meter';
+export * from './quest';
+export * from './collection';
 export * from './tafel';

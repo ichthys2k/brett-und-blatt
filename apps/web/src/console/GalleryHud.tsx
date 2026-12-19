@@ -7,6 +7,8 @@ import {
   GoalChip,
   Hotbar,
   InfoCard,
+  QuestChip,
+  CollectionBook,
   HudActionButton,
   HudRoot,
   KeyLegend,
@@ -343,6 +345,21 @@ export default function GalleryHud() {
           </div>
         </div>
       </KnsSection>
+      <KnsSection title="QuestChip" hint="Aktive Quest der Welt: Titel, nächstes Ziel mit „n von m“ und ein Balken; nichts zählt herunter, geschafft heißt nur „geschafft“ (G5). Nur Anzeige.">
+        <div className="flex flex-wrap gap-3 p-4" data-gallery-quest-chip="">
+          <div style={{ width: 300, height: 56, position: 'relative' }}>
+            <QuestChip quest={{ id: 'g-q1', title: 'Ein Häuflein Klötzchen', giver: 'Baumeister Biber', goals: [{ id: 'a', text: 'Baue 20 Blöcke im Klötzchenland ab', n: 7, target: 20 }], more: 2 }} />
+          </div>
+          <div style={{ width: 300, height: 56, position: 'relative' }}>
+            <QuestChip quest={{ id: 'g-q2', title: 'Das erste Haus', done: true, goals: [{ id: 'a', text: 'Baue 1 Gebäude', n: 1, target: 1 }] }} />
+          </div>
+        </div>
+      </KnsSection>
+      <KnsSection title="CollectionBook" hint="Sammelbuch als Fenster: Funde, Tiere oder Bauwerke mit Mini-Icon und dem Wort „Gefunden“ bzw. „Noch offen“ (G5). Steuerkreuz und A wie in jeder Liste.">
+        <div className="p-4">
+          <GalleryCollection />
+        </div>
+      </KnsSection>
       <KnsSection title="Abnutzungsbalken" hint="Zustand eines Werkzeugs in Stufen: volle Stufen heißen wie neu, das Wort der Stufe steht im Vorlesetext (G4). Nichts zerbricht, die Werkbank macht es kostenlos wie neu.">
         <div className="flex flex-wrap gap-3 p-4" data-gallery-wear="">
           {[0, 1, 2, 3].map((stage) => (
@@ -361,6 +378,29 @@ export default function GalleryHud() {
       <Suspense fallback={null}>
         <GalleryMiniIcons />
       </Suspense>
+    </>
+  );
+}
+
+function GalleryCollection() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <KnsButton data-gallery-collection-open="" onClick={() => setOpen(true)}>
+        Sammelbuch öffnen
+      </KnsButton>
+      {open && (
+        <CollectionBook
+          onClose={() => setOpen(false)}
+          book={{
+            title: 'Sammelbuch',
+            sections: [
+              { id: 'funde', title: 'Funde', entries: [{ id: 'holz', name: 'Holz', found: true, count: 12, icon: { kind: 'item', name: 'holz' } }, { id: 'sand', name: 'Sand', found: false, icon: { kind: 'item', name: 'sand' } }] },
+              { id: 'tiere', title: 'Tiere', entries: [{ id: 'hase', name: 'Hase', found: true, icon: { kind: 'item', name: 'karotte' } }, { id: 'fuchs', name: 'Fuchs', found: false, icon: { kind: 'item', name: 'stern' } }] },
+            ],
+          }}
+        />
+      )}
     </>
   );
 }

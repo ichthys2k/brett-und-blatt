@@ -1,6 +1,6 @@
 /*
  * Umgebungsklänge für Klötzchenland (Welten-Ausbau 3.H, #1849/#1851): reine Logik ohne Browser, Audio und three.
- * Sie wählt aus Biom, Tageszeit, Wasser in der Nähe und nahen Tieren, WANN welcher der acht schon im Katalog stehenden
+ * Sie wählt aus Biom, Tageszeit, Wasser in der Nähe und nahen Tieren, WANN welcher der neun im Katalog stehenden
  * Klänge leise erklingt. Zufall kommt als Funktion `rnd` (0..1) von außen, die Uhr als `jetztMs`; so ist alles testbar.
  * Standardmäßig an (seit 19.12.2026), aus mit `?umgebung=0`, gespeichert `0` unter `brett-und-blatt:umgebung` oder der
  * Schalter „Umgebungsklänge“ in den Welt-Einstellungen. Nichts Schreckhaftes, nie laut, höchstens zwei Klänge zugleich.
@@ -17,7 +17,7 @@ export function umgebungEnabled(loc: { search: string; hash: string } | undefine
   return v !== '0' && v !== 'aus';
 }
 
-/** Die acht Katalognamen, die diese Datei kennt. */
+/** Die neun Katalognamen, die diese Datei kennt. */
 export type UmgebungsKlangName =
   | 'umgebung-grillen'
   | 'umgebung-grillen-kurz'
@@ -26,7 +26,8 @@ export type UmgebungsKlangName =
   | 'wasser-bach'
   | 'wasser-platschen'
   | 'tier-kuh'
-  | 'tier-ente';
+  | 'tier-ente'
+  | 'tier-ziege';
 
 export type UmgebungBiom = 'wiese' | 'wald' | 'wueste' | 'schnee' | 'sumpf';
 
@@ -108,7 +109,7 @@ export function naechsteWasserDistanz(
   return best === Infinity ? null : best;
 }
 
-type Kanal = 'dauer' | 'bach' | 'kuh' | 'ente';
+type Kanal = 'dauer' | 'bach' | 'kuh' | 'ente' | 'ziege';
 
 /** Zeitplan der Umgebungsklänge: ein Aufruf je Bild genügt, er gibt meist eine leere Liste zurück. */
 export class Umgebungsklang {
@@ -190,10 +191,11 @@ export class Umgebungsklang {
       if (erlaubt && frei() && w !== null) spiele('wasser-bach', 0.4 * (1 - w / (UMGEBUNG_WASSER_RADIUS + 1)) + 0.05);
     }
 
-    // Tiere: Kuh und Ente, nur wenn eines der Art nah genug ist.
+    // Tiere: Kuh, Ente und Ziege, nur wenn eines der Art nah genug ist.
     const arten: [Kanal, string, UmgebungsKlangName][] = [
       ['kuh', 'kuh', 'tier-kuh'],
       ['ente', 'ente', 'tier-ente'],
+      ['ziege', 'ziege', 'tier-ziege'],
     ];
     for (const [key, art, name] of arten) {
       let d: number | null = null;
