@@ -1,6 +1,7 @@
 import { countOf } from './containers';
 import { defOf, type ActionId, type ContainerId, type Containers, type HudIcon, type ItemDef, type ItemId, type SlotRef } from './items';
 import type { HudSpec, HudWidgetKind } from './layout';
+import { meterSpeech, type SlotMeter } from './meter';
 
 /*
  * Leiste, Aktionen, Eingaben und Modi (Abschnitt 2.3) mit der Grundbelegung aus Abschnitt 4.2.
@@ -373,10 +374,12 @@ export interface ResolvedSlot {
   disabled: boolean;
   /** Vorleser-Text: „Platz 3: Holz, 12 Stück“. */
   speech: string;
+  /** Zustandsbalken (G4 #1969), z. B. Abnutzung eines Werkzeugs; nur gesetzt, wenn die Welt ihn für den Gegenstand liefert. */
+  meter?: SlotMeter;
 }
 
 /** Je Platz: Symbol, Anzahl, `disabled` (Anzahl 0) und Vorleser-Text. */
-export function resolveHotbar(hotbar: Hotbar, containers: Containers, defs: readonly ItemDef[], actions: readonly ActionDef[] = []): ResolvedSlot[] {
+export function resolveHotbar(hotbar: Hotbar, containers: Containers, defs: readonly ItemDef[], actions: readonly ActionDef[] = [], meterOf?: (item: ItemId) => SlotMeter | null): ResolvedSlot[] {
   const counting = (hotbar.counts ?? []).map((id) => containers[id]).filter((c) => c !== undefined);
   return hotbar.slots.map((slot, index): ResolvedSlot => {
     const place = `Platz ${index + 1}`;
@@ -390,12 +393,14 @@ export function resolveHotbar(hotbar: Hotbar, containers: Containers, defs: read
       const def = defOf(defs, slot.item);
       const label = def?.name ?? slot.item;
       const count = countOf(counting, slot.item);
-      return { index, kind: 'item', item: slot.item, icon: def?.icon ?? null, label, count, disabled: count === 0 || !def, speech: `${place}: ${label}, ${count} Stück` };
+      const meter = meterOf?.(slot.item) ?? null;
+      return { index, kind: 'item', item: slot.item, icon: def?.icon ?? null, label, count, disabled: count === 0 || !def, speech: `${place}: ${label}, ${count} Stück${meterSpeech(meter)}`, ...(meter ? { meter } : {}) };
     }
     const stack = containers[slot.ref.container]?.slots[slot.ref.index] ?? null;
     if (!stack) return { index, kind: 'real', icon: null, label: '', count: 0, disabled: true, speech: `${place}: leer` };
     const def = defOf(defs, stack.item);
     const label = def?.name ?? stack.item;
-    return { index, kind: 'real', item: stack.item, icon: def?.icon ?? null, label, count: stack.count, disabled: false, speech: `${place}: ${label}, ${stack.count} Stück` };
+    const meter = meterOf?.(stack.item) ?? null;
+    return { index, kind: 'real', item: stack.item, icon: def?.icon ?? null, label, count: stack.count, disabled: false, speech: `${place}: ${label}, ${stack.count} Stück${meterSpeech(meter)}`, ...(meter ? { meter } : {}) };
   });
 }

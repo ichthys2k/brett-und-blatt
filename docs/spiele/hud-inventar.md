@@ -735,3 +735,35 @@ Beitritt, nie nach Zeit) und Vorlesetexte stehen in `packages/hud/src/light/run.
 Gipfelhüpfer und Lieferlauf behalten ihre Läufe samt Geist (`physik3d/run`). Vertragspunkte: HUD 11 (Laufleiste am oberen Rand,
 Ergebniskarte in der Mitte und nur mit Laufleiste), HUD 8 (bei 844 × 300 darf die Laufleiste fehlen, `HudRoot` legt sie dann oben
 in die Mitte). Entwicklerwerte nur mit `?technik=1` (`technikOn`). Der Rumpelpfad hat seit G3 eine eigene `RUMPEL_HUD`.
+
+**G4 (#1969): Infokarte, Minikarten, Abnutzung und Ortsanzeige.**
+- `HudWidgetKind` `info` und der Baustein `InfoCard` (`packages/hud/src/InfoCard.tsx`, Logik ohne React in `light/info.ts`:
+  `InfoCardData` mit Art `object | person | place`, Titel, bis zu drei Angaben, **Sperrgründen** und „Passt hier“; `infoCardLines`
+  gibt Sperrgründen Vorrang, `infoCardSpeech`, `infoCardKey` für die Ansage, `starCostLabel`). Nur Anzeige, nimmt keine Eingabe;
+  Sperrgründe stehen mit dem Wort „Geht nicht“ (nie nur Farbe). Lage: nach allen wichtigen Zonen, in den Grundaufstellungen unter
+  Leuteband und Karte rechts bzw. links; sie darf bei 844 × 300 und Handy quer, auf der kleinsten Bühne (360 × 640) und bei 200 %
+  Schrift fehlen (HUD 8), `HudRoot` legt sie dann schmal über die Bühne (`hud-zone-info-over`).
+- Brezelbach 3D: `villageInfoCard` (`packages/worlds/brezelbach-3d/src/infokarte.ts`, rein, nutzt `canPlaceBuilding` und
+  `effectiveBuildCost` der Bauregeln) macht aus Feld unter dem Zeiger, Werkzeug und Stand die Karte: Größe, Kosten, Sterne,
+  Sperrgründe („Das Feld ist schon belegt.“, „Es fehlen 2 Sterne.“, „Dieses Land ist noch nicht bebaubar.“, „Hier darf nur die
+  Raumleitung bauen.“); bei Drehen und Abreißen das Gebäude auf dem Feld. `Brezel3dStage.onHoverCellChange` reicht das Feld nach oben.
+- **Minikarten:** Brezelbach 3D zeigt Insel und Brezelwiese (`MAP_BOUNDS` −18…18 × −18…40) mit Bauwerken (Raute), Haltepunkten des
+  Lieferlaufs (Quadrat), Mitspielern (Ring) und dir (Dreieck); `Brezel3dHudSnapshot.pos/others` liefern die Lagen mit 4 Hz. Taste
+  `M`, am Controller Select, Antippen öffnet die große Karte. Klötzchenland (`KloetzchenVariant.mapRadius = 40`) zeigt einen
+  Ausschnitt rund um die eigene Lage, auf 4 Blöcke gerastert (`kartenAusschnitt`), die große Karte den dreifachen; nur Orte im
+  Ausschnitt (`imAusschnitt`), du und der Wegpunkt bleiben am Rand als Richtung. Klötzchenland hat dafür **keine Taste** (am
+  Controller ist keine mehr frei: LB/RB wählen, Select ist Benutzen), die Karte öffnet das Antippen (Zeiger R3).
+- **Abnutzungsbalken:** `light/meter.ts` (`SlotMeter`, `wearMeter(stufe, wörter)`, `meterSpeech`), `resolveHotbar(…, meterOf)` hängt ihn an
+  Plätze, `Hotbar` zeichnet Stufen (volle Stufen = wie neu, Wort der Stufe im Vorleser-Text und im Namen). Werkzeuge liegen in
+  Klötzchenland nicht auf der Leiste (nur Blöcke sind setzbar, das Auto-Werkzeug wählt selbst), deshalb zeigt `Hotbar.held` das
+  zuletzt benutzte Werkzeug rechts in der Namenszeile (Symbol und Balken, 600-ms-Abfrage der Stufe). Weiterhin nur Anzeige: nichts
+  zerbricht, die Werkbank macht kostenlos wie neu.
+- **Ortsanzeige in Klötzchenland:** `world` im `KLOETZCHEN_HUD`; Ort = Zone, sonst Ort in der Nähe (Truhe, Brezelstand), sonst Gelände
+  (`VOXEL_BIOME_NAMES`, nur Welten der Version 2), sonst „Klötzchenland“; Tageszeit und Wetter wie im Dorf. Der frühere
+  Tageszeit-Schriftzug und die Ortsangabe in der Kopfzeile entfallen damit (`chipOn`). Eigene Handy-Aufstellungen in `hud.ts`
+  (Ziel links unter der Ortsanzeige, enge Knopfsäule rechts; quer Ortsanzeige und Ziel neben dem Menüknopf).
+- **Reaktionen in Brezelbach 3D:** `meta.hud: true`, Aktion `radial` (G, am Controller Y; das Steuerkreuz bewegt die Figur), Knopf
+  `radialButton`, `RadialMenu` mit den Reaktionen der Web-App (`reactionChoices`, `onReactionPick`); der eigene Knopf der Web-App
+  (`WorldReactions`) entfällt dort.
+- Vertrag: HUD 8 (Infokarte darf auf den kleinsten Bühnen fehlen), Tests `packages/hud/test/info.test.tsx`,
+  `packages/worlds/brezelbach-3d/test/infokarte.test.ts`, `packages/worlds/kloetzchenland/test/wegpunkt.test.ts`.

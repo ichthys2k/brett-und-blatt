@@ -509,7 +509,9 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
                 statusBars: spec.statusBars ?? 1,
               });
               // Auf der niedrigen Bühne (844 × 300) dürfen das Leuteband und die Laufleiste fehlen: HudRoot legt sie dann über die Zonen (G1 #1966, G3 #1968).
-              const problems = layoutProblems(result, probe.width, probe.height, probe.safe, probe.height <= 300 ? wanted.filter((w) => w !== 'people' && w !== 'run') : wanted);
+              // Die Infokarte (G4 #1969) ist eine Zusatzanzeige: auf dem Handy quer, der kleinsten Bühne (360 × 640) und bei 200 % Schrift darf sie fehlen, `HudRoot` legt sie dann tief über die Zonen.
+              const tight = probe.form === 'phone-landscape' || (probe.width <= 360 && probe.height <= 640) || fontScale >= 2;
+              const problems = layoutProblems(result, probe.width, probe.height, probe.safe, probe.height <= 300 ? wanted.filter((w) => w !== 'people' && w !== 'run' && w !== 'info') : tight ? wanted.filter((w) => w !== 'info') : wanted);
               if (probe.touch && thumbs) problems.push(...thumbProblems(result, probe.width, probe.height, probe.safe, touchButtons));
               if (problems.length > 0) fail(`${problems[0]} (Schrift ${fontScale * 100} %, Größe ${prefs.size}${prefs.leftHanded ? ', Linkshänder' : ''})`);
             }

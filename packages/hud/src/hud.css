@@ -126,6 +126,37 @@
   min-width: 0;
 }
 
+.hud-hotbar-nameline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Werkzeug in der Hand (G4 #1969): Symbol und Zustandsbalken rechts neben dem Namen. */
+.hud-hotbar-held {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 1.35em;
+  padding: 0 0.5em;
+  border-radius: 999px;
+  background: var(--hud-panel);
+}
+
+.hud-hotbar-held .hud-icon {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.hud-held-meter {
+  position: static;
+  width: 2.6em;
+  height: 0.5em;
+}
+
 .hud-hotbar-name {
   min-height: 1.35em;
   max-width: 100%;
@@ -1690,4 +1721,159 @@
   width: min(320px, calc(100% - 24px));
   height: 34px;
   z-index: 2;
+}
+
+/* Zustandsbalken am Platz (G4 #1969): Stufen statt Farbverlauf, unten im Platz; volle Stufen = wie neu. */
+.hud-slot-meter {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 4px;
+  display: flex;
+  gap: 2px;
+  height: 5px;
+  pointer-events: none;
+}
+
+.hud-slot-meter > span {
+  flex: 1 1 0;
+  border-radius: 2px;
+  border: 1px solid var(--color-ink, #1f2a33);
+  box-sizing: border-box;
+}
+
+.hud-slot-meter .hud-meter-on {
+  background: var(--hud-accent, #2f6c3d);
+}
+
+.hud-slot-meter .hud-meter-off {
+  background: transparent;
+  opacity: 0.55;
+}
+
+/* Infokarte (G4 #1969): Anzeige zu dem, was man anschaut; nimmt keine Eingabe. */
+.hud-zone-info {
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+
+.hud-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  max-height: 100%;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 2px solid var(--hud-line, #d5c8b1);
+  border-radius: var(--hud-radius, 10px);
+  background: color-mix(in srgb, var(--color-surface, #fffaf0) 92%, transparent);
+  color: var(--color-text, #2b2118);
+  overflow: hidden;
+  pointer-events: none;
+  box-sizing: border-box;
+  line-height: 1.2;
+}
+
+.hud-info-blocked {
+  border-style: dashed;
+  border-color: var(--color-danger, #a8402a);
+}
+
+.hud-info-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.hud-info-icon {
+  flex: none;
+  display: inline-flex;
+  width: 1.6em;
+  height: 1.6em;
+}
+
+.hud-info-icon .hud-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.hud-info-titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hud-info-title {
+  font-weight: 800;
+  font-size: 0.95em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-info-kind {
+  font-size: 0.72em;
+  opacity: 0.8;
+}
+
+.hud-info-rows {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 0.82em;
+}
+
+.hud-info-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hud-info-row dt {
+  opacity: 0.8;
+  flex: none;
+}
+
+.hud-info-row dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-info-why,
+.hud-info-ok {
+  margin: 0;
+  font-size: 0.8em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hud-info-why strong {
+  color: var(--color-danger, #a8402a);
+}
+
+.hud-zone-info-over {
+  position: absolute;
+  left: 50%;
+  bottom: 34%;
+  width: min(232px, 70%);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.hud-root[data-hud-form='phone-landscape'] .hud-zone-info-over {
+  left: 14px;
+  top: 30%;
+  bottom: auto;
+  width: 200px;
+  transform: none;
 }

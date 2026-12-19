@@ -6,6 +6,7 @@ import {
   EventFeed,
   GoalChip,
   Hotbar,
+  InfoCard,
   HudActionButton,
   HudRoot,
   KeyLegend,
@@ -29,6 +30,7 @@ import {
   legendEntries,
   resolveHotbar,
   runCraftQueue,
+  wearMeter,
   type Containers,
   type CraftQueue,
   type HudIntent,
@@ -323,6 +325,34 @@ export default function GalleryHud() {
                 weather={i === 2 ? { id: 'rain', label: 'Regen' } : i === 3 ? { id: 'snow', label: 'Schnee' } : i === 1 ? { id: 'cloudy', label: 'Wolken' } : null}
                 note={i === 0 ? 'Dorf 1 · 12/32' : null}
                 {...(i === 0 ? { onHome: () => feed.push('Zurück an meinen Platz') } : {})}
+              />
+            </div>
+          ))}
+        </div>
+      </KnsSection>
+      <KnsSection title="InfoCard" hint="Infokarte zu dem, was man anschaut: Name mit Art, bis zu drei Angaben und – wenn etwas nicht geht – die Sperrgründe mit dem Wort „Geht nicht“ (G4). Nur Anzeige.">
+        <div className="flex flex-wrap gap-3 p-4" data-gallery-info-card="">
+          <div style={{ width: 260 }}>
+            <InfoCard card={{ id: 'g1', kind: 'object', title: 'Dorfbrunnen', subtitle: 'Bauen · Natur', rows: [{ label: 'Größe', value: '2×2 Felder' }, { label: 'Kosten', value: '3 Sterne' }, { label: 'Deine Sterne', value: '10' }], ok: 'Passt hier.' }} />
+          </div>
+          <div style={{ width: 260 }}>
+            <InfoCard card={{ id: 'g2', kind: 'object', title: 'Brezel-Denkmal', subtitle: 'Bauen · Deko', rows: [{ label: 'Größe', value: '3×3 Felder' }, { label: 'Kosten', value: '8 Sterne' }], blocked: ['Das Feld ist schon belegt.', 'Es fehlen 5 Sterne.'] }} />
+          </div>
+          <div style={{ width: 260 }}>
+            <InfoCard card={{ id: 'g3', kind: 'person', title: 'Meisterin Maja', rows: [{ label: 'Arbeit', value: 'Bäckerin' }] }} />
+          </div>
+        </div>
+      </KnsSection>
+      <KnsSection title="Abnutzungsbalken" hint="Zustand eines Werkzeugs in Stufen: volle Stufen heißen wie neu, das Wort der Stufe steht im Vorlesetext (G4). Nichts zerbricht, die Werkbank macht es kostenlos wie neu.">
+        <div className="flex flex-wrap gap-3 p-4" data-gallery-wear="">
+          {[0, 1, 2, 3].map((stage) => (
+            <div key={stage} style={{ width: 220 }}>
+              <Hotbar
+                slots={[]}
+                selected={0}
+                onSelect={() => undefined}
+                label="Werkzeug"
+                held={{ label: 'Axt Stein', icon: { kind: 'swatch', color: '#8e949b' }, meter: wearMeter(stage, ['wie neu', 'gebraucht', 'abgenutzt', 'braucht Pflege']) }}
               />
             </div>
           ))}
