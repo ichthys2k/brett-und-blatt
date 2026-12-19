@@ -2337,6 +2337,12 @@ const BOARD_MESSAGE_BURST = 20;
 const BOARD_MESSAGE_PER_SECOND = 2;
 const BOARD_PUSH_BURST = 3;
 const BOARD_PUSH_PER_SECOND = 1 / 20;
+/** Zusätzlich je Absenderadresse (Hash): viele Verbindungen mit Wegwerf-Kennungen teilen sich einen Eimer (SRV-B-10). */
+const BOARD_SOURCE_BURST = 60;
+const BOARD_SOURCE_PER_SECOND = 5;
+/** Höchstens so viele Brett-Verbindungen je Absenderadresse zugleich. */
+const BOARD_SOURCE_MAX_SOCKETS = 12;
+const boardSourceBudgets = new Map<string, MessageBudget>();
 const boardBudgets = new WeakMap<WebSocket, { messages: MessageBudget; push: MessageBudget }>();
 
 function boardAttachment(ws: WebSocket): BoardAttachment | null {
@@ -2551,6 +2557,9 @@ export class LobbyRegistry extends DurableObject<Env> {
     this.ctx.acceptWebSocket(server);
     if (request && new URL(request.url).pathname === '/brett') {
       const source = await boardSourceId(request);
+      if (source && this.ctx.getWebSockets().filter((ws) => boardAttachment(ws)?.source === source).length >= BOARD_SOURCE_MAX_SOCKETS) {
+        return new Response('Zu viele Verbindungen', { status: 429 });
+      }
       server.serializeAttachment({ kind: 'board', owner: null, token: null, ...(source ? { source } : {}) } satisfies BoardAttachment);
       this.sendTo(server, this.boardMessage(null));
       return new Response(null, { status: 101, webSocket: client });
@@ -2571,6 +2580,15 @@ export class LobbyRegistry extends DurableObject<Env> {
     let budgets = boardBudgets.get(ws);
     if (!budgets) boardBudgets.set(ws, (budgets = { messages: new MessageBudget(now, BOARD_MESSAGE_BURST, BOARD_MESSAGE_PER_SECOND), push: new MessageBudget(now, BOARD_PUSH_BURST, BOARD_PUSH_PER_SECOND) }));
     if (!budgets.messages.take(now)) return this.sendTo(ws, JSON.stringify({ type: 'boardError', error: 'rate' } satisfies BoardServerMessage));
+    if (attachment.source) {
+      let shared = boardSourceBudgets.get(attachment.source);
+      if (!shared) {
+        // Karte klein halten: volle Eimer sind von neuen nicht zu unterscheiden.
+        if (boardSourceBudgets.size > 500) boardSourceBudgets.clear();
+        boardSourceBudgets.set(attachment.source, (shared = new MessageBudget(now, BOARD_SOURCE_BURST, BOARD_SOURCE_PER_SECOND)));
+      }
+      if (!shared.take(now)) return this.sendTo(ws, JSON.stringify({ type: 'boardError', error: 'rate' } satisfies BoardServerMessage));
+    }
     if (msg.type === 'hello') {
       const owner = await boardOwnerId(msg.token);
       // Eine Verbindung gehört einer Person: mit neuer Kennung auf derselben Verbindung wäre jede Nachricht ein neuer Teilnehmer.

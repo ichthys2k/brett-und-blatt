@@ -1,4 +1,4 @@
-import { cleanAvatar, cleanName } from './names';
+import { cleanAvatar, cleanPersonName } from './names';
 import { parsePushSubscription, type ParsePushOptions, type PushSubscriptionData } from './push';
 
 /**
@@ -7,7 +7,7 @@ import { parsePushSubscription, type ParsePushOptions, type PushSubscriptionData
  * im Verzeichnis (`LobbyRegistry`) und legt bei einem Treffer den Raum an.
  *
  * **Kein freier Text:** Ein Zettel besteht aus Auswahllisten (Spiele, Spielerzahl, Stimmung); nur Name und Bild kommen
- * aus dem Profil und laufen durch denselben Filter wie überall (`cleanName`).
+ * aus dem Profil und laufen durch denselben Filter wie überall (`cleanPersonName`).
  */
 
 /** So lange hängt ein Zettel, wenn niemand ihn verlängert. */
@@ -22,6 +22,10 @@ export const SEEK_MAX_NOTES = 200;
 export const SEEK_MAX_NOTES_PER_SOURCE = 5;
 /** Höchstens so viele Wunschspiele je Zettel. */
 export const SEEK_MAX_GAMES = 3;
+/** Höchstens so viele Zustimmende je Zettel (SRV-C-2): mit Wegwerf-Kennungen füllt sich sonst das Speicherobjekt. */
+export const SEEK_MAX_VOTERS_PER_NOTE = 30;
+/** Höchstens so viele Namen von Zustimmenden im ganzen Brett (SRV-C-2). */
+export const SEEK_MAX_NAMES = 600;
 /** „Bin dabei“ höchstens so oft je Minute und Person. */
 export const SEEK_VOTES_PER_MINUTE = 5;
 /** Ein neuer Zettel frühestens so lange nach dem letzten Versuch. */
@@ -208,7 +212,7 @@ export class SeekingBoard {
     const fail = (error: SeekError): SeekResult => ({ ok: false, error, matches: [] });
     if (now - (this.lastPost.get(owner) ?? -Infinity) < SEEK_POST_GAP_MS) return fail('rate');
     this.rememberPost(owner, now);
-    const name = cleanName(input.name);
+    const name = cleanPersonName(input.name);
     if (!name) return fail('name');
     const games = [...new Set(input.games)];
     if (games.length > SEEK_MAX_GAMES) return fail('games');
@@ -247,7 +251,7 @@ export class SeekingBoard {
     const fail = (error: SeekError): SeekResult => ({ ok: false, error, matches: [] });
     if (now - (this.lastPost.get(owner) ?? -Infinity) < SEEK_POST_GAP_MS) return fail('rate');
     this.rememberPost(owner, now);
-    const name = cleanName(input.name);
+    const name = cleanPersonName(input.name);
     if (!name) return fail('name');
     const room = this.deps.room(input.code);
     if (!room) return fail('room');
@@ -285,7 +289,7 @@ export class SeekingBoard {
     const fail = (error: SeekError): SeekResult => ({ ok: false, error, matches: [] });
     if (now - (this.lastPost.get(owner) ?? -Infinity) < SEEK_POST_GAP_MS) return fail('rate');
     this.rememberPost(owner, now);
-    const name = cleanName(input.name);
+    const name = cleanPersonName(input.name);
     if (!name) return fail('name');
     if (!(SEEK_SEATS as readonly string[]).includes(input.seats)) return fail('seats');
     if (!(SEEK_MOODS as readonly string[]).includes(input.mood)) return fail('mood');
@@ -345,12 +349,16 @@ export class SeekingBoard {
     if (note.room !== undefined || note.party !== undefined) return { ok: false, error: 'room', matches: [] };
     if (!note.games.includes(gameId)) return { ok: false, error: 'games', matches: [] };
     const now = this.deps.now();
+    const already = Object.values(note.votes).some((ids) => ids.includes(voter));
+    if (!already && (Object.values(note.votes).reduce((sum, ids) => sum + new Set(ids).size, 0) >= SEEK_MAX_VOTERS_PER_NOTE || (!(voter in this.names) && Object.keys(this.names).length >= SEEK_MAX_NAMES))) return { ok: false, error: 'busy', matches: [] };
     const times = (this.voteTimes.get(voter) ?? []).filter((t) => now - t < 60_000);
     if (times.length >= SEEK_VOTES_PER_MINUTE) return { ok: false, error: 'rate', matches: [] };
     this.voteTimes.set(voter, [...times, now]);
+    // Die Karte der Stimmzeiten wächst sonst mit jeder Wegwerf-Kennung (SRV-C-2).
+    if (this.voteTimes.size > 500) for (const [key, list] of this.voteTimes) if (list.every((t) => now - t >= 60_000)) this.voteTimes.delete(key);
     this.removeVote(note, voter);
     (note.votes[gameId] ??= []).push(voter);
-    this.names[voter] = cleanName(voterName) ?? 'Jemand';
+    this.names[voter] = cleanPersonName(voterName) ?? 'Jemand';
     this.maybePropose(note);
     return { ok: true, matches: [] };
   }
