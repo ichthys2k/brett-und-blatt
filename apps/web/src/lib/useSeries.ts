@@ -2,6 +2,7 @@ import type { SeriesView } from '@brett-und-blatt/online';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { paths } from './router';
 import { fetchSeries, rememberSeries, takeSeriesLeadership } from './seriesServer';
+import { pollWhileVisible } from './pollVisible';
 
 /** Die Rangliste aktualisiert sich von selbst, solange die Seite offen ist. */
 const REFRESH_MS = 30_000;
@@ -33,13 +34,7 @@ export function useSeries(code: string, leader?: string): { view: SeriesState; t
   }, [leader, code, load]);
   useEffect(() => {
     void load();
-    const timer = window.setInterval(() => void load(), REFRESH_MS);
-    const onVisible = () => document.visibilityState === 'visible' && void load();
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
+    return pollWhileVisible(() => void load(), REFRESH_MS);
   }, [load]);
   return { view, takeError, load };
 }

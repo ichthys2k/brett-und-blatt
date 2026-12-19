@@ -1975,3 +1975,4 @@ Kleinere Punkte zu vorhandenen Spielen (Go-Fernpartie, SGF-Import, Domino-Spinne
 
 - 19.12.2026: Dorf-Kleinigkeiten: Ereignisband unten wächst nach oben (Hinweis mit Knöpfen deckt die Tastenleiste nicht mehr zu, `packages/hud`), zwei Bühnenlichter (Laternen) am Podest der Figurenbühne.
 - 19.12.2026: Dorf-Handel (Entscheidung Cornelius: Händler an den Ständen, kein Tausch unter Spielern): Die sechs Marktstände öffnen den Figurenladen (Kauf mit Backzeit zu festen Preisen); Texte und Knopf nennen das jetzt (`apps/web/src/lib/dorfMarkt.ts`).
+- 19.12.2026 (#Cloudflare-Limit): Abfragen im Takt laufen über `apps/web/src/lib/pollVisible.ts` (nur bei sichtbarer Seite): Klasse 20 s, Klassendorf 30 s, Dorf 30 s, Klassenziele 120 s, Serie 30 s, Freunde 45 s, Stillarbeit 90 s.

@@ -3,11 +3,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { buildClassCard, classAct, forgetClass, markCardSent, noteClassSubtraction, rememberClass } from './classes';
 import { offerAccountOnOnlineUse } from './playerPass';
 import { feedClassView } from './questSources';
+import { pollWhileVisible } from './pollVisible';
 
 export type ClassApply = (action: string, extra?: Record<string, unknown>) => Promise<ClassView | undefined>;
 
 /**
- * Eine Klasse laden und steuern (#150, #648): alle 10 s neu, Aktionen über `apply`, die eigene Klassenkarte wird
+ * Eine Klasse laden und steuern (#150, #648): alle 20 s neu, nur bei sichtbarer Seite, Aktionen über `apply`, die eigene Klassenkarte wird
  * nachgeführt. Aus `screens/Classes.tsx` herausgelöst; klassische Seite und Konsole nutzen denselben Hook.
  */
 export function useClass(code: string) {
@@ -59,10 +60,10 @@ export function useClass(code: string) {
   useEffect(() => {
     alive.current = true;
     void apply('view');
-    const timer = window.setInterval(() => void apply('view'), 10_000);
+    const stop = pollWhileVisible(() => void apply('view'), 20_000);
     return () => {
       alive.current = false;
-      window.clearInterval(timer);
+      stop();
     };
   }, [apply]);
 
