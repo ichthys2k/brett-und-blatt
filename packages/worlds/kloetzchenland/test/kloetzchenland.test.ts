@@ -179,12 +179,13 @@ describe('Landschaften: Generator-Version im Dokument und im Netz (3.F, #1847)',
     expect(mergeKloetzchenSnapshot(host, { ...old, rev: 5 }).gen).toBeUndefined();
   });
 
-  it('der Schalter gilt nur über Adresse oder Gerätewert', () => {
-    expect(landschaftenEnabled('', null)).toBe(false);
+  it('der Schalter ist standardmäßig an und geht über Adresse oder Gerätewert aus', () => {
+    expect(landschaftenEnabled('', null)).toBe(true);
     expect(landschaftenEnabled('?landschaften=1', null)).toBe(true);
     expect(landschaftenEnabled('#/welt/kloetzchenland?landschaften=1', null)).toBe(true);
     expect(landschaftenEnabled('?landschaften=0', '1')).toBe(false);
     expect(landschaftenEnabled('', '1')).toBe(true);
+    expect(landschaftenEnabled('', '0')).toBe(false);
   });
 });
 

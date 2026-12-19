@@ -33,3 +33,17 @@ export function classProgressCsv(className: string, members: readonly CsvMember[
   }
   return BOM + rows.join('\r\n') + '\r\n';
 }
+
+/** Je Kind und Klassenaufgabe eine Zeile: richtige Antworten seit Freischaltung, Ziel und ob es erreicht ist (#1902). */
+export function classTaskCsv(className: string, members: readonly CsvMember[], tasks: readonly { id: string; title: string; count?: number }[]): string {
+  const rows: string[] = [line(['Klasse', 'Kind', 'Aufgabe', 'Richtige Antworten', 'Ziel', 'Erreicht'])];
+  for (const m of [...members].sort((a, b) => a.name.localeCompare(b.name, 'de'))) {
+    if (!m.data?.tasks) continue;
+    for (const task of tasks) {
+      const entry = m.data.tasks.find(([id]) => id === task.id);
+      if (!entry) continue;
+      rows.push(line([className, m.name, task.title, entry[1], task.count ?? '', task.count ? (entry[1] >= task.count ? 'ja' : 'nein') : '']));
+    }
+  }
+  return BOM + rows.join('\r\n') + '\r\n';
+}
