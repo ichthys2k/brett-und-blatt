@@ -7,9 +7,9 @@
  */
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshBasicMaterial, Quaternion, Vector3, type Group } from 'three';
+import { BufferAttribute, BufferGeometry, DoubleSide, Matrix4, Mesh, MeshBasicMaterial, Quaternion, Vector3, type Group } from 'three';
 import type { ResolvedSlot } from '../light/actions';
-import { HAND_LIFT_BELOW_HEAD, facingDot, fanSlots, newPalmGesture, palmNormal, stepPalmGesture } from '../light/handFan';
+import { HAND_LIFT_BELOW_HEAD, facingDot, fanSlots, forearmPanelFrame, type ForearmAnchor, newPalmGesture, palmNormal, stepPalmGesture } from '../light/handFan';
 import type { HudPanel3D as HudPanel3DSpec } from '../light/layout';
 import { XR_FOLLOW, needsFollow, panelPose, type HeadPose, type PanelPose } from '../light/panels';
 import { headPoseOf, useXrPointerHub } from './HudPanel3D';
@@ -37,6 +37,11 @@ export interface HandBarProps {
   /** Farbe je Gegenstand (Farbfeld der Symbolschrift). */
   colorOf?: (slot: ResolvedSlot) => string | null;
   hideCounts?: boolean;
+  /**
+   * Unterarm der Haltehand (Ellbogen und Handgelenk im Raum der Szene), wenn die Welt eigene Arme zeigt: dann hängt die
+   * Leiste am Unterarm statt über dem Controller. `null` oder fehlend: wie bisher über der Hand.
+   */
+  forearm?: (() => ForearmAnchor | null) | null;
 }
 
 const CELL = 112;
@@ -87,10 +92,10 @@ function buildGeometry(quads: readonly Quad[], uvRects: readonly [number, number
   return g;
 }
 
-const tmp = { hand: new Vector3(), up: new Vector3(), head: new Vector3(), quat: new Quaternion() };
+const tmp = { hand: new Vector3(), up: new Vector3(), head: new Vector3(), quat: new Quaternion(), basis: new Matrix4(), bx: new Vector3(), by: new Vector3(), bz: new Vector3() };
 
 /** Leiste als Handfächer bzw. an der Tischkante. */
-export function HandBar({ slots, selected, onSelect, buttons = [], onButton, handPanel, edgePanel, holdHand = 'left', colorOf, hideCounts }: HandBarProps) {
+export function HandBar({ slots, selected, onSelect, buttons = [], onButton, handPanel, edgePanel, holdHand = 'left', colorOf, hideCounts, forearm }: HandBarProps) {
   const hub = useXrPointerHub();
   const { camera, gl } = useThree();
   const group = useRef<Group>(null);
@@ -267,9 +272,21 @@ export function HandBar({ slots, selected, onSelect, buttons = [], onButton, han
     if (atHand) {
       g.visible = true;
       g.scale.setScalar(1);
+      edgeAnchor.current = null;
+      const arm = forearm?.() ?? null;
+      if (arm) {
+        // Am Unterarm: schwebt knapp über dem Arm und folgt ihm (nur mit dem Arm, nie mit dem Kopf).
+        const f = forearmPanelFrame(arm, [head.x, head.y, head.z]);
+        tmp.bx.set(...f.x);
+        tmp.by.set(...f.y);
+        tmp.bz.set(...f.z);
+        tmp.basis.makeBasis(tmp.bx, tmp.by, tmp.bz);
+        g.position.set(...f.position);
+        g.quaternion.setFromRotationMatrix(tmp.basis);
+        return;
+      }
       g.position.set(tmp.hand.x, tmp.hand.y + 0.1, tmp.hand.z);
       g.lookAt(tmp.head);
-      edgeAnchor.current = null;
       return;
     }
     if (!edgePanel) {

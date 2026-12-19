@@ -14,6 +14,8 @@ import { katalogEnabled, vorlagenWahl } from './vorlagenWahl';
 import { VorlagenKatalog } from './VorlagenKatalog';
 import {
   DEFAULT_FIGURE,
+  FIGURE_COLORS,
+  FIGURE_SKIN,
   figureFromSeed,
   parsePlayerFigure,
   type FigureSpec,
@@ -106,6 +108,7 @@ import {
   type WorldContextMetrics,
   type WorldNetChannelMode,
   type WorldRoomBridge,
+  WorldVrArms,
   WorldVrBridge,
   WorldVrButton,
   WorldVrTeleportMarker,
@@ -117,7 +120,7 @@ import {
   type WorldVrStore,
   VoiceMarks,
 } from '@brett-und-blatt/welt3d';
-import { DEFAULT_VR_LOCOMOTION, IDLE_TELEPORT, VR_LOCOMOTION_KEY, decayVrPulse, isTeleportAim, parseVrLocomotion, serializeVrLocomotion, stepTeleport, teleportArc, vrComfortLevel, rotateY, vrRigOffset, yawOfDirection, type TeleportAim, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, WorldMessageBudget, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
+import { DEFAULT_VR_LOCOMOTION, IDLE_TELEPORT, VR_LOCOMOTION_KEY, decayVrPulse, isTeleportAim, parseVrLocomotion, serializeVrLocomotion, vrArmLook, stepTeleport, teleportArc, vrComfortLevel, rotateY, vrRigOffset, yawOfDirection, type TeleportAim, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, WorldMessageBudget, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
@@ -3116,6 +3119,13 @@ export function KloetzchenStage({
         )}
         <WorldVrBridge store={vr} />
         <WorldVrTeleportMarker aimRef={teleportAimRef} />
+        {vrPresenting && vrEgoComfort && vrLoco.arms && xrHud?.forearms && (
+          <WorldVrArms
+            look={vrArmLook(FIGURE_SKIN[playerFigure.skin] ?? FIGURE_SKIN[1], playerFigure.top.form, FIGURE_COLORS[playerFigure.top.color] ?? FIGURE_COLORS[5])}
+            build={playerFigure.build}
+            forearmsRef={xrHud.forearms}
+          />
+        )}
         {vrPresenting && xrHud && (
           <Suspense fallback={null}>
             <XrHudLazy
@@ -4082,6 +4092,8 @@ export function KloetzchenWorldView({
 
   // VR (H3 #1806): dieselben Daten als Tafeln im Raum – Fächer an der Haltehand, Anzeige-Tafel, Beutel und Reaktionen.
   const vrStore = useMemo(() => createWorldVrStore(), []);
+  // Unterarme der eigenen VR-Arme: die Arme schreiben sie, die Palette des HUD hängt daran.
+  const vrForearmsRef = useRef<{ left?: { elbow: readonly [number, number, number]; wrist: readonly [number, number, number] } | null; right?: { elbow: readonly [number, number, number]; wrist: readonly [number, number, number] } | null }>({});
   const bagSource = kreislaufBridge ? beutelContainer : BAUKASTEN;
   const xrHud = useMemo<KloetzchenXrHud>(
     () => ({
@@ -4120,8 +4132,9 @@ export function KloetzchenWorldView({
         if (kind === 'select') onSound?.('stein-setzen');
       },
       leftHanded: hudPrefs.leftHanded,
+      forearms: vrEgoComfort && vrLoco.arms ? vrForearmsRef : null,
     }),
-    [hudMode, vrEgoComfort, hotbarSlots, selectedSlot, setSelectedSlot, kreislaufBridge, goal, feed.lines, bagSource, leiste, assignSlot, hasReactions, reactionChoices, onReactionPick, bagOpen, radialOpen, onHudAction, onSound, hudPrefs.leftHanded],
+    [vrLoco.arms, hudMode, vrEgoComfort, hotbarSlots, selectedSlot, setSelectedSlot, kreislaufBridge, goal, feed.lines, bagSource, leiste, assignSlot, hasReactions, reactionChoices, onReactionPick, bagOpen, radialOpen, onHudAction, onSound, hudPrefs.leftHanded],
   );
 
   // Zeilen, die stehen bleiben, solange der Anlass besteht: Spieltisch in der Nähe, im Wasser, Bauvorlage in der Hand.
@@ -4779,6 +4792,12 @@ export function KloetzchenWorldView({
               />
               {vrLoco.view === 'ego' && (
                 <>
+                  <KnsToggleRow
+                    label="VR: Arme zeigen"
+                    hint="Du siehst deine Arme und Hände an den Controllern, die Leiste mit den Plätzen hängt am Unterarm. Die Hand dafür stellt „Linkshänder“ im Menü der Oberfläche ein."
+                    checked={vrLoco.arms}
+                    onChange={(on) => setVrLoco({ arms: on })}
+                  />
                   <KnsToggleRow
                     label="VR: Teleportieren statt Gleiten"
                     hint="Linken Stick nach vorn halten zeigt einen Zielbogen, Loslassen setzt dich dorthin. Aus: Gleiten (Standard)."
