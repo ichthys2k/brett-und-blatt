@@ -9,10 +9,12 @@
     ".": "./src/index.ts",
     "./meta": "./src/meta.ts",
     "./karte": "./src/karte.ts",
+    "./hud": "./src/hud.ts",
     "./ui": "./src/ui/index.tsx"
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",
+    "@brett-und-blatt/hud": "workspace:*",
     "@brett-und-blatt/welt3d": "workspace:*",
     "@brett-und-blatt/world-kloetzchenland": "workspace:*"
   },

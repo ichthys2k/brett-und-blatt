@@ -508,8 +508,10 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
                 commandPages,
                 statusBars: spec.statusBars ?? 1,
               });
-              // Auf der niedrigen Bühne (844 × 300) darf das Leuteband fehlen: HudRoot legt es dann über die Knopfreihe (G1 #1966).
-              const problems = layoutProblems(result, probe.width, probe.height, probe.safe, probe.height <= 300 ? wanted.filter((w) => w !== 'people') : wanted);
+              // Auf der niedrigen Bühne (844 × 300) dürfen das Leuteband und die Laufleiste fehlen: HudRoot legt sie dann über die Zonen (G1 #1966, G3 #1968).
+              // Die Infokarte (G4 #1969) ist eine Zusatzanzeige: auf dem Handy quer, der kleinsten Bühne (360 × 640) und bei 200 % Schrift darf sie fehlen, `HudRoot` legt sie dann tief über die Zonen.
+              const tight = probe.form === 'phone-landscape' || (probe.width <= 360 && probe.height <= 640) || fontScale >= 2;
+              const problems = layoutProblems(result, probe.width, probe.height, probe.safe, probe.height <= 300 ? wanted.filter((w) => w !== 'people' && w !== 'run' && w !== 'info') : tight ? wanted.filter((w) => w !== 'info') : wanted);
               if (probe.touch && thumbs) problems.push(...thumbProblems(result, probe.width, probe.height, probe.safe, touchButtons));
               if (problems.length > 0) fail(`${problems[0]} (Schrift ${fontScale * 100} %, Größe ${prefs.size}${prefs.leftHanded ? ', Linkshänder' : ''})`);
             }
@@ -603,18 +605,26 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
       },
     },
     {
-      name: 'HUD 11: Weltmenü mit Zurück und Wahl der Knöpfe; Menüknopf oben links, Leuteband oben rechts (G1)',
+      name: 'HUD 11: Weltmenü mit Zurück und Wahl der Knöpfe; Menüknopf oben links, Leuteband oben rechts (G1), Ortsanzeige unter dem Menüknopf (G2), Laufleiste am oberen Rand und Ergebniskarte in der Mitte (G3)',
       run: () => {
         const hasButton = spec.widgets.includes('menuButton');
         if (spec.menu && !hasButton) fail('HudSpec.menu ohne Baustein menuButton');
         if (hasButton) for (const problem of worldMenuProblems(spec.menu)) fail(problem);
+        if (spec.widgets.includes('result') && !spec.widgets.includes('run')) fail('Ergebniskarte (result) braucht die Laufleiste (run): keine Ergebnisse ohne Lauf (G3)');
+        if (spec.widgets.includes('world') && !hasButton) fail('Ortsanzeige (world) braucht den Menüknopf (menuButton) darüber');
         for (const form of ['phone-portrait', 'phone-landscape', 'desktop', 'tv'] as const) {
           const layout = layoutFor(spec, form);
-          const first = (widget: 'menuButton' | 'people') => layout.places.find((p) => p.widget === widget && !p.hidden);
+          const first = (widget: 'menuButton' | 'people' | 'world' | 'run' | 'result') => layout.places.find((p) => p.widget === widget && !p.hidden);
           const menu = first('menuButton');
           if (hasButton && menu && menu.anchor !== 'top-left') fail(`${form}: Weltmenü-Knopf liegt nicht oben links (${menu.anchor})`);
           const people = first('people');
           if (spec.widgets.includes('people') && people && people.anchor !== 'top-right') fail(`${form}: Leuteband liegt nicht oben rechts (${people.anchor})`);
+          const run = first('run');
+          if (spec.widgets.includes('run') && run && !run.anchor.startsWith('top')) fail(`${form}: Laufleiste liegt nicht am oberen Rand (${run.anchor})`);
+          const result = first('result');
+          if (spec.widgets.includes('result') && result && result.anchor !== 'center') fail(`${form}: Ergebniskarte liegt nicht in der Mitte (${result.anchor})`);
+          const world = first('world');
+          if (spec.widgets.includes('world') && world && world.anchor !== 'top-left') fail(`${form}: Ortsanzeige liegt nicht oben links (${world.anchor})`);
         }
       },
     },

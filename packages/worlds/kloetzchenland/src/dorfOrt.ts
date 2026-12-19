@@ -4,8 +4,8 @@
  * Rückkehr: Wer sich an einen Tisch setzt, verlässt die Seite des Dorfs. Die Bühne merkt sich vorher, wo man stand
  * (sessionStorage, nur dieser Tab, höchstens sechs Stunden); beim Wiedereintritt steht man an derselben Stelle.
  *
- * „Zurück an meinen Platz“ (Jugendschutz, Leitplanke 3): Die Knöpfe außerhalb der Bühne (`DorfPanel` der Web-App)
- * senden `requestBackToSpawn()`, die Bühne setzt die eigene Figur an den Startpunkt (Brunnen) zurück und
+ * „Zurück an meinen Platz“ (Jugendschutz, Leitplanke 3): Der Knopf in der Ortsanzeige der Bühne (G2 #1967)
+ * sendet `requestBackToSpawn()`, die Bühne setzt die eigene Figur an den Startpunkt (Brunnen) zurück und
  * lässt damit jeden Tisch hinter sich.
  */
 

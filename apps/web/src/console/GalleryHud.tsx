@@ -6,11 +6,13 @@ import {
   EventFeed,
   GoalChip,
   Hotbar,
+  InfoCard,
   HudActionButton,
   HudRoot,
   KeyLegend,
   LayoutPicker,
   PeopleBand,
+  WorldChip,
   RadialMenu,
   RecipeBook,
   StatusBars,
@@ -28,6 +30,7 @@ import {
   legendEntries,
   resolveHotbar,
   runCraftQueue,
+  wearMeter,
   type Containers,
   type CraftQueue,
   type HudIntent,
@@ -310,6 +313,49 @@ export default function GalleryHud() {
             onReport={(id) => feed.push(`${id} gemeldet`)}
             actions={[{ id: 'party', label: 'Party öffnen', onSelect: () => feed.push('Party öffnen') }]}
           />
+        </div>
+      </KnsSection>
+      <KnsSection title="WorldChip" hint="Ortsanzeige oben links unter dem Menüknopf: Ortsname, Tageszeit und Wetter je als Symbol und Wort, optional ein Hinweis und der Knopf „Zurück an meinen Platz“ (G2).">
+        <div className="flex flex-wrap gap-3 p-4" data-gallery-world-chip="">
+          {(['morning', 'day', 'evening', 'night'] as const).map((id, i) => (
+            <div key={id} style={{ width: 240, height: 56 }}>
+              <WorldChip
+                place={['Brunnen', 'Marktplatz', 'Taverne', 'Schwarzes Brett'][i]!}
+                daypart={{ id, label: ['Morgen', 'Tag', 'Abend', 'Nacht'][i]! }}
+                weather={i === 2 ? { id: 'rain', label: 'Regen' } : i === 3 ? { id: 'snow', label: 'Schnee' } : i === 1 ? { id: 'cloudy', label: 'Wolken' } : null}
+                note={i === 0 ? 'Dorf 1 · 12/32' : null}
+                {...(i === 0 ? { onHome: () => feed.push('Zurück an meinen Platz') } : {})}
+              />
+            </div>
+          ))}
+        </div>
+      </KnsSection>
+      <KnsSection title="InfoCard" hint="Infokarte zu dem, was man anschaut: Name mit Art, bis zu drei Angaben und – wenn etwas nicht geht – die Sperrgründe mit dem Wort „Geht nicht“ (G4). Nur Anzeige.">
+        <div className="flex flex-wrap gap-3 p-4" data-gallery-info-card="">
+          <div style={{ width: 260 }}>
+            <InfoCard card={{ id: 'g1', kind: 'object', title: 'Dorfbrunnen', subtitle: 'Bauen · Natur', rows: [{ label: 'Größe', value: '2×2 Felder' }, { label: 'Kosten', value: '3 Sterne' }, { label: 'Deine Sterne', value: '10' }], ok: 'Passt hier.' }} />
+          </div>
+          <div style={{ width: 260 }}>
+            <InfoCard card={{ id: 'g2', kind: 'object', title: 'Brezel-Denkmal', subtitle: 'Bauen · Deko', rows: [{ label: 'Größe', value: '3×3 Felder' }, { label: 'Kosten', value: '8 Sterne' }], blocked: ['Das Feld ist schon belegt.', 'Es fehlen 5 Sterne.'] }} />
+          </div>
+          <div style={{ width: 260 }}>
+            <InfoCard card={{ id: 'g3', kind: 'person', title: 'Meisterin Maja', rows: [{ label: 'Arbeit', value: 'Bäckerin' }] }} />
+          </div>
+        </div>
+      </KnsSection>
+      <KnsSection title="Abnutzungsbalken" hint="Zustand eines Werkzeugs in Stufen: volle Stufen heißen wie neu, das Wort der Stufe steht im Vorlesetext (G4). Nichts zerbricht, die Werkbank macht es kostenlos wie neu.">
+        <div className="flex flex-wrap gap-3 p-4" data-gallery-wear="">
+          {[0, 1, 2, 3].map((stage) => (
+            <div key={stage} style={{ width: 220 }}>
+              <Hotbar
+                slots={[]}
+                selected={0}
+                onSelect={() => undefined}
+                label="Werkzeug"
+                held={{ label: 'Axt Stein', icon: { kind: 'swatch', color: '#8e949b' }, meter: wearMeter(stage, ['wie neu', 'gebraucht', 'abgenutzt', 'braucht Pflege']) }}
+              />
+            </div>
+          ))}
         </div>
       </KnsSection>
       <Suspense fallback={null}>

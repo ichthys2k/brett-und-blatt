@@ -4860,20 +4860,7 @@
   text-decoration: none;
 }
 
-/* Öffentliches Dorf (#1837): Füllstand und Leute-Liste rechts unter der Kopfleiste der Welt. */
-.kns-dorf-panel {
-  position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 9.5rem);
-  right: 0.5rem;
-  z-index: 30;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  border-radius: 0.75rem;
-  background: color-mix(in srgb, Canvas 88%, transparent);
-  gap: 0.25rem;
-  max-width: min(92vw, 24rem);
-}
+/* Dorf (#1837, G2 #1967): Fenster auf Abruf (Schwarzes Brett, Heute im Dorf); Füllstand und Zurück stehen in der Ortsanzeige der Welt. */
 .kns-dorf-list {
   list-style: none;
   margin: 0;
@@ -4887,11 +4874,11 @@
   background: color-mix(in srgb, Canvas 92%, transparent);
   color: CanvasText;
 }
-.kns-dorf-bubble {
-  padding: 0.5rem;
-  border-radius: 0.75rem;
-  background: color-mix(in srgb, Canvas 92%, transparent);
-  color: CanvasText;
+/* Im Fenster braucht die Liste keinen eigenen Untergrund und keine eigene Höhe. */
+.kns-dorf-fenster .kns-dorf-list {
+  padding: 0;
+  max-height: none;
+  background: none;
 }
 .kns-dorf-hint {
   margin: 0.25rem 0 0;

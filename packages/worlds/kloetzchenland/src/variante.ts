@@ -1,3 +1,4 @@
+import type { HudSpec } from '@brett-und-blatt/hud/light';
 import { DORF_TISCHE, type DorfPlace, type DorfTisch } from './dorfTische';
 import { KLOETZCHEN_ORTE } from './orte';
 import { DEFAULT_KLOETZCHEN_SEED, KLOETZCHEN_STORAGE_KEY } from './storage';
@@ -41,6 +42,15 @@ export interface KloetzchenVariant {
   tableRooms?: boolean;
   /** Kennt die Schutzblase (#1837): wirkt nur in einem öffentlichen Raum (`room.dorf`) und mit eingeschaltetem Gerätewert. */
   schutzblase?: boolean;
+  /** Eigene HUD-Belegung (G2 #1967, z. B. das Dorf ohne Leiste, Beutel und Bauen); fehlt sie, gilt `KLOETZCHEN_HUD`. */
+  hud?: HudSpec;
+  /** Ausschnitt der Minikarte in Blöcken (G2 #1967); ohne Angabe keine Minikarte. */
+  mapBounds?: { minX: number; maxX: number; minZ: number; maxZ: number };
+  /**
+   * Minikarte rund um die eigene Lage statt eines festen Ausschnitts (G4 #1969): Halbmesser in Blöcken; die große Karte zeigt
+   * den dreifachen Ausschnitt. Für Welten ohne feste Grenzen (Klötzchenland); `mapBounds` hat Vorrang.
+   */
+  mapRadius?: number;
 }
 
 export const KLOETZCHEN_VARIANT: KloetzchenVariant = {
@@ -58,6 +68,7 @@ export const KLOETZCHEN_VARIANT: KloetzchenVariant = {
   ],
   tables: DORF_TISCHE,
   places: KLOETZCHEN_ORTE,
+  mapRadius: 40,
   resetTitle: 'Klötzchenland zurücksetzen?',
   resetText: 'Dadurch werden alle gesetzten und abgebauten Blöcke auf die Startlandschaft zurückgesetzt.',
 };

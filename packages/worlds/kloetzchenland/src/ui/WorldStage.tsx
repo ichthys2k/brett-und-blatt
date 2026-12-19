@@ -6,7 +6,8 @@
  */
 import { createPushSender, detectPushHits, tickPushSender, type PushEvent, type PushNeighbor } from '@brett-und-blatt/physik3d/push';
 import { nearestPlace, tablesEnabled, type DorfPlaceInfo, type DorfPortal } from '../dorfTische';
-import { clearReturnSpot, onBackToSpawn, peekReturnSpot, saveReturnSpot } from '../dorfOrt';
+import { KARTEN_RASTER, himmelsrichtung, imAusschnitt, kartenAusschnitt, naechsterKartenOrt, type KartenOrt } from '../wegpunkt';
+import { clearReturnSpot, onBackToSpawn, peekReturnSpot, requestBackToSpawn, saveReturnSpot } from '../dorfOrt';
 import { bubbleBlocksPush, bubbleDistance, bubbleOpacity, getBubblePref, inBubble, subscribeBubblePref } from '../schutzblase';
 import { KLOETZCHEN_VARIANT, lobbyBuildEnabled, nearestSiteIndex, startFromSearch, type KloetzchenVariant } from '../variante';
 import { useVollbildMaus, vollbildMausEnabled } from './vollbildMaus';
@@ -31,7 +32,10 @@ import {
   HudActionButton,
   HudRoot,
   KeyLegend,
+  Minimap,
+  MinimapWindow,
   PeopleBand,
+  WorldChip,
   WorldMenu,
   type PeopleBandProps,
   type WorldMenuItem,
@@ -48,7 +52,7 @@ import {
   type FeedTone,
   type HudPlacement,
 } from '@brett-und-blatt/hud';
-import { beutelToContainer, hintFor, legendEntries, resolveHotbar, type ActionDef, type HudIntent, type IntentRefusal, type SlotRef } from '@brett-und-blatt/hud/light';
+import { beutelToContainer, daypartOfPhase, hintFor, legendEntries, resolveHotbar, wearMeter, type ActionDef, type HudIntent, type IntentRefusal, type MinimapPoint, type SlotRef, type WorldChipDaypart, type WorldChipWeather } from '@brett-und-blatt/hud/light';
 import { askConfirm, KnsButton, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
@@ -126,7 +130,7 @@ import {
   type WorldVrStore,
   VoiceMarks,
 } from '@brett-und-blatt/welt3d';
-import { DEFAULT_VR_LOCOMOTION, IDLE_TELEPORT, VR_LOCOMOTION_KEY, decayVrPulse, isTeleportAim, parseVrLocomotion, serializeVrLocomotion, vrArmLook, stepTeleport, teleportArc, vrComfortLevel, rotateY, vrRigOffset, yawOfDirection, type TeleportAim, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, WorldMessageBudget, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
+import { DEFAULT_VR_LOCOMOTION, IDLE_TELEPORT, VR_LOCOMOTION_KEY, decayVrPulse, isTeleportAim, parseVrLocomotion, serializeVrLocomotion, vrArmLook, stepTeleport, teleportArc, vrComfortLevel, rotateY, vrRigOffset, yawOfDirection, type TeleportAim, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, WorldMessageBudget, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
@@ -180,7 +184,7 @@ import {
   type KreislaufState,
 } from '../kreislauf';
 import { BEUTEL_ID, KLOETZCHEN_HUD, KLOETZCHEN_ITEMS } from '../hud';
-import { STATION_WERKBANK, TOOL_KEYS, TOOL_TIER_COLORS, needsRepair, toolParts } from '../werkzeug';
+import { STATION_WERKBANK, TOOL_KEYS, TOOL_TIER_COLORS, WEAR_LABELS, needsRepair, toolName, toolParts } from '../werkzeug';
 import { createKisteNet, KISTE_STORAGE_KEY, type KisteNet } from '../kiste';
 import { KISTE_NOTICE_FULL, applyKistenLocal, containerOfSlots, kistenKeyOf } from '../kisten';
 import { createKistenNet, type KistenAccess } from '../kistenNet';
@@ -189,7 +193,7 @@ import { MiningFx } from './miningFx';
 import { Teilchen, TEILCHEN_ABBAUEN, TEILCHEN_SETZEN } from './teilchen';
 import { WorldWetter, type WetterAnzeige } from './WorldWetter';
 import { JAHRESZEITEN_SWITCH_KEY, himmelMitJahreszeit, jahreszeitStimmung, jahreszeitenEnabled } from '../jahreszeiten';
-import { WETTER_SWITCH_KEY, WETTER_SYNC_INTERVAL_MS, WetterSync, wetterEnabled, wetterStimmung } from '../wetter';
+import { WETTER_NAMEN, WETTER_SWITCH_KEY, WETTER_SYNC_INTERVAL_MS, WetterSync, wetterEnabled, wetterStimmung, type WetterArt } from '../wetter';
 import {
   BAUWERKZEUGE_SWITCH_KEY,
   BAU_WERKZEUGE,
@@ -502,6 +506,8 @@ export interface KloetzchenStageProps {
   reaction?: WorldReaction | null;
   /** Uhr der Tageszeit; die Ansicht zeigt daraus den Tagesabschnitt in der Kopfzeile. */
   daySync?: DaySync;
+  /** Wetter der Bühne zum Mitlesen (Ortsanzeige, G2 #1967); ohne Angabe führt die Bühne ihr eigenes. */
+  wetterAnzeigeRef?: RefObject<WetterAnzeige>;
   /** Aufstellung des HUD (H2 #1805): Zonen für Sticks und Daumengruppe, Linkshänder, Größe. */
   touchPlacement?: HudPlacement | null;
   /** Daumenknöpfe des aktuellen Modus (`touchActions` aus `KLOETZCHEN_HUD`). */
@@ -1682,6 +1688,37 @@ function DayPartBadge({ daySync }: { daySync: DaySync }) {
   );
 }
 
+/** Wetter der Bühne als Baustein der Ortsanzeige: Wort aus `WETTER_NAMEN`, Art für das Symbol. */
+const CHIP_WETTER: Readonly<Record<WetterArt, WorldChipWeather['id']>> = { klar: 'clear', bewoelkt: 'cloudy', regen: 'rain', schnee: 'snow' };
+
+/**
+ * Ortsanzeige (G2 #1967) für Welten mit eigener HUD-Belegung (Dorf): Ort, Tageszeit (nur mit Tag-Nacht-Schalter) und Wetter
+ * (nur mit Wetter-Schalter) als Symbol und Wort, dazu „Zurück an meinen Platz“. Liest Tageszeit und Wetter alle 10 s.
+ */
+function WorldChipView({ place, dayNight, daySync, wetterRef, note, onHome }: { place: string; dayNight: boolean; daySync: DaySync; wetterRef: RefObject<WetterAnzeige> | null; note?: string | null; onHome?: () => void }) {
+  const read = (): { daypart: WorldChipDaypart | null; weather: WorldChipWeather | null } => {
+    const phase = daySync.phase(Date.now());
+    const art = wetterRef?.current?.zustand.art ?? null;
+    return {
+      daypart: dayNight ? { id: daypartOfPhase(phase), label: dayPartName(phase) } : null,
+      weather: art ? { id: CHIP_WETTER[art], label: WETTER_NAMEN[art] } : null,
+    };
+  };
+  const [state, setState] = useState(read);
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const next = read();
+      setState((cur) => (cur.daypart?.id === next.daypart?.id && cur.weather?.id === next.weather?.id ? cur : next));
+    }, 10_000);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [daySync, dayNight, wetterRef]);
+  return <WorldChip place={place} daypart={state.daypart} weather={state.weather} note={note ?? null} {...(onHome ? { onHome } : {})} />;
+}
+
+/** Namen der Zeichen auf der Minikarte des Dorfs (Vorleser und Fenster). */
+const MAP_NAMES = { item: 'Spieltische', goal: 'Orte und Tore', target: 'Wegpunkt', player: 'Mitspieler' } as const;
+
 const DEFAULT_SPAWN: readonly [number, number] = [8, 8];
 
 export function KloetzchenStage({
@@ -1727,6 +1764,7 @@ export function KloetzchenStage({
   actionTriggerRef,
   reaction = null,
   daySync: daySyncProp,
+  wetterAnzeigeRef,
   touchPlacement = null,
   touchActions,
   onTouchAction,
@@ -1779,8 +1817,9 @@ export function KloetzchenStage({
   const daySync = daySyncProp ?? ownDaySync;
   // Wetter (3.H, #1849): folgt der Raumleitung wie die Tageszeit; Teilchen-Effekte teilen sich einen Puffer.
   const wetterSync = useMemo(() => new WetterSync(), []);
-  const wetterAnzeige = useRef<WetterAnzeige>({ zustand: { art: 'klar', wolken: 0, staerke: 0, schnee: false } });
-  const wetterBinding = useMemo(() => (wetterOn ? { sync: wetterSync, anzeigeRef: wetterAnzeige, jahreszeiten: jahreszeitenOn } : null), [wetterOn, wetterSync, jahreszeitenOn]);
+  const ownWetterAnzeige = useRef<WetterAnzeige>({ zustand: { art: 'klar', wolken: 0, staerke: 0, schnee: false } });
+  const wetterAnzeige = wetterAnzeigeRef ?? ownWetterAnzeige;
+  const wetterBinding = useMemo(() => (wetterOn ? { sync: wetterSync, anzeigeRef: wetterAnzeige, jahreszeiten: jahreszeitenOn } : null), [wetterOn, wetterSync, wetterAnzeige, jahreszeitenOn]);
   const stillRef = useRef(false);
   stillRef.current = inputSuspended;
   const wetterOnRef = useRef(wetterOn);
@@ -3323,6 +3362,8 @@ export interface KloetzchenWorldViewProps {
   people?: PeopleBandProps;
   /** Weitere Einträge der Plattform für den Weltabschnitt des Weltmenüs (z. B. Welt-Plätze). */
   menuExtra?: WorldMenuItem[];
+  /** Hinweis in der zweiten Zeile der Ortsanzeige (Dorf, G2 #1967): z. B. „Dorf 1 · 12/32“ oder „Ruhe bitte“. */
+  worldNote?: string | null;
   onCreateRoom?: () => void;
   onJoinRoom?: () => void;
   onCopyRoom?: () => void;
@@ -3387,8 +3428,6 @@ const KREISLAUF_SWITCH_KEY = 'brett-und-blatt:kreislauf';
 /** Eintrag im Reaktionsrad, der das Rad „Sagen und Leute“ öffnet (#1868). */
 const SOCIAL_ITEM = 'social:open';
 
-const HOTBAR = KLOETZCHEN_HUD.hotbars[0]!;
-const actionOf = (id: string) => KLOETZCHEN_HUD.actions.find((a) => a.id === id);
 /** Ohne Spielkreislauf (`?kreislauf=0`): Baukasten mit allen setzbaren Blöcken, ohne Anzahl. */
 const BAUKASTEN_FORMEN = beutelToContainer(Object.fromEntries(LEISTE_ITEMS.map((k) => [k, 1])), KLOETZCHEN_ITEMS, { id: 'baukasten' });
 /** Ohne Schalter `?formen=1` (#1843) bleiben die Formblöcke aus Baukasten und Bastelbuch. */
@@ -3420,6 +3459,7 @@ export function KloetzchenWorldView({
   onBack,
   people: peopleBand,
   menuExtra,
+  worldNote,
   onCreateRoom,
   onJoinRoom,
   onCopyRoom,
@@ -3449,6 +3489,12 @@ export function KloetzchenWorldView({
   voice,
 }: KloetzchenWorldViewProps) {
   const variant = variantProp ?? KLOETZCHEN_VARIANT;
+  // HUD-Belegung: eine Ausprägung (z. B. das Dorf, G2 #1967) bringt ihre eigene mit; sonst die von Klötzchenland.
+  const hudSpec = variant.hud ?? KLOETZCHEN_HUD;
+  const HOTBAR = hudSpec.hotbars[0] ?? null;
+  /** Ortsanzeige statt Kopfzeilen-Ortsname und Tageszeit-Wort (G2 #1967). */
+  const chipOn = hudSpec.widgets.includes('world');
+  const actionOf = (id: string) => hudSpec.actions.find((a) => a.id === id);
   // Schutzblase (#1837): nur Ausprägungen, die sie kennen, nur in einem öffentlichen Raum, und mit dem Gerätewert.
   const bubblePref = useSyncExternalStore(subscribeBubblePref, getBubblePref, () => true);
   const bubble = variant.schutzblase === true && roomState?.room?.dorf === true && bubblePref;
@@ -3492,6 +3538,9 @@ export function KloetzchenWorldView({
   const hudModeRef = useRef(hudMode);
   hudModeRef.current = hudMode;
   const [bagOpen, setBagOpen] = useState(false);
+  // Minikarte des Dorfs (G2 #1967): große Karte und Wegpunkt.
+  const [mapOpen, setMapOpen] = useState(false);
+  const [waypoint, setWaypoint] = useState<{ x: number; z: number; name: string | null } | null>(null);
   // H2 (#1805): Radialmenü der Reaktionen, Einstellungen (Aufstellung) und Lage der Touch-Steuerung aus dem HUD.
   const [radialOpen, setRadialOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -3698,6 +3747,48 @@ export function KloetzchenWorldView({
   /** Erster Knopf des Orts, der auch auf „Tischspiel öffnen“ (T, Steuerkreuz rechts) liegt. */
   const placePrimaryRef = useRef<(() => void) | null>(null);
   const zoneName = variant.zoneAt ? variant.zoneAt(hud.pos[0], hud.pos[2]) : null;
+  // Ortsanzeige (G4 #1969): ohne eigene Zonen (Klötzchenland) nennt sie den Ort in der Nähe, sonst das Gelände (Wiese, Wald, Wüste …).
+  const docGen = genOfDoc(doc);
+  const docSeedHash = useMemo(() => hashVoxelSeed(doc.seed), [doc.seed]);
+  const biomeName = !variant.zoneAt && docGen === 2 ? VOXEL_BIOME_NAMES[biomeAt(Math.floor(hud.pos[0]), Math.floor(hud.pos[2]), docSeedHash)] : null;
+  // Minikarte (G2 #1967, G4 #1969): Tische, Orte und Tore als feste Zeichen, ich als Zeiger, der Wegpunkt als Kreuz. Feste Karten
+  // (Dorf) haben einen festen Ausschnitt, Klötzchenland zeigt einen Ausschnitt rund um die eigene Lage (die große Karte den dreifachen).
+  const mapRadius = variant.mapBounds ? null : (variant.mapRadius ?? null);
+  const mapCenterX = Math.round(hud.pos[0] / KARTEN_RASTER);
+  const mapCenterZ = Math.round(hud.pos[2] / KARTEN_RASTER);
+  const mapBounds = useMemo(
+    () => variant.mapBounds ?? (mapRadius ? kartenAusschnitt(mapCenterX * KARTEN_RASTER, mapCenterZ * KARTEN_RASTER, mapRadius) : null),
+    [variant.mapBounds, mapRadius, mapCenterX, mapCenterZ],
+  );
+  const mapBoundsBig = useMemo(
+    () => variant.mapBounds ?? (mapRadius ? kartenAusschnitt(mapCenterX * KARTEN_RASTER, mapCenterZ * KARTEN_RASTER, mapRadius * 3) : null),
+    [variant.mapBounds, mapRadius, mapCenterX, mapCenterZ],
+  );
+  const mapOrte = useMemo<readonly KartenOrt[]>(() => {
+    if (!variant.mapBounds && !mapRadius) return [];
+    const tables = variant.tableSites.map(([x, z], i): KartenOrt => ({ id: `tisch-${i}`, name: variant.tables[i]?.name ?? 'Spieltisch', x: x + 0.5, z: z + 0.5, kind: 'item' }));
+    const gates = (variant.portalSites ?? []).map(([x, z], i): KartenOrt => ({ id: `portal-${i}`, name: portals?.[i]?.name ?? 'Portal', x: x + 0.5, z: z + 0.5, kind: 'goal' }));
+    const seen = new Set<string>();
+    const places = (variant.places ?? []).flatMap((p): KartenOrt[] => {
+      if (p.id.startsWith('stand-') || seen.has(p.name)) return [];
+      seen.add(p.name);
+      return [{ id: p.id, name: p.name, x: p.at[0] + 0.5, z: p.at[1] + 0.5, kind: 'goal' }];
+    });
+    return [...tables, ...gates, ...places];
+  }, [variant, mapRadius, portals]);
+  const mapPointsAll = useMemo<readonly MinimapPoint[]>(() => {
+    if (!mapBounds) return [];
+    const out: MinimapPoint[] = mapOrte.map((o) => ({ id: o.id, kind: o.kind, x: o.x, z: o.z }));
+    if (waypoint) out.push({ id: 'wegpunkt', kind: 'target', x: waypoint.x, z: waypoint.z });
+    out.push({ id: 'ich', kind: 'self', x: hud.pos[0], z: hud.pos[2] });
+    return out;
+  }, [mapBounds, mapOrte, waypoint, hud.pos]);
+  // Nur Orte im Ausschnitt: sonst klebten sie am Kartenrand und zeigten eine falsche Lage. Ich und der Wegpunkt bleiben immer (am Rand = Richtung).
+  const clipPoints = (points: readonly MinimapPoint[], bounds: typeof mapBounds): MinimapPoint[] =>
+    bounds ? [...imAusschnitt(points.filter((p) => p.kind !== 'self' && p.kind !== 'target'), bounds), ...points.filter((p) => p.kind === 'self' || p.kind === 'target')] : [];
+  const mapPoints = useMemo(() => clipPoints(mapPointsAll, mapBounds), [mapPointsAll, mapBounds]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mapPointsBig = useMemo(() => clipPoints(mapPointsAll, mapBoundsBig), [mapPointsAll, mapBoundsBig]); // eslint-disable-line react-hooks/exhaustive-deps
+  const wetterRef = useRef<WetterAnzeige>({ zustand: { art: 'klar', wolken: 0, staerke: 0, schnee: false } });
   const tableGameRef = useRef(tableGame);
   tableGameRef.current = tableGame;
   const onOpenGameRef = useRef(onOpenGame);
@@ -3887,9 +3978,32 @@ export function KloetzchenWorldView({
   // --- HUD (H1 #1804): Leiste, Beutel, Modus, Ziel, Fadenkreuz und Ereignisband aus `@brett-und-blatt/hud` ---
   const placeItem: ItemKey | null = leiste[selectedSlot] ?? null;
   const placeBlockId = (placeItem ? ITEM_BLOCK[placeItem] : undefined) ?? PLACEABLE_VOXEL_BLOCKS[0]!.id;
-  const hotbarDef = useMemo(() => ({ ...HOTBAR, slots: leiste.map((item) => ({ kind: 'item' as const, item })) }), [leiste]);
+  const hotbarDef = useMemo(() => (HOTBAR ? { ...HOTBAR, slots: leiste.map((item) => ({ kind: 'item' as const, item })) } : null), [HOTBAR, leiste]);
   const beutelContainer = useMemo(() => beutelToContainer(kreislaufState.beutel, KLOETZCHEN_ITEMS, { id: BEUTEL_ID }), [kreislaufState.beutel]);
-  const hotbarSlots = useMemo(() => resolveHotbar(hotbarDef, { [BEUTEL_ID]: beutelContainer }, KLOETZCHEN_ITEMS, KLOETZCHEN_HUD.actions), [hotbarDef, beutelContainer]);
+  const hotbarSlots = useMemo(() => (hotbarDef ? resolveHotbar(hotbarDef, { [BEUTEL_ID]: beutelContainer }, KLOETZCHEN_ITEMS, hudSpec.actions) : []), [hotbarDef, beutelContainer, hudSpec.actions]);
+  // Werkzeug in der Hand mit Abnutzungsbalken (G4 #1969): das zuletzt benutzte Werkzeug, solange es im Beutel liegt. Die Schläge zählt die
+  // Bühne im Bild, deshalb liest eine gedrosselte Abfrage die Stufe (nur bei Wechsel der Stufe oder des Werkzeugs neu zeichnen).
+  const lastToolRef = useRef<ToolKey | null>(null);
+  const [heldView, setHeldView] = useState<{ tool: ToolKey; stage: number } | null>(null);
+  useEffect(() => {
+    if (!kreislaufBridge) return undefined;
+    const read = () => {
+      const now = kreislaufBridge.held.tool;
+      if (now) lastToolRef.current = now;
+      const tool = lastToolRef.current;
+      const state = kreislaufBridge.stateRef.current;
+      const owned = tool !== null && (state.beutel[tool] ?? 0) > 0;
+      const stage = tool ? wearStageOf(state.abnutzung[tool] ?? 0) : 0;
+      setHeldView((cur) => (!tool || !owned ? (cur ? null : cur) : cur && cur.tool === tool && cur.stage === stage ? cur : { tool, stage }));
+    };
+    read();
+    const timer = window.setInterval(read, 600);
+    return () => window.clearInterval(timer);
+  }, [kreislaufBridge]);
+  const heldTool = useMemo(
+    () => (heldView ? { label: toolName(heldView.tool), icon: KLOETZCHEN_ITEMS.find((i) => i.id === heldView.tool)?.icon ?? null, meter: wearMeter(heldView.stage, WEAR_LABELS) } : null),
+    [heldView],
+  );
   const goal = kreislaufBridge ? goalOf(kreislaufState) : null;
   const crosshairOn = cameraMode === 'first' || (cameraMode === 'vrDiorama' && vrEgoComfort);
   const touchShown = forceTouch || coarsePointer();
@@ -4199,6 +4313,7 @@ export function KloetzchenWorldView({
   const onHudAction = useCallback(
     (id: string) => {
       if (id === 'bag') setBagOpen((open) => !open);
+      else if (id === 'map') setMapOpen((open) => !open);
       else if (id === 'radial') {
         if (hasReactions) setRadialOpen((open) => !open);
       } else if (id === 'menu') setMenuOpen((open) => !open);
@@ -4234,9 +4349,9 @@ export function KloetzchenWorldView({
     },
     [toggleMode, hasReactions, rememberSpot],
   );
-  const windowOpen = bagOpen || radialOpen || menuOpen || social !== null || kisteOpenKey !== null || bauRadOpen || overlayOpen;
+  const windowOpen = bagOpen || mapOpen || radialOpen || menuOpen || social !== null || kisteOpenKey !== null || bauRadOpen || overlayOpen;
   useHudKeys({
-    spec: KLOETZCHEN_HUD,
+    spec: hudSpec,
     mode: hudMode,
     onSlot: (index) => {
       if (index < leiste.length) setSelectedSlot(index);
@@ -4245,7 +4360,7 @@ export function KloetzchenWorldView({
     enabled: !windowOpen,
   });
   // Controller: Y Beutel, Steuerkreuz Modus/Reaktionen/Drehen/Tisch; B, A und LB/RB bleiben in der Welt (H2 #1805).
-  useHudPad({ spec: KLOETZCHEN_HUD, mode: hudMode, onAction: onHudAction, enabled: !windowOpen });
+  useHudPad({ spec: hudSpec, mode: hudMode, onAction: onHudAction, enabled: !windowOpen });
 
   // Fenster offen: Mausfang lösen (Abschnitt 3.3), die Welt läuft dahinter weiter.
   useEffect(() => {
@@ -4253,10 +4368,10 @@ export function KloetzchenWorldView({
   }, [windowOpen]);
 
   const touchActions = useMemo(() => {
-    const ids = KLOETZCHEN_HUD.modes.find((m) => m.id === hudMode)?.touchActions ?? [];
+    const ids = hudSpec.modes.find((m) => m.id === hudMode)?.touchActions ?? [];
     return ids.map((id) => actionOf(id)).filter((a): a is ActionDef => Boolean(a));
   }, [hudMode]);
-  const legend = useMemo(() => legendEntries(KLOETZCHEN_HUD, hudMode, device), [hudMode, device]);
+  const legend = useMemo(() => legendEntries(hudSpec, hudMode, device), [hudMode, device]);
 
   // VR (H3 #1806): dieselben Daten als Tafeln im Raum – Fächer an der Haltehand, Anzeige-Tafel, Beutel und Reaktionen.
   const vrStore = useMemo(() => createWorldVrStore(), []);
@@ -4269,7 +4384,7 @@ export function KloetzchenWorldView({
   const bagSource = kreislaufBridge ? beutelContainer : BAUKASTEN;
   const xrHud = useMemo<KloetzchenXrHud>(
     () => ({
-      spec: KLOETZCHEN_HUD,
+      spec: hudSpec,
       mode: hudMode,
       view: vrEgoComfort ? 'ego' : 'diorama',
       hotbar: { slots: hotbarSlots, selected: selectedSlot, onSelect: setSelectedSlot, hideCounts: !kreislaufBridge },
@@ -4312,12 +4427,33 @@ export function KloetzchenWorldView({
 
   // Zeilen, die stehen bleiben, solange der Anlass besteht: Spieltisch in der Nähe, im Wasser, Bauvorlage in der Hand.
   const { pin } = feed;
+  // Wegpunkt (G2 #1967): Entfernung und Richtung als stehende Zeile; wer ankommt, löscht ihn selbst.
+  useEffect(() => {
+    if (!waypoint) {
+      pin('wegpunkt', null);
+      return;
+    }
+    const dx = waypoint.x - hud.pos[0];
+    const dz = waypoint.z - hud.pos[2];
+    const dist = Math.hypot(dx, dz);
+    if (dist < 3) {
+      pin('wegpunkt', null);
+      feed.push(`Du bist da${waypoint.name ? `: ${waypoint.name}` : ''}.`, 'success');
+      setWaypoint(null);
+      return;
+    }
+    pin('wegpunkt', {
+      text: `Wegpunkt${waypoint.name ? ` ${waypoint.name}` : ''}: ${Math.round(dist)} m nach ${himmelsrichtung(dx, dz)}`,
+      actions: [{ label: 'Entfernen', onPress: () => setWaypoint(null), data: { 'dorf-wegpunkt': 'weg' } }],
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waypoint, hud.pos, pin]);
   useEffect(() => {
     if (!tableGame || !onOpenGame) {
       pin('tisch', null);
       return;
     }
-    const key = keyHint(KLOETZCHEN_HUD, hudMode, 'tisch', device);
+    const key = keyHint(hudSpec, hudMode, 'tisch', device);
     if (roomTables) {
       // Dorf (D2): Tisch = Raum. Platz nehmen betritt die offene Runde dieses Spiels oder legt eine neue an; läuft die Partie, bleibt Zuschauen.
       const watch = tableState?.action === 'watch';
@@ -4345,7 +4481,7 @@ export function KloetzchenWorldView({
       pin('portal', null);
       return;
     }
-    const key = keyHint(KLOETZCHEN_HUD, hudMode, 'tisch', device);
+    const key = keyHint(hudSpec, hudMode, 'tisch', device);
     pin('portal', {
       text: `Portal: ${portalHere.name} (${portalHere.text})`,
       actions: [{ label: key ? `Hindurchgehen (${key})` : 'Hindurchgehen', onPress: () => { rememberSpot(); onUsePortal(portalHere.id); }, data: { 'dorf-portal': portalHere.id } }],
@@ -4359,7 +4495,7 @@ export function KloetzchenWorldView({
     }
     const info = placeInfo?.(placeHere.id) ?? null;
     const text = info?.text ?? placeHere.text ?? placeHere.name;
-    const primaryKey = placeHere.primaryKey ? keyHint(KLOETZCHEN_HUD, hudMode, 'tisch', device) : null;
+    const primaryKey = placeHere.primaryKey ? keyHint(hudSpec, hudMode, 'tisch', device) : null;
     const actions = [
       ...(placeHere.emotes ?? []).map((e) => ({ label: e.label, onPress: () => actionTriggerRef.current?.emote(e.id), data: { 'dorf-emote': e.id } })),
       ...(info?.actions ?? []).map((a, i) => ({
@@ -4378,7 +4514,7 @@ export function KloetzchenWorldView({
       pin('benutzen', null);
       return;
     }
-    const key = keyHint(KLOETZCHEN_HUD, hudMode, 'benutzen', device);
+    const key = keyHint(hudSpec, hudMode, 'benutzen', device);
     pin('benutzen', {
       text: hud.useTarget,
       actions: [{ label: key ? `Benutzen (${key})` : 'Benutzen', onPress: () => actionTriggerRef.current?.use(), data: { 'block-benutzen': '' } }],
@@ -4406,7 +4542,7 @@ export function KloetzchenWorldView({
           actions: [{ label: 'Füttern', onPress: act({ kind: 'tier', id: t.id, action: 'fuettern' }), data: { 'tier-fuettern': t.id } }, pet],
         });
       } else if (tamed.owner === youId) {
-        const rideKey = keyHint(KLOETZCHEN_HUD, hudMode, 'sitzen', device);
+        const rideKey = keyHint(hudSpec, hudMode, 'sitzen', device);
         mountTargetRef.current = !reitet && canRideKind(tamed.kind) ? t.id : null;
         pin('leben', {
           text: `${tamedName(tamed)} (${art}) ${tamed.follow ? 'folgt dir' : 'bleibt hier'}.`,
@@ -4446,7 +4582,7 @@ export function KloetzchenWorldView({
   // Sitzplatz in Reichweite: „Hinsetzen“ (L5 #1872); wer sitzt, steht bei der ersten Bewegung von selbst auf.
   const sitzNah = useMemo(() => (platzOn && !sitzt ? (actionTriggerRef.current?.sitzen.naechster(hud.pos[0], hud.pos[2]) ?? null) : null), [hud.pos, platzOn, sitzt]);
   useEffect(() => {
-    const key = keyHint(KLOETZCHEN_HUD, hudMode, 'sitzen', device);
+    const key = keyHint(hudSpec, hudMode, 'sitzen', device);
     if (reitet) {
       pin('sitzen', {
         text: `Du reitest auf deinem ${animalKindName(reitet)}.`,
@@ -4487,10 +4623,10 @@ export function KloetzchenWorldView({
     return () => pin('tafel', null);
   }, [onOpenPortal, pin, sitzt, tafelN, tafelNah]);
   useEffect(() => {
-    pin('wasser', hud.inWater ? { text: `Im Wasser – ${hintFor(KLOETZCHEN_HUD, 'jump', device, hudMode)} zum Auftauchen` } : null);
+    pin('wasser', hud.inWater ? { text: `Im Wasser – ${hintFor(hudSpec, 'jump', device, hudMode)} zum Auftauchen` } : null);
   }, [device, hud.inWater, hudMode, pin]);
   useEffect(() => {
-    const key = keyHint(KLOETZCHEN_HUD, 'bauen', 'drehen', device);
+    const key = keyHint(hudSpec, 'bauen', 'drehen', device);
     pin(
       'vorlage',
       vorlage
@@ -4511,7 +4647,7 @@ export function KloetzchenWorldView({
       pin('bauverlauf', null);
       return;
     }
-    const k = (action: string) => keyHint(KLOETZCHEN_HUD, 'werkzeuge', action, device);
+    const k = (action: string) => keyHint(hudSpec, 'werkzeuge', action, device);
     const label = (text: string, action: string) => (k(action) ? `${text} (${k(action)})` : text);
     const tool = BAU_WERKZEUGE.find((w) => w.id === bauSitzung.werkzeug)!;
     const run = (id: string) => () => bauActionRef.current(id);
@@ -4527,7 +4663,7 @@ export function KloetzchenWorldView({
           ? `Rahmen ${s.max[0] - s.min[0] + 1} × ${s.max[1] - s.min[1] + 1} × ${s.max[2] - s.min[2] + 1}`
           : bauSitzung.ecke1
             ? 'Ecke 1 gesetzt – jetzt die gegenüberliegende Ecke setzen'
-            : `Großbauen: zwei Ecken setzen (${hintFor(KLOETZCHEN_HUD, 'secondary', device, 'werkzeuge')})`;
+            : `Großbauen: zwei Ecken setzen (${hintFor(hudSpec, 'secondary', device, 'werkzeuge')})`;
     pin('bauwerkzeug', {
       text,
       actions: v
@@ -4594,7 +4730,7 @@ export function KloetzchenWorldView({
                   hint:
                     vm.mausZustand === 'bereit' || vm.mausZustand === 'fehler'
                       ? vm.mausMeldung || 'Maus frei – Klick ins Spiel fängt sie wieder.'
-                      : 'Blick mit der Maus, links abbauen, rechts setzen. Esc gibt sie frei, ein Klick ins Spiel fängt sie wieder.',
+                      : `Blick mit der Maus${chipOn ? '' : ', links abbauen, rechts setzen'}. Esc gibt sie frei, ein Klick ins Spiel fängt sie wieder.`,
                   onSelect: () => vm.toggleMaus(),
                   attrs: { 'data-maus-fangen': '', 'data-maus-zustand': vm.mausZustand },
                 },
@@ -4702,10 +4838,10 @@ export function KloetzchenWorldView({
   ];
   // Umwelt im Leuteband (G1 #1966): Tageszeit, Ort und das Band der eigenen Gruppe.
   const peopleEnv =
-    dayNight || zoneName || zusammen.group ? (
+    (!chipOn && (dayNight || zoneName)) || zusammen.group ? (
       <>
-        {dayNight && <DayPartBadge daySync={daySync} />}
-        {zoneName && (
+        {!chipOn && dayNight && <DayPartBadge daySync={daySync} />}
+        {!chipOn && zoneName && (
           <span className="kzl-zone" data-testid="kzl-zone" aria-live="polite">
             {zoneName}
           </span>
@@ -4773,6 +4909,7 @@ export function KloetzchenWorldView({
           actionTriggerRef={actionTriggerRef}
           reaction={reaction}
           daySync={daySync}
+          wetterAnzeigeRef={wetterRef}
           touchPlacement={placement}
           touchActions={touchActions}
           onTouchAction={onHudAction}
@@ -4790,7 +4927,7 @@ export function KloetzchenWorldView({
           onSocialChange={onSocialChange}
         />
         <HudRoot
-          spec={KLOETZCHEN_HUD}
+          spec={hudSpec}
           mode={hudMode}
           touch={touchShown}
           onPlaced={setPlacement}
@@ -4800,25 +4937,45 @@ export function KloetzchenWorldView({
                 slots={hotbarSlots}
                 selected={selectedSlot}
                 onSelect={setSelectedSlot}
-                label={HOTBAR.label}
+                label={HOTBAR?.label ?? ''}
                 items={KLOETZCHEN_ITEMS}
-                categories={KLOETZCHEN_HUD.categories}
+                categories={hudSpec.categories}
                 hideCounts={!kreislaufBridge}
+                held={heldTool}
               />
             ),
-            bagButton: <HudActionButton spec={KLOETZCHEN_HUD} mode={hudMode} action={actionOf('bag')} pressed={bagOpen} onPress={() => setBagOpen((open) => !open)} />,
-            modeButton: <HudActionButton spec={KLOETZCHEN_HUD} mode={hudMode} action={actionOf('mode')} label={hudMode === 'werkzeuge' ? 'Großbauen' : 'Bauen'} pressed={hudMode !== 'laufen'} onPress={toggleMode} />,
+            bagButton: <HudActionButton spec={hudSpec} mode={hudMode} action={actionOf('bag')} pressed={bagOpen} onPress={() => setBagOpen((open) => !open)} />,
+            modeButton: <HudActionButton spec={hudSpec} mode={hudMode} action={actionOf('mode')} label={hudMode === 'werkzeuge' ? 'Großbauen' : 'Bauen'} pressed={hudMode !== 'laufen'} onPress={toggleMode} />,
             goal: goal ? <GoalChip title={goal.title} lines={goal.lines} /> : null,
             crosshair: crosshairOn ? <Crosshair label={hud.aimingBlock} active={Boolean(hud.aimingBlock)} /> : null,
             feed: <EventFeed lines={feed.lines} />,
-            radialButton: hasReactions ? <HudActionButton spec={KLOETZCHEN_HUD} mode={hudMode} action={actionOf('radial')} pressed={radialOpen} onPress={() => setRadialOpen((open) => !open)} /> : null,
+            radialButton: hasReactions ? <HudActionButton spec={hudSpec} mode={hudMode} action={actionOf('radial')} pressed={radialOpen} onPress={() => setRadialOpen((open) => !open)} /> : null,
             // Weltmenü statt Kopfzeile (G1 #1966): alle früheren Kopfzeilen-Knöpfe stehen in `menuSections`.
             menuButton: <WorldMenu title={variant.name} subtitle={zoneName ?? undefined} onBack={onBack} sections={menuSections} open={menuOpen} onOpenChange={setMenuOpen} />,
+            world: chipOn ? (
+              <WorldChipView place={zoneName ?? placeHere?.name ?? biomeName ?? variant.name} dayNight={dayNight} daySync={daySync} wetterRef={wetterOn ? wetterRef : null} note={worldNote ?? null} {...(variant.tableRooms ? { onHome: () => requestBackToSpawn() } : {})} />
+            ) : null,
+            minimap: mapBounds ? <Minimap points={mapPoints} bounds={mapBounds} names={MAP_NAMES} onExpand={() => setMapOpen(true)} /> : null,
             people: <PeopleBand {...(peopleBand ?? { people: [] })} env={peopleEnv} actions={[...(peopleBand?.actions ?? []), ...(connection ? [{ id: 'sozial', label: 'Sagen und Leute', hint: 'Schnellsätze, Gesten, Gruppe', onSelect: () => setSocial('main') }] : [])]} />,
             // Im Großbauen nennen die Knöpfe im Ereignisband ihre Tasten selbst; die Tastenleiste machte dort Platz (3.E).
             keyLegend: hudMode === 'werkzeuge' ? null : <KeyLegend entries={legend} />,
           }}
         >
+          {mapOpen && mapBoundsBig && (
+            <MinimapWindow
+              title={`Karte: ${variant.name}`}
+              hint={waypoint ? 'Tippe auf die Karte, um den Wegpunkt zu verschieben.' : 'Tippe auf einen Ort oder eine Stelle: Dort setzt du einen Wegpunkt.'}
+              points={mapPointsBig}
+              bounds={mapBoundsBig}
+              names={MAP_NAMES}
+              onPick={(x, z) => {
+                const ort = naechsterKartenOrt(mapOrte, x, z);
+                setWaypoint(ort ? { x: ort.x, z: ort.z, name: ort.name } : { x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, name: null });
+                setMapOpen(false);
+              }}
+              onClose={() => setMapOpen(false)}
+            />
+          )}
           {bauRadOpen && (
             <RadialMenu
               title="Bauwerkzeuge"
@@ -4892,7 +5049,7 @@ export function KloetzchenWorldView({
           {kisteOpenKey && kisteBlockView && kreislaufBridge && (
             <ContainerWindow
               title="Kiste"
-              spec={KLOETZCHEN_HUD}
+              spec={hudSpec}
               containers={[
                 { container: beutelContainer, label: 'Beutel', emptyText: 'Beutel leer – halte Abbauen auf Bäumen und Steinen.' },
                 { container: kisteBlockView, label: 'Kiste', emptyText: kistenNet ? 'Noch leer – lege etwas für alle im Raum hinein.' : 'Noch leer – lege etwas hinein.' },
@@ -4904,7 +5061,7 @@ export function KloetzchenWorldView({
           {bagOpen && (
             <ContainerWindow
               title={kreislaufBridge ? 'Beutel' : 'Baukasten'}
-              spec={KLOETZCHEN_HUD}
+              spec={hudSpec}
               containers={[
                 kreislaufBridge
                   ? { container: beutelContainer, label: 'Beutel', emptyText: 'Beutel leer – halte Abbauen auf Bäumen und Steinen.' }
@@ -4915,7 +5072,7 @@ export function KloetzchenWorldView({
               // Im Raum gehen Züge mit der gemeinsamen Kiste an die Raumleitung (H4).
               onIntent={kisteView ? handleKisteIntent : () => undefined}
               onClose={() => setBagOpen(false)}
-              hotbar={{ slots: hotbarSlots, label: HOTBAR.label, selected: selectedSlot, onSelect: setSelectedSlot, onAssign: assignSlot, hideCounts: !kreislaufBridge }}
+              hotbar={{ slots: hotbarSlots, label: HOTBAR?.label ?? '', selected: selectedSlot, onSelect: setSelectedSlot, onAssign: assignSlot, hideCounts: !kreislaufBridge }}
               {...(kisteView
                 ? {}
                 : {
@@ -4932,10 +5089,10 @@ export function KloetzchenWorldView({
                 <>
                   <RecipeBook
                     title="Basteln"
-                    recipes={(KLOETZCHEN_HUD.recipes ?? []).filter((r) => !r.makes.some((m) => ((isToolKey(m.item) || m.item === 'eimer') && (countOf(kreislaufState.beutel, m.item as ItemKey) > 0 || (m.item === 'eimer' && countOf(kreislaufState.beutel, 'eimer-wasser') > 0))) || (!formenOn && isFormItem(m.item))))}
+                    recipes={(hudSpec.recipes ?? []).filter((r) => !r.makes.some((m) => ((isToolKey(m.item) || m.item === 'eimer') && (countOf(kreislaufState.beutel, m.item as ItemKey) > 0 || (m.item === 'eimer' && countOf(kreislaufState.beutel, 'eimer-wasser') > 0))) || (!formenOn && isFormItem(m.item))))}
                     items={KLOETZCHEN_ITEMS}
                     have={haveInBeutel}
-                    stations={KLOETZCHEN_HUD.stations}
+                    stations={hudSpec.stations}
                     near={stations}
                     blockerOf={(r) => {
                       const rec = RECIPES.find((x) => x.id === r.id);
