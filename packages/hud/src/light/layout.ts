@@ -137,6 +137,11 @@ export interface HudSpec {
   modes: readonly HudMode[];
   /** Zeilen der Statusleisten (1–3, Standard 1; H5 #1808): bestimmt die Höhe des Bausteins `status`. */
   statusBars?: number;
+  /**
+   * Anzeigen, die bei Platzmangel fehlen dürfen (G5 #1970, z. B. die Questanzeige `goal` auf dem Handy hoch mit großen Knöpfen): Die
+   * Belegungsprüfung (HUD 8) verlangt sie nicht überall, `HudRoot` legt sie ohne eigenen Platz über die Zonen.
+   */
+  softWidgets?: readonly HudWidgetKind[];
   /** Welche Bausteine die Welt überhaupt benutzt. */
   widgets: readonly HudWidgetKind[];
   /** Nur Abweichungen von `DEFAULT_LAYOUTS` (H1). */

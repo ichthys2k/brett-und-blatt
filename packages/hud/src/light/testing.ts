@@ -487,7 +487,7 @@ export function hudContractChecks(spec: HudSpec, options: HudCheckOptions = {}):
           const problems = xrPanelProblems(spec, view);
           if (problems.length > 0) fail(problems[0]!);
         }
-        const wanted = spec.widgets.filter((w) => !TOUCH_RESERVED.includes(w));
+        const wanted = spec.widgets.filter((w) => !TOUCH_RESERVED.includes(w) && !(spec.softWidgets ?? []).includes(w));
         const slots = Math.max(1, ...spec.hotbars.map((h) => h.slots.length));
         const touchButtons = Math.max(1, ...spec.modes.map((m) => m.touchActions.length));
         const thumbs = spec.widgets.includes('touchActions') || spec.widgets.includes('touchMove');

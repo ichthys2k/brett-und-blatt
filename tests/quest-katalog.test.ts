@@ -46,8 +46,8 @@ const doneIds = () => Object.keys(loadQuests().done).sort();
 describe('Eingebaute Quests (#1664)', () => {
   for (const check of questContractChecks(BUILTIN_QUESTS)) it(check.name, check.run);
 
-  it('es sind zweiunddreißig (zwölf aus Q2.1, fünf aus Q4.1 und #1656, drei aus Q5.1, vier aus Q5.3, eine Rätselkette aus #1770, der Brezelstand aus #1769, die Stillarbeits-Wiese aus #1771, eine aus #1841, zwei aus #1846 samt zwei Begrüßungen), alle eingebaut', () => {
-    expect(BUILTIN_QUESTS).toHaveLength(32);
+  it('es sind dreiunddreißig (zwölf aus Q2.1, fünf aus Q4.1 und #1656, drei aus Q5.1, vier aus Q5.3, eine Rätselkette aus #1770, der Brezelstand aus #1769, die Stillarbeits-Wiese aus #1771, eine aus #1841, zwei aus #1846 samt zwei Begrüßungen, eine aus G5 #1970), alle eingebaut', () => {
+    expect(BUILTIN_QUESTS).toHaveLength(33);
     expect(BUILTIN_QUESTS.every((q) => q.source === 'builtin' && !q.binding)).toBe(true);
   });
 

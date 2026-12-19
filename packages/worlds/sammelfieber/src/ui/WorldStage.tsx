@@ -91,10 +91,16 @@ import {
   type WorldNetChannelMode,
   type WorldRoomBridge,
   VoiceMarks,
+  WorldVrBridge,
+  WorldVrButton,
+  createWorldVrStore,
+  useWorldVrPresenting,
+  type WorldVrStore,
 } from '@brett-und-blatt/welt3d';
 import { ownReactionClip, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import type { XrHudProps } from '@brett-und-blatt/hud/xr';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   Light,
   Object3D as ThreeObject3D,
@@ -717,6 +723,12 @@ function SelectionMarks({
 
 const r2 = (n: number): number => Math.round(n * 100) / 100;
 
+/** VR-HUD (H3 #1806, G6 #1971): nur in einer laufenden XR-Sitzung nachgeladen (Leitplanke 10). */
+const XrHudLazy = lazy(() => import('@brett-und-blatt/hud/xr').then((m) => ({ default: m.XrHud })));
+
+/** Was die Ansicht dem VR-HUD gibt; den Strahl-Fang ergänzt die Bühne. */
+export type SammelXrHud = Omit<XrHudProps, 'marker' | 'onCapture'>;
+
 export interface SammelStageProps {
   seed: string;
   bots: number;
@@ -746,6 +758,9 @@ export interface SammelStageProps {
   markerRef?: RefObject<SammelMarker | null>;
   /** Auswahl-Ebene und Zielschild über der Welt (nur im Befehlen). */
   overlay?: ReactNode;
+  /** VR-Sitzung der Ansicht (Knopf im Weltmenü) und Tafeln dazu (G6 #1971). */
+  vrStore?: WorldVrStore;
+  xrHud?: SammelXrHud | null;
 }
 
 /**
@@ -803,7 +818,12 @@ export function SammelStage({
   selectedRef,
   markerRef,
   overlay = null,
+  vrStore,
+  xrHud = null,
 }: SammelStageProps) {
+  const ownVrStore = useMemo(() => createWorldVrStore(), []);
+  const vr = vrStore ?? ownVrStore;
+  const vrPresenting = useWorldVrPresenting(vr);
   const stageHostRef = useRef<HTMLDivElement>(null);
   const dioramaGroupRef = useRef<Group>(null);
   const terrainGroupRef = useRef<Group>(null);
@@ -1282,6 +1302,12 @@ export function SammelStage({
           ))}
           <VoiceMarks selfPoseRef={localPoseRef} memberIds={remoteMembers.map((m) => m.id)} getPoseRef={getRemotePoseRef} />
         </group>
+        <WorldVrBridge store={vr} />
+        {vrPresenting && xrHud && (
+          <Suspense fallback={null}>
+            <XrHudLazy {...xrHud} onCapture={(hand, captured) => manager.setXrCapture(hand, captured)} />
+          </Suspense>
+        )}
       </Canvas>
 
       {overlay}
@@ -1370,6 +1396,7 @@ export function SammelWorldView({
   onReactionPick,
 }: SammelWorldViewProps) {
   const [cameraMode, setCameraMode] = useState<WorldCameraMode>('topdown');
+  const vrStore = useMemo(() => createWorldVrStore(), []);
   const [quality, setQuality] = useState<Figure3dQuality>('einfach');
   const [forceTouch, setForceTouch] = useState(false);
   const [resetNonce, setResetNonce] = useState(0);
@@ -1689,6 +1716,7 @@ export function SammelWorldView({
   // Weltmenü (G1 #1966): Kamera, Bots, Optionen und Raum aus der früheren Kopfzeile, gleiche Funktionen.
   const menuSections: WorldMenuSection[] = [
     { id: 'view', items: meta.cameras.map((cam) => ({ id: `cam-${cam}`, label: CAMERA_LABELS[cam], pressed: cameraMode === cam, onSelect: () => setCameraMode(cam), attrs: { 'data-camera': cam } })) },
+    { id: 'vr', items: [{ id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="sfv-btn" onEnter={() => setCameraMode('vrDiorama')} onError={(m) => push(m, 'warning')} /> }] },
     { id: 'figure', items: [{ id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on) => setQuality(on ? 'schoen' : 'einfach') }] },
     { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
     {
@@ -1758,6 +1786,32 @@ export function SammelWorldView({
           selectedRef={selectedRef}
           markerRef={markerRef}
           overlay={overlay}
+          vrStore={vrStore}
+          xrHud={{
+            spec: SAMMEL_HUD,
+            mode,
+            view: 'diorama',
+            info: {
+              goal: { title: done ? `Runde zu Ende · ${hud.stars} von ${STAR_THRESHOLDS.length} Sternen` : `Zeit ${formatClock(remainingMs)}` },
+              bars,
+              feed: feed.lines,
+            },
+            reactions: hasReactions
+              ? {
+                  tiles: reactionChoices.map((c) => ({ id: c.id, label: c.label, disabled: Boolean(c.locked) })),
+                  onPick: (id) => {
+                    onReactionPick?.(id);
+                    setRadialOpen(false);
+                  },
+                }
+              : null,
+            open: radialOpen ? 'radial' : null,
+            onOpen: (next) => setRadialOpen(next === 'radial'),
+            onAction: onHudAction,
+            onFeedback: (kind) => {
+              if (kind === 'select') onSound?.('stein-setzen');
+            },
+          }}
         />
 
         <HudRoot
