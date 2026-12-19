@@ -238,3 +238,24 @@ export function WorldVrTeleportMarker({ aimRef }: WorldVrTeleportMarkerProps) {
     </>
   );
 }
+
+/**
+ * Zeigestrahl einer Hand (Controller oder Handtracking) im unverschobenen Raum aus dem Bild der Sitzung; null, wenn die
+ * Hand keinen Strahl meldet. Gebraucht für den Teleport-Zielbogen von der Hand (`teleportAimFrom`).
+ */
+export function readVrAimRay(store: WorldVrStore, frame: XRFrame | null | undefined, hand: 'left' | 'right'): VrHeadPose | null {
+  const base = store.baseSpace;
+  const session = store.gl?.xr.getSession();
+  if (!base || !frame || !session) return null;
+  const source = [...session.inputSources].find((s) => s.handedness === hand && s.targetRaySpace);
+  const pose = source ? frame.getPose(source.targetRaySpace, base) : undefined;
+  if (!pose) return null;
+  const p = pose.transform.position;
+  const q = pose.transform.orientation;
+  const dir: [number, number, number] = [
+    -2 * (q.x * q.z + q.w * q.y),
+    -2 * (q.y * q.z - q.w * q.x),
+    -(1 - 2 * (q.x * q.x + q.y * q.y)),
+  ];
+  return { pos: [p.x, p.y, p.z], dir };
+}

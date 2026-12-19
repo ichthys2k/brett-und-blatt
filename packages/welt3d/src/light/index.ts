@@ -45,3 +45,4 @@ export * from '../voxel/bauwerkzeuge';
 export * from './vrLocomotion';
 export * from './vrArms';
 export * from './worldItems';
+export * from './vrWalk';

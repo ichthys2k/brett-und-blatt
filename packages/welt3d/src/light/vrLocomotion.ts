@@ -238,3 +238,41 @@ export function vrComfortLevel(input: VrComfortInput, pulse: number): { level: n
 export function decayVrPulse(pulse: number, seconds: number): number {
   return Math.max(0, pulse - Math.max(0, seconds) * 2.4);
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Zielbogen von der Hand
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Zeigestrahl einer Hand (oder des Kopfes) im unverschobenen Bezugsraum der Sitzung (Boden = 0). */
+export interface VrAimRay {
+  pos: Vec3;
+  /** Zeigerichtung (nach vorn), nicht unbedingt normiert. */
+  dir: Vec3;
+}
+
+function finiteVec(v: readonly number[] | undefined): v is Vec3 {
+  return Boolean(v) && v!.length === 3 && v!.every((n) => Number.isFinite(n));
+}
+
+/**
+ * Ursprung und Richtung des Teleport-Zielbogens in Weltkoordinaten. Der Bogen geht von der Zeigehand aus (Controller-
+ * Pose); fehlt sie oder ist sie unbrauchbar (Handtracking ohne Strahl, Controller aus, Zeigen senkrecht), gilt der Kopf.
+ * `feet` ist die Fußstelle der Figur (der Kopf steht darüber), `head` der Kopf und `hand` die Hand im unverschobenen
+ * Raum, `rigYaw` die Drehung des Bezugsraums (`vrRigOffset`). Der Versatz Hand minus Kopf wird wie der Raum gedreht.
+ */
+export function teleportAimFrom(
+  feet: Vec3,
+  head: VrAimRay,
+  hand: VrAimRay | null | undefined,
+  rigYaw: number,
+): { origin: Vec3; dir: Vec3; source: 'hand' | 'head' } {
+  const useHand = Boolean(hand) && finiteVec(hand!.pos) && finiteVec(hand!.dir) && Math.hypot(hand!.dir[0], hand!.dir[2]) > 1e-3;
+  const src = useHand ? hand! : head;
+  const [ox, oz] = rotateY(src.pos[0] - head.pos[0], src.pos[2] - head.pos[2], rigYaw);
+  const [dx, dz] = rotateY(src.dir[0], src.dir[2], rigYaw);
+  return {
+    origin: [feet[0] + ox, feet[1] + src.pos[1], feet[2] + oz],
+    dir: [dx, src.dir[1], dz],
+    source: useHand ? 'hand' : 'head',
+  };
+}

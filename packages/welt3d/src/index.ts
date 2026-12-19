@@ -41,6 +41,7 @@ export {
   applyVrRigOffset,
   enterWorldVr,
   readVrHead,
+  readVrAimRay,
   type VrHeadPose,
   exitWorldVr,
   useWorldVrPresenting,
@@ -49,6 +50,7 @@ export {
   type WorldVrStore,
 } from './xr/WorldVr';
 export { WorldVrArms, type VrForearm, type WorldVrArmsProps } from './xr/WorldVrArms';
+export { WorldVrWalkScene, useVrLocomotionSettings, useWorldVrWalk, type WorldVrWalkApi, type WorldVrWalkSceneProps } from './xr/WorldVrWalk';
 export {
   AvatarRig3D,
   createAvatarRigRuntime,
