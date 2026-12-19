@@ -31,6 +31,8 @@ import {
   KnsToggleRow,
   KnsToolbar,
   CashierLazy,
+  RewriteLazy,
+  TilesLazy,
   LineLazy,
   AnswerInput,
   MalkreuzLazy,
@@ -895,6 +897,82 @@ function CashierDemo() {
   );
 }
 
+const TILES_EXAMPLES = {
+  zusammen: "kacheln(zusammenfassen; 2; 3; -1; 1; 1)",
+  rechteck: "kacheln(ausmultiplizieren; 2; 3; 1)",
+  rechteckMinus: "kacheln(ausmultiplizieren; -2; 3; 0)",
+  gleichung: "kacheln(gleichung; 3; 2; 1; 8)",
+} as const;
+
+/** Antwort-Werkzeug „Algebra-Kacheln“ (#1972): Terme legen, Nullpaare entfernen, Rechtecke füllen, Gleichungen lösen. */
+function TilesDemo() {
+  const [kind, setKind] = useState<keyof typeof TILES_EXAMPLES>("zusammen");
+  const [answer, setAnswer] = useState<string | null>(null);
+  const spec = TILES_EXAMPLES[kind];
+  const tool = parseAnswerTool(spec)!;
+  return (
+    <>
+      <KnsSection title="Aufgabe" hint="Kacheln antippen und legen; eine positive und eine negative Kachel gleicher Art tippst du nacheinander an, dann heben sie sich auf.">
+        <KnsChoiceRow
+          mode="inline"
+          label="Aufgabe"
+          value={kind}
+          onChange={(value) => { setKind(value); setAnswer(null); }}
+          choices={[
+            { value: "zusammen", label: "Term legen und zusammenfassen" },
+            { value: "rechteck", label: "Rechteck (x + 2)(x + 3)" },
+            { value: "rechteckMinus", label: "Rechteck (x − 2)(x + 3)" },
+            { value: "gleichung", label: "Gleichung mit Kacheln" },
+          ]}
+        />
+      </KnsSection>
+      <KnsSection title="Algebra-Kacheln" hint={`Aufgabe: ${spec}`}>
+        <div className="p-4">
+          <TilesLazy spec={spec} tool={tool} autoFocus={false} onSubmit={setAnswer} />
+          {answer !== null && <p role="status">Abgegebene Antwort: {answer}</p>}
+        </div>
+      </KnsSection>
+    </>
+  );
+}
+
+const REWRITE_EXAMPLES = {
+  zusammen: "umformen(zusammenfassen; 2; 3; -1; 1; 1)",
+  klammer: "umformen(klammer; 3; 2; -4; 5; 0)",
+  gleichung: "umformen(gleichung; 3; 1; 1; 7)",
+} as const;
+
+/** Antwort-Werkzeug „Termumformen“ (#1972): Zeile für Zeile, jede Zeile wird geprüft. */
+function RewriteDemo() {
+  const [kind, setKind] = useState<keyof typeof REWRITE_EXAMPLES>("zusammen");
+  const [answer, setAnswer] = useState<string | null>(null);
+  const spec = REWRITE_EXAMPLES[kind];
+  const tool = parseAnswerTool(spec)!;
+  return (
+    <>
+      <KnsSection title="Aufgabe" hint="Schreibe jede Umformung als neue Zeile. Falsche Schritte werden markiert; bei Gleichungen nennst du, was du auf beiden Seiten gerechnet hast.">
+        <KnsChoiceRow
+          mode="inline"
+          label="Aufgabe"
+          value={kind}
+          onChange={(value) => { setKind(value); setAnswer(null); }}
+          choices={[
+            { value: "zusammen", label: "Umformen: zusammenfassen" },
+            { value: "klammer", label: "Umformen: Klammer auflösen" },
+            { value: "gleichung", label: "Umformen: Gleichung" },
+          ]}
+        />
+      </KnsSection>
+      <KnsSection title="Termumformen" hint={`Aufgabe: ${spec}`}>
+        <div className="p-4">
+          <RewriteLazy spec={spec} tool={tool} autoFocus={false} onSubmit={setAnswer} />
+          {answer !== null && <p role="status">Abgegebene Antwort: {answer}</p>}
+        </div>
+      </KnsSection>
+    </>
+  );
+}
+
 /** Schauseite der Bausteine in der Konsolen-Oberfläche. */
 export function Gallery() {
   const [category, setCategory] = useState<CategoryId>("knoepfe");
@@ -932,6 +1010,8 @@ export function Gallery() {
               <LineDemo />
               <FormulaDemo />
               <CashierDemo />
+              <TilesDemo />
+              <RewriteDemo />
             </>
           )}
         </KnsSplit>

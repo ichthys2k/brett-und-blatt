@@ -1,0 +1,218 @@
+/* Algebra-Kacheln (#1972): Ablage, Rechteck, Vorrat. Alle Klassen tragen den Präfix bub-ak. */
+.bub-ak {
+  --ak-u: 44px; /* Einheit: kleine Kachel und Mindestgröße jedes Ziels */
+  --ak-l: 76px; /* Länge des x-Streifens */
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  outline: none;
+}
+.bub-ak-task,
+.bub-ak-term,
+.bub-ak-message {
+  margin: 0;
+  line-height: 1.3;
+}
+.bub-ak-task {
+  font-size: 1.1rem;
+}
+.bub-ak-message {
+  min-height: 2.6em;
+}
+.bub-ak-message[data-ready] {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+.bub-ak-sides {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.bub-ak-sides[data-two] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.bub-ak-side-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.bub-ak-cap {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+.bub-ak-eq {
+  position: absolute;
+  top: 55%;
+  right: -0.62rem;
+  z-index: 1;
+  width: 1.1rem;
+  text-align: center;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--color-accent);
+}
+.bub-ak-area,
+.bub-ak-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-content: flex-start;
+  align-items: center;
+  padding: 0.4rem;
+  border-radius: 12px;
+}
+.bub-ak-area {
+  min-height: 7rem;
+  border: 2px dashed var(--color-line);
+  background: color-mix(in srgb, var(--color-accent) 5%, transparent);
+}
+.bub-ak-area[data-empty] {
+  justify-content: center;
+}
+.bub-ak-hint {
+  color: var(--color-muted);
+}
+.bub-ak-tray {
+  justify-content: center;
+  border: 2px solid var(--color-line);
+  background: var(--color-surface);
+}
+.bub-ak-tile,
+.bub-ak-slot {
+  display: inline-flex;
+  padding: 0;
+  border: 3px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  min-width: var(--ak-u);
+  min-height: var(--ak-u);
+}
+.bub-ak-tile[data-kind='one'] {
+  width: var(--ak-u);
+  height: var(--ak-u);
+}
+.bub-ak-tile[data-kind='x'] {
+  width: var(--ak-l);
+  height: var(--ak-u);
+}
+.bub-ak-tile[data-kind='xx'] {
+  width: var(--ak-l);
+  height: var(--ak-l);
+}
+.bub-ak-tile:focus-visible,
+.bub-ak-slot:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+.bub-ak-tile[data-selected] {
+  border-color: var(--color-ink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 45%, transparent);
+}
+.bub-ak-tile:disabled,
+.bub-ak-slot:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.bub-ak-face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 2px solid var(--color-accent);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface));
+  color: var(--color-ink);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.bub-ak-face[data-neg] {
+  border-color: var(--color-danger);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--color-danger) 30%, var(--color-surface)) 0 5px, color-mix(in srgb, var(--color-danger) 12%, var(--color-surface)) 5px 10px);
+}
+.bub-ak-tile[data-vanish] {
+  animation: bub-ak-vanish 0.38s ease-in forwards;
+}
+@keyframes bub-ak-vanish {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  35% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.1) rotate(25deg);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bub-ak-tile[data-vanish] {
+    animation: none;
+    opacity: 0.2;
+  }
+}
+.bub-ak-rect-wrap {
+  display: flex;
+  justify-content: center;
+  overflow-x: auto;
+}
+.bub-ak-rect {
+  display: grid;
+  gap: 2px;
+  padding: 0.3rem;
+}
+.bub-ak-side {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.bub-ak-side[data-neg] {
+  color: var(--color-danger);
+}
+.bub-ak-cell,
+.bub-ak-slot {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 4px;
+}
+.bub-ak-slot {
+  border: 2px dashed var(--color-line);
+  align-items: center;
+  justify-content: center;
+  color: var(--color-muted);
+}
+.bub-ak-slot:hover:not(:disabled) {
+  border-color: var(--color-accent);
+}
+.bub-ak-slot[data-done] {
+  border-style: dotted;
+}
+.bub-ak-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+.bub-ak-actions .bub-game-button {
+  min-height: 44px;
+}
+.bub-ak-loading {
+  padding: 1rem;
+  text-align: center;
+}
+.bub-ak-break {
+  flex-basis: 100%;
+  height: 0;
+}

@@ -236,7 +236,7 @@ class PartyService {
     const send = (message: unknown) => this.send(message);
     const mesh = new RtcMesh(send, view.you, { onAudio: (from, stream) => this.voice?.remoteAudio(from, stream) });
     const voice = new VoiceChat(mesh, view.you, (on) => this.send({ type: 'voice', on }));
-    void mesh.loadIceServers(GAME_SERVER!);
+    void mesh.loadIceServers(GAME_SERVER!, { room: view.code, token: partyKey(), party: true });
     this.mesh = mesh;
     this.voice = voice;
     this.stopVoiceWatch = voice.subscribe(() => {

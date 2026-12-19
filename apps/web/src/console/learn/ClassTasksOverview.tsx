@@ -2,7 +2,8 @@ import type { ClassPack, ClassTask } from '@brett-und-blatt/online';
 import { KnsBanner, KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { classAct, loadClasses } from '../../lib/classes';
-import { classTaskLocked, classTaskText, startClassTask } from '../../lib/classTasks';
+import { taskProgress } from '../../lib/classTaskProgress';
+import { classTaskLocked, classTaskProgressText, classTaskText, startClassTask } from '../../lib/classTasks';
 import { gameInfos } from '../../lib/modules';
 
 /*
@@ -46,7 +47,7 @@ export function ClassTasksOverview() {
             key={`${code}:${task.id}`}
             leading="📌"
             title={`${gameInfos.find((g) => g.id === task.game)?.name ?? task.game} mit „${pack?.name ?? 'Paket'}“`}
-            meta={`${className} · ${classTaskText(task, now)}`}
+            meta={[className, classTaskText(task, now), classTaskProgressText(taskProgress(task, pack?.name ?? ''))].filter(Boolean).join(' · ')}
             trailing={classTaskLocked(task, now) ? '🔒' : 'Spielen ›'}
             onActivate={classTaskLocked(task, now) ? undefined : () => void startClassTask(code, pack, task.game).then(setProblem)}
           />

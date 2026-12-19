@@ -3,7 +3,8 @@ import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsField, 
 import { useState } from 'react';
 import { dayInput, readWindowInput } from '../../lib/classPackWindow';
 import { isTaskDone, setTaskDone } from '../../lib/classTaskDone';
-import { classTaskLocked, classTaskText, startClassTask } from '../../lib/classTasks';
+import { taskProgress } from '../../lib/classTaskProgress';
+import { classTaskLocked, classTaskProgressText, classTaskText, startClassTask } from '../../lib/classTasks';
 import { gameInfos } from '../../lib/modules';
 import type { ClassApply } from '../../lib/useClass';
 
@@ -59,7 +60,7 @@ export function ConsoleClassTasks({ code, view, apply }: { code: string; view: C
                 key={task.id}
                 leading={task.due <= now ? '⌛' : '📌'}
                 title={`${gameName(task.game)} mit „${packName(task.pack)}“`}
-                meta={classTaskText(task, now)}
+                meta={[classTaskText(task, now), view.lead ? '' : classTaskProgressText(taskProgress(task, packName(task.pack)))].filter(Boolean).join(' · ')}
                 trailing={view.lead ? undefined : classTaskLocked(task, now) ? '🔒' : task.due > now ? 'Spielen ›' : undefined}
                 onActivate={view.lead || task.due <= now || classTaskLocked(task, now) ? undefined : () => void startClassTask(code, view.packs.find((p) => p.id === task.pack), task.game).then(setProblem)}
                 actions={
@@ -71,14 +72,14 @@ export function ConsoleClassTasks({ code, view, apply }: { code: string; view: C
                     <button
                       type="button"
                       className="kns-button kns-button-quiet"
-                      aria-pressed={isTaskDone(code, task.id)}
+                      aria-pressed={isTaskDone(code, task.id) || taskProgress(task, packName(task.pack)).reached}
                       aria-label={isTaskDone(code, task.id) ? 'Als offen markieren' : 'Als erledigt markieren'}
                       onClick={() => {
                         setTaskDone(code, task.id, !isTaskDone(code, task.id));
                         refresh((n) => n + 1);
                       }}
                     >
-                      {isTaskDone(code, task.id) ? '✅' : '⬜'}
+                      {isTaskDone(code, task.id) || taskProgress(task, packName(task.pack)).reached ? '✅' : '⬜'}
                     </button>
                   )
                 }

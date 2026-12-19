@@ -45,7 +45,7 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   onLeaveRoom?: () => void;
   roomBusy?: boolean;
   copied?: boolean;
-  onSound?: (name: SoundName) => void;
+  onSound?: (name: SoundName, opts?: { volume?: number }) => void;
   /** Echte eigene Aktionen der Welt (z. B. `mined`, `placed`, `crafted`); die Web-App zählt sie für Quests (#1668). */
   onGameEvent?: (name: string) => void;
   loadLearnItems?: () => Promise<LearnItem[]>;

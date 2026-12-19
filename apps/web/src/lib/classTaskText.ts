@@ -26,3 +26,9 @@ export function classTaskText(task: Pick<ClassTask, 'due' | 'note'> & Partial<Pi
   if (task.note) parts.push(task.note);
   return parts.join(' · ');
 }
+
+/** „7 von 20 richtig“ bzw. „7 richtig“ (ohne Ziel); leer, solange nichts gezählt ist. */
+export function classTaskProgressText(progress: { answers: number; target?: number }): string {
+  if (progress.answers === 0 && !progress.target) return '';
+  return progress.target ? `${Math.min(progress.answers, progress.target)} von ${progress.target} richtig` : `${progress.answers} richtig`;
+}

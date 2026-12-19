@@ -132,6 +132,7 @@ import {
   applyGipfelEvent,
   createGipfelSharedProgress,
   isValidGipfelEvent,
+  gipfelTeleportTargets,
   isValidGipfelSnapshot,
   mergeGipfelSnapshot,
   snapshotFromSharedProgress,
@@ -1581,6 +1582,18 @@ export function GipfelStage({
       t.sendEvent({ type: 'course', courseId: course.id, by: t.localMemberId });
     }
   }, [course.id]);
+
+  // Sprungziele für die Raumprüfung (#1940): Die Leitung meldet Start und Checkpoints der Strecke, damit der Server Teleports nur dorthin zulässt.
+  useEffect(() => {
+    const send = () => {
+      const t = transportRef.current;
+      if (!t?.isHost) return;
+      t.sendEvent({ type: 'checkpoints', courseId: course.id, list: gipfelTeleportTargets(course), by: t.localMemberId });
+    };
+    send();
+    const id = window.setInterval(send, 10_000);
+    return () => window.clearInterval(id);
+  }, [course]);
 
   const manager = useMemo(
     () =>

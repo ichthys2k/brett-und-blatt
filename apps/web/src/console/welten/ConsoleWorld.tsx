@@ -516,7 +516,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         onLeaveRoom={handleLeaveRoom}
         roomBusy={roomBusy}
         copied={copied}
-        onSound={(name) => sound.play(name)}
+        onSound={(name, opts) => sound.play(name, opts)}
         onGameEvent={(name) => countWorldEvent(worldId, name)}
         onOpenGame={(gameId, mode) => void handleOpenGame(gameId, mode)}
         onOpenPortal={handleOpenPortal}

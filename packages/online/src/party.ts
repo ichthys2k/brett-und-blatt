@@ -185,6 +185,11 @@ export class Party {
     return party;
   }
 
+  /** Gehört dieser Schlüssel (nur dem Gerät bekannt) zu einem Mitglied? Grundlage für die TURN-Ausgabe (Audit SRV-B-09). */
+  hasMemberKey(key: string): boolean {
+    return key.length >= 16 && [...this.members.values()].some((m) => m.key === key);
+  }
+
   snapshot(): PartySnapshot {
     return { code: this.code, leader: this.leader, game: this.game, room: this.room, world: this.world, quiet: this.quiet, members: [...this.members.values()], expiresAt: this.expiresAt };
   }
