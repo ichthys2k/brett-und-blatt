@@ -12,6 +12,7 @@ import {
   SRGBColorSpace,
   ShaderMaterial,
   TextureLoader,
+  Vector3,
   Vector4,
   type Texture,
 } from 'three';
@@ -297,6 +298,8 @@ uniform float uFogFar;
 uniform float uDaylight;
 uniform vec3 uBlockTint;
 uniform float uMinLight;
+uniform vec3 uSeasonTint;
+uniform float uSeasonSnow;
 
 varying vec2 vTileUv;
 varying vec4 vTileRect;
@@ -316,6 +319,11 @@ void main() {
   // aTileRect trägt schon die UVs mit v=0 unten (Mesher: rect.v0); flipY=true macht das passend
   float v = vTileRect.y + tileFrac.y * vTileRect.w;
   vec4 texel = texture2D(uMap, vec2(u, v));
+  // Jahreszeiten: nur grüne Texel (Gras, Laub) werden getönt, im Winter oben zu Schneeweiß; Standard 1,1,1 und 0 ändert nichts.
+  float gruen = smoothstep(0.02, 0.12, texel.g - max(texel.r, texel.b));
+  texel.rgb = mix(texel.rgb, texel.rgb * uSeasonTint, gruen);
+  float oben = smoothstep(0.5, 0.9, normalize(vWorldNormal).y);
+  texel.rgb = mix(texel.rgb, vec3(0.92, 0.95, 1.0), gruen * oben * uSeasonSnow);
 
   vec3 sunDir = normalize(vec3(0.45, 0.82, 0.35));
   float sunBoost = 0.86 + 0.16 * max(dot(normalize(vWorldNormal), sunDir), 0.0);
@@ -398,6 +406,8 @@ export function useBlockAtlasTexture(
         uDaylight: { value: 1 },
         uBlockTint: { value: new Color(...VOXEL_BLOCK_LIGHT_TINT) },
         uMinLight: { value: VOXEL_MIN_LIGHT },
+        uSeasonTint: { value: new Vector3(1, 1, 1) },
+        uSeasonSnow: { value: 0 },
       },
       vertexShader: VOXEL_VERTEX_SHADER,
       fragmentShader: VOXEL_OPAQUE_FRAGMENT_SHADER,

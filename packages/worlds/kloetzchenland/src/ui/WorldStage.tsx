@@ -181,6 +181,7 @@ import { assignLeiste, isLeisteItem, LEISTE_ITEMS, loadKreislaufWithInventory, l
 import { MiningFx } from './miningFx';
 import { Teilchen, TEILCHEN_ABBAUEN, TEILCHEN_SETZEN } from './teilchen';
 import { WorldWetter, type WetterAnzeige } from './WorldWetter';
+import { JAHRESZEITEN_SWITCH_KEY, himmelMitJahreszeit, jahreszeitStimmung, jahreszeitenEnabled } from '../jahreszeiten';
 import { WETTER_SWITCH_KEY, WETTER_SYNC_INTERVAL_MS, WetterSync, wetterEnabled, wetterStimmung } from '../wetter';
 import {
   BAUWERKZEUGE_SWITCH_KEY,
@@ -506,6 +507,8 @@ export interface KloetzchenStageProps {
   nightBrighter?: boolean;
   /** Wetter und kleine Teilchen (3.H, #1849), aus den Welt-Einstellungen bzw. `?wetter=1`. */
   wetterOn?: boolean;
+  /** Jahreszeiten (3.H), aus den Welt-Einstellungen; Standard an, `?jahreszeiten=0` schaltet aus. */
+  jahreszeitenOn?: boolean;
   /** Umgebungsklänge (3.H, #1851), aus den Welt-Einstellungen bzw. `?umgebung=1`. */
   umgebungOn?: boolean;
   /** Für mich ausgeblendete Personen (#1869): Figur, Emotes und Blasen entfallen, nur lokal. */
@@ -1228,6 +1231,7 @@ function VoxelSceneContent({
   dayNight,
   daySync,
   wetter = null,
+  jahreszeiten = true,
   teilchen = null,
   animals,
   life = null,
@@ -1255,7 +1259,9 @@ function VoxelSceneContent({
   dayNight: boolean;
   daySync: DaySync;
   /** Wetter und Teilchen (3.H, #1849): nur mit Schalter. */
-  wetter?: { sync: WetterSync; anzeigeRef: RefObject<WetterAnzeige> } | null;
+  wetter?: { sync: WetterSync; anzeigeRef: RefObject<WetterAnzeige>; jahreszeiten: boolean } | null;
+  /** Jahreszeiten (3.H): Tönung von Gras, Laub und Himmel nach dem Datum; Standard an. */
+  jahreszeiten?: boolean;
   teilchen?: Teilchen | null;
   animals: boolean;
   /** Zähmen und Schlafen (3.G, #1846). */
@@ -1390,16 +1396,23 @@ function VoxelSceneContent({
   const grey = useMemo(() => new Color('#9aa5b0'), []);
   useFrame((_, dt) => {
     teilchen?.update(Math.min(dt, 0.1));
-    if (!dayNight && !wetter) return;
+    // Jahreszeiten (3.H): nur Tönung über zwei Uniforms (Gras, Laub, Schnee-Hauch) und ein Hauch Himmelsfarbe, nie dunkler als 0,9.
+    const jz = jahreszeiten ? jahreszeitStimmung(Date.now()) : null;
+    const tint = materials.opaque.uniforms.uSeasonTint!.value as Vector3;
+    if (jz) tint.set(jz.gruen[0], jz.gruen[1], jz.gruen[2]);
+    else tint.set(1, 1, 1);
+    materials.opaque.uniforms.uSeasonSnow!.value = jz ? jz.weiss : 0;
+    if (!dayNight && !wetter && !jz) return;
     const sky = dayNight ? skyAt(daySync.phase(Date.now())) : null;
     // Wetter dämpft nur Licht und Nebel über die vorhandenen Uniforms; nie dunkler als 0,78 des Tageswerts.
     const mood = wetter ? wetterStimmung(wetter.anzeigeRef.current.zustand) : { hell: 1, grau: 0, nebel: 1 };
     skyColor.set(sky ? sky.sky : '#cde9fb');
+    if (jz) skyColor.set(himmelMitJahreszeit(`#${skyColor.getHexString()}`, jz));
     if (mood.grau > 0) skyColor.lerp(grey, mood.grau);
     scene.background = skyColor;
     if (scene.fog) scene.fog.color.copy(skyColor);
     (materials.opaque.uniforms.uFogColor!.value as Color).copy(skyColor);
-    const daylight = (sky ? sky.daylight : 1) * mood.hell;
+    const daylight = (sky ? sky.daylight : 1) * mood.hell * (jz ? jz.hell : 1);
     materials.opaque.uniforms.uDaylight!.value = daylight;
     materials.water.uniforms.uDaylight!.value = daylight;
     if (sky) {
@@ -1467,7 +1480,7 @@ function VoxelSceneContent({
         )}
         {miningFx && <primitive object={miningFx.group} />}
         {teilchen && <primitive object={teilchen.points} />}
-        {wetter && <WorldWetter gridRef={gridRef} sync={wetter.sync} anzeigeRef={wetter.anzeigeRef} />}
+        {wetter && <WorldWetter gridRef={gridRef} sync={wetter.sync} anzeigeRef={wetter.anzeigeRef} jahreszeiten={wetter.jahreszeiten} />}
         <PointMarkLayer marks={pointMarks} />
 
         <AvatarRig3D
@@ -1692,6 +1705,7 @@ export function KloetzchenStage({
   aimLabel = null,
   nightBrighter = false,
   wetterOn = false,
+  jahreszeitenOn = true,
   umgebungOn = false,
   hiddenIds = NO_HIDDEN,
   calm = false,
@@ -1734,7 +1748,7 @@ export function KloetzchenStage({
   // Wetter (3.H, #1849): folgt der Raumleitung wie die Tageszeit; Teilchen-Effekte teilen sich einen Puffer.
   const wetterSync = useMemo(() => new WetterSync(), []);
   const wetterAnzeige = useRef<WetterAnzeige>({ zustand: { art: 'klar', wolken: 0, staerke: 0, schnee: false } });
-  const wetterBinding = useMemo(() => (wetterOn ? { sync: wetterSync, anzeigeRef: wetterAnzeige } : null), [wetterOn, wetterSync]);
+  const wetterBinding = useMemo(() => (wetterOn ? { sync: wetterSync, anzeigeRef: wetterAnzeige, jahreszeiten: jahreszeitenOn } : null), [wetterOn, wetterSync, jahreszeitenOn]);
   const stillRef = useRef(false);
   stillRef.current = inputSuspended;
   const wetterOnRef = useRef(wetterOn);
@@ -3057,6 +3071,7 @@ export function KloetzchenStage({
           dayNight={dayNight}
           daySync={daySync}
           wetter={wetterBinding}
+          jahreszeiten={jahreszeitenOn}
           teilchen={teilchen}
           animals={animals}
           life={life}
@@ -3402,6 +3417,16 @@ export function KloetzchenWorldView({
     setWetterOnState(on);
     try {
       window.localStorage.setItem(WETTER_SWITCH_KEY, on ? '1' : '0');
+    } catch {
+      // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
+    }
+  }, []);
+  // Jahreszeiten (3.H): Standard an; `?jahreszeiten=0` bzw. gespeichert `0`, in den Welt-Einstellungen umschaltbar.
+  const [jahreszeitenOn, setJahreszeitenOnState] = useState(() => typeof window === 'undefined' || readStoredSwitch(JAHRESZEITEN_SWITCH_KEY, jahreszeitenEnabled));
+  const setJahreszeitenOn = useCallback((on: boolean) => {
+    setJahreszeitenOnState(on);
+    try {
+      window.localStorage.setItem(JAHRESZEITEN_SWITCH_KEY, on ? '1' : '0');
     } catch {
       // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
     }
@@ -4450,6 +4475,13 @@ export function KloetzchenWorldView({
       onToggle: setWetterOn,
     },
     {
+      id: 'jahreszeiten',
+      label: 'Jahreszeiten',
+      hint: 'Gras, Laub und Himmel tragen die Farben der Jahreszeit nach dem Datum: frisches Grün, Sommer, buntes Herbstlaub, ein Hauch Schnee. Verändert keine Blöcke. Ausschalten bringt das ganzjährige Grün zurück.',
+      checked: jahreszeitenOn,
+      onToggle: setJahreszeitenOn,
+    },
+    {
       id: 'umgebung',
       label: 'Umgebungsklänge',
       hint: 'Leise Grillen nachts, Frösche im Sumpf, Wind in der Wüste, Bach, Platschen und ab und zu eine Kuh oder Ente in der Nähe. Nie laut, höchstens zwei zugleich.',
@@ -4580,6 +4612,7 @@ export function KloetzchenWorldView({
           aimLabel={hud.aimingBlock}
           nightBrighter={nightBrighter}
           wetterOn={wetterOn}
+          jahreszeitenOn={jahreszeitenOn}
           umgebungOn={umgebungOn}
           hiddenIds={hiddenPeople}
           calm={calm}
