@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph11-06-paare","name":"Physik Klasse 11 – Kräfte beliebiger Richtung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph11-06:p-rechtwinklig	Brett & Blatt::Physik::Kräfte beliebiger Richtung	Betrag der Resultierenden zweier senkrechter Kräfte F₁ und F₂	√(F₁² + F₂²) (Satz des Pythagoras)	fach::physik klasse::11
+bub:physik:ph11-06:p-diagonale	Brett & Blatt::Physik::Kräfte beliebiger Richtung	Im Kräfteparallelogramm die Diagonale vom Angriffspunkt	Resultierende der beiden Kräfte	fach::physik klasse::11
+bub:physik:ph11-06:p-hang	Brett & Blatt::Physik::Kräfte beliebiger Richtung	Gewichtskraftanteil längs einer schiefen Ebene	Hangabtriebskraft F_H	fach::physik klasse::11
+bub:physik:ph11-06:p-normal	Brett & Blatt::Physik::Kräfte beliebiger Richtung	Kraft einer Unterlage senkrecht zu ihrer Fläche	Normalkraft F_N	fach::physik klasse::11
+bub:physik:ph11-06:p-hangformel	Brett & Blatt::Physik::Kräfte beliebiger Richtung	Hangabtriebskraft bei Länge l, Höhe h und Gewichtskraft F_G	F_H = F_G · h/l	fach::physik klasse::11
+bub:physik:ph11-06:p-dreieck	Brett & Blatt::Physik::Kräfte beliebiger Richtung	Gleichgewicht dreier Kräfte im Kräftedreieck	Das Dreieck aus den drei Pfeilen ist geschlossen	fach::physik klasse::11
+bub:physik:ph11-06:p-dritte	Brett & Blatt::Physik::Kräfte beliebiger Richtung	Dritte Kraft im Gleichgewicht mit zwei anderen	So groß wie deren Resultierende, aber entgegengesetzt gerichtet	fach::physik klasse::11
+bub:physik:ph11-06:p-pythagoras	Brett & Blatt::Physik::Kräfte beliebiger Richtung	Senkrechte Komponenten F_x und F_y einer Kraft F	F² = F_x² + F_y²	fach::physik klasse::11
+bub:physik:ph11-06:p-steiler	Brett & Blatt::Physik::Kräfte beliebiger Richtung	Ebene bei gleicher Länge steiler stellen	Hangabtriebskraft wird größer	fach::physik klasse::11
+bub:physik:ph11-06:p-waagerecht	Brett & Blatt::Physik::Kräfte beliebiger Richtung	Hangabtriebskraft auf einer waagerechten Unterlage (Neigung 0 Grad)	Gleich null	fach::physik klasse::11

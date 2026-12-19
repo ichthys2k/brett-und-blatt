@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"ph9-08-begriffe","name":"Physik Klasse 9 – Energie quantitativ (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph9-08:b-lageenergie	Brett & Blatt::Physik::Energie quantitativ	Lageenergie	Energie, die ein Körper wegen seiner Höhe über einem festgelegten Bezugsniveau gespeichert hat.	Höhe<br>Masse<br>hoch<br>Nullniveau<br>fallen	Formel: E = m · g · h		Höhenenergie	fach::physik klasse::9 niveau::e
+bub:physik:ph9-08:b-nullniveau	Brett & Blatt::Physik::Energie quantitativ	Nullniveau	Höhe, die man festlegt, ab der man die Lageenergie zählt; dort ist sie null.	Bezug<br>Höhe<br>null<br>Lageenergie<br>Boden	Frei wählbar, muss aber angegeben werden		Bezugsniveau	fach::physik klasse::9 niveau::e
+bub:physik:ph9-08:b-ortsfaktor	Brett & Blatt::Physik::Energie quantitativ	Ortsfaktor	Wert, der angibt, wie groß die Gewichtskraft je Kilogramm Masse an einem Ort ist; bei uns etwa 9,81 N/kg.	Gewicht<br>Erde<br>Kraft<br>Kilogramm<br>g	Formelzeichen g			fach::physik klasse::9 niveau::e
+bub:physik:ph9-08:b-joule	Brett & Blatt::Physik::Energie quantitativ	Joule	Einheit der Energie.	Einheit<br>Energie<br>J<br>Watt<br>Sekunde	1 J = 1 W · 1 s			fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-08:b-leistung	Brett & Blatt::Physik::Energie quantitativ	Leistung	Energie, die ein Gerät oder ein Körper in einer bestimmten Zeit umsetzt, geteilt durch diese Zeit.	Energie<br>Zeit<br>umsetzen<br>Watt<br>Sekunde	P = ΔE : Δt		Energieumsatz je Zeit	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-08:b-watt	Brett & Blatt::Physik::Energie quantitativ	Watt	Einheit der Leistung: ein Joule Energieumsatz je Sekunde.	Leistung<br>Einheit<br>Joule<br>Sekunde<br>W	1 W = 1 J/s			fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-08:b-kilowattstunde	Brett & Blatt::Physik::Energie quantitativ	Kilowattstunde	Energiemenge, die ein Gerät mit 1 kW in einer Stunde umsetzt (3,6 Millionen Joule).	Strom<br>Rechnung<br>Stunde<br>kW<br>Energie	Eine Energie, keine Leistung		kWh	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-08:b-zugefuehrt	Brett & Blatt::Physik::Energie quantitativ	Zugeführte Energie	Gesamte Energie, die ein Gerät oder eine Anlage aufnimmt.	aufnehmen<br>Gerät<br>Eingang<br>Energie<br>Strom	Nutzenergie plus Verlust			fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-08:b-nutzbar	Brett & Blatt::Physik::Energie quantitativ	Nutzbare Energie	Der Teil der zugeführten Energie, der für den gewünschten Zweck ankommt.	Zweck<br>nützlich<br>Ausgang<br>Energie<br>Gerät	Zum Beispiel Licht bei einer Lampe		Nutzenergie	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-08:b-verlust	Brett & Blatt::Physik::Energie quantitativ	Energieverlust	Teil der zugeführten Energie, der als thermische Energie in die Umgebung gelangt und kaum noch nutzbar ist.	Wärme<br>Umgebung<br>verloren<br>Reibung<br>nutzlos	Die Energie bleibt erhalten, ist nur nicht mehr nutzbar			fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-08:b-wirkungsgrad	Brett & Blatt::Physik::Energie quantitativ	Wirkungsgrad	Anteil der zugeführten Energie, der als nutzbare Energie abgegeben wird.	Nutzen<br>Anteil<br>Prozent<br>zugeführt<br>Verlust	Immer kleiner als 100 %			fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-08:b-handgenerator	Brett & Blatt::Physik::Energie quantitativ	Handgenerator	Kleiner Generator mit Kurbel, der die Bewegungsenergie der Hand in elektrische Energie umwandelt; damit lässt sich die eigene Leistung abschätzen.	Kurbel<br>drehen<br>Strom<br>Hand<br>Lampe	Wird oft im Unterricht benutzt			fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-08:b-ergometer	Brett & Blatt::Physik::Energie quantitativ	Ergometer	Trainingsgerät, meist ein fest stehendes Fahrrad, das anzeigt, welche Leistung man gerade aufbringt.	Fahrrad<br>Training<br>treten<br>Leistung<br>Watt	Damit misst man die Leistung eines Menschen			fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-08:b-umsatz	Brett & Blatt::Physik::Energie quantitativ	Energieumsatz	Menge der Energie, die bei einem Vorgang umgewandelt oder übertragen wird.	umwandeln<br>Menge<br>Vorgang<br>Joule<br>Gerät	Leistung ist der Umsatz je Zeit			fach::physik klasse::9 niveau::m niveau::e

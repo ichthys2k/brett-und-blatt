@@ -209,6 +209,9 @@ importers:
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
+      unitmath:
+        specifier: 1.1.1
+        version: 1.1.1
       vite:
         specifier: ~8.3.8
         version: 8.3.8(@types/node@18.19.130)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)
@@ -5265,6 +5268,9 @@ packages:
     resolution: {integrity: sha512-uNaeirEPvpZWSgzwsPGtU2zVSTrn/8L5q/IexZmH0eH6SA73CmAA5U4GwORTxQAZs95TAXLNqeLoPPNO5gZfWg==}
     engines: {node: '>=8'}
 
+  unitmath@1.1.1:
+    resolution: {integrity: sha512-0gAJPwsTYWnu0DSI/hOSXb3yU8O6s7QTfd8rnFsL70DRsRxjFGo3DP+QYBbfBHS2Xj6afvjEzqut/1tntlWbGQ==}
+
   universalify@2.0.1:
     resolution: {integrity: sha512-gptHNQghINnc/vTGIk0SOFGFNXw7JVrlRUtConJRlvaw6DuX0wO5Jeko9sWrMBhh+PsYAZ7oXAiOnf/UKogyiw==}
     engines: {node: '>= 10.0.0'}
@@ -8656,6 +8662,8 @@ snapshots:
   unique-string@2.0.0:
     dependencies:
       crypto-random-string: 2.0.0
+
+  unitmath@1.1.1: {}
 
   universalify@2.0.1: {}
 

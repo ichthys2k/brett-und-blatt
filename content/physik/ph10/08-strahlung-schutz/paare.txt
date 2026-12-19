@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph10-08-paare","name":"Physik Klasse 10 – Strahlung und Strahlenschutz (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph10-08:p-bestrahlung	Brett & Blatt::Physik::Strahlung und Strahlenschutz	Strahlung trifft von außen auf den Körper, danach bleibt nichts zurück	Bestrahlung	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-08:p-kontamination	Brett & Blatt::Physik::Strahlung und Strahlenschutz	Radioaktive Stoffe liegen auf Haut oder Kleidung	Kontamination	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-08:p-gamma	Brett & Blatt::Physik::Strahlung und Strahlenschutz	Abschirmung von Gammastrahlung	Dicke Bleiplatte oder dicke Betonwand	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-08:p-alpha	Brett & Blatt::Physik::Strahlung und Strahlenschutz	Abschirmung von Alphastrahlung	Blatt Papier, wenige Zentimeter Luft	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-08:p-beta	Brett & Blatt::Physik::Strahlung und Strahlenschutz	Abschirmung von Betastrahlung	Aluminiumblech von einigen Millimetern	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-08:p-abstand	Brett & Blatt::Physik::Strahlung und Strahlenschutz	Schutzregel: sich weit von der Quelle aufhalten	Abstand halten	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-08:p-zeit	Brett & Blatt::Physik::Strahlung und Strahlenschutz	Schutzregel: möglichst kurz im Strahlungsbereich bleiben	Aufenthaltsdauer verkürzen	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-08:p-roentgen	Brett & Blatt::Physik::Strahlung und Strahlenschutz	Strahlung, die in der Medizin Schattenbilder von Knochen liefert	Röntgenstrahlung	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-08:p-therapie	Brett & Blatt::Physik::Strahlung und Strahlenschutz	Gezielte Bestrahlung, um Tumorzellen zu zerstören	Strahlentherapie	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-08:p-radon	Brett & Blatt::Physik::Strahlung und Strahlenschutz	Radioaktives Gas aus dem Boden, das zur natürlichen Strahlung beiträgt	Radon	fach::physik klasse::10 niveau::m niveau::e

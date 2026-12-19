@@ -14,6 +14,8 @@ export const TAVERN_CAPACITY = 16;
 export const TAVERN_COUNT = 9;
 /** Nach so vielen verschiedenen Meldenden ist man für alle ausgeblendet … */
 export const TAVERN_REPORTS_TO_HIDE = 2;
+/** Meldende zählen erst, wenn sie so lange (ms) im Raum sind – frische Zufallskennungen reichen nicht (Audit SRV-B-12). */
+export const TAVERN_REPORTER_MIN_MS = 2 * 60_000;
 /** … und zwar so lange (ms). */
 export const TAVERN_HIDE_MS = 10 * 60_000;
 
@@ -67,6 +69,15 @@ export class TavernReports {
       return null;
     }
     return until;
+  }
+
+  /** Laufende Sperren (abgelaufene fallen weg) für den Raum-Schnappschuss. */
+  snapshot(now: number): [string, number][] {
+    return [...this.hidden].filter(([, until]) => until > now);
+  }
+
+  restoreHidden(entries: [string, number][]): void {
+    for (const [id, until] of entries) this.hidden.set(id, until);
   }
 
   forget(target: string): void {

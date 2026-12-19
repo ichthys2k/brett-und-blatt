@@ -32,7 +32,8 @@ import { cleanAvatar, cleanName, crestField, figureField, setCrest, setFigure, s
 import { DORF_CAPACITY } from './dorf';
 import { PHRASE_RADIUS, isPhraseId, phraseTake } from './phrases';
 import { inSocialRange, isSocialType, socialEventValid, socialInviteTake, socialKindOf, socialRadius, socialReplyTake, SOCIAL_INVITE_TYPES } from './social';
-import { TAVERN_CAPACITY, TavernReports, tavernName } from './tavern';
+import { relayOnlySignal } from './rtcFilter';
+import { TAVERN_CAPACITY, TAVERN_REPORTER_MIN_MS, TavernReports, tavernName } from './tavern';
 import { WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
 import { WORLD_CHUNK_STORAGE_PREFIX, WorldChunkStore, worldChunkMessage, worldChunkNoticePayload, worldChunkReplyPayload, worldChunkRequestTake } from './worldChunks';
 import type { RoomReport } from './tournament';
@@ -94,6 +95,8 @@ export const CLOCK_GRACE_MS = 1000;
 export const AWAY_AFTER_DISCONNECT_MS = 20_000;
 /** So lange wartet der Raum auf die Raumleitung, bevor ein anderes Mitglied sie übernimmt. */
 export const HOST_HANDOVER_MS = 60_000;
+/** Taverne und Dorf: Getrennte Mitglieder ohne Platz räumt `tick` nach so langer Zeit ab (Audit SRV-B-03). */
+export const STRANGERS_AWAY_MS = 2 * 60_000;
 /** Ein Raum ohne jede Aktivität wird nach dieser Zeit gelöscht. */
 export const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
 /** Für Fernpartien über Tage (asynchrone Züge): 30 Tage Lebensdauer. */
@@ -365,6 +368,12 @@ export interface RoomDeps {
   /** Welt-Räume (#1672): Stand der Welt im Raum halten und Nachzüglern liefern. Fehlt oder `true`: an; `false`: aus. */
   worldState?: boolean;
   /**
+   * Sprache in Welt-Räumen (#1873, Schalter `weltsprache` aus `features.ts`): nur bei `true` gibt es dort Sprachchat. Fehlt oder
+   * `false`: aus (lieber zu wenig als zu viel). Räume ohne Welt (Partien) sind davon nicht betroffen.
+   */
+  worldVoice?: boolean;
+
+  /**
    * Welt-Räume (WA-I1): Der Adapter speichert die Chunk-Abbilder selbst, getrennt vom Schnappschuss
    * (`takeWorldChunkWrites`, `restoreWorldChunks`). Fehlt: die Abbilder stehen im Schnappschuss (`worldState.chunks`).
    */
@@ -422,6 +431,8 @@ interface Member {
   joinAt?: number;
   /** Bis wann die Person nach einer Ablehnung nicht erneut fragen darf. */
   declinedUntil?: number;
+  /** Erster Beitritt in den Raum (ms); Meldungen zählen erst nach `TAVERN_REPORTER_MIN_MS` (Audit SRV-B-12). Fehlt bei alten Schnappschüssen. */
+  joinedAt?: number;
 }
 
 interface Game {
@@ -455,7 +466,9 @@ export interface RoomSnapshot {
   phase: RoomPhase;
   lobby: LobbySettings;
   /** `disconnectedAt`: seit wann ohne Verbindung (null: beim Speichern verbunden). */
-  members: { id: string; token: string; name: string; avatar: string; crest?: string; frame?: string; figure?: string; awayByDisconnect: boolean; disconnectedAt: number | null; nameFixed?: boolean; join?: 'asking' | 'queued'; joinAt?: number; declinedUntil?: number }[];
+  members: { id: string; token: string; name: string; avatar: string; crest?: string; frame?: string; figure?: string; awayByDisconnect: boolean; disconnectedAt: number | null; nameFixed?: boolean; join?: 'asking' | 'queued'; joinAt?: number; declinedUntil?: number; joinedAt?: number }[];
+  /** Ausgeblendete (Taverne/Welt): Mitglieds-Kennung und Ende der Sperre, damit ein Aufwachen sie nicht aufhebt (Audit SRV-B-12). */
+  hiddenUntil?: [string, number][];
   kicked: string[];
   nextMember: number;
   lastVersion: number;
@@ -670,6 +683,36 @@ export class Room {
     return [...this.members.values()].filter((m) => m.disconnectedAt === null).length;
   }
 
+  /** Meldungen zählen nur von Mitgliedern, die schon eine Weile im Raum sind (Audit SRV-B-12). */
+  private mayReport(member: Member): boolean {
+    return member.joinedAt === undefined || this.deps.now() - member.joinedAt >= TAVERN_REPORTER_MIN_MS;
+  }
+
+  /** Hat das Mitglied einen Platz (Spiel oder Lobby)? */
+  private isSeated(memberId: string): boolean {
+    return this.seatOf(memberId) !== null || this.lobby.seats.some((s) => s.kind === 'human' && s.memberId === memberId);
+  }
+
+  /** Kann das getrennte Mitglied entfernt werden (kein Platz, keine Leitung, kein Turnierplatz)? */
+  private removableAbsent(m: Member): boolean {
+    return m.disconnectedAt !== null && m.id !== this.hostId && !this.isSeated(m.id);
+  }
+
+  /**
+   * Der Raum ist voll: Getrennte Mitglieder ohne Platz zählen nicht dauerhaft mit (Audit SRV-B-03).
+   * Entfernt das am längsten getrennte und meldet, ob dadurch ein Platz frei wurde.
+   */
+  private evictAbsent(): boolean {
+    if (this.match) return false;
+    let oldest: Member | undefined;
+    for (const m of this.members.values()) {
+      if (this.removableAbsent(m) && (!oldest || m.disconnectedAt! < oldest.disconnectedAt!)) oldest = m;
+    }
+    if (!oldest) return false;
+    this.removeMember(oldest);
+    return true;
+  }
+
   /** Taverne oder Welt: Meldungen blenden Personen zeitweise aus (#916, #1869). */
   private moderated(): boolean {
     return this.tavern || this.worldRoom;
@@ -872,6 +915,11 @@ export class Room {
       this.deps.changed?.();
       return;
     }
+    if (this.strangers) {
+      for (const member of [...this.members.values()]) {
+        if (this.removableAbsent(member) && now - member.disconnectedAt! >= STRANGERS_AWAY_MS) this.removeMember(member);
+      }
+    }
     const corr = this.isCorrespondence();
     for (const member of this.members.values()) {
       if (member.disconnectedAt === null || member.awayByDisconnect) continue;
@@ -920,6 +968,7 @@ export class Room {
     const corr = this.isCorrespondence();
     for (const member of this.members.values()) {
       if (member.disconnectedAt === null) continue;
+      if (this.strangers && this.removableAbsent(member)) times.push(member.disconnectedAt + STRANGERS_AWAY_MS);
       if (!corr && !member.awayByDisconnect && this.phase === 'playing' && this.seatOf(member.id) !== null) {
         times.push(member.disconnectedAt + AWAY_AFTER_DISCONNECT_MS);
       }
@@ -1031,7 +1080,8 @@ export class Room {
       ...(this.reservedHost !== null ? { reservedHost: this.reservedHost } : {}),
       phase: this.phase,
       lobby: structuredClone(this.lobby),
-      members: [...this.members.values()].map(({ id, token, name, avatar, crest, frame, figure, awayByDisconnect, disconnectedAt, nameFixed, join, joinAt, declinedUntil }) => ({ id, token, name, avatar, ...(crest ? { crest } : {}), ...(frame ? { frame } : {}), ...(figure ? { figure } : {}), awayByDisconnect, disconnectedAt, ...(nameFixed ? { nameFixed } : {}), ...(join ? { join, ...(joinAt !== undefined ? { joinAt } : {}) } : {}), ...(declinedUntil !== undefined ? { declinedUntil } : {}) })),
+      members: [...this.members.values()].map(({ id, token, name, avatar, crest, frame, figure, awayByDisconnect, disconnectedAt, nameFixed, join, joinAt, declinedUntil, joinedAt }) => ({ id, token, name, avatar, ...(crest ? { crest } : {}), ...(frame ? { frame } : {}), ...(figure ? { figure } : {}), awayByDisconnect, disconnectedAt, ...(nameFixed ? { nameFixed } : {}), ...(join ? { join, ...(joinAt !== undefined ? { joinAt } : {}) } : {}), ...(declinedUntil !== undefined ? { declinedUntil } : {}), ...(joinedAt !== undefined ? { joinedAt } : {}) })),
+      ...(this.tavernReports.snapshot(this.deps.now()).length > 0 ? { hiddenUntil: this.tavernReports.snapshot(this.deps.now()) } : {}),
       kicked: [...this.kicked],
       nextMember: this.nextMember,
       lastVersion: this.lastVersion,
@@ -1104,6 +1154,7 @@ export class Room {
       }
     }
     room.voiceMuted = new Set(snapshot.voiceMuted ?? []);
+    room.tavernReports.restoreHidden(snapshot.hiddenUntil ?? []);
     const now = deps.now();
     for (const m of snapshot.members) {
       // Wer schon vorher weg war, behält seinen Zeitpunkt – sonst begänne die Frist bei jedem
@@ -1191,7 +1242,7 @@ export class Room {
     let member = this.members.get(this.tokens.get(message.token) ?? '');
     if (!member) {
       const matchSeat = this.match ? this.match.config.tokens.indexOf(message.token) : -1;
-      if (this.members.size >= this.capacity() && matchSeat < 0) {
+      if (matchSeat < 0 && this.members.size >= this.capacity() && !this.evictAbsent()) {
         this.error(connectionId, 'roomFull', 'Der Raum ist voll.');
         return this.deps.close(connectionId);
       }
@@ -1210,6 +1261,7 @@ export class Room {
         awayByDisconnect: false,
         nameFixed: false,
         recentSignals: [],
+        joinedAt: this.deps.now(),
       };
       this.members.set(member.id, member);
       this.tokens.set(member.token, member.id);
@@ -1259,10 +1311,18 @@ export class Room {
     if (this.strangers) {
       // Öffentliche Taverne (#916), öffentliches Dorf (#1837): niemand hat Rechte über andere Fremde; Melden statt Entfernen.
       if (message.type === 'kick' || message.type === 'renameMember' || message.type === 'setNamesLocked' || message.type === 'setPublic') return deny();
+      // Audit SRV-B-11: Auch die erste Person (Raumleitung) greift nicht in fremde Plätze oder Anfragen ein.
+      if (message.type === 'unseat' || message.type === 'placeMember' || message.type === 'answerJoin' || message.type === 'acceptAllJoins' || message.type === 'fillSeats') return deny();
+      if (message.type === 'setSeat') {
+        const taken = this.lobby.seats[message.index];
+        if (taken?.kind === 'human' && taken.memberId !== null) return deny();
+      }
+      if (message.type === 'setSeatCount' && this.lobby.seats.slice(message.count).some((s) => s.kind === 'human' && s.memberId !== null && s.memberId !== member.id)) return deny();
+      if (message.type === 'toLobby' && this.phase === 'playing' && (this.game?.seatMembers ?? []).some((id) => id !== null && id !== member.id)) return deny();
       if (message.type === 'reportMember') {
         const target = this.members.get(message.member);
         if (!target || target.id === member.id) return deny();
-        if (this.tavernReports.report(member.id, target.id, this.deps.now())) this.broadcastRoom();
+        if (this.mayReport(member) && this.tavernReports.report(member.id, target.id, this.deps.now())) this.broadcastRoom();
         return;
       }
       if ((message.type === 'react' || message.type === 'say') && this.tavernReports.hiddenUntil(member.id, this.deps.now()) !== null) return;
@@ -1273,7 +1333,15 @@ export class Room {
       // Welt-Räume (#1869): gleiche Regel wie in der Taverne, zwei Meldende blenden eine Person zehn Minuten aus.
       const target = this.members.get(message.member);
       if (!this.worldRoom || !target || target.id === member.id) return deny();
-      if (this.tavernReports.report(member.id, target.id, this.deps.now())) this.broadcastRoom();
+      if (this.mayReport(member) && this.tavernReports.report(member.id, target.id, this.deps.now())) {
+        // Gemeldete Personen sind auch stumm (#1873), bis die Raumleitung sie freigibt (wie `reportVoice`); gespeichert wird nur, wer stumm ist.
+        if (this.isVoiceMember(target) && !this.voiceOff()) {
+          this.voiceMuted.add(target.id);
+          for (const connection of target.connections) if (this.voiceConnections.delete(connection)) this.reportFlags(connection);
+          this.deps.changed?.();
+        }
+        this.broadcastRoom();
+      }
       return;
     }
     if (message.type === 'setQuiet' || message.type === 'closeVillage') {
@@ -2608,8 +2676,10 @@ export class Room {
   }
 
   /** Warum der Sprachchat gerade nicht geht – oder null. */
-  private voiceOff(): 'public' | 'closed' | 'reported' | null {
+  private voiceOff(): 'public' | 'closed' | 'reported' | 'feature' | null {
     if (this.lobby.isPublic) return 'public';
+    if (this.klassendorf) return 'closed';
+    if (this.worldRoom && this.deps.worldVoice !== true) return 'feature';
     if (!this.lobby.voice) return 'closed';
     return this.voiceReported === this.rounds ? 'reported' : null;
   }
@@ -2652,7 +2722,7 @@ export class Room {
       const set = message.type === 'xr' ? this.xrConnections : this.voiceConnections;
       if (message.type === 'voice' && message.on && this.voiceOff()) {
         const why = this.voiceOff();
-        return this.error(connectionId, 'notAllowed', why === 'public' ? 'Sprachchat gibt es nur in privaten Räumen.' : why === 'closed' ? 'Die Raumleitung hat den Sprachchat nicht eingeschaltet.' : 'Der Sprachchat ist für diese Runde abgeschaltet.');
+        return this.error(connectionId, 'notAllowed', why === 'public' ? 'Sprachchat gibt es nur in privaten Räumen.' : why === 'feature' ? 'Sprache in Welten ist noch nicht freigeschaltet.' : why === 'closed' ? 'Die Raumleitung hat den Sprachchat nicht eingeschaltet.' : 'Der Sprachchat ist für diese Runde abgeschaltet.');
       }
       if (message.type === 'voice' && message.on && this.voiceMuted.has(member.id)) {
         return this.error(connectionId, 'notAllowed', 'Du wurdest gemeldet und bist stumm, bis die Raumleitung dich freigibt.');
@@ -2670,6 +2740,7 @@ export class Room {
       // Nur die Raumleitung erlaubt Sprache für ihren privaten Raum (Entscheidung vom 16.11.2026, keine Altersabfrage).
       if (member.id !== this.hostId) return this.error(connectionId, 'notAllowed', 'Das darf nur die Raumleitung.');
       if (message.allowed && this.lobby.isPublic) return this.error(connectionId, 'notAllowed', 'Sprachchat gibt es nur in privaten Räumen.');
+      if (message.allowed && this.voiceOff() === 'feature') return this.error(connectionId, 'notAllowed', 'Sprache in Welten ist noch nicht freigeschaltet.');
       if ((this.lobby.voice ?? false) === message.allowed) return;
       if (message.allowed) this.lobby.voice = true;
       else {
@@ -2725,7 +2796,10 @@ export class Room {
     limits.rtc.push(now);
     const target = this.members.get(message.to);
     if (!target || target.id === member.id) return;
-    for (const connection of target.connections) if (this.isRtcConnection(connection)) this.deps.send(connection, { type: 'rtc', from: member.id, signal: message.signal });
+    // Öffentliche Räume und Taverne: nur Umweg-Kandidaten, nie Host-/srflx-Adressen von Kindern (Audit SRV-B-16). Private Räume bleiben unverändert.
+    const signal = this.lobby.isPublic || this.strangers ? relayOnlySignal(message.signal) : message.signal;
+    if (!signal) return;
+    for (const connection of target.connections) if (this.isRtcConnection(connection)) this.deps.send(connection, { type: 'rtc', from: member.id, signal });
   }
 
   /**

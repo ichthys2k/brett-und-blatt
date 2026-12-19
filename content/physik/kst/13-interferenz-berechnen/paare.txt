@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-13-paare","name":"Physik Kursstufe – Interferenz berechnen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-13:p-maximum	Brett & Blatt::Physik::Interferenz berechnen	Doppelspalt: Bedingung für ein Maximum	Gangunterschied Δs = n·λ	fach::physik klasse::12 klasse::13
+bub:physik:kst-13:p-minimum	Brett & Blatt::Physik::Interferenz berechnen	Doppelspalt: Bedingung für ein Minimum	Gangunterschied Δs = (n − ½)·λ	fach::physik klasse::12 klasse::13
+bub:physik:kst-13:p-naeherung	Brett & Blatt::Physik::Interferenz berechnen	Gangunterschied in Fernfeldnäherung	Δs ≈ d·a/e	fach::physik klasse::12 klasse::13
+bub:physik:kst-13:p-abstand-n	Brett & Blatt::Physik::Interferenz berechnen	Abstand des n-ten Maximums vom zentralen Maximum	aₙ = n·λ·e/d	fach::physik klasse::12 klasse::13
+bub:physik:kst-13:p-gitterkonstante	Brett & Blatt::Physik::Interferenz berechnen	Gitterkonstante bei 200 Strichen je Millimeter	5 µm	fach::physik klasse::12 klasse::13
+bub:physik:kst-13:p-zentral-weiss	Brett & Blatt::Physik::Interferenz berechnen	Zentrales Maximum bei weißem Licht am Gitter	weiß, denn Δs = 0 für alle Farben	fach::physik klasse::12 klasse::13
+bub:physik:kst-13:p-rot-aussen	Brett & Blatt::Physik::Interferenz berechnen	Am Gitter am stärksten abgelenkte Farbe	Rot (größte Wellenlänge)	fach::physik klasse::12 klasse::13
+bub:physik:kst-13:p-michelson-halb	Brett & Blatt::Physik::Interferenz berechnen	Spiegel im Michelson-Interferometer um λ/2 verschoben	ein Streifen läuft durch	fach::physik klasse::12 klasse::13
+bub:physik:kst-13:p-d-groesser	Brett & Blatt::Physik::Interferenz berechnen	Größerer Spaltabstand beim Doppelspalt	enger zusammenliegende Maxima	fach::physik klasse::12 klasse::13
+bub:physik:kst-13:p-lambda-groesser	Brett & Blatt::Physik::Interferenz berechnen	Größere Wellenlänge beim Doppelspalt	weiter auseinanderliegende Maxima	fach::physik klasse::12 klasse::13

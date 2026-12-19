@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph10-03-merkkaesten","name":"Physik Klasse 10 – Thermische Energie und Erwärmung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph10-03:mk-erwaermen	Brett & Blatt::Physik::Thermische Energie und Erwärmung	Zum Erwärmen braucht ein Körper die Energie ΔE = {{c1::c}} · {{c2::m}} · {{c3::ΔT}}. Dabei ist c die {{c4::spezifische Wärmekapazität}} des Stoffes, m die Masse und ΔT die Temperaturänderung.	Energie zum Erwärmen	Zwei Kilogramm Wasser sollen um 10 K erwärmt werden: ΔE = 4,19 kJ/(kg·K) · 2 kg · 10 K = 83,8 kJ.			fach::physik klasse::10 niveau::e
+bub:physik:ph10-03:mk-wasser	Brett & Blatt::Physik::Thermische Energie und Erwärmung	Wasser hat die spezifische Wärmekapazität c = {{c1::4,19 kJ/(kg·K)}}. Man braucht {{c2::4,19 kJ}}, um 1 kg Wasser um {{c3::1 K}} zu erwärmen. Die nötige Energie wächst mit der {{c4::Masse}} und mit der {{c5::Temperaturänderung}}.	Wasser als Beispiel	Ein Liter Wasser (1 kg) von 20 °C auf 100 °C: ΔT = 80 K, also ΔE = 4,19 kJ/(kg·K) · 1 kg · 80 K = 335,2 kJ.			fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-03:mk-temperatur	Brett & Blatt::Physik::Thermische Energie und Erwärmung	Die {{c1::Temperatur}} sagt, wie warm ein Körper ist. Die thermische Energie hängt zusätzlich von {{c2::Masse}} und {{c3::Stoff}} ab. Eine Temperaturänderung ist in K und in °C {{c4::gleich groß}}: ΔT = {{c5::Endtemperatur − Anfangstemperatur}}.	Temperatur und Energie	Wasser wird von 20 °C auf 60 °C erwärmt: ΔT = 40 K. Zu ΔT darf man nicht 273 addieren.			fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-03:mk-kocher	Brett & Blatt::Physik::Thermische Energie und Erwärmung	Ohne Verluste gilt beim Wasserkocher P · t = {{c1::c · m · ΔT}}. Für die Zeit folgt t = {{c2::ΔE : P}}. Mit Verlusten dauert es {{c3::länger}}, weil ein Teil der Energie an die Umgebung geht.	Wasserkocher	Ein Kocher mit 2000 W erwärmt 1 kg Wasser um 80 K: ΔE = 335,2 kJ = 335 200 J, also t = 335 200 J : 2000 W = 167,6 s.			fach::physik klasse::10 niveau::m niveau::e

@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph9-02-merkkaesten","name":"Physik Klasse 9 – Messen von Stromstärke und Spannung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph9-02:mk-messen	Brett & Blatt::Physik::Messen von Stromstärke und Spannung	Ein Amperemeter misst die {{c1::Stromstärke}} und wird {{c2::in Reihe}} in den Stromkreis eingebaut. Ein Voltmeter misst die {{c3::Spannung}} und wird {{c4::parallel}} zum Bauteil angeschlossen. Ein Amperemeter parallel zur Lampe wäre ein {{c5::Kurzschluss}}.	Strom und Spannung messen	Für die Stromstärke durch eine Lampe öffnet man die Leitung und setzt das Amperemeter ein. Für die Spannung legt man das Voltmeter an beide Lampenanschlüsse.			fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-02:mk-groessen	Brett & Blatt::Physik::Messen von Stromstärke und Spannung	Die {{c1::Stromstärke}} (I, Einheit {{c2::Ampere}}) beschreibt die Bewegung der Ladungsträger; sie {{c3::fließt}}. Die {{c4::Spannung}} (U, Einheit {{c5::Volt}}) ist der Antrieb zwischen zwei Punkten; sie {{c6::liegt an}}. Der Widerstand (R) hat die Einheit {{c7::Ohm}}.	Stromstärke, Spannung, Widerstand	Eine Batterie hat auch bei offenem Schalter ihre Spannung; Strom fließt aber erst im geschlossenen Stromkreis.			fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-02:mk-einheiten	Brett & Blatt::Physik::Messen von Stromstärke und Spannung	Milli bedeutet ein {{c1::Tausendstel}}: 1 mA = {{c2::0,001}} A, und 1 A = {{c3::1000}} mA. Von mA nach A wird durch {{c4::1000}} geteilt, von A nach mA mit {{c5::1000}} multipliziert.	Milliampere und Ampere	300 mA sind 0,3 A; 1,5 A sind 1500 mA.			fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-02:mk-ablesen	Brett & Blatt::Physik::Messen von Stromstärke und Spannung	Der Endausschlag der Skala entspricht dem {{c1::Messbereich}}. Ein Skalenteil ist {{c2::Messbereich geteilt durch die Zahl der Teile}}. Die Anzeige ist {{c3::Zahl der Teilstriche mal Wert eines Teils}}.	Skala ablesen	Messbereich 3 A, 30 Teile: Ein Teil sind 0,1 A. Bei Teilstrich 12 zeigt das Gerät 1,2 A.			fach::physik klasse::9 niveau::g niveau::m niveau::e

@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph7-07-paare","name":"Physik Klasse 7 – Wärmeübertragung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph7-07:p-loeffel	Brett & Blatt::Physik::Wärmeübertragung	Löffel im heißen Tee wird am Stiel warm	Wärmeleitung	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-07:p-heizkoerper	Brett & Blatt::Physik::Wärmeübertragung	Warme Luft steigt am Heizkörper auf	Wärmeströmung	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-07:p-lagerfeuer	Brett & Blatt::Physik::Wärmeübertragung	Wärme am Gesicht neben dem Lagerfeuer	Wärmestrahlung	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-07:p-sonne	Brett & Blatt::Physik::Wärmeübertragung	Wärme von der Sonne durch den Weltraum	Wärmestrahlung	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-07:p-wasser	Brett & Blatt::Physik::Wärmeübertragung	Wasser im Topf von unten erhitzt	Wärmeströmung	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-07:p-pfanne	Brett & Blatt::Physik::Wärmeübertragung	Pfannengriff aus Metall wird heiß	Wärmeleitung	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-07:p-kupfer	Brett & Blatt::Physik::Wärmeübertragung	guter Wärmeleiter	Kupfer	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-07:p-styropor	Brett & Blatt::Physik::Wärmeübertragung	guter Wärmeisolator	Styropor	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-07:p-pullover	Brett & Blatt::Physik::Wärmeübertragung	Pullover hält warm	bremst den Wärmestrom nach außen	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-07:p-dunkel	Brett & Blatt::Physik::Wärmeübertragung	Sonnenkollektor ist dunkel	nimmt Wärmestrahlung gut auf	fach::physik klasse::7 niveau::g niveau::m niveau::e

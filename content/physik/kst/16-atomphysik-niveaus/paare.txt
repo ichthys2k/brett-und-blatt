@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-16-paare","name":"Physik Kursstufe – Atomphysik: Energieniveaus, Röntgen, Potenzialtopf (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-16:p-rydberg	Brett & Blatt::Physik::Atomphysik: Energieniveaus, Röntgen, Potenzialtopf	E_n = −13,6 eV / n²	Energieniveaus des Wasserstoffatoms	fach::physik klasse::12 klasse::13
+bub:physik:kst-16:p-hf	Brett & Blatt::Physik::Atomphysik: Energieniveaus, Röntgen, Potenzialtopf	f = ΔE / h	Frequenz des Photons bei einem Übergang	fach::physik klasse::12 klasse::13
+bub:physik:kst-16:p-hc	Brett & Blatt::Physik::Atomphysik: Energieniveaus, Röntgen, Potenzialtopf	h·c ≈ 1240 eV·nm	Umrechnung zwischen Photonenenergie und Wellenlänge	fach::physik klasse::12 klasse::13
+bub:physik:kst-16:p-ionisierung	Brett & Blatt::Physik::Atomphysik: Energieniveaus, Röntgen, Potenzialtopf	Energie, die das Elektron im Grundzustand aus dem Wasserstoffatom löst (13,6 eV)	Ionisierungsenergie	fach::physik klasse::12 klasse::13
+bub:physik:kst-16:p-emission	Brett & Blatt::Physik::Atomphysik: Energieniveaus, Röntgen, Potenzialtopf	Elektron fällt auf ein tieferes Niveau	Aussenden eines Photons (Emission)	fach::physik klasse::12 klasse::13
+bub:physik:kst-16:p-absorption	Brett & Blatt::Physik::Atomphysik: Energieniveaus, Röntgen, Potenzialtopf	Photon hebt das Elektron auf ein höheres Niveau	Aufnahme eines Photons (Absorption)	fach::physik klasse::12 klasse::13
+bub:physik:kst-16:p-bremsspektrum	Brett & Blatt::Physik::Atomphysik: Energieniveaus, Röntgen, Potenzialtopf	Kontinuierlicher Teil des Röntgenspektrums	Bremsspektrum	fach::physik klasse::12 klasse::13
+bub:physik:kst-16:p-charakteristisch	Brett & Blatt::Physik::Atomphysik: Energieniveaus, Röntgen, Potenzialtopf	Scharfe Linien im Röntgenspektrum, die vom Anodenmaterial abhängen	Charakteristische Strahlung	fach::physik klasse::12 klasse::13
+bub:physik:kst-16:p-lambda-min	Brett & Blatt::Physik::Atomphysik: Energieniveaus, Röntgen, Potenzialtopf	λ_min = h·c / (e·U)	Grenzwellenlänge der Röntgenröhre	fach::physik klasse::12 klasse::13
+bub:physik:kst-16:p-pauli	Brett & Blatt::Physik::Atomphysik: Energieniveaus, Röntgen, Potenzialtopf	Höchstens zwei Elektronen mit entgegengesetztem Spin pro Orbital	Pauli-Prinzip	fach::physik klasse::12 klasse::13

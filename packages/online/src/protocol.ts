@@ -365,9 +365,10 @@ export interface RoomMessage {
   /**
    * Sprachchat (#352) nicht möglich: `public` in öffentlichen Räumen, `closed`, solange die Raumleitung ihn
    * nicht erlaubt hat (`LobbySettings.voice`), `reported` nach einer Meldung ohne Person bis zur nächsten
-   * Partie. Fehlt, wenn man mitsprechen kann (außer man ist selbst `voiceMuted`).
+   * Partie, `feature` in Welt-Räumen, solange der Schalter `weltsprache` aus ist (#1873; die Oberfläche
+   * zeigt dann nichts). Fehlt, wenn man mitsprechen kann (außer man ist selbst `voiceMuted`).
    */
-  voiceOff?: 'public' | 'closed' | 'reported';
+  voiceOff?: 'public' | 'closed' | 'reported' | 'feature';
   /** Öffentliche Taverne (#916): Fantasienamen, keine Leitungsrechte über andere; Posen nur über den Umweg-Server (TURN). */
   tavern?: true;
   /** Öffentliches Dorf (#1837): Fantasienamen, keine Leitungsrechte über andere, keine Sprache, Welt-Raum mit höchstens 32 Plätzen. */

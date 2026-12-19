@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph10-07-merkkaesten","name":"Physik Klasse 10 – Radioaktivität (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph10-07:mk-zerfall	Brett & Blatt::Physik::Radioaktivität	Radioaktive Kerne sind {{c1::instabil}} und wandeln sich {{c2::spontan}} in andere Kerne um. Wann ein einzelner Kern zerfällt, ist {{c3::zufällig}}. Temperatur und chemische Verbindung {{c4::ändern den Zerfall nicht}}. Dabei senden die Kerne {{c5::ionisierende}} Strahlung aus.	Radioaktiver Zerfall	Man kann eine Probe erhitzen oder auflösen: Ihre Aktivität nimmt trotzdem nur mit der Zeit ab.			fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-07:mk-arten	Brett & Blatt::Physik::Radioaktivität	α-Strahlung besteht aus {{c1::Heliumkernen}}, β-Strahlung aus {{c2::schnellen Elektronen}}, γ-Strahlung ist {{c3::elektromagnetische Strahlung}} ohne Masse. Am stärksten durchdringt {{c4::γ-Strahlung}}, am schwächsten {{c5::α-Strahlung}}.	Strahlungsarten	Papier stoppt α-Strahlung, einige Millimeter Aluminium stoppen β-Strahlung, dicke Blei- oder Betonschichten schwächen γ-Strahlung stark.			fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-07:mk-hwz	Brett & Blatt::Physik::Radioaktivität	Nach einer Halbwertszeit ist {{c1::die Hälfte}} der Kerne noch nicht zerfallen, nach zwei Halbwertszeiten {{c2::ein Viertel}}. Nach n Halbwertszeiten ist der Rest {{c3::N₀ / 2ⁿ}}. Die Halbwertszeit gilt für {{c4::sehr viele}} Kerne, nicht für einen einzelnen.	Halbwertszeit	Von 800 Millionen Kernen sind nach drei Halbwertszeiten noch 100 Millionen übrig.			fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-07:mk-aktivitaet	Brett & Blatt::Physik::Radioaktivität	Die Aktivität gibt die {{c1::Zahl der Zerfälle pro Sekunde}} an. Ihre Einheit ist das {{c2::Becquerel}} (Bq): 1 Bq bedeutet {{c3::ein Zerfall pro Sekunde}}. Die Zählrate eines Zählrohrs ist meist {{c4::kleiner}} als die Aktivität der Quelle.	Aktivität und Zählrate	Eine Probe mit 600 Bq erzeugt 600 Zerfälle in jeder Sekunde, auch wenn das Zählrohr nur einen Bruchteil davon zählt.			fach::physik klasse::10 niveau::m niveau::e

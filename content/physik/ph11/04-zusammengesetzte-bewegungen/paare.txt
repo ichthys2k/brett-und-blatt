@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph11-04-paare","name":"Physik Klasse 11 – Zusammengesetzte Bewegungen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph11-04:p-quer	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Boot quer zur Strömung, Breite b, Geschwindigkeit \(v_\text{B}\)	\(t = \frac{b}{v_\text{B}}\)	fach::physik klasse::11
+bub:physik:ph11-04:p-abdrift	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Abdrift des Boots	\(\Delta s = v_\text{F} \cdot t\)	fach::physik klasse::11
+bub:physik:ph11-04:p-fallzeit	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Fallzeit beim waagerechten Wurf	\(t = \sqrt{\frac{2h}{g}}\)	fach::physik klasse::11
+bub:physik:ph11-04:p-weite	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Wurfweite beim waagerechten Wurf	\(w = v_0 \cdot t\)	fach::physik klasse::11
+bub:physik:ph11-04:p-vy	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Senkrechte Geschwindigkeit beim Wurf	\(v_y = g \cdot t\)	fach::physik klasse::11
+bub:physik:ph11-04:p-vx	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Waagerechte Geschwindigkeit beim Wurf	bleibt gleich \(v_0\)	fach::physik klasse::11
+bub:physik:ph11-04:p-betrag	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Betrag bei zwei senkrechten Geschwindigkeiten	\(v = \sqrt{v_1^2 + v_2^2}\)	fach::physik klasse::11
+bub:physik:ph11-04:p-gleich	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Geschwindigkeiten in gleicher Richtung	werden addiert	fach::physik klasse::11
+bub:physik:ph11-04:p-gegen	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Geschwindigkeiten in entgegengesetzter Richtung	werden subtrahiert	fach::physik klasse::11
+bub:physik:ph11-04:p-bahn	Brett & Blatt::Physik::Zusammengesetzte Bewegungen	Bahn beim waagerechten Wurf	Wurfparabel	fach::physik klasse::11

@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"bf-07-merkkaesten","name":"Physik Basisfach Astrophysik – Universum und Galaxien (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bf-07:mk-hubble	Brett & Blatt::Physik::Universum und Galaxien	Die Hubble-Relation lautet {{c1::v = H₀·r}}: Die Fluchtgeschwindigkeit ist {{c2::proportional}} zur Entfernung. Die Hubble-Konstante beträgt etwa {{c3::70 km/(s·Mpc)}}. Der Kehrwert 1/H₀ gibt grob das {{c4::Alter des Universums}}.	Hubble-Relation	Eine Galaxie in 100 Mpc Entfernung weicht mit etwa 7000 km/s zurück, eine in 200 Mpc mit etwa 14 000 km/s.			fach::physik klasse::12 klasse::13
+bub:physik:bf-07:mk-urknall	Brett & Blatt::Physik::Universum und Galaxien	Das Universum begann im {{c1::Urknall}} in einem extrem heißen und dichten Zustand. Seither {{c2::dehnt sich der Raum aus}}: Die Abstände zwischen weit entfernten Galaxien wachsen. Es gibt {{c3::kein Zentrum}} der Expansion, und gebundene Systeme wie Galaxien werden {{c4::nicht mitgedehnt}}.	Urknall und Expansion	Ein Rosinenteig im Ofen: Jede Rosine sieht alle anderen davonrücken, und doch ist keine die Mitte.			fach::physik klasse::12 klasse::13
+bub:physik:bf-07:mk-dunkel	Brett & Blatt::Physik::Universum und Galaxien	Sterne am Rand einer Galaxie kreisen {{c1::schneller}}, als es die sichtbare Masse erklärt: Die Rotationskurve ist {{c2::flach}}. Mit M = v²·r/G folgt, dass die Masse nach außen {{c3::mit r wächst}}. Die fehlende Masse nennt man {{c4::Dunkle Materie}}; sie zeigt sich nur über ihre Gravitation.	Dunkle Materie	Mit doppelter Bahngeschwindigkeit bei gleichem Radius steckt viermal so viel Masse innerhalb der Bahn.			fach::physik klasse::12 klasse::13
+bub:physik:bf-07:mk-kollaps	Brett & Blatt::Physik::Universum und Galaxien	Ein Stern ist stabil, wenn {{c1::Gravitation}} nach innen und {{c2::Druck}} nach außen gleich groß sind. Überwiegt die Gravitation, kommt es zum {{c3::Gravitationskollaps}}, wobei die Dichte stark steigt: Bei auf den k-ten Teil verkleinertem Radius wächst sie um den Faktor {{c4::k³}}.	Stabilität und Gravitationskollaps	Schrumpft eine Gaswolke auf die Hälfte ihres Radius, wird sie achtmal so dicht.			fach::physik klasse::12 klasse::13

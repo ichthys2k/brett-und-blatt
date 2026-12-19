@@ -307,7 +307,8 @@ if (!worldsOn) {
   const cls = `/klassen/${encodeURIComponent(created.body.code)}`;
   await post(cls, { action: 'join', token: kid, name: 'Kind', avatar: '🐻' });
   check((await post(cls, { action: 'worldList', token: `fremd-${crypto.randomUUID()}` })).status === 403, 'Klassenwelt: Fremde kommen nicht hinein');
-  check((await post(cls, { action: 'worldSave', token: kid, slot: 0, ...slotBody })).status === 200, 'Klassenwelt: ein Mitglied sichert');
+  check((await post(cls, { action: 'worldSave', token: kid, slot: 0, ...slotBody })).status === 403, 'Klassenwelt: ein Mitglied darf nicht überschreiben');
+  check((await post(cls, { action: 'worldSave', token: lead, slot: 0, ...slotBody })).status === 200, 'Klassenwelt: die Leitung sichert');
   check((await post(cls, { action: 'worldDelete', token: kid, slot: 0 })).status === 403, 'Klassenwelt: löschen darf nur die Leitung');
   check((await post(cls, { action: 'worldLoad', token: lead, slot: 0 })).status === 200, 'Klassenwelt: die Leitung lädt sie');
   await post(cls, { action: 'dissolve', token: lead });

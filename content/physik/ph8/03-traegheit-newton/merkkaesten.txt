@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph8-03-merkkaesten","name":"Physik Klasse 8 – Trägheit und Newtons Prinzipien (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph8-03:mk-traegheit	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	Ein Körper bleibt in {{c1::Ruhe}} oder bewegt sich {{c2::gleichförmig geradeaus}}, solange keine Kraft auf ihn wirkt oder sich alle Kräfte {{c3::aufheben}}. Diese Eigenschaft heißt {{c4::Trägheit}}; sie ist keine Kraft.	Trägheitsprinzip	Beim Bremsen im Bus bewegen sich die Fahrgäste weiter, weil keine Kraft sie mitbremst.			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-03:mk-bewegungsaenderung	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	Eine {{c1::Kraft}} ist nötig, um den {{c2::Bewegungszustand}} zu ändern, also Geschwindigkeit oder {{c3::Richtung}}. Für eine gleichförmige Bewegung ist {{c4::keine}} resultierende Kraft nötig.	Kraft und Bewegung	Ein Auto auf gerader Straße braucht Antrieb nur, um Reibung und Luftwiderstand auszugleichen.			fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-03:mk-reibung	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	Reibung ist eine {{c1::Kraft}}, die der {{c2::Bewegung}} entgegenwirkt. Ohne bremsende Kräfte würde sich ein bewegter Körper {{c3::gleichförmig}} weiterbewegen. Bei gleichförmiger Fahrt ist der Antrieb so groß wie die {{c4::bremsenden Kräfte}}.	Reibung als Kraft	Ein Schlitten gleitet nur wegen der Reibung nach dem Anschieben aus.			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-03:mk-wechselwirkung	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	Übt Körper A eine Kraft auf Körper B aus, übt B eine {{c1::gleich große}}, {{c2::entgegengesetzte}} Kraft auf {{c3::A}} aus. Die beiden Kräfte greifen an {{c4::verschiedenen Körpern}} an und heben sich daher nicht auf.	Wechselwirkungsprinzip	Beim Abstoßen von der Beckenwand wirkt die Gegenkraft der Wand auf den Schwimmer.			fach::physik klasse::8 niveau::e
