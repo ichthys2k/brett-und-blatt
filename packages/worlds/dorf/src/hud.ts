@@ -24,17 +24,13 @@ export const DORF_HUD: HudSpec = {
     { id: 'map', label: 'Karte', verb: 'Karte', icon: { kind: 'glyph', name: 'landkarte' }, group: 'view' },
     { id: 'menu', label: 'Weltmenü', verb: 'Menü', icon: { kind: 'glyph', name: 'menue' }, group: 'menu' },
   ],
-  // `M` öffnet die Karte, am Controller Steuerkreuz hoch (im Dorf gibt es keinen Modus, der es belegt); Hinsetzen auf `E` bzw.
-  // Steuerkreuz links, Tischspiel auf `T` bzw. Steuerkreuz rechts, Benutzen auf `O` bzw. Select, Reaktionen auf `G` bzw. Steuerkreuz runter.
+  // Einheitliche Controller-Belegung (#1964): Select öffnet die Karte (`M` auf der Tastatur), LT ist „Benutzen“ und löst die Handlung
+  // aus, die das Ereignisband gerade anbietet (Tür, Hinsetzen, Tischspiel, Truhe, Bewohner …); Reaktionen auf `G` bzw. Steuerkreuz
+  // runter. Auf der Tastatur bleiben `O` Benutzen, `T` Tischspiel und `E` Hinsetzen.
   bindings: [
-    { action: 'map', device: 'keyboard', input: 'key:KeyM' },
-    { action: 'map', device: 'gamepad', input: 'pad:dpad-up' },
     { action: 'benutzen', device: 'keyboard', input: 'key:KeyO' },
-    { action: 'benutzen', device: 'gamepad', input: 'pad:select' },
     { action: 'tisch', device: 'keyboard', input: 'key:KeyT' },
-    { action: 'tisch', device: 'gamepad', input: 'pad:dpad-right' },
     { action: 'sitzen', device: 'keyboard', input: 'key:KeyE' },
-    { action: 'sitzen', device: 'gamepad', input: 'pad:dpad-left' },
   ],
   modes: [{ id: 'laufen', label: 'Laufen', touchActions: ['jump', 'benutzen', 'sitzen'], pointer: 'locked', crosshair: 'dot', dpad: 'hud' }],
   // Questanzeige (G5 #1970): oben Mitte; auf dem Handy quer steht sie in der Kopfreihe neben dem Menüknopf, damit Minikarte und Leuteband Platz behalten.

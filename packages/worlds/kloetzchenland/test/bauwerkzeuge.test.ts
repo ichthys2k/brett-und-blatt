@@ -267,9 +267,10 @@ describe('HUD im Modus „Großbauen“ (3.E, #1845)', () => {
       const inputs = list.map((b) => b.input);
       expect(new Set(inputs).size, inputs.join()).toBe(inputs.length);
     }
-    // In Laufen und Bauen bleibt alles wie bisher.
+    // In Laufen und Bauen gilt die einheitliche Grundbelegung: Select Karte, LT Benutzen (Großbauen behält LT als Setzen).
     expect(bindingsFor(KLOETZCHEN_HUD, 'bauen', 'gamepad').find((b) => b.input === 'pad:dpad-left')?.action).toBe('drehen');
-    expect(bindingsFor(KLOETZCHEN_HUD, 'laufen', 'gamepad').find((b) => b.input === 'pad:select')?.action).toBe('benutzen');
+    expect(bindingsFor(KLOETZCHEN_HUD, 'laufen', 'gamepad').find((b) => b.input === 'pad:select')?.action).toBe('map');
+    expect(bindingsFor(KLOETZCHEN_HUD, 'laufen', 'gamepad').find((b) => b.input === 'pad:lt')?.action).toBe('benutzen');
     expect(KLOETZCHEN_HUD.modes.find((m) => m.id === 'werkzeuge')?.touchActions).toEqual(['jump', 'secondary', 'use']);
   });
 });

@@ -26,6 +26,9 @@ export interface HudContextValue {
   announce: (text: string) => void;
   /** Ablage für Fenster der Bausteine (Weltmenü, Leuteband; G1 #1966): neben den Zonen, damit Zeiger und Vollbild wirken. */
   portal?: HTMLElement | null;
+  /** Die HUD-Beschreibung der Welt und der aktuelle Modus (das Weltmenü erzeugt daraus die Seite „Tasten“, #1964). */
+  spec?: HudSpec;
+  mode?: string;
 }
 
 const HudContext = createContext<HudContextValue>({ form: 'desktop', device: 'mouse', rects: {}, mirrored: false, factor: 1, announce: () => undefined });
@@ -199,7 +202,7 @@ export function HudRoot({ spec, mode, widgets, touch, safe, touchButtons, onPlac
   const mirrored = placed?.mirrored ?? false;
   const factor = placed?.factor ?? 1;
   const [portal, setPortal] = useState<HTMLElement | null>(null);
-  const value = useMemo<HudContextValue>(() => ({ form, device, rects, mirrored, factor, announce, portal }), [form, device, rects, mirrored, factor, announce, portal]);
+  const value = useMemo<HudContextValue>(() => ({ form, device, rects, mirrored, factor, announce, portal, spec, mode }), [form, device, rects, mirrored, factor, announce, portal, spec, mode]);
 
   const placedRef = useRef(onPlaced);
   placedRef.current = onPlaced;

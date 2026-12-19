@@ -1,4 +1,4 @@
-import type { ActionDef, HudIcon, HudSpec, ItemDef } from '../src/light';
+import type { ActionDef, HudIcon, HudSpec, ItemDef, PadException } from '../src/light';
 
 /*
  * Genre-Profile aus Abschnitt 6 der Spezifikation (docs/spiele/hud-inventar.md) als geprüfte Beispiel-HudSpecs (H5 #1808).
@@ -314,4 +314,11 @@ export const GENRE_PROFILES: readonly { name: string; spec: HudSpec }[] = [
   { name: 'Fabrik', spec: PROFILE_FACTORY },
   { name: 'Zielspiel', spec: PROFILE_AIM },
   { name: 'Echtzeitstrategie', spec: PROFILE_RTS },
+];
+
+/** Abweichungen der Genre-Vorlagen von der Controller-Grundbelegung (hudContractChecks Punkt 12; Vorlagen, keine Welten). */
+export const PROFILE_PAD_EXCEPTIONS: readonly PadException[] = [
+  { world: 'profil-huepfen', mode: 'laufen', input: 'pad:y', action: 'radial', why: 'Steuerkreuz bewegt die Figur, kein Beutel.' },
+  { world: 'profil-strategie', mode: 'befehlen', input: 'pad:y', action: 'sammeln', why: 'Eigener Modus Befehlen.' },
+  { world: 'profil-strategie', mode: 'befehlen', input: 'pad:b', action: 'bringen', why: 'Eigener Modus Befehlen.' },
 ];

@@ -174,6 +174,9 @@ function writeWindowWorldNet(diag?: Brezel3dNetDiagnostics): void {
   else delete win.__worldNet;
 }
 
+/** Controller wie in allen Welten (#1964): RT baut, LT dreht, X ist der Hecht, B ducken; das Steuerkreuz bewegt die Figur. */
+const PAD_LAYOUT = { hud: true, dpad: 'move' as const };
+
 export interface Brezel3dRoomInfo {
   status: string;
   you: string | null;
@@ -1138,7 +1141,7 @@ export function Brezel3dStage({
 
   const toolStepRef = useRef(onToolStep);
   toolStepRef.current = onToolStep;
-  const manager = useMemo(() => new WorldInputManager({ onToolStep: (delta) => toolStepRef.current?.(delta) }), []);
+  const manager = useMemo(() => new WorldInputManager({ padLayout: PAD_LAYOUT, onToolStep: (delta) => toolStepRef.current?.(delta) }), []);
   const pressThumb = useCallback(
     (action: ActionDef, down: boolean) => {
       if (action.worldInput) manager.setTouchButton(action.worldInput, down);

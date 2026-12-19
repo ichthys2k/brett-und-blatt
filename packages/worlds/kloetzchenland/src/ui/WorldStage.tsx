@@ -462,6 +462,8 @@ export interface KloetzchenHudSnapshot {
   warnings: string[];
   /** Standort des eigenen Spielers (für Dorf-Tische). */
   pos: readonly [number, number, number];
+  /** Lage der anderen Spieler im Raum (Minikarte, G4-Nachtrag #1964); höchstens 4 Hz wie der übrige Schnappschuss. */
+  others?: readonly { id: string; x: number; z: number }[];
 }
 
 export interface KloetzchenStageProps {
@@ -522,6 +524,8 @@ export interface KloetzchenStageProps {
   onSelectSlot: (slot: number) => void;
   onNotice: (text: string, tone?: FeedTone) => void;
   actionTriggerRef: RefObject<KloetzchenActions | null>;
+  /** Bietet die Welt gerade eine Kontexthandlung an? Dann ist LT „Benutzen“ und setzt nicht (#1964, `WorldInputManagerOptions.padContext`). */
+  padContextRef?: RefObject<boolean>;
   /** Portale (D3 #1897, nur mit `variant.portalSites`): Ziele in der Reihenfolge der Torbögen; fehlen sie, sind die Bögen nur Kulisse. */
   portals?: readonly DorfPortal[];
   /** Hindurchgehen: die Web-App navigiert zum Ziel (die Bühne merkt sich vorher den Ort). */
@@ -810,6 +814,7 @@ function KloetzchenSceneController({
   const clockRef = useRef(0);
   const lastPoseSentRef = useRef(-Infinity);
   const lastHudSentRef = useRef(-Infinity);
+  const othersRef = useRef<readonly { id: string; x: number; z: number }[]>([]);
   const lastClipSentRef = useRef('stehen');
   const lastFlagsSentRef = useRef(0);
   const actionUntilRef = useRef<{ action: string; until: number } | null>(null);
@@ -1164,6 +1169,7 @@ function KloetzchenSceneController({
       const statusMap = new Map(transport.getPeerStatuses().map((s) => [s.memberId, s.mode]));
       const remoteDiag: Record<string, KloetzchenRemoteDiagnostics> = {};
       const neighbors: PushNeighbor[] = [];
+      othersRef.current = [...sampled].map(([id, remote]) => ({ id, x: remote.pos[0], z: remote.pos[2] }));
       for (const [id, remote] of sampled) {
         if (!bubbleBlocksPush(bubbleRef.current) && Math.hypot(remote.pos[0] - pose.pos[0], remote.pos[2] - pose.pos[2]) <= PUSH_NEIGHBOR_RADIUS) {
           neighbors.push({ id, pos: [remote.pos[0], remote.pos[1], remote.pos[2]], vel: [remote.vel[0], remote.vel[1], remote.vel[2]] });
@@ -1276,6 +1282,7 @@ function KloetzchenSceneController({
         peerCount: transport?.peers.length ?? 0,
         warnings,
         pos: [nextChar.pos[0], nextChar.pos[1], nextChar.pos[2]],
+        others: othersRef.current,
       });
     }
 
@@ -1828,6 +1835,7 @@ export function KloetzchenStage({
   onSelectSlot,
   onNotice,
   actionTriggerRef,
+  padContextRef,
   reaction = null,
   daySync: daySyncProp,
   wetterAnzeigeRef,
@@ -2289,6 +2297,7 @@ export function KloetzchenStage({
     () =>
       new WorldInputManager({
         padLayout: PAD_LAYOUT,
+        ...(padContextRef ? { padContext: () => padContextRef.current } : {}),
         onToolStep: (dir) => {
           const n = Math.max(1, slotCountRef.current);
           onSelectSlot((selectedSlotRef.current + dir + n) % n);
@@ -2298,7 +2307,7 @@ export function KloetzchenStage({
           charStateRef.current = createVoxelCharacterState([spawn[0], spawn[1], spawn[2]]);
         },
       }),
-    [onSelectSlot, home],
+    [onSelectSlot, home, padContextRef],
   );
 
   // „Zurück an meinen Platz“ (D2 #1896): Knopf im Dorf (Touch, Maus, Controller) setzt die eigene Figur an den Startpunkt.
@@ -3968,9 +3977,10 @@ export function KloetzchenWorldView({
     if (!mapBounds) return [];
     const out: MinimapPoint[] = mapOrte.map((o) => ({ id: o.id, kind: o.kind, x: o.x, z: o.z }));
     if (waypoint) out.push({ id: 'wegpunkt', kind: 'target', x: waypoint.x, z: waypoint.z });
+    for (const o of hud.others ?? []) out.push({ id: `mit-${o.id}`, kind: 'player', x: o.x, z: o.z });
     out.push({ id: 'ich', kind: 'self', x: hud.pos[0], z: hud.pos[2] });
     return out;
-  }, [mapBounds, mapOrte, waypoint, hud.pos]);
+  }, [mapBounds, mapOrte, waypoint, hud.pos, hud.others]);
   // Nur Orte im Ausschnitt: sonst klebten sie am Kartenrand und zeigten eine falsche Lage. Ich und der Wegpunkt bleiben immer (am Rand = Richtung).
   const clipPoints = (points: readonly MinimapPoint[], bounds: typeof mapBounds): MinimapPoint[] =>
     bounds ? [...imAusschnitt(points.filter((p) => p.kind !== 'self' && p.kind !== 'target'), bounds), ...points.filter((p) => p.kind === 'self' || p.kind === 'target')] : [];
@@ -3995,6 +4005,11 @@ export function KloetzchenWorldView({
   const tableState = tableGame && tableStatus ? tableStatus(tableGame.game) : null;
 
   const actionTriggerRef = useRef<KloetzchenActions | null>(null);
+  const padContextRef = useRef(false);
+  /** Führt die Kontexthandlung aus (LT „Benutzen“); gesetzt weiter unten, wo die Anlässe bekannt sind. */
+  const contextRunRef = useRef<() => void>(() => undefined);
+  /** Erste Handlung des Tiers bzw. Bewohners vor der Figur (aus dem Anlass „leben“). */
+  const lifePrimaryRef = useRef<(() => void) | null>(null);
   // Sitzen, Lagerfeuer und Tafel (L5 #1872)
   const platzOn = useMemo(() => platzEnabled(), []);
   const [sitzt, setSitzt] = useState(false);
@@ -4516,7 +4531,8 @@ export function KloetzchenWorldView({
       else if (id === 'drehen') {
         if (vorlagenWahl.vorlage) setViertel((q) => (q + 1) % 4);
       } else if (id === 'benutzen') {
-        actionTriggerRef.current?.use();
+        // Kontexttaste (LT, #1964): genau die Handlung, die das Ereignisband gerade anbietet.
+        contextRunRef.current();
       } else if (id === 'werkzeug') {
         if (hudModeRef.current === 'werkzeuge') setBauRadOpen((open) => !open);
       } else if (id === 'ausfuehren' || id === 'rueckgaengig' || id === 'wiederholen' || id === 'aufheben') {
@@ -4623,6 +4639,45 @@ export function KloetzchenWorldView({
 
   // Zeilen, die stehen bleiben, solange der Anlass besteht: Spieltisch in der Nähe, im Wasser, Bauvorlage in der Hand.
   const { pin } = feed;
+  // Das Ereignisband zeigt bei wenig Platz nur eine angeheftete Zeile: Die Tafel geht dem Sitz-Hinweis vor (E sitzt trotzdem), Aufstehen geht allem vor.
+  const tafelNah = platzOn && Boolean(onOpenPortal) && nahBeiTafel(hud.pos[0], hud.pos[2]);
+  // Sitzplatz in Reichweite: „Hinsetzen“ (L5 #1872); wer sitzt, steht bei der ersten Bewegung von selbst auf.
+  const sitzNah = useMemo(() => (platzOn && !sitzt ? (actionTriggerRef.current?.sitzen.naechster(hud.pos[0], hud.pos[2]) ?? null) : null), [hud.pos, platzOn, sitzt]);
+  // Angelstelle in Reichweite (#1944): gleiche Taste wie Hinsetzen, ein Sitz in Reichweite geht vor.
+  const angelStelle = useMemo(() => (platzOn && !sitzt && !angel ? (actionTriggerRef.current?.angeln.naechste(hud.pos[0], hud.pos[2]) ?? null) : null), [angel, hud.pos, platzOn, sitzt]);
+  // Kontexthandlung (LT „Benutzen“, #1964): der erste Anlass in dieser Reihenfolge; Aufstehen und Absteigen gehen vor, danach der Block im
+  // Fadenkreuz, Tier oder Bewohner, Spieltisch, Portal, Ort, Sitzplatz. Dieselbe Reihenfolge, in der das Band die Knöpfe zeigt.
+  const lifeNow = useMemo(() => {
+    const t = parseLifeTarget(hud.lifeTarget ?? null);
+    return Boolean(t && (t.kind === 'tier' || bewohnerById(t.id)));
+  }, [hud.lifeTarget]);
+  const placeFirst = Boolean(placeHere?.primaryKey && placeInfo?.(placeHere.id)?.actions[0]);
+  const contextKind = useMemo<'sitzen' | 'benutzen' | 'leben' | 'tisch' | 'portal' | 'ort' | null>(() => {
+    if (reitet || sitzt || angel) return 'sitzen';
+    if (hud.useTarget) return 'benutzen';
+    if (lifeNow) return 'leben';
+    if (tableGame && onOpenGame) return 'tisch';
+    if (portalHere && onUsePortal && !tableGame) return 'portal';
+    if (placeHere && !tableGame && !portalHere && placeFirst) return 'ort';
+    if (sitzNah && !tafelNah) return 'sitzen';
+    if (angelStelle && !sitzNah && !tafelNah) return 'sitzen';
+    return null;
+  }, [reitet, sitzt, angel, angelStelle, hud.useTarget, lifeNow, tableGame, onOpenGame, portalHere, onUsePortal, placeHere, placeFirst, sitzNah, tafelNah]);
+  padContextRef.current = contextKind !== null && hudMode !== 'werkzeuge';
+  contextRunRef.current = () => {
+    if (contextKind === 'sitzen') onHudAction('sitzen');
+    else if (contextKind === 'benutzen') actionTriggerRef.current?.use();
+    else if (contextKind === 'leben') lifePrimaryRef.current?.();
+    else if (contextKind === 'tisch' || contextKind === 'portal' || contextKind === 'ort') onHudAction('tisch');
+  };
+  /** Taste im Ereignisband: am Controller trägt nur der Anlass der Kontexttaste „LT“, sonst die Taste der Aktion. */
+  const contextKey = (kind: NonNullable<typeof contextKind>, action: string): string | null => (device === 'gamepad' ? (contextKind === kind ? 'LT' : null) : keyHint(hudSpec, hudMode, action, device));
+  /** Beschriftung: „LT Tür öffnen“ am Controller, sonst „Tür öffnen (O)“. */
+  const contextLabel = (kind: NonNullable<typeof contextKind>, action: string, text: string): string => {
+    const key = contextKey(kind, action);
+    if (!key) return text;
+    return device === 'gamepad' ? `${key} ${text}` : `${text} (${key})`;
+  };
   // Wegpunkt (G2 #1967): Entfernung und Richtung als stehende Zeile; wer ankommt, löscht ihn selbst.
   useEffect(() => {
     if (!waypoint) {
@@ -4649,7 +4704,6 @@ export function KloetzchenWorldView({
       pin('tisch', null);
       return;
     }
-    const key = keyHint(hudSpec, hudMode, 'tisch', device);
     if (roomTables) {
       // Dorf (D2): Tisch = Raum. Platz nehmen betritt die offene Runde dieses Spiels oder legt eine neue an; läuft die Partie, bleibt Zuschauen.
       const watch = tableState?.action === 'watch';
@@ -4658,7 +4712,7 @@ export function KloetzchenWorldView({
       pin('tisch', {
         text: `Tisch: ${tableGame.name}${info ? ` (${info})` : ''}`,
         actions: [
-          { label: key ? `${sit} (${key})` : sit, onPress: () => { rememberSpot(); onSitAtTable?.(tableGame.game); }, data: { 'dorf-tisch-platz': tableGame.game } },
+          { label: contextLabel('tisch', 'tisch', sit), onPress: () => { rememberSpot(); onSitAtTable?.(tableGame.game); }, data: { 'dorf-tisch-platz': tableGame.game } },
           { label: 'Allein spielen', onPress: () => { rememberSpot(); onOpenGame(tableGame.game); }, data: { 'dorf-tisch': tableGame.game } },
         ],
       });
@@ -4667,22 +4721,23 @@ export function KloetzchenWorldView({
     pin('tisch', {
       text: `Spieltisch: ${tableGame.name}`,
       actions: [
-        { label: key ? `Spielen (${key})` : 'Spielen', onPress: () => onOpenGame(tableGame.game), data: { 'dorf-tisch': tableGame.game } },
+        { label: contextLabel('tisch', 'tisch', 'Spielen'), onPress: () => onOpenGame(tableGame.game), data: { 'dorf-tisch': tableGame.game } },
         ...(canOnline ? [{ label: 'Online mit Freunden', onPress: () => onOpenGame(tableGame.game, 'online'), data: { 'dorf-tisch-online': tableGame.game } }] : []),
       ],
     });
-  }, [canOnline, device, hudMode, onOpenGame, onSitAtTable, pin, rememberSpot, roomTables, tableGame, tableState?.action, tableState?.text]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canOnline, device, hudMode, onOpenGame, onSitAtTable, pin, rememberSpot, roomTables, tableGame, tableState?.action, tableState?.text, contextKind]);
   useEffect(() => {
     if (!portalHere || !onUsePortal || tableGame) {
       pin('portal', null);
       return;
     }
-    const key = keyHint(hudSpec, hudMode, 'tisch', device);
     pin('portal', {
       text: `Portal: ${portalHere.name} (${portalHere.text})`,
-      actions: [{ label: key ? `Hindurchgehen (${key})` : 'Hindurchgehen', onPress: () => { rememberSpot(); onUsePortal(portalHere.id); }, data: { 'dorf-portal': portalHere.id } }],
+      actions: [{ label: contextLabel('portal', 'tisch', 'Hindurchgehen'), onPress: () => { rememberSpot(); onUsePortal(portalHere.id); }, data: { 'dorf-portal': portalHere.id } }],
     });
-  }, [device, hudMode, onUsePortal, pin, portalHere, rememberSpot, tableGame]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [device, hudMode, onUsePortal, pin, portalHere, rememberSpot, tableGame, contextKind]);
   useEffect(() => {
     if (!placeHere || tableGame || portalHere) {
       placePrimaryRef.current = null;
@@ -4691,11 +4746,10 @@ export function KloetzchenWorldView({
     }
     const info = placeInfo?.(placeHere.id) ?? null;
     const text = info?.text ?? placeHere.text ?? placeHere.name;
-    const primaryKey = placeHere.primaryKey ? keyHint(hudSpec, hudMode, 'tisch', device) : null;
     const actions = [
       ...(placeHere.emotes ?? []).map((e) => ({ label: e.label, onPress: () => actionTriggerRef.current?.emote(e.id), data: { 'dorf-emote': e.id } })),
       ...(info?.actions ?? []).map((a, i) => ({
-        label: i === 0 && primaryKey ? `${a.label} (${primaryKey})` : a.label,
+        label: i === 0 && placeHere.primaryKey ? contextLabel('ort', 'tisch', a.label) : a.label,
         onPress: () => { rememberSpot(); onPlaceAction?.(placeHere.id, a.id); },
         data: { 'dorf-ort': placeHere.id, 'dorf-ort-aktion': a.id },
       })),
@@ -4703,59 +4757,70 @@ export function KloetzchenWorldView({
     const first = placeHere.primaryKey ? info?.actions[0] : undefined;
     placePrimaryRef.current = first ? () => { rememberSpot(); onPlaceAction?.(placeHere.id, first.id); } : null;
     pin('ort', { text, ...(actions.length > 0 ? { actions } : {}) });
-  }, [device, hudMode, onPlaceAction, pin, placeHere, placeInfo, portalHere, rememberSpot, tableGame]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [device, hudMode, onPlaceAction, pin, placeHere, placeInfo, portalHere, rememberSpot, tableGame, contextKind]);
   // Benutzen (#1843): solange eine Tür, ein Zauntor oder eine Falltür im Blick ist, steht der Knopf im Band.
   useEffect(() => {
     if (!hud.useTarget) {
       pin('benutzen', null);
       return;
     }
-    const key = keyHint(hudSpec, hudMode, 'benutzen', device);
+    // Am Controller steht die Handlung selbst („LT Tür öffnen“), sonst „Benutzen (O)“.
+    const padLine = device === 'gamepad' && contextKind === 'benutzen';
     pin('benutzen', {
       text: hud.useTarget,
-      actions: [{ label: key ? `Benutzen (${key})` : 'Benutzen', onPress: () => actionTriggerRef.current?.use(), data: { 'block-benutzen': '' } }],
+      actions: [{ label: padLine ? contextLabel('benutzen', 'benutzen', hud.useTarget.replace(': ', ' ')) : contextLabel('benutzen', 'benutzen', 'Benutzen'), onPress: () => actionTriggerRef.current?.use(), data: { 'block-benutzen': '' } }],
     });
-  }, [device, hud.useTarget, hudMode, pin]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [device, hud.useTarget, hudMode, pin, contextKind]);
   // Tiere und Bewohner (3.G, #1846): Zeile mit Knöpfen, solange ein Tier vor der Figur ist oder ein Bewohner in Sprechweite.
   useEffect(() => {
     const t = parseLifeTarget(hud.lifeTarget ?? null);
     mountTargetRef.current = null;
+    lifePrimaryRef.current = null;
     if (!t) {
       pin('leben', null);
       return;
     }
     const act = (a: KloetzchenLifeAction) => () => actionTriggerRef.current?.life?.(a);
+    // Die erste Handlung liegt am Controller auf LT („LT Füttern“); die übrigen bleiben Knöpfe im Band.
+    const pad = (text: string) => (device === 'gamepad' && contextKind === 'leben' ? `LT ${text}` : text);
     if (t.kind === 'tier') {
       const tamed = doc.tiere?.tamed[t.id];
       const art = animalKindName(t.animal);
-      const pet = { label: 'Streicheln', onPress: act({ kind: 'tier', id: t.id, action: 'streicheln' }), data: { 'tier-streicheln': t.id } };
+      const petAction = act({ kind: 'tier', id: t.id, action: 'streicheln' });
+      const pet = { label: 'Streicheln', onPress: petAction, data: { 'tier-streicheln': t.id } };
       if (!tamed) {
         const fed = doc.tiere?.fed[t.id];
         const n = fed && fed.by === youId ? fed.n : 0;
         const foods = foodOf(t.animal).map((i) => ITEM_NAMES[i]).join(' oder ');
+        lifePrimaryRef.current = act({ kind: 'tier', id: t.id, action: 'fuettern' });
         pin('leben', {
           text: n > 0 ? `${art} – schon ${n} von ${TAME_FEEDINGS} Mal gefüttert.` : `${art} – mag ${foods}. Füttere es ${TAME_FEEDINGS} Mal, dann ist es dein Freund.`,
-          actions: [{ label: 'Füttern', onPress: act({ kind: 'tier', id: t.id, action: 'fuettern' }), data: { 'tier-fuettern': t.id } }, pet],
+          actions: [{ label: pad('Füttern'), onPress: act({ kind: 'tier', id: t.id, action: 'fuettern' }), data: { 'tier-fuettern': t.id } }, pet],
         });
       } else if (tamed.owner === youId) {
-        const rideKey = keyHint(hudSpec, hudMode, 'sitzen', device);
-        mountTargetRef.current = !reitet && canRideKind(tamed.kind) ? t.id : null;
+        const rideKey = device === 'gamepad' ? (contextKind === 'leben' ? 'LT' : null) : keyHint(hudSpec, hudMode, 'sitzen', device);
+        const canRide = !reitet && canRideKind(tamed.kind);
+        mountTargetRef.current = canRide ? t.id : null;
+        lifePrimaryRef.current = canRide ? act({ kind: 'tier', id: t.id, action: 'aufsteigen' }) : petAction;
         pin('leben', {
           text: `${tamedName(tamed)} (${art}) ${tamed.follow ? 'folgt dir' : 'bleibt hier'}.`,
           actions: [
             ...(!reitet && canRideKind(tamed.kind)
-              ? [{ label: rideKey ? `Aufsteigen (${rideKey})` : 'Aufsteigen', onPress: act({ kind: 'tier', id: t.id, action: 'aufsteigen' }), data: { 'tier-aufsteigen': t.id } }]
+              ? [{ label: rideKey ? (device === 'gamepad' ? `${rideKey} Aufsteigen` : `Aufsteigen (${rideKey})`) : 'Aufsteigen', onPress: act({ kind: 'tier', id: t.id, action: 'aufsteigen' }), data: { 'tier-aufsteigen': t.id } }]
               : []),
             tamed.follow
               ? { label: 'Bleib hier', onPress: act({ kind: 'tier', id: t.id, action: 'bleiben' }), data: { 'tier-bleiben': t.id } }
               : { label: 'Folg mir', onPress: act({ kind: 'tier', id: t.id, action: 'folgen' }), data: { 'tier-folgen': t.id } },
             { label: 'Anderer Name', onPress: act({ kind: 'tier', id: t.id, action: 'name', name: nextNameIndex(tamed.name) }), data: { 'tier-name': t.id } },
-            pet,
+            canRide ? pet : { ...pet, label: pad('Streicheln') },
             { label: 'Freilassen', onPress: act({ kind: 'tier', id: t.id, action: 'freilassen' }), data: { 'tier-frei': t.id } },
           ],
         });
       } else {
-        pin('leben', { text: `${tamedName(tamed)} (${art}) hat schon ein Zuhause.`, actions: [pet] });
+        lifePrimaryRef.current = petAction;
+        pin('leben', { text: `${tamedName(tamed)} (${art}) hat schon ein Zuhause.`, actions: [{ ...pet, label: pad('Streicheln') }] });
       }
       return;
     }
@@ -4764,55 +4829,52 @@ export function KloetzchenWorldView({
       pin('leben', null);
       return;
     }
+    lifePrimaryRef.current = act({ kind: 'bewohner', id: b.id, action: 'reden' });
     pin('leben', {
       text: b.name,
       actions: [
-        { label: 'Reden', onPress: act({ kind: 'bewohner', id: b.id, action: 'reden' }), data: { 'bewohner-reden': b.id } },
+        { label: pad('Reden'), onPress: act({ kind: 'bewohner', id: b.id, action: 'reden' }), data: { 'bewohner-reden': b.id } },
         ...b.trades.map((tr) => ({ label: tauschText(tr, ITEM_NAMES), onPress: act({ kind: 'bewohner', id: b.id, action: 'tauschen', trade: tr.id }), data: { 'bewohner-tausch': tr.id } })),
         { label: `${b.task.give.count} ${ITEM_NAMES[b.task.give.item]} abgeben`, onPress: act({ kind: 'bewohner', id: b.id, action: 'abgeben' }), data: { 'bewohner-abgeben': b.id } },
       ],
     });
-  }, [actionTriggerRef, device, doc.tiere, hud.lifeTarget, hudMode, pin, reitet, youId]);
-  // Das Ereignisband zeigt bei wenig Platz nur eine angeheftete Zeile: Die Tafel geht dem Sitz-Hinweis vor (E sitzt trotzdem), Aufstehen geht allem vor.
-  const tafelNah = platzOn && Boolean(onOpenPortal) && nahBeiTafel(hud.pos[0], hud.pos[2]);
-  // Sitzplatz in Reichweite: „Hinsetzen“ (L5 #1872); wer sitzt, steht bei der ersten Bewegung von selbst auf.
-  const sitzNah = useMemo(() => (platzOn && !sitzt ? (actionTriggerRef.current?.sitzen.naechster(hud.pos[0], hud.pos[2]) ?? null) : null), [hud.pos, platzOn, sitzt]);
-  const angelStelle = useMemo(() => (platzOn && !sitzt && !angel ? (actionTriggerRef.current?.angeln.naechste(hud.pos[0], hud.pos[2]) ?? null) : null), [angel, hud.pos, platzOn, sitzt]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [actionTriggerRef, device, doc.tiere, hud.lifeTarget, hudMode, pin, reitet, youId, contextKind]);
   useEffect(() => {
-    const key = keyHint(hudSpec, hudMode, 'sitzen', device);
     if (reitet) {
       pin('sitzen', {
         text: `Du reitest auf deinem ${animalKindName(reitet)}.`,
-        actions: [{ label: key ? `Absteigen (${key})` : 'Absteigen', onPress: () => actionTriggerRef.current?.life?.({ kind: 'tier', id: '', action: 'absteigen' }), data: { 'tier-absteigen': '' } }],
+        actions: [{ label: contextLabel('sitzen', 'sitzen', 'Absteigen'), onPress: () => actionTriggerRef.current?.life?.({ kind: 'tier', id: '', action: 'absteigen' }), data: { 'tier-absteigen': '' } }],
       });
     } else if (sitzt) {
       pin('sitzen', {
         text: 'Du sitzt. Bewegen oder Springen zum Aufstehen.',
-        actions: [{ label: key ? `Aufstehen (${key})` : 'Aufstehen', onPress: () => actionTriggerRef.current?.sitzen.umschalten(), data: { 'platz-aufstehen': '' } }],
+        actions: [{ label: contextLabel('sitzen', 'sitzen', 'Aufstehen'), onPress: () => actionTriggerRef.current?.sitzen.umschalten(), data: { 'platz-aufstehen': '' } }],
       });
     } else if (angel) {
       const ansicht = angelAnsicht(angel.phase);
       pin('sitzen', {
         text: ansicht.text,
         actions: [
-          { label: key ? `${ansicht.knopf} (${key})` : ansicht.knopf, onPress: () => actionTriggerRef.current?.angeln.behandeln(), data: { 'angeln-aktion': angel.phase } },
+          { label: contextLabel('sitzen', 'sitzen', ansicht.knopf), onPress: () => actionTriggerRef.current?.angeln.behandeln(), data: { 'angeln-aktion': angel.phase } },
           { label: 'Aufhören', onPress: () => actionTriggerRef.current?.angeln.beenden(), data: { 'angeln-ende': '' } },
         ],
       });
     } else if (angelStelle && !sitzNah && !tafelNah) {
       pin('sitzen', {
         text: ANGEL_STELLE_TEXT,
-        actions: [{ label: key ? `Angeln (${key})` : 'Angeln', onPress: () => actionTriggerRef.current?.angeln.behandeln(), data: { 'angeln-stelle': angelStelle.id } }],
+        actions: [{ label: contextLabel('sitzen', 'sitzen', 'Angeln'), onPress: () => actionTriggerRef.current?.angeln.behandeln(), data: { 'angeln-stelle': angelStelle.id } }],
       });
     } else if (sitzNah && !tafelNah) {
       pin('sitzen', {
         text: sitzNah.art === 'bank' ? 'Eine Bank – setz dich dazu.' : 'Ein Baumstumpf zum Ausruhen.',
-        actions: [{ label: key ? `Hinsetzen (${key})` : 'Hinsetzen', onPress: () => actionTriggerRef.current?.sitzen.umschalten(), data: { 'platz-sitz': sitzNah.id } }],
+        actions: [{ label: contextLabel('sitzen', 'sitzen', 'Hinsetzen'), onPress: () => actionTriggerRef.current?.sitzen.umschalten(), data: { 'platz-sitz': sitzNah.id } }],
       });
     } else {
       pin('sitzen', null);
     }
-  }, [angel, angelStelle, device, hudMode, pin, reitet, sitzNah, sitzt, tafelNah]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [angel, angelStelle, device, hudMode, pin, reitet, sitzNah, sitzt, tafelNah, contextKind]);
   // Treffpunkt-Tafel auf dem Marktplatz (L5 #1872): fester Satz mit der Zahl der Anwesenden und feste Knöpfe.
   useEffect(() => {
     if (!tafelNah) return;
@@ -5127,6 +5189,7 @@ export function KloetzchenWorldView({
           onSelectSlot={setSelectedSlot}
           onNotice={showNotice}
           actionTriggerRef={actionTriggerRef}
+          padContextRef={padContextRef}
           reaction={reaction}
           daySync={daySync}
           wetterAnzeigeRef={wetterRef}
