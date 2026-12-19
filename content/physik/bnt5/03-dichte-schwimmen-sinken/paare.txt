@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"bnt5-03-paare","name":"Physik Klasse 5 – Dichte, Schwimmen und Sinken (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bnt5-03:p-kork	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Kork	schwimmt auf Wasser	fach::physik klasse::5
+bub:physik:bnt5-03:p-eisen	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Eisen	sinkt in Wasser	fach::physik klasse::5
+bub:physik:bnt5-03:p-waage	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Waage	misst die Masse	fach::physik klasse::5
+bub:physik:bnt5-03:p-messzylinder	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Messzylinder	misst das Volumen einer Flüssigkeit	fach::physik klasse::5
+bub:physik:bnt5-03:p-ml	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Milliliter (ml)	Einheit des Volumens	fach::physik klasse::5
+bub:physik:bnt5-03:p-g	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Gramm (g)	Einheit der Masse	fach::physik klasse::5
+bub:physik:bnt5-03:p-verdraengung	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Stein im Messzylinder	Wasserstand steigt um das Volumen des Steins	fach::physik klasse::5
+bub:physik:bnt5-03:p-tank-wasser	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Tauchtank mit Wasser gefüllt	U-Boot sinkt	fach::physik klasse::5
+bub:physik:bnt5-03:p-tank-luft	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Tauchtank mit Luft gefüllt	U-Boot steigt auf	fach::physik klasse::5
+bub:physik:bnt5-03:p-oel	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Öl auf Wasser	Öl hat die kleinere Dichte	fach::physik klasse::5

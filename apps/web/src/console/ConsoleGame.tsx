@@ -112,7 +112,7 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
 
   if (state.failed) {
     return (
-      <ConsoleFrame tab="library" prompts={prompts}>
+      <ConsoleFrame tab="play" prompts={prompts}>
         <div className="kns-page kns-state-page">
           <ConsoleFailed onRetry={() => window.location.reload()} />
         </div>
@@ -121,7 +121,7 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
   }
   if (!state.game || !state.draft) {
     return (
-      <ConsoleFrame tab="library" prompts={prompts}>
+      <ConsoleFrame tab="play" prompts={prompts}>
         <div className="kns-page kns-state-page">
           <ConsoleLoading title={t('setup.loading')} />
         </div>
@@ -207,7 +207,7 @@ export function ConsoleGame({ gameId, params }: { gameId: string; params?: Recor
   };
 
   return (
-    <ConsoleFrame tab="library" prompts={prompts}>
+    <ConsoleFrame tab="play" prompts={prompts}>
       <div ref={ref} className="kns-game">
         <section className="kns-game-info">
           <span className="kns-game-art" aria-hidden="true">

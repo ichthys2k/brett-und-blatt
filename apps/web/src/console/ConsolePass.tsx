@@ -168,7 +168,7 @@ export function ConsolePass({ tab }: { tab?: string }) {
     window.history.replaceState(window.history.state, '', `${paths.pass}?reiter=${next}`);
   };
   return (
-    <ConsoleFrame tab="pass">
+    <ConsoleFrame tab="me">
       <div className="kns-page">
         <ProfileHead profile={profile} onSaved={setProfile} />
         <KnsSplit label={t('console.pass.tabs')} nav={PASS_TABS.map((id) => ({ id, icon: ICONS[id], label: t(`console.pass.tab.${id}` as MessageKey) }))} current={current} onSelect={select}>
@@ -226,7 +226,7 @@ export function ConsoleAccount() {
   const [, setVersion] = useState(0);
   const [older, setOlder] = useState(false);
   return (
-    <ConsoleFrame tab="pass">
+    <ConsoleFrame tab="me">
       <div className="kns-page">
         <header className="kns-page-head">
           <div className="kns-page-heading">

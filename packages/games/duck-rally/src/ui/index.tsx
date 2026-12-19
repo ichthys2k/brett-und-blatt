@@ -1005,6 +1005,8 @@ function Board({
 }
 
 export const gameUi: GameUi<DuckRallyState, DuckRallyMove> = {
+  /** Tastatur-Kürzel dieses Spiels (Anleitungsfenster, #1887). */
+  keys: [{ keys: '0 bis 9', label: 'Antwort tippen' }, { keys: '/', label: 'Bruchstrich' }, { keys: 'Rücktaste oder Entf', label: 'Letztes Zeichen löschen' }, { keys: 'Enter', label: 'Antwort abgeben' }, { keys: '1 bis 4', label: 'Antwort bei Auswahlfragen wählen' }],
   Board,
   // Eigener Lernstoff (#1139): Auswahlfragen statt Rechenaufgaben, Antworten an den Karteikasten.
   SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={DUCK_LEARN_MIN} />,

@@ -59,6 +59,11 @@ export const FEATURES = {
     detail: 'Bestzeiten (mit Aufzeichnung der Eingaben) werden je Klasse und Strecke mit dem Namen der Klassenkarte gespeichert und nur den Mitgliedern der Klasse gezeigt; die Leitung muss Ranglisten zusätzlich einschalten. Datenschutztext: Freigabe ausstehend.',
     issues: [1765],
   },
+  weltsprache: {
+    label: 'Sprache (Nahsprachchat) in privaten Welt-Räumen',
+    detail: 'In privaten Räumen mit Raumcode (Klötzchenland, Rumpelpfad u. a.) kann die Raumleitung Sprache erlauben: Stimmen laufen direkt zwischen den Geräten, nur im Nahbereich der Figuren, per Tastendruck zum Sprechen, ohne Aufzeichnung. Unter 14 nur mit Elternschalter am Gerät. Nie in öffentlichen Welten und im Dorf. Datenschutztext: Freigabe ausstehend.',
+    issues: [1873, 1865],
+  },
   'stillarbeit-mikrofon': {
     label: 'Mikrofon für die Stillarbeits-Tiere',
     detail: 'Der Browser misst im Klassenraum die Lautstärke (nur den Pegel, nichts wird aufgenommen, gespeichert oder gesendet); Tiere kommen auf die Wiese, solange es leise ist. Ohne Schalter gibt es nur den Handmodus (Lehrkraft tippt „leise“ oder „laut“). Datenschutztext: Freigabe ausstehend.',

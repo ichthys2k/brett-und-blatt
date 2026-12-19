@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph11-06-merkkaesten","name":"Physik Klasse 11 – Kräfte beliebiger Richtung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph11-06:mk-zusammensetzen	Brett & Blatt::Physik::Kräfte beliebiger Richtung	Kräfte in verschiedenen Richtungen setzt man mit dem {{c1::Kräfteparallelogramm}} zusammen: Die {{c2::Diagonale}} ist die Resultierende. Bei rechtem Winkel gilt {{c3::F² = F₁² + F₂²}}. Der Betrag der Resultierenden ist dann {{c4::kleiner}} als die Summe der Einzelbeträge.	Kräfte zusammensetzen	Kräfte von 3 N und 4 N im rechten Winkel ergeben 5 N, nicht 7 N.			fach::physik klasse::11
+bub:physik:ph11-06:mk-zerlegen	Brett & Blatt::Physik::Kräfte beliebiger Richtung	Beim {{c1::Zerlegen}} ersetzt man eine Kraft durch {{c2::Komponenten}} in vorgegebenen Richtungen. Sie haben zusammen {{c3::dieselbe Wirkung}} wie die Kraft. Sie kommen {{c4::nicht zusätzlich}} zu ihr hinzu.	Kräfte zerlegen	Der Zug eines schräg gehaltenen Seils wirkt waagerecht und senkrecht, jeweils mit einer Komponente.			fach::physik klasse::11
+bub:physik:ph11-06:mk-gleichgewicht	Brett & Blatt::Physik::Kräfte beliebiger Richtung	Im Kräftegleichgewicht ist die {{c1::Resultierende}} null. Bei drei Kräften bilden die Pfeile ein {{c2::geschlossenes Dreieck}}. Die dritte Kraft ist so groß wie die {{c3::Resultierende}} der beiden anderen, zeigt aber {{c4::entgegengesetzt}}.	Gleichgewicht mehrerer Kräfte	Zwei Kräfte mit 3 N und 4 N im rechten Winkel werden von einer dritten Kraft von 5 N im Gleichgewicht gehalten.			fach::physik klasse::11
+bub:physik:ph11-06:mk-schiefe-ebene	Brett & Blatt::Physik::Kräfte beliebiger Richtung	Die Gewichtskraft wird auf der schiefen Ebene in die {{c1::Hangabtriebskraft}} längs der Ebene und eine Komponente {{c2::senkrecht}} zur Ebene zerlegt; diese gleicht die {{c3::Normalkraft}} aus. Es gilt F_H = F_G · {{c4::h/l}}. Je steiler die Ebene, desto größer ist F_H.	Schiefe Ebene	Bei 4 m Länge, 1 m Höhe und 400 N Gewichtskraft ist F_H = 400 N · 1/4 = 100 N.			fach::physik klasse::11

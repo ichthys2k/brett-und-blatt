@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph7-05-paare","name":"Physik Klasse 7 – Temperatur und Thermometer (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph7-05:p-null	Brett & Blatt::Physik::Temperatur und Thermometer	0 °C	Schmelztemperatur von Eis	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-05:p-hundert	Brett & Blatt::Physik::Temperatur und Thermometer	100 °C	Siedetemperatur von Wasser bei normalem Luftdruck	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-05:p-thermometer	Brett & Blatt::Physik::Temperatur und Thermometer	Thermometer	misst die Temperatur	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-05:p-fluessigkeit	Brett & Blatt::Physik::Temperatur und Thermometer	Flüssigkeit im Thermometer steigt	Flüssigkeit dehnt sich aus	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-05:p-sieden	Brett & Blatt::Physik::Temperatur und Thermometer	Siedendes Wasser (Normdruck)	bleibt bei 100 °C	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-05:p-schmelzen	Brett & Blatt::Physik::Temperatur und Thermometer	Schmelzendes Eis	bleibt bei 0 °C, bis alles flüssig ist	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-05:p-fieber	Brett & Blatt::Physik::Temperatur und Thermometer	Fieberthermometer	Messbereich 35 bis 42 °C	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-05:p-koerper	Brett & Blatt::Physik::Temperatur und Thermometer	Körper eines gesunden Menschen	etwa 37 °C	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-05:p-kuehlschrank	Brett & Blatt::Physik::Temperatur und Thermometer	Kühlschrank	etwa 5 °C	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-05:p-bruecke	Brett & Blatt::Physik::Temperatur und Thermometer	Dehnungsfuge	gibt dem Material Platz zum Ausdehnen	fach::physik klasse::7 niveau::g niveau::m niveau::e

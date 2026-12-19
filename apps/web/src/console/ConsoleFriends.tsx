@@ -26,7 +26,7 @@ export function ConsoleFriends({ code }: { code?: string }) {
     return () => window.clearInterval(id);
   }, []);
   return (
-    <ConsoleFrame tab="online">
+    <ConsoleFrame tab="together">
       <KnsPage title={t('friends.title')} subtitle={t('friends.subtitle')}>
         {notice && (
           <KnsBanner tone="info" onClose={() => setNotice(null)}>

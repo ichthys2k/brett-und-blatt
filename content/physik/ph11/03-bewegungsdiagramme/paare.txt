@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph11-03-paare","name":"Physik Klasse 11 – Bewegungsdiagramme (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph11-03:p-st-steigung	Brett & Blatt::Physik::Bewegungsdiagramme	Weg-Zeit-Diagramm: Steigung der Linie	Geschwindigkeit	fach::physik klasse::11
+bub:physik:ph11-03:p-vt-steigung	Brett & Blatt::Physik::Bewegungsdiagramme	Geschwindigkeit-Zeit-Diagramm: Steigung der Linie	Beschleunigung	fach::physik klasse::11
+bub:physik:ph11-03:p-vt-flaeche	Brett & Blatt::Physik::Bewegungsdiagramme	Geschwindigkeit-Zeit-Diagramm: Fläche unter der Linie	zurückgelegte Strecke	fach::physik klasse::11
+bub:physik:ph11-03:p-at-flaeche	Brett & Blatt::Physik::Bewegungsdiagramme	Beschleunigung-Zeit-Diagramm: Fläche unter der Linie	Änderung der Geschwindigkeit	fach::physik klasse::11
+bub:physik:ph11-03:p-st-waagerecht	Brett & Blatt::Physik::Bewegungsdiagramme	Weg-Zeit-Diagramm: waagerechte Linie	Körper ruht	fach::physik klasse::11
+bub:physik:ph11-03:p-vt-waagerecht	Brett & Blatt::Physik::Bewegungsdiagramme	Geschwindigkeit-Zeit-Diagramm: waagerechte Linie über der Achse	Fahrt mit gleichbleibender Geschwindigkeit	fach::physik klasse::11
+bub:physik:ph11-03:p-vt-steigend	Brett & Blatt::Physik::Bewegungsdiagramme	Geschwindigkeit-Zeit-Diagramm: ansteigende Gerade	gleichmäßig beschleunigte Bewegung	fach::physik klasse::11
+bub:physik:ph11-03:p-vt-fallend	Brett & Blatt::Physik::Bewegungsdiagramme	Geschwindigkeit-Zeit-Diagramm: fallende Gerade über der Achse	gleichmäßiges Abbremsen	fach::physik klasse::11
+bub:physik:ph11-03:p-at-null	Brett & Blatt::Physik::Bewegungsdiagramme	Beschleunigung-Zeit-Diagramm: Linie bei null	Geschwindigkeit ändert sich nicht	fach::physik klasse::11
+bub:physik:ph11-03:p-fall-a	Brett & Blatt::Physik::Bewegungsdiagramme	Freier Fall: Beschleunigung	\(g \approx 9{,}8 \text{ m/s}^2\), konstant	fach::physik klasse::11

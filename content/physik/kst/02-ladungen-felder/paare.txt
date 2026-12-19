@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-02-paare","name":"Physik Kursstufe – Elektrische Ladungen und Felder (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-02:p-einheit-ladung	Brett & Blatt::Physik::Elektrische Ladungen und Felder	Einheit der elektrischen Ladung	Coulomb (C)	fach::physik klasse::12 klasse::13
+bub:physik:kst-02:p-elementarladung	Brett & Blatt::Physik::Elektrische Ladungen und Felder	Betrag der Elementarladung	ca. 1,6·10⁻¹⁹ C	fach::physik klasse::12 klasse::13
+bub:physik:kst-02:p-eps0	Brett & Blatt::Physik::Elektrische Ladungen und Felder	Elektrische Feldkonstante ε₀	ca. 8,85·10⁻¹² C²/(N·m²)	fach::physik klasse::12 klasse::13
+bub:physik:kst-02:p-k	Brett & Blatt::Physik::Elektrische Ladungen und Felder	Wert von 1/(4π·ε₀)	ca. 9,0·10⁹ N·m²/C²	fach::physik klasse::12 klasse::13
+bub:physik:kst-02:p-homogen	Brett & Blatt::Physik::Elektrische Ladungen und Felder	Feldlinien eines homogenen Feldes	parallele Geraden mit gleichem Abstand	fach::physik klasse::12 klasse::13
+bub:physik:kst-02:p-radial	Brett & Blatt::Physik::Elektrische Ladungen und Felder	Feldlinien einer positiven Punktladung	Strahlen, die radial nach außen zeigen	fach::physik klasse::12 klasse::13
+bub:physik:kst-02:p-anfang	Brett & Blatt::Physik::Elektrische Ladungen und Felder	Feldlinien beginnen	an positiven Ladungen	fach::physik klasse::12 klasse::13
+bub:physik:kst-02:p-ende	Brett & Blatt::Physik::Elektrische Ladungen und Felder	Feldlinien enden	an negativen Ladungen oder im Unendlichen	fach::physik klasse::12 klasse::13
+bub:physik:kst-02:p-gleichnamig	Brett & Blatt::Physik::Elektrische Ladungen und Felder	Zwei gleichnamige Ladungen	stoßen sich ab	fach::physik klasse::12 klasse::13
+bub:physik:kst-02:p-ungleichnamig	Brett & Blatt::Physik::Elektrische Ladungen und Felder	Zwei ungleichnamige Ladungen	ziehen sich an	fach::physik klasse::12 klasse::13

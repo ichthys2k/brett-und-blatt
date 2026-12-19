@@ -924,6 +924,7 @@ export const CONTENT_FORMATS = {
   'wortspiele/kategorien': { read: sprintCatalogFromText, write: sprintCatalogToText },
   'klostergarten/pflanzen': { read: gardenCatalogFromText, write: gardenCatalogToText },
   mathe: { read: learnPackFromText, write: learnPackToText },
+  physik: { read: learnPackFromText, write: learnPackToText },
 } as const satisfies Record<string, { read: (text: string, where?: string) => unknown; write: (data: never) => string }>;
 
 /** Das Format einer Datei unter `content/` (z. B. `paare/tiere` → Paare). */

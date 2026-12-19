@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph8-10-merkkaesten","name":"Physik Klasse 8 – Sicher im Straßenverkehr (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph8-10:mk-anhalteweg	Brett & Blatt::Physik::Sicher im Straßenverkehr	Der Anhalteweg ist die Summe aus {{c1::Reaktionsweg}} und {{c2::Bremsweg}}. Im Reaktionsweg fährt das Auto {{c3::ungebremst}} weiter, weil der Fahrer noch nicht reagiert hat. Der Reaktionsweg ist \(s_R = {{c4::v \cdot t_R}}\).	Anhalteweg	Bei 15 m/s und 1 s Reaktionszeit beträgt der Reaktionsweg 15 m.			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-10:mk-geschwindigkeit	Brett & Blatt::Physik::Sicher im Straßenverkehr	Bei doppelter Geschwindigkeit ist der Reaktionsweg {{c1::doppelt}} so lang. Der Bremsweg wird {{c2::mehr als doppelt}} so lang. Je schneller ein Fahrzeug ist, desto {{c3::größer}} muss der Sicherheitsabstand sein.	Geschwindigkeit und Weg	Wer von 30 auf 60 km/h beschleunigt, braucht deutlich mehr als den doppelten Anhalteweg.			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-10:mk-traegheit-gurt	Brett & Blatt::Physik::Sicher im Straßenverkehr	Ein Körper behält seinen {{c1::Bewegungszustand}} bei, solange keine {{c2::Kraft}} auf ihn wirkt: Das ist die {{c3::Trägheit}}. Beim Aufprall bremst nur das Auto, der Körper ohne Gurt bewegt sich weiter. Der {{c4::Sicherheitsgurt}} bremst den Körper mit dem Auto ab.	Trägheit und Sicherheitsgurt	Bremst ein Bus, kippen stehende Fahrgäste nach vorn, weil ihr Körper die Bewegung beibehält.			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-10:mk-regeln	Brett & Blatt::Physik::Sicher im Straßenverkehr	Die Reaktionszeit wird durch {{c1::Müdigkeit}}, Ablenkung oder Alkohol {{c2::länger}}. Auf nasser Straße wird der {{c3::Bremsweg}} länger, nicht der Reaktionsweg. Der {{c4::Sicherheitsabstand}} muss mindestens den eigenen Reaktionsweg abdecken und mit der Geschwindigkeit wachsen.	Regeln für sicheres Verhalten	Wer 2 s aufs Handy schaut, fährt bei 54 km/h 30 m ungebremst weiter.			fach::physik klasse::8 niveau::g niveau::m niveau::e

@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-06-paare","name":"Physik Kursstufe – Spule und Teilchen im Magnetfeld (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-06:p-spule-formel	Brett & Blatt::Physik::Spule und Teilchen im Magnetfeld	Flussdichte im Inneren einer langen Spule	B = μ₀·μᵣ·n·I / l	fach::physik klasse::12 klasse::13
+bub:physik:kst-06:p-einheit	Brett & Blatt::Physik::Spule und Teilchen im Magnetfeld	Einheit der magnetischen Flussdichte	Tesla (T)	fach::physik klasse::12 klasse::13
+bub:physik:kst-06:p-mu0	Brett & Blatt::Physik::Spule und Teilchen im Magnetfeld	Wert der magnetischen Feldkonstante (gerundet)	1,26·10⁻⁶ T·m/A	fach::physik klasse::12 klasse::13
+bub:physik:kst-06:p-radius	Brett & Blatt::Physik::Spule und Teilchen im Magnetfeld	Radius der Kreisbahn im Magnetfeld	r = m·v / (q·B)	fach::physik klasse::12 klasse::13
+bub:physik:kst-06:p-wien	Brett & Blatt::Physik::Spule und Teilchen im Magnetfeld	Bedingung für geradliniges Durchfliegen eines Wien-Filters	v = E / B	fach::physik klasse::12 klasse::13
+bub:physik:kst-06:p-bahn-senkrecht	Brett & Blatt::Physik::Spule und Teilchen im Magnetfeld	Bahn bei Einschuss senkrecht zu den Feldlinien	Kreisbahn	fach::physik klasse::12 klasse::13
+bub:physik:kst-06:p-bahn-schraeg	Brett & Blatt::Physik::Spule und Teilchen im Magnetfeld	Bahn bei schrägem Einschuss in ein homogenes Magnetfeld	Schraubenbahn	fach::physik klasse::12 klasse::13
+bub:physik:kst-06:p-richtung	Brett & Blatt::Physik::Spule und Teilchen im Magnetfeld	Richtung der Lorentzkraft	Senkrecht zu Geschwindigkeit und Magnetfeld	fach::physik klasse::12 klasse::13
+bub:physik:kst-06:p-masse-radius	Brett & Blatt::Physik::Spule und Teilchen im Magnetfeld	Teilchen mit doppelter Masse bei gleichem q, v und B	Doppelter Radius der Kreisbahn	fach::physik klasse::12 klasse::13
+bub:physik:kst-06:p-ms	Brett & Blatt::Physik::Spule und Teilchen im Magnetfeld	Aufgabe des Massenspektrographen	Ionen nach ihrer Masse trennen	fach::physik klasse::12 klasse::13

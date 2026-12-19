@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph9-03-paare","name":"Physik Klasse 9 – Reihen- und Parallelschaltung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph9-03:p-lampe	Brett & Blatt::Physik::Reihen- und Parallelschaltung	Schaltzeichen: Kreis mit einem Kreuz darin	Lampe	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-03:p-amperemeter	Brett & Blatt::Physik::Reihen- und Parallelschaltung	Schaltzeichen: Kreis mit dem Buchstaben A	Amperemeter	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-03:p-voltmeter	Brett & Blatt::Physik::Reihen- und Parallelschaltung	Schaltzeichen: Kreis mit dem Buchstaben V	Voltmeter	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-03:p-batterie	Brett & Blatt::Physik::Reihen- und Parallelschaltung	Schaltzeichen: langer dünner und kurzer dicker Strich	Batterie (Zelle); der lange Strich ist der Pluspol	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-03:p-schalter	Brett & Blatt::Physik::Reihen- und Parallelschaltung	Schaltzeichen: Linie mit einer schräg abgehobenen Klinge	Schalter (geöffnet)	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-03:p-widerstand	Brett & Blatt::Physik::Reihen- und Parallelschaltung	Schaltzeichen: schmales Rechteck	Widerstand	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-03:p-knoten	Brett & Blatt::Physik::Reihen- und Parallelschaltung	Schaltzeichen: dicker Punkt auf einer Linie	Verzweigungspunkt (leitende Verbindung)	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-03:p-ampere	Brett & Blatt::Physik::Reihen- und Parallelschaltung	Einheit der Stromstärke	Ampere (A)	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-03:p-volt	Brett & Blatt::Physik::Reihen- und Parallelschaltung	Einheit der Spannung	Volt (V)	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-03:p-reihe	Brett & Blatt::Physik::Reihen- und Parallelschaltung	Überall gleiche Stromstärke, Teilspannungen addieren sich	Reihenschaltung	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-03:p-parallel	Brett & Blatt::Physik::Reihen- und Parallelschaltung	An jedem Zweig gleiche Spannung, Zweigströme addieren sich	Parallelschaltung	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-03:p-amper-einbau	Brett & Blatt::Physik::Reihen- und Parallelschaltung	Amperemeter einbauen	in Reihe zum Bauteil	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-03:p-volt-einbau	Brett & Blatt::Physik::Reihen- und Parallelschaltung	Voltmeter anschließen	parallel zum Bauteil	fach::physik klasse::9 niveau::g niveau::m niveau::e

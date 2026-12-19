@@ -98,6 +98,11 @@ export function PushPrivacy() {
         Kurzkennung (nicht unter der Kennung selbst) und vergisst es spätestens nach drei Stunden; mit einem Abo bleibt dein Zettel hängen, auch wenn du die Seite schließt,
         bis er nach 30 Minuten (mit Verlängern später) abläuft. Die Meldung nennt weder Namen noch Spielnamen.
       </p>
+      <p>
+        Gegen Missbrauch begrenzt der Spieleserver, wie viele Zettel am Schwarzen Brett von demselben Anschluss stehen können (höchstens fünf). Dafür merkt er sich zu
+        jedem Zettel nur einen gekürzten Hash deiner Absenderadresse, aus dem sich die Adresse nicht zurückrechnen lässt. Der Hash wird mit dem Zettel gespeichert,
+        mit ihm gelöscht (spätestens nach dem Ablauf) und für nichts anderes verwendet.
+      </p>
       <p>Dafür speichert der Spieleserver beim jeweiligen Turnier oder Raum (Rechenzentren in der EU):</p>
       <ul>
         <li>die Adresse („Endpunkt“) des Push-Dienstes deines Browsers und zwei Schlüssel, mit denen die Meldung nur für dein Gerät lesbar verschlüsselt wird,</li>
@@ -396,6 +401,16 @@ export function PrivacyText() {
         Raumleitung sie wieder freigibt. Der Raum merkt sich dafür nur, wer stumm ist, und das nur, solange es den Raum gibt; wer gemeldet hat und was
         gesagt wurde, wird weder gespeichert noch weitergegeben. In öffentlichen Räumen gibt es keinen Sprachchat. Rechtsgrundlage ist Art. 6
         Abs. 1 lit. a DSGVO (deine Einwilligung durch das Einschalten des Mikrofons), die du jederzeit durch Aussteigen widerrufen kannst.
+      </p>
+      {/* Sprache in Welt-Räumen (#1873, Schalter `weltsprache`) – Entwurf zur Freigabe durch Cornelius; der Schalter ist in Produktion aus. */}
+      <p>
+        <strong>Sprache in 3D-Welten (nur nach Freigabe):</strong> In privaten Welt-Räumen (Klötzchenland, Rumpelpfad u. a., nur mit Raumcode) kann die
+        Raumleitung Sprache erlauben, sobald diese Funktion freigeschaltet ist; bis dahin gibt es sie nicht. Du hörst dann nur Figuren in deiner Nähe (etwa 8
+        Blöcke, höchstens 8 Stimmen), und das Mikrofon sendet nur, solange du die Sprechtaste gedrückt hältst. Über dem Kopf der Sprechenden erscheint ein
+        Lautsprecher-Zeichen. Die Stimme läuft direkt zwischen den Geräten, wird nirgends aufgezeichnet oder gespeichert und der Spieleserver speichert nichts
+        davon. In der Personenkarte kannst du jede Person für dich stumm schalten oder melden (gemeldete Personen sind stumm). In öffentlichen Welten, im Dorf
+        und in der Taverne gibt es keine Sprache. Weil wir das Alter nicht prüfen können, ist Sprache auf einem Gerät erst eingeschaltet, wenn Eltern oder die
+        Lehrkraft das unter „Pass, Geräte &amp; Sicherheit“ ausdrücklich erlauben (Standard: aus).
       </p>
 
       <h2>VR-App (vr.spiele.lipponer.de)</h2>

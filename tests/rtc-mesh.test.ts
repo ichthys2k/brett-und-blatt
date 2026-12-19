@@ -103,6 +103,26 @@ describe('RtcMesh: Abgleich der Verbindungen', () => {
     expect(created).toBe(1);
   });
 
+  it('Angebote nur von Gewünschten (Audit WEB-S-9): Fremde bekommen keine Verbindung und keine Antwort', async () => {
+    const sent: unknown[] = [];
+    const mesh = new RtcMesh((m) => sent.push(m), 'a', {});
+    mesh.setPeers([{ id: 'b', data: true, audio: false }]);
+    expect(created).toBe(1);
+    await mesh.handle('x', { kind: 'offer', sdp: 'x' });
+    await mesh.handle('x', { kind: 'ice', candidate: 'candidate:1 1 udp 1 1.2.3.4 5 typ host' });
+    expect(created).toBe(1);
+    expect(Object.keys(mesh.status())).toEqual(['b']);
+    expect(sent).toEqual([]);
+    // Ein Wunsch, der innerhalb kurzer Zeit nachkommt (Angebot vor Raumnachricht), holt es nach.
+    mesh.setPeers([{ id: 'b', data: true, audio: false }, { id: 'x', data: true, audio: false }]);
+    expect(created).toBe(2);
+    expect(Object.keys(mesh.status()).sort()).toEqual(['b', 'x']);
+    // Ein anderer Fremder, der nie gewünscht wird, verfällt.
+    await mesh.handle('y', { kind: 'offer', sdp: 'x' });
+    mesh.setPeers([{ id: 'b', data: true, audio: false }]);
+    expect(Object.keys(mesh.status())).toEqual(['b']);
+  });
+
   it('verlässlicher Kanal „ereignis“ (#1121): neben „pose“, Senden an alle oder an eine Brille, Öffnen und Empfang', () => {
     const got: string[] = [];
     const opened: string[] = [];

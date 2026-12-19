@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"kst-04-merkkaesten","name":"Physik Kursstufe – Potenzial und Bewegung im E-Feld (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-04:mk-potenzial	Brett & Blatt::Physik::Potenzial und Bewegung im E-Feld	Das Potenzial φ gibt die {{c1::Energie je Ladung}} an einer Stelle an, bezogen auf einen frei gewählten {{c2::Bezugspunkt}}. Die Spannung zwischen zwei Punkten ist die {{c3::Differenz}} der Potenziale, U = φ₁ − φ₂, und sie ist {{c4::wegunabhängig}}.	Spannung und Potenzial	Liegt die negative Platte bei 0 V und die positive bei 200 V, so hat die Mitte zwischen den Platten im homogenen Feld 100 V.			fach::physik klasse::12 klasse::13
+bub:physik:kst-04:mk-aequi	Brett & Blatt::Physik::Potenzial und Bewegung im E-Feld	Äquipotenziallinien verbinden Punkte mit {{c1::gleichem Potenzial}}. Sie stehen {{c2::senkrecht}} auf den Feldlinien, längs einer Linie verrichtet das Feld {{c3::keine Arbeit}}. Liegen sie bei gleichen Spannungsschritten dichter, ist das Feld {{c4::stärker}}; im homogenen Feld sind sie {{c5::parallele Geraden}}.	Äquipotenziallinien	Bei Schritten von 10 V im Abstand 2 cm ist die Feldstärke 10 V / 0,02 m = 500 V/m.			fach::physik klasse::12 klasse::13
+bub:physik:kst-04:mk-energie	Brett & Blatt::Physik::Potenzial und Bewegung im E-Feld	Durchläuft ein Teilchen der Ladung q aus der Ruhe die Spannung U, gilt {{c1::q · U = ½ · m · v²}}, also v = {{c2::√(2 · q · U / m)}}. Bei gleicher Spannung ist das leichtere Elektron viel {{c3::schneller}} als ein Proton, die {{c4::kinetische Energie}} ist gleich. Es gilt 1 eV = {{c5::1,6·10⁻¹⁹ J}}.	Energieerhaltung im Feld	Ein Elektron nach 100 V hat 100 eV und etwa 5900 km/s, ein Proton nach 100 V ebenfalls 100 eV, aber nur etwa 138 km/s.			fach::physik klasse::12 klasse::13
+bub:physik:kst-04:mk-bahn	Brett & Blatt::Physik::Potenzial und Bewegung im E-Feld	Im Längsfeld bewegt sich ein Teilchen aus der Ruhe {{c1::gleichmäßig beschleunigt}} auf einer Geraden. Im Querfeld überlagern sich eine {{c2::gleichförmige}} Bewegung parallel zu den Platten und eine gleichmäßig beschleunigte senkrecht dazu: Die Bahn ist eine {{c3::Parabel}}. Der Betrag der Geschwindigkeit {{c4::wächst}}, weil das Feld Arbeit verrichtet. Gerechnet wird nichtrelativistisch.	Bahnformen im homogenen Feld	Die Ablenkung im Querfeld ist proportional zur Plattenspannung und umgekehrt proportional zur Beschleunigungsspannung.			fach::physik klasse::12 klasse::13

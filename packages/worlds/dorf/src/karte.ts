@@ -75,19 +75,25 @@ export interface Bank {
 
 export const BAENKE: readonly Bank[] = [
   { at: [3, 3], laenge: 3, achse: 'x' },
-  { at: [21, 12], laenge: 3, achse: 'x' },
+  { at: [25, 12], laenge: 3, achse: 'x' },
   { at: [2, 6], laenge: 3, achse: 'z' },
   { at: [2, 10], laenge: 3, achse: 'z' },
   { at: [3, 15], laenge: 3, achse: 'x' },
-  { at: [11, 15], laenge: 3, achse: 'x' },
+  { at: [16, 25], laenge: 3, achse: 'x' },
   { at: [-2, 2], laenge: 3, achse: 'x' },
   { at: [18, 2], laenge: 3, achse: 'x' },
   { at: [-2, 22], laenge: 3, achse: 'x' },
-  { at: [14, 22], laenge: 3, achse: 'x' },
+  { at: [4, 25], laenge: 3, achse: 'x' },
 ];
 
 /** Schwarzes Brett: zwei Pfosten mit Tafelblöcken (Aushänge der Gemeinde), Vorderseite nach Süden. */
 export const SCHWARZES_BRETT = { box: [18, -11, 20, -11] as Box, unten: 12, oben: 13 } as const;
+
+/** Spiegel („Garderobe“, D4 #1905): Rahmen mit Glas, Vorderseite nach Süden; öffnet nur lokal die eigene Figur. */
+export const SPIEGEL = { box: [-8, -3, -6, -3] as Box, unten: 10, oben: 12 } as const;
+
+/** Turnierbühne (D5 #1906): niedrige Bühne an der Ostseite des Marktplatzes mit Pult; hier öffnet die Klassenleitung den Turnier- und Spieleabend-Modus. */
+export const TURNIERBUEHNE = { box: [20, 4, 24, 6] as Box, hoehe: 1, pult: [22, 4] as readonly [number, number] } as const;
 
 /* ---------------------------------------------------------------------------------------------- */
 /* Gebäude                                                                                         */
@@ -164,8 +170,31 @@ export const SPIELHAEUSER: readonly Gebaeude[] = [
   { id: 'spielhaus-c', name: 'Spielhaus Brett', box: [32, 16, 38, 22], hoehe: 5, wand: BLOCK_HALF_TIMBER, ecke: BLOCK_DUNKELHOLZ, dach: BLOCK_ROOF, tuer: { seite: 'w', mitte: 19, breite: 3 }, innen: [{ typ: 'tisch', at: [35, 19] }] },
 ];
 
-/** Überdachte Brettgasse über den drei Spieltischen (Tischplätze `VOXEL_TABLE_SITES` der Engine). */
-export const BRETTGASSE_LAUBE = { box: [11, 3, 17, 13] as Box, dachY: 14 } as const;
+/**
+ * Spieltische des Dorfs (D2 #1896): zwölf Plätze (x, z) in zwei überdachten Reihen der Brettgasse. Die ersten drei
+ * sind die Plätze der Engine (`VOXEL_TABLE_SITES`, Klötzchenland). Welches Spiel an welchem Platz steht, regelt
+ * `tische.ts` (Rubrik je Platz, Spiel wechselt täglich); die Karte kennt nur die Plätze.
+ */
+export const DORF_TABLE_SITES: readonly (readonly [number, number])[] = [
+  [13, 5],
+  [13, 8],
+  [13, 11],
+  [13, 14],
+  [13, 17],
+  [13, 20],
+  [21, 5],
+  [21, 8],
+  [21, 11],
+  [21, 14],
+  [21, 17],
+  [21, 20],
+];
+
+/** Überdachte Brettgasse: zwei Lauben (West und Ost) über den Tischreihen bei x = 13 und x = 21. */
+export const BRETTGASSE_LAUBEN: readonly { box: Box; dachY: number }[] = [
+  { box: [11, 3, 15, 22], dachY: 14 },
+  { box: [19, 3, 23, 22], dachY: 14 },
+];
 
 /* ---------------------------------------------------------------------------------------------- */
 /* Abenteuerplatz                                                                                  */
@@ -173,11 +202,64 @@ export const BRETTGASSE_LAUBE = { box: [11, 3, 17, 13] as Box, dachY: 14 } as co
 
 export const ABENTEUERPLATZ: Box = [32, 30, 56, 54];
 
-/** Portalbögen, reine Deko (die Funktion kommt in D3). Mitte in x, Reihe bei z; Pfeilerfarbe als Wollblock. */
+/** Portalbögen (D3 #1897: Ziele wechseln täglich, siehe `portale.ts`). Mitte in x, Reihe bei z; Pfeilerfarbe als Wollblock. */
 export const PORTALE: readonly { id: string; x: number; z: number; farbe: number }[] = [
   { id: 'portal-rot', x: 38, z: 40, farbe: 20 },
   { id: 'portal-blau', x: 44, z: 40, farbe: 21 },
   { id: 'portal-gruen', x: 50, z: 40, farbe: 23 },
+];
+
+/** Standpunkt je Portal für die Nähe-Anzeige: Mitte des Bogens (2 Blöcke tief). */
+export const DORF_PORTAL_SITES: readonly (readonly [number, number])[] = PORTALE.map((p) => [p.x, p.z] as const);
+
+/* ---------------------------------------------------------------------------------------------- */
+/* Orte mit Nähe-Anzeige (D4 #1905 „Marktplatz-Leben“)                                              */
+/* ---------------------------------------------------------------------------------------------- */
+
+/** Emote-Knopf eines Orts: nur feste Emotes aus `emotes.ts` (Jugendschutz: nie Text). */
+export interface OrtEmote {
+  id: string;
+  label: string;
+}
+
+/**
+ * Ein Ort, an dem die Bühne Schild und Knöpfe zeigt, sobald man nah steht (Mitte `at` wie bei Tischen, Radius in
+ * Blöcken). `minY`/`maxY` begrenzen die Höhe der Füße (Podest oben bzw. unten). Was ein Knopf bewirkt, entscheidet
+ * die Web-App über die Ort-Kennung; `emotes` sendet die Bühne selbst.
+ */
+export interface DorfOrt {
+  id: string;
+  name: string;
+  at: readonly [number, number];
+  radius: number;
+  minY?: number;
+  maxY?: number;
+  /** Feste Zeile fürs Schild; die Web-App kann sie ersetzen. */
+  text?: string;
+  emotes?: readonly OrtEmote[];
+}
+
+/** Höhe der Podestoberfläche (Füße einer Figur auf dem Podest stehen darauf, y = 12). */
+export const PODEST_OBEN_Y = GROUND_Y + PODEST.hoehe + 1;
+
+/** Wohin die Marktstände verweisen: je Stand eine Kategorie der Figuren-Auslage (Laden, ohne Tausch). */
+export const STAND_KATEGORIEN: Readonly<Record<string, { name: string; slot: string }>> = {
+  brezeln: { name: 'Hüte', slot: 'hut' },
+  obst: { name: 'Tiere', slot: 'tier' },
+  tuch: { name: 'Oberteile', slot: 'oben' },
+  honig: { name: 'Brillen', slot: 'brille' },
+  toepfer: { name: 'Schuhe', slot: 'schuhe' },
+  kraeuter: { name: 'Umhänge & Extras', slot: 'extra' },
+};
+
+export const DORF_ORTE: readonly DorfOrt[] = [
+  { id: 'buehne-auf', name: 'Figurenbühne', at: [-6, 15], radius: 4.2, minY: PODEST_OBEN_Y - 0.5, text: 'Figurenbühne: Wer oben steht, wird von allen in der Nähe gesehen.', emotes: [{ id: 'verbeugen', label: 'Verbeugen' }, { id: 'winken', label: 'Winken' }] },
+  { id: 'buehne', name: 'Figurenbühne', at: [-5, 15], radius: 7, maxY: PODEST_OBEN_Y - 0.5, text: 'Figurenbühne: Gib den Auftretenden Applaus.', emotes: [{ id: 'klatschen', label: 'Applaus' }, { id: 'jubeln', label: 'Jubeln' }] },
+  { id: 'spiegel', name: 'Spiegel', at: [-7, -2], radius: 2.8 },
+  { id: 'turnierbuehne', name: 'Turnierbühne', at: [22, 8], radius: 4 },
+  { id: 'rathaus', name: 'Rathaus', at: [8, -13], radius: 5 },
+  { id: 'brett', name: 'Schwarzes Brett', at: [19, -10], radius: 3.5 },
+  ...STAENDE.map((s): DorfOrt => ({ id: `stand-${s.id}`, name: s.name, at: [Math.round((s.box[0] + s.box[2]) / 2), s.front === 's' ? s.box[3] + 1 : s.box[1] - 1], radius: 3 })),
 ];
 
 /* ---------------------------------------------------------------------------------------------- */
@@ -311,7 +393,7 @@ export const ZONEN: readonly Zone[] = [
   { id: 'brett', name: 'Schwarzes Brett', box: [16, -13, 22, -10] },
   { id: 'rathaus', name: 'Rathaus', box: [0, -32, 16, -14] },
   { id: 'taverne', name: 'Taverne', box: [-30, 11, -16, 28] },
-  { id: 'brettgasse', name: 'Brettgasse', box: [11, 2, 38, 23] },
+  { id: 'brettgasse', name: 'Brettgasse', box: [11, 2, 38, 25] },
   { id: 'abenteuerplatz', name: 'Abenteuerplatz', box: ABENTEUERPLATZ },
   { id: 'marktplatz', name: 'Marktplatz', box: MARKTPLATZ },
   { id: 'park', name: 'Park', box: PARK.box },

@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-15-paare","name":"Physik Kursstufe – Quantenphysik und Deutung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-15:p-wellenfunktion	Brett & Blatt::Physik::Quantenphysik und Deutung	Größe, deren Betragsquadrat die Nachweiswahrscheinlichkeit(sdichte) liefert	Wellenfunktion ψ	fach::physik klasse::12 klasse::13
+bub:physik:kst-15:p-psi-quadrat	Brett & Blatt::Physik::Quantenphysik und Deutung	Maß für die Nachweiswahrscheinlichkeit an einer Stelle	|ψ|²	fach::physik klasse::12 klasse::13
+bub:physik:kst-15:p-einzelnachweis	Brett & Blatt::Physik::Quantenphysik und Deutung	Was zeigt ein einzelnes Quant am Schirm?	Einen einzelnen Punkt	fach::physik klasse::12 klasse::13
+bub:physik:kst-15:p-viele-nachweise	Brett & Blatt::Physik::Quantenphysik und Deutung	Was ergibt sich aus sehr vielen einzeln nachgewiesenen Quanten am Doppelspalt?	Ein Interferenzmuster aus hellen und dunklen Streifen	fach::physik klasse::12 klasse::13
+bub:physik:kst-15:p-weginformation	Brett & Blatt::Physik::Quantenphysik und Deutung	Der Weg jedes Quants ist feststellbar (Welcher-Weg-Information)	Kein Interferenzmuster; die Wahrscheinlichkeiten der Wege addieren sich	fach::physik klasse::12 klasse::13
+bub:physik:kst-15:p-ort-klein	Brett & Blatt::Physik::Quantenphysik und Deutung	Ort sehr scharf festgelegt	Impuls stark unbestimmt	fach::physik klasse::12 klasse::13
+bub:physik:kst-15:p-enger-spalt	Brett & Blatt::Physik::Quantenphysik und Deutung	Spalt wird enger gemacht	Beugungsbild wird breiter	fach::physik klasse::12 klasse::13
+bub:physik:kst-15:p-realismus	Brett & Blatt::Physik::Quantenphysik und Deutung	Annahme: Messergebnisse beruhen auf Eigenschaften, die schon vor der Messung vorliegen	Realismus	fach::physik klasse::12 klasse::13
+bub:physik:kst-15:p-lokalitaet	Brett & Blatt::Physik::Quantenphysik und Deutung	Annahme: keine unmittelbare Wirkung auf weit entfernte Ereignisse, schneller als das Licht	Lokalität	fach::physik klasse::12 klasse::13
+bub:physik:kst-15:p-bell-test	Brett & Blatt::Physik::Quantenphysik und Deutung	Ergebnis der Experimente zur Bell-Ungleichung mit verschränkten Quanten	Die Ungleichung wird verletzt	fach::physik klasse::12 klasse::13

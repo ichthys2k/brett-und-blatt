@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph8-08-paare","name":"Physik Klasse 8 – Farben und Spektrum (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph8-08:p-prisma	Brett & Blatt::Physik::Farben und Spektrum	Prisma	zerlegt weißes Licht in Spektralfarben	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-08:p-rot	Brett & Blatt::Physik::Farben und Spektrum	Rot im Spektrum	wird am schwächsten gebrochen	fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-08:p-violett	Brett & Blatt::Physik::Farben und Spektrum	Violett im Spektrum	wird am stärksten gebrochen	fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-08:p-regenbogen	Brett & Blatt::Physik::Farben und Spektrum	Regenbogen	Sonnenlicht wird in Regentropfen in Farben zerlegt	fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-08:p-infrarot	Brett & Blatt::Physik::Farben und Spektrum	Infrarot	jenseits von Rot, wird von warmen Körpern ausgesendet	fach::physik klasse::8 niveau::e
+bub:physik:ph8-08:p-uv	Brett & Blatt::Physik::Farben und Spektrum	Ultraviolett	jenseits von Violett, kann die Haut schädigen	fach::physik klasse::8 niveau::e
+bub:physik:ph8-08:p-rot-gruen	Brett & Blatt::Physik::Farben und Spektrum	Rotes und grünes Licht gemischt (Zusatz)	ergibt Gelb	fach::physik klasse::8 niveau::e
+bub:physik:ph8-08:p-rgb	Brett & Blatt::Physik::Farben und Spektrum	Rotes, grünes und blaues Licht gemischt (Zusatz)	ergibt Weiß	fach::physik klasse::8 niveau::e
+bub:physik:ph8-08:p-blaufilter	Brett & Blatt::Physik::Farben und Spektrum	Idealer Blaufilter (Zusatz)	lässt nur blaues Licht durch	fach::physik klasse::8 niveau::e
+bub:physik:ph8-08:p-schwarz	Brett & Blatt::Physik::Farben und Spektrum	schwarzer Körper (Zusatz)	absorbiert fast alles Licht	fach::physik klasse::8 niveau::e

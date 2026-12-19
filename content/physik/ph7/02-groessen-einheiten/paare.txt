@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph7-02-paare","name":"Physik Klasse 7 – Größen und Einheiten (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph7-02:p-laenge	Brett & Blatt::Physik::Größen und Einheiten	Länge	Meter (m)	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-02:p-masse	Brett & Blatt::Physik::Größen und Einheiten	Masse	Kilogramm (kg)	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-02:p-zeit	Brett & Blatt::Physik::Größen und Einheiten	Zeitspanne	Sekunde (s)	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-02:p-temp	Brett & Blatt::Physik::Größen und Einheiten	Temperatur	Grad Celsius (°C)	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-02:p-stunde	Brett & Blatt::Physik::Größen und Einheiten	1 h	60 min	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-02:p-kilo	Brett & Blatt::Physik::Größen und Einheiten	Vorsatz kilo	das Tausendfache (\(10^{3}\))	fach::physik klasse::7 niveau::e
+bub:physik:ph7-02:p-milli	Brett & Blatt::Physik::Größen und Einheiten	Vorsatz milli	ein Tausendstel (\(10^{-3}\))	fach::physik klasse::7 niveau::e
+bub:physik:ph7-02:p-zenti	Brett & Blatt::Physik::Größen und Einheiten	Vorsatz zenti	ein Hundertstel (\(10^{-2}\))	fach::physik klasse::7 niveau::e
+bub:physik:ph7-02:p-mikro	Brett & Blatt::Physik::Größen und Einheiten	Vorsatz mikro (µ)	ein Millionstel (\(10^{-6}\))	fach::physik klasse::7 niveau::e
+bub:physik:ph7-02:p-liter	Brett & Blatt::Physik::Größen und Einheiten	1 l	1000 ml = 1000 cm³	fach::physik klasse::7 niveau::e

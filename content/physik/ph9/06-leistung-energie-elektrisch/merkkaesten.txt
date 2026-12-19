@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph9-06-merkkaesten","name":"Physik Klasse 9 – Elektrische Leistung und Energie (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph9-06:mk-leistung	Brett & Blatt::Physik::Elektrische Leistung und Energie	Die Leistung gibt an, wie viel Energie ein Gerät in jeder {{c1::Sekunde}} umwandelt. Sie wird in {{c2::Watt}} (W) gemessen; 1 kW sind {{c3::1000 W}}. Je größer die Leistung, desto {{c4::mehr}} Energie wird in derselben Zeit umgewandelt.	Leistung	Ein Fön mit 1500 W wandelt in jeder Sekunde mehr Energie um als eine LED-Lampe mit 10 W.			fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-06:mk-p-ui	Brett & Blatt::Physik::Elektrische Leistung und Energie	Die elektrische Leistung ist das Produkt aus {{c1::Spannung}} und {{c2::Stromstärke}}: P = {{c3::U · I}}. Angaben in mA rechnet man zuerst in {{c4::A}} um.	Elektrische Leistung	Bei 230 V und 5 A beträgt die Leistung 1150 W. Aus P und U folgt I = P / U.			fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-06:mk-energie	Brett & Blatt::Physik::Elektrische Leistung und Energie	Die umgewandelte Energie ist Leistung mal Zeit: E = {{c1::P · t}}. Mit P in W und t in s ergibt sich E in {{c2::J}}. Eine größere Leistung heißt nicht immer mehr Energie, denn es kommt auch auf die {{c3::Zeit}} an. Leistung und Energie sind {{c4::verschiedene}} Größen.	Energie und Leistung	Eine Lampe mit 60 W wandelt in 10 s 600 J um.			fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-06:mk-typenschild	Brett & Blatt::Physik::Elektrische Leistung und Energie	Auf dem Typenschild stehen die Nennwerte: Spannung in {{c1::V}}, Stromstärke in {{c2::A}} und Leistung in {{c3::W}}. Im Gerät wird nicht der Strom verbraucht, sondern {{c4::Energie}} umgewandelt.	Typenschild lesen	230 V und 1150 W bedeuten: Bei 230 V nimmt das Gerät in jeder Sekunde 1150 J elektrische Energie auf.			fach::physik klasse::9 niveau::g niveau::m niveau::e

@@ -289,6 +289,13 @@ export type ClientMessage =
    * ihre Plätze am Spieltisch rufen. Höchstens einmal je 5 Sekunden.
    */
   | { type: 'gather' }
+  /**
+   * Klassendorf (D5 #1906), nur die Raumleitung: „Ruhe bitte“ ein- oder ausschalten. Solange sie an ist, entfallen
+   * Schnellsätze, Emotes und Gesten der anderen (der Server verwirft sie); Standard aus.
+   */
+  | { type: 'setQuiet'; on: boolean }
+  /** Klassendorf (D5 #1906), nur die Raumleitung: Dorf schließen – alle anderen verlassen es, Neue kommen nicht mehr herein. */
+  | { type: 'closeVillage' }
   // Echtzeit-Welten (#1616): Teilnahme, gedrosselter WebSocket-Rückfall (<= 10 Hz) neben WebRTC RtcMesh.
   | { type: 'world'; on: boolean }
   | { type: 'worldPose'; packet: string }
@@ -358,13 +365,16 @@ export interface RoomMessage {
   /**
    * Sprachchat (#352) nicht möglich: `public` in öffentlichen Räumen, `closed`, solange die Raumleitung ihn
    * nicht erlaubt hat (`LobbySettings.voice`), `reported` nach einer Meldung ohne Person bis zur nächsten
-   * Partie. Fehlt, wenn man mitsprechen kann (außer man ist selbst `voiceMuted`).
+   * Partie, `feature` in Welt-Räumen, solange der Schalter `weltsprache` aus ist (#1873; die Oberfläche
+   * zeigt dann nichts). Fehlt, wenn man mitsprechen kann (außer man ist selbst `voiceMuted`).
    */
-  voiceOff?: 'public' | 'closed' | 'reported';
+  voiceOff?: 'public' | 'closed' | 'reported' | 'feature';
   /** Öffentliche Taverne (#916): Fantasienamen, keine Leitungsrechte über andere; Posen nur über den Umweg-Server (TURN). */
   tavern?: true;
   /** Öffentliches Dorf (#1837): Fantasienamen, keine Leitungsrechte über andere, keine Sprache, Welt-Raum mit höchstens 32 Plätzen. */
   dorf?: true;
+  /** Klassendorf (D5 #1906): geschlossener Welt-Raum einer Klasse ohne Sprachchat; `quiet` = „Ruhe bitte“, `closed` = von der Leitung geschlossen. */
+  klassendorf?: { quiet?: true; closed?: true };
   /** Als Welt-Raum angelegt (#1669): bis zu 64 Mitglieder, Posen nur an Nahe (#1670); Clients nutzen dort nur den Server-Weg. */
   world?: true;
   /** Wer gerade anklopft (#1120) – nur in privaten Räumen; die Raumleitung lässt herein oder nicht. */
@@ -629,6 +639,10 @@ export function parseClientMessage(raw: string, push: ParsePushOptions = {}): Cl
       return typeof m.allowed === 'boolean' ? { type: 'setVoice', allowed: m.allowed } : null;
     case 'releaseVoice':
       return isString(m.member, 20) ? { type: 'releaseVoice', member: m.member } : null;
+    case 'setQuiet':
+      return typeof m.on === 'boolean' ? { type: 'setQuiet', on: m.on } : null;
+    case 'closeVillage':
+      return { type: 'closeVillage' };
     case 'gather':
       return { type: 'gather' };
     case 'reportMember':

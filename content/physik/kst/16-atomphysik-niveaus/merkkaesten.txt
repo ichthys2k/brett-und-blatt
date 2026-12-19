@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"kst-16-merkkaesten","name":"Physik Kursstufe – Atomphysik: Energieniveaus, Röntgen, Potenzialtopf (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-16:mk-niveaus	Brett & Blatt::Physik::Atomphysik: Energieniveaus, Röntgen, Potenzialtopf	Die Energieniveaus des Wasserstoffatoms sind E_n = {{c1::−13,6 eV / n²}}. Der {{c2::Grundzustand}} (n = 1) hat die niedrigste Energie, das freie Elektron die Energie {{c3::null}}. Die {{c4::Ionisierungsenergie}} aus dem Grundzustand beträgt 13,6 eV.	Wasserstoffniveaus	Im Zustand n = 2 hat das Elektron −3,4 eV. Bis zum freien Elektron fehlen ihm also 3,4 eV.			fach::physik klasse::12 klasse::13
+bub:physik:kst-16:mk-uebergang	Brett & Blatt::Physik::Atomphysik: Energieniveaus, Röntgen, Potenzialtopf	Bei einem Übergang zwischen zwei Niveaus gilt h·f = {{c1::ΔE}}. Nach unten wird ein Photon {{c2::emittiert}}, nach oben nur ein Photon mit genau passender Energie {{c3::absorbiert}}. Mit h·c ≈ {{c4::1240 eV·nm}} folgt λ = h·c / ΔE.	Übergänge und Photonen	Ein Übergang mit 2,5 eV sendet Licht der Wellenlänge 1240 eV·nm / 2,5 eV = 496 nm aus.			fach::physik klasse::12 klasse::13
+bub:physik:kst-16:mk-roentgen	Brett & Blatt::Physik::Atomphysik: Energieniveaus, Röntgen, Potenzialtopf	Das {{c1::Bremsspektrum}} ist kontinuierlich und endet bei der Grenzwellenlänge λ_min = {{c2::h·c / (e·U)}}. Die scharfen Linien heißen {{c3::charakteristische Strahlung}}; ihre Lage hängt vom {{c4::Anodenmaterial}} ab, nicht von der Spannung.	Röntgenspektrum	Bei 20 kV ist die höchste Photonenenergie 20 keV, die Grenzwellenlänge beträgt 0,062 nm.			fach::physik klasse::12 klasse::13
+bub:physik:kst-16:mk-topf-pauli	Brett & Blatt::Physik::Atomphysik: Energieniveaus, Röntgen, Potenzialtopf	Im Potenzialtopf sind nur {{c1::stehende Wellen}} möglich, die Energien wachsen mit {{c2::n²}} und sinken mit {{c3::1/L²}}. Ein Orbital beschreibt die {{c4::Aufenthaltswahrscheinlichkeit}} des Elektrons. Nach dem Pauli-Prinzip nimmt es höchstens {{c5::zwei Elektronen}} mit entgegengesetztem Spin auf.	Potenzialtopf und Pauli-Prinzip	Ist E₁ = 0,4 eV, so ist E₂ = 1,6 eV und E₃ = 3,6 eV.			fach::physik klasse::12 klasse::13

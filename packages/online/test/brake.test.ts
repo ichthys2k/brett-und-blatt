@@ -70,6 +70,14 @@ describe('Gemeinsame Bremse (#321)', () => {
     expect(BRAKE_RULES.code.perHour).toBe(60);
   });
 
+  it('bremst TURN-Abrufe (Audit SRV-B-09): wenige je Minute, kein Dauerbezug', () => {
+    expect(BRAKE_RULES.ice.perMinute).toBeLessThanOrEqual(10);
+    expect(BRAKE_RULES.ice.perHour).toBeLessThanOrEqual(60);
+    const rule = BRAKE_RULES.ice;
+    expect(brakeWait(countTimes(rule.perMinute - 1, () => 1000), rule, 1000)).toBe(0);
+    expect(brakeWait(countTimes(rule.perMinute, () => 1000), rule, 1000)).toBeGreaterThan(0);
+  });
+
   it('bremst anonymes Anlegen von Speicher, große Pakete knapper (SRV-A-5)', () => {
     expect(BRAKE_GLOBAL_RULES.upload).toBeDefined();
     expect(BRAKE_GLOBAL_RULES.uploadPackage).toBeDefined();

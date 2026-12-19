@@ -1,0 +1,12 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"bnt6-03-merkkaesten","name":"Physik BNT Klasse 6 – Wärmetransport und Dämmung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bnt6-03:mk-arten	Brett & Blatt::Physik::Wärmetransport und Dämmung	Wärme wandert von selbst vom {{c1::wärmeren}} zum {{c2::kälteren}} Körper. Es gibt drei Arten: {{c3::Wärmeleitung}} im Stoff, {{c4::Strömung}} mit bewegter Luft oder Flüssigkeit und {{c5::Wärmestrahlung}}, die keinen Stoff braucht.	Drei Arten von Wärmetransport	Löffel in der Suppe: Leitung. Heizkörper: Strömung. Sonne: Strahlung.			fach::physik klasse::6
+bub:physik:bnt6-03:mk-daemmung	Brett & Blatt::Physik::Wärmetransport und Dämmung	Dämmung bremst den {{c1::Wärmestrom}} von warm nach kalt. Gut dämmen Stoffe mit viel eingeschlossener {{c2::Luft}}, zum Beispiel Wolle oder Styropor. Dämmung hält nicht die Kälte draußen, sie hält die {{c3::Wärme}} im Haus.	Dämmung	Ein dicker Pullover und ein gedämmtes Haus wirken gleich: Sie bremsen die Wärme nach außen.			fach::physik klasse::6
+bub:physik:bnt6-03:mk-sparen	Brett & Blatt::Physik::Wärmetransport und Dämmung	Dunkle Flächen nehmen Wärmestrahlung {{c1::gut}} auf, helle werfen sie {{c2::zurück}}. Zum Energiesparen: mit {{c3::Deckel}} kochen, {{c4::stoßlüften}} statt Fenster kippen, Licht ausschalten, wenn niemand im Raum ist.	Energie sparen im Alltag	Ein Sonnenkollektor ist schwarz, weil er so viel Strahlung aufnimmt.			fach::physik klasse::6

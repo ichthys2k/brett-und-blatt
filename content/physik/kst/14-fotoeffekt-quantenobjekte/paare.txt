@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-14-paare","name":"Physik Kursstufe – Fotoeffekt und Quantenobjekte (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-14:p-h	Brett & Blatt::Physik::Fotoeffekt und Quantenobjekte	Planck-Konstante h	≈ 6,63·10⁻³⁴ J·s	fach::physik klasse::12 klasse::13
+bub:physik:kst-14:p-ev	Brett & Blatt::Physik::Fotoeffekt und Quantenobjekte	1 eV	≈ 1,6·10⁻¹⁹ J	fach::physik klasse::12 klasse::13
+bub:physik:kst-14:p-hc	Brett & Blatt::Physik::Fotoeffekt und Quantenobjekte	h·c	≈ 1240 eV·nm	fach::physik klasse::12 klasse::13
+bub:physik:kst-14:p-einstein	Brett & Blatt::Physik::Fotoeffekt und Quantenobjekte	E_kin,max	= h·f − E_A	fach::physik klasse::12 klasse::13
+bub:physik:kst-14:p-impuls	Brett & Blatt::Physik::Fotoeffekt und Quantenobjekte	Photonenimpuls	p = h/λ	fach::physik klasse::12 klasse::13
+bub:physik:kst-14:p-broglie	Brett & Blatt::Physik::Fotoeffekt und Quantenobjekte	de-Broglie-Wellenlänge	λ = h/p	fach::physik klasse::12 klasse::13
+bub:physik:kst-14:p-ea	Brett & Blatt::Physik::Fotoeffekt und Quantenobjekte	Austrittsarbeit	Mindestenergie zum Lösen eines Elektrons	fach::physik klasse::12 klasse::13
+bub:physik:kst-14:p-gegen	Brett & Blatt::Physik::Fotoeffekt und Quantenobjekte	Gegenspannung U₀	e·U₀ = E_kin,max	fach::physik klasse::12 klasse::13
+bub:physik:kst-14:p-intens	Brett & Blatt::Physik::Fotoeffekt und Quantenobjekte	Intensität verdoppelt	doppelt so viele Elektronen, gleiche E_kin,max	fach::physik klasse::12 klasse::13
+bub:physik:kst-14:p-blau	Brett & Blatt::Physik::Fotoeffekt und Quantenobjekte	blaues Licht	Photonen mit mehr Energie als rotes Licht	fach::physik klasse::12 klasse::13

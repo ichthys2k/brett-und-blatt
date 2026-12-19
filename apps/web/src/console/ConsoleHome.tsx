@@ -1,5 +1,5 @@
 import type { GameInfo, SessionSnapshot } from '@brett-und-blatt/engine';
-import { KnsButton, KnsShelf, KnsTile } from '@brett-und-blatt/ui';
+import { KnsButton, KnsEmpty, KnsShelf, KnsTile } from '@brett-und-blatt/ui';
 import { useRef, useState } from 'react';
 import { t } from '../i18n';
 import { discardGame } from '../lib/activeGame';
@@ -50,6 +50,9 @@ function ResumePanel({ snapshot, info, onDiscard }: { snapshot: SessionSnapshot;
   );
 }
 
+/** Wie viele Rubriken der Start zeigt; alle Spiele stehen in „Spielen“ (#1886, N5). */
+const START_GROUPS = 3;
+
 /** Start-Bildschirm der Konsole (#607, K4): laufende Partie und Regale mit Spielen; die übrigen Bereiche erreicht man über die Reiter (#638). */
 export function ConsoleHome() {
   const ref = useRef<HTMLDivElement>(null);
@@ -92,6 +95,23 @@ export function ConsoleHome() {
     >
       <div ref={ref}>
         {snapshot && resumeInfo && <ResumePanel snapshot={snapshot} info={resumeInfo} onDiscard={discard} />}
+        {!(snapshot && resumeInfo) && recent.length === 0 && favoriteGames.length === 0 && (
+          <KnsEmpty
+            icon="🎲"
+            title="Was möchtest du spielen?"
+            text="Hier erscheinen später deine letzte Partie, deine zuletzt gespielten Spiele und deine Lieblinge."
+            action={
+              <div className="kns-resume-actions">
+                <KnsButton variant="primary" data-kns-autofocus data-kns-id="start:games" onClick={() => navigate(paths.home)}>
+                  Alle Spiele ansehen
+                </KnsButton>
+                <KnsButton data-kns-id="start:together" onClick={() => navigate(paths.online)}>
+                  Mit anderen spielen
+                </KnsButton>
+              </div>
+            }
+          />
+        )}
         <ConsoleStartNotices />
         <HeraldCard />
         {recent.length > 0 && <KnsShelf title={t('console.shelf.recent')}>{recent.map((info) => tile('recent', info))}</KnsShelf>}
@@ -118,11 +138,18 @@ export function ConsoleHome() {
             })}
           </KnsShelf>
         )}
-        {groups.map((group) => (
+        {groups.slice(0, START_GROUPS).map((group) => (
           <KnsShelf key={group.id} title={tavern ? group.room : group.title} subtitle={group.subtitle}>
             {group.games.map((info) => tile(group.id, info))}
           </KnsShelf>
         ))}
+        {groups.length > START_GROUPS && (
+          <div className="kns-resume-actions">
+            <KnsButton data-kns-id="start:all" onClick={() => navigate(paths.home)}>
+              Alle Spiele ansehen
+            </KnsButton>
+          </div>
+        )}
       </div>
     </ConsoleFrame>
   );

@@ -49,6 +49,8 @@ export interface SozialMenueProps {
   version: number;
   own: string | null;
   actions: ZusammenActions;
+  /** Sprache im Raum (#1873): fehlt ohne Sprache, dann gibt es „Stumm“ nicht. */
+  voice?: { silenced: ReadonlySet<string>; onSilence: (id: string, on: boolean) => void };
 }
 
 /** Hilfehinweis mit deutschen Anlaufstellen; immer sichtbar in der Personenkarte. */
@@ -68,7 +70,7 @@ export function HelpNotice() {
   );
 }
 
-function PersonCard({ person, hidden, reported, onToggleHidden, onReport, onClose, zusammen, own, actions }: { person: PersonEntry; hidden: boolean; reported: boolean; onToggleHidden: () => void; onReport: () => void; onClose: () => void; zusammen: Zusammen; own: string | null; actions: ZusammenActions }) {
+function PersonCard({ person, hidden, reported, onToggleHidden, onReport, onClose, zusammen, own, actions, voice }: { voice?: SozialMenueProps['voice']; person: PersonEntry; hidden: boolean; reported: boolean; onToggleHidden: () => void; onReport: () => void; onClose: () => void; zusammen: Zusammen; own: string | null; actions: ZusammenActions }) {
   const [asking, setAsking] = useState(false);
   const inGroup = zusammen.group?.members.includes(person.id) ?? false;
   const canInvite = !hidden && !reported && !inGroup && (zusammen.group === null || (own !== null && zusammen.isLeader(own)));
@@ -104,6 +106,14 @@ function PersonCard({ person, hidden, reported, onToggleHidden, onReport, onClos
           {hidden ? 'Wieder einblenden' : 'Ausblenden'}
         </KnsButton>
         <p className="kzl-karte-hinweis">Ausblenden: Du siehst diese Person, ihre Emotes und ihre Sätze nicht mehr. Nur für dich.</p>
+        {voice && (
+          <>
+            <KnsButton variant="secondary" size="l" data-action="person-stumm" aria-pressed={voice.silenced.has(person.id)} onClick={() => voice.onSilence(person.id, !voice.silenced.has(person.id))}>
+              {voice.silenced.has(person.id) ? 'Wieder hören' : 'Stumm'}
+            </KnsButton>
+            <p className="kzl-karte-hinweis">Stumm: Du hörst diese Person nicht mehr. Nur für dich. Melden macht sie für alle stumm.</p>
+          </>
+        )}
         {reported ? (
           <p role="status" className="kzl-karte-gemeldet" data-kzl-gemeldet="">
             Danke, du hast diese Person gemeldet. Wir schauen nach. Für dich ist sie jetzt ausgeblendet.
@@ -129,7 +139,7 @@ function PersonCard({ person, hidden, reported, onToggleHidden, onReport, onClos
   );
 }
 
-export function SozialMenue({ view, setView, calm, onToggleCalm, onPhrase, people, hidden, reported, onToggleHidden, onReport, onEmote, hasPet, zusammen, version, own, actions }: SozialMenueProps) {
+export function SozialMenue({ view, setView, calm, onToggleCalm, onPhrase, people, hidden, reported, onToggleHidden, onReport, onEmote, hasPet, zusammen, version, own, actions, voice }: SozialMenueProps) {
   if (view === null) return null;
   const close = () => setView(null);
   if (view === 'main') {
@@ -211,7 +221,7 @@ export function SozialMenue({ view, setView, calm, onToggleCalm, onPhrase, peopl
     queueMicrotask(() => setView('people'));
     return null;
   }
-  return <PersonCard person={person} hidden={hidden.has(person.id)} reported={reported.has(person.id)} onToggleHidden={() => onToggleHidden(person.id)} onReport={() => onReport(person.id)} onClose={() => setView('people')} zusammen={zusammen} own={own} actions={actions} />;
+  return <PersonCard person={person} hidden={hidden.has(person.id)} reported={reported.has(person.id)} onToggleHidden={() => onToggleHidden(person.id)} onReport={() => onReport(person.id)} onClose={() => setView('people')} zusammen={zusammen} own={own} actions={actions} voice={voice} />;
 }
 
 /** Deine Gruppe: Band, Mitglieder, Verlassen und der eigene Raum. Ohne Gruppe nur ein Hinweis, wie man eine gründet. */

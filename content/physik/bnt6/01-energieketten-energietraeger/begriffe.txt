@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"bnt6-01-begriffe","name":"Physik BNT Klasse 6 – Energieketten und Energieträger (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bnt6-01:b-energie	Brett & Blatt::Physik::Energieketten und Energieträger	Energie	Etwas, das beschreibt, was ein Körper oder Stoff bewirken kann, zum Beispiel etwas bewegen, erwärmen oder zum Leuchten bringen.	Kraft<br>Arbeit<br>Strom<br>Leistung<br>Power	Sie wird gespeichert, übertragen und umgewandelt, aber nicht erzeugt oder vernichtet			fach::physik klasse::6
+bub:physik:bnt6-01:b-energietraeger	Brett & Blatt::Physik::Energieketten und Energieträger	Energieträger	Ein Stoff oder Vorgang, in dem Energie gespeichert ist oder der Energie weitergibt, zum Beispiel Kohle, Benzin oder Wind.	Energie<br>Kraftwerk<br>Tankstelle<br>Brennstoff<br>Speicher	Kohle ist ein Beispiel			fach::physik klasse::6
+bub:physik:bnt6-01:b-kette	Brett & Blatt::Physik::Energieketten und Energieträger	Energieübertragungskette	Eine Folge von Pfeilen, die zeigt, wie Energie von einer Station zur nächsten weitergegeben wird.	Kette<br>Pfeil<br>Reihenfolge<br>Kraftwerk<br>Weg	Beginnt oft bei der Sonne		Energiekette	fach::physik klasse::6
+bub:physik:bnt6-01:b-umwandlung	Brett & Blatt::Physik::Energieketten und Energieträger	Energieumwandlung	Die Energie wechselt ihre Form, zum Beispiel von elektrischer Energie in Bewegung.	Form<br>Wechsel<br>Motor<br>ändern<br>Strom	Die Menge der Energie bleibt dabei gleich			fach::physik klasse::6
+bub:physik:bnt6-01:b-fossil	Brett & Blatt::Physik::Energieketten und Energieträger	fossiler Energieträger	Ein Energieträger, der vor sehr langer Zeit aus Pflanzen und Tieren entstanden ist, zum Beispiel Kohle, Erdöl und Erdgas.	Kohle<br>Erdöl<br>Erdgas<br>Vorzeit<br>Millionen	Die Vorräte werden nicht von selbst wieder aufgefüllt			fach::physik klasse::6
+bub:physik:bnt6-01:b-erneuerbar	Brett & Blatt::Physik::Energieketten und Energieträger	erneuerbarer Energieträger	Ein Energieträger, der immer wieder neu verfügbar ist, zum Beispiel Wind, Sonne und Wasser.	Wind<br>Sonne<br>Wasser<br>immer<br>neu	Wird nicht aufgebraucht			fach::physik klasse::6
+bub:physik:bnt6-01:b-chemisch	Brett & Blatt::Physik::Energieketten und Energieträger	chemische Energie	Energie, die in Stoffen wie Nahrung, Holz oder Benzin gespeichert ist.	Nahrung<br>Holz<br>Benzin<br>gespeichert<br>Batterie	Wird zum Beispiel beim Verbrennen frei			fach::physik klasse::6
+bub:physik:bnt6-01:b-bewegung	Brett & Blatt::Physik::Energieketten und Energieträger	Bewegungsenergie	Energie, die ein Körper hat, weil er sich bewegt.	Tempo<br>schnell<br>rollen<br>fahren<br>bewegt	Ein rollender Ball hat sie			fach::physik klasse::6
+bub:physik:bnt6-01:b-elektrisch	Brett & Blatt::Physik::Energieketten und Energieträger	elektrische Energie	Energie, die durch Leitungen zu Geräten gelangt und dort zum Beispiel Licht oder Bewegung liefert.	Strom<br>Steckdose<br>Kabel<br>Batterie<br>Leitung	Wird im Haushalt von Geräten genutzt			fach::physik klasse::6
+bub:physik:bnt6-01:b-generator	Brett & Blatt::Physik::Energieketten und Energieträger	Generator	Ein Gerät, das Bewegung in elektrische Energie umwandelt.	Strom<br>Kraftwerk<br>Dynamo<br>drehen<br>Windrad	Gegenstück zum Elektromotor			fach::physik klasse::6
+bub:physik:bnt6-01:b-motor	Brett & Blatt::Physik::Energieketten und Energieträger	Elektromotor	Ein Gerät, das elektrische Energie in Bewegung umwandelt.	Strom<br>Generator<br>Auto<br>drehen<br>Fahrrad	Steckt in Mixer, Bohrmaschine und E-Bike			fach::physik klasse::6
+bub:physik:bnt6-01:b-sparen	Brett & Blatt::Physik::Energieketten und Energieträger	Energie sparen	Energieträger sorgsam nutzen, damit sie länger reichen und die Umwelt weniger belastet wird.	Strom<br>Licht<br>ausschalten<br>Rechnung<br>weniger	Zum Beispiel die Lampe ausmachen, wenn man das Zimmer verlässt			fach::physik klasse::6
