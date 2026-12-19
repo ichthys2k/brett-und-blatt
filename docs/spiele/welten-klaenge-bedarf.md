@@ -75,6 +75,8 @@ Die vier schon vorhandenen Rohdateien stehen jetzt im Katalog (`packages/ui/src/
 
 **Ungeprüft: Hören im Browser.** Noch ohne Klang: Wind im Schnee, Wasserfall, kein räumliches Panning.
 
+Angeln (`angeln-wurf`, `angeln-biss`, `angeln-fang`) und Parcours (`parcours-start`, `parcours-stups`, `parcours-ziel`) haben seit 19.12.2026 Klänge nach Auswahl von Cornelius (hinter dem Schalter „Schritte und Weltklänge“); ungehört im Browser.
+
 ## Technik (Vorschlag, nicht gebaut)
 
 - Abspielen über `SoundPlayer` (`apps/web/src/lib/sound.ts`); räumlich über einen Web-Audio-`PannerNode` (zu prüfen, ob `sound.ts` das hergibt), höchstens 8 gleichzeitige Quellen.

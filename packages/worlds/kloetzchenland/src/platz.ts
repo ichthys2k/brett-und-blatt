@@ -113,6 +113,8 @@ export interface SitzHalt {
   z: number;
   yaw: number;
   angekommen: boolean;
+  /** Die Figur steht an einer Angelstelle (#1944): gleitet wie beim Sitzen, zeigt aber keine Sitzhaltung. */
+  angeln?: true;
 }
 
 /** So schnell gleitet die Figur zum Platz (Blöcke je Sekunde) – kein Sprung der Lage, also kein Teleport im Netz. */
