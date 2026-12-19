@@ -7,7 +7,7 @@
  * Rein und ohne Anbieterbindung wie `Room`: der Worker reicht Verbindungen und Nachrichten durch und sorgt
  * für Speicher und Wecker.
  */
-import { MAX_NAME_LENGTH, cleanAvatar, cleanName, figureField } from './names';
+import { MAX_NAME_LENGTH, cleanAvatar, cleanPersonName, figureField } from './names';
 import { parseRoomCode } from './codes';
 import { parseRtcSignal, type MemberInfo, type RtcSignal } from './protocol';
 
@@ -325,7 +325,7 @@ export class Party {
   }
 
   private hello(connection: string, message: Extract<PartyClientMessage, { type: 'hello' }>): void {
-    const name = cleanName(message.name, MAX_NAME_LENGTH);
+    const name = cleanPersonName(message.name, MAX_NAME_LENGTH);
     if (!name) return this.fail(connection, 'Dieser Name geht nicht.');
     let member = [...this.members.values()].find((m) => m.key === message.key);
     if (!member) {
