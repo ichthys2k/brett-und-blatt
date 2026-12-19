@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classProgressCsv, csvCell } from '../src/lib/classStatsCsv';
+import { classProgressCsv, classTaskCsv, csvCell } from '../src/lib/classStatsCsv';
 import type { ProgressPayload } from '../src/lib/classLearning';
 
 const payload = (learned: number): ProgressPayload => ({ v: 1, at: 1, packs: [{ id: 'p1', cards: 20, learned, review: 2, due: 3, lapses: 4, answers7: 5, streak: 2, weak: [] }] });
@@ -22,5 +22,14 @@ describe('CSV der Klassenauswertung (#1902)', () => {
   });
   it('Kinder ohne lesbaren Stand (keine Zustimmung) kommen nicht vor', () => {
     expect(classProgressCsv('6c', [{ name: 'Ohne', data: null }], () => 'x').trim().split('\r\n')).toHaveLength(1);
+  });
+});
+
+describe('CSV der Klassenaufgaben (#1902)', () => {
+  it('eine Zeile je Kind und Aufgabe mit Ziel und Erreicht', () => {
+    const data = (n: number): ProgressPayload => ({ v: 1, at: 1, packs: [], tasks: [['t1', n]] });
+    const csv = classTaskCsv('6c', [{ name: 'Zoe', data: data(12) }, { name: 'Anna', data: data(3) }, { name: 'Ohne', data: null }], [{ id: 't1', title: 'Brüche', count: 10 }]);
+    const lines = csv.replace('\uFEFF', '').trim().split('\r\n');
+    expect(lines).toEqual(['Klasse;Kind;Aufgabe;Richtige Antworten;Ziel;Erreicht', '6c;Anna;Brüche;3;10;nein', '6c;Zoe;Brüche;12;10;ja']);
   });
 });

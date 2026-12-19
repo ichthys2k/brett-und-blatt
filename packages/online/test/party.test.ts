@@ -151,6 +151,13 @@ describe('Party (#1875)', () => {
     expect(parsePartyMessage('{"type":"go","room":"abc"}')).toBeNull();
     expect(parsePartyMessage('{"type":"pick","game":"../x"}')).toBeNull();
   });
+
+  it('nimmt alle Gesten des gemeinsamen Reaktionsrads an, aber nichts anderes (#1971)', () => {
+    for (const emote of ['winken', 'huepfen', 'daumen_hoch', 'schlafen', 'nachdenken']) {
+      expect(parsePartyMessage(JSON.stringify({ type: 'emote', emote }))).toEqual({ type: 'emote', emote });
+    }
+    expect(parsePartyMessage('{"type":"emote","emote":"auslachen"}')).toBeNull();
+  });
 });
 
 describe('Party: Spielfigur (#1878)', () => {

@@ -434,7 +434,7 @@ export class TamedHerd {
   }
 }
 
-/** Zähmen ist standardmäßig aus; an mit `?zaehmen=1` (Adresse oder Hash) oder gespeichert `1` unter `brett-und-blatt:zaehmen`. */
+/** Zähmen ist standardmäßig an (seit 19.12.2026); aus mit `?zaehmen=0` (Adresse oder Hash) oder gespeichert `0` unter `brett-und-blatt:zaehmen`. */
 export const TAMING_SWITCH_KEY = 'brett-und-blatt:zaehmen';
 
 export function tamingEnabled(loc: { search: string; hash: string } | undefined, stored?: string | null): boolean {
@@ -443,7 +443,7 @@ export function tamingEnabled(loc: { search: string; hash: string } | undefined,
     return i < 0 ? null : new URLSearchParams(s.slice(i)).get('zaehmen');
   };
   const v = (loc ? (pick(loc.search) ?? pick(loc.hash)) : null) ?? stored ?? null;
-  return v === '1' || v === 'an';
+  return v !== '0' && v !== 'aus';
 }
 
 /** Alle festen Texte dieses Moduls (für die Drucktext-Prüfung in den Tests). */

@@ -4,7 +4,7 @@ import { DAY_LENGTH_MS } from './tageszeit';
  * Wetter für Klötzchenland (Welten-Ausbau 3.H, #1849): reine Funktionen ohne three, React und DOM.
  * Das Wetter hängt nur von Seed und der gemeinsamen Wetteruhr ab; so sehen alle im Raum dasselbe, ohne dass dafür
  * Nachrichten je Tropfen nötig sind. Es verändert die Welt nie (keine Deltas): Regen füllt nichts, Schnee bleibt
- * nicht liegen. Kein Gewitter, kein Blitz (Kinder, Lichtempfindlichkeit). Standardmäßig aus; `?wetter=1`.
+ * nicht liegen. Kein Gewitter, kein Blitz (Kinder, Lichtempfindlichkeit). Seit 19.12.2026 standardmäßig an; aus mit `?wetter=0`.
  */
 
 export type WetterArt = 'klar' | 'bewoelkt' | 'regen' | 'schnee';
@@ -131,7 +131,7 @@ export function wetterStimmung(z: WetterZustand): { hell: number; grau: number; 
   return { hell: 1 - 0.22 * w, grau: 0.55 * w, nebel: 1 - 0.3 * Math.min(1, z.staerke) };
 }
 
-/** Wetter ist standardmäßig aus; an mit `?wetter=1` (Adresse oder Hash) oder gespeichert `1` unter `brett-und-blatt:wetter`. */
+/** Wetter ist standardmäßig an (seit 19.12.2026); aus mit `?wetter=0` (Adresse oder Hash) oder gespeichert `0` unter `brett-und-blatt:wetter`. */
 export const WETTER_SWITCH_KEY = 'brett-und-blatt:wetter';
 
 export function wetterEnabled(loc: { search: string; hash: string } | undefined, stored?: string | null): boolean {
@@ -140,7 +140,7 @@ export function wetterEnabled(loc: { search: string; hash: string } | undefined,
     return i < 0 ? null : new URLSearchParams(s.slice(i)).get('wetter');
   };
   const v = (loc ? (pick(loc.search) ?? pick(loc.hash)) : null) ?? stored ?? null;
-  return v === '1' || v === 'an';
+  return v !== '0' && v !== 'aus';
 }
 
 /** So oft schickt die Raumleitung ihre Wetteruhr (Millisekunden); Nachzügler bekommen sie sofort. */
