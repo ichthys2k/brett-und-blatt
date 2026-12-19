@@ -5,8 +5,10 @@ import { Avatar } from '../components/Avatar';
 import { t } from '../i18n';
 import { GAME_SERVER } from '../lib/online';
 import { party, usePartyState } from '../lib/party';
+import { partyOffer, usePartyOffer } from '../lib/partyOffer';
 import { navigate, paths, useRoute } from '../lib/router';
 import { ConsoleEmojiKeypad } from './ConsoleCodeEntry';
+import { ConsolePinRoomRow } from './lobby/LobbyRows';
 
 /*
  * Party-Leiste (#1876): ein kleines Feld, das in jedem Bildschirm am selben Platz sitzt und die Party zeigt, solange
@@ -21,6 +23,7 @@ export function PartyBar() {
   const state = usePartyState();
   const route = useRoute();
   const [open, setOpen] = useState(false);
+  const offer = usePartyOffer();
   if (!GAME_SERVER || HIDDEN_ON.has(route.name)) return null;
   const members = state.view?.members ?? [];
   const speaking = state.voice.speaking;
@@ -43,6 +46,29 @@ export function PartyBar() {
         )}
       </button>
       {open && <PartyDialog onClose={() => setOpen(false)} />}
+      {offer && !inParty && (
+        <KnsDialog
+          title={t('party.offerTitle')}
+          size="s"
+          onClose={() => partyOffer.clear()}
+          actions={
+            <>
+              <KnsButton
+                variant="primary"
+                onClick={() => {
+                  party.join(offer);
+                  partyOffer.clear();
+                }}
+              >
+                {t('party.offerYes')}
+              </KnsButton>
+              <KnsButton onClick={() => partyOffer.clear()}>{t('party.offerNo')}</KnsButton>
+            </>
+          }
+        >
+          <p>{t('party.offerText')}</p>
+        </KnsDialog>
+      )}
     </>
   );
 }
@@ -126,6 +152,11 @@ function PartyDialog({ onClose }: { onClose: () => void }) {
           {state.code}
         </p>
       </KnsSection>
+      {amLeader && state.code && (view?.members.length ?? 0) < PARTY_MAX_MEMBERS && (
+        <KnsSection>
+          <ConsolePinRoomRow code={state.code} kind="party" />
+        </KnsSection>
+      )}
       <KnsSection title={t('party.voice')} hint={t('party.voiceHint')}>
         {!voice.joined ? (
           <KnsActionRow label={t('voice.join')} action="→" variant="primary" onAction={() => party.joinVoice()} />

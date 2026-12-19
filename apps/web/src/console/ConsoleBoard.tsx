@@ -11,7 +11,8 @@ import { setBoardHidden, useBoardHidden } from '../lib/boardPrefs';
 import { useFavorites } from '../lib/favorites';
 import { requestNotificationPermission } from '../lib/notifications';
 import { saveOwnProfile } from '../lib/playerPass';
-import { paths } from '../lib/router';
+import { party } from '../lib/party';
+import { navigate, paths } from '../lib/router';
 import { storage, type Profile } from '../lib/storage';
 import { BOARD_GAMES, ERRORS, MOODS, SEATS, gameLabel, matchesSeats, minutesLeft, useNow } from '../lib/boardText';
 import { ConsoleFrame } from './ConsoleFrame';
@@ -56,7 +57,7 @@ function BoardBody() {
   const others = state.notes.filter(
     (note) =>
       !note.mine &&
-      (gameFilter === ALL || note.games.includes(gameFilter) || note.games.includes(SEEK_ANY)) &&
+      (gameFilter === ALL || note.party !== undefined || note.games.includes(gameFilter) || note.games.includes(SEEK_ANY)) &&
       matchesSeats(note, seatsFilter) &&
       (moodFilter === ALL || note.mood === moodFilter),
   );
@@ -148,6 +149,21 @@ function NoteItem({ note, now, actions }: { note: SeekNoteView; now: number; act
       <Avatar value={note.avatar} />
     </span>
   );
+  if (note.party !== undefined) {
+    return (
+      <KnsListItem
+        leading={leading}
+        title={`${note.name} – ${t('console.board.partyLooking')}`}
+        meta={noteMeta(note, now)}
+        trailing={`👥 ${t('console.board.joinParty')}`}
+        label={`${note.name}: ${t('console.board.joinParty')}`}
+        onActivate={() => {
+          party.join(note.party!);
+          navigate(paths.party);
+        }}
+      />
+    );
+  }
   if (note.room !== undefined) {
     return (
       <KnsListItem
@@ -182,14 +198,16 @@ function NoteItem({ note, now, actions }: { note: SeekNoteView; now: number; act
 function MyNote({ note, now, actions }: { note: SeekNoteView; now: number; actions: BoardActions }) {
   const votes = Object.values(note.votes).reduce((sum, n) => sum + n, 0);
   const status =
-    note.room !== undefined
+    note.party !== undefined
+      ? 'Wer Lust hat, tritt mit „Party beitreten“ deiner Party bei. Die Sprache bleibt im Ruhemodus, bis du ihn in der Party aufhebst.'
+      : note.room !== undefined
       ? 'Wer Lust hat, kommt mit „Mitspielen“ direkt in deinen Raum. Der Zettel verschwindet, sobald die Runde voll ist oder startet.'
       : votes === 0
         ? 'Noch hat niemand „Bin dabei“ gesagt. Lass diese Seite offen – sobald genug Leute zusagen, fragt das Brett dich.'
         : `${votes} ${votes === 1 ? 'Person ist' : 'Personen sind'} dabei.`;
   return (
     <KnsSection title={`📌 ${t('console.board.mine')}`} hint={minutesLeft(note, now)}>
-      <KnsInfoRow label={note.room !== undefined ? 'Deine offene Runde' : 'Spiele'} value={note.games.map(gameLabel).join(' · ')} />
+      <KnsInfoRow label={note.party !== undefined ? 'Deine Party' : note.room !== undefined ? 'Deine offene Runde' : 'Spiele'} value={note.party !== undefined ? 'Party sucht Mitglieder' : note.games.map(gameLabel).join(' · ')} />
       <KnsInfoRow label="Stimmung · Plätze" value={`${MOODS[note.mood].label} · ${SEATS[note.seats]}`} />
       <KnsInfoRow label="Stand" value={status} />
       <div className="kns-board-buttons">

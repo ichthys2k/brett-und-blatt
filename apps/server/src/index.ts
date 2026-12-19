@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { CLIENT_PARAM, FRIEND_DATA_MAX, Party, PARTY_IDLE_MS, type PartyServerMessage, type PartySnapshot, MessageBudget, PROTOCOL_VERSION, accessFor, budgetFor, friendShard, logCode, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, type Access, type FriendEntry } from '@brett-und-blatt/online';
+import { CLIENT_PARAM, FRIEND_DATA_MAX, Party, PARTY_IDLE_MS, PARTY_MAX_MEMBERS, type PartyServerMessage, type PartySnapshot, MessageBudget, PROTOCOL_VERSION, accessFor, budgetFor, friendShard, logCode, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, type Access, type FriendEntry } from '@brett-und-blatt/online';
 import { exchangeCode } from './oidc';
 import { handleRedeem } from './redeem';
 import { handleMailbox, type DepositOutcome } from './mailbox';
@@ -2377,6 +2377,13 @@ export class PartyRoom extends DurableObject<Env> {
     return this.party !== null;
   }
 
+  /** Das Schwarze Brett schreibt die Party aus: Ruhemodus an, Plätze zählen (`null`: gibt es nicht oder voll). */
+  async advertise(): Promise<{ free: number } | null> {
+    const result = this.party?.advertise() ?? null;
+    if (result) await this.save();
+    return result ? { free: result.free } : null;
+  }
+
   override async fetch(): Promise<Response> {
     if (!this.party) return new Response('Diese Party gibt es nicht (mehr).', { status: 404 });
     const pair = new WebSocketPair();
@@ -2541,6 +2548,12 @@ export class LobbyRegistry extends DurableObject<Env> {
       case 'postRoom':
         result = this.board.postRoom(owner, msg);
         break;
+      case 'postParty': {
+        const partyCode = parseRoomCode(msg.code);
+        const open = partyCode ? await partyStub(this.env, partyCode).advertise() : null;
+        result = partyCode && open ? this.board.postParty(owner, { ...msg, party: partyCode }) : { ok: false, error: 'party' as const, matches: [] };
+        break;
+      }
       case 'withdraw':
         result = this.board.withdraw(owner);
         break;
@@ -2680,11 +2693,30 @@ export class LobbyRegistry extends DurableObject<Env> {
       const code = randomRoomCode(randomInt);
       if (isTavernCode(code) || isDorfCode(code)) continue;
       if (await roomStub(this.env, code).createSeeking(code, match.gameId, hostToken)) {
-        for (const ws of sockets) this.sendTo(ws, JSON.stringify({ type: 'matched', code, gameId: match.gameId } satisfies BoardServerMessage));
+        const party = await this.openMatchedParty(match.owners.length);
+        for (const ws of sockets) this.sendTo(ws, JSON.stringify({ type: 'matched', code, gameId: match.gameId, ...(party ? { party } : {}) } satisfies BoardServerMessage));
         return code;
       }
     }
     console.error('Schwarzes Brett: Raum für einen Treffer ließ sich nicht anlegen');
+    return null;
+  }
+
+  /**
+   * „Zusammenbleiben?“: Für eine Gruppe vom Brett legt der Server zugleich eine leere Party an. Der Code geht nur an
+   * die Gruppe; wer nicht beitritt, hat keine Party, die Sprache bleibt aus (der Party-Raum startet stumm).
+   */
+  private async openMatchedParty(size: number): Promise<string | null> {
+    if (size < 2 || size > PARTY_MAX_MEMBERS) return null;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const code = randomRoomCode(randomInt);
+      if (isTavernCode(code) || isDorfCode(code)) continue;
+      try {
+        if (await partyStub(this.env, code).create(code)) return code;
+      } catch {
+        return null;
+      }
+    }
     return null;
   }
 

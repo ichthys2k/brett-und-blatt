@@ -4,6 +4,7 @@ import { boardAlerts } from './boardAlerts';
 import { disablePush, type PushSubscribeMessage } from './push';
 import { notifyHidden } from './notifications';
 import { GAME_SERVER } from './server';
+import { partyOffer } from './partyOffer';
 import { navigate, paths } from './router';
 import { storage } from './storage';
 
@@ -79,6 +80,7 @@ export function useBoard(): [BoardState, BoardActions] {
         else if (message.type === 'boardError') setState((s) => ({ ...s, error: message.error }));
         else if (message.type === 'matched') {
           notifyHidden('Schwarzes Brett', 'Dein Raum steht – komm herein!');
+          if (message.party) partyOffer.set(message.party);
           navigate(paths.room(message.code));
         }
       };
@@ -143,12 +145,24 @@ export async function fetchBoardCount(): Promise<number | null> {
  * ist oder startet. Gibt `'ok'` oder den Fehlercode des Bretts zurück.
  */
 export function postRoomNote(input: { name: string; avatar: string; code: string; seats: string; mood: string }): Promise<'ok' | SeekError | 'hello' | 'message' | 'offline'> {
+  return postNote('postRoom', input);
+}
+
+/**
+ * Hängt die eigene Party als Zettel „Party sucht Mitglieder“ ans Brett. Der Server schaltet die Party dabei in den
+ * Ruhemodus: Fremde, die beitreten, sprechen erst, wenn die Leitung ihn aufhebt.
+ */
+export function postPartyNote(input: { name: string; avatar: string; code: string; seats: string; mood: string }): Promise<'ok' | SeekError | 'hello' | 'message' | 'offline'> {
+  return postNote('postParty', input);
+}
+
+function postNote(kind: 'postRoom' | 'postParty', input: { name: string; avatar: string; code: string; seats: string; mood: string }): Promise<'ok' | SeekError | 'hello' | 'message' | 'offline'> {
   const server = GAME_SERVER;
   if (!server) return Promise.resolve('offline');
   return new Promise((resolve) => {
     const ws = new WebSocket(`${server.replace(/^http/, 'ws')}/brett`);
     let sent = false;
-    const done = (result: Awaited<ReturnType<typeof postRoomNote>>) => {
+    const done = (result: Awaited<ReturnType<typeof postNote>>) => {
       window.clearTimeout(timer);
       ws.close();
       resolve(result);
@@ -168,8 +182,8 @@ export function postRoomNote(input: { name: string; avatar: string; code: string
       if (message.type !== 'board' || message.you === null) return;
       if (!sent) {
         sent = true;
-        ws.send(JSON.stringify({ type: 'postRoom', ...input }));
-      } else if (message.notes.some((note) => note.mine && note.room === input.code)) done('ok');
+        ws.send(JSON.stringify({ type: kind, ...input }));
+      } else if (message.notes.some((note) => note.mine && (kind === 'postRoom' ? note.room : note.party) === input.code)) done('ok');
     };
   });
 }
