@@ -1,0 +1,86 @@
+/* Formeleditor (#1893): MathLive-Feld und eigene Tastatur. Alle Klassen tragen den Präfix bub-fm. */
+.bub-fm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+}
+.bub-fm-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.bub-fm-host {
+  min-height: 3.4rem;
+}
+.bub-fm-field {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 3.4rem;
+  padding: 0.4rem 0.7rem;
+  font-size: 1.6rem;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 2px solid var(--color-line);
+  border-radius: 12px;
+  --hue: 215;
+}
+.bub-fm-field:focus-within {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 35%, transparent);
+  outline: none;
+}
+/* Die Bedienelemente von MathLive bleiben weg: eigene Tastatur, keine Menüs. */
+.bub-fm-field::part(virtual-keyboard-toggle),
+.bub-fm-field::part(menu-toggle) {
+  display: none;
+}
+.bub-fm-loading {
+  display: block;
+  padding: 0.9rem 0.7rem;
+  opacity: 0.7;
+}
+.bub-fm-reading {
+  margin: 0;
+  min-height: 1.3rem;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+.bub-fm-pages {
+  display: flex;
+  gap: 0.4rem;
+}
+.bub-fm-page {
+  flex: 1;
+  min-height: 44px;
+}
+.bub-fm .bub-fm-page[aria-selected='true'] {
+  background: var(--color-accent);
+  color: var(--color-on-accent, #fff);
+}
+.bub-fm-keys {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.bub-fm-key {
+  min-height: 48px;
+  min-width: 44px;
+  font-size: 1.2rem;
+  touch-action: manipulation;
+}
+.bub-fm-key-accent {
+  font-weight: 700;
+}
+.bub-fm-send {
+  min-height: 48px;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .bub-fm-keys {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .bub-fm-key {
+    min-height: 44px;
+  }
+}

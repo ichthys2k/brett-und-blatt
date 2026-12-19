@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"kst-03-merkkaesten","name":"Physik Kursstufe – Plattenkondensator (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-03:mk-feld	Brett & Blatt::Physik::Plattenkondensator	Zwischen den Platten eines Plattenkondensators ist das Feld {{c1::homogen}}, außerhalb der Platten ist es {{c2::praktisch null}}. Für die Feldstärke gilt E = {{c3::U/d}}; ihre Einheit ist {{c4::V/m}}.	Feld im Plattenkondensator	Bei 200 V und 2 mm Abstand ist E = 200 V / 2 mm = 100 V/mm = 100 kV/m. Der halbe Abstand bei gleicher Spannung bedeutet das doppelte Feld.			fach::physik klasse::12 klasse::13
+bub:physik:kst-03:mk-kapazitaet	Brett & Blatt::Physik::Plattenkondensator	Die Kapazität ist C = {{c1::Q/U}}; die Einheit ist das Farad mit 1 F = {{c2::1 C/V}}. Beim Plattenkondensator gilt C = {{c3::ε₀ · εᵣ · A/d}}. Ein Dielektrikum {{c4::vergrößert}} die Kapazität um den Faktor εᵣ.	Kapazität	Platten mit 100 cm² im Abstand 1 mm in Luft: C ≈ 8,85 · 10⁻¹² F/m · 0,01 m² / 0,001 m ≈ 88,5 pF.			fach::physik klasse::12 klasse::13
+bub:physik:kst-03:mk-energie	Brett & Blatt::Physik::Plattenkondensator	Ein geladener Kondensator speichert die Energie E = {{c1::½ · C · U²}} im {{c2::elektrischen Feld}}. Doppelte Spannung bedeutet {{c3::vierfache}} Energie. Beim Entladen über eine Lampe wird sie in {{c4::Licht und Wärme}} umgewandelt.	Energie des Kondensators	Ein Blitzkondensator mit 100 µF bei 300 V: E = ½ · 10⁻⁴ F · (300 V)² = 4,5 J.			fach::physik klasse::12 klasse::13
+bub:physik:kst-03:mk-laden	Brett & Blatt::Physik::Plattenkondensator	Beim Laden über einen Widerstand ist der Strom {{c1::am Anfang am größten}} und nimmt {{c2::exponentiell}} ab; die Spannung am Kondensator nähert sich {{c3::der Quellenspannung}}. Beim Entladen fallen Strom und Spannung ebenfalls exponentiell; mit größerem Widerstand oder größerer Kapazität läuft der Vorgang {{c4::langsamer}} ab.	Laden und Entladen	Im geladenen Zustand fließt bei Gleichspannung kein Strom mehr: Zwischen den Platten ist ein Isolator.			fach::physik klasse::12 klasse::13

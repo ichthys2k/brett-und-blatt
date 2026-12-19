@@ -53,8 +53,19 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   canSaveToServer?: boolean;
   /** Dorf-Tisch (#1640): öffnet das Spiel mit dieser id; die Web-App merkt sich den Rückweg ins Dorf. */
   onOpenGame?: (gameId: string, mode?: 'local' | 'online') => void;
+  /** Treffpunkt-Tafel (L5 #1872): öffnet eines der festen Ziele der Welt (Rumpelpfad, Bibliothek). */
+  onOpenPortal?: (portal: 'rumpelpfad' | 'bibliothek') => void;
   /** Ob am Dorf-Tisch auch „Online mit Freunden“ angeboten wird. */
   canOnline?: boolean;
+  /** Dorf, Tische als Räume (D2 #1896): Zustand des Tischs zu einem Spiel und „Platz nehmen“ (betritt oder legt den Raum an). */
+  tableStatus?: (gameId: string) => { text: string; action: 'join' | 'new' | 'watch' } | null;
+  onSitAtTable?: (gameId: string) => void;
+  /** Dorf, Portale (D3 #1897): Ziele der Torbögen und „Hindurchgehen“ (die Web-App navigiert und merkt den Rückweg). */
+  portals?: readonly { id: string; name: string; symbol: string; text: string }[];
+  onUsePortal?: (portalId: string) => void;
+  /** Dorf, Orte (D4 #1905): Auskunft zu Spiegel, Rathaus, Schwarzem Brett und Marktständen und ihre Knöpfe. */
+  placeInfo?: (placeId: string) => { text?: string; actions: readonly { id: string; label: string }[] } | null;
+  onPlaceAction?: (placeId: string, actionId: string) => void;
   /** Eigene Figuren-Reaktion (#1585): Die Bühne spielt sie bei der eigenen Figur; die Welt sendet den Clip an alle. */
   reaction?: WorldReaction | null;
   /** Reaktionen des eigenen Rads für Welten mit HUD (`WorldInfo.hud`): die Welt zeigt sie im Radialmenü (H2 #1805). */
@@ -65,6 +76,11 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   onCreateGroupRoom?: () => Promise<string | null>;
   /** Betritt einen Raum mit Code (für die Gruppe); der Code erscheint nie auf dem Bildschirm. */
   onEnterRoom?: (code: string) => void;
+  /**
+   * Sprache im Raum (#1873): nur gesetzt, wenn Sprache erlaubt ist (Schalter `weltsprache`, privater Raum, Elternschalter). Die Welt zeigt
+   * dann „Stumm“ in der Personenkarte; `silenced` sind die für mich stummen Mitglieder.
+   */
+  voice?: { silenced: readonly string[]; onSilence: (id: string, on: boolean) => void };
 }
 
 export type WorldUiComponent = ComponentType<WorldUiComponentProps>;

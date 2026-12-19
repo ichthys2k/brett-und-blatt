@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"bf-01-merkkaesten","name":"Physik Basisfach – Felder im Überblick (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bf-01:mk-feldlinien	Brett & Blatt::Physik::Felder im Überblick (Basis)	Elektrische Feldlinien beginnen an {{c1::positiven}} und enden an {{c2::negativen}} Ladungen; magnetische Feldlinien sind {{c3::geschlossen}}. Wo die Linien {{c4::dichter}} liegen, ist das Feld {{c5::stärker}}. Feldlinien können sich {{c6::nie kreuzen}}.	Feldlinien	Das Feld zwischen zwei Kondensatorplatten ist homogen: parallele Linien mit gleichem Abstand, also überall dieselbe Feldstärke.			fach::physik klasse::12 klasse::13
+bub:physik:bf-01:mk-feldgroessen	Brett & Blatt::Physik::Felder im Überblick (Basis)	Die elektrische Feldstärke ist E = {{c1::F/q}} (Einheit {{c2::V/m}}), im Plattenkondensator E = {{c3::U/d}}. Die magnetische Flussdichte eines senkrechten Leiters ist B = {{c4::F/(I·l)}} (Einheit {{c5::Tesla}}). In einer langen Spule gilt B = {{c6::μ₀·μᵣ·n·I/l}}.	Feldstärke, Flussdichte, Spule	Bei 500 V und 5 cm Abstand ist E = 500 V / 0,05 m = 10 kV/m. Eine Spule mit 500 Windungen auf 20 cm bei 2 A hat B = 1,26·10⁻⁶ · 500 · 2 / 0,2 T ≈ 6,3 mT.			fach::physik klasse::12 klasse::13
+bub:physik:bf-01:mk-lorentz	Brett & Blatt::Physik::Felder im Überblick (Basis)	Auf eine bewegte Ladung wirkt im Magnetfeld die {{c1::Lorentzkraft}}. Sie steht {{c2::senkrecht}} zur Geschwindigkeit und zum Feld und verrichtet {{c3::keine Arbeit}}: Sie ändert die {{c4::Richtung}}, nicht den {{c5::Betrag}} der Geschwindigkeit. Senkrecht zum Feld ergibt das eine {{c6::Kreisbahn}}. Eine ruhende Ladung erfährt {{c7::keine}} Lorentzkraft.	Lorentzkraft	Ein Elektron, das senkrecht in ein Magnetfeld fliegt, bleibt gleich schnell und läuft im Kreis, ein Elektron im Querfeld eines Kondensators dagegen auf einer Parabel.			fach::physik klasse::12 klasse::13
+bub:physik:bf-01:mk-kondensator	Brett & Blatt::Physik::Felder im Überblick (Basis)	Für einen Kondensator gilt C = {{c1::Q/U}}; beim Plattenkondensator wächst C mit der {{c2::Fläche}} und sinkt mit dem {{c3::Abstand}}. Beim Entladen über einen Widerstand fällt die Spannung {{c4::exponentiell}}. Die Zeitkonstante ist τ = {{c5::R·C}}; nach τ sind noch etwa {{c6::37 %}} der Anfangsspannung da.	Kondensator und Entladen	Bei R = 20 kΩ und C = 47 µF ist τ = 940 ms. Nach 0,94 s sind aus 100 V noch etwa 37 V geworden.			fach::physik klasse::12 klasse::13

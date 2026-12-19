@@ -13,7 +13,7 @@ import { deadlineOutcome, dueAt, roomRequest, setReady, sideOfSeat, type MatchRo
 import { TABLE_SIZE_MAX, TABLE_SIZE_MIN, autoStartTables, decideTable, isTables, rerank, setTableReady, tableDeadlinePlaces, tableRoomRequest, tableSizes, tableStandings, validPlaces, placesFromScores } from './tournament/table-rounds';
 import { chooseDisciplines, hasDisciplines, matchGame, pickGame, setWishes, wishCounts } from './tournament/disciplines';
 import { bestOfStage, checkSeriesScore } from './tournament/best-of';
-import { autoStart, completedStages, isEvening, isHeld, roundInProgress, startStage, startableStage, timeIsUp } from './tournament/evening';
+import { autoStart, completedStages, isEvening, isHeld, roundInProgress, scoredView, startStage, startableStage, timeIsUp } from './tournament/evening';
 import { seededShuffle } from './tournament/pairing';
 import { formTeams, isTeamed, ownsToken } from './tournament/teams';
 import { isLives, livesRows } from './tournament/lives';
@@ -34,6 +34,7 @@ import {
   LEAGUE_ONLINE_MAX_PLAYERS,
   TOURNAMENT_MAX_PLAYERS,
   TOURNAMENT_KEEP_MS,
+  TOURNAMENT_LISTING_IDLE_MS,
   type MatchOutcome,
   type MatchScore,
   type MatchSide,
@@ -83,6 +84,20 @@ export interface TournamentDeps {
   /** Der veröffentlichte Regelstand eines Spiels. */
   ruleVersion?(gameId: string): number | undefined;
 }
+
+/**
+ * Nach dem Ende lassen sich nur fertige Ergebnisse berichtigen (SRV-C-7): Nach einem vorzeitigen Ende zählen
+ * offene Partien nicht mehr (#1643), sie werden auch nicht mehr entschieden.
+ */
+/** Meldung an die Serie (SRV-C-10): erster Wiederholversuch nach 30 s, dann doppelt so lange, höchstens 1 h, 12 Versuche. */
+export const SERIES_RETRY_MS = 30_000;
+export const SERIES_RETRY_MAX_MS = 60 * 60 * 1000;
+export const SERIES_REPORT_ATTEMPTS = 12;
+
+/** Höchstens so viele entfernte Kennungen merkt sich ein Turnier (SRV-C-3). */
+const TOURNAMENT_REMOVED_MAX = 200;
+
+const TOURNAMENT_OVER = 'Das Turnier ist beendet; offene Partien werden nicht mehr entschieden.';
 
 export class Tournament {
   private constructor(
@@ -231,7 +246,30 @@ export class Tournament {
   }
 
   markSeriesReported(): void {
-    if (this.s.series) this.s.series.reportedAt = this.deps.now();
+    if (this.s.series) {
+      this.s.series.reportedAt = this.deps.now();
+      delete this.s.series.failures;
+    }
+  }
+
+  /**
+   * Die Serie war nicht erreichbar (SRV-C-10): Wartezeit bis zum nächsten Versuch, wachsend von 30 Sekunden
+   * bis zu einer Stunde; nach `SERIES_REPORT_ATTEMPTS` Fehlschlägen gibt das Turnier auf (null).
+   */
+  seriesFailed(): number | null {
+    const series = this.s.series;
+    if (!series) return null;
+    series.failures = (series.failures ?? 0) + 1;
+    if (series.failures >= SERIES_REPORT_ATTEMPTS) {
+      this.markSeriesReported();
+      return null;
+    }
+    return Math.min(SERIES_RETRY_MAX_MS, SERIES_RETRY_MS * 2 ** (series.failures - 1));
+  }
+
+  /** Nach einer Berichtigung im beendeten Turnier meldet es sein Ergebnis neu; die Serie ersetzt den Eintrag (SRV-C-7). */
+  private reportSeriesAgain(): void {
+    if (this.s.phase === 'finished' && this.s.series?.reportedAt !== undefined) delete this.s.series.reportedAt;
   }
 
   /** Das Ergebnis für die Serie; die Kennungen der Teilnehmer gibt es getrennt, der Server macht daraus die Kurzform `key`. */
@@ -247,6 +285,7 @@ export class Tournament {
         players: singles.map((p) => ({ id: p.id, name: p.name, ...(p.pair ? { pair: true } : {}) })),
         matches: s.matches.map((m) => ({ stage: m.stage, id: m.id, slots: m.slots.map((slot) => ({ player: slot.player })), outcome: m.outcome ? { winner: m.outcome.winner ?? null, draw: m.outcome.draw === true, ...(m.outcome.bye ? { bye: true } : {}) } : null })),
         ranking: this.ranking(),
+        ...(this.rankingTies() ? { ties: this.rankingTies()! } : {}),
       },
       tokens: Object.fromEntries(singles.filter((p) => !p.pair && !p.members).map((p) => [p.id, p.token])),
     };
@@ -316,6 +355,7 @@ export class Tournament {
     if (isLocal(this.s)) return 'Die Leitung trägt die Teilnehmer ein.';
     if (this.s.phase !== 'signup') return 'Die Einschreibung ist beendet.';
     if (this.playerByToken(token)) return null;
+    if (this.s.removed?.includes(token)) return 'Die Leitung hat dich aus diesem Turnier entfernt.';
     if (this.s.players.length >= TOURNAMENT_MAX_PLAYERS) return 'Das Turnier ist voll.';
     // Bundesliga online: Jeder gegen jeden wird bei vielen Teilnehmern zu groß (#202).
     if (this.s.settings.format === 'league' && this.s.players.filter((p) => !p.pair).length >= LEAGUE_ONLINE_MAX_PLAYERS) return `Der Bundesliga-Modus ist online auf ${LEAGUE_ONLINE_MAX_PLAYERS} Teilnehmer begrenzt. Für mehr eignen sich die WM-Form (Gruppen) oder das Schweizer System.`;
@@ -412,22 +452,27 @@ export class Tournament {
     const { minPlayers } = this.format;
     const waiting = this.s.players.filter((p) => p.pending).length;
     if (waiting > 0) return waiting === 1 ? 'Noch 1 Anmeldung wartet auf deine Freigabe.' : `Noch ${waiting} Anmeldungen warten auf deine Freigabe.`;
+    // Erst auf Kopien prüfen, den Stand erst nach bestandenen Prüfungen ändern (ein Fehlstart darf nichts verlieren).
+    let players = this.s.players;
+    let roster: TournamentPlayer[] | undefined;
     // Check-in: Wer fehlt, spielt nicht mit.
     if (this.s.settings.checkin) {
-      const here = this.s.players.filter((p) => p.present);
+      const here = players.filter((p) => p.present);
       if (here.length < minPlayers) return `Es braucht mindestens ${minPlayers} Anwesende (${here.length} eingecheckt).`;
-      this.s.players = here;
+      players = here;
     }
     if (isTeamed(this.s)) {
       // Teams: erst nach dem Los zu Teams zusammenfassen, dann zählt die Zahl der Teams.
-      const teams = formTeams(this.s);
+      const teams = formTeams({ ...this.s, players });
       if (typeof teams === 'string') return teams;
       if (teams.length < minPlayers) return `Es braucht mindestens ${minPlayers} Teams (${minPlayers * (this.s.settings.teamSize ?? 2)} Spieler).`;
-      this.s.roster = this.s.players;
-      this.s.players = teams;
+      roster = players;
+      players = teams;
     }
-    if (this.s.players.length < minPlayers) return `Es braucht mindestens ${minPlayers} Spieler.`;
-    if (isTables(this.s) && !tableSizes(this.s.players.length, this.s.settings.tableSize ?? 4, this.s.settings.tableMin ?? TABLE_SIZE_MIN, this.s.settings.tableMax ?? TABLE_SIZE_MAX)) return 'So viele Spieler lassen sich nicht auf Tische verteilen.';
+    if (players.length < minPlayers) return `Es braucht mindestens ${minPlayers} Spieler.`;
+    if (isTables(this.s) && !tableSizes(players.length, this.s.settings.tableSize ?? 4, this.s.settings.tableMin ?? TABLE_SIZE_MIN, this.s.settings.tableMax ?? TABLE_SIZE_MAX)) return 'So viele Spieler lassen sich nicht auf Tische verteilen.';
+    this.s.players = players;
+    if (roster) this.s.roster = roster;
     const now = this.deps.now();
     // Am Turnierabend gibt es Fristen erst, wenn die Leitung eine Runde startet.
     const deadline = (index: number) => (isEvening(this.s) ? 0 : now + (index + 1) * days * DAY_MS);
@@ -522,12 +567,15 @@ export class Tournament {
     if (!this.isLeader(token)) return 'Das darf nur die Leitung.';
     const match = this.match(matchId);
     if (!match || match.status === 'waiting') return 'Diese Partie steht noch nicht fest.';
+    if (this.s.phase === 'finished' && match.status !== 'done') return TOURNAMENT_OVER;
     if (!this.mayChange(match)) return 'Daran hängen schon weitere Partien.';
     if (winner === 'draw' && this.needsWinner(match)) return 'Im K.-o.-Spiel braucht es einen Sieger.';
+    this.rewind(match);
     match.status = 'open';
     match.roomCode = null;
     this.decide(match, winner === 'draw' ? { winner: null, draw: true, walkover: false, byLeader: true } : winner === 'none' ? { winner: null, draw: false, walkover: true, byLeader: true } : { winner, draw: false, walkover: true, byLeader: true });
     this.settle();
+    this.reportSeriesAgain();
     this.touch();
     return null;
   }
@@ -639,10 +687,21 @@ export class Tournament {
     return null;
   }
 
+  /**
+   * Eintrag aus der Einschreibung entfernen. Online (SRV-C-3) auch für Beigetretene; ihre Kennung kann danach
+   * nicht wieder beitreten, Wünsche und Gerätewechsel-Codes fallen mit weg.
+   */
   removeEntrant(token: string, playerId: string): string | null {
     if (!this.mayEntrants(token)) return 'Das darf nur die Leitung.';
-    if (!isLocal(this.s) || this.s.phase !== 'signup') return 'Das geht gerade nicht.';
+    if (this.s.phase !== 'signup') return 'Das geht gerade nicht.';
+    const target = this.s.players.find((p) => p.id === playerId);
+    if (!isLocal(this.s) && target) {
+      if (target.token === token) return 'Mit „Austragen“ verlässt du das Turnier selbst.';
+      if (target.token) this.s.removed = [...(this.s.removed ?? []).filter((t) => t !== target.token), target.token].slice(-TOURNAMENT_REMOVED_MAX);
+    }
     this.s.players = this.s.players.filter((p) => p.id !== playerId);
+    if (this.s.wishes) delete this.s.wishes[playerId];
+    delete this.s.claims[playerId];
     this.touch();
     return null;
   }
@@ -653,6 +712,7 @@ export class Tournament {
     if (!isLocal(this.s)) return 'Online meldet der Spielraum das Ergebnis.';
     const match = this.match(matchId);
     if (!match || match.status === 'waiting' || match.slots.some((slot) => !slot.player)) return 'Diese Partie steht noch nicht fest.';
+    if (this.s.phase === 'finished' && match.status !== 'done') return TOURNAMENT_OVER;
     if (match.outcome?.bye) return 'Ein Freilos hat kein Ergebnis.';
     if (!this.mayChange(match)) return 'Daran hängen schon weitere Partien.';
     // Best of N vor Ort: Der Stand in gewonnenen Partien muss zur Begegnung passen.
@@ -663,8 +723,10 @@ export class Tournament {
     }
     const outcome = outcomeFromEntry(entry, this.s.settings.draws === true && !this.needsWinner(match));
     if (typeof outcome === 'string') return outcome;
+    this.rewind(match);
     this.decide(match, outcome);
     this.settle();
+    this.reportSeriesAgain();
     this.touch();
     return null;
   }
@@ -677,6 +739,7 @@ export class Tournament {
     if (isLocal(this.s) ? !this.mayEnter(token) : !this.isLeader(token)) return isLocal(this.s) ? 'Das dürfen nur Leitung und Helfer.' : 'Das darf nur die Leitung.';
     const table = this.table(tableId);
     if (!table) return 'Diesen Tisch gibt es nicht.';
+    if (this.s.phase === 'finished' && table.status !== 'done') return TOURNAMENT_OVER;
     const n = table.seats.length;
     let places = entry.places;
     if (entry.scores) {
@@ -689,6 +752,7 @@ export class Tournament {
     table.roomCode = null;
     decideTable(this.s, table, places, this.deps.now(), { ...(entry.scores ? { scores: entry.scores } : {}), byLeader: true });
     this.settle();
+    this.reportSeriesAgain();
     this.touch();
     return null;
   }
@@ -778,11 +842,13 @@ export class Tournament {
   // Zeit
 
   /** Erledigt fällige Stichtage und räumt ab. Sagt, ob sich etwas geändert hat. */
+  /** Erledigt Fälliges; sagt, ob sich der Stand geändert hat (dann muss gespeichert werden, SRV-C-5). */
   tick(): boolean {
     if (this.s.phase !== 'running') return false;
-    const before = JSON.stringify(this.s.matches);
+    // Ganzer Stand, nicht nur die Partien: Auch Tische und Rundenstarts können sich ändern.
+    const before = JSON.stringify(this.s);
     this.settle();
-    const changed = before !== JSON.stringify(this.s.matches) || this.s.phase !== 'running';
+    const changed = before !== JSON.stringify(this.s);
     if (changed) this.touch();
     return changed;
   }
@@ -804,6 +870,8 @@ export class Tournament {
   /** Karte für „Offene Runden“: nur öffentlich und nur, solange man sich einschreiben kann. */
   publicListing(): OpenRoomListing | null {
     if (this.s.phase !== 'signup' || this.s.settings.isPublic === false || isLocal(this.s)) return null;
+    // Vergessene Ausschreibungen fallen nach einer Woche ohne Aktivität aus der Liste (SRV-C-5).
+    if (this.deps.now() - this.s.lastActivity >= TOURNAMENT_LISTING_IDLE_MS) return null;
     return {
       code: this.s.code,
       gameId: this.s.settings.gameId,
@@ -1024,6 +1092,11 @@ export class Tournament {
     return match.status !== 'done' || this.format.mayChangeDone(this.ctx, match);
   }
 
+  /** Berichtigt eine Partie, nach der schon die nächste Runde ausgelost wurde: Die Folgerunde wird verworfen und neu ausgelost. */
+  private rewind(match: TournamentMatch): void {
+    if (match.status === 'done' && this.format.rewind && match.stage < lastStageOf(this.s)) this.format.rewind(this.ctx, match);
+  }
+
   private needsWinner(match: TournamentMatch): boolean {
     return this.format.needsWinner(this.ctx, match);
   }
@@ -1062,9 +1135,9 @@ export class Tournament {
   private tableRows(): StandingRow[] {
     const s = this.s;
     if (s.phase === 'signup') return [];
-    if (isTables(s)) return tableStandings(s.ended ? { ...s, tables: (s.tables ?? []).filter((t) => t.stage < s.ended!.stages) } : s);
-    if (isLives(s)) return livesRows(s);
-    if (isDyp(s)) return dypRows(s);
+    if (isTables(s)) return tableStandings(scoredView(s));
+    if (isLives(s)) return livesRows(scoredView(s));
+    if (isDyp(s)) return dypRows(scoredView(s));
     return s.settings.format === 'swiss' || s.settings.format === 'league' ? this.overallTable() : [];
   }
 
@@ -1073,12 +1146,22 @@ export class Tournament {
    * Platzierungsspielen deren Plätze, sonst Podium und danach, wer im Baum weiter kam.
    */
   private ranking(): string[] {
+    return this.rankingWithTies().ranking;
+  }
+
+  /** Gleiche Zahl = gleicher Platz (Verlierer derselben K.-o.-Runde, TUR-7); nur im K.-o.-Zweig ohne Platzierungsspiele. */
+  private rankingTies(): number[] | undefined {
+    return this.rankingWithTies().ties;
+  }
+
+  private rankingWithTies(): { ranking: string[]; ties?: number[] } {
     const s = this.s;
-    if (s.phase !== 'finished') return [];
-    if (s.settings.placements) return placementRanking(s);
+    if (s.phase !== 'finished') return { ranking: [] };
+    if (s.settings.placements) return { ranking: placementRanking(s) };
     const singles = s.players.filter((p) => !p.pair);
     const table = this.tableRows();
-    if (table.length > 0) return table.map((r) => r.player);
+    // Zurückgezogene stehen am Ende, nicht vorn (TUR-6); die Reihenfolge sonst bleibt.
+    if (table.length > 0) return { ranking: table.map((r) => r.player).sort((a, b) => (isWithdrawnId(s, a) ? 1 : 0) - (isWithdrawnId(s, b) ? 1 : 0)) };
     const depth = new Map<string, number>();
     const wins = new Map<string, number>();
     for (const m of s.matches) {
@@ -1094,7 +1177,15 @@ export class Tournament {
       .map((p) => p.id)
       .filter((id) => !podium.includes(id))
       .sort((a, b) => (isWithdrawnId(s, a) ? 1 : 0) - (isWithdrawnId(s, b) ? 1 : 0) || (depth.get(b) ?? -1) - (depth.get(a) ?? -1) || (wins.get(b) ?? 0) - (wins.get(a) ?? 0) || lot.get(a)! - lot.get(b)!);
-    return [...podium, ...rest];
+    // Wer in derselben Runde ausschied und gleich viele Siege hat, teilt sich den Platz (das Los ordnet nur die Anzeige).
+    const group = (id: string) => `${isWithdrawnId(s, id) ? 1 : 0}/${depth.get(id) ?? -1}/${wins.get(id) ?? 0}`;
+    const groups = new Map<string, number>();
+    const ties = [...podium.map((_, i) => i), ...rest.map((id) => {
+      const key = group(id);
+      if (!groups.has(key)) groups.set(key, podium.length + groups.size);
+      return groups.get(key)!;
+    })];
+    return { ranking: [...podium, ...rest], ties };
   }
 
   private podium(): string[] {
@@ -1119,6 +1210,8 @@ export class Tournament {
     this.s.lastActivity = this.deps.now();
   }
 }
+
+const lastStageOf = (s: TournamentSnapshot): number => Math.max(...s.matches.map((m) => m.stage));
 
 function isWithdrawnId(s: TournamentSnapshot, id: string): boolean {
   return s.players.find((p) => p.id === id)?.withdrawn === true;

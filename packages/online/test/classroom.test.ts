@@ -199,6 +199,28 @@ describe('Jahreszeiten-Events in der Klasse (#886)', () => {
     for (const who of [0, 1, 99]) expect(classView(state, T(who)).shop).toBe(false);
     expect(classView(state, T(1)).story).toBe(true);
   });
+
+  it('Subtraktionsverfahren der Klasse (#1839): nur die Leitung stellt es ein, Mitglieder sehen es, ungültige Werte werden abgelehnt', () => {
+    const state = fresh();
+    joinClass(state, person(1), 2);
+    expect(classView(state, T(0)).subtraction).toBeUndefined();
+    expect(configureClass(state, T(1), { subtraction: 'ergaenzen-erweitern' }, 20)).toEqual({ error: expect.any(String) });
+    expect(state.subtraction).toBeUndefined();
+    expect(configureClass(state, T(0), { subtraction: 'zauberei' }, 21)).toEqual({ error: expect.any(String) });
+    expect(configureClass(state, T(0), { subtraction: 7 }, 21)).toEqual({ error: expect.any(String) });
+    expect(state.subtraction).toBeUndefined();
+    expect(configureClass(state, T(0), { subtraction: 'ergaenzen-erweitern' }, 22)).toEqual({ ok: true });
+    expect(classView(state, T(0)).subtraction).toBe('ergaenzen-erweitern');
+    expect(classView(state, T(1)).subtraction).toBe('ergaenzen-erweitern');
+    // Fremde (ohne Mitgliedschaft) und die Sicht der Schule bekommen keine Vorgabe
+    expect(classView(state, T(99)).subtraction).toBeUndefined();
+    expect(classSchoolView(state).subtraction).toBeUndefined();
+    // Andere Änderungen lassen die Vorgabe stehen; `null` nimmt sie zurück
+    expect(configureClass(state, T(0), { shop: false }, 23)).toEqual({ ok: true });
+    expect(classView(state, T(1)).subtraction).toBe('ergaenzen-erweitern');
+    expect(configureClass(state, T(0), { subtraction: null }, 24)).toEqual({ ok: true });
+    expect(classView(state, T(1)).subtraction).toBeUndefined();
+  });
 });
 
 describe('Klassenziel von Brezelbach (#857)', () => {
@@ -587,6 +609,25 @@ describe('Offene Räume der Klasse (#151)', () => {
     expect(classView(state, T(1), 11).rooms[0]?.mine).toBe(true);
   });
 
+  it('Klassendorf (D5 #1906): nur die Leitung öffnet es, höchstens eines, nur Mitglieder sehen es', () => {
+    const state = withMember();
+    const VILLAGE = '🐸🐸🐸🐸';
+    expect(announceClassRoom(state, T(1), VILLAGE, 10, true)).toEqual({ error: expect.any(String) }); // Mia ist keine Leitung
+    expect(announceClassRoom(state, T(99), VILLAGE, 10, true)).toEqual({ error: expect.any(String) }); // Fremde auch nicht
+    expect(state.rooms).toBeUndefined();
+    expect(announceClassRoom(state, T(0), VILLAGE, 10, true)).toEqual({ ok: true });
+    announceClassRoom(state, T(1), ROOM, 11);
+    expect(announceClassRoom(state, T(0), '🐧🐧🐧🐧', 12, true)).toEqual({ ok: true }); // ersetzt das alte Dorf
+    const rooms = classView(state, T(2), 13).rooms;
+    expect(rooms.filter((r) => r.dorf)).toEqual([expect.objectContaining({ code: '🐧🐧🐧🐧', name: 'Frau Meier', dorf: true })]);
+    expect(rooms.find((r) => r.code === ROOM)?.dorf).toBeUndefined();
+    expect(classView(state, T(99), 13).rooms).toEqual([]); // wer nicht in der Klasse ist, sieht den Zugang nicht
+    // Schließen: die Leitung, nicht ein Kind
+    expect(closeClassRoom(state, T(2), '🐧🐧🐧🐧')).toEqual({ error: expect.any(String) });
+    expect(closeClassRoom(state, T(0), '🐧🐧🐧🐧')).toEqual({ ok: true });
+    expect(classView(state, T(2), 14).rooms.some((r) => r.dorf)).toBe(false);
+  });
+
   it('zeigt Fremden und Wartenden nichts', () => {
     const state = withMember();
     announceClassRoom(state, T(1), ROOM, 10);
@@ -662,11 +703,17 @@ describe('Lehrkraft bestätigt Anmeldungen (#735)', () => {
     expect(askLogin(state, 'ffffffffffffffff', 'ABCDEF', 10)).toEqual({ error: 'Dieses Kind gibt es in der Klasse nicht.' });
     expect(askLogin(state, '0123456789abcdef', 'abc', 10)).toEqual({ error: 'Ungültiger Code.' });
     expect(askLogin(state, '0123456789abcdef', 'ABCDEF', 10)).toEqual({ ok: true });
-    // Ein neuer Wunsch desselben Kindes ersetzt den alten.
+    // Ein weiterer Wunsch desselben Kindes verdrängt den echten nicht (SRV-A-11); derselbe Code erneuert nur.
     expect(askLogin(state, '0123456789abcdef', 'GHJKLM', 20)).toEqual({ ok: true });
-    expect(classView(state, T(0), 30).loginRequests).toEqual([{ login: '0123456789abcdef', name: 'Mia', avatar: '🦊', pairing: 'GHJKLM', at: 20 }]);
+    expect(askLogin(state, '0123456789abcdef', 'GHJKLM', 25)).toEqual({ ok: true });
+    expect(classView(state, T(0), 30).loginRequests).toEqual([
+      { login: '0123456789abcdef', name: 'Mia', avatar: '🦊', pairing: 'GHJKLM', at: 25 },
+      { login: '0123456789abcdef', name: 'Mia', avatar: '🦊', pairing: 'ABCDEF', at: 10 },
+    ]);
+    expect(askLogin(state, '0123456789abcdef', 'NPQRST', 26)).toEqual({ ok: true });
+    expect(askLogin(state, '0123456789abcdef', 'UVWXYZ', 27)).toEqual({ error: expect.stringMatching(/zu viele/) });
     expect(classView(state, T(1), 30).loginRequests).toBeUndefined();
-    expect(classView(state, T(0), 20 + LOGIN_REQUEST_TTL_MS).loginRequests).toEqual([]);
+    expect(classView(state, T(0), 30 + LOGIN_REQUEST_TTL_MS).loginRequests).toEqual([]);
     expect(doneLogin(state, T(1), '0123456789abcdef')).toEqual({ error: 'Das darf nur die Leitung.' });
     expect(doneLogin(state, T(0), '0123456789abcdef')).toEqual({ ok: true });
     expect(classView(state, T(0), 30).loginRequests).toEqual([]);
@@ -817,7 +864,7 @@ describe('KI-Anfragen für Schüler (#1057)', () => {
 });
 
 // ---------------------------------------------------------------- Klassenausweise der Leitungen (#743)
-import { PASSES_MAX_RECIPIENTS, applySchool, mayReadPasses, passEnvelopeRecipients, passRecipients, storePasses, tokenOfMember } from '../src/classroom';
+import { PASSES_MAX_RECIPIENTS, applySchool, isBlockedLead, mayReadPasses, passEnvelopeRecipients, passRecipients, storePasses, tokenOfMember } from '../src/classroom';
 
 describe('Klassenausweise der Leitungen (#743)', () => {
   const KEY = (n: number) => `${String.fromCharCode(65 + n)}`.repeat(87);
@@ -849,6 +896,15 @@ describe('Klassenausweise der Leitungen (#743)', () => {
     expect(setLead(state, T(0), idOf(state, 1), true, true)).toEqual({ ok: true });
     expect(state.members[T(1)]!.viaSchool).toBe(true);
     expect(tokenOfMember(state, idOf(state, 1))).toBe(T(1));
+  });
+
+  it('Eine gesperrte Mitleitung verliert alle Leitungsrechte, nicht nur die Ausweise (SRV-A-7)', () => {
+    const state = team();
+    const [a, b] = [idOf(state, 0), idOf(state, 1)];
+    expect(isBlockedLead(state, T(1), [b])).toBe(true);
+    expect(isBlockedLead(state, T(0), [b])).toBe(false);
+    expect(isBlockedLead(state, T(2), [b])).toBe(false);
+    expect(isBlockedLead(state, 'kurz', [a])).toBe(false);
   });
 
   it('Empfänger sind Leitungen mit Schlüssel, höchstens sechs, ohne Gesperrte', () => {
@@ -971,5 +1027,36 @@ describe('Aufgaben der Klasse (#798)', () => {
     expect(removeClassTask(state, 'lead-token-1', id)).toEqual({ ok: true });
     removeClassPack(state, 'lead-token-1', pack);
     expect(state.tasks).toEqual([]);
+  });
+});
+
+describe('Aufgabenpaket der Klasse (#1901)', () => {
+  const day = 86_400_000;
+  const make = () => {
+    const state = createClass('🍎🍌🍇🍊🍓🥝', 'Klasse 6c', { token: 'lead-token-1', name: 'Frau Muster', avatar: '🦊' }, 1000) as ClassState;
+    joinClass(state, { token: 'kid-token-0001', name: 'Kind', avatar: '🐼' }, 2000);
+    addClassPack(state, 'lead-token-1', { name: 'Brüche', key: 'k'.repeat(43) }, 3000);
+    return { state, pack: state.packs![0]!.id };
+  };
+  it('speichert Freischaltung, Anzahl, Niveau und Hinweissperre; Kinder sehen sie', () => {
+    const { state, pack } = make();
+    const now = 10_000;
+    expect(addClassTask(state, 'lead-token-1', { pack, game: 'treasure-ladder', due: now + 5 * day, from: now + day, count: 20, level: 'm', hints: false }, now)).toEqual({ ok: true });
+    const task = classView(state, 'kid-token-0001', now).tasks[0]!;
+    expect(task).toMatchObject({ from: now + day, count: 20, level: 'm', hints: false });
+  });
+  it('ohne Angaben bleibt es eine einfache Aufgabe', () => {
+    const { state, pack } = make();
+    addClassTask(state, 'lead-token-1', { pack, game: 'uno', due: 10_000 + day }, 10_000);
+    expect(Object.keys(state.tasks![0]!).sort()).toEqual(['at', 'due', 'game', 'id', 'pack']);
+  });
+  it('lehnt ungültige Angaben ab', () => {
+    const { state, pack } = make();
+    const now = 10_000;
+    const due = now + 3 * day;
+    for (const bad of [{ from: due }, { from: 'morgen' }, { count: 0 }, { count: 201 }, { count: 2.5 }, { level: 'x' }]) {
+      expect('error' in addClassTask(state, 'lead-token-1', { pack, game: 'uno', due, ...bad }, now)).toBe(true);
+    }
+    expect(state.tasks ?? []).toEqual([]);
   });
 });

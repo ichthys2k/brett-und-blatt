@@ -187,6 +187,9 @@ export function gameContractChecks(module: AnyGameModule, options: ContractOptio
   ];
 }
 
+/** So viele aufgelistete Züge je Schritt prüft `playRandomGame` gegen `isLegal`. */
+const LEGAL_SAMPLE = 20;
+
 /** Spielt eine Partie mit zufälligen erlaubten Zügen und prüft dabei die Grundregeln der Schnittstelle. */
 export function playRandomGame(
   module: AnyGameModule,
@@ -218,6 +221,14 @@ export function playRandomGame(
     const moves = module.legalMoves(state, actor);
     assert(moves.length > 0, `${String(actor)} ist am Zug, hat aber keine erlaubten Züge`);
     const move = actor === 'system' ? moves[0] : rng.pick(moves);
+    // Ein eigenes `isLegal` ist online die Schranke: Es muss jeden aufgelisteten Zug erlauben (PKG-3). Stichprobe:
+    // der gewählte Zug immer, alle zehn Schritte bis zu 20 aufgelistete.
+    if (module.isLegal && actor !== 'system') {
+      const sample = step % 10 === 0 ? [move, ...moves.slice(0, LEGAL_SAMPLE)] : [move];
+      for (const listed of sample) {
+        assert(isLegalMove(module, state, actor, listed), `Schritt ${step}: legalMoves listet ${canonicalJson(listed)} für ${String(actor)}, isLegal lehnt ihn ab`);
+      }
+    }
     const next = module.applyMove(state, actor, move);
     assert(Array.isArray(next.events), 'applyMove muss events liefern');
     assertJson(next.state, 'Spielstand');
@@ -276,7 +287,10 @@ export function checkSecrets(
 ): void {
   const rng = Rng.fromSeed(seed, 'geheim');
   let state = module.setup(seats, options, seed);
-  let hidSomething = false;
+  // Nur Spiele mit verdeckter Information müssen beweisen, dass sie etwas verbergen; bei allen anderen
+  // kostet der Vergleich ganzer Stände nur Zeit (Vierer-Schach lief damit über die 120-s-Grenze).
+  const mustHide = module.info.hiddenInformation === true && seats >= 2;
+  let hidSomething = !mustHide;
   for (let step = 0; step <= maxMoves; step++) {
     if (module.result(state)) break;
     if (step % 5 === 0) {
@@ -285,12 +299,18 @@ export function checkSecrets(
         const view = module.playerView(state, viewer);
         const leak = findRandomState(view);
         assert(leak === null, `Sicht von ${String(viewer)} enthält Zufallszustand (${leak}) – online ließe sich die Zukunft vorhersagen`);
-        if (!sameValue(view, state)) hidSomething = true;
+        // Genullte Zufallszustände zählen nicht als Verbergen, sonst bestünde jedes Spiel mit `rng` die Prüfung (PKG-2).
+        if (!hidSomething && !sameValue(withoutRandomState(view), withoutRandomState(state))) hidSomething = true;
         if (module.sampleHidden && viewer !== 'spectator' && !approximateSample && module.info.hiddenInformation) {
           const sampled = module.sampleHidden(view, viewer, Rng.fromSeed(`${seed}/${step}`, 'stichprobe'));
           const again = module.playerView(sampled, viewer);
           assert(sameValue(again, view), `Schritt ${step}, Platz ${viewer}: playerView(sampleHidden(Sicht)) weicht ab bei ${firstDifference(view, again)}`);
         }
+      }
+    } else if (!hidSomething) {
+      // Bis sich etwas Verborgenes zeigt, jede Sicht vergleichen: Manches ist nur kurz verdeckt (Würfel unter dem Becher).
+      for (const viewer of [...Array(seats).keys(), 'spectator' as const]) {
+        if (!sameValue(withoutRandomState(module.playerView(state, viewer)), withoutRandomState(state))) hidSomething = true;
       }
     }
     const actors = module.currentPlayers(state);
@@ -301,12 +321,19 @@ export function checkSecrets(
     state = module.applyMove(state, actor, actor === 'system' ? moves[0] : rng.pick(moves)).state;
   }
   // Allein gespielt (Solitaire) gibt es niemanden, vor dem etwas zu verbergen wäre.
-  if (module.info.hiddenInformation && module.info.players.max >= 2) {
+  if (mustHide) {
     assert(hidSomething, 'hiddenInformation ist gesetzt, aber keine Sicht verbirgt etwas – playerView gibt den ganzen Stand weiter');
   }
 }
 
 const RANDOM_KEYS = /^(rng|rngs|rngState|seed|dealRng|shuffleSeed)$/i;
+
+/** Kopie ohne Zufallszustände (Schlüssel wie `rng`, `seed`), auch verschachtelt. */
+function withoutRandomState(value: unknown): unknown {
+  if (value === null || typeof value !== 'object') return value;
+  if (Array.isArray(value)) return value.map(withoutRandomState);
+  return Object.fromEntries(Object.entries(value).filter(([key]) => !RANDOM_KEYS.test(key)).map(([key, entry]) => [key, withoutRandomState(entry)]));
+}
 
 /** Findet einen Zufallszustand in einer Sicht: ein Feld wie `rng` mit Inhalt (genullte Zustände sind erlaubt). */
 function findRandomState(value: unknown, path = 'Sicht'): string | null {

@@ -39,7 +39,7 @@ export function ConsoleOnline() {
 
   if (!GAME_SERVER) {
     return (
-      <ConsoleFrame tab="online">
+      <ConsoleFrame tab="together">
         <KnsPage title={t('online.title')}>
           <KnsEmpty icon="🌐" title={t('online.unavailable')} />
         </KnsPage>
@@ -49,7 +49,7 @@ export function ConsoleOnline() {
 
   if (!profile) {
     return (
-      <ConsoleFrame tab="online">
+      <ConsoleFrame tab="together">
         <KnsPage title={t('console.online.who')} subtitle={t('console.online.whoHint')}>
           <ConsoleProfileForm initial={null} submitLabel={t('console.online.go')} onSave={saveProfile} />
         </KnsPage>
@@ -58,7 +58,7 @@ export function ConsoleOnline() {
   }
 
   return (
-    <ConsoleFrame tab="online">
+    <ConsoleFrame tab="together">
       <KnsPage title={t('online.title')} subtitle={t('console.online.subtitle')}>
         <ConsoleOrgNotice />
         <KnsSection>

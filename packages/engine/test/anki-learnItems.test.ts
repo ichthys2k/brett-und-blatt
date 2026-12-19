@@ -66,7 +66,7 @@ function collection(): { col: AnkiCollection; deck: number } {
 
 describe('Lernstoff-Notiztypen (#791)', () => {
   it('haben feste Kennungen, die Felder des Konzepts und Vorlagen mit Frage vorn und Lösung hinten', () => {
-    expect(new Set(BUB_LEARN_NOTETYPES.map((nt) => nt.id)).size).toBe(7);
+    expect(new Set(BUB_LEARN_NOTETYPES.map((nt) => nt.id)).size).toBe(8);
     expect(BUB_LEARN_NOTETYPES.map((nt) => nt.name)).toEqual([
       'Brett & Blatt: Quizfrage',
       'Brett & Blatt: Schätzfrage',
@@ -75,6 +75,7 @@ describe('Lernstoff-Notiztypen (#791)', () => {
       'Brett & Blatt: Umfrage',
       'Brett & Blatt: Merkkasten',
       'Brett & Blatt: Aufgabenvorlage',
+      'Brett & Blatt: Formel',
     ]);
     expect(BUB_QUIZ_NOTETYPE.flds.map((f) => f.name)).toEqual(['Frage', 'Richtig', 'Falsch 1', 'Falsch 2', 'Falsch 3', 'Erklärung', 'Quelle', 'Bild', 'Stufe', 'Schwierigkeit', 'Kategorie']);
     for (const nt of BUB_LEARN_NOTETYPES) {
@@ -302,6 +303,17 @@ describe('Option lern', () => {
       };
       expect(decoded!.items).toEqual(list.map(strip));
     }
+  });
+
+  it('liefert bei wiederholtem Dekodieren gleiche, aber unabhängige Werte (Zwischenspeicher, PKG-4)', () => {
+    const text = encodeLearnOption({ name: 'Paare', kind: 'pair', items: [{ kind: 'pair', id: 'p1', a: 'A', b: 'B' }] });
+    const first = decodeLearnOption(text)!;
+    first.items.length = 0;
+    const second = decodeLearnOption(text)!;
+    expect(second.items).toHaveLength(1);
+    expect(decodeLearnOption(text)).toEqual(second);
+    expect(decodeLearnOption('{')).toBeNull();
+    expect(decodeLearnOption('{')).toBeNull();
   });
 
   it('bleibt unter der Höchstlänge und weist Unbrauchbares ab', () => {

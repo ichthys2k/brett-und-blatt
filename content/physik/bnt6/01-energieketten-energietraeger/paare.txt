@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"bnt6-01-paare","name":"Physik BNT Klasse 6 – Energieketten und Energieträger (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bnt6-01:p-sonne	Brett & Blatt::Physik::Energieketten und Energieträger	Sonne	Anfang fast aller Energieketten	fach::physik klasse::6
+bub:physik:bnt6-01:p-kohle	Brett & Blatt::Physik::Energieketten und Energieträger	Kohle	fossil und nicht erneuerbar	fach::physik klasse::6
+bub:physik:bnt6-01:p-wind	Brett & Blatt::Physik::Energieketten und Energieträger	Wind	erneuerbarer Energieträger	fach::physik klasse::6
+bub:physik:bnt6-01:p-solarzelle	Brett & Blatt::Physik::Energieketten und Energieträger	Solarzelle	wandelt Sonnenlicht in elektrische Energie um	fach::physik klasse::6
+bub:physik:bnt6-01:p-kollektor	Brett & Blatt::Physik::Energieketten und Energieträger	Sonnenkollektor	erwärmt mit Sonnenstrahlung Wasser	fach::physik klasse::6
+bub:physik:bnt6-01:p-generator	Brett & Blatt::Physik::Energieketten und Energieträger	Generator	wandelt Bewegung in elektrische Energie um	fach::physik klasse::6
+bub:physik:bnt6-01:p-motor	Brett & Blatt::Physik::Energieketten und Energieträger	Elektromotor	wandelt elektrische Energie in Bewegung um	fach::physik klasse::6
+bub:physik:bnt6-01:p-gluehlampe	Brett & Blatt::Physik::Energieketten und Energieträger	Glühlampe	gibt viel Wärme und wenig Licht ab	fach::physik klasse::6
+bub:physik:bnt6-01:p-gummiband	Brett & Blatt::Physik::Energieketten und Energieträger	gespanntes Gummiband	speichert Energie für den Antrieb	fach::physik klasse::6
+bub:physik:bnt6-01:p-batterie	Brett & Blatt::Physik::Energieketten und Energieträger	Batterie	speichert chemische Energie	fach::physik klasse::6

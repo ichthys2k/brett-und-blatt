@@ -15,6 +15,7 @@ import {
   enumerateChunkCoords,
   generateVoxelChunk,
   raycastVoxel,
+  type VoxelBlockQuery,
   stepFigureAnim,
   stepVoxelMotion,
   terrainForSeed,
@@ -36,6 +37,7 @@ import { meta } from './meta';
 import { applyKloetzchenEvent, type KloetzchenNetEvent } from './net';
 import {
   DEFAULT_KLOETZCHEN_SEED,
+  cloneKloetzchenDoc,
   createStarterKloetzchenDoc,
   type KloetzchenDocument,
 } from './storage';
@@ -187,7 +189,7 @@ export function computeTargetBlockForPlayer(
   pos: Vec3,
   yaw: number,
   pitch: number,
-  getBlock: (wx: number, wy: number, wz: number) => number,
+  getBlock: VoxelBlockQuery,
   maxDistance = 6,
 ) {
   const origin: Vec3 = [pos[0], pos[1] + 1.5, pos[2]];
@@ -203,7 +205,7 @@ export function tryInteractVoxelAtPlayer(
   mode: 'break' | 'place',
   blockId: number,
 ): { delta: VoxelDeltaTuple; dirty: ChunkCoord[] } | null {
-  const hit = computeTargetBlockForPlayer(pos, yaw, pitch, (wx, wy, wz) => grid.getBlock(wx, wy, wz));
+  const hit = computeTargetBlockForPlayer(pos, yaw, pitch, grid.blockQuery());
   if (mode === 'break') {
     if (!hit) return null;
     const [bx, by, bz] = hit.blockPos;
@@ -446,13 +448,7 @@ export const worldModule: WorldModule<KloetzchenState, KloetzchenNetEvent, Kloet
       tick: state.tick,
       elapsedMs: state.elapsedMs,
       camera: state.camera,
-      doc: {
-        v: 1,
-        rev: state.doc.rev,
-        seed: state.doc.seed,
-        allowGuestsBuild: state.doc.allowGuestsBuild,
-        deltas: state.doc.deltas.map((d) => [d[0], d[1], d[2], d[3], d[4]] as const),
-      },
+      doc: cloneKloetzchenDoc(state.doc),
       players: state.players.map(clonePlayer),
     };
   },
@@ -462,13 +458,7 @@ export const worldModule: WorldModule<KloetzchenState, KloetzchenNetEvent, Kloet
       tick: snap.tick,
       elapsedMs: snap.elapsedMs,
       camera: snap.camera,
-      doc: {
-        v: 1,
-        rev: snap.doc.rev,
-        seed: snap.doc.seed,
-        allowGuestsBuild: snap.doc.allowGuestsBuild,
-        deltas: snap.doc.deltas.map((d) => [d[0], d[1], d[2], d[3], d[4]] as const),
-      },
+      doc: cloneKloetzchenDoc(snap.doc),
       players: snap.players.map(clonePlayer),
     };
   },

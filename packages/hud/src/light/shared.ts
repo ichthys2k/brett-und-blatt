@@ -282,10 +282,14 @@ export function hostReceive(
   return { state: applied.state, sync: { state: applied.state, ack: applied.ack }, events: applied.events };
 }
 
-/** Prüft einen empfangenen Stand (Snapshot oder Abgleich) grob, bevor ein Gast ihn übernimmt. */
-export function isValidSharedState(spec: Pick<HudSpec, 'containers' | 'items'>, raw: unknown): raw is SharedState {
+/**
+ * Prüft einen empfangenen Stand (Snapshot oder Abgleich) grob, bevor ein Gast ihn übernimmt. `required` nennt die geteilten
+ * Behälter, die der Stand enthalten muss (Standard: alle der Spezifikation); Welten mit einem Behälter je Ort (Kisten als
+ * Blöcke) halten je Ort einen Stand mit nur diesem einen Behälter.
+ */
+export function isValidSharedState(spec: Pick<HudSpec, 'containers' | 'items'>, raw: unknown, required?: readonly ContainerId[]): raw is SharedState {
   if (!isObj(raw) || !isObj(raw.containers) || !isObj(raw.seen) || !isObj(raw.acks)) return false;
-  const shared = hostContainerIds(spec);
+  const shared = required ?? hostContainerIds(spec);
   const defs = new Map(spec.containers.map((c) => [c.id, c]));
   for (const [id, c] of Object.entries(raw.containers)) {
     const def = defs.get(id);

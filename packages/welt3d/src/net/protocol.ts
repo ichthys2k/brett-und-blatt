@@ -19,7 +19,9 @@ export const WORLD_POSE_FLAG_SPRINT = 1 << 1;
 export const WORLD_POSE_FLAG_WAVE = 1 << 2;
 export const WORLD_POSE_FLAG_CHEER = 1 << 3;
 export const WORLD_POSE_FLAG_PET = 1 << 4;
-export const WORLD_POSE_FLAGS_MASK = 0x3f;
+/** Sitzt gerade (L5 #1872): die Gegenseite zeigt die Aktion „sitzen“, solange das Bit steht. Bit 5 ist `WORLD_POSE_FLAG_TELEPORT`. */
+export const WORLD_POSE_FLAG_SIT = 1 << 6;
+export const WORLD_POSE_FLAGS_MASK = 0x7f;
 
 export const MAX_POSE_PACKET_BYTES = 256;
 export const MAX_EVENT_MESSAGE_BYTES = 8_000;

@@ -40,6 +40,7 @@ const ALL_GAMES: [id: string, name: string][] = [
   ['bingo', 'Bingo'],
   ['binokel', 'Binokel'],
   ['button-quiz', 'Button Quiz'],
+  ['einer-gegen-alle', 'Einer gegen die Klasse'],
   ['checkers', 'Dame'],
   ['dominoes', 'Domino'],
   ['doppelkopf', 'Doppelkopf'],

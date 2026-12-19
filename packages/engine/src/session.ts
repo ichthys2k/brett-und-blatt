@@ -1,7 +1,7 @@
 import { Clocks, type ClockReading, type ClocksState } from './clock';
 import type { GameSession } from './game-session';
 import type { ReplayData } from './replay-frames';
-import { isLegalMove, isSelfCallMove, replay, resolveOptions, seatActors } from './module-helpers';
+import { isBotOnlyMove, isLegalMove, isSelfCallMove, replay, resolveOptions, seatActors } from './module-helpers';
 import { Rng } from './random';
 import type { Actor, BotLevel, GameEvent, GameModule, Options, Result, SeatId, TimeControl } from './types';
 
@@ -312,11 +312,13 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
   submit(seat: SeatId, move: M): boolean {
     if (this._disposed || this._paused || this.result) return false;
     if (!this.isHuman(seat)) return false;
+    // Bot-Züge (`quizBot`) nie von Menschen: Sie würfeln eine Trefferchance statt Wissen.
+    if (isBotOnlyMove(move)) return false;
     if (!this.currentSeats().includes(seat)) {
       // Außer-der-Reihe-Reaktionszüge (`SELF_CALL_MOVE_TYPES`): „Mau!“/„Eins!“, „Gesagt!“ in
       // „Verboten!“ und die Glocke der Obstglocke – wer nicht am Zug ist, darf nur diese ins Spiel rufen.
       if (!isSelfCallMove(move)) return false;
-      if (!(this.module.isLegal?.(this._state, seat, move) ?? false)) return false;
+      if (!this.module.isLegal || !isLegalMove(this.module, this._state, seat, move)) return false;
     } else {
       if (!isLegalMove(this.module, this._state, seat, move)) return false;
     }
@@ -484,7 +486,8 @@ export class LocalSession<S = unknown, M = unknown, V = unknown> implements Game
       seed: `${this.config.seed}/tipp/${this._log.length}`,
       timeBudgetMs: this.botBudgets.hard,
     })) as M;
-    if (token !== this._version || !isLegalMove(this.module, this._state, seat, move)) return null;
+    // Ein Bot-Zug (`quizBot`) taugt nicht als Tipp: Ein Mensch darf ihn nicht schicken.
+    if (token !== this._version || isBotOnlyMove(move) || !isLegalMove(this.module, this._state, seat, move)) return null;
     return move;
   }
 

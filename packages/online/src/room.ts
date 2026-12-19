@@ -14,6 +14,7 @@ import {
   proposeEncounter,
   type EncounterState,
   publicOptions,
+  sameValue,
   resolveOptions,
   type AnyGameModule,
   type BotLevel,
@@ -31,8 +32,10 @@ import { cleanAvatar, cleanName, crestField, figureField, setCrest, setFigure, s
 import { DORF_CAPACITY } from './dorf';
 import { PHRASE_RADIUS, isPhraseId, phraseTake } from './phrases';
 import { inSocialRange, isSocialType, socialEventValid, socialInviteTake, socialKindOf, socialRadius, socialReplyTake, SOCIAL_INVITE_TYPES } from './social';
-import { TAVERN_CAPACITY, TavernReports, tavernName } from './tavern';
+import { relayOnlySignal } from './rtcFilter';
+import { TAVERN_CAPACITY, TAVERN_REPORTER_MIN_MS, TavernReports, tavernName } from './tavern';
 import { WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
+import { WORLD_CHUNK_STORAGE_PREFIX, WorldChunkStore, worldChunkMessage, worldChunkNoticePayload, worldChunkReplyPayload, worldChunkRequestTake } from './worldChunks';
 import type { RoomReport } from './tournament';
 import { SERIES_PAUSE_MS, forfeitSeries, newSeries, recordSeriesGame, type SeriesState } from './tournament/best-of';
 import {
@@ -81,12 +84,19 @@ export const MAX_MEMBERS = 40;
 export const MAX_WORLD_MEMBERS = 64;
 /** Wie viele Tisch-Bildschirme (Fernseher, Beamer, Tafel) ein Raum bedient. Sie zählen nicht als Mitglieder. */
 export const MAX_DISPLAYS = 3;
+/**
+ * Höchstens so viele Verbindungen je Mitglied (SRV-B-14): Handy, Brille, Beamer-Fenster und ein paar
+ * vergessene Tabs haben Platz; ein Skript vervielfacht mit einer Kennung nicht Rundsendungen und Grenzen.
+ */
+export const MAX_CONNECTIONS_PER_MEMBER = 8;
 /** Kulanz bei Zeitablauf für die Netzverzögerung. */
 export const CLOCK_GRACE_MS = 1000;
 /** So lange darf die Verbindung weg sein, bevor ein Bot den Platz übernimmt. */
 export const AWAY_AFTER_DISCONNECT_MS = 20_000;
 /** So lange wartet der Raum auf die Raumleitung, bevor ein anderes Mitglied sie übernimmt. */
 export const HOST_HANDOVER_MS = 60_000;
+/** Taverne und Dorf: Getrennte Mitglieder ohne Platz räumt `tick` nach so langer Zeit ab (Audit SRV-B-03). */
+export const STRANGERS_AWAY_MS = 2 * 60_000;
 /** Ein Raum ohne jede Aktivität wird nach dieser Zeit gelöscht. */
 export const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
 /** Für Fernpartien über Tage (asynchrone Züge): 30 Tage Lebensdauer. */
@@ -117,7 +127,8 @@ export function worldPosePosition(packet: string): readonly [number, number] | n
   if (packet.length < 11 || packet.charCodeAt(0) !== 91) return null;
   try {
     const parsed: unknown = JSON.parse(packet);
-    if (!Array.isArray(parsed) || parsed.length < 4) return null;
+    // Dieselbe Mindestlänge wie `worldPoseMotion` (SRV-B-13): sonst käme eine Pose ohne Flags an der Prüfung vorbei.
+    if (!Array.isArray(parsed) || parsed.length < 10) return null;
     const x = parsed[1];
     const z = parsed[3];
     return typeof x === 'number' && typeof z === 'number' && Number.isFinite(x) && Number.isFinite(z) ? [x, z] : null;
@@ -127,16 +138,67 @@ export function worldPosePosition(packet: string): readonly [number, number] | n
 }
 /** Welt-Räume (#1671): Größte erlaubte Chunk-Koordinate (Weltrand ±32 plus Spielraum) und Höhe in Chunks. */
 export const WORLD_DELTA_MAX_CHUNK = 64;
-/** Welt-Räume (#1672): So viele Block-Änderungen hält der Raum höchstens (wie das Dokument im Client). */
+/**
+ * Welt-Räume (#1672): So viele Block-Änderungen bekommt ein Nachzügler höchstens als alte Stapel `deltas` (für Clients
+ * ohne Chunk-Anfrage). Der Raum selbst hält seit WA-I1 (#1844) alle Änderungen je Chunk (`worldChunks.ts`).
+ */
 export const WORLD_STATE_MAX_DELTAS = 2048;
 /** Welt-Räume (#1672): Größe eines Stapels beim Nachliefern (muss in eine Nachricht von 8000 Zeichen passen). */
 export const WORLD_STATE_BATCH = 250;
 /** Welt-Räume (#1672): So selten wird der Stand höchstens gespeichert. */
 export const WORLD_STATE_SAVE_MS = 5000;
 export const WORLD_DELTA_MAX_CY = 3;
+/** Welt-Räume (WA-N): Block-Kennungen unter dieser Zahl sind erlaubt (Platz der `Uint8Array`-Chunks). */
+export const WORLD_BLOCK_ID_LIMIT = 256;
+/** Welt-Räume (WA-N): Ein Bau-Stapel (`bau`) trägt höchstens so viele Änderungen. */
+export const WORLD_BAU_MAX_DELTAS = 64;
+/** Welt-Räume (WA-N): Bau-Änderungen (Blöcke) je Sekunde und Verbindung; Spitze für eine große Vorlage. */
+export const WORLD_BLOCKS_PER_SECOND = 120;
+export const WORLD_BLOCKS_BURST = 500;
 /** Welt-Räume (#1763, M4): Stöße zwischen Spielern: größte Stärke (m/s) und frühester Abstand zweier Stöße eines Absenders (ms). */
 export const WORLD_PUSH_MAX_STRENGTH = 9;
 export const WORLD_PUSH_MIN_INTERVAL_MS = 300;
+
+/** Welt-Räume (Kisten als Blöcke, #1843): Plätze je Kiste, Höchstzahl je Platz und wie viele Kisten der Raum hält. */
+export const WORLD_KISTE_SLOTS = 9;
+export const WORLD_KISTE_STACK_MAX = 99;
+export const WORLD_KISTEN_MAX = 256;
+/** Behälter-Kennung der Kiste als Block (`KISTENBLOCK_ID` im Klötzchenland). */
+const WORLD_KISTE_CONTAINER = 'kistenblock';
+
+/** Ort einer Kiste: drei ganze Zahlen im Weltraum (waagerecht ±1024, Höhe 0..64). */
+function worldKistePos(v: unknown): string | null {
+  const int = (n: unknown, min: number, max: number): n is number => typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max;
+  return Array.isArray(v) && v.length === 3 && int(v[0], -1024, 1024) && int(v[1], 0, 64) && int(v[2], -1024, 1024) ? `${v[0]},${v[1]},${v[2]}` : null;
+}
+
+/**
+ * Behälter der Kiste aus einem `kiste`-Stand der Raumleitung: nur der eine Behälter `kistenblock`, höchstens 9 Plätze, je Platz
+ * eine Art (kurze Kennung) mit 1..99 Stück, ohne Zustand. Gibt eine bereinigte Kopie zurück oder `null`.
+ */
+export function worldKisteContainer(state: unknown): { id: string; form: 'grid'; slots: ({ item: string; count: number } | null)[]; owner: { kind: 'world' }; authority: 'host'; rev: number } | null {
+  if (!state || typeof state !== 'object' || Array.isArray(state)) return null;
+  const containers = (state as { containers?: unknown }).containers;
+  if (!containers || typeof containers !== 'object' || Array.isArray(containers)) return null;
+  const ids = Object.keys(containers);
+  if (ids.length !== 1 || ids[0] !== WORLD_KISTE_CONTAINER) return null;
+  const c = (containers as Record<string, unknown>)[WORLD_KISTE_CONTAINER] as { slots?: unknown; rev?: unknown } | null;
+  if (!c || typeof c !== 'object' || !Array.isArray(c.slots) || c.slots.length > WORLD_KISTE_SLOTS) return null;
+  if (typeof c.rev !== 'number' || !Number.isInteger(c.rev) || c.rev < 0 || c.rev > Number.MAX_SAFE_INTEGER) return null;
+  const slots: ({ item: string; count: number } | null)[] = [];
+  for (const raw of c.slots) {
+    if (raw === null) {
+      slots.push(null);
+      continue;
+    }
+    const r = raw as { item?: unknown; count?: unknown };
+    if (!r || typeof r !== 'object' || typeof r.item !== 'string' || !/^[a-z0-9][a-z0-9:,.-]{0,39}$/.test(r.item)) return null;
+    if (typeof r.count !== 'number' || !Number.isInteger(r.count) || r.count < 1 || r.count > WORLD_KISTE_STACK_MAX) return null;
+    slots.push({ item: r.item, count: r.count });
+  }
+  while (slots.length < WORLD_KISTE_SLOTS) slots.push(null);
+  return { id: WORLD_KISTE_CONTAINER, form: 'grid', slots, owner: { kind: 'world' }, authority: 'host', rev: c.rev };
+}
 
 /**
  * Prüft ein Bau-Ereignis einer Welt (Klötzchenland-Format `{k:'e', p:{type, by, …}}`) für den Absender.
@@ -177,25 +239,57 @@ export function worldEventAllowed(
     );
   }
   if (e.type === 'deltas') return false; // Stapel schickt nur der Server selbst
+  // Kisten als Blöcke (#1843): Absender stimmt, Ort im Weltraum. Den Stand schickt nur die Raumleitung (nur der Behälter
+  // `kistenblock`, höchstens 9 Plätze, je Platz höchstens 99); ein Gast schickt seinen Zug gerichtet an die Raumleitung.
+  if ((e.type === 'kiste' || e.type === 'kiste-zug') && e.pos !== undefined) {
+    if (e.by !== senderId || worldKistePos(e.pos) === null) return false;
+    if (e.type === 'kiste-zug') return directed && !!e.msg && typeof e.msg === 'object' && !Array.isArray(e.msg);
+    if (hostId !== null && senderId !== hostId) return false;
+    const sync = e.sync as { state?: unknown } | null;
+    return !!sync && typeof sync === 'object' && worldKisteContainer(sync.state) !== null;
+  }
   // Emotes (#1689): nur eine kurze Kennung, nie Freitext; der Absender muss stimmen.
   if (e.type === 'emote') return e.by === senderId && typeof e.id === 'string' && /^[a-z]{1,12}$/.test(e.id);
   // Schnellsätze (#1867): nur die Nummer eines Satzes aus der festen Liste, an alle in der Nähe, nie gerichtet.
   if (e.type === 'phrase') return e.by === senderId && isPhraseId(e.id) && !directed;
   // Highfive und Gruppen (#1870/#1871): nur gerichtet, feste Form, Absender und Ziel stimmen.
   if (isSocialType(e.type)) return socialEventValid(e, senderId, directed);
-  if (e.type !== 'delta' && e.type !== 'setRights' && e.type !== 'reset') return true;
+  // Gezähmte Tiere (3.G, #1846): nur Absender und Form; den Stand `tiere` schickt nur die Raumleitung, die auch entscheidet.
+  if (e.type === 'tier' || e.type === 'tierlage') return e.by === senderId;
+  if (e.type === 'tiere') return e.by === senderId && (hostId === null || senderId === hostId) && !!e.state && typeof e.state === 'object';
+  if (e.type !== 'delta' && e.type !== 'bau' && e.type !== 'setRights' && e.type !== 'reset') return true;
   if (e.by !== senderId) return false;
-  if (e.type !== 'delta') return hostId === null || senderId === hostId;
+  if (e.type !== 'delta' && e.type !== 'bau') return hostId === null || senderId === hostId;
   if (!allowGuests && hostId !== null && senderId !== hostId) return false;
-  const d = e.delta;
-  if (!Array.isArray(d) || d.length !== 5) return false;
-  const [cx, cy, cz, idx, block] = d as unknown[];
+  if (e.type === 'bau') {
+    const list = e.deltas;
+    return Array.isArray(list) && list.length > 0 && list.length <= WORLD_BAU_MAX_DELTAS && list.every(worldDeltaValid);
+  }
+  return worldDeltaValid(e.delta);
+}
+
+/** Ein Block-Delta `[cx, cy, cz, idx, block]` oder mit Zustand `[…, meta]` (5 oder 6 Ganzzahlen, im Wertebereich). */
+function worldDeltaValid(d: unknown): boolean {
+  if (!Array.isArray(d) || (d.length !== 5 && d.length !== 6)) return false;
+  const [cx, cy, cz, idx, block, meta] = d as unknown[];
   const int = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
   return (
     int(cx) && int(cy) && int(cz) && int(idx) && int(block) &&
     Math.abs(cx) <= WORLD_DELTA_MAX_CHUNK && Math.abs(cz) <= WORLD_DELTA_MAX_CHUNK &&
-    cy >= 0 && cy <= WORLD_DELTA_MAX_CY && idx >= 0 && idx < 4096 && block >= 0 && block < 64
+    cy >= 0 && cy <= WORLD_DELTA_MAX_CY && idx >= 0 && idx < 4096 && block >= 0 && block < WORLD_BLOCK_ID_LIMIT &&
+    (d.length === 5 || (int(meta) && meta >= 0 && meta <= 255))
   );
+}
+
+/** Wie viele Bau-Änderungen ein Welt-Ereignis trägt (0 für alle anderen Ereignisse); für die Rate in Blöcken. */
+function worldBauCost(payload: string): number {
+  if (!payload.includes('"bau"')) return 0;
+  try {
+    const p = (JSON.parse(payload) as { k?: unknown; p?: { type?: unknown; deltas?: unknown } }).p;
+    return p?.type === 'bau' && Array.isArray(p.deltas) ? Math.max(1, p.deltas.length) : 0;
+  } catch {
+    return 0;
+  }
 }
 
 /** Turnierpartie: So lange wartet der Raum darauf, dass beide Gegner erscheinen. */
@@ -273,6 +367,17 @@ export interface RoomDeps {
   worldChecks?: boolean;
   /** Welt-Räume (#1672): Stand der Welt im Raum halten und Nachzüglern liefern. Fehlt oder `true`: an; `false`: aus. */
   worldState?: boolean;
+  /**
+   * Sprache in Welt-Räumen (#1873, Schalter `weltsprache` aus `features.ts`): nur bei `true` gibt es dort Sprachchat. Fehlt oder
+   * `false`: aus (lieber zu wenig als zu viel). Räume ohne Welt (Partien) sind davon nicht betroffen.
+   */
+  worldVoice?: boolean;
+
+  /**
+   * Welt-Räume (WA-I1): Der Adapter speichert die Chunk-Abbilder selbst, getrennt vom Schnappschuss
+   * (`takeWorldChunkWrites`, `restoreWorldChunks`). Fehlt: die Abbilder stehen im Schnappschuss (`worldState.chunks`).
+   */
+  worldChunksApart?: boolean;
   /** Bedenkzeit der Bots je Stufe – auf dem Server eventuell knapper. */
   botBudgetMs?: Partial<Record<BotLevel, number>>;
   /** Mindest-Bedenkzeit der Bots in rundenbasierten Spielen (`SessionDeps.botPauseMs`); fehlt: ohne Pause. */
@@ -326,6 +431,8 @@ interface Member {
   joinAt?: number;
   /** Bis wann die Person nach einer Ablehnung nicht erneut fragen darf. */
   declinedUntil?: number;
+  /** Erster Beitritt in den Raum (ms); Meldungen zählen erst nach `TAVERN_REPORTER_MIN_MS` (Audit SRV-B-12). Fehlt bei alten Schnappschüssen. */
+  joinedAt?: number;
 }
 
 interface Game {
@@ -347,6 +454,9 @@ interface Game {
 }
 
 /** Alles, was ein Raum zum Weiterleben braucht – reines JSON, zum Speichern auf dem Server. */
+/** Wie viele entfernte Kennungen ein Raum höchstens merkt. */
+export const KICKED_MAX = 200;
+
 export interface RoomSnapshot {
   version: 1;
   code: string;
@@ -356,7 +466,9 @@ export interface RoomSnapshot {
   phase: RoomPhase;
   lobby: LobbySettings;
   /** `disconnectedAt`: seit wann ohne Verbindung (null: beim Speichern verbunden). */
-  members: { id: string; token: string; name: string; avatar: string; crest?: string; frame?: string; figure?: string; awayByDisconnect: boolean; disconnectedAt: number | null; nameFixed?: boolean; join?: 'asking' | 'queued'; joinAt?: number; declinedUntil?: number }[];
+  members: { id: string; token: string; name: string; avatar: string; crest?: string; frame?: string; figure?: string; awayByDisconnect: boolean; disconnectedAt: number | null; nameFixed?: boolean; join?: 'asking' | 'queued'; joinAt?: number; declinedUntil?: number; joinedAt?: number }[];
+  /** Ausgeblendete (Taverne/Welt): Mitglieds-Kennung und Ende der Sperre, damit ein Aufwachen sie nicht aufhebt (Audit SRV-B-12). */
+  hiddenUntil?: [string, number][];
   kicked: string[];
   nextMember: number;
   lastVersion: number;
@@ -374,12 +486,19 @@ export interface RoomSnapshot {
   tavern?: true;
   /** Öffentliches Dorf (#1837). */
   dorf?: true;
+  /** Tisch-Raum am Dorf (D2 #1896): öffentlicher Spielraum mit Fantasienamen. */
+  table?: true;
+  /** Klassendorf (D5 #1906): geschlossener Welt-Raum einer Klasse; Leitung behält die Raumleitung, Ruhe und Schließen. */
+  klassendorf?: { quiet?: true; closed?: true };
   /** Als Welt angelegt (#1669). */
   world?: true;
   /** Offene Runde eines 3D-Spiels (Kennung wie `OpenRoomListing.hub`). */
   hub?: string;
-  /** Stand der Welt (#1672): Startwert, Gäste-Baurecht und Block-Änderungen `[cx, cy, cz, idx, block]`. */
-  worldState?: { seed: string | null; allowGuests: boolean; deltas: number[][] };
+  /**
+   * Stand der Welt (#1672): Startwert, Gäste-Baurecht, Kisten und Block-Änderungen. Seit WA-I1 je Chunk als Abbild
+   * (`chunks`, nur ohne eigenen Speicher des Adapters); `deltas` `[cx, cy, cz, idx, block]` lesen nur noch alte Stände.
+   */
+  worldState?: { seed: string | null; allowGuests: boolean; gen?: 2; deltas?: number[][]; chunks?: Record<string, number[]>; kisten?: Record<string, NonNullable<ReturnType<typeof worldKisteContainer>>> };
 }
 
 /**
@@ -422,10 +541,17 @@ export class Room {
   /** Welt-Räume (#1671): zuletzt gemeldetes Baurecht für Gäste (Standard: erlaubt, wie im Startdokument). */
   private worldAllowGuests = true;
   private worldSeed: string | null = null;
-  private worldDeltas = new Map<string, number[]>();
+  /** Generator-Version der Welt (3.F, #1847) aus dem letzten `reset`; `null` = Version 1. */
+  private worldGen: 2 | null = null;
+  /** Block-Änderungen je Chunk (WA-I1, #1844). */
+  private worldChunks = new WorldChunkStore();
+  /** Eimer für Chunk-Anfragen je Mitglied (WA-I1). */
+  private worldChunkBuckets = new Map<string, { tokens: number; at: number }>();
+  /** Kisten als Blöcke (#1843): Behälter je Ort „x,y,z“, zuletzt von der Raumleitung gemeldet. */
+  private worldKisten = new Map<string, NonNullable<ReturnType<typeof worldKisteContainer>>>();
   private worldSavedAt = 0;
   private worldDirty = false;
-  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; pushAt?: number; phrases?: number[]; social?: number[]; invites?: number[]; motion?: WorldMotionTracker }>();
+  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; blocks?: { tokens: number; at: number }; pushAt?: number; phrases?: number[]; social?: number[]; invites?: number[]; motion?: WorldMotionTracker }>();
   /** Letzte bekannte Lage (x, z) je Mitglied in Welt-Räumen (#1670), nur im Speicher. */
   private worldPositions = new Map<string, readonly [number, number]>();
   private hostId: string | null = null;
@@ -455,6 +581,14 @@ export class Room {
   private tavern = false;
   /** Öffentliches Dorf (#1837): wie die Taverne Fantasienamen und Melden statt Leitungsrechte, dazu Welt-Raum mit 32 Plätzen. */
   private dorf = false;
+  /** Klassendorf (D5 #1906): privater Welt-Raum einer Klasse. Die Raumleitung wird nie automatisch weitergegeben; kein Sprachchat. */
+  private klassendorf = false;
+  /** Klassendorf: „Ruhe bitte“ – Schnellsätze, Emotes und Gesten der anderen entfallen (die Raumleitung bleibt hörbar). */
+  private quiet = false;
+  /** Klassendorf: die Leitung hat das Dorf geschlossen; niemand Neues kommt herein. */
+  private villageClosed = false;
+  /** Tisch-Raum am Dorf (D2 #1896): ein gewöhnlicher öffentlicher Spielraum (Raumleitung, Spiel, Bots), aber mit Fantasienamen wie im Dorf. */
+  private tableRoom = false;
   /** Als Welt angelegt (#1669): größere Raumgröße für Echtzeit-Welten. */
   private worldRoom = false;
   /** Kennung des 3D-Spiels, unter der der Raum in der offenen Liste steht (Brezelbach 3D); null = keine 3D-Runde. */
@@ -464,6 +598,8 @@ export class Room {
   private encounters: EncounterState = emptyEncounters();
   /** Letzter Aufruf „alle an die Plätze“ (#916), gegen Dauerfeuer. */
   private lastGatherAt = -Infinity;
+  /** Wurde die gerade bearbeitete Nachricht abgewiesen, ohne etwas zu ändern? (SRV-B-02) */
+  private rejected = false;
 
   constructor(
     readonly code: string,
@@ -510,6 +646,24 @@ export class Room {
     this.lobby.isPublic = true;
   }
 
+  /** Macht den Raum zum Klassendorf (D5 #1906): nur privat, Welt-Raum, ohne Sprachchat. Bleibt beim Speichern erhalten. */
+  makeKlassendorf(): void {
+    if (this.lobby.isPublic) return;
+    this.klassendorf = true;
+    this.worldRoom = true;
+    delete this.lobby.voice;
+  }
+
+  isKlassendorf(): boolean {
+    return this.klassendorf;
+  }
+
+  /** Macht den Raum zum Tisch-Raum am Dorf (D2 #1896): nur öffentliche Räume, Fantasienamen, keine Sprache. Bleibt beim Speichern erhalten. */
+  makeTable(): void {
+    if (!this.lobby.isPublic) return;
+    this.tableRoom = true;
+  }
+
   isDorf(): boolean {
     return this.dorf;
   }
@@ -519,9 +673,44 @@ export class Room {
     return this.tavern || this.dorf;
   }
 
+  /** Fantasienamen statt eigener Namen: wo Fremde sich begegnen und an Tisch-Räumen des Dorfs. */
+  private get fantasyNames(): boolean {
+    return this.strangers || this.tableRoom;
+  }
+
   /** Anwesende Mitglieder (für die Zuweisung einer freien Taverne). */
   presentCount(): number {
     return [...this.members.values()].filter((m) => m.disconnectedAt === null).length;
+  }
+
+  /** Meldungen zählen nur von Mitgliedern, die schon eine Weile im Raum sind (Audit SRV-B-12). */
+  private mayReport(member: Member): boolean {
+    return member.joinedAt === undefined || this.deps.now() - member.joinedAt >= TAVERN_REPORTER_MIN_MS;
+  }
+
+  /** Hat das Mitglied einen Platz (Spiel oder Lobby)? */
+  private isSeated(memberId: string): boolean {
+    return this.seatOf(memberId) !== null || this.lobby.seats.some((s) => s.kind === 'human' && s.memberId === memberId);
+  }
+
+  /** Kann das getrennte Mitglied entfernt werden (kein Platz, keine Leitung, kein Turnierplatz)? */
+  private removableAbsent(m: Member): boolean {
+    return m.disconnectedAt !== null && m.id !== this.hostId && !this.isSeated(m.id);
+  }
+
+  /**
+   * Der Raum ist voll: Getrennte Mitglieder ohne Platz zählen nicht dauerhaft mit (Audit SRV-B-03).
+   * Entfernt das am längsten getrennte und meldet, ob dadurch ein Platz frei wurde.
+   */
+  private evictAbsent(): boolean {
+    if (this.match) return false;
+    let oldest: Member | undefined;
+    for (const m of this.members.values()) {
+      if (this.removableAbsent(m) && (!oldest || m.disconnectedAt! < oldest.disconnectedAt!)) oldest = m;
+    }
+    if (!oldest) return false;
+    this.removeMember(oldest);
+    return true;
   }
 
   /** Taverne oder Welt: Meldungen blenden Personen zeitweise aus (#916, #1869). */
@@ -661,7 +850,6 @@ export class Room {
     const droppedWorld = this.worldConnections.delete(connectionId);
     const wasRtc = droppedXr || droppedVoice || droppedWorld;
     this.xrLimits.delete(connectionId);
-    this.worldLimits.delete(connectionId);
     const member = memberId ? this.members.get(memberId) : undefined;
     if (!member) return;
     member.connections.delete(connectionId);
@@ -689,15 +877,21 @@ export class Room {
       // Beamer-Fenster der Raumleitung (#1399): Lobby-Arbeit im Namen des Mitglieds; ob es noch leitet, prüft `handle`.
       const leader = this.members.get(this.displayLeaders.get(connectionId) ?? '');
       if (!leader || !(DISPLAY_LEADER_MESSAGES as readonly string[]).includes(message.type)) return this.error(connectionId, 'notAllowed', 'Ein Tisch-Bildschirm kann nur zuschauen.');
-      this.handle(connectionId, leader, message);
-      this.deps.changed?.();
+      this.handleAndSave(connectionId, leader, message);
       return;
     }
     if (message.type === 'hello') return this.hello(connectionId, message);
     const member = this.memberOf(connectionId);
     if (!member) return this.error(connectionId, 'notReady', 'Erst anmelden.');
+    this.handleAndSave(connectionId, member, message);
+  }
+
+  /** Bearbeitet eine Nachricht und speichert nur, wenn sie nicht abgewiesen wurde (SRV-B-02). */
+  private handleAndSave(connectionId: string, member: Member, message: ClientMessage): void {
+    this.rejected = false;
     this.handle(connectionId, member, message);
-    this.deps.changed?.();
+    if (!this.rejected) this.deps.changed?.();
+    this.rejected = false;
   }
 
   /** Prüft, ob der Raum als Fernpartie läuft (Bedenkzeit >= 12h oder Option correspondence). */
@@ -721,6 +915,11 @@ export class Room {
       this.deps.changed?.();
       return;
     }
+    if (this.strangers) {
+      for (const member of [...this.members.values()]) {
+        if (this.removableAbsent(member) && now - member.disconnectedAt! >= STRANGERS_AWAY_MS) this.removeMember(member);
+      }
+    }
     const corr = this.isCorrespondence();
     for (const member of this.members.values()) {
       if (member.disconnectedAt === null || member.awayByDisconnect) continue;
@@ -732,7 +931,8 @@ export class Room {
       }
     }
     const host = this.hostId ? this.members.get(this.hostId) : undefined;
-    if (host?.disconnectedAt != null && now - host.disconnectedAt >= HOST_HANDOVER_MS) {
+    // Klassendorf: die Leitung bleibt Leitung (kein Übergang an ein Mitglied), bis sie selbst wiederkommt.
+    if (!this.klassendorf && host?.disconnectedAt != null && now - host.disconnectedAt >= HOST_HANDOVER_MS) {
       const successor = [...this.members.values()].find((m) => m.disconnectedAt === null);
       if (successor) {
         this.hostId = successor.id;
@@ -760,9 +960,7 @@ export class Room {
       if (this.phase === 'lobby' && !this.match.noShow) times.push(this.createdAt + MATCH_ARRIVAL_MS);
       if (this.match.series?.nextAt != null) times.push(this.match.series.nextAt);
       if (this.phase === 'playing') {
-        for (const member of this.members.values()) {
-          if (member.disconnectedAt !== null && this.seatOf(member.id) !== null) times.push(member.disconnectedAt + MATCH_AWAY_MS);
-        }
+        for (const { member } of this.awayMatchSeats(null)) times.push(member.disconnectedAt! + MATCH_AWAY_MS);
       }
       return Math.min(...times);
     }
@@ -770,6 +968,7 @@ export class Room {
     const corr = this.isCorrespondence();
     for (const member of this.members.values()) {
       if (member.disconnectedAt === null) continue;
+      if (this.strangers && this.removableAbsent(member)) times.push(member.disconnectedAt + STRANGERS_AWAY_MS);
       if (!corr && !member.awayByDisconnect && this.phase === 'playing' && this.seatOf(member.id) !== null) {
         times.push(member.disconnectedAt + AWAY_AFTER_DISCONNECT_MS);
       }
@@ -786,6 +985,14 @@ export class Room {
 
   get connectionCount(): number {
     return this.connections.size;
+  }
+
+  /**
+   * Darf noch eine Verbindung dazukommen? (SRV-B-14) Je möglichem Mitglied zwei, dazu Tisch-Bildschirme
+   * und Anklopfende. Der Adapter lehnt darüber neue WebSockets ab.
+   */
+  acceptsConnection(): boolean {
+    return this.connections.size < this.capacity() * 2 + MAX_DISPLAYS + MAX_KNOCKS;
   }
 
   /**
@@ -873,7 +1080,8 @@ export class Room {
       ...(this.reservedHost !== null ? { reservedHost: this.reservedHost } : {}),
       phase: this.phase,
       lobby: structuredClone(this.lobby),
-      members: [...this.members.values()].map(({ id, token, name, avatar, crest, frame, figure, awayByDisconnect, disconnectedAt, nameFixed, join, joinAt, declinedUntil }) => ({ id, token, name, avatar, ...(crest ? { crest } : {}), ...(frame ? { frame } : {}), ...(figure ? { figure } : {}), awayByDisconnect, disconnectedAt, ...(nameFixed ? { nameFixed } : {}), ...(join ? { join, ...(joinAt !== undefined ? { joinAt } : {}) } : {}), ...(declinedUntil !== undefined ? { declinedUntil } : {}) })),
+      members: [...this.members.values()].map(({ id, token, name, avatar, crest, frame, figure, awayByDisconnect, disconnectedAt, nameFixed, join, joinAt, declinedUntil, joinedAt }) => ({ id, token, name, avatar, ...(crest ? { crest } : {}), ...(frame ? { frame } : {}), ...(figure ? { figure } : {}), awayByDisconnect, disconnectedAt, ...(nameFixed ? { nameFixed } : {}), ...(join ? { join, ...(joinAt !== undefined ? { joinAt } : {}) } : {}), ...(declinedUntil !== undefined ? { declinedUntil } : {}), ...(joinedAt !== undefined ? { joinedAt } : {}) })),
+      ...(this.tavernReports.snapshot(this.deps.now()).length > 0 ? { hiddenUntil: this.tavernReports.snapshot(this.deps.now()) } : {}),
       kicked: [...this.kicked],
       nextMember: this.nextMember,
       lastVersion: this.lastVersion,
@@ -889,10 +1097,20 @@ export class Room {
       ...(this.voiceMuted.size > 0 ? { voiceMuted: [...this.voiceMuted] } : {}),
       ...(this.tavern ? { tavern: true as const } : {}),
       ...(this.dorf ? { dorf: true as const } : {}),
+      ...(this.tableRoom ? { table: true as const } : {}),
+      ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}),
       ...(this.worldRoom ? { world: true as const } : {}),
       ...(this.hub ? { hub: this.hub } : {}),
-      ...(this.worldRoom && (this.worldDeltas.size > 0 || this.worldSeed !== null || !this.worldAllowGuests)
-        ? { worldState: { seed: this.worldSeed, allowGuests: this.worldAllowGuests, deltas: [...this.worldDeltas.values()] } }
+      ...(this.worldRoom && (this.worldChunks.size > 0 || this.worldKisten.size > 0 || this.worldSeed !== null || !this.worldAllowGuests)
+        ? {
+            worldState: {
+              seed: this.worldSeed,
+              allowGuests: this.worldAllowGuests,
+              ...(this.worldGen === 2 ? { gen: 2 as const } : {}),
+              ...(this.worldChunks.size > 0 && !this.deps.worldChunksApart ? { chunks: this.worldChunks.toRecord() } : {}),
+              ...(this.worldKisten.size > 0 ? { kisten: Object.fromEntries(this.worldKisten) } : {}),
+            },
+          }
         : {}),
     };
   }
@@ -919,14 +1137,24 @@ export class Room {
     room.voiceReported = snapshot.voiceReported ?? null;
     room.tavern = snapshot.tavern === true;
     room.dorf = snapshot.dorf === true;
+    room.tableRoom = snapshot.table === true;
+    room.klassendorf = snapshot.klassendorf !== undefined && !isPublic;
+    room.quiet = room.klassendorf && snapshot.klassendorf?.quiet === true;
+    room.villageClosed = room.klassendorf && snapshot.klassendorf?.closed === true;
     room.worldRoom = snapshot.world === true;
     room.hub = snapshot.hub ?? null;
     if (snapshot.worldState) {
       room.worldSeed = snapshot.worldState.seed;
+      room.worldGen = snapshot.worldState.gen === 2 ? 2 : null;
       room.worldAllowGuests = snapshot.worldState.allowGuests;
-      for (const d of snapshot.worldState.deltas) room.worldDeltas.set(`${d[0]},${d[1]},${d[2]},${d[3]}`, d);
+      room.restoreWorldState(snapshot.worldState);
+      for (const [key, c] of Object.entries(snapshot.worldState.kisten ?? {})) {
+        const clean = worldKisteContainer({ containers: { [WORLD_KISTE_CONTAINER]: c } });
+        if (clean && room.worldKisten.size < WORLD_KISTEN_MAX && /^-?\d+,\d+,-?\d+$/.test(key)) room.worldKisten.set(key, clean);
+      }
     }
     room.voiceMuted = new Set(snapshot.voiceMuted ?? []);
+    room.tavernReports.restoreHidden(snapshot.hiddenUntil ?? []);
     const now = deps.now();
     for (const m of snapshot.members) {
       // Wer schon vorher weg war, behält seinen Zeitpunkt – sonst begänne die Frist bei jedem
@@ -959,14 +1187,26 @@ export class Room {
       return this.deps.close(connectionId);
     }
     if (this.connections.get(connectionId)) return this.error(connectionId, 'notAllowed', 'Diese Verbindung gehört schon zu einem Mitglied.');
-    if (!this.displays.has(connectionId) && this.displays.size >= MAX_DISPLAYS) {
-      this.error(connectionId, 'roomFull', 'Es sind schon genug Tisch-Bildschirme verbunden.');
+    // Wer entfernt wurde, kommt auch nicht als Bildschirm wieder herein (SRV-B-04).
+    if (message.token && this.kicked.has(message.token)) {
+      this.deps.send(connectionId, { type: 'kicked' });
       return this.deps.close(connectionId);
+    }
+    // Mit dem Token eines Mitglieds (Beamer-Fenster aus demselben Browser) darf der Bildschirm für es Lobby-Arbeit tun.
+    const leader = message.token ? this.tokens.get(message.token) : undefined;
+    if (!this.displays.has(connectionId) && this.displays.size >= MAX_DISPLAYS) {
+      // Das Fenster eines Mitglieds geht vor: Fremde Bildschirme ohne Kennung sollen den Beamer nicht aussperren (SRV-B-04).
+      const anonymous = leader ? [...this.displays].find((id) => !this.displayLeaders.has(id)) : undefined;
+      if (anonymous === undefined) {
+        this.error(connectionId, 'roomFull', 'Es sind schon genug Tisch-Bildschirme verbunden.');
+        return this.deps.close(connectionId);
+      }
+      this.error(anonymous, 'roomFull', 'Ein anderer Tisch-Bildschirm hat übernommen.');
+      this.deps.close(anonymous);
+      this.disconnect(anonymous);
     }
     this.displays.add(connectionId);
     this.protocols.set(connectionId, message.protocol);
-    // Mit dem Token eines Mitglieds (Beamer-Fenster aus demselben Browser) darf der Bildschirm für es Lobby-Arbeit tun.
-    const leader = message.token && !this.kicked.has(message.token) ? this.tokens.get(message.token) : undefined;
     if (leader) this.displayLeaders.set(connectionId, leader);
     else this.displayLeaders.delete(connectionId);
     this.deps.send(connectionId, { type: 'welcome', protocol: PROTOCOL_VERSION, you: DISPLAY_MEMBER, serverNow: this.deps.now(), ...(leader ? { leader } : {}) });
@@ -987,6 +1227,11 @@ export class Room {
     }
     const name = cleanName(message.name);
     if (!name) return this.error(connectionId, 'badName', 'Bitte einen anderen Spitznamen wählen.');
+    // Klassendorf (D5 #1906): geschlossen, kommt niemand Neues herein.
+    if (this.villageClosed && !this.tokens.has(message.token)) {
+      this.error(connectionId, 'notAllowed', 'Das Klassendorf ist geschlossen.');
+      return this.deps.close(connectionId);
+    }
 
     // Anklopfen (#1120): Neue in privaten Räumen warten auf die Raumleitung; Bekannte kommen direkt wieder herein.
     if (message.knock && !this.tokens.has(message.token) && this.mustKnock()) return this.addKnock(connectionId, message, name);
@@ -997,7 +1242,7 @@ export class Room {
     let member = this.members.get(this.tokens.get(message.token) ?? '');
     if (!member) {
       const matchSeat = this.match ? this.match.config.tokens.indexOf(message.token) : -1;
-      if (this.members.size >= this.capacity() && matchSeat < 0) {
+      if (matchSeat < 0 && this.members.size >= this.capacity() && !this.evictAbsent()) {
         this.error(connectionId, 'roomFull', 'Der Raum ist voll.');
         return this.deps.close(connectionId);
       }
@@ -1006,7 +1251,7 @@ export class Room {
         id,
         token: message.token,
         // Taverne: Fantasiename statt eigenem Namen (#916).
-        name: this.strangers ? tavernName(cleanAvatar(message.avatar), id) : name,
+        name: this.fantasyNames ? tavernName(cleanAvatar(message.avatar), id) : name,
         avatar: cleanAvatar(message.avatar),
         ...crestField(message.crest),
         ...frameField(message.frame),
@@ -1016,6 +1261,7 @@ export class Room {
         awayByDisconnect: false,
         nameFixed: false,
         recentSignals: [],
+        joinedAt: this.deps.now(),
       };
       this.members.set(member.id, member);
       this.tokens.set(member.token, member.id);
@@ -1029,12 +1275,16 @@ export class Room {
       }
     } else if (this.mayRename(member)) {
       // Beim Wiederkommen gilt der Name aus dem Profil – außer die Raumleitung hat ihn festgelegt.
-      member.name = this.strangers ? tavernName(cleanAvatar(message.avatar), member.id) : name;
+      member.name = this.fantasyNames ? tavernName(cleanAvatar(message.avatar), member.id) : name;
       member.avatar = cleanAvatar(message.avatar);
       setCrest(member, message.crest);
       setFrame(member, message.frame);
       setFigure(member, message.figure);
       this.syncSeatName(member);
+    }
+    if (member.connections.size >= MAX_CONNECTIONS_PER_MEMBER) {
+      this.error(connectionId, 'roomFull', 'Zu viele offene Fenster mit diesem Gerät – bitte alte schließen.');
+      return this.deps.close(connectionId);
     }
     this.connections.set(connectionId, member.id);
     this.protocols.set(connectionId, message.protocol);
@@ -1057,22 +1307,66 @@ export class Room {
 
   private handle(connectionId: string, member: Member, message: ClientMessage): void {
     const isHost = member.id === this.hostId;
-    const deny = () => this.error(connectionId, 'notAllowed', 'Das ist gerade nicht möglich.');
+    const deny = () => this.reject(connectionId, 'notAllowed', 'Das ist gerade nicht möglich.');
     if (this.strangers) {
       // Öffentliche Taverne (#916), öffentliches Dorf (#1837): niemand hat Rechte über andere Fremde; Melden statt Entfernen.
       if (message.type === 'kick' || message.type === 'renameMember' || message.type === 'setNamesLocked' || message.type === 'setPublic') return deny();
+      // Audit SRV-B-11: Auch die erste Person (Raumleitung) greift nicht in fremde Plätze oder Anfragen ein.
+      if (message.type === 'unseat' || message.type === 'placeMember' || message.type === 'answerJoin' || message.type === 'acceptAllJoins' || message.type === 'fillSeats') return deny();
+      if (message.type === 'setSeat') {
+        const taken = this.lobby.seats[message.index];
+        if (taken?.kind === 'human' && taken.memberId !== null) return deny();
+      }
+      if (message.type === 'setSeatCount' && this.lobby.seats.slice(message.count).some((s) => s.kind === 'human' && s.memberId !== null && s.memberId !== member.id)) return deny();
+      if (message.type === 'toLobby' && this.phase === 'playing' && (this.game?.seatMembers ?? []).some((id) => id !== null && id !== member.id)) return deny();
       if (message.type === 'reportMember') {
         const target = this.members.get(message.member);
         if (!target || target.id === member.id) return deny();
-        if (this.tavernReports.report(member.id, target.id, this.deps.now())) this.broadcastRoom();
+        if (this.mayReport(member) && this.tavernReports.report(member.id, target.id, this.deps.now())) this.broadcastRoom();
         return;
       }
       if ((message.type === 'react' || message.type === 'say') && this.tavernReports.hiddenUntil(member.id, this.deps.now()) !== null) return;
+    } else if (this.tableRoom && (message.type === 'renameMember' || message.type === 'setNamesLocked' || message.type === 'setPublic')) {
+      // Tisch-Raum am Dorf (D2 #1896): Namen bleiben Fantasienamen, die Raumleitung legt keine eigenen fest; der Raum bleibt öffentlich.
+      return deny();
     } else if (message.type === 'reportMember') {
       // Welt-Räume (#1869): gleiche Regel wie in der Taverne, zwei Meldende blenden eine Person zehn Minuten aus.
       const target = this.members.get(message.member);
       if (!this.worldRoom || !target || target.id === member.id) return deny();
-      if (this.tavernReports.report(member.id, target.id, this.deps.now())) this.broadcastRoom();
+      if (this.mayReport(member) && this.tavernReports.report(member.id, target.id, this.deps.now())) {
+        // Gemeldete Personen sind auch stumm (#1873), bis die Raumleitung sie freigibt (wie `reportVoice`); gespeichert wird nur, wer stumm ist.
+        if (this.isVoiceMember(target) && !this.voiceOff()) {
+          this.voiceMuted.add(target.id);
+          for (const connection of target.connections) if (this.voiceConnections.delete(connection)) this.reportFlags(connection);
+          this.deps.changed?.();
+        }
+        this.broadcastRoom();
+      }
+      return;
+    }
+    if (message.type === 'setQuiet' || message.type === 'closeVillage') {
+      // Klassendorf (D5 #1906): nur die Raumleitung (die Lehrkraft, die das Dorf geöffnet hat).
+      if (!this.klassendorf || !isHost) return deny();
+      if (message.type === 'setQuiet') {
+        if (this.quiet === message.on) return;
+        this.quiet = message.on;
+        this.broadcastRoom();
+        this.deps.changed?.();
+        return;
+      }
+      this.villageClosed = true;
+      for (const other of [...this.members.values()]) {
+        if (other.id === member.id) continue;
+        this.kicked.add(other.token);
+        for (const connection of other.connections) {
+          this.deps.send(connection, { type: 'kicked' });
+          this.deps.close(connection);
+          this.connections.delete(connection);
+        }
+        this.removeMember(other);
+      }
+      this.broadcastRoom();
+      this.deps.changed?.();
       return;
     }
     if (message.type === 'gather') {
@@ -1098,11 +1392,11 @@ export class Room {
     }
     switch (message.type) {
       case 'setName': {
-        if (!this.mayRename(member)) return this.error(connectionId, 'notAllowed', 'Die Spielleitung hat die Namen festgelegt.');
+        if (!this.mayRename(member)) return this.reject(connectionId, 'notAllowed', 'Die Spielleitung hat die Namen festgelegt.');
         const name = cleanName(message.name);
-        if (!name) return this.error(connectionId, 'badName', 'Bitte einen anderen Spitznamen wählen.');
+        if (!name) return this.reject(connectionId, 'badName', 'Bitte einen anderen Spitznamen wählen.');
         member.avatar = cleanAvatar(message.avatar);
-        member.name = this.strangers ? tavernName(member.avatar, member.id) : name;
+        member.name = this.fantasyNames ? tavernName(member.avatar, member.id) : name;
         setCrest(member, message.crest);
         setFrame(member, message.frame);
         setFigure(member, message.figure);
@@ -1322,9 +1616,20 @@ export class Room {
         const target = this.members.get(message.memberId);
         if (!isHost || !target || target.id === member.id) return deny();
         this.kicked.add(target.token);
+        // Die Liste steht im Schnappschuss: nur die jüngsten Entfernten merken (SRV-B-20).
+        while (this.kicked.size > KICKED_MAX) this.kicked.delete(this.kicked.values().next().value as string);
         for (const connection of target.connections) {
           this.deps.send(connection, { type: 'kicked' });
           this.deps.close(connection);
+          this.connections.delete(connection);
+        }
+        // Auch Tisch-Bildschirme, die mit der Kennung des Entfernten angemeldet sind (SRV-B-04).
+        for (const [connection, leader] of [...this.displayLeaders]) {
+          if (leader !== target.id) continue;
+          this.deps.send(connection, { type: 'kicked' });
+          this.deps.close(connection);
+          this.displays.delete(connection);
+          this.displayLeaders.delete(connection);
           this.connections.delete(connection);
         }
         return this.removeMember(target);
@@ -1353,8 +1658,8 @@ export class Room {
         if (this.seatOf(member.id) !== null || this.lobby.seats.some((s) => s.kind === 'human' && s.memberId === member.id)) return deny();
         if (!this.joinOffered()) return deny();
         if (member.join) return;
-        if ((member.declinedUntil ?? 0) > this.deps.now()) return this.error(connectionId, 'notAllowed', 'Bitte warte einen Moment, bevor du noch einmal fragst.');
-        if ([...this.members.values()].filter((m) => m.join).length >= MAX_JOIN_QUEUE) return this.error(connectionId, 'notAllowed', 'Es warten schon genug Anfragen.');
+        if ((member.declinedUntil ?? 0) > this.deps.now()) return this.reject(connectionId, 'notAllowed', 'Bitte warte einen Moment, bevor du noch einmal fragst.');
+        if ([...this.members.values()].filter((m) => m.join).length >= MAX_JOIN_QUEUE) return this.reject(connectionId, 'notAllowed', 'Es warten schon genug Anfragen.');
         member.join = 'asking';
         member.joinAt = this.deps.now();
         return this.broadcastRoom();
@@ -1398,16 +1703,16 @@ export class Room {
         const seat = this.seatOf(member.id);
         const session = this.game?.session;
         if (!session || seat === null) return deny();
-        if (this.game?.takeBack?.pending) return this.error(connectionId, 'notAllowed', 'Erst wird über das Zurücknehmen abgestimmt.');
+        if (this.game?.takeBack?.pending) return this.reject(connectionId, 'notAllowed', 'Erst wird über das Zurücknehmen abgestimmt.');
         if (message.version !== this.gameVersion() && !this.stillValid(seat, message.version)) {
-          this.error(connectionId, 'staleMove', 'Der Spielstand hat sich inzwischen geändert.');
+          this.reject(connectionId, 'staleMove', 'Der Spielstand hat sich inzwischen geändert.');
           return this.sendGame(connectionId, []);
         }
         if (!session.submit(seat, message.move)) {
           // Mit älterer Version angenommen, aber jetzt nicht mehr möglich: Jemand anderes war schneller
           // (z. B. bei Ligretto auf denselben Stapel) – das ist kein Fehler des Spielers.
-          if (message.version !== this.gameVersion()) return this.error(connectionId, 'tooLate', 'Zu spät – jemand war schneller.');
-          return this.error(connectionId, 'illegalMove', 'Dieser Zug ist nicht erlaubt.');
+          if (message.version !== this.gameVersion()) return this.reject(connectionId, 'tooLate', 'Zu spät – jemand war schneller.');
+          return this.reject(connectionId, 'illegalMove', 'Dieser Zug ist nicht erlaubt.');
         }
         return;
       }
@@ -1424,6 +1729,7 @@ export class Room {
       }
       case 'react':
       case 'say': {
+        if (this.quiet && !isHost) return;
         const allowed: readonly string[] = message.type === 'react' ? REACTIONS : PHRASES;
         const value = message.type === 'react' ? message.emoji : message.phrase;
         const now = this.deps.now();
@@ -1490,16 +1796,32 @@ export class Room {
       return;
     }
     if (this.phase !== 'playing') return;
+    // Nur Plätze, die noch aufgeben können (SRV-B-05): Wer am Tisch schon ausgeschieden ist, bleibt sonst
+    // ewig „fällig“ und der Wecker liefe im Dauertakt. Sind mehrere weg, scheidet zuerst aus, wer zuerst
+    // gegangen ist (SRV-B-18) – nicht, wer zufällig früher beigetreten war.
+    for (const { member, seat } of this.awayMatchSeats(now)) {
+      const session = this.game?.session;
+      if (this.phase !== 'playing' || !session?.canResign(seat)) continue;
+      // Wer in einer Serie wegbleibt, verliert die ganze Begegnung.
+      const side = this.match!.config.tokens.indexOf(member.token);
+      if (this.match!.series && (side === 0 || side === 1)) forfeitSeries(this.match!.series, side);
+      session.resign(seat);
+    }
+  }
+
+  /** Getrennte Mitglieder einer laufenden Turnierpartie, die noch aufgeben können, früheste zuerst. */
+  private awayMatchSeats(now: number | null): { member: Member; seat: SeatId }[] {
+    const session = this.game?.session;
+    if (!session) return [];
+    const away: { member: Member; seat: SeatId; since: number }[] = [];
     for (const member of this.members.values()) {
       const seat = this.seatOf(member.id);
-      if (seat !== null && member.disconnectedAt !== null && now - member.disconnectedAt >= MATCH_AWAY_MS) {
-        // Wer in einer Serie wegbleibt, verliert die ganze Begegnung.
-        const side = this.match!.config.tokens.indexOf(member.token);
-        if (this.match!.series && (side === 0 || side === 1)) forfeitSeries(this.match!.series, side);
-        this.game?.session.resign(seat);
-        break;
-      }
+      const since = member.disconnectedAt;
+      if (seat === null || since === null || !session.canResign(seat)) continue;
+      if (now !== null && now - since < MATCH_AWAY_MS) continue;
+      away.push({ member, seat, since });
     }
+    return away.sort((a, b) => a.since - b.since);
   }
 
   // -------------------------------------------------------------------------
@@ -1787,6 +2109,7 @@ export class Room {
     this.members.delete(member.id);
     this.encounters = { ...this.encounters, requests: this.encounters.requests.filter((r) => r.from !== member.id && r.to !== member.id) };
     this.worldPositions.delete(member.id);
+    this.worldLimits.delete(member.id);
     this.voiceMuted.delete(member.id);
     this.tavernReports.forget(member.id);
     this.tokens.delete(member.token);
@@ -2152,7 +2475,7 @@ export class Room {
     const match = this.match
       ? { tournament: this.match.config.tournament, label: this.match.config.label, noShow: this.match.noShow !== null, ...(series ? { series: { bestOf: series.bestOf, score: this.seriesScoreBySeat(series), next: series.nextAt, done: series.winner !== undefined } } : {}) }
       : undefined;
-    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
+    return { type: 'room', code: this.code, phase: this.phase, hostId: this.hostId, members, lobby: { ...this.lobby, options: publicOptions(this.lobbyModule(), this.lobby.options) }, ...(this.displays.size > 0 ? { displays: this.displays.size } : {}), ...(this.startsAt !== null && this.phase === 'lobby' ? { startsAt: this.startsAt } : {}), ...(!this.match && this.isCorrespondence() ? { correspondence: true as const } : {}), ...(match ? { match } : {}), ...(this.voiceOff() ? { voiceOff: this.voiceOff()! } : {}), ...(this.tavern ? { tavern: true as const } : {}), ...(this.dorf ? { dorf: true as const } : {}), ...(this.klassendorf ? { klassendorf: { ...(this.quiet ? { quiet: true as const } : {}), ...(this.villageClosed ? { closed: true as const } : {}) } } : {}), ...(this.worldRoom ? { world: true as const } : {}), ...(this.knocks.size > 0 ? { knocks: [...this.knocks].map(([id, k]) => ({ id, name: k.name, avatar: k.avatar })) } : {}) };
   }
 
   /** Muss ein Neuer anklopfen (#1120)? Nur in privaten Räumen mit Raumleitung, nicht in Taverne und Turnierpartien. */
@@ -2270,8 +2593,9 @@ export class Room {
     const voting = Boolean(this.game!.takeBack?.pending);
     const clocks = seats.map((_, i) => session.clock(i));
     const allMoves = seat !== null && !session.isAway(seat) && !voting ? session.legalMoves(seat) : [];
-    // Ab Protokoll 2 ohne Verratenes (z. B. das richtige Symbol bei „Fix gefunden!“); ältere Clients bekommen die Liste wie bisher.
-    const legalMoves = protocol >= 2 && module.redactMove ? allMoves.map((m) => module.redactMove!(m)) : allMoves;
+    // Ohne Verratenes (z. B. das richtige Symbol bei „Fix gefunden!“) – auch für Clients mit Protokoll 1 (SRV-B-07):
+    // Die Version wählt der Client selbst, sonst ließe sich die Lösung mit `protocol: 1` abholen.
+    const legalMoves = module.redactMove ? allMoves.map((m) => module.redactMove!(m)) : allMoves;
     const view = session.view(viewer);
     // Zugtexte nur aus der eigenen Sicht (#335), damit sie nichts Verdecktes verraten.
     const labels = legalMoves.length > 0 ? describeMoves(module, view, legalMoves) : null;
@@ -2304,15 +2628,30 @@ export class Room {
     };
   }
 
-  /** Nach Partieende dürfen alle im Raum Seed und Zugliste kennen (#99); vorher nie. */
+  /**
+   * Nach Partieende dürfen alle im Raum Seed und Zugliste kennen (#99); vorher nie. Geheime Optionen (`redact`, z. B. Lernstoff
+   * mit Lösungen) gehen auch dann nicht hinaus (SRV-B-01): Mit verkürzten Optionen ließe sich die Partie nicht nachspielen,
+   * deshalb gibt es für solche Partien kein Nachspielen.
+   */
   private replayFor(session: LocalSession): ReplayData | null {
     if (!session.result) return null;
     const data = session.replayData();
-    return data && data.log.length <= REPLAY_MAX_STEPS ? data : null;
+    if (!data || data.log.length > REPLAY_MAX_STEPS) return null;
+    if (!sameValue(publicOptions(this.game!.module, data.options), data.options)) return null;
+    return data;
   }
 
   private error(connectionId: string, code: ErrorCode, message: string): void {
     this.deps.send(connectionId, { type: 'error', code, message });
+  }
+
+  /**
+   * Abweisung einer Nachricht, bevor sie etwas geändert hat (SRV-B-02): `receive` speichert danach
+   * nicht. Nur dort verwenden, wo vor der Antwort nichts am Raum verändert wurde.
+   */
+  private reject(connectionId: string, code: ErrorCode, message: string): void {
+    this.rejected = true;
+    this.error(connectionId, code, message);
   }
 
   /** Ist das Mitglied gerade mit mindestens einer Brille da? */
@@ -2337,8 +2676,10 @@ export class Room {
   }
 
   /** Warum der Sprachchat gerade nicht geht – oder null. */
-  private voiceOff(): 'public' | 'closed' | 'reported' | null {
+  private voiceOff(): 'public' | 'closed' | 'reported' | 'feature' | null {
     if (this.lobby.isPublic) return 'public';
+    if (this.klassendorf) return 'closed';
+    if (this.worldRoom && this.deps.worldVoice !== true) return 'feature';
     if (!this.lobby.voice) return 'closed';
     return this.voiceReported === this.rounds ? 'reported' : null;
   }
@@ -2381,7 +2722,7 @@ export class Room {
       const set = message.type === 'xr' ? this.xrConnections : this.voiceConnections;
       if (message.type === 'voice' && message.on && this.voiceOff()) {
         const why = this.voiceOff();
-        return this.error(connectionId, 'notAllowed', why === 'public' ? 'Sprachchat gibt es nur in privaten Räumen.' : why === 'closed' ? 'Die Raumleitung hat den Sprachchat nicht eingeschaltet.' : 'Der Sprachchat ist für diese Runde abgeschaltet.');
+        return this.error(connectionId, 'notAllowed', why === 'public' ? 'Sprachchat gibt es nur in privaten Räumen.' : why === 'feature' ? 'Sprache in Welten ist noch nicht freigeschaltet.' : why === 'closed' ? 'Die Raumleitung hat den Sprachchat nicht eingeschaltet.' : 'Der Sprachchat ist für diese Runde abgeschaltet.');
       }
       if (message.type === 'voice' && message.on && this.voiceMuted.has(member.id)) {
         return this.error(connectionId, 'notAllowed', 'Du wurdest gemeldet und bist stumm, bis die Raumleitung dich freigibt.');
@@ -2395,9 +2736,11 @@ export class Room {
       return;
     }
     if (message.type === 'setVoice') {
+      if (this.klassendorf) return this.error(connectionId, 'notAllowed', 'Im Klassendorf gibt es keinen Sprachchat.');
       // Nur die Raumleitung erlaubt Sprache für ihren privaten Raum (Entscheidung vom 16.11.2026, keine Altersabfrage).
       if (member.id !== this.hostId) return this.error(connectionId, 'notAllowed', 'Das darf nur die Raumleitung.');
       if (message.allowed && this.lobby.isPublic) return this.error(connectionId, 'notAllowed', 'Sprachchat gibt es nur in privaten Räumen.');
+      if (message.allowed && this.voiceOff() === 'feature') return this.error(connectionId, 'notAllowed', 'Sprache in Welten ist noch nicht freigeschaltet.');
       if ((this.lobby.voice ?? false) === message.allowed) return;
       if (message.allowed) this.lobby.voice = true;
       else {
@@ -2453,7 +2796,10 @@ export class Room {
     limits.rtc.push(now);
     const target = this.members.get(message.to);
     if (!target || target.id === member.id) return;
-    for (const connection of target.connections) if (this.isRtcConnection(connection)) this.deps.send(connection, { type: 'rtc', from: member.id, signal: message.signal });
+    // Öffentliche Räume und Taverne: nur Umweg-Kandidaten, nie Host-/srflx-Adressen von Kindern (Audit SRV-B-16). Private Räume bleiben unverändert.
+    const signal = this.lobby.isPublic || this.strangers ? relayOnlySignal(message.signal) : message.signal;
+    if (!signal) return;
+    for (const connection of target.connections) if (this.isRtcConnection(connection)) this.deps.send(connection, { type: 'rtc', from: member.id, signal });
   }
 
   /**
@@ -2480,8 +2826,9 @@ export class Room {
     if (!this.worldConnections.has(connectionId)) return;
     const now = this.deps.now();
     if (this.moderated() && this.tavernReports.hiddenUntil(member.id, now) !== null) return;
-    const limits = this.worldLimits.get(connectionId) ?? { pose: -WORLD_POSE_INTERVAL_MS, farAt: -WORLD_FAR_POSE_INTERVAL_MS, events: [] };
-    this.worldLimits.set(connectionId, limits);
+    if (message.type === 'worldEvent' && this.worldRoom && this.answerWorldChunks(connectionId, member, message.payload, now)) return;
+    const limits = this.worldLimits.get(member.id) ?? { pose: -WORLD_POSE_INTERVAL_MS, farAt: -WORLD_FAR_POSE_INTERVAL_MS, events: [] };
+    this.worldLimits.set(member.id, limits);
     if (message.type === 'worldPose') {
       if (now - limits.pose < WORLD_POSE_INTERVAL_MS) return;
       limits.pose = now;
@@ -2497,11 +2844,27 @@ export class Room {
       }
       return;
     }
-    limits.events = limits.events.filter((t) => now - t < 1000);
-    if (limits.events.length >= WORLD_EVENTS_PER_SECOND) return;
-    limits.events.push(now);
+    const bauCost = worldBauCost(message.payload);
+    if (bauCost > 0) {
+      // Bau-Stapel zählen in Blöcken (WA-N): Eimer mit Spitze, füllt sich mit `WORLD_BLOCKS_PER_SECOND`.
+      const bucket = (limits.blocks ??= { tokens: WORLD_BLOCKS_BURST, at: now });
+      bucket.tokens = Math.min(WORLD_BLOCKS_BURST, bucket.tokens + ((now - bucket.at) / 1000) * WORLD_BLOCKS_PER_SECOND);
+      bucket.at = now;
+      if (bucket.tokens < bauCost) return;
+      bucket.tokens -= bauCost;
+    } else {
+      limits.events = limits.events.filter((t) => now - t < 1000);
+      if (limits.events.length >= WORLD_EVENTS_PER_SECOND) return;
+      limits.events.push(now);
+    }
+    // Auch in gewöhnlichen Räumen mit eingeschalteter Welt: Form, Zurücksetzen und Bauen prüfen (SRV-B-19).
+    if (!this.worldRoom && this.deps.worldChecks !== false) {
+      if (!worldEventAllowed(message.payload, member.id, this.hostId, this.worldAllowGuests, message.to !== undefined)) return;
+    }
     if (this.worldRoom && this.deps.worldChecks !== false) {
       if (!worldEventAllowed(message.payload, member.id, this.hostId, this.worldAllowGuests, message.to !== undefined)) return;
+      // „Ruhe bitte“ (Klassendorf D5 #1906): Schnellsätze, Emotes und Gesten der anderen entfallen, nur die Leitung bleibt hörbar.
+      if (this.quiet && member.id !== this.hostId && (/"type":"(phrase|emote)"/.test(message.payload) || socialKindOf(message.payload))) return;
       if (message.payload.includes('"push"') && /"t":"push"/.test(message.payload)) {
         if (limits.pushAt !== undefined && now - limits.pushAt < WORLD_PUSH_MIN_INTERVAL_MS) return;
         limits.pushAt = now;
@@ -2520,7 +2883,7 @@ export class Room {
         if (radius !== null && message.to !== undefined && !inSocialRange(this.worldPositions.get(member.id), this.worldPositions.get(message.to), radius)) return;
       }
       this.noteWorldRights(message.payload, member.id);
-      this.noteWorldState(message.payload, now);
+      this.noteWorldState(message.payload, now, (payload) => this.deps.send(connectionId, { type: 'worldEvent', from: member.id, payload }));
     }
     if (message.to !== undefined) {
       const target = this.members.get(message.to);
@@ -2564,7 +2927,7 @@ export class Room {
    */
   private worldPoseplausible(member: Member, packet: string, limits: { motion?: WorldMotionTracker }, connectionId: string, now: number): boolean {
     const motion = worldPoseMotion(packet);
-    if (!motion) return true;
+    if (!motion) return false; // unlesbar oder zu kurz: verwerfen (SRV-B-13)
     const tracker = (limits.motion ??= new WorldMotionTracker());
     const verdict = tracker.check(motion.pos, motion.flags, now);
     if (verdict.ok) return true;
@@ -2575,9 +2938,9 @@ export class Room {
   }
 
   /** Hält Block-Änderungen und Startwert der Welt im Raum fest (#1672); gespeichert höchstens alle `WORLD_STATE_SAVE_MS`. */
-  private noteWorldState(payload: string, now: number): void {
+  private noteWorldState(payload: string, now: number, notify?: (payload: string) => void): void {
     if (this.deps.worldState === false || !payload.includes('"e"')) return;
-    let p: { type?: unknown; seed?: unknown; delta?: unknown } | undefined;
+    let p: { type?: unknown; seed?: unknown; gen?: unknown; delta?: unknown; deltas?: unknown; pos?: unknown; sync?: unknown } | undefined;
     try {
       const wire = JSON.parse(payload) as { k?: unknown; p?: typeof p };
       p = wire.k === 'e' ? wire.p : undefined;
@@ -2587,16 +2950,23 @@ export class Room {
     if (!p) return;
     if (p.type === 'reset' && typeof p.seed === 'string') {
       this.worldSeed = p.seed;
-      this.worldDeltas.clear();
-    } else if (p.type === 'delta' && Array.isArray(p.delta)) {
-      const d = p.delta as number[];
-      const key = `${d[0]},${d[1]},${d[2]},${d[3]}`;
-      this.worldDeltas.delete(key);
-      this.worldDeltas.set(key, [d[0]!, d[1]!, d[2]!, d[3]!, d[4]!]);
-      if (this.worldDeltas.size > WORLD_STATE_MAX_DELTAS) {
-        const oldest = this.worldDeltas.keys().next().value;
-        if (oldest !== undefined) this.worldDeltas.delete(oldest);
-      }
+      this.worldGen = p.gen === 2 ? 2 : null;
+      // Neue Welt: besuchte Orte und letzte Lage gelten nicht mehr (SRV-B-13).
+      for (const limits of this.worldLimits.values()) limits.motion?.reset();
+      this.worldChunks.clear();
+      this.worldKisten.clear();
+    } else if (p.type === 'kiste' && p.pos !== undefined) {
+      // Kiste als Block (#1843): den bestätigten Stand der Raumleitung festhalten (leer = Eintrag entfällt).
+      const key = worldKistePos(p.pos);
+      const c = worldKisteContainer((p.sync as { state?: unknown } | null)?.state);
+      if (key === null || !c) return;
+      if (c.slots.every((s) => s === null)) this.worldKisten.delete(key);
+      else if (this.worldKisten.has(key) || this.worldKisten.size < WORLD_KISTEN_MAX) this.worldKisten.set(key, c);
+      else return;
+    } else if ((p.type === 'delta' && Array.isArray(p.delta)) || (p.type === 'bau' && Array.isArray(p.deltas))) {
+      // Je Chunk festhalten (WA-I1): kein stilles Verwerfen; über `WORLD_CHUNKS_MAX` hinaus ein ruhiger Hinweis.
+      const notice = this.worldChunks.apply(p.type === 'bau' ? (p.deltas as number[][]) : [p.delta as number[]]);
+      if (notice) notify?.(worldChunkNoticePayload(notice));
     } else if (p.type !== 'setRights') return;
     this.worldDirty = true;
     if (now - this.worldSavedAt >= WORLD_STATE_SAVE_MS) {
@@ -2616,14 +2986,60 @@ export class Room {
     if (!hostId || hostId === member.id) return;
     const host = this.members.get(hostId);
     if (host && [...host.connections].some((c) => this.worldConnections.has(c))) return;
-    if (this.worldSeed === null && this.worldDeltas.size === 0 && this.worldAllowGuests) return;
+    if (this.worldSeed === null && this.worldChunks.size === 0 && this.worldKisten.size === 0 && this.worldAllowGuests) return;
     let seq = 1;
     const send = (p: Record<string, unknown>) =>
       this.deps.send(connectionId, { type: 'worldEvent', from: hostId, payload: JSON.stringify({ k: 'e', s: seq++, p }) });
-    if (this.worldSeed !== null) send({ type: 'reset', seed: this.worldSeed, by: hostId });
+    // Landschaften (3.F): mit Generator-Version und Blockformat 3, damit ältere Stände neu laden statt abzuweichen.
+    if (this.worldSeed !== null) send({ type: 'reset', seed: this.worldSeed, by: hostId, ...(this.worldGen === 2 ? { gen: 2, v: 3 } : {}) });
     if (!this.worldAllowGuests) send({ type: 'setRights', allowGuestsBuild: false, by: hostId });
-    const all = [...this.worldDeltas.values()];
+    // Alte Stapel für Clients ohne Chunk-Anfrage, die nächsten Änderungen zuerst; neue Clients fragen je Chunk (WA-I1).
+    const all = this.worldChunks.nearestDeltas(this.worldPositions.get(member.id) ?? null, WORLD_STATE_MAX_DELTAS);
     for (let i = 0; i < all.length; i += WORLD_STATE_BATCH) send({ type: 'deltas', deltas: all.slice(i, i + WORLD_STATE_BATCH), by: hostId });
+    // Kisten als Blöcke (#1843): der letzte Stand je Ort, im Namen der Raumleitung.
+    for (const [key, c] of this.worldKisten) {
+      const [x, y, z] = key.split(',').map(Number);
+      send({ type: 'kiste', pos: [x, y, z], sync: { state: { containers: { [WORLD_KISTE_CONTAINER]: c }, seen: {}, acks: {} } }, by: hostId });
+    }
+  }
+
+  /**
+   * Chunk-Anfragen (WA-I1): `chunk?` beantwortet der Raum selbst – auch wenn die Raumleitung da ist – mit den
+   * genannten Chunks, die nächsten zuerst; `chunk` und `welt-voll` schickt nur der Server (verworfen). `true`, wenn
+   * die Nachricht damit erledigt ist.
+   */
+  private answerWorldChunks(connectionId: string, member: Member, payload: string, now: number): boolean {
+    const msg = worldChunkMessage(payload);
+    if (!msg) return false;
+    if (msg.kind === 'server' || this.deps.worldState === false || msg.keys.length === 0) return true;
+    const bucket = this.worldChunkBuckets.get(member.id) ?? { tokens: Infinity, at: now };
+    this.worldChunkBuckets.set(member.id, bucket);
+    if (!worldChunkRequestTake(bucket, now)) return true;
+    for (const list of this.worldChunks.reply(msg.keys, this.worldPositions.get(member.id) ?? null)) {
+      this.deps.send(connectionId, { type: 'worldEvent', from: member.id, payload: worldChunkReplyPayload(list) });
+    }
+    return true;
+  }
+
+  /** Übernimmt den Weltstand eines Schnappschusses; alte Delta-Listen werden zu Chunk-Abbildern (Migration, WA-I1). */
+  private restoreWorldState(state: NonNullable<RoomSnapshot['worldState']>): void {
+    if (Array.isArray(state.deltas) && state.deltas.length > 0) this.worldChunks.apply(state.deltas, true);
+    for (const [key, runs] of Object.entries(state.chunks ?? {})) this.worldChunks.load(key, runs);
+  }
+
+  /** Adapter mit eigenem Speicher (WA-I1): übernimmt gespeicherte Abbilder (`chunk:<cx>,<cy>,<cz>` → Lauflängen). */
+  restoreWorldChunks(entries: Iterable<[string, unknown]>): void {
+    for (const [key, value] of entries) {
+      const bare = key.startsWith(WORLD_CHUNK_STORAGE_PREFIX) ? key.slice(WORLD_CHUNK_STORAGE_PREFIX.length) : key;
+      this.worldChunks.load(bare, value);
+    }
+  }
+
+  /** Adapter mit eigenem Speicher (WA-I1): seit dem letzten Aufruf geänderte Abbilder unter ihrem Speicherschlüssel (`null` = löschen). */
+  takeWorldChunkWrites(): Map<string, string | null> {
+    const out = new Map<string, string | null>();
+    for (const [key, value] of this.worldChunks.takeWrites()) out.set(WORLD_CHUNK_STORAGE_PREFIX + key, value);
+    return out;
   }
 
   /** Merkt sich, ob der Raumleiter das Mitbauen erlaubt (aus seinem `setRights`). */

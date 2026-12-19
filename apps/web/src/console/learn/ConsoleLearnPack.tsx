@@ -67,7 +67,7 @@ export function ConsoleLearnPack({ source }: { source: string }) {
       />
     );
   return (
-    <ConsoleFrame tab="library">
+    <ConsoleFrame tab="learn">
       <KnsPage title={`${source === OWN ? '📝' : '📦'} ${title}`} subtitle="Karteikasten">
         {learner.notice && <KnsBanner tone="warning">{learner.notice}</KnsBanner>}
         {content}

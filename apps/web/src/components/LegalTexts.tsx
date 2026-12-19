@@ -98,6 +98,11 @@ export function PushPrivacy() {
         Kurzkennung (nicht unter der Kennung selbst) und vergisst es spätestens nach drei Stunden; mit einem Abo bleibt dein Zettel hängen, auch wenn du die Seite schließt,
         bis er nach 30 Minuten (mit Verlängern später) abläuft. Die Meldung nennt weder Namen noch Spielnamen.
       </p>
+      <p>
+        Gegen Missbrauch begrenzt der Spieleserver, wie viele Zettel am Schwarzen Brett von demselben Anschluss stehen können (höchstens fünf). Dafür merkt er sich zu
+        jedem Zettel nur einen gekürzten Hash deiner Absenderadresse, aus dem sich die Adresse nicht zurückrechnen lässt. Der Hash wird mit dem Zettel gespeichert,
+        mit ihm gelöscht (spätestens nach dem Ablauf) und für nichts anderes verwendet.
+      </p>
       <p>Dafür speichert der Spieleserver beim jeweiligen Turnier oder Raum (Rechenzentren in der EU):</p>
       <ul>
         <li>die Adresse („Endpunkt“) des Push-Dienstes deines Browsers und zwei Schlüssel, mit denen die Meldung nur für dein Gerät lesbar verschlüsselt wird,</li>
@@ -297,21 +302,27 @@ export function PrivacyText() {
         „Verbindung lösen“ löschst du beim Server auch Passbild, Dorfstand und noch nicht abgeholtes Lob; einen Briefkasten über die Rettungskarte schalten
         deine Eltern ab. Nach 13 Monaten ohne Zugriff löscht der Server alles von selbst.
       </p>
-      {/* Echtzeit-3D-Welten und serverseitige Weltspeicherung (#1611, #1621, Schalter `welten-speichern`) – Entwurf zur Freigabe durch Cornelius. */}
+      {/* Echtzeit-3D-Welten und serverseitige Weltspeicherung (#1611, #1621, Welt-Plätze #1850, Schalter `welten-speichern`) – Entwurf zur Freigabe durch Cornelius. */}
       <p>
         <strong>Echtzeit-3D-Welten (Gipfelhüpfer, Brezelbach 3D, Klötzchenland):</strong> Alle 3D-Welten laufen im Browser auf deinem Gerät; eigene Dörfer,
         Bauwerke und Bestzeiten werden standardmäßig ausschließlich lokal im Browser gespeichert (localStorage). Spielst du gemeinsam in einem Online-Raum,
         werden Positionen, Figuren und Bau-Änderungen während der laufenden Runde direkt zwischen den Mitspielern (WebRTC) oder als Ausweichweg über den
         Spieleserver ausgetauscht und nach Ende des Raums nicht dauerhaft auf dem Server gespeichert. Erst wenn die optionale Server-Weltspeicherung
-        (Schalter „welten-speichern“) freigeschaltet ist und du eine Welt ausdrücklich auf dem Server sicherst, legt der Spieleserver in der EU den
-        Weltstand ab, damit du ihn auf anderen Geräten öffnen oder teilen kannst; du kannst gespeicherte Welten jederzeit wieder löschen.
+        (Schalter „welten-speichern“) freigeschaltet ist und du eine Welt ausdrücklich auf einem Welt-Platz sicherst, legt der Spieleserver in der EU
+        den Weltstand ab, damit du ihn auf anderen Geräten wieder öffnen kannst: bis zu drei Plätze je Pass oder eine Klassenwelt deiner Klasse.
+        Gespeichert werden nur, welche Welt es ist, ihr Startwert, die geänderten Blöcke und der Inhalt der Kisten, dazu der Zeitpunkt des Sicherns –
+        keine Namen, keine Chat-Nachrichten, kein Verlauf und nicht, wer was gebaut hat. Deine Plätze findet der Server nur über eine Kennung, die dein
+        Browser aus einem zufälligen Geheimnis deines Passes berechnet; Klassenwelten sehen und laden nur Mitglieder der Klasse. Es gibt keine öffentliche
+        Liste fremder Welten. Du kannst einen Platz oder alle deine Server-Welten jederzeit löschen, die Leitung einer Klasse ihre Klassenwelten; wird
+        eine Klasse aufgelöst, sind ihre Welten mit gelöscht. Plätze, die 400 Tage lang niemand öffnet oder sichert, löscht der Server von selbst.
+        Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (das gewünschte Sichern).
       </p>
       <p>
         <strong>PIN oder Passwort (Schloss):</strong> Wenn du deinen Ausweis mit PIN oder Passwort schützt, rechnet dein Browser aus Spielercode und
         PIN bzw. Passwort zwei Werte aus. Die PIN selbst verlässt dein Gerät nie. Der Spieleserver in der EU speichert nur einen Prüfwert, den er mit einem
         geheimen Schlüssel des Betreibers (dem „Pfeffer“, der nicht im Speicher liegt) bildet, einen mit demselben Schlüssel verschlüsselten Zufallsanteil,
         den im Browser verschlüsselten Ausweis und einen Zähler der Fehlversuche mit der Zeit der letzten Sperre. Nach fünf falschen Eingaben muss man
-        warten, nach zehn ist der Ausweis gesperrt, bis die Rettungskarte (Rettungscode) ihn zurücksetzt. Zusätzlich zählt der Server, wie oft von einer
+        warten, ab zehn verdoppelt sich die Wartezeit mit jedem Fehler bis höchstens sieben Tage; die Rettungskarte (Rettungscode) setzt ihn sofort zurück. Zusätzlich zählt der Server, wie oft von einer
         IP-Adresse aus nicht vorhandene Codes oder falsche PINs versucht werden, und speichert diese Adresse höchstens eine Stunde. Das Schloss wird gelöscht,
         wenn es 400 Tage lang nicht abgerufen wurde. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b und f DSGVO (Schutz vor Missbrauch).
       </p>
@@ -390,6 +401,16 @@ export function PrivacyText() {
         Raumleitung sie wieder freigibt. Der Raum merkt sich dafür nur, wer stumm ist, und das nur, solange es den Raum gibt; wer gemeldet hat und was
         gesagt wurde, wird weder gespeichert noch weitergegeben. In öffentlichen Räumen gibt es keinen Sprachchat. Rechtsgrundlage ist Art. 6
         Abs. 1 lit. a DSGVO (deine Einwilligung durch das Einschalten des Mikrofons), die du jederzeit durch Aussteigen widerrufen kannst.
+      </p>
+      {/* Sprache in Welt-Räumen (#1873, Schalter `weltsprache`) – Entwurf zur Freigabe durch Cornelius; der Schalter ist in Produktion aus. */}
+      <p>
+        <strong>Sprache in 3D-Welten (nur nach Freigabe):</strong> In privaten Welt-Räumen (Klötzchenland, Rumpelpfad u. a., nur mit Raumcode) kann die
+        Raumleitung Sprache erlauben, sobald diese Funktion freigeschaltet ist; bis dahin gibt es sie nicht. Du hörst dann nur Figuren in deiner Nähe (etwa 8
+        Blöcke, höchstens 8 Stimmen), und das Mikrofon sendet nur, solange du die Sprechtaste gedrückt hältst. Über dem Kopf der Sprechenden erscheint ein
+        Lautsprecher-Zeichen. Die Stimme läuft direkt zwischen den Geräten, wird nirgends aufgezeichnet oder gespeichert und der Spieleserver speichert nichts
+        davon. In der Personenkarte kannst du jede Person für dich stumm schalten oder melden (gemeldete Personen sind stumm). In öffentlichen Welten, im Dorf
+        und in der Taverne gibt es keine Sprache. Weil wir das Alter nicht prüfen können, ist Sprache auf einem Gerät erst eingeschaltet, wenn Eltern oder die
+        Lehrkraft das unter „Pass, Geräte &amp; Sicherheit“ ausdrücklich erlauben (Standard: aus).
       </p>
 
       <h2>VR-App (vr.spiele.lipponer.de)</h2>

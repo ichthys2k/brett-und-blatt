@@ -9,7 +9,7 @@ import { navigate, useRoute } from '../lib/router';
 import { storage } from '../lib/storage';
 import { CONSOLE_TABS, neighborTab, placeForRoute, type ConsoleTab } from './consoleTabs';
 import { BrezelbachBar } from './BrezelbachBar';
-import { QuickAccess } from './QuickAccess';
+import { SystemMenu } from './SystemMenu';
 import { useKnsLayout } from './useKnsLayout';
 import './console.css';
 import { logoTap } from '../lib/snesEgg';
@@ -60,20 +60,30 @@ function readWorldReturn(): string | null {
   }
 }
 
-/** „Zurück ins Dorf“ über allen Seiten, solange man von einem Dorf-Tisch kam. In der Welt selbst räumt es den Zettel weg. */
+/** Welt-Id aus dem Rückweg (`#/welt/<id>[/<code>]`). */
+function worldIdOf(hash: string): string | null {
+  const m = /^#\/welt\/([^/?]+)/.exec(hash);
+  return m ? decodeURIComponent(m[1]!) : null;
+}
+
+/**
+ * „Zurück ins Dorf“ über allen Seiten, solange man von einem Dorf-Tisch oder durch ein Portal kam (D3 #1897: auch in
+ * den Welten, in die ein Portal führt). Zurück in der Welt des Rückwegs räumt es den Zettel weg.
+ */
 function WorldReturn() {
   const route = useRoute();
   const target = readWorldReturn();
+  const inTargetWorld = route.name === 'world' && target !== null && route.worldId === worldIdOf(target);
   useEffect(() => {
-    if (route.name === 'world') {
+    if (inTargetWorld) {
       try {
         globalThis.sessionStorage?.removeItem(WORLD_RETURN_KEY);
       } catch {
         /* ohne Speicher kein Rückweg */
       }
     }
-  }, [route]);
-  if (!target || route.name === 'world') return null;
+  }, [inTargetWorld]);
+  if (!target || inTargetWorld) return null;
   return (
     <div className="kns-world-return">
       <button
@@ -125,7 +135,7 @@ export function ConsoleFrame({ tab, prompts, children }: { tab: ConsoleTab | nul
   const layout = useKnsLayout();
   const portrait = layout === 'portrait';
   const route = useRoute();
-  const place = placeForRoute(route.name);
+  const place = placeForRoute(route.name, route.name === 'home' ? route.filter : undefined);
   const entry = CONSOLE_TABS.find((candidate) => candidate.id === tab);
   const subTabs = entry?.sub ?? [];
   const sub = place && place.tab === tab ? place.sub : null;
@@ -189,7 +199,7 @@ export function ConsoleFrame({ tab, prompts, children }: { tab: ConsoleTab | nul
         {children}
       </main>
       {portrait && tabs}
-      {quickOpen && <QuickAccess onClose={() => setQuickOpen(false)} />}
+      {quickOpen && <SystemMenu onClose={() => setQuickOpen(false)} />}
     </div>
   );
 }

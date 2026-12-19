@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROTOCOL_VERSION, Room, TAVERN_HIDE_MS, type RoomDeps, type RoomMessage, type ServerMessage } from '../src';
+import { PROTOCOL_VERSION, Room, TAVERN_HIDE_MS, TAVERN_REPORTER_MIN_MS, type RoomDeps, type RoomMessage, type ServerMessage } from '../src';
 
 /* Melden in Welt-Räumen (#1869): gleiche Regel wie in der Taverne, zwei Meldende blenden zehn Minuten aus. */
 function setup(world: boolean) {
@@ -31,6 +31,7 @@ function setup(world: boolean) {
 describe('Welt-Raum: Melden', () => {
   it('zwei verschiedene Meldende blenden eine Person aus; ihre Ereignisse kommen nicht mehr an; nach Ablauf wieder', () => {
     const env = setup(true);
+    env.advance(TAVERN_REPORTER_MIN_MS);
     env.send('a', { type: 'reportMember', member: env.target });
     env.send('a', { type: 'reportMember', member: env.target });
     expect(env.lastRoom('a').members.find((m) => m.id === env.target)?.hiddenUntil).toBeUndefined();

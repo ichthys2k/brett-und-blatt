@@ -13,7 +13,7 @@ export function ConsoleThreeD() {
   const rooms = useOpenRooms();
   const open = sortOpenRooms((rooms ?? []).filter((room) => room.hub));
   return (
-    <ConsoleFrame tab="library">
+    <ConsoleFrame tab="play">
       <KnsPage title="Brezelbach 3D" subtitle="Alle Spiele in der 3D-Engine: allein, zu mehreren an einem Gerät oder online.">
         <KnsSection title="Spiele">
           <KnsGrid>

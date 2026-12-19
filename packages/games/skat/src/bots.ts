@@ -49,7 +49,7 @@ export const skatHeuristicBot: BotDefinition<SkatState, SkatMove> = {
       case 'bidding': {
         const limit = biddingLimit(hand, ctx.level);
         if (state.biddingAwaitingAnswer) {
-          return state.currentBidValue <= limit ? { type: 'hold' } : { type: 'pass' };
+          return Math.max(18, state.currentBidValue) <= limit ? { type: 'hold' } : { type: 'pass' };
         }
         const bid = moves.find((m) => m.type === 'bid' && m.value <= limit);
         return bid ?? { type: 'pass' };
@@ -660,7 +660,7 @@ export const skatBot: BotDefinition<SkatState, SkatMove> = {
 
       const limit = simulatedBiddingLimit(hand, seat, state.activeSeats ?? [0, 1, 2], ctx.rng);
       if (state.biddingAwaitingAnswer) {
-        return state.currentBidValue <= limit ? { type: 'hold' } : { type: 'pass' };
+        return Math.max(18, state.currentBidValue) <= limit ? { type: 'hold' } : { type: 'pass' };
       }
       const bid = moves.find((m) => m.type === 'bid' && m.value <= limit);
       return bid ?? { type: 'pass' };
@@ -718,7 +718,7 @@ export const skatFigureBots: BotDefinition<SkatState, SkatMove>[] = Object.entri
     if (state.phase === 'bidding') {
       const base = ctx.level === 'hard' ? simulatedBiddingLimit(hand, seat, state.activeSeats ?? [0, 1, 2], ctx.rng) : biddingLimit(hand, ctx.level);
       const limit = base * style.bid;
-      if (state.biddingAwaitingAnswer) return state.currentBidValue <= limit ? { type: 'hold' } : { type: 'pass' };
+      if (state.biddingAwaitingAnswer) return Math.max(18, state.currentBidValue) <= limit ? { type: 'hold' } : { type: 'pass' };
       const bid = moves.find((m) => m.type === 'bid' && m.value <= limit);
       return bid ?? { type: 'pass' };
     }

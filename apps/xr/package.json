@@ -31,6 +31,7 @@
     "@brett-und-blatt/game-dragon-towers": "workspace:*",
     "@brett-und-blatt/game-color-sorter": "workspace:*",
     "@brett-und-blatt/game-describe-duel": "workspace:*",
+    "@brett-und-blatt/game-einer-gegen-alle": "workspace:*",
     "@brett-und-blatt/game-majority": "workspace:*",
     "@brett-und-blatt/game-bible-quiz": "workspace:*",
     "@brett-und-blatt/game-button-quiz": "workspace:*",
@@ -90,7 +91,7 @@
   "devDependencies": {
     "@types/three": "0.186.0",
     "@vitejs/plugin-react": "^6.1.2",
-    "vite": "^8.3.5",
-    "wrangler": "4.149.0"
+    "vite": "~8.3.8",
+    "wrangler": "4.169.1"
   }
 }

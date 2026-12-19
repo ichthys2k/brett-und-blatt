@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph7-06-merkkaesten","name":"Physik Klasse 7 – Energie – Formen und Erhaltung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph7-06:mk-erhaltung	Brett & Blatt::Physik::Energie – Formen und Erhaltung	Bei jedem Vorgang bleibt die Gesamtenergie {{c1::gleich}}. Energie kann weder {{c2::aus dem Nichts entstehen}} noch {{c3::vernichtet}} werden; sie wird nur {{c4::umgewandelt}} und {{c5::übertragen}}.	Energieerhaltung	Beim Bremsen nimmt die Bewegungsenergie des Rades ab, die thermische Energie von Felge, Bremsbelag und Luft nimmt um genau so viel zu.			fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-06:mk-formen	Brett & Blatt::Physik::Energie – Formen und Erhaltung	Energie kann gespeichert sein als {{c1::Lageenergie}} (hoher Körper), als {{c2::Bewegungsenergie}} (bewegter Körper), als {{c3::thermische Energie}} (warmer Körper) und als {{c4::chemische Energie}} (Nahrung, Akku).	Energieformen und Speicher	Stausee: Lageenergie. Fahrradfahrer: Bewegungsenergie. Tee: thermische Energie. Brot: chemische Energie.			fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-06:mk-kette	Brett & Blatt::Physik::Energie – Formen und Erhaltung	Eine Energieübertragungskette zeigt mit Pfeilen, wie Energie von einer {{c1::Form}} in die nächste übergeht. Am Ende steht fast immer {{c2::thermische}} Energie in der Umgebung. Die Summe aller Energien bleibt {{c3::gleich}}.	Energieübertragungsketten	Sonne → Pflanze → Mensch → Bewegung: Strahlungsenergie, chemische Energie, Bewegungsenergie und thermische Energie.			fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-06:mk-alltag	Brett & Blatt::Physik::Energie – Formen und Erhaltung	„Energie verbrauchen“ oder „erzeugen“ ist {{c1::Alltagssprache}}. Physikalisch wird Energie {{c2::umgewandelt}}. Was „verloren“ scheint, ist als {{c3::thermische}} Energie der Umgebung vorhanden, aber {{c4::kaum noch nutzbar}} (entwertet).	Alltagssprache und Physik	Der Akku ist „leer“: Seine chemische Energie wurde an Lampe und Umgebung abgegeben.			fach::physik klasse::7 niveau::g niveau::m niveau::e

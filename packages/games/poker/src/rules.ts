@@ -771,11 +771,11 @@ export function legalMoves(state: PokerState, actor: Actor): PokerMove[] {
 
 export function isLegal(state: PokerState, actor: Actor, move: PokerMove): boolean {
   if (!move || typeof move !== 'object') return false;
-  if (move.type === 'joinSeat') {
-    return seatChangeMove(state, move.seat, true) !== null;
-  }
-  if (move.type === 'leaveSeat') {
-    return seatChangeMove(state, move.seat, false) !== null;
+  // Platzwechsel spielt die Spielleitung ein (`LocalSession.joinSeat/leaveSeat`, Akteur `system`); ein Platz darf
+  // nur selbst aufstehen (Aufgeben). Sonst könnte ein Spieler am Zug andere vom Tisch werfen (SPL-2-1).
+  if (move.type === 'joinSeat' || move.type === 'leaveSeat') {
+    if (actor !== 'system' && actor !== move.seat) return false;
+    return seatChangeMove(state, move.seat, move.type === 'joinSeat') !== null;
   }
   if (typeof actor !== 'number' || state.street === 'complete' || state.actor !== actor) return false;
   const me = state.seats[actor];

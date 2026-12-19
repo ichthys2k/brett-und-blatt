@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"bnt5-03-merkkaesten","name":"Physik Klasse 5 – Dichte, Schwimmen und Sinken (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bnt5-03:mk-masse-volumen	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Die {{c1::Masse}} sagt, wie schwer ein Körper ist, man misst sie mit der {{c2::Waage}}. Das {{c3::Volumen}} sagt, wie viel Platz er braucht, man misst es mit dem {{c4::Messzylinder}}. Das Volumen eines Steins findet man durch die {{c5::Wasserverdrängung}}.	Masse und Volumen	Wasserstand vorher 50 ml, nachher 70 ml: Der Stein hat 20 ml Volumen.			fach::physik klasse::5
+bub:physik:bnt5-03:mk-dichte	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Die {{c1::Dichte}} eines Stoffes sagt, wie viel Masse er bei gleichem {{c2::Volumen}} hat. Gleich große Würfel aus {{c3::Eisen}} sind schwerer als aus Holz. Die Dichte hängt vom {{c4::Stoff}} ab, nicht von der Menge.	Dichte	Ein großer Holzstamm ist viel schwerer als ein kleiner Nagel, aber der Stamm hat die kleinere Dichte.			fach::physik klasse::5
+bub:physik:bnt5-03:mk-schwimmen	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Ein Körper {{c1::schwimmt}}, wenn seine Dichte {{c2::kleiner}} als die von Wasser ist, er {{c3::sinkt}}, wenn sie {{c4::größer}} ist. Er {{c5::schwebt}}, wenn beide ungefähr gleich sind. Es kommt nicht auf die Masse oder die Größe an.	Schwimmen, Schweben, Sinken	Ein Holzstamm schwimmt, eine kleine Eisenkugel sinkt.			fach::physik klasse::5
+bub:physik:bnt5-03:mk-schiff	Brett & Blatt::Physik::Dichte, Schwimmen und Sinken	Ein Schiff aus Stahl schwimmt, weil es innen {{c1::hohl}} ist und {{c2::Luft}} enthält. Insgesamt ist seine Dichte {{c3::kleiner}} als die von Wasser. Ein U-Boot taucht ab, wenn es seine {{c4::Tauchtanks}} mit {{c5::Wasser}} füllt.	Schiff und U-Boot	Eine Knetekugel sinkt, als Schale geformt schwimmt sie.			fach::physik klasse::5

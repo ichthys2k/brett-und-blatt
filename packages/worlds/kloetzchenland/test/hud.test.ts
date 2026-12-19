@@ -1,6 +1,6 @@
 import { applyIntent, beutelToContainer, bindingsFor, hintFor, hudContractChecks, resolveHotbar } from '@brett-und-blatt/hud/light';
 import { describe, expect, it } from 'vitest';
-import { BEUTEL_ID, KISTE_ID, KISTE_SIZE, KLOETZCHEN_HUD } from '../src/hud';
+import { BEUTEL_ID, KISTE_ID, KISTENBLOCK_ID, KISTE_SIZE, KLOETZCHEN_HUD } from '../src/hud';
 import { ITEM_KEYS, ITEM_NAMES, RECIPES } from '../src/kreislauf';
 
 describe('HUD-Vertrag von Klötzchenland (#1803)', () => {
@@ -18,6 +18,7 @@ describe('HudSpec von Klötzchenland', () => {
     expect(KLOETZCHEN_HUD.containers).toEqual([
       expect.objectContaining({ id: BEUTEL_ID, form: 'pouch', authority: 'local' }),
       expect.objectContaining({ id: KISTE_ID, form: 'grid', authority: 'host', size: KISTE_SIZE }),
+      expect.objectContaining({ id: KISTENBLOCK_ID, form: 'grid', authority: 'host', size: 9 }),
     ]);
     expect(KLOETZCHEN_HUD.allowDrop).toBe(false);
     const containers = { [BEUTEL_ID]: beutelToContainer({ holz: 3 }, KLOETZCHEN_HUD.items) };
@@ -73,5 +74,16 @@ describe('HudSpec von Klötzchenland', () => {
     const slots = resolveHotbar(KLOETZCHEN_HUD.hotbars[0]!, containers, KLOETZCHEN_HUD.items, KLOETZCHEN_HUD.actions);
     expect(slots[0]).toMatchObject({ item: 'holz', count: 12, disabled: false, speech: 'Platz 1: Holz, 12 Stück' });
     expect(slots[1]).toMatchObject({ item: 'planken', count: 0, disabled: true });
+  });
+});
+
+describe('Sitzen am Lagerfeuer (L5 #1872)', () => {
+  it('E und Steuerkreuz links (nur Laufen) setzen und stehen auf, ohne andere Belegungen zu stören', () => {
+    expect(hintFor(KLOETZCHEN_HUD, 'sitzen', 'keyboard')).toBe('Drücke E');
+    const laufen = bindingsFor(KLOETZCHEN_HUD, 'laufen', 'gamepad');
+    const bauen = bindingsFor(KLOETZCHEN_HUD, 'bauen', 'gamepad');
+    expect(laufen.find((b) => b.input === 'pad:dpad-left')?.action).toBe('sitzen');
+    expect(bauen.find((b) => b.input === 'pad:dpad-left')?.action).toBe('drehen');
+    expect(KLOETZCHEN_HUD.actions.find((a) => a.id === 'sitzen')?.prompt).toBe(true);
   });
 });

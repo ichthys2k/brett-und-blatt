@@ -1,4 +1,5 @@
 import { cleanCrest } from '@brett-und-blatt/engine';
+import { parseStored } from './damagedBackup';
 import { cleanPinLock, type PinLock } from './passLock';
 
 /*
@@ -94,6 +95,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:drachenspiel:decks',
   'brett-und-blatt:teilen',
   'brett-und-blatt:klassen',
+  // Vorgabe der Klasse für das Subtraktionsverfahren (#1839): je Pass die zuletzt bekannte, damit sie offline gilt.
+  'brett-und-blatt:antwortwerkzeug-klasse',
   'brett-und-blatt:organisationen',
   'brett-und-blatt:klassen-ausblenden',
   'brett-und-blatt:klassenausweise',
@@ -121,6 +124,8 @@ export const SCOPED_KEYS = [
   'brett-und-blatt:quests',
   // Inventar der Welten (HUD H0, #1803; reist zusätzlich als Pass-Block `inventar`).
   'brett-und-blatt:inventar',
+  // Geheimnis der Welt-Plätze auf dem Server (#1850): reist mit dem Pass, sonst fände ein anderes Gerät seine Welten nicht.
+  'brett-und-blatt:welten-plaetze',
 ] as const;
 export const SCOPED_PREFIXES = ['brett-und-blatt:einstellungen:'] as const;
 
@@ -146,7 +151,7 @@ function sanitizeList(value: unknown): PassEntry[] {
 export function createPassBook(store: Store) {
   const list = (): PassEntry[] => {
     try {
-      return sanitizeList(JSON.parse(store.get(PASSES_KEY) ?? 'null'));
+      return sanitizeList(parseStored(PASSES_KEY, store.get(PASSES_KEY), store));
     } catch {
       return [];
     }

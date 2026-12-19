@@ -1,3 +1,4 @@
+import { csvSafe } from '@brett-und-blatt/engine';
 /*
  * Serien (W-058 Stufe 5, #189; auf dem Server seit #205): mehrere abgeschlossene Turniere mit gemeinsamer Rangliste, z. B. ein
  * Kicker-Monatsturnier oder ein Schuljahr. Wer in mehreren Turnieren mitspielt, wird online über eine Kennung (Kurzform
@@ -13,6 +14,8 @@ export interface SeriesTournament {
   matches: { stage: number; id: string; slots: { player: string | null }[]; outcome: { winner: 0 | 1 | null; draw: boolean; bye?: boolean } | null }[];
   /** Plätze am Ende, bester zuerst (Spieler-ids). */
   ranking: string[];
+  /** Optional, gleich lang wie `ranking`: gleiche Zahl = gleicher Platz (z. B. alle Verlierer derselben K.-o.-Runde). */
+  ties?: number[];
 }
 
 export interface SeriesRow {
@@ -53,12 +56,15 @@ export function seriesStandings(tournaments: readonly SeriesTournament[], scheme
     const singles = tournament.players.filter((p) => !p.pair);
     const names = new Map(singles.map((p) => [p.id, p.name]));
     const keys = new Map(singles.map((p) => [p.id, p.key]));
-    const ranked = tournament.ranking.filter((id) => names.has(id));
-    ranked.forEach((id, i) => {
-      const r = row(names.get(id)!, keys.get(id));
+    const useTies = tournament.ties?.length === tournament.ranking.length;
+    const ranked = tournament.ranking.map((id, i) => ({ id, tie: useTies ? tournament.ties![i]! : i })).filter((e) => names.has(e.id));
+    ranked.forEach((entry, i) => {
+      const r = row(names.get(entry.id)!, keys.get(entry.id));
+      // Gleicher Platz: alle Gleichplatzierten bekommen den Platz des ersten von ihnen (und damit dieselben Punkte).
+      const place = ranked.findIndex((e) => e.tie === entry.tie) + 1;
       r.tournaments++;
-      r.points += seriesPlacePoints(scheme, i + 1, ranked.length);
-      r.best = Math.min(r.best, i + 1);
+      r.points += seriesPlacePoints(scheme, place, ranked.length);
+      r.best = Math.min(r.best, place);
     });
     // Elo aus den Partien dieses Turniers, in der Reihenfolge der Phasen.
     const played = [...tournament.matches].filter((m) => m.outcome && !m.outcome.bye && m.slots.length === 2 && m.slots.every((s) => s.player && names.has(s.player))).sort((a, b) => a.stage - b.stage);
@@ -79,6 +85,6 @@ export function seriesStandings(tournaments: readonly SeriesTournament[], scheme
 
 /** Die Rangliste als CSV (Semikolon, für deutsche Tabellenprogramme). */
 export function seriesCsv(rows: readonly SeriesRow[]): string {
-  const cell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+  const cell = (v: string | number) => `"${(typeof v === 'string' ? csvSafe(v) : String(v)).replace(/"/g, '""')}"`;
   return ['Rang;Name;Turniere;Punkte;Beste Platzierung;Elo', ...rows.map((r, i) => [i + 1, r.name, r.tournaments, r.points, r.best || '', r.elo].map(cell).join(';'))].join('\n');
 }

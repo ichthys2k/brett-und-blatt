@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"bnt5-02-merkkaesten","name":"Physik Klasse 5 – Wasser und Aggregatzustände (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bnt5-02:mk-zustaende	Brett & Blatt::Physik::Wasser und Aggregatzustände	Wasser gibt es in drei Zuständen: {{c1::fest}} als Eis, {{c2::flüssig}} als Wasser und {{c3::gasförmig}} als Wasserdampf. Wasserdampf ist {{c4::unsichtbar}}; was man als Nebel sieht, sind {{c5::Tröpfchen}}.	Die drei Zustände	Über einem kochenden Topf sieht man weißen Nebel, aber der Dampf direkt über dem Wasser ist unsichtbar.			fach::physik klasse::5
+bub:physik:bnt5-02:mk-uebergaenge	Brett & Blatt::Physik::Wasser und Aggregatzustände	Fest zu flüssig heißt {{c1::Schmelzen}}, flüssig zu fest heißt {{c2::Erstarren}}, flüssig zu gasförmig heißt {{c3::Verdampfen}} und gasförmig zu flüssig heißt {{c4::Kondensieren}}.	Die Übergänge	Ein Eiswürfel schmilzt, Tee verdampft, ein Spiegel beschlägt durch Kondensieren.			fach::physik klasse::5
+bub:physik:bnt5-02:mk-temperaturen	Brett & Blatt::Physik::Wasser und Aggregatzustände	Eis schmilzt bei {{c1::0 °C}}. Wasser siedet bei {{c2::100 °C}}. Während Eis schmilzt oder Wasser siedet, bleibt die {{c3::Temperatur}} gleich. Die Siedetemperatur hängt vom {{c4::Stoff}} ab, nicht von der Menge.	Wichtige Temperaturen	Ein kleiner und ein großer Topf Wasser sieden beide bei 100 °C.			fach::physik klasse::5
+bub:physik:bnt5-02:mk-ausdehnen	Brett & Blatt::Physik::Wasser und Aggregatzustände	Wasser {{c1::dehnt sich}} beim Gefrieren {{c2::aus}}. Eis braucht deshalb {{c3::mehr}} Platz als dasselbe Wasser. Darum kann eine volle Flasche im Gefrierfach {{c4::platzen}}.	Wasser und Eis	Eiswürfel schwimmen im Wasser, weil sie bei gleichem Platz leichter sind.			fach::physik klasse::5

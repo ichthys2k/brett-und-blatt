@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph9-08-paare","name":"Physik Klasse 9 – Energie quantitativ (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph9-08:p-formel-lage	Brett & Blatt::Physik::Energie quantitativ	Lageenergie berechnen	E = m · g · h	fach::physik klasse::9 niveau::e
+bub:physik:ph9-08:p-einheit-energie	Brett & Blatt::Physik::Energie quantitativ	Einheit der Energie	Joule (J)	fach::physik klasse::9 niveau::g niveau::m niveau::e
+bub:physik:ph9-08:p-einheit-leistung	Brett & Blatt::Physik::Energie quantitativ	Einheit der Leistung	Watt (W) = Joule je Sekunde	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-08:p-ortsfaktor	Brett & Blatt::Physik::Energie quantitativ	Ortsfaktor bei uns	etwa 9,81 N/kg	fach::physik klasse::9 niveau::e
+bub:physik:ph9-08:p-leistung	Brett & Blatt::Physik::Energie quantitativ	Formel für die Leistung	P = ΔE : Δt	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-08:p-kwh	Brett & Blatt::Physik::Energie quantitativ	1 kWh	3,6 Millionen Joule	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-08:p-wirkungsgrad	Brett & Blatt::Physik::Energie quantitativ	Wirkungsgrad (Zusatz)	nutzbare Energie : zugeführte Energie	fach::physik klasse::9 niveau::e
+bub:physik:ph9-08:p-radfahrer	Brett & Blatt::Physik::Energie quantitativ	Mensch beim Radfahren, dauerhaft	etwa 100 W	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-08:p-typenschild	Brett & Blatt::Physik::Energie quantitativ	„2000 W“ auf dem Typenschild	Leistung des Geräts im Betrieb	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-08:p-nullniveau	Brett & Blatt::Physik::Energie quantitativ	Höhe, ab der die Lageenergie gezählt wird	Nullniveau	fach::physik klasse::9 niveau::e

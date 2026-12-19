@@ -20,6 +20,13 @@
  *   - `rest` (#1776): Division mit Rest. Die Lösung hat zwei Ausdrücke, „Quotient; Rest“ (z. B. `q; r` mit `a = q*b + r` als berechneter
  *     Variable), beide ganz und ab 0. Die Antwort heißt „105 R 4“, ohne Rest („r = 0“) nur „105“. Getippt zählen „105 R 4“, „105 R4“,
  *     „105 Rest 4“ und „105 r 4“. Typische Fehler (Fehlerregeln) ersetzen den Quotienten, der Rest bleibt.
+ *   - `groesse:<Einheit>[~<Toleranz>]` (#1857): Größe = Zahl + Einheit, z. B. `groesse:m/s`, `groesse:kJ`, `groesse:J/(kg·K)`. Der Lösungsausdruck
+ *     ist die Zahl in dieser Einheit; die Antwort heißt „12 m/s“ (Dezimalkomma, Leerzeichen, ab 10 000 000 und unter 0,001 in
+ *     Normdarstellung „3·10⁸ m/s“). Getippt zählt jede umrechenbare gleichwertige Einheit („43,2 km/h“ für 12 m/s), ohne Einheit oder
+ *     mit anderer Dimension nicht; mit „!“ (`groesse:m/s!`) nur genau diese Einheit. `~2%` (relativ) bzw. `~0,5` (absolut, in der
+ *     Einheit) erlaubt bei Messwerten eine Abweichung, Standard exakt. Als Platzhalter `{v:groesse:m/s}` setzt die Vorlage „12 m/s“ ein.
+ *     Falschantworten aus den Fehlerregeln (z. B. `einheit-faktor-3-6-vertauscht = v*3,6`) tragen dieselbe Einheit; die Regel
+ *     `einheit-fehlt` zeigt die Zahl ohne Einheit. Einheiten und Umrechnung: `units.ts`.
  * - Bedingungen: je Zeile ein Vergleich, z. B. `a + b < n` oder `ggT(a; n) = 1`.
  * - Fehler (#1128): je Zeile `kennung = Ausdruck`, z. B. `nenner-addiert = (a+b)/(2*n)` (Katalog in `errors.ts`).
  * - Bild (#1190): eine Zeichnung mit Ausdrücken, z. B. `uhr(h; m)` oder `zehnerfeld(a)` (Katalog in `figures.ts`); die Aufgabe trägt dann
@@ -38,6 +45,7 @@ import { checkCondition, evalExpr, evalSurd, exprVariables, parseCondition, pars
 import { approxRational, formatSurd, surd, surdEq, surdToNumber, surdToTex, type Surd } from './surd';
 import { add, cmp, COMPARISON_SIGNS, formatDecimal, formatRational, GROUP_SEPARATOR, MathError, mul, NUMBER_FORMATS, numberTextToTex, parseRational, fractionToTex, rat, sub, toNumber as ratToNumber, type NumberFormat, type Rational } from './rational';
 import { splitMath } from '../anki/math';
+import { formatQuantity, formatQuantityTex, parseTolerance, parseUnit, unitText, type Unit } from './units';
 
 export interface TaskTemplateSource {
   prompt: string;
@@ -64,6 +72,8 @@ interface Placeholder {
   format: NumberFormat;
   /** Steht in einer Formel `\(…\)` der Vorlage: Wert als LaTeX ohne Begrenzer (#1181). */
   inMath: boolean;
+  /** Format `groesse` (#1857): die Einheit, in der der Wert steht und geschrieben wird. */
+  unit?: Unit;
 }
 
 export interface CompiledTemplate {
@@ -75,6 +85,9 @@ export interface CompiledTemplate {
   format: NumberFormat;
   /** Format mit „!“ (z. B. „bruch!“): getippte Antworten müssen so geschrieben sein (#1129). */
   strict: boolean;
+  /** Bei Format `groesse` die Einheit der Lösung (#1857) und die Toleranz („2%“, „0,5“) für getippte Antworten. */
+  unit?: Unit;
+  tolerance?: string;
   conditions: Condition[];
   placeholders: Placeholder[];
   /** Fehlerregeln (#1128): typische Fehler als Ausdrücke. */
@@ -94,6 +107,9 @@ export interface TaskInstance {
   answer: string;
   format: NumberFormat;
   strict: boolean;
+  /** Bei Format `groesse` die Einheit als Text („m/s“, #1857) und die Toleranz („2%“) für `checkTypedAnswer`. */
+  unit?: string;
+  tolerance?: string;
   /** Bei Format `rest` der Rest (`value` ist der Quotient, #1776). */
   remainder?: Rational;
   /** Bei Format `wurzel` die exakte Lösung a·√b (`value` ist dann ihre Dezimalnäherung, #1728). */
@@ -163,8 +179,33 @@ function parseVariable(line: string): VarSpec {
 
 const PLACEHOLDER = /\{([^{}]+)\}/g;
 
+interface FormatSpec {
+  format: NumberFormat;
+  unit?: Unit;
+  tolerance?: string;
+}
+
+/** Format samt Einheit und Toleranz: `groesse:m/s~2%` (#1857); alle anderen Formate wie bisher. */
+function parseFormatSpec(text: string | undefined, where: string): FormatSpec {
+  const t = (text ?? '').trim();
+  const m = /^(?:groesse|größe)\s*(?::\s*([\s\S]*))?$/i.exec(t);
+  if (!m) return { format: parseFormat(text, where) };
+  const [unitPart = '', tolerancePart] = (m[1] ?? '').split('~');
+  if (!unitPart.trim()) throw new MathError(`${where}: Format groesse braucht eine Einheit, z. B. groesse:m/s`);
+  let unit: Unit;
+  try {
+    unit = parseUnit(unitPart);
+  } catch (e) {
+    if (e instanceof MathError) throw new MathError(`${where}: ${e.message}`);
+    throw e;
+  }
+  if (tolerancePart !== undefined && !parseTolerance(tolerancePart)) throw new MathError(`${where}: Toleranz „${tolerancePart.trim()}“ erwartet z. B. ~2% oder ~0,5`);
+  return { format: 'groesse', unit, ...(tolerancePart !== undefined ? { tolerance: tolerancePart.trim() } : {}) };
+}
+
 function parseFormat(text: string | undefined, where: string): NumberFormat {
   const f = (text ?? '').trim().toLowerCase();
+  if (f === 'groesse' || f === 'größe') throw new MathError(`${where}: Format groesse braucht eine Einheit, z. B. groesse:m/s`);
   if (!f || f === 'zahl') return 'auto';
   if ((NUMBER_FORMATS as readonly string[]).includes(f)) return f as NumberFormat;
   throw new MathError(`${where}: unbekanntes Format „${text}“ (${NUMBER_FORMATS.filter((n) => n !== 'auto').join(', ')})`);
@@ -184,7 +225,8 @@ export function compileTemplate(source: TaskTemplateSource): CompiledTemplate {
     return e;
   };
   if (!source.solution.trim()) throw new MathError('Lösung fehlt');
-  const format = parseFormat((source.format ?? '').trim().replace(/!$/, ''), 'Format');
+  const formatSpec = parseFormatSpec((source.format ?? '').trim().replace(/!$/, ''), 'Format');
+  const format = formatSpec.format;
   let solutionText = source.solution;
   let remainder: Expr | undefined;
   if (format === 'rest') {
@@ -203,18 +245,22 @@ export function compileTemplate(source: TaskTemplateSource): CompiledTemplate {
   const placeholders: Placeholder[] = [];
   const mathRanges = [...source.prompt.matchAll(/\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]/g)].map((m) => [m.index, m.index + m[0].length] as const);
   for (const m of source.prompt.matchAll(PLACEHOLDER)) {
-    const [expr, fmt] = m[1]!.split(':');
+    const colon = m[1]!.indexOf(':');
+    const expr = colon < 0 ? m[1]! : m[1]!.slice(0, colon);
+    const fmt = colon < 0 ? undefined : m[1]!.slice(colon + 1);
     const inMath = mathRanges.some(([a, b]) => m.index > a && m.index < b);
     if (inMath) {
       // In einer Formel sind geschweifte Klammern meist LaTeX (\text{ min}); Platzhalter ist nur, was als Ausdruck aufgeht.
       try {
-        placeholders.push({ start: m.index, end: m.index + m[0].length, expr: known(parseExpr(expr!), 'Vorlage'), format: parseFormat(fmt, 'Vorlage'), inMath });
+        const spec = parseFormatSpec(fmt, 'Vorlage');
+        placeholders.push({ start: m.index, end: m.index + m[0].length, expr: known(parseExpr(expr), 'Vorlage'), format: spec.format, inMath, ...(spec.unit ? { unit: spec.unit } : {}) });
       } catch (e) {
         if (!(e instanceof MathError)) throw e;
       }
       continue;
     }
-    placeholders.push({ start: m.index, end: m.index + m[0].length, expr: known(parseExpr(expr!), 'Vorlage'), format: parseFormat(fmt, 'Vorlage'), inMath });
+    const spec = parseFormatSpec(fmt, 'Vorlage');
+    placeholders.push({ start: m.index, end: m.index + m[0].length, expr: known(parseExpr(expr), 'Vorlage'), format: spec.format, inMath, ...(spec.unit ? { unit: spec.unit } : {}) });
   }
   if (!source.prompt.trim()) throw new MathError('Vorlage fehlt');
   const errors = parseErrorRules(splitStatements(source.errors ?? ''));
@@ -225,7 +271,7 @@ export function compileTemplate(source: TaskTemplateSource): CompiledTemplate {
   if (figure) for (const arg of figure.args) known(arg, 'Bild');
   const tool = parseToolField(source.tool ?? '');
   if (tool) for (const arg of tool.args) known(arg, 'Werkzeug');
-  return { source, vars, solution, ...(remainder ? { remainder } : {}), format, strict, conditions, placeholders, errors, ...(figure ? { figure } : {}), ...(tool ? { tool } : {}) };
+  return { source, vars, solution, ...(remainder ? { remainder } : {}), format, strict, ...(formatSpec.unit ? { unit: formatSpec.unit } : {}), ...(formatSpec.tolerance !== undefined ? { tolerance: formatSpec.tolerance } : {}), conditions, placeholders, errors, ...(figure ? { figure } : {}), ...(tool ? { tool } : {}) };
 }
 
 /** Feld „Bild“: `name(ausdruck; ausdruck …)`; leer ergibt null. */
@@ -245,7 +291,7 @@ function parseToolField(text: string): { name: AnswerToolName; word: string; arg
   const t = text.replace(/<br\s*\/?>/gi, ' ').trim();
   if (!t) return null;
   const call = splitToolCall(t);
-  if (!call) throw new MathError(`Werkzeug „${t}“: erwartet z. B. schriftlich(minus; a; b), stellenwert(legen; n), malkreuz(a; b), waage(a; b; c; d) oder gerade(m; b)`);
+  if (!call) throw new MathError(`Werkzeug „${t}“: erwartet z. B. schriftlich(minus; a; b), stellenwert(legen; n), malkreuz(a; b), waage(a; b; c; d), gerade(m; b) oder kasse(preis; bezahlt)`);
   const shape = checkToolShape(call.name, call.args);
   return { name: shape.name, word: shape.word, args: shape.numbers.map((a) => parseExpr(a)) };
 }
@@ -260,10 +306,10 @@ function sampleVar(v: VarSpec, rng: Rng, scope: Record<string, Rational>): Ratio
  * Text einer Zahl in der Vorlage: negative Zahlen nach einem Rechenzeichen in Klammern („5 − (−3)“). Am Bruchstrich („{z}/{n}“) bleibt die
  * Zahl ungegliedert, sonst läse man „12 345/7“ als gemischte Zahl (#1387); in einer Formel werden Gruppen zu `\,`.
  */
-function placeholderText(value: Rational, format: NumberFormat, before: string, after: string, inMath: boolean, root?: Surd): string {
-  let plain = root ? formatSurd(root) : formatRational(value, format);
+function placeholderText(value: Rational, format: NumberFormat, before: string, after: string, inMath: boolean, root?: Surd, unit?: Unit): string {
+  let plain = root ? formatSurd(root) : unit ? formatQuantity(value, unit) : formatRational(value, format);
   if (/\/\s*$/.test(before) || /^\s*\//.test(after)) plain = plain.split(GROUP_SEPARATOR).join('');
-  const text = inMath ? (root ? surdToTex(root) : numberTextToTex(plain)) : plain;
+  const text = inMath ? (root ? surdToTex(root) : unit ? formatQuantityTex(value, unit) : numberTextToTex(plain)) : plain;
   const needsParens = (root ? root.a.n < 0 : value.n < 0) && /[+\-−·:*/×]\s*$/.test(before.replace(/\\(?:cdot|times|div)\s*$/, '·'));
   // In einer Formel bleibt die Klammer als LaTeX-Gruppe stehen, damit z. B. `\\frac{a}{b}` auch mit zweistelligen Zahlen stimmt.
   if (inMath) return needsParens ? `{\\left(${text}\\right)}` : `{${text}}`;
@@ -311,7 +357,7 @@ export function instantiate(template: CompiledTemplate, rng: Rng, tries = 200): 
       for (const p of template.placeholders) {
         prompt += template.source.prompt.slice(last, p.start);
         const shown = placeholderValue(p, scope);
-        prompt += placeholderText(shown.value, p.format, prompt, template.source.prompt.slice(p.end), p.inMath, shown.root);
+        prompt += placeholderText(shown.value, p.format, prompt, template.source.prompt.slice(p.end), p.inMath, shown.root, p.unit);
         last = p.end;
       }
       prompt += template.source.prompt.slice(last);
@@ -336,7 +382,7 @@ export function instantiate(template: CompiledTemplate, rng: Rng, tries = 200): 
         const problem = answerToolError(tool);
         if (problem) throw new MathError(problem);
       }
-      return { prompt: texifyFractions(prompt.trim()), value, answer: root ? formatSurd(root) : remainder ? restAnswerText(value, remainder) : formatRational(value, template.format), format: template.format, strict: template.strict, scope, ...(remainder ? { remainder } : {}), ...(root ? { surd: root } : {}), ...(figure ? { figure } : {}), ...(tool ? { tool } : {}) };
+      return { prompt: texifyFractions(prompt.trim()), value, answer: root ? formatSurd(root) : remainder ? restAnswerText(value, remainder) : template.unit ? formatQuantity(value, template.unit) : formatRational(value, template.format), format: template.format, strict: template.strict, ...(template.unit ? { unit: unitText(template.unit) } : {}), ...(template.tolerance !== undefined ? { tolerance: template.tolerance } : {}), scope, ...(remainder ? { remainder } : {}), ...(root ? { surd: root } : {}), ...(figure ? { figure } : {}), ...(tool ? { tool } : {}) };
     } catch (e) {
       if (!(e instanceof MathError)) throw e;
     }
@@ -390,7 +436,7 @@ export function speechParts(template: CompiledTemplate, task: TaskInstance): Tas
     const start = built.length;
     if (p) {
       const shown = placeholderValue(p, task.scope);
-      built += placeholderText(shown.value, p.format, built, src.slice(p.end), p.inMath, shown.root);
+      built += placeholderText(shown.value, p.format, built, src.slice(p.end), p.inMath, shown.root, p.unit);
     } else built += src.slice(a, b);
     pieces.push({ kind: p ? 'value' : 'fixed', start, end: built.length, math: mathRanges.findIndex(([x, y]) => x <= a && b <= y) });
   }
@@ -480,8 +526,11 @@ export function trapAnswers(template: CompiledTemplate, task: TaskInstance): Tra
         text = formatSurd(root);
       } else {
         const value = evalExpr(rule.expr, task.scope);
-        if (cmp(value, task.value) === 0) continue;
-        text = task.remainder ? (value.d === 1 && value.n >= 0 ? restAnswerText(value, task.remainder) : '') : formatRational(value, task.format);
+        // Einheit vergessen (#1857): die richtige Zahl ohne Einheit ist eine Falschantwort
+        const unitless = !!task.unit && rule.id === 'einheit-fehlt';
+        if (cmp(value, task.value) === 0 && !unitless) continue;
+        if (task.unit) text = unitless ? formatRational(value, 'groesse') : formatQuantity(value, parseUnit(task.unit));
+        else text = task.remainder ? (value.d === 1 && value.n >= 0 ? restAnswerText(value, task.remainder) : '') : formatRational(value, task.format);
         if (!text) continue;
       }
       if (seen.has(text)) continue;
@@ -547,12 +596,12 @@ function nearbyRests(q: number, r: number, rng: Rng, count: number): string[] {
  * Glaubwürdige Falschantworten zu einer Lösung, im selben Format: bei ganzen Zahlen Nachbarn, bei Brüchen veränderte Zähler und
  * Nenner bzw. der Kehrwert, bei Dezimalzahlen eine verschobene Kommastelle, bei Geld ± 0,10 €, ± 1,00 € und das verschobene Komma
  * (danach ± 0,01 €, ± 0,50 €, ± 10,00 €), bei Vergleichszeichen die beiden anderen Zeichen (#1387). Nie die Lösung selbst, keine Dubletten.
- * Typische Fehler aus Fehlerregeln (`trapAnswers`) gehen vor; diese füllen auf.
+ * Typische Fehler aus Fehlerregeln (`trapAnswers`) gehen vor; diese füllen auf. Bei Größen (`unit`, #1857) tragen alle die Einheit.
  */
 /** So viele Abstände je Seite prüft `nearbyAnswers` bei ganzen Zahlen höchstens. */
 export const NEARBY_STEPS = 24;
 
-export function nearbyAnswers(value: Rational, format: NumberFormat, rng: Rng, count: number, root?: Surd, remainder?: Rational): string[] {
+export function nearbyAnswers(value: Rational, format: NumberFormat, rng: Rng, count: number, root?: Surd, remainder?: Rational, unit?: string): string[] {
   if (root && root.b > 1) return nearbySurds(root, rng, count);
   if (remainder && value.d === 1) return nearbyRests(value.n, remainder.n, rng, count);
   const candidates: Rational[] = [];
@@ -611,7 +660,8 @@ export function nearbyAnswers(value: Rational, format: NumberFormat, rng: Rng, c
     const text = formatRational(c, format);
     if (seen.has(text)) continue;
     seen.add(text);
-    out.push(text);
+    // Größen (#1857): jede Falschantwort trägt die verlangte Einheit
+    out.push(unit ? `${text} ${unit}` : text);
     if (out.length >= count) break;
   }
   return out;

@@ -4489,6 +4489,157 @@
   font-weight: 700;
 }
 
+/* Welt-Plätze in Klötzchenland (#1850): schwebendes Fenster links oben, nur mit Schalter `welten-speichern`. */
+.bub-world-plaetze {
+  position: fixed;
+  left: 0.75rem;
+  top: 4.5rem;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  max-width: min(24rem, calc(100vw - 1.5rem));
+}
+.bub-world-plaetze-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.bub-world-plaetze-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Rätsel und Schlösser im Quest-Buch (#1770) */
+:root[data-shell='console'] .kns-riddle,
+:root[data-shell='console'] .kns-riddle-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kns-gap);
+}
+
+/* Karten des Spielers: Inhalt mit Innenabstand statt Zeilen. */
+:root[data-shell='console'] .kns-riddle-card .kns-section-body {
+  gap: var(--kns-gap);
+  padding: var(--kns-gap);
+}
+
+:root[data-shell='console'] .kns-riddle-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kns-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root[data-shell='console'] .kns-riddle-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(1 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-riddle-form .kns-field {
+  width: 100%;
+}
+
+:root[data-shell='console'] .kns-riddle-form .kns-input {
+  width: 100%;
+  max-width: calc(60 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-riddle-solved,
+:root[data-shell='console'] .kns-riddle-slip,
+:root[data-shell='console'] .kns-riddle-by,
+:root[data-shell='console'] .kns-riddle-progress,
+:root[data-shell='console'] .kns-riddle-note {
+  margin: 0;
+}
+
+:root[data-shell='console'] .kns-riddle-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(1.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-riddle a.kns-button {
+  text-decoration: none;
+}
+
+:root[data-shell='console'] .kns-riddle-edit-task {
+  border-top: 1px solid var(--color-line);
+}
+
+:root[data-shell='console'] .kns-riddle-action {
+  align-self: flex-start;
+  margin: var(--kns-gap);
+}
+
+/* Brezelstand (#1769): Kundschaft, Waren, Summe und Kasse im Quest-Buch und im Fenster der Welt. */
+:root[data-shell='console'] .kns-stand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kns-gap);
+  min-width: 0;
+}
+
+:root[data-shell='console'] .kns-stand-wares {
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.5 * var(--kns-u));
+  margin: 0;
+  padding: 0 calc(2 * var(--kns-u));
+  list-style: none;
+}
+
+:root[data-shell='console'] .kns-stand-wares li {
+  display: flex;
+  gap: calc(1.5 * var(--kns-u));
+  align-items: baseline;
+  font-size: 1.1rem;
+}
+
+:root[data-shell='console'] .kns-stand-wares li strong {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-shell='console'] .kns-stand-total,
+:root[data-shell='console'] .kns-stand-note {
+  margin: 0;
+  padding-inline: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-stand-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kns-gap);
+  align-items: flex-start;
+  padding-inline: calc(2 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-stand-till {
+  padding: calc(1.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-stand-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(1.5 * var(--kns-u));
+  padding-block-start: calc(1.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-stand a.kns-button {
+  text-decoration: none;
+}
+
 /* Öffentliches Dorf (#1837): Füllstand und Leute-Liste rechts unter der Kopfleiste der Welt. */
 .kns-dorf-panel {
   position: fixed;
@@ -4538,4 +4689,160 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Party-Leiste und Party-Fenster (#1876) */
+:root[data-shell='console'] .bub-party-pill {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--kns-line, rgba(255, 255, 255, 0.2));
+  background: var(--kns-surface, #1d2433);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+:root[data-shell='console'][data-kns-layout='portrait'] .bub-party-pill {
+  bottom: 84px;
+}
+:root[data-shell='console'] .bub-party-pill-members {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+:root[data-shell='console'] .bub-party-dot {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  font-size: 18px;
+  line-height: 1;
+}
+:root[data-shell='console'] .bub-party-dot[data-speaking] {
+  border-color: var(--kns-accent, #6fd36f);
+}
+:root[data-shell='console'] .bub-party-dot[data-off] {
+  opacity: 0.4;
+}
+:root[data-shell='console'] .bub-party-code {
+  margin: 0;
+  font-size: 2.2rem;
+  letter-spacing: 0.15em;
+  text-align: center;
+}
+:root[data-shell='console'] .bub-party-members {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:root[data-shell='console'] .bub-party-member {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+}
+:root[data-shell='console'] .bub-party-member[data-speaking] {
+  border-color: var(--kns-accent, #6fd36f);
+}
+:root[data-shell='console'] .bub-party-face {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 50%;
+  font-size: 26px;
+}
+:root[data-shell='console'] .bub-party-name {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+:root[data-shell='console'] .bub-party-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* Party-Bühne (#1878) */
+:root[data-shell='console'] .bub-party-stage {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+:root[data-shell='console'][data-kns-layout='portrait'] .bub-party-stage {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+:root[data-shell='console'] .bub-party-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 220px;
+  padding: 8px;
+  border-radius: 14px;
+  border: 2px solid var(--kns-line, rgba(255, 255, 255, 0.15));
+  text-align: center;
+}
+:root[data-shell='console'] .bub-party-slot[data-free] {
+  justify-content: center;
+  border-style: dashed;
+  opacity: 0.6;
+}
+:root[data-shell='console'] .bub-party-slot[data-speaking] {
+  border-color: var(--kns-accent, #6fd36f);
+}
+:root[data-shell='console'] .bub-party-hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 150px;
+  overflow: hidden;
+}
+:root[data-shell='console'] .bub-party-3d {
+  width: 100%;
+  height: 100%;
+}
+:root[data-shell='console'] .bub-party-3d .fig3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+:root[data-shell='console'] .bub-party-portrait {
+  display: inline-grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  overflow: hidden;
+  border-radius: 50%;
+  font-size: 56px;
+}
+:root[data-shell='console'] .bub-party-free {
+  font-size: 0.9rem;
+}
+:root[data-shell='console'] .bub-party-status {
+  min-height: 1.4em;
+  font-size: 0.85rem;
+
 }

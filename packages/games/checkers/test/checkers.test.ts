@@ -240,3 +240,49 @@ describe('Dame – Bot und Remis', () => {
     expect(ask(weaker)).toEqual({ type: 'acceptDraw' });
   });
 });
+
+describe('Dame – Schlagketten (Audit SPL-3-7, SPL-3-8)', () => {
+  const idx = (n: string) => squareIndex(n, 8);
+  const empty = (variant: 'german' | 'international' = 'german') => {
+    const s = gameModule.setup(2, {}, 'audit') as CheckersState;
+    s.cells.fill(null);
+    s.variant = variant as never;
+    return s;
+  };
+
+  it('fliegende Dame muss auf einem Landefeld landen, von dem sie weiterschlagen kann', () => {
+    const s = empty();
+    s.cells[idx('a1')] = { seat: 0, king: true };
+    s.cells[idx('c3')] = { seat: 1, king: false };
+    s.cells[idx('e3')] = { seat: 1, king: false };
+    s.cells[idx('h8')] = { seat: 1, king: false };
+    const sans = boardMoves(s, 0).map((m) => m.san).sort();
+    expect(sans).toEqual(['a1:d4:f2', 'a1:d4:g1']);
+  });
+
+  it('ohne Fortsetzung bleiben alle Landefelder erlaubt', () => {
+    const s = empty();
+    s.cells[idx('a1')] = { seat: 0, king: true };
+    s.cells[idx('c3')] = { seat: 1, king: false };
+    const sans = boardMoves(s, 0).map((m) => m.san).sort();
+    expect(sans).toEqual(['a1:d4', 'a1:e5', 'a1:f6', 'a1:g7', 'a1:h8']);
+  });
+
+  it('international: Stein auf der Grundreihe schlägt weiter und wird nur gekrönt, wenn er dort endet', () => {
+    const s = empty('international');
+    s.cells[idx('b6')] = { seat: 0, king: false };
+    s.cells[idx('c7')] = { seat: 1, king: false };
+    s.cells[idx('e7')] = { seat: 1, king: false };
+    const sans = boardMoves(s, 0).map((m) => m.san);
+    expect(sans).toEqual(['b6:d8:f6']);
+  });
+
+  it('deutsch: auf der Grundreihe endet der Zug', () => {
+    const s = empty('german');
+    s.cells[idx('b6')] = { seat: 0, king: false };
+    s.cells[idx('c7')] = { seat: 1, king: false };
+    s.cells[idx('e7')] = { seat: 1, king: false };
+    const sans = boardMoves(s, 0).map((m) => m.san);
+    expect(sans).toEqual(['b6:d8']);
+  });
+});

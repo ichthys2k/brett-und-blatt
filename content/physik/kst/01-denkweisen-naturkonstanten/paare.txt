@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-01-paare","name":"Physik Kursstufe – Denk- und Arbeitsweisen, Naturkonstanten (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-01:p-c	Brett & Blatt::Physik::Denk- und Arbeitsweisen, Naturkonstanten	Lichtgeschwindigkeit im Vakuum	etwa 3·10⁸ m/s	fach::physik klasse::12 klasse::13
+bub:physik:kst-01:p-h	Brett & Blatt::Physik::Denk- und Arbeitsweisen, Naturkonstanten	Planck-Konstante h	etwa 6,6·10⁻³⁴ J·s	fach::physik klasse::12 klasse::13
+bub:physik:kst-01:p-e	Brett & Blatt::Physik::Denk- und Arbeitsweisen, Naturkonstanten	Elementarladung e	etwa 1,6·10⁻¹⁹ C	fach::physik klasse::12 klasse::13
+bub:physik:kst-01:p-g-gross	Brett & Blatt::Physik::Denk- und Arbeitsweisen, Naturkonstanten	Gravitationskonstante G	etwa 6,7·10⁻¹¹ N·m²/kg²	fach::physik klasse::12 klasse::13
+bub:physik:kst-01:p-g-klein	Brett & Blatt::Physik::Denk- und Arbeitsweisen, Naturkonstanten	Ortsfaktor g auf der Erde	etwa 9,8 N/kg	fach::physik klasse::12 klasse::13
+bub:physik:kst-01:p-schatten	Brett & Blatt::Physik::Denk- und Arbeitsweisen, Naturkonstanten	Schatten und Spiegelbild von Licht	erklärbar mit dem Strahlenmodell	fach::physik klasse::12 klasse::13
+bub:physik:kst-01:p-beugung	Brett & Blatt::Physik::Denk- und Arbeitsweisen, Naturkonstanten	Beugung und Interferenz von Licht	erklärbar mit dem Wellenmodell	fach::physik klasse::12 klasse::13
+bub:physik:kst-01:p-portionen	Brett & Blatt::Physik::Denk- und Arbeitsweisen, Naturkonstanten	Licht gibt Energie nur in Portionen ab	erklärbar mit dem Teilchenmodell	fach::physik klasse::12 klasse::13
+bub:physik:kst-01:p-widerlegbar	Brett & Blatt::Physik::Denk- und Arbeitsweisen, Naturkonstanten	Aussage, aus der ein Experiment etwas ausschließen kann	überprüfbar	fach::physik klasse::12 klasse::13
+bub:physik:kst-01:p-mikro-nano	Brett & Blatt::Physik::Denk- und Arbeitsweisen, Naturkonstanten	Faktor zwischen Mikrometer und Nanometer	1000	fach::physik klasse::12 klasse::13

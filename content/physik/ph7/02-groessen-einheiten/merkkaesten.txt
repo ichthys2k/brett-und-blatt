@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph7-02-merkkaesten","name":"Physik Klasse 7 – Größen und Einheiten (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph7-02:mk-groesse	Brett & Blatt::Physik::Größen und Einheiten	Eine Größe besteht aus {{c1::Maßzahl}} und {{c2::Einheit}}: Größe = {{c3::Maßzahl · Einheit}}. Beispiel: Bei \(5 \text{ m}\) ist 5 die {{c4::Maßzahl}} und m die {{c5::Einheit}}. Ohne Einheit ist eine Zahl keine Größe.	Größe, Maßzahl und Einheit	Die Länge ist die Größe, der Meter die Einheit: \(l = 3 \text{ m}\).			fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-02:mk-vorsaetze	Brett & Blatt::Physik::Größen und Einheiten	kilo bedeutet {{c1::\(10^{3}\) (tausend)}}, zenti bedeutet {{c2::\(10^{-2}\) (ein Hundertstel)}}, milli bedeutet {{c3::\(10^{-3}\) (ein Tausendstel)}}, mikro (µ) bedeutet {{c4::\(10^{-6}\) (ein Millionstel)}}.	Vorsätze	\(1 \text{ km} = 1000 \text{ m}\) und \(1 \text{ mm} = 0{,}001 \text{ m}\).			fach::physik klasse::7 niveau::e
+bub:physik:ph7-02:mk-umrechnen	Brett & Blatt::Physik::Größen und Einheiten	Rechnet man in eine {{c1::kleinere}} Einheit um, wird die Maßzahl {{c2::größer}}; in eine {{c3::größere}} Einheit wird sie {{c4::kleiner}}. Für Zeiten gilt \(1 \text{ h} =\) {{c5::60 min}} und \(1 \text{ min} =\) {{c6::60 s}}.	Umrechnen von Einheiten	\(2{,}5 \text{ km} = 2500 \text{ m}\), aber \(1{,}5 \text{ h} = 90 \text{ min}\).			fach::physik klasse::7 niveau::e
+bub:physik:ph7-02:mk-messen	Brett & Blatt::Physik::Größen und Einheiten	Jede Messung hat eine {{c1::Unsicherheit}}. Man rundet so, dass die Angabe zur {{c2::Genauigkeit}} des Geräts passt. Ab einer 5 in der ersten weggelassenen Stelle wird {{c3::aufgerundet}}. Mehrere Messwerte fasst man durch den {{c4::Mittelwert}} zusammen.	Messen und Runden	Ein Lineal mit mm-Skala: 12,3 cm statt 12,3456 cm.			fach::physik klasse::7 niveau::e

@@ -1,7 +1,7 @@
 import { computeBotMove, resolveOptions, type BotLevel, type Options } from '@brett-und-blatt/engine';
 import { gameContractChecks } from '@brett-und-blatt/engine/testing';
 import { describe, expect, it, test } from 'vitest';
-import { gameModule, loadFromSgf, parseSgf, scoreOf, toSgf, tryPlace, type GoMove, type GoState } from '../src';
+import { gameModule, loadFromSgf, parseSgf, scoreOf, SGF_MAX_LENGTH, toSgf, tryPlace, type GoMove, type GoState } from '../src';
 import { BLACK, EMPTY, positionHash, WHITE } from '../src/board';
 
 const at = (row: number, col: number, size = 9) => row * size + col;
@@ -155,9 +155,12 @@ describe('Regeln', () => {
     expect(loaded.record).toEqual(initial.record);
     expect(loaded.board).toEqual(initial.board);
     expect(loaded.turn).toBe(initial.turn);
+  });
 
-    const viaMove = gameModule.applyMove(start({ size: '9' }), 0, { type: 'loadSgf', sgf }).state;
-    expect(viaMove.board).toEqual(initial.board);
+  it('SGF lässt sich nicht als Zug laden, nur über die Option beim Einrichten (SPL-1-2)', () => {
+    const sgf = toSgf(play(start({ size: '9' }), [place(at(2, 2)), place(at(6, 6))]));
+    expect(gameModule.isLegal!(start({ size: '9' }), 0, { type: 'loadSgf', sgf } as never)).toBe(false);
+    expect(loadFromSgf('(;SZ[9]KM[1e9])').komi).toBe(100);
   });
 
   it('Fernpartie: liefert tageweise Zeitvorgaben', () => {

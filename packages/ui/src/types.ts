@@ -138,6 +138,11 @@ export interface AlbumSpec<V = unknown> {
 
 /** Was ein Spiel der Oberfläche liefert. Die Plattform findet es über den Export `gameUi`. */
 export interface GameUi<V = unknown, M = unknown> {
+  /**
+   * Eigene Tastatur-Kürzel des Spiels (#1887, Tastenregel „zu jedem Kurzbefehl ein sichtbarer Weg“): Das Anleitungsfenster
+   * (Knopf „?“) listet sie unter „Tastatur“. Jede Taste hat zusätzlich einen sichtbaren Knopf im Spiel.
+   */
+  keys?: readonly { keys: string; label: string }[];
   Board: ComponentType<BoardProps<V, M>>;
   /** Kleines Zeichen für einen Platz, z. B. Kreuz oder roter Stein. */
   /** `seats` = Zahl der Plätze am Tisch, falls die Farbe davon abhängt (z. B. Gegenüber bei zwei Spielern). */

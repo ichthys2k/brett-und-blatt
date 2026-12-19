@@ -104,3 +104,10 @@ export function completedStages(s: TournamentSnapshot): number {
   }
   return count;
 }
+
+/** Der Stand, wie er für Tabellen und Podium zählt: nach vorzeitigem Ende (#1643) nur die vollständigen Runden. */
+export function scoredView(s: TournamentSnapshot): TournamentSnapshot {
+  const ended = s.ended;
+  if (!ended) return s;
+  return { ...s, matches: s.matches.filter((m) => m.stage < ended.stages), tables: (s.tables ?? []).filter((t) => t.stage < ended.stages) };
+}

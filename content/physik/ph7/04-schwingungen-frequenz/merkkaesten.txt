@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph7-04-merkkaesten","name":"Physik Klasse 7 – Schwingungen und Frequenz (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph7-04:mk-schwingung	Brett & Blatt::Physik::Schwingungen und Frequenz	Eine Schwingung ist eine regelmäßige {{c1::Hin- und Herbewegung}} um die {{c2::Ruhelage}}. Die größte Auslenkung heißt {{c3::Amplitude}}. Gemessen wird sie von der {{c4::Ruhelage}} bis zum äußersten Punkt, nicht über den ganzen Weg.	Schwingung und Amplitude	Ein Pendel schwingt zwischen zwei Punkten, 10 cm auseinander: Die Amplitude ist 5 cm.			fach::physik klasse::7 niveau::e
+bub:physik:ph7-04:mk-frequenz	Brett & Blatt::Physik::Schwingungen und Frequenz	Die Frequenz ist die Zahl der Schwingungen pro {{c1::Sekunde}}. Ihre Einheit ist {{c2::Hertz (Hz)}}. Aus \(n\) Schwingungen in der Zeit \(t\) folgt \(f =\) {{c3::\(\frac{n}{t}\)}}. Es gilt 1 kHz = {{c4::1000}} Hz.	Frequenz und Hertz	20 Schwingungen in 4 s: \(f = \frac{20}{4 \text{ s}} = 5 \text{ Hz}\).			fach::physik klasse::7 niveau::e
+bub:physik:ph7-04:mk-ton	Brett & Blatt::Physik::Schwingungen und Frequenz	Die {{c1::Amplitude}} bestimmt die Lautstärke: große Amplitude, lauter Ton. Die {{c2::Frequenz}} bestimmt die Tonhöhe: große Frequenz, {{c3::hoher}} Ton. Beides ist voneinander {{c4::unabhängig}}.	Lautstärke und Tonhöhe	Ein lauter Bass: große Amplitude, kleine Frequenz. Ein leiser Piepton: kleine Amplitude, große Frequenz.			fach::physik klasse::7 niveau::e
+bub:physik:ph7-04:mk-hoerbereich	Brett & Blatt::Physik::Schwingungen und Frequenz	Der Hörbereich des Menschen reicht von etwa {{c1::20 Hz}} bis etwa {{c2::20 kHz}}. Darüber liegt der {{c3::Ultraschall}}, darunter der {{c4::Infraschall}}. Beide sind für Menschen nicht hörbar.	Hörbereich, Ultraschall und Infraschall	Fledermäuse rufen mit etwa 40 kHz: Ultraschall.			fach::physik klasse::7 niveau::e

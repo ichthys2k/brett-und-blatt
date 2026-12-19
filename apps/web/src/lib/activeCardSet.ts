@@ -6,6 +6,7 @@
  *   beim Start einer Partie oder in der Lobby eines Online-Raums.
  * Die Spiele prüfen die Werte selbst noch einmal (`sanitizeCustomCardCatalog`).
  */
+import { mediaUrl } from './mediaUrl';
 import {
   ankiToQuartettSet,
   isSpecialCardNote,
@@ -175,7 +176,16 @@ export function useChangedCatalog(gameId: string | null | undefined, catalog: Cu
     let cancelled = false;
     setChanged(null);
     if (!gameId || !catalog || !CARD_SET_GAMES[gameId]) return;
-    void catalogOptionFor(gameId, catalog).then((json) => !cancelled && setChanged(json ? (JSON.parse(json) as CustomCardCatalog) : null));
+    void catalogOptionFor(gameId, catalog)
+      .then((json) => {
+        if (cancelled) return;
+        try {
+          setChanged(json ? (JSON.parse(json) as CustomCardCatalog) : null);
+        } catch {
+          setChanged(null); // unlesbarer Katalog: kein Hinweis (WEB-K-7)
+        }
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -227,7 +237,7 @@ export function useActiveCardSet(): ActiveCardSet | null {
         if (cancelled) return;
         const mediaUrlMap: Record<string, string> = {};
         for (const [name, bytes] of media) {
-          const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: MIME[name.split('.').pop()?.toLowerCase() ?? ''] ?? 'image/png' }));
+          const url = mediaUrl(bytes, MIME[name.split('.').pop()?.toLowerCase() ?? ''] ?? 'image/png');
           urls.push(url);
           mediaUrlMap[name] = url;
         }

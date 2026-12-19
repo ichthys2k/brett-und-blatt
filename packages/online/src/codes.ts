@@ -32,3 +32,13 @@ export function parseRoomCode(input: string): string | null {
   if (parts.length !== ROOM_CODE_LENGTH || !parts.every((p) => known.has(p))) return null;
   return parts.join('');
 }
+
+/**
+ * Code für das Protokoll (Audit SRV-A-13): Klassen- und Schulcodes sind zugleich der Zugang und gehören nicht im Klartext
+ * in die Logs. Es bleiben die ersten zwei Zeichen (ohne unsichtbare Varianten-Zeichen) – genug, um im Gespräch mit einer
+ * Lehrkraft den Eintrag wiederzufinden, zu wenig, um die Klasse zu öffnen.
+ */
+export function logCode(code: string): string {
+  const chars = Array.from(code.normalize('NFC').replace(/[\s\-︎️‍]/g, ''));
+  return chars.length <= 2 ? '…' : `${chars.slice(0, 2).join('')}…`;
+}

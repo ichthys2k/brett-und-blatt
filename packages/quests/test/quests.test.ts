@@ -76,6 +76,12 @@ describe('goalMatches', () => {
     expect(goalMatches({ kind: 'worldEvent', name: 'gipfel' }, w)).toBe(true);
     expect(goalMatches({ kind: 'worldEvent', name: 'andere' }, w)).toBe(false);
     expect(goalMatches({ kind: 'worldEvent', worldId: 'v', name: 'gipfel' }, w)).toBe(false);
+    // Namensmuster mit Zusatz (#1841)
+    const mined: QuestEvent = { kind: 'worldEvent', at: T, worldId: 'w', name: 'mined:stein' };
+    expect(goalMatches({ kind: 'worldEvent', name: 'mined' }, mined)).toBe(true);
+    expect(goalMatches({ kind: 'worldEvent', name: 'mined:stein' }, mined)).toBe(true);
+    expect(goalMatches({ kind: 'worldEvent', name: 'mined:holz' }, mined)).toBe(false);
+    expect(goalMatches({ kind: 'worldEvent', name: 'min' }, mined)).toBe(false);
     expect(goalMatches({ kind: 'familyConfirmed' }, { kind: 'familyConfirmed', at: T, questId: 'q' })).toBe(true);
   });
 });
@@ -146,6 +152,16 @@ describe('applyQuestEvent', () => {
     const s = applyQuestEvent(emptyQuestState(), defs, game('a')).state;
     expect(s.progress.vielfalt).toBeUndefined();
     expect(s.progress['erste-schritte'].g.n).toBe(1);
+  });
+
+  it('requires: derselbe Sieg zählt für den Nachfolger mit, gleich in welcher Reihenfolge die Liste steht (PKG-8)', () => {
+    const goal = { id: 'g', text: 'Eine Partie', match: { kind: 'gameFinished' }, target: 1 } as const;
+    const a = quest({ id: 'a', goals: [goal] });
+    const b = quest({ id: 'b', goals: [goal], requires: ['a'] });
+    expect(applyQuestEvent(emptyQuestState(), [a, b], game('x')).completed).toEqual(['a', 'b']);
+    expect(applyQuestEvent(emptyQuestState(), [b, a], game('x')).completed.sort()).toEqual(['a', 'b']);
+    // Ohne Vorgänger zählt nichts.
+    expect(applyQuestEvent(emptyQuestState(), [b], game('x')).completed).toEqual([]);
   });
 
   it('window: nur im Zeitraum, abgeschlossene bleiben', () => {

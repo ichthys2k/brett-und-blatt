@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"bf-03-merkkaesten","name":"Physik Basisfach – Wellen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bf-03:mk-frequenz-periodendauer	Brett & Blatt::Physik::Wellen	Frequenz und Periodendauer sind Kehrwerte: f = {{c1::1 : T}}. Die Einheit der Frequenz ist {{c2::Hertz (Hz)}}. Je {{c3::länger}} die Periodendauer, desto {{c4::kleiner}} die Frequenz.	Frequenz und Periodendauer	Ein Pulsar mit 20 ms zwischen zwei Impulsen hat die Frequenz 50 Hz.			fach::physik klasse::12 klasse::13
+bub:physik:bf-03:mk-lichtlaufzeit	Brett & Blatt::Physik::Wellen	Im Vakuum läuft Licht mit c ≈ {{c1::3 · 10⁸ m/s}}. Die Laufzeit ist t = {{c2::s : c}}. Ein Lichtjahr ist eine {{c3::Strecke}}, keine Zeitspanne. Wir sehen ferne Sterne so, {{c4::wie sie früher waren}}.	Licht braucht Zeit	Sonnenlicht braucht etwa 500 s bis zur Erde, Mondlicht rund 1,3 s.			fach::physik klasse::12 klasse::13
+bub:physik:bf-03:mk-ueberlagerung	Brett & Blatt::Physik::Wellen	Wellen {{c1::überlagern}} sich ungestört: Die Auslenkungen {{c2::addieren}} sich, danach laufen sie {{c3::unverändert}} weiter. Bei Auslöschung geht keine Energie verloren, sie wird {{c4::umverteilt}}.	Überlagerung von Wellen	Zwei Wasserwellen laufen durch den Treffpunkt hindurch und trennen sich wieder.			fach::physik klasse::12 klasse::13
+bub:physik:bf-03:mk-spektrum-teleskope	Brett & Blatt::Physik::Wellen	Mit wachsender Frequenz folgen: {{c1::Radiowellen}}, Infrarot, sichtbares Licht, {{c2::Ultraviolett}}, {{c3::Röntgenstrahlung}}, Gammastrahlung. Das sichtbare Licht ist nur ein {{c4::kleiner Ausschnitt}}, im Vakuum haben alle dieselbe Geschwindigkeit {{c5::c}}.	Das All in allen Wellenlängen	Radioteleskope sehen Gaswolken, Röntgenteleskope im Orbit sehr heiße Gebiete.			fach::physik klasse::12 klasse::13

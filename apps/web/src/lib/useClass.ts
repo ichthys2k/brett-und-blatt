@@ -1,6 +1,6 @@
 import type { ClassView } from '@brett-und-blatt/online';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { buildClassCard, classAct, forgetClass, markCardSent, rememberClass } from './classes';
+import { buildClassCard, classAct, forgetClass, markCardSent, noteClassSubtraction, rememberClass } from './classes';
 import { offerAccountOnOnlineUse } from './playerPass';
 import { feedClassView } from './questSources';
 
@@ -28,6 +28,8 @@ export function useClass(code: string) {
         setMessage(null);
         if (reply.view.me) {
           rememberClass({ code, name: reply.view.name });
+          // Vorgabe der Leitung für das Subtraktionsverfahren (#1839) nachführen, damit sie in allen Antwort-Werkzeugen gilt.
+          noteClassSubtraction(code, reply.view);
           offerAccountOnOnlineUse();
           // Die eigene Klassenkarte nachführen, wenn sie sich geändert hat (oder die Klasse etwas anderes zeigt).
           const card = buildClassCard(reply.view.sections);

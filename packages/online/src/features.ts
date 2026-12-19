@@ -1,7 +1,7 @@
 /*
  * Freigabepflichtige Schulfunktionen (#1359, Hintergrund #1180): Was für den Schuleinsatz eine Datenschutz-Freigabe braucht,
  * ist fertig gebaut, in Produktion aber ausgeschaltet, bis die Freigabe da ist. Diese Liste ist die einzige Stelle, die die
- * Schalter kennt; der Server liest sie aus der Variablen `FREIGABEN` (`apps/server/wrangler.jsonc`, Produktion leer = alles aus,
+ * Schalter kennt; der Server liest sie aus der Variablen `FREIGABEN` (`apps/server/wrangler.jsonc`, Produktion nur freigegebene Schalter, derzeit `briefkasten-pass`,
  * lokal `alle`), der Browser fragt sie über `GET /freigaben` ab und blendet Ausgeschaltetes aus.
  *
  * Ohne Schalter bleiben: Spiele gegen Bots, Räume mit Fantasienamen, der private Lernen-Hub und Klassen mit Pseudonym-Ausweisen
@@ -46,18 +46,28 @@ export const FEATURES = {
   },
   'briefkasten-pass': {
     label: 'Passbild, Dorfstand und Lob über den Backzeit-Briefkasten',
-    detail: 'Die App meldet Passbild und Brezelbach-Stand an den verbundenen Briefkasten, die Hausautomation liest beides; Eltern schicken unterschriebenes Lob. Datenschutztext: Freigabe ausstehend.',
+    detail: 'Die App meldet Passbild und Brezelbach-Stand an den verbundenen Briefkasten, die Hausautomation liest beides; Eltern schicken unterschriebenes Lob. Freigegeben am 14.12.2026 (#1715), in Produktion an.',
     issues: [1575, 1576, 1577, 1578],
   },
   'welten-speichern': {
     label: 'Eigene 3D-Welten und Bauwerke auf dem Server speichern',
-    detail: 'Gespeicherte eigene Welten, Dörfer und Voxel-Bauwerke werden serverseitig abgelegt und geräteübergreifend geteilt. Ohne Schalter bleiben alle Welten lokal im Browser und als flüchtige Online-Runden spielbar. Datenschutztext: Freigabe ausstehend.',
-    issues: [1611, 1621],
+    detail: 'Eigene Welten (Blöcke als Chunk-Abbilder, Kisteninhalt, Startwert) liegen auf bis zu drei Plätzen je Pass bzw. als Klassenwelt je Klasse auf dem Server – ohne Namen, Chat oder Verlauf, wer was gebaut hat. Löschen geht jederzeit, Auflösen der Klasse löscht ihre Welten. Ohne Schalter bleiben alle Welten lokal im Browser und als flüchtige Online-Runden spielbar. Datenschutztext: Freigabe ausstehend.',
+    issues: [1611, 1621, 1850],
   },
   'speedrun-liste': {
     label: 'Bestenliste der Speedruns innerhalb einer Klasse',
     detail: 'Bestzeiten (mit Aufzeichnung der Eingaben) werden je Klasse und Strecke mit dem Namen der Klassenkarte gespeichert und nur den Mitgliedern der Klasse gezeigt; die Leitung muss Ranglisten zusätzlich einschalten. Datenschutztext: Freigabe ausstehend.',
     issues: [1765],
+  },
+  weltsprache: {
+    label: 'Sprache (Nahsprachchat) in privaten Welt-Räumen',
+    detail: 'In privaten Räumen mit Raumcode (Klötzchenland, Rumpelpfad u. a.) kann die Raumleitung Sprache erlauben: Stimmen laufen direkt zwischen den Geräten, nur im Nahbereich der Figuren, per Tastendruck zum Sprechen, ohne Aufzeichnung. Unter 14 nur mit Elternschalter am Gerät. Nie in öffentlichen Welten und im Dorf. Datenschutztext: Freigabe ausstehend.',
+    issues: [1873, 1865],
+  },
+  'stillarbeit-mikrofon': {
+    label: 'Mikrofon für die Stillarbeits-Tiere',
+    detail: 'Der Browser misst im Klassenraum die Lautstärke (nur den Pegel, nichts wird aufgenommen, gespeichert oder gesendet); Tiere kommen auf die Wiese, solange es leise ist. Ohne Schalter gibt es nur den Handmodus (Lehrkraft tippt „leise“ oder „laut“). Datenschutztext: Freigabe ausstehend.',
+    issues: [1771],
   },
 } as const satisfies Record<string, { label: string; detail: string; issues: readonly number[] }>;
 
@@ -113,6 +123,11 @@ export function classFeatureBlocked(body: Record<string, unknown>, state: { scho
     case 'runSubmit':
     case 'runBoard':
       return need('speedrun-liste');
+    // Klassenwelten (#1850): Ansehen, Laden und Sichern nur mit `welten-speichern`; Löschen geht immer.
+    case 'worldList':
+    case 'worldLoad':
+    case 'worldSave':
+      return need('welten-speichern');
     case 'passes':
     case 'setPasses':
       return need('mitleitung');
@@ -141,6 +156,16 @@ export function testCodesFromEnv(value: string | undefined): ReadonlySet<string>
 export function featureOnFor(features: Features, testCodes: ReadonlySet<string>, feature: Feature, codes: readonly (string | null | undefined)[] = []): boolean {
   if (features.has(feature)) return true;
   return codes.some((code) => typeof code === 'string' && code.length > 0 && testCodes.has(normalizeFeatureCode(code)));
+}
+
+/**
+ * Wie `featureOnFor`, aber über die Testliste nur, wenn *jeder* genannte Code darauf steht (Audit SRV-A-6): Wo eine Klasse und
+ * eine Schule zusammenkommen, darf ein bekannter Testcode nicht die Funktion für eine fremde Schule oder Klasse freischalten.
+ * Ohne Codes gilt nur der globale Schalter.
+ */
+export function featureOnForAll(features: Features, testCodes: ReadonlySet<string>, feature: Feature, codes: readonly (string | null | undefined)[]): boolean {
+  if (features.has(feature)) return true;
+  return codes.length > 0 && codes.every((code) => typeof code === 'string' && code.length > 0 && testCodes.has(normalizeFeatureCode(code)));
 }
 
 /** Antwort von `POST /freigaben`: globale Schalter und die der gefragten Codes, die auf der Testliste stehen. */

@@ -23,7 +23,7 @@ export function ConsoleClasses() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const page = (content: React.ReactNode) => (
-    <ConsoleFrame tab="online">
+    <ConsoleFrame tab="learn">
       <KnsPage title="Klassen" subtitle="Eine Gruppe, die bleibt: Klasse, AG, Verein oder Familie." className="kns-tournament">
         {content}
       </KnsPage>
@@ -70,6 +70,9 @@ export function ConsoleClasses() {
             </KnsList>
           </div>
         )}
+      </KnsSection>
+      <KnsSection title="Im Klassenraum">
+        <KnsLinkRow label="Stillarbeit mit Tieren" hint="Am Beamer: Solange es leise ist, kommen Tiere auf die Wiese." href={paths.stillarbeit} />
       </KnsSection>
       {dialog === 'create' && (
         <KnsDialog

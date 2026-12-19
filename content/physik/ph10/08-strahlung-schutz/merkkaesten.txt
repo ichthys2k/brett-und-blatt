@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph10-08-merkkaesten","name":"Physik Klasse 10 – Strahlung und Strahlenschutz (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph10-08:mk-schutz	Brett & Blatt::Physik::Strahlung und Strahlenschutz	Gegen Strahlung schützt man sich mit {{c1::Abstand}}, kurzer {{c2::Aufenthaltsdauer}} und {{c3::Abschirmung}}. Je größer der Abstand, desto {{c4::kleiner}} ist die Dosis.	Die drei Schutzregeln	Wer eine Quelle nur kurz und aus weiter Entfernung betrachtet, nimmt viel weniger Strahlung auf als jemand, der lange daneben steht.			fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-08:mk-bestrahlung-kontamination	Brett & Blatt::Physik::Strahlung und Strahlenschutz	Bei einer {{c1::Bestrahlung}} trifft Strahlung von außen auf den Körper und endet mit dem Abschalten der Quelle. Bei einer {{c2::Kontamination}} haften radioaktive Stoffe an oder in einem Körper und strahlen dort {{c3::weiter}}. Ein Röntgengerät macht einen Menschen {{c4::nicht}} radioaktiv.	Bestrahlung und Kontamination	Nach einer Röntgenaufnahme kann man sofort wieder nach Hause. Nach radioaktivem Staub auf der Kleidung muss man die Kleidung wechseln und sich waschen.			fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-08:mk-anwendung	Brett & Blatt::Physik::Strahlung und Strahlenschutz	Röntgenstrahlung wird von Knochen stärker {{c1::absorbiert}} als von Weichteilen, so entsteht ein {{c2::Schattenbild}}. In der {{c3::Strahlentherapie}} nutzt man ionisierende Strahlung, um {{c4::Tumorzellen}} zu zerstören. Man wägt stets Nutzen und Risiko ab.	Nutzen von Strahlung	Eine Röntgenaufnahme wird nur gemacht, wenn ihr Nutzen für die Diagnose größer ist als das kleine Risiko.			fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-08:mk-natuerlich-lager	Brett & Blatt::Physik::Strahlung und Strahlenschutz	{{c1::Natürliche}} Strahlung gibt es überall, zum Beispiel aus dem Weltall und durch {{c2::Radon}} aus dem Boden. Sie ist ohne Messgerät {{c3::nicht}} wahrnehmbar. Hochradioaktive Abfälle strahlen sehr lange und sollen deshalb in einem {{c4::Endlager}} tief unter der Erde gelagert werden.	Natürliche Strahlung und Lagerung	Auch ohne Kernkraftwerke nimmt jeder Mensch dauernd natürliche Strahlung auf.			fach::physik klasse::10 niveau::m niveau::e

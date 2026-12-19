@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"kst-07-merkkaesten","name":"Physik Kursstufe – Induktion (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-07:mk-fluss	Brett & Blatt::Physik::Induktion in der Kursstufe	Der magnetische Fluss durch eine ebene Fläche, die ein homogenes Feld senkrecht durchsetzt, ist {{c1::Φ = A·B}}. Seine Einheit ist {{c2::Weber}}, und es gilt 1 Wb = {{c3::1 V·s}}. Liegt die Fläche parallel zu den Feldlinien, ist der Fluss {{c4::null}}.	Magnetischer Fluss	Eine Schleife mit 0,02 m² Fläche in einem senkrechten Feld von 0,5 T hat den Fluss 0,01 V·s.			fach::physik klasse::12 klasse::13
+bub:physik:kst-07:mk-gesetz	Brett & Blatt::Physik::Induktion in der Kursstufe	Ändert sich der Fluss durch eine Spule mit n Windungen, gilt das Induktionsgesetz {{c1::U_ind = −n·Φ̇}}. Für gleichmäßige Änderung ist der Betrag der mittleren Spannung {{c2::n·ΔΦ/Δt}}. Entscheidend ist die {{c3::Änderungsrate}} des Flusses, nicht seine Größe; bei konstantem Fluss ist die Spannung {{c4::null}}.	Induktionsgesetz	Nimmt der Fluss durch eine Spule mit 100 Windungen in 0,05 s um 0,002 V·s zu, werden im Mittel 4 V induziert.			fach::physik klasse::12 klasse::13
+bub:physik:kst-07:mk-lenz	Brett & Blatt::Physik::Induktion in der Kursstufe	Nach der {{c1::Lenz'schen Regel}} wirkt der Induktionsstrom seiner {{c2::Ursache}}, der Flussänderung, entgegen. Nimmt der Fluss zu, ist sein Feld dem äußeren {{c3::entgegengerichtet}}; nimmt er ab, ist es {{c4::gleichgerichtet}}. So bleibt die Energie erhalten.	Lenz'sche Regel	Ein Magnet, der in eine geschlossene Spule gedrückt wird, spürt eine bremsende Kraft.			fach::physik klasse::12 klasse::13
+bub:physik:kst-07:mk-leiter	Brett & Blatt::Physik::Induktion in der Kursstufe	Wird ein gerader Leiter der Länge l mit der Geschwindigkeit v senkrecht zu einem homogenen Feld B bewegt, verschiebt die {{c1::Lorentzkraft}} die Elektronen zu einem Ende. Zwischen den Enden liegt die Spannung {{c2::U = B·l·v}}. Bewegt man ihn parallel zu den Feldlinien, ist sie {{c3::null}}.	Bewegter Leiter	Ein 0,5 m langer Leiter, mit 2 m/s durch ein Feld von 0,4 T geführt, liefert 0,4 V.			fach::physik klasse::12 klasse::13

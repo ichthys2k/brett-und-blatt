@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"bf-08-merkkaesten","name":"Physik Basisfach – Astrophysik: Sterne (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bf-08:mk-sternentstehung	Brett & Blatt::Physik::Astrophysik – Sterne	Ein Stern entsteht, wenn eine {{c1::Gaswolke}} unter ihrer eigenen {{c2::Schwerkraft}} zusammenstürzt und sich dabei aufheizt. Zündet im Kern die {{c3::Fusion von Wasserstoff}}, beginnt die {{c4::Hauptreihe}}.	Von der Gaswolke zum Stern	Zuerst entsteht der Protostern, der nur durch die frei werdende Energie des Zusammenziehens leuchtet.			fach::physik klasse::12 klasse::13
+bub:physik:bf-08:mk-nach-hauptreihe	Brett & Blatt::Physik::Astrophysik – Sterne	Ist im Kern der Wasserstoff aufgebraucht, bläht sich der Stern zum {{c1::Roten Riesen}} auf. Die Sonne endet als {{c2::Weißer Zwerg}}. Sehr massereiche Sterne explodieren als {{c3::Supernova}} und hinterlassen einen {{c4::Neutronenstern}} oder ein Schwarzes Loch.	Entwicklung nach der Hauptreihe	Entscheidend für das Endstadium ist die Masse des Sterns.			fach::physik klasse::12 klasse::13
+bub:physik:bf-08:mk-schwarzschildradius	Brett & Blatt::Physik::Astrophysik – Sterne	Der Schwarzschildradius einer Masse M beträgt R_S = {{c1::2GM/c²}}. Er ist {{c2::proportional}} zur Masse. Innerhalb dieses Radius kann selbst {{c3::Licht}} nicht mehr entkommen. Für die Sonne wären es etwa {{c4::3 km}}.	Schwarzschildradius	Bei fünf Sonnenmassen sind es etwa 15 km. Weit außerhalb des Radius wirkt das Schwarze Loch gravitativ wie jeder andere Körper gleicher Masse.			fach::physik klasse::12 klasse::13
+bub:physik:bf-08:mk-exoplaneten	Brett & Blatt::Physik::Astrophysik – Sterne	Bei der {{c1::Transitmethode}} sinkt die Helligkeit des Sterns kurz, wenn ein Planet davor vorbeizieht. Bei der {{c2::Radialgeschwindigkeitsmethode}} verschieben sich die {{c3::Spektrallinien}} des Sterns periodisch, weil er um den gemeinsamen {{c4::Schwerpunkt}} kreist.	Exoplaneten nachweisen	Beide Verfahren weisen die Planeten indirekt nach, ohne sie direkt zu sehen.			fach::physik klasse::12 klasse::13

@@ -32,6 +32,30 @@ export {
   type NumberFormat,
 } from './rational';
 export { checkTypedAnswer, parseSurdAnswer } from './answer';
+export {
+  celsiusToKelvin,
+  checkQuantityAnswer,
+  convert,
+  formatNormal,
+  formatQuantity,
+  formatQuantityNumber,
+  formatQuantityTex,
+  kelvinToCelsius,
+  parseQuantity,
+  parseTolerance,
+  parseUnit,
+  sameDimension,
+  sameUnit,
+  tryParseUnit,
+  unitTex,
+  unitText,
+  type Dim,
+  type Quantity,
+  type Tolerance,
+  type Unit,
+  type UnitFactor,
+} from './units';
+export { formulaToolFor, latexToAnswer, suggestsFormula, toolField } from './latex';
 export { parseExpr, evalExpr, evalSurd, evaluate, exprVariables, parseCondition, checkCondition, type Expr, type Scope, type Condition } from './expr';
 export {
   compileTemplate,
@@ -51,6 +75,23 @@ export {
   type TaskInstance,
   type TaskSpeechPart,
 } from './template';
+export {
+  parseFormula,
+  formulaDimensionCheck,
+  formulaTasks,
+  formulaCards,
+  formulaDisplay,
+  exprToDisplay,
+  exprToTaskText,
+  isolate,
+  dimText,
+  type FormulaFields,
+  type FormulaQuantity,
+  type ParsedFormula,
+  type FormulaTask,
+  type FormulaCard,
+  type FormulaDimensionResult,
+} from './formula';
 export { ERROR_RULES, errorRuleLabel, parseErrorRules, type ErrorRuleInfo, type CompiledErrorRule } from './errors';
 export { checkFigure, figureAlt, figureCode, figureFileName, figureFromFileName, figureMediaSvg, figureSvg, FIGURE_HELP, isMathFigure, parseFigure, type Figure } from './figures';
 export {
@@ -164,6 +205,31 @@ export {
   type CrossTask,
 } from './multiplyTools';
 export {
+  CASH_UNITS,
+  MAX_PAID_CENTS,
+  MAX_PIECES,
+  MAX_PRICE_CENTS,
+  STAND_LEVELS,
+  addPiece,
+  buildCashier,
+  cashierMessage,
+  cashierResult,
+  cashierWrongHint,
+  formatCents,
+  formatEuro,
+  pileCount,
+  pileValue,
+  readEuroCents,
+  reachedCents,
+  standCustomer,
+  unitsFor,
+  type CashPile,
+  type CashTask,
+  type CashUnit,
+  type StandCustomer,
+  type Ware,
+} from './cashierTools';
+export {
   ANSWER_TOOLS,
   SIGNED_TOOLS,
   WRITTEN_OP_WORDS,
@@ -172,11 +238,13 @@ export {
   answerToolError,
   answerToolHasRemainder,
   answerToolResult,
+  isFormulaTool,
   checkToolShape,
   parseAnswerTool,
   splitToolCall,
   type AnswerTool,
   type AnswerToolName,
+  type CashierAnswerTool,
   type CrossAnswerTool,
   type LineAnswerTool,
   type ScaleAnswerTool,
@@ -208,3 +276,4 @@ export {
   type PracticeSpec,
   type PracticeTasks,
 } from './practice';
+export { MISCONCEPTIONS, MISCONCEPTION_IDS, misconceptionOf, misconceptionHint, type Misconception } from '../physics/misconceptions';

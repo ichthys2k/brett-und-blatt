@@ -54,7 +54,7 @@ describe('Zwei Leser desselben Formats', () => {
         const outcome = reachCheckpoint(progress, id, 0);
         if (outcome.ok) progress = outcome.progress;
         const ev: RunEvent = { sensorId: id, kind: 'checkpoint', action: 'checkpoint' };
-        run = stepRun(run, { checkpoints: ids }, { input: { moveX: 1, moveZ: 0 }, pos: [1, 0, 0], events: [ev] });
+        run = stepRun(run, { checkpoints: ids }, { input: { moveX: 1, moveZ: 0, jumpPressed: false, actionPressed: false }, pos: [1, 0, 0], events: [ev] });
       }
       expect(run.reached, order.join()).toBe(progress.reached);
     }

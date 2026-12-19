@@ -26,7 +26,7 @@ import { OperatorLibrary } from './OperatorLibrary';
 /** Impressum bzw. Datenschutz: Lesetext in angenehmer Zeilenlänge. */
 export function ConsoleLegal({ page }: { page: 'imprint' | 'privacy' }) {
   return (
-    <ConsoleFrame tab="options">
+    <ConsoleFrame tab="me">
       <KnsPage title={page === 'imprint' ? t('legal.imprint') : t('legal.privacy')}>
         <article className="kns-reading" tabIndex={0}>
           {page === 'imprint' ? <ImprintText /> : <PrivacyText />}
@@ -48,14 +48,14 @@ export function ConsoleOperator() {
   const keyOk = op.key.trim().length >= 16;
   if (!GAME_SERVER)
     return (
-      <ConsoleFrame tab="options">
+      <ConsoleFrame tab="me">
         <KnsPage title="Betreiber">
           <KnsEmpty icon="🛠" title="Es gibt gerade keinen Spieleserver." />
         </KnsPage>
       </ConsoleFrame>
     );
   return (
-    <ConsoleFrame tab="options">
+    <ConsoleFrame tab="me">
       <KnsPage title="Betreiber" subtitle="Turniere, Klassen und Organisationen verwalten.">
         <KnsSection hint="Der Schlüssel bleibt nur auf dieser Seite im Speicher und wird nirgends gesichert.">
           <KnsTextRow label="Betreiber-Schlüssel" type="password" autoComplete="off" value={op.key} onChange={op.setKey} />
@@ -186,7 +186,7 @@ export function ConsolePassView({ passKey }: { passKey: string }) {
   const snap = typeof state === 'object' ? state : null;
   const crest = snap?.crest ? parseCrest(snap.crest) : null;
   return (
-    <ConsoleFrame tab="pass">
+    <ConsoleFrame tab="me">
       <KnsPage title="Spielerpass" subtitle="Von jemandem geteilt – ein Schnappschuss.">
         {state === 'loading' && <ConsoleLoading />}
         {state === 'missing' && <KnsEmpty icon="🪪" title="Diesen Pass gibt es nicht (mehr). Vielleicht wurde das Teilen beendet." />}
@@ -237,7 +237,7 @@ export function ConsoleAccountReturn({ ticket, error, reason }: { ticket?: strin
   const acc = useAccountReturn(ticket, error, reason, (text) => new Promise<boolean>((resolve) => setAsk({ text, resolve })));
   const provider = acc.state ? accountLabel(acc.state.session.provider) : '';
   return (
-    <ConsoleFrame tab="pass">
+    <ConsoleFrame tab="me">
       <KnsPage title="Konto" subtitle="Anmeldung">
         {acc.busy && <KnsEmpty icon="⏳" title="Einen Moment …" />}
         {acc.message && <KnsBanner tone="danger">{acc.message}</KnsBanner>}

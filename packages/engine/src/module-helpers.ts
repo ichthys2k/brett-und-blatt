@@ -49,9 +49,29 @@ export function isSelfCallMove(move: unknown): boolean {
   return typeof type === 'string' && SELF_CALL_MOVE_TYPES.includes(type);
 }
 
+/**
+ * Züge, die nur ein Bot schicken darf: `quizBot` (Quiz-Hülle, Turmbau, Enten-Rallye) lässt die Regeln würfeln, ob der Bot
+ * die Antwort weiß. Schickte ein Mensch ihn, träfe er ohne Wissen mit 50–90 % (SPL-2-2, PKG-1); `submit` lehnt sie ab.
+ */
+export const BOT_ONLY_MOVE_TYPES: readonly string[] = ['quizBot'];
+
+/** Ist das ein Zug, den nur ein Bot schicken darf (`BOT_ONLY_MOVE_TYPES`)? */
+export function isBotOnlyMove(move: unknown): boolean {
+  const type = (move as { type?: unknown } | null)?.type;
+  return typeof type === 'string' && BOT_ONLY_MOVE_TYPES.includes(type);
+}
+
+/**
+ * Ist der Zug erlaubt? Ein Zug vom Netz ist beliebiges JSON (null, fehlende Felder); wirft `isLegal` oder `legalMoves`
+ * dabei, gilt der Zug als nicht erlaubt, statt den Aufrufer (z. B. den Raum) zu sprengen (SPL-1-6, SPL-2-4).
+ */
 export function isLegalMove<S, M>(module: { legalMoves(s: S, a: Actor): M[]; isLegal?(s: S, a: Actor, m: M): boolean }, state: S, actor: Actor, move: M): boolean {
-  if (module.isLegal) return module.isLegal(state, actor, move);
-  return module.legalMoves(state, actor).some((m) => sameValue(m, move));
+  try {
+    if (module.isLegal) return Boolean(module.isLegal(state, actor, move));
+    return module.legalMoves(state, actor).some((m) => sameValue(m, move));
+  } catch {
+    return false;
+  }
 }
 
 /**

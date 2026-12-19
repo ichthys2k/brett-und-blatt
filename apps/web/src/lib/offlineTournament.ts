@@ -1,3 +1,4 @@
+import { parseServerMessage } from './serverMessage';
 import { Tournament, parseSeriesLink, applyTournamentMessage, type PointRules, type TournamentClientMessage, type TournamentSettings, type TournamentSnapshot, type TournamentView } from '@brett-und-blatt/online';
 import { GAME_SERVER } from './server';
 import { storage, type Profile } from './storage';
@@ -13,6 +14,8 @@ import { storage, type Profile } from './storage';
 
 const KEY = 'brett-und-blatt:offline-turniere';
 const MAX_RECORDS = 12;
+/** Beendete, nicht übertragene Turniere ohne Netz werden nach so langer Zeit verworfen. */
+const FINISHED_KEEP_MS = 90 * 24 * 3600_000;
 
 /** Kennung eines Turniers ohne Netz: nie gleich einem Servercode (acht Buchstaben und Ziffern). */
 export const OFFLINE_PREFIX = 'LOKAL-';
@@ -80,6 +83,9 @@ export function createOfflineTournament(settings: TournamentSettings, profile: P
   // Älteste überzählige verwerfen, aber nie ein noch nicht übertragenes.
   const records = Object.values(all).sort((a, b) => b.updatedAt - a.updatedAt);
   for (const old of records.slice(MAX_RECORDS)) if (old.syncedCode) delete all[old.code];
+  // Sehr alte, längst beendete Turniere gehen auch ohne Übertragung (sonst füllen sie irgendwann den Speicher, TUR-9).
+  const limit = Date.now() - FINISHED_KEEP_MS;
+  for (const old of records) if (old.code !== code && old.snapshot?.phase === 'finished' && old.updatedAt < limit) delete all[old.code];
   return writeAll(all) ? code : null;
 }
 
@@ -199,7 +205,8 @@ function replay(serverCode: string, profile: Profile, log: LeaderMessage[], seri
     };
     ws.onmessage = (event) => {
       if (typeof event.data !== 'string' || event.data === 'pong') return;
-      const message = JSON.parse(event.data) as { type: string; message?: string };
+      const message = parseServerMessage<{ type: string; message?: string }>(event.data);
+      if (!message) return;
       if (message.type !== 'error' && message.type !== 'tournament') return;
       responses++;
       if (message.type === 'error') {

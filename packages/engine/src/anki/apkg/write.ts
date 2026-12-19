@@ -1,5 +1,5 @@
 import { cardOrds, derivedCardId, emptyCollection } from '../collection';
-import { noteKeys } from '../text';
+import { FIELD_SEPARATOR, noteKeys } from '../text';
 import { defaultDeck, STOCK_BASIC_ID } from '../stock';
 import type { AnkiCollection, AnkiDeck, AnkiNotetype } from '../types';
 import { encodeMediaEntries, pbVarint } from './proto';
@@ -55,11 +55,21 @@ export interface ApkgWriteOptions {
   now?: number;
 }
 
+/** Dekodiert eine Prozent-Kodierung; ungültige Folgen (z. B. `%ff`) bleiben unverändert (ANK-1). */
+function safeDecode(raw: string): string {
+  const text = raw.replace(/%(?![0-9a-f]{2})/gi, '%25');
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return raw;
+  }
+}
+
 /** Namen der Dateien, auf die Felder, Vorlagen und CSS verweisen. */
 export function usedMedia(col: AnkiCollection): Set<string> {
   const names = new Set<string>();
   const scan = (text: string) => {
-    for (const m of text.matchAll(/<\s*(?:img|audio|video|source|object)\b[^>]*?\b(?:src|data)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/gi)) names.add(decodeURIComponent((m[1] ?? m[2] ?? m[3] ?? '').replace(/%(?![0-9a-f]{2})/gi, '%25')));
+    for (const m of text.matchAll(/<\s*(?:img|audio|video|source|object)\b[^>]*?\b(?:src|data)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/gi)) names.add(safeDecode(m[1] ?? m[2] ?? m[3] ?? ''));
     for (const m of text.matchAll(/\[sound:([^\]]+)\]/g)) names.add(m[1]!);
     for (const m of text.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) if (!/^(?:https?:|data:)/i.test(m[1]!)) names.add(m[1]!);
   };
@@ -105,8 +115,10 @@ function fillDb(db: SqlDb, data: { collection: AnkiCollection; cards: ApkgCard[]
   db.batch(
     'INSERT INTO notes VALUES (?, ?, ?, ?, -1, ?, ?, ?, ?, ?, ?)',
     data.collection.notes.map((n) => {
-      const keys = noteKeys(n.fields, sortf.get(n.mid) ?? 0);
-      return [n.id, n.guid, n.mid, n.mod, csv(n.tags), n.fields.join('\x1f'), keys.sfld, keys.csum, n.flags ?? 0, n.data ?? ''];
+      // Ein Trennzeichen im Feld würde die Notiz beim Wiedereinlesen zerreißen (ANK-4).
+      const fields = n.fields.map((f) => f.replaceAll(FIELD_SEPARATOR, ''));
+      const keys = noteKeys(fields, sortf.get(n.mid) ?? 0);
+      return [n.id, n.guid, n.mid, n.mod, csv(n.tags), fields.join(FIELD_SEPARATOR), keys.sfld, keys.csum, n.flags ?? 0, n.data ?? ''];
     }),
   );
   db.batch(

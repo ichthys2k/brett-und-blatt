@@ -12,6 +12,11 @@ import { seriesStandings, type PointScheme, type SeriesRow, type SeriesTournamen
 /** Ein Jahr nach der letzten Aktivität, verlängerbar. */
 export const SERIES_KEEP_MS = 365 * 24 * 60 * 60 * 1000;
 export const SERIES_MAX_TOURNAMENTS = 40;
+/**
+ * Höchstens so viele Zeichen (JSON) für alle Einträge zusammen (SRV-C-10): Die Serie liegt in einem
+ * Speicherwert mit etwa 2 MB Grenze; Umlaute und Emoji brauchen mehr Bytes als Zeichen, daher mit Abstand.
+ */
+export const SERIES_MAX_CHARS = 1_000_000;
 export const SERIES_NAME_LENGTH = 40;
 /** Übergabecode der Serienleitung: einen Tag gültig, höchstens fünf Fehlversuche. */
 export const SERIES_TRANSFER_MS = 24 * 60 * 60 * 1000;
@@ -129,9 +134,12 @@ export class SeriesBook {
     const ids = new Set(players.map((p) => p.id));
     const matches = entry.matches.slice(0, ENTRY_MAX_MATCHES).map((m) => ({ stage: m.stage, id: clean(m.id, 20), slots: m.slots.map((slot) => ({ player: slot.player && ids.has(slot.player) ? slot.player : null })), outcome: m.outcome }));
     const ranking = entry.ranking.filter((id) => ids.has(id));
-    const next: SeriesEntry = { code: clean(entry.code, 12), name: clean(entry.name, 40), at: entry.at, players, matches, ranking };
+    const ties = entry.ties?.length === entry.ranking.length && entry.ties.every((n) => Number.isInteger(n)) ? entry.ties.filter((_, i) => ids.has(entry.ranking[i]!)) : undefined;
+    const next: SeriesEntry = { code: clean(entry.code, 12), name: clean(entry.name, 40), at: entry.at, players, matches, ranking, ...(ties ? { ties } : {}) };
     const others = this.s.entries.filter((e) => e.code !== next.code);
     if (others.length >= SERIES_MAX_TOURNAMENTS) return `Eine Serie nimmt höchstens ${SERIES_MAX_TOURNAMENTS} Turniere auf.`;
+    // Vor dem Übernehmen prüfen: Ein zu großer Stand ließe sich nicht speichern und ginge beim Schlafen verloren.
+    if (JSON.stringify([...others, next]).length > SERIES_MAX_CHARS) return 'Die Serie ist voll: Für dieses Turnier ist kein Platz mehr.';
     this.s.entries = [...others, next].sort((a, b) => a.at - b.at);
     this.touch();
     return null;

@@ -526,6 +526,7 @@ function RumpelController({
       jumpHeld: sample.input.jumpHeld,
       jumpPressed: latchedJumpRef.current,
       sprintHeld: sample.input.sprintHeld,
+      crouchHeld: sample.input.crouchHeld === true,
       actionPressed: latchedActionRef.current,
     };
 

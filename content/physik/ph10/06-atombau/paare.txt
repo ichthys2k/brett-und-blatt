@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph10-06-paare","name":"Physik Klasse 10 – Atombau, Kern-Hülle-Modell, Isotope (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph10-06:p-proton	Brett & Blatt::Physik::Atombau	Proton	Positiv geladen, im Atomkern	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-06:p-neutron	Brett & Blatt::Physik::Atombau	Neutron	Elektrisch neutral, im Atomkern	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-06:p-elektron	Brett & Blatt::Physik::Atombau	Elektron	Negativ geladen, in der Atomhülle	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-06:p-z	Brett & Blatt::Physik::Atombau	Kernladungszahl Z	Anzahl der Protonen	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-06:p-a	Brett & Blatt::Physik::Atombau	Massenzahl A	Anzahl der Protonen und Neutronen zusammen	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-06:p-n	Brett & Blatt::Physik::Atombau	Neutronenzahl N	Massenzahl minus Kernladungszahl	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-06:p-isotope	Brett & Blatt::Physik::Atombau	Isotope eines Elements	Gleiche Protonenzahl, verschiedene Neutronenzahl	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-06:p-nukleon	Brett & Blatt::Physik::Atombau	Nukleon	Proton oder Neutron	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-06:p-kern	Brett & Blatt::Physik::Atombau	Atomkern	Winziger Mittelpunkt mit fast der ganzen Masse	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-06:p-huelle	Brett & Blatt::Physik::Atombau	Atomhülle	Bereich, in dem sich die Elektronen aufhalten	fach::physik klasse::10 niveau::m niveau::e

@@ -1,4 +1,4 @@
-import type { QuestDef, QuestGoal } from '@brett-und-blatt/quests';
+import { STILL_MEADOW, type QuestDef, type QuestGoal } from '@brett-und-blatt/quests';
 import { CATEGORIES, type CategoryId } from './rubriken';
 
 /*
@@ -207,12 +207,39 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     goals: [{ id: 'basteln', text: 'Bastle 1 Rezept im Klötzchenland', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'crafted' }, target: 1 }],
   },
   {
+    id: 'welt:kloetzchenland:spitzhacke',
+    title: 'Die erste Spitzhacke',
+    text: 'Baumeister Biber zeigt dir die Werkbank: Stell eine auf, bastle dort aus Planken und Zweigen eine Holz-Spitzhacke und probier sie am Stein aus. Wenn sie Pflege braucht, macht die Werkbank sie wieder wie neu.',
+    giver: 'Baumeister Biber',
+    source: 'builtin',
+    goals: [{ id: 'spitzhacke', text: 'Bastle eine Holz-Spitzhacke im Klötzchenland', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'crafted:spitzhacke-holz' }, target: 1 }],
+  },
+  {
     id: 'welt:kloetzchenland:bauen',
     title: 'Der erste Mauerring',
     text: 'Bäckerin Gans träumt von einer kleinen Backstube. Setze im Klötzchenland Blöcke, so viele und so schön du magst.',
     giver: 'Bäckerin Gans',
     source: 'builtin',
     goals: [{ id: 'bauen', text: 'Setze 10 Blöcke im Klötzchenland', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'placed' }, target: 10 }],
+  },
+  // Bewohner im Klötzchenland (Welten-Ausbau 3.G, #1846, Schalter `?zaehmen=1`): Der Bewohner zeigt den Auftrag nur an; die
+  // Welt meldet `npc:<bewohner>` beim Ansprechen und `npc:<bewohner>:<auftrag>` beim Abgeben (`packages/worlds/kloetzchenland/src/bewohner.ts`).
+  // Ohne Belohnung: von den schlichten Figurenteilen sind bloß zwei unvergeben (Entscheidung offen, siehe Plan 3.G).
+  {
+    id: 'welt:kloetzchenland:baeckerin',
+    title: 'Sand für die Backstube',
+    text: 'Bäckerin Gans steht im Klötzchenland am Marktstand und plant eine helle Backstube. Grab etwas Sand aus und bring ihn ihr, wann du magst.',
+    giver: 'Bäckerin Gans',
+    source: 'builtin',
+    goals: [{ id: 'sand', text: 'Bring Bäckerin Gans 5 Sand im Klötzchenland', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'npc:gans:sand' }, target: 1 }],
+  },
+  {
+    id: 'welt:kloetzchenland:biber',
+    title: 'Holz für die Brücke',
+    text: 'Baumeister Biber sammelt im Klötzchenland am Waldrand Holz für seine Brücke. Bring ihm ein paar Stämme, ganz in deinem Tempo.',
+    giver: 'Baumeister Biber',
+    source: 'builtin',
+    goals: [{ id: 'holz', text: 'Bring Baumeister Biber 5 Holz im Klötzchenland', match: { kind: 'worldEvent', worldId: 'kloetzchenland', name: 'npc:biber:holz' }, target: 1 }],
   },
   // Welten (Q5.3, #1657): Gipfelhüpfer (`goal`, `star`, `checkpoint`) und Brezelbach 3D (`built`) melden eigene Aktionen wie Klötzchenland; Sammelfieber ist noch Entwurf, daher ohne Quest.
   {
@@ -250,6 +277,44 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     giver: 'Baumeister Biber',
     source: 'builtin',
     goals: [{ id: 'erstes', text: 'Baue 1 Gebäude in Brezelbach 3D', match: { kind: 'worldEvent', worldId: 'brezelbach-3d', name: 'built' }, target: 1 }],
+  },
+  // Rätselkette (#1770): „Die verschlossene Backstube“ mit drei Schlössern (Aufgaben aus Mathe-Paketen der Klasse 3 und Wortschloss);
+  // gezählt wird jedes aufgegangene Schloss (`lockOpened`), nie ein Fehlversuch. Teile der Preisstufen schlicht und schön, die sonst keine Quest vergibt.
+  {
+    id: 'raetsel:backstube',
+    title: 'Die verschlossene Backstube',
+    text: 'Bäckerin Gans hat sich die Backstube zugeschlossen und die Schlüssel verlegt. Löse die Aufgaben, finde die Codes und öffne drei Schlösser, ganz in deinem Tempo.',
+    giver: 'Bäckerin Gans',
+    source: 'builtin',
+    order: 'sequence',
+    goals: [
+      { id: 'schloss-1', text: 'Öffne das erste Schloss (die Hintertür)', match: { kind: 'lockOpened', chainId: 'backstube', lock: 1 }, target: 1 },
+      { id: 'schloss-2', text: 'Öffne das zweite Schloss (die Vorratskammer)', match: { kind: 'lockOpened', chainId: 'backstube', lock: 2 }, target: 1 },
+      { id: 'schloss-3', text: 'Öffne das dritte Schloss (den Ofen)', match: { kind: 'lockOpened', chainId: 'backstube', lock: 3 }, target: 1 },
+    ],
+    rewardChoice: true,
+    rewards: [{ kind: 'figurePart', part: 'haare:stoppel' }, { kind: 'figurePart', part: 'haare:seitlich' }, { kind: 'figurePart', part: 'haare:wuschel' }],
+  },
+  // Brezelstand (#1769): fünf Kundinnen und Kunden mit Kassen-Aufgaben (Summe rechnen, Wechselgeld herausgeben). Gezählt wird nur, wer richtig
+  // bedient wurde (`customerServed`), nie ein Fehlversuch; ohne Zeitdruck, ohne Verfall. Belohnung: feste Backzeit gegen die Tagesration.
+  {
+    id: 'stand:brezelstand',
+    title: 'Führe den Brezelstand einen Tag',
+    text: 'Bäckerin Gans braucht eine Pause und überlässt dir den Brezelstand. Rechne die Waren zusammen, nimm das Geld und gib das Wechselgeld heraus, ganz in deinem Tempo.',
+    giver: 'Bäckerin Gans',
+    source: 'builtin',
+    goals: [{ id: 'kundschaft', text: 'Bediene 5 Kundinnen und Kunden am Brezelstand', match: { kind: 'customerServed', stand: 'brezelstand' }, target: 5 }],
+    rewards: [{ kind: 'backzeit', minutes: 15 }],
+  },
+  // Stillarbeits-Wiese (#1771): Solange es im Raum ruhig ist, kommen Tiere auf die Wiese (Ereignis `animalCame`, nur ganze Tiere, nie Lautstärke oder Zeit).
+  // Bei Lärm ziehen Wolken auf, nichts geht verloren. Keine Rangliste, kein Kind wird einzeln gemessen; die Klasse sammelt gemeinsam.
+  {
+    id: 'stille:wiese',
+    title: 'Die Stillarbeits-Wiese',
+    text: 'Wenn es in der Klasse ruhig ist, kommen Tiere auf die Wiese. Ist es mal lauter, ziehen Wolken auf und die Tiere warten einfach. Sammelt gemeinsam zehn Tiere.',
+    giver: 'Schreiberin Eule',
+    source: 'builtin',
+    goals: [{ id: 'tiere', text: 'Lockt 10 Tiere auf die Stillarbeits-Wiese', match: { kind: 'animalCame', meadow: STILL_MEADOW }, target: 10 }],
   },
 ];
 

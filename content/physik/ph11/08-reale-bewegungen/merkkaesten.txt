@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph11-08-merkkaesten","name":"Physik Klasse 11 – Reale und idealisierte Bewegungen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph11-08:mk-freier-fall	Brett & Blatt::Physik::Reale Bewegungen	Beim freien Fall wirkt nur die {{c1::Gewichtskraft}}. Die Beschleunigung ist {{c2::unabhängig von der Masse}} und beträgt auf der Erde etwa {{c3::9,81 m/s²}}, weil die Masse in \(a = \frac{F}{m}\) {{c4::gekürzt}} wird.	Freier Fall	Im Vakuum fallen Feder und Hammer gleich schnell.			fach::physik klasse::11
+bub:physik:ph11-08:mk-luftwiderstand	Brett & Blatt::Physik::Reale Bewegungen	Der Luftwiderstand wächst mit dem {{c1::Tempo}} und mit der {{c2::Querschnittsfläche}} und zeigt der Bewegung {{c3::entgegen}}. Ist er so groß wie die Gewichtskraft, ist die resultierende Kraft {{c4::null}} und die Geschwindigkeit konstant (Grenzgeschwindigkeit).	Fall mit Luftwiderstand	Ein Fallschirmspringer erreicht mit geöffnetem Schirm ein viel kleineres Grenztempo.			fach::physik klasse::11
+bub:physik:ph11-08:mk-wurf	Brett & Blatt::Physik::Reale Bewegungen	Beim waagerechten Wurf ohne Luftwiderstand ist die waagerechte Geschwindigkeit {{c1::konstant}}, denn waagerecht wirkt {{c2::keine Kraft}}. Senkrecht fällt der Körper wie beim {{c3::freien Fall}}. Die Fallzeit hängt nur von der {{c4::Höhe}} ab.	Waagerechter Wurf	Eine fallen gelassene und eine waagerecht geworfene Kugel treffen gleichzeitig auf.			fach::physik klasse::11
+bub:physik:ph11-08:mk-ueberlagerung	Brett & Blatt::Physik::Reale Bewegungen	Zusammengesetzte Bewegungen werden in {{c1::unabhängige}} Teilbewegungen zerlegt, hier waagerecht und {{c2::senkrecht}}. Die Bahnkurve des waagerechten Wurfs ist eine {{c3::Parabel}}, die Wurfweite ist {{c4::Tempo mal Fallzeit}}.	Überlagerung	Die Bahn wird immer steiler, weil die senkrechte Geschwindigkeit wächst.			fach::physik klasse::11

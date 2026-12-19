@@ -1,8 +1,9 @@
 import type { ClassTask, ClassView } from '@brett-und-blatt/online';
-import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsField, KnsInfoRow, KnsList, KnsListItem, KnsSection, KnsTextRow } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsDialog, KnsField, KnsInfoRow, KnsList, KnsListItem, KnsSection, KnsStepperRow, KnsTextRow } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { dayInput, readWindowInput } from '../../lib/classPackWindow';
-import { classTaskText, startClassTask } from '../../lib/classTasks';
+import { isTaskDone, setTaskDone } from '../../lib/classTaskDone';
+import { classTaskLocked, classTaskText, startClassTask } from '../../lib/classTasks';
 import { gameInfos } from '../../lib/modules';
 import type { ClassApply } from '../../lib/useClass';
 
@@ -20,6 +21,11 @@ export function ConsoleClassTasks({ code, view, apply }: { code: string; view: C
   const [day, setDay] = useState('');
   const [time, setTime] = useState('');
   const [note, setNote] = useState('');
+  const [fromDay, setFromDay] = useState('');
+  const [count, setCount] = useState(0);
+  const [level, setLevel] = useState<'' | 'g' | 'm' | 'e'>('');
+  const [hints, setHints] = useState<'ja' | 'nein'>('ja');
+  const [, refresh] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -29,13 +35,13 @@ export function ConsoleClassTasks({ code, view, apply }: { code: string; view: C
   if (view.tasks.length === 0 && !view.lead) return null;
 
   const save = async () => {
-    const read = readWindowInput({ fromDay: '', fromTime: '', untilDay: day, untilTime: time }, Date.now());
+    const read = readWindowInput({ fromDay, fromTime: '', untilDay: day, untilTime: time }, Date.now());
     if ('error' in read) return setError(read.error);
     if (read.until === null) return setError('Bitte eine Frist wählen.');
     if (!(pack || view.packs[0]) || !(game || learnGames[0])) return setError('Paket und Spiel fehlen.');
     setBusy(true);
     setError(null);
-    const result = await apply('addTask', { pack: pack || view.packs[0]!.id, game: game || learnGames[0]!.value, due: read.until, note: note.trim() || undefined });
+    const result = await apply('addTask', { pack: pack || view.packs[0]!.id, game: game || learnGames[0]!.value, due: read.until, note: note.trim() || undefined, from: read.from ?? undefined, count: count || undefined, level: level || undefined, hints: hints === 'nein' ? false : undefined });
     setBusy(false);
     if (result) setAdding(false);
     else setError('Das hat nicht geklappt. Bitte Frist und Paket prüfen.');
@@ -54,14 +60,27 @@ export function ConsoleClassTasks({ code, view, apply }: { code: string; view: C
                 leading={task.due <= now ? '⌛' : '📌'}
                 title={`${gameName(task.game)} mit „${packName(task.pack)}“`}
                 meta={classTaskText(task, now)}
-                trailing={view.lead ? undefined : task.due > now ? 'Spielen ›' : undefined}
-                onActivate={view.lead || task.due <= now ? undefined : () => void startClassTask(code, view.packs.find((p) => p.id === task.pack), task.game).then(setProblem)}
+                trailing={view.lead ? undefined : classTaskLocked(task, now) ? '🔒' : task.due > now ? 'Spielen ›' : undefined}
+                onActivate={view.lead || task.due <= now || classTaskLocked(task, now) ? undefined : () => void startClassTask(code, view.packs.find((p) => p.id === task.pack), task.game).then(setProblem)}
                 actions={
                   view.lead ? (
                     <button type="button" className="kns-button kns-button-quiet" aria-label="Aufgabe löschen" onClick={() => void apply('removeTask', { id: task.id })}>
                       🗑️
                     </button>
-                  ) : undefined
+                  ) : (
+                    <button
+                      type="button"
+                      className="kns-button kns-button-quiet"
+                      aria-pressed={isTaskDone(code, task.id)}
+                      aria-label={isTaskDone(code, task.id) ? 'Als offen markieren' : 'Als erledigt markieren'}
+                      onClick={() => {
+                        setTaskDone(code, task.id, !isTaskDone(code, task.id));
+                        refresh((n) => n + 1);
+                      }}
+                    >
+                      {isTaskDone(code, task.id) ? '✅' : '⬜'}
+                    </button>
+                  )
                 }
               />
             ))}
@@ -97,6 +116,14 @@ export function ConsoleClassTasks({ code, view, apply }: { code: string; view: C
                 <input type="time" value={time} disabled={!day} onChange={(event) => setTime(event.target.value)} />
               </KnsField>
             </div>
+            <div className="kns-row kns-row-wide kns-pack-window">
+              <KnsField label="Freischalten am" hint="optional, sonst sofort">
+                <input type="date" value={fromDay} min={dayInput(now)} max={day || undefined} onChange={(event) => setFromDay(event.target.value)} />
+              </KnsField>
+            </div>
+            <KnsStepperRow label="Anzahl Aufgaben" hint="0 = frei" value={count} min={0} max={200} onChange={setCount} format={(n) => (n === 0 ? 'frei' : String(n))} />
+            <KnsChoiceRow label="Niveau" value={level} choices={[{ value: '', label: 'alle' }, { value: 'g', label: 'grundlegend' }, { value: 'm', label: 'mittel' }, { value: 'e', label: 'erweitert' }]} onChange={setLevel} />
+            <KnsChoiceRow label="Hinweise" value={hints} choices={[{ value: 'ja', label: 'erlaubt' }, { value: 'nein', label: 'gesperrt' }]} onChange={setHints} />
             <KnsTextRow label="Hinweis" hint="optional, z. B. „Stufe 10“" value={note} onChange={setNote} maxLength={80} />
             {error && <KnsBanner>{error}</KnsBanner>}
           </KnsSection>

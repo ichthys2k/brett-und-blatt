@@ -1,4 +1,4 @@
-import { decodeLearnOption, hashSeed, learnOptionSpec, loadCatalog, makeRoundGame, mathToPlain, type PollItem, type PrepareContext, type Rng, type RoundMove, type RoundState } from '@brett-und-blatt/engine';
+import { csvSafe, decodeLearnOption, hashSeed, learnOptionSpec, loadCatalog, makeRoundGame, mathToPlain, type PollItem, type PrepareContext, type Rng, type RoundMove, type RoundState } from '@brett-und-blatt/engine';
 import { meta } from './meta';
 
 export const MAJORITY_LEARN_MIN = 5;
@@ -88,7 +88,10 @@ export function frequencyTable(question: MajorityQuestion, answers: readonly (nu
 }
 
 const deNumber = (n: number, digits: number): string => (Math.round(n * 10 ** digits) / 10 ** digits).toString().replace('.', ',');
-const csvCell = (text: string): string => (/[;"\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text);
+const csvCell = (raw: string): string => {
+  const text = csvSafe(raw);
+  return /[;"\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+};
 
 /** Die Häufigkeitstabelle als CSV für Tabellenprogramme (Semikolon, Dezimalkomma), mit der Frage in der ersten Zeile. */
 export function frequencyCsv(question: MajorityQuestion, answers: readonly (number | null)[]): string {

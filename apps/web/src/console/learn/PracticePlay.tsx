@@ -1,6 +1,7 @@
 import { answerToolResult, decodePractice, effectiveSubtractionMethod, generatePractice, parseAnswerTool, practiceToolSpec, PRACTICE_MODE_LABELS, PRACTICE_OP_LABELS, SUBTRACTION_METHOD_LABELS, type PracticeSpec } from '@brett-und-blatt/engine';
-import { KnsBanner, KnsButton, KnsInfoRow, KnsLinkRow, KnsPage, KnsSection, mergeToolSettings, useAnswerToolSettings, WrittenCalcLazy } from '@brett-und-blatt/ui';
+import { KnsBanner, KnsButton, KnsInfoRow, KnsLinkRow, KnsPage, KnsSection, mergeToolSettings, useAnswerToolSettings, useClassToolDefault, WrittenCalcLazy } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { refreshClassFlags } from '../../lib/classes';
 import { countPracticeAnswer, deviceNonce, recordPracticeDone, summarizePractice, topErrorSentence, type TaskResult } from '../../lib/practice';
 import { paths } from '../../lib/router';
 import { ConsoleFrame } from '../ConsoleFrame';
@@ -16,7 +17,7 @@ export function PracticePlay({ code }: { code: string }) {
   const spec = useMemo(() => decodePractice(code), [code]);
   if (!spec) {
     return (
-      <ConsoleFrame tab="library">
+      <ConsoleFrame tab="learn">
         <KnsPage title="Rechenübung">
           <KnsBanner tone="danger" title="Dieser Link geht nicht">Die Übung lässt sich nicht lesen. Bitte frag nach einem neuen Link oder QR-Code.</KnsBanner>
           <KnsSection>
@@ -32,8 +33,13 @@ export function PracticePlay({ code }: { code: string }) {
 function Run({ code, spec }: { code: string; spec: PracticeSpec }) {
   const { tasks } = useMemo(() => generatePractice(spec, deviceNonce()), [spec]);
   const personal = useAnswerToolSettings();
-  const method = effectiveSubtractionMethod(spec.method, personal.subtractionMethod);
-  const settings = mergeToolSettings(personal, spec.method ? { subtractionMethod: spec.method } : undefined);
+  const fromClass = useClassToolDefault();
+  useEffect(() => {
+    void refreshClassFlags();
+  }, []);
+  // Vorrang (#1839): Link der Übung, dann Vorgabe der Klasse, dann persönliche Wahl, dann Standard.
+  const method = effectiveSubtractionMethod(spec.method, personal.subtractionMethod, fromClass?.subtractionMethod);
+  const settings = mergeToolSettings(personal, spec.method ? { subtractionMethod: spec.method } : undefined, fromClass);
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<TaskResult[]>([]);
   const [answer, setAnswer] = useState<string | null>(null);
@@ -50,7 +56,7 @@ function Run({ code, spec }: { code: string; spec: PracticeSpec }) {
 
   if (tasks.length === 0) {
     return (
-      <ConsoleFrame tab="library">
+      <ConsoleFrame tab="learn">
         <KnsPage title="Rechenübung">
           <KnsBanner tone="warning" title="Keine Aufgaben">Aus dieser Übung lassen sich keine Aufgaben machen.</KnsBanner>
         </KnsPage>
@@ -78,7 +84,7 @@ function Run({ code, spec }: { code: string; spec: PracticeSpec }) {
 
   const subtitle = `${PRACTICE_OP_LABELS[spec.op]} · ${PRACTICE_MODE_LABELS[spec.mode]}${spec.op === 'sub' ? ` · ${SUBTRACTION_METHOD_LABELS[method]}` : ''}`;
   return (
-    <ConsoleFrame tab="library">
+    <ConsoleFrame tab="learn">
       <KnsPage title="Rechenübung" subtitle={subtitle}>
         {!finished && task && tool ? (
           <section className="bub-rp-play" aria-label={`Aufgabe ${index + 1} von ${tasks.length}`}>
