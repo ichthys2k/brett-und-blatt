@@ -133,10 +133,11 @@ export function parseRational(input: string): Rational | null {
  * So wird eine Zahl gezeigt: ganz/Bruch (`auto`), immer als Bruch, gemischte Zahl, Dezimalzahl, Prozent, Geldbetrag mit zwei
  * Nachkommastellen (`geld`), ganze Zahl in Dreiergruppen (`gegliedert`) oder Vergleichszeichen (`zeichen`: „<“, „=“, „>“ nach dem
  * Vorzeichen des Werts, #1387) oder `wurzel` (a·√b, exakt über `evalSurd`; als reiner Bruch wie `auto`, #1728) oder `rest` (Division mit Rest, „105 R 4"; der Wert ist der
- * Quotient, den Rest trägt die Aufgabe, #1776).
+ * Quotient, den Rest trägt die Aufgabe, #1776) oder `groesse` (Zahl einer Größe mit Einheit; hier nur der Zahlenteil, die Einheit trägt die
+ * Aufgabe, `units.ts`, #1857).
  */
-export type NumberFormat = 'auto' | 'bruch' | 'gemischt' | 'dezimal' | 'prozent' | 'geld' | 'gegliedert' | 'zeichen' | 'wurzel' | 'rest';
-export const NUMBER_FORMATS: readonly NumberFormat[] = ['auto', 'bruch', 'gemischt', 'dezimal', 'prozent', 'geld', 'gegliedert', 'zeichen', 'wurzel', 'rest'];
+export type NumberFormat = 'auto' | 'bruch' | 'gemischt' | 'dezimal' | 'prozent' | 'geld' | 'gegliedert' | 'zeichen' | 'wurzel' | 'rest' | 'groesse';
+export const NUMBER_FORMATS: readonly NumberFormat[] = ['auto', 'bruch', 'gemischt', 'dezimal', 'prozent', 'geld', 'gegliedert', 'zeichen', 'wurzel', 'rest', 'groesse'];
 
 const minus = (s: string): string => s.replace(/^-/, '−');
 
@@ -195,6 +196,51 @@ export function formatDecimal(a: Rational, digits = 3): string {
   return `≈ ${minus(String(r).replace('.', ','))}`;
 }
 
+
+// ---------------------------------------------------------------- Größen (#1857)
+
+const SUPER_DIGITS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+/** Ganze Zahl mit hochgestellten Ziffern: 8 → „⁸“, −2 → „⁻²“. */
+export const toSuperscript = (n: number): string => [...String(n).replace('-', '⁻')].map((c) => (c === '⁻' ? c : SUPER_DIGITS[Number(c)]!)).join('');
+
+const tenPow = (e: number): Rational => (e >= 0 ? rat(10 ** e) : rat(1, 10 ** -e));
+
+/** Wie viele Größenordnungen: Normdarstellung unter 0,001 und ab 10 000 000. */
+const NORM_LOW = rat(1, 1000);
+const NORM_HIGH = rat(10_000_000);
+
+/**
+ * Zahl in Normdarstellung „3·10⁸“ (Mantisse ab 1, unter 10): `digits` erzwingt Nachkommastellen („3,0·10⁸“). Nicht endende Mantissen
+ * werden auf drei Stellen gerundet und mit „≈ “ davor geschrieben.
+ */
+export function formatNormal(value: Rational, digits?: number): string {
+  if (value.n === 0) return digits ? `0,${'0'.repeat(digits)}` : '0';
+  const sign = value.n < 0 ? '−' : '';
+  const a = { n: Math.abs(value.n), d: value.d };
+  let e = Math.floor(Math.log10(a.n / a.d));
+  let m = mul(a, tenPow(-e));
+  // Rundungsfehler von log10 korrigieren
+  if (cmp(m, rat(10)) >= 0) [m, e] = [mul(m, rat(1, 10)), e + 1];
+  else if (cmp(m, ONE) < 0) [m, e] = [mul(m, rat(10)), e - 1];
+  let text = formatDecimal(m, Math.max(3, digits ?? 0));
+  const approx = text.startsWith('≈');
+  if (digits !== undefined && !approx) {
+    const [whole = '', frac = ''] = text.split(',');
+    text = digits > 0 ? `${whole},${frac.padEnd(digits, '0').slice(0, digits)}` : whole;
+  }
+  const out = `${approx ? '≈ ' : ''}${sign}${text.replace(/^≈ /, '')}·10${toSuperscript(e)}`;
+  return out;
+}
+
+/** Zahlenteil einer Größe: Dezimalkomma, ganze Zahlen ab fünf Stellen gegliedert, Normdarstellung bei sehr großen und kleinen Werten. */
+export function formatQuantityNumber(value: Rational): string {
+  const a = { n: Math.abs(value.n), d: value.d };
+  if (a.n !== 0 && (cmp(a, NORM_LOW) < 0 || cmp(a, NORM_HIGH) >= 0)) return formatNormal(value);
+  if (value.d === 1) return `${value.n < 0 ? '−' : ''}${groupDigits(String(Math.abs(value.n)))}`;
+  return formatDecimal(value, 3);
+}
+
+
 export function formatRational(a: Rational, format: NumberFormat = 'auto'): string {
   switch (format) {
     case 'dezimal':
@@ -205,6 +251,8 @@ export function formatRational(a: Rational, format: NumberFormat = 'auto'): stri
       return formatMoney(a);
     case 'zeichen':
       return comparisonSignOf(a);
+    case 'groesse':
+      return formatQuantityNumber(a);
     case 'gegliedert':
       return a.d === 1 ? minus(`${a.n < 0 ? '-' : ''}${groupDigits(String(Math.abs(a.n)))}`) : formatRational(a, 'bruch');
     case 'gemischt': {

@@ -45,6 +45,11 @@ interface Peer {
   pending: RTCIceCandidateInit[];
 }
 
+/** So lange (ms) wird ein zu früh eingetroffenes Signal aufgehoben. */
+export const EARLY_SIGNAL_MS = 15_000;
+const EARLY_MAX_SENDERS = 8;
+const EARLY_MAX_SIGNALS = 24;
+
 export const DEFAULT_ICE_SERVERS: RTCIceServer[] = [{ urls: 'stun:stun.cloudflare.com:3478' }];
 
 export class RtcMesh {
@@ -56,6 +61,14 @@ export class RtcMesh {
   private relayOnly = false;
   /** Ausgeblendete (gemeldet oder selbst ausgeblendet): keine Verbindung, auch nicht auf deren Anfrage. */
   private blocked = new Set<string>();
+  /** Wen die letzte `setPeers`-Liste wünscht: nur von diesen nimmt `handle` Angebote an (Audit WEB-S-9). */
+  private wanted = new Set<string>();
+  /**
+   * Signale von (noch) nicht gewünschten Absendern, kurz aufgehoben: Das Angebot kann der Raumnachricht
+   * zuvorkommen, mit der unser Wunsch entsteht. Es wird nur wiedergegeben, wenn `setPeers` den Absender
+   * innerhalb von `EARLY_SIGNAL_MS` aufnimmt – sonst verfällt es, und es wurde nichts beantwortet.
+   */
+  private early = new Map<string, { at: number; signals: RtcSignal[] }>();
 
   constructor(
     private readonly send: (message: ClientMessage) => void,
@@ -92,17 +105,18 @@ export class RtcMesh {
 
   /** Abgleich: mit wem es eine Verbindung geben soll und wofür. */
   setPeers(wishes: PeerWish[]): void {
-    const wanted = new Map(wishes.filter((w) => w.id !== this.you && !this.blocked.has(w.id) && (w.data || w.audio)).map((w) => [w.id, w]));
+    const wantedWishes = new Map(wishes.filter((w) => w.id !== this.you && !this.blocked.has(w.id) && (w.data || w.audio)).map((w) => [w.id, w]));
     // Über eine Kopie laufen: `drop` legt die Verbindung neu an, und ein neu eingefügter Eintrag käme in
     // derselben Schleife sonst noch einmal dran (Endlosschleife bis zur Höchstzahl an Verbindungen, #911).
     for (const [id, peer] of [...this.peers]) {
-      const wish = wanted.get(id);
+      const wish = wantedWishes.get(id);
       if (!wish || (wish.data && !peer.wish.data)) {
         // Weg oder neu als Brille: Verbindung neu aufbauen (der Datenkanal entsteht nur beim Aufbau) – mit dem neuen Wunsch.
         this.drop(id, wish ?? null);
       }
     }
-    for (const [id, wish] of wanted) {
+    this.wanted = new Set(wantedWishes.keys());
+    for (const [id, wish] of wantedWishes) {
       const peer = this.peers.get(id);
       if (!peer) this.create(id, wish);
       else {
@@ -110,6 +124,26 @@ export class RtcMesh {
         this.syncAudio(id, peer);
       }
     }
+    // Zu früh Eingetroffenes von jetzt gewünschten Absendern nachholen, den Rest verwerfen.
+    const now = Date.now();
+    for (const [id, held] of [...this.early]) {
+      if (!this.wanted.has(id) && now - held.at < EARLY_SIGNAL_MS) continue;
+      this.early.delete(id);
+      if (this.wanted.has(id) && now - held.at < EARLY_SIGNAL_MS) for (const signal of held.signals) void this.handle(id, signal);
+    }
+  }
+
+  /** Signal eines Absenders, den wir (noch) nicht gewünscht haben, kurz aufheben. */
+  private holdEarly(from: string, signal: RtcSignal): void {
+    const now = Date.now();
+    for (const [id, held] of this.early) if (now - held.at >= EARLY_SIGNAL_MS) this.early.delete(id);
+    let held = this.early.get(from);
+    if (!held) {
+      if (this.early.size >= EARLY_MAX_SENDERS) return;
+      held = { at: now, signals: [] };
+      this.early.set(from, held);
+    }
+    if (held.signals.length < EARLY_MAX_SIGNALS) held.signals.push(signal);
   }
 
   private create(id: string, wish: PeerWish, rebuilding = false): Peer {
@@ -201,7 +235,12 @@ export class RtcMesh {
       return;
     }
     if (this.blocked.has(from)) return;
-    // Die Gegenseite kennt uns schon; wir sie noch nicht (Raumnachricht unterwegs): erst einmal annehmen.
+    // Nur von Gewünschten annehmen (Audit WEB-S-9): Sonst erführe jedes Raummitglied mit einer RTC-Verbindung die
+    // Netzadresse, ohne dass wir mit ihm verbinden wollen. Kommt das Angebot der Raumnachricht zuvor, wird es kurz aufgehoben.
+    if (!this.peers.has(from) && !this.wanted.has(from)) {
+      this.holdEarly(from, signal);
+      return;
+    }
     const peer = this.peers.get(from) ?? this.create(from, { id: from, data: false, audio: false });
     const pc = peer.pc;
     try {

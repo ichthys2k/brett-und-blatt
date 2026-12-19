@@ -129,7 +129,7 @@ function saveOwnAvatar(avatar: string) {
  * nimmt ein neu gewähltes Passtier entgegen; ohne ihn wird es sofort ins eigene Profil gespeichert. `start` wählt den
  * ersten Reiter (`'tier'` = Begleiter).
  */
-export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, start }: { name: string; onClose: () => void; avatar?: string; onAvatar?: (avatar: string) => void; start?: string }) {
+export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, start, shop }: { name: string; onClose: () => void; avatar?: string; onAvatar?: (avatar: string) => void; start?: string; /** Gleich mit der Auslage (Laden) öffnen, z. B. von den Marktständen im Dorf (#1905). */ shop?: boolean }) {
   const own = useFigure();
   const atTable = useCompanionsOn();
   const [avatar, setAvatar] = useState<string | undefined>(() => initialAvatar ?? storage.loadProfile()?.avatar);
@@ -140,7 +140,7 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
   const { state: village, owned } = useFigureShop();
   useLayoutEffect(() => grantWornParts(own), []); // eslint-disable-line react-hooks/exhaustive-deps
   const shopOn = useShopAllowed();
-  const [shopWanted, setShopMode] = useState(false);
+  const [shopWanted, setShopMode] = useState(shop === true);
   const shopMode = shopWanted && shopOn;
   const [trial, setTrial] = useState<FigureSpec | null>(null);
   const [offer, setOffer] = useState<{ slot: string; form: string; tier: ShopTier } | null>(null);

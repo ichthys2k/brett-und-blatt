@@ -49,7 +49,7 @@ export function ConsoleSeries({ code, leader }: { code: string; leader?: string 
   }
   const { link, iframe } = seriesLinks(code);
   return (
-    <ConsoleFrame tab="online">
+    <ConsoleFrame tab="together">
       <KnsPage title={`📈 ${title}`} subtitle={t('series.subtitle')} actions={typeof view === 'object' && view ? shareButton : undefined} className="kns-tournament">
         {content}
         {sharing && (

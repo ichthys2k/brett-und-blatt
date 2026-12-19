@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"bnt5-02-paare","name":"Physik Klasse 5 – Wasser und Aggregatzustände (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bnt5-02:p-null	Brett & Blatt::Physik::Wasser und Aggregatzustände	0 °C	Eis schmilzt und Wasser gefriert	fach::physik klasse::5
+bub:physik:bnt5-02:p-hundert	Brett & Blatt::Physik::Wasser und Aggregatzustände	100 °C	Wasser siedet	fach::physik klasse::5
+bub:physik:bnt5-02:p-zwanzig	Brett & Blatt::Physik::Wasser und Aggregatzustände	20 °C	Wasser ist flüssig	fach::physik klasse::5
+bub:physik:bnt5-02:p-schmelzen	Brett & Blatt::Physik::Wasser und Aggregatzustände	Schmelzen	fest wird flüssig	fach::physik klasse::5
+bub:physik:bnt5-02:p-verdampfen	Brett & Blatt::Physik::Wasser und Aggregatzustände	Verdampfen	flüssig wird gasförmig	fach::physik klasse::5
+bub:physik:bnt5-02:p-erstarren	Brett & Blatt::Physik::Wasser und Aggregatzustände	Erstarren	flüssig wird fest	fach::physik klasse::5
+bub:physik:bnt5-02:p-kondensieren	Brett & Blatt::Physik::Wasser und Aggregatzustände	Kondensieren	gasförmig wird flüssig	fach::physik klasse::5
+bub:physik:bnt5-02:p-spiegel	Brett & Blatt::Physik::Wasser und Aggregatzustände	Beschlagener Spiegel im Bad	Wasserdampf kondensiert an der kalten Fläche	fach::physik klasse::5
+bub:physik:bnt5-02:p-nebel	Brett & Blatt::Physik::Wasser und Aggregatzustände	Weißer Nebel über dem Topf	winzige Wassertröpfchen	fach::physik klasse::5
+bub:physik:bnt5-02:p-flasche	Brett & Blatt::Physik::Wasser und Aggregatzustände	Volle Wasserflasche im Gefrierfach	kann platzen, weil Eis mehr Platz braucht	fach::physik klasse::5

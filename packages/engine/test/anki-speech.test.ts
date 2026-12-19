@@ -218,3 +218,28 @@ describe('Sprech-Bausteine (#1508)', () => {
     expect(speechBlocks('')).toEqual([]);
   });
 });
+
+describe('Physik-Einheiten im Sprechtext (#1857)', () => {
+  it('spricht zusammengesetzte Einheiten', () => {
+    expect(mathToSpeech('Das Rad fährt 12 m/s.')).toMatch(/zwölf Meter pro Sekunde/);
+    expect(mathToSpeech('Es sind 36 km/h.')).toMatch(/sechsunddreißig Kilometer pro Stunde/);
+    expect(mathToSpeech('Die Dichte beträgt 2,7 g/cm³.')).toMatch(/zwei Komma sieben Gramm pro Kubikzentimeter/);
+    expect(mathToSpeech('c = 4,2 kJ/(kg·K)')).toMatch(/vier Komma zwei Kilojoule pro Kilogramm und Kelvin/);
+    expect(mathToSpeech('Beschleunigung 9,81 m/s²')).toMatch(/neun Komma acht eins Meter pro Quadratsekunde/);
+    expect(mathToSpeech('1 m/s')).toMatch(/ein Meter pro Sekunde/);
+  });
+
+  it('spricht Einheiten, die es sonst nicht gibt', () => {
+    expect(mathToSpeech('Die Spannung ist 230 V.')).toMatch(/zweihundertdreißig Volt/);
+    expect(mathToSpeech('Eine Energie von 5 kJ')).toMatch(/fünf Kilojoule/);
+    expect(mathToSpeech('Widerstand 100 Ω')).toMatch(/hundert Ohm/);
+    expect(mathToSpeech('Frequenz 50 Hz')).toMatch(/fünfzig Hertz/);
+    expect(mathToSpeech('Verbrauch 3 kWh')).toMatch(/drei Kilowattstunden/);
+  });
+
+  it('lässt bisherige Einheiten und Wörter unverändert', () => {
+    expect(mathToSpeech('5 m')).toMatch(/fünf Meter/);
+    expect(mathToSpeech('3 Meter pro Sekunde')).not.toMatch(/Quadrat/);
+    expect(mathToSpeech('Tom hat 3 Mal gewonnen')).toMatch(/drei Mal/);
+  });
+});

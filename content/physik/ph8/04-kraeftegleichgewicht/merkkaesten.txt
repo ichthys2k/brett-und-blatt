@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph8-04-merkkaesten","name":"Physik Klasse 8 – Kräftegleichgewicht (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph8-04:mk-kraftangabe	Brett & Blatt::Physik::Kräftegleichgewicht	Eine Kraft wird durch {{c1::Betrag}} und {{c2::Richtung}} angegeben. Im Bild zeigt der {{c3::Kraftpfeil}} die Richtung, seine {{c4::Länge}} ist ein Maß für den Betrag.	Kraftpfeile	Ein Pfeil von 3 cm Länge steht bei 1 cm je 10 N für 30 N.			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-04:mk-resultierende	Brett & Blatt::Physik::Kräftegleichgewicht	Mehrere Kräfte auf einer Linie ersetzt man durch eine {{c1::resultierende}} Kraft. Gleich gerichtete Kräfte werden {{c2::addiert}}, entgegengesetzte {{c3::subtrahiert}}. Bei entgegengesetzten Kräften zeigt die Resultierende in die Richtung der {{c4::größeren}} Kraft.	Resultierende Kraft	Nach rechts 30 N und 50 N, nach links 20 N: F_res = 30 N + 50 N − 20 N = 60 N nach rechts.			fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-04:mk-gleichgewicht	Brett & Blatt::Physik::Kräftegleichgewicht	Im {{c1::Kräftegleichgewicht}} ist die resultierende Kraft {{c2::null}}. Dann bleibt ein Körper in {{c3::Ruhe}} oder bewegt sich {{c4::gleichförmig geradeaus}}.	Kräftegleichgewicht	Ein Schlitten wird mit 25 N gezogen und gleitet mit gleichbleibender Geschwindigkeit: Die Reibungskraft beträgt 25 N.			fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-04:mk-rechnen	Brett & Blatt::Physik::Kräftegleichgewicht	F_res = F₁ + F₂ bei {{c1::gleicher}} Richtung und F_res = F₁ − F₂ bei {{c2::entgegengesetzter}} Richtung (größere minus kleinere Kraft). Im Gleichgewicht gilt: Summe der Kräfte in die eine Richtung = Summe der Kräfte in die {{c3::andere}} Richtung.	Rechnen mit Kräften	Nach rechts 15 N und 25 N: Nach links müssen 40 N wirken, damit Gleichgewicht herrscht.			fach::physik klasse::8 niveau::e

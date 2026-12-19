@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph9-05-paare","name":"Physik Klasse 9 – Widerstandsschaltungen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph9-05:p-reihe-formel	Brett & Blatt::Physik::Widerstandsschaltungen	Gesamtwiderstand in Reihe, zwei Widerstände	R_ges = R₁ + R₂	fach::physik klasse::9 niveau::e
+bub:physik:ph9-05:p-parallel-formel	Brett & Blatt::Physik::Widerstandsschaltungen	Gesamtwiderstand parallel, zwei Widerstände	1/R_ges = 1/R₁ + 1/R₂	fach::physik klasse::9 niveau::e
+bub:physik:ph9-05:p-parallel-gleich	Brett & Blatt::Physik::Widerstandsschaltungen	Zwei gleiche Widerstände R parallel	R_ges = R/2	fach::physik klasse::9 niveau::e
+bub:physik:ph9-05:p-reihe-vergleich	Brett & Blatt::Physik::Widerstandsschaltungen	Reihenschaltung: Gesamtwiderstand im Vergleich zu den Einzelwiderständen	Größer als jeder Einzelwiderstand	fach::physik klasse::9 niveau::e
+bub:physik:ph9-05:p-parallel-vergleich	Brett & Blatt::Physik::Widerstandsschaltungen	Parallelschaltung: Gesamtwiderstand im Vergleich zu den Einzelwiderständen	Kleiner als jeder Einzelwiderstand	fach::physik klasse::9 niveau::e
+bub:physik:ph9-05:p-parallel-drei-gleich	Brett & Blatt::Physik::Widerstandsschaltungen	Drei gleiche Widerstände R parallel	R_ges = R/3	fach::physik klasse::9 niveau::e
+bub:physik:ph9-05:p-ersatzwiderstand	Brett & Blatt::Physik::Widerstandsschaltungen	Ein Widerstand, der eine ganze Schaltung gleichwertig ersetzt	Ersatzwiderstand	fach::physik klasse::9 niveau::e
+bub:physik:ph9-05:p-ldr	Brett & Blatt::Physik::Widerstandsschaltungen	Widerstand sinkt bei Licht	LDR (lichtabhängiger Widerstand)	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-05:p-ntc	Brett & Blatt::Physik::Widerstandsschaltungen	Widerstand sinkt bei Wärme	NTC (Heißleiter)	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-05:p-diode	Brett & Blatt::Physik::Widerstandsschaltungen	Leitet den Strom nur in einer Richtung	Diode	fach::physik klasse::9 niveau::m niveau::e

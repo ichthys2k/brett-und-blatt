@@ -101,7 +101,7 @@ export function ConsoleLearnHub({ part, practice }: { part: LearnHubPart; practi
   // Der Link einer geteilten Rechenübung (#1777) führt gleich in die Übung, ohne die Reiter des Hubs.
   if (part === 'rechnen' && practice) return <PracticePlay code={practice} />;
   return (
-    <ConsoleFrame tab="library">
+    <ConsoleFrame tab="learn">
       <KnsPage title="Lernen" subtitle="Ein Stoff, viele Spiele: Fach und Klasse wählen, Thema antippen, Runde starten." className={part === 'stoffe' ? 'kns-page-wide' : undefined}>
         <LearnHubTabs current={part} />
         {part === 'stoffe' && <StuffPart />}

@@ -1144,6 +1144,24 @@ export const BUB_TASK_FIELDS = ['Vorlage', 'Variablen', 'Lösung', 'Format', 'Be
 /** So viele Felder am Ende der Aufgabenvorlage dürfen in Inhaltsdateien fehlen (sie sind dann leer; geschrieben werden sie nur, wenn eine Notiz sie füllt). */
 export const BUB_TASK_OPTIONAL_TAIL = 1;
 
+/**
+ * Formel (#1858, Physik-Lernpakete): eine Formel mit ihren Größen, Einheiten und Gültigkeit. Aus einer Notiz leitet die Lernschicht
+ * Merkkarten (Paare) und Umstell-Aufgaben (Aufgabenvorlagen, `packages/engine/src/math/formula.ts`) ab. Felder:
+ *  - Kennung: ASCII-Kennung der Formel (`geschwindigkeit`); die guid heißt `bub:physik:formel-<Kennung>`.
+ *  - Name: Name der gesuchten Größe („Geschwindigkeit“).
+ *  - Formelzeichen und Einheit: Zeichen und Einheit der Größe auf der linken Seite („v“, „m/s“; Einheit „1“ für Größen ohne Einheit).
+ *  - Formel: Gleichung als Ausdruck im Stil von `expr.ts`, z. B. `v = ds / dt` oder `1/R = 1/R1 + 1/R2`; Größen mit ASCII-Kennung.
+ *  - Größen: je Zeile `kennung ; Zeichen ; Name ; Einheit ; Bereich`; der Bereich ist der Wertebereich für erzeugte Aufgaben in dieser
+ *    Einheit (`1..20`, `0,5..5 schritt 0,5`, `10|20|50`); eine Konstante steht statt des Bereichs als `= 9,81`.
+ *  - Gültigkeit: Bedingung und Grenzen („nur bei gleichförmiger Bewegung“).
+ *  - Klasse: Klassenstufe, in der die Formel im Plan vorkommt (7–10, 11 für Mechanik).
+ *  - Niveau: `g`, `m`, `e` (durch Kommas) – wie das Schlagwort `niveau::`.
+ *  - Anmerkung: Hinweise („Ortsfaktor g = 9,81 N/kg als Standard“, „Zusatz, nicht im Bildungsplan“).
+ */
+export const BUB_FORMULA_NOTETYPE_ID = 1_600_000_002_012;
+export const BUB_FORMULA_NOTETYPE_NAME = 'Brett & Blatt: Formel';
+export const BUB_FORMULA_FIELDS = ['Kennung', 'Name', 'Formelzeichen', 'Einheit', 'Formel', 'Größen', 'Gültigkeit', 'Klasse', 'Niveau', 'Anmerkung'] as const;
+
 const LEARN_CSS = `.card {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 20px;
@@ -1270,8 +1288,19 @@ export const BUB_TASK_NOTETYPE: AnkiNotetype = learnType(
   ['aufgabenvorlage'],
 );
 
-/** Die Notiztypen für Lernstoff (#791, Merkkasten #1134, Aufgabenvorlage #1127). */
-export const BUB_LEARN_NOTETYPES: readonly AnkiNotetype[] = [BUB_QUIZ_NOTETYPE, BUB_ESTIMATE_NOTETYPE, BUB_EVENT_NOTETYPE, BUB_TERM_NOTETYPE, BUB_POLL_NOTETYPE, BUB_FACT_BOX_NOTETYPE, BUB_TASK_NOTETYPE];
+/** Formel (#1858): vorn der Name der Größe, hinten Formel, Einheit, Größen und Gültigkeit. */
+export const BUB_FORMULA_NOTETYPE: AnkiNotetype = learnType(
+  BUB_FORMULA_NOTETYPE_ID,
+  BUB_FORMULA_NOTETYPE_NAME,
+  BUB_FORMULA_FIELDS,
+  '<div class="bub-learn-question">Welche Formel gilt für: {{Name}} ({{Formelzeichen}})?</div>',
+  `${ANSWER}<div class="bub-learn-answer">{{Formel}}</div>\n<div class="bub-learn-info">Einheit: {{Einheit}}</div>\n{{#Größen}}<div class="bub-learn-info">{{Größen}}</div>{{/Größen}}\n{{#Gültigkeit}}<div class="bub-learn-info">Gilt: {{Gültigkeit}}</div>{{/Gültigkeit}}\n{{#Anmerkung}}<div class="bub-learn-info">{{Anmerkung}}</div>{{/Anmerkung}}\n${META(['Klasse', 'Niveau'])}`,
+  [[0, 'any', [1]]],
+  ['formel'],
+);
+
+/** Die Notiztypen für Lernstoff (#791, Merkkasten #1134, Aufgabenvorlage #1127, Formel #1858). */
+export const BUB_LEARN_NOTETYPES: readonly AnkiNotetype[] = [BUB_QUIZ_NOTETYPE, BUB_ESTIMATE_NOTETYPE, BUB_EVENT_NOTETYPE, BUB_TERM_NOTETYPE, BUB_POLL_NOTETYPE, BUB_FACT_BOX_NOTETYPE, BUB_TASK_NOTETYPE, BUB_FORMULA_NOTETYPE];
 
 /** Alle offiziellen Kartenschemata von Brett & Blatt. */
 export const ALL_BUB_NOTETYPES: readonly AnkiNotetype[] = [

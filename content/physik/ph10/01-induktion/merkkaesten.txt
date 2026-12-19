@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph10-01-merkkaesten","name":"Physik Klasse 10 – Induktion (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph10-01:mk-induktion	Brett & Blatt::Physik::Induktion	Bewegen sich ein Magnet und eine Spule {{c1::gegeneinander}}, dann entsteht in der Spule eine {{c2::Spannung}} (Induktion). Ruht der Magnet in der Spule, wird {{c3::keine}} Spannung induziert. Ist der Stromkreis geschlossen, fließt ein {{c4::Strom}}.	Induktion	Schiebt man einen Stabmagneten in eine Spule mit angeschlossenem Messgerät, schlägt es nur während der Bewegung aus.			fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-01:mk-je-desto	Brett & Blatt::Physik::Induktion	Die induzierte Spannung ist größer, je {{c1::schneller}} die Bewegung ist und je {{c2::mehr Windungen}} die Spule hat. Wird nichts bewegt, ist sie {{c3::null}}.	Wovon die Spannung abhängt	Eine Spule mit 600 Windungen liefert bei gleicher Bewegung mehr Spannung als eine mit 200 Windungen.			fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-01:mk-energie	Brett & Blatt::Physik::Induktion	Bei der Induktion entsteht Energie nicht {{c1::aus dem Nichts}}: Die elektrische Energie stammt aus der {{c2::Bewegungsenergie}}, die man beim Bewegen aufwendet (Energieerhaltung). Der Magnet {{c3::verliert dabei nichts}} von seiner Kraft.	Energie bei der Induktion	Wer an einer Handkurbel Licht erzeugt, spürt den Widerstand: Die Energie kommt aus seiner Muskelarbeit.			fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-01:mk-dynamo	Brett & Blatt::Physik::Induktion	Ein Dynamo wandelt {{c1::Bewegungsenergie}} in {{c2::elektrische Energie}} um. Seine Leistung ist P = {{c3::U · I}}; die Energie in der Zeit t ist E = {{c4::P · t}}.	Dynamo und Energie	Ein Dynamo mit 6 V und 0,5 A hat 3 W Leistung und liefert in 10 s eine Energie von 30 J.			fach::physik klasse::10 niveau::m niveau::e

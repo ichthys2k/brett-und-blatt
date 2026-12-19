@@ -7,6 +7,7 @@
 
 import { replaceClozes } from './clozeParse';
 import { hasMath, splitMath, texToPlain } from './math';
+import { tryParseUnit, type UnitFactor } from '../math/units';
 
 const ONES = ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf', 'dreizehn', 'vierzehn', 'fünfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn'];
 const TENS = ['', '', 'zwanzig', 'dreißig', 'vierzig', 'fünfzig', 'sechzig', 'siebzig', 'achtzig', 'neunzig'];
@@ -233,6 +234,44 @@ function money(euro: number, cent: number): string {
   return cent ? `${e} ${numberToWords(cent)}` : e;
 }
 
+
+// ---------------------------------------------------------------- Physik-Einheiten (#1857)
+
+/** Gesprochene Namen der Physik-Einheiten: Einzahl, Mehrzahl. */
+const PHYSICS_UNITS: Record<string, readonly [string, string]> = {
+  m: ['Meter', 'Meter'], g: ['Gramm', 'Gramm'], s: ['Sekunde', 'Sekunden'], A: ['Ampere', 'Ampere'], K: ['Kelvin', 'Kelvin'], mol: ['Mol', 'Mol'], cd: ['Candela', 'Candela'],
+  N: ['Newton', 'Newton'], J: ['Joule', 'Joule'], W: ['Watt', 'Watt'], Pa: ['Pascal', 'Pascal'], Hz: ['Hertz', 'Hertz'], V: ['Volt', 'Volt'], Ω: ['Ohm', 'Ohm'],
+  C: ['Coulomb', 'Coulomb'], F: ['Farad', 'Farad'], T: ['Tesla', 'Tesla'], H: ['Henry', 'Henry'], Wh: ['Wattstunde', 'Wattstunden'], bar: ['Bar', 'Bar'],
+  l: ['Liter', 'Liter'], t: ['Tonne', 'Tonnen'], min: ['Minute', 'Minuten'], h: ['Stunde', 'Stunden'], d: ['Tag', 'Tage'], '°C': ['Grad Celsius', 'Grad Celsius'],
+};
+const PHYSICS_PREFIXES: Record<string, string> = { p: 'Piko', n: 'Nano', µ: 'Mikro', m: 'Milli', c: 'Zenti', d: 'Dezi', k: 'Kilo', M: 'Mega', G: 'Giga' };
+/** Nur diese Zeichen sind Physik und nicht schon Längen, Gewichte usw. (`UNITS`): sie dürfen auch allein hinter einer Zahl stehen. */
+const PHYSICS_ONLY = /^(?:[pnµmckMG]?(?:N|J|W|Pa|Hz|V|Ω|A|C|F|T|H|Wh|bar|mol|cd)|K|°C|Ohm)$/;
+
+function spokenFactor(f: UnitFactor, plural: boolean, exponent: number): string {
+  const [one, many] = PHYSICS_UNITS[f.symbol]!;
+  const name = plural ? many : one;
+  const base = f.prefix ? PHYSICS_PREFIXES[f.prefix]! + name.charAt(0).toLowerCase() + name.slice(1) : name;
+  if (exponent === 2) return `Quadrat${base.charAt(0).toLowerCase()}${base.slice(1)}`;
+  if (exponent === 3) return `Kubik${base.charAt(0).toLowerCase()}${base.slice(1)}`;
+  return exponent === 1 ? base : `${base} hoch ${numberToWords(exponent)}`;
+}
+
+/** Spricht eine Einheit mit Zahl: „12 m/s“ → „zwölf Meter pro Sekunde“, „4,2 kJ/(kg·K)“ → „vier Komma zwei Kilojoule pro Kilogramm und Kelvin“. */
+function speakPhysicsAmount(num: string, factors: readonly UnitFactor[]): string {
+  const up = factors.filter((f) => f.exp > 0);
+  const down = factors.filter((f) => f.exp < 0);
+  const one = !num.includes(',') && Number(num) === 1;
+  const top = up.map((f, i) => spokenFactor(f, !one && i === 0, f.exp)).join(' ');
+  const bottom = down.map((f) => spokenFactor(f, false, -f.exp));
+  const amountText = num.includes(',') ? decimalToWords(num) : numberToWords(Number(num), one ? 'ein' : null);
+  if (!up.length) return `${amountText} pro ${bottom.join(' und ')}`;
+  return `${amountText} ${top}${bottom.length ? ` pro ${bottom.join(' und ')}` : ''}`;
+}
+
+/** Ein möglicher Einheitentext hinter einer Zahl: Zeichen, Hochzahlen, „/“, „·“ und Klammern. */
+const UNIT_EXPR = String.raw`(?:[A-Za-zµΩ°]+(?:[²³⁻¹⁰⁴⁵⁶⁷⁸⁹]+|\^\(?-?\d+\)?)?|\()(?:[A-Za-zµΩ°²³⁻¹⁰⁴⁵⁶⁷⁸⁹()^\d·*/-]*[A-Za-zµΩ°²³¹⁰⁴⁵⁶⁷⁸⁹\d)])?`;
+
 const GREEK: Record<string, string> = { α: 'alpha', β: 'beta', γ: 'gamma', δ: 'delta', Δ: 'Delta', ε: 'epsilon', θ: 'theta', λ: 'lambda', μ: 'mü', ρ: 'rho', σ: 'sigma', φ: 'phi', ω: 'omega' };
 const SUPER: Record<string, string> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', 'ⁿ': 'n' };
 const OPERATOR = /[+−·×:=<>≤≥≠≈]|(?<=\s)-(?=\s)/;
@@ -328,6 +367,15 @@ function speakPlain(input: string, context: string): string {
   t = t.replace(/(?<![\d,])(\d+),(\d{2})\s*€/g, (_m, e: string, c: string) => money(+e, +c));
   // Verhältnis und Maßstab: „1 : 4“ → „eins zu vier“
   if (/Verhältnis|Maßstab/i.test(context)) t = t.replace(/(?<![\d,])(\d+)\s*:\s*(\d+)(?!\d|,\d)/g, (_m, a: string, b: string) => `${numberToWords(+a)} zu ${numberToWords(+b)}`);
+  // Physik-Einheiten (#1857): „12 m/s“ → „zwölf Meter pro Sekunde“, „4,2 kJ/(kg·K)“, „230 V“, „50 Hz“; nur Zusammensetzungen und Einheiten, die `UNITS` nicht kennt
+  t = t.replace(new RegExp(`(?<![\\d,^]|\\^-)(\\d+(?:,\\d+)?)\\s*(${UNIT_EXPR})(?![\\p{L}\\d])`, 'gu'), (m, n: string, expr: string) => {
+    const unitText = expr.replace(/[.,;:!?]$/, '');
+    const parsed = tryParseUnit(unitText);
+    if (!parsed || parsed.factors.some((f) => !PHYSICS_UNITS[f.symbol])) return m;
+    const composite = parsed.factors.length > 1 || parsed.factors.some((f) => f.exp !== 1);
+    if (!composite && !PHYSICS_ONLY.test(unitText)) return m;
+    return ` ${speakPhysicsAmount(n, parsed.factors)} `;
+  });
   // Zahl mit Einheit (auch „cm^2“)
   t = t.replace(/(?<![\d,])(\d+(?:,\d+)?)\s*(km|dm|cm|mm|m)\^([23])(?![\p{L}\d])/gu, (_m, n: string, u: string, p: string) => `${n} ${u}${p === '2' ? '²' : '³'}`);
   t = t.replace(new RegExp(`(?<![\\d,^]|\\^-)(\\d+(?:,\\d+)?)\\s*(${UNIT_RE})(?![\\p{L}\\d²³])`, 'gu'), (_m, n: string, u: string) => amount(n, UNITS[u]!));

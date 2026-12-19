@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"bf-03-paare","name":"Physik Basisfach – Wellen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bf-03:p-frequenz	Brett & Blatt::Physik::Wellen	Frequenz	Schwingungen je Sekunde, Einheit Hertz	fach::physik klasse::12 klasse::13
+bub:physik:bf-03:p-periodendauer	Brett & Blatt::Physik::Wellen	Periodendauer	Zeit für eine vollständige Schwingung	fach::physik klasse::12 klasse::13
+bub:physik:bf-03:p-lichtjahr	Brett & Blatt::Physik::Wellen	Lichtjahr	Längeneinheit: Strecke des Lichts in einem Jahr	fach::physik klasse::12 klasse::13
+bub:physik:bf-03:p-c	Brett & Blatt::Physik::Wellen	Lichtgeschwindigkeit im Vakuum	etwa 300 000 Kilometer je Sekunde	fach::physik klasse::12 klasse::13
+bub:physik:bf-03:p-vakuum-schall	Brett & Blatt::Physik::Wellen	Schall im luftleeren Raum	breitet sich nicht aus, weil ein Stoff fehlt	fach::physik klasse::12 klasse::13
+bub:physik:bf-03:p-reflexion	Brett & Blatt::Physik::Wellen	Reflexion	Zurückwerfen einer Welle an einer Grenzfläche	fach::physik klasse::12 klasse::13
+bub:physik:bf-03:p-superposition	Brett & Blatt::Physik::Wellen	Superposition	ungestörte Überlagerung, Auslenkungen addieren sich	fach::physik klasse::12 klasse::13
+bub:physik:bf-03:p-infrarot	Brett & Blatt::Physik::Wellen	Infrarotstrahlung	Wärmestrahlung, Wellenlänge größer als die des roten Lichts	fach::physik klasse::12 klasse::13
+bub:physik:bf-03:p-uv	Brett & Blatt::Physik::Wellen	Ultraviolettstrahlung	Frequenz größer als die von violettem Licht	fach::physik klasse::12 klasse::13
+bub:physik:bf-03:p-roentgen-all	Brett & Blatt::Physik::Wellen	Röntgenstrahlung aus dem All	wird von der Atmosphäre abgeschirmt, daher Röntgenteleskope im Orbit	fach::physik klasse::12 klasse::13

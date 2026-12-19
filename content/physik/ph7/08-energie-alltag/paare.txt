@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph7-08-paare","name":"Physik Klasse 7 – Energie im Alltag (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph7-08:p-kette-toaster	Brett & Blatt::Physik::Energie im Alltag	Toaster	Steckdose → Heizdraht → Wärme im Brot	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-08:p-gluehlampe	Brett & Blatt::Physik::Energie im Alltag	Glühlampe	Meist Wärme, nur wenig Licht	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-08:p-led	Brett & Blatt::Physik::Energie im Alltag	LED	Größerer Teil der Energie wird Licht	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-08:p-standby	Brett & Blatt::Physik::Energie im Alltag	Stand-by	Nimmt weiter Energie auf	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-08:p-daemmung	Brett & Blatt::Physik::Energie im Alltag	Wärmedämmung	Bremst den Wärmeabfluss nach außen	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-08:p-stosslueften	Brett & Blatt::Physik::Energie im Alltag	Stoßlüften	Kurz, kräftig, Fenster ganz auf	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-08:p-erhaltung	Brett & Blatt::Physik::Energie im Alltag	Energieerhaltung	Energie wird umgewandelt, nicht vernichtet	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-08:p-verlust	Brett & Blatt::Physik::Energie im Alltag	Energieverlust	Als Wärme in der Umgebung, kaum nutzbar	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-08:p-kwh	Brett & Blatt::Physik::Energie im Alltag	Kilowattstunde	Einheit der Energie	fach::physik klasse::7 niveau::g niveau::m niveau::e
+bub:physik:ph7-08:p-sankey	Brett & Blatt::Physik::Energie im Alltag	Energieflussdiagramm	Zufuhr, Nutzen und Verlust im Bild	fach::physik klasse::7 niveau::g niveau::m niveau::e

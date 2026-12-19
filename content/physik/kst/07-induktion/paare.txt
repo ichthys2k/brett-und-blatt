@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-07-paare","name":"Physik Kursstufe – Induktion (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-07:p-einheit	Brett & Blatt::Physik::Induktion in der Kursstufe	Einheit des magnetischen Flusses	Weber (1 Wb = 1 V·s)	fach::physik klasse::12 klasse::13
+bub:physik:kst-07:p-fluss-formel	Brett & Blatt::Physik::Induktion in der Kursstufe	Fluss bei senkrechtem Durchtritt durch ein homogenes Feld	Φ = A·B	fach::physik klasse::12 klasse::13
+bub:physik:kst-07:p-gesetz	Brett & Blatt::Physik::Induktion in der Kursstufe	Induktionsgesetz	U_ind = −n·Φ̇	fach::physik klasse::12 klasse::13
+bub:physik:kst-07:p-lenz	Brett & Blatt::Physik::Induktion in der Kursstufe	Wirkung des Induktionsstroms nach Lenz	Er wirkt der Flussänderung entgegen	fach::physik klasse::12 klasse::13
+bub:physik:kst-07:p-leiter	Brett & Blatt::Physik::Induktion in der Kursstufe	Spannung an einem senkrecht zum Feld bewegten Leiter	U = B·l·v	fach::physik klasse::12 klasse::13
+bub:physik:kst-07:p-nordpol	Brett & Blatt::Physik::Induktion in der Kursstufe	Nordpol nähert sich einer Spule: Polung am nahen Spulenende	Nordpol, er stößt den Magneten ab	fach::physik klasse::12 klasse::13
+bub:physik:kst-07:p-parallel	Brett & Blatt::Physik::Induktion in der Kursstufe	Leiter wird entlang der Feldlinien bewegt	Keine Induktionsspannung	fach::physik klasse::12 klasse::13
+bub:physik:kst-07:p-konstant	Brett & Blatt::Physik::Induktion in der Kursstufe	Konstanter Fluss durch eine Spule	Induzierte Spannung null	fach::physik klasse::12 klasse::13
+bub:physik:kst-07:p-drehspule	Brett & Blatt::Physik::Induktion in der Kursstufe	Drehende Spule im Magnetfeld liefert Spannung	Generator	fach::physik klasse::12 klasse::13
+bub:physik:kst-07:p-mikrofon	Brett & Blatt::Physik::Induktion in der Kursstufe	Bewegte Spule vor Magnet wandelt Schall in Spannung	Dynamisches Mikrofon	fach::physik klasse::12 klasse::13

@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph9-10-merkkaesten","name":"Physik Klasse 9 – Dichte, Kelvin und Wärmeübertragung (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph9-10:mk-dichte	Brett & Blatt::Physik::Dichte, Kelvin und Wärmeübertragung	Die Dichte eines Stoffes ist Masse durch Volumen: ρ = {{c1::m / V}}. Wasser hat die Dichte {{c2::1 g/cm³}}, das sind {{c3::1000 kg/m³}}. Ein massiver Körper schwimmt auf Wasser, wenn seine Dichte {{c4::kleiner}} ist als die von Wasser.	Dichte	Ein Körper hat 270 g und 100 cm³: ρ = 270 g / 100 cm³ = 2,7 g/cm³. Das ist mehr als Wasser, der Körper sinkt.			fach::physik klasse::9 niveau::e
+bub:physik:ph9-10:mk-ausdehnung	Brett & Blatt::Physik::Dichte, Kelvin und Wärmeübertragung	Beim Erwärmen dehnen sich die meisten Stoffe aus: Das Volumen {{c1::wächst}}, die Masse {{c2::bleibt gleich}} und die Dichte {{c3::sinkt}}. Im Teilchenmodell bewegen sich die Teilchen stärker, ihr mittlerer {{c4::Abstand}} wird größer.	Wärmeausdehnung	Erwärmte Luft hat eine kleinere Dichte als kalte Luft und steigt deshalb auf.			fach::physik klasse::9 niveau::e
+bub:physik:ph9-10:mk-kelvin	Brett & Blatt::Physik::Dichte, Kelvin und Wärmeübertragung	Die Kelvinskala beginnt am {{c1::absoluten Nullpunkt}}: 0 K sind rund {{c2::−273 °C}}. Umrechnung: T = ϑ + {{c3::273 K}}. Ein Schritt von 1 K ist so groß wie {{c4::1 °C}}; bei Temperaturunterschieden ändert sich der Zahlenwert deshalb nicht.	Kelvin und Celsius	20 °C sind 293 K. Steigt die Temperatur um 5 °C, so steigt sie um 5 K.			fach::physik klasse::9 niveau::e
+bub:physik:ph9-10:mk-uebertragung	Brett & Blatt::Physik::Dichte, Kelvin und Wärmeübertragung	Wärme fließt von selbst vom {{c1::wärmeren}} zum kälteren Ort. Es gibt drei Arten: {{c2::Wärmeleitung}} (von Teilchen zu Teilchen, ohne dass der Stoff wandert), {{c3::Konvektion}} (mit strömendem Stoff in Flüssigkeiten und Gasen) und {{c4::Wärmestrahlung}} (ohne Stoff, auch im Vakuum).	Drei Arten der Wärmeübertragung	Eine Wärmeschutzverglasung bremst alle drei: Gas im Zwischenraum die Leitung und Konvektion, die Beschichtung die Strahlung.			fach::physik klasse::9 niveau::e

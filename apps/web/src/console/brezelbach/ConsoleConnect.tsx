@@ -57,7 +57,7 @@ export function ConsoleConnect({ id: raw }: { id: string }) {
   };
 
   return (
-    <ConsoleFrame tab="start">
+    <ConsoleFrame tab="me">
       <KnsPage title="Mit zu Hause verbinden" subtitle="Backzeit für deine Missionen">
         {!id && (
           <KnsBanner tone="danger" title="Das ist kein Verbinde-Code">

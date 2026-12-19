@@ -7,6 +7,7 @@
  *
  * Farben: Linien und Schrift in `currentColor` (passt zu hell und dunkel), gefüllte Plättchen in einem festen Orange.
  */
+import { PHYSICS_FIGURES } from './physicsFigures';
 import { MathError } from './rational';
 
 export interface Figure {
@@ -1784,6 +1785,7 @@ const PLUS_FIGURES: Record<string, FigureDef> = {
   },
 };
 Object.assign(FIGURES, PLUS_FIGURES);
+Object.assign(FIGURES, PHYSICS_FIGURES);
 
 /** Ecken von Original, Bild und Zentrum der Streckung. */
 function streckungPoints([k, zx, zy, ...r]: number[]): [number, number][] {

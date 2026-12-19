@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"bf-06-begriffe","name":"Physik Basisfach – Atom- und Kernphysik, Astrophysik (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bf-06:b-fotoeffekt	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	Fotoeffekt	Durch Licht werden aus einer Metalloberfläche Elektronen herausgelöst.	Licht<br>Metall<br>Elektronen<br>lösen<br>Oberfläche	Einstein bekam dafür den Nobelpreis			fach::physik klasse::12 klasse::13
+bub:physik:bf-06:b-austrittsarbeit	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	Austrittsarbeit	Mindestenergie, die ein Elektron braucht, um ein Metall zu verlassen.	Elektron<br>Metall<br>Energie<br>Mindest<br>verlassen	Hängt vom Material ab			fach::physik klasse::12 klasse::13
+bub:physik:bf-06:b-photon	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	Photon	Kleinste Portion von Licht mit der Energie h·f.	Licht<br>Quant<br>Energie<br>Frequenz<br>Teilchen	Hat keine Ruhemasse, aber Impuls		Lichtquant	fach::physik klasse::12 klasse::13
+bub:physik:bf-06:b-kont-spektrum	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	Kontinuierliches Spektrum	Lückenlose Folge aller Farben, wie sie ein heißer dichter Körper aussendet.	Farben<br>Regenbogen<br>Glühlampe<br>Lücke<br>heiß	Entsteht bei hoher Dichte			fach::physik klasse::12 klasse::13
+bub:physik:bf-06:b-linienspektrum	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	Linienspektrum	Spektrum mit einzelnen scharfen Linien, das für ein Element typisch ist.	Farbe<br>Gas<br>Element<br>scharf<br>Atom	Fingerabdruck der Stoffart			fach::physik klasse::12 klasse::13
+bub:physik:bf-06:b-emissionslinie	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	Emissionslinie	Helle Linie im Spektrum, die bei einem Übergang auf ein tieferes Niveau entsteht.	hell<br>Gas<br>Photon<br>Niveau<br>Atom	Entsteht beim Abgeben von Energie			fach::physik klasse::12 klasse::13
+bub:physik:bf-06:b-absorptionslinie	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	Absorptionslinie	Dunkle Linie in einem sonst lückenlosen Spektrum, wo ein Gas bestimmtes Licht schluckt.	dunkel<br>Gas<br>Photon<br>Lücke<br>kühler	Fraunhofer sah sie im Sonnenlicht			fach::physik klasse::12 klasse::13
+bub:physik:bf-06:b-spektralanalyse	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	Spektralanalyse	Verfahren, aus den Linien im Spektrum die Stoffe in einer Lichtquelle zu erkennen.	Spektrum<br>Linien<br>Element<br>Stern<br>Prisma	Funktioniert auch über Lichtjahre hinweg			fach::physik klasse::12 klasse::13
+bub:physik:bf-06:b-massendefekt	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	Massendefekt	Unterschied zwischen der Masse der Bestandteile und der des fertigen Kerns.	Masse<br>Kern<br>Differenz<br>Nukleonen<br>fehlt	Wird nach Einstein zu Energie			fach::physik klasse::12 klasse::13
+bub:physik:bf-06:b-bindungsenergie	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	Bindungsenergie	Energie, die nötig ist, um einen Kern vollständig in seine Nukleonen zu zerlegen.	Kern<br>Nukleonen<br>zerlegen<br>Energie<br>trennen	Bei Eisen je Baustein am größten			fach::physik klasse::12 klasse::13
+bub:physik:bf-06:b-nukleon	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	Nukleon	Gemeinsamer Name für Proton und Neutron im Atomkern.	Proton<br>Neutron<br>Kern<br>Teilchen<br>Baustein	Ihre Zahl ist die Massenzahl			fach::physik klasse::12 klasse::13
+bub:physik:bf-06:b-fusion	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	Kernfusion	Verschmelzen leichter Atomkerne zu einem schwereren, wobei Energie frei wird.	Kern<br>verschmelzen<br>Sonne<br>Wasserstoff<br>Helium	Energiequelle der Sterne			fach::physik klasse::12 klasse::13
+bub:physik:bf-06:b-pp-kette	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	pp-Kette	Folge von Reaktionen, die in Sternen wie der Sonne Wasserstoff in Helium umwandelt.	Proton<br>Wasserstoff<br>Helium<br>Sonne<br>Fusion	Läuft in mehreren Stufen ab			fach::physik klasse::12 klasse::13
+bub:physik:bf-06:b-neutrino	Brett & Blatt::Physik::Atom- und Kernphysik (Astrophysik)	Neutrino	Sehr leichtes, elektrisch neutrales Teilchen, das bei der pp-Kette entsteht und kaum wechselwirkt.	Teilchen<br>neutral<br>Sonne<br>leicht<br>Geist	Fliegt fast ungehindert durch die Erde			fach::physik klasse::12 klasse::13

@@ -113,6 +113,7 @@ export * from './webpush';
 export { DEADLINE_LEAD_MS, PUSH_SENDS_PER_RUN, PUSH_SENT_MAX, claimSilently, newTournamentPushState, nextPushWakeup, planTournamentPush, pruneSent, pushApplies, pushStateFromJSON, pushStateToJSON, runTournamentPush, type PushNotice, type TournamentPushState } from './tournament/push';
 export { TTL_TURN_S, deliverTurnPush } from './room-push';
 export * from './tavern';
+export * from './rtcFilter';
 export * from './dorf';
 export * from './ai-quota';
 export * from './features';

@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"kst-09-merkkaesten","name":"Physik Kursstufe – Mechanische Schwingungen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-09:mk-groessen	Brett & Blatt::Physik::Mechanische Schwingungen	Die größte Auslenkung aus der Ruhelage heißt {{c1::Amplitude}} \(\hat{s}\). Die Zeit für eine vollständige Schwingung ist die {{c2::Periodendauer}} \(T\), die Zahl der Schwingungen je Sekunde die Frequenz mit \(f =\) {{c3::\(\frac{1}{T}\)}}. Für die Kreisfrequenz gilt \(\omega =\) {{c4::\(\frac{2\pi}{T} = 2\pi f\)}}.	Größen einer Schwingung	Ein Pendel mit \(T = 2\) s hat \(f = 0{,}5\) Hz und \(\omega \approx 3{,}14\) 1/s.			fach::physik klasse::12 klasse::13
+bub:physik:kst-09:mk-harmonisch	Brett & Blatt::Physik::Mechanische Schwingungen	Eine Schwingung ist harmonisch, wenn die Rückstellkraft {{c1::proportional zur Auslenkung}} ist: \(F =\) {{c2::\(-D \cdot s\)}}. Die Auslenkung folgt dann einer {{c3::Sinuskurve}}: \(s(t) =\) {{c4::\(\hat{s} \cdot \sin(\omega t)\)}}.	Harmonische Schwingung	Feder mit \(D = 20\) N/m, 5 cm ausgelenkt: \(F = 20 \text{ N/m} \cdot 0{,}05 \text{ m} = 1 \text{ N}\), zurück zur Ruhelage.			fach::physik klasse::12 klasse::13
+bub:physik:kst-09:mk-pendel	Brett & Blatt::Physik::Mechanische Schwingungen	Beim Federpendel gilt \(T =\) {{c1::\(2\pi\sqrt{\frac{m}{D}}\)}}, beim Fadenpendel mit kleinem Ausschlag \(T =\) {{c2::\(2\pi\sqrt{\frac{l}{g}}\)}}. Beim Fadenpendel ist \(T\) {{c3::unabhängig}} von der Masse. Wird die Masse (beim Federpendel) oder die Länge vervierfacht, wird \(T\) {{c4::doppelt}} so groß.	Federpendel und Fadenpendel	Fadenpendel mit \(l = 2{,}5\) m und \(g = 10\) m/s²: \(T = 2 \cdot 3{,}14 \cdot 0{,}5 \text{ s} \approx 3{,}1\) s.			fach::physik klasse::12 klasse::13
+bub:physik:kst-09:mk-daempfung	Brett & Blatt::Physik::Mechanische Schwingungen	Reibung bewirkt eine {{c1::Dämpfung}}: Die {{c2::Amplitude}} wird mit der Zeit {{c3::kleiner}}. Die Schwingungsenergie geht nicht verloren, sondern wird in {{c4::thermische Energie}} umgewandelt.	Gedämpfte Schwingung	Ein Schaukelkind, das nicht mehr angestoßen wird, schwingt in immer kleineren Bögen und kommt zur Ruhe.			fach::physik klasse::12 klasse::13

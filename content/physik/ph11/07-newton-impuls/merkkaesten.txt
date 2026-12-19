@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph11-07-merkkaesten","name":"Physik Klasse 11 – Newtons Prinzipien und Impuls (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph11-07:mk-grundgesetz	Brett & Blatt::Physik::Newtons Prinzipien und Impuls	Die resultierende Kraft ist {{c1::Masse mal Beschleunigung}}: F = {{c2::m · a}}. Die Beschleunigung zeigt in Richtung der {{c3::resultierenden Kraft}}. Bei doppelter Masse und gleicher Kraft ist sie {{c4::halb so groß}}.	Newtons zweites Gesetz	Eine Kraft von 20 N gibt einem Körper von 10 kg die Beschleunigung 2 m/s².			fach::physik klasse::11
+bub:physik:ph11-07:mk-prinzipien	Brett & Blatt::Physik::Newtons Prinzipien und Impuls	Ohne {{c1::resultierende Kraft}} bleibt ein Körper in Ruhe oder bewegt sich {{c2::gleichförmig geradeaus}}. Kraft und Gegenkraft sind {{c3::gleich groß}} und entgegengesetzt; sie greifen an {{c4::verschiedenen Körpern}} an und heben sich daher nicht auf.	Trägheits- und Wechselwirkungsprinzip	Ein Buch auf dem Tisch: Gewichtskraft und Tischkraft wirken beide auf das Buch, sind also kein Wechselwirkungspaar.			fach::physik klasse::11
+bub:physik:ph11-07:mk-impuls	Brett & Blatt::Physik::Newtons Prinzipien und Impuls	Der Impuls eines Körpers ist {{c1::p = m · v}}. Seine Einheit ist {{c2::kg·m/s}}. Er ist ein {{c3::Vektor}} und zeigt in Richtung der {{c4::Geschwindigkeit}}.	Impuls	Ein Rad samt Fahrer (80 kg) mit 5 m/s hat den Impuls 400 kg·m/s.			fach::physik klasse::11
+bub:physik:ph11-07:mk-kraft-impuls	Brett & Blatt::Physik::Newtons Prinzipien und Impuls	Die mittlere Kraft ist {{c1::F = Δp / Δt}}. Umgestellt gilt {{c2::Δp = F · Δt}}. Bei gleicher Impulsänderung ist die Kraft umso {{c3::kleiner}}, je {{c4::länger}} der Vorgang dauert.	Kraft und Impulsänderung	Ein Airbag verlängert das Abbremsen und senkt dadurch die Kraft auf den Körper.			fach::physik klasse::11

@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"ph8-03-begriffe","name":"Physik Klasse 8 – Trägheit und Newtons Prinzipien (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph8-03:b-traegheit	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	Trägheit	Eigenschaft eines Körpers, seinen Bewegungszustand beizubehalten.	Kraft<br>Bewegung<br>bleiben<br>Ruhe<br>Masse	Keine Kraft			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-03:b-bewegungszustand	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	Bewegungszustand	Geschwindigkeit und Bewegungsrichtung eines Körpers zusammen.	Tempo<br>Richtung<br>schnell<br>Ruhe<br>Körper	Ruhe gehört dazu			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-03:b-traegheitsprinzip	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	Trägheitsprinzip	Ein Körper bleibt in Ruhe oder bewegt sich gleichförmig geradeaus, solange keine Kraft auf ihn wirkt oder sich alle Kräfte aufheben.	Ruhe<br>gleichförmig<br>Kraft<br>geradeaus<br>Newton	Auch „erstes Newtonsches Gesetz“			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-03:b-kraft	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	Kraft	Größe, die einen Körper verformen oder seinen Bewegungszustand ändern kann.	Newton<br>schieben<br>ziehen<br>Pfeil<br>Verformung	Wird in Newton gemessen			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-03:b-reibungskraft	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	Reibungskraft	Kraft, die an der Berührfläche zweier Körper einer Bewegung entgegenwirkt.	bremsen<br>rau<br>Fläche<br>gleiten<br>Widerstand	Eine echte Kraft			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-03:b-luftwiderstand	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	Luftwiderstand	Reibungskraft, die die Luft auf einen bewegten Körper ausübt und ihn bremst.	Luft<br>bremsen<br>Fahrtwind<br>schnell<br>Fallschirm	Wächst mit dem Tempo			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-03:b-gleichfoermig	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	gleichförmige Bewegung	Bewegung geradeaus mit gleichbleibender Geschwindigkeit.	konstant<br>geradeaus<br>Tempo<br>gleich<br>Strecke	Braucht keine resultierende Kraft			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-03:b-gleichgewicht	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	Kräftegleichgewicht	Zustand, in dem sich alle Kräfte auf einen Körper aufheben, die Summe also null ist.	Summe<br>null<br>aufheben<br>gleich groß<br>ausgleichen	Ruhe oder gleichförmige Bewegung			fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-03:b-resultierende	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	resultierende Kraft	Einzelne Kraft, die alle wirkenden Kräfte auf einen Körper zusammen ersetzt.	Summe<br>alle<br>zusammen<br>Kräfte<br>ersetzen	Null bei Gleichgewicht			fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-03:b-newton	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	Newton (Einheit)	Einheit der Kraft mit dem Zeichen N.	Kraft<br>Einheit<br>Zeichen<br>Isaac<br>messen	Ein kleiner Apfel (100 g) hat etwa 1 N Gewichtskraft			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-03:b-wechselwirkung	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	Wechselwirkung	Gegenseitige Beeinflussung zweier Körper: Beide üben Kräfte aufeinander aus.	gegenseitig<br>zwei<br>Kräfte<br>aufeinander<br>beide	Immer zwei Körper			fach::physik klasse::8 niveau::e
+bub:physik:ph8-03:b-wechselwirkungsprinzip	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	Wechselwirkungsprinzip	Übt ein Körper eine Kraft auf einen zweiten aus, übt dieser eine gleich große, entgegengesetzte Kraft auf den ersten aus.	actio<br>reactio<br>gleich<br>entgegengesetzt<br>Newton	Auch „actio gleich reactio“			fach::physik klasse::8 niveau::e
+bub:physik:ph8-03:b-gegenkraft	Brett & Blatt::Physik::Trägheit und Newtons Prinzipien	Gegenkraft	Kraft, die der zweite Körper bei einer Wechselwirkung auf den ersten ausübt.	Gegenteil<br>zweiter<br>Kraft<br>gleich groß<br>zurück	Greift am anderen Körper an			fach::physik klasse::8 niveau::e
