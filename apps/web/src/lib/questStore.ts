@@ -2,6 +2,8 @@ import { applyQuestEvent, emptyQuestState, sanitizeQuestState, type QuestEvent, 
 import { useSyncExternalStore } from 'react';
 import { activeQuestDefs, EXTERNAL_SOURCES } from './questCatalog';
 import './questTimed'; // meldet die Tages-, Wochen- und Festquests an (Q7)
+import './questCustom'; // meldet die eigenen und gemeinsamen Quests an (Q6)
+import { hasCoopQuests } from './questCustom';
 import { passBook } from './passes';
 import { passSyncSoon } from './playerPass';
 
@@ -94,6 +96,8 @@ export function countQuestEvents(passId: string | null, events: readonly QuestEv
     }
     return current;
   });
+  // Gemeinsame Quests: Beitrag melden und Summe abgleichen (nachgeladen, nur wenn es welche gibt).
+  if (hasCoopQuests()) void import('./questCoop').then((m) => m.syncCoopSoon(), () => undefined);
   const active = passBook.activeId();
   if (done.length > 0 && !passBook.activeIsGuest() && (passId === null || passId === active)) {
     completed = [...completed, ...done.filter((id) => !completed.includes(id))];

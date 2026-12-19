@@ -2,6 +2,7 @@ import { ID_PATTERN } from './merge';
 import { chainProblem, type LockChain } from './lock';
 import { QUEST_SEASONS, easterSunday, firstAdvent, nextSeason, seasonQuest, seasonQuestFromId, seasonQuests, seasonsAt, seasonWindow, type QuestSeason } from './calendar';
 import { QUEST_TEMPLATES, TIMED_BACKZEIT_MAX, dayKey, isTimedQuest, periodKey, periodWindow, templateQuest, templateQuestFromId, timedOffers, type QuestTemplate, type RngFactory } from './templates';
+import { customDefProblem, customProblem, customShareProblem, customQuestDef, decodeCustomQuest, encodeCustomQuest, type CustomQuest } from './custom';
 import type { QuestDef } from './types';
 
 /** Wörter, die Druck machen und in Quest-Texten nichts verloren haben (Kleinschreibung, Teilstring). */
@@ -189,6 +190,16 @@ export function questContractChecks(defs: readonly QuestDef[]): { name: string; 
         for (const d of defs) {
           if (!isResidentQuest(d)) continue;
           const problem = residentRewardProblem(d);
+          if (problem) fail(`Quest „${d.id}“: ${problem}`);
+        }
+      },
+    },
+    {
+      name: 'Eigene Quests belohnen nur mit einem festen Stempel oder wenig Backzeit, Kinder nur mit Stempeln',
+      run() {
+        for (const d of defs) {
+          if (d.source !== 'custom') continue;
+          const problem = customDefProblem(d);
           if (problem) fail(`Quest „${d.id}“: ${problem}`);
         }
       },
@@ -421,6 +432,67 @@ export function templateContractChecks(rng: RngFactory, templates: readonly Ques
         if (new Date(2026, m - 1, d).getDay() !== 0) fail('Der erste Advent ist ein Sonntag');
         const [, em, ed] = easterSunday(2026);
         if (em !== 4 || ed !== 5) fail('Ostern 2026 ist am 5. April');
+      },
+    },
+  ];
+}
+
+function canonical(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
+  if (typeof v === 'object' && v !== null) {
+    const o = v as Record<string, unknown>;
+    return `{${Object.keys(o).sort().map((k) => `${JSON.stringify(k)}:${canonical(o[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(v) ?? 'null';
+}
+
+/**
+ * Vertragsprüfungen für eigene Quests (Q6, #1658): gültig, eindeutige IDs, ihre Definitionen bestehen `questContractChecks` (Belohnungsgrenzen,
+ * keine Drucktexte), Kinder vergeben nur Stempel, Teilen und Einlesen ergeben dieselbe Quest.
+ * Ausführen mit `for (const check of customContractChecks(quests)) it(check.name, check.run)`.
+ */
+export function customContractChecks(quests: readonly CustomQuest[]): { name: string; run: () => void }[] {
+  return [
+    {
+      name: 'Eigene Quests sind gültig und eindeutig',
+      run() {
+        const seen = new Set<string>();
+        for (const q of quests) {
+          const problem = customProblem(q);
+          if (problem) fail(`Eigene Quest „${q.id}“: ${problem}`);
+          if (seen.has(q.id)) fail(`Doppelte eigene Quest „${q.id}“`);
+          seen.add(q.id);
+        }
+      },
+    },
+    {
+      name: 'Eigene Quests bestehen die Quest-Prüfungen (Belohnungsgrenzen, keine Drucktexte)',
+      run() {
+        for (const check of questContractChecks(quests.map((q) => customQuestDef(q)))) check.run();
+      },
+    },
+    {
+      name: 'Kinder vergeben nur Stempel und keine gemeinsamen Quests',
+      run() {
+        for (const q of quests) {
+          if (q.by !== 'child') continue;
+          if (q.reward && q.reward.kind !== 'stamp') fail(`Eigene Quest „${q.id}“: Kinder vergeben nur Stempel`);
+          if (q.coop) fail(`Eigene Quest „${q.id}“: Kinder legen keine gemeinsamen Quests an`);
+        }
+      },
+    },
+    {
+      name: 'Teilen und Einlesen ergeben dieselbe Quest',
+      run() {
+        for (const q of quests) {
+          const code = encodeCustomQuest(q, q.coop === 'class');
+          if (code === null) {
+            // Nicht teilbar ist nur, was ausdrücklich privat bleibt (Freitext von Kindern); zu lang gibt es nicht.
+            if (customShareProblem(q) === null) fail(`Eigene Quest „${q.id}“ lässt sich nicht teilen`);
+            continue;
+          }
+          if (canonical(decodeCustomQuest(code)) !== canonical(q)) fail(`Eigene Quest „${q.id}“: Einlesen ergibt eine andere Quest`);
+        }
       },
     },
   ];

@@ -8,7 +8,7 @@ import { paths } from '../../lib/router';
  * Nichts davon verändert den Quest-Stand.
  */
 
-export const QUEST_PAGES = ['open', 'raetsel', 'stand', 'stamps', 'done'] as const;
+export const QUEST_PAGES = ['open', 'raetsel', 'stand', 'eigene', 'stamps', 'done'] as const;
 export type QuestPage = (typeof QUEST_PAGES)[number];
 
 /** Die Seite aus der Adresse (`?seite=…`); unbekannt oder fehlend: Offen. */
@@ -63,7 +63,7 @@ export function choosableEntries(entries: readonly QuestEntry[], claimed: Readon
 
 /** Fertige eingebaute Quests mit einer festen Belohnung (ohne Auswahl), die das Kind noch nicht abgeholt hat (Q2.3). */
 export function collectableEntries(entries: readonly QuestEntry[], claimed: Readonly<Record<string, number>>): QuestEntry[] {
-  return entries.filter((e) => e.view.status === 'done' && e.def.source === 'builtin' && e.def.rewardChoice !== true && e.def.rewards?.length === 1 && claimed[e.def.id] === undefined);
+  return entries.filter((e) => e.view.status === 'done' && (e.def.source === 'builtin' || e.def.source === 'custom') && e.def.rewardChoice !== true && e.def.rewards?.length === 1 && claimed[e.def.id] === undefined);
 }
 
 /**

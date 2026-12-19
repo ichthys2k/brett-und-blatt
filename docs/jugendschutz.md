@@ -60,3 +60,11 @@ Zwei Personen im selben privaten Welt-Raum (Raumcode, Party, Klasse), die nah be
 - [x] Ratenbegrenzung und Umkreis? **Ja:** höchstens 10 Schritte je Sekunde je Person; Einladung nur bis 5 Blöcke, Abbruch jenseits von 8.
 - [x] Personenbezogenes gespeichert? **Wenig, nur im Raum:** laufende Ablagen und offene Anteile (Kennung, Zahl) sowie der Tageszähler im Schnappschuss des Raums; der Verlauf (Namen, Gegenstände) nur im Speicher des Raums. Nichts je Kind außerhalb des Raums. Offen: Datenschutztext der Schule; deshalb der Schalter.
 
+
+## Geprüft: Eigene und gemeinsame Quests (Q6, #1658, 19.12.2026)
+Eltern, Lehrkräfte und Kinder legen Quests aus Vorlagen an und geben sie per Link oder QR an Bekannte weiter; Lehrkräfte geben gemeinsame Quests an ihre Klasse. Der Editor hat auf Cornelius' Wort (19.12.2026) keinen Schalter in `FREIGABEN`.
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Kurzer Freitext (Titel 40, Beschreibung 120, Name 24 Zeichen), aber nur im Link an Bekannte oder von der Lehrkraft an die eigene Klasse.** Es gibt keine Suche, keine Liste fremder Quests und keine Lobby-Funktion. Adressen, Mailadressen, Tags, lange Zahlenfolgen und Druckwörter werden beim Anlegen und beim Einlesen abgelehnt (`freeTextProblem`). **Quests von Kindern mit eigenem Text bleiben auf dem Gerät des Kindes** (kein Kanal von Kind zu Kind). Offen für Cornelius: Der Freitext der Lehrkraft in der Klasse folgt Leitplanke 5 (geschlossener Kreis, wie die Aufgabennotiz); ob er hinter `FREIGABEN` gehört, ist nicht entschieden.
+- [x] Abschaltbar? Das Quest-Buch ist je Pass abschaltbar; eine geöffnete Quest lässt sich löschen, eine Klasse kann sie nur über die Leitung wegnehmen.
+- [x] Melden, Ausblenden, Hilfe? Nicht nötig: Fremde sehen nichts voneinander; nur Bekannte tauschen Links.
+- [x] Ratenbegrenzung und Umkreis? Ja, bestehend: die Klassen-Route des Servers; Meldungen sind reine Zahlen.
+- [x] Wird etwas Personenbezogenes gespeichert? **Wenig:** je Mitglied eine anonyme Zahl je gemeinsamer Quest auf dem Server (nie ausgeliefert, auch nicht an die Leitung; die Sicht enthält nur die Summe), fällt mit dem Mitglied (Summe bleibt ohne Zuordnung) oder der Quest weg. Der Quest-Text der Lehrkraft liegt bei der Klasse. Eigene Quests liegen nur im Browser des Geräts.

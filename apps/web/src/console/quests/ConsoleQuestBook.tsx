@@ -11,19 +11,20 @@ import { ConsoleStamps, ConsoleTrophies } from '../pass/PassRewards';
 import { QUEST_PAGES, backzeitNote, doneEntries, parseQuestPage, plainOpenEntries, rewardLabel, todayEntries, type QuestPage } from './questBook';
 import { QuestDoneList, QuestOpenList } from './QuestLists';
 import { QuestSeasons, QuestToday } from './QuestTimed';
+import { CustomQuestPage } from './CustomQuestPage';
 import { RiddlePage } from './RiddlePage';
 import { StandPlayer } from './StandPlayer';
 
 type MessageKey = Parameters<typeof t>[0];
 
-const ICONS: Record<QuestPage, string> = { open: '📜', raetsel: '🔑', stand: '🥨', stamps: '🔖', done: '✅' };
+const ICONS: Record<QuestPage, string> = { open: '📜', raetsel: '🔑', stand: '🥨', eigene: '✏️', stamps: '🔖', done: '✅' };
 
 /**
  * Quest-Buch (#1652, Vorhaben #1648): ein Buch mit den Seiten Offen, Stempel und Pokale und Geschafft. Die Seite
  * „Stempel und Pokale“ zeigt die vorhandenen Anzeigen des Passes. Ist das Buch ausgeblendet (Einstellung des Passes),
  * steht hier nur der Schalter zum Einblenden. Nichts verfällt und nichts zählt herunter.
  */
-export function ConsoleQuestBook({ tab, chain }: { tab?: string; chain?: string }) {
+export function ConsoleQuestBook({ tab, chain, quest }: { tab?: string; chain?: string; quest?: string }) {
   const state = useQuests();
   const entries = useQuestEntries();
   const [current, setCurrent] = useState<QuestPage>(() => parseQuestPage(tab));
@@ -104,6 +105,7 @@ export function ConsoleQuestBook({ tab, chain }: { tab?: string; chain?: string 
               )}
               {current === 'raetsel' && <RiddlePage chain={chain} />}
               {current === 'stand' && <StandPlayer />}
+              {current === 'eigene' && <CustomQuestPage quest={quest} />}
               {current === 'stamps' && (
                 <>
                   <ConsoleStamps />

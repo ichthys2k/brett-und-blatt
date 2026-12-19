@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CLASS_GOALS, CLASS_GOAL_MAX_DAY_SECONDS, CLASS_GOAL_MAX_STEP_SECONDS } from '../src/classgoal';
-import { markSeen, clearSeen, classGoalSum, classGoalTarget, giveToGoal, hangMaibaumSign, CLASS_MAIBAUM_FULL, setClassGoal, CLASS_MAX_ROOMS, CLASS_ROOM_TTL_MS, announceClassRoom, closeClassRoom, CLASS_CODE_LENGTH, CLASS_MAX_MEMBERS, classSchoolView, classView, configureClass, createClass, decide, enrollMember, joinClass, leaveClass, parseClassCode, putCard, randomClassCode, removeMember, setLead, updateMember, type ClassState } from '../src/classroom';
+import { CLASS_COOP_SPEC_MAX, CLASS_COOP_TARGET_MAX, CLASS_MAX_COOP, addClassCoop, removeClassCoop, reportCoop, markSeen, clearSeen, classGoalSum, classGoalTarget, giveToGoal, hangMaibaumSign, CLASS_MAIBAUM_FULL, setClassGoal, CLASS_MAX_ROOMS, CLASS_ROOM_TTL_MS, announceClassRoom, closeClassRoom, CLASS_CODE_LENGTH, CLASS_MAX_MEMBERS, classSchoolView, classView, configureClass, createClass, decide, enrollMember, joinClass, leaveClass, parseClassCode, putCard, randomClassCode, removeMember, setLead, updateMember, type ClassState } from '../src/classroom';
 import { classStamps, sanitizeCard, DEFAULT_CARD_SECTIONS } from '../src/classcard';
 
 const T = (n: number) => `token-${String(n).padStart(8, '0')}`;
@@ -1099,5 +1099,94 @@ describe('Passtiere der Klasse (#1771)', () => {
     expect(clearSeen(state)).toBe(true);
     expect(JSON.stringify(state)).not.toMatch(/seenAt|hase\.1/);
     expect(clearSeen(state)).toBe(false);
+  });
+});
+
+describe('Gemeinsame Quests der Klasse (Q6, #1658)', () => {
+  const spec = '1q~eyJpIjoiYWJjIn0';
+  function withCoop(): ClassState {
+    const state = fresh();
+    expect(joinClass(state, person(1), 2)).toEqual({ ok: true });
+    expect(joinClass(state, person(2), 3)).toEqual({ ok: true });
+    expect(addClassCoop(state, T(0), { id: 'pause-123', spec, target: 20 }, 4)).toEqual({ ok: true });
+    return state;
+  }
+
+  it('nur die Leitung legt an und nimmt weg, mit festen Grenzen', () => {
+    const state = fresh();
+    joinClass(state, person(1), 2);
+    expect(addClassCoop(state, T(1), { id: 'pause-123', spec, target: 20 }, 3)).toEqual({ error: 'Das darf nur die Leitung.' });
+    for (const bad of [{ id: 'X', spec, target: 5 }, { id: 'ok-id', spec: 'mit Leerzeichen', target: 5 }, { id: 'ok-id', spec: 'a'.repeat(CLASS_COOP_SPEC_MAX + 1), target: 5 }, { id: 'ok-id', spec, target: 0 }, { id: 'ok-id', spec, target: CLASS_COOP_TARGET_MAX + 1 }, { id: 'ok-id', spec, target: 1.5 }]) {
+      expect(addClassCoop(state, T(0), bad, 3)).toHaveProperty('error');
+    }
+    expect(addClassCoop(state, T(0), { id: 'ok-id', spec, target: 5 }, 3)).toEqual({ ok: true });
+    expect(addClassCoop(state, T(0), { id: 'ok-id', spec, target: 5 }, 3)).toHaveProperty('error');
+    for (let i = 1; i < CLASS_MAX_COOP; i++) expect(addClassCoop(state, T(0), { id: `quest-${i}`, spec, target: 5 }, 3)).toEqual({ ok: true });
+    expect(addClassCoop(state, T(0), { id: 'zu-viel', spec, target: 5 }, 3)).toHaveProperty('error');
+    expect(removeClassCoop(state, T(1), 'ok-id')).toEqual({ error: 'Das darf nur die Leitung.' });
+    expect(removeClassCoop(state, T(0), 'ok-id')).toEqual({ ok: true });
+    expect(state.coop).toHaveLength(CLASS_MAX_COOP - 1);
+  });
+
+  it('zeigt Mitgliedern nur die Summe, nie einen Beitrag je Kind', () => {
+    const state = withCoop();
+    expect(reportCoop(state, T(1), 'pause-123', 4, 5)).toEqual({ ok: true });
+    expect(reportCoop(state, T(2), 'pause-123', 6, 6)).toEqual({ ok: true });
+    for (const who of [T(0), T(1), T(2)]) {
+      const view = classView(state, who);
+      expect(view.coop).toEqual([{ id: 'pause-123', spec, target: 20, sum: 10 }]);
+    }
+    const json = JSON.stringify(classView(state, T(0)));
+    expect(json).not.toContain('"coop":{');
+    expect(classView(state, T(99)).coop).toBeUndefined();
+    expect(Object.keys(classView(state, T(1)).coop![0]!).sort()).toEqual(['id', 'spec', 'sum', 'target']);
+  });
+
+  it('behält je Mitglied das Maximum: Wiederholen und alte Zahlen schaden nie', () => {
+    const state = withCoop();
+    reportCoop(state, T(1), 'pause-123', 5, 5);
+    reportCoop(state, T(1), 'pause-123', 5, 6);
+    reportCoop(state, T(1), 'pause-123', 2, 7);
+    expect(classView(state, T(1)).coop![0]!.sum).toBe(5);
+    reportCoop(state, T(1), 'pause-123', 9, 8);
+    expect(classView(state, T(1)).coop![0]!.sum).toBe(9);
+  });
+
+  it('prüft Meldungen: kein Mitglied, Leitung, unbekannte Quest, ungültige Zahl', () => {
+    const state = withCoop();
+    expect(reportCoop(state, T(99), 'pause-123', 1, 5)).toHaveProperty('error');
+    expect(reportCoop(state, T(0), 'pause-123', 1, 5)).toHaveProperty('error');
+    expect(reportCoop(state, T(1), 'gibt-es-nicht', 1, 5)).toHaveProperty('error');
+    for (const n of [-1, 1.5, '3', null, CLASS_COOP_TARGET_MAX + 1]) expect(reportCoop(state, T(1), 'pause-123', n, 5)).toHaveProperty('error');
+    expect(classView(state, T(1)).coop![0]!.sum).toBe(0);
+  });
+
+  it('deckelt einen Beitrag am Soll und merkt, wann es geschafft ist', () => {
+    const state = withCoop();
+    reportCoop(state, T(1), 'pause-123', 400, 5);
+    expect(classView(state, T(1)).coop![0]).toMatchObject({ sum: 20, reachedAt: 5 });
+    reportCoop(state, T(2), 'pause-123', 3, 9);
+    expect(classView(state, T(2)).coop![0]).toMatchObject({ sum: 20, reachedAt: 5 });
+  });
+
+  it('lässt Beiträge gehender Mitglieder in der Summe, ohne Zuordnung', () => {
+    const state = withCoop();
+    reportCoop(state, T(1), 'pause-123', 7, 5);
+    reportCoop(state, T(2), 'pause-123', 3, 5);
+    expect(leaveClass(state, T(1))).toEqual({ ok: true });
+    expect(classView(state, T(2)).coop![0]!.sum).toBe(10);
+    const id = Object.values(state.members).find((m) => m.name === 'Kind2')!.id;
+    expect(removeMember(state, T(0), id)).toEqual({ ok: true });
+    expect(classView(state, T(0)).coop![0]!.sum).toBe(10);
+    expect(JSON.stringify(state)).toContain('"left":10');
+  });
+
+  it('entfernt mit der Quest auch die Beiträge', () => {
+    const state = withCoop();
+    reportCoop(state, T(1), 'pause-123', 7, 5);
+    removeClassCoop(state, T(0), 'pause-123');
+    expect(state.coop).toBeUndefined();
+    expect(state.members[T(1)]!.coop).toBeUndefined();
+    expect(classView(state, T(1)).coop).toBeUndefined();
   });
 });

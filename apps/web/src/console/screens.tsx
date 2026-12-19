@@ -159,7 +159,7 @@ export function consoleScreen(route: Route): ReactElement | null {
     case 'classLogin':
       return later(<ConsoleClassLogin key={`${route.school ?? ''}:${route.code ?? ''}`} code={route.code} school={route.school} />);
     case 'quests':
-      return later(<ConsoleQuestBook key={`${route.tab ?? ''}:${route.chain ?? ''}`} tab={route.tab} chain={route.chain} />);
+      return later(<ConsoleQuestBook key={`${route.tab ?? ''}:${route.chain ?? ''}:${route.quest ?? ''}`} tab={route.tab} chain={route.chain} quest={route.quest} />);
     case 'stillarbeit':
       return later(<ConsoleStillarbeit />);
     case 'passFetch':

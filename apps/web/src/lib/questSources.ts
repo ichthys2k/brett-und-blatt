@@ -11,6 +11,7 @@ import { loadBrezelbach, useBrezelbach } from './brezelbachStore';
 import { crestProgress, useCrest } from './crestStore';
 import { gameInfos } from './modules';
 import { EXTERNAL_SOURCES, registerQuestSource } from './questCatalog';
+import { groupSumOf, useCustomVersion } from './questCustom';
 import { questDefsNow, useQuests } from './questStore';
 import { currentSeasonEvent } from './seasonEvent';
 
@@ -179,7 +180,14 @@ export function sortQuestEntries(entries: readonly QuestEntry[]): QuestEntry[] {
 
 /** Die Anzeige einer Quest aus dem Quest-Stand (eingebaute und Familien-Quests), mit Zeit `now`. */
 export function ownEntry(def: QuestDef, state: QuestState, now: number): QuestEntry {
-  return { def, view: questView(def, state, now) };
+  const view = questView(def, state, now);
+  if (!def.coop) return { def, view };
+  // Gemeinsame Quest (Q6, #1658): Angezeigt wird die Summe der Gruppe (mindestens der eigene Beitrag), nie ein Beitrag je Kind.
+  const goal = def.goals[0];
+  const sum = groupSumOf(def.id);
+  if (!goal || sum === undefined) return { def, view };
+  const shown = Math.min(goal.target, Math.max(view.goals[0]?.n ?? 0, sum));
+  return { def, view: { status: view.status === 'open' && shown >= goal.target ? 'done' : view.status, goals: view.goals.map((g, i) => (i === 0 ? { ...g, n: shown } : g)) } };
 }
 
 /** Alle Quests dieses Passes: Ausrufer, Klassenaufgaben, Ehrengaben und was sonst angemeldet ist, sortiert. */
@@ -196,13 +204,15 @@ export function useQuestEntries(): QuestEntry[] {
   const crest = useCrest();
   const allowed = useSyncExternalStore(onClassFlags, brezelbachAllowed, () => true);
   const version = useSyncExternalStore(onClassFeed, () => classVersion, () => classVersion);
+  const customVersion = useCustomVersion();
   return useMemo(() => {
     void crest;
     void version;
+    void customVersion;
     void allowed;
     const now = Date.now();
     const external = entriesNow(now, brezelbach, currentSeasonEvent(), crestProgress());
     return questEntries(now, state, questDefsNow(now, state), external);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, brezelbach, crest, version, allowed]);
+  }, [state, brezelbach, crest, version, allowed, customVersion]);
 }

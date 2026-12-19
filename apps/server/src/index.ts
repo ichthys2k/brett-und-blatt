@@ -127,6 +127,9 @@ import {
   putCard,
   setClassGoal,
   giveToGoal,
+  addClassCoop,
+  removeClassCoop,
+  reportCoop,
   hangMaibaumSign,
   parseClassCode,
   randomClassCode,
@@ -3280,6 +3283,16 @@ export class ClassRoom extends DurableObject<Env> {
         break;
       case 'give':
         outcome = giveToGoal(state, token, body.seconds, now);
+        break;
+      // Gemeinsame Quests (Q6, #1658): die Leitung legt sie an, Mitglieder melden ihre eigene Gesamtzahl; ausgeliefert wird nur die Summe.
+      case 'coop':
+        outcome = addClassCoop(state, token, { id: body.id, spec: body.spec, target: body.target }, now);
+        break;
+      case 'coopRemove':
+        outcome = removeClassCoop(state, token, body.id);
+        break;
+      case 'coopReport':
+        outcome = reportCoop(state, token, body.id, body.n, now);
         break;
       // Klassen-Maibaum (#987): ein Zunftschild (Zahl 0 bis 5) an den gemeinsamen Baum hängen.
       case 'maibaum':

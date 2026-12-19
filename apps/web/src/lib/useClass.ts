@@ -2,6 +2,7 @@ import type { ClassView } from '@brett-und-blatt/online';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { buildClassCard, classAct, forgetClass, markCardSent, noteClassSubtraction, rememberClass } from './classes';
 import { offerAccountOnOnlineUse } from './playerPass';
+import { noteClassCoop } from './questCoop';
 import { feedClassView } from './questSources';
 import { pollWhileVisible } from './pollVisible';
 
@@ -25,6 +26,7 @@ export function useClass(code: string) {
       if (reply.ok) {
         setView(reply.view);
         feedClassView(code, reply.view);
+        noteClassCoop(code, reply.view);
         setState('ready');
         setMessage(null);
         if (reply.view.me) {

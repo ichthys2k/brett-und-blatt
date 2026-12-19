@@ -68,7 +68,7 @@ export interface QuestDef {
   text: string;
   /** Auftraggeber, z. B. „Der Ausrufer“. */
   giver?: string;
-  source: 'builtin' | 'herald' | 'class' | 'family' | 'honor';
+  source: 'builtin' | 'herald' | 'class' | 'family' | 'honor' | 'custom';
   /** Verbindlich vergeben und gekennzeichnet („von der Lehrkraft“, „von zu Hause“). */
   binding?: { by: 'teacher' | 'family'; label: string };
   /** Alle Ziele müssen erfüllt sein. */
@@ -78,6 +78,8 @@ export interface QuestDef {
   window?: { from?: number; until?: number };
   /** Quest-IDs, die vorher fertig sein müssen. */
   requires?: string[];
+  /** Gemeinsame Quest (Q6, #1658): das Soll gilt für die Gruppe (Summe der Beiträge); angezeigt wird nur die Summe, nie ein Beitrag je Kind. */
+  coop?: { scope: 'class' | 'family' };
   /** Eine Belohnung oder eine Auswahl. */
   rewards?: QuestReward[];
   /** `true`: Das Kind wählt genau eine aus `rewards` (2–3 Stück). */
