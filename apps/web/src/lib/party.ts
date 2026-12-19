@@ -3,7 +3,7 @@
  * über dem Router (kein React-Bauteil, nur ein Modul mit Zustand), darum bleibt die Stimme bei jedem
  * Seiten- und Spielwechsel bestehen. Spielräume kennen die Party nicht.
  */
-import { PARTY_MAX_MEMBERS, type PartyMember, type PartyServerMessage, type PartyView } from '@brett-und-blatt/online';
+import { PARTY_MAX_MEMBERS, type PartyEmote, type PartyMember, type PartyServerMessage, type PartyView } from '@brett-und-blatt/online';
 import { RtcMesh, VoiceChat, peerWishes, type VoiceState } from '@brett-und-blatt/rtc';
 import { useSyncExternalStore } from 'react';
 import { createRoom, GAME_SERVER } from './online';
@@ -19,6 +19,8 @@ export interface PartyState {
   view: PartyView | null;
   error: string | null;
   voice: VoiceState;
+  /** Letzte Geste auf der Bühne; `n` zählt hoch, damit dieselbe Geste erneut spielt. */
+  emote: { from: string; emote: string; n: number } | null;
 }
 
 const CODE_KEY = 'brett-und-blatt:party';
@@ -54,7 +56,7 @@ function partyKey(): string {
 }
 
 class PartyService {
-  state: PartyState = { code: null, status: 'none', view: null, error: null, voice: NO_VOICE };
+  state: PartyState = { code: null, status: 'none', view: null, error: null, voice: NO_VOICE, emote: null };
   private listeners = new Set<() => void>();
   private ws: WebSocket | null = null;
   private retries = 0;
@@ -197,6 +199,10 @@ class PartyService {
       void this.mesh?.handle(message.from, message.signal);
       return;
     }
+    if (message.type === 'emote') {
+      this.set({ emote: { from: message.from, emote: message.emote, n: (this.state.emote?.n ?? 0) + 1 } });
+      return;
+    }
     if (message.type === 'error') {
       if (message.fatal) {
         const kicked = !message.message.includes('voll');
@@ -271,6 +277,14 @@ class PartyService {
   /** Nur die Leitung: Ruhemodus ein oder aus (#1880). */
   setQuiet(on: boolean): void {
     this.send({ type: 'quiet', on });
+  }
+  /** „Bereit“ ein oder aus (Zeichen über der Figur). */
+  setReady(on: boolean): void {
+    this.send({ type: 'ready', on });
+  }
+  /** Eine feste Geste für alle auf der Bühne. */
+  emote(emote: PartyEmote): void {
+    this.send({ type: 'emote', emote });
   }
   kick(member: string): void {
     this.send({ type: 'kick', member });

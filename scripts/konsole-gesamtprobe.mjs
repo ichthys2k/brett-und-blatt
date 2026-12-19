@@ -124,10 +124,10 @@ function playableGames() {
 const gameArgs = process.argv.slice(2).filter((arg, i, all) => !arg.startsWith('--') && all[i - 1] !== '--json');
 const TARGETS = gameMode
   ? (process.argv.includes('--stichprobe') ? SAMPLE : gameArgs.length ? gameArgs : playableGames()).map((id) => [`Partie ${id}`, `#/neu/${id}?autostart=1`])
-  : PAGES;
+  : PAGES.filter(([label]) => !process.env.PROBE_NUR || label.includes(process.env.PROBE_NUR));
 
 /** Welten mit HUD (H2 #1805): geprüft wird nur, was zum HUD gehört (Kopfzeile der Welt misst der Welt-Rauchtest). */
-const WORLD_TARGETS = gameMode ? [] : [['Welt Klötzchenland (HUD)', '#/welt/kloetzchenland']];
+const WORLD_TARGETS = gameMode || process.env.PROBE_NUR ? [] : [['Welt Klötzchenland (HUD)', '#/welt/kloetzchenland']];
 const HUD_SCOPE = '.hud-root, [data-hud-window], [data-hud-radial], .hud-thumbs';
 
 /** Prüft die geladene Seite im Browser; gibt Befunde als Texte zurück. */
@@ -249,9 +249,10 @@ try {
           await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
           for (let step = 0; step < STEPS; step++) {
             await pressPad(page, DOWN);
-            // Der Hauptbereich scrollt sanft; bis zu 1,5 s warten, bis das Ziel im Bild ist.
+            // Der Hauptbereich scrollt sanft; bis zu 5 s warten, bis das Ziel im Bild ist (lange Seiten wie der
+            // Datenschutz scrollen auf dem langsamen CI-Läufer über 1,5 s, #1889).
             let off = await page.evaluate(focusVisible);
-            for (let wait = 0; off && wait < 10; wait++) {
+            for (let wait = 0; off && wait < 33; wait++) {
               await page.waitForTimeout(150);
               off = await page.evaluate(focusVisible);
             }

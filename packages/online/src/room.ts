@@ -34,7 +34,7 @@ import { PHRASE_RADIUS, isPhraseId, phraseTake } from './phrases';
 import { inSocialRange, isSocialType, socialEventValid, socialInviteTake, socialKindOf, socialRadius, socialReplyTake, SOCIAL_INVITE_TYPES } from './social';
 import { relayOnlySignal } from './rtcFilter';
 import { TAVERN_CAPACITY, TAVERN_HIDE_MS, TAVERN_REPORTER_MIN_MS, TavernReports } from './tavern';
-import { WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
+import { parseWorldTargets, WorldMotionTracker, worldPoseMotion } from './worldPlausibility';
 import { WORLD_CHUNK_STORAGE_PREFIX, WorldChunkStore, worldChunkMessage, worldChunkNoticePayload, worldChunkReplyPayload, worldChunkRequestTake } from './worldChunks';
 import type { RoomReport } from './tournament';
 import { SERIES_PAUSE_MS, forfeitSeries, newSeries, recordSeriesGame, type SeriesState } from './tournament/best-of';
@@ -554,6 +554,8 @@ export class Room {
   private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; blocks?: { tokens: number; at: number }; pushAt?: number; phrases?: number[]; social?: number[]; invites?: number[]; motion?: WorldMotionTracker }>();
   /** Letzte bekannte Lage (x, z) je Mitglied in Welt-Räumen (#1670), nur im Speicher. */
   private worldPositions = new Map<string, readonly [number, number]>();
+  /** Sprungziele, die der Raumleiter gemeldet hat (`checkpoints`, #1940); leer = nur schon besuchte Orte. */
+  private worldTargets: [number, number, number][] = [];
   private hostId: string | null = null;
   /** Geheime Kennung, die beim Eintreten die Raumleitung bekommt – etwa die Verfasserin eines Zettels vom Schwarzen Brett (#65). */
   private reservedHost: string | null = null;
@@ -2919,6 +2921,7 @@ export class Room {
         if (radius !== null && message.to !== undefined && !inSocialRange(this.worldPositions.get(member.id), this.worldPositions.get(message.to), radius)) return;
       }
       this.noteWorldRights(message.payload, member.id);
+      this.noteWorldTargets(message.payload, member.id);
       this.noteWorldState(message.payload, now, (payload) => this.deps.send(connectionId, { type: 'worldEvent', from: member.id, payload }));
     }
     if (message.to !== undefined) {
@@ -2965,7 +2968,7 @@ export class Room {
     const motion = worldPoseMotion(packet);
     if (!motion) return false; // unlesbar oder zu kurz: verwerfen (SRV-B-13)
     const tracker = (limits.motion ??= new WorldMotionTracker());
-    const verdict = tracker.check(motion.pos, motion.flags, now);
+    const verdict = tracker.check(motion.pos, motion.flags, now, this.worldTargets);
     if (verdict.ok) return true;
     if (verdict.restore) {
       this.deps.send(connectionId, { type: 'worldEvent', from: member.id, payload: JSON.stringify({ k: 'c', p: verdict.restore.map((n) => Math.round(n * 1000) / 1000) }) });
@@ -2989,6 +2992,7 @@ export class Room {
       this.worldGen = p.gen === 2 ? 2 : null;
       // Neue Welt: besuchte Orte und letzte Lage gelten nicht mehr (SRV-B-13).
       for (const limits of this.worldLimits.values()) limits.motion?.reset();
+      this.worldTargets = [];
       this.worldChunks.clear();
       this.worldKisten.clear();
     } else if (p.type === 'kiste' && p.pos !== undefined) {
@@ -3079,6 +3083,17 @@ export class Room {
   }
 
   /** Merkt sich, ob der Raumleiter das Mitbauen erlaubt (aus seinem `setRights`). */
+  /** Sprungziele (#1940): Nur die Raumleitung meldet sie (`{k:'e', p:{type:'checkpoints', list:[[x,y,z],…]}}`), eine neue Liste ersetzt die alte. */
+  private noteWorldTargets(payload: string, senderId: string): void {
+    if (senderId !== this.hostId || !payload.includes('checkpoints')) return;
+    try {
+      const p = (JSON.parse(payload) as { p?: { type?: unknown; list?: unknown } }).p;
+      if (p?.type === 'checkpoints') this.worldTargets = parseWorldTargets(p.list);
+    } catch {
+      /* nicht lesbar: Liste bleibt */
+    }
+  }
+
   private noteWorldRights(payload: string, senderId: string): void {
     if (senderId !== this.hostId || !payload.includes('setRights')) return;
     try {

@@ -1,6 +1,7 @@
 import { ALL_BUB_NOTETYPES, importTextFile, parseTextFile, suggestImport } from '@brett-und-blatt/engine';
 import { KnsActionRow, KnsBanner, KnsButton, KnsDialog, KnsInfoRow, KnsSection, KnsTextRow } from '@brett-und-blatt/ui';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { isTableName } from '../../lib/learnFormat';
 import { loadCollection, saveCollection } from '../../lib/library';
 import { QUESTION_FILE_ACCEPT, QUESTION_FILE_LIMIT_TEXT, QuestionImportError, readQuestionImport, type QuestionImportReading } from '../../lib/questionImport';
 
@@ -12,7 +13,9 @@ import { QUESTION_FILE_ACCEPT, QUESTION_FILE_LIMIT_TEXT, QuestionImportError, re
 
 const NAME_MAX = 80;
 
-export function ConsoleQuestionImport({ onClose }: { onClose: () => void }) {
+/** `file` und `format` kommen aus „Lernpaket einlesen“ (Datei schon gewählt); `onTable` öffnet eine nicht erkannte Textdatei als Anki-Text/CSV. */
+export function ConsoleQuestionImport({ onClose, file: initial, format, onTable }: { onClose: () => void; file?: File; format?: string; onTable?: (file: File) => void }) {
+  const [tried, setTried] = useState<File | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState<QuestionImportReading | null>(null);
   const [name, setName] = useState('');
@@ -28,7 +31,8 @@ export function ConsoleQuestionImport({ onClose }: { onClose: () => void }) {
     setReading(null);
     setDone(null);
     try {
-      const read = await readQuestionImport({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) });
+      setTried(file);
+      const read = await readQuestionImport({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) }, format ? { format } : {});
       setReading(read);
       setName(read.name);
     } catch (e) {
@@ -38,6 +42,11 @@ export function ConsoleQuestionImport({ onClose }: { onClose: () => void }) {
       if (input.current) input.current.value = '';
     }
   };
+
+  useEffect(() => {
+    if (initial) void pick(initial);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const take = () => {
     if (!view || view.notes === 0) return;
@@ -54,7 +63,7 @@ export function ConsoleQuestionImport({ onClose }: { onClose: () => void }) {
   const step = done ? 3 : reading ? 2 : 1;
   return (
     <KnsDialog
-      title="Fragenbank einlesen"
+      title="Lernpaket einlesen"
       size="l"
       onClose={onClose}
       actions={
@@ -83,6 +92,7 @@ export function ConsoleQuestionImport({ onClose }: { onClose: () => void }) {
         </KnsSection>
       )}
       {error && <KnsBanner tone="danger">{error}</KnsBanner>}
+      {error && tried && onTable && isTableName(tried.name) && <KnsActionRow label="Stattdessen als Anki-Text oder CSV öffnen" hint="Spalten selbst zuordnen" action="Öffnen" onAction={() => onTable(tried)} />}
       {step === 2 && reading && view && (
         <>
           <KnsSection title="Das steht in der Datei" hint={`Gelesen als ${reading.formatLabel}.`}>
