@@ -89,10 +89,10 @@ describe('Quest „Die Stillarbeits-Wiese“', () => {
   it('besteht die Vertragsprüfung, nennt keine Rangliste und verweist auf die Wiese', () => {
     for (const check of questContractChecks(BUILTIN_QUESTS)) check.run();
     expect(quest.goals[0]!.match).toEqual({ kind: 'animalCame', meadow: 'wiese' });
-    // Auszahlbare Belohnung: eine Auswahl aus drei Fellmustern, die der Laden kennt (sonst erschiene sie nur als Anzeige).
-    expect(quest.rewardChoice).toBe(true);
-    expect(quest.rewards).toHaveLength(3);
-    for (const r of quest.rewards!) expect(rewardPartKey(r)).not.toBeNull();
+    // Auszahlbare Belohnung: feste Backzeit (ein Stempel allein wäre nur Anzeige).
+    expect(quest.rewardChoice).toBeFalsy();
+    expect(quest.rewards).toHaveLength(1);
+    expect(quest.rewards![0]).toEqual({ kind: 'backzeit', minutes: 10 });
     expect(JSON.stringify({ title: quest.title, text: quest.text, goals: quest.goals }).toLowerCase()).not.toMatch(/rang|punkte|platz\b/);
     const open = { def: quest, view: questView(quest, { version: 1, progress: {}, done: {}, claimed: {} }, 1) };
     expect(questMeadowHref(open)).toBe('#/stillarbeit');
@@ -101,15 +101,15 @@ describe('Quest „Die Stillarbeits-Wiese“', () => {
 });
 
 describe('Belohnung der Wiese (#1771)', () => {
-  it('zehn Tiere, dann zahlt „abholen“ das gewählte Fellmuster aus (genau einmal)', () => {
+  it('zehn Tiere, dann zahlt „abholen“ die Backzeit aus (genau einmal)', () => {
     data.clear();
     takeCompletedQuests();
     passBook.touch({ name: 'Lehrkraft', avatar: '🦉', hasCode: false });
     addAnimals(loadStill(), FREE_MEADOW, 10);
     expect(questView(quest, loadQuests(), Date.now()).status).toBe('done');
-    const payout = claimQuest(quest, 1);
-    expect(payout?.reward).toEqual({ kind: 'figurePart', part: 'muster:streifen' });
-    expect(loadQuests().claimed['stille:wiese']).toBe(1);
+    const payout = claimQuest(quest, 0);
+    expect(payout?.reward).toEqual({ kind: 'backzeit', minutes: 10 });
+    expect(loadQuests().claimed['stille:wiese']).toBeDefined();
     expect(claimQuest(quest, 0)).toBeNull();
   });
 });

@@ -118,9 +118,9 @@ describe('Backzeit-Belohnung mit Tagesration (#1666)', () => {
   const leaveRoom = (roomMinutes: number) => updateBrezelbach((state) => applyQuestBackzeit(state, 'x', `fuellung${roomMinutes}`, DAILY_CAP_SECONDS / 60 - roomMinutes, NOON).state);
   beforeEach(() => data.clear());
 
-  it('vier eingebaute Quests schenken eine feste Backzeit (drei mit Menschen, der Brezelstand #1769); Vertragsprüfung grün', () => {
+  it('fünf eingebaute Quests schenken eine feste Backzeit (drei mit Menschen, der Brezelstand #1769, die Stillarbeits-Wiese #1771); Vertragsprüfung grün', () => {
     const fixed = BUILTIN_QUESTS.filter((d) => !d.rewardChoice && d.rewards?.some((r) => r.kind === 'backzeit'));
-    expect(fixed.map((d) => d.id)).toEqual(['mit-menschen:zu-zweit', 'mit-menschen:abwechslung', 'mit-menschen:online-vielfalt', 'stand:brezelstand']);
+    expect(fixed.map((d) => d.id)).toEqual(['mit-menschen:zu-zweit', 'mit-menschen:abwechslung', 'mit-menschen:online-vielfalt', 'stand:brezelstand', 'stille:wiese']);
     for (const d of fixed) {
       expect(d.rewardChoice).not.toBe(true);
       expect(d.rewards).toHaveLength(1);
