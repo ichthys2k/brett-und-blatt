@@ -240,15 +240,15 @@ describe('Voxel-Bewegung mit festem Schritt (Welten M7)', () => {
       expect(trace.every((t) => t.vel[1] < 4)).toBe(true); // nie gesprungen
     });
 
-    it('ein ganzer Block bleibt ohne Sprung eine Wand', () => {
-      const gb = shaped({ '2,1,0': BLOCK_STONE });
+    it('zwei ganze Blöcke bleiben ohne Sprung eine Wand', () => {
+      const gb = shaped({ '2,1,0': BLOCK_STONE, '2,2,0': BLOCK_STONE });
       const { s } = run(settle([0.5, 1, 0.5], gb), 90, () => east, gb);
       expect(s.pos[0]).toBeLessThan(2);
       expect(s.pos[1]).toBeCloseTo(1, 3);
     });
 
-    it('obere Halbstufe ist Decke, nicht Stufe', () => {
-      const gb = shaped({ '2,1,0': BLOCK_HALBSTUFE_PLANKEN }, { '2,1,0': META_TOP });
+    it('obere Halbstufe unter einem Block ist Decke, nicht Stufe', () => {
+      const gb = shaped({ '2,1,0': BLOCK_HALBSTUFE_PLANKEN, '2,2,0': BLOCK_STONE }, { '2,1,0': META_TOP });
       const { s } = run(settle([0.5, 1, 0.5], gb), 90, () => east, gb);
       expect(s.pos[0]).toBeLessThan(2);
     });
