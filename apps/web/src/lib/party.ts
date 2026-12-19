@@ -8,6 +8,7 @@ import { RtcMesh, VoiceChat, peerWishes, type VoiceState } from '@brett-und-blat
 import { useSyncExternalStore } from 'react';
 import { createRoom, GAME_SERVER } from './online';
 import { figureForRoom } from './figureStore';
+import { setPendingRoomGame } from './pendingRoomGame';
 import { navigate, paths } from './router';
 import { storage } from './storage';
 
@@ -286,6 +287,12 @@ class PartyService {
   emote(emote: PartyEmote): void {
     this.send({ type: 'emote', emote });
   }
+  /** Nur die Leitung: das Spiel der Party wählen (oder mit `null` wieder freigeben). */
+  pick(game: string | null): void {
+    const view = this.state.view;
+    if (!view || view.you !== view.leader) return;
+    this.send({ type: 'pick', game });
+  }
   kick(member: string): void {
     this.send({ type: 'kick', member });
   }
@@ -297,6 +304,8 @@ class PartyService {
     const view = this.state.view;
     if (!view || view.you !== view.leader) return;
     const room = await createRoom({ isPublic: false });
+    // Das gewählte Spiel (Bühne) ist im Raum schon eingestellt; dort ändern kann es die Leitung weiter.
+    if (view.game) setPendingRoomGame(room, view.game);
     this.send({ type: 'go', room });
     navigate(paths.room(room));
   }

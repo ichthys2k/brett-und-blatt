@@ -19,7 +19,22 @@ export const PARTY_IDLE_MS = 15 * 60_000;
 export const PARTY_KEY_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
 
 /** Gesten der Bühne: feste Bausteine, nie Text (Clip-Namen der Spielfigur). Keine verhöhnenden Gesten. */
-export const PARTY_EMOTES = ['winken', 'jubeln', 'tanzen_1', 'klatschen', 'verbeugen'] as const;
+export const PARTY_EMOTES = [
+  'winken',
+  'jubeln',
+  'tanzen_1',
+  'klatschen',
+  'verbeugen',
+  // Alle freundlichen Bewegungen des gemeinsamen Reaktionsrads (`FIGURE_REACTIONS`, #1971).
+  'huepfen',
+  'staunen',
+  'daumen_hoch',
+  'schade',
+  'nachdenken',
+  'streicheln',
+  'nicken',
+  'schlafen',
+] as const;
 export type PartyEmote = (typeof PARTY_EMOTES)[number];
 
 export type PartyClientMessage =
