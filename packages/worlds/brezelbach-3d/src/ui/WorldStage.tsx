@@ -26,9 +26,13 @@ import {
   useHudKeys,
   useHudPad,
   useInputDevice,
+  PeopleBand,
+  WorldMenu,
   type CardCommand,
   type HudPlacement,
+  type PeopleBandProps,
   type StatusBar,
+  type WorldMenuSection,
 } from '@brett-und-blatt/hud';
 import { legendEntries, type ActionDef } from '@brett-und-blatt/hud/light';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
@@ -194,6 +198,8 @@ export interface Brezel3dWorldViewProps {
   iceServerUrl?: string | null;
   forceFallback?: boolean;
   onBack: () => void;
+  /** Leuteband oben rechts (G1 #1966); Daten von der Web-App. */
+  people?: PeopleBandProps;
   onCreateRoom?: () => void;
   onJoinRoom?: () => void;
   onCopyRoom?: () => void;
@@ -1425,6 +1431,7 @@ export function Brezel3dWorldView({
   iceServerUrl = null,
   forceFallback = false,
   onBack,
+  people,
   onCreateRoom,
   onJoinRoom,
   onCopyRoom,
@@ -1816,151 +1823,64 @@ export function Brezel3dWorldView({
   );
   const legend = useMemo(() => legendEntries(BREZEL3D_HUD, hudMode, device), [hudMode, device]);
 
-  return (
-    <div className="b3d-shell">
-      <header className="b3d-hud" aria-label="Brezelbach 3D Steuerung">
-        <div className="b3d-hud-row">
-          <button type="button" className="b3d-btn" onClick={onBack}>
-            Zurück
-          </button>
-          <h1 className="b3d-title">{meta.name}</h1>
-
-          <div className="b3d-group" role="group" aria-label="Ansichten">
-            {meta.cameras.map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                className="b3d-btn"
-                data-camera={mode}
-                aria-pressed={cameraMode === mode}
-                onClick={() => setCameraMode(mode)}
-              >
-                {CAMERA_LABELS[mode]}
-              </button>
-            ))}
-          </div>
-
-          <div className="b3d-group" role="group" aria-label="Optionen">
-            <button
-              type="button"
-              className="b3d-btn"
-              data-action="toggle-mode"
-              aria-pressed={doc.mode === 'baukasse'}
-              onClick={handleToggleMode}
-              disabled={Boolean(code && !isHost)}
-            >
-              {doc.mode === 'kreativ' ? 'Kreativ' : `Baukasse (${doc.stars})`}
-            </button>
-            {doc.mode === 'baukasse' && (
-              <button
-                type="button"
-                className="b3d-btn b3d-btn-accent"
-                data-action="earn-stars"
-                onClick={() => {
-                  setTaskAttempt((a) => a + 1);
+  // Weltmenü (G1 #1966): Ansichten, Modus, Optionen und Raum aus der früheren Kopfzeile, gleiche Funktionen.
+  const menuSections: WorldMenuSection[] = [
+    {
+      id: 'view',
+      items: [
+        ...meta.cameras.map((mode) => ({ id: `cam-${mode}`, label: CAMERA_LABELS[mode], pressed: cameraMode === mode, onSelect: () => setCameraMode(mode), attrs: { 'data-camera': mode } })),
+        ...(cameraMode === 'topdown'
+          ? [
+              { id: 'zoom-plus', label: 'Zoom +', stay: true, onSelect: () => setTopdownZoom((z) => Math.min(1.6, Math.round((z + 0.15) * 100) / 100)) },
+              { id: 'zoom-minus', label: 'Zoom -', stay: true, onSelect: () => setTopdownZoom((z) => Math.max(0.75, Math.round((z - 0.15) * 100) / 100)) },
+            ]
+          : []),
+        ...(cameraMode === 'vrDiorama' ? [{ id: 'diorama-spin', label: 'Tisch drehen', stay: true, onSelect: () => setDioramaSpin((n) => (n + 1) % 4) }] : []),
+      ],
+    },
+    { id: 'figure', items: [{ id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on) => setQuality(on ? 'schoen' : 'einfach') }] },
+    { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
+    {
+      id: 'room',
+      items: !code
+        ? [
+            ...(onCreateRoom ? [{ id: 'create-room', label: roomBusy ? 'Erstelle...' : 'Online-Raum', disabled: roomBusy, onSelect: onCreateRoom, attrs: { 'data-action': 'create-room' } }] : []),
+            ...(onJoinRoom ? [{ id: 'join-room', label: 'Beitreten', onSelect: onJoinRoom, attrs: { 'data-action': 'join-room' } }] : []),
+          ]
+        : [
+            { id: 'room-code', label: 'Raumcode', value: code },
+            ...(isHost ? [{ id: 'guest-build', label: doc.allowGuestsBuild ? 'Gäste: bauen erlaubt' : 'Gäste: nur schauen', pressed: doc.allowGuestsBuild, onSelect: handleToggleGuestRights, attrs: { 'data-action': 'toggle-guest-build' } }] : []),
+            ...(onCopyRoom ? [{ id: 'copy-room', label: copied ? 'Kopiert!' : 'Link kopieren', onSelect: onCopyRoom, stay: true }] : []),
+            ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Raum verlassen', onSelect: onLeaveRoom }] : []),
+          ],
+    },
+    { id: 'restart', items: [{ id: 'reset-village', label: 'Zurücksetzen', hint: 'Das Dorf auf den Anfang stellen', danger: true, onSelect: () => void handleResetVillage(), attrs: { 'data-action': 'reset-village' } }] },
+    {
+      id: 'world',
+      title: 'Bauen',
+      items: [
+        { id: 'toggle-mode', label: doc.mode === 'kreativ' ? 'Modus: Kreativ' : `Modus: Baukasse (${doc.stars})`, hint: 'Kreativ baut frei, die Baukasse kostet Sterne', pressed: doc.mode === 'baukasse', disabled: Boolean(code && !isHost), onSelect: handleToggleMode, attrs: { 'data-action': 'toggle-mode' } },
+        ...(doc.mode === 'baukasse'
+          ? [
+              {
+                id: 'earn-stars',
+                label: '+ Sterne',
+                hint: 'Eine Aufgabe lösen',
+                onSelect: () => {
+                  setTaskAttempt((n) => n + 1);
                   setTaskFeedback(null);
                   setTaskOpen(true);
-                }}
-              >
-                + Sterne
-              </button>
-            )}
-            {cameraMode === 'topdown' && (
-              <>
-                <button
-                  type="button"
-                  className="b3d-btn"
-                  onClick={() => setTopdownZoom((z) => Math.min(1.6, Math.round((z + 0.15) * 100) / 100))}
-                >
-                  Zoom +
-                </button>
-                <button
-                  type="button"
-                  className="b3d-btn"
-                  onClick={() => setTopdownZoom((z) => Math.max(0.75, Math.round((z - 0.15) * 100) / 100))}
-                >
-                  Zoom -
-                </button>
-              </>
-            )}
-            {cameraMode === 'vrDiorama' && (
-              <button
-                type="button"
-                className="b3d-btn"
-                onClick={() => setDioramaSpin((s) => (s + 1) % 4)}
-              >
-                Tisch drehen
-              </button>
-            )}
-            <button
-              type="button"
-              className="b3d-btn"
-              aria-pressed={quality === 'schoen'}
-              onClick={() => setQuality((q) => (q === 'einfach' ? 'schoen' : 'einfach'))}
-            >
-              {quality === 'schoen' ? 'Figur: Rund' : 'Figur: Hart'}
-            </button>
-            <button
-              type="button"
-              className="b3d-btn"
-              aria-pressed={forceTouch}
-              onClick={() => setForceTouch((v) => !v)}
-            >
-              Touch
-            </button>
-            <button type="button" className="b3d-btn" data-action="reset-village" onClick={() => void handleResetVillage()}>
-              Zurücksetzen
-            </button>
-          </div>
+                },
+                attrs: { 'data-action': 'earn-stars' },
+              },
+            ]
+          : []),
+      ],
+    },
+  ];
 
-          {(onCreateRoom || code) && (
-            <div className="b3d-group" role="group" aria-label="Mehrspieler">
-              {!code ? (
-                <>
-                  {onCreateRoom && (
-                    <button type="button" className="b3d-btn" data-action="create-room" disabled={roomBusy} onClick={onCreateRoom}>
-                      {roomBusy ? 'Erstelle...' : 'Online-Raum'}
-                    </button>
-                  )}
-                  {onJoinRoom && (
-                    <button type="button" className="b3d-btn" data-action="join-room" onClick={onJoinRoom}>
-                      Beitreten
-                    </button>
-                  )}
-                </>
-              ) : (
-                <>
-                  <span className="b3d-room-code" aria-label="Raumcode">
-                    {code}
-                  </span>
-                  {isHost && (
-                    <button
-                      type="button"
-                      className="b3d-btn"
-                      data-action="toggle-guest-build"
-                      aria-pressed={doc.allowGuestsBuild}
-                      onClick={handleToggleGuestRights}
-                    >
-                      {doc.allowGuestsBuild ? 'Gäste: bauen erlaubt' : 'Gäste: nur schauen'}
-                    </button>
-                  )}
-                  {onCopyRoom && (
-                    <button type="button" className="b3d-btn" onClick={onCopyRoom}>
-                      {copied ? 'Kopiert!' : 'Link kopieren'}
-                    </button>
-                  )}
-                  {onLeaveRoom && (
-                    <button type="button" className="b3d-btn" onClick={onLeaveRoom}>
-                      Raum verlassen
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-          )}
-        </div>
-
-      </header>
+  return (
+    <div className="b3d-shell">
 
       <div className="b3d-viewport">
         <Brezel3dStage
@@ -2010,6 +1930,8 @@ export function Brezel3dWorldView({
           touch={touchShown}
           onPlaced={setPlacement}
           widgets={{
+            menuButton: <WorldMenu title={meta.name} onBack={onBack} sections={menuSections} />,
+            people: <PeopleBand {...(people ?? { people: [] })} />,
             commandCard: (
               <CommandCard
                 label={BREZEL3D_CARD.label}

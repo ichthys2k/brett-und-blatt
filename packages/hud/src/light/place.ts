@@ -196,6 +196,7 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('touchLook', 'bottom-right', 0.3),
       p('crosshair', 'center'),
       p('menuButton', 'top-left'),
+      p('people', 'top-right'),
       p('goal', 'top'),
       p('minimap', 'top-right'),
       p('status', 'top-left', 0, 0.08),
@@ -217,6 +218,7 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('touchLook', 'bottom-right', 0.3),
       p('crosshair', 'center'),
       p('menuButton', 'top-left'),
+      p('people', 'top-right'),
       p('goal', 'top'),
       p('minimap', 'top-right'),
       p('status', 'top-left', 0, 0.08),
@@ -239,6 +241,7 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('touchLook', 'bottom-left', 0.282, 0, true),
       p('crosshair', 'center'),
       p('menuButton', 'top-left'),
+      p('people', 'top-right'),
       p('minimap', 'top-right'),
       p('goal', 'top'),
       p('hotbar', 'bottom-left'),
@@ -295,6 +298,13 @@ export const DEFAULT_LAYOUTS: Readonly<Partial<Record<HudForm, HudLayout>>> = {
       p('minimap', 'top', 0.3),
       p('minimap', 'top', 0, 0.3),
       p('minimap', 'left'),
+      p('minimap', 'top-right'),
+      // Leuteband oben rechts unter der Knopfreihe: es zählt nicht zur Daumenzone, die Knopfreihe schon (G1 #1966).
+      // Bei großen Knöpfen und niedriger Bühne weicht es nach oben in die Mitte bzw. nach links aus.
+      p('people', 'top-right'),
+      p('people', 'top', 0.25),
+      p('people', 'top', -0.25, 0.15),
+      p('people', 'left', 0, -0.1),
     ],
   },
 };
@@ -354,7 +364,13 @@ function sizeOf(widget: HudWidgetKind, form: HudForm, w: number, m: HudInsets, f
       // Auf dem Handy nur Symbol mit Vorleser-Namen, sonst Symbol, Wort und Taste.
       return phone ? { width: button, height: button, target: button } : { width: Math.round(button + text * 7.5), height: button, target: button };
     case 'menuButton':
-      return { width: button, height: button, target: button };
+      // Weltmenü-Knopf und Zurück nebeneinander (G1 #1966): am Handy nur Symbole, sonst Symbol und Wort.
+      return { width: phone ? 2 * button + SLOT_GAP : Math.round(2 * (button + text * 3) + SLOT_GAP), height: button, target: button };
+    case 'people': {
+      // Leuteband oben rechts (G1 #1966): Gesichter der Party und der Mitspieler, antippen klappt die Liste auf.
+      const width = form === 'phone-portrait' ? 148 : form === 'phone-landscape' ? 124 : form === 'tv' ? 420 : 300;
+      return { width: Math.min(width, inner), height: button, target: HUD_MIN_TARGET };
+    }
     case 'keyLegend': {
       // Tastenleiste: höchstens fünf Einträge in zwei Zeilen links unten (nur Anzeige).
       const line = Math.round(text * 1.45) + 6;
@@ -363,7 +379,8 @@ function sizeOf(widget: HudWidgetKind, form: HudForm, w: number, m: HudInsets, f
     case 'goal':
       return { width: Math.min(phone ? 320 : 560, inner - 2 * (button + GAP)), height: Math.round(text * 1.3 * 2 + 12), target: 0 };
     case 'status':
-      return { width: Math.min(phone ? 200 : 260, inner), height: Math.round((options.statusBars ?? 1) * (text * 1.3 + 10) + 8), target: 0 };
+      // Quer etwas schmaler, damit die Leisten auf niedriger Bühne zwischen Bewegen-Stick und Befehlskarte passen (G1 #1966).
+      return { width: Math.min(form === 'phone-landscape' ? 176 : phone ? 200 : 260, inner), height: Math.round((options.statusBars ?? 1) * (text * 1.3 + 10) + 8), target: 0 };
     case 'feed': {
       // `slots` ist hier die Zeilenzahl: Der Feed gibt wie die Leiste zuerst Zeilen ab, bevor er ausweicht.
       const lines = Math.max(1, slots);

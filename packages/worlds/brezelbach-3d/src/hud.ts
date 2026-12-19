@@ -110,11 +110,17 @@ export const BREZEL3D_HUD: HudSpec = {
       places: [
         { widget: 'touchMove', anchor: 'bottom-left', dx: 0, dy: 0 },
         { widget: 'touchActions', anchor: 'bottom-right', dx: 0, dy: 0 },
+        { widget: 'menuButton', anchor: 'top-left', dx: 0, dy: 0 },
         { widget: 'touchLook', anchor: 'bottom-left', dx: 0.282, dy: 0, hidden: true },
+        // Leuteband zuerst: Es steht in jeder Welt oben rechts (G1 #1966), die Befehlskarte rückt darunter.
+        { widget: 'people', anchor: 'top-right', dx: 0, dy: 0 },
         { widget: 'commandCard', anchor: 'top-right', dx: 0, dy: 0 },
         { widget: 'status', anchor: 'top-left', dx: 0, dy: 0 },
         { widget: 'feed', anchor: 'top-left', dx: 0, dy: 0.16 },
         { widget: 'keyLegend', anchor: 'bottom', dx: 0, dy: 0, hidden: true },
+        { widget: 'people', anchor: 'top', dx: 0.25, dy: 0 },
+        { widget: 'people', anchor: 'left', dx: 0, dy: -0.2 },
+        { widget: 'people', anchor: 'top', dx: 0, dy: 0.4 },
       ],
     },
     {
@@ -124,6 +130,7 @@ export const BREZEL3D_HUD: HudSpec = {
       places: [
         { widget: 'touchMove', anchor: 'bottom-left', dx: 0, dy: 0 },
         { widget: 'touchActions', anchor: 'bottom-right', dx: 0, dy: 0 },
+        { widget: 'menuButton', anchor: 'top-left', dx: 0, dy: 0 },
         { widget: 'touchLook', anchor: 'bottom-right', dx: 0.46, dy: 0, hidden: true },
         { widget: 'commandCard', anchor: 'bottom', dx: 0, dy: 0 },
         { widget: 'commandCard', anchor: 'right', dx: 0, dy: -0.3 },
@@ -133,10 +140,16 @@ export const BREZEL3D_HUD: HudSpec = {
         { widget: 'feed', anchor: 'top', dx: 0, dy: 0.16 },
         { widget: 'feed', anchor: 'top', dx: -0.4, dy: 0.3 },
         { widget: 'keyLegend', anchor: 'bottom', dx: 0, dy: 0, hidden: true },
+        { widget: 'people', anchor: 'top-right', dx: 0, dy: 0 },
+        { widget: 'people', anchor: 'top', dx: 0.25, dy: 0 },
+        { widget: 'people', anchor: 'left', dx: 0, dy: -0.2 },
+        { widget: 'people', anchor: 'top', dx: 0, dy: 0.4 },
       ],
     },
   ],
-  widgets: ['commandCard', 'status', 'feed', 'touchMove', 'touchLook', 'touchActions', 'keyLegend'],
+  widgets: ['commandCard', 'status', 'feed', 'touchMove', 'touchLook', 'touchActions', 'keyLegend', 'menuButton', 'people'],
+  // Weltmenü mit Zurück und Leuteband oben rechts (G1 #1966).
+  menu: { sections: ['back', 'view', 'figure', 'touch', 'layout', 'room', 'restart', 'world'] },
   transfer: [],
   allowDrop: false,
 };

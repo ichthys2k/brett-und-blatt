@@ -179,7 +179,8 @@ export const PAD_INPUTS: readonly string[] = [
 /** Eingaben, die der Plattform gehören (Esc, Start, R3 = Zeiger, `i`, Tab, F-Tasten, alles mit Strg/Alt/Meta) und keine Welt belegen darf. */
 export function isReservedInput(input: string): boolean {
   if (/^key:.*(?:Control|Ctrl|Alt|Meta|Shift\+|\+)/.test(input)) return true;
-  return /^key:(?:Escape|Tab|KeyI|F\d{1,2})$/.test(input) || input === 'pad:start' || input === 'pad:home' || input === 'pad:r3';
+  // KeyP ist die Sprechtaste der Räume (RoomVoice, G0 #1965).
+  return /^key:(?:Escape|Tab|KeyI|KeyP|F\d{1,2})$/.test(input) || input === 'pad:start' || input === 'pad:home' || input === 'pad:r3';
 }
 
 /** Baustein, der einen festen Touch-Knopf der Grundbelegung zeigt. */

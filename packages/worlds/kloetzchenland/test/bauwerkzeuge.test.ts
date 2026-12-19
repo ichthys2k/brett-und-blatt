@@ -57,8 +57,8 @@ function setup(full: (x: number, y: number, z: number) => boolean = () => false)
 }
 
 describe('Bauwerkzeuge im Klötzchenland (3.E, #1845)', () => {
-  it('Schalter: nur mit ?bauen=1 oder gespeichert', () => {
-    expect(bauwerkzeugeEnabled({ search: '', hash: '' }, null)).toBe(false);
+  it('Schalter: standardmäßig an, aus mit ?bauen=0 oder gespeichert 0', () => {
+    expect(bauwerkzeugeEnabled({ search: '', hash: '' }, null)).toBe(true);
     expect(bauwerkzeugeEnabled({ search: '?bauen=1', hash: '' }, null)).toBe(true);
     expect(bauwerkzeugeEnabled({ search: '', hash: '#/welt/kloetzchenland?bauen=1' }, null)).toBe(true);
     expect(bauwerkzeugeEnabled({ search: '', hash: '' }, '1')).toBe(true);

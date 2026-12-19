@@ -1,10 +1,11 @@
+import { JAHRESZEIT_WETTER, jahreszeitAt, type Jahreszeit } from './jahreszeiten';
 import { DAY_LENGTH_MS } from './tageszeit';
 
 /*
  * Wetter für Klötzchenland (Welten-Ausbau 3.H, #1849): reine Funktionen ohne three, React und DOM.
  * Das Wetter hängt nur von Seed und der gemeinsamen Wetteruhr ab; so sehen alle im Raum dasselbe, ohne dass dafür
  * Nachrichten je Tropfen nötig sind. Es verändert die Welt nie (keine Deltas): Regen füllt nichts, Schnee bleibt
- * nicht liegen. Kein Gewitter, kein Blitz (Kinder, Lichtempfindlichkeit). Standardmäßig aus; `?wetter=1`.
+ * nicht liegen. Kein Gewitter, kein Blitz (Kinder, Lichtempfindlichkeit). Seit 19.12.2026 standardmäßig an; aus mit `?wetter=0`.
  */
 
 export type WetterArt = 'klar' | 'bewoelkt' | 'regen' | 'schnee';
@@ -41,10 +42,12 @@ export function wetterSeedHash(seed: string | number): number {
 /** Grobes Wetter eines Tages ohne Ort: `nass` ist Regen oder Schnee, je nach Biom. */
 type Roh = 'klar' | 'bewoelkt' | 'nass';
 
-function rohAt(seed: string | number, tag: number): Roh {
+function rohAt(seed: string | number, tag: number, jahreszeit?: Jahreszeit): Roh {
   const r = hash(wetterSeedHash(seed), Math.trunc(tag)) / 4294967296;
-  if (r < 0.42) return 'klar';
-  if (r < 0.72) return 'bewoelkt';
+  // Ohne Jahreszeit die feste Verteilung (42 % klar, 30 % bewölkt); mit Jahreszeit gewichtet (`JAHRESZEIT_WETTER`).
+  const w = jahreszeit ? JAHRESZEIT_WETTER[jahreszeit] : { klar: 0.42, bewoelkt: 0.3 };
+  if (r < w.klar) return 'klar';
+  if (r < w.klar + w.bewoelkt) return 'bewoelkt';
   return 'nass';
 }
 
@@ -52,8 +55,8 @@ function rohAt(seed: string | number, tag: number): Roh {
  * Wetter eines Tages (`tag` = Zähler der Wetteruhr, siehe `wetterTag`). Schnee gibt es nur im Schnee-Biom, überall
  * sonst fällt bei nassem Wetter Regen. Ohne Angabe gilt die Wiese.
  */
-export function wetterAt(seed: string | number, tag: number, biom: WetterBiom = 'wiese'): WetterArt {
-  const roh = rohAt(seed, tag);
+export function wetterAt(seed: string | number, tag: number, biom: WetterBiom = 'wiese', jahreszeit?: Jahreszeit): WetterArt {
+  const roh = rohAt(seed, tag, jahreszeit);
   if (roh === 'nass') return biom === 'schnee' ? 'schnee' : 'regen';
   return roh;
 }
@@ -95,17 +98,19 @@ const smooth = (x: number): number => {
  * Wetter zu einem Zeitpunkt der Wetteruhr, stetig: Am Rand einer Lage wird sanft zur Nachbarlage übergeblendet
  * (nie ein Sprung). `biom` ist das Biom am Standort der Kamera.
  */
-export function wetterZustand(seed: string | number, uhrMs: number, biom: WetterBiom = 'wiese'): WetterZustand {
+export function wetterZustand(seed: string | number, uhrMs: number, biom: WetterBiom = 'wiese', jahreszeiten = false): WetterZustand {
   const tag = wetterTag(uhrMs);
+  // Mit Jahreszeiten gewichtet die Jahreszeit der jeweiligen Lage (aus der Wetteruhr, daher bei allen im Raum gleich).
+  const zeit = (t: number): Jahreszeit | undefined => (jahreszeiten ? jahreszeitAt(t * WETTER_SLOT_MS) : undefined);
   const f = (uhrMs - tag * WETTER_SLOT_MS) / WETTER_SLOT_MS; // 0..1 in der Lage
   const half = WETTER_UEBERGANG / 2;
-  const here = wetterWerte(wetterAt(seed, tag, biom));
+  const here = wetterWerte(wetterAt(seed, tag, biom, zeit(tag)));
   let wolken = here.wolken;
   let staerke = here.nass;
-  let schnee = wetterAt(seed, tag, biom) === 'schnee';
+  let schnee = wetterAt(seed, tag, biom, zeit(tag)) === 'schnee';
   const neighbour = f < half ? tag - 1 : f > 1 - half ? tag + 1 : null;
   if (neighbour !== null) {
-    const nArt = wetterAt(seed, neighbour, biom);
+    const nArt = wetterAt(seed, neighbour, biom, zeit(neighbour));
     const n = wetterWerte(nArt);
     // 0,5 genau an der Grenze, 1 mitten in der Lage
     const w = f < half ? 0.5 + 0.5 * smooth(f / half) : 0.5 + 0.5 * smooth((1 - f) / half);
@@ -131,7 +136,7 @@ export function wetterStimmung(z: WetterZustand): { hell: number; grau: number; 
   return { hell: 1 - 0.22 * w, grau: 0.55 * w, nebel: 1 - 0.3 * Math.min(1, z.staerke) };
 }
 
-/** Wetter ist standardmäßig aus; an mit `?wetter=1` (Adresse oder Hash) oder gespeichert `1` unter `brett-und-blatt:wetter`. */
+/** Wetter ist standardmäßig an (seit 19.12.2026); aus mit `?wetter=0` (Adresse oder Hash) oder gespeichert `0` unter `brett-und-blatt:wetter`. */
 export const WETTER_SWITCH_KEY = 'brett-und-blatt:wetter';
 
 export function wetterEnabled(loc: { search: string; hash: string } | undefined, stored?: string | null): boolean {
@@ -140,7 +145,7 @@ export function wetterEnabled(loc: { search: string; hash: string } | undefined,
     return i < 0 ? null : new URLSearchParams(s.slice(i)).get('wetter');
   };
   const v = (loc ? (pick(loc.search) ?? pick(loc.hash)) : null) ?? stored ?? null;
-  return v === '1' || v === 'an';
+  return v !== '0' && v !== 'aus';
 }
 
 /** So oft schickt die Raumleitung ihre Wetteruhr (Millisekunden); Nachzügler bekommen sie sofort. */

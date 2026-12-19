@@ -4501,6 +4501,11 @@
   gap: 0.4rem;
   max-width: min(24rem, calc(100vw - 1.5rem));
 }
+/* Seit G1 (#1966) im Weltmenü (Abschnitt der Welt): dort ohne feste Lage. */
+[data-hud-menu-section] .bub-world-plaetze {
+  position: static;
+  max-width: none;
+}
 .bub-world-plaetze-list {
   margin: 0;
   padding: 0;
