@@ -112,7 +112,7 @@ export function App() {
     let chat: VoiceChat | null = null;
     const next = new PeerMesh(send, room.you, (from, stream) => chat?.remoteAudio(from, stream));
     chat = new VoiceChat(next.rtc, room.you, (on) => send({ type: 'voice', on }));
-    void next.loadIceServers(server);
+    void next.loadIceServers(server, code ? { room: code, token: profile.token } : undefined);
     setMesh(next);
     setVoice(chat);
     const off = room.onXr((message) => {

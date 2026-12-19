@@ -102,6 +102,8 @@ export interface MailboxState {
   touched: number;
   /** Passbild des verbundenen Passes (nur ein Emoji aus `AVATARS`), von der App gemeldet (#1575). */
   avatar?: string;
+  /** Aussehen des Tierbegleiters (Fell, Muster, Zubehör) als Figurtext, von der App gemeldet; nur geprüfte Form (`sanitizeFigure`). */
+  figure?: string;
   /** Brezelbach-Dorfstand, von der App gemeldet (#1576); `at` setzt der Server. */
   village?: MailboxVillage;
   /** Offene Lobe aus dem Familienrat (#1578), bis die App sie quittiert. */
@@ -189,6 +191,30 @@ export function sanitizeAvatar(value: unknown): string | null {
   return AVATAR_SET.has(plain) ? (AVATARS.find((a) => plainAvatar(a) === plain) ?? null) : null;
 }
 
+/** Längster Figurtext des Tierbegleiters (Zeichen). */
+export const FIGURE_MAX = 160;
+/** Plätze (Schlüssel) und Zeichen, die ein Figurtext enthalten darf; `tier` ist Pflicht. */
+export const FIGURE_KEYS = ['tier', 'fell', 'muster', 'hut', 'brille', 'hals'] as const;
+const FIGURE_PIECE = /^([a-z]{3,6}):([a-z0-9-]{1,24})$/;
+
+/**
+ * Aussehen des Tierbegleiters, z. B. `tier:fuchs;fell:3;muster:punkte;hut:krone-2;brille:rund-5;hals:fliege-1`:
+ * höchstens 160 Zeichen aus a–z, 0–9, `;`, `:` und `-`, jeder Teil `schluessel:wert` mit bekanntem Schlüssel (einmal),
+ * `tier` zuerst und Pflicht. Alles andere gilt als ungültig (`null`); Normalform ist der Text selbst.
+ */
+export function sanitizeFigure(value: unknown): string | null {
+  if (typeof value !== 'string' || value.length === 0 || value.length > FIGURE_MAX || !/^[a-z0-9;:-]+$/.test(value)) return null;
+  const seen = new Set<string>();
+  const pieces = value.split(';');
+  if (pieces.length > FIGURE_KEYS.length) return null;
+  for (const [index, piece] of pieces.entries()) {
+    const match = FIGURE_PIECE.exec(piece);
+    if (!match || !(FIGURE_KEYS as readonly string[]).includes(match[1]!) || seen.has(match[1]!) || (index === 0 && match[1] !== 'tier')) return null;
+    seen.add(match[1]!);
+  }
+  return value;
+}
+
 /** Obergrenzen für den gemeldeten Dorfstand (darüber ist es kein echter Stand). */
 export const VILLAGE_MAX_PRETZELS = 1e15;
 export const VILLAGE_MAX_PER_MINUTE = 1e12;
@@ -204,9 +230,10 @@ export function sanitizeVillage(value: unknown, now: number): MailboxVillage | n
 }
 
 /** Übernimmt eine Meldung der App (Passbild und/oder Dorfstand). `null`: es ändert sich nichts. Rein. */
-export function applyReport(state: MailboxState, report: { avatar?: string | null; village?: MailboxVillage | null }, now: number): MailboxState | null {
+export function applyReport(state: MailboxState, report: { avatar?: string | null; figure?: string | null; village?: MailboxVillage | null }, now: number): MailboxState | null {
   let next = state;
   if (report.avatar && report.avatar !== state.avatar) next = { ...next, avatar: report.avatar };
+  if (report.figure && report.figure !== state.figure) next = { ...next, figure: report.figure };
   if (report.village) next = { ...next, village: report.village };
   if (next === state) return null;
   return { ...next, touched: now };
@@ -287,11 +314,12 @@ export function ackNotes(state: MailboxState, ids: readonly string[]): MailboxSt
 export interface MailboxView {
   open: number;
   avatar?: string;
+  figure?: string;
   village?: MailboxVillage;
 }
 
 export function mailboxView(state: MailboxState): MailboxView {
-  return { open: state.codes.length, ...(state.avatar ? { avatar: state.avatar } : {}), ...(state.village ? { village: state.village } : {}) };
+  return { open: state.codes.length, ...(state.avatar ? { avatar: state.avatar } : {}), ...(state.figure ? { figure: state.figure } : {}), ...(state.village ? { village: state.village } : {}) };
 }
 
 /** Fehler der Briefkasten-Endpunkte. */
@@ -303,8 +331,8 @@ export type MailboxError = 'aus' | 'body' | 'invalid' | 'used' | 'full' | 'bound
  * - einwerfen: `{ ok, open, bound, again? }` (`bound`: ist schon ein Gerät verbunden?)
  * - abholen: `{ ok, codes }` oder `key`/`none`
  * - loesen: `{ ok }` oder `key`/`none`
- * - melden (App, Schlüssel): `{ bild?, dorf?: { brezeln, proMinute } }` → `{ ok }` oder `key`/`none`
- * - lesen (Home Assistant, ohne Schlüssel): `{ ok, open, bild?, dorf?: { brezeln, proMinute, stand } }` oder `none`
+ * - melden (App, Schlüssel): `{ bild?, figur?, dorf?: { brezeln, proMinute } }` → `{ ok }` oder `key`/`none`
+ * - lesen (Home Assistant, ohne Schlüssel): `{ ok, open, bild?, figur?, dorf?: { brezeln, proMinute, stand } }` oder `none`
  * - lob (Home Assistant, unterschrieben): `{ lob: { id, text, stempel, mac } }` → `{ ok, again? }` oder `invalid`/`full`
  * - quittieren (App, Schlüssel): `{ lob: [id, …] }` → `{ ok }`; `abholen` liefert zusätzlich `lob: [{ id, text, stempel, at }]`
  */
@@ -317,6 +345,7 @@ export type MailboxReply =
       codes?: string[];
       lob?: { id: string; text: string; stempel: string; at: number }[];
       bild?: string;
+      figur?: string;
       dorf?: { brezeln: number; proMinute: number; stand: string };
     }
   | { ok: false; error: MailboxError };

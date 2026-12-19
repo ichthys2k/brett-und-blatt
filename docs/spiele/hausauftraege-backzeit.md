@@ -195,6 +195,14 @@ Entscheidungen des Eigentümers (14.12.2026, Projekt „Home Assist“): Die Pas
 
 **Gespeichert beim Server (zusätzlich zu 9.4):** letztes Passbild, letzter Dorfstand mit Uhrzeit, offene Lobe (Text, Stempel, Eingang). „Verbindung lösen“ löscht alles; nach 13 Monaten ohne Zugriff ebenso.
 
+#### 9.8.0 Aussehen des Tierbegleiters (`figur`, Entwurf zur Freigabe)
+
+Auf Wunsch des Eigentümers (19.12.2026, Projekt „Home Assist“) reist neben dem Passbild auch das Aussehen des Begleiters (Fell, Muster, Hut, Brille, Halsteil) zum Familienbildschirm.
+- **App:** `petFigureText` (`packages/engine/src/player-figure.ts`) macht aus dem Tier der Spielfigur einen kurzen Text, z. B. `tier:fuchs;fell:3;muster:punkte;hut:krone-2;brille:rund-5;hals:fliege-1` (`fell` = Platz in `FIGURE_FUR`, `-N` = Platz in `FIGURE_COLORS`; nichts vom Kind selbst). `reportDue` meldet ihn als `figur` zusammen mit Passbild und Dorfstand (neues Aussehen frühestens nach einer Minute, ein neues Passbild sofort), unter demselben Schalter `briefkasten-pass`. Zuletzt Gemeldetes: Feld `figure` in `brett-und-blatt:briefkasten-meldung`.
+- **Server:** `melden` nimmt `figur` nur nach `sanitizeFigure` an (`packages/online/src/mailbox.ts`: höchstens 160 Zeichen aus `a-z0-9;:-`, bekannte Schlüssel `tier|fell|muster|hut|brille|hals` je einmal, `tier` zuerst); sonst 400. Gespeichert als `figure`, `lesen` gibt `figur` zurück. Der Body von `melden` darf jetzt 700 statt 400 Zeichen haben.
+- **Home Assistant:** `einloese_code.py --lesen` reicht `figur` durch, das Paket `backzeit_pass.yaml` legt es als Attribut `figur` an den Sensor (Repo `startseite`, `docs/ha-backzeit-pass.yaml`); der Familienbildschirm zeichnet Fell, Muster und Zubehör. Unbekannte Teile lässt er weg.
+- **Datenschutz:** `LegalTexts.tsx` nennt das Aussehen jetzt ausdrücklich (Entwurf, Freigabe durch Cornelius steht aus).
+
 #### 9.8.1 Datenschutztext – **freigegeben am 14.12.2026**
 
 In `apps/web/src/components/LegalTexts.tsx` nach „Briefkasten über die Rettungskarte“ eingebaut (freigegeben am 14.12.2026), mit diesem Wortlaut:
