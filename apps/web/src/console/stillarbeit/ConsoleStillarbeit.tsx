@@ -1,10 +1,11 @@
 import { DEFAULT_CALM_SETTINGS, INITIAL_CALM, MAX_ANIMALS, SECONDS_RANGE, SPIKE_RANGE, TARGET_RANGE, calmProgress, smoothLevel, stepCalm, type CalmSettings, type CalmState } from '@brett-und-blatt/quests';
-import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsInfoRow, KnsLinkRow, KnsPage, KnsSection, KnsSliderRow, askConfirm } from '@brett-und-blatt/ui';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { KnsActionRow, KnsBanner, KnsButton, KnsChoiceRow, KnsInfoRow, KnsLinkRow, KnsPage, KnsSection, KnsSliderRow, KnsToggleRow, askConfirm } from '@brett-und-blatt/ui';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadClasses } from '../../lib/classes';
 import { useFeature } from '../../lib/features';
 import { paths } from '../../lib/router';
 import { FREE_MEADOW, addAnimals, animalsOf, clearMeadow, loadStill, saveStill, type StillState } from '../../lib/stillarbeit';
+import { recentCompanions } from '../../lib/stillCompanions';
 import { micAvailable, startMicMeter, type MicFailure, type MicMeter } from '../../lib/stillarbeitMic';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { FeatureOffRow } from '../FeatureOff';
@@ -34,6 +35,8 @@ export function ConsoleStillarbeit() {
     return loaded.current !== FREE_MEADOW && !loadClasses().some((c) => c.code === loaded.current) ? { ...loaded, current: FREE_MEADOW } : loaded;
   });
   const meadow = state.current;
+  // Die Begleittiere der zuletzt benutzten Pässe (nur lokal gelesen); ohne sie oder bei „aus“ bleiben die einfachen Wiesentiere.
+  const companions = useMemo(() => (state.companions ? recentCompanions() : []), [state.companions]);
   const micAllowed = useFeature('stillarbeit-mikrofon', meadow === FREE_MEADOW ? null : meadow);
   const [running, setRunning] = useState(false);
   const [beamer, setBeamer] = useState(false);
@@ -167,7 +170,7 @@ export function ConsoleStillarbeit() {
 
   const stage = (
     <>
-      <Meadow animals={animals} cloudy={running && calm.cloudy} {...(lastArrived !== undefined ? { lastArrived } : {})} />
+      <Meadow animals={animals} companions={companions} cloudy={running && calm.cloudy} {...(lastArrived !== undefined ? { lastArrived } : {})} />
       <div className="still-status">
         {startStop}
         <span className="still-count">{animals === 1 ? '1 Tier auf der Wiese' : `${animals} Tiere auf der Wiese`}</span>
@@ -248,6 +251,16 @@ export function ConsoleStillarbeit() {
                 value={meadow}
                 choices={[{ value: FREE_MEADOW, label: 'Ohne Klasse' }, ...classes.map((c) => ({ value: c.code, label: c.name }))]}
                 onChange={chooseMeadow}
+              />
+              <KnsToggleRow
+                label="Begleittiere der Pässe"
+                hint="Auf der Wiese laufen die Begleittiere der Pässe, die zuletzt auf diesem Gerät benutzt wurden, neueste zuerst. Es werden keine Namen gezeigt und nichts gesendet. Ohne Pässe mit Tier kommen die einfachen Wiesentiere."
+                checked={state.companions}
+                onChange={(on) => {
+                  const next = { ...state, companions: on };
+                  saveStill(next);
+                  setState(next);
+                }}
               />
               <KnsSliderRow label="Lautstärkeziel" hint="0 ist ganz leise, 100 sehr laut. Alles darüber gilt als laut; mit Mikrofon zeigt der Balken oben den Pegel." value={settings.target} min={TARGET_RANGE.min} max={TARGET_RANGE.max} step={TARGET_RANGE.step} onChange={(target) => update({ target })} format={(v) => String(v)} />
               <KnsSliderRow label="Dauer bis zum nächsten Tier" value={settings.secondsPerAnimal} min={SECONDS_RANGE.min} max={SECONDS_RANGE.max} step={SECONDS_RANGE.step} onChange={(secondsPerAnimal) => update({ secondsPerAnimal })} format={(v) => (v >= 60 ? `${Math.floor(v / 60)} Min.${v % 60 ? ` ${v % 60} s` : ''}` : `${v} s`)} />

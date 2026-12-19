@@ -1,4 +1,4 @@
-import { cardMailboxId, cardMailboxKey, cleanNoteText, isCardMailboxId, NOTE_STAMPS, parseMailboxId, parseRedeemCode, sanitizeAvatar, validMailboxKey, type MailboxAction, type MailboxReply } from '@brett-und-blatt/online';
+import { cardMailboxId, cardMailboxKey, cleanNoteText, isCardMailboxId, NOTE_STAMPS, parseMailboxId, parseRedeemCode, sanitizeAvatar, sanitizeFigure, validMailboxKey, type MailboxAction, type MailboxReply } from '@brett-und-blatt/online';
 
 /*
  * Backzeit-Briefkasten in der App, reine Logik ohne Browser (Plan `docs/spiele/hausauftraege-backzeit.md`, Abschnitt 9).
@@ -144,6 +144,8 @@ export interface LastReport {
   /** Briefkasten, an den gemeldet wurde (beim Wechsel neu melden). */
   box: string;
   avatar?: string;
+  /** Aussehen des Tierbegleiters (Figurtext, `petFigureText`). */
+  figure?: string;
   pretzels?: number;
   perMinute?: number;
   at: number;
@@ -155,13 +157,16 @@ export function sanitizeLastReport(raw: unknown): LastReport | null {
   if (typeof e.box !== 'string' || typeof e.at !== 'number' || !Number.isFinite(e.at)) return null;
   const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined);
   const avatar = sanitizeAvatar(e.avatar);
+  const figure = sanitizeFigure(e.figure);
   const pretzels = num(e.pretzels);
   const perMinute = num(e.perMinute);
-  return { box: e.box, at: e.at, ...(avatar ? { avatar } : {}), ...(pretzels !== undefined ? { pretzels } : {}), ...(perMinute !== undefined ? { perMinute } : {}) };
+  return { box: e.box, at: e.at, ...(avatar ? { avatar } : {}), ...(figure ? { figure } : {}), ...(pretzels !== undefined ? { pretzels } : {}), ...(perMinute !== undefined ? { perMinute } : {}) };
 }
 
 /** Frühestens so oft meldet die App einen geänderten Dorfstand … */
 export const REPORT_MIN_MS = 5 * 60 * 1000;
+/** Ein geändertes Tieraussehen (Fell, Zubehör …) geht höchstens so oft hinaus; ein neues Passbild oder ein neuer Briefkasten sofort. */
+export const REPORT_MIN_FIGURE_MS = 60 * 1000;
 /** … und spätestens so oft auch einen unveränderten (damit die Hausautomation weiß, dass er noch stimmt). */
 export const REPORT_MAX_MS = 30 * 60 * 1000;
 
@@ -169,15 +174,17 @@ export const REPORT_MAX_MS = 30 * 60 * 1000;
  * Was jetzt zu melden ist (`null`: nichts). Ein neues Passbild oder ein anderer Briefkasten sofort; ein geänderter Dorfstand
  * höchstens alle 5 Minuten; ein unveränderter spätestens alle 30 Minuten. Rein.
  */
-export function reportDue(last: LastReport | null, box: string, now: { avatar: string | null; pretzels: number | null; perMinute: number | null }, at: number): { bild?: string; dorf?: { brezeln: number; proMinute: number } } | null {
+export function reportDue(last: LastReport | null, box: string, now: { avatar: string | null; figure?: string | null; pretzels: number | null; perMinute: number | null }, at: number): { bild?: string; figur?: string; dorf?: { brezeln: number; proMinute: number } } | null {
   const avatar = sanitizeAvatar(now.avatar);
+  const figure = sanitizeFigure(now.figure);
   const village = now.pretzels !== null && now.perMinute !== null ? { brezeln: Math.floor(now.pretzels), proMinute: Math.round(now.perMinute * 10) / 10 } : null;
-  if (!avatar && !village) return null;
+  if (!avatar && !figure && !village) return null;
   const fresh = !last || last.box !== box || at < last.at;
   const age = fresh ? Infinity : at - last.at;
   const avatarChanged = !!avatar && (fresh || avatar !== last?.avatar);
+  const figureChanged = !!figure && (fresh || figure !== last?.figure);
   const villageChanged = !!village && (fresh || village.brezeln !== last?.pretzels || village.proMinute !== last?.perMinute);
-  const due = avatarChanged || (villageChanged && age >= REPORT_MIN_MS) || age >= REPORT_MAX_MS;
+  const due = avatarChanged || (figureChanged && age >= REPORT_MIN_FIGURE_MS) || (villageChanged && age >= REPORT_MIN_MS) || age >= REPORT_MAX_MS;
   if (!due) return null;
-  return { ...(avatar ? { bild: avatar } : {}), ...(village ? { dorf: village } : {}) };
+  return { ...(avatar ? { bild: avatar } : {}), ...(figure ? { figur: figure } : {}), ...(village ? { dorf: village } : {}) };
 }

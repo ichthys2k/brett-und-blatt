@@ -13,7 +13,11 @@ import { passSyncSoon } from './playerPass';
 
 export { LIBRARY_KEY };
 
+/** Stand, den der Gerätespeicher nicht aufnehmen konnte: gilt bis zum nächsten erfolgreichen Speichern oder Neuladen (WEB-K-4). */
+let unsaved: AnkiCollection | null = null;
+
 export function loadCollection(): AnkiCollection {
+  if (unsaved) return unsaved;
   try {
     const raw = parseStored(LIBRARY_KEY, window.localStorage.getItem(LIBRARY_KEY));
     const col = collectionFromStored(raw);
@@ -31,8 +35,10 @@ export function loadCollection(): AnkiCollection {
 export function saveCollection(col: AnkiCollection): void {
   try {
     window.localStorage.setItem(LIBRARY_KEY, JSON.stringify(compactCollection(col)));
+    unsaved = null;
   } catch {
-    // Speicher voll oder gesperrt: der neue Stand geht verloren (kein Zwischenspeicher), das wird gemeldet.
+    // Speicher voll oder gesperrt: der Stand bleibt im Arbeitsspeicher, bis die Seite neu lädt, und es wird gemeldet.
+    unsaved = col;
     reportStorageFull();
   }
   passSyncSoon();

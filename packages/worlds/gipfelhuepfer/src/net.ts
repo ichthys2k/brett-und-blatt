@@ -30,7 +30,9 @@ export type GipfelNetEvent =
   | { type: 'switch'; courseId: GipfelCourseId; switchId: string; active: boolean; by: string }
   | { type: 'finish'; courseId: GipfelCourseId; timeMs: number; stars: number; name?: string; by: string }
   | { type: 'course'; courseId: GipfelCourseId; by: string }
-  | { type: 'reset'; courseId: GipfelCourseId; by: string };
+  | { type: 'reset'; courseId: GipfelCourseId; by: string }
+  /** Sprungziele für die Raumprüfung (#1940): nur der Server liest sie, Mitspieler ignorieren sie (`isValidGipfelEvent` lehnt sie ab). */
+  | { type: 'checkpoints'; courseId: GipfelCourseId; list: [number, number, number][]; by: string };
 
 export interface GipfelNetSnapshot {
   rev: number;
@@ -162,8 +164,14 @@ export function isValidGipfelSnapshot(snapshot: unknown): snapshot is GipfelNetS
   return true;
 }
 
+/** Sprungziele einer Strecke für die Raumprüfung (#1940): Start und alle Checkpoints, auf Standhöhe angehoben. */
+export function gipfelTeleportTargets(course: { spawn: Vec3; checkpoints: readonly { pos: Vec3 }[] }): [number, number, number][] {
+  return [course.spawn, ...course.checkpoints.map((c) => c.pos)].map((p) => [p[0], p[1], p[2]] as [number, number, number]);
+}
+
 /** Wendet ein gültiges Netzwerk-Ereignis idempotent auf `progress` an. */
 export function applyGipfelEvent(progress: GipfelSharedProgress, event: GipfelNetEvent): boolean {
+  if (event.type === 'checkpoints') return false;
   if (event.type === 'course' || event.type === 'reset') {
     const changed =
       progress.courseId !== event.courseId ||

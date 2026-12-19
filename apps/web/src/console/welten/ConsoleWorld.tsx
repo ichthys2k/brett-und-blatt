@@ -12,6 +12,7 @@ import { classAct } from '../../lib/classes';
 import { clearPendingVillage, readPendingVillage, villageTools } from '../../lib/klassendorf';
 import { useClassVillage } from '../../lib/useClassVillage';
 import { useWorldPlayCredit } from '../../lib/worldPlayCredit';
+import { useWeltOrte } from './useWeltOrte';
 import { loadSources } from '../../lib/learnSources';
 import { loadCollection } from '../../lib/library';
 import { GAME_SERVER, createRoom, onlineErrorKey, useRoomConnection, watchOpenRooms, type OpenRoomListing } from '../../lib/online';
@@ -43,6 +44,7 @@ import { useWeltPlaetze } from './WeltPlaetze';
 import { party } from '../../lib/party';
 import type { WorldReaction } from '@brett-und-blatt/welt3d/light';
 
+const WeltOrtFenster = lazy(() => import('./WeltOrtFenster').then((m) => ({ default: m.WeltOrtFenster })));
 const ConsoleFigure = lazy(() => import('../pass/ConsoleFigure').then((m) => ({ default: m.ConsoleFigure })));
 
 function parseWorldRoomInput(raw: string): string | null {
@@ -319,6 +321,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         : [],
     [worldId, portalGames],
   );
+  const weltOrte = useWeltOrte(worldId === 'kloetzchenland');
   const placeInfo = useCallback((placeId: string) => ortAuskunft(placeId, heute, klassendorf ? { leitung: tools.tools } : null), [heute, klassendorf, tools.tools]);
   const placeAction = useCallback(
     (placeId: string, actionId: string) => {
@@ -506,7 +509,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         onLeaveRoom={handleLeaveRoom}
         roomBusy={roomBusy}
         copied={copied}
-        onSound={(name) => sound.play(name)}
+        onSound={(name, opts) => sound.play(name, opts)}
         onGameEvent={(name) => countWorldEvent(worldId, name)}
         onOpenGame={(gameId, mode) => void handleOpenGame(gameId, mode)}
         onOpenPortal={handleOpenPortal}
@@ -519,6 +522,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         {...(tableRooms ? { tableStatus: tableStatusFor, onSitAtTable: sitAtTable } : {})}
         {...(portals.length > 0 ? { portals, onUsePortal: usePortal } : {})}
         {...(worldId === 'dorf' ? { placeInfo, onPlaceAction: placeAction } : {})}
+        {...(worldId === 'kloetzchenland' ? { placeInfo: weltOrte.auskunft, onPlaceAction: weltOrte.aktion, truhe: weltOrte.zustand, overlayOpen: weltOrte.fenster !== null } : {})}
         reaction={reaction}
         {...(info.hud ? { reactionChoices: reactions.choices, onReactionPick: reactions.pick } : {})}
         {...(voiceControl.voice ? { voice: { silenced: voiceControl.voiceState.silenced, onSilence: (id: string, on: boolean) => voiceControl.voice?.silence(id, on) } } : {})}
@@ -571,6 +575,11 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
             navigate(paths.class(village.classCode!));
           }}
         />
+      )}
+      {weltOrte.fenster && (
+        <Suspense fallback={null}>
+          <WeltOrtFenster fenster={weltOrte.fenster} onClose={weltOrte.schliessen} />
+        </Suspense>
       )}
       {figureDialog && (
         <Suspense fallback={null}>

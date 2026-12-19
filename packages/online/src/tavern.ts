@@ -60,6 +60,11 @@ export class TavernReports {
     return true;
   }
 
+  /** Sperre setzen (etwa für eine neue Kennung vom gesperrten Anschluss, Audit SRV-B-12). */
+  hide(target: string, until: number): void {
+    this.hidden.set(target, Math.max(until, this.hidden.get(target) ?? 0));
+  }
+
   /** Bis wann jemand ausgeblendet ist (oder null). */
   hiddenUntil(target: string, now: number): number | null {
     const until = this.hidden.get(target);

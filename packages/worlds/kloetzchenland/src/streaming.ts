@@ -114,3 +114,17 @@ export function createViewDistance(maxRadius = STREAM_RADIUS_MAX, startRadius = 
     },
   };
 }
+
+/** Tempo (m/s), mit dem sich der Nebel bei Änderung der Sichtweite zurückzieht oder heranrückt. */
+export const FOG_EASE_SPEED = 3;
+
+/** Bewegt den Nebel `current` mit gleichmäßigem Tempo auf `target` zu (gleiche Strecke für Anfang und Ende). */
+export function easeFog(
+  current: readonly [near: number, far: number],
+  target: readonly [near: number, far: number],
+  dtSeconds: number,
+): readonly [near: number, far: number] {
+  const step = FOG_EASE_SPEED * Math.max(0, Math.min(dtSeconds, 0.1));
+  const move = (a: number, b: number) => (Math.abs(b - a) <= step ? b : a + Math.sign(b - a) * step);
+  return [move(current[0], target[0]), move(current[1], target[1])];
+}

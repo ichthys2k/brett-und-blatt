@@ -22,6 +22,14 @@ function setup() {
 }
 
 describe('Party (#1875)', () => {
+  it('erkennt Mitglieder am Schlüssel (TURN-Nachweis)', () => {
+    const t = setup();
+    t.join('a', 1);
+    expect(t.party.hasMemberKey(t.key(1))).toBe(true);
+    expect(t.party.hasMemberKey(t.key(2))).toBe(false);
+    expect(t.party.hasMemberKey('')).toBe(false);
+  });
+
   it('die erste Person ist die Leitung, die zweite kommt dazu', () => {
     const t = setup();
     t.join('a', 1);
@@ -180,6 +188,27 @@ describe('Party: Ruhemodus (#1880)', () => {
     t.party.receive('a', JSON.stringify({ type: 'quiet', on: false }));
     t.party.receive('b', JSON.stringify({ type: 'voice', on: true }));
     expect(t.last('a').members.find((m) => m.voice)).toBeTruthy();
+  });
+});
+
+describe('Party: Bühne (Bereit, Gesten)', () => {
+  it('bereit wird allen gezeigt und beim Spielstart zurückgesetzt', () => {
+    const t = setup();
+    t.join('a', 1);
+    t.join('b', 2);
+    t.party.receive('b', JSON.stringify({ type: 'ready', on: true }));
+    expect(t.last('a').members.filter((m) => m.ready).map((m) => m.name)).toEqual(['Person2']);
+    t.party.receive('a', JSON.stringify({ type: 'go', room: '🐶🐱🦊🐻' }));
+    expect(t.last('a').members.some((m) => m.ready)).toBe(false);
+  });
+
+  it('eine Geste kommt bei allen an, unbekannte Gesten nicht', () => {
+    const t = setup();
+    t.join('a', 1);
+    t.join('b', 2);
+    t.party.receive('b', JSON.stringify({ type: 'emote', emote: 'jubeln' }));
+    expect(t.sent.a!.some((m) => m.type === 'emote' && m.emote === 'jubeln')).toBe(true);
+    expect(parsePartyMessage(JSON.stringify({ type: 'emote', emote: 'auslachen' }))).toBeNull();
   });
 });
 

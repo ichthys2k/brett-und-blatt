@@ -40,7 +40,7 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   onLeaveRoom?: () => void;
   roomBusy?: boolean;
   copied?: boolean;
-  onSound?: (name: SoundName) => void;
+  onSound?: (name: SoundName, opts?: { volume?: number }) => void;
   /** Echte eigene Aktionen der Welt (z. B. `mined`, `placed`, `crafted`); die Web-App zählt sie für Quests (#1668). */
   onGameEvent?: (name: string) => void;
   loadLearnItems?: () => Promise<LearnItem[]>;
@@ -66,6 +66,10 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   /** Dorf, Orte (D4 #1905): Auskunft zu Spiegel, Rathaus, Schwarzem Brett und Marktständen und ihre Knöpfe. */
   placeInfo?: (placeId: string) => { text?: string; actions: readonly { id: string; label: string }[] } | null;
   onPlaceAction?: (placeId: string, actionId: string) => void;
+  /** Klötzchenland (Refs #1770): Zustand der Rätsel-Truhe (zu, offen, leer) für die Zeichnung. */
+  truhe?: 'zu' | 'offen' | 'leer';
+  /** Ein Fenster der Web-App liegt über der Welt: Steuerung ruht, Mausfang wird gelöst. */
+  overlayOpen?: boolean;
   /** Eigene Figuren-Reaktion (#1585): Die Bühne spielt sie bei der eigenen Figur; die Welt sendet den Clip an alle. */
   reaction?: WorldReaction | null;
   /** Reaktionen des eigenen Rads für Welten mit HUD (`WorldInfo.hud`): die Welt zeigt sie im Radialmenü (H2 #1805). */

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SEEK_MAX_VOTERS_PER_NOTE, cleanPersonName } from '../src';
 import { BOARD_PUSH_MAX, PUSH_BOOK_MAX, PushBook, SEEK_MAX_NOTES_PER_SOURCE, SEEK_POST_GAP_MS, SEEK_PROPOSAL_MS, SeekingBoard, boardPushFromJSON, newBoardPushState, type SeekDeps, type SeekGame, type PushSubscriptionData } from '../src';
 
 const games: SeekGame[] = [
@@ -137,5 +138,37 @@ describe('SRV-C-9: Push-Abos des Bretts', () => {
   it('das geladene Brett-Buch behält die eigene Grenze', () => {
     const raw = { book: Array.from({ length: 400 }, (_, i) => ({ token: `t${i}`, sub, at: i })), limiter: [] };
     expect(boardPushFromJSON(raw).book.size).toBe(400);
+  });
+});
+
+describe('SRV-C-2 und SRV-B-10: Stimmen und Namen sind begrenzt', () => {
+  it('ein Zettel nimmt nur eine begrenzte Zahl Zustimmende an', () => {
+    const { board, advance } = setup();
+    board.post('a', note(['big']));
+    const id = board.view('a').notes[0]!.id;
+    for (let i = 0; i < SEEK_MAX_VOTERS_PER_NOTE; i++) {
+      advance(1);
+      expect(board.join(`v${i}`, id, 'big', 'X').ok).toBe(true);
+    }
+    expect(board.join('zu-viel', id, 'big', 'X')).toMatchObject({ ok: false, error: 'busy' });
+    // Wer schon dabei ist, darf das Spiel wechseln.
+    expect(board.join('v0', id, 'big', 'Y').ok).toBe(true);
+    expect(Object.keys(names(board)).length).toBeLessThanOrEqual(SEEK_MAX_VOTERS_PER_NOTE);
+  });
+});
+
+describe('SRV-B-15: Ziffernfolgen in Namen', () => {
+  it('lehnt Namen mit vier oder mehr Ziffern in Folge ab', () => {
+    for (const bad of ['Anna 2015', 'Tel 0176 123', '12.03.2015', 'x1234']) expect(cleanPersonName(bad), bad).toBeNull();
+    for (const ok of ['Anna', 'Max 7', 'Team 123', 'Level 99 Held']) expect(cleanPersonName(ok), ok).toBe(ok);
+  });
+  it('gilt auf dem Brett für Zettel und Zustimmung', () => {
+    const { board, advance } = setup();
+    expect(board.post('a', { ...note(), name: 'Ben 2014' })).toMatchObject({ ok: false, error: 'name' });
+    advance(SEEK_POST_GAP_MS + 1);
+    board.post('a', note(['party']));
+    const id = board.view('a').notes[0]!.id;
+    board.join('b', id, 'party', 'Ben 2014');
+    expect(names(board)['b']).toBe('Jemand');
   });
 });

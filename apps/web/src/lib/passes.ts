@@ -32,6 +32,8 @@ export interface PassEntry {
   guest?: boolean;
   /** Geräte-PIN für den Wechsel in diesen Pass (nur Hash, nur lokal, #559). */
   lock?: PinLock;
+  /** Wann dieser Pass zuletzt auf diesem Gerät benutzt wurde (ms, nur lokal); die Stillarbeits-Wiese zeigt die Begleittiere der zuletzt benutzten zuerst. */
+  usedAt?: number;
 }
 
 /** Ein Pass zum Übertragen auf ein anderes Gerät (#732): Anzeigedaten und alle Werte, die zum Pass gehören. */
@@ -138,12 +140,12 @@ function sanitizeList(value: unknown): PassEntry[] {
   const seen = new Set<string>();
   const out: PassEntry[] = [];
   for (const item of value) {
-    const { id, name, avatar, hasCode, guest, crest, lock } = (item ?? {}) as Record<string, unknown>;
+    const { id, name, avatar, hasCode, guest, crest, lock, usedAt } = (item ?? {}) as Record<string, unknown>;
     const cleanedCrest = cleanCrest(crest);
     const cleanedLock = guest === true ? undefined : cleanPinLock(lock);
     if (typeof id !== 'string' || !/^[0-9a-f]{12}$/.test(id) || seen.has(id)) continue;
     seen.add(id);
-    out.push({ id, name: typeof name === 'string' ? name.slice(0, 40) : '', avatar: typeof avatar === 'string' ? avatar.slice(0, 20) : '', hasCode: hasCode === true, ...(cleanedCrest ? { crest: cleanedCrest } : {}), ...(guest === true ? { guest: true } : {}), ...(cleanedLock ? { lock: cleanedLock } : {}) });
+    out.push({ id, name: typeof name === 'string' ? name.slice(0, 40) : '', avatar: typeof avatar === 'string' ? avatar.slice(0, 20) : '', hasCode: hasCode === true, ...(cleanedCrest ? { crest: cleanedCrest } : {}), ...(guest === true ? { guest: true } : {}), ...(cleanedLock ? { lock: cleanedLock } : {}), ...(typeof usedAt === 'number' && Number.isFinite(usedAt) && usedAt > 0 ? { usedAt: Math.floor(usedAt) } : {}) });
   }
   return out.slice(0, MAX_PASSES);
 }
@@ -202,7 +204,7 @@ export function createPassBook(store: Store) {
       entries.push({ id, name: '', avatar: '', hasCode: false });
       store.set(ACTIVE_PASS_KEY, id);
     }
-    saveList(entries.map((entry) => (entry.id === id ? { ...entry, name: info.name || entry.name, avatar: info.avatar || entry.avatar, hasCode: info.hasCode, ...(info.crest ? { crest: info.crest } : {}) } : entry)));
+    saveList(entries.map((entry) => (entry.id === id ? { ...entry, name: info.name || entry.name, avatar: info.avatar || entry.avatar, hasCode: info.hasCode, usedAt: Date.now(), ...(info.crest ? { crest: info.crest } : {}) } : entry)));
     return id;
   }
 
@@ -221,6 +223,7 @@ export function createPassBook(store: Store) {
     } else purgeActiveData();
     unstash(targetId);
     store.set(ACTIVE_PASS_KEY, targetId);
+    saveList(list().map((entry) => (entry.id === targetId ? { ...entry, usedAt: Date.now() } : entry)));
     return true;
   }
 
@@ -236,7 +239,7 @@ export function createPassBook(store: Store) {
       } else stash(leaving);
     }
     const id = randomId();
-    saveList([...list(), { id, name: '', avatar: '', hasCode: false, ...(options.guest ? { guest: true, name: 'Gast', avatar: '👤' } : {}) }]);
+    saveList([...list(), { id, name: '', avatar: '', hasCode: false, usedAt: Date.now(), ...(options.guest ? { guest: true, name: 'Gast', avatar: '👤' } : {}) }]);
     store.set(ACTIVE_PASS_KEY, id);
     return id;
   }

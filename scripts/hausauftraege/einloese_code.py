@@ -33,7 +33,9 @@ Form des Codes: b1.<minuten>.<kennung>.<unterschrift>
 Gegenstück zum Prüfen: packages/online/src/redeem.ts (verifyRedeemCode).
 
 Passbild und Dorfstand (#1575, #1576): `--lesen` fragt den Briefkasten (ohne etwas abzuholen) und gibt eine Zeile JSON
-aus: {"bild": "🦒" oder null, "offen": <Zahl>, "dorf": {"brezeln", "proMinute", "stand"} oder null}. Exit-Code 0 = gelesen,
+aus: {"bild": "🦒" oder null, "figur": Text oder null, "offen": <Zahl>, "dorf": {"brezeln", "proMinute", "stand"} oder null}.
+"figur" ist das Aussehen des Tierbegleiters (`tier:fuchs;fell:3;muster:punkte;hut:krone-2;brille:rund-5;hals:fliege-1`, höchstens
+160 Zeichen aus a-z, 0-9, ; : -); was nicht in dieser Form ankommt, wird null. Exit-Code 0 = gelesen,
 2 = nicht gelesen (Briefkasten unbekannt, Funktion aus oder Netz weg; die Zeile enthält dann "fehler").
 
 Lob (#1578): `--lob` wirft ein Lob ein – Text (höchstens 140 Zeichen; am besten als Base64 über `--text-b64`, dann
@@ -60,6 +62,9 @@ VERSION = "b1"
 DOMAIN = "brett-und-blatt:backzeit:"
 MAX_MINUTES = 60
 DEFAULT_KEY_FILE = "/config/brezelbach/backzeit.schluessel"
+# Aussehen des Tierbegleiters (Server prüft dasselbe in sanitizeFigure).
+FIGUR_MUSTER = re.compile(r"[a-z0-9;:-]{1,160}")
+
 DEFAULT_BASE = "https://spiele.lipponer.de/"
 DEFAULT_SERVER = "https://brett-und-blatt.lipponer.workers.dev"
 NOTE_DOMAIN = "brett-und-blatt:lob:"
@@ -154,10 +159,12 @@ def read_mailbox(server: str, mailbox: str) -> dict:
     """Passbild, offene Gutscheine und Dorfstand (wirft bei Netzfehlern; Ablehnung steht in "fehler")."""
     reply = post(server, mailbox, "lesen", {})
     if not reply.get("ok"):
-        return {"bild": None, "offen": 0, "dorf": None, "fehler": str(reply.get("error"))}
+        return {"bild": None, "figur": None, "offen": 0, "dorf": None, "fehler": str(reply.get("error"))}
     dorf = reply.get("dorf")
+    figur = reply.get("figur")
     return {
         "bild": reply.get("bild"),
+        "figur": figur if isinstance(figur, str) and FIGUR_MUSTER.fullmatch(figur) else None,
         "offen": int(reply.get("open") or 0),
         "dorf": {"brezeln": dorf.get("brezeln"), "proMinute": dorf.get("proMinute"), "stand": dorf.get("stand")} if isinstance(dorf, dict) else None,
     }
@@ -212,7 +219,7 @@ def main(argv: list[str]) -> int:
             try:
                 result = read_mailbox(args.server, mailbox)
             except (OSError, ValueError) as err:
-                result = {"bild": None, "offen": 0, "dorf": None, "fehler": str(err)}
+                result = {"bild": None, "figur": None, "offen": 0, "dorf": None, "fehler": str(err)}
             print(json.dumps(result, ensure_ascii=False))
             return 2 if "fehler" in result else 0
         try:

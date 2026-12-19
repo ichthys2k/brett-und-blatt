@@ -1,4 +1,5 @@
 import { DORF_TISCHE, type DorfPlace, type DorfTisch } from './dorfTische';
+import { KLOETZCHEN_ORTE } from './orte';
 import { DEFAULT_KLOETZCHEN_SEED, KLOETZCHEN_STORAGE_KEY } from './storage';
 
 /*
@@ -56,6 +57,7 @@ export const KLOETZCHEN_VARIANT: KloetzchenVariant = {
     [13, 11],
   ],
   tables: DORF_TISCHE,
+  places: KLOETZCHEN_ORTE,
   resetTitle: 'Klötzchenland zurücksetzen?',
   resetText: 'Dadurch werden alle gesetzten und abgebauten Blöcke auf die Startlandschaft zurückgesetzt.',
 };

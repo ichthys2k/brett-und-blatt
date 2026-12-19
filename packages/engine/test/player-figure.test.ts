@@ -15,6 +15,7 @@ import {
   figureUnlock,
   parsePlayerFigure,
   partnerLook,
+  petFigureText,
   randomFigure,
   serializePlayerFigure,
   withFigureValue,
@@ -185,6 +186,26 @@ describe('Spielfigur (#1579)', () => {
     for (const id of ['tanzen_1', 'tanzen_2', 'tanzen_3', 'tanzen_4', 'trommeln', 'laute_spielen', 'klatschen']) {
       expect(ids).toContain(id);
       expect(FIGURE_CATALOG.find((entry) => entry.id === id)!.takt, id).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('Tierbegleiter als Text für den Briefkasten', () => {
+  const pet = (over: Partial<typeof DEFAULT_FIGURE.pet>) => ({ ...DEFAULT_FIGURE, pet: { ...DEFAULT_FIGURE.pet, ...over } });
+
+  it('schreibt nur Art und Besonderheiten des Tieres, nichts vom Kind', () => {
+    expect(petFigureText(DEFAULT_FIGURE)).toBe('tier:fuchs');
+    const text = petFigureText(pet({ fur: 3, pattern: 'punkte', hat: { form: 'krone', color: 2 }, glasses: { form: 'rund', color: 5 }, neck: { form: 'fliege', color: 1 } }));
+    expect(text).toBe('tier:fuchs;fell:3;muster:punkte;hut:krone-2;brille:rund-5;hals:fliege-1');
+    expect(text).not.toMatch(/haut|haare|augen|mund|oben|unten|schuhe/);
+  });
+
+  it('bleibt in der erlaubten Form und kurz, ohne Begleiter gibt es nichts', () => {
+    expect(petFigureText(pet({ kind: 'keins' }))).toBeNull();
+    for (const kind of ['fuchs', 'drache']) {
+      const text = petFigureText(pet({ kind, fur: 9, pattern: 'bauch', hat: { form: 'narrenkappe', color: 16 }, glasses: { form: 'augenklappe', color: 16 }, neck: { form: 'halskrause', color: 16 } }))!;
+      expect(text.length).toBeLessThanOrEqual(160);
+      expect(text).toMatch(/^[a-z0-9;:-]+$/);
     }
   });
 });

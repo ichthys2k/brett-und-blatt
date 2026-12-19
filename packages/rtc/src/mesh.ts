@@ -76,10 +76,15 @@ export class RtcMesh {
     private readonly events: RtcMeshEvents = {},
   ) {}
 
-  /** ICE-Server vom Spieleserver (STUN, mit eingerichtetem Schlüssel auch TURN). */
-  async loadIceServers(server: string): Promise<void> {
+  /**
+   * ICE-Server vom Spieleserver. STUN gibt es für jeden; TURN nur mit `proof` (Raumcode und Gerätetoken des
+   * Raums, in dem man angemeldet ist, Audit SRV-B-09). Der Nachweis geht als einfacher Text im Rumpf, nie in der Adresse.
+   */
+  async loadIceServers(server: string, proof?: { room: string; token: string; party?: true }): Promise<void> {
     try {
-      const response = await fetch(`${server}/rtc/ice`);
+      const response = proof
+        ? await fetch(`${server}/rtc/ice`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(proof) })
+        : await fetch(`${server}/rtc/ice`);
       const data = (await response.json()) as { iceServers?: RTCIceServer[] };
       if (Array.isArray(data.iceServers) && data.iceServers.length) this.iceServers = data.iceServers;
     } catch {

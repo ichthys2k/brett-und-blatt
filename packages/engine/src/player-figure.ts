@@ -238,6 +238,27 @@ export function cleanPlayerFigure(text: unknown): string | undefined {
   return spec ? serializePlayerFigure(spec) : undefined;
 }
 
+/**
+ * Aussehen des Tierbegleiters als kurzer Text für den Briefkasten (Familienbildschirm in Home Assistant), z. B.
+ * `tier:fuchs;fell:3;muster:punkte;hut:krone-2;brille:rund-5;hals:fliege-1`. Nur das Tier (Art, Fell, Muster, Hut, Brille,
+ * Halsteil mit Farbplatz in `FIGURE_COLORS`), nichts vom Kind selbst. Ohne Begleiter `null`. Höchstens 160 Zeichen,
+ * Zeichen a–z, 0–9, `;`, `:`, `-` (der Server prüft das mit `sanitizeFigure`). Rein.
+ */
+export function petFigureText(spec: FigureSpec): string | null {
+  const pet = spec.pet;
+  if (!pet.kind || pet.kind === 'keins' || !/^[a-z0-9-]{1,24}$/.test(pet.kind)) return null;
+  const pieces = [`tier:${pet.kind}`];
+  if (pet.fur >= 0 && pet.fur < FIGURE_FUR.length) pieces.push(`fell:${pet.fur}`);
+  if (pet.pattern !== 'keins') pieces.push(`muster:${pet.pattern}`);
+  const part = (key: string, value: FigurePart<string>, none: string) => {
+    if (value.form !== none && /^[a-z0-9]{1,24}$/.test(value.form)) pieces.push(`${key}:${value.form}-${value.color}`);
+  };
+  part('hut', pet.hat, 'keine');
+  part('brille', pet.glasses, 'keine');
+  part('hals', pet.neck, 'keine');
+  return pieces.join(';').slice(0, 160);
+}
+
 // ---------------------------------------------------------------- Freischalten
 
 /**

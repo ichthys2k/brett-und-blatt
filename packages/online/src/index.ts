@@ -4,7 +4,7 @@ export * from './phrases';
 export * from './chatBlocks';
 export * from './social';
 export { ROOM_CODE_LENGTH, ROOM_EMOJIS, logCode, parseRoomCode, randomRoomCode } from './codes';
-export { MAX_NAME_LENGTH, cleanAvatar, cleanName } from './names';
+export { MAX_NAME_LENGTH, cleanAvatar, cleanName, cleanPersonName, NAME_MAX_DIGIT_RUN } from './names';
 export {
   AWAY_AFTER_DISCONNECT_MS,
   CLOCK_GRACE_MS,
@@ -121,6 +121,7 @@ export * from './features';
 export * from './redeem';
 export * from './mailbox';
 export {
+  PARTY_EMOTES,
   PARTY_IDLE_MS,
   PARTY_KEY_PATTERN,
   PARTY_MAX_MEMBERS,
@@ -128,6 +129,7 @@ export {
   parsePartyMessage,
   type PartyClientMessage,
   type PartyDeps,
+  type PartyEmote,
   type PartyMember,
   type PartyServerMessage,
   type PartySnapshot,

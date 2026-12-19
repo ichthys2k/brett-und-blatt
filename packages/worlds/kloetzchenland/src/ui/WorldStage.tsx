@@ -108,12 +108,16 @@ import {
   type WorldRoomBridge,
   WorldVrBridge,
   WorldVrButton,
+  WorldVrTeleportMarker,
+  applyVrRigOffset,
   createWorldVrStore,
+  readVrHead,
+  prefersReducedMotion,
   useWorldVrPresenting,
   type WorldVrStore,
   VoiceMarks,
 } from '@brett-und-blatt/welt3d';
-import { CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, WorldMessageBudget, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
+import { DEFAULT_VR_LOCOMOTION, IDLE_TELEPORT, VR_LOCOMOTION_KEY, decayVrPulse, isTeleportAim, parseVrLocomotion, serializeVrLocomotion, stepTeleport, teleportArc, vrComfortLevel, rotateY, vrRigOffset, yawOfDirection, type TeleportAim, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, WorldMessageBudget, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
@@ -191,10 +195,14 @@ import {
 } from '../bauwerkzeuge';
 import { FORMEN_SWITCH_KEY, formenEnabled, isFormItem, planBreakExtras, planPlacement, planUse, operateLabel, type FormCell } from '../formen';
 import { WorldAnimals } from './WorldAnimals';
+import { WorldUmgebung } from './WorldUmgebung';
+import { UMGEBUNG_SWITCH_KEY, umgebungEnabled } from '../umgebungsklang';
 import { PlatzProps, type SitzKarte } from './PlatzProps';
 import { SITZ_GLEITEN, naechsterSitz, nahBeiTafel, platzEnabled, sitzAn, sollAufstehen, tafelAnsicht, tafelAnzahl, type PortalId, type Sitz, type SitzHalt } from '../platz';
 import { animalsEnabled, ANIMALS_SWITCH_KEY } from '../tiere';
 import { WorldBewohner } from './WorldBewohner';
+import { WorldOrte } from './WorldOrte';
+import { STAND_ID, TRUHE_ID, orteEnabled, type TruhenZustand } from '../orte';
 import { createLifeShared, lifeTargetKey, parseLifeTarget, type LifeShared } from '../leben';
 import {
   TAMING_SWITCH_KEY,
@@ -237,6 +245,7 @@ import {
   STREAMING_SWITCH_KEY,
   chunkOfPoint,
   createViewDistance,
+  easeFog,
   fogForRadius,
   streamKeeps,
   streamWanted,
@@ -423,6 +432,8 @@ export interface KloetzchenStageProps {
   playerFigure: FigureSpec;
   cameraMode: WorldCameraMode;
   vrEgoComfort: boolean;
+  /** Gehen in VR (#1974): Gleiten oder Teleport, Drehen, Abdunklung; Standard aus `DEFAULT_VR_LOCOMOTION`. */
+  vrLoco?: VrLocomotionSettings;
   dioramaSpin: number;
   quality: Figure3dQuality;
   forceTouch: boolean;
@@ -451,6 +462,8 @@ export interface KloetzchenStageProps {
   worldId?: string;
   /** Lobby (Dorf Brezelbach): Bauen ist aus, die Meldung sagt es. */
   lobby?: boolean;
+  /** Rätsel-Truhe und Brezelstand zeichnen (`orte.ts`): `null` = aus, sonst Zustand der Truhe. */
+  orte?: TruhenZustand | null;
   /** Schutzblase an (#1837, öffentliches Dorf): Fremde in der Nähe durchsichtig, kein Stolpern, keine Emotes. */
   bubble?: boolean;
   kreislauf?: KreislaufBridge | null;
@@ -461,7 +474,7 @@ export interface KloetzchenStageProps {
   onHudUpdate: (hud: KloetzchenHudSnapshot) => void;
   onDocumentChanged: (nextDoc: KloetzchenDocument, syncEvent?: KloetzchenNetEvent) => void;
   onHostRightsChange: (allow: boolean) => void;
-  onSound?: (name: SoundName) => void;
+  onSound?: (name: SoundName, opts?: { volume?: number }) => void;
   /** Meldet echte eigene Aktionen (nicht Fernänderungen, nicht jeden Frame). */
   onGameEvent?: (name: string) => void;
   onSelectSlot: (slot: number) => void;
@@ -492,6 +505,8 @@ export interface KloetzchenStageProps {
   nightBrighter?: boolean;
   /** Wetter und kleine Teilchen (3.H, #1849), aus den Welt-Einstellungen bzw. `?wetter=1`. */
   wetterOn?: boolean;
+  /** Umgebungsklänge (3.H, #1851), aus den Welt-Einstellungen bzw. `?umgebung=1`. */
+  umgebungOn?: boolean;
   /** Für mich ausgeblendete Personen (#1869): Figur, Emotes und Blasen entfallen, nur lokal. */
   hiddenIds?: ReadonlySet<string>;
   /** Ruhemodus (#1868): fremde Blasen und Emotes entfallen. */
@@ -621,6 +636,9 @@ interface KloetzchenSceneControllerProps {
   manager: WorldInputManager;
   cameraMode: WorldCameraMode;
   vrEgoComfort: boolean;
+  vrLoco: VrLocomotionSettings;
+  vrStore: WorldVrStore;
+  teleportAimRef: { current: TeleportAim | null };
   dioramaSpin: number;
   hasLocalPet: boolean;
   selectedSlotRef: RefObject<number>;
@@ -659,7 +677,7 @@ interface KloetzchenSceneControllerProps {
   /** Bewohner im Dorf zeigen (nur Klötzchenland, nicht im Dorf Brezelbach). */
   withBewohner?: boolean;
   onStream?: (px: number, pz: number) => void;
-  onSound?: (name: SoundName) => void;
+  onSound?: (name: SoundName, opts?: { volume?: number }) => void;
   onInteract: (kind: 'break' | 'place', force?: boolean) => void;
   /** Benutzen (#1843); `true`, wenn etwas benutzt wurde. */
   onUse: () => boolean;
@@ -674,6 +692,9 @@ function KloetzchenSceneController({
   manager,
   cameraMode,
   vrEgoComfort,
+  vrLoco,
+  vrStore,
+  teleportAimRef,
   dioramaSpin,
   hasLocalPet,
   selectedSlotRef,
@@ -740,6 +761,16 @@ function KloetzchenSceneController({
   }, []);
   const pushSenderRef = useRef(createPushSender());
   const neighborsRef = useRef<PushNeighbor[]>([]);
+  // Gehen in VR (#1974): Zustand von Zielen und Abdunklung, Blickwinkel der Sitzung im letzten Bild.
+  const teleportRef = useRef({ ...IDLE_TELEPORT });
+  const vrPulseRef = useRef(0);
+  const vrPrevYawRef = useRef<number | null>(null);
+  const vrHeadRef = useRef<{ pos: Vec3; dir: Vec3 } | null>(null);
+  const vrRigYawRef = useRef(0);
+  const vrActive = vrEgoComfort && cameraMode === 'vrDiorama';
+  useEffect(() => {
+    manager.setConfig({ xrMoveMode: vrLoco.move, xrTurnMode: vrLoco.turn });
+  }, [manager, vrLoco.move, vrLoco.turn]);
 
   useEffect(() => {
     const cleanup = manager.attach(gl.domElement, window);
@@ -758,26 +789,71 @@ function KloetzchenSceneController({
     };
   }, [onYawBumpRef]);
 
-  useFrame((_, rawDt) => {
+  useFrame((_, rawDt, xrFrame) => {
     const dt = Math.min(0.05, Math.max(0.001, rawDt));
     clockRef.current += dt;
     tickRef.current += 1;
 
     const xrSession = gl.xr.isPresenting ? gl.xr.getSession?.() ?? null : null;
     const sample = manager.sample(dt, xrSession as never);
+    // Ich-Ansicht in der Sitzung (#1974): der Kopf steht über der Figur, der Bezugsraum folgt ihr.
+    const inVrEgo = vrActive && xrSession !== null;
 
     if (vignettePulseRef.current > 0) {
       vignettePulseRef.current = Math.max(0, vignettePulseRef.current - dt * 2.4);
     }
-    const moveMag = Math.hypot(sample.input.move[0], sample.input.move[1]);
-    comfortVignetteRef.current = vrEgoComfort
-      ? Math.max(vignettePulseRef.current, sample.comfortVignette, moveMag > 0.2 ? 0.38 : 0)
-      : 0;
+    let snapYaw = 0;
+    if (inVrEgo) {
+      // Drehung in Schritten dieses Bildes: Winkelunterschied der Blickrichtung des Körpers.
+      const prevYaw = vrPrevYawRef.current;
+      if (prevYaw !== null && sample.input.lookDelta[0] !== 0 && vrLoco.turn === 'snap') snapYaw = sample.input.lookDelta[0];
+      vrPrevYawRef.current = sample.input.lookYaw;
+    } else {
+      vrPrevYawRef.current = null;
+    }
+    if (!inVrEgo) {
+      comfortVignetteRef.current = vrEgoComfort
+        ? Math.max(vignettePulseRef.current, sample.comfortVignette, Math.hypot(sample.input.move[0], sample.input.move[1]) > 0.2 ? 0.38 : 0)
+        : 0;
+    }
 
-    const viewYaw = sample.input.lookYaw + manualYawOffsetRef.current;
+    // Bewegung folgt in VR dem Blick des Kopfes, sonst dem Körperwinkel der Eingabe.
+    const rigYaw = sample.input.lookYaw + manualYawOffsetRef.current;
+    const headLocal = vrHeadRef.current;
+    const viewYaw = inVrEgo && headLocal ? rigYaw + yawOfDirection(headLocal.dir) : rigYaw;
     const viewPitch = sample.lookPitch;
 
     const grid = gridRef.current;
+    // Teleport (#1974): Zielbogen aus dem Kopf in Blickrichtung; beim Loslassen des Sticks springt die Figur dorthin.
+    let teleported = false;
+    if (inVrEgo && vrLoco.move === 'teleport' && !sitRef.current) {
+      let aim: TeleportAim | null = null;
+      if (sample.teleportAiming && headLocal) {
+        const at = charStateRef.current.pos;
+        const [dx, dz] = rotateY(headLocal.dir[0], headLocal.dir[2], vrRigYawRef.current);
+        const solidAt = (x: number, y: number, z: number) => getVoxelBlockDef(grid.getBlock(x, y, z)).solid;
+        aim = teleportArc([at[0], at[1] + headLocal.pos[1], at[2]], [dx, headLocal.dir[1], dz], solidAt);
+      }
+      const stepped = stepTeleport(teleportRef.current, sample.teleportAiming, aim?.target ?? null);
+      teleportRef.current = stepped.state;
+      teleportAimRef.current = aim;
+      if (stepped.commit) {
+        charStateRef.current = createVoxelCharacterState([stepped.commit[0], stepped.commit[1], stepped.commit[2]]);
+        teleported = true;
+      }
+    } else {
+      teleportRef.current = { ...IDLE_TELEPORT };
+      teleportAimRef.current = null;
+    }
+    if (inVrEgo) {
+      vrPulseRef.current = decayVrPulse(vrPulseRef.current, dt);
+      const comfort = vrComfortLevel(
+        { settings: vrLoco, inputLevel: sample.comfortVignette, snapYaw, teleported, reducedMotion: prefersReducedMotion() },
+        vrPulseRef.current,
+      );
+      vrPulseRef.current = comfort.pulse;
+      comfortVignetteRef.current = comfort.level;
+    }
     // Stöße anderer Spieler: das Opfer rechnet selbst (Stolpern 0,6 s, kein Schaden).
     let charNow = charStateRef.current;
     const incoming = incomingPushRef.current;
@@ -1109,6 +1185,19 @@ function KloetzchenSceneController({
       });
     }
 
+    // Ich-Ansicht in VR (#1974): Kopf über die Füße der Figur, Welt um den Kopf gedreht; wirkt ab dem nächsten Bild.
+    if (inVrEgo) {
+      const head = readVrHead(vrStore, xrFrame as XRFrame | undefined);
+      if (head) {
+        vrHeadRef.current = { pos: head.pos, dir: head.dir };
+        const off = vrRigOffset([nextChar.pos[0], nextChar.pos[1], nextChar.pos[2]], [head.pos[0], head.pos[2]], rigYaw);
+        if (applyVrRigOffset(vrStore, off)) vrRigYawRef.current = rigYaw;
+      }
+    } else {
+      vrHeadRef.current = null;
+      vrRigYawRef.current = 0;
+    }
+
     onRequestRenderFrame();
     void selectedSlotRef.current;
   });
@@ -1142,6 +1231,7 @@ function VoxelSceneContent({
   animals,
   life = null,
   bewohner = false,
+  orte = null,
   gridRef,
   minLight,
   bubbleLayer,
@@ -1171,6 +1261,8 @@ function VoxelSceneContent({
   life?: LifeShared | null;
   /** Bewohner im Dorf zeichnen (3.G). */
   bewohner?: boolean;
+  /** Rätsel-Truhe und Brezelstand zeichnen (`orte.ts`); `null` = ausgeschaltet, sonst der Zustand der Truhe. */
+  orte?: TruhenZustand | null;
   gridRef: RefObject<VoxelWorldGrid>;
   chunkMeshes: readonly ChunkMeshData[];
   dioramaGroupRef: RefObject<Group | null>;
@@ -1260,21 +1352,38 @@ function VoxelSceneContent({
     () => createViewDistance(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 4 : 6),
     [],
   );
+  // Der Nebel gleitet zum Ziel: bei mehr Sicht zieht er sich langsam zurück (Chunks laden sofort dahinter),
+  // bei weniger Sicht rückt er erst heran, dann werden die äußeren Chunks entladen.
+  const fogNow = useRef<readonly [number, number]>(fogForRadius(STREAM_RADIUS));
+  const fogTarget = useRef<readonly [number, number]>(fogForRadius(STREAM_RADIUS));
+  const shrinkTo = useRef<number | null>(null);
   useFrame((_, delta) => {
-    if (streaming) {
-      const next = viewDistance.frame(delta);
-      if (next !== null) {
-        const [near, far] = fogForRadius(next);
-        materials.opaque.uniforms.uFogNear!.value = near;
-        materials.opaque.uniforms.uFogFar!.value = far;
-        materials.water.uniforms.uFogNear!.value = near;
-        materials.water.uniforms.uFogFar!.value = far;
-        if (scene.fog && 'near' in scene.fog) {
-          scene.fog.near = near;
-          scene.fog.far = far;
-        }
+    if (!streaming) return;
+    const next = viewDistance.frame(delta);
+    if (next !== null) {
+      const t = fogForRadius(next);
+      if (t[1] > fogTarget.current[1]) {
+        shrinkTo.current = null;
         onViewRadius?.(next);
+      } else {
+        shrinkTo.current = next;
       }
+      fogTarget.current = t;
+    }
+    if (fogNow.current[1] === fogTarget.current[1]) return;
+    const [near, far] = easeFog(fogNow.current, fogTarget.current, delta);
+    fogNow.current = [near, far];
+    materials.opaque.uniforms.uFogNear!.value = near;
+    materials.opaque.uniforms.uFogFar!.value = far;
+    materials.water.uniforms.uFogNear!.value = near;
+    materials.water.uniforms.uFogFar!.value = far;
+    if (scene.fog && 'near' in scene.fog) {
+      scene.fog.near = near;
+      scene.fog.far = far;
+    }
+    if (shrinkTo.current !== null && far <= fogTarget.current[1]) {
+      onViewRadius?.(shrinkTo.current);
+      shrinkTo.current = null;
     }
   });
   const grey = useMemo(() => new Color('#9aa5b0'), []);
@@ -1340,6 +1449,7 @@ function VoxelSceneContent({
         <primitive object={highlightObj} />
         <primitive object={selectionObj} />
         {animals && <WorldAnimals gridRef={gridRef} playerPoseRef={playerPoseRef} quality={quality} life={life} />}
+        {orte && <WorldOrte gridRef={gridRef} truhe={orte} />}
         {bewohner && life && <WorldBewohner gridRef={gridRef} playerPoseRef={playerPoseRef} quality={quality} night={life.night} />}
         {platz && (
           <PlatzProps
@@ -1537,6 +1647,7 @@ export function KloetzchenStage({
   playerFigure,
   cameraMode,
   vrEgoComfort,
+  vrLoco = DEFAULT_VR_LOCOMOTION,
   dioramaSpin,
   quality,
   forceTouch,
@@ -1554,6 +1665,7 @@ export function KloetzchenStage({
   home: homeProp,
   worldId = meta.id,
   lobby = false,
+  orte = null,
   bubble = false,
   kreislauf = null,
   connection,
@@ -1579,6 +1691,7 @@ export function KloetzchenStage({
   aimLabel = null,
   nightBrighter = false,
   wetterOn = false,
+  umgebungOn = false,
   hiddenIds = NO_HIDDEN,
   calm = false,
   zusammen: zusammenProp,
@@ -1621,6 +1734,8 @@ export function KloetzchenStage({
   const wetterSync = useMemo(() => new WetterSync(), []);
   const wetterAnzeige = useRef<WetterAnzeige>({ zustand: { art: 'klar', wolken: 0, staerke: 0, schnee: false } });
   const wetterBinding = useMemo(() => (wetterOn ? { sync: wetterSync, anzeigeRef: wetterAnzeige } : null), [wetterOn, wetterSync]);
+  const stillRef = useRef(false);
+  stillRef.current = inputSuspended;
   const wetterOnRef = useRef(wetterOn);
   wetterOnRef.current = wetterOn;
   const teilchen = useMemo(() => (wetterOn ? new Teilchen() : null), [wetterOn]);
@@ -1677,6 +1792,7 @@ export function KloetzchenStage({
   const vr = vrStore ?? ownVrStore;
   const vrPresenting = useWorldVrPresenting(vr);
   const comfortVignetteRef = useRef<number | null>(0);
+  const teleportAimRef = useRef<TeleportAim | null>(null);
   const onYawBumpRef = useRef<((deltaYaw: number) => void) | null>(null);
 
   const home = homeProp ?? spawnXZ;
@@ -2944,6 +3060,7 @@ export function KloetzchenStage({
           animals={animals}
           life={life}
           bewohner={taming}
+          orte={orte}
           gridRef={gridRef}
           minLight={minLightOf(nightBrighter)}
           bubbleLayer={{ bubbles, poseOf, ownId: you, hiddenRef, calmRef, overlayRef: bubbleOverlayRef }}
@@ -2957,6 +3074,9 @@ export function KloetzchenStage({
           manager={manager}
           cameraMode={cameraMode}
           vrEgoComfort={vrEgoComfort}
+          vrLoco={vrLoco}
+          vrStore={vr}
+          teleportAimRef={teleportAimRef}
           dioramaSpin={dioramaSpin}
           hasLocalPet={hasLocalPet}
           selectedSlotRef={selectedSlotRef}
@@ -2994,7 +3114,11 @@ export function KloetzchenStage({
           onYawBumpRef={onYawBumpRef}
         />
         {voxelWater && <FrameHook onFrame={onFluidFrame} />}
+        {umgebungOn && !lobby && (
+          <WorldUmgebung gridRef={gridRef} playerPoseRef={playerPoseRef} life={life} tiereOn={animals} dayNight={dayNight} daySync={daySync} stillRef={stillRef} onSound={onSound} />
+        )}
         <WorldVrBridge store={vr} />
+        <WorldVrTeleportMarker aimRef={teleportAimRef} />
         {vrPresenting && xrHud && (
           <Suspense fallback={null}>
             <XrHudLazy
@@ -3058,7 +3182,7 @@ export interface KloetzchenWorldViewProps {
   onLeaveRoom?: () => void;
   roomBusy?: boolean;
   copied?: boolean;
-  onSound?: (name: SoundName) => void;
+  onSound?: (name: SoundName, opts?: { volume?: number }) => void;
   /** Echte eigene Aktionen für Quests o. Ä. (#1668); die Welt kennt kein Quest-Paket. */
   onGameEvent?: (name: string) => void;
   /** Dorf-Tisch (#1640): öffnet ein Brettspiel in der Web-App; fehlt die Funktion, gibt es keine Tisch-Anzeige. */
@@ -3079,6 +3203,10 @@ export interface KloetzchenWorldViewProps {
   placeInfo?: (placeId: string) => DorfPlaceInfo | null;
   /** Knopf eines Orts gedrückt (die Web-App öffnet Spiegel, Questbuch, Laden …; die Bühne merkt sich vorher den Ort). */
   onPlaceAction?: (placeId: string, actionId: string) => void;
+  /** Rätsel-Truhe (Refs #1770): Zustand für die Zeichnung; ohne Angabe gilt „zu“. Die Orte erscheinen nur zusammen mit `onPlaceAction`. */
+  truhe?: TruhenZustand;
+  /** Ein Fenster der Web-App liegt über der Welt (Rätsel, Kasse): Steuerung ruht, Mausfang gelöst, Controller-Fokus im Fenster. */
+  overlayOpen?: boolean;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
   reaction?: WorldReaction | null;
   /** Reaktionen des eigenen Rads für das Radialmenü (H2 #1805, Taste G). */
@@ -3156,6 +3284,8 @@ export function KloetzchenWorldView({
   onUsePortal,
   placeInfo,
   onPlaceAction,
+  truhe,
+  overlayOpen = false,
   reaction = null,
   reactionChoices = [],
   onReactionPick,
@@ -3180,6 +3310,25 @@ export function KloetzchenWorldView({
   const vm = useVollbildMaus(shellRef);
   const vmEnabled = useMemo(() => vollbildMausEnabled(), []);
   const [vrEgoComfort, setVrEgoComfort] = useState(false);
+  // Gehen in VR (#1974): je Gerät gespeichert, in den Welt-Einstellungen wählbar.
+  const [vrLoco, setVrLocoState] = useState<VrLocomotionSettings>(() => {
+    try {
+      return parseVrLocomotion(typeof window === 'undefined' ? null : window.localStorage.getItem(VR_LOCOMOTION_KEY));
+    } catch {
+      return { ...DEFAULT_VR_LOCOMOTION };
+    }
+  });
+  const setVrLoco = useCallback((patch: Partial<VrLocomotionSettings>) => {
+    setVrLocoState((cur) => {
+      const next = { ...cur, ...patch };
+      try {
+        window.localStorage.setItem(VR_LOCOMOTION_KEY, serializeVrLocomotion(next));
+      } catch {
+        // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
+      }
+      return next;
+    });
+  }, []);
   const [dioramaSpin, setDioramaSpin] = useState(0);
   // Schnellleiste und Beutel über das HUD (H1 #1804): neun Plätze aus `hud.ts`, Belegung je Gerät.
   const [selectedSlot, setSelectedSlotRaw] = useState(0);
@@ -3248,6 +3397,16 @@ export function KloetzchenWorldView({
     setWetterOnState(on);
     try {
       window.localStorage.setItem(WETTER_SWITCH_KEY, on ? '1' : '0');
+    } catch {
+      // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
+    }
+  }, []);
+  // Umgebungsklänge (3.H, #1851): Standard aus; `?umgebung=1` bzw. gespeichert, in den Welt-Einstellungen umschaltbar.
+  const [umgebungOn, setUmgebungOnState] = useState(() => readStoredSwitch(UMGEBUNG_SWITCH_KEY, umgebungEnabled));
+  const setUmgebungOn = useCallback((on: boolean) => {
+    setUmgebungOnState(on);
+    try {
+      window.localStorage.setItem(UMGEBUNG_SWITCH_KEY, on ? '1' : '0');
     } catch {
       // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
     }
@@ -3368,7 +3527,11 @@ export function KloetzchenWorldView({
   const onUsePortalRef = useRef(onUsePortal);
   onUsePortalRef.current = onUsePortal;
   // Orte (D4 #1905): Nähe zu Bühne, Spiegel, Rathaus, Brett und Ständen; Podest oben/unten über die Höhe der Füße.
-  const placeHere = useMemo(() => (variant.places ? nearestPlace(variant.places, hud.pos[0], hud.pos[1], hud.pos[2]) : null), [hud.pos, variant]);
+  const orteOn = useMemo(() => !variant.lobby && Boolean(onPlaceAction) && orteEnabled(), [onPlaceAction, variant]);
+  const activePlaces = useMemo(() => variant.places?.filter((p) => (p.id !== TRUHE_ID && p.id !== STAND_ID) || orteOn), [orteOn, variant]);
+  const placeHere = useMemo(() => (activePlaces ? nearestPlace(activePlaces, hud.pos[0], hud.pos[1], hud.pos[2]) : null), [activePlaces, hud.pos]);
+  /** Erster Knopf des Orts, der auch auf „Tischspiel öffnen“ (T, Steuerkreuz rechts) liegt. */
+  const placePrimaryRef = useRef<(() => void) | null>(null);
   const zoneName = variant.zoneAt ? variant.zoneAt(hud.pos[0], hud.pos[2]) : null;
   const tableGameRef = useRef(tableGame);
   tableGameRef.current = tableGame;
@@ -3889,6 +4052,8 @@ export function KloetzchenWorldView({
         } else if (portalHereRef.current && onUsePortalRef.current) {
           rememberSpot();
           onUsePortalRef.current(portalHereRef.current.id);
+        } else {
+          placePrimaryRef.current?.();
         }
       } else if (id === 'sitzen') {
         actionTriggerRef.current?.sitzen.umschalten();
@@ -3896,7 +4061,7 @@ export function KloetzchenWorldView({
     },
     [toggleMode, hasReactions, rememberSpot],
   );
-  const windowOpen = bagOpen || radialOpen || menuOpen || social !== null || kisteOpenKey !== null || bauRadOpen;
+  const windowOpen = bagOpen || radialOpen || menuOpen || social !== null || kisteOpenKey !== null || bauRadOpen || overlayOpen;
   useHudKeys({
     spec: KLOETZCHEN_HUD,
     mode: hudMode,
@@ -4007,17 +4172,25 @@ export function KloetzchenWorldView({
   }, [device, hudMode, onUsePortal, pin, portalHere, rememberSpot, tableGame]);
   useEffect(() => {
     if (!placeHere || tableGame || portalHere) {
+      placePrimaryRef.current = null;
       pin('ort', null);
       return;
     }
     const info = placeInfo?.(placeHere.id) ?? null;
     const text = info?.text ?? placeHere.text ?? placeHere.name;
+    const primaryKey = placeHere.primaryKey ? keyHint(KLOETZCHEN_HUD, hudMode, 'tisch', device) : null;
     const actions = [
       ...(placeHere.emotes ?? []).map((e) => ({ label: e.label, onPress: () => actionTriggerRef.current?.emote(e.id), data: { 'dorf-emote': e.id } })),
-      ...(info?.actions ?? []).map((a) => ({ label: a.label, onPress: () => { rememberSpot(); onPlaceAction?.(placeHere.id, a.id); }, data: { 'dorf-ort': placeHere.id, 'dorf-ort-aktion': a.id } })),
+      ...(info?.actions ?? []).map((a, i) => ({
+        label: i === 0 && primaryKey ? `${a.label} (${primaryKey})` : a.label,
+        onPress: () => { rememberSpot(); onPlaceAction?.(placeHere.id, a.id); },
+        data: { 'dorf-ort': placeHere.id, 'dorf-ort-aktion': a.id },
+      })),
     ];
+    const first = placeHere.primaryKey ? info?.actions[0] : undefined;
+    placePrimaryRef.current = first ? () => { rememberSpot(); onPlaceAction?.(placeHere.id, first.id); } : null;
     pin('ort', { text, ...(actions.length > 0 ? { actions } : {}) });
-  }, [onPlaceAction, pin, placeHere, placeInfo, portalHere, rememberSpot, tableGame]);
+  }, [device, hudMode, onPlaceAction, pin, placeHere, placeInfo, portalHere, rememberSpot, tableGame]);
   // Benutzen (#1843): solange eine Tür, ein Zauntor oder eine Falltür im Blick ist, steht der Knopf im Band.
   useEffect(() => {
     if (!hud.useTarget) {
@@ -4277,7 +4450,14 @@ export function KloetzchenWorldView({
             >
               VR
             </button>
-            <WorldVrButton store={vrStore} className="kzl-btn" onEnter={() => setCameraMode('vrDiorama')} onError={(m) => showNotice(m, 'warning')} />
+            <WorldVrButton
+              store={vrStore}
+              className="kzl-btn"
+              onEnter={() => {
+                setCameraMode('vrDiorama');
+                setVrEgoComfort(vrLoco.view === 'ego');
+              }}
+              onError={(m) => showNotice(m, 'warning')} />
           </div>
 
           {cameraMode === 'vrDiorama' && (
@@ -4440,6 +4620,7 @@ export function KloetzchenWorldView({
           playerFigure={playerFigure}
           cameraMode={cameraMode}
           vrEgoComfort={vrEgoComfort}
+          vrLoco={vrLoco}
           dioramaSpin={dioramaSpin}
           quality="einfach"
           forceTouch={forceTouch}
@@ -4457,6 +4638,7 @@ export function KloetzchenWorldView({
           home={variant.spawn}
           worldId={variant.id}
           lobby={variant.lobby}
+          orte={orteOn ? (truhe ?? 'zu') : null}
           bubble={bubble}
           kreislauf={kreislaufBridge}
           kiste={kisteNet}
@@ -4485,6 +4667,7 @@ export function KloetzchenWorldView({
           aimLabel={hud.aimingBlock}
           nightBrighter={nightBrighter}
           wetterOn={wetterOn}
+          umgebungOn={umgebungOn}
           hiddenIds={hiddenPeople}
           calm={calm}
           zusammen={zusammen}
@@ -4597,6 +4780,40 @@ export function KloetzchenWorldView({
                 checked={wetterOn}
                 onChange={setWetterOn}
               />
+              <KnsToggleRow
+                label="Umgebungsklänge"
+                hint="Leise Grillen nachts, Frösche im Sumpf, Wind in der Wüste, Bach, Platschen und ab und zu eine Kuh oder Ente in der Nähe. Nie laut, höchstens zwei zugleich."
+                checked={umgebungOn}
+                onChange={setUmgebungOn}
+              />
+              <KnsToggleRow
+                label="VR: durch die Welt laufen"
+                hint="Im Headset als Figur durch die Welt gehen: linker Stick gleitet, rechter Stick dreht in Schritten. Aus: das Tischmodell von oben."
+                checked={vrLoco.view === 'ego'}
+                onChange={(on) => setVrLoco({ view: on ? 'ego' : 'diorama' })}
+              />
+              {vrLoco.view === 'ego' && (
+                <>
+                  <KnsToggleRow
+                    label="VR: Teleportieren statt Gleiten"
+                    hint="Linken Stick nach vorn halten zeigt einen Zielbogen, Loslassen setzt dich dorthin. Aus: Gleiten (Standard)."
+                    checked={vrLoco.move === 'teleport'}
+                    onChange={(on) => setVrLoco({ move: on ? 'teleport' : 'smooth' })}
+                  />
+                  <KnsToggleRow
+                    label="VR: Weich drehen"
+                    hint="Rechter Stick dreht gleichmäßig statt in 30°-Schritten. Aus: Schritte (Standard, schonender für den Magen)."
+                    checked={vrLoco.turn === 'smooth'}
+                    onChange={(on) => setVrLoco({ turn: on ? 'smooth' : 'snap' })}
+                  />
+                  <KnsToggleRow
+                    label="VR: Komfort-Abdunklung"
+                    hint="Die Ränder werden beim Gleiten, Drehen und Teleportieren kurz dunkel. Bei reduzierter Bewegung immer aus."
+                    checked={vrLoco.vignette}
+                    onChange={(on) => setVrLoco({ vignette: on })}
+                  />
+                </>
+              )}
               {(voxelLightOn || dayNight) && (
                 <KnsToggleRow
                   label="Nacht heller"

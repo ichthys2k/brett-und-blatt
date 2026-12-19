@@ -183,6 +183,10 @@ describe('Anki-Bereiniger: CSS', () => {
     const css = '@import url("https://x/a.css");\n@font-face { font-family: F; src: url(https://x/f.woff) }\n.card { background: url(https://x/b.png); color: blue; position: fixed; behavior: url(x.htc); width: expression(1) }';
     expect(scopeCss(css, '.k')).toBe('.k { color: blue }');
   });
+  it('WEB-S-6: Stapelreihenfolge, Herauslösen aus dem Fluss und !important fallen weg', () => {
+    const css = '.card { position: absolute; z-index: 9999; contain: none; isolation: auto; color: red }\n.x { position: relative; margin: 0 !important; width: 10px }';
+    expect(scopeCss(css, '.k')).toBe('.k { color: red }\n.k .x { position: relative; width: 10px }');
+  });
   it('Dateien aus dem Paket dürfen im CSS vorkommen', () => {
     expect(scopeCss('.card { background-image: url("katze.jpg") }', '.k', media)).toBe('.k { background-image: url("blob:katze.jpg") }');
   });
