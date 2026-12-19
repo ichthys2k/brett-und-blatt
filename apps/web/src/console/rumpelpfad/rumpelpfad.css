@@ -155,7 +155,8 @@
 
 .rmp-board {
   position: absolute;
-  top: 3.4rem;
+  /* Unter dem Leuteband oben rechts (G1 #1966). */
+  top: 4.5rem;
   right: 0.6rem;
   z-index: 3;
   width: min(15rem, 46%);
@@ -185,4 +186,11 @@
 
 .rmp-board li[data-me='true'] {
   font-weight: 800;
+}
+
+/* Schmale Bühne: Weltmenü und Leuteband belegen die oberen Ecken, die Anzeige rückt darunter (G1 #1966). */
+@media (max-width: 640px) {
+  .rmp-banner {
+    top: 4.25rem;
+  }
 }

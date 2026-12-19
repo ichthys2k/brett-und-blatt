@@ -26,7 +26,9 @@ export const GIPFEL_HUD: HudSpec = {
     { action: 'radial', device: 'gamepad', input: 'pad:y' },
   ],
   modes: [{ id: 'laufen', label: 'Laufen', touchActions: ['jump', 'hecht', 'use'], pointer: 'free', crosshair: 'none', dpad: 'move' }],
-  widgets: ['goal', 'status', 'feed', 'touchMove', 'touchLook', 'touchActions', 'radialButton', 'keyLegend'],
+  widgets: ['goal', 'status', 'feed', 'touchMove', 'touchLook', 'touchActions', 'radialButton', 'keyLegend', 'menuButton', 'people'],
+  // Weltmenü mit Zurück und Leuteband oben rechts (G1 #1966).
+  menu: { sections: ['back', 'view', 'figure', 'touch', 'layout', 'room', 'restart', 'world'] },
   transfer: [],
   allowDrop: false,
 };

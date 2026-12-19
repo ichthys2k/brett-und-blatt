@@ -1,6 +1,6 @@
 import { PARTY_MAX_MEMBERS } from '@brett-und-blatt/online';
 import { askConfirm, KnsActionRow, KnsBanner, KnsButton, KnsDialog, KnsSection } from '@brett-und-blatt/ui';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { Avatar } from '../components/Avatar';
 import { t } from '../i18n';
 import { GAME_SERVER } from '../lib/online';
@@ -19,17 +19,47 @@ import { ConsolePinRoomRow } from './lobby/LobbyRows';
 /** Bildschirme für Fernseher und Beamer, Einbettungen und Schauseiten: dort stört die Leiste. */
 const HIDDEN_ON = new Set(['display', 'tournamentBeamer', 'tournamentEmbed', 'seriesEmbed', 'demo', 'gallery']);
 
+/**
+ * 3D-Welten (G1 #1966): Dort zeigt das Leuteband oben rechts die Party; die Pille unten links lag über dem Bewegen-Stick
+ * (Befund G0). Fenster und Einladung bleiben, das Leuteband öffnet das Fenster über `openPartyDialog`.
+ */
+export const PARTY_IN_PEOPLE_BAND = new Set(['world', 'obstacleRace', 'movementLab', 'playground']);
+
+let dialogOpen = false;
+const dialogListeners = new Set<() => void>();
+function setDialogOpen(next: boolean): void {
+  dialogOpen = next;
+  for (const listener of dialogListeners) listener();
+}
+/** Öffnet das Party-Fenster von außen (Leuteband der Welten). */
+export function openPartyDialog(): void {
+  setDialogOpen(true);
+}
+function usePartyDialogOpen(): [boolean, (next: boolean) => void] {
+  const open = useSyncExternalStore(
+    (listener) => {
+      dialogListeners.add(listener);
+      return () => dialogListeners.delete(listener);
+    },
+    () => dialogOpen,
+    () => false,
+  );
+  return [open, setDialogOpen];
+}
+
 export function PartyBar() {
   const state = usePartyState();
   const route = useRoute();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = usePartyDialogOpen();
   const offer = usePartyOffer();
   if (!GAME_SERVER || HIDDEN_ON.has(route.name)) return null;
+  const pill = !PARTY_IN_PEOPLE_BAND.has(route.name);
   const members = state.view?.members ?? [];
   const speaking = state.voice.speaking;
   const inParty = state.status === 'open' || (state.status === 'connecting' && state.code !== null);
   return (
     <>
+      {pill && (
       <button type="button" className="bub-party-pill" aria-label={t('party.pillOpen')} onClick={() => setOpen(true)} data-in-party={inParty ? '' : undefined}>
         <span aria-hidden="true">👥</span>
         {inParty ? (
@@ -45,6 +75,7 @@ export function PartyBar() {
           <span>{t('party.pill')}</span>
         )}
       </button>
+      )}
       {open && <PartyDialog onClose={() => setOpen(false)} />}
       {offer && !inParty && (
         <KnsDialog

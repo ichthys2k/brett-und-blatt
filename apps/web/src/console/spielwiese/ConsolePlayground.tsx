@@ -3,7 +3,9 @@ import { AVATARS } from '@brett-und-blatt/online';
 import { KnsEmpty, KnsPage, askAlert, askText } from '@brett-und-blatt/ui';
 import type { WorldCameraMode, WorldNetChannelMode } from '@brett-und-blatt/welt3d/light';
 import { Suspense, lazy, useCallback, useMemo, useState } from 'react';
+import { PeopleBand, WorldMenu, type WorldMenuSection } from '@brett-und-blatt/hud';
 import { useFigure } from '../../lib/figureStore';
+import { useWorldPeople } from '../welten/worldPeople';
 import { GAME_SERVER, createRoom, useRoomConnection } from '../../lib/online';
 import { navigate, pageAddress, paths } from '../../lib/router';
 import { storage, type Profile } from '../../lib/storage';
@@ -130,6 +132,49 @@ export function ConsolePlayground({ code, forceFallback = false }: ConsolePlaygr
     navigate(paths.playground);
   }, [connection]);
 
+  // Leuteband oben rechts (G1 #1966); die Spielwiese hat keine Sprache.
+  const people = useWorldPeople({ roomState, connection });
+  const roomStatus = code
+    ? roomState?.status === 'open'
+      ? `${hud.isHost ? 'Host' : 'Mitspieler'} · Mitspieler: ${hud.peerCount ?? 0} · Kanal: ${netModeLabel(hud.netMode)}`
+      : roomState?.status === 'gone'
+        ? 'Raum nicht gefunden'
+        : 'Verbinde...'
+    : null;
+  // Weltmenü (G1 #1966): Kamera, Optionen, Raum und Messwerte aus der früheren Kopfzeile, gleiche Funktionen.
+  const menuSections: WorldMenuSection[] = [
+    { id: 'view', items: PLAYGROUND_CAMERA_MODES.map((mode) => ({ id: `cam-${mode}`, label: PLAYGROUND_CAMERA_LABELS[mode], pressed: cameraMode === mode, onSelect: () => setCameraMode(mode), attrs: { 'data-camera': mode } })) },
+    { id: 'figure', items: [{ id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on) => setQuality(on ? 'schoen' : 'einfach') }] },
+    { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
+    {
+      id: 'room',
+      items: !GAME_SERVER
+        ? []
+        : !code
+          ? [
+              { id: 'create-room', label: roomBusy ? 'Erstelle...' : 'Online-Raum', disabled: roomBusy, onSelect: () => void handleCreateRoom(), attrs: { 'data-action': 'create-room' } },
+              { id: 'join-room', label: 'Beitreten', onSelect: () => void handleJoinRoom(), attrs: { 'data-action': 'join-room' } },
+            ]
+          : [
+              { id: 'room-code', label: 'Raumcode', value: code },
+              ...(roomStatus ? [{ id: 'netz', label: roomStatus }] : []),
+              { id: 'copy-room', label: copied ? 'Kopiert!' : 'Link kopieren', stay: true, onSelect: handleCopyLink, attrs: { 'data-action': 'copy-room' } },
+              { id: 'leave-room', label: 'Raum verlassen', onSelect: handleLeaveRoom, attrs: { 'data-action': 'leave-room' } },
+            ],
+    },
+    { id: 'restart', items: [{ id: 'reset', label: 'Neu starten', onSelect: handleReset }] },
+    {
+      id: 'world',
+      title: 'Messwerte',
+      items: [
+        { id: 'clip', label: 'Figur', value: `${hud.clip} · ${hud.grounded ? 'Boden' : 'Luft'}` },
+        { id: 'technik', label: 'Bilder je Sekunde, Aufrufe, Dreiecke, Lichter', value: `${hud.fps} · ${hud.drawCalls} · ${hud.triangles} · ${hud.lights}` },
+        ...(!hud.physicsReady ? [{ id: 'physik', label: 'Physik lädt...' }] : []),
+        ...(hud.warnings.length > 0 ? [{ id: 'warnung', label: hud.warnings[0]! }] : []),
+      ],
+    },
+  ];
+
   if (!webgl) {
     return (
       <ConsoleFrame tab={null}>
@@ -143,122 +188,14 @@ export function ConsolePlayground({ code, forceFallback = false }: ConsolePlaygr
   return (
     <ConsoleFrame tab={null}>
       <div className="spw-shell">
-        <header className="spw-hud" aria-label="Spielwiese-Steuerung">
-          <div className="spw-hud-row">
-            <button type="button" className="spw-btn" onClick={() => navigate(paths.menu)}>
-              Zurück
-            </button>
-            <h1 className="spw-title">Spielwiese</h1>
-            <div className="spw-group" role="group" aria-label="Kameramodus">
-              {PLAYGROUND_CAMERA_MODES.map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  className="spw-btn"
-                  data-camera={mode}
-                  aria-pressed={cameraMode === mode}
-                  onClick={() => setCameraMode(mode)}
-                >
-                  {PLAYGROUND_CAMERA_LABELS[mode]}
-                </button>
-              ))}
-            </div>
-            <div className="spw-group" role="group" aria-label="Optionen">
-              <button
-                type="button"
-                className="spw-btn"
-                aria-pressed={quality === 'schoen'}
-                onClick={() => setQuality((q) => (q === 'einfach' ? 'schoen' : 'einfach'))}
-              >
-                {quality === 'schoen' ? 'Figur: Rund' : 'Figur: Hart'}
-              </button>
-              <button
-                type="button"
-                className="spw-btn"
-                aria-pressed={forceTouch}
-                onClick={() => setForceTouch((v) => !v)}
-              >
-                Touch
-              </button>
-              <button type="button" className="spw-btn spw-btn-accent" onClick={handleReset}>
-                Neu starten
-              </button>
-            </div>
-            {GAME_SERVER && (
-              <div className="spw-group" role="group" aria-label="Mehrspieler">
-                {!code ? (
-                  <>
-                    <button
-                      type="button"
-                      className="spw-btn"
-                      data-action="create-room"
-                      disabled={roomBusy}
-                      onClick={() => void handleCreateRoom()}
-                    >
-                      {roomBusy ? 'Erstelle...' : 'Online-Raum'}
-                    </button>
-                    <button
-                      type="button"
-                      className="spw-btn"
-                      data-action="join-room"
-                      onClick={() => void handleJoinRoom()}
-                    >
-                      Beitreten
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <span className="spw-room-code" aria-label="Raumcode">
-                      {code}
-                    </span>
-                    <button
-                      type="button"
-                      className="spw-btn"
-                      data-action="copy-room"
-                      onClick={handleCopyLink}
-                    >
-                      {copied ? 'Kopiert!' : 'Link kopieren'}
-                    </button>
-                    <button
-                      type="button"
-                      className="spw-btn"
-                      data-action="leave-room"
-                      onClick={handleLeaveRoom}
-                    >
-                      Raum verlassen
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="spw-stats" aria-live="polite">
-            <span className="spw-stat">
-              Sterne: {hud.score} / {hud.totalStars}
-            </span>
-            <span className="spw-stat">Clip: {hud.clip}</span>
-            <span className="spw-stat">{hud.grounded ? 'Boden' : 'Luft'}</span>
-            {hud.goalReached && <span className="spw-stat spw-stat-goal">Ziel erreicht</span>}
-            {code && (
-              <span className="spw-stat spw-stat-net">
-                {roomState?.status === 'open'
-                  ? `${hud.isHost ? 'Host' : 'Mitspieler'} · Mitspieler: ${hud.peerCount ?? 0} · Kanal: ${netModeLabel(hud.netMode)}`
-                  : roomState?.status === 'gone'
-                    ? 'Raum nicht gefunden'
-                    : 'Verbinde...'}
-              </span>
-            )}
-            <span className="spw-stat">FPS: {hud.fps}</span>
-            <span className="spw-stat">Aufrufe: {hud.drawCalls}</span>
-            <span className="spw-stat">Dreiecke: {hud.triangles}</span>
-            <span className="spw-stat">Lichter: {hud.lights}</span>
-            {!hud.physicsReady && <span className="spw-stat">Physik lädt...</span>}
-            {hud.warnings.length > 0 && <span className="spw-stat spw-stat-warn">{hud.warnings[0]}</span>}
-          </div>
-        </header>
 
         <div className="spw-viewport">
+          <WorldMenu title="Spielwiese" onBack={() => navigate(paths.menu)} sections={menuSections} fixed />
+          <div className="spw-goal" aria-live="polite">
+            Sterne: {hud.score} / {hud.totalStars}
+            {hud.goalReached ? ' · Ziel erreicht' : ''}
+          </div>
+          <PeopleBand {...people} fixed />
           <Suspense fallback={<div className="spw-loading">3D-Spielwiese wird geladen...</div>}>
             <LazyStage
               playerFigure={playerFigure}

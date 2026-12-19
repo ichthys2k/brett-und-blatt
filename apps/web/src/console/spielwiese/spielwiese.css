@@ -158,3 +158,24 @@
     font-size: 0.72rem;
   }
 }
+
+/* Ziel oben in der Mitte zwischen Weltmenü und Leuteband (G1 #1966). */
+.spw-goal {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 15;
+  transform: translateX(-50%);
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-surface, #fffaf0) 90%, transparent);
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .spw-goal {
+    top: 68px;
+  }
+}
