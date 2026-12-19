@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"bf-04-merkkaesten","name":"Physik Basisfach – Wellenoptik Basis (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bf-04:mk-gittergleichung	Brett & Blatt::Physik::Wellenoptik Basis	Am Gitter liegt ein Maximum, wenn {{c1::n · λ = g · sin α}} gilt. Dabei ist n die {{c2::Ordnung}}, g die {{c3::Gitterkonstante}} und α der {{c4::Beugungswinkel}}. Wegen sin α ≤ 1 gibt es nur Ordnungen bis g : λ.	Gittergleichung	Für g = 2 µm und λ = 600 nm ist sin α = 0,3 in 1. Ordnung, 0,6 in 2. Ordnung und 0,9 in 3. Ordnung; die 4. Ordnung (sin α = 1,2) gibt es nicht.			fach::physik klasse::12 klasse::13
+bub:physik:bf-04:mk-doppelspalt	Brett & Blatt::Physik::Wellenoptik Basis	Beim Doppelspalt gilt in Kleinwinkelnäherung für den Abstand benachbarter heller Streifen {{c1::Δa = λ · e / d}}. Er wächst mit dem {{c2::Schirmabstand}} und der {{c3::Wellenlänge}} und sinkt mit größerem {{c4::Spaltabstand}}.	Streifenabstand am Doppelspalt	Mit rotem Licht (700 nm), d = 0,5 mm und e = 2 m liegen die Streifen 2,8 mm auseinander.			fach::physik klasse::12 klasse::13
+bub:physik:bf-04:mk-spektralzerlegung	Brett & Blatt::Physik::Wellenoptik Basis	Ein Gitter zerlegt weißes Licht, weil jede {{c1::Wellenlänge}} unter einem eigenen {{c2::Winkel}} verstärkt wird. Rot wird {{c3::stärker}} abgelenkt als Violett. Das Zentrum bleibt {{c4::weiß}}.	Spektralzerlegung als Interferenz	Eine CD zeigt Farben, weil ihre feinen Spuren wie ein Gitter wirken.			fach::physik klasse::12 klasse::13
+bub:physik:bf-04:mk-messen	Brett & Blatt::Physik::Wellenoptik Basis	Die Wellenlänge bestimmt man mit einem Gitter, indem man {{c1::Schirmabstand}} und den {{c2::Abstand eines Maximums}} zur Mitte misst, daraus {{c3::sin α}} berechnet und mit {{c4::λ = g · sin α : n}} rechnet.	Wellenlänge mit dem Gitter messen	Bei g = 2 µm und sin α = 0,3 in 1. Ordnung ist λ = 600 nm.			fach::physik klasse::12 klasse::13

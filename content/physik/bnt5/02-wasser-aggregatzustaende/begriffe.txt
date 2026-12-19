@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"bnt5-02-begriffe","name":"Physik Klasse 5 – Wasser und Aggregatzustände (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bnt5-02:b-aggregatzustand	Brett & Blatt::Physik::Wasser und Aggregatzustände	Aggregatzustand	Die Form, in der ein Stoff vorkommt: fest, flüssig oder gasförmig.	fest<br>flüssig<br>gasförmig<br>Zustand<br>Eis	Es gibt davon drei			fach::physik klasse::5
+bub:physik:bnt5-02:b-fest	Brett & Blatt::Physik::Wasser und Aggregatzustände	fest	Ein Stoff hat eine eigene Form und lässt sich kaum verformen.	Form<br>hart<br>Eis<br>Zustand<br>Stein	Gegenteil von flüssig oder gasförmig			fach::physik klasse::5
+bub:physik:bnt5-02:b-fluessig	Brett & Blatt::Physik::Wasser und Aggregatzustände	flüssig	Ein Stoff hat keine feste Form, passt sich dem Gefäß an und fließt.	fließen<br>Wasser<br>Gefäß<br>Zustand<br>nass	Nimmt die Form des Behälters an			fach::physik klasse::5
+bub:physik:bnt5-02:b-gasfoermig	Brett & Blatt::Physik::Wasser und Aggregatzustände	gasförmig	Ein Stoff füllt den ganzen Raum aus, der ihm zur Verfügung steht.	Luft<br>Dampf<br>Raum<br>Zustand<br>unsichtbar	Hat weder feste Form noch festes Volumen		Gas	fach::physik klasse::5
+bub:physik:bnt5-02:b-schmelzen	Brett & Blatt::Physik::Wasser und Aggregatzustände	Schmelzen	Der Übergang vom festen zum flüssigen Zustand.	Eis<br>Wasser<br>warm<br>fest<br>flüssig	Das Gegenteil von Erstarren			fach::physik klasse::5
+bub:physik:bnt5-02:b-erstarren	Brett & Blatt::Physik::Wasser und Aggregatzustände	Erstarren	Der Übergang vom flüssigen zum festen Zustand.	Eis<br>Wasser<br>kalt<br>fest<br>flüssig	Das Gegenteil von Schmelzen		Gefrieren	fach::physik klasse::5
+bub:physik:bnt5-02:b-verdampfen	Brett & Blatt::Physik::Wasser und Aggregatzustände	Verdampfen	Der Übergang vom flüssigen zum gasförmigen Zustand.	Dampf<br>Wasser<br>heiß<br>Gas<br>flüssig	Beim Sieden geschieht das mit heftigem Blubbern			fach::physik klasse::5
+bub:physik:bnt5-02:b-kondensieren	Brett & Blatt::Physik::Wasser und Aggregatzustände	Kondensieren	Der Übergang vom gasförmigen zum flüssigen Zustand.	Dampf<br>Tropfen<br>Wasser<br>Gas<br>flüssig	Beschlagene Fensterscheiben zeigen es			fach::physik klasse::5
+bub:physik:bnt5-02:b-sieden	Brett & Blatt::Physik::Wasser und Aggregatzustände	Sieden	Eine Flüssigkeit verdampft heftig im ganzen Gefäß und es bilden sich Blasen.	Blasen<br>kochen<br>Wasser<br>heiß<br>Topf	Dabei bleibt die Temperatur gleich		Kochen	fach::physik klasse::5
+bub:physik:bnt5-02:b-siedetemperatur	Brett & Blatt::Physik::Wasser und Aggregatzustände	Siedetemperatur	Die Temperatur, bei der eine Flüssigkeit siedet. Bei Wasser sind es 100 °C.	sieden<br>kochen<br>Wasser<br>heiß<br>100	Hängt vom Stoff ab, nicht von der Menge			fach::physik klasse::5
+bub:physik:bnt5-02:b-schmelztemperatur	Brett & Blatt::Physik::Wasser und Aggregatzustände	Schmelztemperatur	Die Temperatur, bei der ein fester Stoff schmilzt. Bei Eis sind es 0 °C.	schmelzen<br>Eis<br>Wasser<br>kalt<br>fest	Schokolade erreicht sie schon in der warmen Hand		Schmelzpunkt	fach::physik klasse::5
+bub:physik:bnt5-02:b-wasserdampf	Brett & Blatt::Physik::Wasser und Aggregatzustände	Wasserdampf	Wasser im gasförmigen Zustand. Er ist unsichtbar.	Gas<br>Wasser<br>sieden<br>Nebel<br>heiß	Wird beim Abkühlen zu winzigen Tropfen			fach::physik klasse::5
+bub:physik:bnt5-02:b-thermometer	Brett & Blatt::Physik::Wasser und Aggregatzustände	Thermometer	Ein Messgerät für die Temperatur.	Temperatur<br>Grad<br>Skala<br>messen<br>Fieber	Zeigt an, wie warm oder kalt etwas ist			fach::physik klasse::5
+bub:physik:bnt5-02:b-celsius	Brett & Blatt::Physik::Wasser und Aggregatzustände	Celsiusskala	Eine Temperaturskala mit 0 °C bei schmelzendem Eis und 100 °C bei siedendem Wasser.	Grad<br>Skala<br>Eis<br>Wasser<br>Temperatur	Benannt nach einem schwedischen Forscher		Celsius-Skala	fach::physik klasse::5

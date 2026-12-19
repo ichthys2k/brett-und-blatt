@@ -1,0 +1,12 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"bnt6-01-merkkaesten","name":"Physik BNT Klasse 6 – Energieketten und Energieträger (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bnt6-01:mk-energie	Brett & Blatt::Physik::Energieketten und Energieträger	Energie wird nicht {{c1::erzeugt}} und nicht {{c2::vernichtet}}. Sie wird von einem Träger zum nächsten {{c3::übertragen}} und in andere Formen {{c4::umgewandelt}}. Ein Teil geht oft als {{c5::Wärme}} an die Umgebung.	Energie bleibt erhalten	Eine Batterie gibt ihre Energie an die Lampe ab. Die Lampe gibt Licht und Wärme an die Umgebung ab.			fach::physik klasse::6
+bub:physik:bnt6-01:mk-ketten	Brett & Blatt::Physik::Energieketten und Energieträger	Fast alle Energieketten beginnen bei der {{c1::Sonne}}. Kohle, Erdöl und Erdgas nennt man {{c2::fossile}} Energieträger. Wind, Sonne und Wasser sind {{c3::erneuerbar}}, weil sie immer wieder zur Verfügung stehen.	Energieträger	Sonne, Pflanze, Mensch: Die Pflanze speichert Sonnenenergie, der Mensch nimmt sie mit der Nahrung auf.			fach::physik klasse::6
+bub:physik:bnt6-01:mk-geraete	Brett & Blatt::Physik::Energieketten und Energieträger	Ein Generator wandelt {{c1::Bewegung}} in elektrische Energie um. Ein Elektromotor wandelt {{c2::elektrische Energie}} in Bewegung um. Ein Sonnenkollektor wandelt Sonnenstrahlung in {{c3::Wärme}} um.	Geräte in der Kette	Windrad, Generator, Lampe: Wind, Bewegung, elektrische Energie, Licht und Wärme.			fach::physik klasse::6

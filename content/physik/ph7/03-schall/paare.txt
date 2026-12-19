@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph7-03-paare","name":"Physik Klasse 7 – Schall (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph7-03:p-saite	Brett & Blatt::Physik::Schall	Gitarrensaite	schwingende Schallquelle	fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:p-ohr	Brett & Blatt::Physik::Schall	Ohr	Schallempfänger	fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:p-luft	Brett & Blatt::Physik::Schall	Schall in Luft	etwa 340 m/s	fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:p-vakuum	Brett & Blatt::Physik::Schall	Vakuum	kein Schall	fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:p-db	Brett & Blatt::Physik::Schall	Einheit der Lautstärke	Dezibel (dB)	fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:p-amplitude	Brett & Blatt::Physik::Schall	Amplitude	Lautstärke	fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:p-frequenz	Brett & Blatt::Physik::Schall	Frequenz	Tonhöhe	fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:p-echo	Brett & Blatt::Physik::Schall	Echo	zurückgeworfener Schall	fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:p-fledermaus	Brett & Blatt::Physik::Schall	Fledermaus	ortet mit Ultraschall	fach::physik klasse::7 niveau::e
+bub:physik:ph7-03:p-gewitter	Brett & Blatt::Physik::Schall	Gewitter: Blitz vor Donner	Licht ist schneller als Schall	fach::physik klasse::7 niveau::e

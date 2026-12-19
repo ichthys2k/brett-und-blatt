@@ -24,6 +24,8 @@ export function VoiceMenu({
   onReport,
   onRelease,
   inBar,
+  onJoin,
+  pushToTalk,
 }: {
   voice: VoiceChat | null;
   state: VoiceState;
@@ -35,6 +37,10 @@ export function VoiceMenu({
   onReport: (member: string) => void;
   onRelease: (member: string) => void;
   inBar?: boolean;
+  /** Eigener Weg zum Beitreten (Welten: Mikrofon beim Beitreten stumm, #1873); sonst `voice.join()`. */
+  onJoin?: () => void;
+  /** Sprechtaste statt Stumm-Schalter (Welten, #1873): `held` solange gesprochen wird, `set` drückt und löst. */
+  pushToTalk?: { held: boolean; set: (on: boolean) => void; keyLabel: string };
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -110,16 +116,34 @@ export function VoiceMenu({
                 </p>
               )}
               <p className="text-sm">{others.length ? t('voice.others', { names: others.map((m) => `${m.avatar} ${m.name}`).join(', ') }) : t('voice.nobody')}</p>
-              <Button variant="primary" className="w-full" onClick={() => void voice.join()}>
+              <Button variant="primary" className="w-full" onClick={() => (onJoin ? onJoin() : void voice.join())}>
                 {t('voice.join')}
               </Button>
             </>
           ) : (
             <>
               <div className="flex flex-wrap gap-2">
-                <Button aria-pressed={state.muted} onClick={() => voice.setMuted(!state.muted)}>
-                  {state.muted ? t('voice.unmute') : t('voice.mute')}
-                </Button>
+                {pushToTalk ? (
+                  <Button
+                    variant={pushToTalk.held ? 'primary' : 'secondary'}
+                    aria-pressed={pushToTalk.held}
+                    className="touch-none select-none"
+                    onPointerDown={(e) => {
+                      e.currentTarget.setPointerCapture?.(e.pointerId);
+                      pushToTalk.set(true);
+                    }}
+                    onPointerUp={() => pushToTalk.set(false)}
+                    onPointerCancel={() => pushToTalk.set(false)}
+                    onKeyDown={(e) => e.key === ' ' && !e.repeat && pushToTalk.set(true)}
+                    onKeyUp={(e) => e.key === ' ' && pushToTalk.set(false)}
+                  >
+                    {t('voice.ptt', { key: pushToTalk.keyLabel })}
+                  </Button>
+                ) : (
+                  <Button aria-pressed={state.muted} onClick={() => voice.setMuted(!state.muted)}>
+                    {state.muted ? t('voice.unmute') : t('voice.mute')}
+                  </Button>
+                )}
                 <Button variant="ghost" onClick={() => voice.leave()}>
                   {t('voice.leave')}
                 </Button>

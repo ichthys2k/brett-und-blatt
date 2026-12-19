@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"bf-08-paare","name":"Physik Basisfach – Astrophysik: Sterne (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:bf-08:p-hauptreihe	Brett & Blatt::Physik::Astrophysik – Sterne	Stern fusioniert im Kern Wasserstoff und ist im Gleichgewicht	Hauptreihenstern	fach::physik klasse::12 klasse::13
+bub:physik:bf-08:p-protostern	Brett & Blatt::Physik::Astrophysik – Sterne	Sich zusammenziehende Gaswolke, in deren Kern die Fusion noch nicht läuft	Protostern	fach::physik klasse::12 klasse::13
+bub:physik:bf-08:p-weisser-zwerg	Brett & Blatt::Physik::Astrophysik – Sterne	Endstadium der Sonne nach dem Abstoßen ihrer Hülle	Weißer Zwerg	fach::physik klasse::12 klasse::13
+bub:physik:bf-08:p-neutronenstern	Brett & Blatt::Physik::Astrophysik – Sterne	Etwa 20 km großer, extrem dichter Überrest eines massereichen Sterns	Neutronenstern	fach::physik klasse::12 klasse::13
+bub:physik:bf-08:p-supernova	Brett & Blatt::Physik::Astrophysik – Sterne	Explosion am Ende eines sehr massereichen Sterns	Supernova	fach::physik klasse::12 klasse::13
+bub:physik:bf-08:p-rs-formel	Brett & Blatt::Physik::Astrophysik – Sterne	Schwarzschildradius einer Masse M	R_S = 2GM/c²	fach::physik klasse::12 klasse::13
+bub:physik:bf-08:p-rs-sonne	Brett & Blatt::Physik::Astrophysik – Sterne	Schwarzschildradius der Sonne	etwa 3 km	fach::physik klasse::12 klasse::13
+bub:physik:bf-08:p-transit	Brett & Blatt::Physik::Astrophysik – Sterne	Planetensuche über einen kurzen Helligkeitsabfall des Sterns	Transitmethode	fach::physik klasse::12 klasse::13
+bub:physik:bf-08:p-radial	Brett & Blatt::Physik::Astrophysik – Sterne	Planetensuche über periodisch verschobene Spektrallinien des Sterns	Radialgeschwindigkeitsmethode	fach::physik klasse::12 klasse::13
+bub:physik:bf-08:p-exoplanet	Brett & Blatt::Physik::Astrophysik – Sterne	Planet, der einen anderen Stern als die Sonne umkreist	Exoplanet	fach::physik klasse::12 klasse::13

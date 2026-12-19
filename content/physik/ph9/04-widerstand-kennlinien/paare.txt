@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph9-04-paare","name":"Physik Klasse 9 – Widerstand und Kennlinien (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph9-04:p-einheit	Brett & Blatt::Physik::Widerstand und Kennlinien	Einheit des elektrischen Widerstands	Ohm (Ω)	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-04:p-u-umgestellt	Brett & Blatt::Physik::Widerstand und Kennlinien	Aus R = U / I die Spannung U berechnen	U = R · I	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-04:p-i-umgestellt	Brett & Blatt::Physik::Widerstand und Kennlinien	Aus R = U / I die Stromstärke I berechnen	I = U / R	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-04:p-ein-ohm	Brett & Blatt::Physik::Widerstand und Kennlinien	1 Ω	1 V Spannung bei 1 A Stromstärke	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-04:p-doppelt-lang	Brett & Blatt::Physik::Widerstand und Kennlinien	Draht doppelt so lang (sonst gleich)	Doppelter Widerstand	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-04:p-doppelt-dick	Brett & Blatt::Physik::Widerstand und Kennlinien	Draht mit doppeltem Querschnitt (sonst gleich)	Halber Widerstand	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-04:p-schalt-regler	Brett & Blatt::Physik::Widerstand und Kennlinien	Schaltzeichen: Rechteck mit einem schrägen Pfeil	Veränderlicher Widerstand (zum Beispiel Schiebewiderstand)	fach::physik klasse::9 niveau::m niveau::e
+bub:physik:ph9-04:p-kennlinie-draht	Brett & Blatt::Physik::Widerstand und Kennlinien	Kennlinie eines Metalldrahts bei gleicher Temperatur	Gerade durch den Ursprung	fach::physik klasse::9 niveau::e
+bub:physik:ph9-04:p-kennlinie-lampe	Brett & Blatt::Physik::Widerstand und Kennlinien	Kennlinie einer Glühlampe	Gekrümmt, der Widerstand wächst mit der Spannung	fach::physik klasse::9 niveau::e
+bub:physik:ph9-04:p-diode-sperr	Brett & Blatt::Physik::Widerstand und Kennlinien	Diode in Sperrrichtung	Es fließt (fast) kein Strom	fach::physik klasse::9 niveau::e

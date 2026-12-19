@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph10-03-paare","name":"Physik Klasse 10 – Thermische Energie und Erwärmung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph10-03:p-formel	Brett & Blatt::Physik::Thermische Energie und Erwärmung	Energie, die zum Erwärmen eines Körpers nötig ist	ΔE = c · m · ΔT	fach::physik klasse::10 niveau::e
+bub:physik:ph10-03:p-c-wasser	Brett & Blatt::Physik::Thermische Energie und Erwärmung	Spezifische Wärmekapazität von Wasser	4,19 kJ/(kg·K), also 4190 J/(kg·K)	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-03:p-c-einheit	Brett & Blatt::Physik::Thermische Energie und Erwärmung	Einheit der spezifischen Wärmekapazität	J/(kg·K)	fach::physik klasse::10 niveau::e
+bub:physik:ph10-03:p-ein-kilo	Brett & Blatt::Physik::Thermische Energie und Erwärmung	1 kg Wasser um 1 K erwärmen	Dazu braucht man 4,19 kJ	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-03:p-wasser-kupfer	Brett & Blatt::Physik::Thermische Energie und Erwärmung	Wasser im Vergleich zu Kupfer bei gleicher Masse	Wasser braucht für dieselbe Erwärmung etwa elfmal so viel Energie	fach::physik klasse::10 niveau::e
+bub:physik:ph10-03:p-doppelte-masse	Brett & Blatt::Physik::Thermische Energie und Erwärmung	Doppelte Masse, gleicher Stoff, gleiche Temperaturänderung	Doppelt so viel Energie	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-03:p-zwanzig-grad	Brett & Blatt::Physik::Thermische Energie und Erwärmung	Erwärmung um 20 °C	Temperaturänderung von 20 K	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-03:p-energie-einheit	Brett & Blatt::Physik::Thermische Energie und Erwärmung	Einheit der Energie	Joule (J)	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-03:p-kilojoule	Brett & Blatt::Physik::Thermische Energie und Erwärmung	1 kJ	1000 J	fach::physik klasse::10 niveau::m niveau::e
+bub:physik:ph10-03:p-zeit	Brett & Blatt::Physik::Thermische Energie und Erwärmung	Heizzeit eines Wasserkochers, umgestellt aus P = ΔE : t	t = ΔE : P	fach::physik klasse::10 niveau::m niveau::e

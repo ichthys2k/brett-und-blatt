@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph8-04-paare","name":"Physik Klasse 8 – Kräftegleichgewicht (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph8-04:p-gleich	Brett & Blatt::Physik::Kräftegleichgewicht	zwei Kräfte in dieselbe Richtung	Beträge addieren	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-04:p-entgegen	Brett & Blatt::Physik::Kräftegleichgewicht	zwei Kräfte in entgegengesetzte Richtungen	Beträge subtrahieren	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-04:p-gleichgewicht	Brett & Blatt::Physik::Kräftegleichgewicht	Resultierende null	Kräftegleichgewicht	fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-04:p-reibung	Brett & Blatt::Physik::Kräftegleichgewicht	Schlitten fährt gleichförmig	Zugkraft = Reibungskraft	fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-04:p-seilziehen	Brett & Blatt::Physik::Kräftegleichgewicht	ruhendes Seil, beide ziehen gleich stark	Seil bleibt in Ruhe	fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-04:p-buch	Brett & Blatt::Physik::Kräftegleichgewicht	Buch ruht auf dem Tisch	Gewichtskraft = Kraft des Tisches	fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-04:p-pfeil	Brett & Blatt::Physik::Kräftegleichgewicht	doppelt so langer Pfeil	doppelter Betrag der Kraft	fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-04:p-ballon	Brett & Blatt::Physik::Kräftegleichgewicht	Kiste wird gleichmäßig hochgezogen	Seilkraft = Gewichtskraft	fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-04:p-fallschirm	Brett & Blatt::Physik::Kräftegleichgewicht	Fallschirm sinkt gleichmäßig	Luftwiderstand = Gewichtskraft	fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-04:p-rechnen	Brett & Blatt::Physik::Kräftegleichgewicht	40 N nach rechts, 25 N nach links	15 N nach rechts	fach::physik klasse::8 niveau::e

@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph11-02-paare","name":"Physik Klasse 11 – Gleichförmige und gleichmäßig beschleunigte Bewegung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph11-02:p-s-vt	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	\(s = v \cdot t\)	Weg bei gleichförmiger Bewegung	fach::physik klasse::11
+bub:physik:ph11-02:p-v-at	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	\(v = a \cdot t\)	Geschwindigkeit beim Start aus der Ruhe	fach::physik klasse::11
+bub:physik:ph11-02:p-s-at2	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	\(s = \frac{1}{2} a t^2\)	Weg beim Start aus der Ruhe	fach::physik klasse::11
+bub:physik:ph11-02:p-einheit	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	Einheit der Beschleunigung	m/s²	fach::physik klasse::11
+bub:physik:ph11-02:p-1-ms2	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	1 m/s²	Geschwindigkeitszuwachs von 1 m/s in jeder Sekunde	fach::physik klasse::11
+bub:physik:ph11-02:p-gleichfoermig-a	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	gleichförmige Bewegung	Beschleunigung gleich null	fach::physik klasse::11
+bub:physik:ph11-02:p-zeit-doppelt-weg	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	Start aus der Ruhe, Zeit verdreifacht	Weg neunmal so groß	fach::physik klasse::11
+bub:physik:ph11-02:p-zeit-doppelt-v	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	Start aus der Ruhe, Zeit verdoppelt	Geschwindigkeit verdoppelt	fach::physik klasse::11
+bub:physik:ph11-02:p-mittlere-v	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	mittlere Geschwindigkeit beim Start aus der Ruhe	Hälfte der Endgeschwindigkeit	fach::physik klasse::11
+bub:physik:ph11-02:p-bremsweg	Brett & Blatt::Physik::Gleichförmige und gleichmäßig beschleunigte Bewegung	Anfangsgeschwindigkeit beim Bremsen verdoppelt	Bremsweg vervierfacht	fach::physik klasse::11

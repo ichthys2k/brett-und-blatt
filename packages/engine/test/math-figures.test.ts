@@ -80,6 +80,29 @@ const SAMPLES: Record<string, string> = {
   histogramm: 'figur:histogramm(150; 10; 3; 8; 12; 6; 2)',
   boxplot: 'figur:boxplot(2; 5; 8; 12; 20)',
   binomial: 'figur:binomial(10; 0.4; 3; 5)',
+  // Physik (#1860)
+  stdiagramm: 'figur:stdiagramm(0; 0; 4; 8; 8; 8; 12; 0)',
+  vtdiagramm: 'figur:vtdiagramm(0; 0; 5; 10; 15; 10; 20; -5)',
+  messreihe: 'figur:messreihe(1; 1; 2.1; 2; 3.8; 3; 6.2; 4; 7.9)',
+  federdehnung: 'figur:federdehnung(2; 0; 0; 2; 1; 4; 2.1; 6; 3)',
+  reihenschaltung: 'figur:reihenschaltung(3)',
+  parallelschaltung: 'figur:parallelschaltung(2)',
+  stromkreis: 'figur:stromkreis(1; 3; 0; 2; 2; 1)',
+  schatten: 'figur:schatten(6; 8; 4; 2)',
+  spiegelung: 'figur:spiegelung(35; 1)',
+  brechung: 'figur:brechung(40; 1)',
+  sammellinse: 'figur:sammellinse(30; 10)',
+  lochkamera: 'figur:lochkamera(10; 4)',
+  kraftpfeile: 'figur:kraftpfeile(5; 0; 3; 90; 5; 200)',
+  kraeftegleichgewicht: 'figur:kraeftegleichgewicht(6; 20; 8; 100)',
+  schiefeebene: 'figur:schiefeebene(30)',
+  hebel: 'figur:hebel(20; 30; 60; 10)',
+  energiefluss: 'figur:energiefluss(100; 35)',
+  mondphase: 'figur:mondphase(11.5)',
+  thermometer: 'figur:thermometer(23.5; 1)',
+  welle: 'figur:welle(2; 8)',
+  zerfallskurve: 'figur:zerfallskurve(8; 1000)',
+  atommodell: 'figur:atommodell(6; 6)',
 };
 
 describe('Bilder der Aufgabenvorlagen (#1190)', () => {
@@ -174,9 +197,77 @@ describe('Bilder der Aufgabenvorlagen (#1190)', () => {
     expect(figureSvg('figur:binomial(4; 0.5)')).toContain('<rect');
   });
 
+  it('Physik: ungültige Aufrufe werden abgewiesen (#1860)', () => {
+    const bad = [
+      'stdiagramm(0; 0; 4)', 'stdiagramm(0; 0)', 'stdiagramm(4; 1; 2; 3)', 'stdiagramm(-1; 0; 2; 3)', 'vtdiagramm(0; 0; 1; 2; 1; 3)',
+      'messreihe(3; 1; 1; 2; 2)', 'messreihe(1; 2; 1; 2; 5)', 'messreihe(2; 0; 1; 0; 2)', 'federdehnung(0; -1; 1; 2; 2)',
+      'reihenschaltung(0)', 'reihenschaltung(5)', 'parallelschaltung(1)', 'stromkreis(0; 2; 1; 2; 3; 0)', 'stromkreis(1; 2; 1; 1; 3; 0)', 'stromkreis(0; 2; 1; 0; 1; 0)', 'stromkreis(0; 2; 2; 0; 0; 0)',
+      'schatten(0; 8; 4; 2)', 'schatten(6; 8; 0; 2)', 'schatten(6; 8; 4; -1)', 'spiegelung(0)', 'spiegelung(90)', 'spiegelung(30; 3)',
+      'brechung(30; 0)', 'brechung(30; 5)', 'brechung(95; 1)', 'sammellinse(10; 10)', 'sammellinse(11; 10)', 'sammellinse(100; 10)', 'sammellinse(0; 10)', 'lochkamera(1; 50)', 'lochkamera(0; 1)',
+      'kraftpfeile(5)', 'kraftpfeile(0; 10)', 'kraftpfeile(5; 360)', 'kraftpfeile(1; 0; 1; 0; 1; 0; 1; 0; 1; 0)', 'kraeftegleichgewicht(1; 0; 1)', 'kraeftegleichgewicht(1; 0; 1; 90; 2)',
+      'schiefeebene(4)', 'schiefeebene(61)', 'hebel(0; 0; 1; 1)', 'hebel(-1; 1; 1; 1)', 'energiefluss(10; 20)', 'energiefluss(10; 0)',
+      'mondphase(-1)', 'mondphase(30)', 'thermometer(60; 1)', 'thermometer(20; 5)', 'thermometer(34; 4)', 'welle(1; 20)', 'welle(5; 8)', 'welle(2; 8; 3)',
+      'zerfallskurve(0; 10)', 'zerfallskurve(5; -1)', 'atommodell(0; 1)', 'atommodell(21; 1)', 'atommodell(2; 25)', 'atommodell(2; 2; 21)',
+    ];
+    for (const b of bad) expect(parseFigure(`figur:${b}`), b).toBeNull();
+  });
+
+  it('Physik: gültige Grenzfälle und Wahlargumente (#1860)', () => {
+    for (const ok of ['hebel(0; 40; 60; 10)', 'schatten(6; 8; 4; 0)', 'brechung(60; 4)', 'sammellinse(6; 10)', 'sammellinse(40; 10; 0)', 'mondphase(0)', 'mondphase(29.5)', 'thermometer(37.4; 4)', 'welle(1; 10; 2; 2)', 'atommodell(11; 12; 10)', 'kraeftegleichgewicht(6; 0; 6; 180)', 'messreihe(0; 1; 1; 2; 2)', 'energiefluss(100; 100)'])
+      expect(figureSvg(`figur:${ok}`), ok).not.toBeNull();
+  });
+
+  it('Physik: gesuchte Größen stehen nur als Fragezeichen, nicht im Alt-Text (#1860)', () => {
+    expect(figureSvg('figur:hebel(0; 40; 60; 10)')).toContain('F = ?');
+    expect(figureAlt('figur:hebel(0; 40; 60; 10)')).toContain('Kraft gesucht');
+    expect(figureSvg('figur:kraeftegleichgewicht(6; 0; 8; 90; 1)')).toContain('= ?');
+    expect(figureAlt('figur:kraeftegleichgewicht(6; 0; 8; 90; 1)')).not.toContain('10 N');
+    expect(figureSvg('figur:spiegelung(35; 1)')).toContain('β = ?');
+    expect(figureAlt('figur:spiegelung(35; 1)')).toContain('ist gesucht');
+    expect(figureSvg('figur:brechung(30; 1; 1)')).toContain('β = ?');
+    expect(figureAlt('figur:brechung(30; 1; 1)')).not.toMatch(/β = \d/);
+    expect(figureSvg('figur:welle(2; 8; 2)')).toContain('λ = ?');
+    expect(figureAlt('figur:thermometer(23.5; 1)')).not.toContain('23');
+    expect(figureAlt('figur:sammellinse(40; 10; 0)')).toContain('Bild ist gesucht');
+  });
+
+  it('Physik: Rechnung stimmt (Totalreflexion, Bildlage, Ausgleichsgerade, Kernschatten) (#1860)', () => {
+    expect(figureAlt('figur:brechung(60; 4)')).toContain('Totalreflexion');
+    expect(figureAlt('figur:brechung(40; 1)')).toContain('β = 28,9°');
+    expect(figureAlt('figur:sammellinse(30; 10)')).toContain('reellen, umgekehrten Bild, verkleinert');
+    expect(figureAlt('figur:sammellinse(15; 10)')).toContain('vergrößert');
+    expect(figureAlt('figur:sammellinse(6; 10)')).toContain('virtuell');
+    expect(figureAlt('figur:kraeftegleichgewicht(6; 0; 8; 90)')).toContain('10 N');
+    expect(figureAlt('figur:kraeftegleichgewicht(6; 0; 6; 180)')).toContain('Kräftegleichgewicht');
+    expect(figureAlt('figur:schatten(5; 6; 2; 6)')).toContain('erreicht der Kernschatten den Schirm nicht');
+    expect(figureAlt('figur:mondphase(14.8)')).toContain('Vollmond');
+    expect(figureAlt('figur:mondphase(0)')).toContain('Neumond');
+    expect(figureAlt('figur:atommodell(11; 12; 10)')).toContain('positives Ion');
+    // Ausgleichsgerade: nur ein Strich mehr als ohne.
+    const mit = figureSvg('figur:messreihe(1; 1; 2; 2; 4; 3; 6)')!;
+    const ohne = figureSvg('figur:messreihe(0; 1; 2; 2; 4; 3; 6)')!;
+    expect((mit.match(/<line /g) ?? []).length).toBe((ohne.match(/<line /g) ?? []).length + 1);
+    // Stromkreis: offener Schalter zeichnet einen schrägen Hebel, geschlossener nicht.
+    expect(figureSvg('figur:stromkreis(0; 1; 0; 0; 0; 0)')).toMatch(/y2="1(09|1\d)"/);
+    expect(figureAlt('figur:stromkreis(1; 3; 1; 2; 2; 0)')).toContain('Voltmeter liegt parallel zu Lampe 2');
+  });
+
+  it('Physik: kein fremder Text im SVG, nur feste Beschriftungen und Zahlen (#1860)', () => {
+    const allowed = /^(?:[A-Za-zαβλ′⁺⁻°₀-₉=?|,. \d−+()/-]*)$/;
+    const physik = Object.entries(SAMPLES).slice(Object.keys(SAMPLES).indexOf('stdiagramm'));
+    expect(physik.length).toBe(22);
+    for (const [name, code] of physik) {
+      const svg = figureSvg(code)!;
+      const texts = [...svg.replace(/<title>.*?<\/title>/, '').matchAll(/>([^<>]+)</g)].map((m) => m[1]!);
+      for (const t of texts) expect(t, `${name}: ${t}`).toMatch(allowed);
+    }
+  });
+
   it('Komma und Minus im Dateinamen', () => {
     expect(figureFileName('figur:geld(2.5)')).toBe('figur-geld-2p5.svg');
     expect(figureFromFileName('figur-geld-2p5.svg')).toBe('figur:geld(2.5)');
+    expect(figureFileName('figur:vtdiagramm(0; 0; 5; 10; 15; 10; 20; -5)')).toBe('figur-vtdiagramm-0-0-5-10-15-10-20-m5.svg');
+    expect(figureFileName('figur:mondphase(11.5)')).toBe('figur-mondphase-11p5.svg');
   });
 
   it('Würfelnetze: die ersten elf falten sich zu einem Würfel, die übrigen nicht, und keine zwei sind gleich', () => {

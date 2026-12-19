@@ -1,0 +1,13 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"ph8-02-merkkaesten","name":"Physik Klasse 8 – Masse und Gewichtskraft (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph8-02:mk-masse-kraft	Brett & Blatt::Physik::Masse und Gewichtskraft	Masse und Gewichtskraft sind verschiedene Größen: Die {{c1::Masse}} gibt an, wie viel Stoff ein Körper hat, hat die Einheit {{c2::kg}} und ist an jedem Ort {{c3::gleich}}. Die {{c4::Gewichtskraft}} ist eine Kraft, hat die Einheit {{c5::N}} und hängt vom Ort ab.	Masse und Gewichtskraft unterscheiden	Ein Astronaut hat auf dem Mond dieselbe Masse wie auf der Erde, aber eine kleinere Gewichtskraft.			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-02:mk-formel	Brett & Blatt::Physik::Masse und Gewichtskraft	Zwischen Gewichtskraft und Masse gilt {{c1::\(F_G = m \cdot g\)}} mit dem Ortsfaktor g. Auf der Erde ist \(g =\) {{c2::9,81 N/kg}}, auf dem Mond etwa {{c3::1,6 N/kg}}. Umgestellt gilt \(m =\) {{c4::\(\frac{F_G}{g}\)}}. Die Gewichtskraft ist {{c5::proportional}} zur Masse.	F_G = m · g	Masse 5 kg auf der Erde: \(F_G = 5 \text{ kg} \cdot 9{,}81 \text{ N/kg} = 49{,}05 \text{ N}\).			fach::physik klasse::8 niveau::m niveau::e
+bub:physik:ph8-02:mk-federkraftmesser	Brett & Blatt::Physik::Masse und Gewichtskraft	Ein Federkraftmesser misst eine {{c1::Kraft}} und zeigt sie in {{c2::Newton}} an. Je größer die Kraft, desto {{c3::stärker}} wird die Feder gedehnt. Hängt man einen Körper an, zeigt er seine {{c4::Gewichtskraft}} an, nicht die Masse.	Federkraftmesser	Ein Körper von 1 kg zeigt am Federkraftmesser auf der Erde etwa 10 N.			fach::physik klasse::8 niveau::g niveau::m niveau::e
+bub:physik:ph8-02:mk-mond-erde	Brett & Blatt::Physik::Masse und Gewichtskraft	Auf dem Mond ist der Ortsfaktor {{c1::kleiner}} als auf der Erde (etwa 1,6 N/kg). Ein Körper hat dort dieselbe {{c2::Masse}}, aber eine {{c3::kleinere}} Gewichtskraft. Eine Personenwaage der Erde würde auf dem Mond {{c4::falsch}} anzeigen, weil sie die Kraft in kg umrechnet.	Mond und Erde	Ein Körper mit 6 kg hat auf der Erde etwa 59 N, auf dem Mond etwa 10 N.			fach::physik klasse::8 niveau::m niveau::e

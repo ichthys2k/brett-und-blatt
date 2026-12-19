@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"ph11-05-paare","name":"Physik Klasse 11 – Gleichförmige Kreisbewegung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:ph11-05:p-f	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	\(f = \frac{1}{T}\)	Frequenz aus Periodendauer	fach::physik klasse::11
+bub:physik:ph11-05:p-v	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	\(v = \frac{2\pi \cdot r}{T}\)	Bahngeschwindigkeit	fach::physik klasse::11
+bub:physik:ph11-05:p-u	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	\(2\pi \cdot r\)	Weg bei einem Umlauf	fach::physik klasse::11
+bub:physik:ph11-05:p-hz	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	1 Hz	ein Umlauf je Sekunde	fach::physik klasse::11
+bub:physik:ph11-05:p-t	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	Zeit für einen Umlauf	Periodendauer	fach::physik klasse::11
+bub:physik:ph11-05:p-fz	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	Umläufe je Sekunde	Frequenz	fach::physik klasse::11
+bub:physik:ph11-05:p-tang	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	Richtung der Bahngeschwindigkeit	entlang der Tangente	fach::physik klasse::11
+bub:physik:ph11-05:p-umin	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	120 Umdrehungen pro Minute	2 Hz	fach::physik klasse::11
+bub:physik:ph11-05:p-zeiger	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	Periodendauer des Sekundenzeigers	60 s	fach::physik klasse::11
+bub:physik:ph11-05:p-rand	Brett & Blatt::Physik::Gleichförmige Kreisbewegung	Punkt am Scheibenrand	größere Bahngeschwindigkeit als weiter innen	fach::physik klasse::11

@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Physik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"kst-10-paare","name":"Physik Kursstufe – Schwingkreis und Resonanz (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (18.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:physik:kst-10:p-thomson	Brett & Blatt::Physik::Schwingkreis und Resonanz	Periodendauer des ungedämpften Schwingkreises	T = 2π√(L·C)	fach::physik klasse::12 klasse::13
+bub:physik:kst-10:p-henry	Brett & Blatt::Physik::Schwingkreis und Resonanz	Einheit der Induktivität	Henry (H)	fach::physik klasse::12 klasse::13
+bub:physik:kst-10:p-feld-voll	Brett & Blatt::Physik::Schwingkreis und Resonanz	Kondensator voll geladen, Stromstärke null	Energie im elektrischen Feld des Kondensators	fach::physik klasse::12 klasse::13
+bub:physik:kst-10:p-feld-leer	Brett & Blatt::Physik::Schwingkreis und Resonanz	Kondensator entladen, Stromstärke maximal	Energie im Magnetfeld der Spule	fach::physik klasse::12 klasse::13
+bub:physik:kst-10:p-masse	Brett & Blatt::Physik::Schwingkreis und Resonanz	Federpendel: Masse m	Schwingkreis: Induktivität L	fach::physik klasse::12 klasse::13
+bub:physik:kst-10:p-feder	Brett & Blatt::Physik::Schwingkreis und Resonanz	Federpendel: Federhärte D	Schwingkreis: Kehrwert 1/C der Kapazität	fach::physik klasse::12 klasse::13
+bub:physik:kst-10:p-auslenkung	Brett & Blatt::Physik::Schwingkreis und Resonanz	Federpendel: Auslenkung s	Schwingkreis: Ladung Q des Kondensators	fach::physik klasse::12 klasse::13
+bub:physik:kst-10:p-geschwindigkeit	Brett & Blatt::Physik::Schwingkreis und Resonanz	Federpendel: Geschwindigkeit v	Schwingkreis: Stromstärke I	fach::physik klasse::12 klasse::13
+bub:physik:kst-10:p-reibung	Brett & Blatt::Physik::Schwingkreis und Resonanz	Federpendel: Reibung	Schwingkreis: ohmscher Widerstand R	fach::physik klasse::12 klasse::13
+bub:physik:kst-10:p-resonanz	Brett & Blatt::Physik::Schwingkreis und Resonanz	Erregerfrequenz gleich Eigenfrequenz, Amplitude am größten	Resonanz	fach::physik klasse::12 klasse::13
