@@ -27,7 +27,10 @@ export type WeltKlangName =
   | 'basteln-fertig'
   | 'tuer-auf'
   | 'tuer-zu'
-  | 'kiste-zu';
+  | 'kiste-zu'
+  | 'angeln-wurf'
+  | 'angeln-biss'
+  | 'angeln-fang';
 
 export type Untergrund = 'gras' | 'erde' | 'stein' | 'holz' | 'sand' | 'schnee';
 
@@ -87,6 +90,9 @@ const NEU_ZU_ALT: Record<WeltKlangName, string | null> = {
   'tuer-auf': 'stein-setzen',
   'tuer-zu': 'stein-setzen',
   'kiste-zu': null,
+  'angeln-wurf': null,
+  'angeln-biss': null,
+  'angeln-fang': null,
 };
 
 /**
