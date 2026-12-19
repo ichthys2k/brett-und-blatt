@@ -22,7 +22,7 @@
  *   waage(klammer; a; b; c; d)     Gleichung a(x + b) = c(x + d)
  *   gerade(m; b)                   zwei Punkte der Geraden y = m·x + b setzen (m, b auch negativ); Antwort m, bei falschen Punkten die gezeichnete Gleichung
  *   gerade(z/n; b)                 dasselbe mit gebrochener Steigung (z. B. gerade(1/2; 1)); Antwort „1/2“ (#1811)
- *   kacheln(zusammenfassen; a; b; c; d; was) | kacheln(ausmultiplizieren; a; b; was) | kacheln(gleichung; a; b; c; d)   Algebra-Kacheln (#1972, `tileTools.ts`)
+ *   kacheln(zusammenfassen; a; b; c; d; was) | kacheln(ausmultiplizieren; a; b; was) | kacheln(ausmultiplizieren; p; a; q; b; was) | kacheln(quadratisch; p; a; b; q; c; d; was) | kacheln(gleichung; a; b; c; d)   Algebra-Kacheln (#1972, `tileTools.ts`)
  *   umformen(zusammenfassen; a; b; c; d; was) | umformen(klammer; a; b; c; d; was) | umformen(gleichung; a; b; c; d)   Termumformen Zeile für Zeile (#1972, `rewriteTools.ts`)
  *   kasse(preis; bezahlt)          Wechselgeld herausgeben (#1769): beide Beträge in Cent, das Kind legt Münzen und Scheine hin; Antwort der Betrag mit Komma („1,55“, Format geld)
  * (Einzelheiten und Grenzen in `numberTools.ts`.)
@@ -30,7 +30,7 @@
  * Die Lösung steht nie darin – sie bestimmt `answerToolResult` aus den Zahlen, nur auf dem Gerät.
  */
 import { buildRewrite, REWRITE_ARITY, REWRITE_WORDS, rewriteResult, type RewriteMode, type RewriteTask } from './rewriteTools';
-import { buildTiles, TILE_ARITY, TILE_WORDS, tileResult, type TileMode, type TileTask } from './tileTools';
+import { buildTiles, tileArity, TILE_WORDS, tileResult, type TileMode, type TileTask } from './tileTools';
 import { buildCashier, cashierResult, type CashTask } from './cashierTools';
 import { buildCross, crossResult, type CrossTask } from './multiplyTools';
 import { buildLine, buildScale, lineResult, SCALE_PAREN_WORD, scaleResult, type LineTask, type ScaleTask } from './algebraTools';
@@ -134,7 +134,7 @@ const WORDS: Readonly<Record<AnswerToolName, readonly string[]>> = {
 function arity(name: AnswerToolName, word: string): [number, number] {
   if (name === 'malkreuz' || name === 'gerade' || name === 'kasse') return [2, 2];
   if (name === 'waage') return [4, 4];
-  if (name === 'kacheln') return [TILE_ARITY[word as TileMode], TILE_ARITY[word as TileMode]];
+  if (name === 'kacheln') return tileArity(word as TileMode);
   if (name === 'umformen') return [REWRITE_ARITY[word as RewriteMode], REWRITE_ARITY[word as RewriteMode]];
   if (name === 'stellenwert') return stellenwertArity(word as StellenwertMode);
   if (name === 'zahlenstrahl') return zahlenstrahlArity(word as ZahlenstrahlMode);

@@ -22,7 +22,7 @@ import {
   type FigureSpec,
 } from '@brett-und-blatt/engine';
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
-import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
+import type { ClassChatEntry, ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import {
   ContainerWindow,
   Crosshair,
@@ -100,6 +100,7 @@ import {
   raycastVoxel,
   isContainerBlock,
   isUsableBlock,
+  isSignBlock,
   BLOCK_KISTE,
   stepVoxelMotionFrame,
   useBlockAtlasTexture,
@@ -159,6 +160,7 @@ import {
   itemOfBlock,
   missingOf,
   repairTools,
+  swapBucket,
   wearToolSwing,
   autoTool,
   autoToolEnabled,
@@ -206,6 +208,7 @@ import {
   rightsOfLevel,
   type BauWerkzeug,
 } from '../bauwerkzeuge';
+import { BUCKET_NOTICE_FILLED, BUCKET_NOTICE_NO_WATER, BUCKET_NOTICE_POURED, aimPourCell, aimWaterSource, planBucketFill, planBucketPour } from '../eimer';
 import { FORMEN_SWITCH_KEY, formenEnabled, isFormItem, planBreakExtras, planPlacement, planUse, operateLabel, type FormCell } from '../formen';
 import { WorldAnimals } from './WorldAnimals';
 import { WorldUmgebung } from './WorldUmgebung';
@@ -249,6 +252,7 @@ import { GROUP_COLOR_LOOK, Zusammen, bandText, type Effect, type SocialCtx } fro
 import { BUBBLE_MAX, PhraseBubbles, phraseReady } from '../phrasen';
 import { readCalmMode, writeCalmMode } from '../phrasen';
 import { isHiddenFor, toggleHidden, worldPeople } from '../personen';
+import { KlassenChat } from './KlassenChat';
 import { EinladungsLeiste, SozialMenue, type SocialView, type ZusammenActions } from './SozialMenue';
 import { isSocialType, phraseText } from '@brett-und-blatt/online';
 import {
@@ -399,6 +403,8 @@ export interface KloetzchenRoomInfo {
   status: string;
   you: string | null;
   room: RoomMessage | null;
+  /** Klassenchat (#1865): Verlauf vom Server, nur in geschlossenen Welt-Räumen. */
+  classChat?: readonly ClassChatEntry[];
 }
 
 export interface KloetzchenRoomConnection {
@@ -1007,7 +1013,7 @@ function KloetzchenSceneController({
       grid.blockQuery(),
       false,
     );
-    usableAimRef.current = Boolean(hit && hit.distance <= USE_REACH && canBuildHereRef.current && (isUsableBlock(hit.blockId) || isContainerBlock(hit.blockId)));
+    usableAimRef.current = Boolean(hit && hit.distance <= USE_REACH && canBuildHereRef.current && (isUsableBlock(hit.blockId) || isContainerBlock(hit.blockId) || isSignBlock(hit.blockId)));
 
     const hl = targetHighlightRef.current;
     const marker = vrMarkerRef.current;
@@ -2298,7 +2304,7 @@ export function KloetzchenStage({
       kistenRef.current?.open(kistenKeyOf(hit.blockPos));
       return true;
     }
-    if (!hit || !isUsableBlock(hit.blockId)) return false;
+    if (!hit || !(isUsableBlock(hit.blockId) || isSignBlock(hit.blockId))) return false;
     const bodies: (readonly [number, number, number])[] = [[pos[0], pos[1], pos[2]]];
     for (const ref of remotePoseRefs.current.values()) {
       const p = ref.current?.pos;
@@ -2313,6 +2319,46 @@ export function KloetzchenStage({
     if (applyCells(plan.cells).length > 0) onSound?.('stein-setzen');
     return true;
   }, [applyCells, onNotice, onSound]);
+
+  /**
+   * Wasser-Eimer (3.W2) mit „Benutzen“: leer auf eine Wasserquelle gezielt nimmt sie auf, voll auf einen freien Platz gezielt
+   * gießt sie aus. Nur mit Spielkreislauf (der Eimer liegt im Beutel) und mit Bau-Recht, denn beides ändert Blöcke.
+   */
+  const bucketAtPlayer = useCallback((): boolean => {
+    if (!kreislauf || !canBuildHereRef.current) return false;
+    const state = kreislauf.stateRef.current;
+    const hasEmpty = countOf(state.beutel, 'eimer') > 0;
+    const hasFull = countOf(state.beutel, 'eimer-wasser') > 0;
+    if (!hasEmpty && !hasFull) return false;
+    const grid = gridRef.current;
+    const pos = charStateRef.current.pos;
+    const { yaw, pitch } = cameraTargetRef.current;
+    const query = grid.blockQuery();
+    const source = hasEmpty ? aimWaterSource(query, pos, yaw, pitch) : null;
+    let plan = source ? planBucketFill(grid, source) : null;
+    if (!plan && hasFull) {
+      const bodies: (readonly [number, number, number])[] = [[pos[0], pos[1], pos[2]]];
+      for (const ref of remotePoseRefs.current.values()) {
+        const p = ref.current?.pos;
+        if (p) bodies.push([p[0], p[1], p[2]]);
+      }
+      plan = planBucketPour(grid, aimPourCell(query, pos, yaw, pitch), bodies);
+    }
+    if (!plan) {
+      onNotice(BUCKET_NOTICE_NO_WATER, 'warning');
+      return true;
+    }
+    if (!plan.ok) {
+      onNotice(plan.reason, 'warning');
+      return true;
+    }
+    const next = swapBucket(state, plan.to);
+    if (!next || applyCells(plan.cells).length === 0) return true;
+    kreislauf.onChange(next);
+    onNotice(plan.to === 'eimer-wasser' ? BUCKET_NOTICE_FILLED : BUCKET_NOTICE_POURED, 'success');
+    onSound?.('stein-setzen');
+    return true;
+  }, [applyCells, kreislauf, onNotice, onSound]);
 
   const interactAtPlayer = useCallback(
     (kind: 'break' | 'place', force = false) => {
@@ -2724,7 +2770,7 @@ export function KloetzchenStage({
         interactAtPlayer(kind);
       },
       use: () => {
-        if (!operateAtPlayer()) onNotice('Schau auf eine Tür, ein Zauntor oder eine Falltür.', 'warning');
+        if (!operateAtPlayer() && !bucketAtPlayer()) onNotice('Schau auf eine Tür, ein Zauntor, eine Falltür, ein Schild oder mit dem Eimer aufs Wasser.', 'warning');
       },
       life: lifeAction,
       snapTurn: (dir) => {
@@ -2735,7 +2781,7 @@ export function KloetzchenStage({
     return () => {
       actionTriggerRef.current = null;
     };
-  }, [actionTriggerRef, bauRead, interactAtPlayer, lifeAction, onNotice, onSound, rebuildFromDoc, operateAtPlayer, sitzenActions, socialActions]);
+  }, [actionTriggerRef, bauRead, interactAtPlayer, lifeAction, onNotice, onSound, rebuildFromDoc, operateAtPlayer, bucketAtPlayer, sitzenActions, socialActions]);
 
   stempelStepRef.current = () => {
     const queue = stempelQueueRef.current;
@@ -3496,6 +3542,8 @@ export function KloetzchenWorldView({
   const [calmOwn, setCalmState] = useState(() => readCalmMode(typeof window === 'undefined' ? null : window.localStorage));
   // „Ruhe bitte“ der Leitung im Klassendorf (D5 #1906): wirkt wie der Ruhemodus, solange der Raum es meldet; der eigene Wert bleibt unberührt.
   const calm = calmOwn || roomState?.room?.klassendorf?.quiet === true;
+  // Klassenchat (#1865): nur in geschlossenen Räumen mit Raumcode, nie in öffentlichen Räumen, Taverne oder Dorf.
+  const classChatOn = !!code && roomState?.room?.lobby.isPublic === false && roomState.room.tavern !== true && roomState.room.dorf !== true;
   // Highfive und Gruppe (#1870/#1871): der Zustand lebt außerhalb von React, `socialTick` zeichnet bei Änderungen neu.
   const zusammen = useMemo(() => new Zusammen(), []);
   const [socialTick, setSocialTick] = useState(0);
@@ -4931,6 +4979,16 @@ export function KloetzchenWorldView({
               setHiddenPeople((cur) => (cur.has(id) ? cur : toggleHidden(cur, id)));
             }}
           />
+          {connection && classChatOn && (
+            <KlassenChat
+              entries={roomState?.classChat ?? []}
+              own={roomState?.you ?? null}
+              isHost={roomState?.room?.hostId === roomState?.you}
+              quiet={roomState?.room?.klassendorf?.quiet === true}
+              hidden={hiddenPeople}
+              onSend={(id, sym) => connection.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 1, p: { type: 'chat', id, ...(sym ? { sym } : {}), by: roomState?.you ?? '' } }) })}
+            />
+          )}
           {connection && <EinladungsLeiste zusammen={zusammen} version={socialTick} nameOf={nameOfPerson} isHidden={isHiddenPerson} actions={zusammenActions} />}
           {kisteOpenKey && kisteBlockView && kreislaufBridge && (
             <ContainerWindow
@@ -4975,7 +5033,7 @@ export function KloetzchenWorldView({
                 <>
                   <RecipeBook
                     title="Basteln"
-                    recipes={(hudSpec.recipes ?? []).filter((r) => !r.makes.some((m) => (isToolKey(m.item) && countOf(kreislaufState.beutel, m.item as ItemKey) > 0) || (!formenOn && isFormItem(m.item))))}
+                    recipes={(hudSpec.recipes ?? []).filter((r) => !r.makes.some((m) => ((isToolKey(m.item) || m.item === 'eimer') && (countOf(kreislaufState.beutel, m.item as ItemKey) > 0 || (m.item === 'eimer' && countOf(kreislaufState.beutel, 'eimer-wasser') > 0))) || (!formenOn && isFormItem(m.item))))}
                     items={KLOETZCHEN_ITEMS}
                     have={haveInBeutel}
                     stations={hudSpec.stations}
