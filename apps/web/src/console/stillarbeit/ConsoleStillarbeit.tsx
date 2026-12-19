@@ -12,6 +12,7 @@ import { ConsoleFrame } from '../ConsoleFrame';
 import { FeatureOffRow } from '../FeatureOff';
 import { Meadow } from './Meadow';
 import './stillarbeit.css';
+import { pollWhileVisible } from '../../lib/pollVisible';
 
 /*
  * Stillarbeits-Tiere (#1771): Die Lehrkraft öffnet die Wiese am Beamer. Solange es im Raum leise ist, kommen nach und nach Tiere; bei Lärm
@@ -50,10 +51,10 @@ export function ConsoleStillarbeit() {
         if (alive && reply.ok) setClassView(reply.view);
       });
     load();
-    const id = window.setInterval(load, 60_000);
+    const stop = pollWhileVisible(load, 90_000);
     return () => {
       alive = false;
-      window.clearInterval(id);
+      stop();
     };
   }, [state.companions, classTiere, meadow]);
   const fromClass = useMemo(() => (classTiere && meadow !== FREE_MEADOW ? classCompanions(classView) : []), [classTiere, meadow, classView]);
