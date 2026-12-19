@@ -100,3 +100,25 @@ export function classTaskStats(payloads: readonly (ProgressPayload | null | unde
     };
   });
 }
+
+/** Fehlerart der Klasse (#1902): Kennung, Summe der Fehler und Zahl der Kinder, bei denen sie vorkam. */
+export interface ClassTrapStats {
+  rule: string;
+  total: number;
+  kids: number;
+}
+
+/** Die häufigsten Fehlerarten über alle Mitglieder mit Zustimmung, nach Anzahl der Kinder und Summe. */
+export function classTrapStats(payloads: readonly (ProgressPayload | null | undefined)[], limit = 5): ClassTrapStats[] {
+  const map = new Map<string, ClassTrapStats>();
+  for (const p of payloads) {
+    for (const [rule, n] of p?.traps ?? []) {
+      if (typeof rule !== 'string' || !Number.isFinite(n) || n <= 0) continue;
+      const e = map.get(rule) ?? { rule, total: 0, kids: 0 };
+      e.total += n;
+      e.kids += 1;
+      map.set(rule, e);
+    }
+  }
+  return [...map.values()].sort((a, b) => b.kids - a.kids || b.total - a.total || a.rule.localeCompare(b.rule)).slice(0, limit);
+}
