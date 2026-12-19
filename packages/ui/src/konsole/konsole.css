@@ -1680,17 +1680,124 @@
   outline-offset: calc(0.5 * var(--kns-u));
 }
 
-/* Code-Schloss (#1770): Rädchen mit Hoch- und Runter-Knopf, alle Ziele mindestens so groß wie ein Fingerziel. */
+/* Code-Schloss (#1770): gezeichnetes Vorhängeschloss, Rädchen als Walzen, alle Ziele mindestens so groß wie ein Fingerziel.
+   Messing und Stahl sind feste Werkstofffarben und passen zu hell und dunkel; Bewegung nur über transform/opacity. */
+:root[data-shell='console'] {
+  --kns-lock-brass: #d6a53a;
+  --kns-lock-brass-dark: #8f6416;
+  --kns-lock-steel: #c3c9cf;
+  --kns-lock-steel-dark: #7b838c;
+  --kns-lock-hole: #3a2a12;
+  --kns-lock-drum-ink: #2b2118;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-shell='console'] {
+    --kns-lock-brass: #c8962f;
+    --kns-lock-brass-dark: #6f4d10;
+    --kns-lock-steel: #aab1b8;
+    --kns-lock-steel-dark: #5f666e;
+  }
+}
+
 :root[data-shell='console'] .kns-lock {
+  display: flex;
+  justify-content: center;
+  padding: calc(2 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--kns-lock-brass) 16%, var(--color-surface)), var(--color-surface) 70%);
+}
+
+:root[data-shell='console'] .kns-lock-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1.5 * var(--kns-u));
+  max-width: 100%;
+}
+
+:root[data-shell='console'] .kns-lock[data-wrong='true'] .kns-lock-body {
+  animation: kns-lock-shake 0.5s ease-in-out;
+}
+
+:root[data-shell='console'] .kns-lock-art {
+  position: relative;
+  width: calc(14 * var(--kns-u));
+  aspect-ratio: 100 / 112;
+}
+
+:root[data-shell='console'] .kns-padlock {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 calc(0.5 * var(--kns-u)) calc(0.5 * var(--kns-u)) rgb(0 0 0 / 0.25));
+}
+
+:root[data-shell='console'] .kns-padlock-shackle {
+  transform-origin: 69px 52px;
+  transition: transform 0.55s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+:root[data-shell='console'] .kns-padlock[data-open='true'] .kns-padlock-shackle {
+  transform: translateY(-13px) rotate(-32deg);
+}
+
+:root[data-shell='console'] .kns-lock[data-wrong='true'] .kns-padlock {
+  filter: drop-shadow(0 0 calc(1 * var(--kns-u)) var(--color-danger));
+}
+
+:root[data-shell='console'] .kns-lock[data-open='true'] .kns-padlock {
+  filter: drop-shadow(0 0 calc(1.5 * var(--kns-u)) var(--kns-lock-brass));
+}
+
+:root[data-shell='console'] .kns-lock-sparks {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+:root[data-shell='console'] .kns-lock-sparks i {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--kns-lock-brass);
+  opacity: 0;
+  animation: kns-lock-spark 0.9s ease-out forwards;
+  animation-delay: 0.12s;
+}
+
+:root[data-shell='console'] .kns-lock-sparks i:nth-child(4n + 2) {
+  background: var(--color-accent);
+  border-radius: 50%;
+}
+
+:root[data-shell='console'] .kns-lock-sparks i:nth-child(4n + 3) {
+  background: #f6e3a1;
+}
+
+:root[data-shell='console'] .kns-lock-sparks i:nth-child(4n) {
+  background: var(--color-danger);
+  border-radius: 50%;
+}
+
+:root[data-shell='console'] .kns-lock-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: calc(1.5 * var(--kns-u));
-  padding: calc(2 * var(--kns-u));
-  border: 1px solid var(--color-line);
-  border-radius: var(--kns-radius);
-  background: var(--color-surface);
+  gap: calc(1.25 * var(--kns-u));
+  padding: calc(1.25 * var(--kns-u)) calc(1.75 * var(--kns-u));
+  border-radius: calc(1.5 * var(--kns-u));
+  background: linear-gradient(180deg, var(--kns-lock-brass), var(--kns-lock-brass-dark));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 calc(0.5 * var(--kns-u)) calc(1 * var(--kns-u)) rgb(0 0 0 / 0.25);
 }
 
 :root[data-shell='console'] .kns-lock-wheel {
@@ -1707,44 +1814,140 @@
   min-width: var(--kns-target);
   min-height: var(--kns-target);
   padding: 0;
-  border: 1px solid var(--color-line);
+  border: 1px solid var(--kns-lock-brass-dark);
   border-radius: var(--kns-radius);
-  background: var(--color-bg, var(--color-surface));
-  color: var(--color-ink);
-  font: inherit;
+  background: color-mix(in srgb, var(--kns-lock-brass) 55%, #fff 20%);
+  color: var(--kns-lock-drum-ink);
   cursor: pointer;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+:root[data-shell='console'] .kns-lock-turn svg {
+  width: calc(3 * var(--kns-u));
+  height: calc(3 * var(--kns-u));
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:root[data-shell='console'] .kns-lock-turn:active:not(:disabled) {
+  transform: scale(0.9);
 }
 
 :root[data-shell='console'] .kns-lock-turn:disabled {
-  opacity: 0.4;
+  opacity: 0.45;
   cursor: default;
 }
 
 :root[data-shell='console'] .kns-lock-turn:focus-visible,
 :root[data-shell='console'][data-input-mode='gamepad'] .kns-lock-turn:focus {
-  outline: calc(0.5 * var(--kns-u)) solid var(--color-accent);
+  outline: calc(0.5 * var(--kns-u)) solid var(--color-ink);
   outline-offset: calc(0.5 * var(--kns-u));
 }
 
+/* Walze: Papiertrommel hinter einem Fenster, oben und unten abgedunkelt. */
 :root[data-shell='console'] .kns-lock-symbol {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: var(--kns-target);
-  min-height: var(--kns-target);
-  border-radius: var(--kns-radius);
-  background: var(--color-ink);
-  color: var(--color-surface);
+  min-width: calc(7 * var(--kns-u));
+  min-height: calc(8 * var(--kns-u));
+  overflow: hidden;
+  border-radius: calc(1 * var(--kns-u));
+  background: linear-gradient(180deg, #2b2118 0%, #5a4733 16%, #efe3c6 36%, #fff8e6 50%, #efe3c6 64%, #5a4733 84%, #2b2118 100%);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.55), inset 0 calc(0.5 * var(--kns-u)) calc(1 * var(--kns-u)) rgb(0 0 0 / 0.4);
+  color: var(--kns-lock-drum-ink);
   font-size: var(--kns-title);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
-:root[data-shell='console'] .kns-lock[data-open='true'] .kns-lock-symbol {
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
+:root[data-shell='console'] .kns-lock-glyph {
+  display: block;
+  line-height: 1;
 }
 
-:root[data-shell='console'] .kns-lock-state {
-  font-size: var(--kns-title);
+:root[data-shell='console'] .kns-lock-glyph[data-dir='up'] {
+  animation: kns-lock-roll-up 0.22s ease-out;
+}
+
+:root[data-shell='console'] .kns-lock-glyph[data-dir='down'] {
+  animation: kns-lock-roll-down 0.22s ease-out;
+}
+
+:root[data-shell='console'] .kns-lock[data-open='true'] .kns-lock-symbol {
+  color: #7a4f00;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.55), 0 0 calc(1.25 * var(--kns-u)) var(--kns-lock-brass);
+}
+
+@keyframes kns-lock-roll-up {
+  from {
+    transform: translateY(70%) scaleY(0.5);
+    opacity: 0.2;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes kns-lock-roll-down {
+  from {
+    transform: translateY(-70%) scaleY(0.5);
+    opacity: 0.2;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes kns-lock-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  15% {
+    transform: translateX(-9px) rotate(-3deg);
+  }
+  35% {
+    transform: translateX(8px) rotate(2.5deg);
+  }
+  55% {
+    transform: translateX(-6px) rotate(-1.5deg);
+  }
+  75% {
+    transform: translateX(4px) rotate(1deg);
+  }
+}
+
+@keyframes kns-lock-spark {
+  0% {
+    transform: rotate(var(--a)) translateY(0) scale(0.4);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--a)) translateY(calc(-1 * var(--d))) scale(1) rotate(200deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-shell='console'] .kns-padlock-shackle,
+  :root[data-shell='console'] .kns-lock-turn {
+    transition: none;
+  }
+
+  :root[data-shell='console'] .kns-lock[data-wrong='true'] .kns-lock-body,
+  :root[data-shell='console'] .kns-lock-glyph,
+  :root[data-shell='console'] .kns-lock-sparks i {
+    animation: none;
+  }
+
+  :root[data-shell='console'] .kns-lock-sparks {
+    display: none;
+  }
 }

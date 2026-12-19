@@ -4,7 +4,7 @@ import { passBook } from './passes';
 
 /*
  * Stillarbeits-Tiere (#1771): Stand der Wiese je Klasse auf diesem Gerät. Gespeichert werden nur die Einstellungen und je Klasse die Zahl der
- * Tiere (eine Zahl, nie Lautstärke, Namen oder Aufnahmen). Der Stand liegt nur im Browser (`brett-und-blatt:stillarbeit`), nicht im Pass und
+ * Tiere (eine Zahl, nie Lautstärke, Namen oder Aufnahmen) und der Schalter für die Begleittiere. Der Stand liegt nur im Browser (`brett-und-blatt:stillarbeit`), nicht im Pass und
  * nicht auf dem Server. Nichts verfällt; „Neue Stunde“ beginnt eine leere Wiese, nur auf Wunsch der Lehrkraft.
  */
 
@@ -18,6 +18,8 @@ export interface StillState {
   current: string;
   /** Tiere je Klasse. */
   animals: Record<string, number>;
+  /** Begleittiere der zuletzt benutzten Pässe auf der Wiese zeigen (Vorgabe an); sonst die einfachen Wiesentiere. */
+  companions: boolean;
 }
 
 const clampAnimals = (n: unknown): number => (typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.min(MAX_ANIMALS, Math.floor(n))) : 0);
@@ -33,9 +35,10 @@ export function loadStill(): StillState {
       settings: sanitizeSettings(raw?.settings),
       current: typeof raw?.current === 'string' && raw.current.length > 0 ? raw.current.slice(0, 40) : FREE_MEADOW,
       animals,
+      companions: raw?.companions !== false,
     };
   } catch {
-    return { settings: DEFAULT_CALM_SETTINGS, current: FREE_MEADOW, animals: {} };
+    return { settings: DEFAULT_CALM_SETTINGS, current: FREE_MEADOW, animals: {}, companions: true };
   }
 }
 
