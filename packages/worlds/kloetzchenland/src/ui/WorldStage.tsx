@@ -238,6 +238,7 @@ import {
   STREAMING_SWITCH_KEY,
   chunkOfPoint,
   createViewDistance,
+  easeFog,
   fogForRadius,
   streamKeeps,
   streamWanted,
@@ -1264,21 +1265,38 @@ function VoxelSceneContent({
     () => createViewDistance(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 4 : 6),
     [],
   );
+  // Der Nebel gleitet zum Ziel: bei mehr Sicht zieht er sich langsam zurück (Chunks laden sofort dahinter),
+  // bei weniger Sicht rückt er erst heran, dann werden die äußeren Chunks entladen.
+  const fogNow = useRef<readonly [number, number]>(fogForRadius(STREAM_RADIUS));
+  const fogTarget = useRef<readonly [number, number]>(fogForRadius(STREAM_RADIUS));
+  const shrinkTo = useRef<number | null>(null);
   useFrame((_, delta) => {
-    if (streaming) {
-      const next = viewDistance.frame(delta);
-      if (next !== null) {
-        const [near, far] = fogForRadius(next);
-        materials.opaque.uniforms.uFogNear!.value = near;
-        materials.opaque.uniforms.uFogFar!.value = far;
-        materials.water.uniforms.uFogNear!.value = near;
-        materials.water.uniforms.uFogFar!.value = far;
-        if (scene.fog && 'near' in scene.fog) {
-          scene.fog.near = near;
-          scene.fog.far = far;
-        }
+    if (!streaming) return;
+    const next = viewDistance.frame(delta);
+    if (next !== null) {
+      const t = fogForRadius(next);
+      if (t[1] > fogTarget.current[1]) {
+        shrinkTo.current = null;
         onViewRadius?.(next);
+      } else {
+        shrinkTo.current = next;
       }
+      fogTarget.current = t;
+    }
+    if (fogNow.current[1] === fogTarget.current[1]) return;
+    const [near, far] = easeFog(fogNow.current, fogTarget.current, delta);
+    fogNow.current = [near, far];
+    materials.opaque.uniforms.uFogNear!.value = near;
+    materials.opaque.uniforms.uFogFar!.value = far;
+    materials.water.uniforms.uFogNear!.value = near;
+    materials.water.uniforms.uFogFar!.value = far;
+    if (scene.fog && 'near' in scene.fog) {
+      scene.fog.near = near;
+      scene.fog.far = far;
+    }
+    if (shrinkTo.current !== null && far <= fogTarget.current[1]) {
+      onViewRadius?.(shrinkTo.current);
+      shrinkTo.current = null;
     }
   });
   const grey = useMemo(() => new Color('#9aa5b0'), []);

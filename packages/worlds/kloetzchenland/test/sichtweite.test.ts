@@ -35,3 +35,16 @@ describe('dynamische Sichtweite', () => {
     expect(run(c, 52, 60)).toEqual([]);
   });
 });
+
+describe('Nebel-Übergang', () => {
+  it('zieht sich langsam zurück und erreicht das Ziel genau', async () => {
+    const { easeFog, fogForRadius } = await import('../src/streaming');
+    let f = fogForRadius(3);
+    const target = fogForRadius(4);
+    f = easeFog(f, target, 0.016);
+    expect(f[1]).toBeGreaterThan(fogForRadius(3)[1]);
+    expect(f[1]).toBeLessThan(target[1]);
+    for (let i = 0; i < 600; i += 1) f = easeFog(f, target, 0.016);
+    expect(f).toEqual(target);
+  });
+});
