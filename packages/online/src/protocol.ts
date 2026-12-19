@@ -1,4 +1,5 @@
 import { parsePushSubscription, type ParsePushOptions, type PushSubscriptionData } from './push';
+import type { ClassChatEntry } from './chatBlocks';
 import { sanitizeCustomCardCatalog } from '@brett-und-blatt/engine';
 import type { BotLevel, ClockReading, CustomCardCatalog, Forfeit, GameEvent, Options, ReplayData, Result, SeatId, TimePresetId } from '@brett-und-blatt/engine';
 
@@ -466,6 +467,12 @@ export type ServerMessage =
   /** Echtzeit-Welten (#1616): gedrosselter WebSocket-Rückfall für Posen und Welt-Ereignisse – nur an Welten-Teilnehmer. */
   | { type: 'worldPose'; from: string; packet: string }
   | { type: 'worldEvent'; from: string; payload: string }
+  /**
+   * Klassenchat aus festen Bausteinen (#1865): neue Nachricht (`entries` mit einem Eintrag) oder bei `history` der
+   * Verlauf für Neuankömmlinge (höchstens 50). Nur in geschlossenen Welt-Räumen mit Raumcode, nur an Welten-Teilnehmer.
+   * Absender, Name und Zeit setzt der Server; nie Freitext. Ältere Clients dürfen die Nachricht übergehen.
+   */
+  | { type: 'classChat'; entries: ClassChatEntry[]; history?: true }
   /** Abstimmung am Rundenende; `null`, wenn keine (mehr) läuft. */
   | { type: 'afterGame'; after: AfterGameInfo | null }
   /** Die Raumleitung hat die Anfrage abgelehnt (nur an die fragende Person). */

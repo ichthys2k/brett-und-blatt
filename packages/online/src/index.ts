@@ -1,6 +1,7 @@
 export * from './protocol';
 export * from './worldPlausibility';
 export * from './phrases';
+export * from './chatBlocks';
 export * from './social';
 export { ROOM_CODE_LENGTH, ROOM_EMOJIS, logCode, parseRoomCode, randomRoomCode } from './codes';
 export { MAX_NAME_LENGTH, cleanAvatar, cleanName } from './names';
