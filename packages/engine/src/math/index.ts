@@ -229,6 +229,8 @@ export {
   type StandCustomer,
   type Ware,
 } from './cashierTools';
+export * from './tileTools';
+export * from './rewriteTools';
 export {
   ANSWER_TOOLS,
   SIGNED_TOOLS,
@@ -245,6 +247,8 @@ export {
   type AnswerTool,
   type AnswerToolName,
   type CashierAnswerTool,
+  type RewriteAnswerTool,
+  type TilesAnswerTool,
   type CrossAnswerTool,
   type LineAnswerTool,
   type ScaleAnswerTool,

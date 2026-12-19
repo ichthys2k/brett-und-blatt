@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { registerAnswerTool } from './registry';
 import type { AnswerToolProps } from './types';
+import type { TilesProps } from './kacheln/Tiles';
+import type { RewriteProps } from './umformen/Rewrite';
 import type { CashierProps } from './kasse/Cashier';
 import type { LineProps } from './gerade/Line';
 import type { MalkreuzProps } from './malkreuz/Malkreuz';
@@ -101,3 +103,28 @@ export function CashierLazy(props: CashierProps) {
 }
 
 registerAnswerTool('kasse', (props: AnswerToolProps) => <CashierLazy {...props} />);
+
+const TilesInner = lazy(() => import('./kacheln/Tiles').then((m) => ({ default: m.Tiles })));
+
+/** „Algebra-Kacheln“ (#1972), nachgeladen. */
+export function TilesLazy(props: TilesProps) {
+  return (
+    <Suspense fallback={<div className="bub-ak-loading" role="status">Kacheln werden geladen …</div>}>
+      <TilesInner key={props.spec} {...props} />
+    </Suspense>
+  );
+}
+
+const RewriteInner = lazy(() => import('./umformen/Rewrite').then((m) => ({ default: m.Rewrite })));
+
+/** „Termumformen“ (#1972), nachgeladen. */
+export function RewriteLazy(props: RewriteProps) {
+  return (
+    <Suspense fallback={<div className="bub-um-loading" role="status">Rechenblatt wird geladen …</div>}>
+      <RewriteInner key={props.spec} {...props} />
+    </Suspense>
+  );
+}
+
+registerAnswerTool('kacheln', (props: AnswerToolProps) => <TilesLazy {...props} />);
+registerAnswerTool('umformen', (props: AnswerToolProps) => <RewriteLazy {...props} />);
