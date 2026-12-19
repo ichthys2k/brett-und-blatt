@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardMailboxId, cardMailboxKey, isCardMailboxId, mayOpenMailbox, ownsCardMailbox, MAILBOX_IDLE_MS, MAILBOX_OPEN_MAX, MAILBOX_TOUCH_MS, decideBind, depositCode, dropRedeemed, emptyMailbox, mailboxExpired, mailboxKeyHash, mailboxKeyMatches, makeRedeemCode, parseMailboxId, parseMailboxPath, parseRedeemCode, touchMailbox, validMailboxKey, sanitizeAvatar, sanitizeVillage, applyReport, mailboxView, cleanNoteText, NOTE_TEXT_MAX, NOTE_OPEN_MAX, addNote, ackNotes, noteMac, verifyNote, NOTE_STAMP_ICON, NOTE_STAMPS } from '../src';
+import { cardMailboxId, cardMailboxKey, isCardMailboxId, mayOpenMailbox, ownsCardMailbox, MAILBOX_IDLE_MS, MAILBOX_OPEN_MAX, MAILBOX_TOUCH_MS, decideBind, depositCode, dropRedeemed, emptyMailbox, mailboxExpired, mailboxKeyHash, mailboxKeyMatches, makeRedeemCode, parseMailboxId, parseMailboxPath, parseRedeemCode, touchMailbox, validMailboxKey, sanitizeAvatar, sanitizeFigure, FIGURE_MAX, sanitizeVillage, applyReport, mailboxView, cleanNoteText, NOTE_TEXT_MAX, NOTE_OPEN_MAX, addNote, ackNotes, noteMac, verifyNote, NOTE_STAMP_ICON, NOTE_STAMPS } from '../src';
 
 const TEST_KEY = '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f';
 const BOX = '0123456789abcdef0123456789abcdef';
@@ -81,6 +81,22 @@ describe('Passbild, Dorfstand und Lob (#1575, #1576, #1578)', () => {
     expect(sanitizeAvatar('💩')).toBeNull();
     expect(sanitizeAvatar(42)).toBeNull();
     expect(sanitizeAvatar('🦒'.repeat(9))).toBeNull();
+  });
+
+  it('nimmt einen Figurtext nur in fester Form an (Positivliste, Länge, Zeichen)', () => {
+    const ok = 'tier:fuchs;fell:3;muster:punkte;hut:krone-2;brille:rund-5;hals:fliege-1';
+    expect(sanitizeFigure(ok)).toBe(ok);
+    expect(sanitizeFigure('tier:tiger-2')).toBe('tier:tiger-2');
+    const bad = ['', 'tier', 'fell:3;tier:fuchs', 'tier:fuchs;tier:baer', 'tier:fuchs;haut:3', 'tier:Fuchs', 'tier:fuchs;hut:a b', 'tier:fuchs;hut:<x>', `tier:${'a'.repeat(FIGURE_MAX)}`, 'tier:fuchs;fell:1;muster:a;hut:b;brille:c;hals:d;extra:e', 7, undefined];
+    for (const value of bad) expect(sanitizeFigure(value), String(value)).toBeNull();
+  });
+
+  it('merkt sich das Tieraussehen und gibt es in der Ansicht zurück', () => {
+    const state = applyReport(emptyMailbox(1), { figure: 'tier:fuchs;fell:3' }, 2);
+    expect(state?.figure).toBe('tier:fuchs;fell:3');
+    expect(mailboxView(state!)).toMatchObject({ figure: 'tier:fuchs;fell:3' });
+    expect(applyReport(state!, { figure: 'tier:fuchs;fell:3' }, 3)).toBeNull();
+    expect(applyReport(state!, { figure: 'tier:fuchs;fell:4' }, 3)?.figure).toBe('tier:fuchs;fell:4');
   });
 
   it('nimmt einen Dorfstand nur mit vernünftigen Zahlen an', () => {

@@ -3850,7 +3850,7 @@ export class RedeemLedger extends DurableObject<Env> {
   }
 
   /** Meldung der App: Passbild und/oder Dorfstand (#1575, #1576). */
-  async report(id: string, keyHash: string, owner: boolean, report: { avatar: string | null; village: MailboxVillage | null }): Promise<'ok' | 'key' | 'none'> {
+  async report(id: string, keyHash: string, owner: boolean, report: { avatar: string | null; figure?: string | null; village: MailboxVillage | null }): Promise<'ok' | 'key' | 'none'> {
     const state = await this.box(id);
     if (!state) return 'none';
     if (!mayOpenMailbox(state, keyHash, owner)) return 'key';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeRedeemCode, parseRedeemCode } from '@brett-und-blatt/online';
-import { askMailbox, cardLink, CARD_SEARCH_MS, mergeNotes, newMailboxKey, NOTES_KEEP_MAX, reportDue, REPORT_MAX_MS, REPORT_MIN_MS, sanitizeCardSearch, sanitizeLastReport, sanitizeLink, sanitizeNotes, shouldSearchCard } from '../src/lib/mailboxCore';
+import { askMailbox, cardLink, CARD_SEARCH_MS, mergeNotes, newMailboxKey, NOTES_KEEP_MAX, reportDue, REPORT_MAX_MS, REPORT_MIN_FIGURE_MS, REPORT_MIN_MS, sanitizeCardSearch, sanitizeLastReport, sanitizeLink, sanitizeNotes, shouldSearchCard } from '../src/lib/mailboxCore';
 import { addMissionReward, markMissionRewardsSeen, MISSION_REWARDS_MAX, sanitizeMissionRewards, unseenSummary, type MissionReward } from '../src/lib/missionRewards';
 import { addPending, sanitizePending } from '../src/lib/voucherCore';
 import { parseRoute, paths } from '../src/lib/router';
@@ -146,6 +146,21 @@ describe('Lob, Passbild und Dorfstand in der App (#1575–#1578)', () => {
     expect(reportDue(last, BOX, now, 1000 + REPORT_MAX_MS)).not.toBeNull();
     expect(reportDue(last, 'cd'.repeat(16), now, 2000)).not.toBeNull();
     expect(reportDue(null, BOX, { avatar: null, pretzels: null, perMinute: null }, 1)).toBeNull();
+    expect(reportDue(null, BOX, { avatar: null, figure: 'kaputt', pretzels: null, perMinute: null }, 1)).toBeNull();
     expect(sanitizeLastReport({ box: BOX })).toBeNull();
+  });
+
+  it('meldet ein geändertes Tieraussehen frühestens nach einer Minute, ein neues Passbild sofort', () => {
+    const figure = 'tier:fuchs;fell:3;hut:krone-2';
+    const now = { avatar: '🦒', figure, pretzels: 100, perMinute: 2 };
+    expect(reportDue(null, BOX, now, 1000)).toEqual({ bild: '🦒', figur: figure, dorf: { brezeln: 100, proMinute: 2 } });
+    const last = sanitizeLastReport({ box: BOX, avatar: '🦒', figure, pretzels: 100, perMinute: 2, at: 1000 });
+    expect(last?.figure).toBe(figure);
+    expect(reportDue(last, BOX, now, 2000)).toBeNull();
+    const neu = { ...now, figure: 'tier:fuchs;fell:4' };
+    expect(reportDue(last, BOX, neu, 1000 + REPORT_MIN_FIGURE_MS - 1)).toBeNull();
+    expect(reportDue(last, BOX, neu, 1000 + REPORT_MIN_FIGURE_MS)).toMatchObject({ figur: 'tier:fuchs;fell:4' });
+    expect(reportDue(last, BOX, { ...neu, avatar: '🦁' }, 2000)).not.toBeNull();
+    expect(sanitizeLastReport({ box: BOX, at: 1, figure: '<b>' })).toEqual({ box: BOX, at: 1 });
   });
 });

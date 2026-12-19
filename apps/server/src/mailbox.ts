@@ -1,4 +1,4 @@
-import { isCardMailboxId, mailboxKeyHash, ownsCardMailbox, parseRedeemCode, sanitizeAvatar, sanitizeVillage, validMailboxKey, validRedeemKey, verifyNote, verifyRedeemCode, type MailboxAction, type MailboxNote, type MailboxReply, type MailboxView, type MailboxVillage } from '@brett-und-blatt/online';
+import { isCardMailboxId, mailboxKeyHash, ownsCardMailbox, parseRedeemCode, sanitizeAvatar, sanitizeFigure, sanitizeVillage, validMailboxKey, validRedeemKey, verifyNote, verifyRedeemCode, type MailboxAction, type MailboxNote, type MailboxReply, type MailboxView, type MailboxVillage } from '@brett-und-blatt/online';
 import type { RedeemLimiterLike } from './redeem';
 
 /*
@@ -10,7 +10,8 @@ import type { RedeemLimiterLike } from './redeem';
  * eingelöst“ ohne Wettlauf geprüft wird. Ohne Secret `BACKZEIT_KEY` gibt es die Endpunkte nicht (404 `aus`).
  *
  * Passbild, Dorfstand und Lob (#1575, #1576, #1578): Die verbundene App meldet (`melden`, mit Schlüssel) das Passbild
- * (ein Emoji aus `AVATARS`) und den Dorfstand (zwei Zahlen); Home Assistant liest beides mit der Kennung (`lesen`, holt
+ * (ein Emoji aus `AVATARS`), das Aussehen des Tierbegleiters (`figur`, Text mit höchstens 160 Zeichen, `sanitizeFigure`) und den
+ * Dorfstand (zwei Zahlen); Home Assistant liest beides mit der Kennung (`lesen`, holt
  * nichts ab). Ein Lob wirft Home Assistant unterschrieben ein (`lob`, HMAC mit `BACKZEIT_KEY`, Vorspann `brett-und-blatt:lob:`,
  * an die Kennung gebunden); die App bekommt es beim Abholen und quittiert es (`quittieren`), danach ist es beim Server weg.
  */
@@ -26,7 +27,7 @@ export interface MailboxStoreLike {
   release(id: string, keyHash: string, owner: boolean): Promise<'ok' | 'key' | 'none'>;
   /** Abholen samt offener Lobe (#1578); ersetzt `collect`, wenn vorhanden. */
   collectAll?(id: string, keyHash: string, owner: boolean): Promise<{ codes: string[]; notes: MailboxNote[] } | 'key' | 'none'>;
-  report(id: string, keyHash: string, owner: boolean, report: { avatar: string | null; village: MailboxVillage | null }): Promise<'ok' | 'key' | 'none'>;
+  report(id: string, keyHash: string, owner: boolean, report: { avatar: string | null; figure?: string | null; village: MailboxVillage | null }): Promise<'ok' | 'key' | 'none'>;
   view(id: string): Promise<MailboxView | 'none'>;
   note(id: string, note: Omit<MailboxNote, 'at'>): Promise<'ok' | 'again' | 'full'>;
   ack(id: string, keyHash: string, owner: boolean, ids: string[]): Promise<'ok' | 'key' | 'none'>;
@@ -53,9 +54,9 @@ const fail = (status: number, error: Extract<MailboxReply, { ok: false }>['error
 export async function handleMailbox(action: MailboxAction, id: string, bodyText: string, deps: MailboxDeps): Promise<Result> {
   if (!validRedeemKey(deps.key)) return fail(404, 'aus');
   if ((action === 'melden' || action === 'lesen' || action === 'lob') && !deps.passOn) return fail(404, 'aus');
-  let body: { code?: unknown; schluessel?: unknown; bild?: unknown; dorf?: unknown; lob?: unknown };
+  let body: { code?: unknown; schluessel?: unknown; bild?: unknown; figur?: unknown; dorf?: unknown; lob?: unknown };
   try {
-    if (bodyText.length > (action === 'lob' || action === 'quittieren' ? 2000 : 400)) throw new Error('size');
+    if (bodyText.length > (action === 'lob' || action === 'quittieren' ? 2000 : action === 'melden' ? 700 : 400)) throw new Error('size');
     body = JSON.parse(bodyText) as typeof body;
     if (!body || typeof body !== 'object') throw new Error('form');
   } catch {
@@ -81,7 +82,7 @@ export async function handleMailbox(action: MailboxAction, id: string, bodyText:
   if (action === 'lesen') {
     const view = await deps.store().view(id);
     if (view === 'none') return fail(404, 'none');
-    return { status: 200, reply: { ok: true, open: view.open, ...(view.avatar ? { bild: view.avatar } : {}), ...(view.village ? { dorf: { brezeln: view.village.pretzels, proMinute: view.village.perMinute, stand: new Date(view.village.at).toISOString() } } : {}) } };
+    return { status: 200, reply: { ok: true, open: view.open, ...(view.avatar ? { bild: view.avatar } : {}), ...(view.figure ? { figur: view.figure } : {}), ...(view.village ? { dorf: { brezeln: view.village.pretzels, proMinute: view.village.perMinute, stand: new Date(view.village.at).toISOString() } } : {}) } };
   }
 
   if (action === 'lob') {
@@ -123,9 +124,10 @@ export async function handleMailbox(action: MailboxAction, id: string, bodyText:
     let outcome: 'ok' | 'key' | 'none';
     if (action === 'melden') {
       const avatar = body.bild === undefined ? null : sanitizeAvatar(body.bild);
+      const figure = body.figur === undefined ? null : sanitizeFigure(body.figur);
       const village = body.dorf === undefined ? null : sanitizeVillage(body.dorf, Date.now());
-      if ((body.bild !== undefined && !avatar) || (body.dorf !== undefined && !village) || (!avatar && !village)) return fail(400, 'body');
-      outcome = await store.report(id, keyHash, owner, { avatar, village });
+      if ((body.bild !== undefined && !avatar) || (body.figur !== undefined && !figure) || (body.dorf !== undefined && !village) || (!avatar && !figure && !village)) return fail(400, 'body');
+      outcome = await store.report(id, keyHash, owner, { avatar, figure, village });
     } else {
       const ids = Array.isArray(body.lob) ? body.lob.filter((v): v is string => typeof v === 'string' && /^[0-9a-f]{16}$/.test(v)).slice(0, 20) : [];
       if (!ids.length) return fail(400, 'body');
