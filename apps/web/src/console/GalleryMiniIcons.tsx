@@ -1,12 +1,12 @@
 import { CommandCard, Hotbar } from '@brett-und-blatt/hud';
 import { createContainer, resolveHotbar, type Containers, type HudIcon, type HudSpec, type ItemDef } from '@brett-und-blatt/hud/light';
-import { KnsSection, paintedUrl } from '@brett-und-blatt/ui';
+import { KnsSection } from '@brett-und-blatt/ui';
 import { itemIconGroups, itemIconLabel, itemIconUrl, type ItemIconName } from '@brett-und-blatt/ui/farbig';
 import { useMemo, useState } from 'react';
 
 /*
- * Vergleich der Mini-Icons (#1912): Variante A (gezeichnete SVGs, #1910) neben Variante B (gemalte WebPs, #1911,
- * `icons/gemalt/mini-<kennung>.webp`) in 16/24/32/48 px auf hellem und dunklem Grund, dazu eine Leiste und eine
+ * Vergleich der Mini-Icons (#1912): Satz A (gezeichnete SVGs, #1910) neben Satz B (gemalte WebPs im Comic-Look, #1911,
+ * `icons/farbig-b/`) in 16/24/32/48 px auf hellem und dunklem Grund, dazu eine Leiste und eine
  * Befehlskarte je Variante. Fehlt B noch, steht ein neutraler Platzhalter da.
  */
 
@@ -14,9 +14,9 @@ const SIZES = [16, 24, 32, 48] as const;
 const GROUND = { hell: '#f4ead6', dunkel: '#262a33' } as const;
 type Ground = keyof typeof GROUND;
 
-/** Adresse der gemalten Fassung (Variante B) oder `undefined`, solange sie nicht gerendert ist. */
-function miniB(name: string): string | undefined {
-  return paintedUrl(`mini-${name}`);
+/** Adresse der gemalten Fassung (Satz B) in der passenden Größenstufe oder `undefined`. */
+function miniB(name: string, size: number): string | undefined {
+  return itemIconUrl(name, size, 'b-comic');
 }
 
 function Missing({ size }: { size: number }) {
@@ -49,8 +49,7 @@ function Strip({ ground, children, label }: { ground: Ground; children: React.Re
 
 function Row({ name }: { name: ItemIconName }) {
   const label = itemIconLabel(name) ?? name;
-  const a = itemIconUrl(name);
-  const b = miniB(name);
+  const a = itemIconUrl(name, undefined, 'a-aufkleber');
   return (
     <li style={{ display: 'grid', gridTemplateColumns: 'minmax(7rem, 9rem) 1fr', gap: 8, alignItems: 'center', padding: '6px 0' }}>
       <span>
@@ -64,7 +63,7 @@ function Row({ name }: { name: ItemIconName }) {
             <Strip key={`${v}${g}`} ground={g} label={`Variante ${v}, ${g}er Grund, ${label}`}>
               <b style={{ fontSize: '0.75em', width: '1rem' }}>{v}</b>
               {SIZES.map((s) => (
-                <Pic key={s} url={v === 'A' ? a : b} size={s} label={`${label}, Variante ${v}, ${s} Pixel`} />
+                <Pic key={s} url={v === 'A' ? a : miniB(name, s)} size={s} label={`${label}, Variante ${v}, ${s} Pixel`} />
               ))}
             </Strip>
           )),
@@ -79,7 +78,7 @@ const COMMANDS: readonly ItemIconName[] = ['befehl-sammeln', 'befehl-bringen', '
 
 function iconOf(variant: 'A' | 'B', name: ItemIconName): HudIcon {
   if (variant === 'A') return { kind: 'item', name };
-  const url = miniB(name);
+  const url = miniB(name, 96);
   return url ? { kind: 'image', src: url } : { kind: 'glyph', name: 'fragezeichen' };
 }
 
@@ -110,7 +109,7 @@ function Examples({ variant }: { variant: 'A' | 'B' }) {
   const slots = resolveHotbar(spec.hotbars[0]!, containers, spec.items, spec.actions);
   const [selected, setSelected] = useState(0);
   const [command, setCommand] = useState<string>(COMMANDS[0]!);
-  const missing = variant === 'B' && !EXAMPLE.every((n) => miniB(n));
+  const missing = variant === 'B' && !EXAMPLE.every((n) => miniB(n, 96));
   return (
     <div style={{ marginBottom: 16 }}>
       <h4 style={{ margin: '4px 0' }}>

@@ -25,6 +25,7 @@ import {
   type MusicTrack,
   inPlaylist,
 } from '@brett-und-blatt/ui';
+import { ITEM_ICON_SETS, itemIconUrl, useItemIconSet, type ItemIconSet } from '@brett-und-blatt/ui/farbig';
 import { useEffect, useState } from 'react';
 import { ConsolePieceSets } from './ConsolePieceSets';
 import { ConsolePush } from './ConsolePush';
@@ -188,7 +189,24 @@ function MusicCategory() {
   );
 }
 
+const ICON_PREVIEW = ['holz', 'apfel', 'hammer', 'herz'] as const;
+
+/** Vorschau eines Symbolsatzes: vier Beispiele in 24 px. */
+function IconSetPreview({ set }: { set: ItemIconSet }) {
+  return (
+    <span className="kns-options-table">
+      <span aria-hidden="true" style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+        {ICON_PREVIEW.map((name) => (
+          <img key={name} src={itemIconUrl(name, 24, set)} alt="" width={24} height={24} draggable={false} />
+        ))}
+      </span>
+      {t(`look.icons.${set}` as MessageKey)}
+    </span>
+  );
+}
+
 function LookCategory() {
+  const [iconSet, setIconSet] = useItemIconSet();
   const look = useChosenLook();
   const table = useChosenTable();
   const room = useChosenRoom();
@@ -237,6 +255,16 @@ function LookCategory() {
             choices={ROOM_SCENES.map((id) => ({ value: id, label: t(`look.room.${id}` as MessageKey) }))}
           />
         )}
+      </KnsSection>
+      <KnsSection title={t('look.icons.title')}>
+        <KnsChoiceRow<ItemIconSet>
+          label={t('look.icons.title')}
+          hint={t('look.icons.hint')}
+          value={iconSet}
+          onChange={setIconSet}
+          mode="dialog"
+          choices={(Object.keys(ITEM_ICON_SETS) as ItemIconSet[]).map((id) => ({ value: id, label: <IconSetPreview set={id} /> }))}
+        />
       </KnsSection>
       {GAME_SERVER && (
         <KnsSection title={t('console.tab.online')}>

@@ -1,6 +1,6 @@
 /** Farbige Mini-Icons, Variante A (#1910): alle 68 Motive aus #1909, sauberes SVG im 32er-Raster, klein genug. */
 import { describe, expect, it } from 'vitest';
-import { ITEM_ICONS, hasItemIcon, itemIconLabel, itemIconUrl } from '../packages/ui/src/icons/farbig';
+import { DEFAULT_ITEM_ICON_SET, ITEM_ICONS, getItemIconSet, hasItemIcon, isItemIconSet, itemIconLabel, itemIconTier, itemIconUrl } from '../packages/ui/src/icons/farbig';
 
 type Fs = { readdirSync(path: URL): string[]; readFileSync(path: URL, enc: 'utf8'): string; statSync(path: URL): { size: number } };
 const { readdirSync, readFileSync, statSync } = (globalThis as unknown as { process: { getBuiltinModule(name: 'node:fs'): Fs } }).process.getBuiltinModule('node:fs');
@@ -49,4 +49,37 @@ describe('farbige Mini-Icons (#1910)', () => {
       expect(svg.replace('http://www.w3.org/2000/svg', '')).not.toMatch(/https?:|data:/);
     });
   }
+});
+
+describe('Symbolsätze (#1909)', () => {
+  const BILDER = new URL('../packages/ui/src/icons/farbig-b/', import.meta.url);
+  const STUFEN = ['k16', 'k32', 'k96'] as const;
+
+  it('Stufe richtet sich nach der Anzeigegröße', () => {
+    expect([undefined, 12, 16, 20, 24, 40, 48, 128].map((s) => itemIconTier(s))).toEqual(['k96', 'k16', 'k16', 'k16', 'k32', 'k32', 'k96', 'k96']);
+  });
+
+  it('beide Sätze liefern für jedes Motiv eine Adresse, der Satz B in jeder Stufe', () => {
+    for (const name of MOTIVE) {
+      expect(itemIconUrl(name, undefined, 'a-aufkleber'), name).toMatch(/\.svg/);
+      for (const size of [16, 32, 96]) expect(itemIconUrl(name, size, 'b-comic'), `${name} ${size}`).toMatch(/\.webp/);
+    }
+    expect(itemIconUrl('gibt-es-nicht', 32, 'b-comic')).toBeUndefined();
+  });
+
+  it('Satz B: je Stufe genau die 68 Motive, jede Datei klein', () => {
+    for (const stufe of STUFEN) {
+      const dir = new URL(`${stufe}/`, BILDER);
+      const dateien = readdirSync(dir).filter((f) => f.endsWith('.webp')).map((f) => f.slice(0, -5)).sort();
+      expect(dateien, stufe).toEqual([...MOTIVE].sort());
+      for (const name of MOTIVE) expect(statSync(new URL(`${name}.webp`, dir)).size, `${stufe}/${name}`).toBeLessThan(20 * 1024);
+    }
+  });
+
+  it('unbekannte Sätze fallen auf den Standard zurück', () => {
+    expect(isItemIconSet('b-comic')).toBe(true);
+    expect(isItemIconSet('x')).toBe(false);
+    expect(getItemIconSet()).toBe(DEFAULT_ITEM_ICON_SET);
+    expect(DEFAULT_ITEM_ICON_SET).toBe('a-aufkleber');
+  });
 });
