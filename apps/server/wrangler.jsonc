@@ -28,7 +28,9 @@
       { "name": "FRIENDS", "class_name": "FriendBoard" },
       { "name": "REDEEMS", "class_name": "RedeemLedger" },
       // Partys (#1875): dauerhafte Kreise mit Sprachvermittlung.
-      { "name": "PARTIES", "class_name": "PartyRoom" }
+      { "name": "PARTIES", "class_name": "PartyRoom" },
+      // Welt-Plätze eines Passes (#1850): nur mit Schalter `welten-speichern` (FREIGABEN), sonst bleibt er leer.
+      { "name": "WORLD_VAULTS", "class_name": "WorldVault" }
     ]
   },
   // Geteilte Anki-Pakete mit Medien (#101, L7): verschlüsselte Bytes, Rechtsraum EU (nachträglich nicht änderbar).
@@ -60,7 +62,8 @@
     { "tag": "v16", "new_sqlite_classes": ["FriendBoard"] },
     // Backzeit-Gutscheine aus den Hausaufträgen: eingelöste Kennungen (docs/spiele/hausauftraege-backzeit.md).
     { "tag": "v17", "new_sqlite_classes": ["RedeemLedger"] },
-    { "tag": "v18", "new_sqlite_classes": ["PartyRoom"] }
+    { "tag": "v18", "new_sqlite_classes": ["PartyRoom"] },
+    { "tag": "v19", "new_sqlite_classes": ["WorldVault"] }
   ],
   "vars": {
     // Von diesen Seiten aus dürfen Räume erstellt und betreten werden – nur die echten Adressen (#322).

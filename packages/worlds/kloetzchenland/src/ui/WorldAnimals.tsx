@@ -1,10 +1,8 @@
 import { DEFAULT_FIGURE, type FigureSpec } from '@brett-und-blatt/engine';
 import { buildFigure3d, type Figure3d, type Figure3dQuality } from '@brett-und-blatt/figur3d';
 import {
-  VOXEL_MAX_Y,
   createFigureAnimState,
   figureAnimToMix,
-  getVoxelBlockDef,
   stepFigureAnim,
   type FigureAnimState,
   type VoxelWorldGrid,
@@ -13,7 +11,8 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { Group, Vector3 } from 'three';
 import type { AvatarPoseRefState } from '@brett-und-blatt/welt3d';
-import { AnimalWorld, hashText, type SurfaceAt } from '../tiere';
+import { AnimalWorld, hashText, planVisibleAnimals, surfaceFromGrid, type SurfaceAt } from '../tiere';
+import type { LifeShared } from '../leben';
 
 /*
  * Zeichnet die Tiere aus `tiere.ts` (#1689) mit den Passtieren aus figur3d. Die Logik (wo, wann, wohin)
@@ -29,26 +28,11 @@ interface Visual {
   group: Group;
   figure: Figure3d;
   anim: FigureAnimState;
+  sleepMs?: number;
 }
 
-/** Oberfläche einer Spalte: oberster fester Block mit freien Blöcken darüber; Wasser und ungeladene Chunks zählen nicht. */
-export function surfaceFromGrid(grid: VoxelWorldGrid): SurfaceAt {
-  return (x, z) => {
-    const wx = Math.floor(x);
-    const wz = Math.floor(z);
-    if (!grid.isInsideWorld(wx, 2, wz)) return null;
-    if (!grid.hasChunk([Math.floor(wx / 16), 0, Math.floor(wz / 16)])) return null;
-    for (let y = VOXEL_MAX_Y - 2; y >= 1; y -= 1) {
-      const def = getVoxelBlockDef(grid.getBlock(wx, y, wz));
-      if (def.solid) {
-        const above = getVoxelBlockDef(grid.getBlock(wx, y + 1, wz));
-        const above2 = getVoxelBlockDef(grid.getBlock(wx, y + 2, wz));
-        return !above.solid && !above2.solid && !above.liquid ? y + 1 : null;
-      }
-    }
-    return null;
-  };
-}
+/** Oberfläche einer Spalte (seit 3.G in `tiere.ts`, mit Zäunen als Sperre); hier nur weitergereicht. */
+export { surfaceFromGrid };
 
 function specFor(kind: string): FigureSpec {
   return { ...DEFAULT_FIGURE, pet: { ...DEFAULT_FIGURE.pet, kind } };
@@ -58,10 +42,13 @@ export function WorldAnimals({
   gridRef,
   playerPoseRef,
   quality,
+  life,
 }: {
   gridRef: RefObject<VoxelWorldGrid>;
   playerPoseRef: RefObject<AvatarPoseRefState>;
   quality: Figure3dQuality;
+  /** Zähmen, Folgen, Schlafen (3.G, #1846); ohne nur wilde Tiere wie bisher. */
+  life?: LifeShared | null;
 }) {
   const holder = useRef<Group>(null);
   const worldRef = useRef<AnimalWorld | null>(null);
@@ -106,10 +93,20 @@ export function WorldAnimals({
       sinceSync.current = 0;
       world.sync(Math.floor(pos[0] / 16), Math.floor(pos[2] / 16), surface);
     }
-    world.step(dt, surface);
+    const night = life?.night() ?? false;
+    const tameState = life?.taming ? life.state() : undefined;
+    const tamedIds = new Set(Object.keys(tameState?.tamed ?? {}));
+    world.step(dt, surface, { night, skip: tamedIds });
+    let shown = world.list();
+    if (life?.taming) {
+      life.herd.sync(tameState, surface);
+      life.herd.step(dt, surface, tameState, { night, ownerPos: life.ownerPos });
+      shown = planVisibleAnimals(world.list(), life.herd.list(), { x: pos[0], z: pos[2] });
+      life.visible = shown;
+    } else if (life) life.visible = shown;
 
     const live = new Set<string>();
-    for (const a of world.list()) {
+    for (const a of shown) {
       live.add(a.id);
       let v = visuals.current.get(a.id);
       if (!v) {
@@ -129,6 +126,13 @@ export function WorldAnimals({
       v.group.position.set(a.x, a.y, a.z);
       v.group.rotation.y = a.yaw;
       v.anim = stepFigureAnim(v.anim, { vel: [a.vx, 0, a.vz], grounded: true, action: null }, dt * 1000);
+      if (a.sleeping) {
+        // Nachts schlafen (3.G): eigener Clip, solange das Tier ruht.
+        v.sleepMs = (v.sleepMs ?? 0) + dt * 1000;
+        v.figure.pose('schlafen', v.sleepMs);
+        continue;
+      }
+      v.sleepMs = 0;
       const mix = figureAnimToMix(v.anim);
       v.figure.pose(mix.clipId, mix.ms, {
         ...(mix.from ? { from: mix.from } : {}),
@@ -142,6 +146,7 @@ export function WorldAnimals({
       visuals.current.delete(id);
     }
     (window as unknown as { __kloetzchenTiere?: number }).__kloetzchenTiere = visuals.current.size;
+    (window as unknown as { __kloetzchenZahm?: number }).__kloetzchenZahm = shown.filter((a) => tamedIds.has(a.id)).length;
   });
 
   return <group ref={holder} name="kzl-tiere" />;

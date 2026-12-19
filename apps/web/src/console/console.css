@@ -4489,6 +4489,33 @@
   font-weight: 700;
 }
 
+/* Welt-Plätze in Klötzchenland (#1850): schwebendes Fenster links oben, nur mit Schalter `welten-speichern`. */
+.bub-world-plaetze {
+  position: fixed;
+  left: 0.75rem;
+  top: 4.5rem;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  max-width: min(24rem, calc(100vw - 1.5rem));
+}
+.bub-world-plaetze-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.bub-world-plaetze-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 /* Rätsel und Schlösser im Quest-Buch (#1770) */
 :root[data-shell='console'] .kns-riddle,
 :root[data-shell='console'] .kns-riddle-editor {

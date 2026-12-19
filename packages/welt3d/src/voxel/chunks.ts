@@ -2,6 +2,8 @@ import { CHUNK_SIZE, CHUNK_VOLUME, type ChunkCoord, type ChunkData } from '../li
 import type { BlockAtlasTileId } from './atlas';
 import { hashVoxelSeed } from './generators';
 import { terrainForSeed } from './terrain';
+import { gen2Column, type Gen2Column, type VoxelGeneratorVersion } from './biome';
+import { applyStrukturen, strukturBedeckt } from './strukturen';
 
 /*
  * Voxel-Chunk-Verwaltung & deterministischer Seed-Terrain-Generator (#1611, W8 #1620).
@@ -66,11 +68,39 @@ export const BLOCK_BAND_WEST = 35; // -X
 export const BLOCK_BAND_SUED = 36; // +Z
 export const BLOCK_BAND_NORD = 37; // -Z
 export const BLOCK_LEITER = 38;
+/** Werkbank (Welten-Ausbau 3.D, #1841): Station für Werkzeug-Rezepte und Reparatur. */
+export const BLOCK_WERKBANK = 39;
+/** Leuchtblöcke (Welten-Ausbau 3.A, #1842): Leuchtstein (Licht 15) und Glühpilz (Licht 8). */
+export const BLOCK_LEUCHTSTEIN = 40;
+export const BLOCK_GLUEHPILZ = 41;
+/** Blockformen (Welten-Ausbau 3.C, #1843): je Form und Material eine Kennung, Ausrichtung und Zustand im `meta`. */
+export const BLOCK_HALBSTUFE_PLANKEN = 42;
+export const BLOCK_TREPPE_PLANKEN = 43;
+export const BLOCK_HALBSTUFE_PFLASTER = 44;
+export const BLOCK_TREPPE_PFLASTER = 45;
+export const BLOCK_HALBSTUFE_DUNKELHOLZ = 46;
+export const BLOCK_TREPPE_DUNKELHOLZ = 47;
+export const BLOCK_HALBSTUFE_BACKSTEIN = 48;
+export const BLOCK_TREPPE_BACKSTEIN = 49;
+export const BLOCK_ZAUN_HOLZ = 50;
+export const BLOCK_ZAUNTOR_HOLZ = 51;
+export const BLOCK_TUER_HOLZ = 52;
+export const BLOCK_FALLTUER_HOLZ = 53;
+/** Kiste (Welten-Ausbau 3.C, #1843): ganzer Block mit Inhalt (9 Plätze), den die Welt in einer eigenen Liste hält; kein Zustand im `meta`. */
+export const BLOCK_KISTE = 54;
+/** Kaktus (Welten-Ausbau 3.F, #1847): wächst in der Wüste der Generator-Version 2; tut niemandem weh. */
+export const BLOCK_KAKTUS = 55;
 
 /** Block-Kennung (0 = Luft); gültig sind die Einträge von `VOXEL_BLOCK_DEFS`. */
 export type VoxelBlockId = number;
 
 export type VoxelFaceDir = 0 | 1 | 2 | 3 | 4 | 5; // +X, -X, +Y, -Y, +Z, -Z
+
+/**
+ * Form eines Blocks (#1843): `cube` ist der ganze Würfel (Standard). Die übrigen bestehen aus Teilquadern (`shapes.ts`),
+ * laufen im Mesher durch einen eigenen Durchgang und zählen als nicht undurchsichtig (Licht geht hindurch).
+ */
+export type VoxelShape = 'cube' | 'slab' | 'stairs' | 'fence' | 'gate' | 'door' | 'trapdoor';
 
 export interface VoxelBlockDef {
   id: VoxelBlockId;
@@ -91,6 +121,17 @@ export interface VoxelBlockDef {
   surface?: VoxelSurface;
   /** Kletterbar (Leiter): wer seitlich davor steht und nach vorn steuert, steigt hoch. */
   climbable?: boolean;
+  /** Eigenes Licht 0..15 (Laterne 14, Leuchtstein 15); Rechnung in `light.ts` (#1842). */
+  emits?: number;
+  /**
+   * Licht geht hindurch, mit dieser zusätzlichen Dämpfung je Block (0 = klar wie Luft). Nicht undurchsichtige Blöcke
+   * (Glas, Wasser) lassen Licht immer durch; bei undurchsichtigen (Laub) schaltet erst `lightPass` das Durchlassen ein.
+   */
+  lightPass?: number;
+  /** Form (#1843); fehlt = ganzer Würfel. */
+  shape?: VoxelShape;
+  /** Behälterblock (Kiste, #1843): „Benutzen“ öffnet ein Fenster mit Inhalt, den die Welt außerhalb der Chunks hält. */
+  container?: true;
 }
 
 /** Eigenschaften einer Blockoberfläche: Eis `friction`, Pilz `bounce`, Förderband `conveyor`. */
@@ -219,6 +260,7 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
     liquid: true,
     opaque: false,
     placeable: true,
+    lightPass: 1,
   },
   {
     id: BLOCK_LEAF,
@@ -231,6 +273,7 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
     liquid: false,
     opaque: true,
     placeable: true,
+    lightPass: 1,
   },
   {
     id: BLOCK_SAND,
@@ -332,6 +375,7 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
     liquid: false,
     opaque: true,
     placeable: false,
+    emits: 14,
   },
   {
     // Wegweiser im Dorf (#1640): Schild auf einem Pfosten am Platz, nicht baubar.
@@ -608,7 +652,104 @@ export const VOXEL_BLOCK_DEFS: readonly VoxelBlockDef[] = [
     placeable: true,
     climbable: true,
   },
+  {
+    // Werkbank (#1841): Tischplatte vom Spieltisch, Seiten aus Dunkelholz, damit man beide unterscheidet. Baubar und abbaubar.
+    id: BLOCK_WERKBANK,
+    key: 'werkbank',
+    name: 'Werkbank',
+    tile: 'dunkelholz',
+    topTile: 'tisch',
+    sideTile: 'dunkelholz',
+    bottomTile: 'planken',
+    tint: [1, 1, 1],
+    handColor: '#7a5230',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+  },
+  {
+    // Leuchtstein (#1842): hellste Lichtquelle. Bis eigene Kacheln da sind, warm getönter Marmor.
+    id: BLOCK_LEUCHTSTEIN,
+    key: 'leuchtstein',
+    name: 'Leuchtstein',
+    tile: 'marmor',
+    tint: [1, 0.9, 0.52],
+    handColor: '#f4d35e',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+    emits: 15,
+  },
+  {
+    // Glühpilz (#1842): sanftes Licht für Höhlen, kein Sprungpilz (keine Federung). Bis eigene Kacheln da sind, bläulich getönter Pilz.
+    id: BLOCK_GLUEHPILZ,
+    key: 'gluehpilz',
+    name: 'Glühpilz',
+    tile: 'pilz',
+    tint: [0.62, 0.86, 1],
+    handColor: '#8fd3f4',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+    emits: 8,
+  },
+  ...shapeBlockDefs(),
+  {
+    // Kiste (#1843): ganzer Block mit der vorhandenen Kachel „dunkelholz“ (keine neuen Bilder), dunkler getönt als der Dunkelholzblock.
+    id: BLOCK_KISTE,
+    key: 'kiste',
+    name: 'Kiste',
+    tile: 'dunkelholz',
+    tint: [0.86, 0.72, 0.58],
+    handColor: '#7a5230',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+    container: true,
+  },
+  {
+    // Kaktus (#1847): Wüstenpflanze, ganzer Block mit der vorhandenen Kachel „moos“ (grün getönt, keine neuen Bilder).
+    id: BLOCK_KAKTUS,
+    key: 'kaktus',
+    name: 'Kaktus',
+    tile: 'moos',
+    tint: [0.62, 0.95, 0.55],
+    topTint: [0.78, 1, 0.66],
+    handColor: '#5f9e4a',
+    solid: true,
+    liquid: false,
+    opaque: true,
+    placeable: true,
+  },
 ];
+
+/**
+ * Formblöcke (#1843), Kennungen 42–53. Bis eigene Kacheln da sind, tragen sie die Kacheln ihres Materials (Planken,
+ * Pflaster, Dunkelholz, Backstein); Tür und Falltür sind dunkler getönte Planken.
+ */
+function shapeBlockDefs(): VoxelBlockDef[] {
+  const base = { liquid: false, opaque: false, solid: true, placeable: true } as const;
+  const materials = [
+    { key: 'planken', name: 'Planken', tile: 'planken', handColor: '#c28f58', slab: BLOCK_HALBSTUFE_PLANKEN, stairs: BLOCK_TREPPE_PLANKEN },
+    { key: 'pflaster', name: 'Pflaster', tile: 'pflaster', handColor: '#9d978e', slab: BLOCK_HALBSTUFE_PFLASTER, stairs: BLOCK_TREPPE_PFLASTER },
+    { key: 'dunkelholz', name: 'Dunkelholz', tile: 'dunkelholz', handColor: '#5a3a22', slab: BLOCK_HALBSTUFE_DUNKELHOLZ, stairs: BLOCK_TREPPE_DUNKELHOLZ },
+    { key: 'backstein', name: 'Backstein', tile: 'backstein', handColor: '#a8503a', slab: BLOCK_HALBSTUFE_BACKSTEIN, stairs: BLOCK_TREPPE_BACKSTEIN },
+  ] as const;
+  const out: VoxelBlockDef[] = [];
+  for (const m of materials) {
+    out.push({ ...base, id: m.slab, key: `halbstufe-${m.key}`, name: `Halbstufe ${m.name}`, tile: m.tile, tint: [1, 1, 1], handColor: m.handColor, shape: 'slab' });
+    out.push({ ...base, id: m.stairs, key: `treppe-${m.key}`, name: `Treppe ${m.name}`, tile: m.tile, tint: [1, 1, 1], handColor: m.handColor, shape: 'stairs' });
+  }
+  out.push({ ...base, id: BLOCK_ZAUN_HOLZ, key: 'zaun-holz', name: 'Zaun', tile: 'planken', tint: [0.92, 0.86, 0.78], handColor: '#b3824e', shape: 'fence' });
+  out.push({ ...base, id: BLOCK_ZAUNTOR_HOLZ, key: 'zauntor-holz', name: 'Zauntor', tile: 'planken', tint: [0.92, 0.86, 0.78], handColor: '#a8784a', shape: 'gate' });
+  out.push({ ...base, id: BLOCK_TUER_HOLZ, key: 'tuer-holz', name: 'Tür', tile: 'planken', tint: [0.78, 0.64, 0.5], handColor: '#8f6640', shape: 'door' });
+  out.push({ ...base, id: BLOCK_FALLTUER_HOLZ, key: 'falltuer-holz', name: 'Falltür', tile: 'planken', tint: [0.84, 0.7, 0.56], handColor: '#9a6e44', shape: 'trapdoor' });
+  return out.sort((a, b) => a.id - b.id);
+}
 
 
 /**
@@ -767,8 +908,11 @@ export function nearestTableSite(x: number, z: number, radius = 2.6): number | n
 
 export const PLACEABLE_VOXEL_BLOCKS: readonly VoxelBlockDef[] = VOXEL_BLOCK_DEFS.filter((b) => b.placeable);
 
-/** Kompaktes Chunk-Delta `[cx, cy, cz, idx, blockType]` für WorldNet & Persistenz. */
-export type VoxelDeltaTuple = readonly [number, number, number, number, number];
+/**
+ * Kompaktes Chunk-Delta `[cx, cy, cz, idx, blockType]` für WorldNet & Persistenz, optional mit Zustand `meta` (0..255,
+ * z. B. Tür offen, Treppe gedreht). Ein 5er-Tupel bedeutet `meta = 0`.
+ */
+export type VoxelDeltaTuple = readonly [number, number, number, number, number, number?];
 
 export interface VoxelWorldBounds {
   minCx: number;
@@ -897,6 +1041,11 @@ function hashInt3(x: number, y: number, z: number, seedHash: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
+/** Deterministischer Hash einer Spalte in `[0, 1)` (für Biome, Strukturen und Bepflanzung). */
+export function voxelHash2D(x: number, z: number, seedHash: number): number {
+  return hashInt2(x, z, seedHash);
+}
+
 const fade = (t: number): number => t * t * t * (t * (t * 6 - 15) + 10);
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
@@ -950,14 +1099,19 @@ export function voxelNoise3D(x: number, y: number, z: number, seedHash: number):
   return lerp(lerp(x00, x10, fy), lerp(x01, x11, fy), fz);
 }
 
-/** Oberflächenhöhe der Spalten `(wx, wz)` in Blockkoordinaten. */
+/** Ungerundete Grundhöhe (Hügel und Seen) ohne Startlichtung; Grundlage beider Generator-Versionen. */
+export function terrainBaseHeight(wx: number, wz: number, seedHash: number): number {
+  const baseNoise = voxelFbm2D(wx * 0.055, wz * 0.055, seedHash, 3);
+  const lakeDip = voxelNoise2D((wx - 2) * 0.09, (wz + 12) * 0.09, seedHash ^ 0x51a7);
+  return 5 + baseNoise * 10 - (lakeDip < 0.28 ? (0.28 - lakeDip) * 14 : 0);
+}
+
+/** Oberflächenhöhe der Spalten `(wx, wz)` in Blockkoordinaten (Generator-Version 1, bleibt unverändert). */
 export function terrainColumnHeight(wx: number, wz: number, seedHash: number): number {
   const dxSpawn = wx - 8;
   const dzSpawn = wz - 8;
   const spawnDist = Math.hypot(dxSpawn, dzSpawn);
-  const baseNoise = voxelFbm2D(wx * 0.055, wz * 0.055, seedHash, 3);
-  const lakeDip = voxelNoise2D((wx - 2) * 0.09, (wz + 12) * 0.09, seedHash ^ 0x51a7);
-  let h = 5 + baseNoise * 10 - (lakeDip < 0.28 ? (0.28 - lakeDip) * 14 : 0);
+  let h = terrainBaseHeight(wx, wz, seedHash);
   // Sanfte Startlichtung bei (8, 8) über dem Wasserspiegel garantieren
   if (spawnDist < 5.5) {
     const flatten = 1 - spawnDist / 5.5;
@@ -996,7 +1150,7 @@ export function generateVoxelChunk(
   coord: ChunkCoord,
   seed: string | number = 'kloetzchenland',
   bounds: VoxelWorldBounds = DEFAULT_VOXEL_WORLD_BOUNDS,
-  options: { playground?: boolean } = {},
+  options: { playground?: boolean; gen?: VoxelGeneratorVersion } = {},
 ): ChunkData {
   const fixed = terrainForSeed(seed);
   if (fixed) return fixed.generate(coord);
@@ -1006,8 +1160,11 @@ export function generateVoxelChunk(
   const baseX = cx * CHUNK_SIZE;
   const baseY = cy * CHUNK_SIZE;
   const baseZ = cz * CHUNK_SIZE;
+  const gen2 = options.gen === 2;
 
-  for (let lz = 0; lz < CHUNK_SIZE; lz += 1) {
+  // Generator-Version 2 (3.F): Biome und Bepflanzung; Version 1 läuft unverändert weiter (gespeicherte Welten).
+  if (gen2) fillTerrainGen2(blocks, baseX, baseY, baseZ, seedHash, bounds);
+  else for (let lz = 0; lz < CHUNK_SIZE; lz += 1) {
     const wz = baseZ + lz;
     for (let lx = 0; lx < CHUNK_SIZE; lx += 1) {
       const wx = baseX + lx;
@@ -1051,7 +1208,7 @@ export function generateVoxelChunk(
   }
 
   // Bäume (Stamm + 3×3-Krone), auch über Chunk-Grenzen hinweg
-  for (let tz = baseZ - 2; tz <= baseZ + CHUNK_SIZE + 1; tz += 1) {
+  if (!gen2) for (let tz = baseZ - 2; tz <= baseZ + CHUNK_SIZE + 1; tz += 1) {
     for (let tx = baseX - 2; tx <= baseX + CHUNK_SIZE + 1; tx += 1) {
       const groundY = treeCrownAt(tx, tz, seedHash, bounds);
       if (groundY === null) continue;
@@ -1173,9 +1330,213 @@ export function generateVoxelChunk(
     put(ground + 3, BLOCK_AIR);
   }
 
+  // Strukturen (3.F): erst hinter dem Startbereich, je Region höchstens eine
+  if (gen2) applyStrukturen(blocks, baseX, baseY, baseZ, seedHash);
+
   if (options.playground !== false) applyPlayground(blocks, baseX, baseY, baseZ, seedHash);
 
   return { coord, blocks, revision: 1 };
+}
+
+/**
+ * Bäume je Biom der Version 2: Gitter und Wurf wie Version 1, Dichte und Form nach Biom. `known` liefert Höhe und
+ * Oberflächenbiom schon gerechneter Spalten (eigener Chunk), sonst wird die Spalte neu gerechnet.
+ */
+function treeAtGen2(
+  wx: number,
+  wz: number,
+  seedHash: number,
+  bounds: VoxelWorldBounds,
+  known?: (wx: number, wz: number) => Gen2Column | null,
+): { ground: number; tanne: boolean } | null {
+  if (Math.hypot(wx - 8, wz - 8) < 4.5) return null;
+  if (
+    wx <= bounds.minCx * CHUNK_SIZE + 1 ||
+    wx >= (bounds.maxCx + 1) * CHUNK_SIZE - 2 ||
+    wz <= bounds.minCz * CHUNK_SIZE + 1 ||
+    wz >= (bounds.maxCz + 1) * CHUNK_SIZE - 2
+  ) {
+    return null;
+  }
+  if (((wx % 4) + 4) % 4 !== 1 || ((wz % 4) + 4) % 4 !== 2) return null;
+  const roll = hashInt2(wx, wz, seedHash ^ 0x7e31);
+  if (roll < 0.14) return null; // dichtester Wald; alle anderen Biome verlangen mehr
+  const col = known?.(wx, wz) ?? gen2Column(wx, wz, seedHash, TREE_COLUMN);
+  const biome = col.surface;
+  const need = biome === 'wiese' ? 0.56 : biome === 'wald' ? 0.14 : biome === 'schnee' ? 0.42 : biome === 'sumpf' ? 0.72 : 2;
+  if (roll < need) return null;
+  const h = col.height;
+  if (h <= VOXEL_WATER_LEVEL + 1 || h >= (biome === 'wiese' ? 18 : 24)) return null;
+  if (biome !== 'wiese' && strukturBedeckt(wx, wz, seedHash, 2)) return null;
+  if (biome === 'wiese' && Math.hypot(wx, wz) > 46 && strukturBedeckt(wx, wz, seedHash, 2)) return null;
+  const tanne = biome === 'schnee' || (biome === 'wald' && hashInt2(wx, wz, seedHash ^ 0x7a22e) < 0.45);
+  return { ground: h, tanne };
+}
+
+const TREE_COLUMN: Gen2Column = { height: 0, biome: 'wiese', surface: 'wiese', mix: { wiese: 1, wald: 0, wueste: 0, schnee: 0, sumpf: 0 } };
+const FILL_COLUMN: Gen2Column = { height: 0, biome: 'wiese', surface: 'wiese', mix: { wiese: 1, wald: 0, wueste: 0, schnee: 0, sumpf: 0 } };
+
+const BIOME_CODES = ['wiese', 'wald', 'wueste', 'schnee', 'sumpf'] as const;
+
+/** Spalten eines Chunk-Turms (Höhe, Oberflächenbiom): beide Chunks übereinander teilen sie (Streaming erzeugt sie nacheinander). */
+interface Gen2Columns {
+  height: Int16Array;
+  biome: Uint8Array;
+  /** Bäume mit Stamm im Chunk oder bis 2 Blöcke daneben (Kronen reichen über die Grenze). */
+  trees: { x: number; z: number; ground: number; tanne: boolean }[];
+}
+const gen2ColumnCache = new Map<string, Gen2Columns>();
+
+function gen2ColumnsOf(baseX: number, baseZ: number, seedHash: number, bounds: VoxelWorldBounds): Gen2Columns {
+  const key = `${seedHash}:${baseX},${baseZ}:${bounds.minCx},${bounds.maxCx},${bounds.minCz},${bounds.maxCz}`;
+  const have = gen2ColumnCache.get(key);
+  if (have) return have;
+  const out: Gen2Columns = { height: new Int16Array(CHUNK_SIZE * CHUNK_SIZE), biome: new Uint8Array(CHUNK_SIZE * CHUNK_SIZE), trees: [] };
+  const col = FILL_COLUMN;
+  for (let lz = 0; lz < CHUNK_SIZE; lz += 1) {
+    for (let lx = 0; lx < CHUNK_SIZE; lx += 1) {
+      gen2Column(baseX + lx, baseZ + lz, seedHash, col);
+      out.height[lz * CHUNK_SIZE + lx] = col.height;
+      out.biome[lz * CHUNK_SIZE + lx] = BIOME_CODES.indexOf(col.surface);
+    }
+  }
+  const known = (wx: number, wz: number): Gen2Column | null => {
+    const lx = wx - baseX;
+    const lz = wz - baseZ;
+    if (lx < 0 || lx >= CHUNK_SIZE || lz < 0 || lz >= CHUNK_SIZE) return null;
+    TREE_COLUMN.height = out.height[lz * CHUNK_SIZE + lx]!;
+    TREE_COLUMN.surface = BIOME_CODES[out.biome[lz * CHUNK_SIZE + lx]!]!;
+    return TREE_COLUMN;
+  };
+  for (let tz = baseZ - 2; tz <= baseZ + CHUNK_SIZE + 1; tz += 1) {
+    for (let tx = baseX - 2; tx <= baseX + CHUNK_SIZE + 1; tx += 1) {
+      const tree = treeAtGen2(tx, tz, seedHash, bounds, known);
+      if (tree) out.trees.push({ x: tx, z: tz, ...tree });
+    }
+  }
+  if (gen2ColumnCache.size >= 96) {
+    const first = gen2ColumnCache.keys().next().value;
+    if (first !== undefined) gen2ColumnCache.delete(first);
+  }
+  gen2ColumnCache.set(key, out);
+  return out;
+}
+
+/** Gelände, Pflanzen und Bäume der Version 2 in einen Chunk; im Startbereich genau wie Version 1. */
+function fillTerrainGen2(blocks: Uint8Array, baseX: number, baseY: number, baseZ: number, seedHash: number, bounds: VoxelWorldBounds): void {
+  const columns = gen2ColumnsOf(baseX, baseZ, seedHash, bounds);
+  // Höhlen und Erz wie Version 1, aber schneller: eine Rauschgitter-Zelle, deren acht Ecken alle unter der Schwelle liegen,
+  // kann nirgends darüber liegen (die Interpolation bleibt zwischen den Ecken) – dann entfällt das teure 3D-Rauschen.
+  const lattice = (freqXZ: number, freqY: number, seed: number, limit: number) => {
+    const x0 = Math.floor(baseX * freqXZ);
+    const y0 = Math.floor(baseY * freqY);
+    const z0 = Math.floor(baseZ * freqXZ);
+    const nx = Math.floor((baseX + CHUNK_SIZE - 1) * freqXZ) - x0 + 1;
+    const ny = Math.floor((baseY + CHUNK_SIZE - 1) * freqY) - y0 + 1;
+    const nz = Math.floor((baseZ + CHUNK_SIZE - 1) * freqXZ) - z0 + 1;
+    const max = new Float64Array(nx * ny * nz).fill(-1);
+    return (wx: number, wy: number, wz: number): boolean => {
+      const x = wx * freqXZ;
+      const y = wy * freqY;
+      const z = wz * freqXZ;
+      const ix = Math.floor(x);
+      const iy = Math.floor(y);
+      const iz = Math.floor(z);
+      const i = ((ix - x0) * ny + (iy - y0)) * nz + (iz - z0);
+      let m = max[i]!;
+      if (m < 0) {
+        m = 0;
+        for (let k = 0; k < 8; k += 1) m = Math.max(m, hashInt3(ix + (k & 1), iy + ((k >> 1) & 1), iz + ((k >> 2) & 1), seed));
+        max[i] = m;
+      }
+      return m >= limit - 1e-9 && voxelNoise3D(x, y, z, seed) > limit;
+    };
+  };
+  const isCaveAt = lattice(0.14, 0.17, seedHash ^ 0xcafe, 0.72);
+  const isOreAt = lattice(0.31, 0.37, seedHash ^ 0x0e2, 0.9);
+  const put = (wx: number, wy: number, wz: number, id: VoxelBlockId, onlyAir = false) => {
+    if (wx < baseX || wx >= baseX + CHUNK_SIZE || wz < baseZ || wz >= baseZ + CHUNK_SIZE || wy < baseY || wy >= baseY + CHUNK_SIZE) return;
+    const idx = chunkIndex(wx - baseX, wy - baseY, wz - baseZ);
+    if (!onlyAir || blocks[idx] === BLOCK_AIR) blocks[idx] = id;
+  };
+  for (let lz = 0; lz < CHUNK_SIZE; lz += 1) {
+    const wz = baseZ + lz;
+    for (let lx = 0; lx < CHUNK_SIZE; lx += 1) {
+      const wx = baseX + lx;
+      const surfaceY = columns.height[lz * CHUNK_SIZE + lx]!;
+      const biome = BIOME_CODES[columns.biome[lz * CHUNK_SIZE + lx]!]!;
+      const distSpawn = Math.hypot(wx - 8, wz - 8);
+      let top: VoxelBlockId;
+      if (biome === 'wueste') top = BLOCK_SAND;
+      else if (biome === 'schnee') top = surfaceY <= VOXEL_WATER_LEVEL ? BLOCK_SAND : BLOCK_SNOW;
+      else if (biome === 'sumpf') top = surfaceY <= VOXEL_WATER_LEVEL ? BLOCK_DIRT : hashInt2(wx, wz, seedHash ^ 0x3005) < 0.6 ? BLOCK_MOOS : BLOCK_GRASS;
+      else top = surfaceY <= VOXEL_WATER_LEVEL ? BLOCK_SAND : surfaceY >= VOXEL_SNOW_LEVEL ? BLOCK_SNOW : BLOCK_GRASS;
+
+      for (let ly = 0; ly < CHUNK_SIZE; ly += 1) {
+        const wy = baseY + ly;
+        let block: VoxelBlockId = BLOCK_AIR;
+        if (wy === 0) {
+          block = BLOCK_STONE;
+        } else if (wy <= surfaceY) {
+          const isCave = wy >= 2 && wy <= surfaceY - 2 && distSpawn > 5.5 && isCaveAt(wx, wy, wz);
+          if (!isCave) {
+            if (wy === surfaceY) block = top;
+            else if (wy >= surfaceY - 2) block = biome === 'wueste' ? BLOCK_SAND : BLOCK_DIRT;
+            else if (biome === 'wueste' && wy >= surfaceY - 4) block = BLOCK_LEHM;
+            else block = wy < surfaceY - 4 && isOreAt(wx, wy, wz) ? BLOCK_ORE : BLOCK_STONE;
+          }
+        } else if (wy <= VOXEL_WATER_LEVEL && surfaceY < VOXEL_WATER_LEVEL) {
+          // Im Schneeland frieren Seen oben zu
+          block = biome === 'schnee' && wy === VOXEL_WATER_LEVEL ? BLOCK_EIS : BLOCK_WATER;
+        }
+        if (block !== BLOCK_AIR) blocks[chunkIndex(lx, ly, lz)] = block;
+      }
+
+      // Pflanzen: Kakteen in der Wüste, Glühpilze auf Moos im Sumpf (nicht an Strukturen)
+      if (biome === 'wueste' && surfaceY > VOXEL_WATER_LEVEL && ((wx % 5) + 5) % 5 === 2 && ((wz % 5) + 5) % 5 === 3) {
+        const r = hashInt2(wx, wz, seedHash ^ 0xcac7);
+        if (r < 0.4 && !strukturBedeckt(wx, wz, seedHash, 1)) {
+          const tall = 1 + Math.floor(hashInt2(wx, wz, seedHash ^ 0xca5) * 3);
+          for (let k = 1; k <= tall; k += 1) put(wx, surfaceY + k, wz, BLOCK_KAKTUS);
+        }
+      } else if (top === BLOCK_MOOS && hashInt2(wx, wz, seedHash ^ 0x9105) < 0.015 && !strukturBedeckt(wx, wz, seedHash, 1)) {
+        put(wx, surfaceY + 1, wz, BLOCK_GLUEHPILZ);
+      }
+    }
+  }
+
+  // Bäume: Laubbaum (Stamm + 3×3-Krone wie Version 1) oder Tanne (höher, schmale Spitze)
+  {
+    for (const tree of columns.trees) {
+      const tx = tree.x;
+      const tz = tree.z;
+      const g = tree.ground;
+      if (tree.tanne) {
+        for (let dy = 1; dy <= 4; dy += 1) put(tx, g + dy, tz, BLOCK_WOOD);
+        for (let dz = -1; dz <= 1; dz += 1) {
+          for (let dx = -1; dx <= 1; dx += 1) {
+            if (dx === 0 && dz === 0) continue;
+            put(tx + dx, g + 3, tz + dz, BLOCK_LEAF, true);
+            if (dx === 0 || dz === 0) put(tx + dx, g + 4, tz + dz, BLOCK_LEAF, true);
+          }
+        }
+        put(tx, g + 5, tz, BLOCK_LEAF, true);
+        put(tx, g + 6, tz, BLOCK_LEAF, true);
+        continue;
+      }
+      const trunkTop = g + 3;
+      for (let dy = 1; dy <= 3; dy += 1) put(tx, g + dy, tz, BLOCK_WOOD);
+      for (let wy = trunkTop; wy <= trunkTop + 2; wy += 1) {
+        const r = wy === trunkTop + 2 ? 0 : 1;
+        for (let dz = -r; dz <= r; dz += 1) {
+          for (let dx = -r; dx <= r; dx += 1) {
+            if (wy === trunkTop && dx === 0 && dz === 0) continue;
+            put(tx + dx, wy, tz + dz, BLOCK_LEAF, true);
+          }
+        }
+      }
+    }
+  }
 }
 
 /** Setzt den Spielplatz (Boden einebnen, Bau aufsetzen, Platz darüber freiräumen) in einen Chunk. */
@@ -1197,6 +1558,28 @@ function applyPlayground(blocks: Uint8Array, baseX: number, baseY: number, baseZ
   }
 }
 
+/** Blockabfrage mit Zustand (#1843): wie `VoxelBlockQuery` in `voxelPhysics.ts`, hier immer mit `meta`. */
+export type VoxelGridQuery = ((wx: number, wy: number, wz: number) => number) & {
+  meta: (wx: number, wy: number, wz: number) => number;
+  /** Abgeleitetes Fließwasser (3.B, #1848), 0 ohne Wasserfeld. */
+  fluid: (wx: number, wy: number, wz: number) => number;
+};
+
+export function isValidVoxelMeta(meta: unknown): meta is number {
+  return typeof meta === 'number' && Number.isInteger(meta) && meta >= 0 && meta <= 255;
+}
+
+/** Schreibt Kennung und Zustand einer Zelle; das `meta`-Feld entsteht erst beim ersten Zustand ≠ 0 (#1843). */
+export function writeVoxelCell(chunk: ChunkData, idx: number, blockType: number, meta = 0): void {
+  chunk.blocks[idx] = blockType;
+  if (meta !== 0) {
+    if (!chunk.meta) chunk.meta = new Uint8Array(CHUNK_VOLUME);
+    chunk.meta[idx] = meta;
+  } else if (chunk.meta) {
+    chunk.meta[idx] = 0;
+  }
+}
+
 /** Hält eine begrenzte Voxel-Welt aus 16×16×16-Chunks plus angewandte Deltas. */
 export class VoxelWorldGrid {
   readonly seed: string;
@@ -1204,6 +1587,8 @@ export class VoxelWorldGrid {
   readonly chunks = new Map<string, ChunkData>();
   /** Mit Streaming entstehen Chunks erst bei Bedarf (`ensureChunk`) und können wieder weichen (`evict`). */
   readonly streaming: boolean;
+  /** Generator-Version (3.F, #1847): 1 = wie bisher, 2 = Biome und Strukturen. */
+  readonly gen: VoxelGeneratorVersion;
   private readonly deltaMap = new Map<string, VoxelDeltaTuple>();
   private readonly chunkDeltas = new Map<string, Map<number, VoxelDeltaTuple>>();
 
@@ -1211,14 +1596,15 @@ export class VoxelWorldGrid {
     seed = 'kloetzchenland',
     bounds: VoxelWorldBounds = DEFAULT_VOXEL_WORLD_BOUNDS,
     deltas: readonly VoxelDeltaTuple[] = [],
-    options: { streaming?: boolean } = {},
+    options: { streaming?: boolean; gen?: VoxelGeneratorVersion } = {},
   ) {
     this.seed = seed;
     this.bounds = { ...bounds };
     this.streaming = options.streaming === true;
+    this.gen = options.gen === 2 ? 2 : 1;
     if (!this.streaming) {
       for (const coord of enumerateChunkCoords(this.bounds)) {
-        this.chunks.set(chunkKey(coord), generateVoxelChunk(coord, this.seed, this.bounds));
+        this.chunks.set(chunkKey(coord), generateVoxelChunk(coord, this.seed, this.bounds, { gen: this.gen }));
       }
     }
     this.applyDeltas(deltas);
@@ -1242,10 +1628,10 @@ export class VoxelWorldGrid {
     const have = this.chunks.get(key);
     if (have) return have;
     if (!this.streaming || !this.hasChunk(coord)) return undefined;
-    const chunk = generateVoxelChunk(coord, this.seed, this.bounds);
+    const chunk = generateVoxelChunk(coord, this.seed, this.bounds, { gen: this.gen });
     const perChunk = this.chunkDeltas.get(key);
     if (perChunk) {
-      for (const d of perChunk.values()) chunk.blocks[d[3]] = d[4];
+      for (const d of perChunk.values()) writeVoxelCell(chunk, d[3], d[4], d[5] ?? 0);
     }
     this.chunks.set(key, chunk);
     return chunk;
@@ -1257,6 +1643,7 @@ export class VoxelWorldGrid {
     for (const [key, chunk] of this.chunks) {
       if (!keep(chunk.coord)) {
         this.chunks.delete(key);
+        this.fluidFields.delete(key);
         removed.push(chunk.coord);
       }
     }
@@ -1295,6 +1682,62 @@ export class VoxelWorldGrid {
     return chunk.blocks[idx]!;
   }
 
+  /** Zustand (`meta`, #1843) des Blocks an `(wx, wy, wz)`; 0 ohne Zustand oder außerhalb geladener Chunks. */
+  getMeta(wx: number, wy: number, wz: number): number {
+    const { coord, idx } = worldToChunkCoord(wx, wy, wz);
+    const chunk = this.chunks.get(chunkKey(coord)) ?? this.ensureChunk(coord);
+    return chunk?.meta?.[idx] ?? 0;
+  }
+
+  /**
+   * Abgeleitete Wasserfelder je Chunk (3.B, #1848; 18³ mit Rand wie `ChunkFluidField`), nur für Chunks mit Fließwasser.
+   * Kommen aus dem Mesher-Worker; nicht gespeichert, nicht im Netz.
+   */
+  private readonly fluidFields = new Map<string, Uint8Array>();
+
+  setFluidField(coord: ChunkCoord, field: Uint8Array | null | undefined): void {
+    const key = chunkKey(coord);
+    if (field) this.fluidFields.set(key, field);
+    else this.fluidFields.delete(key);
+  }
+
+  getFluidField(coord: ChunkCoord): Uint8Array | undefined {
+    return this.fluidFields.get(chunkKey(coord));
+  }
+
+  clearFluidFields(): void {
+    this.fluidFields.clear();
+  }
+
+  /** Wasserbyte (Stufe, Bit 4 fällt) an einer Weltzelle; 0 ohne Fließwasser. */
+  getFluid(wx: number, wy: number, wz: number): number {
+    if (this.fluidFields.size === 0) return 0;
+    const { coord, idx } = worldToChunkCoord(wx, wy, wz);
+    const field = this.fluidFields.get(chunkKey(coord));
+    if (!field) return 0;
+    const lx = idx & 15;
+    const lz = (idx >> 4) & 15;
+    const ly = (idx >> 8) & 15;
+    const n = CHUNK_SIZE + 2;
+    return field[((ly + 1) * n + (lz + 1)) * n + (lx + 1)] ?? 0;
+  }
+
+  private query: VoxelGridQuery | null = null;
+
+  /**
+   * Blockabfrage für Physik, Raycast und Mesher-Nachbarn: eine Funktion `(x, y, z) => Kennung` mit `meta` für den Zustand
+   * (Tür offen, Treppe gedreht). Einmal erzeugt und wiederverwendet.
+   */
+  blockQuery(): VoxelGridQuery {
+    if (!this.query) {
+      const q = ((wx: number, wy: number, wz: number) => this.getBlock(wx, wy, wz)) as VoxelGridQuery;
+      q.meta = (wx: number, wy: number, wz: number) => this.getMeta(wx, wy, wz);
+      q.fluid = (wx: number, wy: number, wz: number) => this.getFluid(wx, wy, wz);
+      this.query = q;
+    }
+    return this.query;
+  }
+
   isInsideWorld(wx: number, wy: number, wz: number): boolean {
     const ix = Math.floor(wx);
     const iy = Math.floor(wy);
@@ -1331,22 +1774,26 @@ export class VoxelWorldGrid {
     return dirty;
   }
 
-  /** Setzt einen Block an `(wx, wy, wz)`, zeichnet Delta auf und gibt betroffene Chunks zurück. */
-  setBlock(wx: number, wy: number, wz: number, blockType: number): { delta: VoxelDeltaTuple; dirty: ChunkCoord[] } | null {
+  /**
+   * Setzt einen Block an `(wx, wy, wz)` mit Zustand `meta` (0..255, #1843), zeichnet Delta auf und gibt betroffene Chunks
+   * zurück. Gleicher Block mit anderem Zustand (Tür öffnen) ist eine Änderung; das Delta trägt `meta` nur, wenn es nicht 0 ist.
+   */
+  setBlock(wx: number, wy: number, wz: number, blockType: number, meta = 0): { delta: VoxelDeltaTuple; dirty: ChunkCoord[] } | null {
     const ix = Math.floor(wx);
     const iy = Math.floor(wy);
     const iz = Math.floor(wz);
     if (iy <= 0) return null; // Grundgestein bei y=0 bleibt unzerstörbar
     if (!this.isInsideWorld(ix, iy, iz)) return null;
     if (!isValidVoxelBlockId(blockType)) return null;
+    if (!isValidVoxelMeta(meta)) return null;
 
     const { coord, lx, ly, lz, idx } = worldToChunkCoord(ix, iy, iz);
     const chunk = this.chunks.get(chunkKey(coord)) ?? this.ensureChunk(coord);
     if (!chunk) return null;
-    if (chunk.blocks[idx] === blockType) return null;
+    if (chunk.blocks[idx] === blockType && (chunk.meta?.[idx] ?? 0) === meta) return null;
 
-    chunk.blocks[idx] = blockType;
-    const delta: VoxelDeltaTuple = [coord[0], coord[1], coord[2], idx, blockType];
+    writeVoxelCell(chunk, idx, blockType, meta);
+    const delta: VoxelDeltaTuple = meta ? [coord[0], coord[1], coord[2], idx, blockType, meta] : [coord[0], coord[1], coord[2], idx, blockType];
     this.recordDelta(delta);
     const dirty = this.bumpChunkAndNeighbors(coord, lx, ly, lz);
     return { delta, dirty };
@@ -1354,19 +1801,21 @@ export class VoxelWorldGrid {
 
   applyDelta(incoming: VoxelDeltaTuple): ChunkCoord[] {
     const [cx, cy, cz, idx, blockType] = incoming;
+    const meta = incoming[5] ?? 0;
     if (!this.hasChunk([cx, cy, cz])) return [];
     if (!Number.isInteger(idx) || idx < 0 || idx >= CHUNK_VOLUME) return [];
     if (!isValidVoxelBlockId(blockType)) return [];
+    if (!isValidVoxelMeta(meta)) return [];
     const [lx, ly, lz] = indexToLocal(idx);
     const wy = cy * CHUNK_SIZE + ly;
     if (wy <= 0) return [];
 
     const coord: ChunkCoord = [cx, cy, cz];
-    const delta: VoxelDeltaTuple = [cx, cy, cz, idx, blockType];
+    const delta: VoxelDeltaTuple = meta ? [cx, cy, cz, idx, blockType, meta] : [cx, cy, cz, idx, blockType];
     if (this.streaming) this.recordDelta(delta);
     const chunk = this.chunks.get(chunkKey(coord));
     if (!chunk) return [];
-    chunk.blocks[idx] = blockType;
+    writeVoxelCell(chunk, idx, blockType, meta);
     if (!this.streaming) this.recordDelta(delta);
     return this.bumpChunkAndNeighbors(coord, lx, ly, lz);
   }
@@ -1414,8 +1863,8 @@ export function isValidVoxelDelta(
   raw: unknown,
   bounds: VoxelWorldBounds = DEFAULT_VOXEL_WORLD_BOUNDS,
 ): raw is VoxelDeltaTuple {
-  if (!Array.isArray(raw) || raw.length !== 5) return false;
-  const [cx, cy, cz, idx, block] = raw;
+  if (!Array.isArray(raw) || (raw.length !== 5 && raw.length !== 6)) return false;
+  const [cx, cy, cz, idx, block, meta] = raw;
   if (
     typeof cx !== 'number' ||
     typeof cy !== 'number' ||
@@ -1446,6 +1895,7 @@ export function isValidVoxelDelta(
   }
   if (idx < 0 || idx >= CHUNK_VOLUME) return false;
   if (!isValidVoxelBlockId(block)) return false;
+  if (raw.length === 6 && !(typeof meta === 'number' && Number.isInteger(meta) && meta >= 0 && meta <= 255)) return false;
   const [, ly] = indexToLocal(idx);
   if (cy * CHUNK_SIZE + ly <= 0) return false;
   return true;
@@ -1468,7 +1918,8 @@ export function parseVoxelDeltas(
     for (const item of parsed) {
       if (out.length >= maxDeltas) break;
       if (isValidVoxelDelta(item, bounds)) {
-        out.push([item[0], item[1], item[2], item[3], item[4]]);
+        // Das 6. Element (Zustand) bleibt nur, wenn es nicht 0 ist.
+        out.push(item[5] ? [item[0], item[1], item[2], item[3], item[4], item[5]] : [item[0], item[1], item[2], item[3], item[4]]);
       }
     }
     return out;
