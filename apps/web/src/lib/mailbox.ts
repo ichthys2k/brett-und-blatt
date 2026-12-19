@@ -1,3 +1,4 @@
+import { petFigureText } from '@brett-und-blatt/engine';
 import { liveStock, liveValue } from '@brett-und-blatt/brezelbach';
 import { isCardMailboxId, NOTE_STAMP_ICON, type NoteStamp } from '@brett-und-blatt/online';
 import { parseCode } from '@brett-und-blatt/ui/sync';
@@ -5,6 +6,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { BREZELBACH_KEY, loadBrezelbach } from './brezelbachStore';
 import { deviceCounterId } from './deviceCounter';
 import { featureOn, loadFeatures } from './features';
+import { currentFigure } from './figureStore';
 import { keepHomeNotes } from './homeNotes';
 import { askMailbox, cardLink, MAILBOX_POLL_MS, newMailboxKey, reportDue, sanitizeCardSearch, sanitizeLastReport, sanitizeLink, shouldSearchCard, type CardSearch, type HomeNote, type LastReport, type MailboxLink } from './mailboxCore';
 import { announceReward } from './rewardFx';
@@ -195,6 +197,15 @@ export function messenger(): { messenger?: string } {
   return avatar ? { messenger: avatar } : {};
 }
 
+/** Aussehen des Tierbegleiters als Text (nur das Tier, nichts vom Kind); `null` ohne Begleiter oder bei Fehlern. */
+function petLook(): string | null {
+  try {
+    return petFigureText(currentFigure());
+  } catch {
+    return null;
+  }
+}
+
 function loadLastReport(): LastReport | null {
   try {
     return sanitizeLastReport(JSON.parse(window.localStorage.getItem(LAST_REPORT_KEY) ?? 'null'));
@@ -204,7 +215,7 @@ function loadLastReport(): LastReport | null {
 }
 
 /**
- * Passbild und Dorfstand an den verbundenen Briefkasten melden (#1575, #1576), damit der Familienbildschirm das Passtier und
+ * Passbild, Aussehen des Tierbegleiters und Dorfstand an den verbundenen Briefkasten melden (#1575, #1576), damit der Familienbildschirm das Passtier und
  * den Stand zeigen kann. Nur mit dem Schalter `briefkasten-pass` (Datenschutz-Freigabe), gedrosselt über `reportDue`.
  */
 async function reportToMailbox(link: MailboxLink): Promise<void> {
@@ -222,12 +233,12 @@ async function reportToMailbox(link: MailboxLink): Promise<void> {
   } catch {
     pretzels = perMinute = null;
   }
-  const due = reportDue(loadLastReport(), link.id, { avatar: storage.loadProfile()?.avatar ?? null, pretzels, perMinute }, now);
+  const due = reportDue(loadLastReport(), link.id, { avatar: storage.loadProfile()?.avatar ?? null, figure: petLook(), pretzels, perMinute }, now);
   if (!due) return;
   const answer = await askMailbox(GAME_SERVER, link.id, 'melden', link.key, (...args) => fetch(...args), due);
   if (answer.kind !== 'ok') return;
   try {
-    const last: LastReport = { box: link.id, at: now, ...(due.bild ? { avatar: due.bild } : {}), ...(due.dorf ? { pretzels: due.dorf.brezeln, perMinute: due.dorf.proMinute } : {}) };
+    const last: LastReport = { box: link.id, at: now, ...(due.bild ? { avatar: due.bild } : {}), ...(due.figur ? { figure: due.figur } : {}), ...(due.dorf ? { pretzels: due.dorf.brezeln, perMinute: due.dorf.proMinute } : {}) };
     window.localStorage.setItem(LAST_REPORT_KEY, JSON.stringify(last));
   } catch {
     // dann eben beim nächsten Mal noch einmal
