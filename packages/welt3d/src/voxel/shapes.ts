@@ -93,6 +93,17 @@ export function isContainerBlock(blockId: number): boolean {
   return CONTAINER_BLOCKS[blockId & 255] === true;
 }
 
+const SIGN_BLOCKS: readonly boolean[] = (() => {
+  const out: boolean[] = new Array(256).fill(false);
+  for (const def of VOXEL_BLOCK_DEFS) out[def.id] = def.sign === true;
+  return out;
+})();
+
+/** Schild (3.W2): „Benutzen“ schaltet den Textbaustein weiter (der Zustand `meta` wählt ihn aus einer festen Liste). */
+export function isSignBlock(blockId: number): boolean {
+  return SIGN_BLOCKS[blockId & 255] === true;
+}
+
 const P = 1 / 16;
 /** Dicke von Tür und Falltür. */
 const THIN = 3 * P;

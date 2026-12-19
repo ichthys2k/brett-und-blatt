@@ -39,9 +39,10 @@ describe('Belohnungsauswahl (#1665)', () => {
   beforeEach(() => data.clear());
 
   it('die eingebauten Auswahlen: je drei verschiedene Teile des Ladens, ohne Überschneidung, Vertragsprüfung grün', () => {
-    const choices = BUILTIN_QUESTS.filter((d) => d.rewardChoice);
+    const choices = BUILTIN_QUESTS.filter((d) => d.rewardChoice && d.rewards!.every((r) => r.kind === 'figurePart'));
     expect(choices.map((d) => d.id)).toEqual(expect.arrayContaining(['erstes-mal:partie', 'erstes-mal:sieg', 'erstes-mal:online', 'erstes-mal:schwer', 'rubrik:brett', 'rubrik:karten', 'rubrik:familie', 'rubrik:mathe']));
-    const slots = new Set([...FIGURE_PART_SLOTS.map((s) => s.key)]);
+    // Neben den Teilen der Figur gibt es die Fellmuster des Begleittiers (`muster`, Quest „Stillarbeits-Wiese“).
+    const slots = new Set([...FIGURE_PART_SLOTS.map((s) => s.key), 'muster']);
     const all: string[] = [];
     for (const def of choices) {
       expect(def.rewards).toHaveLength(3);
@@ -117,9 +118,9 @@ describe('Backzeit-Belohnung mit Tagesration (#1666)', () => {
   const leaveRoom = (roomMinutes: number) => updateBrezelbach((state) => applyQuestBackzeit(state, 'x', `fuellung${roomMinutes}`, DAILY_CAP_SECONDS / 60 - roomMinutes, NOON).state);
   beforeEach(() => data.clear());
 
-  it('vier eingebaute Quests schenken eine feste Backzeit (drei mit Menschen, der Brezelstand #1769); Vertragsprüfung grün', () => {
-    const fixed = BUILTIN_QUESTS.filter((d) => d.rewards?.some((r) => r.kind === 'backzeit'));
-    expect(fixed.map((d) => d.id)).toEqual(['mit-menschen:zu-zweit', 'mit-menschen:abwechslung', 'mit-menschen:online-vielfalt', 'stand:brezelstand']);
+  it('fünf eingebaute Quests schenken eine feste Backzeit (drei mit Menschen, der Brezelstand #1769, die Stillarbeits-Wiese #1771); Vertragsprüfung grün', () => {
+    const fixed = BUILTIN_QUESTS.filter((d) => !d.rewardChoice && d.rewards?.some((r) => r.kind === 'backzeit'));
+    expect(fixed.map((d) => d.id)).toEqual(['mit-menschen:zu-zweit', 'mit-menschen:abwechslung', 'mit-menschen:online-vielfalt', 'stand:brezelstand', 'stille:wiese']);
     for (const d of fixed) {
       expect(d.rewardChoice).not.toBe(true);
       expect(d.rewards).toHaveLength(1);
@@ -275,5 +276,30 @@ describe('Backzeit-Belohnung mit Tagesration (#1666)', () => {
     expect(backzeitNote(10, { backzeit: { seconds: 600 } })).toEqual({ key: 'booked', minutes: '10 Min.' });
     expect(backzeitNote(20, { waiting: true })).toEqual({ key: 'waiting', minutes: '20 Min.' });
     expect(backzeitNote(10, undefined).key).toBe('off');
+  });
+});
+
+describe('Belohnung der Bewohner-Quests (Welten-Ausbau 3.G)', () => {
+  const NOON = new Date(2026, 11, 17, 12, 0, 0).getTime();
+  const gans = BUILTIN_QUESTS.find((d) => d.id === 'welt:kloetzchenland:baeckerin')!;
+  const done = () => ({ ...emptyQuestState(), done: { [gans.id]: 1 } });
+  beforeEach(() => data.clear());
+
+  it('Wahl: Backzeit bucht gegen die Tagesration, Laden-Teil kommt in den Besitz, Stempel ist reine Anzeige', () => {
+    expect(gans.rewards!.map((r) => r.kind)).toEqual(['backzeit', 'figurePart', 'stamp']);
+    saveQuests(done());
+    const payout = claimQuest(gans, 0, null, NOON)!;
+    expect(payout.backzeit).toEqual({ seconds: 600 });
+    expect(claimQuest(gans, 1, null, NOON)).toBeNull(); // nur eine Wahl
+
+    saveQuests(done());
+    expect(claimQuest(gans, 1, null, NOON)!.reward).toEqual({ kind: 'figurePart', part: 'muster:punkte' });
+    expect(owned().has('muster:punkte')).toBe(true);
+
+    saveQuests(done());
+    const stamp = claimQuest(gans, 2, null, NOON)!;
+    expect(stamp.reward.kind).toBe('stamp');
+    expect(stamp.backzeit).toBeUndefined();
+    expect(loadQuests().claimed[gans.id]).toBe(2);
   });
 });

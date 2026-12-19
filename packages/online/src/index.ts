@@ -1,6 +1,7 @@
 export * from './protocol';
 export * from './worldPlausibility';
 export * from './phrases';
+export * from './chatBlocks';
 export * from './social';
 export { ROOM_CODE_LENGTH, ROOM_EMOJIS, logCode, parseRoomCode, randomRoomCode } from './codes';
 export { MAX_NAME_LENGTH, cleanAvatar, cleanName, cleanPersonName, NAME_MAX_DIGIT_RUN } from './names';
@@ -25,6 +26,7 @@ export {
   WORLD_POSE_INTERVAL_MS,
   WORLD_EVENTS_PER_SECOND,
   WORLD_DELTA_MAX_CHUNK,
+  WORLD_DELTA_MAX_CY,
   WORLD_BLOCK_ID_LIMIT,
   WORLD_BAU_MAX_DELTAS,
   WORLD_BLOCKS_PER_SECOND,

@@ -30,6 +30,7 @@ import {
 } from '@brett-und-blatt/engine';
 import { cleanAvatar, cleanPersonName, crestField, figureField, setCrest, setFigure, setFrame } from './names';
 import { DORF_CAPACITY } from './dorf';
+import { CHAT_HISTORY_MAX, chatEventValid, chatTake, pushChatEntry, type ClassChatEntry } from './chatBlocks';
 import { PHRASE_RADIUS, isPhraseId, phraseTake } from './phrases';
 import { inSocialRange, isSocialType, socialEventValid, socialInviteTake, socialKindOf, socialRadius, socialReplyTake, SOCIAL_INVITE_TYPES } from './social';
 import { relayOnlySignal } from './rtcFilter';
@@ -252,6 +253,8 @@ export function worldEventAllowed(
   if (e.type === 'emote') return e.by === senderId && typeof e.id === 'string' && /^[a-z]{1,12}$/.test(e.id);
   // Schnellsätze (#1867): nur die Nummer eines Satzes aus der festen Liste, an alle in der Nähe, nie gerichtet.
   if (e.type === 'phrase') return e.by === senderId && isPhraseId(e.id) && !directed;
+  // Klassenchat (#1865): ein Baustein aus der festen Liste plus optional ein Symbol, nie gerichtet; Absender stimmt.
+  if (e.type === 'chat') return chatEventValid(e, senderId, directed);
   // Highfive und Gruppen (#1870/#1871): nur gerichtet, feste Form, Absender und Ziel stimmen.
   if (isSocialType(e.type)) return socialEventValid(e, senderId, directed);
   // Gezähmte Tiere (3.G, #1846): nur Absender und Form; den Stand `tiere` schickt nur die Raumleitung, die auch entscheidet.
@@ -551,7 +554,7 @@ export class Room {
   private worldKisten = new Map<string, NonNullable<ReturnType<typeof worldKisteContainer>>>();
   private worldSavedAt = 0;
   private worldDirty = false;
-  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; blocks?: { tokens: number; at: number }; pushAt?: number; phrases?: number[]; social?: number[]; invites?: number[]; motion?: WorldMotionTracker }>();
+  private worldLimits = new Map<string, { pose: number; farAt: number; events: number[]; blocks?: { tokens: number; at: number }; pushAt?: number; phrases?: number[]; chat?: number[]; social?: number[]; invites?: number[]; motion?: WorldMotionTracker }>();
   /** Letzte bekannte Lage (x, z) je Mitglied in Welt-Räumen (#1670), nur im Speicher. */
   private worldPositions = new Map<string, readonly [number, number]>();
   /** Sprungziele, die der Raumleiter gemeldet hat (`checkpoints`, #1940); leer = nur schon besuchte Orte. */
@@ -587,6 +590,8 @@ export class Room {
   private klassendorf = false;
   /** Klassendorf: „Ruhe bitte“ – Schnellsätze, Emotes und Gesten der anderen entfallen (die Raumleitung bleibt hörbar). */
   private quiet = false;
+  /** Verlauf des Klassenchats (#1865): nur im Speicher, nie im Schnappschuss, nie an `deps.changed`. */
+  private classChatLog: ClassChatEntry[] = [];
   /** Klassendorf: die Leitung hat das Dorf geschlossen; niemand Neues kommt herein. */
   private villageClosed = false;
   /** Tisch-Raum am Dorf (D2 #1896): ein gewöhnlicher öffentlicher Spielraum (Raumleitung, Spiel, Bots), aber mit Fantasienamen wie im Dorf. */
@@ -678,6 +683,11 @@ export class Room {
   /** Raum, in dem sich Fremde begegnen (Taverne, Dorf): gewählte Namen, keine Leitungsrechte, Melden. */
   private get strangers(): boolean {
     return this.tavern || this.dorf;
+  }
+
+  /** Klassenchat nur in geschlossenen Welt-Räumen mit Raumcode: nicht öffentlich, nicht Taverne, Dorf oder Tisch-Raum (#1865). */
+  private get classChatAllowed(): boolean {
+    return this.worldRoom && !this.lobby.isPublic && !this.strangers && !this.tableRoom;
   }
 
   /** Anwesende Mitglieder (für die Zuweisung einer freien Taverne). */
@@ -2858,7 +2868,10 @@ export class Room {
       this.reportFlags(connectionId);
       const after = this.isWorldMember(member);
       if (before !== after) this.broadcastRoom();
-      if (message.on) this.sendWorldState(connectionId, member);
+      if (message.on) {
+        this.sendWorldState(connectionId, member);
+        this.sendClassChatHistory(connectionId);
+      }
       return;
     }
     if (!this.worldConnections.has(connectionId)) return;
@@ -2894,6 +2907,11 @@ export class Room {
       limits.events = limits.events.filter((t) => now - t < 1000);
       if (limits.events.length >= WORLD_EVENTS_PER_SECOND) return;
       limits.events.push(now);
+    }
+    // Klassenchat (#1865): nie als rohes Ereignis weiterreichen; angenommen wird er nur im geschlossenen Welt-Raum.
+    if (message.payload.includes('"chat"') && /"type":\s*"chat"/.test(message.payload)) {
+      if (this.classChatAllowed && this.deps.worldChecks !== false) this.handleClassChat(member, message, limits, now);
+      return;
     }
     // Auch in gewöhnlichen Räumen mit eingeschalteter Welt: Form, Zurücksetzen und Bauen prüfen (SRV-B-19).
     if (!this.worldRoom && this.deps.worldChecks !== false) {
@@ -2942,6 +2960,39 @@ export class Room {
         }
       }
     }
+  }
+
+  /**
+   * Klassenchat (#1865): prüft Form und Absender, die Rate und den Ruhemodus der Klasse, baut den Eintrag selbst
+   * (Name und Zeit vom Server), merkt ihn im Verlauf und schickt ihn an alle Welten-Teilnehmer des Raums (kein Radius).
+   * Wer gemeldet und ausgeblendet ist, wurde schon oben abgewiesen.
+   */
+  private handleClassChat(member: Member, message: Extract<ClientMessage, { type: 'worldEvent' }>, limits: { chat?: number[] }, now: number): void {
+    if (this.quiet && member.id !== this.hostId) return;
+    if (!worldEventAllowed(message.payload, member.id, this.hostId, this.worldAllowGuests, message.to !== undefined)) return;
+    let ev: { id?: unknown; sym?: unknown } | undefined;
+    try {
+      ev = (JSON.parse(message.payload) as { p?: typeof ev }).p;
+    } catch {
+      return;
+    }
+    if (!ev || typeof ev.id !== 'string') return;
+    if (!chatTake((limits.chat ??= []), now)) return;
+    const entry: ClassChatEntry = { from: member.id, name: member.name, id: ev.id, ...(typeof ev.sym === 'string' ? { sym: ev.sym } : {}), at: now };
+    pushChatEntry(this.classChatLog, entry);
+    for (const other of this.members.values()) {
+      for (const connection of other.connections) {
+        if (this.worldConnections.has(connection)) this.deps.send(connection, { type: 'classChat', entries: [entry] });
+      }
+    }
+  }
+
+  /** Verlauf des Klassenchats für jemanden, der gerade in die Welt kommt (ohne Nachrichten gemeldeter Personen). */
+  private sendClassChatHistory(connectionId: string): void {
+    if (!this.classChatAllowed || this.classChatLog.length === 0) return;
+    const now = this.deps.now();
+    const entries = this.classChatLog.filter((e) => this.tavernReports.hiddenUntil(e.from, now) === null).slice(-CHAT_HISTORY_MAX);
+    if (entries.length > 0) this.deps.send(connectionId, { type: 'classChat', entries, history: true });
   }
 
   /** Schnellsatz (#1867): nur an Mitglieder im Umkreis `PHRASE_RADIUS` (ohne bekannte Lage: an alle). */

@@ -4,7 +4,7 @@ import { STREAM_RADIUS, chunkOfPoint, streamKeeps, streamWanted, streamingEnable
 describe('Streaming-Planung (#1639)', () => {
   it('wünscht ein Quadrat um den Spieler, nächste Chunks zuerst', () => {
     const w = streamWanted(0, 0);
-    expect(w).toHaveLength((2 * STREAM_RADIUS + 1) ** 2 * 2);
+    expect(w).toHaveLength((2 * STREAM_RADIUS + 1) ** 2 * 3);
     expect(w[0]![0]).toBe(0);
     expect(w[0]![2]).toBe(0);
     const d = (c: readonly number[]) => c[0]! ** 2 + c[2]! ** 2;
