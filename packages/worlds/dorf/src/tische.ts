@@ -65,6 +65,6 @@ export function dorfTische(now: number = Date.now()): readonly DorfTisch[] {
 
 /**
  * Bewusst nicht am Dorftisch (Jugendschutz, Leitplanke 1: Fremde sehen nie Freitext): Spiele, in denen man Wörter oder
- * Sätze tippt oder frei legt, ein Spiel mit Geld-Anmutung und eines, das mindestens acht Personen braucht.
+ * Sätze tippt oder frei legt, ein Spiel mit Geld-Anmutung, eines, das mindestens acht Personen braucht, und das Klassenspiel „Einer gegen die Klasse“ (Beamer und Lehrkraft).
  */
-export const TISCH_AUSGESCHLOSSEN: readonly string[] = ['word-salad', 'describe-duel', 'category-sprint', 'who-am-i', 'scrabble', 'poker', 'wolves-sheep'];
+export const TISCH_AUSGESCHLOSSEN: readonly string[] = ['word-salad', 'describe-duel', 'category-sprint', 'who-am-i', 'scrabble', 'poker', 'wolves-sheep', 'einer-gegen-alle'];
