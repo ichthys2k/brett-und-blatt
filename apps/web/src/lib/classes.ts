@@ -317,6 +317,7 @@ export async function refreshClassFlags(force = false): Promise<void> {
         setClassShop(c.code, reply.view.shop !== false);
         setClassMaibaum(c.code, reply.view.maibaum ?? null);
         noteClassSubtraction(c.code, reply.view);
+        void import('./questCoop').then((m) => m.noteClassCoop(c.code, reply.view), () => undefined);
         if (reply.view.me) void import('./classPresence').then((m) => m.reportPresence(c.code));
       }
       void flushClassContributions();

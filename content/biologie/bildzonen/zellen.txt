@@ -1,0 +1,11 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Bildzonen
+#deck:Brett & Blatt::Biologie 6
+#columns:guid	Stapel	Occlusion	Bild	Titel	Erklärung	Beschriftungen	Stufe	Thema	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"bildzonen-zellen","name":"Biologie Klasse 6 – Zellen (Bildzonen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (19.12.2026, #2012), Bilder selbst gezeichnet, Texte in eigenen Worten; vor dem Einsatz fachlich prüfen."}
+bub:biologie:bz-pflanzenzelle	Brett & Blatt::Biologie 6::Zellen	{{c1::image-occlusion:rect:left=.3382:top=.1571:width=.3235:height=.0429:oi=1}}<br>{{c2::image-occlusion:rect:left=.8:top=.3929:width=.0412:height=.2143:oi=1}}<br>{{c3::image-occlusion:ellipse:left=.4:top=.4214:rx=.0324:ry=.0857:oi=1}}<br>{{c4::image-occlusion:ellipse:left=.2265:top=.275:rx=.0824:ry=.1:oi=1}}<br>{{c5::image-occlusion:ellipse:left=.4647:top=.3393:rx=.1529:ry=.1964:oi=1}}<br>{{c6::image-occlusion:ellipse:left=.2324:top=.6107:rx=.0765:ry=.05:oi=1}}	"<img src=""figur-pflanzenzelle.svg"">"	Pflanzenzelle	Nur Pflanzenzellen haben eine feste Zellwand, eine große Vakuole und Chloroplasten. Im Zellkern liegt die Erbinformation.	Zellwand<br>Zellmembran<br>Zellplasma<br>Zellkern (Nukleus)<br>Vakuole<br>Chloroplast	2	Zellen	fach::biologie klasse::6
+bub:biologie:bz-tierzelle	Brett & Blatt::Biologie 6::Zellen	{{c1::image-occlusion:rect:left=.4265:top=.1643:width=.1471:height=.0429:oi=1}}<br>{{c2::image-occlusion:ellipse:left=.25:top=.5786:rx=.0882:ry=.0643:oi=1}}<br>{{c3::image-occlusion:ellipse:left=.3265:top=.3071:rx=.1:ry=.1214:oi=1}}<br>{{c4::image-occlusion:ellipse:left=.5676:top=.55:rx=.0941:ry=.0571:oi=1}}	"<img src=""figur-tierzelle.svg"">"	Tierzelle	Tierzellen haben keine Zellwand, keine große Vakuole und keine Chloroplasten. Im Mitochondrium gewinnt die Zelle Energie aus Nährstoffen.	Zellmembran<br>Zellplasma<br>Zellkern (Nukleus)<br>Mitochondrium	2	Zellen	fach::biologie klasse::6

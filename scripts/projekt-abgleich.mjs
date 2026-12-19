@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Abgleich zwischen den Labels der Issues und den Feldern im GitHub-Projekt
 // „Brett & Blatt – Planung“ – in beide Richtungen, die jüngere Änderung gewinnt.
+// Die Labels `status: …` sind die einzige Quelle; Projekt-Feld und GitHubs
+// Offen/Geschlossen folgen ihnen (siehe normalizeState).
 //
 // Je Achse (Status, Priorität, Bereich) wird verglichen:
 //   - wann das Projekt-Feld zuletzt gesetzt wurde (updatedAt des Feldwerts) und
@@ -92,7 +94,7 @@ async function loadProject() {
   return { id: project.id, fields };
 }
 
-const ISSUE_FIELDS = `id number state labels(first:30){ nodes{ name } }
+const ISSUE_FIELDS = `id number state stateReason labels(first:30){ nodes{ name } }
   timelineItems(last:60, itemTypes:[LABELED_EVENT, UNLABELED_EVENT, CLOSED_EVENT, REOPENED_EVENT]){ nodes{
     __typename
     ... on LabeledEvent { createdAt label { name } }
@@ -133,7 +135,8 @@ async function loadIssues() {
 
 /** Wert einer Achse aus den Labels (bei Status: geschlossen = „Fertig“). */
 function fromLabels(axis, issue) {
-  if (axis === 'Status' && issue.state === 'CLOSED') return 'Fertig';
+  // Ohne Schreibrecht auf Issues (kein ISSUES_TOKEN) wird der Zustand nicht in Labels übersetzt.
+  if (axis === 'Status' && issue.state === 'CLOSED' && !ISSUES_TOKEN) return 'Fertig';
   const names = issue.labels.nodes.map((l) => l.name);
   return AXES[axis].find(([label]) => names.includes(label))?.[1] ?? null;
 }
@@ -148,6 +151,57 @@ function labelTime(axis, issue) {
     if (isAxis) latest = Math.max(latest, Date.parse(e.createdAt));
   }
   return latest;
+}
+
+/** Zeitpunkt, an dem ein bestimmtes Label zuletzt gesetzt wurde (0 = nie). */
+function labeledAt(issue, name) {
+  let latest = 0;
+  for (const e of issue.timelineItems.nodes) {
+    if (e.__typename === 'LabeledEvent' && e.label?.name === name) latest = Math.max(latest, Date.parse(e.createdAt));
+  }
+  return latest;
+}
+
+function eventTime(issue, type) {
+  let latest = 0;
+  for (const e of issue.timelineItems.nodes) if (e.__typename === type) latest = Math.max(latest, Date.parse(e.createdAt));
+  return latest;
+}
+
+/**
+ * Offen/Geschlossen und Status-Label in Einklang bringen (Label ist die Quelle):
+ *  - geschlossen als erledigt → `status: Done`; als „not planned“/Duplikat → `status: Zurückgestellt`
+ *  - offen mit `status: Done`: wurde das Issue nach dem Label wieder geöffnet → `status: Idee`,
+ *    sonst (Label ist jünger) wird es als erledigt geschlossen
+ * Ändert `issue` im Speicher mit, damit der Feldabgleich danach den neuen Stand sieht.
+ */
+async function normalizeState(issue) {
+  if (!ISSUES_TOKEN) return;
+  const names = issue.labels.nodes.map((l) => l.name);
+  const statusLabels = names.filter((n) => n.startsWith(PREFIX.Status));
+  const setStatus = async (label) => {
+    if (!DRY) {
+      for (const l of statusLabels) if (l !== label) await rest('DELETE', `/issues/${issue.number}/labels/${encodeURIComponent(l)}`);
+      if (!statusLabels.includes(label)) await rest('POST', `/issues/${issue.number}/labels`, { labels: [label] });
+    }
+    issue.labels.nodes = issue.labels.nodes.filter((l) => !l.name.startsWith(PREFIX.Status)).concat({ name: label });
+    log(`#${issue.number}: Status-Label → ${label} (aus Offen/Geschlossen)`);
+  };
+  if (issue.state === 'CLOSED') {
+    const want = issue.stateReason === 'COMPLETED' ? 'status: Done' : 'status: Zurückgestellt';
+    const ok = statusLabels.length === 1 && statusLabels[0] === want;
+    // Wer geschlossen hat, ohne das Label zu ändern, hat das Label nicht „überstimmt“.
+    if (!ok && !(statusLabels.includes('status: Done') || statusLabels.includes('status: Zurückgestellt'))) await setStatus(want);
+    else if (!ok && statusLabels.length > 1) await setStatus(statusLabels.includes('status: Done') ? 'status: Done' : want);
+  } else if (statusLabels.includes('status: Done')) {
+    if (eventTime(issue, 'ReopenedEvent') > labeledAt(issue, 'status: Done')) await setStatus('status: Idee');
+    else {
+      if (!DRY) await rest('PATCH', `/issues/${issue.number}`, { state: 'closed', state_reason: 'completed' });
+      issue.state = 'CLOSED';
+      issue.stateReason = 'COMPLETED';
+      log(`#${issue.number}: Label Done → Issue geschlossen`);
+    }
+  }
 }
 
 const log = (msg) => console.log(msg);
@@ -197,6 +251,7 @@ async function main() {
   let toLabels = 0;
   for (const issue of issues) {
     if (issue.labels.nodes.some((l) => l.name === 'context')) continue; // Archiv gehört nicht aufs Board
+    await normalizeState(issue);
     let item = issue.projectItems.nodes.find((n) => n.project.id === project.id);
     const current = {};
     for (const v of item?.fieldValues.nodes ?? []) if (v?.field?.name) current[v.field.name] = v;

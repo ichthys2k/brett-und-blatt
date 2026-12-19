@@ -1,5 +1,5 @@
 import { figureLabel } from '@brett-und-blatt/engine';
-import type { QuestDef, QuestReward } from '@brett-und-blatt/quests';
+import { TIMED_PREFIX, nextSeason, seasonsAt, type QuestDef, type QuestReward, type SeasonSpan } from '@brett-und-blatt/quests';
 import type { QuestEntry } from '../../lib/questSources';
 import { paths } from '../../lib/router';
 
@@ -8,7 +8,7 @@ import { paths } from '../../lib/router';
  * Nichts davon verändert den Quest-Stand.
  */
 
-export const QUEST_PAGES = ['open', 'raetsel', 'stand', 'stamps', 'done'] as const;
+export const QUEST_PAGES = ['open', 'raetsel', 'stand', 'eigene', 'stamps', 'done'] as const;
 export type QuestPage = (typeof QUEST_PAGES)[number];
 
 /** Die Seite aus der Adresse (`?seite=…`); unbekannt oder fehlend: Offen. */
@@ -63,7 +63,7 @@ export function choosableEntries(entries: readonly QuestEntry[], claimed: Readon
 
 /** Fertige eingebaute Quests mit einer festen Belohnung (ohne Auswahl), die das Kind noch nicht abgeholt hat (Q2.3). */
 export function collectableEntries(entries: readonly QuestEntry[], claimed: Readonly<Record<string, number>>): QuestEntry[] {
-  return entries.filter((e) => e.view.status === 'done' && e.def.source === 'builtin' && e.def.rewardChoice !== true && e.def.rewards?.length === 1 && claimed[e.def.id] === undefined);
+  return entries.filter((e) => e.view.status === 'done' && (e.def.source === 'builtin' || e.def.source === 'custom' || e.def.source === 'family') && e.def.rewardChoice !== true && e.def.rewards?.length === 1 && claimed[e.def.id] === undefined);
 }
 
 /**
@@ -115,4 +115,47 @@ export function questMeadowHref(entry: Pick<QuestEntry, 'def' | 'view'>): string
 export function questStandHref(entry: Pick<QuestEntry, 'def' | 'view'>): string | null {
   if (entry.view.status !== 'open') return null;
   return entry.def.goals.some((g) => g.match.kind === 'customerServed') ? paths.stand : null;
+}
+
+/** Gehört die Quest zum Abschnitt „Heute“ (Quest des Tages oder der Woche, Q7)? */
+export function isTodayQuest(def: Pick<QuestDef, 'id'>): boolean {
+  const prefix = def.id.split(':')[0];
+  return prefix === TIMED_PREFIX.day || prefix === TIMED_PREFIX.week;
+}
+
+/** Gehört die Quest zur „Zeit der Feste“ (Q7)? */
+export function isSeasonQuest(def: Pick<QuestDef, 'id'>): boolean {
+  return def.id.startsWith(`${TIMED_PREFIX.season}:`);
+}
+
+/** Offene Quests ohne die Tages-, Wochen- und Festquests, die ihre eigenen Abschnitte haben. */
+export function plainOpenEntries(entries: readonly QuestEntry[]): QuestEntry[] {
+  return openEntries(entries).filter((e) => !isTodayQuest(e.def) && !isSeasonQuest(e.def));
+}
+
+/**
+ * Der Abschnitt „Heute“: die offene Quest des Tages und der Woche, dazu was heute bzw. diese Woche schon geschafft ist
+ * (es bleibt für den Tag stehen, ohne Druck). Gestriges taucht hier nie auf; Fertiges steht unter „Geschafft“.
+ */
+export function todayEntries(entries: readonly QuestEntry[], now: number): QuestEntry[] {
+  return entries.filter((e) => {
+    if (!isTodayQuest(e.def)) return false;
+    if (e.view.status === 'open') return true;
+    return e.view.status === 'done' && (e.def.window?.until ?? 0) >= now;
+  });
+}
+
+/** Eine laufende Festzeit mit ihren Quests (offene und geschaffte dieses Jahres). */
+export interface SeasonGroup {
+  span: SeasonSpan;
+  entries: QuestEntry[];
+}
+
+/** Die Festzeiten, die gerade laufen, mit ihren Quests, und die nächste (nur als Hinweis, ohne Zählwerk). */
+export function seasonGroups(entries: readonly QuestEntry[], now: number): { current: SeasonGroup[]; next: SeasonSpan | null } {
+  const current = seasonsAt(now).map((span) => ({
+    span,
+    entries: entries.filter((e) => e.def.id.startsWith(`${TIMED_PREFIX.season}:${span.season.id}-${span.year}:`) && (e.view.status === 'open' || e.view.status === 'done')),
+  }));
+  return { current, next: nextSeason(now) };
 }

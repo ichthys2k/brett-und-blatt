@@ -250,13 +250,13 @@ export function sealChain(chain: LockChain): LockChain {
   };
 }
 
-const b64 = (text: string): string => {
+export const b64 = (text: string): string => {
   const bytes = new TextEncoder().encode(text);
   let bin = '';
   for (const b of bytes) bin += String.fromCharCode(b);
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 };
-const unb64 = (text: string): string => {
+export const unb64 = (text: string): string => {
   const bin = atob(text.replace(/-/g, '+').replace(/_/g, '/'));
   return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
 };

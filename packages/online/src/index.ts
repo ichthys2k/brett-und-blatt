@@ -124,6 +124,7 @@ export * from './ai-quota';
 export * from './features';
 export * from './redeem';
 export * from './mailbox';
+export * from './mailboxQuest';
 export {
   PARTY_EMOTES,
   PARTY_IDLE_MS,

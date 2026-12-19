@@ -13,6 +13,9 @@ Aufruf:
     python3 einloese_code.py --neue-briefkasten-kennung [--basis URL]
     python3 einloese_code.py --lesen --briefkasten <kennung> [--server URL]
     python3 einloese_code.py --lob --briefkasten <kennung> [--text-b64 B64 | --text TEXT] [--stempel NAME] [--trocken]
+    python3 einloese_code.py --quest-angebot --briefkasten <kennung> --vorlage ID --soll N --titel-b64 B64 [--text-b64 B64] [--von NAME] [--belohnung stempel:NAME|backzeit:MIN] [--koop] [--kennung ID] [--trocken]
+    python3 einloese_code.py --quest-bestaetigen QUEST_KENNUNG --briefkasten <kennung> [--trocken]
+    python3 einloese_code.py --erst-aufgabe 0|1 --briefkasten <kennung> [--trocken]
 
 Gibt eine Zeile aus: den Einlöse-Link `<basis>#/einloesen/<code>`.
 
@@ -33,7 +36,9 @@ Form des Codes: b1.<minuten>.<kennung>.<unterschrift>
 Gegenstück zum Prüfen: packages/online/src/redeem.ts (verifyRedeemCode).
 
 Passbild und Dorfstand (#1575, #1576): `--lesen` fragt den Briefkasten (ohne etwas abzuholen) und gibt eine Zeile JSON
-aus: {"bild": "🦒" oder null, "figur": Text oder null, "offen": <Zahl>, "dorf": {"brezeln", "proMinute", "stand"} oder null}.
+aus: {"bild": "🦒" oder null, "figur": Text oder null, "offen": <Zahl>, "dorf": {"brezeln", "proMinute", "stand"} oder null,
+"zaehler": [{"quest": "<Quest-Kennung>", "n": <Zahl>}, …], "erstAufgabe": true/false/null} (Q3: die Zähler der Quests von zu Hause,
+nur Kennung und Zahl, und der zuletzt gesetzte Elternschalter).
 "figur" ist das Aussehen des Tierbegleiters (`tier:fuchs;fell:3;muster:punkte;hut:krone-2;brille:rund-5;hals:fliege-1`, höchstens
 160 Zeichen aus a-z, 0-9, ; : -); was nicht in dieser Form ankommt, wird null. Exit-Code 0 = gelesen,
 2 = nicht gelesen (Briefkasten unbekannt, Funktion aus oder Netz weg; die Zeile enthält dann "fehler").
@@ -43,6 +48,15 @@ stören Anführungszeichen in Home Assistant nicht) und/oder ein Stempel aus STE
 von HMAC-SHA256(schluessel, "brett-und-blatt:lob:" + kennung + "\n" + lob_kennung + "\n" + stempel + "\n" + text), also an
 den Briefkasten gebunden. Exit-Code 0 = eingeworfen, 2 = abgelehnt, 1 = Fehler. `--trocken` gibt nur das unterschriebene Lob
 aus. Gegenstück: packages/online/src/mailbox.ts (verifyNote).
+
+Quests von zu Hause und Elternschalter (Q3, #1655; Spezifikation `docs/spiele/quests-familie-startseite.md`): drei weitere
+unterschriebene Nachrichten, alle mit der eigenen Domäne "brett-und-blatt:quest:" (so gilt keine Gutschein- oder Lob-Unterschrift
+je als Quest-Unterschrift) und an die Briefkasten-Kennung gebunden. Die ersten 32 Hex-Zeichen von
+HMAC-SHA256(schluessel, "brett-und-blatt:quest:" + Zeilen, getrennt durch "\n"):
+    angebot       "angebot", kennung, quest_kennung, vorlage, soll, "familie" (bei --koop, sonst leer), belohnung, titel, text, von
+    bestaetigung  "bestaetigt", kennung, quest_kennung
+    einstellung   "einstellung", kennung, "erst-aufgabe", "1" oder "0", zeit (Unix-Sekunden)
+`--trocken` gibt die unterschriebene Nachricht als JSON aus, ohne sie zu senden. Gegenstück: packages/online/src/mailboxQuest.ts.
 """
 
 from __future__ import annotations
@@ -55,6 +69,7 @@ import json
 import re
 import secrets
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -135,6 +150,66 @@ def make_note(key: bytes, mailbox: str, text: str, stamp: str, ident: str | None
     return {"id": ident, "text": text, "stempel": stamp, "mac": mac}
 
 
+QUEST_DOMAIN = "brett-und-blatt:quest:"
+QUEST_ID = re.compile(r"[a-z0-9-]{3,24}")
+QUEST_TEMPLATE = re.compile(r"[a-z0-9]{1,16}")
+QUEST_REWARD = re.compile(r"(?:|stempel:[^\n]{1,24}|backzeit:[1-9][0-9]?)")
+QUEST_LIMITS = {"titel": 40, "text": 120, "von": 24}
+SETTING_NAME = "erst-aufgabe"
+
+
+def quest_mac(key: bytes, signed: str) -> str:
+    return hmac.new(key, (QUEST_DOMAIN + signed).encode("utf-8"), hashlib.sha256).hexdigest()[:32]
+
+
+def quest_field(value: str, name: str) -> str:
+    """Kurzer Freitext in Normalform wie der Server ihn erwartet (einfache Leerzeichen, keine Steuerzeichen)."""
+    if BAD_CHARS.search(value) or re.search("[\u0000-\u001f]", value):
+        raise ValueError(f"{name}: enthält Steuerzeichen.")
+    value = " ".join(value.split())
+    if len(value) > QUEST_LIMITS[name]:
+        raise ValueError(f"{name}: höchstens {QUEST_LIMITS[name]} Zeichen.")
+    return value
+
+
+def make_quest_offer(key: bytes, mailbox: str, vorlage: str, soll: int, titel: str, text: str = "", von: str = "", belohnung: str = "", koop: bool = False, ident: str | None = None) -> dict:
+    """Unterschriebenes Quest-Angebot für diesen Briefkasten (`vorlage`: `bestaetigt` oder eine Vorlage der eigenen Quests)."""
+    if not re.fullmatch(MAILBOX_PATTERN, mailbox):
+        raise ValueError("Die Briefkasten-Kennung muss aus 32 oder 40 Hex-Zeichen bestehen.")
+    ident = ident if ident is not None else secrets.token_hex(6)
+    if not QUEST_ID.fullmatch(ident):
+        raise ValueError("Die Quest-Kennung besteht aus 3 bis 24 Zeichen a-z, 0-9 und -.")
+    if not QUEST_TEMPLATE.fullmatch(vorlage):
+        raise ValueError("Ungültige Vorlage.")
+    if not isinstance(soll, int) or isinstance(soll, bool) or not 1 <= soll <= 500:
+        raise ValueError("Das Soll liegt zwischen 1 und 500.")
+    titel, text, von = quest_field(titel, "titel"), quest_field(text, "text"), quest_field(von, "von")
+    if not titel:
+        raise ValueError("Der Titel fehlt.")
+    if not QUEST_REWARD.fullmatch(belohnung):
+        raise ValueError("Belohnung: leer, stempel:<Name> oder backzeit:<Minuten>.")
+    signed = "\n".join(["angebot", mailbox, ident, vorlage, str(soll), "familie" if koop else "", belohnung, titel, text, von])
+    return {"id": ident, "vorlage": vorlage, "soll": soll, "titel": titel, "text": text, "von": von, "belohnung": belohnung, "koop": bool(koop), "mac": quest_mac(key, signed)}
+
+
+def make_quest_confirm(key: bytes, mailbox: str, quest_id: str) -> dict:
+    """Unterschriebene Bestätigung der Eltern: Die Quest ist erledigt."""
+    if not re.fullmatch(MAILBOX_PATTERN, mailbox) or not QUEST_ID.fullmatch(quest_id):
+        raise ValueError("Briefkasten- oder Quest-Kennung ungültig.")
+    return {"quest": quest_id, "mac": quest_mac(key, "\n".join(["bestaetigt", mailbox, quest_id]))}
+
+
+def make_quest_setting(key: bytes, mailbox: str, on: bool, zeit: int | None = None) -> dict:
+    """Unterschriebener Elternschalter „erst Aufgabe, dann spielen“; nur eine neuere `zeit` überschreibt die vorige Nachricht."""
+    if not re.fullmatch(MAILBOX_PATTERN, mailbox):
+        raise ValueError("Die Briefkasten-Kennung muss aus 32 oder 40 Hex-Zeichen bestehen.")
+    zeit = int(time.time()) if zeit is None else zeit
+    if not isinstance(zeit, int) or zeit < 1:
+        raise ValueError("Ungültige Zeit.")
+    wert = 1 if on else 0
+    return {"name": SETTING_NAME, "wert": wert, "zeit": zeit, "mac": quest_mac(key, "\n".join(["einstellung", mailbox, SETTING_NAME, str(wert), str(zeit)]))}
+
+
 def post(server: str, mailbox: str, action: str, body: dict, timeout: float = 10.0) -> dict:
     """Schickt eine Anfrage an den Briefkasten; gibt die Antwort zurück (bei HTTP-Fehlern die Fehlerantwort)."""
     if not re.fullmatch(MAILBOX_PATTERN, mailbox):
@@ -163,10 +238,12 @@ def read_mailbox(server: str, mailbox: str) -> dict:
     dorf = reply.get("dorf")
     figur = reply.get("figur")
     return {
+        "erstAufgabe": reply.get("erstAufgabe") if isinstance(reply.get("erstAufgabe"), bool) else None,
         "bild": reply.get("bild"),
         "figur": figur if isinstance(figur, str) and FIGUR_MUSTER.fullmatch(figur) else None,
         "offen": int(reply.get("open") or 0),
         "dorf": {"brezeln": dorf.get("brezeln"), "proMinute": dorf.get("proMinute"), "stand": dorf.get("stand")} if isinstance(dorf, dict) else None,
+        "zaehler": [{"quest": z["quest"], "n": z["n"]} for z in (reply.get("zaehler") or []) if isinstance(z, dict) and QUEST_ID.fullmatch(str(z.get("quest", ""))) and isinstance(z.get("n"), int)],
     }
 
 
@@ -208,8 +285,49 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--text", default="", help="Text des Lobs")
     parser.add_argument("--text-b64", default=None, help="Text des Lobs als Base64 (UTF-8)")
     parser.add_argument("--stempel", default="", help="Stempel des Lobs")
-    parser.add_argument("--trocken", action="store_true", help="beim Lob nur unterschreiben und ausgeben, nicht senden")
+    parser.add_argument("--trocken", action="store_true", help="beim Lob und bei Quests nur unterschreiben und ausgeben, nicht senden")
+    parser.add_argument("--quest-angebot", action="store_true", help="eine Quest von zu Hause einwerfen")
+    parser.add_argument("--quest-bestaetigen", default=None, metavar="QUEST_KENNUNG", help="eine Quest als erledigt bestätigen")
+    parser.add_argument("--erst-aufgabe", default=None, choices=["0", "1"], help="Elternschalter „erst Aufgabe, dann spielen“ an (1) oder aus (0)")
+    parser.add_argument("--vorlage", default="bestaetigt", help="Vorlage der Quest (bestaetigt, partien, siege, …)")
+    parser.add_argument("--soll", type=int, default=1, help="Soll der Quest")
+    parser.add_argument("--kennung", default=None, help="Kennung der Quest (3-24 Zeichen a-z, 0-9, -); sonst zufällig")
+    parser.add_argument("--titel", default="", help="Titel der Quest")
+    parser.add_argument("--titel-b64", default=None, help="Titel der Quest als Base64 (UTF-8)")
+    parser.add_argument("--von", default="", help="Name nach „Von zu Hause“, freiwillig")
+    parser.add_argument("--belohnung", default="", help="stempel:<Name> oder backzeit:<5|10|15>")
+    parser.add_argument("--koop", action="store_true", help="gemeinsames Ziel der Familie")
     args = parser.parse_args(argv)
+    if args.quest_angebot or args.quest_bestaetigen is not None or args.erst_aufgabe is not None:
+        mailbox = (args.briefkasten or "").strip().lower()
+        try:
+            if not re.fullmatch(MAILBOX_PATTERN, mailbox):
+                raise ValueError("--briefkasten mit 32 oder 40 Hex-Zeichen fehlt")
+            key = read_key(args.schluessel_datei)
+            if args.quest_angebot:
+                titel = base64.b64decode(args.titel_b64, validate=True).decode("utf-8") if args.titel_b64 else args.titel
+                text = base64.b64decode(args.text_b64, validate=True).decode("utf-8") if args.text_b64 else args.text
+                action, field, message = "quest", "angebot", make_quest_offer(key, mailbox, args.vorlage, args.soll, titel, text, args.von, args.belohnung, args.koop, args.kennung)
+            elif args.quest_bestaetigen is not None:
+                action, field, message = "bestaetigen", "bestaetigt", make_quest_confirm(key, mailbox, args.quest_bestaetigen)
+            else:
+                action, field, message = "einstellung", "einstellung", make_quest_setting(key, mailbox, args.erst_aufgabe == "1")
+        except (OSError, ValueError, UnicodeDecodeError) as err:
+            print(f"Fehler: {err}", file=sys.stderr)
+            return 1
+        if args.trocken:
+            print(json.dumps(message, ensure_ascii=False))
+            return 0
+        try:
+            reply = post(args.server, mailbox, action, {field: message})
+        except (OSError, ValueError) as err:
+            print(f"Nicht eingeworfen: {err}", file=sys.stderr)
+            return 2
+        if not reply.get("ok"):
+            print(f"Nicht eingeworfen: {reply.get('error')}", file=sys.stderr)
+            return 2
+        print(message.get("id") or message.get("quest") or message.get("name"))
+        return 0
     if args.lesen or args.lob:
         mailbox = (args.briefkasten or "").strip().lower()
         if not re.fullmatch(MAILBOX_PATTERN, mailbox):

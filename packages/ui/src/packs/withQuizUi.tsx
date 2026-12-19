@@ -1,4 +1,4 @@
-import { quizLearningReport, questionFor, type QuizMove, type QuizView, type SeatId } from '@brett-und-blatt/engine';
+import { quizLearningReport, questionFor, toolDrawsImage, type QuizMove, type QuizView, type SeatId } from '@brett-und-blatt/engine';
 import { useEffect, useRef, useState } from 'react';
 import type { BoardProps, GameUi } from '../types';
 import { math } from '../math/MathText';
@@ -58,9 +58,9 @@ function QuizPanel({ question, onAnswer, onType, disabled, takeLead, onFeedbackS
           <p className="bub-quiz-kicker">Erst die Frage, dann der Zug – Antwort tippen</p>
           {mode !== 'off' && <button type="button" className="bub-game-button bub-game-button-icon" aria-label="Frage vorlesen" title="Frage vorlesen" onClick={() => speakQuestion(true)}>🔊</button>}
         </div>
-        {question.image && <QuestionImage image={question.image} />}
+        {question.image && !toolDrawsImage(question.tool) && <QuestionImage image={question.image} />}
         <p className="bub-quiz-question bub-speaking-target" data-speaking={asking || undefined}>{math(question.question)}</p>
-        <AnswerInput disabled={disabled} onSubmit={onType} signs={question.signs} tool={question.tool} form={question.form} giveUp />
+        <AnswerInput key={question.id} disabled={disabled} onSubmit={onType} signs={question.signs} tool={question.tool} form={question.form} giveUp />
       </section>
     );
   return (
@@ -174,7 +174,7 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizM
     ...(inner.seatsAround ? { seatsAround: inner.seatsAround } : {}),
     ...(inner.fullBleed ? { fullBleed: inner.fullBleed } : {}),
     ...(inner.phrases ? { phrases: inner.phrases } : {}),
-    SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={4} />,
+    SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={4} images />,
     learning: { report: quizLearningReport },
   };
   return ui;

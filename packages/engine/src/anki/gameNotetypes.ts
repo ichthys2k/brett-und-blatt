@@ -1162,6 +1162,18 @@ export const BUB_FORMULA_NOTETYPE_ID = 1_600_000_002_012;
 export const BUB_FORMULA_NOTETYPE_NAME = 'Brett & Blatt: Formel';
 export const BUB_FORMULA_FIELDS = ['Kennung', 'Name', 'Formelzeichen', 'Einheit', 'Formel', 'Größen', 'Gültigkeit', 'Klasse', 'Niveau', 'Anmerkung'] as const;
 
+/**
+ * Bildzonen (#2012, Lernart „Bild-Hotspot“): ein Bild mit nummerierten Zonen und je Zone einer Beschriftung. Wie der Merkkasten ein
+ * Lückentext-Typ; die Felder folgen Ankis Vorlage für die Bildverdeckung (Occlusion, Image, Header, Back Extra, Comments), damit die
+ * Web-App die Karte ohne Änderung zeichnet (`occlusionCard` in `render.ts`): Titel = Kopf, Erklärung = Zusatz, Beschriftungen = Kommentar.
+ *  - Occlusion: die Zonen als `{{c1::image-occlusion:ellipse:left=…}}`, Anteile der Bildgröße, eine Form je Nummer 1 … k.
+ *  - Bild: `<img src="figur-pflanzenzelle.svg">` – eine eingebaute Bildtafel (`packages/engine/src/math/zoneBoards.ts`).
+ *  - Beschriftungen: eine Zeile je Zone in der Reihenfolge c1 … ck.
+ */
+export const BUB_ZONES_NOTETYPE_ID = 1_600_000_002_013;
+export const BUB_ZONES_NOTETYPE_NAME = 'Brett & Blatt: Bildzonen';
+export const BUB_ZONES_FIELDS = ['Occlusion', 'Bild', 'Titel', 'Erklärung', 'Beschriftungen', 'Stufe', 'Thema'] as const;
+
 const LEARN_CSS = `.card {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 20px;
@@ -1288,6 +1300,24 @@ export const BUB_TASK_NOTETYPE: AnkiNotetype = learnType(
   ['aufgabenvorlage'],
 );
 
+/**
+ * Bildzonen (#2012): vorn der Titel und das Bild mit der verdeckten Zone (Ankis Skript `anki.imageOcclusion.setup()`; Brett & Blatt führt es nie aus,
+ * sondern zeichnet die Masken selbst), hinten Erklärung und Beschriftungen.
+ */
+const ZONES_FRONT =
+  '{{#Titel}}<div class="bub-learn-question">{{Titel}}</div>{{/Titel}}\n<div style="display:none">{{cloze:Occlusion}}</div>\n<div id="err"></div>\n<div id="image-occlusion-container">{{Bild}}<canvas id="image-occlusion-canvas"></canvas></div>\n<script>\ntry {\n  anki.imageOcclusion.setup();\n} catch (exc) {\n  document.getElementById("err").innerHTML = `Bildverdeckung konnte nicht geladen werden. Ist Anki aktuell?<br><br>${exc}`;\n}\n</script>';
+
+export const BUB_ZONES_NOTETYPE: AnkiNotetype = learnType(
+  BUB_ZONES_NOTETYPE_ID,
+  BUB_ZONES_NOTETYPE_NAME,
+  BUB_ZONES_FIELDS,
+  ZONES_FRONT,
+  `${ZONES_FRONT}\n\n<hr id=answer>\n\n{{#Erklärung}}<div class="bub-learn-info">{{Erklärung}}</div>{{/Erklärung}}\n{{#Beschriftungen}}<div class="bub-learn-info">{{Beschriftungen}}</div>{{/Beschriftungen}}\n${META(['Thema', 'Stufe'])}`,
+  [],
+  ['bildzonen'],
+  1,
+);
+
 /** Formel (#1858): vorn der Name der Größe, hinten Formel, Einheit, Größen und Gültigkeit. */
 export const BUB_FORMULA_NOTETYPE: AnkiNotetype = learnType(
   BUB_FORMULA_NOTETYPE_ID,
@@ -1299,8 +1329,8 @@ export const BUB_FORMULA_NOTETYPE: AnkiNotetype = learnType(
   ['formel'],
 );
 
-/** Die Notiztypen für Lernstoff (#791, Merkkasten #1134, Aufgabenvorlage #1127, Formel #1858). */
-export const BUB_LEARN_NOTETYPES: readonly AnkiNotetype[] = [BUB_QUIZ_NOTETYPE, BUB_ESTIMATE_NOTETYPE, BUB_EVENT_NOTETYPE, BUB_TERM_NOTETYPE, BUB_POLL_NOTETYPE, BUB_FACT_BOX_NOTETYPE, BUB_TASK_NOTETYPE, BUB_FORMULA_NOTETYPE];
+/** Die Notiztypen für Lernstoff (#791, Merkkasten #1134, Aufgabenvorlage #1127, Formel #1858, Bildzonen #2012). */
+export const BUB_LEARN_NOTETYPES: readonly AnkiNotetype[] = [BUB_QUIZ_NOTETYPE, BUB_ESTIMATE_NOTETYPE, BUB_EVENT_NOTETYPE, BUB_TERM_NOTETYPE, BUB_POLL_NOTETYPE, BUB_FACT_BOX_NOTETYPE, BUB_TASK_NOTETYPE, BUB_FORMULA_NOTETYPE, BUB_ZONES_NOTETYPE];
 
 /** Alle offiziellen Kartenschemata von Brett & Blatt. */
 export const ALL_BUB_NOTETYPES: readonly AnkiNotetype[] = [

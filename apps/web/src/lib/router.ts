@@ -81,7 +81,7 @@ export type Route =
   /** Eingang ins öffentliche Dorf Brezelbach (#1837): ohne Raumcode, der Server weist eine Instanz mit freiem Platz zu. */
   | { name: 'dorf' }
   /** Quest-Buch (#1652, Vorhaben #1648): Seiten Offen, Stempel und Pokale, Geschafft (`?seite=…`), Unterreiter „Quest-Buch“ im Pass. */
-  | { name: 'quests'; tab?: string; chain?: string }
+  | { name: 'quests'; tab?: string; chain?: string; quest?: string }
   | { name: 'stillarbeit' }
   /** Echtzeit-3D-Spielwiese (#1615, #1616, #1587 Phase 6), unverlinkt über #/spielwiese[/<code>]. */
   | { name: 'playground'; code?: string; fallback?: true }
@@ -203,8 +203,10 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'questbuch') {
     // `kette`: eine eingebaute Rätselkette (Kennung) oder eine geteilte (Text aus `encodeChain`, #1770); sie gehört auf die Seite „Rätsel“.
     const chain = params.kette ? params.kette.slice(0, 2500) : undefined;
-    const tab = params.seite ?? (chain ? 'raetsel' : undefined);
-    return { name: 'quests', ...(tab ? { tab } : {}), ...(chain ? { chain } : {}) };
+    // `quest`: eine geteilte eigene Quest (Text aus `encodeCustomQuest`, Q6 #1658); sie gehört auf die Seite „Eigene Quests“.
+    const quest = params.quest ? params.quest.slice(0, 800) : undefined;
+    const tab = params.seite ?? (chain ? 'raetsel' : quest ? 'eigene' : undefined);
+    return { name: 'quests', ...(tab ? { tab } : {}), ...(chain ? { chain } : {}), ...(quest ? { quest } : {}) };
   }
   if (parts[0] === 'stillarbeit') return { name: 'stillarbeit' };
   if (parts[0] === 'bewegungslabor') return { name: 'movementLab' };
@@ -323,6 +325,7 @@ export const paths = {
   /** Rätselkette (#1770): eingebaute Kennung oder der Text einer geteilten Kette; Seite „Rätsel“ des Quest-Buchs. */
   stand: '#/questbuch?seite=stand',
   stillarbeit: '#/stillarbeit',
+  customQuest: (quest: string) => `#/questbuch?seite=eigene&quest=${encodeURIComponent(quest)}`,
   riddle: (chain: string) => `#/questbuch?seite=raetsel&kette=${encodeURIComponent(chain)}`,
   /** Bewegungslabor (#1759 M0). */
   movementLab: '#/bewegungslabor',

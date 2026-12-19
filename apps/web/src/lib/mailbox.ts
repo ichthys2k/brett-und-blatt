@@ -8,7 +8,9 @@ import { deviceCounterId } from './deviceCounter';
 import { featureOn, loadFeatures } from './features';
 import { currentFigure } from './figureStore';
 import { keepHomeNotes } from './homeNotes';
-import { askMailbox, cardLink, MAILBOX_POLL_MS, newMailboxKey, reportDue, sanitizeCardSearch, sanitizeLastReport, sanitizeLink, shouldSearchCard, type CardSearch, type HomeNote, type LastReport, type MailboxLink } from './mailboxCore';
+import { clearHomeSettings, keepHomeOffers, setFirstTask } from './homeQuestStore';
+import { confirmHomeQuest, homeQuestPraise, homeQuestStand } from './homeQuests';
+import { askMailbox, cardLink, MAILBOX_POLL_MS, newMailboxKey, reportDue, sanitizeCardSearch, sanitizeLastReport, sanitizeLink, shouldSearchCard, type CardSearch, type HomeNote, type LastReport, type MailboxAnswer, type MailboxLink } from './mailboxCore';
 import { announceReward } from './rewardFx';
 import { storage } from './storage';
 import { passBook } from './passes';
@@ -153,7 +155,7 @@ function takeCodes(codes: readonly string[]): number {
  * die Verbindung dieses Passes; ein bisheriger Briefkasten mit Zufallskennung wird dabei geleert und gelöst (Home
  * Assistant wirft dann ohnehin in den neuen ein). Gibt die abgeholten Codes zurück oder `null`.
  */
-async function searchCardMailbox(force: boolean): Promise<{ codes: string[]; notes: HomeNote[] } | null> {
+async function searchCardMailbox(force: boolean): Promise<Extract<MailboxAnswer, { kind: 'ok' }> | null> {
   const code = rescueCodeForCard();
   if (!code) return null;
   const now = Date.now();
@@ -168,7 +170,7 @@ async function searchCardMailbox(force: boolean): Promise<{ codes: string[]; not
   if (answer.kind !== 'ok') return null;
   if (current && !isCardMailboxId(current.id)) await askMailbox(GAME_SERVER, current.id, 'loesen', current.key, (...args) => fetch(...args));
   saveMailboxLink(card);
-  return { codes: answer.codes, notes: answer.notes };
+  return answer;
 }
 
 /**
@@ -180,6 +182,23 @@ async function takeNotes(link: MailboxLink, notes: readonly HomeNote[]): Promise
   const { fresh, saved } = keepHomeNotes(notes);
   for (const note of fresh) announceNote(note);
   if (saved) await askMailbox(GAME_SERVER, link.id, 'quittieren', link.key, (...args) => fetch(...args), { lob: notes.map((n) => n.id) });
+}
+
+/**
+ * Quests von zu Hause, Bestätigungen und Elternschalter (Q3, #1655): Angebote ablegen, Bestätigungen anwenden (das Lob zum Abschluss
+ * ist das vorhandene Lob von zu Hause), den Schalter übernehmen; erst danach quittieren (dann löscht der Briefkasten sie).
+ */
+async function takeHome(link: MailboxLink, got: Pick<Extract<MailboxAnswer, { kind: 'ok' }>, 'quests' | 'confirmed' | 'settings'>): Promise<void> {
+  if (got.settings.firstTask !== undefined) setFirstTask(got.settings.firstTask);
+  const { ack } = keepHomeOffers(got.quests);
+  for (const id of got.confirmed) {
+    if (confirmHomeQuest(id) !== 'done') continue;
+    const praise = homeQuestPraise(id);
+    if (!praise) continue;
+    const { fresh } = keepHomeNotes([praise]);
+    for (const note of fresh) announceNote(note);
+  }
+  if (ack.length || got.confirmed.length) await askMailbox(GAME_SERVER, link.id, 'quittieren', link.key, (...args) => fetch(...args), { ...(ack.length ? { quests: ack } : {}), ...(got.confirmed.length ? { bestaetigt: got.confirmed } : {}) });
 }
 
 function announceNote(note: HomeNote): void {
@@ -233,12 +252,12 @@ async function reportToMailbox(link: MailboxLink): Promise<void> {
   } catch {
     pretzels = perMinute = null;
   }
-  const due = reportDue(loadLastReport(), link.id, { avatar: storage.loadProfile()?.avatar ?? null, figure: petLook(), pretzels, perMinute }, now);
+  const due = reportDue(loadLastReport(), link.id, { avatar: storage.loadProfile()?.avatar ?? null, figure: petLook(), pretzels, perMinute, stand: homeQuestStand() }, now);
   if (!due) return;
   const answer = await askMailbox(GAME_SERVER, link.id, 'melden', link.key, (...args) => fetch(...args), due);
   if (answer.kind !== 'ok') return;
   try {
-    const last: LastReport = { box: link.id, at: now, ...(due.bild ? { avatar: due.bild } : {}), ...(due.figur ? { figure: due.figur } : {}), ...(due.dorf ? { pretzels: due.dorf.brezeln, perMinute: due.dorf.proMinute } : {}) };
+    const last: LastReport = { box: link.id, at: now, ...(due.bild ? { avatar: due.bild } : {}), ...(due.figur ? { figure: due.figur } : {}), ...(due.dorf ? { pretzels: due.dorf.brezeln, perMinute: due.dorf.proMinute } : {}), ...(due.stand ? { stand: due.stand } : {}) };
     window.localStorage.setItem(LAST_REPORT_KEY, JSON.stringify(last));
   } catch {
     // dann eben beim nächsten Mal noch einmal
@@ -259,17 +278,23 @@ export function collectMailbox(force = false): Promise<number> {
     const link = loadMailboxLink();
     if (link) {
       const answer = await askMailbox(GAME_SERVER, link.id, 'abholen', link.key, (...args) => fetch(...args));
-      if (answer.kind === 'none' || answer.kind === 'key') saveMailboxLink(null);
-      else if (answer.kind === 'ok') {
+      if (answer.kind === 'none' || answer.kind === 'key') {
+        saveMailboxLink(null);
+        clearHomeSettings();
+      } else if (answer.kind === 'ok') {
         fresh += takeCodes(answer.codes);
         await takeNotes(link, answer.notes);
+        await takeHome(link, answer);
       }
     }
     const fromCard = await searchCardMailbox(force);
     if (fromCard) {
       fresh += takeCodes(fromCard.codes);
       const card = loadMailboxLink();
-      if (card) await takeNotes(card, fromCard.notes);
+      if (card) {
+        await takeNotes(card, fromCard.notes);
+        await takeHome(card, fromCard);
+      }
     }
     if (loadPending().length > 0) await retryPendingVouchers();
     const current = loadMailboxLink();
@@ -293,11 +318,13 @@ export async function disconnectMailbox(): Promise<'done' | 'offline'> {
   if (isCardMailboxId(link.id)) {
     saveCardSearch({ ...loadCardSearch(), id: link.id, checked: Date.now(), off: link.id });
     saveMailboxLink(null);
+    clearHomeSettings();
     return 'done';
   }
   const answer = await askMailbox(GAME_SERVER, link.id, 'loesen', link.key, (...args) => fetch(...args));
   if (answer.kind === 'ok' || answer.kind === 'none' || answer.kind === 'key') {
     saveMailboxLink(null);
+    clearHomeSettings();
     return 'done';
   }
   return 'offline';

@@ -1,4 +1,5 @@
-import { cardMailboxId, cardMailboxKey, cleanNoteText, isCardMailboxId, NOTE_STAMPS, parseMailboxId, parseRedeemCode, sanitizeAvatar, sanitizeFigure, validMailboxKey, type MailboxAction, type MailboxReply } from '@brett-und-blatt/online';
+import type { HomeQuestOffer } from '@brett-und-blatt/quests';
+import { cardMailboxId, cardMailboxKey, cleanNoteText, isCardMailboxId, NOTE_STAMPS, QUEST_ID, parseMailboxId, parseRedeemCode, sanitizeAvatar, sanitizeFigure, validMailboxKey, type MailboxAction, type MailboxReply } from '@brett-und-blatt/online';
 
 /*
  * Backzeit-Briefkasten in der App, reine Logik ohne Browser (Plan `docs/spiele/hausauftraege-backzeit.md`, Abschnitt 9).
@@ -28,11 +29,11 @@ export function sanitizeLink(raw: unknown): MailboxLink | null {
 
 /** Antwort des Servers, schon gedeutet. `offline`: keine Verbindung, kein Server oder unerwartete Antwort. */
 export type MailboxAnswer =
-  | { kind: 'ok'; again: boolean; codes: string[]; notes: HomeNote[] }
+  | { kind: 'ok'; again: boolean; codes: string[]; notes: HomeNote[]; quests: HomeQuestOffer[]; confirmed: string[]; settings: { firstTask?: boolean } }
   | { kind: 'bound' | 'key' | 'none' | 'off' | 'rate' | 'offline' };
 
 /** Fragt den Spieleserver (`POST /briefkasten/<Kennung>/<Aktion>`). Wirft nie. */
-export async function askMailbox(server: string | null, id: string, action: Exclude<MailboxAction, 'einwerfen' | 'lesen' | 'lob'>, key: string, fetchImpl: typeof fetch, extra: Record<string, unknown> = {}): Promise<MailboxAnswer> {
+export async function askMailbox(server: string | null, id: string, action: Exclude<MailboxAction, 'einwerfen' | 'lesen' | 'lob' | 'quest' | 'bestaetigen' | 'einstellung'>, key: string, fetchImpl: typeof fetch, extra: Record<string, unknown> = {}): Promise<MailboxAnswer> {
   if (!server) return { kind: 'offline' };
   let response: Response;
   try {
@@ -49,7 +50,7 @@ export async function askMailbox(server: string | null, id: string, action: Excl
   if (reply?.ok === true) {
     // Nur Codes in der richtigen Form annehmen; geprüft werden sie beim Einlösen ohnehin noch einmal.
     const codes = Array.isArray(reply.codes) ? reply.codes.filter((c): c is string => typeof c === 'string' && parseRedeemCode(c) !== null).slice(0, 50) : [];
-    return { kind: 'ok', again: reply.again === true, codes, notes: sanitizeNotes(reply.lob) };
+    return { kind: 'ok', again: reply.again === true, codes, notes: sanitizeNotes(reply.lob), quests: sanitizeOffers(reply.quests), confirmed: sanitizeConfirmed(reply.bestaetigt), settings: typeof reply.einstellungen?.erstAufgabe === 'boolean' ? { firstTask: reply.einstellungen.erstAufgabe } : {} };
   }
   const error = reply && reply.ok === false ? reply.error : null;
   if (error === 'bound') return { kind: 'bound' };
@@ -58,6 +59,24 @@ export async function askMailbox(server: string | null, id: string, action: Excl
   if (error === 'aus') return { kind: 'off' };
   if (error === 'rate') return { kind: 'rate' };
   return { kind: 'offline' };
+}
+
+/** Quest-Angebote aus einer Antwort (Q3); die inhaltliche Prüfung macht `homeQuestFromOffer`, hier nur die Form. */
+export function sanitizeOffers(raw: unknown): HomeQuestOffer[] {
+  if (!Array.isArray(raw)) return [];
+  const out: HomeQuestOffer[] = [];
+  for (const item of raw.slice(0, 10)) {
+    const o = (item ?? {}) as { id?: unknown; vorlage?: unknown; soll?: unknown; titel?: unknown; text?: unknown; von?: unknown; belohnung?: unknown; koop?: unknown };
+    if (typeof o.id !== 'string' || !QUEST_ID.test(o.id) || typeof o.vorlage !== 'string' || typeof o.soll !== 'number' || typeof o.titel !== 'string') continue;
+    if (out.some((e) => e.id === o.id)) continue;
+    out.push({ id: o.id, tpl: o.vorlage, n: o.soll, title: o.titel, text: typeof o.text === 'string' ? o.text : '', from: typeof o.von === 'string' ? o.von : '', reward: typeof o.belohnung === 'string' ? o.belohnung : '', coop: o.koop === true });
+  }
+  return out;
+}
+
+/** Bestätigte Quests aus einer Antwort: nur gültige Kennungen. */
+export function sanitizeConfirmed(raw: unknown): string[] {
+  return Array.isArray(raw) ? [...new Set(raw.filter((v): v is string => typeof v === 'string' && QUEST_ID.test(v)))].slice(0, 10) : [];
 }
 
 /** Zufälliger Geräte-Schlüssel (32 Hex-Zeichen). */
@@ -148,6 +167,8 @@ export interface LastReport {
   figure?: string;
   pretzels?: number;
   perMinute?: number;
+  /** Zähler der Quests von zu Hause (nur Kennung und Zahl). */
+  stand?: { quest: string; n: number }[];
   at: number;
 }
 
@@ -160,7 +181,8 @@ export function sanitizeLastReport(raw: unknown): LastReport | null {
   const figure = sanitizeFigure(e.figure);
   const pretzels = num(e.pretzels);
   const perMinute = num(e.perMinute);
-  return { box: e.box, at: e.at, ...(avatar ? { avatar } : {}), ...(figure ? { figure } : {}), ...(pretzels !== undefined ? { pretzels } : {}), ...(perMinute !== undefined ? { perMinute } : {}) };
+  const stand = Array.isArray(e.stand) ? e.stand.filter((x) => typeof x?.quest === 'string' && QUEST_ID.test(x.quest) && Number.isInteger(x.n) && x.n >= 0).slice(0, 10) : [];
+  return { box: e.box, at: e.at, ...(stand.length ? { stand } : {}), ...(avatar ? { avatar } : {}), ...(figure ? { figure } : {}), ...(pretzels !== undefined ? { pretzels } : {}), ...(perMinute !== undefined ? { perMinute } : {}) };
 }
 
 /** Frühestens so oft meldet die App einen geänderten Dorfstand … */
@@ -174,17 +196,19 @@ export const REPORT_MAX_MS = 30 * 60 * 1000;
  * Was jetzt zu melden ist (`null`: nichts). Ein neues Passbild oder ein anderer Briefkasten sofort; ein geänderter Dorfstand
  * höchstens alle 5 Minuten; ein unveränderter spätestens alle 30 Minuten. Rein.
  */
-export function reportDue(last: LastReport | null, box: string, now: { avatar: string | null; figure?: string | null; pretzels: number | null; perMinute: number | null }, at: number): { bild?: string; figur?: string; dorf?: { brezeln: number; proMinute: number } } | null {
+export function reportDue(last: LastReport | null, box: string, now: { avatar: string | null; figure?: string | null; pretzels: number | null; perMinute: number | null; stand?: { quest: string; n: number }[] }, at: number): { bild?: string; figur?: string; dorf?: { brezeln: number; proMinute: number }; stand?: { quest: string; n: number }[] } | null {
   const avatar = sanitizeAvatar(now.avatar);
   const figure = sanitizeFigure(now.figure);
   const village = now.pretzels !== null && now.perMinute !== null ? { brezeln: Math.floor(now.pretzels), proMinute: Math.round(now.perMinute * 10) / 10 } : null;
-  if (!avatar && !figure && !village) return null;
+  const stand = now.stand && now.stand.length > 0 ? now.stand : null;
+  if (!avatar && !figure && !village && !stand) return null;
   const fresh = !last || last.box !== box || at < last.at;
   const age = fresh ? Infinity : at - last.at;
   const avatarChanged = !!avatar && (fresh || avatar !== last?.avatar);
   const figureChanged = !!figure && (fresh || figure !== last?.figure);
   const villageChanged = !!village && (fresh || village.brezeln !== last?.pretzels || village.proMinute !== last?.perMinute);
-  const due = avatarChanged || (figureChanged && age >= REPORT_MIN_FIGURE_MS) || (villageChanged && age >= REPORT_MIN_MS) || age >= REPORT_MAX_MS;
+  const standChanged = !!stand && (fresh || JSON.stringify(stand) !== JSON.stringify(last?.stand ?? []));
+  const due = avatarChanged || (standChanged && age >= REPORT_MIN_FIGURE_MS) || (figureChanged && age >= REPORT_MIN_FIGURE_MS) || (villageChanged && age >= REPORT_MIN_MS) || age >= REPORT_MAX_MS;
   if (!due) return null;
-  return { ...(avatar ? { bild: avatar } : {}), ...(figure ? { figur: figure } : {}), ...(village ? { dorf: village } : {}) };
+  return { ...(avatar ? { bild: avatar } : {}), ...(figure ? { figur: figure } : {}), ...(village ? { dorf: village } : {}), ...(stand ? { stand } : {}) };
 }

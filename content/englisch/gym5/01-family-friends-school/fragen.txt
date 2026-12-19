@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quizfrage
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Frage	Richtig	Falsch 1	Falsch 2	Falsch 3	Erklärung	Quelle	Bild	Stufe	Schwierigkeit	Kategorie	Tags
+#guid column:1
+#deck column:2
+#tags column:14
+#bub paket:{"id":"gym5-01-fragen","name":"Englisch Klasse 5 – Family and Friends, School (Quizfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (19.12.2026, #2011) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:gym5-01:f-is	Brett & Blatt::Englisch::Family and Friends, School	Complete the sentence: My sister ___ twelve years old.	is	are	am	have	Zu he, she und it gehört is: My sister is twelve.			1		to be	fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:f-are	Brett & Blatt::Englisch::Family and Friends, School	Complete the sentence: We ___ in the same class.	are	is	am	has	Zu we gehört are.			1		to be	fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:f-i-am	Brett & Blatt::Englisch::Family and Friends, School	Which sentence is correct?	I am a pupil.	I is a pupil.	I are a pupil.	I be a pupil.	Zu I gehört am.			1		to be	fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:f-have-got-i	Brett & Blatt::Englisch::Family and Friends, School	Complete the sentence: I ___ got a pet rabbit.	have	has	am	do	Zu I gehört have got.			1		have got	fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:f-has-got	Brett & Blatt::Englisch::Family and Friends, School	Complete the sentence: Tom ___ got a new bike.	has	have	is	does	Zu he, she und it gehört has got.			1		have got	fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:f-parents	Brett & Blatt::Englisch::Family and Friends, School	Complete the sentence: My parents ___ got a new car.	have	has	are	do	parents ist Mehrzahl, also have got.			1		have got	fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:f-short-answer	Brett & Blatt::Englisch::Family and Friends, School	Which is the correct short answer to: Have you got a sister? (Yes!)	Yes, I have.	Yes, I do.	Yes, I am.	Yes, I has.	Die Kurzantwort wiederholt das Hilfsverb: have.			1		have got	fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:f-negative	Brett & Blatt::Englisch::Family and Friends, School	Which sentence is the negative of: She has got a dog?	She hasn't got a dog.	She doesn't has a dog.	She not has got a dog.	She haven't got a dog.	Verneinung von has got ist hasn't got.			1		have got	fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:f-plays	Brett & Blatt::Englisch::Family and Friends, School	Complete the sentence: My friend ___ football every Saturday.	plays	play	playing	is play	In der 3. Person Singular steht im simple present ein -s.			1		simple present	fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:f-doesnt	Brett & Blatt::Englisch::Family and Friends, School	Complete the sentence: He ___ like maths.	doesn't	don't	isn't	hasn't	Mit he, she, it verneint man mit doesn't plus Grundform.			1		simple present	fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:f-does	Brett & Blatt::Englisch::Family and Friends, School	Complete the question: ___ your sister live in London?	Does	Do	Is	Has	Mit your sister (she) fragt man mit does.			1		simple present	fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:f-watches	Brett & Blatt::Englisch::Family and Friends, School	What is the he/she/it form of watch?	watches	watchs	watchies	watching	Nach -ch hängt man -es an.			1		simple present	fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:f-have-pet	Brett & Blatt::Englisch::Family and Friends, School	Which question is correct?	Does Lisa have a pet?	Does Lisa has a pet?	Do Lisa have a pet?	Is Lisa have a pet?	Nach does steht die Grundform: have.			1		simple present	fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:f-years	Brett & Blatt::Englisch::Family and Friends, School	How do you say: Ich bin elf Jahre alt?	I am eleven years old.	I have eleven years.	I am eleven years.	I have eleven.	Im Englischen sagt man I am ... (years old), nicht have.			1		to be	fach::englisch klasse::5 niveau::e
+bub:englisch:gym5-01:f-playground	Brett & Blatt::Englisch::Family and Friends, School	Which English word means Schulhof?	playground	canteen	library	timetable	Playground ist der Schulhof oder Spielplatz.			1		School	fach::englisch klasse::5 niveau::e

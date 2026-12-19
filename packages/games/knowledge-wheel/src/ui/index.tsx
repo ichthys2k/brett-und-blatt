@@ -17,7 +17,7 @@ import { CATEGORIES } from '../questions';
 import { medalImage, paintImage, PAINT_TURN } from './bilder';
 import { isFinalist, type KnowledgeWheelMove, type KnowledgeWheelState, type LastAnswer } from '../rules';
 import './styles.css';
-import { mathToPlain } from '@brett-und-blatt/engine';
+import { mathToPlain, toolDrawsImage } from '@brett-und-blatt/engine';
 
 const isFileName = (s: string) => /\.(?:webp|png|jpe?g|gif|svg)$/i.test(s);
 
@@ -235,7 +235,7 @@ function QuestionCard({
       )}
       <p className="wr-question bub-speaking-target" data-speaking={(question && speech.part === 0) || undefined}>{math(shown.text)}</p>
       {speechParts && <SpeakButton speak={speech.speak} label={last ? 'Auflösung vorlesen' : 'Frage vorlesen'} />}
-      {shown.image &&
+      {shown.image && !(question && view.typed && toolDrawsImage(question.tool)) &&
         (isMathFigure(shown.image) ? (
           <LearnFigure code={shown.image} className="wr-figure" />
         ) : isFileName(shown.image) ? (
@@ -246,7 +246,7 @@ function QuestionCard({
           </p>
         ))}
       {question && view.typed ? (
-        <AnswerInput disabled={!canAnswer} onSubmit={(text) => onMove({ type: 'typed', text })} signs={question.signs} tool={question.tool} form={question.form} giveUp />
+        <AnswerInput key={question.text} disabled={!canAnswer} onSubmit={(text) => onMove({ type: 'typed', text })} signs={question.signs} tool={question.tool} form={question.form} giveUp />
       ) : question ? (
         <div className="wr-answers">
           {question.options.map((option, i) => {
@@ -429,7 +429,7 @@ function SeatSymbol({ seat, className = '' }: { seat: SeatId; className?: string
 
 export const gameUi: GameUi<KnowledgeWheelState, KnowledgeWheelMove> = {
   // Eigener Lernstoff (#793): Stapel wählen in Einrichtung und Lobby, Antworten an den Karteikasten.
-  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={WHEEL_LEARN_MIN} />,
+  SetupExtra: ({ options, setOption }) => <LearnPicker options={options} setOption={setOption} kind="choice" min={WHEEL_LEARN_MIN} images />,
   learning: { report: learningReport },
   Board,
   SeatSymbol,

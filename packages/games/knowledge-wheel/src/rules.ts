@@ -1,5 +1,8 @@
 import {
   checkTypedAnswer,
+  tolerantOption,
+  textToleranceOf,
+  type TextTolerance,
   isComparisonOptions,
   toolField,
   Rng,
@@ -106,6 +109,8 @@ export interface KnowledgeWheelState {
   results?: { row: string; seat: SeatId; right: boolean }[];
   /** Antworten tippen (#1129): die Sicht zeigt die Antworten der offenen Frage nicht. */
   typed?: boolean;
+  /** Tippfehler beim Tippen von Wörtern (#2010). */
+  textLevel?: TextTolerance;
   rng: RngState;
 }
 
@@ -192,6 +197,7 @@ export const options: OptionSpec[] = [
       { value: 'tippen', label: 'Tippen' },
     ],
   },
+  tolerantOption(),
 ];
 
 /** Eigene Fragen bekommen Nummern ab hier, damit sie sich nie mit dem Katalog überschneiden. */
@@ -284,7 +290,7 @@ export function setup(seats: number, opts: Options, seed: string): KnowledgeWhee
     last: null,
     winners: null,
     endReason: null,
-    ...(opts.antworten === 'tippen' ? { typed: true } : {}),
+    ...(opts.antworten === 'tippen' ? { typed: true, textLevel: textToleranceOf(opts.tippfehler) } : {}),
     rng: Rng.fromSeed(seed, 'wissensrad').state,
   };
 }
@@ -525,9 +531,9 @@ export function applyMove(state: KnowledgeWheelState, actor: Actor, move: Knowle
       const option =
         move.type === 'answer'
           ? move.option
-          : checkTypedAnswer(move.text, question.options[question.correct] ?? '', raw?.strict)
+          : checkTypedAnswer(move.text, question.options[question.correct] ?? '', raw?.strict, undefined, state.textLevel, question.options.filter((_, i) => i !== question.correct))
             ? question.correct
-            : question.options.findIndex((o, i) => i !== question.correct && checkTypedAnswer(move.text, o));
+            : question.options.findIndex((o, i) => i !== question.correct && checkTypedAnswer(move.text, o, false, undefined, state.textLevel, question.options.filter((r) => r !== o)));
       const right = option === question.correct;
       const stats = state.stats.map((s, i) =>
         i === seat
