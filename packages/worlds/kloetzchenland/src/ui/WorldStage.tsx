@@ -229,7 +229,23 @@ import { WorldUmgebung } from './WorldUmgebung';
 import { UMGEBUNG_SWITCH_KEY, umgebungEnabled } from '../umgebungsklang';
 import { WELTKLAENGE_SWITCH_KEY, abbauKlangOf, setzKlangOf, tuerKlangOf, weltKlangFilter, weltklaengeEnabled } from '../weltklaenge';
 import { WorldSchritte } from './WorldSchritte';
-import { PlatzProps, type SitzKarte } from './PlatzProps';
+import { PlatzProps, type AngelnProps, type SitzKarte } from './PlatzProps';
+import {
+  ANGEL_STELLE_TEXT,
+  angelAktion,
+  angelAnsicht,
+  angelPhase,
+  angelnEnabled,
+  angelnStart,
+  auswerfen as angelAuswerfen,
+  einholen as angelEinholen,
+  naechsteStelle,
+  stelleAn,
+  type AngelKarte,
+  type AngelLauf,
+  type AngelPhase,
+  type Angelstelle,
+} from '../angeln';
 import { SITZ_GLEITEN, naechsterSitz, nahBeiTafel, platzEnabled, sitzAn, sollAufstehen, tafelAnsicht, tafelAnzahl, type PortalId, type Sitz, type SitzHalt } from '../platz';
 import { animalsEnabled, ANIMALS_SWITCH_KEY } from '../tiere';
 import { WorldBewohner } from './WorldBewohner';
@@ -566,6 +582,8 @@ export interface KloetzchenStageProps {
   onSocialChange?: () => void;
   /** Die eigene Figur setzt sich oder steht auf (L5 #1872). */
   onSitChange?: (sitzt: boolean) => void;
+  /** Der Angelzustand der eigenen Figur wechselt (#1944); `null` = nicht am Angeln. */
+  onAngelChange?: (phase: AngelPhase | null, stelle: string | null) => void;
   /** Die eigene Figur steigt auf ein zahmes Tier (Art des Tiers) oder wieder ab (`null`), Reiten 3.G. */
   onRideChange?: (kind: string | null) => void;
 }
@@ -617,6 +635,16 @@ export interface KloetzchenActions {
     sitzt: () => boolean;
     /** Zahl der Personen im Umkreis der Tafel (eigene eingeschlossen, Ausgeblendete nicht). */
     tafelAnzahl: () => number;
+  };
+  /** Angeln (#1944): dieselbe Taste wie Hinsetzen, je nach Ort. */
+  angeln: {
+    /** Nächste freie Angelstelle in Reichweite (nicht bei Sitz oder Ritt). */
+    naechste: (x: number, z: number) => Angelstelle | null;
+    /** Tut das Passende (an die Stelle treten, auswerfen, einholen) und meldet, ob die Taste damit verbraucht ist. */
+    behandeln: () => boolean;
+    /** Leine weg und von der Stelle weggehen (ohne Bewegung). */
+    beenden: () => void;
+    aktiv: () => boolean;
   };
 }
 
@@ -733,6 +761,9 @@ interface KloetzchenSceneControllerProps {
   getRemoteFadeRef: (id: string) => RefObject<number>;
   /** Eigener Sitzplatz (L5 #1872): Ziel und Fortschritt; `null` = steht. */
   sitRef: RefObject<SitzHalt | null>;
+  /** Eigener Angellauf (#1944) und Meldung, wenn sich der Zustand ändert (`null` = nicht am Angeln). */
+  angelRef: RefObject<AngelLauf | null>;
+  onAngelPhase: (phase: AngelPhase | null) => void;
   /** Die Person steht auf (Bewegung oder Sprung): die Bühne meldet es der Oberfläche. */
   onStand: () => void;
   /** Der Ritt endet von selbst (Tier freigelassen oder nicht mehr deins). */
@@ -786,6 +817,8 @@ function KloetzchenSceneController({
   getRemoteFadeRef,
   sitRef,
   onStand,
+  angelRef,
+  onAngelPhase,
   onRideEnd,
   kreislauf,
   life = null,
@@ -815,6 +848,7 @@ function KloetzchenSceneController({
   const vignettePulseRef = useRef(0);
   const fpsAccRef = useRef({ frames: 0, sec: 0, fps: 60 });
   const stepAccRef = useRef(0);
+  const lastAngelPhaseRef = useRef<AngelPhase | null>(null);
   // `C` gehört im HUD dem Moduswechsel (Laufen/Bauen); der Hecht läuft hier nur über `X`, Touch und Gamepad.
   const modeKeyAtRef = useRef(-Infinity);
   // Sprung- und Hechtflanken warten auf den nächsten festen Schritt: in einem Bild ohne Schritt (kurzes Bild, hohe Bildrate)
@@ -1032,7 +1066,16 @@ function KloetzchenSceneController({
     // Eigenes Emote (#1714): spielt die Aktion kurz, auch wenn nichts gebaut wird.
     const ownEmote = ownEmoteRef.current;
     if (ownEmote && Date.now() < ownEmote.until) pose.action ??= ownEmote.action;
-    if (sitting?.angekommen) pose.action = 'sitzen';
+    if (sitting?.angekommen && !sitting.angeln) pose.action = 'sitzen';
+    // Angeln (#1944): Zustand ist eine Funktion der Zeit; die Oberfläche erfährt nur Wechsel.
+    {
+      const lauf = angelRef.current;
+      const ph = lauf ? angelPhase(lauf, Date.now()) : null;
+      if (ph !== lastAngelPhaseRef.current) {
+        lastAngelPhaseRef.current = ph;
+        onAngelPhase(ph);
+      }
+    }
     // Reiten: Figur sitzt auf dem Rücken, das Tier steht unter ihr und schaut mit ihr in dieselbe Richtung.
     if (riding && life) {
       pose.action = 'sitzen';
@@ -1352,7 +1395,7 @@ function VoxelSceneContent({
   selection?: Auswahl | null;
   minLight: number;
   /** Bänke, Feuer und Tafel (L5 #1872); `null` = ausgeschaltet. */
-  platz: { karteRef: RefObject<SitzKarte>; onKarte: () => void } | null;
+  platz: { karteRef: RefObject<SitzKarte>; onKarte: () => void; angeln: AngelnProps | null } | null;
   bubbleLayer: PhraseBubbleLayerProps;
   bandLayer: GroupBandLayerProps;
   pointMarks: PointMarks;
@@ -1576,6 +1619,7 @@ function VoxelSceneContent({
             quality={quality}
             karteRef={platz.karteRef}
             onKarte={platz.onKarte}
+            angeln={platz.angeln}
           />
         )}
         {miningFx && <primitive object={miningFx.group} />}
@@ -1858,6 +1902,7 @@ export function KloetzchenStage({
   zusammen: zusammenProp,
   onSocialChange,
   onSitChange,
+  onAngelChange,
   onRideChange,
 }: KloetzchenStageProps) {
   const streaming = useMemo(() => {
@@ -1925,12 +1970,18 @@ export function KloetzchenStage({
   onSocialChangeRef.current = onSocialChange;
   const onSitChangeRef = useRef(onSitChange);
   onSitChangeRef.current = onSitChange;
+  const onAngelChangeRef = useRef(onAngelChange);
+  onAngelChangeRef.current = onAngelChange;
   const onRideChangeRef = useRef(onRideChange);
   onRideChangeRef.current = onRideChange;
   // Sitzplätze, Lagerfeuer und Tafel (L5 #1872); Rückschalter `?platz=0`.
   const platzOn = useMemo(() => platzEnabled(), []);
   const sitRef = useRef<SitzHalt | null>(null);
   const sitzKarteRef = useRef<SitzKarte>({ hoehe: new Map(), fehlt: new Set() });
+  // Angelstellen am Seeufer (#1944); Rückschalter `?angeln=0`, gilt nur zusammen mit den Plätzen.
+  const angelnOn = useMemo(() => platzOn && angelnEnabled(), [platzOn]);
+  const angelRef = useRef<AngelLauf | null>(null);
+  const angelKarteRef = useRef<AngelKarte>({ stand: new Map(), wasser: new Map(), fehlt: new Set() });
   const pointMarks = useMemo(() => new PointMarks(), []);
   const remoteNamesRef = useRef(new Map<string, string>());
   // Emote-Hinweise laufen über das Ereignisband des HUD (H1 #1804).
@@ -2660,7 +2711,7 @@ export function KloetzchenStage({
     };
     return {
       naechster,
-      sitzt: () => sitRef.current !== null,
+      sitzt: () => sitRef.current !== null && !sitRef.current.angeln,
       umschalten: () => {
         if (sitRef.current) {
           sitRef.current = null;
@@ -2682,6 +2733,68 @@ export function KloetzchenStage({
         ),
     };
   }, [isHiddenId, platzOn]);
+
+  /** Angeln (#1944): an die Stelle treten, auswerfen, einholen; Bewegung beendet es wie das Aufstehen vom Sitz. */
+  const angelnActions = useMemo<KloetzchenActions['angeln']>(() => {
+    const besetzt = (): Set<string> => {
+      const out = new Set<string>(angelKarteRef.current.fehlt);
+      for (const ref of remotePoseRefs.current.values()) {
+        const p = ref.current;
+        if (!p || p.action === 'sitzen') continue;
+        const st = stelleAn(p.pos[0], p.pos[2]);
+        if (st) out.add(st.id);
+      }
+      return out;
+    };
+    const naechste = (x: number, z: number): Angelstelle | null => {
+      if (!angelnOn || sitRef.current) return null;
+      const st = naechsteStelle(x, z, besetzt());
+      return st && angelKarteRef.current.stand.has(st.id) ? st : null;
+    };
+    const beenden = (): void => {
+      if (!angelRef.current) return;
+      angelRef.current = null;
+      sitRef.current = null;
+      onAngelChangeRef.current?.(null, null);
+    };
+    return {
+      naechste,
+      aktiv: () => angelRef.current !== null,
+      beenden,
+      behandeln: () => {
+        const lauf = angelRef.current;
+        const jetzt = Date.now();
+        if (lauf) {
+          if (angelAktion(angelPhase(lauf, jetzt)) === 'auswerfen') {
+            angelRef.current = angelAuswerfen(lauf, jetzt);
+            sendEmoteRef.current('angeln');
+            onSound?.('angeln-wurf');
+          } else {
+            const r = angelEinholen(lauf, jetzt);
+            angelRef.current = r.lauf;
+            // Der Fang ist nur ein Jubel-Emote: kein Zählen, kein Beutel, keine Wertung.
+            if (r.fang) {
+              sendEmoteRef.current('jubeln');
+              onSound?.('angeln-fang');
+            }
+          }
+          onAngelChangeRef.current?.(angelPhase(angelRef.current!, jetzt), angelRef.current!.stelle);
+          return true;
+        }
+        if (sitRef.current) return false;
+        const pos = playerPoseRef.current.pos;
+        // Ein Sitz in Reichweite geht vor (E sitzt wie bisher).
+        if (naechsterSitz(pos[0], pos[2])) return false;
+        const st = naechste(pos[0], pos[2]);
+        const stand = st ? angelKarteRef.current.stand.get(st.id) : undefined;
+        if (!st || stand === undefined) return false;
+        sitRef.current = { id: st.id, x: st.x, y: stand, z: st.z, yaw: st.yaw, angekommen: false, angeln: true };
+        angelRef.current = angelnStart(st.id);
+        onAngelChangeRef.current?.('bereit', st.id);
+        return true;
+      },
+    };
+  }, [angelnOn, onSound]);
 
   const sendEmoteRef = useRef<(id: string) => void>(() => undefined);
   const sendPhraseRef = useRef<(id: number) => void>(() => undefined);
@@ -2863,6 +2976,7 @@ export function KloetzchenStage({
       phrase: (id) => sendPhraseRef.current(id),
       social: socialActions,
       sitzen: sitzenActions,
+      angeln: angelnActions,
       interact: (kind) => {
         if (kind === 'break') playerPoseRef.current.action = 'werfen';
         else playerPoseRef.current.action = 'zeigen';
@@ -2880,7 +2994,7 @@ export function KloetzchenStage({
     return () => {
       actionTriggerRef.current = null;
     };
-  }, [actionTriggerRef, bauRead, interactAtPlayer, lifeAction, onNotice, onSound, rebuildFromDoc, operateAtPlayer, bucketAtPlayer, sitzenActions, socialActions]);
+  }, [actionTriggerRef, bauRead, interactAtPlayer, lifeAction, onNotice, onSound, rebuildFromDoc, operateAtPlayer, bucketAtPlayer, sitzenActions, angelnActions, socialActions]);
 
   stempelStepRef.current = () => {
     const queue = stempelQueueRef.current;
@@ -3338,7 +3452,7 @@ export function KloetzchenStage({
           bubbleLayer={{ bubbles, poseOf, ownId: you, hiddenRef, calmRef, overlayRef: bubbleOverlayRef }}
           bandLayer={{ zusammenRef, poseOf, ownId: you, hiddenRef, overlayRef: bandOverlayRef }}
           pointMarks={pointMarks}
-          platz={platzOn ? { karteRef: sitzKarteRef, onKarte: () => undefined } : null}
+          platz={platzOn ? { karteRef: sitzKarteRef, onKarte: () => undefined, angeln: angelnOn ? { karteRef: angelKarteRef, laufRef: angelRef } : null } : null}
         />
         <KloetzchenSceneController
           docRef={docRef}
@@ -3373,7 +3487,17 @@ export function KloetzchenStage({
           bubbleRef={bubbleRef}
           getRemoteFadeRef={getRemoteFadeRef}
           sitRef={sitRef}
-          onStand={() => onSitChangeRef.current?.(false)}
+          onStand={() => {
+            if (angelRef.current) {
+              angelRef.current = null;
+              onAngelChangeRef.current?.(null, null);
+            } else onSitChangeRef.current?.(false);
+          }}
+          angelRef={angelRef}
+          onAngelPhase={(phase) => {
+            if (phase === 'beisst') onSound?.('angeln-biss');
+            onAngelChangeRef.current?.(phase, angelRef.current?.stelle ?? null);
+          }}
           onRideEnd={(why) => endRide(why)}
           kreislauf={kreislauf}
           life={taming ? life : null}
@@ -4003,6 +4127,9 @@ export function KloetzchenWorldView({
   // Sitzen, Lagerfeuer und Tafel (L5 #1872)
   const platzOn = useMemo(() => platzEnabled(), []);
   const [sitzt, setSitzt] = useState(false);
+  // Angeln (#1944): Zustand der eigenen Figur an der Angelstelle (`null` = nicht am Angeln).
+  const [angel, setAngel] = useState<{ phase: AngelPhase; stelle: string } | null>(null);
+  const onAngelChange = useCallback((phase: AngelPhase | null, stelle: string | null) => setAngel(phase && stelle ? { phase, stelle } : null), []);
   // Reiten (3.G): Art des Tiers, auf dem die eigene Figur sitzt; `mountTargetRef` = eigenes reitbares Tier vor der Figur.
   const [reitet, setReitet] = useState<string | null>(null);
   const reitetRef = useRef<string | null>(null);
@@ -4725,6 +4852,7 @@ export function KloetzchenWorldView({
         // Reiten (3.G): auf dem Tier steigt dieselbe Taste ab; vor dem eigenen Tier steigt sie auf.
         if (reitetRef.current) actionTriggerRef.current?.life?.({ kind: 'tier', id: '', action: 'absteigen' });
         else if (mountTargetRef.current) actionTriggerRef.current?.life?.({ kind: 'tier', id: mountTargetRef.current, action: 'aufsteigen' });
+        else if (actionTriggerRef.current?.angeln.behandeln()) return;
         else actionTriggerRef.current?.sitzen.umschalten();
       }
     },
@@ -4812,6 +4940,8 @@ export function KloetzchenWorldView({
   const tafelNah = platzOn && Boolean(onOpenPortal) && nahBeiTafel(hud.pos[0], hud.pos[2]);
   // Sitzplatz in Reichweite: „Hinsetzen“ (L5 #1872); wer sitzt, steht bei der ersten Bewegung von selbst auf.
   const sitzNah = useMemo(() => (platzOn && !sitzt ? (actionTriggerRef.current?.sitzen.naechster(hud.pos[0], hud.pos[2]) ?? null) : null), [hud.pos, platzOn, sitzt]);
+  // Angelstelle in Reichweite (#1944): gleiche Taste wie Hinsetzen, ein Sitz in Reichweite geht vor.
+  const angelStelle = useMemo(() => (platzOn && !sitzt && !angel ? (actionTriggerRef.current?.angeln.naechste(hud.pos[0], hud.pos[2]) ?? null) : null), [angel, hud.pos, platzOn, sitzt]);
   // Kontexthandlung (LT „Benutzen“, #1964): der erste Anlass in dieser Reihenfolge; Aufstehen und Absteigen gehen vor, danach der Block im
   // Fadenkreuz, Tier oder Bewohner, Spieltisch, Portal, Ort, Sitzplatz. Dieselbe Reihenfolge, in der das Band die Knöpfe zeigt.
   const lifeNow = useMemo(() => {
@@ -4820,15 +4950,16 @@ export function KloetzchenWorldView({
   }, [hud.lifeTarget]);
   const placeFirst = Boolean(placeHere?.primaryKey && placeInfo?.(placeHere.id)?.actions[0]);
   const contextKind = useMemo<'sitzen' | 'benutzen' | 'leben' | 'tisch' | 'portal' | 'ort' | null>(() => {
-    if (reitet || sitzt) return 'sitzen';
+    if (reitet || sitzt || angel) return 'sitzen';
     if (hud.useTarget) return 'benutzen';
     if (lifeNow) return 'leben';
     if (tableGame && onOpenGame) return 'tisch';
     if (portalHere && onUsePortal && !tableGame) return 'portal';
     if (placeHere && !tableGame && !portalHere && placeFirst) return 'ort';
     if (sitzNah && !tafelNah) return 'sitzen';
+    if (angelStelle && !sitzNah && !tafelNah) return 'sitzen';
     return null;
-  }, [reitet, sitzt, hud.useTarget, lifeNow, tableGame, onOpenGame, portalHere, onUsePortal, placeHere, placeFirst, sitzNah, tafelNah]);
+  }, [reitet, sitzt, angel, angelStelle, hud.useTarget, lifeNow, tableGame, onOpenGame, portalHere, onUsePortal, placeHere, placeFirst, sitzNah, tafelNah]);
   padContextRef.current = contextKind !== null && hudMode !== 'werkzeuge';
   contextRunRef.current = () => {
     if (contextKind === 'sitzen') onHudAction('sitzen');
@@ -5017,6 +5148,20 @@ export function KloetzchenWorldView({
         text: 'Du sitzt. Bewegen oder Springen zum Aufstehen.',
         actions: [{ label: contextLabel('sitzen', 'sitzen', 'Aufstehen'), onPress: () => actionTriggerRef.current?.sitzen.umschalten(), data: { 'platz-aufstehen': '' } }],
       });
+    } else if (angel) {
+      const ansicht = angelAnsicht(angel.phase);
+      pin('sitzen', {
+        text: ansicht.text,
+        actions: [
+          { label: contextLabel('sitzen', 'sitzen', ansicht.knopf), onPress: () => actionTriggerRef.current?.angeln.behandeln(), data: { 'angeln-aktion': angel.phase } },
+          { label: 'Aufhören', onPress: () => actionTriggerRef.current?.angeln.beenden(), data: { 'angeln-ende': '' } },
+        ],
+      });
+    } else if (angelStelle && !sitzNah && !tafelNah) {
+      pin('sitzen', {
+        text: ANGEL_STELLE_TEXT,
+        actions: [{ label: contextLabel('sitzen', 'sitzen', 'Angeln'), onPress: () => actionTriggerRef.current?.angeln.behandeln(), data: { 'angeln-stelle': angelStelle.id } }],
+      });
     } else if (sitzNah && !tafelNah) {
       pin('sitzen', {
         text: sitzNah.art === 'bank' ? 'Eine Bank – setz dich dazu.' : 'Ein Baumstumpf zum Ausruhen.',
@@ -5026,7 +5171,7 @@ export function KloetzchenWorldView({
       pin('sitzen', null);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [device, hudMode, pin, reitet, sitzNah, sitzt, tafelNah, contextKind]);
+  }, [angel, angelStelle, device, hudMode, pin, reitet, sitzNah, sitzt, tafelNah, contextKind]);
   // Treffpunkt-Tafel auf dem Marktplatz (L5 #1872): fester Satz mit der Zahl der Anwesenden und feste Knöpfe.
   useEffect(() => {
     if (!tafelNah) return;
@@ -5330,6 +5475,7 @@ export function KloetzchenWorldView({
           kiste={kisteNet}
           kisten={kistenAccess}
           onSitChange={setSitzt}
+          onAngelChange={onAngelChange}
           onRideChange={setReitet}
           connection={connection}
           roomState={roomState}
