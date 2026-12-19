@@ -11,4 +11,12 @@ export const REACTION_PAINTED: Readonly<Record<string, string>> = {
   daumen: 'reaktion-daumen',
   nachdenken: 'reaktion-gruebeln',
   herz: 'reaktion-herz',
+  traurig: 'reaktion-schade',
+  tanzen: 'reaktion-tanzen',
+  ok: 'reaktion-nicken',
+  'gute-nacht': 'reaktion-schlafen',
+  // Gesten der Party-Bühne ohne eigene Reaktion im Rad (Clip-Namen).
+  huepfen: 'reaktion-huepfen',
+  verbeugen: 'reaktion-verbeugen',
+  streicheln: 'reaktion-streicheln',
 };
