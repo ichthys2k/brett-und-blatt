@@ -1,5 +1,6 @@
 import type { Animal } from './tiere';
 import { bewohnerInReach } from './bewohner';
+import type { Riding } from './reiten';
 import { TamedHerd, type TameState } from './zaehmen';
 
 /*
@@ -18,6 +19,8 @@ export interface LifeShared {
   /** Ist gerade Nacht? (nur mit Tag und Nacht, `?tag=1`) */
   night: () => boolean;
   herd: TamedHerd;
+  /** Worauf die eigene Figur gerade reitet (nur lokal); `null` = zu Fuß. */
+  riding: Riding;
   /** Je Bild neu: die gezeichneten Tiere. */
   visible: Animal[];
 }
@@ -29,6 +32,7 @@ export function createLifeShared(partial: Partial<LifeShared> = {}): LifeShared 
     ownerPos: () => null,
     night: () => false,
     herd: new TamedHerd(),
+    riding: null,
     visible: [],
     ...partial,
   };

@@ -15,6 +15,33 @@ function fail(message: string): never {
   throw new Error(message);
 }
 
+/** Eine Bewohner-Quest (Welten-Ausbau 3.G): eingebaut, ein Ziel meldet `npc:<bewohner>…` aus einer Welt. */
+export function isResidentQuest(def: Pick<QuestDef, 'source' | 'goals'>): boolean {
+  return def.source === 'builtin' && def.goals.some((g) => g.match.kind === 'worldEvent' && g.match.name.startsWith('npc:'));
+}
+
+/** Höchstens so viele Minuten Backzeit gibt eine Bewohner-Quest (die Tagesration deckelt ohnehin). */
+export const RESIDENT_BACKZEIT_MAX = 15;
+
+/**
+ * Was für Belohnungen einer Bewohner-Quest gilt, oder `null`: nur vorhandene Währungen (Backzeit, Laden-Teil, Stempel), vorher
+ * festgelegt (nie Zufall, keine Wahrscheinlichkeiten), entweder eine feste Stempel-Belohnung oder die Wahl aus drei
+ * verschiedenen Arten (Backzeit, Teil, Stempel).
+ */
+export function residentRewardProblem(def: QuestDef): string | null {
+  const rewards = def.rewards ?? [];
+  if (rewards.length === 0) return null;
+  for (const r of rewards) {
+    if (r.kind === 'backzeit' && r.minutes > RESIDENT_BACKZEIT_MAX) return `Backzeit ${r.minutes} Minuten (höchstens ${RESIDENT_BACKZEIT_MAX})`;
+    if (r.kind === 'stamp' && (r.name.trim().length === 0 || r.name.length > 40)) return 'Stempelname leer oder länger als 40 Zeichen';
+  }
+  if (!def.rewardChoice) return rewards.length === 1 && rewards[0]!.kind === 'stamp' ? null : 'ohne Wahl nur ein Stempel';
+  if (rewards.length !== 3) return `Wahl mit ${rewards.length} statt 3 Belohnungen`;
+  const kinds = new Set(rewards.map((r) => r.kind));
+  if (kinds.size !== 3) return 'die Wahl braucht drei verschiedene Arten (Backzeit, Teil, Stempel)';
+  return null;
+}
+
 /** Alle Quest-Texte mit Fundort, für die Druckprüfung. */
 function textsOf(def: QuestDef): { where: string; text: string }[] {
   return [
@@ -151,6 +178,16 @@ export function questContractChecks(defs: readonly QuestDef[]): { name: string; 
               fail(`Quest „${d.id}“: Backzeit ${r.minutes} Minuten (erlaubt 1–60)`);
             }
           }
+        }
+      },
+    },
+    {
+      name: 'Bewohner-Quests belohnen nur mit festen Auswahlen aus vorhandenen Währungen',
+      run() {
+        for (const d of defs) {
+          if (!isResidentQuest(d)) continue;
+          const problem = residentRewardProblem(d);
+          if (problem) fail(`Quest „${d.id}“: ${problem}`);
         }
       },
     },

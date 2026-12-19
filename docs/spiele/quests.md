@@ -140,6 +140,15 @@ Die beiden Orte stehen als feste Plätze im Dorf der 3D-Welt Klötzchenland; Zah
 - **Dateien:** `packages/worlds/kloetzchenland/src/orte.ts` (Orte, Platzierung, Deckel-Schritt, Schalter), `src/ui/WorldOrte.tsx` (Zeichnung), `src/ui/WorldStage.tsx` (Nähe, `T`, `overlayOpen`), `src/hud.ts` (Gegenstand `brezel`); Web-App `apps/web/src/lib/weltOrte.ts` (Auskunft, Zustand, Brezel nehmen), `console/welten/useWeltOrte.ts`, `WeltOrtFenster.tsx`, `ConsoleWorld.tsx`. Tests: `packages/worlds/kloetzchenland/test/orte.test.ts`, `apps/web/test/weltOrte.test.ts`.
 - **Offen:** VR-Tafel (in der VR-Ansicht nicht geprüft; das Fenster ist eine Web-Oberfläche und bräuchte eine eigene Tafel); eine Kundenfigur vor dem Stand; Kollision (Truhe und Stand sind begehbar, nicht fest).
 
+## Bewohner-Quests (Welten-Ausbau 3.G, 19.12.2026)
+
+Die Aufträge der Bewohner von Klötzchenland (`worldEvent` mit Namen `npc:<bewohner>…`, `packages/worlds/kloetzchenland/src/bewohner.ts`, Quests in `apps/web/src/lib/questCatalog.ts`) belohnen nur mit **vorhandenen Währungen**, **vorher festgelegt** (kein Zufall, keine Wahrscheinlichkeiten, nichts verfällt), gewaltfrei und ohne Druck:
+
+- **Auftrag mit Wahl** („Sand für die Backstube“, „Holz für die Brücke“): `rewardChoice` mit genau drei verschiedenen Arten – **Backzeit** (10 Minuten, gegen die Tagesration, Q2.3/Q2.4), ein **Laden-Teil** (Fellmuster fürs Tier `muster:punkte` bzw. `muster:streifen`, von keiner anderen Quest vergeben) und ein **Stempel** (reine Anzeige im Quest-Buch).
+- **Begrüßung** („Guten Tag, Gans/Biber“): Ereignis `npc:<id>` beim Reden, eine feste Belohnung, ein Stempel.
+- **Nicht vergeben:** Ehrengaben (wachsen aus Zählern, nicht aus einer Quest), Lob (kommt nur von zu Hause), Funde aus dem Beutel (Entscheidung 10 in `welten-ausbau.md` vorläufig: nein).
+- **Vertrag:** `isResidentQuest` und `residentRewardProblem` in `packages/quests/src/contract.ts`; `questContractChecks` prüft zusätzlich „Bewohner-Quests belohnen nur mit festen Auswahlen aus vorhandenen Währungen“ (feste Wahl aus drei verschiedenen Arten oder genau ein Stempel, Backzeit höchstens `RESIDENT_BACKZEIT_MAX` = 15 Minuten, Stempelname 1–40 Zeichen). Tests: `packages/quests/test/quests.test.ts`, `tests/quest-katalog.test.ts`, `tests/quest-belohnung.test.ts` (Wahl bucht Backzeit gegen die Tagesration, bringt das Teil in den Besitz oder zeigt den Stempel; nur eine Wahl).
+
 ## Phasen und Issues## Brezelstand: Kassen-Aufgaben und Wechselgeld (#1769, 18.12.2026)
 
 Eigener Nachbau der Idee „Kaufladen mit Wechselgeld“ (Vorbilder Calculation Cafe, Class Grocery, School Coffee Cart; nur die Idee, kein Code, kein Inhalt, keine Dollar-Steuerzeile).
