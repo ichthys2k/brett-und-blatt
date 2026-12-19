@@ -127,3 +127,29 @@ describe('Sitzordnung aus der Servernachricht', () => {
     ]);
   });
 });
+
+describe('OnlineSession: Zugsperre (WEB-L-3)', () => {
+  it('hebt die Sperre auf, wenn der Zug nicht ankommt', () => {
+    let session: OnlineSession | null = null;
+    const runner = inlineBotRunner([ticTacToe], { timeBudgetMs: 5 });
+    const room = new Room('🦊🍎🚀🎈', { now: () => 1, findGame: () => ticTacToe, botRunner: runner, randomSeed: () => 'seed', send: (_c: string, m: ServerMessage) => {
+      if (_c === 'anna' && m.type === 'game' && !session) session = new OnlineSession(JSON.parse(JSON.stringify(m)) as GameMessage, { module: ticTacToe, roomCode: '🦊🍎🚀🎈', send: () => {}, botRunner: runner });
+    }, close: () => {} });
+    room.connect('anna');
+    room.receive('anna', JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: 'token-anna-0123456789', name: 'anna', avatar: '🦊' }));
+    room.connect('ben');
+    room.receive('ben', JSON.stringify({ type: 'hello', protocol: PROTOCOL_VERSION, token: 'token-ben-0123456789', name: 'ben', avatar: '🦊' }));
+    room.receive('anna', JSON.stringify({ type: 'setGame', gameId: 'tic-tac-toe' }));
+    room.receive('anna', JSON.stringify({ type: 'setTime', time: 'normal' }));
+    room.receive('anna', JSON.stringify({ type: 'takeSeat', index: 0 }));
+    room.receive('ben', JSON.stringify({ type: 'takeSeat', index: 1 }));
+    room.receive('anna', JSON.stringify({ type: 'start' }));
+    const s = session as OnlineSession | null;
+    expect(s).not.toBeNull();
+    const move = s!.legalMoves(0)[0];
+    expect(s!.submit(0, move)).toBe(true);
+    expect(s!.legalMoves(0)).toEqual([]); // gesperrt, bis der Server antwortet
+    s!.releaseWait();
+    expect(s!.legalMoves(0).length).toBeGreaterThan(0);
+  });
+});

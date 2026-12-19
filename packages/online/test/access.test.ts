@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLIENT_BURST, CLIENT_PER_SECOND, MessageBudget, accessFor, parseClientId } from '../src/access';
+import { CLIENT_BURST, CLIENT_PER_SECOND, MessageBudget, WEB_BURST, WEB_PER_SECOND, accessFor, budgetFor, parseClientId } from '../src/access';
 
 const allowed = ['https://spiele.lipponer.de', 'http://localhost:5173'];
 
@@ -60,5 +60,21 @@ describe('Ratenbegrenzung je Verbindung', () => {
     expect(budget.take(4000)).toBe(true);
     expect(budget.take(4000)).toBe(true);
     expect(budget.take(4000)).toBe(false);
+  });
+
+  it('begrenzt auch die Web-App, großzügig genug für Welt-Posen und -Ereignisse (SRV-B-02)', () => {
+    const web = budgetFor({}, 0);
+    let burst = 0;
+    while (web.take(0)) burst++;
+    expect(burst).toBe(WEB_BURST);
+    // Eine Sekunde Echtzeit-Welt: 10 Posen, 10 Ereignisse, Züge, Signale und Ping passen hinein.
+    expect(WEB_PER_SECOND).toBeGreaterThanOrEqual(25);
+    let perSecond = 0;
+    while (web.take(1000)) perSecond++;
+    expect(perSecond).toBe(WEB_PER_SECOND);
+    const client = budgetFor({ client: 'quest-app' }, 0);
+    let clientBurst = 0;
+    while (client.take(0)) clientBurst++;
+    expect(clientBurst).toBe(CLIENT_BURST);
   });
 });

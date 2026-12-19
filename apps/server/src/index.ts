@@ -1,13 +1,13 @@
 import { DurableObject } from 'cloudflare:workers';
-import { CLIENT_PARAM, FRIEND_DATA_MAX, Party, PARTY_IDLE_MS, type PartyServerMessage, type PartySnapshot, MessageBudget, PROTOCOL_VERSION, accessFor, friendShard, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, type Access, type FriendEntry } from '@brett-und-blatt/online';
+import { CLIENT_PARAM, FRIEND_DATA_MAX, Party, PARTY_IDLE_MS, type PartyServerMessage, type PartySnapshot, MessageBudget, PROTOCOL_VERSION, accessFor, budgetFor, friendShard, logCode, groupByShard, isFriendEntryStale, isFriendSlot, parseFriendRead, parseFriendWrite, type Access, type FriendEntry } from '@brett-und-blatt/online';
 import { exchangeCode } from './oidc';
 import { handleRedeem } from './redeem';
 import { handleMailbox, type DepositOutcome } from './mailbox';
 import { ackNotes, addNote, applyReport, decideBind, decideRedeem, depositCode, dropRedeemed, emptyMailbox, mailboxExpired, mailboxView, mayOpenMailbox, parseMailboxPath, parseRedeemCode, touchMailbox, type MailboxNote, type MailboxState, type MailboxView, type MailboxVillage, type RedeemEntry, type RedeemOutcome } from '@brett-und-blatt/online';
 import Anthropic from '@anthropic-ai/sdk';
 import { AI_MAX_CARDS, AI_TOPIC_MAX, isAiMode, learnJob, sanitizeMix } from '@brett-und-blatt/engine';
-import { FEATURE_OFF_MESSAGE, classFeatureBlocked, featureOnFor, featuresAnswer, featuresFromEnv, featuresMessage, testCodesFromEnv, type Feature } from '@brett-und-blatt/online';
-import { AI_PLATFORM_MODEL, aiCodeAllowed, aiCostMicros, allowedOrgsFromEnv, budgetFromEnv, checkAiQuota, classAiAllowance, orgAiAllowance, recordAiUse, rollAiQuota, teacherLimitFromEnv, usedBy, type AiCheck, type AiQuotaState, type AiWho } from '@brett-und-blatt/online';
+import { FEATURE_OFF_MESSAGE, classFeatureBlocked, featureOnFor, featureOnForAll, featuresAnswer, featuresFromEnv, featuresMessage, testCodesFromEnv, type Feature } from '@brett-und-blatt/online';
+import { AI_PLATFORM_MODEL, AI_RESERVE_MICROS, aiCodeAllowed, aiCostMicros, allowedOrgsFromEnv, budgetFromEnv, checkAiQuota, classAiAllowance, orgAiAllowance, recordAiUse, rollAiQuota, teacherLimitFromEnv, usedBy, type AiCheck, type AiQuotaState, type AiWho } from '@brett-und-blatt/online';
 import {
   FLOW_TTL_MS,
   TICKET_TTL_MS,
@@ -110,6 +110,7 @@ import {
   isClassExpired,
   joinClass,
   leaveClass,
+  isBlockedLead,
   mayDissolve,
   putCard,
   setClassGoal,
@@ -160,6 +161,7 @@ import {
   type StoredTournamentSnapshot,
   BRAKE_GLOBAL_RULES,
   BRAKE_GLOBAL_SENDER,
+  BRAKE_DAY_MS,
   BRAKE_HOUR_MS,
   BRAKE_RULES,
   brakeCount,
@@ -366,7 +368,7 @@ interface Env {
   ROOM_JURISDICTION: string;
   /**
    * Freigabepflichtige Schulfunktionen (#1359): eingeschaltete Schalter aus `packages/online/src/features.ts`, durch Komma getrennt,
-   * oder `alle`. In `apps/server/wrangler.jsonc` steht für die Produktion bewusst nichts (alles aus); `dev` setzt `alle`.
+   * oder `alle`. In `apps/server/wrangler.jsonc` stehen für die Produktion nur freigegebene Schalter (derzeit `briefkasten-pass`, Freigabe am 14.12.2026, #1715); `dev` setzt `alle`.
    */
   FREIGABEN?: string;
   /** Testliste (#1359): Klassen- und Schulcodes, für die alle Schalter an sind. Als Secret setzen (Codes sind Zugänge). */
@@ -376,6 +378,9 @@ interface Env {
 /** Ist eine freigabepflichtige Schulfunktion eingeschaltet (#1359)? */
 const featureOn = (env: Pick<Env, 'FREIGABEN' | 'FREIGABEN_TEST'>, feature: Feature, ...codes: (string | null | undefined)[]): boolean =>
   featureOnFor(featuresFromEnv(env.FREIGABEN), testCodesFromEnv(env.FREIGABEN_TEST), feature, codes);
+/** Über die Testliste nur, wenn alle Codes darauf stehen (Klasse und Schule zusammen, Audit SRV-A-6). */
+const featureOnAll = (env: Pick<Env, 'FREIGABEN' | 'FREIGABEN_TEST'>, feature: Feature, ...codes: (string | null | undefined)[]): boolean =>
+  featureOnForAll(featuresFromEnv(env.FREIGABEN), testCodesFromEnv(env.FREIGABEN_TEST), feature, codes);
 /** Antwort für eine ausgeschaltete Funktion: 403 mit deutschem Text und dem Namen des Schalters. */
 const featureOff = (feature: Feature, headers: Record<string, string>): Response => json({ error: FEATURE_OFF_MESSAGE, feature }, 403, headers);
 
@@ -531,11 +536,12 @@ async function handleAi(request: Request, env: Env, cors: Record<string, string>
   // Fotos nur für Lehrkräfte (Entscheidung: Schüler zunächst nur mit Thema), nur JPEG aus `aiImage.ts`.
   const image = route.type === 'school' && featureOn(env, 'fotos', route.code) && typeof body.image === 'string' && body.image.length <= AI_IMAGE_MAX_CHARS && /^[A-Za-z0-9+/]+=*$/.test(body.image) ? body.image : null;
   if (!kind || (!topic.trim() && !image)) return json({ error: 'Lernart und Thema fehlen.' }, 400, noStore);
-  const check = (await stub.begin(JSON.stringify({ who: route.who, budget }))) as AiCheck;
+  const check = (await stub.begin(JSON.stringify({ who: route.who, budget, reserve: AI_RESERVE_MICROS }))) as AiCheck;
   if (check === 'budget') return json({ error: 'Das KI-Budget von Brett & Blatt ist für diesen Monat aufgebraucht. Mit einem eigenen Schlüssel geht es weiter.' }, 429, noStore);
   if (check === 'limit') return json({ error: route.who.period === 'week' ? 'Deine KI-Anfragen für diese Woche sind aufgebraucht.' : 'Deine KI-Anfragen für diesen Monat sind aufgebraucht. Mit einem eigenen Schlüssel geht es weiter.' }, 429, noStore);
   const { system, user, schema } = learnJob({ mode: kind, mix: sanitizeMix(body.mix), topic, level, count, image: image !== null });
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 90_000, ...(env.ANTHROPIC_BASE_URL ? { baseURL: env.ANTHROPIC_BASE_URL } : {}) });
+  let settled = false;
   try {
     const message = await client.messages.create({
       model: AI_PLATFORM_MODEL,
@@ -544,13 +550,15 @@ async function handleAi(request: Request, env: Env, cors: Record<string, string>
       messages: [{ role: 'user', content: image ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image } }, { type: 'text', text: user }] : user }],
       output_config: { effort: 'low', format: { type: 'json_schema', schema } },
     });
-    await stub.finish(JSON.stringify({ cost: aiCostMicros(message.usage) }));
+    await stub.finish(JSON.stringify({ cost: aiCostMicros(message.usage), reserve: AI_RESERVE_MICROS }));
+    settled = true;
     if (message.stop_reason === 'refusal') return json({ error: 'Die KI hat diese Anfrage abgelehnt. Thema umformulieren und noch einmal versuchen.' }, 422, noStore);
     if (message.stop_reason === 'max_tokens') return json({ error: 'Die Antwort war zu lang. Bitte weniger Karten auf einmal erzeugen.' }, 422, noStore);
     const text = message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('');
     return json({ text, used: (JSON.parse(await stub.usage(JSON.stringify([route.who]))) as { used: number[] }).used[0] ?? 0, limit: route.who.limit }, 200, noStore);
   } catch (error) {
-    await stub.refund(JSON.stringify({ who: route.who }));
+    // Erst nach dem Verbuchen der echten Kosten gibt es nichts mehr zurückzubuchen (SRV-A-10).
+    if (!settled) await stub.refund(JSON.stringify({ who: route.who, reserve: AI_RESERVE_MICROS }));
     const status = error instanceof Anthropic.APIError ? error.status : undefined;
     return json({ error: status === 429 || status === 529 ? 'Die KI ist gerade ausgelastet. Bitte gleich noch einmal versuchen.' : 'Die KI ist gerade nicht erreichbar. Bitte später noch einmal versuchen.' }, 502, noStore);
   }
@@ -656,25 +664,39 @@ async function brakeMiss(env: Env, request: Request, kind: BrakeKind): Promise<v
  * Anlegen (#321): zählt je Absender und für alle zusammen und lässt nur durch, solange beide Grenzen frei sind.
  * Gibt die Antwort `429` zurück oder null, wenn es weitergehen darf.
  */
-async function brakeTake(env: Env, request: Request, kind: 'createRoom' | 'create', headers: Record<string, string>): Promise<Response | null> {
+async function brakeTake(env: Env, request: Request, kind: CreateBrakeKind, headers: Record<string, string>): Promise<Response | null> {
+  const seconds = await brakeTakeSeconds(env, request, kind);
+  return seconds ? rateLimited(seconds, headers) : null;
+}
+
+type CreateBrakeKind = 'createRoom' | 'create' | 'upload' | 'uploadPackage';
+
+/** Wie `brakeTake`, aber nur die Wartezeit in Sekunden (0: es darf weitergehen), etwa für den Briefkasten. */
+async function brakeTakeSeconds(env: Env, request: Request, kind: CreateBrakeKind): Promise<number> {
   const sender = senderOf(request);
   const memo = memoWait(kind, sender) || memoWait(kind, BRAKE_GLOBAL_SENDER);
-  if (memo) return rateLimited(memo, headers);
+  if (memo) return memo;
   const own = await attemptStub(env, sender).take(kind, false);
   if (own) {
     memoBlock(kind, sender, own);
-    return rateLimited(own, headers);
+    return own;
   }
   if (BRAKE_GLOBAL_RULES[kind]) {
     const all = await attemptStub(env, BRAKE_GLOBAL_SENDER).take(kind, true);
     if (all) {
       memoBlock(kind, BRAKE_GLOBAL_SENDER, all);
       console.log(JSON.stringify({ bremse: 'global', art: kind, sekunden: all, am: new Date().toISOString() }));
-      return rateLimited(all, headers);
+      return all;
     }
   }
-  return null;
+  return 0;
 }
+
+/**
+ * Interner Status der Speicher-Objekte (nie an Clients): Die Kennung gibt es noch nicht, und Anlegen war nicht erlaubt.
+ * Der Worker zählt dann das Neuanlegen in der Bremse (Audit SRV-A-5) und fragt mit Erlaubnis noch einmal.
+ */
+const NEEDS_CREATE = 428;
 
 function tournamentStub(env: Env, code: string): DurableObjectStub<TournamentRoom> {
   const namespace = env.ROOM_JURISDICTION === 'none' ? env.TOURNAMENTS : env.TOURNAMENTS.jurisdiction('eu');
@@ -804,12 +826,20 @@ async function handlePublicLibrary(request: Request, url: URL, env: Env, cors: R
   return json(result, result.error ? 409 : 201, noStore);
 }
 
-/** Legt ein verschlüsseltes Paket in R2 ab; das Schreibgeheimnis verwaltet das Durable Object der Kennung. */
-async function putPackage(request: Request, env: Env, id: string, secret: string | null, headers: Record<string, string>): Promise<Response> {
+/**
+ * Legt ein verschlüsseltes Paket in R2 ab; das Schreibgeheimnis verwaltet das Durable Object der Kennung. `brake`: Neuanlegen
+ * zählt die Bremse (anonymes `/pakete/…`, Audit SRV-A-5); der Werkzeug-Zugang einer Klasse ist schon ausgewiesen.
+ */
+async function putPackage(request: Request, env: Env, id: string, secret: string | null, headers: Record<string, string>, brake = false): Promise<Response> {
   const stub = packageStub(env, id);
   const length = Number(request.headers.get('Content-Length'));
   if (!validPackageSize(length) || !request.body) return json({ error: 'size' }, length > 0 ? 413 : 400, headers);
-  const allowed = await stub.authorize(secret);
+  let allowed = await stub.authorize(secret, !brake);
+  if (allowed === NEEDS_CREATE) {
+    const braked = await brakeTake(env, request, 'uploadPackage', headers);
+    if (braked) return braked;
+    allowed = await stub.authorize(secret, true);
+  }
   if (allowed !== 200) return json({}, allowed, headers);
   await env.PACKAGES.put(id, request.body, { httpMetadata: { contentType: 'application/octet-stream' } });
   const stored = await env.PACKAGES.head(id);
@@ -1037,7 +1067,7 @@ export default {
       // Einwerfen und Lob schützt die Unterschrift, Lesen verrät nur Passbild und Dorfstand (Home Assistant, ohne `Origin`);
       // alles andere nur von den eigenen Seiten.
       if (mailbox.action !== 'einwerfen' && mailbox.action !== 'lob' && mailbox.action !== 'lesen' && !originAllowed(request, env)) return json({ ok: false, error: 'origin' }, 403, noStore);
-      const result = await handleMailbox(mailbox.action, mailbox.id, await request.text(), { key: env.BACKZEIT_KEY, passOn: featureOn(env, 'briefkasten-pass'), store: () => redeemStub(env), limiter: () => attemptStub(env, request) });
+      const result = await handleMailbox(mailbox.action, mailbox.id, await request.text(), { key: env.BACKZEIT_KEY, passOn: featureOn(env, 'briefkasten-pass'), store: () => redeemStub(env), limiter: () => attemptStub(env, request), createBrake: () => brakeTakeSeconds(env, request, 'upload') });
       return json(result.reply, result.status, result.retryAfter ? { ...noStore, 'Retry-After': String(result.retryAfter) } : noStore);
     }
 
@@ -1057,7 +1087,13 @@ export default {
       { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
       if (body.action === 'status') return json({ requests: JSON.parse(await orgDeskStub(env).mine(String(body.token ?? ''))) as unknown }, 200, noStore);
       if (body.action !== 'submit') return json({ error: 'action' }, 400, noStore);
-      const result = JSON.parse(await orgDeskStub(env).submit(JSON.stringify(body))) as { error?: string; id?: string };
+      // Auch angenommene Anträge zählen (Audit SRV-C-4), wie beim Anlegen von Turnieren und Serien.
+      const braked = await brakeTake(env, request, 'create', noStore);
+      if (braked) return braked;
+      // Offene Anträge je Absender-Netz begrenzt; gespeichert wird nur ein Hash des Netzes (mit dem Betreiber-Schlüssel gewürzt,
+      // damit er sich nicht über alle IPv4-Adressen zurückrechnen lässt), nie die Adresse, und nur bis zur Entscheidung.
+      const sender = (await sha256Hex(`org-antrag:${env.OPERATOR_KEY ?? ''}:${senderOf(request)}`)).slice(0, 32);
+      const result = JSON.parse(await orgDeskStub(env).submit(JSON.stringify({ ...body, sender }))) as { error?: string; id?: string };
       if (result.error) {
         await limiter.miss();
         return json({ error: result.error }, 409, noStore);
@@ -1095,7 +1131,7 @@ export default {
         const code = parseOrgCode(decodeURIComponent(operatorDesk[3]));
         if (!code || typeof body.blocked !== 'boolean') return json({ error: 'code' }, 400, noStore);
         const done = await orgStub(env, code).setBlocked(body.blocked);
-        console.log(JSON.stringify({ betreiber: 'org-sperre', ziel: code, gesperrt: body.blocked, am: new Date().toISOString(), ok: done }));
+        console.log(JSON.stringify({ betreiber: 'org-sperre', ziel: logCode(code), gesperrt: body.blocked, am: new Date().toISOString(), ok: done }));
         return json({ ok: done }, done ? 200 : 404, noStore);
       }
       const id = operatorDesk[2]!;
@@ -1152,7 +1188,8 @@ export default {
         done = await classStub(env, code).operatorDissolve();
       }
       // Ohne den Schlüssel: Spur im Protokoll, was wann gelöscht wurde.
-      console.log(JSON.stringify({ betreiber: operator[1], ziel: target, am: new Date().toISOString(), geloescht: done }));
+      // Klassen- und Schulcodes sind zugleich der Zugang: nur gekürzt ins Protokoll (Audit SRV-A-13).
+      console.log(JSON.stringify({ betreiber: operator[1], ziel: operator[1] === 'klasse' || operator[1] === 'org' ? logCode(target) : target, am: new Date().toISOString(), geloescht: done }));
       return json({ ok: done }, done ? 200 : 404, { ...cors, 'Cache-Control': 'no-store' });
     }
 
@@ -1272,7 +1309,13 @@ export default {
       if (request.method === 'PUT') {
         const data = parseFriendWrite(await readJson(request, FRIEND_DATA_MAX + 256));
         if (!data) return json({ error: 'body' }, 400, noStore);
-        await friendStub(env, friendShard(slot)).write(slot, data);
+        const board = friendStub(env, friendShard(slot));
+        // Ein neues Fach zählt die Bremse (Audit SRV-A-5), das Überschreiben des eigenen nicht.
+        if (!(await board.write(slot, data, false))) {
+          const braked = await brakeTake(env, request, 'upload', noStore);
+          if (braked) return braked;
+          await board.write(slot, data, true);
+        }
         return json({ ok: true }, 200, noStore);
       }
       if (request.method === 'DELETE') {
@@ -1290,9 +1333,10 @@ export default {
       const id = backup[1]!;
       if (!BACKUP_ID_PATTERN.test(id)) return json({ error: 'id' }, 404, cors);
       const noStore = { ...cors, 'Cache-Control': 'no-store' };
+      // Fehlversuche je Absender zählen: Spielercodes sind kurz und dürfen nicht durchprobiert werden – beim Lesen (GET)
+      // wie beim Lesen über einen Konflikt (PUT mit falschem Stand, Audit SRV-A-8).
+      const limiter = attemptStub(env, request);
       if (request.method === 'GET') {
-        // Fehlversuche je Absender zählen: Spielercodes sind kurz und dürfen nicht durchprobiert werden.
-        const limiter = attemptStub(env, request);
         { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
         const stored = await backupStub(env, id).load();
         if (!stored) {
@@ -1312,9 +1356,23 @@ export default {
         } catch {
           return json({ error: 'body' }, 400, noStore);
         }
-        const result = await backupStub(env, id).save(body);
+        { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
+        const vault = backupStub(env, id);
+        let result = await vault.save(body, false);
+        if (result.status === NEEDS_CREATE) {
+          // Eine neue Sicherung zählt die Bremse fürs Anlegen (Audit SRV-A-5), das Fortschreiben einer bestehenden nicht.
+          const braked = await brakeTake(env, request, 'upload', noStore);
+          if (braked) return braked;
+          result = await vault.save(body, true);
+        }
+        if (result.status === NEEDS_CREATE) return json({ error: 'busy' }, 503, noStore);
         if (result.status === 200) return json({ rev: result.stored.rev }, 200, noStore);
-        if (result.status === 409) return json(result.current ? { data: result.current.data, rev: result.current.rev } : { rev: 0 }, 409, noStore);
+        if (result.status === 409) {
+          // Konflikt ohne Sicherung: ein Lesen ins Leere wie ein GET mit 404, zählt also als Fehlversuch. Die Erweiterung
+          // stößt darauf höchstens einmal je Pass (sie legt den Block danach an).
+          if (!result.current) await limiter.miss();
+          return json(result.current ? { data: result.current.data, rev: result.current.rev } : { rev: 0 }, 409, noStore);
+        }
         if (result.status === 410) return json({ error: 'revoked' }, 410, noStore);
         return json({ error: result.error }, 400, noStore);
       }
@@ -1368,7 +1426,8 @@ export default {
       const limiter = attemptStub(env, request);
       { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
       // Schulzuordnung ist freigabepflichtig (#1359).
-      if ((body.action === 'seekSchool' || body.action === 'schoolView') && !featureOn(env, 'schulzuordnung', code, typeof body.org === 'string' ? body.org : null)) return featureOff('schulzuordnung', noStore);
+      // Über die Testliste müssen Klasse und Schule beide darauf stehen; der Code aus dem Body allein schaltet nichts frei.
+      if ((body.action === 'seekSchool' || body.action === 'schoolView') && !featureOnAll(env, 'schulzuordnung', code, typeof body.org === 'string' ? body.org : null)) return featureOff('schulzuordnung', noStore);
       // Schule zuordnen (#741): Klasse prüft die Leitung, die Schule prüft die Lehrkraft und legt den Antrag an, die Klasse vermerkt ihn.
       if (body.action === 'seekSchool') {
         const orgCode = parseOrgCode(typeof body.org === 'string' ? body.org : '');
@@ -1448,9 +1507,12 @@ export default {
       const limiter = attemptStub(env, request);
       { const blockedFor = await limiter.wait(); if (blockedFor) return json({ error: 'rate' }, 429, { ...noStore, 'Retry-After': String(blockedFor) }); }
       // Klassen bestätigen und die Klassenliste für Schulgeräte gibt es nur mit der Schulzuordnung (#1359); Lösen geht immer.
-      if ((body.action === 'acceptClass' || body.action === 'classList') && !featureOn(env, 'schulzuordnung', code, typeof body.classCode === 'string' ? body.classCode : null)) return featureOff('schulzuordnung', noStore);
+      // Die Klassenliste zählt nur den Code der Schule, das Bestätigen braucht Schule und Klasse auf der Testliste (Audit SRV-A-6).
+      if (body.action === 'classList' && !featureOn(env, 'schulzuordnung', code)) return featureOff('schulzuordnung', noStore);
+      if (body.action === 'acceptClass' && !featureOnAll(env, 'schulzuordnung', code, typeof body.classCode === 'string' ? body.classCode : null)) return featureOff('schulzuordnung', noStore);
       const result = await orgStub(env, code).act(JSON.stringify(body));
-      if (result.status === 404) await limiter.miss();
+      // Ein falscher Einladungscode (409) zählt wie ein unbekannter Code (Audit SRV-A-2).
+      if (result.status === 404 || (body.action === 'redeem' && result.status === 409)) await limiter.miss();
       const parsed = JSON.parse(result.body) as Record<string, unknown>;
       // Klassen der Schule (#741): Entscheidung der Schule in die Klasse tragen; gibt es die Klasse nicht mehr, fällt sie aus der Schule.
       const sync = parsed.classSync as { classCode?: unknown; school?: { code: string; name: string } | null } | undefined;
@@ -1497,7 +1559,18 @@ export default {
       } catch {
         return json({ error: 'body' }, 400, noStore);
       }
-      const status = share[2] ? (request.method === 'POST' ? await stub.remove(body) : 405) : request.method === 'PUT' ? await stub.write(body) : 405;
+      let status: number;
+      if (share[2]) status = request.method === 'POST' ? await stub.remove(body) : 405;
+      else if (request.method !== 'PUT') status = 405;
+      else {
+        // Neuanlegen zählt die Bremse (Audit SRV-A-5), Ersetzen eines bestehenden Schnappschusses nicht.
+        status = await stub.write(body, false);
+        if (status === NEEDS_CREATE) {
+          const braked = await brakeTake(env, request, 'upload', noStore);
+          if (braked) return braked;
+          status = await stub.write(body, true);
+        }
+      }
       return json({}, status, noStore);
     }
 
@@ -1528,7 +1601,7 @@ export default {
         return json({}, status, noStore);
       }
       if (request.method !== 'PUT') return json({}, 405, cors);
-      return putPackage(request, env, id, secret, noStore);
+      return putPackage(request, env, id, secret, noStore, true);
     }
 
     // Werkzeug-Zugang einer Klasse (#1145): für Programme der Klassenleitung, ohne Webseite und deshalb ohne `Origin`. Ausweis ist allein
@@ -1572,6 +1645,9 @@ export default {
         if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
         const body = await readJson(request, 2048);
         if (!body) return json({ error: 'body' }, 400, noStore);
+        // Jede Kopplung ist ein neues Objekt (Audit SRV-A-5).
+        const braked = await brakeTake(env, request, 'upload', noStore);
+        if (braked) return braked;
         for (let attempt = 0; attempt < 5; attempt++) {
           const code = randomPairingCode();
           const token = randomToken(24);
@@ -1892,6 +1968,8 @@ export class GameRoom extends DurableObject<Env> {
 
   override async fetch(request: Request): Promise<Response> {
     if (!this.room) return new Response('Diesen Raum gibt es nicht (mehr).', { status: 404 });
+    // Obergrenze je Raum (SRV-B-14): offene, nie angemeldete Verbindungen sollen ihn nicht fluten.
+    if (!this.room.acceptsConnection()) return new Response('Zu viele Verbindungen zu diesem Raum.', { status: 503, headers: { 'Retry-After': '10' } });
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair) as [WebSocket, WebSocket];
     const id = crypto.randomUUID();
@@ -2013,15 +2091,15 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /**
-   * Ratenbegrenzung für Clients ohne Webseite (#334). Die Web-App bleibt unbegrenzt wie bisher.
-   * Zu schnelle Nachrichten werden verworfen; eine Fehlermeldung geht höchstens einmal je Sekunde hinaus.
+   * Ratenbegrenzung je Verbindung (#334, SRV-B-02): Clients ohne Webseite knapp, die Web-App großzügig
+   * (ihr `Origin` lässt sich von Skripten fälschen). Zu schnelle Nachrichten werden verworfen; eine
+   * Fehlermeldung geht höchstens einmal je Sekunde hinaus.
    */
   private withinBudget(ws: WebSocket): boolean {
     const attachment = ws.deserializeAttachment() as Attachment;
-    if (!attachment.client) return true;
     const now = Date.now();
     let budget = this.budgets.get(attachment.id);
-    if (!budget) this.budgets.set(attachment.id, (budget = { budget: new MessageBudget(now), warnedAt: 0 }));
+    if (!budget) this.budgets.set(attachment.id, (budget = { budget: budgetFor(attachment, now), warnedAt: 0 }));
     if (budget.budget.take(now)) return true;
     if (now - budget.warnedAt >= 1000) {
       budget.warnedAt = now;
@@ -2120,7 +2198,9 @@ export class GameRoom extends DurableObject<Env> {
       room.markMatchReported();
     } catch (err) {
       console.error('Turnier nicht erreichbar:', err);
-      await this.ctx.storage.setAlarm(Date.now() + 60_000);
+      // Einen früheren Wecker (z. B. Pause einer Best-of-Serie) nicht nach hinten schieben (SRV-C-14).
+      const existing = await this.ctx.storage.getAlarm();
+      await this.ctx.storage.setAlarm(existing !== null && existing < Date.now() + 60_000 ? existing : Date.now() + 60_000);
     }
   }
 
@@ -2577,9 +2657,11 @@ export class BackupVault extends DurableObject<Env> {
     return stored;
   }
 
-  async save(body: unknown): Promise<ReturnType<typeof applyBackupPut>> {
+  /** Schreibt einen Stand; ohne `mayCreate` legt es keine neue Sicherung an (`NEEDS_CREATE`). */
+  async save(body: unknown, mayCreate = true): Promise<ReturnType<typeof applyBackupPut> | { status: typeof NEEDS_CREATE }> {
     const current = (await this.ctx.storage.get<StoredBackup>('backup')) ?? null;
     const result = applyBackupPut(current, body, Date.now());
+    if (result.status === 200 && !current && !mayCreate) return { status: NEEDS_CREATE };
     if (result.status === 200) await this.touch(result.stored);
     return result;
   }
@@ -2611,10 +2693,12 @@ export class PassShare extends DurableObject<Env> {
     return record.data;
   }
 
-  /** Anlegen oder Ersetzen; gibt den HTTP-Status zurück. */
-  async write(body: unknown): Promise<number> {
-    const current = (await this.ctx.storage.get<ShareRecord>('share')) ?? null;
-    const result = await putShare(current && !isExpired(current, Date.now()) ? current : null, body, Date.now());
+  /** Anlegen oder Ersetzen; gibt den HTTP-Status zurück. Ohne `mayCreate` legt es nichts an (`NEEDS_CREATE`). */
+  async write(body: unknown, mayCreate = true): Promise<number> {
+    const stored = (await this.ctx.storage.get<ShareRecord>('share')) ?? null;
+    const current = stored && !isExpired(stored, Date.now()) ? stored : null;
+    if (!current && !mayCreate) return NEEDS_CREATE;
+    const result = await putShare(current, body, Date.now());
     if (result.status !== 200) return result.status;
     await this.put(result.record);
     return 200;
@@ -2661,9 +2745,11 @@ export class PackageShare extends DurableObject<Env> {
     return record.size;
   }
 
-  /** Darf mit diesem Geheimnis geschrieben werden? */
-  async authorize(secret: string | null): Promise<number> {
-    return authorizePackage(await this.record(), secret);
+  /** Darf mit diesem Geheimnis geschrieben werden? Ohne `mayCreate` gilt eine neue Kennung als `NEEDS_CREATE`. */
+  async authorize(secret: string | null, mayCreate = true): Promise<number> {
+    const record = await this.record();
+    if (!record && !mayCreate) return NEEDS_CREATE;
+    return authorizePackage(record, secret);
   }
 
   /** Nach dem Hochladen: Eintrag anlegen oder ersetzen. */
@@ -2828,6 +2914,10 @@ export class ClassRoom extends DurableObject<Env> {
     if (off) return reply(403, { error: FEATURE_OFF_MESSAGE, feature: off });
     // Mitleitungen aus der Schule (#743): wer die Rolle dort verloren hat, bekommt keine Ausweise mehr.
     const blocked = await this.blockedLeads(state);
+    // Mit der Rolle ruhen auch alle übrigen Leitungsrechte (SRV-A-7); ansehen und die Klasse verlassen bleibt möglich.
+    if (isBlockedLead(state, token, blocked) && body.action !== 'view' && body.action !== 'leave') {
+      return reply(403, { error: 'Deine Leitungsrechte ruhen: Du bist keine Lehrkraft der Schule mehr.' });
+    }
     switch (body.action) {
       case 'view':
         return reply(200, { view: classView(state, token, now, blocked) });
@@ -2912,7 +3002,7 @@ export class ClassRoom extends DurableObject<Env> {
         return reply(200, { view: classView(state, token, now, blocked) });
       }
       case 'configure':
-        outcome = configureClass(state, token, { name: body.name, open: body.open, approval: body.approval, sections: body.sections, leaderboard: body.leaderboard, frames: body.frames, brezelbach: body.brezelbach, seasons: body.seasons, story: body.story, shop: body.shop, learning: body.learning, dueCards: body.dueCards, aiPerWeek: body.aiPerWeek }, now);
+        outcome = configureClass(state, token, { name: body.name, open: body.open, approval: body.approval, sections: body.sections, leaderboard: body.leaderboard, frames: body.frames, brezelbach: body.brezelbach, seasons: body.seasons, story: body.story, shop: body.shop, learning: body.learning, dueCards: body.dueCards, aiPerWeek: body.aiPerWeek, subtraction: body.subtraction }, now);
         // Ausgeschalteter Lernstand: alles Abgelegte wird gelöscht.
         if ('ok' in outcome && body.learning === false) await this.ctx.storage.delete([...(await this.ctx.storage.list({ prefix: 'progress:' })).keys()]);
         if ('ok' in outcome && body.dueCards === false) await this.ctx.storage.delete([...(await this.ctx.storage.list({ prefix: 'due:' })).keys()]);
@@ -3141,7 +3231,7 @@ export class OrgDesk extends DurableObject<Env> {
   async submit(json: string): Promise<string> {
     const body = JSON.parse(json) as Record<string, unknown>;
     const desk = await this.load();
-    const result = submitRequest(desk, { token: body.token, name: body.name, avatar: body.avatar, crest: body.crest, orgName: body.orgName, kind: body.kind, purpose: body.purpose }, Date.now());
+    const result = submitRequest(desk, { token: body.token, name: body.name, avatar: body.avatar, crest: body.crest, orgName: body.orgName, kind: body.kind, purpose: body.purpose, sender: body.sender }, Date.now());
     if ('ok' in result) await this.ctx.storage.put('desk', desk);
     return JSON.stringify(result);
   }
@@ -3278,7 +3368,11 @@ export class OrgRoom extends DurableObject<Env> {
       default:
         return reply(400, { error: 'action' });
     }
-    if ('error' in outcome) return reply(409, { error: outcome.error, view: orgView(state, token, now) });
+    if ('error' in outcome) {
+      // Fehlversuche beim Einlösen müssen bleiben, sonst greift die Sperre nach fünf Versuchen nie (Audit SRV-A-2).
+      if (body.action === 'redeem') await this.save(state);
+      return reply(409, { error: outcome.error, view: orgView(state, token, now) });
+    }
     await this.save(state);
     return reply(200, { view: orgView(state, token, now), ...extra });
   }
@@ -3594,10 +3688,8 @@ export class RedeemLedger extends DurableObject<Env> {
   /** Täglich: verwaiste Briefkästen löschen; solange noch welche da sind, morgen wieder. */
   override async alarm(): Promise<void> {
     const now = Date.now();
-    const boxes = await this.ctx.storage.list<MailboxState>({ prefix: 'box:' });
-    const stale = [...boxes].filter(([, state]) => mailboxExpired(state, now)).map(([key]) => key);
-    if (stale.length) await this.ctx.storage.delete(stale);
-    if (boxes.size > stale.length) await this.ctx.storage.setAlarm(now + 24 * 60 * 60 * 1000);
+    const kept = await sweepStale<MailboxState>(this.ctx.storage, 'box:', (state) => mailboxExpired(state, now));
+    if (kept) await this.ctx.storage.setAlarm(now + 24 * 60 * 60 * 1000);
   }
 }
 
@@ -3607,22 +3699,24 @@ export class AiBudget extends DurableObject<Env> {
   }
 
   async begin(json: string): Promise<AiCheck> {
-    const { who, budget } = JSON.parse(json) as { who: AiWho; budget: number };
+    const { who, budget, reserve } = JSON.parse(json) as { who: AiWho; budget: number; reserve?: number };
     const state = await this.load();
     const check = checkAiQuota(state, who, budget);
-    if (check === 'ok') await this.ctx.storage.put('quota', recordAiUse(state, who, 0));
+    // Die Höchstkosten werden vorab verbucht; `finish` verrechnet sie mit den echten Kosten.
+    if (check === 'ok') await this.ctx.storage.put('quota', recordAiUse(state, who, Math.max(0, reserve ?? 0)));
     return check;
   }
 
   async finish(json: string): Promise<void> {
-    const { cost } = JSON.parse(json) as { cost: number };
+    const { cost, reserve } = JSON.parse(json) as { cost: number; reserve?: number };
     const state = await this.load();
-    await this.ctx.storage.put('quota', { ...state, spentMicros: state.spentMicros + Math.max(0, Math.round(cost)) });
+    await this.ctx.storage.put('quota', { ...state, spentMicros: Math.max(0, state.spentMicros + Math.max(0, Math.round(cost)) - Math.max(0, reserve ?? 0)) });
   }
 
   async refund(json: string): Promise<void> {
-    const { who } = JSON.parse(json) as { who: AiWho };
-    const state = await this.load();
+    const { who, reserve } = JSON.parse(json) as { who: AiWho; reserve?: number };
+    const loaded = await this.load();
+    const state = { ...loaded, spentMicros: Math.max(0, loaded.spentMicros - Math.max(0, reserve ?? 0)) };
     const counts = { ...(who.period === 'month' ? state.monthly : state.weekly) };
     counts[who.key] = Math.max(0, (counts[who.key] ?? 0) - 1);
     await this.ctx.storage.put('quota', who.period === 'month' ? { ...state, monthly: counts } : { ...state, weekly: counts });
@@ -3647,9 +3741,12 @@ export class FriendBoard extends DurableObject<Env> {
     return out;
   }
 
-  async write(slot: string, data: string): Promise<void> {
+  /** Schreibt das Fach; ohne `mayCreate` nur, wenn es schon da ist (false: nicht geschrieben). */
+  async write(slot: string, data: string, mayCreate = true): Promise<boolean> {
+    if (!mayCreate && (await this.ctx.storage.get<FriendEntry>(`fach:${slot}`)) === undefined) return false;
     await this.ctx.storage.put(`fach:${slot}`, { data, at: Date.now() } satisfies FriendEntry);
     if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
+    return true;
   }
 
   async remove(slot: string): Promise<void> {
@@ -3658,10 +3755,8 @@ export class FriendBoard extends DurableObject<Env> {
 
   override async alarm(): Promise<void> {
     const now = Date.now();
-    const all = await this.ctx.storage.list<FriendEntry>({ prefix: 'fach:' });
-    const stale = [...all].filter(([, entry]) => isFriendEntryStale(entry, now)).map(([key]) => key);
-    for (let i = 0; i < stale.length; i += 128) await this.ctx.storage.delete(stale.slice(i, i + 128));
-    if (all.size > stale.length) await this.ctx.storage.setAlarm(now + 24 * 60 * 60 * 1000);
+    const kept = await sweepStale<FriendEntry>(this.ctx.storage, 'fach:', (entry) => isFriendEntryStale(entry, now));
+    if (kept) await this.ctx.storage.setAlarm(now + 24 * 60 * 60 * 1000);
   }
 }
 
@@ -3723,6 +3818,23 @@ export class PassPairing extends DurableObject<Env> {
   }
 }
 
+/**
+ * Löscht abgelaufene Einträge mit diesem Präfix seitenweise (Audit SRV-A-5: nie alles auf einmal in den Speicher laden;
+ * `delete` nimmt höchstens 128 Schlüssel). Gibt zurück, ob danach noch Einträge übrig sind.
+ */
+async function sweepStale<T>(storage: DurableObjectStorage, prefix: string, stale: (value: T) => boolean): Promise<boolean> {
+  let startAfter: string | undefined;
+  let kept = false;
+  for (;;) {
+    const page = await storage.list<T>({ prefix, limit: 1000, ...(startAfter ? { startAfter } : {}) });
+    const gone = [...page].filter(([, value]) => stale(value)).map(([key]) => key);
+    for (let i = 0; i < gone.length; i += 128) await storage.delete(gone.slice(i, i + 128));
+    if (page.size > gone.length) kept = true;
+    if (page.size < 1000) return kept;
+    startAfter = [...page.keys()].pop();
+  }
+}
+
 /** Zähler der gemeinsamen Bremse (#321) für einen Absender oder alle zusammen; Logik in `packages/online/src/brake.ts`. */
 export class AttemptLimiter extends DurableObject<Env> {
   private async state(kind: BrakeKind): Promise<BrakeState | null> {
@@ -3732,8 +3844,11 @@ export class AttemptLimiter extends DurableObject<Env> {
   private async count(kind: BrakeKind, state: BrakeState | null): Promise<void> {
     const now = Date.now();
     await this.ctx.storage.put(`brake:${kind}`, brakeCount(state, now));
-    // Nach einer Stunde ohne Zählung ist jedes Fenster abgelaufen: Dann darf alles weg.
-    await this.ctx.storage.setAlarm(now + BRAKE_HOUR_MS);
+    // Nach einer Stunde (bei Arten mit Tagesgrenze einem Tag) ohne Zählung ist jedes Fenster abgelaufen:
+    // Dann darf alles weg. Ein schon später gestellter Wecker bleibt (SRV-B-08).
+    const until = now + (BRAKE_RULES[kind].perDay !== undefined ? BRAKE_DAY_MS : BRAKE_HOUR_MS);
+    const current = await this.ctx.storage.getAlarm();
+    if (current === null || current < until) await this.ctx.storage.setAlarm(until);
   }
 
   /** Sekunden bis zum Ende einer Sperre (0: frei). Ohne Angabe: Fehlversuche bei Codes. */
@@ -3766,7 +3881,14 @@ interface TournamentAttachment {
   token: string | null;
   name?: string;
   avatar?: string;
+  /** Absender für die Bremse bei Einmalcodes (SRV-C-6); fehlt bei älteren Verbindungen. */
+  sender?: string;
 }
+
+/** Nachrichten mit Einmalcodes: Fehlversuche zählen je Absender (SRV-C-6). */
+const TOURNAMENT_CODE_MESSAGES: ReadonlySet<string> = new Set(['takeLeader', 'claim', 'helper']);
+/** Höchstens so viele gemerkte Organisationsrollen je Turnier (SRV-B-17). */
+const TOURNAMENT_ORG_CACHE_MAX = 500;
 
 /**
  * Ein Turnier als Durable Object (in der EU): hält Stand und Stichtage, legt für jede Partie
@@ -3914,6 +4036,10 @@ export class TournamentRoom extends DurableObject<Env> {
   /** Web Push (#242): Abos, Spam-Schutz und gesendete Meldungen; liegt unter dem eigenen Schlüssel `push`, nicht im Turnier-Stand. */
   private pushState: TournamentPushState | null = null;
   private pushSenderCache: PushSender | null = null;
+  /** Ratenbegrenzung je Verbindung (SRV-B-17); nur im Speicher, beim Aufwachen frisch. */
+  private budgets = new WeakMap<WebSocket, { budget: MessageBudget; warnedAt: number }>();
+  /** Partien, deren Spielraum gerade angelegt wird (SRV-C-8): Während des Aufrufs kann schon die nächste Nachricht kommen. */
+  private creatingRooms = new Set<string>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -3942,13 +4068,26 @@ export class TournamentRoom extends DurableObject<Env> {
     if (this.tournament?.report(match, room, report)) await this.changed();
   }
 
-  override async fetch(): Promise<Response> {
+  override async fetch(request: Request): Promise<Response> {
     if (!this.tournament) return new Response('Dieses Turnier gibt es nicht (mehr).', { status: 404 });
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair) as [WebSocket, WebSocket];
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ token: null } satisfies TournamentAttachment);
+    server.serializeAttachment({ token: null, sender: senderOf(request) } satisfies TournamentAttachment);
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  /** Ratenbegrenzung je Verbindung (SRV-B-17): verwirft zu schnelle Nachrichten, meldet es höchstens einmal je Sekunde. */
+  private withinBudget(ws: WebSocket): boolean {
+    const now = Date.now();
+    let entry = this.budgets.get(ws);
+    if (!entry) this.budgets.set(ws, (entry = { budget: new MessageBudget(now), warnedAt: 0 }));
+    if (entry.budget.take(now)) return true;
+    if (now - entry.warnedAt >= 1000) {
+      entry.warnedAt = now;
+      this.sendTo(ws, { type: 'error', message: 'Zu viele Nachrichten – bitte langsamer.' });
+    }
+    return false;
   }
 
   /** Holt die Rollen aus der Organisation des Turniers für diese Kennungen (höchstens alle 15 Sekunden je Kennung). */
@@ -3962,6 +4101,8 @@ export class TournamentRoom extends DurableObject<Env> {
       const cached = this.orgCache.get(token);
       if (!cached || now - cached.at > 15_000) {
         const roles = await orgRolesOf(this.env, org, token);
+        // Nicht unbegrenzt wachsen (SRV-B-17): Jede neue Kennung im hello landet hier.
+        if (this.orgCache.size >= TOURNAMENT_ORG_CACHE_MAX) this.orgCache.clear();
         this.orgCache.set(token, { roles, at: now });
       }
       t.setOrgRoles(token, this.orgCache.get(token)!.roles);
@@ -3971,6 +4112,7 @@ export class TournamentRoom extends DurableObject<Env> {
   override async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
     const t = this.tournament;
     if (!t || typeof raw !== 'string') return;
+    if (!this.withinBudget(ws)) return;
     const message = parseTournamentMessage(raw, { allowLocal: allowLocalPush(this.env) });
     if (!message) return this.sendTo(ws, { type: 'error', message: 'Unbekannte Nachricht.' });
     if (message.type === 'hello') {
@@ -3985,9 +4127,26 @@ export class TournamentRoom extends DurableObject<Env> {
     await this.loadOrgRoles([token]);
     if (message.type === 'attachSeries' || message.type === 'detachSeries') return this.handleSeries(ws, t, token, message);
     if (message.type === 'pushSubscribe' || message.type === 'pushUnsubscribe') return this.handlePush(ws, t, token, message);
+    // Einmalcodes (Übergabe, Gerätewechsel, Helfer): Fehlversuche zählen je Absender (SRV-C-6).
+    const sender = (ws.deserializeAttachment() as TournamentAttachment).sender;
+    const withCode = TOURNAMENT_CODE_MESSAGES.has(message.type) && sender !== undefined;
+    if (withCode) {
+      const wait = memoWait('code', sender) || (await attemptStub(this.env, sender).wait('code'));
+      if (wait) {
+        memoBlock('code', sender, wait);
+        return this.sendTo(ws, { type: 'error', message: 'Zu viele Versuche von diesem Anschluss. Bitte etwas warten und dann noch einmal versuchen.' });
+      }
+    }
     const result = applyTournamentMessage(t, { token, name: name ?? '', avatar: avatar ?? '' }, message);
     if (result.kind === 'delete') return this.deleteTournament(t);
-    if (result.kind === 'error') return this.sendTo(ws, { type: 'error', message: result.message });
+    if (result.kind === 'error') {
+      if (withCode) {
+        await attemptStub(this.env, sender).miss('code');
+        // Der Zähler der Übergabe steht im Turnierstand; ohne Speichern begänne er nach dem Schlafen von vorn.
+        if (message.type === 'takeLeader') await this.ctx.storage.put('tournament', t.snapshot());
+      }
+      return this.sendTo(ws, { type: 'error', message: result.message });
+    }
     if (result.claim) this.sendTo(ws, { type: 'claimCode', player: result.claim.player, code: result.claim.code });
     if (result.leaderCode) this.sendTo(ws, { type: 'leaderCode', code: result.leaderCode.code, expiresAt: result.leaderCode.expiresAt });
     await this.changed();
@@ -4085,8 +4244,15 @@ export class TournamentRoom extends DurableObject<Env> {
     return this.changed();
   }
 
-  /** Meldet ein beendetes Turnier an seine Serie; bei Fehlern wird beim nächsten Wecken erneut versucht. */
+  /** Nächster Versuch, die Serie zu erreichen (SRV-C-10); null, wenn keiner ansteht. */
+  private seriesRetryAt: number | null = null;
+
+  /**
+   * Meldet ein beendetes Turnier an seine Serie. `true`: Der Stand hat sich geändert (gemeldet, abgelehnt oder
+   * Fehlversuch gezählt). Bei Fehlern versucht es der Wecker mit wachsendem Abstand erneut (`seriesRetryAt`, SRV-C-10).
+   */
   private async reportSeries(t: Tournament): Promise<boolean> {
+    this.seriesRetryAt = null;
     const link = t.seriesLink();
     if (!link || !t.seriesDue()) return false;
     const source = t.seriesSource();
@@ -4100,7 +4266,9 @@ export class TournamentRoom extends DurableObject<Env> {
       return true;
     } catch (err) {
       console.error('Serie nicht erreichbar:', err);
-      return false;
+      const delay = t.seriesFailed();
+      if (delay !== null) this.seriesRetryAt = Date.now() + delay;
+      return true;
     }
   }
 
@@ -4128,31 +4296,45 @@ export class TournamentRoom extends DurableObject<Env> {
     const t = this.tournament;
     if (!t) return;
     if (Date.now() >= t.expiresAt()) return this.deleteTournament(t, 'Turnier beendet');
-    t.tick();
-    await this.changed();
+    // Nur speichern und rundsenden, wenn sich etwas geändert hat (SRV-C-5); Wecker, Hinweise und Verzeichnis laufen immer.
+    await this.changed(t.tick());
   }
 
-  /** Räume anlegen, speichern, Wecker stellen, allen den neuen Stand schicken. */
-  private async changed(): Promise<void> {
+  /**
+   * Räume anlegen, speichern, Wecker stellen, allen den neuen Stand schicken. Mit `dirty = false` (Wecker ohne
+   * Änderung) wird nur gespeichert und rundgesendet, wenn hier ein Raum angelegt oder die Serie bedient wurde.
+   */
+  private async changed(dirty = true): Promise<void> {
     const t = this.tournament;
     if (!t) return;
     let retry = false;
     for (const request of t.pendingRooms()) {
-      const code = await this.createMatchRoom({ tournament: t.snapshot().code, match: request.match, gameId: request.gameId, time: request.time, options: request.options, tokens: request.tokens, label: request.label, ...(request.bestOf ? { bestOf: request.bestOf } : {}), ...(request.teams ? { teams: request.teams } : {}) });
-      if (code) t.roomCreated(request.match, code);
-      else retry = true;
+      if (this.creatingRooms.has(request.match)) continue;
+      this.creatingRooms.add(request.match);
+      try {
+        const code = await this.createMatchRoom({ tournament: t.snapshot().code, match: request.match, gameId: request.gameId, time: request.time, options: request.options, tokens: request.tokens, label: request.label, ...(request.bestOf ? { bestOf: request.bestOf } : {}), ...(request.teams ? { teams: request.teams } : {}) });
+        if (code) {
+          t.roomCreated(request.match, code);
+          dirty = true;
+        } else retry = true;
+      } finally {
+        this.creatingRooms.delete(request.match);
+      }
     }
-    if (!(await this.reportSeries(t)) && t.seriesDue()) retry = true;
-    await this.ctx.storage.put('tournament', t.snapshot());
+    if (await this.reportSeries(t)) dirty = true;
+    if (dirty) await this.ctx.storage.put('tournament', t.snapshot());
     let wake = retry ? Date.now() + 30_000 : t.nextWakeup();
+    if (this.seriesRetryAt !== null) wake = Math.min(wake, this.seriesRetryAt);
     if (this.pushConfigured() && (await this.loadPush()).book.size > 0) {
       // Erinnerung an die Frist (#242): der Wecker muss auch dann klingeln, wenn sonst nichts ansteht.
       wake = Math.min(wake, nextPushWakeup(t.snapshot(), Date.now()) ?? Infinity);
       this.ctx.waitUntil(this.deliverPush(t));
     }
     await this.ctx.storage.setAlarm(Math.max(wake, Date.now() + 1000));
-    await this.loadOrgRoles(this.ctx.getWebSockets().map((ws) => (ws.deserializeAttachment() as TournamentAttachment).token));
-    for (const ws of this.ctx.getWebSockets()) this.sendView(ws);
+    if (dirty) {
+      await this.loadOrgRoles(this.ctx.getWebSockets().map((ws) => (ws.deserializeAttachment() as TournamentAttachment).token));
+      for (const ws of this.ctx.getWebSockets()) this.sendView(ws);
+    }
     await this.syncRegistry(t);
   }
 

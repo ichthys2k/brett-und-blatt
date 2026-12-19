@@ -1,4 +1,4 @@
-import { DEFAULT_CHARACTER_CONFIG } from '@brett-und-blatt/physik3d/character';
+import { DEFAULT_CHARACTER_CONFIG, type WorldPlatformSpec } from '@brett-und-blatt/physik3d/character';
 import { movementLimitsFor, phaseAt, platformPositionAt, rotatingBarAngle, squareWave } from '@brett-und-blatt/physik3d/time';
 import { DEFAULT_WORLD_MOVEMENT_LIMITS } from '@brett-und-blatt/online';
 import { ServerClock } from '@brett-und-blatt/welt3d/light';
@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 /* Hindernisse als Funktion der Serverzeit (#1764, M5): zwei Geräte mit verschiedener Eigenzeit sehen dasselbe. */
 
-const PLATFORM = { id: 'p', size: [3, 0.4, 3], start: [0, 1, 0], end: [8, 1, 0], speed: 2, pauseSec: 0.5, phase: 0.25 } as const;
+const PLATFORM = { id: 'p', size: [3, 0.4, 3], start: [0, 1, 0], end: [8, 1, 0], speed: 2, pauseSec: 0.5, phase: 0.25 } satisfies WorldPlatformSpec;
 
 /** Nachgebautes Gerät: eigene Uhr (Versatz zur Serverzeit), Laufzeiten mit Jitter, optional asymmetrisch. */
 function syncDevice(clientOffsetMs: number, rttMs: (i: number) => [number, number]) {

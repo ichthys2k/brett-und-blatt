@@ -40,12 +40,30 @@ export function splitMath(text: string): MathPart[] {
   if (!hasMath(text)) return text ? [{ text }] : [];
   const parts: MathPart[] = [];
   let last = 0;
-  for (const m of text.matchAll(/\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]/g)) {
-    const tex = (m[1] ?? m[2] ?? '').trim();
+  let at = 0;
+  // Von Hand abgesucht statt mit einer Regex je Startposition: ein `\(` ohne Ende macht den Scan sonst quadratisch (PKG-6).
+  // Fehlt für eine Art von Anfang das Ende, fehlt es auch für jeden späteren Anfang derselben Art.
+  const open = { paren: true, bracket: true };
+  for (;;) {
+    const p = open.paren ? text.indexOf('\\(', at) : -1;
+    const b = open.bracket ? text.indexOf('\\[', at) : -1;
+    if (p < 0) open.paren = false;
+    if (b < 0) open.bracket = false;
+    if (p < 0 && b < 0) break;
+    const display = p < 0 || (b >= 0 && b < p);
+    const start = display ? b : p;
+    const end = text.indexOf(display ? '\\]' : '\\)', start + 3);
+    if (end < 0) {
+      if (display) open.bracket = false;
+      else open.paren = false;
+      continue;
+    }
+    at = end + 2;
+    const tex = text.slice(start + 2, end).trim();
     if (!tex) continue;
-    if (m.index > last) parts.push({ text: text.slice(last, m.index) });
-    parts.push({ tex, display: m[2] !== undefined });
-    last = m.index + m[0].length;
+    if (start > last) parts.push({ text: text.slice(last, start) });
+    parts.push({ tex, display });
+    last = at;
   }
   if (last < text.length) parts.push({ text: text.slice(last) });
   return parts;

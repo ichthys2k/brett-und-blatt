@@ -91,10 +91,6 @@ export function updateNotetypeCss(col: AnkiCollection, id: number, css: string, 
   return withType(col, id, (nt) => ({ ...nt, css: css.slice(0, 50_000) }), now);
 }
 
-export function setSortField(col: AnkiCollection, id: number, ord: number, now = Date.now()): AnkiCollection {
-  return withType(col, id, (nt) => ({ ...nt, sortf: ord >= 0 && ord < nt.flds.length ? ord : nt.sortf }), now);
-}
-
 export function addField(col: AnkiCollection, id: number, name: string, now = Date.now()): AnkiCollection {
   const nt = col.notetypes.find((t) => t.id === id);
   const clean = name.trim().replace(/[:{}"]/g, '').slice(0, 100);

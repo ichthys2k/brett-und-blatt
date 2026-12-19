@@ -1,3 +1,4 @@
+import { APKG_MAX_BYTES } from '@brett-und-blatt/engine';
 import { KEY_PATTERN, openBytes, sealBytes, shareId } from './passShareCore';
 import { passSyncSoon } from './playerPass';
 import { GAME_SERVER } from './server';
@@ -101,7 +102,11 @@ export async function fetchArchive(key: string): Promise<Uint8Array | 'missing' 
     const response = await fetch(`${GAME_SERVER}/pakete/${await shareId(key)}`);
     if (response.status === 404) return 'missing';
     if (!response.ok) return 'error';
-    const plain = await openBytes(key, new Uint8Array(await response.arrayBuffer()));
+    // Größe schon vor dem Lesen prüfen (WEB-K-9); verschlüsselt ist es etwas größer als das Paket.
+    if (Number(response.headers.get('content-length') ?? 0) > APKG_MAX_BYTES + 4096) return 'error';
+    const body = new Uint8Array(await response.arrayBuffer());
+    if (body.length > APKG_MAX_BYTES + 4096) return 'error';
+    const plain = await openBytes(key, body);
     return plain ?? 'error';
   } catch {
     return 'error';
@@ -114,7 +119,7 @@ export function sanitizeArchiveShares(value: unknown): Shares {
   if (!value || typeof value !== 'object') return {};
   const out: Shares = {};
   for (const [k, v] of Object.entries(value)) {
-    if (typeof k !== 'string' || !v || typeof v !== 'object') continue;
+    if (typeof k !== 'string' || k === '__proto__' || k === 'constructor' || k === 'prototype' || !v || typeof v !== 'object') continue;
     const entry = v as Record<string, unknown>;
     if (typeof entry.key === 'string' && KEY_PATTERN.test(entry.key) && typeof entry.secret === 'string' && entry.secret.length > 0 && entry.secret.length < 200) {
       out[k] = {

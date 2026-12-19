@@ -89,7 +89,8 @@ static u8 frei(u8 feld) {
 /* Wie collectCaptures: alle vollständigen Schlagketten ab `aktuell`. */
 static void sammeln(u8 aktuell, u8 tiefe) {
   s8 r = aktuell / g_g, c = aktuell % g_g, mr, mc, lr, lc, vor;
-  u8 d, mitte, land, gefunden = 0, kron, n_richt, ziel;
+  u8 d, mitte, land, gefunden = 0, kron, n_richt, ziel, weiter;
+  u16 linie, k, j;
   vor = g_platz == 0 ? -1 : 1;
   if (tiefe >= KETTE_MAX) return;
   if (!g_dame) {
@@ -116,7 +117,9 @@ static void sammeln(u8 aktuell, u8 tiefe) {
       g_kette[tiefe] = mitte;
       g_pfad[tiefe] = land;
       kron = (g_platz == 0 && lr == 0) || (g_platz == 1 && lr == g_g - 1);
-      // Auf der Grundreihe endet der Zug, der Stein wird gekrönt.
+      // Deutsch und Englisch: Auf der Grundreihe endet der Zug, der Stein wird gekrönt.
+      // International schlägt er weiter und wird nur gekrönt, wenn er dort endet.
+      if (g_var == INTERNATIONAL) kron = 0;
       if (kron) eintragen(land, tiefe + 1);
       else sammeln(land, tiefe + 1);
     }
@@ -154,6 +157,7 @@ static void sammeln(u8 aktuell, u8 tiefe) {
       if (schon_geschlagen(mitte, tiefe)) continue;
       lr = mr + ALLE[d][0];
       lc = mc + ALLE[d][1];
+      linie = g_n;
       while (im_brett(lr, lc)) {
         land = lr * g_g + lc;
         if (!frei(land)) break;
@@ -163,6 +167,22 @@ static void sammeln(u8 aktuell, u8 tiefe) {
         sammeln(land, tiefe + 1);
         lr += ALLE[d][0];
         lc += ALLE[d][1];
+      }
+      // Kann von einem Landefeld dieser Linie weitergeschlagen werden, muss man auf einem solchen landen:
+      // Ketten, die direkt nach diesem Sprung enden, fallen dann weg.
+      weiter = 0;
+      for (k = linie; k < g_n; k++) {
+        if (g_aus[k].b[2] > tiefe + 1) weiter = 1;
+      }
+      if (weiter) {
+        j = linie;
+        for (k = linie; k < g_n; k++) {
+          if (g_aus[k].b[2] > tiefe + 1) {
+            if (j != k) g_aus[j] = g_aus[k];
+            j++;
+          }
+        }
+        g_n = j;
       }
     }
   }

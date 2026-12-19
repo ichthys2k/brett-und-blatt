@@ -1,0 +1,294 @@
+.egk {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  width: 100%;
+  max-width: min(100%, 72rem);
+  margin: 0 auto;
+}
+
+.egk-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+
+.egk-role {
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.egk-time {
+  height: 0.5rem;
+  border-radius: 0.25rem;
+  background: var(--color-line);
+  overflow: hidden;
+}
+
+.egk-time > span {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+  transform-origin: left;
+  animation: egk-run linear forwards;
+}
+
+@keyframes egk-run {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.egk-score {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.egk-score-side {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0.8rem;
+  border: 2px solid var(--color-line);
+  border-radius: 0.8rem;
+  background: var(--color-surface);
+  font-size: clamp(1rem, 0.7rem + 1vw, 1.8rem);
+}
+
+.egk-score-side[data-lead] {
+  border-color: var(--color-accent);
+}
+
+.egk-score-side > strong {
+  font-size: 1.6em;
+  font-variant-numeric: tabular-nums;
+}
+
+.egk-score-vs {
+  align-self: center;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.egk-question {
+  margin: 0;
+  font-size: clamp(1.15rem, 0.9rem + 1.6vw, 2.6rem);
+  font-weight: 700;
+  text-align: center;
+}
+
+.egk-catchup,
+.egk-note,
+.egk-me,
+.egk-info,
+.egk-outcome-line {
+  margin: 0;
+  font-size: clamp(0.95rem, 0.7rem + 0.9vw, 1.6rem);
+  text-align: center;
+}
+
+.egk-catchup {
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.6rem;
+  background: var(--color-surface);
+  font-weight: 700;
+}
+
+.egk-options {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 40rem) {
+  .egk-options {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.egk-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  min-height: clamp(4rem, 8vh, 6.5rem);
+  padding: 0.5rem 0.8rem;
+  border: 2px solid var(--color-line);
+  border-radius: 0.8rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: clamp(1rem, 0.7rem + 1.4vw, 2.1rem);
+  font-weight: 600;
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.egk-option:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.egk-option[data-mine] {
+  border-color: var(--color-accent);
+  outline: 3px solid var(--color-accent);
+  outline-offset: -3px;
+}
+
+.egk-option[data-out]:disabled {
+  opacity: 0.3;
+  text-decoration: line-through;
+}
+
+.egk-option[data-correct] {
+  border-color: #2e8b57;
+  background: color-mix(in srgb, #2e8b57 30%, var(--color-surface));
+}
+
+.egk-option[data-correct] .egk-letter {
+  background: #2e8b57;
+  color: #fff;
+}
+
+.egk-option[data-wrong] {
+  border-color: #c0392b;
+  background: color-mix(in srgb, #c0392b 18%, var(--color-surface));
+}
+
+.egk-tag {
+  flex: none;
+  font-size: 1.3em;
+  font-weight: 800;
+}
+
+.egk-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: color-mix(in srgb, var(--color-accent) 28%, transparent);
+  transition: width 0.4s ease;
+}
+
+.egk-letter,
+.egk-text,
+.egk-count,
+.egk-tag {
+  position: relative;
+}
+
+.egk-letter {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.2em;
+  height: 2.2em;
+  font-size: 0.9em;
+  border-radius: 50%;
+  background: var(--color-line);
+  font-weight: 800;
+}
+
+.egk-text {
+  flex: 1;
+}
+
+.egk-count {
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.egk-jokers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.egk-joker {
+  min-height: 3rem;
+  padding: 0.3rem 1rem;
+  font-size: clamp(1rem, 0.7rem + 1vw, 1.6rem);
+  border: 2px solid var(--color-line);
+  border-radius: 0.8rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.egk-joker:disabled {
+  opacity: 0.4;
+  text-decoration: line-through;
+  cursor: default;
+}
+
+.egk-outcome {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.egk-outcome-line[data-ok] {
+  color: #2e8b57;
+}
+
+.egk-me[data-ok] {
+  color: #2e8b57;
+  font-weight: 700;
+}
+
+.egk-info {
+  font-style: italic;
+}
+
+.egk-next {
+  align-self: center;
+  min-height: 3rem;
+  padding: 0.3rem 1.6rem;
+}
+
+.egk-over {
+  padding: 1rem;
+  text-align: center;
+}
+
+.egk-wall {
+  max-width: none;
+  gap: 1.2rem;
+}
+
+.egk-wall .egk-question {
+  font-size: clamp(1.6rem, 4.5vw, 3.4rem);
+}
+
+.egk-wall .egk-option {
+  min-height: 6rem;
+  font-size: clamp(1.3rem, 3vw, 2.4rem);
+}
+
+.egk-wall .egk-options {
+  grid-template-columns: 1fr 1fr;
+}
+
+.egk-wall .egk-score-side > strong {
+  font-size: 2.6rem;
+}
+
+.egk-wall .egk-note,
+.egk-wall .egk-outcome-line {
+  font-size: clamp(1.1rem, 2.4vw, 2rem);
+}

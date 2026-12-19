@@ -19,9 +19,10 @@ import {
   type WrittenOp,
   writtenTaskText,
 } from '@brett-und-blatt/engine';
-import { KnsActionRow, KnsBanner, KnsChoiceRow, KnsEmpty, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsStepperRow, KnsTextRow, KnsToggleRow, saveSubtractionMethod, useAnswerToolSettings } from '@brett-und-blatt/ui';
+import { KnsActionRow, KnsBanner, KnsChoiceRow, KnsEmpty, KnsLinkRow, KnsList, KnsListItem, KnsSection, KnsStepperRow, KnsTextRow, KnsToggleRow, saveSubtractionMethod, useAnswerToolSettings, useClassToolDefault } from '@brett-und-blatt/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { paths } from '../../lib/router';
+import { refreshClassFlags } from '../../lib/classes';
 import { loadDonePractices, loadPracticeDraft, methodFor, practiceLink, savePracticeDraft } from '../../lib/practice';
 import { LinkDialog } from '../LinkDialog';
 import { PracticePages } from './PracticePrint';
@@ -94,6 +95,10 @@ export function PracticePart() {
   const [print, setPrint] = useState<'sheet' | 'solution' | null>(null);
   const done = useMemo(loadDonePractices, []);
   const personal = useAnswerToolSettings();
+  const fromClass = useClassToolDefault();
+  useEffect(() => {
+    void refreshClassFlags();
+  }, []);
   const norm = useMemo(() => normalizePractice(spec), [spec]);
   useEffect(() => savePracticeDraft(norm), [norm]);
   const { tasks, shortfall } = useMemo(() => generatePractice(norm), [norm]);
@@ -180,8 +185,13 @@ export function PracticePart() {
         <KnsActionRow label="Lösungsblatt" hint={spec.op === 'sub' ? `Fertige Raster im Verfahren „${SUBTRACTION_METHOD_LABELS[method]}“.` : 'Fertige Raster mit allen Überträgen.'} action="🖨️ Vorschau" onAction={() => setPrint('solution')} disabled={tasks.length === 0} />
       </KnsSection>
 
-      <KnsSection title="Mein Subtraktionsverfahren" hint="Gilt auf diesem Gerät, auch in den Lernspielen mit Rechenaufgaben. Legt eine Übung ein Verfahren fest, geht dieses vor.">
-        <KnsChoiceRow label="Verfahren" value={personal.subtractionMethod ?? 'abziehen-entbuendeln'} choices={SUBTRACTION_METHODS.map((m) => ({ value: m, label: SUBTRACTION_METHOD_LABELS[m] }))} onChange={(m: SubtractionMethod) => saveSubtractionMethod(m === 'abziehen-entbuendeln' ? undefined : m)} />
+      <KnsSection title="Mein Subtraktionsverfahren" hint="Gilt auf diesem Gerät, auch in den Lernspielen mit Rechenaufgaben. Vor deiner Wahl gehen das Verfahren deiner Klasse und das Verfahren im Link einer Übung.">
+        {fromClass && (
+          <KnsBanner tone="info" title={`Deine Klasse rechnet mit ${SUBTRACTION_METHOD_LABELS[fromClass.subtractionMethod]}`}>
+            {fromClass.from ? `„${fromClass.from}“ legt das Verfahren fest.` : 'Die Leitung legt das Verfahren fest.'} Deine eigene Wahl unten gilt erst wieder, wenn die Klasse keine Vorgabe mehr macht.
+          </KnsBanner>
+        )}
+        <KnsChoiceRow label="Verfahren" disabled={!!fromClass} value={fromClass?.subtractionMethod ?? personal.subtractionMethod ?? 'abziehen-entbuendeln'} choices={SUBTRACTION_METHODS.map((m) => ({ value: m, label: SUBTRACTION_METHOD_LABELS[m] }))} onChange={(m: SubtractionMethod) => saveSubtractionMethod(m === 'abziehen-entbuendeln' ? undefined : m)} />
       </KnsSection>
 
       {done.length > 0 && (

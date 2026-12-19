@@ -1,3 +1,4 @@
+import { reportStorageFull } from './storageFull';
 import { useCallback, useState } from 'react';
 
 /*
@@ -55,7 +56,8 @@ function save(store: NotesStore): void {
     if (Object.keys(store).length === 0) window.localStorage.removeItem(NOTES_KEY);
     else window.localStorage.setItem(NOTES_KEY, JSON.stringify(store));
   } catch {
-    // Speicher voll oder gesperrt – dann gelten die Notizen nur, bis die Seite neu lädt.
+    // Speicher voll oder gesperrt: die Notiz geht verloren (kein Zwischenspeicher), das wird gemeldet.
+    reportStorageFull();
   }
 }
 

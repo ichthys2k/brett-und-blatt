@@ -4,7 +4,8 @@
  * (`setupChildLogin` in `classPasses.ts`); hier ist die Seite des Kindes.
  *
  * Das Schloss ist ein gewöhnliches PIN-Schloss (`/schloss/…`) unter dem Namen `klasse:<Code>:<Anmeldekennung>`: Der Server
- * zählt Fehlversuche je Kind, nach zehn hilft die Leitung mit „Neue Emoji“.
+ * zählt Fehlversuche je Kind: nach fünf heißt es warten, ab zehn immer länger (bis sieben Tage, SRV-A-3); sofort hilft die
+ * Rettungskarte (Rettungscode) oder die Leitung mit „Neue Emoji“.
  */
 import { PLAYER_EMOJIS, PLAYER_SALT, SyncError, fetchRemote, keysFromCode, open, openPassLock, parseCode, stretchSecret, type PlayerPass } from '@brett-und-blatt/ui/sync';
 import { classData } from './classes';

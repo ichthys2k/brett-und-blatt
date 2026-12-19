@@ -1679,3 +1679,72 @@
   outline: calc(0.5 * var(--kns-u)) solid var(--color-accent);
   outline-offset: calc(0.5 * var(--kns-u));
 }
+
+/* Code-Schloss (#1770): Rädchen mit Hoch- und Runter-Knopf, alle Ziele mindestens so groß wie ein Fingerziel. */
+:root[data-shell='console'] .kns-lock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: calc(1.5 * var(--kns-u));
+  padding: calc(2 * var(--kns-u));
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-surface);
+}
+
+:root[data-shell='console'] .kns-lock-wheel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-lock-turn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--kns-target);
+  min-height: var(--kns-target);
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--kns-radius);
+  background: var(--color-bg, var(--color-surface));
+  color: var(--color-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+:root[data-shell='console'] .kns-lock-turn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+:root[data-shell='console'] .kns-lock-turn:focus-visible,
+:root[data-shell='console'][data-input-mode='gamepad'] .kns-lock-turn:focus {
+  outline: calc(0.5 * var(--kns-u)) solid var(--color-accent);
+  outline-offset: calc(0.5 * var(--kns-u));
+}
+
+:root[data-shell='console'] .kns-lock-symbol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--kns-target);
+  min-height: var(--kns-target);
+  border-radius: var(--kns-radius);
+  background: var(--color-ink);
+  color: var(--color-surface);
+  font-size: var(--kns-title);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-shell='console'] .kns-lock[data-open='true'] .kns-lock-symbol {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+:root[data-shell='console'] .kns-lock-state {
+  font-size: var(--kns-title);
+}

@@ -159,6 +159,22 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
     navigate(paths.menu);
   }, [connection]);
 
+  /** Treffpunkt-Tafel (L5 #1872): nur die festen Ziele; der Rückweg in die Welt bleibt gemerkt, der Raum wird verlassen. */
+  const handleOpenPortal = useCallback(
+    (portal: 'rumpelpfad' | 'bibliothek') => {
+      if (portal === 'rumpelpfad') {
+        try {
+          sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+        } catch {
+          /* ohne Speicher kein Rückweg */
+        }
+      }
+      connection?.leave();
+      navigate(portal === 'rumpelpfad' ? paths.obstacleRace : paths.library);
+    },
+    [connection],
+  );
+
   /** Dorf-Tisch (#1640): Spiel an diesem Gerät oder als Online-Partie in einem neuen privaten Raum; der Rückweg ins Dorf bleibt gemerkt. */
   const handleOpenGame = useCallback(
     async (gameId: string, mode: 'local' | 'online' = 'local') => {
@@ -323,6 +339,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         onSound={(name) => sound.play(name)}
         onGameEvent={(name) => countWorldEvent(worldId, name)}
         onOpenGame={(gameId, mode) => void handleOpenGame(gameId, mode)}
+        onOpenPortal={handleOpenPortal}
         loadLearnItems={fetchWorldLearnItems}
         brezelbachBuildings={brezelbachBuildings}
         brezelbachStage={code ? undefined : brezelbachStage}

@@ -1,3 +1,4 @@
+import { csvSafe } from '@brett-und-blatt/engine';
 import type { TournamentView } from '@brett-und-blatt/online';
 import { t } from '../i18n';
 import { buildIcs, calendarEvents } from './calendar';
@@ -24,7 +25,7 @@ export function fileBase(view: TournamentView): string {
   return view.settings.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'turnier';
 }
 
-const csvCell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+const csvCell = (v: string | number) => `"${(typeof v === 'string' ? csvSafe(v) : String(v)).replace(/"/g, '""')}"`;
 const csv = (rows: (string | number)[][]) => '﻿' + rows.map((row) => row.map(csvCell).join(';')).join('\r\n');
 const namesOf = (view: TournamentView) => new Map(view.players.map((p) => [p.id, p.name]));
 

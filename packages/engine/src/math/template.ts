@@ -245,7 +245,7 @@ function parseToolField(text: string): { name: AnswerToolName; word: string; arg
   const t = text.replace(/<br\s*\/?>/gi, ' ').trim();
   if (!t) return null;
   const call = splitToolCall(t);
-  if (!call) throw new MathError(`Werkzeug „${t}“: erwartet z. B. schriftlich(minus; a; b), stellenwert(legen; n), malkreuz(a; b), waage(a; b; c; d) oder gerade(m; b)`);
+  if (!call) throw new MathError(`Werkzeug „${t}“: erwartet z. B. schriftlich(minus; a; b), stellenwert(legen; n), malkreuz(a; b), waage(a; b; c; d), gerade(m; b) oder kasse(preis; bezahlt)`);
   const shape = checkToolShape(call.name, call.args);
   return { name: shape.name, word: shape.word, args: shape.numbers.map((a) => parseExpr(a)) };
 }

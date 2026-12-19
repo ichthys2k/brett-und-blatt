@@ -95,7 +95,7 @@ export function useBrezelbach(): BrezelbachState {
 /** Kurzer Text zum Dorfstand für die Kachel auf der Startseite. */
 export function brezelbachSummary(state: BrezelbachState): string {
   const rate = production(state);
-  return rate > 0 ? `${formatPretzels(balance(state))} 🥨 · ${formatRate(rate)}${stageNow(state) > 0 ? ` · ${CITY_RANKS[stageNow(state)]!.name}` : ''}` : 'Der Emoji-Clicker von Brett & Blatt';
+  return rate > 0 ? `${formatPretzels(balance(state))} 🥨 · ${formatRate(rate)}${stageNow(state) > 0 ? ` · ${CITY_RANKS[stageNow(state)]!.name}` : ''}` : 'Brezelbach blüht';
 }
 
 /** Schon gemeldete Erfolge (#837), je Pass; nur für die Meldung „Neuer Stempel“, nicht abgeglichen. */
