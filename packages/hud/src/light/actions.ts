@@ -75,6 +75,11 @@ export interface HudMode {
   crosshair: 'none' | 'dot' | 'target';
   /** Steuerkreuz bewegt die Figur oder bedient das HUD. */
   dpad: 'move' | 'hud';
+  /**
+   * LT bleibt in diesem Modus Sekundär (z. B. Setzen der Ecken im Großbauen), auch wenn die Welt die Kontexttaste `benutzen`
+   * führt. Ohne diesen Haken ist LT dort „Benutzen“ und setzt nur, wenn nichts zu benutzen ist.
+   */
+  noContext?: boolean;
 }
 
 /** Höchstens drei Aktionsknöpfe im Daumenbereich (wie `MAX_TOUCH_ACTIONS` in welt3d). */
@@ -94,6 +99,8 @@ export const STANDARD_ACTIONS = {
   bag: 'bag',
   mode: 'mode',
   radial: 'radial',
+  /** Kontexttaste „Benutzen“ (am Controller LT): Tür, Hinsetzen, Tischspiel, Truhe, Bewohner, Reiten … (Abschnitt 4.2, Controller-Belegung #1964). */
+  benutzen: 'benutzen',
   map: 'map',
   menu: 'menu',
 } as const;
@@ -102,7 +109,10 @@ const b = (action: ActionId, device: InputDevice, input: string, gesture?: Input
 
 /**
  * Grundbelegung (Abschnitt 4.2); Welten ergänzen nur. Menü der Welt liegt auf dem sichtbaren Knopf, Esc und Start gehören der Plattform.
- * X gehört auf Tastatur und Gamepad dem Hecht (Bewegungskern, #1762/#1822); Benutzen liegt am Controller deshalb nur auf RT.
+ * Controller wie bei Minecraft Bedrock (einheitlich in allen Welten, #1964): A Springen, B Ducken (keine Aktion; Menü: Zurück),
+ * X Hecht, Y Beutel, RT Haupthandlung (Abbauen), LT Kontexttaste „Benutzen“ (fällt ohne Anlass auf Sekundär/Setzen zurück),
+ * L3 Sprint, R3 Zeiger, Steuerkreuz hoch Modus, runter Reaktionen, Select Karte, Start Weltmenü.
+ * X gehört auf Tastatur und Gamepad dem Hecht (Bewegungskern, #1762/#1822); die Haupthandlung liegt am Controller deshalb auf RT.
  */
 export const DEFAULT_BINDINGS: readonly InputBinding[] = [
   b('use', 'keyboard', 'key:KeyF'),
@@ -115,9 +125,10 @@ export const DEFAULT_BINDINGS: readonly InputBinding[] = [
   b('secondary', 'keyboard', 'key:KeyR'),
   b('secondary', 'mouse', 'mouse:right'),
   b('secondary', 'touch', 'touch:action-b'),
-  // LT zuerst: Hinweise und Tastenleiste nennen LT (H2), B wirkt weiter mit.
+  // LT: Sekundär (Setzen). Führt die Welt die Kontexttaste `benutzen`, liegt LT dort darauf und setzt nur, wenn nichts zu benutzen ist
+  // (`bindingsFor` ersetzt die Bindung). B ist nur noch Ducken (Menü: Zurück).
   b('secondary', 'gamepad', 'pad:lt'),
-  b('secondary', 'gamepad', 'pad:b'),
+  b('benutzen', 'gamepad', 'pad:lt'),
   // VR (H3 #1806): Sekundär auf B rechts, damit der Griff rechts dem Hecht gehört.
   b('secondary', 'xr-controller', 'xr:b'),
   b('secondary', 'xr-hand', 'hand:pinch-left'),
@@ -219,7 +230,11 @@ export function bindingsFor(spec: Pick<HudSpec, 'actions' | 'bindings'> & Partia
   const taken = new Set(own.map((x) => x.input));
   // Feste Touch-Knöpfe gibt es nur, wenn die Welt den Baustein dazu benutzt.
   const shown = (x: InputBinding) => !spec.widgets || !TOUCH_WIDGETS[x.input] || spec.widgets.includes(TOUCH_WIDGETS[x.input]!);
-  const defaults = DEFAULT_BINDINGS.filter((x) => x.device === device && known.has(x.action) && !taken.has(x.input) && shown(x) && usable(x));
+  // LT (Controller): mit Kontexttaste `benutzen` liegt sie dort, im Modus mit `noContext` bleibt sie Sekundär.
+  const modeDef = spec.modes?.find((m) => m.id === mode);
+  const contextOnLt = known.has('benutzen') && !modeDef?.noContext;
+  const ltOk = (x: InputBinding) => x.input !== 'pad:lt' || (x.action === 'benutzen' ? contextOnLt : x.action !== 'secondary' || !contextOnLt);
+  const defaults = DEFAULT_BINDINGS.filter((x) => x.device === device && known.has(x.action) && !taken.has(x.input) && shown(x) && usable(x) && ltOk(x));
   return [...defaults, ...own];
 }
 
@@ -300,6 +315,11 @@ export function hintFor(spec: Pick<HudSpec, 'actions' | 'bindings' | 'modes'>, a
   const label = def?.label ?? action;
   const modeId = mode ?? spec.modes[0]?.id ?? '';
   const binding = bindingsFor(spec, modeId, device).find((x) => x.action === action);
+  // Anlässe im Ereignisband (Tür, Hinsetzen, Tischspiel …) laufen am Controller über die Kontexttaste (LT, #1964).
+  if (!binding && def?.prompt && action !== 'benutzen' && (device === 'gamepad' || device === 'keyboard')) {
+    const ctx = bindingsFor(spec, modeId, device).find((x) => x.action === 'benutzen' && !x.input.startsWith('touch:'));
+    if (ctx) return `Drücke ${inputLabel(ctx.input)}, wenn „${label}“ im Ereignisband steht`;
+  }
   if (!binding || binding.input.startsWith('touch:')) {
     if (device === 'touch') return `Tippe auf „${label}“`;
     if (device === 'mouse') return `Klicke auf „${label}“`;
@@ -335,7 +355,7 @@ export interface LegendEntry {
 export const KEY_LEGEND_MAX = 5;
 
 /** Vorrang in der Tastenleiste: Springen, Hecht, Benutzen, Sekundär, Beutel, Modus, Radialmenü, dann die übrigen. */
-const LEGEND_ORDER = ['jump', 'hecht', 'use', 'secondary', 'bag', 'mode', 'radial'];
+const LEGEND_ORDER = ['jump', 'hecht', 'use', 'benutzen', 'secondary', 'bag', 'mode', 'radial'];
 
 /**
  * Einträge der Tastenleiste (`KeyLegend`) aus der Belegung des Modus für die zuletzt benutzte Eingabe: am Gamepad die
@@ -359,6 +379,99 @@ export function legendEntries(spec: Pick<HudSpec, 'actions' | 'bindings'> & Part
   }
   if (pad) out.push({ key: 'Start', verb: 'Menü', action: null });
   return out.slice(0, max);
+}
+
+/**
+ * Einheitliche Controller-Belegung (#1964): Diese Eingaben bedeuten in jeder Welt dasselbe, damit Kinder die Tasten richtig raten.
+ * Die Liste nennt je Eingabe die Aktionen, die sie tragen darf (B hat keine: Ducken, im Menü Zurück). Alles andere ist eine Abweichung
+ * und braucht einen Eintrag in `PAD_EXCEPTIONS` (`hudContractChecks` Punkt 12).
+ */
+export const PAD_CORE: Readonly<Record<string, readonly string[]>> = {
+  'pad:a': ['jump'],
+  'pad:b': [],
+  'pad:y': ['bag'],
+  'pad:select': ['map'],
+  'pad:dpad-down': ['radial'],
+};
+
+export interface PadException {
+  world: string;
+  /** Modus, in dem die Abweichung gilt. */
+  mode: string;
+  input: string;
+  action: ActionId;
+  /** Warum die Grundbelegung hier nicht passt. */
+  why: string;
+}
+
+const MOVING_DPAD = 'Das Steuerkreuz bewegt hier die Figur und der Beutel fehlt, darum liegen die Reaktionen auf Y.';
+const COMMAND_MODE = 'Eigener Modus „Befehlen“: Die Befehle liegen auf den Gesichtstasten und dem Steuerkreuz (Befehlskarte).';
+const BUILD_MODE = 'Eigener Modus „Großbauen“ mit eigener Steuerkreuz- und Select-Belegung; B hebt den Rahmen auf (Zurück-Bedeutung).';
+
+/** Ausdrücklich eigene Modi und Welten, die von der Grundbelegung abweichen (je mit Begründung). */
+export const PAD_EXCEPTIONS: readonly PadException[] = [
+  { world: 'kloetzchenland', mode: 'werkzeuge', input: 'pad:select', action: 'wiederholen', why: BUILD_MODE },
+  { world: 'kloetzchenland', mode: 'werkzeuge', input: 'pad:b', action: 'aufheben', why: BUILD_MODE },
+  { world: 'kloetzchenland', mode: 'werkzeuge', input: 'pad:dpad-down', action: 'werkzeug', why: BUILD_MODE },
+  { world: 'brezelbach-3d', mode: 'bauen', input: 'pad:y', action: 'radial', why: MOVING_DPAD },
+  { world: 'brezelbach-3d', mode: 'spazieren', input: 'pad:y', action: 'radial', why: MOVING_DPAD },
+  { world: 'gipfelhuepfer', mode: 'laufen', input: 'pad:y', action: 'radial', why: MOVING_DPAD },
+  { world: 'sammelfieber', mode: 'laufen', input: 'pad:y', action: 'radial', why: MOVING_DPAD },
+  { world: 'sammelfieber', mode: 'befehlen', input: 'pad:y', action: 'sammeln', why: COMMAND_MODE },
+  { world: 'sammelfieber', mode: 'befehlen', input: 'pad:b', action: 'korb', why: COMMAND_MODE },
+  { world: 'sammelfieber', mode: 'befehlen', input: 'pad:dpad-down', action: 'hierher', why: COMMAND_MODE },
+];
+
+/** Abweichungen einer Welt von der Grundbelegung am Gamepad (leer = in Ordnung), je Modus aus der wirksamen Belegung. */
+export function padCoreProblems(spec: Pick<HudSpec, 'world' | 'actions' | 'bindings' | 'modes'> & Partial<Pick<HudSpec, 'widgets'>>, exceptions: readonly PadException[] = PAD_EXCEPTIONS): string[] {
+  const problems: string[] = [];
+  for (const m of spec.modes) {
+    for (const x of bindingsFor(spec, m.id, 'gamepad')) {
+      const core = PAD_CORE[x.input];
+      if (!core || core.includes(x.action)) continue;
+      if (exceptions.some((e) => e.world === spec.world && e.mode === m.id && e.input === x.input && e.action === x.action)) continue;
+      problems.push(`Modus ${m.id}: ${inputLabel(x.input)} gehört in allen Welten ${core.length > 0 ? `„${core.join('“ oder „')}“` : 'dem Ducken bzw. Zurück'}, nicht „${x.action}“ (eigener Modus? dann Eintrag in PAD_EXCEPTIONS mit Begründung)`);
+    }
+  }
+  return problems;
+}
+
+/** Eine Zeile der Seite „Tasten“ im Weltmenü. */
+export interface PadRow {
+  key: string;
+  verb: string;
+}
+
+const PAD_ROW_ORDER = ['pad:a', 'pad:b', 'pad:x', 'pad:y', 'pad:lt', 'pad:rt', 'pad:lb', 'pad:rb', 'pad:l3', 'pad:r3', 'pad:select', 'pad:dpad-up', 'pad:dpad-down', 'pad:dpad-left', 'pad:dpad-right', 'pad:start'];
+
+/**
+ * Zeilen der Seite „Tasten“ im Weltmenü: die wirksame Controller-Belegung des Modus aus der `HudSpec` (Gesichtstasten,
+ * Schultertasten, Steuerkreuz, Select, Start) plus Sticks, Sprint, Ducken, Zeiger. Gleiche Tastennamen wie die Hinweise im Spiel.
+ */
+export function padKeyRows(spec: Pick<HudSpec, 'actions' | 'bindings' | 'modes'> & Partial<Pick<HudSpec, 'widgets' | 'crouch'>>, mode: string): PadRow[] {
+  const modeDef = spec.modes.find((m) => m.id === mode) ?? spec.modes[0];
+  const id = modeDef?.id ?? mode;
+  const rows = new Map<string, string>();
+  const labelOf = (action: ActionId) => spec.actions.find((a) => a.id === action)?.label ?? action;
+  for (const x of bindingsFor(spec, id, 'gamepad')) {
+    if (x.gesture === 'hold' || !PAD_ROW_ORDER.includes(x.input) || rows.has(x.input)) continue;
+    rows.set(x.input, x.action === 'benutzen' ? 'Benutzen (was im Ereignisband steht)' : labelOf(x.action));
+  }
+  if (modeDef?.hotbar && !rows.has('pad:lb') && !rows.has('pad:rb')) {
+    rows.set('pad:lb', 'Vorheriger Platz');
+    rows.set('pad:rb', 'Nächster Platz');
+  }
+  if (!rows.has('pad:b')) rows.set('pad:b', spec.crouch ? 'Ducken (in Fenstern: Zurück)' : 'Zurück (in Fenstern)');
+  if (!rows.has('pad:l3')) rows.set('pad:l3', 'Sprinten');
+  rows.set('pad:r3', 'Zeiger ein und aus');
+  rows.set('pad:start', 'Weltmenü');
+  const list: PadRow[] = [
+    { key: 'Linker Stick', verb: 'Laufen' },
+    { key: 'Rechter Stick', verb: 'Umsehen' },
+    ...PAD_ROW_ORDER.filter((i) => rows.has(i)).map((i) => ({ key: i === 'pad:start' ? 'Start' : inputLabel(i), verb: rows.get(i)! })),
+  ];
+  if (modeDef?.dpad === 'move') list.splice(2, 0, { key: 'Steuerkreuz', verb: 'Laufen' });
+  return list;
 }
 
 export interface ResolvedSlot {

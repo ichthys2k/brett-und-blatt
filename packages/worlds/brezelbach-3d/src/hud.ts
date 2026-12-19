@@ -191,6 +191,8 @@ export const BREZEL3D_HUD: HudSpec = {
   // Die Questanzeige darf bei Platzmangel fehlen (Handy hoch mit großen Knöpfen); `HudRoot` legt sie dann über die Zonen.
   softWidgets: ['goal'],
   menu: { sections: ['back', 'view', 'figure', 'touch', 'layout', 'room', 'restart', 'world'] },
+  // Ducken liegt auf Z, am Controller auf B und als Knopf „Ducken“ (Duck-Taste in den Welten, #1831).
+  crouch: true,
   transfer: [],
   allowDrop: false,
 };
