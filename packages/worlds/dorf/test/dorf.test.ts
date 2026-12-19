@@ -65,8 +65,12 @@ describe('HUD-Vertrag des Dorfs (G2 #1967)', () => {
     expect(DORF_HUD.containers).toEqual([]);
     expect(DORF_HUD.recipes ?? []).toEqual([]);
     expect(DORF_HUD.modes.map((m) => m.id)).toEqual(['laufen']);
-    for (const w of ['hotbar', 'bagButton', 'modeButton', 'goal', 'commandCard', 'selection'] as const) expect(DORF_HUD.widgets).not.toContain(w);
+    for (const w of ['hotbar', 'bagButton', 'modeButton', 'commandCard', 'selection'] as const) expect(DORF_HUD.widgets).not.toContain(w);
     for (const id of ['bag', 'mode', 'secondary', 'use', 'drehen', 'werkzeug']) expect(DORF_HUD.actions.find((a) => a.id === id)).toBeUndefined();
+  });
+
+  it('zeigt die Quest des Dorfs in der Zielzone (G5)', () => {
+    expect(DORF_HUD.widgets).toContain('goal');
   });
 
   it('hat Menü, Leuteband, Ortsanzeige, Minikarte und Reaktionen', () => {

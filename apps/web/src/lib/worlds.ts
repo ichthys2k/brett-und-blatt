@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { PeopleBandProps, WorldMenuItem } from '@brett-und-blatt/hud';
+import type { QuestChipData } from '@brett-und-blatt/hud/light';
 import type { FigureSpec, LearnItem } from '@brett-und-blatt/engine';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import type { SoundName } from '@brett-und-blatt/ui';
@@ -50,6 +51,11 @@ export interface WorldUiComponentProps extends WorldRunHooks {
   onSound?: (name: SoundName, opts?: { volume?: number }) => void;
   /** Echte eigene Aktionen der Welt (z. B. `mined`, `placed`, `crafted`); die Web-App zählt sie für Quests (#1668). */
   onGameEvent?: (name: string) => void;
+  /**
+   * Aktive Quest dieser Welt für die Questanzeige (G5 #1970): die Web-App wählt sie aus dem Quest-Stand des Passes. `undefined` (kein
+   * Quest-Stand: Gast, Quest-Buch aus) lässt die Welt ihre eigene Anzeige zeigen, `null` heißt: keine offene Quest hier.
+   */
+  quest?: QuestChipData | null;
   loadLearnItems?: () => Promise<LearnItem[]>;
   brezelbachBuildings?: Readonly<Record<string, number>>;
   /** Stadtstufe von Brezelbach (0–4); begrenzt in Brezelbach 3D das bebaubare Land (nur im eigenen Dorf, nicht in Räumen). */

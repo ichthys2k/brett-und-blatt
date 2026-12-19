@@ -24,6 +24,7 @@ import {
 import type { Figure3dQuality } from '@brett-und-blatt/figur3d/light';
 import type { ClassChatEntry, ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
 import {
+  CollectionBook,
   ContainerWindow,
   Crosshair,
   EventFeed,
@@ -35,6 +36,7 @@ import {
   Minimap,
   MinimapWindow,
   PeopleBand,
+  QuestChip,
   WorldChip,
   WorldMenu,
   type PeopleBandProps,
@@ -44,6 +46,8 @@ import {
   RecipeBook,
   TouchCluster,
   keyHint,
+  markCollected,
+  useCollected,
   useEventFeed,
   useHudKeys,
   useHudPad,
@@ -52,7 +56,7 @@ import {
   type FeedTone,
   type HudPlacement,
 } from '@brett-und-blatt/hud';
-import { beutelToContainer, daypartOfPhase, hintFor, legendEntries, resolveHotbar, wearMeter, type ActionDef, type HudIntent, type IntentRefusal, type MinimapPoint, type SlotRef, type WorldChipDaypart, type WorldChipWeather } from '@brett-und-blatt/hud/light';
+import { beutelToContainer, daypartOfPhase, hintFor, legendEntries, resolveHotbar, wearMeter, type ActionDef, type HudIntent, type IntentRefusal, type MinimapPoint, type QuestChipData, type SlotRef, type WorldChipDaypart, type WorldChipWeather } from '@brett-und-blatt/hud/light';
 import { askConfirm, KnsButton, type SoundName } from '@brett-und-blatt/ui';
 import {
   AvatarRig3D,
@@ -101,6 +105,7 @@ import {
   isContainerBlock,
   isUsableBlock,
   isSignBlock,
+  metaOpen,
   BLOCK_KISTE,
   stepVoxelMotionFrame,
   useBlockAtlasTexture,
@@ -186,6 +191,7 @@ import {
   type KreislaufState,
 } from '../kreislauf';
 import { BEUTEL_ID, KLOETZCHEN_HUD, KLOETZCHEN_ITEMS } from '../hud';
+import { SAMMELBUCH_TIERE, SAMMELBUCH_WORLD, gesehenTierarten, kloetzchenSammelbuch } from '../sammelbuch';
 import { STATION_WERKBANK, TOOL_KEYS, TOOL_TIER_COLORS, WEAR_LABELS, needsRepair, toolName, toolParts } from '../werkzeug';
 import { createKisteNet, KISTE_STORAGE_KEY, type KisteNet } from '../kiste';
 import { KISTE_NOTICE_FULL, applyKistenLocal, containerOfSlots, kistenKeyOf, type KisteSlots } from '../kisten';
@@ -217,6 +223,8 @@ import { FORMEN_SWITCH_KEY, formenEnabled, isFormItem, planBreakExtras, planPlac
 import { WorldAnimals } from './WorldAnimals';
 import { WorldUmgebung } from './WorldUmgebung';
 import { UMGEBUNG_SWITCH_KEY, umgebungEnabled } from '../umgebungsklang';
+import { WELTKLAENGE_SWITCH_KEY, abbauKlangOf, setzKlangOf, tuerKlangOf, weltKlangFilter, weltklaengeEnabled } from '../weltklaenge';
+import { WorldSchritte } from './WorldSchritte';
 import { PlatzProps, type SitzKarte } from './PlatzProps';
 import { SITZ_GLEITEN, naechsterSitz, nahBeiTafel, platzEnabled, sitzAn, sollAufstehen, tafelAnsicht, tafelAnzahl, type PortalId, type Sitz, type SitzHalt } from '../platz';
 import { animalsEnabled, ANIMALS_SWITCH_KEY } from '../tiere';
@@ -534,6 +542,8 @@ export interface KloetzchenStageProps {
   jahreszeitenOn?: boolean;
   /** Umgebungsklänge (3.H, #1851), aus den Welt-Einstellungen bzw. `?umgebung=1`. */
   umgebungOn?: boolean;
+  /** Schritte und Weltklänge (3.H, #1851), aus den Welt-Einstellungen bzw. `?weltklaenge=0`. */
+  weltklaengeOn?: boolean;
   /** Für mich ausgeblendete Personen (#1869): Figur, Emotes und Blasen entfallen, nur lokal. */
   hiddenIds?: ReadonlySet<string>;
   /** Ruhemodus (#1868): fremde Blasen und Emotes entfallen. */
@@ -1087,7 +1097,7 @@ function KloetzchenSceneController({
         if (result.swung) {
           actionUntilRef.current = { action: 'werfen', until: clockRef.current + 0.3 };
           kreislauf.fx.burst(hit.blockPos, color, result.broken ? 12 : 4);
-          onSound?.(result.broken ? 'stein-fallen' : 'stein-setzen');
+          onSound?.(result.broken ? 'stein-fallen' : (abbauKlangOf(getVoxelBlockDef(hit.blockId).key) ?? 'stein-setzen'));
         }
         kreislauf.fx.setCrack(result.broken ? null : hit.blockPos, result.crackStage);
         if (result.broken) onInteract('break', true);
@@ -1759,6 +1769,18 @@ const MAP_NAMES = { item: 'Spieltische', goal: 'Orte und Tore', target: 'Wegpunk
 
 const DEFAULT_SPAWN: readonly [number, number] = [8, 8];
 
+/** Liest einen Schalter aus Adresse und Browser-Speicher (außerhalb des Renderns, auch für die HUD-Ebene). */
+function readSwitchValue(key: string, on: (loc: { search: string; hash: string }, stored: string | null) => boolean): boolean {
+  if (typeof window === 'undefined') return false;
+  let stored: string | null = null;
+  try {
+    stored = window.localStorage.getItem(key);
+  } catch {
+    stored = null;
+  }
+  return on(window.location, stored);
+}
+
 export function KloetzchenStage({
   doc,
   kiste = null,
@@ -1814,6 +1836,7 @@ export function KloetzchenStage({
   wetterOn = false,
   jahreszeitenOn = true,
   umgebungOn = false,
+  weltklaengeOn = false,
   hiddenIds = NO_HIDDEN,
   calm = false,
   zusammen: zusammenProp,
@@ -1934,6 +1957,17 @@ export function KloetzchenStage({
     grounded: true,
     action: null,
   });
+  // Sammelbuch (G5 #1970): gesehene Tierarten merkt dieses Gerät sich (nur Kennungen, nichts geht ans Netz).
+  useEffect(() => {
+    if (!animals || lobby) return undefined;
+    const timer = window.setInterval(() => {
+      const pos = playerPoseRef.current?.pos;
+      if (!pos) return;
+      const seen = gesehenTierarten(life.visible, { x: pos[0], z: pos[2] });
+      if (seen.length > 0) markCollected(SAMMELBUCH_WORLD, SAMMELBUCH_TIERE, seen);
+    }, 1500);
+    return () => window.clearInterval(timer);
+  }, [animals, lobby, life, playerPoseRef]);
   const playerClipRef = useRef('stehen');
   const cameraTargetRef = useRef<WorldCameraTarget>({
     pos: [initialSpawn[0], initialSpawn[1], initialSpawn[2]],
@@ -2355,7 +2389,11 @@ export function KloetzchenStage({
       onNotice(plan.reason, 'warning');
       return true;
     }
-    if (applyCells(plan.cells).length > 0) onSound?.('stein-setzen');
+    if (applyCells(plan.cells).length > 0) {
+      // Tür, Zauntor und Falltür klingen beim Öffnen und Schließen; Schilder behalten den bisherigen Klang.
+      const tuer = isUsableBlock(hit.blockId) && !isSignBlock(hit.blockId);
+      onSound?.(tuer ? tuerKlangOf(metaOpen(plan.cells[0]?.meta ?? 0)) : 'stein-setzen');
+    }
     return true;
   }, [applyCells, onNotice, onSound]);
 
@@ -2500,7 +2538,7 @@ export function KloetzchenStage({
         const next = placeFromBeutel(kreislauf.stateRef.current, itemKey);
         if (next) kreislauf.onChange(next);
       }
-      onSound?.('stein-setzen');
+      onSound?.(setzKlangOf(getVoxelBlockDef(chosenId).key));
       onGameEvent?.('placed');
     },
     [applyCells, kreislauf, onGameEvent, onNotice, onSound, operateAtPlayer],
@@ -3332,6 +3370,7 @@ export function KloetzchenStage({
           onYawBumpRef={onYawBumpRef}
         />
         {voxelWater && <FrameHook onFrame={onFluidFrame} />}
+        {weltklaengeOn && !lobby && <WorldSchritte gridRef={gridRef} playerPoseRef={playerPoseRef} stillRef={stillRef} onSound={onSound} />}
         {umgebungOn && !lobby && (
           <WorldUmgebung gridRef={gridRef} playerPoseRef={playerPoseRef} life={life} tiereOn={animals} dayNight={dayNight} daySync={daySync} stillRef={stillRef} onSound={onSound} />
         )}
@@ -3416,6 +3455,8 @@ export interface KloetzchenWorldViewProps {
   onSound?: (name: SoundName, opts?: { volume?: number }) => void;
   /** Echte eigene Aktionen für Quests o. Ä. (#1668); die Welt kennt kein Quest-Paket. */
   onGameEvent?: (name: string) => void;
+  /** Aktive Quest dieser Welt (G5 #1970); die Web-App wählt sie aus dem Quest-Stand. `undefined`: die feste Kette `goalOf` zeigen. */
+  quest?: QuestChipData | null;
   /** Dorf-Tisch (#1640): öffnet ein Brettspiel in der Web-App; fehlt die Funktion, gibt es keine Tisch-Anzeige. */
   onOpenGame?: (gameId: string, mode?: 'local' | 'online') => void;
   /** Treffpunkt-Tafel (L5 #1872): öffnet eines der festen Ziele (Rumpelpfad, Bibliothek); fehlt die Funktion, gibt es keine Knöpfe. */
@@ -3509,8 +3550,9 @@ export function KloetzchenWorldView({
   onLeaveRoom,
   roomBusy = false,
   copied = false,
-  onSound,
+  onSound: onSoundRaw,
   onGameEvent,
+  quest,
   onOpenGame,
   onOpenPortal,
   canOnline = false,
@@ -3581,6 +3623,10 @@ export function KloetzchenWorldView({
   const hudModeRef = useRef(hudMode);
   hudModeRef.current = hudMode;
   const [bagOpen, setBagOpen] = useState(false);
+  // Sammelbuch (G5 #1970): Fenster aus dem Weltmenü; gesehene Tierarten kommen aus der Merkliste dieses Geräts.
+  const [bookOpen, setBookOpen] = useState(false);
+  const animalsOn = useMemo(() => !variant.lobby && (readSwitchValue(ANIMALS_SWITCH_KEY, animalsEnabled) || readSwitchValue(TAMING_SWITCH_KEY, tamingEnabled)), [variant]);
+  const seenAnimals = useCollected(SAMMELBUCH_WORLD, SAMMELBUCH_TIERE);
   // Minikarte des Dorfs (G2 #1967): große Karte und Wegpunkt.
   const [mapOpen, setMapOpen] = useState(false);
   const [waypoint, setWaypoint] = useState<{ x: number; z: number; name: string | null } | null>(null);
@@ -3668,6 +3714,24 @@ export function KloetzchenWorldView({
       // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
     }
   }, []);
+  // Schritte und Weltklänge (3.H, #1851): Standard an; `?weltklaenge=0` bzw. gespeichert, in den Welt-Einstellungen umschaltbar.
+  const [weltklaengeOn, setWeltklaengeOnState] = useState(() => readStoredSwitch(WELTKLAENGE_SWITCH_KEY, weltklaengeEnabled));
+  const setWeltklaengeOn = useCallback((on: boolean) => {
+    setWeltklaengeOnState(on);
+    try {
+      window.localStorage.setItem(WELTKLAENGE_SWITCH_KEY, on ? '1' : '0');
+    } catch {
+      // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
+    }
+  }, []);
+  // Alle Weltklänge laufen über diesen Filter: aus → nur die früheren Klänge (`stein-setzen`), keine Schritte.
+  const onSound = useCallback(
+    (name: SoundName, opts?: { volume?: number }) => {
+      const gewaehlt = weltKlangFilter(name, weltklaengeOn);
+      if (gewaehlt) onSoundRaw?.(gewaehlt, opts);
+    },
+    [onSoundRaw, weltklaengeOn],
+  );
   const daySync = useMemo(() => new DaySync(), []);
   const device = useInputDevice();
   const feed = useEventFeed();
@@ -4107,6 +4171,10 @@ export function KloetzchenWorldView({
     [heldView],
   );
   const goal = kreislaufBridge ? goalOf(kreislaufState) : null;
+  const sammelbuch = useMemo(
+    () => (kreislaufBridge && bookOpen ? kloetzchenSammelbuch({ gesammelt: kreislaufState.gesammelt, gebastelt: kreislaufState.gebastelt, tiere: animalsOn ? seenAnimals : null }) : null),
+    [kreislaufBridge, bookOpen, kreislaufState.gesammelt, kreislaufState.gebastelt, animalsOn, seenAnimals],
+  );
   const crosshairOn = cameraMode === 'first' || (cameraMode === 'vrDiorama' && vrEgoComfort);
   const touchShown = forceTouch || coarsePointer();
 
@@ -4148,7 +4216,7 @@ export function KloetzchenWorldView({
       }
       kreislaufBridge.onChange(next);
       showNotice(`Gebastelt: ${recipe.makes.count * times}× ${recipe.name}`, 'success');
-      onSound?.('stein-setzen');
+      onSound?.('basteln-fertig');
       onGameEvent?.(gameEventName('crafted', recipe.id));
     },
     [kreislaufBridge, onGameEvent, onSound, showNotice],
@@ -4902,6 +4970,13 @@ export function KloetzchenWorldView({
       onToggle: setJahreszeitenOn,
     },
     {
+      id: 'weltklaenge',
+      label: 'Schritte und Weltklänge',
+      hint: 'Leise Schritte je nach Boden, Schlag beim Abbauen, Türen, Kisten und fertig gebastelte Dinge. Nie laut. Aus: nur die früheren Klänge beim Bauen.',
+      checked: weltklaengeOn,
+      onToggle: setWeltklaengeOn,
+    },
+    {
       id: 'umgebung',
       label: 'Umgebungsklänge',
       hint: 'Leise Grillen nachts, Frösche im Sumpf, Wind in der Wüste, Bach, Platschen und ab und zu eine Kuh oder Ente in der Nähe. Nie laut, höchstens zwei zugleich.',
@@ -4950,6 +5025,7 @@ export function KloetzchenWorldView({
     ...(voxelLightOn || dayNight
       ? [{ id: 'nacht-heller', label: 'Nacht heller', hint: 'Höhlen und Nächte werden nie ganz dunkel; so wird es noch etwas heller.', checked: nightBrighter, onToggle: setNightBrighter }]
       : []),
+    ...(kreislaufBridge ? [{ id: 'sammelbuch', label: 'Sammelbuch', hint: 'Funde, Gebasteltes und Tiere, die du schon kennst', onSelect: () => setBookOpen(true), attrs: { 'data-action': 'sammelbuch' } }] : []),
     ...(menuExtra ?? []),
   ];
   const menuSections: WorldMenuSection[] = [
@@ -5043,6 +5119,7 @@ export function KloetzchenWorldView({
           wetterOn={wetterOn}
           jahreszeitenOn={jahreszeitenOn}
           umgebungOn={umgebungOn}
+          weltklaengeOn={weltklaengeOn}
           hiddenIds={hiddenPeople}
           calm={calm}
           zusammen={zusammen}
@@ -5068,7 +5145,8 @@ export function KloetzchenWorldView({
             ),
             bagButton: <HudActionButton spec={hudSpec} mode={hudMode} action={actionOf('bag')} pressed={bagOpen} onPress={() => setBagOpen((open) => !open)} />,
             modeButton: <HudActionButton spec={hudSpec} mode={hudMode} action={actionOf('mode')} label={hudMode === 'werkzeuge' ? 'Großbauen' : 'Bauen'} pressed={hudMode !== 'laufen'} onPress={toggleMode} />,
-            goal: goal ? <GoalChip title={goal.title} lines={goal.lines} /> : null,
+            // Aktive Quest aus dem Quest-Stand (G5 #1970); ohne Quest-Stand bzw. ohne offene Quest die feste Kette aus `goalOf`.
+            goal: quest ? <QuestChip quest={quest} /> : goal ? <GoalChip title={goal.title} lines={goal.lines} /> : null,
             crosshair: crosshairOn ? <Crosshair label={hud.aimingBlock} active={Boolean(hud.aimingBlock)} /> : null,
             feed: <EventFeed lines={feed.lines} />,
             radialButton: hasReactions ? <HudActionButton spec={hudSpec} mode={hudMode} action={actionOf('radial')} pressed={radialOpen} onPress={() => setRadialOpen((open) => !open)} /> : null,
@@ -5177,7 +5255,10 @@ export function KloetzchenWorldView({
                 { container: kisteBlockView, label: 'Kiste', emptyText: kistenNet ? 'Noch leer – lege etwas für alle im Raum hinein.' : 'Noch leer – lege etwas hinein.' },
               ]}
               onIntent={handleKistenIntent}
-              onClose={() => setKisteOpenKey(null)}
+              onClose={() => {
+                setKisteOpenKey(null);
+                onSound?.('kiste-zu');
+              }}
             />
           )}
           {eigeneOpen && kreislaufBridge && (
@@ -5192,6 +5273,7 @@ export function KloetzchenWorldView({
               onClose={() => setEigeneOpen(false)}
             />
           )}
+          {sammelbuch && <CollectionBook book={sammelbuch} onClose={() => setBookOpen(false)} />}
           {bagOpen && (
             <ContainerWindow
               title={kreislaufBridge ? 'Beutel' : 'Baukasten'}

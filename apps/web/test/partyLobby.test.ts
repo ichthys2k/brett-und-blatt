@@ -1,6 +1,6 @@
 import type { LobbySeat, MemberInfo } from '@brett-und-blatt/online';
 import { describe, expect, it } from 'vitest';
-import { allSeated, countdownLeft, partyColumns, seatOfMember, waitingMembers, wanderPath } from '../src/lib/partyLobby';
+import { allSeated, countdownLeft, lobbyFacts, partyColumns, seatOfMember, waitingMembers, wanderPath } from '../src/lib/partyLobby';
 
 const member = (id: string, connected = true): MemberInfo => ({ id, name: id, avatar: '🦊', connected }) as MemberInfo;
 
@@ -45,5 +45,28 @@ describe('Party-Lobby (#1399)', () => {
     expect(countdownLeft(10_000, 2000, 7_100)).toBe(1);
     expect(countdownLeft(10_000, 2000, 8_500)).toBe(0);
     expect(countdownLeft(10_000, 2000, 10_000)).toBeNull();
+  });
+});
+
+describe('Beamer-Lobby: Leitung, Regeln, Zeit, Anklopfende (#1971)', () => {
+  const specs = [
+    { id: 'variante', label: 'Variante', choices: [{ value: 'a', label: 'Klassisch' }, { value: 'b', label: 'Schnell' }], default: 'a' },
+    { id: 'versteckt', label: 'Geheim', choices: [{ value: 'x', label: 'X' }, { value: 'y', label: 'Y' }], default: 'x', hidden: true },
+  ];
+  const base = { hostId: 'a', members: [member('a'), { ...member('b'), xr: true as const, voice: true as const }, { ...member('c', false), xr: true as const }], knocks: [{ name: 'Tom' }], options: {}, time: 'normal' as const, optionSpecs: specs, hasClock: true };
+
+  it('nennt Leitung, Anklopfende, VR und Sprache; Getrennte zählen nicht', () => {
+    const facts = lobbyFacts(base);
+    expect(facts).toMatchObject({ leader: 'a', knockers: ['Tom'], vr: 1, voice: 1, time: 'normal', rules: [] });
+  });
+
+  it('zeigt nur Abweichungen vom Standard und keine verborgenen Optionen', () => {
+    expect(lobbyFacts({ ...base, options: { variante: 'b', versteckt: 'y' } }).rules).toEqual(['Variante: Schnell']);
+  });
+
+  it('ohne Uhr keine Zeitvorgabe, ohne Leitung kein Name', () => {
+    const facts = lobbyFacts({ ...base, hasClock: false, hostId: null });
+    expect(facts.time).toBeNull();
+    expect(facts.leader).toBeNull();
   });
 });

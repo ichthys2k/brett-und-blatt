@@ -37,8 +37,8 @@ describe('Umgebungsklänge in Klötzchenland (3.H, #1851)', () => {
     expect(umgebungEnabled({ search: '?umgebung=0', hash: '' }, '1')).toBe(false);
   });
 
-  it('alle acht Namen stehen im Katalog', () => {
-    for (const n of ['umgebung-grillen', 'umgebung-grillen-kurz', 'umgebung-froesche', 'umgebung-wind-wueste', 'wasser-bach', 'wasser-platschen', 'tier-kuh', 'tier-ente']) {
+  it('alle neun Namen stehen im Katalog', () => {
+    for (const n of ['umgebung-grillen', 'umgebung-grillen-kurz', 'umgebung-froesche', 'umgebung-wind-wueste', 'wasser-bach', 'wasser-platschen', 'tier-kuh', 'tier-ente', 'tier-ziege']) {
       expect(Object.keys(catalog), n).toContain(n);
     }
   });
@@ -119,6 +119,8 @@ describe('Umgebungsklänge in Klötzchenland (3.H, #1851)', () => {
     for (let i = 1; i < k.length; i += 1) expect(k[i]!.t - k[i - 1]!.t).toBeGreaterThanOrEqual(12);
     expect(lauf({ tiere: [{ art: 'ente', abstand: 3 }] }, 100).namen.every((n) => n === 'tier-ente')).toBe(true);
     expect(lauf({ tiere: [{ art: 'ente', abstand: 3 }] }, 100).namen.length).toBeGreaterThan(0);
+    expect(lauf({ tiere: [{ art: 'ziege', abstand: 3 }] }, 100).namen.every((n) => n === 'tier-ziege')).toBe(true);
+    expect(lauf({ tiere: [{ art: 'ziege', abstand: 3 }] }, 100).namen.length).toBeGreaterThan(0);
   });
 
   it('nie lauter als 0,5 und höchstens zwei zugleich', () => {
