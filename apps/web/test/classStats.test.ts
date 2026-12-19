@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classStats, classTaskStats } from '../src/lib/classStats';
+import { classStats, classTaskStats, classTrapStats } from '../src/lib/classStats';
 import type { PackProgress, ProgressPayload } from '../src/lib/classLearning';
 
 const pack = (id: string, over: Partial<PackProgress> = {}): PackProgress => ({ id, cards: 10, learned: 5, review: 3, due: 2, lapses: 0, answers7: 0, streak: 0, weak: [], ...over });
@@ -30,5 +30,16 @@ describe('Klassenaufgaben in der Klassensicht (#1902)', () => {
       { id: 'b', members: 2, reached: 0, average: 2, started: 1 },
       { id: 'c', members: 0, reached: 0, average: 0, started: 0 },
     ]);
+  });
+});
+
+describe('Fehlerarten in der Klassensicht (#1902)', () => {
+  const withTraps = (...traps: [string, number][]): ProgressPayload => ({ v: 1, at: 1, packs: [], traps });
+  it('zählt Kinder und Summe, sortiert nach Kindern', () => {
+    const r = classTrapStats([withTraps(['nenner-addiert', 4], ['vorzeichen', 9]), withTraps(['nenner-addiert', 2]), null, { v: 1, at: 1, packs: [] }]);
+    expect(r).toEqual([{ rule: 'nenner-addiert', total: 6, kids: 2 }, { rule: 'vorzeichen', total: 9, kids: 1 }]);
+  });
+  it('wirft ungültige Zähler weg und kürzt', () => {
+    expect(classTrapStats([withTraps(['a', 0], ['b', Number.NaN], ['c', 1], ['d', 1]), withTraps(['c', 1])], 1)).toEqual([{ rule: 'c', total: 2, kids: 2 }]);
   });
 });

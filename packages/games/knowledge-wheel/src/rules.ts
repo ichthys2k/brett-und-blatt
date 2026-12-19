@@ -37,6 +37,8 @@ export interface CurrentQuestion {
   image?: string;
   /** Antwort-Werkzeug (#1775): beim Tippen statt des Eingabefelds; ohne Lösung. */
   tool?: string;
+  /** Antwortform in Worten (Hinweisstufe 1). */
+  form?: string;
   /** Die vier Antworten in gemischter Reihenfolge. */
   options: string[];
   /** Index der richtigen Antwort; in der Sicht `-1`, bis geantwortet ist. */
@@ -225,6 +227,7 @@ export function wheelPoolFromLearn(items: readonly ChoiceItem[], name: string): 
       ...(item.image ? { image: item.image } : {}),
       ...toolField(item.tool, item.correct),
       ...(item.strict ? { strict: true } : {}),
+      ...(item.form ? { form: item.form } : {}),
     });
   });
   const covered = new Set(questions.map((q) => q.category));

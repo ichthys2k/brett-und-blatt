@@ -1,8 +1,9 @@
+import { errorRuleLabel } from '@brett-und-blatt/engine';
 import type { ClassView } from '@brett-und-blatt/online';
 import { KnsActionRow, KnsInfoRow, KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
-import { classStats, classTaskStats, WEAK_MIN_KIDS, type ClassStats, type ClassTaskStats } from '../../lib/classStats';
-import { classProgressCsv, classTaskCsv, type CsvMember } from '../../lib/classStatsCsv';
+import { classStats, classTaskStats, classTrapStats, WEAK_MIN_KIDS, type ClassStats, type ClassTaskStats, type ClassTrapStats } from '../../lib/classStats';
+import { classProgressCsv, classTaskCsv, classTrapCsv, type CsvMember } from '../../lib/classStatsCsv';
 import { classTaskText } from '../../lib/classTaskText';
 import { frontTexts, loadMemberProgress } from '../../lib/classLearning';
 import { classAct, loadClasses } from '../../lib/classes';
@@ -21,6 +22,7 @@ interface ClassReport {
   fronts: Map<string, string>;
   members: CsvMember[];
   tasks: ClassTaskStats[];
+  traps: ClassTrapStats[];
 }
 
 /** Die CSV-Datei als Download; die Daten bleiben im Browser der Leitung. */
@@ -50,7 +52,7 @@ export function ClassStatsOverview() {
         const fronts = new Map<string, string>();
         for (const pack of reply.view.packs) for (const [guid, text] of await frontTexts(known.code, pack.id)) fronts.set(`${pack.id}:${guid}`, text);
         const members = rows.map((r) => ({ name: reply.view.members.find((m) => m.id === r.id)?.name ?? 'Kind', data: r.data }));
-        out.push({ code: known.code, view: reply.view, stats: classStats(rows.map((r) => r.data)), fronts, members, tasks: classTaskStats(rows.map((r) => r.data), reply.view.tasks) });
+        out.push({ code: known.code, view: reply.view, stats: classStats(rows.map((r) => r.data)), fronts, members, tasks: classTaskStats(rows.map((r) => r.data), reply.view.tasks), traps: classTrapStats(rows.map((r) => r.data)) });
       }
       if (!cancelled) setReports(out);
     };
@@ -62,7 +64,7 @@ export function ClassStatsOverview() {
   if (!reports || reports.length === 0) return null;
   return (
     <>
-      {reports.map(({ code, view, stats, fronts, members, tasks }) => (
+      {reports.map(({ code, view, stats, fronts, members, tasks, traps }) => (
         <KnsSection key={code} title={`🏫 Klasse ${view.name}`} hint={`Zusammenfassung über ${stats.members} ${stats.members === 1 ? 'Mitglied' : 'Mitglieder'} mit Zustimmung; Einzelstände stehen in der Klasse unter „Lernen“. Karten, die nur ein Kind vergessen hat, erscheinen hier nicht.`}>
           {stats.members === 0 && <KnsInfoRow label="Noch hat niemand zugestimmt und gelernt." value="" />}
           {stats.packs.map((p) => (
@@ -85,6 +87,14 @@ export function ClassStatsOverview() {
               return <KnsInfoRow key={task.id} label={`📌 ${pack}`} hint={`${classTaskText(task, Date.now())} · im Mittel ${t.average} richtig`} value={goal} />;
             })}
           {tasks.some((t) => t.members > 0) && <KnsActionRow label="Aufgaben als Tabelle (CSV)" hint="Je Kind und Aufgabe eine Zeile mit richtigen Antworten und Ziel." action="⬇️ CSV" onAction={() => downloadCsv(`${view.name}-aufgaben`, classTaskCsv(view.name, members, view.tasks.map((x) => ({ id: x.id, title: view.packs.find((p) => p.id === x.pack)?.name ?? 'Paket', count: x.count }))))} />}
+          {traps.length > 0 && (
+            <KnsList>
+              {traps.map((t) => (
+                <KnsListItem key={t.rule} leading="🔎" title={errorRuleLabel(t.rule)} meta={`${t.kids} ${t.kids === 1 ? 'Kind' : 'Kinder'} · ${t.total}× falsch`} />
+              ))}
+            </KnsList>
+          )}
+          {traps.length > 0 && <KnsActionRow label="Fehlerarten als Tabelle (CSV)" hint="Je Kind und Fehlerart eine Zeile." action="⬇️ CSV" onAction={() => downloadCsv(`${view.name}-fehlerarten`, classTrapCsv(view.name, members, errorRuleLabel))} />}
           {stats.members >= WEAK_MIN_KIDS && stats.weak.length === 0 && <KnsInfoRow label="Keine Karte fällt mehreren Kindern schwer." value="" />}
         </KnsSection>
       ))}

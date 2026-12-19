@@ -47,3 +47,12 @@ export function classTaskCsv(className: string, members: readonly CsvMember[], t
   }
   return BOM + rows.join('\r\n') + '\r\n';
 }
+
+/** Je Kind und Fehlerart eine Zeile mit dem Namen der Fehlerart und der Anzahl (#1902). */
+export function classTrapCsv(className: string, members: readonly CsvMember[], ruleLabel: (rule: string) => string): string {
+  const rows: string[] = [line(['Klasse', 'Kind', 'Fehlerart', 'Anzahl'])];
+  for (const m of [...members].sort((a, b) => a.name.localeCompare(b.name, 'de'))) {
+    for (const [rule, n] of m.data?.traps ?? []) rows.push(line([className, m.name, ruleLabel(rule), n]));
+  }
+  return BOM + rows.join('\r\n') + '\r\n';
+}

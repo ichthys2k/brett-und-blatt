@@ -15,6 +15,7 @@ import { GAME_SERVER } from './online';
 import { joinPairing, openPairingPayload, pollPairing, sendPairingPayload, sessionCheck, startPairing, PairingError, type PairingSession } from './pairing';
 import { passSyncSoon } from './playerPass';
 import { storage } from './storage';
+import { pollWhileVisible } from './pollVisible';
 
 export const FRIENDS_KEY = 'brett-und-blatt:freunde';
 export const PRESENCE_KEY = 'brett-und-blatt:anwesenheit';
@@ -182,10 +183,10 @@ export function useFriendNotes(): { notes: Map<string, Note>; refresh: () => voi
     let alive = true;
     const load = () => void readNotes().then((n) => alive && setNotes(n));
     load();
-    const timer = window.setInterval(() => document.visibilityState !== 'hidden' && load(), 30_000);
+    const stop = pollWhileVisible(load, 45_000);
     return () => {
       alive = false;
-      window.clearInterval(timer);
+      stop();
     };
   }, [ids, tick]);
   return { notes, refresh: () => setTick((t) => t + 1) };
