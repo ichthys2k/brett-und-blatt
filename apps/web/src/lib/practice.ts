@@ -1,3 +1,4 @@
+import { loadClassToolDefault } from '@brett-und-blatt/ui/antwortwerkzeug';
 import { decodePractice, effectiveSubtractionMethod, encodePractice, errorRuleLabel, newPracticeSeed, normalizePractice, PRACTICE_DEFAULT, type PracticeSpec, type SubtractionMethod } from '@brett-und-blatt/engine';
 import { topicKey } from '@brett-und-blatt/quests';
 import { loadAnswerToolSettings } from '@brett-und-blatt/ui';
@@ -52,9 +53,9 @@ export function practiceLink(spec: PracticeSpec): string {
   return `${window.location.origin}${window.location.pathname}${paths.practice(encodePractice(spec))}`;
 }
 
-/** Das Verfahren, das für diese Übung gilt: Link, sonst persönliche Einstellung, sonst Standard. */
+/** Das Verfahren, das für diese Übung gilt: Link, sonst Vorgabe der Klasse (#1839), sonst persönliche Einstellung, sonst Standard. */
 export function methodFor(spec: PracticeSpec): SubtractionMethod {
-  return effectiveSubtractionMethod(spec.method, loadAnswerToolSettings().subtractionMethod);
+  return effectiveSubtractionMethod(spec.method, loadAnswerToolSettings().subtractionMethod, loadClassToolDefault()?.subtractionMethod);
 }
 
 export { normalizePractice };

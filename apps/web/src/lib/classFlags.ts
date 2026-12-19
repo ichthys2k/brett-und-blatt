@@ -11,6 +11,7 @@ const FLAGS_KEY = 'brett-und-blatt:klassen-schalter';
 const SEASONS_KEY = 'brett-und-blatt:klassen-jahreszeiten';
 const STORY_KEY = 'brett-und-blatt:klassen-weihnachtsgeschichte';
 const SHOP_KEY = 'brett-und-blatt:klassen-figurenladen';
+const SUBTRACTION_KEY = 'brett-und-blatt:klassen-subtraktion';
 const flagListeners = new Set<() => void>();
 
 function loadFlags(key = FLAGS_KEY): Record<string, boolean> {
@@ -81,6 +82,34 @@ export function setClassShop(code: string, allowed: boolean): void {
   for (const listener of flagListeners) listener();
 }
 
+/** Merkt das Subtraktionsverfahren, das die Leitung einer Klasse vorgibt (#1839); `null`: keine Vorgabe. Ob es gilt, entscheidet `syncClassToolDefault` in `classes.ts`. */
+export function setClassSubtraction(code: string, method: string | null): void {
+  const rules = classSubtractionRules();
+  if ((rules[code] ?? null) === method) return;
+  if (method) rules[code] = method;
+  else delete rules[code];
+  try {
+    window.localStorage.setItem(SUBTRACTION_KEY, JSON.stringify(rules));
+  } catch {
+    // ohne Speicher gilt die Vorgabe nur bis zum Neuladen
+  }
+  for (const listener of flagListeners) listener();
+}
+
+/** Die zuletzt gemeldeten Vorgaben je Klassencode (Verfahren als Text, nicht geprüft). */
+export function classSubtractionRules(): Record<string, string> {
+  try {
+    const raw: unknown = JSON.parse(window.localStorage.getItem(SUBTRACTION_KEY) ?? '{}');
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    return Object.fromEntries(Object.entries(raw).filter(([, v]) => typeof v === 'string').slice(0, 100)) as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+/** Codes der gemerkten (nicht gelöschten) Klassen des aktiven Passes, für die Auswahl der Vorgabe. */
+export const activeClassCodes = (): string[] => classCodes();
+
 /** Darf der Figuren-Laden benutzt werden? Nein, sobald eine Klasse des Passes ihn abgeschaltet hat. */
 export function shopAllowed(): boolean {
   const flags = loadFlags(SHOP_KEY);
@@ -109,7 +138,7 @@ export function brezelbachAllowed(): boolean {
 export function onClassFlags(listener: () => void): () => void {
   flagListeners.add(listener);
   const onStorage = (event: StorageEvent) => {
-    if (event.key === null || event.key === FLAGS_KEY || event.key === SEASONS_KEY || event.key === STORY_KEY || event.key === SHOP_KEY || event.key === CLASSES_KEY) listener();
+    if (event.key === null || event.key === FLAGS_KEY || event.key === SEASONS_KEY || event.key === STORY_KEY || event.key === SHOP_KEY || event.key === SUBTRACTION_KEY || event.key === CLASSES_KEY) listener();
   };
   window.addEventListener('storage', onStorage);
   return () => {

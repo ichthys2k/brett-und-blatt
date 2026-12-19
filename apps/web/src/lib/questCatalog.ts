@@ -1,4 +1,4 @@
-import type { QuestDef, QuestGoal } from '@brett-und-blatt/quests';
+import { STILL_MEADOW, type QuestDef, type QuestGoal } from '@brett-und-blatt/quests';
 import { CATEGORIES, type CategoryId } from './rubriken';
 
 /*
@@ -277,6 +277,44 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
     giver: 'Baumeister Biber',
     source: 'builtin',
     goals: [{ id: 'erstes', text: 'Baue 1 Gebäude in Brezelbach 3D', match: { kind: 'worldEvent', worldId: 'brezelbach-3d', name: 'built' }, target: 1 }],
+  },
+  // Rätselkette (#1770): „Die verschlossene Backstube“ mit drei Schlössern (Aufgaben aus Mathe-Paketen der Klasse 3 und Wortschloss);
+  // gezählt wird jedes aufgegangene Schloss (`lockOpened`), nie ein Fehlversuch. Teile der Preisstufen schlicht und schön, die sonst keine Quest vergibt.
+  {
+    id: 'raetsel:backstube',
+    title: 'Die verschlossene Backstube',
+    text: 'Bäckerin Gans hat sich die Backstube zugeschlossen und die Schlüssel verlegt. Löse die Aufgaben, finde die Codes und öffne drei Schlösser, ganz in deinem Tempo.',
+    giver: 'Bäckerin Gans',
+    source: 'builtin',
+    order: 'sequence',
+    goals: [
+      { id: 'schloss-1', text: 'Öffne das erste Schloss (die Hintertür)', match: { kind: 'lockOpened', chainId: 'backstube', lock: 1 }, target: 1 },
+      { id: 'schloss-2', text: 'Öffne das zweite Schloss (die Vorratskammer)', match: { kind: 'lockOpened', chainId: 'backstube', lock: 2 }, target: 1 },
+      { id: 'schloss-3', text: 'Öffne das dritte Schloss (den Ofen)', match: { kind: 'lockOpened', chainId: 'backstube', lock: 3 }, target: 1 },
+    ],
+    rewardChoice: true,
+    rewards: [{ kind: 'figurePart', part: 'haare:stoppel' }, { kind: 'figurePart', part: 'haare:seitlich' }, { kind: 'figurePart', part: 'haare:wuschel' }],
+  },
+  // Brezelstand (#1769): fünf Kundinnen und Kunden mit Kassen-Aufgaben (Summe rechnen, Wechselgeld herausgeben). Gezählt wird nur, wer richtig
+  // bedient wurde (`customerServed`), nie ein Fehlversuch; ohne Zeitdruck, ohne Verfall. Belohnung: feste Backzeit gegen die Tagesration.
+  {
+    id: 'stand:brezelstand',
+    title: 'Führe den Brezelstand einen Tag',
+    text: 'Bäckerin Gans braucht eine Pause und überlässt dir den Brezelstand. Rechne die Waren zusammen, nimm das Geld und gib das Wechselgeld heraus, ganz in deinem Tempo.',
+    giver: 'Bäckerin Gans',
+    source: 'builtin',
+    goals: [{ id: 'kundschaft', text: 'Bediene 5 Kundinnen und Kunden am Brezelstand', match: { kind: 'customerServed', stand: 'brezelstand' }, target: 5 }],
+    rewards: [{ kind: 'backzeit', minutes: 15 }],
+  },
+  // Stillarbeits-Wiese (#1771): Solange es im Raum ruhig ist, kommen Tiere auf die Wiese (Ereignis `animalCame`, nur ganze Tiere, nie Lautstärke oder Zeit).
+  // Bei Lärm ziehen Wolken auf, nichts geht verloren. Keine Rangliste, kein Kind wird einzeln gemessen; die Klasse sammelt gemeinsam.
+  {
+    id: 'stille:wiese',
+    title: 'Die Stillarbeits-Wiese',
+    text: 'Wenn es in der Klasse ruhig ist, kommen Tiere auf die Wiese. Ist es mal lauter, ziehen Wolken auf und die Tiere warten einfach. Sammelt gemeinsam zehn Tiere.',
+    giver: 'Schreiberin Eule',
+    source: 'builtin',
+    goals: [{ id: 'tiere', text: 'Lockt 10 Tiere auf die Stillarbeits-Wiese', match: { kind: 'animalCame', meadow: STILL_MEADOW }, target: 10 }],
   },
 ];
 

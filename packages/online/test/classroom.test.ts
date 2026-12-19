@@ -199,6 +199,28 @@ describe('Jahreszeiten-Events in der Klasse (#886)', () => {
     for (const who of [0, 1, 99]) expect(classView(state, T(who)).shop).toBe(false);
     expect(classView(state, T(1)).story).toBe(true);
   });
+
+  it('Subtraktionsverfahren der Klasse (#1839): nur die Leitung stellt es ein, Mitglieder sehen es, ungültige Werte werden abgelehnt', () => {
+    const state = fresh();
+    joinClass(state, person(1), 2);
+    expect(classView(state, T(0)).subtraction).toBeUndefined();
+    expect(configureClass(state, T(1), { subtraction: 'ergaenzen-erweitern' }, 20)).toEqual({ error: expect.any(String) });
+    expect(state.subtraction).toBeUndefined();
+    expect(configureClass(state, T(0), { subtraction: 'zauberei' }, 21)).toEqual({ error: expect.any(String) });
+    expect(configureClass(state, T(0), { subtraction: 7 }, 21)).toEqual({ error: expect.any(String) });
+    expect(state.subtraction).toBeUndefined();
+    expect(configureClass(state, T(0), { subtraction: 'ergaenzen-erweitern' }, 22)).toEqual({ ok: true });
+    expect(classView(state, T(0)).subtraction).toBe('ergaenzen-erweitern');
+    expect(classView(state, T(1)).subtraction).toBe('ergaenzen-erweitern');
+    // Fremde (ohne Mitgliedschaft) und die Sicht der Schule bekommen keine Vorgabe
+    expect(classView(state, T(99)).subtraction).toBeUndefined();
+    expect(classSchoolView(state).subtraction).toBeUndefined();
+    // Andere Änderungen lassen die Vorgabe stehen; `null` nimmt sie zurück
+    expect(configureClass(state, T(0), { shop: false }, 23)).toEqual({ ok: true });
+    expect(classView(state, T(1)).subtraction).toBe('ergaenzen-erweitern');
+    expect(configureClass(state, T(0), { subtraction: null }, 24)).toEqual({ ok: true });
+    expect(classView(state, T(1)).subtraction).toBeUndefined();
+  });
 });
 
 describe('Klassenziel von Brezelbach (#857)', () => {
