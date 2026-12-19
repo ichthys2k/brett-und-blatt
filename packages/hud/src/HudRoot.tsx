@@ -24,6 +24,8 @@ export interface HudContextValue {
   /** Größenfaktor der Touch-Steuerung (klein 0,85, mittel 1, groß 1,2). */
   factor: number;
   announce: (text: string) => void;
+  /** Ablage für Fenster der Bausteine (Weltmenü, Leuteband; G1 #1966): neben den Zonen, damit Zeiger und Vollbild wirken. */
+  portal?: HTMLElement | null;
 }
 
 const HudContext = createContext<HudContextValue>({ form: 'desktop', device: 'mouse', rects: {}, mirrored: false, factor: 1, announce: () => undefined });
@@ -196,7 +198,8 @@ export function HudRoot({ spec, mode, widgets, touch, safe, touchButtons, onPlac
 
   const mirrored = placed?.mirrored ?? false;
   const factor = placed?.factor ?? 1;
-  const value = useMemo<HudContextValue>(() => ({ form, device, rects, mirrored, factor, announce }), [form, device, rects, mirrored, factor, announce]);
+  const [portal, setPortal] = useState<HTMLElement | null>(null);
+  const value = useMemo<HudContextValue>(() => ({ form, device, rects, mirrored, factor, announce, portal }), [form, device, rects, mirrored, factor, announce, portal]);
 
   const placedRef = useRef(onPlaced);
   placedRef.current = onPlaced;
@@ -211,6 +214,14 @@ export function HudRoot({ spec, mode, widgets, touch, safe, touchButtons, onPlac
           {(Object.keys(widgets) as HudWidgetKind[]).map((kind) => {
             const rect = rects[kind];
             const content = widgets[kind];
+            // Leuteband ohne freien Platz (sehr niedrige Bühne): oben rechts über den übrigen Zonen statt gar nicht (G1 #1966).
+            if (!rect && kind === 'people' && content && placed && shownWidgets.includes(kind)) {
+              return (
+                <div key={kind} className="hud-zone hud-zone-people hud-zone-over" data-hud-zone={kind}>
+                  {content}
+                </div>
+              );
+            }
             if (!rect || !content || !shownWidgets.includes(kind)) return null;
             const style: CSSProperties = { left: rect.x, top: rect.y, width: rect.width, height: rect.height };
             if (rect.slotSize) (style as Record<string, string | number>)['--hud-slot'] = `${rect.slotSize}px`;
@@ -224,6 +235,7 @@ export function HudRoot({ spec, mode, widgets, touch, safe, touchButtons, onPlac
             {text}
           </div>
         </div>
+        <div ref={setPortal} className="hud-portal" />
         {children}
       </CardInspectProvider>
     </HudContext.Provider>

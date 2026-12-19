@@ -21,6 +21,22 @@ import { createServer } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
+/** Seit G1 (#1966) stehen Kamera, Raum, Kurse und Weltknöpfe im Weltmenü: öffnen, Eintrag wählen, offenes Menü schließen. */
+async function menuClick(page, selector) {
+  const target = page.locator(selector).first();
+  if (!(await target.isVisible().catch(() => false))) {
+    await page.locator('[data-hud-world-menu-open]').first().click();
+    await target.waitFor({ state: 'visible', timeout: 10_000 });
+  }
+  await target.click();
+  await page.waitForTimeout(150);
+  const dialog = page.locator('[role="dialog"][aria-modal="true"]');
+  if (await dialog.first().isVisible().catch(() => false)) {
+    await page.keyboard.press('Escape');
+    await dialog.first().waitFor({ state: 'hidden', timeout: 5_000 }).catch(() => {});
+  }
+}
+
 const root = new URL('..', import.meta.url);
 
 function argValue(name) {
@@ -206,14 +222,14 @@ async function sammelfieberScenario() {
   const ctxC = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   try {
     const pageA = await openSammel(ctxA, `${webBase}/#/welt/sammelfieber`, 'SA');
-    await pageA.locator('[data-action="create-room"]').click();
+    await menuClick(pageA, '[data-action="create-room"]');
     await pageA.waitForFunction(
       () => window.location.hash.startsWith('#/welt/sammelfieber/') && window.__worldNet?.isHost === true,
       null,
       { timeout: 20_000 },
     );
     // Zwei Bots einstellen (von 1 auf 2, löst eine neue Runde aus) und warten, bis der Host sie simuliert.
-    await pageA.locator('[data-option="bots-plus"]').click();
+    await menuClick(pageA, '[data-option="bots-plus"]');
     await pageA.waitForFunction(() => window.__worldNet?.botsSimulated === 2, null, { timeout: 15_000 });
     const roomUrl = `${webBase}/${await pageA.evaluate(() => window.location.hash)}`;
 
@@ -330,7 +346,7 @@ async function kisteScenario() {
   const ctxC = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   try {
     const pageA = await openKloetzchen(ctxA, `${webBase}/#/welt/kloetzchenland`, 'KA', { holz: 6 });
-    await pageA.locator('[data-action="create-room"]').click();
+    await menuClick(pageA, '[data-action="create-room"]');
     await pageA.waitForFunction(
       () => window.location.hash.startsWith('#/welt/kloetzchenland/') && window.__worldNet?.isHost === true && window.__worldNet?.kiste?.role === 'raumleitung',
       null,
@@ -400,7 +416,7 @@ try {
   const ctxB = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
   const pageA = await openPlayground(ctxA, `${webBase}/#/spielwiese`, 'A', errors);
-  await pageA.locator('[data-action="create-room"]').click();
+  await menuClick(pageA, '[data-action="create-room"]');
   await pageA.waitForFunction(
     () => window.location.hash.startsWith('#/spielwiese/') && window.__worldNet?.isHost === true,
     null,

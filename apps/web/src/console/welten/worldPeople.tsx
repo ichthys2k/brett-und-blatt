@@ -1,0 +1,131 @@
+import type { PeopleBandAction, PeopleBandProps } from '@brett-und-blatt/hud';
+import type { PeoplePerson } from '@brett-und-blatt/hud/light';
+import { askConfirm } from '@brett-und-blatt/ui';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { Avatar } from '../../components/Avatar';
+import { t } from '../../i18n';
+import type { RoomConnection, RoomState } from '../../lib/online';
+import { party, usePartyState } from '../../lib/party';
+import type { WorldVoiceControl } from '../../lib/worldVoice';
+import { openPartyDialog } from '../PartyBar';
+
+/*
+ * Leuteband der Welten (Vorhaben #1964, G1 #1966): baut aus Party (`lib/party.ts`), Raum und Sprache die Daten für
+ * `PeopleBand` aus packages/hud. Party-Mitglieder stehen zuerst, dann die übrigen Mitspieler im Raum; wer in beiden steht
+ * (gleicher Name), erscheint nur in der Party. Stummschalten, Ausblenden und Melden gehen an Party bzw. Raum. Das Band
+ * zeichnet die Welt selbst (Zone `people` im HUD oder fest oben rechts).
+ */
+
+export interface WorldPeopleOptions {
+  roomState: RoomState | null | undefined;
+  connection: RoomConnection | null | undefined;
+  voiceControl?: WorldVoiceControl;
+  /** Lokal ausgeblendete Mitglieder des Raums (nur für mich). */
+  hidden?: ReadonlySet<string>;
+  onToggleHidden?: (id: string) => void;
+  /** Sprachknopf des Raums (`useRoomVoice`), steht im Band. */
+  tools?: ReactNode;
+  /** Weitere Einträge der aufgeklappten Liste. */
+  actions?: readonly PeopleBandAction[];
+}
+
+const PARTY = 'party:';
+const ROOM = 'room:';
+
+export function useWorldPeople({ roomState, connection, voiceControl, hidden, onToggleHidden, tools, actions = [] }: WorldPeopleOptions): PeopleBandProps {
+  const partyState = usePartyState();
+  const [reported, setReported] = useState<ReadonlySet<string>>(new Set());
+  const view = partyState.view;
+  const inParty = partyState.code !== null && view !== null && (partyState.status === 'open' || partyState.status === 'connecting');
+  const room = roomState?.status === 'open' ? roomState.room : null;
+  const you = roomState?.you ?? null;
+  const roomVoice = voiceControl?.voiceState;
+
+  const { people, avatars } = useMemo(() => {
+    const list: PeoplePerson[] = [];
+    const avatarMap = new Map<string, string>();
+    const partyNames = new Set<string>();
+    if (inParty && view) {
+      for (const m of view.members) {
+        const mine = m.id === view.you;
+        partyNames.add(m.name);
+        avatarMap.set(PARTY + m.id, m.avatar);
+        list.push({
+          id: PARTY + m.id,
+          name: m.name,
+          party: true,
+          you: mine,
+          speaking: partyState.voice.speaking.includes(m.id),
+          muted: partyState.voice.silenced.includes(m.id),
+          micOff: Boolean(m.voiceMuted),
+          ready: Boolean(m.ready),
+          away: !m.connected,
+          canMute: !mine && Boolean(m.voice),
+          canReport: !mine && partyState.voice.joined && Boolean(m.voice),
+        });
+      }
+    }
+    for (const m of room?.members ?? []) {
+      if (!m.connected) continue;
+      const mine = m.id === you;
+      // Wer schon in der Party steht, erscheint nur dort (Party und Raum haben verschiedene Kennungen).
+      if (partyNames.has(m.name)) continue;
+      avatarMap.set(ROOM + m.id, m.avatar);
+      list.push({
+        id: ROOM + m.id,
+        name: mine ? `${m.name}` : m.name,
+        you: mine,
+        speaking: roomVoice?.speaking.includes(m.id) ?? false,
+        muted: roomVoice?.silenced.includes(m.id) ?? false,
+        micOff: Boolean(m.voiceMuted),
+        hidden: hidden?.has(m.id) ?? false,
+        reported: reported.has(m.id),
+        canMute: !mine && Boolean(m.voice) && Boolean(voiceControl?.voice),
+        canHide: !mine && Boolean(onToggleHidden),
+        canReport: !mine && Boolean(connection),
+      });
+    }
+    return { people: list, avatars: avatarMap };
+  }, [inParty, view, partyState.voice, room, you, roomVoice, hidden, reported, voiceControl?.voice, onToggleHidden, connection]);
+
+  const onMute = useCallback(
+    (id: string, mute: boolean) => {
+      if (id.startsWith(PARTY)) party.silence(id.slice(PARTY.length), mute);
+      else if (id.startsWith(ROOM)) voiceControl?.voice?.silence(id.slice(ROOM.length), mute);
+    },
+    [voiceControl?.voice],
+  );
+  const onHide = useCallback(
+    (id: string) => {
+      if (id.startsWith(ROOM)) onToggleHidden?.(id.slice(ROOM.length));
+    },
+    [onToggleHidden],
+  );
+  const onReport = useCallback(
+    async (id: string) => {
+      const person = people.find((p) => p.id === id);
+      if (!person || !(await askConfirm(t('voice.reportConfirm', { name: person.name })))) return;
+      if (id.startsWith(PARTY)) party.report(id.slice(PARTY.length));
+      else if (id.startsWith(ROOM)) {
+        const member = id.slice(ROOM.length);
+        // Melden (#1869): feste Nachricht ohne Text; für mich ist die Person danach stumm und ausgeblendet.
+        connection?.send({ type: 'reportMember', member });
+        voiceControl?.voice?.silence(member, true);
+        setReported((cur) => new Set(cur).add(member));
+        if (!hidden?.has(member)) onToggleHidden?.(member);
+      }
+    },
+    [people, connection, voiceControl?.voice, hidden, onToggleHidden],
+  );
+  const avatarOf = useCallback((p: PeoplePerson) => {
+    const value = avatars.get(p.id);
+    return value ? <Avatar value={value} /> : null;
+  }, [avatars]);
+
+  const allActions = useMemo<PeopleBandAction[]>(
+    () => [{ id: 'party', label: inParty ? t('party.pillOpen') : t('party.title'), hint: inParty ? undefined : t('party.create'), onSelect: openPartyDialog }, ...actions],
+    [inParty, actions],
+  );
+
+  return { people, avatarOf, onMute, onHide, onReport: (id) => void onReport(id), actions: allActions, tools };
+}

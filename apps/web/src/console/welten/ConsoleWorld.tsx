@@ -26,7 +26,8 @@ import { currentSeasonEvent } from '../../lib/seasonEvent';
 import releaseDates from '../../lib/releaseDates.json';
 import { gameInfos } from '../../lib/modules';
 import { portalSlot, portalText, portalZiele, portalZuordnung } from '../../lib/dorfPortale';
-import { RoomVoice } from '../../components/RoomVoice';
+import { useRoomVoice } from '../../components/RoomVoice';
+import { useWorldPeople } from './worldPeople';
 import { useWorldVoice } from '../../lib/worldVoice';
 import { setPendingRoomGame } from '../../lib/pendingRoomGame';
 import { t } from '../../i18n';
@@ -184,6 +185,10 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   );
   // Sprache in privaten Welt-Räumen (#1873): nur mit Schalter `weltsprache` und Elternschalter dieses Geräts.
   const voiceControl = useWorldVoice(connection, roomState);
+  // Sprachknopf und Leute stehen im Leuteband oben rechts (G1 #1966), nicht mehr als eigener Knopf über der Bühne.
+  const roomVoiceNode = useRoomVoice(code && GAME_SERVER ? connection : null, roomState, voiceControl);
+  const toggleHidden = useCallback((id: string) => setHiddenPeers((prev) => (prev.has(id) ? new Set([...prev].filter((x) => x !== id)) : new Set([...prev, id]))), []);
+  const people = useWorldPeople({ roomState: rawRoomState, connection, voiceControl, hidden: hiddenPeers, onToggleHidden: code ? toggleHidden : undefined, tools: roomVoiceNode });
 
   // Dorf, Tische als Räume (D2 #1896): im öffentlichen Dorf und im Rundgang allein (mit Server) sind die Tische öffentliche Spielräume.
   const tableRooms = worldId === 'dorf' && Boolean(GAME_SERVER) && (publicDorf || !code);
@@ -502,6 +507,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         iceServerUrl={GAME_SERVER}
         forceFallback={forceFallback}
         onBack={handleBack}
+        people={people}
+        {...(weltPlaetze ? { menuExtra: [{ id: 'welt-plaetze', label: 'Welt-Plätze', hint: 'Welt auf dem Server sichern oder laden', content: weltPlaetze }] } : {})}
         onCreateRoom={GAME_SERVER ? handleCreateRoom : undefined}
         {...(GAME_SERVER && code ? { onCreateGroupRoom: handleCreateGroupRoom, onEnterRoom: handleEnterRoom } : {})}
         onJoinRoom={GAME_SERVER ? handleJoinRoom : undefined}
@@ -549,8 +556,6 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
           heute={heute}
           heuteOpen={heuteOpen}
           onHeuteToggle={() => setHeuteOpen((v) => !v)}
-          hidden={hiddenPeers}
-          onToggleHidden={(id) => setHiddenPeers((prev) => (prev.has(id) ? new Set([...prev].filter((x) => x !== id)) : new Set([...prev, id])))}
         />
       )}
       {klassendorf && villageRoom && village.status === 'member' && village.view && village.classCode && (
@@ -587,9 +592,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         </Suspense>
       )}
       {!info.hud && <WorldReactions onReact={setReaction} />}
-      {code && GAME_SERVER && <RoomVoice connection={connection} state={roomState} control={voiceControl} />}
       {klassenLauf.panel}
-      {weltPlaetze}
     </ConsoleFrame>
   );
 }

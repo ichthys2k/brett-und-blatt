@@ -295,6 +295,14 @@ try {
     await pressWorld(1);
     if (await until(() => page.locator('[data-hud-radial]').count(), (n) => n === 0)) throw new Error('Welt: B sollte das Radialmenü schließen');
     if (!(await inWorld())) throw new Error('Welt: B im Radialmenü hat die Welt verlassen');
+    // Start öffnet das Weltmenü (G1 #1966) mit dem Fokus darin, B schließt es, die Welt bleibt.
+    await pressWorld(9);
+    await page.waitForSelector('[data-hud-menu-section]', { timeout: 3000 });
+    await page.waitForTimeout(250);
+    if (!(await page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]'))))) throw new Error('Welt: Fokus sollte im Weltmenü stehen');
+    await pressWorld(1);
+    if (await until(() => page.locator('[data-hud-menu-section]').count(), (n) => n === 0)) throw new Error('Welt: B sollte das Weltmenü schließen');
+    if (!(await inWorld())) throw new Error('Welt: B im Weltmenü hat die Welt verlassen');
 
     // 7. Brezelbach 3D mit Befehlskarte (H4 #1807): LB/RB wählen Bauwerke über die Seiten, B bleibt in der Welt.
     await page.goto(`${baseUrl}/#/welt/brezelbach-3d`, { waitUntil: 'networkidle' });

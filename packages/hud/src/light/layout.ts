@@ -3,11 +3,13 @@ import type { ContainerDef } from './containers';
 import type { ActionId, ContainerId, ItemDef } from './items';
 import type { RecipeDef } from './recipes';
 import type { SelectionDef } from './select';
+import type { WorldMenuSpec } from './worldMenu';
 
 /*
  * Spezifikation und Layout (Abschnitt 2.4). Eine Welt beschreibt ihr HUD als `HudSpec` in `src/hud.ts`; sie baut es nicht selbst.
  * `placeWidgets`, `hudForm` und `DEFAULT_LAYOUTS` stehen in `place.ts` (H1, Fernseher H2); `DEFAULT_PANELS` in `panels.ts` (H3).
  * H2 (#1805) ergänzt `radialButton` (Knopf für das Radialmenü, z. B. Reaktionen) und `keyLegend` (Tastenleiste).
+ * G1 (#1966): `menuButton` ist der Weltmenü-Knopf mit Zurück (`WorldMenu`), `people` das Leuteband oben rechts (`PeopleBand`).
  */
 
 export type HudForm = 'phone-portrait' | 'phone-landscape' | 'desktop' | 'tv' | 'xr';
@@ -28,7 +30,8 @@ export type HudWidgetKind =
   | 'menuButton'
   | 'radialButton'
   | 'keyLegend'
-  | 'goal';
+  | 'goal'
+  | 'people';
 
 export const HUD_WIDGETS: readonly HudWidgetKind[] = [
   'hotbar',
@@ -47,6 +50,7 @@ export const HUD_WIDGETS: readonly HudWidgetKind[] = [
   'radialButton',
   'keyLegend',
   'goal',
+  'people',
 ];
 
 export interface HudPlacement {
@@ -132,4 +136,6 @@ export interface HudSpec {
   transfer: readonly { from: ContainerId | '*'; to: readonly ContainerId[] }[];
   /** Ablegen in die Welt erlaubt (Standard false, Entscheidung 9). */
   allowDrop: boolean;
+  /** Weltmenü (G1 #1966): Pflicht mit dem Baustein `menuButton`; bietet immer Zurück und die Wahl der Knöpfe. */
+  menu?: WorldMenuSpec;
 }

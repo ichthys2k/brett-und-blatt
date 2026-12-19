@@ -10,12 +10,14 @@ import {
   HudRoot,
   KeyLegend,
   LayoutPicker,
+  PeopleBand,
   RadialMenu,
   RecipeBook,
   StatusBars,
   TouchCluster,
   useEventFeed,
   useHudPrefs,
+  WorldMenu,
 } from '@brett-und-blatt/hud';
 import {
   applyIntent,
@@ -279,6 +281,35 @@ export default function GalleryHud() {
               onClose={() => setRadial(false)}
             />
           )}
+        </div>
+      </KnsSection>
+      <KnsSection title="WorldMenu und PeopleBand" hint="Weltmenü-Knopf mit Zurück oben links (Esc und Start öffnen), Leuteband oben rechts: Party zuerst, dann Mitspieler; antippen klappt die Liste mit Stumm, Ausblenden und Melden auf (G1).">
+        <div className="relative p-4" style={{ minHeight: 80 }} data-gallery-world-menu="">
+          <WorldMenu
+            title="Schauwelt"
+            subtitle="Am Brunnen"
+            hotkeys={false}
+            onBack={() => feed.push('Zurück gewählt')}
+            sections={[
+              { id: 'view', items: [{ id: 'ego', label: 'Ego', pressed: true, onSelect: () => feed.push('Ego') }, { id: 'third', label: '3rd-Person', pressed: false, onSelect: () => feed.push('3rd-Person') }] },
+              { id: 'room', items: [{ id: 'code', label: 'Raumcode', value: 'Apfel Birne Kirsche Pflaume' }, { id: 'leave', label: 'Raum verlassen', onSelect: () => feed.push('Raum verlassen') }] },
+              { id: 'world', items: [{ id: 'wetter', label: 'Wetter und Teilchen', checked: true, onToggle: (on) => feed.push(on ? 'Wetter an' : 'Wetter aus') }] },
+            ]}
+            fixed
+          />
+          <PeopleBand
+            fixed
+            people={[
+              { id: 'p1', name: 'Du', party: true, you: true },
+              { id: 'p2', name: 'Lena', party: true, speaking: true, canMute: true, canReport: true },
+              { id: 'r1', name: 'Tom', ready: true, canMute: true, canHide: true, canReport: true },
+              { id: 'r2', name: 'Mia', muted: true, canMute: true, canHide: true, canReport: true },
+            ]}
+            onMute={(id, on) => feed.push(`${id} ${on ? 'stumm' : 'hörbar'}`)}
+            onHide={(id, on) => feed.push(`${id} ${on ? 'ausgeblendet' : 'eingeblendet'}`)}
+            onReport={(id) => feed.push(`${id} gemeldet`)}
+            actions={[{ id: 'party', label: 'Party öffnen', onSelect: () => feed.push('Party öffnen') }]}
+          />
         </div>
       </KnsSection>
       <Suspense fallback={null}>

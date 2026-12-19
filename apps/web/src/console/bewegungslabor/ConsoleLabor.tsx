@@ -9,7 +9,9 @@ import { classData, loadClasses } from '../../lib/classes';
 import { useFeature } from '../../lib/features';
 import { useFigure } from '../../lib/figureStore';
 import { navigate, paths } from '../../lib/router';
+import { PeopleBand, WorldMenu, type WorldMenuSection } from '@brett-und-blatt/hud';
 import { ConsoleFrame } from '../ConsoleFrame';
+import { useWorldPeople } from '../welten/worldPeople';
 import { PLAYGROUND_CAMERA_LABELS, PLAYGROUND_CAMERA_MODES } from '../spielwiese/playgroundCourse';
 import '../spielwiese/spielwiese.css';
 import './bewegungslabor.css';
@@ -134,6 +136,40 @@ export function ConsoleLabor() {
     setHud(INITIAL_HUD);
   }, []);
 
+  // Leuteband oben rechts (G1 #1966): im Labor läuft man allein, die Party steht trotzdem dort.
+  const people = useWorldPeople({ roomState: null, connection: null });
+  // Weltmenü (G1 #1966): Kamera, Bewegungsprofil, Optionen und Proben aus der früheren Kopfzeile, gleiche Funktionen.
+  const menuSections: WorldMenuSection[] = [
+    { id: 'view', items: PLAYGROUND_CAMERA_MODES.map((mode) => ({ id: `cam-${mode}`, label: PLAYGROUND_CAMERA_LABELS[mode], pressed: cameraMode === mode, onSelect: () => setCameraMode(mode), attrs: { 'data-camera': mode } })) },
+    {
+      id: 'figure',
+      items: [
+        ...(Object.keys(PROFILE_LABELS) as CharacterProfileId[]).map((id) => ({ id: `profil-${id}`, label: `Bewegung: ${PROFILE_LABELS[id]}`, pressed: profile === id, onSelect: () => setProfile(id), attrs: { 'data-profile': id } })),
+        { id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on: boolean) => setQuality(on ? 'schoen' : 'einfach') },
+      ],
+    },
+    { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
+    { id: 'restart', items: [{ id: 'reset', label: 'Neu starten', onSelect: handleReset }] },
+    {
+      id: 'world',
+      title: 'Messen und Proben',
+      items: [
+        { id: 'ground-marker', label: 'Bodenkreis', checked: groundMarker, onToggle: setGroundMarker, attrs: { 'data-action': 'ground-marker' } },
+        { id: 'plumb', label: 'Lotlinie', checked: plumb, disabled: !groundMarker, onToggle: setPlumb, attrs: { 'data-action': 'plumb' } },
+        { id: 'double-jump', label: 'Doppelsprung', hint: 'Ohne Zeitnahme', checked: doubleJump, onToggle: setDoubleJump, attrs: { 'data-action': 'double-jump' } },
+        { id: 'ghost', label: 'Geist', checked: ghostOn, disabled: !bestRun, onToggle: setGhostOn, attrs: { 'data-action': 'ghost' } },
+        { id: 'push-test', label: 'Stoß auslösen', onSelect: () => setPushNonce((n) => n + 1), attrs: { 'data-action': 'push-test' } },
+        { id: 'dummy-reset', label: 'Dummy zurück', onSelect: () => setDummyNonce((n) => n + 1), attrs: { 'data-action': 'dummy-reset' } },
+        {
+          id: 'ducken',
+          label: 'Ducken',
+          hint: 'Bonus hinter dem Ziel, nicht in der Zeitnahme: Z (Taste links unten, auf deutscher Tastatur Y), Gamepad B, Handy „Ducken“. Halten = Ducken und Kriechen; im Sprint oder kurz vor der Landung = Rolle.',
+          attrs: { 'data-hint': 'ducken' },
+        },
+      ],
+    },
+  ];
+
   if (!webgl) {
     return (
       <ConsoleFrame tab={null}>
@@ -147,124 +183,6 @@ export function ConsoleLabor() {
   return (
     <ConsoleFrame tab={null}>
       <div className="spw-shell">
-        <header className="spw-hud" aria-label="Bewegungslabor-Steuerung">
-          <div className="spw-hud-row">
-            <button type="button" className="spw-btn" onClick={() => navigate(paths.menu)}>
-              Zurück
-            </button>
-            <h1 className="spw-title">Bewegungslabor</h1>
-            <div className="spw-group" role="group" aria-label="Kameramodus">
-              {PLAYGROUND_CAMERA_MODES.map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  className="spw-btn"
-                  data-camera={mode}
-                  aria-pressed={cameraMode === mode}
-                  onClick={() => setCameraMode(mode)}
-                >
-                  {PLAYGROUND_CAMERA_LABELS[mode]}
-                </button>
-              ))}
-            </div>
-            <div className="spw-group" role="group" aria-label="Bewegungsprofil">
-              {(Object.keys(PROFILE_LABELS) as CharacterProfileId[]).map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  className="spw-btn"
-                  data-profile={id}
-                  aria-pressed={profile === id}
-                  onClick={() => setProfile(id)}
-                >
-                  {PROFILE_LABELS[id]}
-                </button>
-              ))}
-            </div>
-            <div className="spw-group" role="group" aria-label="Optionen">
-              <button type="button" className="spw-btn" data-action="ground-marker" aria-pressed={groundMarker} onClick={() => setGroundMarker((v) => !v)}>
-                Bodenkreis
-              </button>
-              <button type="button" className="spw-btn" data-action="plumb" aria-pressed={plumb} disabled={!groundMarker} onClick={() => setPlumb((v) => !v)}>
-                Lotlinie
-              </button>
-              <button
-                type="button"
-                className="spw-btn"
-                aria-pressed={quality === 'schoen'}
-                onClick={() => setQuality((q) => (q === 'einfach' ? 'schoen' : 'einfach'))}
-              >
-                {quality === 'schoen' ? 'Figur: Rund' : 'Figur: Hart'}
-              </button>
-              <button type="button" className="spw-btn" aria-pressed={forceTouch} onClick={() => setForceTouch((v) => !v)}>
-                Touch
-              </button>
-              <button type="button" className="spw-btn" data-action="push-test" onClick={() => setPushNonce((n) => n + 1)}>
-                Stoß auslösen
-              </button>
-              <button type="button" className="spw-btn" data-action="dummy-reset" onClick={() => setDummyNonce((n) => n + 1)}>
-                Dummy zurück
-              </button>
-              <button type="button" className="spw-btn" data-action="double-jump" aria-pressed={doubleJump} onClick={() => setDoubleJump((v) => !v)}>
-                Doppelsprung
-              </button>
-              <button type="button" className="spw-btn" data-action="ghost" aria-pressed={ghostOn} disabled={!bestRun} onClick={() => setGhostOn((v) => !v)}>
-                Geist
-              </button>
-              <button type="button" className="spw-btn spw-btn-accent" onClick={handleReset}>
-                Neu starten
-              </button>
-            </div>
-          </div>
-
-          <div className="spw-stats bwl-measure" aria-live="off">
-            <span className="spw-stat">{hud.grounded ? 'Boden' : 'Luft'}</span>
-            <span className="spw-stat">
-              Tempo: <strong>{hud.speed.toFixed(1)}</strong> m/s
-            </span>
-            <span className="spw-stat">
-              Position: <strong>{hud.x.toFixed(1)}</strong> / <strong>{hud.y.toFixed(2)}</strong> m
-            </span>
-            <span className="spw-stat">
-              Letzter Sprung:{' '}
-              {hud.lastJump ? (
-                <>
-                  <strong>{hud.lastJump.height.toFixed(2)}</strong> m hoch, <strong>{hud.lastJump.distance.toFixed(2)}</strong> m weit
-                </>
-              ) : (
-                'noch keiner'
-              )}
-            </span>
-            {hud.mode && <span className="spw-stat">{hud.mode}</span>}
-            <span className="spw-stat">
-              Dummy: <strong>{hud.dummy}</strong>
-            </span>
-            {hud.goalReached && <span className="spw-stat spw-stat-goal">Ziel erreicht</span>}
-            <span className="spw-stat" data-run={hud.runPhase}>
-              Zeit: <strong>{hud.runPhase === 'ready' ? 'bereit' : formatRunTime(hud.runMs)}</strong>
-              {hud.runPhase === 'finished' && ' (Ziel)'}
-            </span>
-            <span className="spw-stat">
-              Bestzeit: <strong>{bestRun ? formatRunTime(bestRun.ms) : '–'}</strong>
-              {lastRun?.best && hud.runPhase === 'finished' && ' (neu!)'}
-            </span>
-            {ghostOn && hud.ghostDeltaMs !== null && (
-              <span className="spw-stat">
-                Geist: <strong>{formatRunDelta(hud.ghostDeltaMs)}</strong> s
-              </span>
-            )}
-            <span className="spw-stat">
-              Checkpoints: <strong>{hud.runCheckpoints}</strong>
-              {hud.runRespawns > 0 && ` · Rücksprünge: ${hud.runRespawns}`}
-            </span>
-            {hud.goalBlocked && hud.runPhase === 'running' && <span className="spw-stat">Ziel zählt erst nach allen Checkpoints</span>}
-            {doubleJump && <span className="spw-stat">Doppelsprung an: keine Zeitnahme</span>}
-            {!hud.physicsReady && <span className="spw-stat">Physik lädt...</span>}
-            <span className="spw-stat" data-hint="ducken">
-              Ducken (Bonus hinter dem Ziel, nicht in der Zeitnahme): <strong>Z</strong> (Taste links unten, auf deutscher Tastatur Y), Gamepad <strong>B</strong>, Handy „Ducken“. Halten = Ducken und Kriechen; im Sprint oder kurz vor der Landung = Rolle.
-            </span>
-          </div>
-        </header>
 
         {listActive && (
           <section className="spw-stats bwl-board" aria-label="Bestenliste der Klasse" data-board>
@@ -299,6 +217,53 @@ export function ConsoleLabor() {
         )}
 
         <div className="spw-viewport">
+          <WorldMenu title="Bewegungslabor" onBack={() => navigate(paths.menu)} sections={menuSections} fixed />
+          <PeopleBand {...people} fixed />
+          {/* Messwerte bleiben sichtbar (das Labor misst), jetzt als Tafel unter dem Weltmenü statt in der Kopfzeile (G1 #1966). */}
+            <div className="spw-stats bwl-measure bwl-overlay" aria-live="off">
+              <span className="spw-stat">{hud.grounded ? 'Boden' : 'Luft'}</span>
+              <span className="spw-stat">
+                Tempo: <strong>{hud.speed.toFixed(1)}</strong> m/s
+              </span>
+              <span className="spw-stat">
+                Position: <strong>{hud.x.toFixed(1)}</strong> / <strong>{hud.y.toFixed(2)}</strong> m
+              </span>
+              <span className="spw-stat">
+                Letzter Sprung:{' '}
+                {hud.lastJump ? (
+                  <>
+                    <strong>{hud.lastJump.height.toFixed(2)}</strong> m hoch, <strong>{hud.lastJump.distance.toFixed(2)}</strong> m weit
+                  </>
+                ) : (
+                  'noch keiner'
+                )}
+              </span>
+              {hud.mode && <span className="spw-stat">{hud.mode}</span>}
+              <span className="spw-stat">
+                Dummy: <strong>{hud.dummy}</strong>
+              </span>
+              {hud.goalReached && <span className="spw-stat spw-stat-goal">Ziel erreicht</span>}
+              <span className="spw-stat" data-run={hud.runPhase}>
+                Zeit: <strong>{hud.runPhase === 'ready' ? 'bereit' : formatRunTime(hud.runMs)}</strong>
+                {hud.runPhase === 'finished' && ' (Ziel)'}
+              </span>
+              <span className="spw-stat">
+                Bestzeit: <strong>{bestRun ? formatRunTime(bestRun.ms) : '–'}</strong>
+                {lastRun?.best && hud.runPhase === 'finished' && ' (neu!)'}
+              </span>
+              {ghostOn && hud.ghostDeltaMs !== null && (
+                <span className="spw-stat">
+                  Geist: <strong>{formatRunDelta(hud.ghostDeltaMs)}</strong> s
+                </span>
+              )}
+              <span className="spw-stat">
+                Checkpoints: <strong>{hud.runCheckpoints}</strong>
+                {hud.runRespawns > 0 && ` · Rücksprünge: ${hud.runRespawns}`}
+              </span>
+              {hud.goalBlocked && hud.runPhase === 'running' && <span className="spw-stat">Ziel zählt erst nach allen Checkpoints</span>}
+              {doubleJump && <span className="spw-stat">Doppelsprung an: keine Zeitnahme</span>}
+              {!hud.physicsReady && <span className="spw-stat">Physik lädt...</span>}
+            </div>
           <Suspense fallback={<div className="spw-loading">Bewegungslabor wird geladen...</div>}>
             <LazyStage
               playerFigure={playerFigure}
