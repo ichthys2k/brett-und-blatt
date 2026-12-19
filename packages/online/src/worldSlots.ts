@@ -206,13 +206,13 @@ export async function worldSlotAct(storage: WorldSlotStorage, body: Record<strin
 }
 
 /**
- * Zugang zu den Klassenwelten (#1850): nur Mitglieder (keine Wartenden), Löschen nur die Leitung. Der Schalter wird vorher über
+ * Zugang zu den Klassenwelten (#1850): nur Mitglieder (keine Wartenden), Speichern (Überschreiben) und Löschen nur die Leitung (Entscheidung Cornelius 19.12.2026). Der Schalter wird vorher über
  * `classFeatureBlocked` geprüft. `null` heißt erlaubt.
  */
 export function classWorldDenied(state: Pick<ClassState, 'members'>, token: unknown, action: unknown): { status: number; error: string } | null {
   const member = typeof token === 'string' && Object.prototype.hasOwnProperty.call(state.members, token) ? state.members[token] : undefined;
   if (!member) return { status: 403, error: 'Du bist nicht in dieser Klasse.' };
-  if (action === 'worldDelete' && member.lead !== true) return { status: 403, error: 'Das darf nur die Leitung.' };
+  if ((action === 'worldDelete' || action === 'worldSave') && member.lead !== true) return { status: 403, error: 'Das darf nur die Leitung.' };
   return null;
 }
 

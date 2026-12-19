@@ -94,20 +94,19 @@ function setup(kind: 'dorf' | 'table' | 'plain' = 'dorf') {
 }
 
 describe('Öffentliches Dorf (Raum)', () => {
-  it('Fantasienamen aus Tier und Zahl, öffentlich, Welt-Raum, keine Sprache', () => {
+  it('gewählter Name, öffentlich, Welt-Raum, keine Sprache', () => {
     const env = setup();
     const a = env.client('a', '🦊', 'Anna Müller');
     a.hello();
     const view = a.room();
-    expect(view.members[0]!.name).toMatch(/^Fuchs \d+$/);
-    expect(view.members[0]!.name).not.toContain('Anna');
+    expect(view.members[0]!.name).toBe('Anna Müller');
     expect(view.dorf).toBe(true);
     expect(view.tavern).toBeUndefined();
     expect(view.world).toBe(true);
     expect(view.voiceOff).toBe('public');
     expect(view.knocks).toBeUndefined();
     a.send({ type: 'setName', name: 'Anna', avatar: '🐻' });
-    expect(a.room().members[0]!.name).toMatch(/^Bär \d+$/);
+    expect(a.room().members[0]!.name).toBe('Anna');
   });
 
   it('niemand hat Rechte über Fremde; Leitungsnachrichten werden abgelehnt', () => {
@@ -174,13 +173,12 @@ describe('Öffentliches Dorf (Raum)', () => {
 });
 
 describe('Tisch-Raum am Dorf (D2 #1896)', () => {
-  it('ist ein gewöhnlicher öffentlicher Spielraum mit Fantasienamen', () => {
+  it('ist ein gewöhnlicher öffentlicher Spielraum mit gewählten Namen', () => {
     const env = setup('table');
     const a = env.client('a', '🦊', 'Anna Müller');
     a.hello();
     const view = a.room();
-    expect(view.members[0]!.name).toMatch(/^Fuchs \d+$/);
-    expect(view.members[0]!.name).not.toContain('Anna');
+    expect(view.members[0]!.name).toBe('Anna Müller');
     expect(view.dorf).toBeUndefined();
     expect(view.world).toBeUndefined();
     expect(view.lobby.isPublic).toBe(true);
@@ -190,7 +188,7 @@ describe('Tisch-Raum am Dorf (D2 #1896)', () => {
     b.hello();
     a.send({ type: 'renameMember', memberId: b.room().members[1]!.id, name: 'Frei Erfunden' });
     expect(a.errors().length).toBeGreaterThan(0);
-    expect(b.room().members[1]!.name).toMatch(/^Bär \d+$/);
+    expect(b.room().members[1]!.name).toBe('Bernd');
     a.send({ type: 'setPublic', isPublic: false });
     expect(a.room().lobby.isPublic).toBe(true);
   });

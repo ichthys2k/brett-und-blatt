@@ -25,7 +25,5 @@ export function describeMove(view: GoState, move: GoMove): string {
       return 'Weiterspielen';
     case 'resign':
       return 'Aufgeben';
-    case 'loadSgf':
-      return 'SGF-Partie laden';
   }
 }

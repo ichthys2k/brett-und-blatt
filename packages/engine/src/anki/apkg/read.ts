@@ -88,8 +88,9 @@ function readMedia(files: Record<string, Uint8Array>, version: ApkgVersion, deps
   let total = 0;
   for (const { zip, name } of entries) {
     const safe = safeMediaName(name);
-    const raw = files[zip];
-    if (!safe || !raw) {
+    // Nur eigene Einträge: Namen wie `__proto__` oder `constructor` dürfen nicht die Objekt-Prototypen liefern (ANK-2).
+    const raw = Object.hasOwn(files, zip) ? files[zip] : undefined;
+    if (!safe || !(raw && ArrayBuffer.isView(raw))) {
       skipped++;
       continue;
     }
