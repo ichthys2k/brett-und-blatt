@@ -8,6 +8,7 @@ import {
   refreshIslandGuests,
   stepIslandGuests,
 } from '../src/gaeste';
+import { isValidBrezel3dEvent } from '../src/net';
 import { createStarterVillage } from '../src/village';
 
 function lcg(seed: number): () => number {
@@ -62,5 +63,18 @@ describe('Dorfgäste (Wegfindung-Pilot)', () => {
     refreshIslandGuests(guests, [{ id: 'x', typeId: house.id, gx: Math.floor(cx / 2), gz: Math.floor(cz / 2), rot: 0 }]);
     const [nx, ny, nz] = guests.grid.cellOf(guests.agents[0]!.pos);
     expect(guests.grid.isWalkable(nx, ny, nz)).toBe(true);
+  });
+});
+
+describe('Gäste-Ereignis im Netz', () => {
+  const ev = (by: string, poses: unknown) => ({ type: 'guests', by, poses });
+  it('nur die Raumleitung darf Gästeposen senden', () => {
+    const poses = [['gast-1', 1, 2, 0.5, 1]];
+    expect(isValidBrezel3dEvent(ev('host', poses), 'host', 'host', false)).toBe(true);
+    expect(isValidBrezel3dEvent(ev('gast', poses), 'gast', 'host', false)).toBe(false);
+  });
+  it('lehnt kaputte Posen ab', () => {
+    expect(isValidBrezel3dEvent(ev('h', [['x', Infinity, 0, 0, 0]]), 'h', 'h', false)).toBe(false);
+    expect(isValidBrezel3dEvent(ev('h', Array(7).fill(['x', 0, 0, 0, 0])), 'h', 'h', false)).toBe(false);
   });
 });
