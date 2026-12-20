@@ -1,5 +1,5 @@
-import { quizLearningReport, questionFor, toolDrawsImage, type QuizMove, type QuizView, type SeatId } from '@brett-und-blatt/engine';
-import { useEffect, useRef, useState } from 'react';
+import { quizLearningReport, questionFor, toolDrawsImage, type QuizMove, type QuizQuestion, type QuizView, type SeatId } from '@brett-und-blatt/engine';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { BoardProps, GameUi } from '../types';
 import { math } from '../math/MathText';
 import { isMathFigure, LearnFigure } from '../math/LearnFigure';
@@ -28,7 +28,8 @@ function feedbackTexts(right: boolean, correct: string, info?: string): string[]
   return parts;
 }
 
-function QuizPanel({ question, onAnswer, onType, disabled, takeLead, onFeedbackSpeaking }: { question: NonNullable<ReturnType<typeof questionFor>>; onAnswer?: (option: number) => void; onType?: (text: string) => void; disabled: boolean; takeLead?: () => string[]; onFeedbackSpeaking?: (speaking: boolean) => void }) {
+/** Das Fragefeld; auch der Lernmodus des Drachenspiels (#2075) nutzt es (`kicker` ersetzt die Überschrift, `footer` kommt darunter). */
+export function QuizPanel({ question, onAnswer, onType, disabled, takeLead, onFeedbackSpeaking, kicker, footer }: { kicker?: string; footer?: ReactNode; question: QuizQuestion; onAnswer?: (option: number) => void; onType?: (text: string) => void; disabled: boolean; takeLead?: () => string[]; onFeedbackSpeaking?: (speaking: boolean) => void }) {
   const mode = speechMode();
   // Antwort, die der Vorleser gerade spricht (Buchstabe und Text bilden zusammen ein Paar), damit man mitlesen kann.
   const [speaking, setSpeaking] = useState<number | null>(null);
@@ -55,18 +56,19 @@ function QuizPanel({ question, onAnswer, onType, disabled, takeLead, onFeedbackS
     return (
       <section className="bub-quiz-panel bub-game-panel" aria-label="Frage vor dem Zug">
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
-          <p className="bub-quiz-kicker">Erst die Frage, dann der Zug – Antwort tippen</p>
+          <p className="bub-quiz-kicker">{kicker ?? 'Erst die Frage, dann der Zug – Antwort tippen'}</p>
           {mode !== 'off' && <button type="button" className="bub-game-button bub-game-button-icon" aria-label="Frage vorlesen" title="Frage vorlesen" onClick={() => speakQuestion(true)}>🔊</button>}
         </div>
         {question.image && !toolDrawsImage(question.tool) && <QuestionImage image={question.image} />}
         <p className="bub-quiz-question bub-speaking-target" data-speaking={asking || undefined}>{math(question.question)}</p>
         <AnswerInput key={question.id} disabled={disabled} onSubmit={onType} signs={question.signs} tool={question.tool} form={question.form} giveUp />
+        {footer}
       </section>
     );
   return (
     <section className="bub-quiz-panel bub-game-panel" aria-label="Frage vor dem Zug">
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
-        <p className="bub-quiz-kicker">Erst die Frage, dann der Zug</p>
+        <p className="bub-quiz-kicker">{kicker ?? 'Erst die Frage, dann der Zug'}</p>
         {mode !== 'off' && <button type="button" className="bub-game-button bub-game-button-icon" aria-label="Frage vorlesen" title="Frage vorlesen" onClick={() => speakQuestion(true)}>🔊</button>}
       </div>
       {question.image && <QuestionImage image={question.image} />}
@@ -78,9 +80,12 @@ function QuizPanel({ question, onAnswer, onType, disabled, takeLead, onFeedbackS
           </button>
         ))}
       </div>
+      {footer}
     </section>
   );
 }
+
+export { feedbackTexts };
 
 export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizMove<M>> {
   function Board(props: BoardProps<QuizView<V>, QuizMove<M>>) {

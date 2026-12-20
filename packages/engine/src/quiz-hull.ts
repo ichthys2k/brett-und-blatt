@@ -116,7 +116,7 @@ const HIDDEN_RNG: RngState = [0, 0, 0, 0];
 const LEVELS: readonly BotLevel[] = ['easy', 'medium', 'hard'];
 
 /** Auswahlfragen aus der Option `lern`, mit gemischten Antworten. */
-function questionsFromOption(options: Options, rng: Rng): { name: string; questions: QuizQuestion[] } | null {
+export function questionsFromOption(options: Options, rng: Rng): { name: string; questions: QuizQuestion[] } | null {
   const decoded = decodeLearnOption(options.lern, QUIZ_HULL_MIN);
   if (!decoded || decoded.kind !== 'choice') return null;
   const questions = rng.shuffle(decoded.items as ChoiceItem[]).flatMap((item): QuizQuestion[] => {

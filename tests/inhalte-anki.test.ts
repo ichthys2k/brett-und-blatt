@@ -301,6 +301,7 @@ describe('Spiele mit Lernstoff (#793)', () => {
       'category-sprint',
       'describe-duel',
       'dominoes',
+      'drachenspiel',
       'duck-rally',
       'einer-gegen-alle',
       'estimate',

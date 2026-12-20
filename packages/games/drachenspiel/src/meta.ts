@@ -10,7 +10,9 @@ export const meta: GameInfo = {
   patterns: ['hidden', 'simultaneous'],
   hiddenInformation: true,
   privateViews: true,
-  ruleVersion: 13,
+  ruleVersion: 14,
+  // Lernmodus (#2075): Knappen durch Aufgaben verdienen; der Hub bietet das Spiel zu jedem Stoff mit Auswahlfragen an.
+  learn: { kinds: ['choice'], min: 8, variant: 'Lern-Drachenspiel' },
   // Karten ziehen und Zufall zeigen Neues: Ein Zurücknehmen ließe sich ausnutzen.
   noUndo: true,
   hints: true,
@@ -28,6 +30,7 @@ export const meta: GameInfo = {
     'Karten mit 🔄 Tauschen kannst du mit 1 Knappe zurück ins Deck mischen und dafür neu ziehen. ⏳ Flüchtige Karten verschwinden am Ende deines Zugs. Was ein Abzeichen auf einer Karte bedeutet, zeigt langes Drücken.',
     'Manche Fanfaren fragen nach: Wähle ein Ziel, eine Karte (Fährte suchen) oder eine Verbesserung (Anpassen). 🐺 Rudeltaktik wirkt, wenn du im selben Zug schon eine Karte gerufen hast, 🦡 Einzelgänger, wenn die Karte ganz links oder rechts auf der Hand lag. 🔒 Erschöpfung sperrt im nächsten Zug Knappen.',
     'Besondere Karten: 🏗️ Bauten lassen sich einmal je Zug antippen und verlieren dabei 1 Festigkeit. 💤 Tiere im Winterschlaf und Eier sind unangreifbar, bis sie erwachen. 🪤 Fallen liegen verdeckt und lösen im Zug des Gegners aus. 📜 Aufgaben geben bei Erfolg eine starke Karte.',
+    'Lernmodus (Option „Knappen durch Aufgaben“): Dein Zug beginnt mit 1 Knappen. Dann löst du bis zu 5 Aufgaben aus deinem Lernstoff, jede richtige Antwort bringt 1 Knappen (bis zur Grenze der Runde). Falsche Antworten kosten nichts. Mit „Genug, ich spiele“ beginnst du sofort.',
     'Eigene Decks: 30 Karten aus einem Haus und neutrale, höchstens 2 Kopien, Sagentiere einmal. Alle Karten sind frei. Bauen, speichern und per Code teilen geht in der Deckwahl.',
     'Ist dein Deck leer, erleidet dein Turnierherr jede Runde zunehmenden Müdigkeits-Schaden. Auf die Hand passen 10 Karten, was darüber hinaus gezogen wird, verfällt.',
   ],
