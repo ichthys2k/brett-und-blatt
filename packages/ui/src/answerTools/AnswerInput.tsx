@@ -26,6 +26,7 @@ function FormulaAnswer(typed: Parameters<typeof TypedAnswer>[0]) {
 
 export function AnswerInput({
   form,
+  hint,
   giveUp = false,
   tool,
   settings,
@@ -36,6 +37,8 @@ export function AnswerInput({
   formula?: boolean;
   /** Antwortform in Worten (Hinweisstufe 1); mit ihr erscheinen „Tipp“ und „Aufgeben“. */
   form?: string;
+  /** Hinweis zum Ansatz (Hinweisstufe 2, ein Satz ohne Lösung); er erscheint nach dem Tipp zur Antwortform. */
+  hint?: string;
   /** „Aufgeben“-Knopf zeigen (die Antwort „?“ zählt als falsch, die Rückmeldung zeigt die Lösung). */
   giveUp?: boolean;
   /** Werkzeug der Aufgabe, z. B. `schriftlich(minus; 532; 278)`; fehlt es, gilt das Eingabefeld. */
@@ -43,11 +46,11 @@ export function AnswerInput({
   settings?: AnswerToolSettings;
 } & Parameters<typeof TypedAnswer>[0]) {
   const input = renderInput();
-  if (!giveUp && form === undefined) return input;
+  if (!giveUp && form === undefined && hint === undefined) return input;
   return (
     <>
       {input}
-      <HintBar form={form} disabled={typed.disabled} onGiveUp={() => typed.onSubmit(GIVE_UP_ANSWER)} />
+      <HintBar form={form} hint={hint} disabled={typed.disabled} onGiveUp={() => typed.onSubmit(GIVE_UP_ANSWER)} />
     </>
   );
   function renderInput() {

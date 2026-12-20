@@ -28,6 +28,9 @@ export interface LadderQuestion {
   image?: string;
   /** Antwort-Werkzeug (#1775) mit eingesetzten Zahlen, nur bei eigenem Stoff. */
   tool?: string;
+  /** Antwortform (Hinweisstufe 1) und Hinweis zum Ansatz (Stufe 2), nur bei eigenem Stoff; beide ohne Lösung. */
+  form?: string;
+  hint?: string;
   /** Vier Antworten, die erste ist richtig. */
   options: readonly [string, string, string, string];
   /** Erklärung nach der Auflösung. */
@@ -74,6 +77,8 @@ export function ladderQuestionsFromLearn(items: readonly ChoiceItem[]): LadderQu
       ...(emojis ? { emojis } : {}),
       ...(image ? { image } : {}),
       ...toolField(item.tool, item.correct),
+      ...(item.form ? { form: item.form } : {}),
+      ...(item.hint ? { hint: item.hint } : {}),
       options: [item.correct, item.wrong[0]!, item.wrong[1]!, item.wrong[2]!] as const,
       info: item.info ?? '',
       ...(item.source ? { link: item.source } : {}),

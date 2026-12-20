@@ -101,6 +101,8 @@ export interface ChoiceItem extends LearnBase {
   tool?: string;
   /** Antwortform in Worten (Hinweisstufe 1), z. B. „als gekürzter Bruch“; verrät nichts von der Lösung. */
   form?: string;
+  /** Hinweis der Aufgabe (Hinweisstufe 2): ein Satz zum Ansatz, ohne die Lösung. Steht auch in der Sicht. */
+  hint?: string;
 }
 
 export interface ClozeGap {
@@ -192,6 +194,8 @@ export interface TaskItem extends LearnBase {
   info?: string;
   /** Antwort-Werkzeug (#1775), z. B. `schriftlich(minus; a; b)`; die Aufgaben tragen es mit eingesetzten Zahlen als `tool`. */
   tool?: string;
+  /** Hinweis (Spalte „Hinweis“): ein Satz zum Ansatz, ohne die Lösung; Hinweisstufe 2 beim Tippen. */
+  hint?: string;
 }
 
 /**
@@ -342,6 +346,7 @@ const ROLES = {
     errors: ['fehler', 'errors'],
     figure: ['bild', 'figur', 'figure'],
     tool: ['werkzeug', 'tool'],
+    hint: ['hinweis', 'hint'],
     info: ['erklärung', 'explanation'],
     level: ['stufe', 'level'],
     category: ['thema', 'kategorie', 'category'],
@@ -599,7 +604,7 @@ function itemOf(note: AnkiNote, nt: AnkiNotetype, mapping: LearnMapping, deckNam
       const source = { prompt: text('prompt'), variables: text('variables'), solution: text('solution'), format: text('format'), conditions: text('conditions'), errors: text('errors'), figure: text('figure'), tool: text('tool') };
       // Nur Vorlagen, die Aufgaben liefern; fehlerhafte zeigt der Hub mit `templateProblem` an.
       if (templateProblem(source, Rng.fromSeed(note.guid, 'vorlage-pruefen')) !== null) return null;
-      return { ...base, kind: 'task', prompt: source.prompt, variables: source.variables, solution: source.solution, ...extra({ format: opt('format'), conditions: opt('conditions'), errors: opt('errors'), figure: opt('figure'), tool: opt('tool'), info: opt('info') }) };
+      return { ...base, kind: 'task', prompt: source.prompt, variables: source.variables, solution: source.solution, ...extra({ format: opt('format'), conditions: opt('conditions'), errors: opt('errors'), figure: opt('figure'), tool: opt('tool'), hint: opt('hint'), info: opt('info') }) };
     }
     case 'hotspot': {
       const board = zoneBoardOfImage(imageOf(raw('image')));
@@ -877,7 +882,7 @@ function toChoices(items: readonly LearnItem[], rng: Rng, wrongCount: number): C
         const wrong = [...traps.map((t) => t.text), ...near].slice(0, wrongCount).map(fractionToTex);
         // Sprechbare Teile (#1505): Sie reisen im Wert der Option mit, damit auch Server und andere Geräte sie haben.
         const speech = speechParts(compiled, task);
-        const draft: ChoiceItem = { ...base, kind: 'choice', question: task.prompt, correct: fractionToTex(task.answer), wrong, ...(traps.length ? { traps: wrong.map((_, i) => traps[i]?.rule ?? '-') } : {}), ...(task.strict ? { strict: true } : {}), ...(task.figure ? { image: task.figure } : {}), ...(task.tool ? { tool: task.tool } : {}), ...(answerForm(task.format, task.strict, task.unit) ? { form: answerForm(task.format, task.strict, task.unit)! } : {}), ...(item.info ? { info: item.info } : {}), ...(speech && speech.length > 1 ? { speech: speech.map((p) => p.text) } : {}) };
+        const draft: ChoiceItem = { ...base, kind: 'choice', question: task.prompt, correct: fractionToTex(task.answer), wrong, ...(traps.length ? { traps: wrong.map((_, i) => traps[i]?.rule ?? '-') } : {}), ...(task.strict ? { strict: true } : {}), ...(task.figure ? { image: task.figure } : {}), ...(task.tool ? { tool: task.tool } : {}), ...(answerForm(task.format, task.strict, task.unit) ? { form: answerForm(task.format, task.strict, task.unit)! } : {}), ...(item.hint ? { hint: item.hint } : {}), ...(item.info ? { info: item.info } : {}), ...(speech && speech.length > 1 ? { speech: speech.map((p) => p.text) } : {}) };
         drafts.push(draft);
         if (task.format === 'zeichen') closed.add(draft);
       }
@@ -1031,14 +1036,14 @@ export const LEARN_NAME_MAX = 60;
 /** Felder je Lernart in der Reihenfolge, in der sie in der Option stehen (nach der Kennung). */
 const OPTION_FIELDS = {
   pair: ['a', 'b', 'level', 'category'],
-  choice: ['question', 'correct', 'wrong', 'info', 'source', 'image', 'level', 'difficulty', 'category', 'traps', 'strict', 'speech', 'tool', 'form'],
+  choice: ['question', 'correct', 'wrong', 'info', 'source', 'image', 'level', 'difficulty', 'category', 'traps', 'strict', 'speech', 'tool', 'form', 'hint'],
   cloze: ['text', 'info', 'level', 'category', 'title', 'source'],
   estimate: ['question', 'value', 'unit', 'min', 'max', 'info', 'source', 'level', 'category'],
   event: ['event', 'year', 'rank', 'series', 'info', 'source', 'level', 'category'],
   term: ['term', 'explanation', 'taboo', 'hints', 'image', 'aliases', 'level', 'category'],
   profile: ['name', 'group', 'image', 'values', 'info', 'level', 'category'],
   poll: ['question', 'answers', 'level', 'category'],
-  task: ['prompt', 'variables', 'solution', 'format', 'conditions', 'errors', 'figure', 'info', 'level', 'category', 'tool'],
+  task: ['prompt', 'variables', 'solution', 'format', 'conditions', 'errors', 'figure', 'info', 'level', 'category', 'tool', 'hint'],
   hotspot: ['board', 'occlusion', 'labels', 'title', 'info', 'level', 'category'],
 } as const satisfies Record<LearnKind, readonly string[]>;
 
