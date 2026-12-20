@@ -1,0 +1,60 @@
+{
+  "beschreibung": "#2081: Mutschelland: die Reutlinger Mutschel (acht Zacken) als Klickobjekt und je ein Zeichen für die acht Epochen. Freigestellt auf reinem Grün.",
+  "stil": "Painterly storybook oil illustration of a single small object, seen straight from the front, warm candlelight from the upper left, rich warm colours, the object centred and fully inside the image with a small margin, a strong calm outline that stays clear when shrunk to 64 pixels. The whole background is a plain flat pure green (#00B140) so that it can be cut out. No text, no letters, no numbers, no people, no faces.",
+  "ohne": "text, letters, numbers, people, animals, faces, hands, modern objects, logos, watermark, photo, background gradient, shadow on the background, alcohol, beer, wine, spirits, tobacco, drugs",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/mutschel",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 82,
+  "freistellen": true,
+  "motive": [
+    {
+      "id": "mutschel",
+      "titel": "Reutlinger Mutschel",
+      "prompt": "A golden-brown baked Reutlingen Mutschel: a round flat bread ring with exactly eight small pointed knobs evenly around the rim, glossy crust, a little coarse sugar on top."
+    },
+    {
+      "id": "epoche-1",
+      "titel": "Burgsiedlung um 1030",
+      "prompt": "A small round wooden emblem with a tiny hilltop castle tower of grey stone in the middle."
+    },
+    {
+      "id": "epoche-2",
+      "titel": "Marktrecht um 1180",
+      "prompt": "A small round emblem with a market scale and a coin in warm brass tones."
+    },
+    {
+      "id": "epoche-3",
+      "titel": "Reichsstädtchen um 1240",
+      "prompt": "A small round emblem with a single-headed black eagle on a golden field."
+    },
+    {
+      "id": "epoche-4",
+      "titel": "Zunftstadt 1343",
+      "prompt": "A small round emblem with a craftsman's hammer, a pair of shears and a loaf crossed over each other."
+    },
+    {
+      "id": "epoche-5",
+      "titel": "Reformationsstadt ab 1524",
+      "prompt": "A small round emblem with an open book and a small white dove above it."
+    },
+    {
+      "id": "epoche-6",
+      "titel": "Neuaufbau nach 1726",
+      "prompt": "A small round emblem with a half-timbered house with a red roof and a trowel next to it."
+    },
+    {
+      "id": "epoche-7",
+      "titel": "Fabrikstadt ab 1859",
+      "prompt": "A small round emblem with a brick factory chimney, a gear wheel and a spool of thread."
+    },
+    {
+      "id": "epoche-8",
+      "titel": "Großstadt ab 1988",
+      "prompt": "A small round emblem with a tall church tower with a golden weathervane and a modern city skyline of small houses behind it."
+    }
+  ]
+}
