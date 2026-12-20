@@ -1,0 +1,374 @@
+{
+ "beschreibung": "Mutschelland-Baukasten: Low-Poly-Vorlagen für Gebäude und Assets, die bisher nur in 2D vorliegen (Brezelbach, Marktplatz, Grafschaft, Turm, Enten, Drachenspiel, Kleinkram). Eine Variante je Motiv; Vorlage für den Bausteinbau, nichts für die Veröffentlichung.",
+ "format": "3:2",
+ "ziel": "grafik-roh/mutschelland-baukasten",
+ "groesse": [
+  1248,
+  832
+ ],
+ "qualitaet": 80,
+ "praefix": "mb-",
+ "freistellen": false,
+ "motive": [
+  {
+   "id": "backstube",
+   "titel": "Brezelbach · backstube",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A cosy bakery building with a half-timbered upper floor, stone base, red tiled gable roof, chimney with smoke, a big pretzel sign above the door."
+  },
+  {
+   "id": "backofen",
+   "titel": "Brezelbach · backofen",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A large round stone bread oven with a domed top, small chimney and a wooden door opening, firewood stacked beside it."
+  },
+  {
+   "id": "bienenhaus",
+   "titel": "Brezelbach · bienenhaus",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A small wooden bee house with several straw beehives on a shelf, small gabled roof, flowers around."
+  },
+  {
+   "id": "bruecke",
+   "titel": "Brezelbach · bruecke",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A small arched stone bridge over a brook with low parapet walls."
+  },
+  {
+   "id": "brezelstube",
+   "titel": "Brezelbach · brezelstube",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A small pretzel tavern with timber frame, a hanging pretzel sign, round windows, red roof."
+  },
+  {
+   "id": "burgkueche",
+   "titel": "Brezelbach · burgkueche",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A castle kitchen building with a big chimney, stone walls, a small turret, copper pots hanging by the door."
+  },
+  {
+   "id": "drachenofen",
+   "titel": "Brezelbach · drachenofen",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A fantasy oven shaped like a green dragon head made of stone, glowing mouth, small chimney on its back."
+  },
+  {
+   "id": "hofbaeckerei",
+   "titel": "Brezelbach · hofbaeckerei",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A farmstead bakery with a long low timber house, wide thatched roof, flour sacks by the wall."
+  },
+  {
+   "id": "jahrmarkt",
+   "titel": "Brezelbach · jahrmarkt",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A fair carousel tent with red-and-white striped canvas roof, flags on top, small ticket booth."
+  },
+  {
+   "id": "kloster",
+   "titel": "Brezelbach · kloster",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A small monastery with a church with a short bell tower, cloister wall, steep slate roofs, stone walls."
+  },
+  {
+   "id": "marktstand",
+   "titel": "Brezelbach · marktstand",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A wooden market stall with a striped awning, crates of bread and pretzels, small counter."
+  },
+  {
+   "id": "muehle",
+   "titel": "Brezelbach · muehle",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A windmill with a round stone tower, wooden cap, four sail blades, small miller house door."
+  },
+  {
+   "id": "salzsiederei",
+   "titel": "Brezelbach · salzsiederei",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A salt works building with a long low shed, tall chimney, wooden brine barrels, white salt piles."
+  },
+  {
+   "id": "taverne",
+   "titel": "Brezelbach · taverne",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A half-timbered tavern with a wide gable roof, hanging sign, barrels by the entrance, warm lit windows."
+  },
+  {
+   "id": "teigschuessel",
+   "titel": "Brezelbach · teigschuessel",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A giant wooden dough bowl with risen dough and a wooden spoon, set on a small stone plinth."
+  },
+  {
+   "id": "huehnerstall",
+   "titel": "Brezelbach · huehnerstall",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A small timber chicken coop with a ramp, gabled roof and a little fenced run."
+  },
+  {
+   "id": "stall-krippe",
+   "titel": "Brezelbach · stall-krippe",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "An open wooden stable with a thatched roof, hay bales, a feeding trough and a star above."
+  },
+  {
+   "id": "dorfschild",
+   "titel": "Brezelbach · dorfschild",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A village entrance sign with two wooden posts, a carved board with a pretzel and a small roof."
+  },
+  {
+   "id": "sauerteigtopf",
+   "titel": "Brezelbach · sauerteigtopf",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A big ceramic sourdough jar with a cloth lid on a wooden stand."
+  },
+  {
+   "id": "weg-bruecke-steg",
+   "titel": "Brezelbach · weg-bruecke-steg",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A short wooden footbridge with railings and posts over a ditch."
+  },
+  {
+   "id": "zunft-baecker",
+   "titel": "Marktplatz · zunft-baecker",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A guild house of the bakers: narrow gabled stone house with a bread sign and a wheat emblem."
+  },
+  {
+   "id": "zunft-schmied",
+   "titel": "Marktplatz · zunft-schmied",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A smithy with an open front, anvil, forge chimney, stone walls, dark roof."
+  },
+  {
+   "id": "zunft-weber",
+   "titel": "Marktplatz · zunft-weber",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A weaver's guild house with timber frame, rows of coloured cloth hanging from the upper window."
+  },
+  {
+   "id": "zunft-maurer",
+   "titel": "Marktplatz · zunft-maurer",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A mason's guild house with stacked stone blocks, a crane with rope and a half-built wall."
+  },
+  {
+   "id": "zunft-schuster",
+   "titel": "Marktplatz · zunft-schuster",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A cobbler's workshop with a big boot sign, small shop window, tiled roof."
+  },
+  {
+   "id": "zunft-imker",
+   "titel": "Marktplatz · zunft-imker",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A beekeeper's guild house with honey jars on a bench and a painted beehive sign."
+  },
+  {
+   "id": "brunnen",
+   "titel": "Marktplatz · brunnen",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A town square well with an octagonal stone basin, a central column with a small figure, water jets."
+  },
+  {
+   "id": "stadtmuehle",
+   "titel": "Marktplatz · stadtmuehle",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A water mill with a large wooden wheel at the side of a stone house, small stream."
+  },
+  {
+   "id": "abtei",
+   "titel": "Marktplatz · abtei",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A small abbey church with a tall slim tower, arched windows, steep roof."
+  },
+  {
+   "id": "stadttor",
+   "titel": "Marktplatz · stadttor",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A town gate with a stone arch, two small flanking towers and a portcullis, battlements."
+  },
+  {
+   "id": "thron",
+   "titel": "Marktplatz · thron",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A royal stone throne on three steps beneath a small red canopy with banners."
+  },
+  {
+   "id": "zollhaus",
+   "titel": "Marktplatz · zollhaus",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A toll booth with a barrier pole, a small timber hut, a coin sign."
+  },
+  {
+   "id": "herold-podest",
+   "titel": "Marktplatz · herold-podest",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A herald's wooden podium with steps, a banner pole and a small trumpet."
+  },
+  {
+   "id": "gefaengnisturm",
+   "titel": "Marktplatz · gefaengnisturm",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A short round prison tower with a flat battlement top and one small barred window."
+  },
+  {
+   "id": "jahrmarkt-tor",
+   "titel": "Marktplatz · jahrmarkt-tor",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A colourful fair entrance arch with two wooden posts, bunting flags and a top banner."
+  },
+  {
+   "id": "graf-feld",
+   "titel": "Grafschaft · graf-feld",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A square plot of farmland with plough rows, a scarecrow and a small fence."
+  },
+  {
+   "id": "graf-wald",
+   "titel": "Grafschaft · graf-wald",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A small cluster of pine trees and a few rocks on a grassy square tile."
+  },
+  {
+   "id": "graf-wiese",
+   "titel": "Grafschaft · graf-wiese",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A flat meadow tile with flowers, a few stones, and a small wooden fence."
+  },
+  {
+   "id": "graf-berg",
+   "titel": "Grafschaft · graf-berg",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A mountain tile with a grey rocky peak, snow cap and a small cave entrance."
+  },
+  {
+   "id": "graf-teich",
+   "titel": "Grafschaft · graf-teich",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A pond tile with blue water, reeds, lily pads and a small duck."
+  },
+  {
+   "id": "graf-dorf",
+   "titel": "Grafschaft · graf-dorf",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A tiny village tile with five small timber houses, a church and a path."
+  },
+  {
+   "id": "turm-dach",
+   "titel": "Turm · turm-dach",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A tall stone tower with a conical red roof and a small flag."
+  },
+  {
+   "id": "turm-spitze",
+   "titel": "Turm · turm-spitze",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A slim stone tower top with a golden pointed spire and a weather vane."
+  },
+  {
+   "id": "burgmauer",
+   "titel": "Turm · burgmauer",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A stretch of stone castle wall with battlements and a wooden wall walk."
+  },
+  {
+   "id": "lagerfahne",
+   "titel": "Turm · lagerfahne",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A camp banner on a tall wooden pole with a pennant."
+  },
+  {
+   "id": "enten-start",
+   "titel": "Enten · enten-start",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A wooden starting bridge over a river with two railings and a start flag."
+  },
+  {
+   "id": "enten-boje",
+   "titel": "Enten · enten-boje",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A red-and-white finish buoy floating on a round base with a small flag."
+  },
+  {
+   "id": "tisch-bauernhof",
+   "titel": "Drachen · tisch-bauernhof",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A small farm yard diorama with barn, fence, haystack and a pond."
+  },
+  {
+   "id": "tisch-wald",
+   "titel": "Drachen · tisch-wald",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A forest clearing diorama with fir trees, mushrooms and a fallen log."
+  },
+  {
+   "id": "tisch-meer",
+   "titel": "Drachen · tisch-meer",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A small sea cove diorama with a wooden pier, a sailboat and a lighthouse."
+  },
+  {
+   "id": "tisch-arena",
+   "titel": "Drachen · tisch-arena",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A round stone arena with seating steps and a sandy floor."
+  },
+  {
+   "id": "schubkarre",
+   "titel": "Garten · schubkarre",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A wooden wheelbarrow with a single wheel filled with soil and a turnip."
+  },
+  {
+   "id": "vogelscheuche",
+   "titel": "Garten · vogelscheuche",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A scarecrow on a wooden pole with a straw hat and patched clothes."
+  },
+  {
+   "id": "giesskanne",
+   "titel": "Garten · giesskanne",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A big watering can made of green metal with a long spout."
+  },
+  {
+   "id": "zaun",
+   "titel": "Garten · zaun",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A short section of wooden fence with three posts and crossbars."
+  },
+  {
+   "id": "flueterwald-laterne",
+   "titel": "Waldlicht · flueterwald-laterne",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A tall iron lantern on a post with a warm glowing lamp."
+  },
+  {
+   "id": "schatztruhe",
+   "titel": "Schatz · schatztruhe",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A wooden treasure chest with iron bands and an open lid showing gold coins."
+  },
+  {
+   "id": "ruderboot",
+   "titel": "Schatz · ruderboot",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A small wooden rowing boat with two oars, resting on a patch of water."
+  },
+  {
+   "id": "spinnrad",
+   "titel": "Schatz · spinnrad",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A wooden spinning wheel with a large wheel and a small spindle."
+  },
+  {
+   "id": "kanone",
+   "titel": "Schatz · kanone",
+   "stil": "Low-poly diorama render of a single small building or object, flat-shaded faceless polygons, simple geometric shapes, saturated child-friendly colours, soft studio light, clean pale background, centred, complete, three-quarter view, no text, no lettering.",
+   "prompt": "A small cannon on a wooden carriage with two wheels and a pile of cannonballs."
+  }
+ ]
+}
