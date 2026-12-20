@@ -65,7 +65,7 @@ export default defineConfig({
         // des Märchenstammtischs (gut 30 MB) sind zu groß zum Vorab-Speichern: Sie kommen beim ersten Abspielen in einen eigenen Speicher.
         // Der Vorleser (#1444) liegt gar nicht erst im Bundle, sondern kommt vom Spieleserver (R2).
         // Ebenso werden Rapier (3D-Physik, ~2,3 MB WASM) und welt3d erst geladen, wenn der 3D- bzw. Welten-Modus läuft (#1455, #1612).
-        globIgnores: ['**/version.json', '**/snes/**', '**/quartett/bilder/**', '**/gross/**', '**/klaenge/musik/**', '**/klaenge/tiere/**', '**/klaenge/avatare/**', '**/klaenge/duck-rally/**', '**/klaenge/stammtisch/**', '**/physik3d-rapier-*.js', '**/rapier*.js', '**/welt3d-*.js', '**/fragenimport-*.js', '**/bub-emoji-bilder-*.woff2'],
+        globIgnores: ['**/version.json', '**/snes/**', '**/quartett/bilder/**', '**/gross/**', '**/klaenge/musik/**', '**/klaenge/tiere/**', '**/klaenge/avatare/**', '**/klaenge/duck-rally/**', '**/klaenge/stammtisch/**', '**/physik3d-rapier-*.js', '**/rapier*.js', '**/welt3d-*.js', '**/fragenimport-*.js', '**/vorleser-manifest-*.js', '**/bub-emoji-bilder-*.woff2'],
         navigateFallback: 'index.html',
         // Das Easter Egg (#596) liegt als eigene Seite unter snes/ und lädt erst beim Auslösen.
         // Die Spotify-Brücke von Plattenjahr (#759) ist eine eigene Seite mit eigener CSP und Rückleit-Adresse der Anmeldung.
