@@ -79,6 +79,11 @@ const MARTIN_ITEMS: FestItem[] = [
   { id: 'geteilt', name: 'Geteilte Martinsmutschel', emoji: '✴', hint: `Teile am 10. oder 11. November die Martinsmutschel mit dem Abt.` },
 ];
 
+const MUTSCHELTAG_ITEMS: FestItem[] = [
+  ...['Erste', 'Zweite', 'Dritte', 'Vierte', 'Fünfte', 'Sechste'].map((name, i): FestItem => ({ id: `zacke-${FEST_GUILDS[i]}`, name: `${name} Mutschelzacke`, emoji: '✴', hint: `Spiel am Mutscheltag eine Partie der Zunft ${FEST_GUILD_NAMES[FEST_GUILDS[i]!]}.` })),
+  { id: 'ganze', name: 'Die ganze Mutschel', emoji: '✴', hint: 'Finde alle sechs Zacken, dann gehört dir die ganze Mutschel.' },
+];
+
 export const DRAGON_THRESHOLDS = [1, 3, 6, 10, 15, 21] as const;
 const HERBST_ITEMS: FestItem[] = ['Drachenstab', 'Drachensegel', 'Drachenschwanz', 'Drachenschleifen', 'Drachenleine', 'Drachengriff'].map((name, i): FestItem => ({ id: `drache-${i + 1}`, name, emoji: '🪁', hint: `Spiel in diesem Fest ${DRAGON_THRESHOLDS[i]} Partien, jede frischt den Wind auf.` }));
 
@@ -131,6 +136,14 @@ export const FESTIVALS: Readonly<Record<FestId, Festival>> = {
     text: 'Vom 1. bis 11. November werden Laternen gebastelt: ein Teil je Zunft. Am 10. und 11. wird die Martinsmutschel geteilt, nach der Legende vom Mantel.',
     noun: 'Laternenteile',
     items: MARTIN_ITEMS,
+  },
+  mutscheltag: {
+    id: 'mutscheltag',
+    name: 'Mutscheltag',
+    emoji: '✴',
+    text: 'Am ersten Donnerstag nach Dreikönig würfeln die Reutlinger um Mutscheln. Vier Tage lang gibt es für jede Zunft eine Zacke, und mit allen sechs gehört dir die ganze Mutschel.',
+    noun: 'Mutschelzacken',
+    items: MUTSCHELTAG_ITEMS,
   },
   geburtstag: {
     id: 'geburtstag',

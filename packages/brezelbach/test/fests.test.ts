@@ -240,3 +240,24 @@ describe('Erntedank (#934)', () => {
     for (const n of HARVEST_NEEDS) expect(owned(buy(base(), 'a', n.building as never, n.count), n.building as never)).toBeGreaterThanOrEqual(n.count);
   });
 });
+
+describe('Mutscheltag (#2081)', () => {
+  it('läuft vom Donnerstag nach Dreikönig bis Sonntag, sonst nicht', () => {
+    // 2027: erster Donnerstag zwischen 7. und 13. Januar ist der 7.
+    expect(festDay('mutscheltag', new Date(at(2027, 1, 7)))).toBe(1);
+    expect(festDay('mutscheltag', new Date(at(2027, 1, 10)))).toBe(4);
+    expect(festDay('mutscheltag', new Date(at(2027, 1, 11)))).toBeNull();
+    expect(festDay('mutscheltag', new Date(at(2027, 1, 6)))).toBeNull();
+    // 2028: der 13. ist der Donnerstag.
+    expect(festDay('mutscheltag', new Date(at(2028, 1, 13)))).toBe(1);
+  });
+
+  it('je Zunft eine Zacke, mit allen sechs kommt die ganze Mutschel dazu', () => {
+    let s = base();
+    for (const guild of ['baker', 'miller', 'merchant', 'innkeeper', 'monastery']) s = festGame(s, 'a', guild, at(2027, 1, 7)).state;
+    expect(hasFestItem(s, 'mutscheltag', 6)).toBe(false);
+    const last = festGame(s, 'a', 'court', at(2027, 1, 8));
+    expect(last.found.map((f) => f.index)).toEqual([5, 6]);
+    expect(hasFestItem(last.state, 'mutscheltag', 6)).toBe(true);
+  });
+});
