@@ -1,0 +1,404 @@
+{
+  "beschreibung": "Mutschelland: Wahrzeichen und Gebäude von Reutlingen in fünf Stilen (Märchenbuch-Öl, kolorierter Kupferstich, Low-Poly-Diorama, Aquarell, Concept Art), je Gebäude fünf Varianten. Prompts aus dem Folien-Artefakt https://claude.ai/artifact/68qxHcgJUBjxrJbC6WmGPy; nur Stilprobe, nichts davon ist für die Veröffentlichung gedacht.",
+  "format": "3:2",
+  "ziel": "grafik-roh/mutschelland-wahrzeichen",
+  "groesse": [
+    1248,
+    832
+  ],
+  "qualitaet": 80,
+  "praefix": "mw-",
+  "freistellen": false,
+  "motive": [
+    {
+      "id": "achalm-maerchenbuch",
+      "titel": "Burg Achalm · maerchenbuch",
+      "stil": "Painterly storybook oil illustration in the style of an old-master fairy-tale book, warm baroque palette, visible brush strokes, soft golden daylight, rich deep colours, medieval kingdom mood.",
+      "prompt": "A narrow ridge castle on top of a steep cone-shaped forested hill, ring wall with a timber wall walk, a square keep tower, a long hall with a gabled roof, a gatehouse and small pointed conical tower roofs, light grey-beige limestone, dark timber, moss, a village far below in the Echaz valley and the Swabian Alb behind. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "marienkirche-maerchenbuch",
+      "titel": "Marienkirche · maerchenbuch",
+      "stil": "Painterly storybook oil illustration in the style of an old-master fairy-tale book, warm baroque palette, visible brush strokes, soft golden daylight, rich deep colours, medieval kingdom mood.",
+      "prompt": "A tall Gothic sandstone church in the middle of a medieval town, a seven-bay nave with flying buttresses, a choir with two flanking towers capped by red curved hoods, a 71 metre openwork west tower with a slender stone spire and a golden angel on top, ochre to light brown stone, dark weathered tower, half-timbered houses around it. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "tuebinger-tor-maerchenbuch",
+      "titel": "Tübinger Tor · maerchenbuch",
+      "stil": "Painterly storybook oil illustration in the style of an old-master fairy-tale book, warm baroque palette, visible brush strokes, soft golden daylight, rich deep colours, medieval kingdom mood.",
+      "prompt": "A tall square town gate tower with a pointed-arch passage and narrow arrow slits, ochre-yellow plaster with sandstone corner blocks, a slightly projecting half-timbered upper storey with dark brown beams, white infill and red shutters, a high hipped roof of dark red tiles with a small bell turret and a green copper spire, attached to the town wall, dense half-timbered houses beside it. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "kesselturm-maerchenbuch",
+      "titel": "Kesselturm und Zwingerturm · maerchenbuch",
+      "stil": "Painterly storybook oil illustration in the style of an old-master fairy-tale book, warm baroque palette, visible brush strokes, soft golden daylight, rich deep colours, medieval kingdom mood.",
+      "prompt": "A square rubble-stone town wall tower with a tall pyramid roof and a ball finial, narrow slit windows, ochre and grey stone, in front of it a low round tower with a red cone roof and a lower outer wall, a dry moat, red beaver-tail roof tiles, meadows beyond the wall. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "gartentor-maerchenbuch",
+      "titel": "Gartentor · maerchenbuch",
+      "stil": "Painterly storybook oil illustration in the style of an old-master fairy-tale book, warm baroque palette, visible brush strokes, soft golden daylight, rich deep colours, medieval kingdom mood.",
+      "prompt": "A medieval town gate: a stone tower with a half-timbered upper storey under a pointed tent roof, a single arched passage, rough ochre-grey stone, timber beams, attached to the town wall, cobbled lane. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "nikolaikirche-maerchenbuch",
+      "titel": "Nikolaikirche · maerchenbuch",
+      "stil": "Painterly storybook oil illustration in the style of an old-master fairy-tale book, warm baroque palette, visible brush strokes, soft golden daylight, rich deep colours, medieval kingdom mood.",
+      "prompt": "A long single-nave late-Gothic church with a narrower choir, a tall steep west gable of warm sandstone with a large traceried pointed window and a pointed-arch portal with dark wooden doors, cream-yellow plastered nave walls, three tall pointed choir windows, a steep rust-brown tiled gable roof, no tower, a small paved churchyard. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "koenigsbronner-hof-maerchenbuch",
+      "titel": "Königsbronner Hof · maerchenbuch",
+      "stil": "Painterly storybook oil illustration in the style of an old-master fairy-tale book, warm baroque palette, visible brush strokes, soft golden daylight, rich deep colours, medieval kingdom mood.",
+      "prompt": "A tall three-storey town house with the gable facing the street, a ground floor of grey-brown rubble stone with sandstone window frames and a pointed-arch gate, two half-timbered upper storeys with dark brown beams, cream-yellow infill and red-brown shutters, a steep roof of red-brown tiles with sleeping dormers, a walled courtyard with a garden and ivy on the wall. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "spitalhof-maerchenbuch",
+      "titel": "Spitalhof · maerchenbuch",
+      "stil": "Painterly storybook oil illustration in the style of an old-master fairy-tale book, warm baroque palette, visible brush strokes, soft golden daylight, rich deep colours, medieval kingdom mood.",
+      "prompt": "An L-shaped hospital courtyard building, stone base with sandstone window frames, reddish-brown half-timbered upper floors with white infill and diagonal cross braces, white sash windows, a tall red tiled roof with small dormers, a large round-arched dark wooden gate, beside it a stone gatehouse with a white-and-grey half-timbered clock tower, a market square in front. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "stadtmauerhaeuser-maerchenbuch",
+      "titel": "Stadtmauerhäuser · maerchenbuch",
+      "stil": "Painterly storybook oil illustration in the style of an old-master fairy-tale book, warm baroque palette, visible brush strokes, soft golden daylight, rich deep colours, medieval kingdom mood.",
+      "prompt": "A narrow cobbled lane along a high old rubble-stone town wall, a row of round arches on stone corbels under a timber upper storey, grey-black and ochre stone, ivy climbing the wall, a wooden door in a sandstone frame, small timber sheds with tiled roofs on top of the wall, red shutters, flower pots. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "lapidarium-maerchenbuch",
+      "titel": "Kapelle am Mauerrand · maerchenbuch",
+      "stil": "Painterly storybook oil illustration in the style of an old-master fairy-tale book, warm baroque palette, visible brush strokes, soft golden daylight, rich deep colours, medieval kingdom mood.",
+      "prompt": "A low rubble-stone building against the town wall with two pointed-arch sandstone portals and dark louvred wooden doors, a small chapel choir annex with a tracery window, a red beaver-tail tiled gable roof, ivy along the wall, cobbled lane. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "keltisch-maerchenbuch",
+      "titel": "Keltische Höhensiedlung Achalm · maerchenbuch",
+      "stil": "Painterly storybook oil illustration in the style of an old-master fairy-tale book, warm baroque palette, visible brush strokes, soft golden daylight, rich deep colours, medieval kingdom mood.",
+      "prompt": "A Celtic hilltop settlement on a bare mountain summit, round post-and-wattle houses with thatched cone roofs behind a timber-and-earth rampart with a wooden palisade, farm terraces on the slope, forest around, Iron Age. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "roemisch-maerchenbuch",
+      "titel": "Römischer Gutshof · maerchenbuch",
+      "stil": "Painterly storybook oil illustration in the style of an old-master fairy-tale book, warm baroque palette, visible brush strokes, soft golden daylight, rich deep colours, medieval kingdom mood.",
+      "prompt": "A Roman villa rustica in the Echaz valley, a long main house with a columned porch, stone base, timber-framed upper part and a red clay tile roof, outbuildings, a surrounding yard wall, fields and a gravel road. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "alemannisch-maerchenbuch",
+      "titel": "Alemannischer Weiler · maerchenbuch",
+      "stil": "Painterly storybook oil illustration in the style of an old-master fairy-tale book, warm baroque palette, visible brush strokes, soft golden daylight, rich deep colours, medieval kingdom mood.",
+      "prompt": "An early-medieval Alemannic hamlet on a gravel terrace beside a river, post-built timber houses with oak walls and thatched roofs, half-sunken pit houses, wattle fences, kitchen gardens, a few cows. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "achalm-kupferstich",
+      "titel": "Burg Achalm · kupferstich",
+      "stil": "Hand-coloured 18th-century copper engraving, fine cross-hatching in sepia ink with a delicate watercolour wash in muted red, green and blue, aged cream paper, antique town-view print.",
+      "prompt": "A narrow ridge castle on top of a steep cone-shaped forested hill, ring wall with a timber wall walk, a square keep tower, a long hall with a gabled roof, a gatehouse and small pointed conical tower roofs, light grey-beige limestone, dark timber, moss, a village far below in the Echaz valley and the Swabian Alb behind. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "marienkirche-kupferstich",
+      "titel": "Marienkirche · kupferstich",
+      "stil": "Hand-coloured 18th-century copper engraving, fine cross-hatching in sepia ink with a delicate watercolour wash in muted red, green and blue, aged cream paper, antique town-view print.",
+      "prompt": "A tall Gothic sandstone church in the middle of a medieval town, a seven-bay nave with flying buttresses, a choir with two flanking towers capped by red curved hoods, a 71 metre openwork west tower with a slender stone spire and a golden angel on top, ochre to light brown stone, dark weathered tower, half-timbered houses around it. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "tuebinger-tor-kupferstich",
+      "titel": "Tübinger Tor · kupferstich",
+      "stil": "Hand-coloured 18th-century copper engraving, fine cross-hatching in sepia ink with a delicate watercolour wash in muted red, green and blue, aged cream paper, antique town-view print.",
+      "prompt": "A tall square town gate tower with a pointed-arch passage and narrow arrow slits, ochre-yellow plaster with sandstone corner blocks, a slightly projecting half-timbered upper storey with dark brown beams, white infill and red shutters, a high hipped roof of dark red tiles with a small bell turret and a green copper spire, attached to the town wall, dense half-timbered houses beside it. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "kesselturm-kupferstich",
+      "titel": "Kesselturm und Zwingerturm · kupferstich",
+      "stil": "Hand-coloured 18th-century copper engraving, fine cross-hatching in sepia ink with a delicate watercolour wash in muted red, green and blue, aged cream paper, antique town-view print.",
+      "prompt": "A square rubble-stone town wall tower with a tall pyramid roof and a ball finial, narrow slit windows, ochre and grey stone, in front of it a low round tower with a red cone roof and a lower outer wall, a dry moat, red beaver-tail roof tiles, meadows beyond the wall. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "gartentor-kupferstich",
+      "titel": "Gartentor · kupferstich",
+      "stil": "Hand-coloured 18th-century copper engraving, fine cross-hatching in sepia ink with a delicate watercolour wash in muted red, green and blue, aged cream paper, antique town-view print.",
+      "prompt": "A medieval town gate: a stone tower with a half-timbered upper storey under a pointed tent roof, a single arched passage, rough ochre-grey stone, timber beams, attached to the town wall, cobbled lane. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "nikolaikirche-kupferstich",
+      "titel": "Nikolaikirche · kupferstich",
+      "stil": "Hand-coloured 18th-century copper engraving, fine cross-hatching in sepia ink with a delicate watercolour wash in muted red, green and blue, aged cream paper, antique town-view print.",
+      "prompt": "A long single-nave late-Gothic church with a narrower choir, a tall steep west gable of warm sandstone with a large traceried pointed window and a pointed-arch portal with dark wooden doors, cream-yellow plastered nave walls, three tall pointed choir windows, a steep rust-brown tiled gable roof, no tower, a small paved churchyard. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "koenigsbronner-hof-kupferstich",
+      "titel": "Königsbronner Hof · kupferstich",
+      "stil": "Hand-coloured 18th-century copper engraving, fine cross-hatching in sepia ink with a delicate watercolour wash in muted red, green and blue, aged cream paper, antique town-view print.",
+      "prompt": "A tall three-storey town house with the gable facing the street, a ground floor of grey-brown rubble stone with sandstone window frames and a pointed-arch gate, two half-timbered upper storeys with dark brown beams, cream-yellow infill and red-brown shutters, a steep roof of red-brown tiles with sleeping dormers, a walled courtyard with a garden and ivy on the wall. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "spitalhof-kupferstich",
+      "titel": "Spitalhof · kupferstich",
+      "stil": "Hand-coloured 18th-century copper engraving, fine cross-hatching in sepia ink with a delicate watercolour wash in muted red, green and blue, aged cream paper, antique town-view print.",
+      "prompt": "An L-shaped hospital courtyard building, stone base with sandstone window frames, reddish-brown half-timbered upper floors with white infill and diagonal cross braces, white sash windows, a tall red tiled roof with small dormers, a large round-arched dark wooden gate, beside it a stone gatehouse with a white-and-grey half-timbered clock tower, a market square in front. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "stadtmauerhaeuser-kupferstich",
+      "titel": "Stadtmauerhäuser · kupferstich",
+      "stil": "Hand-coloured 18th-century copper engraving, fine cross-hatching in sepia ink with a delicate watercolour wash in muted red, green and blue, aged cream paper, antique town-view print.",
+      "prompt": "A narrow cobbled lane along a high old rubble-stone town wall, a row of round arches on stone corbels under a timber upper storey, grey-black and ochre stone, ivy climbing the wall, a wooden door in a sandstone frame, small timber sheds with tiled roofs on top of the wall, red shutters, flower pots. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "lapidarium-kupferstich",
+      "titel": "Kapelle am Mauerrand · kupferstich",
+      "stil": "Hand-coloured 18th-century copper engraving, fine cross-hatching in sepia ink with a delicate watercolour wash in muted red, green and blue, aged cream paper, antique town-view print.",
+      "prompt": "A low rubble-stone building against the town wall with two pointed-arch sandstone portals and dark louvred wooden doors, a small chapel choir annex with a tracery window, a red beaver-tail tiled gable roof, ivy along the wall, cobbled lane. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "keltisch-kupferstich",
+      "titel": "Keltische Höhensiedlung Achalm · kupferstich",
+      "stil": "Hand-coloured 18th-century copper engraving, fine cross-hatching in sepia ink with a delicate watercolour wash in muted red, green and blue, aged cream paper, antique town-view print.",
+      "prompt": "A Celtic hilltop settlement on a bare mountain summit, round post-and-wattle houses with thatched cone roofs behind a timber-and-earth rampart with a wooden palisade, farm terraces on the slope, forest around, Iron Age. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "roemisch-kupferstich",
+      "titel": "Römischer Gutshof · kupferstich",
+      "stil": "Hand-coloured 18th-century copper engraving, fine cross-hatching in sepia ink with a delicate watercolour wash in muted red, green and blue, aged cream paper, antique town-view print.",
+      "prompt": "A Roman villa rustica in the Echaz valley, a long main house with a columned porch, stone base, timber-framed upper part and a red clay tile roof, outbuildings, a surrounding yard wall, fields and a gravel road. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "alemannisch-kupferstich",
+      "titel": "Alemannischer Weiler · kupferstich",
+      "stil": "Hand-coloured 18th-century copper engraving, fine cross-hatching in sepia ink with a delicate watercolour wash in muted red, green and blue, aged cream paper, antique town-view print.",
+      "prompt": "An early-medieval Alemannic hamlet on a gravel terrace beside a river, post-built timber houses with oak walls and thatched roofs, half-sunken pit houses, wattle fences, kitchen gardens, a few cows. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "achalm-lowpoly",
+      "titel": "Burg Achalm · lowpoly",
+      "stil": "Isometric low-poly 3D diorama for a video game, chunky simple faceted shapes, flat clean colours, soft ambient shading, tilt-shift miniature standing on a small floating grass base, bright cheerful daylight.",
+      "prompt": "A narrow ridge castle on top of a steep cone-shaped forested hill, ring wall with a timber wall walk, a square keep tower, a long hall with a gabled roof, a gatehouse and small pointed conical tower roofs, light grey-beige limestone, dark timber, moss, a village far below in the Echaz valley and the Swabian Alb behind. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "marienkirche-lowpoly",
+      "titel": "Marienkirche · lowpoly",
+      "stil": "Isometric low-poly 3D diorama for a video game, chunky simple faceted shapes, flat clean colours, soft ambient shading, tilt-shift miniature standing on a small floating grass base, bright cheerful daylight.",
+      "prompt": "A tall Gothic sandstone church in the middle of a medieval town, a seven-bay nave with flying buttresses, a choir with two flanking towers capped by red curved hoods, a 71 metre openwork west tower with a slender stone spire and a golden angel on top, ochre to light brown stone, dark weathered tower, half-timbered houses around it. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "tuebinger-tor-lowpoly",
+      "titel": "Tübinger Tor · lowpoly",
+      "stil": "Isometric low-poly 3D diorama for a video game, chunky simple faceted shapes, flat clean colours, soft ambient shading, tilt-shift miniature standing on a small floating grass base, bright cheerful daylight.",
+      "prompt": "A tall square town gate tower with a pointed-arch passage and narrow arrow slits, ochre-yellow plaster with sandstone corner blocks, a slightly projecting half-timbered upper storey with dark brown beams, white infill and red shutters, a high hipped roof of dark red tiles with a small bell turret and a green copper spire, attached to the town wall, dense half-timbered houses beside it. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "kesselturm-lowpoly",
+      "titel": "Kesselturm und Zwingerturm · lowpoly",
+      "stil": "Isometric low-poly 3D diorama for a video game, chunky simple faceted shapes, flat clean colours, soft ambient shading, tilt-shift miniature standing on a small floating grass base, bright cheerful daylight.",
+      "prompt": "A square rubble-stone town wall tower with a tall pyramid roof and a ball finial, narrow slit windows, ochre and grey stone, in front of it a low round tower with a red cone roof and a lower outer wall, a dry moat, red beaver-tail roof tiles, meadows beyond the wall. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "gartentor-lowpoly",
+      "titel": "Gartentor · lowpoly",
+      "stil": "Isometric low-poly 3D diorama for a video game, chunky simple faceted shapes, flat clean colours, soft ambient shading, tilt-shift miniature standing on a small floating grass base, bright cheerful daylight.",
+      "prompt": "A medieval town gate: a stone tower with a half-timbered upper storey under a pointed tent roof, a single arched passage, rough ochre-grey stone, timber beams, attached to the town wall, cobbled lane. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "nikolaikirche-lowpoly",
+      "titel": "Nikolaikirche · lowpoly",
+      "stil": "Isometric low-poly 3D diorama for a video game, chunky simple faceted shapes, flat clean colours, soft ambient shading, tilt-shift miniature standing on a small floating grass base, bright cheerful daylight.",
+      "prompt": "A long single-nave late-Gothic church with a narrower choir, a tall steep west gable of warm sandstone with a large traceried pointed window and a pointed-arch portal with dark wooden doors, cream-yellow plastered nave walls, three tall pointed choir windows, a steep rust-brown tiled gable roof, no tower, a small paved churchyard. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "koenigsbronner-hof-lowpoly",
+      "titel": "Königsbronner Hof · lowpoly",
+      "stil": "Isometric low-poly 3D diorama for a video game, chunky simple faceted shapes, flat clean colours, soft ambient shading, tilt-shift miniature standing on a small floating grass base, bright cheerful daylight.",
+      "prompt": "A tall three-storey town house with the gable facing the street, a ground floor of grey-brown rubble stone with sandstone window frames and a pointed-arch gate, two half-timbered upper storeys with dark brown beams, cream-yellow infill and red-brown shutters, a steep roof of red-brown tiles with sleeping dormers, a walled courtyard with a garden and ivy on the wall. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "spitalhof-lowpoly",
+      "titel": "Spitalhof · lowpoly",
+      "stil": "Isometric low-poly 3D diorama for a video game, chunky simple faceted shapes, flat clean colours, soft ambient shading, tilt-shift miniature standing on a small floating grass base, bright cheerful daylight.",
+      "prompt": "An L-shaped hospital courtyard building, stone base with sandstone window frames, reddish-brown half-timbered upper floors with white infill and diagonal cross braces, white sash windows, a tall red tiled roof with small dormers, a large round-arched dark wooden gate, beside it a stone gatehouse with a white-and-grey half-timbered clock tower, a market square in front. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "stadtmauerhaeuser-lowpoly",
+      "titel": "Stadtmauerhäuser · lowpoly",
+      "stil": "Isometric low-poly 3D diorama for a video game, chunky simple faceted shapes, flat clean colours, soft ambient shading, tilt-shift miniature standing on a small floating grass base, bright cheerful daylight.",
+      "prompt": "A narrow cobbled lane along a high old rubble-stone town wall, a row of round arches on stone corbels under a timber upper storey, grey-black and ochre stone, ivy climbing the wall, a wooden door in a sandstone frame, small timber sheds with tiled roofs on top of the wall, red shutters, flower pots. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "lapidarium-lowpoly",
+      "titel": "Kapelle am Mauerrand · lowpoly",
+      "stil": "Isometric low-poly 3D diorama for a video game, chunky simple faceted shapes, flat clean colours, soft ambient shading, tilt-shift miniature standing on a small floating grass base, bright cheerful daylight.",
+      "prompt": "A low rubble-stone building against the town wall with two pointed-arch sandstone portals and dark louvred wooden doors, a small chapel choir annex with a tracery window, a red beaver-tail tiled gable roof, ivy along the wall, cobbled lane. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "keltisch-lowpoly",
+      "titel": "Keltische Höhensiedlung Achalm · lowpoly",
+      "stil": "Isometric low-poly 3D diorama for a video game, chunky simple faceted shapes, flat clean colours, soft ambient shading, tilt-shift miniature standing on a small floating grass base, bright cheerful daylight.",
+      "prompt": "A Celtic hilltop settlement on a bare mountain summit, round post-and-wattle houses with thatched cone roofs behind a timber-and-earth rampart with a wooden palisade, farm terraces on the slope, forest around, Iron Age. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "roemisch-lowpoly",
+      "titel": "Römischer Gutshof · lowpoly",
+      "stil": "Isometric low-poly 3D diorama for a video game, chunky simple faceted shapes, flat clean colours, soft ambient shading, tilt-shift miniature standing on a small floating grass base, bright cheerful daylight.",
+      "prompt": "A Roman villa rustica in the Echaz valley, a long main house with a columned porch, stone base, timber-framed upper part and a red clay tile roof, outbuildings, a surrounding yard wall, fields and a gravel road. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "alemannisch-lowpoly",
+      "titel": "Alemannischer Weiler · lowpoly",
+      "stil": "Isometric low-poly 3D diorama for a video game, chunky simple faceted shapes, flat clean colours, soft ambient shading, tilt-shift miniature standing on a small floating grass base, bright cheerful daylight.",
+      "prompt": "An early-medieval Alemannic hamlet on a gravel terrace beside a river, post-built timber houses with oak walls and thatched roofs, half-sunken pit houses, wattle fences, kitchen gardens, a few cows. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "achalm-aquarell",
+      "titel": "Burg Achalm · aquarell",
+      "stil": "Loose travel-sketchbook watercolour with fine ink outlines and light pencil lines, soft transparent washes on white paper, airy and fresh, generous white margins.",
+      "prompt": "A narrow ridge castle on top of a steep cone-shaped forested hill, ring wall with a timber wall walk, a square keep tower, a long hall with a gabled roof, a gatehouse and small pointed conical tower roofs, light grey-beige limestone, dark timber, moss, a village far below in the Echaz valley and the Swabian Alb behind. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "marienkirche-aquarell",
+      "titel": "Marienkirche · aquarell",
+      "stil": "Loose travel-sketchbook watercolour with fine ink outlines and light pencil lines, soft transparent washes on white paper, airy and fresh, generous white margins.",
+      "prompt": "A tall Gothic sandstone church in the middle of a medieval town, a seven-bay nave with flying buttresses, a choir with two flanking towers capped by red curved hoods, a 71 metre openwork west tower with a slender stone spire and a golden angel on top, ochre to light brown stone, dark weathered tower, half-timbered houses around it. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "tuebinger-tor-aquarell",
+      "titel": "Tübinger Tor · aquarell",
+      "stil": "Loose travel-sketchbook watercolour with fine ink outlines and light pencil lines, soft transparent washes on white paper, airy and fresh, generous white margins.",
+      "prompt": "A tall square town gate tower with a pointed-arch passage and narrow arrow slits, ochre-yellow plaster with sandstone corner blocks, a slightly projecting half-timbered upper storey with dark brown beams, white infill and red shutters, a high hipped roof of dark red tiles with a small bell turret and a green copper spire, attached to the town wall, dense half-timbered houses beside it. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "kesselturm-aquarell",
+      "titel": "Kesselturm und Zwingerturm · aquarell",
+      "stil": "Loose travel-sketchbook watercolour with fine ink outlines and light pencil lines, soft transparent washes on white paper, airy and fresh, generous white margins.",
+      "prompt": "A square rubble-stone town wall tower with a tall pyramid roof and a ball finial, narrow slit windows, ochre and grey stone, in front of it a low round tower with a red cone roof and a lower outer wall, a dry moat, red beaver-tail roof tiles, meadows beyond the wall. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "gartentor-aquarell",
+      "titel": "Gartentor · aquarell",
+      "stil": "Loose travel-sketchbook watercolour with fine ink outlines and light pencil lines, soft transparent washes on white paper, airy and fresh, generous white margins.",
+      "prompt": "A medieval town gate: a stone tower with a half-timbered upper storey under a pointed tent roof, a single arched passage, rough ochre-grey stone, timber beams, attached to the town wall, cobbled lane. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "nikolaikirche-aquarell",
+      "titel": "Nikolaikirche · aquarell",
+      "stil": "Loose travel-sketchbook watercolour with fine ink outlines and light pencil lines, soft transparent washes on white paper, airy and fresh, generous white margins.",
+      "prompt": "A long single-nave late-Gothic church with a narrower choir, a tall steep west gable of warm sandstone with a large traceried pointed window and a pointed-arch portal with dark wooden doors, cream-yellow plastered nave walls, three tall pointed choir windows, a steep rust-brown tiled gable roof, no tower, a small paved churchyard. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "koenigsbronner-hof-aquarell",
+      "titel": "Königsbronner Hof · aquarell",
+      "stil": "Loose travel-sketchbook watercolour with fine ink outlines and light pencil lines, soft transparent washes on white paper, airy and fresh, generous white margins.",
+      "prompt": "A tall three-storey town house with the gable facing the street, a ground floor of grey-brown rubble stone with sandstone window frames and a pointed-arch gate, two half-timbered upper storeys with dark brown beams, cream-yellow infill and red-brown shutters, a steep roof of red-brown tiles with sleeping dormers, a walled courtyard with a garden and ivy on the wall. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "spitalhof-aquarell",
+      "titel": "Spitalhof · aquarell",
+      "stil": "Loose travel-sketchbook watercolour with fine ink outlines and light pencil lines, soft transparent washes on white paper, airy and fresh, generous white margins.",
+      "prompt": "An L-shaped hospital courtyard building, stone base with sandstone window frames, reddish-brown half-timbered upper floors with white infill and diagonal cross braces, white sash windows, a tall red tiled roof with small dormers, a large round-arched dark wooden gate, beside it a stone gatehouse with a white-and-grey half-timbered clock tower, a market square in front. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "stadtmauerhaeuser-aquarell",
+      "titel": "Stadtmauerhäuser · aquarell",
+      "stil": "Loose travel-sketchbook watercolour with fine ink outlines and light pencil lines, soft transparent washes on white paper, airy and fresh, generous white margins.",
+      "prompt": "A narrow cobbled lane along a high old rubble-stone town wall, a row of round arches on stone corbels under a timber upper storey, grey-black and ochre stone, ivy climbing the wall, a wooden door in a sandstone frame, small timber sheds with tiled roofs on top of the wall, red shutters, flower pots. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "lapidarium-aquarell",
+      "titel": "Kapelle am Mauerrand · aquarell",
+      "stil": "Loose travel-sketchbook watercolour with fine ink outlines and light pencil lines, soft transparent washes on white paper, airy and fresh, generous white margins.",
+      "prompt": "A low rubble-stone building against the town wall with two pointed-arch sandstone portals and dark louvred wooden doors, a small chapel choir annex with a tracery window, a red beaver-tail tiled gable roof, ivy along the wall, cobbled lane. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "keltisch-aquarell",
+      "titel": "Keltische Höhensiedlung Achalm · aquarell",
+      "stil": "Loose travel-sketchbook watercolour with fine ink outlines and light pencil lines, soft transparent washes on white paper, airy and fresh, generous white margins.",
+      "prompt": "A Celtic hilltop settlement on a bare mountain summit, round post-and-wattle houses with thatched cone roofs behind a timber-and-earth rampart with a wooden palisade, farm terraces on the slope, forest around, Iron Age. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "roemisch-aquarell",
+      "titel": "Römischer Gutshof · aquarell",
+      "stil": "Loose travel-sketchbook watercolour with fine ink outlines and light pencil lines, soft transparent washes on white paper, airy and fresh, generous white margins.",
+      "prompt": "A Roman villa rustica in the Echaz valley, a long main house with a columned porch, stone base, timber-framed upper part and a red clay tile roof, outbuildings, a surrounding yard wall, fields and a gravel road. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "alemannisch-aquarell",
+      "titel": "Alemannischer Weiler · aquarell",
+      "stil": "Loose travel-sketchbook watercolour with fine ink outlines and light pencil lines, soft transparent washes on white paper, airy and fresh, generous white margins.",
+      "prompt": "An early-medieval Alemannic hamlet on a gravel terrace beside a river, post-built timber houses with oak walls and thatched roofs, half-sunken pit houses, wattle fences, kitchen gardens, a few cows. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "achalm-concept",
+      "titel": "Burg Achalm · concept",
+      "stil": "Cinematic matte-painting concept art of a historically grounded medieval scene, realistic stone, timber and tile materials, atmospheric volumetric light, high detail, dramatic sky, game level environment art.",
+      "prompt": "A narrow ridge castle on top of a steep cone-shaped forested hill, ring wall with a timber wall walk, a square keep tower, a long hall with a gabled roof, a gatehouse and small pointed conical tower roofs, light grey-beige limestone, dark timber, moss, a village far below in the Echaz valley and the Swabian Alb behind. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "marienkirche-concept",
+      "titel": "Marienkirche · concept",
+      "stil": "Cinematic matte-painting concept art of a historically grounded medieval scene, realistic stone, timber and tile materials, atmospheric volumetric light, high detail, dramatic sky, game level environment art.",
+      "prompt": "A tall Gothic sandstone church in the middle of a medieval town, a seven-bay nave with flying buttresses, a choir with two flanking towers capped by red curved hoods, a 71 metre openwork west tower with a slender stone spire and a golden angel on top, ochre to light brown stone, dark weathered tower, half-timbered houses around it. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "tuebinger-tor-concept",
+      "titel": "Tübinger Tor · concept",
+      "stil": "Cinematic matte-painting concept art of a historically grounded medieval scene, realistic stone, timber and tile materials, atmospheric volumetric light, high detail, dramatic sky, game level environment art.",
+      "prompt": "A tall square town gate tower with a pointed-arch passage and narrow arrow slits, ochre-yellow plaster with sandstone corner blocks, a slightly projecting half-timbered upper storey with dark brown beams, white infill and red shutters, a high hipped roof of dark red tiles with a small bell turret and a green copper spire, attached to the town wall, dense half-timbered houses beside it. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "kesselturm-concept",
+      "titel": "Kesselturm und Zwingerturm · concept",
+      "stil": "Cinematic matte-painting concept art of a historically grounded medieval scene, realistic stone, timber and tile materials, atmospheric volumetric light, high detail, dramatic sky, game level environment art.",
+      "prompt": "A square rubble-stone town wall tower with a tall pyramid roof and a ball finial, narrow slit windows, ochre and grey stone, in front of it a low round tower with a red cone roof and a lower outer wall, a dry moat, red beaver-tail roof tiles, meadows beyond the wall. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "gartentor-concept",
+      "titel": "Gartentor · concept",
+      "stil": "Cinematic matte-painting concept art of a historically grounded medieval scene, realistic stone, timber and tile materials, atmospheric volumetric light, high detail, dramatic sky, game level environment art.",
+      "prompt": "A medieval town gate: a stone tower with a half-timbered upper storey under a pointed tent roof, a single arched passage, rough ochre-grey stone, timber beams, attached to the town wall, cobbled lane. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "nikolaikirche-concept",
+      "titel": "Nikolaikirche · concept",
+      "stil": "Cinematic matte-painting concept art of a historically grounded medieval scene, realistic stone, timber and tile materials, atmospheric volumetric light, high detail, dramatic sky, game level environment art.",
+      "prompt": "A long single-nave late-Gothic church with a narrower choir, a tall steep west gable of warm sandstone with a large traceried pointed window and a pointed-arch portal with dark wooden doors, cream-yellow plastered nave walls, three tall pointed choir windows, a steep rust-brown tiled gable roof, no tower, a small paved churchyard. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "koenigsbronner-hof-concept",
+      "titel": "Königsbronner Hof · concept",
+      "stil": "Cinematic matte-painting concept art of a historically grounded medieval scene, realistic stone, timber and tile materials, atmospheric volumetric light, high detail, dramatic sky, game level environment art.",
+      "prompt": "A tall three-storey town house with the gable facing the street, a ground floor of grey-brown rubble stone with sandstone window frames and a pointed-arch gate, two half-timbered upper storeys with dark brown beams, cream-yellow infill and red-brown shutters, a steep roof of red-brown tiles with sleeping dormers, a walled courtyard with a garden and ivy on the wall. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "spitalhof-concept",
+      "titel": "Spitalhof · concept",
+      "stil": "Cinematic matte-painting concept art of a historically grounded medieval scene, realistic stone, timber and tile materials, atmospheric volumetric light, high detail, dramatic sky, game level environment art.",
+      "prompt": "An L-shaped hospital courtyard building, stone base with sandstone window frames, reddish-brown half-timbered upper floors with white infill and diagonal cross braces, white sash windows, a tall red tiled roof with small dormers, a large round-arched dark wooden gate, beside it a stone gatehouse with a white-and-grey half-timbered clock tower, a market square in front. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "stadtmauerhaeuser-concept",
+      "titel": "Stadtmauerhäuser · concept",
+      "stil": "Cinematic matte-painting concept art of a historically grounded medieval scene, realistic stone, timber and tile materials, atmospheric volumetric light, high detail, dramatic sky, game level environment art.",
+      "prompt": "A narrow cobbled lane along a high old rubble-stone town wall, a row of round arches on stone corbels under a timber upper storey, grey-black and ochre stone, ivy climbing the wall, a wooden door in a sandstone frame, small timber sheds with tiled roofs on top of the wall, red shutters, flower pots. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "lapidarium-concept",
+      "titel": "Kapelle am Mauerrand · concept",
+      "stil": "Cinematic matte-painting concept art of a historically grounded medieval scene, realistic stone, timber and tile materials, atmospheric volumetric light, high detail, dramatic sky, game level environment art.",
+      "prompt": "A low rubble-stone building against the town wall with two pointed-arch sandstone portals and dark louvred wooden doors, a small chapel choir annex with a tracery window, a red beaver-tail tiled gable roof, ivy along the wall, cobbled lane. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "keltisch-concept",
+      "titel": "Keltische Höhensiedlung Achalm · concept",
+      "stil": "Cinematic matte-painting concept art of a historically grounded medieval scene, realistic stone, timber and tile materials, atmospheric volumetric light, high detail, dramatic sky, game level environment art.",
+      "prompt": "A Celtic hilltop settlement on a bare mountain summit, round post-and-wattle houses with thatched cone roofs behind a timber-and-earth rampart with a wooden palisade, farm terraces on the slope, forest around, Iron Age. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "roemisch-concept",
+      "titel": "Römischer Gutshof · concept",
+      "stil": "Cinematic matte-painting concept art of a historically grounded medieval scene, realistic stone, timber and tile materials, atmospheric volumetric light, high detail, dramatic sky, game level environment art.",
+      "prompt": "A Roman villa rustica in the Echaz valley, a long main house with a columned porch, stone base, timber-framed upper part and a red clay tile roof, outbuildings, a surrounding yard wall, fields and a gravel road. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    },
+    {
+      "id": "alemannisch-concept",
+      "titel": "Alemannischer Weiler · concept",
+      "stil": "Cinematic matte-painting concept art of a historically grounded medieval scene, realistic stone, timber and tile materials, atmospheric volumetric light, high detail, dramatic sky, game level environment art.",
+      "prompt": "An early-medieval Alemannic hamlet on a gravel terrace beside a river, post-built timber houses with oak walls and thatched roofs, half-sunken pit houses, wattle fences, kitchen gardens, a few cows. The whole building is shown complete and centred, viewed from a three-quarter angle."
+    }
+  ]
+}
