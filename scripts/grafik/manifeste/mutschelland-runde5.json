@@ -1,0 +1,87 @@
+{
+  "beschreibung": "#2081 Runde 5: Tübinger Tor, Achalm-Turm, Burg Achalm; je 4 Prompts x 5 Seeds. Nur Auswahlbilder.",
+  "stil": "Painterly storybook illustration of a single building, seen from the front, warm daylight from the upper left, rich warm colours with soft highlights, the building centred and floating fully inside the image with wide margin around it, a strong calm silhouette. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen.",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/mutschel",
+  "groesse": [
+    512,
+    512
+  ],
+  "qualitaet": 82,
+  "freistellen": true,
+  "motive": [
+    {
+      "id": "tor-p1",
+      "titel": "Tübinger Tor, Prompt 1",
+      "prompt": "The Tübinger Tor of Reutlingen: a tall slim rectangular gate tower seen from the front and slightly from below. Walls of warm ochre-yellow plaster with grey stone corner blocks and narrow slit windows. At the bottom a pointed-arch stone portal with stepped arches, above it a stone gable with a round relief medallion and a cross. A round clock face on the wall. At the top an overhanging dark brown half-timbered storey with white panels and bands of small windows, crowned by a steep red tiled hip roof with a ball and a small spire.",
+      "format": "4:5"
+    },
+    {
+      "id": "tor-p2",
+      "titel": "Tübinger Tor, Prompt 2",
+      "prompt": "A tall narrow medieval town gate tower with ochre-yellow plastered walls and grey stone quoins, narrow arrow-slit windows, a pointed stepped-arch stone doorway at the base, a round clock on the wall, a dark brown half-timbered upper floor that juts out with white infill panels and window bands, and a steep red clay-tile pyramid roof topped with a golden ball and a tiny spike.",
+      "format": "4:5"
+    },
+    {
+      "id": "tor-p3",
+      "titel": "Tübinger Tor, Prompt 3",
+      "prompt": "Storybook illustration of a German half-timbered gate tower: slim square tower, lower part warm yellow-ochre plaster with grey corner stones, gothic pointed portal with layered arches, small stone gable with a round medallion and cross above it, a clock, upper floor of dark timber framing with white walls and rows of windows overhanging the plaster part, steep red roof with a ball finial.",
+      "format": "4:5"
+    },
+    {
+      "id": "tor-p4",
+      "titel": "Tübinger Tor, Prompt 4",
+      "prompt": "Front view from a low angle of the Reutlingen city gate tower: tall, slender, ochre plaster and grey stone corners, pointed arch entrance with stepped arch rings, round clock, projecting timber-framed top storey in dark brown and white, steep red tile roof with a round ball and small point on top, clean simple shapes, readable silhouette.",
+      "format": "4:5"
+    },
+    {
+      "id": "turm-p1",
+      "titel": "Achalm-Turm, Prompt 1",
+      "prompt": "The tower of Achalm castle near Reutlingen: a slim tall square tower built of rough honey-yellow and grey quarry stone, flat roof with a crenel gap, a small lantern and a flagpole on top, a pointed-arch door at the bottom, pairs of narrow gothic windows near the top, a low ruined wall piece beside it, standing on a pale limestone cliff edge with a few trees.",
+      "format": "4:5"
+    },
+    {
+      "id": "turm-p2",
+      "titel": "Achalm-Turm, Prompt 2",
+      "prompt": "A tall narrow square stone keep of rough-hewn honey-grey rubble stone, flat top with battlement gap, small lantern and flag pole, pointed arch doorway, narrow paired gothic windows high up, a short stub of old wall at its side, resting on a bright chalk-white rock ledge with green trees around.",
+      "format": "4:5"
+    },
+    {
+      "id": "turm-p3",
+      "titel": "Achalm-Turm, Prompt 3",
+      "prompt": "Storybook illustration of a single hilltop castle tower: high four-sided tower of irregular stone blocks in golden-yellow and grey, level roof with a notch in the parapet, little lantern turret with a flag on a mast, pointed arched entrance, twin gothic slit windows, low broken wall beside it, light limestone cliff with small trees below.",
+      "format": "4:5"
+    },
+    {
+      "id": "turm-p4",
+      "titel": "Achalm-Turm, Prompt 4",
+      "prompt": "Front view of a slender medieval watch tower on a cliff: coarse honey-coloured rubble masonry, pointed arch door, gothic window pairs under the flat crenellated roof, a tiny lantern and flagpole, a low wall remnant next to it, pale limestone rock with round green trees, clean simple shapes.",
+      "format": "4:5"
+    },
+    {
+      "id": "burg-p1",
+      "titel": "Burg Achalm, Prompt 1",
+      "prompt": "Burg Achalm in its original medieval form: a long narrow ridge castle on top of a steep conical wooded mountain, high ring walls, several houses with red gabled roofs inside the walls, round corner towers with pointed roofs, a square keep tower in the middle, a gatehouse at the path up the slope, the cone covered with dark green forest. Storybook illustration.",
+      "format": "1:1"
+    },
+    {
+      "id": "burg-p2",
+      "titel": "Burg Achalm, Prompt 2",
+      "prompt": "A medieval hilltop fortress crowning a round forested mountain cone: tall curtain walls following a long narrow ridge, a cluster of red-roofed gabled buildings within, round towers with conical roofs at the corners, a tall square bergfried, a gate house where the road climbs the slope, dense green woods on the hillside.",
+      "format": "1:1"
+    },
+    {
+      "id": "burg-p3",
+      "titel": "Burg Achalm, Prompt 3",
+      "prompt": "Bird's-eye storybook view of a long thin castle on a mountain peak: stone ring wall, many little houses with steep red roofs, four round corner towers with pointed caps, one square keep, a fortified gatehouse at the bottom of the ascent path, the conical hill covered in fir and beech forest.",
+      "format": "1:1"
+    },
+    {
+      "id": "burg-p4",
+      "titel": "Burg Achalm, Prompt 4",
+      "prompt": "Front view of a grand medieval castle on a steep wooded hill: elongated ridge-top fortress, high walls, red gable roofs peeking over them, round pointed-roof towers, square main tower, entrance gatehouse on the climbing road, forested cone-shaped mountain beneath, simple clear shapes, readable silhouette.",
+      "format": "1:1"
+    }
+  ],
+  "ohne": "text, letters, numbers, watermark, photo, alcohol, beer, wine, spirits, tobacco, smoking pipes, drugs"
+}

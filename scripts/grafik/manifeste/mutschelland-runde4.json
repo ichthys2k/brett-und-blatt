@@ -1,0 +1,46 @@
+{
+  "name": "mutschelland-runde4",
+  "beschreibung": "#2081 Runde 4: Neurenderung der Epochen 1, 4 und 8 mit einfacherem, flacherem Zeichenstil. Nur Auswahlbilder, nicht übernehmen.",
+  "stil": "Simple flat storybook drawing of a single small round emblem, seen straight from the front: bold clean dark outline, a few flat warm colours, very little shading, one clear simple symbol in the middle, centred and floating fully inside the image with wide margin, a strong calm silhouette that stays clear when shrunk to 64 pixels. Isolated on a completely flat, uniform, saturated chroma-key green background (#00B140), like a green screen.",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/mutschel",
+  "groesse": [
+    256,
+    256
+  ],
+  "qualitaet": 82,
+  "freistellen": true,
+  "motive": [
+    {
+      "id": "epoche-1",
+      "titel": "Burgsiedlung um 1030",
+      "prompt": "A round wooden-brown emblem with a single small grey stone castle with one tower on top of a green hill, seen from the front, only one building, simple shapes."
+    },
+    {
+      "id": "epoche-4",
+      "titel": "Zunftstadt 1343",
+      "prompt": "A round emblem showing two crossed craftsman's tools in the middle: a hammer and a pair of tongs crossed like an X, plain, nothing else."
+    },
+    {
+      "id": "epoche-8",
+      "titel": "Großstadt ab 1988",
+      "prompt": "A round emblem showing a single tall church tower with a pointed roof and a small golden weathervane on top, one grey tower only, plain blue background inside the emblem."
+    },
+    {
+      "id": "epoche-1-b",
+      "titel": "epoche-1 zweite Fassung",
+      "prompt": "A round emblem with a small castle on a hill drawn with thick dark lines: a short grey tower with a pointed red roof and a little flag on a round green mound, flat colours."
+    },
+    {
+      "id": "epoche-4-b",
+      "titel": "epoche-4 zweite Fassung",
+      "prompt": "A round emblem with a hammer and a pair of scissors crossed over a small round loaf of bread, thick dark outlines, flat colours, symmetrical."
+    },
+    {
+      "id": "epoche-8-b",
+      "titel": "epoche-8 zweite Fassung",
+      "prompt": "A round emblem with a slim church steeple in grey stone with a shiny golden rooster weathervane on the tip, thick dark outlines, flat colours, light blue sky behind."
+    }
+  ],
+  "ohne": "text, letters, numbers, watermark, photo, alcohol, beer, wine, spirits, tobacco, smoking pipes, drugs"
+}
