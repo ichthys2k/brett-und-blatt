@@ -76,7 +76,7 @@ const SOMMER_ITEMS: FestItem[] = [
 
 const MARTIN_ITEMS: FestItem[] = [
   ...['Laternengestell', 'Laternenpapier', 'Laternenbild', 'Laternenlicht', 'Laternenhenkel', 'Laternenstab'].map((name, i): FestItem => ({ id: `laterne-${FEST_GUILDS[i]}`, name, emoji: '🏮', hint: `Spiel in diesem Fest eine Partie der Zunft ${FEST_GUILD_NAMES[FEST_GUILDS[i]!]}.` })),
-  { id: 'geteilt', name: 'Geteilte Martinsmutschel', emoji: '🥨', hint: `Teile am 10. oder 11. November die Martinsmutschel mit dem Abt.` },
+  { id: 'geteilt', name: 'Geteilte Martinsmutschel', emoji: '✴', hint: `Teile am 10. oder 11. November die Martinsmutschel mit dem Abt.` },
 ];
 
 export const DRAGON_THRESHOLDS = [1, 3, 6, 10, 15, 21] as const;

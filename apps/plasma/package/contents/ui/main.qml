@@ -36,7 +36,7 @@ PlasmoidItem {
 
     readonly property string storeKey: "store-" + Plasmoid.id
 
-    toolTipMainText: view ? view.tooltipMain : "Brezelbach"
+    toolTipMainText: view ? view.tooltipMain : "Mutschelbach"
     toolTipSubText: view ? view.tooltipSub : ""
     Plasmoid.icon: Qt.resolvedUrl("../images/brezel.png")
     Plasmoid.status: PlasmaCore.Types.ActiveStatus
@@ -267,7 +267,7 @@ PlasmoidItem {
         Layout.minimumHeight: vertical ? row.implicitHeight : -1
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
         hoverEnabled: true
-        Accessible.name: root.view ? root.view.tooltipMain + ". " + root.view.tooltipSub : "Brezelbach"
+        Accessible.name: root.view ? root.view.tooltipMain + ". " + root.view.tooltipSub : "Mutschelbach"
         Accessible.role: Accessible.Button
         onClicked: function (mouse) {
             if (mouse.button === Qt.MiddleButton) root.openPage("/#/brezelbach");
@@ -332,7 +332,7 @@ PlasmoidItem {
                     spacing: 0
                     Kirigami.Heading {
                         level: 3
-                        text: root.view && root.view.mode === "ready" ? root.view.stock + " Brezeln" : "Brezelbach"
+                        text: root.view && root.view.mode === "ready" ? root.view.stock + " Mutscheln" : "Mutschelbach"
                     }
                     PlasmaComponents.Label {
                         text: root.view ? (root.view.mode === "ready" ? root.view.rate + " · " : "") + root.view.status : ""

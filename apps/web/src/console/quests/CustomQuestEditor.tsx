@@ -53,7 +53,7 @@ export function CustomQuestEditor({ initial, onSave, onCancel }: { initial: Cust
         />
         {quest.reward?.kind === 'stamp' && <KnsChoiceRow label={t('quests.custom.stamp')} value={quest.reward.name} choices={CUSTOM_STAMPS.map((name) => ({ value: name, label: `🔖 ${name}` }))} onChange={(name) => setQuest(withReward(quest, { kind: 'stamp', name }))} />}
         {quest.reward?.kind === 'backzeit' && (
-          <KnsChoiceRow label={t('quests.custom.minutes')} value={String(quest.reward.minutes)} choices={CUSTOM_BACKZEIT_CHOICES.map((m) => ({ value: String(m), label: `🥨 ${m} Min.` }))} onChange={(m) => setQuest(withReward(quest, { kind: 'backzeit', minutes: Number(m) }))} />
+          <KnsChoiceRow label={t('quests.custom.minutes')} value={String(quest.reward.minutes)} choices={CUSTOM_BACKZEIT_CHOICES.map((m) => ({ value: String(m), label: `✴ ${m} Min.` }))} onChange={(m) => setQuest(withReward(quest, { kind: 'backzeit', minutes: Number(m) }))} />
         )}
       </KnsSection>
       {scope && (

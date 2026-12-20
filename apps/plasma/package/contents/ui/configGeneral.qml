@@ -15,7 +15,7 @@ KCM.SimpleKCM {
             Kirigami.FormData.isSection: true
             Layout.maximumWidth: Kirigami.Units.gridUnit * 26
             wrapMode: Text.Wrap
-            text: "Öffne in Brett & Blatt die Brezelstube (spiele.lipponer.de › Brezelbach › ⚙ Einstellungen) und kopiere unter „Brezel in der KDE-Leiste“ den Verbindungscode. Das Widget wird dann ein eigenes Gerät deines Spielerpasses: Seine Brezeln landen in deinem Dorf."
+            text: "Öffne in Brett & Blatt die Mutschelstube (spiele.lipponer.de › Mutschelbach › ⚙ Einstellungen) und kopiere unter „Brezel in der KDE-Leiste“ den Verbindungscode. Das Widget wird dann ein eigenes Gerät deines Spielerpasses: Seine Brezeln landen in deinem Dorf."
         }
 
         QQC2.TextField {

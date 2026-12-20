@@ -43,7 +43,7 @@ describe('Quest-Buch', () => {
   });
 
   it('Belohnung und Auswahl als Text', () => {
-    expect(rewardsText(open.def)).toEqual({ choice: false, text: '🥨 10 Min. Backzeit' });
+    expect(rewardsText(open.def)).toEqual({ choice: false, text: '✴ 10 Min. Backzeit' });
     const choice = rewardsText(doneOld.def)!;
     expect(choice.choice).toBe(true);
     expect(choice.text).toContain('Sammler');
@@ -55,7 +55,7 @@ describe('Quest-Buch', () => {
     expect(html).toContain('Quest a');
     expect(html).toContain('Von deiner Lehrkraft');
     expect(html).toContain('1 von 3');
-    expect(html).toContain('Belohnung: 🥨 10 Min. Backzeit');
+    expect(html).toContain('Belohnung: ✴ 10 Min. Backzeit');
     expect(html).toContain('Wird frei, wenn eine frühere Aufgabe geschafft ist.');
     expect(html.match(/Los ›/g)).toHaveLength(1);
     expect(html).not.toMatch(/nur noch|verlierst|verpasst|letzte Chance|beeil/i);

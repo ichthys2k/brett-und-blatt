@@ -34,7 +34,7 @@ export function doneEntries(entries: readonly QuestEntry[], done: Readonly<Recor
 export function rewardLabel(reward: QuestReward): string {
   switch (reward.kind) {
     case 'backzeit':
-      return `🥨 ${reward.minutes} Min. Backzeit`;
+      return `✴ ${reward.minutes} Min. Backzeit`;
     case 'figurePart': {
       const [slot = '', form = ''] = reward.part.split(':');
       return `🧍 ${figureLabel(slot, form)}`;

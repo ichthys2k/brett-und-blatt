@@ -80,7 +80,7 @@ function RewardNoticeBanner({ notice, onClose }: { notice: RewardNotice; onClose
 
 /** Backzeit für Missionen ist angekommen (im Hintergrund gebucht); eingesammelt wird in Brezelbach. */
 function MissionNotice({ minutes, onClose }: { minutes: number; onClose: () => void }) {
-  const text = `🥨 ${formatDuration(minutes * 60)} Backzeit sind in deinem Dorf angekommen`;
+  const text = `✴ ${formatDuration(minutes * 60)} Backzeit sind in deinem Dorf angekommen`;
   useAnnounceOnce(text);
   return (
     <KnsBanner

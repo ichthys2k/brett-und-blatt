@@ -19,7 +19,7 @@ import { StandPlayer } from './StandPlayer';
 
 type MessageKey = Parameters<typeof t>[0];
 
-const ICONS: Record<QuestPage, string> = { open: '📜', raetsel: '🔑', stand: '🥨', eigene: '✏️', stamps: '🔖', done: '✅' };
+const ICONS: Record<QuestPage, string> = { open: '📜', raetsel: '🔑', stand: '✴', eigene: '✏️', stamps: '🔖', done: '✅' };
 
 /**
  * Quest-Buch (#1652, Vorhaben #1648): ein Buch mit den Seiten Offen, Stempel und Pokale und Geschafft. Die Seite
