@@ -31,7 +31,7 @@ type Shown = VoucherOutcome | { kind: 'guest' | 'class'; keep: true };
 export function outcomeMessage(outcome: Shown): { tone: 'success' | 'info' | 'warning' | 'danger'; title: string; text: string } {
   switch (outcome.kind) {
     case 'booked':
-      return { tone: 'success', title: 'Geschafft! 🎉', text: `+${formatDuration(outcome.reward.seconds)} Backzeit = ${formatPretzels(outcome.reward.pretzels)} 🥨 für dein Dorf.` };
+      return { tone: 'success', title: 'Geschafft! 🎉', text: `+${formatDuration(outcome.reward.seconds)} Backzeit = ${formatPretzels(outcome.reward.pretzels)} ✴ für dein Dorf.` };
     case 'token':
       return { tone: 'success', title: 'Wertmarke im Beutel', text: 'Die Wertmarke liegt sicher in deinem Beutel. Im Laden der Spielfigur kannst du damit ein Teil bezahlen.' };
     case 'full':
@@ -107,13 +107,13 @@ export function ConsoleRedeem({ code: raw }: { code?: string }) {
         )}
 
         {code && !shown && (
-          <KnsSection title={code.tier ? 'Wertmarke für den Laden' : `🥨 ${formatDuration(code.minutes * 60)} Backzeit`} hint={profile ? `Für deine erledigte Aufgabe zu Hause. Die Backzeit kommt in das Dorf von ${profile.avatar} ${profile.name}.` : 'Für deine erledigte Aufgabe zu Hause.'}>
+          <KnsSection title={code.tier ? 'Wertmarke für den Laden' : `✴ ${formatDuration(code.minutes * 60)} Backzeit`} hint={profile ? `Für deine erledigte Aufgabe zu Hause. Die Backzeit kommt in das Dorf von ${profile.avatar} ${profile.name}.` : 'Für deine erledigte Aufgabe zu Hause.'}>
             {blocker ? (
               <KnsBanner tone="warning" title={outcomeMessage({ kind: blocker, keep: true }).title}>
                 {outcomeMessage({ kind: blocker, keep: true }).text}
               </KnsBanner>
             ) : (
-              <KnsActionRow label={busy ? 'Wird eingelöst …' : waiting ? 'Dieser Gutschein wartet schon – jetzt noch einmal versuchen' : 'Jetzt einlösen'} hint="Jeder Gutschein gilt nur einmal." action="🥨 Einlösen" variant="primary" disabled={busy} onAction={() => void redeem()} />
+              <KnsActionRow label={busy ? 'Wird eingelöst …' : waiting ? 'Dieser Gutschein wartet schon – jetzt noch einmal versuchen' : 'Jetzt einlösen'} hint="Jeder Gutschein gilt nur einmal." action="✴ Einlösen" variant="primary" disabled={busy} onAction={() => void redeem()} />
             )}
             <KnsLinkRow label="Nicht jetzt" href={paths.brezelbach} />
           </KnsSection>
@@ -201,7 +201,7 @@ export function ConsoleRedeem({ code: raw }: { code?: string }) {
               {pending.map((entry) => (
                 <KnsListItem
                   key={entry.id}
-                  leading="🥨"
+                  leading="✴"
                   title={entry.tier ? `Wertmarke Stufe ${entry.tier}` : `${formatDuration(entry.minutes * 60)} Backzeit`}
                   meta={`aufgehoben am ${new Date(entry.added).toLocaleDateString('de-DE')}`}
                   label={entry.tier ? `Wertmarke Stufe ${entry.tier}` : `Gutschein über ${formatDuration(entry.minutes * 60)} Backzeit jetzt einlösen`}

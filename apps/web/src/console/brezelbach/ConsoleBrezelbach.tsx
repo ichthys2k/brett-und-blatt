@@ -160,7 +160,7 @@ const STAMPS_AHEAD = 3;
 /** Reiter der Seite (#1029). Ein Reiter erscheint erst, wenn er etwas zeigt; mit nur einem fällt die Leiste weg. */
 type VillageTab = 'backstube' | 'dorf' | 'feste' | 'backbuch';
 const TAB_INFO: Record<VillageTab, { name: string; icon: string }> = {
-  backstube: { name: 'Backstube', icon: '🥨' },
+  backstube: { name: 'Backstube', icon: '✴' },
   dorf: { name: 'Dorf', icon: '🏘️' },
   feste: { name: 'Feste', icon: '🎉' },
   backbuch: { name: 'Backbuch', icon: '📖' },
@@ -795,8 +795,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
               </p>
             </div>
             <KnsList className="bzb-bookstats">
-              <KnsListItem title="Insgesamt gebacken" trailing={`${formatPretzels(book.totalEarned)} 🥨`} label={`Insgesamt gebacken: ${formatPretzels(book.totalEarned)} Mutscheln`} />
-              {rank > 0 && <KnsListItem title="In diesem Abschnitt" trailing={`${formatPretzels(book.eraEarned)} 🥨`} label={`In diesem Abschnitt gebacken: ${formatPretzels(book.eraEarned)} Mutscheln`} />}
+              <KnsListItem title="Insgesamt gebacken" trailing={`${formatPretzels(book.totalEarned)} ✴`} label={`Insgesamt gebacken: ${formatPretzels(book.totalEarned)} Mutscheln`} />
+              {rank > 0 && <KnsListItem title="In diesem Abschnitt" trailing={`${formatPretzels(book.eraEarned)} ✴`} label={`In diesem Abschnitt gebacken: ${formatPretzels(book.eraEarned)} Mutscheln`} />}
               <KnsListItem title="Von Hand geschlungen" trailing={formatPretzels(book.clicks)} label={`Von Hand geschlungen: ${formatPretzels(book.clicks)} Mutscheln`} />
               <KnsListItem title="Gebäude" trailing={formatPretzels(book.buildings)} label={`${book.buildings} Gebäude`} />
               <KnsListItem title="Ertrag" trailing={formatRate(book.rate)} label={`Ertrag: ${formatRate(book.rate)}`} />
@@ -879,7 +879,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                   trailing={
                     <span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>
                       {n > 1 ? `×${n} · ` : ''}
-                      {formatPretzels(price)} 🥨
+                      {formatPretzels(price)} ✴
                       {progress && progress.secondsLeft !== null && <span className="bzb-price-eta">{`in ca. ${formatDuration(progress.secondsLeft)}`}</span>}
                     </span>
                   }
@@ -921,7 +921,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
                         leading={building ? buildingArt(building) : u.kind === 'village' ? '🏛️' : <BrezelbachArt kind="pretzel" />}
                         title={u.name}
                         meta={u.text}
-                        trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{formatPretzels(upgradeCost(state, u))} 🥨</span>}
+                        trailing={<span className={affordable ? 'bzb-price' : 'bzb-price bzb-price-short'}>{formatPretzels(upgradeCost(state, u))} ✴</span>}
                         onActivate={() => purchaseUpgrade(u.id)}
                         disabled={!affordable}
                         label={`${u.name} kaufen für ${formatPretzels(upgradeCost(state, u))} Mutscheln: ${u.text}${affordable ? '' : ' – noch zu wenig im Vorrat'}`}
@@ -1064,7 +1064,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
           <MissionRewardBanner state={state} device={device} />
 
           {away && (
-            <KnsBanner className="bzb-away" tone="success" title={`Während du weg warst: +${formatPretzels(away.gained)} 🥨`} onClose={() => setAway(null)}>
+            <KnsBanner className="bzb-away" tone="success" title={`Während du weg warst: +${formatPretzels(away.gained)} ✴`} onClose={() => setAway(null)}>
               {away.capped
                 ? `Deine Öfen haben ${formatDuration(away.seconds)} lang gebacken, dann sind sie erkaltet. Jetzt glühen sie wieder.`
                 : `Deine Öfen haben ${formatDuration(away.seconds)} lang gebacken.`}
@@ -1075,7 +1075,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             <KnsBanner
               className="bzb-away"
               tone="success"
-              title={goldenGot.effect === 'gift' ? `Goldsegen! +${formatPretzels(goldenGot.pretzels)} 🥨` : `Goldene Mutschel: ${GOLDEN_EFFECT_INFO[goldenGot.effect].name}!`}
+              title={goldenGot.effect === 'gift' ? `Goldsegen! +${formatPretzels(goldenGot.pretzels)} ✴` : `Goldene Mutschel: ${GOLDEN_EFFECT_INFO[goldenGot.effect].name}!`}
               onClose={() => setGoldenGot(null)}
             >
               {goldenGot.effect === 'guild' ? `Die ${goldenGot.guild} feiern einen Zunfttag: Ihre Gebäude backen doppelt.` : GOLDEN_EFFECT_INFO[goldenGot.effect].text}
@@ -1123,7 +1123,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
           )}
 
           {imported !== null && (
-            <KnsBanner className="bzb-away" tone="success" title={`+${formatPretzels(imported)} 🥨 aus dem alten Emoji Clicker`} onClose={() => setImported(null)}>
+            <KnsBanner className="bzb-away" tone="success" title={`+${formatPretzels(imported)} ✴ aus dem alten Emoji Clicker`} onClose={() => setImported(null)}>
               Dein Startguthaben liegt in der Backstube. Viel Freude beim Weiterbacken!
             </KnsBanner>
           )}
@@ -1152,7 +1152,7 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             <div className="bzb-stock">
               <p className="bzb-stock-label">Vorrat in der Backstube</p>
               <p className="bzb-stock-value" aria-label={`${formatPretzels(stock)} Mutscheln`}>
-                <LiveStockText state={state} device={device} /> <span aria-hidden="true">🥨</span>
+                <LiveStockText state={state} device={device} /> <span aria-hidden="true">✴</span>
               </p>
               <p className="bzb-stock-oven">
                 <span aria-hidden="true">🔥</span> {ovenText}
@@ -1225,7 +1225,7 @@ export function ConsoleBrezelbach() {
     <ConsoleFrame tab="start">
       <KnsPage className="bzb-page" title="Mutschelland blüht" subtitle="Gerade geschlossen">
         <KnsEmpty
-          icon="🥨"
+          icon="✴"
           title="Deine Klasse hat Mutschelland ausgeschaltet."
           text="Dein Dorf bleibt, wie es ist, und wartet auf dich. Sprich mit deiner Lehrkraft, wenn du es wieder spielen möchtest."
           action={

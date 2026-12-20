@@ -53,17 +53,22 @@ export function BrezelbachArt({ kind, event }: { kind: ArtKind; event?: SeasonEv
   if (mutschel) return <img className={kind === 'golden-pretzel' ? 'bzb-art-img bzb-art-golden' : 'bzb-art-img'} src={mutschel} alt="" decoding="async" draggable={false} />;
   if (kind === 'backdrop') return src ? <img className="bzb-backdrop" src={src} alt="" decoding="async" /> : <span className="bzb-backdrop bzb-backdrop-plain" aria-hidden="true" />;
   // Fehlt das Bild der goldenen Brezel (#883), steht die Brezel mit goldenem Filter da.
-  if (!src && kind === 'golden-pretzel') return <span className="bzb-art-emoji bzb-art-golden">🥨</span>;
-  return src ? <img className="bzb-art-img" src={src} alt="" decoding="async" draggable={false} /> : <span className="bzb-art-emoji">🥨</span>;
+  if (!src && kind === 'golden-pretzel') return <span className="bzb-art-emoji bzb-art-golden">✴</span>;
+  return src ? <img className="bzb-art-img" src={src} alt="" decoding="async" draggable={false} /> : <span className="bzb-art-emoji">✴</span>;
 }
 
 /** Adresse des freigestellten Bilds eines Gebäudes (für die Dorfszene, #864); `undefined`, wenn es keins gibt. */
 export function buildingImageUrl(id: BuildingId): string | undefined {
+  // Mutschelstube und Mutschelakademie (#2081) tragen die Mutschel statt der Brezel im Bild.
+  if (id === 'pretzel-shop') return mutschelUrl('mutschelstube') ?? byName.get(BUILDING_MOTIF[id]);
+  if (id === 'bake-academy') return mutschelUrl('mutschelakademie') ?? byName.get(BUILDING_MOTIF[id]);
   return byName.get(BUILDING_MOTIF[id]);
 }
 
 /** Verschneite Fassung eines Gebäudes für die Weihnachtssaison (Schnee auf den Dächern, Bild je Gebäude); `undefined`, solange sie fehlt. */
 export function buildingSnowUrl(id: BuildingId): string | undefined {
+  // Die alte Winterfassung der Brezelstube zeigt Brezeln; bis es eine Mutschel-Fassung gibt, bleibt das normale Bild (#2081).
+  if (id === 'pretzel-shop' && mutschelUrl('mutschelstube')) return undefined;
   return byName.get(`${BUILDING_MOTIF[id]}-schnee`);
 }
 

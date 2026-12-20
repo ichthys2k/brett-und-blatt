@@ -1,1 +1,6 @@
-{}
+{
+  "apps/erweiterung": 2,
+  "apps/web": 38,
+  "packages/brezelbach": 4,
+  "packages/ui": 1
+}

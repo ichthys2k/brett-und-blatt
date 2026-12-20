@@ -41,6 +41,7 @@
   {"id": "battleship", "name": "Schiffe versenken", "rubrik": "familie", "min": 2, "max": 2},
   {"id": "maexle", "name": "Mäxle", "rubrik": "familie", "min": 2, "max": 10},
   {"id": "kniffel", "name": "Würfelblock", "rubrik": "familie", "min": 1, "max": 6},
+  {"id": "mutscheltag", "name": "Mutscheltag", "rubrik": "familie", "min": 2, "max": 6},
   {"id": "low-flight", "name": "Tiefflug", "rubrik": "familie", "min": 2, "max": 8},
   {"id": "symbol-match", "name": "Fix gefunden!", "rubrik": "familie", "min": 1, "max": 8},
   {"id": "pairs", "name": "Paare finden", "rubrik": "familie", "min": 1, "max": 6},

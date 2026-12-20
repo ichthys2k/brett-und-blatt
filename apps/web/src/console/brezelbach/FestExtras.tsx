@@ -198,7 +198,7 @@ function Race({ device }: { device: string; now: number }) {
             </p>
           )}
           <KnsButton variant="primary" data-kns-id="race-press" data-kns-autofocus onClick={press}>
-            {mode === 'rhythm' ? '🥨 Im Takt!' : '🥨 Schlingen!'}
+            {mode === 'rhythm' ? '✴ Im Takt!' : '✴ Schlingen!'}
           </KnsButton>
         </>
       )}
@@ -245,8 +245,8 @@ export function FestExtras({ id, state, device, now }: ExtraProps & { id: FestId
                 focusId={`order:${o.slot}`}
                 leading={o.delivered ? '✅' : '📜'}
                 title={`${o.requester.name}: ${o.requester.wish}`}
-                meta={o.delivered ? 'Geliefert.' : `Kostet ${formatPretzels(o.cost)} 🥨, die Zunft feiert einen Zunfttag.`}
-                trailing={o.delivered ? '✅' : <span className={can ? 'bzb-price' : 'bzb-price bzb-price-short'}>{formatPretzels(o.cost)} 🥨</span>}
+                meta={o.delivered ? 'Geliefert.' : `Kostet ${formatPretzels(o.cost)} ✴, die Zunft feiert einen Zunfttag.`}
+                trailing={o.delivered ? '✅' : <span className={can ? 'bzb-price' : 'bzb-price bzb-price-short'}>{formatPretzels(o.cost)} ✴</span>}
                 disabled={!can}
                 onActivate={() => act((s) => deliverOrder(s, device, o.slot, Date.now()))}
                 label={`${o.requester.name}: ${o.requester.wish}. ${o.delivered ? 'Schon geliefert.' : `Liefern für ${formatPretzels(o.cost)} Mutscheln${can ? '' : ' – noch zu wenig im Vorrat'}.`}`}
@@ -265,7 +265,7 @@ export function FestExtras({ id, state, device, now }: ExtraProps & { id: FestId
       <div className="bzb-fest-extra">
         <p>Im Festzelt gibt es Kakao und Schorle. Heute steht ein Gericht auf der Tafel – tisch es auf und füll die Tafel.</p>
         <KnsButton data-kns-id="dish" disabled={!can} onClick={() => act((s) => serveDish(s, device, Date.now()))}>
-          {can ? `Gericht auftischen (${formatPretzels(cost)} 🥨)` : 'Das Gericht von heute steht schon auf der Tafel'}
+          {can ? `Gericht auftischen (${formatPretzels(cost)} ✴)` : 'Das Gericht von heute steht schon auf der Tafel'}
         </KnsButton>
         <Race device={device} now={now} />
       </div>

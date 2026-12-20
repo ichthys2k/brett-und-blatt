@@ -110,7 +110,7 @@ export function Session({ learner, media, deck, now, refreshNow, practice, onSto
         </p>
         {bakeNote && (
           <p role="status" className="bub-learn-bake rounded-xl border border-line bg-surface-2 p-2 text-sm">
-            🥨 {bakeNote}
+            ✴ {bakeNote}
           </p>
         )}
         <p className="text-sm text-muted">

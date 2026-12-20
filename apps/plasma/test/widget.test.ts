@@ -13,7 +13,7 @@ const passKey = 'Zm9vYmFyLWJyZXplbGJhY2gtd2lkZ2V0LXRlc3QtMTI';
 
 describe('Bytes ohne TextEncoder und atob', () => {
   it('UTF-8 und Base64 wie die eingebauten Werkzeuge', () => {
-    for (const text of ['', 'a', 'Mutschel', 'Äpfel & Öfen ß', '🥨🐻 Emoji', 'x'.repeat(1000)]) {
+    for (const text of ['', 'a', 'Mutschel', 'Äpfel & Öfen ß', '✴🐻 Emoji', 'x'.repeat(1000)]) {
       expect(Array.from(utf8Encode(text))).toEqual(Array.from(new TextEncoder().encode(text)));
       expect(utf8Decode(new TextEncoder().encode(text))).toBe(text);
       const bytes = new TextEncoder().encode(text);
@@ -32,7 +32,7 @@ describe('Verschlüsselung mit noble', () => {
     const noble = deriveNobleKeys(passKey);
     expect(noble.id).toBe(web.id);
     const crypto = nobleCrypto(hashRandom('test'));
-    const value = { v: 1, brezelbach: { text: 'Äpfel 🥨', n: [1, 2, 3] } };
+    const value = { v: 1, brezelbach: { text: 'Äpfel ✴', n: [1, 2, 3] } };
     expect(await crypto.open(noble, await seal(web, value))).toEqual(value);
     expect(await open(web, await crypto.seal(noble, value))).toEqual(value);
   });

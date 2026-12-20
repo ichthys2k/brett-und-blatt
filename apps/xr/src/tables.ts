@@ -54,6 +54,7 @@ import { table as factorGrid } from '@brett-und-blatt/game-factor-grid/tisch';
 import { table as grafschaft } from '@brett-und-blatt/game-grafschaft/tisch';
 import { table as kniffel } from '@brett-und-blatt/game-kniffel/tisch';
 import { table as maexle } from '@brett-und-blatt/game-maexle/tisch';
+import { table as mutscheltag } from '@brett-und-blatt/game-mutscheltag/tisch';
 import { table as ludo } from '@brett-und-blatt/game-ludo/tisch';
 import { table as chess } from '@brett-und-blatt/game-chess/tisch';
 import { table as checkers } from '@brett-und-blatt/game-checkers/tisch';
@@ -81,6 +82,7 @@ export const TABLES: Record<string, TableOf> = {
   // Würfel (S3c, #966)
   kniffel: kniffel as TableOf,
   maexle: maexle as TableOf,
+  mutscheltag: mutscheltag as TableOf,
   ludo: ludo as TableOf,
   // Plättchen (S3d, #966)
   'factor-grid': factorGrid as TableOf,

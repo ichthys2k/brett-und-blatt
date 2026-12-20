@@ -74,7 +74,7 @@ describe('Zeiträume der weiteren Feste', () => {
       expect(festWindow('brezelsonntag', y).end.getDay()).toBe(0);
       expect(festWindow('fasching', y).end.getTime()).toBeLessThan(easterSunday(y).getTime());
     }
-    expect(FEST_IDS).toHaveLength(9);
+    expect(FEST_IDS).toHaveLength(10);
   });
 
   it('Dorfgeburtstag: um den Jahrestag der ersten Mutschel, erst ab 300 Tagen, nur mit Datum', () => {
