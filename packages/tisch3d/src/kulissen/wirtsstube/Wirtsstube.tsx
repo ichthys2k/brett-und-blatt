@@ -17,6 +17,7 @@ import { getFigureModel } from '../../figures/catalog';
 import type { Vec3 } from '../../layout';
 import { TableBursts } from '../bausteine/Funken';
 import { flickerIntensity, reducedMotion, scalePointLight } from '../bausteine/licht';
+import { KenneyKulisse } from '../kenney/KenneyKulisse';
 import type { BackdropProps, Footprint } from '../types';
 
 /** Radius der Tischplatte: mindestens der bisherige Holztisch (0,62 m), sonst Grundfläche plus Rand. */
@@ -375,6 +376,9 @@ export function Wirtsstube({ spec, footprint, onInteract, vr = false, worldScale
         </Prop>
         <TavernCat position={[0.95, FLOOR + 0.5, wallZ + 0.45]} rotY={-0.4} onInteract={onInteract} />
         <Chandelier env={env} />
+
+        {/* Kenney-Dekor (K3 #1851): Fässer, Kisten, Hocker, Banner, Karren; aus mit ?kenneykulisse=0 */}
+        <KenneyKulisse kulisse="wirtsstube" />
       </group>
 
       {/* Tisch im Maßstab des Spiels */}
