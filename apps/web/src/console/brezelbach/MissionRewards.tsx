@@ -1,6 +1,6 @@
 import { choreFitsToday, formatDuration, formatPretzels, liveStock, liveValue, type BrezelbachState } from '@brett-und-blatt/brezelbach';
 import { KnsButton, KnsLinkRow, KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
-import pretzelUrl from '../../assets/brezelbach/brezel.webp';
+import pretzelUrl from '../../assets/mutschel/mutschel.webp';
 import { seeMissionRewards, unseenSummary, useMissionRewards } from '../../lib/missionRewards';
 import { paths } from '../../lib/router';
 import { announceReward } from '../../lib/rewardFx';
