@@ -25,6 +25,7 @@ const MANIFEST = join(PKG, 'kits.json');
 const URLS = join(PKG, 'urls.ts');
 const MAX_BYTES = 1024 * 1024;
 const NAME_RE = /^[a-z0-9][a-z0-9_-]*$/;
+const MODEL_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/;
 
 function fail(message) {
   console.error(`✗ ${message}`);
@@ -200,7 +201,7 @@ function main() {
   let bytes = 0;
   const skipped = [];
   for (const name of names) {
-    if (!NAME_RE.test(name)) {
+    if (!MODEL_RE.test(name)) {
       skipped.push(name);
       continue;
     }
