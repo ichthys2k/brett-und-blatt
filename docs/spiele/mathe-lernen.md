@@ -357,3 +357,11 @@ Stand 19.12.2026. Achtes und neuntes Werkzeug im Feld „Werkzeug“, beide **mi
   - **Term als Antwort:** bewusst nicht gebaut (Aufwand). Die Vorlage rechnet `Lösung` als Zahl (`Rational`), erzeugt daraus Falschantworten und prüft die Fehlerregeln; eine Term-Lösung bräuchte einen neuen Lösungstyp im Vorlagenmotor (`template.ts`: Auswertung, Anzeige, Falschantworten, Fehlerregeln, Beispiel-Lösung) und in den Inhaltsprüfungen. `checkTypedAnswer` und `term.ts` könnten den Vergleich schon, der Motor nicht. Bis dahin fragen mehrere Vorlagen je Koeffizient (k, m, t).
   - **Inhalte:** `sek8/02` hat jetzt die Spalte „Werkzeug“ und acht Vorlagen `v-werkzeug-…` (drei Rechtecke mit Vorzahlen, Quadrat plus und minus mit Kacheln, `umformen` binom plus, binom minus und dritte Formel); `sek7/08` und `gym7/03` je eine x²-Zusammenfassen-Vorlage mehr (`gym7/03` zwei), dazu Klammerpaar (`sek7/08`, `gym7/03`) und Minusklammer (`sek7/08`).
 - **Offen:** Antwort als Term (siehe oben); Gleichungen mit Brüchen bei „umformen“ (Koeffizienten nur ganz); Rechteck mit mehr als 30 Feldern; Kacheln für (a·x + b)² mit Vorzahl größer 3.
+
+## 12. Hinweisstufen (#1902)
+
+Stand 20.12.2026. Beim Tippen bietet die Oberfläche bis zu drei Stufen an (`HintBar`, `packages/ui/src/answerTools/hints.tsx`): 1. Antwortform („als gekürzter Bruch“, automatisch aus dem Format, `answerForm`), 2. **Hinweis** zum Ansatz, 3. Aufgeben (die Antwort „?“ zählt als falsch, die Rückmeldung zeigt die Lösung). Die Lehrkraft kann die Hinweise für eine Klassenaufgabe sperren (`hints: false`).
+
+- **Feld:** „Hinweis“ ist das letzte Feld der Aufgabenvorlage (nach „Werkzeug“) und in Inhaltsdateien **optional** (`BUB_TASK_OPTIONAL_TAIL` = 2). Ein Satz, höchstens 220 Zeichen, **ohne die Lösung** und ohne Platzhalter (er gilt für alle Zahlen der Vorlage; Formeln wie sonst in `\(…\)`). `tests/mathe-inhalte.test.ts` prüft die Länge und dass die Lernschicht ihn weiterreicht.
+- **Weg:** Spalte → `TaskItem.hint` → `ChoiceItem.hint` → `QuizQuestion.hint` (Sicht, wie `form`) → `AnswerInput hint=…`; Wissensrad und Schatzleiter reichen `form` und `hint` ebenfalls durch. Die Erklärung (Feld „Erklärung“) bleibt in der Spielsicht verborgen.
+- **Eingesetzt:** zuerst in den vier Parabel-Vorlagen von Klasse 9. Weitere Vorlagen bekommen den Hinweis nach und nach.

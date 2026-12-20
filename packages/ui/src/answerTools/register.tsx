@@ -105,6 +105,8 @@ export function ParabolaLazy(props: ParabolaProps) {
 }
 
 registerAnswerTool('parabel', (props: AnswerToolProps) => <ParabolaLazy {...props} />);
+registerAnswerTool('betrag', (props: AnswerToolProps) => <ParabolaLazy {...props} />);
+registerAnswerTool('wurzel', (props: AnswerToolProps) => <ParabolaLazy {...props} />);
 
 const CashierInner = lazy(() => import('./kasse/Cashier').then((m) => ({ default: m.Cashier })));
 

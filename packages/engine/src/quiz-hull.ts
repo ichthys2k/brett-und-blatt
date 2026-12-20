@@ -39,6 +39,8 @@ export interface QuizQuestion {
   strict?: boolean;
   /** Antwortform in Worten (Hinweisstufe 1); steht auch in der Sicht. */
   form?: string;
+  /** Hinweis zum Ansatz (Hinweisstufe 2); steht auch in der Sicht, enthält nie die Lösung. */
+  hint?: string;
   /** Sprechbare Teile einer Aufgabe aus einer Vorlage (#1505). */
   speech?: string[];
   /** Antworten sind Vergleichszeichen (#1392): beim Tippen eigene Tasten „<“, „=“, „>“ statt Ziffern. Nur in der Sicht gesetzt. */
@@ -136,6 +138,7 @@ function questionsFromOption(options: Options, rng: Rng): { name: string; questi
         ...(traps && traps.some((t) => t !== '-') ? { traps: order.map((i) => traps[i] ?? '-') } : {}),
         ...(item.strict ? { strict: true } : {}),
         ...(item.form ? { form: item.form } : {}),
+        ...(item.hint ? { hint: item.hint } : {}),
         ...(item.speech ? { speech: item.speech } : {}),
       },
     ];

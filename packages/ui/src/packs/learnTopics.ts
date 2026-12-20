@@ -66,6 +66,7 @@ const OFFICIAL_SUBJECTS: Record<string, string> = {
   'mathe/': 'Mathe',
   'biologie/': 'Biologie',
   'englisch/': 'Englisch',
+  'physik/': 'Physik',
   'paare/': 'Mathe',
   'paare/englisch': 'Englisch',
   'paare/tiere': 'Biologie',
@@ -122,10 +123,10 @@ export function classifyLearnItem(item: Pick<LearnItem, 'deck' | 'tags'>, source
     .split('::')
     .map((s) => s.trim())
     .filter(Boolean);
-  // Mitgelieferte Pakete bleiben als Ganzes wählbar; nur die Mathe-Pakete sind nach Klasse verschlagwortet. Die Fach- und Klassen-
+  // Mitgelieferte Pakete bleiben als Ganzes wählbar; nur die Mathe-, Biologie-, Englisch- und Physik-Pakete sind nach Klasse verschlagwortet. Die Fach- und Klassen-
   // Schlagwörter des Kompendiums (je Frage) würden es sonst in viele kleine Themen zerlegen, die kein Spiel mehr füllen.
   const official = sourceKey.startsWith('bub:');
-  const useTags = !official || sourceKey.startsWith('bub:mathe/') || sourceKey.startsWith('bub:biologie/') || sourceKey.startsWith('bub:englisch/');
+  const useTags = !official || sourceKey.startsWith('bub:mathe/') || sourceKey.startsWith('bub:biologie/') || sourceKey.startsWith('bub:englisch/') || sourceKey.startsWith('bub:physik/');
   const tagSubject = useTags ? tagValue(item.tags, 'fach') : null;
   let subject = tagSubject ? (canonicalSubject(tagSubject) ?? titleCase(tagSubject)) : null;
   let grade = (useTags ? tagValue(item.tags, 'klasse')?.replace(/\D/g, '') : '') || '';

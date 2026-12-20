@@ -12,7 +12,20 @@ const MATHE = Object.entries(import.meta.glob<string>('../../../content/mathe/**
   return source(`bub:${pfad}`, text);
 });
 
+/** Alle Physik-Pakete (#1862): müssen unter „Physik“ mit Klasse erscheinen, nicht unter „Ohne Fach“. */
+const PHYSIK = Object.entries(import.meta.glob<string>('../../../content/physik/**/*.txt', { eager: true, import: 'default' })).map(([path, text]) => {
+  const pfad = path.replace('../../../content/', '').replace(/\.txt$/, '');
+  return source(`bub:${pfad}`, text);
+});
+
 describe('Lernen-Hub (#794)', () => {
+  it('zeigt die Physik-Pakete unter Physik mit Klasse (#1862)', () => {
+    const entries = topicEntries(PHYSIK, {});
+    expect(entries.length).toBeGreaterThan(50);
+    expect(entries.every((e) => e.subject === 'Physik')).toBe(true);
+    expect(entries.some((e) => e.grade === '8')).toBe(true);
+  }, 60_000);
+
   it('zählt die Lernarten aller Mathe-Pakete in kurzer Zeit (#1358)', () => {
     // Große Zahlen (Milliarden) erzeugten früher Millionen Falschantwort-Kandidaten: „Stoffe“ fror ein, der Speicher lief voll.
     expect(MATHE.length).toBeGreaterThan(100);
