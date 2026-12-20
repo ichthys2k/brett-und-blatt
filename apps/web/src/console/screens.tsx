@@ -51,6 +51,7 @@ const ConsoleConnect = lazy(() => import('./brezelbach/ConsoleConnect').then((m)
 const ConsoleFigures = lazy(() => import('./figuren/ConsoleFigures').then((m) => ({ default: m.ConsoleFigures })));
 const ConsoleDorf = lazy(() => import('./dorf/ConsoleDorf').then((m) => ({ default: m.ConsoleDorf })));
 const ConsoleDemo = lazy(() => import('./demo/ConsoleDemo').then((m) => ({ default: m.ConsoleDemo })));
+const ConsoleLearnTools = lazy(() => import('./lernwerkzeuge/ConsoleLearnTools').then((m) => ({ default: m.ConsoleLearnTools })));
 const ConsoleBackdrops = lazy(() => import('./kulissen/ConsoleBackdrops').then((m) => ({ default: m.ConsoleBackdrops })));
 const ConsoleRumpel = lazy(() => import('./rumpelpfad/ConsoleRumpel').then((m) => ({ default: m.ConsoleRumpel })));
 const ConsoleLabor = lazy(() => import('./bewegungslabor/ConsoleLabor').then((m) => ({ default: m.ConsoleLabor })));
@@ -82,6 +83,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return <Gallery />;
     case 'backdrops':
       return later(<ConsoleBackdrops />);
+    case 'learnTools':
+      return later(<ConsoleLearnTools />);
     case 'figures':
       return later(<ConsoleFigures />);
     case 'dorf':
