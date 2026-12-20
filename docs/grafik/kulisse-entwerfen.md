@@ -60,6 +60,7 @@ Stand: 12.12.2026, Vorhaben #1498. Eine **Kulisse** ist die Umgebung um den 3D-T
 - **`schlicht`** – runder Holztisch ohne Umgebung; Rückfall für alle Tischarten, in VR unsichtbar.
 
 - **`wunderland`** – Miniatur-Wunderland nur aus Kenney-Teilen (20.12.2026): Ringstraße mit Autos, Eisenbahn mit Zug, Skyline, Berge, Bauernhof, Hafen mit Schiffen, Zeltplatz. Alle Tischarten außer „Ohne Tisch“; keine VR-Fassung, nicht zugeordnet – einschalten mit `?kulisse=wunderland` oder auf `#/kulissen`. Aufbau und Wege in `kulissen/wunderland/layout.ts` (1 u = 12 cm, Ursprung Tischmitte), Bewegung in `Wunderland.tsx`. Neue Modelle: zuerst ins Kenney-Repo, dann mit `node scripts/3d/kenney-uebernehmen.mjs <kit> <modelle…>` (nur die genannten, das Skript ergänzt das Manifest).
+- **`landschaft`** – Miniatur-Landschaft mit echten Höhen (20.12.2026): Höhenraster aus Nature-Kit-Halbblöcken (Hügel, Täler, Berge mit Schneekappen), Fluss, Straße, Brücke, Wald, Windmühle, Burgturm; keine Fahrzeuge. Beginnt am Spielfeld und passt auf die runde Tischplatte (1 u = 5,5 cm). Nicht zugeordnet – einschalten mit `?kulisse=landschaft` oder auf `#/kulissen`. Daten in `kulissen/landschaft/gelaende.ts` (Berge in `BUMPS`, Fluss und Straße als Bögen `RIVER`/`ROAD_*`), Zeichnen in `Landschaft.tsx`.
 
 ## Geplant (#1498)
 
