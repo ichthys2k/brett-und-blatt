@@ -51,39 +51,46 @@ describe('Gipfelhüpfer Vertragsprüfungen (worldContractChecks)', () => {
 });
 
 describe('Gipfelhüpfer Kurse, Voxel-Geometrie & Budget', () => {
-  it('prüft alle 6 Kurse auf z-fighting-freie Baupläne, Sensoren und <= 3 Draw Calls je Mesh-Gruppe', () => {
-    expect(GIPFEL_COURSE_ORDER).toEqual(['wiesenpfad', 'brueckenschlucht', 'wolkenstiege', 'brezelgipfel', 'meisterpfad', 'huepfhain']);
+  it('prüft alle 7 Kurse auf z-fighting-freie Baupläne, Sensoren und <= 3 Draw Calls je Mesh-Gruppe', () => {
+    expect(GIPFEL_COURSE_ORDER).toEqual(['wiesenpfad', 'brueckenschlucht', 'wolkenstiege', 'brezelgipfel', 'meisterpfad', 'huepfhain', 'kenneypfad']);
 
     for (const id of GIPFEL_COURSE_ORDER) {
       const course = getGipfelCourse(id);
       expect(course.id).toBe(id);
 
       const terrainBoxes = buildCourseTerrainBoxes(course);
-      expect(terrainBoxes.length).toBeGreaterThan(0);
-      expect(() =>
-        assertValidVoxelBlueprint({
-          id: `terrain-${id}`,
-          bounds: computeVoxelBounds(terrainBoxes),
-          boxes: terrainBoxes,
-        }),
-      ).not.toThrow();
+      if (course.kenney) {
+        // Kenney-Kurse zeichnen ihre Strecke mit dem Kenney-Baukasten; Voxel-Podeste und -Deko gibt es dort nicht.
+        expect(terrainBoxes).toEqual([]);
+        expect(course.blocks.every((b) => b.hidden)).toBe(true);
+        expect(buildCourseDecoBoxes(course)).toEqual([]);
+      } else {
+        expect(terrainBoxes.length).toBeGreaterThan(0);
+        expect(() =>
+          assertValidVoxelBlueprint({
+            id: `terrain-${id}`,
+            bounds: computeVoxelBounds(terrainBoxes),
+            boxes: terrainBoxes,
+          }),
+        ).not.toThrow();
 
-      const builtTerrain = buildVoxelBoxes(`t-${id}`, terrainBoxes, { mode: 'merged', outline: false });
-      try {
-        expect(builtTerrain.drawCalls).toBe(1);
-        expect(builtTerrain.triangleCount).toBeGreaterThan(0);
-      } finally {
-        builtTerrain.dispose();
-      }
+        const builtTerrain = buildVoxelBoxes(`t-${id}`, terrainBoxes, { mode: 'merged', outline: false });
+        try {
+          expect(builtTerrain.drawCalls).toBe(1);
+          expect(builtTerrain.triangleCount).toBeGreaterThan(0);
+        } finally {
+          builtTerrain.dispose();
+        }
 
-      const decoBoxes = buildCourseDecoBoxes(course);
-      expect(decoBoxes.length).toBeGreaterThan(0);
-      const builtDeco = buildVoxelBoxes(`d-${id}`, decoBoxes, { mode: 'merged', outline: false });
-      try {
-        expect(builtDeco.drawCalls).toBeGreaterThanOrEqual(1);
-        expect(builtDeco.drawCalls).toBeLessThanOrEqual(2);
-      } finally {
-        builtDeco.dispose();
+        const decoBoxes = buildCourseDecoBoxes(course);
+        expect(decoBoxes.length).toBeGreaterThan(0);
+        const builtDeco = buildVoxelBoxes(`d-${id}`, decoBoxes, { mode: 'merged', outline: false });
+        try {
+          expect(builtDeco.drawCalls).toBeGreaterThanOrEqual(1);
+          expect(builtDeco.drawCalls).toBeLessThanOrEqual(2);
+        } finally {
+          builtDeco.dispose();
+        }
       }
 
       const colliders = buildCourseStaticColliders(course);

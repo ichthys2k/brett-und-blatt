@@ -761,6 +761,12 @@ Die Kacheltexturen in `packages/tisch3d/src/texturen/` (Eiche, Ahorn, Nussbaum, 
 - `hocker-holz.glb` – Painted Wooden Stool, Kirill Sannikov (Poly Haven), https://polyhaven.com/a/painted_wooden_stool, CC0-1.0
 - `tisch-rund.glb` – Round Wooden Table 02, Ulan Cabanilla (Poly Haven), https://polyhaven.com/a/round_wooden_table_02, CC0-1.0
 
+## Kenney-Baukasten (CC0)
+
+Die 3D-Modelle und Farbtafeln unter `packages/kenney3d/src/kits/<kit>/` stammen aus den Asset-Paketen von [Kenney](https://kenney.nl) (www.kenney.nl) und stehen unter **CC0 1.0** (https://creativecommons.org/publicdomain/zero/1.0/); eine Namensnennung ist nicht verlangt, wir nennen Kenney trotzdem gern. Paket, Fassung, Quelle (`https://kenney.nl/assets/<kit>`), Lizenz und Abrufdatum stehen je Paket in `packages/kenney3d/src/kits.json`; übernommen werden sie nur über `node scripts/3d/kenney-uebernehmen.mjs`, `packages/kenney3d/test/kenney3d.test.ts` prüft die Liste.
+
+- Platformer Kit 4.1, Kenney, https://kenney.nl/assets/platformer-kit, CC0-1.0 (153 Modelle, abgerufen 20.12.2026)
+
 ## 3D-Spielfiguren (CC BY-SA 4.0 / CC0)
 
 3D-Spielfiguren für den Web-3D- und VR-Tisch (`packages/tisch3d/src/figures/modelle/`, #1457) werden lokal über die Pipeline `docs/grafik/lokal-erzeugen-3d.md` erzeugt (FLUX.2 [klein] 4B Base Apache-2.0 + Stil-LoRA `bub-stil` → BiRefNet MIT → TRELLIS.2 MIT → Blender → glTF Transform + meshoptimizer) und nur über `node scripts/3d/uebernehmen.mjs` aufgenommen (`packages/tisch3d/src/figures/modelle.json`, geprüft durch `tests/3d-figuren.test.ts`). Vorlagebilder, Rohmodelle und `.blend`-Dateien liegen ausschließlich im privaten Repo `ichthys2k/brett-und-blatt-grafik` (`originale/3d/`). Selbst erzeugte Figuren stehen unter **CC BY-SA 4.0** (Brett & Blatt), Fremdmodelle unter **CC0-1.0**.

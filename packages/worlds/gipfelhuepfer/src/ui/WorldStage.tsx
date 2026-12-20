@@ -133,6 +133,7 @@ import {
 import { GIPFEL_HUD } from '../hud';
 import { discardLegacyGhost, gipfelLevelId, gipfelRunConfig, loadBestRun, saveBestRun } from '../lauf';
 import { BAR_HEIGHT, BAR_WIDTH, gipfelBarAngle, gipfelBarPush } from '../mechanics';
+import { KenneyParts } from '@brett-und-blatt/kenney3d';
 import { DEFAULT_STOMP_CONFIG, enemyPoseAt, firstEnemyContact, type EnemySpec } from '@brett-und-blatt/physik3d/stomp';
 import { meta } from '../meta';
 import {
@@ -321,12 +322,14 @@ function budgetWarnings(m: WorldContextMetrics): string[] {
 }
 
 function CourseTerrainMesh({ course }: { course: GipfelCourseSpec }) {
-  const built = useMemo<BuiltVoxelObject>(
-    () => buildVoxelBoxes(`gpf-terrain-${course.id}`, buildCourseTerrainBoxes(course), { mode: 'merged', outline: false }),
-    [course],
-  );
-  useEffect(() => () => built.dispose(), [built]);
-  return <primitive object={built.group} />;
+  const built = useMemo<BuiltVoxelObject | null>(() => {
+    const boxes = buildCourseTerrainBoxes(course);
+    // Reine Kenney-Kurse haben keine Voxel-Podeste (alle Blöcke `hidden`).
+    if (boxes.length === 0) return null;
+    return buildVoxelBoxes(`gpf-terrain-${course.id}`, boxes, { mode: 'merged', outline: false });
+  }, [course]);
+  useEffect(() => () => built?.dispose(), [built]);
+  return built ? <primitive object={built.group} /> : null;
 }
 
 function CourseDecoMesh({ course }: { course: GipfelCourseSpec }) {
@@ -1990,6 +1993,8 @@ export function GipfelStage({
           <group ref={terrainGroupRef} name={`gpf-terrain-${course.id}`}>
             <CourseTerrainMesh course={course} />
             <CourseDecoMesh course={course} />
+            {/* Strecke aus Kenney-Teilen (#1851), gleiche Modelle instanziert */}
+            {course.kenney && <KenneyParts placements={course.kenney} />}
           </group>
 
           {/* Bewegte Plattformen */}

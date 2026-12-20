@@ -1911,6 +1911,22 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
 
+  packages/kenney3d:
+    dependencies:
+      '@react-three/fiber':
+        specifier: 9.8.2
+        version: 9.8.2(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
+      three:
+        specifier: 0.187.0
+        version: 0.187.0
+    devDependencies:
+      '@types/three':
+        specifier: 0.187.0
+        version: 0.187.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+
   packages/online:
     dependencies:
       '@brett-und-blatt/engine':
@@ -2124,6 +2140,9 @@ importers:
       '@brett-und-blatt/hud':
         specifier: workspace:*
         version: link:../../hud
+      '@brett-und-blatt/kenney3d':
+        specifier: workspace:*
+        version: link:../../kenney3d
       '@brett-und-blatt/online':
         specifier: workspace:*
         version: link:../../online
