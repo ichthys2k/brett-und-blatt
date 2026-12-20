@@ -1,5 +1,6 @@
 import type { KloetzchenVariant } from '@brett-und-blatt/world-kloetzchenland';
 import { DORF_HUD } from './hud';
+import { dorfDecor } from './kenney';
 import { DORF_ORTE, DORF_PORTAL_SITES, DORF_SEED, DORF_TABLE_SITES, SPAWN, zoneAt } from './karte';
 import { meta } from './meta';
 import { dorfTische } from './tische';
@@ -27,6 +28,8 @@ export const DORF_VARIANT: KloetzchenVariant = {
   hud: DORF_HUD,
   // Karte innerhalb der Stadtmauer (Mauer -44 … 60) mit etwas Rand; Windmühle, Felder und Wald liegen draußen.
   mapBounds: { minX: -48, maxX: 64, minZ: -48, maxZ: 64 },
+  // Kenney-Optik (K4 #1851): Häuser, Mauer, Stände, Bäume … als Kenney-Modelle über den unsichtbaren, festen Voxeln.
+  decor: dorfDecor,
   resetTitle: 'Dorf zurücksetzen?',
   resetText: 'Das Dorf ist eine feste Karte; zurückgesetzt wird nur der gespeicherte Stand dieses Geräts.',
 };

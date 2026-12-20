@@ -447,7 +447,16 @@ function plainGrass(m: Malbrett, x: number, z: number, radius: number): boolean 
   return true;
 }
 
-function tree(m: Malbrett, x: number, z: number, h: number): void {
+/** Ein gemalter Baum: Stamm bei (x, z), `h` Blöcke hoch, und wo er steht (für die Kenney-Dekorschicht, K4 #1851). */
+export interface DorfBaum {
+  x: number;
+  z: number;
+  h: number;
+  ort: 'wald' | 'park' | 'wiese';
+}
+
+function tree(m: Malbrett, x: number, z: number, h: number, ort: DorfBaum['ort'], out: DorfBaum[]): void {
+  out.push({ x, z, h, ort });
   m.fill(x, GROUND_Y + 1, z, x, GROUND_Y + h, z, BLOCK_WOOD);
   const top = GROUND_Y + h;
   for (let dy = -1; dy <= 2; dy += 1) {
@@ -462,22 +471,22 @@ function tree(m: Malbrett, x: number, z: number, h: number): void {
   }
 }
 
-function paintTrees(m: Malbrett): void {
-  const grove = (box: Box, step: number, chance: number, salt: number): void => {
+function paintTrees(m: Malbrett, out: DorfBaum[]): void {
+  const grove = (box: Box, step: number, chance: number, salt: number, ort: DorfBaum['ort']): void => {
     for (let z = box[1]; z <= box[3]; z += step) {
       for (let x = box[0]; x <= box[2]; x += step) {
         if (hash2(x, z, salt) >= chance) continue;
         const jx = x + Math.floor(hash2(x, z, salt ^ 0x55) * 2);
         const jz = z + Math.floor(hash2(x, z, salt ^ 0xaa) * 2);
         if (!plainGrass(m, jx, jz, 2)) continue;
-        tree(m, jx, jz, 4 + Math.floor(hash2(jx, jz, salt ^ 0x33) * 3));
+        tree(m, jx, jz, 4 + Math.floor(hash2(jx, jz, salt ^ 0x33) * 3), ort, out);
       }
     }
   };
-  grove(WALD.box, 4, WALD.dichte, 0x1001);
-  grove(PARK.box, 6, PARK.dichte, 0x2002);
+  grove(WALD.box, 4, WALD.dichte, 0x1001, 'wald');
+  grove(PARK.box, 6, PARK.dichte, 0x2002, 'park');
   // Einzelne Bäume auf den Wiesen draußen, kleine Obsthaine im Süden
-  grove(WIESE.box, 9, 0.2, 0x3003);
+  grove(WIESE.box, 9, 0.2, 0x3003, 'wiese');
 }
 
 function paintFlowers(m: Malbrett): void {
@@ -498,7 +507,7 @@ function paintLamps(m: Malbrett): void {
   }
 }
 
-function paintAll(): Malbrett {
+function paintAll(trees: DorfBaum[]): Malbrett {
   const m = new Malbrett();
   for (let y = 0; y < H; y += 1) {
     const id = groundBlockAt(y);
@@ -526,15 +535,22 @@ function paintAll(): Malbrett {
   paintAdventure(m);
   paintWindmill(m);
   paintLamps(m);
-  paintTrees(m);
+  paintTrees(m, trees);
   paintFlowers(m);
   return m;
 }
 
 let painted: Malbrett | null = null;
+const baeume: DorfBaum[] = [];
 function board(): Malbrett {
-  painted ??= paintAll();
+  painted ??= paintAll(baeume);
   return painted;
+}
+
+/** Alle Bäume der festen Karte (malt die Karte, falls noch nicht geschehen). */
+export function dorfBaeume(): readonly DorfBaum[] {
+  board();
+  return baeume;
 }
 
 /** Block an einer Weltstelle der unveränderten Karte (außerhalb: ebene Wiese). */

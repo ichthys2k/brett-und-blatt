@@ -19,6 +19,7 @@ import {
   type ChunkLightField,
   type ChunkLightRegion,
 } from './light';
+import { maskChunkBlocks, maskLightRegion, type VoxelHideBox } from './hide';
 import { isShapedBlock, shapeBoxes, shapeOf } from './shapes';
 import {
   FLUID_FALLING,
@@ -95,6 +96,11 @@ export interface ChunkMeshOptions {
    * Fließwasser, fehlt = nicht animieren (Chunk neu geladen).
    */
   fluidFrom?: ChunkFluidField | null;
+  /**
+   * Unsichtbare, feste Blöcke (K4 #1851, `hide.ts`): Kästen, deren Blöcke weder gezeichnet werden noch Flächen der
+   * Nachbarn verdecken; im Licht zählen sie als Luft (leuchtende Blöcke leuchten weiter). Die Chunk-Daten bleiben unberührt.
+   */
+  hide?: readonly VoxelHideBox[];
 }
 
 const ATLAS_LAYOUT = computeBlockAtlasLayout(BLOCK_ATLAS_TILES);
@@ -816,12 +822,27 @@ export function buildLitChunkMeshData(
   region: ChunkLightRegion | null | undefined,
   options: ChunkMeshOptions = {},
 ): ChunkMeshData {
-  if (!region) return buildChunkMeshData(chunk, neighbors, null, options);
+  const hide = options.hide && options.hide.length > 0 ? options.hide : null;
+  if (!region) {
+    if (!hide) return buildChunkMeshData(chunk, neighbors, null, options);
+    const [cx, cy, cz] = chunk.coord;
+    const n = (blocks: Uint8Array | null | undefined, dx: number, dy: number, dz: number) =>
+      blocks ? maskChunkBlocks(blocks, [cx + dx, cy + dy, cz + dz], hide) : blocks;
+    const maskedNeighbors: ChunkNeighborSlices | undefined = neighbors && {
+      px: n(neighbors.px, 1, 0, 0),
+      nx: n(neighbors.nx, -1, 0, 0),
+      py: n(neighbors.py, 0, 1, 0),
+      ny: n(neighbors.ny, 0, -1, 0),
+      pz: n(neighbors.pz, 0, 0, 1),
+      nz: n(neighbors.nz, 0, 0, -1),
+    };
+    return buildChunkMeshData({ ...chunk, blocks: maskChunkBlocks(chunk.blocks, chunk.coord, hide) }, maskedNeighbors, null, options);
+  }
   let field: ChunkLightField | null = null;
   let lightMs = 0;
   if (options.light !== false) {
     const t0 = now();
-    field = computeChunkLight(region);
+    field = computeChunkLight(hide ? maskLightRegion(region, hide, true) : region);
     lightMs = now() - t0;
   }
   let water: { region: ChunkLightRegion; field: ChunkFluidField; dist: Uint8Array } | null = null;
@@ -832,7 +853,9 @@ export function buildLitChunkMeshData(
     fluidMs = now() - t0;
     if (flow.flowing > 0) water = { region, field: flow.field, dist: flow.dist };
   }
-  const mesh = buildChunkMeshData(chunk, neighborSlicesFromRegion(region), field, options, water);
+  const meshRegion = hide ? maskLightRegion(region, hide, false) : region;
+  const meshChunk = hide ? { ...chunk, blocks: maskChunkBlocks(chunk.blocks, chunk.coord, hide) } : chunk;
+  const mesh = buildChunkMeshData(meshChunk, neighborSlicesFromRegion(meshRegion), field, options, water);
   if (field) {
     mesh.lightHash = lightFieldHash(field);
     mesh.lightMs = lightMs;

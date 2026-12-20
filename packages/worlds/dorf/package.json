@@ -15,6 +15,7 @@
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",
     "@brett-und-blatt/hud": "workspace:*",
+    "@brett-und-blatt/kenney3d": "workspace:*",
     "@brett-und-blatt/welt3d": "workspace:*",
     "@brett-und-blatt/world-kloetzchenland": "workspace:*"
   },

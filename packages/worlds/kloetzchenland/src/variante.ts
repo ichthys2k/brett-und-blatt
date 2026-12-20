@@ -1,4 +1,6 @@
 import type { HudSpec } from '@brett-und-blatt/hud/light';
+import type { KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
+import type { VoxelHideBox } from '@brett-und-blatt/welt3d/light';
 import { DORF_TISCHE, type DorfPlace, type DorfTisch } from './dorfTische';
 import { KLOETZCHEN_ORTE } from './orte';
 import { DEFAULT_KLOETZCHEN_SEED, KLOETZCHEN_STORAGE_KEY } from './storage';
@@ -8,6 +10,17 @@ import { DEFAULT_KLOETZCHEN_SEED, KLOETZCHEN_STORAGE_KEY } from './storage';
  * „Dorf Brezelbach“ (feste Karte, Lobby ohne Bauen). Eine Welt reicht ihre Ausprägung als `variant` an
  * `KloetzchenWorldView`; ohne Angabe gilt `KLOETZCHEN_VARIANT`. Rein, ohne three und DOM.
  */
+
+/**
+ * Dekorschicht (K4 #1851, Schalter in `dekor.ts`): feste Kenney-Modelle über der Voxel-Welt und die Kästen, deren Blöcke
+ * darunter unsichtbar werden (sie bleiben fest für Kollision und Zielstrahl). `cellSize` teilt die Modelle in Zellen,
+ * die je einen Zeichenaufruf kosten und außerhalb der Sichtweite wegfallen.
+ */
+export interface KloetzchenDecor {
+  placements: readonly KenneyPlacement[];
+  hide: readonly VoxelHideBox[];
+  cellSize?: number;
+}
 
 export interface KloetzchenVariant {
   /** Welt-id (für `data-world-stage`). */
@@ -51,6 +64,8 @@ export interface KloetzchenVariant {
    * den dreifachen Ausschnitt. Für Welten ohne feste Grenzen (Klötzchenland); `mapBounds` hat Vorrang.
    */
   mapRadius?: number;
+  /** Dekorschicht (K4 #1851): wird erst beim Betreten berechnet; `null`/fehlend = reine Voxel-Optik. */
+  decor?: () => KloetzchenDecor;
 }
 
 export const KLOETZCHEN_VARIANT: KloetzchenVariant = {

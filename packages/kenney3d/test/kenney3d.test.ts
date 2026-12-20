@@ -7,6 +7,7 @@ import {
   KENNEY_MANIFEST,
   boxCenterSize,
   groupPlacements,
+  groupPlacementsByCell,
   hasKenneyModel,
   kenneyModelBox,
   mergeBoxesAlongX,
@@ -152,5 +153,14 @@ describe('Box-Rechnung', () => {
     const g = groupPlacements([a, b, a]);
     expect([...g.keys()]).toEqual(['k/a', 'k/b']);
     expect(g.get('k/a')!.length).toBe(2);
+  });
+});
+
+describe('Rasterzellen für den zusammengefassten Renderer (K4)', () => {
+  it('teilt Platzierungen nach Lage in Zellen, auch im Negativen', () => {
+    const p = (x: number, z: number) => ({ kit: 'fantasy-town', model: 'lantern', pos: [x, 0, z] as [number, number, number] });
+    const cells = groupPlacementsByCell([p(1, 1), p(31.9, 0), p(32, 0), p(-0.1, 5)], 32);
+    const keys = cells.map((c) => `${c.key}:${c.list.length}`).sort();
+    expect(keys).toEqual(['-1,0:1', '0,0:2', '1,0:1']);
   });
 });

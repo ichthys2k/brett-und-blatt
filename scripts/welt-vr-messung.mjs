@@ -163,7 +163,7 @@ async function shot(page, name, lookDown = 0) {
     await page.waitForTimeout(500);
   }
   const clip = await page.evaluate(() => {
-    const r = document.querySelector('[data-world-stage] canvas')?.getBoundingClientRect();
+    const r = (document.querySelector('[data-world-stage] canvas[data-engine]') ?? document.querySelector('[data-world-stage] canvas'))?.getBoundingClientRect();
     return r ? { x: r.left, y: r.top, width: r.width, height: r.height } : null;
   });
   await page.screenshot({ path: join(shotsDir, name.endsWith('.jpg') ? name : `${name}.png`), ...(name.endsWith('.jpg') ? { type: 'jpeg', quality: 85 } : {}), ...(clip ? { clip } : {}) });
@@ -398,7 +398,7 @@ try {
       });
     }
     await page.goto(`${base}#/welt/${world}`);
-    await page.locator(`[data-world-stage="${world}"] canvas`).waitFor({ timeout: 30_000 });
+    await page.locator(`[data-world-stage="${world}"] canvas`).first().waitFor({ timeout: 30_000 });
     await page.waitForFunction(() => (window.__worldContext?.tick ?? 0) > 5, null, { timeout: 30_000 });
     if (world === 'gipfelhuepfer' && gipfelCourse) {
       await page.locator('[data-hud-world-menu-open]').first().click();
