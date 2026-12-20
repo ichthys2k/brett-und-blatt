@@ -287,6 +287,7 @@ export function DiceZoneGroup({
   litAt,
   onPressAt,
   hover,
+  onRoll,
 }: {
   zone: DiceZone;
   floorY?: number;
@@ -295,6 +296,8 @@ export function DiceZoneGroup({
   litAt: (i: number) => boolean;
   onPressAt: (i: number) => (() => void) | undefined;
   hover?: () => void;
+  /** Ein Wurf beginnt zu rollen (für den Würfelklang). */
+  onRoll?: () => void;
 }) {
   const size = zone.size ?? DIE;
   const [rollState, setRollState] = useState<{
@@ -306,6 +309,8 @@ export function DiceZoneGroup({
   const lastEndQuat = useRef<(Quat4 | undefined)[]>([]);
   const simRef = useRef(simulateDice);
   simRef.current = simulateDice;
+  const onRollRef = useRef(onRoll);
+  onRollRef.current = onRoll;
 
   // Bei Mäxle (`peek`): eigener Becher öffnet nach Wurf kurz und lässt sich jederzeit lokal anheben.
   const [peekOpen, setPeekOpen] = useState(true);
@@ -378,6 +383,7 @@ export function DiceZoneGroup({
           lastEndQuat.current[i] = t.endQuaternion;
         });
         setRollState({ trajectories: res.trajectories, startMs: performance.now() });
+        onRollRef.current?.();
       })
       .catch(() => {
         if (!cancelled) setRollState(null);

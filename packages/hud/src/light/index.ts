@@ -27,3 +27,4 @@ export * from './meter';
 export * from './quest';
 export * from './collection';
 export * from './tafel';
+export * from './sound';

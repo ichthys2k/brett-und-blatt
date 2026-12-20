@@ -2,7 +2,7 @@ import { Icon, KnsDialog, KnsSection, useInputIntent } from '@brett-und-blatt/ui
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { LayoutPicker } from './LayoutPicker';
-import { WORLD_MENU_TITLES, padKeyRows, sortMenuSections, type PadRow, type WorldMenuSectionKind } from './light';
+import { WORLD_MENU_TITLES, padKeyRows, playHudSound, sortMenuSections, type PadRow, type WorldMenuSectionKind } from './light';
 import { useHud } from './HudRoot';
 import { useHudPrefs } from './prefsStore';
 import { modalOpen } from './useHudPad';
@@ -186,6 +186,29 @@ export function WorldMenuDialog({ title, subtitle, onBack, backLabel = 'Zurück'
   ];
   if (layout && !all.some((s) => s.id === 'layout')) all.push({ id: 'layout', items: [] });
   const ordered = sortMenuSections(all);
+  // Klang: Öffnen ja, Schließen bewusst nicht; Fokuswechsel nur per Controller/Tastatur (`:focus-visible`), höchstens alle 60 ms.
+  useEffect(() => {
+    const openedAt = Date.now();
+    let last = 0;
+    playHudSound('menu-open');
+    const onFocusIn = (event: FocusEvent) => {
+      const el = event.target instanceof HTMLElement ? event.target : null;
+      if (!el || !el.closest('[data-hud-menu]')) return;
+      const now = Date.now();
+      if (now - openedAt < 150 || now - last < 60) return;
+      let keyboardLike = false;
+      try {
+        keyboardLike = el.matches(':focus-visible');
+      } catch {
+        keyboardLike = false;
+      }
+      if (!keyboardLike) return;
+      last = now;
+      playHudSound('focus');
+    };
+    document.addEventListener('focusin', onFocusIn);
+    return () => document.removeEventListener('focusin', onFocusIn);
+  }, []);
   return (
     <KnsDialog title={title} size="m" onClose={onClose} className="hud-menu bub-game-panel" data-hud-menu="">
       {subtitle && <p className="hud-menu-subtitle">{subtitle}</p>}

@@ -34,6 +34,7 @@ import { t } from '../../i18n';
 import { pageAddress, navigate, paths } from '../../lib/router';
 import { countWorldEvent } from '../../lib/questStore';
 import { useWorldQuestChip } from '../../lib/questChip';
+import { useHudSounds } from '../../lib/hudSound';
 import { sound } from '../../lib/sound';
 import { storage, type Profile } from '../../lib/storage';
 import { loadWorldUi, worldInfoById, type WorldUiComponent } from '../../lib/worlds';
@@ -97,6 +98,7 @@ async function fetchWorldLearnItems(): Promise<LearnItem[]> {
 
 export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWorldProps) {
   const info = worldInfoById(worldId);
+  useHudSounds();
   const canSaveToServer = useFeature('welten-speichern');
   const tradeOn = useFeature('welten-tausch');
   const playerFigure = useFigure();

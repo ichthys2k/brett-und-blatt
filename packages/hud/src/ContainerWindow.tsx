@@ -4,7 +4,7 @@ import { AmountBar } from './AmountBar';
 import { Hotbar } from './Hotbar';
 import { useHud } from './HudRoot';
 import { InventoryGrid } from './InventoryGrid';
-import { defOf, transferTargets, type Container, type ContainerId, type HudIntent, type HudSpec, type ItemDef, type ItemId, type ItemStack, type ResolvedSlot, type SlotRef } from './light';
+import { defOf, transferTargets, type Container, type ContainerId, type HudIntent, type HudSpec, type ItemDef, type ItemId, type ItemStack, type ResolvedSlot, type SlotRef, playHudSound } from './light';
 
 /*
  * Behälterfenster (Abschnitt 5, `ContainerWindow`): ein oder zwei Behälter mit Reitern (Kategorien) und Suche, darunter die
@@ -76,6 +76,12 @@ export function ContainerWindow({ title, spec, containers, onIntent, onClose, ho
   const [tab, setTab] = useState<string>(ALL);
   const [search, setSearch] = useState('');
   const [held, setHeld] = useState<Held | null>(null);
+
+  // Klang beim Öffnen und Schließen des Fensters (Beutel bzw. Kiste).
+  useEffect(() => {
+    playHudSound('bag-open');
+    return () => playHudSound('bag-close');
+  }, []);
 
   // Verschwindet der aufgenommene Stapel (Abgleich, Verbrauch), ist nichts mehr in der Hand.
   const heldStack = held ? stackAt(containers, held.ref) : null;

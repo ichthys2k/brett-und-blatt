@@ -15,6 +15,7 @@ import { math, setTable3DFigureSet, useInputIntent, usePhysics3DActive, useTable
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Component, Suspense, createContext, lazy, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { CanvasTexture, Plane, Raycaster, SRGBColorSpace, Vector2, Vector3 } from 'three';
+import { playImpact } from '../../lib/impactSound';
 import { sound } from '../../lib/sound';
 import { loadTable } from './tables';
 
@@ -501,7 +502,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
   const hasFigureModels = gameHasFigureModels(gameId);
   const figureSet: TableFigureSetId = useTable3DFigureSet(gameId);
   const hostValue = useMemo<TableHost>(
-    () => ({ ...(physicsOn ? webHostPhysics : webHostStatic), figureSet, onImpact: () => sound.play('stein-fallen') }),
+    () => ({ ...(physicsOn ? webHostPhysics : webHostStatic), figureSet, onImpact: playImpact }),
     [physicsOn, figureSet],
   );
   const knockedCount = useSyncExternalStore(
@@ -555,7 +556,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
             {physicsOn ? (
               <PhysicsErrorBoundary onError={() => setPhysicsFailed(true)}>
                 <Suspense fallback={null}>
-                  <LazyPhysicsTable spec={spec} onImpact={() => sound.play('stein-fallen')}>
+                  <LazyPhysicsTable spec={spec} onImpact={playImpact}>
                     {tableView}
                   </LazyPhysicsTable>
                 </Suspense>

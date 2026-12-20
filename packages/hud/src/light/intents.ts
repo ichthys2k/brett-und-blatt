@@ -2,6 +2,7 @@ import { addStacks, moveStack, quickTransfer, removeItems, sortContainer, type I
 import { defOf, type Container, type ContainerId, type Containers, type ItemDef, type ItemId, type ItemStack, type SlotRef } from './items';
 import type { HudSpec } from './layout';
 import { MAX_CRAFT_JOBS, craft, craftRefund, enqueueCraft, recipeSeconds, stepCraftQueue, takeIngredients, type CraftQueue } from './recipes';
+import { playHudSound } from './sound';
 
 /*
  * Zugvorschläge (Abschnitt 2.5): Niemand ändert Behälter direkt; jede Bedienung erzeugt einen `HudIntent`, und `applyIntent`
@@ -46,6 +47,11 @@ export interface ApplyOptions {
   stations?: readonly string[];
   /** Warteschlange für Rezepte mit `seconds` (H4); ohne sie lehnt `craft` solche Rezepte ab (`forbidden`). */
   queue?: CraftQueue;
+  /**
+   * Eigene Bedienung (nicht Raumleitung, nicht Weltlogik): meldet Ablegen und Ablehnen an die Klangsenke
+   * (`playHudSound`). Standard `false`, damit Prüfungen und fremde Umschläge stumm bleiben.
+   */
+  sound?: boolean;
 }
 
 function isCount(n: unknown): n is number {
@@ -182,6 +188,18 @@ function apply(containers: Containers, defs: readonly ItemDef[], spec: HudSpec, 
   }
 }
 
+/** Klang zur eigenen Bedienung: Verschieben und Ablegen klingen, Ablehnungen (außer „veraltet“) auch. */
+function soundFor(envelope: IntentEnvelope, result: IntentResult): void {
+  if (envelope.by === WORLD_SENDER) return;
+  const type = envelope.intent.type;
+  if (type !== 'move' && type !== 'quick' && type !== 'drop' && type !== 'take') return;
+  if (result.ok) {
+    if (result.events.length > 0) playHudSound('move');
+  } else if (result.reason !== 'stale') {
+    playHudSound('denied');
+  }
+}
+
 /**
  * Einzige verändernde Funktion: wendet einen Zugvorschlag an. Abgelehnte Vorschläge lassen alles, wie es war.
  * Kannte der Absender einen älteren Stand (`base`) und passt der Vorschlag nicht mehr, lautet die Ablehnung `stale`.
@@ -193,6 +211,7 @@ export function applyIntent(containers: Containers, defs: readonly ItemDef[], sp
   } catch {
     result = { ok: false, reason: 'unknown' };
   }
+  if (options.sound) soundFor(envelope, result);
   if (result.ok) return result;
   const outdated = Object.entries(envelope.base ?? {}).some(([id, rev]) => containers[id] !== undefined && containers[id]!.rev > rev);
   return outdated ? { ok: false, reason: 'stale' } : result;
