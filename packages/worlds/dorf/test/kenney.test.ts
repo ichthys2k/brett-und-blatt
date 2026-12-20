@@ -1,9 +1,9 @@
 import { hasKenneyModel, kenneyKey, placementBox, type KenneyBox } from '@brett-und-blatt/kenney3d/light';
-import { BLOCK_AIR, BLOCK_GLASS, BLOCK_TABLE, getVoxelBlockDef, isHiddenAt } from '@brett-und-blatt/welt3d/light';
+import { BLOCK_AIR, BLOCK_GLASS, BLOCK_TABLE, BLOCK_WOLLE_BLAU, BLOCK_WOLLE_GRUEN, BLOCK_WOLLE_ROT, getVoxelBlockDef, isHiddenAt } from '@brett-und-blatt/welt3d/light';
 import { describe, expect, it } from 'vitest';
-import { DORF_TABLE_SITES, GROUND_Y, KARTE, PORTALE, SPAWN, dorfBlockAt, reachableFrom } from '../src/index';
+import { BAENKE, DORF_TABLE_SITES, GROUND_Y, KARTE, MAUER, PORTALE, RATHAUS, SPAWN, dorfBlockAt, reachableFrom } from '../src/index';
 import { DORF_VARIANT } from '../src/variante';
-import { buildDorfKenney, dorfDecor } from '../src/kenney';
+import { buildDorfKenney, dorfDecor, portalFahne } from '../src/kenney';
 
 /*
  * Dorf in Kenney-Optik (K4 #1851): Die Dekorschicht ist nur Optik. Geprüft wird, dass jedes Modell im Manifest steht,
@@ -101,5 +101,87 @@ describe('Dorf in Kenney-Optik (K4 #1851)', () => {
     expect(decor?.placements.length).toBe(parts.length);
     expect(decor?.placements.every((p) => !('from' in p))).toBe(true);
     expect(decor?.hide.length).toBe(hide.length);
+  });
+});
+
+describe('Dorf in Kenney-Optik: Nachbesserung (Refs #1851)', () => {
+  const floor = GROUND_Y + 1;
+
+  it('Rathaustür: offener Bogen statt Türblatt, Halle und Tür bleiben sichtbar', () => {
+    const turm = parts.filter((p) => p.from === 'rathaus-turm');
+    expect(turm.some((p) => p.model === 'tower-square-mid-door')).toBe(false);
+    const arch = turm.find((p) => p.model === 'tower-square-arch');
+    expect(arch).toBeDefined();
+    const box = placementBox(arch!);
+    const [dx0, dx1] = [7, 9];
+    const tz = RATHAUS.turm!.box[3];
+    // Der Bogen deckt den ganzen Turmgrundriss und die Öffnung die Voxel-Tür (3 breit, 3 hoch).
+    expect(box.min[0]).toBeLessThanOrEqual(RATHAUS.turm!.box[0]);
+    expect(box.max[0]).toBeGreaterThanOrEqual(RATHAUS.turm!.box[2] + 1);
+    expect(box.min[1]).toBeCloseTo(floor, 1);
+    expect(box.max[1]).toBeGreaterThanOrEqual(floor + 4.9);
+    for (let x = dx0; x <= dx1; x += 1) for (let y = floor; y < floor + 3; y += 1) expect(dorfBlockAt(x, y, tz), `Tür ${x},${y}`).toBe(BLOCK_AIR);
+    // Tür und Halle (Erdgeschoss des Turms) werden nicht unsichtbar gemacht, erst das Obergeschoss.
+    for (let x = dx0; x <= dx1; x += 1) for (let y = floor; y < floor + 3; y += 1) expect(isHiddenAt(hide, x, y, tz)).toBe(false);
+    expect(isHiddenAt(hide, 8, floor + 6, RATHAUS.turm!.box[1] + 1)).toBe(true);
+  });
+
+  it('Portalfarben: je Portal Fahnen der Pfeilerfarbe an beiden Pfeilern und Seiten, Pfeiler bleiben nur ohne Fahne sichtbar', () => {
+    const expected: Record<number, string> = { [BLOCK_WOLLE_ROT]: 'banner-red', [BLOCK_WOLLE_BLAU]: 'flag-banner-long', [BLOCK_WOLLE_GRUEN]: 'banner-green' };
+    expect(new Set(PORTALE.map((p) => p.farbe)).size).toBe(PORTALE.length);
+    for (const p of PORTALE) {
+      expect(portalFahne(p.farbe), p.id).toBe(true);
+      const banners = parts.filter((q) => q.from === p.id && q.model === expected[p.farbe]);
+      expect(banners.length, p.id).toBe(4);
+      expect(new Set(banners.map((q) => q.pos[0])).size, p.id).toBe(2);
+      expect(new Set(banners.map((q) => q.pos[2] > p.z + 1)).size, p.id).toBe(2);
+      for (const q of banners) {
+        const box = placementBox(q);
+        expect(box.min[1], p.id).toBeGreaterThan(floor + 1);
+        expect(box.max[1], p.id).toBeLessThan(floor + 6);
+      }
+    }
+    // Keine Fahne eines Portals hängt an einem anderen (jede Farbe nur an ihrem Portal).
+    for (const q of parts.filter((x) => Object.values(expected).includes(x.model) && PORTALE.some((p) => p.id === x.from))) {
+      expect(q.model).toBe(expected[PORTALE.find((p) => p.id === q.from)!.farbe]);
+    }
+  });
+
+  it('Bänke: Sitzfläche des Modells genau auf der Oberkante des Voxel-Blocks (1 m)', () => {
+    const benches = parts.filter((p) => p.from === 'bank');
+    expect(benches.length).toBe(BAENKE.length);
+    for (const p of benches) {
+      const box = placementBox(p);
+      expect(box.min[1]).toBeCloseTo(floor, 2);
+      expect(box.max[1]).toBeCloseTo(floor + 1, 1);
+    }
+    for (const b of BAENKE) {
+      expect(dorfBlockAt(b.at[0], floor, b.at[1])).not.toBe(BLOCK_AIR);
+      expect(dorfBlockAt(b.at[0], floor + 1, b.at[1])).toBe(BLOCK_AIR);
+    }
+  });
+
+  it('Mauerbrüstung: sichtbare Brüstung so hoch und so lang wie die feste Voxel-Brüstung', () => {
+    const [x0, z0, x1, z1] = MAUER.box;
+    const top = GROUND_Y + MAUER.hoehe;
+    const mauerTeile = boxes.filter(({ p }) => p.from === 'mauer');
+    for (let dy = 1; dy <= MAUER.bruestung; dy += 1) {
+      const y = top + dy;
+      for (const [x, z] of [
+        ...Array.from({ length: x1 - x0 + 1 }, (_, i) => [x0 + i, z0] as const),
+        ...Array.from({ length: x1 - x0 + 1 }, (_, i) => [x0 + i, z1] as const),
+        ...Array.from({ length: z1 - z0 + 1 }, (_, i) => [x0, z0 + i] as const),
+        ...Array.from({ length: z1 - z0 + 1 }, (_, i) => [x1, z0 + i] as const),
+      ]) {
+        expect(solid(dorfBlockAt(x, y, z)), `${x},${y},${z}`).toBe(true);
+        expect(isHiddenAt(hide, x, y, z)).toBe(true);
+        // eng gedeckt: Blockmitte liegt im Modellkasten (kaum Spiel), nicht nur „irgendwo in der Nähe“
+        if (!covered(x, y, z, mauerTeile, 0.1, 0.05)) throw new Error(`Brüstung ohne Modell bei ${x},${y},${z}`);
+      }
+    }
+    // Und die Optik reicht nicht höher als Brüstung plus Zinnenkranz (kein hoher unsichtbarer Unterschied, keine Wand im Weg).
+    const kranz = mauerTeile.filter(({ p }) => p.model === 'tower-square-top' && p.pos[1] > floor + MAUER.hoehe);
+    expect(kranz.length).toBeGreaterThan(100);
+    for (const { box } of kranz) expect(box.max[1]).toBeLessThanOrEqual(floor + MAUER.hoehe + MAUER.bruestung + 0.7);
   });
 });

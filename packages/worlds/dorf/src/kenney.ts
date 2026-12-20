@@ -1,6 +1,6 @@
 import type { KenneyPlacement, KenneyRotY, KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
 import type { KloetzchenDecor } from '@brett-und-blatt/world-kloetzchenland';
-import { VOXEL_MAX_Y, type VoxelHideBox } from '@brett-und-blatt/welt3d/light';
+import { BLOCK_WOLLE_BLAU, BLOCK_WOLLE_GRUEN, BLOCK_WOLLE_ROT, VOXEL_MAX_Y, type VoxelHideBox } from '@brett-und-blatt/welt3d/light';
 import { dorfBaeume, type DorfBaum } from './gelaende';
 import {
   BAENKE,
@@ -206,7 +206,12 @@ function haus(b: Bau, g: Gebaeude, stil: HausStil): void {
   b.hideBox(bx0 - 1, wallTop + 1, bz0 - 1, bx1 + 1, VOXEL_MAX_Y - 1, bz1 + 1);
 }
 
-/** Rathausturm vor der Fassade: Burgturm mit Tür nach Süden, Fenstern und Spitzdach (Castle Kit). */
+/**
+ * Rathausturm vor der Fassade: Burgturm mit Fenstern und Spitzdach (Castle Kit). Das Erdgeschoss ist der offene
+ * Torbogen `tower-square-arch` (ohne Türblatt, anders als `tower-square-mid-door`), damit die offene Voxel-Tür auch
+ * optisch offen ist; seine Seiten sind blinde Bögen vor den (sichtbar bleibenden) Voxel-Wänden der Halle, nur das
+ * Voxel-Obergeschoss darüber wird unsichtbar.
+ */
 function rathausTurm(b: Bau, g: Gebaeude): void {
   if (!g.turm) return;
   b.from = `${g.id}-turm`;
@@ -221,12 +226,15 @@ function rathausTurm(b: Bau, g: Gebaeude): void {
   const sx = w / 0.94;
   const sz = d / 0.94;
   const sy = seg / 1.01;
-  b.put(CASTLE, 'tower-square-mid-door', [cx, FLOOR, cz], 270, [sz, sy, sx]);
+  // Erdgeschoss: Bogenmodell (0,93 breit) gut 6 cm über die Voxel-Wand hinaus, damit nichts flackert; es ist ein
+  // Durchgang in beide Richtungen, die Öffnung (gut 3 m breit, gut 3 m hoch) liegt über der Voxel-Tür.
+  b.put(CASTLE, 'tower-square-arch', [cx, FLOOR, cz], 0, [(w + 0.12) / 0.93, sy, (d + 0.12) / 0.93]);
   b.put(CASTLE, 'tower-square-mid-windows', [cx, FLOOR + seg, cz], 270, [sz, sy, sx]);
   b.put(CASTLE, 'tower-square-mid-windows', [cx, FLOOR + 2 * seg, cz], 270, [sz, sy, sx]);
   b.put(CASTLE, 'tower-square-top-roof-high', [cx, FLOOR + 3 * seg, cz], 0, [w, 4, d]);
   b.put(CASTLE, 'flag-banner-long', [cx, FLOOR + 3 * seg + 5.2, cz], 0, 1.6);
-  b.hideBox(t.box[0], GROUND_Y + 1, t.box[1], t.box[2], VOXEL_MAX_Y - 1, t.box[3]);
+  // Voxel: erst über dem Bogen unsichtbar (Erdgeschoss mit Halle und Tür bleibt sichtbar).
+  b.hideBox(t.box[0], GROUND_Y + 1 + seg, t.box[1], t.box[2], VOXEL_MAX_Y - 1, t.box[3]);
 }
 
 /** Stadtmauer (Castle Kit): Mauerstücke auf der Voxel-Mauer, Ecktürme, Tortürme und ein Sturz über jeder Toröffnung. */
@@ -282,14 +290,12 @@ function mauer(b: Bau): void {
         if (s.along === 'x') tower(c, s.mid, towerSize, t + 1);
         else tower(s.mid, c, t + 1, towerSize);
       }
-      // Sturz: glatter Block von der Oberkante der Öffnung bis zum Wehrgang, darauf ein Zinnenkranz so hoch wie die
-      // Zinnen der Mauerstücke (das gestreckte Mauermodell hätte über der niedrigen Öffnung nur flache Zinnen).
+      // Sturz: glatter Block von der Oberkante der Öffnung bis zum Wehrgang (die Brüstung außen läuft darüber durch).
       const lintelY = FLOOR + g.hoehe;
       const mid = (g.a + g.b) / 2;
       const len = g.b - g.a + 2;
       const [lx, lz, sx, sz] = s.along === 'x' ? [mid, s.mid, len, t] : [s.mid, mid, t, len];
       b.put(CASTLE, 'tower-square-base', [lx, lintelY, lz], 0, [sx, (wallY - g.hoehe) / 1.01, sz]);
-      b.put(CASTLE, 'tower-square-top', [lx, FLOOR + wallY, lz], 0, [sx, 0.6 / 0.3, sz]);
     }
     stretches.push([from, end]);
     for (const [a, c] of stretches) {
@@ -300,8 +306,32 @@ function mauer(b: Bau): void {
       }
     }
   }
+  // Brüstung: Die Voxel-Brüstung ist außen durchgehend `bruestung` Blöcke hoch und fest (Kollision). Optisch deshalb
+  // eine glatte Wand genau so hoch (1 m dick, auch über den Toren), darauf ein Zinnenkranz (nur Zierde, 0,6 m) und die
+  // Fackeln der Karte; die niedrigen Zinnen des Mauermodells liegen dahinter und kommen nur nach innen vor.
+  const parapetTop = FLOOR + wallY + MAUER.bruestung;
+  const bx0 = MAUER.box[0];
+  const bz0 = MAUER.box[1];
+  const bx1 = MAUER.box[2];
+  const bz1 = MAUER.box[3];
+  for (const [a, c, fixed, along] of [
+    // 3 cm nach außen versetzt und 6 cm dicker als der Block, damit die Flächen nicht mit dem Mauermodell flackern.
+    [x0, x1, z0 + 0.47, 'x'],
+    [x0, x1, z1 - 0.47, 'x'],
+    [z0, z1, x0 + 0.47, 'z'],
+    [z0, z1, x1 - 0.47, 'z'],
+  ] as const) {
+    for (const [p, q] of cells(a, c, 3.5)) {
+      const m = (p + q) / 2;
+      const [px, pz, sx, sz] = along === 'x' ? [m, fixed, q - p, 1.06] : [fixed, m, 1.06, q - p];
+      b.put(CASTLE, 'tower-square-base', [px, FLOOR + wallY, pz], 0, [sx, MAUER.bruestung / 1.01, sz]);
+      b.put(CASTLE, 'tower-square-top', [px, parapetTop, pz], 0, [sx, 0.6 / 0.3, sz]);
+    }
+  }
+  // Fackeln auf der Brüstung alle acht Blöcke (die Voxel-Fackeln darunter werden mit der Brüstung unsichtbar).
+  for (let x = bx0 + 4; x <= bx1 - 4; x += 8) for (const z of [bz0, bz1]) b.put(TOWN, 'lantern', [x + 0.5, parapetTop + 0.6, z + 0.5], 0, 1.3);
+  for (let z = bz0 + 4; z <= bz1 - 4; z += 8) for (const x of [bx0, bx1]) b.put(TOWN, 'lantern', [x + 0.5, parapetTop + 0.6, z + 0.5], 0, 1.3);
   // Voxel: der ganze Mauerring samt Brüstung, Fackeln und Torpfeilern (die Treppen innen bleiben sichtbar).
-  const [bx0, bz0, bx1, bz1] = MAUER.box;
   const top = GROUND_Y + MAUER.hoehe + MAUER.bruestung + 4;
   b.hideBox(bx0, GROUND_Y + 1, bz0, bx1, top, bz0 + t - 1);
   b.hideBox(bx0, GROUND_Y + 1, bz1 - t + 1, bx1, top, bz1);
@@ -361,16 +391,22 @@ function laternen(b: Bau): void {
   }
 }
 
+/**
+ * Bänke: Die Voxel-Bank ist ein ganzer, 1 m hoher Block, auf dem man steht. Das Bankmodell ist deshalb auf genau 1 m
+ * Sitzhöhe gestreckt (Oberkante = Oberkante des Voxels), damit Sitzfläche und Kollision übereinstimmen.
+ */
+const BANK_MODELL_HOEHE = 0.2255;
 function baenke(b: Bau): void {
   b.from = 'bank';
   for (const bank of BAENKE) {
     const [x, z] = bank.at;
     const len = bank.laenge;
+    const scale: KenneyVec3 = [3.6, 1 / BANK_MODELL_HOEHE, len / 0.94];
     if (bank.achse === 'x') {
-      b.put(TOWN, 'stall-bench', [x + len / 2, FLOOR, z + 0.5], 90, [3.4, 2.6, len / 0.94]);
+      b.put(TOWN, 'stall-bench', [x + len / 2, FLOOR, z + 0.5], 90, scale);
       b.hideBox(x, GROUND_Y + 1, z, x + len - 1, GROUND_Y + 1, z);
     } else {
-      b.put(TOWN, 'stall-bench', [x + 0.5, FLOOR, z + len / 2], 0, [3.4, 2.6, len / 0.94]);
+      b.put(TOWN, 'stall-bench', [x + 0.5, FLOOR, z + len / 2], 0, scale);
       b.hideBox(x, GROUND_Y + 1, z, x, GROUND_Y + 1, z + len - 1);
     }
   }
@@ -442,14 +478,48 @@ function brettgasse(b: Bau): void {
   }
 }
 
-/** Portalbögen: Burgbogen über den farbigen Voxel-Pfeilern; die gläserne Torfläche bleibt sichtbar. */
+/**
+ * Fahne je Portalfarbe (Wollblock der Voxel-Pfeiler → Kenney-Banner, damit die Farbe sichtbar bleibt): Rot und Grün
+ * aus dem Fantasy Town Kit (flache Platte bei x ≈ 0,4, 0,16 … 1 hoch, 0,5 breit), Blau aus dem Castle Kit (Platte bei
+ * x ≈ 0, 2,17 hoch, 0,63 breit). `ox` ist der Abstand der Platte von der Modellmitte.
+ */
+const PORTAL_FAHNEN: Record<number, { kit: string; model: string; ox: number; oy: number; h: number; breite: number; height: number }> = {
+  [BLOCK_WOLLE_ROT]: { kit: TOWN, model: 'banner-red', ox: 0.375, oy: 0.16, h: 0.84, breite: 0.5, height: 3.4 },
+  [BLOCK_WOLLE_BLAU]: { kit: CASTLE, model: 'flag-banner-long', ox: 0, oy: 0, h: 2.17, breite: 0.63, height: 3.6 },
+  [BLOCK_WOLLE_GRUEN]: { kit: TOWN, model: 'banner-green', ox: 0.375, oy: 0.16, h: 0.84, breite: 0.5, height: 3.4 },
+};
+
+/** Ob es für die Pfeilerfarbe eines Portals eine Kenney-Fahne gibt (sonst bleiben die farbigen Pfeiler-Voxel sichtbar). */
+export function portalFahne(farbe: number): boolean {
+  return farbe in PORTAL_FAHNEN;
+}
+
+/**
+ * Portalbögen: Burgbogen über den Voxel-Pfeilern; die gläserne Torfläche bleibt sichtbar. Die Pfeilerfarbe zeigen
+ * Fahnen an beiden Seiten jedes Pfeilers; ohne passende Fahne bleibt der Pfeiler (farbige Wolle) stehen.
+ */
 function portale(b: Bau): void {
   for (const p of PORTALE) {
     b.from = p.id;
-    b.put(CASTLE, 'tower-square-arch', [p.x + 0.5, FLOOR, p.z + 1], 0, [5 / 0.94, 7 / 1.01, 2 / 0.94]);
-    b.put(CASTLE, 'flag-pennant', [p.x + 0.5, FLOOR + 7.1, p.z + 1], 0, 2.4);
-    b.hideBox(p.x - 2, GROUND_Y + 1, p.z, p.x - 2, GROUND_Y + 7, p.z + 1);
-    b.hideBox(p.x + 2, GROUND_Y + 1, p.z, p.x + 2, GROUND_Y + 7, p.z + 1);
+    const fahne = PORTAL_FAHNEN[p.farbe];
+    // Ohne Fahne bleiben die farbigen Pfeiler sichtbar; der Bogen steht dann etwas weiter draußen (kein Flackern).
+    const extra = fahne ? 0 : 0.12;
+    b.put(CASTLE, 'tower-square-arch', [p.x + 0.5, FLOOR, p.z + 1], 0, [(5 + extra) / 0.94, 7 / 1.01, (2 + extra) / 0.94]);
+    if (fahne) {
+      // Fahne hängt vor der Pfeilerfläche (Pfeiler x = p.x − 2 und p.x + 2, zwei Blöcke tief); Außenseite nach Norden und Süden.
+      const sy = fahne.height / fahne.h;
+      const sz = 0.9 / fahne.breite;
+      const y = FLOOR + 5.6 - (fahne.oy + fahne.h) * sy;
+      for (const px of [p.x - 2 + 0.5, p.x + 2 + 0.5]) {
+        // Nordseite: Platte 4 cm vor der Bogenfläche bei z = p.z (Modell-+x zeigt nach −z); Südseite bei z = p.z + 2.
+        b.put(fahne.kit, fahne.model, [px, y, p.z - 0.04 + fahne.ox], OUTWARD_ROT.n, [1, sy, sz]);
+        b.put(fahne.kit, fahne.model, [px, y, p.z + 2.04 - fahne.ox], OUTWARD_ROT.s, [1, sy, sz]);
+      }
+    }
+    if (fahne) {
+      b.hideBox(p.x - 2, GROUND_Y + 1, p.z, p.x - 2, GROUND_Y + 7, p.z + 1);
+      b.hideBox(p.x + 2, GROUND_Y + 1, p.z, p.x + 2, GROUND_Y + 7, p.z + 1);
+    }
     b.hideBox(p.x - 2, GROUND_Y + 6, p.z, p.x + 2, GROUND_Y + 8, p.z + 1);
   }
 }
