@@ -1,0 +1,175 @@
+{
+ "beschreibung": "Komplettes Texturset der 3D-Welten (Block-Atlas, 32 Kacheln; Wolle und Bänder werden gefärbt bzw. gedreht). Eine Variante je Motiv, Gemini Flash. Gegenüberstellung mit dem Bestand im Kontaktbogen-Artefakt des Threads „Texturen“.",
+ "stil": "Seamless tileable game texture for a block-world, painted in the warm painterly storybook style of the tavern kingdom (visible brush work, but bold, simple, graphic shapes), viewed exactly from straight above, perfectly flat and evenly lit from above with no cast shadows, no vignette, no perspective. Medium to strong contrast and large readable shapes so that it still works when shrunk to 16 pixels; palette of warm gold, wine red, fir green, night blue and wood brown with cream as light tone, no neon colours, no pure black areas. The left edge continues into the right edge and the top edge into the bottom edge without any visible seam. The surface fills the whole image edge to edge. No objects, no text, no letters, no numbers.",
+ "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, perspective, vignette, cast shadows, objects lying on the surface, single eye-catching spots that would repeat, visible seams, blur",
+ "referenzen": [],
+ "format": "1:1",
+ "ziel": "packages/welt3d/src/voxel/kacheln",
+ "groesse": [
+  128,
+  128
+ ],
+ "qualitaet": 90,
+ "motive": [
+  {
+   "id": "gras",
+   "titel": "Gras",
+   "prompt": "Lush meadow grass seen from above, many short blades in three greens, tiny lighter tufts, overall colour close to #4f8a3c."
+  },
+  {
+   "id": "erde",
+   "titel": "Erde",
+   "prompt": "Rich brown soil with small darker clods and a few light pebbles, overall colour close to #6b4a2c."
+  },
+  {
+   "id": "sand",
+   "titel": "Sand",
+   "prompt": "Warm golden sand with soft curved ripple lines, overall colour close to #dcc07a."
+  },
+  {
+   "id": "schnee",
+   "titel": "Schnee",
+   "prompt": "Fresh snow, soft white with pale blue hollows and a few sparkling specks, overall colour close to #eaf1f8."
+  },
+  {
+   "id": "wasser",
+   "titel": "Wasser",
+   "prompt": "Clear shallow water with bold curved wave lines in two blues and a few white glints, overall colour close to #4f9ac4."
+  },
+  {
+   "id": "eis",
+   "titel": "Eis",
+   "prompt": "Pale blue ice with a few large white cracks and frosted patches, overall colour close to #a9d7ee."
+  },
+  {
+   "id": "moos",
+   "titel": "Moos",
+   "prompt": "Dense soft green moss with lighter cushions and darker gaps, overall colour close to #6a8a45."
+  },
+  {
+   "id": "lehm",
+   "titel": "Lehm",
+   "prompt": "Smooth orange-brown clay with a few fine dry cracks, overall colour close to #b87049."
+  },
+  {
+   "id": "stein",
+   "titel": "Stein",
+   "prompt": "Grey granite stone with large soft speckles in light and dark grey, overall colour close to #8f8c85."
+  },
+  {
+   "id": "pflaster",
+   "titel": "Pflaster",
+   "prompt": "Medieval cobblestone pavement of irregular grey and sand-coloured stones with dark joints, a little moss in the joints, overall colour close to #8a8478."
+  },
+  {
+   "id": "marmor",
+   "titel": "Marmor",
+   "prompt": "Polished cream-white marble with a few bold soft grey veins, overall colour close to #e6e2dc."
+  },
+  {
+   "id": "erz",
+   "titel": "Erz",
+   "prompt": "Grey stone with two or three large golden ore nuggets and one small blue crystal vein, evenly distributed, overall colour close to #7d7a74."
+  },
+  {
+   "id": "holz",
+   "titel": "Holz",
+   "prompt": "Warm oak wood with long vertical grain lines and two or three simple knots, overall colour close to #b27d46."
+  },
+  {
+   "id": "planken",
+   "titel": "Planken",
+   "prompt": "Four horizontal light pine planks with thin dark gaps and one small nail at each end, overall colour close to #d9b36a."
+  },
+  {
+   "id": "dunkelholz",
+   "titel": "Dunkelholz",
+   "prompt": "Dark walnut wood planks with bold swirling grain, overall colour close to #5a3a22."
+  },
+  {
+   "id": "fachwerk",
+   "titel": "Fachwerk",
+   "prompt": "Half-timbered wall: cream plaster with a thick dark brown timber frame and one diagonal brace, overall colours #e9dcc0 and #5a3b22."
+  },
+  {
+   "id": "dachziegel",
+   "titel": "Dachziegel",
+   "prompt": "Overlapping red-brown clay roof tiles in staggered rows with soft highlights, overall colour close to #b3523a."
+  },
+  {
+   "id": "backstein",
+   "titel": "Backstein",
+   "prompt": "Red brick wall in running bond with light mortar joints, bricks slightly different in tone, overall colour close to #a8523a."
+  },
+  {
+   "id": "glas",
+   "titel": "Glas",
+   "prompt": "Clear pale blue glass pane with one bold white diagonal gleam, otherwise calm; to be made translucent later, overall colour close to #bfe0ee."
+  },
+  {
+   "id": "stroh",
+   "titel": "Stroh",
+   "prompt": "Golden straw with many crossing short strands in two yellows, overall colour close to #d8b84a."
+  },
+  {
+   "id": "wolle-weiss",
+   "titel": "Wolle",
+   "prompt": "Thick knitted cream-white wool with clear large stitches in a regular pattern, overall colour close to #eeece4."
+  },
+  {
+   "id": "tisch",
+   "titel": "Spieltisch",
+   "prompt": "Wooden game table top: light plank edge and an inlaid checkerboard of dark brown and cream squares, six by six."
+  },
+  {
+   "id": "wegweiser",
+   "titel": "Wegweiser",
+   "prompt": "Wooden signboard of warm planks with one big dark brown arrow pointing to the right, centred."
+  },
+  {
+   "id": "werkbank-seite",
+   "titel": "Werkbank, Seite",
+   "prompt": "Front of a carpenter workbench: dark wood planks with a lighter pegboard strip showing two simple tool shapes (hammer and saw) as flat silhouettes."
+  },
+  {
+   "id": "werkbank-oben",
+   "titel": "Werkbank, oben",
+   "prompt": "Top of a carpenter workbench: warm wooden planks with a few saw marks and one simple chisel silhouette."
+  },
+  {
+   "id": "kiste-seite",
+   "titel": "Kiste, Seite",
+   "prompt": "Side of a wooden chest: planks with two dark iron bands and a small brass lock in the middle."
+  },
+  {
+   "id": "kiste-oben",
+   "titel": "Kiste, oben",
+   "prompt": "Top of a wooden chest lid: planks with two dark iron bands crossing and four rivets."
+  },
+  {
+   "id": "laterne",
+   "titel": "Laterne",
+   "prompt": "Glowing warm yellow lantern glass with a dark iron cross frame, brightest in the centre."
+  },
+  {
+   "id": "leuchtstein",
+   "titel": "Leuchtstein",
+   "prompt": "Warm glowing yellow-orange stone block face with a dark brown cross-shaped frame, soft inner glow."
+  },
+  {
+   "id": "leiter",
+   "titel": "Leiter",
+   "prompt": "Wooden ladder: two light wooden rails and four rungs on a dark wall background."
+  },
+  {
+   "id": "band-ost",
+   "titel": "Förderband",
+   "prompt": "Dark grey conveyor belt with bold yellow chevron arrows all pointing to the right and yellow-black striped edges."
+  },
+  {
+   "id": "pilz",
+   "titel": "Pilz",
+   "prompt": "Red mushroom cap surface with evenly placed cream-white round spots, overall colour close to #c23a2c."
+  }
+ ]
+}

@@ -226,7 +226,7 @@
       "u1": 0.492188,
       "v0": 0.814453,
       "v1": 0.873047,
-      "source": "prozedural"
+      "source": "kachel:schnee.webp"
     },
     "planken": {
       "id": "planken",
@@ -380,7 +380,7 @@
       "u1": 0.242188,
       "v0": 0.689453,
       "v1": 0.748047,
-      "source": "prozedural"
+      "source": "kachel:wegweiser.webp"
     },
     "wolle-weiss": {
       "id": "wolle-weiss",
