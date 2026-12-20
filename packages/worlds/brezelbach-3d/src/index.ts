@@ -102,3 +102,5 @@ export {
   type Brezel3dSnapshot,
   type Brezel3dState,
 } from './world';
+export { KENNEY_SWITCH_KEY, hasKenneyMotiv, kenneyBrezelbachEnabled, kenneyForItem, kenneyForVillage, motivTeile } from './kenney';
+export { MOTIVE } from './kenney-motive';

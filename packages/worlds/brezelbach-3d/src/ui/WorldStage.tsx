@@ -90,6 +90,7 @@ import {
   type WorldVrStore,
 } from '@brett-und-blatt/welt3d';
 import { ownReactionClip, type WorldReaction, type WorldReactionChoice, type WorldRunHooks } from '@brett-und-blatt/welt3d/light';
+import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -109,6 +110,7 @@ import {
 } from '../catalog';
 import { BREZEL3D_CARD, BREZEL3D_HUD, TOOL_ACTIONS, buildAction, buildTypeOf, type ToolAction } from '../hud';
 import { villageInfoCard } from '../infokarte';
+import { KENNEY_SWITCH_KEY, hasKenneyMotiv, kenneyBrezelbachEnabled, kenneyForVillage } from '../kenney';
 import { meta } from '../meta';
 import {
   BREZEL3D_WORLD_BOUNDS,
@@ -445,7 +447,7 @@ function VoxelBlueprintMesh({ blueprint }: { blueprint: ReturnType<typeof buildi
   return <primitive object={built.group} />;
 }
 
-function VillageBuildingMesh({ item, selected }: { item: PlacedBuilding; selected: boolean }) {
+function VillageBuildingMesh({ item, selected, kenney = false }: { item: PlacedBuilding; selected: boolean; kenney?: boolean }) {
   const spec = buildingSpecById(item.typeId);
   const modelSpec = useMemo(() => (spec?.modelKey ? getFigureModel(spec.modelKey) : null), [spec?.modelKey]);
   if (!spec) return null;
@@ -455,7 +457,7 @@ function VillageBuildingMesh({ item, selected }: { item: PlacedBuilding; selecte
 
   return (
     <group position={[cx, 0, cz]} rotation={[0, yaw, 0]} name={`b3d-item-${item.id}`}>
-      {modelSpec ? (
+      {kenney && hasKenneyMotiv(item.typeId) ? null : modelSpec ? (
         <FigureModel
           spec={modelSpec}
           targetHeight={spec.modelHeight ?? spec.heightMeters}
@@ -862,6 +864,8 @@ export interface Brezel3dStageProps {
   /** VR-Sitzung der Ansicht (Knopf im Weltmenü) und Tafeln dazu (G6 #1971). */
   vrStore?: WorldVrStore;
   xrHud?: Brezel3dXrHud | null;
+  /** Kenney-Optik der Bauwerke (K5 #1851); aus: bisherige Modelle und Klötzchen. */
+  kenneyOn?: boolean;
 }
 
 export function Brezel3dStage({
@@ -902,6 +906,7 @@ export function Brezel3dStage({
   onHoverCellChange,
   vrStore,
   xrHud = null,
+  kenneyOn = false,
 }: Brezel3dStageProps) {
   const ownVrStore = useMemo(() => createWorldVrStore(), []);
   const vr = vrStore ?? ownVrStore;
@@ -920,6 +925,7 @@ export function Brezel3dStage({
   const lastMouseActionAtRef = useRef(-Infinity);
   const inputRef = useRef<CharacterMoveInput>({ ...NEUTRAL_CHAR_INPUT });
   const physicsStateRef = useRef<CharacterMotionState | null>(null);
+  const kenneyPlacements = useMemo(() => (kenneyOn ? kenneyForVillage(doc.items) : []), [kenneyOn, doc.items]);
   const safeInitialSpawn = useMemo(() => findSafePlayerSpot(doc.items, DEFAULT_VILLAGE_SPAWN), [doc.items]);
   const playerPoseRef = useRef<AvatarPoseRefState>({
     pos: [...safeInitialSpawn],
@@ -1409,9 +1415,13 @@ export function Brezel3dStage({
               />
             )}
 
+            {kenneyOn && kenneyPlacements.length > 0 && (
+              <KenneyMerged placements={kenneyPlacements} cellSize={32} focusRef={playerPoseRef} maxDistance={200} />
+            )}
+
             <group ref={villageGroupRef} name="b3d-village-items">
               {doc.items.map((item) => (
-                <VillageBuildingMesh key={item.id} item={item} selected={movingItemId === item.id} />
+                <VillageBuildingMesh key={item.id} item={item} selected={movingItemId === item.id} kenney={kenneyOn} />
               ))}
             </group>
 
@@ -1540,6 +1550,24 @@ export function Brezel3dWorldView({
   const vrStore = useMemo(() => createWorldVrStore(), []);
   const [quality, setQuality] = useState<Figure3dQuality>('einfach');
   const [forceTouch, setForceTouch] = useState(false);
+  // Kenney-Optik (K5 #1851): Standard an, `?kenneybrezelbach=0` bzw. gespeichert, im Weltmenü umschaltbar.
+  const [kenneyOn, setKenneyOnState] = useState(() => {
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem(KENNEY_SWITCH_KEY);
+    } catch {
+      // Ohne Speicher gilt nur die Adresse.
+    }
+    return kenneyBrezelbachEnabled(window.location, stored);
+  });
+  const setKenneyOn = useCallback((on: boolean) => {
+    setKenneyOnState(on);
+    try {
+      window.localStorage.setItem(KENNEY_SWITCH_KEY, on ? '1' : '0');
+    } catch {
+      // Die Wahl gilt dann nur bis zum Neuladen.
+    }
+  }, []);
   const [topdownZoom, setTopdownZoom] = useState(1.0);
   const [dioramaSpin, setDioramaSpin] = useState(0);
   // Seite der Befehlskarte (H4 #1807): eine je Kategorie aus `catalog.ts` und die Werkzeug-Seite.
@@ -1983,6 +2011,7 @@ export function Brezel3dWorldView({
     },
     { id: 'vr', items: [{ id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="b3d-btn" onEnter={() => setCameraMode('vrDiorama')} onError={(m) => push(m, 'warning')} /> }] },
     { id: 'figure', items: [{ id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on) => setQuality(on ? 'schoen' : 'einfach') }] },
+    { id: 'kenney', items: [{ id: 'kenney-optik', label: 'Kenney-Optik', hint: 'Häuser, Markt und Bäume als runde Modelle. Aus: alles in Klötzchen, falls es auf diesem Gerät ruckelt.', checked: kenneyOn, onToggle: setKenneyOn, attrs: { 'data-action': 'kenney-optik' } }] },
     { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
     {
       id: 'room',
@@ -2033,6 +2062,7 @@ export function Brezel3dWorldView({
 
       <div className="b3d-viewport">
         <Brezel3dStage
+          kenneyOn={kenneyOn}
           doc={doc}
           docRef={docRef}
           playerFigure={playerFigure}
