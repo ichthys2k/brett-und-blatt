@@ -1,8 +1,9 @@
 import { hasKenneyModel, kenneyKey, placementBox } from '@brett-und-blatt/kenney3d/light';
 import { describe, expect, it } from 'vitest';
 import { BREZEL3D_CATALOG, ISLAND_HALF_SPAN, STARTER_VILLAGE_ITEMS, TILE_SIZE, effectiveFootprint, gridToWorldCenter, type PlacedBuilding } from '../src/index';
-import { KENNEY_SWITCH_KEY, hasKenneyMotiv, kenneyBrezelbachEnabled, kenneyForItem, kenneyForVillage, motivTeile } from '../src/kenney';
-import { MOTIVE } from '../src/kenney-motive';
+import { KENNEY_SWITCH_KEY, STRAND_Y, hasKenneyMotiv, kenneyBrezelbachEnabled, kenneyForItem, kenneyForVillage, kenneyGelaende, motivTeile } from '../src/kenney';
+import { GELAENDE, MOTIVE } from '../src/kenney-motive';
+import { buildIslandTerrainBoxes } from '../src/village';
 
 /*
  * Brezelbach 3D in Kenney-Optik (K5 #1851): nur Optik. Geprüft wird die Tabelle der Motive (alle Arten des Katalogs
@@ -75,5 +76,51 @@ describe('Kenney-Optik von Brezelbach 3D (K5 #1851)', () => {
     expect(kenneyBrezelbachEnabled({ search: '', hash: '' }, '0')).toBe(false);
     expect(kenneyBrezelbachEnabled({ search: '?kenneybrezelbach=1', hash: '' }, '0')).toBe(true);
     expect(kenneyBrezelbachEnabled({ search: '?kenneydorf=0', hash: '' })).toBe(true);
+  });
+
+  it('legt ein Gelände aus Modellen des Manifests über die Insel, ohne die Höhe zu ändern', () => {
+    const teile = kenneyGelaende();
+    expect(teile.length).toBeGreaterThan(20);
+    expect(teile.length).toBeLessThan(400);
+    for (const p of teile) expect(hasKenneyModel(p), kenneyKey(p)).toBe(true);
+    for (const m of [GELAENDE.boden, GELAENDE.stegBrett, GELAENDE.stegPfahl, GELAENDE.stegSchild, ...GELAENDE.randBaeume, ...GELAENDE.randKraut, ...GELAENDE.strand]) {
+      expect(hasKenneyModel({ kit: m.kit, model: m.model }), m.model).toBe(true);
+    }
+    // Wiese genau auf der Platte (Oberkante y = 0, wie die Kollision `b3d-island-floor`).
+    const wiese = teile.find((p) => p.model === GELAENDE.boden.model)!;
+    expect(wiese.pos).toEqual([0, 0, 0]);
+    // Alles bleibt in der Nähe der Insel; nichts steht im Erlebnisstreifen im Süden oder höher als nötig.
+    for (const p of teile) {
+      const b = placementBox(p);
+      expect(Math.abs(b.min[0]) <= 25 && Math.abs(b.max[0]) <= 25, kenneyKey(p)).toBe(true);
+      expect(Math.abs(b.min[2]) <= 25 && Math.abs(b.max[2]) <= 25, kenneyKey(p)).toBe(true);
+      expect(b.max[1], kenneyKey(p)).toBeLessThanOrEqual(5.5);
+      if (p.model === 'tree' || p.model === 'tree-pine' || p.model === 'tree-large') expect(p.pos[2] < 15.8 || Math.abs(p.pos[0]) >= 14, kenneyKey(p)).toBe(true);
+      if (GELAENDE.strand.some((m) => m.model === p.model)) expect(p.pos[1]).toBe(STRAND_Y);
+    }
+    // Gleiche Insel für alle: reine Rechnung ohne Zufall.
+    expect(kenneyGelaende()).toEqual(teile);
+  });
+
+  it('lässt im Kenney-Gelände die Voxel-Platte als Erdkörper und Sockel stehen (Höhe unverändert)', () => {
+    const alt = buildIslandTerrainBoxes(false);
+    const neu = buildIslandTerrainBoxes(true);
+    const erde = neu.find((b) => b.size[0] === 34)!;
+    // Erdkörper endet knapp unter der Wiese (y = 0), die Voxel-Platte früher genau bei 0.
+    expect(erde.at[1] + erde.size[1] / 2).toBeGreaterThan(-0.05);
+    expect(Math.max(...alt.map((b) => b.at[1] + b.size[1] / 2))).toBeGreaterThanOrEqual(0);
+    expect(neu.length).toBeLessThan(alt.length);
+    for (const b of neu) expect(b.at[1] + b.size[1] / 2).toBeLessThanOrEqual(0);
+  });
+
+  it('gibt dem Pflasterweg ein Pflastermuster und den Häusern First und Schornstein', () => {
+    const pflaster = motivTeile('weg-pflaster')!;
+    expect(pflaster.length).toBeGreaterThanOrEqual(2);
+    expect(pflaster.some((p) => p.model === 'road')).toBe(false);
+    for (const id of ['haus-giebel', 'haus-laden', 'haus-taverne', 'haus-fachwerk']) {
+      const models = motivTeile(id)!.map((p) => p.model);
+      expect(models, id).toContain('roof-high-gable-top');
+      expect(models, id).toContain('chimney');
+    }
   });
 });

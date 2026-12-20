@@ -110,7 +110,7 @@ import {
 } from '../catalog';
 import { BREZEL3D_CARD, BREZEL3D_HUD, TOOL_ACTIONS, buildAction, buildTypeOf, type ToolAction } from '../hud';
 import { villageInfoCard } from '../infokarte';
-import { KENNEY_SWITCH_KEY, hasKenneyMotiv, kenneyBrezelbachEnabled, kenneyForVillage } from '../kenney';
+import { KENNEY_SWITCH_KEY, hasKenneyMotiv, kenneyBrezelbachEnabled, kenneyForVillage, kenneyGelaende } from '../kenney';
 import { meta } from '../meta';
 import {
   BREZEL3D_WORLD_BOUNDS,
@@ -429,10 +429,10 @@ function saveStoredVillage(doc: VillageDocument): void {
   }
 }
 
-function IslandTerrainMesh() {
+function IslandTerrainMesh({ kenney = false }: { kenney?: boolean }) {
   const built = useMemo<BuiltVoxelObject>(
-    () => buildVoxelBoxes('b3d-island-terrain', buildIslandTerrainBoxes(), { mode: 'merged', outline: false }),
-    [],
+    () => buildVoxelBoxes('b3d-island-terrain', buildIslandTerrainBoxes(kenney), { mode: 'merged', outline: false }),
+    [kenney],
   );
   useEffect(() => () => built.dispose(), [built]);
   return <primitive object={built.group} />;
@@ -926,6 +926,7 @@ export function Brezel3dStage({
   const inputRef = useRef<CharacterMoveInput>({ ...NEUTRAL_CHAR_INPUT });
   const physicsStateRef = useRef<CharacterMotionState | null>(null);
   const kenneyPlacements = useMemo(() => (kenneyOn ? kenneyForVillage(doc.items) : []), [kenneyOn, doc.items]);
+  const kenneyGround = useMemo(() => (kenneyOn ? kenneyGelaende() : []), [kenneyOn]);
   const safeInitialSpawn = useMemo(() => findSafePlayerSpot(doc.items, DEFAULT_VILLAGE_SPAWN), [doc.items]);
   const playerPoseRef = useRef<AvatarPoseRefState>({
     pos: [...safeInitialSpawn],
@@ -1383,7 +1384,7 @@ export function Brezel3dStage({
         <group ref={dioramaGroupRef}>
           <group rotation={[0, cameraMode === 'vrDiorama' ? (dioramaSpin * Math.PI) / 2 : 0, 0]}>
             <group ref={groundGroupRef} name="b3d-ground">
-              <IslandTerrainMesh />
+              <IslandTerrainMesh kenney={kenneyOn} />
               <ErlebnisStatics />
             </group>
             <ErlebnisSigns />
@@ -1415,6 +1416,7 @@ export function Brezel3dStage({
               />
             )}
 
+            {kenneyOn && <KenneyMerged placements={kenneyGround} cellSize={32} focusRef={playerPoseRef} maxDistance={200} />}
             {kenneyOn && kenneyPlacements.length > 0 && (
               <KenneyMerged placements={kenneyPlacements} cellSize={32} focusRef={playerPoseRef} maxDistance={200} />
             )}
@@ -2011,7 +2013,7 @@ export function Brezel3dWorldView({
     },
     { id: 'vr', items: [{ id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="b3d-btn" onEnter={() => setCameraMode('vrDiorama')} onError={(m) => push(m, 'warning')} /> }] },
     { id: 'figure', items: [{ id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on) => setQuality(on ? 'schoen' : 'einfach') }] },
-    { id: 'kenney', items: [{ id: 'kenney-optik', label: 'Kenney-Optik', hint: 'Häuser, Markt und Bäume als runde Modelle. Aus: alles in Klötzchen, falls es auf diesem Gerät ruckelt.', checked: kenneyOn, onToggle: setKenneyOn, attrs: { 'data-action': 'kenney-optik' } }] },
+    { id: 'kenney', items: [{ id: 'kenney-optik', label: 'Kenney-Optik', hint: 'Häuser, Markt, Bäume, Wiese und Strand als runde Modelle. Aus: alles in Klötzchen, falls es auf diesem Gerät ruckelt.', checked: kenneyOn, onToggle: setKenneyOn, attrs: { 'data-action': 'kenney-optik' } }] },
     { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
     {
       id: 'room',

@@ -350,25 +350,35 @@ function appendBpAt(out: VoxelBox[], bp: VoxelBlueprint, offset: Vec3): void {
   }
 }
 
-/** Baut die z-fighting-freie 32×32 m-Inselplatte inkl. Strand-Felsen und Randbäumen (1 Draw Call). */
-export function buildIslandTerrainBoxes(): VoxelBox[] {
+/**
+ * Baut die z-fighting-freie 32×32 m-Inselplatte inkl. Strand-Felsen und Randbäumen (1 Draw Call). Mit `kenney` bleibt die
+ * Platte als Erdkörper (Höhe, Kollision und Rand wie zuvor), die Wiese, Randbäume und Strandsteine kommen dann als
+ * Kenney-Modelle darüber (`kenneyGelaende`).
+ */
+export function buildIslandTerrainBoxes(kenney = false): VoxelBox[] {
   const boxes: VoxelBox[] = [];
-  const main = voxelPlatform({
-    id: 'b3d-island-main',
-    width: 34,
-    height: 1.2,
-    depth: 34,
-    theme: 'wiese',
-    origin: 'center',
-  });
-  // Oberkante exakt auf y = 0 (Zentrum bei -0.6).
-  appendBpAt(boxes, main, [0, -0.6, 0]);
+  if (kenney) {
+    // Erdkörper, Oberkante knapp unter y = 0 (die Kenney-Wiese liegt bei y = 0).
+    boxes.push({ at: [0, -0.62, 0], size: [34, 1.2, 34], color: '#8a6a45', outline: false });
+  } else {
+    const main = voxelPlatform({
+      id: 'b3d-island-main',
+      width: 34,
+      height: 1.2,
+      depth: 34,
+      theme: 'wiese',
+      origin: 'center',
+    });
+    // Oberkante exakt auf y = 0 (Zentrum bei -0.6).
+    appendBpAt(boxes, main, [0, -0.6, 0]);
+  }
 
   // Sandbank-Sockel tiefer darunter (Oberkante y = -0.35), schließt nahtlos ohne koplanare XZ-Überlappung an.
   boxes.push({ at: [0, -1.0, 0], size: [37.6, 1.3, 37.6], color: '#d7c192' });
   // Weites Wasserbett (Oberkante y = -1.25).
   boxes.push({ at: [0, -1.5, 0], size: [64, 0.5, 64], color: '#4d98bd', outline: false });
 
+  if (kenney) return boxes;
   // Vier Rand-Bäume/Felsen auf den Ecken des Uferrands (y = -0.35), außerhalb des 16×16 Baurasters.
   appendBpAt(boxes, voxelTree({ style: 'tanne', height: 3.4, seed: 'b3d-eck-nw' }), [-17.8, -0.35, -17.8]);
   appendBpAt(boxes, voxelTree({ style: 'laube', height: 3.2, seed: 'b3d-eck-no' }), [17.8, -0.35, -17.8]);
