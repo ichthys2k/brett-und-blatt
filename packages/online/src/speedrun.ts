@@ -66,6 +66,8 @@ export const SPEEDRUN_LEVELS: Readonly<Record<string, SpeedrunLevel>> = {
   'gipfel-huepfhain-precise': gipfel(['hh-cp-1', 'hh-cp-2', 'hh-cp-3', 'hh-cp-4'], 11_000, 30_000, 10 * 60_000),
   // Bunter Pfad (Kenney-Teile, #1851): 96,4 m Luftlinie, abzüglich Zielfläche 93,4 m bei 12 m/s = 7,8 s.
   'gipfel-kenneypfad-precise': gipfel(['kp-cp-1', 'kp-cp-2', 'kp-cp-3'], 7_000, 20_000, 10 * 60_000),
+  // Dorfplatz (Kenney-Teile, #1851): Brunnen, drei Marktstände, Burgtor; 34,4 m Luftlinie, abzüglich Zielfläche 31,4 m bei 12 m/s = 2,6 s.
+  'gipfel-dorfplatz-precise': gipfel(['dp-cp-brunnen', 'dp-cp-kasse', 'dp-cp-korb', 'dp-cp-obst'], 2_500, 12_000, 10 * 60_000),
   // Brezel-Lieferlauf in Brezelbach 3D (#1824): drei Haltepunkte, das Ziel stoppt die Uhr; 47 m Weg über die Haltepunkte.
   'brezelbach-3d-lieferlauf': { profile: 'precise', minMs: 3_000, fastMs: 9_000, maxMs: 10 * 60_000, checkpoints: ['cp-liefer-teich', 'cp-liefer-backstube', 'cp-liefer-muehle'] },
 };

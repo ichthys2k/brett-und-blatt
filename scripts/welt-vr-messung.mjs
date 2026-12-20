@@ -7,7 +7,9 @@
 // die Quest; Aufrufe, Dreiecke und Lichter schon (wie `apps/xr/test/leistung.mjs` für die Taverne).
 //
 //   corepack pnpm --filter @brett-und-blatt/web build
-//   node scripts/welt-vr-messung.mjs [kloetzchenland] [gipfelhuepfer] [--json <datei>] [--bilder <ordner>]
+//   node scripts/welt-vr-messung.mjs [kloetzchenland] [gipfelhuepfer] [--kurs <gipfel-kurs>] [--json <datei>] [--bilder <ordner>]
+//
+// Mit `--kurs` misst Gipfelhüpfer diesen Kurs statt des ersten (z. B. `--kurs dorfplatz`, #1851).
 //
 // Grenzen: HUD je Auge höchstens 8 Zeichenaufrufe, 2000 Dreiecke, 0 Lichter (Leitplanke 8); Welt je Auge in PERF_BUDGET
 // (100 Aufrufe, 150 000 Dreiecke, 4 Lichter).
@@ -25,7 +27,8 @@ const opt = (name) => {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : undefined;
 };
-const optionValues = new Set([opt('--json'), opt('--bilder')].filter(Boolean));
+const optionValues = new Set([opt('--json'), opt('--bilder'), opt('--kurs')].filter(Boolean));
+const gipfelCourse = opt('--kurs');
 const worlds = args.filter((a) => !a.startsWith('--') && !optionValues.has(a));
 if (worlds.length === 0) worlds.push('kloetzchenland', 'gipfelhuepfer');
 const jsonOut = opt('--json');
@@ -397,6 +400,13 @@ try {
     await page.goto(`${base}#/welt/${world}`);
     await page.locator(`[data-world-stage="${world}"] canvas`).waitFor({ timeout: 30_000 });
     await page.waitForFunction(() => (window.__worldContext?.tick ?? 0) > 5, null, { timeout: 30_000 });
+    if (world === 'gipfelhuepfer' && gipfelCourse) {
+      await page.locator('[data-hud-world-menu-open]').first().click();
+      await page.locator(`[data-course-btn="${gipfelCourse}"]`).first().click();
+      if (await page.locator('[role="dialog"][aria-modal="true"]').first().isVisible().catch(() => false)) await page.keyboard.press('Escape');
+      await page.locator(`[data-world-stage][data-course="${gipfelCourse}"]`).waitFor({ timeout: 20_000 });
+      await page.waitForTimeout(4_000);
+    }
     // Seit G1 (#1966) steht „In VR betreten“ im Weltmenü (Abschnitt Kamera).
     await page.locator('[data-hud-world-menu-open]').first().click();
     const enter = page.locator('[data-world-vr="bereit"]');

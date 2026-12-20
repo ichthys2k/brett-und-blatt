@@ -29,7 +29,7 @@ const boxes: Box[] = C.blocks.map((b) => ({ x0: b.center[0] - b.size[0] / 2, x1:
 
 describe('Bunter Pfad: Daten', () => {
   it('ist der siebte Kurs, ganz aus Teilen des Platformer Kit, ohne Voxel-Podeste', () => {
-    expect(GIPFEL_COURSE_ORDER.at(-1)).toBe('kenneypfad');
+    expect(GIPFEL_COURSE_ORDER[6]).toBe('kenneypfad');
     expect(GIPFEL_COURSES.kenneypfad).toBe(C);
     expect(C.difficulty).toBe('leicht');
     expect(C.kenney!.length).toBeGreaterThan(30);

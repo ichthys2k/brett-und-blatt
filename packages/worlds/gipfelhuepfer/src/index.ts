@@ -92,6 +92,7 @@ export {
 } from './meisterpfad';
 export { HH_DEPTH, HH_FALL_Y, HH_LEVEL, HUEPFHAIN } from './huepfhain';
 export { KENNEYPFAD, KP_FALL_Y, KP_LEVEL } from './kenneypfad';
+export { DORFPLATZ, DP_BOUND_HALF, DP_HOUSES, DP_PLAZA_HALF, DP_STALLS, DP_STALL_X } from './dorfplatz';
 export { kenneySolidBlocks, type GipfelKenneyPart } from './kenney';
 export { BAR_HEIGHT, BAR_PUSH, BAR_WIDTH, gipfelBarAngle, gipfelBarPush, type BarPush } from './mechanics';
 export { discardLegacyGhost, gipfelLevelId, gipfelRunConfig, loadBestRun, saveBestRun } from './lauf';

@@ -23,17 +23,19 @@ import {
 
 import { HUEPFHAIN } from './huepfhain';
 import type { GipfelKenneyPart } from './kenney';
+import { DORFPLATZ } from './dorfplatz';
 import { KENNEYPFAD } from './kenneypfad';
 import { MEISTERPFAD } from './meisterpfad';
 import type { EnemySpec } from '@brett-und-blatt/physik3d/stomp';
 
 /*
- * Sieben handgebaute Jump'n'Run-Kurse für „Gipfelhüpfer“ (#1611, W6 #1618; Bewegungskern M0–M6, Vorhaben #1758).
+ * Acht handgebaute Kurse für „Gipfelhüpfer“ (#1611, W6 #1618; Bewegungskern M0–M6, Vorhaben #1758).
  * Alle Geometrie- und Kollisionsdaten sind rein deterministisch ohne `three`, React oder Rapier.
  * Der fünfte Kurs „Meisterpfad“ (`src/meisterpfad.ts`) zeigt jede Mechanik des Bewegungskerns: Eis, Förderbänder, Trampolin,
  * Rutsche, Windzonen, Wandrutschen/-sprung, Wandlauf, Kanten, Leiter, Hecht-Lücke sowie bewegte Plattformen und Drehbalken
  * als Funktion der Serverzeit. Der siebte Kurs „Bunter Pfad“ (`src/kenneypfad.ts`) besteht ganz aus Kenney-Teilen
- * (`kenney`, gezeichnet vom Kenney-Baukasten `@brett-und-blatt/kenney3d`). Kinderregeln bleiben: kein Schaden, kein Leben-Verlieren, Sturz = sanfter Rücksprung.
+ * (`kenney`, gezeichnet vom Kenney-Baukasten `@brett-und-blatt/kenney3d`); der achte, „Dorfplatz“
+ * (`src/dorfplatz.ts`), ist ein frei begehbarer Platz aus Kenney-Teilen in der Verfolgerkamera. Kinderregeln bleiben: kein Schaden, kein Leben-Verlieren, Sturz = sanfter Rücksprung.
  */
 
 export type GipfelCourseId =
@@ -43,7 +45,8 @@ export type GipfelCourseId =
   | 'brezelgipfel'
   | 'meisterpfad'
   | 'huepfhain'
-  | 'kenneypfad';
+  | 'kenneypfad'
+  | 'dorfplatz';
 
 export const GIPFEL_COURSE_ORDER: readonly GipfelCourseId[] = [
   'wiesenpfad',
@@ -53,6 +56,7 @@ export const GIPFEL_COURSE_ORDER: readonly GipfelCourseId[] = [
   'meisterpfad',
   'huepfhain',
   'kenneypfad',
+  'dorfplatz',
 ];
 
 export interface GipfelStaticBlock {
@@ -264,6 +268,7 @@ export const GIPFEL_COURSES: Readonly<Record<GipfelCourseId, GipfelCourseSpec>> 
   meisterpfad: MEISTERPFAD,
   huepfhain: HUEPFHAIN,
   kenneypfad: KENNEYPFAD,
+  dorfplatz: DORFPLATZ,
   // -------------------------------------------------------------------------
   // Kurs 1: Wiesenpfad (2.5D-Einstieg, sanfte Sprünge, 1 Sprungfeder, 5 Sterne)
   wiesenpfad: {
@@ -560,7 +565,8 @@ export function isGipfelCourseId(id: string | undefined): id is GipfelCourseId {
     id === 'brezelgipfel' ||
     id === 'meisterpfad' ||
     id === 'huepfhain' ||
-    id === 'kenneypfad'
+    id === 'kenneypfad' ||
+    id === 'dorfplatz'
   );
 }
 
