@@ -1541,3 +1541,13 @@
     animation: none;
   }
 }
+
+:root[data-shell='console'] .bzb-stern-icon {
+  width: calc(10 * var(--kns-u));
+  height: calc(10 * var(--kns-u));
+  object-fit: contain;
+}
+
+:root[data-shell='console'] .bzb-stern-icon-dim {
+  filter: grayscale(1) opacity(0.45);
+}

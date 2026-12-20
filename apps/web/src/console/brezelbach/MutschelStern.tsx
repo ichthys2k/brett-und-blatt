@@ -1,4 +1,5 @@
 import { EPOCHS, ZACKEN, starOfRank } from '@brett-und-blatt/brezelbach';
+import { mutschelUrl } from './art';
 import { KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
 
 /**
@@ -22,6 +23,7 @@ export function MutschelStern({ rank }: { rank: number }) {
               title={`${i + 1}. ${e.name}`}
               meta={done || now ? e.text : `${e.years} · noch verborgen`}
               trailing={done ? 'gefüllt' : now ? 'du backst hier' : e.years}
+              leading={mutschelUrl(`epoche-${i + 1}`) ? <img className={done || now ? 'bzb-stern-icon' : 'bzb-stern-icon bzb-stern-icon-dim'} src={mutschelUrl(`epoche-${i + 1}`)} alt="" width={40} height={40} decoding="async" draggable={false} /> : undefined}
               label={`Zacke ${i + 1}, ${e.name}, ${e.years}: ${done ? 'gefüllt' : now ? 'hier backst du gerade' : 'noch nicht erreicht'}`}
             />
           );

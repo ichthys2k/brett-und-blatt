@@ -13,6 +13,10 @@ import jesterUrl from '../../../../../packages/games/marketplace/src/ui/figures/
 import kingUrl from '../../../../../packages/games/marketplace/src/ui/figures/king.webp';
 
 const FILES = import.meta.glob<string>('../../assets/brezelbach/*.webp', { eager: true, query: '?url', import: 'default' });
+const MUTSCHEL_FILES = import.meta.glob<string>('../../assets/mutschel/*.webp', { eager: true, query: '?url', import: 'default' });
+/** Reutlinger Mutschel (#2081): Bilder der Epochen und der Mutschel selbst unter `assets/mutschel/<name>.webp`. */
+export const mutschelUrl = (name: string): string | undefined => MUTSCHEL_FILES[`../../assets/mutschel/${name}.webp`];
+
 const byName = new Map(Object.entries(FILES).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url]));
 
 /** Motiv-Kennung im Manifest je Gebäude. */
@@ -44,6 +48,9 @@ export function BrezelbachArt({ kind, event }: { kind: ArtKind; event?: SeasonEv
   // In der Weihnachtssaison (#887): Weihnachtsbäckerei statt Backstube, Brezel mit Zipfelmütze.
   const festive = event === 'weihnacht' ? byName.get(kind === 'backdrop' ? 'backstube-weihnacht' : kind === 'pretzel' ? 'brezel-weihnacht' : '') : undefined;
   const src = festive ?? (kind === 'backdrop' ? byName.get(`backstube-${seasonFor(new Date())}`) : undefined) ?? byName.get(KIND_MOTIF[kind]);
+  // Das Klickobjekt ist die Reutlinger Mutschel (#2081); in der Weihnachtssaison bleibt das Zipfelmützen-Bild.
+  const mutschel = festive ? undefined : kind === 'pretzel' ? mutschelUrl('mutschel') : kind === 'lye-pretzel' ? mutschelUrl('mutschel-b') : kind === 'golden-pretzel' ? mutschelUrl('mutschel') : undefined;
+  if (mutschel) return <img className={kind === 'golden-pretzel' ? 'bzb-art-img bzb-art-golden' : 'bzb-art-img'} src={mutschel} alt="" decoding="async" draggable={false} />;
   if (kind === 'backdrop') return src ? <img className="bzb-backdrop" src={src} alt="" decoding="async" /> : <span className="bzb-backdrop bzb-backdrop-plain" aria-hidden="true" />;
   // Fehlt das Bild der goldenen Brezel (#883), steht die Brezel mit goldenem Filter da.
   if (!src && kind === 'golden-pretzel') return <span className="bzb-art-emoji bzb-art-golden">🥨</span>;
