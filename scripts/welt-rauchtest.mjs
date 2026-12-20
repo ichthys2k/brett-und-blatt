@@ -13,6 +13,10 @@ import { chromium } from 'playwright';
 
 /** Seit G1 (#1966) stehen Kamera, Raum, Kurse und Weltknöpfe im Weltmenü: öffnen, Eintrag wählen, offenes Menü schließen. */
 async function menuClick(page, selector) {
+  // Ego-Kamera (Dorf, Klötzchenland): Der Klick auf die Bühne sperrt den Mauszeiger. Solange er gesperrt ist, geht kein
+  // Mausklick auf das Menü; ein Spieler löst die Sperre mit Esc. Der Test gibt sie hier frei, bevor er klickt.
+  await page.evaluate(() => document.exitPointerLock?.()).catch(() => {});
+  await page.waitForFunction(() => !document.pointerLockElement, null, { timeout: 2_000 }).catch(() => {});
   const target = page.locator(selector).first();
   if (!(await target.isVisible().catch(() => false))) {
     await page.locator('[data-hud-world-menu-open]').first().click();
