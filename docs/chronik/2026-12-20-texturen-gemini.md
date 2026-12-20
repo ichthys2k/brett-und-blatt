@@ -1,0 +1,3 @@
+# 20.12.2026 – Gemini-Texturen für die 3D-Welten (Refs #1840)
+
+Cornelius wählte im Kontaktbogen zehn Gemini-Texturen: gras, erde, schnee, eis, wasser, lehm, stein, marmor, glas, wegweiser. Sie liegen als verlustfreie 120-px-Kacheln in `packages/welt3d/src/voxel/kacheln/` (Glas mit Alpha aus der Helligkeit) und lösen die früheren Flux-Kacheln bzw. prozedurale Texturen ab; der Atlas wurde mit `scripts/3d/atlas-bauen.mjs` neu gebaut. Manifeste: `scripts/grafik/manifeste/welt-texturen.json`, `welt-erz-aufleger.json` (Erz-Aufleger, noch nicht eingebaut). Originale im privaten Grafik-Repo unter `varianten/welt-texturen/`.

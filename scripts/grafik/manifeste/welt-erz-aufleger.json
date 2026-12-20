@@ -1,0 +1,56 @@
+{
+ "beschreibung": "Erz-Aufleger der 3D-Welten: freigestellte Rohstoffschicht (Gold, Eisen …), die über jedes Trägermaterial gelegt wird.",
+ "stil": "Flat 2D game overlay layer for a block-world ore block, painted in the warm painterly storybook style of the tavern kingdom with bold, simple, graphic shapes, strong contrast and a thin dark outline so it stays readable when shrunk to 16 pixels, viewed exactly from straight above. FIVE TO SEVEN separate irregular clusters of the raw material, spread evenly over the whole square with empty space between them and about 6 percent margin to the edges, so it can lie on top of any stone or soil. The background is a plain flat pure green (#00B140) so that it can be cut out; no shadows on the background, no ground, no rock, no stone behind the clusters, no gradient. No text, no letters, no numbers.",
+ "ohne": "text, letters, numbers, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, perspective, vignette, cast shadows, objects lying on the surface, single eye-catching spots that would repeat, visible seams, blur, rock, stone texture behind, ground, shadow on the background, green on the material itself that matches the background",
+ "referenzen": [],
+ "format": "1:1",
+ "ziel": "packages/welt3d/src/voxel/kacheln",
+ "groesse": [
+  128,
+  128
+ ],
+ "qualitaet": 90,
+ "freistellen": true,
+ "motive": [
+  {
+   "id": "gold",
+   "titel": "Gold",
+   "prompt": "Chunky raw gold nuggets in warm yellow and orange-gold with light highlights."
+  },
+  {
+   "id": "eisen",
+   "titel": "Eisen",
+   "prompt": "Chunky raw iron ore lumps in rusty reddish-brown and dark grey with a few light speckles."
+  },
+  {
+   "id": "kupfer",
+   "titel": "Kupfer",
+   "prompt": "Chunky raw copper ore lumps in orange-brown with small teal-green patches."
+  },
+  {
+   "id": "silber",
+   "titel": "Silber",
+   "prompt": "Chunky raw silver ore nuggets in bright grey-white with pale blue highlights."
+  },
+  {
+   "id": "kristall",
+   "titel": "Kristall",
+   "prompt": "Clusters of pointed blue crystals in several blues with white highlights."
+  },
+  {
+   "id": "rubin",
+   "titel": "Rubin",
+   "prompt": "Clusters of cut red ruby gems in deep wine red with bright pink highlights."
+  },
+  {
+   "id": "kohle",
+   "titel": "Kohle",
+   "prompt": "Chunky black coal lumps in very dark blue-grey with a few shiny light facets."
+  },
+  {
+   "id": "quarz",
+   "titel": "Quarz",
+   "prompt": "Clusters of pointed white-cream quartz crystals with pale pink and grey shading."
+  }
+ ]
+}
