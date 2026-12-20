@@ -9,7 +9,9 @@ import { nearestPlace, tablesEnabled, type DorfPlaceInfo, type DorfPortal } from
 import { KARTEN_RASTER, himmelsrichtung, imAusschnitt, kartenAusschnitt, naechsterKartenOrt, type KartenOrt } from '../wegpunkt';
 import { clearReturnSpot, onBackToSpawn, peekReturnSpot, requestBackToSpawn, saveReturnSpot } from '../dorfOrt';
 import { bubbleBlocksPush, bubbleDistance, bubbleOpacity, getBubblePref, inBubble, subscribeBubblePref } from '../schutzblase';
-import { KLOETZCHEN_VARIANT, lobbyBuildEnabled, nearestSiteIndex, startFromSearch, type KloetzchenVariant } from '../variante';
+import { KLOETZCHEN_VARIANT, lobbyBuildEnabled, nearestSiteIndex, startFromSearch, type KloetzchenDecor, type KloetzchenVariant } from '../variante';
+import { DEKOR_SWITCH_KEY, dekorEnabled } from '../dekor';
+import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import { useVollbildMaus, vollbildMausEnabled } from './vollbildMaus';
 import { katalogEnabled, vorlagenWahl } from './vorlagenWahl';
 import { VorlagenKatalog } from './VorlagenKatalog';
@@ -137,7 +139,7 @@ import {
   VoiceMarks,
   WorldItemsFx,
 } from '@brett-und-blatt/welt3d';
-import { DEFAULT_VR_LOCOMOTION, vrArmLook, vrLocomotionToggles, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, WorldMessageBudget, WorldItemsView, type ItemViewer, type WorldItemsMessage, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
+import { DEFAULT_VR_LOCOMOTION, vrArmLook, vrLocomotionToggles, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, hideBoxesNear, type VoxelHideBox, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, WorldMessageBudget, WorldItemsView, type ItemViewer, type WorldItemsMessage, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
@@ -500,6 +502,8 @@ export interface KloetzchenHudSnapshot {
 
 export interface KloetzchenStageProps {
   doc: KloetzchenDocument;
+  /** Dekorschicht (K4 #1851): Kenney-Modelle über der Voxel-Welt, Blöcke darunter unsichtbar; `null` = reine Voxel-Optik. */
+  decor?: KloetzchenDecor | null;
   /** Gemeinsame Kiste im Raum (H4 #1807); die Bühne verbindet sie mit dem Welt-Transport. */
   kiste?: KisteNet | null;
   /** Kisten als Blöcke (3.C, #1843): Netz im Raum, Inhaltsabfrage und Öffnen des Fensters; die Bühne verbindet das Netz mit dem Transport. */
@@ -1353,8 +1357,11 @@ function KloetzchenSceneController({
   return null;
 }
 
+const NO_HIDE_BOXES: readonly VoxelHideBox[] = [];
+
 function VoxelSceneContent({
   chunkMeshes,
+  decor = null,
   dioramaGroupRef,
   targetHighlightRef,
   cameraMode,
@@ -1416,6 +1423,8 @@ function VoxelSceneContent({
   orte?: TruhenZustand | null;
   gridRef: RefObject<VoxelWorldGrid>;
   chunkMeshes: readonly ChunkMeshData[];
+  /** Dekorschicht (K4 #1851): Kenney-Modelle, je Zelle ein Netz, außerhalb des Nebels ausgeblendet. */
+  decor?: KloetzchenDecor | null;
   dioramaGroupRef: RefObject<Group | null>;
   targetHighlightRef: RefObject<LineSegments | null>;
   cameraMode: WorldCameraMode;
@@ -1603,6 +1612,14 @@ function VoxelSceneContent({
         {chunkMeshes.map((mesh) => (
           <ChunkMesh key={chunkKey(mesh.coord)} meshData={mesh} materials={materials} />
         ))}
+        {decor && (
+          <KenneyMerged
+            placements={decor.placements}
+            cellSize={decor.cellSize ?? 32}
+            focusRef={playerPoseRef}
+            maxDistance={() => (streaming ? fogNow.current[1] : 200)}
+          />
+        )}
 
         <primitive object={highlightObj} />
         <primitive object={selectionObj} />
@@ -1844,6 +1861,7 @@ function readSwitchValue(key: string, on: (loc: { search: string; hash: string }
 
 export function KloetzchenStage({
   doc,
+  decor = null,
   kiste = null,
   kisten = null,
   docRef,
@@ -2162,6 +2180,8 @@ export function KloetzchenStage({
   const fluidHashRef = useRef(new Map<string, number>());
   /** Wasser-Neuberechnungen, über Bilder verteilt (höchstens 2000 Zellen je Bild). */
   const fluidQueueRef = useRef(new FluidUpdateQueue());
+  /** Unsichtbare, feste Blöcke unter der Dekorschicht (K4 #1851); gehen mit jedem Mesh-Auftrag an den Worker. */
+  const hideRef = useRef<readonly VoxelHideBox[]>(decor?.hide ?? NO_HIDE_BOXES);
   const meshChunkList = useCallback((coords: readonly ChunkCoord[], checkOnly = false) => {
     const pool = poolRef.current;
     const grid = gridRef.current;
@@ -2210,13 +2230,25 @@ export function KloetzchenStage({
         },
         {
           region,
-          mesh: { light: voxelLight, fluid: voxelWater, ...(fluidFrom !== undefined ? { fluidFrom } : {}) },
+          mesh: {
+            light: voxelLight,
+            fluid: voxelWater,
+            ...(fluidFrom !== undefined ? { fluidFrom } : {}),
+            ...(hideRef.current.length > 0 ? { hide: hideBoxesNear(hideRef.current, coord) } : {}),
+          },
           ...(checkOnly && voxelLight && knownLight !== undefined ? { unlessLightHash: knownLight } : {}),
           ...(checkOnly && voxelWater ? { unlessFluidHash: knownFluid ?? 0 } : {}),
         },
       );
     }
   }, [needsRegion, voxelLight, voxelWater]);
+  // Schalter „Kenney-Optik“ (K4 #1851): andere Kästen → alle gezeichneten Chunks neu bauen.
+  const decorHide = decor?.hide ?? NO_HIDE_BOXES;
+  useEffect(() => {
+    if (hideRef.current === decorHide) return;
+    hideRef.current = decorHide;
+    meshChunkList(Object.values(chunkMeshes).map((m) => m.coord));
+  }, [decorHide, meshChunkList, chunkMeshes]);
 
   /**
    * Nach Blockänderungen: die betroffenen Chunks neu bauen und, mit Licht, die Nachbarn in Lichtreichweite prüfen.
@@ -3463,6 +3495,7 @@ export function KloetzchenStage({
       >
         <VoxelSceneContent
           chunkMeshes={chunkList}
+          decor={decor}
           dioramaGroupRef={dioramaGroupRef}
           targetHighlightRef={targetHighlightRef}
           selection={selection}
@@ -3890,6 +3923,17 @@ export function KloetzchenWorldView({
       // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
     }
   }, []);
+  // Kenney-Optik der Dekorschicht (K4 #1851): Standard an, `?kenneydorf=0` bzw. gespeichert, in den Welt-Einstellungen umschaltbar.
+  const [dekorOn, setDekorOnState] = useState(() => readStoredSwitch(DEKOR_SWITCH_KEY, dekorEnabled));
+  const setDekorOn = useCallback((on: boolean) => {
+    setDekorOnState(on);
+    try {
+      window.localStorage.setItem(DEKOR_SWITCH_KEY, on ? '1' : '0');
+    } catch {
+      // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
+    }
+  }, []);
+  const decor = useMemo(() => (dekorOn && variant.decor ? variant.decor() : null), [dekorOn, variant]);
   // Schritte und Weltklänge (3.H, #1851): Standard an; `?weltklaenge=0` bzw. gespeichert, in den Welt-Einstellungen umschaltbar.
   const [weltklaengeOn, setWeltklaengeOnState] = useState(() => readStoredSwitch(WELTKLAENGE_SWITCH_KEY, weltklaengeEnabled));
   const setWeltklaengeOn = useCallback((on: boolean) => {
@@ -5410,6 +5454,9 @@ export function KloetzchenWorldView({
       checked: umgebungOn,
       onToggle: setUmgebungOn,
     },
+    ...(variant.decor
+      ? [{ id: 'kenney-optik', label: 'Kenney-Optik', hint: 'Häuser, Mauer, Stände und Bäume als runde Modelle. Aus: alles in Klötzchen, falls es auf diesem Gerät ruckelt.', checked: dekorOn, onToggle: setDekorOn, attrs: { 'data-action': 'kenney-optik' } }]
+      : []),
     ...vrLocomotionToggles(vrLoco, setVrLoco),
     ...(voxelLightOn || dayNight
       ? [{ id: 'nacht-heller', label: 'Nacht heller', hint: 'Höhlen und Nächte werden nie ganz dunkel; so wird es noch etwas heller.', checked: nightBrighter, onToggle: setNightBrighter }]
@@ -5453,6 +5500,7 @@ export function KloetzchenWorldView({
       <div className="kzl-buehne">
         <KloetzchenStage
           doc={doc}
+          decor={decor}
           docRef={docRef}
           playerFigure={playerFigure}
           cameraMode={cameraMode}

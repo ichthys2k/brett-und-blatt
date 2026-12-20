@@ -180,3 +180,32 @@ export function groupPlacements<T extends KenneyPlacement>(list: readonly T[]): 
   }
   return out;
 }
+
+/** Zelle eines Rasters (Kantenlänge `cellSize` in Metern) für die Lage `x`, `z`. */
+export function kenneyCellOf(x: number, z: number, cellSize: number): [number, number] {
+  return [Math.floor(x / cellSize), Math.floor(z / cellSize)];
+}
+
+/** Platzierungen einer Rasterzelle (K4 #1851): `cx`, `cz` sind Zellindizes, `list` in der Reihenfolge der Eingabe. */
+export interface KenneyCell<T extends KenneyPlacement = KenneyPlacement> {
+  key: string;
+  cx: number;
+  cz: number;
+  list: T[];
+}
+
+/**
+ * Teilt Platzierungen nach ihrer Lage (`pos`) in Rasterzellen. Der zusammengefasste Renderer (`KenneyMerged`) baut je
+ * Zelle ein Netz, damit weit entfernte oder nicht sichtbare Zellen ganz wegfallen.
+ */
+export function groupPlacementsByCell<T extends KenneyPlacement>(list: readonly T[], cellSize: number): KenneyCell<T>[] {
+  const out = new Map<string, KenneyCell<T>>();
+  for (const p of list) {
+    const [cx, cz] = kenneyCellOf(p.pos[0], p.pos[2], cellSize);
+    const key = `${cx},${cz}`;
+    const cell = out.get(key);
+    if (cell) cell.list.push(p);
+    else out.set(key, { key, cx, cz, list: [p] });
+  }
+  return [...out.values()];
+}
