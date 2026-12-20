@@ -597,7 +597,10 @@ function baeume(b: Bau, list: readonly DorfBaum[]): void {
   }
 }
 
-/** Burgturm auf der Achalm (Castle Kit): zwei Fensterabschnitte und ein Spitzdach über dem Steinstumpf. */
+/**
+ * Burgturm auf der Achalm (Castle Kit), nach den Fotos des heutigen Turms: schmal, viereckig, aus Bruchstein, unten mit
+ * Tür, in der Mitte Fenster, oben ein flacher Abschluss mit Zinnen (kein Spitzdach); darauf eine Fahne.
+ */
 function achalmTurm(b: Bau): void {
   b.from = 'achalm';
   const t = ACHALM.turm;
@@ -606,14 +609,15 @@ function achalmTurm(b: Bau): void {
   const cz = (z0 + z1) / 2;
   const w = x1 - x0;
   const d = z1 - z0;
-  const seg = ACHALM.turmHoehe / 2;
+  const seg = ACHALM.turmHoehe / 3;
   const y = GROUND_Y + ACHALM.hoehe + 1;
   const sx = w / 0.94;
   const sz = d / 0.94;
   const sy = seg / 1.01;
-  b.put(CASTLE, 'tower-square-mid-windows', [cx, y, cz], 270, [sz, sy, sx]);
+  b.put(CASTLE, 'tower-square-mid-door', [cx, y, cz], 270, [sz, sy, sx]);
   b.put(CASTLE, 'tower-square-mid-windows', [cx, y + seg, cz], 270, [sz, sy, sx]);
-  b.put(CASTLE, 'tower-square-top-roof-high', [cx, y + 2 * seg, cz], 0, [w, 4, d]);
+  b.put(CASTLE, 'tower-square-top', [cx, y + 2 * seg, cz], 270, [sz, sy, sx]);
+  b.put(CASTLE, 'flag-banner-long', [cx, y + 3 * seg + 0.2, cz], 0, 1.6);
   b.hideBox(t[0], GROUND_Y + ACHALM.hoehe + 1, t[1], t[2], GROUND_Y + ACHALM.hoehe + ACHALM.turmHoehe, t[3]);
 }
 
