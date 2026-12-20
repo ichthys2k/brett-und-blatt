@@ -42,5 +42,16 @@ export function describeMove(view: DrachenspielState, move: DrachenspielMove): s
       return `Held greift ${targetText(view, move.target)} an`;
     case 'endTurn':
       return 'Zug beenden';
+    case 'learnAnswer': {
+      if (move.option < 0) return 'Keine Antwort';
+      const text = view.learn?.current?.options[move.option];
+      return `Antwort ${String.fromCharCode(65 + move.option)}${text ? `: ${text}` : ''}`;
+    }
+    case 'learnTyped':
+      return `Antwort „${move.text}“ tippen`;
+    case 'learnBot':
+      return 'Bot antwortet';
+    case 'learnStop':
+      return 'Genug Aufgaben, jetzt spielen';
   }
 }
