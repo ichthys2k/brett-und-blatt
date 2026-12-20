@@ -13,6 +13,7 @@ import {
   MUEHLE,
   PODEST,
   PORTALE,
+  ACHALM,
   MARIENKIRCHE,
   RATHAUS,
   SCHWARZES_BRETT,
@@ -596,6 +597,26 @@ function baeume(b: Bau, list: readonly DorfBaum[]): void {
   }
 }
 
+/** Burgturm auf der Achalm (Castle Kit): zwei Fensterabschnitte und ein Spitzdach über dem Steinstumpf. */
+function achalmTurm(b: Bau): void {
+  b.from = 'achalm';
+  const t = ACHALM.turm;
+  const { x0, x1, z0, z1 } = extent(t);
+  const cx = (x0 + x1) / 2;
+  const cz = (z0 + z1) / 2;
+  const w = x1 - x0;
+  const d = z1 - z0;
+  const seg = ACHALM.turmHoehe / 2;
+  const y = GROUND_Y + ACHALM.hoehe + 1;
+  const sx = w / 0.94;
+  const sz = d / 0.94;
+  const sy = seg / 1.01;
+  b.put(CASTLE, 'tower-square-mid-windows', [cx, y, cz], 270, [sz, sy, sx]);
+  b.put(CASTLE, 'tower-square-mid-windows', [cx, y + seg, cz], 270, [sz, sy, sx]);
+  b.put(CASTLE, 'tower-square-top-roof-high', [cx, y + 2 * seg, cz], 0, [w, 4, d]);
+  b.hideBox(t[0], GROUND_Y + ACHALM.hoehe + 1, t[1], t[2], GROUND_Y + ACHALM.hoehe + ACHALM.turmHoehe, t[3]);
+}
+
 /** Baut die ganze Dekorschicht des Dorfs aus der Karte. */
 export function buildDorfKenney(trees: readonly DorfBaum[] = dorfBaeume()): DorfKenney {
   const b = new Bau();
@@ -607,6 +628,7 @@ export function buildDorfKenney(trees: readonly DorfBaum[] = dorfBaeume()): Dorf
   haus(b, TAVERNE, HOLZ);
   for (const g of SPIELHAEUSER) haus(b, g, HOLZ);
   mauer(b);
+  achalmTurm(b);
   STAENDE.forEach((s, i) => stand(b, s, i));
   brunnen(b);
   laternen(b);
