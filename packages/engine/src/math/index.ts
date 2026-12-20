@@ -199,6 +199,7 @@ export {
   isVertex,
   onParabola,
   parabolaAt,
+  curveWording,
   parabolaEquation,
   parabolaEquationText,
   parabolaHint,
@@ -206,6 +207,7 @@ export {
   parabolaResult,
   parabolaSubmitText,
   parabolaThrough,
+  type CurveShape,
   type ParabolaTask,
 } from './parabelTools';
 export {

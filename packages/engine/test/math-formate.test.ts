@@ -296,7 +296,7 @@ describe('Vergleichszeichen (#1387)', () => {
     let col = emptyCollection();
     col = { ...col, notetypes: [...col.notetypes, ...BUB_LEARN_NOTETYPES] };
     const note = (fields: string[], at: number) => {
-      col = addNote(col, { notetypeId: BUB_TASK_NOTETYPE.id, deckId: col.decks[0]!.id, fields: [...fields, ...Array<string>(14 - fields.length).fill('')] }, at).col;
+      col = addNote(col, { notetypeId: BUB_TASK_NOTETYPE.id, deckId: col.decks[0]!.id, fields: [...fields, ...Array<string>(15 - fields.length).fill('')] }, at).col;
     };
     note([source.prompt, source.variables, source.solution, source.format], 1_700_000_000_000);
     note(['{a} + {b}', 'a: 1..9; b: 1..9', 'a + b'], 1_700_000_000_001);

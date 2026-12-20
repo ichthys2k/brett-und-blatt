@@ -42,6 +42,7 @@ export interface CurrentQuestion {
   tool?: string;
   /** Antwortform in Worten (Hinweisstufe 1). */
   form?: string;
+  hint?: string;
   /** Die vier Antworten in gemischter Reihenfolge. */
   options: string[];
   /** Index der richtigen Antwort; in der Sicht `-1`, bis geantwortet ist. */
@@ -234,6 +235,7 @@ export function wheelPoolFromLearn(items: readonly ChoiceItem[], name: string): 
       ...toolField(item.tool, item.correct),
       ...(item.strict ? { strict: true } : {}),
       ...(item.form ? { form: item.form } : {}),
+      ...(item.hint ? { hint: item.hint } : {}),
     });
   });
   const covered = new Set(questions.map((q) => q.category));

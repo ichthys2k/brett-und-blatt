@@ -81,7 +81,7 @@ export function applyEigeneKiste(slots: KisteSlots, beutel: Beutel, intent: HudI
     [BEUTEL_ID]: beutelToContainer(beutel, KLOETZCHEN_ITEMS, { id: BEUTEL_ID }),
     [EIGENE_KISTE_ID]: containerOfEigene(slots),
   };
-  const result = applyIntent(containers, KLOETZCHEN_ITEMS, KLOETZCHEN_HUD, { seq: 0, by: 'ich', base: {}, intent });
+  const result = applyIntent(containers, KLOETZCHEN_ITEMS, KLOETZCHEN_HUD, { seq: 0, by: 'ich', base: {}, intent }, { sound: true });
   if (!result.ok) return { ok: false, reason: result.reason };
   return {
     ok: true,

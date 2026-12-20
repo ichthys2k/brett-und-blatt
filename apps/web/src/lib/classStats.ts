@@ -122,3 +122,31 @@ export function classTrapStats(payloads: readonly (ProgressPayload | null | unde
   }
   return [...map.values()].sort((a, b) => b.kids - a.kids || b.total - a.total || a.rule.localeCompare(b.rule)).slice(0, limit);
 }
+
+/** Ein Kind im Überblick (#1902): Antworten der letzten 7 Tage, erreichte Aufgabenziele und seine häufigsten Fehlerarten. */
+export interface ClassKidStats {
+  name: string;
+  answers7: number;
+  /** Aufgaben mit Ziel, die das Kind erreicht hat, und alle Aufgaben mit Ziel. */
+  goalsReached: number;
+  goalsTotal: number;
+  /** Höchstens `limit` Fehlerarten, die häufigste zuerst: [Kennung, Anzahl]. */
+  traps: [string, number][];
+}
+
+/** Überblick je Kind, nach Namen sortiert; Kinder ohne Meldung stehen mit Nullen darin, damit die Leitung sieht, wer fehlt. */
+export function classKidStats(members: readonly { name: string; data: ProgressPayload | null | undefined }[], tasks: readonly { id: string; count?: number }[], limit = 3): ClassKidStats[] {
+  const goals = tasks.filter((t): t is { id: string; count: number } => typeof t.count === 'number' && t.count > 0);
+  return [...members]
+    .sort((a, b) => a.name.localeCompare(b.name, 'de'))
+    .map(({ name, data }) => ({
+      name,
+      answers7: (data?.packs ?? []).reduce((sum, p) => sum + (Number.isFinite(p.answers7) ? p.answers7 : 0), 0),
+      goalsReached: goals.filter((g) => (data?.tasks ?? []).some(([id, n]) => id === g.id && n >= g.count)).length,
+      goalsTotal: goals.length,
+      traps: (data?.traps ?? [])
+        .filter(([rule, n]) => typeof rule === 'string' && Number.isFinite(n) && n > 0)
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .slice(0, limit),
+    }));
+}

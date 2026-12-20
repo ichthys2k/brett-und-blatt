@@ -76,6 +76,14 @@ describe('Mathe-Inhalte (#1131)', () => {
       const items = learnItemsOf(contentPackCollection(readContentPack(text, path)));
       expect(items.length).toBe(data.rows.length);
       expect(items.every((i) => i.kind === 'task')).toBe(true);
+      // Hinweis (Spalte 15, Hinweisstufe 2): kurz, und die Lernschicht reicht ihn an die Aufgabe weiter.
+      for (const row of data.rows) {
+        const hint = fieldText(row.fields[14] ?? '');
+        if (!hint) continue;
+        expect(hint.length, `${row.guid}: Hinweis höchstens 220 Zeichen`).toBeLessThanOrEqual(220);
+        const item = items.find((i) => i.id === row.guid);
+        expect(item && item.kind === 'task' ? item.hint : undefined, `${row.guid}: Hinweis kommt an`).toBe(hint);
+      }
     });
   }
 });

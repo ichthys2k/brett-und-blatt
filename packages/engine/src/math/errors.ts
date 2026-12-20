@@ -337,6 +337,7 @@ export const ERROR_RULES: Readonly<Record<string, ErrorRuleInfo>> = {
   'vieta-summe-statt-produkt': { label: 'Beim Satz von Vieta die Summe der Lösungen statt ihres Produkts genannt', topics: ['Gleichungen'] },
   'vieta-p-statt-q': { label: 'Beim Satz von Vieta p statt q berechnet (Gegenzahl der Summe statt des Produkts)', topics: ['Gleichungen'] },
   'scheitel-statt-faktor': { label: 'Koordinate des Scheitels statt des Formfaktors a genommen', topics: ['Funktionen'] },
+  'anfangspunkt-statt-faktor': { label: 'Höhe des Anfangspunkts statt des Faktors vor der Wurzel genommen', topics: ['Funktionen'] },
   'scheitel-statt-nullstelle': { label: 'Die x-Koordinate des Scheitelpunkts statt der größeren Nullstelle abgelesen', topics: ['Funktionen'] },
   'nullstelle-kleinere-genannt': { label: 'Die kleinere statt der größeren Nullstelle abgelesen', topics: ['Funktionen'] },
   'rechteck-laenge-genannt': { label: 'Die Länge des Rechtecks statt der Breite angegeben', topics: ['Gleichungen'] },

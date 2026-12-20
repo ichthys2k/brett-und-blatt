@@ -135,7 +135,7 @@ export function applyKistenLocal(kisten: KistenInhalt | undefined, key: string, 
     [BEUTEL_ID]: beutelToContainer(beutel, KLOETZCHEN_ITEMS, { id: BEUTEL_ID }),
     [KISTENBLOCK_ID]: containerOfSlots(kisten?.[key], 'local'),
   };
-  const result = applyIntent(containers, KLOETZCHEN_ITEMS, KLOETZCHEN_HUD, { seq: 0, by: 'ich', base: {}, intent });
+  const result = applyIntent(containers, KLOETZCHEN_ITEMS, KLOETZCHEN_HUD, { seq: 0, by: 'ich', base: {}, intent }, { sound: true });
   if (!result.ok) return { ok: false, reason: result.reason };
   const kiste = result.containers[KISTENBLOCK_ID]!;
   return {

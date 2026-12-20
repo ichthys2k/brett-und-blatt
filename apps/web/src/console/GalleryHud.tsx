@@ -1,3 +1,4 @@
+import { useHudSounds } from '../lib/hudSound';
 import {
   AmountBar,
   CommandCard,
@@ -117,6 +118,7 @@ function startContainers(): Containers {
 }
 
 export default function GalleryHud() {
+  useHudSounds();
   const [containers, setContainers] = useState<Containers>(startContainers);
   const [selected, setSelected] = useState(0);
   const [open, setOpen] = useState(false);
@@ -125,7 +127,7 @@ export default function GalleryHud() {
   const [seq, setSeq] = useState(1);
   const slots = resolveHotbar(SPEC.hotbars[0]!, containers, SPEC.items, SPEC.actions);
   const onIntent = (intent: HudIntent) => {
-    const result = applyIntent(containers, SPEC.items, SPEC, { seq, by: ME.id, base: {}, intent });
+    const result = applyIntent(containers, SPEC.items, SPEC, { seq, by: ME.id, base: {}, intent }, { sound: true });
     setSeq((n) => n + 1);
     if (result.ok) setContainers(result.containers);
     else feed.push('Geht hier nicht.', 'warning');

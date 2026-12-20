@@ -7,12 +7,12 @@ import { useFrame } from '@react-three/fiber';
 import { CuboidCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject } from 'react';
 import { Box3, Quaternion, Vector3 } from 'three';
-import { REST_MS, TIDY_SECONDS, atRest, knockStore, type KnockStore, type Knocked, type V3 } from './knock';
+import { REST_MS, TIDY_SECONDS, atRest, knockStore, type ImpactKind, type KnockStore, type Knocked, type V3 } from './knock';
 
 export interface KnockedBodiesProps {
   store?: KnockStore;
   /** Aufprallklang-Callback (gedrosselt auf max. ~6/s, ab Geschwindigkeit 0,25 m/s). */
-  onImpact?: () => void;
+  onImpact?: (kind?: ImpactKind) => void;
   /** Automatisches Aufräumen nach Ruhepause (`REST_MS`), Standard `true`. */
   autoTidy?: boolean | (() => boolean);
 }
@@ -29,7 +29,7 @@ function KnockedBody({
   store: KnockStore;
   bodies: MutableRefObject<Map<string, RapierRigidBody>>;
   lastSound: MutableRefObject<number>;
-  onImpact?: () => void;
+  onImpact?: (kind?: ImpactKind) => void;
 }) {
   const rb = useRef<RapierRigidBody>(null);
   const half = useMemo(() => {
@@ -108,7 +108,7 @@ function KnockedBody({
         const v = target.rigidBody?.linvel();
         if (!v || now - lastSound.current < 160 || Math.hypot(v.x, v.y, v.z) < 0.25) return;
         lastSound.current = now;
-        onImpact();
+        onImpact(k.impact);
       }}
     >
       <CuboidCollider args={half.half} position={half.center} />

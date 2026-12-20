@@ -390,3 +390,13 @@ describe('Eigener Lernstoff (#793)', () => {
     expect(report[1]!.sure).toBe(false);
   });
 });
+
+describe('Hinweisstufen im eigenen Stoff (#1902)', () => {
+  it('Antwortform und Hinweis wandern von der Auswahlfrage in die Frage der Leiter', async () => {
+    const { ladderQuestionsFromLearn } = await import('../src/questions');
+    const item = { id: 'x', kind: 'choice' as const, question: 'Wie groß ist a?', correct: '2', wrong: ['3', '4', '5'], form: 'als ganze Zahl', hint: 'Der Faktor a steht vor der Klammer.' };
+    const [q] = ladderQuestionsFromLearn([item as never]);
+    expect(q?.form).toBe('als ganze Zahl');
+    expect(q?.hint).toBe('Der Faktor a steht vor der Klammer.');
+  });
+});

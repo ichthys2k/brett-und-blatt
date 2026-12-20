@@ -2,7 +2,7 @@ import { errorRuleLabel } from '@brett-und-blatt/engine';
 import type { ClassView } from '@brett-und-blatt/online';
 import { KnsActionRow, KnsInfoRow, KnsList, KnsListItem, KnsSection } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
-import { classStats, classTaskStats, classTrapStats, WEAK_MIN_KIDS, type ClassStats, type ClassTaskStats, type ClassTrapStats } from '../../lib/classStats';
+import { classKidStats, classStats, classTaskStats, classTrapStats, WEAK_MIN_KIDS, type ClassStats, type ClassTaskStats, type ClassTrapStats } from '../../lib/classStats';
 import { classProgressCsv, classTaskCsv, classTrapCsv, type CsvMember } from '../../lib/classStatsCsv';
 import { classTaskText } from '../../lib/classTaskText';
 import { frontTexts, loadMemberProgress } from '../../lib/classLearning';
@@ -95,6 +95,18 @@ export function ClassStatsOverview() {
             </KnsList>
           )}
           {traps.length > 0 && <KnsActionRow label="Fehlerarten als Tabelle (CSV)" hint="Je Kind und Fehlerart eine Zeile." action="⬇️ CSV" onAction={() => downloadCsv(`${view.name}-fehlerarten`, classTrapCsv(view.name, members, errorRuleLabel))} />}
+          {members.some((m) => m.data) && (
+            <KnsList>
+              {classKidStats(members, view.tasks).map((k) => (
+                <KnsListItem
+                  key={k.name}
+                  leading="🧒"
+                  title={k.name}
+                  meta={[`${k.answers7} Antworten in 7 Tagen`, k.goalsTotal > 0 ? `${k.goalsReached} von ${k.goalsTotal} Zielen erreicht` : null, k.traps.length > 0 ? `Fehler: ${k.traps.map(([rule, n]) => `${errorRuleLabel(rule)} (${n}×)`).join(', ')}` : null].filter(Boolean).join(' · ')}
+                />
+              ))}
+            </KnsList>
+          )}
           {stats.members >= WEAK_MIN_KIDS && stats.weak.length === 0 && <KnsInfoRow label="Keine Karte fällt mehreren Kindern schwer." value="" />}
         </KnsSection>
       ))}

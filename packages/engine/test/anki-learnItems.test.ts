@@ -186,7 +186,7 @@ describe('Sprechbare Teile der Aufgaben (#1505)', () => {
       {
         notetypeId: BUB_TASK_NOTETYPE.id,
         deckId: deck,
-        fields: ['Wie viele Äpfel bleiben, wenn {a} von {b} gegessen werden?', 'a: 1..3\nb: 4..9', 'b - a', '', '', '', '', '', '', '', '', '', '', ''],
+        fields: ['Wie viele Äpfel bleiben, wenn {a} von {b} gegessen werden?', 'a: 1..3\nb: 4..9', 'b - a', '', '', '', '', '', '', '', '', '', '', '', ''],
         tags: [],
       },
       1_700_000_000_000,

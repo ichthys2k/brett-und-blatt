@@ -1,4 +1,4 @@
-import { quizLearningReport, questionFor, toolDrawsImage, type QuizMove, type QuizQuestion, type QuizView, type SeatId } from '@brett-und-blatt/engine';
+import { ERROR_RULES, errorRuleLabel, quizLearningReport, questionFor, toolDrawsImage, type QuizMove, type QuizQuestion, type QuizView, type SeatId } from '@brett-und-blatt/engine';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { BoardProps, GameUi } from '../types';
 import { math } from '../math/MathText';
@@ -61,7 +61,7 @@ export function QuizPanel({ question, onAnswer, onType, disabled, takeLead, onFe
         </div>
         {question.image && !toolDrawsImage(question.tool) && <QuestionImage image={question.image} />}
         <p className="bub-quiz-question bub-speaking-target" data-speaking={asking || undefined}>{math(question.question)}</p>
-        <AnswerInput key={question.id} disabled={disabled} onSubmit={onType} signs={question.signs} tool={question.tool} form={question.form} giveUp />
+        <AnswerInput key={question.id} disabled={disabled} onSubmit={onType} signs={question.signs} tool={question.tool} form={question.form} hint={question.hint} giveUp />
         {footer}
       </section>
     );
@@ -86,6 +86,13 @@ export function QuizPanel({ question, onAnswer, onType, disabled, takeLead, onFe
 }
 
 export { feedbackTexts };
+
+/** Die Fehlerart der letzten falschen Antwort, wenn sie zu einer bekannten Falschantwort mit Fehlerregel passt (nur nach der Antwort sichtbar). */
+export function quizTrapOf(last: { right: boolean; chosen: number; question: { traps?: string[] } }): string | null {
+  if (last.right || last.chosen < 0) return null;
+  const rule = last.question.traps?.[last.chosen];
+  return rule && ERROR_RULES[rule] ? rule : null;
+}
 
 export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizMove<M>> {
   function Board(props: BoardProps<QuizView<V>, QuizMove<M>>) {
@@ -123,6 +130,7 @@ export function withQuizUi<V, M>(inner: GameUi<V, M>): GameUi<QuizView<V>, QuizM
             ) : (
               <>
                 ✗ falsch – richtig war „{math(last.question.options[last.question.correct] ?? '?')}“. Dafür gab es einen Zufallszug.
+                {quizTrapOf(last) ? <> Das sieht nach diesem Fehler aus: {errorRuleLabel(quizTrapOf(last)!)}.</> : null}
               </>
             )}
             {last.question.info ? <> {math(last.question.info)}</> : null}
