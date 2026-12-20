@@ -14,7 +14,7 @@ type Section = 'eingabe' | 'werkzeuge' | 'bilder' | 'vorlagen' | 'blatt';
 
 const NAV: { id: Section; label: string; icon: string }[] = [
   { id: 'eingabe', label: 'Eingabe', icon: '⌨️' },
-  { id: 'werkzeuge', label: 'Werkzeuge', icon: '🧰' },
+  { id: 'werkzeuge', label: 'Werkzeuge', icon: '🔧' },
   { id: 'bilder', label: 'Bilder', icon: '🖼️' },
   { id: 'vorlagen', label: 'Aufgaben', icon: '🎲' },
   { id: 'blatt', label: 'Arbeitsblatt', icon: '📄' },
