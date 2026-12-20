@@ -248,6 +248,7 @@ function paintWall(m: Malbrett): void {
       else pillar(x1, side);
     }
   }
+  paintTuebingerTor(m);
   // Treppen auf den Wehrgang, innen an der Mauer; Stufe i ist i Blöcke hoch
   for (const s of MAUERTREPPEN) {
     for (let i = 1; i <= MAUER.hoehe; i += 1) {
@@ -258,6 +259,36 @@ function paintWall(m: Malbrett): void {
       else m.fill(x1 - t, GROUND_Y + 1, along, x1 - t, GROUND_Y + i, along, BLOCK_PLANKS);
     }
   }
+}
+
+/** Tübinger Tor: Torturm über dem Westtor – ockerfarbener Putz, graue Eckquader, vorkragendes Fachwerkgeschoss, rotes Walmdach. */
+function paintTuebingerTor(m: Malbrett): void {
+  const tor = TORE.find((g) => g.seite === 'w');
+  if (!tor) return;
+  const [x0] = MAUER.box;
+  const t = MAUER.dicke;
+  const base = GROUND_Y + MAUER.hoehe + 1;
+  const za = tor.mitte - half(tor.breite) - 1;
+  const zb = za + tor.breite + 1;
+  const bx0 = x0 - 1;
+  const bx1 = x0 + t;
+  // Putzgeschoss (4 Blöcke) mit Eckquadern
+  m.fill(bx0, base, za, bx1, base + 3, zb, BLOCK_SAND);
+  for (const cx of [bx0, bx1]) for (const cz of [za, zb]) m.fill(cx, base, cz, cx, base + 3, cz, BLOCK_STONE);
+  // schmale Fenster nach außen und innen
+  for (const wx of [bx0, bx1]) m.fill(wx, base + 2, tor.mitte, wx, base + 3, tor.mitte, BLOCK_GLASS);
+  // Fachwerkgeschoss (3 Blöcke), eine Lage nach außen vorgekragt: Rahmen dunkel, Gefache weiß
+  const fx0 = bx0 - 1;
+  const fz0 = za - 1;
+  const fz1 = zb + 1;
+  m.fill(fx0, base + 4, fz0, bx1 + 1, base + 6, fz1, BLOCK_WOLLE_WEISS);
+  m.fill(fx0, base + 4, fz0, bx1 + 1, base + 4, fz1, BLOCK_DUNKELHOLZ);
+  for (const cx of [fx0, bx1 + 1]) for (const cz of [fz0, fz1]) m.fill(cx, base + 4, cz, cx, base + 6, cz, BLOCK_DUNKELHOLZ);
+  for (let z = fz0 + 2; z < fz1; z += 2) for (const wx of [fx0, bx1 + 1]) m.fill(wx, base + 5, z, wx, base + 5, z, BLOCK_GLASS);
+  // steiles rotes Walmdach, Kugel obenauf
+  m.roof([fx0, fz0, bx1 + 1, fz1], base + 7, BLOCK_BRICK);
+  // Durchgang für den Wehrgang durch das Putzgeschoss
+  m.fill(x0 + 1, base, za, x0 + 2, base + 1, zb, BLOCK_AIR);
 }
 
 function paintFountain(m: Malbrett): void {

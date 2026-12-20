@@ -3975,7 +3975,7 @@ export function KloetzchenWorldView({
       // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
     }
   }, []);
-  // Kenney-Optik der Dekorschicht (K4 #1851): Standard aus (original), `?kenneydorf=1` bzw. gespeichert, in den Welt-Einstellungen umschaltbar.
+  // Kenney-Optik der Dekorschicht (K4 #1851): Standard an, `?kenneydorf=0` bzw. gespeichert `0` schaltet ab, in den Welt-Einstellungen umschaltbar.
   const [dekorOn, setDekorOnState] = useState(() => readStoredSwitch(DEKOR_SWITCH_KEY, dekorEnabled));
   const setDekorOn = useCallback((on: boolean) => {
     setDekorOnState(on);
