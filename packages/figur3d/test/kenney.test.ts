@@ -4,7 +4,7 @@
  */
 import { DEFAULT_FIGURE, FIGURE_CLIPS, figureFromSeed, serializePlayerFigure } from '@brett-und-blatt/engine';
 import { KENNEY_MANIFEST } from '@brett-und-blatt/kenney3d/light';
-import { KENNEY_URLS } from '@brett-und-blatt/kenney3d/urls';
+import { kenneyKitUrls } from '@brett-und-blatt/kenney3d/urls';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildFigure3d } from '../src/build';
 import { KENNEY_FIGURE_HEIGHT, buildKenneyFigure, kenneyClipFor, type KenneyClip } from '../src/kenney';
@@ -34,7 +34,7 @@ describe('Kenney-Figur: Auflösung aus dem Figurtext', () => {
     expect([...KENNEY_FIGURE_IDS].sort()).toEqual(Object.keys(kit.models).sort());
     expect(new Set(KENNEY_FIGURE_IDS).size).toBe(16);
     for (const id of KENNEY_FIGURE_IDS) {
-      expect(KENNEY_URLS['mini-characters']!.models[id], id).toBeTruthy();
+      expect(kenneyKitUrls('mini-characters')!.models[id], id).toBeTruthy();
       const box = kit.models[id]!;
       expect(box.max[1] - box.min[1], id).toBeGreaterThan(0.5);
       expect(box.max[1] - box.min[1], id).toBeLessThan(1);

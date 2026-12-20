@@ -1,28 +1,29 @@
 #!/usr/bin/env node
-// Übernimmt Modelle eines Kenney-Pakets (CC0) in den Kenney-Baukasten `packages/kenney3d` (#1851).
+// Nimmt Kenney-Modelle (CC0) in das Manifest des Kenney-Baukastens `packages/kenney3d` auf (#1851).
+//
+// Die GLBs selbst liegen nicht in diesem Repo, sondern im öffentlichen Repo ichthys2k/brett-und-blatt-kenney
+// (`kits/<kit-slug>/*.glb`, daneben `Textures/` und `License.txt`). Ein neues Paket kommt zuerst dorthin (Ordner
+// `kits/<slug>` aus dem entpackten Kenney-Download, nur GLB und Texturen), danach nimmt dieses Skript es auf.
 //
 // Aufruf:
-//   node scripts/3d/kenney-uebernehmen.mjs <kit-ordner> <kit-slug> [modell …] [--abgerufen JJJJ-MM-TT]
+//   node scripts/3d/kenney-uebernehmen.mjs <kit-slug> [modell …] [--repo <ordner>] [--abgerufen JJJJ-MM-TT]
 //
-// <kit-ordner> ist der entpackte Kenney-Download (mit `Models/GLB format/`) oder direkt ein Ordner mit .glb-Dateien.
-// Ohne Modellnamen kommen alle GLBs des Pakets, sonst nur die genannten (Name ohne `.glb`). Das Skript
-//   - kopiert die GLBs nach packages/kenney3d/src/kits/<kit-slug>/ und den Ordner `Textures/` daneben, sodass die
-//     relativen Verweise der GLBs (`Textures/colormap.png`) stimmen,
+// <ordner> ist das geklonte Kenney-Repo (Standard: KENNEY_DIR, sonst `../brett-und-blatt-kenney` neben diesem Repo).
+// Ohne Modellnamen kommen alle GLBs des Kits ins Manifest, sonst nur die genannten (Name ohne `.glb`). Das Skript
 //   - liest je Modell die Achsen-Box aus den POSITION-Accessoren samt Knoten-Transformationen (nur JSON-Teil der GLB,
 //     es wird nichts aus dem Paket ausgeführt),
-//   - pflegt das Manifest packages/kenney3d/src/kits.json (Quelle, Lizenz CC0-1.0, Abrufdatum, Boxen) und
-//   - schreibt packages/kenney3d/src/urls.ts neu (je Modell ein statisches `new URL(…)`, damit Vite die Dateien bündelt).
-// Unterstützt nur GLB (kein .gltf mit getrennter .bin); Pakete wie das Nature Kit vorher nach GLB wandeln.
+//   - prüft, dass die GLBs nur auf relative Texturen im Kit-Ordner verweisen, und
+//   - pflegt das Manifest packages/kenney3d/src/kits.json (Quelle, Lizenz CC0-1.0, Abrufdatum, Boxen, Größen).
+// Es kopiert nichts ins Repo: `apps/web/kenney.ts` legt die im Manifest genannten Dateien beim Bauen unter `kenney/` ab.
+// Unterstützt nur GLB (kein .gltf mit getrennter .bin).
 
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const PKG = join(ROOT, 'packages/kenney3d/src');
-const KITS_DIR = join(PKG, 'kits');
 const MANIFEST = join(PKG, 'kits.json');
-const URLS = join(PKG, 'urls.ts');
 const MAX_BYTES = 1024 * 1024;
 const NAME_RE = /^[a-z0-9][a-z0-9_-]*$/;
 const MODEL_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/;
@@ -127,66 +128,31 @@ function kitTitle(kitDir, slug) {
   return { name: slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) };
 }
 
-function findGlbDir(kitDir) {
-  const std = join(kitDir, 'Models', 'GLB format');
-  if (existsSync(std)) return std;
-  if (readdirSync(kitDir).some((f) => f.endsWith('.glb'))) return kitDir;
-  fail(`Kein Ordner „Models/GLB format“ und keine .glb-Dateien in ${kitDir} (nur GLB wird unterstützt).`);
-}
-
-function writeUrls(manifest) {
-  const lines = [
-    '// Erzeugt von scripts/3d/kenney-uebernehmen.mjs – nicht von Hand ändern.',
-    '// Je Datei ein statisches `new URL(…)`, damit Vite GLBs und Texturen als Asset bündelt (wie tisch3d/src/figures/catalog.ts).',
-    '',
-    'export interface KenneyKitUrls {',
-    '  /** Relativer Pfad in der GLB (z. B. `Textures/colormap.png`) → gebündelte Adresse. */',
-    '  textures: Readonly<Record<string, string>>;',
-    '  models: Readonly<Record<string, string>>;',
-    '}',
-    '',
-    'export const KENNEY_URLS: Readonly<Record<string, KenneyKitUrls>> = {',
-  ];
-  for (const slug of Object.keys(manifest.kits).sort()) {
-    const kit = manifest.kits[slug];
-    lines.push(`  '${slug}': {`);
-    lines.push('    textures: {');
-    for (const t of kit.textures) lines.push(`      '${t}': new URL('./kits/${slug}/${t}', import.meta.url).href,`);
-    lines.push('    },');
-    lines.push('    models: {');
-    for (const m of Object.keys(kit.models).sort()) lines.push(`      '${m}': new URL('./kits/${slug}/${m}.glb', import.meta.url).href,`);
-    lines.push('    },');
-    lines.push('  },');
-  }
-  lines.push('};', '');
-  writeFileSync(URLS, lines.join('\n'));
-}
-
 function main() {
   const args = parseArgs(process.argv.slice(2));
-  const [kitArg, slug, ...wanted] = args._;
-  if (!kitArg || !slug) fail('Aufruf: node scripts/3d/kenney-uebernehmen.mjs <kit-ordner> <kit-slug> [modell …] [--abgerufen JJJJ-MM-TT]');
+  const [slug, ...wanted] = args._;
+  if (!slug) fail('Aufruf: node scripts/3d/kenney-uebernehmen.mjs <kit-slug> [modell …] [--repo <ordner>] [--abgerufen JJJJ-MM-TT]');
   if (!NAME_RE.test(slug)) fail(`Ungültiger Kit-Slug „${slug}“ (nur a–z, 0–9, -).`);
-  const kitDir = resolve(kitArg);
-  if (!existsSync(kitDir)) fail(`Ordner fehlt: ${kitDir}`);
+  const repoDir = resolve(args.repo ?? process.env.KENNEY_DIR ?? join(ROOT, '..', 'brett-und-blatt-kenney'));
+  const kitDir = join(repoDir, 'kits', slug);
+  if (!existsSync(kitDir)) fail(`Kit fehlt im Kenney-Repo: ${kitDir} (zuerst dort ablegen, siehe Kopf dieses Skripts).`);
   const retrieved = args.abgerufen ?? new Date().toISOString().slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(retrieved)) fail('--abgerufen erwartet JJJJ-MM-TT');
 
   const lic = join(kitDir, 'License.txt');
-  if (existsSync(lic) && !/CC0|Creative Commons Zero/i.test(readFileSync(lic, 'utf8'))) fail('License.txt nennt nicht CC0 – nur CC0-Pakete übernehmen.');
+  if (existsSync(lic) && !/CC0|Creative Commons Zero/i.test(readFileSync(lic, 'utf8'))) fail('License.txt nennt nicht CC0 – nur CC0-Pakete aufnehmen.');
 
-  const glbDir = findGlbDir(kitDir);
-  const all = readdirSync(glbDir).filter((f) => f.endsWith('.glb')).map((f) => basename(f, '.glb')).sort();
+  const all = readdirSync(kitDir).filter((f) => f.endsWith('.glb')).map((f) => basename(f, '.glb')).sort();
   const names = wanted.length > 0 ? wanted.map((w) => w.replace(/\.glb$/, '')) : all;
   const missing = names.filter((n) => !all.includes(n));
-  if (missing.length > 0) fail(`Modelle fehlen im Paket: ${missing.join(', ')}`);
+  if (missing.length > 0) fail(`Modelle fehlen im Kit: ${missing.join(', ')}`);
 
   const manifest = existsSync(MANIFEST) ? JSON.parse(readFileSync(MANIFEST, 'utf8')) : { kits: {} };
   const title = kitTitle(kitDir, slug);
   const prev = manifest.kits[slug];
   const kit = {
     name: title.name,
-    ...(title.version ? { version: title.version } : {}),
+    ...(title.version ? { version: title.version } : prev?.version ? { version: prev.version } : {}),
     source: `https://kenney.nl/assets/${slug}`,
     license: 'CC0-1.0',
     author: 'Kenney (www.kenney.nl)',
@@ -194,8 +160,6 @@ function main() {
     textures: prev?.textures ?? [],
     models: { ...(prev?.models ?? {}) },
   };
-  const outDir = join(KITS_DIR, slug);
-  mkdirSync(outDir, { recursive: true });
 
   const textures = new Set(kit.textures);
   let bytes = 0;
@@ -205,25 +169,21 @@ function main() {
       skipped.push(name);
       continue;
     }
-    const src = join(glbDir, `${name}.glb`);
+    const src = join(kitDir, `${name}.glb`);
     const size = statSync(src).size;
     if (size > MAX_BYTES) {
       skipped.push(`${name} (${Math.round(size / 1024)} KB)`);
       continue;
     }
-    const buf = readFileSync(src);
-    const json = readGlbJson(buf);
+    const json = readGlbJson(readFileSync(src));
     for (const uri of externalUris(json)) {
       const rel = decodeURIComponent(uri);
       if (rel.includes('..') || rel.startsWith('/') || !/^[\w./-]+$/.test(rel)) fail(`${name}: verdächtiger Verweis „${uri}“`);
-      const from = join(glbDir, rel);
+      const from = join(kitDir, rel);
       if (!existsSync(from)) fail(`${name}: verweist auf fehlende Datei ${rel}`);
       if (statSync(from).size > MAX_BYTES) fail(`${name}: ${rel} ist größer als 1 MB`);
-      mkdirSync(dirname(join(outDir, rel)), { recursive: true });
-      copyFileSync(from, join(outDir, rel));
       textures.add(rel);
     }
-    copyFileSync(src, join(outDir, `${name}.glb`));
     kit.models[name] = { ...glbBox(json), bytes: size };
     bytes += size;
   }
@@ -232,9 +192,8 @@ function main() {
   manifest.kits[slug] = kit;
   manifest.kits = Object.fromEntries(Object.entries(manifest.kits).sort(([a], [b]) => a.localeCompare(b)));
   writeFileSync(MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`);
-  writeUrls(manifest);
 
-  console.log(`✓ ${slug}: ${names.length - skipped.length} Modelle übernommen (${Math.round(bytes / 1024)} KB), Texturen: ${kit.textures.join(', ') || 'keine'}`);
+  console.log(`✓ ${slug}: ${names.length - skipped.length} Modelle im Manifest (${Math.round(bytes / 1024)} KB), Texturen: ${kit.textures.join(', ') || 'keine'}`);
   if (skipped.length > 0) console.log(`  übersprungen: ${skipped.join(', ')}`);
 }
 

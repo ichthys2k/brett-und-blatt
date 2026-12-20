@@ -16,7 +16,7 @@ import {
   unionBox,
   type KenneyBox,
 } from '../src/light';
-import { KENNEY_URLS } from '../src/urls';
+import { kenneyBase, kenneyKitUrls } from '../src/urls';
 
 type Dirent = { name: string; isDirectory(): boolean };
 type Fs = {
@@ -26,17 +26,17 @@ type Fs = {
   readFileSync(path: URL): Uint8Array;
 };
 const fs = (globalThis as unknown as { process: { getBuiltinModule(name: 'node:fs'): Fs } }).process.getBuiltinModule('node:fs');
-const kitsDir = new URL('../src/kits/', import.meta.url);
+/**
+ * Die GLBs liegen im öffentlichen Repo brett-und-blatt-kenney: KENNEY_DIR oder neben diesem Repo. In der CI ist
+ * KENNEY_DIR gesetzt, dann muss es da sein; lokal ohne das Repo werden die Dateiprüfungen übersprungen.
+ */
+const env = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
+const repoDir = env.KENNEY_DIR
+  ? new URL(`file://${env.KENNEY_DIR.replace(/\/?$/, '/')}`)
+  : new URL('../../../../brett-und-blatt-kenney/', import.meta.url);
+const kitsDir = new URL('kits/', repoDir);
+const haveFiles = fs.existsSync(kitsDir);
 const MAX_BYTES = 1024 * 1024;
-
-function walk(dir: URL, prefix = ''): string[] {
-  const out: string[] = [];
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (e.isDirectory()) out.push(...walk(new URL(`${e.name}/`, dir), `${prefix}${e.name}/`));
-    else out.push(`${prefix}${e.name}`);
-  }
-  return out;
-}
 
 describe('Kenney-Manifest gegen Dateien', () => {
   const slugs = Object.keys(KENNEY_MANIFEST.kits);
@@ -56,36 +56,39 @@ describe('Kenney-Manifest gegen Dateien', () => {
     }
   });
 
-  it('Ordner und Manifest stimmen überein: keine fehlenden, keine überzähligen Dateien, nichts über 1 MB', () => {
-    const dirs = fs.readdirSync(kitsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
-    expect(dirs.sort()).toEqual([...slugs].sort());
+  it('das Kenney-Repo ist da, wenn KENNEY_DIR gesetzt ist (CI)', () => {
+    if (env.KENNEY_DIR) expect(haveFiles, `kein Ordner kits/ in ${env.KENNEY_DIR}`).toBe(true);
+  });
+
+  it.skipIf(!haveFiles)('jede Datei des Manifests liegt im Kenney-Repo, mit richtiger Größe und höchstens 1 MB', () => {
     for (const slug of slugs) {
       const kit = KENNEY_MANIFEST.kits[slug]!;
-      const files = walk(new URL(`${slug}/`, kitsDir));
-      const expected = [...Object.keys(kit.models).map((m) => `${m}.glb`), ...kit.textures];
-      expect(files.sort(), slug).toEqual(expected.sort());
-      for (const f of files) {
-        const size = fs.statSync(new URL(`${slug}/${f}`, kitsDir)).size;
-        expect(size, `${slug}/${f}`).toBeLessThanOrEqual(MAX_BYTES);
+      for (const t of kit.textures) {
+        const size = fs.statSync(new URL(`${slug}/${t}`, kitsDir)).size;
+        expect(size, `${slug}/${t}`).toBeLessThanOrEqual(MAX_BYTES);
       }
       for (const [name, m] of Object.entries(kit.models)) {
-        expect(fs.statSync(new URL(`${slug}/${name}.glb`, kitsDir)).size, name).toBe(m.bytes);
+        const size = fs.statSync(new URL(`${slug}/${name}.glb`, kitsDir)).size;
+        expect(size, name).toBe(m.bytes);
+        expect(size, name).toBeLessThanOrEqual(MAX_BYTES);
         for (let k = 0; k < 3; k += 1) expect(m.max[k]!, name).toBeGreaterThanOrEqual(m.min[k]!);
       }
     }
   });
 
-  it('die erzeugte URL-Liste nennt genau die Modelle und Texturen des Manifests', () => {
-    expect(Object.keys(KENNEY_URLS).sort()).toEqual([...slugs].sort());
+  it('die Adressen nennen genau die Modelle und Texturen des Manifests, unter kenney/<kit>/', () => {
+    expect(kenneyBase()).toMatch(/\/kenney\/$/);
+    expect(kenneyKitUrls('gibt-es-nicht')).toBeUndefined();
     for (const slug of slugs) {
       const kit = KENNEY_MANIFEST.kits[slug]!;
-      expect(Object.keys(KENNEY_URLS[slug]!.models).sort()).toEqual(Object.keys(kit.models).sort());
-      expect(Object.keys(KENNEY_URLS[slug]!.textures).sort()).toEqual([...kit.textures].sort());
-      for (const [name, href] of Object.entries(KENNEY_URLS[slug]!.models)) expect(href.endsWith(`/kits/${slug}/${name}.glb`)).toBe(true);
+      const urls = kenneyKitUrls(slug)!;
+      expect(Object.keys(urls.models).sort()).toEqual(Object.keys(kit.models).sort());
+      expect(Object.keys(urls.textures).sort()).toEqual([...kit.textures].sort());
+      for (const [name, href] of Object.entries(urls.models)) expect(href).toBe(`${kenneyBase()}${slug}/${name}.glb`);
     }
   });
 
-  it('jede GLB verweist nur auf Texturen, die daneben liegen', () => {
+  it.skipIf(!haveFiles)('jede GLB verweist nur auf Texturen, die daneben liegen', () => {
     for (const slug of slugs) {
       const kit = KENNEY_MANIFEST.kits[slug]!;
       for (const name of Object.keys(kit.models)) {
