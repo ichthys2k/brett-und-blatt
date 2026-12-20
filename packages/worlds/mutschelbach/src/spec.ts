@@ -6,7 +6,7 @@ import type { KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
  * beides sind getrennte Ringe mit eigenem Maßstab (siehe docs/spiele/mutschelbach-kenney-masse.md).
  */
 
-export const WELT_ID = 'mutschelbach-kenney';
+export const WELT_ID = 'mutschelbach';
 export const WELT_SEED = 'mutschelbach-1';
 
 /** Meter je Kenney-Einheit in der Stadt (Wandplatte 1 Einheit → 2,4 m, wie im Dorf). */

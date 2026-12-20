@@ -6,9 +6,22 @@
   "license": "AGPL-3.0-or-later",
   "description": "Mutschelbach in reiner Kenney-Optik (#2101): Stadt, Umland, Achalm und Albtrauf als Daten aus Kenney-Bausteinen, ohne Voxel. Reine Logik (Platzierungen, Kollision, Gehen), gezeichnet von KenneyMerged.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./meta": "./src/meta.ts",
+    "./ui": "./src/ui/index.tsx"
   },
   "dependencies": {
-    "@brett-und-blatt/kenney3d": "workspace:*"
+    "@brett-und-blatt/engine": "workspace:*",
+    "@brett-und-blatt/figur3d": "workspace:*",
+    "@brett-und-blatt/kenney3d": "workspace:*",
+    "@brett-und-blatt/online": "workspace:*",
+    "@brett-und-blatt/welt3d": "workspace:*",
+    "@react-three/fiber": "9.8.2"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "react": "^19.3.1"
   }
 }
