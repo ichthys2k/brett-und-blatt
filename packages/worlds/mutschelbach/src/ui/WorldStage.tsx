@@ -161,8 +161,15 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey }: 
       nearId.current = near?.id ?? null;
       onNear(near);
     }
-    const camDist = 9;
-    camera.position.set(s.pos[0] + Math.sin(s.yaw) * camDist, 6, s.pos[2] + Math.cos(s.yaw) * camDist);
+    // Kamera hinter der Figur; Wände und Häuser schieben sie näher heran (Strahl in 0,5-m-Schritten gegen die Kollision).
+    let camDist = 9;
+    for (let d = 1; d <= 9; d += 0.5) {
+      if (welt.kollision.blocked(s.pos[0] + Math.sin(s.yaw) * d, s.pos[2] + Math.cos(s.yaw) * d, 0.2)) {
+        camDist = Math.max(1.5, d - 0.8);
+        break;
+      }
+    }
+    camera.position.set(s.pos[0] + Math.sin(s.yaw) * camDist, 2.5 + (camDist / 9) * 3.5, s.pos[2] + Math.cos(s.yaw) * camDist);
     camera.lookAt(s.pos[0] - Math.sin(s.yaw) * 6, 2, s.pos[2] - Math.cos(s.yaw) * 6);
 
     const transport = transportRef.current;
