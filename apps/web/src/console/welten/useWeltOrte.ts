@@ -28,7 +28,7 @@ export function useWeltOrte(active: boolean) {
       else if (placeId === 'brezelstand' && actionId === 'kasse') setFenster('kasse');
       else if (placeId === 'truhe' && actionId === 'nehmen') {
         if (brezelNehmen() === 'genommen') setGeholt(true);
-        else void askAlert({ title: 'Brezel mitnehmen', text: 'Mit einem eigenen Pass kommt die Brezel in deinen Beutel. Als Gast bleibt sie in der Truhe liegen.' });
+        else void askAlert({ title: 'Mutschel mitnehmen', text: 'Mit einem eigenen Pass kommt die Mutschel in deinen Beutel. Als Gast bleibt sie in der Truhe liegen.' });
       }
     },
     [],

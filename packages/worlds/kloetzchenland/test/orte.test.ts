@@ -6,7 +6,7 @@ import { DECKEL_OFFEN, KLOETZCHEN_ORTE, STAND_BREITE, STAND_ID, STAND_MITTE, STA
 import { KLOETZCHEN_VARIANT, nearestSiteIndex } from '../src/variante';
 import { KLOETZCHEN_ITEMS } from '../src/hud';
 
-describe('Rätsel-Truhe und Brezelstand (Refs #1770, #1769)', () => {
+describe('Rätsel-Truhe und Mutschelstand (Refs #1770, #1769)', () => {
   it('hat zwei Orte mit eigenem Namen, im Dorf von Klötzchenland', () => {
     expect(KLOETZCHEN_VARIANT.places).toBe(KLOETZCHEN_ORTE);
     expect(KLOETZCHEN_ORTE.map((p) => p.id)).toEqual([TRUHE_ID, STAND_ID]);
@@ -88,7 +88,7 @@ describe('Rätsel-Truhe und Brezelstand (Refs #1770, #1769)', () => {
 
   it('die Belohnung ist ein Erinnerungsstück: kein Block, nicht auf die Leiste', () => {
     const brezel = KLOETZCHEN_ITEMS.find((i) => i.id === 'brezel')!;
-    expect(brezel.name).toBe('Brezel');
+    expect(brezel.name).toBe('Mutschel');
     expect(brezel.tags).toContain('zutat');
   });
 });

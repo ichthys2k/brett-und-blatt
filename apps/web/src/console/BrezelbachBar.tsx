@@ -62,7 +62,7 @@ export function BrezelbachBar({ inGame = false, stacked = false }: { inGame?: bo
         type="button"
         className="kns-status-stube"
         data-kns-id="header-stube"
-        aria-label={`Brezelstube öffnen, Vorrat: ${text} Brezeln`}
+        aria-label={`Mutschelstube öffnen, Vorrat: ${text} Mutscheln`}
         aria-haspopup={inGame ? 'dialog' : undefined}
         onClick={() => (inGame ? setStubeOpen(true) : navigate(paths.brezelbach))}
       >
@@ -70,7 +70,7 @@ export function BrezelbachBar({ inGame = false, stacked = false }: { inGame?: bo
           {count}
         </span>
       </button>
-      <button type="button" className="kns-status-pretzel" data-kns-id="header-pretzel" aria-label="Brezel schlingen" onClick={knead}>
+      <button type="button" className="kns-status-pretzel" data-kns-id="header-pretzel" aria-label="Mutschel schlingen" onClick={knead}>
         <span key={pulse} className={pulse > 0 ? 'kns-status-pretzel-art kns-status-pretzel-pop' : 'kns-status-pretzel-art'} aria-hidden="true">
           <img src={festive ? FESTIVE_PRETZEL : pretzelUrl} alt="" decoding="async" draggable={false} />
         </span>

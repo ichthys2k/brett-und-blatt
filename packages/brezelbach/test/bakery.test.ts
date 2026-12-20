@@ -11,7 +11,7 @@ const base = (): BrezelbachState => {
 
 describe('Die Backstube benennen (#942)', () => {
   it('Eingabe bereinigen: Leerraum, Länge, Links, Zurücksetzen', () => {
-    expect(cleanBakeryName('  Brezelstube   Sonnenschein ')).toBe('Brezelstube Sonnenschein');
+    expect(cleanBakeryName('  Mutschelstube   Sonnenschein ')).toBe('Mutschelstube Sonnenschein');
     expect(cleanBakeryName('Zeile\neins\tzwei')).toBe('Zeile eins zwei');
     expect(cleanBakeryName('   ')).toBe('');
     expect(cleanBakeryName('')).toBe('');
@@ -61,8 +61,8 @@ describe('Die Backstube benennen (#942)', () => {
     expect([...bakeryNameOf(long)]).toHaveLength(BAKERY_NAME_MAX);
   });
 
-  it('der Ausrufer scherzt über „Brezelbach“ und den König', () => {
-    expect(bakeryJoke('Brezelbach')).toContain('Dorf');
+  it('der Ausrufer scherzt über „Mutschelland“ und den König', () => {
+    expect(bakeryJoke('Mutschelland')).toContain('Dorf');
     expect(bakeryJoke('König Nobel')).toContain('König');
     expect(bakeryJoke('Sonnenschein')).toBeNull();
   });

@@ -188,7 +188,7 @@ export function RewardFx() {
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     (window as unknown as Record<string, unknown>).__bubReward = (pretzels: number, quest = false) =>
-      announceReward(quest ? { kind: 'quest', pretzels, title: 'Auftrag des Ausrufers erfüllt!', quest: 'Spiele drei verschiedene Spiele.', detail: '10 Min. Backzeit als Festbrezeln' } : { kind: 'bake', pretzels, title: 'Brezeln verdient!', detail: '5 Min. Backzeit · Zunfttag der Müller' });
+      announceReward(quest ? { kind: 'quest', pretzels, title: 'Auftrag des Ausrufers erfüllt!', quest: 'Spiele drei verschiedene Spiele.', detail: '10 Min. Backzeit als Festmutscheln' } : { kind: 'bake', pretzels, title: 'Mutscheln verdient!', detail: '5 Min. Backzeit · Zunfttag der Müller' });
   }, []);
 
   const confetti = useRef(
@@ -228,12 +228,12 @@ export function RewardFx() {
               <span className="kns-reward-figure">
                 +<span ref={num}>0</span>
               </span>{' '}
-              <span className="kns-reward-unit">{card.kind === 'quest' ? 'Festbrezeln' : 'Brezeln'}</span>
+              <span className="kns-reward-unit">{card.kind === 'quest' ? 'Festmutscheln' : 'Mutscheln'}</span>
             </p>
           )}
           {card.detail && <p className={`kns-reward-detail${card.kind === 'praise' ? ' kns-reward-note' : ''}`}>{card.kind === 'praise' ? `„${card.detail}“` : card.detail}</p>}
           <span className="kns-reward-sr">
-            {card.title} {card.quest ?? ''} {card.pretzels > 0 ? `Plus ${formatPretzels(card.pretzels)} ${card.kind === 'quest' ? 'Festbrezeln' : 'Brezeln'}.` : ''} {card.detail ?? ''}
+            {card.title} {card.quest ?? ''} {card.pretzels > 0 ? `Plus ${formatPretzels(card.pretzels)} ${card.kind === 'quest' ? 'Festmutscheln' : 'Mutscheln'}.` : ''} {card.detail ?? ''}
           </span>
         </div>
       )}

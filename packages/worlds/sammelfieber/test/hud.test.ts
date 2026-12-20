@@ -40,7 +40,7 @@ describe('HudSpec von Sammelfieber', () => {
 });
 
 describe('Aufträge an Bots (H5 #1808)', () => {
-  it('„Zum Korb“ führt einen Bot mit Brezeln sofort heim und endet dort', () => {
+  it('„Zum Korb“ führt einen Bot mit Mutscheln sofort heim und endet dort', () => {
     let s = runFor(createSammelState(1, { bots: '1' }, 'auftrag'), 6);
     expect(bot(s, 'b0').carry.length).toBeGreaterThan(0);
     s = applyBotOrders(s, ['b0'], 'korb');
@@ -52,7 +52,7 @@ describe('Aufträge an Bots (H5 #1808)', () => {
     expect(Math.hypot(bot(s, 'b0').pos[0], bot(s, 'b0').pos[2])).toBeLessThanOrEqual(BASE_RADIUS + 0.5);
   });
 
-  it('„Sammeln am Punkt“ holt nur Brezeln aus dem Umkreis; „frei“ löscht den Auftrag', () => {
+  it('„Sammeln am Punkt“ holt nur Mutscheln aus dem Umkreis; „frei“ löscht den Auftrag', () => {
     const field = buildField('punkt');
     let s = createSammelState(1, { bots: '1' }, 'punkt');
     const target = field.items.find((i) => (i.y ?? 0) < 0.5 && Math.hypot(i.x, i.z) > 10)!;

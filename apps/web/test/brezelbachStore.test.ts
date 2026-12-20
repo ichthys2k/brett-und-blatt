@@ -23,7 +23,7 @@ describe('brezelbachStore', () => {
   it('beginnt mit einem leeren Dorf', async () => {
     const m = await lade({});
     expect(m.loadBrezelbach()).toEqual(createBrezelbach());
-    expect(m.brezelbachSummary(m.loadBrezelbach())).toBe('Brezelbach blüht');
+    expect(m.brezelbachSummary(m.loadBrezelbach())).toBe('Mutschelland blüht');
   });
 
   it('kaputte Daten ergeben ein leeres Dorf', async () => {
@@ -31,7 +31,7 @@ describe('brezelbachStore', () => {
     expect(m.loadBrezelbach()).toEqual(createBrezelbach());
   });
 
-  it('updateBrezelbach schreibt den neuen Stand', async () => {
+  it('updateMutschelbach schreibt den neuen Stand', async () => {
     const store: Record<string, string> = {};
     const m = await lade(store);
     for (let i = 0; i < 12; i++) m.updateBrezelbach((s) => click(s, 'g1'));

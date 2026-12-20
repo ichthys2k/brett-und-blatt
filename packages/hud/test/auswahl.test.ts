@@ -103,6 +103,6 @@ describe('Minikarte', () => {
     expect(minimapProject(bounds, 100, 99, 0).x).toBe(100);
   });
   it('sagt Arten an, nicht Koordinaten', () => {
-    expect(minimapSpeech([{ id: 'me', kind: 'self', x: 0, z: 0 }, { id: 'a', kind: 'item', x: 1, z: 1 }, { id: 'b', kind: 'item', x: 2, z: 2 }, { id: 'k', kind: 'goal', x: 0, z: 0 }], { item: 'Brezeln', goal: 'Korb' })).toBe('Karte: 2 Brezeln, 1 Korb');
+    expect(minimapSpeech([{ id: 'me', kind: 'self', x: 0, z: 0 }, { id: 'a', kind: 'item', x: 1, z: 1 }, { id: 'b', kind: 'item', x: 2, z: 2 }, { id: 'k', kind: 'goal', x: 0, z: 0 }], { item: 'Mutscheln', goal: 'Korb' })).toBe('Karte: 2 Mutscheln, 1 Korb');
   });
 });

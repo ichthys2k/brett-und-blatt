@@ -9,7 +9,7 @@ const EMOJI = /\p{Extended_Pictographic}/u;
 const leer = { gesammelt: {}, gebastelt: {}, tiere: null } as const;
 
 describe('Sammelbuch Klötzchenland', () => {
-  it('zeigt alle Fundstücke ohne Werkzeuge, Brezel und Gebasteltes im Abschnitt Funde, Rezepte als Gebastelt', () => {
+  it('zeigt alle Fundstücke ohne Werkzeuge, Mutschel und Gebasteltes im Abschnitt Funde, Rezepte als Gebastelt', () => {
     const book = kloetzchenSammelbuch(leer);
     const funde = book.sections.find((s) => s.id === 'funde')!;
     const gebastelt = book.sections.find((s) => s.id === 'gebastelt')!;

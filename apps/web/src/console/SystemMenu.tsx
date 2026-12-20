@@ -66,7 +66,7 @@ export function SystemMenu({ onClose, context, contextTitle, inGame = false, lea
       {brezelbach && onBrezelbachPage && (
         <KnsSection>
           <KnsActionRow
-            label="Einstellungen von Brezelbach"
+            label="Einstellungen von Mutschelland"
             hint="Backstube benennen, Feste, Glöckchen und mehr."
             action="Öffnen"
             onAction={() => {

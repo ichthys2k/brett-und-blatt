@@ -41,7 +41,7 @@ const NUMBER_LOCKS: readonly { title: string; text: string; guids: readonly stri
 
 /** Das Wortschloss: kleine Rätsel, jede Lösung verrät einen Buchstaben von BROT. */
 const WORD_TASKS: readonly LockTask[] = [
-  { prompt: 'Wie viele Silben hat das Wort „Brezelbach“?', answer: '3', part: 'B' },
+  { prompt: 'Wie viele Silben hat das Wort „Mutschelland“?', answer: '3', part: 'B' },
   { prompt: 'Wie heißt die Mehrzahl von „das Brot“?', answer: 'Brote|die Brote', part: 'R' },
   { prompt: 'Welches Tier legt Eier und macht „gack, gack“?', answer: 'Huhn|Henne|Das Huhn|Die Henne', part: 'O' },
   { prompt: 'Rechne: 6 · 7 − 2', answer: '40', part: 'T' },

@@ -7,7 +7,7 @@ import { BrezelbachVillage } from './ConsoleBrezelbach';
  */
 export default function BrezelbachWindow({ onClose }: { onClose: () => void }) {
   return (
-    <KnsDialog title="Brezelstube" size="l" onClose={onClose}>
+    <KnsDialog title="Mutschelstube" size="l" onClose={onClose}>
       <BrezelbachVillage embedded />
     </KnsDialog>
   );

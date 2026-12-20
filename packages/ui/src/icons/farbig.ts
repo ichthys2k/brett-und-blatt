@@ -33,8 +33,8 @@ export const ITEM_ICONS = {
   blatt: 'Blatt',
   pilz: 'Pilz',
   // Lebensmittel
-  brezel: 'Brezel',
-  'brezel-gold': 'Goldene Brezel',
+  brezel: 'Mutschel',
+  'brezel-gold': 'Goldene Mutschel',
   brot: 'Brot',
   apfel: 'Apfel',
   beere: 'Beeren',

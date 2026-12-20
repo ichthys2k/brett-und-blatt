@@ -129,12 +129,12 @@ export function ConsoleStamps() {
         const got = overview.groups.reduce((n, g) => n + g.earned.length, 0);
         const shown = overview.groups.flatMap((g) => [...g.earned.map((a) => ({ a, earned: true })), ...g.open.map((a) => ({ a, earned: false }))]);
         return (
-          <KnsSection title="🥨 Brezelbach" hint={`${got} von ${ACHIEVEMENTS.length} Stempeln`}>
+          <KnsSection title="🥨 Mutschelland" hint={`${got} von ${ACHIEVEMENTS.length} Stempeln`}>
             <div className="kns-stamp-row">
               {shown.map(({ a, earned }) => {
                 const text = `${a.name}: ${a.text}${earned ? '' : ' (noch offen)'}`;
                 return (
-                  <button key={a.id} type="button" className="kns-stamp kns-stamp-l" aria-pressed={earned} aria-label={text} onClick={() => setExplained({ title: '🥨 Brezelbach', text })}>
+                  <button key={a.id} type="button" className="kns-stamp kns-stamp-l" aria-pressed={earned} aria-label={text} onClick={() => setExplained({ title: '🥨 Mutschelland', text })}>
                     <span aria-hidden="true">{earned ? a.icon : '?'}</span>
                   </button>
                 );
@@ -297,7 +297,7 @@ export function ConsoleAlbum() {
       <div className="kns-tournament-list">
         <KnsList>
           {[...ALBUM_GAMES, BREZELBACH_CHAPTER, ALBUM_CHAPTER_STAMMTISCH].map((id) => {
-            const info = id === BREZELBACH_CHAPTER ? { emoji: '🥨', name: 'Brezelbach' } : id === ALBUM_CHAPTER_STAMMTISCH ? { emoji: '🕯️', name: 'Märchenstammtisch' } : findGame(id);
+            const info = id === BREZELBACH_CHAPTER ? { emoji: '🥨', name: 'Mutschelland' } : id === ALBUM_CHAPTER_STAMMTISCH ? { emoji: '🕯️', name: 'Märchenstammtisch' } : findGame(id);
             const chapter = album[id];
             const found = foundCount(album, id);
             return (
@@ -338,7 +338,7 @@ function AlbumChapter({ gameId, album, onClose }: { gameId: string; album: Album
   const groups = new Map<string, AlbumItem[]>();
   for (const item of items ?? []) groups.set(item.group ?? '', [...(groups.get(item.group ?? '') ?? []), item]);
   return (
-    <KnsDialog title={`📖 ${gameId === BREZELBACH_CHAPTER ? 'Brezelbach' : gameId === ALBUM_CHAPTER_STAMMTISCH ? 'Märchenstammtisch' : (findGame(gameId)?.name ?? gameId)}`} size="l" onClose={onClose}>
+    <KnsDialog title={`📖 ${gameId === BREZELBACH_CHAPTER ? 'Mutschelland' : gameId === ALBUM_CHAPTER_STAMMTISCH ? 'Märchenstammtisch' : (findGame(gameId)?.name ?? gameId)}`} size="l" onClose={onClose}>
       {!items ? (
         <ConsoleLoading title={t('album.loading')} />
       ) : (

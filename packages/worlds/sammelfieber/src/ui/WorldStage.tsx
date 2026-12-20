@@ -1372,7 +1372,7 @@ const MODE_ACTION = SAMMEL_HUD.actions.find((a) => a.id === 'mode');
 const RADIAL_ACTION = SAMMEL_HUD.actions.find((a) => a.id === 'radial');
 const CARD = SAMMEL_HUD.commandCards![0]!;
 const NEEDS_SELECTION: ReadonlySet<string> = new Set([SAMMEL_COMMANDS.auto, SAMMEL_COMMANDS.korb, SAMMEL_COMMANDS.hierher]);
-const MAP_NAMES = { unit: 'Helfer', selected: 'ausgewählte Helfer', item: 'Brezeln', goal: 'Korb', player: 'Mitspieler', target: 'Sammelpunkt' } as const;
+const MAP_NAMES = { unit: 'Helfer', selected: 'ausgewählte Helfer', item: 'Mutscheln', goal: 'Korb', player: 'Mitspieler', target: 'Sammelpunkt' } as const;
 
 export function SammelWorldView({
   playerFigure,

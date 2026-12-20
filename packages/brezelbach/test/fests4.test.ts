@@ -154,7 +154,7 @@ describe('Maibaum: fertiger Baum und versteckte Spitze (#956)', () => {
     expect(buildingRate(six, 'oven', 1) / buildingRate(plain, 'oven', 1)).toBeCloseTo(1.06 * 1.03, 6);
   });
 
-  it('Maibaumklau: die Spitze ist am 30. April versteckt, einmal im Jahr, gibt Festbrezeln', () => {
+  it('Maibaumklau: die Spitze ist am 30. April versteckt, einmal im Jahr, gibt Festmutscheln', () => {
     const s = farm();
     expect(canFindSpitze(s, may)).toBe(true);
     expect(canFindSpitze(s, at(2027, 4, 29))).toBe(false);

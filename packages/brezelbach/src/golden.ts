@@ -37,9 +37,9 @@ export const GOLDEN_RAIN_SECONDS = 10 * 60;
 export const GOLDEN_EFFECT_INFO: Readonly<Record<GoldenEffect, { name: string; text: string }>> = {
   gift: { name: 'Goldsegen', text: 'Fünf Minuten Backzeit sofort im Vorrat.' },
   glow: { name: 'Ofenglut', text: `Alle Gebäude backen ${BOOST_FACTOR.glow}-mal so viel, ${BOOST_MS.glow / 1000} Sekunden lang.` },
-  hands: { name: 'Flinke Hände', text: `Jede geschlungene Brezel zählt ${BOOST_FACTOR.hands}-fach, ${BOOST_MS.hands / 1000} Sekunden lang.` },
+  hands: { name: 'Flinke Hände', text: `Jede geschlungene Mutschel zählt ${BOOST_FACTOR.hands}-fach, ${BOOST_MS.hands / 1000} Sekunden lang.` },
   guild: { name: 'Zunftsegen', text: 'Die fleißigste Zunft feiert einen Zunfttag: Ihre Gebäude backen doppelt.' },
-  rain: { name: 'Brezelregen', text: 'Zehn Minuten Backzeit sofort im Vorrat.' },
+  rain: { name: 'Mutschelregen', text: 'Zehn Minuten Backzeit sofort im Vorrat.' },
   double: { name: 'Doppelglück', text: `Ofenglut und Flinke Hände zugleich: Gebäude ×${BOOST_FACTOR.glow}, Klicks ×${BOOST_FACTOR.hands}.` },
   focus: { name: 'Zunftbesuch', text: 'Eine Zunft, die gerade backt, feiert einen Zunfttag: Ihre Gebäude backen doppelt.' },
 };

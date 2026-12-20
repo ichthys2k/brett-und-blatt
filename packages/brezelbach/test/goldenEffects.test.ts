@@ -56,8 +56,8 @@ function readyFor(effect: string, base: BrezelbachState = baking()): BrezelbachS
   throw new Error(`keine Ziehung für ${effect} gefunden`);
 }
 
-describe('Goldene Brezel: Zufall bei der Wirkung (#925, #986)', () => {
-  it('die erste goldene Brezel ist immer ein Goldsegen', () => {
+describe('Goldene Mutschel: Zufall bei der Wirkung (#925, #986)', () => {
+  it('die erste goldene Mutschel ist immer ein Goldsegen', () => {
     for (const device of ['a', 'b', 'xyz']) expect(drawGoldenEffect(baking(), device, NOW)).toBe('gift');
   });
 
@@ -68,7 +68,7 @@ describe('Goldene Brezel: Zufall bei der Wirkung (#925, #986)', () => {
     expect(goldenHash('x')).not.toBe(goldenHash('y'));
   });
 
-  it('über viele Brezeln kommen alle sieben Wirkungen vor, keine nimmt überhand', () => {
+  it('über viele Mutscheln kommen alle sieben Wirkungen vor, keine nimmt überhand', () => {
     const counts = new Map<string, number>();
     let s = claimMany(baking(), 1);
     for (let i = 0; i < 700; i++) {
@@ -86,7 +86,7 @@ describe('Goldene Brezel: Zufall bei der Wirkung (#925, #986)', () => {
     expect(effects.size).toBeGreaterThan(2);
   });
 
-  it('Brezelregen bringt zehn Minuten Produktion, Doppelglück startet beide Schübe', () => {
+  it('Mutschelregen bringt zehn Minuten Produktion, Doppelglück startet beide Schübe', () => {
     const s = claimMany(baking(), 1);
     const per = production(s, NOW);
     // Brezelregen und Doppelglück direkt über die Ziehung finden
@@ -110,7 +110,7 @@ describe('Goldene Brezel: Zufall bei der Wirkung (#925, #986)', () => {
     expect(focusGuild(createBrezelbach(), 'a', NOW)).toBeNull();
   });
 
-  it('Goldsegen bringt Brezeln, Ofenglut und Flinke Hände keine sofort', () => {
+  it('Goldsegen bringt Mutscheln, Ofenglut und Flinke Hände keine sofort', () => {
     const s = baking();
     expect(claimGolden(s, 'a', NOW).pretzels).toBeGreaterThan(0);
     const again = claimMany(s, 1);

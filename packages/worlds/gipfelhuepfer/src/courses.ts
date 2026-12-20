@@ -468,7 +468,7 @@ export const GIPFEL_COURSES: Readonly<Record<GipfelCourseId, GipfelCourseSpec>> 
   // Kurs 4: Brezelgipfel (3D-Bergspirale zur Fachwerkhütte, 7 Sterne)
   brezelgipfel: {
     id: 'brezelgipfel',
-    name: 'Brezelgipfel',
+    name: 'Mutschelgipfel',
     subtitle: 'Aufstieg rund um den Berg zur leuchtenden Gipfelhütte',
     difficulty: 'anspruchsvoll',
     defaultCamera: 'third',

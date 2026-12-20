@@ -6,7 +6,7 @@ import type { WorldInfo } from '@brett-und-blatt/welt3d/light';
  */
 export const meta: WorldInfo = {
   id: 'dorf',
-  name: 'Dorf Brezelbach',
+  name: 'Dorf Mutschelland',
   description:
     'Das Dorf als gemeinsame Lobby: Marktplatz mit Brunnen, Rathaus, Taverne, Spielviertel Brettgasse und Abenteuerplatz, eine Stadtmauer mit drei Toren und davor Felder, Wald, Fluss und Windmühle. Bis zu 64 Leute laufen, plaudern und treffen sich.',
   genre: 'adventure',
@@ -15,7 +15,7 @@ export const meta: WorldInfo = {
   vrCamera: 'vrDiorama',
   howToPlay: [
     'Du startest am Brunnen auf dem Marktplatz. Laufe mit WASD oder den Pfeiltasten (am Handy mit dem linken Stick), springe mit der Leertaste und sieh dich mit der Maus oder dem rechten Stick um.',
-    'Rund um den Platz stehen Marktstände, Bänke, die Figurenbühne und das Schwarze Brett. Das Rathaus mit dem Turm liegt im Norden, die Taverne „Zur goldenen Brezel“ im Westen.',
+    'Rund um den Platz stehen Marktstände, Bänke, die Figurenbühne und das Schwarze Brett. Das Rathaus mit dem Turm liegt im Norden, die Taverne „Zur goldenen Mutschel“ im Westen.',
     'In der Brettgasse östlich vom Brunnen stehen Spieltische: tritt an einen heran und öffne mit T (am Controller Steuerkreuz rechts) das Brettspiel dazu, allein oder online.',
     'Der Abenteuerplatz im Südosten zeigt die Portalbögen zu den Welten; ihre Funktion kommt später dazu.',
     'Drei Tore (Nord, Süd, West) führen durch die Stadtmauer hinaus zu Feldern, Wald, Fluss mit Brücke und der Windmühle. Über Treppen an der Innenseite erreichst du den Wehrgang auf der Mauer.',

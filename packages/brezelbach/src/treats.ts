@@ -29,7 +29,7 @@ export const TREATS: readonly Treat[] = [
   { id: 'vanillekipferl', name: 'Vanillekipferl', emoji: '🌙', text: 'Zarte Hörnchen, noch warm in Vanillezucker gewälzt.', bit: 8, minutes: 30, floor: 15_000 },
   { id: 'stollen', name: 'Stollen', emoji: '🍞', text: 'Schwer von Rosinen und Mandeln, dick mit Puderzucker bestäubt.', bit: 16, minutes: 45, floor: 50_000 },
   { id: 'printe', name: 'Printe', emoji: '🟫', text: 'Knusprig, flach und mit viel Gewürz – für den Teller und den Tee.', bit: 32, minutes: 60, floor: 150_000 },
-  { id: 'bratapfel-brezel', name: 'Bratapfel-Brezel', emoji: '🍎', text: 'Eine Brezel mit Bratapfel, Zimt und Mandeln gefüllt.', bit: 64, minutes: 90, floor: 500_000 },
+  { id: 'bratapfel-brezel', name: 'Bratapfel-Mutschel', emoji: '🍎', text: 'Eine Mutschel mit Bratapfel, Zimt und Mandeln gefüllt.', bit: 64, minutes: 90, floor: 500_000 },
   { id: 'lebkuchenherz', name: 'Lebkuchenherz', emoji: '❤️', text: 'Mit Zuckerguss verziert, wie vom Weihnachtsmarkt.', bit: 128, minutes: 120, floor: 1_500_000 },
 ];
 

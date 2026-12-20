@@ -86,7 +86,7 @@ describe('Siegel und Privilegien (#882, #941)', () => {
     expect(everOwned(s, 'dough-bowl')).toBe(0);
   });
 
-  it('Langer Zunfttag, Großes Brezelfest, Königliche Hand, Zunftbund, Lehrlinge', () => {
+  it('Langer Zunfttag, Großes Mutschelfest, Königliche Hand, Zunftbund, Lehrlinge', () => {
     let s = risen(4);
     const later = NOW + 3 * 3600_000; // das Brezelfest des Aufstiegs ist dann vorbei
     expect(guildDayUntil(startGuildDay(s, 'a', 'baker', later), 'baker')).toBe(later + GUILD_DAY_MS);

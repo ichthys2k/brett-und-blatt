@@ -38,7 +38,7 @@ describe('Ausrufer (#844)', () => {
     expect(orderProgress(s, order({ kind: 'distinct', n: 2 }), DAY, guildOf).complete).toBe(true);
   });
 
-  it('gibt die Festbrezeln einmal je Tag, erst wenn der Auftrag erfüllt ist', () => {
+  it('gibt die Festmutscheln einmal je Tag, erst wenn der Auftrag erfüllt ist', () => {
     const o = orderOfDay(DAY);
     let s = createBrezelbach();
     expect(claimHerald(s, 'a', NOW, DAY, guildOf).reward).toBeNull();

@@ -1886,7 +1886,7 @@ export function paradesFor(state: BrezelbachState, now: number): Parade[] {
   }
   if (festYear('brezelsonntag', date) !== null) {
     const stages = FESTIVALS.brezelsonntag.items.filter((_, i) => hasFestItem(state, 'brezelsonntag', i)).length;
-    if (stages > 0) out.push({ fest: 'brezelsonntag', figures: ['🚩', '⛪', '🌾', '🎺', '👑'].slice(0, stages), label: `Umzug des Brezelsonntags mit ${stages} von 5 Teilen` });
+    if (stages > 0) out.push({ fest: 'brezelsonntag', figures: ['🚩', '⛪', '🌾', '🎺', '👑'].slice(0, stages), label: `Umzug des Mutschelsonntags mit ${stages} von 5 Teilen` });
   }
   return out;
 }

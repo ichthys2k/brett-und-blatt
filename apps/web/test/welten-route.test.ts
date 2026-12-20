@@ -33,7 +33,7 @@ describe('Welten-Routing & Lazy-Katalog (#1618, #1621)', () => {
 
     const brezel = worldInfoById('brezelbach-3d');
     expect(brezel).toBeDefined();
-    expect(brezel!.name).toBe('Brezelbach 3D');
+    expect(brezel!.name).toBe('Mutschelland 3D');
     expect(brezel!.draft).toBe(false);
     expect(brezel!.cameras).toEqual(['topdown', 'third', 'vrDiorama']);
     expect(parseRoute('#/welt/brezelbach-3d')).toEqual({ name: 'world', worldId: 'brezelbach-3d' });

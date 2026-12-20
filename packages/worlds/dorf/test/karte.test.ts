@@ -82,7 +82,7 @@ describe('Dorfkarte: Aufbau (#1836)', () => {
     expect(zoneAt(8, -25)).toBe('Rathaus');
     expect(zoneAt(-23, 20)).toBe('Taverne');
     expect(zoneAt(44, 36)).toBe('Abenteuerplatz');
-    expect(zoneAt(100, 100)).toBe('Brezelbacher Land');
+    expect(zoneAt(100, 100)).toBe('Mutschelbacher Land');
     expect(new Set(ZONEN.map((z) => z.id)).size).toBe(ZONEN.length);
   });
 });

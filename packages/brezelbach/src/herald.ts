@@ -32,26 +32,26 @@ export interface HeraldOrder {
 export const HERALD_REWARD_SECONDS = 10 * 60;
 
 export const HERALD_ORDERS: readonly HeraldOrder[] = [
-  { id: 'gaense', text: 'Hört, hört! Die Gänse feiern Hochzeit – wer heute drei verschiedene Spiele spielt, bekommt eine Festbrezel.', task: 'Spiele drei verschiedene Spiele.', rule: { kind: 'distinct', n: 3 } },
+  { id: 'gaense', text: 'Hört, hört! Die Gänse feiern Hochzeit – wer heute drei verschiedene Spiele spielt, bekommt eine Festmutschel.', task: 'Spiele drei verschiedene Spiele.', rule: { kind: 'distinct', n: 3 } },
   { id: 'uracher', text: 'Die Uracher Sage erzählt: Ein Bäcker sollte ein Gebäck erfinden, durch das die Sonne dreimal scheint. Versuch es mit drei verschiedenen Spielen!', task: 'Spiele drei verschiedene Spiele (nach der Uracher Brezelsage).', rule: { kind: 'distinct', n: 3 } },
-  { id: 'marktschrei', text: 'Hört, hört! Heute ist Markttag – spielt zwei verschiedene Spiele, dann gibt es eine Festbrezel!', task: 'Spiele zwei verschiedene Spiele.', rule: { kind: 'distinct', n: 2 } },
-  { id: 'fuenf', text: 'Der Wirt lädt zum Spielabend: Fünf Partien heute, und die Festbrezel gehört dir!', task: 'Spiele fünf Partien.', rule: { kind: 'plays', n: 5 } },
-  { id: 'drei', text: 'Kleiner Zeitvertreib gefällig? Drei Partien heute bringen eine Festbrezel.', task: 'Spiele drei Partien.', rule: { kind: 'plays', n: 3 } },
-  { id: 'zwei', text: 'Eine Partie in Ehren … und noch eine! Zwei Partien heute, dann backt der Ofen eine Festbrezel extra.', task: 'Spiele zwei Partien.', rule: { kind: 'plays', n: 2 } },
-  { id: 'mueller', text: 'Die Müller und Salzsieder rufen zum Denksport: Eine Partie Strategie & Brett bringt heute die Festbrezel.', task: 'Spiele ein Spiel aus Strategie & Brett.', rule: { kind: 'guild', guild: 'miller', n: 1 } },
-  { id: 'kraemer', text: 'Die Krämerin Fuchs wiegt und rechnet: Eine Partie Mathe, und die Festbrezel ist verdient!', task: 'Spiele ein Mathe-Spiel.', rule: { kind: 'guild', guild: 'merchant', n: 1 } },
-  { id: 'wirtsleute', text: 'In der Taverne wird gemischt und gegeben! Eine Partie Karten oder Familienspiel, dann gibt es die Festbrezel.', task: 'Spiele ein Karten- oder Familienspiel.', rule: { kind: 'guild', guild: 'innkeeper', n: 1 } },
-  { id: 'kloster', text: 'Der Abt läutet die Glocke: Eine Runde Bibel-Quiz bringt heute eine Festbrezel.', task: 'Spiele das Bibel-Quiz.', rule: { kind: 'guild', guild: 'monastery', n: 1 } },
-  { id: 'hof', text: 'König Nobel will unterhalten werden! Eine Partie Narrenhof oder Drachenspiel, und die Hofbrezel ist dein.', task: 'Spiele Narrenhof oder Drachenspiel.', rule: { kind: 'guild', guild: 'court', n: 1 } },
-  { id: 'zwei-rubriken', text: 'Heute ist Rubriken-Tag! Spiele aus zwei verschiedenen Rubriken, und der Ausrufer spendiert eine Festbrezel.', task: 'Spiele Spiele aus zwei verschiedenen Rubriken.', rule: { kind: 'guilds', n: 2 } },
-  { id: 'drei-rubriken', text: 'Hört, hört! Wer heute in drei Rubriken spielt, ist der Held des Marktplatzes – mit Festbrezel.', task: 'Spiele Spiele aus drei verschiedenen Rubriken.', rule: { kind: 'guilds', n: 3 } },
-  { id: 'vier', text: 'Der Wind trägt den Duft von frischem Teig: Vier Partien heute lohnen sich mit einer Festbrezel.', task: 'Spiele vier Partien.', rule: { kind: 'plays', n: 4 } },
-  { id: 'vier-spiele', text: 'Vier Spiele, vier Winde! Wer heute vier verschiedene Spiele spielt, bekommt eine Festbrezel vom Ausrufer.', task: 'Spiele vier verschiedene Spiele.', rule: { kind: 'distinct', n: 4 } },
-  { id: 'brett-und-blatt', text: 'Brett und Blatt gehören zusammen! Spiele heute ein Brettspiel und ein Kartenspiel – die Festbrezel wartet.', task: 'Spiele ein Spiel aus Strategie & Brett und eines aus Karten & Stich oder Familie.', rule: { kind: 'guilds', n: 2 } },
-  { id: 'rechnen-und-denken', text: 'Kopf an, Teig fertig! Eine Mathe-Partie bringt heute eine Festbrezel.', task: 'Spiele ein Mathe-Spiel.', rule: { kind: 'guild', guild: 'merchant', n: 1 } },
-  { id: 'kartentisch', text: 'Der Kartentisch ist gedeckt: Eine Partie Karten oder Familienspiel – und eine Festbrezel dazu!', task: 'Spiele ein Karten- oder Familienspiel.', rule: { kind: 'guild', guild: 'innkeeper', n: 1 } },
-  { id: 'denkrunde', text: 'Zeit für eine Denkrunde! Eine Partie Strategie & Brett belohnt der Ausrufer mit einer Festbrezel.', task: 'Spiele ein Spiel aus Strategie & Brett.', rule: { kind: 'guild', guild: 'miller', n: 1 } },
-  { id: 'sechs', text: 'Heute ist Festtag in Brezelbach! Sechs Partien, und der Ausrufer verteilt Festbrezeln.', task: 'Spiele sechs Partien.', rule: { kind: 'plays', n: 6 } },
+  { id: 'marktschrei', text: 'Hört, hört! Heute ist Markttag – spielt zwei verschiedene Spiele, dann gibt es eine Festmutschel!', task: 'Spiele zwei verschiedene Spiele.', rule: { kind: 'distinct', n: 2 } },
+  { id: 'fuenf', text: 'Der Wirt lädt zum Spielabend: Fünf Partien heute, und die Festmutschel gehört dir!', task: 'Spiele fünf Partien.', rule: { kind: 'plays', n: 5 } },
+  { id: 'drei', text: 'Kleiner Zeitvertreib gefällig? Drei Partien heute bringen eine Festmutschel.', task: 'Spiele drei Partien.', rule: { kind: 'plays', n: 3 } },
+  { id: 'zwei', text: 'Eine Partie in Ehren … und noch eine! Zwei Partien heute, dann backt der Ofen eine Festmutschel extra.', task: 'Spiele zwei Partien.', rule: { kind: 'plays', n: 2 } },
+  { id: 'mueller', text: 'Die Müller und Salzsieder rufen zum Denksport: Eine Partie Strategie & Brett bringt heute die Festmutschel.', task: 'Spiele ein Spiel aus Strategie & Brett.', rule: { kind: 'guild', guild: 'miller', n: 1 } },
+  { id: 'kraemer', text: 'Die Krämerin Fuchs wiegt und rechnet: Eine Partie Mathe, und die Festmutschel ist verdient!', task: 'Spiele ein Mathe-Spiel.', rule: { kind: 'guild', guild: 'merchant', n: 1 } },
+  { id: 'wirtsleute', text: 'In der Taverne wird gemischt und gegeben! Eine Partie Karten oder Familienspiel, dann gibt es die Festmutschel.', task: 'Spiele ein Karten- oder Familienspiel.', rule: { kind: 'guild', guild: 'innkeeper', n: 1 } },
+  { id: 'kloster', text: 'Der Abt läutet die Glocke: Eine Runde Bibel-Quiz bringt heute eine Festmutschel.', task: 'Spiele das Bibel-Quiz.', rule: { kind: 'guild', guild: 'monastery', n: 1 } },
+  { id: 'hof', text: 'König Nobel will unterhalten werden! Eine Partie Narrenhof oder Drachenspiel, und die Hofmutschel ist dein.', task: 'Spiele Narrenhof oder Drachenspiel.', rule: { kind: 'guild', guild: 'court', n: 1 } },
+  { id: 'zwei-rubriken', text: 'Heute ist Rubriken-Tag! Spiele aus zwei verschiedenen Rubriken, und der Ausrufer spendiert eine Festmutschel.', task: 'Spiele Spiele aus zwei verschiedenen Rubriken.', rule: { kind: 'guilds', n: 2 } },
+  { id: 'drei-rubriken', text: 'Hört, hört! Wer heute in drei Rubriken spielt, ist der Held des Marktplatzes – mit Festmutschel.', task: 'Spiele Spiele aus drei verschiedenen Rubriken.', rule: { kind: 'guilds', n: 3 } },
+  { id: 'vier', text: 'Der Wind trägt den Duft von frischem Teig: Vier Partien heute lohnen sich mit einer Festmutschel.', task: 'Spiele vier Partien.', rule: { kind: 'plays', n: 4 } },
+  { id: 'vier-spiele', text: 'Vier Spiele, vier Winde! Wer heute vier verschiedene Spiele spielt, bekommt eine Festmutschel vom Ausrufer.', task: 'Spiele vier verschiedene Spiele.', rule: { kind: 'distinct', n: 4 } },
+  { id: 'brett-und-blatt', text: 'Brett und Blatt gehören zusammen! Spiele heute ein Brettspiel und ein Kartenspiel – die Festmutschel wartet.', task: 'Spiele ein Spiel aus Strategie & Brett und eines aus Karten & Stich oder Familie.', rule: { kind: 'guilds', n: 2 } },
+  { id: 'rechnen-und-denken', text: 'Kopf an, Teig fertig! Eine Mathe-Partie bringt heute eine Festmutschel.', task: 'Spiele ein Mathe-Spiel.', rule: { kind: 'guild', guild: 'merchant', n: 1 } },
+  { id: 'kartentisch', text: 'Der Kartentisch ist gedeckt: Eine Partie Karten oder Familienspiel – und eine Festmutschel dazu!', task: 'Spiele ein Karten- oder Familienspiel.', rule: { kind: 'guild', guild: 'innkeeper', n: 1 } },
+  { id: 'denkrunde', text: 'Zeit für eine Denkrunde! Eine Partie Strategie & Brett belohnt der Ausrufer mit einer Festmutschel.', task: 'Spiele ein Spiel aus Strategie & Brett.', rule: { kind: 'guild', guild: 'miller', n: 1 } },
+  { id: 'sechs', text: 'Heute ist Festtag in Mutschelland! Sechs Partien, und der Ausrufer verteilt Festmutscheln.', task: 'Spiele sechs Partien.', rule: { kind: 'plays', n: 6 } },
 ];
 
 /**
@@ -59,16 +59,16 @@ export const HERALD_ORDERS: readonly HeraldOrder[] = [
  * kulturell gehalten (Winter, Backen, Markt), ohne religiöse Aussagen; die Regeln sind dieselben wie sonst.
  */
 export const WINTER_ORDERS: readonly HeraldOrder[] = [
-  { id: 'winter-plaetzchen', text: 'Der Duft von Zimt zieht durchs Dorf! Zwei Partien heute, dann schickt die Bäckerin eine Festbrezel.', task: 'Spiele zwei Partien.', rule: { kind: 'plays', n: 2 } },
-  { id: 'winter-schnee', text: 'Der Schnee liegt kniehoch! Wer heute drei verschiedene Spiele spielt, bekommt eine Festbrezel zum Aufwärmen.', task: 'Spiele drei verschiedene Spiele.', rule: { kind: 'distinct', n: 3 } },
-  { id: 'winter-kamin', text: 'Am Kamin ist noch ein Platz frei: Eine Partie Strategie & Brett, dann wärmt dich die Festbrezel.', task: 'Spiele ein Spiel aus Strategie & Brett.', rule: { kind: 'guild', guild: 'miller', n: 1 } },
-  { id: 'winter-gewuerze', text: 'Die Krämerin wiegt Zimt und Nelken ab und braucht jemanden zum Rechnen: Eine Mathe-Partie bringt heute die Festbrezel.', task: 'Spiele ein Mathe-Spiel.', rule: { kind: 'guild', guild: 'merchant', n: 1 } },
-  { id: 'winter-taverne', text: 'In der Taverne glüht der Ofen und die Karten liegen bereit! Eine Partie Karten oder Familienspiel, und die Festbrezel gehört dir.', task: 'Spiele ein Karten- oder Familienspiel.', rule: { kind: 'guild', guild: 'innkeeper', n: 1 } },
-  { id: 'winter-kloster', text: 'Im Kloster brennt das Licht bis spät in die Nacht: Eine Lernrunde oder ein Quiz bringt heute eine Festbrezel.', task: 'Spiele eine Lernrunde oder das Bibel-Quiz.', rule: { kind: 'guild', guild: 'monastery', n: 1 } },
-  { id: 'winter-hof', text: 'König Nobel gibt einen Winterball und sucht Unterhaltung! Eine Partie Narrenhof oder Drachenspiel, und der Hof schickt eine Festbrezel.', task: 'Spiele Narrenhof oder Drachenspiel.', rule: { kind: 'guild', guild: 'court', n: 1 } },
-  { id: 'winter-schlitten', text: 'Auf dem Schlitten geht es den Berg hinunter, und danach vier Partien am warmen Ofen – dafür gibt es eine Festbrezel.', task: 'Spiele vier Partien.', rule: { kind: 'plays', n: 4 } },
-  { id: 'winter-sterne', text: 'Der Himmel ist klar und die Rubriken sind es auch: Spiele aus zwei verschiedenen Rubriken, und der Ausrufer spendiert eine Festbrezel.', task: 'Spiele Spiele aus zwei verschiedenen Rubriken.', rule: { kind: 'guilds', n: 2 } },
-  { id: 'winter-markt', text: 'Der Wintermarkt hat geöffnet! Drei Partien heute, dann gibt es Festbrezeln für alle, die dabei waren.', task: 'Spiele drei Partien.', rule: { kind: 'plays', n: 3 } },
+  { id: 'winter-plaetzchen', text: 'Der Duft von Zimt zieht durchs Dorf! Zwei Partien heute, dann schickt die Bäckerin eine Festmutschel.', task: 'Spiele zwei Partien.', rule: { kind: 'plays', n: 2 } },
+  { id: 'winter-schnee', text: 'Der Schnee liegt kniehoch! Wer heute drei verschiedene Spiele spielt, bekommt eine Festmutschel zum Aufwärmen.', task: 'Spiele drei verschiedene Spiele.', rule: { kind: 'distinct', n: 3 } },
+  { id: 'winter-kamin', text: 'Am Kamin ist noch ein Platz frei: Eine Partie Strategie & Brett, dann wärmt dich die Festmutschel.', task: 'Spiele ein Spiel aus Strategie & Brett.', rule: { kind: 'guild', guild: 'miller', n: 1 } },
+  { id: 'winter-gewuerze', text: 'Die Krämerin wiegt Zimt und Nelken ab und braucht jemanden zum Rechnen: Eine Mathe-Partie bringt heute die Festmutschel.', task: 'Spiele ein Mathe-Spiel.', rule: { kind: 'guild', guild: 'merchant', n: 1 } },
+  { id: 'winter-taverne', text: 'In der Taverne glüht der Ofen und die Karten liegen bereit! Eine Partie Karten oder Familienspiel, und die Festmutschel gehört dir.', task: 'Spiele ein Karten- oder Familienspiel.', rule: { kind: 'guild', guild: 'innkeeper', n: 1 } },
+  { id: 'winter-kloster', text: 'Im Kloster brennt das Licht bis spät in die Nacht: Eine Lernrunde oder ein Quiz bringt heute eine Festmutschel.', task: 'Spiele eine Lernrunde oder das Bibel-Quiz.', rule: { kind: 'guild', guild: 'monastery', n: 1 } },
+  { id: 'winter-hof', text: 'König Nobel gibt einen Winterball und sucht Unterhaltung! Eine Partie Narrenhof oder Drachenspiel, und der Hof schickt eine Festmutschel.', task: 'Spiele Narrenhof oder Drachenspiel.', rule: { kind: 'guild', guild: 'court', n: 1 } },
+  { id: 'winter-schlitten', text: 'Auf dem Schlitten geht es den Berg hinunter, und danach vier Partien am warmen Ofen – dafür gibt es eine Festmutschel.', task: 'Spiele vier Partien.', rule: { kind: 'plays', n: 4 } },
+  { id: 'winter-sterne', text: 'Der Himmel ist klar und die Rubriken sind es auch: Spiele aus zwei verschiedenen Rubriken, und der Ausrufer spendiert eine Festmutschel.', task: 'Spiele Spiele aus zwei verschiedenen Rubriken.', rule: { kind: 'guilds', n: 2 } },
+  { id: 'winter-markt', text: 'Der Wintermarkt hat geöffnet! Drei Partien heute, dann gibt es Festmutscheln für alle, die dabei waren.', task: 'Spiele drei Partien.', rule: { kind: 'plays', n: 3 } },
 ];
 
 /**

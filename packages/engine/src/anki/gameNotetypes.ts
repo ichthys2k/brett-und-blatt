@@ -611,7 +611,7 @@ const COURT_CARD_QFMT = `<div class="bub-card-root bub-court-card bub-game-{{Spi
       {{#Seltenheit}}<span class="bub-court-badge bub-court-rarity">{{Seltenheit}}</span>{{/Seltenheit}}
     </div>
     {{#Kaufpreis}}
-    <div class="bub-court-price" title="Kaufpreis: {{Kaufpreis}} Brezeln">
+    <div class="bub-court-price" title="Kaufpreis: {{Kaufpreis}} Mutscheln">
       <span>{{Kaufpreis}}</span> <span class="bub-court-currency">🥨</span>
     </div>
     {{/Kaufpreis}}

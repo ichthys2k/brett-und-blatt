@@ -94,18 +94,18 @@ export function badgeFor(mode: Mode, stock: number, news: number): string {
 
 /** Tooltip am Symbol (eine Zeile je Angabe). */
 export function tooltipFor(mode: Mode, stock: number, rate: number, extra: { board: number | null; rooms: number }): string {
-  const lines = ['Brezelbach'];
-  if (mode === 'unconnected') lines.push('Noch nicht verbunden – Klick öffnet die Brezelstube zum Verbinden.');
-  else if (mode === 'blocked') lines.push('In deiner Klasse ist Brezelbach gerade abgeschaltet.');
+  const lines = ['Mutschelland'];
+  if (mode === 'unconnected') lines.push('Noch nicht verbunden – Klick öffnet die Mutschelstube zum Verbinden.');
+  else if (mode === 'blocked') lines.push('In deiner Klasse ist Mutschelland gerade abgeschaltet.');
   else {
-    lines.push(`${formatPretzels(stock)} Brezeln · ${formatRate(rate)}`);
-    lines.push('Klick: eine Brezel backen');
+    lines.push(`${formatPretzels(stock)} Mutscheln · ${formatRate(rate)}`);
+    lines.push('Klick: eine Mutschel backen');
   }
   const more: string[] = [];
   if (extra.board !== null && extra.board > 0) more.push(`${extra.board} ${extra.board === 1 ? 'Zettel' : 'Zettel'} am Schwarzen Brett`);
   if (extra.rooms > 0) more.push(`${extra.rooms} offene ${extra.rooms === 1 ? 'Runde' : 'Runden'}`);
   if (more.length > 0) lines.push(more.join(' · '));
-  lines.push('Rechtsklick: Brezelstube, Schwarzes Brett, offene Runden');
+  lines.push('Rechtsklick: Mutschelstube, Schwarzes Brett, offene Runden');
   return lines.join('\n');
 }
 
@@ -185,7 +185,7 @@ export const MENU_ROOMS_LIMIT = 12;
 export function buildMenu(input: { board: number | null; rooms: readonly RoomInfo[]; notify: boolean; connected: boolean }): MenuItem[] {
   const rooms = joinableRooms(input.rooms);
   const items: MenuItem[] = [
-    { id: 'brezelstube', title: input.connected ? '🥨 Brezelstube öffnen' : '🥨 Brezelstube öffnen und verbinden' },
+    { id: 'brezelstube', title: input.connected ? '🥨 Mutschelstube öffnen' : '🥨 Mutschelstube öffnen und verbinden' },
     { id: 'brett', title: input.board !== null && input.board > 0 ? `📌 Schwarzes Brett (${input.board} Zettel)` : '📌 Schwarzes Brett' },
     { id: 'runden', title: rooms.length > 0 ? `🚪 Offene Runden (${rooms.length})` : '🚪 Offene Runden' },
   ];

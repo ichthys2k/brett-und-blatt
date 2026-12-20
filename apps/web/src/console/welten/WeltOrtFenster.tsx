@@ -14,7 +14,7 @@ const StandPlayer = lazy(() => import('../quests/StandPlayer').then((m) => ({ de
 export function WeltOrtFenster({ fenster, onClose }: { fenster: Exclude<OrtFenster, null>; onClose: () => void }) {
   const chain = useMemo(() => (fenster === 'raetsel' ? builtinChain(BACKSTUBE_ID) : null), [fenster]);
   return (
-    <KnsDialog title={fenster === 'raetsel' ? 'Rätsel-Truhe' : 'Brezelstand'} size="l" onClose={onClose} data-welt-ort={fenster}>
+    <KnsDialog title={fenster === 'raetsel' ? 'Rätsel-Truhe' : 'Mutschelstand'} size="l" onClose={onClose} data-welt-ort={fenster}>
       <Suspense fallback={null}>
         {fenster === 'raetsel' && chain && <RiddlePlayer chain={chain} onBack={onClose} />}
         {fenster === 'kasse' && <StandPlayer onClose={onClose} />}

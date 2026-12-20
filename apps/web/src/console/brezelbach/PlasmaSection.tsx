@@ -31,7 +31,7 @@ async function copyCode(): Promise<void> {
   }
   const ok = await askConfirm({
     title: 'Verbindungscode kopieren?',
-    text: 'Der Code ist der Schlüssel zu deinem Pass. Füge ihn nur in dein eigenes Brezelbach-Widget ein (Rechtsklick auf die Brezel › Brezelbach einrichten) und gib ihn nicht weiter.',
+    text: 'Der Code ist der Schlüssel zu deinem Pass. Füge ihn nur in dein eigenes Mutschelland-Widget ein (Rechtsklick auf die Mutschel › Mutschelland einrichten) und gib ihn nicht weiter.',
     action: 'Kopieren',
   });
   if (!ok) return;
@@ -52,9 +52,9 @@ async function copyCode(): Promise<void> {
 export function PlasmaSection() {
   if (!plasmaSupported()) return null;
   return (
-    <KnsSection title="Brezel in der KDE-Leiste" hint="Unter KDE Plasma gibt es die Brezel auch als Widget für die Kontrollleiste: Ein Klick backt eine Brezel, das Ausklappfenster zeigt Schwarzes Brett und offene Runden.">
+    <KnsSection title="Mutschel in der KDE-Leiste" hint="Unter KDE Plasma gibt es die Mutschel auch als Widget für die Kontrollleiste: Ein Klick backt eine Mutschel, das Ausklappfenster zeigt Schwarzes Brett und offene Runden.">
       <KnsActionRow label="Widget installieren" hint="Noch nicht im KDE Store – die Anleitung erklärt, wie es trotzdem geht." action="Anleitung" onAction={() => window.open(GUIDE_URL, '_blank', 'noopener')} />
-      <KnsActionRow label="Verbindungscode" hint="Damit wird das Widget ein eigenes Gerät deines Passes: Seine Brezeln landen in diesem Dorf." action="Kopieren" variant="primary" onAction={() => void copyCode()} />
+      <KnsActionRow label="Verbindungscode" hint="Damit wird das Widget ein eigenes Gerät deines Passes: Seine Mutscheln landen in diesem Dorf." action="Kopieren" variant="primary" onAction={() => void copyCode()} />
     </KnsSection>
   );
 }

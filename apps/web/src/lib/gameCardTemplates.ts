@@ -68,7 +68,7 @@ export const GAME_CARD_TEMPLATES: readonly GameCardTemplateInfo[] = [
     title: 'Narrenhof (Hofnarren)',
     category: 'Hofkarten',
     emoji: '🤹',
-    description: 'Hofnarren mit Kaufpreisen in Brezeln, Effekten und Punktemultiplikatoren.',
+    description: 'Hofnarren mit Kaufpreisen in Mutscheln, Effekten und Punktemultiplikatoren.',
     fileName: 'Brett-und-Blatt_Narrenhof.apkg',
   },
   {

@@ -7,7 +7,7 @@ function memory(): Storage {
   return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k), clear: () => m.clear(), key: () => null, length: 0 } as Storage;
 }
 
-describe('Rätsel-Truhe und Brezelstand in Klötzchenland', () => {
+describe('Rätsel-Truhe und Mutschelstand in Klötzchenland', () => {
   beforeEach(() => {
     const store = memory();
     Object.defineProperty(globalThis, 'localStorage', { value: store, configurable: true });
@@ -30,7 +30,7 @@ describe('Rätsel-Truhe und Brezelstand in Klötzchenland', () => {
     expect(weltOrtAuskunft('rathaus', 'zu')).toBeNull();
   });
 
-  it('merkt sich die genommene Brezel und legt sie ins Inventar', () => {
+  it('merkt sich die genommene Mutschel und legt sie ins Inventar', () => {
     expect(loadTruheGeholt()).toBe(false);
     expect(brezelNehmen()).toBe('genommen');
     expect(loadTruheGeholt()).toBe(true);

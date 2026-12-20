@@ -4,8 +4,8 @@ import { announceReward, heldPretzels, onRewardQueue, queuedRewards, releaseAllP
 afterEach(() => releaseAllPretzels());
 
 describe('Belohnungs-Effekt (Speicher)', () => {
-  it('hält die Brezeln einer Karte zurück, bis sie freigegeben werden', () => {
-    announceReward({ kind: 'bake', pretzels: 1200, title: 'Brezeln verdient!' });
+  it('hält die Mutscheln einer Karte zurück, bis sie freigegeben werden', () => {
+    announceReward({ kind: 'bake', pretzels: 1200, title: 'Mutscheln verdient!' });
     expect(heldPretzels()).toBe(1200);
     expect(queuedRewards()).toBe(1);
     releasePretzels(500);
@@ -23,7 +23,7 @@ describe('Belohnungs-Effekt (Speicher)', () => {
     expect(takeReward()).toBeUndefined();
   });
 
-  it('Karten ohne Brezeln oder mit kaputter Zahl fallen weg und halten nichts zurück', () => {
+  it('Karten ohne Mutscheln oder mit kaputter Zahl fallen weg und halten nichts zurück', () => {
     announceReward({ kind: 'bake', pretzels: 0, title: 'x' });
     announceReward({ kind: 'bake', pretzels: Number.NaN, title: 'y' });
     announceReward({ kind: 'bake', pretzels: -5, title: 'z' });
@@ -31,7 +31,7 @@ describe('Belohnungs-Effekt (Speicher)', () => {
     expect(heldPretzels()).toBe(0);
   });
 
-  it('Lob von zu Hause kommt ohne Brezeln, mit Boten und Stempel (#1577, #1578)', () => {
+  it('Lob von zu Hause kommt ohne Mutscheln, mit Boten und Stempel (#1577, #1578)', () => {
     announceReward({ kind: 'praise', pretzels: 0, title: 'Lob von zu Hause!', detail: 'Danke!', stamp: '👑', messenger: '🦒' });
     expect(queuedRewards()).toBe(1);
     expect(heldPretzels()).toBe(0);

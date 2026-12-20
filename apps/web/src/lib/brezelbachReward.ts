@@ -62,9 +62,9 @@ export function announceBake(reward: BakeResult | null): void {
   try {
     const guild = reward.guild ? GUILDS.find((g) => g.id === reward.guild) : undefined;
     const detail = `${formatDuration(reward.seconds)} Backzeit${guild ? ` · Zunfttag der ${guild.name}` : ''}${reward.evening ? ' und Spielabend' : ''}`;
-    announceReward({ kind: 'bake', pretzels: reward.pretzels, title: 'Brezeln verdient!', detail: `${detail}${festFindNames(reward.fests).length > 0 ? ` · Fest: ${festFindNames(reward.fests).join(', ')}` : ''}` });
+    announceReward({ kind: 'bake', pretzels: reward.pretzels, title: 'Mutscheln verdient!', detail: `${detail}${festFindNames(reward.fests).length > 0 ? ` · Fest: ${festFindNames(reward.fests).join(', ')}` : ''}` });
     if (reward.herald && reward.herald.pretzels > 0) {
-      announceReward({ kind: 'quest', pretzels: reward.herald.pretzels, title: 'Auftrag des Ausrufers erfüllt!', quest: reward.herald.order.task, detail: `${formatDuration(reward.herald.seconds)} Backzeit als Festbrezeln` });
+      announceReward({ kind: 'quest', pretzels: reward.herald.pretzels, title: 'Auftrag des Ausrufers erfüllt!', quest: reward.herald.order.task, detail: `${formatDuration(reward.herald.seconds)} Backzeit als Festmutscheln` });
     }
   } catch {
     // Der Effekt ist Zugabe und darf nie die Gutschrift stören.
@@ -74,13 +74,13 @@ export function announceBake(reward: BakeResult | null): void {
 /** Band in der Siegerehrung; `null`, wenn es nichts zu sagen gibt. */
 export function bakeNoteFor(reward: BakeResult | null): string | null {
   if (!reward || reward.duplicate) return null;
-  if (reward.seconds <= 0) return reward.capped ? 'Die Öfen in Brezelbach sind für heute voll – morgen geht’s weiter.' : null;
+  if (reward.seconds <= 0) return reward.capped ? 'Die Öfen in Mutschelland sind für heute voll – morgen geht’s weiter.' : null;
   const text = `+${formatDuration(reward.seconds)} Backzeit = ${formatPretzels(reward.pretzels)} 🥨`;
   const guild = reward.guild ? GUILDS.find((g) => g.id === reward.guild) : undefined;
   const withGuild = guild ? `${text} · Zunfttag der ${guild.name}${reward.evening ? ' und Spielabend der Wirtsleute' : ''}` : text;
   const finds = festFindNames(reward.fests);
   const withFest = finds.length > 0 ? `${withGuild} · Neu im Fest: ${finds.join(', ')}` : withGuild;
-  const withHerald = reward.herald && reward.herald.pretzels > 0 ? `${withFest} · Auftrag des Ausrufers erfüllt: +${formatPretzels(reward.herald.pretzels)} 🥨 Festbrezeln` : withFest;
+  const withHerald = reward.herald && reward.herald.pretzels > 0 ? `${withFest} · Auftrag des Ausrufers erfüllt: +${formatPretzels(reward.herald.pretzels)} 🥨 Festmutscheln` : withFest;
   return reward.capped ? `${withHerald} – damit sind die Öfen für heute voll.` : withHerald;
 }
 

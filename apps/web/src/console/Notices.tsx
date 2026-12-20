@@ -99,7 +99,7 @@ function MissionNotice({ minutes, onClose }: { minutes: number; onClose: () => v
         </KnsButton>
       }
     >
-      <p>Belohnung für deine Mission zu Hause – sammle sie in Brezelbach ein!</p>
+      <p>Belohnung für deine Mission zu Hause – sammle sie in Mutschelland ein!</p>
     </KnsBanner>
   );
 }

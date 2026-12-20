@@ -55,7 +55,7 @@ export const riddleStart = (chain: LockChain, run: ChainRun): RiddleUi => {
 export function riddleModel(chain: LockChain, run: ChainRun, ui: RiddleUi): TafelModel {
   const close = { kind: 'buttons', buttons: [{ id: 'close', label: 'Schließen', tone: 'quiet' }] } as const satisfies TafelRow;
   if (chainDone(chain, run) && ui.view !== 'opened') {
-    return { id: 'raetsel', title: 'Rätsel-Truhe', rows: [{ kind: 'text', text: 'Alle Schlösser sind offen!', tone: 'good' }, { kind: 'text', text: 'Die Truhe ist aufgegangen. Nimm die Brezel heraus.', tone: 'muted' }, close] };
+    return { id: 'raetsel', title: 'Rätsel-Truhe', rows: [{ kind: 'text', text: 'Alle Schlösser sind offen!', tone: 'good' }, { kind: 'text', text: 'Die Truhe ist aufgegangen. Nimm die Mutschel heraus.', tone: 'muted' }, close] };
   }
   const index = ui.view === 'opened' ? ui.openedIndex : Math.min(run.opened, chain.locks.length - 1);
   const lock = chain.locks[index]!;
@@ -154,7 +154,7 @@ export const standStart = (): StandUi => ({ step: 'sum', input: '', pile: {}, or
 export function standModel(state: StandState, ui: StandUi): TafelModel {
   const close = { id: 'close', label: 'Schließen', tone: 'quiet' as const };
   if (state.served >= CUSTOMERS_PER_DAY) {
-    return { id: 'kasse', title: 'Brezelstand', rows: [{ kind: 'text', text: 'Feierabend! Alle Kundinnen und Kunden sind bedient.', tone: 'good', size: 'title' }, { kind: 'text', text: 'Du kannst einen neuen Tag beginnen, wenn du magst.', tone: 'muted' }, { kind: 'buttons', buttons: [{ id: 'newday', label: 'Neuer Tag', tone: 'primary' }, close] }] };
+    return { id: 'kasse', title: 'Mutschelstand', rows: [{ kind: 'text', text: 'Feierabend! Alle Kundinnen und Kunden sind bedient.', tone: 'good', size: 'title' }, { kind: 'text', text: 'Du kannst einen neuen Tag beginnen, wenn du magst.', tone: 'muted' }, { kind: 'buttons', buttons: [{ id: 'newday', label: 'Neuer Tag', tone: 'primary' }, close] }] };
   }
   const customer = standCustomer(state.served + 1, state.round);
   const rows: TafelRow[] = [{ kind: 'text', text: `Kunde ${state.served + 1} von ${CUSTOMERS_PER_DAY}: ${customer.name} kauft`, tone: 'accent' }];
@@ -182,7 +182,7 @@ export function standModel(state: StandState, ui: StandUi): TafelModel {
     rows.push({ kind: 'text', text: `Danke, ${customer.name} bedankt sich! Das Wechselgeld war ${formatEuro(customer.paid - customer.total)}.`, tone: 'good' });
     rows.push({ kind: 'buttons', buttons: [{ id: 'next', label: state.served + 1 >= CUSTOMERS_PER_DAY ? 'Tag abschließen' : 'Nächste Kundschaft', tone: 'primary' }, close] });
   }
-  return { id: 'kasse', title: 'Brezelstand', rows };
+  return { id: 'kasse', title: 'Mutschelstand', rows };
 }
 
 export interface StandStep {

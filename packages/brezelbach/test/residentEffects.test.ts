@@ -23,11 +23,11 @@ describe('Bewohner mit Wirkung (#926)', () => {
       expect(residentEffectText(r.id)).toMatch(/\+/);
     }
     expect(residentEffectText('hinze')).toBeNull();
-    expect(residentEffectText('dachs')).toBe('Mühle am Bach +1 % je Brezelstube');
+    expect(residentEffectText('dachs')).toBe('Mühle am Bach +1 % je Mutschelstube');
     expect(residentEffectText('herald')).toBe('Marktstand +0,5 % je Teigschüssel');
   });
 
-  it('Müller Dachs: Mühlen +1 % je Brezelstube, erst wenn er eingezogen ist', () => {
+  it('Müller Dachs: Mühlen +1 % je Mutschelstube, erst wenn er eingezogen ist', () => {
     let s = buy(rich(), 'a', 'pretzel-shop', 4);
     const before = buildingRate(s, 'mill', 1);
     expect(arrivedResidents(s)).not.toContain('dachs');

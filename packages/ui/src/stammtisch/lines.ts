@@ -111,7 +111,7 @@ export const FIGURE_LINES: Readonly<Record<string, FigureLines>> = {
     ausgeschieden: ['Ich empfehle mich. Ein Kater geht, wann er will. Jetzt zum Beispiel.'],
   },
   mephisto: {
-    begruessung: ['Guten Abend. Ich bin ein Teil von jener Kraft, die stets erhöht und stets gewinnt.', 'Wetten wir? Nur eine Kleinigkeit. Eine Brezel. Vorläufig.'],
+    begruessung: ['Guten Abend. Ich bin ein Teil von jener Kraft, die stets erhöht und stets gewinnt.', 'Wetten wir? Nur eine Kleinigkeit. Eine Mutschel. Vorläufig.'],
     passen: ['Ich passe. Selbst ich weiß, wann ein Handel schlecht ist.', 'Nein. Grau ist alle Theorie, und diese Karten auch.'],
     schieben: ['Ich schiebe. Und warte.', 'Nur zu. Ich habe Zeit. Sehr viel Zeit.'],
     mitgehen: ['Ich gehe mit. Das Kleingedruckte lese ich später.', 'Mitgehen. Wie amüsant.'],

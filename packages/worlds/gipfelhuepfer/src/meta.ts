@@ -8,7 +8,7 @@ export const meta: WorldInfo = {
   id: 'gipfelhuepfer',
   name: 'Gipfelhüpfer',
   description:
-    '2.5D- und 3D-Jump\'n\'Run über sechs Brezelbacher Kurse (der Meisterpfad zeigt alle Bewegungs-Mechaniken, der Hüpfhain Gegner zum Draufspringen) mit Geist-Bestzeit, Koop-Schaltern, optionalen Rätseltoren und VR-Diorama.',
+    '2.5D- und 3D-Jump\'n\'Run über sechs Mutschelbacher Kurse (der Meisterpfad zeigt alle Bewegungs-Mechaniken, der Hüpfhain Gegner zum Draufspringen) mit Geist-Bestzeit, Koop-Schaltern, optionalen Rätseltoren und VR-Diorama.',
   genre: 'jump-and-run',
   players: { min: 1, max: 8 },
   cameras: ['side25d', 'third', 'vrDiorama'],

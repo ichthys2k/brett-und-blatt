@@ -27,7 +27,7 @@ export const RECIPES: readonly Recipe[] = [
   { id: 'salzsud', name: 'Salzsud', plant: 'salz', amount: 4, building: 'saltworks', percent: 5, text: 'Kräftige Sole: Salzsiedereien backen 5 % mehr.' },
   { id: 'apfelmus', name: 'Apfelmus', plant: 'aepfel', amount: 4, building: 'monastery', percent: 5, text: 'Klostermus für die Brüder: Klöster backen 5 % mehr.' },
   { id: 'kuerbissuppe', name: 'Kürbissuppe', plant: 'kuerbis', amount: 3, building: 'market-stall', percent: 5, text: 'Wärmende Suppe am Stand: Marktstände backen 5 % mehr.' },
-  { id: 'honigkorn-kuchen', name: 'Honigkornkuchen', plant: 'honigweizen', amount: 3, building: 'pretzel-shop', percent: 8, text: 'Süßer Kuchen vom Honigkorn: Brezelstuben backen 8 % mehr.' },
+  { id: 'honigkorn-kuchen', name: 'Honigkornkuchen', plant: 'honigweizen', amount: 3, building: 'pretzel-shop', percent: 8, text: 'Süßer Kuchen vom Honigkorn: Mutschelstuben backen 8 % mehr.' },
   { id: 'salzaehren-brot', name: 'Salzährenbrot', plant: 'salzweizen', amount: 3, building: 'oven', percent: 8, text: 'Würziges Brot: Backöfen backen 8 % mehr.' },
   { id: 'apfelaehren-fladen', name: 'Apfelährenfladen', plant: 'apfelweizen', amount: 3, building: 'dough-bowl', percent: 8, text: 'Süße Fladen: Teigschüsseln backen 8 % mehr.' },
   { id: 'kuerbiskorn-eintopf', name: 'Kürbiskorneintopf', plant: 'kuerbisweizen', amount: 3, building: 'tavern', percent: 8, text: 'Herzhafter Eintopf: Tavernen backen 8 % mehr.' },

@@ -408,7 +408,7 @@ describe('Bewohner helfen auf dem Hof (H5b)', () => {
     expect(productStock(collectStation(s, 'a', 'muehle', NOW + muehle.ms / 2, ['dachs'])).mehl).toBe(muehle.out);
   });
 
-  it('jeder Helfer ist ein Bewohner aus Brezelbach', () => {
+  it('jeder Helfer ist ein Bewohner aus Mutschelland', () => {
     const ids = ['dachs', 'igel', 'gans'];
     for (const h of Object.values(STATION_HELPERS)) expect(ids).toContain(h.resident);
   });

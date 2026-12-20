@@ -9,7 +9,7 @@ describe('Bewohner (#836)', () => {
     for (const r of RESIDENTS) expect(r.name && r.text && r.hint && r.emoji).toBeTruthy();
   });
 
-  it('ein leeres Dorf hat keine Bewohner, die erste Brezel bringt den Ausrufer', () => {
+  it('ein leeres Dorf hat keine Bewohner, die erste Mutschel bringt den Ausrufer', () => {
     expect(arrivedResidents(createBrezelbach())).toEqual([]);
     expect(arrivedResidents(click(createBrezelbach(), 'a'))).toEqual(['herald']);
   });

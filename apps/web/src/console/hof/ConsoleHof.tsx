@@ -136,11 +136,11 @@ export function ConsoleHof() {
     syncHofToBrezelbach();
     sound.play('poker-call');
     passSyncSoon(3000);
-    setMessage(`${RECIPES.find((r) => r.id === recipeId)!.name} gekocht: Das gilt jetzt dauerhaft in Brezelbach.`);
+    setMessage(`${RECIPES.find((r) => r.id === recipeId)!.name} gekocht: Das gilt jetzt dauerhaft in Mutschelland.`);
   };
 
   return (
-    <KnsPage className="hof-page" title="Der Hof" subtitle="Beete, Wasser aus deinen Partien und Ernte für Brezelbach">
+    <KnsPage className="hof-page" title="Der Hof" subtitle="Beete, Wasser aus deinen Partien und Ernte für Mutschelland">
       <KnsSection title="Gießkanne" hint={`Jede gespielte Partie füllt die Gießkanne, höchstens ${WATER_PER_DAY} Wasser am Tag. Heute schon ${today}.`}>
         <p className="hof-status" role="status" aria-live="polite">
           💧 {balance} Wasser in der Gießkanne.
@@ -247,7 +247,7 @@ export function ConsoleHof() {
         </KnsList>
       </KnsSection>
 
-      <KnsSection title="Rezepte" hint="Aus der Ernte kochst du Rezepte. Jedes lässt eine Gebäudeart in Brezelbach dauerhaft mehr backen und gilt für immer. Die Ernte wird dabei verbraucht.">
+      <KnsSection title="Rezepte" hint="Aus der Ernte kochst du Rezepte. Jedes lässt eine Gebäudeart in Mutschelland dauerhaft mehr backen und gilt für immer. Die Ernte wird dabei verbraucht.">
         <KnsList>
           {RECIPES.map((r) => {
             const done = isCooked(state, r.id);
@@ -270,7 +270,7 @@ export function ConsoleHof() {
         </KnsList>
       </KnsSection>
 
-      <KnsSection title="Vorrat" hint="Die Ernte gehört dir. Im Abschnitt „Rezepte“ wird sie zu Zutaten für Brezelbach.">
+      <KnsSection title="Vorrat" hint="Die Ernte gehört dir. Im Abschnitt „Rezepte“ wird sie zu Zutaten für Mutschelland.">
         <KnsList>
           {PLANTS.filter((p) => !p.parents || stored[p.id] > 0).map((p) => (
             <KnsListItem key={p.id} focusId={`stock:${p.id}`} leading={<HofArt id={p.id} emoji={p.emoji} />} title={p.name} meta={`Wächst ${formatWait(p.growMs)}, braucht ${p.water} Wasser, bringt ${p.yield}.`} trailing={String(stored[p.id])} label={`${p.name}: ${stored[p.id]} im Vorrat`} />
@@ -278,7 +278,7 @@ export function ConsoleHof() {
         </KnsList>
       </KnsSection>
       <KnsButton data-kns-id="hof-back" onClick={() => (window.location.hash = paths.brezelbach)}>
-        Zurück zu Brezelbach
+        Zurück zu Mutschelland
       </KnsButton>
     </KnsPage>
   );

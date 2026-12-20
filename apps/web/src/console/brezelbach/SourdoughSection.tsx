@@ -46,8 +46,8 @@ export function SourdoughSection({ state, device, now }: { state: BrezelbachStat
     // Erst kurz vor der Million zeigen, damit Anfänger nicht von Dingen lesen, die noch weit weg sind.
     if (totalEarned(state) < SOURDOUGH_UNLOCK / 10) return null;
     return (
-      <KnsSection title="Sauerteig" hint={`Ab ${formatPretzels(SOURDOUGH_UNLOCK)} gebackenen Brezeln stellt die Bäckerin den ersten Sauerteig an.`}>
-        <p className="bzb-hidden">Noch {formatPretzels(Math.max(0, SOURDOUGH_UNLOCK - totalEarned(state)))} Brezeln bis zum ersten Ansatz.</p>
+      <KnsSection title="Sauerteig" hint={`Ab ${formatPretzels(SOURDOUGH_UNLOCK)} gebackenen Mutscheln stellt die Bäckerin den ersten Sauerteig an.`}>
+        <p className="bzb-hidden">Noch {formatPretzels(Math.max(0, SOURDOUGH_UNLOCK - totalEarned(state)))} Mutscheln bis zum ersten Ansatz.</p>
       </KnsSection>
     );
   }

@@ -140,9 +140,9 @@ export function display(store: WidgetStore, link: WidgetLink | null, now: number
   const rooms = joinableRooms(store.rooms).slice(0, 12).map((r) => ({ label: roomLabel(r), url: `${(link?.origin ?? 'https://spiele.lipponer.de')}${roomPath(r)}` }));
   const board = store.board === null ? 'Schwarzes Brett: unbekannt' : store.board === 0 ? 'Schwarzes Brett: keine Zettel' : `Schwarzes Brett: ${store.board} Zettel`;
   const sub: string[] = [];
-  if (mode === 'unconnected') sub.push('Noch nicht verbunden – Rechtsklick › Brezelbach einrichten.');
-  else if (mode === 'blocked') sub.push('In deiner Klasse ist Brezelbach gerade abgeschaltet.');
-  else sub.push(`${formatRate(rate)}`, 'Klick: eine Brezel backen · Mittelklick: Brezelstube');
+  if (mode === 'unconnected') sub.push('Noch nicht verbunden – Rechtsklick › Mutschelland einrichten.');
+  else if (mode === 'blocked') sub.push('In deiner Klasse ist Mutschelland gerade abgeschaltet.');
+  else sub.push(`${formatRate(rate)}`, 'Klick: eine Mutschel backen · Mittelklick: Mutschelstube');
   if (store.board) sub.push(`${store.board} Zettel am Schwarzen Brett`);
   if (rooms.length) sub.push(`${rooms.length} offene ${rooms.length === 1 ? 'Runde' : 'Runden'}`);
   return {
@@ -151,7 +151,7 @@ export function display(store: WidgetStore, link: WidgetLink | null, now: number
     alert: mode === 'ready' && store.news > 0,
     stock: formatPretzels(stock),
     rate: formatRate(rate),
-    tooltipMain: mode === 'ready' ? `${formatPretzels(stock)} Brezeln` : 'Brezelbach',
+    tooltipMain: mode === 'ready' ? `${formatPretzels(stock)} Mutscheln` : 'Mutschelland',
     tooltipSub: sub.join('\n'),
     status: mode === 'unconnected' ? 'nicht verbunden' : syncStatus(store),
     board,

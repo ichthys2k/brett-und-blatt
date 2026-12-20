@@ -37,7 +37,7 @@ describe('Questanzeige der Welten (G5 #1970)', () => {
     expect(questChipSpeech(chip)).not.toMatch(/nur noch|verlierst|verpasst|beeil|countdown/i);
   });
 
-  it('Brezelbach 3D zeigt das erste Haus vor dem Dorf-Ausbau, wenn nichts begonnen ist', () => {
+  it('Mutschelland 3D zeigt das erste Haus vor dem Dorf-Ausbau, wenn nichts begonnen ist', () => {
     const chip = questChipFor('brezelbach-3d', entries())!;
     expect(chip.id.startsWith('welt:brezelbach-3d:')).toBe(true);
   });
