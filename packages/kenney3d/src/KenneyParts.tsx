@@ -16,6 +16,7 @@ import {
   Vector3,
   type BufferGeometry,
   type Material,
+  type MeshStandardMaterial,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
@@ -59,7 +60,19 @@ function loaderFor(kit: string): GLTFLoader {
   return loader;
 }
 
+/** Nature Kit liefert Farben ohne Textur mit metallicFactor 1: ohne Umgebungskarte wären sie auf der Schattenseite schwarz. */
+function matteIfFlatMetal(material: Material): void {
+  const m = material as MeshStandardMaterial;
+  if (m.isMeshStandardMaterial && m.metalness > 0.9 && !m.metalnessMap && !m.map) {
+    m.metalness = 0;
+    m.roughness = Math.max(m.roughness, 0.85);
+    // Die Farben sind für ungelit gedacht; bei den Szenenlichtern (zusammen etwa 2,5) würden sie sonst ausbrennen.
+    m.color.multiplyScalar(0.5);
+  }
+}
+
 function shareMaterial(kit: string, material: Material): Material {
+  matteIfFlatMetal(material);
   const key = `${kit}/${material.name || material.uuid}`;
   const known = sharedMaterials.get(key);
   if (known && known !== material) {

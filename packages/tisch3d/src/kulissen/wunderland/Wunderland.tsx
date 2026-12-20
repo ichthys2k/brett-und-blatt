@@ -167,7 +167,7 @@ export function Wunderland({ spec, footprint, onInteract, worldScale = 1, yOffse
         <group position={[0, -0.004, 0]} scale={WUNDER_U}>
           {/* Wasser von Meer und See als Farbfläche, in u */}
           {WUNDER_WATER.map(([x, z, w, d], i) => (
-            <mesh key={i} position={[x, -0.05, z]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            <mesh key={i} position={[x, -0.02, z]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
               <planeGeometry args={[w, d]} />
               <meshStandardMaterial color="#2a8fdc" roughness={0.35} />
             </mesh>
