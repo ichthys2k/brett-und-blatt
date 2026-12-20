@@ -1552,7 +1552,7 @@ export function Brezel3dWorldView({
   const vrStore = useMemo(() => createWorldVrStore(), []);
   const [quality, setQuality] = useState<Figure3dQuality>('einfach');
   const [forceTouch, setForceTouch] = useState(false);
-  // Kenney-Optik (K5 #1851): Standard an, `?kenneybrezelbach=0` bzw. gespeichert, im Weltmenü umschaltbar.
+  // Kenney-Optik (K5 #1851): Standard aus (original), `?kenneybrezelbach=1` bzw. gespeichert, im Weltmenü umschaltbar.
   const [kenneyOn, setKenneyOnState] = useState(() => {
     let stored: string | null = null;
     try {
@@ -2013,7 +2013,7 @@ export function Brezel3dWorldView({
     },
     { id: 'vr', items: [{ id: 'vr-brille', label: 'VR-Brille', content: <WorldVrButton store={vrStore} className="b3d-btn" onEnter={() => setCameraMode('vrDiorama')} onError={(m) => push(m, 'warning')} /> }] },
     { id: 'figure', items: [{ id: 'figur', label: 'Figur rund', hint: 'Weiche Kanten statt Klötzchen', checked: quality === 'schoen', onToggle: (on) => setQuality(on ? 'schoen' : 'einfach') }] },
-    { id: 'kenney', items: [{ id: 'kenney-optik', label: 'Kenney-Optik', hint: 'Häuser, Markt, Bäume, Wiese und Strand als runde Modelle. Aus: alles in Klötzchen, falls es auf diesem Gerät ruckelt.', checked: kenneyOn, onToggle: setKenneyOn, attrs: { 'data-action': 'kenney-optik' } }] },
+    { id: 'kenney', items: [{ id: 'kenney-optik', label: 'Kenney-Optik', hint: 'Häuser, Markt, Bäume, Wiese und Strand als runde Modelle. Aus (Standard): bisherige Modelle und Klötzchen.', checked: kenneyOn, onToggle: setKenneyOn, attrs: { 'data-action': 'kenney-optik' } }] },
     { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Sticks und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
     {
       id: 'room',

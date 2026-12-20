@@ -21,7 +21,7 @@ export function kenneyBrezelbachEnabled(loc: { search: string; hash: string } | 
     return i < 0 ? null : new URLSearchParams(s.slice(i)).get('kenneybrezelbach');
   };
   const v = (loc ? (pick(loc.search) ?? pick(loc.hash)) : null) ?? stored ?? null;
-  return v !== '0' && v !== 'aus';
+  return v === '1' || v === 'an';
 }
 
 /** Dicke der Wandplatten (Modell 0,1 tief, gestreckt auf 0,24 m). */

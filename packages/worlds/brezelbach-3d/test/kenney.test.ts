@@ -68,14 +68,14 @@ describe('Kenney-Optik von Brezelbach 3D (K5 #1851)', () => {
     expect(all.length).toBeLessThan(400);
   });
 
-  it('schaltet mit ?kenneybrezelbach=0 ab, Standard an', () => {
+  it('schaltet mit ?kenneybrezelbach=1 an, Standard aus (original)', () => {
     expect(KENNEY_SWITCH_KEY).toBe('brett-und-blatt:kenneybrezelbach');
-    expect(kenneyBrezelbachEnabled({ search: '', hash: '' })).toBe(true);
-    expect(kenneyBrezelbachEnabled({ search: '?kenneybrezelbach=0', hash: '' })).toBe(false);
-    expect(kenneyBrezelbachEnabled({ search: '', hash: '#/3d?kenneybrezelbach=0' })).toBe(false);
-    expect(kenneyBrezelbachEnabled({ search: '', hash: '' }, '0')).toBe(false);
-    expect(kenneyBrezelbachEnabled({ search: '?kenneybrezelbach=1', hash: '' }, '0')).toBe(true);
-    expect(kenneyBrezelbachEnabled({ search: '?kenneydorf=0', hash: '' })).toBe(true);
+    expect(kenneyBrezelbachEnabled({ search: '', hash: '' })).toBe(false);
+    expect(kenneyBrezelbachEnabled({ search: '?kenneybrezelbach=1', hash: '' })).toBe(true);
+    expect(kenneyBrezelbachEnabled({ search: '', hash: '#/3d?kenneybrezelbach=1' })).toBe(true);
+    expect(kenneyBrezelbachEnabled({ search: '', hash: '' }, '1')).toBe(true);
+    expect(kenneyBrezelbachEnabled({ search: '?kenneybrezelbach=0', hash: '' }, '1')).toBe(false);
+    expect(kenneyBrezelbachEnabled({ search: '?kenneydorf=1', hash: '' })).toBe(false);
   });
 
   it('legt ein Gelände aus Modellen des Manifests über die Insel, ohne die Höhe zu ändern', () => {
