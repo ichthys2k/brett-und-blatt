@@ -142,6 +142,17 @@ export function baueHaeuser(b: Bau, sperren: readonly Sperre[], seedText: string
             const d = (3 + Math.floor(hash2(seed + 2, Math.round(cx), Math.round(cz)) * 2)) * CELL;
             const etagen = 1 + Math.floor(hash2(seed + 3, Math.round(cx), Math.round(cz)) * 2);
             const h = etagen * 3 + 0.6;
+            // Bürgerhaus aus dem Kenney-Paket „modular buildings“ (fertige Häuser und Stadthäuser, Front zur Straße).
+            if (hash2(seed + 8, Math.round(cx), Math.round(cz)) < 0.4) {
+              const modelle = ['building-sample-house-b', 'building-sample-house-c', 'building-sample-house-a', 'building-sample-tower-a', 'building-sample-tower-b', 'building-sample-tower-c', 'building-sample-tower-d'];
+              const pick = Math.floor(hash2(seed + 9, Math.round(cx), Math.round(cz)) * modelle.length);
+              const modell = modelle[pick]!;
+              const turmartig = modell.includes('tower');
+              const front = Math.abs(cx) < Math.abs(cz) ? (cx > 0 ? 270 : 90) : cz > 0 ? 180 : 0;
+              b.put('modular-buildings', modell, [cx, 0, cz], front as 0 | 90 | 180 | 270, turmartig ? 3.2 : 3.6, true);
+              count += 1;
+              continue;
+            }
             // Abwechslung: Holzhaus oder verputztes Haus, Dachhöhe, Anbau an der straßenabgewandten Seite.
             const holz = hash2(seed + 5, Math.round(cx), Math.round(cz)) < 0.4;
             const dachH = 1.9 + hash2(seed + 6, Math.round(cx), Math.round(cz)) * 1.4;
