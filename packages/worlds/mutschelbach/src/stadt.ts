@@ -126,12 +126,11 @@ export function baueHaeuser(b: Bau, sperren: readonly Sperre[], seedText: string
   const seed = seedNumber(seedText);
   let count = 0;
   const lot = 5;
-  const start = MARKT_HALB + 2;
   const ende = STADT_HALB - 2;
   for (let qx = -1; qx <= 1; qx += 2) {
     for (let qz = -1; qz <= 1; qz += 2) {
-      for (let ix = start; ix + lot <= ende + 1; ix += lot) {
-        for (let iz = 3; iz + lot <= ende + 1; iz += lot) {
+      for (let ix = 2; ix + lot <= ende + 1; ix += lot) {
+        for (let iz = 2; iz + lot <= ende + 1; iz += lot) {
           const cx = qx * (ix + (lot - 1) / 2) * CELL;
           const cz = qz * (iz + (lot - 1) / 2) * CELL;
           const flaeche: Sperre = { x0: cx - 2.5 * CELL, z0: cz - 2.5 * CELL, x1: cx + 2.5 * CELL, z1: cz + 2.5 * CELL };
