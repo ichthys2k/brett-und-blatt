@@ -14,7 +14,22 @@
     {
       "id": "mutschel",
       "titel": "Reutlinger Mutschel",
-      "prompt": "A traditional Reutlingen Mutschel, a festive yeast bread seen from slightly above: a flat eight-pointed star with exactly eight long, evenly spaced, sharply pointed arms like a compass rose. In the middle of the star rises a round raised dome like a small hill, wrapped around its base by a braided twisted dough wreath. The dough is rich golden-yellow, glossy brown-gold egg-washed crust, soft and tender. Each of the eight points carries a small dough decoration: a little braided twist or tiny dough pretzel shape, rolled dough ornaments. Simple, symmetric, clearly readable silhouette, no sugar icing, no nuts, no fruit."
+      "prompt": "A traditional Reutlingen Mutschel, a festive yeast bread seen from slightly above: a flat eight-pointed star with exactly eight long, evenly spaced, sharply pointed arms like a compass rose. In the middle of the star rises a round raised dome like a small hill, wrapped around its base by a braided twisted dough wreath. The dough is rich golden-yellow, glossy brown-gold egg-washed crust, soft and tender. Each of the eight points carries a small dough decoration: a little braided twist or tiny dough pretzel shape, rolled dough ornaments. Simple, symmetric, clearly readable silhouette, no sugar icing, no nuts, no fruit.",
+      "groesse": [
+        512,
+        512
+      ],
+      "qualitaet": 84
+    },
+    {
+      "id": "mutschel-b",
+      "titel": "Reutlinger Mutschel (zweite Variante)",
+      "prompt": "A traditional Reutlingen Mutschel, a festive yeast bread seen from slightly above: a flat eight-pointed star with exactly eight long, evenly spaced, sharply pointed arms like a compass rose. In the middle of the star rises a round raised dome like a small hill, wrapped around its base by a braided twisted dough wreath. The dough is rich golden-yellow, glossy brown-gold egg-washed crust, soft and tender. Each of the eight points carries a small dough decoration: a little braided twist or tiny dough pretzel shape, rolled dough ornaments. Simple, symmetric, clearly readable silhouette, no sugar icing, no nuts, no fruit.",
+      "groesse": [
+        512,
+        512
+      ],
+      "qualitaet": 84
     },
     {
       "id": "epoche-1",
