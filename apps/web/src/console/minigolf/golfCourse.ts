@@ -169,6 +169,8 @@ export interface GolfBall {
   clock: number;
   /** Letzter Schlag endete im Wasser. */
   splashed: boolean;
+  /** Zähler echter Aufpralle an Bande oder Klopfer (für Klänge; leises Streifen zählt nicht). */
+  bounces: number;
 }
 
 export function createBall(level: GolfLevel): GolfBall {
@@ -183,6 +185,7 @@ export function createBall(level: GolfLevel): GolfBall {
     phase: 'aim',
     clock: 0,
     splashed: false,
+    bounces: 0,
   };
 }
 
@@ -201,6 +204,11 @@ function inRect(r: GolfRect, x: number, z: number): boolean {
 export function surfaceAt(level: GolfLevel, x: number, z: number): GolfSurface {
   for (const zone of level.zones) if (inRect(zone, x, z)) return zone.surface;
   return 'grass';
+}
+
+/** Zählt einen Aufprall, wenn er laut genug ist (Klang). */
+function countBounce(ball: GolfBall, normalSpeed: number): void {
+  if (Math.abs(normalSpeed) > 0.8) ball.bounces += 1;
 }
 
 /** Kürzester Abstand zwischen Ball und Rechteck; schiebt den Ball hinaus und spiegelt die Geschwindigkeit. */
@@ -231,6 +239,7 @@ function collideRect(ball: GolfBall, r: GolfRect, rvx = 0, rvz = 0): void {
   }
   const rel = (ball.vx - rvx) * dx + (ball.vz - rvz) * dz;
   if (rel < 0) {
+    countBounce(ball, rel);
     ball.vx -= (1 + GOLF_BOUNCE) * rel * dx;
     ball.vz -= (1 + GOLF_BOUNCE) * rel * dz;
   }
@@ -261,16 +270,20 @@ export function stepBall(level: GolfLevel, ball: GolfBall): GolfPhase {
   // Außenbande.
   if (ball.x < GOLF_BALL_RADIUS) {
     ball.x = GOLF_BALL_RADIUS;
+    countBounce(ball, ball.vx);
     ball.vx = Math.abs(ball.vx) * GOLF_BOUNCE;
   } else if (ball.x > level.w - GOLF_BALL_RADIUS) {
     ball.x = level.w - GOLF_BALL_RADIUS;
+    countBounce(ball, ball.vx);
     ball.vx = -Math.abs(ball.vx) * GOLF_BOUNCE;
   }
   if (ball.z < GOLF_BALL_RADIUS) {
     ball.z = GOLF_BALL_RADIUS;
+    countBounce(ball, ball.vz);
     ball.vz = Math.abs(ball.vz) * GOLF_BOUNCE;
   } else if (ball.z > level.d - GOLF_BALL_RADIUS) {
     ball.z = level.d - GOLF_BALL_RADIUS;
+    countBounce(ball, ball.vz);
     ball.vz = -Math.abs(ball.vz) * GOLF_BOUNCE;
   }
 

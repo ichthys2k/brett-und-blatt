@@ -3,9 +3,11 @@
  * Klopfer als einfache Körper. Die Logik steht in `golfCourse.ts`; hier nur Eingabe (Ziehen wie eine Schleuder,
  * mit Maus und Finger), fester Schritt pro Bild und Zeichnen.
  */
+import { KenneyParts, type KenneyPlacement } from '@brett-und-blatt/kenney3d';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { Plane, Vector3, type Group, type Mesh } from 'three';
+import { sound } from '../../lib/sound';
+import { Plane, Vector3, type Group } from 'three';
 import {
   GOLF_BALL_RADIUS,
   GOLF_DT,
@@ -40,6 +42,34 @@ export interface GolfStageProps {
 
 const COLORS = { grass: '#6fbf5a', sand: '#e8d28a', ice: '#bfe6f5', water: '#4a90d9', wall: '#8a5a3a', mover: '#d9573f', hole: '#1e1e1e', ball: '#fffdf5' };
 const WALL_H = 0.35;
+const KIT = 'minigolf-kit';
+/** Oberkante der Kenney-Bodenplatte (`open`); Ball und Loch sitzen darauf. */
+const FLOOR_Y = 0.0633;
+/** Der Kenney-Ball ist 7 cm dick, unserer hat `GOLF_BALL_RADIUS`. */
+const BALL_SCALE = GOLF_BALL_RADIUS / 0.035;
+
+function part(model: string, x: number, y: number, z: number, scale?: number | [number, number, number]): KenneyPlacement {
+  return { kit: KIT, model, pos: [x, y, z], ...(scale !== undefined ? { scale } : {}) };
+}
+
+/** Boden, Randblöcke und Innenwände als Kenney-Teile (alles instanziert, wenige Zeichenaufrufe). */
+function courseParts(level: GolfLevel): KenneyPlacement[] {
+  const out: KenneyPlacement[] = [];
+  for (let i = 0; i < level.w; i++) for (let j = 0; j < level.d; j++) out.push(part('open', i + 0.5, 0, j + 0.5));
+  // Randring außen: Blöcke strecken sich auf Bandenhöhe.
+  const h = WALL_H / 0.1467;
+  for (let i = -1; i <= level.w; i++) {
+    out.push(part('block', i + 0.5, 0, -0.5, [1, h, 1]));
+    out.push(part('block', i + 0.5, 0, level.d + 0.5, [1, h, 1]));
+  }
+  for (let j = 0; j < level.d; j++) {
+    out.push(part('block', -0.5, 0, j + 0.5, [1, h, 1]));
+    out.push(part('block', level.w + 0.5, 0, j + 0.5, [1, h, 1]));
+  }
+  for (const w of level.walls) out.push(part('obstacle-block', w.x + w.w / 2, 0, w.z + w.d / 2, [w.w, h, w.d]));
+  out.push(part('flag-red', level.hole.x, FLOOR_Y, level.hole.z));
+  return out;
+}
 
 function RectBox({ r, color, height, y = 0 }: { r: GolfRect; color: string; height: number; y?: number }) {
   return (
@@ -72,8 +102,15 @@ function FitCamera({ level }: { level: GolfLevel }) {
 
 function Course({ level, onHud, onSunk }: Omit<GolfStageProps, 'resetNonce'>) {
   const ball = useRef<GolfBall>(createBall(level));
-  const ballMesh = useRef<Mesh>(null);
-  const moverMeshes = useRef<(Mesh | null)[]>([]);
+  const ballMesh = useRef<Group>(null);
+  const lastBounces = useRef(0);
+  const sunkSound = useRef(false);
+  const lastSound = useRef(0);
+  const lastSplash = useRef(false);
+  const parts = useMemo(() => courseParts(level), [level]);
+  const ballParts = useMemo(() => [part('ball-red', 0, 0, 0, BALL_SCALE)], []);
+  const moverParts = useMemo(() => level.movers.map((mv) => [part('obstacle-block', 0, 0, 0, [mv.w, 0.6 / 0.1467, mv.d])]), [level]);
+  const moverMeshes = useRef<(Group | null)[]>([]);
   const arrow = useRef<Group>(null);
   const acc = useRef(0);
   const drag = useRef<{ x: number; z: number } | null>(null);
@@ -108,31 +145,46 @@ function Course({ level, onHud, onSunk }: Omit<GolfStageProps, 'resetNonce'>) {
       if (b.phase === 'sunk') {
         sinkT.current = Math.min(1, sinkT.current + dt / 0.35);
         m.scale.setScalar(Math.max(0.05, 1 - sinkT.current));
-        m.position.set(b.x, GOLF_BALL_RADIUS - sinkT.current * 0.2, b.z);
+        m.position.set(b.x, FLOOR_Y + GOLF_BALL_RADIUS - sinkT.current * 0.2, b.z);
+        if (!sunkSound.current) {
+          sunkSound.current = true;
+          sound.play('kenney-jingle-ziel');
+        }
         if (!done.current && sinkT.current >= 1) {
           done.current = true;
           onSunk(holeScore(b));
         }
       } else {
-        m.position.set(b.x, GOLF_BALL_RADIUS, b.z);
+        m.position.set(b.x, FLOOR_Y + GOLF_BALL_RADIUS, b.z);
       }
     }
     level.movers.forEach((mv, i) => {
       const mesh = moverMeshes.current[i];
       if (!mesh) return;
       const r = moverRect(mv, b.clock);
-      mesh.position.set(r.x + r.w / 2, 0.3, r.z + r.d / 2);
+      mesh.position.set(r.x + r.w / 2, 0, r.z + r.d / 2);
     });
     const a = arrow.current;
     if (a) {
       const show = b.phase === 'aim' && aim.current !== null;
       a.visible = show;
       if (show && aim.current) {
-        a.position.set(b.x, 0.05, b.z);
+        a.position.set(b.x, FLOOR_Y + 0.05, b.z);
         a.rotation.y = -aim.current.angle;
         a.scale.set(0.4 + aim.current.power * 3, 1, 1);
       }
     }
+    // Klänge: Aufprall, Wasser, Loch (Kenney-Klänge aus dem Katalog; höchstens alle 70 ms ein Aufprall).
+    const now = performance.now();
+    if (b.bounces !== lastBounces.current) {
+      lastBounces.current = b.bounces;
+      if (now - lastSound.current > 70) {
+        lastSound.current = now;
+        sound.play('kenney-aufprall-holz');
+      }
+    }
+    if (b.splashed && !lastSplash.current) sound.play('kenney-hud-geht-nicht');
+    lastSplash.current = b.splashed;
     report(aim.current?.power ?? 0);
   });
 
@@ -159,54 +211,36 @@ function Course({ level, onHud, onSunk }: Omit<GolfStageProps, 'resetNonce'>) {
     const a = aim.current;
     drag.current = null;
     aim.current = null;
-    if (a && ball.current.phase === 'aim') shoot(ball.current, a.angle, a.power);
+    if (a && ball.current.phase === 'aim' && shoot(ball.current, a.angle, a.power)) sound.play('kenney-aufprall-weich');
   };
 
   return (
     <>
-      {/* Boden mit Rand: die Wiese */}
-      <RectBox r={{ x: -0.3, z: -0.3, w: level.w + 0.6, d: level.d + 0.6 }} color="#4f9a45" height={0.1} y={-0.1} />
-      <RectBox r={{ x: 0, z: 0, w: level.w, d: level.d }} color={COLORS.grass} height={0.02} />
+      {/* Wiese unter der Bahn, Bahn und Banden aus dem Kenney-Minigolf-Kit */}
+      <RectBox r={{ x: -3, z: -3, w: level.w + 6, d: level.d + 6 }} color="#4f9a45" height={0.1} y={-0.1} />
+      <KenneyParts placements={parts} castShadow receiveShadow />
       {level.zones.map((z, i) => (
-        <RectBox key={i} r={z} color={COLORS[z.surface]} height={0.04} />
+        <RectBox key={i} r={z} color={COLORS[z.surface]} height={0.02} y={FLOOR_Y} />
       ))}
-      {/* Außenbande */}
-      <RectBox r={{ x: -0.3, z: -0.3, w: level.w + 0.6, d: 0.3 }} color={COLORS.wall} height={WALL_H} />
-      <RectBox r={{ x: -0.3, z: level.d, w: level.w + 0.6, d: 0.3 }} color={COLORS.wall} height={WALL_H} />
-      <RectBox r={{ x: -0.3, z: 0, w: 0.3, d: level.d }} color={COLORS.wall} height={WALL_H} />
-      <RectBox r={{ x: level.w, z: 0, w: 0.3, d: level.d }} color={COLORS.wall} height={WALL_H} />
-      {level.walls.map((w, i) => (
-        <RectBox key={i} r={w} color={COLORS.wall} height={WALL_H} />
+      {level.movers.map((_, i) => (
+        <group key={i} ref={(m) => void (moverMeshes.current[i] = m)}>
+          <KenneyParts placements={moverParts[i]!} castShadow />
+        </group>
       ))}
-      {level.movers.map((mv, i) => (
-        <mesh key={i} ref={(m) => void (moverMeshes.current[i] = m)} position={[mv.cx, 0.3, mv.cz]}>
-          <boxGeometry args={[mv.w, 0.6, mv.d]} />
-          <meshStandardMaterial color={COLORS.mover} />
-        </mesh>
-      ))}
-      {/* Loch und Fahne */}
-      <mesh position={[level.hole.x, 0.045, level.hole.z]} rotation={[-Math.PI / 2, 0, 0]}>
+      {/* Loch: dunkle Scheibe auf der Platte */}
+      <mesh position={[level.hole.x, FLOOR_Y + 0.025, level.hole.z]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[GOLF_HOLE_RADIUS, 24]} />
         <meshStandardMaterial color={COLORS.hole} />
       </mesh>
-      <mesh position={[level.hole.x + 0.02, 0.7, level.hole.z - 0.02]}>
-        <cylinderGeometry args={[0.02, 0.02, 1.4, 6]} />
-        <meshStandardMaterial color="#f2f2f2" />
-      </mesh>
-      <mesh position={[level.hole.x + 0.25, 1.2, level.hole.z - 0.02]}>
-        <boxGeometry args={[0.45, 0.28, 0.02]} />
-        <meshStandardMaterial color="#e5483a" />
-      </mesh>
       {/* Abschlag */}
-      <mesh position={[level.tee.x, 0.045, level.tee.z]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[level.tee.x, FLOOR_Y + 0.02, level.tee.z]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.28, 0.36, 24]} />
         <meshStandardMaterial color="#ffffff" />
       </mesh>
-      {/* Ball */}
-      <mesh ref={ballMesh} position={[level.tee.x, GOLF_BALL_RADIUS, level.tee.z]}>
-        <sphereGeometry args={[GOLF_BALL_RADIUS, 20, 14]} />
-        <meshStandardMaterial color={COLORS.ball} />
-      </mesh>
+      {/* Ball (Kenney) */}
+      <group ref={ballMesh} position={[level.tee.x, FLOOR_Y + GOLF_BALL_RADIUS, level.tee.z]}>
+        <KenneyParts placements={ballParts} castShadow />
+      </group>
       {/* Zielpfeil: zeigt in Schlagrichtung, Länge = Stärke */}
       <group ref={arrow} visible={false}>
         <mesh position={[0.5, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
