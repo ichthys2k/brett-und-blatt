@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { gridPointText, isVertex, LINE_RANGE, movePoint, onParabola, parabolaEquation, parabolaHint, parabolaSubmitText, type GridPoint, type ParabolaAnswerTool } from '@brett-und-blatt/engine';
+import { curveWording, gridPointText, isVertex, LINE_RANGE, movePoint, onParabola, parabolaEquation, parabolaHint, parabolaSubmitText, type CurveShape, type GridPoint, type ParabolaAnswerTool } from '@brett-und-blatt/engine';
 import { useInputIntent } from '../../input/InputContext';
 import type { AnswerToolProps } from '../types';
 import { GRID_CELL, GRID_SIZE, samePoint, snapToGrid, toX, toY, togglePoint } from '../gerade/lineModel';
@@ -18,17 +18,19 @@ export interface ParabolaProps extends AnswerToolProps {
 
 export function Parabola(props: ParabolaProps) {
   // Nur für Aufgaben dieses Werkzeugs (das Register ruft es nur dafür).
-  return props.tool.kind === 'parabel' ? <Plane {...props} tool={props.tool} /> : null;
+  return props.tool.kind === 'parabel' || props.tool.kind === 'betrag' || props.tool.kind === 'wurzel' ? <Plane {...props} tool={props.tool} /> : null;
 }
 
 /** Die Parabel durch Scheitel `v` und Punkt `p` als Linienzug (in Schritten von 0,25 über das Gitter); null bei gleicher Stelle oder senkrecht. */
-function parabolaPath(v: GridPoint, p: GridPoint): string | null {
+function parabolaPath(v: GridPoint, p: GridPoint, shape: CurveShape = 'parabel'): string | null {
   if (v.x === p.x) return null;
-  const a = (p.y - v.y) / (p.x - v.x) ** 2;
+  if (shape === 'wurzel' && p.x < v.x) return null;
+  const dx = p.x - v.x;
+  const a = shape === 'betrag' ? (p.y - v.y) / Math.abs(dx) : shape === 'wurzel' ? (p.y - v.y) / Math.sqrt(dx) : (p.y - v.y) / dx ** 2;
   const reach = LINE_RANGE + 1;
   let d = '';
-  for (let x = -reach; x <= reach + 1e-9; x += 0.25) {
-    const y = a * (x - v.x) ** 2 + v.y;
+  for (let x = shape === 'wurzel' ? v.x : -reach; x <= reach + 1e-9; x += 0.25) {
+    const y = shape === 'betrag' ? a * Math.abs(x - v.x) + v.y : shape === 'wurzel' ? a * Math.sqrt(x - v.x) + v.y : a * (x - v.x) ** 2 + v.y;
     d += `${d ? 'L' : 'M'}${toX(x).toFixed(1)} ${toY(Math.max(-40, Math.min(40, y))).toFixed(1)}`;
   }
   return d;
@@ -109,14 +111,15 @@ function Plane({ tool, onSubmit, disabled = false, autoFocus = true }: Omit<Para
   });
 
   const [p, q] = points;
-  const curve = p && q ? parabolaPath(p, q) : null;
+  const curve = p && q ? parabolaPath(p, q, task.shape) : null;
   const canSubmit = points.length === 2 && !!curve;
   const here = points.some((pt) => samePoint(pt, cursor));
   const message = parabolaHint(task, points);
+  const wording = curveWording(task.shape);
   return (
-    <div ref={rootRef} className="bub-gz" aria-label="Parabel zeichnen">
+    <div ref={rootRef} className="bub-gz" aria-label={`${wording.name} zeichnen`}>
       <p className="bub-gz-equation">
-        Parabel <strong>{parabolaEquation(task)}</strong>
+        {wording.name} <strong>{parabolaEquation(task)}</strong>
       </p>
       <div
         ref={gridRef}

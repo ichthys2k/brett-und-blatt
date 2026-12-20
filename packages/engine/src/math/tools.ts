@@ -21,6 +21,7 @@
  *   waage(klammer; a; b; c)        Gleichung a(x + b) = c; erster Schritt „Klammer ausmultiplizieren“ (#1811); Antwort x
  *   waage(klammer; a; b; c; d)     Gleichung a(x + b) = c(x + d)
  *   gerade(m; b)                   zwei Punkte der Geraden y = m·x + b setzen (m, b auch negativ); Antwort m, bei falschen Punkten die gezeichnete Gleichung
+ *   betrag(a; d; e) | wurzel(a; d; e)  dasselbe für y = a·|x − d| + e (Spitze) und y = a·√(x − d) + e (Anfangspunkt); Antwort a (#1902)
  *   parabel(a; d; e)               Scheitel und einen Punkt der Parabel y = a·(x − d)² + e setzen (a ganz, −3 bis 3 ohne 0; Scheitel im Gitter); Antwort a, bei falschen Punkten die gezeichnete Gleichung (#1902)
  *   gerade(z/n; b)                 dasselbe mit gebrochener Steigung (z. B. gerade(1/2; 1)); Antwort „1/2“ (#1811)
  *   kacheln(zusammenfassen; a; b; c; d; was) | kacheln(ausmultiplizieren; a; b; was) | kacheln(ausmultiplizieren; p; a; q; b; was) | kacheln(quadratisch; p; a; b; q; c; d; was) | kacheln(gleichung; a; b; c; d)   Algebra-Kacheln (#1972, `tileTools.ts`)
@@ -57,7 +58,7 @@ import { ZONE_BOARDS, zoneBoard } from './zoneBoards';
 import { MAX_DECIMALS, validateWrittenTask, writtenLayout, type WrittenOp, type WrittenTask } from './written';
 
 /** Namen der bekannten Werkzeuge. */
-export const ANSWER_TOOLS = ['schriftlich', 'stellenwert', 'zahlenstrahl', 'malkreuz', 'waage', 'gerade', 'parabel', 'kasse', 'kacheln', 'umformen', 'zone'] as const;
+export const ANSWER_TOOLS = ['schriftlich', 'stellenwert', 'zahlenstrahl', 'malkreuz', 'waage', 'gerade', 'parabel', 'betrag', 'wurzel', 'kasse', 'kacheln', 'umformen', 'zone'] as const;
 export type AnswerToolName = (typeof ANSWER_TOOLS)[number];
 
 export type WrittenAnswerTool = { kind: 'schriftlich'; task: WrittenTask };
@@ -66,7 +67,7 @@ export type NumberLineAnswerTool = { kind: 'zahlenstrahl'; task: NumberLineTask 
 export type CrossAnswerTool = { kind: 'malkreuz'; task: CrossTask };
 export type ScaleAnswerTool = { kind: 'waage'; task: ScaleTask };
 export type LineAnswerTool = { kind: 'gerade'; task: LineTask };
-export type ParabolaAnswerTool = { kind: 'parabel'; task: ParabolaTask };
+export type ParabolaAnswerTool = { kind: 'parabel'; task: ParabolaTask } | { kind: 'betrag'; task: ParabolaTask } | { kind: 'wurzel'; task: ParabolaTask };
 export type CashierAnswerTool = { kind: 'kasse'; task: CashTask };
 export type TilesAnswerTool = { kind: 'kacheln'; task: TileTask };
 export type RewriteAnswerTool = { kind: 'umformen'; task: RewriteTask };
@@ -74,9 +75,9 @@ export type ZoneAnswerTool = { kind: 'zone'; task: { board: string } };
 export type AnswerTool = ZoneAnswerTool | TilesAnswerTool | RewriteAnswerTool | WrittenAnswerTool | PlaceValueAnswerTool | NumberLineAnswerTool | CrossAnswerTool | ScaleAnswerTool | LineAnswerTool | ParabolaAnswerTool | CashierAnswerTool;
 
 /** Werkzeuge ohne Wort vor den Zahlen: `malkreuz(a; b)`, `waage(a; b; c; d)`, `gerade(m; b)`. */
-const WORDLESS: readonly AnswerToolName[] = ['malkreuz', 'waage', 'gerade', 'parabel', 'kasse'];
+const WORDLESS: readonly AnswerToolName[] = ['malkreuz', 'waage', 'gerade', 'parabel', 'betrag', 'wurzel', 'kasse'];
 /** Werkzeuge, deren Zahlen auch negativ sein dürfen. */
-export const SIGNED_TOOLS: readonly AnswerToolName[] = ['waage', 'gerade', 'parabel', 'kacheln', 'umformen'];
+export const SIGNED_TOOLS: readonly AnswerToolName[] = ['waage', 'gerade', 'parabel', 'betrag', 'wurzel', 'kacheln', 'umformen'];
 
 /** Rechenzeichen im Feld → Rechenart des schriftlichen Verfahrens. */
 export const WRITTEN_OP_WORDS: Readonly<Record<string, WrittenOp>> = { plus: 'add', minus: 'sub', mal: 'mul', geteilt: 'div', 'geteilt-dezimal': 'div' };
@@ -94,6 +95,8 @@ const EXAMPLES: Readonly<Record<AnswerToolName, string>> = {
   waage: 'waage(2; 3; 1; 5)',
   gerade: 'gerade(2; -1)',
   parabel: 'parabel(1; 2; -1)',
+  betrag: 'betrag(-1; 1; 2)',
+  wurzel: 'wurzel(2; -1; 0)',
   kasse: 'kasse(345; 500)',
   kacheln: 'kacheln(zusammenfassen; 2; 3; -1; 1; 1)',
   umformen: 'umformen(gleichung; 3; 1; 0; 7)',
@@ -135,6 +138,8 @@ const WORDS: Readonly<Record<AnswerToolName, readonly string[]>> = {
   waage: [],
   gerade: [],
   parabel: [],
+  betrag: [],
+  wurzel: [],
   kasse: [],
   kacheln: TILE_WORDS,
   umformen: REWRITE_WORDS,
@@ -145,7 +150,7 @@ const WORDS: Readonly<Record<AnswerToolName, readonly string[]>> = {
 function arity(name: AnswerToolName, word: string): [number, number] {
   if (name === 'zone') return [0, 0];
   if (name === 'malkreuz' || name === 'gerade' || name === 'kasse') return [2, 2];
-  if (name === 'parabel') return [3, 3];
+  if (name === 'parabel' || name === 'betrag' || name === 'wurzel') return [3, 3];
   if (name === 'waage') return [4, 4];
   if (name === 'kacheln') return tileArity(word as TileMode);
   if (name === 'umformen') return [REWRITE_ARITY[word as RewriteMode], REWRITE_ARITY[word as RewriteMode]];
@@ -245,9 +250,9 @@ function buildTool(spec: string): AnswerTool | string {
     const task = buildLine(numbers);
     return typeof task === 'string' ? task : { kind: 'gerade', task };
   }
-  if (shape.name === 'parabel') {
-    const task = buildParabola(numbers);
-    return typeof task === 'string' ? task : { kind: 'parabel', task };
+  if (shape.name === 'parabel' || shape.name === 'betrag' || shape.name === 'wurzel') {
+    const task = buildParabola(numbers, shape.name);
+    return typeof task === 'string' ? task : ({ kind: shape.name, task } as ParabolaAnswerTool);
   }
   if (shape.name === 'stellenwert') {
     const task = buildPlaceValue(shape.word as StellenwertMode, numbers);
@@ -301,7 +306,7 @@ export function answerToolResult(tool: AnswerTool): string {
   if (tool.kind === 'malkreuz') return crossResult(tool.task);
   if (tool.kind === 'waage') return scaleResult(tool.task);
   if (tool.kind === 'gerade') return lineResult(tool.task);
-  if (tool.kind === 'parabel') return parabolaResult(tool.task);
+  if (tool.kind === 'parabel' || tool.kind === 'betrag' || tool.kind === 'wurzel') return parabolaResult(tool.task);
   if (tool.kind === 'kasse') return cashierResult(tool.task);
   if (tool.kind === 'kacheln') return tileResult(tool.task);
   if (tool.kind === 'umformen') return rewriteResult(tool.task);

@@ -246,7 +246,7 @@ function QuestionCard({
           </p>
         ))}
       {question && view.typed ? (
-        <AnswerInput key={question.text} disabled={!canAnswer} onSubmit={(text) => onMove({ type: 'typed', text })} signs={question.signs} tool={question.tool} form={question.form} giveUp />
+        <AnswerInput key={question.text} disabled={!canAnswer} onSubmit={(text) => onMove({ type: 'typed', text })} signs={question.signs} tool={question.tool} form={question.form} hint={question.hint} giveUp />
       ) : question ? (
         <div className="wr-answers">
           {question.options.map((option, i) => {

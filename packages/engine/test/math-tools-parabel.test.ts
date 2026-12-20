@@ -40,3 +40,35 @@ describe('Werkzeug parabel (#1902)', () => {
     expect(parabolaHint(t, [{ x: 0, y: 0 }, { x: 1, y: 1 }])).toMatch(/Gib die Antwort ab/);
   });
 });
+
+describe('Werkzeuge betrag und wurzel (#1902)', () => {
+  it('lesen den Aufruf und liefern a', () => {
+    expect(parseAnswerTool('betrag(-2; 1; 3)')).toEqual({ kind: 'betrag', task: { a: -2, d: 1, e: 3, shape: 'betrag' } });
+    expect(answerToolResult(parseAnswerTool('wurzel(2; -1; 0)')!)).toBe('2');
+  });
+  it('schreiben die Gleichung lesbar', () => {
+    expect(parabolaEquation(mk('betrag(-1; 1; 2)'))).toBe('y = −|x − 1| + 2');
+    expect(parabolaEquation(mk('betrag(2; 0; 0)'))).toBe('y = 2|x|');
+    expect(parabolaEquation(mk('wurzel(2; -1; 0)'))).toBe('y = 2√(x + 1)');
+    expect(parabolaEquation(mk('wurzel(1; 0; -2)'))).toBe('y = √x − 2');
+  });
+  it('Gitterpunkte: Betrag auf beiden Seiten, Wurzel nur rechts und ganzzahlig', () => {
+    expect(parabolaPoints(mk('betrag(1; 0; 0)')).map((p) => [p.x, p.y])).toEqual([[-5, 5], [-4, 4], [-3, 3], [-2, 2], [-1, 1], [1, 1], [2, 2], [3, 3], [4, 4], [5, 5]]);
+    expect(parabolaPoints(mk('wurzel(1; 0; 0)')).map((p) => [p.x, p.y])).toEqual([[1, 1], [4, 2]]);
+  });
+  it('lehnen Aufgaben ohne Gitterpunkt ab', () => {
+    expect(answerToolError('wurzel(3; 4; 4)')).toMatch(/kein Punkt/);
+    expect(answerToolError('betrag(0; 0; 0)')).toMatch(/nicht 0/);
+  });
+  it('geben a ab, wenn Spitze und Punkt stimmen, sonst die gezeichnete Kurve', () => {
+    const b = mk('betrag(2; 1; 0)');
+    expect(parabolaSubmitText(b, { x: 1, y: 0 }, { x: -1, y: 4 })).toBe('2');
+    expect(parabolaSubmitText(b, { x: 1, y: 0 }, { x: 2, y: 3 })).toBe('y = 3|x − 1|');
+    const w = mk('wurzel(2; 0; 0)');
+    expect(parabolaSubmitText(w, { x: 0, y: 0 }, { x: 4, y: 4 })).toBe('2');
+    expect(parabolaSubmitText(w, { x: 0, y: 0 }, { x: 4, y: 6 })).toBe('y = 3√x');
+    expect(parabolaSubmitText(w, { x: 0, y: 0 }, { x: -1, y: 1 })).toMatch(/links vom Anfangspunkt/);
+    expect(parabolaHint(w, [])).toMatch(/Anfangspunkt A der Wurzelfunktion/);
+  });
+});
+

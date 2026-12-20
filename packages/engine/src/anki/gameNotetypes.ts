@@ -1138,11 +1138,11 @@ export const BUB_TASK_NOTETYPE_ID = 1_600_000_002_011;
 export const BUB_TASK_NOTETYPE_NAME = 'Brett & Blatt: Aufgabenvorlage';
 /**
  * „Bild“ und „Beispiel-Bild“ (#1190) stehen hinten, damit ältere Notizen mit elf Feldern gültig bleiben; „Werkzeug“ (#1775) steht ganz
- * hinten. Es ist ein *optionales* Endfeld (`BUB_TASK_OPTIONAL_TAIL`): Inhaltsdateien dürfen die Spalte weglassen.
+ * hinten, danach „Hinweis“ (Hinweisstufe 2, #1902). Beide sind *optionale* Endfelder (`BUB_TASK_OPTIONAL_TAIL`): Inhaltsdateien dürfen die Spalten weglassen.
  */
-export const BUB_TASK_FIELDS = ['Vorlage', 'Variablen', 'Lösung', 'Format', 'Bedingungen', 'Fehler', 'Erklärung', 'Stufe', 'Thema', 'Beispiel', 'Beispiel-Lösung', 'Bild', 'Beispiel-Bild', 'Werkzeug'] as const;
+export const BUB_TASK_FIELDS = ['Vorlage', 'Variablen', 'Lösung', 'Format', 'Bedingungen', 'Fehler', 'Erklärung', 'Stufe', 'Thema', 'Beispiel', 'Beispiel-Lösung', 'Bild', 'Beispiel-Bild', 'Werkzeug', 'Hinweis'] as const;
 /** So viele Felder am Ende der Aufgabenvorlage dürfen in Inhaltsdateien fehlen (sie sind dann leer; geschrieben werden sie nur, wenn eine Notiz sie füllt). */
-export const BUB_TASK_OPTIONAL_TAIL = 1;
+export const BUB_TASK_OPTIONAL_TAIL = 2;
 
 /**
  * Formel (#1858, Physik-Lernpakete): eine Formel mit ihren Größen, Einheiten und Gültigkeit. Aus einer Notiz leitet die Lernschicht
