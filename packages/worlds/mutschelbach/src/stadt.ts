@@ -142,8 +142,22 @@ export function baueHaeuser(b: Bau, sperren: readonly Sperre[], seedText: string
             const d = (3 + Math.floor(hash2(seed + 2, Math.round(cx), Math.round(cz)) * 2)) * CELL;
             const etagen = 1 + Math.floor(hash2(seed + 3, Math.round(cx), Math.round(cz)) * 2);
             const h = etagen * 3 + 0.6;
-            b.put(TOWN, 'wall-block', [cx, 0, cz], 0, [w, h, d], true);
-            satteldach(b, TOWN, 'roof-high', cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2, h, 2.4);
+            // Abwechslung: Holzhaus oder verputztes Haus, Dachhöhe, Anbau an der straßenabgewandten Seite.
+            const holz = hash2(seed + 5, Math.round(cx), Math.round(cz)) < 0.4;
+            const dachH = 1.9 + hash2(seed + 6, Math.round(cx), Math.round(cz)) * 1.4;
+            b.put(TOWN, holz ? 'wall-wood-block' : 'wall-block', [cx, 0, cz], 0, [w, h, d], true);
+            satteldach(b, TOWN, 'roof-high', cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2, h, dachH);
+            const zuXr = Math.abs(cx) < Math.abs(cz);
+            if (w <= 3 * CELL + 0.01 && hash2(seed + 7, Math.round(cx), Math.round(cz)) < 0.55) {
+              // Anbau (niedriger Schuppen) auf der Seite weg von der Straße, wenn die Fläche reicht.
+              const dir = zuXr ? (cx > 0 ? 1 : -1) : cz > 0 ? 1 : -1;
+              const ax = zuXr ? cx + dir * (w / 2 + CELL * 0.5) : cx;
+              const az = zuXr ? cz : cz + dir * (d / 2 + CELL * 0.5);
+              const aw = zuXr ? CELL : Math.min(w, 2 * CELL);
+              const ad = zuXr ? Math.min(d, 2 * CELL) : CELL;
+              b.put(TOWN, holz ? 'wall-block' : 'wall-wood-block', [ax, 0, az], 0, [aw, 3.0, ad], true);
+              satteldach(b, TOWN, 'roof-high', ax - aw / 2, az - ad / 2, ax + aw / 2, az + ad / 2, 3.0, 1.6);
+            }
             if (hash2(seed + 4, Math.round(cx), Math.round(cz)) < 0.7) b.put(TOWN, 'chimney', [cx + w * 0.28, h + 0.7, cz - d * 0.18], 0, CELL * 0.9);
             // Tür zur nächsten Hauptstraße hin, sonst Fenster mit Läden; im Obergeschoss nur Fenster.
             const zuX = Math.abs(cx) < Math.abs(cz);
@@ -158,7 +172,7 @@ export function baueHaeuser(b: Bau, sperren: readonly Sperre[], seedText: string
                 const m = mitte - laenge / 2 + ((k + 0.5) * laenge) / n;
                 for (let e = 0; e < etagen; e += 1) {
                   const tuer = seite === tuerSeite && e === 0 && k === Math.floor(n / 2);
-                  platte(b, tuer ? 'wall-wood-doorway-round' : 'wall-wood-window-shutters', seite, edge, m, laenge / n, e * 3, 3);
+                  platte(b, tuer ? (holz ? 'wall-wood-doorway-round' : 'wall-doorway-round') : holz ? 'wall-wood-window-shutters' : 'wall-window-shutters', seite, edge, m, laenge / n, e * 3, 3);
                 }
               }
             }
