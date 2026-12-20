@@ -157,8 +157,18 @@ jobs:
       fail-fast: false
       matrix:
         teil: ${{ fromJSON(needs.umfang.outputs.test_teile) }}
+    env:
+      KENNEY_DIR: ${{ github.workspace }}/kenney-repo
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Kenney-Modelle (CC0) liegen im öffentlichen Repo brett-und-blatt-kenney (#1851); kein Schlüssel nötig.
+      - name: Kenney-Modelle holen
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ichthys2k/brett-und-blatt-kenney
+          path: kenney-repo
+          persist-credentials: false
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
@@ -200,6 +210,7 @@ jobs:
     if: needs.umfang.outputs.ueberspringen != 'true'
     runs-on: ubuntu-latest
     env:
+      KENNEY_DIR: ${{ github.workspace }}/kenney-repo
       # Klänge liegen im privaten Repo brett-und-blatt-klaenge (ElevenLabs-Lizenz).
       # Ohne das Secret KLAENGE_DEPLOY_KEY (z. B. bei PRs aus Forks) wird die App stumm gebaut.
       HAS_KLAENGE: ${{ secrets.KLAENGE_DEPLOY_KEY != '' }}
@@ -208,6 +219,14 @@ jobs:
         with:
           # Für die Bildschirmfotos: Sie vergleichen mit dem Stand des letzten Laufs (#723).
           fetch-depth: 0
+
+      # Kenney-Modelle (CC0) liegen im öffentlichen Repo brett-und-blatt-kenney (#1851); kein Schlüssel nötig.
+      - name: Kenney-Modelle holen
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ichthys2k/brett-und-blatt-kenney
+          path: kenney-repo
+          persist-credentials: false
 
       - name: Klänge aus dem privaten Repo holen
         if: env.HAS_KLAENGE == 'true'
@@ -329,8 +348,18 @@ jobs:
       fail-fast: false
       matrix:
         teil: ${{ fromJSON(needs.umfang.outputs.rauchtest_teile) }}
+    env:
+      KENNEY_DIR: ${{ github.workspace }}/kenney-repo
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Kenney-Modelle (CC0) liegen im öffentlichen Repo brett-und-blatt-kenney (#1851); kein Schlüssel nötig.
+      - name: Kenney-Modelle holen
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ichthys2k/brett-und-blatt-kenney
+          path: kenney-repo
+          persist-credentials: false
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
@@ -372,8 +401,18 @@ jobs:
       fail-fast: false
       matrix:
         probe: [Menü, Partie]
+    env:
+      KENNEY_DIR: ${{ github.workspace }}/kenney-repo
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Kenney-Modelle (CC0) liegen im öffentlichen Repo brett-und-blatt-kenney (#1851); kein Schlüssel nötig.
+      - name: Kenney-Modelle holen
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ichthys2k/brett-und-blatt-kenney
+          path: kenney-repo
+          persist-credentials: false
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
