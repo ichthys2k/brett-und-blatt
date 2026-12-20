@@ -11,6 +11,7 @@ import { clearReturnSpot, onBackToSpawn, peekReturnSpot, requestBackToSpawn, sav
 import { bubbleBlocksPush, bubbleDistance, bubbleOpacity, getBubblePref, inBubble, subscribeBubblePref } from '../schutzblase';
 import { KLOETZCHEN_VARIANT, lobbyBuildEnabled, nearestSiteIndex, startFromSearch, type KloetzchenDecor, type KloetzchenVariant } from '../variante';
 import { DEKOR_SWITCH_KEY, dekorEnabled } from '../dekor';
+import { GelaendeDekor, KLOTZ_STIL_SWITCH_KEY, klotzStilEnabled } from '../kenneyStil';
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import { useVollbildMaus, vollbildMausEnabled } from './vollbildMaus';
 import { katalogEnabled, vorlagenWahl } from './vorlagenWahl';
@@ -504,6 +505,8 @@ export interface KloetzchenStageProps {
   doc: KloetzchenDocument;
   /** Dekorschicht (K4 #1851): Kenney-Modelle über der Voxel-Welt, Blöcke darunter unsichtbar; `null` = reine Voxel-Optik. */
   decor?: KloetzchenDecor | null;
+  /** Kenney-Stil für das erzeugte Gelände (K6 #1851): Bäume und Zierdekor als Modelle, die Voxel bleiben darunter (Standard aus). */
+  kenneyStil?: boolean;
   /** Gemeinsame Kiste im Raum (H4 #1807); die Bühne verbindet sie mit dem Welt-Transport. */
   kiste?: KisteNet | null;
   /** Kisten als Blöcke (3.C, #1843): Netz im Raum, Inhaltsabfrage und Öffnen des Fensters; die Bühne verbindet das Netz mit dem Transport. */
@@ -1861,7 +1864,8 @@ function readSwitchValue(key: string, on: (loc: { search: string; hash: string }
 
 export function KloetzchenStage({
   doc,
-  decor = null,
+  decor: decorProp = null,
+  kenneyStil = false,
   kiste = null,
   kisten = null,
   docRef,
@@ -2181,7 +2185,34 @@ export function KloetzchenStage({
   /** Wasser-Neuberechnungen, über Bilder verteilt (höchstens 2000 Zellen je Bild). */
   const fluidQueueRef = useRef(new FluidUpdateQueue());
   /** Unsichtbare, feste Blöcke unter der Dekorschicht (K4 #1851); gehen mit jedem Mesh-Auftrag an den Worker. */
-  const hideRef = useRef<readonly VoxelHideBox[]>(decor?.hide ?? NO_HIDE_BOXES);
+  const hideRef = useRef<readonly VoxelHideBox[]>(decorProp?.hide ?? NO_HIDE_BOXES);
+  // Kenney-Stil des Geländes (K6 #1851): Bäume und Zierdekor aus dem Generator; die Kästen der Bäume kommen je Chunk beim Vernetzen.
+  const gelaende = useMemo(
+    () =>
+      kenneyStil
+        ? new GelaendeDekor(doc.seed, genOfDoc(doc), streaming ? STREAMING_VOXEL_WORLD_BOUNDS : DEFAULT_VOXEL_WORLD_BOUNDS, doc.deltas)
+        : null,
+    // Die Änderungen des Dokuments kennt `gelaende` über `noteChanges`; nur Seed, Version und Modus bauen es neu.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [kenneyStil, doc.seed, doc.gen, streaming],
+  );
+  const gelaendeRef = useRef<GelaendeDekor | null>(gelaende);
+  gelaendeRef.current = gelaende;
+  /** Mitte und Sichtweite (Chunks) des Streamings, damit die Modelle genau die gezeichneten Spalten abdecken. */
+  const [gelaendeMitte, setGelaendeMitte] = useState<{ cx: number; cz: number; r: number } | null>(null);
+  /** Zählt Änderungen am Dekor (ein Stück ist gefallen), damit die Platzierungen neu berechnet werden. */
+  const [gelaendeRev, setGelaendeRev] = useState(0);
+  const gelaendeDecor = useMemo<KloetzchenDecor | null>(() => {
+    if (!gelaende || !gelaende.available) return null;
+    const b = streaming ? null : DEFAULT_VOXEL_WORLD_BOUNDS;
+    if (!b && !gelaendeMitte) return null;
+    const [x0, z0, x1, z1] = b
+      ? [b.minCx, b.minCz, b.maxCx, b.maxCz]
+      : [gelaendeMitte!.cx - gelaendeMitte!.r, gelaendeMitte!.cz - gelaendeMitte!.r, gelaendeMitte!.cx + gelaendeMitte!.r, gelaendeMitte!.cz + gelaendeMitte!.r];
+    return { placements: gelaende.placementsIn(x0, z0, x1, z1), hide: NO_HIDE_BOXES, cellSize: 32 };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gelaende, gelaendeMitte, gelaendeRev, streaming]);
+  const decor = decorProp ?? gelaendeDecor;
   const meshChunkList = useCallback((coords: readonly ChunkCoord[], checkOnly = false) => {
     const pool = poolRef.current;
     const grid = gridRef.current;
@@ -2234,7 +2265,10 @@ export function KloetzchenStage({
             light: voxelLight,
             fluid: voxelWater,
             ...(fluidFrom !== undefined ? { fluidFrom } : {}),
-            ...(hideRef.current.length > 0 ? { hide: hideBoxesNear(hideRef.current, coord) } : {}),
+            ...(() => {
+              const hide = [...(hideRef.current.length > 0 ? hideBoxesNear(hideRef.current, coord) : []), ...(gelaendeRef.current?.hideNear(coord) ?? [])];
+              return hide.length > 0 ? { hide } : {};
+            })(),
           },
           ...(checkOnly && voxelLight && knownLight !== undefined ? { unlessLightHash: knownLight } : {}),
           ...(checkOnly && voxelWater ? { unlessFluidHash: knownFluid ?? 0 } : {}),
@@ -2242,8 +2276,15 @@ export function KloetzchenStage({
       );
     }
   }, [needsRegion, voxelLight, voxelWater]);
+  // Schalter „Kenney-Stil“ (K6 #1851): ein- oder ausgeschaltet → alle gezeichneten Chunks neu bauen.
+  const gelaendeGesehen = useRef(gelaende);
+  useEffect(() => {
+    if (gelaendeGesehen.current === gelaende) return;
+    gelaendeGesehen.current = gelaende;
+    meshChunkList(Object.values(chunkMeshes).map((m) => m.coord));
+  }, [gelaende, meshChunkList, chunkMeshes]);
   // Schalter „Kenney-Optik“ (K4 #1851): andere Kästen → alle gezeichneten Chunks neu bauen.
-  const decorHide = decor?.hide ?? NO_HIDE_BOXES;
+  const decorHide = decorProp?.hide ?? NO_HIDE_BOXES;
   useEffect(() => {
     if (hideRef.current === decorHide) return;
     hideRef.current = decorHide;
@@ -2257,7 +2298,13 @@ export function KloetzchenStage({
    */
   const meshAfterDeltas = useCallback(
     (dirty: readonly ChunkCoord[], deltas: readonly VoxelDeltaTuple[]) => {
-      meshChunkList(dirty);
+      // Was die Spielerin anfasst, zeigt sich wieder in Klötzchen: gefallene Stücke des Kenney-Stils neu vernetzen.
+      const fallen = gelaendeRef.current?.noteDeltas(deltas) ?? [];
+      if (fallen.length > 0) {
+        const have = new Set(dirty.map((c) => chunkKey(c)));
+        meshChunkList([...dirty, ...fallen.filter((c) => !have.has(chunkKey(c)))]);
+        setGelaendeRev((r) => r + 1);
+      } else meshChunkList(dirty);
       if (deltas.length === 0) return;
       const grid = gridRef.current;
       const done = new Set(dirty.map((c) => chunkKey(c)));
@@ -2291,6 +2338,10 @@ export function KloetzchenStage({
 
   const rebuildFromDoc = useCallback(
     (nextDoc: KloetzchenDocument) => {
+      if (gelaendeRef.current) {
+        gelaendeRef.current.reset(nextDoc.deltas);
+        setGelaendeRev((r) => r + 1);
+      }
       if (streaming) {
         gridRef.current = new VoxelWorldGrid(nextDoc.seed, STREAMING_VOXEL_WORLD_BOUNDS, nextDoc.deltas, {
           streaming: true,
@@ -2326,6 +2377,7 @@ export function KloetzchenStage({
       if (cx !== st.cx || cz !== st.cz) {
         st.cx = cx;
         st.cz = cz;
+        if (gelaendeRef.current) setGelaendeMitte({ cx, cz, r: viewRadiusRef.current });
         st.queue = streamWanted(cx, cz, viewRadiusRef.current).filter((c) => !st.meshed.has(chunkKey(c)));
         const removed = grid.evict((c) => streamKeeps(c, cx, cz, viewRadiusRef.current));
         if (removed.length > 0) {
@@ -3934,6 +3986,16 @@ export function KloetzchenWorldView({
     }
   }, []);
   const decor = useMemo(() => (dekorOn && variant.decor ? variant.decor() : null), [dekorOn, variant]);
+  // Kenney-Stil des erzeugten Geländes (K6 #1851): Standard aus (Voxel-Look), `?kenneyklotz=1` bzw. gespeichert, im Weltmenü umschaltbar.
+  const [klotzOn, setKlotzOnState] = useState(() => readStoredSwitch(KLOTZ_STIL_SWITCH_KEY, klotzStilEnabled));
+  const setKlotzOn = useCallback((on: boolean) => {
+    setKlotzOnState(on);
+    try {
+      window.localStorage.setItem(KLOTZ_STIL_SWITCH_KEY, on ? '1' : '0');
+    } catch {
+      // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
+    }
+  }, []);
   // Schritte und Weltklänge (3.H, #1851): Standard an; `?weltklaenge=0` bzw. gespeichert, in den Welt-Einstellungen umschaltbar.
   const [weltklaengeOn, setWeltklaengeOnState] = useState(() => readStoredSwitch(WELTKLAENGE_SWITCH_KEY, weltklaengeEnabled));
   const setWeltklaengeOn = useCallback((on: boolean) => {
@@ -5457,6 +5519,9 @@ export function KloetzchenWorldView({
     ...(variant.decor
       ? [{ id: 'kenney-optik', label: 'Kenney-Optik', hint: 'Häuser, Mauer, Stände und Bäume als runde Modelle. Aus (Standard): alles in Klötzchen wie bisher.', checked: dekorOn, onToggle: setDekorOn, attrs: { 'data-action': 'kenney-optik' } }]
       : []),
+    ...(variant.kenneyGelaende
+      ? [{ id: 'kenney-stil', label: 'Kenney-Stil', hint: 'Bäume, Blumen, Pilze und Felsen im Gelände als runde Modelle. Boden, Bauen und Abbauen bleiben Klötzchen; was du anfasst, wird wieder zum Klötzchen. Aus (Standard): alles in Klötzchen.', checked: klotzOn, onToggle: setKlotzOn, attrs: { 'data-action': 'kenney-stil' } }]
+      : []),
     ...vrLocomotionToggles(vrLoco, setVrLoco),
     ...(voxelLightOn || dayNight
       ? [{ id: 'nacht-heller', label: 'Nacht heller', hint: 'Höhlen und Nächte werden nie ganz dunkel; so wird es noch etwas heller.', checked: nightBrighter, onToggle: setNightBrighter }]
@@ -5501,6 +5566,7 @@ export function KloetzchenWorldView({
         <KloetzchenStage
           doc={doc}
           decor={decor}
+          kenneyStil={klotzOn && !!variant.kenneyGelaende}
           docRef={docRef}
           playerFigure={playerFigure}
           cameraMode={cameraMode}

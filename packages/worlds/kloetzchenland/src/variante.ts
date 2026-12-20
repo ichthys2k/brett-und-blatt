@@ -66,6 +66,8 @@ export interface KloetzchenVariant {
   mapRadius?: number;
   /** Dekorschicht (K4 #1851): wird erst beim Betreten berechnet; `null`/fehlend = reine Voxel-Optik. */
   decor?: () => KloetzchenDecor;
+  /** Zuschaltbarer Kenney-Stil für das erzeugte Gelände (K6 #1851, `kenneyStil.ts`); nur für Welten mit Zufallsgelände. */
+  kenneyGelaende?: boolean;
 }
 
 export const KLOETZCHEN_VARIANT: KloetzchenVariant = {
@@ -84,6 +86,7 @@ export const KLOETZCHEN_VARIANT: KloetzchenVariant = {
   tables: DORF_TISCHE,
   places: KLOETZCHEN_ORTE,
   mapRadius: 40,
+  kenneyGelaende: true,
   resetTitle: 'Klötzchenland zurücksetzen?',
   resetText: 'Dadurch werden alle gesetzten und abgebauten Blöcke auf die Startlandschaft zurückgesetzt.',
 };
