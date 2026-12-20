@@ -20,7 +20,7 @@ const bundlePath = path.join(root, 'scripts/vorleser/_speech.mjs');
 
 export const VOICE = 'vorleser-kind';
 /** Standard: alle Mathe-Stufen. */
-export const MATHE_STUFEN = ['gs1', 'gs2', 'gs3', 'gs4', 'sek5', 'sek6', 'sek7', 'gym5', 'gym6', 'gym7'];
+export const MATHE_STUFEN = ['gs1', 'gs2', 'gs3', 'gs4', 'sek5', 'sek6', 'sek7', 'gym5', 'gym6', 'gym7', 'sek8', 'sek9', 'sek10', 'gym11', 'kst'];
 /**
  * Weitere Lernstoffe über Mathe hinaus (#1508): Name der Gruppe → Dateien/Ordner unter `content/`.
  * Nicht dabei: `paare/englisch.txt` (englische Wörter, die deutsche Stimme läse sie falsch) und
