@@ -17,7 +17,7 @@ const base: InfoCardContext = {
   canBuild: true,
 };
 
-describe('Infokarte von Brezelbach 3D (G4 #1969)', () => {
+describe('Infokarte von Mutschelland 3D (G4 #1969)', () => {
   it('zeigt ohne Feld unter dem Zeiger keine Karte', () => {
     expect(villageInfoCard({ ...base, hover: null })).toBeNull();
   });

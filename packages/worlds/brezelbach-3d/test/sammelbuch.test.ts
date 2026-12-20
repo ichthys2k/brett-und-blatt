@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { BREZEL3D_CATALOG } from '../src/catalog';
 import { BAUWERK_ICONS, brezelSammelbuch } from '../src/sammelbuch';
 
-describe('Sammelbuch Brezelbach 3D', () => {
+describe('Sammelbuch Mutschelland 3D', () => {
   it('zeigt jedes Bauwerk des Katalogs genau einmal, nach Art geordnet', () => {
     const book = brezelSammelbuch({ steht: new Set(), gemerkt: new Set() });
     const ids = book.sections.flatMap((s) => s.entries.map((e) => e.id));

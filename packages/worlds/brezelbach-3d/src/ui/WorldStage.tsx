@@ -276,9 +276,9 @@ const BUILTIN_VILLAGE_TASKS: readonly { q: string; ok: string; wrong: [string, s
     wrong: ['40 Liter', '50 Liter', '70 Liter'],
   },
   {
-    q: 'Auf dem Marktplatz stehen 6 Stände mit je 9 Brezeln. Wie viele Brezeln sind es insgesamt?',
-    ok: '54 Brezeln',
-    wrong: ['48 Brezeln', '56 Brezeln', '63 Brezeln'],
+    q: 'Auf dem Marktplatz stehen 6 Stände mit je 9 Mutscheln. Wie viele Mutscheln sind es insgesamt?',
+    ok: '54 Mutscheln',
+    wrong: ['48 Mutscheln', '56 Mutscheln', '63 Mutscheln'],
   },
   {
     q: 'Welche Breite hat ein Dorfplatz von 4 Feldern, wenn jedes Feld \\(2\\text{ m}\\) misst?',
@@ -1755,7 +1755,7 @@ export function Brezel3dWorldView({
     }
     const confirmed = await askConfirm({
       title: 'Dorf zurücksetzen?',
-      text: 'Dadurch wird die Insel wieder auf das kleine Brezelbacher Startdorf gesetzt.',
+      text: 'Dadurch wird die Insel wieder auf das kleine Mutschelbacher Startdorf gesetzt.',
       action: 'Zurücksetzen',
     });
     if (!confirmed) return;
@@ -1894,7 +1894,7 @@ export function Brezel3dWorldView({
           const spec = buildingSpecById(typeId)!;
           const cost = effectiveBuildCost(spec, doc.mode, unlockedIds);
           const price = doc.mode === 'kreativ' || cost === 0 ? 'frei' : cost === 1 ? '1 Stern' : `${cost} Sterne`;
-          const note = [`${spec.gridSize[0]}×${spec.gridSize[1]} Felder`, price, unlockedIds.has(spec.id) ? 'aus Brezelbach' : null].filter(Boolean).join(', ');
+          const note = [`${spec.gridSize[0]}×${spec.gridSize[1]} Felder`, price, unlockedIds.has(spec.id) ? 'aus Mutschelland' : null].filter(Boolean).join(', ');
           return { action, label: spec.name, icon: def.icon, note, pressed: selectedAction === action, data: { 'build-type': spec.id } };
         }
         const note = action === 'drehen' ? `jetzt ${buildRot * 90}°` : action === 'kamera' ? `jetzt ${CAMERA_LABELS[cameraMode]}` : undefined;
@@ -2155,7 +2155,7 @@ export function Brezel3dWorldView({
                 <RunTrack
                   phase={laufStatus === 'finished' ? 'finished' : laufStatus === 'running' ? 'running' : 'ready'}
                   timeMs={laufStatus === 'arming' || laufStatus === 'ready' ? null : lauf.ms}
-                  label="Brezel-Lieferlauf"
+                  label="Mutschel-Lieferlauf"
                   progress={{ done: Math.max(0, lauf.reached), total: lauf.total, noun: 'Haltepunkte' }}
                   bestMs={lauf.bestMs}
                   note={laufStatus === 'arming' ? 'Zum Start …' : lauf.respawns > 0 ? `${lauf.respawns}× zurück` : lauf.goalBlocked ? 'Erst alle Haltepunkte' : null}
@@ -2196,7 +2196,7 @@ export function Brezel3dWorldView({
           )}
           {mapOpen && (
             <MinimapWindow
-              title="Karte: Brezelbach 3D"
+              title="Karte: Mutschelland 3D"
               hint="Das Dreieck bist du; Rauten sind Bauwerke, Quadrate die Haltepunkte des Lieferlaufs."
               points={mapPoints}
               bounds={MAP_BOUNDS}

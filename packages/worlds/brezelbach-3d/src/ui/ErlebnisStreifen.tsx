@@ -438,7 +438,7 @@ export function useLieferlauf(teleportRef: RefObject<Vec3 | null>, hooks?: World
   const handleSensorEvent = useCallback((event: WorldSensorEvent) => {
     const c = ctl.current;
     if (event.kind === 'goal' && !c.run && !c.pending) {
-      c.notice = 'Aussicht über Brezelbach! Der Lieferlauf endet hier.';
+      c.notice = 'Aussicht über Mutschelland! Der Lieferlauf endet hier.';
       c.noticeUntil = Date.now() + 3500;
     }
   }, []);

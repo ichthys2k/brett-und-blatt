@@ -12,7 +12,7 @@ import { buildIslandTerrainBoxes } from '../src/village';
 
 const item = (typeId: string, gx: number, gz: number, rot: 0 | 1 | 2 | 3 = 0): PlacedBuilding => ({ id: `t-${typeId}-${gx}-${gz}-${rot}`, typeId, gx, gz, rot });
 
-describe('Kenney-Optik von Brezelbach 3D (K5 #1851)', () => {
+describe('Kenney-Optik von Mutschelland 3D (K5 #1851)', () => {
   it('ordnet jeder Katalogart ein Motiv zu und kennt keine fremden Arten', () => {
     for (const spec of BREZEL3D_CATALOG) expect(hasKenneyMotiv(spec.id), spec.id).toBe(true);
     const ids = new Set(BREZEL3D_CATALOG.map((s) => s.id));
