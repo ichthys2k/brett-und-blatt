@@ -32,13 +32,13 @@ const SURFACES: Record<'eiche' | 'filz' | 'ahorn' | 'nussbaum' | 'stein' | 'diel
   },
   ahorn: {
     map: new URL('../../texturen/ahorn-farbe.webp', import.meta.url).href,
-    normalMap: new URL('../../texturen/holz-normal.webp', import.meta.url).href,
+    normalMap: new URL('../../texturen/ahorn-normal.webp', import.meta.url).href,
     repeat: 1,
     relief: 0.5,
   },
   nussbaum: {
     map: new URL('../../texturen/nussbaum-farbe.webp', import.meta.url).href,
-    normalMap: new URL('../../texturen/holz-normal.webp', import.meta.url).href,
+    normalMap: new URL('../../texturen/nussbaum-normal.webp', import.meta.url).href,
     repeat: 1,
     relief: 0.5,
   },

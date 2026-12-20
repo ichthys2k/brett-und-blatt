@@ -721,11 +721,9 @@ Das gemeinsame Physik-Paket `packages/physik3d` (`apps/web` im 3D-Modus und `app
 
 Zum Aufbereiten der Modelle (nur Entwicklungswerkzeug, nicht ausgeliefert): [glTF Transform](https://gltf-transform.dev) 4.5.1 (`@gltf-transform/core`, `@gltf-transform/functions`, **MIT**, © Don McCurdy) und [meshoptimizer](https://github.com/zeux/meshoptimizer) 1.3.0 (**MIT**, © Arseny Kapoulkine); den Decoder liefert three.js selbst mit. Für die lokale 3D-Figuren-Pipeline (#1457, `docs/grafik/lokal-erzeugen-3d.md`) zusätzlich nur lokal am Desktop: [BiRefNet](https://github.com/ZhengPeng7/BiRefNet) (**MIT**, Freistellen), [TRELLIS.2](https://github.com/microsoft/TRELLIS) (**MIT**, © Microsoft, Bild → 3D-Modell) und [Blender](https://www.blender.org) (**GPL-3.0**, Aufbereitung und Drehteller-Kontaktbogen).
 
-## Selbst erzeugte Texturen des 3D-Tischs (CC0)
+## Selbst erzeugte Texturen des 3D-Tischs und der Würfel (CC BY-SA 4.0)
 
-`packages/tisch3d/src/texturen/` (Eichenplatte `eiche-*.webp`, Spielfilz `filz-*.webp`) hat Brett & Blatt (Cornelius Lipponer) mit MaterialCraft selbst erzeugt. Lizenz: **CC0 1.0** (Entscheidung 13.12.2026, #1549, #1550). Die Originale und `.mcraft`-Projekte liegen im privaten Grafik-Repo.
-
-Ebenso **CC0 1.0** und selbst mit MaterialCraft erzeugt (#1557–#1559, #1562): `ahorn-farbe.webp`, `nussbaum-farbe.webp`, `holz-normal.webp`, `stein-*.webp`, `tuch-*.webp`, `dielen-*.webp`, `putz-*.webp`, `pflaster-*.webp` und `karte-normal.webp` im selben Ordner sowie `packages/dice3d/src/texturen/{filz,leder}-*.webp`.
+Die Kacheltexturen in `packages/tisch3d/src/texturen/` (Eiche, Ahorn, Nussbaum, Dielen, Filz, Tuch, Stein, Putz, Pflaster) und `packages/dice3d/src/texturen/` (Filz, Leder) sind seit dem 19.12.2026 **KI-erzeugt**: Farbkarten mit „flux-2-klein-base-4b“ (Black Forest Labs, FLUX.2 [klein] 4B Base, Apache-2.0) und dem eigenen Stil-LoRA `bub-stil`, lokal mit ComfyUI auf Cornelius' Rechner; Auswahl der Varianten durch Cornelius Lipponer, nahtloses Überblenden der Kanten sowie Normal-, Rauheits- und Höhenkarten (aus der Helligkeit abgeleitet) durch Claude. Lizenz: **CC BY-SA 4.0** (Brett & Blatt); ob an KI-erzeugten Bildern ein Urheberrecht besteht, ist rechtlich nicht abschließend geklärt. Die Rohbilder liegen im privaten Grafik-Repo. Nur `karte-normal.webp` stammt noch aus der früheren Erzeugung mit MaterialCraft (**CC0 1.0**, #1562).
 
 ## VR-Modelle (Fremdmodelle CC0, eigene auch CC BY-SA 4.0)
 
@@ -748,11 +746,11 @@ Ebenso **CC0 1.0** und selbst mit MaterialCraft erzeugt (#1557–#1559, #1562): 
 - `figur-female-c.glb` – Mini Character female-c, Kenney (kenney.nl), https://kenney.nl/assets/mini-characters, CC0-1.0
 - `figur-female-b.glb` – Mini Character female-b, Kenney (kenney.nl), https://kenney.nl/assets/mini-characters, CC0-1.0
 - `figur-female-a.glb` – Mini Character female-a, Kenney (kenney.nl), https://kenney.nl/assets/mini-characters, CC0-1.0
-- `texturen/deckenbretter-*.webp` – Brown Planks 05, Rob Tuytel (Poly Haven), https://polyhaven.com/a/brown_planks_05, CC0-1.0
-- `texturen/balken-*.webp` – Dark Wood, Dario Barresi, Dimitrios Savva, Rico Cilliers (Poly Haven), https://polyhaven.com/a/dark_wood, CC0-1.0
-- `texturen/kaminstein-*.webp` – Medieval Blocks 03, Rob Tuytel (Poly Haven), https://polyhaven.com/a/medieval_blocks_03, CC0-1.0
-- `texturen/putz-*.webp` – Medieval Wall 01, Rob Tuytel (Poly Haven), https://polyhaven.com/a/medieval_wall_01, CC0-1.0
-- `texturen/dielen-*.webp` – Dark Wooden Planks, Amal Kumar (Poly Haven), https://polyhaven.com/a/dark_wooden_planks, CC0-1.0
+- `texturen/deckenbretter-*.webp` – Deckenbretter (KI-Kachel), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, eigen:grafik-roh/texturen-varianten/xr-deckenbretter/v3, CC BY-SA 4.0
+- `texturen/balken-*.webp` – Dunkler Balken (KI-Kachel), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, eigen:grafik-roh/texturen-varianten/xr-balken/v3, CC BY-SA 4.0
+- `texturen/kaminstein-*.webp` – Kaminstein (KI-Kachel), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, eigen:grafik-roh/texturen-varianten/xr-kaminstein/v4, CC BY-SA 4.0
+- `texturen/putz-*.webp` – Taverne-Putz (KI-Kachel), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, eigen:grafik-roh/texturen-varianten/xr-putz/v1, CC BY-SA 4.0
+- `texturen/dielen-*.webp` – Dunkle Dielen (KI-Kachel), Brett & Blatt (Cornelius Lipponer), FLUX.2 klein 4B Base + bub-stil, eigen:grafik-roh/texturen-varianten/xr-dielen/v3, CC BY-SA 4.0
 - `eimer.glb` – Wooden Bucket 01, James Ray Cock (Poly Haven), https://polyhaven.com/a/wooden_bucket_01, CC0-1.0
 - `bilderrahmen.glb` – Hanging Picture Frame 01, James Ray Cock (Poly Haven), https://polyhaven.com/a/hanging_picture_frame_01, CC0-1.0
 - `schale.glb` – Wooden Bowl 02, Kuutti Siitonen (Poly Haven), https://polyhaven.com/a/wooden_bowl_02, CC0-1.0
