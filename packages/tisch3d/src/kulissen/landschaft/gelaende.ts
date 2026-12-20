@@ -38,8 +38,8 @@ const smooth = (t: number): number => {
   return c * c * (3 - 2 * c);
 };
 
-/** Oberkante einer Zelle der Stufe n in u (Stufe 1 = Tischhöhe 0). */
-export const levelTop = (n: number): number => (n - 1) * 0.5;
+/** Oberkante einer Zelle der Stufe n in u (Stufe 0 = Tischhöhe, Flussbett −1). */
+export const levelTop = (n: number): number => n;
 
 /* ------------------------------------------------------------------------------------------------------------ */
 /* Raster                                                                                                          */
@@ -51,22 +51,22 @@ export interface Cell {
   /** Mitte der Zelle in u. */
   x: number;
   z: number;
-  /** Stufe in Halbstufen (0 = Flussbett, 1 = Ebene, bis 10). */
+  /** Stufe in ganzen Kacheln (−1 = Flussbett, 0 = Ebene, bis 6). */
   n: number;
 }
 
 /** Berge, Hügel und Kuppen: Mitte, Radius, Höhe in Halbstufen über der Ebene. */
 const BUMPS: ReadonlyArray<readonly [number, number, number, number]> = [
-  [0.5, -9.0, 5.2, 12],
-  [-5.4, -8.0, 4.2, 8],
-  [5.8, -7.8, 4.0, 9],
-  [-9.0, -4.4, 3.6, 6],
-  [9.4, -2.6, 3.6, 6],
-  [8.8, 3.2, 3.6, 4],
-  [8.6, 8.0, 3.0, 3],
-  [-9.4, 4.0, 3.0, 3],
-  [-3.6, 9.6, 2.8, 3],
-  [4.6, 9.6, 2.6, 2],
+  [0.5, -9.0, 5.4, 7],
+  [-5.4, -8.0, 4.4, 5],
+  [5.8, -7.8, 4.2, 5.5],
+  [-9.0, -4.4, 3.8, 3.5],
+  [9.4, -2.6, 3.8, 3.5],
+  [8.8, 3.2, 3.6, 2.5],
+  [8.6, 8.0, 3.0, 2],
+  [-9.4, 4.0, 3.0, 2],
+  [-3.6, 9.6, 2.8, 2],
+  [4.6, 9.6, 2.6, 1.5],
 ];
 
 const cellsOn = (pts: ReadonlyArray<readonly [number, number]>): Array<[number, number]> => {
@@ -127,6 +127,7 @@ export interface Terrain {
   bridge: { i: number; j: number; along: 'x' | 'z' } | null;
 }
 
+const DIRS0: ReadonlyArray<readonly [number, number]> = [[0, 1], [1, 0], [0, -1], [-1, 0]];
 const hasKey = (s: Set<string>, i: number, j: number): boolean => s.has(key(i, j));
 
 function buildTerrain(): Terrain {
@@ -148,7 +149,7 @@ function buildTerrain(): Terrain {
       }
       // sanfte Unruhe, damit die Hänge nicht wie Kegel aussehen
       const wobble = taper * (0.4 * Math.sin(x * 0.83 + 1.3) * Math.cos(z * 0.71) + 0.15 * Math.sin((x + z) * 1.7));
-      const n = Math.max(1, Math.min(12, 1 + Math.round(h * taper + (h > 0.3 ? wobble : 0))));
+      const n = Math.max(0, Math.min(7, Math.round(h * taper + (h > 0.3 ? 0.5 * wobble : 0))));
       const cell: Cell = { i, j, x, z, n };
       cells.push(cell);
       byKey.set(key(i, j), cell);
@@ -159,15 +160,30 @@ function buildTerrain(): Terrain {
   for (const c of cells) {
     const k = key(c.i, c.j);
     if (river.has(k)) {
-      c.n = 0;
+      c.n = -1;
       if (road.has(k)) bridgeCells.push(c);
-    } else if (road.has(k)) c.n = 1;
+    } else if (road.has(k)) c.n = 0;
   }
   for (const c of cells) {
     const k = key(c.i, c.j);
     if (river.has(k) || road.has(k)) continue;
     const nearRiver = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([a, b]) => hasKey(river, c.i + a!, c.j + b!));
-    if (nearRiver) c.n = Math.min(c.n, 2);
+    if (nearRiver) c.n = Math.min(c.n, 0);
+  }
+  // Höhenunterschied zwischen Nachbarn höchstens eine Kachel, damit Hänge aus Klippenteilen passen.
+  for (let pass = 0; pass < 40; pass += 1) {
+    let changed = false;
+    for (const c of cells) {
+      if (river.has(key(c.i, c.j)) || road.has(key(c.i, c.j))) continue;
+      for (const [di, dj] of DIRS0) {
+        const nb = byKey.get(key(c.i + di, c.j + dj));
+        if (nb && c.n > nb.n + 1) {
+          c.n = nb.n + 1;
+          changed = true;
+        }
+      }
+    }
+    if (!changed) break;
   }
   let bridge: Terrain['bridge'] = null;
   const bc = bridgeCells[0];
@@ -230,20 +246,36 @@ const TILE_NAMES = {
 /* Platzierungen                                                                                                    */
 /* ------------------------------------------------------------------------------------------------------------ */
 
-/** Block-Schichten des Geländes. */
+/** Gelände aus Klippenteilen des Nature Kits: Blöcke als Sockel, Stufen und Ecken als Hänge (ohne Blockkanten). */
 function blocks(): KenneyPlacement[] {
   const out: KenneyPlacement[] = [];
   for (const c of TERRAIN.cells) {
-    if (c.n < 1) continue;
+    const k = key(c.i, c.j);
+    const onWay0 = TERRAIN.river.has(k) || TERRAIN.road.has(k);
+    const lowerDirs: number[] = [];
     let minNb = c.n;
-    for (const [di, dj] of DIRS) {
+    for (const [di, dj, ang] of DIRS) {
       const nb = TERRAIN.byKey.get(key(c.i + di, c.j + dj));
-      minNb = Math.min(minNb, nb ? nb.n : 0);
+      const h = nb ? nb.n : c.n - 1;
+      minNb = Math.min(minNb, h);
+      if (h < c.n) lowerDirs.push(ang);
     }
-    const lo = Math.max(1, minNb + 1);
-    for (let m = Math.min(lo, c.n); m <= c.n; m += 1) {
-      const y = (m - 2) * 0.5;
-      out.push({ kit: NATURE, model: m >= 5 ? 'cliff_blockHalf_stone' : 'cliff_blockHalf_rock', pos: [c.x, y, c.z] });
+    const stone = c.n >= 3;
+    const suffix = stone ? 'stone' : 'rock';
+    for (let b = Math.min(minNb, c.n - 2); b <= c.n - 2; b += 1) out.push({ kit: NATURE, model: `cliff_block_${suffix}`, pos: [c.x, b, c.z] });
+    if (c.n - 1 < minNb && c.n - 2 < minNb) {
+      // Sockel reicht bis zum tiefsten Nachbarn
+    }
+    const y = c.n - 1;
+    const L = new Set(lowerDirs);
+    if (onWay0 || L.size === 0 || L.size >= 3 || (L.size === 2 && lowerDirs[0]! % 180 === lowerDirs[1]! % 180)) {
+      out.push({ kit: NATURE, model: `cliff_block_${suffix}`, pos: [c.x, y, c.z] });
+    } else if (L.size === 1) {
+      out.push({ kit: NATURE, model: `cliff_steps_${suffix}`, pos: [c.x, y, c.z], rotY: rot(lowerDirs[0]! - 180) });
+    } else {
+      const [a1, a2] = [...L].sort((p, q) => p - q) as [number, number];
+      const first = a2 - a1 === 90 ? a1 : a2; // Paar (Winkel, Winkel+90)
+      out.push({ kit: NATURE, model: `cliff_stepsCorner_${suffix}`, pos: [c.x, y, c.z], rotY: rot(first - 90) });
     }
   }
   return out;
@@ -257,25 +289,25 @@ function rocks(): KenneyPlacement[] {
   const tall = ['rock_tallA', 'rock_tallB', 'rock_tallC', 'rock_tallD', 'rock_tallE', 'rock_tallF', 'rock_tallG', 'rock_tallH', 'rock_tallI', 'rock_tallJ'];
   const pick = (a: readonly string[]): string => a[Math.floor(rnd() * a.length)]!;
   for (const c of TERRAIN.cells) {
-    if (c.n < 4 || Math.hypot(c.x, c.z) < LAND_FREE + 0.3) continue;
+    if (c.n < 2 || Math.hypot(c.x, c.z) < LAND_FREE + 0.3) continue;
     const top = levelTop(c.n);
     let drop = 0;
     for (const [di, dj] of DIRS) {
       const nb = TERRAIN.byKey.get(key(c.i + di, c.j + dj));
-      drop = Math.max(drop, c.n - (nb ? nb.n : 1));
+      drop = Math.max(drop, c.n - (nb ? nb.n : 0));
     }
     const jx = (rnd() - 0.5) * 0.4;
     const jz = (rnd() - 0.5) * 0.4;
     const r = rnd();
-    if (c.n >= 9) {
+    if (c.n >= 5) {
       // Gipfelzone: dichte Felsnadeln
-      out.push({ kit: NATURE, model: pick(tall), pos: [c.x + jx, top - 0.1, c.z + jz], rotY: rot(rnd() * 360), scale: 1.5 + (c.n - 8) * 0.35 + rnd() * 0.5 });
+      out.push({ kit: NATURE, model: pick(tall), pos: [c.x + jx, top - 0.1, c.z + jz], rotY: rot(rnd() * 360), scale: 1.5 + (c.n - 4) * 0.4 + rnd() * 0.5 });
       if (r < 0.5) out.push({ kit: NATURE, model: pick(big), pos: [c.x - jx, top - 0.2, c.z - jz], rotY: rot(rnd() * 360), scale: 1.6 });
-    } else if (c.n >= 6) {
+    } else if (c.n >= 3) {
       // Bergflanke: große Brocken, an steilen Kanten häufiger und größer
-      if (drop >= 2 || r < 0.55) out.push({ kit: NATURE, model: pick(big), pos: [c.x + jx, top - 0.1, c.z + jz], rotY: rot(rnd() * 360), scale: 1.3 + rnd() * 0.7 });
-      if (drop >= 2 && r < 0.4) out.push({ kit: NATURE, model: pick(tall), pos: [c.x - jx, top - 0.1, c.z - jz], rotY: rot(rnd() * 360), scale: 1.1 + rnd() * 0.5 });
-    } else if (drop >= 2 || r < 0.3) {
+      if (drop >= 1 && r < 0.6) out.push({ kit: NATURE, model: pick(big), pos: [c.x + jx, top - 0.1, c.z + jz], rotY: rot(rnd() * 360), scale: 1.3 + rnd() * 0.7 });
+      if (drop >= 1 && r < 0.25) out.push({ kit: NATURE, model: pick(tall), pos: [c.x - jx, top - 0.1, c.z - jz], rotY: rot(rnd() * 360), scale: 1.1 + rnd() * 0.5 });
+    } else if (r < 0.25) {
       // Hügelhänge: kleinere Felsen
       out.push({ kit: NATURE, model: pick(big), pos: [c.x + jx, top - 0.05, c.z + jz], rotY: rot(rnd() * 360), scale: 0.8 + rnd() * 0.6 });
     }
@@ -290,15 +322,15 @@ function ways(): KenneyPlacement[] {
     const k = key(c.i, c.j);
     if (TERRAIN.river.has(k)) {
       const t = tileFor(armsOf(TERRAIN.river, c.i, c.j, true));
-      out.push({ kit: NATURE, model: TILE_NAMES.river[t.shape], pos: [c.x, levelTop(0) + 0.06, c.z], rotY: t.rotY });
+      out.push({ kit: NATURE, model: TILE_NAMES.river[t.shape], pos: [c.x, levelTop(-1) + 0.06, c.z], rotY: t.rotY });
     } else if (TERRAIN.road.has(k)) {
       const set = new Set([...TERRAIN.road]);
       const t = tileFor(armsOf(set, c.i, c.j, false));
-      out.push({ kit: NATURE, model: TILE_NAMES.road[t.shape], pos: [c.x, levelTop(1) + 0.06, c.z], rotY: t.rotY });
+      out.push({ kit: NATURE, model: TILE_NAMES.road[t.shape], pos: [c.x, levelTop(0) + 0.06, c.z], rotY: t.rotY });
     }
   }
   const b = TERRAIN.bridge;
-  if (b) out.push({ kit: NATURE, model: 'bridge_wood', pos: [b.i + 0.5, levelTop(1), b.j + 0.5], rotY: b.along === 'x' ? 90 : 0 });
+  if (b) out.push({ kit: NATURE, model: 'bridge_wood', pos: [b.i + 0.5, levelTop(0), b.j + 0.5], rotY: b.along === 'x' ? 90 : 0 });
   return out;
 }
 
@@ -322,28 +354,28 @@ function decor(): KenneyPlacement[] {
   ];
   for (const [i, j, crop] of fields) {
     const c = TERRAIN.byKey.get(key(i, j));
-    if (!c || c.n > 2 || onWay(c)) continue;
+    if (!c || c.n > 0 || onWay(c)) continue;
     taken.add(key(i, j));
     out.push({ kit: NATURE, model: 'crops_dirtDoubleRow', pos: [c.x, levelTop(c.n) + 0.005, c.z], rotY: 90 });
     for (const dz of [-0.22, 0.22]) out.push({ kit: NATURE, model: crop, pos: [c.x, levelTop(c.n) + 0.05, c.z + dz], scale: 0.55 });
   }
   for (const c of TERRAIN.cells) {
     const k = key(c.i, c.j);
-    if (taken.has(k) || free(c) || onWay(c) || c.n < 1) continue;
+    if (taken.has(k) || free(c) || onWay(c) ) continue;
     const top = levelTop(c.n);
     const r = rnd();
     const jx = (rnd() - 0.5) * 0.5;
     const jz = (rnd() - 0.5) * 0.5;
     const pos: [number, number, number] = [c.x + jx, top, c.z + jz];
     const s = 0.55 + rnd() * 0.3;
-    if (c.n >= 8) continue;
-    if (c.n >= 6) {
+    if (c.n >= 5) continue;
+    if (c.n >= 3) {
       if (r < 0.12) out.push({ kit: NATURE, model: pines[Math.floor(rnd() * pines.length)]!, pos, scale: s });
       else if (r < 0.2) out.push({ kit: NATURE, model: 'rock_smallA', pos, scale: 0.7 });
-    } else if (c.n >= 3) {
+    } else if (c.n >= 2) {
       if (r < 0.62) out.push({ kit: NATURE, model: pines[Math.floor(rnd() * pines.length)]!, pos, scale: s });
       else if (r < 0.72) out.push({ kit: NATURE, model: 'rock_tallH', pos, scale: 0.45 });
-    } else if (c.n === 2) {
+    } else if (c.n === 1) {
       if (r < 0.45) out.push({ kit: NATURE, model: rnd() < 0.5 ? oaks[Math.floor(rnd() * oaks.length)]! : pines[Math.floor(rnd() * pines.length)]!, pos, scale: s });
       else if (r < 0.58) out.push({ kit: NATURE, model: 'plant_bush', pos, scale: 0.7 });
     } else if (r < 0.14) out.push({ kit: NATURE, model: oaks[Math.floor(rnd() * oaks.length)]!, pos, scale: s });
@@ -369,11 +401,11 @@ function decor(): KenneyPlacement[] {
     const x = rr * Math.cos(a);
     const z = rr * Math.sin(a);
     const c = TERRAIN.byKey.get(key(Math.floor(x), Math.floor(z)));
-    if (c && c.n <= 2 && !onWay(c)) out.push({ kit: SUBURBAN, model: `building-type-${'cfk'[Math.floor(phi) % 3]}`, pos: [x, levelTop(c.n), z], rotY: rot(ry), scale: 0.42 });
+    if (c && c.n <= 1 && !onWay(c)) out.push({ kit: SUBURBAN, model: `building-type-${'cfk'[Math.floor(phi) % 3]}`, pos: [x, levelTop(c.n), z], rotY: rot(ry), scale: 0.42 });
   }
   out.push({ kit: NATURE, model: 'tent_detailedOpen', pos: [-7.3, 0, -3.4], rotY: 90, scale: 0.5 });
   out.push({ kit: NATURE, model: 'campfire_logs', pos: [-6.7, 0, -2.4], scale: 0.6 });
-  out.push({ kit: NATURE, model: 'canoe', pos: [-8.0, levelTop(0) + 0.02, -2.0], rotY: 0, scale: 0.55 });
+  out.push({ kit: NATURE, model: 'canoe', pos: [-8.0, levelTop(-1) + 0.02, -2.0], rotY: 0, scale: 0.55 });
   return out;
 }
 

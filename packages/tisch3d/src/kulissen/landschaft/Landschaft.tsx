@@ -49,16 +49,16 @@ export function Landschaft({ spec, footprint, worldScale = 1, yOffset = 0 }: Bac
         />
         <group scale={LAND_U}>
           {/* Tischplatte und Holzrahmen der Landschaft, in u */}
-          <mesh position={[0, -0.85, 0]} receiveShadow>
+          <mesh position={[0, -2.25, 0]} receiveShadow>
             <cylinderGeometry args={[LAND_PLATE + 1.1, LAND_PLATE + 1.1, 0.7, 64]} />
             <meshStandardMaterial color="#6b4a2e" roughness={0.85} />
           </mesh>
-          <mesh position={[0, -0.35, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
+          <mesh position={[0, -1.75, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
             <torusGeometry args={[LAND_PLATE + 0.55, 0.42, 12, 96]} />
             <meshStandardMaterial color="#7a5434" roughness={0.8} />
           </mesh>
           {/* Wasserfarbe unter den durchscheinenden Wasserkacheln des Flusses (Flussbett liegt bei y = −0,5 u) */}
-          <mesh position={[0, -0.47, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <mesh position={[0, -0.97, 0]} rotation={[-Math.PI / 2, 0, 0]}>
             <circleGeometry args={[LAND_PLATE - 0.2, 64]} />
             <meshStandardMaterial color="#3a9be0" roughness={0.3} />
           </mesh>
