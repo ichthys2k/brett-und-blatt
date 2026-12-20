@@ -11,6 +11,7 @@
  * Klopfergasse (Klopfer zwischen Geländern), Eis-Slalom und Rückwärtsband mit Hürden, Trampolin und fahrende
  * Plattformen über der Leere, Rampe mit Gegenwind-Deck samt Drehbalken, Dreh-Finale und Zielbogen.
  */
+import { roundAt as kitRoundAt, type RoundPlan } from '@brett-und-blatt/welt3d/light';
 import {
   ICE_FRICTION,
   type SurfaceProps,
@@ -91,20 +92,16 @@ export interface RoundInfo {
   raceMs: number;
 }
 
+/** Rundenplan im Runden-Rahmen (A1 #2108): eine Etappe; weitere Etappen kommen als weitere Einträge dazu. */
+export const RUMPEL_ROUND_PLAN: RoundPlan = {
+  stages: [{ id: 'lauf', label: 'Rumpelpfad', countdownMs: COUNTDOWN_MS, runMs: RACE_MS, resultsMs: RESULTS_MS }],
+};
+
 /** Rundenphase zur (Server-)Zeit; `originMs` verschiebt den Rundenbeginn (Einzelspiel: Zeitpunkt des Betretens). */
 export function roundAt(serverMs: number, originMs = 0): RoundInfo {
-  const t = Number.isFinite(serverMs) ? serverMs - originMs : 0;
-  const round = Math.floor(t / ROUND_MS);
-  const inRound = t - round * ROUND_MS;
-  if (inRound < COUNTDOWN_MS) {
-    return { round, phase: 'countdown', phaseMs: inRound, remainingMs: COUNTDOWN_MS - inRound, raceMs: 0 };
-  }
-  if (inRound < COUNTDOWN_MS + RACE_MS) {
-    const raceMs = inRound - COUNTDOWN_MS;
-    return { round, phase: 'race', phaseMs: raceMs, remainingMs: RACE_MS - raceMs, raceMs };
-  }
-  const phaseMs = inRound - COUNTDOWN_MS - RACE_MS;
-  return { round, phase: 'results', phaseMs, remainingMs: RESULTS_MS - phaseMs, raceMs: RACE_MS };
+  const k = kitRoundAt(RUMPEL_ROUND_PLAN, serverMs, originMs);
+  const phase: RoundPhase = k.phase === 'run' ? 'race' : k.phase === 'results' ? 'results' : 'countdown';
+  return { round: k.round, phase, phaseMs: k.phaseMs, remainingMs: k.remainingMs, raceMs: k.runMs };
 }
 
 /* ---- Startfläche: 64 Plätze ---- */
