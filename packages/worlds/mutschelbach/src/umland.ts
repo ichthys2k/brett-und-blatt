@@ -8,7 +8,7 @@ import { hash2, seedNumber, valueNoise } from './rng';
  */
 
 const HEX = 'hexagon-kit';
-const NATURE = 'nature-kit';
+const TOWN = 'fantasy-town-kit';
 
 /** Modellhöhe der Hexkacheln (aus dem Manifest, docs/spiele/mutschelbach-kenney-masse.md). */
 const MODELL_H: Record<string, number> = {
@@ -26,7 +26,7 @@ const UNTER = 2;
 /** Mittelpunkt des Achalm-Kegels (Südosten der Stadt) und Radius der Kachelringe. */
 export const ACHALM = { x: 470, z: 640, ringe: 3 } as const;
 /** Höhe der Achalm-Kuppe über dem Tal in Metern. */
-export const ACHALM_TOP = 90;
+export const ACHALM_TOP = 62;
 
 /** Linie der Echaz südlich der Stadt (von Osten nach Westen). */
 export const ECHAZ: readonly (readonly [number, number])[] = [
@@ -75,8 +75,8 @@ export function kachelAt(seed: number, x: number, z: number): { typ: Kachel; hoe
   if (ring < ACHALM.ringe + 1.2) return { typ: 'grass-hill', hoehe: 16, wald: true };
   // Albtrauf: steile Berge südlich der Kette, Hügel davor.
   const t = traufZ(x);
-  if (z > t + 30) return { typ: 'stone-mountain', hoehe: 80 + 60 * valueNoise(seed + 11, x, z, 140), wald: false };
-  if (z > t - 90) return { typ: 'grass-hill', hoehe: 22 + 20 * valueNoise(seed + 12, x, z, 100), wald: true };
+  if (z > t + 30) return { typ: 'stone-mountain', hoehe: 34 + 26 * valueNoise(seed + 11, x, z, 140), wald: false };
+  if (z > t - 90) return { typ: 'grass-hill', hoehe: 14 + 12 * valueNoise(seed + 12, x, z, 100), wald: true };
   const d = echazDistance(x, z);
   if (d < HEX_W * 0.55) {
     return Math.abs(x) < HEX_W * 0.6 ? { typ: 'bridge', hoehe: 0, wald: false } : { typ: 'water', hoehe: -0.5, wald: false };
@@ -121,17 +121,17 @@ export function buildUmland(seedText: string, radius = WELT_R): Umland {
       const sy = (top + UNTER) / h;
       teile.push({ kit: HEX, model: k.typ, pos: [x, -UNTER, z], scale: [HEX_W, sy, HEX_W], from: 'umland', solid: !flach });
       if (!flach) blocker.push({ x0: x - HEX_W / 2, z0: z - HEX_W / 2, x1: x + HEX_W / 2, z1: z + HEX_W / 2, from: k.typ });
-      if (k.wald && Math.hypot(x, z) < 760) {
+      if (k.wald && Math.hypot(x, z) < 520) {
         const n = k.typ === 'grass' ? 7 : 4;
         for (let i = 0; i < n; i += 1) {
           const bx = x + (hash2(seed + 1, col * 31 + i, row) - 0.5) * HEX_W * 0.8;
           const bz = z + (hash2(seed + 2, col, row * 31 + i) - 0.5) * HEX_W * 0.7;
           const y = flach ? 0 : top;
-          const pine = hash2(seed + 3, col + i, row) > 0.45;
-          const s = 5 + hash2(seed + 4, col, row + i) * 3;
+          const hoch = hash2(seed + 3, col + i, row) > 0.45;
+          const s = 2.6 + hash2(seed + 4, col, row + i) * 1.4;
           teile.push({
-            kit: NATURE,
-            model: pine ? 'tree_pineTallA' : 'tree_oak',
+            kit: TOWN,
+            model: hoch ? 'tree-high-round' : 'tree',
             pos: [bx, y, bz],
             rotY: ([0, 90, 180, 270] as const)[Math.floor(hash2(seed + 5, col + i, row - i) * 4)]!,
             scale: s,

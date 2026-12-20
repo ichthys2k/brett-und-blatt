@@ -86,7 +86,7 @@ export const CONSOLE_TABS: readonly ConsoleTabEntry[] = [
 ];
 
 /** Routen, die bewusst ohne Konsolen-Rahmen erscheinen: die Partie, Bildschirme für Fernseher und Beamer, Einbettungen, die Schauseiten. */
-export const ROUTES_WITHOUT_PLACE: readonly string[] = ['play', 'display', 'tournamentBeamer', 'tournamentEmbed', 'seriesEmbed', 'gallery', 'backdrops', 'playground', 'movementLab', 'obstacleRace', 'world', 'recordScanner', 'figures', 'demo', 'dorf'];
+export const ROUTES_WITHOUT_PLACE: readonly string[] = ['play', 'display', 'tournamentBeamer', 'tournamentEmbed', 'seriesEmbed', 'gallery', 'backdrops', 'playground', 'movementLab', 'obstacleRace', 'world', 'recordScanner', 'figures', 'demo', 'dorf', 'mutschelbachKenney'];
 
 /** Haupt- und Unterreiter einer Route; `null`, wenn die Route keinen Platz in der Navigation hat. */
 export function placeForRoute(routeName: string, variant?: string): { tab: ConsoleTab; sub: string | null } | null {

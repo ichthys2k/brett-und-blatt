@@ -513,6 +513,9 @@ importers:
       '@brett-und-blatt/hud':
         specifier: workspace:*
         version: link:../../packages/hud
+      '@brett-und-blatt/kenney3d':
+        specifier: workspace:*
+        version: link:../../packages/kenney3d
       '@brett-und-blatt/online':
         specifier: workspace:*
         version: link:../../packages/online
@@ -534,6 +537,9 @@ importers:
       '@brett-und-blatt/welt3d':
         specifier: workspace:*
         version: link:../../packages/welt3d
+      '@brett-und-blatt/world-mutschelbach':
+        specifier: workspace:*
+        version: link:../../packages/worlds/mutschelbach
       '@fontsource/almendra':
         specifier: 5.3.1
         version: 5.3.1

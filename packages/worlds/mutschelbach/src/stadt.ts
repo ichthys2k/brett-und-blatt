@@ -10,7 +10,7 @@ import { CELL, STADT_HALB, STADT_R, type Blocker, type WeltTeil } from './spec';
 
 const TOWN = 'fantasy-town-kit';
 const CASTLE = 'castle-kit';
-const NATURE = 'nature-kit';
+
 
 /** Reservierte Fläche in Metern (Wahrzeichen, Markt): Grundstücke weichen aus. */
 export interface Sperre {
@@ -147,7 +147,7 @@ export function baueHaeuser(b: Bau, sperren: readonly Sperre[], seedText: string
             satteldach(b, TOWN, 'roof-high', cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2, h, 2.4);
             count += 1;
           } else if (r < 0.92) {
-            b.put(NATURE, 'tree_oak', [cx, 0, cz], 0, 3.2, true);
+            b.put(TOWN, 'tree', [cx, 0, cz], 0, 3.2, true);
             b.put(TOWN, 'hedge-large', [cx - 2 * CELL, 0, cz], 0, CELL);
           }
         }
