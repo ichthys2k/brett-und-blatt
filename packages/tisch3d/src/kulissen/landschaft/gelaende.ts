@@ -16,7 +16,6 @@ export const LAND_FREE = 6.2;
 export const LAND_PLATE = 11;
 
 const NATURE = 'nature-kit';
-const PLATFORMER = 'platformer-kit';
 const TOWN = 'fantasy-town-kit';
 const CASTLE = 'castle-kit';
 const SUBURBAN = 'city-kit-suburban';
@@ -244,8 +243,41 @@ function blocks(): KenneyPlacement[] {
     const lo = Math.max(1, minNb + 1);
     for (let m = Math.min(lo, c.n); m <= c.n; m += 1) {
       const y = (m - 2) * 0.5;
-      if (m === c.n && c.n >= 10) out.push({ kit: PLATFORMER, model: 'block-snow-low', pos: [c.x, y, c.z], scale: [0.926, 1, 0.926] });
-      else out.push({ kit: NATURE, model: m >= 5 ? 'cliff_blockHalf_stone' : 'cliff_blockHalf_rock', pos: [c.x, y, c.z] });
+      out.push({ kit: NATURE, model: m >= 5 ? 'cliff_blockHalf_stone' : 'cliff_blockHalf_rock', pos: [c.x, y, c.z] });
+    }
+  }
+  return out;
+}
+
+/** Felsen aus dem Nature Kit: Gipfel mit hohen Felsnadeln, Flanken und Hänge mit großen Brocken (Höhe heißt hier Fels). */
+function rocks(): KenneyPlacement[] {
+  const out: KenneyPlacement[] = [];
+  const rnd = seeded(77);
+  const big = ['rock_largeA', 'rock_largeB', 'rock_largeC', 'rock_largeD', 'rock_largeE', 'rock_largeF'];
+  const tall = ['rock_tallA', 'rock_tallB', 'rock_tallC', 'rock_tallD', 'rock_tallE', 'rock_tallF', 'rock_tallG', 'rock_tallH', 'rock_tallI', 'rock_tallJ'];
+  const pick = (a: readonly string[]): string => a[Math.floor(rnd() * a.length)]!;
+  for (const c of TERRAIN.cells) {
+    if (c.n < 4 || Math.hypot(c.x, c.z) < LAND_FREE + 0.3) continue;
+    const top = levelTop(c.n);
+    let drop = 0;
+    for (const [di, dj] of DIRS) {
+      const nb = TERRAIN.byKey.get(key(c.i + di, c.j + dj));
+      drop = Math.max(drop, c.n - (nb ? nb.n : 1));
+    }
+    const jx = (rnd() - 0.5) * 0.4;
+    const jz = (rnd() - 0.5) * 0.4;
+    const r = rnd();
+    if (c.n >= 9) {
+      // Gipfelzone: dichte Felsnadeln
+      out.push({ kit: NATURE, model: pick(tall), pos: [c.x + jx, top - 0.1, c.z + jz], rotY: rot(rnd() * 360), scale: 1.5 + (c.n - 8) * 0.35 + rnd() * 0.5 });
+      if (r < 0.5) out.push({ kit: NATURE, model: pick(big), pos: [c.x - jx, top - 0.2, c.z - jz], rotY: rot(rnd() * 360), scale: 1.6 });
+    } else if (c.n >= 6) {
+      // Bergflanke: große Brocken, an steilen Kanten häufiger und größer
+      if (drop >= 2 || r < 0.55) out.push({ kit: NATURE, model: pick(big), pos: [c.x + jx, top - 0.1, c.z + jz], rotY: rot(rnd() * 360), scale: 1.3 + rnd() * 0.7 });
+      if (drop >= 2 && r < 0.4) out.push({ kit: NATURE, model: pick(tall), pos: [c.x - jx, top - 0.1, c.z - jz], rotY: rot(rnd() * 360), scale: 1.1 + rnd() * 0.5 });
+    } else if (drop >= 2 || r < 0.3) {
+      // Hügelhänge: kleinere Felsen
+      out.push({ kit: NATURE, model: pick(big), pos: [c.x + jx, top - 0.05, c.z + jz], rotY: rot(rnd() * 360), scale: 0.8 + rnd() * 0.6 });
     }
   }
   return out;
@@ -304,10 +336,10 @@ function decor(): KenneyPlacement[] {
     const jz = (rnd() - 0.5) * 0.5;
     const pos: [number, number, number] = [c.x + jx, top, c.z + jz];
     const s = 0.55 + rnd() * 0.3;
-    if (c.n >= 10) continue;
+    if (c.n >= 8) continue;
     if (c.n >= 6) {
-      if (r < 0.3) out.push({ kit: NATURE, model: pines[Math.floor(rnd() * pines.length)]!, pos, scale: s });
-      else if (r < 0.42) out.push({ kit: NATURE, model: 'rock_smallA', pos, scale: 0.7 });
+      if (r < 0.12) out.push({ kit: NATURE, model: pines[Math.floor(rnd() * pines.length)]!, pos, scale: s });
+      else if (r < 0.2) out.push({ kit: NATURE, model: 'rock_smallA', pos, scale: 0.7 });
     } else if (c.n >= 3) {
       if (r < 0.62) out.push({ kit: NATURE, model: pines[Math.floor(rnd() * pines.length)]!, pos, scale: s });
       else if (r < 0.72) out.push({ kit: NATURE, model: 'rock_tallH', pos, scale: 0.45 });
@@ -346,7 +378,7 @@ function decor(): KenneyPlacement[] {
 }
 
 /** Alle Teile der Landschaft. */
-export const LANDSCHAFT: readonly KenneyPlacement[] = [...blocks(), ...ways(), ...decor()];
+export const LANDSCHAFT: readonly KenneyPlacement[] = [...blocks(), ...rocks(), ...ways(), ...decor()];
 
 export function landschaftRefs(): Array<{ kit: string; model: string }> {
   const seen = new Map<string, { kit: string; model: string }>();
