@@ -12,13 +12,13 @@ import {
 } from '../src/kulissen/kenney/platzierungen';
 
 describe('Kenney-Kulissen', () => {
-  it('Schalter: Standard an, ?kenneykulisse=0 oder gespeichert 0 schaltet ab', () => {
-    expect(kenneyKulisseAn(undefined)).toBe(true);
-    expect(kenneyKulisseAn({ search: '', hash: '' })).toBe(true);
-    expect(kenneyKulisseAn({ search: '?kenneykulisse=0', hash: '' })).toBe(false);
-    expect(kenneyKulisseAn({ search: '', hash: '#/spiel?kenneykulisse=0' })).toBe(false);
-    expect(kenneyKulisseAn({ search: '?kenneykulisse=1', hash: '' }, '0')).toBe(true);
-    expect(kenneyKulisseAn({ search: '', hash: '' }, '0')).toBe(false);
+  it('Schalter: Standard aus (original), ?kenneykulisse=1 oder gespeichert 1 schaltet an', () => {
+    expect(kenneyKulisseAn(undefined)).toBe(false);
+    expect(kenneyKulisseAn({ search: '', hash: '' })).toBe(false);
+    expect(kenneyKulisseAn({ search: '?kenneykulisse=1', hash: '' })).toBe(true);
+    expect(kenneyKulisseAn({ search: '', hash: '#/spiel?kenneykulisse=1' })).toBe(true);
+    expect(kenneyKulisseAn({ search: '?kenneykulisse=0', hash: '' }, '1')).toBe(false);
+    expect(kenneyKulisseAn({ search: '', hash: '' }, '1')).toBe(true);
   });
 
   it('gehört nur zu bestehenden Kulissen und jedes Modell steht im Manifest', () => {
