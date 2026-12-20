@@ -2831,6 +2831,7 @@ export function KloetzchenStage({
           const update = saveBestTime(BESTZEIT_KEY, lauf.zeitMs, sterne);
           parcoursErgebnisRef.current = parcoursErgebnisText(lauf.zeitMs, sterne, vorher, update.newBest && vorher !== null);
           sendEmoteRef.current('jubeln');
+          // Bleibt bewusst ohne Kenney-Jingle: Cornelius hat `parcours-ziel` gewählt, beides zugleich wäre doppelt.
           onSound?.('parcours-ziel');
         } else if (ereignis === 'start') {
           parcoursErgebnisRef.current = null;

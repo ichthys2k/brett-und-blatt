@@ -9,7 +9,7 @@ import { useMemo, type ReactNode } from 'react';
 import { StaticColliders } from './StaticColliders';
 import { KnockedBodies } from './KnockedBodies';
 import { tableColliders, type ColliderSpec, type TableBoundsOptions, type Vec3 } from './colliders';
-import type { KnockStore } from './knock';
+import type { ImpactKind, KnockStore } from './knock';
 
 /** Schrittweite passend zur Quest-Bildrate (72 Hz); Rapier holt bei langsameren Bildern auf. */
 export const PHYSICS_STEP = 1 / 72;
@@ -24,7 +24,8 @@ export interface PhysicsTableProps {
   /** Zusätzliche feste Körper (optional). */
   extraColliders?: readonly ColliderSpec[];
   store?: KnockStore;
-  onImpact?: () => void;
+  /** Aufprall einer umgestoßenen Figur; `kind` nennt ihr Material (fehlt = Stein). */
+  onImpact?: (kind?: ImpactKind) => void;
   autoTidy?: boolean | (() => boolean);
   timeStep?: number;
   gravity?: Vec3;

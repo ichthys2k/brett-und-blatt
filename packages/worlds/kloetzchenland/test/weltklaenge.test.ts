@@ -51,12 +51,12 @@ describe('Untergrund und Klangwahl', () => {
     expect(schrittKlangOf('wolle-rot')).toBe('schritt-gras');
   });
 
-  it('wählt den Abbauschlag; bei Holz bleibt der bisherige Klang', () => {
+  it('wählt den Abbauschlag; Holz bekommt den Holzschlag', () => {
     expect(abbauKlangOf('stein')).toBe('abbauen-stein');
     expect(abbauKlangOf('erz')).toBe('abbauen-stein');
     for (const k of ['erde', 'gras', 'sand', 'schnee']) expect(abbauKlangOf(k), k).toBe('abbauen-erde');
-    expect(abbauKlangOf('holz')).toBeNull();
-    expect(abbauKlangOf('planken')).toBeNull();
+    for (const k of ['holz', 'planken', 'dunkelholz', 'halbstufe-planken']) expect(abbauKlangOf(k), k).toBe('kenney-abbauen-holz');
+    expect(abbauKlangOf('wolle-rot')).toBeNull();
   });
 
   it('setzt Stein hart und alles Weiche weich', () => {
@@ -71,7 +71,7 @@ describe('Untergrund und Klangwahl', () => {
   });
 
   it('kennt alle Namen im Katalog', () => {
-    const namen = ['schritt-gras', 'schritt-stein', 'schritt-holz', 'schritt-sand', 'schritt-schnee', 'abbauen-stein', 'abbauen-erde', 'block-setzen', 'basteln-fertig', 'tuer-auf', 'tuer-zu', 'kiste-zu', 'kiste-auf', 'tier-ziege'];
+    const namen = ['schritt-gras', 'schritt-stein', 'schritt-holz', 'schritt-sand', 'schritt-schnee', 'abbauen-stein', 'abbauen-erde', 'block-setzen', 'basteln-fertig', 'tuer-auf', 'tuer-zu', 'kiste-zu', 'kiste-auf', 'tier-ziege', 'kenney-abbauen-holz'];
     for (const n of namen) expect(Object.hasOwn(soundCatalog, n), n).toBe(true);
   });
 });
@@ -85,6 +85,8 @@ describe('Filter bei ausgeschaltetem Schalter', () => {
     expect(weltKlangFilter('block-setzen', false)).toBe('stein-setzen');
     expect(weltKlangFilter('abbauen-erde', false)).toBe('stein-setzen');
     expect(weltKlangFilter('tuer-zu', false)).toBe('stein-setzen');
+    expect(weltKlangFilter('kenney-abbauen-holz', false)).toBe('stein-setzen');
+    expect(weltKlangFilter('kenney-abbauen-holz', true)).toBe('kenney-abbauen-holz');
     expect(weltKlangFilter('schritt-holz', false)).toBeNull();
     expect(weltKlangFilter('kiste-zu', false)).toBeNull();
     expect(weltKlangFilter('kiste-auf', false)).toBeNull();

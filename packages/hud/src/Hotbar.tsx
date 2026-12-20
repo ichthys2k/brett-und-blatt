@@ -3,7 +3,7 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import { HudIconView } from './HudIconView';
 import { itemInspect } from './ItemInspect';
 import { useHud } from './HudRoot';
-import { defOf, meterSpeech, type HudIcon, type HudSpec, type ItemDef, type ResolvedSlot, type SlotMeter } from './light';
+import { defOf, meterSpeech, playHudSound, type HudIcon, type HudSpec, type ItemDef, type ResolvedSlot, type SlotMeter } from './light';
 
 /*
  * Schnellleiste (Abschnitt 5, `Hotbar`): höchstens neun Plätze, gewählter Platz mit Rahmen und `aria-pressed`, Ziffer oben
@@ -68,7 +68,10 @@ export function Hotbar({ slots, selected, onSelect, label, showKeys, visible, in
   const speech = current ? (current.kind === 'empty' ? `Platz ${selected + 1}, leer` : `Platz ${selected + 1}, ${current.label}${current.count !== null && !hideCounts ? `, ${current.count} Stück` : ''}${meterSpeech(current.meter)}`) : '';
   useEffect(() => {
     if (inWindow) return;
-    if (spoken.current !== null && spoken.current !== selected && speech) hud.announce(speech);
+    if (spoken.current !== null && spoken.current !== selected) {
+      playHudSound('slot');
+      if (speech) hud.announce(speech);
+    }
     spoken.current = selected;
   }, [selected, speech, inWindow, hud]);
 

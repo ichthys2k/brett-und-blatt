@@ -46,9 +46,26 @@ export interface GrabHandle {
 }
 
 /** Bausteine der App: Greifen, Umwerfen, Knöpfe, Schale, Vibration beim Überfahren, Würfel-Physik. */
+/** Art eines Aufpralls für den Klang (gleiche Werte wie `ImpactKind` in physik3d). */
+export type TableImpactKind = 'wood' | 'stone' | 'metal' | 'soft' | 'dice' | 'card' | 'chip';
+
+/** Material eines Spielsteins nach seiner Form: Scheiben und Damesteine sind Chips, Murmeln und flache Steine Stein, Figuren Holz. */
+export function impactKindOf(shape: PieceLook['shape']): TableImpactKind {
+  switch (shape) {
+    case 'disc':
+    case 'checker':
+      return 'chip';
+    case 'stone':
+    case 'marble':
+      return 'stone';
+    default:
+      return 'wood';
+  }
+}
+
 export interface TableHost {
   useGrab: (options: GrabOptions) => GrabHandle;
-  Knock: ComponentType<{ id: string; children: ReactNode }>;
+  Knock: ComponentType<{ id: string; impact?: TableImpactKind; children: ReactNode }>;
   Button: ComponentType<{ label: string; position: Vec3; rotation?: Vec3; width?: number; height?: number; onPress: () => void }>;
   Bowl: ComponentType<{ x: number; z: number; onGrab: (e: { pointerId?: number }) => void; children?: ReactNode }>;
   hover?: () => void;
@@ -56,8 +73,8 @@ export interface TableHost {
   simulateDice?: DiceSimulator;
   /** Figurensatz für 3D-Modelle (`models` = echte 3D-Figuren aus dem Katalog, `classic` = Grundkörper, #1458). */
   figureSet?: TableFigureSetId;
-  /** Optionaler Aufprallklang für fallende Scheiben (#1460). */
-  onImpact?: () => void;
+  /** Optionaler Aufprallklang für fallende Scheiben (#1460) und Würfelwürfe; `kind` nennt das Material (fehlt = Stein). */
+  onImpact?: (kind?: TableImpactKind) => void;
 }
 
 const HostContext = createContext<TableHost | null>(null);
@@ -1004,7 +1021,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
     };
     const pet = o.owner !== undefined && !extra?.inRack ? seatFigures?.[o.owner] : undefined;
     const body = (
-      <host.Knock id={o.id}>
+      <host.Knock id={o.id} impact={impactKindOf(o.shape)}>
         <Flip token={o.color}>
           {pet ? <PetWithRing spec={pet} size={size} color={PALETTE[o.color]} glow={glow} /> : <PieceMesh look={o} size={size} glow={glow} win={o.mark === 'win'} figureSet={host.figureSet} />}
         </Flip>
@@ -1192,6 +1209,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
             zone={z}
             floorY={diceFloorY(zones, z.at)}
             simulateDice={host.simulateDice}
+            onRoll={() => host.onImpact?.('dice')}
             figureSet={host.figureSet}
             litAt={(i) => {
               const k = spotKey({ zone: z.id, at: i });
@@ -1258,7 +1276,7 @@ export function TableView({ spec, onMove, labels, intents, onSelection, floating
           const startY = RACK_BASE + zone.rows * zone.cell + 0.035;
           return (
             <group key={o.id} position={[0, 0, RACK_Z]}>
-              <FallingDisc startY={startY} targetY={p[1]} animate={isNew} drained={leverPulled} drainIndex={idx} onImpact={host.onImpact}>
+              <FallingDisc startY={startY} targetY={p[1]} animate={isNew} drained={leverPulled} drainIndex={idx} onImpact={() => host.onImpact?.('chip')}>
                 {renderObject(o, p, zone.cell, { inRack: true })}
               </FallingDisc>
             </group>
