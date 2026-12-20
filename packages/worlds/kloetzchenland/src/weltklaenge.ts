@@ -23,6 +23,7 @@ export type WeltKlangName =
   | SchrittKlangName
   | 'abbauen-stein'
   | 'abbauen-erde'
+  | 'kenney-abbauen-holz'
   | 'block-setzen'
   | 'basteln-fertig'
   | 'tuer-auf'
@@ -63,9 +64,10 @@ export function schrittKlangOf(key: string | null | undefined): SchrittKlangName
   return u === 'stein' ? 'schritt-stein' : u === 'holz' ? 'schritt-holz' : u === 'sand' ? 'schritt-sand' : u === 'schnee' ? 'schritt-schnee' : 'schritt-gras';
 }
 
-/** Schlag beim Abbauen: Stein/Erz hart, Erde/Gras/Sand/Schnee weich; bei Holz `null` (der bisherige Klang bleibt). */
-export function abbauKlangOf(key: string | null | undefined): 'abbauen-stein' | 'abbauen-erde' | null {
+/** Schlag beim Abbauen: Stein/Erz hart, Erde/Gras/Sand/Schnee weich, Holz (Holz, Planken, Dunkelholz …) hölzern; sonst `null` (der bisherige Klang bleibt). */
+export function abbauKlangOf(key: string | null | undefined): 'abbauen-stein' | 'abbauen-erde' | 'kenney-abbauen-holz' | null {
   const u = untergrundOf(key);
+  if (u === 'holz') return 'kenney-abbauen-holz';
   if (u === 'stein') return 'abbauen-stein';
   if (u === 'erde' || u === 'sand' || u === 'schnee' || key === 'gras' || key === 'moos') return 'abbauen-erde';
   return null;
@@ -89,6 +91,7 @@ const NEU_ZU_ALT: Record<WeltKlangName, string | null> = {
   'schritt-schnee': null,
   'abbauen-stein': 'stein-setzen',
   'abbauen-erde': 'stein-setzen',
+  'kenney-abbauen-holz': 'stein-setzen',
   'block-setzen': 'stein-setzen',
   'basteln-fertig': 'stein-setzen',
   'tuer-auf': 'stein-setzen',

@@ -77,6 +77,10 @@ Die vier schon vorhandenen Rohdateien stehen jetzt im Katalog (`packages/ui/src/
 
 Angeln (`angeln-wurf`, `angeln-biss`, `angeln-fang`) und Parcours (`parcours-start`, `parcours-stups`, `parcours-ziel`) haben seit 19.12.2026 Klänge nach Auswahl von Cornelius (hinter dem Schalter „Schritte und Weltklänge“); ungehört im Browser.
 
+## Stand: Kenney-Klänge (20.12.2026)
+
+20 Klänge von Kenney (CC0, MP3 im privaten Klang-Repo unter `effekte/kenney_*.mp3`, Katalogschlüssel `kenney-…`) sind verdrahtet; Einzelheiten und Dateipfade in `docs/chronik/2026-12-20-kenney-klaenge.md`. Das HUD meldet über die Senke `packages/hud/src/light/sound.ts` Beutel auf/zu, Leistenwechsel, Ablegen, „geht nicht“, Menü auf und Menü-Fokus, die Ergebniskarte und die Laufleiste die Jingles für Ziel, Bestzeit und Stern. Die 3D-Tische ordnen Aufprälle nach Art zu (Holz, Stein, Chip, Würfel); Gipfelhüpfer spielt `kenney-landen`, Klötzchenland `kenney-abbauen-holz`. Bewusst offen: `kenney-karten-mischen` (keine Mischstelle im 3D-Tisch), Metall und Weiches (zugeordnet, aber noch ohne Figuren dieses Materials), VR-App unvertont. Alles ungehört im Browser.
+
 ## Technik (Vorschlag, nicht gebaut)
 
 - Abspielen über `SoundPlayer` (`apps/web/src/lib/sound.ts`); räumlich über einen Web-Audio-`PannerNode` (zu prüfen, ob `sound.ts` das hergibt), höchstens 8 gleichzeitige Quellen.

@@ -1,5 +1,6 @@
+import { useEffect, useRef } from 'react';
 import { useHud } from './HudRoot';
-import { formatRunClock, formatRunDelta, runProgressFraction, runTrackSpeech, type RunTrackData } from './light';
+import { formatRunClock, formatRunDelta, playHudSound, runProgressFraction, runTrackSpeech, type RunTrackData } from './light';
 
 /*
  * Laufleiste (G3 #1968) oben in der Mitte: eigene Zeit, Zwischenziele (Fahnen, Haltepunkte, Abschnitte) als Wort und Balken,
@@ -25,6 +26,15 @@ export function RunTrack(props: RunTrackProps) {
   const speech = runTrackSpeech(props);
   const bestShort = bestText ? null : bestMs !== null && bestMs !== undefined ? `Best ${formatRunClock(bestMs)}` : null;
   const fraction = runProgressFraction(progress);
+  // Klang, wenn während des Laufs ein Stern oder ein Zwischenziel dazukommt (nicht beim ersten Zeichnen, nicht beim Rücksetzen).
+  const seen = useRef<{ stars: number; done: number } | null>(null);
+  const starCount = stars?.have ?? 0;
+  const doneCount = progress?.done ?? 0;
+  useEffect(() => {
+    const before = seen.current;
+    seen.current = { stars: starCount, done: doneCount };
+    if (before && phase === 'running' && (starCount > before.stars || doneCount > before.done)) playHudSound('star');
+  }, [starCount, doneCount, phase]);
   const delta = phase !== 'ready' && deltaMs !== null && deltaMs !== undefined ? formatRunDelta(deltaMs) : '';
   return (
     <div className={`hud-run${compact ? ' hud-run-compact' : ''}`} data-hud-run="" data-phase={phase} role="group" aria-label={speech}>

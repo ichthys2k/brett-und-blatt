@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { formatRunClock, resultCardSpeech, type ResultCardData } from './light';
+import { formatRunClock, playHudSound, resultCardSpeech, type ResultCardData } from './light';
 
 /*
  * Ergebniskarte (G3 #1968): erscheint am Ende eines Laufs. Eigene Zeit, Sterne, eigene Bestzeit, bei Gruppen die Teamsumme
@@ -52,6 +52,9 @@ export function ResultCard(props: ResultCardProps) {
   useCardPad(onAgain, onBack);
   useEffect(() => {
     first.current?.focus({ preventScroll: true });
+    // Klang beim Erscheinen: Bestzeit-Jingle, sonst Ziel-Jingle.
+    playHudSound(newBest ? 'best' : 'goal');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
     <div className="hud-result" data-hud-result="" role="dialog" aria-label={speech}>

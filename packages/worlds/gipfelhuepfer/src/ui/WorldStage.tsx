@@ -614,6 +614,8 @@ interface ControllerProps {
   enemyDefeatedRef: RefObject<DefeatedMap>;
   bounceRef: RefObject<number | null>;
   onStomp: () => void;
+  /** Die Figur ist nach einem Sprung oder Fall gelandet (nennenswerte Fallgeschwindigkeit). */
+  onLand?: () => void;
   selfId: string;
   neighborsRef: RefObject<readonly PushNeighbor[] | null>;
   incomingPushRef: RefObject<PushEvent[] | null>;
@@ -648,6 +650,9 @@ interface ControllerProps {
   comfortVignetteRef: RefObject<number | null>;
 }
 
+/** Mindest-Fallgeschwindigkeit (m/s) vor der Landung, ab der der Landeklang spielt (kleine Hüpfer bleiben still). */
+const LAND_MIN_FALL_SPEED = 5;
+
 function GipfelController({
   course,
   manager,
@@ -661,6 +666,7 @@ function GipfelController({
   enemyDefeatedRef,
   bounceRef,
   onStomp,
+  onLand,
   selfId,
   neighborsRef,
   incomingPushRef,
@@ -696,6 +702,7 @@ function GipfelController({
   const reactionRef = useRef(reaction);
   reactionRef.current = reaction;
   const prevPhysicsRef = useRef<CharacterMotionState | null>(null);
+  const landingRef = useRef({ grounded: true, fall: 0 });
   const latchedJumpRef = useRef(false);
   const actionUntilRef = useRef<{ action: string; until: number } | null>(null);
   const tickRef = useRef(0);
@@ -809,6 +816,14 @@ function GipfelController({
       pose.pos = [phys.pos[0], phys.pos[1], phys.pos[2]];
       pose.vel = paused ? [0, 0, 0] : [phys.vel[0], phys.vel[1], phys.vel[2]];
       pose.grounded = phys.grounded;
+      // Landeklang nur beim Übergang Luft → Boden nach spürbarem Fall (nicht bei jedem Bodenkontakt).
+      const landing = landingRef.current;
+      if (!phys.grounded) landing.fall = Math.max(landing.fall, -phys.vel[1]);
+      else {
+        if (!landing.grounded && landing.fall > LAND_MIN_FALL_SPEED && !paused) onLand?.();
+        landing.fall = 0;
+      }
+      landing.grounded = phys.grounded;
       pose.motion = phys;
       pose.clip = ownReactionClip(reactionRef.current, Date.now(), {
         speedXZ: Math.hypot(pose.vel[0], pose.vel[2]),
@@ -1268,6 +1283,7 @@ export function GipfelStage({
     bounceRef.current = null;
   }, [course.id, resetNonce]);
   const handleStomp = useCallback(() => onSound?.('treffer'), [onSound]);
+  const handleLand = useCallback(() => onSound?.('kenney-landen'), [onSound]);
   const serverClockRef = useRef(new ServerClock());
   const platformClockRef = useRef<(() => number | undefined) | null>(() => {
     const clock = serverClockRef.current;
@@ -1733,7 +1749,7 @@ export function GipfelStage({
       const transport = transportRef.current;
       const actor = transport?.localMemberId ?? 'local';
       const stars = collectedRef.current.size;
-      onSound?.('sieg');
+      // Den Zielklang spielt die Ergebniskarte (`ResultCard`: Ziel- bzw. Bestzeit-Jingle über die HUD-Klangsenke).
       onGameEvent?.('goal');
       const myName = roomMembersRef.current?.find((m) => m.id === actor)?.name ?? 'Hüpfer';
       finishesRef.current = [
@@ -1744,7 +1760,7 @@ export function GipfelStage({
       transport?.sendEvent({ type: 'finish', courseId: course.id, timeMs: durationMs, stars, name: myName, by: actor });
       pushStateUp();
     },
-    [course.id, onGameEvent, onSound, pushStateUp],
+    [course.id, onGameEvent, pushStateUp],
   );
 
   // Zeitnahme: nach jedem festen Schritt aufzeichnen und auswerten (wie im Bewegungslabor).
@@ -1897,6 +1913,7 @@ export function GipfelStage({
           enemyDefeatedRef={enemyDefeatedRef}
           bounceRef={bounceRef}
           onStomp={handleStomp}
+          onLand={handleLand}
           selfId={selfId}
           neighborsRef={neighborsRef}
           incomingPushRef={incomingPushRef}

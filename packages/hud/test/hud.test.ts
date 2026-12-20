@@ -24,6 +24,9 @@ import {
   hintFor,
   hudContractChecks,
   PAD_EXCEPTIONS,
+  WORLD_SENDER,
+  setHudSoundSink,
+  type HudSound,
   padCoreProblems,
   padKeyRows,
   inputLabel,
@@ -616,5 +619,40 @@ describe('Lazy-Grenze (Leitplanke 10)', () => {
       expect(src, file).not.toMatch(/\p{Extended_Pictographic}/u);
       for (const [, dep] of src.matchAll(/from\s+['"](@brett-und-blatt\/[^'"/]+)/g)) expect(dep, file).toBe('@brett-und-blatt/engine');
     }
+  });
+});
+
+describe('applyIntent und Klangsenke', () => {
+  const c = withSlots(fresh(), 'beutel', [null, { item: 'holz', count: 5 }]);
+  const quick: HudIntent = { type: 'quick', from: { container: 'beutel', index: 1 } };
+  const kaputt: HudIntent = { type: 'move', from: { container: 'nirgends', index: 0 }, to: { container: 'beutel', index: 0 } };
+  const aufnehmen = (): HudSound[] => {
+    const got: HudSound[] = [];
+    setHudSoundSink((x) => got.push(x));
+    return got;
+  };
+
+  it('bleibt ohne Schalter `sound` stumm', () => {
+    const got = aufnehmen();
+    applyIntent(c, defs, spec, env(quick));
+    applyIntent(c, defs, spec, env(kaputt));
+    setHudSoundSink(null);
+    expect(got).toEqual([]);
+  });
+
+  it('meldet Ablegen bei Erfolg und Ablehnen bei eigener Bedienung', () => {
+    const got = aufnehmen();
+    expect(applyIntent(c, defs, spec, env(quick), { sound: true }).ok).toBe(true);
+    expect(applyIntent(c, defs, spec, env(kaputt, 2), { sound: true }).ok).toBe(false);
+    setHudSoundSink(null);
+    expect(got).toEqual(['move', 'denied']);
+  });
+
+  it('schweigt bei Weltlogik und bei Sortieren', () => {
+    const got = aufnehmen();
+    applyIntent(c, defs, spec, { seq: 1, by: WORLD_SENDER, base: {}, intent: kaputt }, { sound: true });
+    applyIntent(c, defs, spec, env({ type: 'sort', container: 'beutel' }), { sound: true });
+    setHudSoundSink(null);
+    expect(got).toEqual([]);
   });
 });

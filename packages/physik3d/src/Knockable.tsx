@@ -7,18 +7,20 @@
 import { useFrame } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Quaternion, Vector3, type Group } from 'three';
-import { handKnocks, hands, knockStore, knockVelocity, type KnockStore, type V3 } from './knock';
+import { handKnocks, hands, knockStore, knockVelocity, type ImpactKind, type KnockStore, type V3 } from './knock';
 
 export interface KnockableProps {
   id: string;
   children: ReactNode;
   enabled?: boolean;
   store?: KnockStore;
+  /** Material für den Aufprallklang (Standard: Stein). */
+  impact?: ImpactKind;
   /** Nur für VR: schnelle Hand aus `hands.points` stößt Figur um. */
   handKnock?: { scale: () => number; onKnock?: () => void };
 }
 
-export function Knockable({ id, children, enabled = true, store = knockStore, handKnock }: KnockableProps) {
+export function Knockable({ id, children, enabled = true, store = knockStore, handKnock, impact }: KnockableProps) {
   const ref = useRef<Group>(null);
   const [knocked, setKnocked] = useState(() => enabled && store.knocked.has(id));
   useEffect(() => {
@@ -51,9 +53,10 @@ export function Knockable({ id, children, enabled = true, store = knockStore, ha
         scale: [tmp.s.x, tmp.s.y, tmp.s.z],
         linear,
         angular,
+        impact,
       });
     },
-    [enabled, id, store, tmp],
+    [enabled, id, impact, store, tmp],
   );
 
   useEffect(() => {

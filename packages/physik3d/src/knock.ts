@@ -80,6 +80,12 @@ export function stepSpringGrab(
   };
 }
 
+/**
+ * Art des Aufpralls für den Klang (Kenney-Klänge): Holz, Stein, Metall, Weiches, Würfel, Karte, Chip/Plättchen.
+ * Ohne Angabe gilt `stone`. Gleiche Werte nimmt `TableImpactKind` im Tisch-Baukasten.
+ */
+export type ImpactKind = 'wood' | 'stone' | 'metal' | 'soft' | 'dice' | 'card' | 'chip';
+
 /** Eine umgestoßene Figur: Kopie, Lage beim Umstoßen (Welt, mit Größe) und Anfangsschwung. */
 export interface Knocked {
   id: string;
@@ -89,6 +95,8 @@ export interface Knocked {
   scale: V3;
   linear: V3;
   angular: V3;
+  /** Material der Figur für den Aufprallklang (Standard: Stein). */
+  impact?: ImpactKind;
 }
 
 type Listener = () => void;
