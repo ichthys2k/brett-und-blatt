@@ -145,6 +145,7 @@ export function baueHaeuser(b: Bau, sperren: readonly Sperre[], seedText: string
             const h = etagen * 3 + 0.6;
             b.put(TOWN, 'wall-block', [cx, 0, cz], 0, [w, h, d], true);
             satteldach(b, TOWN, 'roof-high', cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2, h, 2.4);
+            if (hash2(seed + 4, Math.round(cx), Math.round(cz)) < 0.7) b.put(TOWN, 'chimney', [cx + w * 0.28, h + 0.7, cz - d * 0.18], 0, CELL * 0.9);
             // Tür zur nächsten Hauptstraße hin, sonst Fenster mit Läden; im Obergeschoss nur Fenster.
             const zuX = Math.abs(cx) < Math.abs(cz);
             const tuerSeite: Seite = zuX ? (cx > 0 ? 'w' : 'o') : cz > 0 ? 'n' : 's';

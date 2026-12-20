@@ -41,6 +41,11 @@ export interface MutschelbachWorldViewProps {
   /** Tisch: öffnet das Spiel (Web-App merkt sich den Rückweg). */
   onOpenGame?: (gameId: string, mode?: 'local' | 'online') => void;
   onOpenPortal?: (portal: 'rumpelpfad' | 'bibliothek') => void;
+  onCreateRoom?: () => void;
+  onCopyRoom?: () => void;
+  onLeaveRoom?: () => void;
+  roomBusy?: boolean;
+  copied?: boolean;
 }
 
 interface Remote {
@@ -206,7 +211,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey }: 
   );
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onOpenGame, onOpenPortal }: MutschelbachWorldViewProps) {
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onOpenGame, onOpenPortal, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
   const useKey = useRef<(() => void) | null>(null);
   const act = () => {
@@ -255,6 +260,11 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         snapshotProvider: () => null,
       });
       transportRef.current = transport;
+      (window as unknown as { __mutschelNet?: unknown }).__mutschelNet = {
+        get peers() {
+          return [...poseRefs.current.entries()].map(([id, r]) => ({ id, pos: r.current.pos }));
+        },
+      };
       let last = '';
       const sync = (room: RoomMessage | null) => {
         if (!room) return;
@@ -274,6 +284,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         off();
         offCorr();
         transport.dispose();
+        delete (window as unknown as { __mutschelNet?: unknown }).__mutschelNet;
         if (transportRef.current === transport) transportRef.current = null;
         setRemotes([]);
       };
@@ -298,6 +309,23 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       >
         ← Zurück
       </button>
+      <div style={{ position: 'absolute', right: 12, top: 12, display: 'flex', gap: 8 }}>
+        {!you && onCreateRoom && (
+          <button type="button" data-action="create-room" disabled={roomBusy} onClick={onCreateRoom} style={{ padding: '10px 16px', minHeight: 44, borderRadius: 10, border: 0, background: 'rgba(0,0,0,.6)', color: '#fff', font: '600 15px system-ui' }}>
+            Raum öffnen
+          </button>
+        )}
+        {you && onCopyRoom && (
+          <button type="button" data-action="copy-room" onClick={onCopyRoom} style={{ padding: '10px 16px', minHeight: 44, borderRadius: 10, border: 0, background: 'rgba(0,0,0,.6)', color: '#fff', font: '600 15px system-ui' }}>
+            {copied ? 'Link kopiert' : 'Link kopieren'}
+          </button>
+        )}
+        {you && onLeaveRoom && (
+          <button type="button" data-action="leave-room" onClick={onLeaveRoom} style={{ padding: '10px 16px', minHeight: 44, borderRadius: 10, border: 0, background: 'rgba(0,0,0,.6)', color: '#fff', font: '600 15px system-ui' }}>
+            Raum verlassen
+          </button>
+        )}
+      </div>
       {near && (
         <button
           type="button"
