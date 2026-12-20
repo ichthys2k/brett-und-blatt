@@ -54,6 +54,7 @@ export {
   type KloetzchenVariant,
 } from './variante';
 export { DEKOR_SWITCH_KEY, dekorEnabled } from './dekor';
+export { GelaendeDekor, KLOTZ_MODELLE, KLOTZ_STIL_SWITCH_KEY, baumStueck, klotzStilEnabled, type KlotzArt, type KlotzStueck } from './kenneyStil';
 export { DORF_TISCHE, nearestPlace, tablesEnabled, type DorfPlace, type DorfPlaceInfo, type DorfPortal, type DorfTisch } from './dorfTische';
 export { KLOETZCHEN_ORTE, STAND_ID, TRUHE_ID, deckelSchritt, nearestOrt, orteEnabled, truhenZustand, type OrtId, type TruhenZustand } from './orte';
 export { BACK_TO_SPAWN_EVENT, DORF_ORT_KEY, clearReturnSpot, onBackToSpawn, peekReturnSpot, requestBackToSpawn, saveReturnSpot } from './dorfOrt';

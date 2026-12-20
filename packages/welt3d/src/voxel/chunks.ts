@@ -2,7 +2,7 @@ import { CHUNK_SIZE, CHUNK_VOLUME, type ChunkCoord, type ChunkData } from '../li
 import type { BlockAtlasTileId } from './atlas';
 import { hashVoxelSeed } from './generators';
 import { terrainForSeed } from './terrain';
-import { gen2Column, type Gen2Column, type VoxelGeneratorVersion } from './biome';
+import { gen2Column, type Gen2Column, type VoxelBiome, type VoxelGeneratorVersion } from './biome';
 import { applyStrukturen, strukturBedeckt } from './strukturen';
 
 /*
@@ -1417,6 +1417,50 @@ function treeAtGen2(
   if (biome === 'wiese' && Math.hypot(wx, wz) > 46 && strukturBedeckt(wx, wz, seedHash, 2)) return null;
   const tanne = biome === 'schnee' || (biome === 'wald' && hashInt2(wx, wz, seedHash ^ 0x7a22e) < 0.45);
   return { ground: h, tanne };
+}
+
+/** Ein vom Generator gesetzter Baum (Stamm bei `x`, `z`, Boden bei `ground`); K6 #1851 zeichnet ihn auf Wunsch als Kenney-Modell. */
+export interface VoxelGeneratedTree {
+  x: number;
+  z: number;
+  ground: number;
+  /** Tanne (Version 2: Schnee und Wald) statt Laubbaum. */
+  tanne: boolean;
+  /** Oberflächenbiom am Stamm (Version 1: immer `wiese`). */
+  biome: VoxelBiome;
+}
+
+/**
+ * Bäume, die der Generator an die Stämme `x0 <= x <= x1`, `z0 <= z <= z1` setzt (ohne spätere Überbauung durch Dorf,
+ * Spielplatz oder Strukturen: das prüft, wer die Stämme mit den erzeugten Chunks vergleicht). Rein und deterministisch.
+ */
+export function voxelGeneratedTrees(
+  seed: string | number,
+  gen: VoxelGeneratorVersion,
+  bounds: VoxelWorldBounds,
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number,
+): VoxelGeneratedTree[] {
+  if (terrainForSeed(seed)) return [];
+  const seedHash = typeof seed === 'number' ? seed >>> 0 : hashVoxelSeed(seed);
+  const out: VoxelGeneratedTree[] = [];
+  // Stämme stehen nur auf dem Gitter (x mod 4 = 1, z mod 4 = 2).
+  const sx = x0 + ((((1 - x0) % 4) + 4) % 4);
+  const sz = z0 + ((((2 - z0) % 4) + 4) % 4);
+  for (let z = sz; z <= z1; z += 4) {
+    for (let x = sx; x <= x1; x += 4) {
+      if (gen === 2) {
+        const t = treeAtGen2(x, z, seedHash, bounds);
+        if (t) out.push({ x, z, ground: t.ground, tanne: t.tanne, biome: gen2Column(x, z, seedHash).surface });
+      } else {
+        const g = treeCrownAt(x, z, seedHash, bounds);
+        if (g !== null) out.push({ x, z, ground: g, tanne: false, biome: 'wiese' });
+      }
+    }
+  }
+  return out;
 }
 
 const TREE_COLUMN: Gen2Column = { height: 0, biome: 'wiese', surface: 'wiese', mix: { wiese: 1, wald: 0, wueste: 0, schnee: 0, sumpf: 0 } };
