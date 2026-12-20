@@ -58,7 +58,7 @@ export function baueMarienkirche(b: Bau): Sperre {
   b.put(TOWN, 'wall-block', [(x0 + x1) / 2, 0, cz], 0, [x1 - x0, h, breite], true);
   satteldach(b, TOWN, 'roof-high', x0, cz - breite / 2, x1, cz + breite / 2, h, 5.5);
   for (let x = x0 + 1.5; x < x1; x += CELL * 1.5) {
-    for (const sg of [-1, 1]) b.put(TOWN, 'pillar-stone', [x, 0, cz + sg * (breite / 2 + 0.5)], 0, [6, h, 6]);
+    for (const sg of [-1, 1]) b.put(TOWN, 'pillar-stone', [x, 0, cz + sg * (breite / 2 + 0.5)], 0, [2.2, h * 0.8, 2.2]);
   }
   const s = CELL * 2.2;
   turm(b, x0 - s / 2, cz, s, 3);

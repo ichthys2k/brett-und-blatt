@@ -1,4 +1,4 @@
-import { Bau, satteldach, turm } from './bau';
+import { Bau, platte, satteldach, turm, type Seite } from './bau';
 import { hash2, seedNumber } from './rng';
 import { CELL, STADT_HALB, STADT_R, type Blocker, type WeltTeil } from './spec';
 
@@ -145,6 +145,23 @@ export function baueHaeuser(b: Bau, sperren: readonly Sperre[], seedText: string
             const h = etagen * 3 + 0.6;
             b.put(TOWN, 'wall-block', [cx, 0, cz], 0, [w, h, d], true);
             satteldach(b, TOWN, 'roof-high', cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2, h, 2.4);
+            // Tür zur nächsten Hauptstraße hin, sonst Fenster mit Läden; im Obergeschoss nur Fenster.
+            const zuX = Math.abs(cx) < Math.abs(cz);
+            const tuerSeite: Seite = zuX ? (cx > 0 ? 'w' : 'o') : cz > 0 ? 'n' : 's';
+            for (const seite of ['n', 's', 'o', 'w'] as const) {
+              const waagrecht = seite === 'n' || seite === 's';
+              const laenge = waagrecht ? w : d;
+              const edge = seite === 'o' ? cx + w / 2 : seite === 'w' ? cx - w / 2 : seite === 'n' ? cz - d / 2 : cz + d / 2;
+              const mitte = waagrecht ? cx : cz;
+              const n = Math.max(1, Math.round(laenge / CELL));
+              for (let k = 0; k < n; k += 1) {
+                const m = mitte - laenge / 2 + ((k + 0.5) * laenge) / n;
+                for (let e = 0; e < etagen; e += 1) {
+                  const tuer = seite === tuerSeite && e === 0 && k === Math.floor(n / 2);
+                  platte(b, tuer ? 'wall-wood-doorway-round' : 'wall-wood-window-shutters', seite, edge, m, laenge / n, e * 3, 3);
+                }
+              }
+            }
             count += 1;
           } else if (r < 0.92) {
             b.put(TOWN, 'tree', [cx, 0, cz], 0, 3.2, true);

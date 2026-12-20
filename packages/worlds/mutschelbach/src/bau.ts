@@ -56,3 +56,24 @@ export function turm(b: Bau, x: number, z: number, s: number, mitte: number, sol
   b.put('castle-kit', 'tower-square-top-roof-high', [x, top, z], 0, s);
   return top + 1.35 * s;
 }
+
+export type Seite = 'n' | 's' | 'o' | 'w';
+const OUTWARD_ROT: Record<Seite, KenneyRotY> = { o: 0, n: 90, w: 180, s: 270 };
+/** Dicke der Wandplatten: Modell 0,1 tief, gestreckt auf 0,24 m (wie im Dorf). */
+const PLATTE = 2.4;
+
+/**
+ * Wandplatte (Fantasy Town Kit) knapp außen vor einer Wand: `edge` ist die Außenkante der Wand (x bei o/w, z bei n/s),
+ * `mid` die Mitte entlang der Wand, `len` die Breite, `y`/`h` Höhe über dem Boden und Plattenhöhe. Dient für Türen und
+ * Fenster auf den glatten Blöcken der Häuser.
+ */
+export function platte(b: Bau, model: string, seite: Seite, edge: number, mid: number, len: number, y: number, h: number): void {
+  const off = PLATTE * 0.5;
+  const t = 0.24;
+  const rot = OUTWARD_ROT[seite];
+  const scale: KenneyVec3 = [PLATTE, h, len];
+  if (seite === 'o') b.put('fantasy-town-kit', model, [edge + t - off, y, mid], rot, scale);
+  else if (seite === 'w') b.put('fantasy-town-kit', model, [edge - t + off, y, mid], rot, scale);
+  else if (seite === 'n') b.put('fantasy-town-kit', model, [mid, y, edge - t + off], rot, scale);
+  else b.put('fantasy-town-kit', model, [mid, y, edge + t - off], rot, scale);
+}

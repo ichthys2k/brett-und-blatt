@@ -17,6 +17,7 @@ interface Stats {
   triangles: number;
   teile: number;
   calls: number;
+  drawn: number;
 }
 
 function hashParams(): Record<string, string> {
@@ -33,7 +34,9 @@ function Spiel({ welt, onStats, teile }: { welt: Welt; onStats: (s: Partial<Stat
   const figur = useRef<Group>(null);
   const { camera, gl } = useThree();
   const hoehe = Number(params.hoehe ?? 0);
-  const weite = Number(params.weite ?? 650);
+  const weite = Number(params.weite ?? 800);
+  // Kacheln (Kulisse) in großen Zellen weit, alles andere in kleinen Zellen nah: weniger Zeichenaufrufe.
+  const [ferne, nah] = useMemo(() => [welt.teile.filter((p) => p.from === 'umland'), welt.teile.filter((p) => p.from !== 'umland')], [welt]);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => keys.current.add(e.key.toLowerCase());
@@ -90,19 +93,20 @@ function Spiel({ welt, onStats, teile }: { welt: Welt; onStats: (s: Partial<Stat
     const up = hoehe > 0 ? hoehe : 6;
     camera.position.set(s.pos[0] + Math.sin(s.yaw) * dist, up, s.pos[2] + Math.cos(s.yaw) * dist);
     camera.lookAt(s.pos[0] - Math.sin(s.yaw) * (hoehe > 0 && !params.abstand ? 0 : 6), hoehe > 0 && !params.abstand ? 0 : 2, s.pos[2] - Math.cos(s.yaw) * (hoehe > 0 && !params.abstand ? 0 : 6));
-    onStats({ calls: 0 });
   });
 
   const calls = useRef(0);
+  const drawn = useRef(0);
   useEffect(() => {
     gl.info.autoReset = false;
   }, [gl]);
   useFrame(({ gl: g }) => {
     calls.current = g.info.render.calls;
+    drawn.current = g.info.render.triangles;
     g.info.reset();
   });
   useEffect(() => {
-    const id = window.setInterval(() => onStats({ calls: calls.current }), 500);
+    const id = window.setInterval(() => onStats({ calls: calls.current, drawn: drawn.current }), 500);
     return () => window.clearInterval(id);
   }, [onStats]);
 
@@ -117,7 +121,8 @@ function Spiel({ welt, onStats, teile }: { welt: Welt; onStats: (s: Partial<Stat
         <meshStandardMaterial color="#63c0a7" />
       </mesh>
       <Suspense fallback={null}>
-        <KenneyMerged placements={welt.teile} cellSize={64} focusRef={state} maxDistance={weite} onReady={(i) => onStats({ cells: i.cells, triangles: i.triangles, teile })} />
+        <KenneyMerged placements={ferne} cellSize={160} focusRef={state} maxDistance={weite} onReady={(i) => onStats({ cells: i.cells, triangles: i.triangles, teile })} />
+        <KenneyMerged placements={nah} cellSize={64} focusRef={state} maxDistance={Math.min(weite, 380)} />
         <group ref={figur}>
           <mesh position={[0, 0.7, 0]}>
             <capsuleGeometry args={[0.3, 0.8, 4, 10]} />
@@ -135,7 +140,7 @@ function Spiel({ welt, onStats, teile }: { welt: Welt; onStats: (s: Partial<Stat
 
 export function ConsoleMutschelbach() {
   const welt = useMemo(() => buildWelt(WELT_SEED), []);
-  const [stats, setStats] = useState<Stats>({ cells: 0, triangles: 0, teile: welt.teile.length, calls: 0 });
+  const [stats, setStats] = useState<Stats>({ cells: 0, triangles: 0, teile: welt.teile.length, calls: 0, drawn: 0 });
   const update = useRef((s: Partial<Stats>) => setStats((o) => ({ ...o, ...s })));
   return (
     <ConsoleFrame tab={null}>
@@ -144,7 +149,7 @@ export function ConsoleMutschelbach() {
           <Spiel welt={welt} teile={welt.teile.length} onStats={update.current} />
         </Canvas>
         <div style={{ position: 'absolute', left: 10, top: 10, padding: '6px 10px', background: 'rgba(0,0,0,.55)', color: '#fff', font: '13px/1.4 system-ui', borderRadius: 8 }} data-testid="mutschelbach-stats">
-          Mutschelbach in Kenney-Optik (Entwurf) · {stats.teile} Teile · {stats.cells} Zellen · {Math.round(stats.triangles / 1000)}k Dreiecke · {stats.calls} Aufrufe
+          Mutschelbach in Kenney-Optik (Entwurf) · {stats.teile} Teile · {stats.cells} Zellen · {Math.round(stats.drawn / 1000)}k Dreiecke gezeichnet (von {Math.round(stats.triangles / 1000)}k) · {stats.calls} Aufrufe
           <br />
           Pfeiltasten oder WASD gehen, Umschalt rennt, auf dem Handy mit dem Daumen ziehen.
         </div>
