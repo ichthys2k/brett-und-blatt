@@ -39,7 +39,7 @@ export interface Achievement {
 const upgradesBought = (s: BrezelbachState) => everUpgrades(s).length;
 
 const BASE_ACHIEVEMENTS: readonly Achievement[] = [
-  { id: 'erste-brezel', group: 'backen', icon: '🥨', name: 'Erste Mutschel', text: 'Die erste Mutschel geschlungen.', earned: (s) => totalClicks(s) >= 1 },
+  { id: 'erste-brezel', group: 'backen', icon: '✴', name: 'Erste Mutschel', text: 'Die erste Mutschel geschlungen.', earned: (s) => totalClicks(s) >= 1 },
   { id: 'fleissige-haende', group: 'backen', icon: '👐', name: 'Fleißige Hände', text: '100 Mutscheln von Hand geschlungen.', earned: (s) => totalClicks(s) >= 100 },
   { id: 'brezelmeister', group: 'backen', icon: '🎖️', name: 'Mutschelmeister', text: '1.000 Mutscheln von Hand geschlungen.', earned: (s) => totalClicks(s) >= 1000 },
   { id: 'erstes-gebaeude', group: 'gebaeude', icon: '🏠', name: 'Grundstein', text: 'Das erste Gebäude gebaut.', earned: (s) => BUILDINGS.some((b) => everOwned(s, b.id) > 0) },

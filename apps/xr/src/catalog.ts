@@ -25,6 +25,7 @@ export const BOARD_GAMES = [
   'grafschaft',
   'kniffel',
   'maexle',
+  'mutscheltag',
   'pairs',
   'low-flight',
 ] as const;
@@ -104,6 +105,7 @@ const ALL_GAMES: [id: string, name: string][] = [
   ['word-salad', 'Wort-Salat'],
   ['scrabble', 'Wortgitter'],
   ['kniffel', 'Würfelblock'],
+  ['mutscheltag', 'Mutscheltag'],
   ['ten-stages', 'Zehn Stufen'],
   ['timeline', 'Zeitstrahl'],
   ['target-number', 'Zielzahl'],

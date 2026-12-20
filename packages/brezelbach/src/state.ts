@@ -1443,6 +1443,11 @@ export function festGame(state: BrezelbachState, deviceId: string, guild: string
   const active = activeFests(date, bornOf(state));
   if (slot >= 0 && active.includes('ostern')) award('ostern', slot);
   if (slot >= 0 && active.includes('martin')) award('martin', slot);
+  if (slot >= 0 && active.includes('mutscheltag')) {
+    award('mutscheltag', slot);
+    // Mit allen sechs Zacken gehört dir die ganze Mutschel (Fund 6).
+    if (FEST_GUILDS.every((_, i) => hasFestItem(next, 'mutscheltag', i))) award('mutscheltag', FEST_GUILDS.length);
+  }
   const maskDay = festDay('fasching', date);
   if (maskDay !== null) award('fasching', maskDay - 1);
   const mayYear = festYear('mai', date);

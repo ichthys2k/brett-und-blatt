@@ -54,7 +54,7 @@ describe('Backzeit am Partieende (#825)', () => {
     expect(reward.seconds).toBe(Math.round(600 * 1.4));
     expect(reward.pretzels).toBeCloseTo((bz.MIN_PRETZELS_PER_MINUTE * reward.seconds) / 60);
     expect(bz.balance(loadBrezelbach())).toBeCloseTo(reward.pretzels);
-    expect(bakeNoteFor(reward)).toBe('+14 Min. Backzeit = 70 🥨 · Zunfttag der Wirtsleute');
+    expect(bakeNoteFor(reward)).toBe('+14 Min. Backzeit = 70 ✴ · Zunfttag der Wirtsleute');
   });
 
   it('Formel: Produktion × Backzeit × Ergebnis × Gegner', () => {

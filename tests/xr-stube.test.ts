@@ -16,7 +16,7 @@ const payload = {
   presence: true,
   friends: [{ id: 'abcdefgh12', secret, side: 'a', name: 'Ben', avatar: '🐻', since: 1, changed: 1 }, { id: 'zzzzzzzz12', secret, side: 'b', name: 'Weg', avatar: '🙂', since: 1, changed: 2, deleted: true }],
   trophies: Array.from({ length: 40 }, (_, i) => ({ game: `Spiel ${i}`, emoji: '♞', at: Date.UTC(2026, 11, 2, 12), mode: 'online', ...(i === 0 ? { cert: 'turnier' } : {}) })),
-  stamps: Array.from({ length: 50 }, (_, i) => ({ icon: '🥨', name: `Stempel ${i}` })),
+  stamps: Array.from({ length: 50 }, (_, i) => ({ icon: '✴', name: `Stempel ${i}` })),
 };
 
 describe('Pass in der VR-App', () => {

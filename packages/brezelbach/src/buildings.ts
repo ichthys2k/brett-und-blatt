@@ -60,7 +60,7 @@ export const GUILDS: readonly Guild[] = [
 export const BUILDINGS: readonly Building[] = [
   { id: 'dough-bowl', name: 'Teigschüssel', emoji: '🥣', guild: 'baker', baseCost: 10, rate: 0.1 },
   { id: 'oven', name: 'Backofen', emoji: '🔥', guild: 'baker', baseCost: 120, rate: 0.8 },
-  { id: 'pretzel-shop', name: 'Mutschelstube', emoji: '🥨', guild: 'baker', baseCost: 1_500, rate: 5 },
+  { id: 'pretzel-shop', name: 'Mutschelstube', emoji: '✴', guild: 'baker', baseCost: 1_500, rate: 5 },
   { id: 'mill', name: 'Mühle am Bach', emoji: '🌾', guild: 'miller', baseCost: 15_000, rate: 30 },
   { id: 'saltworks', name: 'Salzsiederei', emoji: '🧂', guild: 'miller', baseCost: 200_000, rate: 250 },
   { id: 'beehive', name: 'Bienenhaus', emoji: '🐝', guild: 'monastery', baseCost: 2_500_000, rate: 1_500 },

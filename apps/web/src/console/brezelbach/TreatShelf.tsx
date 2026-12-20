@@ -67,7 +67,7 @@ export function TreatShelf({ state, now, device }: { state: BrezelbachState; now
                 <span>Gesammelt ✅</span>
               ) : (
                 <KnsButton disabled={!can} onClick={() => buy(treat.id)} aria-label={`${treat.name} backen für ${formatPretzels(cost)} Mutscheln`}>
-                  {inSeason ? `${formatPretzels(cost)} 🥨` : 'Nur in der Saison'}
+                  {inSeason ? `${formatPretzels(cost)} ✴` : 'Nur in der Saison'}
                 </KnsButton>
               )}
             </li>

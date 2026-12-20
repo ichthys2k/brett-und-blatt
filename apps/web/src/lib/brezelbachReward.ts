@@ -75,12 +75,12 @@ export function announceBake(reward: BakeResult | null): void {
 export function bakeNoteFor(reward: BakeResult | null): string | null {
   if (!reward || reward.duplicate) return null;
   if (reward.seconds <= 0) return reward.capped ? 'Die Öfen in Mutschelland sind für heute voll – morgen geht’s weiter.' : null;
-  const text = `+${formatDuration(reward.seconds)} Backzeit = ${formatPretzels(reward.pretzels)} 🥨`;
+  const text = `+${formatDuration(reward.seconds)} Backzeit = ${formatPretzels(reward.pretzels)} ✴`;
   const guild = reward.guild ? GUILDS.find((g) => g.id === reward.guild) : undefined;
   const withGuild = guild ? `${text} · Zunfttag der ${guild.name}${reward.evening ? ' und Spielabend der Wirtsleute' : ''}` : text;
   const finds = festFindNames(reward.fests);
   const withFest = finds.length > 0 ? `${withGuild} · Neu im Fest: ${finds.join(', ')}` : withGuild;
-  const withHerald = reward.herald && reward.herald.pretzels > 0 ? `${withFest} · Auftrag des Ausrufers erfüllt: +${formatPretzels(reward.herald.pretzels)} 🥨 Festmutscheln` : withFest;
+  const withHerald = reward.herald && reward.herald.pretzels > 0 ? `${withFest} · Auftrag des Ausrufers erfüllt: +${formatPretzels(reward.herald.pretzels)} ✴ Festmutscheln` : withFest;
   return reward.capped ? `${withHerald} – damit sind die Öfen für heute voll.` : withHerald;
 }
 

@@ -51,6 +51,7 @@ Aufwand: S = klein, M = mittel, L = groß, XL = sehr groß.
 | [Gomoku](gomoku.md) | 2 | offen | Gitterbrett 15×15 | S | S | M | Nachtrag |
 | [Kartenblitz](ligretto.md) (früher Ligretto) | 2–8 | gleichzeitig (Echtzeit) | eigene Zahlenkarten, Mittelstapel, Reaktions-Bot mit Bedenkpause | M | M | S | Nachtrag |
 | [Würfelblock](kniffel.md) (früher Kniffel) | 1–6 | offen | Würfel, Wertungstafel | S | M | S | Nachtrag |
+| [Mutscheltag](mutscheltag.md) (Reutlinger Brauch) | 2–6 | offen (Wächter: Becher) | Würfel, Becher, Strichliste | S | M | S | Nachtrag |
 | [Speed](speed.md) | 2 | gleichzeitig (Echtzeit) | Spielkarten, Echtzeit-Muster von Kartenblitz, geteilter Bildschirm | S | M | S | ✅ 29.10. |
 | [Fix gefunden!](fix-gefunden.md) (Dobble-artig) | 1–8 | gleichzeitig (Echtzeit) | Symbolkarten aus projektiver Ebene, Symbolpakete inkl. Mathe | M | M | S | ✅ 29.10. |
 | [Kategorien-Sprint](kategorien-sprint.md) (Stadt-Land-Fluss-artig) | 1–30 | gleichzeitig | Texteingabe mit Prüfung, Abstimmung, Wortlisten vom Server | M | M | S | ✅ 1.11. |
