@@ -1,5 +1,6 @@
 import {
   isLegalMove,
+  redactLearnOption,
   Rng,
   type Actor,
   type GameEvent,
@@ -19,6 +20,7 @@ import { DECK_THEMES, DECK_THEME_IDS, themeCardIds } from './decks';
 import { SCENARIO_PATTERN, scenarioFrom, TREASURES_PATTERN, type Scenario, type SideSetup } from './modes/scenarios';
 import { HOUSE_POWERS, powerIsUsable } from './powers';
 import { meta } from './meta';
+import { applyLearnMove, beginEarning, buildLearn, isEarning, isLearnMove, isLearnMoveLegal, learnMoves, learnOptions, learnView, sampleLearn } from './lernmodus';
 
 import { cardDefOf } from './carddefs';
 import { drachenspielCustomCards } from './customcards';
@@ -135,6 +137,7 @@ export const options: OptionSpec[] = [
     ],
     default: 'off',
   },
+  ...learnOptions,
 ];
 
 export const timePresets: TimePresets = {
@@ -340,6 +343,7 @@ export function setup(seats: number, opts: Options, seed: string): DrachenspielS
     options: { ...opts },
     ...(customCards ? { customCards } : {}),
     ...(cardCatalogChecksum ? { cardCatalogChecksum } : {}),
+    ...(buildLearn(opts, seed) ? { learn: buildLearn(opts, seed)! } : {}),
   };
 
   if (deckOption !== 'inGame') {
@@ -397,6 +401,7 @@ function startTurn(state: DrachenspielState, seat: SeatId, events: GameEvent[]):
   player.locked = player.overloadNext ?? 0;
   player.overloadNext = 0;
   player.mana = Math.max(0, player.maxMana - player.locked);
+  beginEarning(state, seat);
   player.cardsPlayedThisTurn = 0;
   player.powerUsed = false;
   player.heroAttacked = false;
@@ -448,6 +453,8 @@ export function currentPlayers(state: DrachenspielState): Actor[] {
 export function legalMoves(state: DrachenspielState, actor: Actor): DrachenspielMove[] {
   if (typeof actor !== 'number' || actor < 0 || actor > 1) return [];
   const player = state.players[actor];
+
+  if (isEarning(state, actor)) return learnMoves(state);
 
   if (state.phase === 'deckSelection') {
     if (player.deckTheme) return [];
@@ -531,6 +538,7 @@ export function legalMoves(state: DrachenspielState, actor: Actor): Drachenspiel
 
 /** Eigene Decks lassen sich nicht aufzählen: Sie sind erlaubt, wenn der Code stimmt. */
 export function isLegal(state: DrachenspielState, actor: Actor, move: DrachenspielMove): boolean {
+  if (move && typeof move === 'object' && isLearnMove(move)) return typeof actor === 'number' && isEarning(state, actor as SeatId) && isLearnMoveLegal(state, move);
   if (move.type === 'chooseDeck' && move.code !== undefined) {
     if (typeof actor !== 'number' || state.phase !== 'deckSelection' || state.players[actor]?.deckTheme) return false;
     return typeof move.code === 'string' && parseDeckCode(move.code)?.house === move.deck;
@@ -554,6 +562,13 @@ export function applyMove(
   const events: GameEvent[] = [];
 
   const nextEntityId = () => next.nextEntityId++;
+
+  if (isLearnMove(move)) {
+    if (!isEarning(next, actor)) throw new Error('Jetzt gibt es keine Aufgabe');
+    applyLearnMove(next, actor, move, events);
+    return { state: next, events };
+  }
+  if (isEarning(next, actor)) throw new Error('Erst die Aufgaben lösen');
 
   if (move.type === 'chooseDeck') {
     if (next.phase !== 'deckSelection' || player.deckTheme) {
@@ -943,9 +958,11 @@ export function playerView(
     startingSeat: state.startingSeat,
     viewerSeat: seat,
     ...(state.pending ? { pending: { ...state.pending, count: state.pending.options.length, options: state.pending.seat === seat ? state.pending.options : [] } } : {}),
-    options: { ...state.options },
+    // Der Lernstoff (Option `lern`) enthält die Lösungen: In der Sicht nur Name und Anzahl.
+    options: { ...state.options, ...(typeof state.options.lern === 'string' ? { lern: redactLearnOption(state.options.lern) || state.options.lern } : {}) },
     ...(state.customCards ? { customCards: state.customCards } : {}),
     ...(state.cardCatalogChecksum ? { cardCatalogChecksum: state.cardCatalogChecksum } : {}),
+    ...(state.learn ? { learn: learnView(state)! } : {}),
   };
 }
 
@@ -965,6 +982,7 @@ export function result(state: DrachenspielState): Result | null {
 }
 
 export function timeoutMove(state: DrachenspielState, actor: SeatId): DrachenspielMove {
+  if (isEarning(state, actor)) return { type: 'learnStop' };
   if (state.phase === 'deckSelection') {
     return { type: 'chooseDeck', deck: 'forest' };
   }
@@ -1001,6 +1019,7 @@ export function sampleHidden(
     options: { ...view.options },
     ...(view.customCards ? { customCards: view.customCards } : {}),
     ...(view.cardCatalogChecksum ? { cardCatalogChecksum: view.cardCatalogChecksum } : {}),
+    ...(view.learn ? { learn: sampleLearn(view.learn, rng)! } : {}),
   };
 }
 

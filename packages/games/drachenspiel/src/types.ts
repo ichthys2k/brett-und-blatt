@@ -1,4 +1,4 @@
-import type { Options, RngState, SeatId } from '@brett-und-blatt/engine';
+import type { Options, QuizLast, BotLevel, QuizQuestion, RngState, SeatId, TextTolerance } from '@brett-und-blatt/engine';
 
 export type DeckThemeId = 'forest' | 'sea' | 'farm' | 'wild' | 'bugs';
 
@@ -298,6 +298,41 @@ export interface DrachenspielState {
   options: Options;
   customCards?: Record<string, Partial<CardDefinition>>;
   cardCatalogChecksum?: string;
+  /** Lernmodus (#2075, Option `knappen` = `quiz`): Aufgaben, mit denen die Knappen verdient werden. */
+  learn?: LearnPart;
+}
+
+/** Lernteil des Spielstands (`lernmodus.ts`): Aufgaben mit Lösung, nur hier. */
+export interface LearnPart {
+  /** Name des Stoffs. */
+  own: string;
+  questions: QuizQuestion[];
+  /** Nächste Aufgabe (zählt für beide Plätze gemeinsam hoch). */
+  idx: number;
+  /** Der aktive Platz löst gerade Aufgaben und darf noch nicht spielen. */
+  earning: boolean;
+  /** Wie viele Aufgaben in dieser Aufgabenphase noch kommen dürfen. */
+  left: number;
+  last: QuizLast | null;
+  /** Für den Karteikasten: je Aufgabe, wer und ob richtig. */
+  results: { row: string; seat: SeatId; right: boolean; trap?: string }[];
+  typed?: boolean;
+  textLevel?: TextTolerance;
+  rng: RngState;
+}
+
+/** Lernteil in der Sicht: nur die gestellte Frage ohne Lösung. */
+export interface LearnView {
+  own: string;
+  earning: boolean;
+  left: number;
+  base: number;
+  maxAsks: number;
+  current: QuizQuestion | null;
+  last: QuizLast | null;
+  results: LearnPart['results'];
+  typed?: boolean;
+  textLevel?: TextTolerance;
 }
 
 /** Offene Wahl in der Sicht: Wer nicht wählt, sieht nur die Anzahl der Möglichkeiten. */
@@ -345,6 +380,7 @@ export interface DrachenspielView {
   options: Options;
   customCards?: Record<string, Partial<CardDefinition>>;
   cardCatalogChecksum?: string;
+  learn?: LearnView;
 }
 
 export type DrachenspielMove =
@@ -358,4 +394,9 @@ export type DrachenspielMove =
   | { type: 'heroPower' }
   | { type: 'useBuilding'; minionId: string }
   | { type: 'heroAttack'; target: { kind: 'minion'; id: string } | { kind: 'hero' } }
-  | { type: 'endTurn' };
+  | { type: 'endTurn' }
+  /** Lernmodus: Aufgabe beantworten (gewählt, getippt, vom Bot oder die Aufgabenphase beenden). */
+  | { type: 'learnAnswer'; option: number }
+  | { type: 'learnTyped'; text: string }
+  | { type: 'learnBot'; level: BotLevel }
+  | { type: 'learnStop' };

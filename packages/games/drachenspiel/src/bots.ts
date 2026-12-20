@@ -19,6 +19,7 @@ export const botDrachenhueter: BotDefinition<
     if (move.type === 'playCard' || move.type === 'heroPower' || move.type === 'tradeCard' || move.type === 'useBuilding') {
       return level === 'easy' ? 800 : 700;
     }
+    if (move.type === 'learnBot') return 1200;
     if (move.type === 'endTurn') {
       return 350;
     }
@@ -28,6 +29,8 @@ export const botDrachenhueter: BotDefinition<
     // Im Solo-Kampf bestimmt der Gegner seine Stärke selbst; der Tipp-Knopf für Platz 0 rechnet weiter wie gewohnt.
     const forced = ctxIn.seat === 1 ? scenarioFrom(ctxIn.view.options)?.level : undefined;
     const ctx = forced ? { ...ctxIn, level: forced } : ctxIn;
+    // Lernmodus: Der Bot löst seine Aufgaben, indem die Regeln je Stufe würfeln, ob er die Antwort weiß.
+    if (ctx.view.learn?.earning && ctx.view.activeSeat === ctx.seat) return { type: 'learnBot', level: ctx.level };
     // If in deck selection or mulligan, handle straightforwardly
     if (ctx.view.phase === 'deckSelection') {
       const themes = ['forest', 'sea', 'farm', 'wild', 'bugs'] as const;

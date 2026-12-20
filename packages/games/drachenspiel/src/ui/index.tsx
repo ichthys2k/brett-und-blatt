@@ -1,5 +1,6 @@
 import type { SeatId } from '@brett-und-blatt/engine';
-import { CardInspectProvider, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { CardInspectProvider, LearnPicker, type BoardProps, type GameUi } from '@brett-und-blatt/ui';
+import { LearnPanel } from './LearnPanel';
 import type { DrachenspielMove, DrachenspielView } from '../types';
 import { SetupExtra } from './DeckBuilder';
 import { endAction, markCustomDeck, prepareOptions } from './SoloHub';
@@ -35,7 +36,10 @@ function Board(props: BoardProps<DrachenspielView, DrachenspielMove>) {
       ) : view.phase === 'mulligan' ? (
         <MulliganPhase me={me} oppTheme={opp?.deckTheme} onMove={onMove} />
       ) : (
-        <PlayBoard {...props} />
+        <>
+          <PlayBoard {...props} />
+          <LearnPanel view={view} mySeat={mySeat} canAnswer={props.legalMoves.some((m) => m.type.startsWith('learn'))} onMove={onMove} />
+        </>
       )}
     </CardInspectProvider>
   );
@@ -49,7 +53,13 @@ export const gameUi: GameUi<DrachenspielView, DrachenspielMove> = {
   Board,
   album: albumSpec,
   SeatSymbol,
-  SetupExtra,
+  SetupExtra: (props) => (
+    <>
+      <SetupExtra {...props} />
+      {props.options.knappen === 'quiz' && <LearnPicker options={props.options} setOption={props.setOption} kind="choice" min={8} images />}
+    </>
+  ),
+  learning: { report: (view, seat) => (view.learn?.results ?? []).filter((r) => r.seat === seat).map((r) => ({ row: r.row, sure: r.right, ...(r.trap ? { trap: r.trap } : {}) })) },
   prepareOptions,
   // Der gemalte Tisch bekommt die ganze Fläche; Spieler, Status und Knöpfe liegen im Menü ☰ (#430).
   fullBleed: true,
@@ -69,6 +79,8 @@ export const gameUi: GameUi<DrachenspielView, DrachenspielMove> = {
     spellCast: 'ds-zauber',
     mulliganDone: 'mischen',
     cardTraded: 'mischen',
+    learnRight: 'quiz-richtig',
+    learnWrong: 'quiz-falsch',
     damageBlocked: 'stein-heraus',
   },
   haptics: DRACHENSPIEL_HAPTICS,
