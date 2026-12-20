@@ -10,19 +10,19 @@ import type { KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
 
 export const KENNEY_KULISSE_KEY = 'brett-und-blatt:kenneykulisse';
 
-/** Standard an; aus mit `?kenneykulisse=0` (auch im Hash) oder gespeichertem `0`/`aus`. */
+/** Standard aus (Cornelius, 20.12.2026: „original“); an mit `?kenneykulisse=1` (auch im Hash) oder gespeichertem `1`/`an`. */
 export function kenneyKulisseAn(loc: { search: string; hash: string } | undefined, stored?: string | null): boolean {
   const pick = (s: string): string | null => {
     const i = s.indexOf('?');
     return i < 0 ? null : new URLSearchParams(s.slice(i)).get('kenneykulisse');
   };
   const v = (loc ? (pick(loc.search) ?? pick(loc.hash)) : null) ?? stored ?? null;
-  return v !== '0' && v !== 'aus';
+  return v === '1' || v === 'an';
 }
 
-/** Schalter für die laufende Seite (Browser); ohne Fenster an. */
+/** Schalter für die laufende Seite (Browser); ohne Fenster aus. */
 export function kenneyKulisseAktiv(): boolean {
-  if (typeof window === 'undefined') return true;
+  if (typeof window === 'undefined') return false;
   let stored: string | null = null;
   try {
     stored = window.localStorage?.getItem(KENNEY_KULISSE_KEY) ?? null;

@@ -3923,7 +3923,7 @@ export function KloetzchenWorldView({
       // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
     }
   }, []);
-  // Kenney-Optik der Dekorschicht (K4 #1851): Standard an, `?kenneydorf=0` bzw. gespeichert, in den Welt-Einstellungen umschaltbar.
+  // Kenney-Optik der Dekorschicht (K4 #1851): Standard aus (original), `?kenneydorf=1` bzw. gespeichert, in den Welt-Einstellungen umschaltbar.
   const [dekorOn, setDekorOnState] = useState(() => readStoredSwitch(DEKOR_SWITCH_KEY, dekorEnabled));
   const setDekorOn = useCallback((on: boolean) => {
     setDekorOnState(on);
@@ -5455,7 +5455,7 @@ export function KloetzchenWorldView({
       onToggle: setUmgebungOn,
     },
     ...(variant.decor
-      ? [{ id: 'kenney-optik', label: 'Kenney-Optik', hint: 'Häuser, Mauer, Stände und Bäume als runde Modelle. Aus: alles in Klötzchen, falls es auf diesem Gerät ruckelt.', checked: dekorOn, onToggle: setDekorOn, attrs: { 'data-action': 'kenney-optik' } }]
+      ? [{ id: 'kenney-optik', label: 'Kenney-Optik', hint: 'Häuser, Mauer, Stände und Bäume als runde Modelle. Aus (Standard): alles in Klötzchen wie bisher.', checked: dekorOn, onToggle: setDekorOn, attrs: { 'data-action': 'kenney-optik' } }]
       : []),
     ...vrLocomotionToggles(vrLoco, setVrLoco),
     ...(voxelLightOn || dayNight
