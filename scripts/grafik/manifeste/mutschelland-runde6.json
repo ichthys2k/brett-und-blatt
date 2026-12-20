@@ -94,5 +94,7 @@
       "qualitaet": 82,
       "stil": "Painterly storybook oil illustration of a single small object, seen straight from the front, warm candlelight from the upper left, a strong calm outline that stays clear when shrunk to 64 pixels, centred with small margin, on a completely flat uniform pure green background (#00B140). Nothing is written or engraved on it."
     }
-  ]
+  ],
+  "grund": "gemessen",
+  "fuzz": 28
 }
