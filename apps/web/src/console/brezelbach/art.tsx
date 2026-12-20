@@ -59,11 +59,16 @@ export function BrezelbachArt({ kind, event }: { kind: ArtKind; event?: SeasonEv
 
 /** Adresse des freigestellten Bilds eines Gebäudes (für die Dorfszene, #864); `undefined`, wenn es keins gibt. */
 export function buildingImageUrl(id: BuildingId): string | undefined {
+  // Mutschelstube und Mutschelakademie (#2081) tragen die Mutschel statt der Brezel im Bild.
+  if (id === 'pretzel-shop') return mutschelUrl('mutschelstube') ?? byName.get(BUILDING_MOTIF[id]);
+  if (id === 'bake-academy') return mutschelUrl('mutschelakademie') ?? byName.get(BUILDING_MOTIF[id]);
   return byName.get(BUILDING_MOTIF[id]);
 }
 
 /** Verschneite Fassung eines Gebäudes für die Weihnachtssaison (Schnee auf den Dächern, Bild je Gebäude); `undefined`, solange sie fehlt. */
 export function buildingSnowUrl(id: BuildingId): string | undefined {
+  // Die alte Winterfassung der Brezelstube zeigt Brezeln; bis es eine Mutschel-Fassung gibt, bleibt das normale Bild (#2081).
+  if (id === 'pretzel-shop' && mutschelUrl('mutschelstube')) return undefined;
   return byName.get(`${BUILDING_MOTIF[id]}-schnee`);
 }
 
