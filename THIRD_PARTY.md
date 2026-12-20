@@ -766,6 +766,7 @@ Die Kacheltexturen in `packages/tisch3d/src/texturen/` (Eiche, Ahorn, Nussbaum, 
 Die 3D-Modelle und Farbtafeln unter `packages/kenney3d/src/kits/<kit>/` stammen aus den Asset-Paketen von [Kenney](https://kenney.nl) (www.kenney.nl) und stehen unter **CC0 1.0** (https://creativecommons.org/publicdomain/zero/1.0/); eine Namensnennung ist nicht verlangt, wir nennen Kenney trotzdem gern. Paket, Fassung, Quelle (`https://kenney.nl/assets/<kit>`), Lizenz und Abrufdatum stehen je Paket in `packages/kenney3d/src/kits.json`; übernommen werden sie nur über `node scripts/3d/kenney-uebernehmen.mjs`, `packages/kenney3d/test/kenney3d.test.ts` prüft die Liste.
 
 - Platformer Kit 4.1, Kenney, https://kenney.nl/assets/platformer-kit, CC0-1.0 (153 Modelle, abgerufen 20.12.2026)
+- Mini Characters, Kenney, https://kenney.nl/assets/mini-characters, CC0-1.0 (16 Modelle mit Skelett und Bewegungen, übernommen aus `apps/xr/public/modelle/figur-*.glb`, abgerufen 28.11.2026; als wählbare Figur-Darstellung der Web-App „Kenney“, #1851)
 
 ## 3D-Spielfiguren (CC BY-SA 4.0 / CC0)
 

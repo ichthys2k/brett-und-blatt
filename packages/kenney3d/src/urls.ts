@@ -344,6 +344,28 @@ export const KENNEY_URLS: Readonly<Record<string, KenneyKitUrls>> = {
       'water-rocks': new URL('./kits/hexagon-kit/water-rocks.glb', import.meta.url).href,
     },
   },
+  'mini-characters': {
+    textures: {
+    },
+    models: {
+      'female-a': new URL('./kits/mini-characters/female-a.glb', import.meta.url).href,
+      'female-b': new URL('./kits/mini-characters/female-b.glb', import.meta.url).href,
+      'female-c': new URL('./kits/mini-characters/female-c.glb', import.meta.url).href,
+      'female-d': new URL('./kits/mini-characters/female-d.glb', import.meta.url).href,
+      'female-e': new URL('./kits/mini-characters/female-e.glb', import.meta.url).href,
+      'female-f': new URL('./kits/mini-characters/female-f.glb', import.meta.url).href,
+      'knight': new URL('./kits/mini-characters/knight.glb', import.meta.url).href,
+      'male-a': new URL('./kits/mini-characters/male-a.glb', import.meta.url).href,
+      'male-b': new URL('./kits/mini-characters/male-b.glb', import.meta.url).href,
+      'male-c': new URL('./kits/mini-characters/male-c.glb', import.meta.url).href,
+      'male-d': new URL('./kits/mini-characters/male-d.glb', import.meta.url).href,
+      'male-e': new URL('./kits/mini-characters/male-e.glb', import.meta.url).href,
+      'male-f': new URL('./kits/mini-characters/male-f.glb', import.meta.url).href,
+      'male-g': new URL('./kits/mini-characters/male-g.glb', import.meta.url).href,
+      'robot': new URL('./kits/mini-characters/robot.glb', import.meta.url).href,
+      'worker': new URL('./kits/mini-characters/worker.glb', import.meta.url).href,
+    },
+  },
   'mini-shop': {
     textures: {
       'Textures/colormap.png': new URL('./kits/mini-shop/Textures/colormap.png', import.meta.url).href,

@@ -20,7 +20,8 @@ import {
 } from '@brett-und-blatt/engine';
 import { BackSide, Box3, BoxGeometry, Color, DataTexture, Group, Mesh, MeshBasicMaterial, MeshToonMaterial, NearestFilter, RedFormat, RGBAFormat, SRGBColorSpace, Vector3, type BufferGeometry, type Material, type Texture } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import type { Figure3dQuality } from './light';
+import { buildKenneyFigure } from './kenney';
+import { figureStyle, type Figure3dQuality, type FigureStyle } from './light';
 import { PATTERN_SIZE, patternPixels } from './patterns';
 
 /*
@@ -46,6 +47,12 @@ export interface Figure3dOptions {
   bot?: boolean;
   /** Umriss zeichnen (Vorgabe ja). */
   outline?: boolean;
+  /**
+   * Darstellung (#1851): `kenney` zeichnet statt des Kindes eine der 16 Kenney-Figuren (aus dem Figurtext bestimmt, ohne
+   * Tier); Vorgabe ist der Stil des Geräts (`figureStyle()`, in der Web-App aus Adresse und Speicher, sonst Klötzchen).
+   * Das Tier allein (`who: 'pet'`) bleibt immer die Klötzchen-Fassung.
+   */
+  style?: FigureStyle;
 }
 
 interface Part3d {
@@ -257,6 +264,7 @@ function posePart(part: Part3d, pose: FigurePose, ms: number): boolean {
 /** Baut Kind und Tier als three.js-Gruppe; das Tier steht wie im 2D-Bild rechts neben dem Kind. */
 export function buildFigure3d(spec: FigureSpec, options: Figure3dOptions = {}): Figure3d {
   const who = options.who ?? 'both';
+  if (who !== 'pet' && (options.style ?? figureStyle()) === 'kenney') return buildKenneyFigure(spec, options);
   const quality = options.quality ?? 'einfach';
   const outline = options.outline ?? true;
   const res = new Resources();

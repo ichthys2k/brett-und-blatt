@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@brett-und-blatt/engine": "workspace:*",
+    "@brett-und-blatt/kenney3d": "workspace:*",
     "three": "0.187.0"
   },
   "peerDependencies": {

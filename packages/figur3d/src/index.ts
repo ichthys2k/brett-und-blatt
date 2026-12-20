@@ -7,6 +7,23 @@ export { buildFigure3d, type Figure3d, type Figure3dMix, type Figure3dOptions } 
 export { FigureStage, type FigureStageProps } from './FigureStage';
 export { PartyWorld, PARTY_COLUMNS, type PartyBackdrop, type PartyWorldFigure, type PartyWorldProps } from './PartyWorld';
 export { patternPixels, PATTERN_SIZE } from './patterns';
-export { canUseWebGL, figure3dQuality, type Figure3dQuality } from './light';
+export { buildKenneyFigure, kenneyClipFor, KENNEY_FIGURE_HEIGHT, loadKenneyFigure, type KenneyClip } from './kenney';
+export {
+  FIGURE_STYLE_KEY,
+  FIGURE_STYLES,
+  KENNEY_FIGURE_IDS,
+  canUseWebGL,
+  figure3dQuality,
+  figureStyle,
+  initFigureStyle,
+  kenneyFigureFor,
+  parseFigureStyle,
+  resolveFigureStyle,
+  saveFigureStyle,
+  setFigureStyle,
+  type Figure3dQuality,
+  type FigureStyle,
+  type KenneyFigureId,
+} from './light';
 
 export { FigureStage as default } from './FigureStage';

@@ -25,7 +25,7 @@ import {
   type ShopTier,
 } from '@brett-und-blatt/engine';
 import { backzeitAccount } from '@brett-und-blatt/brezelbach';
-import { canUseWebGL, figure3dQuality } from '@brett-und-blatt/figur3d/light';
+import { canUseWebGL, figure3dQuality, figureStyle, saveFigureStyle, type FigureStyle } from '@brett-und-blatt/figur3d/light';
 import { AVATARS, AVATAR_SOUNDS, type Avatar as AvatarId } from '@brett-und-blatt/online';
 import { KnsButton, KnsDialog, PlayerFigure, type FigureView } from '@brett-und-blatt/ui';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -165,6 +165,7 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
   const history = useRef<FigureSpec[]>([]);
   const webgl = useMemo(() => canUseWebGL(), []);
   const [in3d, setIn3d] = useState(false);
+  const [style, setStyle] = useState<FigureStyle>(figureStyle);
   const [wheelOpen, setWheelOpen] = useState(false);
 
   const say = (text: string) => {
@@ -235,7 +236,7 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
         {in3d ? (
           <div className="kns-fig3d">
             <Suspense fallback={<PlayerFigure spec={spec} size="100%" clip={clip.id} play={clip.n} force={clip.id !== 'stehen'} label={t('figure.of', { name })} />}>
-              <FigureStage spec={spec} quality={figure3dQuality()} clip={clip.id} play={clip.n} label={`${t('figure.of', { name })}. ${t('figure.turn')}`} />
+              <FigureStage spec={spec} style={style} quality={figure3dQuality()} clip={clip.id} play={clip.n} label={`${t('figure.of', { name })}. ${t('figure.turn')}`} />
             </Suspense>
           </div>
         ) : (
@@ -400,6 +401,21 @@ export function ConsoleFigure({ name, onClose, avatar: initialAvatar, onAvatar, 
         <KnsButton aria-pressed={speak} onClick={() => setSpeak(!speak)}>
           🔊 {t('figure.speak')}
         </KnsButton>
+        {webgl && (
+          <KnsButton
+            aria-pressed={style === 'kenney'}
+            title={t('figure.style.hint')}
+            onClick={() => {
+              const next: FigureStyle = style === 'kenney' ? 'kloetzchen' : 'kenney';
+              saveFigureStyle(next);
+              setStyle(next);
+              setIn3d(true);
+              say(next === 'kenney' ? t('figure.style.kenney') : t('figure.style.blocks'));
+            }}
+          >
+            {style === 'kenney' ? '✓' : '○'} {t('figure.style')}
+          </KnsButton>
+        )}
         <KnsButton onClick={() => setWheelOpen(true)}>🎡 {t('figure.wheel.open')}</KnsButton>
         <KnsButton aria-pressed={spec.inRoom} title={t('figure.inRoomHint')} onClick={() => change({ ...spec, inRoom: !spec.inRoom }, t('figure.inRoom'))}>
           {spec.inRoom ? '✓' : '○'} {t('figure.inRoomShort')}
