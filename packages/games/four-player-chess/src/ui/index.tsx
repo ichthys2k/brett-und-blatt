@@ -83,16 +83,6 @@ type MoveMove = Extract<FourChessMove, { t: 'm' }>;
 
 /** Unter dieser Feldgröße (in Pixeln) wird die Lupe angeboten. */
 const ZOOM_BELOW = 36;
-const ZOOM_KEY = 'bub-four-player-chess-zoom';
-
-function readZoom(): boolean {
-  try {
-    return localStorage.getItem(ZOOM_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
 function Glyph({ c, t, dead }: { c: Color; t: Piece['t']; dead?: boolean }) {
   return <span className={`fc-glyph fc-${dead ? 'dead' : c}`}>{GLYPHS[t]}</span>;
 }
@@ -163,18 +153,12 @@ function Board({ view, legalMoves, onMove, viewer, activeSeat, hint }: BoardProp
   }, [warning]);
 
   // Lupe: Auf kleinen Bildschirmen sind die Felder nur gut 25 px groß. Vergrößert lässt sich das Brett mit dem Finger verschieben.
-  const [zoomed, setZoomed] = useState(readZoom);
+  const [zoomed, setZoomed] = useState(false);
   const [sizeRef, size] = useElementSize<HTMLDivElement>();
   const cellSize = size.width / 14;
   const scrollRef = useRef<HTMLDivElement>(null);
-  const toggleZoom = (on: boolean) => {
-    setZoomed(on);
-    try {
-      localStorage.setItem(ZOOM_KEY, on ? '1' : '0');
-    } catch {
-      // Ohne Speicher gilt die Einstellung nur für diese Partie.
-    }
-  };
+  // Das Brett startet immer ganz sichtbar; die Lupe gilt nur für diese Ansicht und wird nicht gemerkt.
+  const toggleZoom = (on: boolean) => setZoomed(on);
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!zoomed || !el) return;

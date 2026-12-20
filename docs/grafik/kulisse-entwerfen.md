@@ -59,6 +59,8 @@ Stand: 12.12.2026, Vorhaben #1498. Eine **Kulisse** ist die Umgebung um den 3D-T
 - **`wirtsstube`** – Wirtsstube mit Rundtisch (#1498 K4): Kamin, Wagenrad-Leuchter, Tischkerze, Tresen, Vorratsregal, Tavernenkatze (antippbar). Tischarten `wuerfel` und `karten`; keine VR-Fassung, keine Optionen. Sie ist ein Beispiel für eine Kulisse ohne eigene Kamera.
 - **`schlicht`** – runder Holztisch ohne Umgebung; Rückfall für alle Tischarten, in VR unsichtbar.
 
+- **`wunderland`** – Miniatur-Wunderland nur aus Kenney-Teilen (20.12.2026): Ringstraße mit Autos, Eisenbahn mit Zug, Skyline, Berge, Bauernhof, Hafen mit Schiffen, Zeltplatz. Alle Tischarten außer „Ohne Tisch“; keine VR-Fassung, nicht zugeordnet – einschalten mit `?kulisse=wunderland` oder auf `#/kulissen`. Aufbau und Wege in `kulissen/wunderland/layout.ts` (1 u = 12 cm, Ursprung Tischmitte), Bewegung in `Wunderland.tsx`. Neue Modelle: zuerst ins Kenney-Repo, dann mit `node scripts/3d/kenney-uebernehmen.mjs <kit> <modelle…>` (nur die genannten, das Skript ergänzt das Manifest).
+
 ## Geplant (#1498)
 
 Auswahl durch Spielerinnen und Spieler (K5). Weitere Kulissen (Schreibstube für Lege- und Wortspiele, Hafen für Spiele mit zwei Plätzen, Drachenhöhle für den Kampftisch): ihre Modelle liegen schon unter `figures/modelle/`, sind aber noch nicht im Katalog (`figures/catalog.ts`).

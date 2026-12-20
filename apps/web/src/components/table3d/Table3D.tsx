@@ -492,6 +492,16 @@ function useIntentHub(): TableIntents & { emit: (i: TableIntent) => boolean } {
   }, []);
 }
 
+/** Kulisse per Adresse wählen (`?kulisse=wunderland`, auch im Hash); ohne Angabe gilt die Zuordnung. */
+function backdropFromUrl(): string | null {
+  if (typeof window === 'undefined') return null;
+  const pick = (s: string): string | null => {
+    const i = s.indexOf('?');
+    return i < 0 ? null : new URLSearchParams(s.slice(i)).get('kulisse');
+  };
+  return pick(window.location.search) ?? pick(window.location.hash);
+}
+
 export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels, backdropChoice = null, onStats, seatFigures }: Table3DProps) {
   const [table, setTable] = useState<TableOf | null>(null);
   const [resetKey, setResetKey] = useState(0);
@@ -527,7 +537,7 @@ export default function Table3D({ gameId, view, legalMoves, seat, onMove, labels
 
   const spec: TableSpec | null = useMemo(() => (table ? table(view, legalMoves, seat) : null), [table, view, legalMoves, seat]);
   // Kulisse (#1498): gewählt über die Zuordnung je Tischart bzw. Spiel.
-  const backdrop = useBackdrop(gameId, spec, { choice: backdropChoice });
+  const backdrop = useBackdrop(gameId, spec, { choice: backdropChoice ?? backdropFromUrl() });
   const root = useRef<HTMLDivElement>(null);
   const fullscreen = useFullscreen3D(root);
   const hub = useIntentHub();
