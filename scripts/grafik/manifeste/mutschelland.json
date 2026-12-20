@@ -1,5 +1,5 @@
 {
-  "beschreibung": "#2081: Mutschelland: die Reutlinger Mutschel (acht Zacken) als Klickobjekt und je ein Zeichen für die acht Epochen. Freigestellt auf reinem Grün.",
+  "beschreibung": "#2081: Mutschelland: die Reutlinger Mutschel (acht Zacken) als Klickobjekt und je ein Zeichen für die acht Epochen. Freigestellt auf reinem Grün. Aussehen laut Recherche 20.12.: sternförmiges Hefegebäck aus mürbem, reichem Hefeteig, acht Zacken, in der Mitte eine runde oder würfelförmige Erhebung (Achalm) mit umschlingendem Kranz (Goldkette), Zacken je nach Größe mit Teigverzierungen (Zunftsymbole, z. B. Brezel), selten Zuckerguss, meist etwa 15 cm; Unsicher: Glasur und Zucker.",
   "stil": "Painterly storybook oil illustration of a single small object, seen straight from the front, warm candlelight from the upper left, rich warm colours, the object centred and fully inside the image with a small margin, a strong calm outline that stays clear when shrunk to 64 pixels. The whole background is a plain flat pure green (#00B140) so that it can be cut out. No text, no letters, no numbers, no people, no faces.",
   "ohne": "text, letters, numbers, people, animals, faces, hands, modern objects, logos, watermark, photo, background gradient, shadow on the background, alcohol, beer, wine, spirits, tobacco, drugs",
   "format": "1:1",
@@ -14,7 +14,7 @@
     {
       "id": "mutschel",
       "titel": "Reutlinger Mutschel",
-      "prompt": "A golden-brown baked Reutlingen Mutschel: a round flat bread ring with exactly eight small pointed knobs evenly around the rim, glossy crust, a little coarse sugar on top."
+      "prompt": "A traditional Reutlingen Mutschel, a festive yeast bread seen from slightly above: a flat eight-pointed star with exactly eight long, evenly spaced, sharply pointed arms like a compass rose. In the middle of the star rises a round raised dome like a small hill, wrapped around its base by a braided twisted dough wreath. The dough is rich golden-yellow, glossy brown-gold egg-washed crust, soft and tender. Each of the eight points carries a small dough decoration: a little braided twist or tiny dough pretzel shape, rolled dough ornaments. Simple, symmetric, clearly readable silhouette, no sugar icing, no nuts, no fruit."
     },
     {
       "id": "epoche-1",
