@@ -1,5 +1,5 @@
 import { CHUNK_SIZE, type ChunkCoord } from '../light/types';
-import { BLOCK_AIR, chunkIndex, getVoxelBlockDef } from './chunks';
+import { BLOCK_AIR, BLOCK_LEAF, BLOCK_WOOD, chunkIndex, getVoxelBlockDef } from './chunks';
 import type { ChunkLightRegion } from './light';
 
 /*
@@ -10,8 +10,18 @@ import type { ChunkLightRegion } from './light';
  * Strikt frei von `three` und DOM (läuft im Mesher-Worker).
  */
 
-/** Kasten in Blöcken `[x0, y0, z0, x1, y1, z1]`, beide Ecken eingeschlossen. */
-export type VoxelHideBox = readonly [x0: number, y0: number, z0: number, x1: number, y1: number, z1: number];
+/**
+ * Kasten in Blöcken `[x0, y0, z0, x1, y1, z1]`, beide Ecken eingeschlossen. Ein siebter Eintrag `HIDE_PLANT` verdeckt nur
+ * Holz und Laub (Gelände-Bäume, K6 #1851: Hügel oder vom Spieler gesetzte Blöcke im Kasten bleiben sichtbar).
+ */
+export type VoxelHideBox = readonly [x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, only?: number];
+
+/** Siebter Eintrag eines Kastens: nur Holz und Laub verdecken. */
+export const HIDE_PLANT = 1;
+
+function hides(box: VoxelHideBox, id: number): boolean {
+  return box[6] !== HIDE_PLANT || id === BLOCK_WOOD || id === BLOCK_LEAF;
+}
 
 function touches(box: VoxelHideBox, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): boolean {
   return box[0] <= x1 && box[3] >= x0 && box[1] <= y1 && box[4] >= y0 && box[2] <= z1 && box[5] >= z0;
@@ -59,7 +69,7 @@ export function maskChunkBlocks(
         for (let x = lx0; x <= lx1; x += 1) {
           const i = chunkIndex(x, y, z);
           const id = (out ?? blocks)[i]!;
-          if (id === BLOCK_AIR) continue;
+          if (id === BLOCK_AIR || !hides(b, id)) continue;
           if (keepEmitting && (getVoxelBlockDef(id).emits ?? 0) > 0) continue;
           out ??= blocks.slice();
           out[i] = BLOCK_AIR;

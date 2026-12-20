@@ -1,6 +1,9 @@
 import {
   BLOCK_AIR,
   BLOCK_LANTERN,
+  BLOCK_LEAF,
+  BLOCK_WOOD,
+  HIDE_PLANT,
   BLOCK_STONE,
   CHUNK_SIZE,
   CHUNK_VOLUME,
@@ -51,6 +54,18 @@ describe('Unsichtbare, feste Blöcke (K4 #1851)', () => {
     expect(lit[chunkIndex(9, 4, 9)]).toBe(BLOCK_LANTERN);
     // Ohne Treffer keine Kopie.
     expect(maskChunkBlocks(ground.blocks, ground.coord, [[40, 0, 40, 41, 1, 41]])).toBe(ground.blocks);
+  });
+
+  it('verdeckt mit HIDE_PLANT nur Holz und Laub (Gelände-Bäume, K6 #1851): Hügel im Kasten bleiben sichtbar', () => {
+    const mixed = chunkWith([0, 0, 0], (x, y, z) => (y <= 3 ? BLOCK_STONE : x === 5 && z === 5 && y <= 6 ? BLOCK_WOOD : x === 6 && z === 5 && y === 5 ? BLOCK_LEAF : x === 4 && z === 5 && y === 5 ? BLOCK_STONE : BLOCK_AIR));
+    const tree: VoxelHideBox = [4, 4, 4, 6, 6, 6, HIDE_PLANT];
+    const masked = maskChunkBlocks(mixed.blocks, mixed.coord, [tree]);
+    expect(masked[chunkIndex(5, 5, 5)]).toBe(BLOCK_AIR);
+    expect(masked[chunkIndex(6, 5, 5)]).toBe(BLOCK_AIR);
+    expect(masked[chunkIndex(4, 5, 5)]).toBe(BLOCK_STONE);
+    expect(mixed.blocks[chunkIndex(5, 5, 5)]).toBe(BLOCK_WOOD);
+    // Ohne die Marke verdeckt der Kasten alles wie bisher.
+    expect(maskChunkBlocks(mixed.blocks, mixed.coord, [[4, 4, 4, 6, 6, 6]])[chunkIndex(4, 5, 5)]).toBe(BLOCK_AIR);
   });
 
   it('zeichnet verdeckte Blöcke nicht und schließt den Boden darunter (ohne und mit Lichtbereich)', () => {
