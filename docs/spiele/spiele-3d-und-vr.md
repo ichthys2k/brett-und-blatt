@@ -525,6 +525,10 @@ Noch offen (bleibt in #1025): Schiffe selbst aufstellen mit Sichtschutz (braucht
 
 **Weiterhin offen (braucht Test in der Brille oder eigene Gestaltung):** die körperlichen Fassungen (Wäscheleine, Rinne, Steine stapeln, Schätzglas); Greifen und Schütteln des Bechers mit Würfelphysik in VR; Angriffssprung, gemalte Wappentiere und Wegwischen im Drachenspiel; Narrenbühne: gemalte Boss-Porträts, Mehrspieler-Bühnen; Rübenacker mit drehbarer Rübe, Flüsterwald mit anhebbaren Bäumen, Marktplatz mit Würfel und Betrieben als Plättchen; geschlagene Figuren am Rand bei Vierer-Schach (Dame und Schach sind fertig); Figuren mit Charakter in VR; Wort Buchstabe für Buchstabe legen; Sanduhr bei Verboten!; beide Hände beim Kartenblitz; Nicht ärgern!: Figur auf das Ziel ziehen.
 
+## 6u. Stand Kenney-Modelle für Plättchen (#1851, 20.12.2026)
+
+`TileObject.model?: TileModelPart[]` (`packages/engine/src/table/types.ts`) hängt einem Plättchen Teile eines Kenney-Modells an (`kit`, `model`, `rotY` in 60°-Schritten, `offset` in Plättchenbreiten; Liste für Grund plus Aufsatz). `tisch3d/src/tiles.tsx` zeichnet solche Sechsecke über `@brett-und-blatt/kenney3d` auf einer Grundplatte in Besitzerfarbe; ohne `model` bleibt alles wie bisher, 2D und VR ignorieren das Feld, und tisch3d kennt keine Spiel-ids. Erstes Spiel: Grafschaft (`docs/spiele/grafschaft.md`).
+
 ## 7. Entscheidungen (Cornelius, 28.11.2026)
 
 | Frage | Entscheidung |

@@ -403,6 +403,18 @@ export interface FigureObject {
 }
 
 /**
+ * Ein Teil eines Modell-Plättchens (Kenney-Baukasten, #1851): Modell eines übernommenen Pakets, um die Hochachse
+ * in 60°-Schritten gedreht (Sechseck-Raster). `offset` verschiebt in Plättchenbreiten (1 = Breite von Kante zu Kante,
+ * x nach rechts, y nach oben, z zum Betrachter), z. B. ein Baum neben dem Fluss oder ein Weg auf dem Grund.
+ */
+export interface TileModelPart {
+  kit: string;
+  model: string;
+  rotY?: 0 | 60 | 120 | 180 | 240 | 300;
+  offset?: [number, number, number];
+}
+
+/**
  * Plättchen mit Schrift oder Bild: Zahl (Teiler-Duell), Sechseck mit Landschaft (Grafschaft), Buchstabe.
  * `ring`: Farbe des Besitzers als Rand. Liegt auf einem Feld, Punkt oder in einer Bank.
  */
@@ -423,6 +435,11 @@ export interface TileObject {
   background: string;
   color?: string;
   ring?: string;
+  /**
+   * Optional: Teile eines 3D-Modells (Grund plus Aufsatz), nur für den 3D-Modus der Web-App. Mit `model` ersetzt das
+   * Modell Farbe und Schrift (`label` bleibt für Bildschirmleser); 2D-Oberfläche und VR-App ignorieren das Feld.
+   */
+  model?: TileModelPart[];
   mark?: 'win' | 'last';
 }
 

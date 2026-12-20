@@ -62,3 +62,21 @@ In 1000 simulierten Partien (Bericht in [`grafschaft-probe.md`](grafschaft-probe
   - Klänge angebunden: `plaettchen-setzen` beim Anlegen, `stein-setzen` bei Dorf-Wertung, `paar` bei Auftragserfüllung.
   - Mehrspieler-Registrierung in `apps/server/src/games.ts` und `apps/server/package.json`.
   - Verifikation: `corepack pnpm typecheck`, `corepack pnpm exec vitest run packages/games/grafschaft` (15/15 inkl. Vertragsprüfung), `PRUEFSTAND=1 PRUEFSTAND_SPIELE=grafschaft corepack pnpm pruefstand` (36 Partien, 8/8 Siege gegen Zufall), und Browser-Rauchtests (`scripts/rauchtest.mjs`) im Standard-, Tavernen- und Dunkelmodus grün.
+
+## 3D mit dem Kenney Hexagon Kit (#1851, 20.12.2026)
+
+Im 3D-Modus der Web-App (Knopf „3D“ in der Partie, `packages/tisch3d`) liegen echte Sechseckplättchen aus dem Kenney Hexagon Kit (CC0, `packages/kenney3d`, Kit `hexagon-kit`) auf dem Tisch. Die Spielregeln bleiben unberührt, nur `src/tisch.ts` hängt jedem Plättchen über das neue Feld `model` Modellteile an; die Zuordnung steht rein und getestet in `src/modelle.ts`:
+
+| Plättchen | Modell |
+|---|---|
+| Wald | `grass-forest` |
+| Wiese | `grass`, bei etwa jeder fünften Koordinate mit `unit-tree` |
+| Feld | `building-farm`, mit Mühle `building-mill` |
+| Teich | `water`, `water-rocks`, `water-island` (je Koordinate fest) |
+| Berg | `stone-mountain` |
+| Dorf | `building-village` |
+| Startplättchen Burg Eichenhain | `building-castle` |
+| Fluss | `river-*` (bringt Gras mit), Wald- und Wiesenflüsse mit `unit-tree` daneben |
+| Weg | Grund (`grass`, bei Feld `dirt`, bei Berg `stone`) plus `path-*`, Wald mit `unit-tree` daneben |
+
+Fluss und Weg haben keine feste Richtung im Spiel; die Teile werden nach den sechs Nachbarn gewählt und in 60°-Schritten gedreht (`riverPieceFor`, `roadPieceFor`). Als Anschluss zählen Nachbarn mit Fluss, Teiche (Flüsse münden hinein) und das Startplättchen. Marktplättchen haben noch keine Nachbarn und zeigen `river-start` bzw. `path-start`. Dörfer mit Weg zeigen den Weg nicht. Der Besitzer bleibt als farbiger Rand der Grundplatte sichtbar. Die VR-App und die 2D-Oberfläche nutzen weiter Farbe und Emoji (VR könnte `model` später lesen).

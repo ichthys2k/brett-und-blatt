@@ -3,7 +3,8 @@
  * (Besitzer als farbiger Rand) und die Bank vor dem eigenen Platz. Lage-Rechnung rein (`benchSlot`).
  */
 import type { TileObject } from '@brett-und-blatt/engine';
-import { useState } from 'react';
+import { KenneyParts, type KenneyPlacement } from '@brett-und-blatt/kenney3d';
+import { useMemo, useState } from 'react';
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import type { Vec3 } from './layout';
 import { mathToPlain } from '@brett-und-blatt/engine';
@@ -96,6 +97,51 @@ function dominoTexture(a: number, b: number): CanvasTexture {
   return texture;
 }
 
+/** Anteil der Plättchenbreite im Raster, den das Modell ausfüllt; der Rest ist der Rand mit der Besitzerfarbe. */
+export const MODEL_FILL = 0.93;
+const PLATE_H = 0.006;
+
+/** Kenney-Sechsecke sind 1 breit (Kante zu Kante); Rastermaß der Mitten ist `size`·√3/1,8 (Sechseck mit Umkreis `size`/1,8). */
+export function modelTileScale(size: number): number {
+  return ((size * Math.sqrt(3)) / 1.8) * MODEL_FILL;
+}
+
+/**
+ * Modell-Plättchen: Grundplatte in Besitzer- oder Landfarbe (trägt Berührung, Leuchten und den Besitzerrand),
+ * darauf die Kenney-Teile. Jedes Teil sitzt in einer eigenen Gruppe: `rotY` in 60°-Schritten (Kenney-Platzierungen
+ * kennen nur rechte Winkel) und `offset` in Plättchenbreiten.
+ */
+function ModelTile({ tile, size, glow }: { tile: TileObject; size: number; glow: boolean }) {
+  const scale = modelTileScale(size);
+  const plateRadius = (size * Math.sqrt(3)) / 1.8 / Math.sqrt(3);
+  const parts = useMemo(
+    () =>
+      (tile.model ?? []).map((p) => {
+        const [ox, oy, oz] = p.offset ?? [0, 0, 0];
+        return {
+          key: `${p.kit}/${p.model}/${p.rotY ?? 0}/${ox},${oy},${oz}`,
+          rotation: [0, ((p.rotY ?? 0) * Math.PI) / 180, 0] as Vec3,
+          position: [ox * scale, PLATE_H + oy * scale, oz * scale] as Vec3,
+          placements: [{ kit: p.kit, model: p.model, pos: [0, 0, 0], scale }] as KenneyPlacement[],
+        };
+      }),
+    [tile.model, scale],
+  );
+  return (
+    <>
+      <mesh position={[0, PLATE_H / 2, 0]}>
+        <cylinderGeometry args={[plateRadius, plateRadius, PLATE_H, 6]} />
+        <meshStandardMaterial color={glow ? GOLD : (tile.ring ?? tile.background)} roughness={0.7} />
+      </mesh>
+      {parts.map((p) => (
+        <group key={p.key} position={p.position} rotation={p.rotation}>
+          <KenneyParts placements={p.placements} castShadow receiveShadow />
+        </group>
+      ))}
+    </>
+  );
+}
+
 /** Ein Plättchen flach in der Ebene; Unterkante bei y = 0. `size`: Kantenlänge bzw. Durchmesser. */
 export function TileMesh({ tile, size, position, rotation, lit = false, selected = false, onPress, hover }: { tile: TileObject; size: number; position: Vec3; rotation?: Vec3; lit?: boolean; selected?: boolean; onPress?: () => void; hover?: () => void }) {
   const [on, setOn] = useState(false);
@@ -125,7 +171,9 @@ export function TileMesh({ tile, size, position, rotation, lit = false, selected
       onPointerOut={() => setOn(false)}
       userData={{ label: tile.description ?? tile.label }}
     >
-      {hex ? (
+      {hex && tile.model ? (
+        <ModelTile tile={tile} size={size} glow={glow} />
+      ) : hex ? (
         <mesh position={[0, 0.006, 0]} rotation={[0, Math.PI / 6, 0]}>
           <cylinderGeometry args={[r, r, 0.012, 6]} />
           <meshStandardMaterial color={glow ? GOLD : tile.background} roughness={0.8} />
@@ -141,11 +189,13 @@ export function TileMesh({ tile, size, position, rotation, lit = false, selected
           <meshStandardMaterial color={selected ? '#2f5d3a' : glow ? GOLD : tile.background} roughness={0.6} />
         </mesh>
       )}
+      {!(hex && tile.model) && (
       <mesh position={[0, 0.0125, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={domino ? [size * 0.92, size * 0.46] : [size * 0.8, size * 0.8]} />
         <meshBasicMaterial map={domino && tile.halves ? dominoTexture(tile.halves[0], tile.halves[1]) : labelTexture(tile.label, hex ? null : tile.background, tile.color ?? '#1d1510', tile.points)} transparent={hex} toneMapped={false} />
       </mesh>
-      {tile.ring && (
+      )}
+      {tile.ring && !(hex && tile.model) && (
         <mesh position={[0, 0.0128, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[r * 0.78, r * 0.92, hex ? 6 : 4, 1, hex ? Math.PI / 6 : Math.PI / 4]} />
           <meshBasicMaterial color={tile.ring} toneMapped={false} />

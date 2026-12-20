@@ -1,9 +1,11 @@
 /**
  * Tischbeschreibung (Tisch-Baukasten S3d, #966): Sechseck-Landschaft, der Markt als Bank vor dem eigenen Platz.
  * Legen = Plättchen vom Markt greifen und auf einen leuchtenden Platz setzen (oder nacheinander antippen).
- * Der Rand eines Plättchens trägt die Farbe seines Besitzers.
+ * Der Rand eines Plättchens trägt die Farbe seines Besitzers. Im 3D-Modus der Web-App zeigt `model` Teile des Kenney
+ * Hexagon Kits (`modelle.ts`, #1851); 2D und VR nutzen Farbe und Emoji.
  */
 import type { TableAction, TableObject, TableSpec, Zone } from '@brett-und-blatt/engine';
+import { tileModelParts } from './modelle';
 import type { GrafschaftMove, GrafschaftState } from './rules';
 
 const D = 0.036;
@@ -35,7 +37,7 @@ export function table(view: GrafschaftState, moves: readonly GrafschaftMove[], s
   const objects: TableObject[] = [];
   for (const t of Object.values(view.board)) {
     const land = LAND[t.type] ?? { color: '#777', sign: '?' };
-    objects.push({ kind: 'tile', id: `land-${t.q}-${t.r}`, spot: { zone: 'land', at: point(t.q, t.r) }, shape: 'hex', label: land.sign, background: land.color, ...(t.owner >= 0 ? { ring: OWNER[t.owner % OWNER.length]! } : {}) });
+    objects.push({ kind: 'tile', id: `land-${t.q}-${t.r}`, spot: { zone: 'land', at: point(t.q, t.r) }, shape: 'hex', label: land.sign, background: land.color, model: tileModelParts(t, view.board), ...(t.owner >= 0 ? { ring: OWNER[t.owner % OWNER.length]! } : {}) });
   }
   const placeAt = moves.map((m) => point(m.q, m.r));
   const zones: Zone[] = [{ kind: 'points', id: 'land', points, lines: [], plate: [0, 0], cell: D * 1.8 }];
@@ -43,7 +45,9 @@ export function table(view: GrafschaftState, moves: readonly GrafschaftMove[], s
     zones.push({ kind: 'bench', id: 'markt', owner: seat, count: view.market.length });
     view.market.forEach((t, i) => {
       const land = LAND[t.type] ?? { color: '#777', sign: '?' };
-      objects.push({ kind: 'tile', id: `markt-${i}-${t.type}`, spot: { zone: 'markt', at: i }, shape: 'hex', label: land.sign, background: land.color });
+      // Marktplättchen haben noch keine Nachbarn: Fluss und Weg zeigen Quelle bzw. Wegbeginn.
+      const model = tileModelParts({ ...t, q: 1000 + i, r: 1000, owner: -1 }, {});
+      objects.push({ kind: 'tile', id: `markt-${i}-${t.type}`, spot: { zone: 'markt', at: i }, shape: 'hex', label: land.sign, background: land.color, model });
     });
   }
   const actions: TableAction[] = [];
