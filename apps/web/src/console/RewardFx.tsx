@@ -1,7 +1,7 @@
 import { formatPretzels } from '@brett-und-blatt/brezelbach';
 import { useEffect, useRef, useState } from 'react';
 import heraldUrl from '../../../../packages/games/marketplace/src/ui/figures/herald.webp';
-import pretzelUrl from '../assets/brezelbach/brezel.webp';
+import pretzelUrl from '../assets/mutschel/mutschel.webp';
 import starUrl from '../assets/brezelbach/stern-bethlehem.webp';
 import { avatarClipUrls, avatarLargeUrl } from '../lib/avatarArt';
 import { announceReward, onRewardQueue, releaseAllPretzels, releasePretzels, takeReward, type RewardCard } from '../lib/rewardFx';
