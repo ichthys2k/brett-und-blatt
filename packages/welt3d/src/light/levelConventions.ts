@@ -42,8 +42,24 @@
  *   fallend, solange die Sprungtaste gehalten wird (langsames Sinken, Vorwärtstempo).
  * - `trigger_fly_<name>` (Aliase `flug`, `auftrieb`) ist eine Auftriebszone (Sensor): in der Luft schwebt die Figur (keine
  *   Schwerkraft), Sprungtaste steigt, Stick zurück sinkt schneller.
+ *
+ * Schalter, Türen, Aufzüge (#2109, A2): Zustand folgt den Schalter-Ereignissen (`@brett-und-blatt/physik3d/mechanism`).
+ * - `trigger_switch_<art>_<name>` (Aliase `schalter`, `hebel`, `knopf`) ist eine Schalterfläche (Sensor); `<art>` ist `hold`
+ *   (aktiv, solange jemand draufsteht, plus Nachlauf), `timer` (Druck aktiviert für eine Dauer) oder `toggle` (jeder Druck wechselt),
+ *   siehe `parseSwitchTag`. userData `holdSec` (Nachlauf bzw. Dauer in Sekunden).
+ * - `plat_door_<name>` und `plat_lift_<name>` sind Fahrer (Tür, Aufzug): userData `open` = [x, y, z] (Mittelpunkt, offen),
+ *   `moveSec` (Fahrzeit), `switches` (Namen der Schalterflächen, Komma getrennt), `logic` (`any` oder `all`); die Ruhelage ist
+ *   die Lage im Modell.
  */
 import type { Vec3 } from './types';
+
+/** Zerlegt das Namensende einer Schalterfläche (`<art>_<name>`, Art: hold, timer, toggle; ohne Art gilt `hold`). */
+export function parseSwitchTag(tag: string): { mode: 'hold' | 'timer' | 'toggle'; name: string } {
+  const [first = '', ...rest] = tag.split('_').filter(Boolean);
+  const mode = first.toLowerCase();
+  if (mode === 'hold' || mode === 'timer' || mode === 'toggle') return { mode, name: rest.join('_') || tag };
+  return { mode: 'hold', name: tag };
+}
 
 export const LEVEL_LIGHT_BUDGET = 4;
 export const LEVEL_TRIANGLE_BUDGET = 150_000;
@@ -51,7 +67,7 @@ export const LEVEL_DRAWCALL_BUDGET = 100;
 
 export type LevelNodeRole = 'col_box' | 'col_mesh' | 'surface' | 'wall' | 'spawn' | 'goal' | 'trigger' | 'platform' | 'deco' | 'light' | 'visual';
 
-export type LevelTriggerKind = 'goal' | 'checkpoint' | 'spring' | 'hazard' | 'gate' | 'collectible' | 'trigger' | 'wind' | 'ladder' | 'water' | 'glide' | 'fly';
+export type LevelTriggerKind = 'goal' | 'checkpoint' | 'spring' | 'hazard' | 'gate' | 'collectible' | 'trigger' | 'wind' | 'ladder' | 'water' | 'glide' | 'fly' | 'switch';
 
 /** Oberfläche eines Colliders (entspricht `SurfaceProps` der Physik, bleibt hier ohne Abhängigkeit). */
 export interface LevelSurface {
@@ -113,6 +129,10 @@ const TRIGGER_KIND_ALIASES: Readonly<Record<string, LevelTriggerKind>> = {
   water: 'water',
   schwimmen: 'water',
   becken: 'water',
+  switch: 'switch',
+  schalter: 'switch',
+  hebel: 'switch',
+  knopf: 'switch',
   glide: 'glide',
   gleiten: 'glide',
   gleiter: 'glide',
