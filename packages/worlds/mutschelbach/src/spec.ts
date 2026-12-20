@@ -1,0 +1,41 @@
+import type { KenneyPlacement } from '@brett-und-blatt/kenney3d/light';
+
+/*
+ * Mutschelbach in reiner Kenney-Optik (#2101): Maße und gemeinsame Typen. Alle Längen sind Meter, x nach Osten, z nach
+ * Süden (Norden ist −z), y nach oben. Die Stadt rechnet im Quadratraster `CELL`, das Umland im Hexraster `HEX_W`;
+ * beides sind getrennte Ringe mit eigenem Maßstab (siehe docs/spiele/mutschelbach-kenney-masse.md).
+ */
+
+export const WELT_ID = 'mutschelbach-kenney';
+export const WELT_SEED = 'mutschelbach-1';
+
+/** Meter je Kenney-Einheit in der Stadt (Wandplatte 1 Einheit → 2,4 m, wie im Dorf). */
+export const CELL = 2.4;
+/** Halbe Seitenlänge der Stadtmauer in Zellen (Mauer um ein Quadrat von 2·N Zellen). */
+export const STADT_HALB = 24;
+/** Halbe Seitenlänge der Stadt in Metern. */
+export const STADT_R = STADT_HALB * CELL;
+
+/** Breite einer Hexkachel (Kante zu Kante) in Metern; Modellbreite 1, Spitze zu Spitze 1,155. */
+export const HEX_W = 40;
+/** Radius der gezeichneten und begehbaren Welt um die Stadtmitte. */
+export const WELT_R = 1400;
+
+/** Bodenhöhe der Stadt und des begehbaren Tals. */
+export const GROUND_Y = 0;
+export const SPAWN: readonly [number, number] = [0, STADT_R * 0.55];
+
+/** Ein Teil der Welt: Kenney-Platzierung, Herkunft und ob es für Figuren fest ist. */
+export interface WeltTeil extends KenneyPlacement {
+  from: string;
+  solid?: boolean;
+}
+
+/** Achsparalleler Block auf dem Boden in Metern (Kollision der Figur im Grundriss). */
+export interface Blocker {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+  from: string;
+}

@@ -1,0 +1,102 @@
+import { Bau, satteldach, turm } from './bau';
+import { ACHALM, ACHALM_TOP } from './umland';
+import { CELL, STADT_R } from './spec';
+import { TOR_ZELLEN, TORE, type Sperre, type Tor } from './stadt';
+
+/*
+ * Reutlinger Wahrzeichen aus Kenney-Teilen (#2101, P4): Tübinger Tor, Nordtor und Gartentor, Marienkirche und die
+ * Burg Achalm. Aussehen nach Cornelius' Fotos und `docs/spiele/mutschelland.md`; die Teile sind Andeutungen im
+ * Kenney-Stil (Spitzbogen, Maßwerk und Fialen gibt es in keinem Kit). Rein, ohne three und DOM.
+ */
+
+const TOWN = 'fantasy-town-kit';
+const CASTLE = 'castle-kit';
+
+/** Torhaus: zwei Türme beiderseits der Öffnung, Sturz und Satteldach darüber, Fahnen auf den Türmen. */
+function torhaus(b: Bau, tor: Tor, turmBreite: number, mitte: number, dach: boolean): void {
+  b.from = tor.id;
+  const halbOffen = (TOR_ZELLEN * CELL) / 2;
+  const off = halbOffen + turmBreite / 2;
+  const waagrecht = tor.seite === 's' || tor.seite === 'n';
+  const pos = (a: number, d: number): [number, number] => (waagrecht ? [tor.x + a, tor.z + d] : [tor.x + d, tor.z + a]);
+  let top = 0;
+  for (const sg of [-1, 1]) {
+    const [x, z] = pos(sg * off, 0);
+    top = turm(b, x, z, turmBreite, mitte);
+    b.put(CASTLE, 'flag', [x, top, z], 0, CELL * 1.2);
+  }
+  const sturzY = 3.8;
+  const [mx, mz] = pos(0, 0);
+  const tiefe = turmBreite * 0.8;
+  const sx = waagrecht ? TOR_ZELLEN * CELL : tiefe;
+  const sz = waagrecht ? tiefe : TOR_ZELLEN * CELL;
+  b.put(CASTLE, 'wall', [mx, sturzY, mz], 0, [sx, 1.4 / 1.31 * 1.0, sz]);
+  if (dach) satteldach(b, TOWN, 'roof-high', mx - sx / 2, mz - sz / 2, mx + sx / 2, mz + sz / 2, sturzY + 1.4, 2.6);
+}
+
+export function baueTore(b: Bau): void {
+  for (const tor of TORE) {
+    const tuebinger = tor.id === 'tuebinger-tor';
+    torhaus(b, tor, CELL * (tuebinger ? 2.2 : 1.9), tuebinger ? 3 : 2, tuebinger);
+  }
+}
+
+/** Fläche der Marienkirche im Nordosten der Stadt (Meter). */
+export const KIRCHE: Sperre = { x0: 20, z0: -54, x1: 50, z1: -20 };
+
+/**
+ * Marienkirche: Langhaus mit hohem Satteldach und Strebepfeilern, Westturm mit Spitzhelm, Chor im Osten mit Apsis
+ * aus Sechseck-Turmteilen. Das Langhaus liegt in Ost-West-Richtung (Turm im Westen, Chor im Osten).
+ */
+export function baueMarienkirche(b: Bau): Sperre {
+  b.from = 'marienkirche';
+  const cz = (KIRCHE.z0 + KIRCHE.z1) / 2;
+  const x0 = KIRCHE.x0 + 5;
+  const x1 = KIRCHE.x1 - 7;
+  const breite = 12;
+  const h = 9;
+  b.put(TOWN, 'wall-block', [(x0 + x1) / 2, 0, cz], 0, [x1 - x0, h, breite], true);
+  satteldach(b, TOWN, 'roof-high', x0, cz - breite / 2, x1, cz + breite / 2, h, 5.5);
+  for (let x = x0 + 1.5; x < x1; x += CELL * 1.5) {
+    for (const sg of [-1, 1]) b.put(TOWN, 'pillar-stone', [x, 0, cz + sg * (breite / 2 + 0.5)], 0, [6, h, 6]);
+  }
+  const s = CELL * 2.2;
+  turm(b, x0 - s / 2, cz, s, 3);
+  b.block(x0 - s, cz - s / 2, x0, cz + s / 2);
+  const chor = CELL * 2.5;
+  b.put(CASTLE, 'tower-hexagon-base', [x1 + chor * 0.4, 0, cz], 0, chor, true);
+  b.put(CASTLE, 'tower-hexagon-roof', [x1 + chor * 0.4, 1.31 * chor, cz], 0, chor);
+  return KIRCHE;
+}
+
+/** Spitze der Achalm: die Burg steht auf einem Felssockel über dem Kachelkegel. */
+export const BURG = { x: ACHALM.x, z: ACHALM.z, sockelY: ACHALM_TOP * 0.8, sockelR: 14 } as const;
+
+/** Burg Achalm: Ringmauer mit Tor nach Norden, viereckiger Bergfried, Palas mit Satteldach, Fahne. */
+export function baueBurg(b: Bau): void {
+  b.from = 'achalm';
+  const { x, z, sockelY, sockelR } = BURG;
+  b.put(CASTLE, 'wall', [x, sockelY - 6, z], 0, [sockelR * 2, 6 / 1.31, sockelR * 2]);
+  const y = sockelY;
+  const r = 11;
+  const n = Math.round((2 * r) / CELL);
+  for (let i = -n / 2; i <= n / 2; i += 1) {
+    const p = i * CELL;
+    if (Math.abs(i) > 1) b.put(CASTLE, 'wall', [x + p, y, z - r], 0, [CELL, 3.2 / 1.31, CELL]);
+    b.put(CASTLE, 'wall', [x + p, y, z + r], 0, [CELL, 3.2 / 1.31, CELL]);
+    b.put(CASTLE, 'wall', [x - r, y, z + p], 0, [CELL, 3.2 / 1.31, CELL]);
+    b.put(CASTLE, 'wall', [x + r, y, z + p], 0, [CELL, 3.2 / 1.31, CELL]);
+  }
+  const top = turm(b, x - 7, z - 7, CELL * 2, 2, false, y);
+  b.put(CASTLE, 'flag', [x - 7, top, z - 7], 0, CELL * 1.5);
+  b.put(TOWN, 'wall-block', [x + 4, y, z + 2], 0, [10, 4.5, 6]);
+  satteldach(b, TOWN, 'roof-high', x - 1, z - 1, x + 9, z + 5, y + 4.5, 3);
+}
+
+export function baueWahrzeichen(b: Bau): Sperre[] {
+  baueTore(b);
+  const kirche = baueMarienkirche(b);
+  const torSperren: Sperre[] = TORE.map((t) => ({ x0: t.x - 14, z0: t.z - 14, x1: t.x + 14, z1: t.z + 14 }));
+  void STADT_R;
+  return [kirche, ...torSperren];
+}

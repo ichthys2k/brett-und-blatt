@@ -1,0 +1,164 @@
+import { Bau, satteldach, turm } from './bau';
+import { hash2, seedNumber } from './rng';
+import { CELL, STADT_HALB, STADT_R, type Blocker, type WeltTeil } from './spec';
+
+/*
+ * Stadt im Quadratraster: Mauerring mit Türmen und drei Toren (Tübinger Tor im Süden, Nordtor, Gartentor im Osten),
+ * zwei Hauptstraßen mit Marktplatz, Landstraßen vor den Toren und Häuser auf Grundstücken. Wahrzeichen kommen aus
+ * `wahrzeichen.ts` und reservieren ihre Fläche; die Häuser weichen aus. Rein, ohne three und DOM.
+ */
+
+const TOWN = 'fantasy-town-kit';
+const CASTLE = 'castle-kit';
+const NATURE = 'nature-kit';
+
+/** Reservierte Fläche in Metern (Wahrzeichen, Markt): Grundstücke weichen aus. */
+export interface Sperre {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+}
+
+/** Breite der Tor-Öffnung in Zellen (ungerade, um die Straßenmitte). */
+export const TOR_ZELLEN = 5;
+/** Höhe der Stadtmauer in Metern. */
+export const MAUER_H = 4.8;
+/** Halbe Breite der Hauptstraßen in Zellen (3 Zellen breit). */
+const STRASSE = 1;
+/** Halbe Seite des Marktplatzes in Zellen. */
+export const MARKT_HALB = 4;
+/** Länge der Landstraßen vor den Toren in Metern. */
+export const LANDSTRASSE = 280;
+
+export interface Tor {
+  id: string;
+  name: string;
+  /** Mitte der Öffnung in Metern. */
+  x: number;
+  z: number;
+  /** Himmelsrichtung nach außen. */
+  seite: 'n' | 's' | 'o' | 'w';
+}
+
+export const TORE: readonly Tor[] = [
+  { id: 'tuebinger-tor', name: 'Tübinger Tor', x: 0, z: STADT_R, seite: 's' },
+  { id: 'nordtor', name: 'Nordtor', x: 0, z: -STADT_R, seite: 'n' },
+  { id: 'gartentor', name: 'Gartentor', x: STADT_R, z: 0, seite: 'o' },
+];
+
+export function inTorOeffnung(i: number): boolean {
+  return Math.abs(i) <= (TOR_ZELLEN - 1) / 2;
+}
+
+/** Mauer, Ecktürme und Tortürme. Die Tore selbst gestaltet `wahrzeichen.ts` (Torhäuser, Fahnen). */
+export function baueMauer(b: Bau): void {
+  b.from = 'stadtmauer';
+  const r = STADT_R;
+  for (let i = -STADT_HALB; i <= STADT_HALB; i += 1) {
+    const p = i * CELL;
+    const sued = inTorOeffnung(i);
+    // Nord und Süd: Öffnung bei x ≈ 0; Ost: Öffnung bei z ≈ 0; West: durchgehend.
+    if (!sued) {
+      b.put(CASTLE, 'wall', [p, 0, -r], 0, [CELL, MAUER_H / 1.31, CELL], true);
+      b.put(CASTLE, 'wall', [p, 0, r], 0, [CELL, MAUER_H / 1.31, CELL], true);
+      b.put(CASTLE, 'wall', [r, 0, p], 0, [CELL, MAUER_H / 1.31, CELL], true);
+    }
+    b.put(CASTLE, 'wall', [-r, 0, p], 0, [CELL, MAUER_H / 1.31, CELL], true);
+  }
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) turm(b, sx * r, sz * r, CELL * 1.9, 2);
+}
+
+/** Straßen: zwei Hauptachsen, Marktpflaster und Landstraßen vor den Toren. */
+export function baueStrassen(b: Bau): void {
+  b.from = 'strassen';
+  const y = 0.02;
+  const road = (x: number, z: number) => b.put(TOWN, 'road', [x, y, z], 0, [CELL, 1, CELL]);
+  for (let i = -STADT_HALB; i <= STADT_HALB; i += 1) {
+    for (let k = -STRASSE; k <= STRASSE; k += 1) {
+      road(k * CELL, i * CELL);
+      road(i * CELL, k * CELL);
+    }
+  }
+  for (let i = -MARKT_HALB; i <= MARKT_HALB; i += 1) {
+    for (let k = -MARKT_HALB; k <= MARKT_HALB; k += 1) {
+      if (Math.abs(i) <= STRASSE || Math.abs(k) <= STRASSE) continue;
+      road(i * CELL, k * CELL);
+    }
+  }
+  const draussen = Math.floor((LANDSTRASSE - STADT_R) / CELL);
+  for (let n = 1; n <= draussen; n += 1) {
+    for (let k = -STRASSE; k <= STRASSE; k += 1) {
+      road(k * CELL, STADT_R + n * CELL);
+      road(k * CELL, -STADT_R - n * CELL);
+      road(STADT_R + n * CELL, k * CELL);
+    }
+  }
+}
+
+/** Marktplatz: Brunnen in der Mitte, Marktstände ringsum an den vier Seiten. */
+export function baueMarkt(b: Bau): Sperre {
+  b.from = 'markt';
+  b.put(TOWN, 'fountain-round', [0, 0, 0], 0, CELL * 1.2, true);
+  const rand = (i: number) => hash2(7, i, 3);
+  let n = 0;
+  for (const sg of [-1, 1]) {
+    for (const k of [-3, -2, 2, 3]) {
+      const st = rand(n++) > 0.5 ? 'stall-red' : 'stall-green';
+      b.put(TOWN, st, [k * CELL, 0, sg * (MARKT_HALB * CELL - 0.6)], sg > 0 ? 90 : 270, CELL, true);
+      b.put(TOWN, st, [sg * (MARKT_HALB * CELL - 0.6), 0, k * CELL], sg > 0 ? 180 : 0, CELL, true);
+    }
+  }
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) b.put(TOWN, 'lantern', [x * 2.6 * CELL, 0, z * 2.6 * CELL], 0, CELL);
+  const m = (MARKT_HALB + 0.5) * CELL;
+  return { x0: -m, z0: -m, x1: m, z1: m };
+}
+
+function schneidet(a: Sperre, c: Sperre): boolean {
+  return a.x0 < c.x1 && a.x1 > c.x0 && a.z0 < c.z1 && a.z1 > c.z0;
+}
+
+/**
+ * Häuser, Gärten und Bäume auf Grundstücken von 5 × 5 Zellen zwischen den Straßen. Grundstücke, die Sperren
+ * schneiden, bleiben frei. Haus = ein Block (`wall-block`) mit Satteldach; viele Häuser ergeben eine Zeile.
+ */
+export function baueHaeuser(b: Bau, sperren: readonly Sperre[], seedText: string): number {
+  const seed = seedNumber(seedText);
+  let count = 0;
+  const lot = 5;
+  const start = MARKT_HALB + 2;
+  const ende = STADT_HALB - 2;
+  for (let qx = -1; qx <= 1; qx += 2) {
+    for (let qz = -1; qz <= 1; qz += 2) {
+      for (let ix = start; ix + lot <= ende + 1; ix += lot) {
+        for (let iz = 3; iz + lot <= ende + 1; iz += lot) {
+          const cx = qx * (ix + (lot - 1) / 2) * CELL;
+          const cz = qz * (iz + (lot - 1) / 2) * CELL;
+          const flaeche: Sperre = { x0: cx - 2.5 * CELL, z0: cz - 2.5 * CELL, x1: cx + 2.5 * CELL, z1: cz + 2.5 * CELL };
+          if (sperren.some((s) => schneidet(s, flaeche))) continue;
+          const r = hash2(seed, Math.round(cx), Math.round(cz));
+          b.from = `haus-${count}`;
+          if (r < 0.72) {
+            const w = (3 + Math.floor(hash2(seed + 1, Math.round(cx), Math.round(cz)) * 2)) * CELL;
+            const d = (3 + Math.floor(hash2(seed + 2, Math.round(cx), Math.round(cz)) * 2)) * CELL;
+            const etagen = 1 + Math.floor(hash2(seed + 3, Math.round(cx), Math.round(cz)) * 2);
+            const h = etagen * 3 + 0.6;
+            b.put(TOWN, 'wall-block', [cx, 0, cz], 0, [w, h, d], true);
+            satteldach(b, TOWN, 'roof-high', cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2, h, 2.4);
+            count += 1;
+          } else if (r < 0.92) {
+            b.put(NATURE, 'tree_oak', [cx, 0, cz], 0, 3.2, true);
+            b.put(TOWN, 'hedge-large', [cx - 2 * CELL, 0, cz], 0, CELL);
+          }
+        }
+      }
+    }
+  }
+  return count;
+}
+
+export interface Stadt {
+  teile: WeltTeil[];
+  blocker: Blocker[];
+  haeuser: number;
+}
