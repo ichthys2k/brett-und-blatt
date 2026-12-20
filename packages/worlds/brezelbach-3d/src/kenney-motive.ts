@@ -21,6 +21,10 @@ export interface MotivTeil {
   scale?: number | KenneyVec3;
 }
 
+/** Dachfirst (Kappe entlang des Firsts, hebt die zwei Dachflächen von oben ab) und Schornstein der Häuser (Fantasy Town Kit). */
+export const DACH_FIRST = 'roof-high-gable-top';
+export const DACH_SCHORNSTEIN = 'chimney';
+
 /** Wandmodelle eines Hausstils (Fantasy Town Kit). */
 export interface HausStil {
   wand: string;
@@ -82,7 +86,7 @@ const t = (kit: string, model: string, pos: KenneyVec3, scale?: number | KenneyV
  */
 export const MOTIVE: Readonly<Record<string, Motiv>> = {
   // --- Wege ---
-  'weg-pflaster': { art: 'teile', teile: [t(TOWN, 'road', [0, 0.02, 0], [2, 1, 2])] },
+  'weg-pflaster': { art: 'teile', teile: [t(TOWN, 'road-edge', [0, 0.01, 0], [2, 1, 2]), t(PLATFORMER, 'stones', [0, 0.05, 0], [2.7, 1, 2.7], 90)] },
   'weg-holz': { art: 'teile', teile: [t(TOWN, 'planks', [0, 0.0, 0], [2, 0.8, 2])] },
 
   // --- Häuser ---
@@ -135,3 +139,36 @@ export const MOTIVE: Readonly<Record<string, Motiv>> = {
     teile: [t(TOWN, 'pillar-stone', [0, 0, 0], [3, 0.8, 3]), t(PLATFORMER, 'coin-gold', [0, 0.85, 0], 2)],
   },
 };
+
+/**
+ * Gelände der Insel in Kenney-Optik (K5, zweite Stufe): Modelle für Boden, Randbäume, Strand und Steg. Die Voxel-Platte
+ * bleibt für Höhe und Kollision (`b3d-island-floor`), die Optik legt sich nur darüber (`kenney.ts`, `kenneyGelaende`).
+ */
+export const GELAENDE = {
+  /** Flache Wiese über der ganzen Platte (eine Fläche, auf die Platte gestreckt). */
+  boden: { kit: CASTLE, model: 'ground' },
+  /** Bäume am Rand der Platte, abwechselnd. */
+  randBaeume: [
+    { kit: PLATFORMER, model: 'tree', scale: 1.5 },
+    { kit: PLATFORMER, model: 'tree-pine', scale: 1.7 },
+    { kit: CASTLE, model: 'tree-large', scale: 1.9 },
+  ],
+  /** Kleinkram am Rand der Wiese (Gräser, Blumen, Pilze). */
+  randKraut: [
+    { kit: PLATFORMER, model: 'grass', scale: 1.6 },
+    { kit: PLATFORMER, model: 'flowers', scale: 1.6 },
+    { kit: PLATFORMER, model: 'plant', scale: 1.8 },
+    { kit: PLATFORMER, model: 'mushrooms', scale: 1.4 },
+  ],
+  /** Steine am Strand. */
+  strand: [
+    { kit: CASTLE, model: 'rocks-small', scale: 1.1 },
+    { kit: PLATFORMER, model: 'rocks', scale: 1.6 },
+    { kit: TOWN, model: 'rock-small', scale: 0.9 },
+    { kit: PLATFORMER, model: 'stones', scale: 2.2 },
+  ],
+  /** Steg ins Wasser (nur Zierde, keine Kollision). */
+  stegBrett: { kit: TOWN, model: 'planks' },
+  stegPfahl: { kit: TOWN, model: 'pillar-wood' },
+  stegSchild: { kit: PLATFORMER, model: 'sign' },
+} as const;

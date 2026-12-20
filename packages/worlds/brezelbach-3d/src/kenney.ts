@@ -1,6 +1,6 @@
 import type { KenneyPlacement, KenneyRotY, KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
 import { buildingSpecById, gridToWorldCenter } from './catalog';
-import { CASTLE, MOTIVE, TOWN, type HausMotiv, type HausStil, type MotivTeil, type TurmMotiv } from './kenney-motive';
+import { CASTLE, DACH_FIRST as GIEBEL_FIRST, DACH_SCHORNSTEIN as SCHORNSTEIN, GELAENDE, MOTIVE, TOWN, type HausMotiv, type HausStil, type MotivTeil, type TurmMotiv } from './kenney-motive';
 import type { PlacedBuilding } from './village';
 
 /*
@@ -88,6 +88,8 @@ export function hausTeile(m: HausMotiv): MotivTeil[] {
     for (const sgn of [-1, 1]) {
       out.push({ kit: TOWN, model: 'roof-high', pos: [0, top, sgn * (half / 2)], rotY: sgn < 0 ? 270 : 90, scale: [half + over, sy, x1 - x0 + 0.1] });
     }
+    out.push({ kit: TOWN, model: GIEBEL_FIRST, pos: [0, top + rise - 0.2, 0], rotY: 0, scale: [x1 - x0 + 0.3, 0.5, 0.9] });
+    out.push({ kit: TOWN, model: SCHORNSTEIN, pos: [0.39, top + 0.3, -half / 2], rotY: 0, scale: [1.6, 1.9, 1.6] });
     for (const seite of ['w', 'o'] as const) {
       const edge = seite === 'w' ? x0 : x1;
       panel(out, stil.giebel, seite, edge, z0, 0, top, rise, 1);
@@ -97,6 +99,8 @@ export function hausTeile(m: HausMotiv): MotivTeil[] {
     for (const sgn of [-1, 1]) {
       out.push({ kit: TOWN, model: 'roof-high', pos: [sgn * (half / 2), top, 0], rotY: sgn < 0 ? 0 : 180, scale: [half + over, sy, z1 - z0 + 0.1] });
     }
+    out.push({ kit: TOWN, model: GIEBEL_FIRST, pos: [0, top + rise - 0.2, 0], rotY: 90, scale: [z1 - z0 + 0.3, 0.5, 0.9] });
+    out.push({ kit: TOWN, model: SCHORNSTEIN, pos: [-half / 2 - 0.51, top + 0.3, 0.9], rotY: 0, scale: [1.6, 1.9, 1.6] });
     for (const seite of ['n', 's'] as const) {
       const edge = seite === 'n' ? z0 : z1;
       panel(out, stil.giebel, seite, edge, x0, 0, top, rise, 1);
@@ -160,4 +164,83 @@ export function hasKenneyMotiv(typeId: string): boolean {
 /** Alle Platzierungen des Dorfs. */
 export function kenneyForVillage(items: readonly PlacedBuilding[]): KenneyPlacement[] {
   return items.flatMap(kenneyForItem);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Gelände der Insel (zweite Stufe): Wiese, Randbäume, Strand und Steg. Nur Optik; die Höhe liefert weiter die Voxel-Platte.
+ */
+
+/** Halbe Seitenlänge der Wiesenplatte (Voxel-Platte 34 m). */
+export const WIESE_HALB = 17;
+/** Oberkante des Sandsockels (Strand). */
+export const STRAND_Y = -0.35;
+
+/** Kleine, feste Zufallszahl in [0, 1) aus einer Zahl (keine Zufallsquelle: gleiche Insel für alle). */
+function streu(n: number): number {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function stk(m: { kit: string; model: string; scale?: number }, x: number, y: number, z: number, rotY: KenneyRotY, k = 1): KenneyPlacement {
+  return { kit: m.kit, model: m.model, pos: [round(x), round(y), round(z)], rotY, scale: (m.scale ?? 1) * k };
+}
+
+/** Liegt (x, z) im Erlebnisstreifen im Süden (dort stehen eigene Blöcke; kein Randschmuck)? */
+function imStreifen(x: number, z: number): boolean {
+  return z > WIESE_HALB - 1.2 && Math.abs(x) < 15;
+}
+
+const ROT4: KenneyRotY[] = [0, 90, 180, 270];
+
+/** Wiese, Randbäume und -kraut auf der Platte, Steine am Strand, Steg im Westen. */
+export function kenneyGelaende(): KenneyPlacement[] {
+  const out: KenneyPlacement[] = [];
+  const b = GELAENDE.boden;
+  out.push({ kit: b.kit, model: b.model, pos: [0, 0, 0], rotY: 0, scale: [WIESE_HALB * 2, 1, WIESE_HALB * 2] });
+
+  // Randbäume und Kraut entlang der Platte (innen am Rand, außerhalb des Bauplatzes mit 32 m).
+  let i = 0;
+  const kante = WIESE_HALB - 0.5;
+  for (let t = -kante; t <= kante + 0.01; t += 2.4) {
+    for (const [x, z] of [[t, -kante], [t, kante], [-kante, t], [kante, t]] as const) {
+      i += 1;
+      if (imStreifen(x, z)) continue;
+      const r = streu(i);
+      const jx = (streu(i + 0.31) - 0.5) * 0.9;
+      const jz = (streu(i + 0.67) - 0.5) * 0.9;
+      if (r < 0.34) {
+        const m = GELAENDE.randBaeume[Math.floor(streu(i + 5) * GELAENDE.randBaeume.length)]!;
+        out.push(stk(m, x + jx, 0, z + jz, ROT4[Math.floor(streu(i + 9) * 4)]!, 0.9 + streu(i + 2) * 0.3));
+      } else if (r < 0.8) {
+        const m = GELAENDE.randKraut[Math.floor(streu(i + 7) * GELAENDE.randKraut.length)]!;
+        out.push(stk(m, x + jx, 0, z + jz, ROT4[Math.floor(streu(i + 11) * 4)]!, 0.85 + streu(i + 3) * 0.4));
+      }
+    }
+  }
+
+  // Strand: Steine auf dem Sandsockel (Oberkante −0,35) rund um die Platte.
+  const sand = 18.2;
+  let j = 0;
+  for (let t = -sand; t <= sand + 0.01; t += 3.1) {
+    for (const [x, z] of [[t, -sand], [t, sand], [-sand, t], [sand, t]] as const) {
+      j += 1;
+      if (imStreifen(x, z) || streu(j + 100) < 0.45) continue;
+      const m = GELAENDE.strand[Math.floor(streu(j + 13) * GELAENDE.strand.length)]!;
+      out.push(stk(m, x + (streu(j + 0.2) - 0.5) * 0.8, STRAND_Y, z + (streu(j + 0.8) - 0.5) * 0.8, ROT4[Math.floor(streu(j + 17) * 4)]!, 0.8 + streu(j + 4) * 0.5));
+    }
+  }
+
+  // Steg an der Westseite: Bretter ins Wasser, Pfähle an den Rändern, am Ende ein Schild. Ohne Kollision.
+  const zs = -6;
+  for (let k = 0; k < 6; k += 1) {
+    const x = -(18.3 + k * 1.0);
+    out.push({ kit: GELAENDE.stegBrett.kit, model: GELAENDE.stegBrett.model, pos: [round(x), -0.18, zs], rotY: 90, scale: [1.5, 1, 1.05] });
+  }
+  for (const k of [0, 2, 4]) {
+    for (const dz of [-0.78, 0.78]) {
+      out.push({ kit: GELAENDE.stegPfahl.kit, model: GELAENDE.stegPfahl.model, pos: [round(-(18.3 + k * 1.0)), -1.2, zs + dz], rotY: 0, scale: [2.2, 1.3, 2.2] });
+    }
+  }
+  out.push({ kit: GELAENDE.stegSchild.kit, model: GELAENDE.stegSchild.model, pos: [-23.2, -0.12, zs + 0.7], rotY: 90, scale: 2 });
+  return out;
 }
