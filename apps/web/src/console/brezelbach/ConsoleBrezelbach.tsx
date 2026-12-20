@@ -128,6 +128,7 @@ import { festAlbumFinds } from '../../lib/brezelbachAlbum';
 import { festEnabled, onFestSettings, setFestEnabled } from '../../lib/festSettings';
 import { SourdoughSection } from './SourdoughSection';
 import { BrezelbachSettingsToggles } from './SettingsToggles';
+import { MutschelStern } from './MutschelStern';
 import { BREZELBACH_SETTINGS_EVENT } from './settingsEvent';
 import { ExtensionSection } from './ExtensionSection';
 import { PlasmaSection } from './PlasmaSection';
@@ -813,6 +814,8 @@ export function BrezelbachVillage({ embedded = false }: { embedded?: boolean }) 
             </KnsList>
           </KnsSection>
         )}
+
+        {has('book') && (rank > 0 || mayRise) && <MutschelStern rank={rank} />}
 
         {has('stamps') && (
           <KnsSection data-bzb-anchor="stamps" title="Erfolge" hint={`${earned.length} von ${ACHIEVEMENTS.length} Stempeln – sie stehen auch in deinem Pass.`}>
