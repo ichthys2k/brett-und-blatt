@@ -48,7 +48,7 @@ describe('Ausrufer als Quest', () => {
 
   it('offener Auftrag mit Fortschritt und Anzeige-Belohnung', () => {
     const entry = heraldEntry(today(1, 3), NOW)!;
-    expect(entry.def).toMatchObject({ id: 'herald:2026-12-17', source: 'herald', giver: 'Der Ausrufer', rewards: [{ kind: 'stamp', name: 'Festbrezel' }] });
+    expect(entry.def).toMatchObject({ id: 'herald:2026-12-17', source: 'herald', giver: 'Der Ausrufer', rewards: [{ kind: 'stamp', name: 'Festmutschel' }] });
     expect(entry.view.status).toBe('open');
     expect(entry.external).toEqual({ progress: 1, target: 3, done: false });
     expect(entry.view.goals[0]).toMatchObject({ n: 1, target: 3 });
