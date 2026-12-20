@@ -397,13 +397,13 @@ export const ZONEN: readonly Zone[] = [
   { id: 'abenteuerplatz', name: 'Abenteuerplatz', box: ABENTEUERPLATZ },
   { id: 'marktplatz', name: 'Marktplatz', box: MARKTPLATZ },
   { id: 'park', name: 'Park', box: PARK.box },
-  { id: 'dorf', name: 'Dorf Mutschelland', box: [-41, -41, 57, 57] },
+  { id: 'dorf', name: 'Mutschelbach', box: [-41, -41, 57, 57] },
   { id: 'mauer', name: 'Stadtmauer', box: [-44, -44, 60, 60] },
-  { id: 'fluss', name: 'Fluss', box: [-80, -96, -66, 111] },
+  { id: 'fluss', name: 'Echaz', box: [-80, -96, -66, 111] },
   { id: 'muehle', name: 'Windmühle', box: [74, 12, 92, 30] },
   { id: 'felder', name: 'Felder', box: [-42, 64, -2, 84] },
   { id: 'felder-ost', name: 'Felder', box: [62, -42, 80, -2] },
-  { id: 'wald', name: 'Wald', box: WALD.box },
+  { id: 'wald', name: 'Buchenwald', box: WALD.box },
 ];
 
 /** Ortsname an einer Stelle; draußen vor der Karte und auf freier Wiese „Brezelbacher Land“. */
