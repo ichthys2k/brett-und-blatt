@@ -19,6 +19,7 @@
     "react": "^19.3.0"
   },
   "devDependencies": {
+    "@brett-und-blatt/kenney3d": "workspace:*",
     "react": "^19.3.1"
   }
 }

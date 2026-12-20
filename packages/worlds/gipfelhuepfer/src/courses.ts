@@ -22,18 +22,31 @@ import {
 } from '@brett-und-blatt/welt3d/light';
 
 import { HUEPFHAIN } from './huepfhain';
+import type { GipfelKenneyPart } from './kenney';
+import { DORFPLATZ } from './dorfplatz';
+import { KENNEYPFAD } from './kenneypfad';
 import { MEISTERPFAD } from './meisterpfad';
 import type { EnemySpec } from '@brett-und-blatt/physik3d/stomp';
 
 /*
- * Sechs handgebaute Jump'n'Run-Kurse für „Gipfelhüpfer“ (#1611, W6 #1618; Bewegungskern M0–M6, Vorhaben #1758).
+ * Acht handgebaute Kurse für „Gipfelhüpfer“ (#1611, W6 #1618; Bewegungskern M0–M6, Vorhaben #1758).
  * Alle Geometrie- und Kollisionsdaten sind rein deterministisch ohne `three`, React oder Rapier.
  * Der fünfte Kurs „Meisterpfad“ (`src/meisterpfad.ts`) zeigt jede Mechanik des Bewegungskerns: Eis, Förderbänder, Trampolin,
  * Rutsche, Windzonen, Wandrutschen/-sprung, Wandlauf, Kanten, Leiter, Hecht-Lücke sowie bewegte Plattformen und Drehbalken
- * als Funktion der Serverzeit. Kinderregeln bleiben: kein Schaden, kein Leben-Verlieren, Sturz = sanfter Rücksprung.
+ * als Funktion der Serverzeit. Der siebte Kurs „Bunter Pfad“ (`src/kenneypfad.ts`) besteht ganz aus Kenney-Teilen
+ * (`kenney`, gezeichnet vom Kenney-Baukasten `@brett-und-blatt/kenney3d`); der achte, „Dorfplatz“
+ * (`src/dorfplatz.ts`), ist ein frei begehbarer Platz aus Kenney-Teilen in der Verfolgerkamera. Kinderregeln bleiben: kein Schaden, kein Leben-Verlieren, Sturz = sanfter Rücksprung.
  */
 
-export type GipfelCourseId = 'wiesenpfad' | 'brueckenschlucht' | 'wolkenstiege' | 'brezelgipfel' | 'meisterpfad' | 'huepfhain';
+export type GipfelCourseId =
+  | 'wiesenpfad'
+  | 'brueckenschlucht'
+  | 'wolkenstiege'
+  | 'brezelgipfel'
+  | 'meisterpfad'
+  | 'huepfhain'
+  | 'kenneypfad'
+  | 'dorfplatz';
 
 export const GIPFEL_COURSE_ORDER: readonly GipfelCourseId[] = [
   'wiesenpfad',
@@ -42,6 +55,8 @@ export const GIPFEL_COURSE_ORDER: readonly GipfelCourseId[] = [
   'brezelgipfel',
   'meisterpfad',
   'huepfhain',
+  'kenneypfad',
+  'dorfplatz',
 ];
 
 export interface GipfelStaticBlock {
@@ -57,6 +72,8 @@ export interface GipfelStaticBlock {
   surface?: SurfaceProps;
   /** Wand-Tags des Bewegungskerns (Wandlauf, kein Wandsprung, keine Kante). */
   wall?: WallTags;
+  /** Nur Kollision, keine Voxel-Darstellung (die Oberfläche zeichnen Kenney-Teile, siehe `GipfelCourseSpec.kenney`). */
+  hidden?: boolean;
 }
 
 export interface GipfelBridgeBlock extends GipfelStaticBlock {
@@ -194,6 +211,11 @@ export interface GipfelCourseSpec {
   goalPos: Vec3;
   dioramaCenter: Vec3;
   dioramaDistance: number;
+  /**
+   * Strecke aus Kenney-Teilen (#1851): wird vom Kenney-Baukasten instanziert gezeichnet; tragende Teile stehen zusätzlich
+   * als `hidden`-Blöcke in `blocks` (siehe `kenneySolidBlocks`), damit Kollision, Kontext und Server unverändert bleiben.
+   */
+  kenney?: readonly GipfelKenneyPart[];
   /** Optionaler Pfad zu einem Blender-GLB (`LevelLoader`), falls lokal nachbearbeitet (#1617). */
   glbUrl?: string;
   blocks: readonly GipfelStaticBlock[];
@@ -245,6 +267,8 @@ function bridge(
 export const GIPFEL_COURSES: Readonly<Record<GipfelCourseId, GipfelCourseSpec>> = {
   meisterpfad: MEISTERPFAD,
   huepfhain: HUEPFHAIN,
+  kenneypfad: KENNEYPFAD,
+  dorfplatz: DORFPLATZ,
   // -------------------------------------------------------------------------
   // Kurs 1: Wiesenpfad (2.5D-Einstieg, sanfte Sprünge, 1 Sprungfeder, 5 Sterne)
   wiesenpfad: {
@@ -540,7 +564,9 @@ export function isGipfelCourseId(id: string | undefined): id is GipfelCourseId {
     id === 'wolkenstiege' ||
     id === 'brezelgipfel' ||
     id === 'meisterpfad' ||
-    id === 'huepfhain'
+    id === 'huepfhain' ||
+    id === 'kenneypfad' ||
+    id === 'dorfplatz'
   );
 }
 
@@ -709,10 +735,14 @@ export function buildCourseSensors(
   return out;
 }
 
-/** Baut alle festen Kursblöcke über `voxelPlatform` in einen z-fighting-freien Box-Verbund (1 Draw Call). */
+/**
+ * Baut alle festen Kursblöcke über `voxelPlatform` in einen z-fighting-freien Box-Verbund (1 Draw Call). Blöcke mit
+ * `hidden` (Kollision unter Kenney-Teilen) fehlen; ein reiner Kenney-Kurs hat deshalb keine Voxel-Boxen.
+ */
 export function buildCourseTerrainBoxes(course: GipfelCourseSpec): VoxelBox[] {
   const boxes: VoxelBox[] = [];
   for (const b of course.blocks) {
+    if (b.hidden) continue;
     if (b.look) {
       boxes.push({ at: [...b.center], size: [...b.size], color: b.look, outline: false });
       continue;
