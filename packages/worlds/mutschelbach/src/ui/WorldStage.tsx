@@ -5,6 +5,7 @@ import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/onl
 import { AvatarRig3D, MeshHostTransport, type AvatarPoseRefState, type WorldRoomBridge } from '@brett-und-blatt/welt3d';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { naechsterOrt, type Ort } from '../orte';
 import { SPAWN, WELT_ID, WELT_R } from '../spec';
 import { buildWelt, type Welt } from '../welt';
 import { meta } from '../meta';
@@ -37,6 +38,9 @@ export interface MutschelbachWorldViewProps {
   iceServerUrl?: string | null;
   forceFallback?: boolean;
   onBack: () => void;
+  /** Tisch: öffnet das Spiel (Web-App merkt sich den Rückweg). */
+  onOpenGame?: (gameId: string, mode?: 'local' | 'online') => void;
+  onOpenPortal?: (portal: 'rumpelpfad' | 'bibliothek') => void;
 }
 
 interface Remote {
@@ -66,9 +70,12 @@ interface SceneProps {
   transportRef: RefObject<MeshHostTransport<unknown, unknown> | null>;
   remotes: readonly Remote[];
   poseRefs: RefObject<Map<string, RefObject<AvatarPoseRefState>>>;
+  onNear: (ort: Ort | null) => void;
+  useKey: RefObject<(() => void) | null>;
 }
 
-function Szene({ welt, spec, transportRef, remotes, poseRefs }: SceneProps) {
+function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, useKey }: SceneProps) {
+  const nearId = useRef<string | null>(null);
   const { camera, gl } = useThree();
   const [ferne, nah] = useMemo(
     () => [welt.teile.filter((p) => p.from === 'umland'), welt.teile.filter((p) => p.from !== 'umland')],
@@ -82,7 +89,10 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs }: SceneProps) {
   const lastClip = useRef('');
 
   useEffect(() => {
-    const down = (e: KeyboardEvent) => keys.current.add(e.key.toLowerCase());
+    const down = (e: KeyboardEvent) => {
+      keys.current.add(e.key.toLowerCase());
+      if (e.key.toLowerCase() === 'e') useKey.current?.();
+    };
     const up = (e: KeyboardEvent) => keys.current.delete(e.key.toLowerCase());
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
@@ -108,7 +118,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs }: SceneProps) {
       el.removeEventListener('pointermove', pm);
       window.removeEventListener('pointerup', pu);
     };
-  }, [gl]);
+  }, [gl, useKey]);
 
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
@@ -141,6 +151,11 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs }: SceneProps) {
     pose.current.pos = [s.pos[0], s.pos[1], s.pos[2]];
     pose.current.vel = [vx, 0, vz];
     pose.current.clip = clip;
+    const near = naechsterOrt(s.pos[0], s.pos[2]);
+    if ((near?.id ?? null) !== nearId.current) {
+      nearId.current = near?.id ?? null;
+      onNear(near);
+    }
     const camDist = 9;
     camera.position.set(s.pos[0] + Math.sin(s.yaw) * camDist, 6, s.pos[2] + Math.cos(s.yaw) * camDist);
     camera.lookAt(s.pos[0] - Math.sin(s.yaw) * 6, 2, s.pos[2] - Math.cos(s.yaw) * 6);
@@ -191,7 +206,15 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs }: SceneProps) {
   );
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack }: MutschelbachWorldViewProps) {
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onOpenGame, onOpenPortal }: MutschelbachWorldViewProps) {
+  const [near, setNear] = useState<Ort | null>(null);
+  const useKey = useRef<(() => void) | null>(null);
+  const act = () => {
+    if (!near) return;
+    if (near.art === 'tisch') onOpenGame?.(near.spiel, 'local');
+    else onOpenPortal?.(near.ziel);
+  };
+  useKey.current = act;
   const welt = useMemo(() => buildWelt(), []);
   const transportRef = useRef<MeshHostTransport<unknown, unknown> | null>(null);
   const poseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
@@ -265,7 +288,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   return (
     <div className="mutschelbach-stage" data-world={WELT_ID} style={{ position: 'relative', width: '100%', height: '100dvh', background: '#bfe3f2' }}>
       <Canvas camera={{ fov: 55, near: 0.2, far: 4000 }} dpr={[1, 1.5]} gl={{ antialias: true }}>
-        <Szene welt={welt} spec={playerFigure} transportRef={transportRef} remotes={remotes} poseRefs={poseRefs} />
+        <Szene welt={welt} spec={playerFigure} transportRef={transportRef} remotes={remotes} poseRefs={poseRefs} onNear={setNear} useKey={useKey} />
       </Canvas>
       <button
         type="button"
@@ -275,6 +298,16 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       >
         ← Zurück
       </button>
+      {near && (
+        <button
+          type="button"
+          onClick={act}
+          className="mutschelbach-ort"
+          style={{ position: 'absolute', left: '50%', bottom: 64, transform: 'translateX(-50%)', padding: '12px 20px', minHeight: 48, borderRadius: 12, border: 0, background: '#e0684b', color: '#fff', font: '700 16px system-ui' }}
+        >
+          {near.art === 'tisch' ? `Spielen: ${near.name} (E)` : `Portal: ${near.name} (E)`}
+        </button>
+      )}
       <div style={{ position: 'absolute', left: 12, bottom: 12, padding: '6px 10px', background: 'rgba(0,0,0,.55)', color: '#fff', font: '13px/1.4 system-ui', borderRadius: 8 }}>
         {meta.name}: Pfeiltasten oder WASD gehen, Umschalt rennt, am Handy mit dem Daumen ziehen.
       </div>
