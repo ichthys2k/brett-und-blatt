@@ -1,6 +1,6 @@
 import { figureClipFor, serializePlayerFigure, type FigureSpec } from '@brett-und-blatt/engine';
 import { kenneyModelBox } from '@brett-und-blatt/kenney3d/light';
-import { KENNEY_URLS } from '@brett-und-blatt/kenney3d/urls';
+import { kenneyKitUrls } from '@brett-und-blatt/kenney3d/urls';
 import { AnimationMixer, Box3, Group, SkinnedMesh, Vector3, type AnimationAction, type Object3D } from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -54,7 +54,7 @@ const loads = new Map<string, Promise<GLTF>>();
 export function loadKenneyFigure(id: KenneyFigureId): Promise<GLTF> {
   let promise = loads.get(id);
   if (!promise) {
-    const url = KENNEY_URLS[KIT]?.models[id];
+    const url = kenneyKitUrls(KIT)?.models[id];
     if (!url) return Promise.reject(new Error(`Kenney-Figur fehlt: ${id}`));
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);

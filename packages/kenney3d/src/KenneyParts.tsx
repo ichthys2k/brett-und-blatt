@@ -20,7 +20,7 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 import { groupPlacements, kenneyKey, kenneyScale, type KenneyPartRef, type KenneyPlacement } from './light';
-import { KENNEY_URLS } from './urls';
+import { kenneyKitUrls } from './urls';
 
 /** Ein Teilnetz eines geladenen Modells mit seiner Lage im Modell. */
 export interface KenneyMeshPart {
@@ -38,14 +38,14 @@ const sharedMaterials = new Map<string, Material>();
 const loaders = new Map<string, GLTFLoader>();
 
 export function kenneyModelUrl(ref: KenneyPartRef): string | undefined {
-  return KENNEY_URLS[ref.kit]?.models[ref.model];
+  return kenneyKitUrls(ref.kit)?.models[ref.model];
 }
 
-/** Ein Lader je Paket: biegt die relativen Texturpfade der GLBs auf die gebündelten Adressen um. */
+/** Ein Lader je Paket: biegt die relativen Texturpfade der GLBs auf die Adressen im Kenney-Ordner der App um. */
 function loaderFor(kit: string): GLTFLoader {
   let loader = loaders.get(kit);
   if (!loader) {
-    const textures = KENNEY_URLS[kit]?.textures ?? {};
+    const textures = kenneyKitUrls(kit)?.textures ?? {};
     const manager = new LoadingManager();
     manager.setURLModifier((url) => {
       for (const [rel, href] of Object.entries(textures)) {

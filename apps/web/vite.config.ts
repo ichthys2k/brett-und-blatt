@@ -6,6 +6,7 @@ import { ankiText } from './ankitext.ts';
 import { inhaltsbilder } from './inhaltsbilder.ts';
 import { kataloge } from './kataloge.ts';
 import { csp } from './csp.ts';
+import { kenney } from './kenney.ts';
 import { klaenge } from './klaenge.ts';
 import { snes } from './snes.ts';
 import { fileURLToPath } from 'node:url';
@@ -32,6 +33,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     klaenge(),
+    kenney(),
     snes(),
     kataloge(),
     inhaltsbilder(),
@@ -65,7 +67,7 @@ export default defineConfig({
         // des Märchenstammtischs (gut 30 MB) sind zu groß zum Vorab-Speichern: Sie kommen beim ersten Abspielen in einen eigenen Speicher.
         // Der Vorleser (#1444) liegt gar nicht erst im Bundle, sondern kommt vom Spieleserver (R2).
         // Ebenso werden Rapier (3D-Physik, ~2,3 MB WASM) und welt3d erst geladen, wenn der 3D- bzw. Welten-Modus läuft (#1455, #1612).
-        globIgnores: ['**/version.json', '**/snes/**', '**/quartett/bilder/**', '**/gross/**', '**/klaenge/musik/**', '**/klaenge/tiere/**', '**/klaenge/avatare/**', '**/klaenge/duck-rally/**', '**/klaenge/stammtisch/**', '**/physik3d-rapier-*.js', '**/rapier*.js', '**/welt3d-*.js', '**/fragenimport-*.js', '**/vorleser-manifest-*.js', '**/bub-emoji-bilder-*.woff2'],
+        globIgnores: ['**/version.json', '**/snes/**', '**/quartett/bilder/**', '**/gross/**', '**/klaenge/musik/**', '**/klaenge/tiere/**', '**/klaenge/avatare/**', '**/klaenge/duck-rally/**', '**/klaenge/stammtisch/**', '**/kenney/**', '**/physik3d-rapier-*.js', '**/rapier*.js', '**/welt3d-*.js', '**/fragenimport-*.js', '**/vorleser-manifest-*.js', '**/bub-emoji-bilder-*.woff2'],
         navigateFallback: 'index.html',
         // Das Easter Egg (#596) liegt als eigene Seite unter snes/ und lädt erst beim Auslösen.
         // Die Spotify-Brücke von Plattenjahr (#759) ist eine eigene Seite mit eigener CSP und Rückleit-Adresse der Anmeldung.
@@ -108,6 +110,16 @@ export default defineConfig({
             options: {
               cacheName: 'quartett-bilder',
               expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
+            // Kenney-Modelle (#1851): erst bei Bedarf laden (nicht vorab gespeichert), danach offline da.
+            urlPattern: ({ url }) => url.pathname.includes('/kenney/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'kenney-modelle',
+              expiration: { maxEntries: 800, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
               cacheableResponse: { statuses: [200] },
             },
           },
