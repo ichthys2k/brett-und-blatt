@@ -35,13 +35,13 @@ export function SantaShelf({ state, now, device }: { state: BrezelbachState; now
   };
 
   return (
-    <KnsSection title="Der Nikolaus von Brezelbach" hint={`Stufe ${step} von ${SANTA_MAX} – alle Gebäude backen ${santaPercent(step)} % mehr, dauerhaft.${inSeason ? '' : ' Weiter geht es in der Weihnachtsbäckerei.'}`}>
+    <KnsSection title="Der Nikolaus von Mutschelland" hint={`Stufe ${step} von ${SANTA_MAX} – alle Gebäude backen ${santaPercent(step)} % mehr, dauerhaft.${inSeason ? '' : ' Weiter geht es in der Weihnachtsbäckerei.'}`}>
       <div className="bzb-santa">
         <span className="bzb-santa-art" aria-hidden="true">{santaArt(Math.max(1, step), '🎅')}</span>
         <div className="bzb-santa-text">
           <p>{last ?? current?.text ?? 'Noch ist er nicht da. Wer ihm die Bischofsmütze schenkt, bekommt Besuch.'}</p>
           {next && cost !== null ? (
-            <KnsButton disabled={!canBuySanta(state, now)} onClick={buy} aria-label={`${next.name} für ${formatPretzels(cost)} Brezeln`}>
+            <KnsButton disabled={!canBuySanta(state, now)} onClick={buy} aria-label={`${next.name} für ${formatPretzels(cost)} Mutscheln`}>
               {inSeason ? `${next.name}: ${formatPretzels(cost)} 🥨` : 'Nur in der Saison'}
             </KnsButton>
           ) : (

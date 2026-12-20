@@ -60,7 +60,7 @@ export const GUILDS: readonly Guild[] = [
 export const BUILDINGS: readonly Building[] = [
   { id: 'dough-bowl', name: 'Teigschüssel', emoji: '🥣', guild: 'baker', baseCost: 10, rate: 0.1 },
   { id: 'oven', name: 'Backofen', emoji: '🔥', guild: 'baker', baseCost: 120, rate: 0.8 },
-  { id: 'pretzel-shop', name: 'Brezelstube', emoji: '🥨', guild: 'baker', baseCost: 1_500, rate: 5 },
+  { id: 'pretzel-shop', name: 'Mutschelstube', emoji: '🥨', guild: 'baker', baseCost: 1_500, rate: 5 },
   { id: 'mill', name: 'Mühle am Bach', emoji: '🌾', guild: 'miller', baseCost: 15_000, rate: 30 },
   { id: 'saltworks', name: 'Salzsiederei', emoji: '🧂', guild: 'miller', baseCost: 200_000, rate: 250 },
   { id: 'beehive', name: 'Bienenhaus', emoji: '🐝', guild: 'monastery', baseCost: 2_500_000, rate: 1_500 },
@@ -72,7 +72,7 @@ export const BUILDINGS: readonly Building[] = [
   { id: 'castle-kitchen', name: 'Burgküche des Narrenhofs', emoji: '🏰', guild: 'court', baseCost: 8e12, rate: 2e8 },
   { id: 'dragon-oven', name: 'Drachenofen', emoji: '🐉', guild: 'court', baseCost: 8e13, rate: 1.5e9 },
   { id: 'royal-bakery', name: 'Königliche Hofbäckerei', emoji: '👑', guild: 'baker', baseCost: 1e15, rate: 1e10 },
-  { id: 'bake-academy', name: 'Brezelakademie', emoji: '🎓', guild: 'monastery', baseCost: 3e21, rate: 7e10 },
+  { id: 'bake-academy', name: 'Mutschelakademie', emoji: '🎓', guild: 'monastery', baseCost: 3e21, rate: 7e10 },
   { id: 'star-tower', name: 'Sternenturm der Bäcker', emoji: '🔭', guild: 'court', baseCost: 4e23, rate: 5e11 },
 ];
 

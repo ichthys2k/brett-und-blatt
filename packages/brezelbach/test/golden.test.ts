@@ -30,7 +30,7 @@ const rich = (extra = 0): BrezelbachState => {
   return s;
 };
 
-describe('Goldene Brezel (#883)', () => {
+describe('Goldene Mutschel (#883)', () => {
   it('Wert: mindestens 50, sonst 5 Minuten Produktion, laufender Zunfttag zählt mit', () => {
     expect(goldenValue(createBrezelbach(), NOW)).toBe(50);
     let s = buy(rich(), 'a', 'oven', 1);

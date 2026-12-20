@@ -172,7 +172,7 @@ export function VillageScene({
           </button>
         )}
         {kite > 0 && (
-          <span className="bzb-scene-kite" style={{ top: `${Math.max(6, 40 - kite * 6)}%` }} role="img" aria-label={`Dein Drache steigt hoch über Brezelbach (${kite} von 6 Teilen)`}>
+          <span className="bzb-scene-kite" style={{ top: `${Math.max(6, 40 - kite * 6)}%` }} role="img" aria-label={`Dein Drache steigt hoch über Mutschelland (${kite} von 6 Teilen)`}>
             🪁
           </span>
         )}

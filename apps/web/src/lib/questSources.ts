@@ -54,7 +54,7 @@ export function heraldEntry(today: HeraldToday | null, now: number): QuestEntry 
     giver: 'Der Ausrufer',
     source: 'herald',
     goals: [{ id: 'auftrag', text: today.order.task, match: NEVER, target: Math.max(1, today.progress.need) }],
-    rewards: [{ kind: 'stamp', name: 'Festbrezel' }],
+    rewards: [{ kind: 'stamp', name: 'Festmutschel' }],
   };
   return externalEntry(def, now, { progress: done ? Math.max(1, today.progress.need) : today.progress.done, target: Math.max(1, today.progress.need), done });
 }

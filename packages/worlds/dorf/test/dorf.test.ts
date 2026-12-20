@@ -5,7 +5,7 @@ import { DORF_HUD } from '../src/hud';
 import { DORF_SEED, meta, worldModule } from '../src/index';
 import { DORF_VARIANT } from '../src/variante';
 
-describe('Dorf Brezelbach Vertragsprüfungen (worldContractChecks)', () => {
+describe('Dorf Mutschelland Vertragsprüfungen (worldContractChecks)', () => {
   for (const check of worldContractChecks(worldModule, {
     seatCounts: [1, 2, 8],
     extraOptions: [{ camera: 'first' }, { camera: 'third' }],
@@ -14,10 +14,10 @@ describe('Dorf Brezelbach Vertragsprüfungen (worldContractChecks)', () => {
   }
 });
 
-describe('Dorf Brezelbach Steckbrief und Weltlogik (#1836)', () => {
+describe('Dorf Mutschelland Steckbrief und Weltlogik (#1836)', () => {
   it('führt vollständige Steckbrief-Metadaten', () => {
     expect(meta.id).toBe('dorf');
-    expect(meta.name).toBe('Dorf Brezelbach');
+    expect(meta.name).toBe('Dorf Mutschelland');
     expect(meta.players).toEqual({ min: 1, max: 64 });
     expect(meta.draft).toBe(false);
     expect(meta.howToPlay.length).toBeGreaterThanOrEqual(5);

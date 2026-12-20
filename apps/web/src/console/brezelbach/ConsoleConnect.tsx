@@ -17,7 +17,7 @@ import { ConsoleFrame } from '../ConsoleFrame';
 export function connectMessage(outcome: ConnectOutcome): { tone: 'success' | 'info' | 'warning' | 'danger'; title: string; text: string } {
   switch (outcome.kind) {
     case 'connected':
-      return { tone: 'success', title: 'Verbunden! 🎉', text: 'Ab jetzt kommt die Backzeit für deine Missionen von selbst in dein Dorf Brezelbach.' };
+      return { tone: 'success', title: 'Verbunden! 🎉', text: 'Ab jetzt kommt die Backzeit für deine Missionen von selbst in dein Dorf Mutschelland.' };
     case 'already':
       return { tone: 'success', title: 'Schon verbunden', text: 'Dein Pass ist mit diesem Briefkasten verbunden. Alles bereit.' };
     case 'bound':
@@ -33,7 +33,7 @@ export function connectMessage(outcome: ConnectOutcome): { tone: 'success' | 'in
     case 'guest':
       return { tone: 'warning', title: 'Erst zu deinem Pass wechseln', text: 'Mit dem Gast-Pass gibt es keine Backzeit. Wechsle zu deinem eigenen Pass und scanne den QR-Code noch einmal.' };
     case 'class':
-      return { tone: 'warning', title: 'Brezelbach ruht gerade', text: 'Deine Klasse hat Brezelbach abgeschaltet.' };
+      return { tone: 'warning', title: 'Mutschelland ruht gerade', text: 'Deine Klasse hat Mutschelland abgeschaltet.' };
   }
 }
 
@@ -89,7 +89,7 @@ export function ConsoleConnect({ id: raw }: { id: string }) {
 
         {message && (
           <KnsSection>
-            <KnsLinkRow label="Zu meinem Dorf Brezelbach" href={paths.brezelbach} />
+            <KnsLinkRow label="Zu meinem Dorf Mutschelland" href={paths.brezelbach} />
             <KnsLinkRow label="Gutscheine und Verbindung" href={paths.redeem()} />
           </KnsSection>
         )}

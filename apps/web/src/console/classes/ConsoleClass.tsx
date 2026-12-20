@@ -35,8 +35,8 @@ type Tab = 'overview' | 'members' | 'wall' | 'learning' | 'lead';
 const ICONS: Record<Tab, string> = { overview: '🏠', members: '👥', wall: '🎖️', learning: '📚', lead: '🛠' };
 const LABELS: Record<Tab, string> = { overview: 'Übersicht', members: 'Mitglieder', wall: 'Stempel & Rangliste', learning: 'Lernen', lead: 'Leitung' };
 
-const SECTION_LABELS: Record<CardSection, string> = { stamps: 'Stempel (Stempelwand)', trophies: 'Pokale', favorites: 'Lieblingsspiele', album: 'Album-Fortschritt', botRating: 'Bot-Wertung', brezelbach: 'Brezelbach (Dorf: Stufe, Bewohner, Stempel)' };
-const MEMBER_SECTION_LABELS: Record<CardSection, string> = { stamps: 'Stempel', trophies: 'Pokale', favorites: 'Lieblingsspiele', album: 'Album-Fortschritt', botRating: 'Bot-Wertung', brezelbach: 'Brezelbach-Dorf' };
+const SECTION_LABELS: Record<CardSection, string> = { stamps: 'Stempel (Stempelwand)', trophies: 'Pokale', favorites: 'Lieblingsspiele', album: 'Album-Fortschritt', botRating: 'Bot-Wertung', brezelbach: 'Mutschelland (Dorf: Stufe, Bewohner, Stempel)' };
+const MEMBER_SECTION_LABELS: Record<CardSection, string> = { stamps: 'Stempel', trophies: 'Pokale', favorites: 'Lieblingsspiele', album: 'Album-Fortschritt', botRating: 'Bot-Wertung', brezelbach: 'Mutschelland-Dorf' };
 const gameName = (id: string) => findGame(id)?.name ?? id;
 
 /**
@@ -362,7 +362,7 @@ function ClassMembers({ code, view, apply, onVisibility, onMessage }: { code: st
               ))}
               {member.card.trophies && member.card.trophies.length > 0 && <KnsInfoRow label="🏆 Pokale" value={member.card.trophies.map((t) => `${gameName(t.gameId)} ${t.count}`).join(' · ')} />}
               {member.card.favorites && member.card.favorites.length > 0 && <KnsInfoRow label="⭐ Lieblingsspiele" value={member.card.favorites.map(gameName).join(' · ')} />}
-              {member.card.village && <KnsInfoRow label="🏘️ Brezelbach" value={villageText(member.card.village)} />}
+              {member.card.village && <KnsInfoRow label="🏘️ Mutschelland" value={villageText(member.card.village)} />}
               {member.card.album && member.card.album.length > 0 && <KnsInfoRow label="📖 Album" value={member.card.album.map((a) => `${gameName(a.gameId)} (${a.count} ${a.count === 1 ? 'Fund' : 'Funde'})`).join(' · ')} />}
               {member.card.botRating?.map((b) => (
                 <KnsInfoRow key={`bot-${b.gameId}`} label={`🤖 ${gameName(b.gameId)}`} value={b.rating ? `${b.rating} Elo` : 'Noch keine Wertung'} hint={`${b.games} ${b.games === 1 ? 'Partie' : 'Partien'}${typeof b.wins === 'number' ? `, ${b.wins} Siege` : ''}`} />
@@ -529,7 +529,7 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
         <KnsToggleRow label="Rangliste anzeigen" hint="Bot-Wertung und Pokale" checked={view.leaderboard} onChange={(leaderboard) => void apply('configure', { leaderboard })} />
         <KnsToggleRow label="Rahmen und Titel anzeigen" checked={view.frames} onChange={(frames) => void apply('configure', { frames })} />
         <KnsToggleRow
-          label="Brezelbach erlauben"
+          label="Mutschelland erlauben"
           hint="Aus: keine Backzeit, keine Kachel, nur ein Hinweis; der Spielstand bleibt"
           checked={view.brezelbach}
           onChange={(brezelbach) => {
@@ -538,7 +538,7 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
           }}
         />
         <KnsToggleRow
-          label="Jahreszeiten-Events in Brezelbach"
+          label="Jahreszeiten-Events in Mutschelland"
           hint="Aus: keine Weihnachtsbäckerei und keine anderen Feste; sonst läuft die Saison nach dem Kalender"
           checked={view.seasons}
           onChange={(seasons) => {
@@ -547,7 +547,7 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
           }}
         />
         <KnsToggleRow
-          label="Weihnachtsgeschichte in Brezelbach"
+          label="Weihnachtsgeschichte in Mutschelland"
           hint="Aus: Stall, Krippe, Hirten und Könige fehlen, die weltliche Weihnachtsbäckerei läuft weiter"
           checked={view.story}
           onChange={(story) => {
@@ -568,7 +568,7 @@ function ClassLead({ code, view, apply, onMessage }: { code: string; view: Class
         <KnsActionRow label="Neuen Namen speichern" action="OK" disabled={!name.trim() || name.trim() === view.name} onAction={() => void apply('configure', { name: name.trim() })} />
       </KnsSection>
       {view.brezelbach && (
-        <KnsSection title="Klassenziel von Brezelbach" hint="Alle Partien und Lernrunden der Klasse bringen gemeinsam eine Brezelbacher Baustelle voran – kooperativ, ohne Rangliste.">
+        <KnsSection title="Klassenziel von Mutschelland" hint="Alle Partien und Lernrunden der Klasse bringen gemeinsam eine Mutschelbacher Baustelle voran – kooperativ, ohne Rangliste.">
           {view.goal && (
             <p className="kns-row kns-row-wide">
               {classGoalById(view.goal.id)?.emoji} <strong>{classGoalById(view.goal.id)?.name}</strong>: {formatDuration(Math.min(view.goal.sum, view.goal.target))} von {formatDuration(view.goal.target)}

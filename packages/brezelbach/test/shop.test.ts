@@ -5,12 +5,12 @@ const now = new Date(2026, 11, 15, 12).getTime();
 const rich = (pretzels: number) => bookReward(createBrezelbach(), 'a', { sessionId: 's1', gameId: 'g', seconds: 600, pretzels, now });
 
 describe('Laden der Spielfigur (#1603)', () => {
-  it('das Konto zählt erspielte Backzeit, nicht Brezeln', () => {
+  it('das Konto zählt erspielte Backzeit, nicht Mutscheln', () => {
     expect(backzeitAccount(createBrezelbach())).toBe(0);
     expect(backzeitAccount(rich(1e12))).toBe(10);
   });
 
-  it('Kaufen bucht Minuten vom Konto und merkt das Teil, Brezeln bleiben', () => {
+  it('Kaufen bucht Minuten vom Konto und merkt das Teil, Mutscheln bleiben', () => {
     const state = bookReward(createBrezelbach(), 'a', { sessionId: 's1', gameId: 'g', seconds: 7200, pretzels: 5, now });
     const before = balance(state);
     expect(backzeitAccount(state)).toBe(120);

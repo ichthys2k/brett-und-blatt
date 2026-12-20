@@ -15,7 +15,7 @@ import { residentArt } from './brezelbach/art';
  */
 
 function progressText(today: HeraldToday): string {
-  if (today.paid) return 'Erledigt – die Festbrezeln liegen im Vorrat. ✅';
+  if (today.paid) return 'Erledigt – die Festmutscheln liegen im Vorrat. ✅';
   if (today.progress.complete) return 'Geschafft! ✅';
   return `${today.progress.done} von ${today.progress.need}`;
 }
@@ -70,7 +70,7 @@ export function HeraldCard() {
           onClose={close}
           actions={
             <>
-              <KnsButton onClick={toHerald}>Nach Brezelbach</KnsButton>
+              <KnsButton onClick={toHerald}>Nach Mutschelland</KnsButton>
               <KnsButton variant="primary" data-bub-autofocus="" onClick={close}>
                 Los geht’s
               </KnsButton>

@@ -48,7 +48,7 @@ export function MissionRewardBanner({ state, device }: { state: BrezelbachState;
           <div className="bzb-mission-text">
             <p className="bzb-mission-kicker">{unseen.count === 1 ? 'Belohnung für deine Mission!' : `Belohnung für ${unseen.count} Missionen!`}</p>
             <p className="bzb-mission-big">🥨 +{mins(unseen.minutes)} Backzeit</p>
-            <p className="bzb-mission-detail">{formatPretzels(unseen.pretzels)} Brezeln sind in deinem Dorf angekommen.</p>
+            <p className="bzb-mission-detail">{formatPretzels(unseen.pretzels)} Mutscheln sind in deinem Dorf angekommen.</p>
           </div>
           <KnsButton variant="primary" data-kns-id="mission-collect" onClick={collect}>
             Einsammeln!
@@ -83,7 +83,7 @@ export function MissionRewardList() {
             key={entry.id}
             leading="🥨"
             title={`+${mins(entry.minutes)} Backzeit`}
-            meta={`${new Date(entry.at).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })} · ${formatPretzels(entry.pretzels)} Brezeln${entry.box ? ' · aus dem Briefkasten' : ''}`}
+            meta={`${new Date(entry.at).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })} · ${formatPretzels(entry.pretzels)} Mutscheln${entry.box ? ' · aus dem Briefkasten' : ''}`}
           />
         ))}
       </KnsList>

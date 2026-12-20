@@ -16,7 +16,7 @@ function claim(n: number) {
 }
 
 describe('Stern von Bethlehem (W6, #891)', () => {
-  it('bringt Festbrezeln (10 Minuten, mindestens 5 je Minute) innerhalb der Tagesration', () => {
+  it('bringt Festmutscheln (10 Minuten, mindestens 5 je Minute) innerhalb der Tagesration', () => {
     const { s, rewards } = claim(1);
     expect(rewards[0]!.seconds).toBe(STAR_SECONDS);
     expect(rewards[0]!.pretzels).toBeGreaterThanOrEqual(50);

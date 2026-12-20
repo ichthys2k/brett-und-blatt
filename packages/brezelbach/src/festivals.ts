@@ -46,7 +46,7 @@ const EGG_COLORS = ['Goldenes', 'Grünes', 'Blaues', 'Rotes', 'Violettes', 'Rosa
 
 const OSTERN_ITEMS: FestItem[] = [
   ...FEST_GUILDS.map((g, i): FestItem => ({ id: `ei-${g}`, name: `${EGG_COLORS[i]} Ei der ${FEST_GUILD_NAMES[g]}`, emoji: '🥚', hint: `Spiel in der Osterzeit ein Spiel der Zunft ${FEST_GUILD_NAMES[g]}.` })),
-  ...['Das goldene Ei', 'Gesprenkeltes Ei', 'Nest-Ei', 'Mohn-Ei', 'Zucker-Ei', 'Brezel-Ei', 'Sorbisches Ei', 'Hasen-Ei'].map((name, i): FestItem => ({ id: `suche-${i}`, name, emoji: i === 0 ? '🥇' : '🐣', hint: 'Such im Dorfbild: jeden Tag liegen zwei Eier versteckt.' })),
+  ...['Das goldene Ei', 'Gesprenkeltes Ei', 'Nest-Ei', 'Mohn-Ei', 'Zucker-Ei', 'Mutschel-Ei', 'Sorbisches Ei', 'Hasen-Ei'].map((name, i): FestItem => ({ id: `suche-${i}`, name, emoji: i === 0 ? '🥇' : '🐣', hint: 'Such im Dorfbild: jeden Tag liegen zwei Eier versteckt.' })),
 ];
 
 const MAI_ITEMS: FestItem[] = [
@@ -67,16 +67,16 @@ const ERNTE_ITEMS: FestItem[] = [
 const FASCHING_ITEMS: FestItem[] = ['Hexe', 'Narro', 'Weißnarr', 'Schantle', 'Federahannes', 'Spättle-Hansel', 'Fleckles-Narr'].map((name, i): FestItem => ({ id: `maske-${i + 1}`, name: `Maske: ${name}`, emoji: '🎭', hint: `Spiel am ${i + 1}. Tag des Faschings eine Partie.` }));
 
 const ORDER_THRESHOLDS = [3, 6, 10, 15, 21] as const;
-const UMZUG_ITEMS: FestItem[] = ['Banner der Bäcker', 'Fahne des Klosters', 'Wagen der Müller', 'Spielmannszug', 'Der ganze Brezelsonntag-Umzug'].map((name, i): FestItem => ({ id: `umzug-${ORDER_THRESHOLDS[i]}`, name, emoji: '🎺', hint: `Liefere in der Brezelwoche ${ORDER_THRESHOLDS[i]} Bestellungen.` }));
+const UMZUG_ITEMS: FestItem[] = ['Banner der Bäcker', 'Fahne des Klosters', 'Wagen der Müller', 'Spielmannszug', 'Der ganze Mutschelsonntag-Umzug'].map((name, i): FestItem => ({ id: `umzug-${ORDER_THRESHOLDS[i]}`, name, emoji: '🎺', hint: `Liefere in der Mutschelwoche ${ORDER_THRESHOLDS[i]} Bestellungen.` }));
 
 const SOMMER_ITEMS: FestItem[] = [
-  ...['Brezel mit Butter', 'Laugenstange', 'Hefezopf', 'Apfelstrudel', 'Käsebrezel', 'Kirschkuchen', 'Kakao und Schorle'].map((name, i): FestItem => ({ id: `gericht-${i + 1}`, name, emoji: '🍽️', hint: `Tisch am ${i + 1}. Tag der Festwoche das Gericht des Tages im Festzelt auf.` })),
-  ...['Bronzene Brezel', 'Silberne Brezel', 'Goldene Brezel-Medaille'].map((name, i): FestItem => ({ id: `medaille-${i + 1}`, name, emoji: '🏅', hint: `Schling beim Wettschlingen (30 Sekunden) mindestens ${RACE_MEDALS[i]} Brezeln.` })),
+  ...['Mutschel mit Butter', 'Laugenstange', 'Hefezopf', 'Apfelstrudel', 'Käsemutschel', 'Kirschkuchen', 'Kakao und Schorle'].map((name, i): FestItem => ({ id: `gericht-${i + 1}`, name, emoji: '🍽️', hint: `Tisch am ${i + 1}. Tag der Festwoche das Gericht des Tages im Festzelt auf.` })),
+  ...['Bronzene Mutschel', 'Silberne Mutschel', 'Goldene Mutschel-Medaille'].map((name, i): FestItem => ({ id: `medaille-${i + 1}`, name, emoji: '🏅', hint: `Schling beim Wettschlingen (30 Sekunden) mindestens ${RACE_MEDALS[i]} Mutscheln.` })),
 ];
 
 const MARTIN_ITEMS: FestItem[] = [
   ...['Laternengestell', 'Laternenpapier', 'Laternenbild', 'Laternenlicht', 'Laternenhenkel', 'Laternenstab'].map((name, i): FestItem => ({ id: `laterne-${FEST_GUILDS[i]}`, name, emoji: '🏮', hint: `Spiel in diesem Fest eine Partie der Zunft ${FEST_GUILD_NAMES[FEST_GUILDS[i]!]}.` })),
-  { id: 'geteilt', name: 'Geteilte Martinsbrezel', emoji: '🥨', hint: `Teile am 10. oder 11. November die Martinsbrezel mit dem Abt.` },
+  { id: 'geteilt', name: 'Geteilte Martinsmutschel', emoji: '🥨', hint: `Teile am 10. oder 11. November die Martinsmutschel mit dem Abt.` },
 ];
 
 export const DRAGON_THRESHOLDS = [1, 3, 6, 10, 15, 21] as const;
@@ -102,7 +102,7 @@ export const FESTIVALS: Readonly<Record<FestId, Festival>> = {
   },
   brezelsonntag: {
     id: 'brezelsonntag',
-    name: 'Brezelsonntag',
+    name: 'Mutschelsonntag',
     emoji: '🎺',
     text: 'In der Woche vor dem Sonntag Laetare hängen am Brett jeden Tag drei Bestellungen der Dorfleute. Wer liefert, bekommt einen Zunfttag; je mehr geliefert ist, desto länger wird der Umzug.',
     noun: 'Umzugsteile',
@@ -110,7 +110,7 @@ export const FESTIVALS: Readonly<Record<FestId, Festival>> = {
   },
   sommer: {
     id: 'sommer',
-    name: 'Sommer-Brezelfest',
+    name: 'Sommer-Mutschelfest',
     emoji: '🎪',
     text: 'Eine Festwoche im Juli: Im Festzelt wird jeden Tag ein Gericht aufgetischt, und beim Wettschlingen zählt nur die eigene Bestleistung. Im Zelt gibt es Kakao und Schorle.',
     noun: 'Festgaben',
@@ -120,7 +120,7 @@ export const FESTIVALS: Readonly<Record<FestId, Festival>> = {
     id: 'herbst',
     name: 'Herbstwind',
     emoji: '🪁',
-    text: 'In den Herbstferien weht Wind über Brezelbach: Jede Partie lässt ihn auffrischen, und aus sechs Teilen entsteht dein Drache, der immer höher steigt.',
+    text: 'In den Herbstferien weht Wind über Mutschelland: Jede Partie lässt ihn auffrischen, und aus sechs Teilen entsteht dein Drache, der immer höher steigt.',
     noun: 'Drachenteile',
     items: HERBST_ITEMS,
   },
@@ -128,7 +128,7 @@ export const FESTIVALS: Readonly<Record<FestId, Festival>> = {
     id: 'martin',
     name: 'Martinstag',
     emoji: '🏮',
-    text: 'Vom 1. bis 11. November werden Laternen gebastelt: ein Teil je Zunft. Am 10. und 11. wird die Martinsbrezel geteilt, nach der Legende vom Mantel.',
+    text: 'Vom 1. bis 11. November werden Laternen gebastelt: ein Teil je Zunft. Am 10. und 11. wird die Martinsmutschel geteilt, nach der Legende vom Mantel.',
     noun: 'Laternenteile',
     items: MARTIN_ITEMS,
   },
@@ -136,7 +136,7 @@ export const FESTIVALS: Readonly<Record<FestId, Festival>> = {
     id: 'geburtstag',
     name: 'Dorfgeburtstag',
     emoji: '🎂',
-    text: 'Am Jahrestag deiner ersten Brezel feiert dein Dorf Geburtstag. Der Ausrufer blickt zurück, und fünf Wünsche der Bewohner wollen erfüllt sein. Die Woche gilt nur für dich.',
+    text: 'Am Jahrestag deiner ersten Mutschel feiert dein Dorf Geburtstag. Der Ausrufer blickt zurück, und fünf Wünsche der Bewohner wollen erfüllt sein. Die Woche gilt nur für dich.',
     noun: 'Kerzen',
     items: GEBURTSTAG_ITEMS,
   },
@@ -179,7 +179,7 @@ export const HARVEST_NEEDS: readonly { item: string; building: string; count: nu
 export const HARVEST_FACTS: Readonly<Record<string, string>> = {
   weizen: 'Weizen wird zu Mehl gemahlen. Die Mühle am Bach treibt der Bach an: Das Wasserrad dreht die Mühlsteine.',
   honig: 'Bienen sammeln Nektar und machen daraus Honig. Ein Bienenvolk fliegt dafür viele tausend Mal aus.',
-  salz: 'Salz wird in der Saline aus Sole gesiedet: Das Wasser verdampft, das Salz bleibt zurück – auch auf der Brezel.',
+  salz: 'Salz wird in der Saline aus Sole gesiedet: Das Wasser verdampft, das Salz bleibt zurück – auch auf der Mutschel.',
   aepfel: 'Äpfel reifen im Herbst. Im Klostergarten gab es früher oft alte Sorten, die man noch heute kennt.',
   kuerbis: 'Kürbisse gehören zu den größten Früchten, die in einem Sommer wachsen; man kann sie lange lagern.',
 };
@@ -229,20 +229,20 @@ export const FOOL_RULES: readonly FoolRule[] = [
   { id: 'klick-wiegt', name: 'Klicken wiegt', text: 'Jeder Klick bringt 10 % deiner Produktion zusätzlich.' },
   { id: 'narrenfreiheit', name: 'Narrenfreiheit', text: 'Alle Gebäude backen heute 25 % mehr.' },
   { id: 'zunft-trubel', name: 'Zunft-Trubel', text: 'Zunfttage, die heute beginnen, dauern doppelt so lange.' },
-  { id: 'goldener-tag', name: 'Goldener Tag', text: 'Heute dürfen zwei goldene Brezeln mehr erscheinen.' },
-  { id: 'ofenfest', name: 'Ofenfest', text: 'Ofenglut und Flinke Hände der goldenen Brezel dauern heute doppelt so lange.' },
+  { id: 'goldener-tag', name: 'Goldener Tag', text: 'Heute dürfen zwei goldene Mutscheln mehr erscheinen.' },
+  { id: 'ofenfest', name: 'Ofenfest', text: 'Ofenglut und Flinke Hände der goldenen Mutschel dauern heute doppelt so lange.' },
   { id: 'sauerteig-eile', name: 'Sauerteig-Eile', text: 'Die erste Partie füttert den Sauerteig heute 8 statt 4 Stunden.' },
   { id: 'wissens-tag', name: 'Wissens-Tag', text: 'Backzeit bringt heute doppelt so viel Wissen.' },
 ];
 
 /** Wer wünscht sich was am Brett des Brezelsonntags: Bestellende in fester Reihenfolge, mit der Zunft, die ihre Lieferung feiert. */
 export const ORDERERS: readonly { id: string; name: string; guild: (typeof FEST_GUILDS)[number]; wish: string }[] = [
-  { id: 'abbot', name: 'Der Abt', guild: 'monastery', wish: 'Fastenbrezeln fürs Kloster' },
-  { id: 'gans', name: 'Bäckerin Gans', guild: 'baker', wish: 'Brezeln für den Umzug' },
-  { id: 'dachs', name: 'Müller Dachs', guild: 'miller', wish: 'Brezeln für die Mühlknechte' },
-  { id: 'fuchs', name: 'Krämerin Fuchs', guild: 'merchant', wish: 'Brezeln für den Marktstand' },
-  { id: 'igel', name: 'Imker Igel', guild: 'innkeeper', wish: 'Brezeln für die Spielstube' },
-  { id: 'king', name: 'König Nobel', guild: 'court', wish: 'Hofbrezeln für die Tafel' },
+  { id: 'abbot', name: 'Der Abt', guild: 'monastery', wish: 'Fastenmutscheln fürs Kloster' },
+  { id: 'gans', name: 'Bäckerin Gans', guild: 'baker', wish: 'Mutscheln für den Umzug' },
+  { id: 'dachs', name: 'Müller Dachs', guild: 'miller', wish: 'Mutscheln für die Mühlknechte' },
+  { id: 'fuchs', name: 'Krämerin Fuchs', guild: 'merchant', wish: 'Mutscheln für den Marktstand' },
+  { id: 'igel', name: 'Imker Igel', guild: 'innkeeper', wish: 'Mutscheln für die Spielstube' },
+  { id: 'king', name: 'König Nobel', guild: 'court', wish: 'Hofmutscheln für die Tafel' },
 ];
 
 /** Minuten der eigenen Produktion, die die drei Bestellungen eines Tages kosten. */

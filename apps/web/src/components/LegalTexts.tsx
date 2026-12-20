@@ -266,15 +266,15 @@ export function PrivacyText() {
         einen Prüfwert des Zugangscodes, wer ihn angelegt hat, wann er angelegt und zuletzt genutzt wurde. Jede Leitung kann ihn widerrufen; gibt die anlegende Person die Leitung ab, erlischt er.
       </p>
       <p>
-        <strong>Brezelbach in der Klasse:</strong> Die Leitung kann Brezelbach für die Klasse abschalten. Ein gemeinsames Klassenziel zählt nur eine Summe der Backzeit, die Mitglieder beitragen;
-        der Spieleserver speichert dafür je Klasse die Summe und je Mitglied einen Beitragszähler (ohne Namen, Spielstand oder Brezelzahl). Wer die Klasse verlässt, dessen Zähler wird gelöscht, die Summe bleibt.
+        <strong>Mutschelland in der Klasse:</strong> Die Leitung kann Mutschelland für die Klasse abschalten. Ein gemeinsames Klassenziel zählt nur eine Summe der Backzeit, die Mitglieder beitragen;
+        der Spieleserver speichert dafür je Klasse die Summe und je Mitglied einen Beitragszähler (ohne Namen, Spielstand oder Mutschelzahl). Wer die Klasse verlässt, dessen Zähler wird gelöscht, die Summe bleibt.
         Beim Klassen-Maibaum merkt sich der Spieleserver je Klasse, welche der sechs Zunftschilder hängen und welches Mitglied sie angehängt hat; die Namen sehen nur die Mitglieder derselben Klasse, und wer die Klasse verlässt, dessen Schild bleibt ohne Namen hängen.
-        Schaltet die Leitung den Karten-Abschnitt „Brezelbach“ ein, enthält deine Klassenkarte zusätzlich die Stufe deines Dorfs und die Zahl deiner Bewohner und Stempel; du kannst diesen Teil abwählen.
+        Schaltet die Leitung den Karten-Abschnitt „Mutschelland“ ein, enthält deine Klassenkarte zusätzlich die Stufe deines Dorfs und die Zahl deiner Bewohner und Stempel; du kannst diesen Teil abwählen.
       </p>
       <p>
-        <strong>Backzeit-Gutscheine:</strong> Wer einen Gutschein für Brezelbach einlöst (Link <code>#/einloesen/…</code>), schickt den Gutschein-Code und einen zufälligen
+        <strong>Backzeit-Gutscheine:</strong> Wer einen Gutschein für Mutschelland einlöst (Link <code>#/einloesen/…</code>), schickt den Gutschein-Code und einen zufälligen
         Quittungs-Wert an den Spieleserver. Der Server prüft, ob der Gutschein echt ist, und speichert dauerhaft nur die Kennung des Gutscheins, den Zeitpunkt und
-        einen Hashwert des Quittungs-Werts, damit jeder Gutschein nur einmal gilt. Name, Pass, Gerät oder Brezelbach-Stand erfährt der Server dabei nicht. Wie bei
+        einen Hashwert des Quittungs-Werts, damit jeder Gutschein nur einmal gilt. Name, Pass, Gerät oder Mutschelland-Stand erfährt der Server dabei nicht. Wie bei
         jeder Anfrage verarbeitet Cloudflare dabei technisch die IP-Adresse; die Bremse gegen Fehlversuche merkt sich einen daraus abgeleiteten Absender für kurze
         Zeit. Noch nicht eingelöste Gutscheine bleiben nur in deinem Browser.
       </p>
@@ -283,7 +283,7 @@ export function PrivacyText() {
         <strong>Backzeit-Briefkasten:</strong> Verbindest du deinen Pass per QR-Code mit dem Briefkasten von zu Hause (Link <code>#/verbinden/…</code>), erzeugt dein
         Browser einen zufälligen Geräte-Schlüssel. Der Spieleserver in der EU speichert je Briefkasten nur dessen Kennung (eine Zufallszahl aus der Hausautomation
         deiner Familie), einen Hashwert des Geräte-Schlüssels, die noch nicht abgeholten Gutschein-Codes und ungefähr den Tag des letzten Zugriffs. Solange die App
-        offen ist, fragt sie den Briefkasten alle paar Minuten ab. Name, Pass, Gerät oder Brezelbach-Stand erfährt der Server dabei nicht. Eingelöste Gutscheine
+        offen ist, fragt sie den Briefkasten alle paar Minuten ab. Name, Pass, Gerät oder Mutschelland-Stand erfährt der Server dabei nicht. Eingelöste Gutscheine
         verschwinden aus dem Briefkasten; mit „Verbindung lösen“ löschst du ihn, und nach 13 Monaten ohne Zugriff löscht der Server ihn von selbst. Wie bei jeder
         Anfrage verarbeitet Cloudflare technisch die IP-Adresse. Die Verbindung selbst bleibt nur in deinem Browser.
       </p>
@@ -291,7 +291,7 @@ export function PrivacyText() {
       <p>
         <strong>Briefkasten über die Rettungskarte:</strong> Deine Eltern können stattdessen deine Rettungskarte in ihrer Hausautomation scannen. Deren Browser
         rechnet aus dem Rettungscode eine Briefkasten-Kennung aus; gespeichert wird zu Hause und beim Spieleserver nur diese Kennung, nie der Rettungscode,
-        und aus der Kennung lässt sich der Code nicht zurückrechnen. Hast du einen Rettungscode und Brezelbach schon benutzt, rechnet dein Browser dieselbe
+        und aus der Kennung lässt sich der Code nicht zurückrechnen. Hast du einen Rettungscode und Mutschelland schon benutzt, rechnet dein Browser dieselbe
         Kennung aus und fragt höchstens alle 30 Minuten beim Spieleserver nach, ob es diesen Briefkasten gibt. Gibt es ihn nicht, speichert der Server dabei
         nichts. Gibt es ihn, holt jedes Gerät mit deinem Pass die Gutscheine ab, und der Server merkt sich zusätzlich einen Hashwert des daraus abgeleiteten
         Schlüssels. „Auf diesem Gerät nicht mehr abholen“ schaltet das nur auf diesem Gerät ab; den Briefkasten selbst schalten deine Eltern ab.
@@ -299,7 +299,7 @@ export function PrivacyText() {
       {/* Passbild, Dorfstand und Lob über den Briefkasten (#1575–#1578, Schalter `briefkasten-pass`) – von Cornelius freigegeben am 14.12.2026; der Satz zum Aussehen des Tierbegleiters ist ein Entwurf zur Freigabe durch Cornelius. */}
       <p>
         <strong>Passbild, Dorfstand und Lob über den Briefkasten:</strong> Ist dein Pass mit einem Briefkasten von zu Hause verbunden, schickt dein Browser auch dein Passbild dorthin (nur das Tier-Emoji, nie deinen Namen) und das Aussehen deines Tierbegleiters, damit er zu Hause genauso aussieht: Art des Tieres, Fellfarbe, Muster und Zubehör wie Hut, Brille oder Schal als kurzer Text, nichts von dir selbst.
-        Spielst du Brezelbach, kommen zwei Zahlen deines Dorfs dazu: Brezeln im Vorrat und Brezeln pro Minute. Das geschieht nur bei offener App: nach einer Änderung
+        Spielst du Mutschelland, kommen zwei Zahlen deines Dorfs dazu: Mutscheln im Vorrat und Mutscheln pro Minute. Das geschieht nur bei offener App: nach einer Änderung
         höchstens alle 5 Minuten, ohne Änderung alle 30 Minuten. Der Spieleserver in der EU speichert beim Briefkasten jeweils nur den letzten Stand und
         dessen Uhrzeit. Die Hausautomation deiner Familie kann ihn mit der Briefkasten-Kennung lesen und auf dem Familienbildschirm zeigen. Deine Eltern
         können dir aus ihrer Hausautomation ein Lob schicken: einen kurzen Text (höchstens 140 Zeichen) und/oder einen Stempel. Die Hausautomation
@@ -310,7 +310,7 @@ export function PrivacyText() {
       </p>
       {/* Echtzeit-3D-Welten und serverseitige Weltspeicherung (#1611, #1621, Welt-Plätze #1850, Schalter `welten-speichern`) – freigegeben von Cornelius am 19.12.2026. */}
       <p>
-        <strong>Echtzeit-3D-Welten (Gipfelhüpfer, Brezelbach 3D, Klötzchenland):</strong> Alle 3D-Welten laufen im Browser auf deinem Gerät; eigene Dörfer,
+        <strong>Echtzeit-3D-Welten (Gipfelhüpfer, Mutschelland 3D, Klötzchenland):</strong> Alle 3D-Welten laufen im Browser auf deinem Gerät; eigene Dörfer,
         Bauwerke und Bestzeiten werden standardmäßig ausschließlich lokal im Browser gespeichert (localStorage). Spielst du gemeinsam in einem Online-Raum,
         werden Positionen, Figuren und Bau-Änderungen während der laufenden Runde direkt zwischen den Mitspielern (WebRTC) oder als Ausweichweg über den
         Spieleserver ausgetauscht und nach Ende des Raums nicht dauerhaft auf dem Server gespeichert. Nur wenn du eine Welt ausdrücklich auf einem Welt-Platz sicherst, legt der Spieleserver in der EU

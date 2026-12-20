@@ -58,7 +58,7 @@ const rich = (extra: Partial<BrezelbachState['devices'][string]> = {}): Brezelba
 };
 
 describe('Zeiträume der weiteren Feste', () => {
-  it('Fasching, Brezelsonntag, Sommer, Herbst, Martin', () => {
+  it('Fasching, Mutschelsonntag, Sommer, Herbst, Martin', () => {
     const f = festWindow('fasching', 2027);
     expect([ymd(f.start), ymd(f.end)]).toEqual(['2027-02-04', '2027-02-10']); // Ostern 2027-03-28
     expect(f.start.getDay()).toBe(4); // Donnerstag
@@ -77,7 +77,7 @@ describe('Zeiträume der weiteren Feste', () => {
     expect(FEST_IDS).toHaveLength(9);
   });
 
-  it('Dorfgeburtstag: um den Jahrestag der ersten Brezel, erst ab 300 Tagen, nur mit Datum', () => {
+  it('Dorfgeburtstag: um den Jahrestag der ersten Mutschel, erst ab 300 Tagen, nur mit Datum', () => {
     const born = at(2026, 11, 28);
     expect(activeFests(new Date(at(2027, 6, 1)), born)).not.toContain('geburtstag');
     expect(birthdayAllowed(new Date(at(2027, 6, 1)), born)).toBe(false);
@@ -157,7 +157,7 @@ describe('Fasching (#936)', () => {
     expect(guildDayUntil(startGuildDay(rich(), 'a', 'baker', at(2027, 2, 12)), 'baker')).toBe(at(2027, 2, 12) + GUILD_DAY_MS);
   });
 
-  it('Goldener Tag: zwei goldene Brezeln mehr', () => {
+  it('Goldener Tag: zwei goldene Mutscheln mehr', () => {
     let s = rich();
     const day = at(2027, 2, 7);
     for (let i = 0; i < 6; i++) s = claimGolden(s, 'a', day).state;
@@ -182,7 +182,7 @@ describe('Fasching (#936)', () => {
   });
 });
 
-describe('Brezelsonntag: Bestellzettel (#931)', () => {
+describe('Mutschelsonntag: Bestellzettel (#931)', () => {
   const day = at(2027, 3, 2);
 
   it('drei Bestellungen je Tag aus dem Datum, überall gleich, nur in der Woche', () => {
@@ -197,7 +197,7 @@ describe('Brezelsonntag: Bestellzettel (#931)', () => {
     expect(ordersFor(s, at(2027, 6, 1))).toEqual([]);
   });
 
-  it('Liefern kostet Brezeln, die Zunft feiert, nichts doppelt, zu wenig Vorrat geht nicht', () => {
+  it('Liefern kostet Mutscheln, die Zunft feiert, nichts doppelt, zu wenig Vorrat geht nicht', () => {
     const s = rich({ earned: 1e12 });
     const order = ordersFor(s, day)[1]!;
     const done = deliverOrder(s, 'a', 1, day);
@@ -229,10 +229,10 @@ describe('Brezelsonntag: Bestellzettel (#931)', () => {
   });
 });
 
-describe('Sommer-Brezelfest (#933)', () => {
+describe('Sommer-Mutschelfest (#933)', () => {
   const day = at(2027, 7, 12);
 
-  it('Gericht des Tages im Festzelt: kostet Brezeln, gibt das Fundstück des Tages', () => {
+  it('Gericht des Tages im Festzelt: kostet Mutscheln, gibt das Fundstück des Tages', () => {
     const s = rich({ earned: 1e12 });
     expect(canServeDish(s, day)).toBe(true);
     const served = serveDish(s, 'a', day);
@@ -264,7 +264,7 @@ describe('Martinstag (#935)', () => {
     expect(festGame(rich(), 'a', 'innkeeper', at(2027, 11, 20)).found).toEqual([]);
   });
 
-  it('Martinsbrezel teilen: erst am 10. und 11. November, einmal, das Kloster feiert', () => {
+  it('Martinsmutschel teilen: erst am 10. und 11. November, einmal, das Kloster feiert', () => {
     const s = rich();
     expect(canShareMartin(s, at(2027, 11, 9))).toBe(false);
     expect(shareMartin(s, 'a', at(2027, 11, 9))).toBe(s);

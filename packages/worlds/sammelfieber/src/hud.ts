@@ -41,8 +41,8 @@ export const SAMMEL_GROUPS = 4;
 export const SAMMEL_HUD: HudSpec = {
   world: 'sammelfieber',
   items: [
-    { id: 'brezel', name: 'Brezel', plural: 'Brezeln', category: 'fund', icon: { kind: 'swatch', color: '#c98644' }, maxStack: CARRY_CAP },
-    { id: 'gold', name: 'Goldene Brezel', plural: 'Goldene Brezeln', category: 'fund', icon: glyph('leuchtstern'), maxStack: CARRY_CAP },
+    { id: 'brezel', name: 'Mutschel', plural: 'Mutscheln', category: 'fund', icon: { kind: 'swatch', color: '#c98644' }, maxStack: CARRY_CAP },
+    { id: 'gold', name: 'Goldene Mutschel', plural: 'Goldene Mutscheln', category: 'fund', icon: glyph('leuchtstern'), maxStack: CARRY_CAP },
   ],
   categories: [{ id: 'fund', label: 'Fundstücke' }],
   containers: [{ id: 'korb', label: 'Korb', form: 'grid', size: CARRY_CAP, authority: 'local' }],

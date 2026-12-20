@@ -12,7 +12,7 @@ import { sound } from '../../lib/sound';
  */
 
 function message(reward: XmasReward): string {
-  const got = reward.pretzels > 0 ? ` Dazu ${formatPretzels(reward.pretzels)} Festbrezeln im Vorrat.` : '';
+  const got = reward.pretzels > 0 ? ` Dazu ${formatPretzels(reward.pretzels)} Festmutscheln im Vorrat.` : '';
   if (reward.kind === 'door') return reward.door === 24 ? `Heiligabend! Das letzte Türchen ist offen, und alle Zünfte feiern.${got}` : `Türchen ${reward.door} ist offen.${got}`;
   return `${XMAS_FEASTS.find((f) => f.id === reward.kind)!.text}${got}`;
 }
@@ -21,10 +21,10 @@ function message(reward: XmasReward): string {
 function fxFor(reward: XmasReward) {
   const minutes = Math.round(reward.seconds / 60);
   if (reward.kind === 'door') {
-    return { kind: 'bake' as const, pretzels: reward.pretzels, title: reward.door === 24 ? 'Heiligabend! Das letzte Türchen' : `Türchen ${reward.door} ist offen!`, detail: `${minutes} Min. Backzeit als Festbrezeln${reward.guilds ? ' · alle Zünfte feiern' : ''}` };
+    return { kind: 'bake' as const, pretzels: reward.pretzels, title: reward.door === 24 ? 'Heiligabend! Das letzte Türchen' : `Türchen ${reward.door} ist offen!`, detail: `${minutes} Min. Backzeit als Festmutscheln${reward.guilds ? ' · alle Zünfte feiern' : ''}` };
   }
   const feast = XMAS_FEASTS.find((f) => f.id === reward.kind)!;
-  return { kind: 'bake' as const, pretzels: reward.pretzels, title: `${feast.name}!`, detail: `${minutes} Min. Backzeit als Festbrezeln · alle Zünfte feiern` };
+  return { kind: 'bake' as const, pretzels: reward.pretzels, title: `${feast.name}!`, detail: `${minutes} Min. Backzeit als Festmutscheln · alle Zünfte feiern` };
 }
 
 export function AdventCalendar({ state, now, device }: { state: BrezelbachState; now: number; device: string }) {

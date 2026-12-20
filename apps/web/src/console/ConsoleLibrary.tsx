@@ -182,11 +182,11 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
                   href={paths.threeD}
                   variant="link"
                   art="◈"
-                  title="Brezelbach 3D"
+                  title="Mutschelland 3D"
                   meta={`${worldsList.length + 2} Spiele in 3D · online mitspielen`}
                   data-kns-id="threeD"
                   data-kns-autofocus=""
-                  aria-label="Brezelbach 3D. Alle 3D-Spiele, mit offenen Online-Runden"
+                  aria-label="Mutschelland 3D. Alle 3D-Spiele, mit offenen Online-Runden"
                 />
               </li>
             )}

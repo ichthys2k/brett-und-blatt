@@ -195,7 +195,7 @@ export function Ceremony({ result, title, reason, seats, actions, trophyNote, re
             )}
             {bakeNote && (
               <li role="status" className="bub-ceremony-bake">
-                <a href="#/brezelbach" aria-label={`${bakeNote} Zur Backstube in Brezelbach`}>
+                <a href="#/brezelbach" aria-label={`${bakeNote} Zur Backstube in Mutschelland`}>
                   {bakeNote} <span className="bub-ceremony-bake-go">Zur Backstube ›</span>
                 </a>
               </li>

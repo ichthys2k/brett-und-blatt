@@ -140,7 +140,7 @@ describe('Lebenszähler (#881)', () => {
   });
 });
 
-describe('sanitizeBrezelbach: Obergrenzen (PKG-12)', () => {
+describe('sanitizeMutschelbach: Obergrenzen (PKG-12)', () => {
   it('beschneidet absurde Zahlen, lässt gültige Stände unverändert', async () => {
     const { sanitizeBrezelbach } = await import('../src/sanitize');
     const { STATE_VERSION } = await import('../src/state');

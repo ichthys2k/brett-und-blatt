@@ -12,8 +12,8 @@ import { doorsOpen, eventFor, eventYear } from './events';
 export type XmasFeast = 'nikolaus' | 'neujahr';
 
 export const XMAS_FEASTS: readonly { id: XmasFeast; name: string; emoji: string; bit: number; text: string }[] = [
-  { id: 'nikolaus', name: 'Nikolaustag', emoji: '🎅', bit: 1, text: 'Der Nikolaus war da: Der Stiefel vor der Tür ist voll Festbrezeln, und alle Zünfte feiern.' },
-  { id: 'neujahr', name: 'Neujahrsbrezel', emoji: '🥨', bit: 2, text: 'Die Neujahrsbrezel ist gebacken – auf ein gutes neues Jahr! Alle Zünfte feiern.' },
+  { id: 'nikolaus', name: 'Nikolaustag', emoji: '🎅', bit: 1, text: 'Der Nikolaus war da: Der Stiefel vor der Tür ist voll Festmutscheln, und alle Zünfte feiern.' },
+  { id: 'neujahr', name: 'Neujahrsmutschel', emoji: '🥨', bit: 2, text: 'Die Neujahrsmutschel ist gebacken – auf ein gutes neues Jahr! Alle Zünfte feiern.' },
 ];
 
 /** Backzeit, die ein gewöhnliches Türchen als Festbrezeln bringt. */

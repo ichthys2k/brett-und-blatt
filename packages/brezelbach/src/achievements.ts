@@ -39,14 +39,14 @@ export interface Achievement {
 const upgradesBought = (s: BrezelbachState) => everUpgrades(s).length;
 
 const BASE_ACHIEVEMENTS: readonly Achievement[] = [
-  { id: 'erste-brezel', group: 'backen', icon: '🥨', name: 'Erste Brezel', text: 'Die erste Brezel geschlungen.', earned: (s) => totalClicks(s) >= 1 },
-  { id: 'fleissige-haende', group: 'backen', icon: '👐', name: 'Fleißige Hände', text: '100 Brezeln von Hand geschlungen.', earned: (s) => totalClicks(s) >= 100 },
-  { id: 'brezelmeister', group: 'backen', icon: '🎖️', name: 'Brezelmeister', text: '1.000 Brezeln von Hand geschlungen.', earned: (s) => totalClicks(s) >= 1000 },
+  { id: 'erste-brezel', group: 'backen', icon: '🥨', name: 'Erste Mutschel', text: 'Die erste Mutschel geschlungen.', earned: (s) => totalClicks(s) >= 1 },
+  { id: 'fleissige-haende', group: 'backen', icon: '👐', name: 'Fleißige Hände', text: '100 Mutscheln von Hand geschlungen.', earned: (s) => totalClicks(s) >= 100 },
+  { id: 'brezelmeister', group: 'backen', icon: '🎖️', name: 'Mutschelmeister', text: '1.000 Mutscheln von Hand geschlungen.', earned: (s) => totalClicks(s) >= 1000 },
   { id: 'erstes-gebaeude', group: 'gebaeude', icon: '🏠', name: 'Grundstein', text: 'Das erste Gebäude gebaut.', earned: (s) => BUILDINGS.some((b) => everOwned(s, b.id) > 0) },
   { id: 'teigschuesseln', group: 'gebaeude', icon: '🥣', name: 'Zehn Schüsseln', text: '10 Teigschüsseln in der Backstube.', earned: (s) => everOwned(s, 'dough-bowl') >= 10 },
-  { id: 'tausend', group: 'backen', icon: '🧺', name: 'Volle Körbe', text: '1.000 Brezeln gebacken.', earned: (s) => totalEarned(s) >= 1e3 },
-  { id: 'million', group: 'backen', icon: '💰', name: 'Brezelmillion', text: 'Eine Million Brezeln gebacken.', earned: (s) => totalEarned(s) >= 1e6 },
-  { id: 'milliarde', group: 'backen', icon: '🏰', name: 'Brezelmilliarde', text: 'Eine Milliarde Brezeln gebacken.', earned: (s) => totalEarned(s) >= 1e9 },
+  { id: 'tausend', group: 'backen', icon: '🧺', name: 'Volle Körbe', text: '1.000 Mutscheln gebacken.', earned: (s) => totalEarned(s) >= 1e3 },
+  { id: 'million', group: 'backen', icon: '💰', name: 'Mutschelmillion', text: 'Eine Million Mutscheln gebacken.', earned: (s) => totalEarned(s) >= 1e6 },
+  { id: 'milliarde', group: 'backen', icon: '🏰', name: 'Mutschelmilliarde', text: 'Eine Milliarde Mutscheln gebacken.', earned: (s) => totalEarned(s) >= 1e9 },
   { id: 'erste-backzeit', group: 'spielen', icon: '⏳', name: 'Erste Backzeit', text: 'Mit einer Partie Backzeit verdient.', earned: (s) => s.credited.length > 0 },
   { id: 'erster-zunfttag', group: 'spielen', icon: '🎉', name: 'Zunfttag', text: 'Den ersten Zunfttag gefeiert.', earned: (s) => everGuildDay(s) },
   {
@@ -61,7 +61,7 @@ const BASE_ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'zehn-verbesserungen', group: 'backen', icon: '⚙️', name: 'Baumeister', text: '10 Verbesserungen gekauft.', earned: (s) => upgradesBought(s) >= 10 },
   { id: 'volles-dorf', group: 'dorf', icon: '🏘️', name: 'Volles Dorf', text: 'Alle Bewohner sind eingezogen.', earned: (s) => arrivedResidents(s).length === RESIDENTS.length },
   { id: 'dickes-buch', group: 'spielen', icon: '📖', name: 'Dickes Stempelbuch', text: 'Hundert Striche im Stempelbuch der Backstube.', earned: (s) => bookStampCount(s) >= 100 },
-  { id: 'brezelbacher-jahr', group: 'dorf', icon: '📅', name: 'Brezelbacher Jahr', text: 'In einem Kalenderjahr aus mindestens sechs verschiedenen Festen etwas gefunden.', earned: (s) => bestFestYear(s) >= 6 },
+  { id: 'brezelbacher-jahr', group: 'dorf', icon: '📅', name: 'Mutschelbacher Jahr', text: 'In einem Kalenderjahr aus mindestens sechs verschiedenen Festen etwas gefunden.', earned: (s) => bestFestYear(s) >= 6 },
   ...FEST_IDS.map((id): Achievement => ({ id: `fest-voll-${id}`, group: 'dorf', icon: FESTIVALS[id].emoji, name: `Alles gesammelt: ${FESTIVALS[id].name}`, text: `Alle ${FESTIVALS[id].items.length} ${FESTIVALS[id].noun} aus „${FESTIVALS[id].name}“ gefunden.`, earned: (s) => festCount(s, id) >= FESTIVALS[id].items.length })),
   { id: 'geburtstagskranz', group: 'dorf', icon: '🎂', name: 'Geburtstagskranz', text: 'In einer Geburtstagswoche alle fünf Wünsche der Bewohner erfüllt.', earned: (s) => birthdayWreathYears(s).length > 0 },
   { id: 'hof-ernte', group: 'dorf', icon: '🧺', name: 'Erste Hofernte', text: 'Die erste Ernte vom Hof eingefahren.', earned: (s) => hasHofMark(s, 0) },
@@ -101,20 +101,20 @@ const BUILDING_STAMPS: readonly Achievement[] = BUILDINGS.flatMap((b) =>
 const ranks = CITY_RANKS.slice(1);
 
 const MORE_ACHIEVEMENTS: readonly Achievement[] = [
-  { id: 'billion', group: 'backen', icon: '🌟', name: 'Brezelbillion', text: 'Eine Billion Brezeln gebacken.', earned: (s) => totalEarned(s) >= 1e12 },
-  { id: 'billiarde', group: 'backen', icon: '🌠', name: 'Brezelbilliarde', text: 'Eine Billiarde Brezeln gebacken.', earned: (s) => totalEarned(s) >= 1e15 },
-  { id: 'trillion', group: 'backen', icon: '🌌', name: 'Brezeltrillion', text: 'Eine Trillion Brezeln gebacken.', earned: (s) => totalEarned(s) >= 1e18 },
-  { id: 'zehntausend-haende', group: 'backen', icon: '🙌', name: 'Unermüdliche Hände', text: '10.000 Brezeln von Hand geschlungen.', earned: (s) => totalClicks(s) >= 10_000 },
+  { id: 'billion', group: 'backen', icon: '🌟', name: 'Mutschelbillion', text: 'Eine Billion Mutscheln gebacken.', earned: (s) => totalEarned(s) >= 1e12 },
+  { id: 'billiarde', group: 'backen', icon: '🌠', name: 'Mutschelbilliarde', text: 'Eine Billiarde Mutscheln gebacken.', earned: (s) => totalEarned(s) >= 1e15 },
+  { id: 'trillion', group: 'backen', icon: '🌌', name: 'Mutscheltrillion', text: 'Eine Trillion Mutscheln gebacken.', earned: (s) => totalEarned(s) >= 1e18 },
+  { id: 'zehntausend-haende', group: 'backen', icon: '🙌', name: 'Unermüdliche Hände', text: '10.000 Mutscheln von Hand geschlungen.', earned: (s) => totalClicks(s) >= 10_000 },
   { id: 'meisterwerkstatt', group: 'backen', icon: '🛠️', name: 'Meister der Werkstatt', text: '25 Verbesserungen gekauft.', earned: (s) => upgradesBought(s) >= 25 },
-  { id: 'goldene-brezel', group: 'backen', icon: '✨', name: 'Goldfund', text: 'Die erste goldene Brezel gefunden.', earned: (s) => goldenTotal(s) >= 1 },
-  { id: 'goldschmied', group: 'backen', icon: '🏅', name: 'Goldschmied', text: '25 goldene Brezeln gefunden.', earned: (s) => goldenTotal(s) >= 25 },
+  { id: 'goldene-brezel', group: 'backen', icon: '✨', name: 'Goldfund', text: 'Die erste goldene Mutschel gefunden.', earned: (s) => goldenTotal(s) >= 1 },
+  { id: 'goldschmied', group: 'backen', icon: '🏅', name: 'Goldschmied', text: '25 goldene Mutscheln gefunden.', earned: (s) => goldenTotal(s) >= 25 },
   ...ranks.map(
     (r, i): Achievement => ({
       id: `rang-${r.id === 'residenz' ? 'residenz' : r.id}`,
       group: 'dorf',
       icon: r.emoji,
       name: `Stadtrecht: ${r.name}`,
-      text: `Brezelbach ist ${r.name === 'Städtchen' ? 'ein Städtchen' : r.name === 'Stadt' ? 'eine Stadt' : r.name === 'Reichsstadt' ? 'eine Reichsstadt' : 'Residenzstadt'} geworden.`,
+      text: `Mutschelland ist ${r.name === 'Städtchen' ? 'ein Städtchen' : r.name === 'Stadt' ? 'eine Stadt' : r.name === 'Reichsstadt' ? 'eine Reichsstadt' : 'Residenzstadt'} geworden.`,
       earned: (s) => stageNow(s) >= i + 1,
     }),
   ),
@@ -128,7 +128,7 @@ const MORE_ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'gebaeck-4', group: 'dorf', icon: '🍪', name: 'Plätzchenfreund', text: 'Vier Sorten Weihnachtsgebäck gesammelt.', earned: (s) => treatCount(s) >= 4 },
   { id: 'weihnachtsbaecker', group: 'dorf', icon: '🎄', name: 'Weihnachtsbäcker', text: 'Alle Sorten Weihnachtsgebäck gesammelt.', earned: (s) => treatCount(s) >= TREATS.length },
   { id: 'advent-24', group: 'spielen', icon: '🕯️', name: 'Alle Türchen', text: 'Alle 24 Türchen des Adventskalenders geöffnet.', earned: (s) => xmasBestDoors(s) >= 24 },
-  { id: 'feste-2', group: 'spielen', icon: '🎅', name: 'Festtagsbäcker', text: 'Nikolaustag und Neujahrsbrezel gefeiert.', earned: (s) => xmasFeastsEver(s) >= 2 },
+  { id: 'feste-2', group: 'spielen', icon: '🎅', name: 'Festtagsbäcker', text: 'Nikolaustag und Neujahrsmutschel gefeiert.', earned: (s) => xmasFeastsEver(s) >= 2 },
   { id: 'lernrunde', group: 'spielen', icon: '📖', name: 'Klosterschüler', text: 'Eine Lernrunde gespielt.', earned: (s) => gamesEverOf(s).includes('lernen') },
 ];
 

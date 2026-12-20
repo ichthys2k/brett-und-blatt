@@ -151,7 +151,7 @@ export const KLOETZCHEN_ITEMS: readonly (ItemDef & { id: ItemKey })[] = [
   item('kerze', 'Kerzenblock', 'gebaut', 'Spendet warmes, mildes Licht. Gebastelt aus Schnee und einem Zweig als Docht.', '#f1dc9a'),
   item('schild', 'Schild', 'gebaut', 'Mit „Benutzen“ wählst du einen Text aus einer festen Liste: Wege, Orte, Hinweise, Grüße. Freies Schreiben gibt es nicht.', '#b07a43'),
   // Belohnung der Rätsel-Truhe im Dorf (`orte.ts`): ein Erinnerungsstück, kein Block.
-  item('brezel', 'Brezel', 'gebaut', 'Frisch aus der Backstube, ein Dank für gelöste Schlösser. Zum Behalten und Zeigen.', '#c98a3c'),
+  item('brezel', 'Mutschel', 'gebaut', 'Frisch aus der Backstube, ein Dank für gelöste Schlösser. Zum Behalten und Zeigen.', '#c98a3c'),
   ...TOOL_ITEMS,
   ...BUCKET_ITEM_DEFS,
 ];

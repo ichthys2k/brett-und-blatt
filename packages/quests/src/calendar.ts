@@ -82,7 +82,7 @@ export const QUEST_SEASONS: readonly QuestSeason[] = [
     id: 'advent',
     name: 'Adventszeit',
     emoji: '🕯️',
-    text: 'Vier Wochen vor dem Weihnachtsfest wird es in Brezelbach gemütlich. Spielt gern zusammen und trinkt dabei etwas Warmes.',
+    text: 'Vier Wochen vor dem Weihnachtsfest wird es in Mutschelland gemütlich. Spielt gern zusammen und trinkt dabei etwas Warmes.',
     range: (year) => ({ from: firstAdvent(year), until: [year, 12, 24] }),
     quests: [
       { key: 'spiele', title: 'Lichter im Advent', text: 'Bäckerin Gans backt Plätzchen und freut sich über Besuch am Spieltisch. Spiel in der Adventszeit ein paar Partien, in deinem Tempo.', giver: gans, goalText: 'Spiele 4 Partien zu Ende', match: { kind: 'gameFinished' }, target: 4, reward: { kind: 'stamp', name: 'Adventsstempel' } },
@@ -103,7 +103,7 @@ export const QUEST_SEASONS: readonly QuestSeason[] = [
     id: 'ostern',
     name: 'Osterzeit',
     emoji: '🐣',
-    text: 'Von Palmsonntag bis Ostermontag steckt Brezelbach voller bunter Eier. Du musst keins suchen, aber spielen darfst du immer.',
+    text: 'Von Palmsonntag bis Ostermontag steckt Mutschelland voller bunter Eier. Du musst keins suchen, aber spielen darfst du immer.',
     range: (year) => {
       const easter = easterSunday(year);
       return { from: shiftDay(easter, -7), until: shiftDay(easter, 1) };

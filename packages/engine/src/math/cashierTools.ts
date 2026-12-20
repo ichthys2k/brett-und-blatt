@@ -143,7 +143,7 @@ export const STAND_LEVELS = 5;
 
 /** Waren des Stands mit Preisraster je Stufe (Cent-Beträge, die zur Stufe passen). */
 const WARES: readonly { id: string; name: string; euro: [number, number] }[] = [
-  { id: 'brezel', name: 'Brezel', euro: [1, 2] },
+  { id: 'brezel', name: 'Mutschel', euro: [1, 2] },
   { id: 'brot', name: 'Brot', euro: [3, 5] },
   { id: 'apfel', name: 'Apfel', euro: [1, 2] },
   { id: 'broetchen', name: 'Brötchen', euro: [1, 1] },

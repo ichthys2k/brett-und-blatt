@@ -20,7 +20,7 @@ const items = new Set(KLOETZCHEN_ITEMS.map((i) => i.id as string));
 const PRESSURE = ['nur noch', 'verlierst', 'verpasst', 'letzte chance', 'beeil', 'verfällt', 'countdown'];
 
 describe('Bewohner im Klötzchenland (3.G, #1846)', () => {
-  it('feste Tabelle: eindeutige Kennungen, Namen aus Brezelbach, nur bekannte Funde, feste Texte ohne Drucksprache', () => {
+  it('feste Tabelle: eindeutige Kennungen, Namen aus Mutschelland, nur bekannte Funde, feste Texte ohne Drucksprache', () => {
     expect(new Set(BEWOHNER.map((b) => b.id)).size).toBe(BEWOHNER.length);
     const names = new Set(RESIDENTS.map((r) => r.name));
     for (const b of BEWOHNER) {

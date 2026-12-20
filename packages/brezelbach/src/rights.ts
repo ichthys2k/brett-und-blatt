@@ -18,11 +18,11 @@ export interface CityRank {
 }
 
 export const CITY_RANKS: readonly CityRank[] = [
-  { id: 'markt', name: 'Marktflecken', emoji: '🏡', seals: 0, text: 'Brezelbach ist ein kleiner Marktflecken am Bach.' },
-  { id: 'staedtchen', name: 'Städtchen', emoji: '🏘️', seals: 10, text: 'Brezelbach bekommt die Stadtmauer und ein Rathaus mit Uhr.' },
-  { id: 'stadt', name: 'Stadt', emoji: '🏙️', seals: 1000, text: 'Brezelbach ist jetzt eine Stadt mit Marktplatz und Brunnen.' },
-  { id: 'reichsstadt', name: 'Reichsstadt', emoji: '🏰', seals: 30000, text: 'Der Kaiser höchstselbst verleiht Brezelbach die Reichsfreiheit.' },
-  { id: 'residenz', name: 'Residenzstadt', emoji: '👑', seals: 200000, text: 'König Nobel zieht mit dem Hof nach Brezelbach – die Residenzstadt ist da.' },
+  { id: 'markt', name: 'Marktflecken', emoji: '🏡', seals: 0, text: 'Mutschelland ist ein kleiner Marktflecken am Bach.' },
+  { id: 'staedtchen', name: 'Städtchen', emoji: '🏘️', seals: 10, text: 'Mutschelland bekommt die Stadtmauer und ein Rathaus mit Uhr.' },
+  { id: 'stadt', name: 'Stadt', emoji: '🏙️', seals: 1000, text: 'Mutschelland ist jetzt eine Stadt mit Marktplatz und Brunnen.' },
+  { id: 'reichsstadt', name: 'Reichsstadt', emoji: '🏰', seals: 30000, text: 'Der Kaiser höchstselbst verleiht Mutschelland die Reichsfreiheit.' },
+  { id: 'residenz', name: 'Residenzstadt', emoji: '👑', seals: 200000, text: 'König Nobel zieht mit dem Hof nach Mutschelland – die Residenzstadt ist da.' },
 ];
 
 export const MAX_RANK = CITY_RANKS.length - 1;

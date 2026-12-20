@@ -39,7 +39,7 @@ export interface Upgrade {
 
 /** Klick-Verbesserungen (#880): ein Klick wächst mit dem Dorf. Die Kennungen stehen in gespeicherten Ständen. */
 const CLICK_UPGRADES: readonly Upgrade[] = [
-  { id: 'click-1', kind: 'click', name: 'Flinke Finger', text: 'Jede geschlungene Brezel zählt doppelt.', threshold: 25, cost: 100, clickBase: 2 },
+  { id: 'click-1', kind: 'click', name: 'Flinke Finger', text: 'Jede geschlungene Mutschel zählt doppelt.', threshold: 25, cost: 100, clickBase: 2 },
   { id: 'click-2', kind: 'click', name: 'Bäckerdaumen', text: 'Jeder Klick bringt zusätzlich 1 % deiner Produktion.', threshold: 100, cost: 2_000, clickPercent: 1 },
   { id: 'click-3', kind: 'click', name: 'Schlingbrett aus Ahorn', text: 'Jeder Klick bringt zusätzlich 1 % deiner Produktion.', threshold: 500, cost: 50_000, clickPercent: 1 },
   { id: 'click-4', kind: 'click', name: 'Goldene Teigkarte', text: 'Jeder Klick bringt zusätzlich 2 % deiner Produktion.', threshold: 2_000, cost: 5_000_000, clickPercent: 2 },
@@ -61,9 +61,9 @@ export const UPGRADE_TIERS: readonly { threshold: number; costFactor: number }[]
 
 type Names = readonly [string, string, string, string, string, string, string, string];
 const NAMES: Record<BuildingId, Names> = {
-  'dough-bowl': ['Holzlöffel', 'Knetbrett', 'Sauerteig-Ansatz', 'Teigwaage', 'Gärkörbe aus Weide', 'Brezelteig nach Großmutters Art', 'Teigmeisterin', 'Teig für ganz Brezelbach'],
+  'dough-bowl': ['Holzlöffel', 'Knetbrett', 'Sauerteig-Ansatz', 'Teigwaage', 'Gärkörbe aus Weide', 'Mutschelteig nach Großmutters Art', 'Teigmeisterin', 'Teig für ganz Mutschelland'],
   oven: ['Steinofen', 'Schamottplatten', 'Ofenschieber aus Buche', 'Doppelter Rauchabzug', 'Backsteingewölbe', 'Ewige Glut', 'Glutkammer', 'Ofenhalle'],
-  'pretzel-shop': ['Schlingtisch', 'Laugenbecken', 'Brezelfenster', 'Zweites Schaufenster', 'Schlinglehrlinge', 'Stammkundschaft', 'Brezelallee', 'Brezelhaus mit Turm'],
+  'pretzel-shop': ['Schlingtisch', 'Laugenbecken', 'Mutschelfenster', 'Zweites Schaufenster', 'Schlinglehrlinge', 'Stammkundschaft', 'Mutschelallee', 'Mutschelhaus mit Turm'],
   mill: ['Wasserrad', 'Mahlsteine aus Basalt', 'Feine Mehlsiebe', 'Zweiter Mahlgang', 'Mühlbach-Wehr', 'Windmühle am Hang', 'Mühlenviertel', 'Mehlspeicher'],
   saltworks: ['Siedepfanne', 'Gradierwerk', 'Salzträger', 'Solebrunnen', 'Salzspeicher', 'Siedehaus am Fluss', 'Salzstraße', 'Salzkontor'],
   beehive: ['Bienenkörbe', 'Blumenwiese', 'Honigschleuder', 'Wanderimkerei', 'Lindenallee', 'Wabenpresse aus Kupfer', 'Honigtau', 'Imkerzunft'],
@@ -74,9 +74,9 @@ const NAMES: Record<BuildingId, Names> = {
   fair: ['Karussell', 'Lebkuchenstand', 'Gauklerbühne', 'Riesenrad', 'Puppentheater', 'Lichterfest', 'Jahrmarktsstraße', 'Fest der Feste'],
   'castle-kitchen': ['Kupferkessel', 'Hofkonditor', 'Königliche Speisekammer', 'Bratenspieß', 'Zuckerbäcker des Königs', 'Festtafel', 'Zweite Schlossküche', 'Bankett des Königs'],
   'dragon-oven': ['Drachenschuppen-Ofen', 'Glutnest', 'Funkenfang', 'Drachenei', 'Glutzunge', 'Schatz des Drachen', 'Drachenhort', 'Feuerspeier-Ofen'],
-  'bake-academy': ['Lehrstuhl für Teigkunde', 'Brezelbibliothek', 'Meisterprüfung', 'Gastdozenten aus dem Reich', 'Backhochschule', 'Doktor der Brezelkunde', 'Akademie der Akademien', 'Weisheit der Jahrhunderte'],
-  'star-tower': ['Fernrohr aus Kristall', 'Sternkarten', 'Himmelsuhr', 'Kuppel aus Glas', 'Brezelstern am Himmel', 'Sternenbäckerei', 'Milchstraßen-Ofen', 'Krone des Nachthimmels'],
-  'royal-bakery': ['Goldene Backbleche', 'Kronenbrezel', 'Hoflieferant', 'Hofsiegel', 'Kronenglasur', 'Königliche Ehrenbrezel', 'Krone der Bäcker', 'Königliche Backakademie'],
+  'bake-academy': ['Lehrstuhl für Teigkunde', 'Mutschelbibliothek', 'Meisterprüfung', 'Gastdozenten aus dem Reich', 'Backhochschule', 'Doktor der Mutschelkunde', 'Akademie der Akademien', 'Weisheit der Jahrhunderte'],
+  'star-tower': ['Fernrohr aus Kristall', 'Sternkarten', 'Himmelsuhr', 'Kuppel aus Glas', 'Mutschelstern am Himmel', 'Sternenbäckerei', 'Milchstraßen-Ofen', 'Krone des Nachthimmels'],
+  'royal-bakery': ['Goldene Backbleche', 'Kronenmutschel', 'Hoflieferant', 'Hofsiegel', 'Kronenglasur', 'Königliche Ehrenmutschel', 'Krone der Bäcker', 'Königliche Backakademie'],
 };
 
 /** Je Zunft eine Synergie: das Zielgebäude backt mehr je Stück des Quellgebäudes. */
@@ -101,7 +101,7 @@ const VILLAGE_UPGRADES: readonly Upgrade[] = [
   { id: 'village-4', kind: 'village', name: 'Zunfthaus', text: 'Alle Gebäude backen 10 % mehr.', threshold: 1e10, cost: 5e10, villagePercent: 10 },
   { id: 'village-5', kind: 'village', name: 'Stadtschreiber', text: 'Alle Gebäude backen 15 % mehr.', threshold: 1e12, cost: 5e12, villagePercent: 15 },
   { id: 'village-6', kind: 'village', name: 'Glockenspiel im Rathaus', text: 'Alle Gebäude backen 15 % mehr.', threshold: 1e14, cost: 5e14, villagePercent: 15 },
-  { id: 'village-7', kind: 'village', name: 'Stadtpark mit Brezelbrunnen', text: 'Alle Gebäude backen 20 % mehr.', threshold: 1e16, cost: 5e16, villagePercent: 20 },
+  { id: 'village-7', kind: 'village', name: 'Stadtpark mit Mutschelbrunnen', text: 'Alle Gebäude backen 20 % mehr.', threshold: 1e16, cost: 5e16, villagePercent: 20 },
   { id: 'village-8', kind: 'village', name: 'Königlicher Festplatz', text: 'Alle Gebäude backen 20 % mehr.', threshold: 1e18, cost: 5e18, villagePercent: 20 },
 ];
 

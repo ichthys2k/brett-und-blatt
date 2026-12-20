@@ -74,7 +74,7 @@ describe('Adventskalender und Feste (W3, #888)', () => {
 describe('Weihnachtsgebäck (W4, #889)', () => {
   const rich = (now: number) => bookReward(createBrezelbach(), 'a', { sessionId: 's', gameId: 'g', seconds: 60, pretzels: 1e9, now });
 
-  it('kaufen geht nur in der Saison, einmal, mit genug Brezeln', () => {
+  it('kaufen geht nur in der Saison, einmal, mit genug Mutscheln', () => {
     const now = at(2026, 12, 10);
     const s = rich(now);
     expect(canBuyTreat(s, at(2026, 7, 10), 'lebkuchen')).toBe(false);
@@ -132,7 +132,7 @@ describe('Weihnachtsgebäck (W4, #889)', () => {
   });
 });
 
-describe('Nikolaus von Brezelbach (W5, #890)', () => {
+describe('Nikolaus von Mutschelland (W5, #890)', () => {
   const rich = (now: number) => bookReward(createBrezelbach(), 'a', { sessionId: 's', gameId: 'g', seconds: 60, pretzels: 1e12, now });
   const now = at(2026, 12, 10);
 

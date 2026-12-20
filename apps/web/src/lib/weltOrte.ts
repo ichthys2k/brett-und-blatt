@@ -48,10 +48,10 @@ function safeStorage(): Storage | null {
 export function weltOrtAuskunft(placeId: string, truhe: TruheZustand): OrtAuskunft | null {
   if (placeId === 'truhe') {
     if (truhe === 'zu') return { text: 'Rätsel-Truhe: zugeschlossen.', actions: [{ id: 'raetsel', label: 'Rätsel öffnen' }] };
-    if (truhe === 'offen') return { text: 'Rätsel-Truhe: offen, mit Brezel!', actions: [{ id: 'nehmen', label: 'Brezel nehmen' }, { id: 'raetsel', label: 'Rätsel ansehen' }] };
+    if (truhe === 'offen') return { text: 'Rätsel-Truhe: offen, mit Mutschel!', actions: [{ id: 'nehmen', label: 'Mutschel nehmen' }, { id: 'raetsel', label: 'Rätsel ansehen' }] };
     return { text: 'Rätsel-Truhe: offen und leer.', actions: [{ id: 'raetsel', label: 'Rätsel ansehen' }] };
   }
-  if (placeId === 'brezelstand') return { text: 'Brezelstand: Die Kundschaft wartet.', actions: [{ id: 'kasse', label: 'Kasse öffnen' }] };
+  if (placeId === 'brezelstand') return { text: 'Mutschelstand: Die Kundschaft wartet.', actions: [{ id: 'kasse', label: 'Kasse öffnen' }] };
   return null;
 }
 

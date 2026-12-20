@@ -17,10 +17,10 @@ export interface WorldPortalEntry {
 /** Freigegebene 3D-Welten für das Tavernen-Portal (W6–W8). */
 export const WORLD_PORTAL_ENTRIES: readonly WorldPortalEntry[] = [
   { id: 'gipfelhuepfer', name: 'Gipfelhüpfer', subtitle: '3D-Jump’n’Run · VR-Diorama', symbol: '▲' },
-  { id: 'brezelbach-3d', name: 'Brezelbach 3D', subtitle: 'Dorf-Baukasten · VR-Diorama', symbol: '⌂' },
+  { id: 'brezelbach-3d', name: 'Mutschelland 3D', subtitle: 'Dorf-Baukasten · VR-Diorama', symbol: '⌂' },
   { id: 'kloetzchenland', name: 'Klötzchenland', subtitle: 'Voxel-Bauwelt · VR', symbol: '⊞' },
   { id: 'sammelfieber', name: 'Sammelfieber', subtitle: 'Team-Sammeln · VR-Diorama', symbol: '◈' },
-  { id: 'dorf', name: 'Dorf Brezelbach', subtitle: 'Lobby-Dorf · VR-Diorama', symbol: '⌂' },
+  { id: 'dorf', name: 'Dorf Mutschelland', subtitle: 'Lobby-Dorf · VR-Diorama', symbol: '⌂' },
 ];
 
 /**

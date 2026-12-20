@@ -291,7 +291,7 @@ export const CONVERSATIONS: readonly Conversation[] = [
     lines: [
       { who: 'mephisto', text: 'Herr Doktor, ich hätte da eine Kleinigkeit. Ein Vertrag. Reine Formsache.' },
       { who: 'faust', text: 'Was steht drin?' },
-      { who: 'mephisto', text: 'Dass Ihr mir die nächste Brezel überlasst.' },
+      { who: 'mephisto', text: 'Dass Ihr mir die nächste Mutschel überlasst.' },
       { who: 'faust', text: 'Und auf der Rückseite?' },
       { who: 'mephisto', text: 'Auf der Rückseite? Da steht nichts. Fast nichts.' },
       { who: 'faust', text: 'Ich unterschreibe nichts, was ich nicht dreimal gelesen habe.' },
@@ -476,7 +476,7 @@ export const CONVERSATIONS: readonly Conversation[] = [
       { who: 'mephisto', text: 'Eulenspiegel, wollt Ihr eine kleine Wette eingehen?' },
       { who: 'eulenspiegel', text: 'Gern. Ich wette, dass Ihr gleich eine Wette vorschlagt.' },
       { who: 'mephisto', text: 'Die habe ich gerade vorgeschlagen.' },
-      { who: 'eulenspiegel', text: 'Dann hab ich gewonnen. Eine Brezel, bitte.' },
+      { who: 'eulenspiegel', text: 'Dann hab ich gewonnen. Eine Mutschel, bitte.' },
       { who: 'mephisto', text: 'Das … war nicht so gemeint.' },
       { who: 'eulenspiegel', text: 'Ich nehme alles wörtlich. Das steht in meinem Vertrag.' },
     ],

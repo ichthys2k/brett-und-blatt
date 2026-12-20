@@ -324,27 +324,27 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
   {
     id: 'welt:brezelbach-3d:bauen',
     title: 'Ein Dorf wächst',
-    text: 'Der Abt freut sich über jedes neue Dach. Stelle in Brezelbach 3D ein paar Gebäude auf, wo sie dir gefallen.',
+    text: 'Der Abt freut sich über jedes neue Dach. Stelle in Mutschelland 3D ein paar Gebäude auf, wo sie dir gefallen.',
     giver: 'Der Abt',
     source: 'builtin',
-    goals: [{ id: 'bauen', text: 'Baue 5 Gebäude in Brezelbach 3D', match: { kind: 'worldEvent', worldId: 'brezelbach-3d', name: 'built' }, target: 5 }],
+    goals: [{ id: 'bauen', text: 'Baue 5 Gebäude in Mutschelland 3D', match: { kind: 'worldEvent', worldId: 'brezelbach-3d', name: 'built' }, target: 5 }],
     rewardChoice: true,
     rewards: [{ kind: 'figurePart', part: 'hut:blumen' }, { kind: 'figurePart', part: 'unten:latz' }, { kind: 'figurePart', part: 'extra:halsband' }],
   },
   {
     id: 'welt:brezelbach-3d:erstes',
     title: 'Das erste Haus',
-    text: 'Baumeister Biber sucht noch einen Platz für die nächste Brücke. Setze in Brezelbach 3D dein erstes Gebäude.',
+    text: 'Baumeister Biber sucht noch einen Platz für die nächste Brücke. Setze in Mutschelland 3D dein erstes Gebäude.',
     giver: 'Baumeister Biber',
     source: 'builtin',
-    goals: [{ id: 'erstes', text: 'Baue 1 Gebäude in Brezelbach 3D', match: { kind: 'worldEvent', worldId: 'brezelbach-3d', name: 'built' }, target: 1 }],
+    goals: [{ id: 'erstes', text: 'Baue 1 Gebäude in Mutschelland 3D', match: { kind: 'worldEvent', worldId: 'brezelbach-3d', name: 'built' }, target: 1 }],
   },
   // Dorf Brezelbach (G5 #1970): Die Web-App zählt das Öffnen eines Tischspiels im Dorf (`tisch`), die Welt selbst meldet nichts; so hat
   // die Questanzeige auch im Treffpunkt ein Ziel. Ohne Belohnung, ohne Zeitangebot.
   {
     id: 'welt:dorf:tisch',
     title: 'Ein Platz am Dorftisch',
-    text: 'Müller Dachs spielt am Dorftisch gern eine Runde. Öffne im Dorf Brezelbach einen Tisch und probier ein Spiel aus, wann es dir passt.',
+    text: 'Müller Dachs spielt am Dorftisch gern eine Runde. Öffne im Dorf Mutschelland einen Tisch und probier ein Spiel aus, wann es dir passt.',
     giver: 'Müller Dachs',
     source: 'builtin',
     goals: [{ id: 'tisch', text: 'Öffne 1 Tischspiel im Dorf', match: { kind: 'worldEvent', worldId: 'dorf', name: 'tisch' }, target: 1 }],
@@ -370,11 +370,11 @@ export const BUILTIN_QUESTS: readonly QuestDef[] = [
   // bedient wurde (`customerServed`), nie ein Fehlversuch; ohne Zeitdruck, ohne Verfall. Belohnung: feste Backzeit gegen die Tagesration.
   {
     id: 'stand:brezelstand',
-    title: 'Führe den Brezelstand einen Tag',
-    text: 'Bäckerin Gans braucht eine Pause und überlässt dir den Brezelstand. Rechne die Waren zusammen, nimm das Geld und gib das Wechselgeld heraus, ganz in deinem Tempo.',
+    title: 'Führe den Mutschelstand einen Tag',
+    text: 'Bäckerin Gans braucht eine Pause und überlässt dir den Mutschelstand. Rechne die Waren zusammen, nimm das Geld und gib das Wechselgeld heraus, ganz in deinem Tempo.',
     giver: 'Bäckerin Gans',
     source: 'builtin',
-    goals: [{ id: 'kundschaft', text: 'Bediene 5 Kundinnen und Kunden am Brezelstand', match: { kind: 'customerServed', stand: 'brezelstand' }, target: 5 }],
+    goals: [{ id: 'kundschaft', text: 'Bediene 5 Kundinnen und Kunden am Mutschelstand', match: { kind: 'customerServed', stand: 'brezelstand' }, target: 5 }],
     rewards: [{ kind: 'backzeit', minutes: 15 }],
   },
   // Stillarbeits-Wiese (#1771): Solange es im Raum ruhig ist, kommen Tiere auf die Wiese (Ereignis `animalCame`, nur ganze Tiere, nie Lautstärke oder Zeit).

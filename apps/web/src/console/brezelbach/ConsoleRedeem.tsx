@@ -51,7 +51,7 @@ export function outcomeMessage(outcome: Shown): { tone: 'success' | 'info' | 'wa
     case 'guest':
       return { tone: 'warning', title: 'Erst zu deinem Pass wechseln', text: 'Mit dem Gast-Pass gibt es keine Backzeit. Wechsle zu deinem eigenen Pass und öffne den Gutschein noch einmal.' };
     case 'class':
-      return { tone: 'warning', title: 'Brezelbach ruht gerade', text: 'Deine Klasse hat Brezelbach abgeschaltet. Dein Gutschein bleibt aufgehoben.' };
+      return { tone: 'warning', title: 'Mutschelland ruht gerade', text: 'Deine Klasse hat Mutschelland abgeschaltet. Dein Gutschein bleibt aufgehoben.' };
   }
 }
 
@@ -93,7 +93,7 @@ export function ConsoleRedeem({ code: raw }: { code?: string }) {
 
   return (
     <ConsoleFrame tab="me">
-      <KnsPage title="Gutschein einlösen" subtitle="Backzeit für Brezelbach">
+      <KnsPage title="Gutschein einlösen" subtitle="Backzeit für Mutschelland">
         {raw && !code && (
           <KnsBanner tone="danger" title="Das ist kein Gutschein-Code">
             Prüfe, ob der Link vollständig ist, oder scanne den QR-Code noch einmal.
@@ -121,7 +121,7 @@ export function ConsoleRedeem({ code: raw }: { code?: string }) {
 
         {shown && (
           <KnsSection>
-            <KnsLinkRow label="Zu meinem Dorf Brezelbach" href={paths.brezelbach} />
+            <KnsLinkRow label="Zu meinem Dorf Mutschelland" href={paths.brezelbach} />
           </KnsSection>
         )}
 

@@ -29,7 +29,7 @@ export function cleanBakeryName(raw: string): string | null {
 /** Der Scherz des Ausrufers, wenn die Backstube so heißt wie das Dorf – sonst `null`. */
 export function bakeryJoke(name: string): string | null {
   const key = name.trim().toLowerCase();
-  if (key === 'brezelbach') return 'Hört, hört! Die Backstube heißt wie das Dorf – wer da wohl wen benannt hat?';
-  if (key.includes('nobel')) return 'Der König lässt ausrichten: Er fühle sich geschmeichelt und bestelle eine Brezel.';
+  if (['brezelbach', 'mutschelbach', 'mutschelland'].includes(key)) return 'Hört, hört! Die Backstube heißt wie das Dorf – wer da wohl wen benannt hat?';
+  if (key.includes('nobel')) return 'Der König lässt ausrichten: Er fühle sich geschmeichelt und bestelle eine Mutschel.';
   return null;
 }

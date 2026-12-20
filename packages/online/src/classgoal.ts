@@ -16,7 +16,7 @@ export interface ClassGoalDef {
 
 export const CLASS_GOALS: readonly ClassGoalDef[] = [
   { id: 'hofbaeckerei', name: 'Die Hofbäckerei', emoji: '👑', text: 'Unsere Klasse baut die Königliche Hofbäckerei.', perMemberSeconds: 2 * 3600 },
-  { id: 'dorffest', name: 'Das Dorffest', emoji: '🎪', text: 'Unsere Klasse richtet das große Dorffest von Brezelbach aus.', perMemberSeconds: 4 * 3600 },
+  { id: 'dorffest', name: 'Das Dorffest', emoji: '🎪', text: 'Unsere Klasse richtet das große Dorffest von Mutschelland aus.', perMemberSeconds: 4 * 3600 },
   { id: 'drachenofen', name: 'Der Drachenofen', emoji: '🐉', text: 'Unsere Klasse heizt dem Ofendrachen den größten Ofen des Landes ein.', perMemberSeconds: 8 * 3600 },
 ];
 

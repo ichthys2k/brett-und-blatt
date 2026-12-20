@@ -6,7 +6,7 @@ import { BrezelbachArt } from './art';
 
 /** Nur im Dev-Server: `?goldbrezel=sofort` lässt sie nach 3 Sekunden erscheinen. */
 function quickStart(): boolean {
-  return import.meta.env.DEV && typeof window !== 'undefined' && window.location.href.includes('goldbrezel=sofort');
+  return import.meta.env.DEV && typeof window !== 'undefined' && window.location.href.includes('goldmutschel=sofort');
 }
 
 /**
@@ -65,10 +65,10 @@ export function GoldenPretzel({ slot, onTake, label }: { slot: number | null; on
   return (
     <>
       <p className="bzb-sr" aria-live="polite">
-        {slot !== null ? 'Eine goldene Brezel liegt in der Backstube.' : ''}
+        {slot !== null ? 'Eine goldene Mutschel liegt in der Backstube.' : ''}
       </p>
       {slot !== null && (
-        <button type="button" className={`bzb-golden bzb-golden-slot-${slot}`} data-kns-id="golden" aria-label={`Goldene Brezel: ${label}`} onClick={onTake}>
+        <button type="button" className={`bzb-golden bzb-golden-slot-${slot}`} data-kns-id="golden" aria-label={`Goldene Mutschel: ${label}`} onClick={onTake}>
           <BrezelbachArt kind="golden-pretzel" />
         </button>
       )}

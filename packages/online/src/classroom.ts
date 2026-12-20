@@ -696,7 +696,7 @@ export function setClassGoal(state: ClassState, token: unknown, goalId: unknown,
 export function giveToGoal(state: ClassState, token: unknown, seconds: unknown, now: number): Outcome {
   const member = validToken(token) ? state.members[token] : undefined;
   if (!member) return fail('Du bist nicht in dieser Klasse.');
-  if (state.brezelbach === false) return fail('Brezelbach ist in dieser Klasse ausgeschaltet.');
+  if (state.brezelbach === false) return fail('Mutschelland ist in dieser Klasse ausgeschaltet.');
   if (!state.goal || !classGoalById(state.goal.id)) return fail('Die Klasse hat noch kein Ziel.');
   if (typeof seconds !== 'number' || !Number.isInteger(seconds) || seconds < 1 || seconds > CLASS_GOAL_MAX_STEP_SECONDS) return fail('Ungültiger Beitrag.');
   if (state.goal.reachedAt) return ok;
@@ -824,7 +824,7 @@ function releaseSigns(state: ClassState, member: ClassMember): void {
 export function hangMaibaumSign(state: ClassState, token: unknown, guild: unknown, now: number): Outcome {
   const member = validToken(token) ? state.members[token] : undefined;
   if (!member) return fail('Du bist nicht in dieser Klasse.');
-  if (state.brezelbach === false) return fail('Brezelbach ist in dieser Klasse ausgeschaltet.');
+  if (state.brezelbach === false) return fail('Mutschelland ist in dieser Klasse ausgeschaltet.');
   if (typeof guild !== 'number' || !Number.isInteger(guild) || guild < 0 || guild >= CLASS_MAIBAUM_SIGNS) return fail('Ungültiges Schild.');
   if (!isMay(now)) return fail('Der Maibaum wird nur im Mai geschmückt.');
   const year = utcYear(now);

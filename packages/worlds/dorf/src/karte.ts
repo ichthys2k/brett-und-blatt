@@ -59,7 +59,7 @@ export interface Stand {
 }
 
 export const STAENDE: readonly Stand[] = [
-  { id: 'brezeln', name: 'Brezelstand', box: [-9, -9, -5, -7], front: 's', farben: [20, 19] },
+  { id: 'brezeln', name: 'Mutschelstand', box: [-9, -9, -5, -7], front: 's', farben: [20, 19] },
   { id: 'obst', name: 'Obststand', box: [-2, -9, 2, -7], front: 's', farben: [23, 19] },
   { id: 'tuch', name: 'Tuchstand', box: [15, -9, 19, -7], front: 's', farben: [21, 19] },
   { id: 'honig', name: 'Honigstand', box: [21, -9, 25, -7], front: 's', farben: [22, 19] },
@@ -142,7 +142,7 @@ export const RATHAUS: Gebaeude = {
 
 export const TAVERNE: Gebaeude = {
   id: 'taverne',
-  name: 'Taverne „Zur goldenen Brezel“',
+  name: 'Taverne „Zur goldenen Mutschel“',
   box: [-30, 14, -16, 28],
   hoehe: 7,
   wand: BLOCK_HALF_TIMBER,
@@ -397,7 +397,7 @@ export const ZONEN: readonly Zone[] = [
   { id: 'abenteuerplatz', name: 'Abenteuerplatz', box: ABENTEUERPLATZ },
   { id: 'marktplatz', name: 'Marktplatz', box: MARKTPLATZ },
   { id: 'park', name: 'Park', box: PARK.box },
-  { id: 'dorf', name: 'Dorf Brezelbach', box: [-41, -41, 57, 57] },
+  { id: 'dorf', name: 'Dorf Mutschelland', box: [-41, -41, 57, 57] },
   { id: 'mauer', name: 'Stadtmauer', box: [-44, -44, 60, 60] },
   { id: 'fluss', name: 'Fluss', box: [-80, -96, -66, 111] },
   { id: 'muehle', name: 'Windmühle', box: [74, 12, 92, 30] },
@@ -413,7 +413,7 @@ export function zoneAt(x: number, z: number): string {
   for (const zone of ZONEN) {
     if (inBox(zone.box, px, pz)) return zone.name;
   }
-  return 'Brezelbacher Land';
+  return 'Mutschelbacher Land';
 }
 
 /** Laternenpfähle (Pfosten mit Laterne) an Straßen, Platz und Abenteuerplatz; bewusst nie in den Mittelspuren der Tore. */

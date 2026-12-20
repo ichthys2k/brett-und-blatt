@@ -26,7 +26,7 @@ describe('Plakette', () => {
   });
   it('Tooltip nennt die genaue Zahl und die Bedienung', () => {
     const text = tooltipFor('ready', 12_345, 1.5, { board: 2, rooms: 1 });
-    expect(text).toContain('12.345 Brezeln');
+    expect(text).toContain('12.345 Mutscheln');
     expect(text).toContain('Rechtsklick');
     expect(text).toContain('2 Zettel');
   });

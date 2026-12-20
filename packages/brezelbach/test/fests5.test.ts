@@ -100,7 +100,7 @@ describe('Umzüge im Dorfbild (#957)', () => {
     expect(paradesFor(s, at(2027, 2, 9))).toEqual([]);
   });
 
-  it('Umzug des Brezelsonntags wächst mit den Teilen', () => {
+  it('Umzug des Mutschelsonntags wächst mit den Teilen', () => {
     let s = base();
     const day = at(2027, 3, 3);
     expect(paradesFor(s, day)).toEqual([]);

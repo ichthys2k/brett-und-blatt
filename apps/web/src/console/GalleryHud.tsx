@@ -340,7 +340,7 @@ export default function GalleryHud() {
             <InfoCard card={{ id: 'g1', kind: 'object', title: 'Dorfbrunnen', subtitle: 'Bauen · Natur', rows: [{ label: 'Größe', value: '2×2 Felder' }, { label: 'Kosten', value: '3 Sterne' }, { label: 'Deine Sterne', value: '10' }], ok: 'Passt hier.' }} />
           </div>
           <div style={{ width: 260 }}>
-            <InfoCard card={{ id: 'g2', kind: 'object', title: 'Brezel-Denkmal', subtitle: 'Bauen · Deko', rows: [{ label: 'Größe', value: '3×3 Felder' }, { label: 'Kosten', value: '8 Sterne' }], blocked: ['Das Feld ist schon belegt.', 'Es fehlen 5 Sterne.'] }} />
+            <InfoCard card={{ id: 'g2', kind: 'object', title: 'Mutschel-Denkmal', subtitle: 'Bauen · Deko', rows: [{ label: 'Größe', value: '3×3 Felder' }, { label: 'Kosten', value: '8 Sterne' }], blocked: ['Das Feld ist schon belegt.', 'Es fehlen 5 Sterne.'] }} />
           </div>
           <div style={{ width: 260 }}>
             <InfoCard card={{ id: 'g3', kind: 'person', title: 'Meisterin Maja', rows: [{ label: 'Arbeit', value: 'Bäckerin' }] }} />

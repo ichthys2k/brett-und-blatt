@@ -16,9 +16,9 @@ export function BrezelbachSettingsToggles({ withSeasons = true }: { withSeasons?
   const [goldenSound, setGoldenSound] = useState(goldenSoundEnabled);
   return (
     <>
-      <KnsSection title="Brezelbach: Goldene Brezel">
+      <KnsSection title="Mutschelland: Goldene Mutschel">
         <KnsToggleRow
-          label="Glöckchen, wenn eine goldene Brezel erscheint"
+          label="Glöckchen, wenn eine goldene Mutschel erscheint"
           hint="Ein leiser Klang, damit du sie auch hörst."
           checked={goldenSound}
           onChange={(on) => {
@@ -27,8 +27,8 @@ export function BrezelbachSettingsToggles({ withSeasons = true }: { withSeasons?
           }}
         />
       </KnsSection>
-      {withSeasons && <KnsSection title="Brezelbach: Jahreszeiten-Events" hint="Zum 1. Advent beginnt die Weihnachtsbäckerei, zu Dreikönig endet sie.">
-        <KnsToggleRow label="Feste in Brezelbach feiern" hint={seasonEvent ? 'Gerade ist Weihnachtsbäckerei.' : 'Gerade läuft kein Fest.'} checked={seasonEventsEnabled()} onChange={(on) => setSeasonEventsEnabled(on)} />
+      {withSeasons && <KnsSection title="Mutschelland: Jahreszeiten-Events" hint="Zum 1. Advent beginnt die Weihnachtsbäckerei, zu Dreikönig endet sie.">
+        <KnsToggleRow label="Feste in Mutschelland feiern" hint={seasonEvent ? 'Gerade ist Weihnachtsbäckerei.' : 'Gerade läuft kein Fest.'} checked={seasonEventsEnabled()} onChange={(on) => setSeasonEventsEnabled(on)} />
         {FEST_IDS.map((id) => (
           <KnsToggleRow key={id} label={`${FESTIVALS[id].emoji} ${FESTIVALS[id].name} feiern`} hint={`${FESTIVALS[id].text} Aus: das Fest läuft nicht, Gefundenes bleibt.`} checked={festEnabled(id)} onChange={(on) => setFestEnabled(id, on)} />
         ))}

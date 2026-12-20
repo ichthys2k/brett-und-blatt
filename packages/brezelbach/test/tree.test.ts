@@ -204,7 +204,7 @@ describe('Wirkungen der Entdeckungen (#941)', () => {
     expect(guildDayUntil(wide, 'baker')).toBe(NOW + 3 * HOUR);
   });
 
-  it('Klickmeisterin: +3 % Klick; Glühende Teller: Schübe der goldenen Brezel 50 % länger', () => {
+  it('Klickmeisterin: +3 % Klick; Glühende Teller: Schübe der goldenen Mutschel 50 % länger', () => {
     const base = withKnowledge(0, { bought: { oven: 5 } });
     const click0 = clickValue(base);
     const click1 = clickValue(grant(base, 'click-master'));
@@ -215,7 +215,7 @@ describe('Wirkungen der Entdeckungen (#941)', () => {
     expect(long - NOW).toBe(90_000);
   });
 
-  it('Grundausstattung II: 5 Brezelstuben und 5 Mühlen am Start', () => {
+  it('Grundausstattung II: 5 Mutschelstuben und 5 Mühlen am Start', () => {
     const s = grant(withKnowledge(0), 'starter-kit-2');
     expect(owned(s, 'pretzel-shop')).toBe(5);
     expect(owned(s, 'mill')).toBe(5);

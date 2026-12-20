@@ -6,7 +6,7 @@ import type { WorldInfo } from '@brett-und-blatt/welt3d/light';
  */
 export const meta: WorldInfo = {
   id: 'brezelbach-3d',
-  name: 'Brezelbach 3D',
+  name: 'Mutschelland 3D',
   description:
     'Ruhiges 3D-Aufbauspiel für eine eigene Brezelbacher Dorfinsel: Bauen aus der Vogelperspektive, Spazieren durch die Straßen und Drehen auf dem VR-Dioramatisch.',
   genre: 'builder',

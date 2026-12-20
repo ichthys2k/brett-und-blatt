@@ -68,7 +68,7 @@ describe('Stempel der Feste (#955)', () => {
     for (const id of FEST_IDS) expect(ACHIEVEMENTS.some((a) => a.id === `fest-voll-${id}`)).toBe(true);
   });
 
-  it('Brezelbacher Jahr: aus mindestens sechs Festen in einem Kalenderjahr etwas gefunden', () => {
+  it('Mutschelbacher Jahr: aus mindestens sechs Festen in einem Kalenderjahr etwas gefunden', () => {
     let s = base();
     FEST_IDS.slice(0, 5).forEach((id, i) => {
       s = awardFestItem(s, 'a', id, 0, at(2027, 1 + i, 3));

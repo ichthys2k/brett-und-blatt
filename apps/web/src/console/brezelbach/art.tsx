@@ -36,7 +36,7 @@ const BUILDING_MOTIF: Record<BuildingId, string> = {
 };
 
 type ArtKind = 'backdrop' | 'pretzel' | 'lye-pretzel' | 'golden-pretzel';
-const KIND_MOTIF: Record<ArtKind, string> = { backdrop: 'backstube', pretzel: 'brezel', 'lye-pretzel': 'laugenbrezel', 'golden-pretzel': 'goldbrezel' };
+const KIND_MOTIF: Record<ArtKind, string> = { backdrop: 'backstube', pretzel: 'brezel', 'lye-pretzel': 'laugenmutschel', 'golden-pretzel': 'goldmutschel' };
 
 /** Kulisse, Brezel oder Laugenbrezel. */
 export function BrezelbachArt({ kind, event }: { kind: ArtKind; event?: SeasonEvent | null }) {

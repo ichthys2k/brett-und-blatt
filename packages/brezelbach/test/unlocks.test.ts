@@ -13,7 +13,7 @@ describe('Einstieg ohne Überforderung (#1029)', () => {
     expect([...unlockedFeatures(createBrezelbach())]).toEqual(['importHint']);
   });
 
-  it('die erste Brezel allein schaltet noch nichts frei', () => {
+  it('die erste Mutschel allein schaltet noch nichts frei', () => {
     let s = createBrezelbach();
     for (let i = 0; i < 5; i++) s = click(s, 'a', 1000 + i);
     expect([...unlockedFeatures(s)]).toEqual(['importHint']);
@@ -40,7 +40,7 @@ describe('Einstieg ohne Überforderung (#1029)', () => {
     expect(unlockedFeatures(village(500)).has('residents')).toBe(false);
   });
 
-  it('Gebäck und Hof folgen nach gebackenen Brezeln', () => {
+  it('Gebäck und Hof folgen nach gebackenen Mutscheln', () => {
     expect(unlockedFeatures(village(200, { oven: 1 })).has('treats')).toBe(true);
     expect(unlockedFeatures(village(500)).has('treats')).toBe(true);
     expect(unlockedFeatures(village(1000)).has('hof')).toBe(true);
@@ -55,7 +55,7 @@ describe('Einstieg ohne Überforderung (#1029)', () => {
     expect(f.has('earn')).toBe(true);
   });
 
-  it('die goldene Brezel wird erklärt, sobald eine abgeholt wurde', () => {
+  it('die goldene Mutschel wird erklärt, sobald eine abgeholt wurde', () => {
     expect(unlockedFeatures(village(10, {}, { goldenCount: 1 })).has('golden')).toBe(true);
   });
 

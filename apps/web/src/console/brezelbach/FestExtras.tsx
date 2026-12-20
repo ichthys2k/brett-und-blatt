@@ -179,7 +179,7 @@ function Race({ device }: { device: string; now: number }) {
           <p>
             {mode === 'rhythm'
               ? `Im Takt: ${RACE_SECONDS} Sekunden lang im Takt des Schlags tippen (${RHYTHM_BPM} Schläge je Minute). Es zählt, wie viele Schläge du triffst – nicht, wie schnell du bist.`
-              : `Schnell: ${RACE_SECONDS} Sekunden lang so viele Brezeln wie möglich.`}{' '}
+              : `Schnell: ${RACE_SECONDS} Sekunden lang so viele Mutscheln wie möglich.`}{' '}
             Bronze ab {need[0]}, Silber ab {need[1]}, Gold ab {need[2]}. Es zählt nur gegen dich selbst.
           </p>
           <KnsButton variant="primary" data-kns-id="race-start" onClick={start}>
@@ -205,7 +205,7 @@ function Race({ device }: { device: string; now: number }) {
       {phase === 'done' && (
         <>
           <p role="status">
-            {mode === 'rhythm' ? `${score} Schläge getroffen` : `${score} Brezeln`} in {RACE_SECONDS} Sekunden.{' '}
+            {mode === 'rhythm' ? `${score} Schläge getroffen` : `${score} Mutscheln`} in {RACE_SECONDS} Sekunden.{' '}
             {medals.length > 0 ? `Neu: ${medals.map((i) => FESTIVALS.sommer.items[i]?.name).join(', ')}!` : 'Keine neue Medaille – beim nächsten Mal.'}
           </p>
           <KnsButton data-kns-id="race-again" onClick={start}>
@@ -249,7 +249,7 @@ export function FestExtras({ id, state, device, now }: ExtraProps & { id: FestId
                 trailing={o.delivered ? '✅' : <span className={can ? 'bzb-price' : 'bzb-price bzb-price-short'}>{formatPretzels(o.cost)} 🥨</span>}
                 disabled={!can}
                 onActivate={() => act((s) => deliverOrder(s, device, o.slot, Date.now()))}
-                label={`${o.requester.name}: ${o.requester.wish}. ${o.delivered ? 'Schon geliefert.' : `Liefern für ${formatPretzels(o.cost)} Brezeln${can ? '' : ' – noch zu wenig im Vorrat'}.`}`}
+                label={`${o.requester.name}: ${o.requester.wish}. ${o.delivered ? 'Schon geliefert.' : `Liefern für ${formatPretzels(o.cost)} Mutscheln${can ? '' : ' – noch zu wenig im Vorrat'}.`}`}
               />
             );
           })}
@@ -277,9 +277,9 @@ export function FestExtras({ id, state, device, now }: ExtraProps & { id: FestId
     const partners = sharePartners();
     return (
       <div className="bzb-fest-extra">
-        <p>Am 10. und 11. November wird die Martinsbrezel geteilt – nach der Legende vom Mantel. Wer teilt, bekommt einen Zunfttag des Klosters.</p>
+        <p>Am 10. und 11. November wird die Martinsmutschel geteilt – nach der Legende vom Mantel. Wer teilt, bekommt einen Zunfttag des Klosters.</p>
         <KnsButton data-kns-id="share-martin" disabled={!can} onClick={() => act((s) => shareMartin(s, device, Date.now()))}>
-          {hasFestItem(state, 'martin', 6) ? 'Die Martinsbrezel ist geteilt' : can ? 'Mit dem Abt teilen' : 'Geteilt wird am 10. und 11. November'}
+          {hasFestItem(state, 'martin', 6) ? 'Die Martinsmutschel ist geteilt' : can ? 'Mit dem Abt teilen' : 'Geteilt wird am 10. und 11. November'}
         </KnsButton>
         {partners.length > 0 && (
           <>
@@ -293,9 +293,9 @@ export function FestExtras({ id, state, device, now }: ExtraProps & { id: FestId
                   onClick={() => {
                     const gave = shareMartinWith(p.id, Date.now());
                     act((s) => shareMartin(s, device, Date.now()));
-                    if (!gave) void askAlert({ title: 'Schon geteilt', text: `${p.name} hat die Martinsbrezel dieses Jahr schon geteilt. Du hast sie trotzdem geteilt.` });
+                    if (!gave) void askAlert({ title: 'Schon geteilt', text: `${p.name} hat die Martinsmutschel dieses Jahr schon geteilt. Du hast sie trotzdem geteilt.` });
                   }}
-                  aria-label={`Martinsbrezel mit ${p.name} teilen`}
+                  aria-label={`Martinsmutschel mit ${p.name} teilen`}
                 >
                   {p.avatar} mit {p.name} teilen
                 </KnsButton>
@@ -399,7 +399,7 @@ export function FestExtras({ id, state, device, now }: ExtraProps & { id: FestId
           {wreath.length > 0 ? ` · Geburtstagskranz: ${wreath.join(', ')}` : ''}
         </p>
         <p>
-          <strong>Hört, hört! Dein Dorf wird heute {years === 1 ? 'ein Jahr' : `${years} Jahre`} alt.</strong> Der Ausrufer blickt zurück: {formatPretzels(book.totalEarned)} Brezeln gebacken, {arrivedResidents(state).length} Bewohner im Dorf, {bookStampCount(state)} Striche im Stempelbuch, Stadtrecht Stufe {rankOf(state)}. In dieser Woche hast du {games} Partien gespielt.
+          <strong>Hört, hört! Dein Dorf wird heute {years === 1 ? 'ein Jahr' : `${years} Jahre`} alt.</strong> Der Ausrufer blickt zurück: {formatPretzels(book.totalEarned)} Mutscheln gebacken, {arrivedResidents(state).length} Bewohner im Dorf, {bookStampCount(state)} Striche im Stempelbuch, Stadtrecht Stufe {rankOf(state)}. In dieser Woche hast du {games} Partien gespielt.
         </p>
       </div>
     );

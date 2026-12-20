@@ -66,8 +66,8 @@ export function ConsoleDemo() {
         </KnsSection>
 
         <KnsSection title="Weitere Welten">
-          <KnsLinkRow label="Sammelfieber" hint="Drei Minuten Teamspiel: Brezeln einsammeln und zum Korb tragen. Allein helfen Bots beim Sammeln." href={paths.world('sammelfieber')} />
-          <KnsLinkRow label="Brezelbach 3D" hint="Die Insel wächst mit dem Stadtrecht aus dem 2D-Brezelbach: im eigenen Dorf ist nur ein mittiges Quadrat bebaubar, in Räumen die ganze Insel." href={paths.world('brezelbach-3d')} />
+          <KnsLinkRow label="Sammelfieber" hint="Drei Minuten Teamspiel: Mutscheln einsammeln und zum Korb tragen. Allein helfen Bots beim Sammeln." href={paths.world('sammelfieber')} />
+          <KnsLinkRow label="Mutschelland 3D" hint="Die Insel wächst mit dem Stadtrecht aus dem 2D-Mutschelland: im eigenen Dorf ist nur ein mittiges Quadrat bebaubar, in Räumen die ganze Insel." href={paths.world('brezelbach-3d')} />
           <KnsLinkRow label="Quest-Buch: Zur Welt" hint="Offene Quests mit einem Welt-Ziel haben „Zur Welt ›“ und springen direkt in die passende Welt." href={paths.quests} />
         </KnsSection>
 

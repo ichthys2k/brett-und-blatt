@@ -74,7 +74,7 @@ export function StarOfBethlehem({ state, device, enabled }: { state: BrezelbachS
       reward = r.reward;
       // Belohnungs-Effekt: vor dem Speichern anmelden (der Vorrat zeigt die Brezeln erst beim Eintreffen).
       if (r.reward) {
-        announceReward({ kind: 'bake', icon: 'star', pretzels: r.reward.pretzels, title: 'Der Stern von Bethlehem!', detail: r.reward.figure ? `Krippenfigur gefunden: ${r.reward.figure.name}` : `${Math.round(r.reward.seconds / 60)} Min. Backzeit als Festbrezeln` });
+        announceReward({ kind: 'bake', icon: 'star', pretzels: r.reward.pretzels, title: 'Der Stern von Bethlehem!', detail: r.reward.figure ? `Krippenfigur gefunden: ${r.reward.figure.name}` : `${Math.round(r.reward.seconds / 60)} Min. Backzeit als Festmutscheln` });
       }
       return r.state;
     });
@@ -93,10 +93,10 @@ export function StarOfBethlehem({ state, device, enabled }: { state: BrezelbachS
   return (
     <>
       <p className="kns-star-sr" aria-live="polite">
-        {shown ? 'Ein Stern zieht über die Kopfzeile. Antippen bringt Festbrezeln.' : ''}
+        {shown ? 'Ein Stern zieht über die Kopfzeile. Antippen bringt Festmutscheln.' : ''}
       </p>
       {shown && (
-        <button type="button" className="kns-star" data-kns-id="star" aria-label="Stern von Bethlehem: Festbrezeln holen" onClick={take}>
+        <button type="button" className="kns-star" data-kns-id="star" aria-label="Stern von Bethlehem: Festmutscheln holen" onClick={take}>
           <img src={starUrl} alt="" decoding="async" draggable={false} />
         </button>
       )}

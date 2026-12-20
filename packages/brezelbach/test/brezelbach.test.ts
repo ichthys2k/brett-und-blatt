@@ -102,7 +102,7 @@ describe('Preise und Kaufen', () => {
 });
 
 describe('Klicken und Produktion', () => {
-  it('jede geschlungene Brezel bringt eine Brezel', () => {
+  it('jede geschlungene Mutschel bringt eine Mutschel', () => {
     let state = createBrezelbach();
     for (let i = 0; i < 12; i++) state = click(state, 'a');
     expect(balance(state)).toBe(12);
@@ -170,7 +170,7 @@ describe('Backzeit am Partieende', () => {
     expect(rewardFor(state, game({ opponent: 'none' }), NOON).seconds).toBe(base);
   });
 
-  it('Brezeln = Produktion × Backzeit, mit Mindestgutschrift am Anfang', () => {
+  it('Mutscheln = Produktion × Backzeit, mit Mindestgutschrift am Anfang', () => {
     const empty = createBrezelbach();
     expect(rewardFor(empty, game(), NOON).pretzels).toBeCloseTo(5 * 10);
     const baker = buy(withPretzels(1e6), 'a', 'pretzel-shop', 2);
@@ -261,7 +261,7 @@ describe('sanitize', () => {
 });
 
 describe('Anzeige', () => {
-  it('formatiert Brezeln deutsch bis weit über ein Googol', () => {
+  it('formatiert Mutscheln deutsch bis weit über ein Googol', () => {
     expect(formatPretzels(0)).toBe('0');
     expect(formatPretzels(0.4)).toBe('0');
     expect(formatPretzels(0.4, true)).toBe('0,4');

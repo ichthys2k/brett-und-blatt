@@ -31,7 +31,7 @@ export const STAND_TIEFE = 2;
 
 export const KLOETZCHEN_ORTE: readonly DorfPlace[] = [
   { id: TRUHE_ID, name: 'Rätsel-Truhe', at: TRUHE_BLOCK, radius: 2.0, text: 'Rätsel-Truhe: ein Zahlenschloss.', primaryKey: true },
-  { id: STAND_ID, name: 'Brezelstand', at: [17, 12], radius: 2.4, text: 'Brezelstand: Kundschaft bedienen.', primaryKey: true },
+  { id: STAND_ID, name: 'Mutschelstand', at: [17, 12], radius: 2.4, text: 'Mutschelstand: Kundschaft bedienen.', primaryKey: true },
 ];
 
 /** Schalter: `?orte=0` blendet beide Orte aus. */

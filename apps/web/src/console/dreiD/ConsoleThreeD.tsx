@@ -14,7 +14,7 @@ export function ConsoleThreeD() {
   const open = sortOpenRooms((rooms ?? []).filter((room) => room.hub));
   return (
     <ConsoleFrame tab="play">
-      <KnsPage title="Brezelbach 3D" subtitle="Alle Spiele in der 3D-Engine: allein, zu mehreren an einem Gerät oder online.">
+      <KnsPage title="Mutschelland 3D" subtitle="Alle Spiele in der 3D-Engine: allein, zu mehreren an einem Gerät oder online.">
         <KnsSection title="Spiele">
           <KnsGrid>
             {games.map((game, index) => (

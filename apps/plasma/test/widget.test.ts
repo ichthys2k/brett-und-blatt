@@ -13,7 +13,7 @@ const passKey = 'Zm9vYmFyLWJyZXplbGJhY2gtd2lkZ2V0LXRlc3QtMTI';
 
 describe('Bytes ohne TextEncoder und atob', () => {
   it('UTF-8 und Base64 wie die eingebauten Werkzeuge', () => {
-    for (const text of ['', 'a', 'Brezel', 'Äpfel & Öfen ß', '🥨🐻 Emoji', 'x'.repeat(1000)]) {
+    for (const text of ['', 'a', 'Mutschel', 'Äpfel & Öfen ß', '🥨🐻 Emoji', 'x'.repeat(1000)]) {
       expect(Array.from(utf8Encode(text))).toEqual(Array.from(new TextEncoder().encode(text)));
       expect(utf8Decode(new TextEncoder().encode(text))).toBe(text);
       const bytes = new TextEncoder().encode(text);
@@ -141,7 +141,7 @@ describe('Stand des Widgets', () => {
     expect(display(second.store, link, 1).rooms[0]!.label).toContain('Skat');
   });
 
-  it('leeres Dorf zeigt null Brezeln', () => {
+  it('leeres Dorf zeigt null Mutscheln', () => {
     expect(display({ ...loadStore(null, 's'), village: createBrezelbach() }, link, 1).stock).toBe('0');
   });
 });

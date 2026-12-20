@@ -53,7 +53,7 @@ function rich(device = 'a'): BrezelbachState {
 }
 
 describe('Stadtrecht (#843)', () => {
-  it('beginnt als Marktflecken und steigt nur mit genug gebackenen Brezeln auf', () => {
+  it('beginnt als Marktflecken und steigt nur mit genug gebackenen Mutscheln auf', () => {
     expect(rankOf(createBrezelbach())).toBe(0);
     expect(canRise(createBrezelbach())).toBe(false);
     expect(canRise(rich())).toBe(true);
@@ -96,7 +96,7 @@ describe('Stadtrecht (#843)', () => {
     expect(production(s)).toBeCloseTo(0.101 * g);
   });
 
-  it('feiert das Brezelfest: alle Zünfte haben einen Zunfttag', () => {
+  it('feiert das Mutschelfest: alle Zünfte haben einen Zunfttag', () => {
     const after = rise(rich(), 'a', NOW);
     for (const g of GUILDS) expect(guildDayUntil(after, g.id)).toBe(NOW + GUILD_DAY_MS);
   });

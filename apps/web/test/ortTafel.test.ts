@@ -70,7 +70,7 @@ describe('Rätsel-Truhe als Tafel (Refs #1770)', () => {
   });
 });
 
-describe('Brezelstand als Tafel (Refs #1769)', () => {
+describe('Mutschelstand als Tafel (Refs #1769)', () => {
   it('Summe, Wechselgeld aus Münzen und Scheinen, danke, nächster Kunde', () => {
     const state = { round: 0, served: 0 };
     const c = standCustomer(1, 0);

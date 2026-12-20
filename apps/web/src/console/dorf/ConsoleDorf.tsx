@@ -48,7 +48,7 @@ export function ConsoleDorf() {
 
   return (
     <ConsoleFrame tab={null}>
-      <KnsPage title="Dorf Brezelbach" subtitle="Das öffentliche Dorf: Marktplatz, Taverne und Spielviertel mit allen, die gerade da sind">
+      <KnsPage title="Dorf Mutschelland" subtitle="Das öffentliche Dorf: Marktplatz, Taverne und Spielviertel mit allen, die gerade da sind">
         {GAME_SERVER ? (
           <>
             <KnsSection title="Dorf betreten" hint="Ohne Konto und ohne Raumcode. Du bekommst automatisch ein Dorf mit freiem Platz.">

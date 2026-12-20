@@ -50,7 +50,7 @@ export function FestSection({ state, device, now }: { state: BrezelbachState; de
   };
   return (
     <KnsSection
-      title="Das Jahr in Brezelbach"
+      title="Das Jahr in Mutschelland"
       hint={`Feste nach dem Kalender. Was du findest, bleibt für immer: Jedes Stück lässt alle Gebäude ${String(FEST_PERCENT).replace('.', ',')} % mehr backen (bisher ${total}).`}
     >
       <p className="bzb-hidden">

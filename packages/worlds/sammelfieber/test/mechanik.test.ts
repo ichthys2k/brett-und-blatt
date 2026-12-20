@@ -337,7 +337,7 @@ describe('Sammelfieber: zeitgesteuerte Hindernisse (kein Schaden)', () => {
     expect(Math.hypot(p0[0] - p1[0], p0[1] - p1[1])).toBeGreaterThan(1);
   });
 
-  it('Balkenberührung wirft zurück und lässt stolpern; getragene Brezel liegt wieder auf dem Feld', () => {
+  it('Balkenberührung wirft zurück und lässt stolpern; getragene Mutschel liegt wieder auf dem Feld', () => {
     const f = field();
     const bar = f.bars[0]!;
     // Spielzeit 0: Balken liegt im Winkel `barAngle(bar, 0)`; Figur genau auf dem Balken
@@ -387,7 +387,7 @@ describe('Sammelfieber: zeitgesteuerte Hindernisse (kein Schaden)', () => {
 });
 
 describe('Sammelfieber: Schubsen und Stolpern', () => {
-  it('Hecht schubst einen Bot um: er stolpert, lässt höchstens eine Brezel fallen, der Hechtende bleibt heil', () => {
+  it('Hecht schubst einen Bot um: er stolpert, lässt höchstens eine Mutschel fallen, der Hechtende bleibt heil', () => {
     const f = field();
     const free = f.items.find((i) => i.spot === 'wiese')!;
     let s = adoptBots(createSammelState(1, {}, SEED), [{ id: 'b0' }]);
@@ -429,7 +429,7 @@ describe('Sammelfieber: Schubsen und Stolpern', () => {
     expect(applyIncomingShove(later, 'p0', { fromId: 'y', dir: [1, 0], strength: 5 }).applied).toBe(true);
   });
 
-  it('Stoß von einem anderen Gerät: Opfer lässt höchstens eine Brezel fallen, Ereignis `drop` ist gültig', () => {
+  it('Stoß von einem anderen Gerät: Opfer lässt höchstens eine Mutschel fallen, Ereignis `drop` ist gültig', () => {
     const f = field();
     const id = f.items.find((i) => i.spot === 'wiese')!.id;
     let s = place(createSammelState(1, {}, SEED), 'p0', [-14, 0, 14], { carry: [id, 'i4'] });

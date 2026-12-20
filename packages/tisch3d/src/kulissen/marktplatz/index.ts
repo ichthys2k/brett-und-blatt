@@ -5,7 +5,7 @@ import { MARKET_FREE_RADIUS, Marktplatz, marketCamera } from './Marktplatz';
 export const marktplatz: Backdrop = {
   id: 'marktplatz',
   name: 'Marktplatz bei Abendlicht',
-  description: 'Brezelbacher Marktplatz mit Fachwerkhäusern, Laternen, Glühwürmchen und Nachthimmel.',
+  description: 'Mutschelbacher Marktplatz mit Fachwerkhäusern, Laternen, Glühwürmchen und Nachthimmel.',
   kinds: ['brett', 'stern'],
   // Auf dem VR-Tavernentisch nur Bretter, die in den freien Kreis passen (wie Dame und Schach).
   vrMaxRadius: MARKET_FREE_RADIUS,
