@@ -30,6 +30,7 @@ import { TableBursts } from '../bausteine/Funken';
 import { EveningFireflies } from '../bausteine/Gluehwuermchen';
 import { flickerIntensity, reducedMotion, scalePointLight } from '../bausteine/licht';
 import { NIGHT_SKY_FOG_COLOR, NightSkybox } from '../bausteine/NightSkybox';
+import { KenneyKulisse } from '../kenney/KenneyKulisse';
 import type { BackdropCamera, BackdropProps, Footprint } from '../types';
 
 /**
@@ -1039,6 +1040,9 @@ export function Marktplatz({ spec, footprint, onInteract, vr = false, worldScale
         <TavernBarrel position={[-0.41, -0.01, -0.04]} scale={0.82} rotY={1.4} vr={vr} />
         <TavernBarrel position={[0.38, -0.01, 0.11]} scale={0.90} rotY={-0.6} vr={vr} />
         <TavernBarrel position={[0.42, -0.01, -0.05]} scale={0.80} rotY={2.1} vr={vr} />
+
+        {/* Kenney-Dekor (K3 #1851): Zaun, Kisten, Karren, Stände, Wimpel; aus mit ?kenneykulisse=0 */}
+        {!vr && <KenneyKulisse kulisse="marktplatz" />}
 
         {/* Wehende Brezelbach-Wimpel direkt hinter dem Brett */}
         <TavernBanner position={vr ? vrTablePosition([-0.15, 0, -0.33]) : [-0.15, -0.01, -0.33]} rotationY={0.12} color="#9c2d24" />
