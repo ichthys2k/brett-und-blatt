@@ -13,6 +13,7 @@ import {
   MUEHLE,
   PODEST,
   PORTALE,
+  MARIENKIRCHE,
   RATHAUS,
   SCHWARZES_BRETT,
   SPIELHAEUSER,
@@ -601,6 +602,8 @@ export function buildDorfKenney(trees: readonly DorfBaum[] = dorfBaeume()): Dorf
   const turm = RATHAUS.turm!.box;
   haus(b, RATHAUS, { ...STEIN, luecken: { s: [[turm[0], turm[2] + 1]] } });
   rathausTurm(b, RATHAUS);
+  haus(b, MARIENKIRCHE, STEIN);
+  rathausTurm(b, MARIENKIRCHE);
   haus(b, TAVERNE, HOLZ);
   for (const g of SPIELHAEUSER) haus(b, g, HOLZ);
   mauer(b);

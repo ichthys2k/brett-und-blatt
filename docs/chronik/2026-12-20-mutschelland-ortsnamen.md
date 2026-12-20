@@ -1,0 +1,1 @@
+**20.12.2026 – Mutschelland: Reutlinger Ortsnamen im Dorf (Refs #2081).** In der Dorf-Welt heißen die Zonen der Ortsanzeige jetzt Mutschelbach (die Stadt), Echaz (der Fluss) und Buchenwald (`ZONEN` in `packages/worlds/dorf/src/karte.ts`); der Katalogname der Welt bleibt „Dorf Mutschelland“.

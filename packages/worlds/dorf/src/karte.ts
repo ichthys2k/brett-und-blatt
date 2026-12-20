@@ -118,6 +118,19 @@ export interface Gebaeude {
   innen?: readonly { typ: 'tisch' | 'theke' | 'laterne'; at: readonly [number, number] }[];
 }
 
+/** Marienkirche (Wahrzeichen von Reutlingen, stark verkleinert): Kirchenschiff mit hohem Turm, westlich des Rathauses. */
+export const MARIENKIRCHE: Gebaeude = {
+  id: 'marienkirche',
+  name: 'Marienkirche',
+  box: [-16, -32, -6, -22],
+  hoehe: 6,
+  wand: BLOCK_MARMOR,
+  ecke: BLOCK_MARMOR,
+  dach: BLOCK_ROOF,
+  tuer: { seite: 's', mitte: -11, breite: 3 },
+  turm: { box: [-13, -35, -9, -32], hoehe: 18, stein: BLOCK_MARMOR },
+};
+
 export const RATHAUS: Gebaeude = {
   id: 'rathaus',
   name: 'Rathaus',
@@ -289,9 +302,9 @@ export interface Tor {
 
 /** Drei Tore: Nord, Süd und West; die Ostmauer bleibt geschlossen. */
 export const TORE: readonly Tor[] = [
-  { id: 'nord', name: 'Nordtor', seite: 'n', mitte: -29, breite: 5, hoehe: 5 },
-  { id: 'sued', name: 'Südtor', seite: 's', mitte: 8, breite: 5, hoehe: 5 },
-  { id: 'west', name: 'Westtor', seite: 'w', mitte: 8, breite: 5, hoehe: 5 },
+  { id: 'nord', name: 'Metzgertor', seite: 'n', mitte: -29, breite: 5, hoehe: 5 },
+  { id: 'sued', name: 'Gartentor', seite: 's', mitte: 8, breite: 5, hoehe: 5 },
+  { id: 'west', name: 'Tübinger Tor', seite: 'w', mitte: 8, breite: 5, hoehe: 5 },
 ];
 
 /** Treppen auf den Wehrgang (innen an der Mauer, je Stufe 1 Block höher), Stufe 1 liegt bei `ab`. */
@@ -392,18 +405,19 @@ export const ZONEN: readonly Zone[] = [
   { id: 'buehne', name: 'Figurenbühne', box: [-8, 13, -2, 18] },
   { id: 'brett', name: 'Schwarzes Brett', box: [16, -13, 22, -10] },
   { id: 'rathaus', name: 'Rathaus', box: [0, -32, 16, -14] },
+  { id: 'marienkirche', name: 'Marienkirche', box: [-16, -35, -6, -22] },
   { id: 'taverne', name: 'Taverne', box: [-30, 11, -16, 28] },
   { id: 'brettgasse', name: 'Brettgasse', box: [11, 2, 38, 25] },
   { id: 'abenteuerplatz', name: 'Abenteuerplatz', box: ABENTEUERPLATZ },
   { id: 'marktplatz', name: 'Marktplatz', box: MARKTPLATZ },
   { id: 'park', name: 'Park', box: PARK.box },
-  { id: 'dorf', name: 'Dorf Mutschelland', box: [-41, -41, 57, 57] },
+  { id: 'dorf', name: 'Mutschelbach', box: [-41, -41, 57, 57] },
   { id: 'mauer', name: 'Stadtmauer', box: [-44, -44, 60, 60] },
-  { id: 'fluss', name: 'Fluss', box: [-80, -96, -66, 111] },
+  { id: 'fluss', name: 'Echaz', box: [-80, -96, -66, 111] },
   { id: 'muehle', name: 'Windmühle', box: [74, 12, 92, 30] },
   { id: 'felder', name: 'Felder', box: [-42, 64, -2, 84] },
   { id: 'felder-ost', name: 'Felder', box: [62, -42, 80, -2] },
-  { id: 'wald', name: 'Wald', box: WALD.box },
+  { id: 'wald', name: 'Buchenwald', box: WALD.box },
 ];
 
 /** Ortsname an einer Stelle; draußen vor der Karte und auf freier Wiese „Brezelbacher Land“. */
