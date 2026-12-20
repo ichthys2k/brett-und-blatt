@@ -28,7 +28,7 @@
       "u1": 0.242188,
       "v0": 0.939453,
       "v1": 0.998047,
-      "source": "prozedural"
+      "source": "kachel:gras.webp"
     },
     "erde": {
       "id": "erde",
@@ -50,7 +50,7 @@
       "u1": 0.492188,
       "v0": 0.939453,
       "v1": 0.998047,
-      "source": "prozedural"
+      "source": "kachel:erde.webp"
     },
     "pflaster": {
       "id": "pflaster",
@@ -72,7 +72,7 @@
       "u1": 0.742188,
       "v0": 0.939453,
       "v1": 0.998047,
-      "source": "textur:pflaster-farbe.webp"
+      "source": "kachel:pflaster.webp"
     },
     "fachwerk": {
       "id": "fachwerk",
@@ -138,7 +138,7 @@
       "u1": 0.492188,
       "v0": 0.876953,
       "v1": 0.935547,
-      "source": "textur:eiche-farbe.webp"
+      "source": "kachel:holz.webp"
     },
     "wasser": {
       "id": "wasser",
@@ -160,7 +160,7 @@
       "u1": 0.742188,
       "v0": 0.876953,
       "v1": 0.935547,
-      "source": "prozedural"
+      "source": "kachel:wasser.webp"
     },
     "stein": {
       "id": "stein",
@@ -182,7 +182,7 @@
       "u1": 0.992188,
       "v0": 0.876953,
       "v1": 0.935547,
-      "source": "textur:stein-farbe.webp"
+      "source": "kachel:stein.webp"
     },
     "sand": {
       "id": "sand",
@@ -204,7 +204,7 @@
       "u1": 0.242188,
       "v0": 0.814453,
       "v1": 0.873047,
-      "source": "prozedural"
+      "source": "kachel:sand.webp"
     },
     "schnee": {
       "id": "schnee",
@@ -248,7 +248,7 @@
       "u1": 0.742188,
       "v0": 0.814453,
       "v1": 0.873047,
-      "source": "prozedural"
+      "source": "kachel:planken.webp"
     },
     "backstein": {
       "id": "backstein",
@@ -292,7 +292,7 @@
       "u1": 0.242188,
       "v0": 0.751953,
       "v1": 0.810547,
-      "source": "prozedural"
+      "source": "kachel:glas.webp"
     },
     "erz": {
       "id": "erz",
@@ -578,7 +578,7 @@
       "u1": 0.492188,
       "v0": 0.564453,
       "v1": 0.623047,
-      "source": "prozedural"
+      "source": "kachel:stroh.webp"
     },
     "dunkelholz": {
       "id": "dunkelholz",
@@ -622,7 +622,7 @@
       "u1": 0.992188,
       "v0": 0.564453,
       "v1": 0.623047,
-      "source": "prozedural"
+      "source": "kachel:marmor.webp"
     },
     "lehm": {
       "id": "lehm",
@@ -644,7 +644,7 @@
       "u1": 0.242188,
       "v0": 0.501953,
       "v1": 0.560547,
-      "source": "prozedural"
+      "source": "kachel:lehm.webp"
     },
     "moos": {
       "id": "moos",
@@ -666,7 +666,7 @@
       "u1": 0.492188,
       "v0": 0.501953,
       "v1": 0.560547,
-      "source": "prozedural"
+      "source": "kachel:moos.webp"
     },
     "eis": {
       "id": "eis",
@@ -688,7 +688,7 @@
       "u1": 0.742188,
       "v0": 0.501953,
       "v1": 0.560547,
-      "source": "prozedural"
+      "source": "kachel:eis.webp"
     },
     "pilz": {
       "id": "pilz",
@@ -842,7 +842,7 @@
       "u1": 0.492188,
       "v0": 0.376953,
       "v1": 0.435547,
-      "source": "quelle:werkbank-seite.png"
+      "source": "kachel:werkbank-seite.webp"
     },
     "leuchtstein": {
       "id": "leuchtstein",
@@ -864,7 +864,7 @@
       "u1": 0.742188,
       "v0": 0.376953,
       "v1": 0.435547,
-      "source": "quelle:leuchtstein-v7.png"
+      "source": "kachel:leuchtstein.webp"
     },
     "kiste-oben": {
       "id": "kiste-oben",
@@ -886,7 +886,7 @@
       "u1": 0.992188,
       "v0": 0.376953,
       "v1": 0.435547,
-      "source": "quelle:kiste-oben.png"
+      "source": "kachel:kiste-oben.webp"
     },
     "kiste-seite": {
       "id": "kiste-seite",
@@ -908,7 +908,7 @@
       "u1": 0.242188,
       "v0": 0.314453,
       "v1": 0.373047,
-      "source": "quelle:kiste-seite.png"
+      "source": "kachel:kiste-seite.webp"
     },
     "werkbank-oben": {
       "id": "werkbank-oben",
@@ -930,7 +930,7 @@
       "u1": 0.492188,
       "v0": 0.314453,
       "v1": 0.373047,
-      "source": "quelle:werkbank-oben.png"
+      "source": "kachel:werkbank-oben.webp"
     }
   }
 }
