@@ -47,6 +47,7 @@ import {
   PARK,
   PODEST,
   PORTALE,
+  ACHALM,
   MARIENKIRCHE,
   RATHAUS,
   SCHWARZES_BRETT,
@@ -472,6 +473,24 @@ function tree(m: Malbrett, x: number, z: number, h: number, ort: DorfBaum['ort']
   }
 }
 
+/** Achalm: Kegelhügel aus Gras über Erde, auf dem Gipfel ein Turmstumpf aus Stein (Kenney setzt den Turm darüber). */
+function paintAchalm(m: Malbrett): void {
+  const [cx, cz] = ACHALM.mitte;
+  const r = ACHALM.radius;
+  for (let z = cz - r; z <= cz + r; z += 1) {
+    for (let x = cx - r; x <= cx + r; x += 1) {
+      const d = Math.hypot(x - cx, z - cz);
+      if (d >= r) continue;
+      const h = Math.round(ACHALM.hoehe * (1 - d / r) ** 0.8);
+      if (h < 1) continue;
+      m.fill(x, GROUND_Y + 1, z, x, GROUND_Y + h - 1, z, BLOCK_DIRT);
+      m.set(x, GROUND_Y + h, z, BLOCK_GRASS);
+    }
+  }
+  const [x0, z0, x1, z1] = ACHALM.turm;
+  m.fill(x0, GROUND_Y + ACHALM.hoehe + 1, z0, x1, GROUND_Y + ACHALM.hoehe + ACHALM.turmHoehe, z1, BLOCK_STONE);
+}
+
 function paintTrees(m: Malbrett, out: DorfBaum[]): void {
   const grove = (box: Box, step: number, chance: number, salt: number, ort: DorfBaum['ort']): void => {
     for (let z = box[1]; z <= box[3]; z += step) {
@@ -536,6 +555,7 @@ function paintAll(trees: DorfBaum[]): Malbrett {
   for (const g of SPIELHAEUSER) paintBuilding(m, g);
   paintAdventure(m);
   paintWindmill(m);
+  paintAchalm(m);
   paintLamps(m);
   paintTrees(m, trees);
   paintFlowers(m);

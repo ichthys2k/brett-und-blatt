@@ -375,6 +375,9 @@ export const FELDER: readonly Feld[] = [
 /** Wiesenblumen (Wollblöcke auf der Wiese) außerhalb der Mauer. */
 export const WIESE = { box: [-95, -95, 111, 111] as Box, blumen: 0.012, farben: [19, 20, 22, 26] as readonly number[] };
 
+/** Achalm (Hausberg Reutlingens, stark verkleinert): Hügel im Südosten vor der Mauer mit Burgturm auf dem Gipfel. */
+export const ACHALM = { mitte: [98, 86] as readonly [number, number], radius: 15, hoehe: 14, turm: [96, 84, 99, 87] as Box, turmHoehe: 10 };
+
 export const WALD = { box: [64, -94, 108, -50] as Box, dichte: 0.55 };
 
 /** Baumreihen im Park innerhalb der Mauer (NO). */
@@ -415,6 +418,7 @@ export const ZONEN: readonly Zone[] = [
   { id: 'mauer', name: 'Stadtmauer', box: [-44, -44, 60, 60] },
   { id: 'fluss', name: 'Echaz', box: [-80, -96, -66, 111] },
   { id: 'muehle', name: 'Windmühle', box: [74, 12, 92, 30] },
+  { id: 'achalm', name: 'Achalm', box: [83, 71, 113, 101] },
   { id: 'felder', name: 'Felder', box: [-42, 64, -2, 84] },
   { id: 'felder-ost', name: 'Felder', box: [62, -42, 80, -2] },
   { id: 'wald', name: 'Buchenwald', box: WALD.box },
