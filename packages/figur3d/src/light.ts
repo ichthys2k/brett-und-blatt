@@ -24,3 +24,97 @@ export function figure3dQuality(): Figure3dQuality {
   const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency ?? 2 : 2;
   return fine && wide && cores >= 6 ? 'schoen' : 'einfach';
 }
+
+/*
+ * Figurstil (#1851): Die Klötzchen-Figur bleibt Standard; wählbar sind stattdessen die 16 Kenney „Mini Characters“
+ * (CC0, Paket `mini-characters` im Kenney-Baukasten). Welche der 16 es ist, folgt allein aus dem Figurtext des Passes
+ * (`kenneyFigureFor`), damit jeder überall gleich aussieht. Der Stil gilt je Gerät (Adresse `?figurstil=kenney` vor
+ * dem gespeicherten Wert unter `brett-und-blatt:figurstil`) und wird nur von der Web-App über `initFigureStyle`
+ * eingeschaltet; die VR-App und alle anderen Nutzer von `buildFigure3d` bleiben bei den Klötzchen.
+ */
+export type FigureStyle = 'kloetzchen' | 'kenney';
+
+export const FIGURE_STYLE_KEY = 'brett-und-blatt:figurstil';
+export const FIGURE_STYLES: readonly FigureStyle[] = ['kloetzchen', 'kenney'];
+
+/** Die 16 Modelle des Pakets `mini-characters` (Reihenfolge fest: sie bestimmt die Zuordnung aus dem Figurtext). */
+export const KENNEY_FIGURE_IDS = [
+  'female-a',
+  'female-b',
+  'female-c',
+  'female-d',
+  'female-e',
+  'female-f',
+  'male-a',
+  'male-b',
+  'male-c',
+  'male-d',
+  'male-e',
+  'male-f',
+  'male-g',
+  'knight',
+  'worker',
+  'robot',
+] as const;
+export type KenneyFigureId = (typeof KENNEY_FIGURE_IDS)[number];
+
+/** Liest einen Stilwert (`kenney`, `kloetzchen`; auch ohne Umlaut-Schreibweise); sonst `null`. */
+export function parseFigureStyle(value: unknown): FigureStyle | null {
+  if (typeof value !== 'string') return null;
+  const v = value.trim().toLowerCase();
+  if (v === 'kenney') return 'kenney';
+  if (v === 'kloetzchen' || v === 'klotzchen' || v === 'klötzchen' || v === 'kloetzchenfigur') return 'kloetzchen';
+  return null;
+}
+
+/** Stil aus Adresse (Suchteil, dann Hash-Teil) vor dem gespeicherten Wert; Standard Klötzchen. Rein, ohne Browser. */
+export function resolveFigureStyle(loc: { search?: string; hash?: string } | undefined, stored?: string | null): FigureStyle {
+  const pick = (s: string | undefined): string | null => {
+    if (!s) return null;
+    const i = s.indexOf('?');
+    return i < 0 ? null : new URLSearchParams(s.slice(i)).get('figurstil');
+  };
+  const fromUrl = loc ? parseFigureStyle(pick(loc.search) ?? pick(loc.hash)) : null;
+  return fromUrl ?? parseFigureStyle(stored ?? null) ?? 'kloetzchen';
+}
+
+let currentStyle: FigureStyle = 'kloetzchen';
+
+/** Stil, den `buildFigure3d` ohne eigene Angabe nimmt. */
+export function figureStyle(): FigureStyle {
+  return currentStyle;
+}
+
+export function setFigureStyle(style: FigureStyle): void {
+  currentStyle = style;
+}
+
+/** Liest Adresse und Speicher dieses Geräts und stellt den Stil ein (einmal beim Start der Web-App). */
+export function initFigureStyle(): FigureStyle {
+  let stored: string | null = null;
+  try {
+    stored = typeof localStorage !== 'undefined' ? localStorage.getItem(FIGURE_STYLE_KEY) : null;
+  } catch {
+    stored = null;
+  }
+  currentStyle = resolveFigureStyle(typeof window !== 'undefined' ? window.location : undefined, stored);
+  return currentStyle;
+}
+
+/** Speichert die Wahl dieses Geräts (`kloetzchen` löscht den Eintrag) und stellt sie ein. */
+export function saveFigureStyle(style: FigureStyle): void {
+  currentStyle = style;
+  try {
+    if (style === 'kenney') localStorage.setItem(FIGURE_STYLE_KEY, 'kenney');
+    else localStorage.removeItem(FIGURE_STYLE_KEY);
+  } catch {
+    // Ohne Speicher gilt die Wahl nur bis zum Neuladen.
+  }
+}
+
+/** Feste Kenney-Figur aus dem Figurtext (FNV-1a): gleicher Text, gleiche Figur, auf jedem Gerät. */
+export function kenneyFigureFor(figureText: string): KenneyFigureId {
+  let h = 2166136261;
+  for (let i = 0; i < figureText.length; i += 1) h = Math.imul(h ^ figureText.charCodeAt(i), 16777619);
+  return KENNEY_FIGURE_IDS[(h >>> 0) % KENNEY_FIGURE_IDS.length]!;
+}

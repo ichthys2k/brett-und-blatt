@@ -2,7 +2,7 @@ import { serializePlayerFigure, type FigureHead, type FigureSpec } from '@brett-
 import { useEffect, useRef } from 'react';
 import { DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import { buildFigure3d, type Figure3d } from './build';
-import type { Figure3dQuality } from './light';
+import type { Figure3dQuality, FigureStyle } from './light';
 
 /*
  * Bühne für die Klötzchen-Figur (#1587): eine Leinwand, eine Kamera, Licht von oben links (Stilbibel). Ziehen dreht die
@@ -24,6 +24,8 @@ export interface FigureStageProps {
   who?: 'both' | 'person' | 'pet';
   head?: FigureHead;
   bot?: boolean;
+  /** Darstellung (#1851); ohne Angabe der Stil des Geräts. */
+  style?: FigureStyle;
   className?: string;
   onDone?: () => void;
 }
@@ -46,7 +48,7 @@ interface StageState {
   done: (() => void) | undefined;
 }
 
-export function FigureStage({ spec, label, quality = 'einfach', clip = 'stehen', play = 0, over, overPlay = 0, who = 'both', head, bot, className, onDone }: FigureStageProps) {
+export function FigureStage({ spec, label, quality = 'einfach', clip = 'stehen', play = 0, over, overPlay = 0, who = 'both', head, bot, style, className, onDone }: FigureStageProps) {
   const host = useRef<HTMLDivElement>(null);
   const state = useRef<StageState | null>(null);
   const text = serializePlayerFigure(spec);
@@ -152,13 +154,13 @@ export function FigureStage({ spec, label, quality = 'einfach', clip = 'stehen',
     if (!st) return;
     st.figure?.dispose();
     if (st.figure) st.scene.remove(st.figure.root);
-    const figure = buildFigure3d(spec, { who, quality, ...(head ? { head } : {}), ...(bot ? { bot } : {}) });
+    const figure = buildFigure3d(spec, { who, quality, ...(head ? { head } : {}), ...(bot ? { bot } : {}), ...(style ? { style } : {}) });
     st.figure = figure;
     st.scene.add(figure.root);
     frame3d(figure, st.camera);
     st.draw();
     // `spec` steckt vollständig in `text`.
-  }, [text, who, quality, head, bot]);
+  }, [text, who, quality, head, bot, style]);
 
   // Clip abspielen
   useEffect(() => {

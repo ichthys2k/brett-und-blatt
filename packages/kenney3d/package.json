@@ -7,7 +7,8 @@
   "description": "Kenney-Baukasten (#1851): übernommene Kenney-Pakete (CC0) mit Manifest, Box-Rechnung für Kollision und instanziertem Zeichnen",
   "exports": {
     ".": "./src/index.ts",
-    "./light": "./src/light.ts"
+    "./light": "./src/light.ts",
+    "./urls": "./src/urls.ts"
   },
   "dependencies": {
     "@react-three/fiber": "9.8.2",

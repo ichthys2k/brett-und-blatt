@@ -1,4 +1,5 @@
 import './lib/testDate';
+import { initFigureStyle } from '@brett-und-blatt/figur3d/light';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
@@ -24,6 +25,8 @@ import { startExtensionBridge } from './lib/extensionBridge';
 import './assets/schrift/bub-emoji.css';
 import './styles.css';
 
+// Figurstil dieses Geräts (#1851): Klötzchen oder Kenney, aus `?figurstil=` bzw. Speicher.
+initFigureStyle();
 // Spielerpass (#137): Blöcke anmelden und beim Start einmal abgleichen.
 registerWebPassBlocks();
 startClassProgressSync();
