@@ -88,6 +88,8 @@ export type Route =
   | { name: 'playground'; code?: string; fallback?: true }
   /** Bewegungslabor (#1759 M0): Parcours mit Messlatten für Sprung und Lauf, unverlinkt über #/bewegungslabor. */
   | { name: 'movementLab' }
+  /** Minigolf (#2112), über #/minigolf. */
+  | { name: 'minigolf' }
   /** Brezelbach 3D: alle 3D-Spiele mit offenen Runden, über #/3d. */
   | { name: 'threeD' }
   /** Hindernisrennen für bis zu 64 Läufer, unverlinkt über #/rumpelpfad[/<code>]. */
@@ -212,6 +214,7 @@ export function parseRoute(hash: string): Route {
   }
   if (parts[0] === 'stillarbeit') return { name: 'stillarbeit' };
   if (parts[0] === 'bewegungslabor') return { name: 'movementLab' };
+  if (parts[0] === 'minigolf') return { name: 'minigolf' };
   if (parts[0] === '3d') return { name: 'threeD' };
   if (parts[0] === 'rumpelpfad') {
     return {
@@ -333,6 +336,7 @@ export const paths = {
   riddle: (chain: string) => `#/questbuch?seite=raetsel&kette=${encodeURIComponent(chain)}`,
   /** Bewegungslabor (#1759 M0). */
   movementLab: '#/bewegungslabor',
+  minigolf: '#/minigolf',
   /** Brezelbach 3D: alle 3D-Spiele. */
   threeD: '#/3d',
   /** Echtzeit-3D-Spielwiese (#1615, #1616). */
