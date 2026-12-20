@@ -1,0 +1,23 @@
+# Welt-Editor für Mutschelbach (#2116)
+
+Stand 20.12.2026. Plan als Artefakt: https://claude.ai/artifact/HQzeHXBC8WFvqNREs99RfK. Entscheidung Cornelius 20.12.: nur Desktop (Maus und Tastatur), Etappen E0 bis E3 über Nacht.
+
+## Aufbau
+- **`packages/weltbau`** (rein, ohne three und DOM): Änderungsdokument `WeltBau v1` (`neu`, `weg`, `bewegt`, `gruppen`) über dem erzeugten Ergebnis einer Welt (`BasisTeil[]` und `BasisBlocker[]`). `anwenden` liefert Teile mit Kennung und die neu gerechneten Blocker. Kennungen erzeugter Teile sind stabil (`h:<Hash aus Herkunft, Modell, Lage, Drehung>`, doppelte `#2`), eigene heißen `n1`, `n2` …
+- **Regeln:** `lesen` übernimmt nur Gültiges (bekannte Kenney-Modelle, Zahlen im Weltradius 1400 m, Skala 0,05 bis 60, höchstens 3000 neue Teile, 30000 entfernte, 3000 verschobene, 300 Gruppen); `schreiben` höchstens 600 000 Zeichen. `platzHinweise`: außerhalb der Welt ist hart, Bauverbotszonen (Tore, Marktplatz, Startpunkt, Spielorte) und Überschneidung fester Teile sind nur Hinweise.
+- **Blocker:** neues festes Teil bekommt einen Blocker aus seiner Box; wird ein festes erzeugtes Teil entfernt, bewegt oder ersetzt, fällt je Teil der größte Blocker in dessen Box weg (jedes feste Teil hat genau einen).
+- **Bearbeiten (`ops.ts`):** setzen, entfernen, verschieben, drehen (um die Mitte, wie three.js), skalieren, duplizieren, ersetzen, gruppieren; erzeugte Bauwerke (`haus-N`, Achalm, Marienkirche, Tore) werden als Ganzes gewählt (`gruppeVon`). Rückgängig und Wiederholen über Schnappschüsse (`verlauf.ts`, 100 Schritte).
+- **Bauen:** `haus` (Grundriss in Zellen, Stockwerke, Stil, Dach, Tür, Kamin; gleiche Aufstellung wie die Stadthäuser), `dachFuer`, `vorlageAus`/`stempeln`, `hexTauschen` (Wiese, Acker, Sand, Wasser, Hügel, Felshügel, Berg), Straßenpinsel (`strasseMalen`, `strasseWeg`), Palette `palette()` aus dem Manifest (ohne Mini Characters und Nature Kit).
+- **Oberfläche:** `apps/web/src/console/mutschelbach/weltbau/` (`ConsoleWeltbau.tsx`, `Szene.tsx`, `werkzeuge.ts`, `typen.ts`), Route `#/mutschelbach/bauen` (`paths.mutschelbachBau`), nur bei feinem Zeiger und ab 1024 px Breite. Gezeichnet wird je Rasterzelle ein `KenneyMerged`; eine Änderung baut nur Zellen neu, deren Inhalt sich geändert hat (`useZellen`).
+- **Speicher je Gerät:** `apps/web/src/lib/weltbauStore.ts` (`brett-und-blatt:weltbau:mutschelbach`, Vorlagen unter `…:vorlagen`), Export und Import als JSON-Datei. `bearbeiteteWelt` rechnet Teile, Blocker und Kollision; die Begehung `#/mutschelbach` nutzt sie.
+
+## Bedienung
+Werkzeuge 1 bis 7 (Auswählen, Teil setzen, Haus bauen, Straße malen, Straße weg, Gelände, Vorlage); rechte Maustaste dreht die Kamera, mittlere schiebt, Rad zoomt, WASD/Pfeile schieben, Q/E drehen; R dreht, Bild ↑/↓ hebt und senkt um eine halbe Zelle, +/− skaliert, Entf löscht, Strg+D kopiert, Strg+Z/Y rückgängig/wiederholen, Esc zurück.
+
+## Grenzen und Offenes
+- Kein Server-Speicher und kein Teilen außer Datei; kein gemeinsames Bauen (E4 im Plan).
+- Die Spielbühne `WorldStage` (Mehrspieler) liest die Änderungen noch nicht, nur die Entwurfsbegehung `#/mutschelbach`.
+- Nature Kit und Mini Characters fehlen in der Palette (Knoten-Transform in `KenneyMerged`, Meshopt).
+- Kollision bleibt Boxen im Grundriss; Teile auf Höhe (Stockwerke) sind für Figuren nicht begehbar.
+- Keine Mehrfachauswahl per Rahmen (Lasso), keine Feinjustage der Höhe außer Stufen.
+- Handy, Controller und VR-Bearbeiten sind ausdrücklich nicht vorgesehen.

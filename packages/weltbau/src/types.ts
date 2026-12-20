@@ -1,0 +1,104 @@
+import type { KenneyPlacement, KenneyRotY, KenneyVec3 } from '@brett-und-blatt/kenney3d/light';
+
+/*
+ * Welt-Editor (#2116): Das Änderungsdokument `WeltBau v1` liegt über dem erzeugten Ergebnis einer Welt (Teile + Blocker).
+ * Die Welt bleibt Code; gespeichert wird nur, was sich geändert hat. Längen in Metern, y nach oben.
+ */
+
+/** Ein Teil der erzeugten Welt (strukturell wie `WeltTeil` der Welten). */
+export interface BasisTeil extends KenneyPlacement {
+  from: string;
+  solid?: boolean;
+}
+
+/** Achsparalleler Blocker im Grundriss (strukturell wie `Blocker` der Welten). */
+export interface BasisBlocker {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+  from: string;
+}
+
+export type Skala = number | KenneyVec3;
+
+/** Ein neues Teil im Dokument. */
+export interface BauTeil {
+  id: string;
+  kit: string;
+  model: string;
+  pos: KenneyVec3;
+  rotY: KenneyRotY;
+  scale?: Skala;
+  solid?: boolean;
+  /** Kennung einer Gruppe in `gruppen` (Haus, Vorlage). */
+  gruppe?: string;
+}
+
+/** Änderung an einem erzeugten Teil (oder an einem neuen, wenn dessen Kennung gemeint ist): nur gesetzte Felder gelten. */
+export interface BewegtTeil {
+  id: string;
+  pos?: KenneyVec3;
+  rotY?: KenneyRotY;
+  kit?: string;
+  model?: string;
+  scale?: Skala;
+  solid?: boolean;
+}
+
+export interface BauGruppe {
+  id: string;
+  name: string;
+  teile: string[];
+}
+
+export interface WeltBau {
+  v: 1;
+  welt: string;
+  /** Generator-Version der Welt (Seed); bei Abweichung zeigt die Oberfläche einen Hinweis. */
+  basis: string;
+  neu: BauTeil[];
+  weg: string[];
+  bewegt: BewegtTeil[];
+  gruppen: BauGruppe[];
+}
+
+/** Teil ohne Kennung, wie es Werkzeuge erzeugen (Hausbau, Vorlagen, Stempel). */
+export type TeilSpec = Omit<BauTeil, 'id' | 'gruppe'>;
+
+/** Ein Teil der bearbeiteten Welt samt Kennung (für Antippen, Auswahl und Zeichnen). */
+export interface AufgeloestesTeil extends BasisTeil {
+  id: string;
+  /** true, wenn das Teil aus dem Dokument stammt (nicht aus dem Generator). */
+  neuImDokument: boolean;
+  gruppe?: string;
+}
+
+export interface Angewendet {
+  teile: AufgeloestesTeil[];
+  blocker: BasisBlocker[];
+  /** Kennungen aus `weg`/`bewegt`/`gruppen`, die es in der Welt nicht mehr gibt. */
+  verwaist: string[];
+}
+
+export const LIMITS = {
+  neu: 3000,
+  weg: 30000,
+  bewegt: 3000,
+  gruppen: 300,
+  gruppeTeile: 400,
+  radius: 1400,
+  zeichen: 600_000,
+  scaleMin: 0.05,
+  scaleMax: 60,
+  yMin: -5,
+  yMax: 80,
+} as const;
+
+export function leeresBau(welt: string, basis: string): WeltBau {
+  return { v: 1, welt, basis, neu: [], weg: [], bewegt: [], gruppen: [] };
+}
+
+export function istLeer(doc: WeltBau): boolean {
+  return doc.neu.length === 0 && doc.weg.length === 0 && doc.bewegt.length === 0;
+}

@@ -50,6 +50,7 @@ const ConsoleRedeem = lazy(() => import('./brezelbach/ConsoleRedeem').then((m) =
 const ConsoleConnect = lazy(() => import('./brezelbach/ConsoleConnect').then((m) => ({ default: m.ConsoleConnect })));
 const ConsoleFigures = lazy(() => import('./figuren/ConsoleFigures').then((m) => ({ default: m.ConsoleFigures })));
 const ConsoleMutschelbach = lazy(() => import('./mutschelbach/ConsoleMutschelbach').then((m) => ({ default: m.ConsoleMutschelbach })));
+const ConsoleWeltbau = lazy(() => import('./mutschelbach/weltbau/ConsoleWeltbau').then((m) => ({ default: m.ConsoleWeltbau })));
 const ConsoleDorf = lazy(() => import('./dorf/ConsoleDorf').then((m) => ({ default: m.ConsoleDorf })));
 const ConsoleDemo = lazy(() => import('./demo/ConsoleDemo').then((m) => ({ default: m.ConsoleDemo })));
 const ConsoleLearnTools = lazy(() => import('./lernwerkzeuge/ConsoleLearnTools').then((m) => ({ default: m.ConsoleLearnTools })));
@@ -90,6 +91,8 @@ export function consoleScreen(route: Route): ReactElement | null {
       return later(<ConsoleFigures />);
     case 'mutschelbachKenney':
       return later(<ConsoleMutschelbach />);
+    case 'mutschelbachBau':
+      return later(<ConsoleWeltbau />);
     case 'dorf':
       return later(<ConsoleDorf />);
     case 'demo':
