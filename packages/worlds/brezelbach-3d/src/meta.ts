@@ -8,7 +8,7 @@ export const meta: WorldInfo = {
   id: 'brezelbach-3d',
   name: 'Mutschelland 3D',
   description:
-    'Ruhiges 3D-Aufbauspiel für eine eigene Brezelbacher Dorfinsel: Bauen aus der Vogelperspektive, Spazieren durch die Straßen und Drehen auf dem VR-Dioramatisch.',
+    'Ruhiges 3D-Aufbauspiel für eine eigene Mutschelbacher Dorfinsel: Bauen aus der Vogelperspektive, Spazieren durch die Straßen und Drehen auf dem VR-Dioramatisch.',
   genre: 'builder',
   players: { min: 1, max: 8 },
   cameras: ['topdown', 'third', 'vrDiorama'],
@@ -17,11 +17,11 @@ export const meta: WorldInfo = {
     'Wähle in der Bauansicht (Vogelperspektive) ein Gebäude oder einen Weg aus der Palette und tippe auf ein freies Inselfeld.',
     'Nutze die Werkzeuge Bauen, Drehen (Q/E in 90°-Schritten), Versetzen und Abreißen.',
     'Schalte jederzeit in den 3D-Spaziergang, um als eigene Figur samt Passtier durch dein Dorf zu laufen, oder ins VR-Diorama.',
-    'Im Kreativ-Modus baust du frei; im Baukasse-Modus sammelst du Sterne durch Dorfaufgaben und 2D-Brezelbach-Freischaltungen.',
+    'Im Kreativ-Modus baust du frei; im Baukasse-Modus sammelst du Sterne durch Dorfaufgaben und 2D-Mutschelland-Freischaltungen.',
     'Im Online-Raum kann die Raumleitung entscheiden, ob Gäste mitbauen dürfen – der komplette Dorfstand wird live synchronisiert.',
     'Im 3D-Spaziergang laufen Pfeiltasten oder WASD (Shift = rennen), Leertaste springt, X oder C ist der Hecht (am Gamepad X, am Handy der Knopf „Hecht“); an Kante oder Leiter lässt er los.',
-    'Südlich der Insel liegt die Brezelwiese, ein Spielplatz ohne Schaden und ohne Bauplätze: Eisteich, Bäckerei-Band, Teigkissen, Windmühle mit Aufwind und Mehlkahn, Brezelturm mit Kanten und Leiter und ein Wandsprung-Schacht. Wer herunterfällt, landet wieder am Rastplatz.',
-    'Der Brezel-Lieferlauf misst deine Zeit über vier Haltepunkte bis zur Aussicht auf dem Turm; die Bestzeit bleibt auf deinem Gerät. Im Online-Raum kannst du andere mit dem Hecht sanft anschubsen – sie stolpern kurz, mehr passiert nicht.',
+    'Südlich der Insel liegt die Mutschelwiese, ein Spielplatz ohne Schaden und ohne Bauplätze: Eisteich, Bäckerei-Band, Teigkissen, Windmühle mit Aufwind und Mehlkahn, Mutschelturm mit Kanten und Leiter und ein Wandsprung-Schacht. Wer herunterfällt, landet wieder am Rastplatz.',
+    'Der Mutschel-Lieferlauf misst deine Zeit über vier Haltepunkte bis zur Aussicht auf dem Turm; die Bestzeit bleibt auf deinem Gerät. Im Online-Raum kannst du andere mit dem Hecht sanft anschubsen – sie stolpern kurz, mehr passiert nicht.',
   ],
   // Zeichnet sein HUD mit `@brett-und-blatt/hud`; die Web-App blendet den eigenen Reaktionsknopf aus (G4 #1969).
   hud: true,

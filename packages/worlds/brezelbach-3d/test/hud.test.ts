@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { BREZEL3D_CATALOG } from '../src/catalog';
 import { BREZEL3D_CARD, BREZEL3D_HUD, buildAction, buildTypeOf, CARD_CATEGORIES, TOOL_PAGE } from '../src/hud';
 
-describe('HUD-Vertrag von Brezelbach 3D (#1807)', () => {
+describe('HUD-Vertrag von Mutschelland 3D (#1807)', () => {
   for (const check of hudContractChecks(BREZEL3D_HUD, { world: 'brezelbach-3d' })) it(check.name, check.run);
 });
 
-describe('HudSpec von Brezelbach 3D', () => {
+describe('HudSpec von Mutschelland 3D', () => {
   it('führt jedes Bauwerk des Katalogs als Befehl auf genau einer Seite seiner Kategorie, keine Gegenstände', () => {
     expect(BREZEL3D_HUD.items).toEqual([]);
     expect(BREZEL3D_HUD.containers).toEqual([]);

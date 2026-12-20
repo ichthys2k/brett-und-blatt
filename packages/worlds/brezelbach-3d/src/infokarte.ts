@@ -59,7 +59,7 @@ export function villageInfoCard(ctx: InfoCardContext): InfoCardData | null {
     if (!fit.ok) blocked.push(shortReason(fit.reason));
     else if (!moving && ctx.stars < cost) blocked.push(`Es fehlen ${cost - ctx.stars} ${cost - ctx.stars === 1 ? 'Stern' : 'Sterne'}.`);
     const rows: InfoCardRow[] = [sizeRow(spec.gridSize, ctx.rot)];
-    if (!moving) rows.push({ label: 'Kosten', value: ctx.unlockedIds.has(spec.id) && ctx.mode === 'baukasse' ? 'frei (aus Brezelbach)' : starCostLabel(cost, ctx.mode === 'kreativ') });
+    if (!moving) rows.push({ label: 'Kosten', value: ctx.unlockedIds.has(spec.id) && ctx.mode === 'baukasse' ? 'frei (aus Mutschelland)' : starCostLabel(cost, ctx.mode === 'kreativ') });
     if (!moving && ctx.mode === 'baukasse') rows.push({ label: 'Deine Sterne', value: String(ctx.stars) });
     return {
       id: `plan:${ctx.tool}:${spec.id}:${ctx.rot}:${gx},${gz}`,

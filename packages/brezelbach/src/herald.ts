@@ -72,10 +72,31 @@ export const WINTER_ORDERS: readonly HeraldOrder[] = [
 ];
 
 /**
+ * Der Mutscheltag (#2081): In Reutlingen würfelt man am ersten Donnerstag nach Dreikönig (7. bis 13. Januar) in Gaststätten
+ * und Wohnungen um Mutscheln. Am Mutscheltag hat der Ausrufer deshalb immer denselben Auftrag.
+ */
+export const MUTSCHELTAG_ORDER: HeraldOrder = {
+  id: 'mutscheltag',
+  text: 'Heute ist Mutscheltag! In Mutschelland wird um Mutscheln gewürfelt. Zwei Partien Karten oder Familienspiel, und die Festmutschel gehört dir!',
+  task: 'Spiele zwei Karten- oder Familienspiele.',
+  rule: { kind: 'guild', guild: 'innkeeper', n: 2 },
+};
+
+/** Ist `day` (`JJJJ-MM-TT`) ein Mutscheltag, also ein Donnerstag zwischen dem 7. und 13. Januar? */
+export function isMutscheltag(day: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!m) return false;
+  const [year, month, date] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  if (month !== 1 || date < 7 || date > 13) return false;
+  return new Date(year, 0, date).getDay() === 4;
+}
+
+/**
  * Der Auftrag eines Tages (`JJJJ-MM-TT`): allein aus dem Datum, sonst nichts. In der Weihnachtsbäckerei (`event`)
  * aus den Weihnachtsaufträgen, sonst aus den gewöhnlichen.
  */
 export function orderOfDay(day: string, event?: 'weihnacht' | null): HeraldOrder {
+  if (isMutscheltag(day)) return MUTSCHELTAG_ORDER;
   let hash = 2166136261;
   for (let i = 0; i < day.length; i += 1) hash = Math.imul(hash ^ day.charCodeAt(i), 16777619) >>> 0;
   const pool = event === 'weihnacht' ? WINTER_ORDERS : HERALD_ORDERS;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EPOCHS, ZACKEN, starOfRank } from '../src';
+import { EPOCHS, MUTSCHELTAG_ORDER, ZACKEN, isMutscheltag, orderOfDay, starOfRank } from '../src';
 
 describe('Mutschelstern: acht Epochen (#2081)', () => {
   it('hat acht Zacken mit eindeutigen Kennungen und Texten', () => {
@@ -27,5 +27,24 @@ describe('Mutschelstern: acht Epochen (#2081)', () => {
   it('übersteht ungültige Eingaben', () => {
     expect(starOfRank(-2).filled).toBe(0);
     expect(starOfRank(Number.NaN).filled).toBe(0);
+  });
+});
+
+describe('Mutscheltag (#2081)', () => {
+  it('liegt am ersten Donnerstag nach Dreikönig', () => {
+    // 2027: 7. Januar ist ein Donnerstag; 2026: 8. Januar; 2028: 13. Januar.
+    expect(isMutscheltag('2027-01-07')).toBe(true);
+    expect(isMutscheltag('2026-01-08')).toBe(true);
+    expect(isMutscheltag('2028-01-13')).toBe(true);
+    expect(isMutscheltag('2027-01-14')).toBe(false);
+    expect(isMutscheltag('2027-01-06')).toBe(false);
+    expect(isMutscheltag('2027-02-11')).toBe(false);
+    expect(isMutscheltag('kaputt')).toBe(false);
+  });
+
+  it('hat am Mutscheltag immer den gleichen Auftrag des Ausrufers', () => {
+    expect(orderOfDay('2027-01-07')).toBe(MUTSCHELTAG_ORDER);
+    expect(orderOfDay('2027-01-07', 'weihnacht')).toBe(MUTSCHELTAG_ORDER);
+    expect(orderOfDay('2027-01-08')).not.toBe(MUTSCHELTAG_ORDER);
   });
 });

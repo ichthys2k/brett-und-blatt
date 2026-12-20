@@ -42,7 +42,7 @@ import {
   worldToGridCell,
 } from '../src/index';
 
-describe('Brezelbach 3D Vertragsprüfungen (worldContractChecks)', () => {
+describe('Mutschelland 3D Vertragsprüfungen (worldContractChecks)', () => {
   for (const check of worldContractChecks(worldModule, {
     seatCounts: [1, 2, 8],
     extraOptions: [
@@ -54,7 +54,7 @@ describe('Brezelbach 3D Vertragsprüfungen (worldContractChecks)', () => {
   }
 });
 
-describe('Brezelbach 3D Katalog, GLB-Schlüssel & Insel-Geometrie', () => {
+describe('Mutschelland 3D Katalog, GLB-Schlüssel & Insel-Geometrie', () => {
   it('prüft alle 19 Katalogtypen auf gültige Baupläne, GLB-Schlüssel und 1-Draw-Call-Inselterrain', () => {
     expect(BREZEL3D_CATALOG.length).toBeGreaterThanOrEqual(12);
     expect(BREZEL3D_CATALOG).toHaveLength(19);
@@ -104,7 +104,7 @@ describe('Brezelbach 3D Katalog, GLB-Schlüssel & Insel-Geometrie', () => {
   });
 });
 
-describe('Brezelbach 3D Bauen, Baukasse, Brezelbach-Freischaltungen & Persistenz', () => {
+describe('Mutschelland 3D Bauen, Baukasse, Mutschelland-Freischaltungen & Persistenz', () => {
   it('unterstützt Platzieren, Drehen, Versetzen, Abreißen, Erstattung und Kollisionsprüfung', () => {
     let doc = createStarterVillage('baukasse', 10);
 
@@ -145,7 +145,7 @@ describe('Brezelbach 3D Bauen, Baukasse, Brezelbach-Freischaltungen & Persistenz
     expect(rmRes.doc.stars).toBe(10);
   });
 
-  it('wertet verdiente 2D-Brezelbach-Gebäude rein lesend als Freischaltung aus', () => {
+  it('wertet verdiente 2D-Mutschelland-Gebäude rein lesend als Freischaltung aus', () => {
     const unlocks = computeBrezelbachUnlocks({ tavern: 2, 'royal-bakery': 1, 'dough-bowl': 5 });
     expect(unlocks.has('haus-taverne')).toBe(true);
     expect(unlocks.has('brezel-denkmal')).toBe(true);
@@ -189,7 +189,7 @@ describe('Brezelbach 3D Bauen, Baukasse, Brezelbach-Freischaltungen & Persistenz
   });
 });
 
-describe('Brezelbach 3D Online-Baurechte, Snapshot-Sync & Simulation', () => {
+describe('Mutschelland 3D Online-Baurechte, Snapshot-Sync & Simulation', () => {
   it('prüft Host- vs. Gäste-Baurechte strikt und synchronisiert Snapshots idempotent', () => {
     const doc = createStarterVillage();
     const guestPlace = {

@@ -189,7 +189,7 @@ describe('Erlebnisstreifen: Serverzeit', () => {
   });
 });
 
-describe('Brezel-Lieferlauf: Strecke und Zeitnahme', () => {
+describe('Mutschel-Lieferlauf: Strecke und Zeitnahme', () => {
   it('der Server kennt den Lieferlauf (#1824): gleiche Haltepunkte, Mindestzeit nie über der Strecke bei Höchsttempo', () => {
     const rule = SPEEDRUN_LEVELS[LIEFERLAUF_LEVEL_ID];
     expect(rule).toBeDefined();
@@ -466,10 +466,10 @@ describe('Erlebnisstreifen in Rapier', () => {
 });
 
 describe('Hilfe und Steckbrief', () => {
-  it('howToPlay erwähnt Hecht, Brezelwiese und Lieferlauf', () => {
+  it('howToPlay erwähnt Hecht, Mutschelwiese und Lieferlauf', () => {
     const text = meta.howToPlay.join(' ');
     expect(text).toContain('Hecht');
-    expect(text).toContain('Brezelwiese');
+    expect(text).toContain('Mutschelwiese');
     expect(text).toContain('Lieferlauf');
   });
 });

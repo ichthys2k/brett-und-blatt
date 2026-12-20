@@ -59,7 +59,7 @@ export const DEFAULT_VILLAGE_SPAWN: Vec3 = [1, 0.2, 7.2];
 export function createStarterVillage(mode: BuildMode = 'kreativ', stars = 24): VillageDocument {
   return {
     v: 1,
-    name: 'Mein Brezelbach',
+    name: 'Mein Mutschelland',
     mode,
     stars: Math.max(0, Math.trunc(stars)),
     allowGuestsBuild: false,
@@ -494,7 +494,7 @@ interface CompactVillageWire {
 export function serializeVillage(doc: VillageDocument): string {
   const wire: CompactVillageWire = {
     v: 1,
-    ...(doc.name && doc.name !== 'Mein Brezelbach' ? { n: doc.name.slice(0, 40) } : {}),
+    ...(doc.name && doc.name !== 'Mein Mutschelland' ? { n: doc.name.slice(0, 40) } : {}),
     m: doc.mode,
     s: Math.max(0, Math.trunc(doc.stars)),
     ...(doc.allowGuestsBuild ? { g: 1 } : {}),
@@ -531,8 +531,8 @@ export function parseVillage(raw: string | null | undefined): VillageDocument | 
   const allowGuestsBuild = obj.g === 1 || obj.allowGuestsBuild === true;
   const rawRev = typeof obj.r === 'number' ? obj.r : typeof obj.rev === 'number' ? obj.rev : 1;
   const rev = Number.isFinite(rawRev) && rawRev >= 1 ? Math.trunc(rawRev) : 1;
-  const nameRaw = typeof obj.n === 'string' ? obj.n : typeof obj.name === 'string' ? obj.name : 'Mein Brezelbach';
-  const name = nameRaw.trim().slice(0, 40) || 'Mein Brezelbach';
+  const nameRaw = typeof obj.n === 'string' ? obj.n : typeof obj.name === 'string' ? obj.name : 'Mein Mutschelland';
+  const name = nameRaw.trim().slice(0, 40) || 'Mein Mutschelland';
 
   const sanitized: PlacedBuilding[] = [];
   const usedIds = new Set<string>();

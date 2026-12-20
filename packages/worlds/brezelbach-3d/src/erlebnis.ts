@@ -140,7 +140,7 @@ export const ERLEBNIS_BLOCKS: readonly ErlebnisBlock[] = [
   floorBlock('erl-kissen', ERLEBNIS_SURFACE_RECTS.kissen, CUSHION, 'Teigkissen', { bounce: ERLEBNIS_BOUNCE_SPEED }),
   floorBlock('erl-band-rueck', ERLEBNIS_SURFACE_RECTS.bandRueck, '#8b7c99', 'Rückband', { conveyor: [0, -ERLEBNIS_CONVEYOR_SPEED] }),
   solid('erl-muehle', ERLEBNIS_MILL.x0, ERLEBNIS_MILL.x1, ERLEBNIS_MILL.z0, ERLEBNIS_MILL.z1, ERLEBNIS_MILL_HEIGHT, '#e2d3b0', 'Windmühle'),
-  solid('erl-turm', ERLEBNIS_TOWER.x0, ERLEBNIS_TOWER.x1, ERLEBNIS_TOWER.z0, ERLEBNIS_TOWER.z1, ERLEBNIS_TOWER_HEIGHT, STONE, 'Brezelturm'),
+  solid('erl-turm', ERLEBNIS_TOWER.x0, ERLEBNIS_TOWER.x1, ERLEBNIS_TOWER.z0, ERLEBNIS_TOWER.z1, ERLEBNIS_TOWER_HEIGHT, STONE, 'Mutschelturm'),
   solid('erl-stufe-2', ERLEBNIS_STEP_TOP.x0, ERLEBNIS_STEP_TOP.x1, ERLEBNIS_STEP_TOP.z0, ERLEBNIS_STEP_TOP.z1, ERLEBNIS_LEDGE_STEP * 2, '#d4ba90'),
   solid('erl-stufe-1', ERLEBNIS_STEP_LOW.x0, ERLEBNIS_STEP_LOW.x1, ERLEBNIS_STEP_LOW.z0, ERLEBNIS_STEP_LOW.z1, ERLEBNIS_LEDGE_STEP, '#dcc89f'),
   solid('erl-schacht-links', ERLEBNIS_SHAFT.x0, ERLEBNIS_SHAFT.x1, ERLEBNIS_SHAFT.zWall0, ERLEBNIS_SHAFT.zWall0 + 1, ERLEBNIS_WALL_HEIGHT, WOOD, 'Wandsprung'),
@@ -256,7 +256,7 @@ export const ERLEBNIS_LABELS: readonly { id: string; text: string; position: Vec
   { id: 'rueck', text: 'Rückband', position: [1.75, 1.4, 20.6] },
   { id: 'muehle', text: 'Windmühle', position: [9.5, 5.6, 21.2] },
   { id: 'kahn', text: 'Mehlkahn', position: [9, 5.7, 27.2] },
-  { id: 'turm', text: 'Brezelturm', position: [6, 7.8, 29.9] },
+  { id: 'turm', text: 'Mutschelturm', position: [6, 7.8, 29.9] },
   { id: 'schacht', text: 'Wandsprung', position: [-10, 7.2, 32.75] },
 ];
 

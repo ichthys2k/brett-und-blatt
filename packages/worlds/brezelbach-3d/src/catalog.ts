@@ -369,7 +369,7 @@ export const BREZEL3D_CATALOG: readonly BuildingCatalogSpec[] = [
   },
   {
     id: 'brezel-denkmal',
-    name: 'Goldene Brezel',
+    name: 'Goldene Mutschel',
     category: 'deko',
     gridSize: [1, 1],
     cost: 4,
