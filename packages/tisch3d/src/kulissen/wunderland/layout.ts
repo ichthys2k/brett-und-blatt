@@ -170,7 +170,7 @@ function roads(): KenneyPlacement[] {
 
 /** Drehung der Straßenteile in der Grundstellung (an der Szene nachjustiert). */
 const STRAIGHT_ROT = 90;
-const BEND_ROT = 0;
+const BEND_ROT = 90;
 
 /** Gleise: acht gerade Stücke und vier große Kurven, im Uhrzeigersinn wie `TRAIN_PATH`. */
 function rails(): KenneyPlacement[] {
