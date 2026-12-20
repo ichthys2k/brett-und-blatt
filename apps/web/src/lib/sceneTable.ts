@@ -22,6 +22,7 @@ export const SCENE_BY_GAME: Readonly<Record<string, string>> = {
   grafschaft: 'marktplatz',
   maexle: 'wuerfelstube',
   kniffel: 'wuerfelstube',
+  mutscheltag: 'wuerfelstube',
   poker: 'wuerfelstube',
 };
 

@@ -39,7 +39,7 @@ describe('brezelbachStore', () => {
     m.updateBrezelbach((s) => buy(s, 'g1', 'dough-bowl'));
     const saved = JSON.parse(store[m.BREZELBACH_KEY]!);
     expect(saved.devices.g1.bought['dough-bowl']).toBe(1);
-    expect(m.brezelbachSummary(m.loadBrezelbach())).toBe('2 🥨 · 0,1/s');
+    expect(m.brezelbachSummary(m.loadBrezelbach())).toBe('2 ✴ · 0,1/s');
   });
 
   it('liest Änderungen von außen (anderer Tab, Abgleich)', async () => {

@@ -4,13 +4,16 @@
  * können sich überschneiden. Weihnachten bleibt in `events.ts`; hier stehen die übrigen.
  */
 
-export type FestId = 'fasching' | 'brezelsonntag' | 'ostern' | 'mai' | 'sommer' | 'erntedank' | 'herbst' | 'martin' | 'geburtstag';
+export type FestId = 'fasching' | 'brezelsonntag' | 'ostern' | 'mai' | 'sommer' | 'erntedank' | 'herbst' | 'martin' | 'geburtstag' | 'mutscheltag';
 
 /** Feste mit festem Kalenderplatz, in der Reihenfolge des Jahres; der Dorfgeburtstag (`geburtstag`) ist persönlich und steht hier nicht. */
 export const CALENDAR_FEST_IDS: readonly FestId[] = ['fasching', 'brezelsonntag', 'ostern', 'mai', 'sommer', 'erntedank', 'herbst', 'martin'];
 
-/** Alle Feste einschließlich des persönlichen Dorfgeburtstags. */
-export const FEST_IDS: readonly FestId[] = [...CALENDAR_FEST_IDS, 'geburtstag'];
+/**
+ * Alle Feste einschließlich des persönlichen Dorfgeburtstags. Die Reihenfolge steckt in gespeicherten Bitmasken (`festYears`):
+ * nie umsortieren, neue Feste nur hinten anhängen (der Mutscheltag, #2081, steht deshalb nach dem Geburtstag).
+ */
+export const FEST_IDS: readonly FestId[] = [...CALENDAR_FEST_IDS, 'geburtstag', 'mutscheltag'];
 
 /** Tage um den Jahrestag der ersten Brezel, an denen das Dorf Geburtstag feiert (je Seite). */
 export const BIRTHDAY_DAYS_AROUND = 3;
@@ -69,6 +72,11 @@ export function festWindow(id: FestId, year: number, born?: number): FestWindow 
       return { start: new Date(year, 9, 14), end: new Date(year, 9, 30) };
     case 'martin':
       return { start: new Date(year, 10, 1), end: new Date(year, 10, 11) };
+    case 'mutscheltag': {
+      // Der erste Donnerstag nach Dreikönig (7. bis 13. Januar) und das Wochenende danach.
+      const thursday = [7, 8, 9, 10, 11, 12, 13].find((d) => new Date(year, 0, d).getDay() === 4) ?? 7;
+      return { start: new Date(year, 0, thursday), end: new Date(year, 0, thursday + 3) };
+    }
     case 'geburtstag': {
       // Persönlich: um den Jahrestag der ersten Brezel; ohne Datum nie.
       if (born === undefined || born <= 0) return { start: new Date(year, 0, 1), end: new Date(year, 0, 0) };

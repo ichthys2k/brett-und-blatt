@@ -22,7 +22,7 @@ export function StandPlayer({ onClose }: { onClose?: () => void }) {
           <p className="kns-stand-note">{t('stand.dayDoneText')}</p>
           <div className="kns-stand-bar">
             <KnsButton variant="primary" onClick={() => setState(newStandDay(state))}>
-              🥨 {t('stand.newDay')}
+              ✴ {t('stand.newDay')}
             </KnsButton>
             <a className="kns-button" href="#/questbuch?seite=done">
               {t('stand.toDone')}
@@ -66,7 +66,7 @@ function Customer({ state, onServed, onClose }: { state: StandState; onServed: (
 
   return (
     <>
-      <KnsSection className="kns-stand-card" title={`🥨 ${t('stand.customer', { n: state.served + 1, total: CUSTOMERS_PER_DAY })}`} hint={t('stand.buys', { name: customer.name })}>
+      <KnsSection className="kns-stand-card" title={`✴ ${t('stand.customer', { n: state.served + 1, total: CUSTOMERS_PER_DAY })}`} hint={t('stand.buys', { name: customer.name })}>
         <ul className="kns-stand-wares" aria-label={t('stand.waresLabel')}>
           {customer.wares.map((w) => (
             <li key={w.id}>

@@ -185,7 +185,7 @@ export const MENU_ROOMS_LIMIT = 12;
 export function buildMenu(input: { board: number | null; rooms: readonly RoomInfo[]; notify: boolean; connected: boolean }): MenuItem[] {
   const rooms = joinableRooms(input.rooms);
   const items: MenuItem[] = [
-    { id: 'brezelstube', title: input.connected ? '🥨 Mutschelstube öffnen' : '🥨 Mutschelstube öffnen und verbinden' },
+    { id: 'brezelstube', title: input.connected ? '✴ Mutschelstube öffnen' : '✴ Mutschelstube öffnen und verbinden' },
     { id: 'brett', title: input.board !== null && input.board > 0 ? `📌 Schwarzes Brett (${input.board} Zettel)` : '📌 Schwarzes Brett' },
     { id: 'runden', title: rooms.length > 0 ? `🚪 Offene Runden (${rooms.length})` : '🚪 Offene Runden' },
   ];

@@ -314,6 +314,15 @@
     "textInput": false,
     "unreachable": 0
   },
+  "mutscheltag": {
+    "focusLost": 0,
+    "grade": "direct",
+    "left": 0,
+    "note": "",
+    "presses": 6,
+    "textInput": false,
+    "unreachable": 0
+  },
   "majority": {
     "focusLost": 1,
     "grade": "direct",

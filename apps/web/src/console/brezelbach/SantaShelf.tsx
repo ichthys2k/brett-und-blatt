@@ -42,7 +42,7 @@ export function SantaShelf({ state, now, device }: { state: BrezelbachState; now
           <p>{last ?? current?.text ?? 'Noch ist er nicht da. Wer ihm die Bischofsmütze schenkt, bekommt Besuch.'}</p>
           {next && cost !== null ? (
             <KnsButton disabled={!canBuySanta(state, now)} onClick={buy} aria-label={`${next.name} für ${formatPretzels(cost)} Mutscheln`}>
-              {inSeason ? `${next.name}: ${formatPretzels(cost)} 🥨` : 'Nur in der Saison'}
+              {inSeason ? `${next.name}: ${formatPretzels(cost)} ✴` : 'Nur in der Saison'}
             </KnsButton>
           ) : (
             <strong>Das Gabenfest ist gefeiert. 🌟</strong>

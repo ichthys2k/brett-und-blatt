@@ -1,0 +1,98 @@
+{
+  "beschreibung": "#2081 Runde 6: Mutschelstube, Mutschelakademie und Epoche-2-Münze ohne Währungszeichen; je 3 Prompts, mehrere Seeds. Nur Auswahlbilder.",
+  "stil": "Painterly storybook oil illustration of a single building or object in the fairy-tale animal kingdom of Mutschelbach, a cosy medieval market town famous for its star-shaped Mutschel bread, in the style and warm palette of the reference images: warm golden light from the upper left, rich textures, visible brushwork, charming details, seen slightly from above like a small diorama. The motif is centred and fully inside the image with margin around it, on a plain flat pure green background (#00B140) so that it can be cut out, with only a soft contact shadow beneath. Readable as a small icon. No text, no letters, no numbers, no figures, no faces.",
+  "ohne": "text, letters, numbers, writing on signs, watermark, border, frame, logos, real people, celebrities, modern clothing, modern objects, photo, alcohol, beer, wine, spirits, beer mugs, tankards, wine glasses, liquor bottles, beer barrels, drunkenness, tobacco, smoking pipes, smoking, cigarettes, drugs, people, animals, faces, hands, green on the object itself, background gradient, dollar sign, currency symbol, pretzel",
+  "format": "1:1",
+  "ziel": "apps/web/src/assets/mutschel",
+  "groesse": [
+    384,
+    384
+  ],
+  "qualitaet": 80,
+  "freistellen": true,
+  "motive": [
+    {
+      "id": "mutschelstube-p1",
+      "titel": "Mutschelstube",
+      "prompt": "A small half-timbered bakery house with a big bay window full of golden eight-pointed star-shaped yeast breads, a wooden star-shaped bread sign without any writing, warm light inside.",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80
+    },
+    {
+      "id": "mutschelstube-p2",
+      "titel": "Mutschelstube",
+      "prompt": "A cosy half-timbered baker's shop with red tiled roof, a bay window displaying golden eight-armed star breads with a round raised centre, a carved wooden eight-pointed star hanging above the door, no writing.",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80
+    },
+    {
+      "id": "mutschelstube-p3",
+      "titel": "Mutschelstube",
+      "prompt": "A tiny medieval bakery cottage with a flour-dusted door, a shelf of eight-pointed golden star breads in the window, a basket of star breads at the doorstep, warm lantern light.",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80
+    },
+    {
+      "id": "mutschelakademie-p1",
+      "titel": "Mutschelakademie",
+      "prompt": "A small stately half-timbered academy of baking with a tall roof, a round tower, large windows, shelves of eight-pointed golden star breads visible inside, a banner with an eight-pointed star, no writing.",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80
+    },
+    {
+      "id": "mutschelakademie-p2",
+      "titel": "Mutschelakademie",
+      "prompt": "A charming medieval baking school building with a stone ground floor, timber upper storey, a bell tower with an eight-pointed star weathervane, open books and star breads on window sills, no writing.",
+      "groesse": [
+        384,
+        384
+      ],
+      "qualitaet": 80
+    },
+    {
+      "id": "epoche-2-p1",
+      "titel": "Epoche 2 Münze",
+      "prompt": "A small round brass medallion with a pair of market scales engraved in the middle, plain polished rim, warm brass tones, nothing else on it, no symbols, no letters, no currency signs.",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 82,
+      "stil": "Painterly storybook oil illustration of a single small object, seen straight from the front, warm candlelight from the upper left, a strong calm outline that stays clear when shrunk to 64 pixels, centred with small margin, on a completely flat uniform pure green background (#00B140). Nothing is written or engraved on it."
+    },
+    {
+      "id": "epoche-2-p2",
+      "titel": "Epoche 2 Münze",
+      "prompt": "A round brass token with a simple balance scale and a plain beaded rim, warm brass, smooth and worn, only the scale as decoration, no letters, no signs.",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 82,
+      "stil": "Painterly storybook oil illustration of a single small object, seen straight from the front, warm candlelight from the upper left, a strong calm outline that stays clear when shrunk to 64 pixels, centred with small margin, on a completely flat uniform pure green background (#00B140). Nothing is written or engraved on it."
+    },
+    {
+      "id": "epoche-2-p3",
+      "titel": "Epoche 2 Münze",
+      "prompt": "A round bronze emblem showing an old-fashioned market scale with two hanging pans and a little pile of grain, plain rim, nothing else.",
+      "groesse": [
+        256,
+        256
+      ],
+      "qualitaet": 82,
+      "stil": "Painterly storybook oil illustration of a single small object, seen straight from the front, warm candlelight from the upper left, a strong calm outline that stays clear when shrunk to 64 pixels, centred with small margin, on a completely flat uniform pure green background (#00B140). Nothing is written or engraved on it."
+    }
+  ]
+}

@@ -11,7 +11,7 @@ export function QuietExtras({ table, rowClass, segClass, noteClass }: { table: Q
         <div className={rowClass}>
           <span>
             Kakao beim Wirt
-            <small className={noteClass}>{table.cocoa.served ? 'Steht auf dem Tisch: Die Figuren plaudern mehr und zeigen öfter ihre Marotten.' : `Macht die Figuren gesprächiger · ${table.cocoa.cost} 🥨 (du hast ${table.cocoa.balance})`}</small>
+            <small className={noteClass}>{table.cocoa.served ? 'Steht auf dem Tisch: Die Figuren plaudern mehr und zeigen öfter ihre Marotten.' : `Macht die Figuren gesprächiger · ${table.cocoa.cost} ✴ (du hast ${table.cocoa.balance})`}</small>
           </span>
           <button type="button" className="bub-game-button" disabled={table.cocoa.served || table.cocoa.balance < table.cocoa.cost} onClick={() => table.cocoa?.order()}>
             {table.cocoa.served ? '☕ Serviert' : '☕ Bestellen'}
