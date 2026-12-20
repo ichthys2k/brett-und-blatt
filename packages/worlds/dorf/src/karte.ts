@@ -118,6 +118,19 @@ export interface Gebaeude {
   innen?: readonly { typ: 'tisch' | 'theke' | 'laterne'; at: readonly [number, number] }[];
 }
 
+/** Marienkirche (Wahrzeichen von Reutlingen, stark verkleinert): Kirchenschiff mit hohem Turm, westlich des Rathauses. */
+export const MARIENKIRCHE: Gebaeude = {
+  id: 'marienkirche',
+  name: 'Marienkirche',
+  box: [-16, -32, -6, -22],
+  hoehe: 6,
+  wand: BLOCK_MARMOR,
+  ecke: BLOCK_MARMOR,
+  dach: BLOCK_ROOF,
+  tuer: { seite: 's', mitte: -11, breite: 3 },
+  turm: { box: [-13, -35, -9, -32], hoehe: 18, stein: BLOCK_MARMOR },
+};
+
 export const RATHAUS: Gebaeude = {
   id: 'rathaus',
   name: 'Rathaus',
@@ -392,6 +405,7 @@ export const ZONEN: readonly Zone[] = [
   { id: 'buehne', name: 'Figurenbühne', box: [-8, 13, -2, 18] },
   { id: 'brett', name: 'Schwarzes Brett', box: [16, -13, 22, -10] },
   { id: 'rathaus', name: 'Rathaus', box: [0, -32, 16, -14] },
+  { id: 'marienkirche', name: 'Marienkirche', box: [-16, -35, -6, -22] },
   { id: 'taverne', name: 'Taverne', box: [-30, 11, -16, 28] },
   { id: 'brettgasse', name: 'Brettgasse', box: [11, 2, 38, 25] },
   { id: 'abenteuerplatz', name: 'Abenteuerplatz', box: ABENTEUERPLATZ },

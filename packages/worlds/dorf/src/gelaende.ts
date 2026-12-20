@@ -47,6 +47,7 @@ import {
   PARK,
   PODEST,
   PORTALE,
+  MARIENKIRCHE,
   RATHAUS,
   SCHWARZES_BRETT,
   SPIEGEL,
@@ -530,6 +531,7 @@ function paintAll(trees: DorfBaum[]): Malbrett {
   paintMarket(m);
   paintBrettgasse(m);
   paintBuilding(m, RATHAUS);
+  paintBuilding(m, MARIENKIRCHE);
   paintBuilding(m, TAVERNE);
   for (const g of SPIELHAEUSER) paintBuilding(m, g);
   paintAdventure(m);
