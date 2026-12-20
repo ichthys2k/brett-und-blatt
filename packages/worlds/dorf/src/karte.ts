@@ -302,7 +302,7 @@ export interface Tor {
 
 /** Drei Tore: Nord, Süd und West; die Ostmauer bleibt geschlossen. */
 export const TORE: readonly Tor[] = [
-  { id: 'nord', name: 'Metzgertor', seite: 'n', mitte: -29, breite: 5, hoehe: 5 },
+  { id: 'nord', name: 'Nordtor', seite: 'n', mitte: -29, breite: 5, hoehe: 5 },
   { id: 'sued', name: 'Gartentor', seite: 's', mitte: 8, breite: 5, hoehe: 5 },
   { id: 'west', name: 'Tübinger Tor', seite: 'w', mitte: 8, breite: 5, hoehe: 5 },
 ];
