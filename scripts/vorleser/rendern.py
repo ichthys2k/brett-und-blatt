@@ -282,6 +282,7 @@ def main() -> int:
     ap.add_argument("--report", default="scripts/vorleser/render-bericht.json")
     ap.add_argument("--ersatz", default="scripts/vorleser/ersatz.json", help="Neuaufnahmen: Hash -> neuer Dateiname ohne .mp3 (z. B. <hash>-2)")
     ap.add_argument("--nur-ersatz", action="store_true", help="Nur die Texte aus --ersatz rendern (neuer Dateiname fehlt)")
+    ap.add_argument("--teil", default="", help="Aufteilen auf mehrere Läufe: k/n rendert nur Hashes mit hash mod n == k (eigener --report je Lauf)")
     ap.add_argument("--seed", type=int, default=0, help="Anderer Start-Seed (z. B. 1433 für eine Neuaufnahme)")
     args = ap.parse_args()
     global SEED
@@ -301,6 +302,9 @@ def main() -> int:
     def file_of(it):
         return ersatz.get(it["hash"], it["hash"])
     todo = [it for it in items if not (out / f"{file_of(it)}.mp3").exists() and (not args.nur_ersatz or it["hash"] in ersatz)]
+    if args.teil:
+        k, n = (int(x) for x in args.teil.split("/"))
+        todo = [it for it in todo if int(it["hash"], 16) % n == k]
     if args.limit > 0:
         todo = todo[: args.limit]
     print(f"gesamt={len(items)} fehlend={len(todo)} ziel={out}")

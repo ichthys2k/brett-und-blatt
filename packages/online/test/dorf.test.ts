@@ -1,4 +1,4 @@
-/** Öffentliches Dorf (Etappe D1, #1837): Instanzwahl, Codes, Fantasienamen, Schutzregeln. */
+/** Reservierte Dorf-Codes und Raumtyp „öffentliche Instanz“ (D1 #1837, seit D2 #2161 für die Stadt): Schutzregeln. */
 import { describe, expect, it } from 'vitest';
 import {
   TAVERN_REPORTER_MIN_MS,
@@ -9,54 +9,31 @@ import {
   PROTOCOL_VERSION,
   Room,
   TAVERN_CODES,
-  dorfFill,
-  dorfInstances,
-  dorfLabel,
   dorfNumber,
   isDorfCode,
+  isMutschelbachCode,
+  isReservedRoomCode,
   isTavernCode,
-  pickDorf,
   type ClientMessage,
   type RoomDeps,
   type RoomMessage,
   type ServerMessage,
 } from '../src';
 
-describe('Dorf-Instanzen', () => {
+describe('Dorf-Codes (nur noch reserviert, D2 #2161)', () => {
   it('reservierte Codes: vier gleiche Emojis, getrennt von den Tavernen, Nummern ab 1', () => {
     expect(DORF_CODES).toHaveLength(DORF_COUNT);
     expect(new Set(DORF_CODES).size).toBe(DORF_COUNT);
     for (const code of DORF_CODES) {
       expect(isDorfCode(code)).toBe(true);
       expect(isTavernCode(code)).toBe(false);
+      expect(isMutschelbachCode(code)).toBe(false);
+      expect(isReservedRoomCode(code)).toBe(true);
     }
     for (const code of TAVERN_CODES) expect(isDorfCode(code)).toBe(false);
     expect(dorfNumber(DORF_CODES[0]!)).toBe(1);
     expect(dorfNumber(DORF_CODES[DORF_COUNT - 1]!)).toBe(DORF_COUNT);
     expect(dorfNumber('🦊🍎🚀🎈')).toBeNull();
-  });
-
-  it('Instanzwahl: leer → Dorf 1, voll → Dorf 2, Lücken zuerst, alles voll → null', () => {
-    expect(pickDorf([])).toBe(1);
-    expect(pickDorf([0, 0])).toBe(1);
-    expect(pickDorf([5])).toBe(1);
-    expect(pickDorf([DORF_CAPACITY - 1])).toBe(1);
-    expect(pickDorf([DORF_CAPACITY])).toBe(2);
-    expect(pickDorf([DORF_CAPACITY, 3])).toBe(2);
-    // Lücke: Dorf 1 voll, Dorf 2 leer geworden, Dorf 3 voll
-    expect(pickDorf([DORF_CAPACITY, 0, DORF_CAPACITY])).toBe(2);
-    expect(pickDorf([DORF_CAPACITY, DORF_CAPACITY, 7])).toBe(3);
-    expect(pickDorf(Array(DORF_COUNT).fill(DORF_CAPACITY))).toBeNull();
-    expect(pickDorf([10, 10], 10)).toBe(3);
-  });
-
-  it('Füllstand als Text und Liste', () => {
-    expect(dorfLabel(2)).toBe('Dorf 2');
-    expect(dorfFill({ number: 1, count: 12, capacity: DORF_CAPACITY })).toBe('Dorf 1 · 12/32');
-    const all = dorfInstances([12, 32]);
-    expect(all).toHaveLength(DORF_COUNT);
-    expect(all[0]).toMatchObject({ number: 1, count: 12, capacity: DORF_CAPACITY, code: DORF_CODES[0] });
-    expect(all[2]!.count).toBe(0);
   });
 
   it('der Richtwert liegt unter der Welt-Obergrenze', () => {

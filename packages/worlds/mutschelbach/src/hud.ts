@@ -1,0 +1,33 @@
+import type { HudSpec } from '@brett-und-blatt/hud/light';
+
+/*
+ * HUD von Mutschelbach als Daten (Lobby-Umbau #2161, nach dem Muster des Dorfs, HUD-Vorhaben #1964): ein Treffpunkt ohne Beutel,
+ * Leiste und Bauen. Weltmenü oben links (mit Schnellreise zu den Stadtteilen), Leuteband oben rechts, Ortsanzeige, Minikarte mit
+ * Vierteln, Tischen und Portalen, Ereignisband, Sagen-und-Gesten-Rad. Touch: Stick, Wischen zum Umsehen und zwei Daumenknöpfe
+ * (Rennen, Benutzen). Controller wie in allen Welten (#1964): LT Benutzen, RT Haupthandlung, L3 Rennen, Select Karte, Steuerkreuz runter Sagen und Gesten (das Steuerkreuz bewegt hier nicht).
+ */
+export const MUTSCHEL_HUD: HudSpec = {
+  world: 'mutschelbach',
+  items: [],
+  categories: [],
+  containers: [],
+  hotbars: [],
+  actions: [
+    { id: 'sprint', label: 'Rennen', verb: 'Rennen', icon: { kind: 'glyph', name: 'vorspulen' }, group: 'use', worldInput: 'sprint' },
+    // Benutzen: Tisch, Portal oder Ort in der Nähe (steht im Ereignisband und im Panel).
+    { id: 'benutzen', label: 'Benutzen', verb: 'Benutzen', icon: { kind: 'glyph', name: 'hand' }, group: 'use', prompt: true },
+    { id: 'radial', label: 'Sagen und Gesten', verb: 'Sagen', icon: { kind: 'glyph', name: 'winken' }, group: 'social' },
+    { id: 'map', label: 'Karte', verb: 'Karte', icon: { kind: 'glyph', name: 'landkarte' }, group: 'view' },
+    { id: 'menu', label: 'Weltmenü', verb: 'Menü', icon: { kind: 'glyph', name: 'menue' }, group: 'menu' },
+  ],
+  bindings: [
+    { action: 'benutzen', device: 'keyboard', input: 'key:KeyE' },
+    { action: 'sprint', device: 'keyboard', input: 'key:ShiftLeft' },
+    { action: 'sprint', device: 'gamepad', input: 'pad:l3' },
+  ],
+  modes: [{ id: 'laufen', label: 'Laufen', touchActions: ['sprint', 'benutzen'], pointer: 'free', crosshair: 'none', dpad: 'hud' }],
+  widgets: ['feed', 'minimap', 'touchMove', 'touchLook', 'touchActions', 'menuButton', 'world', 'radialButton', 'keyLegend', 'people'],
+  menu: { sections: ['back', 'view', 'touch', 'layout', 'room', 'world'] },
+  transfer: [],
+  allowDrop: false,
+};

@@ -11,8 +11,20 @@ import { minimapProject, minimapSpeech, minimapUnproject, type MinimapBounds, ty
  * (`MinimapWindow`) meldet Antippen den Weltpunkt (`onPick`, z. B. „Befehl am Ziel“). Die Karte liest keinen Weltzustand.
  */
 
+/** Eingefärbtes Gebiet unter den Punkten (z. B. ein Stadtviertel); Farbe nie als einziges Merkmal: der Name steht im Vorleser-Text. */
+export interface MinimapArea {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+  color: string;
+  name?: string;
+}
+
 export interface MinimapProps {
   points: readonly MinimapPoint[];
+  /** Gebiete, die vor den Punkten gezeichnet werden (flach, halbdurchsichtig). */
+  areas?: readonly MinimapArea[];
   bounds: MinimapBounds;
   /** Namen der Arten für den Vorleser-Text (z. B. `{ item: 'Mutscheln', goal: 'Korb' }`). */
   names?: Partial<Record<MinimapKind, string>>;
@@ -36,7 +48,7 @@ const STYLE: Readonly<Record<MinimapKind, { color: string; r: number }>> = {
 /** Zeichenreihenfolge: Sammelstücke unten, du oben. */
 const ORDER: readonly MinimapKind[] = ['item', 'goal', 'target', 'unit', 'selected', 'player', 'self'];
 
-function draw(canvas: HTMLCanvasElement, points: readonly MinimapPoint[], bounds: MinimapBounds, size: number): void {
+function draw(canvas: HTMLCanvasElement, points: readonly MinimapPoint[], bounds: MinimapBounds, size: number, areas: readonly MinimapArea[] = []): void {
   const dpr = Math.min(2, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
   const px = Math.max(1, Math.round(size * dpr));
   if (canvas.width !== px) canvas.width = px;
@@ -45,6 +57,14 @@ function draw(canvas: HTMLCanvasElement, points: readonly MinimapPoint[], bounds
   if (!ctx) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, size, size);
+  for (const a of areas) {
+    const p0 = minimapProject(bounds, size, a.x0, a.z0);
+    const p1 = minimapProject(bounds, size, a.x1, a.z1);
+    ctx.globalAlpha = 0.45;
+    ctx.fillStyle = a.color;
+    ctx.fillRect(Math.min(p0.x, p1.x), Math.min(p0.y, p1.y), Math.abs(p1.x - p0.x), Math.abs(p1.y - p0.y));
+    ctx.globalAlpha = 1;
+  }
   const k = Math.max(1, size / 120);
   for (const kind of ORDER) {
     const { color, r: r0 } = STYLE[kind];
@@ -95,14 +115,14 @@ function draw(canvas: HTMLCanvasElement, points: readonly MinimapPoint[], bounds
   }
 }
 
-export function Minimap({ points, bounds, names, onExpand, onPick, size }: MinimapProps) {
+export function Minimap({ points, areas, bounds, names, onExpand, onPick, size }: MinimapProps) {
   const hud = useHud();
   const zone = hud.rects.minimap;
   const edge = Math.max(44, Math.round(size ?? Math.min(zone?.width ?? 160, zone?.height ?? 160)));
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (ref.current) draw(ref.current, points, bounds, edge);
-  }, [points, bounds, edge]);
+    if (ref.current) draw(ref.current, points, bounds, edge, areas);
+  }, [points, areas, bounds, edge]);
   const speech = minimapSpeech(points, names);
   const pick = (event: ReactPointerEvent<HTMLElement>) => {
     if (!onPick) return;

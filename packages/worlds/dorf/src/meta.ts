@@ -8,7 +8,7 @@ export const meta: WorldInfo = {
   id: 'dorf',
   name: 'Dorf Mutschelland',
   description:
-    'Das Dorf als gemeinsame Lobby: Marktplatz mit Brunnen, Rathaus, Taverne, Spielviertel Brettgasse und Abenteuerplatz, eine Stadtmauer mit drei Toren und davor Felder, Wald, Fluss und Windmühle. Bis zu 64 Leute laufen, plaudern und treffen sich.',
+    'Das Dorf als gemeinsame Lobby: Marktplatz mit Brunnen, Rathaus, Taverne, Spielviertel Brettgasse und Abenteuerplatz, eine Stadtmauer mit drei Toren und davor Felder, Wald, Fluss und Windmühle. Bis zu 64 Leute laufen, plaudern und treffen sich. Experiment: Die Hauptlobby ist jetzt Mutschelbach, das Dorf bleibt als unfertiger Versuch erreichbar.',
   genre: 'adventure',
   players: { min: 1, max: 64 },
   cameras: ['third', 'first', 'vrDiorama'],
@@ -24,6 +24,7 @@ export const meta: WorldInfo = {
     'Mit dem Raumcode kommen Freunde in dasselbe Dorf; bis zu 64 Leute sehen sich gegenseitig laufen und winken.',
   ],
   draft: false,
+  experiment: true,
   requiresServerSaveFeature: false,
   hud: true,
 };

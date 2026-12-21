@@ -1,0 +1,83 @@
+/** Zuschauen am Tisch in Mutschelbach: Grenze der Tisch-Bildschirme und Eintrag laufender Tischrunden im Verzeichnis. */
+import { gameModule as ticTacToe } from '@brett-und-blatt/game-tic-tac-toe';
+import { describe, expect, it } from 'vitest';
+import { MAX_DISPLAYS, MAX_TABLE_DISPLAYS, PROTOCOL_VERSION, Room, type ClientMessage, type RoomDeps, type ServerMessage } from '../src';
+
+function setup(kind: 'table' | 'plain' | 'private') {
+  const inbox = new Map<string, ServerMessage[]>();
+  const deps: RoomDeps = {
+    now: () => 1_000_000,
+    findGame: (id) => (id === 'tic-tac-toe' ? (ticTacToe as never) : undefined),
+    botRunner: { run: async () => null } as unknown as RoomDeps['botRunner'],
+    randomSeed: () => 'SEED',
+    send: (c, m) => inbox.set(c, [...(inbox.get(c) ?? []), JSON.parse(JSON.stringify(m)) as ServerMessage]),
+    close: () => undefined,
+  };
+  const room = new Room('TISCH', deps, kind !== 'private');
+  if (kind === 'table') room.makeTable();
+  const client = (id: string) => {
+    room.connect(id);
+    const send = (m: ClientMessage | Record<string, unknown>) => room.receive(id, JSON.stringify(m));
+    return {
+      send,
+      hello: () => send({ type: 'hello', protocol: PROTOCOL_VERSION, token: `token-${id}-0123456789abcdef`, name: `Name ${id}`, avatar: '🦊' }),
+      display: () => send({ type: 'display', protocol: PROTOCOL_VERSION }),
+      errors: () => (inbox.get(id) ?? []).filter((m) => m.type === 'error') as Array<{ code: string }>,
+      last: (type: string) => [...(inbox.get(id) ?? [])].reverse().find((m) => m.type === type),
+    };
+  };
+  const play = () => {
+    const a = client('a');
+    const b = client('b');
+    a.hello();
+    b.hello();
+    a.send({ type: 'setGame', gameId: 'tic-tac-toe' });
+    a.send({ type: 'takeSeat', index: 0 });
+    b.send({ type: 'takeSeat', index: 1 });
+    a.send({ type: 'start' });
+    return { a, b };
+  };
+  return { room, client, play };
+}
+
+describe('Zuschauen am Tisch', () => {
+  it('öffentliche Tischrunden lassen 8 Tisch-Bildschirme zu, andere Räume nur 3', () => {
+    expect(MAX_TABLE_DISPLAYS).toBe(8);
+    expect(MAX_DISPLAYS).toBe(3);
+    for (const [kind, limit] of [['table', 8], ['plain', 3], ['private', 3]] as const) {
+      const env = setup(kind);
+      env.play();
+      const screens = Array.from({ length: limit + 1 }, (_, i) => env.client(`tv${i}`));
+      for (const s of screens) s.display();
+      expect(screens.slice(0, limit).every((s) => s.errors().length === 0), kind).toBe(true);
+      expect(screens[limit]!.errors().map((e) => e.code), kind).toEqual(['roomFull']);
+    }
+  });
+
+  it('eine laufende öffentliche Tischrunde steht als „läuft“ im Verzeichnis, auch mit fester Spielerzahl', () => {
+    const env = setup('table');
+    expect(env.room.publicListing()).toBeNull();
+    env.play();
+    expect(env.room.publicListing()).toMatchObject({ gameId: 'tic-tac-toe', running: true, filledSeats: 2, totalSeats: 2 });
+  });
+
+  it('eine gewöhnliche oder private Runde mit fester Spielerzahl bleibt unsichtbar', () => {
+    const plain = setup('plain');
+    plain.play();
+    expect(plain.room.publicListing()).toBeNull();
+    const priv = setup('private');
+    priv.play();
+    expect(priv.room.publicListing()).toBeNull();
+  });
+
+  it('der Tisch-Bildschirm sieht die Sicht der Zuschauer', () => {
+    const env = setup('table');
+    const { a } = env.play();
+    const tv = env.client('tv');
+    tv.display();
+    const game = tv.last('game') as { yourSeat: number | null; legalMoves: unknown[] };
+    expect(game.yourSeat).toBeNull();
+    expect(game.legalMoves).toEqual([]);
+    void a;
+  });
+});

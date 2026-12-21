@@ -413,8 +413,8 @@ export function PrivacyText() {
         Raumleitung Sprache erlauben, sobald diese Funktion freigeschaltet ist; bis dahin gibt es sie nicht. Du hörst dann nur Figuren in deiner Nähe (etwa 8
         Blöcke, höchstens 8 Stimmen), und das Mikrofon sendet nur, solange du die Sprechtaste gedrückt hältst. Über dem Kopf der Sprechenden erscheint ein
         Lautsprecher-Zeichen. Die Stimme läuft direkt zwischen den Geräten, wird nirgends aufgezeichnet oder gespeichert und der Spieleserver speichert nichts
-        davon. In der Personenkarte kannst du jede Person für dich stumm schalten oder melden (gemeldete Personen sind stumm). In öffentlichen Welten, im Dorf
-        und in der Taverne gibt es keine Sprache. Weil wir das Alter nicht prüfen können, ist Sprache auf einem Gerät erst eingeschaltet, wenn Eltern oder die
+        davon. In der Personenkarte kannst du jede Person für dich stumm schalten oder melden (gemeldete Personen sind stumm). In öffentlichen Welten (auch in der
+        Stadt Mutschelbach) und in der Taverne gibt es keine Sprache. Weil wir das Alter nicht prüfen können, ist Sprache auf einem Gerät erst eingeschaltet, wenn Eltern oder die
         Lehrkraft das unter „Pass, Geräte &amp; Sicherheit“ ausdrücklich erlauben (Standard: aus).
       </p>
 

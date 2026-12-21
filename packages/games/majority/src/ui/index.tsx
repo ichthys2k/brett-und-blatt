@@ -1,4 +1,4 @@
-import { type BoardProps, type GameUi, LearnPicker, math, RoundFrame } from '@brett-und-blatt/ui';
+import { type BoardProps, type GameUi, LearnPicker, math, optionOfPart, questionSpeechParts, RoundFrame, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import { frequencyCsv, frequencyTable, MAJORITY_LEARN_MIN, type MajorityMove, type MajorityQuestion, type MajorityState } from '../rules';
 import './styles.css';
@@ -158,6 +158,9 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
   const canAnswer = view.phase === 'answer' && me !== null && !view.answered[me] && legalMoves.length > 0;
   const [showData, setShowData] = useState(false);
   useEffect(() => setShowData(false), [view.round]);
+  // Vorlesen (#1508): Frage und Antworten als Folge; es gibt keine richtige Antwort, die Auflösung bleibt still.
+  const speech = useSpokenParts(questionSpeechParts(question.text, question.options), `q:${view.round}`);
+  const speakingOption = optionOfPart(speech.part);
   return (
     <RoundFrame
       view={view}
@@ -185,11 +188,14 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
         </>
       }
     >
-      <p className="maj-question">{math(question.text)}</p>
+      <p className="maj-question bub-speaking-target" data-speaking={speech.part === 0 || undefined}>
+        {math(question.text)}
+      </p>
+      <SpeakButton speak={speech.speak} label="Frage und Antworten vorlesen" />
       {view.phase === 'answer' && canAnswer && (
         <div className="maj-options" role="group" aria-label="Antworten">
           {question.options.map((option, i) => (
-            <button key={option} type="button" className="maj-option" onClick={() => onMove({ type: 'answer', answer: i })}>
+            <button key={option} type="button" className="maj-option bub-speaking-target" data-speaking={speakingOption === i || undefined} onClick={() => onMove({ type: 'answer', answer: i })}>
               {math(option)}
             </button>
           ))}

@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./meta": "./src/meta.ts",
     "./karte": "./src/karte.ts",
+    "./tische": "./src/tische.ts",
     "./hud": "./src/hud.ts",
     "./ui": "./src/ui/index.tsx"
   },

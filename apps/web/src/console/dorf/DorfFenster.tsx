@@ -1,4 +1,4 @@
-import { dorfFill, dorfNumber } from '@brett-und-blatt/online';
+import { dorfNumber, mutschelbachFill, mutschelbachNumber } from '@brett-und-blatt/online';
 import type { RoomMessage } from '@brett-und-blatt/online';
 import type { PeopleBandAction, WorldMenuItem } from '@brett-und-blatt/hud';
 import { KnsButton, KnsDialog } from '@brett-und-blatt/ui';
@@ -32,10 +32,16 @@ export interface DorfFensterDaten {
   onSit?: (game: string) => void;
 }
 
-/** Füllstand „Dorf 1 · 12/32“ für die Ortsanzeige; ohne öffentlichen Raum leer. */
+/**
+ * Füllstand „Mutschelbach 1 · 12/32“ für die Ortsanzeige; ohne öffentlichen Raum leer. Seit D2 (#2161) gibt es keine
+ * öffentlichen Dorf-Instanzen mehr: In einer alten Dorf-Instanz (noch laufende Räume) steht nur die Zahl.
+ */
 export function dorfFuellstand(room: RoomMessage | null, capacity: number): string | null {
   if (!room) return null;
-  return dorfFill({ number: dorfNumber(room.code) ?? 1, count: room.members.filter((m) => m.connected).length, capacity });
+  const count = room.members.filter((m) => m.connected).length;
+  const stadt = mutschelbachNumber(room.code);
+  if (stadt !== null) return mutschelbachFill({ number: stadt, count, capacity });
+  return `${dorfNumber(room.code) !== null ? 'Dorf' : 'Raum'} · ${count}/${capacity}`;
 }
 
 /** Einträge fürs Weltmenü (Abschnitt „Diese Welt“): Füllstand, Schwarzes Brett, Heute im Dorf, Schutzblase. */
@@ -47,7 +53,7 @@ export function useDorfMenu(daten: DorfFensterDaten, open: (art: DorfFensterArt)
   return useMemo(() => {
     const brettLabel = board.length > 0 ? `Schwarzes Brett (${board.length} offen)` : 'Schwarzes Brett';
     const items: WorldMenuItem[] = [
-      ...(fill ? [{ id: 'dorf-fuellstand', label: 'Dorf', value: fill, attrs: { 'data-testid': 'dorf-fuellstand' } }] : []),
+      ...(fill ? [{ id: 'dorf-fuellstand', label: room && mutschelbachNumber(room.code) !== null ? 'Stadt' : 'Dorf', value: fill, attrs: { 'data-testid': 'dorf-fuellstand' } }] : []),
       ...(hasBoard ? [{ id: 'dorf-brett', label: brettLabel, hint: 'Offene Runden und wer heute an welchem Tisch sitzt', onSelect: () => open('brett'), attrs: { 'data-testid': 'dorf-brett' } }] : []),
       ...(heute.length > 0 ? [{ id: 'dorf-heute', label: 'Heute im Dorf', hint: 'Tagesauftrag, neue Spiele, Tische und Portale', onSelect: () => open('heute'), attrs: { 'data-testid': 'dorf-heute' } }] : []),
       ...(room ? [{ id: 'dorf-schutzblase', label: 'Schutzblase', hint: 'Fremde in deiner Nähe werden durchsichtig.', checked: bubble, onToggle: (on: boolean) => setBubblePref(on), attrs: { 'data-testid': 'dorf-schutzblase' } }] : []),

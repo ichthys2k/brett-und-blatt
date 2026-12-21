@@ -1,0 +1,71 @@
+/**
+ * Öffentliche Instanzen der Stadt (Paket D2, #2161): Mutschelbach ist die öffentliche Hauptlobby. Wie zuvor das Dorf
+ * (`dorf.ts`) und die Taverne (`tavern.ts`) gibt es feste, reservierte Raumcodes („Mutschelbach 1“ … „Mutschelbach 7“);
+ * wer eintritt, bekommt die erste Instanz mit freiem Platz. Fremde sehen die gewählten Namen, es gibt keine Sprache,
+ * nur Melden und Ausblenden. Der Raum ist serverseitig derselbe Raumtyp wie das frühere öffentliche Dorf
+ * (`Room.makeDorf`, `RoomMessage.dorf`): öffentlicher Welt-Raum mit 64 Plätzen, `voiceOff: 'public'`, `Room.moderated()`.
+ * Die Dorf-Codes bleiben reserviert (`isDorfCode`), damit alte Räume nicht kollidieren; das Dorf selbst ist nur noch
+ * ein Experiment mit privaten Räumen.
+ */
+import { ROOM_EMOJIS } from './codes';
+import { DORF_CAPACITY, isDorfCode } from './dorf';
+import { isTavernCode } from './tavern';
+
+/**
+ * Schalter für den öffentlichen Einstieg: Mit `false` startet die Stadt immer allein und bietet nur „Raum öffnen“ an
+ * (Notbremse, falls die Schutzfunktionen der Bühne nicht rechtzeitig fertig sind). Standard: an.
+ */
+export const MUTSCHELBACH_PUBLIC = true;
+
+/** Höchstzahl je Instanz (gleich dem früheren Dorf). */
+export const MUTSCHELBACH_CAPACITY = DORF_CAPACITY;
+/** So viele öffentliche Instanzen gibt es höchstens. */
+export const MUTSCHELBACH_COUNT = 7;
+
+/**
+ * Reservierte Raumcodes: je zwei Paare gleicher Emojis („🐶🐶🍎🍎“ = Mutschelbach 1). Tavernen und Dorf nutzen vier
+ * gleiche Emojis, die Muster überschneiden sich also nie. Zufällige Raumcodes meiden sie (`isMutschelbachCode`).
+ */
+export const MUTSCHELBACH_CODES: readonly string[] = Array.from({ length: MUTSCHELBACH_COUNT }, (_, i) => ROOM_EMOJIS[i]!.repeat(2) + ROOM_EMOJIS[i + 8]!.repeat(2));
+
+export const isMutschelbachCode = (code: string): boolean => MUTSCHELBACH_CODES.includes(code);
+
+/** Code gehört zu einem öffentlichen Raum der Plattform (Taverne, altes Dorf, Stadt) und wird nicht zufällig vergeben. */
+export const isReservedRoomCode = (code: string): boolean => isTavernCode(code) || isDorfCode(code) || isMutschelbachCode(code);
+
+/** Nummer der Instanz (1 …) zu einem Code, sonst null. */
+export function mutschelbachNumber(code: string): number | null {
+  const i = MUTSCHELBACH_CODES.indexOf(code);
+  return i < 0 ? null : i + 1;
+}
+
+/** Anzeigename einer Instanz: „Mutschelbach 2“. */
+export const mutschelbachLabel = (number: number): string => `Mutschelbach ${number}`;
+
+/** Füllstand einer Instanz. */
+export interface MutschelbachInstance {
+  code: string;
+  number: number;
+  /** Wie viele gerade da sind. */
+  count: number;
+  capacity: number;
+}
+
+/** Füllstand als Text: „Mutschelbach 1 · 12/64“. */
+export const mutschelbachFill = (i: Pick<MutschelbachInstance, 'number' | 'count' | 'capacity'>): string => `${mutschelbachLabel(i.number)} · ${i.count}/${i.capacity}`;
+
+/**
+ * Wählt die Instanz zum Betreten: die erste mit freiem Platz (Lücken werden zuerst gefüllt), sonst null, wenn alle
+ * voll sind. `counts[i]` ist die Besetzung von „Mutschelbach i+1“ (0 oder fehlend = leer).
+ */
+export function pickMutschelbach(counts: readonly (number | null | undefined)[], capacity = MUTSCHELBACH_CAPACITY): number | null {
+  for (let i = 0; i < MUTSCHELBACH_COUNT; i++) {
+    if ((counts[i] ?? 0) < capacity) return i + 1;
+  }
+  return null;
+}
+
+/** Die Instanzen mit Füllstand aus den Besetzungszahlen. */
+export function mutschelbachInstances(counts: readonly (number | null | undefined)[], capacity = MUTSCHELBACH_CAPACITY): MutschelbachInstance[] {
+  return MUTSCHELBACH_CODES.map((code, i) => ({ code, number: i + 1, count: counts[i] ?? 0, capacity }));
+}
