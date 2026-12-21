@@ -1,7 +1,7 @@
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import { learnItemsOf, type LearnItem } from '@brett-und-blatt/engine';
 import { AVATARS, DORF_CAPACITY, parseRoomCode } from '@brett-und-blatt/online';
-import { KnsEmpty, KnsPage, askAlert, askText, loadLearnMappings } from '@brett-und-blatt/ui';
+import { KnsEmpty, KnsPage, askAlert, askConfirm, askText, loadLearnMappings } from '@brett-und-blatt/ui';
 import { BUILDINGS, owned, stageNow } from '@brett-und-blatt/brezelbach';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { useFeature } from '../../lib/features';
@@ -25,7 +25,9 @@ import { heraldToday } from '../../lib/heraldToday';
 import { currentSeasonEvent } from '../../lib/seasonEvent';
 import releaseDates from '../../lib/releaseDates.json';
 import { gameInfos } from '../../lib/modules';
+import { stadtOrtAuskunft } from '../../lib/stadtOrte';
 import { portalSlot, portalText, portalZiele, portalZuordnung } from '../../lib/dorfPortale';
+import { openPartyDialog } from '../PartyBar';
 import { useRoomVoice } from '../../components/RoomVoice';
 import { useWorldPeople } from './worldPeople';
 import { useWorldVoice } from '../../lib/worldVoice';
@@ -37,7 +39,8 @@ import { useWorldQuestChip } from '../../lib/questChip';
 import { useHudSounds } from '../../lib/hudSound';
 import { sound } from '../../lib/sound';
 import { storage, type Profile } from '../../lib/storage';
-import { loadWorldUi, worldInfoById, type WorldUiComponent } from '../../lib/worlds';
+import { LOBBY_WORLD_ID, isLobbyWorld, loadWorldUi, worldInfoById, type WorldUiComponent } from '../../lib/worlds';
+import { STADT_PORTALE, ankunftMerken, ankunftNehmen, stadtPortal, stadtPortale } from '../../lib/mutschelbachPortale';
 import { ConsoleFrame, WORLD_RETURN_KEY } from '../ConsoleFrame';
 import { DorfFenster, dorfFuellstand, useDorfFenster, useDorfMenu, withHiddenMembers } from '../dorf/DorfFenster';
 import { useKlassenDorf } from '../dorf/KlassenDorfFenster';
@@ -138,6 +141,13 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   // Fenster auf Abruf im Dorf (G2 #1967): Schwarzes Brett und „Heute im Dorf“.
   const dorfFenster = useDorfFenster();
   const openDorfFenster = dorfFenster.open;
+  // Ankunft in der Stadt (Refs #2161): kommt man von einem Portal zurück, erscheint die Figur dort; der Zettel wird gelesen und gelöscht.
+  const [arrival, setArrival] = useState<string | null>(null);
+  useEffect(() => {
+    if (worldId !== LOBBY_WORLD_ID) return;
+    const ort = ankunftNehmen();
+    if (ort) setArrival(ort);
+  }, [worldId]);
   const [WorldUi, setWorldUi] = useState<WorldUiComponent | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [roomBusy, setRoomBusy] = useState(false);
@@ -195,7 +205,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   const toggleHidden = useCallback((id: string) => setHiddenPeers((prev) => (prev.has(id) ? new Set([...prev].filter((x) => x !== id)) : new Set([...prev, id]))), []);
 
   // Dorf, Tische als Räume (D2 #1896): im öffentlichen Dorf und im Rundgang allein (mit Server) sind die Tische öffentliche Spielräume.
-  const tableRooms = worldId === 'dorf' && Boolean(GAME_SERVER) && (publicDorf || !code);
+  const lobby = isLobbyWorld(worldId);
+  const tableRooms = lobby && Boolean(GAME_SERVER) && (publicDorf || !code);
   const [openRooms, setOpenRooms] = useState<readonly OpenRoomListing[] | null>(null);
   useEffect(() => {
     if (!tableRooms) return;
@@ -244,7 +255,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   const handleOpenGame = useCallback(
     async (gameId: string, mode: 'local' | 'online' = 'local') => {
       let target: string = paths.setup(gameId);
-      if (worldId === 'dorf') countWorldEvent(worldId, 'tisch');
+      if (lobby) countWorldEvent(worldId, 'tisch');
       if (mode === 'online') {
         if (!GAME_SERVER) return;
         try {
@@ -264,14 +275,14 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       connection?.leave();
       navigate(target);
     },
-    [connection, worldId],
+    [connection, worldId, lobby],
   );
 
   /** Am Tisch Platz nehmen (D2 #1896): offene Runde dieses Spiels betreten, laufende nur zuschauen, sonst einen neuen öffentlichen Raum anlegen. */
   const handleSitAtTable = useCallback(
     async (gameId: string) => {
       if (!GAME_SERVER) return;
-      if (worldId === 'dorf') countWorldEvent(worldId, 'tisch');
+      if (lobby) countWorldEvent(worldId, 'tisch');
       let target = (openRooms && (pickOpenRoom(openRooms, gameId) ?? pickRunningRoom(openRooms, gameId))?.code) || null;
       if (!target) {
         try {
@@ -290,7 +301,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       connection?.leave();
       navigate(paths.room(target));
     },
-    [connection, openRooms, worldId],
+    [connection, openRooms, lobby],
   );
   const tableStatusFor = useCallback(
     (gameId: string) => {
@@ -304,9 +315,43 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
 
   /** Portale im Dorf (D3 #1897): Ziele wechseln täglich; der Rückweg ins Dorf bleibt gemerkt (`WORLD_RETURN_KEY`). */
   const portalGames = useMemo(() => (worldId === 'dorf' ? portalZuordnung(portalZiele(threeDGames()), portalSlot(Date.now())) : []), [worldId]);
-  const portals = useMemo(() => portalGames.map((g) => ({ id: g.id, name: g.name, symbol: g.symbol, text: portalText(g, openRooms) })), [portalGames, openRooms]);
+  const stadt = worldId === LOBBY_WORLD_ID;
+  const portals = useMemo(
+    () => (stadt ? stadtPortale(openRooms) : portalGames.map((g) => ({ id: g.id, name: g.name, symbol: g.symbol, text: portalText(g, openRooms) }))),
+    [stadt, portalGames, openRooms],
+  );
+  /** Portale der Stadt (Refs #2161): Rückweg und Ankunft merken, Raum verlassen und zum Ziel; die VR-App erst nach Rückfrage in neuem Tab. */
+  const useStadtPortal = useCallback(
+    async (portalId: string) => {
+      const ziel = stadtPortal(portalId);
+      if (!ziel) return;
+      if (ziel.extern) {
+        const ok = await askConfirm({
+          title: 'Du verlässt Brett & Blatt',
+          text: 'Die VR-App ist eine eigene Seite und öffnet in einem neuen Tab. Du brauchst eine VR-Brille. Du bleibst hier in der Stadt.',
+          action: 'VR-App öffnen',
+          cancel: 'Bleiben',
+        });
+        if (ok) window.open(ziel.href, '_blank', 'noopener,noreferrer');
+        return;
+      }
+      try {
+        sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+      } catch {
+        /* ohne Speicher kein Rückweg */
+      }
+      ankunftMerken(`portal-${ziel.id}`);
+      connection?.leave();
+      navigate(ziel.href);
+    },
+    [connection],
+  );
   const usePortal = useCallback(
     (portalId: string) => {
+      if (stadt) {
+        void useStadtPortal(portalId);
+        return;
+      }
       const target = portalGames.find((g) => g.id === portalId);
       if (!target) return;
       try {
@@ -317,20 +362,20 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       connection?.leave();
       navigate(target.href);
     },
-    [connection, portalGames],
+    [connection, portalGames, stadt, useStadtPortal],
   );
   /** Marktrufer „Heute“ (D4 #1905): Tagesauftrag, jüngste Spiele, Tische und Portale; nur lesend, einmal beim Betreten berechnet. */
   const heute = useMemo(
     () =>
-      worldId === 'dorf'
+      lobby
         ? heuteZeilen({
             herald: heraldToday(loadBrezelbach(), Date.now(), currentSeasonEvent()),
             neu: neuesteSpiele(gameInfos, releaseDates),
             tische: dorfTische().map((tisch) => `${tisch.name}${tisch.rubrik ? ` (${tisch.rubrik})` : ''}`),
-            portale: portalGames.map((g) => g.name),
+            portale: worldId === LOBBY_WORLD_ID ? STADT_PORTALE.filter((p) => p.gruppe === 'abenteuer').map((p) => p.name) : portalGames.map((g) => g.name),
           })
         : [],
-    [worldId, portalGames],
+    [lobby, worldId, portalGames],
   );
   const weltOrte = useWeltOrte(worldId === 'kloetzchenland');
   const placeInfo = useCallback((placeId: string) => ortAuskunft(placeId, heute, klassendorf ? { leitung: tools.tools } : null), [heute, klassendorf, tools.tools]);
@@ -358,6 +403,29 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       }
     },
     [connection, openDorfFenster, tools.tools],
+  );
+  /** Orte der Stadt (Refs #2161, Grundstufe): Rathaus, Turniertafel, Schwarzes Brett, Spiegel, Laden. Später öffnen Fenster statt Seitenwechsel. */
+  const stadtOrtInfo = useCallback((placeId: string) => stadtOrtAuskunft(placeId, heute), [heute]);
+  const stadtOrtAktion = useCallback(
+    (placeId: string, actionId: string) => {
+      const gehe = (ziel: string) => {
+        try {
+          sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
+        } catch {
+          /* ohne Speicher kein Rückweg */
+        }
+        connection?.leave();
+        navigate(ziel);
+      };
+      if (actionId === 'party') openPartyDialog();
+      else if (actionId === 'questbuch') gehe(paths.quests);
+      else if (actionId === 'turniere') gehe(paths.tournaments);
+      else if (actionId === 'runden') gehe(paths.online);
+      else if (actionId === 'spiegel') setFigureDialog({ start: 'haare', shop: false });
+      else if (actionId.startsWith('laden:')) setFigureDialog({ start: actionId.slice('laden:'.length), shop: true });
+      else if (actionId === 'heute' && placeId === 'brett') openDorfFenster('heute');
+    },
+    [connection, openDorfFenster],
   );
   const board = useMemo(() => (tableRooms && openRooms ? boardEntries(openRooms) : []), [openRooms, tableRooms]);
   const boardTables = useMemo(
@@ -589,6 +657,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         {...(tableRooms ? { tableStatus: tableStatusFor, onSitAtTable: sitAtTable } : {})}
         {...(portals.length > 0 ? { portals, onUsePortal: usePortal } : {})}
         {...(worldId === 'dorf' ? { placeInfo, onPlaceAction: placeAction, overlayOpen: dorfFenster.art !== null || klassenDorf.window !== null } : {})}
+        {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, overlayOpen: dorfFenster.art !== null || figureDialog !== null } : {})}
         {...(worldId === 'kloetzchenland' ? { placeInfo: weltOrte.auskunft, onPlaceAction: weltOrte.aktion, truhe: weltOrte.zustand, overlayOpen: weltOrte.fenster !== null, ortTafel: weltOrte.tafel, onVrPresentingChange: weltOrte.setVr } : {})}
         reaction={reaction}
         {...(tradeOn ? { tradeOn: true } : {})}

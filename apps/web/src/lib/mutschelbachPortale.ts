@@ -1,0 +1,88 @@
+import type { OpenRoomListing } from '@brett-und-blatt/online';
+import { VR_APP_URL, RUMPELPFAD_ID } from './dreiD';
+import { paths } from './router';
+import { portalSpielende } from './dorfPortale';
+
+/*
+ * Portale der Stadt Mutschelbach (Hauptlobby, Refs #2161), reine Logik ohne Oberfläche. Die Kennungen sind der feste
+ * Vertrag mit der Bühne (`packages/worlds/mutschelbach`): sie benennt ihre Portale damit, die Web-App liefert Name,
+ * Zeichen, Ziel und Schildtext. Gruppen sind die Stadtviertel: Abenteuerviertel (3D-Spiele), Forschungslabor
+ * (Experimente) und Lernen.
+ */
+
+export type StadtPortalGruppe = 'abenteuer' | 'labor' | 'lernen';
+
+export interface StadtPortal {
+  id: string;
+  name: string;
+  symbol: string;
+  /** Ziel: eine Seite dieser App (`#/…`) oder, bei `extern`, eine fremde Adresse. */
+  href: string;
+  gruppe: StadtPortalGruppe;
+  /** Die Kennung in der Liste offener Runden (`hub`), falls das Ziel Online-Runden hat. */
+  hub?: string;
+  /** Kurze Art des Ziels fürs Schild. */
+  art: string;
+  /** Unfertige Welt: das Schild sagt es. */
+  experiment?: boolean;
+  /** Fremde Seite in neuem Tab (nur die VR-App). */
+  extern?: boolean;
+}
+
+/**
+ * Jugendschutz (`docs/jugendschutz.md`): Alle Ziele der Stadt sind geprüft; die VR-App ist die einzige fremde Seite
+ * und öffnet erst nach Rückfrage in einem neuen Tab.
+ */
+export const STADT_PORTALE: readonly StadtPortal[] = [
+  { id: 'kloetzchenland', name: 'Klötzchenland', symbol: '⊞', href: paths.world('kloetzchenland'), gruppe: 'abenteuer', hub: 'kloetzchenland', art: 'Bauen und Entdecken im Nether-Tor' },
+  { id: 'schneeball', name: 'Schneeballwiese', symbol: '✧', href: paths.schneeball, gruppe: 'abenteuer', art: '3D-Wurfspiel' },
+  { id: 'minigolf', name: 'Minigolf', symbol: '◍', href: paths.minigolf, gruppe: 'abenteuer', art: '3D-Minigolf' },
+  { id: RUMPELPFAD_ID, name: 'Rumpelpfad', symbol: '≋', href: paths.obstacleRace, gruppe: 'abenteuer', hub: RUMPELPFAD_ID, art: '3D-Hindernisrennen' },
+  { id: 'sammelfieber', name: 'Sammelfieber', symbol: '◈', href: paths.world('sammelfieber'), gruppe: 'abenteuer', hub: 'sammelfieber', art: 'Sammelspiel in Echtzeit' },
+  { id: 'gipfelhuepfer', name: 'Gipfelhüpfer', symbol: '▲', href: paths.world('gipfelhuepfer'), gruppe: 'abenteuer', hub: 'gipfelhuepfer', art: 'Hüpfspiel' },
+  { id: 'brezelbach-3d', name: 'Mutschelland 3D', symbol: '⌂', href: paths.world('brezelbach-3d'), gruppe: 'labor', hub: 'brezelbach-3d', art: 'Aufbauspiel', experiment: true },
+  { id: 'dorf', name: 'Dorf Mutschelland', symbol: '◈', href: paths.dorf, gruppe: 'labor', hub: 'dorf', art: 'Das alte Dorf als Treffpunkt', experiment: true },
+  { id: 'spielwiese', name: 'Spielwiese', symbol: '✿', href: paths.playground, gruppe: 'labor', art: '3D-Spielwiese', experiment: true },
+  { id: 'bewegungslabor', name: 'Bewegungslabor', symbol: '◇', href: paths.movementLab, gruppe: 'labor', art: '3D-Parcours', experiment: true },
+  { id: 'vr-app', name: 'VR-App', symbol: '◎', href: VR_APP_URL, gruppe: 'labor', art: 'App für die VR-Brille', experiment: true, extern: true },
+  { id: 'bibliothek', name: 'Bibliothek', symbol: '☰', href: paths.library, gruppe: 'lernen', art: 'Alle Spiele und Lernstoffe' },
+];
+
+export function stadtPortal(id: string): StadtPortal | undefined {
+  return STADT_PORTALE.find((p) => p.id === id);
+}
+
+/** Schildtext: Art des Ziels, Hinweis zu Experimenten und der VR-App, sonst Leute in offenen Runden. */
+export function stadtPortalText(portal: StadtPortal, rooms: readonly OpenRoomListing[] | null): string {
+  if (portal.extern) return `${portal.art}. Öffnet die VR-App. Du brauchst eine VR-Brille.`;
+  const n = portal.hub ? portalSpielende(rooms, portal.hub) : null;
+  const leute = n === null || n === 0 ? '' : ` · ${n === 1 ? 'eine Person' : `${n} Personen`} in offenen Runden`;
+  return `${portal.experiment ? 'Experiment: unfertig, kann wackeln. ' : ''}${portal.art}${leute}`;
+}
+
+/** Die Portale in der Form, die die Bühne bekommt (`WorldUiComponentProps.portals`). */
+export function stadtPortale(rooms: readonly OpenRoomListing[] | null): readonly { id: string; name: string; symbol: string; text: string }[] {
+  return STADT_PORTALE.map((p) => ({ id: p.id, name: p.name, symbol: p.symbol, text: stadtPortalText(p, rooms) }));
+}
+
+/** Merkzettel für die Ankunft in Mutschelbach (eine Ort-id der Bühne, `portal-<kennung>` oder `tisch-…`). */
+export const STADT_ANKUNFT_KEY = 'brett-und-blatt:stadt-ankunft';
+
+export function ankunftMerken(ort: string): void {
+  try {
+    globalThis.sessionStorage?.setItem(STADT_ANKUNFT_KEY, ort);
+  } catch {
+    /* ohne Speicher keine Ankunft am Portal */
+  }
+}
+
+/** Liest die gemerkte Ankunft und löscht sie. */
+export function ankunftNehmen(): string | null {
+  try {
+    const ort = globalThis.sessionStorage?.getItem(STADT_ANKUNFT_KEY) ?? null;
+    if (ort) globalThis.sessionStorage?.removeItem(STADT_ANKUNFT_KEY);
+    return ort;
+  } catch {
+    return null;
+  }
+}

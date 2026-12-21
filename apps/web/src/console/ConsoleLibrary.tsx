@@ -8,7 +8,7 @@ import { FILTER_TABS, PLAYER_COUNTS, libraryGames, loadPlayerCount, parseFilter,
 import { mathPresetsFor } from '../lib/mathPresets';
 import { games } from '../lib/registry';
 import { paths } from '../lib/router';
-import { filterWorlds, publishedWorlds } from '../lib/worlds';
+import { filterWorlds, featuredWorlds } from '../lib/worlds';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { ConsoleFrame } from './ConsoleFrame';
 import { rootFontScale } from './useKnsLayout';
@@ -51,7 +51,7 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
 
   const list = filter === 'worlds' && !query.trim() ? [] : libraryGames({ all: games, favorites, filter, players, query });
   const showWorlds = filter === 'worlds' || filter === 'all' || filter === 'newest' || query.trim().length > 0;
-  const worldsList = showWorlds ? filterWorlds(publishedWorlds, players, query) : [];
+  const worldsList = showWorlds ? filterWorlds(featuredWorlds, players, query) : [];
   const totalCount = list.length + worldsList.length;
   const presets = filter === 'math' && !query.trim() ? mathPresetsFor(games, players) : [];
   const reset = () => {
@@ -182,11 +182,11 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
                   href={paths.threeD}
                   variant="link"
                   art="◈"
-                  title="Mutschelland 3D"
-                  meta={`${worldsList.length + 2} Spiele in 3D · online mitspielen`}
+                  title="3D-Welten"
+                  meta="Stadt, Abenteuer und Experimente · online mitspielen"
                   data-kns-id="threeD"
                   data-kns-autofocus=""
-                  aria-label="Mutschelland 3D. Alle 3D-Spiele, mit offenen Online-Runden"
+                  aria-label="3D-Welten. Stadt Mutschelbach, alle 3D-Spiele und Experimente, mit offenen Online-Runden"
                 />
               </li>
             )}
