@@ -181,6 +181,8 @@ try {
     return page;
   };
   const a = await open(ctxA, `${webBase}/#/welt/mutschelbach`, 'A');
+  // Seit dem Lobby-HUD (#2161) steht „Online-Raum“ im Weltmenü.
+  await a.locator('[data-hud-world-menu-open]').first().click();
   await a.locator('[data-action="create-room"]').click();
   // „Wer darf mitspielen?“: Privat wählen (Abbrechen-Knopf heißt dort „Privat“).
   await a.getByRole('button', { name: 'Privat', exact: true }).click({ timeout: 20_000 });

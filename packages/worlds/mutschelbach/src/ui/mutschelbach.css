@@ -1,0 +1,15 @@
+/* Bühne von Mutschelbach in der Konsole: füllt den Platz unter den Reitern, ohne eigene Kopfzeile (Lobby-HUD, #2161). */
+:root[data-shell='console'] .kns-main:has(> .mutschelbach-stage) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.mutschelbach-stage {
+  flex: 1 1 auto;
+  min-height: 260px;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}

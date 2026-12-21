@@ -27,7 +27,7 @@ export const STADTTEILE: readonly Stadtteil[] = [
   { id: 'markt', name: 'Markt', farbe: '#d9a441', x0: -12, z0: -12, x1: 12, z1: 12, ankunft: [0, 5.4] },
   { id: 'brettgasse', name: 'Brettgasse', farbe: '#c0504d', x0: -STADT_R, z0: -STADT_R, x1: 0, z1: 0, ankunft: [-17, -27.6] },
   { id: 'abenteuer', name: 'Abenteuerviertel', farbe: '#4f9d5d', x0: 0, z0: 0, x1: STADT_R, z1: STADT_R, ankunft: [33.6, 21] },
-  { id: 'gelehrte', name: 'Gelehrtenviertel', farbe: '#4f7fc4', x0: -STADT_R, z0: 0, x1: 0, z1: STADT_R, ankunft: [-33.6, 12] },
+  { id: 'gelehrte', name: 'Gelehrtenviertel', farbe: '#4f7fc4', x0: -STADT_R, z0: 0, x1: 0, z1: STADT_R, ankunft: [-27, 9] },
   { id: 'kirche', name: 'Kirchviertel', farbe: '#8d6bb5', x0: 0, z0: -STADT_R, x1: STADT_R, z1: 0, ankunft: [33, -5.5] },
 ];
 

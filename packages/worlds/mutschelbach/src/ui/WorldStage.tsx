@@ -2,9 +2,41 @@ import { DEFAULT_FIGURE, figureFromSeed, parsePlayerFigure, type FigureSpec } fr
 import { figureStyle, setFigureStyle } from '@brett-und-blatt/figur3d/light';
 import { KenneyMerged } from '@brett-und-blatt/kenney3d';
 import type { ClientMessage, RoomMessage, RtcSignal } from '@brett-und-blatt/online';
-import { AvatarRig3D, MeshHostTransport, type AvatarPoseRefState, type WorldRoomBridge } from '@brett-und-blatt/welt3d';
+import {
+  EventFeed,
+  HudActionButton,
+  HudRoot,
+  KeyLegend,
+  Minimap,
+  MinimapWindow,
+  PeopleBand,
+  TouchCluster,
+  WorldChip,
+  WorldMenu,
+  useEventFeed,
+  useHudKeys,
+  useHudPad,
+  useInputDevice,
+  type HudPlacement,
+  type PeopleBandProps,
+  type WorldMenuItem,
+  type WorldMenuSection,
+} from '@brett-und-blatt/hud';
+import { legendEntries, type ActionDef } from '@brett-und-blatt/hud/light';
+import { AvatarRig3D, MeshHostTransport, WorldInputManager, WorldTouchControls, type AvatarPoseRefState, type WorldRoomBridge } from '@brett-und-blatt/welt3d';
+import { emoteById, emoteDuration, emoteReady, emoteText, RemoteEmotes } from '@brett-und-blatt/welt3d/sozial/emotes';
+import { BUBBLE_MAX, PhraseBubbles, phraseReady, readCalmMode, writeCalmMode } from '@brett-und-blatt/welt3d/sozial/phrasen';
+import { bubbleDistance, getBubblePref, setBubblePref, subscribeBubblePref } from '@brett-und-blatt/welt3d/sozial/schutzblase';
+import { POINT_DISTANCE, PointMarks } from '@brett-und-blatt/welt3d/sozial/zeigen';
+import { phraseText } from '@brett-und-blatt/online';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
+import { MUTSCHEL_HUD } from '../hud';
+import './mutschelbach.css';
+import { KARTE_GEBIETE, KARTE_GRENZEN, KARTE_NAMEN, SCHNELLREISE, karteBauen, schnellreiseZiel } from '../schnellreise';
+import { emoteEvent, fremdeDarstellung, isValidMutschelEvent, phraseEvent, type MutschelEvent } from '../sozial';
+import { HilfeFenster, SozialMenue, SprechblasenBehaelter, SprechblasenSchicht, ZeigeMarken, type SozialAnsicht } from './Sozial';
+import { panelLage } from './panelLage';
 import { TISCH_SPIELE } from '@brett-und-blatt/world-dorf/tische';
 import { ankunftVon, naechsterOrt, ortMitId, tischSpiel, type Ort } from '../orte';
 import { stadtteilAt } from '../stadtteile';
@@ -20,7 +52,9 @@ import { meta } from '../meta';
  * Bühne von „Mutschelbach in Kenney-Optik“ (#2101, P5): eigenes, schlankes Welt-Modul ohne Voxel. Die Welt kommt als Daten aus
  * `buildWelt` und wird von zwei `KenneyMerged`-Schichten gezeichnet (Kacheln weit in großen Zellen, alles andere nah in kleinen).
  * Gehen, Rennen und Kollision rechnet `Kollision` lokal (Client-Autorität wie in den anderen Welten); Mitspieler laufen über
- * `MeshHostTransport` (WebRTC mit WebSocket-Rückfall) und werden als Kenney-Figuren gezeichnet. Keine Ereignisse, kein Speichern.
+ * `MeshHostTransport` (WebRTC mit WebSocket-Rückfall) und werden als Kenney-Figuren gezeichnet. HUD (Lobby-HUD #2161): Weltmenü mit
+ * Schnellreise, Leuteband, Minikarte, Touch-Steuerung und Controller über `WorldInputManager`; Schnellsätze, Gesten und Schutzblase wie im
+ * Dorf (`../sozial.ts`). Kein Speichern.
  */
 
 interface RoomStateLike {
@@ -63,6 +97,11 @@ export interface MutschelbachWorldViewProps {
   arrival?: string | null;
   /** Ein Fenster der Web-App liegt über der Welt: die Steuerung ruht. */
   overlayOpen?: boolean;
+  /** Leuteband (Party, Raum, Stumm/Ausblenden/Melden) aus der Web-App. */
+  people?: PeopleBandProps;
+  /** Weitere Einträge des Weltmenüs aus der Web-App (Abschnitt „Diese Welt“). */
+  menuExtra?: WorldMenuItem[];
+  onJoinRoom?: () => void;
   onCreateRoom?: () => void;
   onCopyRoom?: () => void;
   onLeaveRoom?: () => void;
@@ -90,6 +129,7 @@ function seedOf(id: string): number {
 }
 
 const WEITE = 800;
+const NIEMAND_REF: RefObject<ReadonlySet<string>> = { current: new Set<string>() };
 
 interface SceneProps {
   welt: Welt;
@@ -103,12 +143,33 @@ interface SceneProps {
   start: { x: number; z: number; yaw: number };
   useKey: RefObject<(() => void) | null>;
   onSound?: MutschelbachWorldViewProps['onSound'];
+  manager: WorldInputManager;
+  sozial: SozialLaufzeit;
+  warpRef: RefObject<((x: number, z: number, yaw?: number) => void) | null>;
+  onMap: (eigen: readonly [number, number], andere: readonly (readonly [number, number])[]) => void;
+}
+
+/** Zustand der sozialen Funktionen, den die Szene je Bild liest (Refs, kein React-Zustand). */
+interface SozialLaufzeit {
+  blase: RefObject<boolean>;
+  ruhe: RefObject<boolean>;
+  remoteEmotes: RemoteEmotes;
+  ownEmote: RefObject<{ action: string; until: number } | null>;
+  fade: (id: string) => RefObject<number>;
+  bubbles: PhraseBubbles;
+  marks: PointMarks;
+  bubbleOverlay: RefObject<HTMLDivElement | null>;
+  ownId: string | null;
+  poseOf: (id: string) => readonly [number, number, number] | null;
+  /** Eigene Lage und Blickrichtung der Figur, von der Szene je Bild gesetzt. */
+  ownPos: { current: readonly [number, number, number] };
+  ownYaw: { current: number };
 }
 
 /** Strecke zwischen zwei Schritten in Metern (Gehen); Rennen ist durch die größere Geschwindigkeit schneller im Takt. */
 const SCHRITT_STRECKE = 1.7;
 
-function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, overlayRef, start, useKey, onSound }: SceneProps) {
+function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict, overlayRef, start, useKey, onSound, manager, sozial, warpRef, onMap }: SceneProps) {
   const nearId = useRef<string | null>(null);
   const districtId = useRef('');
   const tag = Math.floor(Date.now() / 86_400_000);
@@ -121,8 +182,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   const state = useRef({ pos: [start.x, welt.relief.y(start.x, start.z), start.z] as [number, number, number], yaw: start.yaw, pitch: 0.25 });
   const pose = useRef<AvatarPoseRefState>({ pos: [start.x, welt.relief.y(start.x, start.z), start.z], vel: [0, 0, 0], yaw: start.yaw + Math.PI, grounded: true, action: null, clip: 'stehen' });
   const keys = useRef(new Set<string>());
-  const touch = useRef<{ x: number; y: number } | null>(null);
-  const padA = useRef(false);
+  const mapAt = useRef(0);
   const lastSent = useRef(0);
   const lastClip = useRef('');
 
@@ -130,7 +190,7 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     const down = (e: KeyboardEvent) => {
       if (overlayRef.current) return;
       keys.current.add(e.key.toLowerCase());
-      if (e.key.toLowerCase() === 'e' || e.key === 'Enter') useKey.current?.();
+      if (e.key === 'Enter') useKey.current?.();
     };
     const up = (e: KeyboardEvent) => keys.current.delete(e.key.toLowerCase());
     window.addEventListener('keydown', down);
@@ -143,22 +203,17 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       last = { x: e.clientX, y: e.clientY };
     };
     const pm = (e: PointerEvent) => {
-      if (!origin || !e.buttons) return;
-      if (e.pointerType === 'mouse') {
-        // Maus: Ziehen dreht und neigt die Kamera um die Figur.
-        const s = state.current;
-        if (last) {
-          s.yaw -= (e.clientX - last.x) * 0.006;
-          s.pitch = Math.max(0, Math.min(1.1, s.pitch + (e.clientY - last.y) * 0.005));
-        }
-        last = { x: e.clientX, y: e.clientY };
-        return;
+      if (!origin || !e.buttons || e.pointerType !== 'mouse') return;
+      // Maus: Ziehen dreht und neigt die Kamera um die Figur; Finger bedienen die Sticks und das Wischfeld des HUD.
+      const s = state.current;
+      if (last) {
+        s.yaw -= (e.clientX - last.x) * 0.006;
+        s.pitch = Math.max(0, Math.min(1.1, s.pitch + (e.clientY - last.y) * 0.005));
       }
-      touch.current = { x: (e.clientX - origin.x) / 60, y: (e.clientY - origin.y) / 60 };
+      last = { x: e.clientX, y: e.clientY };
     };
     const pu = () => {
       origin = null;
-      touch.current = null;
     };
     el.addEventListener('pointerdown', pd);
     el.addEventListener('pointermove', pm);
@@ -175,14 +230,17 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
   // Prüfhaken für Bildschirmfotos und Proben: setzt die Figur und die Kameradrehung.
   useEffect(() => {
     const w = window as unknown as { __mutschelWarp?: (x: number, z: number, yaw?: number) => void };
-    w.__mutschelWarp = (x, z, yaw) => {
+    const warp = (x: number, z: number, yaw?: number) => {
       state.current.pos = [x, welt.relief.y(x, z), z];
       if (yaw !== undefined) state.current.yaw = yaw;
     };
+    w.__mutschelWarp = warp;
+    warpRef.current = warp;
     return () => {
       delete w.__mutschelWarp;
+      warpRef.current = null;
     };
-  }, [welt]);
+  }, [welt, warpRef]);
 
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
@@ -191,37 +249,21 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
     if (overlayRef.current) k.clear();
     let fx = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0);
     let fz = (k.has('s') || k.has('arrowdown') ? 1 : 0) - (k.has('w') || k.has('arrowup') ? 1 : 0);
-    if (touch.current) {
-      fx += Math.max(-1, Math.min(1, touch.current.x));
-      fz += Math.max(-1, Math.min(1, touch.current.y));
-    }
-    // Controller: linker Stick geht, A benutzt (Spielen/Portal), rechter Trigger rennt.
-    let padSprint = false;
-    const pad = typeof navigator !== 'undefined' && navigator.getGamepads ? [...navigator.getGamepads()].find((g) => g?.connected) : undefined;
-    if (pad) {
-      const ax = Math.abs(pad.axes[0] ?? 0) > 0.2 ? (pad.axes[0] ?? 0) : 0;
-      const az = Math.abs(pad.axes[1] ?? 0) > 0.2 ? (pad.axes[1] ?? 0) : 0;
-      fx += ax;
-      fz += az;
-      padSprint = !!pad.buttons[7]?.pressed;
-      const a = !!pad.buttons[0]?.pressed;
-      if (a && !padA.current && !overlayRef.current) useKey.current?.();
-      padA.current = a;
-    }
-    // Umsehen: Q und E drehen die Kamera, rechter Stick dreht und neigt sie.
-    s.yaw += ((k.has('q') ? 1 : 0) - (k.has('r') ? 1 : 0)) * 1.8 * dt;
-    if (pad) {
-      const rx = Math.abs(pad.axes[2] ?? 0) > 0.2 ? (pad.axes[2] ?? 0) : 0;
-      const ry = Math.abs(pad.axes[3] ?? 0) > 0.2 ? (pad.axes[3] ?? 0) : 0;
-      s.yaw -= rx * 2.2 * dt;
-      s.pitch = Math.max(0, Math.min(1.1, s.pitch + ry * 1.2 * dt));
-    }
+    // Touch-Sticks, Wischfeld und Controller (einheitliche Belegung #1964) kommen über den Eingabeverwalter des HUD:
+    // linker Stick geht, rechter Stick dreht und neigt die Kamera, RT benutzt, L3 rennt; LT löst über das HUD „Benutzen“ aus.
+    const smp = manager.sample(dt);
+    fx += smp.input.move[0];
+    fz -= smp.input.move[1];
+    if (smp.input.primaryPressed && !overlayRef.current) useKey.current?.();
+    // Umsehen: Q und R drehen die Kamera.
+    s.yaw += ((k.has('q') ? 1 : 0) - (k.has('r') ? 1 : 0)) * 1.8 * dt + smp.input.lookDelta[0];
+    s.pitch = Math.max(0, Math.min(1.1, s.pitch - smp.input.lookDelta[1]));
     const len = Math.hypot(fx, fz);
     let clip = 'stehen';
     let vx = 0;
     let vz = 0;
     if (len > 0.05) {
-      const sprint = k.has('shift') || padSprint;
+      const sprint = k.has('shift') || smp.input.sprintHeld;
       const sp = (sprint ? 10 : 5.5) * Math.min(1, len);
       const wx = (fx * Math.cos(s.yaw) + fz * Math.sin(s.yaw)) / len;
       const wz = (-fx * Math.sin(s.yaw) + fz * Math.cos(s.yaw)) / len;
@@ -249,8 +291,12 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
       clip = sprint ? 'laufen' : 'gehen';
     }
     pose.current.pos = [s.pos[0], s.pos[1], s.pos[2]];
+    sozial.ownPos.current = pose.current.pos;
+    sozial.ownYaw.current = pose.current.yaw;
     pose.current.vel = [vx, 0, vz];
     pose.current.clip = clip;
+    const eigenEmote = sozial.ownEmote.current;
+    pose.current.action = eigenEmote && Date.now() < eigenEmote.until ? eigenEmote.action : null;
     const teil = stadtteilAt(s.pos[0], s.pos[2])?.name ?? 'Vor den Toren';
     if (teil !== districtId.current) {
       districtId.current = teil;
@@ -290,8 +336,23 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
           ref = { current: { pos: [0, 0, 0], vel: [0, 0, 0], yaw: 0, grounded: true, action: null, clip: 'stehen' } };
           poseRefs.current.set(id, ref);
         }
-        ref.current = { pos: remote.pos, vel: remote.vel, yaw: remote.yaw, grounded: remote.grounded, action: remote.action, clip: remote.clip };
+        // Schutz (Dorf-Regeln): in der Schutzblase durchsichtig, ihre Emotes entfallen; Ruhemodus nimmt Emotes aller Fremden.
+        const darstellung = fremdeDarstellung({ distance: bubbleDistance(remote.pos, s.pos), blase: sozial.blase.current === true, ruhe: sozial.ruhe.current === true, versteckt: false });
+        sozial.fade(id).current = darstellung.opacity;
+        const emote = darstellung.emotes ? sozial.remoteEmotes.actionFor(id, Date.now()) : null;
+        ref.current = { pos: remote.pos, vel: remote.vel, yaw: remote.yaw, grounded: remote.grounded, action: emote ?? remote.action, clip: remote.clip };
       }
+    }
+    // Minikarte: höchstens viermal je Sekunde neue Punkte.
+    const jetzt = performance.now();
+    if (jetzt - mapAt.current > 250) {
+      mapAt.current = jetzt;
+      const andere: [number, number][] = [];
+      for (const r of remotes) {
+        const p = poseRefs.current.get(r.id)?.current.pos;
+        if (p) andere.push([p[0], p[2]]);
+      }
+      onMap([s.pos[0], s.pos[2]], andere);
     }
   });
 
@@ -317,8 +378,10 @@ function Szene({ welt, spec, transportRef, remotes, poseRefs, onNear, onDistrict
             ref = { current: { pos: [SPAWN[0], 0, SPAWN[1]], vel: [0, 0, 0], yaw: 0, grounded: true, action: null, clip: 'stehen' } };
             poseRefs.current.set(r.id, ref);
           }
-          return <AvatarRig3D key={r.id} spec={r.spec} poseRef={ref} quality="einfach" showPet={false} outline={false} seed={seedOf(r.id)} />;
+          return <AvatarRig3D key={r.id} spec={r.spec} poseRef={ref} quality="einfach" showPet={false} outline={false} seed={seedOf(r.id)} fadeRef={sozial.fade(r.id)} />;
         })}
+        <ZeigeMarken marks={sozial.marks} />
+        <SprechblasenSchicht bubbles={sozial.bubbles} poseOf={sozial.poseOf} ownId={sozial.ownId} hiddenRef={NIEMAND_REF} calmRef={sozial.ruhe} overlayRef={sozial.bubbleOverlay} />
       </Suspense>
     </>
   );
@@ -377,7 +440,7 @@ export function panelFor(o: Ort, r: PanelRueckrufe): PanelModell {
   };
 }
 
-export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tableLive, placeInfo, onPlaceAction, arrival, overlayOpen, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied }: MutschelbachWorldViewProps) {
+export function MutschelbachWorldView({ playerFigure, roomState, connection, iceServerUrl, forceFallback, onBack, onSound, onOpenGame, portals, onUsePortal, tableStatus, onSitAtTable, tableLive, placeInfo, onPlaceAction, arrival, overlayOpen, people, menuExtra, onJoinRoom, onCreateRoom, onCopyRoom, onLeaveRoom, roomBusy, copied }: MutschelbachWorldViewProps) {
   const [near, setNear] = useState<Ort | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [vollbild, setVollbild] = useState(false);
@@ -408,10 +471,101 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
   };
   useKey.current = act;
   const welt = useMemo(() => holeSpielWelt(), []);
-  const transportRef = useRef<MeshHostTransport<unknown, unknown> | null>(null);
+  const transportRef = useRef<MeshHostTransport<MutschelEvent, unknown> | null>(null);
   const poseRefs = useRef(new Map<string, RefObject<AvatarPoseRefState>>());
   const [remotes, setRemotes] = useState<readonly Remote[]>([]);
   const you = roomState?.you ?? null;
+
+  // --- HUD: Eingabe, Ereignisband, Zonen, Fenster ---
+  const device = useInputDevice();
+  const feed = useEventFeed();
+  const { push } = feed;
+  const [forceTouch, setForceTouch] = useState(false);
+  const touchShown = forceTouch || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
+  const [placement, setPlacement] = useState<HudPlacement | null>(null);
+  const [ansicht, setAnsicht] = useState<SozialAnsicht>(null);
+  const [karteOffen, setKarteOffen] = useState(false);
+  const [hilfeOffen, setHilfeOffen] = useState(false);
+  const [menuOffen, setMenuOffen] = useState(false);
+  const fensterOffen = ansicht !== null || karteOffen || hilfeOffen || menuOffen;
+  const manager = useMemo(() => new WorldInputManager({ padLayout: { hud: true, dpad: 'hud' }, padContext: () => nearIdRef.current !== null }), []);
+  const nearIdRef = useRef<string | null>(null);
+  nearIdRef.current = near?.id ?? null;
+  useEffect(() => {
+    manager.setSuspended(Boolean(overlayOpen) || fensterOffen);
+  }, [manager, overlayOpen, fensterOffen]);
+  const warpRef = useRef<((x: number, z: number, yaw?: number) => void) | null>(null);
+  const [karte, setKarte] = useState(() => karteBauen([SPAWN[0], SPAWN[1]], []));
+  const onMap = useCallback((eigen: readonly [number, number], andere: readonly (readonly [number, number])[]) => setKarte(karteBauen(eigen, andere)), []);
+
+  // --- Soziales und Schutz ---
+  const blasePref = useSyncExternalStore(subscribeBubblePref, getBubblePref, () => true);
+  const blaseRef = useRef(blasePref);
+  blaseRef.current = blasePref;
+  const [ruhe, setRuheState] = useState(() => readCalmMode(typeof localStorage === 'undefined' ? null : localStorage));
+  const ruheRef = useRef(ruhe);
+  ruheRef.current = ruhe;
+  const setRuhe = (on: boolean) => {
+    setRuheState(on);
+    writeCalmMode(typeof localStorage === 'undefined' ? null : localStorage, on);
+  };
+  const remoteEmotes = useMemo(() => new RemoteEmotes(), []);
+  const ownEmote = useRef<{ action: string; until: number } | null>(null);
+  const bubbles = useMemo(() => new PhraseBubbles(), []);
+  const marks = useMemo(() => new PointMarks(), []);
+  const bubbleOverlay = useRef<HTMLDivElement>(null);
+  const lastEmoteAt = useRef<number | null>(null);
+  const lastPhraseAt = useRef<number | null>(null);
+  const namesRef = useRef(new Map<string, string>());
+  const fades = useRef(new Map<string, RefObject<number>>());
+  const fade = useCallback((id: string): RefObject<number> => {
+    let ref = fades.current.get(id);
+    if (!ref) {
+      ref = { current: 1 };
+      fades.current.set(id, ref);
+    }
+    return ref;
+  }, []);
+  const ownId = you ?? 'ich';
+  const ownPos = useRef<readonly [number, number, number]>([SPAWN[0], 0, SPAWN[1]]);
+  const ownYaw = useRef(0);
+  const poseOf = useCallback(
+    (id: string): readonly [number, number, number] | null => (id === ownId ? ownPos.current : poseRefs.current.get(id)?.current.pos ?? null),
+    [ownId],
+  );
+
+  const sendEmote = useCallback(
+    (id: string) => {
+      const def = emoteById(id);
+      const now = Date.now();
+      if (!def || def.needsPet || !emoteReady(lastEmoteAt.current, now)) return;
+      lastEmoteAt.current = now;
+      ownEmote.current = { action: def.action, until: now + emoteDuration(def) };
+      if (you) transportRef.current?.sendEvent(emoteEvent(id, you));
+      const text = emoteText('Du', id);
+      if (text) push(text, 'info');
+      if (def.marker) {
+        const p = ownPos.current;
+        const yaw = ownYaw.current;
+        const x = p[0] + Math.sin(yaw) * POINT_DISTANCE;
+        const z = p[2] + Math.cos(yaw) * POINT_DISTANCE;
+        marks.add({ memberId: ownId, x, y: welt.relief.y(x, z), z, at: now });
+      }
+    },
+    [marks, ownId, push, welt, you],
+  );
+  const sendPhrase = useCallback(
+    (id: number) => {
+      const text = phraseText(id);
+      const now = Date.now();
+      if (text === null || !phraseReady(lastPhraseAt.current, now)) return;
+      lastPhraseAt.current = now;
+      bubbles.add(ownId, id, now);
+      if (you) transportRef.current?.sendEvent(phraseEvent(id, you));
+      push(`Du: ${text}`, 'info');
+    },
+    [bubbles, ownId, push, you],
+  );
 
   // Kenney-Figuren in dieser Welt; beim Verlassen wieder der Stil davor.
   useEffect(() => {
@@ -437,13 +591,14 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         onWorldPose: (handler) => connection.onWorldPose((m) => handler({ from: m.from, packet: m.packet })),
         onWorldEvent: (handler) => connection.onWorldEvent((m) => handler({ from: m.from, payload: m.payload })),
       };
-      const transport = new MeshHostTransport<unknown, unknown>({
+      const transport = new MeshHostTransport<MutschelEvent, unknown>({
         bridge,
         localMemberId: you,
         serverUrl: iceServerUrl ?? undefined,
         forceFallback: Boolean(forceFallback),
         plausibility: { bounds: { minX: -WELT_R, maxX: WELT_R, minY: -20, maxY: 200, minZ: -WELT_R, maxZ: WELT_R } },
-        eventFilter: () => false,
+        // Nur Emotes und Schnellsätze mit fester Kennung; der Absender kommt vom Transport und ist nicht fälschbar.
+        eventFilter: (from, ev) => isValidMutschelEvent(ev, from),
         snapshotProvider: () => null,
       });
       transportRef.current = transport;
@@ -452,6 +607,32 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
           return [...poseRefs.current.entries()].map(([id, r]) => ({ id, pos: r.current.pos }));
         },
       };
+      const offEvent = transport.onEvent((from, ev) => {
+        // Ausgeblendete Personen stehen nicht mehr im Raum der Web-App: ihre Ereignisse entfallen.
+        const pose = poseRefs.current.get(from);
+        if (!pose || !namesRef.current.has(from)) return;
+        const name = namesRef.current.get(from) ?? 'Jemand';
+        const d = fremdeDarstellung({ distance: bubbleDistance(pose.current.pos, ownPos.current), blase: blaseRef.current, ruhe: ruheRef.current, versteckt: false });
+        if (ev.type === 'emote') {
+          if (!d.emotes) return;
+          const text = emoteText(name, ev.id);
+          if (text) push(text, 'info');
+          remoteEmotes.start(from, ev.id, Date.now());
+          if (emoteById(ev.id)?.marker) {
+            const x = pose.current.pos[0] + Math.sin(pose.current.yaw) * POINT_DISTANCE;
+            const z = pose.current.pos[2] + Math.cos(pose.current.yaw) * POINT_DISTANCE;
+            marks.add({ memberId: from, x, y: welt.relief.y(x, z), z, at: Date.now() });
+          }
+          return;
+        }
+        if (ev.type === 'phrase') {
+          if (!d.saetze) return;
+          const text = phraseText(ev.id);
+          if (text === null) return;
+          bubbles.add(from, ev.id, Date.now());
+          push(`${name}: ${text}`, 'info');
+        }
+      });
       let last = '';
       const sync = (room: RoomMessage | null) => {
         if (!room) return;
@@ -461,7 +642,15 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
         if (sig === last) return;
         last = sig;
         const ids = new Set(peers.map((m) => m.id));
-        for (const key of [...poseRefs.current.keys()]) if (!ids.has(key)) poseRefs.current.delete(key);
+        namesRef.current = new Map(peers.map((m) => [m.id, m.name]));
+        for (const key of [...poseRefs.current.keys()]) {
+          if (ids.has(key)) continue;
+          poseRefs.current.delete(key);
+          remoteEmotes.forget(key);
+          bubbles.forget(key);
+          marks.forget(key);
+          fades.current.delete(key);
+        }
         setRemotes(peers.map((m) => ({ id: m.id, spec: remoteSpec(m.figure, m.name, m.id) })));
       };
       sync(connection.getState().room);
@@ -469,6 +658,7 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       const offCorr = transport.onCorrection(() => {});
       cleanup = () => {
         off();
+        offEvent();
         offCorr();
         transport.dispose();
         delete (window as unknown as { __mutschelNet?: unknown }).__mutschelNet;
@@ -481,46 +671,143 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
       window.clearTimeout(timer);
       cleanup?.();
     };
-  }, [connection, you, iceServerUrl, forceFallback]);
+  }, [connection, you, iceServerUrl, forceFallback, push, remoteEmotes, bubbles, marks, welt, ownPos]);
+
+  // --- Tasten und Controller des HUD ---
+  const onHudAction = useCallback(
+    (id: string) => {
+      if (id === 'benutzen') useKey.current?.();
+      else if (id === 'radial') setAnsicht((a) => (a === null ? 'main' : null));
+      else if (id === 'map') setKarteOffen((o) => !o);
+    },
+    [],
+  );
+  useHudKeys({ spec: MUTSCHEL_HUD, mode: 'laufen', onAction: onHudAction, enabled: !fensterOffen && !overlayOpen });
+  useHudPad({ spec: MUTSCHEL_HUD, mode: 'laufen', onAction: onHudAction, enabled: !fensterOffen && !overlayOpen });
+  const legende = useMemo(() => legendEntries(MUTSCHEL_HUD, 'laufen', device), [device]);
+  const thumbs = useMemo(
+    () => (MUTSCHEL_HUD.modes[0]!.touchActions ?? []).map((id) => MUTSCHEL_HUD.actions.find((a) => a.id === id)).filter((a): a is ActionDef => Boolean(a)),
+    [],
+  );
+  const pressThumb = useCallback(
+    (action: ActionDef, down: boolean) => {
+      if (action.worldInput) manager.setTouchButton(action.worldInput, down);
+      else if (down && action.id === 'benutzen') useKey.current?.();
+    },
+    [manager],
+  );
+
+  const reisen = (id: string) => {
+    const z = schnellreiseZiel(id);
+    if (z) warpRef.current?.(z.x, z.z, z.yaw);
+  };
+  const menuSections: WorldMenuSection[] = [
+    {
+      id: 'view',
+      items: [
+        { id: 'vollbild', label: vollbild ? 'Vollbild beenden' : 'Vollbild', onSelect: toggleVollbild, attrs: { 'data-action': 'fullscreen' } },
+        { id: 'karte', label: 'Stadtplan', hint: 'Taste M, Select am Controller', onSelect: () => setKarteOffen(true) },
+        { id: 'schutzblase', label: 'Schutzblase', hint: 'Fremde in der Nähe werden durchsichtig, ihre Gesten entfallen', checked: blasePref, onToggle: setBubblePref, attrs: { 'data-option': 'schutzblase' } },
+        { id: 'ruhe', label: 'Ruhemodus', hint: 'Blendet Sprechblasen und Gesten anderer aus', checked: ruhe, onToggle: setRuhe, attrs: { 'data-option': 'ruhemodus' } },
+      ],
+    },
+    { id: 'touch', items: [{ id: 'touch', label: 'Touch-Steuerung zeigen', hint: 'Stick und Knöpfe auch mit Maus', checked: forceTouch, onToggle: setForceTouch }] },
+    {
+      id: 'room',
+      items: !you
+        ? [
+            ...(onCreateRoom ? [{ id: 'create-room', label: roomBusy ? 'Erstelle...' : 'Online-Raum', disabled: roomBusy, onSelect: onCreateRoom, attrs: { 'data-action': 'create-room' } }] : []),
+            ...(onJoinRoom ? [{ id: 'join-room', label: 'Beitreten', onSelect: onJoinRoom, attrs: { 'data-action': 'join-room' } }] : []),
+          ]
+        : [
+            ...(onCopyRoom ? [{ id: 'copy-room', label: copied ? 'Kopiert!' : 'Link kopieren', onSelect: onCopyRoom, stay: true, attrs: { 'data-action': 'copy-room' } }] : []),
+            ...(onLeaveRoom ? [{ id: 'leave-room', label: 'Raum verlassen', onSelect: onLeaveRoom, attrs: { 'data-action': 'leave-room' } }] : []),
+          ],
+    },
+    {
+      id: 'schnellreise',
+      title: 'Schnellreise',
+      hint: 'Setzt dich an den Eingang des Stadtteils',
+      items: SCHNELLREISE.map((z) => ({ id: `reise-${z.id}`, label: z.name, onSelect: () => reisen(z.id), attrs: { 'data-schnellreise': z.id } })),
+    },
+    {
+      id: 'world',
+      items: [...(menuExtra ?? []), { id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen, wenn dich etwas ärgert', onSelect: () => setHilfeOffen(true) }],
+    },
+  ];
+
+  const lage = useMemo(() => {
+    const r = placement?.rects;
+    const el = stageRef.current;
+    const w = el?.clientWidth ?? 1280;
+    const h = el?.clientHeight ?? 800;
+    return panelLage(w, h, [r?.touchMove, r?.touchActions, r?.keyLegend]);
+  }, [placement]);
 
   return (
-    <div ref={stageRef} className="mutschelbach-stage" data-world={WELT_ID} style={{ position: 'relative', width: '100%', height: '100dvh', background: '#bfe3f2' }}>
+    <div ref={stageRef} className="mutschelbach-stage" data-world={WELT_ID} style={{ position: 'relative', background: '#bfe3f2' }}>
       <Canvas camera={{ fov: 55, near: 0.2, far: 4000 }} dpr={[1, 1.5]} gl={{ antialias: true }}>
-        <Szene welt={welt} spec={playerFigure} transportRef={transportRef} remotes={remotes} poseRefs={poseRefs} onNear={setNear} onDistrict={setDistrict} overlayRef={overlayRef} start={start} useKey={useKey} onSound={onSound} />
+        <Szene
+          welt={welt}
+          spec={playerFigure}
+          transportRef={transportRef as RefObject<MeshHostTransport<unknown, unknown> | null>}
+          remotes={remotes}
+          poseRefs={poseRefs}
+          onNear={setNear}
+          onDistrict={setDistrict}
+          overlayRef={overlayRef}
+          start={start}
+          useKey={useKey}
+          onSound={onSound}
+          manager={manager}
+          warpRef={warpRef}
+          onMap={onMap}
+          sozial={{ blase: blaseRef, ruhe: ruheRef, remoteEmotes, ownEmote, fade, bubbles, marks, bubbleOverlay, ownId, poseOf, ownPos, ownYaw }}
+        />
       </Canvas>
-      <button
-        type="button"
-        onClick={onBack}
-        className="mutschelbach-back"
-        style={{ position: 'absolute', left: 12, top: 12, padding: '10px 16px', minHeight: 44, borderRadius: 10, border: 0, background: 'rgba(0,0,0,.6)', color: '#fff', font: '600 15px system-ui' }}
+      <SprechblasenBehaelter overlayRef={bubbleOverlay} plaetze={BUBBLE_MAX} />
+      <HudRoot
+        spec={MUTSCHEL_HUD}
+        mode="laufen"
+        touch={touchShown}
+        onPlaced={setPlacement}
+        widgets={{
+          menuButton: <WorldMenu title={meta.name} subtitle={district} onBack={onBack} sections={menuSections} open={menuOffen} onOpenChange={setMenuOffen} />,
+          people: <PeopleBand {...(people ?? { people: [] })} actions={[...(people?.actions ?? []), { id: 'sozial', label: 'Sagen und Gesten', hint: 'Schnellsätze, Gesten, Schutz', onSelect: () => setAnsicht('main') }, { id: 'hilfe', label: 'Hilfe', hint: 'Anlaufstellen', onSelect: () => setHilfeOffen(true) }]} />,
+          world: <WorldChip place={district} {...(you ? { note: `Raum mit ${remotes.length + 1} ${remotes.length === 0 ? 'Person' : 'Personen'}` } : {})} />,
+          minimap: <Minimap points={karte} areas={KARTE_GEBIETE} bounds={KARTE_GRENZEN} names={KARTE_NAMEN} onExpand={() => setKarteOffen(true)} />,
+          feed: <EventFeed lines={feed.lines} />,
+          radialButton: <HudActionButton spec={MUTSCHEL_HUD} mode="laufen" action={MUTSCHEL_HUD.actions.find((a) => a.id === 'radial')} pressed={ansicht !== null} onPress={() => setAnsicht((a) => (a === null ? 'main' : null))} />,
+          keyLegend: <KeyLegend entries={legende} />,
+        }}
       >
-        ← Zurück
-      </button>
-      <div style={{ position: 'absolute', right: 12, top: 12, display: 'flex', gap: 8 }}>
-        <button type="button" data-action="fullscreen" onClick={toggleVollbild} style={{ padding: '10px 16px', minHeight: 44, borderRadius: 10, border: 0, background: 'rgba(0,0,0,.6)', color: '#fff', font: '600 15px system-ui' }}>
-          {vollbild ? 'Vollbild beenden' : 'Vollbild'}
-        </button>
-        {!you && onCreateRoom && (
-          <button type="button" data-action="create-room" disabled={roomBusy} onClick={onCreateRoom} style={{ padding: '10px 16px', minHeight: 44, borderRadius: 10, border: 0, background: 'rgba(0,0,0,.6)', color: '#fff', font: '600 15px system-ui' }}>
-            Raum öffnen
-          </button>
-        )}
-        {you && onCopyRoom && (
-          <button type="button" data-action="copy-room" onClick={onCopyRoom} style={{ padding: '10px 16px', minHeight: 44, borderRadius: 10, border: 0, background: 'rgba(0,0,0,.6)', color: '#fff', font: '600 15px system-ui' }}>
-            {copied ? 'Link kopiert' : 'Link kopieren'}
-          </button>
-        )}
-        {you && onLeaveRoom && (
-          <button type="button" data-action="leave-room" onClick={onLeaveRoom} style={{ padding: '10px 16px', minHeight: 44, borderRadius: 10, border: 0, background: 'rgba(0,0,0,.6)', color: '#fff', font: '600 15px system-ui' }}>
-            Raum verlassen
-          </button>
-        )}
-      </div>
-      <div className="mutschelbach-ortsanzeige" style={{ position: 'absolute', left: '50%', top: 14, transform: 'translateX(-50%)', padding: '6px 14px', borderRadius: 999, background: 'rgba(0,0,0,.55)', color: '#fff', font: '600 14px system-ui', pointerEvents: 'none' }}>
-        {district}
-      </div>
+        <SozialMenue ansicht={ansicht} setAnsicht={setAnsicht} ruhe={ruhe} onRuhe={() => setRuhe(!ruhe)} blase={blasePref} onBlase={() => setBubblePref(!blasePref)} onSatz={sendPhrase} onEmote={sendEmote} onHilfe={() => setHilfeOffen(true)} />
+        {karteOffen && <MinimapWindow title="Stadtplan" hint="Gelb: Markt, rot: Brettgasse, grün: Abenteuer, blau: Gelehrte, lila: Kirche. Raute: Spieltisch, Quadrat: Portal, Kreuz: Platz." points={karte} areas={KARTE_GEBIETE} bounds={KARTE_GRENZEN} names={KARTE_NAMEN} onClose={() => setKarteOffen(false)} />}
+        {hilfeOffen && <HilfeFenster onClose={() => setHilfeOffen(false)} />}
+      </HudRoot>
+      <WorldTouchControls
+        manager={manager}
+        showLookStick={false}
+        actions={[
+          { id: 'sprint', label: 'Rennen' },
+          { id: 'primary', label: 'Benutzen' },
+        ]}
+        {...(forceTouch ? { forceShow: true } : {})}
+        {...(placement
+          ? {
+              zones: {
+                ...(placement.rects.touchMove ? { move: placement.rects.touchMove } : {}),
+                ...(placement.rects.touchLook ? { look: placement.rects.touchLook } : {}),
+                ...(placement.rects.touchActions ? { actions: placement.rects.touchActions } : {}),
+              },
+              mirrored: placement.mirrored,
+              swipeLook: !placement.rects.touchLook,
+              cluster: <TouchCluster actions={thumbs} onPress={pressThumb} mirrored={placement.mirrored} factor={placement.factor} />,
+            }
+          : {})}
+      />
       {panel && (
-        <div className="mutschelbach-panel" role="dialog" aria-label={panel.titel} style={{ position: 'absolute', left: '50%', bottom: 56, transform: 'translateX(-50%)', width: 'min(440px, calc(100% - 24px))', padding: '12px 14px', borderRadius: 14, background: 'rgba(30,22,14,.92)', color: '#fff4d8', font: '14px/1.4 system-ui', boxShadow: '0 6px 24px rgba(0,0,0,.4)' }}>
+        <div className="mutschelbach-panel" role="dialog" aria-label={panel.titel} style={{ position: 'absolute', left: lage.left, bottom: lage.bottom, width: lage.width, maxHeight: '60%', overflowY: 'auto', padding: '12px 14px', borderRadius: 14, background: 'rgba(30,22,14,.92)', color: '#fff4d8', font: '14px/1.4 system-ui', boxShadow: '0 6px 24px rgba(0,0,0,.4)', zIndex: 5 }}>
           <div style={{ font: '700 17px system-ui' }}>{panel.titel}</div>
           {panel.untertitel && <div style={{ opacity: 0.75, fontSize: 13 }}>{panel.untertitel}</div>}
           {panel.text && <div style={{ marginTop: 6 }}>{panel.text}</div>}
@@ -529,16 +816,13 @@ export function MutschelbachWorldView({ playerFigure, roomState, connection, ice
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
               {panel.buttons.map((bt, i) => (
                 <button key={bt.label} type="button" data-action={i === 0 ? 'primary' : undefined} onClick={bt.run} style={{ padding: '10px 16px', minHeight: 44, borderRadius: 10, border: 0, background: i === 0 ? '#e0684b' : 'rgba(255,255,255,.18)', color: '#fff', font: '700 15px system-ui' }}>
-                  {bt.label}{i === 0 ? ' (E)' : ''}
+                  {bt.label}{i === 0 && device !== 'touch' ? ' (E)' : ''}
                 </button>
               ))}
             </div>
           )}
         </div>
       )}
-      <div style={{ position: 'absolute', left: 12, bottom: 12, padding: '6px 10px', background: 'rgba(0,0,0,.55)', color: '#fff', font: '13px/1.4 system-ui', borderRadius: 8 }}>
-        {meta.name}: WASD oder Pfeiltasten gehen, Umschalt rennt, Maus ziehen oder Q/R drehen die Kamera, E benutzt Tische, Portale und Orte; am Handy mit dem Daumen ziehen.
-      </div>
     </div>
   );
 }

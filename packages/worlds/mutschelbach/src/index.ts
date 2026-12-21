@@ -11,3 +11,6 @@ export * from './relief';
 export * from './gelaende';
 export * from './untergrund';
 export * from './stadtteile';
+export * from './schnellreise';
+export * from './sozial';
+export { MUTSCHEL_HUD } from './hud';

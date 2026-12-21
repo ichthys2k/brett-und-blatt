@@ -16,6 +16,7 @@ export const meta: WorldInfo = {
     'Im Abenteuerviertel führen Portale in die 3D-Spiele, im Forschungslabor in die Experimente.',
     'Mit dem Raumcode laufen Freunde in derselben Stadt.',
   ],
+  hud: true,
   draft: false,
   requiresServerSaveFeature: false,
 };
