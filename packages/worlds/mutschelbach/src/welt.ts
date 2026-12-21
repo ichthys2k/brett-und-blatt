@@ -1,5 +1,6 @@
 import { Bau } from './bau';
 import { Kollision } from './kollision';
+import { buildRelief, MAX_STEIGUNG, type Relief } from './relief';
 import { WELT_R, WELT_SEED, type Blocker, type WeltTeil } from './spec';
 import { baueOrte } from './orte';
 import { baueSchmuck } from './schmuck';
@@ -11,6 +12,9 @@ export interface Welt {
   teile: WeltTeil[];
   blocker: Blocker[];
   kollision: Kollision;
+  relief: Relief;
+  /** Geht von `(x, z)` um `(dx, dz)`: gleitet an Hindernissen entlang und bleibt vor zu steilen Hängen stehen. */
+  gehe(x: number, z: number, dx: number, dz: number, radius: number): [number, number];
   haeuser: number;
   baeume: number;
 }
@@ -25,10 +29,38 @@ export function buildWelt(seed = WELT_SEED, radius = WELT_R): Welt {
   const haeuser = baueHaeuser(b, sperren, seed);
   baueSchmuck(b, seed);
   baueBurg(b);
-  const u = buildUmland(seed, radius);
+  const relief = buildRelief(seed);
+  const u = buildUmland(seed, radius, relief);
   const teile = [...b.teile, ...u.teile];
   const blocker = [...b.blocker, ...u.blocker];
-  return { teile, blocker, kollision: new Kollision(blocker), haeuser, baeume: u.baeume };
+  const kollision = new Kollision(blocker);
+  const gehe = baueGehe(kollision, relief);
+  return { teile, blocker, kollision, relief, gehe, haeuser, baeume: u.baeume };
+}
+
+/** Gehen auf dem Relief: gleitet an Hindernissen entlang und bleibt vor zu steilen Hängen stehen. */
+function baueGehe(kollision: Kollision, relief: Relief): Welt['gehe'] {
+  return (x, z, dx, dz, radius) => {
+    const y0 = relief.y(x, z);
+    const zuSteil = (nx: number, nz: number): boolean => {
+      const weg = Math.hypot(nx - x, nz - z);
+      return weg > 1e-6 && (relief.y(nx, nz) - y0) / weg > MAX_STEIGUNG;
+    };
+    const voll = kollision.move(x, z, dx, dz, radius);
+    if (!zuSteil(voll[0], voll[1])) return voll;
+    // Zu steil: an der Fallinie entlang rutschen, indem nur eine Achse versucht wird.
+    for (const [ax, az] of [[dx, 0], [0, dz]] as const) {
+      const teil = kollision.move(x, z, ax, az, radius);
+      if (!zuSteil(teil[0], teil[1])) return teil;
+    }
+    return [x, z];
+  };
+}
+
+/** Dieselbe Welt mit anderen Blockern (etwa nach Änderungen im Welt-Editor): Kollision und Gehen neu gebaut. */
+export function mitBlockern(welt: Welt, blocker: Blocker[]): Welt {
+  const kollision = new Kollision(blocker);
+  return { ...welt, blocker, kollision, gehe: baueGehe(kollision, welt.relief) };
 }
 
 /**
