@@ -15,7 +15,7 @@ export const STUFEN = [2, 4, 8, 16] as const;
 export type Stufe = (typeof STUFEN)[number];
 
 /** Entfernungen (Meter), bis zu denen eine Stufe gilt. */
-export const STUFEN_BIS: readonly number[] = [140, 320, 560, Infinity];
+export const STUFEN_BIS: readonly number[] = [110, 260, 480, Infinity];
 
 /** Welche Stufe gehört zu einer Entfernung? */
 export function stufeFuer(entfernung: number): Stufe {
