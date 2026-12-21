@@ -92,6 +92,8 @@ export function useTournamentDraft(profile: Profile, active: boolean, presetGame
   const [wishes, setWishes] = useState(true);
   /** Spieleabend: Jedes Paar wählt sein Spiel selbst (#1644). */
   const [pairChoice, setPairChoice] = useState(false);
+  /** Spieleabend: Best of N je Spiel (fehlt = 1). */
+  const [bestOfGames, setBestOfGames] = useState<Record<string, number>>({});
   const [spectators, setSpectators] = useState(true);
   /** Gruppe („Verein oder Schule“, #230): nur solche, in denen dieses Gerät Turniere anlegen darf. */
   const groups = useCreatorGroups();
@@ -195,10 +197,11 @@ export function useTournamentDraft(profile: Profile, active: boolean, presetGame
       const tableSettings = tables ? { tableSize: size, rounds, ...(local && lowWins ? { lowWins: true } : {}) } : {};
       const common = { name: name.trim(), format, ...(org && !offline ? { org } : {}), ...(format === 'lives' ? { lives } : {}), ...(format === 'dyp' ? { rounds } : {}), ...(checkin ? { checkin: true } : {}), ...(approval && !local ? { approval: true } : {}), thirdPlace: thirdPlace && (format === 'world' || format === 'knockout'), ...(placements && (format === 'world' || format === 'knockout') ? { placements: true } : {}), ...(format === 'league' && returnRound ? { returnRound: true } : {}), ...(format === 'league' && leagueDate && !Number.isNaN(new Date(leagueDate).getTime()) ? { leagueStart: new Date(leagueDate).getTime(), leagueDays } : {}), ...tableSettings, ...series };
       const many = format === 'league' && multi;
+      const gamesBestOf = Object.fromEntries(Object.entries(bestOfGames).filter(([id, n]) => n > 1 && picked.includes(id)));
       const localList = localDisciplines.split('\n').map((line) => line.trim()).filter(Boolean);
       const settings = local
         ? { ...common, gameId: many ? '' : localGame, time: 'normal' as const, days: 1, isPublic: false, mode, sport: many ? t('tournament.multiSport') : sport.trim(), ...(many ? { disciplines: localList } : {}), result, draws, fieldLabel: fieldLabel.trim() || 'Tisch', spectators, fields, points, ...(format === 'world' && groupCount ? { groupCount } : {}), ...(format === 'world' && bestThirds && (BEST_THIRD_GROUPS as readonly number[]).includes(groupCount) ? { bestThirds: true } : {}), ...(seeded && (format === 'knockout' || format === 'double' || format === 'world') ? { seeded: true } : {}) }
-        : { ...common, ...(teamGame ? { teamSize: teamChoices.includes(teamSize) ? teamSize : teamChoices[0] } : {}), gameId: many ? picked[0]! : gameId, time, isPublic, options: many ? {} : chosen, ...(many ? { disciplines: picked, ...(pairChoice ? { pairChoice: true } : { wishes }) } : {}), ...(pace.startsWith('m') ? { days: 1, minutes: Number(pace.slice(1)), ...(endMinutes > 0 ? { endMinutes } : {}) } : { days: Number(pace.slice(1)) }) };
+        : { ...common, ...(teamGame ? { teamSize: teamChoices.includes(teamSize) ? teamSize : teamChoices[0] } : {}), gameId: many ? picked[0]! : gameId, time, isPublic, options: many ? {} : chosen, ...(many ? { disciplines: picked, ...(pairChoice ? { pairChoice: true } : { wishes }), ...(Object.keys(gamesBestOf).length > 0 ? { bestOfGames: gamesBestOf } : {}) } : {}), ...(pace.startsWith('m') ? { days: 1, minutes: Number(pace.slice(1)), ...(endMinutes > 0 ? { endMinutes } : {}) } : { days: Number(pace.slice(1)) }) };
       let code: string;
       if (local && offline) {
         // Ohne Netz: derselbe Turnierkern im Browser, geprüft wie auf dem Server.
@@ -280,6 +283,8 @@ export function useTournamentDraft(profile: Profile, active: boolean, presetGame
     wishes,
     setWishes,
     pairChoice,
+    bestOfGames,
+    setBestOfGames,
     setPairChoice,
     spectators,
     setSpectators,

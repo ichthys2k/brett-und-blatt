@@ -126,6 +126,8 @@ export interface TournamentSettings {
   teamSize?: number;
   /** Best of N nur für die K.-o.-Phase (K.-o., Doppel-K.-o., WM-Endrunde); fehlt = wie `bestOf`. */
   bestOfKo?: number;
+  /** Best of N je Spiel (Spieleabend, nur online): überstimmt `bestOf` für Partien in diesem Spiel; fehlt = überall `bestOf`. */
+  bestOfGames?: Record<string, number>;
 }
 
 /** Woher ein noch offener Platz seinen Spieler bekommt. */

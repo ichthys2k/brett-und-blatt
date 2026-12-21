@@ -109,7 +109,7 @@ export class Tournament {
     const now = deps.now();
     const local = settings.mode === 'local';
     // Mit Spielstand: vor Ort Tore/Sätze/Punkte, sonst bei „Best of N“ die gewonnenen Partien.
-    const withScore = (local && settings.result !== undefined && settings.result !== 'winner') || (settings.bestOf ?? 1) > 1 || (settings.bestOfKo ?? 1) > 1;
+    const withScore = (local && settings.result !== undefined && settings.result !== 'winner') || (settings.bestOf ?? 1) > 1 || (settings.bestOfKo ?? 1) > 1 || Object.keys(settings.bestOfGames ?? {}).length > 0;
     return new Tournament(
       {
         version: 2,

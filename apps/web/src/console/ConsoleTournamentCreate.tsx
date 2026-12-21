@@ -260,6 +260,22 @@ function StepHow({ d }: { d: TournamentDraft }) {
               );
             })}
           </KnsSection>
+          {d.picked.length > 0 && (
+            <KnsSection title={t('tournament.bestOf')} hint={t('tournament.bestOfGamesHint')}>
+              {d.picked.map((id) => {
+                const game = tournamentGames.find((g) => g.id === id);
+                return (
+                  <KnsChoiceRow
+                    key={id}
+                    label={game ? `${game.emoji} ${game.name}` : id}
+                    value={String(d.bestOfGames[id] ?? 1)}
+                    onChange={(value) => d.setBestOfGames({ ...d.bestOfGames, [id]: Number(value) })}
+                    choices={BEST_OF_CHOICES.map((n) => ({ value: String(n), label: bestOfLabel(n) }))}
+                  />
+                );
+              })}
+            </KnsSection>
+          )}
         </KnsDialog>
       )}
     </>

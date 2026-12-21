@@ -247,7 +247,7 @@ function parseSettingsBase(body: unknown, findGame: (id: string) => { info: Game
   // Anmeldung mit Freigabe und Check-in (Stufe 5).
   const entry = { ...(body.approval === true ? { approval: true } : {}), ...(body.checkin === true ? { checkin: true } : {}) };
   const multi = disciplines ? { disciplines, ...(body.pairChoice === true ? { pairChoice: true } : body.wishes === true ? { wishes: true } : {}) } : {};
-  return { ...tables, ...parseLives(body, format), ...(teamSize === undefined ? parseBestOf(body, format) : { teamSize: teamSize as number }), name, gameId, format, time: body.time, days: minutes.minutes ? 1 : (body.days as number), ...minutes, ...end, ...multi, thirdPlace: body.thirdPlace === true || placements, ...entry, ...(placements ? { placements: true } : {}), isPublic: body.isPublic !== false, ...returnRound, ...(Object.keys(options).length > 0 ? { options } : {}) };
+  return { ...tables, ...parseLives(body, format), ...(teamSize === undefined ? parseBestOf(body, format) : { teamSize: teamSize as number }), ...(teamSize === undefined ? parseBestOfGames(body, disciplines ?? null) : {}), name, gameId, format, time: body.time, days: minutes.minutes ? 1 : (body.days as number), ...minutes, ...end, ...multi, thirdPlace: body.thirdPlace === true || placements, ...entry, ...(placements ? { placements: true } : {}), isPublic: body.isPublic !== false, ...returnRound, ...(Object.keys(options).length > 0 ? { options } : {}) };
 }
 
 /** Vor Ort: Sportart statt Spiel, keine Zeitvorgabe, nie in „Offene Runden“. */
@@ -324,6 +324,14 @@ function parseBestOf(body: Record<string, unknown>, format: TournamentFormat): P
   const all = isBestOf(body.bestOf) && body.bestOf > 1 ? { bestOf: body.bestOf } : {};
   const ko = KO_FORMATS.includes(format) && isBestOf(body.bestOfKo) && body.bestOfKo !== (all.bestOf ?? 1) ? { bestOfKo: body.bestOfKo } : {};
   return { ...all, ...ko };
+}
+
+/** „Best of N“ je Spiel des Spieleabends (nur online): nur Spiele der Liste, 1 und Ungültiges fallen weg. */
+function parseBestOfGames(body: Record<string, unknown>, disciplines: readonly string[] | null): Pick<TournamentSettings, 'bestOfGames'> {
+  const raw = body.bestOfGames;
+  if (!disciplines || typeof raw !== 'object' || raw === null || Array.isArray(raw)) return {};
+  const picked = Object.entries(raw).filter(([id, n]) => disciplines.includes(id) && isBestOf(n) && n > 1);
+  return picked.length > 0 ? { bestOfGames: Object.fromEntries(picked) as Record<string, number> } : {};
 }
 
 /** Tischgröße, Grenzen und Rundenzahl der Tischrunden. */
