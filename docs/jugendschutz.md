@@ -93,3 +93,11 @@ Eltern schicken über den Backzeit-Briefkasten unterschriebene Aufgaben und scha
 - [x] Druck oder Strafe? **Nein.** Der Zwischenhalt ist freundlich, nimmt nichts weg und löscht nichts; Lernspiele, Quest-Buch und Lernen bleiben offen, Gäste sind nie betroffen (Leitplanken 1, 2, 3 und 8 des Questsystems).
 - [x] Wird etwas Personenbezogenes gespeichert oder weitergegeben? **Fast nichts:** aus der App nur Quest-Kennung und Zähler (höchstens zehn), kein Name, keine Antwort, kein Spielstand; im Briefkasten Aufgaben, Bestätigungen, Schalter und Zahlen unter einer Zufallskennung, bis zu 13 Monate ohne Zugriff.
 
+
+## Geprüft: Zuschauen am Tisch in Mutschelbach (#2161, 21.12.2026)
+In der Stadt zeigt das Panel an einem Spieltisch die laufende öffentliche Partie live (`apps/web/src/console/stadt/TischLive.tsx`, `lib/tischLive.ts`). Die Verbindung ist ein Tisch-Bildschirm des Protokolls (`display`, #100), keine Kommunikationsfunktion:
+- [x] Freitext, Sprache, Bilder oder frei beschriftbare Objekte für Fremde? **Nein.** Der Bildschirm ist kein Mitglied: kein Name, kein Chat, keine Reaktionen, keine Züge (der Raum lehnt alles außer Lebenszeichen ab); die Spielenden sehen nur die Zahl der Tisch-Bildschirme. Zuschauende sind stumm.
+- [x] Abschaltbar? **Ja.** Nur öffentliche Tischrunden (`table: true`, öffentlich) werden gelistet und beobachtbar; private Runden und gewöhnliche öffentliche Runden mit fester Spielerzahl erscheinen nicht im Verzeichnis. Die Verbindung besteht nur, solange man am Tisch steht (Panel offen); beim Weggehen wird getrennt. Höchstens eine solche Verbindung je Gerät.
+- [x] Melden, Ausblenden, Hilfe? **Nicht nötig:** Zuschauende können nichts senden und niemanden ansprechen; sichtbar sind nur die selbst gewählten Namen der Spielenden, wie schon in der Tischliste.
+- [x] Ratenbegrenzung und Umkreis? **Ja.** Ein Raum lässt höchstens 3 Tisch-Bildschirme zu, eine öffentliche Tischrunde höchstens 8 (`MAX_TABLE_DISPLAYS`); ist die Grenze erreicht, zeigt die Stadt „Der Tisch ist umringt.“. Die Nachrichtenbremse je Verbindung gilt unverändert.
+- [x] Personenbezogenes gespeichert? **Nein.** Nichts wird gespeichert, kein Pass-Eintrag, keine Zählung einzelner Zuschauer.
