@@ -1,5 +1,5 @@
 import type { SeatId } from '@brett-und-blatt/engine';
-import { type BoardProps, type GameUi, LearnPicker, math, MathText, SeatRing, usePointerDrag } from '@brett-und-blatt/ui';
+import { type BoardProps, type GameUi, LearnPicker, math, MathText, SeatRing, SpeakButton, speakUiSequence, usePointerDrag } from '@brett-und-blatt/ui';
 import { useState } from 'react';
 import { DOMINO_LEARN_MIN, halfLabel, isDouble, learningReport, learnText, pointsOf, stoneIdOf, stonesOf, STONES, type ChainStone, type DominoDisplay, type DominoLearn, type DominoEnd, type DominoMove, type DominoState, type StoneId } from '../rules';
 import './styles.css';
@@ -138,6 +138,8 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, table, handO
   const seat = typeof viewer === 'number' ? viewer : null;
   const hand = seat !== null ? (view.hands[seat] ?? []).filter((s): s is StoneId => s !== null) : [];
   const [selected, setSelected] = useState<StoneId | null>(null);
+  // Vorlesen (#1508, nur Lern-Domino): die eigenen Steine, je Stein beide Hälften; kein Selbststart, weil sich die Hand ständig ändert.
+  const [spokenPart, setSpokenPart] = useState<number | null>(null);
   const [lastView, setLastView] = useState(view);
   if (lastView !== view) {
     setLastView(view);
@@ -401,11 +403,19 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, table, handO
     </>
   );
 
+  const speakHand = () => {
+    const learn = view.learn;
+    if (!learn) return;
+    const parts = hand.flatMap((stone) => stonesOf(view)[stone]!.map((half) => learnText(learn, half)));
+    speakUiSequence(parts, { force: true, onPart: setSpokenPart });
+  };
+
   const own = (
     <>
+      {seat !== null && view.learn && <SpeakButton speak={speakHand} label="Meine Steine vorlesen" />}
       {seat !== null && (
         <div className="dm-hand" role="group" aria-label="Deine Steine">
-          {hand.map((stone) => {
+          {hand.map((stone, handIndex) => {
             const [a, b] = stonesOf(view)[stone]!;
             const isPlayable = playable.has(stone);
             const isDragged = (dragState.isDragging || dragState.snapping) && dragState.item === stone;
@@ -415,9 +425,10 @@ function Board({ view, legalMoves, onMove, viewer, hint, seatNames, table, handO
               <button
                 key={stone}
                 type="button"
-                className={`dm-hand-stone ${view.learn ? 'dm-hand-stone-learn' : ''} ${isDragged ? 'bub-dragging' : ''} ${dragState.snapping && isDragged ? 'bub-snapping' : ''}`}
+                className={`dm-hand-stone bub-speaking-target ${view.learn ? 'dm-hand-stone-learn' : ''} ${isDragged ? 'bub-dragging' : ''} ${dragState.snapping && isDragged ? 'bub-snapping' : ''}`}
                 disabled={!isPlayable}
                 data-selected={selected === stone || undefined}
+                data-speaking={(spokenPart !== null && Math.floor(spokenPart / 2) === handIndex) || undefined}
                 data-hint={hintStone === stone || undefined}
                 aria-label={`${stoneName(stone, view.display, view.learn)}${isPlayable ? '' : ', passt nicht'}`}
                 onClick={() => tapStone(stone)}

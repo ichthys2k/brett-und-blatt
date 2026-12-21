@@ -1,6 +1,6 @@
 import { ESTIMATE_LEARN_MIN } from '../rules';
 import { roundLearningReport } from '@brett-und-blatt/engine';
-import { type BoardProps, type GameUi, math, RoundFrame } from '@brett-und-blatt/ui';
+import { type BoardProps, type GameUi, math, RoundFrame, SpeakButton, useSpokenParts } from '@brett-und-blatt/ui';
 import { LearnPicker } from '@brett-und-blatt/ui';
 import { useEffect, useState } from 'react';
 import type { EstimateMove, EstimateQuestion, EstimateState } from '../rules';
@@ -49,6 +49,8 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
   const valid = text !== '' && Number.isInteger(value) && value >= question.min && value <= question.max;
   const canAnswer = view.phase === 'answer' && me !== null && !view.answered[me] && legalMoves.length > 0;
   const submit = () => valid && onMove({ type: 'answer', answer: value });
+  // Vorlesen (#1508): die Frage (die Einheit steht schon im Fragetext); die Lösung wird nicht gesprochen.
+  const speech = useSpokenParts([question.text], `q:${view.round}`);
   return (
     <RoundFrame
       view={view}
@@ -65,7 +67,10 @@ function Board({ view, legalMoves, onMove, viewer, seatNames, invite }: BoardPro
         </>
       }
     >
-      <p className="est-question">{math(question.text)}</p>
+      <p className="est-question bub-speaking-target" data-speaking={speech.part === 0 || undefined}>
+        {math(question.text)}
+      </p>
+      <SpeakButton speak={speech.speak} label="Frage vorlesen" />
       {view.phase === 'answer' && canAnswer && (
         <form
           className="est-form"

@@ -1,4 +1,4 @@
-import { bestOfStage } from './best-of';
+import { bestOfMatch } from './best-of';
 import type { Options } from '@brett-und-blatt/engine';
 import { matchGame, needsPick } from './disciplines';
 import { eveningDueAt, isEvening } from './evening';
@@ -69,7 +69,7 @@ export function roomRequest(s: TournamentSnapshot, match: TournamentMatch): Matc
   if (seats.some((token) => !token)) return null;
   // Spieleabend: das Spiel des Spieltags, mit seinen Standardoptionen.
   const discipline = matchGame(s, match);
-  const bestOf = bestOfStage(s, match.stage);
+  const bestOf = bestOfMatch(s, match);
   return { match: match.id, gameId: discipline ?? s.settings.gameId, time: match.replays > 0 ? 'fast' : s.settings.time, options: discipline ? {} : (s.settings.options ?? {}), tokens: seats, label: s.settings.name, ...(teamed ? { teams: [...tokensOf(first).map(() => 0), ...tokensOf(second).map(() => 1)] } : bestOf > 1 ? { bestOf } : {}) };
 }
 

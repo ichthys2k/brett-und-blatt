@@ -414,6 +414,7 @@ const de = {
   'tournament.roundSoon': '{name} beginnt gleich – die Leitung startet sie.',
   'tournament.roundRunning': '{name} läuft bis {time} Uhr.',
   'tournament.extendMinutes': '+{n} min',
+  'tournament.bestOfGamesHint': 'Gilt nur für Partien in diesem Spiel. Pro Begegnung zählen bis zu so viele Partien; plane dafür mehr Zeit ein.',
   'tournament.pairChoice': 'Jedes Paar wählt sein Spiel',
   'tournament.pairChoiceHint': 'Statt eines festen Spiels je Spieltag einigen sich die beiden Gegner auf ein Spiel aus der Liste. Wählen sie Verschiedenes, entscheidet das Los.',
   'tournament.pickTitle': 'Wähle euer Spiel',

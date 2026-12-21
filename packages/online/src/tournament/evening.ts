@@ -1,4 +1,4 @@
-import { bestOfStage } from './best-of';
+import { bestOfMatch, bestOfStage } from './best-of';
 import { needsPick } from './disciplines';
 import { MATCH_MIN_TIME_MS, type TournamentMatch, type TournamentSnapshot } from './types';
 
@@ -29,7 +29,7 @@ export function isHeld(s: TournamentSnapshot, match: TournamentMatch): boolean {
 /** Spätester Zeitpunkt einer offenen Partie: Frist der Runde, mindestens eine Partiedauer nach dem Öffnen. */
 export function eveningDueAt(s: TournamentSnapshot, match: TournamentMatch): number {
   // Bei „Best of N“ bekommt eine Begegnung Zeit für alle möglichen Partien.
-  const windowMs = (s.settings.minutes ?? 0) * 60_000 * bestOfStage(s, match.stage);
+  const windowMs = (s.settings.minutes ?? 0) * 60_000 * bestOfMatch(s, match);
   return Math.max(s.stages[match.stage]?.deadline ?? 0, (match.openedAt ?? 0) + (windowMs || MATCH_MIN_TIME_MS));
 }
 
