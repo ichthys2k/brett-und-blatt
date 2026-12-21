@@ -196,6 +196,9 @@ function Editor() {
         return ids.every((i) => alt.includes(i)) ? alt.filter((i) => !ids.includes(i)) : [...new Set([...alt, ...ids])];
       });
     },
+    auswaehlenViele(ids, additiv) {
+      setAuswahl((alt) => (additiv ? [...new Set([...alt, ...ids])] : [...ids]));
+    },
     verschieben(dx, dz) {
       wende((d) => verschieben(d, neuste.current.sel, dx, 0, dz));
     },
