@@ -46,7 +46,7 @@ import {
 } from '@brett-und-blatt/weltbau';
 import type { KenneyRotY } from '@brett-und-blatt/kenney3d/light';
 import { CommandDeck } from '@brett-und-blatt/hud';
-import type { DeckCommand, DeckSpec } from '@brett-und-blatt/hud/light';
+import { symbolIcon, type DeckCommand, type DeckSpec } from '@brett-und-blatt/hud/light';
 import { Canvas } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { navigate, paths } from '../../../lib/router';
@@ -93,28 +93,28 @@ const TASTEN: ReadonlyArray<[string, string]> = [
 ];
 
 const glyph = (name: string) => ({ kind: 'glyph' as const, name });
-/** Symbole der Fußleiste je Werkzeug; der Symbolsatz „Befehle“ (S1) ersetzt sie später durch eigene (Haus, Straße, Gelände). */
-const WERKZEUG_SYMBOL: Record<Werkzeug, string> = { wahlen: 'auswahlknopf', setzen: 'plus', haus: 'burg', strasse: 'weg', strasseWeg: 'loeschen', hex: 'blatt', vorlage: 'klemmbrett' };
+/** Symbole der Fußleiste je Werkzeug aus dem Symbolsatz „Befehle“. */
+const WERKZEUG_SYMBOL: Record<Werkzeug, string> = { wahlen: 'auswaehlen', setzen: 'kopieren', haus: 'haus', strasse: 'strasse', strasseWeg: 'loeschen', flaeche: 'flaeche', hex: 'gelaende', vorlage: 'vorlage' };
 
 function werkstattDeck(werkzeug: Werkzeug, kannZurueck: boolean, kannVor: boolean): DeckSpec {
-  const tool = (w: (typeof WERKZEUGE)[number]): DeckCommand => ({ id: w.id, label: w.name, icon: glyph(WERKZEUG_SYMBOL[w.id]), hint: w.hilfe, pressed: werkzeug === w.id });
+  const tool = (w: (typeof WERKZEUGE)[number]): DeckCommand => ({ id: w.id, label: w.name, icon: symbolIcon(WERKZEUG_SYMBOL[w.id]), hint: w.hilfe, pressed: werkzeug === w.id });
   const byId = (id: Werkzeug) => tool(WERKZEUGE.find((w) => w.id === id)!);
   return {
     modes: [
       {
         id: 'werkstatt',
         label: 'Werkstatt',
-        icon: glyph('werkzeug'),
+        icon: symbolIcon('bauen'),
         grid: [
           byId('wahlen'),
           byId('setzen'),
           byId('haus'),
           byId('strasse'),
-          byId('strasseWeg'),
+          byId('flaeche'),
           byId('hex'),
           byId('vorlage'),
-          { id: 'zurueck', label: 'Rückgängig', icon: glyph('zurueck'), hint: 'Strg+Z', disabled: !kannZurueck, reason: 'Es gibt nichts zurückzunehmen' },
-          { id: 'vor', label: 'Wiederholen', icon: glyph('wiederholen'), hint: 'Strg+Y', disabled: !kannVor, reason: 'Es gibt nichts zu wiederholen' },
+          { id: 'zurueck', label: 'Rückgängig', icon: symbolIcon('zurueck'), hint: 'Strg+Z', disabled: !kannZurueck, reason: 'Es gibt nichts zurückzunehmen' },
+          { id: 'vor', label: 'Wiederholen', icon: symbolIcon('vor'), hint: 'Strg+Y', disabled: !kannVor, reason: 'Es gibt nichts zu wiederholen' },
         ],
       },
     ],

@@ -346,7 +346,7 @@ try {
     await page.waitForFunction(() => (window.__worldContext?.tick ?? 0) > 5 && (window.__sammelHelpers ?? []).length > 0, null, { timeout: 25000 });
     await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
     const inSammel = () => page.evaluate(() => location.hash.startsWith('#/welt/sammelfieber'));
-    const hasCard = () => page.locator('[data-hud-card]').count();
+    const hasCard = () => page.locator('[data-hud-deck]').count();
     const selected = () => page.evaluate(() => Number(document.querySelector('[data-hud-selection]')?.getAttribute('data-hud-selection') ?? -1));
     const feedText = () => page.evaluate(() => document.querySelector('.hud-feed')?.textContent ?? '');
     await pressWorld(4); // LB

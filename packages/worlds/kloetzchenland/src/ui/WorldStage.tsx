@@ -140,7 +140,7 @@ import {
   VoiceMarks,
   WorldItemsFx,
 } from '@brett-und-blatt/welt3d';
-import { DEFAULT_VR_LOCOMOTION, vrArmLook, vrLocomotionToggles, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, hideBoxesNear, type VoxelHideBox, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, WorldMessageBudget, WorldItemsView, type ItemViewer, type WorldItemsMessage, type WorldReaction, type WorldReactionChoice } from '@brett-und-blatt/welt3d/light';
+import { DEFAULT_VR_LOCOMOTION, vrArmLook, vrLocomotionToggles, type VrLocomotionSettings, CHUNK_SIZE, FluidUpdateQueue, collectLightRegion, hideBoxesNear, type VoxelHideBox, lightCandidateChunks, ownReactionClip, VOXEL_BLOCK_DEFS, VOXEL_BIOME_NAMES, biomeAt, hashVoxelSeed, WorldMessageBudget, WorldItemsView, type ItemViewer, type WorldItemsMessage, type WorldReaction, type WorldReactionChoice, GRAB_REACH, GrabLink, grabNoticeText, grabWhyText, type GrabEffect, type GrabEnv } from '@brett-und-blatt/welt3d/light';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { XrHudProps } from '@brett-und-blatt/hud/xr';
@@ -607,6 +607,8 @@ export interface KloetzchenStageProps {
   zusammen?: Zusammen;
   /** Der Zustand von Highfive oder Gruppe hat sich geändert (Oberfläche neu zeichnen). */
   onSocialChange?: () => void;
+  /** Mitnehmen an der Hand (#2064): Zustand der Ansicht; ohne Angabe (kein privater Raum) gibt es kein Mitnehmen. */
+  grab?: GrabLink;
   /** Die eigene Figur setzt sich oder steht auf (L5 #1872). */
   onSitChange?: (sitzt: boolean) => void;
   /** Der Angelzustand der eigenen Figur wechselt (#1944); `null` = nicht am Angeln. */
@@ -656,6 +658,14 @@ export interface KloetzchenActions {
     acceptGroup: (id: string) => void;
     leaveGroup: () => void;
     offerRoom: (code: string) => void;
+  };
+  /** Mitnehmen an der Hand (#2064): nur in privaten Räumen; Gründe erscheinen als feste Hinweise. */
+  grab: {
+    invite: (id: string) => void;
+    inviteNearest: () => void;
+    accept: (id: string) => void;
+    decline: (id: string) => void;
+    release: () => void;
   };
   /** Sitzplätze (L5 #1872): nächster freier Sitz in Reichweite und Hinsetzen bzw. Aufstehen. */
   sitzen: {
@@ -769,6 +779,8 @@ interface KloetzchenSceneControllerProps {
   charStateRef: RefObject<VoxelCharacterState>;
   /** Eingehende Stöße anderer Spieler (vom Transport gefüllt, im nächsten Schritt angewendet). */
   incomingPushRef: RefObject<PushEvent[]>;
+  /** Mitnehmen (#2064): Zielplatz neben dem Halter, solange ich an der Hand gehe; sonst `null`. */
+  grabFollowRef: RefObject<{ x: number; z: number } | null>;
   playerPoseRef: RefObject<AvatarPoseRefState>;
   playerClipRef: RefObject<string>;
   /** Eigene Reaktion aus dem Reaktionsrad (#1585); die Bühne setzt daraus `pose.clip`. */
@@ -829,6 +841,7 @@ function KloetzchenSceneController({
   youIdRef,
   charStateRef,
   incomingPushRef,
+  grabFollowRef,
   playerPoseRef,
   playerClipRef,
   reaction = null,
@@ -966,6 +979,17 @@ function KloetzchenSceneController({
       // Schutzblase (#1837): Stolpern wirkt nicht auf dich.
       if (bubbleBlocksPush(bubbleRef.current)) continue;
       charNow = applyVoxelPush(charNow, push).state;
+    }
+    // Mitnehmen (#2064): wer an der Hand geht, folgt dem Halter in festem Maß (kein Schleudern, höchstens Laufgeschwindigkeit).
+    const hand = grabFollowRef.current;
+    if (hand && !sitRef.current) {
+      const dx = hand.x - charNow.pos[0];
+      const dz = hand.z - charNow.pos[2];
+      const dist = Math.hypot(dx, dz);
+      if (dist > 0.15) {
+        const k = Math.min(1, (GRAB_FOLLOW_SPEED * dt) / dist);
+        charNow = { ...charNow, pos: [charNow.pos[0] + dx * k, charNow.pos[1], charNow.pos[2] + dz * k] };
+      }
     }
     // Parcours-Kurzstrecke (#2047): Start und Ziel erkennen, Hindernisse prüfen (nur hier, nichts geht übers Netz).
     if (parcours && parcours.karte.current.boden !== null && !parcours.karte.current.fehlt && !sitRef.current) {
@@ -1928,6 +1952,7 @@ export function KloetzchenStage({
   calm = false,
   zusammen: zusammenProp,
   onSocialChange,
+  grab: grabProp,
   onSitChange,
   onAngelChange,
   onParcoursChange,
@@ -2050,6 +2075,7 @@ export function KloetzchenStage({
   const home = homeProp ?? spawnXZ;
   const initialSpawn = useMemo(() => gridRef.current.findSpawnPoint(spawnXZ[0], spawnXZ[1]), []);
   const incomingPushRef = useRef<PushEvent[]>([]);
+  const grabFollowRef = useRef<{ x: number; z: number } | null>(null);
   const charStateRef = useRef<VoxelCharacterState>(
     createVoxelCharacterState([initialSpawn[0], initialSpawn[1], initialSpawn[2]]),
   );
@@ -2763,6 +2789,80 @@ export function KloetzchenStage({
     }),
     [runSocial, socialCtx, socialInvite],
   );
+  // Mitnehmen an der Hand (#2064): `GrabLink` führt Einladung, Zustimmung und Loslassen; die Bühne liefert Lagen und Netz.
+  const ownGrab = useMemo(() => new GrabLink(() => ({ publicWorld: true, groupOf: () => null })), []);
+  const grabLink = grabProp ?? ownGrab;
+  const grabRef = useRef(grabLink);
+  grabRef.current = grabLink;
+  const grabEnv = useCallback(
+    (): GrabEnv => ({
+      now: Date.now(),
+      own: youIdRef.current,
+      pos: (id) => (id === youIdRef.current ? playerPoseRef.current.pos : (remotePoseRefs.current.get(id)?.current?.pos ?? null)),
+      yaw: (id) => (id === youIdRef.current ? playerPoseRef.current.yaw : (remotePoseRefs.current.get(id)?.current?.yaw ?? null)),
+      hidden: isHiddenId,
+      calm: calmRef.current,
+    }),
+    [isHiddenId],
+  );
+  const runGrab = useCallback((effects: readonly GrabEffect[]) => {
+    for (const e of effects) {
+      if (e.kind === 'send') transportRef.current?.sendEventTo(e.event.to, e.event);
+      else onNoticeRef.current(grabNoticeText(e.key, remoteNamesRef.current.get(e.who) ?? 'Jemand'), 'info');
+    }
+    onSocialChangeRef.current?.();
+  }, []);
+  const grabActions = useMemo<KloetzchenActions['grab']>(() => {
+    const fail = (why: Parameters<typeof grabWhyText>[0]) => onNoticeRef.current(grabWhyText(why), 'warning');
+    const invite = (id: string) => {
+      const r = grabRef.current.invite(id, grabEnv());
+      if (r.ok) runGrab(r.effects);
+      else fail(r.why);
+    };
+    return {
+      invite,
+      inviteNearest: () => {
+        const env = grabEnv();
+        const me = env.pos(env.own);
+        let best: string | null = null;
+        let bestD = GRAB_REACH;
+        for (const id of remotePoseRefs.current.keys()) {
+          const p = env.pos(id);
+          if (!me || !p || isHiddenId(id)) continue;
+          const d = Math.hypot(p[0] - me[0], p[2] - me[2]);
+          if (d <= bestD) {
+            best = id;
+            bestD = d;
+          }
+        }
+        if (best) invite(best);
+        else fail('far');
+      },
+      accept: (id) => {
+        const r = grabRef.current.accept(id, grabEnv());
+        if (r.ok) runGrab(r.effects);
+        else {
+          fail(r.why);
+          onSocialChangeRef.current?.();
+        }
+      },
+      decline: (id) => runGrab(grabRef.current.decline(id, grabEnv())),
+      release: () => runGrab(grabRef.current.release(grabEnv())),
+    };
+  }, [grabEnv, isHiddenId, runGrab]);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const env = grabEnv();
+      runGrab(grabRef.current.tick(env));
+      const pose = grabRef.current.followPose(env);
+      grabFollowRef.current = pose ? { x: pose.pos[0], z: pose.pos[2] } : null;
+    }, 200);
+    return () => {
+      window.clearInterval(timer);
+      grabFollowRef.current = null;
+      if (grabRef.current.grip(youIdRef.current) || grabRef.current.outgoing().length > 0) runGrab(grabRef.current.release(grabEnv()));
+    };
+  }, [grabEnv, runGrab]);
   /** Zielmarke am Boden vor einer Person (nur Lage, nie Text). */
   const markPoint = useCallback(
     (memberId: string, pose: { pos: readonly [number, number, number]; yaw: number } | undefined) => {
@@ -3106,6 +3206,7 @@ export function KloetzchenStage({
       emote: (id) => sendEmoteRef.current(id),
       phrase: (id) => sendPhraseRef.current(id),
       social: socialActions,
+      grab: grabActions,
       sitzen: sitzenActions,
       angeln: angelnActions,
       interact: (kind) => {
@@ -3125,7 +3226,7 @@ export function KloetzchenStage({
     return () => {
       actionTriggerRef.current = null;
     };
-  }, [actionTriggerRef, bauRead, interactAtPlayer, lifeAction, onNotice, onSound, rebuildFromDoc, operateAtPlayer, bucketAtPlayer, sitzenActions, angelnActions, socialActions]);
+  }, [actionTriggerRef, bauRead, interactAtPlayer, lifeAction, onNotice, onSound, rebuildFromDoc, operateAtPlayer, bucketAtPlayer, sitzenActions, angelnActions, socialActions, grabActions]);
 
   stempelStepRef.current = () => {
     const queue = stempelQueueRef.current;
@@ -3277,6 +3378,11 @@ export function KloetzchenStage({
           if (text) showEmote(text);
           remoteEmotes.start(from, ev.id, Date.now());
           if (emoteById(ev.id)?.marker) markPoint(from, remotePoseRefs.current.get(from)?.current);
+          return;
+        }
+        if (ev.type === 'grab') {
+          // Mitnehmen (#2064): gerichtet; `GrabLink` prüft Raum, Kreis, Abstand und ignoriert Ausgeblendete und den Ruhemodus.
+          runGrab(grabRef.current.receive(from, ev, grabEnv()));
           return;
         }
         if (isSocialType(ev.type)) {
@@ -3602,6 +3708,7 @@ export function KloetzchenStage({
           youIdRef={youIdRef}
           charStateRef={charStateRef}
           incomingPushRef={incomingPushRef}
+          grabFollowRef={grabFollowRef}
           playerPoseRef={playerPoseRef}
           playerClipRef={playerClipRef}
           reaction={reaction}
@@ -3791,6 +3898,8 @@ function toolHandSpec(key: ToolKey): HeldToolSpec {
 const KREISLAUF_SWITCH_KEY = 'brett-und-blatt:kreislauf';
 /** Eintrag im Reaktionsrad, der das Rad „Sagen und Leute“ öffnet (#1868). */
 const SOCIAL_ITEM = 'social:open';
+/** So schnell folgt, wer an der Hand geht, dem Halter höchstens (Blöcke je Sekunde, etwas über Laufen). */
+const GRAB_FOLLOW_SPEED = 6;
 
 /** Ohne Spielkreislauf (`?kreislauf=0`): Baukasten mit allen setzbaren Blöcken, ohne Anzahl. */
 const BAUKASTEN_FORMEN = beutelToContainer(Object.fromEntries(LEISTE_ITEMS.map((k) => [k, 1])), KLOETZCHEN_ITEMS, { id: 'baukasten' });
@@ -3906,6 +4015,11 @@ export function KloetzchenWorldView({
   const classChatOn = !!code && roomState?.room?.lobby.isPublic === false && roomState.room.tavern !== true && roomState.room.dorf !== true;
   // Highfive und Gruppe (#1870/#1871): der Zustand lebt außerhalb von React, `socialTick` zeichnet bei Änderungen neu.
   const zusammen = useMemo(() => new Zusammen(), []);
+  // Mitnehmen an der Hand (#2064): nur im privaten Raum (der Raum ist der Kreis), nie in Dorf, Taverne oder offenen Räumen.
+  const grabPrivateRef = useRef(false);
+  grabPrivateRef.current = roomState?.room?.lobby.isPublic === false && roomState.room.tavern !== true && roomState.room.dorf !== true;
+  const grabOn = grabPrivateRef.current;
+  const grab = useMemo(() => new GrabLink(() => ({ publicWorld: !grabPrivateRef.current, groupOf: () => (grabPrivateRef.current ? 'raum' : null) })), []);
   const [socialTick, setSocialTick] = useState(0);
   const onSocialChange = useCallback(() => setSocialTick((n) => n + 1), []);
   const [hiddenPeople, setHiddenPeople] = useState<ReadonlySet<string>>(() => new Set());
@@ -4303,6 +4417,7 @@ export function KloetzchenWorldView({
   );
   const zusammenActions = useMemo<ZusammenActions>(() => {
     const act = () => actionTriggerRef.current?.social;
+    const act2 = () => actionTriggerRef.current?.grab;
     return {
       highfive: (id) => act()?.highfive(id),
       highfiveNearest: () => act()?.highfiveNearest(),
@@ -4318,6 +4433,17 @@ export function KloetzchenWorldView({
         onSocialChange();
       },
       leaveGroup: () => act()?.leaveGroup(),
+      ...(grabPrivateRef.current
+        ? {
+            grab: {
+              invite: (id: string) => act2()?.invite(id),
+              inviteNearest: () => act2()?.inviteNearest(),
+              accept: (id: string) => act2()?.accept(id),
+              decline: (id: string) => act2()?.decline(id),
+              release: () => act2()?.release(),
+            },
+          }
+        : {}),
       ...(onCreateGroupRoom && onEnterRoom
         ? {
             openGroupRoom: () => {
@@ -4342,7 +4468,7 @@ export function KloetzchenWorldView({
         onSocialChange();
       },
     };
-  }, [onCreateGroupRoom, onEnterRoom, onSocialChange, zusammen]);
+  }, [onCreateGroupRoom, onEnterRoom, onSocialChange, zusammen, grabOn]);
 
   const isHost = !code || youId === hostId;
   // Start: `?start=x,z` für Rundgänge und Messungen (auch im Klötzchenland), sonst der Ort vor dem Tisch (Rückkehr, D2 #1896), sonst der Startpunkt der Karte.
@@ -5633,6 +5759,7 @@ export function KloetzchenWorldView({
           calm={calm}
           zusammen={zusammen}
           onSocialChange={onSocialChange}
+          grab={grab}
         />
         <HudRoot
           spec={hudSpec}
@@ -5728,6 +5855,7 @@ export function KloetzchenWorldView({
             version={socialTick}
             own={roomState?.you ?? null}
             actions={zusammenActions}
+            grab={grabOn ? grab : undefined}
             voice={voice ? { silenced: new Set(voice.silenced), onSilence: voice.onSilence } : undefined}
             onToggleHidden={(id) => {
               // Ausblenden schaltet auch die Stimme stumm; Wiedereinblenden gibt sie frei, außer die Person ist gemeldet.
@@ -5754,7 +5882,7 @@ export function KloetzchenWorldView({
               onSend={(id, sym) => connection.send({ type: 'worldEvent', payload: JSON.stringify({ k: 'e', s: 1, p: { type: 'chat', id, ...(sym ? { sym } : {}), by: roomState?.you ?? '' } }) })}
             />
           )}
-          {connection && <EinladungsLeiste zusammen={zusammen} version={socialTick} nameOf={nameOfPerson} isHidden={isHiddenPerson} actions={zusammenActions} />}
+          {connection && <EinladungsLeiste zusammen={zusammen} version={socialTick} nameOf={nameOfPerson} isHidden={isHiddenPerson} actions={zusammenActions} grab={grabOn ? grab : undefined} own={roomState?.you ?? null} />}
           {kisteOpenKey && kisteBlockView && kreislaufBridge && (
             <ContainerWindow
               title="Kiste"

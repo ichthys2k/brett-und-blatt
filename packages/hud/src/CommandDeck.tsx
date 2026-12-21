@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { KnsIconButton } from '@brett-und-blatt/ui';
 import { HudIconView } from './HudIconView';
 import { IconTip } from './IconTip';
@@ -39,6 +39,9 @@ export function CommandDeck({ spec, mode, onMode, onCommand, map, selection, key
   const labels = useMemo(() => hotgridLabels(), []);
   const layout = useKeyLayout();
   const keyLabels = layout ? hotgridLabels(layout) : labels;
+  // Der Rückruf steht in einem Ref: Der Tastenhörer hängt so nur an `current` und wird nicht bei jedem Bild neu angelegt.
+  const commandRef = useRef(onCommand);
+  commandRef.current = onCommand;
   useEffect(() => {
     if (!keysActive || !current) return;
     const onKey = (e: KeyboardEvent) => {
@@ -49,11 +52,11 @@ export function CommandDeck({ spec, mode, onMode, onCommand, map, selection, key
       const c = current.grid[slot];
       if (!c) return;
       e.preventDefault();
-      if (!c.disabled) onCommand(current.id, c);
+      if (!c.disabled) commandRef.current(current.id, c);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [keysActive, current, onCommand]);
+  }, [keysActive, current]);
   if (!current) return null;
   return (
     <div className="hud-deck bub-game-panel" role="group" aria-label="Fußleiste" data-hud-deck={current.id}>

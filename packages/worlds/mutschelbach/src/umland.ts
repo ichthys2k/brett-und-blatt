@@ -1,4 +1,4 @@
-import { echazDistance } from './geografie';
+import { ACHALM, echazDistance } from './geografie';
 import { buildRelief, type Relief } from './relief';
 import { HEX_W, STADT_R, WELT_R, type Blocker, type WeltTeil } from './spec';
 import { hash2, seedNumber, valueNoise } from './rng';
@@ -29,6 +29,8 @@ export function hexCenter(col: number, row: number): [number, number] {
 /** Boden-Art bei `(x, z)`; reine Funktion von Seed, Höhe und Steigung. */
 export function bodenAt(seed: number, x: number, z: number, h: number, steigung: number): Boden {
   if (steigung > 0.65 || h > 70) return 'fels';
+  // Gipfel der Achalm: nackter Fels rund um die Burg.
+  if (Math.hypot(x - ACHALM.x, z - ACHALM.z) < 55) return 'fels';
   if (h < -0.2) return 'sand';
   if (valueNoise(seed + 31, x, z, 180) > 0.55 && Math.hypot(x, z) < 520 && h < 4 && steigung < 0.15) return 'acker';
   return 'wiese';
@@ -37,6 +39,9 @@ export function bodenAt(seed: number, x: number, z: number, h: number, steigung:
 /** Wächst hier Wald? Auf Hügeln und in feuchten Mulden dichter. */
 export function waldAt(seed: number, x: number, z: number, h: number): boolean {
   if (h < -0.2) return false;
+  // Bewaldete Hänge der Achalm.
+  const dA = Math.hypot(x - ACHALM.x, z - ACHALM.z);
+  if (dA > 60 && dA < 170) return true;
   return valueNoise(seed + 41, x, z, 150) > (h > 6 ? 0.35 : 0.58);
 }
 
@@ -68,7 +73,7 @@ export function buildUmland(seedText: string, radius = WELT_R, relief: Relief = 
       const [x, z] = hexCenter(col, row);
       if (Math.hypot(x, z) > radius) continue;
       if (Math.abs(x) < frei && Math.abs(z) < frei) continue;
-      if (Math.hypot(x, z) >= 520) continue;
+      if (Math.hypot(x, z) >= 520 && Math.hypot(x - ACHALM.x, z - ACHALM.z) > 180) continue;
       if (!waldAt(seed, x, z, relief.y(x, z))) continue;
       const hang = relief.y(x, z);
       const n = hang > 6 ? 4 : 7;
