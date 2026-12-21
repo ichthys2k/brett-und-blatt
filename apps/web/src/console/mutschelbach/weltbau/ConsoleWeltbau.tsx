@@ -53,6 +53,7 @@ import { navigate, paths } from '../../../lib/router';
 import { ladeBau, ladeVorlagen, speichereBau, speichereVorlagen } from '../../../lib/weltbauStore';
 import { ConsoleFrame } from '../../ConsoleFrame';
 import { Szene, useZellen } from './Szene';
+import { holeStandardBau, veroeffentlicheStandardBau, zieheStandardBauZurueck, type VeroeffentlichenErgebnis } from '../../../lib/weltbauStandard';
 import { aktuellerWeltbauLink, beendeWeltbauTeilen, holeGeteiltenWeltbau, teileWeltbau } from '../../../lib/weltbauTeilen';
 import { WERKZEUGE, type Aktionen, type EditorZustand, type Werkzeug } from './typen';
 import { specsFuer, vorschauFuer } from './werkzeuge';
@@ -481,6 +482,28 @@ function Editor({ geteilt }: { geteilt?: string }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [geteilt]);
+  const meldeErgebnis = (r: VeroeffentlichenErgebnis, ok: string) =>
+    setMeldung(r === 'ok' ? ok : r === 'schluessel' ? 'Der Betreiber-Schlüssel stimmt nicht (oder die Funktion ist auf dem Server aus).' : r === 'gross' ? 'Der Bau ist zu groß zum Veröffentlichen.' : 'Das hat nicht geklappt (keine Verbindung).');
+  const veroeffentlichen = async () => {
+    if (istLeer(doc)) return setMeldung('Es gibt noch keine Änderungen zum Veröffentlichen.');
+    if (!(await askConfirm({ title: 'Für alle veröffentlichen?', text: 'Dieser Bau ersetzt die Stadt Mutschelbach für alle Spieler der Mehrspieler-Welt (bei ihrem nächsten Laden). Das darf nur der Betreiber.', action: 'Weiter' }))) return;
+    const schluessel = await askText({ title: 'Betreiber-Schlüssel', text: 'Wird nur für diese Anfrage gesendet und nicht gespeichert.', action: 'Veröffentlichen', secret: true });
+    if (!schluessel) return;
+    meldeErgebnis(await veroeffentlicheStandardBau(doc, schluessel), 'Veröffentlicht. Alle sehen die Stadt beim nächsten Laden der Welt.');
+  };
+  const standardLaden = async () => {
+    const r = await holeStandardBau();
+    if (!r) return setMeldung('Es ist noch nichts für alle veröffentlicht.');
+    if (!(await askConfirm({ title: 'Veröffentlichten Stand laden?', text: `Du holst die Stadt, wie alle sie sehen (${r.doc.neu.length} neue Teile, ${r.doc.weg.length} entfernte), als deinen Bau. Dein aktueller Bau wird ersetzt (Rückgängig bringt ihn zurück).`, action: 'Laden' }))) return;
+    setVerlauf((v) => festhalten(v, r.doc));
+    setAuswahl([]);
+  };
+  const zurueckziehen = async () => {
+    if (!(await askConfirm({ title: 'Veröffentlichung zurückziehen?', text: 'Alle sehen danach wieder die ursprüngliche Stadt.', action: 'Weiter', danger: true }))) return;
+    const schluessel = await askText({ title: 'Betreiber-Schlüssel', text: 'Wird nur für diese Anfrage gesendet und nicht gespeichert.', action: 'Zurückziehen', secret: true });
+    if (!schluessel) return;
+    meldeErgebnis(await zieheStandardBauZurueck(schluessel), 'Zurückgezogen. Alle sehen wieder die ursprüngliche Stadt.');
+  };
   const alleZurueck = async () => {
     if (istLeer(doc)) return;
     if (!(await askConfirm({ title: 'Alle Änderungen verwerfen?', text: 'Die Stadt kehrt zum Stand ohne deine Änderungen zurück. Mit Rückgängig (Strg+Z) holst du sie wieder.', action: 'Verwerfen' }))) return;
@@ -524,6 +547,15 @@ function Editor({ geteilt }: { geteilt?: string }) {
               Teilen beenden
             </button>
           )}
+          <button type="button" style={knopf()} onClick={() => void veroeffentlichen()} title="Nur für den Betreiber: diesen Bau zur Stadt für alle machen">
+            Für alle veröffentlichen
+          </button>
+          <button type="button" style={knopf()} onClick={() => void standardLaden()} title="Die Stadt holen, wie alle sie gerade sehen">
+            Stand aller laden
+          </button>
+          <button type="button" style={knopf()} onClick={() => void zurueckziehen()} title="Nur für den Betreiber">
+            Veröffentlichung zurückziehen
+          </button>
           <button type="button" style={knopf()} onClick={() => dateiRef.current?.click()}>
             Laden
           </button>

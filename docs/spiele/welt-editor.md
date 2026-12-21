@@ -21,3 +21,7 @@ Werkzeuge 1 bis 7 (Auswählen, Teil setzen, Haus bauen, Straße malen, Straße w
 - Kollision bleibt Boxen im Grundriss; Teile auf Höhe (Stockwerke) sind für Figuren nicht begehbar.
 - Lasso: Ziehen auf freier Fläche (Werkzeug „Auswählen“) wählt alle Teile, deren Mitte im Rahmen liegt (ohne Hexkacheln), Umschalt fügt hinzu. Keine Feinjustage der Höhe außer Stufen.
 - Handy, Controller und VR-Bearbeiten sind ausdrücklich nicht vorgesehen.
+
+## Standardstadt für alle (21.12.2026)
+
+Der Betreiber kann einen Bau im Editor „Für alle veröffentlichen“ (Betreiber-Schlüssel, siehe `docs/betreiber.md`); `loadWorldUi` holt ihn vor dem Laden der Mehrspieler-Welt (`apps/web/src/lib/weltbauAnbindung.ts`, `weltbauStandard.ts`), damit alle dieselbe Stadt sehen. Ohne veröffentlichten Stand gelten die lokalen Änderungen des Geräts. „Stand aller laden“ holt den veröffentlichten Bau zum Weiterbauen. Die Entwurfsbegehung `#/mutschelbach` zeigt weiter nur die eigenen Änderungen. Ändert sich der Generator, bleibt der Bau an die Basis `mutschelbach-1` gebunden.

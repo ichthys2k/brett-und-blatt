@@ -21,6 +21,8 @@ export interface AskOptions {
   cancel?: string;
   /** Rot hervorgehobene Aktion (Löschen, Entfernen). */
   danger?: boolean;
+  /** Verdeckte Eingabe (Passwortfeld) für Schlüssel; nur bei `askText`. */
+  secret?: boolean;
 }
 
 type Request =
@@ -111,7 +113,7 @@ function TextAsk({ request }: { request: Extract<Request, { kind: 'text' }> }) {
         }}
       >
         {request.options.text && <p>{request.options.text}</p>}
-        <input className="kns-input" data-bub-autofocus="" aria-label={request.options.title} value={value} onChange={(event) => setValue(event.target.value)} />
+        <input className="kns-input" data-bub-autofocus="" type={request.options.secret ? 'password' : 'text'} autoComplete="off" aria-label={request.options.title} value={value} onChange={(event) => setValue(event.target.value)} />
       </form>
     </KnsDialog>
   );
