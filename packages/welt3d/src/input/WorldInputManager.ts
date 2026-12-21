@@ -49,6 +49,8 @@ export interface WorldInputManagerOptions {
   padContext?: () => boolean;
   /** Tasten für den Hecht (Standard `KeyX` und `KeyC`); eine Welt mit HUD-Modus auf `C` nimmt nur `KeyX` (H5 #1808). */
   hechtKeys?: readonly string[];
+  /** Fußleiste aktiv (Strategie-UI): W A S D und Q E gehören dem Tastenraster, bewegt wird nur mit den Pfeiltasten. */
+  gridKeys?: boolean;
 }
 
 interface KeyboardEventLike {
@@ -409,9 +411,10 @@ export class WorldInputManager {
   /** Tastatureingaben direkt abfragen und mit Maus, Touch, Gamepad & WebXR verrechnen. */
   sample(dt: number, xrSession?: XRSessionLike | null): WorldInputSample {
     const k = this.keys;
-    const kbMoveX = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
-    const kbMoveZ = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
-    const kbTurnYaw = (k.has('KeyQ') ? 1 : 0) - (k.has('KeyE') ? 1 : 0);
+    const grid = this.options.gridKeys === true;
+    const kbMoveX = (!grid && k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (!grid && k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
+    const kbMoveZ = (!grid && k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (!grid && k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
+    const kbTurnYaw = grid ? 0 : (k.has('KeyQ') ? 1 : 0) - (k.has('KeyE') ? 1 : 0);
 
     let pad = this.suspended
       ? EMPTY_GAMEPAD_READING

@@ -34,6 +34,7 @@ import { DORF_CAPACITY } from './dorf';
 import { CHAT_HISTORY_MAX, chatEventValid, chatTake, pushChatEntry, type ClassChatEntry } from './chatBlocks';
 import { PHRASE_RADIUS, isPhraseId, phraseTake } from './phrases';
 import { inSocialRange, isSocialType, socialEventValid, socialInviteTake, socialKindOf, socialRadius, socialReplyTake, SOCIAL_INVITE_TYPES } from './social';
+import { GRAB_INVITE_RADIUS, grabEventValid, grabKindOf } from './grab';
 import { relayOnlySignal } from './rtcFilter';
 import { TAVERN_CAPACITY, TAVERN_HIDE_MS, TAVERN_REPORTER_MIN_MS, TavernReports } from './tavern';
 import { CircleChest, type ChestWho, type ChestAction } from './worldChest';
@@ -2962,6 +2963,15 @@ export class Room {
       }
       return;
     }
+    // Greifen zwischen Freunden (#2064): nie in öffentlichen Welten; nur gerichtet, im Umkreis und mit Rate.
+    const grab = grabKindOf(message.payload);
+    if (grab !== null) {
+      if (this.publicWorld || this.tavern || this.dorf || this.deps.worldChecks === false) return;
+      if (grab === 'bad' || !this.grabEventOk(message, member.id)) return;
+      const take = grab === 'invite' ? socialInviteTake((limits.invites ??= []), now) : socialReplyTake((limits.social ??= []), now);
+      if (!take) return;
+      if (grab === 'invite' && !inSocialRange(this.worldPositions.get(member.id), this.worldPositions.get(message.to!), GRAB_INVITE_RADIUS)) return;
+    }
     const bauCost = worldBauCost(message.payload);
     if (bauCost > 0) {
       // Bau-Stapel zählen in Blöcken (WA-N): Eimer mit Spitze, füllt sich mit `WORLD_BLOCKS_PER_SECOND`.
@@ -3026,6 +3036,16 @@ export class Room {
           this.deps.send(connection, { type: 'worldEvent', from: member.id, payload: message.payload });
         }
       }
+    }
+  }
+
+  /** Form eines Greif-Ereignisses prüfen (gerichtet, Absender, feste Felder). */
+  private grabEventOk(message: Extract<ClientMessage, { type: 'worldEvent' }>, senderId: string): boolean {
+    try {
+      const wire = JSON.parse(message.payload) as { p?: Record<string, unknown> } | null;
+      return !!wire?.p && grabEventValid(wire.p, senderId, message.to !== undefined && message.to === wire.p.to);
+    } catch {
+      return false;
     }
   }
 

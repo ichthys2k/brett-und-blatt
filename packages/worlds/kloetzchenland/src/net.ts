@@ -5,12 +5,13 @@ import {
   VOXEL_MIN_Y,
   indexToLocal,
   isValidVoxelDelta,
+  type GrabWire,
   type Vec3,
   type VoxelDeltaTuple,
   type WorldBounds,
   type WorldNetChannelMode,
 } from '@brett-und-blatt/welt3d/light';
-import { isPhraseId, isSocialType, socialEventValid } from '@brett-und-blatt/online';
+import { GRAB_EVENT_TYPE, grabEventValid, isPhraseId, isSocialType, socialEventValid } from '@brett-und-blatt/online';
 import type { SocialEvent } from './zusammen';
 import { isEmoteId } from './emotes';
 import { isValidKisteEvent, type KisteDiagnostics, type KisteNetEvent } from './kiste';
@@ -82,6 +83,8 @@ export type KloetzchenNetEvent =
   | { type: 'phrase'; id: number; by: string }
   /** Highfive und Gruppen (#1870/#1871): immer an genau eine Person gerichtet, nur feste Bausteine. */
   | SocialEvent
+  /** Mitnehmen an der Hand (#2064): gerichtet, nur feste Bausteine, nur in privaten Räumen (Server und Empfänger prüfen). */
+  | GrabWire
   /** Tageszeit der Raumleitung (#1714): Phase 0..1, nur von ihr. */
   | { type: 'tag'; phase: number; by: string }
   /** Wetteruhr der Raumleitung (3.H, #1849): nur der Versatz (Uhr in ms), nie ein Zustand; nur von ihr. */
@@ -198,6 +201,7 @@ export function isValidKloetzchenEvent(
   if (ev.type === 'emote') return isEmoteId(ev.id);
   if (ev.type === 'phrase') return isPhraseId(ev.id);
   if (isSocialType(ev.type)) return socialEventValid(ev, senderId, true);
+  if (ev.type === GRAB_EVENT_TYPE) return grabEventValid(ev, senderId, true);
   if (ev.type === 'kiste-zug' || ev.type === 'kiste') return isValidKisteEvent(ev, senderId, hostMemberId);
 
   if (ev.type === 'tag') {
@@ -318,6 +322,7 @@ export function applyKloetzchenEvent(
     case 'group':
     case 'group-leave':
     case 'group-room':
+    case 'grab':
     case 'tag':
     case 'wetter':
     case 'kiste-zug':
