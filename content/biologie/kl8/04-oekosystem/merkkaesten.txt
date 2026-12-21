@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl8-04-merkkaesten","name":"Biologie Klasse 8 – Ökosystem untersuchen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl8-04:mk-oekosystem	Brett & Blatt::Biologie::Ökosystem untersuchen	Biotop und Lebensgemeinschaft bilden zusammen ein {{c1::Ökosystem}}.	Das große Ganze	Zum Beispiel ein Teich mit Wasser, Schlamm, Pflanzen und Tieren.			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-04:mk-faktoren	Brett & Blatt::Biologie::Ökosystem untersuchen	Licht und Temperatur sind {{c1::unbelebte::belebte oder unbelebte}} Umweltfaktoren, Fressfeinde dagegen {{c2::belebte::belebte oder unbelebte}}.	Einflüsse auf Lebewesen	Ein Frosch hängt vom Wetter ab, aber auch vom Storch.			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-04:mk-beziehungen	Brett & Blatt::Biologie::Ökosystem untersuchen	Nützt eine Beziehung beiden Partnern, heißt sie {{c1::Symbiose}}. Nützt sie nur einem und schadet dem anderen, kann es {{c2::Parasitismus}} sein.	Zusammenleben	Flechte im ersten Fall, Zecke am Reh im zweiten.			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-04:mk-kette	Brett & Blatt::Biologie::Ökosystem untersuchen	Eine Nahrungskette beginnt immer mit einem {{c1::Produzenten::Gruppe mit Fotosynthese}}.	Der Anfang	Ohne Pflanzen oder Algen hätten Tiere keine Nahrung.			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-04:mk-destruenten	Brett & Blatt::Biologie::Ökosystem untersuchen	Bakterien und Pilze zersetzen totes Material. Dabei werden {{c1::Mineralstoffe}} frei, die Pflanzen wieder aufnehmen.	Recycling in der Natur	So gelangt, was im Falllaub steckt, zurück in den Boden.			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-04:mk-raeuber	Brett & Blatt::Biologie::Ökosystem untersuchen	Nimmt die Beute zu, steigt die Zahl der Räuber {{c1::verzögert::sofort oder verzögert}} an.	Wellen im Bestand	Luchse und Hasen sind ein bekanntes Beispiel.			fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-04:mk-energie	Brett & Blatt::Biologie::Ökosystem untersuchen	Von einer Nahrungsstufe zur nächsten gelangen grob {{c1::10::Zahl}} Prozent der Energie.	Faustregel zur Weitergabe	Die übrige Energie wird veratmet, als Wärme abgegeben oder ausgeschieden.			fach::biologie klasse::8 niveau::e
+bub:biologie:kl8-04:mk-selektion	Brett & Blatt::Biologie::Ökosystem untersuchen	Lebewesen mit einem erblichen Vorteil bekommen meist mehr {{c1::Nachkommen}}. So häuft sich das Merkmal über viele {{c2::Generationen}}.	Angepasstheit entsteht	Ein Beispiel ist die Tarnfarbe eines Insekts.			fach::biologie klasse::8 niveau::e

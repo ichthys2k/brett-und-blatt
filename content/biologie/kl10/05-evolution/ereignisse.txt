@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"biologie-kl10-05-ereignisse","name":"Biologie Klasse 10 – Evolution (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl10-05:e-linne	Brett & Blatt::Biologie::Evolution	Carl von Linné veröffentlicht erstmals sein Ordnungssystem der Natur	1735		Geschichte der Evolutionsforschung	Linné ordnete ab 1735 Lebewesen in Gruppen. Er hielt Arten noch weitgehend für unveränderlich.		fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:e-lamarck	Brett & Blatt::Biologie::Evolution	Lamarck stellt in seinem Buch eine Theorie vom Wandel der Arten vor	1809		Geschichte der Evolutionsforschung	1809 erschien die „Philosophie zoologique“. Sie erklärte den Wandel mit Gebrauch und Vererbung erworbener Eigenschaften.		fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:e-beagle	Brett & Blatt::Biologie::Evolution	Darwin bricht mit dem Schiff Beagle zu einer Weltreise auf	1831		Geschichte der Evolutionsforschung	Die Reise begann 1831 und brachte Darwin Beobachtungen und Sammlungen für seine spätere Theorie.		fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:e-galapagos	Brett & Blatt::Biologie::Evolution	Darwin erreicht die Galapagosinseln	1835		Geschichte der Evolutionsforschung	1835 sammelte er dort unter anderem Vögel, deren Bedeutung sich erst später zeigte.		fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:e-rueckkehr	Brett & Blatt::Biologie::Evolution	Darwin kehrt von seiner Weltreise nach England zurück	1836		Geschichte der Evolutionsforschung	Nach fast fünf Jahren kam er 1836 zurück und wertete seine Funde aus.		fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-05:e-wallace	Brett & Blatt::Biologie::Evolution	Die Ideen von Darwin und Wallace zur Auslese werden gemeinsam in London vorgestellt	1858		Geschichte der Evolutionsforschung	1858 wurden Texte beider Forscher vor der Linnean Society verlesen.		fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-05:e-artenbuch	Brett & Blatt::Biologie::Evolution	Darwins Buch über die Entstehung der Arten erscheint	1859		Geschichte der Evolutionsforschung	1859 begründete das Werk die Theorie der natürlichen Auslese ausführlich und wurde viel diskutiert.		fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:e-archaeopteryx	Brett & Blatt::Biologie::Evolution	Bei Solnhofen wird ein erstes Skelett des Urvogels bekannt	1861		Geschichte der Evolutionsforschung	Der Fund von 1861 zeigte Merkmale von Reptilien und Vögeln zugleich.		fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-05:e-quastenflosser	Brett & Blatt::Biologie::Evolution	Vor Südafrika wird ein lebender Quastenflosser entdeckt	1938		Geschichte der Evolutionsforschung	1938 wurde ein lebendes Tier aus einer Gruppe gefangen, die man nur als Fossil kannte.		fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-05:e-tiktaalik	Brett & Blatt::Biologie::Evolution	Forschende stellen den Fossilfund Tiktaalik aus der kanadischen Arktis vor	2006		Geschichte der Evolutionsforschung	2006 wurde die Form beschrieben. Sie zeigt Merkmale zwischen Fischen und Landwirbeltieren.		fach::biologie klasse::10 niveau::e

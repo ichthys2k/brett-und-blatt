@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl9-03-paare","name":"Biologie Klasse 9 – Sinnesorgane und Reiz-Reaktion (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl9-03:p-auge	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Auge	Licht	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-03:p-ohr	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Ohr	Schall	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-03:p-nase	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Nase	Duftstoffe	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-03:p-zunge	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Zunge	Geschmacksstoffe	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-03:p-haut	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Haut	Druck, Wärme und Kälte	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-03:p-bogen	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Bogengänge im Innenohr	Drehbewegungen des Kopfes	fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-03:p-hornhaut	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Hornhaut	durchsichtige Außenschicht vorn	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-03:p-iris	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Iris	Blende für die Lichtmenge	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-03:p-netzhaut	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Netzhaut	Schicht mit Lichtsinneszellen	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-03:p-sehnerv	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Sehnerv	Leitung zum Gehirn	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-03:p-staebchen	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Stäbchen	Sehen in der Dämmerung	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-03:p-zapfen	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Zapfen	Sehen von Farben	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-03:p-lider	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Augenlider	Verschluss bei Gefahr	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-03:p-brauen	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Augenbrauen	Ableiten von Schweiß	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-03:p-wimpern	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Wimpern	Abfangen von Staub	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-03:p-hoerschutz	Brett & Blatt::Biologie::Sinnesorgane und Reiz-Reaktion	Ohrstöpsel	Schutz vor Lärm	fach::biologie klasse::9 niveau::g niveau::m niveau::e

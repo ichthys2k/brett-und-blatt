@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"biologie-kl10-06-begriffe","name":"Biologie Klasse 10 – Evolution des Menschen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl10-06:b-kinn	Brett & Blatt::Biologie::Evolution des Menschen	Kinn	Vorsprung vorn am Unterkiefer, typisch für unsere Art.	Unterkiefer<br>Gesicht<br>Mund<br>spitz<br>Homo sapiens	Bei früheren Menschenformen fehlt er weitgehend			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:b-vormensch	Brett & Blatt::Biologie::Evolution des Menschen	Australopithecus	Gattung in Afrika, die schon auf zwei Beinen ging, aber noch ein kleines Gehirn besaß.	Lucy<br>Vormensch<br>Afrika<br>Gang<br>Äthiopien	Der Name bedeutet „südlicher Affe“			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:b-bipedie	Brett & Blatt::Biologie::Evolution des Menschen	Aufrechter Gang	Fortbewegung auf den Hinterbeinen mit gestrecktem Körper.	Beine<br>zwei<br>laufen<br>stehen<br>Becken	Dabei werden die Hände frei		Bipedie	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:b-hinterhauptsloch	Brett & Blatt::Biologie::Evolution des Menschen	Hinterhauptsloch	Öffnung an der Schädelbasis, durch die das Rückenmark ins Gehirn übergeht.	Schädel<br>Rückenmark<br>Öffnung<br>unten<br>Wirbelsäule	Seine Lage verrät viel über die Fortbewegung			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:b-zahnbogen	Brett & Blatt::Biologie::Evolution des Menschen	Zahnbogen	Kurve, in der die Schneide-, Eck- und Backenzähne im Kiefer angeordnet sind.	Zahn<br>Kiefer<br>Gebiss<br>U-förmig<br>Parabel	Seine Form ist bei Mensch und Menschenaffe verschieden		Zahnreihe	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:b-abschlag	Brett & Blatt::Biologie::Evolution des Menschen	Abschlag	Scharfkantiges Stück, das beim Behauen eines Steins abgesplittert wird.	Stein<br>scharf<br>Werkzeug<br>Splitter<br>schneiden	Einfache Form eines frühen Schneidegeräts			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:b-kulturevolution	Brett & Blatt::Biologie::Evolution des Menschen	Kulturelle Evolution	Wandel von Wissen, Technik und Bräuchen, weitergegeben durch Lernen.	Sprache<br>Feuer<br>Werkzeug<br>lernen<br>Gene	Sie verläuft viel schneller als Änderungen im Erbgut			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:b-melanin	Brett & Blatt::Biologie::Evolution des Menschen	Melanin	Dunkler Farbstoff, der in Haut und Haaren gebildet wird.	Haut<br>Farbe<br>Sonne<br>UV<br>Haare	Er hat eine Schutzwirkung gegen Strahlen			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:b-population	Brett & Blatt::Biologie::Evolution des Menschen	Population	Alle Individuen einer Art, die in einem Gebiet leben und sich miteinander fortpflanzen.	Gruppe<br>Gebiet<br>Art<br>Bevölkerung<br>Fortpflanzung	Auf Deutsch spricht man oft von Bevölkerung			fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-06:b-neandertaler	Brett & Blatt::Biologie::Evolution des Menschen	Neandertaler	Kräftig gebaute Menschenform, die in Europa und Westasien lebte und vor rund 40 000 Jahren verschwand.	Eiszeit<br>Düsseldorf<br>Höhle<br>Europa<br>ausgestorben	Benannt nach einem Tal in Deutschland			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:b-erectus	Brett & Blatt::Biologie::Evolution des Menschen	Homo erectus	Frühe Menschenform, die als erste weite Teile Asiens erreichte und gut zu Fuß war.	aufrecht<br>Java<br>Feuer<br>Asien<br>Frühmensch	Sein lateinischer Name bedeutet „aufgerichteter Mensch“			fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:b-affenluecke	Brett & Blatt::Biologie::Evolution des Menschen	Affenlücke	Freier Platz in der Zahnreihe, in den beim Zubeißen der gegenüberliegende Eckzahn passt.	Zahn<br>Eckzahn<br>Gebiss<br>Schimpanse<br>Abstand	Beim heutigen Menschen fehlt sie		Diastema	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-06:b-gehirnvolumen	Brett & Blatt::Biologie::Evolution des Menschen	Gehirnvolumen	Rauminhalt des Denkorgans, meist in Kubikzentimetern angegeben.	Schädel<br>Größe<br>cm³<br>Kopf<br>Intelligenz	Man schätzt ihn aus dem Inneren des Schädels			fach::biologie klasse::10 niveau::m niveau::e

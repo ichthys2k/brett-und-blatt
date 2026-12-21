@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl8-05-merkkaesten","name":"Biologie Klasse 8 – Artenvielfalt und Klima (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl8-05:mk-vielfalt	Brett & Blatt::Biologie::Artenvielfalt und Klima	Zur biologischen Vielfalt gehören die Vielfalt der {{c1::Arten}}, der Gene und der {{c2::Lebensräume}}.	Drei Ebenen der Vielfalt	Ein Teich, eine Wiese und ein Wald bieten ganz verschiedenen Lebewesen Platz.			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-05:mk-kreislauf	Brett & Blatt::Biologie::Artenvielfalt und Klima	Pflanzen nehmen Kohlenstoffdioxid durch {{c1::Fotosynthese}} auf. Bei der {{c2::Zellatmung}} geben Lebewesen es wieder ab.	Kohlenstoff unterwegs	Ein Blatt wird gefressen, und der Kohlenstoff kommt über die Atmung zurück in die Luft.			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-05:mk-fossil	Brett & Blatt::Biologie::Artenvielfalt und Klima	Kohle, Erdöl und Erdgas speichern Kohlenstoff aus {{c1::Lebewesen}} früherer Zeiten. Beim Verbrennen entsteht {{c2::Kohlenstoffdioxid}}.	Alter Speicher	Beim Autofahren und Heizen mit Öl gelangt dieser Kohlenstoff in die Luft.			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-05:mk-arten-klima	Brett & Blatt::Biologie::Artenvielfalt und Klima	Wird es wärmer, verschieben viele Arten ihr Gebiet in Richtung der {{c1::Pole}} oder in größere {{c2::Höhen}}.	Ausweichen vor der Wärme	Im Gebirge wird der Platz nach oben hin knapp.			fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-05:mk-foerdern	Brett & Blatt::Biologie::Artenvielfalt und Klima	Im Garten helfen heimische Pflanzen, {{c1::Totholz::abgestorbenes Holz}} und wenig {{c2::Gift::Pflanzenschutzmittel}} vielen Tieren.	Artenreich gärtnern	Schon eine Ecke mit Laub und Ästen bietet Igeln und Insekten Verstecke.			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-05:mk-ernaehrung	Brett & Blatt::Biologie::Artenvielfalt und Klima	Wer mehr {{c1::pflanzliche::pflanzliche oder tierische?}} Lebensmittel isst und weniger {{c2::wegwirft::Umgang mit Resten}}, schont Klima und Fläche.	Nachhaltig essen	Gemüse der Saison aus der Region braucht oft wenig Heizenergie.			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-05:mk-bewerten	Brett & Blatt::Biologie::Artenvielfalt und Klima	Beim Bewerten eines Nutzungskonflikts werden zuerst die {{c1::Interessen}} der Beteiligten gesammelt, dann werden die {{c2::Folgen}} abgewogen.	Begründet urteilen	Bei einem neuen Baugebiet zählen Wohnraum, Landwirtschaft und Naturschutz.			fach::biologie klasse::8 niveau::e

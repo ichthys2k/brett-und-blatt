@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"biologie-kl8-02-schaetzen","name":"Biologie Klasse 8 – Atmung und Lunge (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl8-02:s-blaeschen	Brett & Blatt::Biologie::Atmung	Wie viele Lungenbläschen hat ein erwachsener Mensch ungefähr (in Millionen)?	300	Millionen	10	1000	Beide Lungenflügel enthalten zusammen rund 300 Millionen Bläschen; die Angaben schwanken von Mensch zu Mensch.	Anatomisches und physiologisches Schulwissen, Stand 2026	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-02:s-flaeche	Brett & Blatt::Biologie::Atmung	Wie groß ist die Fläche für den Gasaustausch in der Lunge eines Erwachsenen ungefähr?	90	m²	1	200	Alle Bläschen zusammen haben eine Fläche von grob 70 bis 100 m², etwa so viel wie eine größere Wohnung.	Anatomisches und physiologisches Schulwissen, Stand 2026	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-02:s-sauerstoff-ein	Brett & Blatt::Biologie::Atmung	Wie viel Prozent der eingeatmeten Luft sind ungefähr Sauerstoff?	21	%	0	100	Luft besteht zu etwa 78 % aus Stickstoff und zu etwa 21 % aus Sauerstoff.	Anatomisches und physiologisches Schulwissen, Stand 2026	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-02:s-sauerstoff-aus	Brett & Blatt::Biologie::Atmung	Wie viel Prozent der ausgeatmeten Luft sind ungefähr noch Sauerstoff?	17	%	0	25	Der Körper entnimmt nur einen Teil: Ausgeatmete Luft enthält noch etwa 16 bis 17 % Sauerstoff.	Anatomisches und physiologisches Schulwissen, Stand 2026	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-02:s-frequenz	Brett & Blatt::Biologie::Atmung	Wie viele Atemzüge macht ein Erwachsener in Ruhe ungefähr pro Minute?	14	Atemzüge	1	60	In Ruhe sind etwa 12 bis 18 Atemzüge pro Minute normal.	Anatomisches und physiologisches Schulwissen, Stand 2026	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-02:s-zugvolumen	Brett & Blatt::Biologie::Atmung	Wie viel Luft strömt bei einem ruhigen Atemzug eines Erwachsenen ungefähr ein?	0,5	Liter	0,1	5	Das Atemzugvolumen beträgt in Ruhe etwa einen halben Liter.	Anatomisches und physiologisches Schulwissen, Stand 2026	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-02:s-luftroehre	Brett & Blatt::Biologie::Atmung	Wie lang ist die Luftröhre eines Erwachsenen ungefähr?	11	cm	2	40	Die Luftröhre ist etwa 10 bis 12 cm lang und teilt sich dann in die zwei Hauptbronchien.	Anatomisches und physiologisches Schulwissen, Stand 2026	fach::biologie klasse::8 niveau::e

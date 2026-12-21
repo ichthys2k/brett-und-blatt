@@ -1,0 +1,20 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"biologie-kl10-06-ereignisse","name":"Biologie Klasse 10 – Evolution des Menschen (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl10-06:e-neandertal	Brett & Blatt::Biologie::Evolution des Menschen	Im Neandertal bei Düsseldorf werden Knochen einer unbekannten Menschenform entdeckt	1856		Erforschung der Menschwerdung	Die Funde von 1856 gaben dem Neandertaler seinen Namen.		fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:e-darwin	Brett & Blatt::Biologie::Evolution des Menschen	Darwin veröffentlicht sein Buch über die Abstammung des Menschen	1871		Erforschung der Menschwerdung	1871 wandte Darwin die Evolutionstheorie ausführlich auf den Menschen an.		fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:e-java	Brett & Blatt::Biologie::Evolution des Menschen	Eugène Dubois findet auf Java das Schädeldach eines frühen Menschen	1891		Erforschung der Menschwerdung	Der Fund von 1891 wird heute zum Homo erectus gezählt.		fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:e-taung	Brett & Blatt::Biologie::Evolution des Menschen	In Südafrika wird der Schädel des „Kindes von Taung“ entdeckt	1924		Erforschung der Menschwerdung	Der 1924 gefundene Schädel lenkte den Blick nach Afrika als Wiege der Menschheit.		fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:e-olduvai	Brett & Blatt::Biologie::Evolution des Menschen	Mary Leakey entdeckt in der Olduvai-Schlucht den Schädel eines Vormenschen	1959		Erforschung der Menschwerdung	Der Fund von 1959 machte Ostafrika zu einem Zentrum der Forschung.		fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:e-lucy	Brett & Blatt::Biologie::Evolution des Menschen	In Äthiopien wird das Skelett „Lucy“ gefunden	1974		Erforschung der Menschwerdung	Lucy zeigte 1974, dass der aufrechte Gang älter ist als das große Gehirn.		fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:e-laetoli	Brett & Blatt::Biologie::Evolution des Menschen	In Laetoli werden sehr alte Fußspuren in versteinerter Vulkanasche entdeckt	1978		Erforschung der Menschwerdung	Die 1978 freigelegten Spuren belegen den frühen aufrechten Gang.		fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:e-turkana	Brett & Blatt::Biologie::Evolution des Menschen	In Kenia wird das fast vollständige Skelett des „Turkana-Jungen“ entdeckt	1984		Erforschung der Menschwerdung	Der Fund von 1984 zeigt den Körperbau eines frühen Menschen.		fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:e-flores	Brett & Blatt::Biologie::Evolution des Menschen	Auf der Insel Flores werden Reste einer sehr kleinen Menschenform entdeckt	2003		Erforschung der Menschwerdung	Der 2003 entdeckte Homo floresiensis zeigt, wie vielfältig die Gattung Mensch war.		fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:e-genom	Brett & Blatt::Biologie::Evolution des Menschen	Forschende veröffentlichen einen ersten Entwurf des Neandertaler-Erbguts	2010		Erforschung der Menschwerdung	2010 zeigte sich: Neandertaler und Homo sapiens hatten gemeinsame Nachkommen.		fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-06:e-irhoudalter	Brett & Blatt::Biologie::Evolution des Menschen	Neue Datierungen zeigen: Die Funde aus Jebel Irhoud sind rund 300 000 Jahre alt	2017		Erforschung der Menschwerdung	2017 veröffentlicht, verschoben sie den Beginn unserer Art weit zurück.		fach::biologie klasse::10 niveau::m niveau::e

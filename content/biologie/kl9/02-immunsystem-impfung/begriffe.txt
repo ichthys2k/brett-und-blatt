@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"biologie-kl9-02-begriffe","name":"Biologie Klasse 9 – Immunsystem und Impfung (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl9-02:b-antigen	Brett & Blatt::Biologie::Immunsystem und Impfung	Antigen	Merkmal auf einem Fremdstoff oder Erreger, an dem die Abwehr ihn erkennt.	fremd<br>Erreger<br>erkennen<br>Oberfläche	Oft ist es ein Eiweiß auf einer Virushülle			fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-02:b-antikoerper	Brett & Blatt::Biologie::Immunsystem und Impfung	Antikörper	Ypsilonförmiges Eiweiß, das passgenau an fremde Merkmale bindet.	Y<br>Eiweiß<br>binden<br>Abwehr	Plasmazellen stellen es her			fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-02:b-immunitaet	Brett & Blatt::Biologie::Immunsystem und Impfung	Immunität	Zustand, in dem man gegen einen bestimmten Erreger geschützt ist.	Schutz<br>Erreger<br>krank<br>Gedächtnis	Sie entsteht durch überstandene Krankheit oder Vorsorge mit einer Spritze		Immunschutz	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-02:b-impfung	Brett & Blatt::Biologie::Immunsystem und Impfung	Impfung	Vorbeugende Gabe von Antigenen oder Abwehrstoffen, die vor einer Krankheit schützen soll.	Spritze<br>Arzt<br>Schutz<br>Pieks	Im Ausweis wird sie eingetragen		Schutzimpfung	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-02:b-gedaechtniszelle	Brett & Blatt::Biologie::Immunsystem und Impfung	Gedächtniszelle	Langlebiger Lymphozyt, der einen Erreger bei erneutem Kontakt rasch wiedererkennt.	merken<br>lange<br>erneut<br>Abwehr	Ihretwegen verläuft ein zweiter Kontakt oft ohne Beschwerden		Erinnerungszelle	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-02:b-lymphozyt	Brett & Blatt::Biologie::Immunsystem und Impfung	Lymphozyt	Art weißer Blutkörperchen, zu der die B- und T-Zellen gehören.	weiß<br>Blut<br>Abwehr<br>B-Zelle	Er sammelt sich in den Lymphknoten			fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-02:b-plasmazelle	Brett & Blatt::Biologie::Immunsystem und Impfung	Plasmazelle	Aus einem B-Lymphozyten entstandene Fabrik für Abwehreiweiße.	B-Zelle<br>herstellen<br>Eiweiß<br>Blut	Sie gibt ihr Produkt ins Blut ab			fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-02:b-helferzelle	Brett & Blatt::Biologie::Immunsystem und Impfung	Helferzelle	T-Lymphozyt, der die übrige Abwehr mit Botenstoffen aktiviert.	T<br>aktivieren<br>HIV<br>Chef	Das HI-Virus befällt vor allem diesen Typ		T-Helferzelle	fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-02:b-killerzelle	Brett & Blatt::Biologie::Immunsystem und Impfung	Killerzelle	T-Lymphozyt, der vom Virus befallene Teile des eigenen Körpers abtötet.	T<br>töten<br>befallen<br>Virus	Sie verhindert, dass sich Viren weiter vermehren		T-Killerzelle	fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-02:b-herdenschutz	Brett & Blatt::Biologie::Immunsystem und Impfung	Herdenschutz	Auch Nichtgeimpfte profitieren, wenn in ihrer Umgebung sehr viele immun sind.	Gemeinschaft<br>viele<br>Ansteckung<br>Säugling	Er hilft Menschen, die keine Spritze bekommen dürfen		Herdenimmunität<br>Gemeinschaftsschutz	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-02:b-impfstoff	Brett & Blatt::Biologie::Immunsystem und Impfung	Impfstoff	Präparat, das dem Abwehrsystem harmlose Merkmale eines Erregers zeigt.	Spritze<br>abgeschwächt<br>Erreger<br>Arzt	Er kann abgeschwächte oder abgetötete Keime enthalten		Vakzin	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-02:b-auffrischung	Brett & Blatt::Biologie::Immunsystem und Impfung	Auffrischimpfung	Spätere zusätzliche Gabe, die nachlassenden Schutz wieder stärkt.	erneut<br>Jahre<br>Tetanus<br>Schutz	Bei Wundstarrkrampf steht sie etwa alle zehn Jahre an		Auffrischung<br>Boosterimpfung	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-02:b-immunsystem	Brett & Blatt::Biologie::Immunsystem und Impfung	Immunsystem	Gesamtheit aller Organe, Zellen und Stoffe, die den Körper gegen Erreger verteidigen.	Abwehr<br>Krankheit<br>Zellen<br>Schutz	Lymphknoten und Milz gehören dazu		Abwehrsystem	fach::biologie klasse::9 niveau::g niveau::m niveau::e

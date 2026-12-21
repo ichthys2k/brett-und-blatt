@@ -13,7 +13,7 @@ bub:biologie:kl7-03:p-fette	Brett & Blatt::Biologie::Ernährung	Fette	Glycerin m
 bub:biologie:kl7-03:p-vit-a	Brett & Blatt::Biologie::Ernährung	Vitamin A	wichtig für das Sehen	fach::biologie klasse::7 niveau::g niveau::m niveau::e
 bub:biologie:kl7-03:p-vit-d	Brett & Blatt::Biologie::Ernährung	Vitamin D	hilft, Calcium in die Knochen einzubauen	fach::biologie klasse::7 niveau::g niveau::m niveau::e
 bub:biologie:kl7-03:p-vit-k	Brett & Blatt::Biologie::Ernährung	Vitamin K	nötig für die Blutgerinnung	fach::biologie klasse::7 niveau::m niveau::e
-bub:biologie:kl7-03:p-vit-c	Brett & Blatt::Biologie::Ernährung	Vitamin C	stärkt Bindegewebe und Abwehr	fach::biologie klasse::7 niveau::g niveau::m niveau::e
+bub:biologie:kl7-03:p-vit-c	Brett & Blatt::Biologie::Ernährung	Vitamin C	nötig für Bindegewebe und Abwehr	fach::biologie klasse::7 niveau::g niveau::m niveau::e
 bub:biologie:kl7-03:p-calcium	Brett & Blatt::Biologie::Ernährung	Calcium	Bestandteil von Knochen und Zähnen	fach::biologie klasse::7 niveau::g niveau::m niveau::e
 bub:biologie:kl7-03:p-eisen	Brett & Blatt::Biologie::Ernährung	Eisen	Bestandteil des roten Blutfarbstoffs	fach::biologie klasse::7 niveau::g niveau::m niveau::e
 bub:biologie:kl7-03:p-iod	Brett & Blatt::Biologie::Ernährung	Iod	Baustoff für Schilddrüsenhormone	fach::biologie klasse::7 niveau::m niveau::e

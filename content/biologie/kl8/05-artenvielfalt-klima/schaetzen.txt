@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"biologie-kl8-05-schaetzen","name":"Biologie Klasse 8 – Artenvielfalt und Klima (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl8-05:s-co2-heute	Brett & Blatt::Biologie::Artenvielfalt und Klima	Wie viel CO₂ enthielt die Luft 2023 im Mittel ungefähr, gemessen in Teilen je Million?	420	ppm	100	1000	Das Jahresmittel 2023 auf dem Mauna Loa lag bei rund 420 ppm, also etwa 0,04 Prozent der Luft.	NOAA, Messreihe Mauna Loa, Jahresmittel 2023	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-05:s-co2-frueher	Brett & Blatt::Biologie::Artenvielfalt und Klima	Wie viel CO₂ enthielt die Luft vor dem Zeitalter der Industrie ungefähr, in Teilen je Million?	280	ppm	50	900	Vor etwa 1750 lag der Gehalt bei rund 280 ppm. Seitdem ist er durch Verbrennen und Rodung stark gestiegen.	Weltklimarat (IPCC), Sachstandsbericht 2021	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-05:s-arten-beschrieben	Brett & Blatt::Biologie::Artenvielfalt und Klima	Wie viele Tier-, Pflanzen- und weitere Arten sind weltweit ungefähr wissenschaftlich beschrieben?	2	Millionen	0,5	20	Rund 2 Millionen Arten haben einen wissenschaftlichen Namen. Sehr viele sind noch unbekannt.	IUCN Rote Liste, Übersichtstabellen 2023	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-05:s-bestaeubung	Brett & Blatt::Biologie::Artenvielfalt und Klima	Bei wie viel Prozent der weltweit wichtigsten Nahrungspflanzenarten hängt der Ertrag zumindest zum Teil von Tierbestäubung ab?	75	%	5	95	Rund drei Viertel der wichtigsten Nutzpflanzenarten profitieren von Bestäubern, vor allem von Insekten.	Weltbiodiversitätsrat (IPBES), Bericht Bestäubung 2016	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-05:s-wildbienen	Brett & Blatt::Biologie::Artenvielfalt und Klima	Wie viele Wildbienenarten wurden in Deutschland ungefähr nachgewiesen?	600	Arten	50	2000	In Deutschland sind rund 600 Arten von Wildbienen nachgewiesen. Viele davon sind gefährdet.	Bundesamt für Naturschutz, Stand um 2020	fach::biologie klasse::8 niveau::e
+bub:biologie:kl8-05:s-lebensmittelabfall	Brett & Blatt::Biologie::Artenvielfalt und Klima	Wie viele Millionen Tonnen Lebensmittelabfälle fielen in Deutschland 2022 ungefähr an?	11	Millionen Tonnen	1	40	Rund 11 Millionen Tonnen waren es, mehr als die Hälfte davon in privaten Haushalten.	Statistisches Bundesamt, Berichtsjahr 2022	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-05:s-ernaehrung-anteil	Brett & Blatt::Biologie::Artenvielfalt und Klima	Welchen Anteil an den weltweit vom Menschen verursachten Treibhausgasen hat das gesamte Ernährungssystem ungefähr?	33	%	5	90	Anbau, Tierhaltung, Landnutzung, Verarbeitung und Transport verursachen zusammen etwa ein Drittel.	Crippa und andere, Nature Food 2021 (Werte für 2015)	fach::biologie klasse::8 niveau::e

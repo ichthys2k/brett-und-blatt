@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl10-03-paare","name":"Biologie Klasse 10 – DNA, Mutationen und Gentechnik (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl10-03:p-adenin	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Adenin	paart mit Thymin	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-03:p-cytosin	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Cytosin	paart mit Guanin	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-03:p-desoxyribose	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Desoxyribose	Zucker im Erbmolekül	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-03:p-nukleotid	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Nukleotid	Phosphat, Zucker und Base	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-03:p-helix	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Doppelhelix	verdrehte Strickleiter	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-03:p-replikation	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Replikation	Verdopplung der DNA	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-03:p-franklin	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Rosalind Franklin	Röntgenaufnahmen der DNA	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-03:p-watson	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Watson und Crick	Modell der DNA-Struktur	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-03:p-gen	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Gen	DNA-Abschnitt mit Erbinformation	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-03:p-restriktion	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Restriktionsenzym	schneidet DNA	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-03:p-ligase	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Ligase	verknüpft DNA-Stücke	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-03:p-crispr	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	CRISPR/Cas	programmierbare Genschere	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-03:p-bt	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Bt-Mais	wehrt Fraßinsekten ab	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-03:p-reis	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Goldener Reis	liefert Beta-Carotin	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-03:p-insulin	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Bakterien mit Menschen-Gen	stellen Insulin her	fach::biologie klasse::10 niveau::m niveau::e

@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl9-02-paare","name":"Biologie Klasse 9 – Immunsystem und Impfung (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl9-02:p-blymph	Brett & Blatt::Biologie::Immunsystem und Impfung	B-Lymphozyt	Wird nach Aktivierung zur Plasmazelle	fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-02:p-verklumpen	Brett & Blatt::Biologie::Immunsystem und Impfung	Agglutination	Verklumpen von Erregern	fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-02:p-lymphknoten	Brett & Blatt::Biologie::Immunsystem und Impfung	Lymphknoten	Treffpunkt von Abwehrzellen und Erregern	fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-02:p-thymus	Brett & Blatt::Biologie::Immunsystem und Impfung	Thymus	Reifungsort der T-Zellen	fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-02:p-bindung	Brett & Blatt::Biologie::Immunsystem und Impfung	Bindungsstelle	Teil des Antikörpers, der das Ziel festhält	fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-02:p-reaktion	Brett & Blatt::Biologie::Immunsystem und Impfung	Impfreaktion	Kurz anhaltende Rötung oder leichtes Fieber	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-02:p-erst	Brett & Blatt::Biologie::Immunsystem und Impfung	Erstinfektion	Langsamer Aufbau der Abwehr	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-02:p-zweit	Brett & Blatt::Biologie::Immunsystem und Impfung	Zweitinfektion	Rascher und starker Gegenschlag	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-02:p-aktiv	Brett & Blatt::Biologie::Immunsystem und Impfung	Aktive Impfung	Eigener Schutz wird aufgebaut	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-02:p-passiv	Brett & Blatt::Biologie::Immunsystem und Impfung	Passive Impfung	Fertige Abwehrstoffe von außen	fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-02:p-lebend	Brett & Blatt::Biologie::Immunsystem und Impfung	Lebendimpfstoff	Abgeschwächte, vermehrungsfähige Erreger	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-02:p-tot	Brett & Blatt::Biologie::Immunsystem und Impfung	Totimpfstoff	Abgetötete Erreger oder Teile davon	fach::biologie klasse::9 niveau::m niveau::e
+bub:biologie:kl9-02:p-schluessel	Brett & Blatt::Biologie::Immunsystem und Impfung	Schlüssel-Schloss-Prinzip	Passgenaue Bindung zweier Formen	fach::biologie klasse::9 niveau::g niveau::m niveau::e
+bub:biologie:kl9-02:p-quote	Brett & Blatt::Biologie::Immunsystem und Impfung	Impfquote	Anteil der Geimpften in einer Gruppe	fach::biologie klasse::9 niveau::g niveau::m niveau::e

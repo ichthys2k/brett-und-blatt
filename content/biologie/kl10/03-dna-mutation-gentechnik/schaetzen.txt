@@ -1,0 +1,15 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Schätzfrage
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Frage	Zahl	Einheit	Min	Max	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:10
+#bub paket:{"id":"biologie-kl10-03-schaetzen","name":"Biologie Klasse 10 – DNA, Mutationen und Gentechnik (Schätzfragen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl10-03:s-helix-jahr	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	In welchem Jahr stellten Watson und Crick ihr Modell der Doppelhelix vor?	1953		1900	2000	1953 erschien ihr Modell. Es stützte sich auch auf Röntgenaufnahmen aus der Arbeitsgruppe um Rosalind Franklin.	Watson und Crick, Zeitschrift „Nature“, 1953	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-03:s-windung	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Ungefähr wie viele Basenpaare liegen in einer vollen Windung der Doppelhelix?	10	Basenpaare	2	50	Eine Windung umfasst rund 10 Basenpaare und ist etwa 3,4 Nanometer lang.	Modell der B-DNA nach Watson und Crick, 1953	fach::biologie klasse::10 niveau::e
+bub:biologie:kl10-03:s-laenge	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Ungefähr wie lang wäre die gesamte DNA einer menschlichen Körperzelle, wenn man sie aneinanderreihte?	2	m	0	10	Die DNA aller 46 Chromosomen ist zusammen rund 2 m lang und muss in den winzigen Zellkern passen.	Berechnung aus der Genomlänge (T2T-Konsortium, 2022)	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-03:s-genom	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Ungefähr wie viele Milliarden Basenpaare umfasst ein einfacher Chromosomensatz des Menschen?	3	Milliarden	0	20	Es sind rund 3 Milliarden Basenpaare. Körperzellen haben den doppelten Satz.	T2T-Konsortium, 2022	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-03:s-gene	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Ungefähr wie viele Gene für Eiweiße besitzt der Mensch?	20000	Gene	1000	100000	Man kennt rund 20 000 solcher Gene. Sie machen nur einen kleinen Teil der DNA aus.	Genomdatenbanken (GENCODE), Stand 2023	fach::biologie klasse::10 niveau::m niveau::e
+bub:biologie:kl10-03:s-insulin-jahr	Brett & Blatt::Biologie::DNA, Mutationen und Gentechnik	Seit welchem Jahr ist gentechnisch hergestelltes Insulin als Medikament zugelassen?	1982		1950	2020	1982 wurde in den USA das erste mithilfe von Bakterien hergestellte Insulin zugelassen.	US-Arzneimittelbehörde FDA, Zulassung 1982	fach::biologie klasse::10 niveau::m niveau::e

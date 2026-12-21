@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"biologie-kl8-02-paare","name":"Biologie Klasse 8 – Atmung und Lunge (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl8-02:p-nase	Brett & Blatt::Biologie::Atmung	Nasenhöhle	wärmt und reinigt die Luft	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-02:p-kehldeckel	Brett & Blatt::Biologie::Atmung	Kehldeckel	verschließt den Eingang beim Schlucken	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-02:p-stimmlippen	Brett & Blatt::Biologie::Atmung	Stimmlippen	erzeugen Töne	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-02:p-knorpelspangen	Brett & Blatt::Biologie::Atmung	Knorpelspangen	halten die Luftröhre offen	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-02:p-flimmer	Brett & Blatt::Biologie::Atmung	Flimmerhärchen	befördern Schleim nach oben	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-02:p-blaeschen	Brett & Blatt::Biologie::Atmung	Lungenbläschen	Ort des Gasaustauschs	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-02:p-zwerchfell	Brett & Blatt::Biologie::Atmung	Zwerchfell	wichtigster Atemmuskel	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-02:p-co2	Brett & Blatt::Biologie::Atmung	Kohlenstoffdioxid	wird ausgeatmet	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-02:p-sauerstoff	Brett & Blatt::Biologie::Atmung	Sauerstoff	wird ins Blut aufgenommen	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-02:p-systole	Brett & Blatt::Biologie::Atmung	Oberer Blutdruckwert	Herz zieht sich zusammen	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-02:p-diastole	Brett & Blatt::Biologie::Atmung	Unterer Blutdruckwert	Herz erschlafft	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-02:p-nikotin	Brett & Blatt::Biologie::Atmung	Nikotin	macht abhängig	fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-02:p-kohlenmonoxid	Brett & Blatt::Biologie::Atmung	Kohlenstoffmonoxid	verdrängt Sauerstoff im Blut	fach::biologie klasse::8 niveau::e
+bub:biologie:kl8-02:p-asthma	Brett & Blatt::Biologie::Atmung	Asthma	anfallsweise verengte Bronchien	fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-02:p-pneumonie	Brett & Blatt::Biologie::Atmung	Lungenentzündung	Entzündung der Lungenbläschen	fach::biologie klasse::8 niveau::m niveau::e

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl8-03-merkkaesten","name":"Biologie Klasse 8 – Schwangerschaft, Verhütung, Vielfalt (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl8-03:mk-anfang	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Nach der Befruchtung heißt die erste Zelle {{c1::Zygote}}. Durch wiederholte {{c2::Zellteilung}} entsteht daraus ein vielzelliger Keim.	Der Beginn der Entwicklung	Aus einer Zelle werden zwei, vier, acht und immer mehr.			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-03:mk-differenzierung	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Bei der {{c1::Differenzierung}} spezialisieren sich Zellen auf bestimmte {{c2::Aufgaben}}.	Gleicher Anfang, verschiedene Zellen	So entstehen Muskel-, Nerven- und Hautzellen.			fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-03:mk-stadien	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Bis zum Ende der achten Woche nach der Befruchtung spricht man vom {{c1::Embryo}}, danach vom {{c2::Fetus}}.	Zwei Abschnitte vor der Geburt	Im zweiten Abschnitt wachsen und reifen vor allem die angelegten Organe.			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-03:mk-plazenta	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	In der {{c1::Plazenta}} werden Stoffe zwischen Mutter und Kind ausgetauscht, das Blut beider {{c2::mischt sich nicht::Was gilt für das Blut?}}.	Versorgung vor der Geburt	Sauerstoff geht zum Kind, Kohlenstoffdioxid zurück zur Mutter.			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-03:mk-kondom	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Von den gängigen Verhütungsmitteln schützen {{c1::Kondome}} nicht nur vor einer Schwangerschaft, sondern auch vor vielen sexuell übertragbaren {{c2::Infektionen}}.	Doppelter Schutz	Die Pille verhütet eine Schwangerschaft, hält aber keine Erreger ab.			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-03:mk-pille	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Die Kombinationspille verhindert mit {{c1::Hormonen}} vor allem den {{c2::Eisprung}}.	So wirkt die Pille	Ohne reife Eizelle kann keine Befruchtung stattfinden.			fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-03:mk-vielfalt	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Die sexuelle {{c1::Orientierung}} beschreibt, zu wem man sich hingezogen fühlt. Die geschlechtliche {{c2::Identität}} beschreibt, als welches Geschlecht man sich selbst erlebt.	Zwei verschiedene Dinge	Eine trans Frau kann zum Beispiel hetero-, homo- oder bisexuell sein.			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-03:mk-selbstbestimmung	Brett & Blatt::Biologie::Schwangerschaft, Verhütung, Vielfalt	Über den eigenen Körper bestimmt jeder Mensch {{c1::selbst}}. Eine Zustimmung kann jederzeit {{c2::zurückgenommen}} werden.	Selbstbestimmung	Auch in einer Beziehung muss ein Nein geachtet werden.			fach::biologie klasse::8 niveau::g niveau::m niveau::e
