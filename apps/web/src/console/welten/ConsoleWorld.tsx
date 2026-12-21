@@ -25,7 +25,10 @@ import { heraldToday } from '../../lib/heraldToday';
 import { currentSeasonEvent } from '../../lib/seasonEvent';
 import releaseDates from '../../lib/releaseDates.json';
 import { gameInfos } from '../../lib/modules';
-import { stadtOrtAuskunft } from '../../lib/stadtOrte';
+import { stadtFensterFuer, stadtOrtAuskunft } from '../../lib/stadtOrte';
+import { tischOrtVonSpiel, tischZaehlWelten } from '../../lib/stadtTische';
+import { stadtRueckwegMerken } from '../../lib/stadtRueckweg';
+import { StadtFenster, useStadtFenster } from '../stadt/StadtFenster';
 import { portalSlot, portalText, portalZiele, portalZuordnung } from '../../lib/dorfPortale';
 import { openPartyDialog } from '../PartyBar';
 import { useRoomVoice } from '../../components/RoomVoice';
@@ -141,6 +144,8 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   // Fenster auf Abruf im Dorf (G2 #1967): Schwarzes Brett und „Heute im Dorf“.
   const dorfFenster = useDorfFenster();
   const openDorfFenster = dorfFenster.open;
+  // Fenster über der Stadt (Paket D1, #2161): Rathaus und Turniertafel.
+  const stadtFenster = useStadtFenster();
   // Ankunft in der Stadt (Refs #2161): kommt man von einem Portal zurück, erscheint die Figur dort; der Zettel wird gelesen und gelöscht.
   const [arrival, setArrival] = useState<string | null>(null);
   useEffect(() => {
@@ -255,7 +260,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   const handleOpenGame = useCallback(
     async (gameId: string, mode: 'local' | 'online' = 'local') => {
       let target: string = paths.setup(gameId);
-      if (lobby) countWorldEvent(worldId, 'tisch');
+      if (lobby) for (const w of tischZaehlWelten(worldId)) countWorldEvent(w, 'tisch');
       if (mode === 'online') {
         if (!GAME_SERVER) return;
         try {
@@ -272,6 +277,11 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       } catch {
         /* ohne Speicher kein Rückweg */
       }
+      // Stadt: nach der Partie wieder am selben Tisch stehen (Paket D1, #2161).
+      if (worldId === LOBBY_WORLD_ID) {
+        const ort = tischOrtVonSpiel(gameId);
+        if (ort) ankunftMerken(ort);
+      }
       connection?.leave();
       navigate(target);
     },
@@ -282,7 +292,21 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
   const handleSitAtTable = useCallback(
     async (gameId: string) => {
       if (!GAME_SERVER) return;
-      if (lobby) countWorldEvent(worldId, 'tisch');
+      if (lobby) for (const w of tischZaehlWelten(worldId)) countWorldEvent(w, 'tisch');
+      const inStadt = worldId === LOBBY_WORLD_ID;
+      const tischOrt = inStadt ? tischOrtVonSpiel(gameId) : null;
+      // Party (Paket D1, #2161): Leitet man eine Party, wird der Tisch ein privater Raum, und die anderen bekommen das Angebot „Mitkommen“.
+      if (inStadt && party.leads()) {
+        stadtRueckwegMerken(tischOrt);
+        connection?.leave();
+        try {
+          await party.go(gameId);
+          return;
+        } catch (e) {
+          await askAlert({ title: 'Tisch nicht erreichbar', text: t(onlineErrorKey(e)) });
+          return;
+        }
+      }
       let target = (openRooms && (pickOpenRoom(openRooms, gameId) ?? pickRunningRoom(openRooms, gameId))?.code) || null;
       if (!target) {
         try {
@@ -298,10 +322,11 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       } catch {
         /* ohne Speicher kein Rückweg */
       }
+      if (tischOrt) ankunftMerken(tischOrt);
       connection?.leave();
       navigate(paths.room(target));
     },
-    [connection, openRooms, lobby],
+    [connection, openRooms, lobby, worldId],
   );
   const tableStatusFor = useCallback(
     (gameId: string) => {
@@ -334,6 +359,20 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         });
         if (ok) window.open(ziel.href, '_blank', 'noopener,noreferrer');
         return;
+      }
+      // Party (Paket D1, #2161): Leitet man eine Party und führt das Portal in eine Welt mit Raum, geht ein privater Raum voran; die anderen
+      // bekommen das Angebot „Mitkommen“ (`party.announce`, `lib/partyFollow.ts`). Ohne Raum (Rumpelpfad, Minigolf, Schneeball …) geht nur man selbst.
+      if (GAME_SERVER && party.leads() && ziel.hub && ziel.href.startsWith('#/welt/')) {
+        try {
+          const nextCode = await createRoom(ziel.id === 'dorf' ? { isPublic: false, world: true } : { isPublic: false, world: true, hub: ziel.hub, voice: true });
+          party.announce(nextCode, ziel.id);
+          stadtRueckwegMerken(`portal-${ziel.id}`);
+          connection?.leave();
+          navigate(paths.worldRoom(ziel.id, nextCode));
+          return;
+        } catch {
+          /* der Raum ließ sich nicht anlegen: ohne Party weiter wie sonst */
+        }
       }
       try {
         sessionStorage.setItem(WORLD_RETURN_KEY, window.location.hash.split('?')[0] ?? paths.menu);
@@ -417,7 +456,9 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         connection?.leave();
         navigate(ziel);
       };
-      if (actionId === 'party') openPartyDialog();
+      const fenster = stadtFensterFuer(placeId, actionId);
+      if (fenster) stadtFenster.open(fenster);
+      else if (actionId === 'party') openPartyDialog();
       else if (actionId === 'questbuch') gehe(paths.quests);
       else if (actionId === 'turniere') gehe(paths.tournaments);
       else if (actionId === 'runden') gehe(paths.online);
@@ -425,7 +466,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
       else if (actionId.startsWith('laden:')) setFigureDialog({ start: actionId.slice('laden:'.length), shop: true });
       else if (actionId === 'heute' && placeId === 'brett') openDorfFenster('heute');
     },
-    [connection, openDorfFenster],
+    [connection, openDorfFenster, stadtFenster.open],
   );
   const board = useMemo(() => (tableRooms && openRooms ? boardEntries(openRooms) : []), [openRooms, tableRooms]);
   const boardTables = useMemo(
@@ -658,7 +699,7 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         {...(tableRooms ? { tableStatus: tableStatusFor, onSitAtTable: sitAtTable } : {})}
         {...(portals.length > 0 ? { portals, onUsePortal: usePortal } : {})}
         {...(worldId === 'dorf' ? { placeInfo, onPlaceAction: placeAction, overlayOpen: dorfFenster.art !== null || klassenDorf.window !== null } : {})}
-        {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, overlayOpen: dorfFenster.art !== null || figureDialog !== null } : {})}
+        {...(stadt ? { placeInfo: stadtOrtInfo, onPlaceAction: stadtOrtAktion, arrival, overlayOpen: dorfFenster.art !== null || figureDialog !== null || stadtFenster.ziel !== null } : {})}
         {...(worldId === 'kloetzchenland' ? { placeInfo: weltOrte.auskunft, onPlaceAction: weltOrte.aktion, truhe: weltOrte.zustand, overlayOpen: weltOrte.fenster !== null, ortTafel: weltOrte.tafel, onVrPresentingChange: weltOrte.setVr } : {})}
         reaction={reaction}
         {...(tradeOn ? { tradeOn: true } : {})}
@@ -666,6 +707,16 @@ export function ConsoleWorld({ worldId, code, forceFallback = false }: ConsoleWo
         {...(voiceControl.voice ? { voice: { silenced: voiceControl.voiceState.silenced, onSilence: (id: string, on: boolean) => voiceControl.voice?.silence(id, on) } } : {})}
       />
       {dorfFenster.art && <DorfFenster art={dorfFenster.art} onClose={dorfFenster.close} daten={dorfDaten} />}
+      {stadtFenster.ziel && stadt && (
+        <StadtFenster
+          ziel={stadtFenster.ziel}
+          onClose={stadtFenster.close}
+          onWeg={(ankunft) => {
+            stadtRueckwegMerken(ankunft);
+            connection?.leave();
+          }}
+        />
+      )}
       {klassenDorf.window}
       {weltOrte.fenster && !weltOrte.vr && (
         <Suspense fallback={null}>

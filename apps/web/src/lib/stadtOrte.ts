@@ -3,8 +3,8 @@ import { heuteKurz, ortAuskunft, type HeuteZeile, type OrtAuskunft } from './dor
 /*
  * Orte der Stadt Mutschelbach (Refs #2161, Grundstufe), reine Logik ohne Oberfläche: Auskunft und Knöpfe zu den fünf Orten,
  * die die Bühne meldet (`rathaus`, `turniertafel`, `brett`, `spiegel`, `laden`). Die Aktionen sind Kennungen; die Web-App
- * führt sie aus (`ConsoleWorld`). Heute wechselt sie dafür die Seite; ein späteres Paket öffnet stattdessen Fenster in der
- * Stadt, ohne diese Tabelle zu ändern.
+ * führt sie aus (`ConsoleWorld`). Rathaus und Turniertafel öffnen Fenster über der Stadt (`stadtFensterFuer`, Paket D1,
+ * `console/stadt/StadtFenster.tsx`); wo ein Ziel eine ganze Seite braucht, merkt sich die Stadt den Rückweg.
  */
 
 export const STADT_ORTE = ['rathaus', 'turniertafel', 'brett', 'spiegel', 'laden'] as const;
@@ -16,10 +16,10 @@ export function stadtOrtAuskunft(placeId: string, zeilen: readonly HeuteZeile[])
       return {
         text: 'Rathaus: Quests, Turniere, offene Runden und deine Party.',
         actions: [
-          { id: 'questbuch', label: 'Questbuch' },
-          { id: 'turniere', label: 'Turniere' },
-          { id: 'runden', label: 'Offene Runden' },
           { id: 'party', label: 'Party' },
+          { id: 'runden', label: 'Offene Runden' },
+          { id: 'turniere', label: 'Turniere' },
+          { id: 'questbuch', label: 'Questbuch' },
         ],
       };
     case 'turniertafel':
@@ -33,4 +33,28 @@ export function stadtOrtAuskunft(placeId: string, zeilen: readonly HeuteZeile[])
     default:
       return null;
   }
+}
+
+/** Fenster über der Stadt: das Rathaus mit Abschnitten, die Turniertafel mit dem Zwischenstand. */
+export type StadtFensterArt = 'rathaus' | 'turniertafel';
+export type RathausAbschnitt = 'party' | 'runden' | 'turniere' | 'questbuch';
+
+export interface StadtFensterZiel {
+  art: StadtFensterArt;
+  /** Nur beim Rathaus: der Abschnitt, mit dem das Fenster beginnt. */
+  abschnitt?: RathausAbschnitt;
+}
+
+const RATHAUS_ABSCHNITTE: readonly string[] = ['party', 'runden', 'turniere', 'questbuch'];
+
+/** Welches Fenster eine Aktion an einem Ort öffnet; `null`, wenn sie kein Fenster öffnet (Spiegel, Laden, Schwarzes Brett). */
+export function stadtFensterFuer(placeId: string, actionId: string): StadtFensterZiel | null {
+  if (placeId === 'rathaus' && RATHAUS_ABSCHNITTE.includes(actionId)) return { art: 'rathaus', abschnitt: actionId as RathausAbschnitt };
+  if (placeId === 'turniertafel' && actionId === 'turniere') return { art: 'turniertafel' };
+  return null;
+}
+
+/** Ankunftsort (Ort-Kennung der Bühne) nach der Rückkehr von einer ganzen Seite, die ein Fenster aufgerufen hat. */
+export function stadtFensterAnkunft(art: StadtFensterArt): string {
+  return art === 'rathaus' ? 'ort-rathaus' : 'ort-turniertafel';
 }

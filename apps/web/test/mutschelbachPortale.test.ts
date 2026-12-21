@@ -62,7 +62,7 @@ describe('Portale der Stadt Mutschelbach (Refs #2161)', () => {
 describe('Orte der Stadt', () => {
   it('antwortet für alle fünf Orte mit Knöpfen und kennt keine weiteren', () => {
     for (const id of STADT_ORTE) expect(stadtOrtAuskunft(id, [])?.actions.length, id).toBeGreaterThan(0);
-    expect(stadtOrtAuskunft('rathaus', [])!.actions.map((a) => a.id)).toEqual(['questbuch', 'turniere', 'runden', 'party']);
+    expect(stadtOrtAuskunft('rathaus', [])!.actions.map((a) => a.id)).toEqual(['party', 'runden', 'turniere', 'questbuch']);
     expect(stadtOrtAuskunft('turniertafel', [])!.actions.map((a) => a.id)).toEqual(['turniere']);
     expect(stadtOrtAuskunft('unbekannt', [])).toBeNull();
   });

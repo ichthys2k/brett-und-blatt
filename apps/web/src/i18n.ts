@@ -1547,6 +1547,7 @@ const de = {
   'console.quick.options': 'Alle Optionen',
   'console.prompt.quick': 'Menü',
   'console.worldReturn': 'Zurück ins Dorf',
+  'console.worldReturn.stadt': 'Zurück in die Stadt',
   'console.options.title': 'Optionen',
   'console.options.subtitle': 'Ton, Musik, Aussehen, Controller und App.',
   'console.options.categories': 'Bereiche der Optionen',

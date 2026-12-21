@@ -19,6 +19,7 @@ import { GameTile, useTileScene } from './GameTile';
 import { HeraldCard } from './HeraldCard';
 import { MyRoomsShelf, OpenRoomsShelf } from './OpenRoomsShelf';
 import { ConsoleStartNotices } from './pass/PassAccount';
+import { StadtEinstieg } from './stadt/StadtEinstieg';
 import { recentGameIds } from './recentGames';
 import { useFavoriteKey } from './useFavoriteKey';
 import { useInitialFocus } from './useInitialFocus';
@@ -95,6 +96,7 @@ export function ConsoleHome() {
     >
       <div ref={ref}>
         {snapshot && resumeInfo && <ResumePanel snapshot={snapshot} info={resumeInfo} onDiscard={discard} />}
+        {featuredWorlds.some((w) => w.id === LOBBY_WORLD_ID) && <StadtEinstieg idPrefix="start" />}
         {!(snapshot && resumeInfo) && recent.length === 0 && favoriteGames.length === 0 && (
           <KnsEmpty
             icon="🎲"
@@ -118,9 +120,9 @@ export function ConsoleHome() {
         <MyRoomsShelf />
         <OpenRoomsShelf />
         {favoriteGames.length > 0 && <KnsShelf title={t('console.shelf.favorites')}>{favoriteGames.map((info) => tile('favorites', info))}</KnsShelf>}
-        {featuredWorlds.length > 0 && (
+        {featuredWorlds.some((w) => w.id !== LOBBY_WORLD_ID) && (
           <KnsShelf title={tavern ? 'Welten-Tor' : 'Welten & Abenteuer'} subtitle="Echtzeit-3D-Welten zum Hüpfen, Bauen und gemeinsamen Erkunden.">
-            {featuredWorlds.map((world) => {
+            {featuredWorlds.filter((w) => w.id !== LOBBY_WORLD_ID).map((world) => {
               const meta = world.id === LOBBY_WORLD_ID ? 'Stadt und Treffpunkt' : `${worldGenreLabel(world)} · ${world.players.min}–${world.players.max} Spieler`;
               return (
                 <li key={`worlds:${world.id}`}>

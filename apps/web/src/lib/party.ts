@@ -9,7 +9,9 @@ import { useSyncExternalStore } from 'react';
 import { createRoom, GAME_SERVER } from './online';
 import { figureForRoom } from './figureStore';
 import { setPendingRoomGame } from './pendingRoomGame';
+import { partyFollow, inDerStadt } from './partyFollow';
 import { navigate, paths } from './router';
+import { LOBBY_WORLD_ID } from './worlds';
 import { storage } from './storage';
 
 export type PartyStatus = 'none' | 'connecting' | 'open' | 'gone' | 'full' | 'kicked';
@@ -216,7 +218,13 @@ class PartyService {
     if (message.type === 'go') {
       const view = this.state.view;
       // Die Leitung ist schon im Raum (sie hat ihn angelegt); alle anderen folgen kurz danach.
-      if (view && view.you !== view.leader) window.setTimeout(() => navigate(message.world ? paths.worldRoom(message.world, message.room) : paths.room(message.room)), FOLLOW_DELAY_MS);
+      if (view && view.you !== view.leader) {
+        const href = message.world ? paths.worldRoom(message.world, message.room) : paths.room(message.room);
+        // Steht man gerade in der Stadt, entscheidet man selbst, ob man mitkommt (Paket D1, #2161); sonst folgt die Party still wie bisher.
+        if (inDerStadt(window.location.hash, LOBBY_WORLD_ID)) {
+          window.setTimeout(() => partyFollow.set({ href, ankunft: message.world ? `portal-${message.world}` : null, ziel: message.world ? 'in eine Welt' : 'an einen Tisch' }), FOLLOW_DELAY_MS);
+        } else window.setTimeout(() => navigate(href), FOLLOW_DELAY_MS);
+      }
       return;
     }
     this.ensureVoice(message);
@@ -300,13 +308,14 @@ class PartyService {
   // --- Spielwechsel ----------------------------------------------------------------------------------------------
 
   /** Nur die Leitung: einen privaten Spielraum anlegen, selbst hineingehen, die Party folgt. */
-  async go(): Promise<void> {
+  async go(gameOverride?: string): Promise<void> {
     const view = this.state.view;
     if (!view || view.you !== view.leader) return;
     // Partys haben keinen eigenen Namen; der Beamer nennt sie nach der Leitung (#1971).
     const room = await createRoom({ isPublic: false, partyName: view.members.find((m) => m.id === view.leader || m.leader)?.name, ...(this.state.code ? { party: this.state.code } : {}) });
     // Das gewählte Spiel (Bühne) ist im Raum schon eingestellt; dort ändern kann es die Leitung weiter.
-    if (view.game) setPendingRoomGame(room, view.game);
+    const game = gameOverride ?? view.game;
+    if (game) setPendingRoomGame(room, game);
     this.send({ type: 'go', room });
     navigate(paths.room(room));
   }

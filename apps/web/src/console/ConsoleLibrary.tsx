@@ -13,6 +13,7 @@ import { CategoryIcon } from '../components/CategoryIcon';
 import { ConsoleFrame } from './ConsoleFrame';
 import { rootFontScale } from './useKnsLayout';
 import { GameTile } from './GameTile';
+import { StadtEinstieg } from './stadt/StadtEinstieg';
 import { useFavoriteKey } from './useFavoriteKey';
 import { useInitialFocus } from './useInitialFocus';
 
@@ -104,6 +105,7 @@ export function ConsoleLibrary({ initialFilter, initialPlayers }: { initialFilte
         { key: 'LB/RB', label: t('console.prompt.tabs') },
       ]}
     >
+      <StadtEinstieg idPrefix="bibliothek" />
       <div ref={ref} className={side ? 'kns-library-side' : undefined}>
         <div className={side ? 'kns-filters kns-filters-side' : 'kns-filters'}>
           {side ? (
