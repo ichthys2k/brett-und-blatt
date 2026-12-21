@@ -1,26 +1,73 @@
 import { canUseWebGL } from '@brett-und-blatt/figur3d/light';
 import { PeopleBand, WorldMenu, type WorldMenuSection } from '@brett-und-blatt/hud';
-import { KnsEmpty, KnsPage } from '@brett-und-blatt/ui';
+import { KnsEmpty, KnsPage, askAlert, askText } from '@brett-und-blatt/ui';
 import { Suspense, lazy, useCallback, useState } from 'react';
+import { GAME_SERVER, createRoom } from '../../lib/online';
 import { navigate, paths } from '../../lib/router';
+import { parsePlaygroundRoomInput } from '../spielwiese/playgroundNet';
 import { ConsoleFrame } from '../ConsoleFrame';
 import { useWorldPeople } from '../welten/worldPeople';
 import '../spielwiese/spielwiese.css';
 import './minigolf.css';
 import { GOLF_LEVELS, loadBestTotal, saveBestTotal, scoreWord } from './golfCourse';
 import type { GolfHud } from './GolfStage';
+import { GolfRoom } from './GolfRoom';
 
 /*
  * Minigolf `#/minigolf` (#2112, B1): sechs Bahnen allein, Ziehen und Loslassen wie eine Schleuder, auf Handy,
  * Maus und Controller-Zeiger gleich. Gewaltfrei und ohne Rangliste: gezählt wird nur gegen den eigenen Bestwert
- * auf diesem Gerät. Mehrspieler (B1b) und Klänge folgen. `three` lädt erst über `React.lazy`.
+ * auf diesem Gerät. Zu mehreren reihum im privaten Raum: `GolfRoom.tsx` (B1b). `three` lädt erst über `React.lazy`.
  */
 
 const LazyStage = lazy(() => import('./GolfStage').then((m) => ({ default: m.GolfStage })));
 
 const INITIAL_HUD: GolfHud = { strokes: 0, phase: 'aim', splashed: false, power: 0 };
 
-export function ConsoleGolf() {
+/** Menüpunkte „Zu mehreren“: privaten Raum anlegen oder einem beitreten (Räume sind nie öffentlich gelistet). */
+function useRoomMenu(): WorldMenuSection[] {
+  const [busy, setBusy] = useState(false);
+  const create = useCallback(async () => {
+    if (!GAME_SERVER || busy) return;
+    setBusy(true);
+    try {
+      const code = await createRoom({ isPublic: false, world: true });
+      navigate(paths.minigolfRoom(code));
+    } catch {
+      await askAlert({ title: 'Online-Raum nicht erreichbar', text: 'Der Spieleserver hat nicht geantwortet. Bitte Verbindung prüfen und erneut versuchen.' });
+    } finally {
+      setBusy(false);
+    }
+  }, [busy]);
+  const join = useCallback(async () => {
+    const answer = await askText({ title: 'Minigolf-Raum beitreten', text: 'Gib den Raumcode oder den Einladungs-Link ein.', action: 'Beitreten' }, '');
+    if (!answer) return;
+    const parsed = parsePlaygroundRoomInput(answer);
+    if (!parsed) {
+      await askAlert({ title: 'Ungültiger Raumcode', text: 'Der Code besteht aus genau vier bekannten Raum-Bildern oder einem gültigen Minigolf-Link.' });
+      return;
+    }
+    navigate(paths.minigolfRoom(parsed));
+  }, []);
+  if (!GAME_SERVER) return [];
+  return [
+    {
+      id: 'mehrspieler',
+      title: 'Zu mehreren',
+      items: [
+        { id: 'create-room', label: busy ? 'Erstelle...' : 'Neuer Raum mit Freunden', disabled: busy, onSelect: () => void create(), attrs: { 'data-action': 'create-room' } },
+        { id: 'join-room', label: 'Raum beitreten', onSelect: () => void join(), attrs: { 'data-action': 'join-room' } },
+      ],
+    },
+  ];
+}
+
+export function ConsoleGolf({ code }: { code?: string }) {
+  const roomMenu = useRoomMenu();
+  if (code) return <GolfRoom code={code} extraMenu={[]} />;
+  return <SoloGolf roomMenu={roomMenu} />;
+}
+
+function SoloGolf({ roomMenu }: { roomMenu: WorldMenuSection[] }) {
   const [webgl] = useState(() => canUseWebGL());
   const [index, setIndex] = useState(0);
   const [scores, setScores] = useState<number[]>([]);
@@ -76,6 +123,7 @@ export function ConsoleGolf() {
         { id: 'alles-neu', label: 'Alles von vorn', onSelect: restartAll },
       ],
     },
+    ...roomMenu,
   ];
 
   if (!webgl) {

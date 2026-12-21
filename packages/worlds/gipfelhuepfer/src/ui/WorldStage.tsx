@@ -2062,7 +2062,7 @@ export function GipfelStage({
             <CourseTerrainMesh course={course} />
             <CourseDecoMesh course={course} />
             {/* Strecke aus Kenney-Teilen (#1851), gleiche Modelle instanziert */}
-            {course.kenney && <KenneyParts placements={course.kenney} />}
+            {course.kenney && <KenneyParts placements={course.kenney} merge />}
           </group>
 
           {/* Bewegte Plattformen */}

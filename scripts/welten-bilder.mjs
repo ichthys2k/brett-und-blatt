@@ -35,6 +35,7 @@ const WORLDS = {
   sammelfieber: { hash: '#/welt/sammelfieber', keys: ['KeyW'], jump: false, watch: ['packages/worlds/sammelfieber'] },
   rumpelpfad: { hash: '#/rumpelpfad', keys: ['KeyW'], jump: true, watch: ['apps/web/src/console/hindernis', 'packages/physik3d'] },
   minigolf: { hash: '#/minigolf', keys: [], jump: false, watch: ['apps/web/src/console/minigolf'] },
+  schneeball: { hash: '#/schneeball', keys: [], jump: false, watch: ['apps/web/src/console/schneeball'] },
   bewegungslabor: { hash: '#/bewegungslabor', keys: ['KeyW'], jump: true, watch: ['apps/web/src/console/bewegungslabor'] },
 };
 /** Änderungen hier betreffen jede Welt. */

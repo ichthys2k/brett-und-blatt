@@ -18,7 +18,8 @@ import {
   type FigureHead,
   type FigureSpec,
 } from '@brett-und-blatt/engine';
-import { BackSide, Box3, BoxGeometry, Color, DataTexture, Group, Mesh, MeshBasicMaterial, MeshToonMaterial, NearestFilter, RedFormat, RGBAFormat, SRGBColorSpace, Vector3, type BufferGeometry, type Material, type Texture } from 'three';
+import { BackSide, Box3, BoxGeometry, Color, DataTexture, Euler, Group, Matrix4, Mesh, MeshBasicMaterial, MeshToonMaterial, NearestFilter, Quaternion, RedFormat, RGBAFormat, SRGBColorSpace, Vector3, type BufferGeometry, type Material, type Texture } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { buildKenneyFigure } from './kenney';
 import { figureStyle, type Figure3dQuality, type FigureStyle } from './light';
@@ -53,6 +54,11 @@ export interface Figure3dOptions {
    * Das Tier allein (`who: 'pet'`) bleibt immer die Klötzchen-Fassung.
    */
   style?: FigureStyle;
+  /**
+   * Feste Klötzchen je Gelenk und Farbe zu einem Netz zusammenfassen (#2111, weniger Zeichenaufrufe in VR-Welten). Wirkt nur
+   * ohne Umriss; Gesicht, Effekte und Gegenstände bleiben einzeln. Vorgabe aus.
+   */
+  merge?: boolean;
 }
 
 interface Part3d {
@@ -149,7 +155,7 @@ class Resources {
   }
 }
 
-function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureSpec, res: Resources, quality: Figure3dQuality, outline: boolean, head?: FigureHead): Part3d {
+function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureSpec, res: Resources, quality: Figure3dQuality, outline: boolean, head?: FigureHead, merge = false): Part3d {
   const group = new Group();
   group.name = who;
   const bones = new Map<string, Group>();
@@ -168,8 +174,25 @@ function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureS
   const shows: Part3d['shows'] = [];
   let face: Part3d['face'] = null;
   const thickness = quality === 'schoen' ? 0.32 : 0.38;
+  // Zusammenfassen (#2111): feste, einfarbige Klötzchen je Gelenk und Farbe in einem Netz sammeln.
+  const lumps = new Map<string, { bone: string; material: Material; geos: BufferGeometry[]; id: string }>();
+  const toMatrix = new Matrix4();
+  const toQuat = new Quaternion();
+  const toEuler = new Euler();
   for (const block of model.blocks) {
     const geometry = res.geometry(block.size, quality);
+    if (merge && !outline && !block.shows && !block.paint.face) {
+      const pivot = pivots.get(block.bone)!;
+      toEuler.set((block.rot?.[0] ?? 0) * DEG, (block.rot?.[1] ?? 0) * DEG, (block.rot?.[2] ?? 0) * DEG);
+      toMatrix.compose(new Vector3(block.at[0] - pivot[0], block.at[1] - pivot[1], block.at[2] - pivot[2]), toQuat.setFromEuler(toEuler), new Vector3(1, 1, 1));
+      const baked = geometry.clone().applyMatrix4(toMatrix);
+      res.geometries.push(baked);
+      const key = `${block.bone}|${JSON.stringify(block.paint)}`;
+      const lump = lumps.get(key) ?? { bone: block.bone, material: res.material(block.paint), geos: [], id: block.id };
+      lump.geos.push(baked);
+      lumps.set(key, lump);
+      continue;
+    }
     let material: Material | Material[] = res.material(block.paint);
     if (block.paint.face) {
       const make =
@@ -200,6 +223,14 @@ function buildPart(model: FigureBlockModel, who: 'person' | 'pet', spec: FigureS
       shows.push({ mesh, block, home: mesh.position.clone() });
     }
     bones.get(block.bone)!.add(mesh);
+  }
+  for (const lump of lumps.values()) {
+    const geo = lump.geos.length === 1 ? lump.geos[0]! : mergeGeometries(lump.geos, false);
+    if (!geo) continue;
+    if (lump.geos.length > 1) res.geometries.push(geo);
+    const mesh = new Mesh(geo, lump.material);
+    mesh.name = lump.id;
+    bones.get(lump.bone)!.add(mesh);
   }
   return { who, model, group, bones, base, shows, face };
 }
@@ -271,9 +302,9 @@ export function buildFigure3d(spec: FigureSpec, options: Figure3dOptions = {}): 
   const root = new Group();
   root.name = 'spielfigur';
   const blockOptions = { ...(options.head ? { head: options.head } : {}), ...(options.bot ? { bot: true } : {}) };
-  const person = who === 'pet' ? null : buildPart(figureBlocks(spec, 'person', blockOptions), 'person', spec, res, quality, outline, options.head);
+  const person = who === 'pet' ? null : buildPart(figureBlocks(spec, 'person', blockOptions), 'person', spec, res, quality, outline, options.head, options.merge);
   const petModel = who === 'person' ? null : figureBlocks(spec, 'pet');
-  const pet = petModel ? buildPart(petModel, 'pet', spec, res, quality, outline) : null;
+  const pet = petModel ? buildPart(petModel, 'pet', spec, res, quality, outline, undefined, options.merge) : null;
   if (person) root.add(person.group);
   if (pet) {
     pet.group.position.x = person ? PET_OFFSET_X : 0;

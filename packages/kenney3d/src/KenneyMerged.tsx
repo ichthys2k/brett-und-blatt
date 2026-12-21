@@ -169,12 +169,15 @@ export interface KenneyMergedProps {
   focusRef?: RefObject<{ pos: readonly [number, number, number] } | null>;
   /** Sichtweite in Metern um `focusRef` (Zahl oder Abfrage je Bild). */
   maxDistance?: number | (() => number);
+  /** Schatten werfen und empfangen (nur sinnvoll, wenn die Szene Schatten zeichnet). */
+  castShadow?: boolean;
+  receiveShadow?: boolean;
   /** Meldet einmal, wenn alle Zellen gebaut sind (Zellen, Dreiecke). */
   onReady?: (info: { cells: number; triangles: number }) => void;
 }
 
 /** Zeichnet viele feste Kenney-Teile, je Rasterzelle ein Netz mit einem gemeinsamen Material. */
-export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance, onReady }: KenneyMergedProps) {
+export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance, castShadow, receiveShadow, onReady }: KenneyMergedProps) {
   const [group, setGroup] = useState<Group | null>(null);
   const material = useMemo(() => new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 }), []);
   useEffect(() => () => material.dispose(), [material]);
@@ -206,6 +209,8 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
         const mesh = new Mesh(geo, material);
         mesh.name = `kenney-zelle-${cell.key}`;
         mesh.matrixAutoUpdate = false;
+        mesh.castShadow = !!castShadow;
+        mesh.receiveShadow = !!receiveShadow;
         mesh.userData.cellCenter = [(cell.cx + 0.5) * cellSize, (cell.cz + 0.5) * cellSize];
         g.add(mesh);
       }
@@ -216,7 +221,7 @@ export function KenneyMerged({ placements, cellSize = 32, focusRef, maxDistance,
       alive = false;
     };
     // `onReady` ist nur eine Meldung; neu gebaut wird bei anderen Platzierungen oder Zellen.
-  }, [placements, cellSize, material]);
+  }, [placements, cellSize, material, castShadow, receiveShadow]);
 
   useEffect(
     () => () => {

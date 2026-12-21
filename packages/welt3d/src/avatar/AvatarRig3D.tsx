@@ -144,6 +144,7 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
     who: 'person',
     quality,
     outline,
+    merge: true,
     ...(options.head ? { head: options.head } : {}),
     ...(options.bot ? { bot: true } : {}),
   });
@@ -168,7 +169,7 @@ export function createAvatarRigRuntime(spec: FigureSpec, options: AvatarRigRunti
   let petFollow: PetFollowState | null = null;
 
   if (options.showPet !== false && spec.pet.kind !== 'keins') {
-    const builtPet = buildFigure3d(spec, { who: 'pet', quality, outline });
+    const builtPet = buildFigure3d(spec, { who: 'pet', quality, outline, merge: true });
     if (builtPet.pet) {
       pet = builtPet;
       const petOffset = measureFit(builtPet, scale);
