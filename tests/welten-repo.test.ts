@@ -64,7 +64,8 @@ describe('Welten-Repo-Regeln (#1612)', () => {
     for (const [path, css] of Object.entries(styles)) {
       const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
       for (const [, name] of withoutComments.matchAll(/\.([a-zA-Z][\w-]*)/g)) {
-        if (name!.startsWith('bub-') || name!.startsWith('kns-')) continue;
+        // Klassen gemeinsamer Pakete (Oberfläche, HUD, Strategie-Aufstellung) darf jede Welt unter ihrem eigenen Präfix anpassen.
+        if (/^(?:bub|kns|hud|strat)-/.test(name!)) continue;
         const set = owners.get(name!) ?? new Set<string>();
         set.add(folderOf(path));
         owners.set(name!, set);
