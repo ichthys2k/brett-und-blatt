@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl6-01-merkkaesten","name":"Geschichte Klasse 6 – Vom Stadtstaat zum Imperium (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl6-01:mk-gruendung	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	Der Sage nach gründete {{c1::Romulus}} die Stadt Rom. Als Gründungsjahr nannten die Römer {{c2::753}} v. Chr.	Die Gründungssage	Sein Zwillingsbruder Remus kam im Streit ums Leben.			fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-01:mk-konsuln	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	In der Republik wählten die Römer jedes Jahr {{c1::zwei::Zahl}} {{c2::Konsuln}} als höchste Beamte.	Macht auf Zeit	Jeder konnte die Entscheidungen des anderen stoppen.			fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-01:mk-staende	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	Die adligen Familien hießen {{c1::Patrizier}}, die übrigen freien Bürger nannte man {{c2::Plebejer}}.	Zwei Stände	In langen Ständekämpfen ging es um gleiche Rechte.			fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-01:mk-karthago	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	Im Kampf um das westliche Mittelmeer führte Rom drei Kriege gegen {{c1::Karthago}}. Dabei zog {{c2::Hannibal}} über die Alpen nach Italien.	Die Punischen Kriege	Am Ende wurde die Stadt in Nordafrika 146 v. Chr. zerstört.			fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-01:mk-caesar	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	{{c1::Cäsar}} eroberte Gallien und wurde später Diktator. {{c2::44}} v. Chr. wurde er ermordet.	Vom Feldherrn zum Alleinherrscher	Nach seinem Tod brachen neue Bürgerkriege aus.			fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-01:mk-augustus	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	Mit {{c1::Augustus}} begann die römische {{c2::Kaiserzeit}}.	Eine neue Ordnung	Er behielt den Senat bei, hatte aber selbst die Macht.			fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-01:mk-brot	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	Mit {{c1::Brot}} und {{c2::Spielen}} wollten die Kaiser die Bevölkerung Roms zufrieden halten.	Beliebtheit gewinnen	Dazu gehörten Getreidespenden und Wagenrennen.			fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-01:mk-prinzipat	Brett & Blatt::Geschichte::Vom Stadtstaat zum Imperium	Augustus nannte sich {{c1::princeps}}, also der Erste der Bürger. Danach heißt seine Herrschaftsform {{c2::Prinzipat}}.	Der Erste im Staat	Den Titel eines Königs vermied er bewusst.			fach::geschichte klasse::6 niveau::e

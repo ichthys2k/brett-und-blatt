@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl5-02-paare","name":"Geschichte Klasse 5 – Alt- und Jungsteinzeit (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl5-02:p-harpune	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Harpune	Spitze mit Widerhaken zum Fischfang	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-02:p-speer	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Speer	Waffe mit langem Holzschaft für die Jagd	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-02:p-schaber	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Schaber	Gerät zum Säubern von Tierfellen	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-02:p-knochennadel	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Nadel aus Knochen	Hilfe beim Nähen der Kleidung	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-02:p-mahlstein	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Mahlstein	Zerreibt Körner zu Mehl	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-02:p-sichel	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Sichel mit Feuersteinklingen	Erntegerät für Getreide	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-02:p-beil	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Geschliffenes Steinbeil	Zum Fällen von Bäumen	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-02:p-spinnwirtel	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Spinnwirtel	Schwunggewicht an der Handspindel	fach::geschichte klasse::5 niveau::e
+bub:geschichte:kl5-02:p-tongefaess	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Tongefäß	Behälter für Vorräte	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-02:p-emmer	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Emmer	Alte Getreideart	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-02:p-hund	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Hund	Schon von Jägern und Sammlern gezähmt	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-02:p-loewenmensch	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Löwenmensch	Elfenbeinfigur von der Schwäbischen Alb	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-02:p-lascaux	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Lascaux	Höhle mit berühmten Tierbildern in Frankreich	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-02:p-oetzi	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Ötzi	Gletschermumie aus den Alpen	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-02:p-unteruhldingen	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Unteruhldingen	Museum mit nachgebauten Pfahlhäusern	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-02:p-neandertaler	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Neandertaler	Ausgestorbene Verwandte des heutigen Menschen	fach::geschichte klasse::5 niveau::g niveau::m niveau::e

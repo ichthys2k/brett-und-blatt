@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl5-01-merkkaesten","name":"Geschichte Klasse 5 – Erste Begegnung, Zeit und Quellen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl5-01:mk-quelle	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Ein Zeugnis aus früherer Zeit nennt man {{c1::Quelle}}. Ein später verfasster Bericht darüber heißt {{c2::Darstellung}}.	Woher wir etwas wissen	Eine alte Münze stammt aus der Zeit selbst, ein heutiges Sachbuch nicht.			fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-01:mk-arten	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Texte sind {{c1::schriftliche}} Quellen. Werkzeuge und Gefäße sind {{c2::Sachquellen}}.	Quellen unterscheiden	Brief und Tagebuch kann man lesen, eine Tonschale nur untersuchen.			fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-01:mk-vchr	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Bei Jahren v. Chr. zählt man {{c1::rückwärts::Richtung}}: Auf das Jahr 100 v. Chr. folgt das Jahr {{c2::99}} v. Chr.	Zählen vor Christus	Ähnlich wie bei einem Countdown werden die Zahlen kleiner.			fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-01:mk-jh	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Hundert Jahre nennt man ein {{c1::Jahrhundert}}, tausend Jahre ein {{c2::Jahrtausend}}.	Jahrhunderte zählen	Das 1. Jahrhundert n. Chr. reichte vom Jahr 1 bis zum Jahr 100.			fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-01:mk-epochen	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Nach der Urgeschichte folgen das {{c1::Altertum}}, dann das {{c2::Mittelalter}} und schließlich die {{c3::Neuzeit}}.	Die großen Epochen	Die Grenzen zwischen ihnen sind nur ungefähr.			fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-01:mk-orte	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Alte Gegenstände werden im {{c1::Museum}} ausgestellt. Alte Akten und Urkunden liegen im {{c2::Archiv}}.	Orte der Erinnerung	Dort lernt man, wie Forschende mit Zeugnissen arbeiten.			fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-01:mk-persp	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Jeder Bericht zeigt eine bestimmte {{c1::Perspektive}}. Deshalb vergleicht man {{c2::mehrere::eine oder mehrere?}} Quellen.	Berichte prüfen	Eine Marktfrau und ein König hätten dasselbe Fest wohl verschieden beschrieben.			fach::geschichte klasse::5 niveau::e

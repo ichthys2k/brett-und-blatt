@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl5-02-ereignisse","name":"Geschichte Klasse 5 – Alt- und Jungsteinzeit (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl5-02:e-sapiens	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Um diese Zeit leben in Afrika die ältesten bekannten Menschen unserer Art	-300000		Steinzeit	Knochenfunde aus Marokko zeigen: Den Homo sapiens gibt es seit rund 300000 v. Chr.		fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-02:e-alb	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Um diese Zeit entstehen auf der Schwäbischen Alb Figuren aus Mammutelfenbein	-38000		Steinzeit	Die Kunstwerke sind rund 40000 Jahre alt, entstanden also um 38000 v. Chr. Sie gehören zu den ältesten der Welt.		fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-02:e-lascaux-malen	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Um diese Zeit werden die Tierbilder in der Höhle von Lascaux gemalt	-15000		Steinzeit	Die Bilder entstanden um 15000 v. Chr. und zeigen, dass Menschen der Altsteinzeit große Künstler waren.		fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-02:e-eiszeit	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Um diese Zeit endet die letzte Eiszeit	-9700		Steinzeit	Um 9700 v. Chr. wurde es deutlich wärmer. Wälder breiteten sich aus und die Tierwelt veränderte sich.		fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-02:e-orient	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Um diese Zeit beginnen Menschen im Vorderen Orient, Pflanzen anzubauen	-9500		Steinzeit	Im 10. Jahrtausend v. Chr., etwa um 9500 v. Chr., beginnt dort der Übergang zur Jungsteinzeit.		fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-02:e-mitteleuropa	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Um diese Zeit beginnen Bauern in Mitteleuropa, Felder anzulegen und Langhäuser zu bauen	-5500		Steinzeit	Um 5500 v. Chr. erreichte die bäuerliche Lebensweise Mitteleuropa.		fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-02:e-pfahlbauten	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Um diese Zeit stehen am Bodensee schon Häuser in Ufernähe	-4000		Steinzeit	Um 4000 v. Chr. lebten dort Bauern in Ufersiedlungen, deren Hölzer im feuchten Boden erhalten blieben.		fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-02:e-oetzi	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Um diese Zeit stirbt in den Alpen der Mann, den wir Ötzi nennen	-3300		Steinzeit	Ötzi starb um 3300 v. Chr. Er trug unter anderem ein Beil aus Kupfer bei sich.		fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-02:e-bronze	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Um diese Zeit beginnt in Mitteleuropa die Bronzezeit	-2200		Steinzeit	Um 2200 v. Chr. wurde Bronze zum wichtigen Werkstoff. Damit endet hier die Steinzeit.		fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-02:e-neandertal	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Im Neandertal bei Düsseldorf werden Knochen eines frühen Menschen gefunden	1856		Steinzeit	Der Fund von 1856 gab den Neandertalern ihren Namen.		fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-02:e-lascaux-fund	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Jugendliche entdecken in Frankreich die bemalte Höhle von Lascaux	1940		Steinzeit	Seit 1940 kennt man die berühmten Tierbilder wieder.		fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-02:e-oetzi-fund	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Wanderer finden im Eis der Ötztaler Alpen die Mumie Ötzi	1991		Steinzeit	Der Fund von 1991 lieferte einen einmaligen Blick in das Leben am Ende der Jungsteinzeit.		fach::geschichte klasse::5 niveau::g niveau::m niveau::e

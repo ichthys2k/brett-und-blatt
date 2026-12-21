@@ -1,0 +1,14 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"geschichte-kl7-07-steckbriefe","name":"Geschichte Klasse 7 – Europa und Amerika (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl7-07:st-kolumbus	Brett & Blatt::Geschichte::Europa und Amerika	entdeckungszeit:kolumbus	Menschen der Entdeckungszeit			Christoph Kolumbus		Geburtsjahr	1451		false	Todesjahr	1506		true																	Seefahrer aus Genua, der im Auftrag Spaniens 1492 die Karibik erreichte.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:st-vespucci	Brett & Blatt::Geschichte::Europa und Amerika	entdeckungszeit:vespucci	Menschen der Entdeckungszeit			Amerigo Vespucci		Geburtsjahr	1454		false	Todesjahr	1512		true																	Seefahrer aus Florenz, nach dessen Vornamen Amerika benannt ist.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:st-cortes	Brett & Blatt::Geschichte::Europa und Amerika	entdeckungszeit:cortes	Menschen der Entdeckungszeit			Hernán Cortés		Geburtsjahr	1485		false	Todesjahr	1547		true																	Spanischer Eroberer, der das Reich der Azteken unterwarf.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:st-pizarro	Brett & Blatt::Geschichte::Europa und Amerika	entdeckungszeit:pizarro	Menschen der Entdeckungszeit			Francisco Pizarro		Geburtsjahr	1478		false	Todesjahr	1541		true																	Spanischer Eroberer des Inkareichs; sein Geburtsjahr ist nur ungefähr bekannt.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:st-lascasas	Brett & Blatt::Geschichte::Europa und Amerika	entdeckungszeit:lascasas	Menschen der Entdeckungszeit			Bartolomé de Las Casas		Geburtsjahr	1484		false	Todesjahr	1566		true																	Spanischer Mönch und Bischof, der die Gewalt gegen Ureinwohner anklagte.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e

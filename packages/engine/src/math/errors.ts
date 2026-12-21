@@ -3199,6 +3199,8 @@ export const ERROR_RULES: Readonly<Record<string, ErrorRuleInfo>> = {
   'bnt603-nur-leitung-abgezogen': { label: 'Nur die Wärmeleitung statt auch die Strömung abgezogen', topics: ['Physik'] },
   'bnt603-leitung-und-stroemung-genannt': { label: 'Wärmeleitung und Strömung addiert statt den Rest zu bilden', topics: ['Physik'] },
   'bnt603-zeit-der-thermoskanne': { label: 'Die Zeit der Thermoskanne statt des Unterschieds genannt', topics: ['Physik'] },
+  'koeffizient-atome-vergessen': { label: 'Die Zahl vor der Formel beim Atomezählen nicht beachtet', topics: ['Chemie'] },
+  'index-atome-vergessen': { label: 'Den Index in der Formel beim Atomezählen nicht beachtet', topics: ['Chemie'] },
   // Physik: Fehlvorstellungen (#1859), Katalog in `physics/misconceptions.ts`
   ...Object.fromEntries(Object.entries(MISCONCEPTIONS).map(([id, m]) => [id, { label: m.label, topics: ['Physik', m.topic] } satisfies ErrorRuleInfo])),
 };

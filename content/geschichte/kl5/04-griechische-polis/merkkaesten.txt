@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl5-04-merkkaesten","name":"Geschichte Klasse 5 – Leben in der Polis, Demokratie in Athen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl5-04:mk-polis	Brett & Blatt::Geschichte::Leben in der Polis	Eine griechische Stadt bildete mit ihrem Umland einen eigenen Staat, eine {{c1::Polis}}.	Stadtstaaten	Athen, Sparta und Korinth waren jeweils selbstständig.			fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-04:mk-volksversammlung	Brett & Blatt::Geschichte::Leben in der Polis	In Athen stimmten die Bürger in der {{c1::Volksversammlung}} über Gesetze sowie über Krieg und {{c2::Frieden}} ab.	Mitbestimmung	Jeder Teilnehmer durfte dort auch das Wort ergreifen.			fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-04:mk-ausgeschlossen	Brett & Blatt::Geschichte::Leben in der Polis	Von der Politik in Athen ausgeschlossen waren {{c1::Frauen}}, zugezogene Fremde und {{c2::Sklaven}}.	Wer nicht mitreden durfte	Sie bildeten zusammen die Mehrheit der Einwohner.			fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-04:mk-olympia	Brett & Blatt::Geschichte::Leben in der Polis	Alle vier Jahre trafen sich die Griechen in {{c1::Olympia}} zu Wettkämpfen zu Ehren des Gottes {{c2::Zeus}}.	Sport und Glaube	Sieger erhielten einen Kranz aus Ölzweigen.			fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-04:mk-amt	Brett & Blatt::Geschichte::Leben in der Polis	Die Feldherren Athens wurden durch {{c1::Wahl}} bestimmt, viele andere Ämter vergab man durch das {{c2::Los}}.	Wie man ein Amt bekam	Für die Kriegsführung brauchte man Erfahrung.			fach::geschichte klasse::5 niveau::e
+bub:geschichte:kl5-04:mk-erbe	Brett & Blatt::Geschichte::Leben in der Polis	Von den Griechen stammen die Tragödie und die Komödie für das {{c1::Theater}} sowie die {{c2::Philosophie}}, die Liebe zur Weisheit.	Griechisches Erbe	Stücke aus Athen werden noch heute aufgeführt.			fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-04:mk-demokratie	Brett & Blatt::Geschichte::Leben in der Polis	Das Wort {{c1::Demokratie}} bedeutet Herrschaft des {{c2::Volkes}}.	Ein Wort aus Griechenland	Auch Deutschland ist heute eine.			fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-04:mk-aristokratie	Brett & Blatt::Geschichte::Leben in der Polis	Regieren wenige vornehme Familien, spricht man von einer {{c1::Aristokratie}}. Das Haus mit Familie, Sklaven und Besitz hieß {{c2::Oikos}}.	Adel und Haus	Adlige lebten vor allem von ihrem Land.			fach::geschichte klasse::5 niveau::e

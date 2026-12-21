@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl7-05-paare","name":"Geschichte Klasse 7 – Vom Mittelalter zur Neuzeit (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl7-05:p-gutenberg	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Johannes Gutenberg	Buchdruck mit beweglichen Lettern	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-05:p-kopernikus	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Nikolaus Kopernikus	Sonne als Mittelpunkt	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-05:p-mainz	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Mainz	Stadt der ersten großen Druckwerkstatt Europas	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-05:p-lettern	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Letter	Einzelner Druckbuchstabe aus Metall	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-05:p-mittelalter	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Mittelalter	Zeit zwischen Antike und Neuzeit	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-05:p-galilei	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Galileo Galilei	Jupitermonde im Fernrohr	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-05:p-kepler	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Johannes Kepler	Ellipsenbahnen der Planeten	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-05:p-vesalius	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Andreas Vesalius	Buch über den Bau des menschlichen Körpers	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-05:p-erasmus	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Erasmus von Rotterdam	Berühmter Humanist	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-05:p-leonardo	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Leonardo da Vinci	Mona Lisa und Skizzen von Erfindungen	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-05:p-michelangelo	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Michelangelo	Deckenbilder der Sixtinischen Kapelle	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-05:p-duerer	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Albrecht Dürer	Maler aus Nürnberg mit Selbstbildnissen	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-05:p-brunelleschi	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Filippo Brunelleschi	Kuppel des Doms von Florenz	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-05:p-medici	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Medici	Bankiersfamilie in Florenz	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-05:p-fugger	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Fugger	Kaufmannsfamilie in Augsburg	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-05:p-fuggerei	Brett & Blatt::Geschichte::Vom Mittelalter zur Neuzeit	Fuggerei	Siedlung für bedürftige Bürger, von 1516	fach::geschichte klasse::7 niveau::e

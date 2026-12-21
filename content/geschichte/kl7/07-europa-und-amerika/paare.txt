@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl7-07-paare","name":"Geschichte Klasse 7 – Europa und Amerika (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl7-07:p-kolumbus	Brett & Blatt::Geschichte::Europa und Amerika	Christoph Kolumbus	erreichte 1492 die Karibik	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:p-cortes	Brett & Blatt::Geschichte::Europa und Amerika	Hernán Cortés	Eroberer des Aztekenreichs	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:p-pizarro	Brett & Blatt::Geschichte::Europa und Amerika	Francisco Pizarro	Eroberer des Inkareichs	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:p-lascasas	Brett & Blatt::Geschichte::Europa und Amerika	Bartolomé de Las Casas	Mönch gegen die Misshandlung	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:p-vespucci	Brett & Blatt::Geschichte::Europa und Amerika	Amerigo Vespucci	Namensgeber Amerikas	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:p-isabella	Brett & Blatt::Geschichte::Europa und Amerika	Isabella von Kastilien	Königin, die Kolumbus förderte	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:p-moctezuma	Brett & Blatt::Geschichte::Europa und Amerika	Moctezuma II.	Herrscher der Azteken	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-07:p-atahualpa	Brett & Blatt::Geschichte::Europa und Amerika	Atahualpa	Herrscher der Inka	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-07:p-waldseemueller	Brett & Blatt::Geschichte::Europa und Amerika	Martin Waldseemüller	Kartenmacher, der „America“ eintrug	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-07:p-cusco	Brett & Blatt::Geschichte::Europa und Amerika	Cusco	Hauptstadt der Inka	fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:p-chichen	Brett & Blatt::Geschichte::Europa und Amerika	Chichén Itzá	bekannte Stadt der Maya	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-07:p-potosi	Brett & Blatt::Geschichte::Europa und Amerika	Potosí	Berg mit reichen Silberminen	fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-07:p-sevilla	Brett & Blatt::Geschichte::Europa und Amerika	Sevilla	Hafen für den Amerikahandel Spaniens	fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-07:p-manila	Brett & Blatt::Geschichte::Europa und Amerika	Manila	Umschlagplatz für Waren aus Asien	fach::geschichte klasse::7 niveau::e

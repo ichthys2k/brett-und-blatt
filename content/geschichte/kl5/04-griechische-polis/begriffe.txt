@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl5-04-begriffe","name":"Geschichte Klasse 5 – Leben in der Polis, Demokratie in Athen (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl5-04:b-polis	Brett & Blatt::Geschichte::Leben in der Polis	Polis	Unabhängiger Kleinstaat der Griechen aus einer Stadt und ihrem Umland.	Stadt<br>Staat<br>Athen<br>Sparta<br>Griechen	Von diesem Wort stammt unser Wort Politik		Stadtstaat	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-04:b-volksversammlung	Brett & Blatt::Geschichte::Leben in der Polis	Volksversammlung	Treffen der Bürger Athens, bei dem sie über Gesetze und Krieg abstimmten.	Bürger<br>abstimmen<br>Athen<br>Pnyx<br>Gesetze	Man traf sich auf einem Hügel namens Pnyx		Ekklesia	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-04:b-demokratie	Brett & Blatt::Geschichte::Leben in der Polis	Demokratie	Staatsform, in der das Volk herrscht.	Volk<br>Wahl<br>Athen<br>abstimmen<br>Mehrheit	Deutschland hat diese Staatsform heute		Volksherrschaft	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-04:b-buerger	Brett & Blatt::Geschichte::Leben in der Polis	Bürger	Mitglied eines Stadtstaates mit dem Recht, politisch mitzubestimmen.	Rechte<br>Mann<br>Stadt<br>Wahl<br>Athen	In Athen mussten dafür später beide Eltern aus Athen stammen		Vollbürger	fach::geschichte klasse::5 niveau::e
+bub:geschichte:kl5-04:b-akropolis	Brett & Blatt::Geschichte::Leben in der Polis	Akropolis	Hochgelegener Burgberg einer griechischen Stadt mit Tempeln.	Athen<br>Berg<br>Tempel<br>Parthenon<br>Felsen	Die berühmteste liegt in Athen			fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-04:b-agora	Brett & Blatt::Geschichte::Leben in der Polis	Agora	Platz in der Mitte der Stadt, auf dem gehandelt und geredet wurde.	Markt<br>Platz<br>Handel<br>Athen<br>treffen	Heute würde man Marktplatz sagen		Marktplatz	fach::geschichte klasse::5 niveau::e
+bub:geschichte:kl5-04:b-sklave	Brett & Blatt::Geschichte::Leben in der Polis	Sklave	Unfreier Mensch, der als Eigentum eines anderen gilt und für ihn arbeiten muss.	unfrei<br>Besitz<br>kaufen<br>Arbeit<br>Herr	Er durfte weder abstimmen noch frei umziehen		Sklaverei	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-04:b-orakel	Brett & Blatt::Geschichte::Leben in der Polis	Orakel	Heiliger Ort, an dem man eine Weissagung eines Gottes erbat.	Delphi<br>Apollon<br>Zukunft<br>Priesterin<br>Rat	Das bekannteste lag in Delphi		Orakelstätte	fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-04:b-kolonie	Brett & Blatt::Geschichte::Leben in der Polis	Tochterstadt	Neue Siedlung in der Fremde, gegründet von Auswanderern aus einer Mutterstadt.	Siedlung<br>Meer<br>Gründung<br>fern<br>Mutterstadt	Massalia war eine davon		Kolonie	fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-04:b-aristokratie	Brett & Blatt::Geschichte::Leben in der Polis	Aristokratie	Regierung durch wenige vornehme Familien.	Adel<br>Herrschaft<br>wenige<br>reich<br>Familien	Das Wort bedeutet Herrschaft der Besten		Adelsherrschaft	fach::geschichte klasse::5 niveau::e
+bub:geschichte:kl5-04:b-adel	Brett & Blatt::Geschichte::Leben in der Polis	Adel	Gruppe angesehener Familien mit großem Landbesitz und besonderem Einfluss durch ihre Herkunft.	vornehm<br>Familie<br>Land<br>reich<br>Geburt	Man gehörte durch Geburt dazu			fach::geschichte klasse::5 niveau::e
+bub:geschichte:kl5-04:b-oikos	Brett & Blatt::Geschichte::Leben in der Polis	Oikos	Hausgemeinschaft mit Familie, Sklaven und Besitz bei den Griechen.	Haus<br>Familie<br>Hof<br>Besitz<br>Wirtschaft	Daraus entstand das Wort Ökonomie			fach::geschichte klasse::5 niveau::e
+bub:geschichte:kl5-04:b-losverfahren	Brett & Blatt::Geschichte::Leben in der Polis	Losverfahren	Vergabe eines Amtes durch den Zufall.	Zufall<br>Amt<br>ziehen<br>Wahl<br>Athen	Dabei halfen weder Geld noch Redekunst		Losentscheid<br>Auslosung	fach::geschichte klasse::5 niveau::e
+bub:geschichte:kl5-04:b-theater	Brett & Blatt::Geschichte::Leben in der Polis	Theater	Ort mit halbrunden Sitzreihen, an dem Stücke aufgeführt wurden.	Bühne<br>Schauspieler<br>Masken<br>Stücke<br>Dionysos	Die Feste dazu galten dem Gott Dionysos			fach::geschichte klasse::5 niveau::e
+bub:geschichte:kl5-04:b-wahl	Brett & Blatt::Geschichte::Leben in der Polis	Wahl	Verfahren, bei dem Stimmberechtigte entscheiden, wer ein Amt erhält.	Stimme<br>Amt<br>Mehrheit<br>abstimmen<br>Kandidat	So bestimmte man in Athen die Feldherren		Abstimmung über Personen	fach::geschichte klasse::5 niveau::m niveau::e

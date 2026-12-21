@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl6-02-merkkaesten","name":"Geschichte Klasse 6 – Römisches Germanien und Erbe Roms (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl6-02:mk-limes	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	Die Römer sicherten ihre Grenze in Germanien mit dem {{c1::Limes}}. An ihm standen {{c2::Wachtürme}} und dahinter Kastelle.	Die Grenze	Der obergermanisch-rätische Teil reichte vom Rhein bis zur Donau.			fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-02:mk-villa	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	Auf dem Land lagen römische Gutshöfe, die man {{c1::villa rustica}} nennt. Sie versorgten Städte und {{c2::Soldaten}} mit Lebensmitteln.	Leben auf dem Land	Getreide, Obst und Fleisch wurden auf Märkten verkauft.			fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-02:mk-strassen	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	Römische Fernstraßen bestanden aus mehreren {{c1::Schichten}}. Am Rand zeigten {{c2::Meilensteine}} die Entfernungen.	Wege durch das Reich	Die Via Claudia Augusta führte über die Alpen nach Augsburg.			fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-02:mk-sprache	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	Aus dem {{c1::Latein}} entstanden die romanischen Sprachen, etwa Italienisch und {{c2::Französisch::eine Sprache}}.	Sprachen heute	Auch Spanisch, Portugiesisch und Rumänisch gehören dazu.			fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-02:mk-lehnwort	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	Wörter wie Mauer, Keller und Ziegel sind {{c1::Lehnwörter}} aus der Sprache der {{c2::Römer}}.	Spuren in der Sprache	Die Germanen übernahmen mit der neuen Sache auch ihren Namen.			fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-02:mk-romanisierung	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	Übernahmen Menschen in den Provinzen römische Sprache und Lebensweise, spricht man von {{c1::Romanisierung}}.	Zwei Kulturen treffen sich	Einheimische trugen römische Kleidung und behielten oft ihre Götter.			fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-02:mk-stadt	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	In einer römischen Stadt trafen sich die Menschen auf dem {{c1::Forum}}, badeten in der {{c2::Therme}} und sahen Kämpfe im Amphitheater.	Stadtleben	Trier hatte Thermen und ein Amphitheater.			fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-02:mk-provinz	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	Ein erobertes Gebiet außerhalb Italiens hieß {{c1::Provinz}}. Dort regierte für Rom ein {{c2::Statthalter}}.	Verwaltung	Die Hauptstadt der Provinz Germania inferior war Köln.			fach::geschichte klasse::6 niveau::e

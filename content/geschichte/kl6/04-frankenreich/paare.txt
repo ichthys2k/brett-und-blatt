@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl6-04-paare","name":"Geschichte Klasse 6 – Frankenreich und Neuordnung am Mittelmeer (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl6-04:p-chlodwig	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Chlodwig	Taufe als erster großer Frankenkönig	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-04:p-martell	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Karl Martell	Schlacht bei Tours und Poitiers	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-04:p-pippin	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Pippin	König mit Segen des Papstes (751)	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-04:p-karl	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Karl der Große	Kaiserkrönung in Rom	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-04:p-leo	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Leo III.	Papst, der Karl krönte	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-04:p-bonifatius	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Bonifatius	Mönch und Bischof bei den Germanen	fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-04:p-einhard	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Einhard	Verfasser einer Lebensbeschreibung Karls	fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-04:p-harun	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Harun al-Raschid	Kalif in Bagdad	fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-04:p-justinian	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Justinian	Byzantinischer Kaiser und Sammler der Gesetze	fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-04:p-aachen	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Aachen	Lieblingspfalz Karls	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-04:p-konstantinopel	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Konstantinopel	Hauptstadt von Byzanz	fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-04:p-cordoba	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Córdoba	Sitz eines muslimischen Herrschers in Spanien	fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-04:p-graf	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Graf	Verwaltet eine Grafschaft	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-04:p-langobarden	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Langobarden	Von Karl besiegtes Volk in Italien	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-04:p-verdun	Brett & Blatt::Geschichte::Frankenreich und Neuordnung am Mittelmeer	Verdun	Ort der Reichsteilung	fach::geschichte klasse::6 niveau::m niveau::e

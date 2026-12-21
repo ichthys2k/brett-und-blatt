@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl7-07-ereignisse","name":"Geschichte Klasse 7 – Europa und Amerika (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl7-07:e-tenochtitlan	Brett & Blatt::Geschichte::Europa und Amerika	Um diese Zeit gründen die Azteken die Stadt Tenochtitlán	1325		Europa und Amerika	Um 1325 entstand die Stadt auf einer Insel; sie wurde zum Mittelpunkt ihres Reiches.		fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-07:e-kolumbus	Brett & Blatt::Geschichte::Europa und Amerika	Kolumbus erreicht mit drei Schiffen eine Insel in der Karibik	1492		Europa und Amerika	1492 begann die dauerhafte Verbindung zwischen Europa und Amerika.		fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:e-tordesillas	Brett & Blatt::Geschichte::Europa und Amerika	Spanien und Portugal teilen die neuen Gebiete mit dem Vertrag von Tordesillas	1494		Europa und Amerika	1494 legten sie eine Linie im Atlantik fest.		fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-07:e-name	Brett & Blatt::Geschichte::Europa und Amerika	Auf einer Weltkarte erscheint erstmals der Name Amerika	1507		Europa und Amerika	1507 zeichnete Martin Waldseemüller die Karte mit dem neuen Namen.		fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-07:e-cortes	Brett & Blatt::Geschichte::Europa und Amerika	Cortés landet mit seinen Männern in Mexiko	1519		Europa und Amerika	1519 begann der Zug gegen das Aztekenreich.		fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:e-fall	Brett & Blatt::Geschichte::Europa und Amerika	Tenochtitlán fällt nach langer Belagerung an die Spanier	1521		Europa und Amerika	1521 endete das Reich der Azteken.		fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:e-atahualpa	Brett & Blatt::Geschichte::Europa und Amerika	Pizarro nimmt den Inkaherrscher Atahualpa gefangen	1532		Europa und Amerika	1532 begann in Cajamarca die Eroberung des Inkareichs.		fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:e-gesetze	Brett & Blatt::Geschichte::Europa und Amerika	Der Kaiser erlässt Neue Gesetze zum Schutz der Ureinwohner	1542		Europa und Amerika	1542 wurden Regeln erlassen, die in Amerika aber oft nicht befolgt wurden.		fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-07:e-potosi	Brett & Blatt::Geschichte::Europa und Amerika	Bei Potosí in den Anden werden große Silbervorkommen entdeckt	1545		Europa und Amerika	1545 begann der Abbau; Potosí wurde zu einer der größten Städte Amerikas.		fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-07:e-valladolid	Brett & Blatt::Geschichte::Europa und Amerika	In Valladolid streiten Gelehrte über die Rechte der Ureinwohner	1550		Europa und Amerika	1550 begann der Streit, in dem Las Casas gegen Sepúlveda auftrat.		fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-07:e-manila	Brett & Blatt::Geschichte::Europa und Amerika	Spanier machen Manila zu ihrem Handelsplatz in Asien	1571		Europa und Amerika	1571 entstand der Hafen, über den Silber nach Asien und Waren nach Amerika kamen.		fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-07:e-briten	Brett & Blatt::Geschichte::Europa und Amerika	Großbritannien verbietet den Handel mit versklavten Menschen	1807		Europa und Amerika	1807 wurde der Handel verboten, die Sklaverei selbst dauerte noch länger.		fach::geschichte klasse::7 niveau::m niveau::e

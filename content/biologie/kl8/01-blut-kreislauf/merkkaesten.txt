@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Biologie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"biologie-kl8-01-merkkaesten","name":"Biologie Klasse 8 – Blut und Herz (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:biologie:kl8-01:mk-blut-bestandteile	Brett & Blatt::Biologie::Blut und Herz	Blut besteht aus flüssigem {{c1::Plasma}} und darin schwimmenden {{c2::Blutzellen}} und Blutplättchen.	Woraus Blut besteht	Lässt man Blut stehen, das nicht gerinnen kann, setzt sich oben eine gelbliche Flüssigkeit ab.			fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-01:mk-aufgaben	Brett & Blatt::Biologie::Blut und Herz	Rote Blutzellen transportieren {{c1::Sauerstoff}}, weiße Blutzellen dienen der {{c2::Abwehr}}.	Arbeitsteilung im Blut	Bei einer Entzündung sind besonders viele weiße Blutzellen unterwegs.			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-01:mk-gerinnung	Brett & Blatt::Biologie::Blut und Herz	Bei einer Wunde verklumpen zuerst die {{c1::Blutplättchen}}. Dann entsteht ein Netz aus {{c2::Fibrin}}, in dem Zellen hängen bleiben.	Wie eine Wunde sich schließt	Getrocknet wird daraus der Schorf.			fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-01:mk-herz-raeume	Brett & Blatt::Biologie::Blut und Herz	Das Herz hat zwei {{c1::Vorhöfe}} und zwei {{c2::Kammern}}; die rechte und linke Hälfte trennt die {{c3::Herzscheidewand}}.	Aufbau des Herzens	Das Blut fließt jeweils von oben nach unten durch eine Herzhälfte.			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-01:mk-zwei-kreislaeufe	Brett & Blatt::Biologie::Blut und Herz	Im {{c1::Lungenkreislauf}} nimmt das Blut Sauerstoff auf, im {{c2::Körperkreislauf}} gibt es ihn an die Zellen ab.	Doppelter Kreislauf	Dabei fließt das Blut bei jeder Runde zweimal durchs Herz.			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-01:mk-gefaesse	Brett & Blatt::Biologie::Blut und Herz	{{c1::Arterien}} führen Blut vom Herzen weg, {{c2::Venen}} führen es zurück. Dazwischen liegen die feinen {{c3::Kapillaren}}.	Drei Arten von Gefäßen	In den feinsten Gefäßen wechseln Stoffe zwischen Blut und Gewebe.			fach::biologie klasse::8 niveau::m niveau::e
+bub:biologie:kl8-01:mk-puls	Brett & Blatt::Biologie::Blut und Herz	Bei körperlicher Anstrengung {{c1::steigt::steigt oder sinkt?}} der Puls, damit die Muskeln mehr {{c2::Sauerstoff}} erhalten.	Puls und Belastung	Nach dem Sprint pocht es spürbar schneller als vorher.			fach::biologie klasse::8 niveau::g niveau::m niveau::e
+bub:biologie:kl8-01:mk-vorsorge	Brett & Blatt::Biologie::Blut und Herz	Rauchen und Bewegungsmangel begünstigen {{c1::Arteriosklerose}}. Ist ein Herzkranzgefäß verschlossen, droht ein {{c2::Herzinfarkt}}.	Gefäße schützen	Regelmäßige Bewegung hält die Gefäße länger gesund.			fach::biologie klasse::8 niveau::e

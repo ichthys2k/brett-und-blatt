@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl7-07-merkkaesten","name":"Geschichte Klasse 7 – Europa und Amerika (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl7-07:mk-kolumbus	Brett & Blatt::Geschichte::Europa und Amerika	Kolumbus segelte im Auftrag {{c1::Spaniens::welches Land?}} nach Westen und erreichte {{c2::1492}} Inseln in der Karibik.	Die erste Fahrt	Er glaubte, in der Nähe Asiens zu sein.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:mk-reiche	Brett & Blatt::Geschichte::Europa und Amerika	In Mexiko herrschten die {{c1::Azteken}}, in den Anden die {{c2::Inka}}.	Zwei große Reiche	Beide wurden von Spaniern erobert.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:mk-eroberer	Brett & Blatt::Geschichte::Europa und Amerika	Spanische Eroberer nennt man {{c1::Konquistadoren}}; sie suchten vor allem nach Gold und {{c2::Silber}}.	Die Eroberer	Cortés und Pizarro gehörten dazu.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:mk-krankheit	Brett & Blatt::Geschichte::Europa und Amerika	Sehr viele Ureinwohner starben an {{c1::Krankheiten}} aus Europa und durch {{c2::Zwangsarbeit}}.	Tod und Leid	Pocken und Masern breiteten sich rasch aus.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:mk-dreieck	Brett & Blatt::Geschichte::Europa und Amerika	Im Dreieckshandel wurden versklavte Menschen von {{c1::Afrika}} nach {{c2::Amerika}} verschifft.	Die mittlere Etappe	Die Überfahrt war qualvoll.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:mk-austausch	Brett & Blatt::Geschichte::Europa und Amerika	Aus der Neuen Welt kam die {{c1::Kartoffel}} zu uns, in die Gegenrichtung brachten Schiffe das {{c2::Pferd::Reittier}}.	Pflanzen und Tiere	Diesen Austausch löste die Seefahrt nach 1492 aus.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-07:mk-kolonialisierung	Brett & Blatt::Geschichte::Europa und Amerika	Wenn ein Staat fremde Gebiete erobert und beherrscht, spricht man von {{c1::Kolonialisierung}}.	Fremde Herrschaft	Spanien und Portugal errichteten so große Reiche.			fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-07:mk-asien	Brett & Blatt::Geschichte::Europa und Amerika	Mit Silber aus Amerika kaufte man in Asien Luxuswaren wie {{c1::Seide}} und {{c2::Porzellan}}.	Handel um die Erde	Die Waren gelangten über Manila und Mexiko nach Europa.			fach::geschichte klasse::7 niveau::e

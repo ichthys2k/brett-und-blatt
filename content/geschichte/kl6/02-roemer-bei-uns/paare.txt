@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl6-02-paare","name":"Geschichte Klasse 6 – Römisches Germanien und Erbe Roms (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl6-02:p-mauer	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	murus	Mauer	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-02:p-keller	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	cellarium	Keller	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-02:p-ziegel	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	tegula	Ziegel	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-02:p-strasse	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	strata (via)	Straße	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-02:p-wein	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	vinum	Wein	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-02:p-kaese	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	caseus	Käse	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-02:p-kueche	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	coquina	Küche	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-02:p-muenze	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	moneta	Münze	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-02:p-trier	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	Augusta Treverorum	Trier	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-02:p-koeln	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	Colonia	Köln	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-02:p-mainz	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	Mogontiacum	Mainz	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-02:p-augsburg	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	Augusta Vindelicum	Augsburg	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-02:p-regensburg	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	Castra Regina	Regensburg	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-02:p-portanigra	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	Porta Nigra	römisches Stadttor in Trier	fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-02:p-saalburg	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	Saalburg	wiederaufgebautes Kastell im Taunus	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-02:p-caldarium	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	Caldarium	Warmbaderaum	fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-02:p-frigidarium	Brett & Blatt::Geschichte::Römisches Germanien und Erbe Roms	Frigidarium	Kaltbaderaum	fach::geschichte klasse::6 niveau::e

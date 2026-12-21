@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"geschichte-kl6-05-paare","name":"Geschichte Klasse 6 – Entstehung und Ausbreitung des Islam (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl6-05:p-mekka	Brett & Blatt::Geschichte::Entstehung und Ausbreitung des Islam	Mekka	Stadt mit der Kaaba	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-05:p-medina	Brett & Blatt::Geschichte::Entstehung und Ausbreitung des Islam	Medina	Ziel der Hidschra	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-05:p-damaskus	Brett & Blatt::Geschichte::Entstehung und Ausbreitung des Islam	Damaskus	Hauptstadt der Umayyaden	fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-05:p-bagdad	Brett & Blatt::Geschichte::Entstehung und Ausbreitung des Islam	Bagdad	Hauptstadt der Abbasiden	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-05:p-toledo	Brett & Blatt::Geschichte::Entstehung und Ausbreitung des Islam	Toledo	Stadt vieler Übersetzungen ins Latein	fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-05:p-abubakr	Brett & Blatt::Geschichte::Entstehung und Ausbreitung des Islam	Abu Bakr	Erster Kalif	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-05:p-ali	Brett & Blatt::Geschichte::Entstehung und Ausbreitung des Islam	Ali	Vetter und Schwiegersohn Mohammeds	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-05:p-tariq	Brett & Blatt::Geschichte::Entstehung und Ausbreitung des Islam	Tariq ibn Ziyad	Feldherr, nach dem Gibraltar heißt	fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-05:p-chwarizmi	Brett & Blatt::Geschichte::Entstehung und Ausbreitung des Islam	al-Chwarizmi	Lehrbücher über das Rechnen	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-05:p-ibnsina	Brett & Blatt::Geschichte::Entstehung und Ausbreitung des Islam	Ibn Sina	Berühmtes Werk über Medizin	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-05:p-idrisi	Brett & Blatt::Geschichte::Entstehung und Ausbreitung des Islam	al-Idrisi	Weltkarte für den König von Sizilien	fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-05:p-ibnruschd	Brett & Blatt::Geschichte::Entstehung und Ausbreitung des Islam	Ibn Ruschd	Erklärungen zu Aristoteles	fach::geschichte klasse::6 niveau::e
+bub:geschichte:kl6-05:p-matratze	Brett & Blatt::Geschichte::Entstehung und Ausbreitung des Islam	arabisch „matrah“	Matratze	fach::geschichte klasse::6 niveau::g niveau::m niveau::e
+bub:geschichte:kl6-05:p-ziffer	Brett & Blatt::Geschichte::Entstehung und Ausbreitung des Islam	arabisch „sifr“ (leer)	Ziffer	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-05:p-algebra	Brett & Blatt::Geschichte::Entstehung und Ausbreitung des Islam	arabisch „al-dschabr“	Algebra	fach::geschichte klasse::6 niveau::m niveau::e
+bub:geschichte:kl6-05:p-kaffee	Brett & Blatt::Geschichte::Entstehung und Ausbreitung des Islam	arabisch „qahwa“	Kaffee	fach::geschichte klasse::6 niveau::g niveau::m niveau::e

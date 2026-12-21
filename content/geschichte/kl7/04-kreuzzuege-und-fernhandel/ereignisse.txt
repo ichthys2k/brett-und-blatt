@@ -1,0 +1,22 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl7-04-ereignisse","name":"Geschichte Klasse 7 – Kreuzzüge und Fernhandel (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl7-04:e-tempel	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Die Römer zerstören den Tempel in Jerusalem	70		Jerusalem und Kreuzzüge	Im Jahr 70 wurde der Zweite Tempel zerstört. Von der Anlage blieb unter anderem die Westmauer.		fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-04:e-araber	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Um diese Zeit übernehmen muslimische Araber die Herrschaft über Jerusalem	638		Jerusalem und Kreuzzüge	Um 638 übergab die christliche Stadt sich dem Heer des Kalifen Omar.		fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-04:e-clermont	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Papst Urban II. ruft in Clermont zum Kreuzzug auf	1095		Jerusalem und Kreuzzüge	1095 begann mit diesem Aufruf die Zeit der Kreuzzüge.		fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-04:e-juden-rhein	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Kreuzfahrerscharen überfallen jüdische Gemeinden am Rhein	1096		Jerusalem und Kreuzzüge	1096 wurden unter anderem in Worms und Mainz viele Juden ermordet.		fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-04:e-eroberung	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Die Kreuzfahrer erobern Jerusalem	1099		Jerusalem und Kreuzzüge	1099 endete der erste Kreuzzug mit der Eroberung der Stadt und einem Blutbad.		fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-04:e-saladin	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Sultan Saladin erobert Jerusalem zurück	1187		Jerusalem und Kreuzzüge	1187 verloren die Kreuzfahrer die Stadt. Darauf folgte der dritte Kreuzzug.		fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-04:e-konstantinopel	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Kreuzfahrer erobern und plündern Konstantinopel	1204		Jerusalem und Kreuzzüge	1204 richtete sich ein Kreuzzug gegen eine christliche Stadt. Das vertiefte den Graben zwischen Ost- und Westkirche.		fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-04:e-akkon	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Mit Akkon fällt die letzte große Festung der Kreuzfahrer	1291		Jerusalem und Kreuzzüge	1291 endete die Herrschaft der Kreuzfahrer im Heiligen Land.		fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-04:e-seidenraupen	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Um diese Zeit gelangen Eier der Seidenraupe nach Byzanz	552		Handel mit Asien und Pest	Um 552 sollen Mönche sie zu Kaiser Justinian geschmuggelt haben. Damit begann dort eine eigene Seidenherstellung.		fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-04:e-dschingis	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Temüdschin erhält den Titel Dschingis Khan	1206		Handel mit Asien und Pest	Seit 1206 herrschte er über die vereinten Stämme der Mongolen und baute ein Riesenreich auf.		fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-04:e-marco	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Marco Polo bricht nach China auf	1271		Handel mit Asien und Pest	1271 reiste er mit Vater und Onkel los und kehrte erst 1295 nach Venedig zurück.		fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-04:e-pest	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	Die Pest erreicht Häfen in Südeuropa	1347		Handel mit Asien und Pest	1347 kam die Seuche mit Schiffen an und breitete sich in den folgenden Jahren über Europa aus.		fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-04:e-yuan	Brett & Blatt::Geschichte::Kreuzzüge und Fernhandel	In China endet die Herrschaft der Mongolen	1368		Handel mit Asien und Pest	1368 übernahm die Ming-Dynastie. Die Landwege nach Osten wurden für Europäer schwieriger.		fach::geschichte klasse::7 niveau::e

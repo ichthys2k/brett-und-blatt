@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Ereignis
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Ereignis	Jahr	Rang	Reihe	Erklärung	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"geschichte-kl5-01-ereignisse","name":"Geschichte Klasse 5 – Erste Begegnung, Zeit und Quellen (Ereignisse)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl5-01:e-keilschrift	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Um diese Zeit entsteht in Mesopotamien eine der ersten Schriften	-3200		Durch die Epochen	Die Zeichen aus der Zeit um 3200 v. Chr. wurden in Ton gedrückt. Mit der Schrift beginnt dort das Altertum.		fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-01:e-westrom	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Der letzte Kaiser im Westen des Römischen Reiches wird abgesetzt	476		Durch die Epochen	Das Jahr 476 gilt oft als ungefähres Ende des Altertums.		fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-01:e-buchdruck	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Um diese Zeit erfindet Johannes Gutenberg den Buchdruck mit beweglichen Buchstaben	1450		Durch die Epochen	Um 1450 begann er in Mainz zu drucken. Texte ließen sich nun viel schneller vervielfältigen.		fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-01:e-kolumbus	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Christoph Kolumbus erreicht auf der Fahrt nach Westen Amerika	1492		Durch die Epochen	Das Jahr 1492 gilt oft als ein Zeichen für den Beginn der Neuzeit.		fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-01:e-pompeji	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	In der verschütteten Römerstadt Pompeji beginnen Ausgrabungen	1748		Durch die Epochen	Seit 1748 wird dort gegraben. Häuser und Gegenstände sind wichtige Sachquellen.		fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-01:e-mond	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Zum ersten Mal betritt ein Mensch den Mond	1969		Durch die Epochen	1969 landeten Menschen mit Apollo 11 auf dem Mond. Viele Zeitzeugen erinnern sich noch daran.		fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-01:e-mauer	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	In Berlin wird die Grenze durch die Mauer geöffnet	1989		Durch die Epochen	Am 9. November 1989 wurden die Grenzübergänge geöffnet. Viele Menschen, die das erlebt haben, leben heute noch.		fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-01:e-oetzi	Brett & Blatt::Geschichte::Erste Begegnung, Zeit und Quellen	Wanderer entdecken in den Alpen die Eismumie Ötzi	1991		Durch die Epochen	1991 kam der Körper aus dem Eis zum Vorschein. Er und seine Ausrüstung erzählen von einer Zeit ohne Schrift.		fach::geschichte klasse::5 niveau::m niveau::e

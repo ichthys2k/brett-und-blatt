@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl5-02-merkkaesten","name":"Geschichte Klasse 5 – Alt- und Jungsteinzeit (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl5-02:mk-altsteinzeit	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	In der Altsteinzeit lebten die Menschen als Jäger und {{c1::Sammler}}. Sie hatten keinen festen Wohnsitz und waren {{c2::Nomaden}}.	Leben unterwegs	Zog das Wild fort, brach auch die Gruppe auf.			fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-02:mk-jungsteinzeit	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	In der Jungsteinzeit begannen die Menschen mit Ackerbau und {{c1::Viehzucht}}. Sie wurden {{c2::sesshaft::Lebensweise}}.	Ein großer Wandel	Aus Lagerplätzen wurden Dörfer.			fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-02:mk-werkzeug	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Ein wichtiges Werkzeug der Altsteinzeit war der {{c1::Faustkeil}}. Scharfe Klingen gewann man aus {{c2::Feuerstein}}.	Geräte aus Stein	Damit ließ sich Fleisch zerlegen und Fell bearbeiten.			fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-02:mk-langhaus	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Das Gerüst eines Langhauses bestand aus Pfosten aus {{c1::Holz}}. Die geflochtenen Wände wurden mit {{c2::Lehm}} verstrichen.	Bauen wie die ersten Bauern	Ein solches Haus bot einer großen Familie Platz und auch Raum für Vorräte.			fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-02:mk-neolithisch	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Den Übergang zum Leben als Bauern nennt man {{c1::Neolithische}} Revolution. Er vollzog sich sehr {{c2::langsam::schnell oder langsam?}}.	Ein Fachausdruck	Bis Mitteleuropa brauchte die neue Lebensweise Jahrtausende.			fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-02:mk-vorrat	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Bauern lagerten Getreide als {{c1::Vorrat}} für den Winter. Dafür nutzten sie auch Gefäße aus gebranntem {{c2::Ton}}.	Für schlechte Zeiten	Mit vollen Gefäßen überstand man die Monate ohne Ernte.			fach::geschichte klasse::5 niveau::g niveau::m niveau::e
+bub:geschichte:kl5-02:mk-quellen	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Aus der Steinzeit gibt es keine {{c1::Schrift}}. Deshalb erforscht die {{c2::Archäologie}} Funde aus dem Boden.	Spuren lesen	Schon alter Abfall kann verraten, was gegessen wurde.			fach::geschichte klasse::5 niveau::m niveau::e
+bub:geschichte:kl5-02:mk-vergleich	Brett & Blatt::Geschichte::Alt- und Jungsteinzeit	Am Nil entstand mit der Zeit ein Staat, an dessen Spitze der {{c1::Pharao}} stand. Die Dörfer der Jungsteinzeit in Mitteleuropa kannten noch keine {{c2::Schrift}}.	Vergleich mit Ägypten	Beide lebten von der Landwirtschaft, aber sehr verschieden organisiert.			fach::geschichte klasse::5 niveau::g niveau::m niveau::e

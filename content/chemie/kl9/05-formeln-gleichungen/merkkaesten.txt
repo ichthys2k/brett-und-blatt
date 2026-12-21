@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"chemie-kl9-05-merkkaesten","name":"Chemie Klasse 9 – Formeln und Reaktionsgleichungen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl9-05:mk-zahlen	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	Die kleine tiefgestellte Zahl heißt {{c1::Index}}, die große Zahl vor der Formel heißt {{c2::Koeffizient}}.	Zwei Arten von Zahlen	In 2 H₂O steht die 2 vorn für zwei Moleküle, die kleine 2 für zwei H-Atome.			fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-05:mk-atomzahl	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	In 3 CO₂ stecken insgesamt {{c1::9}} Atome, davon {{c2::6}} Sauerstoffatome.	Atome zählen	Man rechnet den Koeffizienten mal den Index.			fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-05:mk-erhaltung	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	Bei einer chemischen Reaktion werden Atome nicht vernichtet, sondern nur neu {{c1::angeordnet}}. Deshalb stehen auf beiden Seiten des Pfeils von jeder Sorte {{c2::gleich viele::wie viele?}} Atome.	Atome bleiben erhalten	Darum wird jede Reaktionsgleichung ausgeglichen.			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-05:mk-wortschema	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	Im Wortschema stehen die Ausgangsstoffe {{c1::links::links oder rechts?}} vom Pfeil und die Produkte {{c2::rechts::links oder rechts?}} davon.	Aufbau einer Reaktion	Kohlenstoff + Sauerstoff → Kohlenstoffdioxid			fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-05:mk-zweiatomig	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	Als Gas kommen Wasserstoff und Sauerstoff in {{c1::Molekülen}} aus je {{c2::zwei}} Atomen vor.	Gase in Gleichungen	Deshalb schreibt man H₂ und O₂, nicht H und O.			fach::chemie klasse::9 niveau::g niveau::m niveau::e
+bub:chemie:kl9-05:mk-schritte	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	Beim Ausgleichen darf man nur die {{c1::Koeffizienten}} ändern, nie die {{c2::Indizes}} in den Formeln.	Die wichtigste Regel	Sonst entsteht auf dem Papier ein anderer Stoff.			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-05:mk-verhaeltnis	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	Die Formel eines Salzes heißt {{c1::Verhältnisformel}}, weil es aus einem {{c2::Ionengitter::Teilchenverband}} ohne einzelne Moleküle besteht.	Formeln bei Salzen	NaCl bedeutet: Natrium- und Chlorid-Ionen im Verhältnis 1 : 1.			fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-05:mk-wassergleichung	Brett & Blatt::Chemie::Formeln und Reaktionsgleichungen	Wasserstoff verbrennt zu Wasser: {{c1::2}} H₂ + O₂ → {{c2::2}} H₂O	Ausgeglichene Gleichung	Links wie rechts stehen 4 H- und 2 O-Atome.			fach::chemie klasse::9 niveau::m niveau::e

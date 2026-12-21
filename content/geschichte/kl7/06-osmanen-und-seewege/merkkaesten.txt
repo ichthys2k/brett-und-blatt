@@ -1,0 +1,16 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl7-06-merkkaesten","name":"Geschichte Klasse 7 – Osmanisches Reich und Seeweg nach Indien (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl7-06:mk-1453	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	1453 eroberten die Osmanen {{c1::Konstantinopel}}. Damit endete das {{c2::Byzantinische}} Reich.	Ein Wendejahr	Die Stadt am Bosporus wurde zum Mittelpunkt des Osmanischen Reiches.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-06:mk-ausdehnung	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	Das Osmanische Reich erstreckte sich über Teile von drei Erdteilen: Europa, {{c1::Asien}} und {{c2::Afrika}}.	Ein großes Reich	Ungarn, Syrien und Ägypten standen im 16. Jahrhundert ganz oder teilweise unter osmanischer Herrschaft.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-06:mk-glaube	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	Im Osmanischen Reich durften Christen und Juden ihren {{c1::Glauben}} behalten, mussten aber eine besondere {{c2::Steuer}} zahlen.	Zusammenleben	Geduldet zu sein bedeutete nicht, gleichberechtigt zu sein.			fach::geschichte klasse::7 niveau::m niveau::e
+bub:geschichte:kl7-06:mk-gewuerze	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	Europäische Kaufleute wollten die teuren {{c1::Zwischenhändler}} umgehen und suchten einen {{c2::Seeweg::Wasser oder Land?}} nach Indien.	Warum man aufbrach	Besonders begehrt waren Pfeffer und andere Gewürze.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-06:mk-portugal	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	Von {{c1::Portugal}} aus tasteten sich Seefahrer Stück für Stück an der Westküste {{c2::Afrikas}} nach Süden.	Schritt für Schritt	Jede Fahrt brachte neue Kenntnisse über Küsten, Winde und Strömungen.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-06:mk-indien	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	1488 umsegelte {{c1::Dias}} die Südspitze Afrikas, 1498 erreichte {{c2::da Gama}} Indien.	Zwei Fahrten	Die zweite Fahrt baute auf den Erfahrungen der ersten auf.			fach::geschichte klasse::7 niveau::g niveau::m niveau::e
+bub:geschichte:kl7-06:mk-transfer	Brett & Blatt::Geschichte::Osmanisches Reich und Seeweg nach Indien	Wenn Waren, Wissen oder Bräuche von einer Kultur zur anderen wandern, spricht man von {{c1::Kulturtransfer}}. Prallen Werte feindlich aufeinander, ist es ein {{c2::Kulturkonflikt}}.	Austausch und Streit	Zwischen dem Osmanischen Reich und Europa gab es beides zur selben Zeit.			fach::geschichte klasse::7 niveau::e

@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Geschichte
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"geschichte-kl7-02-merkkaesten","name":"Geschichte Klasse 7 – Stände und persönliche Bindungen (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:geschichte:kl7-02:mk-staende	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	Nach mittelalterlicher Vorstellung gab es drei Stände: den {{c1::Klerus}}, den {{c2::Adel}} und die Bauern.	Die drei Stände	Die einen beteten, die anderen kämpften, die dritten arbeiteten.			fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-02:mk-geburt	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	In welchen Stand jemand gehörte, bestimmte meist die {{c1::Geburt}}. Die Ordnung galt als von {{c2::Gott}} gewollt.	Feste Plätze	Das Kind eines Bauern wurde in der Regel wieder Bauer.			fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-02:mk-lehen	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	Was ein Herr seinem Gefolgsmann gegen Treue verlieh, hieß {{c1::Lehen}}. Der Empfänger war sein {{c2::Vasall}}.	Gut gegen Treue	Ein Herzog erhielt vom König ein Herzogtum und versprach Gefolgschaft.			fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-02:mk-pflichten	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	Der Vasall schuldete dem Herrn {{c1::Rat}} und Hilfe, der Herr dem Vasallen {{c2::Schutz}}.	Gegenseitige Pflichten	Beide Seiten waren zur Treue verpflichtet.			fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-02:mk-eid	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	Mit gefalteten Händen unterstellte sich der Gefolgsmann seinem Herrn und schwor ihm den {{c1::Treueid::feierliches Versprechen}}.	Die Zeremonie	Zeugen sahen zu, damit die Bindung bekannt war.			fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-02:mk-erblich	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	Mit der Zeit wurden die Lehen {{c1::erblich}}. Dadurch wurden die großen {{c2::Fürsten}} selbstständiger.	Folgen für die Macht	Das Gut blieb in derselben Familie.			fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-02:mk-wahl	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	Im römisch-deutschen Reich wurde der König von den {{c1::Fürsten}} gewählt. Seit 1356 gab es dafür sieben {{c2::Kurfürsten}}.	Königswahl	Die Goldene Bulle legte fest, wer wählen durfte.			fach::geschichte klasse::7 niveau::e
+bub:geschichte:kl7-02:mk-gottesgnaden	Brett & Blatt::Geschichte::Stände und persönliche Bindungen	Durch Krönung und {{c1::Salbung}} galt der König als Herrscher von Gottes {{c2::Gnaden}}.	Weihe des Königs	Darum durfte man ihn nicht leichtfertig absetzen.			fach::geschichte klasse::7 niveau::e
