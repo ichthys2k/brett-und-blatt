@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"chemie-kl10-04-begriffe","name":"Chemie Klasse 10 – Stoffmenge und Konzentration (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl10-04:b-stoffmenge	Brett & Blatt::Chemie::Stoffmenge rechnen	Stoffmenge	Größe, die eine Teilchenanzahl in handlichen Portionen zählt und das Formelzeichen n trägt.	Mol<br>Teilchen<br>Anzahl<br>n<br>zählen	Ihre Einheit ist das Mol			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-04:b-mol	Brett & Blatt::Chemie::Stoffmenge rechnen	Mol	SI-Einheit, die eine Portion von rund 6 · 10²³ Teilchen bezeichnet.	Teilchen<br>Avogadro<br>Einheit<br>Dutzend<br>Menge	Die Einheit von n			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-04:b-avogadro	Brett & Blatt::Chemie::Stoffmenge rechnen	Avogadro-Konstante	Feste Zahl, die angibt, wie viele Teilchen eine Portion mit n = 1 mol enthält.	Mol<br>Teilchen<br>Zahl<br>Italien<br>Konstante	Abgekürzt N_A, benannt nach einem italienischen Gelehrten		Avogadrokonstante<br>Avogadrosche Konstante	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-04:b-molare-masse	Brett & Blatt::Chemie::Stoffmenge rechnen	Molare Masse	Quotient aus dem Gewicht einer Stoffportion in Gramm und ihrer Teilchenportion in n.	Gramm<br>Mol<br>Periodensystem<br>Masse<br>M	Man berechnet sie aus den Werten im Periodensystem			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-04:b-masseneinheit	Brett & Blatt::Chemie::Stoffmenge rechnen	Atomare Masseneinheit	Winziges Maß mit dem Zeichen u: der zwölfte Teil eines Kohlenstoffteilchens C-12.	u<br>Atom<br>Kohlenstoff<br>Zwölftel<br>klein	Ihr Zeichen ist ein einzelner Kleinbuchstabe			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-04:b-teilchenzahl	Brett & Blatt::Chemie::Stoffmenge rechnen	Teilchenzahl	Gibt an, wie viele Atome, Moleküle oder Ionen in einer Probe stecken, Zeichen N.	N<br>Anzahl<br>Mol<br>Atome<br>zählen	Man erhält sie, wenn man n mit N_A malnimmt		Teilchenanzahl	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-04:b-konzentration	Brett & Blatt::Chemie::Stoffmenge rechnen	Stoffmengenkonzentration	Angabe, wie viel Mol des Gelösten in jedem Liter der fertigen Mischung stecken.	Mol<br>Liter<br>Lösung<br>c<br>stark	Zeichen c		Konzentration	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-04:b-massenanteil	Brett & Blatt::Chemie::Stoffmenge rechnen	Massenanteil	Gibt an, welcher Bruchteil vom Gewicht eines Gemisches auf einen bestimmten Bestandteil entfällt.	Prozent<br>Gramm<br>Lösung<br>w<br>Anteil	Oft in Prozent, Formelzeichen w			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-04:b-volumen	Brett & Blatt::Chemie::Stoffmenge rechnen	Volumen	Der Raum, den ein Körper oder eine Flüssigkeit einnimmt.	Liter<br>Raum<br>Milliliter<br>messen<br>V	Man misst es mit dem Messzylinder		Rauminhalt	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-04:b-stoffportion	Brett & Blatt::Chemie::Stoffmenge rechnen	Stoffportion	Abgegrenzte Probe einer Substanz, die man mit Gewicht, Raum oder n beschreiben kann.	Probe<br>Menge<br>Masse<br>Volumen<br>Teil	Zum Beispiel ein Löffel Zucker			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-04:b-verduennen	Brett & Blatt::Chemie::Stoffmenge rechnen	Verdünnen	Wasser zugeben, damit weniger Gelöstes in jedem Liter steckt.	Wasser<br>Konzentration<br>weniger<br>Saft<br>Lösung	Macht man mit Sirup vor dem Trinken			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-04:b-stoffmengenverhaeltnis	Brett & Blatt::Chemie::Stoffmenge rechnen	Stoffmengenverhältnis	Zahlenvergleich der Mol-Portionen in einer Reaktion, abzulesen an den Koeffizienten.	Mol<br>Koeffizient<br>Gleichung<br>Zahlen<br>Reaktion	Bei der Bildung von Wasser 2 : 1 für die Ausgangsstoffe			fach::chemie klasse::10 niveau::e

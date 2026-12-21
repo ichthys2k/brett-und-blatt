@@ -11,8 +11,8 @@ bub:chemie:kl7-01:p-bombe	Brett & Blatt::Chemie::Labor und Sicherheit	Explodiere
 bub:chemie:kl7-01:p-flamme	Brett & Blatt::Chemie::Labor und Sicherheit	Flamme	entzündbar	fach::chemie klasse::7 niveau::g niveau::m niveau::e
 bub:chemie:kl7-01:p-flamme-kreis	Brett & Blatt::Chemie::Labor und Sicherheit	Flamme über einem Kreis	brandfördernd	fach::chemie klasse::7 niveau::g niveau::m niveau::e
 bub:chemie:kl7-01:p-gasflasche	Brett & Blatt::Chemie::Labor und Sicherheit	Gasflasche	Gas unter Druck	fach::chemie klasse::7 niveau::g niveau::m niveau::e
-bub:chemie:kl7-01:p-aetz	Brett & Blatt::Chemie::Labor und Sicherheit	Ätzwirkung	zerstört Haut und Metalle	fach::chemie klasse::7 niveau::g niveau::m niveau::e
-bub:chemie:kl7-01:p-totenkopf	Brett & Blatt::Chemie::Labor und Sicherheit	Totenkopf mit gekreuzten Knochen	sehr giftig schon in kleiner Menge	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-01:p-aetz	Brett & Blatt::Chemie::Labor und Sicherheit	Ätzwirkung	verätzt Haut und Augen, greift Metalle an	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-01:p-totenkopf	Brett & Blatt::Chemie::Labor und Sicherheit	Totenkopf mit gekreuzten Knochen	giftig schon in kleiner Menge	fach::chemie klasse::7 niveau::g niveau::m niveau::e
 bub:chemie:kl7-01:p-ausrufezeichen	Brett & Blatt::Chemie::Labor und Sicherheit	Ausrufezeichen	reizend oder gesundheitsschädlich	fach::chemie klasse::7 niveau::g niveau::m niveau::e
 bub:chemie:kl7-01:p-gesundheit	Brett & Blatt::Chemie::Labor und Sicherheit	Zeichen Gesundheitsgefahr	kann Organe schwer schädigen	fach::chemie klasse::7 niveau::m niveau::e
 bub:chemie:kl7-01:p-umwelt	Brett & Blatt::Chemie::Labor und Sicherheit	Zeichen Umwelt	gefährlich für Gewässer	fach::chemie klasse::7 niveau::g niveau::m niveau::e

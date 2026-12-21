@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl5-03-begriffe","name":"Englisch Klasse 5 – Home and Rooms (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl5-03:b-kitchen	Brett & Blatt::Englisch::Home and Rooms	kitchen	This is the place at home where people cook and make food.	cook<br>food<br>fridge<br>eat<br>cooker	Auf Deutsch: die Küche			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:b-garden	Brett & Blatt::Englisch::Home and Rooms	garden	The green place outside a home with grass, flowers and trees.	flowers<br>grass<br>trees<br>outside<br>green	Auf Deutsch: der Garten			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:b-stairs	Brett & Blatt::Englisch::Home and Rooms	stairs	You walk up or down these steps to get to another floor.	steps<br>up<br>down<br>floor<br>walk	Das Wort steht meist in der Mehrzahl		staircase	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:b-cellar	Brett & Blatt::Englisch::Home and Rooms	cellar	A dark, cool space under a house where people often keep things.	under<br>dark<br>cool<br>house<br>downstairs	Auf Deutsch: der Keller		basement	fach::englisch klasse::5 niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:b-attic	Brett & Blatt::Englisch::Home and Rooms	attic	The space right under the top of a house, often full of old boxes.	roof<br>top<br>boxes<br>old<br>under	Auf Deutsch: der Dachboden		loft	fach::englisch klasse::5 niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:b-roof	Brett & Blatt::Englisch::Home and Rooms	roof	It covers the top of a building and keeps the rain out.	top<br>house<br>rain<br>tiles<br>chimney	Auf Deutsch: das Dach			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:b-balcony	Brett & Blatt::Englisch::Home and Rooms	balcony	A small platform with a rail outside an upstairs window or door, where you can sit in the sun.	outside<br>flat<br>sun<br>upstairs<br>flowers	Viele Wohnungen haben so etwas statt eines Gartens			fach::englisch klasse::5 niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:b-garage	Brett & Blatt::Englisch::Home and Rooms	garage	A building, often next to a house, where a family can keep the car.	car<br>park<br>bike<br>door<br>house	Auf Deutsch: die Garage			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:b-mirror	Brett & Blatt::Englisch::Home and Rooms	mirror	You look into it and you can see your own face.	look<br>face<br>glass<br>see<br>bathroom	Auf Deutsch: der Spiegel			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:b-pillow	Brett & Blatt::Englisch::Home and Rooms	pillow	A soft thing that you put your head on when you sleep.	head<br>soft<br>sleep<br>bed<br>night	Auf Deutsch: das Kopfkissen			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:b-wardrobe	Brett & Blatt::Englisch::Home and Rooms	wardrobe	A tall piece of furniture with doors where you keep your clothes.	clothes<br>cupboard<br>hang<br>doors<br>bedroom	Auf Deutsch: der Kleiderschrank			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:b-fridge	Brett & Blatt::Englisch::Home and Rooms	fridge	A machine that keeps milk, cheese and butter cold.	cold<br>milk<br>food<br>kitchen<br>ice	Die Kurzform eines langen Wortes mit r am Anfang		refrigerator	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:b-curtains	Brett & Blatt::Englisch::Home and Rooms	curtains	Pieces of cloth that you pull across a window at night.	window<br>cloth<br>close<br>night<br>light	Auf Deutsch: die Vorhänge		curtain	fach::englisch klasse::5 niveau::m niveau::e tippen::genau
+bub:englisch:kl5-03:b-ceiling	Brett & Blatt::Englisch::Home and Rooms	ceiling	The flat surface above your head inside a room.	top<br>above<br>lamp<br>wall<br>floor	Das Gegenstück ist der Fußboden			fach::englisch klasse::5 niveau::m niveau::e tippen::genau

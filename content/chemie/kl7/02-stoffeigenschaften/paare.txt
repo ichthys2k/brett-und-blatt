@@ -12,14 +12,15 @@ bub:chemie:kl7-02:p-eisen	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschafte
 bub:chemie:kl7-02:p-silber	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Silber	bester elektrischer Leiter unter den Metallen	fach::chemie klasse::7 niveau::e
 bub:chemie:kl7-02:p-magnesium	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Magnesium	sehr leichtes, silbrig glänzendes Metall	fach::chemie klasse::7 niveau::e
 bub:chemie:kl7-02:p-nacl	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Kochsalz	weiße, spröde Kristalle, gut wasserlöslich	fach::chemie klasse::7 niveau::g niveau::m niveau::e
-bub:chemie:kl7-02:p-mgo	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Magnesiumoxid	weißes Pulver, das erst bei rund 2850 °C schmilzt	fach::chemie klasse::7 niveau::e
+bub:chemie:kl7-02:p-mgo	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Magnesiumoxid	weißes Pulver, das erst bei rund 2800 °C schmilzt	fach::chemie klasse::7 niveau::e
 bub:chemie:kl7-02:p-wasser	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Wasser	farblose Flüssigkeit, die bei 100 °C siedet	fach::chemie klasse::7 niveau::g niveau::m niveau::e
 bub:chemie:kl7-02:p-ethanol	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Ethanol	brennbare Flüssigkeit, die bei 78 °C siedet	fach::chemie klasse::7 niveau::e
 bub:chemie:kl7-02:p-o2	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Sauerstoff	farbloses Gas, das Verbrennungen unterstützt	fach::chemie klasse::7 niveau::g niveau::m niveau::e
 bub:chemie:kl7-02:p-h2	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Wasserstoff	brennbares Gas mit der kleinsten Dichte	fach::chemie klasse::7 niveau::g niveau::m niveau::e
-bub:chemie:kl7-02:p-co2	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Kohlenstoffdioxid	farbloses Gas, das Flammen erstickt	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-02:p-co2	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Kohlenstoffdioxid	farbloses Gas, dichter als Luft, erstickt Flammen	fach::chemie klasse::7 niveau::g niveau::m niveau::e
 bub:chemie:kl7-02:p-n2	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Stickstoff	reaktionsträger Hauptbestandteil der Luft	fach::chemie klasse::7 niveau::e
 bub:chemie:kl7-02:p-cl2	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Chlor	gelbgrünes, stechend riechendes giftiges Gas	fach::chemie klasse::7 niveau::e
 bub:chemie:kl7-02:p-messzylinder	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Volumen bestimmen	Messzylinder ablesen	fach::chemie klasse::7 niveau::m niveau::e
 bub:chemie:kl7-02:p-waage	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Masse bestimmen	Waage ablesen	fach::chemie klasse::7 niveau::m niveau::e
 bub:chemie:kl7-02:p-stromkreis	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Leitfähigkeit prüfen	Probe in einen Stromkreis mit Lampe einbauen	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-02:p-luft	Brett & Blatt::Chemie::Stoffe erkennen an Eigenschaften	Luft	Gasgemisch, das wir atmen	fach::chemie klasse::7 niveau::e

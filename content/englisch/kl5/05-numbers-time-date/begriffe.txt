@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"englisch-kl5-05-begriffe","name":"Englisch Klasse 5 – Numbers, Time, Date (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl5-05:b-midnight	Brett & Blatt::Englisch::Numbers, Time, Date	midnight	The time when a new day starts: twelve o'clock, when most people are asleep.	twelve<br>dark<br>sleep<br>day	Cinderella muss dann zu Hause sein			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-05:b-noon	Brett & Blatt::Englisch::Numbers, Time, Date	noon	Twelve o'clock in the middle of the day, when many people eat lunch.	twelve<br>lunch<br>day<br>middle	Das Wort hat vier Buchstaben		midday	fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-05:b-weekend	Brett & Blatt::Englisch::Numbers, Time, Date	weekend	Saturday and Sunday together, usually with no school.	Saturday<br>Sunday<br>school<br>free	Er besteht aus zwei Tagen			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-05:b-birthday	Brett & Blatt::Englisch::Numbers, Time, Date	birthday	It comes once a year: you celebrate that you were born, often with a cake.	cake<br>party<br>present<br>born	Man wird an diesem Tag ein Jahr älter			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-05:b-month	Brett & Blatt::Englisch::Numbers, Time, Date	month	One of the twelve parts of a year, for example June.	year<br>June<br>May<br>twelve	Es dauert etwa vier Wochen			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-05:b-week	Brett & Blatt::Englisch::Numbers, Time, Date	week	Seven days, from Monday to Sunday.	seven<br>Monday<br>Sunday<br>days	Ein Monat hat etwa vier davon			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-05:b-hour	Brett & Blatt::Englisch::Numbers, Time, Date	hour	A unit of time that lasts sixty minutes.	sixty<br>minutes<br>clock<br>time	Ein Tag hat 24 davon			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-05:b-calendar	Brett & Blatt::Englisch::Numbers, Time, Date	calendar	A list or chart with all the days and months of a year.	days<br>months<br>year<br>date	Oft hängt er an der Wand			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-05:b-season	Brett & Blatt::Englisch::Numbers, Time, Date	season	Spring, summer, autumn or winter is one of these four parts of a year.	spring<br>summer<br>winter<br>autumn	Es gibt vier davon			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-05:b-price	Brett & Blatt::Englisch::Numbers, Time, Date	price	The money you have to pay for something in a shop.	money<br>pay<br>shop<br>cost	Man findet ihn oft auf einem kleinen Schild			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-05:b-penny	Brett & Blatt::Englisch::Numbers, Time, Date	penny	A very small British coin: a hundred of them make one pound.	coin<br>pound<br>money<br>British	Die Mehrzahl ist pence			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-05:b-dozen	Brett & Blatt::Englisch::Numbers, Time, Date	dozen	A group of twelve things, for example eggs.	twelve<br>eggs<br>group<br>six	Eier werden oft so gezählt			fach::englisch klasse::5 niveau::m niveau::e tippen::genau
+bub:englisch:kl5-05:b-fortnight	Brett & Blatt::Englisch::Numbers, Time, Date	fortnight	A time of two weeks, a word that is often used in Britain.	two<br>weeks<br>days<br>Britain	Es sind vierzehn Tage			fach::englisch klasse::5 niveau::m niveau::e tippen::genau
+bub:englisch:kl5-05:b-leap-year	Brett & Blatt::Englisch::Numbers, Time, Date	leap year	It has 366 days, with an extra day at the end of February.	February<br>366<br>29<br>four	Das gibt es meist alle vier Jahre			fach::englisch klasse::5 niveau::m niveau::e tippen::genau

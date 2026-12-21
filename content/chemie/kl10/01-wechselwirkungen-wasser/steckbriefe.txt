@@ -1,0 +1,19 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Quartettkarte
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Kennung	SetName	GruppeCode	GruppeName	Name	Bild	Wert1_Name	Wert1_Zahl	Wert1_Einheit	Wert1_HoeherGewinnt	Wert2_Name	Wert2_Zahl	Wert2_Einheit	Wert2_HoeherGewinnt	Wert3_Name	Wert3_Zahl	Wert3_Einheit	Wert3_HoeherGewinnt	Wert4_Name	Wert4_Zahl	Wert4_Einheit	Wert4_HoeherGewinnt	Wert5_Name	Wert5_Zahl	Wert5_Einheit	Wert5_HoeherGewinnt	Wert6_Name	Wert6_Zahl	Wert6_Einheit	Wert6_HoeherGewinnt	InfoText	Rahmen	EffektDatenJSON	Tags
+#guid column:1
+#deck column:2
+#tags column:36
+#bub paket:{"id":"chemie-kl10-01-steckbriefe","name":"Chemie Klasse 10 – Wechselwirkungen und Wasser (Steckbriefe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl10-01:st-wasser	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	siedevergleich:wasser	Moleküle im Vergleich			Wasser		Siedetemperatur	100	°C	true	Molare Masse	18	g/mol	true																	Wassermoleküle bilden ein Netz aus Wasserstoffbrücken.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-01:st-ethanol	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	siedevergleich:ethanol	Moleküle im Vergleich			Ethanol		Siedetemperatur	78	°C	true	Molare Masse	46	g/mol	true																	Über die O–H-Gruppe entstehen Wasserstoffbrücken.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-01:st-hf	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	siedevergleich:hf	Moleküle im Vergleich			Fluorwasserstoff		Siedetemperatur	20	°C	true	Molare Masse	20	g/mol	true																	Die Moleküle bilden Ketten über Wasserstoffbrücken.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-01:st-butan	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	siedevergleich:butan	Moleküle im Vergleich			Butan		Siedetemperatur	-1	°C	true	Molare Masse	58	g/mol	true																	Zwischen den unpolaren Molekülen wirken Van-der-Waals-Kräfte.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-01:st-nh3	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	siedevergleich:nh3	Moleküle im Vergleich			Ammoniak		Siedetemperatur	-33	°C	true	Molare Masse	17	g/mol	true																	Ammoniak bildet Wasserstoffbrücken über den Stickstoff.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-01:st-h2s	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	siedevergleich:h2s	Moleküle im Vergleich			Schwefelwasserstoff		Siedetemperatur	-60	°C	true	Molare Masse	34,1	g/mol	true																	Der Schwefel bildet kaum Wasserstoffbrücken.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-01:st-hcl	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	siedevergleich:hcl	Moleküle im Vergleich			Chlorwasserstoff		Siedetemperatur	-85	°C	true	Molare Masse	36,5	g/mol	true																	Ein permanenter Dipol ohne nennenswerte Wasserstoffbrücken.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-01:st-methan	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	siedevergleich:methan	Moleküle im Vergleich			Methan		Siedetemperatur	-162	°C	true	Molare Masse	16	g/mol	true																	Kleine unpolare Moleküle ziehen sich nur sehr schwach an.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-01:st-o2	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	siedevergleich:o2	Moleküle im Vergleich			Sauerstoff		Siedetemperatur	-183	°C	true	Molare Masse	32	g/mol	true																	Ein unpolares Molekül aus zwei Atomen.			fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-01:st-n2	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	siedevergleich:n2	Moleküle im Vergleich			Stickstoff		Siedetemperatur	-196	°C	true	Molare Masse	28	g/mol	true																	Der Hauptbestandteil der Luft besteht aus unpolaren Molekülen.			fach::chemie klasse::10 niveau::m niveau::e

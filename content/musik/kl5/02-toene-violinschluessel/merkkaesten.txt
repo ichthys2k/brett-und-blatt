@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl5-02-merkkaesten","name":"Musik Klasse 5 – Tonnamen im Violinschlüssel (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl5-02:mk-system	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Ein Notensystem hat {{c1::fünf::Zahl}} Linien. Gezählt wird von {{c2::unten::oben oder unten?}} aus.	Die Zeile für Töne	Die erste Linie ist also die tiefste.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-02:mk-schluessel	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Der Violinschlüssel heißt auch {{c1::G::Buchstabe}}-Schlüssel, weil er auf der {{c2::zweiten::wievielte?}} Linie das g' festlegt.	Der Schlüssel am Zeilenanfang	Von g' aus lassen sich alle anderen Töne abzählen.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-02:mk-zwischen	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Von unten nach oben gelesen ergeben die vier Zwischenräume im Violinschlüssel die Töne f', a', {{c1::c''}} und e''.	Töne zwischen den Linien	Von einem Zwischenraum zum nächsten überspringt man immer einen Stammton.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-02:mk-kreuzbe	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Ein Kreuz {{c1::erhöht::Verb}} einen Ton um einen Halbton, die Endung im Namen ist dann meist {{c2::-is}}.	Nach oben verschoben	Aus D wird Dis.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-02:mk-be	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Steht ein Be vor der Note, klingt sie einen Halbton {{c1::tiefer::höher oder tiefer?}}. Aus H wird dabei der Ton {{c2::B}}.	Nach unten verschoben	Bei den anderen Tönen hängt man meist -es an, zum Beispiel Ges.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-02:mk-aufloesen	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Das {{c1::Auflösungszeichen}} macht ein Kreuz oder Be wieder rückgängig.	Zurück zum Grundnamen	Nach Fis erklingt damit wieder F.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-02:mk-takt	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Ein Kreuz, Be oder Auflösungszeichen direkt vor einer Note gilt bis zum Ende des {{c1::Taktes::welcher Abschnitt?}}.	Wie lange es wirkt	Hinter dem nächsten Taktstrich zählt wieder die Angabe vom Zeilenanfang.			fach::musik klasse::5 niveau::m niveau::e
+bub:musik:kl5-02:mk-tasten	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Die schwarzen Tasten stehen abwechselnd in Gruppen zu {{c1::zweit}} und zu dritt. Links neben dem Paar liegt immer die Taste {{c2::C}}.	Orientierung auf den Tasten	So findest du dich auf jedem Klavier zurecht.			fach::musik klasse::5 niveau::g niveau::m niveau::e

@@ -14,11 +14,11 @@ bub:chemie:kl8-05:p-alpha	Brett & Blatt::Chemie::Atome und Ionen	Alphateilchen	H
 bub:chemie:kl8-05:p-protonenzahl	Brett & Blatt::Chemie::Atome und Ionen	Protonenzahl	legt das Element fest	fach::chemie klasse::8 niveau::g niveau::m niveau::e
 bub:chemie:kl8-05:p-rutherford	Brett & Blatt::Chemie::Atome und Ionen	Rutherford	Kern-Hülle-Modell	fach::chemie klasse::8 niveau::g niveau::m niveau::e
 bub:chemie:kl8-05:p-thomson	Brett & Blatt::Chemie::Atome und Ionen	Thomson	Elektronen in positiver Masse	fach::chemie klasse::8 niveau::m niveau::e
-bub:chemie:kl8-05:p-schale1	Brett & Blatt::Chemie::Atome und Ionen	1. Schale voll	2 Elektronen	fach::chemie klasse::8 niveau::m niveau::e
-bub:chemie:kl8-05:p-schale2	Brett & Blatt::Chemie::Atome und Ionen	2. Schale voll	8 Elektronen	fach::chemie klasse::8 niveau::m niveau::e
-bub:chemie:kl8-05:p-na	Brett & Blatt::Chemie::Atome und Ionen	Na⁺	10 Elektronen, wie Neon	fach::chemie klasse::8 niveau::m niveau::e
-bub:chemie:kl8-05:p-cl	Brett & Blatt::Chemie::Atome und Ionen	Cl⁻	18 Elektronen, wie Argon	fach::chemie klasse::8 niveau::m niveau::e
-bub:chemie:kl8-05:p-li	Brett & Blatt::Chemie::Atome und Ionen	Li⁺	2 Elektronen, wie Helium	fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-05:p-schale1	Brett & Blatt::Chemie::Atome und Ionen	Platz in der 1. Schale	höchstens 2 Elektronen	fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-05:p-schale2	Brett & Blatt::Chemie::Atome und Ionen	Platz in der 2. Schale	höchstens 8 Elektronen	fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-05:p-na	Brett & Blatt::Chemie::Atome und Ionen	Na⁺	Hülle wie bei Neon	fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-05:p-cl	Brett & Blatt::Chemie::Atome und Ionen	Cl⁻	Hülle wie bei Argon	fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-05:p-li	Brett & Blatt::Chemie::Atome und Ionen	Li⁺	Hülle wie bei Helium	fach::chemie klasse::8 niveau::m niveau::e
 bub:chemie:kl8-05:p-abgabe	Brett & Blatt::Chemie::Atome und Ionen	Elektronenabgabe	Kation entsteht	fach::chemie klasse::8 niveau::m niveau::e
 bub:chemie:kl8-05:p-aufnahme	Brett & Blatt::Chemie::Atome und Ionen	Elektronenaufnahme	Anion entsteht	fach::chemie klasse::8 niveau::m niveau::e
 bub:chemie:kl8-05:p-lewis-strich	Brett & Blatt::Chemie::Atome und Ionen	Strich in der Lewis-Schreibweise	Elektronenpaar	fach::chemie klasse::8 niveau::e

@@ -19,4 +19,4 @@ bub:chemie:kl8-01:p-ag2o	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Silber
 bub:chemie:kl8-01:p-pfeil	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Pfeil im Reaktionsschema	„reagiert zu“	fach::chemie klasse::8 niveau::g niveau::m niveau::e
 bub:chemie:kl8-01:p-plus	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Pluszeichen im Reaktionsschema	„und“	fach::chemie klasse::8 niveau::g niveau::m niveau::e
 bub:chemie:kl8-01:p-schmelzen	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Eis schmilzt	Nur der Zustand ändert sich	fach::chemie klasse::8 niveau::g niveau::m niveau::e
-bub:chemie:kl8-01:p-rosten	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Eisen rostet	Ein neuer Stoff entsteht	fach::chemie klasse::8 niveau::g niveau::m niveau::e
+bub:chemie:kl8-01:p-rosten	Brett & Blatt::Chemie::Stoffe werden umgewandelt	Eisen rostet	Reaktion mit Sauerstoff und Wasser	fach::chemie klasse::8 niveau::g niveau::m niveau::e

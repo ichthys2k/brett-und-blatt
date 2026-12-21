@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"chemie-kl10-01-paare","name":"Chemie Klasse 10 – Wechselwirkungen und Wasser (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl10-01:p-hb	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	H-Atom an F, O oder N	Stark positiv polarisiert	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-01:p-vdw	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Edelgas beim Abkühlen	Zusammenhalt nur durch kurzlebige Dipole	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:p-kette	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Längere Alkankette	Höhere Siedetemperatur	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:p-verzweigt	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Verzweigtes Molekül	Kleinere Berührungsfläche	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:p-eis	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Eiskristall	Offenes Gitter mit Hohlräumen	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:p-vier	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Wasser bei 4 °C	Größte Dichte	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:p-kation	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Natrium-Ion in Wasser	Sauerstoffatome zeigen nach innen	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:p-anion	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Chlorid-Ion in Wasser	Wasserstoffatome zeigen nach innen	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:p-fett	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Fett in Benzin	Unpolar löst unpolar	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:p-oel	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Öl auf Wasser	Zwei Schichten, Öl oben	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-01:p-salz	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Festes Salz	Leitet erst geschmolzen oder gelöst	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-01:p-metall	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Festes Metall	Leitet Strom und ist verformbar	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-01:p-molekuel	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Stoff aus kleinen Molekülen	Oft niedrige Siedetemperatur	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-01:p-laeufer	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Wasserläufer	Nutzt die Oberflächenspannung	fach::chemie klasse::10 niveau::e

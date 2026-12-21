@@ -1,0 +1,24 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"chemie-kl9-04-paare","name":"Chemie Klasse 9 – Raumbau und Dipole (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl9-04:p-h2	Brett & Blatt::Chemie::Raumbau und Dipole	Bau und Polarität von H₂	linear, unpolare Bindung	fach::chemie klasse::9 niveau::e
+bub:chemie:kl9-04:p-hcl	Brett & Blatt::Chemie::Raumbau und Dipole	Bau und Polarität von HCl	linear, Dipol	fach::chemie klasse::9 niveau::e
+bub:chemie:kl9-04:p-co2	Brett & Blatt::Chemie::Raumbau und Dipole	Bau und Polarität von CO₂	linear, polare Bindungen, kein Dipol	fach::chemie klasse::9 niveau::e
+bub:chemie:kl9-04:p-h2o	Brett & Blatt::Chemie::Raumbau und Dipole	Bau und Polarität von H₂O	gewinkelt, Dipol	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-04:p-nh3	Brett & Blatt::Chemie::Raumbau und Dipole	Bau und Polarität von NH₃	pyramidal, Dipol	fach::chemie klasse::9 niveau::e
+bub:chemie:kl9-04:p-ch4	Brett & Blatt::Chemie::Raumbau und Dipole	Bau und Polarität von CH₄	tetraedrisch, kaum polare Bindungen	fach::chemie klasse::9 niveau::e
+bub:chemie:kl9-04:p-ccl4	Brett & Blatt::Chemie::Raumbau und Dipole	Bau und Polarität von CCl₄	tetraedrisch, polare Bindungen, kein Dipol	fach::chemie klasse::9 niveau::e
+bub:chemie:kl9-04:p-w-ch4	Brett & Blatt::Chemie::Raumbau und Dipole	Bindungswinkel in Methan	etwa 109,5°	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-04:p-w-nh3	Brett & Blatt::Chemie::Raumbau und Dipole	Bindungswinkel in Ammoniak	etwa 107°	fach::chemie klasse::9 niveau::e
+bub:chemie:kl9-04:p-w-h2o	Brett & Blatt::Chemie::Raumbau und Dipole	Bindungswinkel in Wasser	etwa 104,5°	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-04:p-w-co2	Brett & Blatt::Chemie::Raumbau und Dipole	Bindungswinkel in Kohlenstoffdioxid	180°	fach::chemie klasse::9 niveau::e
+bub:chemie:kl9-04:p-delta-minus	Brett & Blatt::Chemie::Raumbau und Dipole	δ−	Teilladung am stärker ziehenden Atom	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-04:p-delta-plus	Brett & Blatt::Chemie::Raumbau und Dipole	δ+	Teilladung am schwächer ziehenden Atom	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-04:p-fluor	Brett & Blatt::Chemie::Raumbau und Dipole	Fluor	höchste Elektronegativität	fach::chemie klasse::9 niveau::m niveau::e
+bub:chemie:kl9-04:p-dipol	Brett & Blatt::Chemie::Raumbau und Dipole	Dipol	getrennte Ladungsschwerpunkte	fach::chemie klasse::9 niveau::m niveau::e

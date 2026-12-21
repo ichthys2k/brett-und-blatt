@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"musik-kl5-02-begriffe","name":"Musik Klasse 5 – Tonnamen im Violinschlüssel (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl5-02:b-notensystem	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Notensystem	Fünf waagerechte Striche übereinander, auf und zwischen denen man Töne aufschreibt.	Linien<br>fünf<br>Noten<br>schreiben<br>Zeile	Es sind genau fünf Striche		Liniensystem	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-02:b-violinschluessel	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Violinschlüssel	Geschwungenes Zeichen am Zeilenanfang, das auf der zweiten Linie das g' festlegt.	Geige<br>G<br>Schnörkel<br>Anfang<br>Zeichen	Er ist nach einem Streichinstrument benannt	"<img src=""figur-zeichen-violinschluessel.svg"">"	G-Schlüssel	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-02:b-zwischenraum	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Zwischenraum	Freier Streifen, den zwei benachbarte Notenlinien begrenzen.	Linie<br>Lücke<br>Feld<br>Platz<br>vier	Im System gibt es vier davon			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-02:b-hilfslinie	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Hilfslinie	Kurzer zusätzlicher Strich für sehr tiefe oder sehr hohe Töne.	Linie<br>oben<br>unten<br>c'<br>kurz	Das c' sitzt auf einer	"<img src=""figur-noten-violin-c1.svg"">"		fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-02:b-stammtoene	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Stammtöne	Die sieben Grundnamen C, D, E, F, G, A und H ohne jedes Vorzeichen.	weiße Tasten<br>sieben<br>Alphabet<br>C<br>Tonleiter	Auf dem Klavier sind es die weißen Tasten			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-02:b-kreuz	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Kreuz	Zeichen vor einer Note, das sie um einen Halbton erhöht.	höher<br>Gitter<br>Vorzeichen<br>Raute<br>-is	Aus F wird damit Fis	"<img src=""figur-zeichen-kreuz.svg"">"	Erhöhungszeichen	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-02:b-erniedrigung	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Be	Vorzeichen, das einen Ton um einen Halbton tiefer macht.	tiefer<br>Buchstabe<br>Vorzeichen<br>-es<br>runter	Aus E wird damit Es	"<img src=""figur-zeichen-be.svg"">"	b	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-02:b-aufloesung	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Auflösungszeichen	Symbol, das die Wirkung von Kreuz oder Be rückgängig macht.	Kreuz<br>Be<br>zurück<br>aufheben<br>Stammton	Danach gilt wieder der Stammton	"<img src=""figur-zeichen-aufloesung.svg"">"		fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-02:b-versetzung	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Versetzungszeichen	Sammelname für Kreuz, Be und das Symbol, das beide wieder aufhebt.	Kreuz<br>Be<br>Note<br>davor<br>ändern	Sie stehen direkt vor einem Notenkopf		Vorzeichen	fach::musik klasse::5 niveau::m niveau::e
+bub:musik:kl5-02:b-klaviatur	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Klaviatur	Die ganze Reihe aus weißen und schwarzen Tasten bei Klavier oder Keyboard.	Tasten<br>Klavier<br>weiß<br>schwarz<br>spielen	Man drückt sie mit den Fingern	"<img src=""figur-klaviatur.svg"">"	Tastatur	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-02:b-tonhoehe	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Tonhöhe	Eigenschaft, die angibt, wie tief oder hell etwas klingt.	hoch<br>tief<br>Klang<br>Note<br>oben	Im Notenbild erkennt man sie an der Lage nach oben oder unten			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-02:b-notenkopf	Brett & Blatt::Musik::Tonnamen im Violinschlüssel	Notenkopf	Ovaler Teil eines Musikzeichens, dessen Lage auf Linie oder Lücke den Ton festlegt.	rund<br>Hals<br>Punkt<br>oval<br>Fähnchen	Er kann ausgefüllt oder hohl sein			fach::musik klasse::5 niveau::g niveau::m niveau::e

@@ -1,0 +1,23 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"musik-kl5-01-begriffe","name":"Musik Klasse 5 – Noten, Pausen, Takt (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl5-01:b-takt	Brett & Blatt::Musik::Noten, Pausen, Takt	Takt	Kleiner Abschnitt der Musik mit gleich vielen Zählzeiten, begrenzt durch senkrechte Striche.	Strich<br>Zählen<br>Abschnitt<br>Zählzeit	Walzer: In jedem davon zählst du bis drei			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:b-taktstrich	Brett & Blatt::Musik::Noten, Pausen, Takt	Taktstrich	Senkrechte Linie, die zwei benachbarte Abschnitte mit gleich vielen Schlägen trennt.	Linie<br>senkrecht<br>Trennung<br>Noten	Man sieht ihn zwischen den Noten			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:b-taktangabe	Brett & Blatt::Musik::Noten, Pausen, Takt	Taktangabe	Zwei übereinander stehende Zahlen am Anfang eines Stücks, die sagen, wie man zählt.	Zahlen<br>Anfang<br>Bruch<br>Zählen	Beispiel: oben eine 3, unten eine 4		Taktart<br>Taktbezeichnung	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:b-zaehlzeit	Brett & Blatt::Musik::Noten, Pausen, Takt	Zählzeit	Einer der Schläge, die man in einem Abschnitt mit eins, zwei, drei mitspricht.	Schlag<br>zählen<br>Nummer<br>Viertel	Im Walzer gibt es davon drei je Abschnitt		Zählschlag	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:b-puls	Brett & Blatt::Musik::Noten, Pausen, Takt	Puls	Gleichmäßiger Schlag, zu dem man beim Hören mitklatschen oder mitwippen kann.	Herz<br>Schlag<br>gleichmäßig<br>Klatschen	Auch dein Herz hat einen		Grundschlag	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:b-metrum	Brett & Blatt::Musik::Noten, Pausen, Takt	Metrum	Ordnung der gleichmäßigen Schläge in betonte und unbetonte.	Betonung<br>schwer<br>leicht<br>Schläge	Sie steckt hinter „schwer – leicht – leicht“			fach::musik klasse::5 niveau::m niveau::e
+bub:musik:kl5-01:b-rhythmus	Brett & Blatt::Musik::Noten, Pausen, Takt	Rhythmus	Abfolge von längeren und kürzeren Tönen und Pausen.	Lang<br>Kurz<br>Klatschen<br>Töne	Man kann ihn klatschen, auch ohne Melodie			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:b-pause	Brett & Blatt::Musik::Noten, Pausen, Takt	Pause	Zeichen für eine Stille von festgelegter Dauer.	Stille<br>Ruhe<br>schweigen<br>still	Ihr Gegenteil ist der klingende Ton		Pausenzeichen	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:b-ganze	Brett & Blatt::Musik::Noten, Pausen, Takt	Ganze Note	Hohles, ovales Zeichen ohne Stiel, das im 4/4-Abschnitt vier Schläge dauert.	vier<br>längste<br>Kopf<br>rund	Sie füllt allein einen Viererabschnitt		Ganze	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:b-halbe	Brett & Blatt::Musik::Noten, Pausen, Takt	Halbe Note	Zeichen mit hohlem Kopf und Stiel, das zwei Viertelschläge lang klingt.	hohl<br>zwei<br>Hals<br>lang	Zwei davon füllen einen 4/4-Abschnitt		Halbe	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:b-viertel	Brett & Blatt::Musik::Noten, Pausen, Takt	Viertelnote	Ausgefülltes Zeichen mit Stiel und ohne Fähnchen, das oft als ein Schlag gezählt wird.	schwarz<br>eins<br>Schlag<br>Hals	Sie ist in vielen Liedern die Zählzeit		Viertel	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:b-achtel	Brett & Blatt::Musik::Noten, Pausen, Takt	Achtelnote	Ausgefülltes Zeichen mit Stiel und Fähnchen, halb so lang wie ein Viertelschlag.	Fähnchen<br>Balken<br>kurz<br>schnell	Mehrere stehen oft am gemeinsamen Balken		Achtel	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:b-notenwert	Brett & Blatt::Musik::Noten, Pausen, Takt	Notenwert	Angabe darüber, wie lange ein Ton im Vergleich zu anderen dauert.	Dauer<br>Länge<br>ganz<br>halb	Ganze, Halbe und Viertel gehören dazu			fach::musik klasse::5 niveau::m niveau::e
+bub:musik:kl5-01:b-balken	Brett & Blatt::Musik::Noten, Pausen, Takt	Balken	Dicker Strich, der mehrere kurze Töne statt einzelner Fähnchen verbindet.	Strich<br>Achtel<br>verbinden<br>Fähnchen	Er sitzt am Ende der Notenhälse			fach::musik klasse::5 niveau::m niveau::e

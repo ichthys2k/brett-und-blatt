@@ -21,3 +21,4 @@ bub:chemie:kl7-03:p-e-magnet	Brett & Blatt::Chemie::Gemische trennen	Genutzt bei
 bub:chemie:kl7-03:p-steinsalz	Brett & Blatt::Chemie::Gemische trennen	Steinsalz	Abbau im Bergwerk	fach::chemie klasse::7 niveau::g niveau::m niveau::e
 bub:chemie:kl7-03:p-meersalz	Brett & Blatt::Chemie::Gemische trennen	Meersalz	Verdunsten in Salzgärten	fach::chemie klasse::7 niveau::g niveau::m niveau::e
 bub:chemie:kl7-03:p-solesalz	Brett & Blatt::Chemie::Gemische trennen	Siedesalz	Eindampfen von Sole	fach::chemie klasse::7 niveau::m niveau::e
+bub:chemie:kl7-03:p-e-chrom	Brett & Blatt::Chemie::Gemische trennen	Genutzt bei der Chromatografie	Löslichkeit und Haftung am Papier	fach::chemie klasse::7 niveau::m niveau::e

@@ -1,0 +1,21 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Begriff
+#deck:Brett & Blatt::Chemie
+#columns:guid	Stapel	Begriff	Erklärung	Tabuwörter	Hinweise	Bild	Auch richtig	Tags
+#guid column:1
+#deck column:2
+#tags column:9
+#bub paket:{"id":"chemie-kl10-01-begriffe","name":"Chemie Klasse 10 – Wechselwirkungen und Wasser (Fachbegriffe)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:chemie:kl10-01:b-temporaer	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Temporärer Dipol	Teilchen, dessen Ladung sich nur für einen Augenblick ungleich verteilt.	kurz<br>Elektronen<br>Ladung<br>zufällig<br>Verschiebung	Entsteht ständig und vergeht sofort wieder		Momentaner Dipol	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:b-permanent	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Permanenter Dipol	Molekül, dessen positive und negative Seite dauerhaft bestehen.	dauerhaft<br>Ladung<br>polar<br>Wasser<br>Molekül	Chlorwasserstoff ist ein Beispiel		Dauerdipol	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:b-vdw	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Van-der-Waals-Kräfte	Schwache Anziehung durch kurzzeitig ungleich verteilte Elektronen.	Edelgas<br>schwach<br>temporär<br>Alkane<br>Anziehung	Nach einem niederländischen Physiker benannt		London-Kräfte<br>Van-der-Waals-Wechselwirkungen	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:b-hbruecke	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Wasserstoffbrücke	Anziehung zwischen einem stark positiv polarisierten H-Atom und dem freien Elektronenpaar eines Nachbarmoleküls.	Fluor<br>Sauerstoff<br>Stickstoff<br>Eis<br>Anziehung	Braucht Fluor, Sauerstoff oder Stickstoff als Partner		Wasserstoffbrückenbindung	fach::chemie klasse::10 niveau::m niveau::e
+bub:chemie:kl10-01:b-anomalie	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Dichteanomalie	Ungewöhnliches Verhalten von Wasser, das bei 4 °C am schwersten je Liter ist.	Eis<br>See<br>4 °C<br>schwimmen<br>Wasser	Deshalb schwimmt Eis oben		Anomalie des Wassers	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:b-hydratation	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Hydratation	Umhüllen gelöster Teilchen mit Wassermolekülen.	Wasser<br>Ionen<br>Hülle<br>Salz<br>Energie	Gibt Energie ab		Hydratisierung	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:b-huelle	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Hydrathülle	Mantel aus ausgerichteten Wassermolekülen um ein gelöstes Ion.	Ion<br>Wasser<br>Mantel<br>umgeben<br>Kugel	Bei Kationen zeigt der Sauerstoff nach innen			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:b-gitterenergie	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Gitterenergie	Betrag, der beim Zusammenlagern von Ionen zu einem Kristall frei wird und zum Trennen wieder aufzuwenden ist.	Ionen<br>Kristall<br>trennen<br>Salz<br>frei	Je höher geladen und kleiner die Ionen, desto größer			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:b-spannung	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Oberflächenspannung	Effekt, durch den die äußerste Schicht einer Flüssigkeit wie eine dünne Haut wirkt.	Tropfen<br>Haut<br>Wasserläufer<br>Nadel<br>Rand	Sorgt für kugelige Tropfen			fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:b-lipophil	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Lipophil	Eigenschaft eines Stoffes, sich gut in Fetten und Ölen zu lösen.	Fett<br>Öl<br>unpolar<br>Benzin<br>liebend	Das Gegenteil heißt fettfeindlich		fettliebend	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:b-hydrophil	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Hydrophil	Eigenschaft eines Stoffes, sich gut mit Wasser zu vertragen.	Wasser<br>polar<br>Zucker<br>liebend<br>lösen	Das Gegenteil heißt hydrophob		wasserliebend	fach::chemie klasse::10 niveau::e
+bub:chemie:kl10-01:b-loesewaerme	Brett & Blatt::Chemie::Wechselwirkungen und Wasser	Lösungswärme	Energie, die insgesamt abgegeben oder aufgenommen wird, wenn sich ein Stoff in Wasser verteilt.	warm<br>kalt<br>Salz<br>Temperatur<br>Kühlpack	Kühlkissen nutzen sie		Lösungsenthalpie<br>Lösungsenergie	fach::chemie klasse::10 niveau::e

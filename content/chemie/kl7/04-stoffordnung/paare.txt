@@ -7,19 +7,19 @@
 #deck column:2
 #tags column:5
 #bub paket:{"id":"chemie-kl7-04-paare","name":"Chemie Klasse 7 – Stoffe ordnen (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
-bub:chemie:kl7-04:p-reinstoff	Brett & Blatt::Chemie::Stoffe ordnen	Reinstoff	nur eine Stoffart	fach::chemie klasse::7 niveau::g niveau::m niveau::e
-bub:chemie:kl7-04:p-gemisch	Brett & Blatt::Chemie::Stoffe ordnen	Gemisch	mehrere Stoffe nebeneinander	fach::chemie klasse::7 niveau::g niveau::m niveau::e
-bub:chemie:kl7-04:p-element	Brett & Blatt::Chemie::Stoffe ordnen	Element	chemisch nicht weiter zerlegbar	fach::chemie klasse::7 niveau::g niveau::m niveau::e
-bub:chemie:kl7-04:p-verbindung	Brett & Blatt::Chemie::Stoffe ordnen	Verbindung	Reinstoff aus mehreren Elementen	fach::chemie klasse::7 niveau::g niveau::m niveau::e
-bub:chemie:kl7-04:p-aluminium	Brett & Blatt::Chemie::Stoffe ordnen	Aluminium	Metall	fach::chemie klasse::7 niveau::g niveau::m niveau::e
-bub:chemie:kl7-04:p-schwefel	Brett & Blatt::Chemie::Stoffe ordnen	Schwefel	Nichtmetall	fach::chemie klasse::7 niveau::g niveau::m niveau::e
-bub:chemie:kl7-04:p-natriumchlorid	Brett & Blatt::Chemie::Stoffe ordnen	Natriumchlorid	Salz	fach::chemie klasse::7 niveau::g niveau::m niveau::e
-bub:chemie:kl7-04:p-methan	Brett & Blatt::Chemie::Stoffe ordnen	Methan	flüchtiger molekularer Stoff	fach::chemie klasse::7 niveau::g niveau::m niveau::e
-bub:chemie:kl7-04:p-salzwasser	Brett & Blatt::Chemie::Stoffe ordnen	Salzwasser	Lösung	fach::chemie klasse::7 niveau::m niveau::e
-bub:chemie:kl7-04:p-rotgold	Brett & Blatt::Chemie::Stoffe ordnen	Rotgold	Legierung	fach::chemie klasse::7 niveau::m niveau::e
-bub:chemie:kl7-04:p-schlamm	Brett & Blatt::Chemie::Stoffe ordnen	Schlammwasser	Suspension	fach::chemie klasse::7 niveau::m niveau::e
-bub:chemie:kl7-04:p-milch	Brett & Blatt::Chemie::Stoffe ordnen	Milch	Emulsion	fach::chemie klasse::7 niveau::m niveau::e
-bub:chemie:kl7-04:p-luft	Brett & Blatt::Chemie::Stoffe ordnen	Gefilterte Luft	homogenes Gasgemisch	fach::chemie klasse::7 niveau::e
-bub:chemie:kl7-04:p-rauch	Brett & Blatt::Chemie::Stoffe ordnen	Rauch	Feststoff in einem Gas	fach::chemie klasse::7 niveau::e
-bub:chemie:kl7-04:p-nebel	Brett & Blatt::Chemie::Stoffe ordnen	Nebel	Flüssigkeit in einem Gas	fach::chemie klasse::7 niveau::e
-bub:chemie:kl7-04:p-granit	Brett & Blatt::Chemie::Stoffe ordnen	Granit	heterogenes Gemisch	fach::chemie klasse::7 niveau::e
+bub:chemie:kl7-04:p-aluminium	Brett & Blatt::Chemie::Stoffe ordnen	Aluminium	silbriges Leichtmetall	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-04:p-schwefel	Brett & Blatt::Chemie::Stoffe ordnen	Schwefel	gelbes Nichtmetall	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-04:p-natriumchlorid	Brett & Blatt::Chemie::Stoffe ordnen	Natriumchlorid	Salz aus Metall und Chlor	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-04:p-methan	Brett & Blatt::Chemie::Stoffe ordnen	Methan	flüchtiger Stoff im Erdgas	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-04:p-h2o	Brett & Blatt::Chemie::Stoffe ordnen	Wasser	Verbindung aus Wasserstoff und Sauerstoff	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-04:p-muesli	Brett & Blatt::Chemie::Stoffe ordnen	Müsli	Gemisch aus Flocken und Früchten	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-04:p-helium	Brett & Blatt::Chemie::Stoffe ordnen	Helium	Element, sehr leichtes Edelgas	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-04:p-quecksilber	Brett & Blatt::Chemie::Stoffe ordnen	Quecksilber	flüssiges Metall	fach::chemie klasse::7 niveau::g niveau::m niveau::e
+bub:chemie:kl7-04:p-salzwasser	Brett & Blatt::Chemie::Stoffe ordnen	Salzwasser	Lösung eines Salzes	fach::chemie klasse::7 niveau::m niveau::e
+bub:chemie:kl7-04:p-rotgold	Brett & Blatt::Chemie::Stoffe ordnen	Rotgold	Legierung aus Gold und Kupfer	fach::chemie klasse::7 niveau::m niveau::e
+bub:chemie:kl7-04:p-schlamm	Brett & Blatt::Chemie::Stoffe ordnen	Schlammwasser	Suspension mit Erdkörnchen	fach::chemie klasse::7 niveau::m niveau::e
+bub:chemie:kl7-04:p-milch	Brett & Blatt::Chemie::Stoffe ordnen	Milch	Emulsion mit Fetttröpfchen	fach::chemie klasse::7 niveau::m niveau::e
+bub:chemie:kl7-04:p-luft	Brett & Blatt::Chemie::Stoffe ordnen	Gefilterte Luft	homogenes Gemisch aus Gasen	fach::chemie klasse::7 niveau::e
+bub:chemie:kl7-04:p-rauch	Brett & Blatt::Chemie::Stoffe ordnen	Rauch	Rußkörnchen in einem Gas	fach::chemie klasse::7 niveau::e
+bub:chemie:kl7-04:p-nebel	Brett & Blatt::Chemie::Stoffe ordnen	Nebel	Wassertröpfchen in einem Gas	fach::chemie klasse::7 niveau::e
+bub:chemie:kl7-04:p-granit	Brett & Blatt::Chemie::Stoffe ordnen	Granit	heterogenes Gemisch aus Mineralen	fach::chemie klasse::7 niveau::e

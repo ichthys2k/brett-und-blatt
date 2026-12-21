@@ -19,6 +19,6 @@ bub:chemie:kl8-02:p-wasser	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	L
 bub:chemie:kl8-02:p-ersticken	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Ersticken der Flamme	Deckel auf brennendes Fett	fach::chemie klasse::8 niveau::g niveau::m niveau::e
 bub:chemie:kl8-02:p-brennstoff	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Entfernen des Brennstoffs	Gashahn zudrehen	fach::chemie klasse::8 niveau::g niveau::m niveau::e
 bub:chemie:kl8-02:p-braunstein	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Katalysator für Wasserstoffperoxid	Braunstein	fach::chemie klasse::8 niveau::m niveau::e
-bub:chemie:kl8-02:p-platin	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Metall im Abgaskatalysator	Platin	fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-02:p-platin	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Edelmetall im Abgaskatalysator (Symbol Pt)	Platin	fach::chemie klasse::8 niveau::m niveau::e
 bub:chemie:kl8-02:p-amylase	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Enzym im Speichel	Amylase	fach::chemie klasse::8 niveau::e
 bub:chemie:kl8-02:p-rost	Brett & Blatt::Chemie::Energie und Reaktionsverlauf	Feine Eisenwolle in der Flamme	große Oberfläche	fach::chemie klasse::8 niveau::g niveau::m niveau::e

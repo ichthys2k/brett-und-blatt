@@ -1,0 +1,17 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"musik-kl5-01-merkkaesten","name":"Musik Klasse 5 – Noten, Pausen, Takt (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl5-01:mk-halbieren	Brett & Blatt::Musik::Noten, Pausen, Takt	Eine ganze Note dauert so lange wie {{c1::zwei::wie viele?}} halbe Noten.	Notenwerte teilen	Jeder Wert lässt sich in zwei gleiche kleinere Werte teilen.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:mk-viertel-achtel	Brett & Blatt::Musik::Noten, Pausen, Takt	Zwei {{c1::Achtelnoten}} dauern zusammen so lange wie eine Viertelnote.	Kleine Werte	Beim Zählen sagt man dazu oft „eins und“.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:mk-pause	Brett & Blatt::Musik::Noten, Pausen, Takt	Eine {{c1::Pause}} ist eine gezählte Stille, die genauso lang ist wie die Note mit gleichem Namen.	Stille zählen	Während einer Viertelpause zählt man einen Schlag weiter, ohne zu spielen.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:mk-ganz-halb	Brett & Blatt::Musik::Noten, Pausen, Takt	Die ganze Pause hängt {{c1::unter::über oder unter?}} der Linie, die halbe Pause liegt obenauf.	Zwei ähnliche Zeichen	Merkhilfe: Die längere Pause ist „schwerer“ und hängt herunter.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:mk-taktangabe	Brett & Blatt::Musik::Noten, Pausen, Takt	In der Taktangabe nennt die obere Zahl die Anzahl der {{c1::Zählzeiten}} und die untere den Notenwert, der gezählt wird.	Zwei Zahlen am Anfang	Bei 4/4 zählt man vier Viertel je Takt.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:mk-taktstrich	Brett & Blatt::Musik::Noten, Pausen, Takt	Ein {{c1::Taktstrich}} trennt die Takte voneinander; am Ende eines Stücks steht der Schlussstrich.	Gliederung der Noten	Der Schlussstrich besteht aus einem dünnen und einem dicken Strich.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:mk-betonung	Brett & Blatt::Musik::Noten, Pausen, Takt	Im 3/4-Takt wird die {{c1::erste}} Zählzeit betont, die beiden folgenden sind leicht.	Betonung im Dreiertakt	So entsteht das Gefühl von „schwer – leicht – leicht“.			fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:mk-puls-rhythmus	Brett & Blatt::Musik::Noten, Pausen, Takt	Der {{c1::Puls::Fachwort}} schlägt gleichmäßig, der {{c2::Rhythmus::Fachwort}} verteilt darauf lange und kurze Töne.	Zwei Dinge auseinanderhalten	Man kann den Grundschlag stampfen und gleichzeitig den Liedtext klatschen.			fach::musik klasse::5 niveau::g niveau::m niveau::e

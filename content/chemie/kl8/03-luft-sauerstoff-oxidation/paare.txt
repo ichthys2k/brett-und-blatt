@@ -15,7 +15,7 @@ bub:chemie:kl8-03:p-mg	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Brenne
 bub:chemie:kl8-03:p-s	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Brennender Schwefel	Blaue Flamme und stechender Geruch	fach::chemie klasse::8 niveau::g niveau::m niveau::e
 bub:chemie:kl8-03:p-cu	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Kupfer in der Flamme	Schwarzer Belag	fach::chemie klasse::8 niveau::g niveau::m niveau::e
 bub:chemie:kl8-03:p-fe	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Eisen an feuchter Luft	Rotbrauner Rost	fach::chemie klasse::8 niveau::g niveau::m niveau::e
-bub:chemie:kl8-03:p-co	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Verbrennung bei Sauerstoffmangel	Kohlenstoffmonooxid	fach::chemie klasse::8 niveau::m niveau::e
+bub:chemie:kl8-03:p-co	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Kohlenstoff verbrennt bei Sauerstoffmangel	Kohlenstoffmonooxid	fach::chemie klasse::8 niveau::m niveau::e
 bub:chemie:kl8-03:p-kupferoxid	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Kupfer(II)-oxid	CuO	fach::chemie klasse::8 niveau::m niveau::e tippen::formel
 bub:chemie:kl8-03:p-r-s	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Schwefel + Sauerstoff	Schwefeldioxid	fach::chemie klasse::8 niveau::g niveau::m niveau::e
 bub:chemie:kl8-03:p-r-zn	Brett & Blatt::Chemie::Luft, Verbrennung und Oxide	Zink + Sauerstoff	Zinkoxid	fach::chemie klasse::8 niveau::g niveau::m niveau::e

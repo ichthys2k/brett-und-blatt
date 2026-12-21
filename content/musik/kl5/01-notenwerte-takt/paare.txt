@@ -1,0 +1,25 @@
+#separator:tab
+#html:true
+#notetype:Einfach
+#deck:Brett & Blatt::Musik
+#columns:guid	Stapel	Vorderseite	Rückseite	Tags
+#guid column:1
+#deck column:2
+#tags column:5
+#bub paket:{"id":"musik-kl5-01-paare","name":"Musik Klasse 5 – Noten, Pausen, Takt (Paare)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:musik:kl5-01:p-ganze	Brett & Blatt::Musik::Noten, Pausen, Takt	Wert der ganzen Note	4 Viertel	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:p-halbe	Brett & Blatt::Musik::Noten, Pausen, Takt	Wert der halben Note	2 Viertel	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:p-viertel	Brett & Blatt::Musik::Noten, Pausen, Takt	Wert der Viertelnote	2 Achtel	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:p-dreiviertel	Brett & Blatt::Musik::Noten, Pausen, Takt	3/4-Takt	drei Zählzeiten	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:p-vierviertel	Brett & Blatt::Musik::Noten, Pausen, Takt	4/4-Takt	vier Zählzeiten	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:p-halbe-zwei-ganze	Brett & Blatt::Musik::Noten, Pausen, Takt	2 halbe Noten	eine ganze Note	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:p-vier-achtel	Brett & Blatt::Musik::Noten, Pausen, Takt	4 Achtel	eine halbe Note	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:p-viertelpause	Brett & Blatt::Musik::Noten, Pausen, Takt	Viertelpause	ein Schlag Stille	fach::musik klasse::5 niveau::m niveau::e
+bub:musik:kl5-01:p-taktstrich	Brett & Blatt::Musik::Noten, Pausen, Takt	Aufgabe des Taktstrichs	trennt zwei Takte	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:p-oben	Brett & Blatt::Musik::Noten, Pausen, Takt	Obere Zahl der Taktangabe	Anzahl der Zählzeiten	fach::musik klasse::5 niveau::m niveau::e
+bub:musik:kl5-01:p-unten	Brett & Blatt::Musik::Noten, Pausen, Takt	Untere Zahl der Taktangabe	Notenwert der Zählzeit	fach::musik klasse::5 niveau::m niveau::e
+bub:musik:kl5-01:p-pause-ganz	Brett & Blatt::Musik::Noten, Pausen, Takt	Ganze Pause	hängt unter einer Linie	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:p-pause-halb	Brett & Blatt::Musik::Noten, Pausen, Takt	Halbe Pause	liegt auf einer Linie	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:p-puls	Brett & Blatt::Musik::Noten, Pausen, Takt	Puls	gleichmäßiger Grundschlag	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:p-rhythmus	Brett & Blatt::Musik::Noten, Pausen, Takt	Merkmal des Rhythmus	lange und kurze Werte	fach::musik klasse::5 niveau::g niveau::m niveau::e
+bub:musik:kl5-01:p-eins	Brett & Blatt::Musik::Noten, Pausen, Takt	Zählzeit 1	die Hauptbetonung	fach::musik klasse::5 niveau::g niveau::m niveau::e

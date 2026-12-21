@@ -1,0 +1,26 @@
+#separator:tab
+#html:true
+#notetype:Brett & Blatt: Merkkasten
+#deck:Brett & Blatt::Englisch
+#columns:guid	Stapel	Merksatz	Titel	Beispiel	Bild	Quelle	Tags
+#guid column:1
+#deck column:2
+#tags column:8
+#bub paket:{"id":"englisch-kl5-07-merkkaesten","name":"Englisch Klasse 5 – Present Tenses (Merkkästen)","license":"CC-BY-SA-4.0","hinweis":"Von Claude erstellt (21.12.2026) in eigenen Worten, ohne Schulbuchtexte; vor dem Einsatz fachlich prüfen."}
+bub:englisch:kl5-07:mk-walks	Brett & Blatt::Englisch::Present Tenses	Every morning Ali {{c1::walks::walk}} his dog.	simple present: he, she, it	Ali geht jeden Morgen mit seinem Hund spazieren.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:mk-brush	Brett & Blatt::Englisch::Present Tenses	I {{c1::brush::brush, brushes oder brushing?}} my teeth after breakfast every day.	Gewohnheiten	Ich putze mir jeden Tag nach dem Frühstück die Zähne.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:mk-studies	Brett & Blatt::Englisch::Present Tenses	My sister {{c1::studies::study}} in her room every afternoon.	Schreibung mit y	Meine Schwester lernt jeden Nachmittag in ihrem Zimmer.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:mk-watches	Brett & Blatt::Englisch::Present Tenses	Grandpa often {{c1::watches::watch}} birds in the park.	Schreibung mit -es	Opa beobachtet oft Vögel im Park.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:mk-doesnt	Brett & Blatt::Englisch::Present Tenses	Our cat {{c1::doesn't / does not::Verneinung von do}} like water.	Verneinung	Unsere Katze mag kein Wasser.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:mk-dont	Brett & Blatt::Englisch::Present Tenses	My cousins {{c1::don't / do not::Verneinung von do}} live in London.	Verneinung	Meine Cousins wohnen nicht in London.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:mk-does-question	Brett & Blatt::Englisch::Present Tenses	{{c1::Does::Do oder Does?}} your teacher play the guitar?	Fragen	Spielt deine Lehrerin Gitarre?			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:mk-do-question	Brett & Blatt::Englisch::Present Tenses	What time {{c1::do::do oder does?}} you get up on Saturdays?	Fragen mit Fragewort	Wann stehst du samstags auf?			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:mk-is-cooking	Brett & Blatt::Englisch::Present Tenses	Be quiet, the baby {{c1::is sleeping::sleep}}.	Gerade jetzt	Sei leise, das Baby schläft.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:mk-are-swimming	Brett & Blatt::Englisch::Present Tenses	Look! The boys {{c1::are swimming::swim}} in the river.	Gerade jetzt	Schau! Die Jungen schwimmen im Fluss.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:mk-am-writing	Brett & Blatt::Englisch::Present Tenses	I {{c1::am writing::write}} an email to my friend right now.	Gerade jetzt	Ich schreibe gerade eine E-Mail an meine Freundin.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:mk-is-making	Brett & Blatt::Englisch::Present Tenses	Mum {{c1::is making::make}} a cake in the kitchen at the moment.	Stummes e	Mama backt gerade in der Küche einen Kuchen.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:mk-are-you	Brett & Blatt::Englisch::Present Tenses	Why {{c1::are::Form von be}} you laughing?	Fragen im Verlauf	Warum lachst du?			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:mk-isnt-raining	Brett & Blatt::Englisch::Present Tenses	We can go out now: it {{c1::isn't / is not::Verneinung von be}} raining.	Verneinung im Verlauf	Wir können jetzt raus: Es regnet nicht.			fach::englisch klasse::5 niveau::g niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:mk-always-position	Brett & Blatt::Englisch::Present Tenses	Lucy {{c1::always helps::help + always}} her dad in the garden.	Wortstellung mit always	Lucy hilft ihrem Vater immer im Garten.			fach::englisch klasse::5 niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:mk-contrast-bus	Brett & Blatt::Englisch::Present Tenses	I usually walk to school, but today I {{c1::am taking::take}} the bus.	Gewohnheit und Ausnahme	Normalerweise gehe ich zu Fuß, heute nehme ich den Bus.			fach::englisch klasse::5 niveau::m niveau::e tippen::genau
+bub:englisch:kl5-07:mk-contrast-football	Brett & Blatt::Englisch::Present Tenses	Ben {{c1::plays::play}} football every Tuesday, but he is ill in bed now.	Gewohnheit und Ausnahme	Ben spielt jeden Dienstag Fußball, liegt jetzt aber krank im Bett.			fach::englisch klasse::5 niveau::m niveau::e tippen::genau
